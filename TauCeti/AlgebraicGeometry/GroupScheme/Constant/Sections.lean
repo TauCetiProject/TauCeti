@@ -172,6 +172,11 @@ theorem constantPoint_comp_constantMap {T : Over S} (p : T ⟶ (constant S G).X)
       pullback.fst _ _ ≫ (groupSchemeMap (ULift.{u} ℤ) φ).hom.hom.left := by
     rw [constantMap_def, Functor.mapGrp_map_hom_hom]
     exact (Over.isPullback_pullback_map_left _ _).w
+  -- `key` is stated for any `c` between the fibre products `pullback _ _`: the source of
+  -- `(constantMap S φ).hom.hom.left` is `((Over.pullback _).obj _).left`, which is
+  -- `pullback _ _` only up to unfolding `Over.pullback`, so the composites with the projections
+  -- below do not elaborate when stated for `(constantMap S φ).hom.hom.left` directly; applying
+  -- `key` to it, as `key _ w`, is accepted by definitional unfolding
   have key : ∀ c : pullback (groupScheme (ULift.{u} ℤ) G).X.hom (specULiftZIsTerminal.from S) ⟶
       pullback (groupScheme (ULift.{u} ℤ) H).X.hom (specULiftZIsTerminal.from S),
       c ≫ pullback.fst _ _ = pullback.fst _ _ ≫ (groupSchemeMap (ULift.{u} ℤ) φ).hom.hom.left →
@@ -196,7 +201,7 @@ theorem constantSection_comp_constantMap (φ : G →* H) (g : G) :
     rw [← Category.assoc, constantPoint_comp_constantMap, constantPoint_toUnit_comp_constantSection,
       constantPoint_toUnit_comp_constantSection, Category.assoc, ← Spec.map_comp,
       ← CommRingCat.ofHom_comp, ← eval_comp_coordinateMap]
-    rfl
+    simp only [AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom]
   simpa using key
 
 /-- A point of `G_S` landing in the open of `g` is the section at `g`. -/

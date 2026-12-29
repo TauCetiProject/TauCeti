@@ -19,6 +19,9 @@ finite locally free morphism is stable under base change.
 
 For instance the constant group scheme `(ℤ/Nℤ)_S` has rank `N`, the same as its Cartier dual `μ_N`.
 
+The proof follows that of `TauCeti.GroupScheme.finrank_diagonalizable` for diagonalizable group
+schemes.
+
 ## References
 
 * M. Demazure, A. Grothendieck et al., *Schémas en groupes* (SGA 3), Exp. I, 4.1: constant group

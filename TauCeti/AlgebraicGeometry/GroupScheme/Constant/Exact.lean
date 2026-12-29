@@ -41,6 +41,9 @@ says that `(ℤ/p^v)_S` is the `p^v`-torsion of `(ℤ/p^{v+1})_S`, the levels of
 
 * M. Demazure, A. Grothendieck et al., *Schémas en groupes* (SGA 3), Exp. I, 4.1: constant group
   schemes over a base.
+
+The arguments are adapted from those for diagonalizable group schemes in
+`TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Exact`.
 -/
 
 public section
@@ -108,16 +111,8 @@ theorem isPullback_constantMap_zpow_of_range_eq_ker {G : Type u} [CommGroup G] [
     {i : K →* G} (hi : Function.Injective i) {n : ℤ} (h : i.range = (zpowGroupHom n : G →* G).ker) :
     IsPullback (constantMap S i).hom.hom (CartesianMonoidalCategory.toUnit (constant S K).X)
       (𝟙 (constant S G).X ^ n) η[(constant S G).X] := by
-  -- `i_S` is a kernel of the `n`-th power map; compare it with the categorical kernel, which is
-  -- the fibre over the unit section
-  have hk := isKernelConstantMapOfRangeEqKer S hi h
-  let e := hk.conePointUniqueUpToIso (kernelIsKernel (constantMap S (zpowGroupHom n : G →* G)))
-  have he : e.inv ≫ constantMap S i = kernel.ι _ := by
-    rw [Iso.inv_comp_eq]
-    exact (hk.conePointUniqueUpToIso_hom_comp _ WalkingParallelPair.zero).symm
+  -- `i_S` is a kernel of `(g ↦ gⁿ)_S`, which is the `n`-th power map
   rw [← constantMap_zpowGroupHom]
-  exact (isPullback_kernel_hom _).of_iso ((Grp.forget _).mapIso e.symm) (Iso.refl _) (Iso.refl _)
-    (Iso.refl _) (by simpa using (congrArg (fun f ↦ f.hom.hom) he).symm) (by simp) (by simp)
-    (by simp)
+  exact isPullback_hom_of_isLimit_kernelFork (isKernelConstantMapOfRangeEqKer S hi h)
 
 end TauCeti.GroupScheme

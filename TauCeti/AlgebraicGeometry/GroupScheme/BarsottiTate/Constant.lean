@@ -28,6 +28,9 @@ Together with `μ_{p^∞}` (`TauCeti.AlgebraicGeometry.BarsottiTate.muPInfty`), 
 Cartier dual, it is one of the two standard examples of a `p`-divisible group of height `1`, and its
 levels are étale (`TauCeti.AlgebraicGeometry.BarsottiTate.etale_constQpZp_level`).
 
+The construction, in particular that of the base change isomorphism, follows the formalization of
+`μ_{p^∞}` in `TauCeti.AlgebraicGeometry.GroupScheme.BarsottiTate.RootsOfUnity`.
+
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.BarsottiTate.constQpZp S p`: the Barsotti–Tate group `ℚ_p/ℤ_p` of
@@ -81,19 +84,20 @@ theorem range_constQpZpTransitionHom (v : ℕ) :
     (constQpZpTransitionHom p v).range = (zpowGroupHom ((p : ℤ) ^ v) :
       Multiplicative (ULift.{u} (ZMod (p ^ (v + 1)))) →* _).ker := by
   ext y
-  -- `y` is a multiple of `p` exactly when it reduces to `0` modulo `p`, exactly when it is killed
-  -- by `p ^ v`
-  have key := ZMod.exact_mulCastHom_castHom p (pow_succ p v).symm (AddEquiv.ulift y.toAdd)
-  rw [← ZMod.natCast_mul_eq_zero_iff p (pow_succ p v).symm (pow_ne_zero v (NeZero.ne p))] at key
-  rw [MonoidHom.mem_range, MonoidHom.mem_ker, zpowGroupHom_apply, ← toAdd_eq_zero, toAdd_zpow,
-    ← AddEquiv.ulift.injective.eq_iff, map_zsmul, map_zero, zsmul_eq_mul, Int.cast_pow,
-    Int.cast_natCast, ← Nat.cast_pow, key, Set.mem_range]
-  -- `AddEquiv.ulift` is `ULift.down`, so both sides are `down_toAdd_constQpZpTransitionHom`
-  refine ⟨fun ⟨x, hx⟩ ↦ ⟨x.toAdd.down, ?_⟩, fun ⟨x, hx⟩ ↦ ⟨.ofAdd (.up x), ?_⟩⟩
-  · rw [← hx]
-    exact (down_toAdd_constQpZpTransitionHom p v x).symm
-  · rw [← Multiplicative.toAdd.injective.eq_iff, ← AddEquiv.ulift.injective.eq_iff, ← hx]
-    exact down_toAdd_constQpZpTransitionHom p v _
+  -- both sides are conditions on `y.toAdd.down : ZMod (p ^ (v + 1))`, which
+  -- `ZMod.range_mulCastHom` identifies
+  have hrange : y ∈ (constQpZpTransitionHom p v).range ↔
+      y.toAdd.down ∈ Set.range (ZMod.mulCastHom p (pow_succ p v).symm) :=
+    ⟨fun ⟨x, hx⟩ ↦ ⟨x.toAdd.down, by rw [← hx, down_toAdd_constQpZpTransitionHom]⟩,
+      fun ⟨x, hx⟩ ↦ ⟨.ofAdd (.up x), by
+        rw [← Multiplicative.toAdd.injective.eq_iff, ← ULift.down_inj, ← hx,
+          down_toAdd_constQpZpTransitionHom, toAdd_ofAdd]⟩⟩
+  have hker : y ∈ (zpowGroupHom ((p : ℤ) ^ v)).ker ↔
+      ((p ^ v : ℕ) : ZMod (p ^ (v + 1))) * y.toAdd.down = 0 := by
+    rw [MonoidHom.mem_ker, zpowGroupHom_apply, ← toAdd_eq_zero, toAdd_zpow, ← ULift.down_inj,
+      ULift.smul_down, ULift.zero_down, zsmul_eq_mul, Int.cast_pow, Int.cast_natCast, Nat.cast_pow]
+  rw [hrange, hker, ZMod.range_mulCastHom p (pow_succ p v).symm (pow_ne_zero v (NeZero.ne p)),
+    Set.mem_ofPred_eq]
 
 /-- **The constant `p`-divisible group `ℚ_p/ℤ_p`** over `S`: the Barsotti–Tate group of height `1`
 whose level `v` is the constant group scheme `(ℤ/p^v)_S`, with the homomorphisms induced by

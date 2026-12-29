@@ -24,6 +24,9 @@ On coordinate rings, `ι` induces the restriction `(G → R) → (K → R)`, whi
 pullback along `φ` of the augmentation ideal of `H → R`: a function `f` vanishing on `ker φ` is
 `f · φ^*(1 - δ₁)`, where `δ₁` is the indicator function of `1 ∈ H`.
 
+The proof of the kernel square follows that for diagonalizable group schemes in
+`TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.Exact`.
+
 ## Main declarations
 
 * `TauCeti.ConstantGroup.coordinateBialgHom_surjective_of_injective`: an injective homomorphism
