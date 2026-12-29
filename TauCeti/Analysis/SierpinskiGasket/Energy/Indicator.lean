@@ -89,12 +89,8 @@ theorem tendsto_energy_single (hx : x ∈ vertexSet) {t : ℝ} (ht : t ≠ 0) :
   have hlim : Tendsto (fun m : ℕ ↦ (5 / 3 : ℝ) ^ m * (2 * t ^ 2)) atTop atTop :=
     (tendsto_pow_atTop_atTop_of_one_lt (by norm_num)).atTop_mul_const (by positivity)
   refine tendsto_atTop_mono' _ (eventually_atTop.2 ⟨n, fun m hm ↦ ?_⟩) hlim
-  have hc : (2 : ℝ) ≤ (neighbors m x).card := by
-    by_cases hx₀ : x ∈ vertices 0
-    · obtain ⟨i, rfl⟩ := mem_vertices_zero.1 hx₀
-      simp [card_neighbors_corner]
-    · rw [card_neighbors_of_notMem_vertices_zero (monotone_vertices hm hn) hx₀]
-      norm_num
+  have hc : (2 : ℝ) ≤ (neighbors m x).card :=
+    Nat.ofNat_le_cast.2 (two_le_card_neighbors (monotone_vertices hm hn))
   simp only [energy_single, mul_assoc]
   gcongr
 
