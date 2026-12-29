@@ -110,7 +110,7 @@ private theorem quotientMk_eq_iff_pow_eq [Finite (stabilizer G x)] (hW : IsGClea
       e z ^ Nat.card (rotationConstant (G := G) x).range =
         e w ^ Nat.card (rotationConstant (G := G) x).range := by
   set R := (rotationConstant (G := G) x).range with hR
-  have : Finite R := .of_surjective _ (rotationConstant (G := G) x).rangeRestrict_surjective
+  have : Finite R := Finite.Set.finite_range (rotationConstant (G := G) x)
   have hroots : R = rootsOfUnity (Nat.card R) ℂ := R.eq_rootsOfUnity_natCard
   rw [quotientMk_eq_quotientMk_iff_exists_smul_eq,
     pow_eq_pow_iff_exists_rootsOfUnity_smul Nat.card_pos.ne']
@@ -145,7 +145,7 @@ theorem exists_orbitRelQuotient_chart_eq_pow [ProperlyDiscontinuousSMul G X] [T2
   obtain ⟨W, -, hW⟩ := exists_isGClean_of_properlyDiscontinuousSMul (G := G) x univ univ_mem
   obtain ⟨e, heA, -, -, hxe, hex, hWe, -, he⟩ := exists_linearizingChart (G := G) hW.mem_nhds
   have : Finite (rotationConstant (G := G) x).range :=
-    .of_surjective _ (rotationConstant (G := G) x).rangeRestrict_surjective
+    Finite.Set.finite_range (rotationConstant (G := G) x)
   have : Nonempty X := ⟨x⟩
   have : NeZero (Nat.card (rotationConstant (G := G) x).range) := ⟨Nat.card_pos.ne'⟩
   obtain ⟨c, hcs, hc⟩ :=
@@ -277,7 +277,7 @@ theorem localMultiplicity_quotientMk (x : X) :
   have := isManifold_orbitRelQuotient G X 1
   have : Finite (stabilizer G x) := ProperlyDiscontinuousSMul.finite_stabilizer x
   have : Finite (rotationConstant (G := G) x).range :=
-    .of_surjective _ (rotationConstant (G := G) x).rangeRestrict_surjective
+    Finite.Set.finite_range (rotationConstant (G := G) x)
   obtain ⟨c, e, hc, he, hxe, hex, hmaps, -, hpow⟩ :=
     exists_orbitRelQuotient_chart_eq_pow (G := G) x
   have h0 : (0 : ℂ) ∈ e.target := hex ▸ e.map_source hxe
@@ -304,7 +304,7 @@ theorem localMultiplicity_quotientMk_eq_card_stabilizer [PreconnectedSpace X] [F
     (x : X) : localMultiplicity (Quotient.mk (orbitRel G X)) x = Nat.card (stabilizer G x) := by
   have : Finite (stabilizer G x) := ProperlyDiscontinuousSMul.finite_stabilizer x
   rw [localMultiplicity_quotientMk]
-  exact (Nat.card_congr (MonoidHom.ofInjective (rotationConstant_injective x)).toEquiv).symm
+  exact Nat.card_range_of_injective (rotationConstant_injective x)
 
 end Structure
 
@@ -328,7 +328,7 @@ noncomputable def quotientFiniteHolomorphicMap [Nonempty X] :
     have : Nonempty (orbitRel.Quotient G X) := ⟨Quotient.mk _ x₀⟩
     exact not_eventuallyConst_quotientMk (G := G) x₀
       (eventuallyConst_iff_exists_eventuallyEq.2 ⟨_, .of_forall fun x ↦ h x x₀⟩)
-  finite_fiber := MulAction.finite_quotientMk_preimage_singleton
+  finite_fiber := Filter.TendstoCofinite.finite_preimage_singleton (Quotient.mk (orbitRel G X))
 
 @[simp]
 theorem coe_quotientFiniteHolomorphicMap [Nonempty X] :
@@ -347,7 +347,8 @@ theorem fiberMultiplicitySum_quotientMk_mul_card_ker [PreconnectedSpace X]
   have hker (y : X) : germKernel G y = (toPermHom G X).ker :=
     germKernel_eq_ker (I := 𝓘(ℂ)) (contMDiff_const_smul ·) (fun _ ↦ isMulTorsion_of_finite) y
   obtain ⟨x, rfl⟩ := Quotient.mk_surjective q
-  have hfin := MulAction.finite_quotientMk_preimage_singleton (Quotient.mk (orbitRel G X) x)
+  have hfin := Filter.TendstoCofinite.finite_preimage_singleton (Quotient.mk (orbitRel G X))
+    (Quotient.mk (orbitRel G X) x)
   -- Weighted by the order of the kernel, a point of the orbit counts the order of its stabilizer.
   have hmul : ∀ y ∈ hfin.toFinset, localMultiplicity (Quotient.mk (orbitRel G X)) y *
       Nat.card (toPermHom G X).ker = Nat.card (stabilizer G x) := fun y hy ↦ by

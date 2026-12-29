@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Maps.OpenQuotient
 public import Mathlib.Topology.OpenPartialHomeomorph.Basic
 import Mathlib.Topology.OpenPartialHomeomorph.Continuity
+import TauCeti.Topology.OpenPartialHomeomorph.Basic
 
 /-!
 # Descending charts along open quotient maps
@@ -62,10 +63,7 @@ theorem exists_openPartialHomeomorph_of_injOn (hπ : IsOpenQuotientMap π) (hD :
     have hcomp : (π '' D).domRestrict f ∘ imageFactorization π D = p ∘ χ ∘ Subtype.val :=
       funext fun w ↦ hf w.property
     rw [hcomp]
-    refine hpo.comp fun U hU ↦ ?_
-    rw [image_comp]
-    exact χ.isOpen_image_of_subset_source (hD.isOpenMap_subtypeVal U hU)
-      ((Subtype.coe_image_subset _ _).trans hDχ)
+    exact hpo.comp (χ.isOpenEmbedding_domRestrict hD hDχ).isOpenMap
   have : Nonempty Q := ‹Nonempty X›.map π
   exact ⟨.ofContinuousOpenRestrict (hinj.toPartialEquiv f _) hcont hopen (hπ.isOpenMap D hD),
     rfl, rfl⟩

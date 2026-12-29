@@ -14,6 +14,7 @@ import Mathlib.RingTheory.IntegralDomain
 import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Geometry.Manifold.GroupAction.Linearization
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Dual
 import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
@@ -86,10 +87,6 @@ private theorem tangentRepresentation_apply_eq_smul (x : X) (g : stabilizer G x)
   exact LinearMap.apply_eq_det_smul_of_finrank_eq_one (Module.finrank_self ℂ)
     (((tangentRepresentation (mdifferentiableAt_smul x)).toRepresentation) g) v
 
-/-- The tangent spaces of a Riemann surface are nonzero. -/
-private theorem exists_tangentSpace_ne_zero (x : X) : ∃ v : TangentSpace 𝓘(ℂ) x, v ≠ 0 :=
-  ⟨(1 : ℂ), one_ne_zero (α := ℂ)⟩
-
 /-- The derivative at `x` of the action of an element of the stabilizer of `x` is multiplication by
 its rotation constant. -/
 theorem mfderiv_smul_apply (x : X) (g : stabilizer G x) (v : TangentSpace 𝓘(ℂ) x) :
@@ -103,7 +100,7 @@ the rotation constant of `h * g * h⁻¹` at `h • x`. -/
 @[simp]
 theorem rotationConstant_stabilizerEquivStabilizer (x : X) (h : G) (g : stabilizer G x) :
     rotationConstant (h • x) (stabilizerEquivStabilizer rfl g) = rotationConstant x g := by
-  obtain ⟨v, hv⟩ := exists_tangentSpace_ne_zero x
+  obtain ⟨v, hv⟩ := exists_ne (0 : TangentSpace 𝓘(ℂ) x)
   have h1 := congr($(mfderiv_smul_comp_tangentRepresentation (h := h)
     (mdifferentiableAt_smul x) (mdifferentiableAt_smul (h • x)) g) v)
   simp only [ContinuousLinearMap.comp_apply, tangentRepresentation_apply_eq_smul, map_smul] at h1
@@ -125,7 +122,7 @@ theorem rotationConstant_eq_one_iff (g : stabilizer G x) :
     ← Units.val_inj, Units.val_one]
   refine ⟨fun h ↦ ContinuousLinearMap.ext fun v ↦ ?_, fun h ↦ ?_⟩
   · rw [tangentRepresentation_apply_eq_smul, h, one_smul, one_apply_eq_self]
-  · obtain ⟨v, hv⟩ := exists_tangentSpace_ne_zero x
+  · obtain ⟨v, hv⟩ := exists_ne (0 : TangentSpace 𝓘(ℂ) x)
     refine smul_left_injective ℂ hv ?_
     simp only [← tangentRepresentation_apply_eq_smul, h, one_apply_eq_self, one_smul]
 

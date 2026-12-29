@@ -72,8 +72,7 @@ passes from a subgroup to any subgroup relative to which it has finite index.
 * `MulAction.finiteIndex_stabilizer`: the stabilizer of a point with finite orbit has finite index.
 
 * `MulAction.orbitRel.Quotient.card_orbit_ne_zero`: a finite orbit has nonzero natural cardinality.
-* `MulAction.quotientMk_preimage_singleton`: the fibres of the orbit projection are the orbits, and
-  `MulAction.finite_quotientMk_preimage_singleton`: they are finite for a finite acting group.
+* `MulAction.quotientMk_preimage_singleton`: the fibres of the orbit projection are the orbits.
 * `MulAction.orbitRel.Quotient.card_filter_quotient_mk`: the fiber of the orbit quotient
   map has the cardinality of the corresponding orbit.
 
@@ -336,13 +335,6 @@ instance instTendstoCofiniteMk {G V : Type*} [Group G] [MulAction G V] [Finite G
   obtain ⟨x, rfl⟩ := Quotient.mk_surjective q
   rw [quotientMk_preimage_singleton]
   exact Finite.finite_mulAction_orbit _
-
-/-- The fibres of the orbit projection of a finite group are finite. -/
-@[to_additive /-- The fibres of the orbit projection of a finite additive group are finite. -/]
-theorem _root_.MulAction.finite_quotientMk_preimage_singleton {G V : Type*} [Group G]
-    [MulAction G V] [Finite G] (q : orbitRel.Quotient G V) :
-    (Quotient.mk (orbitRel G V) ⁻¹' {q}).Finite :=
-  (Filter.tendstoCofinite_iff_finite_preimage_singleton _).1 inferInstance q
 
 end MulAction.orbitRel.Quotient
 
