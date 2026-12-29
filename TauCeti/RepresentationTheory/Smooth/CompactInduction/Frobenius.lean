@@ -52,7 +52,8 @@ is in general not left adjoint to restriction.
 * `Representation.span_range_compactInduction_compactInductionUnit_eq_top`: the `G`-translates of
   the identity-coset vectors of a spanning set of `σ` span `c-Ind_H^G σ`.
 * `Representation.IntertwiningMap.exists_compactInduction_extend`: for open subgroups `K ≤ H`, an
-  intertwiner `c-Ind_K^H σ → π|_H` extends to `c-Ind_K^G σ → π`.
+  intertwiner `c-Ind_K^H σ → π|_H` extends to `c-Ind_K^G σ → π` along the intertwiner
+  `c-Ind_K^H σ → (c-Ind_K^G σ)|_H` that preserves identity-coset vectors.
 
 ## References
 
@@ -171,8 +172,9 @@ variable {K : Subgroup H} {τ : Representation A K W}
 
 /-- **Extending an intertwiner from an open subgroup.** Let `K ≤ H` be open subgroups of `G` and
 `τ` a smooth representation of `K`, seen as a subgroup of `H`. An intertwiner
-`p : c-Ind_K^H τ → ρ|_H` extends to `P : c-Ind_K^G τ → ρ` along an intertwiner
-`j : c-Ind_K^H τ → (c-Ind_K^G τ)|_H`. -/
+`p : c-Ind_K^H τ → ρ|_H` extends to `P : c-Ind_K^G τ → ρ` along the intertwiner
+`j : c-Ind_K^H τ → (c-Ind_K^G τ)|_H` that sends the identity-coset vector of each `w` to the
+identity-coset vector of `w`. -/
 theorem IntertwiningMap.exists_compactInduction_extend [IsSmooth τ] {U : Type*} [AddCommMonoid U]
     [Module A U] {ρ : Representation A G U}
     (p : IntertwiningMap τ.compactInduction.toRepresentation (ρ.comp H.subtype))
@@ -184,7 +186,10 @@ theorem IntertwiningMap.exists_compactInduction_extend [IsSmooth τ] {U : Type*}
         ((compactInduction (τ.comp
           (K.equivMapOfInjective H.subtype H.subtype_injective).symm.toMonoidHom)).toRepresentation
             |>.comp H.subtype)),
-      ∀ x, P (j x) = p x := by
+      (∀ x, P (j x) = p x) ∧ ∀ (w : W) (hK' : IsOpen (K.map H.subtype : Set G))
+        (hw : IsOpen (stabilizer (τ.comp (K.equivMapOfInjective H.subtype
+          H.subtype_injective).symm.toMonoidHom) w : Set (K.map H.subtype))),
+        j (compactInductionUnit hK w) = compactInductionOfSmooth hK' hw := by
   let e := K.equivMapOfInjective H.subtype H.subtype_injective
   have he (k : K) : (e k : G) = (k : H) := K.coe_equivMapOfInjective_apply H.subtype _ k
   have he' (k : K.map H.subtype) : ((e.symm k : H) : G) = k := by rw [← he, e.apply_symm_apply]
@@ -213,8 +218,10 @@ theorem IntertwiningMap.exists_compactInduction_extend [IsSmooth τ] {U : Type*}
       rw [← compactInductionUnit_apply hK w hw, IntertwiningMap.comp_apply,
         IntertwiningMap.compactInductionLift_apply_compactInductionUnit, IntertwiningMap.coe_res]
       exact φ.compactInductionLift_apply_compactInductionUnit hK' w
-  refine ⟨P, j, fun x ↦ ?_⟩
-  rw [← hPj, IntertwiningMap.comp_apply, IntertwiningMap.coe_res]
+  refine ⟨P, j, fun x ↦ ?_, fun w _ hw ↦ ?_⟩
+  · rw [← hPj, IntertwiningMap.comp_apply, IntertwiningMap.coe_res]
+  · exact (ψ.compactInductionLift_apply_compactInductionUnit hK w).trans
+      (compactInductionUnit_apply hK' w hw)
 
 end Extend
 

@@ -115,7 +115,7 @@ theorem of_comp_subtype [H.FiniteIndex] (hH : IsOpen (H : Set G))
   let σ : Representation A (U' : Subgroup G) W.obj.V := W.obj.ρ.comp
     ((U : Subgroup H).equivMapOfInjective H.subtype H.subtype_injective).symm.toMonoidHom
   have : IsSmooth σ := isSmooth_comp_equivMapOfInjective_symm W.obj.ρ
-  obtain ⟨P, j, hPj⟩ := p.exists_compactInduction_extend hH U.isOpen
+  obtain ⟨P, j, hPj, -⟩ := p.exists_compactInduction_extend hH U.isOpen
   have hσ := isFinitelyPresented_compactInduction (U := U') hUc σ hW
   have := hσ.finite_asModule
   obtain ⟨hP, hPk⟩ := IntertwiningMap.surjective_and_finite_asModule_ker_of_res
