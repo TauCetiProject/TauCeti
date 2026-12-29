@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Computability.Problem.KonigLemma
 public import TauCeti.Computability.Problem.Preservation
+public import TauCeti.SecondOrderArithmetic.OmegaModels.DNC
 import Mathlib.Data.List.GetD
+import Mathlib.Data.Set.BoolIndicator
 import Mathlib.Order.Ideal
 import TauCeti.Computability.Approximation.Jump
 import TauCeti.Computability.Hierarchy.Post
@@ -33,7 +35,7 @@ and cohesiveness (`COH`):
   oracle `A`, running bounded diagonal computations against `A.jumpApproximation` produces an
   `A`-computable `COH` instance `R` such that for every solution `G`, `(G ⊕ A)'` computes a
   2-valued diagonally non-computable function over `A'`
-  (`exists_turingReducible_coh_forall_isCohesive_eval_ne`). Consequently
+  (`exists_turingReducible_coh_forall_exists_isDNC2`). Consequently
   `¬ (G ⊕ A)' ≤_T A'`, so `COH` does not admit low solutions. Since `WKL` admits low solutions
   (by the relativized Low Basis Theorem) and `≤_ω` preserves admitting low solutions downward, this
   yields `¬ Problem.coh ≤_ω Problem.wkl` and `¬ Problem.coh ≤_c Problem.wkl`.
@@ -48,7 +50,7 @@ and cohesiveness (`COH`):
   `TauCeti.ReverseMathematics.wkl_not_computableReducible_coh`: `WKL ≰_ω COH` and `WKL ≰_c COH`.
 * `TauCeti.ReverseMathematics.turingReducible_setOf_finite_sdiff_jump_join`: the index set of
   columns almost containing a cohesive set `G` is computable in `(G ⊕ R)'`.
-* `TauCeti.ReverseMathematics.exists_turingReducible_coh_forall_isCohesive_eval_ne`: Jockusch–
+* `TauCeti.ReverseMathematics.exists_turingReducible_coh_forall_exists_isDNC2`: Jockusch–
   Stephan diagonalizing `COH` instance over any oracle `A`.
 * `TauCeti.ReverseMathematics.exists_turingReducible_coh_not_jump_turingReducible`: every
   solution to the diagonalizing `COH` instance is non-low over `A`.
@@ -327,28 +329,30 @@ private theorem exists_isPath_turingReducible_of_avoid_cases_fail {A : Set ℕ} 
       Code.evaln (Code.bitAnswers (A.joinBits (c.bits ++ δ))) k e n = some d →
       d.output = 0 ∨ d.output = 1)
     (htree : ∀ δ k (σ : List Bool), ValidSuffix c.bits c.reservoir δ →
-      (∀ (j : ℕ) (hj : j < σ.length), ∃ d,
-        Code.evaln (Code.bitAnswers (A.joinBits (c.bits ++ δ))) k e j = some d ∧
-          d.output = (σ[j]'hj).toNat) → σ ∈ T)
+      (∀ (j : ℕ) (hj : j < σ.length),
+        Code.AgreesAt (Code.bitAnswers (A.joinBits (c.bits ++ δ))) k e
+          (fun _ => (σ[j]'hj).toNat) j) → σ ∈ T)
     (hcont : ∀ δ n, ValidSuffix c.bits c.reservoir δ →
       ∃ δ' k', ValidSuffix (c.bits ++ δ) c.reservoir δ' ∧
         (Code.evaln (Code.bitAnswers (A.joinBits (c.bits ++ δ ++ δ'))) k' e n).isSome) :
     ∃ f : ℕ → Bool, IsPath f T ∧ TuringReducible (pathSet f).oracle A.oracle := by
   obtain ⟨seq, hseq_comp, hseq_valid, hseq_halt, hseq_mono⟩ := exists_computable_avoidSeq hcont
   let f : ℕ → Bool := fun j =>
-    ((Code.evaln (Code.bitAnswers (A.joinBits (c.bits ++ (seq (j + 1)).1)))
-      (seq (j + 1)).2 e j).map fun d => decide (d.output = 1)).getD false
+    decide (Code.AgreesAt (Code.bitAnswers (A.joinBits (c.bits ++ (seq (j + 1)).1)))
+      (seq (j + 1)).2 e (fun _ => 1) j)
   have hf_comp : ComputableIn {A.oracle} f := by
+    have hprim : PrimrecPred fun q : (List Bool × ℕ × Code) × ℕ =>
+        Code.AgreesAt (Code.bitAnswers q.1.1) q.1.2.1 q.1.2.2 (fun _ => 1) q.2 :=
+      Code.primrecPred_agreesAt Code.primrec₂_bitAnswers (Primrec.const 1).to₂
     have hs := hseq_comp.comp Primrec.succ.computableIn
     have hbits : ComputableIn {A.oracle} fun j => A.joinBits (c.bits ++ (seq (j + 1)).1) :=
       A.computableIn_joinBits.comp
         (Primrec.list_append.computableIn.comp
           ((ComputableIn.const c.bits).pair (ComputableIn.fst.comp hs)))
-    have hrun := Code.primrec_evaln_bitAnswers.computableIn.comp
-      (hbits.pair ((ComputableIn.snd.comp hs).pair
-        ((ComputableIn.const e).pair ComputableIn.id)))
-    exact Code.Halt.primrec₂_option_output_eq.computableIn.comp
-      (hrun.pair (ComputableIn.const 1))
+    have hargs : ComputableIn {A.oracle} fun j =>
+        ((A.joinBits (c.bits ++ (seq (j + 1)).1), (seq (j + 1)).2, e), j) :=
+      (hbits.pair ((ComputableIn.snd.comp hs).pair (ComputableIn.const e))).pair ComputableIn.id
+    exact (hprim.decide.computableIn.comp hargs).of_eq fun _ => by simp [f]
   refine ⟨f, isPath_iff.2 fun n => ?_, (turingReducible_pathSet_iff_computableIn f A).2 hf_comp⟩
   refine htree (seq n).1 (seq n).2 (Descriptive.Tree.initialSegment f n) (hseq_valid n)
     fun j hj => ?_
@@ -358,27 +362,26 @@ private theorem exists_isPath_turingReducible_of_avoid_cases_fail {A : Set ℕ} 
   have hpref_j : A.joinBits (c.bits ++ (seq (j + 1)).1) <+: A.joinBits (c.bits ++ (seq n).1) :=
     Set.joinBits_prefix_joinBits ((List.prefix_append_right_inj _).2 hpre)
   have hout : d.output = (f j).toNat := by
-    have hf_val : f j = decide (d.output = 1) := by simp [f, hd]
+    have hf_val : f j = decide (d.output = 1) := by
+      simp [f, Code.agreesAt_iff_of_evaln_eq_some hd]
     rw [hf_val]
     rcases hbool _ _ _ _ (hseq_valid (j + 1)) hd with h0 | h1
     · simp [h0]
     · simp [h1]
-  have hag : Code.AgreesAt (Code.bitAnswers (A.joinBits (c.bits ++ (seq (j + 1)).1)))
-      (seq (j + 1)).2 e (fun i => (f i).toNat) j :=
-    (Code.agreesAt_iff_of_evaln_eq_some hd).2 hout
   rw [Descriptive.Tree.getElem_initialSegment]
-  exact Code.agreesAt_iff.1 (Code.agreesAt_bitAnswers_of_prefix_of_le hpref_j hle hag)
+  exact Code.agreesAt_bitAnswers_of_prefix_of_le hpref_j hle
+    ((Code.agreesAt_iff_of_evaln_eq_some hd).2 hout)
 
 private theorem eq_initialSegment_of_evaln {A G : Set ℕ} {c : CohesiveCond A}
     {δ : List Bool} {k : ℕ} {e : Code} {σ : List Bool} {f : ℕ → Bool}
     (hG : (c.extendSuffix δ).Compat G)
-    (hσ : ∀ (j : ℕ) (hj : j < σ.length), ∃ d,
-      Code.evaln (Code.bitAnswers (A.joinBits (c.bits ++ δ))) k e j = some d ∧
-        d.output = (σ[j]'hj).toNat)
+    (hσ : ∀ (j : ℕ) (hj : j < σ.length),
+      Code.AgreesAt (Code.bitAnswers (A.joinBits (c.bits ++ δ))) k e
+        (fun _ => (σ[j]'hj).toNat) j)
     (heq : Code.eval (G.join A).oracle e = (pathSet f).oracle) :
     σ = Descriptive.Tree.initialSegment f σ.length := by
   refine List.ext_getElem (by simp) fun j hj _ => ?_
-  obtain ⟨d, hd, hout⟩ := hσ j hj
+  obtain ⟨d, hd, hout⟩ := Code.agreesAt_iff.1 (hσ j hj)
   have hmem : d.output ∈ Code.eval (G.join A).oracle e j :=
     Code.mem_eval_oracle_of_evaln_bitAnswers hG.1.join_joinBits hd
   rw [heq, Set.oracle_apply, Part.mem_some_iff] at hmem
@@ -399,9 +402,9 @@ private theorem exists_avoidStep {A : Set ℕ} (c : CohesiveCond A) {T : Set (Li
       Code.evaln (Code.bitAnswers (A.joinBits (c.bits ++ δ))) k e n = some d →
       d.output = 0 ∨ d.output = 1
   · by_cases htree : ∀ δ k (σ : List Bool), ValidSuffix c.bits c.reservoir δ →
-        (∀ (j : ℕ) (hj : j < σ.length), ∃ d,
-          Code.evaln (Code.bitAnswers (A.joinBits (c.bits ++ δ))) k e j = some d ∧
-            d.output = (σ[j]'hj).toNat) → σ ∈ T
+        (∀ (j : ℕ) (hj : j < σ.length),
+          Code.AgreesAt (Code.bitAnswers (A.joinBits (c.bits ++ δ))) k e
+            (fun _ => (σ[j]'hj).toNat) j) → σ ∈ T
     · by_cases hcont : ∀ δ n, ValidSuffix c.bits c.reservoir δ →
           ∃ δ' k', ValidSuffix (c.bits ++ δ) c.reservoir δ' ∧
             (Code.evaln (Code.bitAnswers (A.joinBits (c.bits ++ δ ++ δ'))) k' e n).isSome
@@ -614,9 +617,8 @@ theorem turingReducible_setOf_finite_sdiff_jump_join {G R : Set ℕ}
 /-- The Jockusch–Stephan `COH` instance relative to `A`: column `e` at stage `s` holds when the
 `s`-step simulation of `e` on itself against `A.jumpApproximation s` halts with output `0`. -/
 private noncomputable def jumpDiagInst (A : Set ℕ) : Set ℕ :=
-  {p | ∃ d : Code.Halt,
-    Code.evaln (fun z => some (A.jumpApproximation p.unpair.2 z))
-      p.unpair.2 (Code.ofNatCode p.unpair.1) p.unpair.1 = some d ∧ d.output = 0}
+  {p | Code.AgreesAt (fun z => some (A.jumpApproximation p.unpair.2 z))
+    p.unpair.2 (Code.ofNatCode p.unpair.1) (fun _ => 0) p.unpair.1}
 
 private theorem turingReducible_jumpDiagInst (A : Set ℕ) :
     TuringReducible (jumpDiagInst A).oracle A.oracle := by
@@ -628,12 +630,12 @@ private theorem turingReducible_jumpDiagInst (A : Set ℕ) :
           (Primrec.fst.comp Primrec.unpair)).computableIn.pair
           (Primrec.fst.comp Primrec.unpair).computableIn))
   have hr := (Code.computableIn_evaln A.computableIn₂_jumpApproximation).comp hargs
+  have hout := (Primrec.option_map Primrec.id
+    (Code.Halt.primrec_output.comp Primrec.snd).to₂).computableIn.comp hr
   refine isSigma_zero_mem_iff_turingReducible.1
     (isSigma_zero_iff.2 ⟨_,
-      Code.Halt.primrec₂_option_output_eq.computableIn.comp (hr.pair (ComputableIn.const 0)),
-      fun p => ?_⟩)
-  cases h : Code.evaln (fun z => some (A.jumpApproximation p.unpair.2 z))
-      p.unpair.2 (Code.ofNatCode p.unpair.1) p.unpair.1 <;> simp [jumpDiagInst, h]
+      (Primrec.eq.decide.comp Primrec.id (Primrec.const (some 0))).computableIn.comp hout,
+      fun p => by simp [jumpDiagInst, Code.agreesAt_iff]⟩)
 
 private theorem jumpDiagInst_eventually_of_mem_eval {A : Set ℕ} {c : Code} {y : ℕ}
     (hy : y ∈ Code.eval A.jump.oracle c c.encodeCode) :
@@ -642,17 +644,16 @@ private theorem jumpDiagInst_eventually_of_mem_eval {A : Set ℕ} {c : Code} {y 
     A.exists_eventually_evaln_jumpApproximation_eq_some_of_mem_eval (t := fun s => s)
       Filter.tendsto_id hy
   exact he.mono fun s hs => by
-    simp [jumpDiagInst, Nat.unpair_pair, Code.ofNatCode_encodeCode, hs, hd]
+    simp [jumpDiagInst, Nat.unpair_pair, Code.ofNatCode_encodeCode,
+      Code.agreesAt_iff_of_evaln_eq_some hs, hd]
 
 /-- **Jockusch–Stephan diagonalization for `COH`.** Relative to any set `A`, there is an
 `A`-computable instance `R` of `COH` such that for every cohesive solution `G`, `(G ⊕ A)'`
 computes a 2-valued diagonally non-computable function relative to `A'`. -/
-theorem exists_turingReducible_coh_forall_isCohesive_eval_ne (A : Set ℕ) :
+theorem exists_turingReducible_coh_forall_exists_isDNC2 (A : Set ℕ) :
     ∃ R : Set ℕ, TuringReducible R.oracle A.oracle ∧
-      ∀ G ∈ Problem.coh.solutions R, ∃ D : Set ℕ,
-        TuringReducible D.oracle (G.join A).jump.oracle ∧
-        ∀ c : Code, Code.eval A.jump.oracle c c.encodeCode ≠
-          Part.some (D.indicator 1 c.encodeCode) := by
+      ∀ G ∈ Problem.coh.solutions R, ∃ f : ℕ → Bool,
+        ComputableIn {(G.join A).jump.oracle} f ∧ IsDNC2 A.jump f := by
   refine ⟨jumpDiagInst A, turingReducible_jumpDiagInst A, fun G hG => ?_⟩
   have hcoh := Problem.mem_solutions_coh.1 hG
   let D : Set ℕ := {i | (G \ {s | Nat.pair i s ∈ jumpDiagInst A}).Finite}
@@ -661,15 +662,20 @@ theorem exists_turingReducible_coh_forall_isCohesive_eval_ne (A : Set ℕ) :
       (Set.turingReducible_jump_jump
         (Set.join_turingReducible Set.turingReducible_join_left
           ((turingReducible_jumpDiagInst A).trans Set.turingReducible_join_right)))
-  refine ⟨D, hDred, fun c hc => ?_⟩
+  have hpf : pathSet D.boolIndicator = D := by
+    rw [pathSet_def]
+    exact D.preimage_boolIndicator_true
+  refine ⟨D.boolIndicator,
+    (turingReducible_pathSet_iff_computableIn D.boolIndicator _).1 (hpf.symm ▸ hDred),
+    isDNC2_iff.2 fun c hc => ?_⟩
   by_cases hmem : c.encodeCode ∈ D
-  · have hy : (1 : ℕ) ∈ Code.eval A.jump.oracle c c.encodeCode := by
-      rw [hc]; simp [hmem]
+  · rw [(D.mem_iff_boolIndicator _).1 hmem] at hc
+    have hy : (1 : ℕ) ∈ Code.eval A.jump.oracle c c.encodeCode := by simp [hc]
     obtain ⟨b, hb⟩ := Filter.eventually_atTop.1 (jumpDiagInst_eventually_of_mem_eval hy)
     exact (hcoh.not_finite_sdiff_iff c.encodeCode).2
       ⟨b, fun s hs _ hsR => one_ne_zero ((hb s hs).1 hsR)⟩ hmem
-  · have hy : (0 : ℕ) ∈ Code.eval A.jump.oracle c c.encodeCode := by
-      rw [hc]; simp [hmem]
+  · rw [(D.notMem_iff_boolIndicator _).1 hmem] at hc
+    have hy : (0 : ℕ) ∈ Code.eval A.jump.oracle c c.encodeCode := by simp [hc]
     obtain ⟨b, hb⟩ := Filter.eventually_atTop.1 (jumpDiagInst_eventually_of_mem_eval hy)
     exact hmem <| Set.finite_sdiff_iff_exists_forall_ge.2
       ⟨b, fun s hs _ => (hb s hs).2 rfl⟩
@@ -679,11 +685,12 @@ theorem exists_turingReducible_coh_forall_isCohesive_eval_ne (A : Set ℕ) :
 theorem exists_turingReducible_coh_not_jump_turingReducible (A : Set ℕ) :
     ∃ R : Set ℕ, TuringReducible R.oracle A.oracle ∧
       ∀ G ∈ Problem.coh.solutions R, ¬TuringReducible (G.join A).jump.oracle A.jump.oracle := by
-  obtain ⟨R, hRA, hdiag⟩ := exists_turingReducible_coh_forall_isCohesive_eval_ne A
+  obtain ⟨R, hRA, hdiag⟩ := exists_turingReducible_coh_forall_exists_isDNC2 A
   refine ⟨R, hRA, fun G hG hlow => ?_⟩
-  obtain ⟨D, hDred, hDne⟩ := hdiag G hG
-  obtain ⟨c, hc⟩ := Code.turingReducible_iff_exists_code.1 (hDred.trans hlow)
-  exact hDne c (by simpa [Set.oracle_apply] using congrFun hc c.encodeCode)
+  obtain ⟨f, hf, hdnc⟩ := hdiag G hG
+  exact hdnc.not_computableIn
+    ((turingReducible_pathSet_iff_computableIn f A.jump).1
+      (((turingReducible_pathSet_iff_computableIn f _).2 hf).trans hlow))
 
 /-- Cohesiveness does not admit low solutions. -/
 theorem Problem.coh_not_admitsLowSolutions : ¬Problem.coh.AdmitsLowSolutions := by

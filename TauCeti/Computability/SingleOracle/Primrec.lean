@@ -30,9 +30,8 @@ binary code of the finite stage `A_s`.
 ## Main results
 
 * `TauCeti.Oracle.Single.Code.Halt.primrec_output`, `TauCeti.Oracle.Single.Code.Halt.primrec_use`,
-  `TauCeti.Oracle.Single.Code.Halt.primrec₂_mk`,
-  `TauCeti.Oracle.Single.Code.Halt.primrec₂_option_output_eq`: the output, the use, the constructor
-  and output-equality checks on optional successful runs are primitive recursive.
+  `TauCeti.Oracle.Single.Code.Halt.primrec₂_mk`: the output, the use and the constructor of
+  successful runs are primitive recursive.
 * `TauCeti.Oracle.Single.Code.primrec_evaln`: bounded evaluation is primitive recursive, uniformly
   in a parameter on which the oracle answers depend primitive recursively.
 * `TauCeti.Oracle.Single.Code.primrec_stageUse`: the stage use is primitive recursive, uniformly
@@ -85,14 +84,6 @@ theorem equivProd_symm_apply (p : ℕ × ℕ) : equivProd.symm p = ⟨p.1, p.2�
 /-- The output of a successful run is primitive recursive. -/
 theorem primrec_output : Primrec output :=
   (fst.comp (of_equiv (e := equivProd))).of_eq fun _ => rfl
-
-/-- Checking whether an optional successful run produced a given output `y` is primitive
-recursive in the run and `y`. -/
-theorem primrec₂_option_output_eq :
-    Primrec₂ fun (o : Option Halt) (y : ℕ) => (o.map fun d => decide (d.output = y)).getD false :=
-  option_getD.comp
-    (option_map fst (Primrec.eq.decide.comp (primrec_output.comp snd) (snd.comp fst)).to₂)
-    (const false)
 
 /-- The use of a successful run is primitive recursive. -/
 theorem primrec_use : Primrec use :=

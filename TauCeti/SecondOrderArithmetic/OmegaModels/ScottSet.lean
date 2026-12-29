@@ -11,7 +11,6 @@ public import TauCeti.SecondOrderArithmetic.OmegaModels.TuringIdeal
 import TauCeti.Computability.Problem.KonigLemma
 import TauCeti.SecondOrderArithmetic.OmegaModels.ConeAvoidance
 import TauCeti.SecondOrderArithmetic.OmegaModels.KleeneTree
-import TauCeti.SecondOrderArithmetic.OmegaModels.LowBasis
 
 /-!
 # Scott sets
@@ -204,11 +203,12 @@ theorem exists_isScottSet_mem_forall_jump_turingReducible {A : Set ℕ} {g : ℕ
   refine exists_isScottSet_mem_subset (C := {Y : Set ℕ | Y.jump.oracle ≤ᵀ g}) hAg
     (fun _ _ hY hle => (Set.turingReducible_jump_jump hle).trans hY) ?_
   intro B hB T hT hTB
-  let T' : Descriptive.tree Bool := ⟨T, isTree_def.1 hT.isTree⟩
-  obtain ⟨f, hf, hred⟩ := low_basis_theorem B T' hT.infinite (encodeTree_def (T := T) ▸ hTB)
-  exact ⟨f, isPath_iff.2 (Descriptive.Tree.mem_body.1 hf), by
-    rw [pathSet_def]
-    exact hred.trans hB⟩
+  obtain ⟨Y, hY, hred⟩ :=
+    ReverseMathematics.Problem.admitsLowSolutions_iff.1
+      ReverseMathematics.Problem.wkl_admitsLowSolutions B _
+      (ReverseMathematics.Problem.encodeTree_mem_instances_wkl.2 hT) hTB
+  obtain ⟨T', -, hT', f, hf, rfl⟩ := ReverseMathematics.Problem.mem_solutions_wkl.1 hY
+  exact ⟨f, encodeTree_injective hT' ▸ hf, hred.trans hB⟩
 
 /-- Every low set belongs to a countable Scott set consisting entirely of low sets
 [S, VIII.2.18; DM, 5.6.14(3)]. -/
