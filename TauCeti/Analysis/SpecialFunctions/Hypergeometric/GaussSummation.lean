@@ -40,7 +40,7 @@ theorem its sum at `1` is the limit of its values as `z → 1⁻`, which is this
 * `Complex.tendsto_ordinaryHypergeometric_nhdsWithin_ball_one`: `₂F₁(a, b; c; z)` tends to that
   value as `z → 1` within the open unit disk.
 * `Complex.hasSum_ascPochhammer_div_ascPochhammer_succ`: the case `b = 1`, the inverse factorial
-  expansion `1/(z − x) = ∑ₖ (x)ₖ/(z)ₖ₊₁` for `Re x < Re z`.
+  expansion `1/(z − x) = ∑ₖ (x)ₖ/(z)ₖ₊₁` for `Re x < Re z` and `z ∉ {0, −1, −2, …}`.
 
 ## References
 
