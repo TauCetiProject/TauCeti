@@ -10,9 +10,9 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 import TauCeti.Algebra.Group.Units.Hom
+import TauCeti.Data.Setoid.Basic
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
-import TauCeti.LinearAlgebra.Matrix.Permutation
 
 /-!
 # The Iwahori–Weyl group of split `GL_n`
@@ -171,9 +171,7 @@ local notation "I[" v ", " n "]" => Subgroup.map
   (GeneralLinearGroup.map (algebraMap (Valuation.valuationSubring v) K))
   (iwahori (Fin n) (Valuation.valuationSubring v))
 
-local notation "Iₛ[" v ", " n "]" => Set.image
-  (GeneralLinearGroup.map (algebraMap (Valuation.valuationSubring v) K))
-  (iwahori (Fin n) (Valuation.valuationSubring v) : Set (GL (Fin n) (Valuation.valuationSubring v)))
+local notation "Iₛ[" v ", " n "]" => (I[v, n] : Set (GL (Fin n) K))
 
 /-- The kernel of the coordinate map is the intersection of the monomial normalizer with
 the Iwahori subgroup. -/
@@ -223,42 +221,10 @@ theorem doubleCoset_eq_of_monomialToIwahoriWeyl_eq {g g' : monomialGL K n}
   exact DoubleCoset.mem_doubleCoset.mpr
     ⟨1, one_mem _, ((g' : GL (Fin n) K)⁻¹ * g), hker, by simp⟩
 
--- At the first monomial's pivot column, the left Iwahori factor contributes a diagonal unit.
--- The right Iwahori factor contributes an integral entry, in the maximal ideal below the diagonal.
-private theorem monomial_pivot_le {Γ : Type*} [LinearOrderedCommGroupWithZero Γ]
-    (w : Valuation K Γ) {ι : Type*} [Fintype ι] [LinearOrder ι]
-    {d e : ι → Kˣ} {σ τ : Perm ι} {a b : GL ι w.valuationSubring}
-    (ha : a ∈ iwahori ι w.valuationSubring) (hb : b ∈ iwahori ι w.valuationSubring)
-    (h : GeneralLinearGroup.map (algebraMap w.valuationSubring K) a *
-        (GeneralLinearGroup.diagonal d * permutationGL σ) =
-      (GeneralLinearGroup.diagonal e * permutationGL τ) *
-        GeneralLinearGroup.map (algebraMap w.valuationSubring K) b) (i : ι) :
-    w (d i : K) ≤ w (e i : K) ∧
-      (σ.symm i < τ.symm i → w (d i : K) < w (e i : K)) := by
-  have hentry := congrArg (fun g : GL ι K ↦ g i (σ.symm i)) h
-  rw [← mul_assoc, coe_mul_permutationGL_apply, Equiv.apply_symm_apply, mul_assoc] at hentry
-  simp only [Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, mul_diagonal, diagonal_mul,
-    permutationGL_coe, ← permMatrixHom_apply, permMatrixHom_mul_apply,
-    GeneralLinearGroup.map_apply] at hentry
-  have hdiag : w ((a i i : w.valuationSubring) : K) = 1 :=
-    (Valuation.valuationSubring.integers w).one_of_isUnit
-      (isUnit_diag_of_mem_upperTriangularCongruenceSubgroup
-        (IsLocalRing.ringJacobson_eq_maximalIdeal w.valuationSubring).ge ha i)
-  have hval : w (d i : K) = w (e i : K) *
-      w ((b (τ.symm i) (σ.symm i) : w.valuationSubring) : K) := by
-    simpa [map_mul, hdiag, ValuationSubring.algebraMap_apply] using congrArg w hentry
-  refine ⟨?_, fun hlt ↦ ?_⟩
-  · rw [hval]
-    simpa only [mul_one] using mul_le_mul_of_nonneg_left
-      ((w.mem_valuationSubring_iff _).mp (b (τ.symm i) (σ.symm i)).property)
-      (a := w (e i : K)) zero_le
-  · rw [hval]
-    simpa only [mul_one] using mul_lt_mul_of_pos_left (w.mem_maximalIdeal_iff.mp
-      (mem_upperTriangularCongruenceSubgroup_iff.mp hb hlt))
-      (pos_iff_ne_zero.mpr (w.ne_zero_iff.mpr (e i).ne_zero))
-
 /-- Two monomial matrices belong to the same Iwahori double coset precisely when their
 Iwahori–Weyl coordinates agree. -/
+-- Rewrite before simp expands the mapped subgroup coercions by Subgroup.coe_map.
+@[simp↓]
 theorem doubleCoset_mk_eq_iff_monomialToIwahoriWeyl_eq {g g' : monomialGL K n} :
     DoubleCoset.mk I[v, n] I[v, n] (g : GL (Fin n) K) =
         DoubleCoset.mk I[v, n] I[v, n] (g' : GL (Fin n) K) ↔
@@ -290,51 +256,40 @@ theorem doubleCoset_mk_eq_iff_monomialToIwahoriWeyl_eq {g g' : monomialGL K n} :
   rw [hg, hg', monomialToIwahoriWeyl_apply, monomialToIwahoriWeyl_apply]
   exact SemidirectProduct.ext (funext fun i ↦ by simp [Valuation.ord_def, hval i]) hperm
 
-private noncomputable def iwahoriWeylToDoubleCoset (n : ℕ) (hv : Function.Surjective v) :
-    PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n) →
-      DoubleCoset.Quotient Iₛ[v, n] Iₛ[v, n] :=
-  fun w ↦ DoubleCoset.mk I[v, n] I[v, n]
-    ((monomialToIwahoriWeyl_surjective v hv w).choose : monomialGL K n)
-
-private theorem iwahoriWeylToDoubleCoset_monomialToIwahoriWeyl (hv : Function.Surjective v)
-    (g : monomialGL K n) :
-    iwahoriWeylToDoubleCoset v n hv (monomialToIwahoriWeyl v g) =
-      DoubleCoset.mk I[v, n] I[v, n] (g : GL (Fin n) K) := by
-  rw [iwahoriWeylToDoubleCoset]
-  exact (doubleCoset_mk_eq_iff_monomialToIwahoriWeyl_eq v).mpr
-    (monomialToIwahoriWeyl_surjective v hv (monomialToIwahoriWeyl v g)).choose_spec
-
 /-- The Iwahori–Bruhat bijection for split `GL_n` over a field with a normalized discrete
 valuation. It sends an Iwahori–Weyl element to the double coset of its monomial lift. -/
 noncomputable def iwahoriBruhat (n : ℕ) (hv : Function.Surjective v) :
     PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n) ≃
       DoubleCoset.Quotient Iₛ[v, n] Iₛ[v, n] := by
-  refine Equiv.ofBijective (iwahoriWeylToDoubleCoset v n hv) ⟨?_, ?_⟩
-  · intro w w' h
-    obtain ⟨g, rfl⟩ := monomialToIwahoriWeyl_surjective v hv w
-    obtain ⟨g', rfl⟩ := monomialToIwahoriWeyl_surjective v hv w'
-    simp only [iwahoriWeylToDoubleCoset_monomialToIwahoriWeyl] at h
-    exact (doubleCoset_mk_eq_iff_monomialToIwahoriWeyl_eq v).mp h
-  · intro q
-    obtain ⟨g, rfl⟩ := Quotient.exists_rep q
+  let c := monomialToIwahoriWeyl (n := n) v
+  let q (g : monomialGL K n) := DoubleCoset.mk I[v, n] I[v, n] (g : GL (Fin n) K)
+  have hq : Function.Surjective q := by
+    intro x
+    obtain ⟨g, rfl⟩ := Quotient.exists_rep x
     obtain ⟨a, ha, d, σ, b, hb, hg⟩ :=
       exists_eq_mul_diagGL_mul_permutationGL_mul_mem_map_iwahoriOne v.valuationSubring g
     have hle : (iwahoriOne (Fin n) v.valuationSubring).map
         (GeneralLinearGroup.map (algebraMap v.valuationSubring K)) ≤ I[v, n] :=
       Subgroup.map_mono iwahoriOne_le_iwahori
-    exact ⟨monomialToIwahoriWeyl v ⟨_, diagGL_mul_permutationGL_mem_monomialGL d σ⟩,
-      (iwahoriWeylToDoubleCoset_monomialToIwahoriWeyl v hv _).trans
-        (DoubleCoset.eq.mpr ⟨a, hle ha, b, hle hb, by simpa only [mul_assoc] using hg⟩)⟩
+    exact ⟨⟨_, diagGL_mul_permutationGL_mem_monomialGL d σ⟩,
+      DoubleCoset.eq.mpr ⟨a, hle ha, b, hle hb, by simpa only [mul_assoc] using hg⟩⟩
+  exact (Setoid.quotientKerEquivOfSurjective c (monomialToIwahoriWeyl_surjective v hv)).symm.trans
+    (Setoid.surjectiveKerEqEquiv (Setoid.ker c)
+      ⟨q, hq, Setoid.ext fun _ _ ↦ doubleCoset_mk_eq_iff_monomialToIwahoriWeyl_eq v⟩)
 
 /-- The Iwahori–Bruhat bijection takes the coordinates of a monomial matrix to its double coset. -/
-@[simp]
+@[simp↓]
 theorem iwahoriBruhat_monomialToIwahoriWeyl (hv : Function.Surjective v) (g : monomialGL K n) :
     iwahoriBruhat v n hv (monomialToIwahoriWeyl v g) =
-      DoubleCoset.mk I[v, n] I[v, n] (g : GL (Fin n) K) :=
-  iwahoriWeylToDoubleCoset_monomialToIwahoriWeyl v hv g
+      DoubleCoset.mk I[v, n] I[v, n] (g : GL (Fin n) K) := by
+  let c := monomialToIwahoriWeyl (n := n) v
+  let e := Setoid.quotientKerEquivOfSurjective c (monomialToIwahoriWeyl_surjective v hv)
+  have h : e (Quotient.mk (Setoid.ker c) g) = c g := rfl
+  rw [iwahoriBruhat, Equiv.trans_apply, ← h, Equiv.symm_apply_apply,
+    Setoid.surjectiveKerEqEquiv_apply_mk]
 
 /-- The inverse Iwahori–Bruhat bijection reads off the coordinates of a monomial representative. -/
-@[simp]
+@[simp↓]
 theorem iwahoriBruhat_symm_mk (hv : Function.Surjective v) (g : monomialGL K n) :
     (iwahoriBruhat v n hv).symm (DoubleCoset.mk I[v, n] I[v, n] (g : GL (Fin n) K)) =
       monomialToIwahoriWeyl v g := by
