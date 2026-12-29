@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Matrix.MatrixFunction.Sylvester.Cycle
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import TauCeti.Analysis.Contour.Cycle.Circle
+import TauCeti.LinearAlgebra.Matrix.Resolvent
 import TauCeti.MeasureTheory.Integral.Circle.Integral
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.MetricSpace.Pseudo.Defs

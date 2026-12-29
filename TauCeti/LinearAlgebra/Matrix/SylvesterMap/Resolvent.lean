@@ -5,15 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.Algebra.Algebra.Resolvent
 public import TauCeti.LinearAlgebra.Matrix.SylvesterMap.Basic
 
 /-!
 # The Sylvester map on products of resolvents
 
-The circle and cycle formulas for the Sylvester equation use the same pointwise identity
-over a commutative ring.
+Over a commutative ring, for `z` in both resolvent sets, the Sylvester map `X ↦ A X - X B`
+sends `(z I - A)⁻¹ C (z I - B)⁻¹` to `(z I - A)⁻¹ C - C (z I - B)⁻¹`
+(`Matrix.sylvesterMap_resolvent_mul_mul_resolvent`). Integrating this identity gives the
+contour solution of `A X - X B = C`.
 -/
 
 public section
@@ -21,11 +22,6 @@ public section
 namespace Matrix
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
-
-/-- The matrix resolvent is the nonsingular inverse of the shifted matrix. -/
-theorem resolvent_eq_nonsing_inv {R S : Type*} [CommSemiring R] [CommRing S] [Algebra R S]
-    (A : Matrix m m S) (z : R) : resolvent A z = (z • 1 - A)⁻¹ := by
-  rw [resolvent, Algebra.algebraMap_eq_smul_one, nonsing_inv_eq_ringInverse]
 
 /-- Off both spectra, the Sylvester map sends `(z I - A)⁻¹ C (z I - B)⁻¹` to
 `(z I - A)⁻¹ C - C (z I - B)⁻¹`. -/
