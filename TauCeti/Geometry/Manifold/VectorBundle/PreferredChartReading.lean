@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.MFDeriv.Defs
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
+import Mathlib.Geometry.Manifold.MFDeriv.Atlas
+import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
+import TauCeti.Geometry.Manifold.VectorBundle.Submersion
 
 /-!
 # A section read in base charts and bundle trivializations
@@ -28,6 +32,13 @@ a point `c` takes `φ = chartAt E c` and `e = trivializationAt F V c`.
   source, the reading is `s z` read in the preferred trivialization.
 * `TauCeti.contMDiffAt_section_iff_contDiffAt_preferredChartReading`: over a normed model space,
   local regularity of a section is equivalent to regularity of its chart reading.
+* `TauCeti.differentiableAt_preferredChartReading`: the chart reading of a section of a `C^1` vector
+  bundle is differentiable at the chart coordinates of the points at which the section is
+  differentiable, over the base set of the trivialization at `c`.
+* `TauCeti.extChartAt_zeroSection_mk` and
+  `TauCeti.extChartAt_zeroSection_symm_preferredChartReading`: the chart of the total space at the
+  zero vector over `c` sends `s x` to the chart coordinate of `x` and the reading of `s` there, and
+  its inverse recovers `s` from the reading.
 * `TauCeti.preferredChartReading_chartAt_self`: for a vector bundle, the reading of a section
   vanishing at `c` vanishes at the chart coordinate of `c`.
 -/
@@ -145,6 +156,47 @@ theorem contMDiffAt_section_iff_contDiffAt_preferredChartReading {n : ℕ∞ω} 
     ContMDiffAt 𝓘(𝕜, E) (𝓘(𝕜, E).prod 𝓘(𝕜, F)) n (fun y ↦ TotalSpace.mk' F y (s y)) x ↔
       ContDiffAt 𝕜 n (preferredChartReading E F s x) (chartAt E x x) :=
   (Bundle.contMDiffAt_section_iff x).trans contMDiffAt_iff_contDiffAt_comp_extChartAt_symm
+
+/-- The preferred chart reading at `c` of a section differentiable at `x` is differentiable at the
+chart coordinate `y` of `x`, for every point `x` over which the chart and the trivialization at `c`
+are defined. -/
+theorem differentiableAt_preferredChartReading [∀ x, AddCommMonoid (V x)] [∀ x, Module 𝕜 (V x)]
+    [VectorBundle 𝕜 F V] [IsManifold 𝓘(𝕜, E) 1 M] [ContMDiffVectorBundle 1 F V 𝓘(𝕜, E)]
+    {s : ∀ x, V x} {c : M} {y : E} (hy : y ∈ (chartAt E c).target)
+    (hyc : (chartAt E c).symm y ∈ (trivializationAt F V c).baseSet)
+    (hs : MDifferentiableAt 𝓘(𝕜, E) (𝓘(𝕜, E).prod 𝓘(𝕜, F)) (fun x ↦ TotalSpace.mk' F x (s x))
+      ((chartAt E c).symm y)) :
+    DifferentiableAt 𝕜 (preferredChartReading E F s c) y := by
+  rw [preferredChartReading_eq_comp]
+  exact ((((trivializationAt F V c).mdifferentiableAt_section_iff 𝓘(𝕜, E) s hyc).1 hs).comp y
+    (mdifferentiableAt_atlas_symm (chart_mem_atlas E c) hy)).differentiableAt
+
+section TotalSpaceChart
+
+variable [∀ x, Zero (V x)]
+
+/-- The chart of the total space at the zero vector over `c` sends the value `s x` of a section to
+the chart coordinate of `x` and the reading of `s` at `c` there. -/
+theorem extChartAt_zeroSection_mk (s : ∀ x, V x) {c x : M} (hx : x ∈ (chartAt E c).source)
+    (hxc : x ∈ (trivializationAt F V c).baseSet) :
+    extChartAt (𝓘(𝕜, E).prod 𝓘(𝕜, F)) (zeroSection F V c) (TotalSpace.mk' F x (s x)) =
+      (chartAt E c x, preferredChartReading E F s c (chartAt E c x)) := by
+  rw [preferredChartReading_chartAt E F s hx]
+  exact Bundle.extChartAt_apply_of_mem_baseSet _ hxc
+
+/-- The inverse of the chart of the total space at the zero vector over `c` sends a chart coordinate
+and the reading of a section at `c` there to the value of the section. -/
+theorem extChartAt_zeroSection_symm_preferredChartReading (s : ∀ x, V x) {c : M} {y : E}
+    (hyc : (chartAt E c).symm y ∈ (trivializationAt F V c).baseSet) :
+    (extChartAt (𝓘(𝕜, E).prod 𝓘(𝕜, F)) (zeroSection F V c)).symm
+        (y, preferredChartReading E F s c y) =
+      TotalSpace.mk' F ((chartAt E c).symm y) (s ((chartAt E c).symm y)) := by
+  rw [preferredChartReading_apply]
+  refine (Bundle.extChartAt_symm_apply_of_mem_baseSet (IB := 𝓘(𝕜, E)) (zeroSection F V c) hyc
+    _).trans ?_
+  exact congrArg (TotalSpace.mk' F _) (Trivialization.symm_apply_apply_mk _ hyc _)
+
+end TotalSpaceChart
 
 end Smoothness
 

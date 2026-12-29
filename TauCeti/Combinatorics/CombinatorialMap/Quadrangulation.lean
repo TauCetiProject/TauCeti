@@ -474,8 +474,8 @@ theorem exists_quadrangulation_eq_iff {N : CombinatorialMap (D × Bool)} :
     have hφ (d : D) : N.facePerm^[2] (d, false) = (ρ false (ρ true d), false) := by
       simp [hα, ← hρ]
     have h4 (d : D) : ρ false (ρ true (ρ false (ρ true d))) = d := by
-      have h := iterate_minimalPeriod (f := N.facePerm) (x := (d, false))
-      rw [← faceDegree_def, hN, show 4 = 2 + 2 from rfl, iterate_add_apply, hφ, hφ] at h
+      have h := N.iterate_facePerm_faceDegree (d, false)
+      rw [hN, show 4 = 2 + 2 from rfl, iterate_add_apply, hφ, hφ] at h
       exact congrArg Prod.fst h
     have h2 (d : D) : ρ false (ρ true d) ≠ d := fun h ↦ by
       have h' : IsPeriodicPt N.facePerm 2 (d, false) := (hφ d).trans (by rw [h])

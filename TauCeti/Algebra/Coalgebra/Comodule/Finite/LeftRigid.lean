@@ -95,13 +95,15 @@ def leftExactPairing : ExactPairing (leftDual hS M) M :=
 theorem leftExactPairing_evaluation :
     letI := leftExactPairing hS M
     ε_ (leftDual hS M) M = leftDualEvaluation hS M :=
-  (rfl)
+  (exactPairingCongrRight_evaluation (leftDualEvalIso hS M)).trans (by
+    rw [evaluation_dual, leftDualEvaluation])
 
 /-- The coevaluation of `leftExactPairing` is `leftDualCoevaluation`. -/
 theorem leftExactPairing_coevaluation :
     letI := leftExactPairing hS M
     η_ (leftDual hS M) M = leftDualCoevaluation hS M :=
-  (rfl)
+  (exactPairingCongrRight_coevaluation (leftDualEvalIso hS M)).trans (by
+    rw [coevaluation_dual, leftDualCoevaluation])
 
 end Projective
 
@@ -137,7 +139,7 @@ theorem rigidCategory_evaluation {H : Type v} [Semiring H] [HopfAlgebra k H]
     (M : FGComoduleCat.{u, v, u} k H) :
     letI := rigidCategory hS
     ε_ (ᘁM) M = leftDualEvaluation hS M :=
-  (rfl)
+  leftExactPairing_evaluation hS M
 
 /-- The coevaluation of the chosen left dual of `rigidCategory` is `leftDualCoevaluation`. -/
 theorem rigidCategory_coevaluation {H : Type v} [Semiring H] [HopfAlgebra k H]
@@ -145,7 +147,7 @@ theorem rigidCategory_coevaluation {H : Type v} [Semiring H] [HopfAlgebra k H]
     (M : FGComoduleCat.{u, v, u} k H) :
     letI := rigidCategory hS
     η_ (ᘁM) M = leftDualCoevaluation hS M :=
-  (rfl)
+  leftExactPairing_coevaluation hS M
 
 end Semisimple
 

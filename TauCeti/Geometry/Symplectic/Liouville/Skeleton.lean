@@ -48,6 +48,7 @@ the other.
 
 * `TauCeti.liouvilleSkeleton`: the points whose forward trajectory under the flow of a vector field
   stays in a compact set.
+* `TauCeti.liouvilleSkeletonCompl`: the open submanifold off the skeleton.
 
 ## Main results
 
@@ -74,6 +75,8 @@ the other.
   of a normed space is the origin.
 * `TauCeti.IsLiouvilleCompletion.eventually_subset_image_flowOf`: a compact subset of a completion
   of `W` lies in `ψ_T(W)` for all large `T`.
+* `TauCeti.IsLiouvilleCompletion.exists_subset_interior`: a compact subset of a completion lies in
+  the interior of a Liouville domain with the same completion.
 * `TauCeti.IsLiouvilleCompletion.mem_liouvilleSkeleton_iff`,
   `TauCeti.IsLiouvilleCompletion.liouvilleSkeleton_eq_iInter_image`: on a completion of `W`, the
   skeleton is `⋂_{t > 0} ψ_{-t}(W)`.
@@ -82,6 +85,8 @@ the other.
 * `TauCeti.IsLiouvilleCompletion.isCompact_liouvilleSkeleton`,
   `TauCeti.IsLiouvilleCompletion.liouvilleSkeleton_subset_interior`: the skeleton of a completion
   of `W` is compact and lies in the interior of `W`.
+* `TauCeti.IsLiouvilleCompletion.frequently_exists_flowOf_eq`: on a completion, the trajectory of a
+  point off the skeleton has points off the skeleton outside every compact set.
 * `TauCeti.IsLiouvilleCompletion.notMem_liouvilleSkeleton_of_notMem_interior`,
   `TauCeti.IsLiouvilleCompletion.notMem_liouvilleSkeleton_of_mem_frontier`: points outside the
   interior of `W`, in particular its boundary points, lie off the skeleton of a completion.
@@ -122,6 +127,37 @@ variable {Z : (x : M) → TangentSpace I x} {x : M}
 theorem mem_liouvilleSkeleton :
     x ∈ liouvilleSkeleton Z ↔ ∃ K : Set M, IsCompact K ∧ ∀ t : ℝ, 0 ≤ t → flowOf Z t x ∈ K :=
   Iff.rfl
+
+variable (Z) in
+/-- The **open submanifold off the skeleton**: the interior of the complement of the skeleton. It is
+the whole complement when the skeleton is closed
+(`TauCeti.mem_liouvilleSkeletonCompl_iff_notMem`), as on a completion of a Liouville domain. -/
+def liouvilleSkeletonCompl : TopologicalSpace.Opens M :=
+  ⟨interior (liouvilleSkeleton Z)ᶜ, isOpen_interior⟩
+
+/-- The underlying set of the open submanifold off the skeleton. -/
+@[simp]
+theorem coe_liouvilleSkeletonCompl :
+    (liouvilleSkeletonCompl Z : Set M) = interior (liouvilleSkeleton Z)ᶜ :=
+  (rfl)
+
+/-- The points of the open submanifold off the skeleton are the interior points of the complement of
+the skeleton. -/
+@[simp]
+theorem mem_liouvilleSkeletonCompl :
+    x ∈ liouvilleSkeletonCompl Z ↔ x ∈ interior (liouvilleSkeleton Z)ᶜ := by
+  rw [← SetLike.mem_coe, coe_liouvilleSkeletonCompl]
+
+/-- The points of the open submanifold off the skeleton do not lie in the skeleton. -/
+theorem notMem_liouvilleSkeleton_of_mem_liouvilleSkeletonCompl
+    (hx : x ∈ liouvilleSkeletonCompl Z) : x ∉ liouvilleSkeleton Z :=
+  interior_subset (mem_liouvilleSkeletonCompl.1 hx)
+
+/-- If the skeleton is closed, the open submanifold off the skeleton consists of all points off the
+skeleton. -/
+theorem mem_liouvilleSkeletonCompl_iff_notMem (h : IsClosed (liouvilleSkeleton Z)) :
+    x ∈ liouvilleSkeletonCompl Z ↔ x ∉ liouvilleSkeleton Z := by
+  rw [mem_liouvilleSkeletonCompl, h.isOpen_compl.interior_eq, mem_compl_iff]
 
 /-- If the trajectory of a point off the skeleton is continuous on `[0, b]`, then for each
 compact set there is a time `t ≥ b` at which the trajectory lies outside that set. -/
@@ -320,6 +356,25 @@ theorem eventually_subset_image_flowOf (h : IsLiouvilleCompletion ω α W)
     ((hc ⟨y, hy, rfl⟩).trans hcT), ?_⟩
   rw [h.flowOf_flowOf hZ, add_neg_cancel, flowOf_zero Z]
 
+/-- **Every compact set lies in the interior of a Liouville domain with the same completion.** Let
+`M` be a completion of the Liouville domain `W`. The forward images of `W` under the Liouville flow
+are Liouville domains with completion `M`, and their interiors exhaust `M`: every compact set
+`K ⊆ M` lies in one of them. -/
+theorem exists_subset_interior (h : IsLiouvilleCompletion ω α W) {K : Set M} (hK : IsCompact K) :
+    ∃ V, IsLiouvilleCompletion ω α V ∧ K ⊆ interior V := by
+  rcases K.eq_empty_or_nonempty with rfl | ⟨x, -⟩
+  · exact ⟨W, h, empty_subset _⟩
+  have := h.finiteDimensional x
+  obtain ⟨Z, hZ, hc, -⟩ := h.exists_isCompleteVectorField
+  obtain ⟨T, hT⟩ := (h.eventually_subset_image_flowOf hZ hK).exists
+  -- `K ⊆ ψ_T(W)`, and `ψ_T(W)` lies in the interior of `ψ_{T + 1}(W)`.
+  refine ⟨_, h.preimage_flowOf hZ (-(T + 1)), hT.trans <| image_subset_iff.2 fun y hy ↦ ?_⟩
+  obtain ⟨ψ, hψ⟩ := h.exists_flow_eq hZ
+  refine preimage_interior_subset_interior_preimage
+    (by rw [funext (hψ _)]; exact ψ.continuous continuous_const continuous_id) ?_
+  rw [mem_preimage, h.flowOf_flowOf hZ, show -(T + 1) + T = -1 by ring]
+  exact h.flowOf_neg_mem_interior hZ hc hy one_pos
+
 /-- A point whose forward trajectory leaves the Liouville domain of a completion tends to infinity
 under the forward Liouville flow. -/
 private theorem tendsto_flowOf_cocompact (h : IsLiouvilleCompletion ω α W)
@@ -394,6 +449,16 @@ theorem isCompact_liouvilleSkeleton (h : IsLiouvilleCompletion ω α W)
     exact ψ.continuous_toFun t
   · intro x hx
     simpa only [flowOf_zero] using (h.mem_liouvilleSkeleton_iff hZ).1 hx 0 le_rfl
+
+/-- On a completion, the trajectory of a point off the skeleton has points outside every compact
+set, and these lie in the open submanifold off the skeleton. -/
+theorem frequently_exists_flowOf_eq (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) (hx : x ∉ liouvilleSkeleton Z) :
+    ∃ᶠ y in cocompact M, y ∈ liouvilleSkeletonCompl Z ∧ ∃ t, flowOf Z t x = y :=
+  ((h.notMem_liouvilleSkeleton_iff hZ).1 hx).frequently <| .of_forall fun t ↦
+    ⟨(mem_liouvilleSkeletonCompl_iff_notMem (h.isCompact_liouvilleSkeleton hZ).isClosed).2
+      ((flowOf_mem_liouvilleSkeleton_iff
+        ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) t).not.2 hx), t, rfl⟩
 
 /-- **The skeleton of a completion lies in the interior of the Liouville domain.** -/
 theorem liouvilleSkeleton_subset_interior (h : IsLiouvilleCompletion ω α W)
