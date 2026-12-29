@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Logic.Function.DependsOn
-public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Tilted
 
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Complex.NonnegForm
+import TauCeti.Logic.Function.DependsOn
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
@@ -101,16 +101,6 @@ private theorem integrable_mul_of_bound {α : Type*} [MeasurableSpace α] {ν : 
   simpa only [smul_eq_mul, mul_comm] using
     hG.smul_of_support_subset subset_rfl hw.aestronglyMeasurable hC
 
-omit [MeasurableSpace S] in
-/-- Restricting a function of the spins in `s` to a set determined by the spins in `s` gives a
-function of the spins in `s`. -/
-private theorem dependsOn_indicator {f : (V → S) → ℂ} {T : Set (V → S)} (hfs : DependsOn f s)
-    (hT : ∀ ⦃φ ψ⦄, (∀ x ∈ s, φ x = ψ x) → (φ ∈ T ↔ ψ ∈ T)) : DependsOn (T.indicator f) s := by
-  intro φ ψ hφψ
-  by_cases hφ : φ ∈ T
-  · rw [Set.indicator_of_mem hφ, Set.indicator_of_mem ((hT hφψ).mp hφ), hfs hφψ]
-  · rw [Set.indicator_of_notMem hφ, Set.indicator_of_notMem (mt (hT hφψ).mpr hφ)]
-
 /-! ### Unbounded functions and the Cauchy–Schwarz inequality -/
 
 /-- A weighted reflected product has nonnegative integral if this holds for the truncations of `f`
@@ -149,19 +139,12 @@ theorem IsReflectionPositive.integral_mul_conj_nonneg (h : IsReflectionPositive 
   let T (n : ℕ) : Set (V → S) := {φ | ‖f φ‖ ≤ n}
   have hT (n : ℕ) : MeasurableSet (T n) := measurableSet_le hf.norm measurable_const
   have key := integral_mul_conj_mul_nonneg_of_truncation (μ := μ) (θ := θ) (W := fun _ ↦ 1) hf
-    measurable_const hT (fun φ ↦ ?_) fun n _ ↦ ?_
+    measurable_const hT (fun φ ↦ tendsto_natCast_atTop_atTop.eventually_ge_atTop ‖f φ‖)
+    fun n _ ↦ ?_
   · simpa only [mul_one] using key
-  · obtain ⟨N, hN⟩ := exists_nat_ge ‖f φ‖
-    filter_upwards [eventually_ge_atTop N] with n hn
-    exact hN.trans (Nat.cast_le.mpr hn)
   · simp only [mul_one]
-    refine h _ (hf.indicator (hT n)) ⟨n, fun φ ↦ ?_⟩ (dependsOn_indicator hfs fun φ ψ hφψ ↦ by
-      simp only [T, Set.mem_ofPred_eq, hfs hφψ])
-    by_cases hφ : φ ∈ T n
-    · rw [Set.indicator_of_mem hφ]
-      exact hφ
-    · rw [Set.indicator_of_notMem hφ, norm_zero]
-      exact n.cast_nonneg
+    exact h _ (hf.indicator (hT n)) ⟨n, norm_indicator_setOf_norm_le_le f n.cast_nonneg⟩
+      (hfs.indicator fun φ ψ hφψ ↦ by simp only [T, Set.mem_ofPred_eq, hfs hφψ])
 
 section CauchySchwarz
 
@@ -507,22 +490,16 @@ theorem IsReflectionPositive.integral_mul_exp_nonneg (h : IsReflectionPositive �
   -- Restrict `f` to the configurations where all `u_i` are at most `n`.
   let T (n : ℕ) : Set (V → S) := {φ | ∀ i, ‖u i φ‖ ≤ n}
   have hT (n : ℕ) : MeasurableSet (T n) := by
-    have hTn : T n = ⋂ i, {φ | ‖u i φ‖ ≤ n} := by
-      ext φ
-      simp only [T, Set.mem_ofPred_eq, Set.mem_iInter]
-    rw [hTn]
+    simp only [T, Set.ofPred_forall]
     exact MeasurableSet.iInter fun i ↦ measurableSet_le (hu i).norm measurable_const
   refine integral_mul_conj_mul_nonneg_of_truncation hf (measurable_sum_ofReal_mul hu θ).cexp hT
-    (fun φ ↦ ?_) fun n hint ↦ ?_
-  · obtain ⟨M, hM⟩ := Finite.exists_le fun i ↦ ‖u i φ‖
-    obtain ⟨N, hN⟩ := exists_nat_ge M
-    filter_upwards [eventually_ge_atTop N] with n hn
-    exact fun i ↦ (hM i).trans (hN.trans (Nat.cast_le.mpr hn))
-  · have hTs ⦃φ ψ : V → S⦄ (hφψ : ∀ x ∈ s, φ x = ψ x) : φ ∈ T n ↔ ψ ∈ T n := by
-      have hu' (i : ι) : u i φ = u i ψ := hus i hφψ
-      simp only [T, Set.mem_ofPred_eq, hu']
-    exact h.integral_mul_cexp_nonneg_of_bound_of_integrable hu hus (hf.indicator (hT n))
-      (dependsOn_indicator hfs hTs) (K := n) (fun φ hφ ↦ Set.mem_of_indicator_ne_zero hφ) hint
+    (fun φ ↦ eventually_all.mpr fun i ↦
+      tendsto_natCast_atTop_atTop.eventually_ge_atTop ‖u i φ‖) fun n hint ↦ ?_
+  have hTs ⦃φ ψ : V → S⦄ (hφψ : ∀ x ∈ s, φ x = ψ x) : φ ∈ T n ↔ ψ ∈ T n := by
+    have hu' (i : ι) : u i φ = u i ψ := hus i hφψ
+    simp only [T, Set.mem_ofPred_eq, hu']
+  exact h.integral_mul_cexp_nonneg_of_bound_of_integrable hu hus (hf.indicator (hT n))
+    (hfs.indicator hTs) (K := n) (fun φ hφ ↦ Set.mem_of_indicator_ne_zero hφ) hint
 
 /-- **Reflection positivity is preserved by reflection positive interactions.** If `μ` is reflection
 positive and the real functions `A` and `u_i` depend only on the spins in `s`, then the normalised

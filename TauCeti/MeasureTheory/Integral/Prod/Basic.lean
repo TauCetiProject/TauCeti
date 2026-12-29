@@ -1136,9 +1136,10 @@ namespace MeasureTheory
 open scoped ComplexConjugate ComplexOrder
 
 /-- For a function `g` of a common variable and of one of two independent copies of a second
-variable, the integral of `g x y * conj (g x y')` is nonnegative: conditionally on `x` it is the
-squared norm of an integral. If the integrand is not integrable, the integral is `0` by
-convention. -/
+variable, the integral of `g x y * conj (g x y')` is nonnegative. If `ν` is s-finite and the
+integrand is integrable, it is the integral over `x` of the squared norm of `∫ y, g x y ∂ν`. If `ν`
+is not s-finite, the product measure vanishes, and if the integrand is not integrable, the integral
+is `0` by convention. -/
 theorem integral_prod_mul_conj_nonneg {𝕜 X Y : Type*} [RCLike 𝕜] [MeasurableSpace X]
     [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y} (g : X → Y → 𝕜) :
     0 ≤ ∫ p : X × Y × Y, g p.1 p.2.1 * conj (g p.1 p.2.2) ∂μ.prod (ν.prod ν) := by

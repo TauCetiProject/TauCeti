@@ -119,8 +119,10 @@ summing these bounds controls the difference of the product integrals.
 * `TauCeti.integral_pi_mul_conj_nonneg`: the integral of `g x y * conj (g x y')` is nonnegative if
   `x`, `y`, `y'` are disjoint blocks of coordinates and `y`, `y'` have the same law.
 
-The partial integrals along `Fin.cons` and the last result are adapted from B. Braams, `lean-CKSD`
-(<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Asymptotics/UStatistics/Projection.lean`.
+The partial integrals along `Fin.cons` and
+`TauCeti.integral_mul_eq_zero_of_integral_piEquivPiSubtypeProd_symm_eq_zero` are adapted from
+B. Braams, `lean-CKSD` (<https://github.com/bjbraams/lean-CKSD>), file
+`CKSD/Asymptotics/UStatistics/Projection.lean`.
 -/
 
 public section
@@ -899,8 +901,13 @@ theorem integral_pi_mul_conj_nonneg {𝕜 κ Z Y S : Type*} [RCLike 𝕜] [Finty
       ((Measure.pi fun y ↦ ν (e (.inr (.inl y)))).prod
         (Measure.pi fun y ↦ ν (e (.inr (.inl y)))))) :=
     ((MeasurePreserving.id _).prod h3).comp (h2.comp h1)
-  exact (integral_prod_mul_conj_nonneg g).trans_eq
-    (hE.integral_comp' fun p ↦ g p.1 p.2.1 * conj (g p.1 p.2.2)).symm
+  have E_apply (φ : κ → S) : E φ = (fun z ↦ φ (e (.inl z)),
+      fun y ↦ φ (e (.inr (.inl y))), fun y ↦ φ (e (.inr (.inr y)))) := by
+    ext i <;> simp [E, MeasurableEquiv.piCongrLeft, MeasurableEquiv.sumPiEquivProdPi,
+      MeasurableEquiv.prodCongr]
+  have key := hE.integral_comp' fun p ↦ g p.1 p.2.1 * conj (g p.1 p.2.2)
+  simp only [E_apply] at key
+  exact (integral_prod_mul_conj_nonneg g).trans_eq key.symm
 
 end ConjugateCopies
 

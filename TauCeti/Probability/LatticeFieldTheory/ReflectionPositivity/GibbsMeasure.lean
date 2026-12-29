@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.LatticeFieldTheory.GibbsMeasure
 public import TauCeti.Probability.LatticeFieldTheory.ReflectionPositivity.Basic
 
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Weighted
+
 /-!
 # Reflection positivity of finite-volume Gibbs measures
 
@@ -46,10 +48,6 @@ variable {V : Type*} {J : Sym2 V → ℝ} {θ : V → V} {s : Set V}
 
 /-! ### Splitting the Hamiltonian along a reflection -/
 
-/-- The coupling between distinct sites, extended by zero to the diagonal. -/
-private def pairCoupling [DecidableEq V] (J : Sym2 V → ℝ) (x y : V) : ℝ :=
-  if x = y then 0 else J s(x, y)
-
 open Classical in
 /-- The share of the pair `(x, y)` that is assigned to the half `s`: a pair inside `s` counts
 fully, except that a pair of sites fixed by the reflection is shared equally with the other half. -/
@@ -70,7 +68,7 @@ private def crossSpin (J : Sym2 V → ℝ) (θ : V → V) (s : Set V) (x : V) (�
 /-- The part of minus the Hamiltonian that is assigned to the half `s`. -/
 private def innerEnergy [Fintype V] [DecidableEq V] (J : Sym2 V → ℝ) (θ : V → V) (s : Set V)
     (φ : V → ℝ) : ℝ :=
-  (∑ x, ∑ y, innerWeight θ s x y * pairCoupling J x y * (φ x * φ y)) / 2
+  (∑ x, ∑ y, innerWeight θ s x y * (⊤ : SimpleGraph V).weightMatrix J x y * (φ x * φ y)) / 2
 
 /-- Every pair of sites is assigned to `s`, to its reflection, or to the interaction across. -/
 private theorem innerWeight_add_innerWeight_add_crossWeight (hθ : Function.Involutive θ)
@@ -84,13 +82,11 @@ private theorem innerWeight_add_innerWeight_add_crossWeight (hθ : Function.Invo
   -- Either the memberships contradict each other, or the claim is an identity between numerals.
   split_ifs <;> first | (exfalso; tauto) | norm_num
 
-private theorem pairCoupling_map [DecidableEq V] (hθ : Function.Involutive θ)
+private theorem weightMatrix_top_map [DecidableEq V] (hθ : Function.Involutive θ)
     (hJ : ∀ x y, x ≠ y → J s(θ x, θ y) = J s(x, y)) (x y : V) :
-    pairCoupling J (θ x) (θ y) = pairCoupling J x y := by
-  rw [pairCoupling, pairCoupling]
-  by_cases h : x = y
-  · rw [ite_eq_left h, ite_eq_left (congrArg θ h)]
-  · rw [ite_eq_right h, ite_eq_right (hθ.injective.ne h), hJ x y h]
+    (⊤ : SimpleGraph V).weightMatrix J (θ x) (θ y) = (⊤ : SimpleGraph V).weightMatrix J x y := by
+  simp only [SimpleGraph.weightMatrix_apply, SimpleGraph.top_adj, hθ.injective.ne_iff]
+  exact ite_congr rfl (hJ x y) fun _ ↦ rfl
 
 private theorem crossSpin_mul_crossSpin (hpos : ∀ x ∈ s, θ x ∉ s → 0 ≤ J s(x, θ x)) {x : V}
     (hx : x ∈ s) (hx' : θ x ∉ s) (φ : V → ℝ) :
@@ -104,10 +100,10 @@ private theorem crossSpin_of_not {x : V} (hx : ¬(x ∈ s ∧ θ x ∉ s)) (φ :
   rw [crossSpin, ite_eq_right hx]
 
 /-- Outside the pairs of a site and its reflection there is no coupling across. -/
-private theorem crossWeight_mul_pairCoupling_of_ne [DecidableEq V] (hθ : Function.Involutive θ)
+private theorem crossWeight_mul_weightMatrix_of_ne [DecidableEq V] (hθ : Function.Involutive θ)
     (hs : ∀ x, x ∈ s ∨ θ x ∈ s)
     (hcross : ∀ x ∈ s, ∀ y ∈ s, θ x ∉ s → θ y ∉ s → x ≠ y → J s(x, θ y) = 0) {x y : V}
-    (hy : y ≠ θ x) : crossWeight θ s x y * pairCoupling J x y = 0 := by
+    (hy : y ≠ θ x) : crossWeight θ s x y * (⊤ : SimpleGraph V).weightMatrix J x y = 0 := by
   by_cases hc : (x ∈ s ∧ θ x ∉ s ∧ y ∉ s) ∨ (x ∉ s ∧ y ∈ s ∧ θ y ∉ s)
   · have h0 : J s(x, y) = 0 := by
       rcases hc with ⟨hx, hx', hys⟩ | ⟨hx, hys, hy'⟩
@@ -116,7 +112,7 @@ private theorem crossWeight_mul_pairCoupling_of_ne [DecidableEq V] (hθ : Functi
         rwa [hθ y] at h0
       · have h0 := hcross y hys (θ x) ((hs x).resolve_left hx) hy' (by rwa [hθ x]) hy
         rwa [hθ x, Sym2.eq_swap] at h0
-    rw [pairCoupling, h0, ite_self, mul_zero]
+    rw [SimpleGraph.weightMatrix_apply, h0, ite_self, mul_zero]
   · rw [crossWeight, ite_eq_right hc, zero_mul]
 
 variable [Fintype V] [DecidableEq V]
@@ -125,12 +121,13 @@ variable [Fintype V] [DecidableEq V]
 private theorem sum_crossWeight_mul (hθ : Function.Involutive θ) (hs : ∀ x, x ∈ s ∨ θ x ∈ s)
     (hcross : ∀ x ∈ s, ∀ y ∈ s, θ x ∉ s → θ y ∉ s → x ≠ y → J s(x, θ y) = 0)
     (hpos : ∀ x ∈ s, θ x ∉ s → 0 ≤ J s(x, θ x)) (φ : V → ℝ) (x : V) :
-    ∑ y, crossWeight θ s x y * pairCoupling J x y * (φ x * φ y) =
+    ∑ y, crossWeight θ s x y * (⊤ : SimpleGraph V).weightMatrix J x y * (φ x * φ y) =
       crossSpin J θ s x φ * crossSpin J θ s x (φ ∘ θ) +
         crossSpin J θ s (θ x) φ * crossSpin J θ s (θ x) (φ ∘ θ) := by
   have hterm : ∀ y ∈ univ, y ≠ θ x →
-      crossWeight θ s x y * pairCoupling J x y * (φ x * φ y) = 0 := fun y _ hy ↦ by
-    rw [crossWeight_mul_pairCoupling_of_ne hθ hs hcross hy, zero_mul]
+      crossWeight θ s x y * (⊤ : SimpleGraph V).weightMatrix J x y * (φ x * φ y) = 0 :=
+      fun y _ hy ↦ by
+    rw [crossWeight_mul_weightMatrix_of_ne hθ hs hcross hy, zero_mul]
   by_cases hx : x ∈ s <;> by_cases hx' : θ x ∈ s
   · -- `x` is fixed by the reflection: there is nothing across.
     have hw (y : V) : crossWeight θ s x y = 0 := by
@@ -148,7 +145,8 @@ private theorem sum_crossWeight_mul (hθ : Function.Involutive θ) (hs : ∀ x, 
       exact ite_eq_left (.inl ⟨hx, hx', hx'⟩)
     have h2 : ¬(θ x ∈ s ∧ θ (θ x) ∉ s) := fun h ↦ hx' h.1
     rw [sum_eq_single_of_mem (θ x) (mem_univ _) hterm, crossSpin_mul_crossSpin hpos hx hx']
-    simp only [crossSpin_of_not h2, hw, pairCoupling, ite_eq_right hne]
+    simp only [crossSpin_of_not h2, hw, SimpleGraph.weightMatrix_apply,
+      SimpleGraph.top_adj, ne_eq, hne, not_false_eq_true, ite_true]
     ring
   · -- `θ x` lies strictly inside `s`.
     have hθx : θ (θ x) ∉ s := by rwa [hθ x]
@@ -159,7 +157,8 @@ private theorem sum_crossWeight_mul (hθ : Function.Involutive θ) (hs : ∀ x, 
     have h1 : ¬(x ∈ s ∧ θ x ∉ s) := fun h ↦ hx h.1
     have hJx : J s(θ x, x) = J s(x, θ x) := congrArg J Sym2.eq_swap
     rw [sum_eq_single_of_mem (θ x) (mem_univ _) hterm, crossSpin_mul_crossSpin hpos hx' hθx]
-    simp only [crossSpin_of_not h1, hw, pairCoupling, ite_eq_right hne, hθ x, hJx]
+    simp only [crossSpin_of_not h1, hw, SimpleGraph.weightMatrix_apply,
+      SimpleGraph.top_adj, ne_eq, hne, not_false_eq_true, ite_true, hθ x, hJx]
     ring
   · exact absurd (hs x) (not_or.mpr ⟨hx, hx'⟩)
 
@@ -171,34 +170,39 @@ private theorem neg_hamiltonian_eq_innerEnergy_add (hθ : Function.Involutive θ
     (hpos : ∀ x ∈ s, θ x ∉ s → 0 ≤ J s(x, θ x)) (φ : V → ℝ) :
     -hamiltonian J φ = innerEnergy J θ s φ + innerEnergy J θ s (φ ∘ θ) +
       ∑ x, crossSpin J θ s x φ * crossSpin J θ s x (φ ∘ θ) := by
-  have hH : -hamiltonian J φ = (∑ x, ∑ y, pairCoupling J x y * (φ x * φ y)) / 2 := by
+  have hH : -hamiltonian J φ =
+      (∑ x, ∑ y, (⊤ : SimpleGraph V).weightMatrix J x y * (φ x * φ y)) / 2 := by
     rw [hamiltonian_eq_sum_sum, neg_div, neg_neg]
-    simp only [pairCoupling, ite_mul, zero_mul]
-  -- The reflected energy, relabelled along the reflection.
-  have hrefl : ∑ x, ∑ y, innerWeight θ s x y * pairCoupling J x y * (φ (θ x) * φ (θ y)) =
-      ∑ x, ∑ y, innerWeight θ s (θ x) (θ y) * pairCoupling J x y * (φ x * φ y) := by
-    rw [← hθ.bijective.sum_comp fun x ↦
-      ∑ y, innerWeight θ s (θ x) (θ y) * pairCoupling J x y * (φ x * φ y)]
-    refine sum_congr rfl fun x _ ↦ ?_
-    rw [← hθ.bijective.sum_comp fun y ↦
-      innerWeight θ s (θ (θ x)) (θ y) * pairCoupling J (θ x) y * (φ (θ x) * φ y)]
-    refine sum_congr rfl fun y _ ↦ ?_
-    rw [hθ x, hθ y, pairCoupling_map hθ hJ]
-  have hinter : ∑ x, ∑ y, crossWeight θ s x y * pairCoupling J x y * (φ x * φ y) =
-      2 * ∑ x, crossSpin J θ s x φ * crossSpin J θ s x (φ ∘ θ) := by
+    simp only [SimpleGraph.weightMatrix_apply, SimpleGraph.top_adj, ne_eq, ite_not, ite_mul,
+      zero_mul]
+  have hinter : ∑ x, ∑ y,
+      crossWeight θ s x y * (⊤ : SimpleGraph V).weightMatrix J x y * (φ x * φ y) =
+        2 * ∑ x, crossSpin J θ s x φ * crossSpin J θ s x (φ ∘ θ) := by
     simp only [sum_crossWeight_mul hθ hs hcross hpos φ]
     rw [sum_add_distrib,
       hθ.bijective.sum_comp fun x ↦ crossSpin J θ s x φ * crossSpin J θ s x (φ ∘ θ), two_mul]
-  have hsplit : ∑ x, ∑ y, pairCoupling J x y * (φ x * φ y) =
-      ∑ x, ∑ y, innerWeight θ s x y * pairCoupling J x y * (φ x * φ y) +
-        ∑ x, ∑ y, innerWeight θ s (θ x) (θ y) * pairCoupling J x y * (φ x * φ y) +
-          ∑ x, ∑ y, crossWeight θ s x y * pairCoupling J x y * (φ x * φ y) := by
+  have hWθ := weightMatrix_top_map hθ hJ
+  simp only [innerEnergy, Function.comp_apply]
+  set W := (⊤ : SimpleGraph V).weightMatrix J
+  -- The reflected energy, relabelled along the reflection.
+  have hrefl : ∑ x, ∑ y, innerWeight θ s x y * W x y * (φ (θ x) * φ (θ y)) =
+      ∑ x, ∑ y, innerWeight θ s (θ x) (θ y) * W x y * (φ x * φ y) := by
+    rw [← hθ.bijective.sum_comp fun x ↦
+      ∑ y, innerWeight θ s (θ x) (θ y) * W x y * (φ x * φ y)]
+    refine sum_congr rfl fun x _ ↦ ?_
+    rw [← hθ.bijective.sum_comp fun y ↦
+      innerWeight θ s (θ (θ x)) (θ y) * W (θ x) y * (φ (θ x) * φ y)]
+    refine sum_congr rfl fun y _ ↦ ?_
+    rw [hθ x, hθ y, hWθ]
+  have hsplit : ∑ x, ∑ y, W x y * (φ x * φ y) =
+      ∑ x, ∑ y, innerWeight θ s x y * W x y * (φ x * φ y) +
+        ∑ x, ∑ y, innerWeight θ s (θ x) (θ y) * W x y * (φ x * φ y) +
+          ∑ x, ∑ y, crossWeight θ s x y * W x y * (φ x * φ y) := by
     simp only [← sum_add_distrib]
     refine sum_congr rfl fun x _ ↦ sum_congr rfl fun y _ ↦ ?_
-    linear_combination (-(pairCoupling J x y * (φ x * φ y))) *
+    linear_combination (-(W x y * (φ x * φ y))) *
       innerWeight_add_innerWeight_add_crossWeight hθ hs x y
   rw [hH, hsplit, hinter, ← hrefl]
-  simp only [innerEnergy, Function.comp_apply]
   ring
 
 private theorem measurable_innerEnergy (J : Sym2 V → ℝ) (θ : V → V) (s : Set V) :

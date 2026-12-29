@@ -8,8 +8,6 @@ module
 public import Mathlib.Analysis.Complex.Order
 
 import Mathlib.Algebra.QuadraticDiscriminant
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # Nonnegative sesquilinear forms, tested on two vectors
