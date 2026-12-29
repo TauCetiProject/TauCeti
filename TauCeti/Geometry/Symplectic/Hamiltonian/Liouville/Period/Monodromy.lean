@@ -11,6 +11,7 @@ public import TauCeti.Topology.VectorBundle.Lattice
 public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Quotient
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Geometry.Manifold.VectorBundle.FrameTrivialization
 
@@ -41,17 +42,19 @@ Transport follows differentials of functions which are periods: if `dg_b ∈ Λ_
 (`IsLagrangianTorusFibration.latticeMonodromy_mk_mvfderiv`). Hence differentials of `C¹` functions
 which are periods everywhere and span the period lattice at `x` give trivial linear monodromy at `x`
 (`IsLagrangianTorusFibration.latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv`).
+This applies to the scaled coordinate differentials `p • da_j` of a `C¹` map `a : B → ℝ^ι`
+(`latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_smul_mfderiv`).
 Likewise, if the differentials are periods on `U` and span the lattice at `x ∈ U`, the linear
 monodromy of every loop in `U` based at `x` is trivial
 (`latticeMonodromyHom_fromPath_eq_one_of_periodLattice_eq_closure_mvfderiv`).
 So nontrivial linear monodromy is an obstruction to global action coordinates.
 
 Conversely, over a connected base, trivial linear monodromy gives a global frame of the period
-lattice. A covector field continuous and period-valued on a neighbourhood of a point is the
+lattice. A covector field continuous at a point and period-valued on a neighbourhood is the
 differential of a smooth function on a smaller neighbourhood
-(`IsLagrangianTorusFibration.exists_contMDiffOn_eq_mvfderiv_of_continuousOn`). The proof takes an
-integer combination of `2π` times local action coordinates, using that two continuous lifts of a
-connected open set to the period lattice bundle which agree at one point agree everywhere.
+(`IsLagrangianTorusFibration.exists_contMDiffOn_eq_mvfderiv_of_continuousAt`). The proof takes an
+integer combination of `2π` times local action coordinates. The section and the resulting
+differential agree at the chosen point, so they stay in the same sheet of the covering nearby.
 Trivial monodromy lifts the identity of `B` to continuous sections of periods through a basis of
 one period lattice, which span every period lattice
 (`TauCeti.exists_frame_of_latticeMonodromyHom_eq_one`). So they are closed one-forms
@@ -84,7 +87,7 @@ variable {E H M F H' B : Type*}
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
 
-variable (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
+variable (p : ℝ) (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
 
 /-- **The period lattice bundle is a covering space of the base.** The covectors of `T*B` lying
 in the period lattices of a regular Lagrangian torus fibration form a covering space of `B`:
@@ -136,6 +139,30 @@ theorem latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv {ι : Ty
     (fun i ↦ ((zero_add (1 : WithTop ℕ∞)).symm ▸ hg i :
       ContMDiff J 𝓘(ℝ) (0 + 1) (g i)).contMDiff_totalSpaceMk_mvfderiv.continuous) hgΛ hΛ
 
+/-- **Exact periods spanning the lattice at `x` force trivial monodromy there.** If the
+one-forms `p • da_j` of a `C¹` map `a : B → ℝ^ι` are periods everywhere and span the lattice at
+`x`, use the differentials of the functions `p • a_j`
+(`latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv`). -/
+theorem latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_smul_mfderiv
+    {ι : Type*} [Fintype ι] {a : B → ι → ℝ} (ha : ContMDiff J 𝓘(ℝ, ι → ℝ) 1 a)
+    (haΛ : ∀ j b, p • ((ContinuousLinearMap.proj j : (ι → ℝ) →L[ℝ] ℝ).comp
+      (mfderiv J 𝓘(ℝ, ι → ℝ) a b) : F →L[ℝ] ℝ) ∈ h.periodLattice hσc b) {x : B}
+    (hΛ : h.periodLattice hσc x = AddSubgroup.closure (range fun j ↦
+      p • ((ContinuousLinearMap.proj j : (ι → ℝ) →L[ℝ] ℝ).comp
+        (mfderiv J 𝓘(ℝ, ι → ℝ) a x) : F →L[ℝ] ℝ))) :
+    latticeMonodromyHom (h.isCoveringMap_latticeProj_periodLattice hσc) x = 1 := by
+  have hd (j : ι) (b : B) : mvfderiv J (fun y ↦ p • a y j) b =
+      (p • ((ContinuousLinearMap.proj j : (ι → ℝ) →L[ℝ] ℝ).comp
+        (mfderiv J 𝓘(ℝ, ι → ℝ) a b) : F →L[ℝ] ℝ)) := by
+    have hab := ha.mdifferentiableAt (x := b) one_ne_zero
+    rw [mvfderiv_const_smul (mdifferentiableAt_pi_space.1 hab j), mvfderiv_apply hab]
+    -- The tangent spaces are definitionally their model spaces.
+    rfl
+  exact h.latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv hσc
+    (g := fun j b ↦ p • a b j) (fun j ↦ (contMDiff_pi_module_iff.1 ha j).const_smul p)
+    (fun j b ↦ (hd j b).symm ▸ haΛ j b) (hΛ.trans (congrArg (AddSubgroup.closure ∘ range)
+      (funext fun j ↦ (hd j x).symm)))
+
 /-- **Exact periods on `U` spanning the lattice at `x` give trivial monodromy around loops in
 `U` based at `x`.** The functions need only be `C¹` at each point of `U`. -/
 theorem latticeMonodromyHom_fromPath_eq_one_of_periodLattice_eq_closure_mvfderiv {ι : Type*}
@@ -151,17 +178,16 @@ theorem latticeMonodromyHom_fromPath_eq_one_of_periodLattice_eq_closure_mvfderiv
       ContMDiffAt J 𝓘(ℝ) (0 + 1) (g i) b).contMDiffAt_totalSpaceMk_mvfderiv.continuousAt
       |>.continuousWithinAt) hgΛ hΛ γ hγ
 
-/-- **Continuous sections of periods are locally exact.** If a covector field `s` is continuous
-and takes values in the period lattice on a neighbourhood `U` of `b₀`, it is the differential of
-a smooth function on an open neighbourhood of `b₀` contained in `U`. -/
-theorem exists_contMDiffOn_eq_mvfderiv_of_continuousOn
+/-- **Local exactness of periods at a continuity point.** If a covector field `s` is continuous
+at `b₀` and is period-valued on a neighbourhood `U` of `b₀`, it is the differential
+of a smooth function on an open neighbourhood of `b₀` contained in `U`. -/
+theorem exists_contMDiffOn_eq_mvfderiv_of_continuousAt
     {s : ∀ b, TangentSpace J b →L[ℝ] ℝ} {b₀ : B} (hU : U ∈ 𝓝 b₀)
-    (hs : ContinuousOn (fun b ↦ TotalSpace.mk' (F →L[ℝ] ℝ)
-      (E := fun b : B ↦ TangentSpace J b →L[ℝ] ℝ) b (s b)) U)
+    (hs : ContinuousAt (fun b ↦ TotalSpace.mk' (F →L[ℝ] ℝ)
+      (E := fun b : B ↦ TangentSpace J b →L[ℝ] ℝ) b (s b)) b₀)
     (hsΛ : ∀ b ∈ U, s b ∈ h.periodLattice hσc b) :
     ∃ g : B → ℝ, ∃ W ⊆ U, IsOpen W ∧ b₀ ∈ W ∧ ContMDiffOn J 𝓘(ℝ) ∞ g W ∧
       ∀ b ∈ W, s b = mvfderiv J g b := by
-  have := J.locallyPathConnectedSpace_of_chartedSpace B
   obtain ⟨a, V, hV, hb₀, -, hlocd, hΛ⟩ := h.exists_periodLattice_eq_closure_mvfderiv hσc b₀
   have ha (b : B) (hb : b ∈ V) : ContMDiffAt J 𝓘(ℝ, Fin (finrank ℝ F) → ℝ) ∞ a b :=
     (hlocd b hb).contMDiffAt
@@ -186,22 +212,18 @@ theorem exists_contMDiffOn_eq_mvfderiv_of_continuousOn
     rw [hdg b hb, hΛ b hb]
     exact AddSubgroup.sum_mem _ fun j _ ↦
       AddSubgroup.zsmul_mem _ (AddSubgroup.subset_closure (mem_range_self j)) _
-  -- Use the component of `b₀` in the common domain of the two continuous sections of periods.
-  set W := connectedComponentIn (V ∩ interior U) b₀
-  have hW : W ⊆ V ∩ interior U := connectedComponentIn_subset _ _
-  have hWV : W ⊆ V := hW.trans inter_subset_left
-  have hWU : W ⊆ U := hW.trans (inter_subset_right.trans interior_subset)
-  have hbW : b₀ ∈ W := mem_connectedComponentIn ⟨hb₀, mem_interior_iff_mem_nhds.2 hU⟩
-  have hcont : ContinuousOn (fun b ↦ TotalSpace.mk' (F →L[ℝ] ℝ)
-      (E := fun b : B ↦ TangentSpace J b →L[ℝ] ℝ) b (mvfderiv J (ℓ ∘ a) b)) V := fun b hb ↦
-    ((ℓ.contMDiff.contMDiffAt.comp b (ha b hb)).of_le (by simp) :
-      ContMDiffAt J 𝓘(ℝ) (0 + 1) (ℓ ∘ a) b).contMDiffAt_totalSpaceMk_mvfderiv.continuousAt
-      |>.continuousWithinAt
-  refine ⟨ℓ ∘ a, W, hWU, (hV.inter isOpen_interior).connectedComponentIn, hbW, fun b hb ↦
-    (ℓ.contMDiff.contMDiffAt.comp b (ha b (hWV hb))).contMDiffWithinAt, ?_⟩
-  exact eqOn_of_continuousOn_of_mem_lattice (h.isCoveringMap_latticeProj_periodLattice hσc)
-    isPreconnected_connectedComponentIn (hs.mono hWU) (hcont.mono hWV) (fun b hb ↦ hsΛ b (hWU hb))
-    (fun b hb ↦ hdgΛ b (hWV hb)) hbW (hk.trans (hdg b₀ hb₀).symm)
+  -- The two lifts agree at `b₀`, so local injectivity identifies them near `b₀`.
+  have hcont := ((ℓ.contMDiff.contMDiffAt.comp b₀ (ha b₀ hb₀)).of_le (by simp) :
+    ContMDiffAt J 𝓘(ℝ) (0 + 1) (ℓ ∘ a) b₀).contMDiffAt_totalSpaceMk_mvfderiv.continuousAt
+  have hV₀ := hV.mem_nhds hb₀
+  have heq := eventually_eq_of_continuousAt_of_mem_lattice
+    (h.isCoveringMap_latticeProj_periodLattice hσc).isLocalHomeomorph.isLocallyInjective
+    hs hcont (Filter.eventually_of_mem hU hsΛ) (Filter.eventually_of_mem hV₀ hdgΛ)
+    (hk.trans (hdg b₀ hb₀).symm)
+  obtain ⟨W, hW, hWo, hbW⟩ :=
+    mem_nhds_iff.mp (Filter.inter_mem (Filter.inter_mem hU hV₀) heq)
+  exact ⟨ℓ ∘ a, W, fun _ hb ↦ (hW hb).1.1, hWo, hbW, fun b hb ↦
+    (ℓ.contMDiff.contMDiffAt.comp b (ha b (hW hb).1.2)).contMDiffWithinAt, fun _ hb ↦ (hW hb).2⟩
 
 /-- **Trivial linear monodromy gives a global frame of period one-forms.** Let the base `B` of a
 regular Lagrangian torus fibration be connected, and let its linear monodromy at some point be
@@ -231,8 +253,8 @@ theorem exists_periodLattice_eq_closure_of_latticeMonodromyHom_eq_one
     (h.isCoveringMap_latticeProj_periodLattice hσc) hgen hcard hx
   have hsmem (i : Fin n) (b : B) : s i b ∈ h.periodLattice hσc b :=
     (hsL b).2 ▸ AddSubgroup.subset_closure ⟨i, rfl⟩
-  have hloc (i : Fin n) (b₀ : B) := h.exists_contMDiffOn_eq_mvfderiv_of_continuousOn hσc
-    (Filter.univ_mem : univ ∈ 𝓝 b₀) (hs i).continuousOn (fun b _ ↦ hsmem i b)
+  have hloc (i : Fin n) (b₀ : B) := h.exists_contMDiffOn_eq_mvfderiv_of_continuousAt hσc
+    (Filter.univ_mem : univ ∈ 𝓝 b₀) (hs i).continuousAt (fun b _ ↦ hsmem i b)
   -- So each `s i` is smooth.
   have hsmooth (i : Fin n) : ContMDiff J (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞ (fun b ↦ TotalSpace.mk'
       (F →L[ℝ] ℝ) (E := fun b : B ↦ TangentSpace J b →L[ℝ] ℝ) b (s i b)) := fun b₀ ↦ by

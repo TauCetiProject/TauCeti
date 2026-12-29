@@ -33,7 +33,7 @@ fibrations have the same period lattices
 (`IsLagrangianTorusFibration.periodLattice_restrictPreimage`).
 
 Sections of `π` over `V` are sections of the restricted fibration
-(`ContinuousMap.restrictSection`), which carries the whole theory
+(`Set.restrictSection`), which carries the whole theory
 of sections of regular Lagrangian torus fibrations: section maps, moving a section by a one-form,
 local primitives. Applied over a neighbourhood on which `π` has a smooth section, this gives
 **local Lagrangian sections without a global section**: every point `b₀` of `B` has an open
@@ -167,7 +167,7 @@ theorem exists_isOpen_contMDiffOn_section_eval₂_mfderiv_eq_zero
   set W := V.comap p
   have h' := h.restrictPreimage V
   -- `s₀` is a global smooth section of the restriction of `π` over `U`.
-  have hsV := p.restrictPreimage_restrictSection (S := (V : Set B)) (s := s₀) hs₀
+  have hsV := Set.restrictPreimage_restrictSection p (S := (V : Set B)) (s := s₀) hs₀
   have hsVm := p.contMDiff_restrictSection (V := V) hs₀m hs₀
   -- Moving `s₀` by a primitive of `s₀^* σ` gives a section `s'` over `U`, Lagrangian near `b₀`.
   obtain ⟨α, hα⟩ := h'.exists_eventually_eval₂_mfderiv_sectionMapGraph_eq_zero

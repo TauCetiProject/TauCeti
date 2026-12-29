@@ -44,6 +44,7 @@ the coordinate vectors, and then `ξ = ∑ j, I_j dθ_j`. This file studies the 
   (`TauCeti.CotangentBundle.eval₂_symplecticForm_mfderiv_actionAngleCover`). In particular the
   covectors with zero angles over any smooth family of actions pull `ω` back to zero
   (`TauCeti.CotangentBundle.mpullback_actionAngleCover_zero_comp_symplecticForm`).
+* Every smooth pullback of `ω` is closed (`TauCeti.CotangentBundle.isClosed_of_actionAngle`).
 * Since `∑ j, dθ_j ∧ dI_j` is nondegenerate, `κ` is a local diffeomorphism
   (`TauCeti.CotangentBundle.isLocalDiffeomorph_actionAngleCover`). Hence the action map is smooth
   (`TauCeti.CotangentBundle.contMDiff_torusActions`), since its composite with `κ` is the
@@ -80,6 +81,26 @@ namespace TauCeti
 namespace CotangentBundle
 
 variable (p : ℝ) [Fact (0 < p)] {ι : Type*} [Fintype ι]
+
+section
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {σ : SmoothTwoForm I M}
+  {Φ : M → CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)}
+
+/-- A smooth map pulling the canonical cotangent form of the torus back to `σ` makes `σ` closed.
+In particular this holds for any action–angle chart. -/
+theorem isClosed_of_actionAngle
+    {hΦm : ContMDiff I
+      ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ Φ}
+    (hΦσ : SmoothForm.mpullback Φ hΦm
+      (CotangentBundle.symplecticForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)) =
+        σ) : σ.IsClosed :=
+  hΦσ ▸ (isSymplectic_symplecticForm (I := ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+    (M := ι → AddCircle p)).isClosed.mpullback Φ hΦm
+
+end
 
 /-- The **action–angle covering map** of the cotangent bundle of the torus `ι → AddCircle p`: it
 sends angles `θ` and actions `I` to the covector `∑ j, I_j dθ_j` at the point `[θ]` of the

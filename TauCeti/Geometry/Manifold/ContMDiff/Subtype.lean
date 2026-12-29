@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import TauCeti.Analysis.Convex.Segment.Basic
-public import TauCeti.Topology.ContinuousMap.RestrictPreimage
+public import TauCeti.Data.Set.Restrict
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Logic.Function.Extend
 
@@ -139,10 +139,10 @@ theorem ContMDiff.restrictPreimage {f : M → M'} (hf : ContMDiff I I' n f) (U :
 gives a `C^n` section of the restriction of `p` to the preimage of `V`. -/
 theorem ContinuousMap.contMDiff_restrictSection (p : C(M, M')) {V : Opens M'} {s : M' → M}
     (hsm : ContMDiffOn I' I n s V) (hs : ∀ b ∈ V, p (s b) = b) :
-    ContMDiff (M := V) (M' := V.comap p) I' I n (p.restrictSection hs) :=
+    ContMDiff (M := V) (M' := V.comap p) I' I n (Set.restrictSection p hs) :=
   (TauCeti.ContMDiff.subtypeVal_comp_iff (V.comap p) _).1
     ((hsm.comp_contMDiff contMDiff_subtypeVal fun b ↦ b.property).congr
-      (p.coe_restrictSection hs))
+      (Set.coe_restrictSection p hs))
 
 /-- A map `g : U → V` of open subsets that restricts a `C^n` map `f : M → M'` (that is,
 `(g x : M') = f x`) is `C^n`, at every regularity. -/

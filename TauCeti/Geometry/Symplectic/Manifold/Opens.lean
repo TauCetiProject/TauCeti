@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 
 /-!
@@ -14,6 +15,8 @@ Pullback by the inclusion of an open submanifold does not change the bilinear fo
 at any point, so it preserves nondegeneracy, pointwise and globally, and symplecticity.
 The tangent-space symplectic form is transported by the canonical tangent-space equivalence,
 so linear symplectic calculations on an open submanifold agree with ambient calculations.
+For a local section of a continuous projection, restricting both the section and the form
+preserves the evaluation of the pullback (`SmoothTwoForm.eval₂_mfderiv_restrictSection`).
 
 ## References
 
@@ -77,6 +80,72 @@ theorem eval₂_mfderiv_of_comp_subtype_val_eq {F HN N : Type*} [NormedAddCommGr
       SmoothBundleForm.eval₂ (SmoothForm.mpullback f hf τ) x v w := by
   have hg : ContMDiff I K ∞ (g ∘ (Subtype.val : U → M)) := hgf ▸ hf
   rw [← eval₂_mpullback_comp_subtype_val hg, SmoothForm.mpullback_congr hg hf hgf]
+
+section
+
+variable {F H' B : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
+  {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
+  (p : C(M, B)) {V : Opens B} {s : B → M}
+
+omit [IsManifold J ∞ B] in
+/-- The restricted section pulls the restriction of `σ` back as `s` pulls back `σ`. -/
+theorem eval₂_mfderiv_restrictSection (hs : ∀ b ∈ V, p (s b) = b) (b : V)
+    (v w : TangentSpace J b) :
+    SmoothBundleForm.eval₂
+        (SmoothForm.mpullback (Subtype.val : V.comap p → M)
+          contMDiff_subtypeVal σ) (Set.restrictSection p hs b)
+        (mfderiv (M := V) (M' := V.comap p) J I (Set.restrictSection p hs) b v)
+        (mfderiv (M := V) (M' := V.comap p) J I (Set.restrictSection p hs) b w) =
+      SmoothBundleForm.eval₂ σ (s b) (mfderiv J I s b v) (mfderiv J I s b w) := by
+  have hcomp : Subtype.val ∘ Set.restrictSection p hs = s ∘ Subtype.val :=
+    funext fun b ↦ Set.coe_restrictSection p hs b
+  have hd := Manifold.mfderiv_apply_of_subtype_val_comp_eq (I := J) (I' := I)
+    (U := V) (V := V.comap p) (x := b) hcomp
+  refine (SmoothTwoForm.eval₂_mpullback_subtype_val (U := V.comap p) (σ := σ)
+    (Set.restrictSection p hs b) _ _).trans ?_
+  rw [hd, hd, Set.coe_restrictSection]
+
+/-- If `s` pulls `σ` back to zero at `b ∈ V`, the restricted section pulls the restriction of
+`σ` back to zero at that point. -/
+theorem mpullback_restrictSection_apply_eq_zero (hsm : ContMDiffOn J I ∞ s V)
+    (hs : ∀ b ∈ V, p (s b) = b) {b : B} (hb : b ∈ V)
+    (hL : ∀ v w : TangentSpace J b,
+      SmoothBundleForm.eval₂ σ (s b) (mfderiv J I s b v) (mfderiv J I s b w) = 0) :
+    (SmoothForm.mpullback _ (p.contMDiff_restrictSection hsm hs)
+      (SmoothForm.mpullback (Subtype.val : V.comap p → M) contMDiff_subtypeVal σ)).val
+        ⟨b, hb⟩ = 0 := by
+  refine SmoothBundleForm.apply_eq_of_eval₂_eq (ψ := 0) fun v w ↦ ?_
+  refine (SmoothForm.eval₂_mpullback _ (p.contMDiff_restrictSection hsm hs) _ ⟨b, hb⟩ v w).trans ?_
+  refine (eval₂_mfderiv_restrictSection (σ := σ) (J := J) p hs ⟨b, hb⟩ v w).trans ?_
+  exact (hL v w).trans (by simp)
+
+/-- If `s` pulls `σ` back to zero at `b ∈ V`, then at that point the form `sV^* σ - dγV`, for
+the restricted section `sV` and the restriction `γV` of a one-form `γ` on `B`, evaluates as
+`-dγ`. -/
+theorem eval₂_mpullback_restrictSection_sub_mextDerivₗ (hsm : ContMDiffOn J I ∞ s V)
+    (hs : ∀ b ∈ V, p (s b) = b) {b : B} (hb : b ∈ V)
+    (hL : ∀ v w : TangentSpace J b,
+      SmoothBundleForm.eval₂ σ (s b) (mfderiv J I s b v) (mfderiv J I s b w) = 0)
+    (γ : SmoothForm J B ℝ 1) (v w : TangentSpace J b) :
+    SmoothBundleForm.eval₂
+        (SmoothForm.mpullback _ (p.contMDiff_restrictSection hsm hs)
+          (SmoothForm.mpullback (Subtype.val : V.comap p → M) contMDiff_subtypeVal σ) -
+          mextDerivₗ J 1 (SmoothForm.mpullback (Subtype.val : V → B) contMDiff_subtypeVal γ))
+        ⟨b, hb⟩ v w =
+      -SmoothBundleForm.eval₂ (mextDerivₗ J 1 γ) b v w := by
+  -- The tangent vectors at `⟨b, hb⟩` of `V` are those at `b` of `B`, so the evaluations are
+  -- composed as terms rather than rewritten.
+  have hP := congrArg (fun φ ↦ φ ![v, w])
+    (mpullback_restrictSection_apply_eq_zero p hsm hs hb hL)
+  have hD := (congrArg (fun φ ↦ SmoothBundleForm.eval₂ φ (⟨b, hb⟩ : V) v w)
+    (SmoothForm.mextDerivₗ_mpullback (Subtype.val : V → B) contMDiff_subtypeVal 1 γ)).trans
+    (SmoothTwoForm.eval₂_mpullback_subtype_val (σ := mextDerivₗ J 1 γ) ⟨b, hb⟩ v w)
+  refine (SmoothBundleForm.eval₂_sub _ _ _ _ _).trans ?_
+  refine (congrArg (· - _) ((SmoothBundleForm.eval₂_apply _ _ _ _).trans hP)).trans ?_
+  refine (congrArg (_ - ·) hD).trans ?_
+  exact zero_sub _
+
+end
 
 /-- A two-form restricted to an open submanifold is nondegenerate at a point exactly when the
 two-form is nondegenerate there. -/

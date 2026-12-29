@@ -14,7 +14,8 @@ public import Mathlib.Data.Set.Restrict
 The preimage of a set `u ⊆ t` under `Set.restrictPreimage t f` has the same cardinality as the
 preimage of `u` under `f`, and is finite exactly when that preimage is; in particular this holds
 for the fibres over points of `t`. Dually, removing the preimage of a set from the domain does not
-change the fibres over points outside that set.
+change the fibres over points outside that set. A section over a set gives a section of the
+restricted projection (`Set.restrictSection`).
 
 For a preorder `β` and `b : t`, the points of `f⁻¹(t)` sent by `t.restrictPreimage f` to at most
 `b`, or below `b`, are those sent by `f` to at most `b`, or below `b`
@@ -32,6 +33,28 @@ For `h : MapsTo f s t`, the image in `α` of the preimage of `A ⊆ t` under `h.
 public section
 
 namespace Set
+
+section
+
+variable {E B : Type*} {S : Set B}
+
+/-- A section of `p` over a subset `S`, viewed as a section of `p⁻¹(S) → S`. -/
+def restrictSection (p : E → B) {s : B → E} (hs : ∀ b ∈ S, p (s b) = b) (b : S) :
+    p ⁻¹' S :=
+  ⟨s b, by rw [Set.mem_preimage, hs b b.property]; exact b.property⟩
+
+@[simp]
+theorem coe_restrictSection (p : E → B) {s : B → E} (hs : ∀ b ∈ S, p (s b) = b) (b : S) :
+    (restrictSection p hs b : E) = s b :=
+  (rfl)
+
+@[simp]
+theorem restrictPreimage_restrictSection (p : E → B) {s : B → E}
+    (hs : ∀ b ∈ S, p (s b) = b) (b : S) :
+    S.restrictPreimage p (restrictSection p hs b) = b :=
+  Subtype.ext (hs b b.property)
+
+end
 
 variable {α β : Type*} (t : Set β) {f : α → β}
 

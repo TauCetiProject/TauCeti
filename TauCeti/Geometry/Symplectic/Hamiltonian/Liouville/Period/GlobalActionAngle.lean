@@ -112,8 +112,6 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibrati
 * `periodLattice_eq_closure_of_actionAngle`: the period lattice is spanned by the `p • da_j`.
 * `periodLattice_eq_closure_developingForm`: exact period forms `p • da_j` spanning the period
   lattice are the developing forms of `a`.
-* `latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_smul_mfderiv`: exact period forms
-  `p • da_j` spanning the period lattice at `x` force trivial linear monodromy at `x`.
 * `exists_actionAngle_iff`, `exists_injective_actionAngle_iff`: Duistermaat's criterion for
   action–angle coordinates on `B × Tⁿ` and for global action–angle coordinates.
 * `exists_mfderiv_eq_mulVec_of_actionAngle`: the differentials of the actions of two charts differ
@@ -166,19 +164,6 @@ variable (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
 namespace IsLagrangianTorusFibration
 
 /-! ### The fibre action in action–angle coordinates -/
-
-omit [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless]
-  [IsManifold J ∞ B] [DecidableEq ι] in
-/-- A smooth map pulling the canonical cotangent form of the torus back to `σ` makes `σ` closed.
-In particular this holds for any action–angle chart. -/
-theorem isClosed_of_actionAngle
-    {hΦm : ContMDiff I
-      ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ Φ}
-    (hΦσ : SmoothForm.mpullback Φ hΦm
-      (CotangentBundle.symplecticForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)) =
-        σ) : σ.IsClosed :=
-  hΦσ ▸ (isSymplectic_symplecticForm (I := ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-    (M := ι → AddCircle p)).isClosed.mpullback Φ hΦm
 
 section Necessity
 
@@ -296,30 +281,6 @@ theorem periodLattice_eq_closure_developingForm (ha : ContMDiff J 𝓘(ℝ, ι �
   -- the definitional identification `TangentSpace J b = F`, so rewriting it with `smul_apply` or
   -- `comp_apply` (by `rw` or `simp`) produces a motive that is not type-correct.
   exact (degreeOneEquiv_developingForm_apply p ⟨a, ha⟩ j b v).symm
-
-/-- **Exact periods spanning the lattice at `x` force trivial monodromy there.** If the
-one-forms `p • da_j` of a `C¹` map `a : B → ℝ^ι` are periods everywhere and span the lattice at
-`x`, use the differentials of the functions `p • a_j`
-(`latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv`). -/
-theorem latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_smul_mfderiv
-    (ha : ContMDiff J 𝓘(ℝ, ι → ℝ) 1 a)
-    (haΛ : ∀ j b, p • ((ContinuousLinearMap.proj j : (ι → ℝ) →L[ℝ] ℝ).comp
-      (mfderiv J 𝓘(ℝ, ι → ℝ) a b) : F →L[ℝ] ℝ) ∈ h.periodLattice hσc b) {x : B}
-    (hΛ : h.periodLattice hσc x = AddSubgroup.closure (range fun j ↦
-      p • ((ContinuousLinearMap.proj j : (ι → ℝ) →L[ℝ] ℝ).comp
-        (mfderiv J 𝓘(ℝ, ι → ℝ) a x) : F →L[ℝ] ℝ))) :
-    latticeMonodromyHom (h.isCoveringMap_latticeProj_periodLattice hσc) x = 1 := by
-  have hd (j : ι) (b : B) : mvfderiv J (fun y ↦ p • a y j) b =
-      (p • ((ContinuousLinearMap.proj j : (ι → ℝ) →L[ℝ] ℝ).comp
-        (mfderiv J 𝓘(ℝ, ι → ℝ) a b) : F →L[ℝ] ℝ)) := by
-    have hab := ha.mdifferentiableAt (x := b) one_ne_zero
-    rw [mvfderiv_const_smul (mdifferentiableAt_pi_space.1 hab j), mvfderiv_apply hab]
-    -- The tangent spaces are definitionally their model spaces.
-    rfl
-  exact h.latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv hσc
-    (g := fun j b ↦ p • a b j) (fun j ↦ (contMDiff_pi_module_iff.1 ha j).const_smul p)
-    (fun j b ↦ (hd j b).symm ▸ haΛ j b) (hΛ.trans (congrArg (AddSubgroup.closure ∘ range)
-      (funext fun j ↦ (hd j x).symm)))
 
 end ExactForms
 

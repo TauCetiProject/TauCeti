@@ -262,8 +262,8 @@ theorem restrictPreimage (hf : IsSubmersionOfComplement F I J n f) (V : Opens N)
   have hV : Nonempty V := ⟨⟨f x, x.property⟩⟩
   have ht := (PartialDiffeomorph.subtypeVal J n V hV).symm.isLocalDiffeomorphAt J J n
     (x := (f ∘ (Subtype.val : W → M)) x) (by
-      change f x ∈ (PartialDiffeomorph.subtypeVal J n V hV).target
-      rw [PartialDiffeomorph.subtypeVal_target]
+      rw [PartialDiffeomorph.symm_toPartialEquiv, PartialEquiv.symm_source,
+        PartialDiffeomorph.subtypeVal_target]
       exact x.property)
   exact (ht.comp_isSubmersionAtOfComplement hs).congr_of_eventuallyEq
     (Filter.Eventually.of_forall fun y ↦
