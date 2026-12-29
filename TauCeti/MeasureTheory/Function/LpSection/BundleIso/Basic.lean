@@ -35,6 +35,8 @@ given on `M` and the identifications of the fibres over `φ (φ⁻¹ y)` and `y`
 
 * `TauCeti.LpSection.coeFn_bundleIsoEquiv`, `TauCeti.LpSection.coeFn_bundleIsoEquiv_comp`,
   `TauCeti.LpSection.coeFn_bundleIsoEquiv_symm`: representatives of the images.
+* `TauCeti.LpSection.bundleIsoEquiv_mk`, `TauCeti.LpSection.bundleIsoEquiv_symm_mk`: the values on
+  classes of sections.
 * `TauCeti.LpSection.bundleIsoEquiv_refl`, `TauCeti.LpSection.bundleIsoEquiv_trans`,
   `TauCeti.LpSection.bundleIsoEquiv_symm`: compatibility with identities, composition and inverses.
 
@@ -101,6 +103,22 @@ section
 variable (hφ : MeasurePreserving φ μ ν) {A : ∀ x, E x ≃ₗᵢ[𝕜] E' (φ x)}
   {Φ : TotalSpace F E ≃ₜ TotalSpace F' E'} (hΦ : ∀ x v, Φ ⟨x, v⟩ = ⟨φ x, A x v⟩)
 
+/-- `TauCeti.LpSection.bundleIsoEquiv` is the transport of sections along the maps
+`TauCeti.bundleIsoFiber φ A y`, which cover `φ⁻¹`. -/
+theorem coe_bundleIsoEquiv :
+    ⇑(bundleIsoEquiv p hφ A Φ hΦ) =
+      compBundleMapₗᵢ p hφ.homeomorph_symm (fun y ↦ (bundleIsoFiber φ A y).toLinearIsometry)
+        (isContinuousBundleMap_bundleIsoFiber hΦ) :=
+  coe_compBundleMapEquiv ..
+
+/-- The inverse of `TauCeti.LpSection.bundleIsoEquiv` is the transport of sections along the
+inverses of the maps `A x`, which cover `φ`. -/
+theorem coe_bundleIsoEquiv_symm :
+    ⇑(bundleIsoEquiv p hφ A Φ hΦ).symm =
+      compBundleMapₗᵢ p hφ (fun x ↦ (A x).symm.toLinearIsometry)
+        (isContinuousBundleMap_linearIsometryEquiv_symm_of_homeomorph hΦ) :=
+  coe_compBundleMapEquiv_symm ..
+
 /-- The image of `s` under `TauCeti.LpSection.bundleIsoEquiv` is `y ↦ A (φ⁻¹ y) (s (φ⁻¹ y))`, almost
 everywhere on `N`. -/
 theorem coeFn_bundleIsoEquiv (s : LpSection 𝕜 F E p μ) :
@@ -120,20 +138,44 @@ theorem coeFn_bundleIsoEquiv_symm (t : LpSection 𝕜 F' E' p ν) :
     ∀ᵐ x ∂μ, (bundleIsoEquiv p hφ A Φ hΦ).symm t x = (A x).symm (t (φ x)) :=
   coeFn_compBundleMapEquiv_symm _ _ _ _ _ _ t
 
+/-- `TauCeti.LpSection.bundleIsoEquiv` sends the class of a section `s` to the class of
+`y ↦ A (φ⁻¹ y) (s (φ⁻¹ y))`. -/
+@[simp]
+theorem bundleIsoEquiv_mk {s : ∀ x, E x} (hs : AEStronglyMeasurableSection 𝕜 F μ s)
+    (hsp : MemLp (fun x ↦ ‖s x‖) p μ) :
+    bundleIsoEquiv p hφ A Φ hΦ (mk s hs hsp) =
+      mk (fun y ↦ bundleIsoFiber φ A y (s (φ.symm y)))
+        (hs.comp_bundleMap (isContinuousBundleMap_bundleIsoFiber hΦ)
+          hφ.homeomorph_symm.quasiMeasurePreserving)
+        (by simpa only [LinearIsometryEquiv.norm_map, Function.comp_def] using
+          hsp.comp_measurePreserving hφ.homeomorph_symm) :=
+  (congrFun ((coe_bundleIsoEquiv hφ hΦ).trans (coe_compBundleMapₗᵢ ..)) _).trans <|
+    compBundleMap_mk hφ.homeomorph_symm _ _ hs hsp
+
+/-- The inverse of `TauCeti.LpSection.bundleIsoEquiv` sends the class of a section `t` to the class
+of `x ↦ (A x)⁻¹ (t (φ x))`. -/
+@[simp]
+theorem bundleIsoEquiv_symm_mk {t : ∀ y, E' y} (ht : AEStronglyMeasurableSection 𝕜 F' ν t)
+    (htp : MemLp (fun y ↦ ‖t y‖) p ν) :
+    (bundleIsoEquiv p hφ A Φ hΦ).symm (mk t ht htp) =
+      mk (fun x ↦ (A x).symm (t (φ x)))
+        (ht.comp_bundleMap (isContinuousBundleMap_linearIsometryEquiv_symm_of_homeomorph hΦ)
+          hφ.quasiMeasurePreserving)
+        (by simpa only [LinearIsometryEquiv.norm_map, Function.comp_def] using
+          htp.comp_measurePreserving hφ) :=
+  (congrFun ((coe_bundleIsoEquiv_symm hφ hΦ).trans (coe_compBundleMapₗᵢ ..)) _).trans <|
+    compBundleMap_mk hφ _ _ ht htp
+
 /-- The inverse of the unitary of a bundle isomorphism is the unitary of the inverse bundle
 isomorphism. -/
 theorem bundleIsoEquiv_symm :
     (bundleIsoEquiv p hφ A Φ hΦ).symm =
       bundleIsoEquiv p hφ.homeomorph_symm (fun y ↦ (bundleIsoFiber φ A y).symm) Φ.symm
         (symm_apply_mk_eq_mk_bundleIsoFiber_symm hΦ) := by
-  refine LinearIsometryEquiv.ext fun t ↦
-    (LinearIsometryEquiv.symm_apply_eq _).2 ((ext_iff _ _).2 ?_)
-  filter_upwards [coeFn_bundleIsoEquiv hφ hΦ (bundleIsoEquiv p hφ.homeomorph_symm
-      (fun y ↦ (bundleIsoFiber φ A y).symm) Φ.symm
-      (symm_apply_mk_eq_mk_bundleIsoFiber_symm hΦ) t),
-    coeFn_bundleIsoEquiv_comp hφ.homeomorph_symm
-      (symm_apply_mk_eq_mk_bundleIsoFiber_symm hΦ) t] with y h₁ h₂
-  rw [h₁, h₂, LinearIsometryEquiv.apply_symm_apply]
+  -- Compare the inverses: both are transport along the maps `bundleIsoFiber φ A y`.
+  refine LinearIsometryEquiv.symm_bijective.injective (DFunLike.coe_injective ?_)
+  rw [LinearIsometryEquiv.symm_symm, coe_bundleIsoEquiv, coe_bundleIsoEquiv_symm]
+  simp only [LinearIsometryEquiv.symm_symm]
 
 end
 
@@ -143,11 +185,11 @@ theorem bundleIsoEquiv_refl :
     bundleIsoEquiv p (φ := Homeomorph.refl M) (MeasurePreserving.id μ)
       (fun x ↦ LinearIsometryEquiv.refl 𝕜 (E x)) (Homeomorph.refl (TotalSpace F E))
       (fun _ _ ↦ rfl) = LinearIsometryEquiv.refl 𝕜 (LpSection 𝕜 F E p μ) := by
-  refine LinearIsometryEquiv.ext fun s ↦ (ext_iff _ _).2 ?_
-  filter_upwards [coeFn_bundleIsoEquiv_comp (φ := Homeomorph.refl M) (MeasurePreserving.id μ)
+  -- Compare the inverses, which are transports along the identity maps of the fibres.
+  refine LinearIsometryEquiv.symm_bijective.injective (LinearIsometryEquiv.ext fun s ↦ ?_)
+  exact (congrFun (coe_bundleIsoEquiv_symm (φ := Homeomorph.refl M) (MeasurePreserving.id μ)
     (A := fun x ↦ LinearIsometryEquiv.refl 𝕜 (E x)) (Φ := Homeomorph.refl (TotalSpace F E))
-    (fun _ _ ↦ rfl) s] with x hx
-  exact hx
+    fun _ _ ↦ rfl) s).trans (DFunLike.congr_fun compBundleMapₗᵢ_id s)
 
 /-- **Functoriality.** The unitary of a bundle isomorphism covering `φ` followed by that of a bundle
 isomorphism covering `φ₂` is the unitary of the composite, which covers `φ₂ ∘ φ`. -/
@@ -159,14 +201,14 @@ theorem bundleIsoEquiv_trans {φ₂ : N ≃ₜ P} (hφ : MeasurePreserving φ μ
     (bundleIsoEquiv p hφ A Φ hΦ).trans (bundleIsoEquiv p hφ₂ A₂ Φ₂ hΦ₂) =
       bundleIsoEquiv p (φ := φ.trans φ₂) (hφ₂.comp hφ) (fun x ↦ (A x).trans (A₂ (φ x)))
         (Φ.trans Φ₂) (fun x v ↦ (congrArg Φ₂ (hΦ x v)).trans (hΦ₂ (φ x) (A x v))) := by
-  -- Compare the inverses, whose formulas involve no identification of fibres.
-  refine LinearIsometryEquiv.symm_bijective.injective
-    (LinearIsometryEquiv.ext fun u ↦ (ext_iff _ _).2 ?_)
-  filter_upwards [coeFn_bundleIsoEquiv_symm (φ := φ.trans φ₂) (hφ₂.comp hφ)
-      (A := fun x ↦ (A x).trans (A₂ (φ x))) (Φ := Φ.trans Φ₂)
-      (fun x v ↦ (congrArg Φ₂ (hΦ x v)).trans (hΦ₂ (φ x) (A x v))) u,
-    coeFn_bundleIsoEquiv_symm hφ hΦ ((bundleIsoEquiv p hφ₂ A₂ Φ₂ hΦ₂).symm u),
-    hφ.quasiMeasurePreserving.ae (coeFn_bundleIsoEquiv_symm hφ₂ hΦ₂ u)] with x h₁ h₂ h₃
-  exact (h₂.trans (congrArg (A x).symm h₃)).trans h₁.symm
+  -- Compare the inverses, which are transports along maps that involve no identification of fibres.
+  refine LinearIsometryEquiv.symm_bijective.injective (LinearIsometryEquiv.ext fun u ↦ ?_)
+  have hΦ₁₂ (x : M) (v : E x) : (Φ.trans Φ₂) ⟨x, v⟩ = ⟨(φ.trans φ₂) x, (A x).trans (A₂ (φ x)) v⟩ :=
+    (congrArg Φ₂ (hΦ x v)).trans (hΦ₂ (φ x) (A x v))
+  rw [LinearIsometryEquiv.symm_trans, LinearIsometryEquiv.trans_apply, coe_bundleIsoEquiv_symm,
+    coe_bundleIsoEquiv_symm]
+  exact (DFunLike.congr_fun (compBundleMapₗᵢ_comp hφ₂ hφ _ _
+    (isContinuousBundleMap_linearIsometryEquiv_symm_of_homeomorph hΦ₁₂)) u).trans
+      (congrFun (coe_bundleIsoEquiv_symm (φ := φ.trans φ₂) (hφ₂.comp hφ) hΦ₁₂) u).symm
 
 end TauCeti.LpSection

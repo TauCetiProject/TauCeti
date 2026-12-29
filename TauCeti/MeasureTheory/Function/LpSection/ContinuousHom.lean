@@ -10,7 +10,7 @@ public import TauCeti.MeasureTheory.Function.LpSection.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 import TauCeti.MeasureTheory.Function.LpSection.BundleMap
 import TauCeti.Topology.VectorBundle.BundleMap.Hom
-import TauCeti.Topology.VectorBundle.FiniteDimensional.Model
+import TauCeti.Topology.VectorBundle.FiniteDimensional
 import TauCeti.Topology.VectorBundle.Hom
 import TauCeti.Topology.VectorBundle.Riemannian.Hermitian.OpNorm
 
@@ -111,7 +111,9 @@ private theorem exists_norm_symm_le
     ∃ C, 0 ≤ C ∧ ∀ x, ‖((G x).symm : E' x →L[𝕜] E x)‖ ≤ C := by
   rcases isEmpty_or_nonempty M with _ | ⟨⟨x⟩⟩
   · exact ⟨0, le_rfl, fun x ↦ isEmptyElim x⟩
-  · have : FiniteDimensional 𝕜 F' := finiteDimensional_of_equiv_fiber (F := F) (G x).toLinearEquiv
+  · have : FiniteDimensional 𝕜 (E x) := VectorBundle.finiteDimensional 𝕜 F E x
+    have : FiniteDimensional 𝕜 F' :=
+      (VectorBundle.finiteDimensional_iff 𝕜 F' E' x).1 (G x).toLinearEquiv.finiteDimensional
     exact exists_forall_opNorm_le_of_continuous_bundle
       (continuous_hom_mk (G := fun x ↦ (G x).symm) (continuous_bundle_symm G hG))
 

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Polar.Bounded
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 public import TauCeti.Topology.VectorBundle.Riemannian.MetricChange.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.WithFiberMetric
-import TauCeti.Topology.VectorBundle.FiniteDimensional.Model
+import TauCeti.Topology.VectorBundle.FiniteDimensional
 import TauCeti.Topology.VectorBundle.Hom
 import TauCeti.Topology.VectorBundle.OrthonormalFrame.Basic
 
@@ -126,12 +126,11 @@ theorem eq_metricChangeUnitary_iff {U : E' x ≃ₗᵢ[𝕜] E x} :
     -- `U ∘ G x` is a positive square root of the Gram operator of `G x`.
     have h : (U : E' x →L[𝕜] E x) ∘L (G x : E x →L[𝕜] E' x) =
         (G x : E x →L[𝕜] E' x).modulus := by
-      refine ContinuousLinearMap.eq_modulus_iff.2 ⟨hU, ContinuousLinearMap.ext fun v ↦ ?_⟩
-      refine ext_inner_right 𝕜 fun w ↦ ?_
-      rw [ContinuousLinearMap.comp_apply, hU.inner_left_eq_inner_right,
-        ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-        ContinuousLinearMap.comp_apply, LinearIsometryEquiv.coe_coe'',
-        LinearIsometryEquiv.inner_map_map, ContinuousLinearMap.adjoint_inner_left]
+      have hn := (ContinuousLinearMap.adjoint_comp_self_eq_adjoint_comp_self_iff
+        (A := (U : E' x →L[𝕜] E x) ∘L (G x : E x →L[𝕜] E' x))
+        (T := (G x : E x →L[𝕜] E' x))).2 fun v ↦ U.norm_map (G x v)
+      rw [hU.isSelfAdjoint.adjoint_eq] at hn
+      exact ContinuousLinearMap.eq_modulus_iff.2 ⟨hU, hn⟩
     refine LinearIsometryEquiv.ext fun w ↦ ?_
     have hw := DFunLike.congr_fun h ((G x).symm w)
     rw [ContinuousLinearMap.comp_apply, LinearIsometryEquiv.coe_coe'',
@@ -212,7 +211,9 @@ theorem continuous_metricChangeUnitary_symm :
       TotalSpace.mk' F' z.proj ((metricChangeUnitary G z.proj).symm z.snd) := by
   rcases isEmpty_or_nonempty B with _ | ⟨⟨x⟩⟩
   · exact continuous_of_const fun z ↦ (IsEmpty.false z.proj).elim
-  · have : FiniteDimensional 𝕜 F' := finiteDimensional_of_equiv_fiber (F := F) (G x).toLinearEquiv
+  · have : FiniteDimensional 𝕜 (E x) := VectorBundle.finiteDimensional 𝕜 F E x
+    have : FiniteDimensional 𝕜 F' :=
+      (VectorBundle.finiteDimensional_iff 𝕜 F' E' x).1 (G x).toLinearEquiv.finiteDimensional
     exact continuous_bundle_symm (fun x ↦ (metricChangeUnitary G x).toContinuousLinearEquiv)
       (continuous_metricChangeUnitary G hG)
 

@@ -58,14 +58,8 @@ theorem bundleIsoEquiv_ofCompactlySupported (hφμ : MeasurePreserving φ μ ν)
     bundleIsoEquiv p hφμ A Φ hΦ (ofCompactlySupported 𝕜 I p μ s) =
       ofCompactlySupported 𝕜 J p ν ⟨ContMDiffSection.mapBundleIso hφ hΦn hΦ s.val,
         ContMDiffSection.mapBundleIso_mem_compactlySupported hφ hΦn hΦ s.property⟩ := by
-  refine (ext_iff _ _).2 ?_
-  filter_upwards [coeFn_bundleIsoEquiv hφμ hΦ (ofCompactlySupported 𝕜 I p μ s),
-    hφμ.homeomorph_symm.quasiMeasurePreserving.ae
-      (coeFn_ofCompactlySupported (𝕜 := 𝕜) (p := p) (μ := μ) s),
-    coeFn_ofCompactlySupported (𝕜 := 𝕜) (p := p) (μ := ν)
-      ⟨ContMDiffSection.mapBundleIso hφ hΦn hΦ s.val,
-        ContMDiffSection.mapBundleIso_mem_compactlySupported hφ hΦn hΦ s.property⟩]
-    with y h₁ h₂ h₃
-  rw [h₁, h₂, h₃, ContMDiffSection.mapBundleIso_apply]
+  rw [ofCompactlySupported_apply, ofCompactlySupported_apply, bundleIsoEquiv_mk]
+  exact mk_eq_mk_iff.2 <| .of_forall fun y ↦
+    (ContMDiffSection.mapBundleIso_apply hφ hΦn hΦ s.val y).symm
 
 end TauCeti.LpSection

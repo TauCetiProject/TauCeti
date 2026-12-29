@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Topology.VectorBundle.BundleMap
 
-import TauCeti.Topology.VectorBundle.Section.Basic
-
 /-!
 # Continuous linear group actions on vector bundles
 
@@ -66,7 +64,7 @@ public section
 
 noncomputable section
 
-open Bundle Set
+open Bundle
 
 namespace TauCeti
 
@@ -245,21 +243,12 @@ namespace LinearBundleAction
 /-- The fibre maps `Φ g y : E (g⁻¹ • y) → E y` of an element `g` are continuous in charts. -/
 theorem isContinuousBundleMap (g : G) :
     IsContinuousBundleMap 𝕜 F F (g⁻¹ • ·) fun y ↦ (Φ g y : E (g⁻¹ • y) →L[𝕜] E y) := by
-  refine isContinuousBundleMap_iff.2 fun e _ e' _ v ↦ ?_
   have hbase : Continuous fun y : M ↦ g⁻¹ • y :=
     Φ.continuous_inv_smul.comp (continuous_const.prodMk continuous_id)
-  -- The vector with coordinates `v` in `e` over `g⁻¹ • y` depends continuously on `y`.
-  have h₁ : ContinuousOn (fun y ↦ TotalSpace.mk' F (g⁻¹ • y) (e.symm (g⁻¹ • y) v))
-      ((g⁻¹ • ·) ⁻¹' e.baseSet ∩ e'.baseSet) :=
-    e.continuousOn_symm.comp (hbase.prodMk continuous_const).continuousOn
-      fun y hy ↦ ⟨hy.1, mem_univ _⟩
-  -- Its image under `Φ g` is its image under the inverse fibre map of `g⁻¹`.
-  have h₂ : ContinuousOn (fun y ↦ TotalSpace.mk' F y (Φ g y (e.symm (g⁻¹ • y) v)))
-      ((g⁻¹ • ·) ⁻¹' e.baseSet ∩ e'.baseSet) :=
-    (Φ.continuous_symm.comp_continuousOn (continuousOn_const.prodMk h₁)).congr fun y _ ↦
-      Φ.totalSpaceMk_apply g y _
-  refine ((e'.continuousOn_section_iff inter_subset_right).1 h₂).congr fun y hy ↦ ?_
-  simp [e'.continuousLinearMapAt_apply_of_mem 𝕜 hy.2, e.symmL_apply hy.1]
+  -- On total spaces, `Φ g` is the inverse fibre map of `g⁻¹`.
+  exact isContinuousBundleMap_of_continuous hbase
+    (Φ.continuous_symm.comp ((continuous_const (y := g⁻¹)).prodMk continuous_id))
+    fun y v ↦ (Φ.totalSpaceMk_apply g y v).symm
 
 end LinearBundleAction
 

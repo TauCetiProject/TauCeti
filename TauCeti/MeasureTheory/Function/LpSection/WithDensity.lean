@@ -81,14 +81,6 @@ theorem norm_toLp_eq_norm_toLp_of_norm_sq_eq {w : B → ℝ} (hw : Measurable w)
 
 end NormSq
 
-omit [T2Space B] [CompactSpace B] [SecondCountableTopology B] [MeasurableSpace B] [BorelSpace B] in
-/-- A unit of the ring of complex smooth functions vanishes nowhere. -/
-private theorem unit_apply_ne_zero (g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯ˣ) (x : B) :
-    (g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯) x ≠ 0 := by
-  have h := DFunLike.congr_fun g.mul_inv x
-  rw [ContMDiffMap.coe_mul, Pi.mul_apply, ContMDiffMap.coe_one, Pi.one_apply] at h
-  exact left_ne_zero_of_mul_eq_one h
-
 /-- **Multiplication by a smooth weight as a unitary.** For a unit `g` of the ring of complex
 smooth functions on a compact manifold and the measure `ν = |g|² μ`, multiplication by `g` is a
 linear isometric equivalence `L²(E, ν) ≃ L²(E, μ)` of the `L²` spaces of sections of a Hermitian
@@ -99,7 +91,9 @@ def smulWithDensityEquiv (g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯ˣ)
     LpSection ℂ F E 2 ν ≃ₗᵢ[ℂ] LpSection ℂ F E 2 μ :=
   aeSMulWithDensityEquiv
     (g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯).contMDiff.continuous.aestronglyMeasurable
-    (.of_forall (unit_apply_ne_zero g)) hν
+    (.of_forall fun x ↦ by
+      simpa only [ContMDiffMap.coe_evalUnitsHom_apply] using
+        (ContMDiffMap.evalUnitsHom x g).ne_zero) hν
 
 variable (g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯ˣ)
   (hν : ν = μ.withDensity fun x ↦ ENNReal.ofReal (‖(g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯) x‖ ^ 2))
@@ -110,17 +104,10 @@ variable (g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯ˣ)
 theorem smulWithDensityEquiv_toLp (u : Cₛ^∞⟮I; F, E⟯) :
     smulWithDensityEquiv g hν (ContMDiffSection.toLp 2 ν u) =
       ContMDiffSection.toLp 2 μ ((g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯) • u) := by
-  have hg : AEStronglyMeasurable (⇑(g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯)) μ :=
-    (g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯).contMDiff.continuous.aestronglyMeasurable
-  have hg₀ : ∀ᵐ x ∂μ, (g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯) x ≠ 0 := .of_forall (unit_apply_ne_zero g)
-  refine (ext_iff _ _).2 ?_
-  filter_upwards [coeFn_aeSMulWithDensityEquiv hg hg₀ hν (ContMDiffSection.toLp 2 ν u),
-    (ContMDiffSection.coeFn_toLp 2 ν u).filter_mono
-      (absolutelyContinuous_of_eq_withDensity_norm_sq hg hg₀ hν).ae_le,
-    ContMDiffSection.coeFn_toLp 2 μ ((g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯) • u)] with x h₁ h₂ h₃
-  -- `smulWithDensityEquiv g hν` is `aeSMulWithDensityEquiv` for the multiplier `g`.
-  refine h₁.trans ?_
-  rw [h₂, h₃, ContMDiffSection.smul_apply_of_normedAlgebra]
+  have h : ⇑((g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯) • u) = fun x ↦ (g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯) x • u x :=
+    funext (ContMDiffSection.smul_apply_of_normedAlgebra _ u)
+  simp only [ContMDiffSection.toLp_apply, ofCompactlySupported_apply, h]
+  exact aeSMulWithDensityEquiv_mk _ _ hν _ _ _ _
 
 /-- The inverse of `TauCeti.LpSection.smulWithDensityEquiv` is multiplication by `g⁻¹`: on the
 class of a smooth section `u`, it is the class of `g⁻¹ u`. -/

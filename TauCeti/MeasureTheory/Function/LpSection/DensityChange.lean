@@ -234,13 +234,10 @@ def aeSMulWithDensityEquiv : LpSection 𝕜 F E 2 ν ≃ₗᵢ[𝕜] LpSection �
   have hg' : AEStronglyMeasurable (fun x ↦ (g x)⁻¹) ν := AEStronglyMeasurable.mono_ac hνμ hg.inv₀
   have h (s : ∀ x, E x) := eLpNorm_smul_of_eq_withDensity hg hν s
   have h' (s : ∀ x, E x) := eLpNorm_inv_smul_of_eq_withDensity hg hg₀ hν s
-  { toLinearEquiv := LinearEquiv.ofLinearMap
-      (smulₗᵢ g hg hμν h).toLinearMap (smulₗᵢ (fun x ↦ (g x)⁻¹) hg' hνμ h').toLinearMap
-      (LinearMap.ext <| smulₗᵢ_smulₗᵢ hg' hνμ h' hg hμν h
-        (hg₀.mono fun _ hx ↦ mul_inv_cancel₀ hx))
-      (LinearMap.ext <| smulₗᵢ_smulₗᵢ hg hμν h hg' hνμ h'
-        ((hg₀.mono fun _ hx ↦ inv_mul_cancel₀ hx).filter_mono hνμ.ae_le))
-    norm_map' := (smulₗᵢ g hg hμν h).norm_map }
+  .ofLinearIsometry (smulₗᵢ g hg hμν h) (smulₗᵢ (fun x ↦ (g x)⁻¹) hg' hνμ h').toLinearMap
+    (LinearMap.ext <| smulₗᵢ_smulₗᵢ hg' hνμ h' hg hμν h (hg₀.mono fun _ hx ↦ mul_inv_cancel₀ hx))
+    (LinearMap.ext <| smulₗᵢ_smulₗᵢ hg hμν h hg' hνμ h'
+      ((hg₀.mono fun _ hx ↦ inv_mul_cancel₀ hx).filter_mono hνμ.ae_le))
 
 /-- The image of `f` under `TauCeti.LpSection.aeSMulWithDensityEquiv` is `g f`, almost
 everywhere. -/
