@@ -380,19 +380,6 @@ instance isUniform_intervalRing : IsUniform B :=
   .of_isPowMul (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs)
     (isPowMul_norm_intervalRing hpow hπ hc hr hs)
 
-/-- Ramified Witt vectors over a subalgebra of `{f ≤ 1}`, for instance over a ring of integral
-elements `A⁺`, are power-bounded in `B_[r,s]`. -/
-theorem algebraMap_mapBounded_mem_powerBoundedSubring_intervalRing {A' : Subalgebra O A}
-    (hA' : ∀ a ∈ A', f a ≤ 1) (x : W A') :
-    algebraMap Wᵇ B (mapBounded _ _ hπ hA' x) ∈ powerBoundedSubring B := by
-  have h {ρ : ℝ} (hρ : 0 < ρ) : gaussNorm f c ρ (map A'.val x) ≤ 1 := by
-    rw [gaussNorm_map]
-    exact gaussNorm_le_one_of_forall_le_one (fun _ ↦ apply_nonneg f _)
-      (fun a : A' ↦ hA' a a.property) hc.1.le hc.2.le hρ.le x
-  rw [mem_powerBoundedSubring, isPowerBounded_iff_norm_le_one_intervalRing,
-    norm_algebraMap_intervalRing, coe_mapBounded]
-  exact max_le (h hr) (h hs)
-
 /-- If `f` is a norm, then bounded vectors embed into `B_[r,s]`. -/
 theorem algebraMap_intervalRing_injective (hdef : ∀ a, f a = 0 → a = 0) :
     Function.Injective (algebraMap Wᵇ B) := by
@@ -465,12 +452,6 @@ theorem coe_toIntervalLocalization (x : W A') :
       toIntervalRing hpow hπ hc hr hs hA' x := by
   rw [toIntervalLocalization_apply, toIntervalRing_apply, Completion.algebraMap_def]
 
-/-- The image of `W(A⁺)` lies in the unit ball of `B_[r,s]`. -/
-theorem norm_toIntervalRing_le_one (x : W A') : ‖toIntervalRing hpow hπ hc hr hs hA' x‖ ≤ 1 := by
-  rw [toIntervalRing_apply, ← isPowerBounded_iff_norm_le_one_intervalRing,
-    ← mem_powerBoundedSubring]
-  exact algebraMap_mapBounded_mem_powerBoundedSubring_intervalRing hpow hπ hc hr hs hA' x
-
 /-- The image of `V ^ n x` in `B_[r,s]` has norm at most `c ^ n`. -/
 theorem norm_toIntervalRing_verschiebung_pow_le (n : ℕ) (x : W A') :
     ‖toIntervalRing hpow hπ hc hr hs hA' ((verschiebung ^ n) x)‖ ≤ c ^ n := by
@@ -481,6 +462,11 @@ theorem norm_toIntervalRing_verschiebung_pow_le (n : ℕ) (x : W A') :
         (fun a : A' ↦ hA' a a.property) hc.1.le hc.2.le (by positivity) x
   rw [toIntervalRing_apply, norm_algebraMap_intervalRing, coe_mapBounded]
   exact max_le (h hr) (h hs)
+
+/-- The image of `W(A⁺)` lies in the unit ball of `B_[r,s]`, which is the subring of power-bounded
+elements by `coe_powerBoundedSubring_intervalRing`. -/
+theorem norm_toIntervalRing_le_one (x : W A') : ‖toIntervalRing hpow hπ hc hr hs hA' x‖ ≤ 1 := by
+  simpa using norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hA' 0 x
 
 /-- **Denominators.** Suppose that `A⁺` contains `{f < 1}`, and let `f(ϖ) < 1`. Every element of the
 ring of bounded vectors with `π` inverted becomes a bounded vector after multiplication by a power

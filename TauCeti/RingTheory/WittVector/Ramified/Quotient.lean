@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.RingTheory.WittVector.Ramified.Teichmuller
 
 import TauCeti.RingTheory.AdicCompletion.Basic
-import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.AdicCompletion.Quotient
 import TauCeti.RingTheory.Regular.PrimePair
 import TauCeti.RingTheory.WittVector.Ramified.Complete
 import TauCeti.RingTheory.WittVector.Ramified.StrictLift.Basic
@@ -89,9 +89,8 @@ theorem isAdicComplete_quotient_span_singleton {ξ : W A}
     exact ⟨y, ext_truncate fun n ↦ by rw [map_mul, hy, ← map_mul, hb]⟩
   toIsPrecomplete := by
     have := isAdicComplete_span_algebraMap_self (π := π) hπ
-    have h := IsPrecomplete.of_finite (Ideal.span {algebraMap O (W A) π}) (W A ⧸ Ideal.span {ξ})
-    rwa [← IsPrecomplete.map_algebraMap_iff (S := W A ⧸ Ideal.span {ξ}),
-      Ideal.Quotient.algebraMap_eq, Ideal.map_span, Set.image_singleton] at h
+    have h := IsPrecomplete.quotient (I := Ideal.span {algebraMap O (W A) π}) (Ideal.span {ξ})
+    rwa [Ideal.map_span, Set.image_singleton] at h
 
 /-- **The images of `(π, [ξ_0])` and of `(π)` in `W_π(A) ⧸ (ξ)` agree** for every Witt vector `ξ`
 if `π` vanishes in `A` and the `q`-power map of `A` is surjective. -/
