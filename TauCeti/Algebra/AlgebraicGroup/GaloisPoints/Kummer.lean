@@ -93,8 +93,7 @@ noncomputable def kummerCocycle {α : Lˣ} {a : kˣ}
   -- The connecting construction only needs the orbit of this root to be continuous.
   refine Cocycle.liftOfMemRange toUnitsContinuous isEmbedding_toUnitsContinuous
     (fun σ x ↦ by
-      rw [ContinuousMonoidHom.coe_id, id_eq, toUnitsContinuous_apply, toUnitsContinuous_apply,
-        σ.toUnits_smul x])
+      rw [ContinuousMonoidHom.coe_id, id_eq, σ.toUnitsContinuous_smul x])
     ⟨fun σ ↦ α⁻¹ * σ • α, ?_, ?_⟩ (ratio_mem_range hα)
   · exact ((isLocallyConstant_smul_of_isOpen_stabilizer
       (α.stabilizer_isOpen_of_isIntegral hi)).comp (α⁻¹ * ·)).continuous
@@ -190,8 +189,7 @@ theorem exists_kummerCocycle_eq
     ∃ (a : kˣ) (α : Lˣ) (hα : α ^ n = Units.map (algebraMap k L).toMonoidHom a),
       kummerCocycle hα (fun _ ↦ Algebra.IsIntegral.isIntegral _) = c := by
   let d := c.map (ContinuousMonoidHom.id (L ≃ₐ[k] L)) toUnitsContinuous fun σ x ↦ by
-    rw [ContinuousMonoidHom.coe_id, id_eq, toUnitsContinuous_apply, toUnitsContinuous_apply,
-      σ.toUnits_smul x]
+    rw [ContinuousMonoidHom.coe_id, id_eq, σ.toUnitsContinuous_smul x]
   obtain ⟨α, hα⟩ := isMulCoboundary₁_of_isMulCocycle₁_of_isLocallyConstant
     d.isMulCocycle₁ ((IsLocallyConstant.iff_continuous _).mpr d.continuous)
   simp only [d, Cocycle.map_apply, ContinuousMonoidHom.coe_id, id_eq, toUnitsContinuous_apply] at hα

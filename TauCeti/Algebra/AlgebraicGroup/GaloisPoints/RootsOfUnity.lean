@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
 public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Basic
+public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.RingTheory.RootsOfUnity.Action
 
 /-!
@@ -77,10 +78,12 @@ theorem _root_.rootsOfUnity.equiv_symm_rootsOfUnityEquiv_symm_apply
 theorem _root_.AlgEquiv.rootsOfUnityEquiv_smul (σ : L ≃ₐ[k] L)
     (x : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) :
     rootsOfUnityEquiv k L n (σ • x) = σ • rootsOfUnityEquiv k L n x := by
-  ext
-  rw [rootsOfUnityEquiv_apply, equiv_symm_smul_apply, rootsOfUnity.coe_smul]
-  rw [AlgEquiv.smul_units_def, Units.coe_map, rootsOfUnityEquiv_apply]
-  simp
+  rw [rootsOfUnityEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply, equiv_symm_smul,
+    RootsOfUnityGroup.pointsMulEquiv_mapValue n σ.toAlgHom]
+  -- Both maps on units are induced by the same algebra homomorphism.
+  apply Subtype.ext
+  rw [rootsOfUnity.coe_smul, AlgEquiv.smul_units_def]
+  exact Eq.refl _
 
 /-- The inclusion of the points of `μ_n` into the units. -/
 noncomputable def toUnits :
@@ -96,14 +99,8 @@ theorem toUnits_apply (x : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod
 /-- The image of the inclusion is the subgroup of `n`th roots of unity. -/
 theorem range_toUnits :
     (toUnits (k := k) (L := L) (n := n)).range = rootsOfUnity n L := by
-  ext u
-  constructor
-  · rintro ⟨x, rfl⟩
-    rw [toUnits_apply]
-    exact (rootsOfUnityEquiv k L n x).property
-  · intro hu
-    exact ⟨(rootsOfUnityEquiv k L n).symm ⟨u, hu⟩,
-      by rw [toUnits_apply, MulEquiv.apply_symm_apply]⟩
+  rw [toUnits, MonoidHom.range_comp_of_surjective _ _ (rootsOfUnityEquiv k L n).surjective,
+    Subgroup.range_subtype]
 
 /-- The underlying unit determines the point. -/
 theorem toUnits_injective :
@@ -127,13 +124,8 @@ theorem toUnitsContinuous_apply [TopologicalSpace Lˣ]
 theorem range_toUnitsContinuous [TopologicalSpace Lˣ] :
     Set.range (toUnitsContinuous (k := k) (L := L) (n := n)) =
       (rootsOfUnity n L : Set Lˣ) := by
-  rw [← range_toUnits (k := k)]
-  ext u
-  constructor
-  · rintro ⟨x, rfl⟩
-    exact ⟨x, (toUnitsContinuous_apply x).symm⟩
-  · rintro ⟨x, rfl⟩
-    exact ⟨x, toUnitsContinuous_apply x⟩
+  rw [← range_toUnits (k := k), MonoidHom.coe_range]
+  exact congrArg Set.range (funext toUnitsContinuous_apply)
 
 /-- The inclusion into the discrete group of units is a topological embedding. -/
 theorem isEmbedding_toUnitsContinuous [TopologicalSpace Lˣ] [DiscreteTopology Lˣ] :
