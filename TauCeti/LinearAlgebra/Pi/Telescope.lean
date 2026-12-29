@@ -156,8 +156,8 @@ theorem _root_.Function.Bijective.seqTelescope_symm_compLeft {a : ℕ → R}
   have h : Function.Semiconj (g.compLeft ℕ) (seqTelescope M a) (seqTelescope N a) :=
     LinearMap.congr_fun (compLeft_comp_seqTelescope a g)
   have hi := h.inverses_right
-    (LinearEquiv.ofBijective _ hM).apply_symm_apply
-    (LinearEquiv.ofBijective _ hN).symm_apply_apply
+    (fun x ↦ LinearEquiv.apply_ofBijective_symm_apply (seqTelescope M a) (h := hM) x)
+    (fun x ↦ LinearEquiv.ofBijective_symm_apply_apply (seqTelescope N a) (h := hN) x)
   -- Evaluating `compLeft` on a sequence is pointwise application of the linear map.
   exact (hi x).symm
 

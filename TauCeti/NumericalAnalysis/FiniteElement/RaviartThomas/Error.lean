@@ -10,7 +10,6 @@ public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.CommutingPro
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.MixedPoisson
 import TauCeti.Analysis.PDE.EnergyForm.L2
 import TauCeti.MeasureTheory.Function.L2Space.Integral
-import TauCeti.NumericalAnalysis.FiniteElement.HDivConformity
 import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 import TauCeti.NumericalAnalysis.Galerkin.QuasiOptimality
 
@@ -102,13 +101,9 @@ private theorem galerkin_orthogonality
     (hb : ∀ᵐ x ∂μ, ‖matrixBilinearForm (C x)‖ ≤ Lam)
     (v : V) (q : W) (hv : (v, q) ∈ M.rtDivergenceGraph k) :
     energyFormL2 hmeas hb (s - M.brokenPolyFieldToL2 σ) v = ⟪q, r - M.brokenPolyToLp 2 p⟫ := by
-  have hd : HasWeakDivergenceOn volume M.domainOpens v q := by
-    obtain ⟨τ, hτ, rfl, rfl⟩ := M.mem_rtDivergenceGraph_iff.mp hv
-    exact M.hasWeakDivergenceOn_of_mem_rtFamilies hτ (M.coeFn_brokenPolyFieldToL2 τ)
-      (M.coeFn_brokenPolyToLp 2 _)
   have hi := MemLp.integrable_bilinear_apply (𝕜 := ℝ) (p := 2) (q := 2)
     (memLp_top_matrixBilinearForm hmeas hb) (Lp.memLp v) (Lp.memLp s)
-  have he := hweak v q hd
+  have he := hweak v q (M.hasWeakDivergenceOn_of_mem_rtDivergenceGraph hv)
   rw [integral_sub (g := fun x ↦ q x * r x) hi
     ((Lp.memLp q).integrable_mul (Lp.memLp r)), sub_eq_zero] at he
   rw [map_sub, sub_apply, energyFormL2_apply, energyFormL2_apply, h.flux_eq_inner hv, he,
