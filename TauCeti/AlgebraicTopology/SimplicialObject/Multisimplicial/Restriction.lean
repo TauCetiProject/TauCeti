@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicTopology.SimplicialObject.Multisimplicial.Diagona
 # Restriction of a multisimplicial diagonal
 
 For a set of directions `J` with decidable membership, `insertZeroDegrees` extends tuples
-on its complement by zero. The map `diagonalDegreeMap` inserts degeneracies there.
+on its complement by zero. The map `diagonalDegreeMap` inserts degeneracies in `J`.
 For diagrams in any category, `restrictedDiagonalToDiagonal` thus lets us restrict a map
 out of the full diagonal to the directions outside `J`, as in the partial adjoint construction.
 
@@ -22,6 +22,7 @@ direction edges outside `J`. For the empty set it is the identity after reindexi
 
 * Y. Liu and W. Zheng, *Enhanced six operations and base change theorem for higher
   Artin stacks*, arXiv:1211.5948v4, Proposition 2.2.4 and Remark 2.2.5(1).
+* Mathlib's `CategoryTheory.Functor.whiskeringLeft` for the comparison.
 * `CategoryTheory.SimplicialObject.multisimplicialDiagonal` and `directionEdgeMap`.
 -/
 
@@ -65,12 +66,8 @@ lemma insertZeroDegrees_map_of_mem (h : i ∈ J) :
     (insertZeroDegrees J).map f i =
       eqToHom ((insertZeroDegrees_obj_of_mem a h).trans
         (insertZeroDegrees_obj_of_mem b h).symm) := by
-  have e : insertZeroDegrees J ⋙ Pi.eval _ i = (Functor.const _).obj (op ⦋0⦌) := by
-    rw [insertZeroDegrees, Functor.pi'_eval, dite_eq_left h]
-  refine (Functor.congr_hom e f).trans ?_
-  exact (congrArg (eqToHom (Functor.congr_obj e a) ≫ ·)
-    (Category.id_comp (eqToHom (Functor.congr_obj e b).symm))).trans
-      (eqToHom_trans _ _)
+  exact (SimplexCategory.isTerminalZero.op.ofIso
+    (CategoryTheory.eqToIso (insertZeroDegrees_obj_of_mem a h).symm)).hom_ext _ _
 
 /-- A retained coordinate carries the original map. -/
 @[simp]
@@ -118,24 +115,26 @@ lemma diagonalDegreeMap_naturality {m n : SimplexCategoryᵒᵖ} (g : m ⟶ n) :
   intro i
   rw [Pi.comp_apply, Pi.comp_apply]
   by_cases h : i ∈ J
-  · rw [insertZeroDegrees_map_of_mem _ h, diagonalDegreeMap_of_mem _ h,
-      diagonalDegreeMap_of_mem _ h, Category.assoc, eqToHom_trans_assoc]
-    congr 1
+  · exact (SimplexCategory.isTerminalZero.op.ofIso
+      (CategoryTheory.eqToIso (insertZeroDegrees_obj_of_mem (fun _ => m) h).symm)).hom_ext _ _
   · rw [insertZeroDegrees_map_of_notMem _ h, diagonalDegreeMap_of_notMem _ h,
       diagonalDegreeMap_of_notMem _ h]
     simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
+
+/-- The natural transformation inserting degeneracies in the selected directions. -/
+private def diagonalDegreeNatTrans :
+    (Functor.pi' fun _ : ↥(Jᶜ) => 𝟭 SimplexCategoryᵒᵖ) ⋙ insertZeroDegrees J ⟶
+      Functor.pi' (fun _ : I => 𝟭 SimplexCategoryᵒᵖ) where
+  app := diagonalDegreeMap J
+  naturality _ _ := diagonalDegreeMap_naturality J
 
 variable {C : Type v} [Category.{w} C] (X : (I → SimplexCategoryᵒᵖ) ⥤ C)
 
 /-- Compare the diagonal after fixing the directions of `J` at zero with the full diagonal. -/
 def restrictedDiagonalToDiagonal :
     (multisimplicialDiagonal ↥(Jᶜ) C).obj (insertZeroDegrees J ⋙ X) ⟶
-      (multisimplicialDiagonal I C).obj X where
-  app n := X.map (diagonalDegreeMap J n)
-  naturality m n g := by
-    -- Simplify both objects as well as maps to expose the domains of the composites.
-    simp only [multisimplicialDiagonal_obj_obj, multisimplicialDiagonal_obj_map,
-      Functor.comp_obj, Functor.comp_map, ← X.map_comp, diagonalDegreeMap_naturality]
+      (multisimplicialDiagonal I C).obj X :=
+  ((Functor.whiskeringLeft _ _ C).map (diagonalDegreeNatTrans J)).app X
 
 /-- In each degree the comparison acts by the corresponding tuple of degeneracies. -/
 @[simp]
@@ -149,10 +148,7 @@ lemma restrictedDiagonalToDiagonal_naturality {X Y : (I → SimplexCategoryᵒ�
     (multisimplicialDiagonal ↥(Jᶜ) C).map (Functor.whiskerLeft (insertZeroDegrees J) φ) ≫
       restrictedDiagonalToDiagonal J Y =
     restrictedDiagonalToDiagonal J X ≫ (multisimplicialDiagonal I C).map φ := by
-  ext n
-  simp only [NatTrans.comp_app, multisimplicialDiagonal_map_app, Functor.whiskerLeft_app,
-    restrictedDiagonalToDiagonal_app]
-  exact (φ.naturality (diagonalDegreeMap J n)).symm
+  exact ((Functor.whiskeringLeft _ _ C).map (diagonalDegreeNatTrans J)).naturality φ
 
 /-- Insertion preserves the tuple of vertex degrees. -/
 @[simp]
@@ -167,11 +163,8 @@ lemma diagonalDegreeMap_zero :
     diagonalDegreeMap J (op ⦋0⦌) = eqToHom (insertZeroDegrees_obj_zero J) := by
   apply Pi.ext
   intro i
-  rw [Functor.eqToHom_proj]
-  by_cases h : i ∈ J
-  · rw [diagonalDegreeMap_of_mem _ h, SimplexCategory.hom_zero_zero
-      (SimplexCategory.isTerminalZero.from ⦋0⦌), op_id, Category.comp_id]
-  · rw [diagonalDegreeMap_of_notMem _ h]
+  exact (SimplexCategory.isTerminalZero.op.ofIso
+    (CategoryTheory.eqToIso (congrFun (insertZeroDegrees_obj_zero J) i).symm)).hom_ext _ _
 
 /-- With no selected directions, insertion just reindexes along the canonical lift. -/
 @[simp]
@@ -219,11 +212,9 @@ lemma insertZeroDegrees_map_directionEdgeMap_comp_diagonalDegreeMap (i : ↥(J�
   intro j
   rw [Pi.comp_apply, Pi.comp_apply, Functor.eqToHom_proj]
   by_cases h : j ∈ J
-  · have hj : j ≠ i.val := fun e => i.property (e ▸ h)
-    rw [insertZeroDegrees_map_of_mem _ h, diagonalDegreeMap_of_mem _ h,
-      directionEdgeMap_of_ne hj, eqToHom_trans_assoc, eqToHom_trans_assoc]
-    rw [SimplexCategory.isTerminalZero.hom_ext
-      (SimplexCategory.isTerminalZero.from ⦋1⦌) (SimplexCategory.σ 0)]
+  · exact (SimplexCategory.isTerminalZero.op.ofIso
+      (CategoryTheory.eqToIso
+        (insertZeroDegrees_obj_of_mem (directionDegree i) h).symm)).hom_ext _ _
   · rw [insertZeroDegrees_map_of_notMem _ h, diagonalDegreeMap_of_notMem _ h]
     simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
     by_cases hj : (⟨j, h⟩ : ↥(Jᶜ)) = i
