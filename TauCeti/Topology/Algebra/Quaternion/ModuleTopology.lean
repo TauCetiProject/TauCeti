@@ -64,16 +64,12 @@ theorem isClosedEmbedding_algebraMap [T2Space R] :
     (f := reₗ a b c) (fun r ↦ by simp [algebraMap_eq])
     (IsModuleTopology.continuous_of_linearMap _) (continuous_algebraMap ..)
 
-/-- A quaternion algebra over a σ-compact ring is σ-compact for the module topology. -/
-theorem sigmaCompactSpace [SigmaCompactSpace R] : SigmaCompactSpace ℍ[R,a,b,c] :=
-  (isHomeomorph_equivTuple a b c).homeomorph.isClosedEmbedding.sigmaCompactSpace
-
 /-- The unit group of a quaternion algebra over a σ-compact Hausdorff ring is σ-compact. -/
 theorem sigmaCompactSpace_units [T2Space R] [SigmaCompactSpace R] :
     SigmaCompactSpace ℍ[R,a,b,c]ˣ := by
   have := TauCeti.ModuleTopology.t2Space (basisOneIJK a b c)
   have := IsModuleTopology.isTopologicalRing R ℍ[R,a,b,c]
-  have := sigmaCompactSpace a b c
+  have := TauCeti.ModuleTopology.sigmaCompactSpace (basisOneIJK a b c)
   infer_instance
 
 /-- Quaternion conjugation is continuous for the module topology. -/

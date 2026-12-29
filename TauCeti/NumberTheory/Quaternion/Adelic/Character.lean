@@ -15,8 +15,8 @@ import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
-import TauCeti.NumberTheory.NumberField.Global.Approximation.Weak
 import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.ClassQuotient
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 import TauCeti.NumberTheory.Quaternion.Adelic.Commutator
 import TauCeti.NumberTheory.Quaternion.Adelic.NormImage
@@ -142,31 +142,15 @@ make it positive at the real places. -/
 theorem normIdeleClass_surjective : Function.Surjective (normIdeleClass a b) := by
   intro c
   obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective c
-  let s (w : {w : InfinitePlace F // w.IsReal}) : ℝ :=
-    Completion.extensionEmbeddingOfIsReal w.property ((u : 𝔸[F]).1 w)
-  have hs (w) : s w ≠ 0 := by
-    have := ((u.isUnit.map (AdeleRing.infiniteProj F w.val)).map
-      (Completion.extensionEmbeddingOfIsReal w.property)).ne_zero
-    rwa [AdeleRing.infiniteProj_apply] at this
-  obtain ⟨t, -, ht⟩ := GlobalNumberFields.exists_fieldUnit_valuation_eq_and_signHom_eq (K := F) ∅ 0
-    fun w ↦ if 0 < s w then 1 else -1
-  have hmem : u * IdeleGroup.unitEmbedding (𝓞 F) F t ∈
-      (Units.map (normFormMonoidHom (algebraMap F 𝔸[F] a) 0 (algebraMap F 𝔸[F] b))).range := by
-    refine mem_range_units_map_normFormMonoidHom_adeleRing_iff.mpr fun w _ ↦ ?_
-    have hval : Completion.extensionEmbeddingOfIsReal w.property
-        (((u * IdeleGroup.unitEmbedding (𝓞 F) F t : 𝔸[F]ˣ) : 𝔸[F]).1 w) =
-          s w * embedding_of_isReal w.property (t : F) := by
-      rw [← Completion.extensionEmbeddingOfIsReal_algebraMap w.property]
-      exact map_mul (Completion.extensionEmbeddingOfIsReal w.property) _ _
-    rw [hval]
-    have htw := congrFun ht w
-    split_ifs at htw with h
-    · exact mul_pos h ((GlobalNumberFields.signHom_apply_eq_one_iff t w).mp htw)
-    · exact mul_pos_of_neg_of_neg ((not_lt.mp h).lt_of_ne (hs w))
-        ((GlobalNumberFields.signHom_apply_eq_neg_one_iff t w).mp htw)
-  obtain ⟨x, hx⟩ := hmem
+  obtain ⟨t, ht⟩ := GlobalNumberFields.exists_unitEmbedding_mul_mem_ideleCongrOneSubgroup
+    (GlobalNumberFields.narrowModulus F) u
+  obtain ⟨x, hx⟩ := (mem_range_units_map_normFormMonoidHom_adeleRing_iff (a := a) (b := b)).mpr
+    fun w _ ↦ by
+      simpa only [InfinitePlace.coe_ideleInfiniteCoord] using
+        (GlobalNumberFields.mem_ideleCongrOneSubgroup_iff.mp ht).2 w
+          (GlobalNumberFields.mem_narrowModulus_infinitePart w)
   refine ⟨x, ?_⟩
-  rw [normIdeleClass_apply, hx]
+  rw [normIdeleClass_apply, hx, mul_comm]
   exact QuotientGroup.mk_mul_of_mem u (MonoidHom.mem_range.mpr ⟨t, rfl⟩)
 
 /-- **The reduced norm to the idele class group is an open quotient map.** -/

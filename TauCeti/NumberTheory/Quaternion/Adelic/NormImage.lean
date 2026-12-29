@@ -12,6 +12,7 @@ import TauCeti.Algebra.Quaternion.Map
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 import TauCeti.NumberTheory.Quaternion.NormImage
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
+import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 import TauCeti.RingTheory.Henselian.BinaryForm
 
 /-!
@@ -44,15 +45,6 @@ namespace TauCeti.QuaternionAlgebra
 
 variable {F : Type*} [Field F]
 
-/-- Reduced norms are compatible with a coefficient map that carries the coordinates of `q` to those
-of `q'`. -/
-private theorem map_normForm_eq {R S : Type*} [CommRing R] [CommRing S] {a b c : R} {a' b' c' : S}
-    (f : R →+* S) (ha : f a = a') (hb : f b = b') (hc : f c = c') (q : ℍ[R,a,b,c])
-    (q' : ℍ[S,a',b',c']) (h₁ : f q.re = q'.re) (h₂ : f q.imI = q'.imI) (h₃ : f q.imJ = q'.imJ)
-    (h₄ : f q.imK = q'.imK) : f (normForm a b c q) = normForm a' b' c' q' := by
-  subst ha hb hc
-  simp [normForm_apply_coordinates, ← h₁, ← h₂, ← h₃, ← h₄]
-
 /-- A reduced norm equation can be solved after transport along an isomorphism of the
 coefficients. -/
 private theorem exists_normForm_eq_of_ringEquiv {K L : Type*} [CommRing K] [CommRing L]
@@ -74,7 +66,9 @@ private theorem exists_normForm_eq_atInfinitePlace {a b : Fˣ} {w : InfinitePlac
   rcases w.isReal_or_isComplex with hw | hw
   · refine exists_normForm_eq_of_ringEquiv (Completion.ringEquivRealOfIsReal hw) ?_
     have he (c : F) : Completion.ringEquivRealOfIsReal hw (algebraMap F w.Completion c) =
-        embedding_of_isReal hw c := Completion.extensionEmbeddingOfIsReal_algebraMap hw c
+        embedding_of_isReal hw c :=
+      (Completion.ringEquivRealOfIsReal_apply ..).trans
+        (Completion.extensionEmbeddingOfIsReal_algebraMap hw c)
     rw [he, he]
     by_cases hr : IsRamifiedAtReal a b ⟨w, hw⟩
     · rw [range_units_map_normFormMonoidHom_atRealPlace_eq_posSubgroup hr, Units.mem_posSubgroup]
@@ -104,7 +98,7 @@ private theorem exists_normForm_eq_atFinitePlace (a b : Fˣ) (v : HeightOneSpect
   · obtain ⟨h2, ha, hu⟩ := h
     have hunit (x : v.adicCompletion F) (hx : Valued.v x = 1) :
         IsUnit (⟨x, hx.le⟩ : v.adicCompletionIntegers F) :=
-      (Valuation.Integers.isUnit_iff_valuation_eq_one (Valuation.integer.integers _)).mpr hx
+      HeightOneSpectrum.adicCompletionIntegers.isUnit_iff_valued_eq_one.mpr hx
     have h2' : (⟨_, h2.le⟩ : v.adicCompletionIntegers F) = 2 :=
       Subtype.ext (map_ofNat (algebraMap F (v.adicCompletion F)) 2)
     -- Hensel's lemma solves `x² - a y² = u` in the local integers.
@@ -132,11 +126,9 @@ theorem range_units_map_normFormMonoidHom_finiteAdeleRing_eq_top (a b : Fˣ) :
   choose q hq hint using fun v ↦ exists_normForm_eq_atFinitePlace a b v (u' v)
   have hev (c : Fˣ) : ∀ᶠ v : HeightOneSpectrum (𝓞 F) in cofinite,
       Valued.v (algebraMap F (v.adicCompletion F) (c : F)) = 1 := by
-    filter_upwards [FiniteAdeleRing.eventually_valued_coe_units_apply_eq_one
-      (Units.map (algebraMap F (FiniteAdeleRing (𝓞 F) F) : F →* FiniteAdeleRing (𝓞 F) F) c)]
-      with v hv
-    rwa [Units.coe_map, MonoidHom.coe_ofClass,
-      FiniteAdeleRing.algebraMap_apply_eq_algebraMap] at hv
+    filter_upwards [(HeightOneSpectrum.finite_setOfPred_valuation_ne_one (R := 𝓞 F)
+      c.ne_zero).eventually_cofinite_notMem] with v hv
+    exact (HeightOneSpectrum.valuedAdicCompletion_eq_valuation' v (c : F)).trans (not_not.mp hv)
   -- The local solutions are integral at almost all places, so they assemble to a finite adele.
   have H := ((hev (Units.mk0 2 two_ne_zero)).and ((hev a).and
     (FiniteAdeleRing.eventually_valued_coe_units_apply_eq_one u))).mono
@@ -145,11 +137,13 @@ theorem range_units_map_normFormMonoidHom_finiteAdeleRing_eq_top (a b : Fˣ) :
     ⟨fun v ↦ (q v).imJ, H.mono fun _ h ↦ h.2.2.1⟩,
     ⟨fun v ↦ (q v).imK, H.mono fun _ h ↦ h.2.2.2⟩⟩, FiniteAdeleRing.ext _ fun v ↦ ?_⟩
   rw [← hu', ← hq v, ← FiniteAdeleRing.proj_apply]
-  exact map_normForm_eq (FiniteAdeleRing.proj F v : FiniteAdeleRing (𝓞 F) F →+* v.adicCompletion F)
-    (AlgHomClass.commutes (FiniteAdeleRing.proj F v) _) (map_zero _)
-    (AlgHomClass.commutes (FiniteAdeleRing.proj F v) _) _ (q v) (FiniteAdeleRing.proj_apply v _)
-    (FiniteAdeleRing.proj_apply v _) (FiniteAdeleRing.proj_apply v _)
-    (FiniteAdeleRing.proj_apply v _)
+  let f : FiniteAdeleRing (𝓞 F) F →+* v.adicCompletion F := FiniteAdeleRing.proj F v
+  have hf (c : F) : f (algebraMap F _ c) = algebraMap F _ c :=
+    AlgHomClass.commutes (FiniteAdeleRing.proj F v) c
+  have hfa (t : FiniteAdeleRing (𝓞 F) F) : f t = t v := FiniteAdeleRing.proj_apply v t
+  refine (normForm_map _ _ _ f (hf a) (map_zero _) (hf b) _).symm.trans (congrArg _ ?_)
+  exact QuaternionAlgebra.ext ((re_map ..).trans (hfa _)) ((imI_map ..).trans (hfa _))
+    ((imJ_map ..).trans (hfa _)) ((imK_map ..).trans (hfa _))
 
 /-- **The adelic norm theorem for quaternion algebras.** An idele `u` of a number field `F` is the
 reduced norm of a unit of `ℍ[𝔸_F,a,b]` if and only if it is positive at every real place at which
@@ -178,14 +172,16 @@ theorem mem_range_units_map_normFormMonoidHom_adeleRing_iff {a b : Fˣ} {u : �
         rw [Units.coe_map, MonoidHom.coe_ofClass, hfa]
         exact h ⟨w, hw⟩ hr
     let s : 𝔸[F] →+* FiniteAdeleRing (𝓞 F) F := RingHom.snd _ _
+    have hs (t : 𝔸[F]) : s t = t.2 := rfl
     obtain ⟨r, hr⟩ := (mem_range_units_map_normFormMonoidHom_iff _ _ _).mp
       (range_units_map_normFormMonoidHom_finiteAdeleRing_eq_top a b ▸ Subgroup.mem_top
         (Units.map (s : 𝔸[F] →* FiniteAdeleRing (𝓞 F) F) u))
     refine ⟨⟨(fun w ↦ (q w).re, r.re), (fun w ↦ (q w).imI, r.imI), (fun w ↦ (q w).imJ, r.imJ),
       (fun w ↦ (q w).imK, r.imK)⟩, Prod.ext (funext fun w ↦ ?_) ?_⟩
     · rw [← hfa, ← hfa]
-      exact (map_normForm_eq (f w) (hf w a) (map_zero _) (hf w b) _ (q w) (hfa w _) (hfa w _)
-        (hfa w _) (hfa w _)).trans (hq w)
-    · exact (map_normForm_eq s rfl rfl rfl _ r rfl rfl rfl rfl).trans hr
+      exact (normForm_map _ _ _ (f w) (hf w a) (map_zero _) (hf w b) _).symm.trans <|
+        (congrArg _ (by ext1 <;> simp [hfa])).trans (hq w)
+    · exact (normForm_map _ _ _ s rfl (map_zero _) rfl _).symm.trans <|
+        (congrArg _ (by ext1 <;> simp [hs])).trans hr
 
 end TauCeti.QuaternionAlgebra

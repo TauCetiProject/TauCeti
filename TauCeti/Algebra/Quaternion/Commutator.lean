@@ -115,19 +115,15 @@ theorem ker_units_map_normFormMonoidHom :
   · exact commutator_eq_closure ℍ[K,(a : K),(b : K)]ˣ ▸
       Subgroup.subset_closure (mem_commutatorSet_of_normForm_eq_one hD hx1)
   · have h2 : (-1 : K) ≠ 1 := fun h ↦ Invertible.ne_zero (2 : K) (by linear_combination -h)
-    -- Transport the statement for `GL₂(K)` along the inverse of the splitting `e`.
-    have hx2 : Units.map (e : ℍ[K,(a : K),(b : K)] →* Matrix (Fin 2) (Fin 2) K) x ∈
-        commutator (Matrix.GeneralLinearGroup (Fin 2) K) := by
+    -- Transport the statement for `GL₂(K)` along the splitting `e`.
+    let E : ℍ[K,(a : K),(b : K)]ˣ ≃* Matrix.GeneralLinearGroup (Fin 2) K :=
+      Units.mapEquiv e.toMulEquiv
+    have hx2 : E x ∈ commutator (Matrix.GeneralLinearGroup (Fin 2) K) := by
       rw [Matrix.GeneralLinearGroup.commutator_eq_ker_det (neg_ne_zero.mpr one_ne_zero) h2,
         MonoidHom.mem_ker, Units.ext_iff]
       exact (det_apply_eq_normForm_of_algEquiv_matrix e x).trans hx1
-    have hx3 := Subgroup.mem_map_of_mem
-      (Units.map (e.symm : Matrix (Fin 2) (Fin 2) K →* ℍ[K,(a : K),(b : K)])) hx2
-    rw [map_commutator_eq] at hx3
-    have hex : Units.map (e.symm : Matrix (Fin 2) (Fin 2) K →* ℍ[K,(a : K),(b : K)])
-        (Units.map (e : ℍ[K,(a : K),(b : K)] →* Matrix (Fin 2) (Fin 2) K) x) = x :=
-      Units.ext (e.symm_apply_apply (x : ℍ[K,(a : K),(b : K)]))
-    exact Subgroup.commutator_mono le_top le_top (hex ▸ hx3)
+    rwa [← map_commutator_of_surjective (f := E.toMonoidHom) E.surjective, Subgroup.mem_map_equiv,
+      E.symm_apply_apply] at hx2
 
 /-- If every element of `Kˣ` is a reduced norm, then **the reduced norm exhibits `Kˣ` as the
 abelianization of `ℍ[K,a,b]ˣ`**: every homomorphism from `ℍ[K,a,b]ˣ` to a commutative group is

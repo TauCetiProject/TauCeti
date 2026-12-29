@@ -103,11 +103,8 @@ theorem mem_of_forall_unitsMap_cut_mem (he : OrthogonalIdempotents e) (h1 : HasS
     | insert i S hi ih =>
       convert H.mul_mem (hx i) ih using 1
       ext
-      have h0 : e i * ∑ j ∈ S, e j = 0 := by
-        rw [Finset.mul_sum]
-        exact Finset.sum_eq_zero fun j hj ↦ he.ortho (ne_of_mem_of_not_mem hj hi).symm
       rw [Units.val_mul, Units.coe_map, Units.coe_map, Units.coe_map,
-        (he.idem i).cut_mul_cut_of_mul_eq_zero _ h0]
+        (he.idem i).cut_mul_cut_of_mul_eq_zero _ (he.mul_sum_of_notMem hi)]
       simp only [IsIdempotentElem.cut_apply, Finset.sum_insert hi]
   have : ContinuousNeg A := .of_continuousConstSMul R A
   have : IsTopologicalAddGroup A := {}
