@@ -10,8 +10,9 @@ public import Mathlib.Algebra.Category.ModuleCat.Ulift
 public import Mathlib.Algebra.Module.ULift
 public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.Algebra.Module.LocalizedModule.Map
-public import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
+import Mathlib.Algebra.Category.Grp.Ulift
 import Mathlib.Algebra.Category.ModuleCat.Adjunctions
+import Mathlib.Algebra.Category.ModuleCat.Colimits
 import Mathlib.CategoryTheory.Adjunction.Limits
 import Mathlib.RingTheory.Finiteness.Small
 
@@ -30,12 +31,10 @@ modules (`ModuleCat.projective_ulift_iff`, `ModuleCat.injective_ulift_iff`),
 and every finitely generated module in the larger universe is, up to isomorphism, the lift of one
 in universe `w` (`ModuleCat.exists_uliftFunctor_obj_iso`). The lift also preserves limits of
 diagrams in the larger universe when the ring and source modules are in the same universe, and it
-preserves filtered colimits indexed in the universe of its source, with no constraint on the
-universe of the ring (`ModuleCat.uliftFunctor_preservesFilteredColimitsOfSize`): followed by the
-forgetful functor it is the forgetful functor followed by the universe lift of types
-(`ModuleCat.uliftFunctorForgetIso`), and the forgetful functor of modules preserves filtered
-colimits (`ModuleCat.forget_preservesFilteredColimits`) and reflects them. Lifting twice is
-naturally lifting once (`ModuleCat.uliftFunctorCompIso`).
+preserves colimits indexed in the universe of its source, with no constraint on the universe of the
+ring (`ModuleCat.uliftFunctor_preservesColimitsOfSize`), because the universe lift of additive
+groups does and the forgetful functor to additive groups preserves and reflects colimits.
+Lifting twice is naturally lifting once (`ModuleCat.uliftFunctorCompIso`).
 
 Raising a localization of modules, and restricting scalars to `ULift R`, gives a localization of
 `ULift R`-modules (`ModuleCat.isLocalizedModule_restrictScalars_uliftFunctor_map`).
@@ -92,6 +91,12 @@ theorem injective_ulift_iff [Small.{w} R] (M : ModuleCat.{w} R) :
   ⟨fun h ↦ (uliftFunctor.{w'} R).injective_of_map_injective h,
     fun h ↦ (uliftFunctor.{w'} R).injective_obj_of_injective h⟩
 
+/-- The universe lift of a morphism `f` sends `ULift.up x` to `ULift.up (f x)`. This is not a `simp`
+lemma, since `simp` first unfolds `(uliftFunctor R).map f` by `ModuleCat.uliftFunctor_map`. -/
+theorem uliftFunctor_map_up {M N : ModuleCat.{w} R} (f : M ⟶ N) (x : M) :
+    (uliftFunctor.{w'} R).map f (ULift.up x) = ULift.up (f x) :=
+  (rfl)
+
 /-- When the ring is small in the universe `w`, a finitely generated module in a larger universe
 is the universe lift of a finitely generated module in universe `w`. -/
 theorem exists_uliftFunctor_obj_iso [Small.{w} R] (X : ModuleCat.{max w w'} R)
@@ -113,18 +118,17 @@ noncomputable instance (priority := 100) uliftFunctor_preservesLimitsOfSize :
       ⟨by intro K; exact reflectsLimit_of_reflectsIsomorphisms K _⟩
     exact preservesLimitsOfShape_of_reflects_of_preserves (uliftFunctor.{w, v} R) (forget _)
 
-/-- The universe lift of modules preserves filtered colimits indexed in the universe of its
-source. -/
-instance uliftFunctor_preservesFilteredColimitsOfSize :
-    PreservesFilteredColimitsOfSize.{w', w'} (uliftFunctor.{w, w'} R) where
-  preserves_filtered_colimits J _ _ := by
-    have : PreservesColimitsOfShape J (uliftFunctor.{w, w'} R ⋙ forget _) :=
-      preservesColimitsOfShape_of_natIso (uliftFunctorForgetIso.{w} R).symm
-    have : PreservesFilteredColimitsOfSize.{w', w'} (forget (ModuleCat.{max w' w} R)) :=
-      preservesFilteredColimitsOfSize_shrink.{w', max w' w, w', max w' w} _
-    have : ReflectsColimitsOfShape J (forget (ModuleCat.{max w' w} R)) :=
-      reflectsColimitsOfShape_of_reflectsIsomorphisms
-    exact preservesColimitsOfShape_of_reflects_of_preserves (uliftFunctor.{w, w'} R) (forget _)
+/-- The universe lift of modules preserves colimits indexed in the universe of its source, with no
+constraint on the universe of the ring. -/
+instance uliftFunctor_preservesColimitsOfSize :
+    PreservesColimitsOfSize.{w', w'} (uliftFunctor.{w, w'} R) where
+  preservesColimitsOfShape {J} _ := by
+    -- Both composites send `M` to the additive group `ULift M`, by definition.
+    let e : forget₂ (ModuleCat.{w'} R) AddCommGrpCat ⋙ AddCommGrpCat.uliftFunctor.{w, w'} ≅
+        uliftFunctor.{w, w'} R ⋙ forget₂ _ AddCommGrpCat := Iso.refl _
+    have : PreservesColimitsOfShape J (uliftFunctor.{w, w'} R ⋙ forget₂ _ AddCommGrpCat) :=
+      preservesColimitsOfShape_of_natIso e
+    exact preservesColimitsOfShape_of_reflects_of_preserves _ (forget₂ _ AddCommGrpCat)
 
 /-- Lifting the universe of a module twice is lifting it once, naturally in the module. -/
 def uliftFunctorCompIso :

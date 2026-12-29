@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.Thom.Class
 public import TauCeti.Geometry.Manifold.Morse.Generic.Inequalities
 import Mathlib.Order.Interval.Set.Union
 import TauCeti.Algebra.Category.ModuleCat.Finrank
+import TauCeti.Algebra.Order.BigOperators.Sum.RangeShift
 import TauCeti.Geometry.Manifold.Morse.Bott.NormalSubbundle
 import TauCeti.Geometry.Manifold.Morse.Bott.Thom.Pair
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
@@ -113,6 +114,8 @@ In the namespace `TauCeti.IsMorseBottFamily`:
   `exists_sum_range_monomial_sum_eq_add_mul_of_isThomClass`: the weak and strong Morse–Bott
   inequalities, Euler's equality and the Morse–Bott polynomial identity over `K`, under the same
   hypothesis.
+* `bettiNumber_eq_sum_of_isThomClass_of_sum_le`: perfection over `K`, under the same hypothesis,
+  when the total Betti number of the pieces is at most that of `M`.
 * `finrank_singularHomology_sublevelPair_eq_sum`, `bettiNumber_le_sum`,
   `sum_range_neg_one_pow_mul_bettiNumber_le_sum`, `sum_range_neg_one_pow_mul_bettiNumber_eq_sum` and
   `exists_sum_range_monomial_sum_eq_add_mul`: the same over a field of characteristic two, such as
@@ -133,6 +136,8 @@ In the namespace `TauCeti.IsMorseBottFamily`:
   `bettiNumber_eq_zero_of_odd_of_orientation_of_even`: perfection over every field, and vanishing
   of the odd Betti numbers of `M`, when the negative normal bundles are oriented and the pieces
   have even index and vanishing odd Betti numbers.
+* `bettiNumber_eq_sum_of_orientation_of_sum_le`: perfection over every field when the negative
+  normal bundles are oriented and the total Betti number of the pieces is at most that of `M`.
 * `finrank_singularHomology_sublevelPair_eq_sum_of_simplyConnectedSpace`,
   `bettiNumber_le_sum_of_simplyConnectedSpace`,
   `sum_range_neg_one_pow_mul_bettiNumber_le_sum_of_simplyConnectedSpace`,
@@ -612,6 +617,25 @@ theorem exists_sum_range_monomial_sum_eq_add_mul_of_isThomClass {n : ℕ}
   simp only [← bettiNumber_def, hsum] at hQ
   exact ⟨Q, hQ⟩
 
+/-- **A total Betti number criterion for perfection.** Let the family `i j : S j → M` exhibit `f` as
+a Morse–Bott function on a compact boundaryless manifold, and let `K` be a field. Suppose that for
+each piece `S j` the negative normal bundle, relative to some smooth fibre metric, has rank `r j`
+and a Thom class with coefficients in `K`, as it does when it is oriented. If the total Betti number
+over `K` of all the pieces is at most the sum of the Betti numbers of `M` in the degrees below some
+`D`, then `bₙ(M; K) = ∑ b_{n - r j}(S j; K)`, the sum running over the pieces with `r j ≤ n`. -/
+theorem bettiNumber_eq_sum_of_isThomClass_of_sum_le {D : ℕ}
+    (hD : ∀ N, ∑ k ∈ Finset.range N, ∑ j, bettiNumber K (S j) k ≤
+      ∑ k ∈ Finset.range D, bettiNumber K M k) (n : ℕ) :
+    bettiNumber K M n = ∑ p with r p ≤ n, bettiNumber K (S p) (n - r p) := by
+  -- Both sides have the same sum over the degrees below `N`, and one is at most the other.
+  let N := max D (n + 1)
+  have hle (k : ℕ) := h.bettiNumber_le_sum_of_isThomClass hn K hdim hK k
+  refine (Finset.sum_eq_sum_iff_of_le (s := Finset.range N) fun k _ ↦ hle k).1
+    (le_antisymm (Finset.sum_le_sum fun k _ ↦ hle k) ?_) n
+      (Finset.mem_range.2 (n.lt_succ_self.trans_le (le_max_right _ _)))
+  exact (Finset.sum_range_sum_filter_tsub_le _ r (fun j ↦ bettiNumber K (S j)) N).trans <|
+    (hD N).trans (Finset.sum_le_sum_of_subset (Finset.range_mono (le_max_left _ _)))
+
 end ThomClass
 
 /-! #### Pieces of even index -/
@@ -884,6 +908,23 @@ theorem bettiNumber_eq_zero_of_odd_of_orientation_of_even (heven : ∀ j, Even (
   have := Fintype.ofFinite ι
   rw [h.bettiNumber_eq_sum_of_orientation_of_even hn K hdim g hr o heven hodd n,
     sum_bettiNumber_eq_zero_of_odd K heven hodd hn']
+
+/-- **A total Betti number criterion for perfection.** Let the family `i j : S j → M` exhibit `f` as
+a Morse–Bott function on a compact boundaryless manifold, the piece `S j` having index `r j`, and
+suppose that the negative normal bundle of every piece relative to smooth fibre metrics `g j` is
+oriented. Let `K` be a field such that the total Betti number over `K` of all the pieces is at most
+the sum of the Betti numbers of `M` in the degrees below some `D`. Then
+`bₙ(M; K) = ∑ b_{n - r j}(S j; K)`, the sum running over the pieces of index at most `n`.
+
+Unlike the lacunary principle `TauCeti.IsMorseBottFamily.bettiNumber_eq_sum_of_orientation_of_even`,
+this assumes nothing on the parity of the indices or of the degrees in which the pieces have
+homology. -/
+theorem bettiNumber_eq_sum_of_orientation_of_sum_le {D : ℕ}
+    (hD : ∀ N, ∑ k ∈ Finset.range N, ∑ j, bettiNumber K (S j) k ≤
+      ∑ k ∈ Finset.range D, bettiNumber K M k) (n : ℕ) :
+    bettiNumber K M n = ∑ p with r p ≤ n, bettiNumber K (S p) (n - r p) :=
+  h.bettiNumber_eq_sum_of_isThomClass_of_sum_le hn K hdim
+    (h.exists_isThomClass_of_orientation hn K hdim g hr o) hD n
 
 end Orientation
 

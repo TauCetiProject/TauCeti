@@ -10,9 +10,16 @@ public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 import TauCeti.AlgebraicTopology.EquivariantCohomology.BettiNumber
+import TauCeti.AlgebraicTopology.Singular.BettiNumber.Field
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Classification
+import TauCeti.Geometry.Manifold.GroupAction.Restrict
+import TauCeti.Geometry.Manifold.ModelWithCorners.Small
 import TauCeti.Geometry.Manifold.Morse.BettiNumber
+import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.FixedPoints.DeformationRetract
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
+import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.Topology.Instances.Shrink
 
 /-!
 # The Betti numbers of the fixed locus of a smooth torus action
@@ -35,7 +42,10 @@ them equalities, so that such a function is perfect.
 The topological theorem (`TauCeti.sum_bettiNumber_filter_modEq_le_of_torus_homotopy`) asks for an
 equivariant deformation retraction of an invariant neighbourhood onto the fixed locus, which the
 normal exponential map of an invariant metric provides
-(`TauCeti.exists_subMulAction_homotopy_fixedPoints_of_compactSpace`).
+(`TauCeti.exists_subMulAction_homotopy_fixedPoints_of_compactSpace`). It is stated for spaces in
+`Type`. The manifold and the field here may lie in any universe: a compact manifold is diffeomorphic
+to one in `Type`, and Betti numbers over fields of characteristic zero are rational Betti numbers
+(`TauCeti.bettiNumber_eq_bettiNumber_rat_of_homeomorph`).
 
 ## Main results
 
@@ -59,6 +69,8 @@ public section
 
 noncomputable section
 
+universe u
+
 open Module
 open scoped ContDiff Manifold
 
@@ -70,14 +82,17 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsTopologicalGroup G] [CompactSpace G] [IsMulCommutative G] [PreconnectedSpace G]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {H' : Type*} [TopologicalSpace H'] (I' : ModelWithCorners ℝ E' H') [I'.Boundaryless]
-  (M : Type) [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
+  (M : Type u) [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
   [CompactSpace M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
-  (k : Type) [Field k] [CharZero k]
+  (k : Type u) [Field k] [CharZero k]
 
 include I I'
 
-/-- The finiteness and the inequalities, proved together from the topological theorems. -/
-private theorem finite_and_sum_bettiNumber_fixedPoints_le :
+/-- The finiteness and the inequalities for a manifold and a field in `Type`, proved together from
+the topological theorems. -/
+private theorem finite_and_sum_bettiNumber_fixedPoints_le_aux (M : Type) [TopologicalSpace M]
+    [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M] [CompactSpace M] [MulAction G M]
+    [ContMDiffSMul I I' ∞ G M] (k : Type) [Field k] [CharZero k] :
     (∀ q, Module.Finite k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} k) q).obj
       (ModuleCat.of k k)).obj (TopCat.of (MulAction.fixedPoints G M)))) ∧
     (∀ (s : Finset ℕ) (p : ℕ),
@@ -123,11 +138,41 @@ private theorem finite_and_sum_bettiNumber_fixedPoints_le :
   · simp only [← hb]
     exact htotal s
 
+/-- The finiteness and the inequalities in every universe. The compact manifold `M` is diffeomorphic
+to one in `Type`, and the field `k` can be replaced by `ℚ`. -/
+private theorem finite_and_sum_bettiNumber_fixedPoints_le :
+    (∀ q, Module.Finite k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) q).obj
+      (ModuleCat.of k k)).obj (TopCat.of (MulAction.fixedPoints G M)))) ∧
+    (∀ (s : Finset ℕ) (p : ℕ),
+      ∑ q ∈ s with q ≡ p [MOD 2], bettiNumber k (MulAction.fixedPoints G M) q ≤
+        ∑ q ∈ Finset.range (finrank ℝ E' + 1) with q ≡ p [MOD 2], bettiNumber k M q) ∧
+    ∀ s : Finset ℕ, ∑ q ∈ s, bettiNumber k (MulAction.fixedPoints G M) q ≤
+      ∑ q ∈ Finset.range (finrank ℝ E' + 1), bettiNumber k M q := by
+  have : Small.{0} M := I'.small_of_lindelof M
+  -- Transport the smooth structure and the action to the copy `N` of `M` in `Type`.
+  let N := Shrink.{0} M
+  let e : N ≃ₜ M := (Shrink.homeomorph M).symm
+  let _ : ChartedSpace H' N := e.pullbackChartedSpace
+  have : IsManifold I' ∞ N := e.pullback_isManifold I' ∞
+  -- `Shrink.homeomorph M` is defined as `equivShrink M` with its continuity, so the equivariance of
+  -- `e` is that of `(equivShrink M).symm`.
+  have hsmul (g : G) (x : N) : e (g • x) = g • e x := equivShrink_symm_smul g x
+  have : ContMDiffSMul I I' ∞ G N :=
+    (isSmoothEmbedding_diffeomorph (e.pullbackDiffeomorph I' ∞)).contMDiffSMul contMDiff_id
+      (by simpa only [Homeomorph.coe_pullbackDiffeomorph, id] using hsmul)
+  let eF : MulAction.fixedPoints G N ≃ₜ MulAction.fixedPoints G M := e.subtype fun x ↦
+    (MulAction.apply_mem_fixedPoints_iff_of_injective e.injective (hsmul · x)).symm
+  have h := finite_and_sum_bettiNumber_fixedPoints_le_aux I G I' N ℚ
+  simp only [bettiNumber_eq_bettiNumber_rat_of_homeomorph k e,
+    bettiNumber_eq_bettiNumber_rat_of_homeomorph k eF,
+    finite_singularHomology_iff_rat_of_homeomorph k eF]
+  exact h
+
 /-- **The homology of the fixed locus of a smooth torus action is finite-dimensional** in every
 degree, for a compact connected commutative Lie group acting smoothly on a compact boundaryless
 manifold and coefficients in a field of characteristic zero. -/
 theorem finite_singularHomology_fixedPoints (q : ℕ) :
-    Module.Finite k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} k) q).obj
+    Module.Finite k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) q).obj
       (ModuleCat.of k k)).obj (TopCat.of (MulAction.fixedPoints G M))) :=
   (finite_and_sum_bettiNumber_fixedPoints_le I G I' M k).1 q
 
