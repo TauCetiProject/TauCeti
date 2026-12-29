@@ -317,7 +317,8 @@ lemma exists_vadd_ofStdSimplex_eq (F : ParacyclicSimplex n) :
 /-! ### Cutting at the origin -/
 
 /-- The morphism `[n + 1] ⟶ [n]` of `Λ_∞` with values `j, j + 1, …, j + n + 1` at `0, …, n + 1`. It
-splits the interval with index `j` into two. -/
+sends both `-1` and `0` to `j`, so `map (cutHom n j)` glues the intervals with indices `-1` and `0`
+to the interval with index `j`. -/
 def cutHom (n : ℕ) (j : ℤ) : mk (n + 1) ⟶ mk n :=
   ofFin (n + 1) n (fun k ↦ j + k) (fun _ _ h ↦ by simpa using h) (by simp)
 
@@ -436,8 +437,8 @@ lemma cut_eq_map_zero {F : ParacyclicSimplex n} {j : ℤ} (h : F.CutsAt j)
     congr 1
     ring
 
-/-- A morphism `f` of `Λ_∞` sends the interval that contains the origin to the interval that
-contains the origin. -/
+/-- If the interval of `F` with index `j` contains the origin, then so does the interval of `F.map f`
+with index `f j`. -/
 lemma CutsAt.map {F : ParacyclicSimplex m} {j : ℤ} (h : F.CutsAt j) (f : mk m ⟶ mk n) :
     (F.map f).CutsAt (f j) := by
   have gc := gc_leftAdjoint f
@@ -472,8 +473,9 @@ private lemma cut_map {F : ParacyclicSimplex m} {j : ℤ} (h : F.CutsAt j) (f : 
   rw [map_apply, hk']
   exact (prefixSum_cut_of_le h (by omega) (by omega)).symm
 
-/-- Cutting at the origin is natural in `Λ_∞`: up to the morphisms that split the interval
-containing the origin, a morphism of `Λ_∞` acts by a morphism of `Δ`. -/
+/-- Cutting at the origin is natural in `Λ_∞`: a morphism `f` of `Λ_∞` acts on the subdivisions
+`F.cut j` by a morphism `φ` of `Δ`, which corresponds to `f` under the morphisms `cutHom` that glue
+the two parts of the interval containing the origin. -/
 lemma exists_cut_map {F : ParacyclicSimplex m} {j : ℤ} (h : F.CutsAt j) (f : mk m ⟶ mk n) :
     ∃ φ : ⦋m + 1⦌ ⟶ ⦋n + 1⦌, ofSimplex φ ≫ cutHom n (f j) = cutHom m j ≫ f ∧
       (F.map f).cut (f j) (h.map f) = (F.cut j h).map φ := by
