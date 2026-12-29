@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic.BesselPotential
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic
 import TauCeti.Topology.VectorBundle.Bilinear.IsCompact
 
 /-!
@@ -39,6 +40,8 @@ to `2` in finitely many steps, each of which keeps `σ p > n`, and at `p = 2` th
 
 * `TauCeti.IsSectionElliptic.exists_forall_norm_ofContMDiffSection_le_of_semilinear`: the uniform
   bounds in `H^(s + 1)`.
+* `TauCeti.IsSectionElliptic.exists_forall_norm_ofContMDiffSection_le_of_semilinear_of_ker`: the
+  same bounds when only the part of `u` in the kernel of `L₁` is controlled.
 
 ## References
 
@@ -460,5 +463,49 @@ theorem exists_forall_norm_ofContMDiffSection_le_of_semilinear
   obtain ⟨Cu, hCu⟩ := exists_forall_norm_ofContMDiffSection A₁ (hq₁ N) (hq₂' N) hu₁
   obtain ⟨Cv, hCv⟩ := exists_forall_norm_ofContMDiffSection A₂ (hq₁ N) (hq₂' N) hv₁
   exact ⟨max Cu Cv, fun j ↦ ⟨(hCu j).trans (le_max_left _ _), (hCv j).trans (le_max_right _ _)⟩⟩
+
+/-- **Uniform estimates from a bound transverse to the kernel.** In
+`TauCeti.IsSectionElliptic.exists_forall_norm_ofContMDiffSection_le_of_semilinear`, the bound on the
+`u j` in some `H^r` may be replaced by a bound on `T (u j)`, for any continuous linear map `T` on
+`H^1` that is injective on the smooth solutions of `L₁ w = 0`, for instance the pairings with a
+basis of them: `L₁ (u j)` is bounded in `L²`, so the elliptic estimate transverse to the kernel
+bounds the `u j` in `H^1`. -/
+theorem exists_forall_norm_ofContMDiffSection_le_of_semilinear_of_ker
+    (hL₁e : IsSectionElliptic ⟨L₁, hL₁⟩) (hL₂e : IsSectionElliptic ⟨L₂, hL₂⟩)
+    (hs : 0 ≤ s) (hn : (n : ℝ) < 2 * (s + 1))
+    (h₁ : ∀ j x, L₁ (u j) x = Q₁ x (v j x) (v j x) + f j x)
+    (h₂ : ∀ j x, L₂ (v j) x = Q₂ x (u j x) (v j x))
+    {K : Set (TotalSpace F₂ V₂)} (hK : IsCompact K) (hv : ∀ j x, TotalSpace.mk' F₂ x (v j x) ∈ K)
+    {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z] (T : A₁.sobolevSpace 1 →L[ℝ] Z)
+    (hT : ∀ w, L₁ w = 0 → T (A₁.ofContMDiffSection 1 w) = 0 → w = 0)
+    (hu : ∃ C, ∀ j, ‖T (A₁.ofContMDiffSection 1 (u j))‖ ≤ C)
+    (hf : ∃ C, ∀ j, ‖B₁.ofContMDiffSection s (f j)‖ ≤ C) :
+    ∃ C, ∀ j, ‖A₁.ofContMDiffSection (s + 1) (u j)‖ ≤ C ∧
+      ‖A₂.ofContMDiffSection (s + 1) (v j)‖ ≤ C := by
+  refine exists_forall_norm_ofContMDiffSection_le_of_semilinear A₁ A₂ B₁ Q₁ Q₂ hL₁e hL₂e hs hn
+    h₁ h₂ hK hv (r := 1) ?_ hf
+  -- `Q₁ (v, v)` takes values in a compact set, so it is bounded in `L²`, and so is `f`.
+  obtain ⟨K', hK', hQ⟩ := exists_isCompact_forall_bilin_mem Q₁.contMDiff.continuous hK hK
+  have hp : 1 < ((2 : ℝ≥0) : ℝ≥0∞) := ENNReal.one_lt_two
+  have : Fact (1 ≤ ((2 : ℝ≥0) : ℝ≥0∞)) := ⟨hp.le⟩
+  obtain ⟨C₁, -, hC₁⟩ :=
+    B₁.exists_norm_besselPotentialOfContMDiffSection_zero_le hp ENNReal.coe_ne_top hK'
+  obtain ⟨CQ, hCQ⟩ := exists_forall_norm_ofContMDiffSection B₁ hp le_rfl
+    (w := fun j ↦ (Q₁.clmApply (v j)).clmApply (v j))
+    ⟨C₁, fun j ↦ hC₁ _ fun x ↦ by simpa using hQ x _ _ (hv j x) (hv j x)⟩
+  obtain ⟨C₀, hC₀, hest⟩ :=
+    hL₁e.exists_norm_le_mul_norm_sobolevDifferentialOperatorCLM_add_norm A₁ B₁ (t := 0) (by simp)
+      T hT
+  obtain ⟨Cu, hu⟩ := hu
+  obtain ⟨Cf, hf⟩ := hf
+  refine ⟨C₀ * (CQ + Cf + Cu), fun j ↦ (hest _).trans ?_⟩
+  have h : L₁ (u j) = (Q₁.clmApply (v j)).clmApply (v j) + f j :=
+    ContMDiffSection.ext fun x ↦ by simpa using h₁ j x
+  rw [SquareChartPartition.sobolevDifferentialOperatorCLM_ofContMDiffSection, h, map_add]
+  gcongr
+  · refine (norm_add_le _ _).trans (add_le_add (hCQ j) ?_)
+    rw [← B₁.inclusion_ofContMDiffSection hs]
+    exact (B₁.norm_inclusion_apply_le hs _).trans (hf j)
+  · exact hu j
 
 end TauCeti.IsSectionElliptic
