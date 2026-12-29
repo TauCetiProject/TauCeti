@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.OreExtension.Derivation
 import Mathlib.Algebra.Ring.Opposite
+import TauCeti.Algebra.Algebra.Opposite
 
 /-!
 # The formal adjoint of a linear differential operator
@@ -47,7 +48,7 @@ variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A] {D : Derivati
 variable (D) in
 /-- The formal adjoint, as a homomorphism to the opposite ring. -/
 private def formalAdjointHom : D.OperatorRing →ₐ[R] D.OperatorRingᵐᵒᵖ :=
-  liftAlgHom (CAlgHom.toOpposite fun a b ↦ (Commute.all a b).map CAlgHom) (op (-X)) fun a ↦ by
+  liftAlgHom CAlgHom.toOppositeOfComm (op (-X)) fun a ↦ by
     apply unop_injective
     simp [OperatorRing.X_mul_C]
 

@@ -232,6 +232,7 @@ theorem coeff_map (P : D.OperatorRing) (k : ℕ) : coeff (map φ hφ P) k = φ (
 
 /-- The coefficients of the image of `P` under the homomorphism induced by `φ`, as a finitely
 supported function. -/
+@[simp]
 theorem toFinsupp_map (P : D.OperatorRing) :
     (map φ hφ P).toFinsupp = P.toFinsupp.mapRange φ (map_zero φ) :=
   Finsupp.ext fun n ↦ by simpa [coeff_def] using coeff_map φ hφ P n
