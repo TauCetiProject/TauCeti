@@ -9,6 +9,7 @@ public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Kernel
 import Mathlib.Topology.UniformSpace.Matrix
+import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
@@ -55,10 +56,9 @@ theorem tendsto_kernelPfaffian [TopologicalSpace R] [IsTopologicalRing R] {x : �
     (h : ∀ i j σ τ, Tendsto (fun n ↦ Kᵢ n (x i) (x j) σ τ) l (𝓝 (K (x i) (x j) σ τ))) :
     Tendsto (fun n ↦ kernelPfaffian (Kᵢ n) x) l (𝓝 (kernelPfaffian K x)) := by
   simp only [kernelPfaffian_def]
-  refine (continuous_id.matrix_pfaffian.tendsto _).comp ?_
-  refine tendsto_pi_nhds.2 fun p ↦ tendsto_pi_nhds.2 fun q ↦ ?_
-  simp only [kernelPairMatrix_apply]
-  exact h _ _ _ _
+  refine (continuous_id.matrix_pfaffian.tendsto _).comp
+    (Matrix.tendsto_iff_tendsto_apply.2 fun p q ↦ ?_)
+  simpa only [kernelPairMatrix_apply] using h _ _ _ _
 
 /-- **Uniform convergence of the Pfaffians of kernels.** If the entries of `K` on `s × s` lie in a
 compact set and those of `Kᵢ` converge to them uniformly on `s × s`, then the Pfaffians of `Kᵢ` at
@@ -72,19 +72,19 @@ theorem _root_.IsCompact.tendstoUniformlyOn_kernelPfaffian [UniformSpace R] [IsT
     TendstoUniformlyOn (fun i (x : κ → E) ↦ kernelPfaffian (Kᵢ i) x)
       (fun x ↦ kernelPfaffian K x) l (Set.univ.pi fun _ ↦ s) := by
   simp only [kernelPfaffian_def]
-  -- the matrices of `K` at the families of points of `s` lie in a compact set
-  have hB : IsCompact (Set.univ.pi fun _ ↦ Set.univ.pi fun _ ↦ C :
-      Set (Matrix (κ ×ₗ Fin 2) (κ ×ₗ Fin 2) R)) :=
-    isCompact_univ_pi fun _ ↦ isCompact_univ_pi fun _ ↦ hC
-  refine hB.comp_tendstoUniformlyOn_of_mapsTo
-    (fun _ _ ↦ continuous_id.matrix_pfaffian.continuousAt) (fun x hx p _ q _ ↦ ?_) ?_
+  -- the matrices of `K` at the families of points of `s` have entries in the compact set `C`
+  refine hC.matrix.comp_tendstoUniformlyOn_of_mapsTo
+    (fun _ _ ↦ continuous_id.matrix_pfaffian.continuousAt)
+    (fun x hx ↦ Set.mem_matrix.2 fun p q ↦ ?_) ?_
   · rw [kernelPairMatrix_apply]
     exact hK _ (hx _ (Set.mem_univ _)) _ (hx _ (Set.mem_univ _)) _ _
-  · refine tendstoUniformlyOn_iff_tendstoUniformlyOnFilter.2 <|
-      tendstoUniformlyOnFilter_pi_iff.2 fun p ↦ tendstoUniformlyOnFilter_pi_iff.2 fun q ↦ ?_
-    refine tendstoUniformlyOn_iff_tendstoUniformlyOnFilter.1 ?_
-    simp only [kernelPairMatrix_apply]
-    exact ((h (ofLex p).2 (ofLex q).2).comp fun x : κ → E ↦ (x (ofLex p).1, x (ofLex q).1)).mono
-      fun x hx ↦ ⟨hx _ (Set.mem_univ _), hx _ (Set.mem_univ _)⟩
+  · simp only [tendstoUniformlyOn_iff_tendsto, Matrix.uniformity, tendsto_iInf, tendsto_comap_iff]
+    intro p q
+    -- entrywise, this is the convergence of the kernels at pairs of points of the family
+    have hpq := ((h (ofLex p).2 (ofLex q).2).comp
+      fun x : κ → E ↦ (x (ofLex p).1, x (ofLex q).1)).mono
+        fun x (hx : x ∈ Set.univ.pi fun _ ↦ s) ↦ ⟨hx _ (Set.mem_univ _), hx _ (Set.mem_univ _)⟩
+    simpa only [kernelPairMatrix_apply, Function.comp_def] using
+      tendstoUniformlyOn_iff_tendsto.1 hpq
 
 end TauCeti

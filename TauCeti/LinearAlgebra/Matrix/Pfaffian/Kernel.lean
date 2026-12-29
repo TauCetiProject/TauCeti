@@ -10,6 +10,7 @@ public import Mathlib.Order.Prod.Lex.Basic
 public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Bordered
 import Mathlib.Data.Matrix.ColumnRowPartitioned
 import Mathlib.GroupTheory.Perm.Sign
+import TauCeti.Data.Fin.ProdLex
 import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Block
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Congruence
@@ -183,11 +184,13 @@ diagonal. -/
 theorem kernelPfaffian_fin_two (K : E → E → Matrix (Fin 2) (Fin 2) R) (x : Fin 2 → E) :
     kernelPfaffian K x = K (x 0) (x 0) 0 1 * K (x 1) (x 1) 0 1 -
       K (x 0) (x 1) 0 0 * K (x 0) (x 1) 1 1 + K (x 0) (x 1) 0 1 * K (x 0) (x 1) 1 0 := by
-  let f : Fin 4 → Fin 2 ×ₗ Fin 2 := ![toLex (0, 0), toLex (0, 1), toLex (1, 0), toLex (1, 1)]
-  let e : Fin 4 ≃o Fin 2 ×ₗ Fin 2 := StrictMono.orderIsoOfSurjective f (by decide) (by decide)
-  have he : ⇑e = f := StrictMono.coe_orderIsoOfSurjective _ _ _
-  rw [kernelPfaffian_def, ← pfaffian_submatrix_orderIso _ e, pfaffian_fin_four]
-  simp [he, f, kernelPairMatrix_apply]
+  let e : Fin 2 ×ₗ Fin 2 ≃o Fin (2 * 2) :=
+    { toEquiv := ofLex.trans finProdFinEquiv
+      map_rel_iff' := strictMono_finProdFinEquiv_ofLex.le_iff_le }
+  have he (i : Fin (2 * 2)) : ofLex (e.symm i) = (i.divNat, i.modNat) :=
+    finProdFinEquiv_symm_apply i
+  rw [kernelPfaffian_def, ← pfaffian_submatrix_orderIso _ e.symm, pfaffian_fin_four]
+  simp [kernelPairMatrix_apply, he, Fin.divNat, Fin.modNat]
 
 end Pfaffian
 
