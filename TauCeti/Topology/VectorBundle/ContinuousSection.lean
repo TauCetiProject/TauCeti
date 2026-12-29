@@ -64,6 +64,8 @@ each orbit is continuous since the base is compact.
 
 ## Main results
 
+* `IsCompact.exists_forall_norm_section_le`: on a compact set, the fibre norms of a section
+  continuous there are bounded.
 * `TauCeti.ContinuousSection.norm_apply_le` and `TauCeti.ContinuousSection.norm_le_iff`: the
   characterisation of the sup norm.
 * `TauCeti.ContinuousSection.instCompleteSpace`: completeness for finite-rank bundles.
@@ -88,6 +90,17 @@ open Bundle Filter Set Topology
 open scoped NNReal
 
 namespace TauCeti
+
+/-- **A continuous section is bounded on a compact set**: if the fibre norm is continuous on the
+total space and the section `s` is continuous on the compact set `K`, as a map into the total space,
+then its fibre norms are bounded on `K`. -/
+theorem _root_.IsCompact.exists_forall_norm_section_le {B F : Type*} [TopologicalSpace B]
+    {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
+    [ContinuousFiberNorm F E] {K : Set B} (hK : IsCompact K) {s : ∀ x, E x}
+    (hs : ContinuousOn (fun x ↦ TotalSpace.mk' F x (s x)) K) : ∃ C ≥ 0, ∀ x ∈ K, ‖s x‖ ≤ C := by
+  obtain ⟨C, hC⟩ := hK.bddAbove_image hs.norm_bundle_of_continuousFiberNorm
+  exact ⟨max C 0, le_max_right _ _, fun x hx ↦
+    (hC (mem_image_of_mem _ hx)).trans (le_max_left _ _)⟩
 
 /-! ### The module of continuous sections -/
 

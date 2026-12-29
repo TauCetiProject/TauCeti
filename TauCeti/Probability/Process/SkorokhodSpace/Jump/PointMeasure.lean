@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
@@ -189,6 +190,17 @@ theorem setLIntegral_jumpPointMeasure_Ioc_prod (x : Cadlag E) {h : E → ℝ≥0
     rw [support_indicator] at hs
     exact ⟨hs.1, fun h ↦ hs.2 (ENNReal.coe_eq_zero.2 h)⟩
 
+/-- A strongly measurable function of the jump size which vanishes near `0` is integrable over the
+jumps in a window. -/
+theorem integrableOn_jumpPointMeasure_Ioc_prod {F : Type*} [SeminormedAddCommGroup F]
+    (x : Cadlag E) {h : E → F} (hh : StronglyMeasurable h) (h0 : ∀ᶠ r in 𝓝 0, h r = 0)
+    (a b : ℝ≥0) :
+    IntegrableOn (fun p : ℝ≥0 × E ↦ h p.2) (Ioc a b ×ˢ univ) x.jumpPointMeasure := by
+  have hlt := (x.setLIntegral_jumpPointMeasure_Ioc_prod hh.nnNorm.measurable
+    (h0.mono fun r hr ↦ by simp [hr]) a b).trans_lt ENNReal.ofReal_lt_top
+  refine ⟨(hh.comp_measurable measurable_snd).aestronglyMeasurable, ?_⟩
+  simpa only [hasFiniteIntegral_iff_eNorm, eNorm_eq_nnNorm] using hlt
+
 /-- The integral over a window of a Banach space valued function of the jump size which vanishes
 near `0` is the finite sum of its values at the jumps in the window. -/
 theorem setIntegral_jumpPointMeasure_Ioc_prod {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -201,12 +213,8 @@ theorem setIntegral_jumpPointMeasure_Ioc_prod {F : Type*} [NormedAddCommGroup F]
   have hm : StronglyMeasurable ((Ioc a b ×ˢ univ).indicator fun p : ℝ≥0 × E ↦ h p.2) :=
     (hh.comp_measurable measurable_snd).indicator hS
   have hint : Integrable ((Ioc a b ×ˢ univ).indicator fun p : ℝ≥0 × E ↦ h p.2)
-      x.jumpPointMeasure := by
-    have hlt := (x.setLIntegral_jumpPointMeasure_Ioc_prod hh.nnNorm.measurable
-      (h0.mono fun r hr ↦ by simp [hr]) a b).trans_lt ENNReal.ofReal_lt_top
-    refine (integrable_indicator_iff hS).2
-      ⟨(hh.comp_measurable measurable_snd).aestronglyMeasurable, ?_⟩
-    simpa only [hasFiniteIntegral_iff_eNorm, eNorm_eq_nnNorm] using hlt
+      x.jumpPointMeasure :=
+    (integrable_indicator_iff hS).2 (x.integrableOn_jumpPointMeasure_Ioc_prod hh h0 a b)
   have hval (s : ℝ≥0) : (Ioc a b ×ˢ univ).indicator (fun p : ℝ≥0 × E ↦ h p.2)
       (s, x s - leftLim x s) = (Ioc a b).indicator (fun s ↦ h (x s - leftLim x s)) s := by
     by_cases hs : s ∈ Ioc a b <;> simp [indicator, hs]

@@ -9,7 +9,12 @@ public import Mathlib.Analysis.Normed.Operator.Basic
 import Mathlib.Tactic.Linarith
 
 /-!
-# Lower bounds transferred by an approximate factorization
+# Lower bounds for continuous linear maps
+
+An injective operator `D` with a continuous linear right inverse `Q` is bounded below, with constant
+`‖Q‖`: the right inverse is then also a left inverse.
+
+Lower bounds are also transferred by an approximate factorization.
 
 Let `B : F →L[𝕜] E` and `π : E →L[𝕜] G` be continuous linear maps such that `π ∘ B` is bounded
 below, `‖v‖ ≤ m ‖π (B v)‖`. If a vector `w` of `E` agrees with `B v` up to an error `c ‖v‖` that
@@ -22,6 +27,8 @@ the target of `π`.
 
 ## Main results
 
+* `ContinuousLinearMap.norm_le_opNorm_mul_norm_of_comp_eq_id_of_ker_eq_bot`: the lower bound of an
+  injective operator with a right inverse.
 * `TauCeti.norm_le_mul_norm_apply_of_norm_sub_le`: the transferred lower bound.
 -/
 
@@ -63,3 +70,14 @@ theorem norm_le_mul_norm_apply_of_norm_sub_le {B : F →L[𝕜] E} {π : E →L[
     _ = (‖B‖ + c) * (2 * m) * ‖π w‖ := by ring
 
 end TauCeti
+
+/-- **An injective operator with a right inverse is bounded below**: if `D ∘ Q = id` and `D` has
+zero kernel, then `‖y‖ ≤ ‖Q‖ ‖D y‖`. -/
+theorem ContinuousLinearMap.norm_le_opNorm_mul_norm_of_comp_eq_id_of_ker_eq_bot {𝕜 E F : Type*}
+    [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] {D : E →L[𝕜] F} {Q : F →L[𝕜] E}
+    (hQ : D.comp Q = ContinuousLinearMap.id 𝕜 F) (hD : D.ker = ⊥) (y : E) :
+    ‖y‖ ≤ ‖Q‖ * ‖D y‖ := by
+  have h : Function.LeftInverse Q D := Function.RightInverse.leftInverse_of_injective
+    (fun z ↦ congr($hQ z)) (LinearMap.ker_eq_bot.1 hD)
+  simpa only [h y] using Q.le_opNorm (D y)
