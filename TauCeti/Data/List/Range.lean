@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.List.Range
 public import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Data.List.GetD
 
 /-!
 # Mapping along a range
@@ -30,6 +31,9 @@ concatenation `f 0 ++ ⋯ ++ f (n - 1)` of lists.
   permutation of `[0, …, n - 1]`.
 * `List.exists_eq_flatMap_range_append`: a prefix of `f 0 ++ ⋯ ++ f (n - 1)` is
   `f 0 ++ ⋯ ++ f (x - 1)` followed by a prefix of `f x`, for some `x ≤ n`.
+* `List.map_range_getD_mul_append`: if `c` is positive and the length of `l₁` is a multiple of `c`,
+  then the entries of `l₁ ++ l₂` at the multiples of `c` are those of `l₁` followed by those of
+  `l₂`.
 -/
 
 public section
@@ -63,6 +67,18 @@ theorem count_map_range' {α : Type*} [DecidableEq α] (f : ℕ → α) (s n : �
 theorem count_map_range {α : Type*} [DecidableEq α] (f : ℕ → α) (n : ℕ) (c : α) :
     ((range n).map f).count c = ((Finset.range n).filter fun j => f j = c).card := by
   rw [range_eq_range', count_map_range', zero_add, Nat.Ico_zero_eq_range]
+
+/-- If the length of `l₁` is `c * m` with `c` positive, then the entries of `l₁ ++ l₂` at the
+multiples of `c` are those of `l₁`, for the first `m` multiples, followed by those of `l₂`. -/
+theorem map_range_getD_mul_append {α : Type*} {l₁ : List α} {c m : ℕ} (hc : 0 < c)
+    (h : l₁.length = c * m) (l₂ : List α) (n : ℕ) (d : α) :
+    ((range (m + n)).map fun k ↦ (l₁ ++ l₂).getD (c * k) d) =
+      ((range m).map fun k ↦ l₁.getD (c * k) d) ++ (range n).map fun k ↦ l₂.getD (c * k) d := by
+  rw [range_add, map_append, map_map]
+  refine congrArg₂ _ (map_congr_left fun k hk ↦ ?_) (map_congr_left fun k _ ↦ ?_)
+  · rw [getD_append _ _ _ _ (h ▸ Nat.mul_lt_mul_of_pos_left (mem_range.1 hk) hc)]
+  · rw [Function.comp_apply, Nat.mul_add, ← h, getD_append_right _ _ _ _ (Nat.le_add_right _ _),
+      Nat.add_sub_cancel_left]
 
 /-- A prefix of the concatenation `f 0 ++ ⋯ ++ f (n - 1)` is `f 0 ++ ⋯ ++ f (x - 1)` followed by
 a prefix of `f x`, for some `x ≤ n`. -/

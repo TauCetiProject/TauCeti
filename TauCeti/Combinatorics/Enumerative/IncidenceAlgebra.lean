@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.Order.Atoms
+import TauCeti.Order.Atoms.Interval
 import TauCeti.Order.Interval.Finset.Basic
-import TauCeti.Order.Interval.Set.OrdConnected
 
 /-!
 # Order invariance, converse Möbius inversion and Weisner's theorem
@@ -18,7 +18,9 @@ The Möbius function is invariant under order embeddings with order-connected ra
 maps preserving `1` carry it from one coefficient group to another (`IncidenceAlgebra.map_mu`).
 Hence the Möbius function of an order-connected subset, such as an interval, is the restriction of
 that of the ambient order (`IncidenceAlgebra.mu_subtype`), and `μ(a, b)` only depends on the
-isomorphism type of the interval `[a, b]` (`OrderIso.mu_eq_mu_of_Icc`).
+isomorphism type of the interval `[a, b]` (`OrderIso.mu_eq_mu_of_Icc`). The value `μ(a, b)` in a
+subset only depends on the elements of the subset strictly between `a` and `b`
+(`TauCeti.mu_subtype_congr`).
 
 Mathlib's `IncidenceAlgebra.moebius_inversion_bot` recovers `f` from its lower sums
 `g x = ∑_{y ≤ x} f y` as `f x = ∑_{y ≤ x} μ(y, x) g y`. This file proves the converse direction:
@@ -43,12 +45,17 @@ strong induction on `x`, applying Weisner's theorem to the join `a` of the atoms
 ## Main results
 
 * `OrderEmbedding.mu_map` — an order embedding `f` with order-connected range satisfies
-  `μ(f a, f b) = μ(a, b)`.
+  `μ(f a, f b) = μ(a, b)`. For given `a` and `b` it suffices that the range contains all elements
+  strictly between `f a` and `f b` (`OrderEmbedding.mu_map_of_forall_mem_range`).
 * `OrderIso.mu_map_subtype` — an order isomorphism onto an order-connected subset preserves `μ`.
 * `IncidenceAlgebra.mu_subtype` — on an order-connected subset `s`, `μ_s(a, b) = μ(a, b)`.
 * `OrderIso.mu_eq_mu_of_Icc` — if `[a, b] ≃o [c, d]`, then `μ(a, b) = μ(c, d)`.
+* `TauCeti.mu_subtype_congr` — two subsets with the same elements strictly between `a` and `b` have
+  the same Möbius value at `(a, b)`.
 * `IncidenceAlgebra.map_mu` — an additive map `f : 𝕜 → 𝕝` with `f 1 = 1` satisfies
   `f (μ_𝕜(a, b)) = μ_𝕝(a, b)`.
+* `IncidenceAlgebra.mu_eq_of_sum_Icc_eq` — if `∑_{y ∈ [a, x]} g y` is `1` for `x = a` and `0` for
+  every other `x ∈ [a, b]`, then `μ(a, b) = g b`.
 * `IncidenceAlgebra.mu_toDual_toDual` — the Möbius function of the order dual reverses the
   arguments.
 * `IncidenceAlgebra.sum_Iic_sum_Iic_mu_mul` — `∑_{y ≤ x} ∑_{z ≤ y} μ(z, y) g z = g x`.
@@ -65,6 +72,8 @@ strong induction on `x`, applying Weisner's theorem to the join `a` of the atoms
 * `IncidenceAlgebra.mu_bot_top_eq_zero_of_inf_coatoms_ne_bot`: if the meet of the coatoms of a
   finite bounded meet-semilattice is not `⊥`, then `μ(⊥, ⊤) = 0`.
 * `IncidenceAlgebra.mu_eq_zero_of_lt_of_lt`: in a linear order, `s < x < t` gives `μ(s, t) = 0`.
+* `IncidenceAlgebra.mu_linearOrder`: in a linear order, `μ(s, t)` is `1` if `s = t`, `-1` if
+  `s ⋖ t`, and `0` otherwise.
 
 ## References
 
@@ -78,7 +87,11 @@ strong induction on `x`, applying Weisner's theorem to the join `a` of the atoms
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, Apache-2.0,
   <https://github.com/AxiomMath/EnumerativeCombinatorics>:
   `IncidenceAlgebra.mu_bot_top_eq_zero_of_inf_coatoms_ne_bot` generalizes its theorem of the same
-  name.
+  name. `IncidenceAlgebra.mu_linearOrder` generalizes from `ℤ` the theorem of the same name in
+  `EnumerativeCombinatorics/IncidenceAlgebra/MoebiusComputation.lean` there.
+  `TauCeti.mu_subtype_congr` is adapted from `EnumerativeCombinatorics.mu_finset_subtype_congr` in
+  `EnumerativeCombinatorics/IncidenceAlgebra/RankSelectedMoebius.lean` there.
+* R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Example 3.8.1 (chains).
 -/
 
 public section
@@ -97,6 +110,20 @@ instance [AddZeroClass R] : IsAddApply (IncidenceAlgebra R α) := {}
 
 end Sum
 
+section Mu
+
+variable {𝕜 α : Type*} [AddCommGroup 𝕜] [One 𝕜] [Preorder α] [LocallyFiniteOrder α]
+  [DecidableEq α]
+
+/-- If `μ(a, b)` is nonzero, then `a = b` or `a < b`. In a partial order this is
+`IncidenceAlgebra.le_of_ne_zero`; in a preorder it excludes that `a` and `b` are different elements
+with `a ≤ b` and `b ≤ a`. -/
+theorem eq_or_lt_of_mu_ne_zero {a b : α} (h : mu 𝕜 a b ≠ 0) : a = b ∨ a < b := by
+  by_contra! hab
+  exact h (by rw [mu_eq_neg_sum_Ico_of_ne hab.1, Ico_eq_empty hab.2, sum_empty, neg_zero])
+
+end Mu
+
 end IncidenceAlgebra
 
 namespace OrderEmbedding
@@ -105,20 +132,36 @@ variable {𝕜 α β : Type*} [AddCommGroup 𝕜] [One 𝕜]
   [Preorder α] [LocallyFiniteOrder α] [DecidableEq α]
   [Preorder β] [LocallyFiniteOrder β] [DecidableEq β]
 
-/-- The Möbius function is invariant under order embeddings with order-connected range: such an
-embedding identifies each interval `[a, b]` with the interval `[f a, f b]`. -/
-theorem mu_map (f : α ↪o β) (hf : (Set.range f).OrdConnected) (a b : α) :
-    mu 𝕜 (f a) (f b) = mu 𝕜 a b := by
+/-- If the range of an order embedding `f` contains all elements strictly between `f a` and `f b`,
+then `μ(f a, f b) = μ(a, b)`. -/
+theorem mu_map_of_forall_mem_range (f : α ↪o β) {a b : α}
+    (hf : ∀ y, f a < y → y < f b → y ∈ Set.range f) : mu 𝕜 (f a) (f b) = mu 𝕜 a b := by
   induction hn : #(Icc a b) using Nat.strong_induction_on generalizing b with
   | _ n ih =>
     by_cases hab : a = b
     · subst b
       simp
-    rw [mu_eq_neg_sum_Ico_of_ne (f.injective.ne hab), mu_eq_neg_sum_Ico_of_ne hab, neg_inj,
-      ← f.map_Ico hf, sum_map]
-    refine sum_congr rfl fun x hx => ?_
-    obtain ⟨hax, hxb⟩ := mem_Ico.1 hx
-    exact ih _ (hn ▸ card_Icc_lt_card_Icc_right (hax.trans hxb.le) le_rfl hxb) x rfl
+    rw [mu_eq_neg_sum_Ico_of_ne (f.injective.ne hab), mu_eq_neg_sum_Ico_of_ne hab, neg_inj]
+    have hsub : (Ico a b).map f.toEmbedding ⊆ Ico (f a) (f b) := fun y hy ↦ by
+      obtain ⟨x, hx, rfl⟩ := mem_map.1 hy
+      simpa using hx
+    rw [← sum_subset hsub fun y hy hy' ↦ ?_, sum_map]
+    · refine sum_congr rfl fun x hx => ?_
+      obtain ⟨hax, hxb⟩ := mem_Ico.1 hx
+      exact ih _ (hn ▸ card_Icc_lt_card_Icc_right (hax.trans hxb.le) le_rfl hxb)
+        (fun y hay hyx ↦ hf y hay (hyx.trans (f.lt_iff_lt.2 hxb))) rfl
+    -- If the term of `y` is nonzero, then `y` is `f a` or lies strictly between `f a` and `f b`.
+    · by_contra hne
+      have hyb := (mem_Ico.1 hy).2
+      obtain ⟨x, rfl⟩ : y ∈ Set.range f :=
+        (eq_or_lt_of_mu_ne_zero hne).elim (fun h ↦ ⟨a, h⟩) fun h ↦ hf y h hyb
+      exact hy' (mem_map_of_mem _ (by simpa using hy))
+
+/-- The Möbius function is invariant under order embeddings with order-connected range: such an
+embedding identifies each interval `[a, b]` with the interval `[f a, f b]`. -/
+theorem mu_map (f : α ↪o β) (hf : (Set.range f).OrdConnected) (a b : α) :
+    mu 𝕜 (f a) (f b) = mu 𝕜 a b :=
+  f.mu_map_of_forall_mem_range fun _ hay hyb ↦ hf.out ⟨a, rfl⟩ ⟨b, rfl⟩ ⟨hay.le, hyb.le⟩
 
 /-- The Möbius function is invariant under order isomorphisms. -/
 @[simp]
@@ -178,6 +221,29 @@ theorem mu_eq_mu_of_Icc {a b : α} {c d : β} (e : Set.Icc a b ≃o Set.Icc c d)
 
 end OrderIso
 
+namespace TauCeti
+
+/-- The value `μ(a, b)` in a subset with the induced order only depends on the elements of the
+subset strictly between `a` and `b`. -/
+theorem mu_subtype_congr {𝕜 α : Type*} [AddCommGroup 𝕜] [One 𝕜] [Preorder α] {p q : α → Prop}
+    {_ : LocallyFiniteOrder (Subtype p)} {_ : DecidableEq (Subtype p)}
+    {_ : LocallyFiniteOrder (Subtype q)} {_ : DecidableEq (Subtype q)} {a b : α}
+    (hpa : p a) (hpb : p b) (hqa : q a) (hqb : q b) (h : ∀ x, a < x → x < b → (p x ↔ q x)) :
+    mu 𝕜 (⟨a, hpa⟩ : Subtype p) ⟨b, hpb⟩ = mu 𝕜 (⟨a, hqa⟩ : Subtype q) ⟨b, hqb⟩ := by
+  classical
+  -- Both values are that of the Möbius function of the intersection of the two subsets.
+  let f : {x : Subtype p // q x} ↪o Subtype q :=
+    { toFun x := ⟨x, x.property⟩
+      inj' _ _ hxy := Subtype.ext (Subtype.ext (Subtype.mk_eq_mk.1 hxy))
+      map_rel_iff' := Iff.rfl }
+  exact ((OrderEmbedding.subtype fun x : Subtype p ↦ q x).mu_map_of_forall_mem_range
+    (a := ⟨⟨a, hpa⟩, hqa⟩) (b := ⟨⟨b, hpb⟩, hqb⟩)
+    fun x hax hxb ↦ ⟨⟨x, (h x hax hxb).1 x.property⟩, rfl⟩).trans
+      (f.mu_map_of_forall_mem_range
+        fun x hax hxb ↦ ⟨⟨⟨x, (h x hax hxb).2 x.property⟩, x.property⟩, rfl⟩).symm
+
+end TauCeti
+
 namespace IncidenceAlgebra
 
 section MapMu
@@ -225,6 +291,26 @@ theorem mu_eq_neg_one_of_covBy {α : Type*} (𝕜 : Type*) [AddCommGroup 𝕜] [
       exact h.2 (lt_of_le_not_ge hax hn) hxb
     rw [mu_eq_neg_sum_Ico_of_ne hxa.symm, Ico_eq_empty_of_le hxa', sum_empty, neg_zero]
   · exact fun ha ↦ (ha (mem_Ico.mpr ⟨le_rfl, h.lt⟩)).elim
+
+/-- The sums over the intervals with least element `a` determine the Möbius function: if `a ≤ b`
+and `∑_{y ∈ [a, x]} g y` is `1` for `x = a` and `0` for every other `x ∈ [a, b]`, then
+`μ(a, b) = g b`. Mathlib's `IncidenceAlgebra.sum_Icc_mu_right` says that `g = μ(a, ·)` has these
+sums. -/
+theorem mu_eq_of_sum_Icc_eq {𝕜 α : Type*} [AddCommGroup 𝕜] [One 𝕜] [PartialOrder α]
+    [LocallyFiniteOrder α] [DecidableEq α] {a b : α} {g : α → 𝕜} (hab : a ≤ b)
+    (hg : ∀ x, a ≤ x → x ≤ b → ∑ y ∈ Icc a x, g y = if a = x then 1 else 0) :
+    mu 𝕜 a b = g b := by
+  induction hn : #(Icc a b) using Nat.strong_induction_on generalizing b with
+  | _ n ih =>
+    have hb := hg b hab le_rfl
+    rcases eq_or_ne a b with rfl | hne
+    · simpa using hb.symm
+    · rw [Icc_eq_cons_Ico hab, sum_cons, ite_eq_right hne] at hb
+      rw [mu_eq_neg_sum_Ico_of_ne hne, eq_neg_of_add_eq_zero_left hb]
+      refine congrArg Neg.neg (sum_congr rfl fun y hy => ?_)
+      obtain ⟨hay, hyb⟩ := mem_Ico.1 hy
+      exact ih _ (hn ▸ card_Icc_lt_card_Icc_right hab le_rfl hyb) hay
+        (fun x hax hxy => hg x hax (hxy.trans hyb.le)) rfl
 
 section Converse
 
@@ -331,8 +417,7 @@ theorem le_of_mu_ne_zero_of_forall_covBy_le {s u t : L} (h : mu 𝕜 s t ≠ 0) 
   obtain ⟨A, hA, hAt⟩ := TauCeti.exists_finset_isAtom_sup_eq_of_mu_ne_zero h'
   -- An atom of `[s, t]` covers `s` in `L`, so it lies below `u`.
   have hle : ∀ a ∈ A, (a : L) ≤ u := fun a ha =>
-    hu a (Set.OrdConnected.coe_covBy_coe.2 (bot_covBy_iff.2 (hA a ha)))
-      a.property.2
+    hu a (Set.Icc.isAtom_iff.1 (hA a ha)) a.property.2
   have hsup : ((A.sup id : Set.Icc s t) : L) ≤ u :=
     Finset.sup_induction (p := fun x : Set.Icc s t => (x : L) ≤ u)
       (by rwa [Set.Icc.coe_bot]) (fun x hx y hy => by rw [Set.Icc.coe_sup]; exact sup_le hx hy)
@@ -379,5 +464,17 @@ theorem mu_eq_zero_of_lt_of_lt [LinearOrder L] [LocallyFiniteOrder L] {s x t : L
     (hxt : x < t) : mu 𝕜 s t = 0 :=
   -- The only atom `a` of `[s, t]` lies below `x`, since `x < a` contradicts `s ⋖ a`.
   mu_eq_zero_of_forall_covBy_le hsx.le hxt fun _ hsa _ => not_lt.1 fun hxa => hsa.2 hsx hxa
+
+/-- *The Möbius function of a chain*: in a locally finite linear order, `μ(s, t)` is `1` if `s = t`,
+`-1` if `t` covers `s`, and `0` otherwise. -/
+theorem mu_linearOrder [LinearOrder L] [LocallyFiniteOrder L] (s t : L) [Decidable (s ⋖ t)] :
+    mu 𝕜 s t = if s = t then 1 else if s ⋖ t then -1 else 0 := by
+  split_ifs with hst hcov
+  · rw [hst, mu_self]
+  · exact mu_eq_neg_one_of_covBy 𝕜 hcov
+  · by_cases hle : s ≤ t
+    · obtain ⟨x, hsx, hxt⟩ := (lt_of_le_of_ne hle hst).exists_lt_lt hcov
+      exact mu_eq_zero_of_lt_of_lt hsx hxt
+    · exact apply_eq_zero_of_not_le hle _
 
 end IncidenceAlgebra

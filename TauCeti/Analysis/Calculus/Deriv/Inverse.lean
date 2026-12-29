@@ -6,18 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-import Mathlib.Analysis.Calculus.Darboux
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.Topology.Order.MonotoneContinuity
 import TauCeti.Analysis.Calculus.Deriv.InjOn
+import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Order.Monotone.InvFunOn
 import TauCeti.Topology.Maps.IsInducing
 import TauCeti.Topology.Order.IntermediateValue
 
 /-!
-# Derivatives of inverses of real functions
+# Derivatives of inverses of functions of one variable
+
+Over any nontrivially normed field, if `g` inverts `f` on the left on a set containing `x` within
+which derivatives at `x` are unique, `f` is differentiable at `x` and `g` is differentiable at
+`f x`, then these two derivatives are inverse to each other
+(`Set.LeftInvOn.deriv_mul_deriv_eq_one`). In particular this holds if `g` inverts `f` near `x`
+(`TauCeti.deriv_mul_deriv_eq_one_of_eventually_leftInverse`). The other results are about real
+functions.
 
 Let `f : ℝ → ℝ` be continuous and strictly monotone on a neighbourhood `s` of `x`, with nonzero
 derivative `f'` at `x`. Then `f '' s` is a neighbourhood of `f x`
@@ -42,6 +49,26 @@ holds at one point (`Function.LeftInverse.one_add_deriv_pos`).
 public section
 
 open Filter Function Set Topology
+
+/-- **The derivative of a left inverse.** If `g` is a left inverse of `f` on a set `s` containing
+`x`, within which derivatives at `x` are unique, and `f` is differentiable at `x` and `g` at `f x`,
+then the two derivatives are inverse to each other. The set `s` need not be a neighbourhood of `x`:
+over `ℝ`, `x` can be an endpoint of a nondegenerate interval. -/
+theorem Set.LeftInvOn.deriv_mul_deriv_eq_one {𝕜 : Type*} [NontriviallyNormedField 𝕜] {f g : 𝕜 → 𝕜}
+    {s : Set 𝕜} {x : 𝕜} (hgf : LeftInvOn g f s) (hs : UniqueDiffWithinAt 𝕜 s x) (hx : x ∈ s)
+    (hg : DifferentiableAt 𝕜 g (f x)) (hf : DifferentiableAt 𝕜 f x) :
+    deriv g (f x) * deriv f x = 1 := by
+  have h := congr($(TauCeti.fderiv_comp_fderiv_eq_id_of_eqOn_comp_id hs hf hg hgf.eqOn hx) 1)
+  simpa [fderiv_eq_smul_deriv, mul_comm] using h
+
+/-- If `g (f y) = y` for `y` near `x`, and `f` is differentiable at `x` and `g` at `f x`, then the
+two derivatives are inverse to each other. -/
+theorem TauCeti.deriv_mul_deriv_eq_one_of_eventually_leftInverse {𝕜 : Type*}
+    [NontriviallyNormedField 𝕜] {f g : 𝕜 → 𝕜} {x : 𝕜} (hgf : ∀ᶠ y in 𝓝 x, g (f y) = y)
+    (hg : DifferentiableAt 𝕜 g (f x)) (hf : DifferentiableAt 𝕜 f x) :
+    deriv g (f x) * deriv f x = 1 :=
+  LeftInvOn.deriv_mul_deriv_eq_one (s := {y | g (f y) = y}) (fun _ hy => hy)
+    (uniqueDiffWithinAt_of_mem_nhds hgf) hgf.self_of_nhds hg hf
 
 /-- The inverse `invFunOn f s` of a function `f : ℝ → ℝ` that is continuous and strictly monotone
 on a neighbourhood `s` of `x`, with nonzero derivative `f'` at `x`, has derivative `f'⁻¹` at
@@ -94,18 +121,10 @@ sign. -/
 theorem Function.LeftInverse.deriv_pos {f g : ℝ → ℝ} (hgf : LeftInverse g f)
     (hf : Differentiable ℝ f) (hg : Differentiable ℝ g) {x₀ : ℝ} (h₀ : 0 < deriv f x₀) (x : ℝ) :
     0 < deriv f x := by
-  have hne (u : ℝ) : deriv f u ≠ 0 := by
-    have hcomp := (hg (f u)).hasDerivAt.comp u (hf u).hasDerivAt
-    have hid : HasDerivAt (g ∘ f) 1 u := by
-      rw [hgf.comp_eq_id]
-      exact hasDerivAt_id u
-    intro h0
-    rw [h0, mul_zero] at hcomp
-    exact zero_ne_one (hcomp.unique hid)
-  rcases hasDerivWithinAt_forall_lt_or_forall_gt_of_forall_ne convex_univ
-    (fun u _ ↦ (hf u).hasDerivAt.hasDerivWithinAt) (fun u _ ↦ hne u) with h | h
-  · exact absurd h₀ (h x₀ (mem_univ _)).not_gt
-  · exact h x (mem_univ _)
+  have hne (u : ℝ) : deriv f u ≠ 0 :=
+    right_ne_zero_of_mul_eq_one <| (hgf.leftInvOn univ).deriv_mul_deriv_eq_one
+      uniqueDiffWithinAt_univ (mem_univ u) (hg _) (hf u)
+  exact TauCeti.deriv_pos_of_deriv_ne_zero hne h₀ x
 
 /-- If `x ↦ x + d x` is inverted on the left by `x ↦ x + d' x`, for differentiable real functions
 `d` and `d'`, then `0 < 1 + deriv d x` everywhere as soon as this holds at one point. -/

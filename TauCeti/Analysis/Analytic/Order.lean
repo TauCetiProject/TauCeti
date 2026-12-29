@@ -55,6 +55,8 @@ cannot decrease the analytic order.
 * `AnalyticAt.analyticOrderAt_sub_eq_one_iff_deriv_ne_zero`: `f · - f x` has order `1` at `x`
   exactly when `deriv f x ≠ 0`, the `iff` form of Mathlib's
   `AnalyticAt.analyticOrderAt_sub_eq_one_of_deriv_ne_zero`.
+* `TauCeti.analyticOrderAt_eq_one_iff`: a simple zero is a zero at which the function is
+  analytic and its derivative is nonzero.
 * `AnalyticAt.analyticOrderAt_le_of_isBigO` and `AnalyticAt.analyticOrderAt_eq_of_isTheta`: an
   analytic function dominated by `f` vanishes to at least the order of `f`, so analytic functions
   equivalent up to constant factors have the same order.
@@ -226,6 +228,18 @@ theorem _root_.AnalyticAt.analyticOrderAt_sub_eq_one_iff_deriv_ne_zero {E : Type
     simp only [pow_one, Pi.sub_apply] at hz
     simp [← hz]
   rwa [hd.deriv]
+
+/-- A function has analytic order one at `x` exactly when it is analytic at `x`, vanishes
+there and has nonzero derivative there. -/
+theorem analyticOrderAt_eq_one_iff {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {f : 𝕜 → E} {x : 𝕜} :
+    analyticOrderAt f x = 1 ↔ AnalyticAt 𝕜 f x ∧ f x = 0 ∧ deriv f x ≠ 0 := by
+  constructor
+  · intro h
+    obtain ⟨hf, h0⟩ := analyticOrderAt_ne_zero.1 (h.trans_ne one_ne_zero)
+    exact ⟨hf, h0, hf.analyticOrderAt_sub_eq_one_iff_deriv_ne_zero.1 (by simpa [h0] using h)⟩
+  · rintro ⟨hf, h0, hd⟩
+    exact hf.analyticOrderAt_eq_one_of_zero_deriv_ne_zero h0 hd
 
 /-- A function analytic at `z₀` and dominated there by `f` vanishes to at least the order of `f`
 at `z₀`. No analyticity of `f` is needed: a non-analytic `f` has order `0`. -/

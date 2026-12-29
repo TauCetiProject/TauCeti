@@ -15,6 +15,7 @@ import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.QuarticReciprocity.IntCa
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.RationalResidue
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.SupplementaryLaws
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 
 /-!
 # The quartic supplementary laws for `1 + i`, `1 - i`, and `2`
@@ -146,9 +147,7 @@ private theorem symbol_one_add_inert (hζ : IsPrimitiveRoot ζ 4) {q : ℕ}
   have : P.IsMaximal :=
     ((span_singleton_prime (by exact_mod_cast hq.ne_zero)).mpr
       (TauCeti.prime_natCast_of_mod_four_eq_three hq hq3)).isMaximal (by simpa using hq.ne_zero)
-  have hq0 : (q : 𝓞 K ⧸ P) = 0 := by
-    rw [← map_natCast (Ideal.Quotient.mk P), Ideal.Quotient.eq_zero_iff_mem]
-    exact mem_span_singleton_self _
+  have hq0 : (q : 𝓞 K ⧸ P) = 0 := Ideal.Quotient.natCast_singleton_self q
   have : CharP (𝓞 K ⧸ P) q := (CharP.charP_iff_prime_eq_zero hq).mpr hq0
   let i := Ideal.Quotient.mk P hζ.toInteger
   have hi2 : i ^ 2 = -1 := by
@@ -533,15 +532,9 @@ theorem IsPrimaryGaussian.powerResidueSymbolIdeal_mk_one_add_toInteger {a b : �
   -- Factor `a + b i = m * (a₀ + b₀ i)` with `m ≡ 1 (mod 4)` and `IsCoprime a₀ b₀`.
   obtain ⟨m, a₀, b₀, hm, hab₀, hα₀, hmul⟩ := hx.exists_intCast_mul_add_mul_isCoprime hζ
   have hcoords : a = m * a₀ ∧ b = m * b₀ := by
-    have hdiff : ((a - m * a₀ : ℤ) : 𝓞 K) + ((b - m * b₀ : ℤ) : 𝓞 K) * hζ.toInteger = 0 := by
-      push_cast
-      linear_combination hmul
-    have hdvd : ((0 : ℤ) : 𝓞 K) ∣
-        ((a - m * a₀ : ℤ) : 𝓞 K) + ((b - m * b₀ : ℤ) : 𝓞 K) * hζ.toInteger :=
-      ⟨0, by rw [hdiff, mul_zero]⟩
-    rw [hζ.intCast_dvd_intCast_add_intCast_mul_toInteger_iff (by decide), zero_dvd_iff,
-      zero_dvd_iff, sub_eq_zero, sub_eq_zero] at hdvd
-    exact hdvd
+    apply (hζ.intCast_add_intCast_mul_toInteger_inj (by decide)).mp
+    push_cast
+    linear_combination hmul
   obtain ⟨rfl, rfl⟩ := hcoords
   have hm0 : span {(m : 𝓞 K)} ≠ ⊥ := by
     simpa using (isPrimaryGaussian_intCast_iff (K := K).mpr hm).ne_zero

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Add
-public import TauCeti.Analysis.InnerProductSpace.FubiniStudy
+public import TauCeti.Analysis.InnerProductSpace.FubiniStudy.Basic
 public import TauCeti.Topology.ComplexProjectiveSpace.Charts
 
 /-!

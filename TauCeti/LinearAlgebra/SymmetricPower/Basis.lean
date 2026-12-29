@@ -34,6 +34,8 @@ orderings of an unordered tuple differ by a permutation.
 
 ## Main results
 
+* `SymmetricPower.map_tprodOfSym`: a linear map `f` sends the pure symmetric tensor listed by `s` in
+  a family `v` to the one listed by `s` in the family `fun k ↦ f (v k)`.
 * `Module.Basis.map_symmetricPower_of_apply`: an endomorphism diagonal in a basis is
   diagonal in the induced basis of the symmetric power, with eigenvalue the product of the
   eigenvalues listed by the index.
@@ -94,6 +96,14 @@ theorem tprodOfSym_ofFn (v : κ → M) (f : Fin n → κ) :
   conv_rhs => rw [← hσ]
   exact (tprod_equiv (R := R) σ fun i => v (orderOfSym (Sym.ofFn f) i)).symm
 
+/-- A linear map `f` sends the pure symmetric tensor listed by `s` in a family `v` to the one listed
+by `s` in the family `fun k ↦ f (v k)`. -/
+@[simp]
+theorem map_tprodOfSym {N : Type*} [AddCommMonoid N] [Module R N] (f : M →ₗ[R] N) (v : κ → M)
+    (s : Sym κ n) : map f (tprodOfSym R v s) = tprodOfSym R (fun k ↦ f (v k)) s := by
+  obtain ⟨w, rfl⟩ := Sym.ofFn_surjective s
+  simp only [tprodOfSym_ofFn, map_tprod]
+
 /-! ### The coordinate map in a basis -/
 
 variable (b : Basis κ R M)
@@ -153,10 +163,7 @@ private noncomputable def linearEquivFinsupp : Sym[R]^n M ≃ₗ[R] (Sym κ n �
     (by
       apply (LinearMap.cancel_right (LinearMap.range_eq_top.1 (range_mk R (Fin n) M))).1
       refine (Basis.piTensorProduct fun _ : Fin n => b).ext fun f => ?_
-      -- `⨂ₛ` is the quotient map applied to `⨂ₜ`.
-      have hmk : mk R (Fin n) M (⨂ₜ[R] i, b (f i)) = ⨂ₛ[R] i, b (f i) := by
-        rw [tprod, LinearMap.compMultilinearMap_apply]
-      simp [hmk, toFinsupp_tprod_basis, tprodOfSym_ofFn])
+      simp [toFinsupp_tprod_basis, tprodOfSym_ofFn])
 
 private theorem linearEquivFinsupp_symm_single (s : Sym κ n) :
     (linearEquivFinsupp n b).symm (Finsupp.single s 1) = tprodOfSym R b s := by

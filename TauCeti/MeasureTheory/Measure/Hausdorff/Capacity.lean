@@ -37,7 +37,10 @@ Compactness enters only through Frostman's lemma.
 
 * `TauCeti.le_dimH_of_capacity_ne_zero`: a set of nonzero `s`-capacity has dimension at least `s`.
 * `TauCeti.capacity_ne_zero_of_lt_dimH`: a compact set has nonzero `t`-capacity for every
-  `t < dimH K`.
+  `t < dimH K`; so has a σ-compact set (`IsSigmaCompact.capacity_ne_zero_of_lt_dimH`).
+* `TauCeti.capacity_ne_zero_of_nonempty_interior`: a set with nonempty interior in a space of
+  dimension `n` has nonzero `t`-capacity for every `t < n`. For sets of nonnegative reals this is
+  `NNReal.capacity_ne_zero_of_nonempty_interior`, with `n = 1`.
 * `IsCompact.exists_isProbabilityMeasure_energy_lt_top`: a compact set of positive
   `s`-dimensional Hausdorff measure carries a probability measure of finite `t`-energy for every
   `t < s`.
@@ -53,7 +56,7 @@ Compactness enters only through Frostman's lemma.
 public section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped ENNReal
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -97,6 +100,46 @@ theorem capacity_ne_zero_of_lt_dimH (hK : IsCompact K) {t : ℝ} (ht : ENNReal.o
   refine capacity_ne_zero_iff.2 ⟨μ[|K], this, ?_, ?_⟩
   · rw [cond_apply hK.measurableSet, inter_compl_self, measure_empty, mul_zero]
   · exact (energy_cond_le μ K t).trans_lt (ENNReal.div_lt_top hE (pow_ne_zero 2 hμK))
+
+/-- A σ-compact subset `A` of a finite-dimensional real normed space, for instance a closed one,
+has nonzero `t`-capacity for every real `t < dimH A`: one of its countably many compact pieces has
+dimension above `t`. -/
+theorem _root_.IsSigmaCompact.capacity_ne_zero_of_lt_dimH {A : Set E} (hA : IsSigmaCompact A)
+    {t : ℝ} (ht : ENNReal.ofReal t < dimH A) : capacity t A ≠ 0 := by
+  obtain ⟨K, hK, rfl⟩ := hA
+  rw [dimH_iUnion, lt_iSup_iff] at ht
+  obtain ⟨n, hn⟩ := ht
+  exact fun h ↦ TauCeti.capacity_ne_zero_of_lt_dimH (hK n) hn
+    (nonpos_iff_eq_zero.1 (h ▸ capacity_mono (subset_iUnion K n)))
+
+/-- A set with nonempty interior in a finite-dimensional real normed space has nonzero `t`-capacity
+for every real `t` less than the dimension of the space. -/
+theorem capacity_ne_zero_of_nonempty_interior {A : Set E} (hA : (interior A).Nonempty) {t : ℝ}
+    (ht : t < Module.finrank ℝ E) : capacity t A ≠ 0 := by
+  rcases le_or_gt t 0 with ht0 | ht0
+  · exact capacity_ne_zero_of_nonpos ht0 (hA.mono interior_subset)
+  obtain ⟨x, hx⟩ := hA
+  obtain ⟨K, hK, hxK, hKA⟩ := exists_compact_subset isOpen_interior hx
+  have h : capacity t K ≠ 0 := capacity_ne_zero_of_lt_dimH hK (by
+    rw [Real.dimH_of_nonempty_interior ⟨x, hxK⟩, ← ENNReal.ofReal_natCast]
+    exact (ENNReal.ofReal_lt_ofReal_iff_of_nonneg ht0.le).2 ht)
+  exact fun h0 ↦ h (nonpos_iff_eq_zero.1 (h0 ▸ capacity_mono (hKA.trans interior_subset)))
+
+/-- A set of nonnegative reals with nonempty interior has nonzero `t`-capacity for every real
+`t < 1`. -/
+theorem _root_.NNReal.capacity_ne_zero_of_nonempty_interior {A : Set ℝ≥0}
+    (hA : (interior A).Nonempty) {t : ℝ} (ht : t < 1) : capacity t A ≠ 0 := by
+  rw [← NNReal.isometry_coe.capacity_image NNReal.isClosedEmbedding_coe.measurableEmbedding]
+  refine TauCeti.capacity_ne_zero_of_nonempty_interior ?_ (by simpa using ht)
+  -- the interior of `A` contains a positive point `x`, near which the inclusion is open
+  obtain ⟨x, hxA, hx0⟩ :=
+    (dense_compl_singleton (0 : ℝ≥0)).inter_open_nonempty _ isOpen_interior hA
+  refine ⟨x, mem_interior_iff_mem_nhds.2 ?_⟩
+  have h1 : Real.toNNReal ⁻¹' A ∈ 𝓝 (x : ℝ) :=
+    continuous_real_toNNReal.continuousAt.preimage_mem_nhds
+      (by simpa using mem_interior_iff_mem_nhds.1 hxA)
+  filter_upwards [h1, Ioi_mem_nhds (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hx0))] with y hy hy0
+  exact ⟨_, hy, Real.coe_toNNReal y hy0.le⟩
 
 /-- For each `t < s`, a compact set of positive `s`-dimensional Hausdorff measure in a
 finite-dimensional real normed space carries a Borel probability measure of finite `t`-energy.

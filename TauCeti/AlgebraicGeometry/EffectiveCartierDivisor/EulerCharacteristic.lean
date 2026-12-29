@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.Twist
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.LineBundle.EulerCharacteristic
@@ -14,19 +15,21 @@ import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpectrum
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
 import TauCeti.AlgebraicGeometry.IdealSheaf.RestrictionEulerCharacteristic
+import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 
 /-!
 # Euler characteristics along an effective Cartier divisor
 
 For an effective Cartier divisor `D = V(I)` on a proper scheme over a field and a line bundle
 `L`, the twisted ideal sequence `0 → L ⊗ I → L → i_* (L|D) → 0` computes the Euler
-characteristic of `L|D` as the difference between those of `L` and `L ⊗ I`. If `Hⁿ(D, L|D)`
-vanishes, the identity holds with the Euler characteristics on `X` truncated below `n + 1` and
-the one on `D` truncated below `n`. When `D` is projective, Grothendieck vanishing gives this for
-every `n` above the dimension of `D`; for the structure sheaf of a divisor on a projective scheme
-of dimension at most `n + 1` this gives `χ(D, 𝒪_D) = χ(𝒪_X) - χ(𝒪_X(-D))`. Alternatively,
-vanishing of `Hⁿ(X, L ⊗ I)` allows truncation at `n`; for `n = 1` this computes
-`dim H⁰(D, L|D)`.
+characteristic of `L|D` as the difference between those of `L` and `L ⊗ I`. This holds without
+further hypotheses for `AlgebraicGeometry.Scheme.Modules.twistedEulerChar`, which uses the
+cohomology in all degrees. If `Hⁿ(D, L|D)` vanishes, the identity holds with the Euler
+characteristics on `X` truncated below `n + 1` and the one on `D` truncated below `n`. When `D` is
+projective, Grothendieck vanishing gives this for every `n` above the dimension of `D`; for the
+structure sheaf of a divisor on a projective scheme of dimension at most `n + 1` this gives
+`χ(D, 𝒪_D) = χ(𝒪_X) - χ(𝒪_X(-D))`. Alternatively, vanishing of `Hⁿ(X, L ⊗ I)` allows truncation at
+`n`; for `n = 1` this computes `dim H⁰(D, L|D)`.
 
 ## References
 
@@ -50,6 +53,40 @@ open TauCeti.AlgebraicGeometry
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   {I : X.IdealSheafData}
+
+/-- **Euler characteristics along an effective Cartier divisor.** For an effective Cartier divisor
+`D = V(I)` on a proper scheme over a field and a line-bundle class `c`, the Euler characteristics
+of `c` and of `c(-D)`, with no truncation of the cohomology, differ by that of the restriction of
+`c` to `D`. -/
+theorem twistedEulerChar_sub_twistedEulerChar_mk_mul [IsProper (X ↘ Spec (.of k))]
+    (hI : I.IsEffectiveCartier) (c : LineBundleClass X) :
+    twistedEulerChar k (InvertibleSheaf.trivial X).obj c -
+        twistedEulerChar k (InvertibleSheaf.trivial X).obj (.mk hI.toInvertibleSheaf * c) =
+      twistedEulerChar k (InvertibleSheaf.trivial I.subscheme).obj
+        (LineBundleClass.pullback I.subschemeι c) := by
+  have : I.sheaf.IsFinitePresentation :=
+    hI.toInvertibleSheaf_obj ▸ InvertibleSheaf.isFinitePresentation_obj hI.toInvertibleSheaf
+  -- The monoidal unit `𝟙_ X.Modules` is by definition the middle term `SheafOfModules.unit` of the
+  -- sequence of `D`.
+  have : (SheafOfModules.unit X.ringCatSheaf).IsFinitePresentation :=
+    inferInstanceAs (𝟙_ X.Modules).IsFinitePresentation
+  have h := twistedEulerChar_eq_add k I.shortExact_toPushforwardSubscheme c
+  dsimp only at h
+  have h₁ : twistedEulerChar k I.sheaf c =
+      twistedEulerChar k (InvertibleSheaf.trivial X).obj (.mk hI.toInvertibleSheaf * c) := by
+    rw [← twistedEulerChar_tensor]
+    exact twistedEulerChar_congr (eqToIso hI.toInvertibleSheaf_obj.symm ≪≫ (whiskerRightIso
+      (InvertibleSheaf.trivialObjIsoUnit X) hI.toInvertibleSheaf.obj ≪≫ λ_ _).symm) c
+  have h₂ : twistedEulerChar k (SheafOfModules.unit X.ringCatSheaf) c =
+      twistedEulerChar k (InvertibleSheaf.trivial X).obj c :=
+    twistedEulerChar_congr (InvertibleSheaf.trivialObjIsoUnit X).symm c
+  have h₃ : twistedEulerChar k I.pushforwardSubscheme c =
+      twistedEulerChar k (InvertibleSheaf.trivial I.subscheme).obj
+        (LineBundleClass.pullback I.subschemeι c) := by
+    rw [← I.subschemeι.twistedEulerChar_pushforward k]
+    exact twistedEulerChar_congr ((pushforward I.subschemeι).mapIso
+      (InvertibleSheaf.trivialObjIsoUnit I.subscheme)).symm c
+  rw [← h₁, ← h₂, ← h₃, h, add_sub_cancel_left]
 
 /-- On a proper scheme over a field, the Cartier ideal sequence computes the Euler
 characteristic of the restricted line bundle once its cohomology vanishes in degree `n`:
@@ -124,10 +161,8 @@ theorem eulerCharBelow_sub_eulerCharBelow_of_subsingleton [IsProper (X ↘ Spec 
       LineBundleClass.eulerCharBelow k
         (LineBundleClass.pullback I.subschemeι (LineBundleClass.mk L)) n := by
   let E := (InvertibleSheaf.toFiniteLocallyFree X).obj L
-  obtain ⟨f⟩ :=
-    LineBundleClass.mk_eq_mk_iff.mp (hM.trans (LineBundleClass.mk_tensorProduct _ _).symm)
-  let e := f ≪≫ InvertibleSheaf.tensorProductObjIso L hI.toInvertibleSheaf ≪≫
-    whiskerLeftIso L.obj (eqToIso hI.toInvertibleSheaf_obj)
+  obtain ⟨f⟩ := LineBundleClass.mk_eq_mul_iff.mp hM
+  let e := f.symm ≪≫ whiskerLeftIso L.obj (eqToIso hI.toInvertibleSheaf_obj)
   have h := I.eulerCharBelow_sub_tensor_sheaf_of_subsingleton k E n
     (fun i _ _ ↦ (finiteDimensional_cohomology_congr k e i).mp
       (finite_cohomology_of_isProper k M.obj i))

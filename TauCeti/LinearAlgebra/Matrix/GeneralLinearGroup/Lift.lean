@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
+public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
+import Mathlib.Data.ZMod.Units
 import TauCeti.LinearAlgebra.Matrix.Defs
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.EntriesAndInv
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ZMod.Basic
 
 /-!
 # Lifting invertible matrices
@@ -26,6 +30,13 @@ congruence subgroups of `GL_n(O)` can be computed over `O ⧸ I`.
 
 * `Matrix.GeneralLinearGroup.map_surjective`: a surjective ring homomorphism that reflects units
   is surjective on general linear groups.
+* `Matrix.GeneralLinearGroup.exists_map_eq_and_det_eq`: along a ring homomorphism that is
+  surjective on special linear groups, a matrix lifts with any prescribed determinant lifting its
+  own.
+* `Matrix.GeneralLinearGroup.map_surjective_of_units_map`: a ring homomorphism that is surjective
+  on units and on special linear groups is surjective on general linear groups.
+* `Matrix.GeneralLinearGroup.map_zmod_castHom_surjective`: this applies to `ℤ/Nℤ → ℤ/Mℤ` for
+  `M ∣ N ≠ 0`, which need not reflect units.
 * `Matrix.GeneralLinearGroup.exists_toCols₁_eq_and_map_eq`,
   `Matrix.GeneralLinearGroup.exists_toRows₂_eq_and_map_eq`: the lift can be chosen with prescribed
   first columns, or with prescribed last rows (the statement for columns is adapted from
@@ -51,6 +62,47 @@ theorem map_surjective (φ : R →+* S) [IsLocalHom φ] (hφ : Function.Surjecti
     Function.Surjective (map (n := n) φ) :=
   IsLocalRing.surjective_units_map_of_local_ringHom (φ.mapMatrix (m := n))
     (Matrix.map_surjective hφ) inferInstance
+
+/-- **Lifting with a prescribed determinant.** Let `φ : R →+* S` be surjective on special linear
+groups. Then an invertible matrix `g` over `S` lifts to an invertible matrix over `R` with any
+prescribed determinant `u` lifting `det g`. The index type is nonempty, as the empty matrix has
+determinant `1`. -/
+theorem exists_map_eq_and_det_eq [Nonempty n] (φ : R →+* S)
+    (hs : Function.Surjective (SpecialLinearGroup.map (n := n) φ)) (g : GL n S) {u : Rˣ}
+    (hu : Units.map (φ : R →* S) u = det g) :
+    ∃ g' : GL n R, map φ g' = g ∧ det g' = u := by
+  -- some matrix `D` has determinant `u`, and `g` times the inverse of its image has determinant one
+  obtain ⟨D, rfl⟩ := det_surjective (n := n) u
+  have hdet : det (g * (map φ D)⁻¹) = 1 := by
+    rw [map_mul, map_inv, GeneralLinearGroup.map_det, ← hu]
+    exact mul_inv_cancel _
+  obtain ⟨γ, hγ⟩ := hs (SpecialLinearGroup.toGLKerEquiv.symm ⟨_, hdet⟩)
+  refine ⟨SpecialLinearGroup.toGL γ * D, ?_, by simp⟩
+  rw [map_mul, ← eq_mul_inv_iff_mul_eq]
+  ext i j
+  simpa using congrArg (fun A : SpecialLinearGroup n S ↦ A i j) hγ
+
+/-- A ring homomorphism that is surjective on units and on special linear groups is surjective on
+general linear groups. -/
+theorem map_surjective_of_units_map (φ : R →+* S)
+    (hu : Function.Surjective (Units.map (φ : R →* S)))
+    (hs : Function.Surjective (SpecialLinearGroup.map (n := n) φ)) :
+    Function.Surjective (map (n := n) φ) := by
+  intro g
+  cases isEmpty_or_nonempty n
+  · exact ⟨1, Subsingleton.elim _ _⟩
+  obtain ⟨u, hu⟩ := hu (det g)
+  obtain ⟨g', hg', -⟩ := exists_map_eq_and_det_eq φ hs g hu
+  exact ⟨g', hg'⟩
+
+/-- **Surjectivity of reduction modulo a divisor**: whenever `M ∣ N` and `N ≠ 0`, the natural
+reduction `GL(n, ℤ/Nℤ) →* GL(n, ℤ/Mℤ)` is surjective. For `N = 0` this can fail: an invertible
+integral matrix has determinant `±1`, so for nonempty `n` the image of `GL(n, ℤ)` in `GL(n, ℤ/5ℤ)`
+contains no matrix of determinant `2`. -/
+theorem map_zmod_castHom_surjective {M N : ℕ} [NeZero N] (h : M ∣ N) :
+    Function.Surjective (map (n := n) (ZMod.castHom h (ZMod M))) :=
+  map_surjective_of_units_map _ (ZMod.unitsMap_surjective h)
+    (SpecialLinearGroup.map_zmod_castHom_surjective h)
 
 section Blocks
 
@@ -88,7 +140,7 @@ there is an index `r : n` such that both `(g⁻¹) i r` and `g r i` are units. -
 theorem exists_isUnit_inv_apply_and_apply [IsLocalRing R] (g : GL n R) (i : n) :
     ∃ r : n, IsUnit (((g⁻¹ : GL n R) : Matrix n n R) i r) ∧ IsUnit ((g : Matrix n n R) r i) := by
   have h1 : ∑ r : n, ((g⁻¹ : GL n R) : Matrix n n R) i r * (g : Matrix n n R) r i = 1 := by
-    rw [← Matrix.mul_apply, ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.one_apply_eq]
+    simpa only [inv_inv] using g⁻¹.sum_mul_inv_apply_self i
   obtain ⟨r, -, hr⟩ := IsLocalRing.exists_of_isUnit_sum (s := Finset.univ) (h1 ▸ isUnit_one)
   exact ⟨r, isUnit_of_mul_isUnit_left hr, isUnit_of_mul_isUnit_right hr⟩
 

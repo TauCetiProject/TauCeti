@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 import TauCeti.Analysis.SpecialFunctions.Sqrt
@@ -29,7 +30,13 @@ derivative of `t ↦ ζ(t) cos(k t + θ)` is
 `ζ'' cos(k t + θ) - 2 k ζ' sin(k t + θ) - k² ζ cos(k t + θ)` (`TauCeti.iteratedDeriv_two_mul_cos`).
 The shifted waves `t ↦ sin (c (t - a))` and `t ↦ cos (c (t - a))` have derivatives
 `c cos (c (t - a))` and `-c sin (c (t - a))` (`TauCeti.hasDerivAt_sin_mul_sub`,
-`TauCeti.hasDerivAt_cos_mul_sub`).
+`TauCeti.hasDerivAt_cos_mul_sub`). The same holds for a complex frequency `c` and complex
+values (`TauCeti.hasDerivAt_csin_mul_sub`, `TauCeti.hasDerivAt_ccos_mul_sub`, with `deriv` in
+`TauCeti.deriv_csin_mul_sub`, `TauCeti.deriv_ccos_mul_sub`); the second derivatives are
+`-c² sin (c (t - a))` and `-c² cos (c (t - a))` (`TauCeti.deriv_deriv_csin_mul_sub`,
+`TauCeti.deriv_deriv_ccos_mul_sub`), and both waves are smooth (`TauCeti.contDiff_csin_mul_sub`,
+`TauCeti.contDiff_ccos_mul_sub`). For `c ≠ 0` the wave `sin (c (t - s))` does not vanish
+identically on any nonempty open interval (`TauCeti.exists_mem_Ioo_csin_mul_sub_ne_zero`).
 Where `cos t ≠ 0`, the first and second derivatives of `log (cos t)` are `-tan t` and
 `-(1 / cos t ^ 2)` (`TauCeti.deriv_log_cos`, `TauCeti.iteratedDeriv_two_log_cos`).
 
@@ -42,6 +49,9 @@ and zero otherwise (`TauCeti.hasDerivAt_cos_half_pow_mul_sin_half_pow_zero`).
 The derivative of cotangent is `-1 / sin z ^ 2` away from its poles
 (`Complex.hasDerivAt_cot`, `Real.hasDerivAt_cot`), so that of `z ↦ cot (π z)` is
 `-π / sin (π z) ^ 2` (`Complex.hasDerivAt_cot_pi_mul`).
+
+For `c : ℂ` with `cosh a < ‖c‖`, the reciprocal `1 / (c - cos z)` is differentiable on the strip
+`|Im z| ≤ a` (`Complex.differentiableOn_one_div_sub_cos`).
 
 For every real exponent `p`, the map `(k, θ) ↦ (1 - k² sin² θ) ^ p` is smooth on the open set
 `{(k, θ) | k ^ 2 < 1}`, where its base is positive, and its partial derivative in `k` there is
@@ -190,6 +200,75 @@ theorem hasDerivAt_cos_mul_sub (c a t : ℝ) :
   convert (((hasDerivAt_id' t).sub_const a).const_mul c).cos using 1
   ring
 
+/-- The shifted wave `s ↦ cos (c (s - a))` of a real variable with complex frequency `c` has
+derivative `-c sin (c (t - a))`. -/
+theorem hasDerivAt_ccos_mul_sub (c : ℂ) (a t : ℝ) :
+    HasDerivAt (fun s : ℝ ↦ Complex.cos (c * (s - a))) (-c * Complex.sin (c * (t - a))) t := by
+  have h : HasDerivAt (fun s : ℝ ↦ c * ((s : ℂ) - a)) c t := by
+    simpa using ((hasDerivAt_id t).ofReal_comp.sub_const (a : ℂ)).const_mul c
+  exact ((Complex.hasDerivAt_cos _).comp t h).congr_deriv (by ring)
+
+/-- The shifted wave `s ↦ sin (c (s - a))` of a real variable with complex frequency `c` has
+derivative `c cos (c (t - a))`. -/
+theorem hasDerivAt_csin_mul_sub (c : ℂ) (a t : ℝ) :
+    HasDerivAt (fun s : ℝ ↦ Complex.sin (c * (s - a))) (c * Complex.cos (c * (t - a))) t := by
+  have h : HasDerivAt (fun s : ℝ ↦ c * ((s : ℂ) - a)) c t := by
+    simpa using ((hasDerivAt_id t).ofReal_comp.sub_const (a : ℂ)).const_mul c
+  exact ((Complex.hasDerivAt_sin _).comp t h).congr_deriv (by ring)
+
+/-- The shifted wave `t ↦ sin (c (t - s))` of a real variable with complex frequency `c ≠ 0` does
+not vanish identically on a nonempty open interval `(a, b)`. -/
+theorem exists_mem_Ioo_csin_mul_sub_ne_zero {c : ℂ} (hc : c ≠ 0) {a b : ℝ} (hab : a < b) (s : ℝ) :
+    ∃ t ∈ Set.Ioo a b, Complex.sin (c * (t - s)) ≠ 0 := by
+  by_contra! h
+  obtain ⟨t, ht⟩ := Set.nonempty_Ioo.2 hab
+  -- the derivative `c cos (c (t - s))` vanishes too, so `sin` and `cos` have a common zero
+  have h0 := (hasDerivAt_csin_mul_sub c s t).unique <|
+    (hasDerivAt_const t (0 : ℂ)).congr_of_eventuallyEq <|
+      Filter.eventually_of_mem (isOpen_Ioo.mem_nhds ht) h
+  have hcos := (mul_eq_zero.1 h0).resolve_left hc
+  simpa [h t ht, hcos] using Complex.sin_sq_add_cos_sq (c * (t - s))
+
+/-- The derivative of the shifted wave `s ↦ cos (c (s - a))` of a real variable is
+`-c sin (c (t - a))`. -/
+theorem deriv_ccos_mul_sub (c : ℂ) (a : ℝ) :
+    deriv (fun s : ℝ ↦ Complex.cos (c * (s - a))) = fun t : ℝ ↦ -c * Complex.sin (c * (t - a)) :=
+  funext fun t ↦ (hasDerivAt_ccos_mul_sub c a t).deriv
+
+/-- The derivative of the shifted wave `s ↦ sin (c (s - a))` of a real variable is
+`c cos (c (t - a))`. -/
+theorem deriv_csin_mul_sub (c : ℂ) (a : ℝ) :
+    deriv (fun s : ℝ ↦ Complex.sin (c * (s - a))) = fun t : ℝ ↦ c * Complex.cos (c * (t - a)) :=
+  funext fun t ↦ (hasDerivAt_csin_mul_sub c a t).deriv
+
+/-- The second derivative of the shifted wave `s ↦ cos (c (s - a))` of a real variable is
+`-c² cos (c (t - a))`, so it solves `φ'' + c² φ = 0`. -/
+theorem deriv_deriv_ccos_mul_sub (c : ℂ) (a t : ℝ) :
+    deriv (deriv fun s : ℝ ↦ Complex.cos (c * (s - a))) t =
+      -(c ^ 2 * Complex.cos (c * (t - a))) := by
+  rw [deriv_ccos_mul_sub, ((hasDerivAt_csin_mul_sub c a t).const_mul (-c)).deriv]
+  ring
+
+/-- The second derivative of the shifted wave `s ↦ sin (c (s - a))` of a real variable is
+`-c² sin (c (t - a))`, so it solves `φ'' + c² φ = 0`. -/
+theorem deriv_deriv_csin_mul_sub (c : ℂ) (a t : ℝ) :
+    deriv (deriv fun s : ℝ ↦ Complex.sin (c * (s - a))) t =
+      -(c ^ 2 * Complex.sin (c * (t - a))) := by
+  rw [deriv_csin_mul_sub, ((hasDerivAt_ccos_mul_sub c a t).const_mul c).deriv]
+  ring
+
+/-- The shifted wave `s ↦ cos (c (s - a))` of a real variable is smooth. -/
+theorem contDiff_ccos_mul_sub (c : ℂ) (a : ℝ) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (fun s : ℝ ↦ Complex.cos (c * (s - a))) :=
+  (Complex.contDiff_cos.restrict_scalars ℝ).comp
+    (contDiff_const.mul (Complex.ofRealCLM.contDiff.sub contDiff_const))
+
+/-- The shifted wave `s ↦ sin (c (s - a))` of a real variable is smooth. -/
+theorem contDiff_csin_mul_sub (c : ℂ) (a : ℝ) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (fun s : ℝ ↦ Complex.sin (c * (s - a))) :=
+  (Complex.contDiff_sin.restrict_scalars ℝ).comp
+    (contDiff_const.mul (Complex.ofRealCLM.contDiff.sub contDiff_const))
+
 /-- The second derivative of `t ↦ cos (c t)` is `-c² cos (c t)`. -/
 theorem deriv_deriv_cos_mul (c t : ℝ) :
     deriv (deriv fun s ↦ cos (c * s)) t = -(c ^ 2 * cos (c * t)) := by
@@ -318,6 +397,16 @@ theorem eq_sqrt_mul_sin_and_eq_sqrt_mul_cos_of_hasDerivAt {f g θ f' g' θ' : �
     by linear_combination cos (θ x) * hs' - sin (θ x) * hc' - g x * h6⟩
 
 end TauCeti
+
+namespace Complex
+
+/-- The reciprocal `1 / (c - cos z)` is differentiable on `|Im z| ≤ a` if `cosh a < ‖c‖`. -/
+theorem differentiableOn_one_div_sub_cos {c : ℂ} {a : ℝ} (ha : Real.cosh a < ‖c‖) :
+    DifferentiableOn ℂ (fun z ↦ 1 / (c - cos z)) {z | |z.im| ≤ a} :=
+  DifferentiableOn.fun_div (differentiableOn_const _) (by fun_prop)
+    (fun _ hz ↦ norm_pos_iff.mp ((sub_pos.mpr ha).trans_le (norm_sub_cosh_le_norm_sub_cos c hz)))
+
+end Complex
 
 /-- **The chain rule for `Real.arccos`.** If `f` has derivative `f'` at `x` and `f x ≠ ±1`, then
 `y ↦ arccos (f y)` has derivative `-(1 / √(1 - f x ^ 2)) * f'` at `x`. The `Real.arccos`

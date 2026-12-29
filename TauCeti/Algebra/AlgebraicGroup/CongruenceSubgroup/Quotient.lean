@@ -48,8 +48,20 @@ Over the valuation ring of a nonarchimedean local field with residue field of or
   for formally smooth `H` and `J`-adically complete `R`.
 * `TauCeti.HopfAlgebra.congruenceSubgroupEquivCotangentHom`: for `I * I = ⊥`, the isomorphism
   `G(R)_I ≃* Hom_k(ker ε / (ker ε)², I)`.
+* `TauCeti.HopfAlgebra.toConv_eq_one_add_congruenceSubgroupEquivCotangentHom`: for `I * I = ⊥`, a
+  point `x` of `G(R)_I` is `1 + D` in the convolution algebra, where `D` is its linear map.
+* `TauCeti.HopfAlgebra.congruenceSubgroupEquivCotangentHom_conjNormal`: conjugation by a point `g`
+  of `G(R)` sends `D` to the convolution product `g * D * g⁻¹`.
 * `TauCeti.HopfAlgebra.bijective_pow_congruenceSubgroup_of_isUnit`: for `I * I = ⊥`, the power map
   of an invertible exponent is bijective on `G(R)_I`.
+* `TauCeti.HopfAlgebra.congruenceTangentVector`: for `I * I = ⊥`, the `R`-valued tangent vector
+  `h ↦ x(h) - ε(h)` of a point `x` of `G(R)_I`.
+* `TauCeti.HopfAlgebra.congruenceSubgroupMapOfCotangent`: for `I * I = ⊥`, the homomorphism
+  `G'(R)_I → G(R)_I` given by a linear map from the cotangent space of `G` to that of `G'`. On the
+  linear maps from the cotangent spaces it is composition with the given map
+  (`congruenceSubgroupEquivCotangentHom_congruenceSubgroupMapOfCotangent`). It is natural in `R`
+  (`congruenceSubgroupMapOfCotangent_mapValue`), and for a section of the cotangent map of `G → G'`
+  it is a retraction of the map of points (`congruenceSubgroupMapOfCotangent_mapDomain`).
 * `TauCeti.HopfAlgebra.congruenceQuotientEquiv`: the resulting isomorphism
   `G(R)_I / G(R)_J ≃* Hom_k(ker ε / (ker ε)², I / J)`.
 * `TauCeti.HopfAlgebra.natCard_quotient_congruenceSubgroup_pow_succ`: over a complete discrete
@@ -277,6 +289,37 @@ theorem coe_congruenceSubgroupEquivCotangentHom_apply_cotangentMap (hI : I * I �
   exact (congrArg _ (coe_congruenceCotangentHom_apply_cotangentMap hI x h)).trans
     (AlgEquiv.quotientBot_mk _)
 
+/-- The point `x` is `1 + D` in the convolution algebra of linear maps `H → R`, where `D` is the
+linear map with values in `I` attached to `x`. -/
+theorem toConv_eq_one_add_congruenceSubgroupEquivCotangentHom (hI : I * I ≤ ⊥)
+    (x : congruenceSubgroup k H I) :
+    toConv x.val.ofConv.toLinearMap = 1 + toConv ((I.restrictScalars k).subtype ∘ₗ
+      (congruenceSubgroupEquivCotangentHom k H hI x).toAdd ∘ₗ cotangentMap k H) := by
+  ext h
+  simp only [ofConv_add, LinearMap.add_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+    LinearMap.convOne_apply]
+  -- `I.restrictScalars k` has the same elements as `I`, so its inclusion is the coercion of `I`.
+  exact eq_add_of_sub_eq'
+    (coe_congruenceSubgroupEquivCotangentHom_apply_cotangentMap hI x h).symm
+
+/-- The linear map with values in `I` attached to a conjugate `g * x * g⁻¹` is the convolution
+product of `g`, the linear map attached to `x`, and `g⁻¹`. -/
+theorem congruenceSubgroupEquivCotangentHom_conjNormal (hI : I * I ≤ ⊥)
+    (g : WithConv (H →ₐ[k] R)) (x : congruenceSubgroup k H I) :
+    (I.restrictScalars k).subtype ∘ₗ
+        (congruenceSubgroupEquivCotangentHom k H hI (MulAut.conjNormal g x)).toAdd ∘ₗ
+          cotangentMap k H =
+      (toConv g.ofConv.toLinearMap * toConv ((I.restrictScalars k).subtype ∘ₗ
+        (congruenceSubgroupEquivCotangentHom k H hI x).toAdd ∘ₗ cotangentMap k H) *
+          toConv (g⁻¹).ofConv.toLinearMap).ofConv := by
+  have h1 : toConv (MulAut.conjNormal g x).val.ofConv.toLinearMap =
+      toConv g.ofConv.toLinearMap * toConv x.val.ofConv.toLinearMap *
+        toConv (g⁻¹).ofConv.toLinearMap := by
+    simp only [MulAut.conjNormal_apply, AlgHom.toLinearMap_convMul]
+  simp only [toConv_eq_one_add_congruenceSubgroupEquivCotangentHom hI, mul_add, add_mul, mul_one,
+    WithConv.algHom_toConv_mul_toConv_inv g] at h1
+  exact congrArg ofConv (add_left_cancel h1)
+
 /-- If `I * I = ⊥` and `n` is a unit in `R`, then each point of `G(R)` over the identity of
 `G(R ⧸ I)` has exactly one `n`-th root among these points. -/
 theorem bijective_pow_congruenceSubgroup_of_isUnit (hI : I * I ≤ ⊥) {n : ℕ}
@@ -286,6 +329,164 @@ theorem bijective_pow_congruenceSubgroup_of_isUnit (hI : I * I ≤ ⊥) {n : ℕ
   simp only [Nat.cast_smul_eq_nsmul] at h
   simpa [Function.comp_def, ofAdd_nsmul] using
     (Multiplicative.ofAdd.bijective.comp h).comp Multiplicative.toAdd.bijective
+
+section TangentVector
+
+open Derivation
+
+variable (hI : I * I ≤ ⊥)
+
+/-- For `I * I = ⊥`, the `R`-valued tangent vector `h ↦ x(h) - ε(h)` of a point `x` of `G(R)` over
+the identity of `G(R ⧸ I)`. -/
+noncomputable def congruenceTangentVector (x : congruenceSubgroup k H I) :
+    Derivation k H (CounitAlgebra k H R) :=
+  cotangentLinearEquiv
+    ((I.subtype.restrictScalars k) ∘ₗ (congruenceSubgroupEquivCotangentHom k H hI x).toAdd)
+
+/-- The tangent vector of `x` corresponds to the linear map of `x` on the cotangent space. -/
+theorem congruenceTangentVector_def (x : congruenceSubgroup k H I) :
+    congruenceTangentVector hI x = cotangentLinearEquiv
+      ((I.subtype.restrictScalars k) ∘ₗ (congruenceSubgroupEquivCotangentHom k H hI x).toAdd) :=
+  (rfl)
+
+/-- The tangent vector of a point `x` has the value `x(h) - ε(h)` at `h`. -/
+@[simp]
+theorem congruenceTangentVector_apply (x : congruenceSubgroup k H I) (h : H) :
+    congruenceTangentVector hI x h = x.val.ofConv h - algebraMap k R (counit h) := by
+  rw [congruenceTangentVector_def, cotangentLinearEquiv_apply_apply, LinearMap.comp_apply,
+    LinearMap.restrictScalars_apply, Submodule.subtype_apply]
+  -- The coefficient synonym `CounitAlgebra k H R` has the values of `R`.
+  exact coe_congruenceSubgroupEquivCotangentHom_apply_cotangentMap hI x h
+
+/-- The tangent vector of the identity point is zero. -/
+@[simp]
+theorem congruenceTangentVector_one :
+    congruenceTangentVector (k := k) (H := H) hI 1 = 0 := by
+  rw [congruenceTangentVector_def, map_one, toAdd_one, LinearMap.comp_zero, map_zero]
+
+/-- The tangent vector of a product is the sum of the tangent vectors. -/
+@[simp]
+theorem congruenceTangentVector_mul (x y : congruenceSubgroup k H I) :
+    congruenceTangentVector hI (x * y) =
+      congruenceTangentVector hI x + congruenceTangentVector hI y := by
+  rw [congruenceTangentVector_def, map_mul, toAdd_mul, LinearMap.comp_add, map_add,
+    ← congruenceTangentVector_def, ← congruenceTangentVector_def]
+
+/-- A point over the identity is determined by its tangent vector. -/
+theorem congruenceTangentVector_injective :
+    Function.Injective (congruenceTangentVector (k := k) (H := H) hI) := by
+  intro x y hxy
+  refine Subtype.ext (ofConv_injective (AlgHom.ext fun h ↦ ?_))
+  have h' := DFunLike.congr_fun hxy h
+  rw [congruenceTangentVector_apply, congruenceTangentVector_apply] at h'
+  exact sub_left_injective h'
+
+variable {H' : Type*} [CommRing H'] [_root_.HopfAlgebra k H']
+  (s : CotangentSpace k H →ₗ[k] CotangentSpace k H')
+
+/-- For `I * I = ⊥`, a linear map `s` from the cotangent space of `G` to that of `G'` gives a
+homomorphism `G'(R)_I → G(R)_I` between the kernels of reduction. On the linear maps from the
+cotangent spaces to `I`, it is composition with `s`. -/
+noncomputable def congruenceSubgroupMapOfCotangent :
+    congruenceSubgroup k H' I →* congruenceSubgroup k H I :=
+  (congruenceSubgroupEquivCotangentHom k H hI).symm.toMonoidHom.comp <|
+    (LinearMap.lcomp k I s).toAddMonoidHom.toMultiplicative.comp
+      (congruenceSubgroupEquivCotangentHom k H' hI).toMonoidHom
+
+/-- On the linear maps from the cotangent spaces to `I`, the homomorphism
+`congruenceSubgroupMapOfCotangent` is composition with `s`. -/
+@[simp]
+theorem congruenceSubgroupEquivCotangentHom_congruenceSubgroupMapOfCotangent
+    (x : congruenceSubgroup k H' I) :
+    congruenceSubgroupEquivCotangentHom k H hI (congruenceSubgroupMapOfCotangent hI s x) =
+      .ofAdd ((congruenceSubgroupEquivCotangentHom k H' hI x).toAdd ∘ₗ s) := by
+  simp only [congruenceSubgroupMapOfCotangent, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    MulEquiv.apply_symm_apply, AddMonoidHom.coe_toMultiplicative, Function.comp_apply,
+    LinearMap.toAddMonoidHom_coe, LinearMap.lcomp_apply']
+
+/-- The identity of the cotangent space gives the identity homomorphism. -/
+@[simp]
+theorem congruenceSubgroupMapOfCotangent_id :
+    congruenceSubgroupMapOfCotangent hI (LinearMap.id : CotangentSpace k H →ₗ[k] _) =
+      MonoidHom.id (congruenceSubgroup k H I) := by
+  refine MonoidHom.ext fun x ↦ (congruenceSubgroupEquivCotangentHom k H hI).injective ?_
+  rw [congruenceSubgroupEquivCotangentHom_congruenceSubgroupMapOfCotangent, LinearMap.comp_id,
+    ofAdd_toAdd, MonoidHom.id_apply]
+
+/-- A composite of linear maps of cotangent spaces gives the composite of the homomorphisms in the
+opposite order. -/
+theorem congruenceSubgroupMapOfCotangent_comp {H'' : Type*} [CommRing H'']
+    [_root_.HopfAlgebra k H''] (s' : CotangentSpace k H' →ₗ[k] CotangentSpace k H'') :
+    congruenceSubgroupMapOfCotangent (R := R) hI (s' ∘ₗ s) =
+      (congruenceSubgroupMapOfCotangent hI s).comp (congruenceSubgroupMapOfCotangent hI s') := by
+  refine MonoidHom.ext fun x ↦ (congruenceSubgroupEquivCotangentHom k H hI).injective ?_
+  simp only [MonoidHom.comp_apply,
+    congruenceSubgroupEquivCotangentHom_congruenceSubgroupMapOfCotangent, toAdd_ofAdd,
+    LinearMap.comp_assoc]
+
+/-- The tangent vector of the image is the composition of the linear map of `x` with `s`. -/
+theorem congruenceTangentVector_congruenceSubgroupMapOfCotangent (x : congruenceSubgroup k H' I) :
+    congruenceTangentVector hI (congruenceSubgroupMapOfCotangent hI s x) =
+      cotangentLinearEquiv
+        (cotangentLinearEquiv.symm (congruenceTangentVector hI x) ∘ₗ s) := by
+  rw [congruenceTangentVector_def, congruenceTangentVector_def, LinearEquiv.symm_apply_apply,
+    congruenceSubgroupEquivCotangentHom_congruenceSubgroupMapOfCotangent, toAdd_ofAdd,
+    LinearMap.comp_assoc]
+
+/-- The value of the image at `h`, if `s` sends the class of `h` to the class of `h'`. -/
+theorem congruenceSubgroupMapOfCotangent_apply (x : congruenceSubgroup k H' I) (h : H) (h' : H')
+    (hs : s (cotangentMap k H h) = cotangentMap k H' h') :
+    (congruenceSubgroupMapOfCotangent hI s x).val.ofConv h - algebraMap k R (Coalgebra.counit h) =
+      x.val.ofConv h' - algebraMap k R (Coalgebra.counit h') := by
+  rw [← congruenceTangentVector_apply hI, congruenceTangentVector_congruenceSubgroupMapOfCotangent,
+    cotangentLinearEquiv_apply_apply, LinearMap.comp_apply, hs, congruenceTangentVector_def,
+    LinearEquiv.symm_apply_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+    Submodule.subtype_apply]
+  -- The coefficient synonym `CounitAlgebra k H R` has the values of `R`.
+  exact coe_congruenceSubgroupEquivCotangentHom_apply_cotangentMap hI x h'
+
+/-- For the cotangent map of `φ`, the homomorphism is the map of points of `φ`. -/
+theorem coe_congruenceSubgroupMapOfCotangent_cotangentSpaceMap (φ : H →ₐc[k] H')
+    (x : congruenceSubgroup k H' I) :
+    (congruenceSubgroupMapOfCotangent hI (cotangentSpaceMap φ) x).val =
+      BialgHom.mapDomain φ x.val := by
+  refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
+  have h₁ := congruenceSubgroupMapOfCotangent_apply hI (cotangentSpaceMap φ) x h (φ h)
+    (cotangentSpaceMap_cotangentMap φ h)
+  have hc : (Coalgebra.counit (φ h) : k) = Coalgebra.counit h :=
+    CoalgHomClass.counit_comp_apply φ h
+  rw [hc] at h₁
+  rw [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply]
+  exact sub_left_injective h₁
+
+/-- The homomorphism is natural in the ring of values. -/
+theorem congruenceSubgroupMapOfCotangent_mapValue {B : Type*} [CommRing B] [Algebra k B]
+    {J : Ideal B} (hJ : J * J ≤ ⊥) (f : R →ₐ[k] B) (x : congruenceSubgroup k H' I)
+    (y : congruenceSubgroup k H' J) (hxy : y.val = AlgHom.mapValue f x.val) :
+    (congruenceSubgroupMapOfCotangent hJ s y).val =
+      AlgHom.mapValue f (congruenceSubgroupMapOfCotangent hI s x).val := by
+  refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
+  obtain ⟨h', hh'⟩ := cotangentMap_surjective k H' (s (cotangentMap k H h))
+  have hx := congrArg f (congruenceSubgroupMapOfCotangent_apply hI s x h h' hh'.symm)
+  have hy := congruenceSubgroupMapOfCotangent_apply hJ s y h h' hh'.symm
+  rw [hxy] at hy
+  simp only [map_sub, AlgHom.commutes, AlgHom.mapValue_apply, ofConv_toConv,
+    AlgHom.comp_apply] at hx hy ⊢
+  exact sub_left_injective (hy.trans hx.symm)
+
+/-- If `s` is a section of the cotangent map of `φ`, then the homomorphism is a retraction of the
+map of points of `φ`. -/
+theorem congruenceSubgroupMapOfCotangent_mapDomain (φ : H' →ₐc[k] H)
+    (hs : cotangentSpaceMap φ ∘ₗ s = LinearMap.id) (x : congruenceSubgroup k H I)
+    (y : congruenceSubgroup k H' I) (hxy : y.val = BialgHom.mapDomain φ x.val) :
+    congruenceSubgroupMapOfCotangent hI s y = x := by
+  have hy : y = congruenceSubgroupMapOfCotangent hI (cotangentSpaceMap φ) x :=
+    Subtype.ext (hxy.trans
+      (coe_congruenceSubgroupMapOfCotangent_cotangentSpaceMap hI φ x).symm)
+  rw [hy, ← MonoidHom.comp_apply, ← congruenceSubgroupMapOfCotangent_comp, hs,
+    congruenceSubgroupMapOfCotangent_id, MonoidHom.id_apply]
+
+end TangentVector
 
 variable (k H) in
 /-- **The successive quotients of the congruence filtration.** If `J ≤ I`, `I * I ≤ J` and points

@@ -14,11 +14,9 @@ public import TauCeti.AlgebraicTopology.Singular.Circle
 
 For the circle `S¹`, oriented by the standard loop `t ↦ (cos 2πt, sin 2πt)`, the
 cubical–simplicial comparison `TauCeti.singularCubicalHomologyIso` sends the cubical class of the
-standard loop to minus the fundamental class `TauCeti.circleFundamentalClass`
-(`TauCeti.singularCubicalHomologyIso_inv_cubicalHurewicz_circleGenLoop`). The sign comes from the
-two boundary conventions: the cubical boundary of a `1`-cube `c` is `c(0) - c(1)`, while the
-simplicial boundary of a `1`-simplex `σ` is `σ(1) - σ(0)`, and the fundamental class of the circle
-is the class of the standard loop read as a singular simplex.
+standard loop to the fundamental class `TauCeti.circleFundamentalClass`
+(`TauCeti.singularCubicalHomologyIso_inv_cubicalHurewicz_circleGenLoop`). The fundamental
+class of the circle is the class of the standard loop read as a singular simplex.
 
 Through the same comparison and the homotopy invariance of normalized cubical chains, a space
 homotopy equivalent to the circle has no normalized cubical homology in degrees `n ≥ 2`
@@ -27,7 +25,7 @@ homotopy equivalent to the circle has no normalized cubical homology in degrees 
 ## Main results
 
 * `TauCeti.singularCubicalHomologyIso_inv_cubicalHurewicz_circleGenLoop`: the cubical class of the
-  standard loop of the circle is minus its fundamental class.
+  standard loop of the circle is its fundamental class.
 * `TauCeti.isZero_normalizedCubicalChainComplex_homology_of_homotopyEquiv_circle`: a space homotopy
   equivalent to the circle has no normalized cubical homology in degrees `n ≥ 2`.
 
@@ -46,16 +44,15 @@ namespace TauCeti
 
 variable (k : Type) [Ring k]
 
-/-- **The cubical class of the standard loop of the circle is minus its fundamental class**: over
+/-- **The cubical class of the standard loop of the circle is its fundamental class**: over
 every ring `k`, the cubical–simplicial comparison carries the class of the `1`-cube
-`t ↦ (cos 2πt, sin 2πt)` in normalized cubical homology to `-[S¹]`, the negative of
+`t ↦ (cos 2πt, sin 2πt)` in normalized cubical homology to `[S¹]`, the class
 `TauCeti.circleFundamentalClass`. -/
 theorem singularCubicalHomologyIso_inv_cubicalHurewicz_circleGenLoop :
     (singularCubicalHomologyIso k (TopCat.of Sphere1) 1).inv
         (GenLoop.cubicalHurewicz k circleGenLoop) =
-      -(circleFundamentalClass (ModuleCat.of k k)).hom 1 := by
-  rw [GenLoop.singularCubicalHomologyIso_inv_cubicalHurewicz, hurewicz_circleGenLoop,
-    ModuleCat.hom_neg, LinearMap.neg_apply]
+      (circleFundamentalClass (ModuleCat.of k k)).hom 1 := by
+  rw [GenLoop.singularCubicalHomologyIso_inv_cubicalHurewicz, hurewicz_circleGenLoop]
 
 /-- A space homotopy equivalent to the circle has no normalized cubical homology in degrees
 `n ≥ 2`. -/

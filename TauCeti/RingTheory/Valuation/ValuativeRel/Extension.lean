@@ -37,6 +37,8 @@ the two valuative topologies.
 * `ValuativeExtension.trans`: compatibility of valuative relations in an algebra tower.
 * `ValuativeExtension.of_tower_top`: compatibility of the bottom step of a tower whose
   top step and composite are compatible.
+* `ValuativeExtension.of_isEquiv_comap`: compatibility from an equivalence of the pulled-back
+  canonical valuation on `B` with the canonical valuation on `A`.
 * `ValuativeExtension.valuationHasExtension`: the canonical valuation on `B` extends the
   canonical valuation on `A`.
 * `ValuativeRel.IsNontrivial.of_valuativeExtension`: a compatible extension of a nontrivial
@@ -89,6 +91,13 @@ theorem of_tower_top (A B C : Type*) [CommSemiring A] [CommSemiring B]
     intro a b
     rw [← ValuativeExtension.vle_iff_vle (A := B) (B := C), ← IsScalarTower.algebraMap_apply,
       ← IsScalarTower.algebraMap_apply, ValuativeExtension.vle_iff_vle]
+
+/-- If the pullback to `A` of the canonical valuation on an `A`-algebra `B` is equivalent to the
+canonical valuation on `A`, then `B` is a compatible extension of `A`. -/
+theorem of_isEquiv_comap {A B : Type*} [CommRing A] [Ring B] [ValuativeRel A] [ValuativeRel B]
+    [Algebra A B] (h : ((valuation B).comap (algebraMap A B)).IsEquiv (valuation A)) :
+    ValuativeExtension A B :=
+  ⟨fun {a b} ↦ by simpa only [(valuation _).vle_iff_le, Valuation.comap_apply] using h a b⟩
 
 variable {A B : Type*} [CommRing A] [Ring B] [ValuativeRel A] [ValuativeRel B]
   [Algebra A B] [ValuativeExtension A B]

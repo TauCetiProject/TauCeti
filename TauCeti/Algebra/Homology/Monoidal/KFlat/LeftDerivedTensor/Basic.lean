@@ -35,6 +35,11 @@ variables (`CategoryTheory.Functor.hasLeftDerivedFunctor₂_tensor_of_inverts`).
   (`CategoryTheory.Functor.isLeftDerivedFunctor_bifunctorCounit₁_of_isLeftDerivedFunctor₂_tensor`
   and
   `CategoryTheory.Functor.isLeftDerivedFunctor_bifunctorCounit₂_of_isLeftDerivedFunctor₂_tensor`);
+* for a functor `F` derived by K-flat complexes which need not invert all quasi-isomorphisms, the
+  same bifunctor is derived by resolving both factors, and a left derived bifunctor is one computed
+  on pairs of K-flat complexes
+  (`CochainComplex.KFlat.prod_localizerMorphism_derives_tensor_of_derives`,
+  `CochainComplex.KFlat.isLeftDerivedFunctor₂_tensor_iff_isIso_of_derives`);
 * `(LF, α)` is absolute, remaining a left derived bifunctor after postcomposition with any functor
   `G : H ⥤ E`
   (`CategoryTheory.Functor.isLeftDerivedFunctor₂_comp_of_isLeftDerivedFunctor₂_tensor`);
@@ -59,12 +64,13 @@ variables (`CategoryTheory.Functor.hasLeftDerivedFunctor₂_tensor_of_inverts`).
   identity
   (`TauCeti.leftDerivedTensorLeftUnitor`, `TauCeti.leftDerivedTensorRightUnitor`).
 
-Bounded-above complexes of flat objects are K-flat, so on either side they compute the derived
-tensor product on complex models as the ordinary totalized tensor product followed by
-`DerivedCategory.Q` (`TauCeti.leftDerivedTensorObjModelIsoOfIsStrictlyLEFlat`,
+When sequential colimits in `C` exist, are exact and commute with tensoring, and tensoring is right
+exact, bounded-above complexes of flat objects are K-flat. The statements of this file about such
+complexes assume this. On either side these complexes then compute the derived tensor product on
+complex models as the ordinary totalized tensor product followed by `DerivedCategory.Q`
+(`TauCeti.leftDerivedTensorObjModelIsoOfIsStrictlyLEFlat`,
 `TauCeti.leftDerivedTensorFlipObjModelIsoOfIsStrictlyLEFlat`, and, for any target `F`,
-`CategoryTheory.Functor.isIso_app_app_of_isLeftDerivedFunctor₂_tensor_of_boundedAbove_flat_left`
-and
+`CategoryTheory.Functor.isIso_app_app_of_isLeftDerivedFunctor₂_tensor_of_boundedAbove_flat_left` and
 `CategoryTheory.Functor.isIso_app_app_of_isLeftDerivedFunctor₂_tensor_of_boundedAbove_flat_right`).
 
 For the canonical bifunctor `TauCeti.derivedTensor C`, the unit `𝟙_ C` placed in degree `0` is a
@@ -242,10 +248,11 @@ theorem isIso_app_app_of_isLeftDerivedFunctor₂_tensor_of_isKFlat_right
     IsIso ((α.app K).app Q) :=
   (isLeftDerivedFunctor₂_tensor_iff_isIso_right F hF α).1 inferInstance K Q
 
-/-- **Flat-model comparison on the left.** When `F` inverts quasi-isomorphisms and sequential
-colimits in `C` are exact and commute with tensoring, any left derived bifunctor `(LF, α)` of
-`curriedTensor (CochainComplex C ℤ) ⋙ (whiskeringRight _ _ _).obj F` has invertible comparison
-component `(α.app P).app L` whenever `P` is a bounded-above complex of flat objects. -/
+/-- **Flat-model comparison on the left.** When `F` inverts quasi-isomorphisms, sequential colimits
+in `C` are exact and commute with tensoring, and tensoring is right exact, any left derived
+bifunctor `(LF, α)` of `curriedTensor (CochainComplex C ℤ) ⋙ (whiskeringRight _ _ _).obj F` has
+invertible comparison component `(α.app P).app L` whenever `P` is a bounded-above complex of flat
+objects. -/
 theorem isIso_app_app_of_isLeftDerivedFunctor₂_tensor_of_boundedAbove_flat_left
     [HasColimitsOfShape ℕ C] [HasExactColimitsOfShape ℕ C]
     [∀ X : C, PreservesColimitsOfShape ℕ (MonoidalCategory.tensorRight X)]
@@ -257,10 +264,11 @@ theorem isIso_app_app_of_isLeftDerivedFunctor₂_tensor_of_boundedAbove_flat_lef
   have := P.isKFlat_of_boundedAbove_flat b
   isIso_app_app_of_isLeftDerivedFunctor₂_tensor_of_isKFlat_left F hF α P L
 
-/-- **Flat-model comparison on the right.** When `F` inverts quasi-isomorphisms and sequential
-colimits in `C` are exact and commute with tensoring, any left derived bifunctor `(LF, α)` of
-`curriedTensor (CochainComplex C ℤ) ⋙ (whiskeringRight _ _ _).obj F` has invertible comparison
-component `(α.app K).app Q` whenever `Q` is a bounded-above complex of flat objects. -/
+/-- **Flat-model comparison on the right.** When `F` inverts quasi-isomorphisms, sequential colimits
+in `C` are exact and commute with tensoring, and tensoring is right exact, any left derived
+bifunctor `(LF, α)` of `curriedTensor (CochainComplex C ℤ) ⋙ (whiskeringRight _ _ _).obj F` has
+invertible comparison component `(α.app K).app Q` whenever `Q` is a bounded-above complex of flat
+objects. -/
 theorem isIso_app_app_of_isLeftDerivedFunctor₂_tensor_of_boundedAbove_flat_right
     [HasColimitsOfShape ℕ C] [HasExactColimitsOfShape ℕ C]
     [∀ X : C, PreservesColimitsOfShape ℕ (MonoidalCategory.tensorRight X)]
@@ -317,7 +325,37 @@ end CategoryTheory.Functor
 
 namespace CochainComplex.KFlat
 
-variable [(localizerMorphism C).HasLeftResolutions]
+/-- If resolving by K-flat complexes derives a functor `F` on complexes, then resolving both factors
+by K-flat complexes derives the uncurried tensor product of complexes followed by `F`. Unlike in
+`CategoryTheory.Functor.derives_tensor_left_of_inverts`, the functor `F` need not invert all
+quasi-isomorphisms. -/
+theorem prod_localizerMorphism_derives_tensor_of_derives {H : Type*} [Category* H]
+    {F : CochainComplex C ℤ ⥤ H} (hF : (localizerMorphism C).Derives F) :
+    ((localizerMorphism C).prod (localizerMorphism C)).Derives
+      (Functor.uncurry.obj
+        (MonoidalCategory.curriedTensor (CochainComplex C ℤ) ⋙
+          (Functor.whiskeringRight _ _ _).obj F)) := by
+  rw [LocalizerMorphism.Derives, LocalizerMorphism.prod_functor]
+  rw [LocalizerMorphism.Derives, localizerMorphism_functor] at hF
+  rw [localizerMorphism_functor]
+  rintro ⟨K₁, L₁⟩ ⟨K₂, L₂⟩ f ⟨hf₁, hf₂⟩
+  have : QuasiIso f.1.hom := (quasiIso_iff f.1).1 hf₁
+  have : QuasiIso f.2.hom := (quasiIso_iff f.2).1 hf₂
+  have := (kFlat_iff _).1 K₁.property
+  have := (kFlat_iff _).1 K₂.property
+  have := (kFlat_iff _).1 L₁.property
+  have := (kFlat_iff _).1 L₂.property
+  have h := hF (ObjectProperty.homMk (X := ⟨K₁.obj ⊗ L₁.obj, (kFlat_iff _).2 inferInstance⟩)
+    (Y := ⟨K₂.obj ⊗ L₂.obj, (kFlat_iff _).2 inferInstance⟩) (f.1.hom ⊗ₘ f.2.hom))
+    ((quasiIso_iff _).2 (quasiIso_tensorHom_of_isKFlat_left_right f.1.hom f.2.hom))
+  rw [Functor.comp_map, ObjectProperty.ι_map, ObjectProperty.homMk_hom,
+    MonoidalCategory.tensorHom_def, F.map_comp] at h
+  dsimp only [Functor.comp_map, Functor.comp_obj, Functor.prod_map, Functor.prod_obj,
+    ObjectProperty.ι_map, ObjectProperty.ι_obj, Functor.uncurry_obj_map, Functor.uncurry_obj_obj,
+    Functor.whiskeringRight_obj_map, Functor.whiskeringRight_obj_obj, whiskerRight_app,
+    MonoidalCategory.curriedTensor_map_app, MonoidalCategory.curriedTensor_obj_map,
+    MonoidalCategory.curriedTensor_obj_obj] at h ⊢
+  exact h
 
 /-- The product of the K-flat localizer morphism with itself derives the uncurried tensor product
 of complexes followed by `DerivedCategory.Q`. -/
@@ -325,17 +363,33 @@ theorem prod_localizerMorphism_derives_tensor [HasDerivedCategory C] :
     ((localizerMorphism C).prod (localizerMorphism C)).Derives
       (Functor.uncurry.obj
         (MonoidalCategory.curriedTensor (CochainComplex C ℤ) ⋙
-          (Functor.whiskeringRight _ _ _).obj (DerivedCategory.Q (C := C)))) := by
-  rw [LocalizerMorphism.Derives, LocalizerMorphism.prod_functor, localizerMorphism_functor]
-  rintro ⟨K₁, L₁⟩ ⟨K₂, L₂⟩ f ⟨hf₁, hf₂⟩
-  have : QuasiIso f.1.hom := (quasiIso_iff f.1).1 hf₁
-  have : QuasiIso f.2.hom := (quasiIso_iff f.2).1 hf₂
-  simp only [Functor.comp_map, Functor.prod_map, Functor.prod_obj, ObjectProperty.ι_map,
-    Functor.uncurry_obj_map, Functor.comp_obj, Functor.whiskeringRight_obj_obj,
-    Functor.whiskeringRight_obj_map, whiskerRight_app, MonoidalCategory.curriedTensor_obj_obj,
-    MonoidalCategory.curriedTensor_map_app, MonoidalCategory.curriedTensor_obj_map,
-    ObjectProperty.ι_obj]
-  infer_instance
+          (Functor.whiskeringRight _ _ _).obj (DerivedCategory.Q (C := C)))) :=
+  prod_localizerMorphism_derives_tensor_of_derives fun _ _ _ hf ↦
+    Localization.inverts DerivedCategory.Q (HomologicalComplex.quasiIso C (.up ℤ)) _
+      ((localizerMorphism C).map _ hf)
+
+/-- Let `F` be a functor on complexes derived by K-flat resolutions. A bifunctor `(LF, α)` is a left
+derived bifunctor of the tensor product followed by `F` if and only if `(α.app P).app Q` is an
+isomorphism whenever both `P` and `Q` are K-flat. -/
+theorem isLeftDerivedFunctor₂_tensor_iff_isIso_of_derives
+    [(localizerMorphism C).IsLeftDerivabilityStructure]
+    {H D₁ D₂ : Type*} [Category* H] [Category* D₁] [Category* D₂]
+    {F : CochainComplex C ℤ ⥤ H} (hF : (localizerMorphism C).Derives F)
+    {L₁ : CochainComplex C ℤ ⥤ D₁} {L₂ : CochainComplex C ℤ ⥤ D₂}
+    [L₁.IsLocalization (HomologicalComplex.quasiIso C (.up ℤ))]
+    [L₂.IsLocalization (HomologicalComplex.quasiIso C (.up ℤ))] {LF : D₁ ⥤ D₂ ⥤ H}
+    (α : (((Functor.whiskeringLeft₂ H).obj L₁).obj L₂).obj LF ⟶
+      MonoidalCategory.curriedTensor (CochainComplex C ℤ) ⋙ (Functor.whiskeringRight _ _ _).obj F) :
+    LF.IsLeftDerivedFunctor₂ α (HomologicalComplex.quasiIso C (.up ℤ))
+        (HomologicalComplex.quasiIso C (.up ℤ)) ↔
+      ∀ (P Q : CochainComplex C ℤ) [P.IsKFlat] [Q.IsKFlat], IsIso ((α.app P).app Q) := by
+  rw [Functor.IsLeftDerivedFunctor₂,
+    (prod_localizerMorphism_derives_tensor_of_derives hF).isLeftDerivedFunctor_iff_isIso]
+  simp only [LocalizerMorphism.prod_functor, Functor.prod_obj,
+    Functor.whiskeringLeft₂HomEquiv_apply_app]
+  rw [localizerMorphism_functor]
+  exact ⟨fun h P Q hP hQ ↦ h (⟨P, (kFlat_iff P).2 hP⟩, ⟨Q, (kFlat_iff Q).2 hQ⟩),
+    fun h ⟨⟨P, hP⟩, ⟨Q, hQ⟩⟩ ↦ @h P Q ((kFlat_iff P).1 hP) ((kFlat_iff Q).1 hQ)⟩
 
 end CochainComplex.KFlat
 
@@ -621,8 +675,8 @@ variable [∀ M : C, PreservesFiniteColimits (MonoidalCategory.tensorLeft M)]
   [HasColimitsOfShape ℕ C] [HasExactColimitsOfShape ℕ C]
   [∀ X : C, PreservesColimitsOfShape ℕ (MonoidalCategory.tensorRight X)]
 
-/-- When `P` is bounded above with flat terms and sequential colimits in `C` are exact and commute
-with tensoring, `Functor.bifunctorCounit₁ α P` is a natural isomorphism. -/
+/-- When `P` is bounded above with flat terms, sequential colimits in `C` are exact and commute with
+tensoring, and tensoring is right exact, `Functor.bifunctorCounit₁ α P` is a natural isomorphism. -/
 theorem isIso_bifunctorCounit₁_of_boundedAbove_flat_of_isLeftDerivedFunctor₂_tensor
     (P : CochainComplex C ℤ) (b : ℤ)
     [P.IsStrictlyLE b] [∀ i, PreservesFiniteLimits (MonoidalCategory.tensorLeft (P.X i))] :
@@ -630,8 +684,8 @@ theorem isIso_bifunctorCounit₁_of_boundedAbove_flat_of_isLeftDerivedFunctor₂
   have := P.isKFlat_of_boundedAbove_flat b
   inferInstance
 
-/-- When `Q` is bounded above with flat terms and sequential colimits in `C` are exact and commute
-with tensoring, `Functor.bifunctorCounit₂ α Q` is a natural isomorphism. -/
+/-- When `Q` is bounded above with flat terms, sequential colimits in `C` are exact and commute with
+tensoring, and tensoring is right exact, `Functor.bifunctorCounit₂ α Q` is a natural isomorphism. -/
 theorem isIso_bifunctorCounit₂_of_boundedAbove_flat_of_isLeftDerivedFunctor₂_tensor
     (Q : CochainComplex C ℤ) (b : ℤ)
     [Q.IsStrictlyLE b] [∀ i, PreservesFiniteLimits (MonoidalCategory.tensorLeft (Q.X i))] :
@@ -640,9 +694,10 @@ theorem isIso_bifunctorCounit₂_of_boundedAbove_flat_of_isLeftDerivedFunctor₂
   inferInstance
 
 /-- **Bounded-above flat models compute derived tensor products in the left variable.** If `P` is a
-bounded-above complex of flat objects, then
-`DerivedCategory.Q ⋙ LF.obj (DerivedCategory.Q.obj P)` is naturally isomorphic to the ordinary
-totalized tensor functor `P ⊗ -` followed by `DerivedCategory.Q`. -/
+bounded-above complex of flat objects, then `DerivedCategory.Q ⋙ LF.obj (DerivedCategory.Q.obj P)`
+is naturally isomorphic to the ordinary totalized tensor functor `P ⊗ -` followed by
+`DerivedCategory.Q`. Here sequential colimits in `C` are assumed to exist, to be exact and to
+commute with tensoring, and tensoring is assumed to be right exact. -/
 def leftDerivedTensorObjModelIsoOfIsStrictlyLEFlat
     (P : CochainComplex C ℤ) (b : ℤ)
     [P.IsStrictlyLE b] [∀ i, PreservesFiniteLimits (MonoidalCategory.tensorLeft (P.X i))] :
@@ -663,10 +718,12 @@ theorem leftDerivedTensorObjModelIsoOfIsStrictlyLEFlat_hom
   have : P.IsKFlat := P.isKFlat_of_boundedAbove_flat b
   simp [leftDerivedTensorObjModelIsoOfIsStrictlyLEFlat]
 
-/-- **Bounded-above flat models compute derived tensor products in the right variable.** If `Q` is
-a bounded-above complex of flat objects, then
+/-- **Bounded-above flat models compute derived tensor products in the right variable.** If `Q` is a
+bounded-above complex of flat objects, then
 `DerivedCategory.Q ⋙ LF.flip.obj (DerivedCategory.Q.obj Q)` is naturally isomorphic to the ordinary
-totalized tensor functor `- ⊗ Q` followed by `DerivedCategory.Q`. -/
+totalized tensor functor `- ⊗ Q` followed by `DerivedCategory.Q`. Here sequential colimits in `C`
+are assumed to exist, to be exact and to commute with tensoring, and tensoring is assumed to be
+right exact. -/
 def leftDerivedTensorFlipObjModelIsoOfIsStrictlyLEFlat
     (Q : CochainComplex C ℤ) (b : ℤ)
     [Q.IsStrictlyLE b] [∀ i, PreservesFiniteLimits (MonoidalCategory.tensorLeft (Q.X i))] :

@@ -90,7 +90,7 @@ theorem isMarkovChain_randomizedChain (hg : Measurable g) (hf : Measurable (uncu
   -- Freeze the state at time `n` and integrate over the next noise.
   have h := condExp_comp_prodMk_ae_eq_integral_of_indep
     ((Filtration.naturalOfMeasurable U hU).le n) (hadapt n) (hU (n + 1)) hind
-    hφf.stronglyMeasurable hint
+    hφf.aestronglyMeasurable hint
   simp only [randomizedChain_succ]
   refine h.trans (.of_forall fun ω ↦ ?_)
   dsimp only

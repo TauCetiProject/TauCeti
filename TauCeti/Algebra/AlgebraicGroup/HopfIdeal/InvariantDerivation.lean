@@ -65,7 +65,7 @@ theorem mk_leftInvariantDerivation (I : HopfIdeal R H)
         (Ideal.Quotient.mkₐ R I.toIdeal x) := by
   have h := (_root_.Bialgebra.Quotient.mkBialgHom I.toIdeal).map_leftInvariantDerivation
     (I.quotientLieEquiv.symm d) x
-  rw [← quotientLieHom_apply, ← quotientLieEquiv_apply_coe, LieEquiv.apply_symm_apply] at h
+  rw [← quotientLieHom_apply, quotientLieHom_quotientLieEquiv_symm] at h
   simpa only [_root_.Bialgebra.Quotient.mkBialgHom_apply,
     Ideal.Quotient.mkₐ_eq_mk] using h
 

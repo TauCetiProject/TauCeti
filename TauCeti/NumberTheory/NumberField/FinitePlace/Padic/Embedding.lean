@@ -83,6 +83,8 @@ complete, and `σ` is continuous for the `v`-adic topology because its norm is a
   `E_v`, so it compares norms as the valuation of `E_v` does.
 * `RingHom.asIdeal_padicPrime_comp`, `RingHom.padicPrime_comp_ringEquiv`: the prime of `σ ∘ g`,
   for a field embedding (or isomorphism) `g`, is the contraction of the prime of `σ` along `g`.
+* `RingHom.padicPrime_comp_algebraMap`: for number fields `K ⊆ E`, the prime of `σ ∘ (K → E)`
+  is the contraction of the prime of `σ`.
 * `RingHom.liesOver_padicPrime_comp_algebraMap`: for number fields `K ⊆ L` in `Ω` and
   `σ : Ω →+* F`, the prime of `L` induced by `σ` lies over the prime of `K` induced by `σ`.
 * `RingHom.adicCompletionAlgHom_adicCompletionExtension`: the extension of `σ` to the completion
@@ -369,6 +371,14 @@ theorem padicPrime_comp_ringEquiv {E' : Type*} [Field E'] [NumberField E'] (g : 
   refine HeightOneSpectrum.ext ?_
   rw [HeightOneSpectrum.asIdeal_equivOfRingEquiv_symm, σ.asIdeal_padicPrime_comp p (g : E' →+* E)]
   rw [← RingOfIntegers.mapRingEquiv_toRingHom]
+
+/-- **The prime of an embedding restricted to a subfield.** For number fields `K ⊆ E`, the prime
+of `σ ∘ (K → E)` is the contraction to `𝓞 K` of the prime of `σ`. -/
+@[simp]
+theorem padicPrime_comp_algebraMap {K : Type*} [Field K] [NumberField K] [Algebra K E] :
+    (σ.comp (algebraMap K E)).padicPrime p = (σ.padicPrime p).under (𝓞 K) :=
+  -- the map `𝓞 K → 𝓞 E` induced by `algebraMap K E` is the algebra map of rings of integers
+  HeightOneSpectrum.ext (σ.asIdeal_padicPrime_comp p (algebraMap K E))
 
 section Tower
 

@@ -18,17 +18,19 @@ import TauCeti.Geometry.Manifold.SmoothTriangulation.Rectification
 Let `f : |K| → M` be an injective `Cⁿ` star immersion, `1 ≤ n`, of a complex on a finite vertex
 type into a manifold modelled on a finite-dimensional real normed space, and let `φ` be the
 extended chart at a point `x₀`. Let `A` be a compact subset of `E` and `U` an open neighbourhood
-of `A` inside the chart target. Suppose `K` is fine relative to the chart: every closed simplex
-whose image meets `φ⁻¹(U)` is mapped into the chart source. Then for all
-sufficiently fine edgewise subdivisions of `K` there is an injective star immersion `G` of the
-subdivision into `M`, of class `min n ∞`, which
+of `A` whose points in the range of the model lie in the chart target. Suppose `K` is fine
+relative to the chart: every closed simplex whose image meets `φ⁻¹(U)` is mapped into the chart
+source. Then for all sufficiently fine edgewise subdivisions of `K` there is an injective star
+immersion `G` of the subdivision into `M`, of class `min n ∞`, which
 
 * is uniformly as close to `f ∘ π` as desired in the chart, where `π` is the canonical map from
   the realization of the subdivision onto `|K|`,
-* equals `f ∘ π` wherever `f ∘ π` lands outside `φ⁻¹(U)`, and
+* equals `f ∘ π` wherever `f ∘ π` lands outside `φ⁻¹(U)`,
 * is rectilinear in the chart on every closed simplex of the subdivision whose image meets
   `φ⁻¹(A)`: such a simplex is mapped into the chart source, and read in the chart `G` is the
-  combination of its values at the vertices, with the barycentric coordinates as weights.
+  combination of its values at the vertices, with the barycentric coordinates as weights, and
+* keeps every set `T ⊆ M` which the chart reads as a convex set, provided `f` meets `T` near
+  `φ⁻¹(U)` in whole closed simplices.
 
 The complex is not assumed to lie in one chart. Only the part of it near `φ⁻¹(U)` is moved; it
 is read in the chart, straightened there by the Euclidean theorem
@@ -36,6 +38,22 @@ is read in the chart, straightened there by the Euclidean theorem
 back. This is the step of Munkres' construction of a smooth triangulation of a manifold in which
 an embedded complex is made rectilinear in a coordinate chart, before it is fitted together there
 with a rectilinear triangulation of more of the manifold.
+
+## Boundary charts
+
+At a boundary point of a manifold modelled on a closed half-space `{y | c ≤ ℓ y}`, as Mathlib's
+`𝓡∂ n`, the chart target is open only relative to the range of the model, so `U` is asked to lie
+in the target only there. The Euclidean perturbation stays in the range of the model, which is
+convex, so it stays in the target. Every chart reads the boundary `I.boundary M` as the hyperplane
+`ℓ = c` (`ModelWithCorners.mem_boundary_iff_extChartAt_eq_of_range_eq`), a convex set. So if `f`
+sends the closed carrier simplex of every point it maps to the boundary near `φ⁻¹(U)` into the
+boundary, then `G` maps every point that `f ∘ π` sends to the boundary to the boundary. This is the
+hypothesis under which a perturbation keeps covering at the boundary
+(`TauCeti.exists_pos_forall_subset_interior_range_of_range_eq`). If moreover `f` sends a point of
+the chart source to the boundary exactly when it sends every vertex of its carrier there, then `G`
+meets the boundary exactly where `f ∘ π` does. The condition on `f` is what the
+secant maps need: the edge `t ↦ (t, t ^ 2)`, `-1 ≤ t ≤ 1`, meets the boundary of the upper
+half-plane only at its midpoint, and its secant map is the segment at height `1`.
 
 ## Construction
 
@@ -53,8 +71,11 @@ outside the closure of the region where `g` moves, so `φ⁻¹ ∘ g` and `f ∘
 
 * `TauCeti.IsStarMImmersion.eventually_exists_isStarMImmersion_and_injective_and_eq_sum`: an
   injective star immersion into a manifold can be made rectilinear in a chart near a compact set,
-  on all fine edgewise subdivisions, by a perturbation which is small in the chart and equals
-  `f ∘ π` wherever `f ∘ π` lands outside a prescribed open set of the chart.
+  on all fine edgewise subdivisions, by a perturbation which is small in the chart, equals
+  `f ∘ π` wherever `f ∘ π` lands outside a prescribed open set of the chart, and keeps the sets
+  read as convex sets in the chart, such as the boundary, that `f` meets in whole closed simplices.
+  It meets the boundary exactly where `f ∘ π` does when `f` meets it in a full subcomplex. The
+  chart may be a boundary chart.
 
 ## References
 
@@ -66,8 +87,8 @@ outside the closure of the region where `g` moves, so `φ⁻¹ ∘ g` and `f ∘
 public section
 
 open Set Function Filter Metric Topology AbstractSimplicialComplex TauCeti.SetLike
-open TauCeti.PreAbstractSimplicialComplex.SimplicialMap (mem_range_realizationMap_ofMapLE_iff
-  realizationMap_ofMapLE_faceInclusion_comap realizationMap_ofMapLE_injective)
+open TauCeti.PreAbstractSimplicialComplex.SimplicialMap
+  (realizationMap_ofMapLE_faceInclusion_comap support_realizationMap)
 open scoped Manifold ContDiff
 
 namespace TauCeti
@@ -80,18 +101,26 @@ variable {ι : Type*} [LinearOrder ι]
 
 namespace ChartRectification
 
-/-- The relabelling of `chartComplex` into `K`, along the order embedding of its vertices, the
-form in which edgewise subdivisions relabel. -/
-private def chartMap (I : ModelWithCorners ℝ E H) (f : Realization K → M) (x₀ : M) :
-    PreAbstractSimplicialComplex.SimplicialMap
-      (chartComplex I f x₀).toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex :=
-  PreAbstractSimplicialComplex.SimplicialMap.ofMapLE _
-    (map_chartComplex_le (OrderEmbedding.coe_subtype (· ∈ chartVertices I f x₀)))
-
-private theorem injective_chartMap : Injective (chartMap I f x₀) := by
-  rw [chartMap, PreAbstractSimplicialComplex.SimplicialMap.coe_ofMapLE,
-    OrderEmbedding.coe_subtype]
-  exact Subtype.val_injective
+/-- **Carrier simplices in the chart.** Let the chart read a set `T` on its source as a set `S`,
+and let `f` send the closed carrier simplex of every point which it maps into `T ∩ φ⁻¹(U)` into
+`T`. Then `f`, read in the chart on `chartComplex`, sends the closed carrier simplex of every
+point which it maps into `S ∩ U` into `S`. -/
+private theorem extChartAt_mem_of_support_subset {T : Set M} {S : Set E}
+    (hTS : ∀ y ∈ (extChartAt I x₀).source, y ∈ T ↔ extChartAt I x₀ y ∈ S)
+    (hfT : ∀ x x' : Realization K,
+      f x ∈ (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U → f x ∈ T →
+        x'.val.support ⊆ x.val.support → f x' ∈ T)
+    {z z' : Realization (chartComplex I f x₀)}
+    (hzU : extChartAt I x₀ (f ((chartMap I f x₀).realizationMap z)) ∈ U)
+    (hzS : extChartAt I x₀ (f ((chartMap I f x₀).realizationMap z)) ∈ S)
+    (hzz' : z'.val.support ⊆ z.val.support) :
+    extChartAt I x₀ (f ((chartMap I f x₀).realizationMap z')) ∈ S := by
+  have hsrc (y : Realization (chartComplex I f x₀)) :
+      f ((chartMap I f x₀).realizationMap y) ∈ (extChartAt I x₀).source :=
+    apply_realizationMap_chartMap_mem_extChartAt_source y
+  refine (hTS _ (hsrc z')).mp (hfT _ _ ⟨hsrc z, hzU⟩ ((hTS _ (hsrc z)).mpr hzS) ?_)
+  rw [support_realizationMap, support_realizationMap]
+  exact Finset.image_subset_image hzz'
 
 variable [DecidableEq (K.EdgewiseVertex k)]
 
@@ -131,10 +160,8 @@ private theorem mem_range_of_mem_preimage
     (q : Realization (K.edgewiseSubdivision k))
     (hq : f (edgewiseSubdivisionRealizationMap K k q) ∈
       (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U) :
-    q ∈ range (PreAbstractSimplicialComplex.SimplicialMap.ofMapLE _
-      (PreAbstractSimplicialComplex.map_edgewiseSubdivision_le (k := k) (map_chartComplex_le
-        (OrderEmbedding.coe_subtype (· ∈ chartVertices I f x₀))))).realizationMap := by
-  rw [mem_range_realizationMap_ofMapLE_iff]
+    q ∈ range (edgewiseChartMap I f x₀ k).realizationMap := by
+  rw [mem_range_realizationMap_edgewiseChartMap_iff]
   obtain ⟨z, hz⟩ := mem_range_faceInclusion_carrier _ q
   have := mem_map_of_mem_preimage hfine (carrier _ q) ⟨z, by rwa [hz]⟩
   rwa [carrier_val] at this
@@ -176,11 +203,11 @@ open ChartRectification in
 /-- **Making an embedded complex rectilinear in a chart.** Let `f` be an injective `Cⁿ` star
 immersion, `1 ≤ n`, of a complex `K` on a finite vertex type into a `Cⁿ` manifold modelled on a
 finite-dimensional real normed space, and let `φ` be the extended chart at `x₀`. Let `A` be a
-compact set and `U` an open neighbourhood of `A` contained in the chart target, and suppose that
-every closed simplex of `K` whose image meets `φ⁻¹(U)` is mapped into the chart source. Let
-`ε > 0`. For all sufficiently large `k`, the `k`-th edgewise subdivision of `K`
-has an injective star immersion `G` into `M` of class `min n ∞` with the following properties,
-where `π` is the canonical map onto `|K|`:
+compact set and `U` an open neighbourhood of `A` whose points in the range of the model lie in
+the chart target, and suppose that every closed simplex of `K` whose image meets `φ⁻¹(U)` is
+mapped into the chart source. Let `ε > 0`. For all sufficiently large `k`, the `k`-th edgewise
+subdivision of `K` has an injective star immersion `G` into `M` of class `min n ∞` with the
+following properties, where `π` is the canonical map onto `|K|`:
 
 * at every point which `f ∘ π` sends into the chart source, `G` lands in the chart source, within
   `ε` of `f ∘ π` read in the chart;
@@ -188,11 +215,23 @@ where `π` is the canonical map onto `|K|`:
 * on every closed simplex of the subdivision whose image under `G` meets `φ⁻¹(A)`, `G` lands in
   the chart source and, read in the chart, is linear in barycentric coordinates: it is the
   combination of the values of `φ ∘ G` at the vertices of the simplex, with the barycentric
-  coordinates as weights. -/
+  coordinates as weights;
+* `G` keeps every set `T` which the chart reads as a convex set `S`, on its source, as soon as
+  `f` sends the closed carrier simplex of each point which it maps into `T ∩ φ⁻¹(U)` into `T`
+  (every point whose barycentric support lies in the support of that point): it maps every point
+  that `f ∘ π` sends into `T` into `T`.
+
+* `G` meets a set `T`, which the chart reads as the hyperplane `ℓ = c` bounding a half-space
+  containing the chart target, exactly where `f ∘ π` does, as soon as `f` meets `T`, at the points
+  it sends into the chart source, exactly at those all of whose carrier vertices it sends into `T`.
+
+For a model with range a closed half-space `{y | c ≤ ℓ y}` and `ℓ ≠ 0`, the boundary
+`I.boundary M` is such a set, with `S` the hyperplane `ℓ = c`
+(`ModelWithCorners.mem_boundary_iff_extChartAt_eq_of_range_eq`). -/
 theorem IsStarMImmersion.eventually_exists_isStarMImmersion_and_injective_and_eq_sum [Finite ι]
     [FiniteDimensional ℝ E] [IsManifold I n M] (h : IsStarMImmersion I n f)
     (hn : 1 ≤ n) (hf : Injective f) {A : Set E} (hA : IsCompact A) (hU : IsOpen U)
-    (hAU : A ⊆ U) (hUt : U ⊆ (extChartAt I x₀).target)
+    (hAU : A ⊆ U) (hUt : U ∩ range I ⊆ (extChartAt I x₀).target)
     (hfine : ∀ σ : Face K,
       (∃ z, f (faceInclusion K σ z) ∈ (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U) →
       range (f ∘ faceInclusion K σ) ⊆ (extChartAt I x₀).source)
@@ -206,11 +245,22 @@ theorem IsStarMImmersion.eventually_exists_isStarMImmersion_and_injective_and_eq
       (∀ x, f (edgewiseSubdivisionRealizationMap K k x) ∉
           (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U →
         G x = f (edgewiseSubdivisionRealizationMap K k x)) ∧
-      ∀ ρ : Face (K.edgewiseSubdivision k),
+      (∀ ρ : Face (K.edgewiseSubdivision k),
         (∃ z, G (faceInclusion _ ρ z) ∈ (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' A) →
         ∀ z : StandardSimplex ρ.val, G (faceInclusion _ ρ z) ∈ (extChartAt I x₀).source ∧
           extChartAt I x₀ (G (faceInclusion _ ρ z)) =
-            ∑ a : ρ.val, z.val a • extChartAt I x₀ (G (vertex _ a)) := by
+            ∑ a : ρ.val, z.val a • extChartAt I x₀ (G (vertex _ a))) ∧
+      (∀ (T : Set M) (S : Set E), Convex ℝ S →
+        (∀ y ∈ (extChartAt I x₀).source, y ∈ T ↔ extChartAt I x₀ y ∈ S) →
+        (∀ x x' : Realization K,
+          f x ∈ (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U → f x ∈ T →
+            x'.val.support ⊆ x.val.support → f x' ∈ T) →
+        ∀ x, f (edgewiseSubdivisionRealizationMap K k x) ∈ T → G x ∈ T) ∧
+      ∀ (T : Set M) (ℓ : E →ₗ[ℝ] ℝ) (c : ℝ), (∀ w ∈ (extChartAt I x₀).target, c ≤ ℓ w) →
+        (∀ y ∈ (extChartAt I x₀).source, y ∈ T ↔ ℓ (extChartAt I x₀ y) = c) →
+        (∀ x, f x ∈ (extChartAt I x₀).source →
+          (f x ∈ T ↔ ∀ v ∈ x.val.support, f (vertex K v) ∈ T)) →
+        ∀ x, G x ∈ T ↔ f (edgewiseSubdivisionRealizationMap K k x) ∈ T := by
   set φ := extChartAt I x₀
   have : IsManifold I 1 M := IsManifold.of_le hn
   have : IsManifold I (min n ∞) M := IsManifold.of_le (min_le_left _ _)
@@ -218,14 +268,12 @@ theorem IsStarMImmersion.eventually_exists_isStarMImmersion_and_injective_and_eq
   set j₀ := (chartMap I f x₀).realizationMap
   have hsrc : range (f ∘ j₀) ⊆ φ.source := by
     rintro _ ⟨y, rfl⟩
-    exact apply_realizationMap_chartComplex_mem_extChartAt_source (OrderEmbedding.coe_subtype _) y
+    exact apply_realizationMap_chartMap_mem_extChartAt_source y
   set F₀ := φ ∘ f ∘ j₀
   have hF₀s : IsStarImmersion n F₀ :=
-    (h.comp_realizationMap_of_injective _ injective_chartMap).isStarImmersion_extChartAt_comp
+    (h.comp_realizationMap_of_injective _ chartMap_injective).isStarImmersion_extChartAt_comp
       hsrc
-  have hj₀ : Injective j₀ :=
-    (_root_.PreAbstractSimplicialComplex.SimplicialMap.realizationMap_injective_iff _).mpr
-      injective_chartMap
+  have hj₀ : Injective j₀ := realizationMap_chartMap_injective
   have hF₀i : Injective F₀ := fun y y' hyy' =>
     hj₀ (hf (φ.injOn (hsrc ⟨y, rfl⟩) (hsrc ⟨y', rfl⟩) hyy'))
   -- The Euclidean perturbation moves only points within `δ / 2` of `A`, by less than `δ / 2`.
@@ -240,24 +288,33 @@ theorem IsStarMImmersion.eventually_exists_isStarMImmersion_and_injective_and_eq
       ((cthickening_mono (half_le_self hδ.le) A).trans hδU)
   filter_upwards [hF₀s.eventually_exists_isStarImmersion_and_injective_and_eq_sum hn hF₀i hA
     isOpen_thickening (self_subset_thickening (half_pos hδ) A) (lt_min (half_pos hδ) hε)]
-    with k ⟨g, hg, hgi, hclose, hout, hlin⟩
+    with k ⟨g, hg, hgi, hclose, hout, hlin, hconv, hhyp⟩
   set π := edgewiseSubdivisionRealizationMap K k
   set π₀ := edgewiseSubdivisionRealizationMap (chartComplex I f x₀) k
   have hle := PreAbstractSimplicialComplex.map_edgewiseSubdivision_le (k := k)
     (map_chartComplex_le (OrderEmbedding.coe_subtype (· ∈ chartVertices I f x₀)))
+  -- The gluing lemma below takes the relabelling `edgewiseChartMap I f x₀ k` in the form
+  -- `ofMapLE`; the facts about it are read off the `edgewiseChartMap` API through `hψ`.
   set ψ := PreAbstractSimplicialComplex.SimplicialMap.ofMapLE _ hle
-  have hψj : Injective ψ.realizationMap :=
-    realizationMap_ofMapLE_injective
-      (PreAbstractSimplicialComplex.EdgewiseVertex.map _).injective hle
-  have hπψ (y) : π (ψ.realizationMap y) = j₀ (π₀ y) :=
-    edgewiseSubdivisionRealizationMap_realizationMap_ofMapLE _ y
+  have hψ : edgewiseChartMap I f x₀ k = ψ := edgewiseChartMap_eq_ofMapLE
+  have hψj : Injective ψ.realizationMap := by
+    rw [← hψ]
+    exact realizationMap_edgewiseChartMap_injective
+  have hπψ (y) : π (ψ.realizationMap y) = j₀ (π₀ y) := by
+    rw [← hψ]
+    exact edgewiseSubdivisionRealizationMap_realizationMap_edgewiseChartMap y
   have hfψ (y) : f (π (ψ.realizationMap y)) ∈ φ.source := hπψ y ▸ hsrc ⟨π₀ y, rfl⟩
   have hφψ (y) : φ (f (π (ψ.realizationMap y))) = F₀ (π₀ y) := by rw [hπψ]; rfl
-  -- The perturbation `g` stays in the chart target.
+  -- The perturbation `g` stays in the range of the model, which is convex, and so in the chart
+  -- target.
+  have hF₀I (z) : F₀ z ∈ range I :=
+    extChartAt_target_subset_range x₀ (φ.map_source (hsrc ⟨z, rfl⟩))
+  have hgI (y) : g y ∈ range I :=
+    hconv _ I.convex_range (fun _ z' _ _ _ => hF₀I z') y (hF₀I _)
   have hgt (y) : g y ∈ φ.target := by
     by_cases hy : F₀ (π₀ y) ∈ thickening (δ / 2) A
-    · exact hUt (hnear hy ((dist_eq_norm _ _).trans_lt
-        ((hclose y).trans_le (min_le_left _ _))))
+    · exact hUt ⟨hnear hy ((dist_eq_norm _ _).trans_lt
+        ((hclose y).trans_le (min_le_left _ _))), hgI y⟩
     · rw [hout y hy]
       exact φ.map_source (hsrc ⟨π₀ y, rfl⟩)
   -- Where `g` is not moved, `φ⁻¹ ∘ g` is `f ∘ π`.
@@ -286,19 +343,21 @@ theorem IsStarMImmersion.eventually_exists_isStarMImmersion_and_injective_and_eq
   have hGψ' (y) : G (ψ.realizationMap y) = φ.symm (g y) := congrFun hGψ y
   -- A point which `f ∘ π` sends into `φ⁻¹(U)` lies over `chartComplex`, so `φ⁻¹ ∘ g` never takes
   -- a value of `f ∘ π` off it.
-  have hrange (q) (hq : f (π q) ∈ φ.source ∩ φ ⁻¹' U) : q ∈ range ψ.realizationMap :=
-    mem_range_of_mem_preimage hfine q hq
+  have hrange (q) (hq : f (π q) ∈ φ.source ∩ φ ⁻¹' U) : q ∈ range ψ.realizationMap := by
+    rw [← hψ]
+    exact mem_range_of_mem_preimage hfine q hq
   have hsep (y q) (hq : q ∉ range ψ.realizationMap) : φ.symm (g y) ≠ f (π q) := by
     intro hyq
     by_cases hy : F₀ (π₀ y) ∈ thickening (δ / 2) A
     · have hgU : g y ∈ U := hnear hy ((dist_eq_norm _ _).trans_lt
         ((hclose y).trans_le (min_le_left _ _)))
-      refine hq (hrange q ⟨hyq ▸ φ.map_target (hUt hgU), ?_⟩)
-      rw [mem_preimage, ← hyq, φ.right_inv (hUt hgU)]
+      refine hq (hrange q ⟨hyq ▸ φ.map_target (hUt ⟨hgU, hgI y⟩), ?_⟩)
+      rw [mem_preimage, ← hyq, φ.right_inv (hUt ⟨hgU, hgI y⟩)]
       exact hgU
     · rw [hfix y hy] at hyq
       exact hq ⟨y, edgewiseSubdivisionRealizationMap_injective (hf hyq)⟩
-  refine ⟨G, hG, ?_, fun x hx => ?_, fun x hx => ?_, fun ρ hρ => ?_⟩
+  refine ⟨G, hG, ?_, fun x hx => ?_, fun x hx => ?_, fun ρ hρ => ?_,
+    fun T S hS hTS hfT x hx => ?_, fun T ℓ c hℓ hTℓ hfT x => ?_⟩
   · -- Injectivity: compare the two pieces, the image of `ψ` and its complement.
     rw [← injOn_univ, ← union_compl_self (range ψ.realizationMap)]
     refine (injOn_union disjoint_compl_right).mpr ⟨?_, ?_, ?_⟩
@@ -349,5 +408,32 @@ theorem IsStarMImmersion.eventually_exists_isStarMImmersion_and_injective_and_eq
       rw [hψj (hρ'z₀.trans hy₀.symm)]
       exact hz₀A⟩
     exact source_and_eq_sum_of_eq_sum hle hgt hGψ' hρ' hlin' hρK
+  · -- A set read in the chart as a convex set `S`: over `chartComplex`, the Euclidean perturbation
+    -- keeps `S`, and off it `G` is `f ∘ π`.
+    by_cases hxψ : x ∈ range ψ.realizationMap
+    · obtain ⟨y, rfl⟩ := hxψ
+      have hgS : g y ∈ S := hconv S hS
+        (fun _ _ hzA hzS hzz' => extChartAt_mem_of_support_subset hTS hfT
+          (hcl (subset_closure hzA)) hzS hzz') y (by rw [← hφψ]; exact (hTS _ (hfψ y)).mp hx)
+      rw [hGψ']
+      exact (hTS _ (φ.map_target (hgt y))).mpr (by rwa [φ.right_inv (hgt y)])
+    · rw [hGout x hxψ]
+      exact hx
+  · -- A set read in the chart as the boundary hyperplane of a half-space containing the target:
+    -- read in the chart, `f` meets it exactly on the faces of `chartComplex` with all vertices in
+    -- it, so the Euclidean perturbation meets it exactly where `φ ∘ f ∘ π` does.
+    have hF₀ (z : Realization (chartComplex I f x₀)) :
+        ℓ (F₀ z) = c ↔ ∀ v ∈ z.val.support, ℓ (F₀ (vertex _ v)) = c := by
+      have hz : f (j₀ z) ∈ φ.source := hsrc ⟨z, rfl⟩
+      rw [show ℓ (F₀ z) = c ↔ f (j₀ z) ∈ T from (hTℓ _ hz).symm, hfT _ hz,
+        support_realizationMap, Finset.forall_mem_image]
+      refine forall₂_congr fun v _ => ?_
+      rw [← PreAbstractSimplicialComplex.SimplicialMap.realizationMap_vertex]
+      exact hTℓ _ (hsrc ⟨_, rfl⟩)
+    have hgT := hhyp ℓ c (fun z => hℓ _ (φ.map_source (hsrc ⟨z, rfl⟩))) hF₀
+    by_cases hxψ : x ∈ range ψ.realizationMap
+    · obtain ⟨y, rfl⟩ := hxψ
+      rw [hGψ', hTℓ _ (φ.map_target (hgt y)), φ.right_inv (hgt y), hgT y, hTℓ _ (hfψ y), hφψ]
+    · rw [hGout x hxψ, comp_apply]
 
 end TauCeti

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convex.PathConnected
 public import Mathlib.Geometry.Convex.Cone.Basic
 public import TauCeti.Analysis.MvPolynomial.Hyperbolic.Complex
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.Analysis.Complex.Polynomial.LowerHalfPlane
 import TauCeti.Analysis.Convex.Cone.Orthant
 import TauCeti.Analysis.MvPolynomial.Homogeneous.Dilation
 import TauCeti.Analysis.Polynomial.RootLocation
@@ -102,7 +103,7 @@ for `t ≥ 0`, and this inequality passes to the closure. The star-convex, hence
 
 public section
 
-open Complex ComplexConjugate Set Topology
+open Complex Set Topology
 
 /-- **Zeros do not cross the real axis.** Let `F (s, τ)` be continuous in `s ∈ ℝ` and `τ ∈ ℂ`,
 with no zero `τ` on the real axis for `s ∈ [0, 1]`, and with the zeros for `s ∈ [0, 1]` uniformly
@@ -276,7 +277,6 @@ theorem of_mem_gardingCone (hp : IsHyperbolic p m a) (hb : b ∈ gardingCone p a
   eval_pos := eval_pos_of_mem_gardingCone hp.isHomogeneous hp.eval_pos hb
   splits x := by
     have hpb : 0 < eval b p := eval_pos_of_mem_gardingCone hp.isHomogeneous hp.eval_pos hb
-    have hq := aeval_C_add_C_mul_X_ne_zero_of_isHomogeneous hp.isHomogeneous x hpb.ne'
     have hev (z : ℂ) : Polynomial.eval z (Polynomial.map ofRealHom
         (aeval (fun i ↦ Polynomial.C (x i) + Polynomial.C (b i) * Polynomial.X) p)) =
         eval (ofReal ∘ x + z • ofReal ∘ b) (map ofRealHom p) :=
@@ -296,19 +296,11 @@ theorem of_mem_gardingCone (hp : IsHyperbolic p m a) (hb : b ∈ gardingCone p a
       intro h
       rw [h, norm_zero] at h0
       exact (mul_pos (norm_pos_iff.2 (by exact_mod_cast hpb.ne')) (pow_pos hz m)).not_ge h0
-    refine Polynomial.Splits.of_splits_map ofRealHom (IsAlgClosed.splits _) fun z hz ↦ ?_
-    have hz0 := (Polynomial.mem_roots (Polynomial.map_ne_zero hq)).1 hz
-    rw [Polynomial.IsRoot.def] at hz0
-    have him : z.im = 0 := by
-      rcases lt_trichotomy z.im 0 with h | h | h
-      · refine (hup (conj z) (by simpa using h) ?_).elim
-        -- The complex roots of a real polynomial are closed under conjugation.
-        rw [← hev]
-        exact (Polynomial.eval_map _ _).trans <| (Polynomial.aeval_conj _ z).trans <|
-          (congrArg conj ((Polynomial.eval_map _ _).symm.trans hz0)).trans (map_zero _)
-      · exact h
-      · exact (hup z h (by rwa [← hev])).elim
-    exact ⟨z.re, Complex.ext (by simp) (by simp [him])⟩
+    refine Polynomial.splits_of_aeval_ne_zero_of_im_pos fun z hz ↦ ?_
+    have hmap : algebraMap ℝ ℂ = ofRealHom :=
+      RingHom.ext fun x ↦ congrFun Complex.coe_algebraMap x
+    rw [← Polynomial.eval_map_algebraMap, hmap]
+    exact (hev z).trans_ne (hup z hz)
 
 /-- A point of the closure of the Gårding cone `Γ(p, a)` of a hyperbolic polynomial at which `p`
 does not vanish lies in `Γ(p, a)`. -/

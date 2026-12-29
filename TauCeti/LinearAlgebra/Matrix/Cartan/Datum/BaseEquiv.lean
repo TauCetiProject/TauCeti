@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.Basic
+import TauCeti.LinearAlgebra.RootSystem.Base.CartanMatrix
 
 /-!
 # Cartan data and based root data
@@ -24,6 +25,11 @@ compared along such an identification.
 * `TauCeti.CartanDatum.BaseEquiv`: an identification of the simple roots, simple coroots and
   pairing of a Cartan datum with those of a based root datum.
 * `TauCeti.CartanDatum.IsFiniteType.baseEquiv`: the identification for a datum of finite type.
+
+## Main results
+
+* `TauCeti.CartanDatum.BaseEquiv.cartanMatrix_apply_apply`: the Cartan matrix of the base is the
+  transpose of the Cartan matrix of the datum.
 -/
 
 public section
@@ -76,6 +82,19 @@ theorem root_apply (i : ι) : P.root (σ i) = D.root i := σ.root_toFun i
 @[simp]
 theorem coroot_apply (i : ι) : P.coroot (σ i) = D.coroot i := σ.coroot_toFun i
 
+/-- The simple roots of `P`, as functionals on `Y`, are those of `D`. -/
+theorem root'_apply (i : ι) (y : Y) : P.root' (σ i) y = D.pairing (D.root i) y := by
+  rw [RootPairing.root', σ.toLinearMap_eq, σ.root_apply]
+
+/-- The pairings of `x` with a simple coroot in `P` and in `D` agree. -/
+theorem toLinearMap_apply_coroot (i : ι) (x : X) :
+    P.toLinearMap x (P.coroot (σ i)) = D.pairing x (D.coroot i) := by
+  rw [σ.toLinearMap_eq, σ.coroot_apply]
+
+/-- The simple coroots of `P`, as functionals on `X`, are those of `D`. -/
+theorem coroot'_apply (i : ι) (x : X) : P.coroot' (σ i) x = D.pairing x (D.coroot i) := by
+  rw [RootPairing.coroot', LinearMap.flip_apply, σ.toLinearMap_apply_coroot]
+
 @[simp]
 theorem apply_toEquiv_symm_apply (j : b.support) : σ (σ.toEquiv.symm j) = j :=
   σ.toEquiv.apply_symm_apply j
@@ -90,6 +109,14 @@ theorem root_toEquiv_symm_apply (j : b.support) : D.root (σ.toEquiv.symm j) = P
 theorem coroot_toEquiv_symm_apply (j : b.support) :
     D.coroot (σ.toEquiv.symm j) = P.coroot j := by
   rw [← σ.coroot_apply, apply_toEquiv_symm_apply]
+
+/-- The Cartan matrix of the base is the transpose of that of the datum: its entry at `(i, j)` is
+`⟨αᵢ, hⱼ⟩`, and the entry of `D.cartan` is `⟨αⱼ, hᵢ⟩`. -/
+@[simp]
+theorem cartanMatrix_apply_apply (i j : ι) : b.cartanMatrix (σ i) (σ j) = D.cartan j i := by
+  rw [CartanDatum.cartan_apply, ← σ.toLinearMap_eq, ← σ.root_apply, ← σ.coroot_apply,
+    P.root_coroot_eq_pairing]
+  exact b.cartanMatrix_apply_int (σ i) (σ j)
 
 end BaseEquiv
 

@@ -41,7 +41,8 @@ of closed subgroups against a geometric radical.
   is a localization of `H` at an idempotent.
 * `TauCeti.FiniteTypeCommHopfAlgCat.isReduced_identityComponent`: the identity component of a
   reduced group is reduced.
-* `TauCeti.FiniteTypeCommHopfAlgCat.identityComponentSpec`: its affine group scheme.
+* `TauCeti.FiniteTypeCommHopfAlgCat.identityComponentSpec`: its affine group scheme, the Hopf
+  spectrum of its coordinate algebra (`identityComponentSpec_eq_hopfSpec`).
 * `TauCeti.FiniteTypeCommHopfAlgCat.geometricallyConnected_identityComponentSpec`: geometric
   connectedness of its structural morphism.
 * `TauCeti.FiniteTypeCommHopfAlgCat.identityComponentSpecι`: the canonical closed immersion into
@@ -126,15 +127,8 @@ theorem identityComponentPrimeSpectrumHomeomorph_apply_coe
 /-- The spectrum of the identity-component coordinate algebra is connected. -/
 noncomputable instance connectedSpace_identityComponent
     (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
-    ConnectedSpace (PrimeSpectrum (identityComponent H)) := by
-  let _ : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
-  let _ : LocallyConnectedSpace (PrimeSpectrum H) := inferInstance
-  -- Expose the finite-type and Hopf-algebra quotient wrappers at their common carrier.
-  change ConnectedSpace (PrimeSpectrum
-    (H ⧸ (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).toIdeal))
-  rw [HopfAlgebra.identityComponentHopfIdeal_toIdeal]
-  exact PrimeSpectrum.connectedSpace_quotient_connectedComponentIdeal
-    (Bialgebra.augmentationPoint k H)
+    ConnectedSpace (PrimeSpectrum (identityComponent H)) :=
+  HopfAlgebra.connectedSpace_quotient_identityComponentHopfIdeal (k := k) (H := H)
 
 /-- The coordinate algebra of the identity component is the localization of `H` at the idempotent
 selecting the connected component of the augmentation point. -/
@@ -172,6 +166,13 @@ noncomputable def identityComponentSpec
     Grp (Over (Spec (CommRingCat.of k))) :=
   CommHopfAlgCat.quotientSpec H.obj
     (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H))
+
+/-- The identity-component affine group scheme is the Hopf spectrum of the identity-component
+coordinate Hopf algebra. -/
+theorem identityComponentSpec_eq_hopfSpec (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
+    identityComponentSpec H =
+      (hopfSpec (CommRingCat.of k)).obj (op (identityComponent H).obj) :=
+  (rfl)
 
 /-- The structural morphism of the identity-component affine group scheme is geometrically
 connected. -/

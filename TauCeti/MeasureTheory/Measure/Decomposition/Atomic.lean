@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.MeasureTheory.Measure.MutuallySingular
 public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.Data.Set.Image
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
@@ -55,12 +56,18 @@ finite atoms and an atomless remainder.
   sums of a countably carried measure and a measure with zero singleton masses; in particular a
   measure carried by a countable set is its own atomic part
   (`MeasureTheory.Measure.atomicPart_eq_self_of_countable`).
+* `MeasureTheory.Measure.le_of_forall_singleton`: a measure carried by a countable set is dominated
+  by every measure that dominates its singleton masses.
 * `MeasureTheory.Measure.mutuallySingular_atomicPart`: the atomic part is mutually singular to
   every measure with zero singleton masses.
+* `MeasureTheory.Measure.AbsolutelyContinuous.atomicPart`: a countably carried measure absolutely
+  continuous with respect to `ρ` is absolutely continuous with respect to the atomic part of `ρ`.
 * `MeasureTheory.Measure.not_isAtom_diffusePart`: on a countably separated space, the diffuse part
   of a σ-finite measure has no atoms.
 * `MeasureTheory.Measure.exists_countable_isAtom_noAtoms_restrict_compl`: an s-finite measure has a
   countable family of pairwise disjoint atoms off whose union it has no atoms.
+* `MeasureTheory.Measure.localConfig_map`: local configurations are transported by measurable
+  embeddings.
 
 ## References
 
@@ -318,6 +325,32 @@ theorem atomicPart_eq_self_of_countable {μ : Measure X} {S : Set X} (hS : S.Cou
     (hμ : μ Sᶜ = 0) : atomicPart μ = μ :=
   (eq_atomicPart_and_eq_diffusePart_of_eq_add hS hμ (add_zero μ).symm).1.symm
 
+/-- A measure `ν` carried by a countable set `F` is at most `ρ` as soon as `ν {x} ≤ ρ {x}` for every
+`x ∈ F`. -/
+theorem le_of_forall_singleton {ν ρ : Measure X} {F : Set X} (hF : F.Countable)
+    (hν : ν Fᶜ = 0) (h : ∀ x ∈ F, ν {x} ≤ ρ {x}) : ν ≤ ρ := by
+  refine le_iff.2 fun s _ ↦ ?_
+  have hc := hF.mono (inter_subset_right (s := s))
+  have key (τ : Measure X) : τ (s ∩ F) = ∑' x : ↑(s ∩ F), τ {(x : X)} := by
+    simpa using (tsum_measure_preimage_singleton (μ := τ) hc (f := id)
+      fun x _ ↦ measurableSet_singleton x).symm
+  calc ν s = ν (s ∩ F) := (measure_inter_conull hν).symm
+    _ ≤ ρ (s ∩ F) := by
+      rw [key, key]
+      exact tsum_le_tsum fun x ↦ h x x.property.2
+    _ ≤ ρ s := measure_mono inter_subset_left
+
+omit [MeasurableSingletonClass X] in
+/-- A measure carried by a countable set and absolutely continuous with respect to `ρ` is
+absolutely continuous with respect to the atomic part of `ρ`. -/
+theorem AbsolutelyContinuous.atomicPart {μ ρ : Measure X} (h : μ ≪ ρ) {S : Set X}
+    (hS : S.Countable) (hμ : μ Sᶜ = 0) : μ ≪ ρ.atomicPart := by
+  refine .mk fun A _ hA ↦ ?_
+  -- Inside `S`, every point of `A` is `μ`-null, since `ρ.atomicPart` keeps singleton masses.
+  have hAS : μ (A ∩ S) = 0 := (measure_null_iff_singleton (hS.mono inter_subset_right)).2
+    fun x hx ↦ h <| atomicPart_apply_singleton ρ x ▸ measure_mono_null (by simpa using hx.1) hA
+  exact measure_mono_null (fun x hx ↦ (em (x ∈ S)).imp (⟨hx, ·⟩) id) (measure_union_null hAS hμ)
+
 omit [MeasurableSingletonClass X] in
 /-- The diffuse part of a σ-finite measure on a countably separated space has no atoms. -/
 theorem not_isAtom_diffusePart [MeasurableSpace.CountablySeparated X] (μ : Measure X)
@@ -433,6 +466,15 @@ theorem localConfig_eq_empty_of_infinite (h : (Δ ∩ μ.positiveSingletons).Inf
   simp only [Set.Infinite] at h
   simp [localConfig, h]
 
+/-- The local configuration in `Δ` depends only on which points of `Δ` have positive mass. -/
+theorem localConfig_congr {ν : Measure X} (h : ∀ a ∈ Δ, μ {a} = 0 ↔ ν {a} = 0) :
+    μ.localConfig Δ = ν.localConfig Δ := by
+  have hΔ : Δ ∩ μ.positiveSingletons = Δ ∩ ν.positiveSingletons := by
+    ext a
+    simp only [mem_inter_iff, mem_positiveSingletons_iff]
+    exact and_congr_right fun ha ↦ not_congr (h a ha)
+  rw [localConfig, localConfig, hΔ]
+
 /-- A measure whose singletons are null, such as Lebesgue measure, has empty local configuration
 in every set, whatever its mass there. -/
 @[simp]
@@ -454,6 +496,30 @@ theorem localConfig_smul {c : ℝ≥0∞} (hc : c ≠ 0) (μ : Measure X) (Δ : 
     ext a
     simp [hc]
   rw [localConfig, localConfig, h]
+
+/-- The local configuration in `Δ` of the image of `μ` under a measurable embedding `f` is the
+image of the local configuration of `μ` in `f ⁻¹' Δ`. -/
+theorem localConfig_map {Y : Type*} [MeasurableSpace Y] {f : X → Y} (hf : MeasurableEmbedding f)
+    (μ : Measure X) (Δ : Set Y) :
+    (μ.map f).localConfig Δ = (μ.localConfig (f ⁻¹' Δ)).map ⟨f, hf.injective⟩ := by
+  have himg : Δ ∩ (μ.map f).positiveSingletons = f '' ((f ⁻¹' Δ) ∩ μ.positiveSingletons) := by
+    ext b
+    simp only [mem_inter_iff, mem_positiveSingletons_iff, hf.map_apply, mem_image, mem_preimage]
+    constructor
+    · rintro ⟨hb, hμ⟩
+      obtain ⟨a, rfl⟩ : b ∈ range f := by
+        by_contra h
+        exact hμ (by rw [preimage_singleton_eq_empty.2 h, measure_empty])
+      rw [hf.injective.preimage_singleton] at hμ
+      exact ⟨a, ⟨hb, hμ⟩, rfl⟩
+    · rintro ⟨a, ⟨ha, hμ⟩, rfl⟩
+      exact ⟨ha, by rwa [hf.injective.preimage_singleton]⟩
+  by_cases hfin : ((f ⁻¹' Δ) ∩ μ.positiveSingletons).Finite
+  · refine Finset.coe_injective ?_
+    rw [coe_localConfig (himg ▸ hfin.image f), Finset.coe_map, coe_localConfig hfin, himg,
+      Function.Embedding.coeFn_mk]
+  · rw [localConfig_eq_empty_of_infinite hfin, Finset.map_empty,
+      localConfig_eq_empty_of_infinite (himg ▸ Set.Infinite.image hf.injective.injOn hfin)]
 
 /-- For measurable singletons, the local configuration of a Dirac mass is its point, if it lies
 in the window. -/

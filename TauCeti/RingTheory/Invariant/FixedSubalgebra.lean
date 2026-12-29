@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.RingTheory.Jacobson.Ring
 import TauCeti.RingTheory.Invariant.Etale
 import TauCeti.RingTheory.Invariant.FiniteType
+import TauCeti.RingTheory.Invariant.Free
 
 /-!
 # Finiteness for the fixed subalgebra of a semilinear action
@@ -22,7 +23,7 @@ freely on the spectrum of `A`: the displacements of the faithful action on `L` g
 ideal of `A`. So the free-action finiteness theorem of Chase, Harrison and Rosenberg
 (`TauCeti.MulSemiringAction.moduleFinite`) shows that `A` is a finite `S`-module. When `k` is a
 field and `L/k` and `A/L` are of finite type, the group is finite by Zariski's lemma, and
-Noether's finiteness theorem (`Subalgebra.finiteType_of_isInvariant`) shows that `S` is of finite
+Noether's finiteness theorem (`TauCeti.Algebra.IsInvariant.finiteType`) shows that `S` is of finite
 type over `k`; this part does not need that `act` is semilinear.
 
 ## Main results
@@ -83,6 +84,6 @@ theorem finiteType_fixedSubalgebra [Algebra.FiniteType k L]
     inferInstance
   let _ := MulSemiringAction.compHom A act
   have : Algebra.IsInvariant S A (L ≃ₐ[k] L) := ⟨fun x hx ↦ ⟨⟨x, hS x hx⟩, rfl⟩⟩
-  exact S.finiteType_of_isInvariant (L ≃ₐ[k] L)
+  exact TauCeti.Algebra.IsInvariant.finiteType k S A (L ≃ₐ[k] L)
 
 end MonoidHom

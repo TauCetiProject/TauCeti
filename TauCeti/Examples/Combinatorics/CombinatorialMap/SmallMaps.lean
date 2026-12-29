@@ -13,10 +13,11 @@ import TauCeti.Combinatorics.PermutationTriple.Decidable
 # Small combinatorial maps and their genus
 
 Maps on `Fin n` are read through the identity numbering, whose triple is computed by kernel
-evaluation: the single edge and the loop on two darts, two loops side by side (the figure eight),
-the map on the torus with one vertex and one face, and a single edge beside that torus map, which
-has Euler characteristic `2` without being planar. For the figure eight, the numbers of cells and
-the degrees of the faces are also computed.
+evaluation: the single edge and the loop on two darts, two parallel edges (the digon), two disjoint
+edges, two loops side by side (the figure eight), the map on the torus with one vertex and one
+face, and a single edge beside that torus map, which has Euler characteristic `2` without being
+planar. For the figure eight, the numbers of cells and the degrees of the faces are also computed.
+For the single edge, the face permutation and the degree of the face are computed.
 -/
 
 public section
@@ -45,6 +46,16 @@ theorem isPlanar_iff_ofTwo {n : ℕ} (M : CombinatorialMap (Fin n)) :
 /-- The single edge: two vertices and one face. -/
 @[expose] def singleEdge : CombinatorialMap (Fin 2) := ofFinTwo 1
 
+/-- The face permutation of the single edge exchanges its two darts. -/
+theorem facePerm_singleEdge : singleEdge.facePerm = swap 0 1 := by
+  ext d
+  simp [facePerm_def, singleEdge, ofFinTwo]
+
+/-- Both darts of the single edge lie in a face of degree `2`. -/
+theorem faceDegree_singleEdge (d : Fin 2) : singleEdge.faceDegree d = 2 := by
+  rw [faceDegree_def, facePerm_singleEdge]
+  exact singleEdge.isPerfectMatching_α.minimalPeriod_eq_two d
+
 /-- The loop: one vertex and two faces. -/
 @[expose] def loop : CombinatorialMap (Fin 2) := ofFinTwo (swap 0 1)
 
@@ -54,8 +65,8 @@ theorem loop_σ : loop.σ = swap 0 1 := (rfl)
 /-- The edge involution of the loop exchanges its two darts. -/
 theorem loop_α : loop.α = swap 0 1 := (rfl)
 
--- The single edge is planar.
-example : singleEdge.IsPlanar := by
+/-- The single edge is planar. -/
+theorem isPlanar_singleEdge : singleEdge.IsPlanar := by
   rw [isPlanar_iff_ofTwo]
   decide +kernel
 
@@ -72,6 +83,29 @@ theorem isPlanar_loop : loop.IsPlanar := by
   α := swap 0 1 * swap 2 3
   α_involutive := by unfold Function.Involutive; decide
   α_free := by decide
+
+/-- The digon: two parallel edges `{0, 1}` and `{2, 3}` between two vertices, that of the darts `0`
+and `2` and that of the darts `1` and `3`. -/
+@[expose] def digon : CombinatorialMap (Fin 4) := ofFinFour (swap 0 2 * swap 1 3)
+
+/-- The digon is planar. -/
+theorem isPlanar_digon : digon.IsPlanar := by
+  rw [isPlanar_iff_ofTwo]
+  decide +kernel
+
+/-- Two disjoint edges `{0, 1}` and `{2, 3}`, with four vertices. -/
+@[expose] def twoEdges : CombinatorialMap (Fin 4) := ofFinFour 1
+
+/-- Two disjoint edges have Euler characteristic `4`. -/
+theorem eulerChar_twoEdges : twoEdges.eulerChar = 4 := by
+  rw [← eulerChar_toPermutationTriple _ (Equiv.refl _), toPermutationTriple_refl,
+    ← PermutationTriple.computedEulerChar_eq]
+  decide +kernel
+
+/-- Two disjoint edges do not form a connected map. -/
+theorem not_isConnected_twoEdges : ¬ twoEdges.IsConnected := by
+  rw [← isConnected_toPermutationTriple_iff _ (Equiv.refl _), toPermutationTriple_refl]
+  decide +kernel
 
 /-- The figure eight: two loops side by side at one vertex, with rotation `(0 1 2 3)`. -/
 @[expose] def figureEight : CombinatorialMap (Fin 4) := ofFinFour (finRotate 4)
@@ -132,10 +166,15 @@ def edgeAndTorus : CombinatorialMap (Fin 6) where
   α_involutive := by unfold Function.Involutive; decide
   α_free := by decide
 
--- The single edge beside the torus map has `χ = 2 + 0` but is not planar.
-example : edgeAndTorus.eulerChar = 2 ∧ ¬ edgeAndTorus.IsPlanar := by
-  rw [isPlanar_iff_ofTwo, ← eulerChar_toPermutationTriple _ (Equiv.refl _),
-    toPermutationTriple_refl, ← PermutationTriple.computedEulerChar_eq]
+/-- The single edge beside the torus map has Euler characteristic `2 + 0`. -/
+theorem eulerChar_edgeAndTorus : edgeAndTorus.eulerChar = 2 := by
+  rw [← eulerChar_toPermutationTriple _ (Equiv.refl _), toPermutationTriple_refl,
+    ← PermutationTriple.computedEulerChar_eq]
+  decide +kernel
+
+/-- The single edge beside the torus map is not planar. -/
+theorem not_isPlanar_edgeAndTorus : ¬ edgeAndTorus.IsPlanar := by
+  rw [isPlanar_iff_ofTwo]
   decide +kernel
 
 end TauCeti.Examples.SmallMaps

@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.BaseChange
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.CommGrp_
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.RepresentableBy
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
+import TauCeti.CategoryTheory.Adjunction.Representable
 import TauCeti.CategoryTheory.Yoneda
 
 /-!
@@ -185,13 +185,11 @@ theorem picardSchemeRepresentableBy_homEquiv_mul [HasPicardScheme f] {T : Over S
       (picardSchemeRepresentableBy f).homEquiv φ + (picardSchemeRepresentableBy f).homEquiv ψ := by
   apply Multiplicative.ofAdd.injective
   rw [ofAdd_add, ← picardSchemeMulRepresentableBy_homEquiv',
-    ← picardSchemeMulRepresentableBy_homEquiv', ← picardSchemeMulRepresentableBy_homEquiv',
-    picardScheme_mul_eq, Functor.RepresentableBy.homEquiv'_comp, Equiv.apply_symm_apply, map_mul,
-    ← Functor.RepresentableBy.homEquiv'_comp, ← Functor.RepresentableBy.homEquiv'_comp, lift_fst,
-    lift_snd]
-  -- The two products differ only in how the carrier of `Multiplicative` of the sections
-  -- over `T` is written.
-  rfl
+    ← picardSchemeMulRepresentableBy_homEquiv', ← picardSchemeMulRepresentableBy_homEquiv']
+  exact Functor.RepresentableBy.homEquiv'_mul
+    (F := (((relativePicardFppfSheaf f).obj ⋙ AddCommGrpCat.toCommGrp) ⋙
+      forget₂ CommGrpCat GrpCat) ⋙ forget₂ GrpCat MonCat)
+    (picardSchemeMulRepresentableBy f) φ ψ
 
 /-- The unit section of the Picard scheme corresponds to the trivial class. -/
 theorem picardSchemeRepresentableBy_homEquiv_one [HasPicardScheme f] (T : Over S) :
@@ -252,8 +250,8 @@ relative Picard fppf sheaf of the base change `S' ×_S X ⟶ S'`: a morphism `T 
 def picardSchemeBaseChangeRepresentableBy [HasPicardScheme f] :
     ((relativePicardFppfSheaf (pullback.fst g f)).obj ⋙ forget AddCommGrpCat).RepresentableBy
       ((Over.pullback g).obj (picardScheme f)) :=
-  ((Over.mapPullbackAdj g).representableByComp (picardSchemeRepresentableBy f)).ofIso
-    (relativePicardFppfSheafTypeBaseChangeIso f g).symm
+  (Over.mapPullbackAdj g).representableByCompOfTypeIso
+    (relativePicardFppfSheafTypeBaseChangeIso f g) (picardSchemeRepresentableBy f)
 
 /-- The base-change representation sends a point to the inverse Picard comparison of the
 class of its adjoint point. -/
@@ -264,8 +262,7 @@ theorem picardSchemeBaseChangeRepresentableBy_homEquiv_apply [HasPicardScheme f]
       (relativePicardFppfSheafBaseChangeIso f g).inv.hom.app (op T)
         ((picardSchemeRepresentableBy f).homEquiv
           (((Over.mapPullbackAdj g).homEquiv T (picardScheme f)).symm ψ)) := by
-  rw [picardSchemeBaseChangeRepresentableBy, Functor.RepresentableBy.ofIso_homEquiv_apply,
-    Adjunction.representableByComp_homEquiv_apply, Iso.symm_hom,
+  rw [picardSchemeBaseChangeRepresentableBy, Adjunction.representableByCompOfTypeIso_homEquiv_apply,
     relativePicardFppfSheafTypeBaseChangeIso_inv_app]
 
 /-- **Base change of the Picard scheme.** If `f` has a Picard scheme, so does its base change
@@ -278,7 +275,9 @@ instance instHasPicardSchemeFstPullback [HasPicardScheme f] :
 `g : S' ⟶ S`, the Picard scheme of `S' ×_S X ⟶ S'` is `picardScheme f ×_S S'`. -/
 def picardSchemeBaseChangeIso [HasPicardScheme f] :
     picardScheme (pullback.fst g f) ≅ (Over.pullback g).obj (picardScheme f) :=
-  (picardSchemeIsoOfRepresentableBy _ (picardSchemeBaseChangeRepresentableBy f g)).symm
+  (Over.mapPullbackAdj g).representableByCompIsoOfTypeIso
+    (relativePicardFppfSheafTypeBaseChangeIso f g) (picardSchemeRepresentableBy f)
+    (picardSchemeRepresentableBy (pullback.fst g f))
 
 /-- The isomorphism `picardSchemeBaseChangeIso f g` is compatible with the representations of
 the relative Picard fppf sheaf of the base change. -/
@@ -286,8 +285,10 @@ theorem picardSchemeRepresentableBy_homEquiv_comp_baseChangeIso_inv [HasPicardSc
     {T : Over S'} (ψ : T ⟶ (Over.pullback g).obj (picardScheme f)) :
     (picardSchemeRepresentableBy (pullback.fst g f)).homEquiv
         (ψ ≫ (picardSchemeBaseChangeIso f g).inv) =
-      (picardSchemeBaseChangeRepresentableBy f g).homEquiv ψ :=
-  picardSchemeRepresentableBy_homEquiv_comp_isoOfRepresentableBy_hom _ _ ψ
+      (picardSchemeBaseChangeRepresentableBy f g).homEquiv ψ := by
+  rw [picardSchemeBaseChangeIso, Adjunction.homEquiv_comp_representableByCompIsoOfTypeIso_inv,
+    relativePicardFppfSheafTypeBaseChangeIso_inv_app,
+    picardSchemeBaseChangeRepresentableBy_homEquiv_apply]
 
 /-- Applying the Picard comparison to a base-changed point is the class of its adjoint point. -/
 @[simp↓]
@@ -299,8 +300,8 @@ theorem relativePicardFppfSheafBaseChangeIso_hom_app_homEquiv_comp_baseChangeIso
         (ψ ≫ (picardSchemeBaseChangeIso f g).inv)) =
       (picardSchemeRepresentableBy f).homEquiv
         (((Over.mapPullbackAdj g).homEquiv T (picardScheme f)).symm ψ) := by
-  rw [picardSchemeRepresentableBy_homEquiv_comp_baseChangeIso_inv,
-    picardSchemeBaseChangeRepresentableBy_homEquiv_apply]
+  rw [picardSchemeBaseChangeIso, Adjunction.homEquiv_comp_representableByCompIsoOfTypeIso_inv,
+    relativePicardFppfSheafTypeBaseChangeIso_inv_app]
   have h := Iso.inv_hom_id_app_apply
     ((sheafToPresheaf (Scheme.fppfTopology.over S') AddCommGrpCat.{u + 1}).mapIso
       (relativePicardFppfSheafBaseChangeIso f g)) (op T)

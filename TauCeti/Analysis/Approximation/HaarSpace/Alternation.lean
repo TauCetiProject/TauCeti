@@ -8,9 +8,8 @@ module
 public import TauCeti.Analysis.Approximation.HaarSpace.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import Mathlib.Topology.ContinuousMap.Compact
-import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Approximation.BestUniformApproximation
-import TauCeti.Analysis.Normed.Module.FiniteDimension.InfDist
+import TauCeti.Analysis.Approximation.ValleePoussin
 import TauCeti.Order.Interval.Finite
 import TauCeti.Topology.ContinuousMap.Compact
 import TauCeti.Topology.Order.IntermediateValue
@@ -31,15 +30,14 @@ Let `V` be a Haar space of dimension `n + 1` on a nondegenerate interval `[a, b]
 * `TauCeti.norm_sub_eq_infDist_iff_equioscillates`, **the alternation theorem**: for `a < b`,
   `v ∈ V` is a best uniform approximation of `f` iff `f - v` equioscillates between `n + 2`
   extreme points.
-* `TauCeti.existsUnique_norm_sub_eq_infDist_of_isHaarSpace`: for `a < b`, `f` has exactly one
-  best uniform approximation from `V`.
 
 The sufficiency of equioscillation is de la Vallée Poussin's bound. Its necessity combines the
 characterization of best approximation by at most `n + 2` extremal points with positive weights
 (`TauCeti.norm_sub_eq_infDist_iff_exists_sum_mul_eq_zero`) with the zero count of a Haar space:
 the weighted relation forces exactly `n + 2` points, and an element of `V` vanishing at all of
-them but two neighbours shows that the error has opposite signs at those neighbours. Uniqueness
-follows by averaging two best approximations.
+them but two neighbours shows that the error has opposite signs at those neighbours.
+Uniqueness of the best approximation holds on every compact space
+(`TauCeti.IsHaarSpace.existsUnique_norm_sub_eq_infDist`).
 
 For the polynomials of degree at most `n` these are de la Vallée Poussin's bound and Chebyshev's
 alternation theorem.
@@ -72,6 +70,19 @@ theorem equioscillates_iff {g : C(Icc a b, ℝ)} {k : ℕ} :
     Equioscillates g k ↔ ∃ x : Fin k → Icc a b, StrictMono x ∧ ∃ σ : ℝ, (σ = 1 ∨ σ = -1) ∧
       ∀ i, g (x i) = σ * (-1) ^ (i : ℕ) * ‖g‖ :=
   Iff.rfl
+
+/-- If `|g| ≤ E` on `[a, b]` and `g` takes the values `±E` with alternating signs at `k + 1`
+strictly increasing points, then `‖g‖ = E` and `g` equioscillates between `k + 1` extreme points. -/
+theorem norm_eq_and_equioscillates_of_forall_abs_le {g : C(Icc a b, ℝ)} {k : ℕ} {E : ℝ}
+    (hE : ∀ t, |g t| ≤ E) {x : Fin (k + 1) → Icc a b} (hx : StrictMono x)
+    {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) (halt : ∀ i, g (x i) = σ * (-1) ^ (i : ℕ) * E) :
+    ‖g‖ = E ∧ Equioscillates g (k + 1) := by
+  have hE₀ := (abs_nonneg _).trans (hE (x 0))
+  have hnorm : ‖g‖ = E := by
+    refine le_antisymm ((g.norm_le hE₀).mpr fun t ↦ ?_) ?_
+    · simpa using hE t
+    · rcases hσ with rfl | rfl <;> simpa [halt, abs_of_nonneg hE₀] using g.abs_apply_le_norm (x 0)
+  exact ⟨hnorm, x, hx, σ, hσ, by rwa [hnorm]⟩
 
 /-- On a nondegenerate interval the zero function equioscillates between any number of extreme
 points. -/
@@ -138,34 +149,12 @@ theorem inf'_abs_le_infDist_of_isHaarSpace {n : ℕ} (V : Submodule ℝ C(Icc a 
     (x : Fin (n + 2) → Icc a b) (hx : StrictMono x)
     (hsign : ∀ i : Fin (n + 1), (f - v) (x i.castSucc) * (f - v) (x i.succ) < 0) :
     univ.inf' univ_nonempty (fun i ↦ |(f - v) (x i)|) ≤ infDist f (V : Set C(Icc a b, ℝ)) := by
-  by_contra! hlt
-  obtain ⟨w, hw, hfw⟩ := (infDist_lt_iff ⟨0, V.zero_mem⟩).1 hlt
-  rw [dist_eq_norm] at hfw
-  -- `w - v = (f - v) - (f - w)` has the sign of `f - v` at every `xᵢ`, as `‖f - w‖` is smaller.
-  have hpos (i : Fin (n + 2)) : 0 < (w - v) (x i) * (f - v) (x i) := by
-    have h1 : |(f - w) (x i)| < |(f - v) (x i)| :=
-      ((f - w).abs_apply_le_norm (x i)).trans_lt (hfw.trans_le (inf'_le _ (mem_univ i)))
-    have h2 : (w - v) (x i) = (f - v) (x i) - (f - w) (x i) := by simp
-    rw [h2, mul_comm]
-    exact mul_sub_pos_of_abs_lt h1
-  -- Hence `w - v` changes sign, and vanishes, strictly between consecutive points `xᵢ`.
-  have hzero (i : Fin (n + 1)) :
-      ∃ z, x i.castSucc < z ∧ z < x i.succ ∧ (w - v) z = 0 := by
-    have hneg : (w - v) (x i.castSucc) * (w - v) (x i.succ) < 0 := by
-      have := mul_pos (hpos i.castSucc) (hpos i.succ)
-      nlinarith [hsign i]
-    obtain ⟨z, ⟨hz₁, hz₂⟩, hz⟩ := (w - v).continuous.exists_mem_Icc_eq_zero_of_mul_nonpos
-      (hx.monotone (Fin.castSucc_le_succ i)) hneg.le
-    refine ⟨z, hz₁.lt_of_ne ?_, hz₂.lt_of_ne ?_, hz⟩ <;> rintro rfl
-    · exact (hpos i.castSucc).ne' (by rw [hz, zero_mul])
-    · exact (hpos i.succ).ne' (by rw [hz, zero_mul])
-  choose z hz₁ hz₂ hz using hzero
-  have hzmono : StrictMono z := fun i j hij ↦
-    (hz₂ i).trans_le ((hx.monotone (Fin.succ_le_castSucc_iff.2 hij)).trans (hz₁ j).le)
-  have hwv := hV.eq_zero_of_card_le (s := univ.image z)
-    (by rw [card_image_of_injective _ hzmono.injective, card_univ, Fintype.card_fin])
-    (V.sub_mem hw hv) (by simpa using hz)
-  simpa [hwv] using hpos 0
+  refine le_infDist_of_alternating ⟨0, V.zero_mem⟩ f (fun w hw z hz hwv ↦ ?_) x hx.monotone
+    (fun i ↦ (hsign i).le) fun i ↦ inf'_le _ (mem_univ i)
+  -- `w - v ∈ V` vanishes at the `n + 1` points `zᵢ`.
+  exact sub_eq_zero.1 <| hV.eq_zero_of_card_le (s := univ.image z)
+    (by rw [card_image_of_injective _ hz.injective, card_univ, Fintype.card_fin])
+    (V.sub_mem hw hv) (by simpa [sub_eq_zero] using hwv)
 
 /-- **Sufficiency of equioscillation.** If `V` is a Haar space of dimension `n + 1` on `[a, b]`,
 `v ∈ V`, and `f - v` equioscillates between `n + 2` extreme points, then `v` is a best uniform
@@ -256,16 +245,12 @@ theorem equioscillates_of_norm_sub_eq_infDist (hab : a < b) {n : ℕ}
     have := (hsc x hx).1
     rw [h0, abs_zero] at this
     exact he'.ne this
-  -- The weights sit on exactly `n + 2` points: on fewer, `V` would contain a function vanishing
-  -- at all of them but one.
+  -- The weights sit on exactly `n + 2` points: a Haar space of dimension `n + 1` satisfies no
+  -- nontrivial relation on fewer.
   have hs : s.card = n + 2 := by
-    refine le_antisymm (by omega) (not_lt.1 fun hlt ↦ ?_)
-    obtain ⟨w, hw, hwy⟩ := hV.exists_mem_forall_eq hx (s := s) (by omega)
-      fun x ↦ if x = x₀ then 1 else 0
-    have h0 := hsum w hw
-    rw [sum_eq_single_of_mem x₀ hx₀ fun x hx hxx₀ ↦ by simp [hwy x hx, hxx₀], hwy x₀ hx₀,
-      ite_eq_left rfl, mul_one] at h0
-    exact hne x₀ hx₀ ((mul_eq_zero.1 h0).resolve_left (hsc x₀ hx₀).2.ne')
+    refine le_antisymm (by omega) ?_
+    exact hV.lt_card_of_forall_sum_mul_eq_zero hx (a := fun x ↦ c x * (f - v) x) hx₀
+      (mul_ne_zero (hsc x₀ hx₀).2.ne' (hne x₀ hx₀)) hsum
   -- Listed in increasing order, neighbouring points of `s` carry opposite signs of `f - v`.
   set y := s.orderEmbOfFin hs
   have hy (k : Fin (n + 2)) : y k ∈ s := s.orderEmbOfFin_mem hs k
@@ -286,51 +271,5 @@ theorem norm_sub_eq_infDist_iff_equioscillates (hab : a < b) {n : ℕ}
     {v : C(Icc a b, ℝ)} (hv : v ∈ V) :
     ‖f - v‖ = infDist f (V : Set C(Icc a b, ℝ)) ↔ Equioscillates (f - v) (n + 2) :=
   ⟨equioscillates_of_norm_sub_eq_infDist hab hV hv, norm_sub_eq_infDist_of_equioscillates hV hv⟩
-
-/-- **Existence and uniqueness of best approximation from a Haar space.** If `V` is a Haar space
-of dimension `n + 1` on `[a, b]`, `a < b`, every `f ∈ C([a, b], ℝ)` has exactly one best uniform
-approximation from `V`. -/
-theorem existsUnique_norm_sub_eq_infDist_of_isHaarSpace (hab : a < b) {n : ℕ}
-    (V : Submodule ℝ C(Icc a b, ℝ)) (hV : IsHaarSpace V (n + 1)) (f : C(Icc a b, ℝ)) :
-    ∃! v : V, ‖f - (v : C(Icc a b, ℝ))‖ = infDist f (V : Set C(Icc a b, ℝ)) := by
-  obtain ⟨_, hx⟩ := Set.exists_strictMono_fin_Icc hab (n + 1)
-  have := hV.finiteDimensional hx.injective
-  obtain ⟨v, hv, hfv⟩ := V.exists_infDist_eq_dist_of_finiteDimensional f
-  rw [dist_eq_norm] at hfv
-  refine ⟨⟨v, hv⟩, hfv.symm, fun ⟨w, hw⟩ hfw ↦ Subtype.ext ?_⟩
-  set E := infDist f (V : Set C(Icc a b, ℝ))
-  -- The midpoint `u` of two best approximations is a best approximation.
-  set u := (2⁻¹ : ℝ) • (v + w)
-  have hu : u ∈ V := V.smul_mem _ (V.add_mem hv hw)
-  have hfu : ‖f - u‖ = E := by
-    refine le_antisymm ?_ ((infDist_le_dist_of_mem hu).trans_eq (dist_eq_norm f u))
-    calc ‖f - u‖ = ‖(2⁻¹ : ℝ) • ((f - v) + (f - w))‖ := by
-          congr 1
-          simp only [u, smul_add]
-          module
-      _ ≤ 2⁻¹ * (‖f - v‖ + ‖f - (w : C(Icc a b, ℝ))‖) := by
-          rw [norm_smul, Real.norm_of_nonneg (by norm_num)]
-          gcongr
-          exact norm_add_le _ _
-      _ = E := by rw [← hfv, hfw]; ring
-  -- At its `n + 2` extreme points, `|f - v|, |f - w| ≤ E` while their mean has absolute value `E`.
-  obtain ⟨x, hx, habs⟩ :=
-    (equioscillates_of_norm_sub_eq_infDist hab hV hu hfu).exists_abs_apply_eq_norm
-  have heq (i : Fin (n + 2)) : (w - v) (x i) = 0 := by
-    have h1 : |(f - v) (x i)| ≤ E := hfv ▸ (f - v).abs_apply_le_norm (x i)
-    have h2 : |(f - w) (x i)| ≤ E := hfw ▸ (f - w).abs_apply_le_norm (x i)
-    have h3 : |(f - u) (x i)| = E := by rw [habs, hfu]
-    have h4 : (f - u) (x i) = ((f - v) (x i) + (f - w) (x i)) / 2 := by
-      simp only [u, sub_apply, smul_apply, add_apply, smul_eq_mul]
-      ring
-    rw [h4] at h3
-    simp only [sub_apply] at h1 h2 h3 ⊢
-    rcases abs_le.1 h1 with ⟨h1, h1'⟩
-    rcases abs_le.1 h2 with ⟨h2, h2'⟩
-    rcases eq_or_eq_neg_of_abs_eq h3 with h3 | h3 <;> linarith
-  have hwv := hV.eq_zero_of_card_le (s := univ.image x)
-    (by rw [Finset.card_image_of_injective _ hx.injective, card_univ, Fintype.card_fin]; omega)
-    (V.sub_mem hw hv) (by simpa using heq)
-  exact sub_eq_zero.1 hwv
 
 end TauCeti

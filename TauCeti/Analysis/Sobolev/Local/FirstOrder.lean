@@ -40,7 +40,8 @@ sharpness checks live in `TauCeti.Analysis.Sobolev.Local.FirstOrder.Examples`.
   to `MemLpLoc p Ω` (`TauCeti.MemW1pLoc.memLpLoc_of_hasWeakFDerivOn`). Every member is locally
   integrable (`TauCeti.MemW1pLoc.locallyIntegrableOn`) and, on second-countable domains,
   almost-everywhere strongly measurable (`TauCeti.MemW1pLoc.aestronglyMeasurable_restrict`) for all
-  exponents `p : ℝ≥0∞`.
+  exponents `p : ℝ≥0∞`. A function with a weak derivative is in `MemW1pLoc 1 Ω`
+  (`TauCeti.HasWeakFDerivOn.memW1pLoc_one`).
 * **Restriction, monotonicity, and algebraic structure.** `MemW1pLoc` restricts to smaller open
   sets, depends only on almost-everywhere values on `Ω`, decreases in the exponent `p` when compact
   sets have finite measure, and is closed under addition, negation, subtraction, scalar
@@ -168,6 +169,14 @@ theorem MemW1pLoc.mono_exponent [IsFiniteMeasureOnCompacts μ]
     (hu : MemW1pLoc p Ω u μ) (hqp : q ≤ p) : MemW1pLoc q Ω u μ := by
   obtain ⟨hLp, Du, hDu, hDuLp⟩ := hu
   exact ⟨hLp.mono_exponent hqp, Du, hDu, hDuLp.mono_exponent hqp⟩
+
+/-- A function with a weak Fréchet derivative on `Ω` belongs to `MemW1pLoc 1 Ω`: local integrability
+of the function and of its derivative is part of `HasWeakFDerivOn`. -/
+theorem HasWeakFDerivOn.memW1pLoc_one [FiniteDimensional ℝ E] {Du : E → E →L[ℝ] F}
+    (hDu : HasWeakFDerivOn μ Ω u Du) : MemW1pLoc 1 Ω u μ :=
+  have hΩ : IsLocallyClosed (Ω : Set E) := Ω.isOpen.isLocallyClosed
+  ⟨(memLpLoc_one_iff_locallyIntegrableOn hΩ).2 hDu.locallyIntegrableOn, Du, hDu,
+    (memLpLoc_one_iff_locallyIntegrableOn hΩ).2 hDu.locallyIntegrableOn_deriv⟩
 
 /-! ### Algebraic and linear operations -/
 

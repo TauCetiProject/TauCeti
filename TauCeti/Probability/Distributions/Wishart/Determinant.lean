@@ -193,15 +193,17 @@ theorem integral_rpow_det_nonsingularWishartMeasure (hS : S.PosDef)
   rw [hprod, mul_comm q]
   ring
 
-/-- In dimension zero every real power of the determinant is the constant one under every valid
-nonsingular Wishart law. -/
+/-- In dimension zero every real power of the determinant is the constant one, hence integrable
+under every nonsingular Wishart law. In the junk case `n ≤ -1` the law is the zero measure. -/
 theorem integrable_rpow_det_nonsingularWishartMeasure_zero
-    (S : Matrix (Fin 0) (Fin 0) ℝ) (hn : -1 < n) (q : ℝ) :
+    (S : Matrix (Fin 0) (Fin 0) ℝ) (n q : ℝ) :
     Integrable
       (fun A : selfAdjoint.submodule ℝ (Matrix (Fin 0) (Fin 0) ℝ) ↦
         (A : Matrix (Fin 0) (Fin 0) ℝ).det ^ q)
       (nonsingularWishartMeasure n S) := by
-  simp [nonsingularWishartMeasure_zero hn S]
+  obtain hn | hn := lt_or_ge (-1) n
+  · simp [nonsingularWishartMeasure_zero hn S]
+  · simp [nonsingularWishartMeasure_of_le S (by simpa using hn)]
 
 /-- In dimension zero every real-power determinant moment is one. -/
 theorem integral_rpow_det_nonsingularWishartMeasure_zero

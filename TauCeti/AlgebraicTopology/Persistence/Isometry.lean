@@ -7,18 +7,22 @@ module
 
 public import TauCeti.AlgebraicTopology.Persistence.Bottleneck
 public import TauCeti.AlgebraicTopology.Persistence.Interleaving
+import TauCeti.AlgebraicTopology.Persistence.Decomposition
+import TauCeti.AlgebraicTopology.Persistence.ImageModule
 import TauCeti.Basic.PEquiv
+import Mathlib.LinearAlgebra.Dimension.DivisionRing
 
 /-!
-# The interleaving distance of decomposable modules is at most the bottleneck distance
+# The interleaving distance is at most the bottleneck distance
 
 The isometry theorem of persistence (Chazal–de Silva–Glisse–Oudot, *The Structure and Stability of
 Persistence Modules*, Thm 5.14; Oudot, *Persistence Theory*, Thm 3.1) identifies the interleaving
 distance of two `q`-tame persistence modules over a field with the bottleneck distance of their
-diagrams. This file proves the inequality `d_I ≤ d_B` for `q`-tame modules that have interval
-decompositions (Chazal–de Silva–Glisse–Oudot, Thm 5.11), over any coefficient ring with the strong
-rank condition (`[StrongRankCondition R]`), as the results on decompositions in
-`TauCeti.AlgebraicTopology.Persistence.Diagram` assume; fields are the usual setting.
+diagrams. This file proves the inequality `d_I ≤ d_B`: first for `q`-tame modules that have
+interval decompositions (Chazal–de Silva–Glisse–Oudot, Thm 5.11), over any coefficient ring with
+the strong rank condition (`[StrongRankCondition R]`), as the results on decompositions in
+`TauCeti.AlgebraicTopology.Persistence.Diagram` assume; then for all `q`-tame modules over a field
+(Chazal–de Silva–Glisse–Oudot, Thm 5.14, the inequality `d_I ≤ d_B`).
 
 The argument works bar by bar. Two interval modules whose lower endpoints and whose upper endpoints
 are less than `ε` apart are `ε`-interleaved by partial identities, and an interval module whose
@@ -34,6 +38,12 @@ The margin is needed: the interval module of `[0, 1]` is not `1/2`-interleaved w
 the point `(0, 1)` of its diagram is at distance `1/2` from the diagonal; only the infimum over
 `ε` gives `d_I ≤ d_B`.
 
+A `q`-tame module over a field need not decompose. For every `δ > 0` it is `δ`-interleaved with
+its image module `t ↦ Im(V_{t-δ} → V_t)`, which is pointwise finite-dimensional, hence decomposes
+by Crawley-Boevey's theorem, and whose diagram is within `δ` of that of `V` in bottleneck distance
+(`TauCeti.AlgebraicTopology.Persistence.ImageModule`). The triangle inequalities for both distances
+then give `d_I ≤ d_B + 4δ`, and `δ` is arbitrary.
+
 ## Main results
 
 * `TauCeti.isInterleaved_intervalModule_of_edist_lt`: interval modules whose lower endpoints and
@@ -46,6 +56,8 @@ the point `(0, 1)` of its diagram is at distance `1/2` from the diagonal; only t
 * `TauCeti.IntervalDecomposition.interleavingDist_le_bottleneckDist`: **over a ring with the
   strong rank condition, the interleaving distance of two `q`-tame modules with interval
   decompositions is at most the bottleneck distance of their diagrams.**
+* `TauCeti.IsQTame.interleavingDist_le_bottleneckDist`: **over a field, the interleaving distance
+  of two `q`-tame modules is at most the bottleneck distance of their diagrams.**
 -/
 
 public section
@@ -176,5 +188,55 @@ theorem interleavingDist_le_bottleneckDist (D : IntervalDecomposition R V)
     D.isInterleaved_of_cost_lt D' hV hW hM
 
 end IntervalDecomposition
+
+/-- **The interleaving distance is at most the bottleneck distance** for `q`-tame modules over a
+field (Chazal–de Silva–Glisse–Oudot, *The Structure and Stability of Persistence Modules*,
+Thm 5.14, the inequality `d_I ≤ d_B`). -/
+theorem IsQTame.interleavingDist_le_bottleneckDist {K : Type} [Field K] {V W : PersistenceModule K}
+    (hV : IsQTame V) (hW : IsQTame W) :
+    interleavingDist V W ≤ bottleneckDist (rankDiagram V) (rankDiagram W) := by
+  refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
+  -- approximate both modules by their image modules at the scale `δ = ε / 4`, which decompose
+  set δ : ℝ≥0 := ε / 4
+  have hδ : 0 < δ := by positivity
+  have hε : ((ε : ℝ≥0) : ℝ≥0∞) = δ + δ + δ + δ := by
+    rw [← ENNReal.coe_add, ← ENNReal.coe_add, ← ENNReal.coe_add]
+    congr 1
+    simp only [δ]
+    ring
+  have hV' := hV.isPFD_imageModule hδ
+  have hW' := hW.isPFD_imageModule hδ
+  obtain ⟨D⟩ := exists_intervalDecomposition_of_isPFD _ hV'
+  obtain ⟨D'⟩ := exists_intervalDecomposition_of_isPFD _ hW'
+  have hB : bottleneckDist (rankDiagram (imageModule V δ)) (rankDiagram (imageModule W δ)) ≤
+      δ + bottleneckDist (rankDiagram V) (rankDiagram W) + δ :=
+    calc _ ≤ bottleneckDist (rankDiagram (imageModule V δ)) (rankDiagram V) +
+          bottleneckDist (rankDiagram V) (rankDiagram (imageModule W δ)) :=
+          bottleneckDist_triangle _ _ _
+      _ ≤ δ + (bottleneckDist (rankDiagram V) (rankDiagram W) +
+          bottleneckDist (rankDiagram W) (rankDiagram (imageModule W δ))) := by
+          gcongr
+          · rw [bottleneckDist_comm]
+            exact bottleneckDist_rankDiagram_imageModule_le hV δ
+          · exact bottleneckDist_triangle _ _ _
+      _ ≤ δ + bottleneckDist (rankDiagram V) (rankDiagram W) + δ := by
+          rw [← add_assoc]
+          gcongr
+          exact bottleneckDist_rankDiagram_imageModule_le hW δ
+  calc interleavingDist V W
+      ≤ interleavingDist V (imageModule V δ) +
+          (interleavingDist (imageModule V δ) (imageModule W δ) +
+            interleavingDist (imageModule W δ) W) :=
+        (interleavingDist_triangle _ _ _).trans
+          (add_le_add le_rfl (interleavingDist_triangle _ _ _))
+    _ ≤ δ + ((δ + bottleneckDist (rankDiagram V) (rankDiagram W) + δ) + δ) := by
+        gcongr
+        · rw [interleavingDist_comm]
+          exact interleavingDist_imageModule_le V δ
+        · exact (D.interleavingDist_le_bottleneckDist D' hV'.isQTame hW'.isQTame).trans hB
+        · exact interleavingDist_imageModule_le W δ
+    _ = bottleneckDist (rankDiagram V) (rankDiagram W) + ε := by
+        rw [hε]
+        ring
 
 end TauCeti

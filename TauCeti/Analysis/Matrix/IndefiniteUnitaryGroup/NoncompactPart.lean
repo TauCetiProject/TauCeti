@@ -41,6 +41,8 @@ a bound on `a * ‖diagonal v * (A - 1)‖ ^ 2 + 2 * re (trace (diagonal w * (A 
   `‖A‖ ^ 2 = Fintype.card n + 2 * ‖noncompactPart ε A‖ ^ 2`.
 * `Matrix.one_add_frobenius_norm_noncompactPart_sq_le_norm_det_compactPart_sq`:
   `1 + ‖noncompactPart ε A‖ ^ 2 ≤ ‖det (compactPart ε A)‖ ^ 2`.
+* `Matrix.det_compactPart_ne_zero`: `det (compactPart ε A) ≠ 0` for `A` preserving
+  `diagonal (fun i ↦ (ε i : 𝕜))`.
 * `TauCeti.two_mul_re_sub_one_apply_of_conjTranspose_mul_mul_eq`:
   `2 * re ((A - 1) i i) = 2 * ∑ j, ‖noncompactPart ε A i j‖ ^ 2 - ∑ j, ‖(A - 1) i j‖ ^ 2`.
 * `TauCeti.frobenius_norm_sub_one_sq_of_conjTranspose_mul_mul_eq`:
@@ -113,6 +115,20 @@ theorem one_add_frobenius_norm_noncompactPart_sq_le_norm_det_compactPart_sq {n �
   rwa [re_trace_conjTranspose_mul_self,
     ← conjTranspose_compactPart_mul_compactPart_of_conjTranspose_mul_diagonal_mul_eq ε hA,
     det_conjTranspose_mul_self, RCLike.ofReal_re] at h
+
+/-- **The compact part of a form-preserving matrix is invertible.** If `A` preserves the
+Hermitian form `diagonal (fun i ↦ (ε i : 𝕜))`, then
+`1 + ‖noncompactPart ε A‖ ^ 2 ≤ ‖(compactPart ε A).det‖ ^ 2`
+(`Matrix.one_add_frobenius_norm_noncompactPart_sq_le_norm_det_compactPart_sq`), so
+`(compactPart ε A).det ≠ 0`. -/
+theorem det_compactPart_ne_zero {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
+    {ε : n → ℤˣ} {A : Matrix n n 𝕜}
+    (hA : Aᴴ * diagonal (fun i ↦ (ε i : 𝕜)) * A = diagonal (fun i ↦ (ε i : 𝕜))) :
+    (compactPart ε A).det ≠ 0 := by
+  intro h
+  have hle := one_add_frobenius_norm_noncompactPart_sq_le_norm_det_compactPart_sq hA
+  rw [h, norm_zero, zero_pow two_ne_zero] at hle
+  exact not_lt.2 hle (add_pos_of_pos_of_nonneg zero_lt_one (sq_nonneg _))
 
 end Matrix
 

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Category
-public import TauCeti.Topology.VectorBundle.Section
+public import TauCeti.Topology.VectorBundle.Section.Basic
+public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+public import Mathlib.Topology.ContinuousMap.Algebra
 
 import TauCeti.Topology.VectorBundle.Smul
 
@@ -24,6 +26,9 @@ into a reconstructed total space to maps into its native vector-bundle cores on 
 clopen rank strata. Fibrewise arithmetic is continuous by this criterion and the
 native bundle trivializations. Evaluation at any base point is an additive
 functor to `ModuleCat`.
+
+Continuous scalar functions act on bundle maps by pointwise multiplication, and composition is
+bilinear over them, so the category is linear over the ring `C(X, 𝕜)`.
 -/
 
 public section
@@ -127,6 +132,10 @@ instance : Preadditive (FiniteRankAtlas 𝕜 X) where
 @[simp] theorem fiberMap_zsmul (n : ℤ) (f : A ⟶ D) (x : X) :
     (n • f).fiberMap x = n • f.fiberMap x := (rfl)
 
+@[simp] theorem fiberMap_sum {J : Type*} (s : Finset J) (f : J → (A ⟶ D)) (x : X) :
+    (∑ j ∈ s, f j).fiberMap x = ∑ j ∈ s, (f j).fiberMap x :=
+  map_sum (AddMonoidHom.mk' (fun g : A ⟶ D ↦ g.fiberMap x) fun f g ↦ fiberMap_add f g x) f s
+
 @[simp] theorem fiberCLM_zero (x : X) :
     Hom.fiberCLM (0 : A ⟶ D) x = 0 := by
   ext; simp
@@ -150,6 +159,35 @@ instance : Preadditive (FiniteRankAtlas 𝕜 X) where
 @[simp] theorem fiberCLM_zsmul (n : ℤ) (f : A ⟶ D) (x : X) :
     Hom.fiberCLM (n • f) x = n • f.fiberCLM x := by
   ext; simp
+
+@[simp] theorem fiberCLM_sum {J : Type*} (s : Finset J) (f : J → (A ⟶ D)) (x : X) :
+    Hom.fiberCLM (∑ j ∈ s, f j) x = ∑ j ∈ s, (f j).fiberCLM x :=
+  map_sum (AddMonoidHom.mk' (fun g : A ⟶ D ↦ g.fiberCLM x) fun f g ↦ fiberCLM_add f g x) f s
+
+/-- The continuous scalar functions on the base act on bundle morphisms by pointwise
+multiplication. -/
+instance : Module C(X, 𝕜) (A ⟶ D) where
+  smul c f := ⟨fun x ↦ c x • f.fiberMap x,
+    D.continuous_smul (c.continuous.comp A.continuous_proj) f.continuous_totalSpaceMap⟩
+  one_smul _ := hom_ext fun _ ↦ one_smul 𝕜 _
+  mul_smul _ _ _ := hom_ext fun _ ↦ mul_smul _ _ _
+  smul_zero _ := hom_ext fun _ ↦ smul_zero _
+  smul_add _ _ _ := hom_ext fun _ ↦ smul_add _ _ _
+  add_smul _ _ _ := hom_ext fun _ ↦ add_smul _ _ _
+  zero_smul _ := hom_ext fun _ ↦ zero_smul 𝕜 _
+
+@[simp] theorem fiberMap_smul (c : C(X, 𝕜)) (f : A ⟶ D) (x : X) :
+    (c • f).fiberMap x = c x • f.fiberMap x := (rfl)
+
+@[simp] theorem fiberCLM_smul (c : C(X, 𝕜)) (f : A ⟶ D) (x : X) :
+    Hom.fiberCLM (c • f) x = c x • f.fiberCLM x := by
+  ext; simp
+
+/-- Composition of bundle morphisms is bilinear over the continuous scalar functions on the
+base. -/
+instance : Linear C(X, 𝕜) (FiniteRankAtlas 𝕜 X) where
+  smul_comp _ _ _ c f g := hom_ext fun x ↦ LinearMap.comp_smul (g.fiberMap x) (c x) (f.fiberMap x)
+  comp_smul _ _ _ f c g := hom_ext fun x ↦ LinearMap.smul_comp (c x) (g.fiberMap x) (f.fiberMap x)
 
 /-- Evaluation on a fibre preserves the addition of bundle morphisms. -/
 instance (x : X) : (fiberFunctor (𝕜 := 𝕜) x).Additive where

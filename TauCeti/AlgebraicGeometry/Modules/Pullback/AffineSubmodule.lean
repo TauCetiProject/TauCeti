@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.AffineSubmodule
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Affine.Submodule
 
+import Mathlib.CategoryTheory.Abelian.DiagramLemmas.Four
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.OpensBasis
 import TauCeti.Algebra.Homology.ShortComplex.Exact
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
+import TauCeti.AlgebraicGeometry.Modules.Pullback.RightExact
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.LinearAlgebra.Span.Basic
 
@@ -30,13 +32,18 @@ exactly when it is the affine range of `g^* N ⟶ M'` (`IsPullbackAlong.iff_affi
 
 When `φ` is an isomorphism this gives `g^* (M / N) ≅ M' / N'`, compatibly with the projections
 from `g^* M` and `M'` (`IsPullbackAlong.quotientIso`). No flatness is needed, since pullback is
-right exact. The map `g^* N ⟶ N'` (`IsPullbackAlong.sheafHom`) is always an epimorphism, and is
-an isomorphism when `g^* N ⟶ g^* M ⟶ M'` is a monomorphism.
+right exact. Conversely, if the quotients correspond under pullback, then so do the submodules
+(`IsPullbackAlong.of_ker_appₗ_eq`). The map `g^* N ⟶ N'` (`IsPullbackAlong.sheafHom`) is always
+an epimorphism, and is an isomorphism when `g^* N ⟶ g^* M ⟶ M'` is a monomorphism.
 
 For nested submodules `U ≤ V` of `M` it follows that `g^* (V / U) ≅ V' / U'`, compatibly with
 the projections from `g^* V` and `V'` (`IsPullbackAlong.subquotientIso`). Here only
 `g^* V ⟶ g^* M ⟶ M'` has to be a monomorphism. When `φ` is an isomorphism this holds for example
 if `g` is flat, or if `M / V` is finite locally free.
+
+On sections over affine opens, the map `g^* N ⟶ N'` and the isomorphism `g^* (V / U) ≅ V' / U'` are
+induced by `s ↦ φ (g^* s)` (`IsPullbackAlong.sheafHom_app_pullbackSectionsLE` and
+`IsPullbackAlong.subquotientIso_hom_app_pullbackSectionsLE`).
 
 Allowing `φ` to be any isomorphism lets these comparisons compose. If `M'` is `g^* M` and `M''`
 is `(f ≫ g)^* M`, then the second comparison is along the canonical isomorphism
@@ -141,6 +148,33 @@ theorem of_epi (e : (pullback g).obj D.sheaf ⟶ D'.sheaf) [Epi e]
     (he : e ≫ D'.ι = (pullback g).map D.ι ≫ φ) : IsPullbackAlong φ D D' :=
   of_epi_comp_eq (p := 𝟙 _) ((Category.id_comp _).trans he.symm) D'.ι_π D'.exact_ι_π
 
+/-- Let `p : M ⟶ Q` be an epimorphism with kernel `N`, and let `p' : M' ⟶ Q'` have kernel `N'`. If
+an epimorphism `φ : g^* M ⟶ M'` and a monomorphism `g^* Q ⟶ Q'`, for example an isomorphism, are
+compatible with `p` and `p'`, then `N'` is the pullback of `N`. -/
+theorem of_ker_appₗ_eq {Q : X.Modules} {Q' : Y.Modules} {p : M ⟶ Q} {p' : M' ⟶ Q'}
+    [Epi p] [Epi φ]
+    (hD : ∀ A : X.affineOpens, LinearMap.ker (p.appₗ A) = D.submodule A)
+    (hD' : ∀ B : Y.affineOpens, LinearMap.ker (p'.appₗ B) = D'.submodule B)
+    (e : (pullback g).obj Q ⟶ Q') [Mono e] (h : (pullback g).map p ≫ e = φ ≫ p') :
+    IsPullbackAlong φ D D' := by
+  have hp : D.ι ≫ p = 0 := (D.ι_comp_eq_zero_iff p).mpr fun A ↦ (hD A).ge
+  have hp' : D'.ι ≫ p' = 0 := (D'.ι_comp_eq_zero_iff p').mpr fun B ↦ (hD' B).ge
+  have hN := D.exact_ι_of_ker_appₗ_eq hp hD
+  have hN' := D'.exact_ι_of_ker_appₗ_eq hp' hD'
+  have hz : ((pullback g).map D.ι ≫ φ) ≫ p' = 0 := by
+    rw [Category.assoc, ← h, ← Functor.map_comp_assoc, hp, Functor.map_zero, zero_comp]
+  -- Pullback is right exact, so `φ` and `e` give a map of exact sequences. Its first component
+  -- `g^* N ⟶ N'` is an epimorphism by the four lemma.
+  let ψ : (ShortComplex.mk D.ι p hp).map (pullback g) ⟶ ShortComplex.mk D'.ι p' hp' :=
+    { τ₁ := hN'.lift _ hz
+      τ₂ := φ
+      τ₃ := e
+      comm₁₂ := hN'.lift_f _ hz
+      comm₂₃ := h.symm }
+  have : Epi (hN'.lift _ hz) := ShortComplex.epi_of_mono_of_epi_of_mono ψ
+    (exact_map_pullback g hN) (inferInstanceAs (Mono D'.ι)) ‹Epi φ› ‹Mono e›
+  exact of_epi _ (hN'.lift_f _ hz)
+
 variable (H : IsPullbackAlong φ D D') (HU : IsPullbackAlong φ U U')
   (HV : IsPullbackAlong φ V V')
 
@@ -162,6 +196,17 @@ instance epi_sheafHom : Epi H.sheafHom :=
 instance isIso_sheafHom [Mono ((pullback g).map D.ι ≫ φ)] : IsIso H.sheafHom :=
   have := mono_of_mono_fac H.sheafHom_ι
   isIso_of_mono_of_epi _
+
+/-- On sections over affine opens `B ≤ g⁻¹ A`, `sheafHom` sends the pullback of a section `s` of
+`D` to the section `s'` of `D'` that is the image of the pullback of `s` under `φ`. -/
+theorem sheafHom_app_pullbackSectionsLE {A : X.affineOpens} {B : Y.affineOpens}
+    (hB : B.val ≤ g ⁻¹ᵁ A.val) (s : D.submodule A) (s' : D'.submodule B)
+    (hs : φ.app B (g.pullbackSectionsLE M A B hB s) = s') :
+    H.sheafHom.app B (g.pullbackSectionsLE D.sheaf A B hB ((D.sectionsEquiv A).symm s)) =
+      (D'.sectionsEquiv B).symm s' := by
+  apply D'.ι_app_injective B
+  rw [ι_app_sectionsEquiv_symm_apply, ← hs, ← Hom.comp_app_apply, H.sheafHom_ι]
+  rw [Hom.comp_app_apply, Scheme.Hom.pullbackSectionsLE_naturality, ι_app_sectionsEquiv_symm_apply]
 
 /-- `N'` is the pullback of `N` exactly when it is the affine range of `g^* N ⟶ g^* M ⟶ M'`. -/
 theorem iff_affineRange_eq :
@@ -259,6 +304,20 @@ theorem map_π_subquotientIso_hom :
     (pullback g).map (U.submoduleOf V).π ≫ (HU.subquotientIso HV h).hom =
       HV.sheafHom ≫ (U'.submoduleOf V').π :=
   (HU.submoduleOf HV h).map_π_quotientIso_hom
+
+/-- Let `U ≤ V` be nested submodules of `M` such that `g^* V ⟶ g^* M ⟶ M'` is a monomorphism. On
+sections over affine opens `B ≤ g⁻¹ A`, the isomorphism `g^* (V / U) ≅ V' / U'` sends the pullback
+of the class of a section `s` of `V` to the class of the image `s'` of the pullback of `s`
+under `φ`. -/
+theorem subquotientIso_hom_app_pullbackSectionsLE {A : X.affineOpens} {B : Y.affineOpens}
+    (hB : B.val ≤ g ⁻¹ᵁ A.val) (s : V.submodule A) (s' : V'.submodule B)
+    (hs : φ.app B (g.pullbackSectionsLE M A B hB s) = s') :
+    (HU.subquotientIso HV h).hom.app B (g.pullbackSectionsLE (U.submoduleOf V).quotient A B hB
+        ((U.submoduleOf V).π.app A ((V.sectionsEquiv A).symm s))) =
+      (U'.submoduleOf V').π.app B ((V'.sectionsEquiv B).symm s') := by
+  rw [← Scheme.Hom.pullbackSectionsLE_naturality, ← Hom.comp_app_apply,
+    HU.map_π_subquotientIso_hom HV h]
+  rw [Hom.comp_app_apply, HV.sheafHom_app_pullbackSectionsLE hB s s' hs]
 
 end Subquotient
 

@@ -158,9 +158,6 @@ theorem invariantsBaseChangeMap_bijective_of_id_mem_range_norm_linHom {A : Type*
   obtain ⟨ψ, hψ⟩ := h
   -- The scalar extension of `ψ` is a norm decomposition of the identity of `A ⊗_k V`, and the
   -- scalar extension of the projection `N ∘ ψ` is the corresponding projection.
-  have hnorm : (baseChange A ρ).norm = ρ.norm.baseChange A := by
-    simp only [Representation.norm, baseChange_apply]
-    exact (map_sum (LinearMap.baseChangeHom k A V V) _ _).symm
   have hψA : (linHom (baseChange A ρ) (baseChange A ρ)).norm (ψ.baseChange A) =
       LinearMap.id := by
     have hg (g : G) : linHom (baseChange A ρ) (baseChange A ρ) g (ψ.baseChange A) =
@@ -174,7 +171,7 @@ theorem invariantsBaseChangeMap_bijective_of_id_mem_range_norm_linHom {A : Type*
           exact (map_sum (LinearMap.baseChangeHom k A V V) _ _).symm
       _ = LinearMap.id := by rw [hψ, LinearMap.baseChange_id]
   have hA : LinearMap.IsProj (baseChange A ρ).invariants ((ρ.norm ∘ₗ ψ).baseChange A) := by
-    rw [LinearMap.baseChange_comp, ← hnorm]
+    rw [LinearMap.baseChange_comp, ← norm_baseChange]
     exact isProj_norm_comp hψA
   exact ρ.invariantsBaseChangeMap_bijective_of_isProj (isProj_norm_comp hψ) hA
 

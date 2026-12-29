@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.SpecialFunctions.Pow.ForwardDiff
 
 /-!
 # Partial sums asymptotic to a telescoping model
@@ -25,7 +29,16 @@ Telescoping also turns a bound on the increments of a convergent sequence into a
 convergence: if `v n → L` and `v (m + 1) - v m = O(m^{-(k + 1)})`, then `v n - L = O(n^{-k})`
 (`TauCeti.isBigO_sub_of_tendsto_of_isBigO_succ_sub`), since the terms `m^{-(k + 1)}` are dominated
 by those of the telescoping series `∑ (m^{-k} - (m + 1)^{-k})`
-(`TauCeti.inv_pow_succ_le_mul_inv_pow_sub_inv_pow`).
+(`TauCeti.inv_pow_succ_le_mul_inv_pow_sub_inv_pow`). Iterating this bounds solutions of a
+perturbed recursion: if `r n → 0` and `r (n + 1) = r n + O(n^{-2}) ‖r n‖ + O(n^{-(k + 1)})`, then
+`r n = O(n^{-k})` (`TauCeti.isBigO_inv_pow_of_tendsto_of_isBigO_succ_sub_sub`).
+
+The Stolz–Cesàro theorem also has a form for sequences tending to `0`: if `v → 0`, if the real
+sequence `w` is eventually nonincreasing, and if the increments of `v` are `o` of those of `w`,
+then `v = o(w)` (`Asymptotics.IsLittleO.of_succ_sub`). Comparison with `w n = n ^ (-p)` turns
+the exact order of the decrements of a sequence `v → 0` into that of the sequence: if
+`n ^ (p + 1) (v n - v (n + 1)) → C`, then `n ^ p v n → C / p`
+(`Filter.Tendsto.rpow_mul_of_sub_succ`).
 -/
 
 public section
@@ -126,5 +139,135 @@ theorem isBigO_sub_of_tendsto_of_isBigO_succ_sub {E : Type*} [NormedAddCommGroup
   rw [Real.norm_of_nonneg (by positivity)]
   refine le_of_tendsto (tendsto_const_nhds.sub hv).norm (eventually_atTop.2 ⟨n, fun M hM => ?_⟩)
   exact (htel hn hM).trans (by gcongr; simp)
+
+/-- **A rate of convergence for a perturbed recursion.** Suppose `r n → 0` and
+`r (n + 1) = r n + O(n^{-2}) ‖r n‖ + s n` with `s n = O(n^{-(k + 1)})`. Then `r n = O(n^{-k})`. -/
+theorem isBigO_inv_pow_of_tendsto_of_isBigO_succ_sub_sub {E : Type*} [NormedAddCommGroup E]
+    {r s : ℕ → E} (hr : Tendsto r atTop (𝓝 0)) {k : ℕ}
+    (h : (fun n => r (n + 1) - r n - s n) =O[atTop] fun n => ((n : ℝ) ^ 2)⁻¹ * ‖r n‖)
+    (hs : s =O[atTop] fun n => ((n : ℝ) ^ (k + 1))⁻¹) :
+    r =O[atTop] fun n => ((n : ℝ) ^ k)⁻¹ := by
+  -- Bootstrap: a bound `O(n^{-j})` for `j < k` improves to `O(n^{-(j + 1)})`.
+  suffices ∀ j ≤ k, r =O[atTop] fun n => ((n : ℝ) ^ j)⁻¹ from this k le_rfl
+  intro j hj
+  induction j with
+  | zero => simpa using hr.isBigO_one ℝ
+  | succ j ih =>
+    have h1 : (fun n : ℕ => ((n : ℝ) ^ 2)⁻¹ * ‖r n‖) =O[atTop] fun n => ((n : ℝ) ^ (j + 1 + 1))⁻¹ :=
+      ((isBigO_refl (fun n : ℕ => ((n : ℝ) ^ 2)⁻¹) atTop).mul (ih (by omega)).norm_left).congr_right
+        fun n => by rw [← mul_inv, ← pow_add, add_comm 2 j]
+    have h2 : (fun n : ℕ => ((n : ℝ) ^ (k + 1))⁻¹) =O[atTop]
+        fun n => ((n : ℝ) ^ (j + 1 + 1))⁻¹ := by
+      simpa only [Function.comp_def, inv_pow] using
+        (isBigO_pow_pow_nhds_zero_of_le (𝕜 := ℝ) (by omega : j + 1 + 1 ≤ k + 1)).comp_tendsto
+          tendsto_inv_atTop_nhds_zero_nat
+    have hinc := ((h.trans h1).add (hs.trans h2)).congr_left fun n => sub_add_cancel _ (s n)
+    simpa using isBigO_sub_of_tendsto_of_isBigO_succ_sub hr hinc
+
+/-- **Stolz–Cesàro for sequences tending to `0`.** Let `v` be a sequence in a seminormed group
+tending to `0`, and `w` an eventually nonincreasing real sequence. If
+`v (n + 1) - v n = o(w (n + 1) - w n)`, then `v = o(w)`. The case of interest is `w → 0`; otherwise
+`|w|` is eventually bounded below. -/
+theorem _root_.Asymptotics.IsLittleO.of_succ_sub {E : Type*} [SeminormedAddCommGroup E]
+    {v : ℕ → E} {w : ℕ → ℝ} (h : (fun n ↦ v (n + 1) - v n) =o[atTop] fun n ↦ w (n + 1) - w n)
+    (hv : Tendsto v atTop (𝓝 0)) (hanti : ∀ᶠ n in atTop, w (n + 1) ≤ w n) : v =o[atTop] w := by
+  obtain ⟨N₀, hN₀⟩ := eventually_atTop.1 hanti
+  have hanti' : Antitone fun n ↦ w (n + N₀) := antitone_nat_of_succ_le fun n ↦ by
+    simpa only [Nat.add_right_comm] using hN₀ (n + N₀) (Nat.le_add_left _ _)
+  rcases tendsto_atTop_of_antitone hanti' with hbot | ⟨l, hl⟩
+  · exact ((isLittleO_one_iff ℝ).2 hv).trans ((isLittleO_const_left_of_ne one_ne_zero).2
+      (tendsto_abs_atBot_atTop.comp ((tendsto_add_atTop_iff_nat N₀).1 hbot)))
+  replace hl := (tendsto_add_atTop_iff_nat N₀).1 hl
+  rcases eq_or_ne l 0 with rfl | hl0
+  swap
+  · exact ((isLittleO_one_iff ℝ).2 hv).trans_isBigO ((isBigO_const_const 1 hl0 atTop).trans
+      ((isEquivalent_const_iff_tendsto hl0).2 hl).symm.isBigO)
+  refine .of_bound fun ε hε ↦ ?_
+  obtain ⟨N, hN⟩ := eventually_atTop.1 ((h.bound hε).and hanti)
+  have htel {n : ℕ} (hn : N ≤ n) {M : ℕ} (hM : n ≤ M) : ‖v n - v M‖ ≤ ε * (w n - w M) := by
+    calc ‖v n - v M‖ ≤ ∑ i ∈ Ico n M, ε * -(w (i + 1) - w i) := by
+          rw [← dist_eq_norm]
+          refine dist_le_Ico_sum_of_dist_le hM fun {i} hi _ ↦ ?_
+          obtain ⟨hstep, hle⟩ := hN i (hn.trans hi)
+          rwa [Real.norm_of_nonpos (sub_nonpos.2 hle), ← dist_eq_norm, dist_comm] at hstep
+      _ = ε * (w n - w M) := by
+          rw [← mul_sum, sum_neg_distrib, sum_Ico_sub w hM, neg_sub]
+  filter_upwards [eventually_ge_atTop N] with n hn
+  have hlim : ‖v n‖ ≤ ε * w n := by
+    simpa using le_of_tendsto_of_tendsto (tendsto_const_nhds.sub hv).norm
+      ((tendsto_const_nhds.sub hl).const_mul ε)
+      (eventually_atTop.2 ⟨n, fun M hM ↦ htel hn hM⟩)
+  exact hlim.trans (by gcongr; exact Real.le_norm_self _)
+
+/-- If `n ^ (p + 1) (v n - v (n + 1)) → C` with `p ≠ 0`, then the increments of
+`v n - (C / p) n ^ (-p)` are `o` of those of `n ^ (-p)`. -/
+private theorem isLittleO_succ_sub_rpow_neg {v : ℕ → ℝ} {p C : ℝ}
+    (h : Tendsto (fun n : ℕ ↦ (n : ℝ) ^ (p + 1) * (v n - v (n + 1))) atTop (𝓝 C)) (hp : p ≠ 0) :
+    (fun n : ℕ ↦ (v (n + 1) - C / p * ((n + 1 : ℕ) : ℝ) ^ (-p)) -
+      (v n - C / p * (n : ℝ) ^ (-p))) =o[atTop]
+        fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ) ^ (-p) - (n : ℝ) ^ (-p) := by
+  have hw : Tendsto (fun n : ℕ ↦ (n : ℝ) ^ (p + 1) * ((n : ℝ) ^ (-p) - ((n + 1 : ℕ) : ℝ) ^ (-p)))
+      atTop (𝓝 p) := by
+    simpa [Function.comp_def] using
+      (Real.tendsto_rpow_add_one_mul_rpow_neg_sub p).comp tendsto_natCast_atTop_atTop
+  have hdiff := (h.sub (hw.const_mul (C / p))).div hw hp
+  rw [div_mul_cancel₀ _ hp, sub_self, zero_div] at hdiff
+  refine isLittleO_of_tendsto' ?_ (hdiff.congr' ?_)
+  · filter_upwards [hw.eventually_ne hp] with n hn h0
+    exact absurd (by rw [← neg_sub, h0, neg_zero, mul_zero]) hn
+  · filter_upwards [eventually_gt_atTop 0] with n hn
+    have hn' : (n : ℝ) ^ (p + 1) ≠ 0 := (Real.rpow_pos_of_pos (Nat.cast_pos.2 hn) _).ne'
+    simp only [Pi.div_apply]
+    rw [mul_left_comm, ← mul_sub, mul_div_mul_left _ _ hn', ← neg_div_neg_eq]
+    congr 1 <;> ring
+
+/-- **The order of a sequence from that of its decrements.** If `v → 0` and
+`n ^ (p + 1) (v n - v (n + 1)) → C`, then `n ^ p v n → C / p`. The case of interest is `p > 0`. For
+`p < 0` the hypotheses force `C = 0`, and for `p = 0` the limit is `C / 0 = 0`. -/
+theorem _root_.Filter.Tendsto.rpow_mul_of_sub_succ {v : ℕ → ℝ} {p C : ℝ}
+    (h : Tendsto (fun n : ℕ ↦ (n : ℝ) ^ (p + 1) * (v n - v (n + 1))) atTop (𝓝 C))
+    (hv : Tendsto v atTop (𝓝 0)) :
+    Tendsto (fun n : ℕ ↦ (n : ℝ) ^ p * v n) atTop (𝓝 (C / p)) := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · simpa using hv
+  have hcast := tendsto_natCast_atTop_atTop (R := ℝ)
+  -- Compare `v n - (C / p) * n ^ (-p)` with `n ^ (-p)`, which is monotone in `n > 0`.
+  have hlittle : (fun n : ℕ ↦ v n - C / p * (n : ℝ) ^ (-p)) =o[atTop]
+      fun n : ℕ ↦ (n : ℝ) ^ (-p) := by
+    have hstep := isLittleO_succ_sub_rpow_neg h hp0
+    rcases hp0.lt_or_gt with hp | hp
+    · have hp' : 0 < -p := neg_pos.2 hp
+      have hnorm (n : ℕ) : ‖(n : ℝ) ^ (-p)‖ = (n : ℝ) ^ (-p) :=
+        Real.norm_of_nonneg (by positivity)
+      have htop : Tendsto (fun n : ℕ ↦ ‖(n : ℝ) ^ (-p)‖) atTop atTop := by
+        simpa only [hnorm, Function.comp_def] using (tendsto_rpow_atTop hp').comp hcast
+      have hmono (n : ℕ) : (n : ℝ) ^ (-p) ≤ ((n + 1 : ℕ) : ℝ) ^ (-p) :=
+        Real.rpow_le_rpow n.cast_nonneg (by simp) hp'.le
+      -- The increments of `v n - (C / p) * n ^ (-p) + n ^ (-p)` are asymptotic to those of
+      -- `n ^ (-p)`, so the sequences differ by `o (n ^ (-p))`.
+      have hsum := isLittleO_sum_range_sub (M := 1) (G := fun n : ℕ ↦ (n : ℝ) ^ (-p))
+        (S := fun n ↦ ((v (n + 1) - C / p * ((n + 1 : ℕ) : ℝ) ^ (-p)) -
+          (v n - C / p * (n : ℝ) ^ (-p))) + (((n + 1 : ℕ) : ℝ) ^ (-p) - (n : ℝ) ^ (-p)))
+        (by simpa only [add_sub_cancel_right] using hstep)
+        (fun n ↦ by
+          rw [one_mul, hnorm, hnorm, Real.norm_of_nonneg (sub_nonneg.2 (hmono n))]) htop
+      refine (hsum.add (isLittleO_const_left.2 (.inr htop) :
+        (fun _ ↦ v 0) =o[atTop] fun n : ℕ ↦ (n : ℝ) ^ (-p))).congr_left fun n ↦ ?_
+      rw [sum_add_distrib, sum_range_sub fun n : ℕ ↦ v n - C / p * (n : ℝ) ^ (-p),
+        sum_range_sub fun n : ℕ ↦ (n : ℝ) ^ (-p), Nat.cast_zero, Real.zero_rpow hp'.ne']
+      ring
+    · exact IsLittleO.of_succ_sub (v := fun n : ℕ ↦ v n - C / p * (n : ℝ) ^ (-p))
+        (w := fun n : ℕ ↦ (n : ℝ) ^ (-p)) hstep
+        (by simpa only [mul_zero, sub_zero, Function.comp_apply] using
+          hv.sub (((tendsto_rpow_neg_atTop hp).comp hcast).const_mul (C / p)))
+        ((eventually_gt_atTop 0).mono fun n hn ↦
+          Real.rpow_le_rpow_of_nonpos (by positivity) (by simp) (by simpa using hp.le))
+  have hlim := hlittle.tendsto_div_nhds_zero.add_const (C / p)
+  rw [zero_add] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  have hn' : (n : ℝ) ^ p ≠ 0 := (Real.rpow_pos_of_pos (Nat.cast_pos.2 hn) _).ne'
+  rw [Real.rpow_neg n.cast_nonneg, sub_div, mul_div_cancel_right₀ _ (inv_ne_zero hn'),
+    sub_add_cancel, div_inv_eq_mul, mul_comm]
 
 end TauCeti
