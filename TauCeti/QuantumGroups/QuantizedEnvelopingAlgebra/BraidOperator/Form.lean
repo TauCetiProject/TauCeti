@@ -223,7 +223,7 @@ private theorem transport_remove_of_ne {j : ι} (hij : i ≠ j) (h : IsBraidTran
       ((((c i) ^ (-D.cartan i j).toNat) * (quantumFactorial (p i) (-D.cartan i j).toNat)⁻¹) •
         (L i)^[(-D.cartan i j).toNat] (L j x')) by
     obtain ⟨y', hy, hy'⟩ := hs
-    rwa [h.unique hy]
+    rwa [h.unique_right hy]
   clear h
   induction hx using Algebra.adjoin_induction with
   | mem x hx =>
@@ -331,7 +331,7 @@ theorem lusztigHalfPairing_eq_of_braidOperator_symm_positiveHalf
     D.lusztigHalfPairing q x' y' = D.lusztigHalfPairing q x y := by
   obtain ⟨z, hz, h⟩ := preserved_of_removeRight_eq_zero (hgen := hgen)
     (isBraidTransport_iff.2 hx).halfRemoveRight_eq_zero
-  rw [(isBraidTransport_iff.2 hx).unique hz]
+  rw [(isBraidTransport_iff.2 hx).unique_right hz]
   exact h _ _ (isBraidTransport_iff.2 hy)
 
 /-- **Invariance of Lusztig's form under the braid operators**, for `Tᵢ`: if `Tᵢ` carries the images

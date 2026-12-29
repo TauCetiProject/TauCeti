@@ -194,7 +194,7 @@ theorem IsBraidTransport.exists_halfBar_eq_add_mul
     ∃ w, halfBar _ _ τ hbar x' = s' + θ i * w := by
   obtain ⟨y', t, t', v, w, hy, ht, ht', hw⟩ := barCompatible_of_mem_halfRemoveRightKer
     (hgen := hgen) (hbar := hbar) hτ (mem_halfRemoveRightKer.2 hx.halfRemoveRight_eq_zero)
-  obtain rfl := hx.unique hy
+  obtain rfl := hx.unique_right hy
   have hst : s - t = (v - u) * θ i := by
     rw [sub_mul, sub_eq_sub_iff_add_eq_add, ← h, ht, add_comm]
   have hmem : s - t ∈ halfRemoveRightKer χ hχ i := by
@@ -202,7 +202,7 @@ theorem IsBraidTransport.exists_halfBar_eq_add_mul
       sub_zero]
   have h0 := mul_halfGenerator_eq_zero_of_mem_halfRemoveRightKer (hst ▸ hmem)
   obtain rfl := sub_eq_zero.1 (hst.trans h0)
-  obtain rfl := hs.unique ht'
+  obtain rfl := hs.unique_right ht'
   exact ⟨w, hw⟩
 
 end TauCeti.QuantizedEnvelopingAlgebra

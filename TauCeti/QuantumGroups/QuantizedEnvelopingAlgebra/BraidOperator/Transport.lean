@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.HalfAlgebra.Reversal
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.SimpleRootFactorization
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.HalfReversal
 
 /-!
 # Transport between the kernels of the skew derivatives along a braid operator
@@ -25,15 +26,20 @@ Let `σᵢ` be the scaling `θⱼ ↦ χᵢⱼ θⱼ` of `f`.
 ## Main definitions and results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBraidTransport`: the relation `Tᵢ⁻¹(x⁺) = x'⁺`.
-* `TauCeti.QuantizedEnvelopingAlgebra.exists_isBraidTransport_iff`: `x` has a transport exactly when
-  `Rᵢ x = 0`. The transport is unique (`IsBraidTransport.unique`), is in the kernel of `Lᵢ`
-  (`IsBraidTransport.halfRemove_eq_zero`), and respects sums, products and scalars.
+* `TauCeti.QuantizedEnvelopingAlgebra.exists_right_isBraidTransport_iff`,
+  `TauCeti.QuantizedEnvelopingAlgebra.exists_left_isBraidTransport_iff`: `x` has a transport exactly
+  when `Rᵢ x = 0`, and `x'` is a transport exactly when `Lᵢ x' = 0`. Each of `x` and `x'` determines
+  the other (`IsBraidTransport.unique_right`, `IsBraidTransport.unique_left`), and the relation
+  respects sums, products and scalars.
+* `TauCeti.QuantizedEnvelopingAlgebra.isBraidTransport_halfReverse_iff`: the reversal of `f` turns
+  the relation into its inverse. So each formula below has a mirror image.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBraidTransport.halfAd`: the transport of the skew commutator
   `θᵢ x - σᵢ(x) θᵢ` is `(qᵢ - qᵢ⁻¹)⁻¹ σᵢ⁻¹(Rᵢ x')`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBraidTransport.halfRemove`: the transport of `Lᵢ x` is
-  `(qᵢ - qᵢ⁻¹) σᵢ⁻¹(x' θᵢ - θᵢ σᵢ(x'))`.
+  `(qᵢ - qᵢ⁻¹) σᵢ⁻¹(x' θᵢ - θᵢ σᵢ(x'))`. The mirror images of these two are
+  `IsBraidTransport.mul_halfGenerator_sub` and `IsBraidTransport.halfRemoveRight`.
 * `TauCeti.QuantizedEnvelopingAlgebra.isBraidTransport_generator`: the transport of `θⱼ`, `j ≠ i`,
-  is a reversed `q`-commutator string.
+  is a reversed `q`-commutator string. In `isBraidTransport_qCommString`, `θⱼ` is the transport.
 
 ## References
 
@@ -77,10 +83,29 @@ theorem isBraidTransport_iff : IsBraidTransport i hgen x x' ↔
 
 /-- An element of the half algebra has a transport along `Tᵢ⁻¹` exactly when it is in the kernel of
 the right skew derivative `Rᵢ`. -/
-theorem exists_isBraidTransport_iff :
+theorem exists_right_isBraidTransport_iff :
     (∃ x', IsBraidTransport i hgen x x') ↔ halfRemoveRight _ _ i x = 0 := by
   rw [← braidOperator_symm_positiveHalf_mem_range_positiveHalf_iff hgen, AlgHom.mem_range]
   exact exists_congr fun _ ↦ eq_comm
+
+/-- An element of the half algebra is a transport along `Tᵢ⁻¹` exactly when it is in the kernel of
+the left skew derivative `Lᵢ`. -/
+theorem exists_left_isBraidTransport_iff :
+    (∃ x, IsBraidTransport i hgen x x') ↔ halfRemove _ _ i x' = 0 := by
+  rw [← braidOperator_positiveHalf_mem_range_positiveHalf_iff hgen, AlgHom.mem_range]
+  exact exists_congr fun _ ↦ AlgEquiv.symm_apply_eq _
+
+/-- The reversal of the half algebra exchanges the two sides of the relation. -/
+theorem isBraidTransport_halfReverse_iff :
+    IsBraidTransport i hgen (halfReverse _ _ x') (halfReverse _ _ x) ↔
+      IsBraidTransport i hgen x x' := by
+  rw [isBraidTransport_iff, isBraidTransport_iff, braidOperator_symm_apply, reverse_positiveHalf,
+    halfReverse_halfReverse, ← reverse_positiveHalf, (reverse D q).injective.eq_iff,
+    AlgEquiv.symm_apply_eq, eq_comm]
+
+variable (hgen i) in
+theorem isBraidTransport_zero : IsBraidTransport i hgen 0 0 := by
+  simp only [isBraidTransport_iff, map_zero]
 
 variable (hgen i) in
 theorem isBraidTransport_one : IsBraidTransport i hgen 1 1 := by
@@ -91,16 +116,30 @@ namespace IsBraidTransport
 /-- An element with a transport is in the kernel of the right skew derivative. -/
 theorem halfRemoveRight_eq_zero (h : IsBraidTransport i hgen x x') :
     halfRemoveRight _ _ i x = 0 :=
-  exists_isBraidTransport_iff.1 ⟨x', h⟩
+  exists_right_isBraidTransport_iff.1 ⟨x', h⟩
 
 /-- A transport is in the kernel of the left skew derivative. -/
 theorem halfRemove_eq_zero (h : IsBraidTransport i hgen x x') : halfRemove _ _ i x' = 0 :=
-  (braidOperator_positiveHalf_mem_range_positiveHalf_iff hgen).1
-    ⟨x, (AlgEquiv.symm_apply_eq _).1 h⟩
+  exists_left_isBraidTransport_iff.1 ⟨x, h⟩
 
 /-- The transport is unique. -/
-theorem unique (h : IsBraidTransport i hgen x x') (h' : IsBraidTransport i hgen x y') : x' = y' :=
+theorem unique_right (h : IsBraidTransport i hgen x x')
+    (h' : IsBraidTransport i hgen x y') : x' = y' :=
   positiveHalf_injective (hgen i).of_pow.ne_zero (h.symm.trans h')
+
+/-- An element is determined by its transport. -/
+theorem unique_left (h : IsBraidTransport i hgen x x')
+    (h' : IsBraidTransport i hgen y x') : x = y :=
+  positiveHalf_injective (hgen i).of_pow.ne_zero
+    ((braidOperator hgen i).symm.injective (h.trans h'.symm))
+
+/-- An element is zero exactly when its transport is. -/
+theorem eq_zero_iff (h : IsBraidTransport i hgen x x') : x = 0 ↔ x' = 0 := by
+  constructor
+  · rintro rfl
+    exact h.unique_right (isBraidTransport_zero i hgen)
+  · rintro rfl
+    exact h.unique_left (isBraidTransport_zero i hgen)
 
 theorem mul (h : IsBraidTransport i hgen x x') (h' : IsBraidTransport i hgen y y') :
     IsBraidTransport i hgen (x * y) (x' * y') := by
@@ -116,6 +155,13 @@ theorem smul (c : K) (h : IsBraidTransport i hgen x x') :
     IsBraidTransport i hgen (c • x) (c • x') := by
   rw [isBraidTransport_iff] at h ⊢
   simp only [map_smul, h]
+
+theorem neg (h : IsBraidTransport i hgen x x') : IsBraidTransport i hgen (-x) (-x') := by
+  simpa only [neg_one_smul] using h.smul (-1)
+
+theorem sub (h : IsBraidTransport i hgen x x') (h' : IsBraidTransport i hgen y y') :
+    IsBraidTransport i hgen (x - y) (x' - y') := by
+  simpa only [sub_eq_add_neg] using h.add h'.neg
 
 /-- `Tᵢ⁻¹` carries the skew commutator `θᵢ x - σᵢ(x) θᵢ` to `(qᵢ - qᵢ⁻¹)⁻¹ σᵢ⁻¹(Rᵢ x')`, where `σᵢ`
 is the scaling `θⱼ ↦ χᵢⱼ θⱼ` and `x'` is the transport of `x`. -/
@@ -170,6 +216,41 @@ theorem mul_halfGenerator (h : IsBraidTransport i hgen x x')
     simp [cartanBraiding_apply, (hgen i).of_pow.ne_zero]
   rw [← sub_eq_zero, ← halfScale_inverse_halfScale hu (_ - _), h0, map_zero]
 
+/-- `Tᵢ⁻¹` carries `(qᵢ - qᵢ⁻¹)⁻¹ σᵢ⁻¹(Lᵢ x)` to the skew commutator `x' θᵢ - θᵢ σᵢ(x')`, where `σᵢ`
+is the scaling `θⱼ ↦ χᵢⱼ θⱼ` and `x'` is the transport of `x`. This is the mirror image of
+`IsBraidTransport.halfAd`. -/
+theorem mul_halfGenerator_sub (h : IsBraidTransport i hgen x x') :
+    IsBraidTransport i hgen (((q ^ D.symmetrizer i) - (q ^ D.symmetrizer i)⁻¹)⁻¹ •
+        halfScale _ _ (cartanBraiding D q i)⁻¹ (TauCeti.halfRemove _ _ i x))
+      (x' * halfGenerator _ _ i -
+        halfGenerator _ _ i * halfScale _ _ (cartanBraiding D q i) x') := by
+  rw [← isBraidTransport_halfReverse_iff]
+  simpa only [halfAd_apply, map_sub, map_smul, halfReverse_mul, halfReverse_generator,
+    halfReverse_halfScale, halfRemoveRight_halfReverse] using
+    (isBraidTransport_halfReverse_iff.2 h).halfAd
+
+/-- `Tᵢ⁻¹` carries `(qᵢ - qᵢ⁻¹) σᵢ⁻¹(θᵢ x - σᵢ(x) θᵢ)` to `Rᵢ x'`, where `σᵢ` is the scaling
+`θⱼ ↦ χᵢⱼ θⱼ` and `x'` is the transport of `x`. This is the mirror image of
+`IsBraidTransport.halfRemove`. -/
+theorem halfRemoveRight (h : IsBraidTransport i hgen x x') :
+    IsBraidTransport i hgen (((q ^ D.symmetrizer i) - (q ^ D.symmetrizer i)⁻¹) •
+        halfScale _ _ (cartanBraiding D q i)⁻¹ (TauCeti.halfAd _ _ i x))
+      (TauCeti.halfRemoveRight _ _ i x') := by
+  rw [← isBraidTransport_halfReverse_iff]
+  simpa only [halfAd_apply, map_sub, map_smul, halfReverse_mul, halfReverse_generator,
+    halfReverse_halfScale, halfRemove_halfReverse] using
+    (isBraidTransport_halfReverse_iff.2 h).halfRemove
+
+/-- If `Rᵢ x' = 0` for the transport `x'` of `x`, then `θᵢ x = σᵢ(x) θᵢ`, where `σᵢ` is the scaling
+`θⱼ ↦ χᵢⱼ θⱼ`. This is the mirror image of `IsBraidTransport.mul_halfGenerator`. -/
+theorem halfGenerator_mul (h : IsBraidTransport i hgen x x')
+    (hx : TauCeti.halfRemoveRight _ _ i x' = 0) : halfGenerator _ _ i * x =
+      halfScale _ _ (cartanBraiding D q i) x * halfGenerator _ _ i := by
+  have h0 := (isBraidTransport_halfReverse_iff.2 h).mul_halfGenerator
+    (by rw [halfRemove_halfReverse, hx, map_zero])
+  refine (halfReverse χ hχ).injective ?_
+  simpa only [halfReverse_mul, halfReverse_generator, halfReverse_halfScale] using h0
+
 end IsBraidTransport
 
 variable (hgen) in
@@ -180,5 +261,14 @@ theorem isBraidTransport_generator {j : ι} (hij : i ≠ j) :
       (halfReverse _ _ (qCommString (q ^ D.symmetrizer i) (D.cartan i j) (halfGenerator _ _ i)
         (halfGenerator _ _ j) (-D.cartan i j).toNat)) := by
   simpa [isBraidTransport_iff] using braidOperator_symm_positiveHalf_qCommString hgen hij le_rfl
+
+variable (hgen) in
+/-- `θⱼ`, for `j ≠ i`, is the image under `Tᵢ⁻¹` of the `q`-commutator string of length `-aᵢⱼ` of
+`θⱼ` under `θᵢ`. This is the mirror image of `isBraidTransport_generator`. -/
+theorem isBraidTransport_qCommString {j : ι} (hij : i ≠ j) :
+    IsBraidTransport i hgen (qCommString (q ^ D.symmetrizer i) (D.cartan i j) (halfGenerator _ _ i)
+      (halfGenerator _ _ j) (-D.cartan i j).toNat) (halfGenerator _ _ j) := by
+  rw [← isBraidTransport_halfReverse_iff, halfReverse_generator]
+  exact isBraidTransport_generator hgen hij
 
 end TauCeti.QuantizedEnvelopingAlgebra
