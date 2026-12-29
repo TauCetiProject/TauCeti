@@ -49,6 +49,12 @@ theorem.
 - B. S. Thomson, *Real Functions*, Lecture Notes in Mathematics 1170, Springer, 1985,
   §70, p. 166.
 - S. Saks, *Theory of the Integral*, 2nd ed., Monografie Matematyczne 7, 1937, Chapter IX, §4.
+- CKMA, *Core knowledge in mathematical analysis*, a Lean project under the Apache 2.0 licence
+  (https://github.com/bjbraams/lean-CKMA, commit f4bd822), `CKMA/Analysis/Real/Dini.lean` and the
+  directory `CKMA/Analysis/Real/Dini/`: an earlier formalization of the Denjoy–Young–Saks theorem.
+  It also treats one diagonal first (`CKMA.Dini.ae_oppositePair`), gets the other from `-f`, and
+  combines the two. There the result on a diagonal comes from Vitali coverings and Lebesgue density
+  points; the proof here goes through derivatives within the sets `E` instead.
 -/
 
 public section
