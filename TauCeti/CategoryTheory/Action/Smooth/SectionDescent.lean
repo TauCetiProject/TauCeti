@@ -54,6 +54,45 @@ theorem smoothSet_map_op_injective_of_surjective
   apply hF (Sieve.generate (Presieve.singleton f))
   exact ⟨_, singleton_mem_jointlySurjectivePretopology_iff.mpr hf, Sieve.le_generate _⟩
 
+section OrbitCover
+
+variable (Z : SmoothSet G)
+
+/-- The orbit of a point in a smooth set inherits open stabilizers. -/
+private theorem isSmooth_orbit (z : Z.obj.V) :
+    isSmooth G (ofMulAction G (MulAction.orbit G z)) := by
+  -- ofMulAction bundles the subtype action on the orbit, so its stabilizers are unchanged.
+  have h (w : MulAction.orbit G z) : IsOpen (MulAction.stabilizer G w : Set G) := by
+    rw [TauCeti.stabilizer_orbit_coe]
+    exact (isSmooth_iff Z.obj).mp Z.property w.val
+  exact (isSmooth_iff _).2 h
+
+private noncomputable def smoothOrbit (z : Z.obj.V) : SmoothSet G :=
+  ⟨ofMulAction G (MulAction.orbit G z), isSmooth_orbit Z z⟩
+
+private noncomputable def orbitι (z : Z.obj.V) : smoothOrbit Z z ⟶ Z :=
+  ⟨Action.Hom.ofMulActionHom (TauCeti.MulAction.orbitInclusion G z)⟩
+
+/-- The orbit inclusion acts by coercion on the underlying set. -/
+private theorem orbitι_apply (z : Z.obj.V) (w : (smoothOrbit Z z).obj.V) :
+    (orbitι Z z).hom.toMulActionHom w = (w : MulAction.orbit G z).val := by
+  -- The carrier of ofMulAction is the orbit subtype itself.
+  rw [Action.Hom.toMulActionHom_apply]
+  exact (Action.Hom.ofMulActionHom_hom_apply (TauCeti.MulAction.orbitInclusion G z) w).trans
+    (TauCeti.MulAction.orbitInclusion_apply G z w)
+
+/-- The orbit inclusions cover a smooth set. -/
+private theorem orbitCover :
+    Presieve.ofArrows (smoothOrbit Z) (orbitι Z) ∈ jointlySurjectivePretopology G Z := by
+  apply ofArrows_mem_jointlySurjectivePretopology_iff.mpr
+  -- forgetToType sends Z to its action carrier Z.obj.V. Each point lies in its own orbit.
+  intro z
+  change Z.obj.V at z
+  refine ⟨z, (⟨z, MulAction.mem_orbit_self z⟩ : MulAction.orbit G z), ?_⟩
+  exact (forgetToType_map_apply (orbitι Z z) _).trans (orbitι_apply Z z _)
+
+end OrbitCover
+
 variable (hF : Presieve.IsSheaf (jointlySurjectivePretopology G).toGrothendieck F)
   (f : X ⟶ Y)
 
@@ -80,6 +119,7 @@ theorem smoothSet_mem_range_map_op_iff_of_transitive
             g • (h • x) = q.hom.toMulActionHom z) →
           F.map p.op s = F.map q.op s := by
   constructor
+  -- A descended section agrees along any two maps with the same composite.
   · rintro ⟨t, rfl⟩ h hh Z p q hpq
     have e : p ≫ f = q ≫ f := by
       apply ObjectProperty.hom_ext
@@ -95,27 +135,9 @@ theorem smoothSet_mem_range_map_op_iff_of_transitive
     apply Presieve.isSheafFor_singleton.mp
       (smoothSet_isSheafFor_singleton_of_surjective F hF f hf) s
     intro Z p q e
-    let W (z : Z.obj.V) : SmoothSet G :=
-      ⟨ofMulAction G (MulAction.orbit G z), by
-        have h (w : MulAction.orbit G z) : IsOpen (MulAction.stabilizer G w : Set G) := by
-          rw [TauCeti.stabilizer_orbit_coe]
-          exact (isSmooth_iff Z.obj).mp Z.property w.val
-        exact (isSmooth_iff _).2 h⟩
-    let i (z : Z.obj.V) : W z ⟶ Z :=
-      ⟨Action.Hom.ofMulActionHom (TauCeti.MulAction.orbitInclusion G z)⟩
-    have hi (z : Z.obj.V) (w : (W z).obj.V) :
-        (i z).hom.toMulActionHom w = (w : MulAction.orbit G z).val := by
-      rw [Action.Hom.toMulActionHom_apply]
-      exact (Action.Hom.ofMulActionHom_hom_apply (TauCeti.MulAction.orbitInclusion G z) w).trans
-        (TauCeti.MulAction.orbitInclusion_apply G z w)
-    have cover : Presieve.ofArrows W i ∈ jointlySurjectivePretopology G Z := by
-      apply ofArrows_mem_jointlySurjectivePretopology_iff.mpr
-      intro z
-      change Z.obj.V at z
-      refine ⟨z, (⟨z, MulAction.mem_orbit_self z⟩ : MulAction.orbit G z), ?_⟩
-      exact (forgetToType_map_apply (i z) _).trans (hi z _)
+    -- On each orbit, translate the pair at z so that its first point is x.
     have agree (z : Z.obj.V) :
-        F.map (i z).op (F.map p.op s) = F.map (i z).op (F.map q.op s) := by
+        F.map (orbitι Z z).op (F.map p.op s) = F.map (orbitι Z z).op (F.map q.op s) := by
       obtain ⟨a, ha⟩ := hx (p.hom.toMulActionHom z)
       obtain ⟨b, hb⟩ := hx (q.hom.toMulActionHom z)
       have he := congrArg (fun k : Z ⟶ Y ↦ k.hom.toMulActionHom z) e
@@ -124,15 +146,19 @@ theorem smoothSet_mem_range_map_op_iff_of_transitive
         _root_.map_smul,
         _root_.map_smul] at he
       rw [← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp]
-      refine hs (a⁻¹ * b) (by rw [mul_smul, ← he, inv_smul_smul]) (i z ≫ p) (i z ≫ q) ?_
+      refine hs (a⁻¹ * b) (by rw [mul_smul, ← he, inv_smul_smul])
+        (orbitι Z z ≫ p) (orbitι Z z ≫ q) ?_
       intro w
-      obtain ⟨c, hc⟩ := MulAction.mem_orbit_iff.mp (show (i z).hom.toMulActionHom w ∈
-          MulAction.orbit G z from (hi z w).symm ▸ (w : MulAction.orbit G z).property)
+      have hw : (orbitι Z z).hom.toMulActionHom w ∈ MulAction.orbit G z := by
+        rw [orbitι_apply]
+        exact (w : MulAction.orbit G z).property
+      obtain ⟨c, hc⟩ := MulAction.mem_orbit_iff.mp hw
       simp only [ObjectProperty.FullSubcategory.comp_hom, Action.Hom.toMulActionHom_comp_apply]
       exact ⟨c * a, by rw [← hc, _root_.map_smul, mul_smul, ha],
         by rw [← hc, _root_.map_smul, mul_smul, mul_smul, smul_inv_smul, hb]⟩
+    -- Separatedness turns agreement on the orbit cover into equality on Z.
     apply ((Presieve.isSheaf_pretopology (jointlySurjectivePretopology G)).mp
-      hF _ cover).isSeparatedFor.ext
+      hF _ (orbitCover Z)).isSeparatedFor.ext
     rintro _ _ ⟨z⟩
     exact agree z
 
