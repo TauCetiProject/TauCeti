@@ -7,16 +7,17 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Basic.ENNReal.Real
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
 
 /-!
-# Metric and bracketing entropy integrands
+# The square-root-logarithm transform on extended natural numbers
 
-In empirical process theory, both the bracketing entropy integral and the uniform covering entropy
-integral integrate the transform `N ↦ √(log N)` applied to extended-natural covering or bracketing
-numbers `N : ℕ∞`, sending `⊤` to `⊤` and finite values `n : ℕ` to `ENNReal.ofReal √(log n)`.
+Metric and bracketing entropy integrals apply the transform `N ↦ √(log N)` to extended-natural
+covering or bracketing numbers `N : ℕ∞`, sending `⊤` to `⊤` and finite values `n : ℕ` to
+`ENNReal.ofReal √(log n)`.
 
-This module exports `ENat.sqrtLog` together with its basic evaluation, vanishing, infinity and
-monotonicity lemmas for reuse across bracketing and covering entropy developments.
+This module defines `ENat.sqrtLog` together with its evaluation, vanishing, finiteness and
+monotonicity lemmas.
 
 ## Main definitions
 
@@ -76,6 +77,7 @@ theorem sqrtLog_eq_top_iff {n : ℕ∞} : n.sqrtLog = ⊤ ↔ n = ⊤ := by
   induction n using ENat.recTopCoe <;> simp
 
 /-- The entropy integrand is finite if and only if its argument is finite. -/
+@[simp]
 theorem sqrtLog_lt_top_iff {n : ℕ∞} : n.sqrtLog < ⊤ ↔ n < ⊤ := by
   simp [lt_top_iff_ne_top]
 
@@ -101,13 +103,7 @@ theorem sqrtLog_mono : Monotone ENat.sqrtLog := by
     | top => exact absurd hab (not_le.2 (ENat.natCast_lt_top n))
     | coe m =>
       rw [sqrtLog_natCast, sqrtLog_natCast]
-      refine ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt ?_)
-      have hmn : m ≤ n := Nat.cast_le.1 hab
-      rcases Nat.eq_zero_or_pos m with rfl | hm
-      · rw [Nat.cast_zero, Real.log_zero]
-        rcases Nat.eq_zero_or_pos n with rfl | hn
-        · simp
-        · exact Real.log_nonneg (Nat.one_le_cast.2 hn)
-      · exact Real.log_le_log (Nat.cast_pos.2 hm) (Nat.cast_le.2 hmn)
+      exact ENNReal.ofReal_le_ofReal
+        (Real.sqrt_le_sqrt (Real.log_natCast_le_log_natCast (Nat.cast_le.1 hab)))
 
 end ENat

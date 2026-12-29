@@ -75,7 +75,10 @@ variable {X T : Type*} [MeasurableSpace X]
 
 /-- The class `f : T → X → ℝ` is `P`-Glivenko–Cantelli: the uniform deviation
 `sup_t |n⁻¹ ∑_{i < n} f t (ω i) - ∫ f t dP|`, taken in `ℝ≥0∞`, converges to `0` almost surely
-under `Measure.infinitePi fun _ : ℕ ↦ P`. -/
+under `Measure.infinitePi fun _ : ℕ ↦ P`.
+
+This is meaningful only for a probability measure `P`; otherwise `Measure.infinitePi` is the
+junk value `0` and every class satisfies it. -/
 def IsGlivenkoCantelli (P : Measure X) (f : T → X → ℝ) : Prop :=
   ∀ᵐ ω ∂(Measure.infinitePi fun _ : ℕ ↦ P), Tendsto (fun n : ℕ ↦
     ⨆ t, ENNReal.ofReal |(n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, f t (ω i) - ∫ y, f t y ∂P|)
@@ -107,6 +110,7 @@ theorem IsGlivenkoCantelli.comp {T' : Type*} {P : Measure X} {f : T → X → �
 `P`-Glivenko–Cantelli. -/
 theorem isGlivenkoCantelli_of_finite (P : Measure X) [IsProbabilityMeasure P] [Finite T]
     (f : T → X → ℝ) (hf : ∀ t, Integrable (f t) P) : P.IsGlivenkoCantelli f := by
+  cases nonempty_fintype T
   have hlaw : ∀ᵐ ω ∂(Measure.infinitePi fun _ : ℕ ↦ P), ∀ t,
       Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, f t (ω i)) atTop
         (𝓝 (∫ y, f t y ∂P)) := by
@@ -114,19 +118,25 @@ theorem isGlivenkoCantelli_of_finite (P : Measure X) [IsProbabilityMeasure P] [F
     intro t
     simpa only [smul_eq_mul] using TauCeti.Probability.strong_law_ae_infinitePi P (hf t)
   filter_upwards [hlaw] with ω hω
-  refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
-  have hfin : ∀ t : T, ∀ᶠ n : ℕ in atTop,
-      ENNReal.ofReal |(n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, f t (ω i) - ∫ y, f t y ∂P| ≤ ε := by
-    intro t
-    have h0 : Tendsto (fun n : ℕ ↦
-        ENNReal.ofReal |(n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, f t (ω i) - ∫ y, f t y ∂P|)
-        atTop (𝓝 0) := by
-      simpa only [Function.comp_def, ENNReal.ofReal_zero] using
-        (ENNReal.continuous_ofReal.tendsto 0).comp
-          (by simpa only [sub_self, abs_zero] using ((hω t).sub_const (∫ y, f t y ∂P)).abs)
-    exact h0.eventually (eventually_le_nhds hε)
-  filter_upwards [Filter.eventually_all.2 hfin] with n hn
-  exact iSup_le hn
+  have h0 (t : T) : Tendsto (fun n : ℕ ↦
+      ENNReal.ofReal |(n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, f t (ω i) - ∫ y, f t y ∂P|)
+      atTop (𝓝 0) := by
+    simpa only [Function.comp_def, ENNReal.ofReal_zero] using
+      (ENNReal.continuous_ofReal.tendsto 0).comp
+        (by simpa only [sub_self, abs_zero] using ((hω t).sub_const (∫ y, f t y ∂P)).abs)
+  simpa only [Finset.sup_univ_eq_iSup, ENNReal.iSup_zero] using
+    Filter.Tendsto.finset_sup_nhds_apply (s := Finset.univ) fun t _ ↦ h0 t
+
+/-- If `lo ≤ g ≤ up` with `lo` measurable, `g` integrable and
+`eLpNorm (up - lo) 1 P ≤ ENNReal.ofReal δ`, then both bracket endpoints are integrable. -/
+private theorem integrable_and_integrable_of_bracket {P : Measure X} {lo up g : X → ℝ} {δ : ℝ}
+    (hlo : Measurable lo) (hwidth : eLpNorm (up - lo) 1 P ≤ ENNReal.ofReal δ)
+    (hlg : lo ≤ g) (hgu : g ≤ up) (hg : Integrable g P) :
+    Integrable lo P ∧ Integrable up P :=
+  integrable_and_integrable_of_le_of_le_of_integrable_sub hlo.aestronglyMeasurable
+    (.of_forall hlg) (.of_forall hgu) hg <|
+    memLp_one_iff_integrable.1 ((memLp_iff_eLpNorm_of_pos one_pos).2
+      (hwidth.trans_lt ENNReal.ofReal_lt_top))
 
 /-- If a finite family of `δ`-brackets covers `f` and the empirical averages of every used bracket
 converge along `ω`, then the uniform deviation over `f` is eventually at most `2 * δ`. -/
@@ -161,11 +171,9 @@ private theorem eventually_iSup_le_two_mul_of_brackets {P : Measure X} {f : T �
   filter_upwards [Filter.eventually_all.2 hev] with n hn
   refine iSup_le fun t ↦ ?_
   obtain ⟨j, hlt, htu⟩ := hcov t
-  have hdiff_int : Integrable (up j - lo j) P :=
-    memLp_one_iff_integrable.1 ((memLp_iff_eLpNorm_of_pos one_pos).2
-      ((hvalid j).2.2.trans_lt ENNReal.ofReal_lt_top))
-  obtain ⟨hlo_int, hup_int⟩ := integrable_of_le_of_le_of_integrable_sub
-    (hvalid j).1.aestronglyMeasurable (.of_forall hlt) (.of_forall htu) (hf t) hdiff_int
+  obtain ⟨hlo_int, hup_int⟩ :=
+    integrable_and_integrable_of_bracket (hvalid j).1 (hvalid j).2.2 hlt htu (hf t)
+  have hdiff_int : Integrable (up j - lo j) P := hup_int.sub hlo_int
   have hgap : ∫ y, up j y ∂P - ∫ y, lo j y ∂P ≤ δ := by
     rw [← integral_sub hup_int hlo_int]
     refine (integral_mono hdiff_int hdiff_int.norm fun x ↦ le_abs_self _).trans ?_
@@ -210,11 +218,8 @@ theorem isGlivenkoCantelli_of_bracketingNumber_lt_top (P : Measure X) [IsProbabi
     intro j
     by_cases hused : ∃ t, lo m j ≤ f t ∧ f t ≤ up m j
     · obtain ⟨t₀, hlt, htu⟩ := hused
-      have hdiff_int : Integrable (up m j - lo m j) P :=
-        memLp_one_iff_integrable.1 ((memLp_iff_eLpNorm_of_pos one_pos).2
-          ((hvalid m j).2.2.trans_lt ENNReal.ofReal_lt_top))
-      obtain ⟨hlo_int, hup_int⟩ := integrable_of_le_of_le_of_integrable_sub
-        (hvalid m j).1.aestronglyMeasurable (.of_forall hlt) (.of_forall htu) (hf t₀) hdiff_int
+      obtain ⟨hlo_int, hup_int⟩ :=
+        integrable_and_integrable_of_bracket (hvalid m j).1 (hvalid m j).2.2 hlt htu (hf t₀)
       filter_upwards [TauCeti.Probability.strong_law_ae_infinitePi P hlo_int,
         TauCeti.Probability.strong_law_ae_infinitePi P hup_int] with ω h1 h2 _
       exact ⟨by simpa only [smul_eq_mul] using h1, by simpa only [smul_eq_mul] using h2⟩

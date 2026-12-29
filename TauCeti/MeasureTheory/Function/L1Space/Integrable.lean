@@ -117,7 +117,7 @@ An integrable product with a multiplier bounded away from zero has an integrable
 unweighted factor (`MeasureTheory.Integrable.of_mul_lower_bound`). If a real integrable function
 lies almost everywhere between an a.e. strongly measurable lower bound and an upper bound whose
 difference is integrable, both endpoints are integrable
-(`MeasureTheory.integrable_of_le_of_le_of_integrable_sub`). A weight fixing a nonzero
+(`MeasureTheory.integrable_and_integrable_of_le_of_le_of_integrable_sub`). A weight fixing a nonzero
 vector `v` under an integrated family of linear isometries, `∫ k x • A x v = v`, is integrable
 when the orbit `x ↦ A x v` is a.e. strongly measurable
 (`TauCeti.integrable_kernel_of_integral_smul_eq_self`).
@@ -545,9 +545,9 @@ theorem Integrable.of_eLpNorm_sub_lt_top {X E : Type*} [MeasurableSpace X] {μ :
 
 /-- If `lo ≤ᵐ[μ] g ≤ᵐ[μ] up` with `lo` a.e. strongly measurable, `g` integrable and `up - lo`
 integrable, then both `lo` and `up` are integrable. -/
-theorem integrable_of_le_of_le_of_integrable_sub {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {lo up g : α → ℝ} (hlo : AEStronglyMeasurable lo μ) (hlg : lo ≤ᵐ[μ] g) (hgu : g ≤ᵐ[μ] up)
-    (hg : Integrable g μ) (hdiff : Integrable (up - lo) μ) :
+theorem integrable_and_integrable_of_le_of_le_of_integrable_sub {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {lo up g : α → ℝ} (hlo : AEStronglyMeasurable lo μ) (hlg : lo ≤ᵐ[μ] g)
+    (hgu : g ≤ᵐ[μ] up) (hg : Integrable g μ) (hdiff : Integrable (up - lo) μ) :
     Integrable lo μ ∧ Integrable up μ := by
   have hlo_int : Integrable lo μ :=
     integrable_of_norm_sub_le hlo hg hdiff <| by
