@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.MixedPoint
 import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 import TauCeti.Algebra.Coalgebra.Comodule.Weight.PointsAction
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Mixed points of diagonalizable groups

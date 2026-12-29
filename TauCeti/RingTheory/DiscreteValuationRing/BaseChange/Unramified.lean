@@ -18,7 +18,7 @@ Let `A → A'` be an extension of discrete valuation rings with fraction fields 
 `L / K` be a finite separable extension. The algebra `K' ⊗[K] L` is a finite product of fields, and
 its factors are the fields `L'` receiving a surjective `K'`-algebra map from it. If `L` is
 unramified with respect to `A`, then every such factor `L'` is unramified with respect to `A'`
-(Stacks, Lemma 15.116.9 (0EXY), the unramified half).
+(Stacks, Lemma 15.117.9 (0EXY), the unramified half).
 
 The proof follows Stacks. The integral closure `B` of `A` in `L` is finite étale over `A`
 (`TauCeti.Algebra.isUnramifiedWRT_iff_etale`), so `B' = A' ⊗[A] B` is finite étale over `A'`, and
@@ -39,7 +39,7 @@ used.
 
 ## References
 
-* [Stacks Project, Lemma 15.116.9](https://stacks.math.columbia.edu/tag/0EXY).
+* [Stacks Project, Lemma 15.117.9](https://stacks.math.columbia.edu/tag/0EXY).
 -/
 
 public section

@@ -8,7 +8,8 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
-import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
+import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
+import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Groupoid
 
 /-!
 # Point actions on the scalar extension of finite comodules
@@ -19,12 +20,9 @@ these actions are natural in `M` and compatible with tensor products, so they fo
 natural endomorphism of scalar extension (`TauCeti.FGComoduleCat.endOfPointNatTrans`). No antipode
 is required.
 
-A monoidal natural transformation between strong monoidal functors is compatible with the
-comparisons of duals, through both the evaluation
-(`CategoryTheory.NatTrans.app_comp_mapRightDualIso_hom_comp_rightAdjointMate`) and the coevaluation
-(`CategoryTheory.NatTrans.rightAdjointMate_comp_mapRightDualIso_inv_comp_app`). So on an object
-`M` with a left dual `ᘁM`, the mate of the action on `ᘁM` is a two-sided inverse of the action on
-`M`, and every point acts bijectively on `A ⊗[R] M`
+A monoidal natural transformation between strong monoidal functors is invertible at each member of
+an exact pairing (`CategoryTheory.NatTrans.isIso_app_right`). So on an object `M` with a left dual
+`ᘁM`, the action on `M` is an isomorphism, and every point acts bijectively on `A ⊗[R] M`
 (`TauCeti.FGComoduleCat.bijective_endOfPoint_of_hasLeftDual`). This is how rigidity of finite
 comodules makes point actions invertible before any antipode is known.
 
@@ -107,47 +105,18 @@ instance isMonoidal_endOfPointNatTrans (g : H →ₐ[R] A) :
 end NatTrans
 
 /-- Every point of a bialgebra acts bijectively on the scalar extension of a finite comodule with a
-left dual. By compatibility of monoidal natural transformations with duals, through the
-evaluation and through the coevaluation, the mate of the action on the left dual is a two-sided
-inverse. -/
+left dual, because a monoidal natural transformation is invertible at such an object. -/
 theorem bijective_endOfPoint_of_hasLeftDual {R : Type u} [CommSemiring R] {H : Type v}
     [Semiring H] [Bialgebra R H] {A : Type u} [CommSemiring A] [Algebra R A]
     (M : FGComoduleCat.{u, v, u} R H) [HasLeftDual M] (g : H →ₐ[R] A) :
     Function.Bijective (Comodule.endOfPoint M g) := by
-  let F := scalarExtensionFunctor.{u, v, u, u} R H A
   let τ := endOfPointNatTrans.{u, v, u, u} R H A g
-  let _ : HasRightDual (F.obj (ᘁM)) := F.mapHasRightDual (ᘁM)
-  -- `M` is the right dual of `ᘁM` by definition (`CategoryTheory.rightDual_leftDual` is `rfl`),
-  -- so compatibility with duals at `ᘁM` exhibits an inverse `r` of the component of `τ` at `M`.
-  let r : F.obj M ⟶ F.obj M :=
-    (F.mapRightDualIso (ᘁM)).hom ≫ (τ.app (ᘁM))ᘁ ≫ (F.mapRightDualIso (ᘁM)).inv
-  have hr : τ.app M ≫ r = 𝟙 _ := by
-    have key : τ.app M ≫ (F.mapRightDualIso (ᘁM)).hom ≫ (τ.app (ᘁM))ᘁ =
-        (F.mapRightDualIso (ᘁM)).hom :=
-      NatTrans.app_comp_mapRightDualIso_hom_comp_rightAdjointMate τ (ᘁM)
-    simp only [r, ← Category.assoc]
-    rw [Category.assoc (τ.app M), key, Iso.hom_inv_id]
-  have hr₂ : r ≫ τ.app M = 𝟙 _ := by
-    have key : (τ.app (ᘁM))ᘁ ≫ (F.mapRightDualIso (ᘁM)).inv ≫ τ.app M =
-        (F.mapRightDualIso (ᘁM)).inv :=
-      NatTrans.rightAdjointMate_comp_mapRightDualIso_inv_comp_app τ (ᘁM)
-    simp only [r, Category.assoc]
-    rw [key, Iso.hom_inv_id]
-  -- Transport the inverse to the explicit scalar extension `A ⊗[R] M`.
+  have : IsIso (τ.app M) := NatTrans.isIso_app_right τ (ᘁM) M
+  -- Transport the isomorphism to the explicit scalar extension `A ⊗[R] M`.
   let hM := scalarExtensionFunctor_obj R H A M
-  let r' : A ⊗[R] M →ₗ[A] A ⊗[R] M := (eqToHom hM.symm ≫ r ≫ eqToHom hM).hom
-  have transport {φ ψ : F.obj M ⟶ F.obj M} (h : φ ≫ ψ = 𝟙 _) (y : A ⊗[R] M) :
-      (eqToHom hM.symm ≫ ψ ≫ eqToHom hM).hom ((eqToHom hM.symm ≫ φ ≫ eqToHom hM).hom y) = y := by
-    have h' : (eqToHom hM.symm ≫ φ ≫ eqToHom hM) ≫ (eqToHom hM.symm ≫ ψ ≫ eqToHom hM) = 𝟙 _ := by
-      simp [reassoc_of% h]
-    simpa only [SemimoduleCat.hom_comp, LinearMap.comp_apply, SemimoduleCat.hom_id,
-      LinearMap.id_apply] using LinearMap.congr_fun (congrArg SemimoduleCat.Hom.hom h') y
   have hτ : (eqToHom hM.symm ≫ τ.app M ≫ eqToHom hM).hom = Comodule.endOfPoint M g := by
     simp [τ, endOfPointNatTrans_app]
-  have hleft (y : A ⊗[R] M) : r' (Comodule.endOfPoint M g y) = y := by
-    simpa only [hτ] using transport hr y
-  have hright (y : A ⊗[R] M) : Comodule.endOfPoint M g (r' y) = y := by
-    simpa only [hτ] using transport hr₂ y
-  exact ⟨Function.LeftInverse.injective hleft, Function.RightInverse.surjective hright⟩
+  rw [← hτ]
+  exact ConcreteCategory.bijective_of_isIso _
 
 end TauCeti.FGComoduleCat

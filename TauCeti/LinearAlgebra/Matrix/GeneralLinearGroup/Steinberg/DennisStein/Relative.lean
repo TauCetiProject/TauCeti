@@ -55,6 +55,8 @@ asserts that it is an isomorphism; this file does not prove that.
   symbols `⟨(0, u), (v, -v)⟩` of the double, for `u, v ∈ I`, have trivial class in `K₂(R, I)`.
 * `TauCeti.idealAlgebraicK2.toAlgebraicK2_dennisSteinSymbol`: the forgetful map
   `K₂(R, I) → K₂(R)` sends `⟨r, s⟩` to the Dennis–Stein symbol `⟨r, s⟩`.
+* `TauCeti.idealAlgebraicK2.ofKerFst_dennisSteinSymbol`: the class of any Dennis–Stein symbol
+  `⟨a, b⟩` of the double, with `a` or `b` killed by the projection, is a relative symbol.
 * `TauCeti.idealAlgebraicK2.map_dennisSteinSymbol`: naturality in morphisms of pairs.
 * `TauCeti.idealAlgebraicK2.dennisSteinSymbol_inv`,
   `TauCeti.idealAlgebraicK2.dennisSteinSymbol_mul_dennisSteinSymbol`,
@@ -314,6 +316,37 @@ theorem dennisSteinSymbol_inv {r s : R} (h : r ∈ I ∨ s ∈ I) (hrs : Commute
     rw [dennisSteinSymbol_eq_ofDouble_right hr, dennisSteinSymbol_eq_ofDouble_left hr,
       ofDouble_inv ((commute_doubleInr_doubleDiag_iff hr).2 hrs)
         (by simpa using hu) (.inl (doubleFst_doubleInr hr))]
+
+/-- **Every admissible Dennis–Stein symbol of `K₂'(R, I)` gives a relative symbol.** If one of
+`a, b ∈ R ⊕ I` is killed by the projection `pr`, then the class in `K₂(R, I)` of the Dennis–Stein
+symbol `⟨a, b⟩ ∈ K₂(R ⊕ I)` is the relative symbol `⟨add a, add b⟩` of the images of `a` and `b`
+under the addition map. In particular it does not depend on the other coordinates. -/
+theorem ofKerFst_dennisSteinSymbol {a b : I.double} (hab : Commute a b) (hu : IsUnit (1 - a * b))
+    (h : I.doubleFst a = 0 ∨ I.doubleFst b = 0) :
+    ofKerFst I ⟨_, dennisSteinSymbol_mem_kerFst hab hu h⟩ =
+      dennisSteinSymbol I (I.doubleSnd a) (I.doubleSnd b)
+        (h.imp (fun h ↦ by simpa [h] using I.doubleSnd_sub_doubleFst_mem a)
+          (fun h ↦ by simpa [h] using I.doubleSnd_sub_doubleFst_mem b))
+        (hab.map _) (by simpa using hu.map I.doubleSnd) := by
+  -- If `pr a = 0`, then `a = (0, r)` and `b = (s, 0) + (v, -v)`, and the cross classes vanish.
+  have key {a b : I.double} (hab : Commute a b) (hu : IsUnit (1 - a * b))
+      (h : I.doubleFst a = 0) (h' : I.doubleSnd a ∈ I ∨ I.doubleSnd b ∈ I) :
+      ofDouble a b = dennisSteinSymbol I (I.doubleSnd a) (I.doubleSnd b) h' (hab.map _)
+        (by simpa using hu.map I.doubleSnd) := by
+    have ha : I.doubleSnd a ∈ I := by simpa [h] using I.doubleSnd_sub_doubleFst_mem a
+    have hb : I.doubleFst b - I.doubleSnd b ∈ I := by simpa using mem_double_iff.1 b.property
+    have ea : a = doubleInr ha := Subtype.ext (Prod.ext (by simpa using h) (by simp))
+    have eb : b = I.doubleDiag (I.doubleSnd b) + doubleInl hb :=
+      Subtype.ext (by ext <;> simp)
+    have hab' := hab.map I.doubleSnd
+    have hu' : IsUnit (1 - I.doubleSnd a * I.doubleSnd b) := by simpa using hu.map I.doubleSnd
+    rw [dennisSteinSymbol_eq_ofDouble_left ha, ← ofDouble_add_doubleInl ha hb
+      ((commute_doubleInr_doubleDiag_iff ha).2 hab') (by simpa using hu'), ← ea, ← eb]
+  rw [← ofDouble_eq hab hu h]
+  rcases h with h | h
+  · exact key hab hu h _
+  · rw [← ofDouble_inv hab.symm (hab.eq ▸ hu) (.inl h), key hab.symm (hab.eq ▸ hu) h
+      (.inl (by simpa [h] using I.doubleSnd_sub_doubleFst_mem b)), dennisSteinSymbol_inv]
 
 /-- The relation D1 for relative symbols as a product: `⟨r, s⟩ ⟨s, r⟩ = 1`. -/
 theorem dennisSteinSymbol_mul_swap {r s : R} (h : r ∈ I ∨ s ∈ I) (hrs : Commute r s)

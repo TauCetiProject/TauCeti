@@ -63,6 +63,12 @@ lemma preimage_comap_supp (X : C) : comap F ⁻¹' supp X = supp (F.obj X) := by
   ext P
   simp
 
+/-- The image of the support of a mapped object is its original support
+intersected with the range of the map on spectra. -/
+lemma image_comap_supp (X : C) :
+    comap F '' supp (F.obj X) = supp X ∩ Set.range (comap F) := by
+  rw [← preimage_comap_supp, Set.image_preimage_eq_inter_range]
+
 @[simp]
 lemma comap_id : comap (𝟭 C) = id := (rfl)
 
@@ -101,5 +107,25 @@ topological embedding. -/
 theorem isEmbedding_comap [F.EssSurj] : IsEmbedding (comap F) :=
   isEmbedding_comap_of_forall_exists_supp_eq F fun Y ↦
     ⟨F.objPreimage Y, supp_congr (F.objObjPreimageIso Y)⟩
+
+/-- If a triangle functor back to the source recovers membership in each prime containing
+an object whose image has empty support, those primes form exactly the image of the
+spectrum map. -/
+theorem range_comap_eq_compl_supp_of_asIdeal_iff [F.EssSurj]
+    (S : D ⥤ C) [S.CommShift ℤ] [S.IsTriangulated]
+    (Z : C) (hZ : supp (F.obj Z) = ∅)
+    (h : ∀ P : Spc C, P.asIdeal Z → ∀ X, P.asIdeal (S.obj (F.obj X)) ↔ P.asIdeal X) :
+    range (comap F) = (supp Z)ᶜ := by
+  ext P
+  rw [mem_compl_supp_iff]
+  constructor
+  · rintro ⟨Q, rfl⟩
+    rw [comap_asIdeal, prop_inverseImage_iff]
+    simp only [← mem_compl_supp_iff, hZ, compl_empty, mem_univ]
+  · intro hz
+    let Q := P.asIdeal.inverseImage S
+    have e : Q.inverseImage F = P.asIdeal := funext fun X ↦ propext (h P hz X)
+    have hQ := (Q.isPrimeThickTensorIdeal_inverseImage_iff F).mp (by rw [e]; infer_instance)
+    exact ⟨⟨Q, hQ⟩, Spc.ext ((comap_asIdeal _ _).trans e)⟩
 
 end TauCeti.Spc

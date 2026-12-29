@@ -52,6 +52,8 @@ of finite rank whose logarithmic height is a seminorm of its logarithms.
 * `TauCeti.packingNumber_le_of_subset_closedBall`,
   `TauCeti.coveringNumber_le_of_subset_closedBall`: the corresponding bounds on the packing and
   covering numbers of a subset of a closed ball.
+* `TauCeti.coveringNumber_le_mul_inv_rpow_of_subset_closedBall`: the covering bound in the form
+  `(3 r) ^ n ε ^ (-n)` at scales `ε ≤ r`.
 * `TauCeti.exists_finset_isCover_of_subset_closedBall`: a subset of a closed ball of radius `r`
   has an `ε`-net consisting of at most `(1 + 2 r / ε) ^ n` of its points.
 * `TauCeti.exists_finset_subset_forall_dist_le_of_subset_closedBall`: the same with real radii,
@@ -293,6 +295,23 @@ theorem coveringNumber_le_of_subset_closedBall (hA : A ⊆ closedBall x r) :
     (coveringNumber ε A : ℝ≥0∞) ≤ (1 + 2 * r / ε) ^ finrank ℝ E :=
   (ENat.toENNReal_le.2 (coveringNumber_le_packingNumber ε A)).trans
     (packingNumber_le_of_subset_closedBall hA)
+
+/-- At scales `0 < ε ≤ r`, the covering number at scale `ε` of a subset of a closed ball of radius
+`r` in a finite-dimensional real seminormed space of dimension `n` is at most `(3 r) ^ n ε ^ (-n)`.
+-/
+theorem coveringNumber_le_mul_inv_rpow_of_subset_closedBall (hA : A ⊆ closedBall x r) (hε : ε ≠ 0)
+    (hεr : ε ≤ r) :
+    (coveringNumber ε A : ℝ≥0∞) ≤
+      ((3 * r) ^ finrank ℝ E : ℝ≥0) * (ε : ℝ≥0∞)⁻¹ ^ ((finrank ℝ E : ℝ≥0) : ℝ) := by
+  have h1 : (1 : ℝ≥0∞) ≤ r / ε := by
+    rw [← ENNReal.div_self (ENNReal.coe_ne_zero.2 hε) ENNReal.coe_ne_top]
+    gcongr
+  calc (coveringNumber ε A : ℝ≥0∞)
+      ≤ (1 + 2 * r / ε) ^ finrank ℝ E := coveringNumber_le_of_subset_closedBall hA
+    _ ≤ (r / ε + 2 * r / ε) ^ finrank ℝ E := by gcongr
+    _ = _ := by
+        rw [ENNReal.div_add_div_same, ← one_add_mul, div_eq_mul_inv]
+        norm_num [mul_pow]
 
 /-- A subset `A` of a closed ball of radius `r` in a finite-dimensional real seminormed space has
 an `ε`-net, for `ε > 0`, consisting of at most `(1 + 2 r / ε) ^ dim E` points of `A`. -/

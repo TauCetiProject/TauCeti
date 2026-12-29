@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Sites.Grothendieck
 public import TauCeti.AlgebraicGeometry.ModularCurve.Ell
 public import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Descent
@@ -30,6 +31,10 @@ Descent data are used in this form because they are immediate for a rigid moduli
 structure on `V`, two arrows `X ⟶ V` with the same composite to `M` are related if they pull it back
 to the same structure on `X`, and rigidity gives the uniqueness.
 
+Coverings of bases can be refined locally, for every Grothendieck topology on schemes: a condition
+on the arrows to `X` which holds locally over the members of a covering of the base of `X` holds
+over a single covering (`TauCeti.AlgebraicGeometry.EllObj.exists_mem_of_forall_exists`).
+
 ## References
 
 * N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, Annals of Mathematics Studies
@@ -47,26 +52,36 @@ namespace TauCeti.AlgebraicGeometry.EllObj
 
 variable {B : Scheme.{u}} {X Y Z V : EllObj B}
 
+/-! ### Coverings of the base -/
+
+/-- **Coverings can be refined locally.** Let `J` be a Grothendieck topology on schemes and `p` a
+condition on the arrows of `Ell/B` to `X = (E/S)`. If, for every arrow `f : Y ⟶ X` over a member of
+a covering of `S`, the arrows `g ≫ f` satisfy `p` for all `g` over the members of a covering of the
+base of `Y`, then `p` holds for all arrows over the members of a single covering of `S`. -/
+theorem exists_mem_of_forall_exists {J : GrothendieckTopology Scheme.{u}}
+    {p : ∀ ⦃Y : EllObj B⦄, (Y ⟶ X) → Prop} {R : Sieve X.base} (hR : R ∈ J X.base)
+    (h : ∀ ⦃Y : EllObj B⦄ (f : Y ⟶ X), R f.base → ∃ R' ∈ J Y.base,
+      ∀ ⦃Z : EllObj B⦄ (g : Z ⟶ Y), R' g.base → p (g ≫ f)) :
+    ∃ R' ∈ J X.base, ∀ ⦃Y : EllObj B⦄ (f : Y ⟶ X), R' f.base → p f := by
+  choose R' hR' hp using fun T (k : T ⟶ X.base) (hk : R k) ↦
+    h (X.baseChangeFunctorHom (Over.mk k)) (by rwa [baseChangeFunctorHom_base])
+  refine ⟨Sieve.bind R fun T k hk ↦ R' T k hk, GrothendieckTopology.bind_covering _ hR
+    fun T k hk ↦ hR' T k hk, fun Y f hf ↦ ?_⟩
+  obtain ⟨T, g, k, hk, hg, hgk⟩ := hf
+  -- the base of the base change of `X` along `k` is `T` by definition
+  let g' : Y.base ⟶ (X.baseChangeFunctor.obj (Over.mk k)).base := g
+  have hg' : g' ≫ (X.baseChangeFunctorHom (Over.mk k)).base = f.base := by
+    rw [baseChangeFunctorHom_base]
+    exact hgk
+  rw [← Hom.lift_comp (X.baseChangeFunctorHom (Over.mk k)) f g' hg']
+  exact hp T k hk _ (by rw [Hom.lift_base]; exact hg)
+
 /-! ### Descent of arrows -/
 
 /-- An arrow of `Ell/B` whose morphism of bases is an fpqc cover is an fpqc cover on total
 spaces. -/
 theorem isFpqcCover_total (p : Y ⟶ X) [IsFpqcCover p.base] : IsFpqcCover p.total :=
   MorphismProperty.of_isPullback (P := @IsFpqcCover) p.isPullback.flip ‹_›
-
-/-- Two points of the total space of `Y` with the same image under `p : Y ⟶ X` are the images of one
-point of the total space of an object `W`, under two arrows with the same composite with `p`. -/
-private theorem exists_total_comp_eq (p : Y ⟶ X) {T : Scheme.{u}} (g₁ g₂ : T ⟶ Y.curve.carrier)
-    (h : g₁ ≫ p.total = g₂ ≫ p.total) :
-    ∃ (W : EllObj B) (y : T ⟶ W.curve.carrier) (k₁ k₂ : W ⟶ Y),
-      y ≫ k₁.total = g₁ ∧ y ≫ k₂.total = g₂ ∧ k₁ ≫ p = k₂ ≫ p := by
-  obtain ⟨W, e, k₁, k₂, h₁, h₂, hk⟩ := exists_comp_eq_comp p p (g₁ ≫ Y.curve.structureMap)
-    (g₂ ≫ Y.curve.structureMap) (by
-      rw [Category.assoc, Category.assoc, ← p.total_structureMap, reassoc_of% h])
-  have hy₁ := k₁.isPullback.lift_fst g₁ e.hom h₁.symm
-  refine ⟨W, k₁.isPullback.lift g₁ e.hom h₁.symm, k₁, k₂, hy₁, p.isPullback.hom_ext ?_ ?_, hk⟩
-  · rw [Category.assoc, ← comp_total, ← hk, comp_total, reassoc_of% hy₁, h]
-  · rw [Category.assoc, k₂.total_structureMap, IsPullback.lift_snd_assoc, h₂]
 
 /-- **Descent of arrows of `Ell/B`.** An arrow `p : Y ⟶ X` of `Ell/B` whose morphism of bases is an
 fpqc cover is an effective epimorphism of `Ell/B`: an arrow `Y ⟶ Z` which coequalizes all pairs
@@ -81,7 +96,8 @@ theorem effectiveEpi_of_isFpqcCover_base (p : Y ⟶ X) [IsFpqcCover p.base] : Ef
       rw [Category.assoc, Category.assoc, ← comp_base, ← comp_base, hk _ _ hk']
     have ht {T : Scheme.{u}} (g₁ g₂ : T ⟶ Y.curve.carrier) (h : g₁ ≫ p.total = g₂ ≫ p.total) :
         g₁ ≫ k.total = g₂ ≫ k.total := by
-      obtain ⟨W, y, k₁, k₂, rfl, rfl, hk'⟩ := exists_total_comp_eq p g₁ g₂ h
+      obtain ⟨W, k₁, k₂, hk', H⟩ := exists_isPullback_total p p
+      obtain ⟨y, rfl, rfl⟩ := H.exists_lift g₁ g₂ h
       rw [Category.assoc, Category.assoc, ← comp_total, ← comp_total, hk _ _ hk']
     have hb' : p.base ≫ EffectiveEpi.desc p.base k.base hb = k.base := EffectiveEpi.fac _ _ _
     have ht' : p.total ≫ EffectiveEpi.desc p.total k.total ht = k.total := EffectiveEpi.fac _ _ _

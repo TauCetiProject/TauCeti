@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import TauCeti.LinearAlgebra.Submodule.Zeta
-import TauCeti.RingTheory.Length.CardQuot
+import TauCeti.RingTheory.Length.Card.Quot
 
 /-!
 # The submodule zeta function over a local ring, sorted by colength

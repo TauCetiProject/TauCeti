@@ -28,6 +28,9 @@ precomposition with a compact operator. More generally, if an eventually norm-bo
 converges strongly to `A₀` and `K` is compact, then `A i ∘L K` converges to `A₀ ∘L K` in operator
 norm (`ContinuousLinearMap.tendsto_comp_of_isCompactOperator`). This is the compact-set uniformity
 principle used to control compact remainders in finite-section methods.
+
+For a continuous monoid action, `IsCompactOperator.eventually_norm_smul_sub_lt` gives uniform
+convergence to the identity on images of bounded balls, even when the action is nonlinear.
 -/
 
 public section
@@ -147,3 +150,20 @@ theorem tendsto_comp_of_isCompactOperator {l : Filter ι} {A : ι → F →L[�
   simpa using ((hlim x).comp tendsto_comap).sub_const (A₀ x)
 
 end ContinuousLinearMap
+
+/-- As `g` tends to the identity, a continuous monoid action moves points by less than `ε`
+uniformly on the image of a closed ball under a compact semilinear map. -/
+theorem IsCompactOperator.eventually_norm_smul_sub_lt
+    {𝕜 𝕜' E F G : Type*} [NontriviallyNormedField 𝕜] [SeminormedRing 𝕜'] {σ : 𝕜 →+* 𝕜'}
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [Module 𝕜' F] [ContinuousConstSMul 𝕜' F]
+    [Monoid G] [TopologicalSpace G] [MulAction G F] [ContinuousSMul G F]
+    {K : E →ₛₗ[σ] F} (hK : IsCompactOperator K) (R : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ g : G in 𝓝 1, ∀ x : E, ‖x‖ ≤ R → ‖g • K x - K x‖ < ε := by
+  obtain ⟨s, hs, hKs⟩ := hK.image_closedBall_subset_compact R
+  have hnear : ∀ᶠ g : G in 𝓝 1, ∀ y ∈ s, ‖g • y - y‖ < ε := by
+    refine hs.eventually_forall_of_forall_eventually fun y _ ↦ ?_
+    have hcont : Continuous fun u : G × F ↦ ‖u.1 • u.2 - u.2‖ := by fun_prop
+    exact (hcont.tendsto (1, y)).eventually (gt_mem_nhds (by simpa using hε))
+  filter_upwards [hnear] with g hg x hx
+  exact hg (K x) (hKs (mem_image_of_mem K (by simpa using hx)))

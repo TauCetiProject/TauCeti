@@ -38,6 +38,15 @@ over the finite and the infinite places, for an idele `x` of `F`
 `TauCeti.ClassFieldTheory.normCharacter_completion_eq_comp_infiniteLocalArtinAt`), and the local
 Artin symbol of a unit at a place unramified in `E` is trivial.
 
+**Real and unramified places.** At a real place `v` of `F` the local character `η_v` is trivial on
+the positive elements of `F_v ≅ ℝ` (`normCharacter_completion_eq_one_of_pos`). If `v` ramifies in
+`E`, that is, a place of `E` above `v` is complex, then `η_v` is `-1` on the negative elements
+(`normCharacter_completion_eq_neg_one_of_neg`), so `η_v` is the sign
+(`coe_normCharacter_completion_eq_sign`). In particular, when `E` is totally imaginary, `η_v` is the
+sign at every real place of `F` (`coe_normCharacter_completion_eq_sign_of_isTotallyComplex`). At a
+finite place `v` unramified in `E`, `η_v` is trivial on the units of `F_v`
+(`normCharacter_adicCompletion_eq_one_of_normalizedValuation_eq_one`).
+
 **Reciprocity.** The global Artin symbol of an idele class is the product of the local Artin
 symbols of a representative (`globalArtinMap_eq_ofMul_finprod_mul_prod`), so `η_{E/F}` is the
 global Artin map followed by the sign of `Gal(E/F)`
@@ -65,6 +74,10 @@ norms or the Artin map belong to the former and facts stated with Hilbert symbol
 
 ## Main results
 
+* `TauCeti.ClassFieldTheory.coe_normCharacter_completion_eq_sign_of_isTotallyComplex`: for `E`
+  totally imaginary, `η_v` is the sign at every real place `v` of `F`.
+* `TauCeti.ClassFieldTheory.normCharacter_adicCompletion_eq_one_of_normalizedValuation_eq_one`:
+  `η_v` is trivial on the units at a finite place unramified in `E`.
 * `TauCeti.ClassFieldTheory.quadraticIdeleCharacter_eq_lift_globalArtinMap`: reciprocity.
 * `TauCeti.ClassFieldTheory.quadraticIdeleCharacter_unitEmbedding`: the product formula
   `∏_v η_v(a) = 1` for `a ∈ Fˣ`.
@@ -119,6 +132,85 @@ theorem normCharacter_completion_eq_comp_infiniteLocalArtinAt (v : InfinitePlace
     rw [MonoidHom.ker_comp_of_injective _ _
       (Group.Abelianization.lift_injective (quadraticCharacter_injective F E)),
       ker_infiniteLocalArtinAt]
+
+section Real
+
+open _root_.NumberField.InfinitePlace
+
+variable {F} {v : InfinitePlace F}
+
+omit [NumberField E] in
+/-- **The local character at a real place is trivial on the positive elements.** At a real place
+`v` of `F`, the norm character of `F_v ⊗[F] E` takes the value `1` at every element of `F_v ≅ ℝ`
+that is positive. -/
+theorem normCharacter_completion_eq_one_of_pos (hv : v.IsReal) {x : v.Completionˣ}
+    (hx : 0 < Completion.extensionEmbeddingOfIsReal hv (x : v.Completion)) :
+    normCharacter v.Completion (v.Completion ⊗[F] E) x = 1 := by
+  have := NumberField.of_module_finite F E
+  rw [normCharacter_completion_eq_comp_infiniteLocalArtinAt, MonoidHom.comp_apply,
+    infiniteLocalArtinAt_eq_one_of_pos hv hx, map_one]
+
+omit [NumberField E] in
+variable {E} in
+/-- **The local character at a ramified real place is `-1` on the negative elements.** If a place
+`w` of `E` above the real place `v` of `F` is complex, then the norm character of `F_v ⊗[F] E`
+takes the value `-1` at every element of `F_v ≅ ℝ` that is negative: its local Artin symbol is the
+complex conjugation at `w`, the nontrivial automorphism of `E/F`. -/
+theorem normCharacter_completion_eq_neg_one_of_neg (w : InfinitePlace E) [w.LiesOver v]
+    (hw : w.IsRamified F) {x : v.Completionˣ}
+    (hx : Completion.extensionEmbeddingOfIsReal (hw.liesOver_isReal_under w v)
+      (x : v.Completion) < 0) :
+    normCharacter v.Completion (v.Completion ⊗[F] E) x = -1 := by
+  have := NumberField.of_module_finite F E
+  rw [normCharacter_completion_eq_comp_infiniteLocalArtinAt, MonoidHom.comp_apply,
+    infiniteLocalArtinAt_eq_complexConjugationAt v w hw hx, Group.Abelianization.lift_apply_of,
+    quadraticCharacter_eq_neg_one_iff]
+  exact NumberField.complexConjugationAt_ne_one F w hw
+
+omit [NumberField E] in
+variable {E} in
+/-- **The local character at a ramified real place is the sign.** If a place `w` of `E` above the
+real place `v` of `F` is complex, then the norm character of `F_v ⊗[F] E`, read in `ℤ`, is the sign
+of its argument in `F_v ≅ ℝ`. -/
+theorem coe_normCharacter_completion_eq_sign (w : InfinitePlace E) [w.LiesOver v]
+    (hw : w.IsRamified F) (x : v.Completionˣ) :
+    (normCharacter v.Completion (v.Completion ⊗[F] E) x : ℤ) =
+      SignType.sign (Completion.extensionEmbeddingOfIsReal (hw.liesOver_isReal_under w v)
+        (x : v.Completion)) := by
+  rcases ((map_ne_zero (Completion.extensionEmbeddingOfIsReal
+      (hw.liesOver_isReal_under w v))).2 x.ne_zero).lt_or_gt with hneg | hpos
+  · rw [normCharacter_completion_eq_neg_one_of_neg w hw hneg, sign_neg hneg, Units.val_neg,
+      Units.val_one, SignType.coe_neg_one]
+  · rw [normCharacter_completion_eq_one_of_pos E _ hpos, sign_pos hpos, Units.val_one,
+      SignType.coe_one]
+
+omit [NumberField E] in
+/-- **For a totally imaginary `E`, the local character at every real place is the sign.** If `E`
+is totally imaginary, then at every real place `v` of `F` the norm character of `F_v ⊗[F] E`, read
+in `ℤ`, is the sign of its argument in `F_v ≅ ℝ`. This holds in particular for a CM extension of a
+totally real field. -/
+theorem coe_normCharacter_completion_eq_sign_of_isTotallyComplex [IsTotallyComplex E]
+    (hv : v.IsReal) (x : v.Completionˣ) :
+    (normCharacter v.Completion (v.Completion ⊗[F] E) x : ℤ) =
+      SignType.sign (Completion.extensionEmbeddingOfIsReal hv (x : v.Completion)) := by
+  obtain ⟨w, rfl⟩ := comap_surjective (K := E) v
+  exact coe_normCharacter_completion_eq_sign w
+    (isRamified_iff.mpr ⟨IsTotallyComplex.isComplex w, hv⟩) x
+
+end Real
+
+omit [NumberField E] in
+/-- **The local character at an unramified finite place is trivial on the units.** If a finite
+place `v` of `F` is unramified at a prime `w` of `E` above it, then the norm character of
+`F_v ⊗[F] E` takes the value `1` at every unit of the valuation ring of `F_v`. -/
+theorem normCharacter_adicCompletion_eq_one_of_normalizedValuation_eq_one
+    {v : HeightOneSpectrum (𝓞 F)} (w : HeightOneSpectrum (𝓞 E)) [w.asIdeal.LiesOver v.asIdeal]
+    [Algebra.IsUnramifiedAt (𝓞 F) w.asIdeal] {u : (v.adicCompletion F)ˣ}
+    (hu : normalizedValuation (v.adicCompletion F) u = 1) :
+    normCharacter (v.adicCompletion F) (v.adicCompletion F ⊗[F] E) u = 1 := by
+  have := NumberField.of_module_finite F E
+  rw [normCharacter_adicCompletion_eq_comp_localArtinAt, MonoidHom.comp_apply,
+    localArtinAt_eq_one_of_normalizedValuation_eq_one v w hu, map_one]
 
 /-- **The local norm characters of an idele are trivial at almost every finite place.** -/
 theorem hasFiniteMulSupport_normCharacter_adicCompletion (x : IdeleGroup (𝓞 F) F) :

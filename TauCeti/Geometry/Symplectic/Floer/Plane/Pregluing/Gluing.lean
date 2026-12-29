@@ -360,14 +360,9 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd (ω : Symplect
   have hJℓ' := hJℓ.contDiffOn (s := univ ×ˢ univ)
   have hKsℓ' := hKsℓ.contDiffOn (s := univ ×ˢ univ)
   have hKtℓ' := hKtℓ.contDiffOn (s := univ ×ˢ univ)
-  -- The continuity hypotheses of the Newton iteration follow from the regularity of the data.
-  have hGc : Continuous (uncurry (ω.floerConformalZerothOrder cylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt)) := by
-    rw [← continuousOn_univ, ← univ_prod_univ]
-    exact ω.continuousOn_floerConformalZerothOrder hρ.isWeight.continuousOn hρ.isWeight.pos
-      (ω.contDiffOn_uncurry_floerZerothOrder isOpen_univ hJℓ' hKsℓ' hKtℓ').continuousOn
-  -- So do those on the derivatives `J'` and `G'` in the target point.
-  obtain ⟨hJ'c, hG'c⟩ := ω.continuous_fderiv_structure_and_floerConformalZerothOrder
+  -- The continuity hypotheses of the Newton iteration, on the zeroth-order term and on the
+  -- derivatives `J'` and `G'` in the target point, follow from the regularity of the data.
+  obtain ⟨hGc, hJ'c, hG'c⟩ := ω.continuous_fderiv_structure_and_floerConformalZerothOrder
     continuous_cylindricalWeight (fun z ↦ isWeight_cylindricalWeight.pos z (mem_univ _))
     (hJℓ.of_le hℓ') (hKsℓ.of_le (WithTop.coe_le_coe.2 h2)) (hKtℓ.of_le (WithTop.coe_le_coe.2 h2))
     hJ hG

@@ -21,6 +21,12 @@ operators between Banach spaces.
 A generalized eigenspace of `f` for a scalar outside the spectrum of `f` as a continuous
 endomorphism is zero (`ContinuousLinearMap.maxGenEigenspace_eq_bot_of_notMem_spectrum`), in any
 topological module.
+
+If `f - σ` is invertible, the eigenvectors of `(f - σ)⁻¹` (Mathlib's `Ring.inverse`) are those
+of `f`, with eigenvalue `(μ - σ)⁻¹` for `f v = μ • v`
+(`ContinuousLinearMap.inverse_sub_smul_one_apply_of_apply_eq_smul`,
+`ContinuousLinearMap.eigenspace_inverse_sub_smul_one`). This is what turns shifted inverse
+iteration into power iteration for `(f - σ)⁻¹`.
 -/
 
 public section
@@ -51,6 +57,44 @@ theorem maxGenEigenspace_eq_bot_of_notMem_spectrum (f : M →L[R] M) {μ : R}
   exact spectrum.mem_iff.1 (HasUnifEigenvalue.lt zero_lt_one hev).mem_spectrum hu
 
 end Spectrum
+
+section Inverse
+
+variable {K M : Type*} [Field K] [AddCommGroup M] [Module K M] [TopologicalSpace M]
+  [IsTopologicalAddGroup M] [ContinuousConstSMul K M]
+
+/-- If `f - σ` is invertible and `f v = μ • v`, then `(f - σ)⁻¹ v = (μ - σ)⁻¹ • v`. -/
+theorem inverse_sub_smul_one_apply_of_apply_eq_smul {f : M →L[K] M} {σ μ : K}
+    (hσ : IsUnit (f - σ • 1)) {v : M} (hv : f v = μ • v) :
+    Ring.inverse (f - σ • 1) v = (μ - σ)⁻¹ • v := by
+  have hA : (f - σ • 1) v = (μ - σ) • v := by simp [hv, sub_smul]
+  have hinv : Ring.inverse (f - σ • 1) ((f - σ • 1) v) = v := by
+    simpa using congr($(Ring.inverse_mul_cancel _ hσ) v)
+  rw [hA, map_smul] at hinv
+  rcases eq_or_ne μ σ with rfl | h
+  · rw [sub_self, zero_smul] at hinv
+    simp [← hinv]
+  · exact (eq_inv_smul_iff₀ (sub_ne_zero.2 h)).2 hinv
+
+/-- If `f - σ` is invertible, the eigenspace of `(f - σ)⁻¹` for `(μ - σ)⁻¹` is the eigenspace of
+`f` for `μ`. For `μ = σ` both are `⊥`. -/
+theorem eigenspace_inverse_sub_smul_one {f : M →L[K] M} {σ : K} (hσ : IsUnit (f - σ • 1))
+    (μ : K) :
+    eigenspace ((Ring.inverse (f - σ • 1) : M →L[K] M) : End K M) (μ - σ)⁻¹ =
+      eigenspace (f : End K M) μ := by
+  ext x
+  simp only [mem_eigenspace_iff, coe_coe]
+  refine ⟨fun hx ↦ ?_, inverse_sub_smul_one_apply_of_apply_eq_smul hσ⟩
+  have hx' : (f - σ • 1) (Ring.inverse (f - σ • 1) x) = x := by
+    simpa using congr($(Ring.mul_inverse_cancel _ hσ) x)
+  rw [hx, map_smul] at hx'
+  rcases eq_or_ne μ σ with rfl | h
+  · rw [sub_self, inv_zero, zero_smul] at hx'
+    simp [← hx']
+  · have : (f - σ • 1) x = (μ - σ) • x := (inv_smul_eq_iff₀ (sub_ne_zero.2 h)).1 hx'
+    simpa [sub_smul, sub_eq_iff_eq_add] using this
+
+end Inverse
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [UniformSpace M] [CompleteSpace M]
   [T0Space M] [ContinuousConstSMul R M] [IsTopologicalAddGroup M]

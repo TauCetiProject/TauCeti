@@ -35,9 +35,9 @@ orbit. Read in a symplectic frame `χ` along `γ`, it becomes the path
 
 * **Change of frame.** Two symplectic frames `χ`, `χ'` along `γ` differ by the path
   `t ↦ χ(t)⁻¹ ∘ χ'(t)` of linear symplectic maps of `W`. When it is a loop, for instance when
-  `γ` is a loop and both frames are periodic, the index read in `χ'` is the index read in `χ` plus
+  `γ` is a loop and both frames are periodic, the index read in `χ'` is the index read in `χ` minus
   twice the Maslov index of this loop
-  (`TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_add_maslovIndex`).
+  (`TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_sub_maslovIndex`).
 * **Frames over a cap.** Let `f : Y → M` be a continuous map from a contractible space, for
   instance a disc bounding the loop `γ = f ∘ β` for a loop `β` in `Y`. Restricted along `β`, any
   two symplectic frames along `f` give the same index
@@ -67,7 +67,7 @@ index of the capped orbit, which grades the generators of the capped Floer compl
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_add_maslovIndex`: the change of frame law.
+* `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_sub_maslovIndex`: the change of frame law.
 * `TauCeti.SmoothTwoForm.frameConleyZehnderIndex_mul_two_pi_eq_of_complex`: for frames with model
   `(G, Im ⟪·, ·⟫)` differing by complex automorphisms `k`, the index changes by twice the winding
   of `det k`; such a `k` exists for frames complex linear for an almost complex structure
@@ -629,15 +629,15 @@ theorem apply_transitionLoop_apply (hχ : IsSymplecticFrame σ ω₀ γ χ)
 
 /-- **Change of frame.** Let `χ` and `χ'` be symplectic frames along `γ` whose change of frame
 `t ↦ χ(t)⁻¹ ∘ χ'(t)` is a loop, for instance periodic frames along a loop. Then the
-Conley–Zehnder index of `Φ` read in `χ'` is its index read in `χ` plus twice the Maslov index of
-the change of frame. -/
-theorem frameConleyZehnderIndex_eq_add_maslovIndex [FiniteDimensional ℝ W]
+Conley–Zehnder index of `Φ` read in `χ'` is its index read in `χ` minus twice the Maslov index
+of the change of frame. -/
+theorem frameConleyZehnderIndex_eq_sub_maslovIndex [FiniteDimensional ℝ W]
     (hχ : IsSymplecticFrame σ ω₀ γ χ) (hχ' : IsSymplecticFrame σ ω₀ γ χ')
     (hper : (χ' 0).trans (χ 0).symm = (χ' 1).trans (χ 1).symm)
     (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ 0) ↦
       (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
     (hΦσ : ∀ t u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v) :
-    frameConleyZehnderIndex ω₀ hχ' hΦ hΦσ = frameConleyZehnderIndex ω₀ hχ hΦ hΦσ +
+    frameConleyZehnderIndex ω₀ hχ' hΦ hΦσ = frameConleyZehnderIndex ω₀ hχ hΦ hΦσ -
       2 * ω₀.maslovIndex (transitionLoop hχ.continuous hχ'.continuous hper)
         (apply_transitionLoop_apply hχ hχ' hper) := by
   -- The inverse change of frame `t ↦ χ'(t)⁻¹ ∘ χ(t)` is a loop as well.
@@ -678,10 +678,10 @@ theorem frameConleyZehnderIndex_eq_of_square [FiniteDimensional ℝ W]
     -- definitionally, so the inverse is cancelled by explicit terms rather than `rw`.
     exact (χ t).symm_apply_eq.2 ((hχψ t _).trans ((ψ (0, t)).apply_symm_apply _)).symm
   have hloop := (hedge 0).trans ((hper 0).trans (hedge 1).symm)
-  rw [frameConleyZehnderIndex_eq_add_maslovIndex hχ hχ' hloop]
+  rw [frameConleyZehnderIndex_eq_sub_maslovIndex hχ hχ' hloop]
   suffices hm : ω₀.maslovIndex (transitionLoop hχ.continuous hχ'.continuous hloop)
       (apply_transitionLoop_apply hχ hχ' hloop) = 0 by
-    rw [hm, Int.cast_zero, mul_zero, add_zero]
+    rw [hm, Int.cast_zero, mul_zero, sub_zero]
   -- The change of frame over the square is a homotopy through loops from the change of frame
   -- along `γ` to the constant loop at its value at the corner `(1, 0)`.
   let F : C(unitInterval × unitInterval, W →L[ℝ] W) :=
@@ -720,14 +720,14 @@ theorem frameConleyZehnderIndex_comp_eq [FiniteDimensional ℝ W] [FiniteDimensi
   have hφ'' := hφ'.trans e.toContinuousLinearEquiv he'
   rw [← frameConleyZehnderIndex_trans (hφ'.comp β.continuous) e.toContinuousLinearEquiv he']
   -- Both frames are now frames with model `W`; their change of frame is defined on all of `Y`.
-  rw [frameConleyZehnderIndex_eq_add_maslovIndex (hφ.comp β.continuous) (hφ''.comp β.continuous)
+  rw [frameConleyZehnderIndex_eq_sub_maslovIndex (hφ.comp β.continuous) (hφ''.comp β.continuous)
     (congrArg (fun y ↦ (e.toContinuousLinearEquiv.trans (φ' y)).trans (φ y).symm)
       (β.source.trans β.target.symm))]
   have ha := continuous_trans_symm_of_continuous_frame
     (φ := fun y ↦ e.toContinuousLinearEquiv.trans (φ' y)) (ψ := φ) hφ''.continuous hφ.continuous
   rw [ω₀.maslovIndex_congr _ (β.map ha) _ fun t ↦ by ext v; simp,
     ω₀.maslovIndex_map_eq_zero ha (hφ''.apply_trans_symm_apply hφ), Int.cast_zero, mul_zero,
-    add_zero]
+    sub_zero]
 
 /-! ### Complex frames -/
 
@@ -740,7 +740,8 @@ with model `(G, Im ⟪·, ·⟫)` whose change of frame is a loop, and suppose t
 automorphisms of the model, `ψ t = ψ' t ∘ k t`. Then for every continuous lift `θ` of the normalized
 determinant of `k` through `Circle.exp`, `2π` times the Conley–Zehnder index of `Φ` read in `ψ'` is
 `2π` times its index read in `ψ` plus `2 (θ 1 - θ 0)`: the change of frame is the loop `k⁻¹` of
-unitary maps, whose Maslov index is minus the winding of `det k`. -/
+unitary maps, whose Maslov index is minus the winding of `det k`, and the index changes
+by minus twice its Maslov index. -/
 theorem frameConleyZehnderIndex_mul_two_pi_eq_of_complex {ψ ψ' : ∀ t, G ≃L[ℝ] TangentSpace I (γ t)}
     (hψ : IsSymplecticFrame σ (imInnerSymplecticForm G) γ ψ)
     (hψ' : IsSymplecticFrame σ (imInnerSymplecticForm G) γ ψ')
@@ -761,8 +762,8 @@ theorem frameConleyZehnderIndex_mul_two_pi_eq_of_complex {ψ ψ' : ∀ t, G ≃L
         ContinuousLinearEquiv.apply_symm_apply])
     (θ := fun t ↦ -θ t) hθ.neg
     fun t ↦ by rw [Circle.exp_neg, hθk, ContinuousLinearEquiv.normalizedDet_symm]
-  rw [frameConleyZehnderIndex_eq_add_maslovIndex hψ hψ' hper hΦ hΦσ]
-  linear_combination 2 * hm
+  rw [frameConleyZehnderIndex_eq_sub_maslovIndex hψ hψ' hper hΦ hΦσ]
+  linear_combination (-2 : ℝ) * hm
 
 end Complex
 

@@ -11,6 +11,7 @@ public import TauCeti.Probability.Distributions.SetBernoulli
 public import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
 public import TauCeti.Data.Sym.Sym2
 public import TauCeti.Probability.Independence.DisjointBlocks
+import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.Probability.Independence.Basic
 
 /-!
@@ -34,6 +35,7 @@ the graphs obtained from it by restriction, relabelling and complementation.
   of pairs controls the probability of having at least `m` edges.
 * Relabelling along an equivalence preserves the law, and the complement of `G(V, p)` is
   `G(V, 1 - p)`.
+* The probability of an increasing event, one preserved by adding edges, is nondecreasing in `p`.
 
 These are the exact finite-pattern probabilities consumed by the witness-count laws of extension
 requests: a vertex outside a request is a witness when a prescribed set of pairs are edges and a
@@ -43,8 +45,11 @@ disjoint prescribed set are not.
 
 * `SimpleGraph.map_comap_map_fromEdgeSet_setBernoulli` — pulling back a graph with independently
   sampled edges along an embedding samples the edges of the pulled-back graph;
+* `SimpleGraph.ae_le_map_fromEdgeSet_setBernoulli` — sampling the edges of `G` almost surely gives a
+  subgraph of `G`;
 * `SimpleGraph.binomialRandom_map_edgeSet` — the edge set of `G(V, p)` is
   `setBer(Sym2.diagSetᶜ, p)`;
+* `SimpleGraph.stochasticLE_binomialRandom` — `G(V, p)` is stochastically nondecreasing in `p`;
 * `SimpleGraph.iIndepFun_mem_edgeSet_binomialRandom` — the edge indicators are independent;
 * `SimpleGraph.binomialRandom_setOf_subset_and_disjoint_edgeSet` — the finite pattern law
   `p ^ #A * (1 - p) ^ #B`, and `SimpleGraph.binomialRandom_setOf_edgeSet_inter_eq` — the
@@ -60,6 +65,8 @@ disjoint prescribed set are not.
   pullbacks reading pairwise disjoint sets of pairs are independent;
 * `SimpleGraph.binomialRandom_setOf_induce_mem_and_forall_not_adj` — the law of an induced subgraph
   on the event that no edge joins it to a disjoint vertex set;
+* `SimpleGraph.binomialRandom_real_eq_sum_powerset` — on a finite vertex type, the probability of
+  an event as a sum over the possible edge sets;
 * `SimpleGraph.binomialRandom_setOf_le_ncard_edgeSet_le` — the union bound for at least `m` edges;
 * `SimpleGraph.binomialRandom_map_compl` — the complement of `G(V, p)` is `G(V, 1 - p)`.
 -/
@@ -91,6 +98,14 @@ theorem map_comap_map_fromEdgeSet_setBernoulli (G : SimpleGraph W)
     measurable_set_iff.2 fun i => measurable_set_mem (e.sym2Map i)
   rw [Measure.map_map (measurable_comap e) measurable_fromEdgeSet, hcomp,
     ← Measure.map_map measurable_fromEdgeSet hpre, map_preimage_setBernoulli, hedge]
+
+/-- On a countable vertex type, almost every graph obtained by Bernoulli sampling of the edges of
+`G` is a subgraph of `G`. -/
+theorem ae_le_map_fromEdgeSet_setBernoulli [Countable W] (G : SimpleGraph W) (p : I) :
+    ∀ᵐ H ∂(setBer(G.edgeSet, p).map fromEdgeSet), H ≤ G := by
+  rw [ae_map_iff measurable_fromEdgeSet.aemeasurable (measurableSet_Iic _)]
+  filter_upwards [setBernoulli_ae_subset] with s hs
+  exact (fromEdgeSet_mono hs).trans_eq (fromEdgeSet_edgeSet _)
 
 section Countable
 
@@ -130,6 +145,14 @@ theorem binomialRandom_eq_map_infinitePi :
   rw [binomialRandom_eq_map, setBernoulli_eq_map,
     Measure.map_map measurable_fromEdgeSet measurable_setOfPred]
   simp only [Set.mem_compl_iff, Sym2.mem_diagSet, Function.comp_def]
+
+/-- **Increasing events are monotone in the edge probability.** For `p ≤ q`, the graph `G(V, p)` is
+stochastically dominated by `G(V, q)`: every measurable event preserved by adding edges is at most
+as likely for `G(V, p)` as for `G(V, q)`. -/
+theorem stochasticLE_binomialRandom {p q : I} (hpq : p ≤ q) :
+    TauCeti.StochasticLE G(V, p) G(V, q) := by
+  rw [binomialRandom_eq_map, binomialRandom_eq_map]
+  exact (stochasticLE_setBernoulli hpq).map measurable_fromEdgeSet fun _ _ => fromEdgeSet_mono
 
 /-- The edge indicators of `G(V, p)` have joint law the product of the Bernoulli laws with
 parameter `p` on the non-diagonal pairs; on the diagonal they are certainly false. -/
@@ -446,6 +469,27 @@ theorem binomialRandom_real_setOf_induce_mem_and_forall_not_adj [Countable V] {A
     G(V, p).real {G | G.induce (A : Set V) ∈ T ∧ ∀ x ∈ A, ∀ y ∈ B, ¬ G.Adj x y} =
       G((A : Set V), p).real T * (1 - p : ℝ) ^ (#A * #B) := by
   simp [measureReal_def, binomialRandom_setOf_induce_mem_and_forall_not_adj p hAB T]
+
+/-- On a finite vertex type, the probability of an event under `G(V, p)` is the sum of
+`p ^ #A * (1 - p) ^ (C(|V|, 2) - #A)` over the sets `A` of pairs of distinct vertices for which the
+graph with edge set `A` lies in the event. -/
+theorem binomialRandom_real_eq_sum_powerset [Fintype V] [DecidableEq V]
+    (S : Set (SimpleGraph V)) [DecidablePred (· ∈ S)] :
+    G(V, p).real S = ∑ A ∈ {A ∈ (⊤ : SimpleGraph V).edgeFinset.powerset |
+        fromEdgeSet (SetLike.coe A) ∈ S},
+        (p : ℝ) ^ #A * (1 - p) ^ ((Fintype.card V).choose 2 - #A) := by
+  classical
+  have h := sum_filter_le_le_eq_sum_Icc_edgeFinset (⊥ : SimpleGraph V) ⊤ fun A ↦
+    if fromEdgeSet (SetLike.coe A) ∈ S then
+      (p : ℝ) ^ #A * (1 - p) ^ ((Fintype.card V).choose 2 - #A) else 0
+  simp only [bot_le, le_top, and_self, Finset.filter_true, coe_edgeFinset, fromEdgeSet_edgeSet] at h
+  rw [Finset.sum_filter]
+  refine Eq.trans ?_ (h.trans (Finset.sum_congr (by ext; simp [← Finset.coe_subset]) fun _ _ ↦ rfl))
+  have hS : G(V, p).real S = ∑ G ∈ S.toFinset, G(V, p).real {G} := by
+    rw [sum_measureReal_singleton, Set.coe_toFinset]
+  rw [← Finset.sum_filter, hS]
+  refine Finset.sum_congr (by ext; simp) fun G _ ↦ ?_
+  simp [measureReal_def, ← Set.ncard_coe_finset, Nat.card_eq_fintype_card]
 
 /-- **Many edges are unlikely.** `G(V, p)` has at least `m` edges with probability at most
 `C(C(|V|, 2), m) * p ^ m`, the expected number of sets of `m` edges. -/

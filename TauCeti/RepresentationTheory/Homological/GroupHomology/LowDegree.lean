@@ -60,6 +60,8 @@ to the restricted sequence and retains the quotient-group action.
   coefficients, exactly when `∑ nᵢ [gᵢ]` vanishes in `Gᵃᵇ`.
 * `TauCeti.groupHomology.mapDomain_one_prod_mem_boundaries₂_iff`: a `2`-chain supported on the
   pairs `(1, g)` is a boundary exactly when it is a cycle.
+* `TauCeti.groupHomology.π_eq_H2π`: the class in `H₂(G, A)` of a cycle of the complex of
+  inhomogeneous chains, in Mathlib's model by `2`-cycles on `G × G`.
 -/
 
 public section
@@ -255,6 +257,15 @@ theorem mapDomain_one_prod_mem_boundaries₂_iff {y : G →₀ A} :
     rw [← single_eq_zero (a := (1 : G)), ← hd]
     exact LinearMap.mem_ker.1 hy
   simpa [hs] using hb y
+
+/-- The class of a cycle of the complex of inhomogeneous chains is the class of every `2`-cycle
+on `G × G` which differs from it by a boundary. -/
+theorem π_eq_H2π (z : cycles A 2) (x : cycles₂ A) (w : G × G × G →₀ A)
+    (h : (chainsIso₂ A).hom (iCycles A 2 z) = (x : G × G →₀ A) + d₃₂ A w) :
+    π A 2 z = H2π A x := by
+  have h₁ : π A 2 z = H2π A ((isoCycles₂ A).hom z) := by simp [H2π]
+  rw [h₁, H2π_eq_iff, isoCycles₂_hom_comp_i_apply, h, add_sub_cancel_left]
+  exact LinearMap.mem_range_self _ w
 
 end Chains
 

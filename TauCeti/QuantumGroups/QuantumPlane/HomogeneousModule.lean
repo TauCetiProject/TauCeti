@@ -11,6 +11,7 @@ public import TauCeti.QuantumGroups.QuantumPlane.Grading
 
 import Mathlib.LinearAlgebra.Dimension.Free
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.LinearAlgebra.Basis.MaxSupport
 import TauCeti.LinearAlgebra.End.Restrict
 
 /-!
@@ -170,6 +171,30 @@ theorem homogeneousAction_k_basis (μ : Y) (j : Fin (n + 1)) :
     datumModuleAlgebra_k_basis, monomialWeight_def, smul_sub, add_sub, ← add_smul,
     Nat.sub_add_cancel j.is_le]
 
+/-- `Kᵢ w_j = t^(n - 2j) w_j`, for `t = q^(dᵢ)`. -/
+@[simp]
+theorem homogeneousAction_simpleK_basis (l : ι) (j : Fin (n + 1)) :
+    homogeneousAction hq hω n (simpleK D q l) (homogeneousBasis _ n j) =
+      (q ^ D.symmetrizer i) ^ ((n : ℤ) - 2 * (j : ℕ)) • homogeneousBasis _ n j := by
+  apply Subtype.ext
+  rw [coe_homogeneousAction_apply, Submodule.coe_smul, coe_homogeneousBasis_eq_basis,
+    datumModuleAlgebra_simpleK_basis]
+  congr 2
+  have := j.is_le
+  omega
+
+/-- `Kᵢ⁻¹ w_j = t^(2j - n) w_j`, for `t = q^(dᵢ)`. -/
+@[simp]
+theorem homogeneousAction_simpleKInv_basis (l : ι) (j : Fin (n + 1)) :
+    homogeneousAction hq hω n (simpleKInv D q l) (homogeneousBasis _ n j) =
+      (q ^ D.symmetrizer i) ^ (2 * (j : ℕ) - (n : ℤ)) • homogeneousBasis _ n j := by
+  apply Subtype.ext
+  rw [coe_homogeneousAction_apply, Submodule.coe_smul, coe_homogeneousBasis_eq_basis,
+    datumModuleAlgebra_simpleKInv_basis]
+  congr 2
+  have := j.is_le
+  omega
+
 /-- `E^r w_j = [r]! [j choose r] w_(j - r)`; this vanishes when `j < r`. -/
 theorem homogeneousAction_e_pow_basis (l : ι) (r : ℕ) (j : Fin (n + 1)) :
     homogeneousAction hq hω n (e D q l ^ r) (homogeneousBasis _ n j) =
@@ -278,29 +303,17 @@ private theorem basis_zero_mem (hn : quantumFactorial (q ^ D.symmetrizer i) n �
     (hS : ∀ u, ∀ a ∈ S, homogeneousAction hq hω n u a ∈ S) (h0 : S ≠ ⊥) :
     homogeneousBasis _ n 0 ∈ S := by
   obtain ⟨v, hv, hv0⟩ := S.ne_bot_iff.mp h0
-  set b := homogeneousBasis (q ^ D.symmetrizer i) n
-  have hsupp : (b.repr v).support.Nonempty :=
-    Finsupp.support_nonempty_iff.mpr (b.repr.map_ne_zero_iff.mpr hv0)
   -- Apply `E^j`, where `w_j` is the last monomial occurring in `v`.
-  set j := (b.repr v).support.max' hsupp
-  have hj : b.repr v j ≠ 0 := Finsupp.mem_support_iff.mp (Finset.max'_mem _ hsupp)
-  have hev : homogeneousAction hq hω n (e D q i ^ (j : ℕ)) v =
-      (b.repr v j * quantumFactorial (q ^ D.symmetrizer i) j) • b 0 := by
-    conv_lhs => rw [← b.sum_repr v, map_sum]
-    rw [Finset.sum_eq_single j]
-    · have h0 : (⟨j - j, (j.val.sub_le j).trans_lt j.isLt⟩ : Fin (n + 1)) = 0 :=
-        Fin.ext (Nat.sub_self _)
-      rw [map_smul, homogeneousAction_e_pow_basis, quantumBinomial_self, mul_one, smul_smul, h0]
-    · intro m _ hm
-      rcases lt_or_gt_of_ne hm with h | h
-      · rw [map_smul, homogeneousAction_e_pow_basis, quantumBinomial_eq_zero_of_lt _ h, mul_zero,
-          zero_smul, smul_zero]
-      · rw [Finsupp.notMem_support_iff.mp fun hmem => not_le.mpr h (Finset.le_max' _ m hmem),
-          zero_smul, map_zero]
-    · simp
-  have hc : b.repr v j * quantumFactorial (q ^ D.symmetrizer i) j ≠ 0 :=
-    mul_ne_zero hj (quantumFactorial_ne_zero_of_le j.is_le hn)
-  exact (S.smul_mem_iff hc).mp (hev ▸ hS _ v hv)
+  obtain ⟨j, hj, hev⟩ := (homogeneousBasis _ n).exists_repr_ne_zero_and_apply_eq_smul
+    (fun j => homogeneousAction hq hω n (e D q i ^ (j : ℕ)))
+    (fun j m hm => by
+      rw [homogeneousAction_e_pow_basis, quantumBinomial_eq_zero_of_lt _ hm, mul_zero, zero_smul])
+    hv0
+  have h0 : (⟨j - j, (j.val.sub_le j).trans_lt j.isLt⟩ : Fin (n + 1)) = 0 :=
+    Fin.ext (Nat.sub_self _)
+  rw [homogeneousAction_e_pow_basis, quantumBinomial_self, mul_one, smul_smul, h0] at hev
+  exact (S.smul_mem_iff (mul_ne_zero hj (quantumFactorial_ne_zero_of_le j.is_le hn))).mp
+    (hev ▸ hS _ v hv)
 
 /-- When `[n]! ≠ 0`, a stable subspace containing `w_0 = x^n` is the whole degree-`n` part. -/
 private theorem eq_top_of_basis_zero_mem (hn : quantumFactorial (q ^ D.symmetrizer i) n ≠ 0)
@@ -411,7 +424,7 @@ def ofIrreducibleIntegrable :
     (fun μ => by rw [homogeneousModule_smul, homogeneousAction_k_basis]; simp)
     (fun l => by rw [homogeneousModule_smul, homogeneousAction_e_basis]; simp)
     (fun l => by
-      rw [Subsingleton.elim l i, D.coweight_nsmul, hω, nsmul_one, Int.toNat_natCast,
+      rw [Subsingleton.elim l i, D.coweight_nsmul_of_coweight_eq_one hω, Int.toNat_natCast,
         homogeneousModule_smul]
       exact homogeneousAction_f_pow_basis_of_lt hq hω i (by simp))
 
@@ -452,7 +465,7 @@ theorem ofIrreducibleIntegrable_bijective (hn : quantumFactorial (q ^ D.symmetri
     (N := homogeneousSubmodule (q ^ D.symmetrizer i) n) hne
   -- `V(nω)` has dimension at most `n + 1`, since the vectors `F^j u` with `0 ≤ j ≤ n` span it.
   have hspan := span_f_pow_smul_highestVector_eq_top_of_subsingleton (D := D) (q := q)
-    (show D.coweight (n • ω) i = n by rw [D.coweight_nsmul, hω, nsmul_one])
+    (D.coweight_nsmul_of_coweight_eq_one hω n)
   have : Module.Finite K (IrreducibleIntegrable D q (n • ω)) :=
     .of_fg_top (hspan ▸ Submodule.fg_span (Set.finite_range _))
   have hle : finrank K (IrreducibleIntegrable D q (n • ω)) ≤ n + 1 := by

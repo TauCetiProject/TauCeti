@@ -15,7 +15,8 @@ For a finite exponent, the extended Fourier multiplier norm is exactly the opera
 of any bounded realization on the full inverse Fourier core. Consequently optimal symbol
 bounds compute the norms of concrete operators, including real restrictions obtained by
 Gaussian complexification. The symbol may be operator-valued and need only be strongly
-measurable on each vector.
+measurable on each vector. Conversely, a multiplier bound `C` is realized by a unique bounded
+operator on `Lᵖ` of norm at most `C` (`TauCeti.FourierMultiplierBound.exists_continuousLinearMap`).
 
 ## References
 
@@ -28,13 +29,28 @@ public noncomputable section
 open MeasureTheory
 open scoped ENNReal NNReal FourierTransform
 
-namespace ContinuousLinearMap
-
 variable {V X Y : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
   [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
   [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {m : V → X →L[ℂ] Y}
+
+/-- **A multiplier bound is realized by a bounded operator.** For `1 ≤ p < ∞`, a symbol `m` with
+Fourier multiplier bound `C` defines a bounded operator `T` on `Lᵖ` with `‖T‖ ≤ C` and
+`T (𝓕⁻ a) = 𝓕⁻ (m a)` for every integrable `a` with `𝓕⁻ a ∈ Lᵖ`; it is the only bounded operator
+with this property. -/
+theorem TauCeti.FourierMultiplierBound.exists_continuousLinearMap (hp : p ≠ ∞) {C : ℝ≥0}
+    (h : TauCeti.FourierMultiplierBound p m C) :
+    ∃ T : Lp X p (volume : Measure V) →L[ℂ] Lp Y p (volume : Measure V), ‖T‖ ≤ C ∧
+      (∀ (a : V → X) (_ha : Integrable a volume) (hap : MemLp (𝓕⁻ a) p volume),
+        (T (hap.toLp (𝓕⁻ a)) : V → Y) =ᵐ[volume] 𝓕⁻ (fun ξ ↦ m ξ (a ξ))) ∧
+      ∀ S : Lp X p (volume : Measure V) →L[ℂ] Lp Y p (volume : Measure V),
+        (∀ (a : V → X) (_ha : Integrable a volume) (hap : MemLp (𝓕⁻ a) p volume),
+          (S (hap.toLp (𝓕⁻ a)) : V → Y) =ᵐ[volume] 𝓕⁻ (fun ξ ↦ m ξ (a ξ))) → S = T :=
+  TauCeti.exists_fourierMultiplier_extension hp (fun _ ha _ ↦ h.isFourierSymbol.integrable_apply ha)
+    (fun _ ha hap ↦ (h.memLp_and_eLpNorm_le ha hap).2)
+
+namespace ContinuousLinearMap
 
 /-- A bounded realization on the full inverse Fourier core supplies a multiplier bound
 with its own operator norm. The exponent may be infinite. -/
@@ -63,9 +79,7 @@ theorem opENorm_eq_fourierMultiplierNorm
   refine le_antisymm ?_ (T.fourierMultiplierBound_of_fourier hm hT).norm_le
   apply TauCeti.le_fourierMultiplierNorm_iff.mpr
   intro C hC
-  obtain ⟨S, hnorm, _, huniq⟩ := TauCeti.exists_fourierMultiplier_extension hp
-    (fun _ ha _ ↦ hm.integrable_apply ha)
-    (fun _ ha hap ↦ (hC.memLp_and_eLpNorm_le ha hap).2)
+  obtain ⟨S, hnorm, _, huniq⟩ := hC.exists_continuousLinearMap hp
   have heq : T = S := huniq T hT
   rw [heq, eNorm_eq_nnNorm]
   exact_mod_cast hnorm

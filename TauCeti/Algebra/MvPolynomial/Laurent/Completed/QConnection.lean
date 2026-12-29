@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Algebra.MvPolynomial.Laurent.Completed.Scale
 public import TauCeti.Algebra.MvPolynomial.Laurent.ModifiedQConnection.Basic
+public import TauCeti.Algebra.MvPolynomial.Laurent.Polynomial
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 public import TauCeti.RingTheory.QCalculus.Framing.Connection
+public import TauCeti.RingTheory.QCalculus.Framing.Etale
 import Mathlib.RingTheory.PowerSeries.Inverse
-import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 import TauCeti.RingTheory.PowerSeries.Adic.Module
 
 /-!
@@ -39,7 +40,8 @@ Over the Laurent ring `A⟦h⟧[x_i^{±1}]` the operators `Γ_i` form a modified
 ## Main definitions
 
 * `TauCeti.LaurentRing.completedFraming A K`: the `q`-framing of `S⟦h⟧` by the coordinates `x_i`,
-  at `q = 1 + h`.
+  at `q = 1 + h`. It is the `q`-framing attached to these formally étale coordinates
+  (`TauCeti.QFraming.ofFormallyEtale`).
 * `TauCeti.LaurentRing.completedConnectionEquiv`: flat `q`-connections as families of semilinear
   automorphisms congruent to the identity modulo `h`.
 * `TauCeti.LaurentRing.toModifiedQConnection`: the modified `q`-connection over the Laurent ring
@@ -83,63 +85,44 @@ def completedParam : A⟦X⟧ˣ :=
 theorem val_completedParam : (completedParam A : A⟦X⟧) = 1 + PowerSeries.X :=
   IsUnit.unit_spec _
 
-/-- `h x_i` is the variable `h` times the constant series `x_i`. -/
-private theorem smul_C_X (i : K) :
-    ((1 + PowerSeries.X : A⟦X⟧) - 1) • PowerSeries.C (X i : LaurentRing A K) =
-      PowerSeries.X * PowerSeries.C (X i) := by
-  rw [add_sub_cancel_left, PowerSeries.X_smul_eq_X_mul]
-
-variable [DecidableEq K]
-
 variable (A K) in
 /-- The **`q`-framing of the completed torus** at `q = 1 + h`: the power series ring in `h` over the
-Laurent ring `A[x_i^{±1}]`, with the coordinates `x_i` and the `q`-shifts `x_i ↦ q x_i`. -/
-def completedFraming : QFraming K (LaurentRing A K)⟦X⟧ (1 + PowerSeries.X : A⟦X⟧) where
-  coord i := PowerSeries.C (X i)
-  gamma i := completedScale (Pi.mulSingle i (completedParam A))
-  gamma_comm i j f := by
-    rw [← AlgEquiv.mul_apply, ← map_mul, mul_comm, map_mul, AlgEquiv.mul_apply]
-  gamma_coord_self i := by simp
-  gamma_coord_of_ne h := by simp [h]
-  smul_coord_mem_nonZeroDivisors i := by
-    rw [smul_C_X, mul_mem_nonZeroDivisors, ← val_completedUnitX]
-    exact ⟨MvPowerSeries.X_mem_nonZeroDivisors, (completedUnitX i).isUnit.mem_nonZeroDivisors⟩
-  smul_coord_dvd i f := by
-    -- `x_i` is a unit, and `σ_i` is the identity modulo `h` because `q` is `1` modulo `h`.
-    have h : (fun j ↦ Units.map ((PowerSeries.constantCoeff : A⟦X⟧ →+* A) : A⟦X⟧ →* A)
-        ((Pi.mulSingle i (completedParam A) : K → A⟦X⟧ˣ) j)) = 1 :=
-      funext fun j ↦ Units.ext <| by obtain rfl | hj := eq_or_ne j i <;> simp [*]
-    rw [smul_C_X, ← val_completedUnitX, Units.mul_right_dvd, PowerSeries.X_dvd_iff]
-    simp [h]
+Laurent ring `A[x_i^{±1}]`, with the coordinates `x_i` and the `q`-shifts `x_i ↦ q x_i`. It is the
+`q`-framing attached to the `x_i`, which are formally étale coordinates of the Laurent ring. -/
+def completedFraming : QFraming K (LaurentRing A K)⟦X⟧ (1 + PowerSeries.X : A⟦X⟧) :=
+  .ofFormallyEtale formallyEtale_aeval_X fun i ↦ (isUnit_X i).mem_nonZeroDivisors
 
 @[simp]
 theorem completedFraming_coord (i : K) :
     (completedFraming A K).coord i = PowerSeries.C (X i) :=
-  (rfl)
+  QFraming.ofFormallyEtale_coord _ _ i
 
 /-- The coordinates of the framing are units. -/
-theorem isUnit_completedFraming_coord (i : K) : IsUnit ((completedFraming A K).coord i) :=
-  (isUnit_X i).map _
-
-/-- The automorphisms of the framing are the `q`-shifts of the coordinates at `q = 1 + h`. -/
-theorem completedFraming_gamma (i : K) :
-    (completedFraming A K).gamma i = completedScale (Pi.mulSingle i (completedParam A)) :=
-  (rfl)
+theorem isUnit_completedFraming_coord (i : K) : IsUnit ((completedFraming A K).coord i) := by
+  rw [completedFraming_coord]
+  exact (isUnit_X i).map _
 
 /-- The automorphism `γ_i` of the framing multiplies `x_i` by `q = 1 + h` and fixes the other
 coordinates. -/
 @[simp]
-theorem completedFraming_gamma_C_X (i j : K) :
+theorem completedFraming_gamma_C_X [DecidableEq K] (i j : K) :
     (completedFraming A K).gamma i (PowerSeries.C (X j)) =
-      if i = j then (1 + PowerSeries.X : A⟦X⟧) • PowerSeries.C (X j) else PowerSeries.C (X j) := by
-  split_ifs with h
-  · exact h ▸ (completedFraming A K).gamma_coord_self i
-  · exact (completedFraming A K).gamma_coord_of_ne (Ne.symm h)
+      if i = j then (1 + PowerSeries.X : A⟦X⟧) • PowerSeries.C (X j) else PowerSeries.C (X j) :=
+  QFraming.ofFormallyEtale_gamma_C_coord _ _ i j
+
+/-- The automorphisms of the framing are the `q`-shifts of the coordinates at `q = 1 + h`. -/
+theorem completedFraming_gamma [DecidableEq K] (i : K) :
+    (completedFraming A K).gamma i = completedScale (Pi.mulSingle i (completedParam A)) :=
+  AlgEquiv.ext <| AlgHom.congr_fun <| eq_completedScale
+    ((completedFraming A K).gamma i : (LaurentRing A K)⟦X⟧ →ₐ[A⟦X⟧] _) _ fun j ↦ by
+      obtain rfl | h := eq_or_ne i j
+      · simp
+      · simp [h, h.symm]
 
 /-- The automorphisms of the framing extend the `q`-shifts of the Laurent ring over `A⟦h⟧` at
 `q = 1 + h`. -/
 @[simp]
-theorem completedFraming_gamma_toCompleted (i : K) (f : LaurentRing A⟦X⟧ K) :
+theorem completedFraming_gamma_toCompleted [DecidableEq K] (i : K) (f : LaurentRing A⟦X⟧ K) :
     (completedFraming A K).gamma i (toCompleted A K f) =
       toCompleted A K (qShift (completedParam A) i f) := by
   have h : (Pi.mulSingle i (completedParam A) : K → A⟦X⟧ˣ) =
@@ -152,16 +135,15 @@ theorem completedFraming_gamma_toCompleted (i : K) (f : LaurentRing A⟦X⟧ K) 
 theorem completedFraming_gamma_C_single (i : K) (m : K →₀ ℤ) (r : A) :
     (completedFraming A K).gamma i (PowerSeries.C (single m r)) =
       ((completedParam A ^ m i : A⟦X⟧ˣ) : A⟦X⟧) • PowerSeries.C (single m r) := by
+  classical
   rw [← toCompleted_mapRingHom_C, completedFraming_gamma_toCompleted, mapRingHom_single,
     qShift_single, toCompleted_single, toCompleted_single, mul_smul]
 
 /-- `∇_i x_j` is `1` for `i = j` and `0` otherwise. -/
 @[simp]
-theorem completedFraming_qDeriv_C_X (i j : K) :
-    (completedFraming A K).qDeriv i (PowerSeries.C (X j)) = if i = j then 1 else 0 := by
-  split_ifs with h
-  · exact h ▸ (completedFraming A K).qDeriv_coord_self i
-  · exact (completedFraming A K).qDeriv_coord_of_ne (Ne.symm h)
+theorem completedFraming_qDeriv_C_X [DecidableEq K] (i j : K) :
+    (completedFraming A K).qDeriv i (PowerSeries.C (X j)) = if i = j then 1 else 0 :=
+  QFraming.ofFormallyEtale_qDeriv_C_coord _ _ i j
 
 /-- `∇_i (x_i ^ n) = [n]_q x_i ^ (n - 1)`, where `[n]_q = 1 + q + ⋯ + q ^ (n - 1)` and
 `q = 1 + h`. -/
@@ -169,7 +151,7 @@ theorem completedFraming_qDeriv_C_X (i j : K) :
 theorem completedFraming_qDeriv_C_X_pow (i : K) (n : ℕ) :
     (completedFraming A K).qDeriv i (PowerSeries.C (X i) ^ n) =
       (∑ k ∈ Finset.range n, (1 + PowerSeries.X : A⟦X⟧) ^ k) • PowerSeries.C (X i) ^ (n - 1) :=
-  (completedFraming A K).qDeriv_coord_pow i n
+  QFraming.ofFormallyEtale_qDeriv_C_coord_pow _ _ i n
 
 /-- The `q`-derivatives of monomials: `h ∇_i x^m = (q ^ m_i - 1) x^(m - e_i)`, for every integer
 exponent `m`. -/
@@ -286,7 +268,7 @@ end
 
 section Modified
 
-variable (hc : IsDerivedComplete (Ideal.span {(PowerSeries.X : A⟦X⟧)}) M)
+variable [DecidableEq K] (hc : IsDerivedComplete (Ideal.span {(PowerSeries.X : A⟦X⟧)}) M)
   [Module (LaurentRing A⟦X⟧ K) M]
   (hL : ∀ (f : LaurentRing A⟦X⟧ K) (m : M), f • m = toCompleted A K f • m)
 

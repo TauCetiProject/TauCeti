@@ -248,28 +248,14 @@ theorem integral_stoppedValue_lastSuccessReward_le (hX : Adapted 𝓕 X) (hS : M
     (hτn : ∀ ω, τ ω < n) :
     μ[stoppedValue (lastSuccessReward n fun j ↦ {ω | X j ω ∈ S}) τ] ≤
       oneSuccessProb p (oddsThreshold p n) n := by
-  set W := {ω | stoppedValue (lastSuccessReward n fun l ↦ {ω | X l ω ∈ S}) τ ω = 1}
   obtain ⟨ω₀⟩ : Nonempty Ω := nonempty_of_isProbabilityMeasure μ
   have hn : 0 < n := by
     have h := hτn ω₀
     contrapose! h
     simp [Nat.le_zero.1 h]
-  have hXm (l : ℕ) : MeasurableSet {ω | X l ω ∈ S} := (hX l).mono (𝓕.le l) le_rfl hS
-  have hW : MeasurableSet W :=
-    measurable_stoppedValue_of_countable (fun i ↦ measurable_lastSuccessReward fun l _ ↦ hXm l)
-      hτ.measurable' (measurableSet_singleton 1)
-  -- The reward is the indicator of the win event `W`.
-  have hind : stoppedValue (lastSuccessReward n fun l ↦ {ω | X l ω ∈ S}) τ = W.indicator 1 := by
-    ext ω
-    obtain ⟨k, hk⟩ := WithTop.ne_top_iff_exists.1 (hτn ω).ne_top
-    have h01 := lastSuccessReward_apply_eq_zero_or_eq_one (n := n)
-      (A := fun l ↦ {ω | X l ω ∈ S}) (i := k) ω
-    rw [← stoppedValue_of_eq (u := lastSuccessReward n fun l ↦ {ω | X l ω ∈ S}) hk.symm] at h01
-    simp only [W, Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply]
-    split_ifs with h
-    · exact h
-    · exact h01.resolve_right h
-  rw [hind, integral_indicator_one hW]
+  -- The expected reward is the probability of the win event.
+  rw [integral_stoppedValue_lastSuccessReward (A := fun l ↦ {ω | X l ω ∈ S})
+    (fun l _ ↦ ((hX l).mono (𝓕.le l) le_rfl hS).nullMeasurableSet) hτ.measurable'.aemeasurable]
   -- Run the backward induction from trial `0`, with the whole space as the event.
   have h := measureReal_inter_win_le_of_succ hX hS hfut hp hτ hn MeasurableSet.univ
     (fun ω _ ↦ bot_le) (by rw [Set.univ_inter, probReal_univ, one_mul, hp 0 hn])

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Almost.Module
+public import TauCeti.RingTheory.Almost.Module.Basic
 
 /-!
 # Linear representatives of almost morphisms

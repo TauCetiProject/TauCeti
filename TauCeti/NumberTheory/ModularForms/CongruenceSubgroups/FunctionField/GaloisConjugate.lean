@@ -304,11 +304,12 @@ private theorem exists_mapRingHom_laurentQExpansion_eta_zpow (σ : ℂ →+* ℂ
   set Δ : ℍ → ℂ := ⇑CuspForm.discriminant
   set d : ℕ+ := ⟨12 * N, Nat.mul_pos (by norm_num) (NeZero.pos N)⟩
   have hΔan : AnalyticAt ℂ (cuspFunction 1 Δ) 0 :=
-    ModularFormClass.analyticAt_cuspFunction_zero (f := CuspForm.discriminant) one_pos
-      one_mem_strictPeriods_SL
-  have hΔper : Function.Periodic ((Δ ^ k) ∘ ofComplex) 1 :=
-    (SlashInvariantFormClass.periodic_comp_ofComplex CuspForm.discriminant
-      one_mem_strictPeriods_SL).comp (· ^ k)
+    by simpa only [Δ, CuspForm.coe_discriminant, Nat.cast_one] using
+      TauCeti.ModularForm.analyticAt_cuspFunction_discriminant (N := 1)
+  have hΔper : Function.Periodic ((Δ ^ k) ∘ ofComplex) 1 := by
+    have hperiod := TauCeti.ModularForm.periodic_natCast_discriminant_comp_ofComplex 1
+    rw [Nat.cast_one, Complex.ofReal_one] at hperiod
+    exact hperiod.comp (· ^ k)
   have hpow : (fun τ : ℍ ↦ η τ ^ (2 * k)) ^ 12 = Δ ^ k := by
     funext τ
     simp only [Pi.pow_apply, Δ, CuspForm.coe_discriminant, ModularForm.discriminant]
@@ -428,15 +429,21 @@ private theorem IsWeakForm.exists_conj {σ : ℂ ≃+* ℂ} {d : (ZMod (12 * N))
 
 variable {F : Type*} [FunLike F ℍ ℂ]
 
+omit [NeZero N] in
 /-- The Laurent expansions at every cusp, at period `12 N`, of a modular form on `Γ(N)` have no
 negative powers. -/
 private theorem orderTop_laurentQExpansion_slash_nonneg [ModularFormClass F (Gamma N) k] (f : F)
     (γ : SL(2, ℤ)) :
     0 ≤ (TauCeti.UpperHalfPlane.laurentQExpansion ((12 * N : ℕ) : ℝ) (⇑f ∣[k] γ)).orderTop := by
+  obtain rfl | hN := eq_or_ne N 0
+  · -- at period `0` every expansion is constant
+    rw [TauCeti.UpperHalfPlane.laurentQExpansion_of_nonpos (by simp), HahnSeries.C_apply]
+    exact HahnSeries.zero_le_orderTop_single le_rfl _
+  have : NeZero N := ⟨hN⟩
   have hf := (ModularFormClass.isWeakForm f).slash_of_normal γ
-  rw [TauCeti.UpperHalfPlane.orderTop_laurentQExpansion hf.meromorphicAt_twelve_mul]
-  exact (UpperHalfPlane.analyticAt_cuspFunction_zero twelve_mul_pos hf.periodic_twelve_mul
-    hf.mdifferentiable (ModularFormClass.bdd_at_infty_slash f γ)).meromorphicOrderAt_nonneg
+  exact (TauCeti.UpperHalfPlane.isBoundedAtImInfty_iff_orderTop_laurentQExpansion_nonneg
+    twelve_mul_pos hf.periodic_twelve_mul hf.meromorphicAt_twelve_mul).mp
+      (ModularFormClass.bdd_at_infty_slash f γ)
 
 /-- The cusp functions at period `N` of the translates of a modular form on `Γ(N)` are analytic at
 `0`. -/
@@ -465,9 +472,9 @@ private theorem exists_conj_modularForm [ModularFormClass F (Gamma N) k] (f : F)
   have hbdd (γ : SL(2, ℤ)) : IsBoundedAtImInfty (g ∣[k] γ) := by
     obtain ⟨γ', -, h⟩ := exists_map_mul_diagonal_eq (dvd_mul_left N 12) d γ
     have hg' := hg.slash_of_normal γ
-    refine (TauCeti.UpperHalfPlane.tendsto_laurentQExpansion_coeff_zero twelve_mul_pos
-      hg'.periodic_twelve_mul hg'.meromorphicAt_twelve_mul ?_).isBigO_one ℝ
-    rw [hγ γ γ' h, HahnSeries.orderTop_mapRingHom_of_injective _ σ.injective]
+    rw [TauCeti.UpperHalfPlane.isBoundedAtImInfty_iff_orderTop_laurentQExpansion_nonneg
+      twelve_mul_pos hg'.periodic_twelve_mul hg'.meromorphicAt_twelve_mul, hγ γ γ' h,
+      HahnSeries.orderTop_mapRingHom_of_injective _ σ.injective]
     exact orderTop_laurentQExpansion_slash_nonneg f γ'
   obtain ⟨G, rfl⟩ := (exists_modularForm_coe_eq_iff).2 ⟨hg, hbdd⟩
   exact ⟨G, hγ⟩
@@ -696,28 +703,18 @@ theorem exists_qExpansion_slash_eq_map (f : CuspForm (Gamma N) k) {σ : ℂ ≃+
         qExpansion N (⇑g ∣[k] γ) = PowerSeries.map (σ : ℂ →+* ℂ) (qExpansion N (⇑f ∣[k] γ')) := by
   obtain ⟨e, he, htwist⟩ := exists_twist_twelve_mul hd
   obtain ⟨G, hγ⟩ := exists_conj_modularForm f he
-  -- the constant term of the conjugate at every cusp is the conjugate of a constant term of `f`
+  -- the expansion of the conjugate at every cusp has the order of an expansion of `f`
   have hzero (γ : SL(2, ℤ)) : IsZeroAtImInfty (⇑G ∣[k] γ) := by
     obtain ⟨γ', -, h⟩ := exists_map_mul_diagonal_eq (dvd_mul_left N 12) e γ
     have hG' := (ModularFormClass.isWeakForm G).slash_of_normal γ
     have hf' := (ModularFormClass.isWeakForm f).slash_of_normal γ'
-    have h₀ : (TauCeti.UpperHalfPlane.laurentQExpansion ((12 * N : ℕ) : ℝ) (⇑f ∣[k] γ')).coeff 0 =
-        0 :=
-      tendsto_nhds_unique (TauCeti.UpperHalfPlane.tendsto_laurentQExpansion_coeff_zero
-        twelve_mul_pos hf'.periodic_twelve_mul hf'.meromorphicAt_twelve_mul
-        (orderTop_laurentQExpansion_slash_nonneg f γ')) (CuspFormClass.zero_at_infty_slash f γ')
-    have ht := TauCeti.UpperHalfPlane.tendsto_laurentQExpansion_coeff_zero twelve_mul_pos
-      hG'.periodic_twelve_mul hG'.meromorphicAt_twelve_mul
-      (orderTop_laurentQExpansion_slash_nonneg G γ)
-    rwa [hγ γ γ' h, HahnSeries.coeff_mapRingHom, h₀, map_zero] at ht
-  let g : CuspForm (Gamma N) k :=
-    { toSlashInvariantForm := G.toSlashInvariantForm
-      holo' := G.holo'
-      zero_at_cusps' := fun {c} hc ↦ by
-        rw [Subgroup.IsArithmetic.isCusp_iff_isCusp_SL2Z] at hc
-        exact (OnePoint.isZeroAt_iff_forall_SL2Z hc).mpr fun γ _ ↦ hzero γ }
-  -- `g` and `G` share their underlying slash-invariant form, so they have the same coercion
-  have hg : ⇑g = ⇑G := ModularForm.toSlashInvariantForm_coe G
+    rw [TauCeti.UpperHalfPlane.isZeroAtImInfty_iff_orderTop_laurentQExpansion_pos twelve_mul_pos
+      hG'.periodic_twelve_mul hG'.meromorphicAt_twelve_mul, hγ γ γ' h,
+      HahnSeries.orderTop_mapRingHom_of_injective _ σ.injective,
+      ← TauCeti.UpperHalfPlane.isZeroAtImInfty_iff_orderTop_laurentQExpansion_pos twelve_mul_pos
+        hf'.periodic_twelve_mul hf'.meromorphicAt_twelve_mul]
+    exact CuspFormClass.zero_at_infty_slash f γ'
+  obtain ⟨g, hg⟩ := exists_cuspForm_coe_eq_iff.mpr ⟨ModularFormClass.isWeakForm G, hzero⟩
   refine ⟨g, fun γ γ' h ↦ ?_⟩
   rw [hg]
   exact (TauCeti.UpperHalfPlane.qExpansion_eq_map_iff_laurentQExpansion_eq_mapRingHom _

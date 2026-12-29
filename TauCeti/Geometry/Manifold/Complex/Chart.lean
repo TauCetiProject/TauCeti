@@ -14,12 +14,13 @@ public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import Mathlib.Geometry.Manifold.IsManifold.Basic
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import TauCeti.Analysis.Calculus.Deriv.Basic
+import TauCeti.Analysis.Calculus.Deriv.Inverse
 public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 public import Mathlib.Topology.DiscreteSubset
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
 public import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Geometry.Manifold.Complex.Analytic
-import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.ExtChartAt.SelfModel
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
@@ -154,17 +155,17 @@ theorem deriv_comp_symm_mul_deriv_comp_symm_eq_one (he : e ∈ maximalAtlas 𝓘
     deriv (e ∘ e'.symm) (e' x) * deriv (e' ∘ e.symm) (e x) = 1 := by
   have hmem := e.toPartialEquiv.mem_symm_trans_source hx hx'
   have hmem' := e'.toPartialEquiv.mem_symm_trans_source hx' hx
-  have hd := hasDerivAt_symm_trans he' he hmem'
-  have hd' := hasDerivAt_symm_trans he he' hmem
-  have hd₀ : HasDerivAt (e ∘ e'.symm) (deriv (e ∘ e'.symm) (e' x)) ((e' ∘ e.symm) (e x)) := by
+  have hd : DifferentiableAt ℂ (e ∘ e'.symm) ((e' ∘ e.symm) (e x)) := by
     rw [Function.comp_apply, e.left_inv hx]
-    exact hd
+    exact (hasDerivAt_symm_trans he' he hmem').differentiableAt
   -- Near `e x`, the transition back to `e` undoes the transition to `e'`.
-  have hid : (e ∘ e'.symm) ∘ (e' ∘ e.symm) =ᶠ[𝓝 (e x)] id := by
+  have hid : ∀ᶠ ξ in 𝓝 (e x), (e ∘ e'.symm) ((e' ∘ e.symm) ξ) = ξ := by
     filter_upwards [(e.symm ≫ₕ e').open_source.mem_nhds hmem] with ξ hξ
     have hξ' : ξ ∈ e.target ∧ e.symm ξ ∈ e'.source := by simpa using hξ
     simp [e'.left_inv hξ'.2, e.right_inv hξ'.1]
-  exact ((hd₀.comp (e x) hd').congr_of_eventuallyEq hid.symm).unique (hasDerivAt_id (e x))
+  simpa only [Function.comp_apply, e.left_inv hx] using
+    deriv_mul_deriv_eq_one_of_eventually_leftInverse hid hd
+      (hasDerivAt_symm_trans he he' hmem).differentiableAt
 
 /-- **The differential of the inverse of a chart under a change of chart.** If `ζ` lies in the
 source of the transition `τ = e' ∘ e⁻¹` between two charts of the maximal atlas of a complex curve,
@@ -281,12 +282,7 @@ theorem mfderiv_eq_zero_iff_deriv_chartAt_comp_comp_chartAt_symm_eq_zero
     (hf : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) f x) :
     mfderiv 𝓘(ℂ) 𝓘(ℂ) f x = 0 ↔
       deriv (fun z ↦ chartAt ℂ (f x) (f ((chartAt ℂ x).symm z))) (chartAt ℂ x x) = 0 := by
-  -- In the model `𝓘(ℂ)`, the extended charts are the charts themselves.
-  have hw : writtenInExtChartAt 𝓘(ℂ) 𝓘(ℂ) x f =
-      fun z ↦ chartAt ℂ (f x) (f ((chartAt ℂ x).symm z)) := by
-    simp only [writtenInExtChartAt, extChartAt_coe, extChartAt_coe_symm, modelWithCornersSelf_coe,
-      modelWithCornersSelf_coe_symm, Function.comp_def, id_eq]
-  rw [hf.mfderiv, hw]
+  rw [hf.mfderiv, writtenInExtChartAt_eq_chartAt_comp_comp_chartAt_symm]
   simp only [mfld_simps, fderivWithin_univ]
   -- The identifications `tangentSpaceCastModel` of the tangent spaces with `ℂ` are linear
   -- equivalences, so they do not affect vanishing.

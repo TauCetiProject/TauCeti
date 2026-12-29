@@ -9,11 +9,11 @@ public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
 public import TauCeti.RingTheory.Flat.CompletelyFlat
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 import TauCeti.Algebra.Category.ModuleCat.AB
-import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Category.ModuleCat.DirectedUnion
+import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Homology.BalancedTor.Commutative
-import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.Algebra.Module.Torsion.Ideal.Power
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 import TauCeti.CategoryTheory.Monoidal.Tor.Basic
@@ -99,20 +99,12 @@ private lemma isZero_Tor_succ_of_isTorsionBySet_pow (h : IsCompletelyFlatModule 
     (N : Type u) [AddCommGroup N] [Module A N]
     (hN : Module.IsTorsionBySet A N (I ^ k : Ideal A)) :
     IsZero (((Tor (ModuleCat.{u} A) (n + 1)).obj (.of A N)).obj M) := by
-  have key (N : Type u) [AddCommGroup N] [Module A N] (hN : Module.IsTorsionBySet A N I) :
-      IsZero (((Tor (ModuleCat.{u} A) (n + 1)).obj (.of A N)).obj M) :=
-    letI := hN.module
-    haveI := hN.isScalarTower (S := A)
-    isZero_Tor_succ_of_module_quotient h n N
-  induction k generalizing N with
-  | zero => exact key N (Module.isTorsionBySet_of_subset (by simp) hN)
-  | succ k ih =>
-    let K : Submodule A N := I • ⊤
-    have hS : (ModuleCat.shortComplexOfCompEqZero K.subtype K.mkQ (by ext; simp)).ShortExact :=
-      ModuleCat.shortComplex_shortExact _ (LinearMap.exact_subtype_mkQ K) K.injective_subtype
-        K.mkQ_surjective
-    exact hS.isZero_Tor_X₂ M (ih K (.ideal_smul_top (by rwa [← pow_succ])))
-      (key (N ⧸ K) (Module.isTorsionBySet_quotient_ideal_smul N I))
+  refine hN.induction_pow
+    (motive := fun N _ _ ↦ IsZero (((Tor (ModuleCat.{u} A) (n + 1)).obj (.of A N)).obj M))
+    (fun N _ _ hN ↦ ?_) fun N _ _ K h₁ h₃ ↦ K.shortExact_quotientShortComplex.isZero_Tor_X₂ M h₁ h₃
+  let := hN.module
+  have := hN.isScalarTower (S := A)
+  exact isZero_Tor_succ_of_module_quotient h n N
 
 /-- The higher `Tor` of a completely flat module with an `I`-power torsion module vanish. -/
 theorem IsCompletelyFlatModule.isZero_Tor_of_primaryComponent_eq_top

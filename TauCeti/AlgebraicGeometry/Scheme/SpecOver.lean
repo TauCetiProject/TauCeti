@@ -51,6 +51,9 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
   algebra structure over `R`.
 * `AlgebraicGeometry.IsAffineOpen.fromSpecOver`: the canonical affine open chart as a morphism
   over the affine base.
+* `AlgebraicGeometry.IsAffineOpen.exists_isOpenImmersion_range_eq`: an affine open of a scheme over
+  `Spec R` is the image of an open immersion `Spec A ⟶ X` over `Spec R`;
+  `AlgebraicGeometry.Scheme.Hom.exists_isOpenImmersion_mem_range` gives one through each point.
 * `AlgebraicGeometry.Scheme.Hom.resₐ`: restriction of sections as an algebra homomorphism.
 * `AlgebraicGeometry.Scheme.Hom.resₐ_toRingHom`: the underlying restriction ring homomorphism.
 * `AlgebraicGeometry.Scheme.Hom.isScalarTower_restrictionAlgebra`: the induced algebras form a
@@ -64,10 +67,15 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
   `Spec.map (CommRingCat.ofHom (algebraMap R R))`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_specMap_algebraMap_self`: for an isomorphism over
   `Spec R`, that square is cartesian.
+* `AlgebraicGeometry.Scheme.Hom.overSpecPullback`: a base change `Y ×_X Spec R` along a morphism
+  `Spec R ⟶ X` lies over `Spec R` through its second projection
+  (`AlgebraicGeometry.Scheme.Hom.pullback_Spec_over`).
 * `AlgebraicGeometry.Scheme.Hom.isOver_left`: the underlying morphism of a morphism
   `Over.mk (X ↘ S) ⟶ Over.mk (Y ↘ S)` is a morphism over `S`.
 * `AlgebraicGeometry.Scheme.isOver_spec`: the structure morphism `X ↘ Spec R` is a morphism over
   `Spec R` (where `Spec R` lies over itself via `AlgebraicGeometry.specOverSpec`).
+* `CategoryTheory.IsPullback.comp_toSpecΓ`: a cartesian square over a morphism
+  `t : T ⟶ Spec R` with `T` affine is cartesian over the corresponding `Spec Γ(T, ⊤) ⟶ Spec R`.
 * `TauCeti.AlgebraicGeometry.specOverHomEquivAlgHom`: morphisms `Spec B ⟶ Spec A` over `Spec R`
   are the `R`-algebra homomorphisms `A →ₐ[R] B`.
 * `TauCeti.AlgebraicGeometry.specOverMap`: the morphism `Spec B ⟶ Spec A` of schemes over
@@ -221,7 +229,29 @@ instance isOpenImmersion_fromSpecOver (hU : IsAffineOpen U) :
   rw [fromSpecOver_left]
   infer_instance
 
+omit [X.Over (Spec (.of R))] in
+/-- Every affine open subset `U` of a scheme `X` over `Spec R` is the image of an open immersion
+`ι : Spec A ⟶ X` over `Spec R`, namely `IsAffineOpen.fromSpec` for the `R`-algebra structure on
+`Γ(X, U)` coming from the structure morphism. -/
+theorem exists_isOpenImmersion_range_eq (hU : IsAffineOpen U) (π : X ⟶ Spec (.of R)) :
+    ∃ (A : Type u) (_ : CommRing A) (_ : Algebra R A) (ι : Spec (.of A) ⟶ X)
+      (_ : IsOpenImmersion ι) (_ : ι ≫ π = Spec.map (CommRingCat.ofHom (algebraMap R A))),
+      Set.range ι = U :=
+  letI := π.sectionsAlgebra U
+  ⟨Γ(X, U), _, _, hU.fromSpec, inferInstance, π.fromSpec_toSpec hU, hU.range_fromSpec⟩
+
 end AlgebraicGeometry.IsAffineOpen
+
+/-- Every point of a scheme `X` over `Spec R` lies in the image of an open immersion
+`ι : Spec A ⟶ X` over `Spec R`. -/
+theorem AlgebraicGeometry.Scheme.Hom.exists_isOpenImmersion_mem_range {R : Type u} [CommRing R]
+    {X : Scheme.{u}} (π : X ⟶ Spec (.of R)) (x : X) :
+    ∃ (A : Type u) (_ : CommRing A) (_ : Algebra R A) (ι : Spec (.of A) ⟶ X)
+      (_ : IsOpenImmersion ι) (_ : ι ≫ π = Spec.map (CommRingCat.ofHom (algebraMap R A))),
+      x ∈ Set.range ι := by
+  obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top x)
+  obtain ⟨A, _, _, ι, _, hι, hr⟩ := hU.exists_isOpenImmersion_range_eq π
+  exact ⟨A, _, _, ι, inferInstance, hι, hr ▸ hxU⟩
 
 namespace AlgebraicGeometry.Spec
 
@@ -290,6 +320,17 @@ instance isOver_left {S X Y : Scheme.{u}} [X.Over S] [Y.Over S]
     (g : Over.mk (X ↘ S) ⟶ Over.mk (Y ↘ S)) : Scheme.Hom.IsOver (X := X) (Y := Y) g.left S :=
   ⟨Over.w g⟩
 
+/-- A base change along a morphism from an affine scheme lies over that affine scheme through
+the second projection. -/
+noncomputable instance overSpecPullback {X Y : Scheme.{u}} (f : Y ⟶ X) {R : CommRingCat.{u}}
+    (a : Spec R ⟶ X) : (Limits.pullback f a).Over (Spec R) :=
+  ⟨Limits.pullback.snd f a⟩
+
+/-- The structure morphism of a base change to an affine scheme is its second projection. -/
+@[simp]
+theorem pullback_Spec_over {X Y : Scheme.{u}} (f : Y ⟶ X) {R : CommRingCat.{u}}
+    (a : Spec R ⟶ X) : Limits.pullback f a ↘ Spec R = Limits.pullback.snd f a := (rfl)
+
 end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry.Scheme
@@ -301,6 +342,20 @@ instance isOver_spec (X : Scheme.{u}) (R : Type u) [CommRing R] [X.Over (Spec (.
   comp_over := by simp [specOverSpec_over]
 
 end AlgebraicGeometry.Scheme
+
+/-- For an affine scheme `T` with a morphism `t : T ⟶ Spec R`, a cartesian square over `t` stays
+cartesian when `T` is replaced by the spectrum of its ring of functions, with the `R`-algebra
+structure induced by `t`. -/
+theorem CategoryTheory.IsPullback.comp_toSpecΓ {R : Type u} [CommRing R] {X Y T : Scheme.{u}}
+    [IsAffine T] {a : Y ⟶ X} {p : Y ⟶ T} {f : X ⟶ Spec (.of R)} {t : T ⟶ Spec (.of R)}
+    (H : IsPullback a p f t) :
+    letI := t.sectionsAlgebra ⊤
+    IsPullback a (p ≫ T.toSpecΓ) f (Spec.map (CommRingCat.ofHom (algebraMap R Γ(T, ⊤)))) := by
+  let _ := t.sectionsAlgebra ⊤
+  refine H.of_iso (Iso.refl _) (Iso.refl _) T.isoSpec (Iso.refl _) (by simp)
+    (by simp [Scheme.isoSpec_hom]) (by simp) ?_
+  rw [← t.fromSpec_toSpec (isAffineOpen_top T), IsAffineOpen.fromSpec_top, Iso.hom_inv_id_assoc,
+    Iso.refl_hom, Category.comp_id]
 
 namespace TauCeti.AlgebraicGeometry
 

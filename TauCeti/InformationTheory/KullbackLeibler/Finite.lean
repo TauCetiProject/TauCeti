@@ -24,9 +24,10 @@ formula here uses its `klFun` representation, so it remains valid when the two t
 masses differ. The Radon–Nikodym derivative at each atom is provided by
 `MeasureTheory.Measure.rnDeriv_eq_measure_singleton_div`.
 
-The log-ratio form also shows that `klDiv μ ν` tends to `0` as the point masses of `ν` tend to
-those of `μ` (`TauCeti.tendsto_klDiv_zero_of_tendsto_measureReal_singleton`), the form in which
-approximation of a law by a family of laws is measured in relative entropy.
+The log-ratio form also shows that `klDiv μ ν` tends to `0` as the point masses of `ν` tend to those
+of `μ` (`TauCeti.tendsto_klDiv_zero_of_tendsto_measureReal_singleton`): the relative entropy of a
+fixed law with respect to laws approximating it. The reverse relative entropy `klDiv ν μ` need not
+tend to `0`: it is `⊤` as long as `ν` charges a point that `μ` does not.
 -/
 
 public section

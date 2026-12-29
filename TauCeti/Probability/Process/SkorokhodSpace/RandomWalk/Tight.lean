@@ -10,7 +10,7 @@ public import TauCeti.Probability.InfinitelyDivisible.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.SequenceStepPath
 import TauCeti.Algebra.Order.Floor.Semiring
 import TauCeti.MeasureTheory.Constructions.FullShift.Shift
-import TauCeti.MeasureTheory.Measure.Prokhorov
+import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.Independence.DrawShift
 import TauCeti.Probability.InfinitelyDivisible.PartialSums
 import TauCeti.Probability.Process.Aldous
@@ -239,5 +239,4 @@ theorem MeasureTheory.TendstoInDistribution.isTightMeasureSet_map_stepPath {E Ω
       fun ω ↦ TauCeti.Cadlag.stepPath (k n) fun j ↦ ∑ l ∈ Finset.range j, ω l) := by
   have : ProperSpace E := FiniteDimensional.proper ℝ E
   rw [TauCeti.Cadlag.isTightMeasureSet_map_stepPath_iff]
-  simpa only [TauCeti.iidSumLaw_def, Measure.coe_toProbabilityMeasure]
-    using TauCeti.isTightMeasureSet_range_of_tendsto h.tendsto
+  simpa only [TauCeti.iidSumLaw_def] using h.isTightMeasureSet_range_map
