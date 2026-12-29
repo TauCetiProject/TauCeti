@@ -31,12 +31,23 @@ Two proper ideals, each the annihilator of the other, are determined in a ring i
 intersect in zero: they are these two primes. For instance, on a reduced curve with two irreducible
 components the only such pair consists of the ideals of the components.
 
+If the product of two ideals `I` and `J` is zero, then away from the common zeros of `I` and `J` one
+of them is locally zero and the other the unit ideal. So `I` is finitely generated as soon as it is
+so near the common zeros, for instance if the ring is Noetherian there.
+
+In a reduced ring the annihilator of an ideal consists of the functions on the spectrum that vanish
+outside the zeros of the ideal.
+
 ## Main results
 
 * `Ideal.exists_mem_annihilator_sup_isSMulRegular`: in a reduced Noetherian ring, every ideal
   together with its annihilator contains a nonzerodivisor.
 * `Ideal.exists_ne_zero_forall_mul_eq_zero_of_isNilpotent`: a nilpotent ideal of a nontrivial
   ring kills a nonzero element.
+* `Ideal.fg_of_mul_eq_bot`: if `I * J = 0` and `I` is finitely generated near each common zero of
+  `I` and `J`, then `I` is finitely generated.
+* `Ideal.vanishingIdeal_compl_zeroLocus`: in a reduced ring, the vanishing ideal of the
+  complement of the zero locus of an ideal is the annihilator of the ideal.
 * `Ideal.faithfulSMul_mul`: a product of faithful ideals is faithful.
 * `Ideal.annihilator_pow_eq_bot`: the powers of a faithful ideal have zero annihilator.
 * `Submodule.annihilator_mul_annihilator_quotient_le`: the product of annihilators in an extension.
@@ -154,5 +165,51 @@ theorem eq_or_eq_of_annihilator_eq {R : Type*} [Semiring R] {P Q I J : Ideal R}
   · exact .inr ⟨le_antisymm h₂ ((hmul hQ hQP h₁).trans hJ.le),
       le_antisymm h₁ ((hmul hP hPQ.le h₂).trans hI.le)⟩
   · exact absurd ⟨h₁, h₂⟩ (hne hJ hI')
+
+/-- **An ideal with a zero product is finitely generated if it is so near the common zeros.** Let
+`I` and `J` be ideals with `I * J = 0`, for instance `J = (0 : I)`. If every maximal ideal
+containing both `I` and `J` lies in a basic open `D(g)` such that `I` is finitely generated after
+inverting `g`, for instance if the localization at the powers of `g` is Noetherian, then `I` is
+finitely generated. -/
+theorem fg_of_mul_eq_bot {R : Type*} [CommSemiring R] {I J : Ideal R} (hIJ : I * J = ⊥)
+    (h : ∀ m : Ideal R, m.IsMaximal → I ≤ m → J ≤ m →
+      ∃ g ∉ m, (I.map (algebraMap R (Localization.Away g))).FG) : I.FG := by
+  -- The elements `g` such that `I` is finitely generated on `D(g)` generate the unit ideal.
+  refine fg_of_localizationSpan {g | (I.map (algebraMap R (Localization.Away g))).FG} ?_
+    Subtype.property
+  by_contra hne
+  obtain ⟨m, hm, hle⟩ := exists_le_maximal _ hne
+  have key (g : R) (hg : (I.map (algebraMap R (Localization.Away g))).FG) : g ∈ m :=
+    hle (subset_span hg)
+  by_cases hI : I ≤ m
+  · by_cases hJ : J ≤ m
+    · obtain ⟨g, hg, hfg⟩ := h m hm hI hJ
+      exact hg (key g hfg)
+    · obtain ⟨g, hgJ, hg⟩ := not_le_iff_exists_mem_notMem.mp hJ
+      refine hg (key g ?_)
+      rw [(map_eq_bot_iff_le_ker _).mpr fun a ha ↦ ?_]
+      · exact Submodule.fg_bot
+      rw [RingHom.mem_ker, IsLocalization.map_eq_zero_iff (.powers g)]
+      exact ⟨⟨g, Submonoid.mem_powers g⟩, by
+        simpa [hIJ, mul_comm] using mul_mem_mul ha hgJ⟩
+  · obtain ⟨g, hgI, hg⟩ := not_le_iff_exists_mem_notMem.mp hI
+    refine hg (key g ?_)
+    rw [eq_top_of_isUnit_mem _ (mem_map_of_mem _ hgI) (IsLocalization.Away.algebraMap_isUnit g)]
+    exact fg_top _
+
+/-- In a reduced ring, the vanishing ideal of the complement of the zero locus of an ideal `I` is
+the annihilator of `I`. -/
+@[simp]
+theorem vanishingIdeal_compl_zeroLocus {R : Type*} [CommSemiring R] [IsReduced R] (I : Ideal R) :
+    PrimeSpectrum.vanishingIdeal (PrimeSpectrum.zeroLocus (I : Set R))ᶜ = I.annihilator := by
+  have h (K : Ideal R) : PrimeSpectrum.zeroLocus (K : Set R) = Set.univ ↔ K = ⊥ := by
+    simp [PrimeSpectrum.zeroLocus_eq_univ_iff, nilradical_eq_zero, Submodule.eq_bot_iff]
+  refine eq_of_forall_le_iff fun K ↦ ?_
+  calc K ≤ PrimeSpectrum.vanishingIdeal (PrimeSpectrum.zeroLocus (I : Set R))ᶜ
+      ↔ (PrimeSpectrum.zeroLocus (I : Set R))ᶜ ⊆ PrimeSpectrum.zeroLocus K :=
+        (PrimeSpectrum.subset_zeroLocus_iff_le_vanishingIdeal _ _).symm
+    _ ↔ PrimeSpectrum.zeroLocus ((K * I : Ideal R) : Set R) = Set.univ := by
+        simp [PrimeSpectrum.zeroLocus_mul, Set.compl_subset_iff_union, Set.union_comm]
+    _ ↔ K ≤ I.annihilator := by rw [h, Submodule.le_annihilator_iff, smul_eq_mul]
 
 end Ideal
