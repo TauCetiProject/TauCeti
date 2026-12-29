@@ -25,8 +25,8 @@ when `c(j v) ψ = i c(v) ψ` for all tangent vectors `v`. This file orients the 
 operator `ℒ` differs from it in order zero, so on Sobolev spaces it is a compact perturbation of a
 complex-linear Fredholm operator, and its determinant line is oriented by the complex orientation of
 `T_1 ⊕ D_A⁺` (`TauCeti.SpinCStructure.gaugeFixedLinearizationCanonicalOrientation`). The same
-orientation is obtained from the complex-linear operator `L_1` at any spinor `ψ'` with
-`c(j v) ψ' = i c(v) ψ'`
+orientation is obtained from the complex-linear operator `L_1` at any other connection and any
+spinor `ψ'` with `c(j v) ψ' = i c(v) ψ'`
 (`TauCeti.SpinCStructure.gaugeFixedLinearizationCanonicalOrientation_eq`).
 
 **The sign.** Let `u` be a nowhere-vanishing smooth positive spinor with `c(j v) u = i c(v) u`, such
@@ -118,50 +118,15 @@ local instance instFactFinrankTangentSpaceLinearizationCanonicalOrientation (x :
       finrank_euclideanSpace_fin)⟩
 
 local notation "S⁺" => o.HalfSpinModel hQ b ρ hρ 1
-local notation "S⁻" => o.HalfSpinModel hQ b ρ hρ (-1)
-local notation "Λ⁺" => TwoFormModel.selfDual o hQ b
 
 /-- The smooth positive spinors. -/
 local notation "Γ(W⁺)" => Cₛ^∞⟮I₀; S⁺, SpinCStructure.halfSpinorBundle o hQ b ρ hρ 1 s⟯
-
-/-- The smooth variations `(θ, φ)`, as sections of `Λ¹ T*X ⊕ W⁺`. -/
-local notation "Γ(Λ¹⊕W⁺)" => Cₛ^∞⟮I₀; (CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ) × S⁺,
-  (fun x : X ↦ TangentSpace I₀ x [⋀^Fin 1]→L[ℝ] Trivial X ℝ x) ×ᵇ
-    SpinCStructure.halfSpinorBundle o hQ b ρ hρ 1 s⟯
-
-/-- The smooth sections of `(ℝ ⊕ Λ⁺_s) ⊕ W⁻`. -/
-local notation "Γ(ℝ⊕Λ⁺⊕W⁻)" => Cₛ^∞⟮I₀; (ℝ × Λ⁺) × S⁻,
-  SpinCStructure.gaugeFixedTargetBundle o hQ b ρ hρ s⟯
-
-/-- The one-form of a variation. -/
-local notation "θ[" σ "]" => SmoothBundleForm.ofContMDiffSection
-  (ContMDiffSection.fstLinearMap ℝ I₀ (CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ) S⁺ ∞
-    (fun x : X ↦ TangentSpace I₀ x [⋀^Fin 1]→L[ℝ] Trivial X ℝ x)
-    (SpinCStructure.halfSpinorBundle o hQ b ρ hρ 1 s) σ)
 
 variable {oX : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) X (Fin (2 + 2))}
   {j : SmoothAlmostComplexStructure 𝓘(ℝ, CoordinateSpace n) X}
   (hso : ∀ x, OrthonormalFrameLift.fiberOrientation s
     (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x = oX.orientationAt x)
   (hjo : j.IsCompatibleOrientation oX) (hA' : IsConnectionForm A')
-
-/-- **Injectivity along the path on smooth sections, uniformly in `t`.** Let `u` be a
-nowhere-vanishing smooth positive spinor. For every sufficiently large `r` and every `t ∈ [0, 1]`
-the operator `L_t` at `(A, √r u)` is injective on smooth sections. -/
-theorem exists_forall_injective_gaugeFixedLinearizationHomotopySection_sqrt_smul
-    (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (u : Γ(W⁺)) (hu₀ : ∀ x, u x ≠ 0) :
-    ∃ R, ∀ r ≥ R, ∀ t ∈ Set.Icc (0 : ℝ) 1, Function.Injective
-      (s.gaugeFixedLinearizationHomotopySection hs hso hjo hA' t (√r • u)) := by
-  obtain ⟨R, hR⟩ := s.exists_forall_eq_zero_of_gaugeFixedLinearizationHomotopy_sqrt_smul_eq_zero
-    hs hjo hso h₂ hA' u.contMDiff hu₀
-  refine ⟨R, fun r hr t ht ↦ (injective_iff_map_eq_zero _).2 fun σ hσ ↦ ?_⟩
-  obtain ⟨hθ, hφ⟩ := hR r hr t ht θ[σ] (fun y ↦ (σ y).2)
-    (Bundle.Prod.contMDiff_snd.comp σ.contMDiff) fun x ↦ by
-      rw [← ContMDiffSection.coe_smul,
-        ← s.gaugeFixedLinearizationHomotopySection_apply_eq_gaugeFixedLinearizationHomotopy hs hso
-          hjo hA' t (√r • u) σ x, hσ, ContMDiffSection.coe_zero, Pi.zero_apply]
-      simp only [Prod.fst_zero, Prod.snd_zero, map_zero, Prod.mk_zero_zero]
-  exact s.eq_zero_of_ofContMDiffSection_eq_zero_of_snd_eq_zero hθ hφ
 
 /-! ### The orientation of the determinant line -/
 
@@ -190,28 +155,29 @@ def gaugeFixedLinearizationCanonicalOrientation (ψ : Γ(W⁺)) {t k : ℝ}
     (s.isComplexLinearMap_gaugeFixedLinearizationHomotopySection_one hs hso hjo hA'
       fun x v ↦ by simp)
     (s.gaugeFixedLinearizationSection_mem_differentialOperators_one hs hA' ψ)
-    (sub_mem_comm_iff.1 <|
-      s.gaugeFixedLinearizationHomotopySection_sub_mem_differentialOperators_zero hs hso hjo hA' 1
-        ψ 0) one_pos hk
+    (s.gaugeFixedLinearizationSection_sub_homotopySection_mem_differentialOperators_zero hs hso
+      hjo hA' hA' ψ 0 1) one_pos hk
 
-/-- **The canonical orientation is computed by `L_1` at every complex-linear spinor.** If
-`c(j v) ψ' = i c(v) ψ'` for all tangent vectors `v`, then `L_1` at `ψ'` is complex linear, and its
-complex orientation induces the canonical orientation of the determinant line of the linearization
-at every spinor `ψ`. -/
-theorem gaugeFixedLinearizationCanonicalOrientation_eq (ψ : Γ(W⁺)) {ψ' : Γ(W⁺)}
+/-- **The canonical orientation is computed by `L_1` at every connection and every complex-linear
+spinor.** If `c(j v) ψ' = i c(v) ψ'` for all tangent vectors `v`, then `L_1` at `(A₀, ψ')` is
+complex linear for every connection `A₀`, and its complex orientation induces the canonical
+orientation of the determinant line of the linearization at every `(A, ψ)`. -/
+theorem gaugeFixedLinearizationCanonicalOrientation_eq
+    {A₀ : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod (𝓡 1))
+      (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.P)) (EuclideanSpace ℝ (Fin 1)) 1}
+    (hA₀ : IsConnectionForm A₀) (ψ : Γ(W⁺)) {ψ' : Γ(W⁺)}
     (hψ' : ∀ x v, s.cliffordMul o hQ b ρ hρ (ε := (1 : ℂ)) (ε' := -1) rfl x (j x v) (ψ' x) =
       Complex.I • s.cliffordMul o hQ b ρ hρ (ε := (1 : ℂ)) (ε' := -1) rfl x v (ψ' x))
     {t k : ℝ} (hk : t + (1 : ℕ) = k) :
     s.gaugeFixedLinearizationCanonicalOrientation hs hso hjo hA' P P' ψ hk =
-      (s.isSectionElliptic_gaugeFixedLinearizationHomotopySection hs hso hjo hA' 1
+      (s.isSectionElliptic_gaugeFixedLinearizationHomotopySection hs hso hjo hA₀ 1
         ψ').sobolevCanonicalDetLineOrientation P P'
         (s.variationComplexStructure_mem_differentialOperators_zero (j := j))
         (s.gaugeFixedTargetComplexStructure_mem_differentialOperators_zero hs hso hjo)
-        (s.isComplexLinearMap_gaugeFixedLinearizationHomotopySection_one hs hso hjo hA' hψ')
+        (s.isComplexLinearMap_gaugeFixedLinearizationHomotopySection_one hs hso hjo hA₀ hψ')
         (s.gaugeFixedLinearizationSection_mem_differentialOperators_one hs hA' ψ)
-        (sub_mem_comm_iff.1 <|
-          s.gaugeFixedLinearizationHomotopySection_sub_mem_differentialOperators_zero hs hso hjo hA'
-            1 ψ ψ') one_pos hk :=
+        (s.gaugeFixedLinearizationSection_sub_homotopySection_mem_differentialOperators_zero hs hso
+          hjo hA' hA₀ ψ ψ' 1) one_pos hk :=
   IsSectionElliptic.sobolevCanonicalDetLineOrientation_congr P P' _ _ _ _ _ _ _ _ _ _ _ _
 
 /-- **The sign of the canonical orientation at a large spinor.** Let `u` be a nowhere-vanishing
@@ -234,21 +200,12 @@ theorem exists_forall_detLineSign_gaugeFixedLinearizationCanonicalOrientation_sq
         Complex.I • s.cliffordMul o hQ b ρ hρ (ε := (1 : ℂ)) (ε' := -1) rfl x v ((√r • u) x) := by
     rw [ContMDiffSection.coe_smul, Pi.smul_apply, LinearMap.map_smul_of_tower,
       LinearMap.map_smul_of_tower, hu x v, smul_comm]
-  rw [s.gaugeFixedLinearizationCanonicalOrientation_eq hs hso hjo hA' P P' _ hψ hk]
+  rw [s.gaugeFixedLinearizationCanonicalOrientation_eq hs hso hjo hA' P P' hA' _ hψ hk]
   refine IsSectionElliptic.detLineSign_sobolevCanonicalDetLineOrientation_of_forall_injective
     P P' _ _ _ _ _ _ _ _
     (s.index_sobolev_gaugeFixedLinearizationSection_eq_zero hs P P' h₂ hA' hu₀ _ hk)
     fun a ha ↦ ?_
-  -- The segment from `L_1` to `L_0` is the path `L_(1 - a)`.
-  have hseg : s.gaugeFixedLinearizationHomotopySection hs hso hjo hA' 1 (√r • u) +
-      a • (s.gaugeFixedLinearizationSection hs hA' (√r • u) -
-        s.gaugeFixedLinearizationHomotopySection hs hso hjo hA' 1 (√r • u)) =
-      s.gaugeFixedLinearizationHomotopySection hs hso hjo hA' (1 - a) (√r • u) := by
-    rw [s.gaugeFixedLinearizationHomotopySection_eq_add_smul_sub hs hso hjo hA' (1 - a)]
-    refine LinearMap.ext fun σ ↦ ?_
-    simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.sub_apply]
-    module
-  rw [hseg]
-  exact hR r hr (1 - a) ⟨by linarith [ha.2], by linarith [ha.1]⟩
+  rw [s.gaugeFixedLinearizationHomotopySection_one_add_smul hs hso hjo hA' a (√r • u)]
+  exact hR r hr (1 - a) (Set.Icc.one_sub_mem ha)
 
 end TauCeti.SpinCStructure

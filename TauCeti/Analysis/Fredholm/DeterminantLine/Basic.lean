@@ -66,6 +66,11 @@ orients the other. On exterior products of kernel vectors the pairing reads each
 the other operator's cokernel through its class
 (`ContinuousLinearMap.detLineAdjointEquivDual_ιMulti_tmul_ιMulti_tmul`).
 
+## Main definitions
+
+* `ContinuousLinearMap.DetLineOrientation T`: the orientations of the determinant line of a bounded
+  operator `T`.
+
 ## Main results
 
 * `ContinuousLinearMap.detLineCoprodEquiv`: for a surjective stabilization `D₁.coprod D₂` by a
@@ -103,6 +108,14 @@ the other operator's cokernel through its class
 public section
 
 open Module TensorProduct
+
+/-- The orientations of the determinant line of a bounded operator `T` between real normed spaces.
+The determinant line is formed with the module structures that come from the norms. On a space which
+carries a second, definitionally equal, real module structure, such as a real subspace of a complex
+Hilbert space, this fixes which of the two is meant. -/
+abbrev ContinuousLinearMap.DetLineOrientation {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] (T : E →L[ℝ] F) : Type _ :=
+  Module.Ray ℝ (T : E →ₗ[ℝ] F).detLine
 
 namespace ContinuousLinearMap
 
