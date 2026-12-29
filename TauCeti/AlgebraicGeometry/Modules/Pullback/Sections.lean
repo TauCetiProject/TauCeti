@@ -490,24 +490,26 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.pullback_hom_ext {g : Y ⟶ X} {
   exact (ConcreteCategory.comp_apply _ _ s).trans
     (h'.trans (ConcreteCategory.comp_apply _ _ s).symm)
 
+variable {U} in
+/-- The inverse of the identification `g^* 𝒪_X ≅ 𝒪_Y` sends the function `g^♯ r` on an open
+`V ≤ g ⁻¹ᵁ U`, for a function `r` on `U`, to the pull-back of `r`, viewed as a section of `𝒪_X`,
+restricted to `V`. -/
+@[simp↓]
+theorem pullbackObjUnitIso_inv_app_appLE (r : Γ(X, U)) :
+    (pullbackObjUnitIso g).inv.app V (g.appLE U V hV r) =
+      g.pullbackSectionsLE (𝟙_ X.Modules) U V hV r :=
+  (congrArg _ (g.pullbackObjUnitIso_hom_app_pullbackSectionsLE U V hV r).symm).trans
+    ((pullbackObjUnitIso g).modules_hom_inv_id_app_apply V _)
+
 open MonoidalCategory in
 /-- The pullback of the global section `1` of the structure sheaf is the global section `1`,
 under the identification `g^* 𝒪_X ≅ 𝒪_Y`. -/
 lemma pullbackObjUnitIso_inv_app_one :
     (pullbackObjUnitIso g).inv.app ⊤ (1 : Γ(Y, ⊤)) =
       pullbackSections g (𝟙_ X.Modules) ⊤ (1 : Γ(X, ⊤)) := by
-  -- The transpose of `g^* 𝒪_X ≅ 𝒪_Y` sends `1` to `g^♯ 1 = 1`.
-  have h := congr($(pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitIso_hom g).val.app
-    (op ⊤) (1 : Γ(X, ⊤)))
-  rw [Adjunction.homEquiv_unit] at h
-  have h' : (pullbackObjUnitIso g).hom.app ⊤ (pullbackSections g (𝟙_ X.Modules) ⊤ (1 : Γ(X, ⊤))) =
-      (1 : Γ(Y, ⊤)) :=
-    (congrArg (fun x ↦ (pullbackObjUnitIso g).hom.app ⊤ x)
-      (pullbackSections_apply g (𝟙_ X.Modules) ⊤ (1 : Γ(X, ⊤)))).trans
-        (h.trans (map_one g.appTop.hom))
-  exact (congrArg (fun x ↦ (pullbackObjUnitIso g).inv.app ⊤ x) h').symm.trans
-    congr($((pullbackObjUnitIso g).hom_inv_id).app ⊤
-      (pullbackSections g (𝟙_ X.Modules) ⊤ (1 : Γ(X, ⊤))))
+  have h := g.pullbackObjUnitIso_inv_app_appLE ⊤ g.preimage_top.ge (1 : Γ(X, ⊤))
+  rw [map_one] at h
+  exact h.trans (pullbackSectionsLE_top g _ _)
 
 /-- The morphism `𝒪_Y ⟶ g^* M` of a pulled-back global section is the pullback of the morphism
 `𝒪_X ⟶ M` of the section, under the identification `g^* 𝒪_X ≅ 𝒪_Y`. -/

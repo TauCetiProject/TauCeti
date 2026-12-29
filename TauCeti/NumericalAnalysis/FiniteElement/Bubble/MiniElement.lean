@@ -9,6 +9,7 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Bubble.Space
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.ScottZhang.Approximation
+import TauCeti.NumericalAnalysis.FiniteElement.ShapeRegularity
 import TauCeti.NumericalAnalysis.FiniteElement.SobolevSeminorm
 
 /-!
@@ -28,10 +29,14 @@ of the bubble correction gives, on every cell with `h_K ≤ σ ρ_K`,
 
 `‖∇(v - u₁)‖_{Lᵖ(K)} ≤ C h_K⁻¹ ‖u - u₁‖_{Lᵖ(K)}`.
 
-The approximation `u₁` is arbitrary here. If it is the Scott–Zhang interpolant of `u`, the `ℓᵖ`
-norms over the cells of the errors `h_K⁻¹ ‖u - u₁‖_{Lᵖ(K)}` and `‖∇(u - u₁)‖_{Lᵖ(K)}` are at most
-`C ‖∇u‖_{Lᵖ}`, with `C` independent of the mesh. This gives `‖∇v‖_{Lᵖ} ≤ C ‖∇u‖_{Lᵖ}`, again
-uniformly in the mesh.
+The approximation `u₁` is arbitrary here. A quasi-interpolant for which the right-hand side and
+`‖∇(u - u₁)‖_{Lᵖ(K)}` are bounded by the gradient of `u` near `K` makes `u ↦ v` bounded in `W^{1,p}`
+uniformly in the mesh. Scott–Zhang interpolation of degree one is such a quasi-interpolant on meshes
+with connected stars: it preserves `W^{1,p}_0`, and `h_K⁻¹ ‖u - u₁‖_{Lᵖ(K)} + ‖∇(u - u₁)‖_{Lᵖ(K)}`
+is bounded by the gradient norms of `u` on the cells meeting `K`. Since a shape-regular cell meets a
+bounded number of cells, summing the `p`-th powers of the local bounds gives
+`‖∇vₗ‖_{Lᵖ} ≤ C ‖∇uₗ‖_{Lᵖ}`. This is the Fortin operator which, combined with the continuous inf-sup
+condition for the divergence, gives the uniform discrete inf-sup condition of the MINI pair.
 
 ## Main results
 
@@ -39,8 +44,8 @@ uniformly in the mesh.
   piecewise affine approximation of a scalar function.
 * `TauCeti.SimplicialMesh.exists_mini_fortin`: the resulting velocity, with the divergence identity
   and the local bound.
-* `TauCeti.SimplicialMesh.exists_mini_fortin_norm_gradient_le`: the velocity obtained from the
-  Scott–Zhang interpolant, with the bound `‖∇v‖_{Lᵖ} ≤ C ‖∇u‖_{Lᵖ}` uniform in the mesh.
+* `TauCeti.SimplicialMesh.exists_mini_fortin_norm_gradient_le`: with Scott–Zhang interpolation as
+  the approximation, the velocity is bounded in the `W^{1,p}` seminorm uniformly in the mesh.
 
 ## References
 
@@ -170,60 +175,116 @@ theorem exists_mini_fortin (hp : p ≠ ∞) (σ : ℝ) :
     rw [← le_div_iff₀' (M.cell i).cellDiam_pos] at h
     exact h.trans_eq (by ring)
 
-/-- **Uniform stability of the Fortin operator of the MINI element.** Let `1 ≤ p < ∞`. For every
-real `σ` there is `C ≥ 0` such that on every mesh of `ℝᵈ` with connected stars whose cells satisfy
-`h_K ≤ σ ρ_K`, every velocity `u` with components in `W^{1,p}_0` of the open mesh domain has a
-velocity `v`, whose components are sums of a continuous piecewise affine function and a cell bubble,
-with
+omit [NeZero d] in
+open scoped Classical in
+/-- The local step behind `TauCeti.SimplicialMesh.exists_mini_fortin_norm_gradient_le`: on one
+cell, the bound of `TauCeti.SimplicialMesh.exists_mini_fortin` for an approximation `u₁` whose
+scaled error is at most `C₂ S`, with `S` the sum of the gradient norms of `u` on the cells meeting
+the cell. -/
+private theorem norm_gradient_restrictL_le_of_scottZhang (M : SimplicialMesh d) {C₁ C₂ : ℝ}
+    (hC₁ : 0 ≤ C₁) {u u₁ v : W1p0 volume M.domainOpens p} (i : Fin M.numCells)
+    (hloc : ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i)
+        (v - u₁ : W1p volume M.domainOpens p))‖ ≤
+      C₁ * (M.cell i).cellDiam⁻¹ * ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i)
+        (u - u₁ : W1p volume M.domainOpens p))‖)
+    (happrox : (M.cell i).cellDiam⁻¹ * ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i)
+        ((u : W1p volume M.domainOpens p) - (u₁ : W1p volume M.domainOpens p)))‖ +
+      ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i)
+        ((u : W1p volume M.domainOpens p) - (u₁ : W1p volume M.domainOpens p)))‖ ≤
+      C₂ * ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty,
+        ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens j)
+          (u : W1p volume M.domainOpens p))‖) :
+    ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i)
+        (v : W1p volume M.domainOpens p))‖ ≤
+      (1 + (1 + C₁) * C₂) *
+        ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty,
+        ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens j)
+          (u : W1p volume M.domainOpens p))‖ := by
+  set R := W1p.restrictL (mu := volume) (p := p) (M.cellOpen_le_domainOpens i)
+  set S := ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty,
+    ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens j) (u : W1p volume M.domainOpens p))‖
+  -- The cell itself is among the cells meeting it.
+  have hu : ‖W1p.gradient (R u)‖ ≤ S :=
+    Finset.single_le_sum (f := fun j ↦ ‖W1p.gradient (W1p.restrictL
+        (M.cellOpen_le_domainOpens j) (u : W1p volume M.domainOpens p))‖)
+      (fun _ _ ↦ norm_nonneg _)
+      (Finset.mem_filter.2 ⟨Finset.mem_univ _, M.nonempty_closedInterior_inter_self i⟩)
+  have hu₁ : ‖W1p.gradient (R u₁)‖ ≤ ‖W1p.gradient (R u)‖ + ‖W1p.gradient (R (u - u₁))‖ := by
+    rw [map_sub, map_sub]
+    exact norm_le_norm_add_norm_sub _ _
+  have hv : ‖W1p.gradient (R v)‖ ≤ ‖W1p.gradient (R u₁)‖ + ‖W1p.gradient (R (v - u₁))‖ := by
+    rw [map_sub, map_sub]
+    exact norm_le_norm_add_norm_sub' _ _
+  have hh := inv_nonneg.2 (M.cell i).cellDiam_nonneg
+  calc _ ≤ ‖W1p.gradient (R u)‖ + (‖W1p.gradient (R (u - u₁))‖ +
+        C₁ * ((M.cell i).cellDiam⁻¹ * ‖W1p.value (R (u - u₁))‖)) := by
+        linarith
+    _ ≤ S + (1 + C₁) * (C₂ * S) := by
+        gcongr
+        nlinarith [norm_nonneg (W1p.gradient (R (u - u₁))),
+          mul_nonneg hh (norm_nonneg (W1p.value (R (u - u₁))))]
+    _ = _ := by ring
 
+/-- **A uniformly bounded Fortin operator for the MINI element.** Let `1 ≤ p < ∞`. For every real
+`σ` there is `C ≥ 0` such that for every mesh of `ℝᵈ` with connected stars whose cells satisfy
+`h_K ≤ σ ρ_K`, and every velocity `u` with components in `W^{1,p}_0` of the open mesh domain,
+there is a velocity `v` such that
+
+* every component of `v` is the sum of a continuous piecewise affine function and a cell bubble;
 * `∫ (div v) r = ∫ (div u) r` for every continuous piecewise affine pressure `r`;
 * `‖∇vₗ‖_{Lᵖ} ≤ C ‖∇uₗ‖_{Lᵖ}` for every component.
 
-The constant does not depend on the mesh size, and the mesh need not be quasi-uniform. By Fortin's
-criterion, for `p = 2` the inf-sup constant of the MINI element is bounded below in terms of `C` and
-the inf-sup constant of the divergence on the mesh domain. Ern–Guermond II, Lemma 54.5. -/
+The constant depends only on `d`, `p` and `σ`, not on the mesh. The velocity is that of
+`TauCeti.SimplicialMesh.exists_mini_fortin` with Scott–Zhang interpolation as the piecewise affine
+approximation (Ern–Guermond II, Lemma 54.5). -/
 theorem exists_mini_fortin_norm_gradient_le (hp : p ≠ ∞) (σ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh d,
       (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
       ∀ u : Fin d → W1p0 volume M.domainOpens p,
-        ∃ v : Fin d → W1p0 volume M.domainOpens p,
-          (∀ l, ∃ f ∈ M.lagrangeSpace 1 ⊔ M.bubbleSpace,
-            W1p.value (v l : W1p volume M.domainOpens p) =ᵐ[volume.restrict M.domainOpens] f) ∧
-          (∀ r ∈ M.lagrangeSpace 1,
+      ∃ v : Fin d → W1p0 volume M.domainOpens p,
+        (∀ l, ∃ f ∈ M.lagrangeSpace 1 ⊔ M.bubbleSpace,
+          W1p.value (v l : W1p volume M.domainOpens p) =ᵐ[volume.restrict M.domainOpens] f) ∧
+        (∀ r ∈ M.lagrangeSpace 1,
+          ∫ x in M.domainOpens,
+              (∑ l, W1p.gradient (v l : W1p volume M.domainOpens p) x l) * r x =
             ∫ x in M.domainOpens,
-                (∑ l, W1p.gradient (v l : W1p volume M.domainOpens p) x l) * r x =
-              ∫ x in M.domainOpens,
-                (∑ l, W1p.gradient (u l : W1p volume M.domainOpens p) x l) * r x) ∧
-          ∀ l, ‖W1p.gradient (v l : W1p volume M.domainOpens p)‖ ≤
-            C * ‖W1p.gradient (u l : W1p volume M.domainOpens p)‖ := by
+              (∑ l, W1p.gradient (u l : W1p volume M.domainOpens p) x l) * r x) ∧
+        ∀ l, ‖W1p.gradient (v l : W1p volume M.domainOpens p)‖ ≤
+          C * ‖W1p.gradient (u l : W1p volume M.domainOpens p)‖ := by
   cases d with
   | zero => exact (NeZero.ne 0 rfl).elim
   | succ n =>
-    obtain ⟨C₀, hC₀, hI⟩ := exists_scottZhang (n := n) hp one_pos σ
-    obtain ⟨C₁, -, hF⟩ := exists_mini_fortin (d := n + 1) hp σ
-    refine ⟨max C₁ 1 * C₀ + 1, by positivity, fun M hσ hM u ↦ ?_⟩
-    obtain ⟨I, hmem, -, hzero, -, hstab⟩ := hI M hσ hM
-    obtain ⟨v, hv, hdiv, hloc⟩ := hF M u
-      (fun l ↦ ⟨I (u l : W1p volume M.domainOpens p), hzero _ (u l).property⟩)
-      fun l ↦ M.mem_lagrangeSubmoduleW1p0_iff.2 (hmem _)
-    refine ⟨v, hv, hdiv, fun l ↦ ?_⟩
-    -- On each cell `v - u = (v - I u) - (u - I u)`.
-    have h : ‖W1p.gradient (v l - u l : W1p volume M.domainOpens p)‖ ≤
-        max C₁ 1 * (C₀ * ‖W1p.gradient (u l : W1p volume M.domainOpens p)‖) := by
-      refine M.norm_le_mul_of_norm_le_mul_of_sum_rpow_le
-        (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp (by positivity) (by positivity) _ _
-        (fun i ↦ W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) _) (fun i ↦ ?_)
-        (hstab (u l : W1p volume M.domainOpens p))
-      have hi := inv_nonneg.2 (M.cell i).cellDiam_nonneg
-      rw [← sub_sub_sub_cancel_right _ _ (I (u l : W1p volume M.domainOpens p)), map_sub, map_sub,
-        mul_add]
-      refine (norm_sub_le _ _).trans (add_le_add ((hloc i (hσ i) l).trans ?_)
-        (le_mul_of_one_le_left (norm_nonneg _) (le_max_right _ _)))
-      rw [mul_assoc]
-      exact mul_le_mul_of_nonneg_right (le_max_left _ _) (mul_nonneg hi (norm_nonneg _))
-    calc _ = ‖W1p.gradient (v l - u l : W1p volume M.domainOpens p) +
-          W1p.gradient (u l : W1p volume M.domainOpens p)‖ := by rw [← map_add, sub_add_cancel]
-      _ ≤ _ := (norm_add_le _ _).trans (by rw [add_one_mul, mul_assoc]; gcongr)
+  obtain ⟨C₁, hC₁, hF⟩ := exists_mini_fortin (d := n + 1) hp σ
+  obtain ⟨C₂, hC₂, hSZ⟩ :=
+    exists_inv_cellDiam_mul_norm_value_sub_add_norm_gradient_sub_le (n := n) hp one_pos σ
+  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  have hr : 1 ≤ p.toReal := ENNReal.toReal_one ▸ ENNReal.toReal_mono hp Fact.out
+  have hr₀ : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp
+  set D : ℝ := 1 + (1 + C₁) * C₂
+  set N : ℝ := (((n + 1 + 1) * ⌊(1 + 2 * σ) ^ (n + 1)⌋₊ : ℕ) : ℝ)
+  set K : ℝ := D ^ p.toReal * (N ^ (p.toReal - 1) * N)
+  refine ⟨K ^ p.toReal⁻¹, by positivity, fun M hσ hM u ↦ ?_⟩
+  -- The piecewise affine approximation is Scott–Zhang interpolation of degree one.
+  obtain ⟨I, L, hL, hIL, -, -, hzero⟩ := M.exists_scottZhangProjection (p := p) one_pos hp
+  let u₁ (l : Fin (n + 1)) : W1p0 volume M.domainOpens p :=
+    ⟨I (u l), (hzero _ (u l).property).2⟩
+  obtain ⟨v, hv, hdiv, hloc⟩ :=
+    hF M u u₁ fun l ↦ M.mem_lagrangeSubmoduleW1p0_iff.2 (I (u l)).property
+  refine ⟨v, hv, hdiv, fun l ↦ ?_⟩
+  have happrox (i : Fin M.numCells) := hSZ M hσ hM L hL (u l) _ (hIL (u l)) i
+  simp only [LinearEquiv.apply_symm_apply] at happrox
+  have hsum := M.sum_rpow_le_of_le_sum_inter_nonempty hσ (fun _ ↦ norm_nonneg _)
+    (fun _ ↦ norm_nonneg _) hr fun i ↦
+      M.norm_gradient_restrictL_le_of_scottZhang hC₁ i (hloc i (hσ i) l) (happrox i)
+  rw [← M.norm_rpow_eq_sum_of_ae_eq hp₀ hp _ _
+      fun i ↦ W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) _,
+    ← M.norm_rpow_eq_sum_of_ae_eq hp₀ hp _ _
+      fun i ↦ W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) _] at hsum
+  -- Taking `p`-th roots of `‖∇vₗ‖ ^ p ≤ K ‖∇uₗ‖ ^ p`.
+  have hK : 0 ≤ K := by positivity
+  rw [← Real.rpow_le_rpow_iff (norm_nonneg _) (by positivity) hr₀,
+    Real.mul_rpow (by positivity) (norm_nonneg _), Real.rpow_inv_rpow hK hr₀.ne']
+  exact hsum
 
 end SimplicialMesh
 

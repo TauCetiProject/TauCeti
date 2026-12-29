@@ -76,7 +76,8 @@ dichotomy read for an operator on all of `E`. Here the direction `v / ‖v‖` o
 * `TauCeti.norm_eq_one_and_apply_eq_zero_of_tendsto_inv_norm_smul`: the limit `e` of the
   directions of the velocity is a unit vector in the kernel of `B₀`.
 * `TauCeti.finrank_ker_eq_one_of_tendsto_inv_norm_smul`: under the same hypotheses, a kernel of
-  `B₀` contained in the line of `e` is that line, of dimension one.
+  `B₀` contained in the line of `e` is that line, of dimension one;
+  `TauCeti.finrank_ker_eq_one_of_fold` is the case of the fold estimates.
 
 ## References
 
@@ -653,6 +654,21 @@ theorem finrank_ker_eq_one_of_tendsto_inv_norm_smul {F : Type*} [NormedAddCommGr
   have hk : LinearMap.ker (B₀ : F →ₗ[ℝ] F) = ℝ ∙ e :=
     le_antisymm hker ((Submodule.span_singleton_le_iff_mem _ _).2 hBe)
   rw [hk, finrank_span_singleton (norm_ne_zero_iff.1 (hnorm ▸ one_ne_zero))]
+
+/-- **The kernel of the limit at a fold end is a line.** This is
+`TauCeti.finrank_ker_eq_one_of_tendsto_inv_norm_smul` for a velocity with the fold estimates
+`s⁻² = O(‖v s‖)` and `v' = O(s⁻³)`, which make the velocity eventually nonzero and the relative
+velocity tend to `0`. -/
+theorem finrank_ker_eq_one_of_fold {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {v : ℝ → F} {B : ℝ → F →L[ℝ] F} {B₀ : F →L[ℝ] F} {e : F}
+    (hvB : ∀ᶠ s in atTop, deriv v s = -B s (v s))
+    (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖v s‖)
+    (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹)
+    (hBlim : Tendsto B atTop (𝓝 B₀)) (he : Tendsto (fun s ↦ ‖v s‖⁻¹ • v s) atTop (𝓝 e))
+    (hker : B₀.ker ≤ ℝ ∙ e) :
+    Module.finrank ℝ (LinearMap.ker (B₀ : F →ₗ[ℝ] F)) = 1 :=
+  finrank_ker_eq_one_of_tendsto_inv_norm_smul (eventually_ne_zero_of_inv_sq_isBigO hfold) hvB
+    ((isBigO_norm_div_norm_inv hfold hfold').trans_tendsto tendsto_inv_atTop_zero) hBlim he hker
 
 /-- For nonnegative `κ` and `C` there is a tolerance `0 < ε ≤ 1/2` small enough for the
 absorption, `κ (2 C) ε ≤ 1/2` in `ℝ≥0∞`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Group.Affine
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # Sections and algebra-valued points over an affine base
@@ -22,6 +23,8 @@ algebra maps does.
   points with values in the identity `R`-algebra.
 * `TauCeti.comp_algSpec_map_eq_of_comp_eq`: if `p` is the composite of `t` with `p'`, then `Spec t`
   maps the rational point of `p'` to the rational point of `p`.
+* `TauCeti.exists_toUnit_comp_eq_algSpec_map` and `TauCeti.existsUnique_toUnit_comp_eq_algSpec_map`:
+  the rational points of `Spec A` over `Spec R` correspond to the algebra maps `A → R`.
 -/
 
 public section
@@ -80,9 +83,22 @@ end AlgebraicGeometry
 
 namespace TauCeti
 
-open AlgebraicGeometry
+open _root_.AlgebraicGeometry TauCeti.AlgebraicGeometry
 
 variable (R : Type u) [CommRing R]
+
+/-- Each algebra map `p : A ⟶ R` corresponds to exactly one rational point of `Spec A`. -/
+lemma existsUnique_toUnit_comp_eq_algSpec_map {A : CommAlgCat.{u} R} (p : A ⟶ .of R R) :
+    ∃! x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ (algSpec (CommRingCat.of R)).obj (op A),
+      toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R))) ≫ x =
+        (algSpec (CommRingCat.of R)).map p.op := by
+  -- Instance search does not find Mathlib's `braidedAlgSpec` at the base `CommRingCat.of R`.
+  let : (algSpec (CommRingCat.of R)).Braided := braidedAlgSpec
+  let e := Functor.Monoidal.εIso (algSpec (CommRingCat.of R))
+  have he : toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R))) = e.inv := toUnit_unique _ _
+  rw [he]
+  exact ⟨e.hom ≫ (algSpec (CommRingCat.of R)).map p.op, e.inv_hom_id_assoc _,
+    fun y hy ↦ (e.inv_comp_eq).1 hy⟩
 
 /-- Let the rational points `x` and `x'` of `Spec A` and `Spec A'` correspond to the algebra maps
 `p` and `p'`. If `p` is the composite of `t : A ⟶ A'` with `p'`, then `Spec t` maps `x'` to `x`. -/
@@ -95,17 +111,17 @@ lemma comp_algSpec_map_eq_of_comp_eq {A A' : CommAlgCat.{u} R} {t : A ⟶ A'} {p
     (hx' : toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R))) ≫ x' =
       (algSpec (CommRingCat.of R)).map p'.op) :
     x' ≫ (algSpec (CommRingCat.of R)).map t.op = x := by
-  -- The structure morphism of `Spec R` is inverse to the unit isomorphism, so it can be cancelled.
-  have hm : toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R))) ≫
-      x' ≫ (algSpec (CommRingCat.of R)).map t.op = toUnit _ ≫ x := by
-    rw [hx, ← Category.assoc, hx']
-    exact ((algSpec (CommRingCat.of R)).map_comp _ _).symm.trans
-      (congrArg (fun q : A ⟶ .of R R ↦ (algSpec (CommRingCat.of R)).map q.op) h)
-  -- Instance search does not find Mathlib's `braidedAlgSpec` at the base `CommRingCat.of R`.
-  let : (algSpec (CommRingCat.of R)).Braided := braidedAlgSpec
-  let e := Functor.Monoidal.εIso (algSpec (CommRingCat.of R))
-  have he : toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R))) = e.inv := toUnit_unique _ _
-  rw [he] at hm
-  exact (cancel_epi e.inv).1 hm
+  refine (existsUnique_toUnit_comp_eq_algSpec_map R p).unique ?_ hx
+  rw [← Category.assoc, hx']
+  exact ((algSpec (CommRingCat.of R)).map_comp _ _).symm.trans
+    (congrArg (fun q : A ⟶ .of R R ↦ (algSpec (CommRingCat.of R)).map q.op) h)
+
+/-- Each rational point of `Spec A` corresponds to an algebra map `A → R`. -/
+lemma exists_toUnit_comp_eq_algSpec_map {A : CommAlgCat.{u} R}
+    (x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ (algSpec (CommRingCat.of R)).obj (op A)) :
+    ∃ p : A →ₐ[R] R, toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R))) ≫ x =
+      (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom p).op :=
+  ⟨_, (algSpec_map_algSpecHomEquivAlgHom (R := CommRingCat.of R) (A := A)
+    (B := CommAlgCat.of R R) (toUnit _ ≫ x)).symm⟩
 
 end TauCeti

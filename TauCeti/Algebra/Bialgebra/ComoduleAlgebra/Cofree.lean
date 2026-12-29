@@ -42,6 +42,8 @@ rings, `q` is the pair of `θ` and of a point `g` of `G` with values in `T`, and
   `S`, the Galois map of `S ⊗[R] H` over `S` is bijective.
 * `TauCeti.ComoduleAlgebra.isTorsor_cofree`: the trivial torsor of a flat affine group.
 * `TauCeti.ComoduleAlgebra.translate_comp_translate`: the composite of two translations.
+* `TauCeti.ComoduleAlgebra.IsTorsor.nonempty_algHom_of_coact_eq`: a torsor with an equivariant map
+  to the group has a section.
 * `TauCeti.ComoduleAlgebra.existsUnique_eq_translate`: every equivariant map between trivial torsors
   is the translation by a unique point.
 * `AlgHom.pointAct_lift`: the action of the points of `Spec H` on those of `Spec S × Spec H` is the
@@ -372,6 +374,38 @@ theorem coact_equivCofree (hβ : Function.Bijective (galoisMap B hB)) (s : A →
   rw [equivCofree_apply, restrictScalars_equivCofree, coact_cofreeLift]
 
 end Section
+
+section EquivariantMap
+
+variable {R H B A : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H] [CommRing A]
+  [Algebra R A] [ComoduleAlgebra R H A] [CommRing B] [Algebra R B] [Algebra B A]
+  [IsScalarTower R B A]
+
+/-- **A torsor with an equivariant map to the group has a section.** Let `A` be a torsor over `B`
+under `G = Spec H`, and let `φ : H → A` respect the coactions, where `H` coacts on itself by its
+comultiplication: `Spec A → G` is equivariant for the action of `G` by right translation. Then
+`Spec A → Spec B` has a section: the torsor is trivial. -/
+theorem IsTorsor.nonempty_algHom_of_coact_eq (hA : IsTorsor R H B A) (φ : H →ₐ[R] A)
+    (hφ : ∀ h, coact (R := R) (C := H) (φ h) =
+      Algebra.TensorProduct.map φ (AlgHom.id R H) (Coalgebra.comul (R := R) h)) :
+    Nonempty (A →ₐ[B] B) := by
+  let := cofree R H B
+  let ψ : B ⊗[R] H →ₐ[B] A :=
+    Algebra.TensorProduct.lift (Algebra.ofId B A) φ fun _ _ ↦ .all _ _
+  have hψ : Function.Bijective ψ := by
+    refine hA.bijective_of_coact_eq (galoisMap_cofree_bijective R H B) ψ fun x ↦ ?_
+    induction x with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul b h =>
+      rw [Comodule.cofree_coact_tmul]
+      simp only [ψ, Algebra.TensorProduct.lift_tmul, Algebra.ofId_apply, coact_mul,
+        hA.coact_algebraMap, hφ]
+      induction Coalgebra.comul (R := R) h with
+      | add x y hx hy => simp only [map_add, mul_add, TensorProduct.tmul_add, hx, hy]
+      | tmul h₁ h₂ => simp
+  exact ⟨(Bialgebra.counitAlgHom B (B ⊗[R] H)).comp (AlgEquiv.ofBijective ψ hψ).symm.toAlgHom⟩
+
+end EquivariantMap
 
 /-! ### Translations -/
 

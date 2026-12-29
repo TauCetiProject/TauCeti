@@ -47,7 +47,6 @@ space by them.
   disjoint closures, a sum over the frontier of the set bounds the sums over their frontiers.
 * `TauCeti.finite_connectedComponents_iff_finite_image_connectedComponentIn`: a subspace has
   finitely many components exactly when there are finitely many distinct ambient carriers.
-
 * `TauCeti.finite_connectedComponents_of_isPreconnected_of_iUnion_eq`: the union of finitely
   many preconnected sets has finitely many connected components.
 * `ConnectedComponents.instMulActionOfContinuousConstSMul`: an action by continuous maps descends
@@ -420,10 +419,11 @@ theorem isClopen_opens (C : ConnectedComponents X) : IsClopen (C.opens : Set X) 
 /-- A connected component of a locally connected space, as an open subspace, is connected. -/
 instance connectedSpace_opens (C : ConnectedComponents X) : ConnectedSpace C.opens := by
   obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe C
-  have h : IsConnected ((mk x : ConnectedComponents X).opens : Set X) := by
-    rw [coe_opens_mk]
-    exact isConnected_connectedComponent
-  exact isConnected_iff_connectedSpace.1 h
+  exact isConnected_iff_connectedSpace.1 (coe_opens_mk x ▸ isConnected_connectedComponent)
+
+/-- A connected component of a compact, locally connected space, as an open subspace, is compact. -/
+instance compactSpace_opens [CompactSpace X] (C : ConnectedComponents X) : CompactSpace C.opens :=
+  isCompact_iff_compactSpace.1 C.isClopen_opens.isClosed.isCompact
 
 /-- Distinct connected components are disjoint. -/
 theorem pairwise_disjoint_opens :
