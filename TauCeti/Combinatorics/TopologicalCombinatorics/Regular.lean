@@ -73,8 +73,8 @@ variable [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
 /-- **The slabs of a staircase simplex.** A point lies in the simplex with base vector `v` and step
 order `σ` exactly when it has the coordinate sum of `v` and lies in the following slabs of width `1`
 between integer levels: its partial sums `zⱼ = x₀ + ⋯ + xⱼ` exceed the partial sums `bⱼ` of `v` by
-at least `0` and at most `1`, and the excess of `zᵢ - zⱼ` over `bᵢ - bⱼ` lies in `[0, 1]` if the step
-`i` is taken no later than the step `j`, and in `[-1, 0]` otherwise. -/
+at least `0` and at most `1`, and the excess of `zᵢ - zⱼ` over `bᵢ - bⱼ` lies in `[0, 1]` if the
+step `i` is taken no later than the step `j`, and in `[-1, 0]` otherwise. -/
 theorem mem_convexHull_kuhnSimplex_iff_mem_Icc {v : Fin (n + 1) → ℤ} {σ : Equiv.Perm (Fin n)}
     {x : Fin (n + 1) → 𝕜} :
     x ∈ convexHull 𝕜 (kuhnSimplex 𝕜 (v, σ) : Set (Fin (n + 1) → 𝕜)) ↔
@@ -187,7 +187,7 @@ variable (𝕜 n N) in
 /-- **The Kuhn triangulation is regular.** -/
 theorem isRegular_kuhnComplex : (kuhnComplex 𝕜 n N).IsRegular :=
   SimplicialComplex.isRegular_iff.2 ⟨_, fun _ hs ↦ isLowerFace_of_mem_faces_kuhnComplex
-    (a := fun _ ↦ 1) (b := fun _ _ ↦ 1) (fun _ ↦ one_pos) (fun _ _ _ ↦ two_pos.trans_eq one_add_one_eq_two.symm)
-    hs⟩
+    (a := fun _ ↦ 1) (b := fun _ _ ↦ 1) (fun _ ↦ one_pos)
+    (fun _ _ _ ↦ add_pos one_pos one_pos) hs⟩
 
 end TauCeti.TopologicalCombinatorics
