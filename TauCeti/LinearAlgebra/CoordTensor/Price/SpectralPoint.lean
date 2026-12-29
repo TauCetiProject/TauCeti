@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Order.AsymptoticSpectrum.Spectrum
 public import TauCeti.LinearAlgebra.CoordTensor.BlockFamily
 public import TauCeti.LinearAlgebra.CoordTensor.Price.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Algebra.Order.AsymptoticSpectrum.Duality
 import TauCeti.LinearAlgebra.CoordTensor.StrassenPreorder
 import TauCeti.NumberTheory.ArithmeticFunction.ErdosKataiMate
 
@@ -29,11 +30,11 @@ at every party and both diagonal entries `1`. This file proves the normalisation
 * *Scale zero.* If `δ = 0`, `H` vanishes on nonzero tensors
   (`TauCeti.IsPrice.apply_eq_zero_of_apply_diagonal_eq_zero`): a nonzero tensor `T` of tensor rank
   `r` is a restriction of `⟨r⟩`, so `0 ≤ H T ≤ δ · log₂ r = 0`.
-* *Positive scale.* If `δ > 0` and there are at least two parties, `F T = 2 ^ (H T / δ)` on nonzero
-  tensors and `F T = 0` at zero tensors is a point of the asymptotic spectrum of restriction, so
-  `H = δ · log₂ F` on nonzero tensors (`TauCeti.IsPrice.exists_mem_asymptoticSpectrum`). `F` is
-  monotone and multiplicative, and `F ⟨n⟩ = n` by the value of labels. The sum constant `c` of `H`,
-  which also bounds direct sums (`TauCeti.IsPrice.apply_add_le`), gives
+* *Spectral points.* With at least two parties, `H = δ · log₂ F` on nonzero tensors for a point `F`
+  of the asymptotic spectrum of restriction (`TauCeti.IsPrice.exists_mem_asymptoticSpectrum`). If
+  `δ = 0`, every spectral point will do. If `δ > 0`, take `F T = 2 ^ (H T / δ)` on nonzero tensors
+  and `F T = 0` at zero tensors. `F` is monotone and multiplicative, and `F ⟨n⟩ = n` by the value of
+  labels. The sum constant `c` of `H`, which also bounds direct sums (`TauCeti.IsPrice.apply_add_le`), gives
   `F (T + U) ≤ 2 ^ (c / δ) · max (F T) (F U)`, and additivity up to a constant factor suffices for
   a spectral point of a Strassen preorder
   (`TauCeti.IsStrassenPreorder.mem_asymptoticSpectrum_of_map_add_le_mul_max`).
@@ -46,8 +47,8 @@ here: its sum constant needs ordinary sums as restrictions of direct sums.
 * `TauCeti.IsPrice.apply_diagonal_one`: the value of a price at the label `Δ(q)`.
 * `TauCeti.IsPrice.apply_eq_zero_of_apply_diagonal_eq_zero`: a price vanishing at `Δ(2)` vanishes
   on nonzero tensors.
-* `TauCeti.IsPrice.exists_mem_asymptoticSpectrum`: a price with positive value `δ` at `Δ(2)` is
-  `δ · log₂` of a spectral point on nonzero tensors.
+* `TauCeti.IsPrice.exists_mem_asymptoticSpectrum`: with at least two parties, a price with
+  value `δ` at `Δ(2)` is `δ · log₂` of a spectral point on nonzero tensors.
 
 ## References
 
@@ -171,11 +172,13 @@ private theorem expDiv_mul (T U : CoordTensor K ι) :
   · simp [expDiv, hU]
   simp [expDiv, hT, hU, hH.map_mul hT hU, add_div, Real.rpow_add]
 
-/-- With at least one party, a sum constant `c` of `H` makes `expDiv H δ` additive up to the factor
-`2 ^ (c / δ)` on direct sums. -/
-private theorem expDiv_add_le [Nonempty ι] (hδ : 0 < δ) {c : ℝ} (hc0 : 0 ≤ c)
-    (hc : HasSumConst H c) (T U : CoordTensor K ι) :
-    expDiv H δ (T + U) ≤ 2 ^ (c / δ) * max (expDiv H δ T) (expDiv H δ U) := by
+/-- With at least one party, `expDiv H δ` is additive up to a constant factor on direct sums. -/
+private theorem exists_expDiv_add_le [Nonempty ι] (hδ : 0 < δ) :
+    ∃ κ, ∀ T U : CoordTensor K ι,
+      expDiv H δ (T + U) ≤ κ * max (expDiv H δ T) (expDiv H δ U) := by
+  -- A sum constant `c` of `H` gives the factor `2 ^ (c / δ)`.
+  obtain ⟨c, hc0, hc⟩ := hH.exists_hasSumConst
+  refine ⟨2 ^ (c / δ), fun T U => ?_⟩
   have hκ : 1 ≤ (2 : ℝ) ^ (c / δ) := Real.one_le_rpow one_le_two (div_nonneg hc0 hδ.le)
   have hmax : 0 ≤ max (expDiv H δ T) (expDiv H δ U) := (expDiv_nonneg T).trans (le_max_left _ _)
   by_cases hT : T.coeff = 0
@@ -196,20 +199,25 @@ private theorem expDiv_add_le [Nonempty ι] (hδ : 0 < δ) {c : ℝ} (hc0 : 0 �
 
 end SpectralPoint
 
-/-- **The normalisation lemma.** With at least two parties, a price `H` whose value `δ` at the label
-`Δ(2)` is positive is `δ · log₂` of a point `F` of the asymptotic spectrum of restriction on nonzero
-tensors. -/
-theorem exists_mem_asymptoticSpectrum [Nontrivial ι] (hH : IsPrice H)
-    (hδ : 0 < H (diagonal (fun _ => 2) (1 : Fin 2 → K))) :
+/-- **The normalisation lemma.** With at least two parties, a price `H` is `δ · log₂ F` on
+nonzero tensors, where `δ` is its value at the label `Δ(2)` and `F` is a point of the asymptotic
+spectrum of restriction. -/
+theorem exists_mem_asymptoticSpectrum [Nontrivial ι] (hH : IsPrice H) :
     ∃ F ∈ asymptoticSpectrum (restrictLE : CoordTensor K ι → CoordTensor K ι → Prop),
       ∀ T : CoordTensor K ι, T.coeff ≠ 0 →
         H T = H (diagonal (fun _ => 2) (1 : Fin 2 → K)) * Real.logb 2 (F T) := by
-  rw [diagonal_one_eq_unaryCast] at hδ ⊢
-  obtain ⟨c, hc0, hc⟩ := hH.exists_hasSumConst
+  rw [diagonal_one_eq_unaryCast]
+  rcases (hH.nonneg (coeff_unaryCast_ne_zero two_ne_zero)).eq_or_lt with hδ | hδ
+  · obtain ⟨F, hF⟩ :=
+      isStrassenPreorder_restrictLE.asymptoticSpectrum_nonempty (R := CoordTensor K ι)
+    refine ⟨F, hF, fun T hT => ?_⟩
+    rw [← hδ, zero_mul, hH.apply_eq_zero_of_apply_diagonal_eq_zero
+      (by rw [diagonal_one_eq_unaryCast, ← hδ]) hT]
+  obtain ⟨κ, hκ⟩ := hH.exists_expDiv_add_le hδ
   refine ⟨expDiv H (H (Nat.unaryCast 2)),
     isStrassenPreorder_restrictLE.mem_asymptoticSpectrum_of_map_add_le_mul_max
       (fun U T h => hH.expDiv_mono hδ.le h) hH.expDiv_mul (fun n => ?_)
-      (hH.expDiv_add_le hδ hc0 hc), fun T hT => ?_⟩
+      hκ, fun T hT => ?_⟩
   · -- The unit tensor `⟨n⟩` has value `δ · log₂ n`.
     rcases eq_or_ne n 0 with rfl | hn
     · rw [Nat.unaryCast.eq_1, expDiv_of_coeff_eq_zero (funext fun x => coeff_zero x),

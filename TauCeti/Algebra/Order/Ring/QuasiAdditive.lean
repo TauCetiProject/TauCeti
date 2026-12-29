@@ -54,8 +54,8 @@ namespace TauCeti
 
 open Finset
 
-/-- Let `κ ≥ 0`. If `f (x + y) ≤ κ * max (f x) (f y)` for all `x` and `y`, and `f 0 ≤ B`, then `f` is
-at most `κ ^ j * B` at a sum of at most `2 ^ j` terms on each of which it is at most `B`. -/
+/-- Let `κ ≥ 0`. If `f (x + y) ≤ κ * max (f x) (f y)` for all `x` and `y`, and `f 0 ≤ B`, then `f`
+is at most `κ ^ j * B` at a sum of at most `2 ^ j` terms on each of which it is at most `B`. -/
 theorem map_sum_le_pow_mul_of_card_le_two_pow {α S T : Type*} [AddCommMonoid S] [Semiring T]
     [LinearOrder T] [IsOrderedRing T] {f : S → T} {κ B : T} (hκ : 0 ≤ κ)
     (hadd : ∀ x y, f (x + y) ≤ κ * max (f x) (f y)) (h0 : f 0 ≤ B) {j : ℕ} {s : Finset α}

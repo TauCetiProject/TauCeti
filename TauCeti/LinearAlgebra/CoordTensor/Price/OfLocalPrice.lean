@@ -168,8 +168,7 @@ theorem exists_mem_asymptoticSpectrum {S : Finset X} (hS : S.Nonempty) (hW : 0 <
     · exact Set.nontrivial_coe_sort.2 h
   have hδ : (F S (diagonal (fun _ => 2) (1 : Fin 2 → K))).unbotD 0 = W S := by
     rw [hF.apply_diagonal_one_two hS, WithBot.unbotD_coe]
-  obtain ⟨Φ, hΦ, h⟩ :=
-    (hF.isPrice_unbotD_of_trivial S).exists_mem_asymptoticSpectrum (hδ.symm ▸ hW)
+  obtain ⟨Φ, hΦ, h⟩ := (hF.isPrice_unbotD_of_trivial S).exists_mem_asymptoticSpectrum
   refine ⟨Φ, hΦ, fun T hT => ?_⟩
   have hT' := h T hT
   rw [hδ] at hT'
