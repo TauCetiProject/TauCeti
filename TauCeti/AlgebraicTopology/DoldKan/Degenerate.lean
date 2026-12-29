@@ -49,6 +49,8 @@ computed by generators and relations.
   vanishes when every chain is.
 * `CategoryTheory.SimplicialObject.quasiIso_normalizedQuotientComplexπ`: the quotient map is a
   quasi-isomorphism.
+* `CategoryTheory.SimplicialObject.exists_d_eq_of_mem_degenerateChains`: a degenerate chain which
+  is a cycle is a boundary.
 * `CategoryTheory.SimplicialObject.normalizedQuotientComplexπ_naturality`,
   `CategoryTheory.SimplicialObject.normalizedQuotientComplexSection_naturality`: the
   quotient map and its homotopy inverse are natural in `G`.
@@ -348,6 +350,21 @@ theorem homotopyEquivNormalizedQuotientComplex_inv :
 /-- The quotient map onto the normalized complex is a quasi-isomorphism. -/
 instance quasiIso_normalizedQuotientComplexπ : QuasiIso G.normalizedQuotientComplexπ :=
   G.homotopyEquivNormalizedQuotientComplex.quasiIso_hom
+
+/-- **The complex of degenerate chains is acyclic.** A degenerate chain which is a cycle is a
+boundary. In degree zero there are no nonzero degenerate chains. -/
+theorem exists_d_eq_of_mem_degenerateChains {n : ℕ} {x : G _⦋n + 1⦌}
+    (hx : x ∈ G.degenerateChains (n + 1)) (hd : K[G].d (n + 1) n x = 0) :
+    ∃ y, K[G].d (n + 2) (n + 1) y = x := by
+  -- The idempotent `PInfty` vanishes on `x`, and it is homotopic to the identity.
+  have h := ConcreteCategory.congr_hom ((homotopyPInftyToId G).comm (n + 1)) x
+  rw [(G.mem_degenerateChains_iff x).1 hx, Homotopy.dNext_succ_chainComplex,
+    Homotopy.prevD_chainComplex, HomologicalComplex.id_f] at h
+  simp only [ModuleCat.hom_add, LinearMap.add_apply, ModuleCat.comp_apply, hd, map_zero, zero_add,
+    ModuleCat.id_apply] at h
+  exact ⟨-(homotopyPInftyToId G).hom (n + 1) (n + 2) x, by
+    rw [map_neg]
+    exact neg_eq_of_add_eq_zero_right h.symm⟩
 
 /-! ### Functoriality -/
 

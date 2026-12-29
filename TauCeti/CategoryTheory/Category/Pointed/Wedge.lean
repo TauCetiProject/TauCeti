@@ -21,6 +21,7 @@ label `l`. The labels of the basepoints play no role.
 
 * `Pointed.wedgeSummand ℓ hℓ l`: the summand of `X` with label `l`.
 * `Pointed.wedgeSummandι ℓ hℓ l`: its inclusion into `X`.
+* `Pointed.wedgeSummandπ ℓ hℓ l`: the projection of `X` onto it, a retraction of the inclusion.
 * `Pointed.isColimitWedgeSummand ℓ hℓ`: `X` is the coproduct of the summands.
 -/
 
@@ -103,6 +104,61 @@ instance (l : L) : Mono (wedgeSummandι ℓ hℓ l) :=
   have (c : C) := ConcreteCategory.mono_of_injective
     ((wedgeSummandι ℓ hℓ l).app c) (wedgeSummandι_app_injective ℓ hℓ l c)
   NatTrans.mono_of_mono_app _
+
+open scoped Classical in
+/-- The underlying function of `wedgeSummandπ`. -/
+private noncomputable def wedgeSummandπFun (l : L) (c : C) (a : X.obj c) :
+    (wedgeSummand ℓ hℓ l).obj c :=
+  if h : a = (X.obj c).point ∨ ℓ c a = l then ⟨a, h⟩ else Pointed.point _
+
+private lemma wedgeSummandπFun_of_mem {l : L} {c : C} {a : X.obj c}
+    (h : a = (X.obj c).point ∨ ℓ c a = l) : wedgeSummandπFun ℓ hℓ l c a = ⟨a, h⟩ :=
+  dite_eq_left h
+
+private lemma wedgeSummandπFun_of_notMem {l : L} {c : C} {a : X.obj c}
+    (h : ¬ (a = (X.obj c).point ∨ ℓ c a = l)) :
+    wedgeSummandπFun ℓ hℓ l c a = ((wedgeSummand ℓ hℓ l).obj c).point :=
+  dite_eq_right h
+
+private lemma wedgeSummandπFun_map (l : L) {c d : C} (f : c ⟶ d) (a : X.obj c) :
+    wedgeSummandπFun ℓ hℓ l d ((X.map f).toFun a) =
+      ((wedgeSummand ℓ hℓ l).map f).toFun (wedgeSummandπFun ℓ hℓ l c a) := by
+  by_cases h : a = (X.obj c).point ∨ ℓ c a = l
+  · rw [wedgeSummandπFun_of_mem ℓ hℓ h]
+    exact wedgeSummandπFun_of_mem ℓ hℓ (((wedgeSummand ℓ hℓ l).map f).toFun ⟨a, h⟩).property
+  · rw [wedgeSummandπFun_of_notMem ℓ hℓ h, Hom.map_point]
+    by_cases h' : (X.map f).toFun a = (X.obj d).point ∨ ℓ d ((X.map f).toFun a) = l
+    · rw [wedgeSummandπFun_of_mem ℓ hℓ h']
+      refine Subtype.ext ?_
+      by_contra h₀
+      exact h (.inr ((hℓ f a h₀).symm.trans (h'.resolve_left h₀)))
+    · exact wedgeSummandπFun_of_notMem ℓ hℓ h'
+
+/-- The projection onto the summand with label `l`, which sends the elements of the other labels to
+the basepoint. -/
+noncomputable def wedgeSummandπ (l : L) : X ⟶ wedgeSummand ℓ hℓ l where
+  app c := ⟨wedgeSummandπFun ℓ hℓ l c, wedgeSummandπFun_of_mem ℓ hℓ (.inl rfl)⟩
+  naturality _ _ f := Hom.ext (funext (wedgeSummandπFun_map ℓ hℓ l f))
+
+/-- The projection onto the summand with label `l` is the identity on the elements of label `l`. -/
+lemma wedgeSummandπ_app_toFun_of_eq {l : L} {c : C} {a : X.obj c} (h : ℓ c a = l) :
+    ((wedgeSummandπ ℓ hℓ l).app c).toFun a = ⟨a, .inr h⟩ :=
+  wedgeSummandπFun_of_mem ℓ hℓ (.inr h)
+
+/-- The projection onto the summand with label `l` sends the elements of other labels to the
+basepoint. -/
+lemma wedgeSummandπ_app_toFun_of_ne {l : L} {c : C} {a : X.obj c} (h : ℓ c a ≠ l) :
+    ((wedgeSummandπ ℓ hℓ l).app c).toFun a = ((wedgeSummand ℓ hℓ l).obj c).point := by
+  by_cases ha : a = (X.obj c).point
+  · rw [ha, Hom.map_point]
+  · exact wedgeSummandπFun_of_notMem ℓ hℓ (not_or.2 ⟨ha, h⟩)
+
+/-- The projection onto a summand is a retraction of its inclusion. -/
+@[reassoc (attr := simp)]
+lemma wedgeSummandι_comp_wedgeSummandπ (l : L) :
+    wedgeSummandι ℓ hℓ l ≫ wedgeSummandπ ℓ hℓ l = 𝟙 _ :=
+  NatTrans.ext <| funext fun _ ↦ Hom.ext <| funext fun a ↦
+    wedgeSummandπFun_of_mem ℓ hℓ a.property
 
 variable {ℓ hℓ}
 
