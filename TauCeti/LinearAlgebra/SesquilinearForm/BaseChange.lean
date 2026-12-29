@@ -30,6 +30,7 @@ The construction is the semilinear lift `LinearMap.liftBaseChangeSemilinear` of
 ## Main statements
 
 * `LinearMap.baseChangeSesq_tmul`: the value on pure tensors.
+* `LinearMap.baseChangeSesq_smul`: scalar extension respects scaling of forms.
 * `LinearMap.eq_baseChangeSesq_iff`: the universal property of the base change.
 * `LinearMap.toMatrix₂_baseChangeSesq`: the Gram matrix in the base-changed basis is the image of
   the Gram matrix.
@@ -96,5 +97,22 @@ theorem toMatrix₂_baseChangeSesq {ι : Type*} [Fintype ι] [DecidableEq ι] (b
       (toMatrix₂ b b B).map (algebraMap K K') := by
   ext i j
   simp [toMatrix₂_apply, Basis.baseChange_apply]
+
+/-- Scaling a form before scalar extension scales its extension by the image of the scalar. -/
+@[simp]
+theorem baseChangeSesq_smul (c : K) :
+    (c • B).baseChangeSesq K' σ' hσ = algebraMap K K' c • B.baseChangeSesq K' σ' hσ := by
+  apply ext_one_tmul₂
+  intros
+  simp [Algebra.smul_def]
+
+/-- Scalar extension of the opposite form is the opposite of the scalar extension. -/
+@[simp]
+theorem baseChangeSesq_neg {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] {ι : R →+* R} {κ : A →+* A}
+    (h : ∀ r, κ (algebraMap R A r) = algebraMap R A (ι r)) (C : M →ₛₗ[ι] M →ₗ[R] R) :
+    (-C).baseChangeSesq A κ h = -(C.baseChangeSesq A κ h) := by
+  rw [← neg_one_smul R C, baseChangeSesq_smul, map_neg, map_one]
+  exact neg_one_smul A (C.baseChangeSesq A κ h)
 
 end LinearMap

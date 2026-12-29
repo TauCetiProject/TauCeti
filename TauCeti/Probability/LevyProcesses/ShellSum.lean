@@ -51,6 +51,8 @@ so the characteristic functions of the shell sums converge to
 
 * `TauCeti.Probability.measure_smallJumpShell_lt_top`: `ν (S_n) < ∞` when
   `∫_{|r| ≤ 1} r² dν < ∞`.
+* `TauCeti.Probability.integrableOn_id_smallJumpShell`: the mark is integrable on a shell of finite
+  measure.
 * `TauCeti.Probability.compensatedShellSum_eq_integral_indicator_sub`: `M^n_t` is the compensated
   integral of the marks in the shell `S_n` of the points with times in `(0, t]`.
 * `TauCeti.Probability.memLp_two_indicator_snd_Ioc_prod`: the marks in a set `B` of the points with
@@ -58,6 +60,8 @@ so the characteristic functions of the shell sums converge to
 * `TauCeti.Probability.tendsto_eLpNorm_indicator_snd_Ioc_prod_smallJumpShell_sub`: the marks in the
   shells `S_n` converge in `L²(Leb ⊗ ν)` to the marks of size at most `1`.
 * `TauCeti.Probability.measurable_compensatedSmallJumps`: `M_t` is measurable when `N` is.
+* `TauCeti.Probability.IsPoissonRandomMeasure.ae_compensatedSmallJumps_eq_zero`: if `ν` gives no
+  mass to the marks `r ≠ 0` with `|r| ≤ 1`, then almost surely `M_t = 0` for all `t`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.integral_compensatedShellSum`: `E M^n_t = 0`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.charFun_map_compensatedShellSum`: the
   characteristic function of `M^n_t`.
@@ -152,6 +156,12 @@ theorem measure_smallJumpShell_lt_top {ν : Measure ℝ}
     exact ENNReal.ofReal_le_ofReal (one_le_sq_mul_sq_of_mem_smallJumpShell hr)
   · rw [lintegral_const_mul _ (by fun_prop)]
     exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hν
+
+/-- The mark is integrable against `ν` on a shell `S_n` with `ν (S_n) < ∞`. -/
+theorem integrableOn_id_smallJumpShell {ν : Measure ℝ} {n : ℕ} (hn : ν (smallJumpShell n) < ∞) :
+    IntegrableOn (fun r ↦ r) (smallJumpShell n) ν :=
+  IntegrableOn.of_bound hn measurable_id.aestronglyMeasurable 1
+    ((ae_restrict_iff' (measurableSet_smallJumpShell n)).2 (ae_of_all _ fun _ hr ↦ hr.2))
 
 /-- **Integrals over the shells.** For `g` integrable on `{|r| ≤ 1}` with `g 0 = 0`, the
 integrals of `g` over the shells `S_n` tend to its integral over `{|r| ≤ 1}`. -/
@@ -435,6 +445,21 @@ theorem compensatedSmallJumps_time_zero (N : Ω → Measure (ℝ≥0 × ℝ)) (�
     compensatedSmallJumps N ν 0 = 0 := by
   ext ω
   exact compensatedSmallJumps_eq_of_tendsto (by simp)
+
+/-- **No small marks.** If `ν` gives no mass to the marks `r ≠ 0` with `|r| ≤ 1`, then almost surely
+the compensated sum of the small marks vanishes at all times. The mass of `ν` at `0` may be
+infinite. -/
+theorem IsPoissonRandomMeasure.ae_compensatedSmallJumps_eq_zero [SFinite ν] [MeasurableSpace Ω]
+    {P : Measure Ω} (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν))
+    (hν : ∀ᵐ r ∂ν, |r| ≤ 1 → r = 0) : ∀ᵐ ω ∂P, ∀ t, compensatedSmallJumps N ν t ω = 0 := by
+  have hshell : ∀ n, ν (smallJumpShell n) = 0 := by
+    rw [← measure_iUnion_null_iff, iUnion_smallJumpShell]
+    simpa only [ae_iff, Classical.not_imp, ne_eq, and_comm] using hν
+  filter_upwards [ae_all_iff.2 fun n ↦ hN.ae_eq_zero (A := univ ×ˢ smallJumpShell n)
+    (by simp [Measure.prod_prod, hshell n])] with ω hω t
+  refine compensatedSmallJumps_eq_of_tendsto (tendsto_const_nhds.congr fun n ↦ ?_)
+  rw [compensatedShellSum_def, setIntegral_measure_zero _ (hshell n), setIntegral_measure_zero _
+    (measure_mono_null (prod_mono_left (subset_univ _)) (hω n)), mul_zero, sub_zero]
 
 /-- The compensated sum of the small marks is measurable when the random measure is. -/
 @[fun_prop]

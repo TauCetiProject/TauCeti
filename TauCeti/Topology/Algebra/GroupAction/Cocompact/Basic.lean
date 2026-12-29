@@ -15,13 +15,17 @@ import TauCeti.Topology.Maps.Proper.Basic
 
 An action on a topological space is cocompact if the translates of a compact set cover
 that space. For group actions this implies compactness of the orbit space. The converse
-holds for actions by homeomorphisms on weakly locally compact spaces.
+holds for actions by homeomorphisms on weakly locally compact spaces. An action is also cocompact
+when it permutes, with finitely many orbits, the members of a family of compact sets that covers the
+space.
 
 For a subgroup `Γ` of a topological group `G`, compactness of `G ⧸ Γ` can be read on a space `X` on
 which `G` acts with a proper surjective orbit map, for instance `X = G ⧸ K` with `K` compact.
 
 ## Main results
 
+* `TauCeti.isCocompactAction_of_finite_orbitRelQuotient`: an action permuting a compact cover with
+  finitely many orbits is cocompact.
 * `TauCeti.compactSpace_quotient_iff_compactSpace_orbitRelQuotient`: if an orbit map `G → X` is
   proper and surjective, then `G ⧸ Γ` is compact exactly when `Γ \ X` is.
 * `TauCeti.compactSpace_quotient_iff_compactSpace_orbitRelQuotient_quotient`: for `K` compact,
@@ -53,7 +57,52 @@ the existence of a compact set whose translates cover the space. -/]
 theorem isCocompactAction_def : IsCocompactAction G X ↔
     ∃ K : Set X, IsCompact K ∧ ∀ x : X, ∃ g : G, ∃ k ∈ K, g • k = x := Iff.rfl
 
+open scoped Pointwise in
+/-- An action is cocompact exactly when the union of the translates of some compact subset is the
+whole space. -/
+@[to_additive isCocompactAddAction_iff_iUnion_vadd_eq_univ /-- An additive action is cocompact
+exactly when the union of the translates of some compact subset is the whole space. -/]
+theorem isCocompactAction_iff_iUnion_smul_eq_univ :
+    IsCocompactAction G X ↔ ∃ K : Set X, IsCompact K ∧ ⋃ g : G, g • K = univ := by
+  simp [isCocompactAction_def, eq_univ_iff_forall, mem_smul_set]
+
 variable {H Y : Type*} [Group H] [TopologicalSpace Y] [MulAction H Y]
+
+section CompactFamily
+
+open scoped Pointwise
+
+variable {ι : Type*} [MulAction H ι] [Finite (MulAction.orbitRel.Quotient H ι)] {U K : ι → Set Y}
+
+/-- Let `H` act on an index type `ι` with finitely many orbits, and let `U` and `K` be families of
+subsets indexed by `ι`, each `K i` compact, such that `U (g • i)` lies in `g • K i`. Then the
+translates of a single compact subset of `⋃ i, K i` cover `⋃ i, U i`. -/
+@[to_additive /-- Let `H` act additively on an index type `ι` with finitely many orbits, and let `U`
+and `K` be families of subsets indexed by `ι`, each `K i` compact, such that `U (g +ᵥ i)` lies in
+`g +ᵥ K i`. Then the translates of a single compact subset of `⋃ i, K i` cover `⋃ i, U i`. -/]
+theorem exists_isCompact_iUnion_subset_iUnion_smul (hK : ∀ i, IsCompact (K i))
+    (hUK : ∀ (g : H) (i : ι), U (g • i) ⊆ g • K i) :
+    ∃ L : Set Y, IsCompact L ∧ L ⊆ ⋃ i, K i ∧ ⋃ i, U i ⊆ ⋃ g : H, g • L := by
+  refine ⟨⋃ q : MulAction.orbitRel.Quotient H ι, K q.out, isCompact_iUnion fun q ↦ hK _,
+    iUnion_subset fun q ↦ subset_iUnion K _, iUnion_subset fun i ↦ ?_⟩
+  obtain ⟨g, hg⟩ := MulAction.exists_smul_out_eq (G := H) (y := i) rfl
+  calc U i = U (g • Quotient.out _) := by rw [hg]
+    _ ⊆ g • K _ := hUK g _
+    _ ⊆ _ := subset_iUnion_of_subset g <| smul_set_mono <|
+      subset_iUnion (fun q : MulAction.orbitRel.Quotient H ι ↦ K q.out) _
+
+/-- If an invariant family of compact subsets covers the space and has finitely many orbits, the
+action is cocompact. -/
+@[to_additive isCocompactAddAction_of_finite_orbitRelQuotient /-- If an invariant family of compact
+subsets covers the space and has finitely many orbits, the additive action is cocompact. -/]
+theorem isCocompactAction_of_finite_orbitRelQuotient (hK : ∀ i, IsCompact (K i))
+    (hsmul : ∀ (g : H) (i : ι), K (g • i) = g • K i) (hcover : ⋃ i, K i = univ) :
+    IsCocompactAction H Y := by
+  obtain ⟨L, hL, -, h⟩ := exists_isCompact_iUnion_subset_iUnion_smul hK fun g i ↦ (hsmul g i).subset
+  exact (isCocompactAction_iff_iUnion_smul_eq_univ H Y).2
+    ⟨L, hL, univ_subset_iff.1 (hcover ▸ h)⟩
+
+end CompactFamily
 
 /-- A cocompact group action has compact orbit space. -/
 @[to_additive /-- A cocompact additive group action has compact orbit space. -/]

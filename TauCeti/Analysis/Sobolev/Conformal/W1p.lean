@@ -8,9 +8,11 @@ module
 public import Mathlib.Analysis.Normed.Operator.Extend
 public import TauCeti.Analysis.Sobolev.Conformal
 public import TauCeti.MeasureTheory.Function.MemLpLoc
+public import TauCeti.Topology.ContinuousMap.ExtendZero
 import Mathlib.Topology.ContinuousMap.CompactlySupported
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Sobolev.Morrey.Basic
+import TauCeti.MeasureTheory.Function.Lp.ClosureToLp
 import TauCeti.MeasureTheory.Function.Lp.ContinuousRepresentative
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Function.WeightL2Isometry
@@ -54,8 +56,10 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   `TauCeti.ConformalSobolev.integral_sqrt_smul_apply_eq_integral_areaMeasure`, in which the
   Lebesgue pairing with `√ρ η` is the area pairing with `η` of `ρ^(-1/2) h`). A function
   continuous on `U` with compact support in `U` lies in every `Lᵖ` of the area measure
-  (`TauCeti.ConformalSobolev.memLp_areaMeasure_of_continuousOn`). On a compact subset of `U` the
-  area is finite, so `C¹` convergence there gives convergence of the orthonormal jets in
+  (`TauCeti.ConformalSobolev.memLp_areaMeasure_of_continuousOn`), and so does `ρ^(-1/2)` times the
+  extension by zero of a continuous function on a compact subset of `U`, continuously and linearly
+  in the function (`TauCeti.ConformalSobolev.invSqrtSmulExtendZeroL`). On a compact subset of `U`
+  the area is finite, so `C¹` convergence there gives convergence of the orthonormal jets in
   `Lᵖ(ρ ds dt)` over it
   (`TauCeti.ConformalSobolev.IsWeight.tendsto_eLpNorm_indicator_orthonormalJet_sub`).
 * **Comparing two surfaces.** On a set where two weights agree, their area measures agree, even
@@ -469,6 +473,79 @@ theorem memLp_areaMeasure_of_continuousOn (hρ : IsWeight U ρ) {E : Type*}
   rw [← Set.indicator_eq_self.2 hsupp]
   exact memLp_indicator_of_continuousOn_of_norm_le hK.measurableSet.nullMeasurableSet
     (hρ.areaMeasure_lt_top hK hKU).ne (hg.mono hKU) hM
+
+/-- The function `ρ^(-1/2)`, cut off to a compact subset of `U`, lies in every `Lᵖ` of the area
+measure. -/
+theorem memLp_indicator_inv_sqrt (hρ : IsWeight U ρ) {K : Set (ℝ × ℝ)} (hK : IsCompact K)
+    (hKU : K ⊆ U) (q : ℝ≥0∞) :
+    MemLp (K.indicator fun z ↦ (√(ρ z))⁻¹) q (areaMeasure U ρ) := by
+  have hc : ContinuousOn (fun z ↦ (√(ρ z))⁻¹) K :=
+    ((Real.continuous_sqrt.comp_continuousOn hρ.continuousOn).inv₀ fun z hz ↦
+      (Real.sqrt_pos.2 (hρ.pos z hz)).ne').mono hKU
+  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn hc
+  exact memLp_indicator_of_continuousOn_of_norm_le hK.measurableSet.nullMeasurableSet
+    (hρ.areaMeasure_lt_top hK hKU).ne hc hM
+
+/-! ### Weighted extension by zero from a compact subset -/
+
+section ExtendZero
+
+variable {p : ℝ≥0∞} {K : Set (ℝ × ℝ)} [CompactSpace K]
+
+/-- The product of `ρ^(-1/2)` with the extension by zero of a continuous function on a compact
+subset `K` of `ℝ × ℝ` is bounded by the sup norm times the cut-off weight `ρ^(-1/2)`. -/
+theorem norm_inv_sqrt_smul_extendZero_le (f : C(K, V)) (z : ℝ × ℝ) :
+    ‖(√(ρ z))⁻¹ • f.extendZero z‖ ≤ ‖f‖ * ‖K.indicator (fun z ↦ (√(ρ z))⁻¹) z‖ := by
+  by_cases hz : z ∈ K
+  · rw [indicator_of_mem hz, norm_smul, mul_comm]
+    exact mul_le_mul_of_nonneg_right (f.norm_extendZero_le z) (norm_nonneg _)
+  · rw [f.extendZero_of_notMem hz, smul_zero, norm_zero]
+    positivity
+
+/-- The product of `ρ^(-1/2)` with the extension by zero of a continuous function on a compact
+subset of `U` lies in every `Lᵖ` of the area measure. -/
+theorem memLp_inv_sqrt_smul_extendZero (hρ : IsWeight U ρ) (hKU : K ⊆ U) (f : C(K, V)) :
+    MemLp (fun z ↦ (√(ρ z))⁻¹ • f.extendZero z) p (areaMeasure U ρ) :=
+  have hK : IsCompact K := isCompact_iff_compactSpace.2 ‹_›
+  (memLp_indicator_inv_sqrt hρ hK hKU p).of_le_mul
+    ((Real.continuous_sqrt.measurable.comp_aemeasurable
+      hρ.aemeasurable).inv.aestronglyMeasurable.smul
+      (f.memLp_top_extendZero hK.measurableSet.nullMeasurableSet).aestronglyMeasurable)
+    (.of_forall (norm_inv_sqrt_smul_extendZero_le f))
+
+variable [Fact (1 ≤ p)]
+
+variable (p) in
+/-- Extension by zero followed by multiplication by `ρ^(-1/2)`, from the continuous functions on a
+compact subset `K` of `U` to `Lᵖ(U, ρ ds dt; V)`, as a continuous linear map. -/
+def invSqrtSmulExtendZeroL (hρ : IsWeight U ρ) (hKU : K ⊆ U) :
+    C(K, V) →L[ℝ] Lp V p (areaMeasure U ρ) :=
+  LinearMap.mkContinuous
+    { toFun := fun f ↦ (memLp_inv_sqrt_smul_extendZero hρ hKU f).toLp _
+      map_add' := fun f g ↦ by
+        rw [← MemLp.toLp_add]
+        exact MemLp.toLp_congr _ _ (.of_forall fun z ↦ by
+          simp only [Pi.add_apply, ContinuousMap.extendZero_add, smul_add])
+      map_smul' := fun c f ↦ by
+        rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
+        exact MemLp.toLp_congr _ _ (.of_forall fun z ↦ by
+          simp only [Pi.smul_apply, ContinuousMap.extendZero_smul, smul_comm c]) }
+    ‖(memLp_indicator_inv_sqrt hρ (isCompact_iff_compactSpace.2 ‹_›) hKU p).toLp _‖ fun f ↦ by
+      rw [mul_comm]
+      refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
+      filter_upwards [(memLp_inv_sqrt_smul_extendZero hρ hKU f).coeFn_toLp,
+        (memLp_indicator_inv_sqrt hρ (isCompact_iff_compactSpace.2 ‹_›) hKU p).coeFn_toLp]
+        with z h₁ h₂
+      rw [LinearMap.coe_mk, AddHom.coe_mk, h₁, h₂]
+      exact norm_inv_sqrt_smul_extendZero_le f z
+
+/-- The weighted extension by zero of `f` is represented by `z ↦ ρ^(-1/2) f(z)` on `K` and `0` off
+`K`. -/
+theorem coeFn_invSqrtSmulExtendZeroL (hρ : IsWeight U ρ) (hKU : K ⊆ U) (f : C(K, V)) :
+    invSqrtSmulExtendZeroL p hρ hKU f =ᵐ[areaMeasure U ρ] fun z ↦ (√(ρ z))⁻¹ • f.extendZero z :=
+  (memLp_inv_sqrt_smul_extendZero hρ hKU f).coeFn_toLp
+
+end ExtendZero
 
 /-! ### Weights of bounded geometry and Morrey's estimate -/
 

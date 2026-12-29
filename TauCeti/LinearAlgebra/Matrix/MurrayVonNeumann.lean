@@ -47,9 +47,10 @@ spectral order (`Matrix.conjTranspose_mul_self_eq_zero`).
 * `IsStarProjection.isMurrayVonNeumannEquivalent_mul_mul_star`: unitary conjugacy implies
   equivalence. More generally, `IsStarProjection.isMurrayVonNeumannEquivalent_mul_mul_conjTranspose`
   compresses by a rectangular matrix that is isometric on the range of the projection.
-* `Matrix.IsMurrayVonNeumannEquivalent.reindex`, `Matrix.IsMurrayVonNeumannEquivalent.fromBlocks`
-  and `Matrix.IsMurrayVonNeumannEquivalent.map`: the relation is preserved by reindexing, by block
-  sums and by entrywise star ring homomorphisms.
+* `Matrix.IsMurrayVonNeumannEquivalent.reindex`, `Matrix.IsMurrayVonNeumannEquivalent.fromBlocks`,
+  `Matrix.IsMurrayVonNeumannEquivalent.map` and
+  `Matrix.IsMurrayVonNeumannEquivalent.kroneckerTMul`: the relation is preserved by reindexing, by
+  block sums, by entrywise star ring homomorphisms and by Kronecker products.
 * `Matrix.IsMurrayVonNeumannEquivalent.add`: equivalence is compatible with orthogonal sums
   `p + q` of projections in a single matrix algebra.
 * `Matrix.IsMurrayVonNeumannEquivalent.sum_map_eq`: an additive map `f` with
@@ -307,6 +308,22 @@ theorem IsMurrayVonNeumannEquivalent.map {S F : Type*} [NonUnitalSemiring S] [St
   refine ⟨hp.matrix_map f, hq.matrix_map f, Matrix.map v f, ?_, ?_⟩
   · rw [← conjTranspose_map f fun _ ↦ map_star f _, ← Matrix.map_mul, hvp]
   · rw [← conjTranspose_map f fun _ ↦ map_star f _, ← Matrix.map_mul, hvq]
+
+open scoped Kronecker in
+/-- Murray–von Neumann equivalence is preserved by Kronecker products: if `v` implements `p ∼ p'`
+and `w` implements `q ∼ q'`, then `v ⊗ w` implements `p ⊗ q ∼ p' ⊗ q'`. -/
+theorem IsMurrayVonNeumannEquivalent.kroneckerTMul (S : Type*) {A B m' n' : Type*} [Fintype m']
+    [Fintype n'] [CommSemiring S] [StarRing S] [NonUnitalSemiring A] [StarRing A] [Module S A]
+    [IsScalarTower S A A] [SMulCommClass S A A] [StarModule S A] [NonUnitalSemiring B] [StarRing B]
+    [Module S B] [IsScalarTower S B B] [SMulCommClass S B B] [StarModule S B] {p : Matrix m m A}
+    {p' : Matrix n n A} {q : Matrix m' m' B} {q' : Matrix n' n' B}
+    (h : IsMurrayVonNeumannEquivalent p p') (h' : IsMurrayVonNeumannEquivalent q q') :
+    IsMurrayVonNeumannEquivalent (p ⊗ₖₜ[S] q) (p' ⊗ₖₜ[S] q') := by
+  obtain ⟨hp, hp', v, hv, hv'⟩ := h
+  obtain ⟨hq, hq', w, hw, hw'⟩ := h'
+  refine ⟨hp.kroneckerTMul S hq, hp'.kroneckerTMul S hq', v ⊗ₖₜ[S] w, ?_, ?_⟩
+  · rw [conjTranspose_kroneckerTMul, ← mul_kroneckerTMul_mul, hv, hw]
+  · rw [conjTranspose_kroneckerTMul, ← mul_kroneckerTMul_mul, hv', hw']
 
 /-- Every Murray–von Neumann equivalence is implemented by a partial isometry: if `v` implements
 `p ∼ q`, then so does the partial isometry `v * p`. -/

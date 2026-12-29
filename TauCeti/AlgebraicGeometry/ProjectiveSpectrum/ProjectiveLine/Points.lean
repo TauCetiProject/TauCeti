@@ -19,9 +19,11 @@ import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
 Evaluating one affine coordinate gives a point in a standard chart over any commutative ring.
 On the overlap, reciprocal coordinates give the same point. The evaluation maps are natural
 in the target ring and under extension of coefficients. The universal evaluations identify
-the base-change squares of the polynomial charts. The origins of the two charts give sections
-of the projective line and of its base changes. An endomorphism of `ℙ¹_S` over `Spec S` that
-fixes the universal point of the second chart of the special fibre fixes the special fibre.
+the base-change squares of the polynomial charts. Every chart point with coefficient map the
+identity is a section of `ℙ¹_R ⟶ Spec R` (`polynomialPoint_id_comp_over`); the origins of the
+two charts give sections of the projective line and of its base changes. An endomorphism of
+`ℙ¹_S` over `Spec S` that fixes the universal point of the second chart of the special fibre
+fixes the special fibre.
 Over a domain `R`, identifying `k(ℙ¹_R)` with `R(X)` turns the generic point into the universal
 point `X` of the first chart (`SpecMap_functionFieldEquiv_fromSpecStalk`).
 Over a nontrivial ring, two distinct chart points show that `ℙ¹_R ⟶ Spec R` is not an
@@ -229,6 +231,13 @@ lemma polynomialPoint_over (f : R →+* A) (i : Fin 2) (a : A) :
   ext r
   simp
 
+/-- The point with coordinate `a ∈ R` in an affine chart of the projective line over `R` is a
+section of the structure morphism `ℙ¹_R ⟶ Spec R`; over a field it is a rational point. -/
+@[reassoc (attr := simp)]
+lemma polynomialPoint_id_comp_over (i : Fin 2) (a : R) :
+    polynomialPoint R (RingHom.id R) i a ≫ (projectiveLine R ↘ Spec (.of R)) = 𝟙 _ := by
+  rw [polynomialPoint_over, CommRingCat.ofHom_id, Spec.map_id]
+
 /-- **The projective line is not the base.** Over a nontrivial ring `R`, the structure morphism
 `ℙ¹_R ⟶ Spec R` is not an isomorphism: the chart points `0` and `1` are two distinct sections. -/
 theorem not_isIso_projToSpec [Nontrivial R] : ¬ IsIso (projToSpec R (Fin 2 → R)) := fun _ ↦ by
@@ -410,8 +419,7 @@ noncomputable def chartOrigin (i : Fin 2) :
     𝟙_ (Over (Spec (.of R))) ⟶ projectiveLine.toOver R :=
   Over.homMk (projectiveLine.polynomialPoint R (RingHom.id R) i 0) (by
     -- The two over-category structure maps are the projective-line projection and the identity.
-    change projectiveLine.polynomialPoint R (RingHom.id R) i 0 ≫ p = 𝟙 _
-    simpa using projectiveLine.polynomialPoint_over R (RingHom.id R) i 0)
+    exact projectiveLine.polynomialPoint_id_comp_over R i 0)
 
 /-- The underlying scheme map of a coordinate parameter is its polynomial chart point. -/
 @[simp]
