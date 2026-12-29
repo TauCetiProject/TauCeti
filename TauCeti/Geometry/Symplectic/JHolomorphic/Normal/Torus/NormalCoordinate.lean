@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Label
+public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Tube
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
@@ -14,7 +15,6 @@ import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.PontryaginThom.TubeCoord
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Chart
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
-import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Tube
 
 /-!
 # The normal coordinate of a framed pseudoholomorphic torus
@@ -27,7 +27,8 @@ torus.
 
 We show that `N` linearizes the pseudoholomorphic curve equation near `T` in the following sense.
 On tangent vectors `v` of `X` near `df_x (1)`,
-`(dN (v) + I dN (J v)) / 2 = -(ν(x) N + μ(x) conj N) + o(N)`.
+`(dN (v) + I dN (J v)) / 2 = -(ν(x) N + μ(x) conj N) + o(N)`,
+and along the torus `dN` is the normal class read in the given framing.
 Thus for `J`-holomorphic maps `w` that converge to `f` with their first derivatives, the functions
 `N ∘ w` solve the equation of the normal operator up to `o(N ∘ w)`.
 
@@ -494,13 +495,17 @@ countable Hausdorff manifold without boundary has a neighbourhood `U` and a smoo
 `∂bar N (v) = (dN (v) + I dN (J v)) / 2 = -(ν(x) N + μ(x) conj N) + o(N)`,
 where `∂bar + ν + μ conj` is the normal operator of `T`. For a `J`-holomorphic map `w`, the
 left-hand side at `v = dw (1)` is the `∂bar`-derivative of `N ∘ w`, so `N ∘ w` satisfies the
-equation of the kernel of the normal operator up to an error `o(N ∘ w)` as `w` tends to `T`. -/
+equation of the kernel of the normal operator up to an error `o(N ∘ w)` as `w` tends to `T`.
+Along the torus, `dN` reads the normal class of a tangent vector in the framing of `T`. -/
 theorem exists_normalCoordinate [T2Space X] [SecondCountableTopology X]
     (T : NormallyFramedTorus J hW) :
     ∃ (U : Set X) (N : X → ℂ), IsOpen U ∧ ContMDiffOn I' 𝓘(ℝ, ℂ) ∞ N U ∧
       range T.toSmoothEmbedding ⊆ U ∧
       (∀ p ∈ U, N p = 0 → p ∈ range T.toSmoothEmbedding) ∧
       (∀ p ∈ range T.toSmoothEmbedding, N p = 0) ∧
+      (∀ (x : ℂ ⧸ T.lattice) (v : TangentSpace I' (T.toSmoothEmbedding x)),
+        T.toSmoothEmbedding.isImmersion.normalClass x (by simp) v =
+          T.normalFraming x (mvfderiv I' N (T.toSmoothEmbedding x) v)) ∧
       ∀ x : ℂ ⧸ T.lattice, (fun v : TangentBundle I' X ↦
         J.dbarFunction N v.proj v.snd +
           (torusLinearCoeff T.normalOperator x * N v.proj +
@@ -512,6 +517,7 @@ theorem exists_normalCoordinate [T2Space X] [SecondCountableTopology X]
     contMDiffOn_tubeCoord hτ h.isOpenEmbedding.injective, h.range_subset_range,
     fun p hp ↦ (h.tubeCoord_eq_zero_iff hp).1,
     fun p hp ↦ (h.tubeCoord_eq_zero_iff (h.range_subset_range hp)).2 hp,
+    normalClass_eq_normalFraming hτ h.apply_zero hτN h.isOpenEmbedding.injective,
     isLittleO_of_tube hτ h.apply_zero hτN h.isOpenEmbedding.injective⟩
 
 end NormallyFramedTorus
