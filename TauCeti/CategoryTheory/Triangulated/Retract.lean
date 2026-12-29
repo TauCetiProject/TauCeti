@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Triangulated.Karoubi.Basic
+import TauCeti.CategoryTheory.Triangulated.MapTriangle
 
 /-!
 # Retracts of distinguished triangles and uniqueness of pretriangulations
@@ -73,10 +74,8 @@ theorem _root_.CategoryTheory.Functor.isTriangulated_of_retract {D : Type*} [Cat
     [NatTrans.CommShift r.i ℤ] [NatTrans.CommShift r.r ℤ] : F.IsTriangulated where
   map_distinguished T hT :=
     let r' : Retract (F.mapTriangle.obj T) (G.mapTriangle.obj T) :=
-      { i := Triangle.homMk _ _ (r.i.app T.obj₁) (r.i.app T.obj₂) (r.i.app T.obj₃) (by simp)
-          (by simp) (by simp [NatTrans.shift_app_comm])
-        r := Triangle.homMk _ _ (r.r.app T.obj₁) (r.r.app T.obj₂) (r.r.app T.obj₃) (by simp)
-          (by simp) (by simp [NatTrans.shift_app_comm])
+      { i := (NatTrans.mapTriangle r.i).app T
+        r := (NatTrans.mapTriangle r.r).app T
         retract := by ext <;> simp }
     distinguished_of_retract r' (G.map_distinguished T hT)
 

@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Karoubi.Braided
 public import TauCeti.CategoryTheory.Triangulated.BalmerSpectrum.Map
 public import TauCeti.CategoryTheory.Triangulated.Karoubi.Monoidal
-import TauCeti.CategoryTheory.Idempotents.FunctorExtension
 import TauCeti.CategoryTheory.ObjectProperty.Map
 import TauCeti.CategoryTheory.Triangulated.Dense
 
@@ -31,7 +30,9 @@ the objects `F.obj X` with `X` in a prime form a prime
 ## Main declarations
 
 * `TauCeti.Spc.homeomorphOfDense`: the homeomorphism for a dense subcategory;
-* `TauCeti.Spc.homeomorphKaroubi`: the homeomorphism for the idempotent completion.
+* `TauCeti.Spc.homeomorphKaroubi`: the homeomorphism for the idempotent completion;
+* `TauCeti.Spc.image_homeomorphOfDense_supp` and `TauCeti.Spc.image_homeomorphKaroubi_supp`: the
+  effect of these homeomorphisms on supports.
 
 ## References
 
@@ -68,7 +69,7 @@ variable [F.Monoidal] [F.Faithful] [BraidedCategory D] [∀ X : D, (tensorLeft X
   [∀ X : D, (tensorLeft X).IsTriangulated]
 
 /-- Every prime of a dense subcategory is the inverse image of a prime of the ambient category. -/
-theorem surjective_comap_of_retractClosure_essImage_eq_top : Function.Surjective (comap F) :=
+theorem comap_surjective_of_retractClosure_essImage_eq_top : Function.Surjective (comap F) :=
   fun P ↦ ⟨⟨_, P.asIdeal.isPrimeThickTensorIdeal_retractClosure_map F hF⟩, Spc.ext <| by
     ext X
     simp⟩
@@ -79,7 +80,7 @@ of an object in the image of `F`. Then the map `comap F` of Balmer spectra is a 
 noncomputable def homeomorphOfDense : Spc D ≃ₜ Spc C :=
   (isEmbedding_comap_of_forall_exists_supp_eq F
     (exists_supp_obj_eq_of_retractClosure_essImage_eq_top F hF)).toHomeomorphOfSurjective
-    (surjective_comap_of_retractClosure_essImage_eq_top F hF)
+    (comap_surjective_of_retractClosure_essImage_eq_top F hF)
 
 @[simp]
 lemma coe_homeomorphOfDense : ⇑(homeomorphOfDense F hF) = comap F := (rfl)
@@ -93,6 +94,20 @@ lemma homeomorphOfDense_symm_apply_asIdeal (P : Spc C) :
     ext X
     simp [Q]
   rw [← hQ, Homeomorph.symm_apply_apply, hQ]
+
+/-- The prime of `D` that corresponds to a prime `P` of the dense subcategory `C` contains the image
+of an object exactly when `P` contains the object. -/
+@[simp]
+lemma homeomorphOfDense_symm_apply_asIdeal_obj (P : Spc C) (X : C) :
+    ((homeomorphOfDense F hF).symm P).asIdeal (F.obj X) ↔ P.asIdeal X := by
+  rw [homeomorphOfDense_symm_apply_asIdeal, prop_retractClosure_map_obj_iff]
+
+/-- The homeomorphism for a dense subcategory takes the support of the image of an object to the
+support of the object. -/
+lemma image_homeomorphOfDense_supp (X : C) :
+    homeomorphOfDense F hF '' supp (F.obj X) = supp X := by
+  rw [coe_homeomorphOfDense, ← preimage_comap_supp,
+    image_preimage_eq _ (comap_surjective_of_retractClosure_essImage_eq_top F hF)]
 
 end Dense
 
@@ -118,6 +133,19 @@ of the objects of `P`. -/
 lemma homeomorphKaroubi_symm_apply_asIdeal (P : Spc C) :
     ((homeomorphKaroubi C).symm P).asIdeal = (P.asIdeal.map (toKaroubi C)).retractClosure :=
   homeomorphOfDense_symm_apply_asIdeal _ _ P
+
+/-- The prime of `Karoubi C` that corresponds to a prime `P` of `C` contains an object of `C`
+exactly when `P` does. -/
+@[simp]
+lemma homeomorphKaroubi_symm_apply_asIdeal_obj (P : Spc C) (X : C) :
+    ((homeomorphKaroubi C).symm P).asIdeal ((toKaroubi C).obj X) ↔ P.asIdeal X :=
+  homeomorphOfDense_symm_apply_asIdeal_obj _ _ P X
+
+/-- The homeomorphism for the idempotent completion takes the support of an object of `C` in
+`Spc (Karoubi C)` to its support in `Spc C`. -/
+lemma image_homeomorphKaroubi_supp (X : C) :
+    homeomorphKaroubi C '' supp ((toKaroubi C).obj X) = supp X :=
+  image_homeomorphOfDense_supp _ _ X
 
 end Karoubi
 

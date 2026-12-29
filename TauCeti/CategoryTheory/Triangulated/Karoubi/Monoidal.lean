@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Shift.CommShiftTwo
-public import TauCeti.CategoryTheory.Monoidal.Envelope.Karoubi.Functor
+public import TauCeti.CategoryTheory.Monoidal.Envelope.Karoubi.Basic
 public import TauCeti.CategoryTheory.Shift.CommShift.Retract
 public import TauCeti.CategoryTheory.Triangulated.Karoubi.Basic
 import TauCeti.CategoryTheory.Monoidal.Shift
@@ -156,27 +156,21 @@ instance instCommShiftTensorRight (P : Karoubi C) : (tensorRight P).CommShift �
 lemma tensorLeft_commShiftIso_hom_app_f (P Q : Karoubi C) (n : ℤ) :
     (((tensorLeft P).commShiftIso n).hom.app Q).f =
       (P.p ⊗ₘ Q.p⟦n⟧') ≫ ((tensorLeft P.X).commShiftIso n).hom.app Q.X := by
-  have hQ : Q.p⟦n⟧' ≫ Q.p⟦n⟧' = Q.p⟦n⟧' := (Q⟦n⟧).idem
-  refine (congr_arg Hom.f
-    (Functor.CommShift.ofRetract_commShiftIso_hom_app (retractTensorLeft P) n Q)).trans ?_
-  simp [commShiftIso_tensorLeft_hom_app_comp_shift_tensorHom, tensorHom_comp_whiskerLeft_assoc, hQ]
+  rw [Functor.CommShift.ofRetract_commShiftIso_hom_app (retractTensorLeft P) n Q]
+  simp [commShiftIso_tensorLeft_hom_app_comp_shift_tensorHom, tensorHom_comp_whiskerLeft_assoc]
 
 @[simp]
 lemma tensorRight_commShiftIso_hom_app_f (P Q : Karoubi C) (n : ℤ) :
     (((tensorRight P).commShiftIso n).hom.app Q).f =
       (Q.p⟦n⟧' ⊗ₘ P.p) ≫ ((tensorRight P.X).commShiftIso n).hom.app Q.X := by
-  have hQ : Q.p⟦n⟧' ≫ Q.p⟦n⟧' = Q.p⟦n⟧' := (Q⟦n⟧).idem
-  refine (congr_arg Hom.f
-    (Functor.CommShift.ofRetract_commShiftIso_hom_app (retractTensorRight P) n Q)).trans ?_
-  simp [commShiftIso_tensorRight_hom_app_comp_shift_tensorHom, tensorHom_comp_whiskerRight_assoc,
-    hQ]
+  rw [Functor.CommShift.ofRetract_commShiftIso_hom_app (retractTensorRight P) n Q]
+  simp [commShiftIso_tensorRight_hom_app_comp_shift_tensorHom, tensorHom_comp_whiskerRight_assoc]
 
 @[simp]
 lemma tensorLeft_commShiftIso_inv_app_f (P Q : Karoubi C) (n : ℤ) :
     (((tensorLeft P).commShiftIso n).inv.app Q).f =
       (P.p ⊗ₘ Q.p)⟦n⟧' ≫ ((tensorLeft P.X).commShiftIso n).inv.app Q.X := by
-  refine (congr_arg Hom.f
-    (Functor.CommShift.ofRetract_commShiftIso_inv_app (retractTensorLeft P) n Q)).trans ?_
+  rw [Functor.CommShift.ofRetract_commShiftIso_inv_app (retractTensorLeft P) n Q]
   simp [commShiftIso_tensorLeft_inv_app_comp_tensorHom_shift, ← Functor.map_comp_assoc,
     whiskerLeft_comp_tensorHom]
 
@@ -184,8 +178,7 @@ lemma tensorLeft_commShiftIso_inv_app_f (P Q : Karoubi C) (n : ℤ) :
 lemma tensorRight_commShiftIso_inv_app_f (P Q : Karoubi C) (n : ℤ) :
     (((tensorRight P).commShiftIso n).inv.app Q).f =
       (Q.p ⊗ₘ P.p)⟦n⟧' ≫ ((tensorRight P.X).commShiftIso n).inv.app Q.X := by
-  refine (congr_arg Hom.f
-    (Functor.CommShift.ofRetract_commShiftIso_inv_app (retractTensorRight P) n Q)).trans ?_
+  rw [Functor.CommShift.ofRetract_commShiftIso_inv_app (retractTensorRight P) n Q]
   simp [commShiftIso_tensorRight_inv_app_comp_tensorHom_shift, ← Functor.map_comp_assoc,
     whiskerRight_comp_tensorHom]
 
@@ -196,9 +189,7 @@ private lemma tensorLeft_commShiftIso_hom_app_comp_shift_map_f (P Q : Karoubi C)
         (((tensorRight Q).commShiftIso m).hom.app P)⟦n⟧').f =
       (P.p⟦m⟧' ⊗ₘ Q.p⟦n⟧') ≫ ((tensorLeft (P.X⟦m⟧)).commShiftIso n).hom.app Q.X ≫
         (((tensorRight Q.X).commShiftIso m).hom.app P.X)⟦n⟧' := by
-  have hP : P.p⟦m⟧' ≫ P.p⟦m⟧' = P.p⟦m⟧' := (P⟦m⟧).idem
-  have hQ : Q.p⟦n⟧' ≫ Q.p⟦n⟧' = Q.p⟦n⟧' := (Q⟦n⟧).idem
-  simp [commShiftIso_tensorLeft_hom_app_comp_shift_tensorHom_assoc, hP, hQ]
+  simp [commShiftIso_tensorLeft_hom_app_comp_shift_tensorHom_assoc]
 
 /-- Commuting first with the shift of the first variable and then with that of the second, on
 underlying morphisms: the composite for `C`, preceded by the idempotent of `P⟦m⟧ ⊗ Q⟦n⟧`. -/
@@ -209,12 +200,10 @@ private lemma tensorRight_commShiftIso_hom_app_comp_shift_map_f (P Q : Karoubi C
       (P.p⟦m⟧' ⊗ₘ Q.p⟦n⟧') ≫ ((tensorRight (Q.X⟦n⟧)).commShiftIso m).hom.app P.X ≫
         (((tensorLeft P.X).commShiftIso n).hom.app Q.X)⟦m⟧' ≫
           (shiftFunctorComm C m n).inv.app (P.X ⊗ Q.X) := by
-  have hP : P.p⟦m⟧' ≫ P.p⟦m⟧' = P.p⟦m⟧' := (P⟦m⟧).idem
-  have hQ : Q.p⟦n⟧' ≫ Q.p⟦n⟧' = Q.p⟦n⟧' := (Q⟦n⟧).idem
   have h := congr_arg (shiftFunctor C m).map
     (commShiftIso_tensorLeft_hom_app_comp_shift_tensorHom P.p Q.p n)
   simp only [Functor.map_comp] at h
-  simp [reassoc_of% h, commShiftIso_tensorRight_hom_app_comp_shift_tensorHom_assoc, hP, hQ]
+  simp [reassoc_of% h, commShiftIso_tensorRight_hom_app_comp_shift_tensorHom_assoc]
 
 /-- The tensor product of `Karoubi C` commutes with the shifts in both variables, with the sign
 `(-1) ^ (m * n)` in the interchange law. -/
@@ -241,15 +230,16 @@ instance instCommShift₂IntCurriedTensor : (curriedTensor (Karoubi C)).CommShif
     have h := (curriedTensor C).commShift₂_comm .int P.X Q.X m n
     have hl := tensorLeft_commShiftIso_hom_app_comp_shift_map_f P Q m n
     have hr := tensorRight_commShiftIso_hom_app_comp_shift_map_f P Q m n
-    simp only [CommShift₂Setup.int_ε, CatCenter.app_neg_one_zpow] at h ⊢
+    simp only [CommShift₂Setup.int_ε, CatCenter.app_neg_one_zpow, Iso.app_inv] at h ⊢
+    dsimp only [curriedTensor_obj_obj] at h ⊢
     rcases Int.even_or_odd (m * n) with hmn | hmn
     · simp only [Int.negOnePow_even _ hmn, one_smul, Category.comp_id] at h ⊢
       ext
-      exact hl.trans ((_ ≫= h).trans hr.symm)
+      rw [hl, h, hr]
     · simp only [Int.negOnePow_odd _ hmn, Units.neg_smul, one_smul, Preadditive.comp_neg,
         Category.comp_id] at h ⊢
       ext
-      exact hl.trans ((_ ≫= h).trans ((Preadditive.comp_neg _ _).trans (congr_arg _ hr.symm)))
+      rw [hl, h, Preadditive.comp_neg, ← hr, neg_def]
 
 /-! ### Exactness -/
 
@@ -257,17 +247,17 @@ section Triangulated
 
 variable [HasZeroObject C] [Pretriangulated C]
 
-/-- If `X ⊗ -` is a triangle functor for all objects `X` of `C`, then so is `P ⊗ -` for all objects
-`P` of `Karoubi C`. -/
-instance isTriangulated_tensorLeft [∀ X : C, (tensorLeft X).IsTriangulated] (P : Karoubi C) :
+/-- For an object `P = (X, p)` of `Karoubi C`, if `X ⊗ -` is a triangle functor, then so is
+`P ⊗ -`. -/
+instance isTriangulated_tensorLeft (P : Karoubi C) [(tensorLeft P.X).IsTriangulated] :
     (tensorLeft P).IsTriangulated :=
   have := Functor.CommShift.ofRetract_i (A := ℤ) (retractTensorLeft P)
   have := Functor.CommShift.ofRetract_r (A := ℤ) (retractTensorLeft P)
   Functor.isTriangulated_of_retract (retractTensorLeft P)
 
-/-- If `- ⊗ X` is a triangle functor for all objects `X` of `C`, then so is `- ⊗ P` for all objects
-`P` of `Karoubi C`. -/
-instance isTriangulated_tensorRight [∀ X : C, (tensorRight X).IsTriangulated] (P : Karoubi C) :
+/-- For an object `P = (X, p)` of `Karoubi C`, if `- ⊗ X` is a triangle functor, then so is
+`- ⊗ P`. -/
+instance isTriangulated_tensorRight (P : Karoubi C) [(tensorRight P.X).IsTriangulated] :
     (tensorRight P).IsTriangulated :=
   have := Functor.CommShift.ofRetract_i (A := ℤ) (retractTensorRight P)
   have := Functor.CommShift.ofRetract_r (A := ℤ) (retractTensorRight P)

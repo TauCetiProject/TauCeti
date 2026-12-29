@@ -79,7 +79,7 @@ omit [P.IsClosedUnderIsomorphisms] in
 `X ⊞ X⟦1⟧` exactly when it contains `X`. -/
 theorem prop_biprod_shift_one_iff [P.IsStableUnderRetracts] {X : C} :
     P (X ⊞ X⟦(1 : ℤ)⟧) ↔ P X :=
-  ⟨P.prop_of_retract ⟨biprod.inl, biprod.fst, biprod.inl_fst⟩, fun h ↦
+  ⟨IsStableUnderRetracts.of_biprod_left P, fun h ↦
     P.prop_biprod_shift_one_of_retractClosure (P.le_retractClosure _ h)⟩
 
 /-- **Thomason's triangle stabilization lemma**: if `T` is a distinguished triangle whose outer

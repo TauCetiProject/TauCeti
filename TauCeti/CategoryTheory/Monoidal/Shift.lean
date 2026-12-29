@@ -96,7 +96,7 @@ lemma commShiftIso_tensorRight_inv_app_comp_tensorHom_shift {X X' Y Y' : C} (f :
       (f ⊗ₘ g)⟦a⟧' ≫ ((tensorRight Y').commShiftIso a).inv.app X' := by
   rw [← cancel_epi (((tensorRight Y).commShiftIso a).hom.app X), Iso.hom_inv_id_app_assoc,
     commShiftIso_tensorRight_hom_app_comp_shift_tensorHom_assoc, Iso.hom_inv_id_app]
-  exact (Category.comp_id _).symm
+  simp
 
 end MonoidalCategory
 
@@ -126,6 +126,6 @@ lemma MonoidalCategory.commShiftIso_tensorLeft_inv_app_comp_tensorHom_shift {C A
       (f ⊗ₘ g)⟦a⟧' ≫ ((tensorLeft X').commShiftIso a).inv.app Y' := by
   rw [← cancel_epi (((tensorLeft X).commShiftIso a).hom.app Y), Iso.hom_inv_id_app_assoc,
     commShiftIso_tensorLeft_hom_app_comp_shift_tensorHom_assoc, Iso.hom_inv_id_app]
-  exact (Category.comp_id _).symm
+  simp
 
 end CategoryTheory
