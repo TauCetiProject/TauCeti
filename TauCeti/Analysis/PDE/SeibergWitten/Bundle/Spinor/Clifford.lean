@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Normed.Operator.Prod
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SpinCConnection
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Prod
 public import TauCeti.Topology.Algebra.Module.ComplexSmulI
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Smooth
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexLinear
+import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.HalfSpinor
 
 /-!
 # Clifford multiplication and the `Spinᶜ` connection on the spinor bundle `W = W⁺ ⊕ W⁻`
@@ -106,7 +106,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
   {b : OrthonormalBasis (Fin 4) ℝ V}
   {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
-  {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)}
+  {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)} {ε : ℂ}
 
 /-! ### Clifford multiplication on `W = W⁺ ⊕ W⁻` -/
 
@@ -273,12 +273,8 @@ and a connection form `A'` on the determinant circle bundle. -/
 theorem contMDiffCovariantDerivative_spinorCovariantDerivative
     (hcov : cov.IsMetricCompatible) (hA' : IsConnectionForm A') :
     (s.spinorCovariantDerivative o hQ b ρ hρ hs A' cov hcov).ContMDiffCovariantDerivative ∞ := by
-  have hω := s.isConnectionForm_connectionForm hs _ A'
-    (cov.isConnectionForm_orthonormalFrameConnectionForm hcov) hA'
-  have := AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
-    (F := o.HalfSpinModel hQ b ρ hρ 1) hω ⊤
-  have := AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
-    (F := o.HalfSpinModel hQ b ρ hρ (-(1 : ℂ))) hω ⊤
+  have := s.contMDiffCovariantDerivative_connectionForm o hQ b ρ hρ 1 hs A' cov hcov hA'
+  have := s.contMDiffCovariantDerivative_connectionForm o hQ b ρ hρ (-(1 : ℂ)) hs A' cov hcov hA'
   rw [spinorCovariantDerivative_def]
   exact CovariantDerivative.contMDiffCovariantDerivative_prod _ _
 

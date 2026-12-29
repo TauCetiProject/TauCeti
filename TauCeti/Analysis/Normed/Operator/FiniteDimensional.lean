@@ -34,7 +34,9 @@ dense range. On a finite-dimensional domain over a locally compact field, such a
   finite-dimensional domain, pointwise convergence is equivalent to convergence in the
   operator-norm topology, and `ContinuousLinearMap.tendsto_comp_of_tendsto_apply`: pointwise
   convergence becomes operator-norm convergence after composing with an operator of
-  finite-dimensional range.
+  finite-dimensional range. The same equivalence holds for operators with values in a topological
+  vector space isomorphic to a normed space
+  (`ContinuousLinearEquiv.tendsto_pointwise_iff_tendsto_of_finiteDimensional`).
 * `ContinuousLinearMap.IsInvertible.det_ne_zero`,
   `ContinuousLinearMap.isInvertible_iff_det_ne_zero`: an invertible endomorphism of a
   finite-dimensional space has nonzero determinant, and over a complete field the converse holds.
@@ -279,6 +281,27 @@ theorem opNorm_lt_iff (A : E →SL[σ₁₂] F) {c : ℝ} (hc : 0 < c) :
 end StrictNorm
 
 end ContinuousLinearMap
+
+namespace ContinuousLinearEquiv
+
+open Filter Topology in
+/-- For a finite-dimensional domain, pointwise convergence of continuous linear maps with values in
+a topological vector space `W` isomorphic to a normed space is equivalent to their convergence in
+`E →L[𝕜] W`. -/
+theorem tendsto_pointwise_iff_tendsto_of_finiteDimensional {𝕜 E W F ι : Type*}
+    [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [FiniteDimensional 𝕜 E] [AddCommGroup W] [Module 𝕜 W] [TopologicalSpace W]
+    [IsTopologicalAddGroup W] [ContinuousConstSMul 𝕜 W] [SeminormedAddCommGroup F]
+    [NormedSpace 𝕜 F] (e : W ≃L[𝕜] F) {l : Filter ι} {T : ι → E →L[𝕜] W} {T₀ : E →L[𝕜] W} :
+    (∀ x, Tendsto (fun i ↦ T i x) l (𝓝 (T₀ x))) ↔ Tendsto T l (𝓝 T₀) := by
+  -- Transport along `e` to operators with values in the normed space `F`.
+  rw [((ContinuousLinearEquiv.refl 𝕜 E).arrowCongr e).toHomeomorph.isInducing.tendsto_nhds_iff,
+    ← ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional]
+  refine forall_congr' fun x ↦ ?_
+  simp only [Function.comp_def, coe_toHomeomorph, arrowCongr_apply, refl_symm, refl_apply]
+  exact e.toHomeomorph.isInducing.tendsto_nhds_iff
+
+end ContinuousLinearEquiv
 
 open Set Metric in
 /-- A continuous family of injective linear maps out of a finite-dimensional real normed

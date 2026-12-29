@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.Comparison
 public import TauCeti.AlgebraicGeometry.ModularCurve.Gamma.Zero.Basic
 public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.FiniteEtale
 public import TauCeti.NumberTheory.ArithmeticFunction.DedekindPsi
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.FieldPoints
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Field.Points
 import TauCeti.AlgebraicGeometry.ModularCurve.Gamma.Zero.Descent
 import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.UniversalProperty
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Rank
@@ -236,6 +236,14 @@ theorem hasProperty_isFinite_gammaZeroRelRepData :
     (gammaZeroRelRepData B N hN).HasProperty @IsFinite :=
   have := (RelRepData.hasProperty_iff _).1 (hasProperty_etale_gammaOneRelRepData B N hN)
   (gammaOneRelRepData B N).hasProperty_isFinite_fppfQuotient _
+
+variable (B N) in
+/-- The moduli problem `[Γ₀(N)]` is affine over `Ell/B` where `N` is invertible, being finite. -/
+theorem hasProperty_isAffineHom_gammaZeroRelRepData :
+    (gammaZeroRelRepData B N hN).HasProperty @IsAffineHom :=
+  (RelRepData.hasProperty_iff _).mpr fun X ↦
+    have := (RelRepData.hasProperty_iff _).mp (hasProperty_isFinite_gammaZeroRelRepData B N hN) X
+    inferInstance
 
 variable (B N) in
 /-- **The moduli problem `[Γ₀(N)]` is étale over `Ell/B` where `N` is invertible.** -/
