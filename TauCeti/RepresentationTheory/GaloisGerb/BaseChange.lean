@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.GroupWithZero.Action.TransferInstance
-public import TauCeti.Algebra.Module.GradedModule.BaseChange
 public import TauCeti.GroupTheory.GroupExtension.Pullback
 public import TauCeti.LinearAlgebra.TensorProduct.SemilinearTensor
 public import TauCeti.RepresentationTheory.GaloisGerb.Basic
@@ -17,14 +16,14 @@ public import TauCeti.RepresentationTheory.GaloisGerb.Basic
 Let a group `G` act on a `K`-algebra `L` compatibly with a homomorphism
 `q : G →* (K ≃ₐ[F] K)`. For a gerb module `M` over `K`,
 `GroupExtension.GerbModule.baseChangePullback` gives the pullback group its diagonal
-action on `L ⊗[K] M`. The action is semilinear over `L`. For commutative `L` and a gerb
-representation it transports the extended weight spaces along `q`.
+action on `L ⊗[K] M`. The action is semilinear over `L`. For a gerb representation it
+transports each scalar-extended weight submodule along `q`, even when `L` is noncommutative.
 The original band acts on each piece by the image of its character.
 
 ## References
 
 * R. Kottwitz, *B(G) for all local and global fields*, §2.10.
-* `TauCeti.SemilinearTensor` and `TauCeti.InternalGrading.baseChange`.
+* `TauCeti.SemilinearTensor` and `Submodule.baseChange`.
 -/
 
 public section
@@ -35,12 +34,11 @@ namespace GroupExtension
 
 variable {F K X E : Type*} [Field F] [Field K] [Algebra F K] [AddCommGroup X] [Group E]
     {S : GroupExtension (Multiplicative X →* Kˣ) E (K ≃ₐ[F] K)}
-    {G L : Type*} [Group G]
+    (M : GerbModule S)
+    {G L : Type*} [Group G] [Semiring L] [Algebra K L] [MulSemiringAction G L]
+    (q : G →* (K ≃ₐ[F] K)) (hq : ∀ g c, g • algebraMap K L c = algebraMap K L (q g c))
 
 namespace GerbModule
-
-variable (M : GerbModule S) [Semiring L] [Algebra K L] [MulSemiringAction G L]
-    (q : G →* (K ≃ₐ[F] K)) (hq : ∀ g c, g • algebraMap K L c = algebraMap K L (q g c))
 
 include hq in
 /-- The two projections of the pullback induce compatible scalar actions. -/
@@ -117,20 +115,17 @@ end GerbModule
 
 namespace GerbRep
 
-variable [CommSemiring L] [Algebra K L] [MulSemiringAction G L]
-    (q : G →* (K ≃ₐ[F] K)) (hq : ∀ g c, g • algebraMap K L c = algebraMap K L (q g c))
-    [DecidableEq X] {ρ : Representation ℤ (K ≃ₐ[F] K) X} (V : GerbRep S ρ)
+variable [DecidableEq X] {ρ : Representation ℤ (K ≃ₐ[F] K) X} (V : GerbRep S ρ)
 
 /-- The pullback transports the scalar extension of weight `x` to the translated weight. -/
 theorem baseChangePullback_smul_mem (g : S.pullbackSubgroup q) (x : X)
-    {z : L ⊗[K] V.toEquivariant} (hz : z ∈ (V.grading.baseChange L).piece x) :
+    {z : L ⊗[K] V.toEquivariant} (hz : z ∈ (V.grading.piece x).baseChange L) :
     letI := V.toEquivariant.baseChangePullback q hq
-    g • z ∈ (V.grading.baseChange L).piece (ρ (q ((S.pullback q).rightHom g)) x) := by
+    g • z ∈ (V.grading.piece (ρ (q ((S.pullback q).rightHom g)) x)).baseChange L := by
   let := V.toEquivariant.baseChangePullback q hq
   let := MulSemiringAction.compHom L (S.pullback q).rightHom
   let : SMulDistribClass (S.pullbackSubgroup q) L (L ⊗[K] V.toEquivariant) :=
     ⟨V.toEquivariant.baseChangePullback_smul_smul q hq⟩
-  rw [InternalGrading.baseChange_piece] at hz ⊢
   rw [← TauCeti.DistribMulAction.toSemilinearMap_apply L (L ⊗[K] V.toEquivariant) g z]
   refine LinearMap.map_mem_of_mem_baseChange
     (TauCeti.DistribMulAction.toSemilinearMap L (L ⊗[K] V.toEquivariant) g) ?_ hz
@@ -144,11 +139,11 @@ theorem baseChangePullback_smul_mem (g : S.pullbackSubgroup q) (x : X)
 
 /-- On weight `x`, the original band acts by its character extended to `L`. -/
 theorem baseChangePullback_inl_smul (x : X) (d : Multiplicative X →* Kˣ)
-    {z : L ⊗[K] V.toEquivariant} (hz : z ∈ (V.grading.baseChange L).piece x) :
+    {z : L ⊗[K] V.toEquivariant} (hz : z ∈ (V.grading.piece x).baseChange L) :
     letI := V.toEquivariant.baseChangePullback q hq
     (S.pullback q).inl d • z = algebraMap K L (d (.ofAdd x) : K) • z := by
   let := V.toEquivariant.baseChangePullback q hq
-  rw [InternalGrading.baseChange_piece, Submodule.baseChange, LinearMap.mem_range] at hz
+  rw [Submodule.baseChange, LinearMap.mem_range] at hz
   obtain ⟨w, rfl⟩ := hz
   induction w with
   | tmul a v =>
