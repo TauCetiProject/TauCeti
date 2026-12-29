@@ -82,7 +82,9 @@ theorem _root_.Polynomial.Monic.finprod_pow_natDegree_mul_multiplicity {p : K[X]
       a ^ p.natDegree := by
   obtain ⟨s, rfl⟩ := hp.exists_finsupp_prod_pow_eq
   rw [finprod_multiplicity_finsupp_prod_pow (c := fun f k ↦ a ^ (f.val.natDegree * k)) (by simp),
-    natDegree_finsuppMonicFactorization, Finsupp.prod, Finsupp.sum, Finset.prod_pow_eq_pow_sum]
+    Finsupp.prod, Finsupp.prod, natDegree_prod_of_monic _ _ fun g _ ↦ g.property.1.pow _,
+    ← Finset.prod_pow_eq_pow_sum]
+  exact Finset.prod_congr rfl fun g _ ↦ by rw [g.property.1.natDegree_pow, mul_comm]
 
 end CommMonoid
 

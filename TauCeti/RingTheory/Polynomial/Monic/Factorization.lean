@@ -45,15 +45,13 @@ monic, also over `ℚ` by Gauss's lemma.
   polynomial with nonzero discriminant.
 * `Polynomial.natDegree_eq_sum_mul_count_normalizedFactors`: the degree of a polynomial is
   the sum of the degrees of its normalized factors, counted with multiplicity.
-* `TauCeti.Polynomial.monicFactorization`, `TauCeti.Polynomial.finsuppMonicFactorization`: monic
-  polynomials over a domain whose polynomial ring has unique factorization correspond to multisets
-  of monic irreducible polynomials, or to exponent vectors `s`, by `s ↦ ∏_g g ^ s(g)`.
-* `Finsupp.monic_prod_pow`: the product `∏_g g ^ s(g)` is monic.
+* `Finsupp.monic_prod_pow`: the product `∏_g g ^ s(g)` of powers of monic irreducible polynomials
+  is monic.
 * `Finsupp.multiplicity_prod_pow`: the multiplicity of `f` in `∏_g g ^ s(g)` is `s(f)`.
 * `TauCeti.Polynomial.finsupp_prod_pow_dvd_iff`: `∏_g g ^ s(g)` divides `∏_g g ^ t(g)` exactly when
   `s ≤ t`.
-* `Polynomial.Monic.exists_finsupp_prod_pow_eq`: every monic polynomial is a product
-  `∏_g g ^ s(g)`.
+* `Polynomial.Monic.exists_finsupp_prod_pow_eq`: over a domain whose polynomial ring has unique
+  factorization, every monic polynomial is a product `∏_g g ^ s(g)`.
 * `TauCeti.Polynomial.monicFactorizationOfDegree`: unique factorization as a bijection between the
   multisets of monic irreducible polynomials of total degree `k` and the monic polynomials of
   degree `k`.
@@ -163,63 +161,52 @@ namespace TauCeti.Polynomial
 
 open _root_.Polynomial Finset
 
-section CommSemiring
-
-variable {R : Type*} [CommSemiring R]
-
-private theorem monic_prod_monicIrreducibles (s : Multiset (MonicIrreducible R)) :
-    ((s.map Subtype.val).prod : R[X]).Monic :=
-  monic_multiset_prod_of_monic s Subtype.val fun p _ ↦ p.property.1
-
-/-- The degree of the product is the sum of the degrees of its monic factors. -/
-@[simp]
-theorem natDegree_monicFactorization (s : Multiset (MonicIrreducible R)) :
-    (s.map Subtype.val).prod.natDegree = (s.map fun p ↦ p.val.natDegree).sum := by
-  have hm (q : R[X]) (hq : q ∈ s.map Subtype.val) : q.Monic := by
-    obtain ⟨p, -, rfl⟩ := Multiset.mem_map.mp hq
-    exact p.property.1
-  simpa only [Multiset.map_map, Function.comp_def] using
-    natDegree_multiset_prod_of_monic (s.map Subtype.val) hm
-
-/-- A product of powers of monic irreducible polynomials is monic. -/
-theorem _root_.Finsupp.monic_prod_pow (s : MonicIrreducible R →₀ ℕ) :
-    (s.prod fun g n ↦ g.val ^ n).Monic :=
-  monic_prod_of_monic _ _ fun g _ ↦ g.property.1.pow _
-
-/-- The product associated to finite multiplicities has degree given by their weighted sum. -/
-@[simp]
-theorem natDegree_finsuppMonicFactorization (s : MonicIrreducible R →₀ ℕ) :
-    (s.prod fun q n ↦ q.val ^ n).natDegree = s.sum (fun p n ↦ p.val.natDegree * n) := by
-  rw [Finsupp.prod, natDegree_prod_of_monic _ _ fun g _ ↦ g.property.1.pow _]
-  exact Finset.sum_congr rfl fun g _ ↦ by rw [g.property.1.natDegree_pow, mul_comm]
-
-end CommSemiring
-
 section MonicFactors
 
-variable (K : Type*) [CommRing K] [IsDomain K] [UniqueFactorizationMonoid K[X]]
+variable (K : Type*) [Field K]
 
+open Classical in
+private noncomputable def monicFactors (p : {p : K[X] // p.Monic}) :
+    Multiset (MonicIrreducible K) :=
+  (normalizedFactors p.val).attach.map fun q ↦
+    ⟨q.val, p.property.monic_of_mem_normalizedFactors q.property,
+      irreducible_of_normalized_factor _ q.property⟩
+
+open Classical in
+private theorem map_monicFactors (p : {p : K[X] // p.Monic}) :
+    (monicFactors K p).map Subtype.val = normalizedFactors p.val := by
+  rw [monicFactors, Multiset.map_map]
+  exact Multiset.attach_map_val _
+
+private theorem monic_prod_monicIrreducibles (s : Multiset (MonicIrreducible K)) :
+    ((s.map Subtype.val).prod : K[X]).Monic :=
+  monic_multiset_prod_of_monic s Subtype.val fun p _ ↦ p.property.1
+
+open Classical in
+private theorem normalizedFactors_prod_monicIrreducibles (s : Multiset (MonicIrreducible K)) :
+    normalizedFactors ((s.map Subtype.val).prod : K[X]) = s.map Subtype.val := by
+  rw [normalizedFactors_prod_eq (s.map Subtype.val) (by
+    rintro _ h
+    obtain ⟨q, -, rfl⟩ := Multiset.mem_map.mp h
+    exact q.property.2), Multiset.map_map]
+  exact congrArg (fun f ↦ s.map f) (funext fun q ↦ q.property.1.normalize_eq_self)
+
+open Classical in
 /-- Multiplying a multiset of monic irreducibles gives the corresponding monic polynomial. -/
-noncomputable def monicFactorization : Multiset (MonicIrreducible K) ≃ {p : K[X] // p.Monic} :=
-  Equiv.ofBijective (fun s ↦ ⟨(s.map Subtype.val).prod, monic_prod_monicIrreducibles s⟩) <| by
-    have hirr (s : Multiset (MonicIrreducible K)) : ∀ q ∈ s.map Subtype.val, Irreducible q := by
-      intro q hq
-      obtain ⟨p, -, rfl⟩ := Multiset.mem_map.mp hq
-      exact p.property.2
-    refine ⟨fun s t h ↦ ?_, fun p ↦ ?_⟩
-    · have hrel := factors_unique (hirr s) (hirr t)
-        (Associated.of_eq (congrArg Subtype.val h))
-      rw [Multiset.rel_map] at hrel
-      exact Multiset.rel_eq.mp (hrel.mono fun p _ q _ hpq ↦
-        Subtype.ext (eq_of_monic_of_associated p.property.1 q.property.1 hpq))
-    · let : NormalizationMonoid K := Classical.choice inferInstance
-      lift normalizedFactors p.val to Multiset (MonicIrreducible K) using fun q hq ↦
-        ⟨p.property.monic_of_mem_normalizedFactors hq, irreducible_of_normalized_factor q hq⟩
-        with s hs
-      have hprod := prod_normalizedFactors p.property.ne_zero
-      rw [← hs] at hprod
-      exact ⟨s, Subtype.ext
-        (eq_of_monic_of_associated (monic_prod_monicIrreducibles s) p.property hprod)⟩
+noncomputable def monicFactorization : Multiset (MonicIrreducible K) ≃ {p : K[X] // p.Monic} where
+  toFun s := ⟨(s.map Subtype.val).prod, monic_prod_monicIrreducibles K s⟩
+  invFun := monicFactors K
+  left_inv s := by
+    apply Multiset.map_injective Subtype.val_injective
+    rw [map_monicFactors]
+    exact normalizedFactors_prod_monicIrreducibles K s
+  right_inv p := by
+    -- Forget monicity to compare the product of normalized factors with the polynomial.
+    apply Subtype.ext
+    change ((monicFactors K p).map Subtype.val).prod = p.val
+    apply eq_of_monic_of_associated (monic_prod_monicIrreducibles K _) p.property
+    rw [map_monicFactors]
+    exact prod_normalizedFactors p.property.ne_zero
 
 /-- The forward factorization equivalence multiplies the underlying polynomials. -/
 @[simp]
@@ -227,17 +214,22 @@ theorem coe_monicFactorization_apply (s : Multiset (MonicIrreducible K)) :
     (monicFactorization K s).val = (s.map Subtype.val).prod := by
   rfl
 
+open Classical in
 /-- The inverse factorization equivalence lists the normalized factors. -/
 @[simp]
-theorem map_monicFactorization_symm_apply [NormalizationMonoid K] (p : {p : K[X] // p.Monic}) :
-    ((monicFactorization K).symm p).map Subtype.val = normalizedFactors p.val := by
-  obtain ⟨s, rfl⟩ := (monicFactorization K).surjective p
-  rw [Equiv.symm_apply_apply, coe_monicFactorization_apply,
-    normalizedFactors_prod_eq (s.map Subtype.val) (by
-      rintro _ h
-      obtain ⟨q, -, rfl⟩ := Multiset.mem_map.mp h
-      exact q.property.2), Multiset.map_map]
-  exact congrArg (fun f ↦ s.map f) (funext fun q ↦ q.property.1.normalize_eq_self.symm)
+theorem map_monicFactorization_symm_apply (p : {p : K[X] // p.Monic}) :
+    ((monicFactorization K).symm p).map Subtype.val = normalizedFactors p.val :=
+  map_monicFactors K p
+
+/-- The degree of the product is the sum of the degrees of its monic factors. -/
+@[simp]
+theorem natDegree_monicFactorization (s : Multiset (MonicIrreducible K)) :
+    (s.map Subtype.val).prod.natDegree = (s.map fun p ↦ p.val.natDegree).sum := by
+  have hm (q : K[X]) (hq : q ∈ s.map Subtype.val) : q.Monic := by
+    obtain ⟨p, -, rfl⟩ := Multiset.mem_map.mp hq
+    exact p.property.1
+  simpa only [Multiset.map_map, Function.comp_def] using
+    natDegree_multiset_prod_of_monic (s.map Subtype.val) hm
 
 /-- **Unique factorization in a fixed degree**: multiplying the factors is a bijection from the
 multisets of monic irreducible polynomials of total degree `k` to the monic polynomials of
@@ -256,15 +248,17 @@ theorem coe_monicFactorizationOfDegree_apply {k : ℕ}
     (monicFactorizationOfDegree K k s).val = (s.val.map Subtype.val).prod := by
   simp [monicFactorizationOfDegree]
 
+open Classical in
 /-- The inverse fixed-degree factorization equivalence lists the normalized factors. -/
 @[simp]
-theorem map_monicFactorizationOfDegree_symm_apply [NormalizationMonoid K] {k : ℕ}
+theorem map_monicFactorizationOfDegree_symm_apply {k : ℕ}
     (p : {p : K[X] // p.Monic ∧ p.natDegree = k}) :
     ((monicFactorizationOfDegree K k).symm p).val.map Subtype.val = normalizedFactors p.val := by
-  exact map_monicFactorization_symm_apply K ⟨p.val, p.property.1⟩
+  rw [← normalizedFactors_prod_monicIrreducibles, ← coe_monicFactorizationOfDegree_apply,
+    Equiv.apply_symm_apply]
 
 /-- Over a field with `q` elements there are `q ^ k` multisets of monic irreducible polynomials of
-total degree `k`. If `K` is infinite, both sides are `0` for `k ≠ 0` and `1` for `k = 0`. -/
+total degree `k`. Over an infinite field both sides are `0` for `k ≠ 0` and `1` for `k = 0`. -/
 theorem natCard_multiset_monicIrreducible (k : ℕ) :
     Nat.card {s : Multiset (MonicIrreducible K) // (s.map fun p ↦ p.val.natDegree).sum = k} =
       Nat.card K ^ k := by
@@ -290,6 +284,16 @@ theorem coe_finsuppMonicFactorization_apply (s : MonicIrreducible K →₀ ℕ) 
     (finsuppMonicFactorization K s).val = s.prod (fun q n ↦ q.val ^ n) := by
   rw [coe_finsuppMonicFactorization_apply_multiset, Finsupp.prod_map_toMultiset]
 
+/-- The product associated to finite multiplicities has degree given by their weighted sum. -/
+@[simp]
+theorem natDegree_finsuppMonicFactorization (s : MonicIrreducible K →₀ ℕ) :
+    (s.prod fun q n ↦ q.val ^ n).natDegree = s.sum (fun p n ↦ p.val.natDegree * n) := by
+  classical
+  rw [← coe_finsuppMonicFactorization_apply, coe_finsuppMonicFactorization_apply_multiset,
+    natDegree_monicFactorization]
+  simp only [Finsupp.sum_map_toMultiset, nsmul_eq_mul, Finsupp.sum]
+  exact Finset.sum_congr rfl fun _ _ ↦ Nat.mul_comm _ _
+
 private theorem toMultiset_finsuppMonicFactorization_symm_apply
     (p : {p : K[X] // p.Monic}) :
     Finsupp.toMultiset ((finsuppMonicFactorization K).symm p) =
@@ -298,24 +302,33 @@ private theorem toMultiset_finsuppMonicFactorization_symm_apply
   rw [finsuppMonicFactorization, Equiv.symm_trans_apply]
   exact Finsupp.orderIsoMultiset.apply_symm_apply _
 
+open Classical in
 /-- Inverse factorization gives the count of a monic irreducible among the normalized factors. -/
 @[simp]
-theorem finsuppMonicFactorization_symm_apply [NormalizationMonoid K] [DecidableEq K[X]]
-    (p : {p : K[X] // p.Monic}) (q : MonicIrreducible K) :
+theorem finsuppMonicFactorization_symm_apply [DecidableEq K[X]] (p : {p : K[X] // p.Monic})
+    (q : MonicIrreducible K) :
     (finsuppMonicFactorization K).symm p q = (normalizedFactors p.val).count q.val := by
-  classical
   rw [← Finsupp.count_toMultiset ((finsuppMonicFactorization K).symm p) q,
     toMultiset_finsuppMonicFactorization_symm_apply,
     ← Multiset.count_map_eq_count' Subtype.val _ Subtype.val_injective,
     map_monicFactorization_symm_apply]
 
-variable {K}
+end MonicFactors
+
+section FinsuppProdPow
+
+/-- A product of powers of monic irreducible polynomials is monic. -/
+theorem _root_.Finsupp.monic_prod_pow {R : Type*} [CommSemiring R] (s : MonicIrreducible R →₀ ℕ) :
+    (s.prod fun g n ↦ g.val ^ n).Monic :=
+  monic_prod_of_monic _ _ fun g _ ↦ g.property.1.pow _
+
+variable {R : Type*} [CommRing R] [IsDomain R] [UniqueFactorizationMonoid R[X]]
 
 /-- The multiplicity of a monic irreducible polynomial `f` in the product `∏_g g ^ s(g)` of powers
 of monic irreducible polynomials is the exponent `s(f)`. -/
 @[simp]
-theorem _root_.Finsupp.multiplicity_prod_pow (s : MonicIrreducible K →₀ ℕ)
-    (f : MonicIrreducible K) :
+theorem _root_.Finsupp.multiplicity_prod_pow (s : MonicIrreducible R →₀ ℕ)
+    (f : MonicIrreducible R) :
     multiplicity f.val (s.prod fun g n ↦ g.val ^ n) = s f := by
   classical
   rw [Finsupp.prod_of_support_subset s (Finset.subset_insert f s.support) _ fun _ _ ↦ pow_zero _]
@@ -326,7 +339,7 @@ theorem _root_.Finsupp.multiplicity_prod_pow (s : MonicIrreducible K →₀ ℕ)
 /-- A product `∏_g g ^ s(g)` of powers of monic irreducible polynomials divides `∏_g g ^ t(g)`
 exactly when `s ≤ t`. -/
 @[simp]
-theorem finsupp_prod_pow_dvd_iff {s t : MonicIrreducible K →₀ ℕ} :
+theorem finsupp_prod_pow_dvd_iff {s t : MonicIrreducible R →₀ ℕ} :
     (s.prod fun g n ↦ g.val ^ n) ∣ (t.prod fun g n ↦ g.val ^ n) ↔ s ≤ t := by
   constructor
   · intro h f
@@ -340,18 +353,23 @@ theorem finsupp_prod_pow_dvd_iff {s t : MonicIrreducible K →₀ ℕ} :
 /-- A product `∏_g g ^ s(g)` of powers of monic irreducible polynomials determines the
 exponents. -/
 theorem finsupp_prod_pow_injective :
-    Function.Injective fun s : MonicIrreducible K →₀ ℕ ↦ s.prod fun g n ↦ g.val ^ n :=
+    Function.Injective fun s : MonicIrreducible R →₀ ℕ ↦ s.prod fun g n ↦ g.val ^ n :=
   fun _ _ h ↦ le_antisymm (finsupp_prod_pow_dvd_iff.mp h.dvd)
     (finsupp_prod_pow_dvd_iff.mp h.symm.dvd)
 
 /-- Every monic polynomial is a product `∏_g g ^ s(g)` of powers of monic irreducible
 polynomials. -/
-theorem _root_.Polynomial.Monic.exists_finsupp_prod_pow_eq {p : K[X]} (hp : p.Monic) :
-    ∃ s : MonicIrreducible K →₀ ℕ, (s.prod fun g n ↦ g.val ^ n) = p :=
-  ⟨(finsuppMonicFactorization K).symm ⟨p, hp⟩, by
-    rw [← coe_finsuppMonicFactorization_apply, Equiv.apply_symm_apply]⟩
+theorem _root_.Polynomial.Monic.exists_finsupp_prod_pow_eq {p : R[X]} (hp : p.Monic) :
+    ∃ s : MonicIrreducible R →₀ ℕ, (s.prod fun g n ↦ g.val ^ n) = p := by
+  classical
+  let : NormalizationMonoid R := Classical.choice inferInstance
+  lift normalizedFactors p to Multiset (MonicIrreducible R) using fun q hq ↦
+    ⟨hp.monic_of_mem_normalizedFactors hq, irreducible_of_normalized_factor q hq⟩ with m hm
+  refine ⟨Multiset.toFinsupp m, eq_of_monic_of_associated (Finsupp.monic_prod_pow _) hp ?_⟩
+  rw [← Finsupp.prod_map_toMultiset, Multiset.toFinsupp_toMultiset, hm]
+  exact prod_normalizedFactors hp.ne_zero
 
-end MonicFactors
+end FinsuppProdPow
 
 variable {F : Type*} [Field F] [Finite F] [DecidableEq F]
 
