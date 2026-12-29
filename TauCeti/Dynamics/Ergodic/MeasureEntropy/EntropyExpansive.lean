@@ -72,22 +72,23 @@ variable {X κ : Type*} [PseudoMetricSpace X] [CompactSpace X] [MeasurableSpace 
 
 omit [Countable κ] in
 /-- The counting step: a label `ζ` whose `Sum.inl` values are separated by an entourage has, under
-the iterate `T^[k]`, conditional entropy at most `C + n * (k * B + log 2)` given the itinerary of
-`a`, if the atoms of `a` have diameter at most `ε` and `B` exceeds the entropies of the sets
-tracking an orbit. -/
+the iterate `T^[k]`, conditional entropy at most `C + n * (k * B + log 2)`, `C` finite, given the
+itinerary of `a`, if the atoms of `a` have diameter at most `ε` and `B` exceeds the entropies of the
+sets tracking an orbit. -/
 private theorem exists_forall_conditionalPartitionEntropy_le [IsProbabilityMeasure μ]
     (hT : Continuous T) (ha : Measurable a) (hsmall : ∀ x y, a x = a y → dist x y ≤ ε)
     (hε : 0 ≤ ε) {B : ℝ} (hB₀ : 0 ≤ B) (hB : ∀ x, coverEntropy T (localStableSet T x ε) < B)
     {ι : Type*} [MeasurableSpace ι] [MeasurableSingletonClass ι] {ζ : X → ι ⊕ Unit}
     (hζ : Measurable ζ) {U : SetRel X X} (hU : U ∈ 𝓤 X) (hsep : IsInlSeparated ζ U) {k : ℕ}
     (hk : 0 < k) :
-    ∃ C : ℝ, ∀ n : ℕ, conditionalPartitionEntropy μ (iteratedPartitionLabel T^[k] ζ n)
+    ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ n : ℕ, conditionalPartitionEntropy μ (iteratedPartitionLabel T^[k] ζ n)
       (iteratedPartitionLabel T^[k] (iteratedPartitionLabel T a k) n) ≤
-        ENNReal.ofReal (C + n * (k * B + Real.log 2)) := by
+        C + n * ENNReal.ofReal (k * B + Real.log 2) := by
   obtain ⟨r, hr, hrU⟩ := Metric.mem_uniformity_dist.1 hU
   obtain ⟨C, hC₀, hC⟩ := exists_forall_coverMincard_le_mul_exp_pow hT hε hB hr
   have hC₁ : (1 : ℝ) ≤ C := by exact_mod_cast hC₀
-  refine ⟨Real.log C, fun n ↦ ?_⟩
+  refine ⟨ENNReal.ofReal (Real.log C), ENNReal.ofReal_ne_top, fun n ↦ ?_⟩
+  rw [← ENNReal.ofReal_natCast n, ← ENNReal.ofReal_mul n.cast_nonneg]
   have hTk := hT.measurable.iterate k
   set R : ℝ := C * Real.exp (n * k * B)
   have hR : 1 ≤ R := one_le_mul_of_one_le_of_one_le hC₁ (Real.one_le_exp (by positivity))
@@ -97,7 +98,7 @@ private theorem exists_forall_conditionalPartitionEntropy_le [IsProbabilityMeasu
   refine (conditionalPartitionEntropy_le_ofReal_log_card (N := ⌊R⌋₊ * 2 ^ n) prob_le_one
     (measurable_iteratedPartitionLabel hTk hζ n) (measurable_iteratedPartitionLabel hTk
       (measurable_iteratedPartitionLabel hT.measurable ha k) n) fun j ↦ ?_).trans
-    (ENNReal.ofReal_le_ofReal ?_)
+    ((ENNReal.ofReal_le_ofReal ?_).trans ENNReal.ofReal_add_le)
   · -- the points with the itinerary `j` follow the orbit of any one of them, `x`
     by_cases hj : ∃ x, iteratedPartitionLabel T^[k] (iteratedPartitionLabel T a k) n x = j
     swap
@@ -148,8 +149,8 @@ private theorem partitionEntropyRate_le_add_ofReal [IsProbabilityMeasure μ]
       exists_isOpen_entourage_isInlSeparated_restrictLabel (μ := μ) hbk (δ := (L + 1)⁻¹)
         (ENNReal.inv_ne_zero.2 (by finiteness))
     have hζ := measurable_restrictLabel hbk hS
-    obtain ⟨C, hC⟩ := exists_forall_conditionalPartitionEntropy_le (μ := μ) hTc ha hsmall hε hB₀ hB
-      hζ hU hsep hk
+    obtain ⟨C, hC₀, hC⟩ := exists_forall_conditionalPartitionEntropy_le (μ := μ) hTc ha hsmall hε
+      hB₀ hB hζ hU hsep hk
     have hcost : conditionalPartitionEntropy μ (iteratedPartitionLabel T b k)
         (restrictLabel (iteratedPartitionLabel T b k) S) ≤ 1 := by
       refine (conditionalPartitionEntropy_restrictLabel_le hbk hS).trans ?_
@@ -164,7 +165,7 @@ private theorem partitionEntropyRate_le_add_ofReal [IsProbabilityMeasure μ]
               ENNReal.ofReal (k * B + Real.log 2) + 1 :=
             (partitionEntropyRate_le_add_conditionalPartitionEntropy (hT.iterate k) hbk hζ).trans
               (add_le_add (partitionEntropyRate_le_add_of_forall_conditionalPartitionEntropy_le
-                (hT.iterate k) hζ hak hC) hcost)
+                (hT.iterate k) hζ hak hC₀ hC) hcost)
         _ = _ := by
             rw [partitionEntropyRate_iterate_iteratedPartitionLabel hT ha, add_assoc, mul_add,
               ← ENNReal.ofReal_one, ← ENNReal.ofReal_add (by positivity) one_pos.le,

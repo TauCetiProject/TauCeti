@@ -28,9 +28,10 @@ carry no entropy. So all time-`t` maps are entropy-expansive at a common scale f
 entropy-expansive maps then give:
 
 * `TauCeti.IsExpansiveFlow.coverEntropy_lt_top`: the time maps have finite topological entropy.
-* `TauCeti.IsExpansiveFlow.exists_measureEntropy_eq_partitionEntropyRate`: finite partitions which
-  are small for the dynamical distance compute the entropy of every invariant probability of a time
-  map. For the time-one map the distance is `Flow.dynamicalDistance g 1`.
+* `TauCeti.IsExpansiveFlow.exists_measureEntropy_eq_partitionEntropyRate`: countable partitions
+  of finite entropy, in particular finite partitions, which are small for the dynamical distance
+  compute the entropy of every invariant probability of a time map. For the time-one map the
+  distance is `Flow.dynamicalDistance g 1`.
 * `TauCeti.IsExpansiveFlow.upperSemicontinuousOn_measureEntropy`: the entropy map of a time map is
   upper semicontinuous on its invariant probabilities, and so, by
   `TauCeti.IsExpansiveFlow.upperSemicontinuousOn_measureEntropy_flowInvariantProbabilities`, on
@@ -46,6 +47,7 @@ entropy-expansive maps then give:
 public section
 
 open Dynamics Flow MeasureTheory Set TauCeti
+open scoped ENNReal
 
 namespace Flow
 
@@ -118,19 +120,21 @@ theorem coverEntropy_lt_top (h : IsExpansiveFlow g) (t : ℝ) : coverEntropy (g 
 variable [MeasurableSpace X] [BorelSpace X]
 
 /-- **Small partitions compute the entropy of the time maps of an expansive flow.** For an expansive
-flow on a compact space there is `ε > 0` such that, for every `t`, every finite measurable label
-whose atoms have diameter at most `ε` for the dynamical distance over the horizon `|t|` computes the
-entropy of every invariant probability of the time-`t` map. -/
+flow on a compact space there is `ε > 0` such that, for every `t` and every invariant probability of
+the time-`t` map, every countable measurable label of finite entropy whose atoms have diameter at
+most `ε` for the dynamical distance over the horizon `|t|` computes the entropy. A finite label has
+finite entropy, by `TauCeti.countablePartitionEntropy_ne_top`. -/
 theorem exists_measureEntropy_eq_partitionEntropyRate (h : IsExpansiveFlow g) :
     ∃ ε > 0, ∀ (t : ℝ) (μ : Measure X) [IsZeroOrProbabilityMeasure μ], MeasurePreserving (g t) μ μ →
-      ∀ {κ : Type*} [Finite κ] [MeasurableSpace κ] [MeasurableSingletonClass κ] (a : X → κ),
-        Measurable a → (∀ x y, a x = a y → g.dynamicalDistance |t| x y ≤ ε) →
+      ∀ {κ : Type*} [Countable κ] [MeasurableSpace κ] [MeasurableSingletonClass κ] (a : X → κ),
+        Measurable a → countablePartitionEntropy μ a ≠ ∞ →
+        (∀ x y, a x = a y → g.dynamicalDistance |t| x y ≤ ε) →
           measureEntropy μ (g t) = partitionEntropyRate μ (g t) a := by
   obtain ⟨ε, hε, hexp⟩ := h.exists_isEntropyExpansive
-  refine ⟨ε, hε, fun t μ _ hμ κ _ _ _ a ha hsmall ↦ ?_⟩
+  refine ⟨ε, hε, fun t μ _ hμ κ _ _ _ a ha hfin hsmall ↦ ?_⟩
   have hdist := g.dist_dynamicalPseudoMetricSpace t
   let := g.dynamicalPseudoMetricSpace t
-  exact (hexp t).measureEntropy_eq_partitionEntropyRate_of_finite hμ (g.continuous_toFun t) ha
+  exact (hexp t).measureEntropy_eq_partitionEntropyRate hμ (g.continuous_toFun t) ha hfin
     fun x y hxy ↦ (hdist x y).trans_le (hsmall x y hxy)
 
 /-- **The entropy map of a time map of an expansive flow is upper semicontinuous.** For an expansive
