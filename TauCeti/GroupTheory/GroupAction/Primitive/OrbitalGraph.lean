@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 public import Mathlib.GroupTheory.GroupAction.Primitive
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.GroupTheory.GroupAction.Primitive.Basic
@@ -35,6 +36,8 @@ endpoint of an edge.
   primitive action is connected.
 * `MulAction.connected_orbitalGraph`: the orbital graph of a pair of distinct points under a
   primitive action is connected.
+* `MulAction.isMultiplyPretransitive_two_of_orbitalGraph_eq_top`: an action with a complete orbital
+  graph, the two points of whose pair are exchanged by a group element, is doubly transitive.
 
 ## References
 
@@ -75,8 +78,8 @@ theorem preconnected_of_isPreprimitive [IsPreprimitive G V]
   obtain ⟨a, b, hab⟩ := ne_bot_iff_exists_adj.1 hΓ
   obtain h | h := (isBlock_setOf_reachable hact a).subsingleton_or_eq_univ
   · exact absurd (h (Reachable.refl a) hab.reachable) hab.ne
-  · have ha (c : V) : Γ.Reachable a c := Set.eq_univ_iff_forall.1 h c
-    exact fun c d ↦ (ha c).symm.trans (ha d)
+  · exact ((connected_iff_exists_forall_reachable Γ).2
+      ⟨a, Set.eq_univ_iff_forall.1 h⟩).preconnected
 
 end SimpleGraph
 
@@ -130,6 +133,14 @@ theorem orbitalGraph_adj_smul_smul (g : G) :
     (orbitalGraph G x y).Adj (g • a) (g • b) ↔ (orbitalGraph G x y).Adj a b := by
   simp only [orbitalGraph_adj, exists_smul_eq_smul_and_smul_eq_smul, ne_eq, smul_left_cancel_iff]
 
+/-- The orbital graph depends only on the orbital of the pair `(x, y)`: translating the pair by a
+group element does not change it. -/
+@[simp]
+theorem orbitalGraph_smul_smul (g : G) (x y : V) :
+    orbitalGraph G (g • x) (g • y) = orbitalGraph G x y := by
+  ext a b
+  simp only [orbitalGraph_adj, exists_smul_smul_eq_and_smul_smul_eq]
+
 /-- **Primitive orbital connectivity.** The orbital graph of a pair of distinct points under a
 primitive action is connected. -/
 theorem connected_orbitalGraph [IsPreprimitive G V] (hxy : x ≠ y) :
@@ -138,5 +149,20 @@ theorem connected_orbitalGraph [IsPreprimitive G V] (hxy : x ≠ y) :
   ⟨SimpleGraph.preconnected_of_isPreprimitive (G := G)
     (fun g _ _ ↦ (orbitalGraph_adj_smul_smul g).2)
     (SimpleGraph.ne_bot_iff_exists_adj.2 ⟨x, y, orbitalGraph_adj_self G hxy⟩)⟩
+
+/-- If the orbital graph of `(x, y)` is complete and some group element exchanges `x` and `y`, then
+the action is doubly transitive: the orbit of `(x, y)` contains every pair of distinct points. -/
+theorem isMultiplyPretransitive_two_of_orbitalGraph_eq_top (htop : orbitalGraph G x y = ⊤)
+    (hswap : ∃ g : G, g • x = y ∧ g • y = x) : IsMultiplyPretransitive G V 2 := by
+  obtain ⟨s, hsx, hsy⟩ := hswap
+  have hall {a b : V} (hab : a ≠ b) : ∃ g : G, g • x = a ∧ g • y = b := by
+    obtain ⟨-, h | ⟨g, hb, ha⟩⟩ :=
+      orbitalGraph_adj.1 (htop ▸ hab : (orbitalGraph G x y).Adj a b)
+    · exact h
+    · exact ⟨g * s, by rw [mul_smul, hsx, ha], by rw [mul_smul, hsy, hb]⟩
+  refine is_two_pretransitive_iff.2 fun {a b c d} hab hcd ↦ ?_
+  obtain ⟨g, rfl, rfl⟩ := hall hab
+  obtain ⟨k, rfl, rfl⟩ := hall hcd
+  exact ⟨k * g⁻¹, by simp [mul_smul], by simp [mul_smul]⟩
 
 end MulAction

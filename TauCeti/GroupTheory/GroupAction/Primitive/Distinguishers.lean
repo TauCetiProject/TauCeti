@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 public import TauCeti.GroupTheory.GroupAction.Primitive.OrbitalGraph
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Degree
 import TauCeti.Combinatorics.SimpleGraph.Metric
 import TauCeti.Combinatorics.SimpleGraph.MooreBound
@@ -151,9 +152,7 @@ from `y`. -/
 theorem smul_mem_orbitalDistinguishers_smul (g : G) :
     g • z ∈ orbitalDistinguishers G (g • x) (g • y) ↔ z ∈ orbitalDistinguishers G x y := by
   rw [← not_iff_not, notMem_orbitalDistinguishers, notMem_orbitalDistinguishers,
-    exists_smul_eq_smul_and_smul_eq_smul]
-  conv_rhs => rw [(Group.mulRight_bijective g).surjective.exists]
-  simp only [mul_smul]
+    exists_smul_eq_smul_and_smul_eq_smul, exists_smul_smul_eq_and_smul_smul_eq]
 
 /-- The number of points distinguishing `x` from `y` depends only on the orbit of the pair. -/
 @[simp]
@@ -305,44 +304,30 @@ private theorem card_le_sq_of_orbitalGraph_ne_top [IsPreprimitive G α]
       exact (orbitalGraph_adj_of_ne hzx).2 (.inl ⟨g, mem_stabilizer_iff.1 hg, rfl⟩)
   nlinarith
 
-omit [Fintype α] in
-/-- If the orbital graph of `(z, x)` is complete and some group element exchanges `z` and `x`, then
-the action is doubly transitive: the orbit of `(z, x)` contains every pair of distinct points. -/
-private theorem isMultiplyPretransitive_two_of_orbitalGraph_eq_top (hzx : z ≠ x)
-    (htop : orbitalGraph G z x = ⊤) (hswap : ∃ g : G, g • z = x ∧ g • x = z) :
-    IsMultiplyPretransitive G α 2 := by
-  obtain ⟨s, hsz, hsx⟩ := hswap
-  have hall {a b : α} (hab : a ≠ b) : ∃ g : G, g • z = a ∧ g • x = b := by
-    obtain h | ⟨g, hb, ha⟩ :=
-      (orbitalGraph_adj_of_ne hzx).1 (htop ▸ hab : (orbitalGraph G z x).Adj a b)
-    · exact h
-    · exact ⟨g * s, by rw [mul_smul, hsz, ha], by rw [mul_smul, hsx, hb]⟩
-  refine is_two_pretransitive_iff.2 fun {a b c d} hab hcd ↦ ?_
-  obtain ⟨g, rfl, rfl⟩ := hall hab
-  obtain ⟨k, rfl, rfl⟩ := hall hcd
-  exact ⟨k * g⁻¹, by simp [mul_smul], by simp [mul_smul]⟩
-
 /-- If the orbital graph of `(z, x)` is complete and the action is not doubly transitive, then the
 points outside the orbit of `x` under the stabilizer of `z` are at least `√n` in number: that orbit
 has `(n - 1) / 2` points. -/
 private theorem card_le_sq_of_orbitalGraph_eq_top [IsPretransitive G α]
     [DecidablePred (· ∈ orbit (stabilizer G z) x)]
-    (h2 : ¬IsMultiplyPretransitive G α 2) (hzx : z ≠ x) (htop : orbitalGraph G z x = ⊤) :
+    (h2 : ¬IsMultiplyPretransitive G α 2) (htop : orbitalGraph G z x = ⊤) :
     Fintype.card α ≤ #{b | b ∉ orbit (stabilizer G z) x} ^ 2 := by
   classical
+  have hzx : z ≠ x := by
+    rintro rfl
+    exact h2 (isMultiplyPretransitive_two_of_orbitalGraph_eq_top htop ⟨1, by simp, by simp⟩)
   let r (a b : α) : Prop := ∃ g : G, g • z = a ∧ g • x = b
   have hor {a b : α} (hab : a ≠ b) : r a b ∨ r b a :=
     (orbitalGraph_adj_of_ne hzx).1 (htop ▸ hab : (orbitalGraph G z x).Adj a b)
   -- The orbital is not symmetric, as the action is not doubly transitive.
   have hasymm {a b : α} (hab : r a b) (hba : r b a) : False := by
     obtain ⟨g, rfl, rfl⟩ := hab
-    exact h2 (isMultiplyPretransitive_two_of_orbitalGraph_eq_top hzx htop
+    exact h2 (isMultiplyPretransitive_two_of_orbitalGraph_eq_top htop
       ((exists_smul_eq_smul_and_smul_eq_smul g).1 hba))
   have horbit (b : α) : b ∈ orbit (stabilizer G z) x ↔ r z b :=
     ⟨fun ⟨g, hg⟩ ↦ ⟨g, g.property, hg⟩, fun ⟨g, hz, hx⟩ ↦ ⟨⟨g, hz⟩, hx⟩⟩
   have hdeg : #{b | r z b} = #{a | r a z} := by
     rw [← Set.ncard_coe_finset, ← Set.ncard_coe_finset, coe_filter_univ, coe_filter_univ,
-      ncard_setOf_exists_smul_eq_and_smul_eq z x z]
+      ncard_setOf_exists_smul_eq_and_smul_eq z x z, ncard_orbit_stabilizer_comm]
     simp_rw [← horbit]
     rw [Set.ofPred_mem_eq]
   simp only [horbit]
@@ -368,7 +353,7 @@ theorem card_le_sq_card_filter_notMem_orbit_stabilizer [IsPreprimitive G α]
     Fintype.card α ≤ #{b | b ∉ orbit (stabilizer G z) x} ^ 2 := by
   classical
   by_cases htop : orbitalGraph G z x = ⊤
-  · exact card_le_sq_of_orbitalGraph_eq_top h2 hzx htop
+  · exact card_le_sq_of_orbitalGraph_eq_top h2 htop
   · exact card_le_sq_of_orbitalGraph_ne_top hzx htop
 
 end Suborbit
@@ -423,17 +408,13 @@ private theorem card_le_degree_mul_add_one (hxy : x ≠ y) (a : α)
     simp only [mem_biUnion, SimpleGraph.mem_neighborFinset, not_exists, not_and,
       mem_orbitalDistinguishers_iff_notMem_orbit, not_not] at h
     -- Otherwise the orbit of `a` under the stabilizer of `w` is closed under adjacency.
-    have hclosed (c : α) (hc : (orbitalGraph G x y).Reachable a c) :
-        c ∈ orbit (stabilizer G w) a := by
-      rw [SimpleGraph.reachable_iff_reflTransGen] at hc
-      induction hc with
-      | refl => exact mem_orbit_self a
-      | @tail c e _ hce ih =>
-        obtain ⟨g, rfl⟩ := ih
-        have hae : (orbitalGraph G x y).Adj a ((g : G)⁻¹ • e) := by
-          simpa [Subgroup.smul_def] using (orbitalGraph_adj_smul_smul (g : G)⁻¹).2 hce
-        simpa [Subgroup.smul_def] using mem_orbit_of_mem_orbit g (h _ hae)
-    obtain ⟨g, hg⟩ := hclosed w ((connected_orbitalGraph hxy).preconnected a w)
+    obtain ⟨g, hg⟩ : w ∈ orbit (stabilizer G w) a := by
+      refine ((connected_orbitalGraph (G := G) hxy).preconnected a w).imp_of_adj
+        (p := (· ∈ orbit (stabilizer G w) a)) ?_ (mem_orbit_self a)
+      rintro _ e hce ⟨g, rfl⟩
+      have hae : (orbitalGraph G x y).Adj a ((g : G)⁻¹ • e) := by
+        simpa [Subgroup.smul_def] using (orbitalGraph_adj_smul_smul (g : G)⁻¹).2 hce
+      simpa [Subgroup.smul_def] using mem_orbit_of_mem_orbit g (h _ hae)
     exact ne_of_mem_erase hw (smul_left_cancel g ((mem_stabilizer_iff.1 g.property).trans hg.symm))
   have := (card_le_card hcover).trans (card_biUnion_le_card_mul _ _ _ fun c hc ↦
     (card_orbitalDistinguishers_eq_of_adj ((SimpleGraph.mem_neighborFinset _ _ _).1 hc)).le)
