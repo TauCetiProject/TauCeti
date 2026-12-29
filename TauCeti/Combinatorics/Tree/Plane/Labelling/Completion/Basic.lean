@@ -11,6 +11,8 @@ public import TauCeti.Combinatorics.Tree.Plane.Labelling.AncestralWalk
 public import TauCeti.Combinatorics.Tree.Plane.Labelling.Positive
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fintype.BigOperators
+import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Order.Interval.Finset.Fin
 
 /-!
 # Completions of a revealed part of the depth-first walk around a labelled plane tree
@@ -129,13 +131,6 @@ private theorem isChain_concatWalk (hW : ∀ j, |W (j + 1) - W j| ≤ 1)
         refine isAncestralStep_def.2 (.inr ⟨(List.range h).map W, _, _, hW h, ?_, ?_⟩) <;>
           simp [List.range_succ]
 
-private theorem sum_Ioi_castSucc (f : Fin (h + 1) → ℕ) (j : Fin h) :
-    ∑ l ∈ Ioi j.castSucc, f l = f (Fin.last h) + ∑ l ∈ Ioi j, f l.castSucc := by
-  simp [← filter_lt_eq_Ioi, sum_filter, Fin.sum_univ_castSucc, add_comm]
-
-private theorem sum_Ioi_last (f : Fin (h + 1) → ℕ) : ∑ l ∈ Ioi (Fin.last h), f l = 0 := by
-  rw [← Fin.top_eq_last, Ioi_top, sum_empty]
-
 /-- The state of the concatenated walk at the time `t` of the walk around `z j`. -/
 private theorem getElem?_concatWalk (z : Fin h → Σ m, LabelledTree m) (j : Fin h) {t : ℕ}
     (ht : t ≤ 2 * (z j).1) :
@@ -148,11 +143,11 @@ private theorem getElem?_concatWalk (z : Fin h → Σ m, LabelledTree m) (j : Fi
     induction j using Fin.lastCases with
     | last =>
       have ht' : t < (z (Fin.last h)).2.ancestralWalk.length := by simpa using Nat.lt_succ_of_le ht
-      rw [concatWalk, sum_Ioi_last, zero_add, List.getElem?_append_left (by
+      rw [concatWalk, Fin.Ioi_last, sum_empty, zero_add, List.getElem?_append_left (by
         simpa using ht'), List.getElem?_map, List.getElem?_eq_getElem (by simpa using ht')]
       simp
     | cast j =>
-      rw [concatWalk, sum_Ioi_castSucc, add_assoc, List.getElem?_append_right (by simp),
+      rw [concatWalk, Fin.sum_Ioi_castSucc, add_assoc, List.getElem?_append_right (by simp),
         List.length_map, length_ancestralWalk, Nat.add_sub_cancel_left]
       exact ih (fun j ↦ z j.castSucc) j ht
 
@@ -164,10 +159,10 @@ private theorem exists_eq_sum_Ioi_add (m : Fin h → ℕ) {s : ℕ} (hs : s < �
   | succ h ih =>
     rw [Fin.sum_univ_castSucc] at hs
     rcases le_or_gt s (2 * m (Fin.last h)) with hs' | hs'
-    · exact ⟨Fin.last h, s, hs', by rw [sum_Ioi_last, zero_add]⟩
+    · exact ⟨Fin.last h, s, hs', by simp⟩
     · obtain ⟨j, t, ht, hj⟩ := ih (fun j ↦ m j.castSucc) (s := s - (2 * m (Fin.last h) + 1))
         (by omega)
-      exact ⟨j.castSucc, t, ht, by rw [sum_Ioi_castSucc]; omega⟩
+      exact ⟨j.castSucc, t, ht, by rw [Fin.sum_Ioi_castSucc]; omega⟩
 
 /-- The concatenated walk determines the trees. -/
 private theorem concatWalk_injective : Function.Injective (concatWalk W h) := by
@@ -243,21 +238,21 @@ private theorem exploresAfter_iff {y : LabelledTree n} {z : Fin (h + 1) → Σ m
           ∑ l ∈ Ioi j, (2 * (z l).1 + 1) + t]? =
         some (j + ((z j).2.visit t).1 + 1, some (y.ancestorLabel k j + ((z j).2.visit t).2)) := by
     rw [List.getElem?_map, getElem?_concatWalk z j ht]
-    simp [List.getLast?_append, length_ancestralWalk_getElem, getLast?_ancestralWalk_getElem,
+    simp [List.getLast?_append, length_getElem_ancestralWalk, getLast?_getElem_ancestralWalk,
       add_assoc]
   have hvisit {s : ℕ} (hs : k + s < 2 * n + 1) :
       ((y.ancestralWalk.drop k).map fun s ↦ (s.length, s.getLast?))[s]? =
         some ((y.visit (k + s)).1 + 1, some (y.visit (k + s)).2) := by
     rw [List.getElem?_map, List.getElem?_drop, List.getElem?_eq_getElem (by simpa using hs)]
-    simp [length_ancestralWalk_getElem, getLast?_ancestralWalk_getElem]
+    simp [length_getElem_ancestralWalk, getLast?_getElem_ancestralWalk]
   refine ⟨fun hy ↦ ?_, fun ⟨_, _, hL⟩ ↦ ?_⟩
   · have hadd := hy.add_eq
     have hh : (y.visit k).1 = h := by
-      simpa [sum_Ioi_last] using congrArg Prod.fst (hy.visit_eq (Fin.last h) 0 (Nat.zero_le _))
+      simpa using congrArg Prod.fst (hy.visit_eq (Fin.last h) 0 (Nat.zero_le _))
     refine ⟨by omega, hh, eq_of_isChain_of_map_eq (y.isChain_ancestralWalk.drop _)
       (isChain_concatWalk (y.abs_ancestorLabel_add_one_sub_le_one k) z) ?_ ?_⟩
     · rw [head?_concatWalk, List.head?_drop, List.getElem?_eq_getElem (by simp; omega),
-        ancestralWalk_getElem, hh]
+        getElem_ancestralWalk, hh]
     · refine List.ext_getElem? fun s ↦ ?_
       rcases lt_or_ge s (∑ j, (2 * (z j).1 + 1)) with hs | hs
       · obtain ⟨j, t, ht, rfl⟩ := exists_eq_sum_Ioi_add (fun j ↦ (z j).1) hs
@@ -330,7 +325,7 @@ theorem existsUnique_exploresAfter (y : LabelledTree n) (hk : k ≤ 2 * n) (hh :
   have hk' : k < y.ancestralWalk.length := by simpa using Nat.lt_succ_of_le hk
   obtain ⟨z, hz⟩ := exists_eq_concatWalk (W := y.ancestorLabel k) (h := h)
     (y.isChain_ancestralWalk.drop k)
-    (by rw [List.head?_drop, List.getElem?_eq_getElem hk', ancestralWalk_getElem, hh])
+    (by rw [List.head?_drop, List.getElem?_eq_getElem hk', getElem_ancestralWalk, hh])
     (by rw [List.getLast?_drop, ite_eq_right (by omega), getLast?_ancestralWalk,
       ancestorLabel_zero])
   have hy : y.ExploresAfter k z := exploresAfter_iff.2 ⟨hk, hh, hz⟩
@@ -357,7 +352,7 @@ theorem existsUnique_mem_visitAtom_exploresAfter (x : LabelledTree n)
   -- The concatenated walk starts at the state of the walk around `x` at the time `k`.
   obtain ⟨C, hC⟩ := List.head?_eq_some_iff.1 (head?_concatWalk (W := x.ancestorLabel k) z)
   have hxk : x.ancestralWalk[k] = (List.range (h + 1)).map (x.ancestorLabel k) := by
-    rw [ancestralWalk_getElem, hh]
+    rw [getElem_ancestralWalk, hh]
   rw [← hxk] at hC
   have hlen := congrArg List.length hC
   rw [length_concatWalk, List.length_cons] at hlen

@@ -86,29 +86,23 @@ private theorem getElem_ancestralWalk_mirror (x : LabelledTree n) {k : ℕ} (hk 
 
 /-- The vertex visited at the time `k` around the mirror image has the depth and the label of the
 vertex visited at the time `2 * n - k` around the tree. -/
-theorem visit_mirror (x : LabelledTree n) (k : ℕ) : x.mirror.visit k = x.visit (2 * n - k) := by
+@[simp] theorem visit_mirror (x : LabelledTree n) (k : ℕ) :
+    x.mirror.visit k = x.visit (2 * n - k) := by
   rcases le_or_gt k (2 * n) with hk | hk
-  · have h := getElem_ancestralWalk_mirror x hk
-    refine Prod.ext ?_ ?_
-    · simpa only [length_ancestralWalk_getElem, Nat.add_right_cancel_iff] using
-        congrArg List.length h
-    · simpa only [getLast?_ancestralWalk_getElem, Option.some_inj] using congrArg List.getLast? h
+  · exact visit_eq_of_getElem_ancestralWalk_eq (getElem_ancestralWalk_mirror x hk)
   · rw [visit_of_le _ hk.le, Nat.sub_eq_zero_of_le hk.le, visit_zero]
 
 /-- The ancestral labels at the time `k` around the mirror image are those at the time `2 * n - k`
 around the tree. -/
-theorem ancestorLabel_mirror (x : LabelledTree n) (k : ℕ) :
+@[simp] theorem ancestorLabel_mirror (x : LabelledTree n) (k : ℕ) :
     x.mirror.ancestorLabel k = x.ancestorLabel (2 * n - k) := by
-  funext j
-  rcases le_or_gt (x.visit (2 * n - k)).1 j with hj | hj
-  · rw [ancestorLabel_of_le x hj, ancestorLabel_of_le _ (by rwa [visit_mirror]), visit_mirror]
-  · have hk : k ≤ 2 * n := by
-      by_contra hk
-      rw [Nat.sub_eq_zero_of_le (by omega), visit_zero] at hj
-      exact Nat.not_lt_zero _ hj
-    have h := getElem_ancestralWalk_mirror x hk
-    rw [ancestralWalk_getElem, ancestralWalk_getElem, visit_mirror, List.map_inj_left] at h
-    exact h j (List.mem_range.2 (Nat.lt_succ_of_lt hj))
+  rcases le_or_gt k (2 * n) with hk | hk
+  · exact ancestorLabel_eq_of_getElem_ancestralWalk_eq (getElem_ancestralWalk_mirror x hk)
+  · -- Both walks are at the root.
+    have hx : (x.visit (2 * n - k)).1 = 0 := by simp [Nat.sub_eq_zero_of_le hk.le]
+    funext j
+    rw [ancestorLabel_of_le x (by omega), ancestorLabel_of_le _ (by rw [visit_mirror]; omega),
+      visit_mirror]
 
 /-- The underlying plane tree of the mirror image is the mirror image of the underlying tree. -/
 @[simp] theorem val_fst_mirror (x : LabelledTree n) : x.mirror.val.1 = x.val.1.mirror := by
@@ -124,11 +118,12 @@ theorem forall_mem_vertices_mirror_iff (x : LabelledTree n) (P : ℤ → Prop) :
       ∀ u ∈ x.val.1.vertices, P (x.val.2 u) := by
   rw [forall_mem_vertices_iff_forall_visit, forall_mem_vertices_iff_forall_visit]
   refine ⟨fun h k hk ↦ ?_, fun h k _ ↦ ?_⟩
-  · simpa [visit_mirror, Nat.sub_sub_self hk] using h (2 * n - k) (Nat.sub_le _ _)
-  · simpa [visit_mirror] using h (2 * n - k) (Nat.sub_le _ _)
+  · simpa [Nat.sub_sub_self hk] using h (2 * n - k) (Nat.sub_le _ _)
+  · simpa using h (2 * n - k) (Nat.sub_le _ _)
 
-/-- The mirror image has positive labels iff the tree has positive labels. -/
-theorem mirror_mem_positive_iff {x : LabelledTree n} :
+/-- The mirror image has positive labels iff the tree has positive labels. The high priority lets
+`simp` use this before `mem_positive_iff` unfolds the membership. -/
+@[simp high] theorem mirror_mem_positive_iff {x : LabelledTree n} :
     x.mirror ∈ positive n i ↔ x ∈ positive n i :=
   mem_positive_iff.trans <| (forall_mem_vertices_mirror_iff x (0 < (i : ℤ) + ·)).trans
     mem_positive_iff.symm

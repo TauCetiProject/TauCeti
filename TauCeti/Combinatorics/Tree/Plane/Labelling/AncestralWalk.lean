@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Tree.Plane.Labelling.Basic
 import Mathlib.Data.List.Infix
-import Mathlib.Tactic.Ring
 import TauCeti.Combinatorics.Tree.Plane.Labelling.FirstChild
 
 /-!
@@ -297,7 +296,7 @@ theorem ancestralWalk_def (x : LabelledTree n) :
 
 /-- At the time `k` the walk is at the sequence of the labels of the ancestors of the visited
 vertex, from the root to the vertex itself. -/
-theorem ancestralWalk_getElem (x : LabelledTree n) {k : ℕ} (hk : k < x.ancestralWalk.length) :
+theorem getElem_ancestralWalk (x : LabelledTree n) {k : ℕ} (hk : k < x.ancestralWalk.length) :
     x.ancestralWalk[k] = (List.range ((x.visit k).1 + 1)).map (x.ancestorLabel k) := by
   have hk' : k < x.val.1.contourAddresses.length := by simpa [ancestralWalk] using hk
   simp only [ancestralWalk, List.getElem_map, ← contourAddr_eq_getElem _ hk', visit_def]
@@ -306,22 +305,44 @@ theorem ancestralWalk_getElem (x : LabelledTree n) {k : ℕ} (hk : k < x.ancestr
 
 /-- The state of the walk at the time `k` has one more entry than the depth of the visited
 vertex. -/
-theorem length_ancestralWalk_getElem (x : LabelledTree n) {k : ℕ}
+theorem length_getElem_ancestralWalk (x : LabelledTree n) {k : ℕ}
     (hk : k < x.ancestralWalk.length) : x.ancestralWalk[k].length = (x.visit k).1 + 1 := by
-  rw [ancestralWalk_getElem]
+  rw [getElem_ancestralWalk]
   simp
 
 /-- The last entry of the state of the walk at the time `k` is the label of the visited vertex. -/
-theorem getLast?_ancestralWalk_getElem (x : LabelledTree n) {k : ℕ}
+theorem getLast?_getElem_ancestralWalk (x : LabelledTree n) {k : ℕ}
     (hk : k < x.ancestralWalk.length) : x.ancestralWalk[k].getLast? = some (x.visit k).2 := by
-  rw [ancestralWalk_getElem, List.range_succ, List.map_append]
+  rw [getElem_ancestralWalk, List.range_succ, List.map_append]
   simp [ancestorLabel_of_le]
+
+/-- If the walks around two labelled trees are at the same state at the times `k` and `l`, then the
+vertices visited at these times have the same depth and the same label. -/
+theorem visit_eq_of_getElem_ancestralWalk_eq {x : LabelledTree p} {y : LabelledTree q} {k l : ℕ}
+    {hk : k < x.ancestralWalk.length} {hl : l < y.ancestralWalk.length}
+    (h : x.ancestralWalk[k] = y.ancestralWalk[l]) : x.visit k = y.visit l := by
+  refine Prod.ext ?_ ?_
+  · simpa only [length_getElem_ancestralWalk, Nat.add_right_cancel_iff] using
+      congrArg List.length h
+  · simpa only [getLast?_getElem_ancestralWalk, Option.some_inj] using congrArg List.getLast? h
+
+/-- If the walks around two labelled trees are at the same state at the times `k` and `l`, then the
+vertices visited at these times have the same ancestral labels. -/
+theorem ancestorLabel_eq_of_getElem_ancestralWalk_eq {x : LabelledTree p} {y : LabelledTree q}
+    {k l : ℕ} {hk : k < x.ancestralWalk.length} {hl : l < y.ancestralWalk.length}
+    (h : x.ancestralWalk[k] = y.ancestralWalk[l]) : x.ancestorLabel k = y.ancestorLabel l := by
+  have hvisit := visit_eq_of_getElem_ancestralWalk_eq h
+  rw [getElem_ancestralWalk, getElem_ancestralWalk, hvisit, List.map_inj_left] at h
+  funext j
+  rcases lt_or_ge j ((y.visit l).1 + 1) with hj | hj
+  · exact h j (List.mem_range.2 hj)
+  · rw [ancestorLabel_of_le x (by rw [hvisit]; omega), ancestorLabel_of_le y (by omega), hvisit]
 
 /-- The states of the walk are nonempty, since every path from the root contains the root. -/
 theorem ne_nil_of_mem_ancestralWalk {x : LabelledTree n} {s : List ℤ} (hs : s ∈ x.ancestralWalk) :
     s ≠ [] := by
   obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hs
-  exact List.length_pos_iff.1 (by rw [length_ancestralWalk_getElem]; omega)
+  exact List.length_pos_iff.1 (by rw [length_getElem_ancestralWalk]; omega)
 
 /-- The walk starts at the label of the root. -/
 @[simp] theorem head?_ancestralWalk (x : LabelledTree n) : x.ancestralWalk.head? = some [0] := by
@@ -372,17 +393,18 @@ theorem ancestralWalk_injective :
     Function.Injective (ancestralWalk : LabelledTree n → List (List ℤ)) := fun x y h ↦
   ext_visit fun k hk ↦ by
     have hx : k < x.ancestralWalk.length := by simpa using Nat.lt_succ_of_le hk
-    have hy : k < y.ancestralWalk.length := by simpa using Nat.lt_succ_of_le hk
-    have hxy : x.ancestralWalk[k] = y.ancestralWalk[k] := by simp only [h]
-    refine Prod.ext ?_ ?_
-    · simpa [length_ancestralWalk_getElem] using congrArg List.length hxy
-    · simpa [getLast?_ancestralWalk_getElem] using congrArg List.getLast? hxy
+    exact visit_eq_of_getElem_ancestralWalk_eq (hk := hx) (hl := h ▸ hx) (by simp only [h])
 
 private theorem map_ancestralWalk (x : LabelledTree n) :
     x.ancestralWalk.map (fun s ↦ (s.length, s.getLast?)) =
       (List.range (2 * n + 1)).map fun k ↦ ((x.visit k).1 + 1, some (x.visit k).2) :=
   List.ext_getElem (by simp) fun k hk _ ↦ by
-    simp [length_ancestralWalk_getElem, getLast?_ancestralWalk_getElem]
+    simp [length_getElem_ancestralWalk, getLast?_getElem_ancestralWalk]
+
+private theorem map_take_ancestralWalk (x : LabelledTree n) (k : ℕ) :
+    (x.ancestralWalk.take k).map (fun s ↦ (s.length, s.getLast?)) =
+      (List.range (min k (2 * n + 1))).map fun j ↦ ((x.visit j).1 + 1, some (x.visit j).2) := by
+  rw [List.map_take, map_ancestralWalk, ← List.map_take, List.take_range]
 
 /-- The trees with the same visits as `x` up to the time `k` are those whose walks of ancestral
 labels agree with that of `x` up to the time `k`. -/
@@ -391,13 +413,11 @@ theorem mem_visitAtom_zero_iff {x y : LabelledTree n} {k : ℕ} :
   refine ⟨fun h ↦ ?_, fun h j hj ↦ ?_⟩
   · refine eq_of_isChain_of_map_eq (y.isChain_ancestralWalk.take _) (x.isChain_ancestralWalk.take _)
       (by simp [List.head?_take]) ?_
-    rw [List.map_take, List.map_take, map_ancestralWalk, map_ancestralWalk, ← List.map_take,
-      ← List.map_take, List.take_range]
+    rw [map_take_ancestralWalk, map_take_ancestralWalk]
     refine List.map_congr_left fun j hj ↦ ?_
     rw [h j ⟨j.zero_le, by simp at hj; omega⟩]
   · have := congrArg (List.map fun s ↦ (s.length, s.getLast?)) h
-    rw [List.map_take, List.map_take, map_ancestralWalk, map_ancestralWalk, ← List.map_take,
-      ← List.map_take, List.take_range, List.map_inj_left] at this
+    rw [map_take_ancestralWalk, map_take_ancestralWalk, List.map_inj_left] at this
     rcases le_or_gt j (2 * n) with hjn | hjn
     · simpa [Prod.ext_iff] using this j (by have := hj.2; simp; omega)
     · rw [visit_of_le _ hjn.le, visit_of_le _ hjn.le]
@@ -437,23 +457,16 @@ theorem ancestorLabel_eq_of_mem_visitAtom {x y : LabelledTree n} {k : ℕ}
     rw [ancestorLabel_of_le _ (by simp [visit_of_le _ hk.le]),
       ancestorLabel_of_le _ (by simp [visit_of_le _ hk.le]), visit_of_le _ hk.le,
       visit_of_le _ hk.le]
-  have hvisit : y.visit k = x.visit k :=
-    h.elim (fun h ↦ h k ⟨k.zero_le, le_rfl⟩) fun h ↦ h k ⟨le_rfl, hk⟩
   have hy : k < y.ancestralWalk.length := by simpa using Nat.lt_succ_of_le hk
   have hx : k < x.ancestralWalk.length := by simpa using Nat.lt_succ_of_le hk
-  have hwalk : y.ancestralWalk[k] = x.ancestralWalk[k] := by
-    rcases h with h | h
-    · rw [mem_visitAtom_zero_iff] at h
-      rw [← List.getElem_take (j := k + 1) (h := by simp; omega), List.getElem_of_eq h,
-        List.getElem_take]
-    · rw [mem_visitAtom_two_mul_iff] at h
-      have := List.getElem_of_eq h (i := 0) (by simp; omega)
-      rwa [List.getElem_drop, List.getElem_drop] at this
-  rw [ancestralWalk_getElem, ancestralWalk_getElem, hvisit, List.map_inj_left] at hwalk
-  funext j
-  rcases lt_or_ge j ((x.visit k).1 + 1) with hj | hj
-  · exact hwalk j (List.mem_range.2 hj)
-  · rw [ancestorLabel_of_le x (by omega), ancestorLabel_of_le y (by rw [hvisit]; omega), hvisit]
+  refine ancestorLabel_eq_of_getElem_ancestralWalk_eq (hk := hy) (hl := hx) ?_
+  rcases h with h | h
+  · rw [mem_visitAtom_zero_iff] at h
+    rw [← List.getElem_take (j := k + 1) (h := by simp; omega), List.getElem_of_eq h,
+      List.getElem_take]
+  · rw [mem_visitAtom_two_mul_iff] at h
+    have := List.getElem_of_eq h (i := 0) (by simp; omega)
+    rwa [List.getElem_drop, List.getElem_drop] at this
 
 /-! ### Realization of walks -/
 
