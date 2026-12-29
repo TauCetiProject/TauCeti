@@ -13,7 +13,8 @@ import TauCeti.Analysis.Fourier.FinsetSum
 import TauCeti.Analysis.Fourier.Multiplier.LowFrequency
 import TauCeti.Analysis.Normed.Module.SteinhausSum.Lp
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
-import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+import TauCeti.Analysis.Normed.Operator.Dense.Range
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Sharp Littlewood–Paley series on Bochner spaces
@@ -79,27 +80,6 @@ theorem mono {p C D C' D' : ℝ≥0∞} [Fact (1 ≤ p)]
   exact ⟨ht, hu.trans (mul_le_mul_left hC _), hl.trans (mul_le_mul_left hD _)⟩
 
 variable {p q : ℝ} [Fact (1 ≤ ENNReal.ofReal p)] {C D : ℝ≥0}
-
-private theorem exists_phase_maps (hr : IndependentPhases ν r)
-    (T : ι → Lp X (.ofReal p) (volume : Measure V) →L[ℂ] Lp X (.ofReal p) (volume : Measure V)) :
-    ∃ U : ι → Lp X (.ofReal p) (volume : Measure V) →L[ℂ]
-        Lp X (.ofReal p) (ν.prod (volume : Measure V)),
-      ∀ i f, (U i f : Ω × V → X) =ᵐ[ν.prod volume] fun z ↦ (r i z.1 : ℂ) • T i f z.2 := by
-  have := hr.independent.isProbabilityMeasure
-  let a (i : ι) (z : Ω × V) := (r i z.1 : ℂ)
-  have ha (i : ι) : MemLp (a i) ∞ (ν.prod volume) :=
-    memLp_top_of_bound (Circle.measurable_coe.comp ((hr.measurable i).comp measurable_fst)
-      |>.aestronglyMeasurable) 1 (.of_forall fun z ↦ by simp [a])
-  let J := Lp.compMeasurePreservingₗᵢ (E := X) (p := ENNReal.ofReal p) ℂ Prod.snd
-    (measurePreserving_snd (μ := ν) (ν := (volume : Measure V)))
-  refine ⟨fun i ↦ (Lp.multiplicationOperator ((ha i).toLp (a i))).comp
-    (J.toContinuousLinearMap.comp (T i)), fun i f ↦ ?_⟩
-  refine (Lp.multiplicationOperator_ae _ (J (T i f))).trans ?_
-  have hJ : (J (T i f) : Ω × V → X) =ᵐ[ν.prod volume] (T i f) ∘ Prod.snd :=
-    Lp.coeFn_compMeasurePreserving _ _
-  filter_upwards [(ha i).coeFn_toLp, hJ] with z hz hj
-  rw [hz, hj]
-  rfl
 
 variable (hB : ∀ i, MeasurableSet (B i))
   (hu : ∀ {n : ℕ} (b : Fin n → ι), Injective b → ∀ a : V → X, Integrable a →
@@ -169,19 +149,14 @@ private theorem eNorm_partialSum (hr : IndependentPhases ν r)
 include hU hu hB in
 private theorem norm_partialSum_le (hr : IndependentPhases ν r) (s : Finset ι) :
     ‖∑ i ∈ s, U i‖ ≤ C := by
-  refine ContinuousLinearMap.opNorm_le_bound _ C.coe_nonneg fun f ↦ ?_
-  refine (fourierInvLpDomain.denseRange_toLp ENNReal.ofReal_ne_top).induction_on f
-    (isClosed_le (ContinuousLinearMap.continuous _).norm
-      (continuous_const.mul continuous_norm)) fun a ↦ ?_
+  refine ContinuousLinearMap.opNorm_le_of_denseRange _
+    (fourierInvLpDomain.denseRange_toLp ENNReal.ofReal_ne_top) C.coe_nonneg fun a ↦ ?_
+  rw [sum_apply]
+  refine Lp.norm_le_mul_norm_of_eLpNorm_le .rfl (fourierInvLpDomain.toLp_ae a) ?_
   let e := s.equivFin
-  have h := hu (fun j ↦ (e.symm j).val) (Subtype.val_injective.comp e.symm.injective)
+  rw [← Lp.eNorm_def, eNorm_partialSum hB hU hr a s e]
+  exact hu (fun j ↦ (e.symm j).val) (Subtype.val_injective.comp e.symm.injective)
     a (fourierInvLpDomain.integrable a) (fourierInvLpDomain.memLp a)
-  rw [sum_apply, ← toReal_eNorm, eNorm_partialSum hB hU hr a s e,
-    ← toReal_eNorm (fourierInvLpDomain.toLp a), Lp.eNorm_def,
-    eLpNorm_congr_ae (fourierInvLpDomain.toLp_ae a)]
-  simpa only [ENNReal.toReal_mul, ENNReal.coe_toReal] using
-    ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top
-      (fourierInvLpDomain.memLp a).eLpNorm_ne_top) h
 
 variable (hcover : ∀ᵐ ξ, ∃! i, ξ ∈ B i)
   (hfin : ∀ K : Set V, IsCompact K → 0 ∉ K → {i | (K ∩ B i).Nonempty}.Finite)
@@ -281,7 +256,7 @@ theorem of_dual_bounds [Nontrivial V] (hpq : p.HolderConjugate q)
     SharpLittlewoodPaleyEstimate X (.ofReal p) B ν r C D := by
   have := hr.independent.isProbabilityMeasure
   choose T hT using exists_projections hB hu
-  obtain ⟨U, hU⟩ := exists_phase_maps hr T
+  obtain ⟨U, hU⟩ := exists_continuousLinearMap_apply_ae_eq_phase_smul (μ := ν) hr.measurable T
   have he (i) (a : fourierInvLpDomain V X (.ofReal p)) :
       (T i (fourierInvLpDomain.toLp a) : V → X) =ᵐ[volume]
         𝓕⁻ ((B i).indicator (a : V → X)) := by

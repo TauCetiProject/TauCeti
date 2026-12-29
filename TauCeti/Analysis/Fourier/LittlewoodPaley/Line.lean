@@ -8,11 +8,13 @@ module
 public import TauCeti.Analysis.Fourier.Haar.Grid.Multiplier
 public import TauCeti.Analysis.Fourier.Haar.Randomized
 public import TauCeti.Analysis.Fourier.LittlewoodPaley.Series
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Fourier.FinsetSum
 import TauCeti.Analysis.Fourier.Haar.UMDBound
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Measure.Haar.Basic
+import Mathlib.Logic.Equiv.Bool
 import Mathlib.Order.SuccPred.IntervalSucc
 
 /-!
@@ -302,18 +304,15 @@ theorem finite_setOf_inter_dyadicLineBand_nonempty
   rcases K.eq_empty_or_nonempty with rfl | hne
   · simp
   obtain ⟨x, hx, hmin⟩ := hK.exists_isMinOn hne continuous_abs.continuousOn
-  obtain ⟨y, hy, hmax⟩ := hK.exists_isMaxOn hne continuous_abs.continuousOn
-  have hn {t : ℝ} (ht : t ∈ K) : 0 < |t| :=
-    abs_pos.mpr (ne_of_mem_of_not_mem ht h0)
-  obtain ⟨l, hl⟩ := exists_mem_Ico_zpow (hn hx) (one_lt_two : (1 : ℝ) < 2)
-  obtain ⟨u, hu⟩ := exists_mem_Ico_zpow (hn hy) (one_lt_two : (1 : ℝ) < 2)
-  refine (finite_univ.prod (finite_Icc l u)).subset ?_
+  obtain ⟨y, _, hmax⟩ := hK.exists_isMaxOn hne continuous_abs.continuousOn
+  have hx0 : 0 < |x| := abs_pos.mpr (ne_of_mem_of_not_mem hx h0)
+  refine (finite_univ.prod (finite_zpow_mul_mem_Icc (b := |y| * 2)
+    one_lt_two two_pos hx0)).subset ?_
   rintro ⟨s, k⟩ ⟨t, ht, h⟩
   have htk := abs_mem_Ioo_of_mem_dyadicLineBand h
-  have hm := zpow_right_strictMono₀ (one_lt_two : (1 : ℝ) < 2)
-  have hlo := hm.lt_iff_lt.mp ((hl.1.trans (hmin ht)).trans_lt htk.2)
-  have hhi := hm.lt_iff_lt.mp ((htk.1.trans_le (hmax ht)).trans hu.2)
-  exact ⟨mem_univ _, by omega, by omega⟩
+  rw [mem_Ioo, zpow_add_one₀ two_ne_zero] at htk
+  exact ⟨mem_univ _, (hmin ht).trans htk.2.le,
+    mul_le_mul_of_nonneg_right (htk.1.le.trans (hmax ht)) two_pos.le⟩
 
 /-- Signed dyadic bands of nonnegative scale together with the single low band `(-1,1)`.
 As for `dyadicLineBand`, all finite endpoints are omitted. -/
@@ -353,38 +352,43 @@ private theorem dyadicLineBand_abs_lt_one_iff {ξ : ℝ} {b : Bool × ℤ}
   · intro hlt
     exact hξ.2.trans_le (by simpa using hm.monotone (show b.2 + 1 ≤ 0 by omega))
 
+-- Assign the low band an unused negative scale. Its coefficient is erased by phase
+-- contraction before the low projection is added back.
+private def highBandIndex : Option (Bool × ℕ) ↪ Bool × ℤ :=
+  ((Embedding.refl Bool).prodMap Nat.castEmbedding).optionElim (true, -1) (by
+    rintro ⟨⟨s, k⟩, h⟩
+    have hk : (k : ℤ) = -1 := congrArg Prod.snd h
+    omega)
+
+/-- The low interval and the signed bands of nonnegative scale are pairwise disjoint. -/
+theorem pairwise_disjoint_inhomogeneousDyadicLineBand :
+    Pairwise (Disjoint on inhomogeneousDyadicLineBand) := by
+  have low (b : Bool × ℕ) : Disjoint (inhomogeneousDyadicLineBand none)
+      (inhomogeneousDyadicLineBand (some b)) := by
+    refine disjoint_left.mpr fun ξ hξ hb ↦ ?_
+    rw [inhomogeneousDyadicLineBand_some] at hb
+    rw [inhomogeneousDyadicLineBand_none, mem_Ioo, ← abs_lt,
+      dyadicLineBand_abs_lt_one_iff hb] at hξ
+    exact (Int.natCast_nonneg b.2).not_gt hξ
+  rintro (_ | b) (_ | c) h
+  · exact (h rfl).elim
+  · exact low c
+  · exact (low b).symm
+  · exact pairwise_disjoint_dyadicLineBand (highBandIndex.injective.ne h)
+
 /-- Almost every real frequency lies in exactly one inhomogeneous band. -/
 theorem ae_existsUnique_mem_inhomogeneousDyadicLineBand :
     ∀ᵐ ξ : ℝ, ∃! b, ξ ∈ inhomogeneousDyadicLineBand b := by
   filter_upwards [ae_existsUnique_mem_dyadicLineBand] with ξ h
-  obtain ⟨⟨s, k⟩, hk, hu⟩ := h
-  have hlow : ξ ∈ inhomogeneousDyadicLineBand none ↔ k < 0 := by
-    rw [inhomogeneousDyadicLineBand_none, mem_Ioo, ← abs_lt]
-    exact dyadicLineBand_abs_lt_one_iff hk
+  refine existsUnique_of_exists_of_unique ?_ fun _ _ hi hj ↦
+    pairwise_disjoint_inhomogeneousDyadicLineBand.eq (not_disjoint_iff.mpr ⟨ξ, hi, hj⟩)
+  obtain ⟨⟨s, k⟩, hk, _⟩ := h
   by_cases hn : k < 0
-  · refine ⟨none, hlow.mpr hn, ?_⟩
-    rintro (_ | ⟨t, j⟩) hj
-    · rfl
-    · have he := congrArg Prod.snd (hu (t, j) hj)
-      simp only at he
-      omega
-  · refine ⟨some (s, k.toNat), ?_, ?_⟩
-    · simpa only [inhomogeneousDyadicLineBand_some, Int.toNat_of_nonneg (not_lt.mp hn)] using hk
-    rintro (_ | ⟨t, j⟩) hj
-    · exact (hn (hlow.mp hj)).elim
-    · have he := hu (t, j) hj
-      simp only [Prod.mk.injEq] at he
-      simp [he.1, ← he.2]
-
--- Assign the low band an unused negative scale. Its coefficient is erased by phase
--- contraction before the low projection is added back.
-private def highBandIndex : Option (Bool × ℕ) → Bool × ℤ
-  | none => (true, -1)
-  | some (s, k) => (s, k)
-
-private theorem highBandIndex_injective : Injective highBandIndex := by
-  rintro (_ | ⟨s, k⟩) (_ | ⟨t, j⟩) h <;> simp [highBandIndex] at *
-  grind
+  · refine ⟨none, ?_⟩
+    rw [inhomogeneousDyadicLineBand_none, mem_Ioo, ← abs_lt]
+    exact (dyadicLineBand_abs_lt_one_iff hk).mpr hn
+  · refine ⟨some (s, k.toNat), ?_⟩
+    simpa only [inhomogeneousDyadicLineBand_some, Int.toNat_of_nonneg (not_lt.mp hn)] using hk
 
 /-- A compact frequency set meets only finitely many inhomogeneous bands, even if it
 contains zero. -/
@@ -393,7 +397,7 @@ theorem finite_setOf_inter_inhomogeneousDyadicLineBand_nonempty
     {b | (K ∩ inhomogeneousDyadicLineBand b).Nonempty}.Finite := by
   have h := finite_setOf_inter_dyadicLineBand_nonempty
     (K \ Ioo (-1) 1) (hK.diff isOpen_Ioo) (by simp)
-  refine ((h.preimage highBandIndex_injective.injOn).insert none).subset ?_
+  refine ((h.preimage highBandIndex.injective.injOn).insert none).subset ?_
   rintro (_ | ⟨s, j⟩) ⟨ξ, hξ, hb⟩
   · exact mem_insert _ _
   · have hh : ξ ∈ dyadicLineBand (s, (j : ℤ)) := hb
@@ -449,7 +453,7 @@ theorem FourierMultiplierBound.eLpNorm_steinhausMoment_inhomogeneousDyadicLineBa
   have hlo := (h.intervalProjection_of_hilbert hp1 (-1) 1).memLp_and_eLpNorm_le hg hgp
   rw [intervalProjectionSymbol_apply_eq_indicator] at hlo
   have hhi := h.eLpNorm_steinhausMoment_dyadicLineBand_le hB hp
-    (highBandIndex_injective.comp hd) hg hgp
+    (highBandIndex.injective.comp hd) hg hgp
   have hc (i) := (hg.indicator
     (isOpen_inhomogeneousDyadicLineBand (d i)).measurableSet).continuous_fourierInv
   have hconst : 18 * C * B + C ≤ 19 * C * B := by
@@ -489,25 +493,13 @@ theorem sharpLittlewoodPaleyEstimate_line [Fact (1 ≤ ENNReal.ofReal p)] (hp : 
       (fun i ω ↦ (ω i).toCircle) (19 * H * K) (19 * H * K) := by
   let q := Real.conjExponent p
   have hpq : p.HolderConjugate q := Real.HolderConjugate.conjExponent hp
-  have : (ENNReal.ofReal q).HolderConjugate (.ofReal p) := hpq.symm.ennrealOfReal
-  have : Fact (1 ≤ ENNReal.ofReal q) := ⟨ENNReal.one_le_ofReal.mpr hpq.symm.lt.le⟩
-  have hp1 := ENNReal.one_le_ofReal.mpr hp.le
-  have hβ := (UMD.beta_complex_ne_top_iff_real hp1).mpr hX
-  obtain ⟨hpos, hneg⟩ := (UMD.beta_ne_top_iff_betaRandom_ne_top hp1 ENNReal.ofReal_ne_top).mp hX
-  have hH := (fourierMultiplierBound_hilbert_two_mul_of_randomBound
-    (UMD.randomBound_betaRandom_toNNReal hneg) (UMD.randomBound_betaRandom_toNNReal hpos)
-    ENNReal.ofReal_ne_top).norm_le.trans_lt ENNReal.coe_lt_top
-  have h := fourierMultiplierBound_norm_toNNReal hH.ne
-  have hB := UMD.cubeBound_beta_toNNReal hβ
-  have hdual := fourierMultiplierBound_iff_norm_le.mpr
-    ((fourierMultiplierNorm_scalar_dual (p := .ofReal p) (q := .ofReal q) (X := X)
-      (measurable_rieszSymbol (1 : ℝ)).aestronglyMeasurable ENNReal.ofReal_ne_top
-      ENNReal.ofReal_ne_top).trans_le h.norm_le)
-  have hBd := (UMD.cubeBound_dual_iff (q := .ofReal q)).mpr hB
+  obtain ⟨hβ, hB, hH, h⟩ := cubeBound_and_fourierMultiplierBound_hilbert_of_beta_ne_top
+    (ENNReal.one_le_ofReal.mpr hp.le) ENNReal.ofReal_ne_top hX
+  obtain ⟨hdual, hBd⟩ := h.hilbert_and_cubeBound_dual hB hpq
   have flip_inj {α : Type} : Injective (fun i : Bool × α ↦ (!i.1, i.2)) :=
-    fun i j hij ↦ by simpa [Prod.ext_iff] using hij
+    Bool.not_injective.prodMap injective_id
   dsimp only
-  rw [← ENNReal.coe_toNNReal hH.ne, ← ENNReal.coe_toNNReal hβ]
+  rw [← ENNReal.coe_toNNReal hH, ← ENNReal.coe_toNNReal hβ]
   simp only [ENNReal.ofNat_eq_coe_ofNat, ← ENNReal.coe_mul]
   constructor
   · refine SharpLittlewoodPaleyEstimate.of_dual_bounds
