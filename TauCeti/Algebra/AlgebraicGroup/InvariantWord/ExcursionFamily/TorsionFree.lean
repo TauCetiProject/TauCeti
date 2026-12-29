@@ -35,7 +35,7 @@ a Dedekind domain are flat. This is an instance.
 
 * `TauCeti.CrossedCocycle.IsDiscretization.torsionFreePointsEquiv`: the bijection between the
   points of the quotient and the condensed excursion families.
-* `TauCeti.CrossedCocycle.IsDiscretization.universalCondensed`: the universal condensed
+* `TauCeti.CrossedCocycle.IsDiscretization.universalExcursionFamily`: the universal condensed
   excursion family.
 * `TauCeti.CrossedCocycle.IsDiscretization.torsionFreeQuotientEquiv`: the isomorphism between
   the quotients for two discretizations.
@@ -48,7 +48,7 @@ a Dedekind domain are flat. This is an instance.
   larger quotient.
 * `TauCeti.CrossedCocycle.IsDiscretization.torsionFreePointsEquiv_symm_ofCocycle_comp_mk`:
   the point of the family of a condensed crossed cocycle is the evaluation at its restriction.
-* `TauCeti.CrossedCocycle.IsDiscretization.existsUnique_map_universalCondensed_eq`: the
+* `TauCeti.CrossedCocycle.IsDiscretization.existsUnique_map_universalExcursionFamily_eq`: the
   universal property.
 * `TauCeti.CrossedCocycle.IsDiscretization.eq_torsionFreeQuotientEquiv`: the isomorphism for
   two discretizations is the only homomorphism that preserves the universal families.
@@ -100,7 +100,7 @@ def torsionFreePointsEquiv :
       {Θ : ExcursionFamily 𝐏[k, H] φ hφ q A // Θ.IsCondensed} :=
   have : Module.Flat k K := IsLocalization.flat K k⁰
   ((scalarTorsionQuotientPointsEquiv A).trans ExcursionFamily.homEquiv).trans
-    (h.restrictEquiv hq hl hl1
+    (h.excursionFamilyRestrictEquiv hq hl hl1
       (by simpa [Function.Injective] using
         Module.IsTorsionFree.mk_one_injective_of_isFractionRing (R := k) K (N := A))).symm
 
@@ -112,8 +112,8 @@ theorem torsionFreePointsEquiv_eq_iff
     h.torsionFreePointsEquiv hq hl hl1 χ = Θ ↔
       ExcursionFamily.homEquiv (χ.comp (Ideal.Quotient.mkₐ k _)) = Θ.val.comap i rfl := by
   have : Module.Flat k K := IsLocalization.flat K k⁰
-  rw [torsionFreePointsEquiv, Equiv.trans_apply, Equiv.symm_apply_eq, restrictEquiv_apply,
-    Equiv.trans_apply, scalarTorsionQuotientPointsEquiv_apply]
+  rw [torsionFreePointsEquiv, Equiv.trans_apply, Equiv.symm_apply_eq,
+    excursionFamilyRestrictEquiv_apply, Equiv.trans_apply, scalarTorsionQuotientPointsEquiv_apply]
 
 /-- The condensed family of a point `χ` restricts to the excursion family of `χ` for `D`. -/
 @[simp]
@@ -196,31 +196,41 @@ variable (h : IsDiscretization φ q i) (hq : IsLocallyConstant q)
 variable (hφ) in
 /-- The universal condensed excursion family of `Γ`. Its values are in the torsion-free quotient of
 the invariant word algebra of `D`. -/
-def universalCondensed :
+def universalExcursionFamily :
     ExcursionFamily 𝐏[k, H] φ hφ q (TorsionFreeQuotient 𝐏[k, H] φ hφ (q.comp i)) :=
   (h.torsionFreePointsEquiv hq hl hl1 (.id k _)).val
 
-theorem isCondensed_universalCondensed : (h.universalCondensed hφ hq hl hl1).IsCondensed :=
+theorem isCondensed_universalExcursionFamily :
+    (h.universalExcursionFamily hφ hq hl hl1).IsCondensed :=
   (h.torsionFreePointsEquiv hq hl hl1 (.id k _)).property
 
 /-- The value of the universal condensed family at a tuple in `D` is a generator class. -/
 @[simp]
-theorem universalCondensed_apply_comp (f : invariants 𝐏[k, H] φ hφ n) (γ : Fin n → D) :
-    (h.universalCondensed hφ hq hl hl1).toAlgHom n f (i ∘ γ) =
+theorem universalExcursionFamily_apply_comp (f : invariants 𝐏[k, H] φ hφ n) (γ : Fin n → D) :
+    (h.universalExcursionFamily hφ hq hl hl1).toAlgHom n f (i ∘ γ) =
       Ideal.Quotient.mk _ (ι 𝐏[k, H] φ hφ (q.comp i) γ f) :=
   h.torsionFreePointsEquiv_apply_comp hq hl hl1 _ f γ
 
 /-- The condensed family of a point `χ` is the image of the universal one. -/
 theorem coe_torsionFreePointsEquiv (χ : TorsionFreeQuotient 𝐏[k, H] φ hφ (q.comp i) →ₐ[k] A) :
-    (h.torsionFreePointsEquiv hq hl hl1 χ).val = (h.universalCondensed hφ hq hl hl1).map χ := by
-  rw [universalCondensed, ← AlgHom.comp_id χ, torsionFreePointsEquiv_comp, AlgHom.comp_id]
+    (h.torsionFreePointsEquiv hq hl hl1 χ).val =
+      (h.universalExcursionFamily hφ hq hl hl1).map χ := by
+  rw [universalExcursionFamily, ← AlgHom.comp_id χ, torsionFreePointsEquiv_comp, AlgHom.comp_id]
+
+/-- The point of a condensed family `Θ` sends the universal family to `Θ`. -/
+@[simp]
+theorem map_universalExcursionFamily_torsionFreePointsEquiv_symm
+    (Θ : {Θ : ExcursionFamily 𝐏[k, H] φ hφ q A // Θ.IsCondensed}) :
+    (h.universalExcursionFamily hφ hq hl hl1).map ((h.torsionFreePointsEquiv hq hl hl1).symm Θ) =
+      Θ.val := by
+  rw [← coe_torsionFreePointsEquiv, Equiv.apply_symm_apply]
 
 /-- Each condensed excursion family with values in a torsion-free algebra is the image of the
 universal one under a unique homomorphism. -/
-theorem existsUnique_map_universalCondensed_eq {Θ : ExcursionFamily 𝐏[k, H] φ hφ q A}
+theorem existsUnique_map_universalExcursionFamily_eq {Θ : ExcursionFamily 𝐏[k, H] φ hφ q A}
     (hΘ : Θ.IsCondensed) :
     ∃! χ : TorsionFreeQuotient 𝐏[k, H] φ hφ (q.comp i) →ₐ[k] A,
-      (h.universalCondensed hφ hq hl hl1).map χ = Θ := by
+      (h.universalExcursionFamily hφ hq hl hl1).map χ = Θ := by
   simpa [← coe_torsionFreePointsEquiv, Subtype.ext_iff] using
     (h.torsionFreePointsEquiv hq hl hl1).bijective.existsUnique ⟨Θ, hΘ⟩
 
@@ -236,7 +246,8 @@ variable (h : IsDiscretization φ q i) {D' : Type x'} [Group D'] [Group.FG D']
 image of the universal condensed family. The algebra may have torsion. -/
 theorem torsionFreeQuotient_hom_ext {A : Type*} [Semiring A] [Algebra k A]
     {χ χ' : TorsionFreeQuotient 𝐏[k, H] φ hφ (q.comp i) →ₐ[k] A}
-    (e : (h.universalCondensed hφ hq hl hl1).map χ = (h.universalCondensed hφ hq hl hl1).map χ') :
+    (e : (h.universalExcursionFamily hφ hq hl hl1).map χ =
+      (h.universalExcursionFamily hφ hq hl hl1).map χ') :
     χ = χ' :=
   Ideal.Quotient.algHom_ext _ <| InvariantWordAlgebra.hom_ext fun γ f ↦ by
     simpa using congrArg (fun Θ ↦ Θ.toAlgHom _ f (i ∘ γ)) e
@@ -250,31 +261,33 @@ def torsionFreeQuotientEquiv :
       TorsionFreeQuotient 𝐏[k, H] φ hφ (q.comp i') :=
   .ofAlgHom
     ((h.torsionFreePointsEquiv hq hl hl1).symm
-      ⟨_, h'.isCondensed_universalCondensed hq hl hl1⟩)
+      ⟨_, h'.isCondensed_universalExcursionFamily hq hl hl1⟩)
     ((h'.torsionFreePointsEquiv hq hl hl1).symm
-      ⟨_, h.isCondensed_universalCondensed hq hl hl1⟩)
+      ⟨_, h.isCondensed_universalExcursionFamily hq hl hl1⟩)
     (h'.torsionFreeQuotient_hom_ext hq hl hl1 (by
-      rw [← ExcursionFamily.map_map, ← coe_torsionFreePointsEquiv, Equiv.apply_symm_apply,
-        ← coe_torsionFreePointsEquiv, Equiv.apply_symm_apply, ExcursionFamily.map_id]))
+      rw [← ExcursionFamily.map_map, map_universalExcursionFamily_torsionFreePointsEquiv_symm,
+        map_universalExcursionFamily_torsionFreePointsEquiv_symm, ExcursionFamily.map_id]))
     (h.torsionFreeQuotient_hom_ext hq hl hl1 (by
-      rw [← ExcursionFamily.map_map, ← coe_torsionFreePointsEquiv, Equiv.apply_symm_apply,
-        ← coe_torsionFreePointsEquiv, Equiv.apply_symm_apply, ExcursionFamily.map_id]))
+      rw [← ExcursionFamily.map_map, map_universalExcursionFamily_torsionFreePointsEquiv_symm,
+        map_universalExcursionFamily_torsionFreePointsEquiv_symm, ExcursionFamily.map_id]))
 
 /-- The isomorphism of the torsion-free quotients preserves the universal condensed families. -/
 @[simp]
-theorem map_torsionFreeQuotientEquiv :
-    (h.universalCondensed hφ hq hl hl1).map
+theorem map_universalExcursionFamily_torsionFreeQuotientEquiv :
+    (h.universalExcursionFamily hφ hq hl hl1).map
         (h.torsionFreeQuotientEquiv hφ h' hq hl hl1 : _ →ₐ[k] _) =
-      h'.universalCondensed hφ hq hl hl1 := by
-  rw [← coe_torsionFreePointsEquiv]
-  exact congrArg Subtype.val ((h.torsionFreePointsEquiv hq hl hl1).apply_symm_apply _)
+      h'.universalExcursionFamily hφ hq hl hl1 := by
+  rw [torsionFreeQuotientEquiv, AlgEquiv.toAlgHom_ofAlgHom,
+    map_universalExcursionFamily_torsionFreePointsEquiv_symm]
 
 /-- The isomorphism is the only homomorphism that preserves the universal condensed families. -/
 theorem eq_torsionFreeQuotientEquiv {χ : TorsionFreeQuotient 𝐏[k, H] φ hφ (q.comp i) →ₐ[k]
       TorsionFreeQuotient 𝐏[k, H] φ hφ (q.comp i')}
-    (e : (h.universalCondensed hφ hq hl hl1).map χ = h'.universalCondensed hφ hq hl hl1) :
+    (e : (h.universalExcursionFamily hφ hq hl hl1).map χ =
+      h'.universalExcursionFamily hφ hq hl hl1) :
     χ = h.torsionFreeQuotientEquiv hφ h' hq hl hl1 :=
-  h.torsionFreeQuotient_hom_ext hq hl hl1 (e.trans (map_torsionFreeQuotientEquiv ..).symm)
+  h.torsionFreeQuotient_hom_ext hq hl hl1
+    (e.trans (map_universalExcursionFamily_torsionFreeQuotientEquiv ..).symm)
 
 /-- The isomorphism identifies the generator classes at two tuples in `D` and `D'` with the same
 image in `Γ`. -/
@@ -283,9 +296,10 @@ theorem torsionFreeQuotientEquiv_mk_ι {γ : Fin n → D} {γ' : Fin n → D'} (
     h.torsionFreeQuotientEquiv hφ h' hq hl hl1
         (Ideal.Quotient.mk _ (ι 𝐏[k, H] φ hφ (q.comp i) γ f)) =
       Ideal.Quotient.mk _ (ι 𝐏[k, H] φ hφ (q.comp i') γ' f) := by
-  rw [← h.universalCondensed_apply_comp hq hl hl1, ← h'.universalCondensed_apply_comp hq hl hl1,
-    ← h.map_torsionFreeQuotientEquiv h' hq hl hl1, ExcursionFamily.map_apply, e,
-    AlgEquiv.coe_toAlgHom]
+  rw [← h.universalExcursionFamily_apply_comp hq hl hl1,
+    ← h'.universalExcursionFamily_apply_comp hq hl hl1,
+    ← h.map_universalExcursionFamily_torsionFreeQuotientEquiv h' hq hl hl1,
+    ExcursionFamily.map_apply, e, AlgEquiv.coe_toAlgHom]
 
 @[simp]
 theorem torsionFreeQuotientEquiv_self :

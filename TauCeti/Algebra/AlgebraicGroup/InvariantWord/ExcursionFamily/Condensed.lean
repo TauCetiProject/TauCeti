@@ -43,8 +43,8 @@ this one, and its values on `Γ` are in `A`, again by density.
 ## Main definitions
 
 * `TauCeti.InvariantWordAlgebra.ExcursionFamily.IsCondensed`: condensed excursion families.
-* `TauCeti.CrossedCocycle.IsDiscretization.restrictEquiv`: restriction to a discretization as
-  a bijection.
+* `TauCeti.CrossedCocycle.IsDiscretization.excursionFamilyRestrictEquiv`: restriction to a
+  discretization as a bijection.
 
 ## Main results
 
@@ -58,8 +58,8 @@ this one, and its values on `Γ` are in `A`, again by density.
 * `TauCeti.CrossedCocycle.IsDiscretization.exists_comap_eq_cocycleComparison`: the family of
   invariant functions on the crossed cocycles of a discretization extends to a condensed family.
   This does not need a cointegral.
-* `TauCeti.CrossedCocycle.IsDiscretization.exists_isCondensed_comap_eq`: the extension of
-  excursion families from a discretization.
+* `TauCeti.CrossedCocycle.IsDiscretization.exists_excursionFamily_isCondensed_comap_eq`: the
+  extension of excursion families from a discretization.
 
 ## References
 
@@ -156,6 +156,9 @@ theorem IsCondensed.exists_map_eq_of_comap_eq_map {ψ : A →ₐ[k] B} (hψ : Fu
   -- The values are in the range of `ψ`, because their classes modulo this range vanish on a dense
   -- subset.
   let π := (LinearMap.range ψ.toLinearMap).mkQ
+  have hπ (b : B) : π b = 0 ↔ b ∈ ψ.range := by
+    rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, LinearMap.mem_range, AlgHom.mem_range]
+    simp only [AlgHom.toLinearMap_apply]
   obtain ⟨Θ', rfl⟩ := exists_map_eq hψ Θ fun n f γ ↦ by
     have : π (Θ.toAlgHom n f γ) = 0 :=
       (DenseRange.piMap fun _ : Fin n ↦ hd).induction_on
@@ -163,9 +166,9 @@ theorem IsCondensed.exists_map_eq_of_comap_eq_map {ψ : A →ₐ[k] B} (hψ : Fu
         fun δ ↦ by
           have hδ := congrArg (fun Ξ ↦ Ξ.toAlgHom n f δ) h
           rw [comap_apply, map_apply] at hδ
-          rw [show Pi.map (fun _ ↦ i) δ = i ∘ δ from funext (Pi.map_apply _ δ)]
-          exact (Submodule.Quotient.mk_eq_zero _).2 ⟨_, hδ.symm⟩
-    exact (Submodule.Quotient.mk_eq_zero _).1 this
+          rw [show Pi.map (fun _ ↦ i) δ = i ∘ δ from funext (Pi.map_apply _ δ), hπ]
+          exact ⟨_, hδ.symm⟩
+    exact (hπ _).1 this
   exact ⟨Θ', (isCondensed_map_iff hψ).1 hΘ, rfl, map_injective hψ (by rw [map_comap, h])⟩
 
 end Defs
@@ -227,20 +230,20 @@ theorem InvariantWordAlgebra.ExcursionFamily.isCondensed_ofCocycle [IsTopologica
 namespace CrossedCocycle.IsDiscretization
 
 variable [IsTopologicalRing k] [CompactSpace k] [T2Space k] [IsNoetherianRing k]
-  [WeaklyLocallyCompactSpace Γ] {D : Type x} [Group D] [Group.FG D] {i : D →* Γ}
+  [WeaklyLocallyCompactSpace Γ] {D : Type x} [Group D] {i : D →* Γ}
 
-/-- **Extension of the family of invariant functions.** Let `D` be a finitely generated
-discretization of a weakly locally compact `Γ`, let `q` be locally constant, and let `k` be
-noetherian and profinite. The comparison from the invariant word algebra of `D` to the invariant
-functions on the crossed cocycles of `D`, as an excursion family for `D`, extends to a condensed
-excursion family for `Γ`. There is no condition on the affine group and no torsion condition, so the
-image of this family under each homomorphism of the coefficients is an extension too. -/
-theorem exists_comap_eq_cocycleComparison (h : IsDiscretization φ q i)
+/-- **Extension of the family of invariant functions.** Let `D` be a discretization of a weakly
+locally compact `Γ` that is small relative to the universe of `H`, for instance a countable group.
+Let `q` be locally constant, and let `k` be noetherian and profinite. The comparison from the
+invariant word algebra of `D` to the invariant functions on the crossed cocycles of `D`, as an
+excursion family for `D`, extends to a condensed excursion family for `Γ`. There is no condition on
+the affine group and no torsion condition, so the image of this family under each homomorphism of
+the coefficients is an extension too. -/
+theorem exists_comap_eq_cocycleComparison [Small.{a} D] (h : IsDiscretization φ q i)
     (hq : IsLocallyConstant q) :
     ∃ Θ : ExcursionFamily 𝐏[k, H] φ hφ q (cocycleInvariants 𝐏[k, H] φ hφ (q.comp i)),
       Θ.IsCondensed ∧ Θ.comap i rfl =
         ExcursionFamily.homEquiv (cocycleComparison 𝐏[k, H] φ hφ (q.comp i)) := by
-  have : Countable D := IsMulFG.countable D
   have := CommHopfAlgCat.isCorepresentable_crossedCocycleFunctor_pointsFunctor (H := H)
     (fun R ↦ (φ R).comp (q.comp i)) fun _ _ b d g ↦ hφ b (q (i d)) g
   obtain ⟨B, ⟨e⟩⟩ := this
@@ -249,30 +252,36 @@ theorem exists_comap_eq_cocycleComparison (h : IsDiscretization φ q i)
   let j : cocycleInvariants 𝐏[k, H] φ hφ (q.comp i) →ₐ[k] B :=
     ((Pi.evalAlgHom k _ c).comp (Pi.evalAlgHom k _ B)).comp
       (cocycleInvariants 𝐏[k, H] φ hφ (q.comp i)).val
-  have hj : Function.Injective j := val_homEquiv_id_injective 𝐏[k, H] φ hφ (q.comp i) e
+  -- By definition, `j` is the evaluation of an invariant function at `c`.
+  have hj_apply (F) : j F = F.val B c := rfl
+  have hj : Function.Injective j := fun F F' hF ↦
+    val_homEquiv_id_injective 𝐏[k, H] φ hφ (q.comp i) e (by simpa only [hj_apply] using hF)
   -- The family of `c` is the image of the comparison under the evaluation at `c`.
   have hc : (ExcursionFamily.ofCocycle (hφ := hφ) c').comap i rfl =
       (ExcursionFamily.homEquiv (cocycleComparison 𝐏[k, H] φ hφ (q.comp i))).map j := by
     rw [ExcursionFamily.comap_ofCocycle, ← ExcursionFamily.homEquiv_comp,
       ← Equiv.symm_apply_eq, ExcursionFamily.homEquiv_symm_ofCocycle,
       CrossedCocycle.ext (c' := c) fun d ↦ (c'.comapOfEq_apply i _ d).trans (hcc' d)]
-    exact AlgHom.ext (evalCocycle_apply c)
+    exact AlgHom.ext fun z ↦ (evalCocycle_apply c z).trans (hj_apply _).symm
   obtain ⟨Θ, hΘ, -, hΘ'⟩ := (ExcursionFamily.isCondensed_ofCocycle (hφ := hφ) hq
     hc').exists_map_eq_of_comap_eq_map rfl hj h.denseRange hc
   exact ⟨Θ, hΘ, hΘ'⟩
 
-variable {K : Type y} [CommRing K] [Algebra k K] [Module.Flat k K] {l : Module.Dual K (K ⊗[k] H)}
+variable [Group.FG D] {K : Type y} [CommRing K] [Algebra k K] [Module.Flat k K]
+  {l : Module.Dual K (K ⊗[k] H)}
 
 /-- **Extension of excursion families.** Let `D` be a finitely generated discretization of a weakly
 locally compact `Γ`, and let `q` be locally constant. Let `k` be noetherian and profinite. Let `K`
 be a flat `k`-algebra such that `K ⊗ H` has a left cointegral with value `1` at the unit. If `A`
 embeds in `K ⊗ A`, then each excursion family of `D` with values in `A` is the restriction of a
 condensed excursion family of `Γ`. -/
-theorem exists_isCondensed_comap_eq (h : IsDiscretization φ q i) (hq : IsLocallyConstant q)
-    (hl : IsLeftCointegral l) (hl1 : l 1 = 1) {A : Type*} [Ring A] [Algebra k A]
+theorem exists_excursionFamily_isCondensed_comap_eq (h : IsDiscretization φ q i)
+    (hq : IsLocallyConstant q) (hl : IsLeftCointegral l) (hl1 : l 1 = 1) {A : Type*} [Ring A]
+    [Algebra k A]
     (hA : Function.Injective (Algebra.TensorProduct.includeRight : A →ₐ[k] K ⊗[k] A))
     (Ξ : ExcursionFamily 𝐏[k, H] φ hφ (q.comp i) A) :
     ∃ Θ : ExcursionFamily 𝐏[k, H] φ hφ q A, Θ.IsCondensed ∧ Θ.comap i rfl = Ξ := by
+  have : Countable D := IsMulFG.countable D
   obtain ⟨Θ₁, hΘ₁, hΘ₁'⟩ := h.exists_comap_eq_cocycleComparison (hφ := hφ) hq
   obtain ⟨χ, hχ⟩ := (comp_cocycleComparison_bijective φ hφ (q.comp i) hl hl1 (K ⊗[k] A)).2
     (Algebra.TensorProduct.includeRight.comp (ExcursionFamily.homEquiv.symm Ξ))
@@ -284,8 +293,8 @@ theorem exists_isCondensed_comap_eq (h : IsDiscretization φ q i) (hq : IsLocall
 
 /-- **Restriction to a discretization**, as a bijection from the condensed excursion families of
 `Γ` to the excursion families of `D`. The hypotheses are those of
-`TauCeti.CrossedCocycle.IsDiscretization.exists_isCondensed_comap_eq`. -/
-def restrictEquiv (h : IsDiscretization φ q i) (hq : IsLocallyConstant q)
+`TauCeti.CrossedCocycle.IsDiscretization.exists_excursionFamily_isCondensed_comap_eq`. -/
+def excursionFamilyRestrictEquiv (h : IsDiscretization φ q i) (hq : IsLocallyConstant q)
     (hl : IsLeftCointegral l) (hl1 : l 1 = 1) {A : Type*} [Ring A] [Algebra k A]
     (hA : Function.Injective (Algebra.TensorProduct.includeRight : A →ₐ[k] K ⊗[k] A)) :
     {Θ : ExcursionFamily 𝐏[k, H] φ hφ q A // Θ.IsCondensed} ≃
@@ -293,25 +302,26 @@ def restrictEquiv (h : IsDiscretization φ q i) (hq : IsLocallyConstant q)
   .ofBijective (fun Θ ↦ Θ.val.comap i rfl)
     ⟨fun Θ Θ' e ↦ Subtype.ext (Θ.property.eq_of_comap_eq rfl Θ'.property h.denseRange e),
       fun Ξ ↦
-        have ⟨Θ, hΘ, e⟩ := h.exists_isCondensed_comap_eq hq hl hl1 hA Ξ
+        have ⟨Θ, hΘ, e⟩ := h.exists_excursionFamily_isCondensed_comap_eq hq hl hl1 hA Ξ
         ⟨⟨Θ, hΘ⟩, e⟩⟩
 
 @[simp]
-theorem restrictEquiv_apply (h : IsDiscretization φ q i) (hq : IsLocallyConstant q)
+theorem excursionFamilyRestrictEquiv_apply (h : IsDiscretization φ q i) (hq : IsLocallyConstant q)
     (hl : IsLeftCointegral l) (hl1 : l 1 = 1) {A : Type*} [Ring A] [Algebra k A]
     (hA : Function.Injective (Algebra.TensorProduct.includeRight : A →ₐ[k] K ⊗[k] A))
     (Θ : {Θ : ExcursionFamily 𝐏[k, H] φ hφ q A // Θ.IsCondensed}) :
-    h.restrictEquiv hq hl hl1 hA Θ = Θ.val.comap i rfl :=
+    h.excursionFamilyRestrictEquiv hq hl hl1 hA Θ = Θ.val.comap i rfl :=
   (rfl)
 
 /-- The extension of an excursion family of the discretization restricts to this family. -/
 @[simp]
-theorem comap_restrictEquiv_symm (h : IsDiscretization φ q i) (hq : IsLocallyConstant q)
-    (hl : IsLeftCointegral l) (hl1 : l 1 = 1) {A : Type*} [Ring A] [Algebra k A]
+theorem comap_excursionFamilyRestrictEquiv_symm (h : IsDiscretization φ q i)
+    (hq : IsLocallyConstant q) (hl : IsLeftCointegral l) (hl1 : l 1 = 1) {A : Type*} [Ring A]
+    [Algebra k A]
     (hA : Function.Injective (Algebra.TensorProduct.includeRight : A →ₐ[k] K ⊗[k] A))
     (Ξ : ExcursionFamily 𝐏[k, H] φ hφ (q.comp i) A) :
-    ((h.restrictEquiv hq hl hl1 hA).symm Ξ).val.comap i rfl = Ξ :=
-  (h.restrictEquiv hq hl hl1 hA).apply_symm_apply Ξ
+    ((h.excursionFamilyRestrictEquiv hq hl hl1 hA).symm Ξ).val.comap i rfl = Ξ :=
+  (h.excursionFamilyRestrictEquiv hq hl hl1 hA).apply_symm_apply Ξ
 
 end CrossedCocycle.IsDiscretization
 

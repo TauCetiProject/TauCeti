@@ -114,14 +114,15 @@ variable (R : Type u) [CommRing R] (A : Type v) [Ring A] [Algebra R A]
 
 /-- Quotienting an algebra by its scalar-torsion ideal gives a torsion-free scalar module. -/
 instance isTorsionFree_quotient_scalarTorsionIdeal :
-    Module.IsTorsionFree R (A ⧸ scalarTorsionIdeal R A) where
-  isSMulRegular r hr := isSMulRegular_iff_right_eq_zero_of_smul.2 fun x hx ↦ by
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-    rw [← Ideal.Quotient.mkₐ_eq_mk R, ← map_smul, Ideal.Quotient.mkₐ_eq_mk,
-      Ideal.Quotient.eq_zero_iff_mem, mem_scalarTorsionIdeal] at hx
-    obtain ⟨s, hs⟩ := hx
-    exact Ideal.Quotient.eq_zero_iff_mem.2 <| mem_scalarTorsionIdeal.2
-      ⟨s * ⟨r, hr.mem_nonZeroDivisors⟩, by rw [mul_smul]; exact hs⟩
+    Module.IsTorsionFree R (A ⧸ scalarTorsionIdeal R A) := by
+  let e := (Submodule.Quotient.restrictScalarsEquiv R (scalarTorsionIdeal R A)).trans
+    (Submodule.quotEquivOfEq _ _ (restrictScalars_scalarTorsionIdeal R A))
+  -- Mathlib's instance for the quotient by the torsion submodule assumes that `R` is a domain.
+  have : Module.IsTorsionFree R (A ⧸ Submodule.torsion R A) :=
+    ⟨fun r hr ↦ isSMulRegular_iff_right_eq_zero_of_smul.2 fun x hx ↦
+      (Submodule.mem_bot R).1 <| Submodule.QuotientTorsion.torsion_eq_bot.le <|
+        (Submodule.mem_torsion_iff x).2 ⟨⟨r, hr.mem_nonZeroDivisors⟩, hx⟩⟩
+  exact e.injective.moduleIsTorsionFree e e.map_smul
 
 section Int
 

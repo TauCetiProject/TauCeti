@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.FinitePresentation
+public import TauCeti.Algebra.AlgebraicGroup.CrossedCocycle.Discretization
 public import TauCeti.RepresentationTheory.Langlands.LParameter.Inflation
 public import TauCeti.RepresentationTheory.Langlands.LParameter.Weil.Discretization
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CrossedCocycle
@@ -30,6 +31,16 @@ are trivial on `P` are the crossed cocycles of the abstract group `W_K⁰ / P`. 
 continuity condition. The group `W_K⁰ / P` is finitely presented, so these L-parameters are the
 points of an affine scheme of finite presentation over `R`.
 
+Let `N` be a subgroup of wild inertia that is normal in `W_K` and open in wild inertia, and suppose
+that `W_K / N` acts on `G` through a continuous homomorphism to a discrete group `Q`. Then the
+abstract group `W_K⁰ / N` is a discretization of the topological group `W_K / N`, for crossed
+cocycles with values in `G` (`TauCeti.CrossedCocycle.IsDiscretization`). So the results on condensed
+excursion families for finitely generated discretizations, for instance
+`TauCeti.CrossedCocycle.IsDiscretization.torsionFreePointsEquiv`, apply to these groups. The
+continuity condition is on `W_K / N`, with the topology from `W_K`. There is no condition on the
+group `W_K⁰ / N`, which is finitely presented
+(`TauCeti.ClassFieldTheory.WeilDiscretization.isFinitelyPresented_quotient_comap_toWeil`).
+
 ## Main definitions
 
 * `TauCeti.LParameter.finiteWildEquiv`: the bijection between the crossed cocycles of `W_K⁰ / P` and
@@ -41,11 +52,13 @@ points of an affine scheme of finite presentation over `R`.
   the bijection commutes with change of coefficients and, if `Q` is discrete, with gauge.
 * `TauCeti.LParameter.exists_finitePresentation_forall_existsUnique_map_eq`: there is a universal
   L-parameter that is trivial on `P`, over a finitely presented `R`-algebra.
+* `TauCeti.LParameter.isDiscretization_weilDiscretization_quotient`: the group `W_K⁰ / N` is a
+  discretization of `W_K / N`.
 
 ## References
 
 * L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
-  arXiv:2102.13459 (2021), proof of Theorem VIII.1.3.
+  arXiv:2102.13459 (2021), proof of Theorem VIII.1.3 and the discussion after Proposition VIII.3.7.
 * J.-F. Dat, D. Helm, R. Kurinczuk, G. Moss, *Moduli of Langlands parameters*, §1.2, §2.1 and
   Corollary 4.2.
 -/
@@ -53,7 +66,7 @@ points of an affine scheme of finite presentation over `R`.
 public section
 
 open CategoryTheory Topology ValuativeRel WithConv
-open TauCeti.CommHopfAlgCat (cocycleFunctor pointsAction mapValue_pointsAction)
+open TauCeti.CommHopfAlgCat (cocycleFunctor pointsAction mapValue_pointsAction pointsAction_comp)
 open TauCeti.ClassFieldTheory TauCeti.ClassFieldTheory.WeilDiscretization
 
 universe u v w
@@ -127,6 +140,62 @@ theorem coe_finiteWildEquiv_smul [DiscreteTopology Q] (g : WithConv (H →ₐ[R]
 
 end Equiv
 
+section Discretization
+
+variable [DiscreteTopology Q] {N : Subgroup (WeilGroup K)} [N.Normal] {q : WeilGroup K ⧸ N →ₜ* Q}
+
+include hf hp hφ hτ hΔ in
+/-- **`W_K⁰ / N` is a discretization of `W_K / N`**, for a subgroup `N` of wild inertia that is
+normal in `W_K` and open in wild inertia. The image of `W_K⁰ / N` is dense, and each crossed cocycle
+of the abstract group `W_K⁰ / N` with values in `G(S)` extends to a condensed crossed cocycle of
+`W_K / N`. The extension is the descent to `W_K / N` of the L-parameter of `W_K` that
+`TauCeti.LParameter.finiteWildEquiv` attaches to the crossed cocycle. -/
+theorem isDiscretization_weilDiscretization_quotient
+    (hN : N ≤ (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K).range)
+    (hNo : IsOpen (N.comap (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K) :
+      Set (wildInertiaSubgroup K)))
+    (hqφ : IsOfFinOrder (ρ (q φ))) :
+    CrossedCocycle.IsDiscretization (fun S ↦ pointsAction ρ S) (q : WeilGroup K ⧸ N →* Q)
+      (QuotientGroup.map (N.comap (toWeil Δ)) N (toWeil Δ) le_rfl) := by
+  let i := QuotientGroup.map (N.comap (toWeil Δ)) N (toWeil Δ) le_rfl
+  let π := QuotientTopGroup.mk N
+  have hi (x : WeilDiscretization Δ) : i x = (toWeil Δ x : WeilGroup K ⧸ N) :=
+    QuotientGroup.map_mk _ _ _ _ x
+  refine ⟨.of_comp (g := QuotientGroup.mk) ?_, fun S c ↦ ?_⟩
+  · rw [show i ∘ QuotientGroup.mk = QuotientGroup.mk ∘ toWeil Δ from funext hi]
+    -- By definition, `W_K / N` is the quotient by this setoid, with the quotient topology.
+    let _ : Setoid (WeilGroup K) := QuotientGroup.leftRel N
+    exact (denseRange_toWeil_of_eq_closure hφ hτ hΔ).quotient
+  have hη : IsOpen ((ρ.comp (q.comp π : WeilGroup K →* Q)).ker : Set (WeilGroup K)) := by
+    rw [← MonoidHom.comap_ker]
+    exact (isOpen_discrete _).preimage (q.comp π).continuous
+  -- The group `W_K⁰ / N`, with `N` as the image of a subgroup of wild inertia.
+  have h := map_ofWild_comap_wildInertiaToWeil Δ hN
+  have : ((N.comap (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K)).map
+      (ofWild Δ)).Normal := h ▸ inferInstance
+  let e := QuotientGroup.quotientMulEquivOfEq h
+  have he (x : WeilDiscretization Δ) : e x = x := QuotientGroup.quotientMulEquivOfEq_mk h x
+  let ψ := finiteWildEquiv (A := S) (η := q.comp π)
+    (ρ' := ρ.comp (((q : WeilGroup K ⧸ N →* Q).comp i).comp e.toMonoidHom))
+    hf hp hη hφ hqφ hτ hΔ hNo (fun x ↦ by simp [he, hi, π])
+    (c.comapOfEq e.toMonoidHom
+      ((MonoidHom.comp_assoc ..).trans (pointsAction_comp ρ _ S).symm))
+  have hψ (x : WeilDiscretization Δ) : ψ.val (toWeil Δ x) = c x :=
+    (finiteWildEquiv_apply_toWeil ..).trans ((c.comapOfEq_apply ..).trans (congrArg c (he x)))
+  have hψN (g : WeilGroup K) (hg : g ∈ N) : ψ.val.toCrossedCocycle g = 1 := by
+    obtain ⟨w, rfl⟩ := hN hg
+    exact (ψ.val.toCrossedCocycle_apply _).trans (ψ.property w hg)
+  let c' : CrossedCocycle ((pointsAction ρ S).comp (q : WeilGroup K ⧸ N →* Q)) :=
+    ψ.val.toCrossedCocycle.descend (fun _ ↦ rfl) hψN
+  have hc' (γ : WeilGroup K) : c' γ = ψ.val γ :=
+    (ψ.val.toCrossedCocycle.descend_apply _ hψN γ).trans (ψ.val.toCrossedCocycle_apply γ)
+  refine ⟨c', QuotientGroup.isOpenQuotientMap_mk.isCondensedFamily_iff.2
+    ((congrArg IsCondensedFamily (funext hc')).mpr ψ.val.isCondensedFamily), fun d ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective d
+  exact (congrArg c' (hi x)).trans ((hc' _).trans (hψ x))
+
+end Discretization
+
 include hf hp hη hφ hηφ hτ hΔ hP in
 /-- **The universal L-parameter that is trivial on `P`.** Let `P` be an open subgroup of wild
 inertia that is normal in `W_K⁰` and acts trivially. There are a finitely presented `R`-algebra `B`
@@ -139,12 +208,8 @@ theorem exists_finitePresentation_forall_existsUnique_map_eq
       Algebra.FinitePresentation R B ∧ (∀ w ∈ P, χ (wildInertiaToWeil K w) = 1) ∧
         ∀ (A : Type u) [CommRing A] [Algebra R A] (ψ : LParameter ρ η A),
           (∀ w ∈ P, ψ (wildInertiaToWeil K w) = 1) → ∃! g : B →ₐ[R] A, χ.map g = ψ := by
-  have : Group.IsFinitelyPresented (WeilDiscretization Δ ⧸ P.map (ofWild Δ)) := by
-    obtain rfl : Δ =
-        (TameGroup.lift (hφ.toTameQuotient_mul_toTameQuotient_mul_inv τ.property)).range := by
-      rw [hΔ, TameGroup.range_eq_closure, TameGroup.lift_τ, TameGroup.lift_arithFrob]
-    exact isFinitelyPresented_quotient_of_tameGroupLift hφ τ
-      (notMem_wildInertiaSubgroup_of_topologicalClosure_zpowers_eq_top hτ) P hP
+  have := isFinitelyPresented_quotient_of_eq_closure hφ
+    (notMem_wildInertiaSubgroup_of_topologicalClosure_zpowers_eq_top hτ) hΔ P hP
   have : Algebra.FiniteType R H := .of_surjective
     (f : GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] H) hf
   have : Algebra.FinitePresentation R H := .of_finiteType.1 this
