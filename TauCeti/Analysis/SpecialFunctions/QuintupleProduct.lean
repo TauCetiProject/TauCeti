@@ -23,11 +23,11 @@ The series converges absolutely, and locally uniformly in the pair `(q, z)`.
 By Jacobi's triple product, the right side times `(q²; q²)_∞` is a product of two theta series,
 `Θ_q(z) Θ_{q²}(-q z²)`, where `Θ_q(z) = ∑_{m ∈ ℤ} q^{m(m - 1)/2} z^m` is `TauCeti.multTheta`.
 Expand it as a double series and collect the coefficient of `z^N`. Completing the square, this
-coefficient depends on `N` modulo `3`: for `N = 3k` and `N = 3k + 1` it is a power of `q` times
-Euler's pentagonal series in `q²`, whose sum is `(q²; q²)_∞`, and for `N = 3k + 2` it is a multiple
-of `Θ_{q⁶}(-q⁶) = 0`. So the product of the two theta series is `(q²; q²)_∞` times a sum of two
-theta series in `z³`, and `(q²; q²)_∞ ≠ 0` cancels. The argument does not divide by `2`, so it
-holds in every characteristic.
+coefficient depends on `N` modulo `3`: for `N = 3k` and `N = 3k + 1` it is `(-1)^k` times a power
+of `q` times Euler's pentagonal series in `q²`, whose sum is `(q²; q²)_∞`, and for `N = 3k + 2` it
+is a multiple of `Θ_{q⁶}(-q⁶) = 0`. So the product of the two theta series is `(q²; q²)_∞` times a
+sum of two theta series in `z³`, and `(q²; q²)_∞ ≠ 0` cancels. The argument does not divide by `2`,
+so it holds in every characteristic.
 
 ## Main results
 
