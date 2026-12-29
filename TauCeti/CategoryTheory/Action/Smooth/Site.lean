@@ -27,6 +27,7 @@ finite limits (`TauCeti.CategoryTheory.Action.Smooth.Limits`).
 * `Action.SmoothSet.mem_jointlySurjectivePretopology_iff` and
   `Action.SmoothSet.ofArrows_mem_jointlySurjectivePretopology_iff`: a presieve or a family covers
   exactly when the images of its maps exhaust the target.
+* `Action.SmoothSet.singleton_mem_jointlySurjectivePretopology_iff`: the singleton criterion.
 * `Action.SmoothSet.orbitPresieve_mem_jointlySurjectivePretopology`:
   maps into single orbits cover the target.
 * `Action.SmoothSet.mem_toGrothendieck_jointlySurjectivePretopology_iff` and
@@ -61,17 +62,16 @@ theorem mem_jointlySurjectivePretopology_iff {R : Presieve X} :
         R f ∧ x ∈ Set.range ((forgetToType G).map f) :=
   Presieve.mem_comap_jointlySurjectivePrecoverage_iff _
 
-/-- A surjective morphism of smooth sets forms a singleton cover. -/
-theorem singleton_mem_jointlySurjectivePretopology {X Y : SmoothSet G} (f : X ⟶ Y)
-    (hf : Function.Surjective f.hom.toMulActionHom) :
-    Presieve.singleton f ∈ jointlySurjectivePretopology G Y := by
-  apply mem_jointlySurjectivePretopology_iff.mpr
-  intro y
-  obtain ⟨x, hx⟩ := hf y
-  refine ⟨X, f, Presieve.singleton_self f, x, ?_⟩
-  -- The forgetful functor takes a smooth morphism to the underlying function.
-  change f.hom.hom x = y
-  exact (Action.Hom.toMulActionHom_apply f.hom x).symm.trans hx
+/-- A singleton covers a smooth set exactly when its underlying map is surjective. -/
+@[simp]
+theorem singleton_mem_jointlySurjectivePretopology_iff {X Y : SmoothSet G} {f : X ⟶ Y} :
+    Presieve.singleton f ∈ jointlySurjectivePretopology G Y ↔
+      Function.Surjective f.hom.toMulActionHom := by
+  -- The comap lemma applies to precoverages. The definition of jointlySurjectivePretopology
+  -- uses toPretopology, which keeps the same covering presieves.
+  change Presieve.singleton f ∈ Types.jointlySurjectivePrecoverage.comap (forgetToType G) Y ↔ _
+  rw [Precoverage.mem_comap_iff, Presieve.map_singleton]
+  exact Types.singleton_mem_jointlySurjectivePrecoverage_iff
 
 /-- The presieve of maps whose image lies in a single orbit of the target. -/
 def orbitPresieve (Z : SmoothSet G) : Presieve Z :=
