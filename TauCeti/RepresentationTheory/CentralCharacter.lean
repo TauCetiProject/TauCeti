@@ -237,7 +237,7 @@ theorem ker_centralCharacterOfBijectiveAlgebraMap_eq_subgroupOf_stabilizer
       (ρ.stabilizer v).subgroupOf (Subgroup.center G) := by
   rw [ker_eq_stabilizer_of_forall_apply_eq_smul
     (comp_subtype_apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h) hv, stabilizer_comp,
-    Subgroup.subgroupOf]
+    Subgroup.comap_subtype]
 
 /-- **Two representations with a nonzero intertwining map between them have the same central
 character.** -/

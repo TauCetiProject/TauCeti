@@ -94,8 +94,7 @@ theorem existsUnique_forall_apply_eq_smul : ∃! ω : Z →* kˣ, ∀ z v, C.ρ 
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
   refine ⟨C.ρ.unitHomOfJointEigenvector c v hv fun z ↦ Module.End.mem_eigenspace_iff.2 (hc z v),
     fun z v ↦ by simp [Units.smul_def, hc], fun χ hχ ↦ MonoidHom.ext fun z ↦ Units.ext ?_⟩
-  refine smul_left_injective k hv ?_
-  simpa [Units.smul_def, hc] using (hχ z v).symm
+  simpa using val_eq_of_forall_apply_eq_smul hχ hv (hc z v)
 
 /-- **The central character** of a `(𝔤, K)`-module that is irreducible and admissible for the joint
 action with `G`: the character `ω` through which a group `Z` acts, if it acts by operators that
