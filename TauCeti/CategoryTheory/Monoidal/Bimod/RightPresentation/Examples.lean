@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Bimod.RightPresentation
+public import TauCeti.CategoryTheory.Monoidal.Bimod.RightPresentation.Basic
 
 /-!
 # Regular bimodule consumers of the right-free presentation
