@@ -23,8 +23,9 @@ that the action is compatible with the two composites that are defined:
   `(Q ∘ A) T = Q (A T)`, where `Q` acts on the distributional section `A T`, which need not have
   compact support, through a transpose between the dual-density tests
   (`LinearMap.extendCompactlySupportedBundleDistribution_comp_left`);
-* on the right, with a map `P : Γ_c(U) → Γ_c(W)` between bundle tests which sends the tests
-  supported in each compact set to tests supported in one compact set: `(A ∘ P) T = A (P T)`, where
+* on the right, with a continuous linear map `P : Γ_c(U) → Γ_c(W)` between bundle tests with a
+  density transpose which sends the tests supported in each compact set to tests supported in one
+  compact set: `(A ∘ P) T = A (P T)`, where
   `P T` has compact support
   (`LinearMap.extendCompactlySupportedBundleDistribution_comp_right`,
   `ContinuousLinearMap.extendBundleDistributionCLM_mem_compactlySupported`).

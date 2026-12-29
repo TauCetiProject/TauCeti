@@ -50,10 +50,12 @@ a cutoff: for each `g` as above the map `φ ↦ g Aᵗ φ` between the dual-dens
 * `LinearMap.cutoffTestDensityTranspose`: the continuous linear map `φ ↦ g Aᵗ φ`.
 * `LinearMap.extendCompactlySupportedBundleDistribution`: the action of `A` on compactly supported
   distributional sections, computed by any cutoff
-  (`LinearMap.extendCompactlySupportedBundleDistribution_apply`). It extends `A`
-  (`LinearMap.extendCompactlySupportedBundleDistribution_ofSection`) and is continuous on the
+  (`LinearMap.extendCompactlySupportedBundleDistribution_apply`). It is continuous on the
   distributional sections supported in a fixed compact set
-  (`LinearMap.exists_forall_extendCompactlySupportedBundleDistribution_eq`). It is linear in `A`
+  (`LinearMap.exists_forall_extendCompactlySupportedBundleDistribution_eq`). When `A` has a
+  density transpose, it extends `A`
+  (`LinearMap.extendCompactlySupportedBundleDistribution_ofSection`). It is additive and
+  homogeneous in operators with density transposes
   (`LinearMap.extendCompactlySupportedBundleDistribution_add`,
   `LinearMap.extendCompactlySupportedBundleDistribution_smul`).
 * `LinearMap.extendCompactlySupportedBundleDistribution_eq_extendBundleDistributionCLM`: for a map
@@ -433,8 +435,7 @@ def extendCompactlySupportedBundleDistribution :
     have hT := extendAux_apply (A := A) T hg (hg1.filter_mono (nhdsSet_mono subset_union_right)) φ
     have hST := extendAux_apply (A := A) (S + T) hg
       (hg1.filter_mono (nhdsSet_mono (BundleTest.dsupport_add_subset _ _))) φ
-    rw [hST, _root_.add_apply, hS, hT]
-    exact _root_.add_apply _ _ _
+    rw [hST, _root_.add_apply, hS, hT, Submodule.coe_add, _root_.add_apply]
   map_smul' c T := by
     obtain ⟨g, hg, hg1⟩ := (BundleTest.mem_compactlySupportedDual.1
       T.property).exists_contMDiffMap_one_nhds_hasCompactSupport J
@@ -442,8 +443,7 @@ def extendCompactlySupportedBundleDistribution :
     have hT := extendAux_apply (A := A) T hg hg1 φ
     have hcT := extendAux_apply (A := A) (c • T) hg
       (hg1.filter_mono (nhdsSet_mono (BundleTest.dsupport_smul_subset c _))) φ
-    rw [hcT, RingHom.id_apply, _root_.smul_apply, hT]
-    exact _root_.smul_apply _ _ _
+    rw [hcT, RingHom.id_apply, _root_.smul_apply, hT, Submodule.coe_smul, _root_.smul_apply]
 
 /-- The action of `A` on a compactly supported distributional section `T` is computed by any
 compactly supported smooth function `g` equal to `1` near the support of `T`:

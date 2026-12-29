@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.NonproperSupport.Composition
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.NonproperSupport.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.WaveFrontSet.BundleDistribution
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.TestTranspose.Composition
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Complex
@@ -165,8 +165,7 @@ theorem smulLeftDualCLM_extendCompactlySupportedBundleDistribution_eq
     BundleTest.ext fun y ↦ by simp [RCLike.real_smul_eq_coe_smul (K := ℂ)]
   rw [BundleTest.sectionPseudodifferentialCLM_apply, smul_comp_cutoff_apply,
     ContMDiffMap.ofReal_apply, LinearMap.restrictScalars_apply,
-    RCLike.real_smul_eq_coe_smul (K := ℂ), ht]
-  rfl
+    RCLike.real_smul_eq_coe_smul (K := ℂ), ht, RCLike.ofReal_eq_complex_ofReal]
 
 /-- **Agreement with the action of properly supported operators.** For a properly supported
 classical pseudodifferential operator `P : Γ(E) → Γ(F)`, the action on compactly supported
