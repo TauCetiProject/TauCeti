@@ -619,8 +619,10 @@ theorem _root_.HasMFDerivAt.inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField
         ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (mulRightInvariantVectorField a (γ t)))) :
       (mulRightInvariantVectorFieldEquiv I (γ t)).symm (mfderiv 𝓘(𝕜, 𝕜) I γ t (1 : 𝕜)) = a := by
     rw [ContinuousLinearEquiv.symm_apply_eq, mulRightInvariantVectorFieldEquiv_apply, h.mfderiv]
-    exact one_smul 𝕜 _
-  refine Eq.trans ?_ (one_smul 𝕜 _).symm
+    erw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
+      ContinuousLinearMap.toSpanSingleton_apply_one]
+  erw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
+    ContinuousLinearMap.toSpanSingleton_apply_one]
   rw [← mulRightInvariantVectorFieldEquiv_apply, ← ContinuousLinearEquiv.symm_apply_eq]
   -- Match the tangent space at t with the scalar field in the two derivative rules.
   erw [mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul hi h₂.mdifferentiableAt (1 : 𝕜),

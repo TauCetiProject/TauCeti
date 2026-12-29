@@ -206,12 +206,11 @@ theorem exists_pos_forall_rightEvolution_mem {U : Set G} (hU : U ∈ 𝓝 1) :
     ?_ _ (right_mem_Icc.mpr (sub_le_sub_left hle 0))
   · intro v hv
     refine (hγ _ (hsub (Ioo_subset_Icc_self hv))).comp_const_sub.congr_mfderiv ?_
-    ext
-    -- Evaluate the negated derivative of the reflected curve and both smulRight maps at 1.
-    let w : GroupLieAlgebra I G := a (0 - v)
-    change -((1 : ℝ) • mulRightInvariantVectorField w (γ (0 - v))) =
-      (1 : ℝ) • mulRightInvariantVectorField (-w) (γ (0 - v))
-    rw [mulRightInvariantVectorField_neg, Pi.neg_apply, smul_neg]
+    -- Identify the tangent space with the model space to rewrite both derivative maps.
+    erw [mulRightInvariantVectorField_neg, Pi.neg_apply,
+      ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
+      ContinuousLinearMap.smulRight_one_eq_toSpanSingleton]
+    exact (ContinuousLinearMap.toSpanSingleton_neg _).symm
   · rw [intervalIntegral.integral_comp_sub_left (fun u ↦ ‖a u‖), sub_sub_cancel, sub_sub_cancel,
       intervalIntegral.integral_symm]
     exact (neg_le_abs _).trans_lt hsmall
