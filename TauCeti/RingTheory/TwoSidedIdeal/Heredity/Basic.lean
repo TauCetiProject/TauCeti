@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Jacobson.Radical
 public import TauCeti.RingTheory.TwoSidedIdeal.Operations
+import TauCeti.RingTheory.Ideal.Idempotent.Reduction
 import TauCeti.RingTheory.Ideal.Maps
 
 /-!
@@ -40,6 +41,12 @@ structure TwoSidedIdeal.IsLeftHeredity (J : TwoSidedIdeal A) : Prop where
   radical : J.asIdeal * Ring.jacobson A * J.asIdeal = ⊥
 
 namespace TwoSidedIdeal
+
+/-- A left heredity ideal contained in the radical vanishes. -/
+theorem IsLeftHeredity.eq_bot_of_le_jacobson {I : TwoSidedIdeal A} (h : I.IsLeftHeredity)
+    (hi : I.asIdeal ≤ Ring.jacobson A) : I = ⊥ :=
+  asIdeal_eq_bot.mp
+    (Ideal.eq_bot_of_mul_self_eq_of_mul_mul_eq_bot_of_le h.idempotent h.radical hi)
 
 /-- The zero ideal is a left heredity ideal of every ring. -/
 @[simp]

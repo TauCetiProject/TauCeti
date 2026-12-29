@@ -112,6 +112,8 @@ discs into the energy of a whole PSS plane.
   curvature vanishes beyond the collar.
 * `TauCeti.SmoothTwoForm.setIntegral_hamiltonianCurvature_pssPlanePerturbation_closedBall`: for
   `R ≥ 2` the integral of the curvature over the disc `D_R` is its integral over the plane.
+* `TauCeti.SmoothTwoForm.det_mul_hamiltonianCurvature_realChart`: the curvature times the Jacobian
+  of the end lift is `ε β'(ε s - 1) H(t)`.
 * `TauCeti.SmoothTwoForm.integrable_hamiltonianCurvature_pssPlanePerturbation`: along a continuous
   map the curvature is integrable over the plane.
 * `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pssPlanePerturbation_closedBall`: the
@@ -306,6 +308,21 @@ theorem tendstoUniformly_comp_realChart_positive (p : PSSPlane) {X : Type*} [Uni
       (fun t ↦ g (p.endSign * t)) atTop := by
   simpa only [comp_def, ← p.realChart_positive_cylindricalEndLift_eq] using
     h.comp fun t ↦ p.endSign * t
+
+/-- The end lift of the negative plane at `(-s, -t)` is that of the positive plane at `(s, t)`. -/
+theorem realChart_negative_cylindricalEndLift_neg (s t : ℝ) :
+    realChart negative.cylindricalEndLift (-s, -t) =
+      realChart positive.cylindricalEndLift (s, t) := by
+  simp [realChart_apply, cylindricalEndLift_negative, ← map_neg]
+
+/-- A function on the plane which is `g(t)` at the image of `(s, t)` under the end lift of the
+negative plane for `s ≤ -T₀` is `g(-t)` at the image of `(s, t)` under that of the positive plane
+for `s ≥ T₀`. -/
+theorem apply_realChart_positive_cylindricalEndLift_eq_of_negative {X : Type*} {f : ℝ × ℝ → X}
+    {g : ℝ → X} {T₀ : ℝ}
+    (hfg : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T₀ → f (realChart negative.cylindricalEndLift ζ) = g ζ.2)
+    {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) : f (realChart positive.cylindricalEndLift ζ) = g (-ζ.2) := by
+  rw [← hfg (-ζ.1, -ζ.2) (neg_le_neg hζ), realChart_negative_cylindricalEndLift_neg]
 
 /-- The end lift in real coordinates has period one in the angular coordinate. -/
 @[simp]
@@ -937,9 +954,10 @@ private theorem intervalIntegral_realChart {X : Type*} {H : ℝ → X → ℝ} (
   simp only [realChart_apply, Complex.equivRealProdCLM_symm_apply]
   exact hper.intervalIntegral_neg_div_two_eq
 
-/-- In end coordinates, the curvature of the perturbation along `u`, times the Jacobian of the end
-lift, is `ε β'(ε s - 1) H(t)`. -/
-private theorem det_mul_hamiltonianCurvature_realChart (ω : SmoothTwoForm I M) (hH : Periodic H 1)
+/-- **The curvature pulled back along the end lift.** The curvature of the perturbation of a PSS
+plane at the image of `(s, t)`, times the Jacobian of the end lift there, is `ε β'(ε s - 1) H(t)`,
+for the sign `ε` of the end and the cutoff `β`. -/
+theorem det_mul_hamiltonianCurvature_realChart (ω : SmoothTwoForm I M) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) (w : ℝ × ℝ) (x : M) :
     (fderiv ℝ (realChart p.cylindricalEndLift) w).det * ω.hamiltonianCurvature
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)

@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Congr
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Coherence
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Free
 
 /-!
 # Functorial pullback of finite locally free sheaves
@@ -15,9 +19,20 @@ Pulling back a finite locally free sheaf along the identity is naturally isomorp
 original sheaf; `pullbackIsoIdOfEq` is this comparison for a morphism equal to the identity.
 Pullback along a composite is naturally isomorphic to successive pullback, and
 `pullbackCompIsoOfEq` is this comparison for a commutative triangle `f ≫ g = h`. The pullback of
-the structure sheaf is the structure sheaf.
+the structure sheaf is the structure sheaf. Pullback along a flat surjective morphism is faithful
+(`FiniteLocallyFreeSheaf.faithful_pullback_of_flat`), and pullbacks along jointly surjective flat
+morphisms are jointly faithful (`FiniteLocallyFreeSheaf.jointlyFaithful_pullback_of_flat`).
 Comparison around a commutative square gives the data needed for base-change naturality
-of the vector-bundle equivalence.
+of the vector-bundle equivalence. The comparisons are compatible with the identifications of the
+pullbacks of a free sheaf with free sheaves (`pullbackIsoIdOfEq_hom_app_free`,
+`pullbackCompIsoOfEq_hom_app_free_comp_pullbackFreeIso_hom`,
+`pullbackCompIsoOfCommSq_hom_app_free_comp_map_pullbackFreeIso_hom`), so that pulling back a
+morphism to a free sheaf is functorial
+(`pullbackCompIsoOfEq_inv_app_comp_map_comp_pullbackFreeIso_hom`).
+
+A finite locally free sheaf is in the essential image of `f^*` if and only if its underlying module
+is the pullback of a finite locally free module (`mem_essImage_pullback_iff_exists`), and being in
+the essential image is stable under base change (`mem_essImage_pullback_of_commSq`).
 
 The construction follows the full-subcategory comparisons for invertible sheaves in
 `TauCeti/AlgebraicGeometry/LineBundle/Functoriality.lean`; finite local freeness replaces
@@ -41,6 +56,35 @@ noncomputable section
 namespace FiniteLocallyFreeSheaf
 
 variable {X Y Z W : Scheme.{u}}
+
+/-- A finite locally free sheaf on `X` is in the essential image of `f^*` if and only if its
+underlying module is isomorphic to the pullback of a finite locally free module on `Y`. -/
+theorem mem_essImage_pullback_iff_exists {f : X ⟶ Y} {E : FiniteLocallyFreeSheaf X} :
+    (pullback f).essImage E ↔ ∃ F : Y.Modules, Scheme.Modules.isFiniteLocallyFree Y F ∧
+      Nonempty ((Scheme.Modules.pullback f).obj F ≅ E.obj) := by
+  constructor
+  · rintro ⟨F, ⟨e⟩⟩
+    exact ⟨F.obj, F.property,
+      ⟨((pullbackCompιIso f).app F).symm ≪≫ (Scheme.Modules.isFiniteLocallyFree X).ι.mapIso e⟩⟩
+  · rintro ⟨F, hF, ⟨e⟩⟩
+    exact ⟨⟨F, hF⟩, ⟨ObjectProperty.isoMk _ ((pullbackCompιIso f).app ⟨F, hF⟩ ≪≫ e)⟩⟩
+
+/-- Pullback of finite locally free sheaves along a flat surjective morphism is faithful. -/
+instance faithful_pullback_of_flat (f : X ⟶ Y) [Flat f] [Surjective f] :
+    (pullback f).Faithful where
+  map_injective {E F} u v huv := by
+    replace huv := congr(($huv).hom)
+    rw [pullback_map_hom, pullback_map_hom, cancel_epi, cancel_mono] at huv
+    exact ObjectProperty.hom_ext _ ((Scheme.Modules.pullback f).map_injective huv)
+
+/-- Morphisms of finite locally free sheaves are determined by their pullbacks along a jointly
+surjective family of flat morphisms, for instance along the inclusions of an open cover. -/
+theorem jointlyFaithful_pullback_of_flat {J : Type*} {Z : J → Scheme.{u}} (g : ∀ i, Z i ⟶ X)
+    [∀ i, Flat (g i)] (hg : ∀ x, ∃ i, x ∈ Set.range (g i)) :
+    JointlyFaithful fun i ↦ pullback (g i) where
+  map_injective {E F φ ψ} h := ObjectProperty.hom_ext _ <|
+    (Scheme.Modules.jointlyFaithful_pullback_of_flat g hg).map_injective fun i ↦ by
+      rw [← toModuleHom_map, ← toModuleHom_map, h i]
 
 /-- Pullback along the identity is naturally isomorphic to the identity functor on finite locally
 free sheaves. -/
@@ -168,6 +212,28 @@ theorem pullbackCompIsoOfEq_rfl (f : X ⟶ Y) (g : Y ⟶ Z) :
     pullbackCompIsoOfEq (rfl : f ≫ g = f ≫ g) = pullbackComp f g := by
   simp [pullbackCompIsoOfEq_def]
 
+/-- On underlying modules, `pullbackCompIsoOfEq` is the comparison
+`Scheme.Modules.pullbackCompIsoOfEq`, up to the object transports for the pullbacks. -/
+theorem pullbackCompIsoOfEq_hom_app_hom {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (w : f ≫ g = h)
+    (E : FiniteLocallyFreeSheaf Z) :
+    ((pullbackCompIsoOfEq w).hom.app E).hom =
+      eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) ≫
+        (Scheme.Modules.pullbackCompIsoOfEq w).hom.app E.obj ≫
+          eqToHom (pullback_obj_obj h E).symm := by
+  subst w
+  simp
+
+/-- On underlying modules, the inverse of `pullbackCompIsoOfEq` is the inverse of
+`Scheme.Modules.pullbackCompIsoOfEq`, up to the object transports for the pullbacks. -/
+theorem pullbackCompIsoOfEq_inv_app_hom {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (w : f ≫ g = h)
+    (E : FiniteLocallyFreeSheaf Z) :
+    ((pullbackCompIsoOfEq w).inv.app E).hom =
+      eqToHom (pullback_obj_obj h E) ≫
+        (Scheme.Modules.pullbackCompIsoOfEq w).inv.app E.obj ≫
+          eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) := by
+  subst w
+  simp
+
 /-- Pullback of finite locally free sheaves along a morphism `g = 𝟙 X` is isomorphic to the
 identity. -/
 def pullbackIsoIdOfEq {g : X ⟶ X} (h : g = 𝟙 X) : pullback g ≅ 𝟭 _ :=
@@ -219,11 +285,46 @@ lemma pullbackCompIsoId_inv_app {f : X ⟶ Y} {g : Y ⟶ X} (h : f ≫ g = 𝟙 
   simp only [pullbackCompIsoId, pullbackIsoIdOfEq, Iso.trans_inv, NatTrans.comp_app, eqToIso.inv,
     Category.assoc]
 
+section SplitEpi
+
+variable (π : Y ⟶ X) [IsSplitEpi π]
+
+instance pullback_faithful_of_isSplitEpi : (pullback π).Faithful :=
+  Functor.Faithful.of_comp_iso (pullbackCompIsoId (IsSplitEpi.id π))
+
+instance pullback_reflectsIsomorphisms_of_isSplitEpi : (pullback π).ReflectsIsomorphisms := by
+  have := reflectsIsomorphisms_of_iso (pullbackCompIsoId (IsSplitEpi.id π)).symm
+  exact reflectsIsomorphisms_of_comp _ (pullback (section_ π))
+
+/-- A pullback along a morphism with a section detects isomorphism classes of bundles. -/
+@[simp] theorem nonempty_iso_pullback_iff_of_isSplitEpi (E F : FiniteLocallyFreeSheaf X) :
+    Nonempty ((pullback π).obj E ≅ (pullback π).obj F) ↔ Nonempty (E ≅ F) := by
+  refine ⟨fun ⟨e⟩ ↦ ?_, Nonempty.map (pullback π).mapIso⟩
+  let a := pullbackCompIsoId (IsSplitEpi.id π)
+  exact ⟨(a.app E).symm ≪≫ (pullback (section_ π)).mapIso e ≪≫ a.app F⟩
+
+/-- A bundle becomes free after pullback along a split epimorphism exactly when it was
+already free with the same basis type. -/
+@[simp] theorem nonempty_iso_pullback_free_iff_of_isSplitEpi (E : FiniteLocallyFreeSheaf X)
+    (J : Type u) [Finite J] :
+    Nonempty ((pullback π).obj E ≅ free Y J) ↔ Nonempty (E ≅ free X J) := by
+  rw [← nonempty_iso_pullback_iff_of_isSplitEpi π E (free X J)]
+  exact (Iso.isoCongrRight (pullbackFreeIso π J).symm).nonempty_congr
+
+end SplitEpi
+
 /-- The comparison `t^* r^* ≅ l^* b^*` around a commutative square of schemes, obtained by
 lifting `Scheme.Modules.pullbackCompIsoOfCommSq` to finite locally free sheaves. -/
 def pullbackCompIsoOfCommSq {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z}
     (sq : CommSq t l r b) : pullback r ⋙ pullback t ≅ pullback b ⋙ pullback l :=
   pullbackComp t r ≪≫ eqToIso (congrArg (fun k ↦ pullback k) sq.w) ≪≫ (pullbackComp l b).symm
+
+/-- The comparison around a square is the comparison for one side followed by the inverse of the
+comparison for the other. -/
+lemma pullbackCompIsoOfCommSq_eq {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z}
+    (sq : CommSq t l r b) : pullbackCompIsoOfCommSq sq =
+      pullbackCompIsoOfEq sq.w ≪≫ (pullbackCompIsoOfEq (rfl : l ≫ b = l ≫ b)).symm := by
+  rw [pullbackCompIsoOfCommSq, pullbackCompIsoOfEq_rfl, pullbackCompIsoOfEq_def, Iso.trans_assoc]
 
 /-- On underlying modules the forward comparison around a square is the module comparison,
 with the object transports for the two composite pullbacks. -/
@@ -256,6 +357,15 @@ lemma pullbackCompIsoOfCommSq_inv_eq_flip {a : X ⟶ Y} {b : Y ⟶ Z}
   apply ObjectProperty.hom_ext
   rw [pullbackCompIsoOfCommSq_inv_app_hom, pullbackCompIsoOfCommSq_hom_app_hom,
     Scheme.Modules.pullbackCompIsoOfCommSq_inv_app_eq_flip]
+
+/-- Being a pullback from the target is stable under base change: in a commutative square
+`g' ≫ f = f' ≫ g`, if `E` is a pullback along `f`, then `g'^* E` is a pullback along `f'`. -/
+theorem mem_essImage_pullback_of_commSq {X' Y' : Scheme.{u}} {f : X ⟶ Y} {g' : X' ⟶ X}
+    {f' : X' ⟶ Y'} {g : Y' ⟶ Y} (sq : CommSq g' f' f g) {E : FiniteLocallyFreeSheaf X}
+    (hE : (pullback f).essImage E) :
+    (pullback f').essImage ((pullback g').obj E) := by
+  obtain ⟨F, ⟨e⟩⟩ := hE
+  exact ⟨_, ⟨((pullbackCompIsoOfCommSq sq).app F).symm ≪≫ (pullback g').mapIso e⟩⟩
 
 /-- On underlying modules, `pullbackCompIsoId` agrees with `Scheme.Modules.pullbackCompIsoId`
 up to the object transport for the composite pullback. -/
@@ -317,6 +427,12 @@ lemma pullbackEquivOfIso_inverse (e : X ≅ Y) :
 instance pullback_isEquivalence_of_isIso (f : X ⟶ Y) [IsIso f] : (pullback f).IsEquivalence := by
   have := (pullbackEquivOfIso (asIso f)).isEquivalence_functor
   simpa only [pullbackEquivOfIso_functor, asIso_hom] using this
+
+/-- Restriction to an open subscheme `U` which is all of `X` is an equivalence. -/
+lemma isEquivalence_pullback_ι_of_eq_top {U : X.Opens} (hU : U = ⊤) :
+    (pullback U.ι).IsEquivalence := by
+  have : IsIso U.ι := by rw [hU, ← Scheme.topIso_hom]; infer_instance
+  infer_instance
 
 /-- The pullback of the structure sheaf, the unit `𝒪_Y` of finite locally free sheaves on `Y`, is
 the structure sheaf `𝒪_X`: the identification `f^* 𝒪_Y ≅ 𝒪_X` of
@@ -432,6 +548,16 @@ lemma pullbackCompIsoOfCommSq_id_inv_app (σ : X ⟶ Y)
   simp only [Functor.id_map, eqToHom_map] at hn
   rw [← reassoc_of% hn, eqToHom_trans_assoc]
 
+/-- The comparison around a square whose two paths consist of propositionally equal maps is the
+transport along these equalities. -/
+lemma pullbackCompIsoOfCommSq_hom_app_of_eq {t l : X ⟶ Y} {r b : Y ⟶ Z} (h : t = l) (h' : r = b)
+    (sq : CommSq t l r b) (M : FiniteLocallyFreeSheaf Z) :
+    (pullbackCompIsoOfCommSq sq).hom.app M =
+      (pullback t).map (eqToHom (congrArg (fun k ↦ (pullback k).obj M) h')) ≫
+        eqToHom (congrArg (fun k ↦ (pullback k).obj ((pullback b).obj M)) h) := by
+  subst h h'
+  simp [pullbackCompIsoOfCommSq]
+
 /-- The comparison around a square whose vertical maps are propositionally identities is given by
 the two identity comparisons. For the identity square itself this is
 `pullbackCompIsoOfCommSq_id_inv_app`. -/
@@ -461,6 +587,161 @@ lemma pullbackCompIsoOfCommSq_hom_app_of_comp_eq
           (pullbackCompIsoOfEq hl).hom.app ((pullback b').obj M) := by
   subst hl hr
   simpa using pullbackCompIsoOfCommSq_vert_comp_hom_app sq sq' M
+
+/-- The two ways of identifying `f^* g^* h^* E` with the pullback of `E` along `f ≫ g ≫ h` agree. -/
+@[reassoc]
+theorem pullback_map_pullbackCompIsoOfEq_hom_app_comp_pullbackCompIsoOfEq_hom_app
+    {f : X ⟶ Y} {g : Y ⟶ Z} {h : Z ⟶ W} {fg : X ⟶ Z} {gh : Y ⟶ W} {l : X ⟶ W}
+    (hfg : f ≫ g = fg) (hgh : g ≫ h = gh) (hl : f ≫ gh = l) (hl' : fg ≫ h = l)
+    (E : FiniteLocallyFreeSheaf W) :
+    (pullback f).map ((pullbackCompIsoOfEq hgh).hom.app E) ≫ (pullbackCompIsoOfEq hl).hom.app E =
+      (pullbackCompIsoOfEq hfg).hom.app ((pullback h).obj E) ≫
+        (pullbackCompIsoOfEq hl').hom.app E := by
+  subst hfg hgh hl
+  apply ObjectProperty.hom_ext
+  have hn := (Scheme.Modules.pullbackComp f g).hom.naturality (eqToHom (pullback_obj_obj h E))
+  simp only [Functor.comp_map, eqToHom_map] at hn
+  have ha := Scheme.Modules.pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app f g h E.obj
+  simp only [ObjectProperty.FullSubcategory.comp_hom, pullback_map_hom,
+    pullbackCompIsoOfEq_hom_app_hom, Scheme.Modules.pullbackCompIsoOfEq_hom_app,
+    Scheme.Modules.pullbackCongr, eqToIso.hom, eqToHom_app, Category.assoc, Functor.map_comp,
+    eqToHom_map, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, NatTrans.id_app]
+  rw [reassoc_of% ha, ← reassoc_of% hn]
+  simp
+
+/-! For a commutative square `t ≫ r = l ≫ b`, a morphism `e : b^* E ⟶ F` induces the morphism
+`t^* r^* E ≅ l^* b^* E ⟶ l^* F`. This construction is functorial in `e` and compatible with pasting
+of squares. -/
+
+/-- The morphism `t^* r^* E ⟶ l^* F` induced by a morphism `e : b^* E ⟶ F` and a commutative square
+`t ≫ r = l ≫ b` is natural in `e`. -/
+theorem pullbackCompIsoOfCommSq_hom_app_comp_map_naturality {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z}
+    {b : W ⟶ Z} (sq : CommSq t l r b) {E E' : FiniteLocallyFreeSheaf Z}
+    {F F' : FiniteLocallyFreeSheaf W} {e : (pullback b).obj E ⟶ F} {e' : (pullback b).obj E' ⟶ F'}
+    {u : E ⟶ E'} {v : F ⟶ F'} (h : e ≫ v = (pullback b).map u ≫ e') :
+    ((pullbackCompIsoOfCommSq sq).hom.app E ≫ (pullback l).map e) ≫ (pullback l).map v =
+      (pullback t).map ((pullback r).map u) ≫
+        (pullbackCompIsoOfCommSq sq).hom.app E' ≫ (pullback l).map e' := by
+  have hn := (pullbackCompIsoOfCommSq sq).hom.naturality u
+  simp only [Functor.comp_map] at hn
+  rw [Category.assoc, ← Functor.map_comp, h, Functor.map_comp, reassoc_of% hn]
+
+/-- For two squares pasted vertically, the morphism `t^* r''^* E ⟶ l''^* F` induced by a morphism
+`e : b'^* E ⟶ F` and the pasted square is induced by the two squares in turn, up to the comparisons
+of the composite pullbacks. -/
+theorem pullbackCompIsoOfCommSq_hom_app_comp_map_of_comp_eq
+    {Y Z W W' Z' : Scheme.{u}}
+    {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z} {l' : W ⟶ W'} {r' : Z ⟶ Z'}
+    {b' : W' ⟶ Z'} {l'' : X ⟶ W'} {r'' : Y ⟶ Z'} (hl : l ≫ l' = l'') (hr : r ≫ r' = r'')
+    (sq : CommSq t l r b) (sq' : CommSq b l' r' b') (sq'' : CommSq t l'' r'' b')
+    {E : FiniteLocallyFreeSheaf Z'} {F : FiniteLocallyFreeSheaf W'}
+    (e : (pullback b').obj E ⟶ F) :
+    ((pullbackCompIsoOfCommSq sq).hom.app ((pullback r').obj E) ≫
+        (pullback l).map ((pullbackCompIsoOfCommSq sq').hom.app E ≫ (pullback l').map e)) ≫
+          (pullbackCompIsoOfEq hl).hom.app F =
+      (pullback t).map ((pullbackCompIsoOfEq hr).hom.app E) ≫
+        (pullbackCompIsoOfCommSq sq'').hom.app E ≫ (pullback l'').map e := by
+  have h := (pullbackCompIsoOfEq hl).hom.naturality e
+  simp only [Functor.comp_map] at h
+  have h' := pullbackCompIsoOfCommSq_hom_app_of_comp_eq hl hr sq sq' sq'' E
+  simp only [Functor.map_comp, Category.assoc, h, reassoc_of% h']
+
+/-- For a morphism `g = 𝟙 X`, the identification of the pullback of a free sheaf with a free sheaf
+is the comparison of pullback along `g` with the identity functor. -/
+theorem pullbackIsoIdOfEq_hom_app_free {g : X ⟶ X} (hg : g = 𝟙 X) (J : Type u) [Finite J] :
+    (pullbackIsoIdOfEq hg).hom.app (free X J) = (pullbackFreeIso g J).hom := by
+  subst hg
+  refine ObjectProperty.hom_ext _ ?_
+  rw [pullbackIsoIdOfEq_rfl, pullbackId_app_hom_hom, pullbackFreeIso_hom_hom,
+    Scheme.Modules.pullbackObjFreeIso_id]
+  -- The module underlying `free X J` is Mathlib's free module by definition.
+  rfl
+
+/-- The identifications of the pullbacks of a free sheaf with free sheaves are compatible with
+composition of pullbacks. -/
+@[reassoc]
+theorem pullbackCompIsoOfEq_hom_app_free_comp_pullbackFreeIso_hom {f : X ⟶ Y} {g : Y ⟶ Z}
+    {h : X ⟶ Z} (w : f ≫ g = h) (J : Type u) [Finite J] :
+    (pullbackCompIsoOfEq w).hom.app (free Z J) ≫ (pullbackFreeIso h J).hom =
+      (pullback f).map (pullbackFreeIso g J).hom ≫ (pullbackFreeIso f J).hom := by
+  subst w
+  rw [pullbackCompIsoOfEq_rfl]
+  -- The module underlying `free S J` is Mathlib's free module by definition. The identifications of
+  -- modules are read as morphisms `e` of `S.Modules`, so that they compose with the comparisons.
+  let e {S T : Scheme.{u}} (q : S ⟶ T) :
+      (Scheme.Modules.pullback q).obj (free T J).obj ⟶ (free S J).obj :=
+    (SheafOfModules.pullbackObjFreeIso q.toRingCatSheafHom J).hom
+  have he {S T : Scheme.{u}} (q : S ⟶ T) :
+      (pullbackFreeIso q J).hom.hom = eqToHom (pullback_obj_obj q _) ≫ e q :=
+    pullbackFreeIso_hom_hom q J
+  have h : (Scheme.Modules.pullbackComp f g).inv.app (free Z J).obj ≫
+      (Scheme.Modules.pullback f).map (e g) ≫ e f = e (f ≫ g) :=
+    Scheme.Modules.pullbackObjFreeIso_comp f g J
+  refine (Iso.eq_inv_comp ((pullbackComp f g).app (free Z J))).1 (ObjectProperty.hom_ext _ ?_)
+  simp only [Iso.app_inv, ObjectProperty.FullSubcategory.comp_hom, pullback_map_hom,
+    pullbackComp_inv_app_hom, he, ← h]
+  simp [eqToHom_map]
+
+/-- The identifications of the pullbacks of a free sheaf with free sheaves are compatible with the
+comparison of pullbacks around a commutative square. -/
+@[reassoc]
+theorem pullbackCompIsoOfCommSq_hom_app_free_comp_map_pullbackFreeIso_hom {t : X ⟶ Y} {l : X ⟶ W}
+    {r : Y ⟶ Z} {b : W ⟶ Z} (sq : CommSq t l r b) (J : Type u) [Finite J] :
+    (pullbackCompIsoOfCommSq sq).hom.app (free Z J) ≫
+        (pullback l).map (pullbackFreeIso b J).hom ≫ (pullbackFreeIso l J).hom =
+      (pullback t).map (pullbackFreeIso r J).hom ≫ (pullbackFreeIso t J).hom := by
+  rw [← pullbackCompIsoOfEq_hom_app_free_comp_pullbackFreeIso_hom sq.w,
+    ← pullbackCompIsoOfEq_hom_app_free_comp_pullbackFreeIso_hom rfl, pullbackCompIsoOfCommSq_eq]
+  simp
+
+/-- Let `e` be a morphism from `h^* E` to a free sheaf, for instance a trivialization. Pulling `e`
+back along `g` and then along `f` is pulling it back along `f ≫ g`, when pullbacks of free sheaves
+are identified with free sheaves. -/
+@[reassoc]
+theorem pullbackCompIsoOfEq_inv_app_comp_map_comp_pullbackFreeIso_hom
+    {f : X ⟶ Y} {g : Y ⟶ Z} {h : Z ⟶ W} {fg : X ⟶ Z} {gh : Y ⟶ W} {l : X ⟶ W}
+    (hfg : f ≫ g = fg) (hgh : g ≫ h = gh) (hl : f ≫ gh = l) (hl' : fg ≫ h = l)
+    {E : FiniteLocallyFreeSheaf W} {J : Type u} [Finite J] (e : (pullback h).obj E ⟶ free Z J) :
+    (pullbackCompIsoOfEq hl).inv.app E ≫
+        (pullback f).map ((pullbackCompIsoOfEq hgh).inv.app E ≫
+          (pullback g).map e ≫ (pullbackFreeIso g J).hom) ≫ (pullbackFreeIso f J).hom =
+      (pullbackCompIsoOfEq hl').inv.app E ≫ (pullback fg).map e ≫ (pullbackFreeIso fg J).hom := by
+  have hn := (pullbackCompIsoOfEq hfg).hom.naturality e
+  simp only [Functor.comp_map] at hn
+  rw [← cancel_epi ((pullbackCompIsoOfEq hl).hom.app E), Iso.hom_inv_id_app_assoc,
+    ← cancel_epi ((pullback f).map ((pullbackCompIsoOfEq hgh).hom.app E)),
+    pullback_map_pullbackCompIsoOfEq_hom_app_comp_pullbackCompIsoOfEq_hom_app_assoc hfg hgh hl hl',
+    Iso.hom_inv_id_app_assoc, ← reassoc_of% hn,
+    pullbackCompIsoOfEq_hom_app_free_comp_pullbackFreeIso_hom]
+  simp only [← Functor.map_comp_assoc, Iso.hom_inv_id_app_assoc]
+
+/-- Let `e` be a morphism from `b^* E` to a free sheaf, for instance a trivialization. For squares
+`t ≫ r = l ≫ b` and `t' ≫ r = l' ≫ b'` that are related by a square `q ≫ l = l' ≫ v`, pulling `e`
+back along `l` and then along `q` agrees with pulling it back along `v` and then along `l'`. -/
+@[reassoc]
+theorem pullback_map_pullbackCompIsoOfCommSq_comp_pullbackFreeIso_hom_of_comp_eq
+    {X' W' : Scheme.{u}} {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z} {q : X' ⟶ X}
+    {t' : X' ⟶ Y} {l' : X' ⟶ W'} {v : W' ⟶ W} {b' : W' ⟶ Z} (sq : CommSq t l r b)
+    (sq' : CommSq t' l' r b') (sq'' : CommSq q l' l v) (ht : q ≫ t = t') (hb : v ≫ b = b')
+    {E : FiniteLocallyFreeSheaf Z} {J : Type u} [Finite J] (e : (pullback b).obj E ⟶ free W J) :
+    (pullbackCompIsoOfEq ht).inv.app ((pullback r).obj E) ≫
+        (pullback q).map ((pullbackCompIsoOfCommSq sq).hom.app E ≫
+          (pullback l).map e ≫ (pullbackFreeIso l J).hom) ≫ (pullbackFreeIso q J).hom =
+      (pullbackCompIsoOfCommSq sq').hom.app E ≫
+        (pullback l').map ((pullbackCompIsoOfEq hb).inv.app E ≫
+          (pullback v).map e ≫ (pullbackFreeIso v J).hom) ≫ (pullbackFreeIso l' J).hom := by
+  have hl : q ≫ l ≫ b = l' ≫ b' := by rw [sq''.w_assoc, hb]
+  -- Both sides are the pullback of `e` along `q ≫ l = l' ≫ v`, preceded by the comparison of
+  -- `t'^* r^* E` with `(l' ≫ b')^* E`.
+  simp only [pullbackCompIsoOfCommSq_eq, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    Category.assoc]
+  rw [pullbackCompIsoOfEq_inv_app_comp_map_comp_pullbackFreeIso_hom sq''.w.symm hb rfl
+      (by rw [Category.assoc, hl]),
+    ← pullbackCompIsoOfEq_inv_app_comp_map_comp_pullbackFreeIso_hom rfl rfl hl
+      (by rw [Category.assoc, hl]), Functor.map_comp, Category.assoc,
+    ← cancel_epi ((pullbackCompIsoOfEq ht).hom.app ((pullback r).obj E)),
+    ← pullback_map_pullbackCompIsoOfEq_hom_app_comp_pullbackCompIsoOfEq_hom_app_assoc ht sq.w hl]
+  simp only [Iso.hom_inv_id_app_assoc]
 
 end FiniteLocallyFreeSheaf
 

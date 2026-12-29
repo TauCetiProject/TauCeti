@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.ProbabilityMassFunction.Basic
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
-public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass
+public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass.Basic
 import TauCeti.Algebra.Ring.QPochhammer.Order
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
@@ -53,6 +53,8 @@ The same expansion of `c_{p,u}⁻¹` gives `0 < c_{p,u} < 1`.
 * `TauCeti.Probability.cohenLenstraConstant_pos`, `TauCeti.Probability.cohenLenstraConstant_lt_one`:
   `0 < c_{p,u} < 1`.
 * `TauCeti.Probability.cohenLenstraConstant_eq_mul`: `c_{p,u} = (1 - p ^ (-(u + 1))) c_{p,u+1}`.
+* `TauCeti.Probability.cohenLenstraConstant_eq_qPochhammer_mul`:
+  `c_{p,u} = ∏_{j = u + 1}^{u + k} (1 - p ^ (-j)) c_{p,u+k}`.
 * `TauCeti.Probability.hasSum_inv_natCard_pow_mul_natCard_addEquiv_toGroup`: the weighted inverse
   automorphism sum `∑_A 1 / (|A| ^ u |Aut A|) = c_{p,u}⁻¹`.
 * `TauCeti.Probability.hasSum_cohenLenstraWeight`: the Cohen–Lenstra mass formula.
@@ -162,6 +164,17 @@ theorem cohenLenstraConstant_eq_mul (p u : ℕ) :
   congr 1
   · simp
   · exact tprod_congr fun j ↦ by ring_nf
+
+/-- Splitting off the first `k` factors:
+`c_{p,u} = ∏_{j = u + 1}^{u + k} (1 - p ^ (-j)) c_{p,u+k}`. -/
+theorem cohenLenstraConstant_eq_qPochhammer_mul (p u k : ℕ) :
+    cohenLenstraConstant p u =
+      qPochhammer ((p : ℝ)⁻¹ ^ (u + 1)) (p : ℝ)⁻¹ k * cohenLenstraConstant p (u + k) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [ih, cohenLenstraConstant_eq_mul p (u + k), qPochhammer_succ, ← pow_add, ← mul_assoc,
+      Nat.add_right_comm u 1 k, Nat.add_assoc u k 1]
 
 end Constant
 

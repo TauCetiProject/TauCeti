@@ -8,8 +8,9 @@ module
 public import TauCeti.Probability.RandomWalk.Ladder.Basic
 import TauCeti.Data.Nat.Cast.WithTop
 import TauCeti.MeasureTheory.Measure.Restrict
+import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.Restart
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.ProductMeasure
 
 /-!
@@ -109,8 +110,9 @@ theorem ladderDepthLaw_true_singleton_zero_eq_neg
     ladderDepthLaw_true_singleton_zero_eq_tsum hneg]
   refine tsum_congr fun n ↦ ?_
   have hr : MeasurePreserving (fun (w : ℕ → ℝ) i ↦ -w i) (infinitePi fun _ : ℕ ↦ μ)
-      (infinitePi fun _ : ℕ ↦ μ.neg) :=
-    ⟨by fun_prop, TauCeti.MeasureTheory.Measure.infinitePi_map_pi'
+      (infinitePi fun _ : ℕ ↦ μ.neg) := by
+    simp_rw [neg_def]
+    exact ⟨by fun_prop, TauCeti.MeasureTheory.Measure.infinitePi_map_pi'
       (fun _ : ℕ ↦ μ) fun _ ↦ measurable_neg⟩
   have hm : MeasurableSet {w | ladderTime true 1 w = n ∧ position 0 n w = 0} :=
     ((measurable_ladderTime true 1) (measurableSet_singleton (n : WithTop ℕ))).inter
@@ -130,24 +132,21 @@ private theorem measure_tie_inter_ladderDepth_false
   swap
   · simp [ladderDepthLaw_def, TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
       (μ := fun _ : ℕ ↦ μ) fun h ↦ hμ (h 0)]
-  let tail := stoppedValue (fun n w ↦ (shift ℝ)^[n] w) (ladderTime true 1)
   have hτ := isStoppingTime_ladderTime true 1
-  have hind := (hτ.indep_stoppedValue_shift_iterate hfin).symm.indepSet_of_measurableSet
+  have hlaw := (hτ.indep_stoppedValue_shift_iterate hfin).hasLaw_restrict
+    (hτ.hasLaw_stoppedValue_shift_iterate hfin)
     (measurable_measurableSpace_ladderDepth true 1 (measurableSet_singleton 0))
-    (t := tail ⁻¹' (ladderDepth false 1 ⁻¹' A))
-    ⟨_, measurable_ladderDepth false 1 hA, rfl⟩
-  have hlaw := hτ.hasLaw_stoppedValue_shift_iterate hfin
-  have htail : infinitePi (fun _ : ℕ ↦ μ) (tail ⁻¹' (ladderDepth false 1 ⁻¹' A)) =
-      μ.ladderDepthLaw false A := by
-    rw [ladderDepthLaw_apply false hA]
-    exact hlaw.measure_eq (p := fun w ↦ ladderDepth false 1 w ∈ A)
-      (measurable_ladderDepth false 1 hA)
-  rw [ladderDepthLaw_apply true (measurableSet_singleton _), ← htail,
-    ← hind.measure_inter_eq_mul]
+  have htail := hlaw.measure_eq (p := fun w ↦ ladderDepth false 1 w ∈ A)
+    (measurable_ladderDepth false 1 hA)
+  rw [restrict_apply' (measurable_ladderDepth true 1 (measurableSet_singleton 0)),
+    inter_comm, smul_apply, smul_eq_mul] at htail
+  rw [ladderDepthLaw_apply true (measurableSet_singleton _), ladderDepthLaw_apply false hA]
+  refine Eq.trans ?_ htail
   apply measure_congr
   filter_upwards [hfin] with w hw
   obtain ⟨n, hn⟩ := WithTop.exists_eq_natCast hw
-  simp only [mem_inter_iff, mem_preimage, mem_singleton_iff, tail, stoppedValue_of_eq_natCast hn]
+  simp only [mem_inter_iff, mem_preimage, mem_singleton_iff, mem_ofPred_eq,
+    stoppedValue_of_eq_natCast hn]
   exact and_congr_right fun hz ↦ by rw [ladderDepth_false_one_of_eq_zero hn hz]
 
 /-- When the first weak epoch is almost surely finite, the positive part of the first weak

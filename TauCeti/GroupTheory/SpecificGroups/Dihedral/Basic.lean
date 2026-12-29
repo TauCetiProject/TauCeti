@@ -16,6 +16,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Group.Subgroup.Closure
 import TauCeti.Algebra.Group.Basic
 import TauCeti.Data.ZMod.Torsion
+import TauCeti.GroupTheory.Complement.Basic
 
 /-!
 # The dihedral groups: an enumeration, a recognition criterion, and the rotation subgroup
@@ -825,6 +826,27 @@ theorem nonempty_dihedralGroup_mulEquiv (hs : s * s = 1) (ht : t * t = 1) (hs1 :
 
 end Recognition
 
+open Subgroup in
+/-- A cyclic subgroup of index two whose complementary coset consists of involutions
+exhibits the ambient group as dihedral. This includes the infinite cyclic case, with
+`DihedralGroup 0` the infinite dihedral group. -/
+theorem _root_.Subgroup.nonempty_dihedralGroup_mulEquiv_of_index_eq_two {G : Type*} [Group G]
+    (H : Subgroup G) [IsCyclic H] (hi : H.index = 2) (hsq : ∀ g ∉ H, g ^ 2 = 1) :
+    Nonempty (DihedralGroup (Nat.card H) ≃* G) := by
+  obtain ⟨s, hs, -⟩ := index_eq_two_iff_exists_notMem_and.mp hi
+  obtain ⟨r, hr⟩ := H.isCyclic_iff_exists_zpowers_eq.mp inferInstance
+  have hrH : r ∈ H := hr ▸ mem_zpowers r
+  have ht : s * r ∉ H := by rwa [H.mul_mem_cancel_right hrH]
+  have hss := pow_two s ▸ hsq s hs
+  have hst : s * (s * r) = r := by rw [← mul_assoc, hss, one_mul]
+  refine TauCeti.nonempty_dihedralGroup_mulEquiv (s := s) (t := s * r)
+    hss (pow_two (s * r) ▸ hsq _ ht)
+    (fun h ↦ hs (by rw [h]; exact H.one_mem)) (fun h ↦ ht (by rw [h]; exact H.one_mem)) ?_ ?_
+  · rw [hst, ← hr, Nat.card_zpowers]
+  · rw [closure_pair_mul_left, Set.insert_eq, closure_union, ← zpowers_eq_closure,
+      ← zpowers_eq_closure, hr, sup_comm]
+    exact (isComplement'_zpowers_of_index_eq_two hi hs (hsq s hs)).sup_eq_top
+
 
 /-! ### Homomorphisms out of the dihedral group
 
@@ -842,20 +864,20 @@ section Lift
 variable {M N : Type*} {n : ℕ}
 
 open scoped Pointwise in
+/-- Any two adjacent reflections generate the dihedral group as a monoid. -/
+theorem _root_.ZMod.submonoidClosure_dihedralSr_add_one (a : ZMod n) :
+    Submonoid.closure {DihedralGroup.sr a, DihedralGroup.sr (a + 1)} = ⊤ := by
+  simpa [Subgroup.closure_toSubmonoid, Set.inv_insert, DihedralGroup.inv_sr] using
+    congrArg Subgroup.toSubmonoid (TauCeti.closure_dihedralSr_add_one a)
+
 /-- **A homomorphism out of the dihedral group is determined by its values at the reflections
 `sr 0` and `sr 1`**, which generate the group (`TauCeti.closure_dihedralSr_add_one`). -/
 @[ext]
 theorem dihedralGroup_monoidHom_ext [MulOneClass M] {f g : DihedralGroup n →* M}
     (h0 : f (.sr 0) = g (.sr 0)) (h1 : f (.sr 1) = g (.sr 1)) : f = g := by
-  set S : Set (DihedralGroup n) := {DihedralGroup.sr 0, DihedralGroup.sr 1}
-  have hS : S⁻¹ = S := by simp [S, Set.inv_insert, DihedralGroup.inv_sr]
-  -- `S` is closed under inversion, so the submonoid it generates is the subgroup it generates,
-  -- which is everything. Mathlib's `MonoidHom.eq_of_eqOn_dense` needs a monoid target, so the
-  -- submonoid form is the one that works for `MulOneClass`.
-  have hM : Submonoid.closure S = ⊤ := by
-    simpa [Subgroup.closure_toSubmonoid, hS] using
-      congrArg Subgroup.toSubmonoid (closure_dihedralSr_add_one (0 : ZMod n))
-  refine MonoidHom.eq_of_eqOn_denseM hM ?_
+  have h := ZMod.submonoidClosure_dihedralSr_add_one (0 : ZMod n)
+  rw [zero_add] at h
+  refine MonoidHom.eq_of_eqOn_denseM h ?_
   rintro _ (rfl | rfl)
   exacts [h0, h1]
 

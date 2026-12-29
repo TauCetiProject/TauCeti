@@ -69,6 +69,12 @@ theorem mulVec_bijective_iff_exists_mul_eq_one_and_mul_eq_one [Fintype m] [Finty
   · simpa [mulVec_mulVec, hNM] using congrArg (N *ᵥ ·) hvw
   · rw [mulVec_mulVec, hMN, one_mulVec]
 
+/-- An invertible square matrix over a semiring acts bijectively on column vectors. -/
+theorem mulVec_bijective_of_isUnit [Fintype n] [DecidableEq n] {R : Type*} [Semiring R]
+    {M : Matrix n n R} (h : IsUnit M) : Function.Bijective M.mulVec := by
+  obtain ⟨P, rfl⟩ := h
+  exact mulVec_bijective_iff_exists_mul_eq_one_and_mul_eq_one.mpr ⟨_, P.val_inv, P.inv_val⟩
+
 /-- **A ring homomorphism applied to the entries preserves bijectivity.** If `M` acts
 bijectively, so does the matrix of the images of its entries under `f`. -/
 theorem mulVec_map_bijective [Finite m] [Fintype n] {R S : Type*} [Semiring R] [Semiring S]

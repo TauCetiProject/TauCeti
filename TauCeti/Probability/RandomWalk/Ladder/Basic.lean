@@ -12,12 +12,13 @@ public import TauCeti.Probability.RandomWalk.Killed
 public import TauCeti.Probability.Renewal.Basic
 import TauCeti.Data.Nat.Cast.WithTop
 import TauCeti.Probability.HasLaw
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.Completion
 import TauCeti.Probability.Independence.Filtration
 import TauCeti.Probability.Independence.Restart
 import TauCeti.Probability.Process.Filtration.StoppingTimes
 import TauCeti.Probability.Process.HittingTime.Basic
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.Stopping
 import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.RandomWalk.Oscillation
@@ -222,14 +223,10 @@ theorem natCast_le_ladderTime (weak : Bool) (k : ℕ) (w : ℕ → ℝ) :
 /-- At every time there is a last ladder epoch at or before it. -/
 theorem exists_ladderTime_le_and_lt_succ (weak : Bool) (n : ℕ) (w : ℕ → ℝ) :
     ∃ k, ladderTime weak k w ≤ n ∧ n < ladderTime weak (k + 1) w := by
-  classical
-  have hex : ∃ k, (n : WithTop ℕ) < ladderTime weak (k + 1) w :=
-    ⟨n, (WithTop.coe_lt_coe.2 n.lt_succ_self).trans_le (natCast_le_ladderTime weak (n + 1) w)⟩
-  refine ⟨Nat.find hex, ?_, Nat.find_spec hex⟩
-  generalize hk : Nat.find hex = k
-  cases k with
-  | zero => simp
-  | succ k => exact not_lt.1 (Nat.find_min hex (show k < Nat.find hex by rw [hk]; omega))
+  obtain ⟨k, hk, hnext⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
+    (p := fun k ↦ (n : WithTop ℕ) < ladderTime weak k w) (by simp)
+    ⟨n + 1, (WithTop.coe_lt_coe.2 n.lt_succ_self).trans_le (natCast_le_ladderTime weak (n + 1) w)⟩
+  exact ⟨k, not_lt.1 hk, hnext⟩
 
 /-- **Restarting at an epoch.** After the finite epoch `m`, the next epoch is `m` plus the first
 epoch of the walk whose increments are those from time `m` on. Both sides are `⊤` if that walk has
@@ -526,9 +523,8 @@ theorem identDistrib_ladderIncrement
       (Measure.infinitePi fun _ : ℕ ↦ μ) (Measure.infinitePi fun _ : ℕ ↦ μ) := by
   have hlaw := (isStoppingTime_ladderTime weak k).hasLaw_stoppedValue_shift_iterate
     ((ae_forall_ladderTime_ne_top hfin).mono fun w hw ↦ hw k)
-  exact (IdentDistrib.of_ae_eq (measurable_ladderIncrement weak k).aemeasurable
-    (ladderIncrement_ae_eq_comp_stoppedValue_shift_iterate hfin k)).trans
-      ((hlaw.identDistrib HasLaw.id).comp (measurable_ladderIncrement weak 0))
+  exact ((hlaw.identDistrib HasLaw.id).comp (measurable_ladderIncrement weak 0)).congr
+    (ladderIncrement_ae_eq_comp_stoppedValue_shift_iterate hfin k).symm .rfl
 
 /-- If the first ladder epoch is almost surely finite, each increment pair is independent of the
 events known at the preceding epoch. -/
