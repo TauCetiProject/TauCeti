@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Hom.Defs
+public import Mathlib.Algebra.Group.Units.Basic
 public import Mathlib.Data.Set.Finite.Basic
+
+import Mathlib.Algebra.Group.AddChar
 
 /-!
 # Multiplicative maps applied entrywise
@@ -42,6 +45,24 @@ unique `φ`-fixed element.
 public section
 
 namespace TauCeti
+
+/-- A function that sends sums to products sends zero to one if its value at zero is a unit. -/
+theorem map_zero_eq_one_of_map_add_eq_mul_of_isUnit {A M : Type*} [AddZeroClass A] [Monoid M]
+    {u : A → M} (hm : ∀ s t, u (s + t) = u s * u t) (h : IsUnit (u 0)) : u 0 = 1 :=
+  h.mul_left_cancel (by rw [← hm, add_zero, mul_one])
+
+/-- A homomorphism into a group takes the value of an additive flow at zero to one. -/
+theorem _root_.MonoidHom.map_flow_zero {A G H : Type*} [AddZeroClass A] [MulOne G] [Group H]
+    (ρ : G →* H) {u : A → G} (hm : ∀ s t, u (s + t) = u s * u t) : ρ (u 0) = 1 := by
+  exact map_zero_eq_one_of_map_add_eq_mul_of_isUnit (u := fun t ↦ ρ (u t))
+    (fun s t ↦ by rw [hm, map_mul]) (Group.isUnit _)
+
+/-- A homomorphism into a group takes negation of the flow parameter to inversion. -/
+theorem _root_.MonoidHom.map_flow_neg {A G H : Type*} [AddGroup A] [MulOne G] [Group H]
+    (ρ : G →* H) {u : A → G} (hm : ∀ s t, u (s + t) = u s * u t) (t : A) :
+    ρ (u (-t)) = (ρ (u t))⁻¹ := by
+  exact (⟨fun t ↦ ρ (u t), ρ.map_flow_zero hm, fun s t ↦ by rw [hm, map_mul]⟩ :
+    AddChar A H).map_neg_eq_inv t
 
 /-- A multiplicative map applied entrywise to `c • v` gives `f c • (f ∘ v)`. -/
 @[simp]
