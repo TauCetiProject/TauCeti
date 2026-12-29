@@ -34,7 +34,10 @@ contact manifold does not depend on the section.
   (`TauCeti.IsLiouvilleSection.contMDiff_idealContactBoundaryMk_comp`) and pulls `β_ι` back to a
   positive multiple `e^{-c} α` of the Liouville form, where `c` is the crossing time of the section
   (`TauCeti.IsLiouvilleSection.mpullback_idealContactBoundaryMk_comp_idealContactForm_apply`). So
-  the contact structure is the one induced by `ker α`.
+  the contact structure is the one induced by `ker α`. Both statements also hold at a single point,
+  for a map into `∂∞M` which only near that point is the class of a map into `M`
+  (`TauCeti.IsLiouvilleSection.contMDiffAt_of_eventually_eq_idealContactBoundaryMk`,
+  `TauCeti.IsLiouvilleSection.idealContactForm_apply_mfderiv`).
 
 A map out of `∂∞M` is smooth exactly when it is smooth along the section
 (`TauCeti.IsLiouvilleSection.contMDiff_lift_iff`).
@@ -63,7 +66,7 @@ choosing a section and writing `let := hσ.chartedSpace hZ hc`.
 public section
 
 open Function Set
-open scoped Manifold
+open scoped Manifold Topology
 
 namespace TauCeti
 
@@ -152,6 +155,50 @@ theorem contMDiff_idealContactBoundaryMk_comp (hg : ContMDiff K I m g)
   rw [hσ.idealContactBoundaryMk_comp_eq hZ hc hgZ]
   exact ((hσ.idealBoundaryDiffeomorph hZ hc).contMDiff.of_le (by exact_mod_cast le_top)).comp
     (hσ.contMDiff_projection_comp hZ hc hg hgZ)
+
+/-- The projection to the ideal contact boundary extends to a map on `M` which is smooth at a given
+point off the skeleton. The extension allows the chain rule to be applied to maps into `M`. -/
+private theorem exists_extend_idealContactBoundaryMk (x : ↥(liouvilleSkeleton Z)ᶜ) :
+    letI := hσ.chartedSpace hZ hc
+    ∃ p : M → IdealContactBoundary Z, (∀ y : ↥(liouvilleSkeleton Z)ᶜ, p y = .mk y) ∧
+      ContMDiffAt I J (⊤ : ℕ∞) p x := by
+  classical
+  let := hσ.chartedSpace hZ hc
+  let U : TopologicalSpace.Opens M := ⟨_, hσ.isOpen_compl_liouvilleSkeleton hZ hc⟩
+  let p : M → IdealContactBoundary Z := fun y ↦
+    if h : y ∈ (liouvilleSkeleton Z)ᶜ then .mk ⟨y, h⟩ else .mk x
+  have hp (y : ↥(liouvilleSkeleton Z)ᶜ) : p y = .mk y := dite_eq_left y.property
+  have hpU : (fun y : U ↦ (.mk ⟨y, y.property⟩ : IdealContactBoundary Z)) =
+      p ∘ (Subtype.val : U → M) := funext fun y ↦ (hp y).symm
+  have hs := hσ.contMDiff_idealContactBoundaryMk_comp hZ hc (m := ⊤)
+    (contMDiff_subtypeVal (U := U)) fun y ↦ y.property
+  exact ⟨p, hp, (contMDiffAt_subtype_iff (x := (⟨x, x.property⟩ : U))).1 ((hpU ▸ hs) _)⟩
+
+include hσ hZ hc in
+/-- A map `δ` into the ideal contact boundary which near `n` is the class of a map `g` into `M` is
+the composite of `g` with an extension `p` of the projection. -/
+private theorem eventuallyEq_comp_of_eventually_eq_idealContactBoundaryMk
+    {δ : N → IdealContactBoundary Z} {n : N} (hg : ContinuousAt g n)
+    (hgZ : g n ∉ liouvilleSkeleton Z)
+    (hδ : ∀ᶠ n' in 𝓝 n, ∀ h : g n' ∉ liouvilleSkeleton Z, δ n' = .mk ⟨g n', h⟩)
+    {p : M → IdealContactBoundary Z} (hp : ∀ y : ↥(liouvilleSkeleton Z)ᶜ, p y = .mk y) :
+    δ =ᶠ[𝓝 n] p ∘ g := by
+  filter_upwards [hδ, hg.eventually
+    ((hσ.isOpen_compl_liouvilleSkeleton hZ hc).eventually_mem hgZ)] with n' hn hn'
+  exact (hn hn').trans (hp ⟨g n', hn'⟩).symm
+
+/-- **The projection to the ideal contact boundary is smooth, at a point**: a map `δ` into the ideal
+contact boundary is `C^m` at `n` if near `n` it is the class of a map `g` into `M`, where `g` is
+`C^m` at `n` and `g n` lies off the skeleton. -/
+theorem contMDiffAt_of_eventually_eq_idealContactBoundaryMk {δ : N → IdealContactBoundary Z}
+    {n : N} (hg : ContMDiffAt K I m g n) (hgZ : g n ∉ liouvilleSkeleton Z)
+    (hδ : ∀ᶠ n' in 𝓝 n, ∀ h : g n' ∉ liouvilleSkeleton Z, δ n' = .mk ⟨g n', h⟩) :
+    letI := hσ.chartedSpace hZ hc
+    ContMDiffAt K J m δ n := by
+  let := hσ.chartedSpace hZ hc
+  obtain ⟨p, hp, hps⟩ := hσ.exists_extend_idealContactBoundaryMk hZ hc ⟨g n, hgZ⟩
+  exact ((hps.of_le (by exact_mod_cast le_top)).comp n hg).congr_of_eventuallyEq
+    (hσ.eventuallyEq_comp_of_eventually_eq_idealContactBoundaryMk hZ hc hg.continuousAt hgZ hδ hp)
 
 /-- **Smooth maps out of the ideal contact boundary**: a function constant along the trajectories
 induces a `C^m` map on the ideal contact boundary, for the charts of a section, exactly when it is
@@ -345,6 +392,48 @@ theorem mpullback_idealContactBoundaryMk_comp_idealContactForm_apply {E₁ H₁ 
     ← Diffeomorph.isStrictContactomorphism_def.1
       (hσ.isStrictContactomorphism_idealBoundaryDiffeomorph hZ hc), SmoothForm.mpullback_mpullback]
   simp only [hσ.idealContactBoundaryMk_comp_eq hZ hc hgZ]
+
+/-- **The contact form of a section on a moving direction**: let `δ` be a map into the ideal contact
+boundary which near `n` is the class of a map `g` into `M`, differentiable at `n` with `g n` off the
+skeleton. Then the contact form of the section on the derivative of `δ` is `e^{-c}` times the
+Liouville form on the derivative of `g`, for the crossing time `c` of `g n`. -/
+theorem idealContactForm_apply_mfderiv {E₁ H₁ N : Type*}
+    [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [TopologicalSpace H₁]
+    {K : ModelWithCorners ℝ E₁ H₁} [TopologicalSpace N] [ChartedSpace H₁ N]
+    (hα : mextDeriv α.val = ω.val) (hZα : RoughForm.interior Z ω.val = α.val) {g : N → M}
+    {δ : N → IdealContactBoundary Z} {n : N} (hg : MDifferentiableAt K I g n)
+    (hgZ : g n ∉ liouvilleSkeleton Z)
+    (hδ : ∀ᶠ n' in 𝓝 n, ∀ h : g n' ∉ liouvilleSkeleton Z, δ n' = .mk ⟨g n', h⟩)
+    (v : TangentSpace K n) :
+    letI := hσ.chartedSpace hZ hc
+    haveI := hσ.isManifold_chartedSpace hZ hc
+    (hσ.idealContactForm hZ hc α).val (δ n) ![mfderiv K J δ n v] =
+      Real.exp (-hσ.crossingTime ⟨g n, hgZ⟩) * α.val (g n) ![mfderiv K I g n v] := by
+  let := hσ.chartedSpace hZ hc
+  have := hσ.isManifold_chartedSpace hZ hc
+  obtain ⟨p, hp, hps⟩ := hσ.exists_extend_idealContactBoundaryMk hZ hc ⟨g n, hgZ⟩
+  have he := hσ.eventuallyEq_comp_of_eventually_eq_idealContactBoundaryMk hZ hc hg.continuousAt hgZ
+    hδ hp
+  rw [he.mfderiv_eq, he.self_of_nhds, mfderiv_comp n (hps.mdifferentiableAt (by simp)) hg,
+    ContinuousLinearMap.comp_apply]
+  -- It remains to evaluate the form on `dp`. Test the formula for the pullback on the inclusion of
+  -- the complement of the skeleton, an open subset of `M`.
+  let U : TopologicalSpace.Opens M := ⟨_, hσ.isOpen_compl_liouvilleSkeleton hZ hc⟩
+  let x : U := ⟨g n, hgZ⟩
+  have hpU : (fun y : U ↦ (.mk ⟨y, y.property⟩ : IdealContactBoundary Z)) =
+      p ∘ (Subtype.val : U → M) := funext fun y ↦ (hp ⟨y, y.property⟩).symm
+  let w : TangentSpace I x := mfderiv K I g n v
+  have h := congrArg (fun φ ↦ φ ![w])
+    (hσ.mpullback_idealContactBoundaryMk_comp_idealContactForm_apply
+      hZ hc hα hZα (contMDiff_subtypeVal (U := U)) (fun y ↦ y.property) x)
+  simp only [hpU] at h
+  rw [_root_.smul_apply, smul_eq_mul] at h
+  refine ((SmoothForm.mpullback_apply_one _ _ _ x w).trans ?_).symm.trans
+    (h.trans (congrArg (Real.exp (-hσ.crossingTime ⟨g n, hgZ⟩) * ·)
+      ((SmoothForm.mpullback_apply_one _ _ _ x w).trans ?_)))
+  · exact congrArg (fun u ↦ (hσ.idealContactForm hZ hc α).val (p (g n)) ![u])
+      (Manifold.mfderiv_comp_subtype_val_apply (f := p) (x := x) w)
+  · exact congrArg (fun u ↦ α.val (g n) ![u]) (Manifold.mfderiv_subtype_val_apply x w)
 
 variable {E'' H'' S' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [TopologicalSpace H'']
   {J' : ModelWithCorners ℝ E'' H''} [TopologicalSpace S'] [ChartedSpace H'' S'] {ι' : S' → M}

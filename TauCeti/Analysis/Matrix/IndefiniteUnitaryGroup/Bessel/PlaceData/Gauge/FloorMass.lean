@@ -85,26 +85,19 @@ theorem floorMassLe_of_frameOrbitPoint {f : unitaryGroupOf (splitGram ϱ T) → 
           h (h'.of_floorFixingSubgroup_mul hσ (Nat.le_succ _))) _
     simp [lintegral_congr_ae h_zero]
   obtain ⟨ξ, hξ, h_box⟩ := isFloorNear_iff.1 h
-  obtain ⟨γ, hγ, ν, hν, rfl⟩ := exists_mem_floorFixingSubgroup_mul_mem_unipotentBelow hT hξ
   obtain ⟨Ψ, hΨ_meas, hΨ_int, hΨ_le⟩ := h_chart _ h_box
   have hΦ_inv : ∀ ξ ∈ partialUnitriangularSubgroup ϱ T (b + 1), ∀ z, Φ (ξ * z) = Φ z := by
     classical
     intro ξ hξ z
     simp only [Φ, Set.indicator_apply, Set.mem_ofPred_eq, isFloorNear_mul_iff hξ, hf_inv ξ hξ]
   calc ∫⁻ σ, Φ (σ * g) ∂F.floorMeasure b
-    _ = ∫⁻ σ, Φ (σ * (ν * g)) ∂F.floorMeasure b := by
-      -- `H_b` normalises `𝒩_{<b}`, which lies in `Q_{b+1}`
-      refine lintegral_congr_ae ((F.ae_floorMeasure_mem_floorFixingSubgroup b).mono fun σ hσ ↦ ?_)
-      have := hΦ_inv _ (unipotentBelow_le_partialUnitriangularSubgroup _ _
-        (conj_mem_unipotentBelow_of_mem_floorFixingSubgroup hσ hν)) (σ * g)
-      simpa [mul_assoc] using this.symm
-    _ = ∫⁻ σ, Φ (σ * γ * (ν * g)) ∂F.floorMeasure b :=
-      (F.lintegral_mul_right_floorMeasure (f := fun σ ↦ Φ (σ * (ν * g)))
-        (hΦ.comp (measurable_mul_const _)) (fun t ht _ σ _ ↦ by
-          simpa only [mul_assoc] using hΦ_inv t ht (σ * (ν * g))) hγ).symm
+    _ = ∫⁻ σ, Φ (σ * ξ * g) ∂F.floorMeasure b :=
+      (F.lintegral_mul_right_floorMeasure_of_mem_partialUnitriangularSubgroup le_top
+        (f := fun σ ↦ Φ (σ * g)) (hΦ.comp (measurable_mul_const g)) (fun t ht _ σ _ ↦ by
+          simpa only [mul_assoc] using hΦ_inv t ht (σ * g)) hξ (Subgroup.mem_top ξ)).symm
     _ ≤ ∫⁻ σ, (Γ.vecsOfSize 7).indicator Ψ (frameOrbitPoint b σ) ∂F.floorMeasure b := by
       refine lintegral_mono_ae ((F.ae_floorMeasure_mem_floorFixingSubgroup b).mono fun σ hσ ↦ ?_)
-      rw [mul_assoc, ← mul_assoc γ]
+      rw [mul_assoc]
       refine Set.indicator_apply_le' (fun h_near ↦ ?_) fun _ ↦ zero_le
       rw [Set.indicator_of_mem (Γ.frameOrbitPoint_mem_vecsOfSize hσ
         (Γ.mem_matsOfSize_of_mem_box h_box) h_near)]

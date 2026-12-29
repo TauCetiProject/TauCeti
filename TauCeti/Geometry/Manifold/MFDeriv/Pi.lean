@@ -42,6 +42,9 @@ its coordinate slices does (`TauCeti.mfderiv_eq_zero_iff_forall_mfderiv_comp_upd
 
 * `TauCeti.hasMFDerivAt_apply`, `TauCeti.mfderiv_apply`: the derivative of a coordinate
   projection.
+* `TauCeti.hasMFDerivAt_apply_fst`, `TauCeti.mfderiv_apply_fst`, `TauCeti.hasMFDerivAt_apply_snd`,
+  `TauCeti.mfderiv_apply_snd`: on a finite product of product manifolds, the derivatives of the
+  two entries of a coordinate.
 * `TauCeti.hasMFDerivAt_update`, `TauCeti.mfderiv_update`: the derivative of a coordinate
   insertion.
 * `TauCeti.mfderiv_comp_update`: the derivative of a coordinate slice.
@@ -123,6 +126,50 @@ projection `ContinuousLinearMap.proj i`. -/
 theorem mfderiv_apply (i : ι) (x : ∀ i, M i) :
     mfderiv (ModelWithCorners.pi I) (I i) (fun x : ∀ i, M i ↦ x i) x = ContinuousLinearMap.proj i :=
   (hasMFDerivAt_apply i x).mfderiv
+
+section Prod
+
+variable {E' : ι → Type*} [∀ i, NormedAddCommGroup (E' i)] [∀ i, NormedSpace 𝕜 (E' i)]
+  {H' : ι → Type*} [∀ i, TopologicalSpace (H' i)] {J : ∀ i, ModelWithCorners 𝕜 (E' i) (H' i)}
+  {N : ι → Type*} [∀ i, TopologicalSpace (N i)] [∀ i, ChartedSpace (H' i) (N i)]
+
+/-- On a finite product `∀ i, M i × N i` of product manifolds, the first entry `x ↦ (x i).1` of the
+`i`-th coordinate has derivative the first projection of the `i`-th coordinate of the product of
+the model spaces. -/
+theorem hasMFDerivAt_apply_fst (i : ι) (x : ∀ i, M i × N i) :
+    HasMFDerivAt (ModelWithCorners.pi fun i ↦ (I i).prod (J i)) (I i)
+      (fun x : ∀ i, M i × N i ↦ (x i).1) x
+      (ContinuousLinearMap.fst 𝕜 (E i) (E' i) ∘L ContinuousLinearMap.proj i) :=
+  (hasMFDerivAt_fst (x i)).comp x (hasMFDerivAt_apply i x)
+
+/-- On a finite product `∀ i, M i × N i` of product manifolds, the second entry `x ↦ (x i).2` of
+the `i`-th coordinate has derivative the second projection of the `i`-th coordinate of the product
+of the model spaces. -/
+theorem hasMFDerivAt_apply_snd (i : ι) (x : ∀ i, M i × N i) :
+    HasMFDerivAt (ModelWithCorners.pi fun i ↦ (I i).prod (J i)) (J i)
+      (fun x : ∀ i, M i × N i ↦ (x i).2) x
+      (ContinuousLinearMap.snd 𝕜 (E i) (E' i) ∘L ContinuousLinearMap.proj i) :=
+  (hasMFDerivAt_snd (x i)).comp x (hasMFDerivAt_apply i x)
+
+/-- The derivative of the first entry `x ↦ (x i).1` of the `i`-th coordinate of a finite product of
+product manifolds is the first projection of the `i`-th coordinate. -/
+@[simp]
+theorem mfderiv_apply_fst (i : ι) (x : ∀ i, M i × N i) :
+    mfderiv (ModelWithCorners.pi fun i ↦ (I i).prod (J i)) (I i)
+      (fun x : ∀ i, M i × N i ↦ (x i).1) x =
+        ContinuousLinearMap.fst 𝕜 (E i) (E' i) ∘L ContinuousLinearMap.proj i :=
+  (hasMFDerivAt_apply_fst i x).mfderiv
+
+/-- The derivative of the second entry `x ↦ (x i).2` of the `i`-th coordinate of a finite product
+of product manifolds is the second projection of the `i`-th coordinate. -/
+@[simp]
+theorem mfderiv_apply_snd (i : ι) (x : ∀ i, M i × N i) :
+    mfderiv (ModelWithCorners.pi fun i ↦ (I i).prod (J i)) (J i)
+      (fun x : ∀ i, M i × N i ↦ (x i).2) x =
+        ContinuousLinearMap.snd 𝕜 (E i) (E' i) ∘L ContinuousLinearMap.proj i :=
+  (hasMFDerivAt_apply_snd i x).mfderiv
+
+end Prod
 
 section Pi
 

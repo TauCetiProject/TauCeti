@@ -8,8 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Leray
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.ClosedImmersion
 import TauCeti.Algebra.Exact.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.ClosedImmersion
 import TauCeti.AlgebraicGeometry.Modules.Pullback.ClosedImmersion
-import TauCeti.Topology.Sheaves.ClosedEmbedding
 
 /-!
 # The kernel of restriction to a closed subscheme
@@ -26,7 +26,7 @@ adjunction unit in the long exact sequence with the geometric pullback.
 
 public section
 
-open CategoryTheory TopologicalSpace
+open CategoryTheory
 open TauCeti.AlgebraicGeometry.Scheme.Modules AlgebraicGeometry.Scheme.Modules
 
 universe u
@@ -42,18 +42,9 @@ theorem exists_cohomologyPushforwardEquiv_comp_unit (n : ℕ) :
         Cohomology ((Modules.pullback i).obj E) n,
       ⇑(i.cohomologyPullback E n) =
         e ∘ cohomologyMap ((pullbackPushforwardAdjunction i).unit.app E) n := by
-  let adj := (Opens.map i.base).sheafAdjunctionContinuous AddCommGrpCat.{u}
-    (Opens.grothendieckTopology X) (Opens.grothendieckTopology D)
-  let c := ((Opens.map i.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u}
-    (Opens.grothendieckTopology X) (Opens.grothendieckTopology D)
-    (AddCommGrpCat.of (ULift ℤ))).inv
-  have := TauCeti.Topology.preservesFiniteColimits_pushforward_of_isClosedEmbedding
-    i.base i.isClosedEmbedding
-  have : ((Opens.map i.base).sheafPushforwardContinuous AddCommGrpCat.{u}
-      (Opens.grothendieckTopology X) (Opens.grothendieckTopology D)).PreservesEpimorphisms :=
-    inferInstanceAs (TopCat.Sheaf.pushforward AddCommGrpCat.{u} i.base).PreservesEpimorphisms
-  refine ⟨AddEquiv.ofBijective _ (CategoryTheory.Sheaf.H.lerayEdge_bijective adj c
-    ((toSheaf D).obj ((Modules.pullback i).obj E)) n), ?_⟩
+  refine ⟨AddEquiv.ofBijective _ (i.lerayEdge_bijective_of_isZero_higherDirectImage
+    ((Modules.pullback i).obj E) (n := n) fun q _ ↦
+      i.isZero_higherDirectImage_succ_of_isClosedImmersion _ q), ?_⟩
   funext x
   have h := i.cohomologyMap_homEquiv_symm_cohomologyPullback
     (M := E) (N := (Modules.pullback i).obj E)

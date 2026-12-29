@@ -68,8 +68,9 @@ bubbling points, extends across them by the removal of singularities
 
 A level may be stationary, when the energy concentrating at its height goes into bubbles at the
 points of `Z_i`; the bubbles are constructed in
-`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Bubble`. The accounting of the energy of
-the necks between the levels is not treated here.
+`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Bubble`. For a closed form `ω`, and `δ`
+small and `ℓ` large enough, the necks between the levels carry arbitrarily little energy far from
+the heights (`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Neck.Energy`).
 
 **Along an end.** The same holds along the end of Floer half-cylinders, as on the ends of
 continuation cylinders, pairs of pants and PSS planes read in end coordinates: maps `u_k`, smooth
@@ -481,11 +482,12 @@ period one in time all of whose `1`-periodic orbits are nondegenerate, and let `
 complex structures of period one in `t`, `C³` in the charts of `M`. Let `e : M → F` be a `C¹`
 injective map with injective differential into a finite-dimensional normed space, such as a
 Whitney embedding, with the structures `J_t` uniformly tame with respect to `e`,
-`c ‖d e v‖² ≤ ω(v, J_t v)` with `c > 0`. There are `δ > 0`, `ℓ > 0` and `κ > 0` with the following
-property. Let `u_k` be smooth Floer cylinders of period one in `t`, with energy density integrable
-over the strip `ℝ × [0, 1)` and energy at most `E₀` there, running at `t = 0` from `x₀` at
-`s → -∞` to `x₁` at `s → ∞`, measured through `e`, for `1`-periodic orbits `x₀` and `x₁`. Then
-along a subsequence `φ` there are heights `σ i n`, `i < m`, such that:
+`c ‖d e v‖² ≤ ω(v, J_t v)` with `c > 0`. There are `δ₀ > 0`, `ℓ₀ > 0` and `κ > 0` such that all
+`0 < δ ≤ δ₀` and `ℓ ≥ ℓ₀` have the following property. Let `u_k` be smooth Floer cylinders of period
+one in `t`, with energy density integrable over the strip `ℝ × [0, 1)` and energy at most `E₀`
+there, running at `t = 0` from `x₀` at `s → -∞` to `x₁` at `s → ∞`, measured through `e`, for
+`1`-periodic orbits `x₀` and `x₁`. Then along a subsequence `φ` there are heights `σ i n`, `i < m`,
+such that:
 
 * the heights drift apart: `σ j n - σ i n → ∞` for `i < j`;
 * at every height the energy concentrates: the window `(σ i n, σ i n + ℓ)` of `u_(φ n)` carries
@@ -516,7 +518,8 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer (hω : ω.IsNondegen
     (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       IsNondegenerateFixedPt I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1)
         (x 0)) :
-    ∃ δ > 0, ∃ ℓ > 0, ∃ κ > 0, ∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄,
+    ∃ δ₀ > 0, ∃ ℓ₀ > 0, ∃ κ > 0, ∀ ⦃δ ℓ : ℝ⦄, 0 < δ → δ ≤ δ₀ → ℓ₀ ≤ ℓ →
+      ∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄,
       (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k)) → (∀ k s t, u k (s, t + 1) = u k (s, t)) →
       (∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
         (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z).toLinearMap) →
@@ -558,18 +561,19 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer (hω : ω.IsNondegen
   have hdata (α : M) :=
     hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical (n := 3)
       hH hJ α
-  obtain ⟨δ, hδ, ℓ, hℓ, hheights⟩ := exists_pos_forall_exists_strictMono_heights_of_floer hω hH2
+  obtain ⟨δ₀, hδ₀, ℓ₀, hℓ₀, hheights⟩ := exists_pos_forall_exists_strictMono_heights_of_floer hω hH2
     hHper (fun α ↦ (hdata α).1.of_le (by norm_num)) (fun α ↦ (hdata α).2.of_le (by norm_num)) he
     he_inj hde hc hJc
     (fun x hx ↦ hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq hH2 hx
       (hnd x hx))
-    (hω.finite_periodicSolutions_hamiltonianVectorField hH2 hnd)
   obtain ⟨κ, hκ, hlevels⟩ :=
     exists_pos_forall_exists_mem_periodicSolutions_subseq_comp_add_off_translates hω hH hHper hJ
       hJper he he_inj hde hc hJc hnd
-  refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun u E₀ hu hper hfl hint hE x₀ x₁ hx₀ hx₁ hux₀ hux₁ ↦ ?_⟩
+  refine ⟨δ₀, hδ₀, ℓ₀, hℓ₀, κ, hκ, fun δ ℓ hδ hδ' hℓ u E₀ hu hper hfl hint hE x₀ x₁ hx₀
+    hx₁ hux₀ hux₁ ↦ ?_⟩
   obtain ⟨φ, hφ, m, σ, hσ, hheavy, ⟨D, hlight⟩, hm0, hmatch⟩ :=
-    hheights ENNReal.ofReal_ne_top (fun k ↦ (hu k).of_le (by simp)) (fun k s t ↦ hper k s t) hfl
+    hheights hδ hδ' hℓ ENNReal.ofReal_ne_top (fun k ↦ (hu k).of_le (by simp))
+      (fun k s t ↦ hper k s t) hfl
       (fun k ↦ lintegral_floerEnergyDensity_le_ofReal hω hc hde hJc MeasurableSet.univ
         (fun z _ ↦ hfl k z) (hint k) (hE k)) hx₀
       hx₁ hux₀ hux₁
@@ -677,13 +681,13 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_subseq_comp_add_off_trans
 
 /-- **Breaking Floer half-cylinders in a closed manifold converge to a chain of levels along their
 end.** Under the hypotheses of `exists_pos_forall_exists_strictMono_levels_of_floer`, with the
-structures `J_t` only assumed tamed by `ω`, there are `δ > 0`, `ℓ > 0` and `κ > 0` with the
-following property. Let `u_k` be maps of period one in `t`, smooth on an open half-cylinder `s > a`,
-which solve the Floer equation on the half-cylinder `s ≥ b`, `b > a`, with energy density integrable
-over the half-strip `[b, ∞) × [0, 1)` and energy at most `E₀` there, and which converge at `t = 0`
-to a `1`-periodic orbit `x₁` as `s → ∞`, measured through `e`; these are the ends of punctured Floer
-domains read in end coordinates. Then along a subsequence `φ` there are heights `σ i n`, `i < m`,
-such that:
+structures `J_t` only assumed tamed by `ω`, there are `δ₀ > 0`, `ℓ₀ > 0` and `κ > 0` such that all
+`0 < δ ≤ δ₀` and `ℓ ≥ ℓ₀` have the following property. Let `u_k` be maps of period one in `t`,
+smooth on an open half-cylinder `s > a`, which solve the Floer equation on the half-cylinder
+`s ≥ b`, `b > a`, with energy density integrable over the half-strip `[b, ∞) × [0, 1)` and energy at
+most `E₀` there, and which converge at `t = 0` to a `1`-periodic orbit `x₁` as `s → ∞`, measured
+through `e`; these are the ends of punctured Floer domains read in end coordinates. Then along a
+subsequence `φ` there are heights `σ i n`, `i < m`, such that:
 
 * the heights drift apart, `σ j n - σ i n → ∞` for `i < j`, and escape along the end, `σ i n → ∞`,
   all of them above `b`;
@@ -720,7 +724,8 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer_Ioi (hω : ω.IsNond
     (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       IsNondegenerateFixedPt I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1)
         (x 0)) :
-    ∃ δ > 0, ∃ ℓ > 0, ∃ κ > 0, ∀ ⦃a b : ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄, a < b →
+    ∃ δ₀ > 0, ∃ ℓ₀ > 0, ∃ κ > 0, ∀ ⦃δ ℓ : ℝ⦄, 0 < δ → δ ≤ δ₀ → ℓ₀ ≤ ℓ →
+      ∀ ⦃a b : ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄, a < b →
       (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) (Ioi a ×ˢ univ)) →
       (∀ k s t, u k (s, t + 1) = u k (s, t)) →
       (∀ k z, b ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
@@ -772,19 +777,19 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer_Ioi (hω : ω.IsNond
   have hdata (α : M) :=
     hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical (n := 3)
       hH hJ α
-  obtain ⟨δ, hδ, ℓ, hℓ, hheights⟩ := exists_pos_forall_exists_strictMono_heights_of_floer_Ioi hω
+  obtain ⟨δ₀, hδ₀, ℓ₀, hℓ₀, hheights⟩ := exists_pos_forall_exists_strictMono_heights_of_floer_Ioi hω
     hH2 hHper (fun α ↦ (hdata α).1.of_le (by norm_num)) (fun α ↦ (hdata α).2.of_le (by norm_num))
     he he_inj hde hc hJc
     (fun x hx ↦ hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq hH2 hx
       (hnd x hx))
-    (hω.finite_periodicSolutions_hamiltonianVectorField hH2 hnd)
   obtain ⟨κ, hκ, hlevels⟩ :=
     exists_pos_forall_exists_mem_periodicSolutions_subseq_comp_add_off_translates_Ici hω hH hHper
       hJ hJper he he_inj hde hJt hnd
-  refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun a b u E₀ hab hu hper hfl hint hE x₁ hx₁ hux₁ ↦ ?_⟩
+  refine ⟨δ₀, hδ₀, ℓ₀, hℓ₀, κ, hκ, fun δ ℓ hδ hδ' hℓ a b u E₀ hab hu hper hfl hint hE x₁
+    hx₁ hux₁ ↦ ?_⟩
   -- The heights are chosen on the half-cylinder `s > b`, where the `u_k` solve the equation.
   obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, ⟨D, hlight⟩, hmatch⟩ :=
-    hheights (a := b) ENNReal.ofReal_ne_top
+    hheights hδ hδ' hℓ (a := b) ENNReal.ofReal_ne_top
       (fun k ↦ ((hu k).of_le (by simp)).mono (prod_mono (Ioi_subset_Ioi hab.le) subset_rfl))
       (fun k s _ t ↦ hper k s t) (fun k z hz ↦ hfl k z (le_of_lt hz.1))
       (fun k ↦ (lintegral_mono_set (prod_mono Ioi_subset_Ici_self subset_rfl)).trans
@@ -1030,12 +1035,12 @@ be a nondegenerate two-form on a compact boundaryless manifold `M`, let `H` be a
 period one in time all of whose `1`-periodic orbits are nondegenerate, and let `J_t(x)` be almost
 complex structures of period one in `t`, tamed by `ω` and `C³` in the charts of `M`. Let
 `e : M → F` be a `C¹` injective map with injective differential into a finite-dimensional normed
-space, such as a Whitney embedding. There are `δ > 0`, `ℓ > 0` and `κ > 0` with the following
-property. Let `b_k → ∞`, and let `u_k` be maps smooth on the bands `a < s < b_k`, of period one in
-`t` there, which solve the Floer equation on these bands with energy density integrable over the
-rectangles `(a, b_k) × [0, 1)` and energy at most `E₀` there: the necks of a family of punctured
-Floer domains whose neck lengths tend to `∞`, read in neck coordinates. Then along a subsequence
-`φ` there are heights `σ i n`, `i < m`, such that:
+space, such as a Whitney embedding. There are `δ₀ > 0`, `ℓ₀ > 0` and `κ > 0` such that all
+`0 < δ ≤ δ₀` and `ℓ ≥ ℓ₀` have the following property. Let `b_k → ∞`, and let `u_k` be maps smooth
+on the bands `a < s < b_k`, of period one in `t` there, which solve the Floer equation on these
+bands with energy density integrable over the rectangles `(a, b_k) × [0, 1)` and energy at most `E₀`
+there: the necks of a family of punctured Floer domains whose neck lengths tend to `∞`, read in neck
+coordinates. Then along a subsequence `φ` there are heights `σ i n`, `i < m`, such that:
 
 * the heights drift apart, `σ j n - σ i n → ∞` for `i < j`, and move away from both ends of the
   bands, `σ i n → ∞` and `b_(φ n) - σ i n → ∞`, with `a < σ i n` and `σ i n + ℓ < b_(φ n)`;
@@ -1074,7 +1079,8 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer_Ioo (hω : ω.IsNond
     (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       IsNondegenerateFixedPt I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1)
         (x 0)) :
-    ∃ δ > 0, ∃ ℓ > 0, ∃ κ > 0, ∀ ⦃a : ℝ⦄ ⦃b : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄,
+    ∃ δ₀ > 0, ∃ ℓ₀ > 0, ∃ κ > 0, ∀ ⦃δ ℓ : ℝ⦄, 0 < δ → δ ≤ δ₀ → ℓ₀ ≤ ℓ →
+      ∀ ⦃a : ℝ⦄ ⦃b : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄,
       Tendsto b atTop atTop →
       (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) (Ioo a (b k) ×ˢ univ)) →
       (∀ k, ∀ s ∈ Ioo a (b k), Periodic (fun t ↦ u k (s, t)) 1) →
@@ -1132,18 +1138,17 @@ theorem exists_pos_forall_exists_strictMono_levels_of_floer_Ioo (hω : ω.IsNond
   have hdata (α : M) :=
     hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical (n := 3)
       hH hJ α
-  obtain ⟨δ, hδ, ℓ, hℓ, hheights⟩ := exists_pos_forall_exists_strictMono_heights_of_floer_Ioo hω
+  obtain ⟨δ₀, hδ₀, ℓ₀, hℓ₀, hheights⟩ := exists_pos_forall_exists_strictMono_heights_of_floer_Ioo hω
     hH2 hHper (fun α ↦ (hdata α).1.of_le (by norm_num)) (fun α ↦ (hdata α).2.of_le (by norm_num))
     he he_inj hde hc hJc
     (fun x hx ↦ hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq hH2 hx
       (hnd x hx))
-    (hω.finite_periodicSolutions_hamiltonianVectorField hH2 hnd)
   obtain ⟨κ, hκ, hlevels⟩ :=
     exists_pos_forall_exists_mem_periodicSolutions_subseq_comp_add_off_translates_Ioo hω hH hHper
       hJ hJper he he_inj hde hJt hnd
-  refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun a b u E₀ hb hu hper hfl hint hE ↦ ?_⟩
+  refine ⟨δ₀, hδ₀, ℓ₀, hℓ₀, κ, hκ, fun δ ℓ hδ hδ' hℓ a b u E₀ hb hu hper hfl hint hE ↦ ?_⟩
   obtain ⟨φ, hφ, m, σ, hσ, htop, hbot, hab, hheavy, ⟨D, hlight⟩, hmatch⟩ :=
-    hheights ENNReal.ofReal_ne_top hb (fun k ↦ (hu k).of_le (by simp)) hper hfl
+    hheights hδ hδ' hℓ ENNReal.ofReal_ne_top hb (fun k ↦ (hu k).of_le (by simp)) hper hfl
       (fun k ↦ lintegral_floerEnergyDensity_le_ofReal hω hc hde hJc measurableSet_Ioo
         (fun z hz ↦ hfl k z ⟨hz, mem_univ _⟩) (hint k) (hE k))
   -- The levels at the heights, along a further subsequence `ψ`.

@@ -48,6 +48,8 @@ multiplier of the symplectic similitude group.
 * `Matrix.map_mul_J_mul_transpose_map_eq_smul`: a ring morphism carries a matrix scaling `J` by
   `c` to one scaling `J` by the image of `c`.
 * `Matrix.fromBlocks_one_smul_one_mul_J_mul_transpose`: `diag(1, c • 1)` scales `J` by `c`.
+* `Matrix.fromBlocks_smul_one_mul_J_mul_transpose`: the block matrix `g ⊗ 1` of a `2 × 2` matrix `g`
+  scales `J` by `det g`.
 * `Matrix.diagonal_mul_J_mul_transpose_eq_smul_iff`: a diagonal matrix `diag(x)` scales `J` by
   `c` exactly when `x_{inl i} x_{inr i} = c` for every `i`.
 * `Matrix.transpose_mul_J_mul_eq_smul_iff_toBlocks`: `Mᵀ J M = c • J` in terms of the blocks of
@@ -139,6 +141,15 @@ theorem fromBlocks_one_smul_one_mul_J_mul_transpose (c : R) :
     fromBlocks (1 : Matrix l l R) 0 0 (c • 1) * J l R *
         (fromBlocks (1 : Matrix l l R) 0 0 (c • 1))ᵀ = c • J l R := by
   simp [Matrix.J, fromBlocks_transpose, fromBlocks_multiply, fromBlocks_smul]
+
+/-- **Block-scalar matrices scale `J` by the determinant**: the block matrix `g ⊗ 1` of a `2 × 2`
+matrix `g`, which need not be invertible, satisfies `(g ⊗ 1) J (g ⊗ 1)ᵀ = det g • J`. -/
+theorem fromBlocks_smul_one_mul_J_mul_transpose (g : Matrix (Fin 2) (Fin 2) R) :
+    fromBlocks (g 0 0 • 1) (g 0 1 • 1) (g 1 0 • 1) (g 1 1 • 1) * J l R *
+        (fromBlocks (g 0 0 • 1) (g 0 1 • 1) (g 1 0 • 1) (g 1 1 • 1))ᵀ = g.det • J l R := by
+  rw [J, fromBlocks_transpose, fromBlocks_multiply, fromBlocks_multiply, fromBlocks_smul,
+    det_fin_two]
+  congr 1 <;> ext i j <;> simp [Matrix.one_apply] <;> split_ifs <;> ring
 
 /-- **Diagonal similitudes**: `diag(x) J diag(x)ᵀ = c • J` exactly when the entries `x_{inl i}`
 and `x_{inr i}` of each hyperbolic pair multiply to `c`. The entries and the scalar need not be

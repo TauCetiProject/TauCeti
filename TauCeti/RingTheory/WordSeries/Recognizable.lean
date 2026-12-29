@@ -41,6 +41,8 @@ The coefficients lie in an arbitrary semiring and the alphabet is arbitrary.
   linear representation gives its coefficients at the nonempty words.
 * `TauCeti.WordSeries.isRecognizable_of_forall_one_lt_length`: a series without terms of degree at
   least two, possibly with infinitely many letters, is recognizable.
+* `TauCeti.WordSeries.isRecognizable_mk_sum_map`: the series whose coefficients are the sums of the
+  weights of the letters of the words is recognizable.
 * `TauCeti.WordSeries.IsRecognizable.add`, `TauCeti.WordSeries.IsRecognizable.smul`,
   `TauCeti.WordSeries.IsRecognizable.mul`: closure under sums, scalar multiples and products.
 * `TauCeti.WordSeries.IsRecognizable.inverse`: closure under inverses, over a ring.
@@ -264,6 +266,13 @@ theorem isRecognizable_of_forall_one_lt_length (hf : ∀ w, 1 < w.toList.length 
         simpa [List.length_pos_iff, FreeMonoid.ext_iff] using hw
       simp [h, hw]
   · simp
+
+/-- If every letter `i` is given a weight `φ i`, the series whose coefficient at a word is the sum
+of the weights of its letters is recognizable. -/
+@[simp] theorem isRecognizable_mk_sum_map (φ : ι → R) :
+    IsRecognizable (mk fun w => (w.toList.map φ).sum) :=
+  isRecognizable_of_forall_coeff_of_mul ![mk fun w => (w.toList.map φ).sum, mk 1]
+    (fun i => !![1, φ i; 0, 1]) (fun i w s => by fin_cases s <;> simp [add_comm]) ![1, 0] (by simp)
 
 /-- The zero series is recognizable. -/
 @[simp] theorem isRecognizable_zero : IsRecognizable (0 : WordSeries ι R) :=
