@@ -102,7 +102,7 @@ resolvent, so is the realization `B` of `Q = G P G⁻¹` in `L²(F, μ)`, and `B
 `A^{-s} u = v`. `G` extends to a unitary, so this is
 `exists_isSelfAdjoint_sectionChartSobolevRealization_and_toLp_eq_negPow_of_apply_toLp_eq` in
 `TauCeti`. -/
-private theorem isStrictlyPositive_and_toLp_eq_negPow_of_norm_sq_eq
+private theorem exists_isSelfAdjoint_sectionChartSobolevRealization_and_toLp_eq_negPow_of_norm_sq_eq
     (G : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ ≃ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, F⟯)
     {Φ : ∀ x, E x →ₗ[ℂ] F x} (hGΦ : ∀ u x, G u x = Φ x (u x))
     {w : M → ℝ} (hw : Measurable w) (hw₀ : ∀ x, 0 ≤ w x)
@@ -291,9 +291,10 @@ theorem exists_continuous_negPow_posPow_of_contMDiff_metric
     (continuous_sectionChartSobolevExtension_of_map_smul (G := fun p ↦ (G p).toLinearMap)
       (fun p ↦ ContMDiffSection.map_smul_of_apply_eq (hGΦ p)) hGs hψ hρψ le_rfl).comp hc
   -- The realizations `B y` of the `G P G⁻¹` in `L²(E, h 0, μ)` inherit the hypotheses on `A y`.
-  have hB (y : Y) := isStrictlyPositive_and_toLp_eq_negPow_of_norm_sq_eq (nE := nh (c y))
-    (iE := ih (c y)) (cE := ch (c y)) (nF := nh 0) (iF := ih 0) (cF := ch 0) (hμ := hμ)
-    (hρ' := hρ) (G (c y)) (hGΦ (c y)) (w := w (c y))
+  have hB (y : Y) :=
+    exists_isSelfAdjoint_sectionChartSobolevRealization_and_toLp_eq_negPow_of_norm_sq_eq
+    (nE := nh (c y)) (iE := ih (c y)) (cE := ch (c y)) (nF := nh 0) (iF := ih 0) (cF := ch 0)
+    (hμ := hμ) (hρ' := hρ) (G (c y)) (hGΦ (c y)) (w := w (c y))
     ((hw.comp (contMDiff_const.prodMk contMDiff_id) :
       ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ) ∞ (w (c y))).continuous.measurable)
     (fun x ↦ (hw₀ (c y) x).le) (hwν y)
