@@ -10,6 +10,7 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.Symmetrizer.Basic
 public import TauCeti.GroupTheory.Perm.Coxeter
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 import Mathlib.Algebra.QuadraticAlgebra.Basic
+import TauCeti.Algebra.Algebra.Basic
 import TauCeti.Algebra.Group.Action.List
 import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.RingTheory.SplitAlgebra.Basic
@@ -99,11 +100,7 @@ private theorem normalized_quadratic (i : Fin n) :
     rw [hv, ← map_one (algebraMap k S), ← map_sub, IsScalarTower.algebraMap_smul,
       IsScalarTower.algebraMap_smul, ← map_mul, d.quadratic]
     simp only [map_add, map_mul, AlgHom.commutes, Algebra.smul_def, mul_one]
-  have h : (↑v⁻¹ : S) * ((v : S) ^ 2 - 1) = (v : S) - ↑v⁻¹ := by
-    rw [mul_sub, sq, ← mul_assoc, Units.inv_mul, one_mul, mul_one]
-  rw [smul_mul_assoc, mul_smul_comm, ht, smul_add, smul_smul, h, smul_add,
-    smul_comm (↑v⁻¹ : S) ((v : S) - ↑v⁻¹)]
-  simp [smul_smul, sq, ← mul_assoc]
+  exact TauCeti.inv_smul_mul_self_of_mul_self v ht
 
 /-- The finite Hecke representation after a change of scalars admitting `v² = t`.
 Take `f` to be the identity when the root already belongs to the base ring. -/
@@ -192,8 +189,11 @@ private theorem symmetrizerSum_eigen (i : Fin n) :
   let S := QuadraticAlgebra k (t : k) 0
   let f : A →ₐ[k] S ⊗[k] A := Algebra.TensorProduct.includeRight
   have hsplit : SplitAlgebra k S := .of_map_one (QuadraticAlgebra.reₗ (t : k) 0) rfl
-  have hf : Function.Injective f :=
-    (TensorProduct.comm k A S).injective.comp (hsplit.tmul_one_injective A)
+  have hf : Function.Injective f := by
+    intro x y hxy
+    apply hsplit.tmul_one_injective A
+    simpa only [f, Algebra.TensorProduct.includeRight_apply, TensorProduct.comm_tmul] using
+      congrArg (TensorProduct.comm k S A) hxy
   have hs : (QuadraticAlgebra.omega : S) ^ 2 = algebraMap k S t := by
     simp [S, sq, QuadraticAlgebra.omega_mul_omega_eq_algebraMap]
   have hu : IsUnit (QuadraticAlgebra.omega : S) := by
