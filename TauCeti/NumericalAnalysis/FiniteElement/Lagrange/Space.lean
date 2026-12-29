@@ -265,17 +265,12 @@ theorem globalNodes_subset_frontier_of_subsingleton [Subsingleton (Fin M.numCell
   have : NeZero d := ⟨by omega⟩
   intro x hx
   obtain ⟨i, α, rfl⟩ := (M.mem_globalNodes k).mp hx
-  have hz : ∃ j, α.val j = 0 := by
-    by_contra! h
-    have hle := Finset.sum_le_sum (s := Finset.univ) fun j _ ↦ Nat.one_le_iff_ne_zero.mpr (h j)
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one,
-      LatticeIndex.sum_eq] at hle
-    omega
-  obtain ⟨j, hj⟩ := hz
+  obtain ⟨j, -, hj⟩ := Finset.exists_lt_of_sum_lt (s := Finset.univ)
+    (f := α.val) (g := fun _ ↦ 1) (by simpa [α.sum_eq] using Nat.lt_succ_of_le hkd)
   have hb : M.IsBoundaryFacet i j :=
     M.isBoundaryFacet_iff.mpr fun i' hne ↦ (hne (Subsingleton.elim i' i)).elim
   exact hb.closedInterior_subset_frontier
-    (((M.cell i).node_mem_closedInterior_faceOpposite_iff hk α j).mpr hj)
+    (((M.cell i).node_mem_closedInterior_faceOpposite_iff hk α j).mpr (Nat.lt_one_iff.mp hj))
 
 /-- At positive degree, the local node sets of two cells coincide on their common closed-cell
 intersection. -/

@@ -56,11 +56,11 @@ theorem not_isUniformStokesStable_of_numCells_eq_one (hk : 0 < k) (hkd : k ≤ d
     ¬ Ω.IsUniformStokesStable (fun j ↦ (T j).lagrangeSubmoduleW1p0 k Ω 2)
       (fun j ↦ (T j).lagrangeSubmoduleW1p m Ω 2) := by
   intro h
-  have : Subsingleton (Fin (T n).numCells) := by rw [hc]; infer_instance
+  have : Subsingleton (Fin (T n).numCells) := Fin.subsingleton_iff_le_one.mpr hc.le
   have hle := card_globalNodes_le_of_isUniformStokesStable hk hm h n hn
   have hb := (T n).globalNodes_subset_frontier_of_subsingleton hk hkd
   simp only [sdiff_eq_empty.mpr hb, Nat.card_of_isEmpty, mul_zero, add_zero] at hle
-  have hdim := Submodule.finrank_mono ((T n).lagrangeSpace_mono (show 1 ≤ m from hm))
+  have hdim := Submodule.finrank_mono ((T n).lagrangeSpace_mono (Nat.succ_le_iff.mpr hm))
   rw [(T n).finrank_lagrangeSpace 1 one_pos, (T n).finrank_lagrangeSpace m hm] at hdim
   let i : Fin (T n).numCells := ⟨0, by omega⟩
   have hs := (T n).range_node_subset_globalNodes 1 i

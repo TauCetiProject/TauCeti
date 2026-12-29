@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.MeasureTheory.Function.L2Space.MeanZero
-import TauCeti.MeasureTheory.Function.L2Space.Integral
+import TauCeti.Analysis.Sobolev.W1p.Divergence.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.Finiteness.Prod
 
@@ -93,9 +93,9 @@ theorem TauCeti.exists_stokes_test_of_fortin {S : Submodule ℝ V} {Q : Submodul
   · rw [norm_smul, Real.norm_eq_abs, abs_of_pos (div_pos hα hC)] at hgrad
     apply le_of_mul_le_mul_left _ (div_pos hα hC)
     rwa [← mul_assoc, div_mul_cancel₀ _ hC.ne']
-  · rw [he q hq, ← real_inner_smul_left, real_inner_comm,
-      L2.inner_eq_integral_mul hu.symm]
-    exact integral_congr_ae (.of_forall fun x ↦ mul_comm _ _)
+  · have hdiv : W1p.divergenceL (fun i ↦ (u i : H)) = (α / C) • f :=
+      Lp.ext ((W1p.coeFn_divergenceL _).trans hu)
+    rw [he q hq, ← W1p.inner_divergenceL, hdiv, real_inner_smul_right, real_inner_comm]
 
 namespace TopologicalSpace.Opens.IsUniformStokesStable
 
@@ -126,20 +126,6 @@ theorem eq_zero_of_forall_setIntegral_eq_zero {S : I → Submodule ℝ V} {Q : I
   rw [map_zero, ← norm_eq_zero]
   exact sq_eq_zero_iff.mp (le_antisymm (nonpos_of_mul_nonpos_right hpos hβ) (sq_nonneg _))
 
-omit [IsFiniteMeasure μ] in
-private theorem pairing_eq_zero [DecidableEq ι] {q : H} {v : ι → V}
-    (h : ∀ i : ι, ⟪W1p.value q, W1p.directionalGradientL (EuclideanSpace.single i 1)
-      (v i : H)⟫ = 0) : pair(v, q) = 0 := by
-  let f (i : ι) := W1p.directionalGradientL (EuclideanSpace.single i 1) (v i : H)
-  have he (i : ι) : f i =ᵐ[μ] fun x ↦ W1p.gradient (v i : H) x i := by
-    simpa [f, EuclideanSpace.inner_single_left] using
-      W1p.coeFn_directionalGradientL (EuclideanSpace.single i 1) (v i : H)
-  have hd := (Lp.coeFn_finsetSum Finset.univ f).trans (eventuallyEq_sum fun i _ ↦ he i)
-  have hz : ⟪W1p.value q, ∑ i, f i⟫ = 0 := by
-    rw [inner_sum, Finset.sum_eq_zero fun i _ ↦ h i]
-  rw [L2.inner_eq_integral_mul hd] at hz
-  simpa only [Finset.sum_fn, mul_comm (W1p.value q _)] using hz
-
 /-- On a finite-measure domain, a stable pair with finite-dimensional velocity space
 has at most one more pressure degree of freedom than vector velocity degrees of freedom.
 The extra coordinate records the pressure integral. -/
@@ -147,12 +133,10 @@ theorem finrank_pressure_le {S : I → Submodule ℝ V} {Q : I → Submodule ℝ
     (h : IsUniformStokesStable Ω S Q)
     (n : I) [FiniteDimensional ℝ (S n)] :
     finrank ℝ (Q n) ≤ 1 + Fintype.card ι * finrank ℝ (S n) := by
-  classical
   let J := (W1p0 volume Ω 2).subtype.comp (S n).subtype
-  let D (i : ι) : S n →ₗ[ℝ] Y :=
-    (W1p.directionalGradientL (EuclideanSpace.single i 1)).toLinearMap.comp J
-  let B : Q n →ₗ[ℝ] (ι → Dual ℝ (S n)) := LinearMap.pi fun i ↦
-    ((innerₗ Y).comp (W1p.value.toLinearMap.comp (Q n).subtype)).compl₂ (D i)
+  let D : (ι → S n) →ₗ[ℝ] Y := W1p.divergenceL.toLinearMap.comp (J.compLeft ι)
+  let B : Q n →ₗ[ℝ] Dual ℝ (ι → S n) :=
+    ((innerₗ Y).comp (W1p.value.toLinearMap.comp (Q n).subtype)).compl₂ D
   let A := (W1p.integralL.toLinearMap.comp (Q n).subtype).prod B
   have hinj : Function.Injective A := by
     rw [injective_iff_map_eq_zero]
@@ -161,17 +145,17 @@ theorem finrank_pressure_le {S : I → Submodule ℝ V} {Q : I → Submodule ℝ
     rw [Submodule.coe_zero]
     refine h.eq_zero_of_forall_setIntegral_eq_zero q.property ?_ fun v hv ↦ ?_
     · simpa [A] using congrArg Prod.fst hq
-    · apply pairing_eq_zero
-      intro i
+    · rw [← W1p.inner_divergenceL]
       have hb : B q = 0 := congrArg Prod.snd hq
-      simpa [B, D, J] using LinearMap.congr_fun (congrFun hb i) ⟨v i, hv i⟩
+      have hv' : J.compLeft ι (fun i ↦ ⟨v i, hv i⟩) = fun i ↦ (v i : H) := by
+        ext1 i
+        simp [LinearMap.compLeft_apply, J]
+      simpa [B, D, hv'] using LinearMap.congr_fun hb (fun i ↦ ⟨v i, hv i⟩)
   -- Count the moments with an abstract velocity space to keep instance search small.
   have count (X : Type _) [AddCommGroup X] [Module ℝ X] [FiniteDimensional ℝ X]
-      (T : Q n →ₗ[ℝ] ℝ × (ι → Dual ℝ X)) (hT : Function.Injective T) :
+      (T : Q n →ₗ[ℝ] ℝ × Dual ℝ (ι → X)) (hT : Function.Injective T) :
       finrank ℝ (Q n) ≤ 1 + Fintype.card ι * finrank ℝ X := by
-    have hc := LinearMap.finrank_le_finrank_of_injective hT
-    rw [finrank_prod, finrank_pi_fintype] at hc
-    simpa using hc
+    simpa [finrank_prod, finrank_pi_fintype] using LinearMap.finrank_le_finrank_of_injective hT
   exact count (S n) A hinj
 
 end TopologicalSpace.Opens.IsUniformStokesStable

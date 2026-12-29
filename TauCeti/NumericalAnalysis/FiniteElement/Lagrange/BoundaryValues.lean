@@ -107,12 +107,11 @@ theorem finrank_lagrangeSubmoduleW1p0 (hk : 0 < k) (hp : p ≠ ∞) :
   let N := {a : M.globalNodes k | a.val ∈ (frontier M.domain)ᶜ}
   have hmap : (Z.submoduleOf L).map e.toLinearMap = Pi.spanSubset ℝ N := by
     ext c
-    rw [Submodule.mem_map_equiv, Submodule.mem_submoduleOf, ClosedSubmodule.mem_toSubmodule_iff,
-      LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
-      M.coe_lagrangeEquivW1p_mem_w1p0Submodule_iff hp,
-      M.eqOn_frontier_iff_eqOn_globalNodes hk (Submodule.coe_mem _) (zero_mem _),
-      Pi.mem_spanSubset_iff]
-    simp only [N, mem_ofPred_eq, mem_compl_iff, not_not]
+    simp only [Submodule.mem_map_equiv, Submodule.mem_submoduleOf, e,
+      LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm, Z, W1p0,
+      ClosedSubmodule.mem_toSubmodule_iff, M.coe_lagrangeEquivW1p_mem_w1p0Submodule_iff hp]
+    rw [M.eqOn_frontier_iff_eqOn_globalNodes hk (Submodule.coe_mem _) (zero_mem _)]
+    simp only [Pi.mem_spanSubset_iff, N, mem_ofPred_eq, mem_compl_iff, not_not]
     constructor
     · intro h a ha
       rw [← M.lagrangeNodesEquiv_symm_apply k hk c a]
@@ -123,8 +122,37 @@ theorem finrank_lagrangeSubmoduleW1p0 (hk : 0 < k) (hp : p ≠ ∞) :
   have hZ : M.lagrangeSubmoduleW1p0 k M.domainOpens p = L.submoduleOf Z := by
     ext u
     rw [M.mem_lagrangeSubmoduleW1p0_iff, Submodule.mem_submoduleOf]
-  rw [hZ, (L.submoduleOfEquivInf Z).finrank_eq, inf_comm, ← (Z.submoduleOfEquivInf L).finrank_eq,
-    ← e.finrank_map_eq, hmap, Pi.dim_spanSubset, Set.ncard_subtype, inter_comm,
-    ofPred_mem_eq, Nat.card_coe_set_eq, sdiff_eq]
+  calc
+    _ = Module.finrank ℝ (Z.submoduleOf L) := by
+      rw [hZ, (L.submoduleOfEquivInf Z).finrank_eq, (Z.submoduleOfEquivInf L).finrank_eq, inf_comm]
+    _ = Module.finrank ℝ (Pi.spanSubset ℝ N) := by rw [← hmap, e.finrank_map_eq]
+    _ = N.ncard := Pi.dim_spanSubset
+    _ = _ := by
+      rw [Set.ncard_subtype, ofPred_mem_eq]
+      simp only [Nat.card_coe_set_eq, sdiff_eq, inter_comm]
+
+variable [NeZero d] in
+/-- With at most one simplex, all Lagrange functions of degree at most `d` with
+zero boundary values vanish. Every node of degree `d` lies on a boundary facet. -/
+theorem lagrangeSubmoduleW1p0_eq_bot_of_numCells_le_one (hM : M.numCells ≤ 1)
+    {k : ℕ} (hk : k ≤ d) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    M.lagrangeSubmoduleW1p0 k M.domainOpens p = ⊥ := by
+  refine eq_bot_iff.mpr fun u hu ↦ ?_
+  have hu' := M.lagrangeSubmoduleW1p0_le_of_lagrangeSpace_le (M.lagrangeSpace_mono hk) hu
+  obtain ⟨f, hf, he⟩ := M.mem_lagrangeSubmoduleW1p_iff.mp
+    (M.mem_lagrangeSubmoduleW1p0_iff.mp hu')
+  have hb := M.eqOn_zero_frontier_of_mem_w1p0Submodule (p := p) ⟨f, hf⟩
+    (by rw [(M.coe_lagrangeEquivW1p_eq_iff _ _).mpr he]; exact u.property)
+  have hd := NeZero.pos d
+  have hf0 : (⟨f, hf⟩ : M.lagrangeSpace d) = 0 := by
+    apply (M.lagrangeNodesEquiv d hd).injective
+    ext x
+    rw [map_zero, M.lagrangeNodesEquiv_apply]
+    have : Subsingleton (Fin M.numCells) := Fin.subsingleton_iff_le_one.mpr hM
+    exact hb (M.globalNodes_subset_frontier_of_subsingleton hd le_rfl x.property)
+  have hf' : f = 0 := congrArg Subtype.val hf0
+  rw [hf'] at he
+  rw [Submodule.mem_bot]
+  exact Subtype.ext (W1p.ext_value_ae (he.trans W1p.value_zero_ae.symm))
 
 end TauCeti.SimplicialMesh
