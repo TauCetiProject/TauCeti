@@ -103,14 +103,11 @@ theorem IsEquiangular.seidelMatrix_sub_smul_one_mul_eq_zero_of_card_mul_eq
       ((signGraph x).seidelMatrix ℝ - (-α⁻¹) • 1) = 0 := by
   rcases isEmpty_or_nonempty ι with hι | hι
   · exact Subsingleton.elim _ _
-  have hd : (finrank ℝ E : ℝ) ≠ 0 := by
-    rintro hd
-    simp [hd] at hn
   have hT := frameOperator_eq_smul_id_of_card_mul_eq (𝕜 := ℝ) hx.norm_eq_one
     (fun _ _ hij ↦ (hx.norm_inner_eq hij).le) hn
   have hspan : finrank ℝ (Submodule.span ℝ (Set.range x)) = finrank ℝ E := by
-    rw [span_range_eq_top_of_frameOperator_eq_smul_id
-      (div_ne_zero (Nat.cast_ne_zero.2 Fintype.card_ne_zero) hd) hT, finrank_top]
+    rw [span_range_eq_top_of_card_mul_eq (𝕜 := ℝ) hx.norm_eq_one
+      (fun _ _ hij ↦ (hx.norm_inner_eq hij).le) hn, finrank_top]
   simpa only [hspan] using
     hx.seidelMatrix_sub_smul_one_mul_eq_zero_of_gram_mul_gram hα
       (gram_mul_gram_of_frameOperator_eq_smul_id hT)
@@ -127,16 +124,8 @@ theorem IsEquiangular.finrank_eigenspace_seidelMatrix_neg_inv_of_card_mul_eq
   rw [hx.finrank_eigenspace_seidelMatrix hα]
   rcases isEmpty_or_nonempty ι with hι | hι
   · simp
-  -- A nonempty family forces `d ≠ 0`; it is a tight frame with frame bound `n / d ≠ 0`, so it
-  -- spans the space.
-  have hd : (finrank ℝ E : ℝ) ≠ 0 := by
-    rintro hd
-    simp [hd] at hn
-  have hspan := span_range_eq_top_of_frameOperator_eq_smul_id
-    (div_ne_zero (Nat.cast_ne_zero.2 Fintype.card_ne_zero) hd)
-    (frameOperator_eq_smul_id_of_card_mul_eq (𝕜 := ℝ) hx.norm_eq_one
-      (fun _ _ hij ↦ (hx.norm_inner_eq hij).le) hn)
-  rw [hspan, finrank_top]
+  rw [span_range_eq_top_of_card_mul_eq (𝕜 := ℝ) hx.norm_eq_one
+    (fun _ _ hij ↦ (hx.norm_inner_eq hij).le) hn, finrank_top]
 
 /-- **Equality in the relative bound: the multiplicity of `ρ`.** Let `x` be an equiangular family
 of `n` unit vectors of a real inner product space of dimension `d` with nonzero angle `α` and
@@ -157,14 +146,11 @@ theorem IsEquiangular.finrank_eigenspace_seidelMatrix_div_of_card_mul_eq
       nlinarith
     rw [hd0]
     exact finrank_zero_of_subsingleton
-  have hd0 : (finrank ℝ E : ℝ) ≠ 0 := by
-    rintro hd0
-    simp [hd0] at hn
   have hT := frameOperator_eq_smul_id_of_card_mul_eq (𝕜 := ℝ) hx.norm_eq_one
     (fun _ _ hij ↦ (hx.norm_inner_eq hij).le) hn
   have hspan : finrank ℝ (Submodule.span ℝ (Set.range x)) = finrank ℝ E := by
-    rw [span_range_eq_top_of_frameOperator_eq_smul_id
-      (div_ne_zero (Nat.cast_ne_zero.2 Fintype.card_ne_zero) hd0) hT, finrank_top]
+    rw [span_range_eq_top_of_card_mul_eq (𝕜 := ℝ) hx.norm_eq_one
+      (fun _ _ hij ↦ (hx.norm_inner_eq hij).le) hn, finrank_top]
   have hres := hx.finrank_eigenspace_seidelMatrix_div_of_gram_mul_gram hα
     (gram_mul_gram_of_frameOperator_eq_smul_id hT)
   rwa [hspan] at hres
@@ -202,14 +188,13 @@ theorem IsEquiangular.exists_odd_intCast_eq_of_card_mul_eq (hx : IsEquiangular �
     rintro rfl
     have : Fintype.card ι = finrank ℝ E := by exact_mod_cast (by simpa using hn)
     omega
-  have hd0 : (finrank ℝ E : ℝ) ≠ 0 := by
-    exact_mod_cast (show finrank ℝ E ≠ 0 by omega)
+  have : Nonempty ι := Fintype.card_pos_iff.1 (by omega)
   have hT := frameOperator_eq_smul_id_of_card_mul_eq (𝕜 := ℝ) hx.norm_eq_one
     (fun _ _ hij ↦ (hx.norm_inner_eq hij).le) hn
   have hG := gram_mul_gram_of_frameOperator_eq_smul_id hT
   have hspan : finrank ℝ (Submodule.span ℝ (Set.range x)) = finrank ℝ E := by
-    rw [span_range_eq_top_of_frameOperator_eq_smul_id
-      (div_ne_zero (Nat.cast_ne_zero.2 (show Fintype.card ι ≠ 0 by omega)) hd0) hT, finrank_top]
+    rw [span_range_eq_top_of_card_mul_eq (𝕜 := ℝ) hx.norm_eq_one
+      (fun _ _ hij ↦ (hx.norm_inner_eq hij).le) hn, finrank_top]
   exact ⟨by simpa only [hspan] using
       hx.exists_odd_intCast_eq_div_of_gram_mul_gram hα hG (by omega) (by omega),
     hx.exists_odd_intCast_eq_neg_inv_of_gram_mul_gram hG (by omega) (by omega)⟩
