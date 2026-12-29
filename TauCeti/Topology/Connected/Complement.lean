@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Paulo Duarte
 module
 
 public import Mathlib.Topology.Connected.Clopen
+import TauCeti.Topology.Connected.Clopen
 
 /-!
 # Complements of components of a complement
@@ -38,29 +39,6 @@ open Set
 variable {X : Type*} [TopologicalSpace X] {a b c s D : Set X}
 
 namespace IsPreconnected
-
-/-- To show that a set `T` with a preconnected subset `k` is preconnected, it is enough to rule out
-that `T` is the union of two nonempty sets `A` and `B`, neither of which meets the closure of the
-other, with `k ⊆ A`. -/
-private theorem of_forall_not_separated {k T : Set X} (hk : IsPreconnected k) (hkT : k ⊆ T)
-    (H : ∀ A B : Set X, T = A ∪ B → Disjoint (closure A) B → Disjoint A (closure B) → k ⊆ A →
-      A.Nonempty → B.Nonempty → False) : IsPreconnected T := by
-  rw [isPreconnected_iff_subset_of_disjoint]
-  intro u v hu hv hsub huv
-  -- By symmetry, `k` lies in `u`.
-  wlog hku : k ⊆ u generalizing u v
-  · have hkv : k ⊆ v := (isPreconnected_iff_subset_of_disjoint.1 hk u v hu hv (hkT.trans hsub)
-      (subset_empty_iff.1 (huv ▸ inter_subset_inter_left _ hkT))).resolve_left hku
-    exact (this v u hv hu (union_comm u v ▸ hsub) (inter_comm u v ▸ huv) hkv).symm
-  by_contra! hne
-  obtain ⟨⟨x, hx, hxu⟩, ⟨y, hy, hyv⟩⟩ := hne.imp not_subset.1 not_subset.1
-  have hdisj : ∀ z ∈ T, z ∈ u → z ∉ v := fun z hz hzu hzv ↦ huv.subset ⟨hz, hzu, hzv⟩
-  have huv' : Disjoint (T ∩ u) v := disjoint_left.2 fun z hz ↦ hdisj z hz.1 hz.2
-  have hvu : Disjoint u (T ∩ v) := disjoint_left.2 fun z hzu hz ↦ hdisj z hz.1 hzu hz.2
-  exact H (T ∩ u) (T ∩ v) (by rw [← inter_union_distrib_left, inter_eq_left.2 hsub])
-    ((huv'.closure_left hv).mono_right inter_subset_right)
-    ((hvu.closure_right hu).mono_left inter_subset_right) (subset_inter hkT hku)
-    ⟨y, hy, (hsub hy).resolve_right hyv⟩ ⟨x, hx, (hsub hx).resolve_left hxu⟩
 
 /-- Let `c` be a preconnected subset of a preconnected set `D`, and let `D \ c` be the union of two
 sets `a` and `b`, neither of which meets the closure of the other. Then `c ∪ b` is preconnected. -/
