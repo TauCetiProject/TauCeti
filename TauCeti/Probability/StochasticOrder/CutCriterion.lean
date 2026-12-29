@@ -45,9 +45,10 @@ variable {μ ν : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure �
 `ν` of finite first moment and `∫ x dμ ≤ ∫ x dν`. If `cdf μ ≤ cdf ν` below `c` and
 `cdf ν ≤ cdf μ` from `c` on,
 then `μ` is below `ν` in the increasing convex order. -/
-theorem increasingConvexOrderLE_of_cdf_crossing (hν : Integrable id ν)
-    (hmean : ∫ x, x ∂μ ≤ ∫ x, x ∂ν) (c : ℝ) (hleft : ∀ x < c, cdf μ x ≤ cdf ν x)
-    (hright : ∀ x, c ≤ x → cdf ν x ≤ cdf μ x) : IncreasingConvexOrderLE μ ν := by
+theorem increasingConvexOrderLE_of_cdf_crossing {c : ℝ}
+    (hleft : ∀ x < c, cdf μ x ≤ cdf ν x)
+    (hright : ∀ x, c ≤ x → cdf ν x ≤ cdf μ x)
+    (hν : Integrable id ν) (hmean : ∫ x, x ∂μ ≤ ∫ x, x ∂ν) : IncreasingConvexOrderLE μ ν := by
   have call (t : ℝ) (ht : c ≤ t) :=
     (hν.max_sub_zero (t := t) (measure_ne_top _ _))
       |>.integrable_max_sub_zero_and_integral_le_of_forall_measure_Ioi_le
@@ -76,10 +77,11 @@ theorem increasingConvexOrderLE_of_cdf_crossing (hν : Integrable id ν)
 /-- **The cut criterion for the convex order.** Probability measures on `ℝ` with equal means
 and `ν` of finite first moment are in the convex order when `cdf μ ≤ cdf ν` below some `c` and
 `cdf ν ≤ cdf μ` from `c` on. -/
-theorem convexOrderLE_of_cdf_crossing (hν : Integrable id ν)
-    (hmean : ∫ x, x ∂μ = ∫ x, x ∂ν) (c : ℝ) (hleft : ∀ x < c, cdf μ x ≤ cdf ν x)
-    (hright : ∀ x, c ≤ x → cdf ν x ≤ cdf μ x) : ConvexOrderLE μ ν := by
-  have hi := increasingConvexOrderLE_of_cdf_crossing hν hmean.le c hleft hright
+theorem convexOrderLE_of_cdf_crossing {c : ℝ}
+    (hleft : ∀ x < c, cdf μ x ≤ cdf ν x)
+    (hright : ∀ x, c ≤ x → cdf ν x ≤ cdf μ x)
+    (hν : Integrable id ν) (hmean : ∫ x, x ∂μ = ∫ x, x ∂ν) : ConvexOrderLE μ ν := by
+  have hi := increasingConvexOrderLE_of_cdf_crossing hleft hright hν hmean.le
   exact convexOrderLE_iff_stopLoss.2 ⟨hi.integrable_left, hν, hmean, hi.integral_max_sub_zero_le⟩
 
 end TauCeti

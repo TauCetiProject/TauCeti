@@ -15,6 +15,8 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.ExpDecay
 -- Proof-only: the layer-cake formula for a power and the power integral on `(0, a)`.
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+-- Proof-only: transfer a lower integral bound to the Bochner integral.
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 -- Proof-only: the integrability of indicators of bounded intervals.
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 -- Proof-only: a subsequence of functions with vanishing integrals tends to `0` a.e.
@@ -195,11 +197,9 @@ theorem _root_.MeasureTheory.Integrable.integrable_and_integral_le_of_measure_le
     rw [lintegral_eq_lintegral_meas_lt m (ae_of_all _ h0) hf.aemeasurable,
       lintegral_eq_lintegral_meas_le n (ae_of_all _ h0) hf.aemeasurable]
     exact setLIntegral_mono' measurableSet_Ioi h
-  refine ⟨⟨hf.aestronglyMeasurable, (hasFiniteIntegral_iff_ofReal (ae_of_all _ h0)).2
-    (hle.trans_lt hn.lintegral_lt_top)⟩, ?_⟩
-  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ h0) hf.aestronglyMeasurable,
-    integral_eq_lintegral_of_nonneg_ae (ae_of_all _ h0) hn.aestronglyMeasurable]
-  exact ENNReal.toReal_mono hn.lintegral_lt_top.ne hle
+  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ h0) hn.aestronglyMeasurable]
+  exact MeasureTheory.integrable_and_integral_le_of_lintegral_ofReal_le hf.aestronglyMeasurable
+    (ae_of_all _ h0) (hle.trans_eq (ENNReal.coe_toNNReal hn.lintegral_lt_top.ne).symm)
 
 /-- **Weighted layer cake.** The integral of `h` against a weight `Φ` is the integral, over the
 levels `t > 0`, of the integrals of `h` over the superlevel sets of `Φ`:
