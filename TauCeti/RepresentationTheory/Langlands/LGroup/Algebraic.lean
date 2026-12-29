@@ -99,11 +99,9 @@ theorem isAlgebraic_algebraicHom (f : H ⟶ SpecialLinear.coordinateHopfAlgebra 
 /-- The trivial homomorphism is algebraic. -/
 @[simp]
 theorem isAlgebraic_one : IsAlgebraic (1 : SL(2, k) →* LGroup σ k) :=
-  ⟨CommHopfAlgCat.ofHom ((Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H)),
-    MonoidHom.ext fun s ↦ by
-      rw [algebraicHom_apply, CommHopfAlgCat.hom_ofHom,
-        BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom]
-      simp⟩
+  ⟨(ArthurHom.ofWeil (1 : W →* WithConv (H →ₐ[k] k))).sl2, MonoidHom.ext fun s ↦ by
+    rw [algebraicHom_apply, ← ArthurHom.sl2Points_apply, ArthurHom.sl2Points_ofWeil,
+      one_apply, map_one, one_apply]⟩
 
 namespace IsAlgebraic
 
