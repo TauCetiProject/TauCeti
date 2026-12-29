@@ -76,6 +76,18 @@ from precisely the eigenvalues in `s`. -/
   rw [vectorSpectralMeasure_eq_sum]
   simp only [sum_apply, smul_apply, smul_eq_mul, Measure.dirac_apply]
 
+/-- The mass of a set `s` under `hA.vectorSpectralMeasure b`, as a real number, sums the squared
+coordinate weights from precisely the eigenvalues in `s`. -/
+theorem vectorSpectralMeasure_real_apply (hA : A.IsHermitian) (b : ι → 𝕜) (s : Set ℝ) :
+    (hA.vectorSpectralMeasure b).real s =
+      ∑ i, ‖hA.eigenvectorBasis.repr (WithLp.toLp 2 b) i‖ ^ 2 *
+        s.indicator 1 (hA.eigenvalues i) := by
+  classical
+  rw [measureReal_def, vectorSpectralMeasure_apply, ENNReal.toReal_sum fun i _ ↦ ?_]
+  · refine Finset.sum_congr rfl fun i _ ↦ ?_
+    by_cases h : hA.eigenvalues i ∈ s <;> simp [h]
+  · by_cases h : hA.eigenvalues i ∈ s <;> simp [h]
+
 /-- The total mass of `hA.vectorSpectralMeasure b` is the squared Euclidean norm of `b`. -/
 theorem vectorSpectralMeasure_univ (hA : A.IsHermitian) (b : ι → 𝕜) :
     hA.vectorSpectralMeasure b Set.univ = ENNReal.ofReal (‖WithLp.toLp 2 b‖ ^ 2) := by
