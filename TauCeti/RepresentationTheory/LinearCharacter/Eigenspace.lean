@@ -66,6 +66,9 @@ those components.
   of representations.
 * `Representation.charEigenspaceEquivInv ρ χ`: the equivalence `V^χ ≃ V^{χ⁻¹}` given by an
   involution `w` with `w ρ(g) = ρ(g⁻¹) w`.
+* `Representation.charEigenspaceConjEquiv ρ hα χ`: for an element `g` normalizing a subgroup `H`
+  and acting on it by `α`, the equivalence `V^{χ ∘ α} ≃ V^χ` of eigensubmodules of `H` given
+  by `ρ(g)`.
 * `Representation.charSum ρ χ`: the character sum `v ↦ ∑ g, χ(g)⁻¹ ρ(g) v`.
 
 ## Main results
@@ -438,6 +441,47 @@ theorem coe_charEigenspaceEquivInv_apply {w : Module.End k V} (hw : w * w = 1)
 theorem coe_charEigenspaceEquivInv_symm_apply {w : Module.End k V} (hw : w * w = 1)
     (hwρ : ∀ g, w * ρ g = ρ g⁻¹ * w) (v : ρ.charEigenspace χ⁻¹) :
     ((ρ.charEigenspaceEquivInv χ hw hwρ).symm v : V) = w v :=
+  (rfl)
+
+/-- **An element normalizing a subgroup permutes its eigensubmodules.** Let `g ∈ G` act on the
+subgroup `H` by the automorphism `α`, that is, `α h = g h g⁻¹`. Then `ρ g v` is an eigenvector of
+`H` for `χ` exactly when `v` is one for `χ ∘ α`. -/
+theorem apply_mem_charEigenspace_comp_subtype_iff {H : Subgroup G} {g : G} {α : H ≃* H}
+    (hα : ∀ h, (α h : G) = g * h * g⁻¹) {χ : H →* kˣ} {v : V} :
+    ρ g v ∈ charEigenspace (ρ.comp H.subtype) χ ↔
+      v ∈ charEigenspace (ρ.comp H.subtype) (χ.comp (α : H →* H)) := by
+  simp only [mem_charEigenspace_iff]
+  refine α.surjective.forall.trans (forall_congr' fun h ↦ ?_)
+  have key : ρ (α h) (ρ g v) = ρ g (ρ h v) := by
+    simp only [← mul_apply_eq_comp, ← map_mul, hα, inv_mul_cancel_right]
+  simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, MonoidHom.coe_ofClass, key,
+    ← map_smul, (ρ.apply_bijective g).injective.eq_iff]
+
+/-- If `g ∈ G` acts on the subgroup `H` by the automorphism `α h = g h g⁻¹`, then `ρ g` is an
+isomorphism from the eigensubmodule of `H` for `χ ∘ α` onto the eigensubmodule for `χ`. -/
+def charEigenspaceConjEquiv {H : Subgroup G} {g : G} {α : H ≃* H}
+    (hα : ∀ h, (α h : G) = g * h * g⁻¹) (χ : H →* kˣ) :
+    charEigenspace (ρ.comp H.subtype) (χ.comp (α : H →* H)) ≃ₗ[k]
+      charEigenspace (ρ.comp H.subtype) χ where
+  __ := (ρ g).restrict fun _ ↦ (ρ.apply_mem_charEigenspace_comp_subtype_iff hα).2
+  invFun v := ⟨ρ g⁻¹ v, (ρ.apply_mem_charEigenspace_comp_subtype_iff hα).1 <| by simp⟩
+  left_inv v := Subtype.ext (ρ.inv_self_apply g v)
+  right_inv v := Subtype.ext (ρ.self_inv_apply g v)
+
+/-- The isomorphism of eigensubmodules given by an element `g` normalizing `H` acts as `ρ g`. -/
+@[simp]
+theorem coe_charEigenspaceConjEquiv_apply {H : Subgroup G} {g : G} {α : H ≃* H}
+    (hα : ∀ h, (α h : G) = g * h * g⁻¹) (χ : H →* kˣ)
+    (v : charEigenspace (ρ.comp H.subtype) (χ.comp (α : H →* H))) :
+    (ρ.charEigenspaceConjEquiv hα χ v : V) = ρ g v :=
+  (rfl)
+
+/-- The inverse of the isomorphism given by an element `g` normalizing `H` acts as `ρ g⁻¹`. -/
+@[simp]
+theorem coe_charEigenspaceConjEquiv_symm_apply {H : Subgroup G} {g : G} {α : H ≃* H}
+    (hα : ∀ h, (α h : G) = g * h * g⁻¹) (χ : H →* kˣ)
+    (v : charEigenspace (ρ.comp H.subtype) χ) :
+    ((ρ.charEigenspaceConjEquiv hα χ).symm v : V) = ρ g⁻¹ v :=
   (rfl)
 
 /-- **Eigenvectors of the contragredient.** A linear form `ψ` lies in the `χ`-eigensubmodule of
