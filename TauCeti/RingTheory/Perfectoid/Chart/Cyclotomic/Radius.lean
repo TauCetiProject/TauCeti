@@ -240,6 +240,18 @@ private theorem sub_padicValNat_factorial_add_two (p : ℕ) [Fact p.Prime] (n : 
   have h3 := multiplicity_factorial_le p n
   omega
 
+include hε in
+/-- The image of `φ⁻¹(μ) z ^ n` in `B⁺_max` is a nonzerodivisor. -/
+private theorem algebraMap_frobeniusEquiv_symm_mu_mul_z_pow_mem_nonZeroDivisors [CompleteSpace C]
+    [IsPerfectoidTateRing p C] (n : ℕ) :
+    ι (τ * c.z ^ n) ∈ nonZeroDivisors (BMaxPlus p 𝒪[C]) := by
+  rw [map_mul, map_pow]
+  exact mul_mem (Completion.algebraMap_frobeniusEquiv_symm_mu_mem_nonZeroDivisors
+      (PreTilt.ker_fontaineTheta_eq_span_xi ε hε)
+      (PreTilt.isSMulRegular_xi_of_untilt_ne_one ε (hε.ne_one (Fact.out : p.Prime).one_lt)))
+    (pow_mem (c.algebraMap_z_mem_nonZeroDivisors
+      (c.isWeaklyRegular_natCast_E_of_isPrimitiveRoot hε)) _)
+
 section RadiusStep
 
 variable {d : Type*} [Fintype d] [DecidableEq d]
@@ -261,7 +273,6 @@ private theorem exists_algebraMap_eq_natCast_pow_mul_sub_z_mul
     (hA : ∀ j, ι (A j) = q * Y i j - ι c.z ^ (n + 1) * R j) (j : d) :
     ∃ s : c.S, ∃ w ∈ c.SB,
       algebraMap c.S (BMaxPlus p 𝒪[C]) s = p ^ (padicValNat p (n + 1) + 1) * R j - ι c.z * w := by
-  have hξ := PreTilt.isSMulRegular_xi_of_untilt_ne_one ε (hε.ne_one (Fact.out : p.Prime).one_lt)
   have hpE := c.isWeaklyRegular_natCast_E_of_isPrimitiveRoot hε
   have hϖ := c.uniformizer_ne_zero_of_isWeaklyRegular hpE
   obtain ⟨α, β, hα⟩ := c.exists_mul_eq_mul_teichmuller_pow_sub_one hε (n := n + 1)
@@ -296,15 +307,11 @@ private theorem exists_algebraMap_eq_natCast_pow_mul_sub_z_mul
   -- divide by `φ⁻¹(μ) z ^ (n + 1)` in `A_inf`, and project to `S_B`
   obtain ⟨x, hx⟩ := c.frobeniusEquiv_symm_mu_mul_z_pow_dvd_of_algebraMap_dvd_E_pow_mul hε
     (n := n + 1) (k := 0) (a := α * N) (by rw [pow_zero, one_mul, hN]; exact dvd_mul_right _ _)
-  have hreg : ι (τ * c.z ^ (n + 1)) ∈ nonZeroDivisors (BMaxPlus p 𝒪[C]) := by
-    rw [map_mul, map_pow]
-    exact mul_mem (Completion.algebraMap_frobeniusEquiv_symm_mu_mem_nonZeroDivisors
-        (PreTilt.ker_fontaineTheta_eq_span_xi ε hε) hξ)
-      (pow_mem (c.algebraMap_z_mem_nonZeroDivisors hpE) _)
   have hxQ' : ι (τ * c.z ^ (n + 1)) * ι x =
       ι (τ * c.z ^ (n + 1)) * (p ^ (v + 1) * R j - ι c.z * w) := by
     rw [← map_mul, ← hx, hN]
-  have hxQ := (isRegular_iff_mem_nonZeroDivisors.mpr hreg).left hxQ'
+  have hxQ := (isRegular_iff_mem_nonZeroDivisors.mpr
+    (c.algebraMap_frobeniusEquiv_symm_mu_mul_z_pow_mem_nonZeroDivisors hε _)).left hxQ'
   refine ⟨(c.adicBasis hϖ).coord (c.oneIndex hϖ) x,
     c.extendedCoord hpE hϖ (c.oneIndex hϖ) w, c.extendedCoord_mem_SB hpE hϖ _ _, ?_⟩
   have h := congrArg (c.extendedCoord hpE hϖ (c.oneIndex hϖ)) hxQ
@@ -542,8 +549,8 @@ private theorem pow_nsmul_mem_span_natCongruentSet_of_eval {l : ℕ}
     have hy' : (p : BMaxPlus p 𝒪[C]) ^ N * algebraMap (AMax p 𝒪[C]) (BMaxPlus p 𝒪[C]) (y * ev₀ G) =
         algebraMap c.S (BMaxPlus p 𝒪[C]) z' ^ δ * ev G := by
       rw [hz', ← pow_mul, ← map_pow,
-        IsScalarTower.algebraMap_apply W (AMax p 𝒪[C]) (BMaxPlus p 𝒪[C]), hy, map_mul, map_mul, map_pow, map_natCast, mul_assoc,
-        AlgHom.comp_apply, IsScalarTower.coe_toAlgHom']
+        IsScalarTower.algebraMap_apply W (AMax p 𝒪[C]) (BMaxPlus p 𝒪[C]), hy, map_mul, map_mul,
+        map_pow, map_natCast, mul_assoc, AlgHom.comp_apply, IsScalarTower.coe_toAlgHom']
     rw [← c.extendedCoord_mul_of_mem_SB hpE hϖ _ (pow_mem (natCast_mem _ p) N), hy',
       c.extendedCoord_mul_of_mem_SB hpE hϖ _ (pow_mem (c.SB.algebraMap_mem z') δ), hπ,
       c.algebraMap_S_eq ⟨c.E, c.E_mem_S⟩] at hs
