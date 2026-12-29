@@ -118,6 +118,29 @@ theorem one_sub_norm_verblunsky_sq_ne_zero {n : ℕ}
   · rw [degree_monicOP]
     exact_mod_cast Nat.lt_succ_self (n + 1)
 
+/-- The inverse Szegő recursion when `ρₙ² ≠ 0` gives
+`z Φₙ = ρₙ⁻² (Φₙ₊₁ + conj αₙ Φₙ₊₁*)`. For positive finite mass, we assume
+definiteness below degree `n`. -/
+theorem X_mul_monicOP_of_one_sub_norm_verblunsky_sq_ne_zero {n : ℕ}
+    (hμ : μ.real Set.univ ≠ 0 → ∀ p : ℂ[X], p.degree < n → polyInner μ p p = 0 → p = 0)
+    (hρ : ((1 - ‖verblunsky μ n‖ ^ 2 : ℝ) : ℂ) ≠ 0) :
+    X * monicOP μ n = C (((1 - ‖verblunsky μ n‖ ^ 2 : ℝ) : ℂ)⁻¹) *
+      (monicOP μ (n + 1) +
+        C (conj (verblunsky μ n)) * reversedPoly (n + 1) (monicOP μ (n + 1))) := by
+  rw [monicOP_succ_add_C_mul_reversedPoly hμ]
+  simp only [Polynomial.C_mul', inv_smul_smul₀ hρ]
+
+/-- The reversed inverse Szegő recursion when `ρₙ² ≠ 0` gives
+`Φₙ* = ρₙ⁻² (Φₙ₊₁* + αₙ Φₙ₊₁)`. For positive finite mass, we assume
+definiteness below degree `n`. -/
+theorem reversedPoly_monicOP_of_one_sub_norm_verblunsky_sq_ne_zero {n : ℕ}
+    (hμ : μ.real Set.univ ≠ 0 → ∀ p : ℂ[X], p.degree < n → polyInner μ p p = 0 → p = 0)
+    (hρ : ((1 - ‖verblunsky μ n‖ ^ 2 : ℝ) : ℂ) ≠ 0) :
+    reversedPoly n (monicOP μ n) = C (((1 - ‖verblunsky μ n‖ ^ 2 : ℝ) : ℂ)⁻¹) *
+      (reversedPoly (n + 1) (monicOP μ (n + 1)) + C (verblunsky μ n) * monicOP μ (n + 1)) := by
+  rw [reversedPoly_monicOP_succ_add_C_mul hμ]
+  simp only [Polynomial.C_mul', inv_smul_smul₀ hρ]
+
 /-- The inverse Szegő recursion under definiteness through degree `n + 1`:
 `z Φₙ = ρₙ⁻² (Φₙ₊₁ + conj αₙ Φₙ₊₁*)`. -/
 theorem X_mul_monicOP {n : ℕ}
@@ -125,9 +148,9 @@ theorem X_mul_monicOP {n : ℕ}
     X * monicOP μ n = C (((1 - ‖verblunsky μ n‖ ^ 2 : ℝ) : ℂ)⁻¹) *
       (monicOP μ (n + 1) +
         C (conj (verblunsky μ n)) * reversedPoly (n + 1) (monicOP μ (n + 1))) := by
-  rw [monicOP_succ_add_C_mul_reversedPoly (n := n) (μ := μ)
-    (fun h p hp ↦ hμ h p (hp.le.trans (by exact_mod_cast n.le_succ)))]
-  simp only [Polynomial.C_mul', inv_smul_smul₀ (one_sub_norm_verblunsky_sq_ne_zero hμ)]
+  exact X_mul_monicOP_of_one_sub_norm_verblunsky_sq_ne_zero
+    (fun h p hp ↦ hμ h p (hp.le.trans (by exact_mod_cast n.le_succ)))
+    (one_sub_norm_verblunsky_sq_ne_zero hμ)
 
 /-- The reversed inverse Szegő recursion under definiteness through degree `n + 1`:
 `Φₙ* = ρₙ⁻² (Φₙ₊₁* + αₙ Φₙ₊₁)`. -/
@@ -135,9 +158,9 @@ theorem reversedPoly_monicOP {n : ℕ}
     (hμ : μ.real Set.univ ≠ 0 → ∀ p : ℂ[X], p.degree ≤ ↑(n + 1) → polyInner μ p p = 0 → p = 0) :
     reversedPoly n (monicOP μ n) = C (((1 - ‖verblunsky μ n‖ ^ 2 : ℝ) : ℂ)⁻¹) *
       (reversedPoly (n + 1) (monicOP μ (n + 1)) + C (verblunsky μ n) * monicOP μ (n + 1)) := by
-  rw [reversedPoly_monicOP_succ_add_C_mul (n := n) (μ := μ)
-    (fun h p hp ↦ hμ h p (hp.le.trans (by exact_mod_cast n.le_succ)))]
-  simp only [Polynomial.C_mul', inv_smul_smul₀ (one_sub_norm_verblunsky_sq_ne_zero hμ)]
+  exact reversedPoly_monicOP_of_one_sub_norm_verblunsky_sq_ne_zero
+    (fun h p hp ↦ hμ h p (hp.le.trans (by exact_mod_cast n.le_succ)))
+    (one_sub_norm_verblunsky_sq_ne_zero hμ)
 
 private theorem eval_monicOP_ne_zero {N : ℕ}
     (hμ : μ.real Set.univ ≠ 0 → ∀ p : ℂ[X], p.degree ≤ N → polyInner μ p p = 0 → p = 0)
