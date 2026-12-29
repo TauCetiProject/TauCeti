@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Series
 import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Series
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 
 /-!
 # The exponential integral `E₁` and the complementary exponential integral `Ein`
@@ -28,7 +29,7 @@ the single-valued part of `E₁` and `ln z` its branching.
 
 ## Main results
 
-* `TauCeti.integral_one_sub_cexp_neg_mul_mul_cos_mul_div`:
+* `Complex.integral_one_sub_cexp_neg_mul_mul_cos_mul_div`:
   `∫₀¹ (1 − e^{−at} cos(bt))/t dt = (Ein(a + ib) + Ein(a − ib))/2`.
 * `TauCeti.hasSum_expIntegralEin`: the power series `Ein(z) = ∑_{n ≥ 1} (−1)^{n−1} zⁿ/(n! n)`
   (DLMF 6.6.4).
@@ -137,30 +138,17 @@ theorem integral_add_expIntegralEin (a b c d : ℂ) :
     intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, expIntegralEin_def,
     expIntegralEin_def]
 
-/-- `e^{−(a + ib)t} = e^{−at} (cos(bt) − i sin(bt))`. -/
-theorem cexp_neg_add_mul_I_mul (a b t : ℂ) :
-    cexp (-((a + b * I) * t)) =
-      cexp (-(a * t)) * (Complex.cos (b * t) - Complex.sin (b * t) * I) := by
-  rw [show -((a + b * I) * t) = -(a * t) + -(b * t) * I by ring, Complex.exp_add_mul_I,
-    Complex.cos_neg, Complex.sin_neg, neg_mul, ← sub_eq_add_neg]
-
-/-- `e^{−(a − ib)t} = e^{−at} (cos(bt) + i sin(bt))`. -/
-theorem cexp_neg_sub_mul_I_mul (a b t : ℂ) :
-    cexp (-((a - b * I) * t)) =
-      cexp (-(a * t)) * (Complex.cos (b * t) + Complex.sin (b * t) * I) := by
-  rw [show -((a - b * I) * t) = -(a * t) + b * t * I by ring, Complex.exp_add_mul_I]
-
 /-- `(1 − e^{−at} cos(bt))/t` is the half-sum of the integrands of `Ein(a + ib)` and
 `Ein(a − ib)`. -/
 private theorem one_sub_cexp_neg_mul_mul_cos_mul_div (a b t : ℂ) :
     (1 - cexp (-(a * t)) * Complex.cos (b * t)) / t =
       2⁻¹ * ((1 - cexp (-((a + b * I) * t))) / t) +
         2⁻¹ * ((1 - cexp (-((a - b * I) * t))) / t) := by
-  rw [cexp_neg_add_mul_I_mul, cexp_neg_sub_mul_I_mul]
+  rw [exp_neg_add_mul_I_mul, exp_neg_sub_mul_I_mul]
   ring
 
 /-- `t ↦ (1 − e^{−at} cos(bt))/t` is integrable on `[0, 1]`. -/
-theorem intervalIntegrable_one_sub_cexp_neg_mul_mul_cos_mul_div (a b : ℂ) :
+theorem _root_.Complex.intervalIntegrable_one_sub_cexp_neg_mul_mul_cos_mul_div (a b : ℂ) :
     IntervalIntegrable (fun t : ℝ ↦ (1 - cexp (-(a * t)) * Complex.cos (b * t)) / (t : ℂ))
       volume 0 1 := by
   simp only [one_sub_cexp_neg_mul_mul_cos_mul_div]
@@ -168,7 +156,7 @@ theorem intervalIntegrable_one_sub_cexp_neg_mul_mul_cos_mul_div (a b : ℂ) :
     ((intervalIntegrable_one_sub_exp_neg_mul_div _).const_mul _)
 
 /-- `∫₀¹ (1 − e^{−at} cos(bt))/t dt = (Ein(a + ib) + Ein(a − ib))/2`. -/
-theorem integral_one_sub_cexp_neg_mul_mul_cos_mul_div (a b : ℂ) :
+theorem _root_.Complex.integral_one_sub_cexp_neg_mul_mul_cos_mul_div (a b : ℂ) :
     ∫ t in (0 : ℝ)..1, (1 - cexp (-(a * t)) * Complex.cos (b * t)) / t =
       (expIntegralEin (a + b * I) + expIntegralEin (a - b * I)) / 2 := by
   simp only [one_sub_cexp_neg_mul_mul_cos_mul_div]

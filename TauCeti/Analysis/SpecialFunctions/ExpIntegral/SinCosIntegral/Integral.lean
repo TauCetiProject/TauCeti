@@ -16,7 +16,7 @@ DLMF 6.7.9–6.7.10 come from integrating `Ein′(w) = (1 − e^{−w})/w` along
 `w = z e^{±it}`, `0 ≤ t ≤ π/2`, which gives
 `∫₀^{π/2} e^{−z e^{±it}} dt = π/2 ± i (Ein(±iz) − Ein(z))`. DLMF 6.7.11 is the
 difference of `∫₀¹ (1 − e^{−at} cos(bt))/t dt = (Ein(a + ib) + Ein(a − ib))/2`
-(`TauCeti.integral_one_sub_cexp_neg_mul_mul_cos_mul_div`) and the defining integral of `Cin(b)`.
+(`Complex.integral_one_sub_cexp_neg_mul_mul_cos_mul_div`) and the defining integral of `Cin(b)`.
 
 ## Main results
 
