@@ -81,6 +81,8 @@ submonoid; see the examples file for `diag(1, ϖ)`.
   parahoric monoid is exactly the union of the double cosets `𝒬 ν_a(ϖ) 𝒬` with `a` antitone.
 * `TauCeti.exists_eq_zpow_smul_map_of_mem_positiveParahoricMonoid`: an element of the monoid is
   `ϖ ^ c` times an integral matrix whose last diagonal block is invertible modulo `K`.
+* `TauCeti.mem_positiveParahoricMonoid_and_mem_leviSubgroup_iff`: the elements of the monoid in the
+  block diagonal Levi subgroup `M` are the products `ν_a(ϖ) d` with `a` antitone and `d ∈ M(O)`.
 
 ## References
 
@@ -501,6 +503,83 @@ theorem exists_eq_zpow_smul_map_of_mem_positiveParahoricMonoid (hK : K ≤ Ring.
       (hdet q₁) hp).mul
       (BlockTriangular.isUnit_det_toSquareBlockProp_of_toDual (b := toDual ∘ b) (hq q₂ hq₂)
       (hdet q₂) hp)
+
+/-- The block diagonal part of the image in `GL_I(L)` of an integral block upper unitriangular
+matrix is the identity matrix. -/
+private theorem blockDiagonalPart_map_eq_one {u : GL I O} (hu : u ∈ unitriangularSubgroup b O) :
+    ((GeneralLinearGroup.map (algebraMap O L) u : GL I L) : Matrix I I L).blockDiagonalPart b =
+      1 := by
+  ext i j
+  rw [blockDiagonalPart_apply]
+  split_ifs with hij
+  · have h := ((mem_unitriangularSubgroup b).mp hu).apply_of_eq hij
+    obtain rfl | h' := eq_or_ne i j
+    · simp [h]
+    · simp [h, one_apply_ne h']
+  · rw [one_apply_ne fun h ↦ hij (congrArg b h)]
+
+/-- **The Levi part of the positive parahoric monoid.** If `K` lies in the Jacobson radical, `O`
+embeds in `L` and `ϖ` is the image of `π ∈ O`, an element of `GL_I(L)` lies in the positive
+parahoric monoid and in the block diagonal Levi subgroup exactly when it is `ν_a(ϖ) d` for an
+antitone `a` and an integral block diagonal matrix `d`. So the intersection of the Levi subgroup
+`M` with the monoid is the union of the single cosets `ν_a(ϖ) M(O)`, and its intersection with the
+parahoric `𝒬` is `M(O)`. -/
+theorem mem_positiveParahoricMonoid_and_mem_leviSubgroup_iff (hK : K ≤ Ring.jacobson O)
+    (hO : Function.Injective (algebraMap O L)) {π : O} {ϖ : Lˣ} (hπ : algebraMap O L π = ϖ)
+    {g : GL I L} :
+    g ∈ positiveParahoricMonoid b K ϖ ∧ g ∈ leviSubgroup b L ↔
+      ∃ a : β → ℤ, Antitone a ∧ ∃ d ∈ leviSubgroup b O,
+        blockCocharacter b ϖ a * GeneralLinearGroup.map (algebraMap O L) d = g := by
+  refine ⟨fun ⟨hg, hgM⟩ ↦ ?_, fun ⟨a, ha, d, hd, hg⟩ ↦ hg ▸ ⟨mul_mem
+    (blockCocharacter_mem_positiveParahoricMonoid ϖ ha) (map_mem_positiveParahoricMonoid
+      (blockTriangularGroup_le_blockCongruenceSubgroup (leviSubgroup_le_blockTriangularGroup hd))
+      ϖ), mul_mem (blockCocharacter_mem_leviSubgroup ϖ a) (map_mem_leviSubgroup _ hd)⟩⟩
+  obtain ⟨q₁, hq₁, q₂, hq₂, a, ha, hg'⟩ := (mem_positiveParahoricMonoid_iff hK hπ).mp hg
+  obtain ⟨u, hu, q, -, h⟩ := exists_map_mul_blockCocharacter_mul_map_eq hK hπ hq₁ hq₂ ha
+  rw [h] at hg'
+  set f := GeneralLinearGroup.map (n := I) (algebraMap O L)
+  set ν := blockCocharacter b ϖ a
+  -- Write `g = u ν q` with `u` integral block upper unitriangular. Taking block diagonal parts of
+  -- `u⁻¹ g = ν q` and of `g⁻¹ u = q⁻¹ ν⁻¹`, in which `g` and `ν` are block diagonal, shows that
+  -- `ν⁻¹ g` and its inverse are the block diagonal parts of `q` and of `q⁻¹`, which are integral.
+  have hνM := blockCocharacter_mem_leviSubgroup (b := b) ϖ a
+  have e₁ := congrArg (fun M ↦ M.blockDiagonalPart b)
+    (congrArg Units.val (show f u⁻¹ * g = ν * f q by rw [← hg', map_inv]; group))
+  have e₂ := congrArg (fun M ↦ M.blockDiagonalPart b)
+    (congrArg Units.val (show g⁻¹ * f u = f q⁻¹ * ν⁻¹ by rw [← hg', map_inv]; group))
+  simp only [Units.val_mul] at e₁ e₂
+  rw [blockDiagonalPart_mul_of_blockDiagonalPart_eq_right
+      (blockDiagonalPart_eq_of_mem_leviSubgroup b hgM), blockDiagonalPart_map_eq_one (inv_mem hu),
+    one_mul, blockDiagonalPart_mul_of_blockDiagonalPart_eq_left
+      (blockDiagonalPart_eq_of_mem_leviSubgroup b hνM)] at e₁
+  rw [blockDiagonalPart_mul_of_blockDiagonalPart_eq_left
+      (blockDiagonalPart_eq_of_mem_leviSubgroup b (inv_mem hgM)), blockDiagonalPart_map_eq_one hu,
+    mul_one, blockDiagonalPart_mul_of_blockDiagonalPart_eq_right
+      (blockDiagonalPart_eq_of_mem_leviSubgroup b (inv_mem hνM))] at e₂
+  set D := (q : Matrix I I O).blockDiagonalPart b
+  set D' := ((q⁻¹ : GL I O) : Matrix I I O).blockDiagonalPart b
+  have hmap (p : GL I O) : ((f p : GL I L) : Matrix I I L).blockDiagonalPart b =
+      ((p : Matrix I I O).blockDiagonalPart b).map (algebraMap O L) := by
+    ext i j
+    simp only [blockDiagonalPart_apply, Matrix.map_apply, f, GeneralLinearGroup.map_apply]
+    split_ifs <;> simp
+  rw [hmap] at e₁ e₂
+  have hD : D.map (algebraMap O L) = ((ν⁻¹ * g : GL I L) : Matrix I I L) := by
+    rw [Units.val_mul, e₁, Units.inv_mul_cancel_left]
+  have hD' : D'.map (algebraMap O L) = ((g⁻¹ * ν : GL I L) : Matrix I I L) := by
+    rw [Units.val_mul, e₂, Units.inv_mul_cancel_right]
+  have hDD' : D * D' = 1 := Matrix.map_injective hO <| by
+    dsimp only
+    rw [Matrix.map_mul, Matrix.map_one _ (map_zero _) (map_one _), hD, hD', ← Units.val_mul]
+    simp
+  have hD'D : D' * D = 1 := Matrix.map_injective hO <| by
+    dsimp only
+    rw [Matrix.map_mul, Matrix.map_one _ (map_zero _) (map_one _), hD, hD', ← Units.val_mul]
+    simp
+  refine ⟨a, ha, ⟨D, D', hDD', hD'D⟩, (mem_leviSubgroup b).mpr fun i j hij ↦ by simp [D, hij],
+    Units.ext ?_⟩
+  rw [Units.val_mul, GeneralLinearGroup.val_map_apply, Units.val_mk, hD,
+    ← Units.val_mul, mul_inv_cancel_left]
 
 end Monoid
 
