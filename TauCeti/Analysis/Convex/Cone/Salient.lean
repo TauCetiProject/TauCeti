@@ -16,6 +16,7 @@ import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.Convex.Caratheodory
 import TauCeti.Geometry.Convex.Cone.Basic
+import TauCeti.Topology.Algebra.Module.Conic
 
 /-!
 # Closed salient cones
@@ -32,12 +33,26 @@ continuous linear functional is positive at all its nonzero vectors
 example. The vectors of norm one in the cone form a compact set, whose convex hull is compact and
 misses the origin because the cone without its origin is convex; the functional separates the
 two.
+
+The origin is not an interior point of a salient cone, closed or not, unless the space is trivial
+(`ConvexCone.Salient.zero_notMem_interior`).
 -/
 
 public section
 
 open Set
 open scoped Pointwise
+
+/-- In a nontrivial space, the origin is not an interior point of a salient cone. -/
+theorem ConvexCone.Salient.zero_notMem_interior {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] [AddCommGroup E] [Module 𝕜 E]
+    [TopologicalSpace E] [ContinuousSMul 𝕜 E] [Nontrivial E] {K : ConvexCone 𝕜 E}
+    (hs : K.Salient) : (0 : E) ∉ interior (K : Set E) := by
+  rw [K.isConic.zero_mem_interior_iff]
+  intro hK
+  obtain ⟨v, hv⟩ := exists_ne (0 : E)
+  have hmem (x : E) : x ∈ K := SetLike.mem_coe.1 (hK ▸ mem_univ x)
+  exact hs v (hmem v) hv (hmem (-v))
 
 /-- If a closed salient cone in a real topological vector space contains `v` or `-v` for every
 vector `v`, then the space has dimension at most one. -/

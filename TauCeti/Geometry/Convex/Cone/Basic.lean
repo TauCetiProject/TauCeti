@@ -125,8 +125,8 @@ theorem le_of_sub_mem_of_sub_mem {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] 
   exact sub_nonneg.1 (hC.nonneg_of_smul_mem hx hx₀ h)
 
 /-- Removing the origin from a salient convex cone leaves a convex set. -/
-theorem convex_sdiff_singleton_zero {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [Module 𝕜 V]
-    {C : ConvexCone 𝕜 V} (hC : C.Salient) : Convex 𝕜 ((C : Set V) \ {0}) := by
+theorem convex_sdiff_singleton_zero [IsDomain R] [Module.IsTorsionFree R V] {C : ConvexCone R V}
+    (hC : C.Salient) : Convex R ((C : Set V) \ {0}) := by
   refine convex_iff_forall_pos.2 fun x hx y hy a b ha hb _ ↦
     ⟨C.add_mem (C.smul_mem ha hx.1) (C.smul_mem hb hy.1), fun h ↦ ?_⟩
   refine hC _ (C.smul_mem ha hx.1) (smul_ne_zero ha.ne' hx.2) ?_

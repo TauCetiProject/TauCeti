@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Dimension.SubspaceRank
 public import TauCeti.Topology.Algebra.Module.SolidComplemented
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import TauCeti.Analysis.Convex.Cone.Salient
+import TauCeti.Topology.Algebra.Group.Pointwise
 import TauCeti.Topology.Algebra.Module.Conic
 
 /-!
@@ -17,11 +18,11 @@ import TauCeti.Topology.Algebra.Module.Conic
 
 Let `K` be a closed salient convex cone. Two points `x` and `y` are comparable for the order that
 `K` defines exactly when `x - y ∈ K ∪ -K`, and the double cone `K ∪ -K`, unlike `K`, is invariant
-under multiplication by all real numbers. This file shows that `K ∪ -K` is a cone of rank `1`: it
-contains lines but no plane. Classical monotone dynamics, where a flow preserves the order of `K`,
-is in this way the rank `1` case of the theory of flows monotone with respect to a cone of rank
-`k` of Sánchez and of Feng, Wang and Wu, and the file translates the hypotheses of that theory into
-statements about `K`.
+under multiplication by all real numbers. This file shows that `K ∪ -K` contains no plane, so that
+it is a cone of rank `1` as soon as `K` has a nonzero vector, and hence `K ∪ -K` contains a line.
+Classical monotone dynamics, where a flow preserves the order of `K`, is in this way the rank `1`
+case of the theory of flows monotone with respect to a cone of rank `k` of Sánchez and of Feng, Wang
+and Wu, and the file translates the hypotheses of that theory into statements about `K`.
 
 Salience and closedness are what make the rank one: a half-plane, and the nonnegative cone of
 the lexicographic order on `ℝ²`, both have `K ∪ -K = ℝ²`, of rank two.
@@ -32,14 +33,14 @@ the lexicographic order on `ℝ²`, both have `K ∪ -K = ℝ²`, of rank two.
   is invariant under all scalars.
 * `ConvexCone.Salient.subspaceRank_union_neg`: for a closed salient cone `K` with a nonzero vector,
   `K ∪ -K` has rank `1`.
-* `ConvexCone.Salient.interior_union_neg_sdiff`: away from the origin, the interior of `K ∪ -K` is
-  the union of the interiors of `K` and `-K`. The origin has to be excluded: on the real line,
-  `[0, ∞) ∪ (-∞, 0]` is everything.
-* `ConvexCone.Salient.isSolidOfRank_union_neg_iff`: `K ∪ -K` is `1`-solid exactly when `K` has
-  nonempty interior.
-* `ConvexCone.Salient.isComplementedOfRank_union_neg`: in finite dimension, `K ∪ -K` is
-  complemented of rank `1`, the complement being the kernel of a linear functional positive at the
-  nonzero vectors of `K`.
+* `ConvexCone.Salient.interior_union_neg_sdiff`: in a nontrivial space, away from the origin, the
+  interior of `K ∪ -K` is the union of the interiors of `K` and `-K`. The origin has to be excluded:
+  on the real line, `[0, ∞) ∪ (-∞, 0]` is everything.
+* `ConvexCone.Salient.isSolidOfRank_union_neg_iff`: in a nontrivial space, `K ∪ -K` is `1`-solid
+  exactly when `K` has nonempty interior.
+* `ConvexCone.Salient.isComplementedOfRank_union_neg`: in a nontrivial space of finite dimension,
+  `K ∪ -K` is complemented of rank `1`; if `K` has a nonzero vector, the complement is the kernel of
+  a linear functional positive at the nonzero vectors of `K`.
 
 A flow that preserves the order of `K` is monotone with respect to `K ∪ -K` by
 `Flow.IsMonotoneWrt.union_neg`.
@@ -70,20 +71,7 @@ theorem isInvariantBlock_union_neg (hcl : IsClosed (K : Set E)) :
     MulAction.IsInvariantBlock 𝕜 ((K : Set E) ∪ -(K : Set E)) :=
   K.isConic.isInvariantBlock_union_neg (K.isConic.zero_mem hcl)
 
-/-- Negation is a homeomorphism, so it commutes with taking the interior. -/
-private theorem interior_neg_eq [IsTopologicalAddGroup E] (s : Set E) :
-    interior (-s) = -interior s :=
-  ((Homeomorph.neg E).preimage_interior s).symm
-
 namespace Salient
-
-/-- In a nontrivial space, the origin is not an interior point of a salient cone. -/
-theorem zero_notMem_interior [Nontrivial E] (hs : K.Salient) : (0 : E) ∉ interior (K : Set E) := by
-  rw [K.isConic.zero_mem_interior_iff]
-  intro hK
-  obtain ⟨v, hv⟩ := exists_ne (0 : E)
-  have hmem (x : E) : x ∈ K := SetLike.mem_coe.1 (hK ▸ mem_univ x)
-  exact hs v (hmem v) hv (hmem (-v))
 
 variable [IsTopologicalAddGroup E]
 
@@ -97,8 +85,8 @@ private theorem mem_interior_of_mem (hs : K.Salient) (hcl : IsClosed (K : Set E)
     (fun _ hy ↦ (interior_subset hy.2).resolve_right hy.1)
     (hcl.neg.isOpen_compl.inter isOpen_interior) ⟨hs x hxK hx0, hx⟩
 
-/-- Away from the origin, the interior of `K ∪ -K` is the union of the interiors of `K` and
-`-K`. -/
+/-- For a closed salient cone `K` in a nontrivial space, the interior of `K ∪ -K` is, away from the
+origin, the union of the interiors of `K` and `-K`. -/
 theorem interior_union_neg_sdiff [Nontrivial E] (hs : K.Salient) (hcl : IsClosed (K : Set E)) :
     interior ((K : Set E) ∪ -(K : Set E)) \ {0} =
       interior (K : Set E) ∪ -interior (K : Set E) := by
@@ -107,13 +95,13 @@ theorem interior_union_neg_sdiff [Nontrivial E] (hs : K.Salient) (hcl : IsClosed
     rcases interior_subset hx with hxK | hxK
     · exact .inl (hs.mem_interior_of_mem hcl hx hxK hx0)
     · refine .inr (hs.mem_interior_of_mem hcl ?_ hxK (neg_ne_zero.2 hx0))
-      rwa [← Set.mem_neg, ← interior_neg_eq, union_neg, neg_neg, union_comm]
-  · rw [← interior_neg_eq]
+      rwa [← Set.mem_neg, ← interior_neg, union_neg, neg_neg, union_comm]
+  · rw [← interior_neg]
     refine fun x hx ↦ ⟨union_subset (interior_mono subset_union_left)
       (interior_mono subset_union_right) hx, ?_⟩
     rintro rfl
     refine hs.zero_notMem_interior (hx.elim id fun h ↦ ?_)
-    rwa [interior_neg_eq, Set.mem_neg, neg_zero] at h
+    rwa [interior_neg, Set.mem_neg, neg_zero] at h
 
 /-- For a closed salient cone `K` in a nontrivial space, `K ∪ -K` is `1`-solid exactly when `K`
 has nonempty interior. -/
@@ -137,11 +125,8 @@ theorem isSolidOfRank_union_neg_iff [Nontrivial E] (hs : K.Salient) (hcl : IsClo
     have hc : c ≠ 0 := fun h ↦ hx0 (by simp [h])
     refine (hs.interior_union_neg_sdiff hcl ▸ ?_ :
       c • v ∈ interior ((K : Set E) ∪ -(K : Set E)) \ {0}).1
-    rcases hc.lt_or_gt with hc | hc
-    · refine .inr ?_
-      rw [Set.mem_neg, ← neg_smul]
-      exact K.isConic.interior.smul_mem (neg_pos.2 hc) hv
-    · exact .inl (K.isConic.interior.smul_mem hc hv)
+    exact (K.isConic.interior.union K.isConic.interior.neg).smul_mem_of_ne_zero
+      (fun x hx ↦ by simpa [or_comm] using hx) hc (.inl hv)
 
 end Salient
 
@@ -168,10 +153,8 @@ theorem subspaceRank_union_neg (hs : K.Salient) (hcl : IsClosed (K : Set E))
     (hne : ∃ v ∈ K, v ≠ 0) : subspaceRank ℝ ((K : Set E) ∪ -(K : Set E)) = 1 := by
   refine (hs.subspaceRank_union_neg_le hcl).antisymm ?_
   obtain ⟨v, hv, hv0⟩ := hne
-  rw [← Nat.cast_one, ← finrank_span_singleton (K := ℝ) hv0, finrank_eq_rank]
-  refine rank_le_subspaceRank fun x hx ↦ ?_
-  obtain ⟨c, rfl⟩ := mem_span_singleton.1 hx
-  exact isInvariantBlock_union_neg hcl c (smul_mem_smul_set (.inl hv))
+  exact Cardinal.one_le_iff_ne_zero.2 fun h ↦
+    hv0 ((subspaceRank_eq_zero_iff (isInvariantBlock_union_neg hcl)).1 h (.inl hv))
 
 /-- In a finite-dimensional nontrivial space, the double cone `K ∪ -K` of a closed salient cone
 `K` is complemented of rank `1`: it meets the kernel of a linear functional positive at the

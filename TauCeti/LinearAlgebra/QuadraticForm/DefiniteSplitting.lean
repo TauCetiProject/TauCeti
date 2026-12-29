@@ -11,16 +11,17 @@ public import TauCeti.LinearAlgebra.Dimension.SubspaceRank
 /-!
 # Quadratic maps that are definite on two complementary submodules
 
-Let `Q` be a quadratic form on a vector space `M` over a linearly ordered field, and let `W` and
-`H` be complementary subspaces such that `Q` is negative on `W` and positive on `H`, away from the
-origin. No orthogonality between `W` and `H` is assumed: this is the splitting one meets in
-practice, for instance as a pair of invariant subspaces of a linear flow along which `Q`
-decreases.
+Let `Q` be a quadratic map on a module `M` with values in an ordered module, for instance a
+quadratic form over an ordered field, and let `W` and `H` be complementary submodules such that `Q`
+is negative on `W` and positive on `H`, away from the origin. No orthogonality
+between `W` and `H` is assumed: this is the splitting one meets in practice, for instance as a pair
+of invariant subspaces of a linear flow along which `Q` decreases.
 
-Such a form is nondegenerate, and the sets `{x | Q x ≤ 0}` and `{x | 0 ≤ Q x}` have ranks `dim W`
-and `dim H`, in the sense of `TauCeti.subspaceRank`: these are the largest dimensions of a
-subspace on which `Q` is negative, respectively positive, semidefinite. In finite dimension this is
-Sylvester's law of inertia; the statements here hold in any dimension.
+Such a map is nondegenerate when `2` is invertible, and the sets `{x | Q x ≤ 0}` and
+`{x | 0 ≤ Q x}` have the ranks of `W` and `H`, in the sense of `TauCeti.subspaceRank`: these are
+the largest ranks of a submodule on which `Q` is negative, respectively positive, semidefinite. For
+a quadratic form on a finite-dimensional vector space this is Sylvester's law of inertia; the
+statements here hold in any dimension.
 
 ## Main results
 
@@ -28,7 +29,7 @@ Sylvester's law of inertia; the statements here hold in any dimension.
   `QuadraticMap.nondegenerate_of_codisjoint_of_neg_of_pos`: a quadratic map negative on one and
   positive on the other of two submodules that span the module has trivial radical, and is
   nondegenerate when `2` is invertible.
-* `QuadraticForm.subspaceRank_setOf_nonpos`, `QuadraticForm.subspaceRank_setOf_nonneg`: the ranks
+* `QuadraticMap.subspaceRank_setOf_nonpos`, `QuadraticMap.subspaceRank_setOf_nonneg`: the ranks
   of `{x | Q x ≤ 0}` and `{x | 0 ≤ Q x}`.
 -/
 
@@ -63,25 +64,20 @@ theorem nondegenerate_of_codisjoint_of_neg_of_pos [Invertible (2 : R)] (hWH : Co
     (hW : ∀ w ∈ W, w ≠ 0 → Q w < 0) (hH : ∀ h ∈ H, h ≠ 0 → 0 < Q h) : Q.Nondegenerate :=
   nondegenerate_iff_radical_eq_bot.2 (radical_eq_bot_of_codisjoint_of_neg_of_pos hWH hW hH)
 
-end QuadraticMap
-
-namespace QuadraticForm
-
-variable {K M : Type*} [Field K] [LinearOrder K] [AddCommGroup M] [Module K M]
-  (Q : QuadraticForm K M) {W H : Submodule K M}
-
+variable (Q) in
 /-- If `Q` is nonpositive on `W` and positive at the nonzero vectors of a complement of `W`, the
-subspaces on which `Q` is nonpositive have dimension at most `dim W`, which `W` attains. -/
+submodules on which `Q` is nonpositive have rank at most the rank of `W`, which `W` attains. -/
 theorem subspaceRank_setOf_nonpos (hWH : IsCompl W H) (hW : ∀ w ∈ W, Q w ≤ 0)
-    (hH : ∀ h ∈ H, h ≠ 0 → 0 < Q h) : subspaceRank K {x | Q x ≤ 0} = Module.rank K W :=
+    (hH : ∀ h ∈ H, h ≠ 0 → 0 < Q h) : subspaceRank R {x | Q x ≤ 0} = Module.rank R W :=
   subspaceRank_eq_rank_of_isCompl hWH hW fun x hx ↦
     by_contra fun hx0 ↦ (hH x hx.1 hx0).not_ge hx.2
 
+variable (Q) in
 /-- If `Q` is nonnegative on `H` and negative at the nonzero vectors of a complement of `H`, the
-subspaces on which `Q` is nonnegative have dimension at most `dim H`, which `H` attains. -/
+submodules on which `Q` is nonnegative have rank at most the rank of `H`, which `H` attains. -/
 theorem subspaceRank_setOf_nonneg (hWH : IsCompl W H) (hW : ∀ w ∈ W, w ≠ 0 → Q w < 0)
-    (hH : ∀ h ∈ H, 0 ≤ Q h) : subspaceRank K {x | 0 ≤ Q x} = Module.rank K H :=
+    (hH : ∀ h ∈ H, 0 ≤ Q h) : subspaceRank R {x | 0 ≤ Q x} = Module.rank R H :=
   subspaceRank_eq_rank_of_isCompl hWH.symm hH fun x hx ↦
     by_contra fun hx0 ↦ (hW x hx.1 hx0).not_ge hx.2
 
-end QuadraticForm
+end QuadraticMap

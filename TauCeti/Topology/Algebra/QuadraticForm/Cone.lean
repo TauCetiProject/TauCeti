@@ -20,27 +20,31 @@ For a continuous quadratic form `Q` on a real topological vector space, the *qua
 subspace `W` of dimension `k` and positive definite on a complement `H` of `W`, then
 `{x | Q x ≤ 0}` is a cone of rank `k` in the sense of Sánchez and of Feng, Wang and Wu: it contains
 the `k`-dimensional subspace `W` and no larger one. It is moreover `k`-solid, since the nonzero
-vectors of `W` lie in the open set `{x | Q x < 0}`, and complemented of rank `k`, since it meets
-`H` only at the origin. These are the nondegeneracy conditions under which flows monotone with
-respect to a cone are studied, and quadratic cones are the examples for which they can be checked
-on the coefficients of a vector field.
+vectors of `W` lie in the open set `{x | Q x < 0}`, and, when `H` is closed (which is automatic in
+finite dimension), complemented of rank `k`, since it meets `H` only at the origin. These
+are the nondegeneracy conditions under which flows monotone with respect to a cone are studied, and
+quadratic cones are the examples for which they can be checked on the coefficients of a vector
+field.
 
 The boundary of `{x | Q x ≤ 0}` is the null set of `Q` as soon as `Q` takes a positive value,
 whether or not `Q` is nondegenerate: from a point `x` with `Q x ≥ 0` one enters
 `{x | 0 < Q x}` by moving along a vector `v` with `Q v > 0`, in the direction `v` or `-v` in which
-the polar form `polar Q x v` helps.
+the polar form `polar Q x v` helps. Applied to `-Q`, this describes the boundary of `{x | 0 ≤ Q x}`
+when `Q` takes a negative value.
 
 ## Main results
 
 * `QuadraticForm.closure_setOf_pos`, `QuadraticForm.closure_setOf_neg`,
   `QuadraticForm.interior_setOf_nonpos`, `QuadraticForm.interior_setOf_nonneg`,
-  `QuadraticForm.frontier_setOf_nonpos`: closures, interiors and boundary of the sets on which `Q`
-  has a given sign.
-* `QuadraticForm.closure_compl_setOf_nonpos`: the closure of the complement of `{x | Q x ≤ 0}` is
-  `{x | 0 ≤ Q x}`, the cone defined by `-Q`.
+  `QuadraticForm.frontier_setOf_nonpos`, `QuadraticForm.frontier_setOf_nonneg`: closures, interiors
+  and boundaries of the sets on which `Q` has a given sign.
+* `QuadraticForm.closure_compl_setOf_nonpos`, `QuadraticForm.closure_compl_setOf_nonneg`: the
+  closure of the complement of `{x | Q x ≤ 0}` is `{x | 0 ≤ Q x}`, the cone defined by `-Q`, and
+  conversely.
 * `QuadraticForm.isSolidOfRank_setOf_nonpos`, `QuadraticForm.isComplementedOfRank_setOf_nonpos`:
-  solidity and complementedness of `{x | Q x ≤ 0}`, with counterparts for `{x | 0 ≤ Q x}`.
-* `QuadraticForm.subspaceRank_isSolidOfRank_isComplementedOfRank_setOf_nonpos`: in finite
+  solidity of `{x | Q x ≤ 0}`, and its complementedness when `H` is closed, with counterparts for
+  `{x | 0 ≤ Q x}`.
+* `QuadraticForm.subspaceRank_eq_and_isSolidOfRank_and_isComplementedOfRank_setOf_nonpos`: in finite
   dimension, `{x | Q x ≤ 0}` is a `k`-solid cone of rank `k`, complemented of rank `k`.
 
 ## References
@@ -109,6 +113,12 @@ theorem closure_compl_setOf_nonpos (hc : Continuous Q) (hQ : ∃ v, 0 < Q v) :
   ext x
   simp
 
+/-- If a continuous quadratic form takes a negative value, the closure of the complement of the
+quadratic cone `{x | 0 ≤ Q x}` is the quadratic cone `{x | Q x ≤ 0}`. -/
+theorem closure_compl_setOf_nonneg (hc : Continuous Q) (hQ : ∃ v, Q v < 0) :
+    closure {x | 0 ≤ Q x}ᶜ = {x | Q x ≤ 0} := by
+  simpa using closure_compl_setOf_nonpos (Q := -Q) (by simpa using hc.neg) (by simpa using hQ)
+
 /-- If a continuous quadratic form takes a positive value, the interior of the quadratic cone
 `{x | Q x ≤ 0}` is the set where the form is negative. Without a positive value the cone is the
 whole space. -/
@@ -131,6 +141,12 @@ theorem frontier_setOf_nonpos (hc : Continuous Q) (hQ : ∃ v, 0 < Q v) :
   rw [(isClosed_le hc continuous_const).frontier_eq, interior_setOf_nonpos hc hQ]
   ext x
   simp [le_antisymm_iff]
+
+/-- If a continuous quadratic form takes a negative value, the boundary of the quadratic cone
+`{x | 0 ≤ Q x}` is the null set of the form. -/
+theorem frontier_setOf_nonneg (hc : Continuous Q) (hQ : ∃ v, Q v < 0) :
+    frontier {x | 0 ≤ Q x} = {x | Q x = 0} := by
+  simpa using frontier_setOf_nonpos (Q := -Q) (by simpa using hc.neg) (by simpa using hQ)
 
 end Interior
 
@@ -191,10 +207,11 @@ end Rank
 /-- **Quadratic cones in finite dimension.** If a real quadratic form is negative definite on a
 subspace `W` of dimension `k` and positive definite on a complement of `W`, then
 `{x | Q x ≤ 0}` has rank `k`, is `k`-solid, and is complemented of rank `k`. -/
-theorem subspaceRank_isSolidOfRank_isComplementedOfRank_setOf_nonpos {E : Type*} [AddCommGroup E]
-    [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E]
-    [FiniteDimensional ℝ E] (Q : QuadraticForm ℝ E) {W H : Submodule ℝ E} (hWH : IsCompl W H)
-    {k : ℕ} (hk : finrank ℝ W = k) (hW : ∀ w ∈ W, w ≠ 0 → Q w < 0)
+theorem subspaceRank_eq_and_isSolidOfRank_and_isComplementedOfRank_setOf_nonpos {E : Type*}
+    [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [ContinuousSMul ℝ E] [T2Space E] [FiniteDimensional ℝ E] (Q : QuadraticForm ℝ E)
+    {W H : Submodule ℝ E} (hWH : IsCompl W H) {k : ℕ} (hk : finrank ℝ W = k)
+    (hW : ∀ w ∈ W, w ≠ 0 → Q w < 0)
     (hH : ∀ h ∈ H, h ≠ 0 → 0 < Q h) :
     subspaceRank ℝ {x | Q x ≤ 0} = k ∧ IsSolidOfRank ℝ {x | Q x ≤ 0} k ∧
       IsComplementedOfRank ℝ {x | Q x ≤ 0} k := by
