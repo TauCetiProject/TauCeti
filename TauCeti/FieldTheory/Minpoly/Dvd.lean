@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.GCDMonoid.Basic
 public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
+import Mathlib.RingTheory.Polynomial.GaussLemma
+import TauCeti.Algebra.Polynomial.Irreducible
+import TauCeti.Algebra.Polynomial.Map.Basic
 import TauCeti.RingTheory.Polynomial.Resultant.Basic
 
 /-!
@@ -20,7 +24,8 @@ an irreducible factor `P` of its minimal polynomial, this says that `P(g)` has a
 
 Over an integrally closed domain `R`, a monic irreducible polynomial is the minimal polynomial
 of any of its roots in a faithful `R`-algebra, which need not embed into an algebra over a field.
-It follows from `Polynomial.Monic.dvd_of_aeval_eq_zero`.
+It follows from `Polynomial.Monic.dvd_of_aeval_eq_zero`. Over a GCD domain, an
+irreducible polynomial that need not be monic still divides every polynomial with the same root.
 
 ## Main results
 
@@ -31,6 +36,8 @@ It follows from `Polynomial.Monic.dvd_of_aeval_eq_zero`.
 * `Polynomial.Monic.eq_minpoly_of_irreducible_of_aeval_eq_zero` identifies a monic irreducible
   polynomial over an integrally closed domain with the minimal polynomial of a root in a
   faithful algebra.
+* `Irreducible.dvd_of_aeval_eq_zero`: over a GCD domain, an irreducible polynomial
+  divides every polynomial that shares a root with it in a faithful algebra.
 -/
 
 public section
@@ -81,3 +88,21 @@ theorem eq_minpoly_of_irreducible_of_aeval_eq_zero {R B : Type*} [CommRing R] [I
     (by rwa [Algebra.algebraMap_self, map_id]) hx hroot)
 
 end Polynomial.Monic
+
+/-- Over a GCD domain `R`, an irreducible polynomial with a root `x` in a faithful
+algebra divides every polynomial with the root `x`. -/
+theorem Irreducible.dvd_of_aeval_eq_zero {R B : Type*} [CommRing R] [IsGCDMonoid R]
+    [Semiring B] [Algebra R B] [FaithfulSMul R B] {x : B} {q p : R[X]}
+    (hq : Irreducible q) (hqx : aeval x q = 0) (hpx : aeval x p = 0) : q ∣ p := by
+  have := hq.nontrivial_coeff
+  have := IsGCDMonoid.isCancelMulZero (α := R)
+  have : IsDomain R := {}
+  have hinj := (injective_iff_map_eq_zero _).mp (FaithfulSMul.algebraMap_injective R B)
+  have hprim := hq.isPrimitive (natDegree_pos_of_aeval_root hq.ne_zero hqx hinj).ne'
+  -- otherwise `q` and `p` are coprime over the fraction field, and a combination of them is a
+  -- nonzero constant
+  by_contra hdvd
+  obtain ⟨a, b, r, hr, hab⟩ := (isCoprime_map_algebraMap_iff (F := FractionRing R)).mp
+    ((hprim.irreducible_iff_irreducible_map_fraction_map.mp hq).coprime_iff_not_dvd.mpr
+      fun h ↦ hdvd (hprim.dvd_of_fraction_map_dvd_fraction_map h))
+  exact hr (hinj r (by simpa [hqx, hpx] using (congrArg (aeval x) hab).symm))

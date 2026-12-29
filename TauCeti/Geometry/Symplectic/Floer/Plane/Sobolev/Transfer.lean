@@ -40,6 +40,8 @@ plane.
   reduced to `[0, 1)`; the part `s < 0` of the band covers the unit disc. The derivative of `φ`
   at `ζ` is a rotation followed by multiplication by the **conformal scale**
   `r(ζ) = 2π exp (2π s)` (`TauCeti.Floer.PSSPlane.endLiftScale`), whose square is the Jacobian.
+  The rotation is by the unit vector `(cos (2π t), sin (2π t))`
+  (`TauCeti.Floer.PSSPlane.inv_scale_smul_fderiv_endLiftBandChart_chart`).
   The band coordinates read smooth sections of the cylinder as smooth maps away from the pole
   (`TauCeti.Floer.PSSPlane.contDiffAt_comp_endBandCoord`), as the transfer of `W^{1,2}` requires.
   On the end `s ≥ 0`, where `1 ≤ r √ρ ≤ 2π`, the derivative of a map in the cylindrical metric and
@@ -318,6 +320,25 @@ theorem contDiff_endLiftBandChart_chart {n : WithTop ℕ∞} :
     ContDiff ℝ n endLiftBandChart.chart := by
   rw [endLiftBandChart_chart]
   exact contDiff_realChart positive.contDiff_cylindricalEndLift
+
+/-- The derivative of the end lift `φ` of the positive plane along `∂s`, read in `ℂ`, is the complex
+derivative `φ'`. -/
+theorem equivRealProdCLM_symm_fderiv_endLiftBandChart_chart (s t : ℝ) :
+    Complex.equivRealProdCLM.symm (fderiv ℝ endLiftBandChart.chart (s, t) (1, 0)) =
+      deriv positive.cylindricalEndLift (s + t * Complex.I) := by
+  rw [endLiftBandChart_chart, TauCeti.Complex.fderiv_realChart_apply
+    ((positive.hasDerivAt_cylindricalEndLift _).differentiableAt.hasDerivAt)]
+  simp [Complex.equivRealProdCLM_symm_apply]
+
+/-- **The rotation part of the end lift as a band chart.** The derivative of the end lift of the
+positive plane along `∂s`, divided by the conformal scale, is the unit vector
+`(cos (2π t), sin (2π t))`. -/
+theorem inv_scale_smul_fderiv_endLiftBandChart_chart (ζ : ℝ × ℝ) :
+    (endLiftBandChart.scale ζ)⁻¹ • fderiv ℝ endLiftBandChart.chart ζ (1, 0) =
+      (Real.cos (2 * π * ζ.2), Real.sin (2 * π * ζ.2)) := by
+  have hr := (endLiftScale_pos ζ).ne'
+  rw [endLiftBandChart_chart, endLiftBandChart_scale, fderiv_realChart_positive_one_zero,
+    Prod.smul_mk, smul_eq_mul, smul_eq_mul, inv_mul_cancel_left₀ hr, inv_mul_cancel_left₀ hr]
 
 /-- **The end lift leaves every compact set.** Since `|φ(s, t)| = exp (2π s)`, for every compact
 subset `K` of the plane there is a height beyond which the end lift misses `K`

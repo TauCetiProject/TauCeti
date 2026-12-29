@@ -47,7 +47,7 @@ covariance isomorphism `T_φ ∘ T_g ≅ T_(φ • g) ∘ T_φ`
 ## Main definitions
 
 * `TauCeti.CurrentAlgebra.specialLinearTwoOperCharacter`: the central character `χ_q` for the Lie
-  algebra of the affine group `SL₂`.
+  algebra of the affine group `SL₂`, for a Laurent series `q` over any commutative `K`-algebra.
 * `TauCeti.CurrentAlgebra.specialLinearTwoOperDiscreteFamily`: the critical categories as a
   pseudofunctor out of the action groupoid of loops and coordinates on opers.
 * `TauCeti.CurrentAlgebra.specialLinearTwoOperSmoothFamily`: the same family in terms of smooth
@@ -129,15 +129,18 @@ theorem sugawaraCenterHom_specialLinearTwo_surjective :
   sugawaraCenterHom_surjective_of_lieEquiv_slTwo (cotangentDualLieEquivSl 2) h
 
 /-- **The central character `χ_q` of the `PGL₂`-oper with coordinate `q`**, for the Lie algebra of
-the affine group `SL₂` at the critical level. -/
-abbrev specialLinearTwoOperCharacter (q : K⸨X⸩) : Z →ₐ[K] K :=
+the affine group `SL₂` at the critical level. Here `q` is a Laurent series over a commutative
+`K`-algebra `R`, and the character has values in `R`. -/
+abbrev specialLinearTwoOperCharacter {R : Type*} [CommRing R] [Algebra K R] (q : R⸨X⸩) :
+    Z →ₐ[K] R :=
   operCentralCharacter h (sugawaraCenterHom_specialLinearTwo_surjective h) q
 
 /-- The central character of the oper with coordinate `q` sends `Sₙ` to `q_{-n-2} / 2`. -/
-theorem specialLinearTwoOperCharacter_sugawaraMode (q : K⸨X⸩) (n : ℤ) :
+theorem specialLinearTwoOperCharacter_sugawaraMode {R : Type*} [CommRing R] [Algebra K R]
+    (q : R⸨X⸩) (n : ℤ) :
     specialLinearTwoOperCharacter (hΦ := hΦ) (hΦs := hΦs) h q ⟨_, sugawaraMode_mem_center h n⟩ =
-      2⁻¹ * q.coeff (-n - 2) := by
-  rw [operCentralCharacter_sugawaraMode, finrank_dual_cotangentSpace, smul_eq_mul]
+      (2⁻¹ : K) • q.coeff (-n - 2) := by
+  rw [operCentralCharacter_sugawaraMode, finrank_dual_cotangentSpace]
   norm_num
 
 /-- On a module with the central character of the oper with coordinate `q`, the Segal--Sugawara mode

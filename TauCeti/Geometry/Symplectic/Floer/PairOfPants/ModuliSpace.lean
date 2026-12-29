@@ -871,13 +871,12 @@ theorem exists_subseq_tendsto_isFloerPairOfPants {u : ℕ → ℝ × ℝ → M}
   -- The orbit `y q` starts the first trajectory of the chain, or it is `x q`.
   obtain ⟨m, σ, γ, w, h0, hm, -, -, -, hw⟩ := hlev q
   obtain ⟨hJq, hJqt, hJqp⟩ := endStructures hω hJ hJt hJe
-  have hJq₀ := exists_smooth_endStructure hJ₀ hJe
   rw [← h0]
   cases m with
   | zero => exact hm ▸ (hu 0).exists_isCap hω hωe hK hKH hH hHs hJ hJt hJ₀ hJe hx q
   | succ m =>
-    exact (hw 0).1.exists_isCap_left hω hωe (contMDiff_uncurry_positiveEndHamiltonian (hHs q))
-      (periodic_positiveEndHamiltonian (hH q)) (hJq q) (hJqp q) (hJqt q) (hJq₀ q)
+    exact (hw 0).1.exists_isCap_left hω (contMDiff_uncurry_positiveEndHamiltonian (hHs q))
+      (periodic_positiveEndHamiltonian (hH q)) (hJq q) (hJqp q) (hJqt q)
 
 /-- **Compactness of the moduli space of Floer pairs of pants.** Suppose that the one-periodic
 orbits of the end Hamiltonians `H'_q` are nondegenerate, and that the orbits `x_q` at the two inputs

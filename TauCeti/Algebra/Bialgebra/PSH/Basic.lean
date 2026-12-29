@@ -193,6 +193,13 @@ theorem exists_eq_basis_of_inner_self_eq_one {x : H} (hx : ∀ α, 0 ≤ P.basis
   letI := Classical.decEq Ω
   (P.basis.toDual_self_eq_one_iff_of_nonneg hx).1 h
 
+/-- The norm `⟪x, x⟫` equals the coordinate of `x` at a basis element `α` exactly when `x` is `0`
+or `α`. -/
+theorem inner_self_eq_repr_iff {x : H} {α : Ω} :
+    P.inner x x = P.basis.repr x α ↔ x = 0 ∨ x = P.basis α :=
+  letI := Classical.decEq Ω
+  P.basis.toDual_self_eq_repr_iff x α
+
 /-- The form on `H ⊗[ℤ] H` is the tensor square of the form on `H`. The factors are in the order
 of `Module.Basis.tensorProduct_repr_tmul_apply`. -/
 @[simp]

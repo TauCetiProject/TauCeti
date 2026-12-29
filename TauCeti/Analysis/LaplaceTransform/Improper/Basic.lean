@@ -47,6 +47,9 @@ convention, and they would converge.
 
 * `TauCeti.hasLaplace_iff_hasImproperLaplace_and_integrableOn`: the absolutely convergent transform
   is the improper transform together with absolute convergence.
+* `TauCeti.hasImproperLaplace_ofReal_integral`, `TauCeti.improperLaplace_ofReal_eq_integral`: at a
+  real point where the real Laplace integral `∫₀^∞ e^{-xt} f(t) dt` converges absolutely, the
+  improper transform is that integral.
 * `TauCeti.HasImproperLaplace.improperLaplace_eq`,
   `TauCeti.improperLaplace_of_not_improperLaplaceConvergent`: the value of `improperLaplace` where
   the integral converges, and `0` where it diverges.
@@ -290,6 +293,24 @@ theorem hasLaplace_iff_hasImproperLaplace_and_integrableOn :
       HasImproperLaplace f s F ∧ IntegrableOn (fun t : ℝ ↦ cexp (-s * t) • f t) (Ioi 0) := by
   refine ⟨fun h ↦ ⟨h.hasImproperLaplace, h.integrable⟩, fun ⟨h, hint⟩ ↦ ?_⟩
   exact h.unique hint.hasLaplace.hasImproperLaplace ▸ hint.hasLaplace
+
+/-- At a real point `x` where `t ↦ e^{-xt} f(t)` is integrable on `(0, ∞)`, the improper Laplace
+integral of `f` converges to the Lebesgue integral `∫₀^∞ e^{-xt} f(t) dt`. -/
+theorem hasImproperLaplace_ofReal_integral {x : ℝ}
+    (hi : IntegrableOn (fun t ↦ Real.exp (-(x * t)) • f t) (Ioi 0)) :
+    HasImproperLaplace f x (∫ t in Ioi 0, Real.exp (-(x * t)) • f t) := by
+  have hreal (t : ℝ) : cexp (-(x : ℂ) * t) • f t = Real.exp (-(x * t)) • f t := by
+    rw [← ofReal_neg, ← ofReal_mul, ← ofReal_exp, coe_smul, neg_mul]
+  have hi' : IntegrableOn (fun t : ℝ ↦ cexp (-(x : ℂ) * t) • f t) (Ioi 0) := by
+    simpa only [hreal] using hi
+  simpa only [hreal] using hi'.hasLaplace.hasImproperLaplace
+
+/-- At a real point `x` where `t ↦ e^{-xt} f(t)` is integrable on `(0, ∞)`, the improper Laplace
+transform of `f` is the Lebesgue integral `∫₀^∞ e^{-xt} f(t) dt`. -/
+theorem improperLaplace_ofReal_eq_integral {x : ℝ}
+    (hi : IntegrableOn (fun t ↦ Real.exp (-(x * t)) • f t) (Ioi 0)) :
+    improperLaplace f x = ∫ t in Ioi 0, Real.exp (-(x * t)) • f t :=
+  (hasImproperLaplace_ofReal_integral hi).improperLaplace_eq
 
 /-- For a real function that is nonnegative almost everywhere on `(0, ∞)`, convergence of the
 improper Laplace integral at a real point is absolute convergence. -/

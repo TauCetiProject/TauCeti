@@ -30,14 +30,14 @@ by the block matrix of `U` on `d₁, …, dₙ`
 of `TauCeti.LowDimTopology.Bordered.TypeA.Associativity` holds for twisting matrices that need not
 satisfy a structure equation, not only for the coefficient matrix of a type `D` structure
 (`TauCeti.TypeDAStructure.twistedDifferential_matrix_typeABoxModule_apply`); unless the operations
-of `M` vanish from some arity on, the twisting matrix must be nilpotent over the tensor algebra.
-This is where left boundedness of `U` enters: the block matrix of a left bounded `U` is nilpotent
-over the tensor algebra
-(`TauCeti.TypeDAStructure.IsLeftBounded.isNilpotent_map_ι_blockMatrix`). So this twisted
-differential is that of the matrix module of `M` over `Z × W × {0, …, n}`, twisted by the
+of `M` vanish from some arity on, the path sums along the twisting matrix must vanish from some
+length on. This is where left boundedness of `U` enters: those along the block matrix of a left
+bounded `U` do
+(`TauCeti.TypeDAStructure.IsLeftBounded.exists_ungradedMatrixAct_prod_blockMatrix_eq_zero`). So this
+twisted differential is that of the matrix module of `M` over `Z × W × {0, …, n}`, twisted by the
 evaluations of the operations of `Q` along the paths of the block matrix of `U`. Those evaluations
-are the block matrix of `Q ⊠ U`: a path from `(w, x)` to `(w', x')` along the block matrix of `U`
-is a path `w → ⋯ → w'` of generators of `U` together with a cut of the inputs `d_{x+1}, …, d_{x'}`,
+are the block matrix of `Q ⊠ U`: a path from `(w, x)` to `(w', x')` along the block matrix of `U` is
+a path `w → ⋯ → w'` of generators of `U` together with a cut of the inputs `d_{x+1}, …, d_{x'}`,
 which is exactly what the coefficient of `Q ⊠ U` on `d_{x+1}, …, d_{x'}` sums over
 (`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_sum`); a path with a decreasing step meets a vanishing
 entry of the block matrix. The twisted differential of the matrix module of `M` over
@@ -260,7 +260,9 @@ theorem typeABoxAct_typeABoxModule_apply (hdA : IsUngradedDGAlgebra dA)
   rw [UngradedAInfinityRightModule.twistedDifferential_matrix_matrix_apply,
     UngradedAInfinityRightModule.twistedDifferential_matrix_matrix_apply,
     Q.twistedDifferential_matrix_typeABoxModule_apply _ Mm hMQ
-      (hMU.imp_left fun hU => hU.isNilpotent_map_ι_blockMatrix d) (J := L)
+      (hMU.imp_left fun hU =>
+        let ⟨K, hK⟩ := hU.exists_ungradedMatrixAct_prod_blockMatrix_eq_zero n
+        ⟨K, fun _ hk f => hK f hk d⟩) (J := L)
       fun len hlen => Q.pathCoeff_eq_zero _ (hL len hlen),
     ← UngradedAInfinityRightModule.twistedDifferential_reindex_apply _
       (Equiv.prodAssoc Z W (Fin (n + 1)))]
