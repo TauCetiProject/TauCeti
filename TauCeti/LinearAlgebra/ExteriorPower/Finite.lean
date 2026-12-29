@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.ExteriorPower.Basic
-import Mathlib.GroupTheory.FiniteAbelian.Basic
-import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.GroupTheory.Exponent
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Exterior powers of finite modules are finite
@@ -28,27 +28,22 @@ namespace exteriorPower
 instance finite {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Finite M]
     {n : ℕ} [NeZero n] : Finite (⋀[R]^n M) := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
-  -- Scalars can be absorbed into the first factor, so the wedges already span over `ℤ`.
-  have hspan : Submodule.span ℤ (Set.range (ιMulti R (k + 1) (M := M))) = ⊤ := by
-    refine Submodule.eq_top_iff'.2 fun x ↦ ?_
-    induction mem_span_ιMulti x using Submodule.closure_induction with
-    | zero => exact zero_mem _
-    | add x y _ _ hx hy => exact add_mem hx hy
-    | smul_mem r x hx =>
-      obtain ⟨v, rfl⟩ := hx
-      refine Submodule.subset_span ⟨Function.update v 0 (r • v 0), ?_⟩
-      rw [AlternatingMap.map_update_smul, Function.update_eq_self]
-  have : Module.Finite ℤ (⋀[R]^(k + 1) M) := ⟨⟨(Set.finite_range _).toFinset, by simpa using hspan⟩⟩
-  -- The order of `M` kills the exterior power, since it kills the first factor of every wedge.
-  have hcard : (Nat.card M : R) • (LinearMap.id : ⋀[R]^(k + 1) M →ₗ[R] _) = 0 := by
-    refine linearMap_ext (AlternatingMap.ext fun v ↦ ?_)
-    have h0 : (Nat.card M : R) • v 0 = 0 := by rw [Nat.cast_smul_eq_nsmul, card_nsmul_eq_zero']
-    have h := (ιMulti R (k + 1)).map_update_smul v 0 (Nat.card M : R) (v 0)
-    rw [h0, AlternatingMap.map_update_zero, Function.update_eq_self] at h
-    simpa using h.symm
-  refine Module.finite_of_fg_torsion _ fun x ↦
-    ⟨⟨Nat.card M, mem_nonZeroDivisors_of_ne_zero (mod_cast Nat.card_pos.ne')⟩, ?_⟩
-  have := LinearMap.congr_fun hcard x
-  simpa [Submonoid.smul_def, Nat.cast_smul_eq_nsmul] using this
+  -- Scalars can be absorbed into the first factor, so the finitely many wedges generate `⋀[R]^n M`
+  -- as an additive group.
+  have hsmul (r : R) (x) (hx : x ∈ Set.range (ιMulti R (k + 1) (M := M))) :
+      r • x ∈ Set.range (ιMulti R (k + 1) (M := M)) := by
+    obtain ⟨v, rfl⟩ := hx
+    exact ⟨Function.update v 0 (r • v 0), by
+      rw [AlternatingMap.map_update_smul, Function.update_eq_self]⟩
+  have hspan := Submodule.span_eq_addSubgroupClosure_of_smul_mem (M := ⋀[R]^(k + 1) M) hsmul
+  rw [ιMulti_span, Submodule.top_toAddSubgroup] at hspan
+  -- A wedge has finite order, because it is the image of its first factor under a linear map.
+  have hfin : Finite (AddSubgroup.closure (Set.range (ιMulti R (k + 1) (M := M)))) := by
+    refine AddSubgroup.finite_closure_of_isOfFinAddOrder (Set.finite_range _) ?_
+    rintro _ ⟨v, rfl⟩
+    simpa using ((ιMulti R (k + 1)).toMultilinearMap.toLinearMap v 0).toAddMonoidHom.isOfFinAddOrder
+      (isOfFinAddOrder_of_finite (v 0))
+  rw [← hspan] at hfin
+  exact Finite.of_equiv _ AddSubgroup.topEquiv.toEquiv
 
 end exteriorPower

@@ -16,8 +16,10 @@ import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Finite
 import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.Topology.Algebra.Group.DenseRange
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.Module.LinearTopology.CompactTarget
 import TauCeti.Topology.Algebra.Module.Multilinear.OpenSubmodule
+import TauCeti.Topology.Algebra.Module.Quotient
 
 /-!
 # Completed exterior powers of a linearly topologized module
@@ -75,25 +77,29 @@ namespace TauCeti
 variable (R : Type*) (n : ℕ) (A : Type*) [CommRing R] [AddCommGroup A] [Module R A]
   [TopologicalSpace A]
 
+/-- The exterior power of the quotient of `A` by an open submodule `U`, as a family in `U`. The
+combinators for linear maps to and from products are given this family explicitly, because
+elaboration times out if it has to be found by unification. -/
+private abbrev level (U : {U : Submodule R A // IsOpen (U : Set A)}) : Type _ := ⋀[R]^n (A ⧸ U.val)
+
 /-- The compatible families of elements of the exterior powers `⋀[R]^n (A ⧸ U)`, for `U` an open
 submodule of `A`. This is the carrier of `TauCeti.CompletedExteriorPower`. -/
 private def completedExteriorPowerSubmodule :
-    Submodule R (∀ U : {U : Submodule R A // IsOpen (U : Set A)}, ⋀[R]^n (A ⧸ U.val)) where
-  carrier := {x | ∀ (U V : {U : Submodule R A // IsOpen (U : Set A)}) (h : U.val ≤ V.val),
-    exteriorPower.map n (Submodule.factor h) (x U) = x V}
-  add_mem' hx hy U V h := by simp [hx U V h, hy U V h]
-  zero_mem' := by simp
-  smul_mem' r x hx U V h := by simp [hx U V h]
+    Submodule R (∀ U : {U : Submodule R A // IsOpen (U : Set A)}, ⋀[R]^n (A ⧸ U.val)) :=
+  ⨅ (U : {U : Submodule R A // IsOpen (U : Set A)})
+    (V : {U : Submodule R A // IsOpen (U : Set A)}) (h : U.val ≤ V.val),
+    LinearMap.eqLocus (M₂ := ⋀[R]^n (A ⧸ V.val))
+      (exteriorPower.map n (Submodule.factor h) ∘ₗ LinearMap.proj (φ := level R n A) U)
+      (LinearMap.proj (φ := level R n A) V)
 
 /-- The compatible families are cut out by one condition for each pair `U ≤ V`. -/
-private theorem coe_completedExteriorPowerSubmodule :
-    (completedExteriorPowerSubmodule R n A :
-      Set (∀ U : {U : Submodule R A // IsOpen (U : Set A)}, ⋀[R]^n (A ⧸ U.val))) =
-      ⋂ (U : {U : Submodule R A // IsOpen (U : Set A)})
-        (V : {U : Submodule R A // IsOpen (U : Set A)}) (h : U.val ≤ V.val),
-        {x | exteriorPower.map n (Submodule.factor h) (x U) = x V} := by
-  ext x
-  simp [completedExteriorPowerSubmodule]
+private theorem mem_completedExteriorPowerSubmodule
+    {x : ∀ U : {U : Submodule R A // IsOpen (U : Set A)}, ⋀[R]^n (A ⧸ U.val)} :
+    x ∈ completedExteriorPowerSubmodule R n A ↔
+      ∀ (U V : {U : Submodule R A // IsOpen (U : Set A)}) (h : U.val ≤ V.val),
+        exteriorPower.map n (Submodule.factor h) (x U) = x V := by
+  simp only [completedExteriorPowerSubmodule, Submodule.mem_iInf, LinearMap.mem_eqLocus,
+    LinearMap.comp_apply, LinearMap.proj_apply]
 
 /-- The **completed exterior power** of degree `n` of a topological module `A`: the inverse limit of
 the exterior powers `⋀[R]^n (A ⧸ U)` over the open submodules `U` of `A`. -/
@@ -117,10 +123,8 @@ variable {R n A}
 /-- The projection of the completed exterior power of `A` to the exterior power of the quotient of
 `A` by an open submodule `U`. -/
 def proj (U : Submodule R A) (hU : IsOpen (U : Set A)) :
-    CompletedExteriorPower R n A →ₗ[R] ⋀[R]^n (A ⧸ U) where
-  toFun x := x.val ⟨U, hU⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+    CompletedExteriorPower R n A →ₗ[R] ⋀[R]^n (A ⧸ U) :=
+  (LinearMap.proj (φ := level R n A) ⟨U, hU⟩).domRestrict (completedExteriorPowerSubmodule R n A)
 
 /-- The projections are the components of the underlying compatible family. -/
 private theorem proj_apply (U : {U : Submodule R A // IsOpen (U : Set A)})
@@ -136,14 +140,15 @@ theorem ext {x y : CompletedExteriorPower R n A} (h : ∀ U hU, proj U hU x = pr
 theorem map_factor_proj {U V : Submodule R A} (h : U ≤ V) (hU : IsOpen (U : Set A))
     (hV : IsOpen (V : Set A)) (x : CompletedExteriorPower R n A) :
     exteriorPower.map n (Submodule.factor h) (proj U hU x) = proj V hV x :=
-  x.property ⟨U, hU⟩ ⟨V, hV⟩ h
+  (mem_completedExteriorPowerSubmodule R n A).1 x.property ⟨U, hU⟩ ⟨V, hV⟩ h
 
 /-- The element of the completed exterior power with prescribed compatible projections. -/
 def mk (x : ∀ U : Submodule R A, IsOpen (U : Set A) → ⋀[R]^n (A ⧸ U))
     (hx : ∀ (U V : Submodule R A) (hU : IsOpen (U : Set A)) (hV : IsOpen (V : Set A)) (h : U ≤ V),
       exteriorPower.map n (Submodule.factor h) (x U hU) = x V hV) :
     CompletedExteriorPower R n A :=
-  ⟨fun U ↦ x U.val U.property, fun U V h ↦ hx U.val V.val U.property V.property h⟩
+  ⟨fun U ↦ x U.val U.property, (mem_completedExteriorPowerSubmodule R n A).2 fun U V h ↦
+    hx U.val V.val U.property V.property h⟩
 
 /-- The projections of `mk x hx` are the prescribed ones. -/
 @[simp]
@@ -156,10 +161,11 @@ def linearMapMk {N : Type*} [AddCommMonoid N] [Module R N]
     (f : ∀ U : Submodule R A, IsOpen (U : Set A) → N →ₗ[R] ⋀[R]^n (A ⧸ U))
     (hf : ∀ (U V : Submodule R A) (hU : IsOpen (U : Set A)) (hV : IsOpen (V : Set A)) (h : U ≤ V),
       exteriorPower.map n (Submodule.factor h) ∘ₗ f U hU = f V hV) :
-    N →ₗ[R] CompletedExteriorPower R n A where
-  toFun x := mk (fun U hU ↦ f U hU x) fun U V hU hV h ↦ LinearMap.congr_fun (hf U V hU hV h) x
-  map_add' x y := ext fun U hU ↦ by simp
-  map_smul' r x := ext fun U hU ↦ by simp
+    N →ₗ[R] CompletedExteriorPower R n A :=
+  (LinearMap.pi (φ := level R n A) fun U ↦ f U.val U.property).codRestrict
+    (completedExteriorPowerSubmodule R n A)
+    fun x ↦ (mem_completedExteriorPowerSubmodule R n A).2 fun U V h ↦
+      LinearMap.congr_fun (hf U.val V.val U.property V.property h) x
 
 /-- The projections of `linearMapMk f hf` are the prescribed ones. -/
 @[simp]
@@ -241,9 +247,9 @@ theorem mem_nhds_iff {x : CompletedExteriorPower R n A} {s : Set (CompletedExter
   rw [nhds_pi, mem_pi'] at ht
   obtain ⟨I, t', ht', hI⟩ := ht
   -- The infimum of the finitely many open submodules involved controls all of them.
-  have hopen : IsOpen ((I.inf (·.val) : Submodule R A) : Set A) :=
-    Finset.inf_induction (p := fun U : Submodule R A ↦ IsOpen (U : Set A)) (by simp)
-      (fun _ h _ h' ↦ by simpa only [Submodule.coe_inf] using h.inter h') fun U _ ↦ U.property
+  have hopen : IsOpen ((I.inf (·.val) : Submodule R A) : Set A) := by
+    rw [Submodule.coe_finsetInf]
+    exact isOpen_biInter_finset fun U _ ↦ U.property
   refine ⟨I.inf (·.val), hopen, fun y hy ↦ hts (hI fun U hU ↦ ?_)⟩
   have hle : I.inf (·.val) ≤ U.val := Finset.inf_le (f := Subtype.val) hU
   have hyx : proj U.val U.property y = proj U.val U.property x := by
@@ -260,16 +266,18 @@ instance : IsLinearTopology R (CompletedExteriorPower R n A) := by
 
 /-- The completed exterior powers of positive degree of a compact module are compact. The degree
 zero is excluded: `⋀[R]^0 (A ⧸ U)` is a copy of `R`. -/
-instance [CompactSpace A] [ContinuousAdd A] [NeZero n] :
+instance [CompactSpace A] [SeparatelyContinuousAdd A] [NeZero n] :
     CompactSpace (CompletedExteriorPower R n A) := by
   -- The quotient by a submodule is the quotient by its underlying additive subgroup.
   have (U : {U : Submodule R A // IsOpen (U : Set A)}) : Finite (A ⧸ U.val) :=
     U.val.toAddSubgroup.quotient_finite_of_isOpen U.property
   -- The completed exterior power is by definition a subspace of a product of finite spaces.
   refine isCompact_iff_compactSpace.1 (IsClosed.isCompact ?_)
-  rw [coe_completedExteriorPowerSubmodule]
-  exact isClosed_iInter fun U ↦ isClosed_iInter fun V ↦ isClosed_iInter fun h ↦
-    isClosed_eq (continuous_of_discreteTopology.comp (continuous_apply U)) (continuous_apply V)
+  simp only [completedExteriorPowerSubmodule, Submodule.coe_iInf]
+  refine isClosed_iInter fun U ↦ isClosed_iInter fun V ↦ isClosed_iInter fun h ↦ ?_
+  have hc : Continuous (exteriorPower.map n (Submodule.factor h)) := continuous_of_discreteTopology
+  -- The equalizer submodule is by definition the set where the two maps agree.
+  exact isClosed_eq (hc.comp (continuous_apply U)) (continuous_apply V)
 
 /-! ### The canonical alternating map -/
 
@@ -297,21 +305,19 @@ variable (R n A) in
 power. If `A` is compact, it is universal among continuous alternating maps from `A` to compact
 Hausdorff modules with a linear topology, see
 `TauCeti.CompletedExteriorPower.existsUnique_forall_apply_ιMulti`. -/
-def ιMulti [ContinuousAdd A] : A [⋀^Fin n]→L[R] CompletedExteriorPower R n A where
+def ιMulti [SeparatelyContinuousAdd A] : A [⋀^Fin n]→L[R] CompletedExteriorPower R n A where
   __ := (ofExteriorPower R n A).compAlternatingMap (exteriorPower.ιMulti R n)
   cont := by
-    refine continuous_iff.2 fun U hU ↦ (IsLocallyConstant.iff_eventually_eq _).2 fun v ↦ ?_
-    have h (i : Fin n) : ∀ᶠ w in 𝓝 v, w i + -v i ∈ U :=
-      ((continuous_apply i).add continuous_const).continuousAt.eventually_mem
-        (hU.mem_nhds (by simp))
-    filter_upwards [eventually_all.2 h] with w hw
-    have : U.mkQ ∘ w = U.mkQ ∘ v := funext fun i ↦
-      (Submodule.Quotient.eq U).2 (by simpa [sub_eq_add_neg] using hw i)
-    simp [this]
+    refine continuous_iff.2 fun U hU ↦ ?_
+    -- The projection of a wedge only depends on the classes of its factors in `A ⧸ U`.
+    have := Submodule.Quotient.discreteTopology_of_isOpen U hU
+    have h : IsLocallyConstant fun (v : Fin n → A) i ↦ U.mkQ (v i) :=
+      (IsLocallyConstant.iff_continuous _).2 (.piMap fun _ ↦ U.continuous_mkQ)
+    simpa [Function.comp_def] using h.comp (exteriorPower.ιMulti R n)
 
-section ContinuousAdd
+section SeparatelyContinuousAdd
 
-variable [ContinuousAdd A]
+variable [SeparatelyContinuousAdd A]
 
 /-- The canonical map sends the wedge of `v` to the wedge of `v`. -/
 @[simp]
@@ -380,10 +386,10 @@ theorem existsUnique_forall_apply_ιMulti (c : A [⋀^Fin n]→L[R] N) :
   obtain ⟨β, hβ⟩ := Submodule.exists_compLinearMap_mkQ_eq (W := ⨅ i, U i)
     (α := V.mkQ.compAlternatingMap c.toAlternatingMap) <| Submodule.mem_conormalForms.2 fun v i hv ↦
       by simpa using hUc i v ((Submodule.mem_iInf _).1 hv i)
-  set φ := exteriorPower.alternatingMapLinearEquiv β ∘ₗ proj _ hUo
-  refine ⟨φ, ?_, fun v ↦ ?_⟩
-  · exact Submodule.isOpen_mono (LinearMap.ker_le_ker_comp _ _) (isOpen_ker_proj _ hUo)
-  · simpa [φ] using DFunLike.congr_fun hβ v
+  exact ⟨exteriorPower.alternatingMapLinearEquiv β ∘ₗ proj _ hUo,
+    (proj _ hUo).toAddMonoidHom.isOpen_ker_comp_left (isOpen_ker_proj _ hUo)
+      (exteriorPower.alternatingMapLinearEquiv β).toAddMonoidHom,
+    fun v ↦ by simpa using DFunLike.congr_fun hβ v⟩
 
 /-- The continuous linear map out of the completed exterior power induced by a continuous
 alternating map `c`. -/
@@ -428,7 +434,7 @@ theorem liftEquiv_symm_apply [ContinuousConstSMul R N] (φ : CompletedExteriorPo
 
 end Lift
 
-end ContinuousAdd
+end SeparatelyContinuousAdd
 
 /-! ### Functoriality -/
 
@@ -449,9 +455,7 @@ def map (f : A →L[R] A') : CompletedExteriorPower R n A →L[R] CompletedExter
           Submodule.factor (Submodule.comap_mono h) :=
       Submodule.linearMap_qext _ (LinearMap.ext fun _ ↦ by simp)
     simp only [LinearMap.comp_apply]
-    rw [← map_factor_proj (Submodule.comap_mono h) (hU.preimage f.continuous)
-      (hV.preimage f.continuous), ← LinearMap.comp_apply, ← exteriorPower.map_comp, hq,
-      exteriorPower.map_comp, LinearMap.comp_apply]
+    rw [exteriorPower.map_apply_map_of_comp_eq hq, map_factor_proj]
   cont := continuous_iff.2 fun U hU ↦ by
     simpa [Function.comp_def] using (isLocallyConstant_proj _ (hU.preimage f.continuous)).comp
       (exteriorPower.map n (Submodule.mapQ (U.comap f.toLinearMap) U f.toLinearMap le_rfl))
@@ -471,13 +475,14 @@ theorem proj_map (f : A →L[R] A') (U : Submodule R A') (hU : IsOpen (U : Set A
 theorem map_ofExteriorPower (f : A →L[R] A') (x : ⋀[R]^n A) :
     map n f (ofExteriorPower R n A x) =
       ofExteriorPower R n A' (exteriorPower.map n f.toLinearMap x) := by
-  ext U hU
-  rw [proj_map, proj_ofExteriorPower, proj_ofExteriorPower, ← LinearMap.comp_apply,
-    ← LinearMap.comp_apply, ← exteriorPower.map_comp, ← exteriorPower.map_comp, Submodule.mapQ_mkQ]
+  refine ext fun U hU ↦ ?_
+  simp only [proj_map, proj_ofExteriorPower]
+  exact exteriorPower.map_apply_map_of_comp_eq (Submodule.mapQ_mkQ _ U f.toLinearMap) x
 
 /-- The induced map takes the wedge of `v` to the wedge of `f ∘ v`. -/
 @[simp]
-theorem map_ιMulti [ContinuousAdd A] [ContinuousAdd A'] (f : A →L[R] A') (v : Fin n → A) :
+theorem map_ιMulti [SeparatelyContinuousAdd A] [SeparatelyContinuousAdd A'] (f : A →L[R] A')
+    (v : Fin n → A) :
     map n f (ιMulti R n A v) = ιMulti R n A' (f ∘ v) := by
   rw [← ofExteriorPower_ιMulti, map_ofExteriorPower, exteriorPower.map_apply_ιMulti,
     ← ofExteriorPower_ιMulti, ContinuousLinearMap.coe_coe]
@@ -509,9 +514,9 @@ theorem mapEquiv_apply (e : A ≃L[R] A') (x : CompletedExteriorPower R n A) :
 theorem mapEquiv_symm (e : A ≃L[R] A') : (mapEquiv n e).symm = mapEquiv n e.symm := (rfl)
 
 /-- The induced maps `lift c` are natural in the source. -/
-theorem lift_comp_map [ContinuousAdd A] [ContinuousAdd A'] [CompactSpace A] [CompactSpace A']
-    {N : Type*} [AddCommGroup N] [Module R N] [TopologicalSpace N] [IsTopologicalAddGroup N]
-    [IsLinearTopology R N] [CompactSpace N] [T2Space N]
+theorem lift_comp_map [SeparatelyContinuousAdd A] [SeparatelyContinuousAdd A'] [CompactSpace A]
+    [CompactSpace A'] {N : Type*} [AddCommGroup N] [Module R N] [TopologicalSpace N]
+    [IsTopologicalAddGroup N] [IsLinearTopology R N] [CompactSpace N] [T2Space N]
     (c : A' [⋀^Fin n]→L[R] N) (f : A →L[R] A') :
     lift c ∘L map n f = lift (c.compContinuousLinearMap f) := by
   ext v
@@ -567,7 +572,7 @@ theorem equivOfDiscrete_symm_ofExteriorPower (x : ⋀[R]^n A) :
 
 /-- The inverse isomorphism sends the wedge of `v` to the wedge of `v`. -/
 @[simp]
-theorem equivOfDiscrete_symm_ιMulti [ContinuousAdd A] (v : Fin n → A) :
+theorem equivOfDiscrete_symm_ιMulti (v : Fin n → A) :
     (equivOfDiscrete R n A).symm (ιMulti R n A v) = exteriorPower.ιMulti R n v := by
   rw [← ofExteriorPower_ιMulti, equivOfDiscrete_symm_ofExteriorPower]
 

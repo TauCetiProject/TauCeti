@@ -122,8 +122,8 @@ theorem existsUnique_forall_apply_det {n : ℕ} [NeZero n] {B : Type*} [AddCommG
       exact congrArg Matrix.det (Matrix.ext fun i j ↦ by simp)
     have h := DFunLike.congr_fun (f.eq_basis_det_smulRight (Pi.basisFun ℤ (Fin n))) M
     rw [AlternatingMap.smulRight_apply, hfe, Pi.basisFun_det_apply, hf] at h
-    rw [Function.comp_apply, Function.comp_apply, Function.comp_apply, hdet, h, ← hφ, ← map_smul,
-      zsmul_eq_mul, mul_one]
+    simp only [Function.comp_apply, hdet, h]
+    simpa only [hφ, zsmul_eq_mul, mul_one] using φ.map_smul (Matrix.of M).det (1 : ℤ_[p])
   · rintro _ rfl
     rw [hφ, ← hψ, he]
 
@@ -185,10 +185,9 @@ theorem nontrivial_exteriorPower_two : Nontrivial (⋀[ℤ]^2 ℤ_[p]) := by
   let f : ⋀[ℤ]^2 ℤ_[p] →ₗ[ℤ] ⋀[ℚ]^2 ℚ_[p] := exteriorPower.restrictScalars ℤ ℚ ℚ_[p] 2 ∘ₗ
     exteriorPower.map 2 ((Algebra.linearMap ℤ_[p] ℚ_[p]).restrictScalars ℤ)
   have hf : f (exteriorPower.ιMulti ℤ 2 ![a, 1]) = exteriorPower.ιMulti ℚ 2 ![(a : ℚ_[p]), 1] := by
-    rw [LinearMap.comp_apply, exteriorPower.map_apply_ιMulti, exteriorPower.restrictScalars_ιMulti]
-    congr 1
-    ext i
-    fin_cases i <;> simp
+    rw [LinearMap.comp_apply, exteriorPower.map_apply_ιMulti_two,
+      exteriorPower.restrictScalars_ιMulti]
+    simp
   refine nontrivial_of_ne (exteriorPower.ιMulti ℤ 2 ![a, 1]) 0 fun h ↦
     (exteriorPower.ιMulti_ne_zero_iff _).2 hv ?_
   rw [← hf, h, map_zero]

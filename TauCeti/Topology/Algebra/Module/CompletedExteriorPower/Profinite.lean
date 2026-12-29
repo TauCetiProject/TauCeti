@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Topology.Algebra.Module.CompletedExteriorPower.Basic
+import Mathlib.Data.Fin.Tuple.Reflection
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
@@ -71,7 +72,7 @@ theorem isProfiniteExteriorSquare_iff {b : A [⋀^Fin 2]→L[ℤ] W} :
     IsProfiniteExteriorSquare b ↔ ∀ (B : Type u) [AddCommGroup B] [TopologicalSpace B]
       [IsTopologicalAddGroup B] [CompactSpace B] [TotallyDisconnectedSpace B]
       (c : A [⋀^Fin 2]→L[ℤ] B), ∃! φ : W →L[ℤ] B, ∀ v, φ (b v) = c v := by
-  have hv (v : Fin 2 → A) : ![v 0, v 1] = v := funext fun i ↦ by fin_cases i <;> rfl
+  have hv (v : Fin 2 → A) : ![v 0, v 1] = v := FinVec.etaExpand_eq v
   refine forall_congr' fun B ↦ forall₅_congr fun _ _ _ _ _ ↦ forall_congr' fun c ↦ ?_
   let toCLM (φ : W →ₜ+ B) : W →L[ℤ] B := ⟨φ.toAddMonoidHom.toIntLinearMap, φ.continuous_toFun⟩
   have toCLM_apply (φ : W →ₜ+ B) (x : W) : toCLM φ x = φ x := rfl
@@ -89,14 +90,16 @@ theorem isProfiniteExteriorSquare_iff {b : A [⋀^Fin 2]→L[ℤ] W} :
 
 /-- **The universal property of the profinite exterior square.** For a compact abelian group `A`, in
 particular a profinite one, the inverse limit `lim_U ∧² (A ⧸ U)` over the open subgroups of `A`,
-with the map `(a, a') ↦ a ∧ a'`, is a profinite exterior square of `A`. -/
-theorem isProfiniteExteriorSquare_ιMulti [IsTopologicalAddGroup A] [CompactSpace A] :
+with the map `(a, a') ↦ a ∧ a'`, is a profinite exterior square of `A`. Addition on `A` only needs
+to be separately continuous. -/
+theorem isProfiniteExteriorSquare_ιMulti [SeparatelyContinuousAdd A] [CompactSpace A] :
     IsProfiniteExteriorSquare (CompletedExteriorPower.ιMulti ℤ 2 A) :=
   isProfiniteExteriorSquare_iff.2 fun _ ↦ CompletedExteriorPower.existsUnique_forall_apply_ιMulti
 
-/-- Every profinite abelian group has a profinite exterior square. -/
+/-- Every profinite abelian group has a profinite exterior square. More generally this holds for a
+compact `A` with separately continuous addition. -/
 theorem exists_isProfiniteExteriorSquare (A : Type u) [AddCommGroup A] [TopologicalSpace A]
-    [IsTopologicalAddGroup A] [CompactSpace A] :
+    [SeparatelyContinuousAdd A] [CompactSpace A] :
     ∃ (W : Type u) (_ : AddCommGroup W) (_ : TopologicalSpace W) (_ : IsTopologicalAddGroup W)
       (_ : CompactSpace W) (_ : TotallyDisconnectedSpace W) (b : A [⋀^Fin 2]→L[ℤ] W),
       IsProfiniteExteriorSquare b :=

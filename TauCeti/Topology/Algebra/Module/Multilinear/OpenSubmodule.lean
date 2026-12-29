@@ -39,15 +39,8 @@ theorem exists_isOpen_forall_apply_mem [∀ i, CompactSpace (M i)]
     (c : ContinuousMultilinearMap R M N) {V : Submodule R N} (hV : IsOpen (V : Set N)) (i : ι) :
     ∃ U : Submodule R (M i), IsOpen (U : Set (M i)) ∧ ∀ v, v i ∈ U → c v ∈ V := by
   classical
-  let U : Submodule R (M i) :=
-    { carrier := {a | ∀ v, c (Function.update v i a) ∈ V}
-      add_mem' := fun ha hb v ↦ by
-        rw [c.map_update_add]; exact V.add_mem (ha v) (hb v)
-      zero_mem' := fun v ↦ by
-        rw [c.map_coord_zero i (Function.update_self ..)]; exact V.zero_mem
-      smul_mem' := fun r a ha v ↦ by
-        rw [c.map_update_smul]; exact V.smul_mem r (ha v) }
-  have hU (a : M i) : a ∈ U ↔ ∀ v, c (Function.update v i a) ∈ V := Iff.rfl
+  let U : Submodule R (M i) := ⨅ v, V.comap (c.toMultilinearMap.toLinearMap v i)
+  have hU (a : M i) : a ∈ U ↔ ∀ v, c (Function.update v i a) ∈ V := by simp [U]
   refine ⟨U, ?_, fun v hv ↦ ?_⟩
   · -- For each `a` in the set, the tube lemma applies to the compact space of the tuples `v`.
     refine isOpen_iff_mem_nhds.2 fun a ha ↦ ?_

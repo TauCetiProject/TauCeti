@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
+import TauCeti.Topology.Algebra.Nonarchimedean.OpenSubgroupBasis
 
 /-!
 # A linear topology is nonarchimedean and compatible with the algebraic operations
@@ -118,12 +119,7 @@ theorem nonarchimedeanRing (R : Type*) [Ring R] [TopologicalSpace R] [IsTopologi
 are the open `ℤ`-submodules. -/
 instance (priority := 100) int {M : Type*} [AddCommGroup M] [TopologicalSpace M]
     [NonarchimedeanAddGroup M] : IsLinearTopology ℤ M :=
-  isLinearTopology_iff_hasBasis_submodule.2 <| Filter.hasBasis_iff.2 fun s ↦
-    ⟨fun hs ↦ by
-      obtain ⟨V, hV⟩ := NonarchimedeanAddGroup.is_nonarchimedean s hs
-      refine ⟨V.toAddSubgroup.toIntSubmodule, ?_, ?_⟩
-      · simpa using V.mem_nhds_zero
-      · simpa using hV,
-    fun ⟨_, hN, hNs⟩ ↦ Filter.mem_of_superset hN hNs⟩
+  .mk_of_hasBasis' ℤ (NonarchimedeanAddGroup.nhds_zero_hasBasis_openAddSubgroup M)
+    fun _ k _ hm ↦ zsmul_mem hm k
 
 end IsLinearTopology
