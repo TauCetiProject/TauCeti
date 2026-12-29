@@ -33,13 +33,11 @@ variable {X V : Type*} [PseudoMetricSpace X] [MeasureSpace X] [MeasureSpace V] {
   {f : X × V → ℝ≥0∞}
 
 /-- The integral of the empty product over the configurations without particles. -/
-@[simp]
 theorem setLIntegral_hardCoreSet_zero (ε : ℝ) (f : X × V → ℝ≥0∞) :
     ∫⁻ Z in hardCoreSet ε 0, ∏ i, f (Z i) = 1 := by
   simp [hardCoreSet_eq_univ_of_le_one, Measure.volume_pi_eq_dirac Fin.elim0]
 
 /-- The integral of the density over the configurations of one particle. -/
-@[simp]
 theorem setLIntegral_hardCoreSet_one (ε : ℝ) (f : X × V → ℝ≥0∞) :
     ∫⁻ Z in hardCoreSet ε 1, ∏ i, f (Z i) = ∫⁻ z, f z := by
   rw [hardCoreSet_eq_univ_of_le_one le_rfl, Measure.restrict_univ]
