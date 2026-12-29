@@ -13,6 +13,7 @@ public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import TauCeti.Algebra.BigOperators.Group.List
 public import TauCeti.Algebra.Group.Subgroup.Finite
 public import TauCeti.Algebra.Group.Subgroup.Pointwise
+import Mathlib.GroupTheory.GroupAction.FixedPoints
 
 /-!
 # Left translation on a coset space
@@ -52,6 +53,8 @@ For a finite group, a sum can also be split over the left or right cosets of a s
   the same elements number `|C_G(g)| * #(H ∩ [g])`.
 * `Subgroup.natCard_fixedBy_mul_natCard`: the fixed-coset identity
   `#(G ⧸ H)^g · |H| = |C_G(g)| · #(H ∩ [g])`.
+* `Subgroup.eq_of_forall_mem_natCard_fixedBy_le`: comparison of fixed-coset counts on a
+  finite-index subgroup detects equality with a normal subgroup.
 * `QuotientGroup.smul_eq_mk_mul`: for `N` normal, `G` acts on `G ⧸ N` by left multiplication
   through `G → G ⧸ N`.
 * `TauCeti.smul_quotient_eq_self_of_mem`: an element of a normal subgroup fixes every coset.
@@ -232,6 +235,27 @@ theorem _root_.Subgroup.natCard_fixedBy_mul_natCard (H : Subgroup G) (g : G) :
         Nat.card {x : G // x ∈ (ConjClasses.mk g).carrier ∧ x ∈ H} := by
   rw [mul_comm, Subgroup.natCard_mul_natCard_fixedBy,
     Subgroup.natCard_stabilizer_mul_natCard_mem_carrier]
+
+open Subgroup in
+/-- A normal subgroup `H` equals a finite-index subgroup `K` if each element of `K` fixes
+at least as many left cosets of `H` as of `K`. -/
+theorem _root_.Subgroup.eq_of_forall_mem_natCard_fixedBy_le {H K : Subgroup G}
+    [H.Normal] [K.FiniteIndex]
+    (h : ∀ g ∈ K, Nat.card (fixedBy (G ⧸ K) g) ≤ Nat.card (fixedBy (G ⧸ H) g)) :
+    H = K := by
+  have hle : K ≤ H := by
+    intro g hg
+    have hfix : Nonempty (fixedBy (G ⧸ K) g) :=
+      ⟨⟨QuotientGroup.mk 1, by
+        rw [mem_fixedBy, smul_quotientGroup_mk_eq_self_iff, inv_one, one_mul, mul_one]
+        exact hg⟩⟩
+    obtain ⟨⟨x, hx⟩⟩ := (Nat.card_pos_iff.mp
+      (lt_of_lt_of_le (Nat.card_pos (α := fixedBy (G ⧸ K) g)) (h g hg))).1
+    rw [mem_fixedBy, QuotientGroup.smul_eq_mk_mul] at hx
+    exact (QuotientGroup.eq_one_iff g).mp (mul_eq_right.mp hx)
+  have hi : K.index ≤ H.index := by
+    simpa [index_eq_card, fixedBy_one_eq_univ, Nat.card_univ] using h 1 K.one_mem
+  exact (hle.eq_of_not_lt fun hlt ↦ hi.not_gt (index_strictAnti hlt)).symm
 
 /-- Left translation on the cosets of the trivial subgroup is left translation in the group.
 
