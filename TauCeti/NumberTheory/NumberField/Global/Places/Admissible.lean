@@ -13,11 +13,12 @@ public import TauCeti.NumberTheory.NumberField.Global.Places.LocalDegree
 # Admissible sets of places
 
 For a fixed extension of number fields, every finite set of places of the base field
-extends to an admissible set. This gives the finite sets needed at each level of the
-cofinal sequence in KottwitzGerbsAndGlobalIsocrystals §6.1.
+extends to an admissible set. The extension need not be Galois.
 
-The construction uses only finiteness of the class group and of the automorphism group,
-so it does not require the extension to be Galois.
+To construct a cofinal sequence of pairs of extensions and admissible sets, choose a
+cofinal tower of fields and enumerate the places of the base field. At each level,
+adjoin the next place to the previous set and enlarge the result to an admissible set
+for the new extension.
 -/
 
 public section
@@ -30,9 +31,9 @@ namespace TauCeti.GlobalNumberFields.Place
 variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
 
 variable (L) in
-/-- Admissibility for the extension `L/K`, as in the conventions of
-KottwitzGerbsAndGlobalIsocrystals. A place upstairs lies over `S` if its restriction is in
-`S`. Stabilizers must agree as subgroups, not just up to conjugacy. -/
+/-- A finite set `S` of places of `K` is admissible for the extension `L/K` if it satisfies
+the four conditions below. A place of `L` lies over `S` if its restriction belongs to `S`.
+Stabilizers must agree as subgroups, not just up to conjugacy. -/
 structure IsAdmissible (S : Finset (Place K)) : Prop where
   /-- All archimedean places belong to the set. -/
   infinite : ∀ v : InfinitePlace K, Sum.inr v ∈ S
