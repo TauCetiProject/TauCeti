@@ -204,7 +204,7 @@ theorem exists_coe_toMul_tameHom_eq_residue_stalkSpecializes [IsLocallyNoetheria
     IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing
       ((Ideal.quotEquivOfEq (hker.trans (hq q)).symm).trans
         (RingHom.quotientKerEquivOfSurjective hψ)).symm
-  obtain ⟨a, -, ha⟩ := exists_isUnit_mk_and_tameSymbolHom_eq_residue hv
+  obtain ⟨a, -, ha⟩ := exists_isUnit_mk_and_coe_toMul_tameSymbolHom_eq_residue hv
     (fun q ↦ IsDedekindDomain.HeightOneSpectrum.valuation_surjective _ _)
     (MilnorK.degreeTwoEquiv _ c) q fun q' hq' ↦
       (TauCeti.IsDiscreteValuationRing.isOfFinAddOrder_tameHom_iff _).1 <| by

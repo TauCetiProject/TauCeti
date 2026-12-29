@@ -297,10 +297,9 @@ theorem isOfFinAddOrder_tameHom_of_specMap_comp_eq [IsRegular X] (hX : topologic
     (algebraMap V X.functionField v)
   have hb0 : algebraMap _ X.functionField b ≠ 0 := by simpa using nonZeroDivisors.ne_zero hb
   obtain ⟨n, Y, T, t, hT, ht, htc⟩ := s.exists_isRegularPointTower_lift_not_isClosed (V := .of V)
-    (a := a) (b := b) (u := v) ((ringKrullDim_stalk_eq_coheight x).trans (congrArg _ hx2)) (by
-      apply IsFractionRing.injective V X.functionField
-      rw [map_mul]
-      exact (hs' a).trans (((div_eq_iff hb0).1 hab).trans (congrArg _ (hs' b).symm)))
+    (a := a) (b := b) (u := v) ((ringKrullDim_stalk_eq_coheight x).trans (congrArg _ hx2))
+    (IsFractionRing.injective V X.functionField <| (hs' a).trans <|
+      ((div_eq_iff hb0).1 hab).trans <| (congrArg _ (hs' b).symm).trans (map_mul _ _ _).symm)
     (fun h ↦ hb0 (by rw [← hs' b]; exact (congrArg _ h).trans (map_zero _)))
     (transcendental_iff.1 hw)
   have := hT.isIntegral

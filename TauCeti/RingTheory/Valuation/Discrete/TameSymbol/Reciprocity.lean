@@ -47,9 +47,9 @@ disjoint one by the Steinberg relation
 * `TauCeti.finite_support_log_ordFrac_tameSymbol`: the sum in the reciprocity law is finite.
 * `TauCeti.finsum_log_ordFrac_tameSymbolHom_eq_zero`: the reciprocity law for a class of `K₂(K)`
   instead of a symbol.
-* `TauCeti.exists_isUnit_mk_and_tameSymbolHom_eq_residue`: if all tame symbols of a class but the
-  one at `q` have finite order and `A ⧸ q` is a discrete valuation ring, the tame symbol at `q` is
-  the residue of an element of `A` with unit image in `A ⧸ q`.
+* `TauCeti.exists_isUnit_mk_and_coe_toMul_tameSymbolHom_eq_residue`: if all tame symbols of
+  a class but the one at `q` have finite order and `A ⧸ q` is a discrete valuation ring, the tame
+  symbol at `q` is the residue of an element of `A` with unit image in `A ⧸ q`.
 * `TauCeti.finsum_log_ordFrac_tameSymbol_fractionRing_eq_zero`: the reciprocity law for the
   valuations of the discrete valuation rings `A_q` on `FractionRing A`.
 
@@ -292,7 +292,8 @@ theorem finsum_log_ordFrac_tameSymbolHom_eq_zero (hsurj : ∀ q, Function.Surjec
 a discrete valuation ring. If the tame symbols of a class `c` at all other primes of height one have
 finite order, then the tame symbol of `c` at `q` is the residue of an element `a` of `A`, whose
 image in `A ⧸ q` is a unit. -/
-theorem exists_isUnit_mk_and_tameSymbolHom_eq_residue (hsurj : ∀ q, Function.Surjective (v q))
+theorem exists_isUnit_mk_and_coe_toMul_tameSymbolHom_eq_residue
+    (hsurj : ∀ q, Function.Surjective (v q))
     (c : SymbolGroup K) (q : {q : PrimeSpectrum A // q.asIdeal.height = 1})
     [IsDiscreteValuationRing (A ⧸ q.val.asIdeal)]
     (h : ∀ q', q' ≠ q → IsOfFinAddOrder ((v q').tameSymbolHom c)) :

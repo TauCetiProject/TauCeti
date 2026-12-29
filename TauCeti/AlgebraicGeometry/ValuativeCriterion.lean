@@ -279,8 +279,9 @@ theorem Scheme.Hom.isIntegralElem_of_forall_specializes {Y X : Scheme.{u}} (f : 
       Scheme.Spec_stalkClosedPointTo_fromSpecStalk, Spec.map_comp, Category.assoc,
       Scheme.SpecMap_stalkSpecializes_fromSpecStalk]
     rw [hl₁, Scheme.fromSpecResidueField]
-  rw [← CommRingCat.comp_apply, ← key]
-  exact (Scheme.stalkClosedPointTo l a).property
+  rw [← CommRingCat.comp_apply, ← key, CommRingCat.comp_apply, CommRingCat.ofHom_apply,
+    ValuationSubring.algebraMap_apply]
+  exact SetLike.coe_mem _
 
 /-- A quasi-compact morphism `f : X ⟶ Y` is universally closed if its restriction to each member
 of an open cover of `X` is. The converse fails: an open subscheme of a universally closed scheme
