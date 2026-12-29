@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.LowDegree
 public import TauCeti.CategoryTheory.Abelian.LeftDerived
 public import TauCeti.RepresentationTheory.Homological.Augmentation.Basic
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.Algebra.MonoidAlgebra.Eigenvector
 import TauCeti.Algebra.MonoidAlgebra.Exactness
 import TauCeti.RepresentationTheory.Homological.GroupHomology.DirectedUnion
@@ -223,10 +224,9 @@ in the restriction of any representation `A` of the ambient group. -/
 theorem isZero_groupHomology_res_zpowers {g : G} (hg : ¬IsOfFinOrder g) {n : ℕ} (hn : 2 ≤ n) :
     IsZero (groupHomology (Rep.res (Subgroup.zpowers g).subtype A) n) := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  have hgen : ∀ x : Subgroup.zpowers g, x ∈ Subgroup.zpowers ⟨g, Subgroup.mem_zpowers g⟩ :=
-    Subgroup.forall_zpowers.2 fun m ↦ ⟨m, Subtype.ext (by simp)⟩
   exact Rep.InfiniteCyclicGroup.isZero_groupHomology_add_two
-    (Rep.res (Subgroup.zpowers g).subtype A) hgen
+    (Rep.res (Subgroup.zpowers g).subtype A)
+    ((Subgroup.eq_top_iff' _).1 (Subgroup.zpowers_mk_self_eq_top g))
     (fun h ↦ hg ((Subgroup.zpowers g).subtype.isOfFinOrder h)) n
 
 /-- **Homology of a directed union of infinite cyclic subgroups.** If `G` is such a union,
