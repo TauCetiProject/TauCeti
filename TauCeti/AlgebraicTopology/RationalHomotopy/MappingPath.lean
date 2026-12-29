@@ -95,6 +95,13 @@ theorem pullbackFst_comp_pathInclusion (ψ : DGAlgHom hA hB) :
     (ψ.pullbackFst (tensorEval hB 0)).comp ψ.pathInclusion = DGAlgHom.id hA :=
   pullbackFst_comp_pullbackLift _ _ _
 
+/-- The second projection of the inclusion is `ψ` followed by the constant paths `b ↦ b ⊗ 1`. -/
+@[simp]
+theorem pullbackSnd_comp_pathInclusion (ψ : DGAlgHom hA hB) :
+    (ψ.pullbackSnd (tensorEval hB 0)).comp ψ.pathInclusion =
+      (dgTensorIncludeLeft hB (isDGAlgebra K)).comp ψ :=
+  pullbackSnd_comp_pullbackLift _ _ _
+
 /-- The mapping path factorization: `ψ` is the inclusion into its mapping path algebra followed by
 the end point. -/
 @[simp]

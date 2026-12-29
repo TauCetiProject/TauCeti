@@ -113,13 +113,34 @@ theorem prodMap_apply (f : DGAlgHom hA hC) (g : DGAlgHom hB hD) (x : A × B) :
     f.prodMap g x = (f x.1, g x.2) := by
   simp [prodMap]
 
+@[simp]
+theorem fst_comp_prodMap (f : DGAlgHom hA hC) (g : DGAlgHom hB hD) :
+    (fst hC hD).comp (f.prodMap g) = f.comp (fst hA hB) :=
+  fst_comp_prod _ _
+
+@[simp]
+theorem snd_comp_prodMap (f : DGAlgHom hA hC) (g : DGAlgHom hB hD) :
+    (snd hC hD).comp (f.prodMap g) = g.comp (snd hA hB) :=
+  snd_comp_prod _ _
+
+/-- The product of two identity morphisms is the identity. -/
+@[simp]
+theorem prodMap_id : (DGAlgHom.id hA).prodMap (DGAlgHom.id hB) = DGAlgHom.id (hA.prod hB) :=
+  DGAlgHom.ext fun _ ↦ by simp
+
+/-- Products of DG algebra maps compose coordinatewise. -/
+theorem prodMap_comp {E F : Type*} [Ring E] [Ring F] [Algebra R E] [Algebra R F]
+    {ℰ : ℤ → Submodule R E} {ℱ : ℤ → Submodule R F} [GradedAlgebra ℰ] [GradedAlgebra ℱ]
+    {dE : E →ₗ[R] E} {dF : F →ₗ[R] F} {hE : IsDGAlgebra ℰ dE} {hF : IsDGAlgebra ℱ dF}
+    (f' : DGAlgHom hC hE) (f : DGAlgHom hA hC) (g' : DGAlgHom hD hF) (g : DGAlgHom hB hD) :
+    (f'.comp f).prodMap (g'.comp g) = (f'.prodMap g').comp (f.prodMap g) :=
+  DGAlgHom.ext fun _ ↦ by simp
+
 /-- The product of two surjective DG algebra maps is surjective. -/
 theorem prodMap_surjective {f : DGAlgHom hA hC} {g : DGAlgHom hB hD}
     (hf : Function.Surjective f) (hg : Function.Surjective g) :
-    Function.Surjective (f.prodMap g) := fun y ↦ by
-  obtain ⟨a, ha⟩ := hf y.1
-  obtain ⟨b, hb⟩ := hg y.2
-  exact ⟨(a, b), by simp [ha, hb]⟩
+    Function.Surjective (f.prodMap g) :=
+  fun y ↦ (hf.prodMap hg y).imp fun x hx ↦ (prodMap_apply f g x).trans hx
 
 /-- The product of two quasi-isomorphisms is a quasi-isomorphism. -/
 theorem prodMap_cohomologyMap_bijective {f : DGAlgHom hA hC} {g : DGAlgHom hB hD}

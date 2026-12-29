@@ -209,11 +209,8 @@ quasi-isomorphism as soon as its component `A → B` is one. -/
 theorem pullbackLift_cohomologyMap_bijective {f : DGAlgHom hB hD} {g : DGAlgHom hC hD}
     (hg : Function.Surjective g) (hgc : Function.Bijective g.cohomologyMap)
     {u : DGAlgHom hA hB} (hu : Function.Bijective u.cohomologyMap) (v : DGAlgHom hA hC)
-    (h : f.comp u = g.comp v) : Function.Bijective (pullbackLift u v h).cohomologyMap := by
-  refine ((f.pullbackFst_cohomologyMap_bijective hg hgc).of_comp_iff' _).1 ?_
-  convert hu
-  ext x
-  rw [Function.comp_apply, ← GradedAlgHom.comp_apply, ← cohomologyMap_comp,
-    pullbackFst_comp_pullbackLift]
+    (h : f.comp u = g.comp v) : Function.Bijective (pullbackLift u v h).cohomologyMap :=
+  (bijective_cohomologyMap_comp_iff' (f.pullbackFst_cohomologyMap_bijective hg hgc) _).1
+    (by rwa [pullbackFst_comp_pullbackLift])
 
 end TauCeti.DGAlgHom
