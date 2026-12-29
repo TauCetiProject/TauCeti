@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.Prod
 public import TauCeti.LinearAlgebra.Quotient.Basic
 
 import Mathlib.Algebra.Exact.Sequence
+import TauCeti.Algebra.Exact.Ladder
 
 /-!
 # The kernel–cokernel sequence of a map of short exact sequences
@@ -46,10 +47,16 @@ different universes.
 ## Main declarations
 
 * `Function.Exact.restrict_ker`: the kernel row `ker i₁ → ker i₂ → ker i₃` is exact.
+* `Function.Exact.map_ker_eq_ker_of_surjective`: if `i₁` is surjective, then `f₂` maps `ker i₂` onto
+  `ker i₃`.
 * `Function.Exact.mapQ_range`: the cokernel row `coker i₁ → coker i₂ → coker i₃` is exact.
 * `Function.Exact.snakeδ`: the connecting map `ker i₃ → coker i₁`, with exactness
   `Function.Exact.restrict_ker_snakeδ` at `ker i₃` and `Function.Exact.snakeδ_mapQ_range` at
-  `coker i₁`.
+  `coker i₁`. It is injective if `i₂` is (`Function.Exact.snakeδ_injective`) and surjective if
+  `i₂` is (`Function.Exact.snakeδ_surjective`).
+* `Submodule.mapQConnecting`: the connecting map `ker (V ⧸ p → W ⧸ q) → q ⧸ f(p)` of a linear map
+  `f : V → W` that carries `p` into `q`, given by `f` itself on representatives
+  (`Submodule.mapQConnecting_mk`), with its exactness on both sides.
 * `LinearMap.snakeδ_prodMap_eq_zero`: the connecting map of a direct sum, with split rows,
   vanishes.
 * `LinearMap.finiteDimensional_ker₂_of_finiteDimensional_ker₁₃` and
@@ -99,6 +106,22 @@ theorem Function.Exact.restrict_ker (hf : Exact f₁ f₂) (hg₁ : Injective g�
     ext
     rw [← hxy, coe_restrict_apply, coe_restrict_apply, hf.apply_apply_eq_zero,
       ZeroMemClass.coe_zero]
+
+/-- **Surjectivity of the kernel row.** For a commutative diagram with exact bottom row `g₁, g₂`,
+whose top row composes to zero, if `f₂` and `i₁` are surjective, then `f₂` maps the kernel of `i₂`
+onto the kernel of `i₃`. The ring need not be commutative, and `g₁` need not be injective, as is
+assumed for the connecting map `Function.Exact.snakeδ`, whose target vanishes here. -/
+theorem Function.Exact.map_ker_eq_ker_of_surjective (hg : Exact g₁ g₂) (hf : f₂ ∘ₗ f₁ = 0)
+    (hf₂ : Surjective f₂) (h₁ : g₁ ∘ₗ i₁ = i₂ ∘ₗ f₁) (h₂ : g₂ ∘ₗ i₂ = i₃ ∘ₗ f₂)
+    (hi₁ : Surjective i₁) : (ker i₂).map f₂ = ker i₃ := by
+  refine le_antisymm (map_le_iff_le_comap.2 fun _ ↦ map_mem_ker_of_comp_eq f₂ h₂) fun x hx ↦ ?_
+  obtain ⟨y, rfl⟩ := hf₂ x
+  obtain ⟨w, hw, hwy⟩ := hg.exists_apply_eq_zero_and_apply_eq_of_surjective
+    (f := f₁.toAddMonoidHom) (g := f₂.toAddMonoidHom) (f' := g₁.toAddMonoidHom)
+    (g' := g₂.toAddMonoidHom) (α := i₁.toAddMonoidHom) (β := i₂.toAddMonoidHom)
+    (γ := i₃.toAddMonoidHom) (LinearMap.congr_fun hf) hi₁
+    (fun x ↦ (LinearMap.congr_fun h₁ x).symm) (fun y ↦ (LinearMap.congr_fun h₂ y).symm) hx
+  exact ⟨_, hw, hwy⟩
 
 /-- **Exactness of the cokernel row.** For a commutative diagram with exact bottom row `g₁, g₂`
 and surjective `f₂`, the maps induced by `g₁` and `g₂` on the cokernels of the vertical maps form
@@ -166,6 +189,25 @@ theorem Function.Exact.snakeδ_mapQ_range (hf : Exact f₁ f₂) (hg : Exact g�
     (exact_subtype_ker_map i₃) (range i₁).mkQ (exact_map_mkQ_range i₁) (range i₂).mkQ
     (exact_map_mkQ_range i₂) hf₂ hg₁ _ (mapQ_mkQ ..) (range i₁).mkQ_surjective
 
+/-- The connecting map of the snake lemma is injective when the middle vertical map is injective. -/
+theorem Function.Exact.snakeδ_injective (hf : Exact f₁ f₂) (hg : Exact g₁ g₂)
+    (hf₂ : Surjective f₂) (hg₁ : Injective g₁)
+    (h₁ : g₁ ∘ₗ i₁ = i₂ ∘ₗ f₁) (h₂ : g₂ ∘ₗ i₂ = i₃ ∘ₗ f₂) (hi₂ : Injective i₂) :
+    Injective (hf.snakeδ hg hf₂ hg₁ h₁ h₂) := by
+  have : Subsingleton (ker i₂) := Submodule.subsingleton_iff_eq_bot.2 (ker_eq_bot.2 hi₂)
+  exact (injective_iff_eq_zero_of_exact (hf.restrict_ker_snakeδ hg hf₂ hg₁ h₁ h₂)).2
+    (Subsingleton.elim _ _)
+
+/-- The connecting map of the snake lemma is surjective when the middle vertical map is
+surjective. -/
+theorem Function.Exact.snakeδ_surjective (hf : Exact f₁ f₂) (hg : Exact g₁ g₂)
+    (hf₂ : Surjective f₂) (hg₁ : Injective g₁)
+    (h₁ : g₁ ∘ₗ i₁ = i₂ ∘ₗ f₁) (h₂ : g₂ ∘ₗ i₂ = i₃ ∘ₗ f₂) (hi₂ : Surjective i₂) :
+    Surjective (hf.snakeδ hg hf₂ hg₁ h₁ h₂) := by
+  have : Subsingleton (N₂ ⧸ range i₂) := Submodule.Quotient.subsingleton_iff.2 (range_eq_top.2 hi₂)
+  exact (surjective_iff_eq_zero_of_exact (hf.snakeδ_mapQ_range hg hf₂ hg₁ h₁ h₂)).2
+    (Subsingleton.elim _ _)
+
 /-- **The connecting map of a direct sum vanishes.** For the split rows
 `0 → M₁ → M₁ × M₃ → M₃ → 0` and `0 → N₁ → N₁ × N₃ → N₃ → 0` and the vertical maps `j₁`,
 `j₁.prodMap j₃` and `j₃`, the connecting map `ker j₃ → coker j₁` is zero: `x ∈ ker j₃` lifts to
@@ -180,6 +222,42 @@ theorem LinearMap.snakeδ_prodMap_eq_zero (j₁ : M₁ →ₗ[R] N₁) (j₃ : M
   simp
 
 end CommRing
+
+namespace Submodule
+variable {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
+  {p : Submodule R V} {q : Submodule R W} {f : V →ₗ[R] W}
+
+/-- **The connecting map of a map of pairs.** A linear map `f : V → W` carrying `p` into `q` gives a
+map from `0 → p → V → V ⧸ p → 0` to `0 → q → W → W ⧸ q → 0`. Its connecting map
+`ker (V ⧸ p → W ⧸ q) → q ⧸ f(p)` sends the class of `x` to the class of `f x`. -/
+noncomputable def mapQConnecting (h : p ≤ q.comap f) :
+    ker (p.mapQ q f h) →ₗ[R] q ⧸ range (f.restrict h) :=
+  (exact_subtype_mkQ p).snakeδ (exact_subtype_mkQ q) p.mkQ_surjective q.injective_subtype
+    (subtype_comp_restrict h) (mapQ_mkQ p q f).symm
+
+/-- The connecting map sends the class of `x`, which has `f x ∈ q`, to the class of `f x`. -/
+@[simp]
+theorem mapQConnecting_mk (h : p ≤ q.comap f) {x : V}
+    (hx : Quotient.mk x ∈ ker (p.mapQ q f h)) :
+    mapQConnecting h ⟨Quotient.mk x, hx⟩ =
+      Quotient.mk ⟨f x, by rwa [mem_ker, mapQ_apply, Quotient.mk_eq_zero] at hx⟩ :=
+  Exact.snakeδ_apply _ _ _ _ _ _ _ x rfl _ rfl
+
+/-- The kernel of the connecting map consists of the classes of the elements of `ker f`. -/
+theorem exact_restrict_mkQ_mapQConnecting (h : p ≤ q.comap f) :
+    Exact (p.mkQ.restrict (p := ker f) (q := ker (p.mapQ q f h)) fun x hx ↦ by
+      rw [mem_ker, mkQ_apply, mapQ_apply, mem_ker.mp hx, Quotient.mk_zero]) (mapQConnecting h) :=
+  Exact.restrict_ker_snakeδ (exact_subtype_mkQ p) (exact_subtype_mkQ q) p.mkQ_surjective
+    q.injective_subtype (subtype_comp_restrict h) (mapQ_mkQ p q f).symm
+
+/-- The image of the connecting map consists of the classes of the elements of `q ⊓ range f`. -/
+theorem exact_mapQConnecting_mapQ_subtype (h : p ≤ q.comap f) :
+    Exact (mapQConnecting h) ((range (f.restrict h)).mapQ (range f) q.subtype
+      (range_le_comap_range_of_comp_eq (subtype_comp_restrict h))) :=
+  Exact.snakeδ_mapQ_range (exact_subtype_mkQ p) (exact_subtype_mkQ q) p.mkQ_surjective
+    q.injective_subtype (subtype_comp_restrict h) (mapQ_mkQ p q f).symm
+
+end Submodule
 
 namespace LinearMap
 

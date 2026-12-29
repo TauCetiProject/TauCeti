@@ -8,10 +8,9 @@ module
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Frame
-import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Truncation
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Frame
-import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.UnitaryFrame
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.UnitaryFrame.Matching
 import TauCeti.Topology.VectorBundle.Pullback.Hom
 import TauCeti.Topology.VectorBundle.Complex.ThricePuncturedSphere
 
@@ -47,7 +46,8 @@ linearized Floer equation on `S`.
   (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_contMDiff_unitary_frame_eqOn_of_frame`).
 * **The output end.** There the result is `ψ_∞ z ∘ k(s, t)` for a `Cⁿ` family `k` of unitary
   automorphisms. Replacing the height `s` by a smooth function of `s` which is the identity at first
-  and constant from some height on makes `k` independent of `s` far out.
+  and constant from some height on makes `k` independent of `s` far out
+  (`TauCeti.SmoothTwoForm.exists_contMDiffOn_unitary_frame_eq_comp`).
 
 ## Main results
 
@@ -334,60 +334,6 @@ private theorem exists_contMDiffOn_unitary_frame_eq_input
 
 /-! ### Matching a frame on one end up to a loop -/
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ F] in
-/-- A `Cⁿ` frame over an open set of the plane is `Cⁿ` at each of its points. -/
-private theorem contMDiffAt_frame_of_isOpen {φ : ∀ z, F ≃L[ℝ] TangentSpace I (u z)}
-    {V : Set (ℝ × ℝ)} (hV : IsOpen V)
-    (hφ : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, F)) I.tangent n
-      (fun p : (ℝ × ℝ) × F ↦ (⟨u p.1, φ p.1 p.2⟩ : TangentBundle I M)) (V ×ˢ univ))
-    {z : ℝ × ℝ} (hz : z ∈ V) (v : F) : ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, F)) I.tangent n
-      (fun p : (ℝ × ℝ) × F ↦ (⟨u p.1, φ p.1 p.2⟩ : TangentBundle I M)) (z, v) :=
-  hφ.contMDiffAt ((hV.prod isOpen_univ).mem_nhds ⟨hz, mem_univ v⟩)
-
-omit [FiniteDimensional ℝ E] in
-/-- **Smoothness of a frame glued along an end.** A frame `χ` along `u : S → M` which agrees with a
-`Cⁿ` frame `χ₁` below the height `c` of the end `q`, and with `ψ z ∘ κ(s, t)` beyond a height
-`b < c`, for a `Cⁿ` frame `ψ` and a `Cⁿ` family `κ` on the cylinder of period one in `t`, is
-`Cⁿ`. -/
-private theorem contMDiffOn_of_eq_of_eq_comp (q : Puncture) (hT : 0 ≤ T) {b c : ℝ} (hTb : T < b)
-    (hbc : b < c) {χ χ₁ ψ : ∀ z, F ≃L[ℝ] TangentSpace I (u z)}
-    (hχ₁ : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, F)) I.tangent n
-      (fun p : (ℝ × ℝ) × F ↦ (⟨u p.1, χ₁ p.1 p.2⟩ : TangentBundle I M))
-      (thricePuncturedSphereReal ×ˢ univ))
-    (hψ : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, F)) I.tangent n
-      (fun p : (ℝ × ℝ) × F ↦ (⟨u p.1, ψ p.1 p.2⟩ : TangentBundle I M))
-      (endRegion q T ×ˢ univ))
-    {κ : ℝ × ℝ → F ≃ₗᵢ[ℂ] F} (hκ : ∀ v, ContDiff ℝ n fun ζ ↦ κ ζ v)
-    (hκ1 : ∀ ζ, κ (ζ + (0, 1)) = κ ζ)
-    (hχχ₁ : ∀ z, (positiveEndCoord q z).1 < c → χ z = χ₁ z)
-    (hχψ : ∀ z, b < (positiveEndCoord q z).1 → ∀ v, χ z v = ψ z (κ (positiveEndCoord q z) v)) :
-    ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, F)) I.tangent n
-      (fun p : (ℝ × ℝ) × F ↦ (⟨u p.1, χ p.1 p.2⟩ : TangentBundle I M))
-      (thricePuncturedSphereReal ×ˢ univ) := by
-  rintro ⟨z, v⟩ ⟨hz, -⟩
-  refine ContMDiffAt.contMDiffWithinAt ?_
-  rcases lt_or_ge (positiveEndCoord q z).1 c with hzc | hzc
-  · refine (contMDiffAt_frame_of_isOpen isOpen_thricePuncturedSphereReal hχ₁ hz
-      v).congr_of_eventuallyEq ?_
-    filter_upwards [continuousAt_fst.eventually
-      ((contDiffAt_fst_positiveEndCoord_of_mem q (n := 0) hz).continuousAt.eventually
-        (gt_mem_nhds hzc))] with y hy
-    rw [hχχ₁ _ hy]
-  · have hzb : b < (positiveEndCoord q z).1 := hbc.trans_le hzc
-    let K (ζ : ℝ × ℝ) : F →L[ℝ] F := (κ ζ).toContinuousLinearEquiv.restrictScalars' ℝ
-    have hK : ContDiff ℝ n K := contDiff_clm_apply_iff.2 fun v ↦ by simpa [K] using hκ v
-    have hKz : ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, F)) 𝓘(ℝ, F) n
-        (fun y : (ℝ × ℝ) × F ↦ K (positiveEndCoord q y.1) y.2) (z, v) :=
-      ((contDiffAt_comp_positiveEndCoord q hK (fun ζ ↦ by simp only [K, hκ1])
-        (Puncture.ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q)).contMDiffAt.comp
-          (z, v) contMDiffAt_fst).clm_apply contMDiffAt_snd
-    refine ((contMDiffAt_frame_of_isOpen (isOpen_endRegion q T) hψ
-      (mem_endRegion_of_lt_fst_positiveEndCoord hT (hTb.trans hzb)) _).comp (z, v)
-        (contMDiffAt_fst.prodMk hKz)).congr_of_eventuallyEq ?_
-    filter_upwards [continuousAt_fst.eventually ((isOpen_endRegion q b).mem_nhds
-      (mem_endRegion_of_lt_fst_positiveEndCoord (hT.trans hTb.le) hzb))] with y hy
-    simp [hχψ _ (mem_endRegion.1 hy).2, K]
-
 omit [FiniteDimensional ℝ E] in
 /-- **Matching a unitary frame on one end up to a loop.** Let `χ₁` be a `Cⁿ` unitary frame along
 `u : S → M`, and `ψ` a `Cⁿ` unitary frame beyond the height `T ≥ 0` of the end `q`. Then, for every
@@ -418,56 +364,52 @@ private theorem exists_contMDiffOn_unitary_frame_eq_comp_loop (q : Puncture)
       (∀ z, (positiveEndCoord q z).1 ≤ T → χ z = χ₁ z) ∧
       (∀ v, ContDiff ℝ n fun t ↦ g t v) ∧ Function.Periodic g 1 ∧
       ∀ z, T' ≤ (positiveEndCoord q z).1 → ∀ v, χ z v = ψ z (g (positiveEndCoord q z).2 v) := by
-  classical
-  have hS {z : ℝ × ℝ} (hz : z ∈ endRegion q T) : z ∈ thricePuncturedSphereReal :=
-    mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord (hT.trans_lt (mem_endRegion.1 hz).2)
-  obtain ⟨k, hk, hkn⟩ := SmoothTwoForm.exists_contMDiffAt_unitary_frame_change
-    (isOpen_endRegion q T) (hχ₁.mono (prod_mono_left fun _ hz ↦ hS hz)) (fun z hz ↦ hχ₁J z (hS hz))
-    (fun z hz ↦ hχ₁σ z (hS hz)) hψ (fun z hz ↦ hψJ z (mem_endRegion.1 hz).2)
-    fun z hz ↦ hψσ z (mem_endRegion.1 hz).2
-  -- Read `k` on the cylinder at the clamped height `p s`, so that it is constant in `s ≥ T'`.
+  -- The retraction `r` of the end moves the heights beyond `T'` to `T'` and fixes those below `c`.
   obtain ⟨b, hTb, hbT'⟩ := exists_between hTT'
   obtain ⟨c, hbc, hcT'⟩ := exists_between hbT'
-  obtain ⟨T₀, hT₀, hT₀b⟩ := exists_between hTb
-  obtain ⟨p, hp, hpm, hp₀, hpT', hpid⟩ := exists_contDiff_monotone_truncation hT₀b hbc.le hcT'
-  have hpT (s : ℝ) : T < p s :=
-    hT₀.trans_le ((hp₀ _ (min_le_right s T₀)).ge.trans (hpm (min_le_left s T₀)))
-  let κ (ζ : ℝ × ℝ) : F ≃ₗᵢ[ℂ] F := k (positiveEndChart q (p ζ.1, ζ.2))
-  have hκ (v : F) : ContDiff ℝ n fun ζ ↦ κ ζ v := contDiff_iff_contDiffAt.2 fun ζ ↦
-    (contMDiffAt_iff_contDiffAt.1 (hkn (positiveEndChart q (p ζ.1, ζ.2))
-      (positiveEndChart_mem_endRegion q (hpT ζ.1)) v)).comp (g := fun z ↦ k z v) ζ
-        ((contDiff_positiveEndChart q n).comp
-          (((hp.of_le (mod_cast le_top)).comp contDiff_fst).prodMk contDiff_snd)).contDiffAt
-  have hκ1 (ζ : ℝ × ℝ) : κ (ζ + (0, 1)) = κ ζ := by simp [κ, positiveEndChart_add_one]
-  let χ (z : ℝ × ℝ) : F ≃L[ℝ] TangentSpace I (u z) :=
-    if (positiveEndCoord q z).1 ≤ c then χ₁ z
-    else ((κ (positiveEndCoord q z)).toContinuousLinearEquiv.restrictScalars' ℝ).trans (ψ z)
-  have hχ₀ {z : ℝ × ℝ} (hz : (positiveEndCoord q z).1 ≤ c) : χ z = χ₁ z := ite_eq_left hz
-  have hχ {z : ℝ × ℝ} (hz : b ≤ (positiveEndCoord q z).1) (v : F) :
-      χ z v = ψ z (κ (positiveEndCoord q z) v) := by
-    by_cases hzc : (positiveEndCoord q z).1 ≤ c
-    · have hκz : κ (positiveEndCoord q z) = k z := by
-        simp only [κ, hpid _ ⟨hz, hzc⟩]
-        exact congrArg k (positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord
-          (hT.trans_lt (hTb.trans_le hz)))
-      rw [hχ₀ hzc, hκz, ← hk z (mem_endRegion_of_lt_fst_positiveEndCoord hT (hTb.trans_le hz))]
-    · simp [χ, hzc]
-  refine ⟨χ, fun t ↦ κ (T', t), ?_, fun z hz v ↦ ?_, fun z hz v w ↦ ?_,
-    fun z hz ↦ hχ₀ (hz.trans (hTb.trans hbc).le),
-    fun v ↦ (hκ v).comp (contDiff_const.prodMk contDiff_id),
-    fun t ↦ by simpa using hκ1 (T', t), fun z hz v ↦ ?_⟩
-  · exact contMDiffOn_of_eq_of_eq_comp q hT hTb hbc hχ₁ hψ hκ hκ1 (fun z hz ↦ hχ₀ hz.le)
-      fun z hz ↦ hχ hz.le
-  · by_cases hzc : (positiveEndCoord q z).1 ≤ c
-    · rw [hχ₀ hzc, hχ₁J z hz]
-    · have hzb := hbc.le.trans (not_le.1 hzc).le
-      rw [hχ hzb, hχ hzb, map_smul, hψJ z (hTb.trans_le hzb)]
-  · by_cases hzc : (positiveEndCoord q z).1 ≤ c
-    · rw [hχ₀ hzc, hχ₁σ z hz]
-    · have hzb := hbc.le.trans (not_le.1 hzc).le
-      rw [hχ hzb, hχ hzb, hψσ z (hTb.trans_le hzb), LinearIsometryEquiv.inner_map_map]
-  · rw [hχ (hbc.le.trans (hcT'.le.trans hz))]
-    simp only [κ, hpT' _ hz, hpT' T' le_rfl]
+  obtain ⟨p, hp, hpm, -, hpT', hpid⟩ := exists_contDiff_monotone_truncation hTb hbc.le hcT'
+  let r (z : ℝ × ℝ) : ℝ × ℝ :=
+    positiveEndChart q (p (positiveEndCoord q z).1, (positiveEndCoord q z).2)
+  have hb₀ : 0 < b := hT.trans_lt hTb
+  have hV {z : ℝ × ℝ} (hz : z ∈ endRegion q b) : z ∈ endRegion q T ∧ T < (positiveEndCoord q z).1 :=
+    ⟨mem_endRegion.2 ⟨(mem_endRegion.1 hz).1, hTb.trans (mem_endRegion.1 hz).2⟩,
+      hTb.trans (mem_endRegion.1 hz).2⟩
+  have hr : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) n r (endRegion q b) := fun z hz ↦
+    (contDiffAt_comp_positiveEndCoord q
+      (F := fun ζ ↦ positiveEndChart q (p ζ.1, ζ.2)) ((contDiff_positiveEndChart q n).comp
+        (((hp.of_le (mod_cast le_top)).comp contDiff_fst).prodMk contDiff_snd))
+      (fun ζ ↦ by simp [positiveEndChart_add_one]) (mem_endRegion.1 hz).1).contMDiffAt
+        |>.contMDiffWithinAt
+  have hrb : MapsTo r (endRegion q b) (endRegion q b) := fun z hz ↦ by
+    refine positiveEndChart_mem_endRegion q ?_
+    rcases le_total (positiveEndCoord q z).1 c with h | h
+    · exact (hpid _ ⟨(mem_endRegion.1 hz).2.le, h⟩).symm ▸ (mem_endRegion.1 hz).2
+    · exact hbc.trans_le ((hpid c ⟨hbc.le, le_rfl⟩).ge.trans (hpm h))
+  have hopen : IsOpen (thricePuncturedSphereReal \ {z | c ≤ (positiveEndCoord q z).1}) := by
+    refine isOpen_iff_mem_nhds.2 fun z hz ↦ ?_
+    filter_upwards [isOpen_thricePuncturedSphereReal.mem_nhds hz.1,
+      (contDiffAt_fst_positiveEndCoord_of_mem q (n := 0) hz.1).continuousAt.eventually_lt
+        continuousAt_const (not_le.1 hz.2)] with y hy hyc
+    exact ⟨hy, not_le.2 hyc⟩
+  obtain ⟨χ, k, hχ, hχJ, hχσ, -, hkn, hχχ₁, hχψ⟩ :=
+    SmoothTwoForm.exists_contMDiffOn_unitary_frame_eq_comp (isOpen_endRegion q b)
+      (fun z hz ↦ mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord
+        (hb₀.trans (mem_endRegion.1 hz).2))
+      (fun z hz ↦ mem_endRegion_of_lt_fst_positiveEndCoord hb₀.le (hbc.trans_le hz)) hopen
+      hχ₁ hχ₁J hχ₁σ (hψ.mono (prod_mono_left fun z hz ↦ (hV hz).1))
+      (fun z hz ↦ hψJ z (hV hz).2) (fun z hz ↦ hψσ z (hV hz).2) hr hrb fun z hz ↦ by
+        have hzb := (mem_endRegion.1 hz.1).2
+        simp only [r, hpid _ ⟨hzb.le, (not_le.1 hz.2).le⟩]
+        exact positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord (hb₀.trans hzb)
+  refine ⟨χ, fun t ↦ k (positiveEndChart q (T', t)), hχ, hχJ, hχσ,
+    fun z hz ↦ hχχ₁ z (not_le.2 (hz.trans_lt (hTb.trans hbc))), fun v ↦ ?_,
+    fun t ↦ by simp only [positiveEndChart_add_one], fun z hz v ↦ ?_⟩
+  · exact contDiff_iff_contDiffAt.2 fun t ↦
+      (hkn _ (positiveEndChart_mem_endRegion q hbT') v).contDiffAt.comp
+        (g := fun z ↦ k z v) (f := fun t ↦ positiveEndChart q (T', t)) t
+          ((contDiff_positiveEndChart q n).comp (contDiff_const.prodMk contDiff_id)).contDiffAt
+  · rw [hχψ z (mem_endRegion_of_lt_fst_positiveEndCoord hb₀.le (hbT'.trans_le hz))]
+    simp only [r, hpT' _ hz]
 
 /-! ### Unitary frames with prescribed ends -/
 

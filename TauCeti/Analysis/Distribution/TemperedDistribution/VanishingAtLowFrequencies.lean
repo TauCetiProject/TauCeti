@@ -45,7 +45,9 @@ truncations are all equal to itself, does not lie in `𝓢'_h`.
 * `TemperedDistribution.eq_zero_of_mem_vanishingAtLowFrequencies`: an element of `𝓢'_h` with
   spectrum at the origin is zero.
 * `TemperedDistribution.eq_of_forall_homogeneousLittlewoodPaleyBlock_eq`: two elements of `𝓢'_h`
-  with the same homogeneous blocks are equal.
+  with the same homogeneous blocks are equal, and
+  `TemperedDistribution.eq_of_forall_fourierMultiplierCLM_eq`: so are two elements with the same
+  Fourier multipliers `𝓕⁻ (σ • 𝓕 ·)` for all test functions `σ` supported away from the origin.
 * `TemperedDistribution.mem_vanishingAtLowFrequencies_of_isVanishingOn_ball`: a distribution whose
   Fourier transform vanishes near the origin lies in `𝓢'_h`; so do the blocks `Pⱼ u`
   (`TemperedDistribution.homogeneousLittlewoodPaleyBlock_mem_vanishingAtLowFrequencies`).
@@ -173,6 +175,19 @@ theorem eq_of_forall_homogeneousLittlewoodPaleyBlock_eq {u v : 𝓢'(E, F)}
   have hu' := (mem_vanishingAtLowFrequencies_iff_tendsto_sum φ).1 hu
   simp only [h] at hu'
   exact tendsto_nhds_unique hu' ((mem_vanishingAtLowFrequencies_iff_tendsto_sum φ).1 hv)
+
+open scoped ContDiff in
+/-- **Elements of `𝓢'_h` are determined off the origin.** Two elements `u`, `v` of `𝓢'_h` are equal
+as soon as `𝓕⁻ (σ • 𝓕 u) = 𝓕⁻ (σ • 𝓕 v)` for every test function `σ` supported away from the
+origin: the symbols of the homogeneous blocks are such functions. -/
+theorem eq_of_forall_fourierMultiplierCLM_eq {u v : 𝓢'(E, F)}
+    (hu : u ∈ vanishingAtLowFrequencies F φ) (hv : v ∈ vanishingAtLowFrequencies F φ)
+    (h : ∀ σ : E → ℂ, ContDiff ℝ ∞ σ → HasCompactSupport σ → 0 ∉ tsupport σ →
+      fourierMultiplierCLM F σ u = fourierMultiplierCLM F σ v) : u = v :=
+  eq_of_forall_homogeneousLittlewoodPaleyBlock_eq φ hu hv fun j ↦ by
+    simpa only [homogeneousLittlewoodPaleyBlock_apply] using
+      h _ (φ.contDiff_ofReal_littlewoodPaley j) (φ.hasCompactSupport_ofReal_littlewoodPaley j)
+        (φ.zero_notMem_tsupport_ofReal_littlewoodPaley j)
 
 /-- **Sums of blocks lie in `𝓢'_h`.** If the two-sided partial sums `∑_{a < j ≤ b} Pⱼ u` converge
 to `v`, then `v ∈ 𝓢'_h`: `v` has the same blocks as `u`, so it is the sum of its own blocks. -/

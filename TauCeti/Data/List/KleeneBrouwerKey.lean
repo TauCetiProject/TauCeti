@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.List.Lex
 public import Mathlib.Order.WellFoundedSet
 public import Mathlib.Order.WithBot
+import TauCeti.Order.WellFounded.ListLex
 
 /-!
 # The Kleene–Brouwer sort key of a list
@@ -90,30 +91,17 @@ theorem wellFoundedOn_kbKey_of_forall_eq_cons {S : Set (List α)} {H : Set α}
     (hT : ∀ a ∈ H, (T a).WellFoundedOn fun l l' => kbKey l < kbKey l')
     (hS : ∀ l ∈ S, ∃ a ∈ H, ∃ t ∈ T a, l = a :: t) :
     S.WellFoundedOn fun l l' => kbKey l < kbKey l' := by
-  -- The pairs `(a, t)` with `a ∈ H` and `t ∈ T a` are well-founded for the lexicographic order
-  -- of pairs, and on lists with a first entry the order of sort keys is that order.
-  let P : Set (α × List α) := {p | p.1 ∈ H ∧ p.2 ∈ T p.1}
-  have hP : P.WellFoundedOn (Function.onFun (Prod.Lex (· < ·) fun l l' => kbKey l < kbKey l')
-      fun p => (p.1, p.2)) := by
-    refine Set.WellFoundedOn.prod_lex_of_wellFoundedOn_fiber (f := Prod.fst) (g := Prod.snd)
-      (Set.wellFoundedOn_image.mp (hH.mono ?_)) fun a => ?_
-    · rintro _ ⟨p, hp, rfl⟩
-      exact hp.1
-    · by_cases ha : a ∈ H
-      · refine Set.wellFoundedOn_image.mp ((hT a ha).subset ?_)
-        rintro _ ⟨p, ⟨hp, hpa⟩, rfl⟩
-        rw [Set.mem_preimage, Set.mem_singleton_iff] at hpa
-        exact hpa ▸ hp.2
-      · refine (Set.wellFoundedOn_empty _).subset fun p ⟨hp, hpa⟩ => ha ?_
-        rw [Set.mem_preimage, Set.mem_singleton_iff] at hpa
-        exact hpa ▸ hp.1
-  have hcons : ((fun p : α × List α => p.1 :: p.2) '' P).WellFoundedOn
-      fun l l' => kbKey l < kbKey l' := by
-    refine Set.wellFoundedOn_image.mpr (hP.mono' fun p _ q _ hpq => ?_)
-    simp only [Function.onFun, Prod.lex_iff] at hpq ⊢
-    exact kbKey_cons_lt_kbKey_cons_iff.mp hpq
-  refine hcons.subset fun l hl => ?_
-  obtain ⟨a, ha, t, ht, rfl⟩ := hS l hl
-  exact ⟨(a, t), ⟨ha, ht⟩, rfl⟩
+  -- The sort keys of `S` are `↑a :: kbKey t` with `↑a` in the image of `H` and `kbKey t` in the
+  -- image of `T a`, so they are well-founded for the lexicographic order.
+  refine Set.wellFoundedOn_image.mp (isWF_of_forall_eq_nil_or_cons
+    (H := (↑) '' H) (T := fun b => ⋃ a ∈ {a : α | (a : WithTop α) = b}, kbKey '' T a)
+    (hH.isPWO.image_of_monotone WithTop.coe_mono).isWF ?_ ?_)
+  · rintro _ ⟨a, ha, rfl⟩
+    refine (Set.wellFoundedOn_image.mpr (hT a ha)).subset fun k hk => ?_
+    obtain ⟨a', ha', hk⟩ := Set.mem_iUnion₂.mp hk
+    exact WithTop.coe_inj.mp ha' ▸ hk
+  · rintro _ ⟨l, hl, rfl⟩
+    obtain ⟨a, ha, t, ht, rfl⟩ := hS l hl
+    exact Or.inr ⟨a, ⟨a, ha, rfl⟩, kbKey t, Set.mem_biUnion rfl ⟨t, ht, rfl⟩, rfl⟩
 
 end List

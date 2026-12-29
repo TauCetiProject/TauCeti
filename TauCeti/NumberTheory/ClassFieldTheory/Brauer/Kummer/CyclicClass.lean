@@ -8,7 +8,7 @@ module
 public import TauCeti.FieldTheory.GaloisCohomology.Cyclic
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.Basic
 import TauCeti.Algebra.Algebra.Equiv
-import TauCeti.Algebra.CrossedProduct.Cyclic
+import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
 import TauCeti.Algebra.Group.Pow
 import TauCeti.FieldTheory.AlgHom
 import TauCeti.FieldTheory.Galois.Basic

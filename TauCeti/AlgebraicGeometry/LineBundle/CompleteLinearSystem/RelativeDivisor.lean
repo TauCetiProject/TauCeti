@@ -32,7 +32,7 @@ fixed degree divisor functor there.
 
 * S. L. Kleiman, *The Picard scheme*, Theorem 3.13 and Exercise 3.14.
 * The Stacks Project, [Projective bundles](https://stacks.math.columbia.edu/tag/01OA)
-  and [Degrees on curves, Lemma 33.44.9](https://stacks.math.columbia.edu/tag/0AYY).
+  and [Degrees on curves, Lemma 33.44.10](https://stacks.math.columbia.edu/tag/0AYY).
 -/
 
 public noncomputable section
