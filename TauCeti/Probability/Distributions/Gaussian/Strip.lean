@@ -16,6 +16,8 @@ import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 A centered strip of half-width `w ≥ 0` has standard Gaussian measure `2 Φ(w) - 1`.
 Its Gaussian outer Minkowski content is twice the standard normal density at `w`.
+For a nonzero functional `f`, the dilate by `t ≥ 0` of the strip `|f x| ≤ 1` has the measure of
+a centered strip of half-width `t / ‖f‖`.
 Every nonempty proper symmetric convex set admits an enclosing strip whose half-width
 is its distance from zero to the complement. Consequently its Gaussian measure is at most
 `2 Φ(w) - 1` at that radius. In particular a proper symmetric convex set with at least the mass of
@@ -34,7 +36,7 @@ interior, and need not be closed.
 public section
 
 open Set Metric MeasureTheory ProbabilityTheory
-open scoped RealInnerProductSpace
+open scoped Pointwise RealInnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
@@ -51,6 +53,35 @@ theorem measureReal_stdGaussian_setOf_abs_inner_le {ν : E} (hν : ‖ν‖ = 1)
     map_measureReal_apply (by fun_prop)
       (measurableSet_Iic.preimage continuous_abs.measurable)]
   simp only [← Iic_def, preimage_ofPred_eq]
+
+/-- Gaussian mass of a nonnegative dilate of the strip cut out by a nonzero functional.
+For positive `t` its half-width is `t / ‖f‖`. At zero the dilate has measure zero. -/
+theorem measureReal_stdGaussian_smul_setOf_abs_le {f : StrongDual ℝ E} (hf : f ≠ 0)
+    {t : ℝ} (ht : 0 ≤ t) :
+    (stdGaussian E).real (t • {x | |f x| ≤ 1}) =
+      2 * cdf (gaussianReal 0 1) (t / ‖f‖) - 1 := by
+  let v := (InnerProductSpace.toDual ℝ E).symm f
+  have hv : ‖v‖ = ‖f‖ := LinearIsometryEquiv.norm_map _ _
+  have hn := norm_pos_iff.mpr hf
+  have hu : ‖‖f‖⁻¹ • v‖ = 1 := by
+    rw [norm_smul, Real.norm_of_nonneg (by positivity), hv, inv_mul_cancel₀ hn.ne']
+  rw [← measureReal_stdGaussian_setOf_abs_inner_le hu (div_nonneg ht hn.le)]
+  rcases ht.eq_or_lt with rfl | ht
+  · have hz := measureReal_stdGaussian_setOf_abs_inner_le hu (le_refl (0 : ℝ))
+    rw [cdf_gaussianReal_self 0 one_ne_zero] at hz
+    norm_num only at hz
+    rw [zero_div, hz]
+    refine measureReal_mono_null ?_ hz
+    rintro _ ⟨x, _, rfl⟩
+    simp
+  congr 1
+  ext x
+  rw [mem_smul_set_iff_inv_smul_mem₀ ht.ne', mem_ofPred, mem_ofPred]
+  rw [map_smul, smul_eq_mul, abs_mul, abs_of_pos (inv_pos.mpr ht),
+    inv_mul_le_iff₀ ht, mul_one]
+  rw [real_inner_smul_right, real_inner_comm v,
+    InnerProductSpace.toDual_symm_apply, abs_mul, abs_of_pos (inv_pos.mpr hn),
+    inv_mul_eq_div, div_le_div_iff_of_pos_right hn]
 
 /-- The outer Gaussian Minkowski content of a strip of half-width `w` is twice the
 normal density at `w`, including the two-sided neighborhood of a hyperplane at `w = 0`. -/

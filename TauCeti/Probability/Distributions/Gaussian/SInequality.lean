@@ -37,41 +37,12 @@ strip comparison by matching at the smaller or the larger scale.
 public section
 
 open MeasureTheory ProbabilityTheory Set Metric
-open scoped Pointwise RealInnerProductSpace
+open scoped Pointwise
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {C : Set E} {D : Set ℝ}
 
 namespace TauCeti.Probability
-
-/-- Gaussian mass of a nonnegative dilate of the strip cut out by a nonzero functional.
-For positive `t` its half-width is `t / ‖f‖`. At zero the dilate has measure zero. -/
-theorem measureReal_stdGaussian_smul_setOf_abs_le {f : StrongDual ℝ E} (hf : f ≠ 0)
-    {t : ℝ} (ht : 0 ≤ t) :
-    (stdGaussian E).real (t • {x | |f x| ≤ 1}) =
-      2 * cdf (gaussianReal 0 1) (t / ‖f‖) - 1 := by
-  let v := (InnerProductSpace.toDual ℝ E).symm f
-  have hv : ‖v‖ = ‖f‖ := LinearIsometryEquiv.norm_map _ _
-  have hn := norm_pos_iff.mpr hf
-  have hu : ‖‖f‖⁻¹ • v‖ = 1 := by
-    rw [norm_smul, Real.norm_of_nonneg (by positivity), hv, inv_mul_cancel₀ hn.ne']
-  rw [← measureReal_stdGaussian_setOf_abs_inner_le hu (div_nonneg ht hn.le)]
-  rcases ht.eq_or_lt with rfl | ht
-  · have hz := measureReal_stdGaussian_setOf_abs_inner_le hu (le_refl (0 : ℝ))
-    rw [cdf_gaussianReal_self 0 one_ne_zero] at hz
-    norm_num only at hz
-    rw [zero_div, hz]
-    refine measureReal_mono_null ?_ hz
-    rintro _ ⟨x, _, rfl⟩
-    simp
-  congr 1
-  ext x
-  rw [mem_smul_set_iff_inv_smul_mem₀ ht.ne', mem_ofPred, mem_ofPred]
-  rw [map_smul, smul_eq_mul, abs_mul, abs_of_pos (inv_pos.mpr ht),
-    inv_mul_le_iff₀ ht, mul_one]
-  rw [real_inner_smul_right, real_inner_comm v,
-    InnerProductSpace.toDual_symm_apply, abs_mul, abs_of_pos (inv_pos.mpr hn),
-    inv_mul_eq_div, div_le_div_iff_of_pos_right hn]
 
 -- At a zero-mass dilate the mass function is at a minimum, so no test is needed.
 private theorem strip_deriv_iff_integral {r : ℝ} (hr : 0 < r) {a : ℝ}
@@ -172,12 +143,12 @@ private theorem mass_mem_Ioo_of_strip_match {s a r : ℝ} (hs : 0 < s) (ha : 0 <
   constructor
   · have hpos := strictMono_cdf_gaussianReal 0 one_ne_zero ha
     rw [cdf_gaussianReal_self 0 one_ne_zero] at hpos
-    have hz (u : ℝ) (hu : 0 < u) : (stdGaussian E).real (u • C) = 0 ↔ stdGaussian E C = 0 := by
-      rw [measureReal_eq_zero_iff, measure_eq_zero_iff_ae_notMem,
-        ← ae_add_smul_stdGaussian_iff 0 hu.ne', measure_eq_zero_iff_ae_notMem]
-      simp only [zero_add, smul_mem_smul_set_iff₀ hu.ne']
     refine lt_of_le_of_ne measureReal_nonneg fun h ↦ ?_
-    linarith [(hz s hs).2 ((hz r hr).1 h.symm)]
+    have hz : (stdGaussian E).real (s • C) = 0 := by
+      rw [measureReal_eq_zero_iff, stdGaussian_smul_eq_zero_iff hs.ne',
+        ← stdGaussian_smul_eq_zero_iff hr.ne', ← measureReal_eq_zero_iff]
+      exact h.symm
+    linarith
   · refine lt_of_le_of_ne measureReal_le_one fun h ↦ ?_
     rw [measureReal_def, ENNReal.toReal_eq_one_iff, stdGaussian_smul_eq_one_iff hr.ne'] at h
     rw [measureReal_def, (stdGaussian_smul_eq_one_iff hs.ne' C).2 h, ENNReal.toReal_one] at hsa

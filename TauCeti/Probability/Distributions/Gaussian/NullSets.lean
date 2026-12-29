@@ -54,6 +54,14 @@ theorem ae_add_smul_stdGaussian_iff (x : E) {σ : ℝ} (hσ : σ ≠ 0) {p : E �
     (inv_ne_zero hσ)).ae h
   simpa [smul_add, smul_smul, hσ] using h'
 
+/-- A nonzero dilation preserves Gaussian null sets in both directions. No measurability of
+the set is needed. -/
+@[simp] theorem stdGaussian_smul_eq_zero_iff {t : ℝ} (ht : t ≠ 0) (C : Set E) :
+    stdGaussian E (t • C) = 0 ↔ stdGaussian E C = 0 := by
+  rw [measure_eq_zero_iff_ae_notMem, ← ae_add_smul_stdGaussian_iff 0 ht,
+    measure_eq_zero_iff_ae_notMem]
+  simp only [zero_add, Set.smul_mem_smul_set_iff₀ ht]
+
 /-- A nonzero dilation preserves full Gaussian outer measure in both directions.
 For a nonmeasurable set, having full outer measure need not mean being conull. -/
 @[simp] theorem stdGaussian_smul_eq_one_iff {t : ℝ} (ht : t ≠ 0) (C : Set E) :
