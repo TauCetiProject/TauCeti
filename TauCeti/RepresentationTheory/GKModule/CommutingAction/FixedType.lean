@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Bas
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Multiplicity
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 import TauCeti.RepresentationTheory.GKModule.InfinitesimalCharacter
-import TauCeti.RingTheory.Finiteness.Cofinite
 
 /-!
 # Finite multiplicities from fixed-type finiteness
@@ -254,21 +253,23 @@ theorem IsAdmissible.finiteDimensional_fixedTypeHom (hA : A.IsAdmissible)
     (σ : Representation k K S) [σ.IsIrreducible] (J : OpenSubgroup G)
     (hJ : IsCompact (J : Set G)) (I : Ideal Z) :
     FiniteDimensional k (A.fixedTypeHom σ J.toSubgroup I) := by
-  have := (hA.hasFiniteMultiplicities_invariants J hJ).finiteDimensional σ
-  let r : A.fixedTypeHom σ J.toSubgroup I →ₗ[k]
-      IntertwiningMap σ (M.submodule (A.invariants J.toSubgroup)).ρ :=
-    { toFun f := (f.val.toLinearMap.codRestrict
-        (A.invariants J.toSubgroup).toLieSubmodule.toSubmodule
-          fun s ↦ (mem_fixedTypeHom.1 f.property s).1).intertwiningMap_of_isIntertwiningMap _ _
-            fun a s ↦ Subtype.ext <| by
-              rw [GKModule.submodule_ρ_apply_coe, LinearMap.codRestrict_apply,
-                LinearMap.codRestrict_apply, IntertwiningMap.toLinearMap_apply,
-                IntertwiningMap.toLinearMap_apply, IntertwiningMap.isIntertwining]
+  -- The `J`-fixed vectors, as a subrepresentation of `M`.
+  let ι := (A.invariants J.toSubgroup).incl.toIntertwiningMap
+  have hι : Function.Injective ι := by
+    rw [Hom.coe_toIntertwiningMap]
+    exact (A.invariants J.toSubgroup).incl_injective
+  let e := ι.equivOfRange hι ι.range_toSubmodule.symm
+  have := ((hA.hasFiniteMultiplicities_invariants J hJ).of_injective e.symm.toIntertwiningMap
+    e.symm.injective).finiteDimensional σ
+  let r : A.fixedTypeHom σ J.toSubgroup I →ₗ[k] IntertwiningMap σ ι.range.toRepresentation :=
+    { toFun f := f.val.codRestrict ι.range fun s ↦ (IntertwiningMap.mem_range _ _ ι _).2
+        ⟨⟨f.val s, (mem_fixedTypeHom.1 f.property s).1⟩, by
+          rw [Hom.coe_toIntertwiningMap, GKSubmodule.coe_incl]⟩
       map_add' f f' := by ext s; simp
       map_smul' c f := by ext s; simp }
   have hr (f : A.fixedTypeHom σ J.toSubgroup I) (s : S) :
-      (r f s : V) = (f : IntertwiningMap σ M.ρ) s := by
-    simp [r]
+      (r f s : V) = (f : IntertwiningMap σ M.ρ) s :=
+    IntertwiningMap.codRestrict_apply_coe _ _ _ s
   refine Module.Finite.of_injective r fun f f' h ↦ Subtype.ext <| DFunLike.ext _ _ fun s ↦ ?_
   rw [← hr, ← hr, h]
 
@@ -327,19 +328,18 @@ theorem IsIrreducible.finiteDimensional_quotient_ker_centralAction [Nonarchimede
   have := hU.nontrivial
   obtain ⟨u, hu⟩ := exists_ne (0 : U.toSubmodule)
   have := hadm.finiteDimensional_fixedTypeHom U.toRepresentation J hJ ⊥
-  -- A central element composes with the inclusion of the type `U`, and vanishes if this does.
-  let t := (centralActionComp hZ U.subtype).codRestrict
-    (B.fixedTypeHom U.toRepresentation J.toSubgroup ⊥) fun z ↦ mem_fixedTypeHom.2 fun v ↦ by
-      rw [centralActionComp_apply]
-      refine ⟨B.mem_invariants.2 fun g ↦ ?_, fun y hy ↦ ?_⟩
-      · rw [B.map_centralAction, B.mem_invariants.1 (mem_fixedTypeHom.1 hj v).1 g]
-      · rw [Ideal.mem_bot.1 hy, map_zero, LinearMap.zero_apply]
-  refine (Submodule.cofg_restrictScalars_iff_finite_quotient k _).1
-    (Submodule.CoFG.of_le (S := t.ker) (fun z hz ↦ ?_) (Submodule.CoFG.ker t))
-  rw [LinearMap.ker_codRestrict, LinearMap.mem_ker] at hz
-  refine hB.centralAction_eq_zero (hZ · z) (Subtype.coe_ne_coe.2 hu) ?_
-  have h := DFunLike.congr_fun hz u
-  rwa [centralActionComp_apply, Subrepresentation.coe_subtype] at h
+  -- Composing the inclusion of the type `U` with a central element keeps the level `J`.
+  have hle : (centralActionComp hZ U.subtype).range ≤
+      B.fixedTypeHom U.toRepresentation J.toSubgroup ⊥ := by
+    rintro _ ⟨z, rfl⟩
+    refine mem_fixedTypeHom.2 fun v ↦ ?_
+    rw [centralActionComp_apply]
+    refine ⟨B.mem_invariants.2 fun g ↦ ?_, fun y hy ↦ ?_⟩
+    · rw [B.map_centralAction, B.mem_invariants.1 (mem_fixedTypeHom.1 hj v).1 g]
+    · rw [Ideal.mem_bot.1 hy, map_zero, LinearMap.zero_apply]
+  have := Submodule.finiteDimensional_of_le hle
+  exact finiteDimensional_quotient_ker_centralAction_of_finiteDimensional_range hZ U.subtype
+    fun z hz ↦ hB.centralAction_eq_zero (hZ · z) (Subtype.coe_ne_coe.2 hu) (by simpa using hz u)
 
 /-- **Finite multiplicity from fixed-type finiteness.** Let `G` be nonarchimedean and locally
 compact, and let `A` have finite fixed types. An irreducible smooth action on which the centre of

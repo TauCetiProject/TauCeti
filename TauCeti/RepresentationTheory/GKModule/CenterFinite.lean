@@ -8,7 +8,6 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Decomposition
 public import TauCeti.RepresentationTheory.GKModule.InfinitesimalCharacter
-import TauCeti.RingTheory.Finiteness.Cofinite
 import TauCeti.RingTheory.Spectrum.Prime.Point
 import TauCeti.RepresentationTheory.Admissible.Quotient
 
@@ -75,11 +74,9 @@ theorem finiteDimensional_quotient_ker_centralAction (hM : M.IsHarishChandraModu
   obtain ⟨W, hW, hsW⟩ := exists_finiteDimensional_subrepresentation_of_finset s
     fun v _ ↦ M.isGFinite v
   have := hM.hasFiniteMultiplicities.finiteDimensional_of_finiteDimensional W.toRepresentation
-  refine (Submodule.cofg_restrictScalars_iff_finite_quotient k _).1 <|
-    Submodule.CoFG.of_le (fun z hz ↦ ?_) (Submodule.CoFG.ker (centralActionComp hZ W.subtype))
-  refine centralAction_eq_zero_of_lieSpan_eq_top hs fun v hv ↦ ?_
-  have h := DFunLike.congr_fun (LinearMap.mem_ker.1 hz) ⟨v, hsW v hv⟩
-  rwa [centralActionComp_apply, Subrepresentation.coe_subtype] at h
+  exact finiteDimensional_quotient_ker_centralAction_of_finiteDimensional_range hZ W.subtype
+    fun z hz ↦ centralAction_eq_zero_of_lieSpan_eq_top hs fun v hv ↦ by
+      simpa using hz ⟨v, hsW v hv⟩
 
 variable [IsAlgClosed k]
 

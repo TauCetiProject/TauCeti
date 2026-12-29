@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.RepresentationTheory.GKModule.Schur
 import TauCeti.Algebra.Lie.UniversalEnveloping.InnerAutomorphism
+import TauCeti.RingTheory.Finiteness.Cofinite
 
 /-!
 # Adjoint covariance of the enveloping-algebra action on `(𝔤, K)`-modules
@@ -25,9 +26,9 @@ an inner automorphism, that is, an element of the group `Int 𝔤` (`TauCeti.int
 by the `exp (ad x)` with `ad x` nilpotent; the group `K` need not be connected.
 
 When the centre commutes with `K`, composing an intertwining map `j` into `M` with the action of a
-central element gives an intertwining map again. If the target space of this linear map from the
-centre is finite-dimensional, and a central element that vanishes on the image of `j` vanishes on
-`M`, then the annihilator of `M` in the centre has finite codimension.
+central element gives an intertwining map again. If the maps obtained in this way form a
+finite-dimensional space, and a central element that vanishes on the image of `j` vanishes on `M`,
+then the annihilator of `M` in the centre has finite codimension.
 
 ## Main definitions
 
@@ -40,6 +41,8 @@ centre is finite-dimensional, and a central element that vanishes on the image o
   of `U(𝔤)`.
 * `TauCeti.GKModule.map_centralAction_of_map_eq`: a central element of `U(𝔤)` fixed by `Ad g`
   acts by an operator commuting with `ρ g`.
+* `TauCeti.GKModule.finiteDimensional_quotient_ker_centralAction_of_finiteDimensional_range`: the
+  criterion above for the annihilator in the centre to have finite codimension.
 * `TauCeti.GKModule.IsIrreducible.exists_hasInfinitesimalCharacter_of_map_eq`: an irreducible
   admissible `(𝔤, K)`-module has an infinitesimal character when `Ad(K)` fixes `Z(U(𝔤))`.
 * `TauCeti.GKModule.IsIrreducible.exists_hasInfinitesimalCharacter_of_trivial`: in particular when
@@ -104,6 +107,25 @@ theorem centralActionComp_apply {S : Type*} [AddCommGroup S] [Module k S]
     (j : IntertwiningMap σ M.ρ) (z : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤)) (s : S) :
     centralActionComp hZ j z s = centralAction k 𝔤 V z (j s) :=
   (rfl)
+
+/-- Let the centre of `U(𝔤)` commute with `K` on `M`, and let `j` be an intertwining map into `M`
+such that a central element acts by zero on `M` as soon as it kills the image of `j`. If the
+composites of `j` with the actions of central elements form a finite-dimensional space, then the
+annihilator of `M` in the centre has finite codimension. -/
+theorem finiteDimensional_quotient_ker_centralAction_of_finiteDimensional_range
+    {S : Type*} [AddCommGroup S] [Module k S] {σ : Representation k K S} {M : GKModule Ad V}
+    (hZ : ∀ (g : K) (z : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤)) (v : V),
+      M.ρ g (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (M.ρ g v))
+    (j : IntertwiningMap σ M.ρ) [FiniteDimensional k (centralActionComp hZ j).range]
+    (hj : ∀ z, (∀ s, centralAction k 𝔤 V z (j s) = 0) → centralAction k 𝔤 V z = 0) :
+    FiniteDimensional k (Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤) ⧸
+      RingHom.ker (centralAction k 𝔤 V :
+        Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤) →+* Module.End k V)) := by
+  refine (Submodule.cofg_restrictScalars_iff_finite_quotient k _).1 <| Submodule.CoFG.of_le
+    (fun z hz ↦ hj z fun s ↦ ?_)
+    (Submodule.range_fg_iff_ker_cofg.1 (Module.Finite.iff_fg.1 ‹_›))
+  rw [← centralActionComp_apply hZ, LinearMap.mem_ker.1 hz, IntertwiningMap.coe_zero,
+    Pi.zero_apply]
 
 /-- **An irreducible admissible `(𝔤, K)`-module has an infinitesimal character** when the algebra
 endomorphisms of `U(𝔤)` induced by `Ad(K)` fix the centre `Z(U(𝔤))` pointwise. The centre then
