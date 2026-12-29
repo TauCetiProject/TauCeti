@@ -33,35 +33,27 @@ theorem mem_iff_of_add_eq {p : AddMonoidSpectrum N} {z : N} {d : S} {x : M}
   rw [← h, add_mem_iff, or_iff_left (p.notMem_of_isAddUnit (f.map_addUnits d))]
 
 /-- Pullback along a localization reflects and preserves inclusion of primes. -/
+@[simp]
 theorem comap_localization_le_iff {p q : AddMonoidSpectrum N} :
     comap f.toAddMonoidHom p ≤ comap f.toAddMonoidHom q ↔ p ≤ q := by
-  refine ⟨fun h z hz ↦ ?_, fun h _ hx ↦ mem_comap.mpr (h (mem_comap.mp hx))⟩
+  refine ⟨fun h z hz ↦ ?_, fun h ↦ comap_mono f.toAddMonoidHom h⟩
   have he := AddSubmonoid.LocalizationMap.sec_spec (f := f) z
   apply (mem_iff_of_add_eq f he).mpr
   exact mem_comap.mp (h (mem_comap.mpr ((mem_iff_of_add_eq f he).mp hz)))
 
-private theorem numerator_mem_iff {p : AddMonoidSpectrum M} (hp : S ≤ p.face.toAddSubmonoid)
-    {z : N} {a b : M} {d e : S} (ha : z + f d = f a) (hb : z + f e = f b) :
-    a ∈ p.asIdeal ↔ b ∈ p.asIdeal := by
-  have heq : f (a + e) = f (b + d) := by
-    rw [map_add, map_add, ← ha, ← hb]
-    exact add_right_comm ..
-  obtain ⟨c, hc⟩ := f.exists_of_eq heq
-  have h (s : S) : (s : M) ∉ p.asIdeal := mem_face.mp (hp s.property)
-  simpa only [add_mem_iff, h, false_or, or_false] using
-    (Iff.of_eq (congrArg (fun x ↦ x ∈ p.asIdeal) hc))
-
 private theorem exists_comap_eq {p : AddMonoidSpectrum M} (hp : S ≤ p.face.toAddSubmonoid) :
     ∃ q, comap f.toAddMonoidHom q = p := by
   let A : Set N := {z | (f.sec z).1 ∈ p.asIdeal}
-  have hA {z : N} {x : M} {s : S} (h : z + f s = f x) : z ∈ A ↔ x ∈ p.asIdeal :=
-    numerator_mem_iff f hp (AddSubmonoid.LocalizationMap.sec_spec z) h
-  have hmap (x : M) : f x ∈ A ↔ x ∈ p.asIdeal := hA (s := 0) (by simp)
+  have hA (x : M) (s : S) : f.mk' x s ∈ A ↔ x ∈ p.asIdeal := by
+    obtain ⟨c, hc⟩ := f.exists_of_sec_mk' x s
+    have h (d : S) : (d : M) ∉ p.asIdeal := mem_face.mp (hp d.property)
+    simpa only [A, Set.mem_ofPred_eq, add_mem_iff, h, false_or] using
+      (Iff.of_eq (congrArg (fun y ↦ y ∈ p.asIdeal) hc.symm))
+  have hmap (x : M) : f x ∈ A ↔ x ∈ p.asIdeal := by
+    rw [← f.mk'_zero, hA]
   have hadd (z w : N) : z + w ∈ A ↔ z ∈ A ∨ w ∈ A := by
-    have h : z + w + f ↑((f.sec z).2 + (f.sec w).2) = f ((f.sec z).1 + (f.sec w).1) := by
-      rw [AddSubmonoid.coe_add, map_add, add_add_add_comm]
-      simp only [AddSubmonoid.LocalizationMap.sec_spec, map_add]
-    exact (hA h).trans add_mem_iff
+    simpa only [A, Set.mem_ofPred_eq, f.mk'_add, f.mk'_sec] using
+      (hA ((f.sec z).1 + (f.sec w).1) ((f.sec z).2 + (f.sec w).2)).trans add_mem_iff
   let I : AddSemigroupIdeal N := {
     carrier := A
     vadd_mem' := fun x y hy ↦ (hadd x y).mpr (.inr hy) }
@@ -86,7 +78,7 @@ theorem range_comap_localization_face (p : AddMonoidSpectrum M)
     (g : p.face.toAddSubmonoid.LocalizationMap N) :
     Set.range (comap g.toAddMonoidHom) = Set.Iic p := by
   ext q
-  rw [mem_range_comap_localization_iff, Set.mem_Iic, ← face_le_face_iff]
-  rfl
+  rw [mem_range_comap_localization_iff, Set.mem_Iic]
+  exact (AddSubmonoid.giSaturation M).u_le_u_iff.trans face_le_face_iff
 
 end TauCeti.AddMonoidSpectrum

@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Bases
-public import Mathlib.Topology.Separation.Basic
 public import Mathlib.Topology.Order.UpperLowerSetTopology
 public import TauCeti.GroupTheory.MonoidLocalization.Spectrum
 
@@ -62,14 +60,9 @@ theorem isOpen_basicOpen (x : M) : IsOpen (basicOpen x) :=
 
 /-- A prime specializes to another exactly when it is contained in it. -/
 theorem specializes_iff_le {p q : AddMonoidSpectrum M} : p ⤳ q ↔ p ≤ q := by
-  rw [specializes_iff_forall_open]
-  constructor
-  · intro h x hx
-    by_contra hn
-    exact mem_basicOpen.mp (h _ (isOpen_basicOpen x) (mem_basicOpen.mpr hn)) hx
-  · intro h U hU hq
-    obtain ⟨_, ⟨x, rfl⟩, hx, hsub⟩ := isTopologicalBasis_basicOpen.isOpen_iff.mp hU q hq
-    exact hsub (mem_basicOpen.mpr (mt (fun hp ↦ h hp) (mem_basicOpen.mp hx)))
+  rw [isTopologicalBasis_basicOpen.nhds_hasBasis.specializes_iff]
+  simp only [and_imp, Set.forall_mem_range, mem_basicOpen, not_imp_not, le_iff,
+    IsMemLE.le_iff_mem_imp_mem]
 
 instance : T0Space (AddMonoidSpectrum M) := by
   rw [t0Space_iff_inseparable]
@@ -108,16 +101,20 @@ theorem exists_basicOpen_eq_Iic (p : AddMonoidSpectrum M) (hp : p.face.toAddSubm
   obtain ⟨x, hx⟩ := exists_basicOpen_eq_of_fg hp
   refine ⟨x, hx.trans ?_⟩
   ext q
-  exact face_le_face_iff
+  exact (AddSubmonoid.giSaturation M).u_le_u_iff.trans face_le_face_iff
 
-/-- On a finite spectrum, open sets are precisely the sets stable under generization. -/
-instance [Finite (AddMonoidSpectrum M)] : Topology.IsLowerSet (AddMonoidSpectrum M) := by
+/-- On an Alexandrov-discrete spectrum the opens are the sets stable under generization. -/
+theorem isLowerSet_of_alexandrovDiscrete [AlexandrovDiscrete (AddMonoidSpectrum M)] :
+    Topology.IsLowerSet (AddMonoidSpectrum M) := by
   apply Topology.isLowerSet_iff_nhds.mpr
   intro p
   rw [← principal_nhdsKer_singleton]
   congr 1
   ext q
   exact mem_nhdsKer_singleton.trans specializes_iff_le
+
+instance [Finite (AddMonoidSpectrum M)] : Topology.IsLowerSet (AddMonoidSpectrum M) :=
+  isLowerSet_of_alexandrovDiscrete
 
 section Localization
 
