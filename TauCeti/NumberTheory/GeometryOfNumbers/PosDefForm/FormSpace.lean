@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.Algebra.Module.ZLattice.Covolume
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 public import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
@@ -38,6 +39,8 @@ synonym `FormSpace A` so that different forms give different metrics on the same
 
 * `TauCeti.PosDefForm.FormSpace.norm_sq_eq_eval`: `‖x‖² = xᵀAx`.
 * `TauCeti.PosDefForm.gram_stdBasis`: the Gram matrix of the standard basis is `A`.
+* `TauCeti.PosDefForm.coe_actGL_toGL_equiv`: the form in another basis of `ℤⁿ` is the Gram matrix of
+  that basis in `FormSpace A`.
 * `TauCeti.PosDefForm.covolume_stdLattice`: the covolume of `ℤⁿ` in `FormSpace A`, for the volume
   of its inner product, is `√(det A)`; this is `ZLattice.covolume_span_sq_eq_det_gram` applied
   to the standard basis.
@@ -248,6 +251,13 @@ theorem coe_stdLatticeBasis (i : Fin n) :
     (stdLatticeBasis A i : FormSpace A) = stdBasis A i :=
   (stdBasis A).restrictScalars_apply ℤ i
 
+/-- The integral coordinates of a point of `ℤⁿ` are its real coordinates. -/
+@[simp]
+theorem stdLatticeBasis_repr_apply (x : stdLattice A) (i : Fin n) :
+    ((stdLatticeBasis A).repr x i : ℝ) = toCoords A x i := by
+  rw [stdLatticeBasis, ← stdBasis_repr_apply]
+  exact (stdBasis A).restrictScalars_repr_apply ℤ x i
+
 /-- The integer vectors `ℤⁿ` are identified with `stdLattice A`. -/
 noncomputable def stdLatticeEquiv : (Fin n → ℤ) ≃ₗ[ℤ] stdLattice A :=
   (stdLatticeBasis A).equivFun.symm
@@ -316,6 +326,22 @@ theorem map_stdLattice_actGLIsometry (U : GL (Fin n) ℤ) :
   ext y
   rw [Submodule.mem_map_equiv, ← actGLIsometry_mem_stdLattice_iff A U]
   simp
+
+/-- **The form in another basis of the lattice.** If `U` is the matrix of a basis `b` of `ℤⁿ` with
+respect to the standard basis, then `UᵀAU` is the Gram matrix of `b` in `FormSpace A`. -/
+theorem coe_actGL_toGL_equiv (b : Basis (Fin n) ℤ (stdLattice A)) :
+    (actGL ((stdLatticeBasis A).toGL ((stdLatticeBasis A).equiv b (.refl _))) A).val =
+      Matrix.gram ℝ fun i ↦ (b i : FormSpace A) := by
+  set U := (stdLatticeBasis A).toGL ((stdLatticeBasis A).equiv b (.refl _)) with hU
+  -- The columns of `U` are the coordinate vectors of `b`.
+  have hcol (k i : Fin n) : ((U : Matrix (Fin n) (Fin n) ℤ) k i : ℝ) = toCoords A (b i) k := by
+    have hUki : (U : Matrix (Fin n) (Fin n) ℤ) k i = (stdLatticeBasis A).repr (b i) k := by
+      simp [hU, LinearMap.toMatrix_apply]
+    rw [hUki, stdLatticeBasis_repr_apply]
+  have hb (i : Fin n) : actGLIsometry A U (stdBasis (actGL U A) i) = b i :=
+    (toCoords A).injective (funext fun k ↦ by simp [toCoords_actGLIsometry, hcol])
+  ext i j
+  rw [← inner_stdBasis, ← (actGLIsometry A U).inner_map_map, hb, hb, gram_apply]
 
 /-! ### Positive scaling -/
 
