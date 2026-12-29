@@ -197,8 +197,7 @@ theorem mem_splitComponent_iff_of_splitTorus (hH : splitTorusCommHopfAlgProperty
 /-- **The split component of `𝔾ₘ`** is the group of positive real ideles: the positive real numbers
 embedded diagonally at the infinite places. -/
 theorem mem_splitComponent_laurentPolynomial_iff {x : AdelicPoints (𝓞 K) K K[T;T⁻¹]} :
-    x ∈ splitComponent (K := K) ⟨_root_.CommHopfAlgCat.of K K[T;T⁻¹],
-        (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩ ↔
+    x ∈ splitComponent (FiniteTypeCommHopfAlgCat.of K K[T;T⁻¹]) ↔
       MultiplicativeGroup.pointsMulEquiv x ∈ (positiveRealIdele K).range :=
   (mem_splitComponent_iff_of_splitTorus
     (splitTorusCommHopfAlgProperty_laurentPolynomial K)).trans
@@ -210,8 +209,7 @@ matrices whose entry is a positive real number embedded diagonally at the infini
 `n = 0` both groups are trivial. -/
 theorem mem_splitComponent_generalLinear_iff {n : ℕ}
     {x : AdelicPoints (𝓞 K) K (coordinateHopfAlgebra K n)} :
-    x ∈ splitComponent (K := K) ⟨coordinateHopfAlgebra K n,
-        (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩ ↔
+    x ∈ splitComponent (FiniteTypeCommHopfAlgCat.of K (coordinateHopfAlgebra K n)) ↔
       ∃ t : ℝ≥0ˣ, pointsMulEquiv n x =
         Matrix.GeneralLinearGroup.scalar (Fin n) (positiveRealIdele K t) := by
   obtain rfl | hn := n.eq_zero_or_pos

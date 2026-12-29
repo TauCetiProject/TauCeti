@@ -29,7 +29,7 @@ subtori has finite order.
 
 ## Main declarations
 
-* `TauCeti.reductiveCommHopfAlgProperty.mapGroupLike_mkQuotient_splitCenterDefiningIdeal_injective`:
+* `TauCeti.reductiveCommHopfAlgProperty.mapGroupLike_mkBialgHom_splitCenterDefiningIdeal_injective`:
   a rational character of `G` is determined by its restriction to `A_G`.
 * `TauCeti.reductiveCommHopfAlgProperty.splitCenterRealCharacterSpaceEquiv`: the isomorphism
   `a_{A_G} ≃ a_G`.
@@ -51,7 +51,7 @@ variable {k : Type u} [Field k] [CharZero k] {G : FiniteTypeCommHopfAlgCat.{u, u
 
 /-- **A rational character of a connected reductive group is determined by its restriction to the
 split centre**, in characteristic zero. -/
-theorem mapGroupLike_mkQuotient_splitCenterDefiningIdeal_injective
+theorem mapGroupLike_mkBialgHom_splitCenterDefiningIdeal_injective
     (hG : reductiveCommHopfAlgProperty k G) :
     Function.Injective (Bialgebra.Quotient.mkBialgHom (R := k)
       (FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal G).toIdeal).mapGroupLike := by
@@ -94,7 +94,7 @@ noncomputable def splitCenterRealCharacterSpaceEquiv (hG : reductiveCommHopfAlgP
       (FiniteTypeCommHopfAlgCat.isCentralSplitTorus_splitCenterDefiningIdeal
         G).exists_mapGroupLike_eq_pow
       fun _ hχ ↦ (map_eq_one_iff _
-        hG.mapGroupLike_mkQuotient_splitCenterDefiningIdeal_injective).1 hχ ▸ .one)
+        hG.mapGroupLike_mkBialgHom_splitCenterDefiningIdeal_injective).1 hχ ▸ .one)
 
 /-- The isomorphism `a_{A_G} ≃ a_G` pairs an element with a character of `G` by restricting the
 character to `A_G`. -/

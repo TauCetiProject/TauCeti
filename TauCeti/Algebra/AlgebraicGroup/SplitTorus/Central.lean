@@ -37,7 +37,7 @@ torus. A largest one exists because the ranks are bounded. Every character of a 
 Neither smoothness nor connectedness of `G` is needed, and `k` may have any characteristic. For the
 restriction `X*_k(G) → X*(A_G)` the image has finite index; it is injective when `G` is connected
 and reductive, in characteristic zero
-(`TauCeti.reductiveCommHopfAlgProperty.mapGroupLike_mkQuotient_splitCenterDefiningIdeal_injective`).
+(`TauCeti.reductiveCommHopfAlgProperty.mapGroupLike_mkBialgHom_splitCenterDefiningIdeal_injective`).
 
 ## Main declarations
 

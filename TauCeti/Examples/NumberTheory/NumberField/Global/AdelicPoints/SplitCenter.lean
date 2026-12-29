@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.SplitCenter
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Reductive.Basic
 
 /-!
-# A norm-one idele outside the split component of `𝔾ₘ`
+# The split component of `𝔾ₘ` and `GLₙ`
 
 Let `K` be a number field with two different real places `w` and `w'`, for example a real quadratic
 field. The idele with component `2` at `w`, component `2⁻¹` at `w'` and component `1` at all other
@@ -16,6 +17,9 @@ places has idele norm `1`. It is not in the split component `A_G(ℝ)^0` of `G =
 of the ideles with the same positive real component at every infinite place and component `1` at
 every finite place. So the split component is smaller than the group of infinite ideles with
 positive real components, whose dimension is the number of infinite places.
+
+For `GLₙ` over any number field, the decomposition `G(𝔸_K) = G(𝔸_K)^1 × A_G(ℝ)^0` says that every
+adelic matrix is the product of a matrix of norm one and a positive real scalar.
 
 ## References
 
@@ -83,13 +87,27 @@ example {w w' : InfinitePlace K} (h : w ≠ w') (hw : w.IsReal) (hw' : w'.IsReal
     (MultiplicativeGroup.pointsMulEquiv (R := K)).symm (twoInvTwoIdele w w') ∈
         normOne K K[T;T⁻¹] ∧
       (MultiplicativeGroup.pointsMulEquiv (R := K)).symm (twoInvTwoIdele w w') ∉
-        splitComponent (K := K) ⟨_root_.CommHopfAlgCat.of K K[T;T⁻¹],
-          (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩ := by
+        splitComponent (FiniteTypeCommHopfAlgCat.of K K[T;T⁻¹]) := by
   constructor
   · rw [normOne_laurentPolynomial, Subgroup.mem_comap, MonoidHom.mem_ker,
       MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, MulEquiv.apply_symm_apply,
       ideleNorm_twoInvTwoIdele hw hw']
   · rw [mem_splitComponent_laurentPolynomial_iff, MulEquiv.apply_symm_apply]
     exact twoInvTwoIdele_notMem_range h
+
+/-- **The decomposition of the adelic points of `GLₙ`.** Every invertible adelic matrix is the
+product of a matrix in `GLₙ(𝔸_K)^1` and a positive real scalar. -/
+example (n : ℕ) (x : AdelicPoints (𝓞 K) K (GeneralLinear.coordinateHopfAlgebra K n)) :
+    ∃ y ∈ normOne K (GeneralLinear.coordinateHopfAlgebra K n), ∃ t : ℝ≥0ˣ,
+      GeneralLinear.pointsMulEquiv n x = GeneralLinear.pointsMulEquiv n y *
+        Matrix.GeneralLinearGroup.scalar (Fin n) (positiveRealIdele K t) := by
+  have hH : reductiveCommHopfAlgProperty K
+      (FiniteTypeCommHopfAlgCat.of K (GeneralLinear.coordinateHopfAlgebra K n)) := by
+    rw [← GeneralLinear.finiteTypeCoordinateHopfAlgebra_eq_of]
+    exact GeneralLinear.reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra K n
+  obtain ⟨⟨y, s⟩, hx⟩ := (normOneProdSplitComponentEquiv hH).surjective x
+  obtain ⟨t, ht⟩ := mem_splitComponent_generalLinear_iff.1 s.property
+  rw [normOneProdSplitComponentEquiv_apply] at hx
+  exact ⟨y, y.property, t, by rw [← ht, ← map_mul, hx]⟩
 
 end TauCeti.AdelicPoints
