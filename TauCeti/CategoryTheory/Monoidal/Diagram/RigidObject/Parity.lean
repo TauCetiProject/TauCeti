@@ -165,18 +165,23 @@ def toParity (L : WindingWord α) : ParityWord α :=
 @[simp] theorem length_toParity (L : WindingWord α) : L.toParity.length = L.length := by
   simp [toParity]
 
+/-- Reducing a level shift adds the residue of the shift to every port's parity. -/
+theorem toParity_shift (n : ℤ) (L : WindingWord α) :
+    toParity (shift n L) = L.toParity.map (fun p ↦ (p.1, p.2 + (n : ZMod 2))) := by
+  induction L with
+  | nil => simp only [shift_nil, toParity_nil, List.map_nil]
+  | cons p L ih => simp only [shift_cons, toParity_cons, List.map_cons, Int.cast_add, ih]
+
 @[simp] theorem toParity_rightDual (L : WindingWord α) :
     toParity L.rightDual = ParityWord.dual (toParity L) := by
-  induction L with
-  | nil => simp
-  | cons p L ih => simp [rightDual_cons, ih]
+  rw [rightDual_eq_shift_reverse, toParity_shift, ParityWord.dual_def]
+  simp only [toParity, List.map_reverse, Int.cast_one]
 
 @[simp] theorem toParity_leftDual (L : WindingWord α) :
     toParity L.leftDual = ParityWord.dual (toParity L) := by
   have h : (-1 : ZMod 2) = 1 := rfl
-  induction L with
-  | nil => simp
-  | cons p L ih => simp [leftDual_cons, ih, sub_eq_add_neg, h]
+  rw [leftDual_eq_shift_reverse, toParity_shift, ParityWord.dual_def]
+  simp only [toParity, List.map_reverse, Int.cast_neg, Int.cast_one, h]
 
 /-- Every parity word is the reduction of some winding word. -/
 theorem toParity_surjective : Function.Surjective (toParity (α := α)) :=
@@ -187,10 +192,8 @@ theorem toParity_surjective : Function.Surjective (toParity (α := α)) :=
 theorem toParity_shift_two_mul (k : ℤ) (L : WindingWord α) :
     toParity (shift (2 * k) L) = toParity L := by
   have h : ((2 : ℤ) : ZMod 2) = 0 := rfl
-  induction L with
-  | nil => simp
-  | cons p L ih =>
-    simp only [shift_cons, toParity_cons, Int.cast_add, Int.cast_mul, h, zero_mul, add_zero, ih]
+  have hk : ((2 * k : ℤ) : ZMod 2) = 0 := by rw [Int.cast_mul, h, zero_mul]
+  simp [toParity_shift, hk]
 
 /-- Taking any integer number of duals projects to the corresponding parity action. -/
 @[simp]
