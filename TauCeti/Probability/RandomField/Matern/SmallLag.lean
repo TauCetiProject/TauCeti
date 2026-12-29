@@ -73,13 +73,6 @@ private lemma one_sub_maternCorrelation_eq_integral {ν θ : ℝ} (hν : 0 < ν)
     1 - maternCorrelation ν θ t =
       (∫ u in Ioi 0, maternDeficitKernel ν (t ^ 2 / (4 * θ ^ 2)) u) / Gamma ν := by
   have hG := Gamma_pos_of_pos hν
-  have hint : IntegrableOn (fun u : ℝ ↦ u ^ (ν - 1) * exp (-u) * exp (-(t ^ 2 / (4 * θ ^ 2) / u)))
-      (Ioi 0) :=
-    ((GammaIntegral_convergent hν).mono' (by fun_prop) (by
-      filter_upwards [ae_restrict_mem measurableSet_Ioi] with u (hu : 0 < u)
-      rw [norm_of_nonneg (by positivity), mul_comm (exp (-u))]
-      exact mul_le_of_le_one_right (by positivity)
-        (exp_le_one_iff.2 (neg_nonpos.2 (by positivity)))))
   have hrep : ∫ u in Ioi 0, (1 ^ ν / Gamma ν * u ^ (ν - 1) * exp (-(1 * u))) •
       exp (-(t ^ 2 / (4 * θ ^ 2 * u))) =
       (∫ u in Ioi 0, u ^ (ν - 1) * exp (-u) * exp (-(t ^ 2 / (4 * θ ^ 2) / u))) / Gamma ν := by
@@ -89,7 +82,9 @@ private lemma one_sub_maternCorrelation_eq_integral {ν θ : ℝ} (hν : 0 < ν)
     ring
   rw [maternCorrelation_eq_integral_gammaMeasure hν hθ, integral_gammaMeasure_eq_integral_Ioi hν
     one_pos, hrep, eq_div_iff hG.ne', sub_mul, one_mul, div_mul_cancel₀ _ hG.ne',
-    Gamma_eq_integral hν, ← integral_sub (GammaIntegral_convergent hν) hint]
+    sub_eq_iff_comm, Gamma_eq_integral hν,
+    ← integral_sub (GammaIntegral_convergent hν)
+      (integrableOn_maternDeficitKernel hν (by positivity))]
   refine setIntegral_congr_fun measurableSet_Ioi fun u _ ↦ ?_
   simp only [maternDeficitKernel]
   ring
