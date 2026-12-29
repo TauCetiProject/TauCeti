@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GlobalPoints
+import TauCeti.Algebra.AlgebraicGroup.IntegralModel.GenericFiber
 import TauCeti.RingTheory.DedekindDomain.SInteger.FiniteSupport
 import TauCeti.RingTheory.Flat.Localization
 import TauCeti.RingTheory.Spectrum.Prime.GenericFreeness
@@ -41,8 +42,6 @@ generic fibres then holds for their extensions too.
 
 * `TauCeti.IntegralModel.SIntegerModel.exists_finset_flat_enlarge`: a model becomes flat after
   enlarging `S`.
-* `TauCeti.IntegralModel.SIntegerModel.existsUnique_bialgHom_of_adjoin_eq_top`: a homomorphism of
-  generic fibres extends to a flat model as soon as it is integral on generators.
 * `TauCeti.IntegralModel.SIntegerModel.exists_finset_existsUnique_bialgHom_enlarge`,
   `TauCeti.IntegralModel.SIntegerModel.exists_finset_forall_surjective_enlarge`: homomorphisms and
   closed immersions extend after enlarging the sets of places.
@@ -71,41 +70,11 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type u} [Field K] [A
   [IsFractionRing R K] {H H' : Type u} [CommRing H] [HopfAlgebra K H] [CommRing H']
   [HopfAlgebra K H'] {S S' : Set (HeightOneSpectrum R)}
 
-section SamePlaces
-
-variable (M : SIntegerModel R K H S) (N : SIntegerModel R K H' S)
-
-/-- Let `M` and `N` be models of `G` and `G'` away from the same set of places, with `M` flat. A
-homomorphism `G → G'` with coordinate map `φ` extends to a homomorphism from `M` to `N`, uniquely,
-as soon as `φ` carries generators of the coordinate algebra of `N` into that of `M`. -/
-theorem existsUnique_bialgHom_of_adjoin_eq_top [Module.Flat (S.integer K) M.coord]
-    (φ : H' →ₐc[K] H) {s : Set N.coord} (hs : Algebra.adjoin (S.integer K) s = ⊤)
-    (h : ∀ a ∈ s, ∃ b, M.genericFiberEquiv (1 ⊗ₜ b) = φ (N.genericFiberEquiv (1 ⊗ₜ a))) :
-    ∃! F : N.coord →ₐc[S.integer K] M.coord,
-      ∀ a, M.genericFiberEquiv (1 ⊗ₜ F a) = φ (N.genericFiberEquiv (1 ⊗ₜ a)) := by
-  let ψ : K ⊗[S.integer K] N.coord →ₐc[K] K ⊗[S.integer K] M.coord :=
-    (M.genericFiberEquiv.symm.toBialgHom.comp φ).comp N.genericFiberEquiv.toBialgHom
-  have hψ (a : N.coord) (b : M.coord) :
-      ψ (1 ⊗ₜ a) = 1 ⊗ₜ b ↔ M.genericFiberEquiv (1 ⊗ₜ b) = φ (N.genericFiberEquiv (1 ⊗ₜ a)) := by
-    rw [← (EquivLike.injective M.genericFiberEquiv).eq_iff, eq_comm]
-    simp [ψ]
-  simpa only [hψ] using BialgHom.existsUnique_one_tmul_eq_of_adjoin_eq_top
-    (FaithfulSMul.algebraMap_injective (S.integer K) K) hs ψ (by simpa only [hψ] using h)
-
-/-- If `N` is flat, a map of coordinate algebras of models is injective when the map it induces on
-the generic fibres is. -/
-theorem injective_of_injective_genericFiber [Module.Flat (S.integer K) N.coord]
-    {φ : H' →ₐc[K] H} (hφ : Function.Injective φ) {F : N.coord →ₐ[S.integer K] M.coord}
-    (hF : ∀ a, M.genericFiberEquiv (1 ⊗ₜ F a) = φ (N.genericFiberEquiv (1 ⊗ₜ a))) :
-    Function.Injective F := fun a b hab ↦
-  N.genericFiberEquiv_one_tmul_injective <| hφ <| by simp only [← hF, hab]
-
-end SamePlaces
-
 section Enlarge
 
-/-- Every function on `G` lies in the coordinate algebra of the enlargement of a model to `T`, for
-all `T` containing a suitable finite set of places. -/
+/-- For each function `h` on `G` there is a finite set `S₀` of places such that, for every `T`
+containing `S₀`, `h` is the image of `1 ⊗ a` for some `a` in the coordinate algebra of the
+enlargement of the model to `T`. -/
 theorem exists_finset_forall_exists_enlarge_eq (M : SIntegerModel R K H S) (h : H) :
     ∃ S₀ : Finset (HeightOneSpectrum R), ∀ T : Set (HeightOneSpectrum R), (S₀ : Set _) ⊆ T →
       ∀ [Algebra (S.integer K) (T.integer K)] [IsScalarTower (S.integer K) (T.integer K) K],
@@ -125,6 +94,18 @@ theorem exists_finset_forall_exists_enlarge_eq (M : SIntegerModel R K H S) (h : 
     obtain ⟨a, ha⟩ := h₁ T hT.1
     obtain ⟨b, hb⟩ := h₂ T hT.2
     exact ⟨a + b, by rw [TensorProduct.tmul_add, map_add, ha, hb, map_add]⟩
+
+/-- For finitely many functions on `G` there is a single finite set `S₀` of places such that, for
+every `T` containing `S₀`, each of these functions is the image of `1 ⊗ a` for some `a` in the
+coordinate algebra of the enlargement of the model to `T`. -/
+theorem exists_finset_forall_mem_exists_enlarge_eq (M : SIntegerModel R K H S) (t : Finset H) :
+    ∃ S₀ : Finset (HeightOneSpectrum R), ∀ T : Set (HeightOneSpectrum R), (S₀ : Set _) ⊆ T →
+      ∀ [Algebra (S.integer K) (T.integer K)] [IsScalarTower (S.integer K) (T.integer K) K],
+        ∀ h ∈ t, ∃ a, (M.enlarge T).genericFiberEquiv (1 ⊗ₜ a) = h := by
+  classical
+  choose S₀ hS₀ using M.exists_finset_forall_exists_enlarge_eq
+  exact ⟨t.biUnion S₀, fun T hT _ _ h hh ↦
+    hS₀ h T ((Finset.coe_subset.2 (Finset.subset_biUnion_of_mem S₀ hh)).trans hT)⟩
 
 /-- **Integral models are generically flat.** The enlargement of an integral model to `T` is flat
 over the `T`-integers for all `T` containing a suitable finite set of places. -/
@@ -156,14 +137,16 @@ theorem exists_finset_existsUnique_bialgHom_enlarge (M : SIntegerModel R K H S)
   classical
   obtain ⟨S₁, hS₁⟩ := M.exists_finset_flat_enlarge
   obtain ⟨t, ht⟩ := (Algebra.FiniteType.out : (⊤ : Subalgebra (S'.integer K) N.coord).FG)
-  choose S₂ hS₂ using M.exists_finset_forall_exists_enlarge_eq
-  refine ⟨S₁ ∪ t.biUnion fun a ↦ S₂ (φ (N.genericFiberEquiv (1 ⊗ₜ a))), fun T hT _ _ _ _ ↦ ?_⟩
+  obtain ⟨S₂, hS₂⟩ := M.exists_finset_forall_mem_exists_enlarge_eq
+    (t.image fun a ↦ φ (N.genericFiberEquiv (1 ⊗ₜ a)))
+  refine ⟨S₁ ∪ S₂, fun T hT _ _ _ _ ↦ ?_⟩
   rw [Finset.coe_union, Set.union_subset_iff] at hT
   have := hS₁ T hT.1
-  refine existsUnique_bialgHom_of_adjoin_eq_top _ _ φ (N.adjoin_one_tmul_image_enlarge T ht) ?_
+  refine existsUnique_bialgHom_of_adjoin_eq_top _ _ φ
+    (N.adjoin_one_tmul_image_enlarge_eq_top T ht) ?_
   rintro _ ⟨a, ha, rfl⟩
   rw [enlarge_genericFiberEquiv_one_tmul]
-  exact hS₂ _ T ((Finset.coe_subset.2 (Finset.subset_biUnion_of_mem _ ha)).trans hT.2)
+  exact hS₂ T hT.2 _ (Finset.mem_image_of_mem _ ha)
 
 /-- **Closed immersions spread out.** Let `M` and `N` be integral models of `G` and `G'`, and let
 `G → G'` be a closed immersion, that is, a homomorphism with surjective coordinate map `φ`. For all
@@ -181,16 +164,16 @@ theorem exists_finset_forall_surjective_enlarge (M : SIntegerModel R K H S)
   obtain ⟨S₁, hS₁⟩ := M.exists_finset_flat_enlarge
   obtain ⟨t, ht⟩ := (Algebra.FiniteType.out : (⊤ : Subalgebra (S.integer K) M.coord).FG)
   choose ψ hψ using hφ
-  choose S₂ hS₂ using N.exists_finset_forall_exists_enlarge_eq
-  refine ⟨S₁ ∪ t.biUnion fun a ↦ S₂ (ψ (M.genericFiberEquiv (1 ⊗ₜ a))), fun T hT _ _ _ _ F hF ↦ ?_⟩
+  obtain ⟨S₂, hS₂⟩ := N.exists_finset_forall_mem_exists_enlarge_eq
+    (t.image fun a ↦ ψ (M.genericFiberEquiv (1 ⊗ₜ a)))
+  refine ⟨S₁ ∪ S₂, fun T hT _ _ _ _ F hF ↦ ?_⟩
   rw [Finset.coe_union, Set.union_subset_iff] at hT
   have := hS₁ T hT.1
-  rw [← AlgHom.range_eq_top, eq_top_iff, ← M.adjoin_one_tmul_image_enlarge T ht,
+  rw [← AlgHom.range_eq_top, eq_top_iff, ← M.adjoin_one_tmul_image_enlarge_eq_top T ht,
     Algebra.adjoin_le_iff]
   rintro _ ⟨a, ha, rfl⟩
-  obtain ⟨b, hb⟩ := hS₂ (ψ (M.genericFiberEquiv (1 ⊗ₜ a))) T
-    ((Finset.coe_subset.2 (Finset.subset_biUnion_of_mem _ ha)).trans hT.2)
-  exact ⟨b, (M.enlarge T).genericFiberEquiv_one_tmul_injective (by simp [hF, hb, hψ])⟩
+  obtain ⟨b, hb⟩ := hS₂ T hT.2 _ (Finset.mem_image_of_mem _ ha)
+  exact ⟨b, apply_one_tmul_injective (M.enlarge T).genericFiberEquiv (by simp [hF, hb, hψ])⟩
 
 /-- **Isomorphisms spread out.** Let `M` and `N` be integral models of `G` and `G'`. An isomorphism
 `G ≃ G'` with coordinate map `φ` extends uniquely to an isomorphism between the enlargements of `M`
@@ -215,10 +198,10 @@ theorem exists_finset_existsUnique_bialgEquiv_enlarge_of_bialgEquiv (M : SIntege
   have := h₄ T hT.2
   obtain ⟨F, hF, -⟩ := h₁ T hT.1.1.1
   have hbij : Function.Bijective F :=
-    ⟨injective_of_injective_genericFiber _ _ (φ := φ.toBialgHom) (EquivLike.injective φ)
-      (F := F.toAlgHom) hF, h₂ T hT.1.1.2 F.toAlgHom hF⟩
+    ⟨injective_of_injective_genericFiber _ _ (EquivLike.injective φ) hF,
+      h₂ T hT.1.1.2 F.toAlgHom hF⟩
   exact ⟨.ofBijective F hbij, hF, fun e he ↦ BialgEquiv.ext fun a ↦
-    (M.enlarge T).genericFiberEquiv_one_tmul_injective ((he a).trans (hF a).symm)⟩
+    apply_one_tmul_injective (M.enlarge T).genericFiberEquiv ((he a).trans (hF a).symm)⟩
 
 /-- **Uniqueness of integral models up to enlarging `S`.** Two integral models of the same affine
 group become isomorphic over the `T`-integers, by a unique isomorphism compatible with the

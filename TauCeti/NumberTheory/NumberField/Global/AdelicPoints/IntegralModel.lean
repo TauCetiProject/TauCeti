@@ -48,8 +48,6 @@ into a general linear group (`TauCeti.CommHopfAlgCat.exists_flat_bialgEquiv_base
 ## Main declarations
 
 * `TauCeti.IntegralModel.SIntegerModel`: an integral model of `Spec H` away from `S`.
-* `TauCeti.IntegralModel.SIntegerModel.genericFiberEquiv_one_tmul_injective`: the coordinate
-  algebra of a flat model embeds in `H`.
 * `TauCeti.IntegralModel.SIntegerModel.localPoints`: the integral points `𝓗(𝒪_v) ⊆ G(K_v)` at a
   place `v ∉ S`, with membership criteria `SIntegerModel.mem_localPoints_iff` and
   `SIntegerModel.mem_localPoints_iff_of_adjoin_eq_top`, and the isomorphism
@@ -150,13 +148,6 @@ theorem localPointsMulEquiv_apply_one_tmul (v : HeightOneSpectrum R) (hv : v ∉
         (M.genericFiberEquiv (1 ⊗ₜ a)) = x.ofConv a :=
   pointsMap_apply_one_tmul _ _ x a
 
-/-- When the coordinate algebra `𝓗` is flat over the `S`-integers, it embeds in the coordinate
-algebra `H` of the generic fibre. -/
-theorem genericFiberEquiv_one_tmul_injective [Module.Flat (S.integer K) M.coord] :
-    Function.Injective fun a : M.coord ↦ M.genericFiberEquiv (1 ⊗ₜ a) :=
-  (EquivLike.injective M.genericFiberEquiv).comp <|
-    Algebra.TensorProduct.includeRight_injective (FaithfulSMul.algebraMap_injective (S.integer K) K)
-
 /-- Let `φ : H' → H` be the coordinate map of a homomorphism `G → G'`, and `F` a map of coordinate
 algebras of models `N` of `G'` and `M` of `G` inducing `φ` on the generic fibres. Then `G → G'`
 carries the integral points of `M` to integral points of `N`. -/
@@ -224,6 +215,7 @@ theorem enlarge_genericFiberEquiv :
 
 /-- The identification of the generic fibre of the enlargement sends `1 ⊗ (c ⊗ a)`, for an
 `S'`-integer `c`, to the image of `c ⊗ a` under that of the original model. -/
+@[simp]
 theorem enlarge_genericFiberEquiv_one_tmul_tmul (c : S'.integer K) (a : M.coord) :
     (M.enlarge S').genericFiberEquiv (1 ⊗ₜ (c ⊗ₜ[S.integer K] a)) =
       M.genericFiberEquiv ((c : K) ⊗ₜ a) := by
@@ -238,7 +230,6 @@ theorem enlarge_genericFiberEquiv_one_tmul_tmul (c : S'.integer K) (a : M.coord)
 
 /-- On the generators `1 ⊗ (1 ⊗ a)`, the identification of the generic fibre of the enlargement
 agrees with that of the original model. -/
-@[simp]
 theorem enlarge_genericFiberEquiv_one_tmul (a : M.coord) :
     (M.enlarge S').genericFiberEquiv (1 ⊗ₜ ((1 : S'.integer K) ⊗ₜ[S.integer K] a)) =
       M.genericFiberEquiv (1 ⊗ₜ a) := by
@@ -246,7 +237,7 @@ theorem enlarge_genericFiberEquiv_one_tmul (a : M.coord) :
 
 /-- The images `1 ⊗ a` of generators `a` of the coordinate algebra of a model generate the
 coordinate algebra of its enlargement. -/
-theorem adjoin_one_tmul_image_enlarge {s : Set M.coord}
+theorem adjoin_one_tmul_image_enlarge_eq_top {s : Set M.coord}
     (hs : Algebra.adjoin (S.integer K) s = ⊤) :
     Algebra.adjoin (S'.integer K) (A := (M.enlarge S').coord)
       ((fun a : M.coord ↦ (1 : S'.integer K) ⊗ₜ[S.integer K] a) '' s) = ⊤ :=
@@ -258,7 +249,7 @@ theorem localPoints_enlarge (v : HeightOneSpectrum R) (hv : v ∉ S') (hvS : v �
     (M.enlarge S').localPoints v hv = M.localPoints v hvS := by
   ext g
   rw [mem_localPoints_iff_of_adjoin_eq_top (M.enlarge S') v hv
-    (M.adjoin_one_tmul_image_enlarge S' (Algebra.adjoin_univ _ _)), mem_localPoints_iff]
+    (M.adjoin_one_tmul_image_enlarge_eq_top S' (Algebra.adjoin_univ _ _)), mem_localPoints_iff]
   refine ⟨fun h a ↦ ?_, ?_⟩
   · simpa only [enlarge_genericFiberEquiv_one_tmul] using h _ ⟨a, Set.mem_univ a, rfl⟩
   · rintro h _ ⟨a, -, rfl⟩
