@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Simple.Classes
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Simple
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.WeylModule.FiniteType
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Dominance
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.WeylModule.FiniteType
 
 /-!
 # Classification of the finite-dimensional simple type-1 modules
@@ -36,6 +35,9 @@ weights, because `Δ(λ)` is then finite-dimensional (`finite_weylModule`).
   finitely many weights is isomorphic to `L(λ)` for exactly one dominant `λ`.
 * `TypeOneModuleCat.existsUnique_nonempty_linearEquiv_simpleModule`: the same for a simple object of
   `Rep_q(G)`.
+* `TypeOneModuleCat.simpleClassesEquiv_apply`,
+  `TypeOneModuleCat.simpleClassesEquiv_symm_classOf_simpleObject`: the weight `λ` corresponds to the
+  class of the object `L(λ)`.
 * `TypeOneModuleCat.simpleClassesEquiv_eq_classOf_iff`: the weight `λ` corresponds to the class of
   `M` exactly when `M ≅ L(λ)`.
 
@@ -98,44 +100,43 @@ theorem existsUnique_nonempty_linearEquiv_simpleModule (M : TypeOneModuleCat D k
     M.grading.finite_piece_ne_bot
 
 variable (D k) in
-/-- The objects `L(λ)` of `Rep_q(G)`, for `λ` dominant with `L(λ)` finite-dimensional. -/
-private def simpleFamily
-    (x : {lam : X // D.IsDominant lam ∧ Module.Finite k (simpleModule D k lam)}) :
-    TypeOneModuleCat D k :=
-  have := x.property.2
-  simpleObject D k x
-
-/-- The underlying module of `simpleFamily D k λ` is `L(λ)`. -/
-private def simpleFamilyEquiv
-    (x : {lam : X // D.IsDominant lam ∧ Module.Finite k (simpleModule D k lam)}) :
-    (simpleFamily D k x).obj ≃ₗ[IntegralFormBaseChange D k] simpleModule D k (x : X) :=
-  have := x.property.2
-  simpleObjectEquiv D k x
-
-private instance simple_simpleFamily
-    (x : {lam : X // D.IsDominant lam ∧ Module.Finite k (simpleModule D k lam)}) :
-    Simple (simpleFamily D k x) :=
-  have := x.property.2
-  simple_simpleObject k x.property.1
-
-variable (D k) in
 /-- **Classification of the simple objects of `Rep_q(G)`**: the dominant weights `λ` for which
 `L(λ)` is finite-dimensional correspond to the isomorphism classes of simple objects, `λ` to the
 class of `L(λ)`. This holds over every field and at every `q ∈ kˣ`. -/
 def simpleClassesEquiv :
     {lam : X // D.IsDominant lam ∧ Module.Finite k (simpleModule D k lam)} ≃
       SimpleClasses (TypeOneModuleCat D k) :=
-  SimpleClasses.equivOfFamily (simpleFamily D k)
+  have (x : {lam : X // D.IsDominant lam ∧ Module.Finite k (simpleModule D k lam)}) :
+    Module.Finite k (simpleModule D k (x : X)) := x.property.2
+  have (x : {lam : X // D.IsDominant lam ∧ Module.Finite k (simpleModule D k lam)}) :
+    Simple (simpleObject D k (x : X)) := simple_simpleObject k x.property.1
+  SimpleClasses.equivOfFamily (fun x => simpleObject D k (x : X))
     (fun M _ => by
       obtain ⟨lam, ⟨hlam, ⟨e⟩⟩, -⟩ := M.existsUnique_nonempty_linearEquiv_simpleModule
       have hfin : Module.Finite k (simpleModule D k lam) :=
         Module.Finite.equiv (e.restrictScalars k)
       exact ⟨⟨lam, hlam, hfin⟩,
-        (nonempty_iso_iff _ _).mpr ⟨e.trans (simpleFamilyEquiv ⟨lam, hlam, hfin⟩).symm⟩⟩)
-    (fun x y hxy => by
-      obtain ⟨e⟩ := (nonempty_iso_iff _ _).mp hxy
-      exact Subtype.ext ((nonempty_simpleModule_linearEquiv_iff k x.property.1).mp
-        ⟨(simpleFamilyEquiv x).symm.trans (e.trans (simpleFamilyEquiv y))⟩))
+        (nonempty_iso_iff _ _).mpr ⟨e.trans (simpleObjectEquiv D k lam).symm⟩⟩)
+    (fun x _ hxy => Subtype.ext ((nonempty_simpleObject_iso_iff k x.property.1).mp hxy))
+
+/-- The weight `λ` corresponds to the isomorphism class of the object `L(λ)`. -/
+@[simp]
+theorem simpleClassesEquiv_apply
+    (x : {lam : X // D.IsDominant lam ∧ Module.Finite k (simpleModule D k lam)}) :
+    simpleClassesEquiv D k x =
+      haveI := x.property.2
+      haveI := simple_simpleObject k x.property.1
+      SimpleClasses.classOf (simpleObject D k (x : X)) := by
+  rw [simpleClassesEquiv, SimpleClasses.equivOfFamily_apply]
+
+/-- The isomorphism class of the object `L(λ)` corresponds to the weight `λ`. -/
+@[simp]
+theorem simpleClassesEquiv_symm_classOf_simpleObject {lam : X}
+    [Module.Finite k (simpleModule D k lam)] [Simple (simpleObject D k lam)]
+    (hlam : D.IsDominant lam) :
+    (simpleClassesEquiv D k).symm (SimpleClasses.classOf (simpleObject D k lam)) =
+      ⟨lam, hlam, inferInstance⟩ := by
+  rw [Equiv.symm_apply_eq, simpleClassesEquiv_apply]
 
 /-- The weight `λ` corresponds to the isomorphism class of `M` exactly when `M ≅ L(λ)`. -/
 theorem simpleClassesEquiv_eq_classOf_iff
@@ -143,10 +144,11 @@ theorem simpleClassesEquiv_eq_classOf_iff
     {M : TypeOneModuleCat D k} [Simple M] :
     simpleClassesEquiv D k x = SimpleClasses.classOf M ↔
       Nonempty (M.obj ≃ₗ[IntegralFormBaseChange D k] simpleModule D k (x : X)) := by
-  rw [simpleClassesEquiv, SimpleClasses.equivOfFamily_apply,
-    SimpleClasses.classOf_eq_iff_nonempty_iso, nonempty_iso_iff]
-  exact ⟨Nonempty.map fun e => e.symm.trans (simpleFamilyEquiv x),
-    Nonempty.map fun e => (simpleFamilyEquiv x).trans e.symm⟩
+  have := x.property.2
+  have := simple_simpleObject k x.property.1
+  rw [simpleClassesEquiv_apply, SimpleClasses.classOf_eq_iff_nonempty_iso, nonempty_iso_iff]
+  exact ⟨Nonempty.map fun e => e.symm.trans (simpleObjectEquiv D k x),
+    Nonempty.map fun e => (simpleObjectEquiv D k x).trans e.symm⟩
 
 section FiniteType
 
@@ -161,6 +163,28 @@ def simpleClassesEquivOfIsFiniteType (hD : D.IsFiniteType) :
   (Equiv.subtypeEquivRight fun lam =>
     have := finite_weylModule k hD lam
     ⟨fun hlam => ⟨hlam, inferInstance⟩, And.left⟩).trans (simpleClassesEquiv D k)
+
+/-- In finite type, the dominant weight `λ` corresponds to the isomorphism class of the object
+`L(λ)`. -/
+@[simp]
+theorem simpleClassesEquivOfIsFiniteType_apply (hD : D.IsFiniteType)
+    (x : {lam : X // D.IsDominant lam}) :
+    simpleClassesEquivOfIsFiniteType k hD x =
+      haveI := finite_weylModule k hD (x : X)
+      haveI := simple_simpleObject k x.property
+      SimpleClasses.classOf (simpleObject D k (x : X)) := by
+  rw [simpleClassesEquivOfIsFiniteType, Equiv.trans_apply]
+  exact simpleClassesEquiv_apply _
+
+/-- In finite type, the isomorphism class of the object `L(λ)` corresponds to the dominant weight
+`λ`. -/
+@[simp]
+theorem simpleClassesEquivOfIsFiniteType_symm_classOf_simpleObject (hD : D.IsFiniteType) {lam : X}
+    [Module.Finite k (simpleModule D k lam)] [Simple (simpleObject D k lam)]
+    (hlam : D.IsDominant lam) :
+    (simpleClassesEquivOfIsFiniteType k hD).symm (SimpleClasses.classOf (simpleObject D k lam)) =
+      ⟨lam, hlam⟩ := by
+  rw [Equiv.symm_apply_eq, simpleClassesEquivOfIsFiniteType_apply]
 
 /-- In finite type, the dominant weight `λ` corresponds to the isomorphism class of `M` exactly when
 `M ≅ L(λ)`. -/
