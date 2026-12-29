@@ -29,8 +29,8 @@ comodule `A`.
 * `TauCeti.ComoduleAlgebra.counitAlgHom_comp_orbitAlgHom`: the value of the orbit map at the unit
   point is the given point.
 * `TauCeti.ComoduleAlgebra.coact_orbitAlgHom`: the orbit map is equivariant.
-* `AlgHom.baseChange_comp_endOfPoint_eq_iff`: a point of `G` fixes the point `q` if and only if it
-  fixes the linear form of `q`.
+* `AlgHom.toLinearMap_baseChange_comp_endOfPoint_eq_iff`: a point of `G` fixes the point `q` if and
+  only if it fixes the linear form of `q`.
 -/
 
 public section
@@ -92,8 +92,8 @@ theorem coact_orbitAlgHom (q : A →ₐ[R] R) (a : A) :
 
 /-- A point `g` of `G` with values in `S` fixes the scalar extension of the linear form of `q` if
 and only if it fixes the point of `Spec A` with values in `S` that `q` gives. -/
-theorem _root_.AlgHom.baseChange_comp_endOfPoint_eq_iff {S : Type*} [CommSemiring S] [Algebra R S]
-    (q : A →ₐ[R] R) (g : H →ₐ[R] S) :
+theorem _root_.AlgHom.toLinearMap_baseChange_comp_endOfPoint_eq_iff {S : Type*} [CommSemiring S]
+    [Algebra R S] (q : A →ₐ[R] R) (g : H →ₐ[R] S) :
     q.toLinearMap.baseChange S ∘ₗ Comodule.endOfPoint A g = q.toLinearMap.baseChange S ↔
       ((Algebra.ofId R S).comp q).pointAct (toConv g) = (Algebra.ofId R S).comp q := by
   let e := TensorProduct.AlgebraTensorModule.rid R S S

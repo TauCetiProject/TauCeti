@@ -14,7 +14,7 @@ import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Flat
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.Image
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!

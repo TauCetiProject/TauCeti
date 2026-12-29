@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 public import TauCeti.GroupTheory.CrossedCocycle.Coaction
 public import Mathlib.RingTheory.Noetherian.Basic
 
@@ -34,6 +33,8 @@ subset larger until the tuple of the values of `c` has a closed orbit.
 
 * `TauCeti.crossedCocycleFunctor.DeterminesStabilizer.mono`: larger subsets also determine the
   stabilizer.
+* `TauCeti.crossedCocycleFunctor.determinesStabilizer_smul_iff`: invariance under gauge
+  transformations.
 * `TauCeti.crossedCocycleFunctor.DeterminesStabilizer.comapOfEq`: restriction along a homomorphism.
 * `TauCeti.crossedCocycleFunctor.pointAct_ofId_comp_eq_iff`: a point of a group fixes the point of
   `c` in the scheme of crossed cocycles if and only if its gauge transformation fixes `c`.
@@ -134,6 +135,23 @@ theorem determinesStabilizer_univ (c : CrossedCocycle (φ (.of k k))) :
 theorem DeterminesStabilizer.mono {c : CrossedCocycle (φ (.of k k))} {S S' : Set Γ}
     (h : DeterminesStabilizer N φ hφ c S) (hS : S ⊆ S') : DeterminesStabilizer N φ hφ c S' :=
   fun T n hn ↦ h T n fun γ hγ ↦ hn γ (hS hγ)
+
+/-- A set determines the stabilizer of a gauge transform `n • c` if and only if it determines the
+stabilizer of `c`. -/
+@[simp]
+theorem determinesStabilizer_smul_iff (n : N.obj (.of k k)) {c : CrossedCocycle (φ (.of k k))}
+    {S : Set Γ} : DeterminesStabilizer N φ hφ (n • c) S ↔ DeterminesStabilizer N φ hφ c S := by
+  have key (n : N.obj (.of k k)) {c : CrossedCocycle (φ (.of k k))}
+      (h : DeterminesStabilizer N φ hφ c S) : DeterminesStabilizer N φ hφ (n • c) S := by
+    intro T m hm
+    rw [extendCoeff_smul] at hm ⊢
+    set x := N.map (CommAlgCat.ofHom (Algebra.ofId k T)) n
+    -- If `m` fixes the values of `x • c` on `S`, then `x⁻¹ * m * x` fixes the values of `c`.
+    have hc := h T (x⁻¹ * m * x) fun γ hγ ↦ by
+      rw [mul_smul, mul_smul, CrossedCocycle.smul_apply, hm γ hγ, ← CrossedCocycle.smul_apply,
+        inv_smul_smul]
+    rwa [mul_smul, mul_smul, inv_smul_eq_iff] at hc
+  exact ⟨fun h ↦ by simpa using key n⁻¹ h, key n⟩
 
 section Restrict
 

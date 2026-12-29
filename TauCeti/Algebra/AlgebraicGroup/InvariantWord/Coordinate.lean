@@ -80,16 +80,16 @@ variable {k H : Type u} [Field k] [CommRing H] [_root_.HopfAlgebra k H] {Q : Typ
     N.map f (φ R q n) = φ T q (N.map f n))
   (ν : HopfAlgebra.pointsFunctor (R := k) (H := H) ⟶ N)
 
-/-- **Functions on crossed cocycles over a closed orbit are invariants.** Let `Spec H` be linearly
-reductive, and let `ν` be a homomorphism from its points to `N` that is surjective on the points in
-each `k`-algebra. Let `f : Δ →* Δ'` be a homomorphism over `Q`, and let `Spec A` and `Spec A'`
-represent the crossed cocycles of `Δ` and `Δ'` with values in `N`. Let `c` be a crossed cocycle of
-`Δ` such that `H` is faithfully flat over the image of the orbit map `A → H` of `c`. By
+/-- **Functions on crossed cocycles over a faithfully flat orbit map are invariants.** Let `Spec H`
+be linearly reductive, and let `ν` be a homomorphism from its points to `N` that is surjective on
+the points in each `k`-algebra. Let `f : Δ →* Δ'` be a homomorphism over `Q`, and let `Spec A` and
+`Spec A'` represent the crossed cocycles of `Δ` and `Δ'` with values in `N`. Let `c` be a crossed
+cocycle of `Δ` such that `H` is faithfully flat over the image of the orbit map `A → H` of `c`. By
 `TauCeti.ComoduleAlgebra.faithfullyFlat_range_orbitAlgHom`, this is the case if the orbit of `c` is
 closed, `A` is of finite type, and `H` is geometrically reduced and of finite type. Then for each
 function `a` on `Spec A'` there is a gauge invariant function `F` that agrees with `a` at each
-crossed cocycle `c'` that restricts to `c`, if the image of `f` determines the stabilizer of
-`c'`. -/
+crossed cocycle `c'` that restricts to `c`, if the image of `f` determines the stabilizer of `c'`.
+-/
 theorem exists_cocycleInvariants_forall_val_eq
     (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H)
     (hν : ∀ S, Function.Surjective (ν.app S).hom)

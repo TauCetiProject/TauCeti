@@ -54,12 +54,12 @@ representing schemes are of finite type: if the restriction of `c'` along `f` ha
 and if each gauge transformation that fixes the restriction also fixes `c'`, then `c'` has a closed
 orbit.
 
-Let `N` be the functor of points of `Spec H`, with `H` of finite type over a Noetherian ring. Then
-for each crossed cocycle `c` of a monoid `Γ` there is a tuple `δ` of elements of `Γ` such that a
-gauge transformation that fixes the values of `c` at `δ` fixes `c`
-(`TauCeti.CrossedCocycle.exists_fin_forall_smul_eq`). The condition remains true if the tuple
-becomes longer. So if each tuple of elements of a group is a part of a tuple with a closed orbit,
-then there is a tuple with a closed orbit that satisfies this condition.
+Let `N` be the functor of points of `Spec H`, with `H` Noetherian. Then for each crossed cocycle `c`
+of a monoid `Γ` there is a tuple `δ` of elements of `Γ` such that a gauge transformation that fixes
+the values of `c` at `δ` fixes `c` (`TauCeti.CrossedCocycle.exists_fin_forall_smul_eq`). The
+condition remains true if the tuple becomes longer. So if each tuple of elements of a group is a
+part of a tuple with a closed orbit, then there is a tuple with a closed orbit that satisfies this
+condition.
 
 ## Main definitions
 
@@ -479,8 +479,8 @@ local notation "𝐏[" k ", " H "]" => HopfAlgebra.pointsFunctor (R := k) (H := 
 
 section Noetherian
 
-variable {k H : Type u} [CommRing k] [IsNoetherianRing k] [CommRing H] [_root_.HopfAlgebra k H]
-  [Algebra.FiniteType k H] {Q : Type v} [Monoid Q]
+variable {k H : Type u} [CommRing k] [CommRing H] [_root_.HopfAlgebra k H]
+  [IsNoetherianRing H] {Q : Type v} [Monoid Q]
   {φ : ∀ R, Q →* MulAut (𝐏[k, H].obj R)}
   {hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (q : Q) (n : 𝐏[k, H].obj R),
     𝐏[k, H].map f (φ R q n) = φ T q (𝐏[k, H].map f n)}
