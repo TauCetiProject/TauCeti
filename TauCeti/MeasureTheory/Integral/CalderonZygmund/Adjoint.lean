@@ -17,7 +17,7 @@ The Calderón–Zygmund size bound controls a kernel by the reciprocal of the me
 On a bounded set of centres, doubling gives a uniform lower bound for the ball measures
 when the measure is nonzero and the radii are bounded below by a positive constant.
 
-* `ContinuousLinearMap.integrable_adjoint_apply_of_isDoubling` gives absolute convergence
+* `TauCeti.IsDoubling.integrable_adjoint_apply` gives absolute convergence
   outside bounded closed supports at each point with a measurable kernel section.
 * `ContinuousLinearMap.ae_adjoint_apply_eq_integral_of_isDoubling` identifies the kernel of
   the adjoint outside bounded closed supports under the size estimate alone, without a
@@ -30,15 +30,17 @@ public section
 open MeasureTheory Metric Set
 open scoped ENNReal NNReal
 
-namespace ContinuousLinearMap
-
 variable {X 𝕜 H K : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X}
   [IsLocallyFiniteMeasure μ] {D : ℝ≥0} [RCLike 𝕜]
   [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H] [NormedSpace ℝ H]
   [NormedAddCommGroup K] [InnerProductSpace 𝕜 K] [CompleteSpace K] [NormedSpace ℝ K]
 
+namespace TauCeti.IsDoubling
+
+open ContinuousLinearMap (adjoint)
+
 omit [CompleteSpace H] [CompleteSpace K] [NormedSpace ℝ H] [NormedSpace ℝ K] in
-private theorem exists_norm_le_of_isDoubling (hD : TauCeti.IsDoubling μ D) (hμ : μ ≠ 0)
+private theorem exists_norm_le (hD : TauCeti.IsDoubling μ D) (hμ : μ ≠ 0)
     {k : X → X → H →L[𝕜] K} {C : ℝ≥0}
     (hk : ∀ x y, 0 < dist x y → ‖k x y‖ₑ * μ (ball x (dist x y)) ≤ C)
     {s : Set X} (hb : Bornology.IsBounded s) (o : X) (r : ℝ) (hr : 0 < r) :
@@ -65,7 +67,7 @@ omit [NormedSpace ℝ H] [NormedSpace ℝ K] in
 /-- The transposed adjoint kernel integral converges absolutely off a bounded closed support
 of an `Lᵖ` input for `p ≥ 1`. Only the section at the given point needs to be a.e. strongly
 measurable. -/
-theorem integrable_adjoint_apply_of_isDoubling (hD : TauCeti.IsDoubling μ D)
+theorem integrable_adjoint_apply (hD : TauCeti.IsDoubling μ D)
     {k : X → X → H →L[𝕜] K} {C : ℝ≥0}
     (hk : ∀ x y, 0 < dist x y → ‖k x y‖ₑ * μ (ball x (dist x y)) ≤ C)
     {p : ℝ≥0∞} (hp : 1 ≤ p) {g : X → K} (hg : MemLp g p μ)
@@ -78,12 +80,16 @@ theorem integrable_adjoint_apply_of_isDoubling (hD : TauCeti.IsDoubling μ D)
   obtain ⟨R, hR⟩ := hb.subset_ball x
   have hfin := measure_ne_top_of_subset hR (hD.measure_ball_ne_top x R)
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 hs.isOpen_compl x hx
-  obtain ⟨M, hM⟩ := exists_norm_le_of_isDoubling hD hμ hk hb x r hr
+  obtain ⟨M, hM⟩ := hD.exists_norm_le hμ hk hb x r hr
   refine (hg.integrable_of_ae_notMem_eq_zero hp hfin hgs).apply_of_norm_le
     ((adjoint : (H →L[𝕜] K) ≃ₗᵢ⋆[𝕜] (K →L[𝕜] H)).continuous.comp_aestronglyMeasurable hkm)
     (M := M) (fun z hz ↦ ?_) hgs
   exact (LinearIsometryEquiv.norm_map _ _).trans_le
     (hM z hz x (not_lt.1 fun hlt ↦ hball (mem_ball.2 hlt) hz))
+
+end TauCeti.IsDoubling
+
+namespace ContinuousLinearMap
 
 /-- On a doubling space, the adjoint of an `L²` operator represented off bounded closed
 supports by a kernel satisfying the Calderón–Zygmund size estimate is represented there
@@ -104,6 +110,6 @@ theorem ae_adjoint_apply_eq_integral_of_isDoubling [OpensMeasurableSpace X]
     obtain ⟨R, hR⟩ := ht.subset_ball o
     exact measure_ne_top_of_subset hR (hD.measure_ball_ne_top o R)
   refine T.ae_adjoint_apply_eq_integral hfin hkm hrep g hs (hfin _ hb)
-    (exists_norm_le_of_isDoubling hD hμ hk hb o) hg
+    (hD.exists_norm_le hμ hk hb o) hg
 
 end ContinuousLinearMap
