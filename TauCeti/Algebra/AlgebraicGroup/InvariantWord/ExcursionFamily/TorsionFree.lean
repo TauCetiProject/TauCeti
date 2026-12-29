@@ -25,8 +25,8 @@ its quotient by the elements that a non-zero-divisor of `k` kills
 (`TauCeti.InvariantWordAlgebra.TorsionFreeQuotient`). The points of this quotient in a torsion-free
 `k`-algebra `A` are the condensed excursion families of `Γ` with values in `A`. The quotient is
 torsion-free, so there is a universal condensed excursion family. It follows that the quotient does
-not depend on the discretization. No statement is made about the torsion of the invariant word
-algebra, which can depend on the discretization.
+not depend on the discretization. This file does not show that the torsion of the invariant word
+algebra is independent of the discretization.
 
 If `k` is a Dedekind domain, then the quotient is flat over `k`, because torsion-free modules over
 a Dedekind domain are flat. This is an instance.
@@ -50,6 +50,9 @@ a Dedekind domain are flat. This is an instance.
   the point of the family of a condensed crossed cocycle is the evaluation at its restriction.
 * `TauCeti.CrossedCocycle.IsDiscretization.existsUnique_map_universalExcursionFamily_eq`: the
   universal property.
+* `TauCeti.CrossedCocycle.IsDiscretization.comap_universalExcursionFamily` and
+  `TauCeti.CrossedCocycle.IsDiscretization.torsionFreeQuotientEquiv_comp_map`: naturality of the
+  universal family and of the isomorphism in the group.
 * `TauCeti.CrossedCocycle.IsDiscretization.eq_torsionFreeQuotientEquiv`: the isomorphism for
   two discretizations is the only homomorphism that preserves the universal families.
 
@@ -234,6 +237,20 @@ theorem existsUnique_map_universalExcursionFamily_eq {Θ : ExcursionFamily 𝐏[
   simpa [← coe_torsionFreePointsEquiv, Subtype.ext_iff] using
     (h.torsionFreePointsEquiv hq hl hl1).bijective.existsUnique ⟨Θ, hΘ⟩
 
+/-- **Naturality of the universal family in the group**, under the hypotheses of
+`TauCeti.CrossedCocycle.IsDiscretization.torsionFreePointsEquiv_comp_map`. The restriction along `g`
+of the universal condensed family of `Γ` is the image of the one of `Γ'` under the homomorphism that
+`g₀` induces. -/
+theorem comap_universalExcursionFamily {Γ' : Type w'} [Monoid Γ'] [TopologicalSpace Γ']
+    [WeaklyLocallyCompactSpace Γ'] {q' : Γ' →* Q} {D' : Type x'} [Group D'] [Group.FG D']
+    {i' : D' →* Γ'} (h' : IsDiscretization φ q' i') (hq' : IsLocallyConstant q') {g : Γ' →* Γ}
+    (hg : q.comp g = q') (hgc : Continuous g) {g₀ : D' →* D} (hg₀ : i.comp g₀ = g.comp i') :
+    (h.universalExcursionFamily hφ hq hl hl1).comap g hg =
+      (h'.universalExcursionFamily hφ hq' hl hl1).map (TorsionFreeQuotient.map _ φ hφ g₀
+        (by rw [MonoidHom.comp_assoc, hg₀, ← hg, MonoidHom.comp_assoc])) := by
+  rw [← coe_torsionFreePointsEquiv, ← AlgHom.id_comp (TorsionFreeQuotient.map ..),
+    h.torsionFreePointsEquiv_comp_map hq hl hl1 h' hq' hg hgc hg₀, universalExcursionFamily]
+
 end Universal
 
 section Independence
@@ -328,6 +345,27 @@ theorem torsionFreeQuotientEquiv_trans {D'' : Type x''} [Group D''] [Group.FG D'
         (h.torsionFreeQuotientEquiv hφ h' hq hl hl1).toAlgHom := AlgHom.ext fun _ ↦ by simp
   rw [e, ← ExcursionFamily.map_map, map_universalExcursionFamily_torsionFreeQuotientEquiv,
     map_universalExcursionFamily_torsionFreeQuotientEquiv]
+
+/-- **Naturality of the isomorphism in the group.** Let `g : Γ' →* Γ` be a continuous homomorphism
+over `Q`, and let `g₀ : D₁' →* D` and `g₁ : D₂' →* D'` be homomorphisms of discretizations over `g`.
+The isomorphisms for `Γ'` and for `Γ` commute with the homomorphisms that `g₀` and `g₁` induce. -/
+theorem torsionFreeQuotientEquiv_comp_map {Γ' : Type w'} [Monoid Γ'] [TopologicalSpace Γ']
+    [WeaklyLocallyCompactSpace Γ'] {q' : Γ' →* Q} {D₁' D₂' : Type*} [Group D₁'] [Group.FG D₁']
+    [Group D₂'] [Group.FG D₂'] {i₁ : D₁' →* Γ'} {i₂ : D₂' →* Γ'} (h₁ : IsDiscretization φ q' i₁)
+    (h₂ : IsDiscretization φ q' i₂) (hq' : IsLocallyConstant q') {g : Γ' →* Γ}
+    (hg : q.comp g = q') (hgc : Continuous g) {g₀ : D₁' →* D} (hg₀ : i.comp g₀ = g.comp i₁)
+    {g₁ : D₂' →* D'} (hg₁ : i'.comp g₁ = g.comp i₂) :
+    (h.torsionFreeQuotientEquiv hφ h' hq hl hl1).toAlgHom.comp (TorsionFreeQuotient.map _ φ hφ g₀
+        (by rw [MonoidHom.comp_assoc, hg₀, ← hg, MonoidHom.comp_assoc])) =
+      (TorsionFreeQuotient.map _ φ hφ g₁
+        (by rw [MonoidHom.comp_assoc, hg₁, ← hg, MonoidHom.comp_assoc])).comp
+          (h₁.torsionFreeQuotientEquiv hφ h₂ hq' hl hl1).toAlgHom :=
+  h₁.torsionFreeQuotient_hom_ext hq' hl hl1 <| by
+    rw [← ExcursionFamily.map_map, ← ExcursionFamily.map_map,
+      ← h.comap_universalExcursionFamily hq hl hl1 h₁ hq' hg hgc hg₀, ExcursionFamily.map_comap,
+      map_universalExcursionFamily_torsionFreeQuotientEquiv,
+      map_universalExcursionFamily_torsionFreeQuotientEquiv,
+      h'.comap_universalExcursionFamily hq hl hl1 h₂ hq' hg hgc hg₁]
 
 end Independence
 

@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CrossedCocycle
 import TauCeti.Algebra.AlgebraicGroup.InvariantWord.GenericTuple
 import TauCeti.GroupTheory.Finiteness
 import TauCeti.RingTheory.PiTensorProduct.FiniteType
+import TauCeti.Topology.DenseRange
 
 /-!
 # Condensed excursion families
@@ -142,11 +143,8 @@ theorem IsCondensed.eq_of_comap_eq {Θ Θ' : ExcursionFamily N φ hφ q B} (hΘ 
     (hΘ' : Θ'.IsCondensed) (hd : DenseRange i) (h : Θ.comap i hi = Θ'.comap i hi) : Θ = Θ' :=
   -- An algebra over a ring is a ring.
   let _ : Ring B := Algebra.semiringToRing k
-  ext_apply fun n f γ ↦ (DenseRange.piMap fun _ : Fin n ↦ hd).induction_on
-    (p := fun γ ↦ Θ.toAlgHom n f γ = Θ'.toAlgHom n f γ) γ ((hΘ n f).isClosed_eq (hΘ' n f))
-    fun δ ↦ by
-      rw [show Pi.map (fun _ ↦ i) δ = i ∘ δ from funext (Pi.map_apply _ δ)]
-      simpa using congrArg (fun Ξ ↦ Ξ.toAlgHom n f δ) h
+  ext_apply fun n f ↦ hd.forall_of_forall_comp ((hΘ n f).isClosed_eq (hΘ' n f)) fun δ ↦ by
+    simpa using congrArg (fun Ξ ↦ Ξ.toAlgHom n f δ) h
 
 /-- **Descent of the coefficients.** Let `ψ : A → B` be an injective homomorphism of algebras over
 a noetherian profinite ring, and let `Γ` be weakly locally compact. If the restriction of a
@@ -164,16 +162,11 @@ theorem IsCondensed.exists_map_eq_of_comap_eq_map {ψ : A →ₐ[k] B} (hψ : Fu
   have hπ (b : B) : π b = 0 ↔ b ∈ ψ.range := by
     rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, LinearMap.mem_range, AlgHom.mem_range]
     simp only [AlgHom.toLinearMap_apply]
-  obtain ⟨Θ', rfl⟩ := exists_map_eq hψ Θ fun n f γ ↦ by
-    have : π (Θ.toAlgHom n f γ) = 0 :=
-      (DenseRange.piMap fun _ : Fin n ↦ hd).induction_on
-        (p := fun γ ↦ π (Θ.toAlgHom n f γ) = 0) γ (((hΘ n f).map π).isClosed_eq (.const 0))
-        fun δ ↦ by
-          have hδ := congrArg (fun Ξ ↦ Ξ.toAlgHom n f δ) h
-          rw [comap_apply, map_apply] at hδ
-          rw [show Pi.map (fun _ ↦ i) δ = i ∘ δ from funext (Pi.map_apply _ δ), hπ]
-          exact ⟨_, hδ.symm⟩
-    exact (hπ _).1 this
+  obtain ⟨Θ', rfl⟩ := exists_map_eq hψ Θ fun n f γ ↦ (hπ _).1 <|
+    hd.forall_of_forall_comp (((hΘ n f).map π).isClosed_eq (.const 0)) (fun δ ↦ by
+      have hδ := congrArg (fun Ξ ↦ Ξ.toAlgHom n f δ) h
+      rw [comap_apply, map_apply] at hδ
+      exact (hπ _).2 ⟨_, hδ.symm⟩) γ
   exact ⟨Θ', (isCondensed_map_iff hψ).1 hΘ, rfl, map_injective hψ (by rw [map_comap, h])⟩
 
 end Defs
