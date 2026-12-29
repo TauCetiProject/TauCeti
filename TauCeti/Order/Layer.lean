@@ -12,10 +12,11 @@ import TauCeti.Order.KrullDimension
 # The layers of a subset of an ordered set
 
 A subset `s` of an ordered set is itself ordered, and its points are sorted by their height in `s`,
-the greatest length of a chain of `s` ending there. The points of height `k`, at which the longest
-chain ending there has `k + 1` elements, form the `k`-th *layer* `s.heightLayer k`. In a partial
-order every layer is an antichain, and the layers of a finite set partition it. The layers are also
-obtained by removing the minimal points again and again (`Set.mem_heightLayer_iff_minimal`).
+the supremum in `ℕ∞` of the lengths of the chains of `s` ending there. The points of finite height
+`k`, at which the longest chain ending there has `k + 1` elements, form the `k`-th *layer*
+`s.heightLayer k`; a point of infinite height lies in no layer. In a partial order every layer is an
+antichain, and the layers of a finite set partition it. The layers are also obtained by removing the
+minimal points again and again (`Set.mem_heightLayer_iff_minimal`).
 
 ## Main definitions
 
@@ -28,7 +29,7 @@ obtained by removing the minimal points again and again (`Set.mem_heightLayer_if
   those of a finite set cover it.
 * `Set.mem_heightLayer_iff_minimal`: a layer consists of the minimal points outside the earlier
   layers.
-* `Set.heightLayer_image_orderEmbedding`: an order embedding carries layers to layers.
+* `OrderEmbedding.heightLayer_image`: an order embedding carries layers to layers.
 
 ## References
 
@@ -51,10 +52,15 @@ chain of `s` ending there has length `k`, that is `k + 1` elements. -/
 def heightLayer (s : Set α) (k : ℕ) : Set α :=
   Subtype.val '' {x : s | Order.height x = k}
 
+/-- The `k`-th layer of `s` is the image in the ambient set of the points of `s` of height `k`. -/
+theorem heightLayer_def (s : Set α) (k : ℕ) :
+    s.heightLayer k = Subtype.val '' {x : s | Order.height x = k} :=
+  (rfl)
+
 theorem mem_heightLayer_iff : x ∈ s.heightLayer k ↔ ∃ h : x ∈ s, Order.height (⟨x, h⟩ : s) = k := by
   simp [heightLayer]
 
-/-- A point of `s` lies in the layer given by its height in `s`. -/
+/-- A point of `s` lies in the layer `k` exactly when its height in `s` is the finite value `k`. -/
 @[simp]
 theorem coe_mem_heightLayer_iff {x : s} : (x : α) ∈ s.heightLayer k ↔ Order.height x = k := by
   simp [mem_heightLayer_iff]
@@ -68,11 +74,9 @@ theorem heightLayer_empty (k : ℕ) : (∅ : Set α).heightLayer k = ∅ :=
 
 /-- Distinct layers are disjoint. -/
 theorem pairwise_disjoint_heightLayer (s : Set α) :
-    Pairwise fun j k => Disjoint (s.heightLayer j) (s.heightLayer k) := by
-  refine fun j k hjk => disjoint_left.mpr fun x hj hk => hjk ?_
-  obtain ⟨h, hj⟩ := mem_heightLayer_iff.mp hj
-  obtain ⟨_, hk⟩ := mem_heightLayer_iff.mp hk
-  exact_mod_cast hj.symm.trans hk
+    Pairwise fun j k => Disjoint (s.heightLayer j) (s.heightLayer k) :=
+  fun _ _ hjk => (disjoint_image_iff Subtype.val_injective).mpr
+    (pairwise_disjoint_fiber Order.height (ENat.natCast_inj.not.mpr hjk))
 
 /-- The layer `0` consists of the minimal points. -/
 @[simp]
@@ -80,7 +84,7 @@ theorem mem_heightLayer_zero_iff : x ∈ s.heightLayer 0 ↔ Minimal (· ∈ s) 
   simp [mem_heightLayer_iff, IsMin, Minimal]
 
 /-- An order embedding carries the layers of a set to those of its image. -/
-theorem heightLayer_image_orderEmbedding (e : α ↪o β) (s : Set α) (k : ℕ) :
+theorem _root_.OrderEmbedding.heightLayer_image (e : α ↪o β) (s : Set α) (k : ℕ) :
     (e '' s).heightLayer k = e '' s.heightLayer k := by
   let f : s ≃o e '' s :=
     { Equiv.Set.image e s e.injective with map_rel_iff' := e.le_iff_le }
@@ -97,13 +101,9 @@ theorem heightLayer_image_orderEmbedding (e : α ↪o β) (s : Set α) (k : ℕ)
 
 /-- Exchanging the coordinates carries the layers of a subset of a product to those of its image. -/
 theorem heightLayer_image_swap (s : Set (α × β)) (k : ℕ) :
-    (Prod.swap '' s).heightLayer k = Prod.swap '' s.heightLayer k :=
-  heightLayer_image_orderEmbedding OrderIso.prodComm.toOrderEmbedding s k
-
-/-- Every point of a finite set has finite height in the set. -/
-theorem Finite.height_lt_top (hs : s.Finite) (x : s) : Order.height x < ⊤ :=
-  have := hs.fintype
-  (Order.height_lt_card x).trans (ENat.natCast_lt_top _)
+    (Prod.swap '' s).heightLayer k = Prod.swap '' s.heightLayer k := by
+  simpa only [OrderIso.coe_toOrderEmbedding, OrderIso.coe_prodComm] using
+    OrderIso.prodComm.toOrderEmbedding.heightLayer_image s k
 
 /-- If `k` is at most the height of a point `x` of `s` and this height is finite, then some point of
 the layer `k` is at most `x`. -/
@@ -139,12 +139,8 @@ end Preorder
 
 /-- The layers of a subset of a partially ordered set are antichains. -/
 theorem isAntichain_heightLayer [PartialOrder α] (s : Set α) (k : ℕ) :
-    IsAntichain (· ≤ ·) (s.heightLayer k) := by
-  intro x hx y hy hne hle
-  obtain ⟨hxs, hx⟩ := mem_heightLayer_iff.mp hx
-  obtain ⟨hys, hy⟩ := mem_heightLayer_iff.mp hy
-  have hlt : (⟨x, hxs⟩ : s) < ⟨y, hys⟩ := Subtype.mk_lt_mk.mpr (hle.lt_of_ne hne)
-  have := Order.height_strictMono hlt (hx ▸ ENat.natCast_lt_top k)
-  exact this.ne (hx.trans hy.symm)
+    IsAntichain (· ≤ ·) (s.heightLayer k) :=
+  (setOfPred_minimal_antichain (· ∈ s \ ⋃ j < k, s.heightLayer j)).subset fun _ =>
+    mem_heightLayer_iff_minimal.mp
 
 end Set

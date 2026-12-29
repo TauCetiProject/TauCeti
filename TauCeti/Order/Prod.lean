@@ -16,12 +16,12 @@ import Mathlib.Order.Bounds.Basic
 
 For the componentwise order on `α × β`, `Prod.exists_le_le_iff` says that two pairs have a common
 lower bound exactly when their first components do and their second components do.
-`Prod.lt_iff_of_injOn` compares points of a set on which both coordinates are injective: there
-`x < y` means that both coordinates of `x` are less than those of `y`. When only the first
-coordinate is injective, the second need only be at most that of `y`
-(`Prod.lt_iff_of_injOn_fst`). In an antichain of a product of two linear orders the second
-coordinate decreases as the first increases (`IsAntichain.fst_lt_fst_iff`), so the last point has
-the least second coordinate (`IsAntichain.isGreatest_image_fst_iff`).
+`Set.InjOn.prod_lt_iff_of_injOn_snd` compares points of a set on which both coordinates are
+injective: there `x < y` means that both coordinates of `x` are less than those of `y`. When only
+the first coordinate is injective, the second need only be at most that of `y`
+(`Set.InjOn.prod_lt_iff`). In an antichain of a product of two linear orders the second coordinate
+decreases as the first increases (`IsAntichain.fst_lt_fst_iff`), so the last point has the least
+second coordinate (`IsAntichain.isGreatest_image_fst_iff`).
 
 For the lexicographic order on `α ×ₗ β`, `TauCeti.monotone_toLex_mk_iff` says that a map
 `x ↦ (f x, u x)` is monotone exactly when `f` is monotone and `u` is weakly increasing on every
@@ -43,17 +43,18 @@ theorem Prod.exists_le_le_iff {α β : Type*} [LE α] [LE β] {x y : α × β} :
 
 /-- In a set on which the first coordinate is injective, a pair is less than another exactly when
 its first component is less and its second component is at most that of the other. -/
-theorem Prod.lt_iff_of_injOn_fst {α β : Type*} [PartialOrder α] [Preorder β] {s : Set (α × β)}
+theorem Set.InjOn.prod_lt_iff {α β : Type*} [PartialOrder α] [Preorder β] {s : Set (α × β)}
     (h₁ : s.InjOn Prod.fst) {x y : α × β} (hx : x ∈ s) (hy : y ∈ s) :
     x < y ↔ x.1 < y.1 ∧ x.2 ≤ y.2 :=
   ⟨fun h ↦ ⟨h.le.1.lt_of_ne fun he ↦ h.ne (h₁ hx hy he), h.le.2⟩, fun h ↦ Prod.lt_iff.mpr (.inl h)⟩
 
 /-- In a set on which both coordinates are injective, a pair is less than another exactly when both
 its components are less. -/
-theorem Prod.lt_iff_of_injOn {α β : Type*} [PartialOrder α] [PartialOrder β] {s : Set (α × β)}
-    (h₁ : s.InjOn Prod.fst) (h₂ : s.InjOn Prod.snd) {x y : α × β} (hx : x ∈ s) (hy : y ∈ s) :
+theorem Set.InjOn.prod_lt_iff_of_injOn_snd {α β : Type*} [PartialOrder α] [PartialOrder β]
+    {s : Set (α × β)} (h₁ : s.InjOn Prod.fst) (h₂ : s.InjOn Prod.snd) {x y : α × β} (hx : x ∈ s)
+    (hy : y ∈ s) :
     x < y ↔ x.1 < y.1 ∧ x.2 < y.2 := by
-  rw [Prod.lt_iff_of_injOn_fst h₁ hx hy]
+  rw [h₁.prod_lt_iff hx hy]
   exact and_congr_right fun h ↦ ⟨fun hle ↦ hle.lt_of_ne fun he ↦ h.ne (congrArg Prod.fst
     (h₂ hx hy he)), le_of_lt⟩
 

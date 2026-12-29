@@ -78,6 +78,10 @@ elements. For a finite poset this says when the number of chains with `n + 1` el
 * `TauCeti.chainCount_succ_ne_zero_iff`: a finite poset `P` has a chain with `k + 1` elements
   exactly when `k ≤ Order.krullDim P`.
 * `Order.height_lt_card`: in a finite preorder, each height is less than the number of elements.
+* `Order.height_lt_top`, `Set.Finite.height_lt_top`: every element of a finite preorder has finite
+  height, and so has every point of a finite set in the set.
+* `Order.natCast_succ_le_height_iff`: an element has height at least `k + 1` exactly when some
+  smaller element has height at least `k`.
 
 ## Implementation notes
 
@@ -341,7 +345,25 @@ theorem height_lt_card [Fintype α] (x : α) : height x < Fintype.card α :=
   (height_le fun p _ ↦ ENat.natCast_le_natCast.mpr (Nat.le_sub_one_of_lt p.length_lt_card)).trans_lt
     (ENat.natCast_lt_natCast.mpr (Nat.sub_one_lt_of_lt (Fintype.card_pos_iff.mpr ⟨x⟩)))
 
+/-- Every element of a finite preorder has finite height. -/
+theorem height_lt_top [Finite α] (x : α) : height x < ⊤ :=
+  have := Fintype.ofFinite α
+  (height_lt_card x).trans (ENat.natCast_lt_top _)
+
+/-- An element has height at least `k + 1` exactly when some smaller element has height at least
+`k`. -/
+theorem natCast_succ_le_height_iff {x : α} {k : ℕ} :
+    (k + 1 : ℕ) ≤ height x ↔ ∃ y < x, k ≤ height y := by
+  rw [Nat.cast_add_one, ENat.add_one_le_iff (ENat.natCast_ne_top k), ← not_le, height_le_coe_iff]
+  simp
+
 end Order
+
+/-- Every point of a finite set has finite height in the set. -/
+theorem Set.Finite.height_lt_top {α : Type*} [Preorder α] {s : Set α} (hs : s.Finite) (x : s) :
+    Order.height x < ⊤ :=
+  have := hs.to_subtype
+  Order.height_lt_top x
 
 /-- A finite poset has a chain with `k + 1` elements exactly when `Order.krullDim P`, the length of
 its longest chain, is at least `k`. -/

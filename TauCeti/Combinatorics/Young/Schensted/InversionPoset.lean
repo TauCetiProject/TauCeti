@@ -12,7 +12,9 @@ import Mathlib.Order.Interval.Set.Nat
 import TauCeti.Combinatorics.Young.LongestSubsequence
 import TauCeti.Combinatorics.Young.Schensted.Symmetry
 import TauCeti.Data.List.Sort
+import TauCeti.Data.List.TakeDrop
 import TauCeti.Data.Set.Graph
+import TauCeti.Order.KrullDimension
 import TauCeti.Order.Prod
 
 /-!
@@ -22,7 +24,7 @@ A word `w` of length `n` over a linear order is drawn as the set of points `(i, 
 `univ.graphOn w`, in the product order: `(i, w i) < (j, w j)` when `i < j` and `w i ≤ w j`. The
 chains of this ordered set are the weakly increasing subsequences of `w`. For a permutation `σ`
 both coordinates are injective on the graph, so `(i, σ i) < (j, σ j)` means `i < j` and `σ i < σ j`
-(`Prod.lt_iff_of_injOn`); this is Stanley's *inversion poset*.
+(`Set.InjOn.prod_lt_iff_of_injOn_snd`); this is Stanley's *inversion poset*.
 
 The layers of the graph (`Set.heightLayer`, numbered from `0`) describe the first row of the
 Robinson--Schensted tableaux. The letter `w i` enters the first row in the column `k` for which
@@ -47,8 +49,9 @@ points give the first row `0 1` of the insertion tableau, and the first points g
 * `Equiv.Perm.exists_val_snd_fst_rsk_apply_eq_of_isGreatest`,
   `Equiv.Perm.exists_val_snd_snd_rsk_apply_eq_of_isLeast`: the first rows of the insertion and
   recording tableaux of a permutation, read off the last and first points of the layers.
-* `Equiv.Perm.isGreatest_ncard_setOf_nonempty_heightLayer_graphOn`: the number of nonempty layers of
-  a permutation is the length of its longest increasing subsequences.
+* `Function.Injective.isGreatest_ncard_setOf_nonempty_heightLayer_graphOn`: the number of nonempty
+  layers of a word with distinct letters is the length of its longest increasing subsequences, for
+  instance for a permutation (`Equiv.Perm.isGreatest_ncard_setOf_nonempty_heightLayer_graphOn`).
 
 ## References
 
@@ -71,7 +74,9 @@ namespace TauCeti
 
 open List Set
 
-variable {α : Type*} [LinearOrder α] {n : ℕ}
+section Preorder
+
+variable {α : Type*} [Preorder α] {n : ℕ}
 
 /-- A point of the graph has height at least `k + 1` exactly when some point below it has height at
 least `k`. -/
@@ -79,10 +84,9 @@ private theorem natCast_succ_le_height_graphOn_iff (w : Fin n → α) (i : Fin n
     (k + 1 : ℕ) ≤ Order.height (⟨(i, w i), by simp⟩ : univ.graphOn w) ↔
       ∃ j < i, w j ≤ w i ∧ k ≤ Order.height (⟨(j, w j), by simp⟩ : univ.graphOn w) := by
   have hlt {p q : univ.graphOn w} : p < q ↔ p.val.1 < q.val.1 ∧ p.val.2 ≤ q.val.2 :=
-    Prod.lt_iff_of_injOn_fst fst_injOn_graph p.property q.property
-  rw [Nat.cast_add_one, ENat.add_one_le_iff (ENat.natCast_ne_top k), ← not_le,
-    Order.height_le_coe_iff]
-  simp [hlt]
+    fst_injOn_graph.prod_lt_iff p.property q.property
+  rw [Order.natCast_succ_le_height_iff]
+  simp [hlt, and_assoc]
 
 /-- The point `(i, w i)` has height at least `k` in the graph of `w` exactly when `k` letters before
 position `i` form with `w i` a weakly increasing subsequence. -/
@@ -111,6 +115,25 @@ theorem natCast_le_height_graphOn_iff (w : Fin n → α) (i : Fin n) (k : ℕ) :
       simp only [getElem_take, List.getElem_ofFn] at hsort
       exact ⟨⟨j, hj.2⟩, hj.1, hsort.2, s, hs, hsort.1, by simpa using hlen⟩
 
+/-- A weakly increasing subsequence of length `k + 1` can end in the letter `a` exactly when `a` is
+the letter of a point of height at least `k`. -/
+private theorem exists_sublist_getLast?_iff {w : Fin n → α} {k : ℕ} {a : α} :
+    (∃ s, s <+ ofFn w ∧ s.SortedLE ∧ s.length = k + 1 ∧ s.getLast? = some a) ↔
+      ∃ i, w i = a ∧ k ≤ Order.height (⟨(i, w i), by simp⟩ : univ.graphOn w) := by
+  simp only [natCast_le_height_graphOn_iff]
+  constructor
+  · rintro ⟨t, ht, hsort, hlen, hlast⟩
+    obtain ⟨s, rfl⟩ := getLast?_eq_some_iff.mp hlast
+    obtain ⟨i, hi, rfl, hs⟩ := append_singleton_sublist_iff.mp ht
+    exact ⟨⟨i, by simpa using hi⟩, by simp, s, hs, by simpa using hsort, by simpa using hlen⟩
+  · rintro ⟨i, rfl, s, hs, hsort, rfl⟩
+    exact ⟨s ++ [w i], append_singleton_sublist_iff.mpr ⟨i, by simp, by simp, hs⟩, hsort, by simp,
+      by simp⟩
+
+end Preorder
+
+variable {α : Type*} [LinearOrder α] {n : ℕ}
+
 /-- The height of the point `(i, w i)` in the graph of `w` is the number of entries at most `w i` in
 the first row of the insertion tableau of the letters before position `i`. By
 `TauCeti.headD_robinsonSchensted_append_singleton_fst` this is the column in which `w i` enters the
@@ -133,21 +156,6 @@ theorem mem_heightLayer_graphOn_iff {w : Fin n → α} {i : Fin n} {k : ℕ} :
     (i, w i) ∈ (univ.graphOn w).heightLayer k ↔
       ((robinsonSchensted ((ofFn w).take i)).1.headD []).countP (· ≤ w i) = k := by
   rw [← ENat.natCast_inj, ← height_graphOn_eq_countP, ← coe_mem_heightLayer_iff]
-
-/-- A weakly increasing subsequence of length `k + 1` can end in the letter `a` exactly when `a` is
-the letter of a point of height at least `k`. -/
-private theorem exists_sublist_getLast?_iff {w : Fin n → α} {k : ℕ} {a : α} :
-    (∃ s, s <+ ofFn w ∧ s.SortedLE ∧ s.length = k + 1 ∧ s.getLast? = some a) ↔
-      ∃ i, w i = a ∧ k ≤ Order.height (⟨(i, w i), by simp⟩ : univ.graphOn w) := by
-  simp only [natCast_le_height_graphOn_iff]
-  constructor
-  · rintro ⟨t, ht, hsort, hlen, hlast⟩
-    obtain ⟨s, rfl⟩ := getLast?_eq_some_iff.mp hlast
-    obtain ⟨i, hi, rfl, hs⟩ := append_singleton_sublist_iff.mp ht
-    exact ⟨⟨i, by simpa using hi⟩, by simp, s, hs, by simpa using hsort, by simpa using hlen⟩
-  · rintro ⟨i, rfl, s, hs, hsort, rfl⟩
-    exact ⟨s ++ [w i], append_singleton_sublist_iff.mpr ⟨i, by simp, by simp, hs⟩, hsort, by simp,
-      by simp⟩
 
 /-- **The first row of the insertion tableau through the layers**: its entry in column `k` is the
 least letter of the layer `k` of the graph of the word. -/
@@ -193,6 +201,16 @@ end TauCeti
 
 open List Set TauCeti
 
+/-- The number of nonempty layers of the graph of a word with distinct letters is the greatest
+length of a strictly increasing subsequence of the word. -/
+theorem Function.Injective.isGreatest_ncard_setOf_nonempty_heightLayer_graphOn {α : Type*}
+    [LinearOrder α] {n : ℕ} {w : Fin n → α} (hw : Function.Injective w) :
+    IsGreatest {m | ∃ s, s <+ ofFn w ∧ s.SortedLT ∧ s.length = m}
+      {k | ((univ.graphOn w).heightLayer k).Nonempty}.ncard := by
+  simp only [exists_sortedLT_sublist_length_iff_le_length_headD_robinsonSchensted_fst _
+    (nodup_ofFn.mpr hw), ncard_setOf_nonempty_heightLayer_graphOn]
+  exact isGreatest_Iic
+
 namespace Equiv.Perm
 
 variable {n : ℕ} (σ : Equiv.Perm (Fin n)) {k : ℕ}
@@ -201,10 +219,8 @@ variable {n : ℕ} (σ : Equiv.Perm (Fin n)) {k : ℕ}
 increasing subsequence of its word. -/
 theorem isGreatest_ncard_setOf_nonempty_heightLayer_graphOn :
     IsGreatest {m | ∃ s, s <+ ofFn σ ∧ s.SortedLT ∧ s.length = m}
-      {k | ((univ.graphOn σ).heightLayer k).Nonempty}.ncard := by
-  simp only [exists_sortedLT_sublist_length_iff_le_length_headD_robinsonSchensted_fst _
-    (nodup_ofFn.mpr σ.injective), ncard_setOf_nonempty_heightLayer_graphOn]
-  exact isGreatest_Iic
+      {k | ((univ.graphOn σ).heightLayer k).Nonempty}.ncard :=
+  σ.injective.isGreatest_ncard_setOf_nonempty_heightLayer_graphOn
 
 /-- The layer `k` of the graph of a permutation is nonempty exactly when the first row of its
 Robinson--Schensted shape has a column `k`. -/
