@@ -152,14 +152,6 @@ theorem intersectionNumber_pullback_eq_residueDegree_mul (f : Y ⟶ X) [f.IsOver
   have hle : J ≤ I.map f :=
     vanishingIdeal_le_map_vanishingIdeal f ((Set.mapsTo_singleton.mpr hxy).closure f.continuous)
   let g := subschemeMap I J f hle
-  have hg : g ≫ J.subschemeι = I.subschemeι ≫ f := subschemeMap_subschemeι I J f hle
-  have : g.IsOver (Spec (.of k)) := ⟨by
-    rw [← comp_over J.subschemeι, ← Category.assoc, hg]
-    simp⟩
-  have : IsProper (I.subscheme ↘ Spec (.of k)) := by
-    rw [over_eq_subschemeι_comp]; infer_instance
-  have : IsProper (J.subscheme ↘ Spec (.of k)) := by
-    rw [over_eq_subschemeι_comp]; infer_instance
   have := isDominant_subschemeMap_vanishingIdeal_closure_singleton f hxy hle
   have : I.subscheme.IsCurveOver k := Scheme.isCurveOver_iff.mpr ⟨inferInstance, inferInstance, hI⟩
   have : J.subscheme.IsCurveOver k := Scheme.isCurveOver_iff.mpr ⟨inferInstance, inferInstance, hJ⟩

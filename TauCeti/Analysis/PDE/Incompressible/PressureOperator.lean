@@ -277,7 +277,7 @@ theorem integral_laplacian_mul_pressureOperator (hp₁ : 1 < p) (hp : p ≠ ∞)
   suffices h : TestFunction.lpPairingCLM (.mul ℝ ℝ) p volume (laplacianCLM ℝ E _ φ) ∘L
       pressureOperator hp₁ hp = -hessianPairingCLM (p := p) (stdOrthonormalBasis ℝ E) φ by
     simpa [hessianPairingCLM_apply] using DFunLike.congr_fun h F
-  refine Lp.continuousLinearMap_ext_of_memLp hp (r := 2) fun G hG₂ ↦ ?_
+  refine Lp.continuousLinearMap_ext_of_memLp (absurd · hp) (r := 2) fun G hG₂ ↦ ?_
   have h := integral_laplacian_mul_pressureOperatorTwo (stdOrthonormalBasis ℝ E) (hG₂.toLp G) φ
   rw [hessianPairingCLM_apply] at h
   simp only [ContinuousLinearMap.comp_apply, neg_apply, TestFunction.lpPairingCLM_apply,

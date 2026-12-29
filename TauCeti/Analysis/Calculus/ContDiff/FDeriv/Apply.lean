@@ -19,8 +19,9 @@ derivative field `fderiv 𝕜 f`. At each point of `s`, the derivative of order 
 (`ContDiffOn.norm_iteratedFDeriv_fderiv_apply_le`), so bounds on the derivatives of `f` pass to its
 directional derivatives.
 
-For a globally `C^n` map with `n ≠ 0`, each directional derivative `x ↦ fderiv 𝕜 f x v` is
-continuous (`ContDiff.continuous_fderiv_apply_const`). This is the fixed-direction form of
+For a globally `C^n` map, each directional derivative `x ↦ fderiv 𝕜 f x v` is `C^m` when
+`m + 1 ≤ n` (`ContDiff.fderiv_apply_const`), and continuous when `n ≠ 0`
+(`ContDiff.continuous_fderiv_apply_const`). The latter is the fixed-direction form of
 Mathlib's `ContDiff.continuous_fderiv_apply`, which treats the direction as a variable.
 -/
 
@@ -45,6 +46,11 @@ theorem ContDiffOn.norm_iteratedFDeriv_fderiv_apply_le {k : ℕ} (hf : ContDiffO
   (norm_iteratedFDeriv_clm_apply_const
     ((hf.fderiv_of_isOpen hs le_rfl).contDiffAt (hs.mem_nhds hx)) (by exact_mod_cast hi)).trans_eq
     (by rw [norm_iteratedFDeriv_fderiv])
+
+/-- The directional derivatives `x ↦ fderiv 𝕜 f x v` of a `C^n` map are `C^m` when `m + 1 ≤ n`. -/
+theorem ContDiff.fderiv_apply_const (hf : ContDiff 𝕜 n f) (hmn : m + 1 ≤ n) (v : E) :
+    ContDiff 𝕜 m fun x => fderiv 𝕜 f x v :=
+  (hf.fderiv_right hmn).clm_apply contDiff_const
 
 /-- A `C^n` map with `n ≠ 0` has continuous directional derivatives `x ↦ fderiv 𝕜 f x v`. -/
 theorem ContDiff.continuous_fderiv_apply_const (hf : ContDiff 𝕜 n f) (hn : n ≠ 0) (v : E) :

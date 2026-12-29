@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Compactness.CompactlyGeneratedSpace
 public import Mathlib.Topology.Connected.PathConnected
 public import TauCeti.Topology.Compactness.CompactlyGeneratedSpace
+public import TauCeti.Topology.Convenient.KContinuousMul
 
 /-!
 # The James reduced product
@@ -72,10 +73,9 @@ or connectivity hypothesis:
 * `TauCeti.JamesReducedProduct.continuous_prod_iff`: a map out of `J X × K`, for `K` locally
   compact, is continuous if and only if its composites with the maps `S × K → J X × K` induced by
   the continuous families of words `S → Xⁿ` over compact Hausdorff spaces `S` are.
-* `TauCeti.JamesReducedProduct.continuous_mul`,
-  `TauCeti.JamesReducedProduct.continuous_mul_compactlyGenerated`: the multiplication of `J X` is
-  continuous on compactly generated spaces, in particular on the compactly generated product
-  `k(J X × J X)`.
+* The multiplication of `J X` is continuous on the compactly generated product `k(J X × J X)`: `J X`
+  is an instance of `TauCeti.KContinuousMul`. So products of continuous families of reduced words
+  over compactly generated spaces are continuous (`Continuous.mul_of_kContinuousMul`).
 * `TauCeti.JamesReducedProduct.range_mk`: the image of `Xʳ` is the set of reduced words of length
   at most `r`.
 * `TauCeti.JamesReducedProduct.isClosed_filtration`,
@@ -762,36 +762,21 @@ private theorem continuous_mul_right {K : Type v} [TopologicalSpace K] [LocallyC
   continuous_prod_iff.2 fun _ _ g =>
     (continuous_mk_mul g).comp ((hf.comp continuous_snd).prodMk continuous_fst)
 
-/-- The product of two continuous families of reduced words over a compactly generated space is
-continuous. So the multiplication of `J X` is continuous on every compactly generated space mapping
-to `J X × J X`, such as a simplex, with no assumption that `J X × J X` is compactly generated. -/
-@[fun_prop]
-protected theorem continuous_mul {Z : Type v} [TopologicalSpace Z] [UCompactlyGeneratedSpace.{u} Z]
-    {f g : Z → JamesReducedProduct X x₀} (hf : Continuous f) (hg : Continuous g) :
-    Continuous fun z => f z * g z :=
-  continuous_from_uCompactlyGeneratedSpace _ fun _ h =>
-    (continuous_mul_right (hg.comp h.continuous)).comp ((hf.comp h.continuous).prodMk continuous_id)
-
-/-- The multiplication `k(J X × J X) → J X` is continuous on the compactly generated product: `J X`
-is a monoid in compactly generated spaces. -/
-theorem continuous_mul_compactlyGenerated :
-    Continuous[TopologicalSpace.compactlyGenerated.{u}
-      (JamesReducedProduct X x₀ × JamesReducedProduct X x₀), _] fun p => p.1 * p.2 :=
-  continuous_from_compactlyGenerated _ fun _ g =>
-    JamesReducedProduct.continuous_mul (continuous_fst.comp g.continuous)
-      (continuous_snd.comp g.continuous)
-
-/-- The James reduced product is a topological monoid whenever its square `J X × J X` is compactly
-generated. -/
-theorem continuousMul_of_uCompactlyGeneratedSpace_prod
-    [UCompactlyGeneratedSpace.{u} (JamesReducedProduct X x₀ × JamesReducedProduct X x₀)] :
-    ContinuousMul (JamesReducedProduct X x₀) :=
-  ⟨JamesReducedProduct.continuous_mul continuous_fst continuous_snd⟩
+/-- The James reduced product is a monoid in compactly generated spaces: the multiplication
+`k(J X × J X) → J X` is continuous on the compactly generated product. So the product of two
+continuous families of reduced words over a compactly generated space, such as a simplex, is
+continuous (`Continuous.mul_of_kContinuousMul`), with no assumption that `J X × J X` is compactly
+generated. If it is, then `J X` is a topological monoid
+(`TauCeti.KContinuousMul.continuousMul`). -/
+instance : KContinuousMul (JamesReducedProduct X x₀) :=
+  ⟨continuous_from_compactlyGenerated _ fun _ g =>
+    (continuous_mul_right (continuous_snd.comp g.continuous)).comp
+      ((continuous_fst.comp g.continuous).prodMk continuous_id)⟩
 
 /-- Left and right translations by a reduced word are continuous. -/
 instance : SeparatelyContinuousMul (JamesReducedProduct X x₀) where
-  continuous_const_mul := JamesReducedProduct.continuous_mul continuous_const continuous_id
-  continuous_mul_const := JamesReducedProduct.continuous_mul continuous_id continuous_const
+  continuous_const_mul := continuous_const.mul_of_kContinuousMul continuous_id
+  continuous_mul_const := continuous_id.mul_of_kContinuousMul continuous_const
 
 /-- The words of length `n` whose reduced word lies in `J_r X` form a closed subset of the power
 `Xⁿ` when the basepoint is closed. -/

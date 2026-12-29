@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import TauCeti.Combinatorics.Enumerative.MarginMatrix
 public import TauCeti.Data.Fin.Tuple.Standardize
 import TauCeti.Data.Fintype.Sort
@@ -34,6 +35,11 @@ order, for instance a linear extension (`TauCeti.coe_levelMatrixEquiv_symm_apply
 classical passage from a matrix of natural numbers to a permutation, described in §7.11 of Stanley's
 *Enumerative Combinatorics*, Volume 2.
 
+When both labellings are the identity, every level set is a single point and the matrix of `w` is
+its permutation matrix (`TauCeti.levelMatrix_id_id`). So the matrices of natural numbers with all
+row and column sums equal to `1` are the permutation matrices
+(`Matrix.hasMarginals_one_iff_exists_permMatrix_eq`).
+
 ## Main definitions
 
 * `TauCeti.levelMatrix f g w`: the matrix with entries `#{x | f x = i ∧ g (w x) = j}`.
@@ -53,6 +59,8 @@ classical passage from a matrix of natural numbers to a permutation, described i
   standardization of the second coordinates of a monotone listing of the pairs `(i, j)` with
   multiplicities `A i j`, after an injective monotone map of the column labels into a linear order.
 * `TauCeti.natCard_perm_and_inv_strictMonoOn_levels_eq_card`: the number of these permutations.
+* `Matrix.hasMarginals_one_iff_exists_permMatrix_eq`: a square matrix of natural numbers has all row
+  and column sums equal to `1` exactly when it is a permutation matrix.
 
 ## References
 
@@ -102,6 +110,14 @@ theorem sum_levelMatrix_right [Fintype κ] (f : X → ι) (g : X → κ) (w : Eq
 theorem sum_levelMatrix_left [Fintype ι] (f : X → ι) (g : X → κ) (w : Equiv.Perm X) (j : κ) :
     ∑ i, levelMatrix f g w i j = #{x | g x = j} := by
   simpa only [levelMatrix_inv, Matrix.transpose_apply] using sum_levelMatrix_right g f w⁻¹ j
+
+/-- When both labellings are the identity, the matrix of a permutation is its permutation matrix. -/
+@[simp]
+theorem levelMatrix_id_id [Fintype ι] (w : Equiv.Perm ι) :
+    levelMatrix id id w = w.permMatrix ℕ := by
+  ext i j
+  simp [levelMatrix_apply, PEquiv.toMatrix_apply, ← filter_filter, filter_eq', filter_singleton,
+    apply_ite]
 
 /-- Relabelling the points by `e : Y ≃ X` does not change the matrix of a permutation. -/
 theorem levelMatrix_permCongr {Y : Type*} [Fintype Y] (e : Y ≃ X) (f : X → ι) (g : X → κ)
@@ -307,3 +323,20 @@ theorem natCard_perm_and_inv_strictMonoOn_levels_eq_card (hf : Monotone f) (hg :
 end Equiv
 
 end TauCeti
+
+namespace Matrix
+
+/-- **Line sum one**: a square matrix of natural numbers has all row and column sums equal to `1`
+exactly when it is a permutation matrix. This is the case of `TauCeti.levelMatrixEquiv` in which
+every level set is a single point. -/
+theorem hasMarginals_one_iff_exists_permMatrix_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {A : Matrix ι ι ℕ} : A.HasMarginals 1 1 ↔ ∃ σ : Equiv.Perm ι, σ.permMatrix ℕ = A := by
+  refine ⟨fun hA => ?_, ?_⟩
+  · let : LinearOrder ι := LinearOrder.lift' _ (Fintype.equivFin ι).injective
+    obtain ⟨σ, hσ⟩ := (TauCeti.levelMatrixEquiv (monotone_id (α := ι)) monotone_id).surjective
+      ⟨A, by simpa [filter_eq'] using hA⟩
+    exact ⟨σ, by simpa using congrArg Subtype.val hσ⟩
+  · rintro ⟨σ, rfl⟩
+    exact σ.hasMarginals_toMatrix_toPEquiv
+
+end Matrix

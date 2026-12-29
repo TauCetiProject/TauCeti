@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Instances.EuclideanProd
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Complex
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Riemannian
 public import TauCeti.Geometry.Manifold.VectorBundle.ModelChange
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DirectSum
 
 /-!
 # Smooth vector bundles over a product read in Euclidean charts
@@ -35,7 +36,9 @@ the Euclidean charts
 (`ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace`), and if the
 Hermitian metrics of `V` and `W` are `C^r`, so is the tensor product Hermitian metric of `V ⊠ W`
 for the Euclidean charts
-(`IsContMDiffRiemannianBundle.externalTensor_rclikeToReal_prodEuclideanChartedSpace`).
+(`IsContMDiffRiemannianBundle.externalTensor_rclikeToReal_prodEuclideanChartedSpace`). The same
+holds for the orthogonal sum `V₁ ⊠ W₁ ⊕ V₂ ⊠ W₂` of two such products
+(`IsContMDiffRiemannianBundle.hermitianSum_externalTensor_rclikeToReal_prodEuclideanChartedSpace`).
 This is the bundle on which the external product of two elliptic operators acts.
 
 All of these are the general change of model along a diffeomorphism of models
@@ -234,3 +237,78 @@ theorem IsContMDiffRiemannianBundle.externalTensor_rclikeToReal_prodEuclideanCha
   exact IsContMDiffRiemannianBundle.prodEuclideanChartedSpace
 
 end ExternalTensorRiemannian
+
+section HermitianSumExternalTensor
+
+variable {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
+  [ChartedSpace (EuclideanSpace ℝ (Fin n)) M] [ChartedSpace (EuclideanSpace ℝ (Fin m)) N]
+  [T2Space M] [T2Space N] [IsManifold 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) ∞ M]
+  [IsManifold 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) ∞ N]
+  {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁] [FiniteDimensional ℂ F₁]
+  {V₁ : M → Type*} [∀ x, NormedAddCommGroup (V₁ x)] [∀ x, InnerProductSpace ℂ (V₁ x)]
+  [∀ x, FiniteDimensional ℂ (V₁ x)] [TopologicalSpace (TotalSpace F₁ V₁)] [FiberBundle F₁ V₁]
+  [VectorBundle ℝ F₁ V₁] [VectorBundle ℂ F₁ V₁]
+  [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, EuclideanSpace ℝ (Fin n))]
+  {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace ℂ F₂] [FiniteDimensional ℂ F₂]
+  {V₂ : M → Type*} [∀ x, NormedAddCommGroup (V₂ x)] [∀ x, InnerProductSpace ℂ (V₂ x)]
+  [∀ x, FiniteDimensional ℂ (V₂ x)] [TopologicalSpace (TotalSpace F₂ V₂)] [FiberBundle F₂ V₂]
+  [VectorBundle ℝ F₂ V₂] [VectorBundle ℂ F₂ V₂]
+  [ContMDiffVectorBundle ∞ F₂ V₂ 𝓘(ℝ, EuclideanSpace ℝ (Fin n))]
+  {G₁ : Type*} [NormedAddCommGroup G₁] [NormedSpace ℂ G₁] [FiniteDimensional ℂ G₁]
+  {W₁ : N → Type*} [∀ y, NormedAddCommGroup (W₁ y)] [∀ y, InnerProductSpace ℂ (W₁ y)]
+  [∀ y, FiniteDimensional ℂ (W₁ y)] [TopologicalSpace (TotalSpace G₁ W₁)] [FiberBundle G₁ W₁]
+  [VectorBundle ℝ G₁ W₁] [VectorBundle ℂ G₁ W₁]
+  [ContMDiffVectorBundle ∞ G₁ W₁ 𝓘(ℝ, EuclideanSpace ℝ (Fin m))]
+  {G₂ : Type*} [NormedAddCommGroup G₂] [NormedSpace ℂ G₂] [FiniteDimensional ℂ G₂]
+  {W₂ : N → Type*} [∀ y, NormedAddCommGroup (W₂ y)] [∀ y, InnerProductSpace ℂ (W₂ y)]
+  [∀ y, FiniteDimensional ℂ (W₂ y)] [TopologicalSpace (TotalSpace G₂ W₂)] [FiberBundle G₂ W₂]
+  [VectorBundle ℝ G₂ W₂] [VectorBundle ℂ G₂ W₂]
+  [ContMDiffVectorBundle ∞ G₂ W₂ 𝓘(ℝ, EuclideanSpace ℝ (Fin m))]
+  -- The real vector-bundle structure of the orthogonal sum, in which its metric is read.
+  [VectorBundle ℝ (ProjectiveTensor ℂ F₁ G₁ × ProjectiveTensor ℂ F₂ G₂)
+    (HermitianSum ℂ (ExternalTensor ℂ V₁ W₁) (ExternalTensor ℂ V₂ W₂))]
+
+namespace IsContMDiffRiemannianBundle
+
+/-- **The Hermitian metric of an orthogonal sum of external tensor products in Euclidean charts.**
+If the Hermitian metrics of complex bundles `V₁`, `V₂` over `M` and `W₁`, `W₂` over `N`, modelled
+on `ℝⁿ` and `ℝᵐ`, are smooth, in the sense that their real parts are smooth Riemannian metrics,
+then so is the metric of the orthogonal sum `V₁ ⊠ W₁ ⊕ V₂ ⊠ W₂` over `M × N`, for the Euclidean
+charts `TauCeti.prodEuclideanChartedSpace` on `ℝⁿ⁺ᵐ`. -/
+theorem hermitianSum_externalTensor_rclikeToReal_prodEuclideanChartedSpace
+    (hV₁ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (V₁ x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) ∞ F₁ V₁)
+    (hV₂ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (V₂ x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) ∞ F₂ V₂)
+    (hW₁ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (W₁ y)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) ∞ G₁ W₁)
+    (hW₂ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (W₂ y)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) ∞ G₂ W₂) :
+    letI := TauCeti.prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := m) (M := M) (N := N)
+    letI := fun p ↦ InnerProductSpace.rclikeToReal ℂ
+      (HermitianSum ℂ (ExternalTensor ℂ V₁ W₁) (ExternalTensor ℂ V₂ W₂) p)
+    IsContMDiffRiemannianBundle 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + m))) ∞
+      (ProjectiveTensor ℂ F₁ G₁ × ProjectiveTensor ℂ F₂ G₂)
+      (HermitianSum ℂ (ExternalTensor ℂ V₁ W₁) (ExternalTensor ℂ V₂ W₂)) := by
+  let := TauCeti.prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := m) (M := M) (N := N)
+  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := m) (M := M) (N := N) ∞
+  -- The real smooth structures of the two external tensor products, by restricting scalars.
+  let : ∀ p, Module ℝ (ExternalTensor ℂ V₁ W₁ p) := fun _ ↦ NormedSpace.toModule
+  have : VectorBundle ℝ (ProjectiveTensor ℂ F₁ G₁) (ExternalTensor ℂ V₁ W₁) :=
+    VectorBundle.restrictScalars ℝ ℂ _ _
+  let : ∀ p, Module ℝ (ExternalTensor ℂ V₂ W₂ p) := fun _ ↦ NormedSpace.toModule
+  have : VectorBundle ℝ (ProjectiveTensor ℂ F₂ G₂) (ExternalTensor ℂ V₂ W₂) :=
+    VectorBundle.restrictScalars ℝ ℂ _ _
+  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ F₁ G₁) (ExternalTensor ℂ V₁ W₁)
+      𝓘(ℝ, EuclideanSpace ℝ (Fin (n + m))) :=
+    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ F₂ G₂) (ExternalTensor ℂ V₂ W₂)
+      𝓘(ℝ, EuclideanSpace ℝ (Fin (n + m))) :=
+    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+  exact HermitianSum.isContMDiffRiemannianBundle
+    (hV₁.externalTensor_rclikeToReal_prodEuclideanChartedSpace hW₁)
+    (hV₂.externalTensor_rclikeToReal_prodEuclideanChartedSpace hW₂)
+
+end IsContMDiffRiemannianBundle
+
+end HermitianSumExternalTensor

@@ -111,12 +111,8 @@ primitive `[L : K]`-th root of unity, then `g` has order at least `[L : K]`, whi
 of automorphisms of `L/K`. -/
 theorem forall_mem_zpowers_of_apply_eq_mul [FiniteDimensional K L] {g : L ≃ₐ[K] L}
     (hζ : IsPrimitiveRoot ζ (finrank K L)) (hs : s ≠ 0) (hgs : g s = algebraMap K L ζ * s) :
-    ∀ σ, σ ∈ Subgroup.zpowers g := by
-  have hle : Nat.card (L ≃ₐ[K] L) ≤ Nat.card (Subgroup.zpowers g) := by
-    rw [Nat.card_zpowers, Nat.card_eq_fintype_card]
-    exact AlgEquiv.card_le.trans (finrank_le_orderOf_of_apply_eq_mul hζ hs hgs)
-  rw [Subgroup.eq_top_of_card_eq _ (le_antisymm (Subgroup.card_le_card_group _) hle)]
-  exact Subgroup.mem_top
+    ∀ σ, σ ∈ Subgroup.zpowers g :=
+  AlgEquiv.mem_zpowers_of_finrank_le_orderOf (finrank_le_orderOf_of_apply_eq_mul hζ hs hgs)
 
 /-- **An automorphism scaling a nonzero element by a primitive `[L : K]`-th root of unity makes a
 finite extension `L/K` Galois.** If `L/K` is finite, `g s = ζ • s` with `s ≠ 0` and `ζ ∈ K` a
@@ -124,11 +120,8 @@ primitive `[L : K]`-th root of unity, then `g` has order at least `[L : K]`, so 
 automorphisms. -/
 theorem isGalois_of_apply_eq_mul [FiniteDimensional K L] {g : L ≃ₐ[K] L}
     (hζ : IsPrimitiveRoot ζ (finrank K L)) (hs : s ≠ 0) (hgs : g s = algebraMap K L ζ * s) :
-    IsGalois K L := by
-  refine IsGalois.of_card_aut_eq_finrank K L (le_antisymm ?_ ?_)
-  · rw [Nat.card_eq_fintype_card]
-    exact AlgEquiv.card_le
-  · exact (finrank_le_orderOf_of_apply_eq_mul hζ hs hgs).trans (orderOf_le_card (x := g))
+    IsGalois K L :=
+  .of_finrank_le_orderOf (finrank_le_orderOf_of_apply_eq_mul hζ hs hgs)
 
 include hζ
 

@@ -38,6 +38,8 @@ big Witt vectors indexed by the `m ≤ re` not divisible by `e`
   whose coordinates vanish at the indices not divisible by `n`.
 * `TauCeti.BigWittVector.ker_restrict_withoutMultiples`: the kernel of `W_S(R) → W_T(R)` is
   `∑_{n ∈ N} V_n W_{S/n}(R)`.
+* `TauCeti.BigWittVector.coeff_one_eq_zero_iff_mem_iSup`: if `S` contains finitely many primes, the
+  vectors with vanishing first coordinate form the ideal `∑_p V_p W_{S/p}(R)` over these primes.
 
 ## References
 
@@ -156,6 +158,23 @@ theorem ker_restrict_withoutMultiples {N : Set ℕ} (hN : (N ∩ S).Finite) :
   · rw [RingHom.mem_ker, restrict_eq_zero_iff]
     exact fun m hm ↦ mem_verschiebungIdeal_iff_coeff.1 hx m
       ((TruncationSet.mem_withoutMultiples.1 hm).2 n hn)
+
+/-- If `S` contains only finitely many primes, the first coordinate of `x ∈ W_S(R)` vanishes exactly
+when `x` lies in the sum of the images of the Verschiebungs `V_p` for the primes `p` in `S`. -/
+theorem coeff_one_eq_zero_iff_mem_iSup (hS : {p | p ∈ S ∧ p.Prime}.Finite)
+    {x : BigWittVector S R} :
+    x.coeff 1 = 0 ↔ x ∈ ⨆ p ∈ {p | p ∈ S ∧ p.Prime}, verschiebungIdeal S R p := by
+  rw [← ker_restrict_withoutMultiples (hS.inter_of_left _), RingHom.mem_ker, restrict_eq_zero_iff]
+  refine ⟨fun hx n hn ↦ ?_, fun hx ↦ ?_⟩
+  · -- An element of `S` with no prime divisor is `1`.
+    obtain ⟨hnS, hn⟩ := TruncationSet.mem_withoutMultiples.1 hn
+    obtain rfl : n = 1 := Nat.eq_one_iff_not_exists_prime_dvd.2 fun p hp hpn ↦
+      hn p ⟨S.mem_of_dvd hnS hpn, hp⟩ hpn
+    exact hx
+  · by_cases h1 : 1 ∈ S
+    · exact hx 1 (TruncationSet.mem_withoutMultiples.2
+        ⟨h1, fun p hp hp1 ↦ hp.2.one_lt.ne' (Nat.dvd_one.1 hp1)⟩)
+    · exact x.coeff_eq_zero_of_notMem 1 h1
 
 /-- The kernel of the restriction to the indices not divisible by `n` is the image of `V_n`. -/
 theorem ker_restrict_withoutMultiples_singleton (n : ℕ) :
