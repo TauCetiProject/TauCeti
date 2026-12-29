@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicTopology.EilenbergMacLane.Covering
 public import TauCeti.Geometry.Manifold.Instances.Quotient
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Descent
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Isometry
+public import TauCeti.GroupTheory.SpecificGroups.KleinBottle
 import Mathlib.Analysis.Convex.Contractible
 
 /-!
@@ -83,13 +84,6 @@ open scoped ContDiff Manifold InnerProductSpace ComplexConjugate
 namespace TauCeti
 
 namespace FlatKleinBottle
-
-/-- The **deck group of the flat Klein bottle**, the semidirect product `ℤ ⋊ ℤ` in which the glide
-factor `m` acts on the shift factor `n` by `(-1)ᵐ`. Its element with shift `left = n` and glide
-`right = m` acts on `ℂ` by `x + iy ↦ (x + m) + i((-1)ᵐ y + n)`: `m` glide reflections
-`z ↦ conj z + 1` followed by `n` translations `z ↦ z + i`. -/
-abbrev DeckGroup : Type :=
-  Multiplicative ℤ ⋊[zpowersHom (MulAut (Multiplicative ℤ)) (MulEquiv.inv _)] Multiplicative ℤ
 
 namespace DeckGroup
 

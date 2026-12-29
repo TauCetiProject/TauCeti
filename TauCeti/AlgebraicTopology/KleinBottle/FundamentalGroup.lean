@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.Topology.Homotopy.Lifting
 public import TauCeti.Geometry.Manifold.Instances.KleinBottle
 public import TauCeti.Geometry.Manifold.Riemannian.KleinBottle
+public import TauCeti.GroupTheory.SpecificGroups.KleinBottle
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import Mathlib.Analysis.Convex.Contractible
-import Mathlib.GroupTheory.Abelianization.Defs
-import TauCeti.Algebra.Group.Hom.Conj
 import TauCeti.Algebra.Group.Units.Equiv
 import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.Topology.Algebra.ConstMulAction
@@ -86,192 +84,9 @@ public section
 noncomputable section
 
 open Function Real Set
-open scoped Manifold ContDiff commutatorElement
+open scoped Manifold ContDiff
 
 namespace TauCeti
-
-namespace FlatKleinBottle.DeckGroup
-
-/-- **The deck group is isomorphic to its opposite**, by the anti-automorphism
-`⟨m, k⟩ ↦ ⟨(-1) ^ k m, k⟩`, which fixes both generators `a` and `b`. -/
-def opMulEquiv : DeckGroup ≃* DeckGroupᵐᵒᵖ where
-  toFun g := .op ⟨(zpowersHom (MulAut (Multiplicative ℤ)) (MulEquiv.inv _) g.right) g.left, g.right⟩
-  invFun g :=
-    ⟨(zpowersHom (MulAut (Multiplicative ℤ)) (MulEquiv.inv _) g.unop.right) g.unop.left,
-      g.unop.right⟩
-  left_inv g := by
-    apply SemidirectProduct.ext
-    · simp only [MulOpposite.unop_op, zpowersHom_apply, MulEquiv.inv_zpow_apply, ← zpow_mul,
-        Int.units_coe_mul_self, zpow_one]
-    · rfl
-  right_inv g := MulOpposite.unop_injective <| by
-    apply SemidirectProduct.ext
-    · simp only [MulOpposite.unop_op, zpowersHom_apply, MulEquiv.inv_zpow_apply, ← zpow_mul,
-        Int.units_coe_mul_self, zpow_one]
-    · rfl
-  map_mul' g h := MulOpposite.unop_injective <| by
-    apply SemidirectProduct.ext
-    · simp only [MulOpposite.unop_op, MulOpposite.unop_mul, SemidirectProduct.mul_left,
-        SemidirectProduct.mul_right, zpowersHom_apply, MulAut.mul_apply, MulEquiv.inv_zpow_apply,
-        ← zpow_mul, map_mul]
-      rw [mul_comm]
-      congr 1
-      · congr 1
-        rw [mul_right_comm, Int.units_coe_mul_self, one_mul]
-      · rw [mul_comm]
-    · simp only [MulOpposite.unop_op, MulOpposite.unop_mul, SemidirectProduct.mul_right,
-        mul_comm]
-
-@[simp]
-theorem unop_opMulEquiv (g : DeckGroup) :
-    (opMulEquiv g).unop =
-      ⟨(zpowersHom (MulAut (Multiplicative ℤ)) (MulEquiv.inv _) g.right) g.left, g.right⟩ :=
-  (rfl)
-
-@[simp]
-theorem opMulEquiv_symm_op (g : DeckGroup) :
-    opMulEquiv.symm (.op g) =
-      ⟨(zpowersHom (MulAut (Multiplicative ℤ)) (MulEquiv.inv _) g.right) g.left, g.right⟩ :=
-  (rfl)
-
-@[simp]
-theorem opMulEquiv_inl (m : Multiplicative ℤ) :
-    opMulEquiv (SemidirectProduct.inl m) = .op (SemidirectProduct.inl m) :=
-  MulOpposite.unop_injective (by apply SemidirectProduct.ext <;> simp)
-
-@[simp]
-theorem opMulEquiv_inr (k : Multiplicative ℤ) :
-    opMulEquiv (SemidirectProduct.inr k) = .op (SemidirectProduct.inr k) :=
-  MulOpposite.unop_injective (by apply SemidirectProduct.ext <;> simp)
-
-/-- **Universal property of `⟨a, b | a b a⁻¹ = b⁻¹⟩`**: a pair of elements `ga, gb` of a group
-`G` satisfying `ga * gb * ga⁻¹ = gb⁻¹` determines a homomorphism `DeckGroup →* G` sending
-`a = inr (ofAdd 1)` to `ga` and `b = inl (ofAdd 1)` to `gb`. -/
-def lift {G : Type*} [Group G] (ga gb : G) (h : ga * gb * ga⁻¹ = gb⁻¹) : DeckGroup →* G :=
-  SemidirectProduct.lift (zpowersHom G gb) (zpowersHom G ga)
-    (MonoidHom.comp_mulAut_eq_conj_comp (zpowersHom G gb) fun m ↦ by
-      have hc : ga * gb ^ m.toAdd * ga⁻¹ = (ga * gb * ga⁻¹) ^ m.toAdd := by simp
-      simp only [zpowersHom_apply, toAdd_ofAdd, zpow_one, MulEquiv.inv_apply, toAdd_inv, zpow_neg,
-        hc, h, inv_zpow])
-
-theorem lift_mk {G : Type*} [Group G] (ga gb : G) (h : ga * gb * ga⁻¹ = gb⁻¹)
-    (m k : Multiplicative ℤ) :
-    lift ga gb h ⟨m, k⟩ = gb ^ m.toAdd * ga ^ k.toAdd :=
-  (rfl)
-
-@[simp]
-theorem lift_inl_ofAdd_one {G : Type*} [Group G] (ga gb : G) (h : ga * gb * ga⁻¹ = gb⁻¹) :
-    lift ga gb h (SemidirectProduct.inl (Multiplicative.ofAdd 1)) = gb := by
-  rw [lift, SemidirectProduct.lift_inl]
-  simp
-
-@[simp]
-theorem lift_inr_ofAdd_one {G : Type*} [Group G] (ga gb : G) (h : ga * gb * ga⁻¹ = gb⁻¹) :
-    lift ga gb h (SemidirectProduct.inr (Multiplicative.ofAdd 1)) = ga := by
-  rw [lift, SemidirectProduct.lift_inr]
-  simp
-
-/-- Two homomorphisms out of `DeckGroup` agree if they agree on the two generators
-`a = inr (ofAdd 1)` and `b = inl (ofAdd 1)`. -/
-theorem hom_ext {G : Type*} [Group G] {f g : DeckGroup →* G}
-    (ha : f (SemidirectProduct.inr (Multiplicative.ofAdd 1)) =
-      g (SemidirectProduct.inr (Multiplicative.ofAdd 1)))
-    (hb : f (SemidirectProduct.inl (Multiplicative.ofAdd 1)) =
-      g (SemidirectProduct.inl (Multiplicative.ofAdd 1))) :
-    f = g :=
-  SemidirectProduct.hom_ext (MonoidHom.ext_mint hb) (MonoidHom.ext_mint ha)
-
-/-- The abelianization map `DeckGroup →* Multiplicative (ℤ × ZMod 2)`, sending `⟨m, k⟩` to
-`(k, m mod 2)`. -/
-def abelianizeHom : DeckGroup →* Multiplicative (ℤ × ZMod 2) where
-  toFun g := Multiplicative.ofAdd (g.right.toAdd, (g.left.toAdd : ZMod 2))
-  map_one' := rfl
-  map_mul' g h := by
-    apply congrArg Multiplicative.ofAdd
-    apply Prod.ext
-    · simp
-    · simp only [SemidirectProduct.mul_left, toAdd_mul, zpowersHom_apply, MulEquiv.inv_zpow_apply,
-        toAdd_zpow, smul_eq_mul, Int.cast_add]
-      congr 1
-      rcases Int.units_eq_one_or g.right.toAdd.negOnePow with hu | hu
-      · simp [hu]
-      · simp [hu, ZMod.neg_eq_self_mod_two]
-
-@[simp]
-theorem abelianizeHom_apply (g : DeckGroup) :
-    abelianizeHom g = Multiplicative.ofAdd (g.right.toAdd, (g.left.toAdd : ZMod 2)) :=
-  (rfl)
-
-/-- The abelianization map `⟨m, k⟩ ↦ (k, m mod 2)` is surjective onto `ℤ × ℤ/2`. -/
-theorem abelianizeHom_surjective : Surjective abelianizeHom := by
-  intro x
-  obtain ⟨⟨k, e⟩, hx⟩ := Multiplicative.ofAdd.surjective x
-  obtain ⟨m, rfl⟩ := ZMod.intCast_surjective e
-  exact ⟨⟨Multiplicative.ofAdd m, Multiplicative.ofAdd k⟩, by rw [abelianizeHom_apply, ← hx]; rfl⟩
-
-/-- The kernel of `abelianizeHom` is the cyclic subgroup generated by `b² = inl (ofAdd 2)`. -/
-theorem ker_abelianizeHom :
-    abelianizeHom.ker =
-      Subgroup.zpowers (SemidirectProduct.inl (Multiplicative.ofAdd (2 : ℤ))) := by
-  ext g
-  simp only [MonoidHom.mem_ker, abelianizeHom_apply, ofAdd_eq_one, Prod.mk_eq_zero,
-    Subgroup.mem_zpowers_iff]
-  constructor
-  · rintro ⟨hr, hl⟩
-    rw [ZMod.intCast_zmod_eq_zero_iff_dvd] at hl
-    obtain ⟨n, hn⟩ := hl
-    refine ⟨n, ?_⟩
-    apply SemidirectProduct.ext
-    · rw [← map_zpow, SemidirectProduct.left_inl, ← ofAdd_zsmul, zsmul_eq_mul]
-      apply Multiplicative.toAdd.injective
-      simpa [mul_comm] using hn.symm
-    · rw [← map_zpow, SemidirectProduct.right_inl]
-      exact (toAdd_eq_zero.1 hr).symm
-  · rintro ⟨n, rfl⟩
-    rw [← map_zpow, SemidirectProduct.left_inl, SemidirectProduct.right_inl, toAdd_one,
-      ← ofAdd_zsmul, toAdd_ofAdd, zsmul_eq_mul]
-    exact ⟨rfl, by rw [ZMod.intCast_zmod_eq_zero_iff_dvd]; exact ⟨n, by push_cast; ring⟩⟩
-
-/-- **The commutator subgroup of `DeckGroup` is generated by `b²`.** -/
-theorem commutator_eq :
-    commutator DeckGroup =
-      Subgroup.zpowers (SemidirectProduct.inl (Multiplicative.ofAdd (2 : ℤ))) := by
-  refine le_antisymm ?_ ?_
-  · rw [← ker_abelianizeHom]
-    exact Group.Abelianization.commutator_le_ker abelianizeHom
-  · rw [Subgroup.zpowers_le]
-    have hcomm : ⁅(SemidirectProduct.inr (Multiplicative.ofAdd 1) : DeckGroup),
-        (SemidirectProduct.inl (Multiplicative.ofAdd 1) : DeckGroup)⁆ =
-        (SemidirectProduct.inl (Multiplicative.ofAdd (2 : ℤ)))⁻¹ := by
-      rw [commutatorElement_def]
-      apply SemidirectProduct.ext
-      · apply Multiplicative.toAdd.injective
-        simp
-      · simp
-    have hmem : (SemidirectProduct.inl (Multiplicative.ofAdd (2 : ℤ)) : DeckGroup)⁻¹ ∈
-        commutator DeckGroup := by
-      rw [← hcomm]
-      exact Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)
-    simpa using inv_mem hmem
-
-/-- `abelianizeHom` exhibits `Multiplicative (ℤ × ZMod 2)` as the abelianization of
-`DeckGroup`. -/
-theorem isAbelianization_abelianizeHom : Group.IsAbelianization abelianizeHom :=
-  Group.IsAbelianization.of_ker_le abelianizeHom_surjective (by
-    rw [ker_abelianizeHom, commutator_eq])
-
-/-- **The abelianization of `DeckGroup` is `ℤ × ℤ/2`**, sending `⟨m, k⟩` to `(k, m mod 2)`. -/
-def abelianizationMulEquiv :
-    Group.Abelianization DeckGroup ≃* Multiplicative (ℤ × ZMod 2) :=
-  isAbelianization_abelianizeHom.mulEquiv
-
-@[simp]
-theorem abelianizationMulEquiv_of (g : DeckGroup) :
-    abelianizationMulEquiv (Group.Abelianization.of g) =
-      Multiplicative.ofAdd (g.right.toAdd, (g.left.toAdd : ZMod 2)) :=
-  isAbelianization_abelianizeHom.mulEquiv_of g
-
-end FlatKleinBottle.DeckGroup
 
 namespace KleinBottle
 
