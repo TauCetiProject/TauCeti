@@ -174,12 +174,15 @@ theorem toRatAddCircle_explicitH2MuEquivZMod (hn : IsUnit (n : F))
       invMap F (h2MuToBr n F (galRepOfModuleH2Equiv (ZMod n) F (KummerCoeff F n) x)) := by
   rw [explicitH2MuEquivZMod_apply, toRatAddCircle_h2MuEquivZMod]
 
-/-- **The power map `μₙ → μₘ` is the reduction `ℤ/n → ℤ/m` on invariants**, for `m ∣ n`. -/
-theorem explicitH2MuEquivZMod_kummerCoeffPow {m : ℕ} (hm : IsUnit (m : F)) (hn : IsUnit (n : F))
+/-- **The power map `μₙ → μₘ` is the reduction `ℤ/n → ℤ/m` on invariants**, for `m ∣ n`
+and `n` invertible in `F`. -/
+theorem explicitH2MuEquivZMod_kummerCoeffPow {m : ℕ} (hn : IsUnit (n : F))
     (h : m ∣ n) (x : ContCohomology.H2 (AbsoluteGaloisGroup F) (KummerCoeff F n)) :
-    explicitH2MuEquivZMod F hm (ContCohomology.explicitCoeff2 _ _ (kummerCoeffPow F h)
-      continuous_of_discreteTopology x) =
+    explicitH2MuEquivZMod F (isUnit_of_dvd_unit (Nat.cast_dvd_cast h) hn)
+      (ContCohomology.explicitCoeff2 _ _ (kummerCoeffPow F h)
+        continuous_of_discreteTopology x) =
         ZMod.castHom h (ZMod m) (explicitH2MuEquivZMod F hn x) := by
+  have hm : IsUnit (m : F) := isUnit_of_dvd_unit (Nat.cast_dvd_cast h) hn
   have hm0 : NeZero m := hm.neZero_natCast
   have hn0 : NeZero n := hn.neZero_natCast
   refine ZMod.toRatAddCircle_injective m ?_

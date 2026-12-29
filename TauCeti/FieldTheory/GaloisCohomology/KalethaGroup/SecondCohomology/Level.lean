@@ -13,7 +13,8 @@ import TauCeti.NumberTheory.ClassFieldTheory.Local.Duality.FiniteModule
 # The second cohomology of the finite levels of Kaletha's group
 
 Let `F` be a field with absolute Galois group `Γ`, and let `u_{E/F,n} = Res_{E/F} μ_n / μ_n` be a
-finite level of Kaletha's profinite group `u` (`TauCeti.KalethaGroup`). If `n` divides `[E : F]`,
+finite level of Kaletha's profinite group `u` (`TauCeti.KalethaGroup`). The index requires `n` to be
+invertible in `F`. If `n` divides `[E : F]`,
 the norm `Res_{E/F} μ_n → μ_n` is trivial on `μ_n`, because it is the power `[E : F]` there. So it
 descends to an equivariant map `N : u_{E/F,n} → μ_n` (`TauCeti.KalethaGroup.levelNorm`). For a
 nonarchimedean local field `F` this file proves that `N` is an isomorphism on `H²(Γ, -)`. With the
@@ -24,7 +25,9 @@ H²(Γ, u_{E/F,n}) ≃ H²(Γ, μ_n) ≃ ℤ/n,
 ```
 
 and the transition maps of `u` become the reductions `ℤ/n' → ℤ/n`. These levels are cofinal, and
-the limit of the groups `ℤ/n` is the group that Kaletha finds for `H²(Γ, u)`.
+the inverse limit of the groups `ℤ/n` is `ℤ̂` in characteristic zero. In characteristic `p > 0`,
+only exponents prime to `p` occur, so this limit is `∏_{ℓ ≠ p} ℤ_ℓ` over primes `ℓ`.
+The passage from the finite levels to `H²(Γ, u)` is outside the scope of this file.
 
 ## Outline of the proof
 
@@ -124,7 +127,7 @@ theorem levelInvariant_transition {j : Index F} (h : i ≤ j)
     DistribMulActionHom.ext (levelNorm_transition hi h hj)
   rw [levelInvariant_apply, levelInvariant_apply,
     ← ClassFieldTheory.explicitH2MuEquivZMod_kummerCoeffPow
-      (hm := i.natCast_exponent_ne_zero.isUnit)]
+      (hn := j.natCast_exponent_ne_zero.isUnit) (h := h.2)]
   congr 1
   rw [← AddMonoidHom.comp_apply, ← AddMonoidHom.comp_apply, ← explicitCoeff2_comp,
     ← explicitCoeff2_comp]
