@@ -12,8 +12,10 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 public import Mathlib.LinearAlgebra.BilinearForm.DualLattice
 public import Mathlib.RingTheory.Valuation.Integers
+import TauCeti.Algebra.Algebra.Pi
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.Valuation.Integer
 import TauCeti.RingTheory.Valuation.Integers
 
 /-!
@@ -215,10 +217,7 @@ theorem mem_map_innerAut_bot_matrix_iff (g : GL n K) {x : Matrix n n K} :
     -- the `j`-th column of `y` is `g⁻¹ x g eⱼ`, a vector with entries in `R`
     obtain ⟨c, hc⟩ := h _ ⟨Pi.single j 1, rfl⟩
     have hcol : y *ᵥ Pi.single j 1 = algebraMap R K ∘ c := by
-      have hsingle : (algebraMap R K ∘ Pi.single j (1 : R) : n → K) = Pi.single j 1 :=
-        funext fun k => by
-          simpa using Pi.apply_single (fun _ => algebraMap R K) (fun _ => map_zero _) j 1 k
-      rw [hsingle] at hc
+      rw [← Pi.single_one_eq_algebraMap_comp R j] at hc
       calc y *ᵥ Pi.single j 1 = (↑g⁻¹ : Matrix n n K) *ᵥ (x *ᵥ (g *ᵥ Pi.single j 1)) := by
             simp only [y, mulVec_mulVec, mul_assoc]
         _ = algebraMap R K ∘ c := by rw [← hc, mulVec_mulVec, Units.inv_mul, one_mulVec]
@@ -260,11 +259,8 @@ theorem mem_adjointCoefficientLattice_iff_forall_dotProduct_mem (M : GL n K) {w 
     choose c hc using fun j ↦ h (Pi.single j 1)
     have hc' : algebraMap R K ∘ c = (M : Matrix n n K)ᵀ *ᵥ w := by
       ext j
-      rw [Function.comp_apply, hc, mulVec_transpose, dotProduct_mulVec]
-      have hs : algebraMap R K ∘ Pi.single j (1 : R) = Pi.single j 1 := by
-        ext i
-        rcases eq_or_ne i j with rfl | hij <;> simp [*]
-      rw [hs, dotProduct_single, mul_one]
+      rw [Function.comp_apply, hc, mulVec_transpose, dotProduct_mulVec,
+        ← Pi.single_one_eq_algebraMap_comp R j, dotProduct_single, mul_one]
     refine ⟨c, ?_⟩
     rw [hc', mulVec_mulVec, ← transpose_mul, Units.mul_inv, transpose_one, one_mulVec]
 
@@ -322,13 +318,28 @@ theorem finrank_coefficientLattice [Nontrivial R] (M : GL n K) :
 
 end Basis
 
+/-- If a predicate on vectors is invariant under `A`, then the vectors satisfying it are equally
+many in `coefficientLattice (A * M)` and in `coefficientLattice M`. -/
+theorem ncard_setOf_mem_coefficientLattice_mul_left_and (A M : GL n K) {P : (n → K) → Prop}
+    (hP : ∀ u, P ((A : Matrix n n K) *ᵥ u) ↔ P u) :
+    {u | u ∈ (coefficientLattice (A * M) : Submodule R (n → K)) ∧ P u}.ncard =
+      {u | u ∈ (coefficientLattice M : Submodule R (n → K)) ∧ P u}.ncard := by
+  have h : {u | u ∈ (coefficientLattice M : Submodule R (n → K)) ∧ P u} =
+      ((coefficientLattice M : Submodule R (n → K)) : Set (n → K)) ∩
+        (A : Matrix n n K).mulVec ⁻¹' {u | P u} :=
+    Set.ext fun u ↦ and_congr_right fun _ ↦ (hP u).symm
+  rw [h, ← Set.ncard_image_of_injective (_ ∩ _) (mulVec_injective_of_isUnit A.isUnit),
+    Set.image_inter_preimage, coefficientLattice_mul_left]
+  simp only [Set.inter_def, ← SetLike.mem_coe, Submodule.map_coe, LinearMap.coe_restrictScalars,
+    coe_mulVecLin, Set.mem_ofPred_eq]
+
 section Ball
 
-variable {R K Γ₀ : Type*} [CommRing R] [CommRing K] [Algebra R K]
+variable {R K Γ₀ : Type*} [CommSemiring R] [CommRing K] [Algebra R K]
 
 /-- **Finiteness in balls.** Let `v` be a valuation of `K` for which every closed ball of `R`
-is finite. Then `coefficientLattice M` meets every closed ball `{u | ∀ i, v (u i) ≤ γ}`, and
-hence every open ball, in a finite set. -/
+is finite. Then `coefficientLattice M` meets every closed ball `{u | ∀ i, v (u i) ≤ γ}` in a finite
+set. -/
 theorem finite_setOf_mem_coefficientLattice_and_forall_le [LinearOrderedCommMonoidWithZero Γ₀]
     (v : Valuation K Γ₀) (hR : ∀ γ : Γ₀, {r : R | v (algebraMap R K r) ≤ γ}.Finite)
     (M : GL n K) (γ : Γ₀) :
@@ -343,26 +354,17 @@ theorem finite_setOf_mem_coefficientLattice_and_forall_le [LinearOrderedCommMono
   have hx : algebraMap R K ∘ x =
       (M⁻¹ : GL n K) *ᵥ ((M : Matrix n n K) *ᵥ (algebraMap R K ∘ x)) := by
     rw [mulVec_mulVec, Units.inv_mul, one_mulVec]
-  have := v.map_mulVec_le (fun a b ↦ hC ⟨(a, b), rfl⟩) hγ i
+  have := v.map_mulVec_le (s := i) (fun b ↦ hC ⟨(i, b), rfl⟩) hγ
   rwa [← hx] at this
 
-/-- If a predicate on vectors is invariant under `A`, then the vectors satisfying it are equally
-many in `coefficientLattice (A * M)` and in `coefficientLattice M`. -/
-theorem ncard_setOf_mem_coefficientLattice_mul_left_and (A M : GL n K) {P : (n → K) → Prop}
-    (hP : ∀ u, P ((A : Matrix n n K) *ᵥ u) ↔ P u) :
-    {u | u ∈ (coefficientLattice (A * M) : Submodule R (n → K)) ∧ P u}.ncard =
-      {u | u ∈ (coefficientLattice M : Submodule R (n → K)) ∧ P u}.ncard := by
-  symm
-  rw [← Set.ncard_image_of_injective _ (mulVec_injective_of_isUnit A.isUnit)]
-  congr 1
-  ext u
-  simp only [coefficientLattice_mul_left, Submodule.mem_map, LinearMap.coe_restrictScalars,
-    mulVecLin_apply, Set.mem_image, Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨y, ⟨hy, hyP⟩, rfl⟩
-    exact ⟨⟨y, hy, rfl⟩, (hP y).2 hyP⟩
-  · rintro ⟨⟨y, hy, rfl⟩, hu⟩
-    exact ⟨y, ⟨hy, (hP y).1 hu⟩, rfl⟩
+/-- If every closed ball of `R` is finite for the valuation `v` of `K`, then
+`coefficientLattice M` meets every open ball `{u | ∀ i, v (u i) < γ}` in a finite set. -/
+theorem finite_setOf_mem_coefficientLattice_and_forall_lt [LinearOrderedCommMonoidWithZero Γ₀]
+    (v : Valuation K Γ₀) (hR : ∀ γ : Γ₀, {r : R | v (algebraMap R K r) ≤ γ}.Finite)
+    (M : GL n K) (γ : Γ₀) :
+    {u | u ∈ (coefficientLattice M : Submodule R (n → K)) ∧ ∀ i, v (u i) < γ}.Finite :=
+  (finite_setOf_mem_coefficientLattice_and_forall_le v hR M γ).subset
+    fun _ hu ↦ ⟨hu.1, fun i ↦ (hu.2 i).le⟩
 
 variable [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀} {O : Type*} [CommRing O]
   [Algebra O K]
