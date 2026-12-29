@@ -45,16 +45,17 @@ affinely independent.
   lower face.
 * `Set.IsLowerFace.of_sep_eq_zero`: a lower face of the part of a finite set `A` on which an affine
   function that is nonnegative on `A` vanishes is a lower face of `A`.
-* `Set.isLowerFace_inter_convexHull_iff`: for a finite set `A`, the lower faces of the points of `A`
-  in a face of a simplex are the lower faces of the points of `A` in the simplex that lie in the
-  face.
+* `Set.isLowerFace_inter_convexHull_iff`: when a simplex contains finitely many points of `A`, the
+  lower faces of the points of `A` in a face of the simplex are the lower faces of the points of `A`
+  in the simplex that lie in the face.
 * `Set.IsLowerFace.image`: lower faces are preserved by maps with an affine left inverse.
 * `Set.Finite.exists_isLowerFace_mem_convexHull`: the convex hulls of the lower faces of a finite
   set cover its convex hull, for any heights.
 * `Set.Finite.exists_pos_forall_isLowerFace_add_mul`: under a small perturbation of the heights,
   every lower face lies in an old one, and the affinely independent old lower faces remain.
 * `Set.Finite.exists_isGenericHeight`, `Set.IsGenericHeight.exists_pos_forall_add_mul`: every finite
-  set has generic heights, and adding a small multiple of generic heights makes any heights generic.
+  set over an infinite field has generic heights, and adding a small multiple of generic heights
+  makes any heights generic.
 * `Set.Finite.exists_forall_isLowerFace_singleton_and_forall_affineIndependent`: some heights on a
   finite set make every point a lower face and every lower face affinely independent.
 
@@ -144,6 +145,13 @@ omit [PartialOrder 𝕜] in
 theorem IsGenericHeight.mono (h : A.IsGenericHeight ω) (hBA : B ⊆ A) : B.IsGenericHeight ω :=
   fun s hs => h s (hs.trans hBA)
 
+omit [PartialOrder 𝕜] in
+/-- Whether heights are generic on `A` depends only on the heights of the points of `A`. -/
+theorem EqOn.isGenericHeight_iff (h : EqOn ω ω' A) :
+    A.IsGenericHeight ω ↔ A.IsGenericHeight ω' :=
+  forall₂_congr fun _ hs => imp_congr_left <| exists_congr fun _ =>
+    forall₂_congr fun _ hx => by rw [h (hs hx)]
+
 /-- For generic heights every lower face is affinely independent. -/
 theorem IsGenericHeight.affineIndependent (h : A.IsGenericHeight ω) (hs : A.IsLowerFace ω s) :
     AffineIndependent 𝕜 ((↑) : s → E) :=
@@ -195,11 +203,12 @@ theorem IsLowerFace.of_sep_eq_zero (hA : A.Finite) {f : E →ᵃ[𝕜] 𝕜} (hf
       simp only [FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
       linarith
 
-/-- Let `t` be a face of a simplex `s`. A set of points in the convex hull of `t` is a lower face of
-the points of `A` in the convex hull of `t` exactly when it is a lower face of the points of `A` in
-the convex hull of `s`. -/
-theorem isLowerFace_inter_convexHull_iff (hA : A.Finite) (hs : AffineIndependent 𝕜 ((↑) : s → E))
-    (hts : t ⊆ s) {r : Finset E} (hr : ↑r ⊆ convexHull 𝕜 (t : Set E)) :
+/-- Let `t` be a face of a simplex `s` that contains finitely many points of `A`. A set of points in
+the convex hull of `t` is a lower face of the points of `A` in the convex hull of `t` exactly when
+it is a lower face of the points of `A` in the convex hull of `s`. -/
+theorem isLowerFace_inter_convexHull_iff (hA : (A ∩ convexHull 𝕜 (s : Set E)).Finite)
+    (hs : AffineIndependent 𝕜 ((↑) : s → E)) (hts : t ⊆ s) {r : Finset E}
+    (hr : ↑r ⊆ convexHull 𝕜 (t : Set E)) :
     (A ∩ convexHull 𝕜 t).IsLowerFace ω r ↔ (A ∩ convexHull 𝕜 s).IsLowerFace ω r := by
   classical
   have hsub : A ∩ convexHull 𝕜 t ⊆ A ∩ convexHull 𝕜 s :=
@@ -211,7 +220,7 @@ theorem isLowerFace_inter_convexHull_iff (hA : A.Finite) (hs : AffineIndependent
   have hf₀ (y : E) (hy : y ∈ s) : 0 ≤ f y := by
     rw [hfs y hy]
     split_ifs <;> simp
-  refine .of_sep_eq_zero (hA.inter_of_left _) (f := f) (fun x hx => ?_) (h.mono ?_ ?_)
+  refine .of_sep_eq_zero hA (f := f) (fun x hx => ?_) (h.mono ?_ ?_)
   · exact convexHull_min (t := f ⁻¹' Ici 0) hf₀ ((convex_Ici 0).affine_preimage f) hx.2
   · rintro x ⟨⟨hxA, hxs⟩, hfx⟩
     refine ⟨hxA, ?_⟩
@@ -227,35 +236,41 @@ theorem isLowerFace_inter_convexHull_iff (hA : A.Finite) (hs : AffineIndependent
       ((convex_singleton 0).affine_preimage f)) (hr hx)
     simp [hfs y (hts hy), Finset.mem_coe.1 hy]
 
+/-- A convex combination of the points of a lower face has the least weighted height among the
+convex combinations of points of `A` with the same value. -/
+private theorem IsLowerFace.sum_mul_le_sum_mul (hs : A.IsLowerFace ω s) (htA : ↑t ⊆ A)
+    {w v : E → 𝕜} (hw : ∑ y ∈ s, w y = 1) (hv₀ : ∀ y ∈ t, 0 ≤ v y) (hv : ∑ y ∈ t, v y = 1)
+    (hvw : ∑ y ∈ t, v y • y = ∑ y ∈ s, w y • y) :
+    ∑ y ∈ s, w y * ω y ≤ ∑ y ∈ t, v y * ω y := by
+  obtain ⟨hsA, g, hg⟩ := isLowerFace_iff_le.1 hs
+  calc ∑ y ∈ s, w y * ω y = ∑ y ∈ s, w y * g y :=
+        sum_congr rfl fun y hy => by rw [(hg y (hsA hy)).2.2 hy]
+    _ = ∑ y ∈ t, v y * g y := by
+        simpa [g.map_sum_smul_of_sum_eq_one s _ hw, g.map_sum_smul_of_sum_eq_one t _ hv] using
+          congrArg g hvw.symm
+    _ ≤ ∑ y ∈ t, v y * ω y :=
+        sum_le_sum fun y hy => mul_le_mul_of_nonneg_left (hg y (htA hy)).1 (hv₀ y hy)
+
 /-- The convex hulls of two lower faces meet in the convex hull of their intersection. -/
 theorem IsLowerFace.convexHull_inter_convexHull (hs : A.IsLowerFace ω s)
     (ht : A.IsLowerFace ω t) :
     convexHull 𝕜 (s : Set E) ∩ convexHull 𝕜 (t : Set E) = convexHull 𝕜 (s ∩ t : Set E) := by
   refine Subset.antisymm ?_ (subset_inter (convexHull_mono inter_subset_left)
     (convexHull_mono inter_subset_right))
-  -- The supporting functions `g` of `s` and `f` of `t` lie below `ω` on `A`.
-  obtain ⟨hsA, g, hg⟩ := isLowerFace_iff_le.1 hs
+  -- The supporting function `f` of `t` lies below `ω` on `A`.
   obtain ⟨htA, f, hf⟩ := isLowerFace_iff_le.1 ht
   rintro x ⟨hxs, hxt⟩
   obtain ⟨w, hw₀, hw, rfl⟩ := Finset.mem_convexHull'.1 hxs
   obtain ⟨v, hv₀, hv, hvx⟩ := Finset.mem_convexHull'.1 hxt
-  have hmean {r : Finset E} {u : E → 𝕜} (hu : ∑ y ∈ r, u y = 1) (h : E →ᵃ[𝕜] 𝕜) :
-      h (∑ y ∈ r, u y • y) = ∑ y ∈ r, u y * h y := by
-    simpa using h.map_sum_smul_of_sum_eq_one r id hu
-  -- Since `f` equals `ω` on `t`, the weights on `t` show `g ≤ f` at the common point.
-  have hgap : ∑ y ∈ s, w y * ω y ≤ f (∑ y ∈ s, w y • y) :=
-    calc ∑ y ∈ s, w y * ω y = ∑ y ∈ s, w y * g y :=
-        sum_congr rfl fun y hy => by rw [(hg y (hsA hy)).2.2 hy]
-      _ = g (∑ y ∈ s, w y • y) := (hmean hw g).symm
-      _ = ∑ y ∈ t, v y * g y := by rw [← hvx, hmean hv]
-      _ ≤ ∑ y ∈ t, v y * f y := sum_le_sum fun y hy =>
-        mul_le_mul_of_nonneg_left
-          ((hg y (htA hy)).1.trans_eq ((hf y (htA hy)).2.2 hy).symm) (hv₀ y hy)
-      _ = f (∑ y ∈ s, w y • y) := by rw [← hvx, hmean hv]
+  -- Since `f` equals `ω` on `t`, the least weighted height is at most `f` at the common point.
+  have hgap : ∑ y ∈ s, w y * ω y ≤ f (∑ y ∈ s, w y • y) := by
+    refine (hs.sum_mul_le_sum_mul htA hw hv₀ hv hvx).trans_eq ?_
+    rw [← hvx, f.map_sum_smul_of_sum_eq_one t _ hv]
+    exact sum_congr rfl fun y hy => by rw [(hf y (htA hy)).2.2 hy, smul_eq_mul]
   -- Hence the points of `s` of nonzero weight are points where `f` equals `ω`, that is, in `t`.
   refine convexHull_mono ?_ (TauCeti.sum_smul_mem_convexHull_of_sum_mul_le hw₀ hw
-    (fun y hy => (hf y (hsA hy)).1) hgap)
-  exact fun y ⟨hy, hfy⟩ => ⟨hy, (hf y (hsA hy)).2.1 hfy⟩
+    (fun y hy => (hf y (hs.subset hy)).1) hgap)
+  exact fun y ⟨hy, hfy⟩ => ⟨hy, (hf y (hs.subset hy)).2.1 hfy⟩
 
 /-- For any heights on a finite set `A` and any point of the convex hull of `A`, some lower face
 of `A` contains the point in its convex hull. -/
@@ -281,9 +296,6 @@ private theorem Finite.exists_pos_forall_exists_isLowerFace_of_add_mul (hA : A.F
   by_cases hsA : ↑s ⊆ A
   swap
   · exact ⟨1, one_pos, fun _ _ _ hs => (hsA hs.subset).elim⟩
-  have hmean {r : Finset E} {u : E → 𝕜} (hu : ∑ y ∈ r, u y = 1) (h : E →ᵃ[𝕜] 𝕜) :
-      h (∑ y ∈ r, u y • y) = ∑ y ∈ r, u y * h y := by
-    simpa using h.map_sum_smul_of_sum_eq_one r id hu
   obtain rfl | hs := s.eq_empty_or_nonempty
   · obtain rfl | ⟨a, ha⟩ := A.eq_empty_or_nonempty
     · exact (h ⟨∅, subset_rfl, by simp [IsLowerFace]⟩).elim
@@ -306,17 +318,14 @@ private theorem Finite.exists_pos_forall_exists_isLowerFace_of_add_mul (hA : A.F
   obtain ⟨δ, hδ, hsmall⟩ := TauCeti.exists_pos_forall_mul_lt
     (fun _ : Unit => ∑ y ∈ r, v y * ω₁ y - ∑ y ∈ s, (#s : 𝕜)⁻¹ * ω₁ y) fun _ => hgap
   refine ⟨δ, hδ, fun ε hε hεδ hsε => ((hsmall ε hε hεδ ()).not_ge ?_).elim⟩
-  obtain ⟨-, g, hg⟩ := isLowerFace_iff_le.1 hsε
-  have h₁ : ∑ y ∈ s, (#s : 𝕜)⁻¹ * (ω₀ y + ε * ω₁ y) = ∑ y ∈ r, v y * g y := by
-    rw [← hmean hv, hvx, hmean hw]
-    exact sum_congr rfl fun y hy => by rw [(hg y (hsA hy)).2.2 hy]
+  have h₁ := hsε.sum_mul_le_sum_mul hrA (w := fun _ => (#s : 𝕜)⁻¹) hw hv₀ hv hvx
   have h₂ : ∑ y ∈ s, (#s : 𝕜)⁻¹ * g₀ y = ∑ y ∈ r, v y * ω₀ y := by
-    rw [← hmean hw, ← hvx, hmean hv]
-    exact sum_congr rfl fun y hy => by rw [(hg₀ y (hrA hy)).2.2 hy]
-  have h₃ : ∑ y ∈ r, v y * g y ≤ ∑ y ∈ r, v y * (ω₀ y + ε * ω₁ y) :=
-    sum_le_sum fun y hy => mul_le_mul_of_nonneg_left (hg y (hrA hy)).1 (hv₀ y hy)
+    trans ∑ y ∈ r, v y * g₀ y
+    · simpa [g₀.map_sum_smul_of_sum_eq_one s _ hw, g₀.map_sum_smul_of_sum_eq_one r _ hv] using
+        congrArg g₀ hvx.symm
+    · exact sum_congr rfl fun y hy => by rw [(hg₀ y (hrA hy)).2.2 hy]
   simp only [mul_add, sum_add_distrib, mul_sub, sum_sub_distrib, mul_left_comm _ ε,
-    ← Finset.mul_sum] at h₁ h₂ h₃ ⊢
+    ← Finset.mul_sum] at h₁ h₂ ⊢
   linarith
 
 /-- An affinely independent lower face of `A` for `ω₀` is a lower face for small perturbations of
@@ -364,12 +373,12 @@ theorem Finite.exists_pos_forall_isLowerFace_add_mul (hA : A.Finite) (ω₀ ω�
       · exact ⟨δ₁, hδ₁, fun ε hε hεδ => ⟨h₁ ε hε hεδ, fun h h' => (hs ⟨h, h'⟩).elim⟩⟩
   refine ⟨δ, hδ, fun ε hε hεδ B hBA s => ?_⟩
   by_cases hsA : ↑s ⊆ A
-  · exact h ε hε hεδ (⟨B, hBA⟩, ⟨s, by simpa [Set.subset_def, Finset.subset_iff] using hsA⟩)
+  · exact h ε hε hεδ (⟨B, hBA⟩, ⟨s, Finset.mem_powerset.2 (hA.subset_toFinset.2 hsA)⟩)
   · exact ⟨fun h => (hsA (h.subset.trans hBA)).elim, fun _ h => (hsA (h.subset.trans hBA)).elim⟩
 
-/-- Every finite set has generic heights. -/
-theorem Finite.exists_isGenericHeight (𝕜 : Type*) [Field 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] [Module 𝕜 E] (hA : A.Finite) : ∃ ω : E → 𝕜, A.IsGenericHeight ω := by
+/-- Every finite set in a vector space over an infinite field has generic heights. -/
+theorem Finite.exists_isGenericHeight (𝕜 : Type*) [Field 𝕜] [Infinite 𝕜] [Module 𝕜 E]
+    (hA : A.Finite) : ∃ ω : E → 𝕜, A.IsGenericHeight ω := by
   -- Finitely many proper subspaces of the space of all heights do not cover it.
   let D := {s : Finset E // s ∈ hA.toFinset.powerset ∧ ¬ AffineIndependent 𝕜 ((↑) : s → E)}
   have hD : Finite D := (hA.toFinset.powerset.finite_toSet.sep fun s =>
@@ -379,7 +388,7 @@ theorem Finite.exists_isGenericHeight (𝕜 : Type*) [Field 𝕜] [LinearOrder �
       s.property.2 (TauCeti.affineInterpolationSubmodule_eq_top_iff.1 hs)
   refine ⟨ω, fun s hsA hg => by_contra fun hs => hω ⟨s, ?_, hs⟩
     (TauCeti.mem_affineInterpolationSubmodule.2 hg)⟩
-  exact Finset.mem_powerset.2 fun x hx => hA.mem_toFinset.2 (hsA hx)
+  exact Finset.mem_powerset.2 (hA.subset_toFinset.2 hsA)
 
 /-- Adding a small positive multiple of generic heights to any heights on a finite set makes them
 generic. -/
@@ -399,7 +408,7 @@ theorem IsGenericHeight.exists_pos_forall_add_mul (h : A.IsGenericHeight ω) (hA
           TauCeti.affineInterpolationSubmodule 𝕜 𝕜 (s : Set E)) (hη : (fun x => ω₀ x + η * ω x) ∈
           TauCeti.affineInterpolationSubmodule 𝕜 𝕜 (s : Set E)) : ε = η := by
         by_contra hne
-        refine hind (h s (fun x hx => hA.mem_toFinset.1 (Finset.mem_powerset.1 hs hx))
+        refine hind (h s (hA.subset_toFinset.1 (Finset.mem_powerset.1 hs))
           (TauCeti.mem_affineInterpolationSubmodule.1
             ((Submodule.smul_mem_iff _ (sub_ne_zero.2 hne)).1 ?_)))
         convert Submodule.sub_mem _ hε hη using 1
@@ -413,7 +422,7 @@ theorem IsGenericHeight.exists_pos_forall_add_mul (h : A.IsGenericHeight ω) (hA
       · exact ⟨1, one_pos, fun ε hε _ hεs => (hbad ⟨ε, hε, hεs⟩).elim⟩
   refine ⟨δ, hδ, fun ε hε hεδ s hsA hg => hsmall ε hε hεδ ⟨s, ?_⟩
     (TauCeti.mem_affineInterpolationSubmodule.2 hg)⟩
-  exact Finset.mem_coe.2 (Finset.mem_powerset.2 fun x hx => hA.mem_toFinset.2 (hsA hx))
+  exact Finset.mem_powerset.2 (hA.subset_toFinset.2 hsA)
 
 /-- **Generic refinement of heights.** Any heights `ω₀` on a finite set `A` can be replaced by
 generic heights that refine them: on every subset `B` of `A`, each lower face for the new heights

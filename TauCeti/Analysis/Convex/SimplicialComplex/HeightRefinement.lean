@@ -15,19 +15,20 @@ import TauCeti.Analysis.Convex.SimplicialComplex.Restrict
 /-!
 # Refining a simplicial complex by heights
 
-Let `K` be a geometric simplicial complex, `A` a finite set of points containing the vertices of
-`K`, and `ω` a height function. On every simplex `convexHull 𝕜 s` of `K`, the lower faces of the
-points of `A` in the simplex subdivide it. These subdivisions agree on common faces, because the
-subdivision of a face depends only on the heights of the points of `A` in it
+Let `K` be a geometric simplicial complex, `A` a set of points containing the vertices of `K`, with
+finitely many points in each simplex of `K`, and `ω` a height function. For example, `A` can be a
+finite set, or a lattice containing the vertices. On every simplex `convexHull 𝕜 s` of `K`, the
+lower faces of the points of `A` in the simplex subdivide it. These subdivisions agree on common
+faces, because the subdivision of a face depends only on the heights of the points of `A` in it
 (`Set.isLowerFace_inter_convexHull_iff`). So they glue to a subdivision of `K`, whether or not `K`
 is regular. It is a simplicial complex when the lower faces are affinely independent, for instance
 when the heights are generic on `A`.
 
 This reduces the construction of a subdivision of `K` with prescribed properties to a choice of
 heights: the simplices of the subdivision can be studied inside one simplex of `K` at a time. The
-heights need not be generic to begin with. Generic heights that refine them give a triangulation
-whose simplices lie in the cells of the given heights, and which keeps the cells that are already
-simplices.
+heights need not be generic to begin with. When `A` is finite, generic heights that refine them give
+a triangulation whose simplices lie in the cells of the given heights, and every nonempty affinely
+independent lower face for the given heights is a face of it.
 
 ## Main definitions
 
@@ -38,9 +39,11 @@ simplices.
 
 * `Geometry.SimplicialComplex.mem_faces_refineOfHeights_iff_of_subset`: the faces lying in a given
   simplex of `K` are the lower faces of the points of `A` in that simplex.
+* `Geometry.SimplicialComplex.mem_vertices_refineOfHeights`: the vertices are the points that are
+  lower faces of the points of `A` in some simplex of `K`.
 * `Geometry.SimplicialComplex.isSubdivision_refineOfHeights`: the refinement subdivides `K`.
-* `Geometry.SimplicialComplex.exists_isSubdivision_forall_isLowerFace`: any heights on `A` have a
-  generic refinement, whose lower faces form a finite subdivision of `K`.
+* `Geometry.SimplicialComplex.exists_isSubdivision_forall_isLowerFace`: any heights on a finite
+  set `A` have a generic refinement, whose lower faces form a finite subdivision of `K`.
 
 ## References
 
@@ -60,39 +63,42 @@ namespace Geometry.SimplicialComplex
 variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
   [Module 𝕜 E] {K : SimplicialComplex 𝕜 E} {A : Set E} {ω ω' : E → 𝕜} {s t : Finset E}
 
-omit [IsStrictOrderedRing 𝕜] in
-/-- The convex hull of the points of `A` in a simplex of `K` is the simplex, when `A` contains the
-vertices of `K`. -/
-private theorem convexHull_inter_convexHull_eq (hKA : K.vertices ⊆ A) (hs : s ∈ K.faces) :
-    convexHull 𝕜 (A ∩ convexHull 𝕜 (s : Set E)) = convexHull 𝕜 (s : Set E) :=
-  (convexHull_min inter_subset_right (convex_convexHull 𝕜 _)).antisymm <| convexHull_mono
-    fun _ hx => ⟨hKA (mem_vertices_of_mem_faces hs hx), subset_convexHull 𝕜 _ hx⟩
+/-- The complexes of lower faces of the points of `A` in two simplices of `K` agree on the common
+face of the simplices. -/
+private theorem pairwise_exists_isExtreme_ofHeights
+    (hA : ∀ s ∈ K.faces, (A ∩ convexHull 𝕜 (s : Set E)).Finite) (hKA : K.vertices ⊆ A)
+    (hω : ∀ s ∈ K.faces, ∀ t, (A ∩ convexHull 𝕜 (s : Set E)).IsLowerFace ω t →
+      AffineIndependent 𝕜 ((↑) : t → E)) :
+    letI P (s : K.faces) := ofHeights (hA s.val s.property) ω (hω s.val s.property)
+    Pairwise fun s s' => ∀ x ∈ (P s).space ∩ (P s').space, ∃ F, x ∈ F ∧
+      IsExtreme 𝕜 (P s).space F ∧ IsExtreme 𝕜 (P s').space F ∧
+        (P s).restrict F ≤ (P s').restrict F := by
+  classical
+  intro s s' _ x hx
+  simp only [space_ofHeights, convexHull_inter_convexHull_eq hKA (Subtype.property _)] at hx ⊢
+  refine ⟨convexHull 𝕜 (s.val ∩ s'.val : Set E), K.inter_subset_convexHull s.property
+    s'.property hx, (K.indep s.property).isExtreme_convexHull_inter _, ?_, fun t ht => ?_⟩
+  · rw [inter_comm]
+    exact (K.indep s'.property).isExtreme_convexHull_inter _
+  · rw [← Finset.coe_inter] at ht ⊢
+    obtain ⟨ht, htF⟩ := mem_restrict_faces.1 ht
+    obtain ⟨hne, ht⟩ := mem_faces_ofHeights.1 ht
+    have ht' := (isLowerFace_inter_convexHull_iff (hA _ s'.property) (K.indep s'.property)
+      Finset.inter_subset_right htF).1 ((isLowerFace_inter_convexHull_iff (hA _ s.property)
+        (K.indep s.property) Finset.inter_subset_left htF).2 ht)
+    exact mem_restrict_faces.2 ⟨mem_faces_ofHeights.2 ⟨hne, ht'⟩, htF⟩
 
-/-- The refinement of `K` by the heights `ω` on a finite set `A` containing the vertices of `K`. Its
-faces are the nonempty lower faces of the points of `A` in the simplices of `K`, which are required
-to be affinely independent. -/
-def refineOfHeights (K : SimplicialComplex 𝕜 E) (hA : A.Finite) (hKA : K.vertices ⊆ A) (ω : E → 𝕜)
+/-- The refinement of `K` by the heights `ω` on a set `A` that contains the vertices of `K` and has
+finitely many points in each simplex of `K`. Its faces are the nonempty lower faces of the points of
+`A` in the simplices of `K`, which are required to be affinely independent. -/
+def refineOfHeights (K : SimplicialComplex 𝕜 E)
+    (hA : ∀ s ∈ K.faces, (A ∩ convexHull 𝕜 (s : Set E)).Finite) (hKA : K.vertices ⊆ A) (ω : E → 𝕜)
     (hω : ∀ s ∈ K.faces, ∀ t, (A ∩ convexHull 𝕜 (s : Set E)).IsLowerFace ω t →
       AffineIndependent 𝕜 ((↑) : t → E)) : SimplicialComplex 𝕜 E :=
-  glue (fun s : K.faces => ofHeights (hA.inter_of_left (convexHull 𝕜 (s.val : Set E))) ω
-    (hω s.val s.property)) <| inter_subset_convexHull_of_isExtreme fun s s' _ x hx => by
-      classical
-      -- The simplices `s` and `s'` meet in their common face, where both pieces restrict to the
-      -- lower faces of the points of `A` in that face.
-      simp only [space_ofHeights, convexHull_inter_convexHull_eq hKA (Subtype.property _)] at hx ⊢
-      refine ⟨convexHull 𝕜 (s.val ∩ s'.val : Set E), K.inter_subset_convexHull s.property
-        s'.property hx, (K.indep s.property).isExtreme_convexHull_inter _, ?_, fun t ht => ?_⟩
-      · rw [inter_comm]
-        exact (K.indep s'.property).isExtreme_convexHull_inter _
-      · rw [← Finset.coe_inter] at ht ⊢
-        obtain ⟨ht, htF⟩ := mem_restrict_faces.1 ht
-        obtain ⟨hne, ht⟩ := mem_faces_ofHeights.1 ht
-        have ht' := (isLowerFace_inter_convexHull_iff hA (K.indep s'.property)
-          Finset.inter_subset_right htF).1 ((isLowerFace_inter_convexHull_iff hA
-            (K.indep s.property) Finset.inter_subset_left htF).2 ht)
-        exact mem_restrict_faces.2 ⟨mem_faces_ofHeights.2 ⟨hne, ht'⟩, htF⟩
+  glue (fun s : K.faces => ofHeights (hA s.val s.property) ω (hω s.val s.property)) <|
+    inter_subset_convexHull_of_isExtreme (pairwise_exists_isExtreme_ofHeights hA hKA hω)
 
-variable {hA : A.Finite} {hKA : K.vertices ⊆ A}
+variable {hA : ∀ s ∈ K.faces, (A ∩ convexHull 𝕜 (s : Set E)).Finite} {hKA : K.vertices ⊆ A}
   {hω : ∀ s ∈ K.faces, ∀ t, (A ∩ convexHull 𝕜 (s : Set E)).IsLowerFace ω t →
     AffineIndependent 𝕜 ((↑) : t → E)}
 
@@ -108,15 +114,11 @@ points of `A` in that simplex. -/
 theorem mem_faces_refineOfHeights_iff_of_subset (hs : s ∈ K.faces)
     (hts : ↑t ⊆ convexHull 𝕜 (s : Set E)) : t ∈ (K.refineOfHeights hA hKA ω hω).faces ↔
       t.Nonempty ∧ (A ∩ convexHull 𝕜 (s : Set E)).IsLowerFace ω t := by
-  classical
-  rw [mem_faces_refineOfHeights]
-  refine and_congr_right fun _ => ⟨fun ⟨s', hs', ht⟩ => ?_, fun ht => ⟨s, hs, ht⟩⟩
-  -- Pass from `s'` to `s` through their common face.
-  have hsub : ↑t ⊆ convexHull 𝕜 ((s ∩ s' : Finset E) : Set E) := fun x hx => by
-    rw [Finset.coe_inter]
-    exact K.inter_subset_convexHull hs hs' ⟨hts hx, (ht.subset hx).2⟩
-  exact (isLowerFace_inter_convexHull_iff hA (K.indep hs) Finset.inter_subset_left hsub).1
-    ((isLowerFace_inter_convexHull_iff hA (K.indep hs') Finset.inter_subset_right hsub).2 ht)
+  -- Gluing does not change the piece in `s`.
+  have h := restrict_glue (pairwise_exists_isExtreme_ofHeights hA hKA hω) (i := ⟨s, hs⟩)
+    (convex_convexHull 𝕜 (s : Set E))
+    (by rw [space_ofHeights, convexHull_inter_convexHull_eq hKA hs])
+  simpa [refineOfHeights, hts] using Set.ext_iff.1 (congrArg (fun L => L.faces) h) t
 
 /-- The refinement depends only on the heights of the points of `A`. -/
 theorem refineOfHeights_congr (h : EqOn ω ω' A)
@@ -126,19 +128,23 @@ theorem refineOfHeights_congr (h : EqOn ω ω' A)
   ext t
   simp only [mem_faces_refineOfHeights, (h.mono inter_subset_left).isLowerFace_iff]
 
+/-- The vertices of the refinement are the points `x` for which `{x}` is a lower face of the points
+of `A` in some simplex of `K`. -/
+@[simp]
+theorem mem_vertices_refineOfHeights {x : E} : x ∈ (K.refineOfHeights hA hKA ω hω).vertices ↔
+    ∃ s ∈ K.faces, (A ∩ convexHull 𝕜 (s : Set E)).IsLowerFace ω {x} := by
+  simp [mem_vertices]
+
 /-- The vertices of the refinement are points of `A`. -/
 theorem vertices_refineOfHeights_subset : (K.refineOfHeights hA hKA ω hω).vertices ⊆ A :=
   fun x hx => by
-    obtain ⟨-, s, -, h⟩ := mem_faces_refineOfHeights.1 (mem_vertices.1 hx)
+    obtain ⟨s, -, h⟩ := mem_vertices_refineOfHeights.1 hx
     exact (h.subset (by simp)).1
 
-/-- The refinement has finitely many faces. -/
-@[simp]
-theorem finite_faces_refineOfHeights : (K.refineOfHeights hA hKA ω hω).faces.Finite :=
-  hA.toFinset.powerset.finite_toSet.subset fun _ ht => by
-    obtain ⟨-, s, -, h⟩ := mem_faces_refineOfHeights.1 ht
-    exact Finset.mem_coe.2 <| Finset.mem_powerset.2 fun x hx =>
-      hA.mem_toFinset.2 (h.subset hx).1
+/-- The refinement has finitely many faces when `A` is finite. -/
+theorem finite_faces_refineOfHeights (hfin : A.Finite) :
+    (K.refineOfHeights hA hKA ω hω).faces.Finite :=
+  finite_faces_of_finite_vertices (hfin.subset vertices_refineOfHeights_subset)
 
 /-- The refinement has the same underlying space as `K`. -/
 @[simp]
@@ -171,8 +177,9 @@ theorem exists_isSubdivision_forall_isLowerFace (hA : A.Finite) (hKA : K.vertice
         ∀ t : Finset E, t.Nonempty → AffineIndependent 𝕜 ((↑) : t → E) →
           (A ∩ convexHull 𝕜 (s : Set E)).IsLowerFace ω₀ t → t ∈ K'.faces := by
   obtain ⟨ω, hω, h⟩ := hA.exists_isGenericHeight_forall_isLowerFace ω₀
-  refine ⟨K.refineOfHeights hA hKA ω fun s _ t => (hω.mono inter_subset_left).affineIndependent,
-    ω, hω, isSubdivision_refineOfHeights, finite_faces_refineOfHeights,
+  refine ⟨K.refineOfHeights (fun s _ => hA.inter_of_left _) hKA ω
+    fun s _ t => (hω.mono inter_subset_left).affineIndependent,
+    ω, hω, isSubdivision_refineOfHeights, finite_faces_refineOfHeights hA,
     vertices_refineOfHeights_subset, fun s hs => ⟨fun t ht hts => ?_, fun t hne hind ht => ?_⟩⟩
   · have ht := ((mem_faces_refineOfHeights_iff_of_subset hs hts).1 ht).2
     exact ⟨ht, (h _ inter_subset_left t).1 ht⟩

@@ -30,8 +30,9 @@ vertices (`Geometry.SimplicialComplex.convexHull_inter_eq_of_inter_subset_vertic
 * `Submodule.IsLatticeTriangulation.map`: the image of a lattice triangulation under an injective,
   simplexwise affine map that sends `L` into a lattice `M` is a lattice triangulation for `M`.
 * `Submodule.IsLatticeTriangulation.of_isSubdivision`: a finite subdivision of a lattice
-  triangulation with vertices in `L` is a lattice triangulation. Any heights on finitely many
-  lattice points give one (`Geometry.SimplicialComplex.exists_isSubdivision_forall_isLowerFace`).
+  triangulation with vertices in `L` is a lattice triangulation. Any heights on a finite set of
+  lattice points containing the original vertices have a generic refinement that gives one
+  (`Geometry.SimplicialComplex.exists_isSubdivision_forall_isLowerFace`).
 * `Submodule.IsLatticePolytope.exists_isRegular_vertices_eq`: for `[L.IsLattice 𝕜]`, every
   lattice polytope has a regular lattice triangulation whose vertices are exactly its lattice
   points.
