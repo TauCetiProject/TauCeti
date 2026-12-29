@@ -75,14 +75,15 @@ theorem coe_map (f : R →+* S) (h : I ≤ J.comap f) (g : reesAlgebra I) :
     (map f h g : S[X]) = (g : R[X]).map f :=
   (rfl)
 
+end reesAlgebra
+
 /-- The Rees algebra map carries constants by the coefficient ring homomorphism. -/
 @[simp]
-theorem map_algebraMap (f : R →+* S) (h : I ≤ J.comap f) (r : R) :
-    map f h (algebraMap R (reesAlgebra I) r) = algebraMap S (reesAlgebra J) (f r) := by
+theorem RingHom.reesAlgebraMap_algebraMap (f : R →+* S) (h : I ≤ J.comap f) (r : R) :
+    reesAlgebra.map f h (algebraMap R (reesAlgebra I) r) =
+      algebraMap S (reesAlgebra J) (f r) := by
   apply Subtype.ext
-  simp only [coe_map, Subalgebra.coe_algebraMap, algebraMap_eq, map_C]
-
-end reesAlgebra
+  simp only [reesAlgebra.coe_map, Subalgebra.coe_algebraMap, algebraMap_eq, map_C]
 
 namespace RingEquiv
 
@@ -114,7 +115,7 @@ theorem reesAlgebraMapEquiv_symm (e : R ≃+* S) (hIJ : I.map e = J) :
 theorem reesAlgebraMapEquiv_algebraMap (e : R ≃+* S) (hIJ : I.map e = J) (r : R) :
     e.reesAlgebraMapEquiv hIJ (algebraMap R (reesAlgebra I) r) =
       algebraMap S (reesAlgebra J) (e r) :=
-  reesAlgebra.map_algebraMap (e : R →+* S) (hIJ ▸ Ideal.le_comap_map) r
+  (e : R →+* S).reesAlgebraMap_algebraMap (hIJ ▸ Ideal.le_comap_map) r
 
 end RingEquiv
 

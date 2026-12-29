@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.IdealSheaf.ReesAlgebra.Pullback
 public import TauCeti.AlgebraicGeometry.IdealSheaf.ReesAlgebra.Sections
 public import TauCeti.AlgebraicGeometry.RelativeSpec.BaseChange
-public import TauCeti.RingTheory.ReesAlgebra.Map
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.RelativeSpec.ClosedImmersion
 
@@ -148,45 +147,6 @@ local notation "B" =>
   Functor.obj GradedQuasicoherentAlgebra.toQuasicoherentAlgebra
     (Scheme.IdealSheafData.reesAlgebra (ofIdealSpec (R := CommRingCat.of R) J))
 
-private def reesSpecCoeffEquiv :
-    _root_.reesAlgebra ((Jsh).ideal ⟨⊤, isAffineOpen_top (Spec (CommRingCat.of R))⟩) ≃+*
-      _root_.reesAlgebra J := by
-  let e := Scheme.ΓSpecIso (CommRingCat.of R)
-  have h : (Jsh).ideal ⟨⊤, isAffineOpen_top (Spec (CommRingCat.of R))⟩ = J.map e.inv.hom :=
-    equivOfIsAffine.apply_symm_apply _
-  exact e.commRingCatIsoToRingEquiv.reesAlgebraMapEquiv (by
-    rw [h]
-    exact Ideal.map_of_equiv (I := J) e.commRingCatIsoToRingEquiv.symm)
-
-/-- Over `Spec R`, the sections of the direct-sum Rees sheaf algebra identify with the
-ordinary Rees algebra of the base ideal. -/
-def reesSpecGlobalSectionsEquiv :
-    Γ((B).obj.X, ⊤) ≃+* _root_.reesAlgebra J :=
-  ((Jsh).reesAlgebraTotalSectionsEquiv (isAffineOpen_top _)).toRingEquiv.trans
-    (reesSpecCoeffEquiv J)
-
-/-- The coordinate comparison applies the coefficient isomorphism of `Spec R` to the polynomial
-obtained from the affine section comparison. -/
-theorem coe_reesSpecGlobalSectionsEquiv
-    (x : Γ((B).obj.X, ⊤)) :
-    (J.reesSpecGlobalSectionsEquiv x : Polynomial R) =
-      ((Jsh).reesAlgebraTotalSectionsEquiv (isAffineOpen_top _) x :
-        Polynomial Γ(Spec (CommRingCat.of R), ⊤)).map
-        (Scheme.ΓSpecIso (CommRingCat.of R)).hom.hom := by
-  change (reesSpecCoeffEquiv J ((Jsh).reesAlgebraTotalSectionsEquiv (isAffineOpen_top _) x) :
-    Polynomial R) = _
-  simp only [reesSpecCoeffEquiv, RingEquiv.coe_reesAlgebraMapEquiv]
-  rfl
-
-private theorem reesSpecGlobalSectionsEquiv_algebraMap
-    (r : Scheme.Γ.obj (op (Spec (CommRingCat.of R)))) :
-    reesSpecGlobalSectionsEquiv J ((B).obj.toSectionsPresheaf.app (op ⊤) r) =
-      algebraMap R (_root_.reesAlgebra J) ((Scheme.ΓSpecIso (CommRingCat.of R)).hom r) := by
-  rw [CommMon.toSectionsPresheaf_app]
-  exact (congrArg (reesSpecCoeffEquiv J)
-    (((Jsh).reesAlgebraTotalSectionsEquiv (isAffineOpen_top _)).commutes r)).trans
-      (RingEquiv.reesAlgebraMapEquiv_algebraMap _ _ _)
-
 /-- The affine Rees scheme of an ideal of a ring is canonically the spectrum of its
 ordinary Rees algebra. -/
 def reesSpecIsoSpec : (Jsh).reesSpec ≅ Spec (.of (_root_.reesAlgebra J)) :=
@@ -214,7 +174,8 @@ theorem reesSpecIsoSpec_hom_toBase :
     apply ConcreteCategory.hom_ext
     intro r
     apply (reesSpecGlobalSectionsEquiv J).injective
-    exact (reesSpecGlobalSectionsEquiv_algebraMap J _).trans
+    rw [CommMon.toSectionsPresheaf_app]
+    exact (J.reesSpecGlobalSectionsEquiv_algebraMap _).trans
       ((congrArg (algebraMap R (_root_.reesAlgebra J)) (CommRingCat.hom_inv_apply _ r)).trans
         ((reesSpecGlobalSectionsEquiv J).apply_symm_apply _).symm)
   have hm :

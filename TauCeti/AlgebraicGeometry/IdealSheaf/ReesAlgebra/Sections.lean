@@ -5,24 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 public import TauCeti.AlgebraicGeometry.IdealSheaf.ReesAlgebra.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.Sections
+public import TauCeti.RingTheory.ReesAlgebra.Map
 
 /-!
 # Sections of the total Rees algebra
 
 Over an affine open, the sections of the direct sum of the powers of an ideal sheaf form the
 ordinary Rees algebra of the ideal of sections. The inclusions of the homogeneous summands
-correspond to monomials.
+correspond to monomials. Over `Spec R`, the global sections identify with the Rees algebra over
+`R` via the global functions isomorphism.
 -/
 
 public section
 
 open CategoryTheory TauCeti.AlgebraicGeometry
 
-namespace AlgebraicGeometry.Scheme.IdealSheafData
-
 universe u
+
+namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 noncomputable section
 
@@ -50,3 +53,59 @@ theorem coe_reesAlgebraTotalSectionsEquiv_ιTotal_app (n : ℕ) (x : Γ(I.reesAl
 end
 
 end AlgebraicGeometry.Scheme.IdealSheafData
+
+namespace Ideal
+
+open AlgebraicGeometry Scheme Scheme.IdealSheafData
+
+noncomputable section
+
+variable {R : Type u} [CommRing R] (J : Ideal R)
+
+local notation "Jsh" => ofIdealSpec (R := CommRingCat.of R) J
+local notation "B" =>
+  Functor.obj GradedQuasicoherentAlgebra.toQuasicoherentAlgebra
+    (Scheme.IdealSheafData.reesAlgebra (ofIdealSpec (R := CommRingCat.of R) J))
+
+private def reesSpecCoeffEquiv :
+    _root_.reesAlgebra ((Jsh).ideal ⟨⊤, isAffineOpen_top (Spec (CommRingCat.of R))⟩) ≃+*
+      _root_.reesAlgebra J := by
+  let e := Scheme.ΓSpecIso (CommRingCat.of R)
+  have h : (Jsh).ideal ⟨⊤, isAffineOpen_top (Spec (CommRingCat.of R))⟩ = J.map e.inv.hom :=
+    equivOfIsAffine.apply_symm_apply _
+  exact e.commRingCatIsoToRingEquiv.reesAlgebraMapEquiv (by
+    rw [h]
+    exact Ideal.map_of_equiv (I := J) e.commRingCatIsoToRingEquiv.symm)
+
+/-- Over `Spec R`, the sections of the direct-sum Rees sheaf algebra identify with the
+ordinary Rees algebra of the base ideal. -/
+def reesSpecGlobalSectionsEquiv :
+    Γ((B).obj.X, ⊤) ≃+* _root_.reesAlgebra J :=
+  ((Jsh).reesAlgebraTotalSectionsEquiv (isAffineOpen_top _)).toRingEquiv.trans
+    (reesSpecCoeffEquiv J)
+
+/-- The coordinate comparison applies the coefficient isomorphism of `Spec R` to the polynomial
+obtained from the affine section comparison. -/
+theorem coe_reesSpecGlobalSectionsEquiv
+    (x : Γ((B).obj.X, ⊤)) :
+    (J.reesSpecGlobalSectionsEquiv x : Polynomial R) =
+      ((Jsh).reesAlgebraTotalSectionsEquiv (isAffineOpen_top _) x :
+        Polynomial Γ(Spec (CommRingCat.of R), ⊤)).map
+        (Scheme.ΓSpecIso (CommRingCat.of R)).hom.hom := by
+  simp only [reesSpecGlobalSectionsEquiv, RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv,
+    reesSpecCoeffEquiv, RingEquiv.coe_reesAlgebraMapEquiv]
+  exact congrArg (Polynomial.map · _) (Iso.commRingCatIsoToRingEquiv_toRingHom _)
+
+/-- The global section comparison sends scalars through the global functions isomorphism for
+`Spec R`. -/
+@[simp]
+theorem reesSpecGlobalSectionsEquiv_algebraMap (r : Γ(Spec (CommRingCat.of R), ⊤)) :
+    J.reesSpecGlobalSectionsEquiv (algebraMap Γ(Spec (CommRingCat.of R), ⊤) Γ((B).obj.X, ⊤) r) =
+      algebraMap R (_root_.reesAlgebra J) ((Scheme.ΓSpecIso (CommRingCat.of R)).hom r) := by
+  exact (congrArg (reesSpecCoeffEquiv J)
+    (((Jsh).reesAlgebraTotalSectionsEquiv (isAffineOpen_top _)).commutes r)).trans
+      (RingEquiv.reesAlgebraMapEquiv_algebraMap _ _ _)
+
+end
+
+end Ideal
