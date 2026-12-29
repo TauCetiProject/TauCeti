@@ -1,0 +1,259 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Category.Grp.Limits
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
+public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.MapAlgHom
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.StructureSheaf
+
+/-!
+# The sheaf of isomorphisms between two periodic systems of modules
+
+Let `P` and `Q` be periodic systems of modules over an `O`-algebra `R`, for an EL datum
+`(B, V, O_B, 𝓛)`. The isomorphisms `A ⊗ P ≃ A ⊗ Q`, for commutative `R`-algebras `A`, form a
+presheaf on the affine site of `R`. This file shows that it is a sheaf for the fpqc topology, and
+hence for every coarser topology `J`, and that its global sections are the isomorphisms `P ≃ Q`.
+For `P = Q` it is a sheaf of groups.
+
+The sheaf condition is descent of vectors and of homomorphisms. The vectors of `A ⊗ Q_Λ` glue
+because `A ↦ A ⊗ Q_Λ` is an fpqc sheaf
+(`TauCeti.CommAlgCat.existsUnique_rTensor_unop_eq_of_mem_fpqcTopology`). A homomorphism out of
+`A ⊗ P` is determined by the images of the vectors `1 ⊗ m`. These images glue, and the equations
+which make the glued map a homomorphism hold because they hold locally.
+
+An algebra `A` over the `O`-algebra `R` is regarded as an algebra over `O` through
+`TauCeti.ELDatum.PeriodicSystem.algebraTestRing`, which files using these sheaves activate as a
+local instance.
+
+## Main definitions
+
+* `TauCeti.ELDatum.PeriodicSystem.isoPresheaf P Q`: the presheaf `A ↦ Isom(A ⊗ P, A ⊗ Q)`.
+* `TauCeti.ELDatum.PeriodicSystem.isoSheaf P Q hJ`: the same as a sheaf for a topology `J` coarser
+  than the fpqc topology.
+* `TauCeti.ELDatum.PeriodicSystem.autSheaf P hJ`: the sheaf of groups `A ↦ Aut(A ⊗ P)`.
+* `TauCeti.ELDatum.PeriodicSystem.isoPresheafSectionsEquiv P Q`: the global sections of
+  `isoPresheaf P Q` are the isomorphisms `P ≃ Q`.
+
+## Main results
+
+* `TauCeti.ELDatum.PeriodicSystem.Hom.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology` and
+  `TauCeti.ELDatum.PeriodicSystem.Iso.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology`: compatible
+  families of homomorphisms, and of isomorphisms, glue uniquely along an fpqc covering sieve.
+* `TauCeti.ELDatum.PeriodicSystem.isSheaf_isoPresheaf`: the isomorphisms form a sheaf.
+
+## References
+
+* P. Scholze and J. Weinstein, *Berkeley lectures on `p`-adic geometry*, Theorem 21.6.4 and
+  Corollary 21.6.6.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Opposite TensorProduct
+
+universe u w w'
+
+namespace TauCeti.ELDatum.PeriodicSystem
+
+variable {O K B : Type*} {V : Type u} [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebra K B]
+  [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V] [Module B V]
+  [IsScalarTower O K V] [IsScalarTower O B V] {D : ELDatum O K B V}
+  {R : Type u} [CommRing R] [Algebra O R]
+
+/-- An algebra over the `O`-algebra `R`, as an algebra over `O`. -/
+abbrev algebraTestRing (A : CommAlgCat.{u} R) : Algebra O A :=
+  .compHom A (algebraMap O R)
+
+attribute [local instance 10] algebraTestRing
+
+/-- The `O`-algebra structure `algebraTestRing` on an `R`-algebra is compatible with `O → R`. -/
+theorem isScalarTower_testRing (A : CommAlgCat.{u} R) : IsScalarTower O R A :=
+  .of_algebraMap_eq' rfl
+
+attribute [local instance] isScalarTower_testRing
+
+section Descent
+
+variable {X : (CommAlgCat.{u} R)ᵒᵖ} {W : Sieve X} (hW : W ∈ CommAlgCat.fpqcTopology R X)
+include hW
+
+/-- **Compatible families of vectors of a periodic system glue** along an fpqc covering sieve. -/
+theorem existsUnique_baseChangeMap_eq_of_mem_fpqcTopology {Q : PeriodicSystem.{u, u} D R}
+    {Λ : D.Lattice}
+    (a : ∀ ⦃Y : (CommAlgCat.{u} R)ᵒᵖ⦄ (f : Y ⟶ X), W f → (Q.baseChange Y.unop).obj Λ)
+    (ha : ∀ ⦃Y Z : (CommAlgCat.{u} R)ᵒᵖ⦄ (f : Y ⟶ X) (g : Z ⟶ Y) (hf : W f),
+      a (g ≫ f) (W.downward_closed hf g) = Q.baseChangeMap g.unop.hom Λ (a f hf)) :
+    ∃! c : (Q.baseChange X.unop).obj Λ, ∀ ⦃Y : (CommAlgCat.{u} R)ᵒᵖ⦄ (f : Y ⟶ X) (hf : W f),
+      Q.baseChangeMap f.unop.hom Λ c = a f hf := by
+  -- The modules are tensor products by definition (`baseChange_obj`).
+  obtain ⟨c, hc, hu⟩ := CommAlgCat.existsUnique_rTensor_unop_eq_of_mem_fpqcTopology hW a
+    fun Y Z f g hf ↦ (ha f g hf).trans (Q.baseChangeMap_apply g.unop.hom Λ (a f hf))
+  exact ⟨c, fun Y f hf ↦ (Q.baseChangeMap_apply f.unop.hom Λ c).trans (hc f hf),
+    fun d hd ↦ hu d fun Y f hf ↦ (Q.baseChangeMap_apply f.unop.hom Λ d).symm.trans (hd f hf)⟩
+
+/-- Two vectors of a periodic system which agree along an fpqc covering sieve are equal. -/
+theorem baseChange_ext_of_mem_fpqcTopology {Q : PeriodicSystem.{u, u} D R} {Λ : D.Lattice}
+    {x y : (Q.baseChange X.unop).obj Λ}
+    (h : ∀ ⦃Y : (CommAlgCat.{u} R)ᵒᵖ⦄ (f : Y ⟶ X), W f →
+      Q.baseChangeMap f.unop.hom Λ x = Q.baseChangeMap f.unop.hom Λ y) : x = y :=
+  (existsUnique_baseChangeMap_eq_of_mem_fpqcTopology hW
+    (fun _ f _ ↦ Q.baseChangeMap f.unop.hom Λ y) fun _ _ f g _ ↦
+      (Q.baseChangeMap_baseChangeMap f.unop.hom g.unop.hom Λ y).symm).unique h fun _ _ _ ↦ rfl
+
+/-- **Homomorphisms of periodic systems glue** along an fpqc covering sieve. -/
+theorem Hom.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology {P : PeriodicSystem.{u, w} D R}
+    {Q : PeriodicSystem.{u, u} D R}
+    (a : ∀ ⦃Y : (CommAlgCat.{u} R)ᵒᵖ⦄ (f : Y ⟶ X), W f →
+      (P.baseChange Y.unop).Hom (Q.baseChange Y.unop))
+    (ha : ∀ ⦃Y Z : (CommAlgCat.{u} R)ᵒᵖ⦄ (f : Y ⟶ X) (g : Z ⟶ Y) (hf : W f),
+      a (g ≫ f) (W.downward_closed hf g) = (a f hf).mapAlgHom g.unop.hom) :
+    ∃! c : (P.baseChange X.unop).Hom (Q.baseChange X.unop),
+      ∀ ⦃Y : (CommAlgCat.{u} R)ᵒᵖ⦄ (f : Y ⟶ X) (hf : W f), c.mapAlgHom f.unop.hom = a f hf := by
+  -- Glue the images of the vectors `1 ⊗ m`. The map `m ↦ c m` is linear and commutes with the
+  -- structure maps because this holds along the sieve.
+  have key (Λ : D.Lattice) (m : P.obj Λ) := (existsUnique_baseChangeMap_eq_of_mem_fpqcTopology hW
+    (fun Y f hf ↦ (a f hf).hom Λ (P.toBaseChange Y.unop Λ m)) fun Y Z f g hf ↦ by
+      rw [ha f g hf, mapAlgHom_hom_toBaseChange]).exists
+  choose c hc using key
+  let c' : (P.baseChange X.unop).Hom (Q.baseChange X.unop) := .liftBaseChange
+    (fun Λ ↦
+      { toFun := c Λ
+        map_add' m m' := baseChange_ext_of_mem_fpqcTopology hW fun Y f hf ↦ by
+          rw [map_add, hc Λ _ f hf, hc Λ _ f hf, hc Λ _ f hf, map_add, map_add]
+        map_smul' r m := baseChange_ext_of_mem_fpqcTopology hW fun Y f hf ↦ by
+          rw [map_smulₛₗ, hc Λ _ f hf, hc Λ _ f hf, map_smulₛₗ, map_smul]
+          exact congrArg (· • _) (f.unop.hom.commutes r).symm })
+    (fun Λ b m ↦ baseChange_ext_of_mem_fpqcTopology hW fun Y f hf ↦ by
+      rw [baseChangeMap_action]
+      exact (hc Λ _ f hf).trans <| (congrArg _ (P.toBaseChange_action Λ b m)).trans <|
+        ((a f hf).hom_action Λ b _).trans <| congrArg _ (hc Λ m f hf).symm)
+    (fun b Λ Λ' h m ↦ baseChange_ext_of_mem_fpqcTopology hW fun Y f hf ↦ by
+      rw [baseChangeMap_map]
+      exact (hc Λ' _ f hf).trans <| (congrArg _ (P.toBaseChange_map b h m)).trans <|
+        ((a f hf).hom_map b h _).trans <| congrArg _ (hc Λ m f hf).symm)
+  have hc' (Λ : D.Lattice) (m : P.obj Λ) : c'.hom Λ (P.toBaseChange X.unop Λ m) = c Λ m :=
+    Hom.liftBaseChange_hom_toBaseChange ..
+  refine ⟨c', fun Y f hf ↦ ext_toBaseChange fun Λ m ↦ ?_, fun d hd ↦ ext_toBaseChange fun Λ m ↦
+    baseChange_ext_of_mem_fpqcTopology hW fun Y f hf ↦ ?_⟩
+  · rw [mapAlgHom_hom_toBaseChange, hc', hc Λ m f hf]
+  · rw [hc', hc Λ m f hf, ← hd f hf, mapAlgHom_hom_toBaseChange]
+
+/-- **Isomorphisms of periodic systems glue** along an fpqc covering sieve. -/
+theorem Iso.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology {P Q : PeriodicSystem.{u, u} D R}
+    (a : ∀ ⦃Y : (CommAlgCat.{u} R)ᵒᵖ⦄ (f : Y ⟶ X), W f →
+      (P.baseChange Y.unop).Iso (Q.baseChange Y.unop))
+    (ha : ∀ ⦃Y Z : (CommAlgCat.{u} R)ᵒᵖ⦄ (f : Y ⟶ X) (g : Z ⟶ Y) (hf : W f),
+      a (g ≫ f) (W.downward_closed hf g) = (a f hf).mapAlgHom g.unop.hom) :
+    ∃! c : (P.baseChange X.unop).Iso (Q.baseChange X.unop),
+      ∀ ⦃Y : (CommAlgCat.{u} R)ᵒᵖ⦄ (f : Y ⟶ X) (hf : W f), c.mapAlgHom f.unop.hom = a f hf := by
+  -- Glue the homomorphisms and their inverses. The composites are identities along the sieve.
+  have hext {P Q : PeriodicSystem.{u, u} D R}
+      {c d : (P.baseChange X.unop).Hom (Q.baseChange X.unop)}
+      (h : ∀ ⦃Y : (CommAlgCat.{u} R)ᵒᵖ⦄ (f : Y ⟶ X), W f →
+        c.mapAlgHom f.unop.hom = d.mapAlgHom f.unop.hom) : c = d :=
+    (Hom.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology hW (fun _ f _ ↦ d.mapAlgHom f.unop.hom)
+      fun _ _ f g _ ↦ (d.mapAlgHom_mapAlgHom f.unop.hom g.unop.hom).symm).unique h fun _ _ _ ↦ rfl
+  obtain ⟨c, hc, -⟩ := Hom.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology hW
+    (fun Y f hf ↦ (a f hf).toHom) fun Y Z f g hf ↦ by rw [ha f g hf, toHom_mapAlgHom]
+  obtain ⟨d, hd, -⟩ := Hom.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology hW
+    (fun Y f hf ↦ (a f hf).symm.toHom) fun Y Z f g hf ↦ by
+      rw [ha f g hf, ← mapAlgHom_symm, toHom_mapAlgHom]
+  refine ⟨.ofHom c d (hext fun Y f hf ↦ ?_) (hext fun Y f hf ↦ ?_),
+    fun Y f hf ↦ toHom_injective ?_, fun e he ↦ toHom_injective (hext fun Y f hf ↦ ?_)⟩
+  · rw [Hom.mapAlgHom_comp, hc f hf, hd f hf, toHom_symm_comp_toHom, Hom.mapAlgHom_hom_id]
+  · rw [Hom.mapAlgHom_comp, hc f hf, hd f hf, toHom_comp_toHom_symm, Hom.mapAlgHom_hom_id]
+  · rw [toHom_mapAlgHom, toHom_ofHom, hc f hf]
+  · rw [toHom_ofHom, hc f hf, ← toHom_mapAlgHom, he f hf]
+
+end Descent
+
+section Sheaf
+
+variable {J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ}
+
+-- The bodies are exposed so that sections of the sheaves below are isomorphisms of systems.
+/-- The presheaf `A ↦ Isom(A ⊗ P, A ⊗ Q)` of isomorphisms between two periodic systems over `R`,
+on the affine site of commutative `R`-algebras. -/
+@[expose]
+def isoPresheaf (P Q : PeriodicSystem.{u, u} D R) : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u where
+  obj X := (P.baseChange X.unop.unop).Iso (Q.baseChange X.unop.unop)
+  map f := ↾(Iso.mapAlgHom f.unop.unop.hom)
+  map_id _ := ConcreteCategory.hom_ext _ _ Iso.mapAlgHom_id
+  map_comp f g := ConcreteCategory.hom_ext _ _ fun e ↦
+    (Iso.mapAlgHom_mapAlgHom f.unop.unop.hom g.unop.unop.hom e).symm
+
+/-- **The isomorphisms between two periodic systems form a sheaf** for every topology coarser than
+the fpqc topology. -/
+theorem isSheaf_isoPresheaf (P Q : PeriodicSystem.{u, u} D R)
+    (hJ : J ≤ CommAlgCat.fpqcTopology R) : Presieve.IsSheaf J (isoPresheaf P Q) :=
+  Presieve.isSheaf_of_le _ hJ fun _ _ hW a ha ↦
+    Iso.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology hW a
+      fun _ _ f g hf ↦ (Presieve.compatible_iff_sieveCompatible a).mp ha f g hf
+
+/-- The sheaf `A ↦ Isom(A ⊗ P, A ⊗ Q)` of isomorphisms between two periodic systems over `R`, for a
+topology `J` coarser than the fpqc topology. -/
+@[expose, simps]
+def isoSheaf (P Q : PeriodicSystem.{u, u} D R) (hJ : J ≤ CommAlgCat.fpqcTopology R) :
+    Sheaf J (Type u) :=
+  ⟨isoPresheaf P Q, (isSheaf_iff_isSheaf_of_type _ _).mpr (isSheaf_isoPresheaf P Q hJ)⟩
+
+/-- The presheaf of groups `A ↦ Aut(A ⊗ P)` of automorphisms of a periodic system over `R`. -/
+@[expose]
+def autPresheaf (P : PeriodicSystem.{u, u} D R) : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ GrpCat.{u} where
+  obj X := .of ((P.baseChange X.unop.unop).Iso (P.baseChange X.unop.unop))
+  map f := GrpCat.ofHom (Iso.mapAlgHomMonoidHom P f.unop.unop.hom)
+  map_id _ := ConcreteCategory.hom_ext _ _ Iso.mapAlgHom_id
+  map_comp f g := ConcreteCategory.hom_ext _ _ fun e ↦
+    (Iso.mapAlgHom_mapAlgHom f.unop.unop.hom g.unop.unop.hom e).symm
+
+/-- The value of a section of the presheaf of isomorphisms over an `R`-algebra `A` at an `R`-point
+`g : A → R`. -/
+-- Stated for a general `A`: for `A = R` the `O`-algebra structure `algebraTestRing` agrees with the
+-- given one only propositionally, and elaboration of `Iso.ofPoint` would select the given one.
+private def ofSection {P Q : PeriodicSystem.{u, u} D R} {A : CommAlgCat.{u} R} (g : A →ₐ[R] R)
+    (e : (isoPresheaf P Q).obj (op (op A))) : P.Iso Q :=
+  .ofPoint g e
+
+private theorem ofSection_baseChange {P Q : PeriodicSystem.{u, u} D R} {A : CommAlgCat.{u} R}
+    (g : A →ₐ[R] R) (e : P.Iso Q) : ofSection g (e.baseChange A) = e :=
+  e.ofPoint_baseChange g
+
+private theorem baseChange_ofSection {P Q : PeriodicSystem.{u, u} D R} {A A' : CommAlgCat.{u} R}
+    (g : A →ₐ[R] R) (e : (isoPresheaf P Q).obj (op (op A))) :
+    (ofSection g e).baseChange A' = Iso.mapAlgHom ((Algebra.ofId R A').comp g) e :=
+  Iso.baseChange_ofPoint g e
+
+/-- **Global sections of the sheaf of isomorphisms.** They are the isomorphisms over `R`: an
+isomorphism `e : P ≃ Q` gives the family of its extensions of scalars. -/
+def isoPresheafSectionsEquiv (P Q : PeriodicSystem.{u, u} D R) :
+    P.Iso Q ≃ (isoPresheaf P Q).sections where
+  toFun e := ⟨fun X ↦ e.baseChange X.unop.unop, fun f ↦ e.mapAlgHom_baseChange f.unop.unop.hom⟩
+  -- A section is determined by its value over the initial `R`-algebra `R`.
+  invFun s := ofSection (A := .of R R) (AlgHom.id R R) (s.val (op (op (.of R R))))
+  left_inv e := ofSection_baseChange (A := .of R R) (AlgHom.id R R) e
+  right_inv s := Subtype.ext <| funext fun X ↦ (baseChange_ofSection (A := .of R R) _ _).trans <|
+    s.property (CommAlgCat.ofHom (Algebra.ofId R X.unop.unop)).op.op
+
+@[simp]
+theorem isoPresheafSectionsEquiv_apply_val (P Q : PeriodicSystem.{u, u} D R) (e : P.Iso Q)
+    (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) :
+    (isoPresheafSectionsEquiv P Q e).val X = e.baseChange X.unop.unop :=
+  (rfl)
+
+/-- The sheaf of groups `A ↦ Aut(A ⊗ P)` of automorphisms of a periodic system over `R`, for a
+topology `J` coarser than the fpqc topology. -/
+@[expose, simps]
+def autSheaf (P : PeriodicSystem.{u, u} D R) (hJ : J ≤ CommAlgCat.fpqcTopology R) :
+    Sheaf J GrpCat.{u} :=
+  ⟨autPresheaf P,
+    Presheaf.isSheaf_of_isSheaf_comp J _ (forget GrpCat.{u}) (isoSheaf P P hJ).property⟩
+
+end Sheaf
+
+end TauCeti.ELDatum.PeriodicSystem

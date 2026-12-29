@@ -53,7 +53,7 @@ public section
 
 open TensorProduct
 
-universe u v w w' w''
+universe u v w w' w'' w'''
 
 namespace TauCeti.ELDatum
 
@@ -395,6 +395,49 @@ def trans (e : P.Iso Q) (e' : Q.Iso T) : P.Iso T where
   equiv Λ := (e.equiv Λ).trans (e'.equiv Λ)
   equiv_map b Λ Λ' h m := by simp [e.equiv_map, e'.equiv_map]
 
+@[simp]
+theorem symm_symm (e : P.Iso Q) : e.symm.symm = e :=
+  rfl
+
+@[simp]
+theorem refl_symm : (refl P).symm = refl P :=
+  rfl
+
+@[simp]
+theorem refl_trans (e : P.Iso Q) : (refl P).trans e = e :=
+  rfl
+
+@[simp]
+theorem trans_refl (e : P.Iso Q) : e.trans (refl Q) = e :=
+  rfl
+
+/-- Composition of isomorphisms of periodic systems is associative. -/
+theorem trans_assoc {U : PeriodicSystem.{u, w'''} D R} (e : P.Iso Q) (e' : Q.Iso T)
+    (e'' : T.Iso U) : (e.trans e').trans e'' = e.trans (e'.trans e'') :=
+  rfl
+
+@[simp]
+theorem symm_trans (e : P.Iso Q) (e' : Q.Iso T) : (e.trans e').symm = e'.symm.trans e.symm :=
+  rfl
+
+@[simp]
+theorem self_trans_symm (e : P.Iso Q) : e.trans e.symm = refl P := by
+  ext Λ m
+  exact (e.equiv Λ).symm_apply_apply m
+
+@[simp]
+theorem symm_trans_self (e : P.Iso Q) : e.symm.trans e = refl Q := by
+  ext Λ m
+  exact (e.equiv Λ).apply_symm_apply m
+
+@[simp]
+theorem self_trans_symm_assoc (e : P.Iso Q) (e' : P.Iso T) : e.trans (e.symm.trans e') = e' := by
+  rw [← trans_assoc, self_trans_symm, refl_trans]
+
+@[simp]
+theorem symm_trans_self_assoc (e : P.Iso Q) (e' : Q.Iso T) : e.symm.trans (e.trans e') = e' := by
+  rw [← trans_assoc, symm_trans_self, refl_trans]
+
 /-- The automorphisms of a periodic system form a group, with `(e * e') m = e (e' m)`. -/
 instance : Group (P.Iso P) where
   mul e e' := e'.trans e
@@ -445,6 +488,16 @@ theorem quotientEquiv_symm_mk (e : P.Iso Q) {Λ' Λ : D.Lattice} (h : Λ' ≤ Λ
     (e.quotientEquiv h).symm (Submodule.Quotient.mk m) =
       Submodule.Quotient.mk ((e.equiv Λ).symm m) :=
   Representation.IntertwiningMap.quotientRangeCongr_symm_mk ..
+
+/-- An isomorphism `e : P ≃ Q` of periodic systems identifies their groups of automorphisms, by
+`f ↦ e ∘ f ∘ e⁻¹`. -/
+@[expose, simps apply symm_apply]
+def autCongr (e : P.Iso Q) : P.Iso P ≃* Q.Iso Q where
+  toFun f := e.symm.trans (f.trans e)
+  invFun f := e.trans (f.trans e.symm)
+  left_inv f := by simp [trans_assoc]
+  right_inv f := by simp [trans_assoc]
+  map_mul' f f' := by simp [mul_def, trans_assoc]
 
 end Iso
 
