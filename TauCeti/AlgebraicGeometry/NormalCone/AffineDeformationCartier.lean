@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 GromovWitten Contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: GromovWitten Contributors, Codex
 -/
 module
 
@@ -15,6 +15,10 @@ The parameter `t⁻¹` is a nonzerodivisor in the extended Rees algebra. On its 
 spectrum it therefore defines an effective Cartier divisor. The closed immersion from the
 parameter quotient has exactly this ideal sheaf, so the divisor is the scheme-theoretic special
 fibre of the affine deformation.
+
+Adapted from [GromovWitten, DeformationSpecialization.lean](
+  https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/Cones/DeformationSpecialization.lean#L220-L282)
+(Apache 2.0).
 -/
 
 public section
@@ -32,31 +36,57 @@ noncomputable def parameterSection :
     Γ(Spec (.of I.extendedReesAlgebra), ⊤) :=
   (Scheme.ΓSpecIso (.of I.extendedReesAlgebra)).inv (tInv I)
 
+/-- The global section of the affine deformation parameter is the inverse Laurent variable. -/
+theorem parameterSection_def :
+    parameterSection I =
+      (Scheme.ΓSpecIso (.of I.extendedReesAlgebra)).inv (tInv I) := parameterSection.eq_def I
+
+/-- Applying the affine global-sections isomorphism recovers the deformation parameter. -/
+@[simp]
+theorem parameterSection_ΓSpecIso_hom :
+    (Scheme.ΓSpecIso (.of I.extendedReesAlgebra)).hom (parameterSection I) = tInv I := by
+  simp [parameterSection]
+
 /-- The ideal sheaf cut out by the global deformation parameter. -/
 noncomputable def parameterDivisor :
     (Spec (.of I.extendedReesAlgebra)).IdealSheafData :=
-  Scheme.IdealSheafData.ofIdealTop (Ideal.span {parameterSection I})
+  Scheme.IdealSheafData.ofIdealSpec (R := .of I.extendedReesAlgebra)
+    (Ideal.span {tInv I})
+
+/-- The parameter divisor is the ideal sheaf associated with the parameter ideal. -/
+theorem parameterDivisor_def :
+    parameterDivisor I = Scheme.IdealSheafData.ofIdealSpec (R := .of I.extendedReesAlgebra)
+      (Ideal.span {tInv I}) := parameterDivisor.eq_def I
 
 /-- The parameter ideal defines an effective Cartier divisor on the affine deformation space. -/
-theorem parameterDivisor_isEffectiveCartier : (parameterDivisor I).IsEffectiveCartier := by
-  exact Scheme.IdealSheafData.isEffectiveCartier_ofIdealTop_span_ΓSpecIso_inv
+theorem isEffectiveCartier_parameterDivisor : (parameterDivisor I).IsEffectiveCartier := by
+  rw [parameterDivisor_def]
+  exact Scheme.IdealSheafData.isEffectiveCartier_ofIdealSpec_span_singleton
     (isSMulRegular_tInv I)
 
 /-- The closed immersion of the special fibre into the affine deformation space. -/
-noncomputable def specialFibreι :
+noncomputable def specialFiberι :
     Spec (.of (I.extendedReesAlgebra ⧸ Ideal.span {tInv I})) ⟶
       Spec (.of I.extendedReesAlgebra) :=
-  Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk _))
+  Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk (Ideal.span {tInv I})))
+
+/-- The special-fibre immersion is induced by the quotient map. -/
+theorem specialFiberι_def :
+    specialFiberι I =
+      Spec.map (CommRingCat.ofHom
+        (Ideal.Quotient.mk (Ideal.span {tInv I}))) :=
+  specialFiberι.eq_def I
 
 /-- The parameter quotient map is a closed immersion on spectra. -/
-instance specialFibreι_isClosedImmersion : IsClosedImmersion (specialFibreι I) := by
-  unfold specialFibreι
-  exact IsClosedImmersion.spec_of_surjective _ Ideal.Quotient.mk_surjective
+instance isClosedImmersion_specialFiberι : IsClosedImmersion (specialFiberι I) := by
+  rw [specialFiberι_def]
+  exact IsClosedImmersion.spec_of_quotient_mk (R := .of I.extendedReesAlgebra)
+    (Ideal.span {tInv I})
 
 /-- The special-fibre immersion has exactly the ideal sheaf of the parameter Cartier divisor. -/
-theorem specialFibreι_ker : (specialFibreι I).ker = parameterDivisor I := by
-  rw [specialFibreι, Scheme.Hom.ker_Spec_map, CommRingCat.hom_ofHom,
-    Ideal.mk_ker, Ideal.map_span, Set.image_singleton]
-  rfl
+@[simp]
+theorem ker_specialFiberι : (specialFiberι I).ker = parameterDivisor I := by
+  rw [specialFiberι_def, Scheme.Hom.ker_Spec_map, CommRingCat.hom_ofHom, Ideal.mk_ker,
+    parameterDivisor_def]
 
 end Ideal.extendedReesAlgebra
