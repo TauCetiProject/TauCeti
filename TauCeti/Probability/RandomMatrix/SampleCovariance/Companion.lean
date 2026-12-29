@@ -95,6 +95,15 @@ theorem isHermitian_companion (a : ℕ × ℕ → 𝕜) (r n : ℕ) : (companion
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {x : ℕ × ℕ → Ω → ℂ} {ν : Measure ℂ}
   {K : ℝ≥0} {y : ℝ≥0} {q : ℕ → ℕ}
 
+/-- If `q(n) / n → y > 0`, then `q` agrees for large `n` with a sequence of positive integers, whose
+proportions also tend to `y`. This reduces the limits below to nonempty row types. -/
+private lemma exists_neZero_and_eventually_eq (hy : 0 < (y : ℝ))
+    (hq : Tendsto (fun n ↦ (q n : ℝ) / n) atTop (𝓝 y)) : ∃ q' : ℕ → ℕ, (∀ n, NeZero (q' n)) ∧
+      (∀ᶠ n in atTop, q' n = q n) ∧ Tendsto (fun n ↦ (q' n : ℝ) / n) atTop (𝓝 y) := by
+  refine ⟨fun n ↦ max (q n) 1, fun _ ↦ .of_pos (lt_max_of_lt_right one_pos), ?_, ?_⟩
+  · simpa only [tsub_zero, add_zero] using hq.eventually_max_sub_one_add_eq_of_natCast_div hy 0
+  · simpa only [tsub_zero] using hq.natCast_max_sub_one_div hy 0
+
 /-- **The largest eigenvalue of the companion.** Let the entries of an array indexed by `ℕ × ℕ` be
 independent complex variables with a common centred law `ν` of unit second absolute moment and
 finite fourth moment. Let `q(n) / n → y > 0`, and let `Xₙ` be the top-left `q(n) × n` corner. Then
@@ -106,16 +115,12 @@ theorem ae_tendsto_iSup_eigenvalues_companion (hx : ∀ ij, HasLaw (x ij) ν P)
     ∀ᵐ ω ∂P, Tendsto (fun n ↦
       ⨆ j, (isHermitian_companion (fun ij ↦ x ij ω) (q n) n).eigenvalues j) atTop
         (𝓝 ((1 + √y) ^ 2)) := by
-  have hev : ∀ᶠ n in atTop, max (q n) 1 = q n :=
-    hq.eventually_max_sub_one_add_eq_of_natCast_div (NNReal.coe_pos.2 hy) 0
-  have hq' : Tendsto (fun n ↦ ((max (q n) 1 : ℕ) : ℝ) / n) atTop (𝓝 y) :=
-    hq.natCast_max_sub_one_div (NNReal.coe_pos.2 hy) 0
-  have (n : ℕ) : NeZero (max (q n) 1) := ⟨by omega⟩
+  obtain ⟨q', _, hev, hq'⟩ := exists_neZero_and_eventually_eq (NNReal.coe_pos.2 hy) hq
   filter_upwards [ae_tendsto_eigenvalues₀_zero_sampleCovariance hx hindep hmean hvar h4 hy hq']
     with ω hω
   refine hω.congr' (hev.mono fun n hn ↦ ?_)
-  have hC : (1 / (Fintype.card (Fin n) : ℝ)) • ((Matrix.of fun (i : Fin (max (q n) 1)) (j : Fin n) ↦
-      x (i, j) ω)ᴴ * Matrix.of fun (i : Fin (max (q n) 1)) (j : Fin n) ↦ x (i, j) ω) =
+  have hC : (1 / (Fintype.card (Fin n) : ℝ)) • ((Matrix.of fun (i : Fin (q' n)) (j : Fin n) ↦
+      x (i, j) ω)ᴴ * Matrix.of fun (i : Fin (q' n)) (j : Fin n) ↦ x (i, j) ω) =
         companion (fun ij ↦ x ij ω) (q n) n := by rw [companion_def, Fintype.card_fin, hn]
   rw [eigenvalues₀_zero_sampleCovariance, ← iSup_eigenvalues_smul_conjTranspose_mul_self _
     (hC ▸ isHermitian_companion _ _ _)]
@@ -132,11 +137,7 @@ theorem ae_tendsto_normalizedResolventTrace_companion (hx : ∀ ij, HasLaw (x ij
     ∀ᵐ ω ∂P, ∀ z : ℂ, z.im ≠ 0 → Tendsto (fun n ↦
       (companion (fun ij ↦ x ij ω) (q n) n).normalizedResolventTrace z) atTop
         (𝓝 (marchenkoPasturCompanion y z)) := by
-  have hev : ∀ᶠ n in atTop, max (q n) 1 = q n :=
-    hq.eventually_max_sub_one_add_eq_of_natCast_div (NNReal.coe_pos.2 hy) 0
-  have hq' : Tendsto (fun n ↦ ((max (q n) 1 : ℕ) : ℝ) / n) atTop (𝓝 y) :=
-    hq.natCast_max_sub_one_div (NNReal.coe_pos.2 hy) 0
-  have (n : ℕ) : NeZero (max (q n) 1) := ⟨by omega⟩
+  obtain ⟨q', _, hev, hq'⟩ := exists_neZero_and_eventually_eq (NNReal.coe_pos.2 hy) hq
   filter_upwards [marchenkoPastur_ae hx hindep hmean hvar hy hq'] with ω hω z hz
   refine Tendsto.congr' (hev.mono fun n hn ↦
     congrArg (fun r ↦ (companion (fun ij ↦ x ij ω) r n).normalizedResolventTrace z) hn) ?_
@@ -187,8 +188,8 @@ theorem ae_forall_tendsto_star_dotProduct_inv_companion_sub_smul_one_mulVec
     exact ae_tendsto_star_dotProduct_inv_sub_smul_one_mulVec_sub_mul_normalizedResolventTrace
       (fun n ↦ hvind.precomp Fin.val_injective) (fun _ j ↦ hvsub j)
       (fun _ j ↦ (hv j).integral_comp (f := fun z ↦ ‖z‖ ^ 2) (by fun_prop))
-      (fun n ↦ (hm n).comp_aemeasurable (aemeasurable_pi_iff.2 fun i ↦ aemeasurable_pi_iff.2
-        fun j ↦ (hx (i, j)).aemeasurable))
+      (fun n ↦ ((hm n).comp (measurable_of _ _ _)).comp_aemeasurable (aemeasurable_pi_iff.2
+        fun i ↦ aemeasurable_pi_iff.2 fun j ↦ (hx (i, j)).aemeasurable))
       (fun n ↦ .of_forall fun ω ↦ (isHermitian_conjTranspose_mul_self _).smul (.all _))
       (fun n ↦ (hxv n).comp (hm n) measurable_id) hz
   filter_upwards [hD, ae_tendsto_iSup_eigenvalues_companion hx hindep hmean hvar h4 hy hq,
@@ -199,10 +200,9 @@ theorem ae_forall_tendsto_star_dotProduct_inv_companion_sub_smul_one_mulVec
   -- Pass from the upper half-plane to the real axis above the edge.
   let U : Set ℂ := {z | 0 < z.im}
   have hU : IsOpen U := isOpen_lt continuous_const Complex.continuous_im
-  have hne : (𝓝[U ∩ D] (t : ℂ)).NeBot := by
-    rw [← mem_closure_iff_nhdsWithin_neBot]
-    refine closure_minimal (hDd.open_subset_closure_inter hU) isClosed_closure ?_
-    simp [U, Complex.closure_setOfPred_lt_im]
+  have hne : (𝓝[U ∩ D] (t : ℂ)).NeBot := mem_closure_iff_nhdsWithin_neBot.1 <|
+    closure_minimal (hDd.open_subset_closure_inter hU) isClosed_closure
+      (by simp [U, Complex.closure_setOfPred_lt_im])
   have hcont : ContinuousAt (marchenkoPasturCompanion y : ℂ → ℂ) (t : ℂ) :=
     (hasDerivAt_marchenkoPasturCompanion (by simpa using notMem_support_marchenkoPastur_of_lt ht)
       (Complex.ofReal_ne_zero.2 (pos_of_one_add_sqrt_sq_lt ht).ne')).continuousAt
@@ -215,8 +215,7 @@ theorem ae_forall_tendsto_star_dotProduct_inv_companion_sub_smul_one_mulVec
     ((hcont.tendsto.const_mul _).mono_left nhdsWithin_le_nhds)
   have h := (hωD z hz.2 (ne_of_gt hz.1)).add
     ((htrace z (ne_of_gt hz.1)).const_mul ((∫ z, ‖z‖ ^ 2 ∂ν₀ : ℝ) : ℂ))
-  rw [zero_add] at h
-  exact h.congr fun n ↦ sub_add_cancel _ _
+  simpa only [sub_add_cancel, zero_add] using h
 
 /-! ### The isotropic law in the direction of finitely many rows -/
 
@@ -232,9 +231,10 @@ private abbrev rowCombination (x : ℕ × ℕ → Ω → ℂ) (a : Fin r → ℂ
 private lemma iIndepFun_rowCombination (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P)
     (a : Fin r → ℂ) : iIndepFun (rowCombination x a) P := by
   have hinj := (Fin.val_injective (n := r)).prodMap (Function.injective_id (α := ℕ))
-  exact (iIndepFun.matrix_col (X := fun ω ↦ Matrix.of fun (i : Fin r) (j : ℕ) ↦ x (i, j) ω)
-    (hindep.precomp hinj) fun i j ↦ (hx (i, j)).aemeasurable).comp
-      (fun _ (c : Fin r → ℂ) ↦ ∑ i, star (c i) * a i) fun _ ↦ by fun_prop
+  have h := iIndepFun.matrix_col (P := P) (X := fun ω ↦ Matrix.of fun (i : Fin r) j ↦ x (i, j) ω)
+  simp only [col_apply', of_apply] at h
+  exact (h (hindep.precomp hinj) fun i j ↦ (hx (i, j)).aemeasurable).comp
+    (fun _ c ↦ ∑ i, star (c i) * a i) fun _ ↦ by fun_prop
 
 private lemma hasLaw_rowCombination (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P)
     (a : Fin r → ℂ) (j : ℕ) : HasLaw (rowCombination x a j)
