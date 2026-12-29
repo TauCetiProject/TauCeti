@@ -31,8 +31,13 @@ Separately, along an integral algebra a prime lying over a prime minimal over an
 minimal over the extension of `I`. Lying over the zero ideal of a domain gives a domain quotient
 of an injective integral algebra that is still injective, the usual reduction to domains.
 
+An ideal lying over a maximal ideal is contained in a maximal ideal lying over it; this needs no
+integrality.
+
 ## Main results
 
+* `Ideal.exists_isMaximal_le_and_under_eq`: an ideal over a maximal ideal `P` lies in a maximal
+  ideal over `P`.
 * `Prime.dvd_of_algebraMap_dvd_algebraMap_pow`: if a prime element `p` of a ring divides a power of
   `d` in an integral extension, then `p` divides `d` in the ring.
 * `Ideal.exists_comap_eq_of_isIntegral`: a prime of `S` containing the kernel of `g` is the
@@ -74,6 +79,15 @@ public section
 namespace Ideal
 
 variable {S T : Type*} [CommRing S] [CommRing T]
+
+/-- An ideal `Q` of an algebra lying over a maximal ideal `P` of the base is contained in a maximal
+ideal lying over `P`. The algebra need not be integral. -/
+theorem exists_isMaximal_le_and_under_eq {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
+    {P : Ideal R} [hP : P.IsMaximal] {Q : Ideal S} (hQP : Q.under R = P) :
+    ∃ M : Ideal S, M.IsMaximal ∧ Q ≤ M ∧ M.under R = P := by
+  obtain ⟨M, hM, hQM⟩ := exists_le_maximal Q fun h ↦
+    hP.ne_top (by rw [← hQP, h, under, comap_top])
+  exact ⟨M, hM, hQM, (hP.eq_of_le (comap_ne_top _ hM.ne_top) (hQP ▸ comap_mono hQM)).symm⟩
 
 /-- Lying over along an integral ring homomorphism `g : S →+* T`: a prime `P` of `S`
 containing the kernel of `g` is the contraction along `g` of a prime of `T`. -/
