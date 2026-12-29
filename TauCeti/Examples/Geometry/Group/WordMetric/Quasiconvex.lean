@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.Group.Subgroup.Closure
 public import TauCeti.Geometry.Group.WordMetric.Quasiconvex.Basic
-import Mathlib.Analysis.Normed.Group.Int
 import Mathlib.LinearAlgebra.Basis.Fin
+import TauCeti.Analysis.Normed.Group.Int
 import TauCeti.Geometry.Group.WordMetric.Quasiconvex.Basis
 
 /-!
@@ -30,22 +30,15 @@ open AddGroup.Generators
 
 namespace TauCeti
 
-private theorem norm_int_eq_natAbs (n : ℤ) : ‖n‖ = n.natAbs := by
-  rw [Int.norm_eq_abs, ← Int.cast_abs, Nat.cast_natAbs]
-
 /-! ### Multiples of an integer -/
-
-private theorem range_addGenerators_singleton :
-    Set.range (Module.Basis.singleton Unit ℤ).addGenerators.val =
-      Set.range (ofSet Int.addSubgroupClosure_one).val := by
-  simp
 
 /-- The multiples of `n` form a `K`-quasiconvex subgroup of `ℤ` with the generator `1` exactly when
 `⌊|n| / 2⌋ ≤ K`. -/
 theorem isQuasiconvex_int_zmultiples_iff (n : ℤ) {K : ℝ} :
     (ofSet Int.addSubgroupClosure_one).IsQuasiconvex (AddSubgroup.zmultiples n) K ↔
       ((n.natAbs / 2 : ℕ) : ℝ) ≤ K := by
-  rw [← isQuasiconvex_iff_of_range_eq _ range_addGenerators_singleton]
+  rw [← isQuasiconvex_iff_of_range_eq (P := (Module.Basis.singleton Unit ℤ).addGenerators) _
+    (by simp)]
   simpa using (Module.Basis.singleton Unit ℤ).isQuasiconvex_zmultiples_smul_iff () n (K := K)
 
 /-- The even integers are `K`-quasiconvex in `ℤ` with the generator `1` exactly when `1 ≤ K`. So
@@ -53,12 +46,6 @@ they are `1`-quasiconvex and not `0`-quasiconvex. -/
 theorem isQuasiconvex_int_zmultiples_two_iff {K : ℝ} :
     (ofSet Int.addSubgroupClosure_one).IsQuasiconvex (AddSubgroup.zmultiples 2) K ↔ 1 ≤ K := by
   simpa using isQuasiconvex_int_zmultiples_iff 2 (K := K)
-
-/-- The word length on `ℤ` for the generator `1` is the absolute value. -/
-theorem wordLength_ofSet_int_singleton_one (n : ℤ) :
-    (ofSet Int.addSubgroupClosure_one).wordLength n = n.natAbs := by
-  rw [← wordLength_eq_of_range_eq _ _ range_addGenerators_singleton]
-  simpa using (Module.Basis.singleton Unit ℤ).wordLength_addGenerators_of_subsingleton () n
 
 /-- For the even integers with their elements of length at most `2 * 1 + 1 = 3` as generators, the
 length of `2 * m` is `|m|`. -/
@@ -71,8 +58,7 @@ theorem wordLength_generators_int_zmultiples_two (m : ℤ) :
       m • two := Subtype.ext (by simp [two, mul_comm])
   apply le_antisymm
   · have h : P.wordLength two ≤ 1 := by
-      simpa [hP] using P.wordLength_val_le_one
-        ⟨two, by norm_num [two, wordLength_ofSet_int_singleton_one]⟩
+      simpa [hP] using P.wordLength_val_le_one ⟨two, by norm_num [two]⟩
     rw [hm]
     exact (P.wordLength_zsmul_le two m).trans (mul_le_of_le_one_right' h)
   · -- The generators are even of absolute value at most three, hence at most two.
@@ -81,9 +67,9 @@ theorem wordLength_generators_int_zmultiples_two (m : ℤ) :
       obtain ⟨k, rfl⟩ := Int.mem_zmultiples_iff.1 hx
       rw [Set.mem_ofPred_eq, wordLength_ofSet_int_singleton_one] at hx'
       have hk : (2 * k).natAbs ≤ 3 := (Nat.cast_le (α := ℝ)).1 (hx'.trans_eq (by norm_num))
-      rw [hP, IsQuasiconvex.generators_val, AddSubgroup.coe_subtype, norm_int_eq_natAbs]
+      rw [hP, IsQuasiconvex.generators_val, AddSubgroup.coe_subtype, Int.norm_eq_natAbs]
       exact_mod_cast (show (2 * k).natAbs ≤ 2 by omega)) (m • two)
-    rw [← hm, AddSubgroup.coe_subtype, norm_int_eq_natAbs] at h
+    rw [← hm, AddSubgroup.coe_subtype, Int.norm_eq_natAbs] at h
     have : (2 * m).natAbs ≤ 2 * P.wordLength ⟨2 * m, Int.mem_zmultiples_iff.2 ⟨m, rfl⟩⟩ := by
       exact_mod_cast h
     omega
@@ -110,14 +96,13 @@ theorem isQuasiconvex_int_prod_int_diagonal :
       (AddSubgroup.zmultiples (1, 1)) 0 := by
   set P := ofSet addSubgroupClosure_one_zero_zero_one_one_one with hP
   -- Both coordinates are bounded by the word length, and the word length of `(n, n)` is `|n|`.
-  have hfst (x : ℤ × ℤ) : x.1.natAbs ≤ P.wordLength x := by
-    have := P.norm_map_le_mul_wordLength (AddMonoidHom.fst ℤ ℤ) (M := 1) (by simp [hP]) x
-    rw [one_mul, AddMonoidHom.coe_fst, norm_int_eq_natAbs] at this
+  have hcoord (f : ℤ × ℤ →+ ℤ) (hf : ∀ i, ‖f (P.val i)‖ ≤ 1) (x : ℤ × ℤ) :
+      (f x).natAbs ≤ P.wordLength x := by
+    have := P.norm_map_le_mul_wordLength f hf x
+    rw [one_mul, Int.norm_eq_natAbs] at this
     exact_mod_cast this
-  have hsnd (x : ℤ × ℤ) : x.2.natAbs ≤ P.wordLength x := by
-    have := P.norm_map_le_mul_wordLength (AddMonoidHom.snd ℤ ℤ) (M := 1) (by simp [hP]) x
-    rw [one_mul, AddMonoidHom.coe_snd, norm_int_eq_natAbs] at this
-    exact_mod_cast this
+  have hfst := hcoord (.fst ℤ ℤ) (by simp [hP])
+  have hsnd := hcoord (.snd ℤ ℤ) (by simp [hP])
   have hdiag (n : ℤ) : P.wordLength (n, n) ≤ n.natAbs := by
     have h : P.wordLength (1, 1) ≤ 1 := by
       simpa [hP] using P.wordLength_val_le_one ⟨(1, 1), by simp⟩
@@ -131,7 +116,7 @@ theorem isQuasiconvex_int_prod_int_diagonal :
   have h₃ := hfst (-(p, q) + (n, n))
   have h₄ := hsnd (-(p, q) + (n, n))
   have h₅ := hdiag n
-  simp only [Prod.neg_mk, Prod.mk_add_mk] at h₁ h₂ h₃ h₄ hpq
+  simp only [AddMonoidHom.coe_fst, AddMonoidHom.coe_snd, Prod.neg_mk, Prod.mk_add_mk] at h₁ h₂ h₃ h₄ hpq
   obtain rfl : p = q := by omega
   exact ⟨(p, p), ⟨p, by simp⟩, by simp⟩
 

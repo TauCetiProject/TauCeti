@@ -74,13 +74,13 @@ theorem not_isQuasiconvex_zmultiples {x : M} {i j : ι} (hij : i ≠ j) (hi : b.
   -- multiple `k • x` is far from it in the `i`-th coordinate if `k` is far from `m`, and in the
   -- `j`-th coordinate if `k` is far from `0`.
   obtain ⟨_, ⟨k, rfl⟩, hk⟩ := h _ (m • x) (nsmul_mem (AddSubgroup.mem_zmultiples x) m)
-    (b.wordLength_addGenerators_repr_smul_add (m • x) i)
+    (b.wordLength_addGenerators_repr_smul_add_wordLength_neg_add (m • x) i)
   have hK {l : ι} {d : ℤ} (hl : b.repr x l ≠ 0)
       (hd : b.repr (-(b.repr (m • x) i • b i) + k • x) l = d * b.repr x l) : (|d| : ℝ) ≤ K := by
     refine le_trans ?_ ((Nat.cast_le.2 (b.natAbs_repr_le_wordLength_addGenerators _ l)).trans hk)
     rw [hd, Nat.cast_natAbs, abs_mul]
     exact_mod_cast le_mul_of_one_le_right (abs_nonneg d) (Int.one_le_abs hl)
-  have h₁ := hK (d := k - m) hi (by simp; ring)
+  have h₁ := hK (d := k - m) hi (by simp [sub_mul, neg_add_eq_sub])
   have h₂ := hK (d := k) hj (by simp [Finsupp.single_eq_of_ne hij.symm])
   push_cast at h₁
   linarith [abs_le.1 h₁, abs_le.1 h₂]

@@ -122,11 +122,11 @@ theorem not_isQuasiconvex_normalClosure_image_of_lift_injective (hP : Function.I
     refine Subgroup.normalClosure_le_normal (N := φ.ker) ?_ hx
     rintro _ ⟨k, hk, rfl⟩
     rw [SetLike.mem_coe, MonoidHom.mem_ker, hφ, Pi.mulSingle_eq_of_ne (ne_of_mem_of_not_mem hk hj)]
-  have hle := P.norm_map_le_mul_wordLength φ (M := 1) (fun k ↦ by
-    obtain rfl | hk := eq_or_ne k j <;> simp [*]) ((P.val j ^ n)⁻¹ * x)
-  rw [map_mul, map_inv, map_pow, hφx, hφ, Pi.mulSingle_eq_same, mul_one, norm_inv', one_mul,
-    ← ofAdd_nsmul, norm_ofAdd] at hle
-  simp only [nsmul_eq_mul, mul_one, Int.norm_natCast] at hle
-  linarith
+  have hle : n ≤ P.wordLength ((P.val j ^ n)⁻¹ * x) := by
+    simpa [hφx, hφ, ← ofAdd_nsmul] using P.norm_map_le_mul_wordLength φ (M := 1) (fun k ↦ by
+      obtain rfl | hk := eq_or_ne k j
+      · simp [hφ]
+      · simp [hφ, hk]) ((P.val j ^ n)⁻¹ * x)
+  exact hn.not_ge ((Nat.cast_le.2 hle).trans hd)
 
 end Group.Generators
