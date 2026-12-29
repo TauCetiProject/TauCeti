@@ -22,7 +22,7 @@ the regularized Gauss function on the cut plane `1 - z ∈ slitPlane`, and
 `F(a, b; c; z) = Γ(c) 𝐅(a, b; c; z) = Complex.gaussHypergeometric a b c z`. The value of these
 functions at `z = 1` itself is a junk `0`; this file describes their behaviour as `z → 1` inside
 the cut plane, in every direction, which contains DLMF's real limits `z → 1⁻`
-(`Complex.tendsto_ofReal_nhdsLT_one`). With `s = c - a - b`:
+(`Complex.tendsto_ofReal_nhdsLT_one_nhdsWithin_setOf_one_sub_mem_slitPlane`). With `s = c - a - b`:
 
 * if `Re s > 0`, then `𝐅(a, b; c; z) → Γ(s) / (Γ(c - a) Γ(c - b))`, the value of Mathlib's series
   at `1` given by Gauss's summation theorem (DLMF 15.4.20);

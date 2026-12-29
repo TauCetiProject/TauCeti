@@ -67,7 +67,8 @@ that agree on the open unit disc agree on all of it, and likewise on each such p
 Functions on the principal cut plane are studied near the tip `z = 1` of the cut through
 `w = 1 - z`, which maps the cut-plane neighbourhood of `1` to the slit-plane neighbourhood of `0`
 (`Complex.tendsto_one_sub_nhdsWithin_setOf_one_sub_mem_slitPlane`). The real limit `x → 1⁻` takes
-place inside that cut-plane neighbourhood (`Complex.tendsto_ofReal_nhdsLT_one`), so limits along it
+place inside that cut-plane neighbourhood
+(`Complex.tendsto_ofReal_nhdsLT_one_nhdsWithin_setOf_one_sub_mem_slitPlane`), so limits along it
 specialise to real ones.
 The plane `slitPlane ∩ {z | 1 - z ∈ slitPlane}`, cut along both `(-∞, 0]` and `[1, ∞)`, is
 star-convex about `1/2`, hence preconnected, and two functions analytic on it that agree on
@@ -119,7 +120,8 @@ star-convex about every negative real, hence connected.
   `Complex.starConvex_zero_setOf_one_sub_mem_slitPlane`,
   `Complex.isPreconnected_setOf_one_sub_mem_slitPlane`
 * `Complex.tendsto_one_sub_nhdsWithin_setOf_one_sub_mem_slitPlane`,
-  `Complex.tendsto_ofReal_nhdsLT_one`: limits at `1` in the cut plane
+  `Complex.tendsto_ofReal_nhdsLT_one_nhdsWithin_setOf_one_sub_mem_slitPlane`: limits at `1` in the
+  cut plane
 * `Complex.eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball`: the identity theorem on the cut plane
 * `Complex.isPreconnected_slitPlane_inter_setOf_one_sub_mem_slitPlane`,
   `Complex.eqOn_slitPlane_inter_setOf_one_sub_mem_slitPlane_of_eqOn_ball_inter_ball`: the plane cut
@@ -831,7 +833,7 @@ theorem tendsto_one_sub_nhdsWithin_setOf_one_sub_mem_slitPlane :
 
 open Filter Topology in
 /-- The real limit `x → 1⁻` takes place in the cut plane `1 - z ∈ slitPlane`. -/
-theorem tendsto_ofReal_nhdsLT_one :
+theorem tendsto_ofReal_nhdsLT_one_nhdsWithin_setOf_one_sub_mem_slitPlane :
     Tendsto (fun x : ℝ => (x : ℂ)) (𝓝[<] 1) (𝓝[{z | 1 - z ∈ slitPlane}] 1) := by
   refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
   · simpa using (continuous_ofReal.tendsto (1 : ℝ)).mono_left nhdsWithin_le_nhds
