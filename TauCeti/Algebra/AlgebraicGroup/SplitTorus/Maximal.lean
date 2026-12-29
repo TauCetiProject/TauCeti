@@ -45,6 +45,8 @@ every closed subgroup containing the torus.
   lattice.
 * `TauCeti.SplitMaximalTorus.definingIdeal_reindex`: reparametrization does not change the closed
   subgroup.
+* `TauCeti.SplitMaximalTorus.reindex_injective`: distinct lattice automorphisms give distinct
+  reparametrizations.
 * `TauCeti.SplitMaximalTorus.comapOfIso_refl` and `comapOfIso_comapOfIso`: transport of tori is
   contravariantly functorial.
 * `TauCeti.SplitMaximalTorus.reindex_refl`, `reindex_reindex` and `comapOfIso_reindex`:
@@ -293,6 +295,15 @@ theorem reindex_refl : T.reindex (AddEquiv.refl _) = T :=
 theorem reindex_reindex : (T.reindex φ).reindex ψ = T.reindex (φ.trans ψ) :=
   ext (by simp only [reindex_coordinateMap, SplitTorus.characterCoordinateRingIso_trans,
     Iso.trans_hom, Category.assoc])
+
+/-- Over a nontrivial ring, distinct automorphisms of the character lattice give distinct
+reparametrizations of a split maximal torus. -/
+theorem reindex_injective [Nontrivial R] : Function.Injective T.reindex := by
+  intro φ ψ h
+  have := ConcreteCategory.epi_of_surjective _ T.surjective
+  exact SplitTorus.characterCoordinateRingIso_injective R <| Iso.ext <|
+    (cancel_epi T.coordinateMap).mp <| by
+      simpa only [reindex_coordinateMap] using congrArg coordinateMap h
 
 /-- Reparametrization commutes with transport along isomorphisms. -/
 theorem comapOfIso_reindex {L : CommHopfAlgCat.{u} R} [Algebra.FiniteType R L]

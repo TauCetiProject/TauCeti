@@ -71,7 +71,8 @@ which `Φ` is read off.
 * `Derivation.mem_adjointWeightSpace_iff_universalPointAction`: the same test for the action on the
   scalar extension of `Lie G`.
 * `Derivation.lie_mem_adjointWeightSpace_mul`: the adjoint weight decomposition is a Lie
-  grading: `[𝔤_α, 𝔤_β] ⊆ 𝔤_{αβ}`.
+  grading: `[𝔤_α, 𝔤_β] ⊆ 𝔤_{αβ}`. `Derivation.lie_mem_adjointWeightSpace_ofAdd` is its form for
+  characters written additively.
 * `Derivation.image_nontrivialAdjointWeights`: inverse conjugation by a normalizing rational
   point permutes the nontrivial adjoint weights, hence the roots of a split reductive pair.
 * `Derivation.image_nontrivialAdjointWeights_normalizerCharacterHom`: the actual character
@@ -499,6 +500,16 @@ theorem lie_mem_adjointWeightSpace_mul {π : H →ₐc[R] MonoidAlgebra R M} {α
     LinearMap.comp_id, TensorProduct.comm_tmul]
   rw [hq] at hmapped
   exact hmapped
+
+/-- The adjoint weight decomposition is a Lie grading, for characters written additively:
+`[𝔤_α, 𝔤_β] ⊆ 𝔤_γ` when `α + β = γ`. -/
+theorem lie_mem_adjointWeightSpace_ofAdd {A : Type*} [AddCommGroup A]
+    {π : H →ₐc[R] MonoidAlgebra R (Multiplicative A)} {α β γ : A} (h : α + β = γ)
+    {x y : Module.Dual R (Bialgebra.CotangentSpace R H)}
+    (hx : x ∈ adjointWeightSpace π (Multiplicative.ofAdd α))
+    (hy : y ∈ adjointWeightSpace π (Multiplicative.ofAdd β)) :
+    ⁅x, y⁆ ∈ adjointWeightSpace π (Multiplicative.ofAdd γ) :=
+  h ▸ lie_mem_adjointWeightSpace_mul hx hy
 
 section Transport
 

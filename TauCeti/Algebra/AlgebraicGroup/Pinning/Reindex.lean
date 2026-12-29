@@ -30,6 +30,7 @@ simple root vector to the simple root vector with the index prescribed by `φ`.
   simple roots of a reparametrized split maximal torus.
 * `TauCeti.Pinning.reindex`: the reindexed pinning, with `TauCeti.Pinning.reindex_rootVector`.
 * `TauCeti.Pinning.reindex_refl` and `TauCeti.Pinning.reindex_reindex`: the action laws.
+* `TauCeti.Pinning.reindex_injective`: distinct lattice automorphisms give distinct pinnings.
 * `TauCeti.Pinning.comapOfIso_reindex`, `TauCeti.Pinning.reindex_rescale` and
   `TauCeti.Pinning.baseChange_reindex`: compatibility with transport along isomorphisms, with
   rescaling of the root vectors and with base change.
@@ -176,6 +177,12 @@ theorem reindex_reindex : (P.reindex φ).reindex ψ = P.reindex (φ.trans ψ) :=
     (by rw [reindex_borel, reindex_borel, reindex_borel]) fun α _ _ ↦ by
       rw [reindex_rootVector, reindex_rootVector, reindex_rootVector]
       exact congrArg P.rootVector (Subtype.ext (AddEquiv.symm_trans_apply φ ψ α).symm)
+
+/-- Distinct automorphisms of the character lattice give distinct reindexed pinnings. -/
+theorem reindex_injective : Function.Injective P.reindex := by
+  have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+  intro φ ψ h
+  exact P.torus.reindex_injective (by simpa only [reindex_torus] using congrArg torus h)
 
 /-- **Reindexing commutes with transport along isomorphisms** of coordinate Hopf algebras. -/
 theorem comapOfIso_reindex {L : CommHopfAlgCat.{u} R} [Algebra.FiniteType R L]

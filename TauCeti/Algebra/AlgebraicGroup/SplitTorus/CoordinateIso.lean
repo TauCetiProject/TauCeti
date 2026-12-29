@@ -22,7 +22,8 @@ coordinate tuple at the lifted indices. This is the adapter used by chosen split
 ## Main definitions
 
 * `TauCeti.SplitTorus.characterCoordinateRingIso`: the isomorphism of coordinate Hopf algebras given
-  by an isomorphism of character lattices.
+  by an isomorphism of character lattices, determining it
+  (`TauCeti.SplitTorus.characterCoordinateRingIso_injective`).
 * `TauCeti.SplitTorus.uliftCoordinateRingIso`: the universe lift of the coordinate indices.
 
 ## References
@@ -76,6 +77,17 @@ theorem characterCoordinateRingIso_hom_single (φ : (σ →₀ ℤ) ≃+ (τ →
   DiagonalizableGroup.coordinateRingIso_hom_single R
     (G := characterGroup σ) (G' := characterGroup τ)
     (AddEquiv.toMultiplicative φ : Multiplicative (σ →₀ ℤ) ≃* Multiplicative (τ →₀ ℤ)) χ a
+
+/-- Over a nontrivial ring, an isomorphism of character lattices is determined by its coordinate
+isomorphism. -/
+theorem characterCoordinateRingIso_injective [Nontrivial R] :
+    Function.Injective (characterCoordinateRingIso (σ := σ) (τ := τ) R) := by
+  intro φ ψ h
+  ext1 χ
+  have hχ (θ : (σ →₀ ℤ) ≃+ (τ →₀ ℤ)) :=
+    characterCoordinateRingIso_hom_single R θ (Multiplicative.ofAdd χ) 1
+  exact congrArg Multiplicative.toAdd <|
+    MonoidAlgebra.single_left_injective one_ne_zero ((hχ φ).symm.trans (h ▸ hχ ψ))
 
 /-- The coordinate isomorphism of `φ` is reindexing of the group algebra along `φ`. -/
 theorem hom_characterCoordinateRingIso_hom (φ : (σ →₀ ℤ) ≃+ (τ →₀ ℤ)) :

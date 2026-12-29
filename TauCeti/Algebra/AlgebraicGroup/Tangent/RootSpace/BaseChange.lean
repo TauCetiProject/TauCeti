@@ -53,6 +53,8 @@ For a chosen split maximal torus `T` (`TauCeti.SplitMaximalTorus`) and its base 
   `TauCeti.SplitMaximalTorus.finrank_adjointWeightSpace_baseChange` and
   `TauCeti.SplitMaximalTorus.nontrivialAdjointWeights_baseChange`: the root spaces, their
   dimensions and the roots of a chosen split maximal torus commute with base change.
+* `TauCeti.SplitMaximalTorus.cotangentDualBaseChangeEquiv_tmul_mem_adjointWeightSpace`: the scalar
+  extension of a root vector is a root vector.
 
 ## References
 
@@ -231,6 +233,17 @@ theorem adjointWeightSpace_baseChange (T : SplitMaximalTorus R H r)
       ((Derivation.adjointWeightSpace T.coordinateMap.hom α).baseChange S).map
         (Derivation.cotangentDualBaseChangeEquiv R S H).toLinearMap :=
   Derivation.adjointWeightSpace_baseChange _ _ (baseChange_coordinateMap_hom_one_tmul S T) α
+
+/-- The multiples `s ⊗ x` of the scalar extension of a vector `x` of weight `α` have weight `α` for
+the base-changed torus. -/
+theorem cotangentDualBaseChangeEquiv_tmul_mem_adjointWeightSpace (T : SplitMaximalTorus R H r)
+    {α : SplitTorus.characterGroup (ULift.{u} (Fin r))}
+    {x : Module.Dual R (Bialgebra.CotangentSpace R H)}
+    (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom α) (s : S) :
+    Derivation.cotangentDualBaseChangeEquiv R S H (s ⊗ₜ x) ∈
+      Derivation.adjointWeightSpace (T.baseChange S).coordinateMap.hom α := by
+  rw [adjointWeightSpace_baseChange]
+  exact Submodule.mem_map_of_mem (Submodule.tmul_mem_baseChange_of_mem s hx)
 
 /-- **The roots of a chosen split maximal torus are invariant under base change along an injective
 scalar map**, in particular under every faithfully flat base change, every field extension and the

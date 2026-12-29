@@ -40,6 +40,8 @@ vectors commuting with `T` that are semisimple in a faithful representation of `
 * `TauCeti.SplitMaximalTorus.lieSubalgebra_definingIdeal_le_center_iff`: `Lie T` is central exactly
   when it is all of `Lie G`.
 * `TauCeti.SplitMaximalTorus.finrank_adjointWeightSpace_eq_one`: root spaces are one-dimensional.
+* `TauCeti.SplitMaximalTorus.exists_smul_eq_of_mem_adjointWeightSpace`: a root space consists of
+  the multiples of any of its nonzero vectors.
 
 ## References
 
@@ -179,9 +181,8 @@ theorem mem_adjointWeightSpace_one_iff
   · intro hx
     let K := AlgebraicClosure k
     have hxK : Derivation.cotangentDualBaseChangeEquiv k K H (1 ⊗ₜ[k] x) ∈
-        Derivation.adjointWeightSpace (T.baseChange K).coordinateMap.hom 1 := by
-      rw [T.adjointWeightSpace_baseChange K 1]
-      exact Submodule.mem_map_of_mem (Submodule.tmul_mem_baseChange_of_mem 1 hx)
+        Derivation.adjointWeightSpace (T.baseChange K).coordinateMap.hom 1 :=
+      T.cotangentDualBaseChangeEquiv_tmul_mem_adjointWeightSpace K hx 1
     have h := (T.baseChange K).mem_lieSubalgebra_of_mem_adjointWeightSpace_one_of_isAlgClosed
       (hH.baseChange (K := K)) hxK
     rw [SplitMaximalTorus.definingIdeal_baseChange] at h
@@ -253,5 +254,23 @@ theorem finrank_adjointWeightSpace_eq_one
   refine (T.baseChange K).finrank_adjointWeightSpace_eq_one_of_isAlgClosed
     (hH.baseChange (K := K)) ?_
   rwa [T.nontrivialAdjointWeights_baseChange K]
+
+omit [IsAlgClosed k] in
+/-- Every vector of the weight space of a nonzero character of a split maximal torus of a reductive
+group over a field of characteristic zero is a multiple of any nonzero vector of that space. -/
+theorem exists_smul_eq_of_mem_adjointWeightSpace
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r) {α : ULift.{u} (Fin r) →₀ ℤ} (hα : α ≠ 0)
+    {x y : Dual k (Bialgebra.CotangentSpace k H)}
+    (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α))
+    (hx₀ : x ≠ 0)
+    (hy : y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α)) :
+    ∃ c : k, c • x = y := by
+  have hw : Multiplicative.ofAdd α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom :=
+    (Derivation.mem_nontrivialAdjointWeights ..).mpr
+      ⟨fun h ↦ hα (ofAdd_eq_one.mp h), (Submodule.ne_bot_iff _).mpr ⟨x, hx, hx₀⟩⟩
+  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' ⟨x, hx⟩ (by simpa using hx₀)).mp
+    (T.finrank_adjointWeightSpace_eq_one hH hw) ⟨y, hy⟩
+  exact ⟨c, congrArg Subtype.val hc⟩
 
 end TauCeti.SplitMaximalTorus
