@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.MapBase
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.MapBase
 
 /-!
 # Changing the base of a site-level 2-fibre product
@@ -23,6 +23,8 @@ equivalences. This is the site-level version of `CategoricalPullback.mapBase`.
 * `TauCeti.Stack.twoFiberProduct.mapBaseCompFst`, `TauCeti.Stack.twoFiberProduct.mapBaseCompSnd`,
   `TauCeti.Stack.twoFiberProduct.whiskerLeft_mapBase_iso_hom`: its projections and its effect on the
   structure `2`-cell.
+* `TauCeti.Stack.twoFiberProduct.mapBaseAppIso`: its components are the functors
+  `CategoricalPullback.mapBase`.
 * `TauCeti.Stack.twoFiberProduct.isEquivalence_mapBase_app`: its components are equivalences if
   those of `ψ` are fully faithful.
 -/
@@ -75,7 +77,7 @@ lemma whiskerLeft_mapBase_iso_hom :
   whiskerLeft_lift_iso_hom _ _ _ _ _
 
 /-- The component of `mapBase` over `X` is the change of base of categorical pullbacks. -/
-private def mapBaseAppIso (X : LocallyDiscrete Cᵒᵖ) :
+def mapBaseAppIso (X : LocallyDiscrete Cᵒᵖ) :
     CategoricalPullback.mapBase (α.app X).toFunctor (β.app X).toFunctor (ψ.app X).toFunctor ≅
       ((mapBase α β ψ).app X).toFunctor :=
   -- Both functors keep the components, and both structure isomorphisms are the image under `ψ`. The

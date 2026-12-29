@@ -220,6 +220,7 @@ theorem pointSetMap_ofSheafMap_surjective_iff {F G : Sheaf Scheme.fppfTopology.{
 
 /-- A morphism of schemes is surjective exactly when the morphism of stacks is surjective on
 points. -/
+@[simp]
 theorem pointSetMap_ofSchemeMap_surjective_iff {V : Scheme.{u}} {g : U ⟶ V} :
     Function.Surjective (pointSetMap (ofSchemeMap g)) ↔ Function.Surjective g :=
   pointSetMap_ofSheafMap_surjective_iff.trans

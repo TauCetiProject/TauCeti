@@ -24,6 +24,8 @@ The pasting law `twoFiberProduct.pullbackRightPullbackFst` identifies `K ×_F (F
 * `TauCeti.Stack.twoFiberProduct.pullbackLeftPullbackSndSquareIso`,
   `TauCeti.Stack.twoFiberProduct.whiskerLeft_pullbackLeftPullbackSnd_iso_hom`: the pasted `2`-cell,
   and its identification with the structure `2`-cell restricted along the comparison.
+* `TauCeti.Stack.twoFiberProduct.pullbackLeftPullbackSndAppIso`: the components of the comparison
+  are the functors of `CategoricalPullback.pullbackLeftPullbackSndEquiv`.
 -/
 
 public section
@@ -86,49 +88,26 @@ lemma whiskerLeft_pullbackLeftPullbackSnd_iso_hom :
           (pullbackLeftPullbackSndCompSnd α β γ).inv ▷ (γ ≫ β) ≫ (α_ _ _ _).hom :=
   whiskerLeft_lift_iso_hom _ _ _ _ _
 
-/-- The square on the first factor in the proof that `pullbackLeftPullbackSnd` is full: if `s`
-commutes with `i ≫ T e` and `i' ≫ T e'` over `c`, then it commutes with `i` and `i'` over the
-conjugate of `c` by `e` and `e'`. -/
-private lemma comp_eq_comp_map_of_comp_map_eq {A B : Type*} [Category* A] [Category* B] (T : A ⥤ B)
-    {y y' z z' : A} (e : y ≅ z) (e' : y' ≅ z') (c : z ⟶ z') {p p' : B} (s : p ⟶ p')
-    (i : p ⟶ T.obj y) (i' : p' ⟶ T.obj y')
-    (h : s ≫ i' ≫ T.map e'.hom = (i ≫ T.map e.hom) ≫ T.map c) :
-    s ≫ i' = i ≫ T.map ((e.hom ≫ c) ≫ e'.inv) := by
-  rw [← cancel_mono (T.map e'.hom), Category.assoc, h]
-  simp [← Functor.map_comp]
+/-- The component of `pullbackLeftPullbackSnd` over `X` is the functor of the pasting equivalence
+of categorical pullbacks. -/
+def pullbackLeftPullbackSndAppIso (X : LocallyDiscrete Cᵒᵖ) :
+    (CategoricalPullback.pullbackLeftPullbackSndEquiv (α.app X).toFunctor (β.app X).toFunctor
+      (γ.app X).toFunctor).functor ≅ ((pullbackLeftPullbackSnd α β γ).app X).toFunctor :=
+  -- Both functors send `k` to `(k.fst.fst, k.snd, -)`, and both structure isomorphisms are
+  -- `k.fst.iso ≫ β k.iso`. The fibers are categorical pullbacks only definitionally, so cancelling
+  -- the identities needs `erw`.
+  NatIso.ofComponents
+    (fun k ↦ CategoricalPullback.mkIso (Iso.refl _) (Iso.refl _)
+      (by
+        erw [Functor.map_id, Functor.map_id, Category.id_comp, Category.comp_id]
+        exact pullbackLeftPullbackSndSquareIso_hom_as_app_toNatTrans_app α β γ X k))
+    (fun _ ↦ CategoricalPullback.hom_ext ((Category.comp_id _).trans (Category.id_comp _).symm)
+      ((Category.comp_id _).trans (Category.id_comp _).symm))
 
 instance isEquivalence_pullbackLeftPullbackSnd_app (X : LocallyDiscrete Cᵒᵖ) :
-    ((pullbackLeftPullbackSnd α β γ).app X).toFunctor.IsEquivalence where
-  -- An object `k = ((x, y, e), t, e')` goes to `(x, t, e ≫ β e')`, and `e' : y ≅ γ t` recovers `y`.
-  -- The fibers are categorical pullbacks only definitionally, so the squares are stated for the
-  -- components and glued by unification.
-  faithful.map_injective {k l} φ χ h := by
-    have h₂ : φ.snd = χ.snd := congrArg (·.snd) h
-    have hφ : φ.fst.snd ≫ l.iso.hom = k.iso.hom ≫ (γ.app X).toFunctor.map φ.snd := φ.w
-    have hχ : χ.fst.snd ≫ l.iso.hom = k.iso.hom ≫ (γ.app X).toFunctor.map χ.snd := χ.w
-    rw [← h₂, ← hφ] at hχ
-    exact CategoricalPullback.hom_ext (CategoricalPullback.hom_ext (congrArg (·.fst) h)
-      ((cancel_mono l.iso.hom).1 hχ.symm)) h₂
-  full.map_surjective {k l} φ := by
-    have hk := pullbackLeftPullbackSndSquareIso_hom_as_app_toNatTrans_app α β γ X k
-    have hl := pullbackLeftPullbackSndSquareIso_hom_as_app_toNatTrans_app α β γ X l
-    -- The components of `φ` have the expected types only after unfolding the fibers: hence `erw`.
-    have hφ : (α.app X).toFunctor.map φ.fst ≫ l.fst.iso.hom ≫ (β.app X).toFunctor.map l.iso.hom =
-        (k.fst.iso.hom ≫ (β.app X).toFunctor.map k.iso.hom) ≫
-          (β.app X).toFunctor.map ((γ.app X).toFunctor.map φ.snd) := by
-      erw [← hk, ← hl]
-      exact φ.w
-    exact ⟨⟨⟨φ.fst, (k.iso.hom ≫ (γ.app X).toFunctor.map φ.snd) ≫ l.iso.inv,
-      comp_eq_comp_map_of_comp_map_eq (β.app X).toFunctor k.iso l.iso _ _ _ _ hφ⟩, φ.snd,
-      (Iso.eq_comp_inv l.iso).1 rfl⟩, rfl⟩
-  essSurj.mem_essImage y := by
-    let k : (twoFiberProduct (snd α β) γ).obj X :=
-      ⟨⟨y.fst, (γ.app X).toFunctor.obj y.snd, y.iso⟩, y.snd, Iso.refl _⟩
-    have hk : ((pullbackLeftPullbackSndSquareIso α β γ).hom.as.app X).toNatTrans.app k =
-        y.iso.hom := by
-      rw [pullbackLeftPullbackSndSquareIso_hom_as_app_toNatTrans_app]
-      -- `k.iso` is an identity only after unfolding the fiber of the 2-fibre product.
-      erw [Functor.map_id, Category.comp_id]
-    exact ⟨k, ⟨eqToIso (congrArg (CategoricalPullback.mk y.fst y.snd) (Iso.ext hk))⟩⟩
+    ((pullbackLeftPullbackSnd α β γ).app X).toFunctor.IsEquivalence :=
+  (Functor.isEquivalence_iff_of_iso (pullbackLeftPullbackSndAppIso α β γ X)).1
+    (CategoricalPullback.pullbackLeftPullbackSndEquiv (α.app X).toFunctor (β.app X).toFunctor
+      (γ.app X).toFunctor).isEquivalence_functor
 
 end TauCeti.Stack.twoFiberProduct

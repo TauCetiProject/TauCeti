@@ -184,6 +184,7 @@ theorem smoothAtlas_ofSheafMap_yoneda_map_iff {U V : Scheme.{u}} (f : U ⟶ V) :
     (and_congr Spaces.EtaleLocal.yoneda_map_iff Spaces.SurjectiveOnPoints.yoneda_map_iff)
 
 /-- The identity of a scheme is a smooth atlas of its stack. -/
+@[simp]
 theorem smoothAtlas_id (U : Scheme.{u}) : SmoothAtlas (𝟙 (ofScheme U).toSchPseudofunctor) :=
   ofSchemeMap_id U ▸ (smoothAtlas_ofSheafMap_yoneda_map_iff (𝟙 U)).2 ⟨inferInstance, inferInstance⟩
 
