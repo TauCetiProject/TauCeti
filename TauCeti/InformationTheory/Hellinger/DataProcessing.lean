@@ -51,8 +51,6 @@ skew symmetry.
   every `α`, if `P` and `Q` have the densities `p ∘ g` and `q ∘ g` with respect to a measure `μ`,
   the images of `P` and `Q` under `g` are σ-finite, and `g`, `p` and `q` are almost everywhere
   measurable, `g` for `μ`, and `p` and `q` for the image of `μ`.
-* `MeasurableEmbedding.hellingerIntegral_map`: a measurable embedding preserves the Hellinger
-  integral.
 
 ## References
 
@@ -236,22 +234,3 @@ theorem hellingerAffinity_le_hellingerAffinity_map
     (hellingerIntegral_le_hellingerIntegral_map (by norm_num) (by norm_num) hgP hgQ)
 
 end TauCeti
-
-namespace MeasurableEmbedding
-
-open TauCeti
-
-variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {g : X → Y}
-
-/-- Pushing two σ-finite measures forward along a measurable embedding preserves their Hellinger
-integral, for every order. -/
-theorem hellingerIntegral_map (hg : MeasurableEmbedding g) (α : ℝ) (P Q : Measure X)
-    [SigmaFinite P] [SigmaFinite Q] :
-    hellingerIntegral α (P.map g) (Q.map g) = hellingerIntegral α P Q := by
-  rw [hellingerIntegral_def, hellingerIntegral_def, ← Measure.map_add _ _ hg.measurable,
-    hg.lintegral_map]
-  refine lintegral_congr_ae ?_
-  filter_upwards [hg.rnDeriv_map P (P + Q), hg.rnDeriv_map Q (P + Q)] with x hP hQ
-  rw [hP, hQ]
-
-end MeasurableEmbedding

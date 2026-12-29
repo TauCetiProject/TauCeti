@@ -9,7 +9,6 @@ public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import Mathlib.Probability.Kernel.RadonNikodym
 public import TauCeti.InformationTheory.Hellinger.Integral
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
-import Mathlib.Probability.Kernel.Composition.RadonNikodym
 import Mathlib.Probability.Kernel.Composition.WithDensity
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.InformationTheory.Hellinger.DataProcessing
@@ -42,12 +41,12 @@ Cantor space `ℕ → Bool`, which is countably generated, such that the images 
 `(x, y) ↦ (x, r y)` have the Hellinger integral of `P` and `Q`. For `P = μ ⊗ₘ κ` and `Q = ν ⊗ₘ η`
 these images are the composition-products with the images of `κ` and `η` under `r`.
 
-Two joint laws `P ⊗ₘ κ` and `Q ⊗ₘ η` differ in the first marginal and in the kernel. For finite `P`
-and `Q`, the effect of the marginals is carried by one measure, the geometric mean
-`ρ = Q.withDensity ((dP/dQ)^α)` of `P` and `Q`, whose mass is `H_α(P, Q)`: the joint laws `ρ ⊗ₘ κ`
-and `ρ ⊗ₘ η`, with the same first marginal, have the Hellinger integral of `P ⊗ₘ κ` and `Q ⊗ₘ η`. No
-hypothesis is made on the measurable spaces. This is the chain rule for the Rényi divergence before
-taking logarithms.
+Two joint laws `P ⊗ₘ κ` and `Q ⊗ₘ η` differ in the input measure and in the kernel. For σ-finite `P`
+and `Q` such that `α < 1` or `P ≪ Q`, and such that `H_α(P, Q) ≠ ∞`, the effect of the input
+measures is carried by one measure, the geometric mean `ρ = Q.withDensity ((dP/dQ)^α)` of `P` and
+`Q`, whose mass is `H_α(P, Q)`: the joint laws `ρ ⊗ₘ κ` and `ρ ⊗ₘ η`, with the same input measure,
+have the Hellinger integral of `P ⊗ₘ κ` and `Q ⊗ₘ η`. No hypothesis is made on the measurable
+spaces. This is the chain rule for the Rényi divergence before taking logarithms.
 
 ## Main statements
 
@@ -62,10 +61,10 @@ taking logarithms.
   the same hypothesis.
 * `TauCeti.hellingerIntegral_compProd_ne_top`: for `0 ≤ α ≤ 1` and arbitrary measurable spaces,
   `H_α(μ ⊗ₘ κ, ν ⊗ₘ η)` is finite if `H_α(μ, ν)` is.
-* `TauCeti.hellingerIntegral_withDensity_rnDeriv_rpow_compProd`:
-  `H_α(ρ ⊗ₘ κ, ρ ⊗ₘ η) = H_α(P ⊗ₘ κ, Q ⊗ₘ η)` if `α < 1` or `P ≪ Q`, and if `H_α(P, Q) ≠ ∞`.
-  `TauCeti.hellingerIntegral_smul_withDensity_rnDeriv_rpow_compProd` is the version for a multiple
-  of `ρ`, such as the probability measure `(H_α(P, Q))⁻¹ • ρ`.
+* `TauCeti.hellingerIntegral_smul_withDensity_rnDeriv_rpow_compProd`:
+  `H_α((c • ρ) ⊗ₘ κ, (c • ρ) ⊗ₘ η) = c H_α(P ⊗ₘ κ, Q ⊗ₘ η)` for `c ≠ ∞`, if `α < 1` or `P ≪ Q`, and
+  if `H_α(P, Q) ≠ ∞`. If moreover `H_α(P, Q) ≠ 0`, then `c = (H_α(P, Q))⁻¹` makes `c • ρ` a
+  probability measure.
 * `TauCeti.hellingerIntegral_compProd_eq_lintegral`:
   `H_α(P ⊗ₘ κ, Q ⊗ₘ η) = ∫⁻ x, (dP/dQ)(x)^α H_α(κ x, η x) dQ` if `α < 1` or `P ≪ Q`, and if `X` is
   countable or `Y` is countably generated.
@@ -244,21 +243,23 @@ theorem hellingerIntegral_compProd_ne_top {α : ℝ} (hα0 : 0 ≤ α) (hα1 : �
   rw [lintegral_mul_const _ (by fun_prop), ← hellingerIntegral_def]
   exact ENNReal.mul_ne_top h (by finiteness [(κ.map r).bound_ne_top, (η.map r).bound_ne_top])
 
-section ChangeOfMarginals
+section ChangeOfInputMeasure
 
-variable {P Q : Measure X} {κ η : Kernel X Y} {α : ℝ}
+variable {P Q : Measure X} [SigmaFinite P] [SigmaFinite Q] {κ η : Kernel X Y} [IsFiniteKernel κ]
+  [IsFiniteKernel η] {α : ℝ}
 
-/-- The Hellinger integral of two joint laws whose first marginals have finite densities `f` and
-`g` relative to `ζ`: the densities of the marginals factor out. -/
-private lemma hellingerIntegral_withDensity_compProd (ζ : Measure X) [IsFiniteMeasure ζ]
-    [IsFiniteKernel κ] [IsFiniteKernel η] {f g : X → ℝ≥0∞} (hf : Measurable f) (hg : Measurable g)
-    (hf' : ∫⁻ x, f x ∂ζ ≠ ∞) (hg' : ∫⁻ x, g x ∂ζ ≠ ∞) (α : ℝ) :
+omit [SigmaFinite P] [SigmaFinite Q] in
+/-- The Hellinger integral of two joint laws whose input measures have the densities `f` and `g`
+relative to `ζ`, finite almost everywhere: the densities of the input measures factor out. -/
+private lemma hellingerIntegral_withDensity_compProd (ζ : Measure X) [SigmaFinite ζ]
+    {f g : X → ℝ≥0∞} (hf : Measurable f) (hg : Measurable g) (hf' : ∀ᵐ x ∂ζ, f x ≠ ∞)
+    (hg' : ∀ᵐ x ∂ζ, g x ≠ ∞) (α : ℝ) :
     hellingerIntegral α (ζ.withDensity f ⊗ₘ κ) (ζ.withDensity g ⊗ₘ η) =
       ∫⁻ z, f z.1 ^ α * g z.1 ^ (1 - α) *
         ((ζ ⊗ₘ κ).rnDeriv (ζ ⊗ₘ (κ + η)) z ^ α * (ζ ⊗ₘ η).rnDeriv (ζ ⊗ₘ (κ + η)) z ^ (1 - α))
           ∂(ζ ⊗ₘ (κ + η)) := by
-  have := isFiniteMeasure_withDensity hf'
-  have := isFiniteMeasure_withDensity hg'
+  have := SigmaFinite.withDensity_of_ne_top hf'
+  have := SigmaFinite.withDensity_of_ne_top hg'
   have hκ : ζ ⊗ₘ κ ≪ ζ ⊗ₘ (κ + η) := by
     rw [Measure.compProd_add_right]; exact Measure.absolutelyContinuous_self_add _ _
   have hη : ζ ⊗ₘ η ≪ ζ ⊗ₘ (κ + η) := by
@@ -269,10 +270,9 @@ private lemma hellingerIntegral_withDensity_compProd (ζ : Measure X) [IsFiniteM
     rw [Measure.withDensity_compProd hu, ← Pi.mul_def,
       withDensity_mul _ (Measure.measurable_rnDeriv _ _) (by fun_prop),
       Measure.withDensity_rnDeriv_eq _ _ hξ]
-  have hne {u : X → ℝ≥0∞} (hu : Measurable u) (hu' : ∫⁻ x, u x ∂ζ ≠ ∞) :
+  have hne {u : X → ℝ≥0∞} (hu : Measurable u) (hu' : ∀ᵐ x ∂ζ, u x ≠ ∞) :
       ∀ᵐ z ∂(ζ ⊗ₘ (κ + η)), u z.1 ≠ ∞ :=
-    Measure.ae_compProd_of_ae_fst _ (hu (measurableSet_singleton ∞)).compl
-      ((ae_lt_top hu hu').mono fun _ h ↦ h.ne)
+    Measure.ae_compProd_of_ae_fst _ (hu (measurableSet_singleton ∞)).compl hu'
   rw [hellingerIntegral_eq_lintegral_of_eq_withDensity (key hκ hf) (key hη hg) (by fun_prop)
     (by fun_prop)]
   refine lintegral_congr_ae ?_
@@ -281,94 +281,68 @@ private lemma hellingerIntegral_withDensity_compProd (ζ : Measure X) [IsFiniteM
   rw [ENNReal.mul_rpow_of_ne_top hkz hfz, ENNReal.mul_rpow_of_ne_top hhz hgz]
   ring
 
-/-- The Hellinger integral of two joint laws, in terms of the density of `P` with respect to `Q`. -/
-private lemma hellingerIntegral_compProd_eq_lintegral_rnDeriv_rpow_mul [IsFiniteMeasure P]
-    [IsFiniteMeasure Q] [IsFiniteKernel κ] [IsFiniteKernel η] (h : α < 1 ∨ P ≪ Q) :
-    hellingerIntegral α (P ⊗ₘ κ) (Q ⊗ₘ η) =
-      ∫⁻ z, P.rnDeriv Q z.1 ^ α *
-        ((Q ⊗ₘ κ).rnDeriv (Q ⊗ₘ (κ + η)) z ^ α * (Q ⊗ₘ η).rnDeriv (Q ⊗ₘ (κ + η)) z ^ (1 - α))
-          ∂(Q ⊗ₘ (κ + η)) := by
-  -- Only the part of `P` that is absolutely continuous with respect to `Q` contributes.
-  have hP : hellingerIntegral α (P ⊗ₘ κ) (Q ⊗ₘ η) =
-      hellingerIntegral α (Q.withDensity (P.rnDeriv Q) ⊗ₘ κ) (Q.withDensity 1 ⊗ₘ η) := by
-    rw [withDensity_one]
-    rcases h with hα | hPQ
-    · rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inl hα),
-        hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inl hα)]
-      refine lintegral_congr_ae ?_
-      filter_upwards [rnDeriv_compProd_withDensity_rnDeriv P Q κ η] with z hz
-      rw [hz]
-    · rw [Measure.withDensity_rnDeriv_eq _ _ hPQ]
-  rw [hP, hellingerIntegral_withDensity_compProd Q (P.measurable_rnDeriv Q) measurable_one
-    (Measure.lintegral_rnDeriv_lt_top P Q).ne (by simp)]
-  simp only [Pi.one_apply, ENNReal.one_rpow, mul_one]
+/-- If `α < 1` or `P ≪ Q`, only the part of `P` that is absolutely continuous with respect to `Q`
+contributes to the Hellinger integral of the joint laws. -/
+private lemma hellingerIntegral_withDensity_rnDeriv_compProd (h : α < 1 ∨ P ≪ Q) :
+    hellingerIntegral α (Q.withDensity (P.rnDeriv Q) ⊗ₘ κ) (Q ⊗ₘ η) =
+      hellingerIntegral α (P ⊗ₘ κ) (Q ⊗ₘ η) := by
+  rcases h with hα | hPQ
+  · rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inl hα),
+      hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inl hα)]
+    refine lintegral_congr_ae ?_
+    have hadd : P ⊗ₘ κ = Q.withDensity (P.rnDeriv Q) ⊗ₘ κ + P.singularPart Q ⊗ₘ κ := by
+      rw [← Measure.compProd_add_left, Measure.rnDeriv_add_singularPart]
+    filter_upwards [Measure.rnDeriv_add_of_mutuallySingular (Q.withDensity (P.rnDeriv Q) ⊗ₘ κ)
+      (P.singularPart Q ⊗ₘ κ) (Q ⊗ₘ η)
+      ((P.mutuallySingular_singularPart Q).compProd_of_left κ η)] with z hz
+    rw [hadd, hz]
+  · rw [Measure.withDensity_rnDeriv_eq _ _ hPQ]
 
-/-- **Change of the first marginals**, with a constant factor. If `α < 1` or `P ≪ Q`, and if the
-Hellinger integral of `P` and `Q` is finite, then replacing `P` and `Q` in the joint laws
-`P ⊗ₘ κ` and `Q ⊗ₘ η` by the same measure `c • Q.withDensity ((dP/dQ)^α)` multiplies the Hellinger
-integral of order `α` by `c`. For `c⁻¹ = H_α(P, Q)` this measure is the normalized geometric mean
-of `P` and `Q`. -/
-theorem hellingerIntegral_smul_withDensity_rnDeriv_rpow_compProd [IsFiniteMeasure P]
-    [IsFiniteMeasure Q] [IsFiniteKernel κ] [IsFiniteKernel η] (h : α < 1 ∨ P ≪ Q)
+/-- **Change of the input measures.** For σ-finite measures `P`, `Q` and finite kernels `κ`, `η`, if
+`α < 1` or `P ≪ Q`, and if the Hellinger integral of `P` and `Q` is finite, then replacing `P` and
+`Q` in the joint laws `P ⊗ₘ κ` and `Q ⊗ₘ η` by the same measure `c • Q.withDensity ((dP/dQ)^α)`
+multiplies the Hellinger integral of order `α` by `c`. For `c = 1` this measure is the geometric
+mean of `P` and `Q` with weights `α` and `1 - α`, and for `c⁻¹ = H_α(P, Q)` it is the normalized
+geometric mean. No hypothesis is made on the measurable spaces. -/
+theorem hellingerIntegral_smul_withDensity_rnDeriv_rpow_compProd (h : α < 1 ∨ P ≪ Q)
     (hH : hellingerIntegral α P Q ≠ ∞) {c : ℝ≥0∞} (hc : c ≠ ∞) :
     hellingerIntegral α ((c • Q.withDensity fun x ↦ P.rnDeriv Q x ^ α) ⊗ₘ κ)
         ((c • Q.withDensity fun x ↦ P.rnDeriv Q x ^ α) ⊗ₘ η) =
       c * hellingerIntegral α (P ⊗ₘ κ) (Q ⊗ₘ η) := by
   have hr : Measurable fun x ↦ P.rnDeriv Q x ^ α := by fun_prop
   rw [hellingerIntegral_eq_lintegral_rnDeriv_rpow h] at hH
-  have hcr : ∫⁻ x, (c • fun x ↦ P.rnDeriv Q x ^ α) x ∂Q ≠ ∞ := by
-    simpa [lintegral_const_mul c hr] using ENNReal.mul_ne_top hc hH
-  rw [hellingerIntegral_compProd_eq_lintegral_rnDeriv_rpow_mul h, ← withDensity_smul c hr,
+  have hne : ∀ᵐ x ∂Q, P.rnDeriv Q x ^ α ≠ ∞ := (ae_lt_top hr hH).mono fun _ h ↦ h.ne
+  have hcr : ∀ᵐ x ∂Q, (c • fun x ↦ P.rnDeriv Q x ^ α) x ≠ ∞ :=
+    hne.mono fun x hx ↦ ENNReal.mul_ne_top hc hx
+  have hPQ := hellingerIntegral_withDensity_compProd (κ := κ) (η := η) Q (P.measurable_rnDeriv Q)
+    measurable_one (P.rnDeriv_ne_top Q) (by simp) α
+  rw [withDensity_one, hellingerIntegral_withDensity_rnDeriv_compProd h] at hPQ
+  rw [hPQ, ← withDensity_smul c hr,
     hellingerIntegral_withDensity_compProd Q (hr.const_smul c) (hr.const_smul c) hcr hcr,
     ← lintegral_const_mul' _ _ hc]
   refine lintegral_congr_ae ?_
-  have hne : ∀ᵐ z ∂(Q ⊗ₘ (κ + η)), P.rnDeriv Q z.1 ^ α ≠ ∞ :=
-    Measure.ae_compProd_of_ae_fst _ (hr (measurableSet_singleton ∞)).compl
-      ((ae_lt_top hr hH).mono fun _ h ↦ h.ne)
-  filter_upwards [hne] with z hz
+  filter_upwards [Measure.ae_compProd_of_ae_fst (κ + η)
+    (hr (measurableSet_singleton ∞)).compl hne] with z hz
   -- `u^α u^(1-α) = u` for `u = c (dP/dQ)^α`, which is finite.
   have hu : (c * P.rnDeriv Q z.1 ^ α) ^ α * (c * P.rnDeriv Q z.1 ^ α) ^ (1 - α) =
       c * P.rnDeriv Q z.1 ^ α := by
-    rcases eq_or_ne (c * P.rnDeriv Q z.1 ^ α) 0 with h0 | h0
-    · rw [h0, ENNReal.zero_rpow_mul_zero_rpow_one_sub]
-    · rw [← ENNReal.rpow_add _ _ h0 (ENNReal.mul_ne_top hc hz), add_sub_cancel, ENNReal.rpow_one]
-  simp only [Pi.smul_apply, smul_eq_mul, hu, mul_assoc]
+    rw [← ENNReal.rpow_add_of_add_pos (ENNReal.mul_ne_top hc hz) α (1 - α) (by linarith),
+      add_sub_cancel, ENNReal.rpow_one]
+  simp only [Pi.smul_apply, smul_eq_mul, hu, mul_assoc, Pi.one_apply, ENNReal.one_rpow, one_mul]
 
-/-- **Change of the first marginals.** If `α < 1` or `P ≪ Q`, and if the Hellinger integral of
-`P` and `Q` is finite, then the Hellinger integral of order `α` of `P ⊗ₘ κ` and `Q ⊗ₘ η` does not
-change when `P` and `Q` are both replaced by `Q.withDensity ((dP/dQ)^α)`, the geometric mean of `P`
-and `Q` with weights `α` and `1 - α`. No hypothesis is made on the measurable spaces. -/
-theorem hellingerIntegral_withDensity_rnDeriv_rpow_compProd [IsFiniteMeasure P]
-    [IsFiniteMeasure Q] [IsFiniteKernel κ] [IsFiniteKernel η] (h : α < 1 ∨ P ≪ Q)
-    (hH : hellingerIntegral α P Q ≠ ∞) :
-    hellingerIntegral α ((Q.withDensity fun x ↦ P.rnDeriv Q x ^ α) ⊗ₘ κ)
-        ((Q.withDensity fun x ↦ P.rnDeriv Q x ^ α) ⊗ₘ η) =
-      hellingerIntegral α (P ⊗ₘ κ) (Q ⊗ₘ η) := by
-  simpa using hellingerIntegral_smul_withDensity_rnDeriv_rpow_compProd (κ := κ) (η := η) h hH
-    ENNReal.one_ne_top
-
-/-- **Disintegration of the Hellinger integral.** If `α < 1` or `P ≪ Q`, the Hellinger integral of
-order `α` of `P ⊗ₘ κ` and `Q ⊗ₘ η` is `∫⁻ (dP/dQ)^α H_α(κ x, η x) dQ(x)`, if `X` is countable or `Y`
-is countably generated. -/
+/-- **Disintegration of the Hellinger integral.** For σ-finite measures `P`, `Q` and finite kernels
+`κ`, `η`, if `α < 1` or `P ≪ Q`, the Hellinger integral of order `α` of `P ⊗ₘ κ` and `Q ⊗ₘ η` is
+`∫⁻ (dP/dQ)^α H_α(κ x, η x) dQ(x)`, if `X` is countable or `Y` is countably generated. -/
 theorem hellingerIntegral_compProd_eq_lintegral
-    [MeasurableSpace.CountableOrCountablyGenerated X Y] [IsFiniteMeasure P] [IsFiniteMeasure Q]
-    [IsFiniteKernel κ] [IsFiniteKernel η] (h : α < 1 ∨ P ≪ Q) :
+    [MeasurableSpace.CountableOrCountablyGenerated X Y] (h : α < 1 ∨ P ≪ Q) :
     hellingerIntegral α (P ⊗ₘ κ) (Q ⊗ₘ η) =
       ∫⁻ x, P.rnDeriv Q x ^ α * hellingerIntegral α (κ x) (η x) ∂Q := by
-  calc hellingerIntegral α (P ⊗ₘ κ) (Q ⊗ₘ η)
-      = ∫⁻ z, P.rnDeriv Q z.1 ^ α * (κ.rnDeriv (κ + η) z.1 z.2 ^ α *
-          η.rnDeriv (κ + η) z.1 z.2 ^ (1 - α)) ∂(Q ⊗ₘ (κ + η)) := by
-        rw [hellingerIntegral_compProd_eq_lintegral_rnDeriv_rpow_mul h]
-        refine lintegral_congr_ae ?_
-        filter_upwards [rnDeriv_measure_compProd_right Q κ (κ + η),
-          rnDeriv_measure_compProd_right Q η (κ + η)] with z hκ hη
-        rw [hκ, hη]
-    _ = ∫⁻ x, P.rnDeriv Q x ^ α * hellingerIntegral α (κ x) (η x) ∂Q := by
-        rw [Measure.lintegral_compProd (by fun_prop)]
-        refine lintegral_congr fun x ↦ ?_
-        rw [Kernel.hellingerIntegral_eq_lintegral_rnDeriv_add,
-          ← lintegral_const_mul _ (by fun_prop)]
+  rw [← hellingerIntegral_withDensity_rnDeriv_compProd h,
+    hellingerIntegral_compProd α (withDensity_absolutelyContinuous Q _) .rfl]
+  refine lintegral_congr_ae ?_
+  filter_upwards [Q.rnDeriv_withDensity (P.measurable_rnDeriv Q), Q.rnDeriv_self] with x hP hQ
+  rw [hP, hQ, ENNReal.one_rpow, mul_one]
 
-end ChangeOfMarginals
+end ChangeOfInputMeasure
 
 end TauCeti

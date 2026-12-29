@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
-public import Mathlib.Probability.Kernel.RadonNikodym
 public import TauCeti.InformationTheory.RenyiDivergence.Basic
 import Mathlib.Probability.Kernel.CompProdEqIff
-import Mathlib.Probability.Kernel.Composition.AbsolutelyContinuous
 import TauCeti.InformationTheory.Hellinger.CompProd
+import TauCeti.InformationTheory.Hellinger.Prod
 import TauCeti.InformationTheory.RenyiDivergence.DataProcessing
-import TauCeti.InformationTheory.RenyiDivergence.Prod
 
 /-!
 # Conditional Rényi divergence
@@ -22,8 +20,11 @@ is the divergence of the joint laws, `condRenyiDiv α κ η μ = renyiDiv α (μ
 definition makes sense on arbitrary measurable spaces.
 
 It is not the average of the divergences `renyiDiv α (κ x) (η x)`. If `X` is countable or `Y` is
-countably generated, the average is taken inside the logarithm: the conditional divergence is
-`log (∫⁻ H_α(κ x, η x) dμ(x)) / (α - 1)`, where `H_α` is the Hellinger integral.
+countably generated, the average is taken inside the logarithm: for a probability measure `μ`,
+Markov kernels and `α ≥ 0`,
+`(condRenyiDiv α κ η μ).toReal = log (∫⁻ H_α(κ x, η x) dμ(x)) / (α - 1)`,
+where `H_α` is the Hellinger integral and the integral is read as a real number. Both sides are `0`
+when the divergence is `∞`.
 
 ## Main definitions
 
@@ -33,11 +34,16 @@ countably generated, the average is taken inside the logarithm: the conditional 
 
 * `TauCeti.condRenyiDiv_const`: for constant kernels it is the Rényi divergence of their values.
 * `TauCeti.renyiDiv_comp_le_condRenyiDiv`: `D_α(κ ∘ₘ μ ‖ η ∘ₘ μ) ≤ condRenyiDiv α κ η μ`.
-* `TauCeti.condRenyiDiv_eq_zero_iff`: it vanishes exactly when `κ = η` almost everywhere.
+
+The remaining statements assume that `X` is countable or `Y` is countably generated.
+
+* `TauCeti.condRenyiDiv_eq_zero_iff`: for a probability measure, Markov kernels and `0 < α`,
+  `α ≠ 1`, it vanishes exactly when `κ = η` almost everywhere.
 * `TauCeti.condRenyiDiv_eq_top_iff_ae_mutuallySingular`: for `0 < α < 1` it is infinite exactly
   when `κ x` and `η x` are mutually singular for almost every `x`.
-* `TauCeti.condRenyiDiv_eq_top_iff`, `TauCeti.toReal_condRenyiDiv`: finiteness and value from the
-  average of the Hellinger integrals.
+* `TauCeti.condRenyiDiv_eq_top_iff`: it is infinite exactly when `∫⁻ H_α(κ x, η x) dμ` is `0` or
+  `∞`.
+* `TauCeti.toReal_condRenyiDiv`: the logarithmic formula above.
 
 ## Provenance
 
@@ -88,14 +94,15 @@ theorem condRenyiDiv_self (α : ℝ) (κ : Kernel X Y) [IsMarkovKernel κ] (μ :
     [IsProbabilityMeasure μ] : condRenyiDiv α κ κ μ = 0 := by
   rw [condRenyiDiv_def, renyiDiv_self]
 
-/-- The conditional Rényi divergence of constant kernels is the Rényi divergence of their values,
-for every order. -/
+/-- The conditional Rényi divergence of constant kernels given a probability measure is the Rényi
+divergence of their values, for σ-finite values and every order. -/
 @[simp]
-theorem condRenyiDiv_const (α : ℝ) (P Q : Measure Y) [IsProbabilityMeasure P]
-    [IsProbabilityMeasure Q] (μ : Measure X) [IsProbabilityMeasure μ] :
+theorem condRenyiDiv_const (α : ℝ) (P Q : Measure Y) [SigmaFinite P] [SigmaFinite Q]
+    (μ : Measure X) [IsProbabilityMeasure μ] :
     condRenyiDiv α (Kernel.const X P) (Kernel.const X Q) μ = renyiDiv α P Q := by
-  rw [condRenyiDiv_def, Measure.compProd_const, Measure.compProd_const, renyiDiv_prod,
-    renyiDiv_self, zero_add]
+  rw [condRenyiDiv_def, Measure.compProd_const, Measure.compProd_const]
+  refine renyiDiv_eq_of_hellingerIntegral_eq ?_
+  rw [hellingerIntegral_prod, hellingerIntegral_self, measure_univ, one_mul]
 
 /-- The Rényi divergence of the output laws of two Markov kernels with the same input law is at most
 their conditional Rényi divergence. -/
@@ -124,9 +131,9 @@ theorem condRenyiDiv_eq_top_iff_ae_mutuallySingular [IsFiniteMeasure μ] [IsFini
   rw [condRenyiDiv_def, renyiDiv_eq_top_iff_mutuallySingular hα0 hα1,
     Measure.mutuallySingular_compProd_right_iff]
 
-/-- The conditional Rényi divergence is infinite exactly when the average over `μ` of the Hellinger
-integrals of `κ x` and `η x` is `0` or `∞`. -/
-theorem condRenyiDiv_eq_top_iff [IsFiniteMeasure μ] [IsFiniteKernel κ] [IsFiniteKernel η] :
+/-- For a σ-finite measure `μ` and finite kernels, the conditional Rényi divergence is infinite
+exactly when the integral over `μ` of the Hellinger integrals of `κ x` and `η x` is `0` or `∞`. -/
+theorem condRenyiDiv_eq_top_iff [SigmaFinite μ] [IsFiniteKernel κ] [IsFiniteKernel η] :
     condRenyiDiv α κ η μ = ∞ ↔
       ∫⁻ x, hellingerIntegral α (κ x) (η x) ∂μ = 0 ∨
         ∫⁻ x, hellingerIntegral α (κ x) (η x) ∂μ = ∞ := by
