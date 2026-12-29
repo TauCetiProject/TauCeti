@@ -43,6 +43,8 @@ elliptic, since that symbol is injective at nonzero covectors and both bundles h
 
 ## Main definitions
 
+* `TauCeti.SpinCStructure.deformationTargetTwoVector`: a vector of `ℝ ⊕ Λ⁺_s`, with the vector of
+  `Λ⁺_s` read as a two-vector.
 * `TauCeti.SpinCStructure.abelianDeformationSection`: the operator `T` on smooth sections.
 
 ## Main results
@@ -92,6 +94,33 @@ local instance finiteDimensional_abelianDeformationSectionModel : FiniteDimensio
   .of_fact_finrank_eq_succ 3
 
 open TwoFormModel
+
+/-! ### The fibre of the target -/
+
+section Fibre
+
+variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type*}
+  [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace ℝ (E x)] [∀ x, FiniteDimensional ℝ (E x)]
+
+variable (o hQ b) in
+/-- A vector of `ℝ ⊕ Λ⁺_s` at `x`, with the vector of `Λ⁺_s` read as a two-vector of `E x`. -/
+def deformationTargetTwoVector (s : SpinCStructure F E 4) (x : X) :
+    (Trivial X ℝ x × s.selfDualTwoFormBundle o hQ b x) →ₗ[ℝ] ℝ × ⋀[ℝ]^2 (E x) :=
+  (LinearMap.id : ℝ →ₗ[ℝ] ℝ).prodMap (s.selfDualTwoVector o hQ b x).toLinearMap
+
+@[simp]
+theorem deformationTargetTwoVector_apply (s : SpinCStructure F E 4) (x : X)
+    (q : Trivial X ℝ x × s.selfDualTwoFormBundle o hQ b x) :
+    s.deformationTargetTwoVector o hQ b x q = (q.1, s.selfDualTwoVector o hQ b x q.2) :=
+  (rfl)
+
+/-- A vector of `ℝ ⊕ Λ⁺_s` is determined by its number and its two-vector. -/
+theorem deformationTargetTwoVector_injective (s : SpinCStructure F E 4) (x : X) :
+    Function.Injective (s.deformationTargetTwoVector o hQ b x) :=
+  Function.injective_id.prodMap (s.selfDualTwoVector o hQ b x).injective
+
+end Fibre
 
 /-! ### The operator on sections -/
 

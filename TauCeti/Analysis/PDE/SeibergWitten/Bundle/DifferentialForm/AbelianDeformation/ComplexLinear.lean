@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.AbelianDeformation
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.AbelianDeformation.Comparison
 public import TauCeti.Analysis.PDE.SeibergWitten.ComplexDeformation.Rescaled
 public import TauCeti.Analysis.PDE.SeibergWitten.ComplexDeformation.Section
 public import TauCeti.Geometry.Symplectic.Transport
-import TauCeti.Geometry.Manifold.DifferentialForm.DegreeZero
 
 /-!
 # The complex-linear abelian deformation operator of a `Spinᶜ` structure
@@ -47,6 +46,10 @@ sections of `ℝ ⊕ Λ⁺_s`, where the quadratic map of the Seiberg–Witten e
   `T_t - T` has order zero.
 * `TauCeti.SpinCStructure.isComplexLinearMap_abelianDeformationHomotopySection_one`: `T₁` is complex
   linear.
+* `TauCeti.SpinCStructure.abelianDeformationHomotopySection_eq_arrowCongr`,
+  `TauCeti.SpinCStructure.abelianDeformationHomotopySection_one`: `T_t` is the homotopy of the
+  oriented manifold read through `TauCeti.SpinCStructure.deformationTargetEquivSection`, and `T₁` is
+  the rescaled complex deformation operator of `j`.
 
 ## References
 
@@ -295,7 +298,7 @@ theorem abelianDeformationHomotopySection_eq_add_smul_sub (t : ℝ) :
     simp only [SeibergWitten.abelianDeformationHomotopy_eq_add_smul_sub oM j hjo t,
       SeibergWitten.abelianDeformationHomotopy_eq_add_smul_sub oM j hjo 1,
       SeibergWitten.abelianDeformationHomotopy_zero, one_smul, LinearMap.add_apply,
-      LinearMap.smul_apply, LinearMap.sub_apply, add_sub_cancel_left]
+      LinearMap.smul_apply, add_sub_cancel_left]
   rw [← s.abelianDeformationHomotopySection_zero hs hso hjo]
   refine LinearMap.ext fun θ ↦ s.ext_of_twoVectorEval fun x ↦ ?_
   simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.sub_apply, map_add,
@@ -387,6 +390,75 @@ theorem isComplexLinearMap_abelianDeformationHomotopySection_one :
     twoVectorEval_apply,
     abelianDeformationTargetComplexStructure_apply_eq_rescaledDeformationComplexStructure,
     abelianDeformationHomotopySection_apply_eq_deformationTargetEval]
+
+/-! ### Comparison with the operators on pairs of forms -/
+
+/-- **The section of a pair of forms has the values of the forms**, when the vectors of `Λ⁺_s` are
+read as two-vectors. -/
+theorem deformationTargetTwoVector_deformationTargetEquivSection
+    (p : SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) oM) (x : M) :
+    s.deformationTargetTwoVector o hQ b x (s.deformationTargetEquivSection o hQ b hs hso p x) =
+      deformationTargetEval oM x p := by
+  rw [deformationTargetEquivSection_apply, deformationTargetTwoVector_apply,
+    selfDualFormsEquivSection_apply, ← selfDualFormEquiv_apply (hso x) ⟨_,
+      RoughForm.mem_selfDualForms_iff_forall_mem_selfDualSubspace.1
+        (SmoothForm.coe_mem_selfDualForms_iff.2 p.2.property) x⟩,
+    ← alternatingFormEquiv_symm_selfDualFormEquiv_symm (hso x), LinearEquiv.symm_apply_apply,
+    SeibergWitten.deformationTargetEval_apply]
+
+/-- **The homotopy `T_t` on sections is that of the oriented manifold**, transported along the
+identifications of one-forms with sections of `Λ¹ T*M` and of pairs of forms with sections of
+`ℝ ⊕ Λ⁺_s`. -/
+theorem abelianDeformationHomotopySection_eq_arrowCongr (t : ℝ) :
+    s.abelianDeformationHomotopySection o hQ b hs hso hjo t =
+      (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 1).arrowCongr
+        (s.deformationTargetEquivSection o hQ b hs hso)
+        (abelianDeformationHomotopy oM j hjo t) := by
+  refine LinearMap.ext fun θ ↦ ContMDiffSection.ext fun x ↦
+    s.deformationTargetTwoVector_injective x ?_
+  rw [LinearEquiv.arrowCongr_apply, deformationTargetTwoVector_deformationTargetEquivSection,
+    SmoothBundleForm.toContMDiffSectionEquiv_symm_apply, deformationTargetTwoVector_apply]
+  exact s.abelianDeformationHomotopySection_apply_eq_deformationTargetEval hs hso hjo t θ x
+
+/-- **The homotopy ends at the rescaled complex deformation operator**: `T₁ = S ∘ δ_ω` for the
+operator `δ_ω` of `j` (`TauCeti.SeibergWitten.complexDeformationOperator`) and the rescaling `S` of
+the target (`TauCeti.SeibergWitten.deformationTargetRescale`), read on sections. -/
+theorem abelianDeformationHomotopySection_one :
+    s.abelianDeformationHomotopySection o hQ b hs hso hjo 1 =
+      (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 1).arrowCongr
+        ((SeibergWitten.deformationTargetRescale oM).trans
+          (s.deformationTargetEquivSection o hQ b hs hso))
+        (SeibergWitten.complexDeformationOperator oM j hjo) := by
+  rw [abelianDeformationHomotopySection_eq_arrowCongr, SeibergWitten.abelianDeformationHomotopy_one]
+  refine LinearMap.ext fun θ ↦ ?_
+  rw [LinearEquiv.arrowCongr_apply, LinearEquiv.arrowCongr_apply, LinearEquiv.trans_apply,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+
+/-- **`J_S` is `J′` read through the rescaling and the identification**:
+`J_S (e (S p)) = e (S (J′ p))` for the identification `e` of pairs of forms with sections of
+`ℝ ⊕ Λ⁺_s`, the rescaling `S` of the target
+(`TauCeti.SeibergWitten.deformationTargetRescale`) and the almost complex structure `J′`
+(`TauCeti.SeibergWitten.deformationTargetComplexStructure`). -/
+theorem abelianDeformationTargetComplexStructure_deformationTargetEquivSection_rescale
+    (p : SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) oM) :
+    s.abelianDeformationTargetComplexStructure o hQ b hs hso hjo
+        (s.deformationTargetEquivSection o hQ b hs hso
+          (SeibergWitten.deformationTargetRescale oM p)) =
+      s.deformationTargetEquivSection o hQ b hs hso (SeibergWitten.deformationTargetRescale oM
+        (SeibergWitten.deformationTargetComplexStructure oM j hjo p)) := by
+  refine ContMDiffSection.ext fun x ↦ s.deformationTargetTwoVector_injective x ?_
+  have h := s.abelianDeformationTargetComplexStructure_apply_eq_rescaledDeformationComplexStructure
+    hs hso hjo (s.deformationTargetEquivSection o hQ b hs hso
+      (SeibergWitten.deformationTargetRescale oM p)) x
+  rw [← deformationTargetTwoVector_apply, ← deformationTargetTwoVector_apply] at h
+  rw [h, deformationTargetTwoVector_deformationTargetEquivSection,
+    deformationTargetTwoVector_deformationTargetEquivSection,
+    SeibergWitten.deformationTargetEval_deformationTargetRescale,
+    SeibergWitten.deformationTargetEval_deformationTargetRescale,
+    SeibergWitten.rescaledDeformationComplexStructure_deformationFiberRescale]
+  refine congrArg _ ?_
+  simp only [SeibergWitten.deformationTargetEval_apply]
+  exact (SeibergWitten.deformationTargetComplexStructure_apply_eq oM j hjo p x).symm
 
 end SpinCStructure
 

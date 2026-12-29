@@ -32,7 +32,9 @@ file realizes the path as a family of differential operators between smooth sect
 bundles:
 
 * `L_t` is affine in `t`, and elliptic of order one;
-* the operators `L_t` at `ψ'` and `ℒ` at `ψ` differ in order zero, for all `t`, `ψ` and `ψ'`;
+* the operators `L_t` at `(A₀, ψ')` and `ℒ` at `(A, ψ)` differ in order zero, for all `t`, all
+  connections `A₀`, `A` and all spinors `ψ'`, `ψ`;
+* at the zero spinor `L_t` is the direct sum of `T_t` and the Dirac operator;
 * if `c(j v) ψ = i c(v) ψ` for all tangent vectors `v`, then `L_1` intertwines the complex
   structures `(θ, φ) ↦ (j₁ θ, i φ)` and `(f, η, χ) ↦ (J_S(f, η), i χ)`, which are bundle maps.
 
@@ -48,6 +50,8 @@ bundles:
 * `TauCeti.SpinCStructure.`
   `gaugeFixedLinearizationHomotopySection_apply_eq_gaugeFixedLinearizationHomotopy`: the comparison
   with the pointwise expression.
+* `TauCeti.SpinCStructure.gaugeFixedLinearizationHomotopySection_zero_spinor`: at `ψ = 0`, `L_t` is
+  the direct sum of `T_t` and the Dirac operator.
 * `TauCeti.SpinCStructure.isSectionElliptic_gaugeFixedLinearizationHomotopySection`: `L_t` is
   elliptic.
 * `TauCeti.SpinCStructure.isComplexLinearMap_gaugeFixedLinearizationHomotopySection_one`: the path
@@ -220,6 +224,16 @@ private theorem gaugeFixedLinearizationHomotopySection_def (t : ℝ) (ψ : Γ(W�
           s.scalarProjection o hQ b ρ hρ t ∘ₗ s.gaugeFixedPotentialSection hs ψ) :=
   (rfl)
 
+/-- **At the zero spinor the path is the direct sum** of the homotopy `T_t` of the abelian
+deformation operator and the Dirac operator: `L_t(θ, φ) = (T_t θ, D_A⁺ φ)`. -/
+theorem gaugeFixedLinearizationHomotopySection_zero_spinor (t : ℝ) :
+    s.gaugeFixedLinearizationHomotopySection hs hso hjo hA' t (0 : Γ(W⁺)) =
+      ContMDiffSection.blockLinearMap (s.abelianDeformationHomotopySection o hQ b hs hso hjo t) 0 0
+        (s.halfSpinorDiracSection o hQ b ρ hρ hs (leviCivitaConnection IB B) rfl
+          (isMetricCompatible_leviCivitaConnection IB) hA') := by
+  rw [gaugeFixedLinearizationHomotopySection_def, gaugeFixedPotentialSection_zero]
+  simp only [LinearMap.comp_zero, add_zero]
+
 /-- **The value of `L_t` at a point.** For a smooth section `σ = (θ, φ)` of `Λ¹ T*B ⊕ W⁺`,
 `L_t σ` at `x` is `(T_t θ, D_A⁺ φ) + ((1 + t) Re⟪i ψ, φ⟫, -q'(ψ, φ), (i / 2) c(θ♯) ψ)` at `x`. -/
 theorem gaugeFixedLinearizationHomotopySection_apply (t : ℝ) (ψ : Γ(W⁺)) (σ : Γ(Λ¹⊕W⁺)) (x : B) :
@@ -305,10 +319,12 @@ theorem gaugeFixedLinearizationHomotopySection_eq_add_smul_sub (t : ℝ) (ψ : �
     module
 
 /-- **The operators of the path differ from the gauge-fixed linearizations in order zero**, for all
-pairs of spinors. -/
-theorem gaugeFixedLinearizationHomotopySection_sub_mem_differentialOperators_zero (t : ℝ)
-    (ψ ψ' : Γ(W⁺)) :
-    s.gaugeFixedLinearizationHomotopySection hs hso hjo hA' t ψ' -
+pairs of connections and of spinors. -/
+theorem gaugeFixedLinearizationHomotopySection_sub_mem_differentialOperators_zero
+    {A₀ : SmoothForm (IB.prod (𝓡 1))
+      (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.P)) (EuclideanSpace ℝ (Fin 1)) 1}
+    (hA₀ : IsConnectionForm A₀) (t : ℝ) (ψ ψ' : Γ(W⁺)) :
+    s.gaugeFixedLinearizationHomotopySection hs hso hjo hA₀ t ψ' -
         s.gaugeFixedLinearizationSection hs hA' ψ ∈
       differentialOperators ℝ C^∞⟮IB, B; ℝ⟯ Γ(Λ¹⊕W⁺) Γ(ℝ⊕Λ⁺⊕W⁻) 0 := by
   have hK (φ : Γ(W⁺)) := s.gaugeFixedPotentialSection_mem_differentialOperators_zero (hQ := hQ)
@@ -318,7 +334,11 @@ theorem gaugeFixedLinearizationHomotopySection_sub_mem_differentialOperators_zer
       zero_mem _, zero_mem _, zero_mem (differentialOperators ℝ C^∞⟮IB, B; ℝ⟯ Γ(W⁺)
         Cₛ^∞⟮IB; S⁻, SpinCStructure.halfSpinorBundle o hQ b ρ hρ (-1) s⟯ 0)⟩)
     (sub_mem (add_mem (hK ψ') (comp_mem_differentialOperators (m := 0) (k := 0)
-      (s.scalarProjection_mem_differentialOperators_zero t) (hK ψ'))) (hK ψ))
+      (s.scalarProjection_mem_differentialOperators_zero t) (hK ψ'))) (hK ψ'))
+  -- It is enough to compare the operators at `(A₀, ψ')`.
+  rw [← sub_add_sub_cancel _ (s.gaugeFixedLinearizationSection hs hA₀ ψ')]
+  refine add_mem ?_
+    (s.gaugeFixedLinearizationSection_sub_mem_differentialOperators_zero hs hA' hA₀ ψ ψ')
   convert h using 1
   refine LinearMap.ext fun σ ↦ ContMDiffSection.ext fun x ↦ ?_
   simp only [gaugeFixedLinearizationHomotopySection_def, gaugeFixedLinearizationSection_def,
@@ -341,7 +361,7 @@ theorem gaugeFixedLinearizationHomotopySection_mem_differentialOperators_one (t 
     add_mem (s.gaugeFixedLinearizationSection_mem_differentialOperators_one hs hA' ψ)
       (differentialOperators_mono zero_le_one
         (s.gaugeFixedLinearizationHomotopySection_sub_mem_differentialOperators_zero hs hso hjo hA'
-          t ψ ψ))
+          hA' t ψ ψ))
 
 /-- **`L_t` is elliptic** at every smooth positive spinor. -/
 theorem isSectionElliptic_gaugeFixedLinearizationHomotopySection (t : ℝ) (ψ : Γ(W⁺)) :
@@ -349,7 +369,7 @@ theorem isSectionElliptic_gaugeFixedLinearizationHomotopySection (t : ℝ) (ψ :
       s.gaugeFixedLinearizationHomotopySection_mem_differentialOperators_one hs hso hjo hA' t
         ψ⟩ := by
   have h₀ := s.gaugeFixedLinearizationHomotopySection_sub_mem_differentialOperators_zero hs hso hjo
-    hA' t ψ ψ
+    hA' hA' t ψ ψ
   have h := (s.isSectionElliptic_gaugeFixedLinearizationSection hs hA' ψ).add
     (Q := ⟨_, differentialOperators_mono zero_le_one h₀⟩) h₀
   convert h using 1
