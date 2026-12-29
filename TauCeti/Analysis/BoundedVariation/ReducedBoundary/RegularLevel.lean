@@ -11,12 +11,12 @@ import TauCeti.Analysis.BoundedVariation.ReducedBoundary.ContinuousNormal
 import TauCeti.Analysis.BoundedVariation.BlowUp
 import TauCeti.Analysis.BoundedVariation.LevelSurface
 import TauCeti.Analysis.BoundedVariation.LipschitzDomain.OuterNormal
+import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.MeasureTheory.Covering.EssentialBoundary.LevelSet
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
 import TauCeti.Topology.Frontier
-import Mathlib.Analysis.Calculus.DerivativeTest
 
 /-!
 # The reduced boundary of a regular superlevel set
@@ -39,7 +39,7 @@ The proof has three steps.
   boundary the same blow-ups converge to `{y | ⟪y, ν⟫ < 0}`, where `ν` is the outer normal. A
   half-space through the origin determines its unit normal, so `ν = -∇u(x) / ‖∇u(x)‖`
   (`HasGradientAt.outerNormal_setOf_lt`). In dimension one, `{y | u x < u y}` is itself a half-line
-  near `x`, and its outer normal is known
+  near `x` (`HasFDerivAt.eventually_lt_iff_of_finrank_eq_one`), and its outer normal is known
   (`TauCeti.outerNormal_eq_of_eventually_mem_iff_inner_sub_lt`).
 * *Every level point.* The reduced boundary lies in the level set, and at each of its points the
   outer normal is the field `-∇u / ‖∇u‖`, which is continuous at every level point. The
@@ -76,38 +76,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {u : E → ℝ}
   {Ω : Opens E} {t : ℝ} {g x : E}
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- In dimension one, near a point `x` where `u` has a nonzero gradient `g`, the superlevel set
-`{z | u x < u z}` is the open half-line from `x` in the direction of `g`. -/
-private theorem HasGradientAt.eventually_lt_iff_inner_sub_lt_of_finrank_eq_one [CompleteSpace E]
-    (hn : finrank ℝ E = 1) (hu : HasGradientAt u g x) (hg : g ≠ 0) :
-    ∀ᶠ z in 𝓝 x, u x < u z ↔ ⟪z - x, -(‖g‖⁻¹ • g)⟫ < 0 := by
-  set n := ‖g‖⁻¹ • g
-  have hn1 : ‖n‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) hg
-  -- Along the unit vector `n`, the function `u` has derivative `‖g‖ > 0`.
-  have hd : HasDerivAt (fun c : ℝ => u (x + c • n) - u x) ‖g‖ 0 := by
-    have hline : HasDerivAt (fun c : ℝ => x + c • n) n 0 := by
-      simpa using ((hasDerivAt_id (0 : ℝ)).smul_const n).const_add x
-    have hu' : HasFDerivAt u (toDual ℝ E g) (x + (0 : ℝ) • n) := by
-      simpa using hu.hasFDerivAt
-    have hgn : toDual ℝ E g n = ‖g‖ := by
-      rw [toDual_apply_apply, real_inner_smul_right, real_inner_self_eq_norm_mul_norm,
-        inv_mul_cancel_left₀ (norm_ne_zero_iff.2 hg)]
-    exact hgn ▸ (hu'.comp_hasDerivAt 0 hline).sub_const (u x)
-  have hsign := eventually_nhdsWithin_sign_eq_of_deriv_pos (hd.deriv ▸ norm_pos_iff.2 hg)
-    (by simp)
-  have hcoord : Tendsto (fun z => ⟪n, z - x⟫) (𝓝 x) (𝓝 0) :=
-    Continuous.tendsto' (by fun_prop) _ _ (by simp)
-  filter_upwards [hcoord.eventually hsign] with z hz
-  -- In dimension one, `z = x + ⟪n, z - x⟫ • n`.
-  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' n (norm_ne_zero_iff.1 (by simp [hn1]))).1 hn
-    (z - x)
-  have hcz : ⟪n, z - x⟫ = c := by
-    rw [← hc, real_inner_smul_right, real_inner_self_eq_norm_sq, hn1, one_pow, mul_one]
-  rw [hcz, hc, add_sub_cancel, sub_zero] at hz
-  rw [inner_neg_right, neg_lt_zero, real_inner_comm, hcz, ← sub_pos, ← sign_eq_one_iff, hz,
-    sign_eq_one_iff]
-
 /-- **The outer normal at a regular point.** Let `μ` be an additive Haar measure. If `u` has a
 nonzero gradient `g` at a point `x` of the reduced boundary of `{y | u x < u y}` in `Ω`, then the
 outer normal there is `-g / ‖g‖`. -/
@@ -117,17 +85,18 @@ theorem HasGradientAt.outerNormal_setOf_lt (hu : HasGradientAt u g x) (hg : g �
   have hunit : ‖-(‖g‖⁻¹ • g)‖ = 1 := by
     rw [norm_neg]
     exact norm_smul_inv_norm (𝕜 := ℝ) hg
-  rcases Nat.lt_or_ge 1 (finrank ℝ E) with hn | hn
-  swap
-  · have : Nontrivial E := ⟨g, 0, hg⟩
-    exact outerNormal_eq_of_eventually_mem_iff_inner_sub_lt hunit hx
-      (hu.eventually_lt_iff_inner_sub_lt_of_finrank_eq_one (hn.antisymm finrank_pos) hg)
   have hL : toDual ℝ E g ≠ 0 := by simpa using hg
   have hH : {y : E | 0 < toDual ℝ E g y} = {y | ⟪y, -(‖g‖⁻¹ • g)⟫ < 0} := by
     ext y
     simp only [mem_ofPred_eq, toDual_apply_apply, inner_neg_right, inner_smul_right,
       real_inner_comm g y, neg_lt_zero]
     exact (mul_pos_iff_of_pos_left (inv_pos.2 (norm_pos_iff.2 hg))).symm
+  rcases Nat.lt_or_ge 1 (finrank ℝ E) with hn | hn
+  swap
+  · have : Nontrivial E := ⟨g, 0, hg⟩
+    exact outerNormal_eq_of_eventually_mem_iff_inner_sub_lt hunit hx
+      ((hu.hasFDerivAt.eventually_lt_iff_of_finrank_eq_one (hn.antisymm finrank_pos) hL).mono
+        fun z hz => hz.trans (Set.ext_iff.1 hH (z - x)))
   have hconv (K : Set E) (hK : IsCompact K) : Tendsto (fun r : ℝ =>
       μ ((((fun y => x + r • y) ⁻¹' {y | u x < u y}) ∆ {y | ⟪y, -(‖g‖⁻¹ • g)⟫ < 0}) ∩ K))
       (𝓝[>] 0) (𝓝 0) := by

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.InterfaceOperator
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import TauCeti.Analysis.BoundedVariation.LipschitzDomain.OuterNormal
+import TauCeti.Analysis.BoundedVariation.Weighted.ReducedBoundary
 import TauCeti.Analysis.BoundedVariation.Weighted.Translation
 
 /-!
@@ -84,19 +85,6 @@ theorem outerNormal_translatedModelCell_of_simpleTie {i j : Fin q}
   rw [hy, hyz]
   exact sub_neg.symm.trans (smul_neg_iff_of_pos_left h2).symm
 
-/-- The Gaussian density is integrable on the reduced boundary of a model cell. -/
-private theorem integrableOn_reducedBoundary_translatedModelCell (x : simplexTangent (Fin q))
-    (i : Fin q) :
-    IntegrableOn (fun z => Real.exp (-gaussianWeight (simplexTangent (Fin q)) z))
-      (reducedBoundary volume ⊤ (translatedModelCell x i))
-      μHE[finrank ℝ (simplexTangent (Fin q)) - 1] := by
-  have h := gaussianPerimeter_translatedModelCell_lt_top x i
-  rw [gaussianPerimeter_def] at h
-  refine ⟨continuous_exp_neg_gaussianWeight.aestronglyMeasurable, ?_⟩
-  rwa [hasFiniteIntegral_iff_ofReal (ae_of_all _ fun _ => (Real.exp_pos _).le),
-    ← weightedPerimeter_eq_lintegral_reducedBoundary_of_ne_top contDiff_gaussianWeight
-      (isOpen_translatedModelCell x i).measurableSet.nullMeasurableSet h.ne]
-
 /-- On the interface `ij` of the model cluster the outer normal of the cell `i` is `n_ij`, up to an
 `H^{q−2}`-null set. -/
 private theorem ae_outerNormal_eq_of_mem_interface (hq : 2 ≤ q) (x : simplexTangent (Fin q))
@@ -154,10 +142,13 @@ theorem integral_reducedBoundary_translatedModelCell (x w : simplexTangent (Fin 
         Real.exp (-gaussianWeight (simplexTangent (Fin q)) z) := by
     filter_upwards [ae_outerNormal_eq_of_mem_interface hq x j.property.symm] with z hz
     simp only [f, hz]
+  have hexp := integrableOn_exp_neg_reducedBoundary contDiff_gaussianWeight
+    (gaussianPerimeter_def (E := simplexTangent (Fin q)) ▸
+      (gaussianPerimeter_translatedModelCell_lt_top x i).ne)
   have hint : IntegrableOn f (⋃ j : {j // j ≠ i}, Ω.interface i j)
       μHE[finrank ℝ (simplexTangent (Fin q)) - 1] :=
     integrableOn_finite_iUnion.2 fun j =>
-      (((integrableOn_reducedBoundary_translatedModelCell x i).mono_set
+      ((hexp.mono_set
         fun _ hz => modelCluster_cell hq x i ▸ (Cluster.mem_interface.1 hz).1).const_mul _).congr
           (hf j).symm
   have hdisj : Pairwise (Function.onFun (AEDisjoint μHE[finrank ℝ (simplexTangent (Fin q)) - 1])
