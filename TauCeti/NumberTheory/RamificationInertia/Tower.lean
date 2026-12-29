@@ -54,7 +54,7 @@ the compositum is unramified over the quadratic base.
   base descends from an integral extension to the subring below it, for `S` integral and
   torsion-free over the Dedekind domain `R`, with `R` and `S` both essentially of finite type over
   the base `A` and `A ≤ R ≤ S` a scalar tower. The base ring and the ideal are arbitrary.
-* `Algebra.IsUnramifiedIn.trans`: conversely, unramifiedness ascends through a tower: an ideal
+* `Algebra.IsUnramifiedIn.comp`: conversely, unramifiedness ascends through a tower: an ideal
   unramified in `S`, all of whose primes in `S` are unramified in `T`, is unramified in `T`.
 -/
 
@@ -259,7 +259,7 @@ variable {R S T : Type*} [CommRing R] [CommRing S] [CommRing T] [Algebra R S] [A
 
 /-- **Unramifiedness ascends through a tower.** If an ideal `p` of `R` is unramified in `S`, and
 every prime of `S` lying over `p` is unramified in `T`, then `p` is unramified in `T`. -/
-theorem trans {p : Ideal R} (hS : IsUnramifiedIn S p)
+theorem comp {p : Ideal R} (hS : IsUnramifiedIn S p)
     (hT : ∀ (q : Ideal S) (_ : q.IsPrime), q.LiesOver p → IsUnramifiedIn T q) :
     IsUnramifiedIn T p := by
   intro P _ hP

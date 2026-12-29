@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.DedekindDomain.SInteger
 public import TauCeti.NumberTheory.NumberField.Kummer.LocalUnit
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
+import TauCeti.NumberTheory.NumberField.GeneratedField.Basic
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.GaloisClosure
 import TauCeti.NumberTheory.RamificationInertia.Tower
 import TauCeti.RingTheory.DedekindDomain.Different.Derivative
@@ -55,8 +56,6 @@ fields with restricted ramification.
 * `TauCeti.NumberField.isUnramifiedIn_adjoin_simple_of_pow_eq_of_valuation_eq_one`: for `x` in
   any extension field `E` of `K` with `xⁿ = a`, `n ∉ v` and `v(a) = 1`, `v` is unramified in
   `K(x)`.
-* `TauCeti.NumberField.numberField_adjoin_simple_of_pow_eq`: `K(x)` is a number field when
-  `xⁿ = a ∈ K` with `n ≠ 0`.
 * `TauCeti.NumberField.isUnramifiedIn_adjoin_simple_of_pow_eq_of_dvd_ord`: for `xⁿ = a ∈ K`,
   `n ∉ v` and `n ∣ ord_v(a)`, `v` is unramified in `K(x)`.
 * `TauCeti.NumberField.isUnramifiedIn_adjoin_simple_span_natCast_of_pow_eq_of_dvd_ord`: if `K` is
@@ -132,16 +131,6 @@ theorem isUnramifiedIn_of_pow_eq_of_valuation_eq_one {α : L}
     exact IntermediateField.algebraMap_mem _ _
   exact isUnramifiedIn_of_pow_eq hβgen hpow (v.isPrime.mul_notMem hn hcunit)
 
-/-- If `x` lies in an extension field `E` of `K` with `xⁿ = a ∈ K` for some `n ≠ 0`, then `K(x)`
-is a number field, of degree at most `n` over `K`
-(`TauCeti.IntermediateField.finrank_adjoin_simple_le_of_pow_eq`). `E` itself may be infinite over
-`K`. -/
-theorem numberField_adjoin_simple_of_pow_eq {E : Type*} [Field E] [Algebra K E] {x : E} {n : ℕ}
-    {a : K} (hn : n ≠ 0) (hx : x ^ n = algebraMap K E a) : NumberField K⟮x⟯ :=
-  have : FiniteDimensional K K⟮x⟯ := IntermediateField.adjoin.finiteDimensional
-    (IsIntegral.of_pow (Nat.pos_of_ne_zero hn) (hx ▸ isIntegral_algebraMap))
-  NumberField.of_module_finite K _
-
 /-- **A radical of a `v`-unit is unramified at `v`, in any ambient field.** If `x` lies in an
 extension field `E` of `K` with `xⁿ = a ∈ K`, and `n` and `a` are units at the finite place `v` of
 `K`, then `v` is unramified in `K(x)`. Here `K(x)` is a number field because `x` is integral over
@@ -150,7 +139,8 @@ theorem isUnramifiedIn_adjoin_simple_of_pow_eq_of_valuation_eq_one {E : Type*} [
     [Algebra K E] {x : E} {n : ℕ} {a : K} (hx : x ^ n = algebraMap K E a)
     {v : HeightOneSpectrum (𝓞 K)} (hn : (n : 𝓞 K) ∉ v.asIdeal) (ha : v.valuation K a = 1) :
     Algebra.IsUnramifiedIn (𝓞 K⟮x⟯) v.asIdeal := by
-  have : NumberField K⟮x⟯ := numberField_adjoin_simple_of_pow_eq (by rintro rfl; simp at hn) hx
+  have : NumberField K⟮x⟯ := IntermediateField.numberField_adjoin_simple_of_isIntegral
+    (.of_pow (Nat.pos_of_ne_zero (by rintro rfl; simp at hn)) (hx ▸ isIntegral_algebraMap))
   exact isUnramifiedIn_of_pow_eq_of_valuation_eq_one
     (IntermediateField.adjoin_adjoinSimple_gen_eq_top x)
     ((IntermediateField.AdjoinSimple.gen_pow_eq_algebraMap_iff).mpr hx) hn ha
@@ -194,7 +184,8 @@ theorem isUnramifiedIn_adjoin_simple_span_natCast_of_pow_eq_of_dvd_ord {E : Type
       (l : ℤ) ∣ (v.valuation K).ord z)
     {p : ℕ} (hp : ¬ p ∣ l * N) :
     Algebra.IsUnramifiedIn (𝓞 K⟮y⟯) (Ideal.span {(p : ℤ)}) := by
-  have : NumberField K⟮y⟯ := numberField_adjoin_simple_of_pow_eq (by rintro rfl; simp at hp) hy
+  have : NumberField K⟮y⟯ := IntermediateField.numberField_adjoin_simple_of_isIntegral
+    (.of_pow (Nat.pos_of_ne_zero (by rintro rfl; simp at hp)) (hy ▸ isIntegral_algebraMap))
   rcases eq_or_ne p 0 with rfl | hp0
   · -- The zero ideal is unramified in characteristic zero.
     rw [Nat.cast_zero, Ideal.span_singleton_eq_bot.mpr rfl]
@@ -206,7 +197,7 @@ theorem isUnramifiedIn_adjoin_simple_span_natCast_of_pow_eq_of_dvd_ord {E : Type
       rw [Ideal.over_def P (Ideal.span {(p : ℤ)})]
       infer_instance
     rwa [Ideal.span_singleton_prime (by exact_mod_cast hp0), ← Nat.prime_iff_prime_int] at this
-  refine Algebra.IsUnramifiedIn.trans (hK p hpp fun h ↦ hp (dvd_mul_of_dvd_right h l))
+  refine Algebra.IsUnramifiedIn.comp (hK p hpp fun h ↦ hp (dvd_mul_of_dvd_right h l))
     (fun q hq hqp ↦ ?_) P ‹_› hP
   -- A prime `q` of `𝓞 K` above `p` contains no natural number prime to `p`.
   have hnat (n : ℕ) (hn : ¬ p ∣ n) : (n : 𝓞 K) ∉ q := by
