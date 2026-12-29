@@ -52,6 +52,8 @@ prime ideal is maximal.
   of `SK₁(A, I)` is a symbol, and `C_I →* SK₁(A, I)` is surjective.
 * `TauCeti.specialIdealAlgebraicK1.mennickeSymbol_surjective_of_dimensionLEOne`: the case of a
   ring in which every nonzero prime ideal is maximal, such as a Dedekind domain.
+* `TauCeti.specialAlgebraicK1_eq_bot_of_subsingleton_mennickeGroup_top`: in stable range two,
+  `SK₁(A) = 1` if the universal Mennicke group of the unit ideal is trivial.
 
 ## References
 
@@ -214,6 +216,27 @@ theorem ofMennickeGroup_surjective (hA : HasStableRangeLE A 2) :
 theorem mennickeSymbol_surjective_of_dimensionLEOne [Ring.DimensionLEOne A] :
     Function.Surjective (mennickeSymbol I) :=
   mennickeSymbol_surjective (hasStableRangeLE_two_of_dimensionLEOne A)
+
+/-- **`SK₁(A)` vanishes when the universal Mennicke group of the unit ideal is trivial**, for a
+commutative ring `A` of Bass stable range at most two: the homomorphism `K₁(A, A) →* K₁(A)` is
+surjective, and `C_A` surjects onto `SK₁(A, A)`. -/
+theorem _root_.TauCeti.specialAlgebraicK1_eq_bot_of_subsingleton_mennickeGroup_top
+    (hA : HasStableRangeLE A 2) [Subsingleton (MennickeGroup (⊤ : Ideal A))] :
+    specialAlgebraicK1 A = ⊥ := by
+  refine (Subgroup.eq_bot_iff_forall _).2 fun x hx ↦ ?_
+  obtain ⟨n, g, rfl⟩ := AlgebraicK1.exists_mk x
+  have : Subsingleton (A ⧸ (⊤ : Ideal A)) := Ideal.Quotient.subsingleton_iff.mpr rfl
+  let g' : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk (⊤ : Ideal A))).ker :=
+    ⟨g, MonoidHom.mem_ker.mpr (Units.ext (Matrix.ext fun _ _ ↦ Subsingleton.elim _ _))⟩
+  have hg : idealAlgebraicK1.toAlgebraicK1 _ (idealAlgebraicK1.mkGL n ⊤ g') =
+      AlgebraicK1.mk A n g := idealAlgebraicK1.toAlgebraicK1_mkGL g'
+  have hmem : idealAlgebraicK1.mkGL n ⊤ g' ∈
+      specialIdealAlgebraicK1 (⊤ : Ideal A).toTwoSided := by
+    rw [← comap_toAlgebraicK1_specialAlgebraicK1, Subgroup.mem_comap, hg]
+    exact hx
+  have := (ofMennickeGroup_surjective (I := ⊤) hA).subsingleton
+  rw [← hg, show idealAlgebraicK1.mkGL n ⊤ g' = 1 from
+    congrArg Subtype.val (Subsingleton.elim ⟨_, hmem⟩ 1), map_one]
 
 end specialIdealAlgebraicK1
 

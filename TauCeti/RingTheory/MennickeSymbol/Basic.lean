@@ -70,13 +70,15 @@ of the unit ideal of a Euclidean domain, by the Euclidean algorithm.
 * `Ideal.IsMennickeSymbol.map_eq_one_of_isUnit_fst`: `[b/a] = 1` when `a` is a unit.
 * `Ideal.IsMennickeSymbol.map_eq_one_of_dvd_fst_sub`,
   `Ideal.IsMennickeSymbol.map_eq_one_of_dvd_snd_sub`: near-unit pairs have trivial symbol.
+* `Ideal.IsMennickeSymbol.map_eq_of_dvd_snd_sub`: `[b'/a] = [b/a]` when `b' ≡ b` modulo `a`.
 * `Ideal.IsMennickeSymbol.map_eq_pow_of_snd_eq_pow`: `[bⁿ/a] = [b/a]ⁿ`.
 * `Ideal.IsMennickeSymbol.pow_eq_one_of_dvd_snd_pow_sub_one`: `[b/a]ⁿ = 1` when `bⁿ ≡ 1`
   modulo `a`.
 * `Ideal.IsMennickeSymbol.map_mul_map_eq_one`: `[b/a] [c/a] = 1` whenever `a d - b c` is a unit.
 * `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_one_sub`: `[b (1 - a) / a] = [b/a]`.
 * `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_of_dvd`: `[b c / a] = [b/a]` for `c ∈ I` with
-  `a ≡ 1` modulo `c`.
+  `a ≡ 1` modulo `c`, and `[b cⁿ / a] = [b/a]`
+  (`Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_pow_of_dvd`).
 * `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_of_one_sub_eq_mul`: `[b t / a] = [b/a]` when
   `1 - a = t r` with `r ∈ I`.
 * `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_of_isUnit`: `[b u / a] = [b/a]` for a unit `u`; in
@@ -351,21 +353,30 @@ theorem map_eq_one_of_dvd_fst_sub (hs : IsMennickeSymbol s) {p : MennickePair I}
   simp only [MennickePair.shiftFst_fst]
   linear_combination hk
 
+/-- **The symbol depends only on `b` modulo `a`**: if `a ∣ b' - b`, then `[b'/a] = [b/a]`. The
+quotient `t` need not lie in `I`, but `t a = b' - b` does and `a ≡ 1` modulo `I`, so `t ∈ I`. -/
+theorem map_eq_of_dvd_snd_sub (hs : IsMennickeSymbol s) {p q : MennickePair I}
+    (hfst : q.fst = p.fst) (hdvd : p.fst ∣ q.snd - p.snd) : s q = s p := by
+  obtain ⟨t, ht⟩ := hdvd
+  refine hs.map_eq_of_snd_eq (t := t) hfst ?_ (by linear_combination ht)
+  convert I.sub_mem (I.sub_mem q.snd_mem p.snd_mem) (I.mul_mem_left t p.fst_sub_one_mem) using 1
+  linear_combination -ht
+
 /-- **Near-unit reduction in the second entry.** If `b` is congruent modulo `a` to a unit of `A`,
 then `[b/a] = 1`. -/
 theorem map_eq_one_of_dvd_snd_sub (hs : IsMennickeSymbol s) {p : MennickePair I} {u : A}
     (hu : IsUnit u) (hdvd : p.fst ∣ p.snd - u) : s p = 1 := by
   obtain ⟨u, rfl⟩ := hu
-  obtain ⟨k, hk⟩ := hdvd
-  -- With `b = u + a k`, the coefficient `-(k + u) = k (a - 1) - b` lies in `I`, and moving by it
-  -- turns `(a, b)` into `(a, u (1 - a))`, for which `a ≡ 1` modulo the second entry.
-  have hmem : -(k + u) ∈ I := by
-    rw [show -(k + u) = k * (p.fst - 1) - p.snd by linear_combination hk]
-    exact I.sub_mem (I.mul_mem_left _ p.fst_sub_one_mem) p.snd_mem
-  rw [← hs.map_shiftSnd p _ hmem]
-  refine hs.map_eq_one_of_dvd_fst_sub isUnit_one ⟨-↑u⁻¹, ?_⟩
-  simp only [MennickePair.shiftSnd_fst, MennickePair.shiftSnd_snd]
-  linear_combination (1 - p.fst) * u.inv_mul + (↑u⁻¹ : A) * hk
+  -- `b` is congruent modulo `a` to `u (1 - a)`, for which `a ≡ 1` modulo the second entry.
+  let r := MennickePair.mulOneSub p.fst_sub_one_mem (b := (u : A)) ⟨0, ↑u⁻¹, by simp⟩
+  have hfst : r.fst = p.fst := MennickePair.mulOneSub_fst _ _
+  have hsnd : r.snd = u * (1 - p.fst) := MennickePair.mulOneSub_snd _ _
+  rw [hs.map_eq_of_dvd_snd_sub hfst.symm]
+  · refine hs.map_eq_one_of_dvd_fst_sub isUnit_one ⟨-↑u⁻¹, ?_⟩
+    linear_combination hfst + (↑u⁻¹ : A) * hsnd + (1 - p.fst) * u.inv_mul
+  · rw [hfst, hsnd]
+    convert hdvd.add (dvd_mul_right p.fst (u : A)) using 1
+    ring
 
 /-- Powers of the second entry: `[bⁿ/a] = [b/a]ⁿ`. For `n = 0` both sides are `1`. -/
 theorem map_eq_pow_of_snd_eq_pow (hs : IsMennickeSymbol s) {p q : MennickePair I} {n : ℕ}
@@ -416,6 +427,20 @@ theorem map_eq_of_snd_eq_mul_of_dvd (hs : IsMennickeSymbol s) {p q : MennickePai
   let r : MennickePair I := ⟨p.fst, c, p.fst_sub_one_mem, hc, ⟨1, -k, by linear_combination hk⟩⟩
   rw [hs.map_eq_mul_of_snd_eq_mul (p₁ := p) (p₂ := r) hfst.symm hfst.symm hsnd,
     hs.map_eq_one_of_dvd_fst_sub (p := r) isUnit_one ⟨k, hk⟩, mul_one]
+
+/-- Multiplying the second entry by a power of an element `c ∈ I` with `a ≡ 1` modulo `c` does not
+change the symbol: `[b cⁿ / a] = [b/a]`. -/
+theorem map_eq_of_snd_eq_mul_pow_of_dvd (hs : IsMennickeSymbol s) {p q : MennickePair I} {c : A}
+    (hc : c ∈ I) (hca : c ∣ p.fst - 1) (hfst : q.fst = p.fst) {n : ℕ}
+    (hsnd : q.snd = p.snd * c ^ n) : s q = s p := by
+  induction n generalizing q with
+  | zero => exact congrArg s (by ext <;> simp [hfst, hsnd])
+  | succ n ih =>
+    have ⟨k, hk⟩ := hca
+    let r : MennickePair I := ⟨p.fst, p.snd * c ^ n, p.fst_sub_one_mem, I.mul_mem_right _ p.snd_mem,
+      p.isCoprime.mul_right (IsCoprime.pow_right ⟨1, -k, by linear_combination hk⟩)⟩
+    rw [hs.map_eq_of_snd_eq_mul_of_dvd (p := r) hc hca hfst
+      (by simp [r, hsnd, pow_succ, mul_assoc]), ih (q := r) rfl rfl]
 
 /-- Multiplying the second entry by an element `t` of `A`, not necessarily in `I`, such that
 `1 - a = t r` for some `r ∈ I` does not change the symbol: `[b t / a] = [b/a]`. -/
