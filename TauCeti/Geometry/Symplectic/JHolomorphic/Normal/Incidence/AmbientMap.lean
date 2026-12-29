@@ -13,10 +13,12 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Incidence.BundleEquiv
 # The incidence sign under pseudoholomorphic maps of the target
 
 Let `f : S → X` be a smooth pseudoholomorphic embedding of a closed Riemann surface into an almost
-complex manifold `(X, J)`, let `v : X → X'` be a smooth pseudoholomorphic map to `(X', K)` whose
-differential is invertible along `f`, and suppose that `g = v ∘ f` is an embedding. The incidence
-signs of `f` and `g` through the same points of `S` agree
-(`TauCeti.SmoothEmbedding.normalIncidenceSign_of_comp_left_eq`).
+complex manifold `(X, J)`, let `v : X → X'` be a smooth map to `(X', K)` which is pseudoholomorphic
+near `f` and whose differential is invertible along `f`, and suppose that `g = v ∘ f` is an
+embedding. The incidence signs of `f` and `g` through the same points of `S` agree
+(`TauCeti.SmoothEmbedding.normalIncidenceSign_of_comp_left_eq`). For `v = id` this shows that the
+incidence sign depends only on the almost complex structure near the curve
+(`TauCeti.SmoothEmbedding.normalIncidenceSign_eq_of_eventuallyEq`).
 
 The differential of `v` induces an isomorphism of the complex normal bundle of `f` with that of `g`
 over the identity of `S` (`TauCeti.SmoothEmbedding.normalEquivOfComp`), which carries the normal
@@ -40,7 +42,7 @@ public section
 noncomputable section
 
 open Bundle Set Module MeasureTheory TauCeti.SmoothAlmostComplexStructure
-open scoped Manifold ContDiff ENNReal TauCeti.ComplexManifold
+open scoped Manifold ContDiff ENNReal Topology TauCeti.ComplexManifold
 
 namespace TauCeti.SmoothEmbedding
 
@@ -77,10 +79,12 @@ variable [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
 
 /-- **The incidence sign of a curve is invariant under pseudoholomorphic maps of the target.** Let
 `f : S → X` be a smooth pseudoholomorphic embedding of a closed Riemann surface, and let `v` be a
-smooth pseudoholomorphic map with invertible differential along `f` such that `g = v ∘ f` is an
-embedding. Then the incidence signs of `g` and `f` through the same points of `S` agree. -/
+smooth map, pseudoholomorphic near every point of `f`, with invertible differential along `f` such
+that `g = v ∘ f` is an embedding. Then the incidence signs of `g` and `f` through the same points of
+`S` agree. -/
 theorem normalIncidenceSign_of_comp_left_eq (h : v ∘ f = g) (hv : ContMDiff I' I'' ∞ v)
-    (hvi : ∀ x, (mfderiv I' I'' v (f x)).IsInvertible) (hvJ : IsPseudoholomorphic J K v)
+    (hvi : ∀ x, (mfderiv I' I'' v (f x)).IsInvertible)
+    (hvJ : ∀ x, ∀ᶠ y in 𝓝 (f x), IsPseudoholomorphicAt J K v y)
     (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
     (hg : IsPseudoholomorphic (ofComplexManifold ℂ S) K g) {ι : Type*} [Finite ι] (x : ι → S) :
     g.normalIncidenceSign P' G' K hn hdim' hK hg x =
@@ -91,7 +95,7 @@ theorem normalIncidenceSign_of_comp_left_eq (h : v ∘ f = g) (hv : ContMDiff I'
   let := g.normalSpaceVectorBundle hn hdim'
   let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
   let := VectorBundle.restrictScalars ℝ ℂ G' (KN).Fiber
-  have hvJf (x : S) : IsPseudoholomorphicAt J K v (f x) := hvJ.isPseudoholomorphicAt (f x)
+  have hvJf (x : S) : IsPseudoholomorphicAt J K v (f x) := (hvJ x).self_of_nhds
   let φ : S ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ S := .refl _ _ _
   -- `Φ` and `hΦ` are stated over the pullback along `φ`, but are given by terms stated over the
   -- plain fibre and over `ContinuousMap.id S`. The coercions of `Diffeomorph.refl` and of
@@ -115,7 +119,7 @@ theorem normalIncidenceSign_of_comp_left_eq (h : v ∘ f = g) (hv : ContMDiff I'
     exact key.symm
   have hD := normalCauchyRiemannOperator_normalEquivOfComp (G := G) hn hn hdim hdim' hJ hK
     h hvi hvJf (by simp) (by simp) (hv.of_le (by simp)) (.of_forall hf.isPseudoholomorphicAt)
-    (.of_forall hvJ.isPseudoholomorphicAt) ((hs y).mdifferentiableAt one_ne_zero) w
+    (hvJ y) ((hs y).mdifferentiableAt one_ne_zero) w
   -- `Φ ∘ Φ⁻¹ ∘ s = s`, and the differential of the identity is the identity.
   have hs' : (fun y ↦ Φ y ((Φ y).symm (s y))) = s := funext fun y ↦ (Φ y).apply_symm_apply (s y)
   have hφ : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ y w = w := by
@@ -123,5 +127,23 @@ theorem normalIncidenceSign_of_comp_left_eq (h : v ∘ f = g) (hv : ContMDiff I'
       ContinuousLinearMap.id_apply]
   exact hD.symm.trans ((congrArg (fun t ↦ g.normalCauchyRiemannOperator P' hn
     (ofComplexManifold ℂ S) K hdim' hK t y w) hs').trans (congrArg _ hφ.symm))
+
+omit [RiemannianBundle (fun y : X' ↦ TangentSpace I'' y)]
+  [IsContMDiffRiemannianBundle I'' ∞ V' (fun y : X' ↦ TangentSpace I'' y)] in
+/-- **The incidence sign of a curve depends only on the almost complex structure near it.** If `J'`
+agrees with `J` near every point of the pseudoholomorphic embedding `f`, then the incidence signs of
+`f` for `J'` and for `J` through the same points agree. -/
+theorem normalIncidenceSign_eq_of_eventuallyEq {J' : SmoothAlmostComplexStructure I' X}
+    (hJ' : ∀ x, MapsTo (J' (f x)) (f.isImmersion.tangentRange x hn)
+      (f.isImmersion.tangentRange x hn))
+    (h : ∀ x, ∀ᶠ y in 𝓝 (f x), J'.toEndomorphism y = J.toEndomorphism y)
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
+    (hf' : IsPseudoholomorphic (ofComplexManifold ℂ S) J' f) {ι : Type*} [Finite ι] (x : ι → S) :
+    f.normalIncidenceSign P G J' hn hdim hJ' hf' x =
+      f.normalIncidenceSign P G J hn hdim hJ hf x :=
+  normalIncidenceSign_of_comp_left_eq hn hdim hdim hJ hJ' (Function.id_comp f) contMDiff_id
+    (fun x ↦ by rw [mfderiv_id]; exact ⟨.refl ℝ _, rfl⟩)
+    (fun x ↦ (h x).mono fun y hy ↦
+      ((isPseudoholomorphic_id J).isPseudoholomorphicAt y).congr_target hy.symm) hf hf' x
 
 end TauCeti.SmoothEmbedding
