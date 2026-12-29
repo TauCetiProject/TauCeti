@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.ExtendedOperator
 import Mathlib.Algebra.CharP.Two
-import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.ExtendedOperator
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Family
@@ -45,16 +44,20 @@ connecting trajectories in `B` at the three ends.
 * **Degrees.** The ends of a solution in a regular family satisfy
   `deg z + n ≤ deg x + deg y + dim P`
   (`TauCeti.SymplecticForm.floerDegree_add_finrank_le_of_mem_floerPairsOfPantsFamilyWithEnds`).
-* **Finiteness.** In a regular family over a compact set, the pairs `(p, u)` with given ends which
-  satisfy `deg x + deg y + dim P = deg z + n` are finite in number, without a bound on the energy
+* **Finiteness.** In a family which is smooth over an open neighbourhood `O` of a compact set `C` of
+  parameters and regular over `C`, the pairs `(p, u)` with `p ∈ C` and given ends which satisfy
+  `deg x + deg y + dim P = deg z + n` are finite in number, without a bound on the energy
   (`TauCeti.SymplecticForm.finite_image_domRestrict_floerPairsOfPantsFamilyWithEnds`). So the
-  entries of `TauCeti.SymplecticForm.pairOfPantsFamilyMatrix` are true counts.
+  entries of `TauCeti.SymplecticForm.pairOfPantsFamilyMatrix` are true counts for such a family.
 * **Boundary.** For a regular path and `deg x + deg y = deg z + n`, the coefficient at
   `(z, (x, y))` of `m_0 + m_1 + ∂T + T∂` is the number modulo two of boundary points
   (`TauCeti.SymplecticForm.pairOfPantsHomotopyBoundaryCount`): the pairs of pants for the two data
   at the ends of the path, and the pairs of a solution of index `-1` in the path and a connecting
   trajectory at one of its ends
-  (`TauCeti.SymplecticForm.pairOfPantsMatrix_add_add_floerMatrix_mul_add_apply`).
+  (`TauCeti.SymplecticForm.pairOfPantsMatrix_add_add_floerMatrix_mul_add_apply`). This and the
+  next statement assume smooth data only over `[0, 1]`. The finiteness theorem shows that the
+  entries of `T` are true counts if the path extends to a smooth family of such data over an open
+  interval containing `[0, 1]`; in general an infinite set of solutions is counted as zero.
 * **Homotopy.** So `T` is a chain homotopy between the products exactly when all these numbers are
   even (`TauCeti.SymplecticForm.forall_pairOfPantsProduct_add_eq_iff`), and in this case the two
   products of two cycles differ by the boundary of `T(a, b)`
@@ -114,8 +117,9 @@ variable (ω K J C) in
 /-- **The number of Floer pairs of pants in a family of data**, with inputs `x` and `y` and output
 `z`: the number of pairs `(p, u)` of a parameter `p ∈ C` and a solution `u` in `B` for `(K_p, J_p)`
 with these ends. The maps are counted by their restrictions to `S = ℂ ∖ {0, 1}`. The number is
-`Set.ncard`, which is zero for an infinite set; the set is finite for a regular family over a
-compact set if `deg x + deg y + dim P = deg z + n`, by
+`Set.ncard`, which is zero for an infinite set; the set is finite if `C` is compact, the family is
+smooth over an open neighbourhood of `C` and regular over `C`, and
+`deg x + deg y + dim P = deg z + n`, by
 `TauCeti.SymplecticForm.finite_image_domRestrict_floerPairsOfPantsFamilyWithEnds`. -/
 def pairOfPantsFamilyCount (x : ω.periodicOrbitsIn (H zero) B) (y : ω.periodicOrbitsIn (H one) B)
     (z : ω.periodicOrbitsIn (H inf) B) : ℕ :=
@@ -341,7 +345,8 @@ extended operator at every finite-energy solution `(p, u)` in `B` with `p ∈ C`
 `(H_q, J_q)`, at every end `q` (`hregC`). If `deg x_0 + deg x_1 + dim P = deg x_∞ + dim_ℂ F`, there
 are only finitely many pairs `(p, u)` of a parameter `p ∈ C` and a Floer pair of pants `u` in `B`
 for `(K_p, J_p)` with inputs `x_0` and `x_1` and output `x_∞`. So the entries of
-`TauCeti.SymplecticForm.pairOfPantsFamilyMatrix` are true counts for regular families. -/
+`TauCeti.SymplecticForm.pairOfPantsFamilyMatrix` over `C` are true counts for a family which is
+smooth over an open neighbourhood `O` of the compact set `C` and regular over `C`. -/
 theorem finite_image_domRestrict_floerPairsOfPantsFamilyWithEnds (hO : IsOpen O) {C : Set P}
     (hC : IsCompact C) (hCO : C ⊆ O)
     (hreg : ∀ p ∈ C, ∀ E b, ∀ u ∈ ω.floerPairsOfPants (K p) (J p) H B E b,
@@ -422,12 +427,21 @@ theorem floerMatrix_mul_pairOfPantsFamilyMatrix_add_apply
     simp [hT, onceBrokenCount_def]
   have hs : MapsTo (Prod.mk p) thricePuncturedSphereReal (O ×ˢ thricePuncturedSphereReal) :=
     fun _ ↦ mk_mem_prod hp
+  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   refine floerMatrix_mul_add_apply_eq_onceBrokenCount (hH := hHs)
-    (m := Module.finrank ℂ F - Module.finrank ℝ P)
-    (fun _ _ _ ↦ floerDegree_add_one_le_of_card_connectingModuliSpace_ne_zero hω (hKH p hp)
-      hH hB (hJeq p hp) hL hnd (hKs.comp_prodMap_prodMk_right hs)
-      (hKt.comp_prodMap_prodMk_right hs) (hJ.comp_prodMap_prodMk_right hs) (hJc p hp) hregC)
+    (m := Module.finrank ℂ F - Module.finrank ℝ P) (fun r _ _ hxy hne ↦ ?_)
     (fun x y z hne ↦ ?_) (fun x y z ↦ ?_) (by omega)
+  · -- The data at the end `r` inherit their regularity from the datum at `p`.
+    have := (Nat.card_ne_zero.1 hne).1
+    exact floerDegree_add_one_le hω (hH r)
+      (periodic_of_forall_positiveEndChart_eq_endSign_mul r (hJeq p hp r)) hB
+      (fun t x ↦ forall_apply_of_forall_positiveEndChart_eq_endSign_mul (B := univ) ω.Compatible
+        (fun z hz x _ ↦ hJc p hp z hz x) (hJeq p hp r) t x (mem_univ x)) (hL r) (hnd r) (hregC r)
+      (contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH p hp r) (hH r)
+        ((hKs.comp_prodMap_prodMk_right hs).of_le (hle (n := 3)))
+        ((hKt.comp_prodMap_prodMk_right hs).of_le (hle (n := 3))))
+      (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq_endSign_mul
+        ((hJ.comp_prodMap_prodMk_right hs).of_le (hle (n := 2))) (hJeq p hp r)) hxy
   · obtain ⟨q, hq⟩ :=
       nonempty_floerPairsOfPantsFamilyWithEnds_of_pairOfPantsFamilyCount_ne_zero hne
     obtain ⟨hqO, hu⟩ := mem_floerPairsOfPantsFamilyWithEnds.1 hq
@@ -491,7 +505,10 @@ in `B` for `(H_q, J_q)`, at every end `q` (`hregC`). Let `N_0` and `N_1` be the 
 products for the data at `p = 0` and `p = 1`, let `T` be the matrix of the path, and let `M_q` be
 that of the Floer differential of `(H_q, J_q)`. If `deg x + deg y = deg z + dim_ℂ F`, the entry at
 `(z, (x, y))` of `N_0 + N_1 + M_∞ T + T (M_0 ⊗ 1 + 1 ⊗ M_1)` is the number modulo two of boundary
-points of the path (`TauCeti.SymplecticForm.pairOfPantsHomotopyBoundaryCount`). -/
+points of the path (`TauCeti.SymplecticForm.pairOfPantsHomotopyBoundaryCount`). The numbers of
+solutions in the path are `Set.ncard`, which is zero for an infinite set; they are shown to be
+finite by `TauCeti.SymplecticForm.finite_image_domRestrict_floerPairsOfPantsFamilyWithEnds` if the
+path extends to a smooth family of such data over an open interval containing `[0, 1]`. -/
 theorem pairOfPantsMatrix_add_add_floerMatrix_mul_add_apply
     {x : ω.periodicOrbitsIn (H zero) B} {y : ω.periodicOrbitsIn (H one) B}
     {z : ω.periodicOrbitsIn (H inf) B}
@@ -538,21 +555,12 @@ theorem forall_pairOfPantsProduct_add_eq_iff :
   have key {x y z} := pairOfPantsMatrix_add_add_floerMatrix_mul_add_apply (hHs := hHs) (x := x)
     (y := y) (z := z) hω hKH hH hB hJeq hL hnd hKs hKt hJ hJc hreg hregC
   set T := ω.pairOfPantsFamilyMatrix K J (Icc 0 1) hHs
-  set M := ω.floerMatrix (Je inf) B (hHs inf)
-  set S := ω.floerMatrix (Je zero) B (hHs zero) ⊗ₖ 1 + 1 ⊗ₖ ω.floerMatrix (Je one) B (hHs one)
-    with hS
   -- Both sides of the equation are matrices applied to `a ⊗ b`.
-  have hr (a : ω.periodicOrbitsIn (H zero) B → ZMod 2) (b : ω.periodicOrbitsIn (H one) B → ZMod 2) :
-      M *ᵥ (T *ᵥ fun p ↦ a p.1 * b p.2) +
-        (T *ᵥ (fun p ↦ (ω.floerMatrix (Je zero) B (hHs zero) *ᵥ a) p.1 * b p.2) +
-          T *ᵥ fun p ↦ a p.1 * (ω.floerMatrix (Je one) B (hHs one) *ᵥ b) p.2) =
-      (M * T + T * S) *ᵥ fun p ↦ a p.1 * b p.2 := by
-    simp only [hS, ← mulVec_mulVec, add_mulVec, mulVec_add, kronecker_mulVec_mul, one_mulVec]
-  simp only [pairOfPantsProduct_apply, hr, ← add_mulVec, ← ZMod.natCast_eq_zero_iff_even]
-  refine ⟨fun h0 x y z h ↦ ?_, fun h0 a b ↦ congrArg (· *ᵥ _) (Matrix.ext fun z ⟨x, y⟩ ↦ ?_)⟩
-  · have hxy := congrFun (h0 (Pi.single x 1) (Pi.single y 1)) z
-    simp only [Pi.single_mul_single_prod, mul_one, mulVec_single_one, col_apply] at hxy
-    rw [← key h, Matrix.add_apply, hxy, CharTwo.add_self_eq_zero]
+  simp only [pairOfPantsProduct_apply, ← mul_kronecker_one_add_one_kronecker_mulVec_mul,
+    mulVec_mulVec, ← add_mulVec, ← ZMod.natCast_eq_zero_iff_even]
+  rw [forall_mulVec_mul_eq_iff_eq]
+  refine ⟨fun h0 x y z h ↦ ?_, fun h0 ↦ Matrix.ext fun z ⟨x, y⟩ ↦ ?_⟩
+  · rw [← key h, h0, Matrix.add_apply, CharTwo.add_self_eq_zero]
   by_cases h : floerDegree (hHs zero) x + floerDegree (hHs one) y =
       floerDegree (hHs inf) z + Module.finrank ℂ F
   · rw [← CharTwo.add_eq_zero, ← Matrix.add_apply, key h, h0 x y z h]

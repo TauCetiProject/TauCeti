@@ -280,22 +280,6 @@ theorem onceBrokenCount_def {c : ω.periodicOrbitsIn (H zero) B → ω.periodicO
         Nat.card (ω.ConnectingModuliSpace (H one) (Je one) B y' y)) :=
   (rfl)
 
-variable (ω K J Je) in
-/-- **The number of once-broken pairs of pants** in `B` with inputs `x` and `y` and output `z`. A
-once-broken pair of pants consists of a Floer pair of pants and a connecting trajectory modulo
-translation, at one of the three ends, between different orbits. The numbers are those of
-`TauCeti.SymplecticForm.pairOfPantsCount` and `Nat.card`; see
-`TauCeti.SymplecticForm.onceBrokenCount` for the terms. -/
-def brokenPairOfPantsCount : ω.periodicOrbitsIn (H zero) B → ω.periodicOrbitsIn (H one) B →
-    ω.periodicOrbitsIn (H inf) B → ℕ :=
-  ω.onceBrokenCount Je (ω.pairOfPantsCount K J)
-
-/-- The number of once-broken pairs of pants is the once-broken count of the numbers of pairs of
-pants. -/
-theorem brokenPairOfPantsCount_def :
-    ω.brokenPairOfPantsCount K J Je x y z = ω.onceBrokenCount Je (ω.pairOfPantsCount K J) x y z :=
-  (rfl)
-
 /-- **The boundary of a matrix of counts is a once-broken count.** Let `N` be a matrix whose entry
 at `(z, (x, y))` is the number `c x y z` modulo two if `deg x + deg y = deg z + m`, and zero
 otherwise, and let `M_q` be the matrix of the Floer differential of `(H_q, J_q)`. Suppose that
@@ -655,12 +639,8 @@ theorem finite_image_domRestrict_floerPairsOfPantsWithEnds
 
 omit hreg in
 include hregC in
-/-- **The degree increases along the connecting trajectories at each end.** Under the assumptions of
-`TauCeti.SymplecticForm.isFredholm_and_index_eq_of_mem_floerPairsOfPantsWithEnds` on the data on the
-pair of pants, if the linearized operators of the nonstationary connecting trajectories in `B` at
-the ends are surjective, then a nonzero number of connecting trajectories modulo translation from
-`x` to a different orbit `y` gives `deg x + 1 ≤ deg y`. -/
-theorem floerDegree_add_one_le_of_card_connectingModuliSpace_ne_zero {r : Puncture}
+/-- The degree increases along the connecting trajectories at each end. -/
+private theorem floerDegree_add_one_le_of_card_ne_zero {r : Puncture}
     {x y : ω.periodicOrbitsIn (H r) B} (hxy : x ≠ y)
     (h : Nat.card (ω.ConnectingModuliSpace (H r) (Je r) B x y) ≠ 0) :
     floerDegree (hHs r) x + 1 ≤ floerDegree (hHs r) y := by
@@ -699,7 +679,8 @@ that the data are regular: the linearized operator of every finite-energy Floer 
 `(H_q, J_q)`, at every end `q` (`hregC`). Let `M_q` be the matrix of the Floer differential of
 `(H_q, J_q)` and `N` that of the pair-of-pants product. If `deg x + deg y = deg z + dim_ℂ F + 1`,
 the entry at `(z, (x, y))` of `M_∞ N + N (M_0 ⊗ 1 + 1 ⊗ M_1)` is the number modulo two of
-once-broken pairs of pants in `B` with inputs `x` and `y` and output `z`. -/
+once-broken pairs of pants in `B` with inputs `x` and `y` and output `z`
+(`TauCeti.SymplecticForm.onceBrokenCount`). -/
 theorem floerMatrix_mul_pairOfPantsMatrix_add_apply
     {x : ω.periodicOrbitsIn (H zero) B} {y : ω.periodicOrbitsIn (H one) B}
     {z : ω.periodicOrbitsIn (H inf) B}
@@ -708,12 +689,11 @@ theorem floerMatrix_mul_pairOfPantsMatrix_add_apply
     (ω.floerMatrix (Je inf) B (hHs inf) * ω.pairOfPantsMatrix K J hHs +
       ω.pairOfPantsMatrix K J hHs * (ω.floerMatrix (Je zero) B (hHs zero) ⊗ₖ 1 +
         1 ⊗ₖ ω.floerMatrix (Je one) B (hHs one)) : Matrix _ _ (ZMod 2)) z (x, y) =
-      (ω.brokenPairOfPantsCount K J Je x y z : ZMod 2) := by
+      (ω.onceBrokenCount Je (ω.pairOfPantsCount K J) x y z : ZMod 2) := by
   have hn : Module.finrank ℝ F / 2 = Module.finrank ℂ F := by
     rw [finrank_real_of_complex, Nat.mul_div_cancel_left _ two_pos]
-  rw [brokenPairOfPantsCount_def]
   exact floerMatrix_mul_add_apply_eq_onceBrokenCount (hH := hHs) (m := Module.finrank ℂ F)
-    (fun _ _ _ ↦ floerDegree_add_one_le_of_card_connectingModuliSpace_ne_zero hω hKH hH hB hJeq hL
+    (fun _ _ _ ↦ floerDegree_add_one_le_of_card_ne_zero hω hKH hH hB hJeq hL
       hnd hKs hKt hJ hJc hregC)
     (fun _ _ _ ↦ floerDegree_add_finrank_le_of_pairOfPantsCount_ne_zero hω hKH hH hB hJeq hL hnd
       hKs hKt hJ hJc hreg)
@@ -734,7 +714,7 @@ theorem forall_floerMatrix_mulVec_pairOfPantsProduct_eq_iff :
       ∀ (x : ω.periodicOrbitsIn (H zero) B) (y : ω.periodicOrbitsIn (H one) B)
         (z : ω.periodicOrbitsIn (H inf) B), floerDegree (hHs zero) x + floerDegree (hHs one) y =
           floerDegree (hHs inf) z + Module.finrank ℂ F + 1 →
-          Even (ω.brokenPairOfPantsCount K J Je x y z) := by
+          Even (ω.onceBrokenCount Je (ω.pairOfPantsCount K J) x y z) := by
   have hn : Module.finrank ℝ F / 2 = Module.finrank ℂ F := by
     rw [finrank_real_of_complex, Nat.mul_div_cancel_left _ two_pos]
   have key {x y z} := floerMatrix_mul_pairOfPantsMatrix_add_apply (hHs := hHs) (x := x) (y := y)
