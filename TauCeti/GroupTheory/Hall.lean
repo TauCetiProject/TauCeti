@@ -25,6 +25,11 @@ steps of the induction. Across a surjection with a `π`-kernel the full preimage
 With a `πᶜ`-kernel, Schur–Zassenhaus gives a complement to the kernel in the preimage.
 Both constructions lift a prescribed Hall subgroup of the quotient.
 
+For a normal subgroup `N` whose index has no prime divisor in `π`, the `π`-core of `N` is a Hall
+`π`-subgroup of `N` iff the `π`-core of `G` is one of `G` (`TauCeti.isHallFor_piCore_iff`). For
+`π = {p}ᶜ` this says that `G` has a normal `p`-complement iff a normal subgroup of `p`-power index
+has one.
+
 ## References
 
 * D. J. S. Robinson, *A Course in the Theory of Groups*, 2nd ed., §9.1.
@@ -168,6 +173,15 @@ theorem isHallFor_map_subtype_iff {L : Subgroup H} :
       fun p hp hd ↦ hi p hp (dvd_mul_of_dvd_right hd _)⟩
   · rintro ⟨⟨hc, hi⟩, hH⟩
     exact ⟨hc, fun p hp hd ↦ (hp.dvd_mul.mp hd).elim (hi p hp) (hH p hp)⟩
+
+/-- For a normal subgroup `N` of a finite group whose index has no prime divisor in `π`, the
+`π`-core of `N` is a Hall `π`-subgroup of `N` iff the `π`-core of `G` is a Hall `π`-subgroup
+of `G`. By `TauCeti.IsHallFor.isComplement'_iff`, for `π = {p}ᶜ` both sides say that the
+`p'`-core is a normal complement of a Sylow `p`-subgroup. -/
+theorem isHallFor_piCore_iff [Finite G] (N : Subgroup G) [N.Normal]
+    (hN : ∀ p, p.Prime → p ∣ N.index → p ∉ π) :
+    IsHallFor π (piCore π N) ↔ IsHallFor π (piCore π G) := by
+  rw [← map_subtype_piCore_eq_piCore N hN, isHallFor_map_subtype_iff, and_iff_left hN]
 
 /-- Across a surjection with `πᶜ`-kernel, every Hall `π`-subgroup lifts
 to a Hall `π`-subgroup mapping onto it. -/

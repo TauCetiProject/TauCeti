@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
+public import TauCeti.CategoryTheory.ObjectProperty.FactorsThrough
 
 /-!
 # Classes of objects that absorb tensor factors
@@ -27,6 +28,12 @@ in `P₁` and `X₂` in `P₂`, is the smallest class `Q` closed under isomorphi
 * `CategoryTheory.ObjectProperty.prop_tensor_right`: absorption on the right in a braided category;
 * `CategoryTheory.ObjectProperty.eq_top_iff_prop_unit`: the criterion for the whole category;
 * `CategoryTheory.ObjectProperty.prop_tensorPow`: closure under nonzero tensor powers;
+* `CategoryTheory.ObjectProperty.prop_tensorPow_iff_of_prop_tensor_tensor` and
+  `CategoryTheory.ObjectProperty.prop_iff_exists_prop_tensorPow`: detection of an object by its
+  tensor powers;
+* `CategoryTheory.ObjectProperty.FactorsThrough.whiskerLeft_tensorHom_left` and
+  `CategoryTheory.ObjectProperty.FactorsThrough.whiskerLeft_tensorHom_right`: in a braided category,
+  the morphisms that act on an object as a morphism factoring through `P` absorb tensor factors;
 * `CategoryTheory.ObjectProperty.tensorLE_swap`: `TensorLE` is symmetric in a braided category;
 * `CategoryTheory.ObjectProperty.isZero_tensorObj_of_rightOrthogonal`: in a braided category, if `P`
   and its right orthogonal are tensor ideals, then `E ⊗ F = 0` for `E` in `P` and `F` in the right
@@ -65,6 +72,33 @@ lemma prop_tensorPow (P : ObjectProperty C) [P.IsClosedUnderIsomorphisms]
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   exact P.prop_of_iso (tensorPowSuccIso X n) (prop_tensor_of_tensorLE_top _ hX)
 
+/-- Let `P` be closed under isomorphisms and arbitrary left tensoring, and suppose that `P` contains
+`X ⊗ Z` as soon as it contains `(X ⊗ Z) ⊗ Z`. For `n ≠ 0`, `P` contains the `n`-th tensor power of
+`Z` exactly when it contains `Z`. -/
+lemma prop_tensorPow_iff_of_prop_tensor_tensor (P : ObjectProperty C) [P.IsClosedUnderIsomorphisms]
+    [TensorLE (⊤ : ObjectProperty C) P P] {Z : C} (h : ∀ X, P ((X ⊗ Z) ⊗ Z) → P (X ⊗ Z)) {n : ℕ}
+    (hn : n ≠ 0) : P (tensorPow Z n) ↔ P Z := by
+  refine ⟨fun hP ↦ ?_, fun hZ ↦ P.prop_tensorPow hZ hn⟩
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  clear hn
+  induction n with
+  | zero => exact P.prop_of_iso (ρ_ Z) hP
+  | succ n ih =>
+    let e := tensorPowSuccIso Z n
+    exact ih (P.prop_of_iso e (h _ (P.prop_of_iso
+      (whiskerRightIso e Z ≪≫ tensorPowSuccIso Z (n + 1)).symm hP)))
+
+/-- Let `P` be closed under isomorphisms and arbitrary left tensoring, and suppose that `P` contains
+`X ⊗ Z` as soon as it contains `(X ⊗ Z) ⊗ Z`. Then `P` contains `Z` exactly when it contains a
+tensor power of `Z`. -/
+lemma prop_iff_exists_prop_tensorPow (P : ObjectProperty C) [P.IsClosedUnderIsomorphisms]
+    [TensorLE (⊤ : ObjectProperty C) P P] {Z : C} (h : ∀ X, P ((X ⊗ Z) ⊗ Z) → P (X ⊗ Z)) :
+    P Z ↔ ∃ n : ℕ, P (tensorPow Z n) := by
+  refine ⟨fun hZ ↦ ⟨1, P.prop_tensorPow hZ one_ne_zero⟩, fun ⟨n, hn⟩ ↦ ?_⟩
+  obtain rfl | hn₀ := eq_or_ne n 0
+  · exact (P.eq_top_of_prop_unit hn).ge Z trivial
+  · exact (P.prop_tensorPow_iff_of_prop_tensor_tensor h hn₀).1 hn
+
 /-- If left tensoring by objects of `P` carries `Q₁ i` into `Q₂ i` for each `i`, then it carries the
 intersection of the classes `Q₁ i` into that of the classes `Q₂ i`. -/
 instance tensorLE_iInf {ι : Sort*} (P : ObjectProperty C) (Q₁ Q₂ : ι → ObjectProperty C)
@@ -94,6 +128,38 @@ lemma isZero_tensorObj_of_rightOrthogonal [BraidedCategory C] [Limits.HasZeroMor
   have hEF : P.rightOrthogonal (E ⊗ F) := prop_tensor_of_tensorLE_top E hF
   have h : (β_ F E).hom = 0 := hEF _ (prop_tensor_of_tensorLE_top F hE)
   rw [Limits.IsZero.iff_id_eq_zero, ← (β_ F E).inv_hom_id, h, Limits.comp_zero]
+
+namespace FactorsThrough
+
+variable {P : ObjectProperty C} {X A A' B B' : C} {a : A ⟶ A'} {b : B ⟶ B'}
+
+/-- If `a` acts on `X` as a morphism that factors through `P`, then so does `i ≫ a ≫ j`. -/
+lemma whiskerLeft_comp_comp (ha : P.FactorsThrough (X ◁ a)) (i : B ⟶ A) (j : A' ⟶ B') :
+    P.FactorsThrough (X ◁ (i ≫ a ≫ j)) := by
+  rw [MonoidalCategory.whiskerLeft_comp, MonoidalCategory.whiskerLeft_comp]
+  exact (ha.comp_right _).comp_left _
+
+variable [BraidedCategory C] [P.IsClosedUnderIsomorphisms] [TensorLE (⊤ : ObjectProperty C) P P]
+
+/-- In a braided category, let `P` be closed under isomorphisms and arbitrary left tensoring. If `a`
+acts on `X` as a morphism that factors through `P`, then so does `a ⊗ b`. -/
+lemma whiskerLeft_tensorHom_left (ha : P.FactorsThrough (X ◁ a)) (b : B ⟶ B') :
+    P.FactorsThrough (X ◁ (a ⊗ₘ b)) := by
+  obtain ⟨K, hK, i, p, h⟩ := (P.factorsThrough_iff _).1 ha
+  have : X ◁ (a ⊗ₘ b) =
+      ((α_ X A B).inv ≫ i ▷ B) ≫ p ▷ B ≫ (α_ X A' B).hom ≫ X ◁ A' ◁ b := by
+    simp [MonoidalCategory.tensorHom_def, ← comp_whiskerRight_assoc, ← h]
+  exact this ▸ factorsThrough_comp P (prop_tensor_right hK B) _ _
+
+/-- In a braided category, let `P` be closed under isomorphisms and arbitrary left tensoring. If `b`
+acts on `X` as a morphism that factors through `P`, then so does `a ⊗ b`. -/
+lemma whiskerLeft_tensorHom_right (hb : P.FactorsThrough (X ◁ b)) (a : A ⟶ A') :
+    P.FactorsThrough (X ◁ (a ⊗ₘ b)) := by
+  have : a ⊗ₘ b = (β_ A B).hom ≫ (b ⊗ₘ a) ≫ (β_ A' B').inv := by
+    rw [← BraidedCategory.braiding_naturality_assoc, Iso.hom_inv_id, Category.comp_id]
+  exact this ▸ (hb.whiskerLeft_tensorHom_left a).whiskerLeft_comp_comp _ _
+
+end FactorsThrough
 
 section TensorProduct
 

@@ -53,6 +53,7 @@ that it is fully faithful on complete Hausdorff sheafy Huber pairs
 
 ## Main results
 
+* `TauCeti.AdicSpace.ofPair_comp_right_inj` gives cancellation for injective ring maps.
 * `TauCeti.AdicSpace.exists_restrict_iso_ofPair`: a complete affinoid open of an adic space is an
   `ofPair` chart on its image.
 * `TauCeti.AdicSpace.IsLocallyStablySheafy.exists_ofPair_isOpenImmersion`: every neighbourhood of a
@@ -73,7 +74,7 @@ that it is fully faithful on complete Hausdorff sheafy Huber pairs
 
 * R. Huber, *A generalization of formal schemes and rigid analytic varieties*, Math. Z. 217
   (1994), §2, Proposition 2.1(i).
-* [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), §8.1–§8.2, Theorem 8.12 and
+* [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), §8.1–§8.2, Proposition 8.19 and
   Definition 8.22.
 -/
 
@@ -771,6 +772,21 @@ theorem ofPairHomEquiv_comp {S : Pair A} {T : Pair B} {U : Pair C}
   refine (ofPairHomEquiv hS hU).symm.injective ?_
   rw [Equiv.symm_apply_apply, ofPairHomEquiv_symm_apply, comapOfPair_comp hS hT hU,
     comapOfPair_ofPairHomEquiv, comapOfPair_ofPairHomEquiv]
+
+/-- A morphism of complete affinoids whose ring map is injective detects equality of
+morphisms to a complete affinoid. -/
+theorem ofPair_comp_right_inj {S : Pair A} {T : Pair B} {U : Pair C}
+    {hS : IsSheafyForEveryPresentation S.plus}
+    {hT : IsSheafyForEveryPresentation T.plus}
+    {hU : IsSheafyForEveryPresentation U.plus}
+    (v : ofPair U hU ⟶ ofPair T hT) (hv : Function.Injective (ofPairHomEquiv hT hU v).toRingHom)
+    {f g : ofPair T hT ⟶ ofPair S hS} : v ≫ f = v ≫ g ↔ f = g := by
+  refine ⟨fun h ↦ ?_, congrArg (v ≫ ·)⟩
+  apply (ofPairHomEquiv _ _).injective
+  apply Pair.Hom.ext
+  apply (RingHom.cancel_left hv).mp
+  simpa only [ofPairHomEquiv_comp, Pair.Hom.toRingHom_comp] using
+    congrArg (fun m ↦ (ofPairHomEquiv hS hU m).toRingHom) h
 
 end OfPairComplete
 

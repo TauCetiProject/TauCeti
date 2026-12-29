@@ -46,6 +46,11 @@ greatest index where they differ the column margin is larger.
   `TauCeti.degree_weightArray`: the margins and the total sum. For a filtration that need not start
   at `0` or end at `V`, `TauCeti.mapDomain_snd_weightArray_apply_le` bounds the column margin by the
   weight multiplicities of `φ`.
+* `TauCeti.IsMixed.mapDomain_fst_weightArray_biSup_weightPart_apply`,
+  `TauCeti.IsMixed.mapDomain_snd_weightArray_biSup_weightPart_apply`,
+  `TauCeti.IsMixed.degree_weightArray_biSup_weightPart`: the margins and the total sum for the
+  filtration by the weights of a mixed endomorphism `ψ`. The row margin gives the weight
+  multiplicities of `ψ`.
 * `TauCeti.weightArray_conj`: invariance under linear equivalences.
 * `TauCeti.weightArray_add_eq_sub`: under purity, the rows are symmetric about the diagonal.
 * `TauCeti.support_weightArray_subset_diagonal_iff`: under purity, the array is supported on the
@@ -152,6 +157,40 @@ theorem weightArray_conj {W : Type*} [AddCommGroup W] [Module K W] [FiniteDimens
     weightMultiset_conj]
 
 end Margins
+
+/-! ### The filtration by the weights of a mixed endomorphism -/
+
+section WeightPart
+
+variable {q' : ℝ} {ψ : End K V} (h : IsMixed q' ψ)
+  (hFil : Monotone fun i : ℤ ↦ ⨆ n ≤ i, weightPart q' n ψ)
+  (hφ : ∀ i : ℤ, ⨆ n ≤ i, weightPart q' n ψ ≤ (⨆ n ≤ i, weightPart q' n ψ).comap φ)
+include h
+
+/-- If `V` is filtered by the weights of a mixed endomorphism `ψ`, the row margin at `i` of the
+weight array of `φ` is the multiplicity of the weight `i` of `ψ`. The numbers `q'` and `q` that the
+weights of `ψ` and of `φ` refer to may differ. -/
+theorem IsMixed.mapDomain_fst_weightArray_biSup_weightPart_apply (i : ℤ) :
+    (weightArray q hFil hφ).mapDomain Prod.fst i = (weightMultiset q' ψ).count i := by
+  rw [mapDomain_fst_weightArray_apply, h.finrank_gradedPiece_biSup_weightPart]
+
+/-- If `V` is filtered by the weights of a mixed endomorphism, the column margin at `k` of the
+weight array of `φ` is the multiplicity of `k` in the weight multiset of `φ`. -/
+theorem IsMixed.mapDomain_snd_weightArray_biSup_weightPart_apply (k : ℤ) :
+    (weightArray q hFil hφ).mapDomain Prod.snd k = (weightMultiset q φ).count k := by
+  obtain ⟨a, ha⟩ := (eventually_biSup_weightPart_eq_bot (q := q') (φ := ψ)).exists
+  obtain ⟨b, hb⟩ := h.eventually_biSup_weightPart_eq_top.exists
+  exact mapDomain_snd_weightArray_apply hFil hφ ha hb k
+
+/-- If `V` is filtered by the weights of a mixed endomorphism, the entries of the weight array add
+up to the dimension of `V`. -/
+theorem IsMixed.degree_weightArray_biSup_weightPart :
+    (weightArray q hFil hφ).degree = finrank K V := by
+  obtain ⟨a, ha⟩ := (eventually_biSup_weightPart_eq_bot (q := q') (φ := ψ)).exists
+  obtain ⟨b, hb⟩ := h.eventually_biSup_weightPart_eq_top.exists
+  exact degree_weightArray hFil hφ ha hb
+
+end WeightPart
 
 /-! ### Purity and Property A -/
 

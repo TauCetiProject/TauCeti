@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.SigmaCompact
+import TauCeti.Topology.Algebra.Group.Separation
 
 /-!
 # Basic facts about Lie groups
@@ -17,6 +19,8 @@ This file records lightweight consequences of the Lie-group regularity hierarchy
 
 ## Main results
 
+* `ModelWithCorners.t2Space_of_contMDiffMul`: a group modeled on a normed space with `C^n`
+  multiplication is Hausdorff, even without continuity of inversion.
 * `ModelWithCorners.t2Space_of_lieGroup`: a Lie group modeled on a normed space is Hausdorff.
 * `LieGroup.secondCountableTopology_of_preconnectedSpace`: a preconnected Lie group modeled on a
   locally compact second-countable space, for instance a finite-dimensional real one, is second
@@ -34,6 +38,16 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
+
+variable (I) in
+/-- The chart at the identity and continuous multiplication suffice for separation.
+No regularity of inversion is required. -/
+theorem ModelWithCorners.t2Space_of_contMDiffMul (n : ℕ∞ω) [ContMDiffMul I n G] :
+    T2Space G := by
+  have : T2Space H := I.isClosedEmbedding.toIsEmbedding.t2Space
+  have : ContinuousMul G := continuousMul_of_contMDiffMul I n
+  obtain ⟨U, h, hU⟩ := ChartedSpace.exists_opens_mem_t2Space H (1 : G)
+  exact SeparatelyContinuousMul.t2Space_of_mem_nhds (U.isOpen.mem_nhds h)
 
 variable (I) in
 /-- A Lie group modeled on a normed space is Hausdorff. -/

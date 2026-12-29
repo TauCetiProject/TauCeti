@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Bas
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Barnes.Analyticity
 import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Complex.RealIdentity
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Order
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
@@ -123,8 +124,7 @@ private theorem eulerIntegral_mul_Gamma_eq_mellinBarnesIntegral {a b c z : ℂ}
   refine AnalyticOnNhd.eqOn_forall_ne_neg_natCast_of_re_pos ?_ ?_ (fun hw => hstep1 hw) ha
   · exact fun w hw => ((analyticAt_Gamma hw).mul analyticAt_const).mul
       ((analyticOnNhd_eulerIntegral hb hbc (w, z)
-        (by simpa [sub_eq_add_neg] using
-          TauCeti.ofReal_add_mem_slitPlane hz zero_le_one)).comp_of_eq
+        (one_sub_mem_slitPlane_of_neg_mem_slitPlane hz)).comp_of_eq
         ((by fun_prop : Differentiable ℂ fun x : ℂ => (x, z)).analyticAt w) rfl)
   · exact fun w hw => analyticAt_id.mellinBarnesIntegral analyticAt_const analyticAt_const
       analyticAt_const hw hb_ne hz

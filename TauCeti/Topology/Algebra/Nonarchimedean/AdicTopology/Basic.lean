@@ -225,6 +225,20 @@ theorem isAdic_iff_isOpen_and_exists_pow_le {J : Ideal R} (hI : IsAdic I) :
       rw [pow_mul]
       exact Ideal.pow_right_mono hk n
 
+/-- If the extension to the target ring of one ideal of definition defines the target topology,
+the extension to the target ring of every ideal of definition does. The two source ideals
+contain powers of each other. -/
+theorem map_of_isAdic_map {S : Type*} [CommRing S] [TopologicalSpace S] {J : Ideal R}
+    (hI : IsAdic I) (hJ : IsAdic J) {g : R →+* S} (hg : IsAdic (J.map g)) :
+    IsAdic (I.map g) := by
+  have : IsTopologicalRing S := hg ▸ (J.map g).nonarchimedean.toIsTopologicalRing
+  obtain ⟨-, m, hm⟩ := hI.isAdic_iff_isOpen_and_exists_pow_le.mp hJ
+  obtain ⟨-, n, hn⟩ := hJ.isAdic_iff_isOpen_and_exists_pow_le.mp hI
+  refine hg.isAdic_iff_isOpen_and_exists_pow_le.mpr
+    ⟨Ideal.isOpen_of_isOpen_subideal ?_ (hg.isOpen_pow m), n, ?_⟩
+  · exact (Ideal.map_pow _ _ m).symm.trans_le (Ideal.map_mono hm)
+  · exact (Ideal.map_pow _ _ n).symm.trans_le (Ideal.map_mono hn)
+
 /-- Some positive power of an ideal of definition lies in any open ideal. -/
 theorem exists_pow_succ_le {J : Ideal R} (hI : IsAdic I) (hJ : IsOpen (J : Set R)) :
     ∃ n : ℕ, I ^ (n + 1) ≤ J := by

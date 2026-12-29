@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Control.Reachable
+public import TauCeti.LinearAlgebra.Matrix.Control.Observability
 public import TauCeti.LinearAlgebra.Matrix.Hankel.Block
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Block Hankel matrices of Markov sequences
@@ -31,6 +32,8 @@ has rank larger than the dimension of the state space.
   `Matrix.transpose_extendedCtrbMatrix_mul_mul_extendedCtrbMatrix` (`j = 1`).
 * `Matrix.rank_blockHankelMatrix_le_card`: the block Hankel matrices of a Markov sequence have
   rank at most the dimension of the state space.
+* `Matrix.isControllable_and_isObservable_of_rank_blockHankelMatrix`: equality at any pair
+  of horizons implies controllability and observability over a field.
 
 ## References
 
@@ -87,5 +90,25 @@ theorem rank_blockHankelMatrix_le_card [Finite m] [StrongRankCondition R]
   exact (rank_mul_le_left _ _).trans (rank_le_card_width _)
 
 end CommSemiring
+
+/-- If even one block Hankel matrix has rank equal to the state dimension, then the
+realization is controllable and observable. Neither a lower bound on the block horizons
+nor finiteness of the output index type is needed. -/
+theorem isControllable_and_isObservable_of_rank_blockHankelMatrix {K : Type*} [Field K]
+    [Fintype m] {s t : ℕ} {A : Matrix n n K} {B : Matrix n m K} {C : Matrix p n K}
+    (h : (TauCeti.blockHankelMatrix (fun k => C * A ^ k * B) s t).rank = Fintype.card n) :
+    IsControllable A B ∧ IsObservable A C := by
+  rw [← transpose_extendedCtrbMatrix_mul_extendedCtrbMatrix] at h
+  refine ⟨isControllable_of_rank_extendedCtrbMatrix (t := t) ?_, ?_⟩
+  · exact h.symm.le.trans (rank_mul_le_right _ _)
+  have hO := rank_left_factor_eq h (L := (extendedCtrbMatrix Aᵀ Cᵀ s)ᵀ)
+    (C := extendedCtrbMatrix A B t) rfl
+  rw [isObservable_iff_free_outputs_eq_zero]
+  intro x hx
+  apply (rank_eq_card_iff_mulVec_injective _).mp hO
+  rw [mulVec_zero]
+  funext ⟨k, i⟩
+  rw [transpose_extendedCtrbMatrix_mulVec, hx]
+  rfl
 
 end Matrix
