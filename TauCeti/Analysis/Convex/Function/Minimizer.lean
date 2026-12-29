@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Topology.Semicontinuity.Defs
 
-import Mathlib.Analysis.Normed.Affine.AddTorsor
 import Mathlib.Topology.Semicontinuity.Basic
 
 import TauCeti.Analysis.Convex.Function.LowerBound
@@ -23,9 +22,9 @@ import TauCeti.Topology.Semicontinuity.Sequences
 
 A lower semicontinuous strongly convex function with positive modulus attains its
 minimum uniquely on a nonempty complete set. When the set is a sublevel set
-`{y | f y ≤ a}`, this minimizer is the unique global minimizer. A sublevel set on which `f` is
-strongly convex with positive modulus and lower semicontinuous is bounded
-(`StrongConvexOn.isBounded_sublevel`), in any real normed space.
+`{y | f y ≤ a}`, this minimizer is the unique global minimizer. If a strongly convex function
+with positive modulus is bounded below on its domain, its sublevel sets within that domain
+are bounded (`StrongConvexOn.isBounded_sublevel`).
 
 At a minimizer `z` on `s`, a uniformly convex function whose modulus is positive at every
 positive radius grows away from `z` (`UniformConvexOn.div_four_le_max_sub`), so every sequence in
@@ -143,48 +142,16 @@ theorem StrongConvexOn.existsUnique_isMinOn_univ [CompleteSpace E] {a : ℝ}
   exact ⟨x, hglob, fun x' hx' ↦
     huniq x' ⟨(hx' (mem_univ x)).trans hx, hx'.of_subset (subset_univ _)⟩⟩
 
-/-- **A strongly convex sublevel set is bounded.** If `f` is `μ`-strongly convex with `μ > 0` on
-the sublevel set `{y | f y ≤ a}` and lower semicontinuous on it, then this set is bounded. -/
-theorem StrongConvexOn.isBounded_sublevel {a : ℝ} (hf : StrongConvexOn {y | f y ≤ a} μ f)
-    (hμ : 0 < μ) (hlsc : LowerSemicontinuousOn f {y | f y ≤ a}) :
-    Bornology.IsBounded {y | f y ≤ a} := by
-  rcases eq_empty_or_nonempty {y | f y ≤ a} with h | ⟨x, hx⟩
-  · rw [h]
-    exact Bornology.isBounded_empty
-  -- Near `x`, `f > f x - 1` on the sublevel set.
-  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhdsWithin_iff.1 (hlsc x hx (f x - 1) (by linarith))
-  refine (Metric.isBounded_closedBall (x := x)
-    (r := δ + 16 / (μ * δ) + √(8 * (a - f x) / μ))).subset fun y hy ↦ ?_
-  rw [Metric.mem_closedBall, dist_comm]
-  by_contra! hlt
-  set r := dist x y
-  have hs : 0 ≤ √(8 * (a - f x) / μ) := Real.sqrt_nonneg _
-  have h16 : 0 < 16 / (μ * δ) := by positivity
-  have hr : 0 < r := by linarith
-  -- The point `z` at distance `δ / 2` from `x` towards `y` lies in the sublevel set near `x`.
-  set t := δ / (2 * r) with ht_def
-  have htr : t * r = δ / 2 := by
-    rw [ht_def]
-    field_simp
-  have ht : t ≤ 1 / 2 := by rw [div_le_iff₀ (by positivity)]; linarith
-  have ht0 : 0 ≤ t := by positivity
-  have hmem : t ∈ Icc (0 : ℝ) 1 := ⟨ht0, by linarith⟩
-  have hz : f x - 1 < f (AffineMap.lineMap x y t) := hball ⟨by
-    rw [Metric.mem_ball, dist_lineMap_left, Real.norm_of_nonneg ht0, htr]; linarith,
-    hf.1.lineMap_mem hx hy hmem⟩
-  have hseg := hf.map_lineMap_le hx hy hmem
-  rw [← dist_eq_norm] at hseg
-  -- Comparing the two bounds on `f z` gives `δ μ r² / 8 < δ (a - f x) / 2 + r`.
-  have hkey : t * (μ / 4 * r ^ 2) < t * (a - f x) + 1 := by
-    nlinarith [show f y ≤ a from hy,
-      mul_nonneg (mul_nonneg ht0 (sub_nonneg.2 ht)) (mul_nonneg hμ.le (sq_nonneg r))]
-  have hkey' : δ / 2 * (μ / 4 * r ^ 2) < δ / 2 * (a - f x) + r := by
-    rw [← htr]
-    nlinarith [mul_lt_mul_of_pos_right hkey hr]
-  -- Since `16 < μ δ r`, this forces `μ r² < 8 (a - f x)`, against `√(8 (a - f x) / μ) < r`.
-  have hδr : 16 < r * (μ * δ) := (div_lt_iff₀ (by positivity)).1 (by linarith)
-  have hr2 : δ * (μ * r ^ 2) < δ * (8 * (a - f x)) := by
-    nlinarith [mul_lt_mul_of_pos_right hδr hr]
-  have hsq := (Real.sqrt_lt' hr).1 (by linarith : √(8 * (a - f x) / μ) < r)
-  rw [div_lt_iff₀ hμ] at hsq
-  nlinarith [lt_of_mul_lt_mul_left hr2 hδ.le]
+/-- A bounded-below strongly convex function with positive modulus on `s` has bounded
+sublevel sets within `s`. -/
+theorem StrongConvexOn.isBounded_sublevel (hf : StrongConvexOn s μ f) (hμ : 0 < μ)
+    (hb : BddBelow (f '' s)) (a : ℝ) : Bornology.IsBounded {y ∈ s | f y ≤ a} := by
+  obtain ⟨b, hb⟩ := hb
+  refine Metric.isBounded_iff.2 ⟨√(8 * (a - b) / μ), ?_⟩
+  rintro x ⟨hx, hfx⟩ y ⟨hy, hfy⟩
+  have hmid := hf.1.lineMap_mem hx hy (show (1 / 2 : ℝ) ∈ Icc 0 1 by norm_num)
+  have hgap := UniformConvexOn.div_four_le_sub hf (hb (mem_image_of_mem f hmid)) hx hy
+  rw [dist_eq_norm]
+  apply Real.le_sqrt_of_sq_le
+  rw [le_div_iff₀ hμ]
+  linarith

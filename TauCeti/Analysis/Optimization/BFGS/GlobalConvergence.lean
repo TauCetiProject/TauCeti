@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Optimization.BFGS
+public import TauCeti.Analysis.Optimization.BFGS.Basic
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Convex.Function.Minimizer
 import TauCeti.Analysis.Convex.Hessian
 
@@ -14,12 +15,12 @@ import TauCeti.Analysis.Convex.Hessian
 
 Under the lower half of Nocedal–Wright's Assumption 6.1, a convex initial sublevel set on which
 the Hessian of a `C²` function `f` is bounded below by `m > 0`, the function is `m`-strongly
-convex there. So the curvature ratios `⟪s, y⟫ / ‖s‖²` of a BFGS run stay above `m`, the sublevel
-set is compact (which makes `∇ f` Lipschitz on it), and `f` has a global minimizer `x⋆`. Main's
-liminf theorem `TauCeti.IsBFGSRun.frequently_norm_gradient_lt` then gives
-`liminf ‖∇ f (x k)‖ = 0`; the Polyak–Łojasiewicz inequality `2 m (f x - f x⋆) ≤ ‖∇ f x‖²` on the
-sublevel set turns this into `f (x k) → f x⋆`, and strong convexity gives `x k → x⋆`. No upper
-bound on the Hessian is needed.
+convex there. The steps satisfy `m ‖s‖² ≤ ⟪s, y⟫`, the sublevel set is compact (which makes
+`∇ f` Lipschitz on it), and `f` has a global minimizer `x⋆`. The liminf theorem
+`TauCeti.IsBFGSRun.frequently_norm_gradient_lt` then gives `liminf ‖∇ f (x k)‖ = 0`.
+Together with monotonicity of the objective values, the Polyak–Łojasiewicz inequality
+`2 m (f x - f x⋆) ≤ ‖∇ f x‖²` gives `f (x k) → f x⋆`, and strong convexity gives `x k → x⋆`.
+No upper bound on the Hessian is needed.
 
 ## Main statements
 
@@ -65,7 +66,7 @@ theorem tendsto_isMin (hrun : IsBFGSRun f c₁ c₂ x B α) (hc₁ : 0 < c₁) (
     (fun y _ ↦ hdf y) (fun y _ ↦ (hdg y).hasFDerivAt) hH
   obtain ⟨xs, hxs, -⟩ :=
     hsc.existsUnique_isMinOn_univ hm hf.continuous.lowerSemicontinuous ⟨x 0, le_rfl⟩
-  have hmin (y : _) : f xs ≤ f y := isMinOn_iff.1 hxs y (Set.mem_univ y)
+  have hmin := isMinOn_univ_iff.mp hxs
   have hminS : IsMinOn f S xs := hxs.of_subset (Set.subset_univ S)
   have hxsS : xs ∈ S := hmin (x 0)
   -- Sufficient decrease keeps the run in `S`, along which `f` decreases.
@@ -78,28 +79,23 @@ theorem tendsto_isMin (hrun : IsBFGSRun f c₁ c₂ x B α) (hc₁ : 0 < c₁) (
   -- `S` is compact, so `∇ f` is Lipschitz on it.
   have hcpt : IsCompact S := Metric.isCompact_of_isClosed_isBounded
     (isClosed_le hf.continuous continuous_const)
-    (hsc.isBounded_sublevel hm hf.continuous.continuousOn.lowerSemicontinuousOn)
-  obtain ⟨C, hC⟩ :=
-    hcpt.exists_bound_of_continuousOn (hg.continuous_fderiv one_ne_zero).continuousOn
-  have hlip : LipschitzOnWith C.toNNReal (∇ f) S :=
-    hconv.lipschitzOnWith_of_nnNorm_fderiv_le (fun y _ ↦ hdg y) fun y hy ↦ by
-      rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal']
-      exact (hC y hy).trans (le_max_left _ _)
+    (by simpa only [S, Set.mem_ofPred_eq, and_self] using
+      hsc.isBounded_sublevel hm hminS.bddBelow (f (x 0)))
+  obtain ⟨C, hlip⟩ := hg.contDiffOn.exists_lipschitzOnWith one_ne_zero hconv hcpt
   have hmk (k : ℕ) :
       m * ‖x (k + 1) - x k‖ ^ 2 ≤ ⟪x (k + 1) - x k, ∇ f (x (k + 1)) - ∇ f (x k)⟫_ℝ := by
     rw [real_inner_comm]
     exact hsc.le_inner_gradient_sub_of_differentiableAt (hmem _) (hmem _) (hdf _) (hdf _)
-  -- By the Polyak–Łojasiewicz inequality on `S`, `f (x k) → f xs`, hence `x k → xs`.
+  -- Monotonicity and the Polyak–Łojasiewicz inequality give `f (x k) → f xs`, hence `x k → xs`.
   refine ⟨xs, hmin, hsc.tendsto_of_tendsto_comp hm hxsS hminS (.of_forall hmem) ?_⟩
   refine tendsto_order.2 ⟨fun a ha ↦ .of_forall fun k ↦ ha.trans_le (hmin _), fun a ha ↦ ?_⟩
   have hε : 0 < √(2 * m * (a - f xs)) := Real.sqrt_pos.2 (by nlinarith)
   obtain ⟨k, hk⟩ := (hrun.frequently_norm_gradient_lt hc₁ hc₂
-    ⟨f xs, by rintro _ ⟨y, -, rfl⟩; exact hmin y⟩ hlip hm hmk hε).exists
+    hminS.bddBelow hlip hm hmk hε).exists
   have hpl := hsc.mul_sub_le_norm_sq_of_hasFDerivWithinAt hm.le (hmem k) hxsS
     (hdf _).hasFDerivAt.hasFDerivWithinAt
   rw [← norm_gradient_eq_norm_fderiv] at hpl
-  have hsq := pow_lt_pow_left₀ hk (norm_nonneg _) two_ne_zero
-  rw [Real.sq_sqrt (by nlinarith)] at hsq
+  have hsq := (Real.lt_sqrt (norm_nonneg _)).mp hk
   have hk' : f (x k) < a := by nlinarith
   exact eventually_atTop.2 ⟨k, fun j hj ↦ (hanti hj).trans_lt hk'⟩
 
