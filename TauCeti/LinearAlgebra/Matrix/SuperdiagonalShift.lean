@@ -59,6 +59,13 @@ theorem superdiagonalShift_apply (n : ℕ) (i j : Fin n) :
     superdiagonalShift n i j = if (j : ℕ) = i + 1 then (1 : A) else 0 :=
   (rfl)
 
+/-- Maps that preserve `0` and `1` preserve the superdiagonal shift. -/
+@[simp]
+theorem superdiagonalShift_map {B : Type*} [Zero B] [One B] (f : A → B) (h₀ : f 0 = 0)
+    (h₁ : f 1 = 1) (n : ℕ) : (superdiagonalShift n).map f = superdiagonalShift n := by
+  ext i j
+  simp [superdiagonalShift_apply, apply_ite f, h₀, h₁]
+
 /-- The last row of the superdiagonal shift vanishes. -/
 @[simp]
 theorem superdiagonalShift_last_apply (d : ℕ) (j : Fin (d + 1)) :
