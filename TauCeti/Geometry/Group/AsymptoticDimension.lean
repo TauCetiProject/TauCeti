@@ -24,7 +24,8 @@ The comparisons between groups all come from one fact: for finite generating fam
 homomorphism with finite kernel is a coarse embedding of word metrics
 (`Group.Generators.isCoarseEmbedding_map`), and a coarse equivalence if its image has finite index
 (`Group.Generators.isCoarseEquivalence_map`). A finitely generated group of asymptotic dimension `0`
-is finite because, at scale `1`, the prefixes of a word join every element to the identity.
+is finite because any two points of a word metric are joined by steps of length at most `1`, so that
+asymptotic dimension `0` means that the word metric is bounded.
 
 ## Main definitions
 
@@ -43,6 +44,8 @@ is finite because, at scale `1`, the prefixes of a word join every element to th
 * `Group.asdim_eq_of_quasiIsometric`: groups with quasi-isometric word metrics have the same
   asymptotic dimension.
 * `Group.asdim_prod_le`: `Group.asdim (G × H) ≤ Group.asdim G + Group.asdim H`.
+* `Group.Generators.asdim_eq_zero_iff_boundedSpace`: a generating family, finite or not, has
+  asymptotic dimension `0` if and only if its word metric is bounded.
 * `Group.asdim_eq_zero_iff`: a finitely generated group has asymptotic dimension `0` if and only if
   it is finite.
 
@@ -119,35 +122,27 @@ of the two families. -/
 @[to_additive asdim_prod_le /-- The asymptotic dimension of the product family is at most the
 sum of the asymptotic dimensions of the two families. -/]
 theorem asdim_prod_le (Q : Generators H κ) : (P.prod Q).asdim ≤ P.asdim + Q.asdim :=
-  (P.isCoarseEmbedding_prod Q).asdim_le.trans Metric.asdim_prod_le
+  (P.isCoarseEquivalence_prod Q).asdim_eq.trans_le Metric.asdim_prod_le
 
 /-! ### Finite groups -/
 
+/-- The asymptotic dimension of a generating family, finite or not, vanishes if and only if its word
+metric is bounded. -/
+@[to_additive /-- The asymptotic dimension of an additive generating family, finite or not, vanishes
+if and only if its word metric is bounded. -/]
+theorem asdim_eq_zero_iff_boundedSpace : P.asdim = 0 ↔ BoundedSpace P.WithWordMetric :=
+  Metric.asdim_eq_zero_iff_boundedSpace (r := 1) P.reflTransGen_dist_le_one
+
 /-- With a finite generating family, the asymptotic dimension vanishes if and only if the group is
 finite. -/
-@[to_additive /-- With a finite generating family, the asymptotic dimension vanishes if and only if
-the additive group is finite. -/]
+@[to_additive (attr := simp) /-- With a finite generating family, the asymptotic dimension vanishes
+if and only if the additive group is finite. -/]
 theorem asdim_eq_zero_iff [Finite ι] : P.asdim = 0 ↔ Finite G := by
-  refine ⟨fun h ↦ ?_, fun _ ↦ ?_⟩
-  · rw [asdim_def, Metric.asdim_eq_zero_iff, asdimLE_zero_iff] at h
-    obtain ⟨D, hD⟩ := hasDimZeroAtScale_iff_reflTransGen.1 (h 1)
-    have hchain (l : List (ι × Bool)) (k : ℕ) : Relation.ReflTransGen
-        (fun a b ↦ a ∈ (univ : Set P.WithWordMetric) ∧ b ∈ univ ∧ dist a b ≤ ((1 : NNReal) : ℝ))
-        (P.toWithWordMetric 1) (P.toWithWordMetric (P.wordProd (l.take k))) := by
-      induction k with
-      | zero => rw [List.take_zero, wordProd_nil]
-      | succ k ih =>
-        refine ih.tail ⟨mem_univ _, mem_univ _, ?_⟩
-        rw [P.dist_toWithWordMetric, NNReal.coe_one]
-        exact_mod_cast P.wordLength_inv_wordProd_take_mul_wordProd_take_succ l k
-    refine Set.finite_univ_iff.1 ((P.finite_setOf_wordLength_le ⌈(D : ℝ)⌉₊).subset fun g _ ↦ ?_)
-    obtain ⟨l, -, rfl⟩ := P.exists_isGeodesic g
-    have h := hD _ (mem_univ _) _ (mem_univ _)
-      (by simpa only [List.take_length] using hchain l l.length)
-    rw [P.dist_toWithWordMetric, inv_one, one_mul] at h
-    exact Nat.cast_le.1 (h.trans (Nat.le_ceil _))
-  · have : Finite P.WithWordMetric := Finite.of_equiv G P.toWithWordMetric.toEquiv
-    exact Metric.asdim_eq_zero_of_boundedSpace
+  rw [P.asdim_eq_zero_iff_boundedSpace, P.toWithWordMetric.toEquiv.finite_iff]
+  refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
+  obtain ⟨r, hr⟩ := (isBounded_iff_subset_closedBall (1 : P.WithWordMetric)).1
+    (Bornology.IsBounded.all univ)
+  exact finite_univ_iff.1 ((P.finite_closedBall 1 r).subset hr)
 
 end Generators
 
