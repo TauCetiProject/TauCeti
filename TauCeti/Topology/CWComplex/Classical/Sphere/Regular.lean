@@ -75,12 +75,7 @@ theorem isNormal_sphereCWComplex :
         (sphereTopCellMap h).right_inv hy'⟩
   · obtain rfl : m = 0 := by
       by_contra hm
-      have := finite_sphereCWComplex h
-      have := RelCWComplex.FiniteType.finite_cell (C := sphere (0 : EuclideanSpace ℝ ι) 1)
-        (D := ∅) m
-      have hcard := nat_card_cell_sphereCWComplex h m
-      rw [ite_eq_right hm, ite_eq_right (by grind)] at hcard
-      exact (Nat.card_pos_iff.2 ⟨⟨i⟩, this⟩).ne' hcard
+      exact (isEmpty_cell_sphereCWComplex_of_ne h hm fun hmn' ↦ hmn ⟨hmn', hmn' ▸ hm⟩).elim i
     exact openCell_subset_closedCell_zero hij
 
 end TauCeti

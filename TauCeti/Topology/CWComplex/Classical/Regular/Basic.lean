@@ -121,6 +121,15 @@ theorem coe_cellFrontierHomeomorph_apply (hC : IsRegular C) (n : ℕ) (i : cell 
     (y : sphere (0 : Fin n → ℝ) 1) : (hC.cellFrontierHomeomorph n i y : X) = map n i y :=
   (rfl)
 
+/-- In a regular CW complex in a Hausdorff space every closed `n`-cell is homeomorphic to the closed
+unit ball of `Fin n → ℝ`, and its frontier to the unit sphere. The homeomorphisms are
+`Topology.RelCWComplex.IsRegular.closedCellHomeomorph` and
+`Topology.RelCWComplex.IsRegular.cellFrontierHomeomorph`. -/
+theorem nonempty_homeomorph_closedCell (hC : IsRegular C) (n : ℕ) (i : cell C n) :
+    Nonempty (closedCell n i ≃ₜ closedBall (0 : Fin n → ℝ) 1) ∧
+      Nonempty (cellFrontier n i ≃ₜ sphere (0 : Fin n → ℝ) 1) :=
+  ⟨⟨(hC.closedCellHomeomorph n i).symm⟩, ⟨(hC.cellFrontierHomeomorph n i).symm⟩⟩
+
 /-- A subcomplex of a regular CW complex is regular. -/
 theorem subcomplex (hC : IsRegular C) (E : Subcomplex C) : IsRegular (E : Set X) :=
   fun n i ↦ hC n i.val

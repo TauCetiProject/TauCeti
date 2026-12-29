@@ -23,7 +23,9 @@ Equivalently, a closed cell contains every open cell that it meets
 (`Topology.RelCWComplex.isNormal_iff`). So in a normal complex the closed cells are organized by
 inclusion alone: the frontier of a cell is the union of the closed cells it contains, all of smaller
 dimension (`Topology.RelCWComplex.IsNormal.cellFrontier_eq_iUnion_closedCell`), and it is itself a
-subcomplex (`Topology.RelCWComplex.IsNormal.exists_subcomplex_eq_cellFrontier`).
+subcomplex (`Topology.RelCWComplex.IsNormal.exists_subcomplex_eq_cellFrontier`). For a relative
+complex it is the union of the frontier with the base that is a subcomplex
+(`Topology.RelCWComplex.IsNormal.exists_subcomplex_eq_base_union_cellFrontier`).
 
 ## Main definitions
 
@@ -108,6 +110,13 @@ theorem cellFrontier_subset_base_union_iUnion_closedCell (hC : IsNormal C) (n : 
     exact .inr ⟨m, by exact_mod_cast hm, j, hC.closedCell_subset_cellFrontier ⟨x, hxj, hx⟩,
       openCell_subset_closedCell m j hxj⟩
 
+/-- In a normal relative CW complex, the union of the base and the frontier of any cell is the
+underlying set of a subcomplex. -/
+theorem exists_subcomplex_eq_base_union_cellFrontier (hC : IsNormal C) (n : ℕ) (i : cell C n) :
+    ∃ E : Subcomplex C, (E : Set X) = D ∪ cellFrontier n i :=
+  Subcomplex.exists_coe_eq_base_union isClosed_cellFrontier (cellFrontier_subset_complex n i)
+    fun m j h ↦ (openCell_subset_closedCell m j).trans (hC.closedCell_subset_cellFrontier h)
+
 end IsNormal
 
 end RelCWComplex
@@ -136,9 +145,7 @@ theorem cellFrontier_eq_iUnion_closedCell (hC : IsNormal C) (n : ℕ) (i : cell 
 /-- In a normal CW complex, the frontier of every cell is the underlying set of a subcomplex. -/
 theorem exists_subcomplex_eq_cellFrontier (hC : IsNormal C) (n : ℕ) (i : cell C n) :
     ∃ E : Subcomplex C, (E : Set X) = cellFrontier n i := by
-  simpa only [empty_union] using Subcomplex.exists_coe_eq_base_union isClosed_cellFrontier
-    (cellFrontier_subset_complex n i) fun m j h ↦
-      (openCell_subset_closedCell m j).trans (hC.closedCell_subset_cellFrontier h)
+  simpa only [empty_union] using hC.exists_subcomplex_eq_base_union_cellFrontier n i
 
 end IsNormal
 
