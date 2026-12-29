@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Exchange
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Rotation
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # The mod-two product with exchanged inputs
@@ -34,7 +35,7 @@ data `(K, J)` and `(K', J')` on `S` satisfy `K(w) = -K'(1 - w)` and `J(w) = J'(1
 is the pullback of the other along `σ`. Then `u ↦ u ∘ σ` exchanges the solutions of their Floer
 equations. It carries the end at `0` to the end at `1` and conversely, and the output end
 recentred at `c` to the output end recentred at `1 - c`, rotated by half a period
-(`TauCeti.Floer.one_zero_sub_exchangeEndChart_inf`). So if `u` converges to the orbits `x`, `y` and
+(`TauCeti.Floer.const_sub_exchangeEndChart_inf`). So if `u` converges to the orbits `x`, `y` and
 `z` of `H_0`, `H_1` and `H_∞`, then `u ∘ σ` converges to the orbits `y`, `x` and `z(· + 1/2)` of the
 exchanged end data `TauCeti.Floer.exchangeEndData H`
 (`TauCeti.SymplecticForm.comp_const_sub_mem_exchangePairsOfPants_iff`). The rotated orbit has the
@@ -66,62 +67,6 @@ noncomputable section
 
 open Filter Function Matrix MeasureTheory Set Topology TauCeti.ThricePuncturedSphere
 open TauCeti.ThricePuncturedSphere.Puncture TauCeti.Floer
-
-namespace TauCeti.Floer
-
-/-! ### The ends of the family -/
-
-/-- **The positive end charts with output end recentred at `c`.** On the input ends this is the
-positive end chart `φ'_r` (`TauCeti.Floer.positiveEndChart`), and on the output end it is
-`ζ ↦ φ'_∞(ζ) + c`. For `0 ≤ c ≤ 1` these are the ends on which the member `c` of the
-input-exchange family `TauCeti.Floer.exchangePerturbation` is cylindrical. -/
-def exchangeEndChart (c : ℝ) (r : Puncture) (ζ : ℝ × ℝ) : ℝ × ℝ :=
-  positiveEndChart r ζ + if r = inf then (c, 0) else 0
-
-/-- On the output end, the recentred chart is `ζ ↦ φ'_∞(ζ) + c`. -/
-theorem exchangeEndChart_inf (c : ℝ) (ζ : ℝ × ℝ) :
-    exchangeEndChart c inf ζ = positiveEndChart inf ζ + (c, 0) := by
-  rw [exchangeEndChart, ite_eq_left rfl]
-
-/-- On an input end, the recentred chart is the positive end chart. -/
-theorem exchangeEndChart_of_ne_inf (c : ℝ) {r : Puncture} (hr : r ≠ inf) (ζ : ℝ × ℝ) :
-    exchangeEndChart c r ζ = positiveEndChart r ζ := by
-  rw [exchangeEndChart, ite_eq_right hr, add_zero]
-
-/-- Recentring at `0` changes nothing. -/
-@[simp]
-theorem exchangeEndChart_zero (r : Puncture) : exchangeEndChart 0 r = positiveEndChart r := by
-  funext ζ
-  rw [exchangeEndChart, Prod.mk_zero_zero, ite_self, add_zero]
-
-/-- The recentred charts have period one in the angular coordinate. -/
-theorem exchangeEndChart_add_one (c : ℝ) (r : Puncture) (s t : ℝ) :
-    exchangeEndChart c r (s, t + 1) = exchangeEndChart c r (s, t) := by
-  rw [exchangeEndChart, exchangeEndChart, positiveEndChart_add_one]
-
-/-- The exchange `w ↦ 1 - w` carries the end at `0` to the end at `1`. -/
-theorem one_zero_sub_exchangeEndChart_zero (c c' : ℝ) (ζ : ℝ × ℝ) :
-    (1, 0) - exchangeEndChart c zero ζ = exchangeEndChart c' one ζ := by
-  rw [exchangeEndChart_of_ne_inf c (by decide), exchangeEndChart_of_ne_inf c' (by decide),
-    positiveEndChart_of_endSign_eq_one endSign_zero, positiveEndChart_of_endSign_eq_one endSign_one,
-    endChart_apply, endChart_apply, ← one_sub_cylindricalEndLift_zero]
-  apply Complex.equivRealProdCLM.symm.injective
-  simp
-
-/-- The exchange `w ↦ 1 - w` carries the end at `1` to the end at `0`. -/
-theorem one_zero_sub_exchangeEndChart_one (c c' : ℝ) (ζ : ℝ × ℝ) :
-    (1, 0) - exchangeEndChart c one ζ = exchangeEndChart c' zero ζ := by
-  rw [← one_zero_sub_exchangeEndChart_zero c', sub_sub_cancel]
-
-/-- The exchange `w ↦ 1 - w` carries the output end recentred at `c` to the output end recentred at
-`1 - c`, rotated by half a period. -/
-theorem one_zero_sub_exchangeEndChart_inf (c s t : ℝ) :
-    (1, 0) - exchangeEndChart c inf (s, t) = exchangeEndChart (1 - c) inf (s, t + 1 / 2) := by
-  rw [exchangeEndChart_inf, exchangeEndChart_inf, positiveEndChart_inf_add_half]
-  ext <;> simp
-  ring
-
-end TauCeti.Floer
 
 namespace TauCeti.SymplecticForm
 
@@ -179,11 +124,15 @@ theorem exchangePairsOfPants_zero (x : ∀ r, ω.periodicOrbitsIn (H r) B) :
     ω.exchangePairsOfPants K J 0 x = ω.floerPairsOfPantsWithEnds K J x := by
   ext u
   simp only [mem_exchangePairsOfPants, mem_floerPairsOfPantsWithEnds, mem_floerPairsOfPants,
-    exchangeEndChart_zero, Function.comp_apply, exists_and_left, exists_and_right, forall_and,
-    and_assoc, and_congr_right_iff]
-  intro _ _ _
-  refine and_congr_left fun _ ↦ ⟨fun h ↦ ⟨_, (ENNReal.ofReal_toReal h).ge⟩, fun ⟨E, hE⟩ ↦ ?_⟩
-  exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top hE
+    exchangeEndChart_zero, Function.comp_apply]
+  constructor
+  · -- A finite energy is bounded by its own value.
+    rintro ⟨hu₁, huB, hueq, huE, huend⟩
+    exact ⟨⟨_, hu₁, huB, hueq, (ENNReal.ofReal_toReal huE).ge, fun r ↦ (huend r).1⟩,
+      fun r ↦ (huend r).2⟩
+  · rintro ⟨⟨E, hu₁, huB, hueq, huE, huact⟩, huunif⟩
+    exact ⟨hu₁, huB, hueq, ne_top_of_le_ne_top ENNReal.ofReal_ne_top huE,
+      fun r ↦ ⟨huact r, huunif r⟩⟩
 
 /-- The exchange carries every end `r` to an end `r'`, up to a rotation by some `a`; the end
 Hamiltonians and the orbits correspond under the same rotation. -/
@@ -198,17 +147,17 @@ private theorem exists_end_comp_exchange {c c' : ℝ} (hc : c + c' = 1)
       ∀ t, (x' r).val (r.endSign * t) = (x r').val (r'.endSign * (t + a)) := by
   cases r
   · refine ⟨one, 0, fun s t ↦ ?_, fun t ↦ ?_, fun t ↦ ?_⟩
-    · rw [one_zero_sub_exchangeEndChart_zero _ c, add_zero]
+    · rw [const_sub_exchangeEndChart_zero _ c, add_zero]
     · rw [positiveEndHamiltonian_of_endSign_eq_one _ endSign_zero,
         positiveEndHamiltonian_of_endSign_eq_one _ endSign_one, h₀, add_zero]
     · rw [hx₀, endSign_zero, endSign_one, add_zero]
   · refine ⟨zero, 0, fun s t ↦ ?_, fun t ↦ ?_, fun t ↦ ?_⟩
-    · rw [one_zero_sub_exchangeEndChart_one _ c, add_zero]
+    · rw [const_sub_exchangeEndChart_one _ c, add_zero]
     · rw [positiveEndHamiltonian_of_endSign_eq_one _ endSign_zero,
         positiveEndHamiltonian_of_endSign_eq_one _ endSign_one, h₁, add_zero]
     · rw [hx₁, endSign_zero, endSign_one, add_zero]
   · refine ⟨inf, 1 / 2, fun s t ↦ ?_, fun t ↦ ?_, fun t ↦ ?_⟩
-    · rw [one_zero_sub_exchangeEndChart_inf, ← hc, add_sub_cancel_right]
+    · rw [const_sub_exchangeEndChart_inf, ← hc, add_sub_cancel_right]
     · rw [positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf,
         positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf]
       funext y
@@ -257,7 +206,7 @@ private theorem comp_const_sub_mem_exchangePairsOfPants {c c' : ℝ} (hc : c + c
     refine ⟨hact.congr fun s ↦ (ω.hamiltonianAction_comp_add_right
       (x := fun t ↦ u (exchangeEndChart c r' (s, t))) hper
       (fun t ↦ congrArg u (exchangeEndChart_add_one c r' s t)) a).symm, ?_⟩
-    simpa [Function.comp_def] using hunif.comp (· + a)
+    simpa only [comp_def] using hunif.comp (· + a)
 
 section Orbits
 
@@ -299,15 +248,26 @@ theorem coe_exchangeOrbitInf (z : ω.periodicOrbitsIn (H inf) B) :
     (exchangeOrbitInf z).val = fun t ↦ z.val (t + 1 / 2) :=
   periodicOrbitsIn.coe_rotate (1 / 2) z
 
+/-- An orbit at the exchanged end `1` is the same loop at the end `0`. -/
+@[simp]
+theorem coe_exchangeOrbitZero_symm (x : ω.periodicOrbitsIn (exchangeEndData H one) B) :
+    (exchangeOrbitZero.symm x).val = x.val :=
+  (rfl)
+
+/-- An orbit at the exchanged end `0` is the same loop at the end `1`. -/
+@[simp]
+theorem coe_exchangeOrbitOne_symm (y : ω.periodicOrbitsIn (exchangeEndData H zero) B) :
+    (exchangeOrbitOne.symm y).val = y.val :=
+  (rfl)
+
+/-- An orbit at the exchanged output end, rotated back by half a period, is an orbit of `H_∞`. -/
+@[simp]
+theorem coe_exchangeOrbitInf_symm (z : ω.periodicOrbitsIn (exchangeEndData H inf) B) :
+    (exchangeOrbitInf.symm z).val = fun t ↦ z.val (t - 1 / 2) :=
+  periodicOrbitsIn.coe_rotate_symm (1 / 2) _
+
 variable {hH : ∀ r, ContDiff ℝ 2 (uncurry (H r))}
   {hH' : ∀ r, ContDiff ℝ 2 (uncurry (exchangeEndData H r))}
-
-private theorem floerDegree_congr {G G' : ℝ → V → ℝ} (hG : ContDiff ℝ 2 (uncurry G))
-    (hG' : ContDiff ℝ 2 (uncurry G')) (h : G = G') {x : ω.periodicOrbitsIn G B}
-    {x' : ω.periodicOrbitsIn G' B} (hx : x.val = x'.val) :
-    floerDegree hG x = floerDegree hG' x' := by
-  subst h
-  rw [Subtype.ext hx]
 
 /-- The orbits of `H_0` keep their degree at the exchanged end `1`. -/
 theorem floerDegree_exchangeOrbitZero (x : ω.periodicOrbitsIn (H zero) B) :
@@ -329,19 +289,12 @@ theorem floerDegree_exchangeOrbitInf (hper : Periodic (H inf) 1)
 
 variable {Je : Puncture → ℝ → V → AlmostComplexStructure V}
 
-private theorem floerMatrix_congr {G G' : ℝ → V → ℝ} {I I' : ℝ → V → AlmostComplexStructure V}
-    (hG : ContDiff ℝ 2 (uncurry G)) (hG' : ContDiff ℝ 2 (uncurry G')) (h : G = G') (hI : I = I')
-    {x y : ω.periodicOrbitsIn G B} {x' y' : ω.periodicOrbitsIn G' B} (hx : x.val = x'.val)
-    (hy : y.val = y'.val) : ω.floerMatrix I B hG x y = ω.floerMatrix I' B hG' x' y' := by
-  subst h hI
-  rw [Subtype.ext hx, Subtype.ext hy]
-
 /-- The mod-two Floer differential of the exchanged end data at the end `1` is that of the end data
 at `0`. -/
 theorem floerMatrix_exchangeOrbitZero (x x' : ω.periodicOrbitsIn (H zero) B) :
     ω.floerMatrix (exchangeEndData Je one) B (hH' one) (exchangeOrbitZero x)
       (exchangeOrbitZero x') = ω.floerMatrix (Je zero) B (hH zero) x x' :=
-  floerMatrix_congr _ _ (exchangeEndData_one H) (exchangeEndData_one Je)
+  floerMatrix_congr _ (exchangeEndData_one H) (exchangeEndData_one Je)
     (coe_exchangeOrbitZero x) (coe_exchangeOrbitZero x')
 
 /-- The mod-two Floer differential of the exchanged end data at the end `0` is that of the end data
@@ -349,7 +302,7 @@ at `1`. -/
 theorem floerMatrix_exchangeOrbitOne (y y' : ω.periodicOrbitsIn (H one) B) :
     ω.floerMatrix (exchangeEndData Je zero) B (hH' zero) (exchangeOrbitOne y)
       (exchangeOrbitOne y') = ω.floerMatrix (Je one) B (hH one) y y' :=
-  floerMatrix_congr _ _ (exchangeEndData_zero H) (exchangeEndData_zero Je)
+  floerMatrix_congr _ (exchangeEndData_zero H) (exchangeEndData_zero Je)
     (coe_exchangeOrbitOne y) (coe_exchangeOrbitOne y')
 
 /-- The rotation by half a period identifies the mod-two Floer differential of the exchanged output
@@ -358,7 +311,7 @@ theorem floerMatrix_exchangeOrbitInf (hper : Periodic (H inf) 1)
     (z z' : ω.periodicOrbitsIn (H inf) B) :
     ω.floerMatrix (exchangeEndData Je inf) B (hH' inf) (exchangeOrbitInf z)
       (exchangeOrbitInf z') = ω.floerMatrix (Je inf) B (hH inf) z z' :=
-  (floerMatrix_congr _ _ (exchangeEndData_inf H) (exchangeEndData_inf Je)
+  (floerMatrix_congr _ (exchangeEndData_inf H) (exchangeEndData_inf Je)
     ((coe_exchangeOrbitInf z).trans (periodicOrbitsIn.coe_rotate (1 / 2) z).symm)
     ((coe_exchangeOrbitInf z').trans (periodicOrbitsIn.coe_rotate (1 / 2) z').symm)).trans
     (floerMatrix_rotate (hH inf) hper (1 / 2) z z')
@@ -503,11 +456,9 @@ variable (ω K J c B hH) in
 the matrix `TauCeti.SymplecticForm.exchangePairOfPantsMatrix`. -/
 def exchangePairOfPantsProduct : (ω.periodicOrbitsIn (H zero) B → ZMod 2) →ₗ[ZMod 2]
     (ω.periodicOrbitsIn (H one) B → ZMod 2) →ₗ[ZMod 2] ω.periodicOrbitsIn (H inf) B → ZMod 2 :=
-  LinearMap.mk₂ (ZMod 2) (fun a b ↦ ω.exchangePairOfPantsMatrix K J c hH *ᵥ fun p ↦ a p.1 * b p.2)
-    (fun a a' b ↦ by simp only [Pi.add_apply, add_mul, ← mulVec_add]; rfl)
-    (fun c a b ↦ by simp only [Pi.smul_apply, smul_mul_assoc, ← mulVec_smul]; rfl)
-    (fun a b b' ↦ by simp only [Pi.add_apply, mul_add, ← mulVec_add]; rfl)
-    (fun c a b ↦ by simp only [Pi.smul_apply, mul_smul_comm, ← mulVec_smul]; rfl)
+  ((LinearMap.mul (ZMod 2) _).compl₁₂ (LinearMap.funLeft (ZMod 2) (ZMod 2) Prod.fst)
+    (LinearMap.funLeft (ZMod 2) (ZMod 2) Prod.snd)).compr₂
+    (ω.exchangePairOfPantsMatrix K J c hH).mulVecLin
 
 variable {a : ω.periodicOrbitsIn (H zero) B → ZMod 2} {b : ω.periodicOrbitsIn (H one) B → ZMod 2}
 
@@ -562,12 +513,6 @@ theorem exchangePairOfPantsProduct_one (hper : ∀ r, Periodic (H r) 1)
 variable {Je : Puncture → ℝ → V → AlmostComplexStructure V}
   [Fintype (ω.periodicOrbitsIn (H inf) B)] [Fintype (ω.periodicOrbitsIn (exchangeEndData H inf) B)]
 
-private theorem mulVec_comp_symm {m n R : Type*} [Fintype m] [Fintype n]
-    [NonUnitalNonAssocSemiring R] {M : Matrix m m R} {N : Matrix n n R} (e : m ≃ n)
-    (h : ∀ i j, N (e i) (e j) = M i j) (v : m → R) : N *ᵥ (v ∘ e.symm) = (M *ᵥ v) ∘ e.symm := by
-  rw [show N = M.submatrix e.symm e.symm from Matrix.ext fun i j ↦ by simp [← h],
-    submatrix_mulVec_equiv, Equiv.symm_symm, comp_assoc, Equiv.symm_comp_self, comp_id]
-
 /-- **The Leibniz rule is invariant under the exchange.** If `K(w) = -K'(1 - w)` and
 `J(w) = J'(1 - w)`, the product `m_c` for `(K, J)` satisfies the Leibniz rule
 `∂ m_c(a, b) = m_c(∂a, b) + m_c(a, ∂b)`, for the mod-two Floer differentials of the end data
@@ -587,11 +532,11 @@ theorem forall_floerMatrix_mulVec_exchangePairOfPantsProduct_eq_iff (hper : ∀ 
       (b : ω.periodicOrbitsIn (H one) B → ZMod 2) :=
     exchangePairOfPantsProduct_exchange (c := c) (hH := hH) (hH' := hH') (a := a)
     (b := b) hper hK hJ
-  have h₀ := mulVec_comp_symm (exchangeOrbitZero (ω := ω) (H := H) (B := B))
+  have h₀ := mulVec_comp_equiv_symm_of_apply_eq (exchangeOrbitZero (ω := ω) (H := H) (B := B))
     (floerMatrix_exchangeOrbitZero (B := B) (Je := Je) (hH := hH) (hH' := hH'))
-  have h₁ := mulVec_comp_symm (exchangeOrbitOne (ω := ω) (H := H) (B := B))
+  have h₁ := mulVec_comp_equiv_symm_of_apply_eq (exchangeOrbitOne (ω := ω) (H := H) (B := B))
     (floerMatrix_exchangeOrbitOne (B := B) (Je := Je) (hH := hH) (hH' := hH'))
-  have hinf := mulVec_comp_symm (exchangeOrbitInf (ω := ω) (H := H) (B := B))
+  have hinf := mulVec_comp_equiv_symm_of_apply_eq (exchangeOrbitInf (ω := ω) (H := H) (B := B))
     (floerMatrix_exchangeOrbitInf (B := B) (Je := Je) (hH := hH) (hH' := hH') (hper inf))
   refine ⟨fun h b' a' ↦ ?_, fun h a b ↦ ?_⟩
   · obtain ⟨b, rfl⟩ : ∃ b, b ∘ exchangeOrbitOne.symm = b' :=

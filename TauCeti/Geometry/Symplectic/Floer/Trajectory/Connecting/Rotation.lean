@@ -56,7 +56,8 @@ theorem IsConnectingTrajectory.rotate (h : ω.IsConnectingTrajectory H J K x₀ 
     ω.IsConnectingTrajectory (fun t ↦ H (t + a)) (fun t ↦ J (t + a)) K
       (fun t ↦ x₀ (t + a)) (fun t ↦ x₁ (t + a)) fun z ↦ u (z + (0, a)) where
   contDiff := h.contDiff.comp (contDiff_id.add contDiff_const)
-  periodic s := by simpa using (h.periodic s).add_const a
+  periodic s := by
+    simpa only [Periodic, Prod.mk_add_mk, add_zero] using (h.periodic s).add_const a
   mem _ := h.mem _
   isComplexLinearMap z := by
     have hz := h.isComplexLinearMap (z + (0, a))
@@ -81,9 +82,9 @@ theorem IsConnectingTrajectory.rotate (h : ω.IsConnectingTrajectory H J K x₀ 
       hcont.measurable.ennreal_ofReal (fun s t ↦ by rw [hper]) a)).trans_ne
       h.lintegral_floerEnergyDensity_ne_top
   tendstoUniformly_atBot := by
-    simpa [Function.comp_def] using h.tendstoUniformly_atBot.comp (· + a)
+    simpa only [Prod.mk_add_mk, add_zero, comp_def] using h.tendstoUniformly_atBot.comp (· + a)
   tendstoUniformly_atTop := by
-    simpa [Function.comp_def] using h.tendstoUniformly_atTop.comp (· + a)
+    simpa only [Prod.mk_add_mk, add_zero, comp_def] using h.tendstoUniformly_atTop.comp (· + a)
 
 /-- **The rotation exchanges connecting trajectories.** For a `C¹` Hamiltonian `H` of period one,
 the map `(s, t) ↦ u (s, t + a)` is a connecting trajectory of the rotated data between the rotated
@@ -101,7 +102,8 @@ theorem isConnectingTrajectory_rotate_iff (hH : ContDiff ℝ 1 (uncurry H)) (hHp
 /-- **The rotation of the space of connecting trajectories.** For a `C¹` Hamiltonian `H` of period
 one, `u ↦ u (·, · + a)` is a bijection from the connecting trajectories of `(H_t, J_t)` in `K` from
 `x₀` to `x₁` to those of the rotated data between the rotated loops. -/
-def connectingTrajectorySpaceRotate (hH : ContDiff ℝ 1 (uncurry H)) (hHper : Periodic H 1) (a : ℝ) :
+def connectingTrajectorySpace.rotate (hH : ContDiff ℝ 1 (uncurry H)) (hHper : Periodic H 1)
+    (a : ℝ) :
     ω.connectingTrajectorySpace H J K x₀ x₁ ≃
       ω.connectingTrajectorySpace (fun t ↦ H (t + a)) (fun t ↦ J (t + a)) K
         (fun t ↦ x₀ (t + a)) (fun t ↦ x₁ (t + a)) :=
@@ -114,9 +116,9 @@ def connectingTrajectorySpaceRotate (hH : ContDiff ℝ 1 (uncurry H)) (hHper : P
 
 /-- The rotation acts on trajectories as the translation flow along `(0, 1)` at time `a`. -/
 @[simp]
-theorem coe_connectingTrajectorySpaceRotate (hH : ContDiff ℝ 1 (uncurry H))
+theorem connectingTrajectorySpace.coe_rotate (hH : ContDiff ℝ 1 (uncurry H))
     (hHper : Periodic H 1) (a : ℝ) (u : ω.connectingTrajectorySpace H J K x₀ x₁) :
-    (connectingTrajectorySpaceRotate hH hHper a u).val =
+    (connectingTrajectorySpace.rotate hH hHper a u).val =
       translationFlow ((0, 1) : ℝ × ℝ) a u.val :=
   (rfl)
 
@@ -128,10 +130,10 @@ def ConnectingModuliSpace.rotate (hH : ContDiff ℝ 1 (uncurry H)) (hHper : Peri
     ω.ConnectingModuliSpace H J K x₀ x₁ ≃
       ω.ConnectingModuliSpace (fun t ↦ H (t + a)) (fun t ↦ J (t + a)) K
         (fun t ↦ x₀ (t + a)) (fun t ↦ x₁ (t + a)) :=
-  Quotient.congr (connectingTrajectorySpaceRotate hH hHper a) fun u v ↦ by
+  Quotient.congr (connectingTrajectorySpace.rotate hH hHper a) fun u v ↦ by
     rw [Flow.orbitRelOn_apply, Flow.orbitRelOn_apply]
     refine exists_congr fun c ↦ ?_
-    rw [coe_connectingTrajectorySpaceRotate, coe_connectingTrajectorySpaceRotate,
+    rw [connectingTrajectorySpace.coe_rotate, connectingTrajectorySpace.coe_rotate,
       translationFlow_comm]
     exact ((translationFlow ((0, 1) : ℝ × ℝ)).toHomeomorph a).injective.eq_iff.symm
 
@@ -140,7 +142,7 @@ def ConnectingModuliSpace.rotate (hH : ContDiff ℝ 1 (uncurry H)) (hHper : Peri
 theorem ConnectingModuliSpace.rotate_mk (hH : ContDiff ℝ 1 (uncurry H)) (hHper : Periodic H 1)
     (a : ℝ) (u : ω.connectingTrajectorySpace H J K x₀ x₁) :
     ConnectingModuliSpace.rotate hH hHper a (Quotient.mk _ u) =
-      Quotient.mk _ (connectingTrajectorySpaceRotate hH hHper a u) :=
+      Quotient.mk _ (connectingTrajectorySpace.rotate hH hHper a u) :=
   (rfl)
 
 /-- **Moving the time origin preserves the Floer differential.** For a one-periodic Hamiltonian, the
