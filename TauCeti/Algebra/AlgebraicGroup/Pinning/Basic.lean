@@ -94,6 +94,11 @@ theorem isSimpleRoot_iff (T : SplitMaximalTorus R H r) (B : HopfIdeal R H)
     T.IsSimpleRoot B α ↔ T.IsPositiveRoot B α ∧
       ∀ β γ, T.IsPositiveRoot B β → T.IsPositiveRoot B γ → α ≠ β + γ := Iff.rfl
 
+/-- A simple root is positive. -/
+theorem IsSimpleRoot.isPositiveRoot {T : SplitMaximalTorus R H r} {B : HopfIdeal R H}
+    {α : ULift.{u} (Fin r) →₀ ℤ} (hα : T.IsSimpleRoot B α) : T.IsPositiveRoot B α :=
+  ((T.isSimpleRoot_iff B α).mp hα).1
+
 /-- A commutative group, for example a torus, has no positive roots. -/
 @[simp]
 theorem not_isPositiveRoot_of_isCocomm [Coalgebra.IsCocomm R H] (T : SplitMaximalTorus R H r)
@@ -104,7 +109,7 @@ theorem not_isPositiveRoot_of_isCocomm [Coalgebra.IsCocomm R H] (T : SplitMaxima
 @[simp]
 theorem not_isSimpleRoot_of_isCocomm [Coalgebra.IsCocomm R H] (T : SplitMaximalTorus R H r)
     (B : HopfIdeal R H) (α : ULift.{u} (Fin r) →₀ ℤ) : ¬ T.IsSimpleRoot B α := fun h ↦
-  T.not_isPositiveRoot_of_isCocomm B α ((T.isSimpleRoot_iff B α).mp h).1
+  T.not_isPositiveRoot_of_isCocomm B α h.isPositiveRoot
 
 end SplitMaximalTorus
 

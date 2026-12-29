@@ -36,6 +36,7 @@ coordinate maps `σ ∘ τ`, and it corresponds to the composite `φ ∘ ψ` of 
   determined by `TauCeti.Pinning.comapOfIso_eq_reindex_characterAction`.
 * `TauCeti.Pinning.hom_comp_torus_coordinateMap`: the restriction of a pinned automorphism to the
   torus is given by its action on the characters.
+* `TauCeti.Pinning.comapOfSurjective_borel`: a pinned automorphism preserves the Borel subgroup.
 * `TauCeti.Pinning.isPositiveRoot_characterAction_iff` and
   `TauCeti.Pinning.isSimpleRoot_characterAction_iff`: it preserves the positive roots and the simple
   roots.
@@ -72,6 +73,7 @@ def pinnedAut : Subgroup (Aut H) where
   inv_mem' := fun ⟨φ, hφ⟩ ↦ ⟨φ.symm, by rw [Aut.inv_asIso, comapOfIso_symm_eq_reindex hφ]⟩
 
 /-- An automorphism is pinned if it transports `P` to a reindexing of `P`. -/
+@[simp]
 theorem mem_pinnedAut_iff {σ : Aut H} :
     σ ∈ P.pinnedAut ↔ ∃ φ, P.comapOfIso σ.asIso = P.reindex φ := Iff.rfl
 
@@ -112,6 +114,13 @@ theorem hom_comp_torus_coordinateMap (σ : P.pinnedAut) :
   have h := congrArg (·.torus.coordinateMap) (P.comapOfIso_eq_reindex_characterAction σ)
   simpa only [comapOfIso_torus, reindex_torus, SplitMaximalTorus.comapOfIso_coordinateMap,
     SplitMaximalTorus.reindex_coordinateMap] using h
+
+/-- **A pinned automorphism preserves the Borel subgroup of the pinning.** -/
+@[simp]
+theorem comapOfSurjective_borel (σ : P.pinnedAut) :
+    P.borel.comapOfSurjective (σ : Aut H).asIso.hom.hom
+      (ConcreteCategory.bijective_of_isIso (σ : Aut H).asIso.hom).2 = P.borel := by
+  rw [← comapOfIso_borel, comapOfIso_eq_reindex_characterAction, reindex_borel]
 
 /-- Pinned automorphisms permute the positive roots. -/
 @[simp]

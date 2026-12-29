@@ -546,8 +546,9 @@ theorem lie_cotangentDualBaseChangeEquiv_tmul (s t : S)
       cotangentDualBaseChangeEquiv R S H ((s * t) ⊗ₜ ⁅x, y⁆) := by
   rw [← cotangentDualBaseChangeEquiv_bracket, LieAlgebra.ExtendScalars.bracket_tmul]
 
-/-- Along an injective scalar map, the scalar extension of a tangent vector vanishes exactly when the
-vector does. -/
+/-- Along an injective scalar map, the scalar extension of a tangent vector vanishes exactly
+when the vector does. -/
+@[simp↓]
 theorem cotangentDualBaseChangeEquiv_one_tmul_eq_zero_iff [FaithfulSMul R S]
     {x : Module.Dual R (Bialgebra.CotangentSpace R H)} :
     cotangentDualBaseChangeEquiv R S H (1 ⊗ₜ x) = 0 ↔ x = 0 := by

@@ -122,7 +122,7 @@ theorem IsPositiveRoot.induction
     (hH : reductiveCommHopfAlgPropertyOver R (FiniteTypeCommHopfAlgCat.of R H))
     {T : SplitMaximalTorus R H r} {B : HopfIdeal R H} (hB : B.IsBorelOver R H)
     (hBT : B ≤ T.definingIdeal) {p : ∀ α, T.IsPositiveRoot B α → Prop}
-    (simple : ∀ α (hα : T.IsSimpleRoot B α), p α ((T.isSimpleRoot_iff B α).mp hα).1)
+    (simple : ∀ α (hα : T.IsSimpleRoot B α), p α hα.isPositiveRoot)
     (add : ∀ β γ (hβ : T.IsPositiveRoot B β) (hγ : T.IsPositiveRoot B γ)
       (hβγ : T.IsPositiveRoot B (β + γ)), p β hβ → p γ hγ → p (β + γ) hβγ)
     {α : ULift.{u} (Fin r) →₀ ℤ} (hα : T.IsPositiveRoot B α) : p α hα := by

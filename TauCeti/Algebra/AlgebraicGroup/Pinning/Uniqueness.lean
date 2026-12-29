@@ -21,9 +21,9 @@ Let `G` be a smooth reductive group with a pinning `P` (`TauCeti.Pinning`) over 
 characteristic zero. This file proves that a homomorphism from `G` to an affine group scheme is
 determined by its restriction to the split maximal torus of `P` and by the images of the root
 vectors of `P` under its differential. In particular an isomorphism from `G` to another group is
-determined by the pinning which it transports to `P`, and an automorphism of `G` which preserves the
-pinning `P` is the identity. This is the uniqueness half of the isomorphism theorem for split
-reductive groups, over a domain of characteristic zero.
+determined by the pinning of that group to which it transports `P`, and an automorphism of `G` which
+preserves the pinning `P` is the identity. This is the uniqueness half of the isomorphism theorem
+for split reductive groups, over a domain of characteristic zero.
 
 The proof is a computation in `Lie G`. Over a field `k` of characteristic zero, let two
 homomorphisms of Lie algebras from `Lie G` to a finite-dimensional Lie algebra agree on `Lie T` and
