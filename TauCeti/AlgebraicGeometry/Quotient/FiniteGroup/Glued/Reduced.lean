@@ -27,14 +27,11 @@ variable {X : Scheme.{u}} {G : Type v} [Group G] [Finite G]
 
 /-- The glued quotient of a reduced scheme by a finite group is reduced. -/
 instance isReduced_quotient (σ : G →* Aut X) [IsReduced X] : IsReduced (quotient σ) := by
-  refine @isReduced_of_isReduced_stalk _ fun y ↦ ?_
-  obtain ⟨U, z, rfl⟩ := chartι_jointly_surjective y
+  refine @IsReduced.of_openCover _
+    (Scheme.Cover.mkOfCovers _ _ (chartι σ) chartι_jointly_surjective) fun U ↦ ?_
   let := Scheme.sectionsMulSemiringAction σ U.property.2
   have : _root_.IsReduced (_root_.FixedPoints.subring Γ(X, U.val) G) :=
     isReduced_of_injective _ (_root_.FixedPoints.subring Γ(X, U.val) G).subtype_injective
-  have : IsReduced ((chartDiagram σ).obj U) :=
-    inferInstanceAs (IsReduced (Spec (.of (_root_.FixedPoints.subring Γ(X, U.val) G))))
-  exact isReduced_of_injective ((chartι σ U).stalkMap z).hom
-    (asIso ((chartι σ U).stalkMap z)).commRingCatIsoToRingEquiv.injective
+  exact inferInstanceAs (IsReduced (Spec (.of (_root_.FixedPoints.subring Γ(X, U.val) G))))
 
 end TauCeti.InvariantQuotient

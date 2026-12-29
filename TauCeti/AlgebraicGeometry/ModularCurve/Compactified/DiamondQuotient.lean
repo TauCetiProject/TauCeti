@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.Compactified.Basic
 public import TauCeti.AlgebraicGeometry.ModularCurve.YOne.DiamondQuotient
-import TauCeti.AlgebraicGeometry.ModularCurve.YOne.BaseChange
 import TauCeti.RingTheory.Nagata.Polynomial
 
 /-!
@@ -112,6 +111,7 @@ theorem yOneQuotientToXOneQuotient_comp_xOneQuotientToProjectiveJLine :
     yOneQuotientToXOneQuotient hN h4 H ≫ xOneQuotientToProjectiveJLine hN h4 H =
       yOneQuotientToJLine hN h4 H ≫ projectiveLine.polynomialChartι R 0 := by
   rw [← yOneQuotientCoarseModuliData_toJLine]
+  -- the goal differs from this equation only in the source, by `yOneQuotientCoarseModuliData_M`
   exact (toCompactification_comp_compactificationToProjectiveJLine _).trans
     (toProjectiveJLine_def _)
 
@@ -138,6 +138,7 @@ theorem existsUnique_yOneQuotientToXOneQuotient_comp_eq {T : Scheme.{u}} (t : T 
       yOneQuotientToXOneQuotient hN h4 H ≫ β = τ :=
   (yOneQuotientCoarseModuliData hN h4 H).existsUnique_toCompactification_comp_eq t τ <| by
     rw [toProjectiveJLine_def, yOneQuotientCoarseModuliData_toJLine]
+    -- the goal differs from `hτ` only in the source, by `yOneQuotientCoarseModuliData_M`
     exact hτ
 
 variable {H} in
@@ -224,6 +225,7 @@ theorem isPullback_yOneQuotientToXOneQuotient :
     IsPullback (yOneQuotientToXOneQuotient hN h4 H) (yOneQuotientToJLine hN h4 H)
       (xOneQuotientToProjectiveJLine hN h4 H) (projectiveLine.polynomialChartι R 0) := by
   rw [← yOneQuotientCoarseModuliData_toJLine]
+  -- the goal differs from this square only in the corner `Y_H`, by `yOneQuotientCoarseModuliData_M`
   exact (yOneQuotientCoarseModuliData hN h4 H).isPullback_toCompactification
 
 /-- The curve `Y_H` is an open subscheme of `X_H`. -/
@@ -279,6 +281,8 @@ noncomputable def xOneQuotientMap (h : H ≤ K) : xOneQuotient hN h4 H ⟶ xOneQ
     (yOneQuotientCoarseModuliData hN h4 K) (yOneQuotientMap hN h4 h) <| by
       rw [toProjectiveJLine_def, toProjectiveJLine_def, yOneQuotientCoarseModuliData_toJLine,
         yOneQuotientCoarseModuliData_toJLine]
+      -- the goal differs from this equation only in the source and the middle object, by
+      -- `yOneQuotientCoarseModuliData_M`
       exact yOneQuotientMap_comp_yOneQuotientToJLine_assoc hN h4 h _
 
 /-- The projection `X_H ⟶ X_K` is a morphism over the projective `j`-line. -/
@@ -320,6 +324,8 @@ private theorem yOneQuotientπ_comp_toProjectiveJLine (H : Subgroup (ZMod N)ˣ) 
     yOneQuotientπ hN h4 H ≫ (yOneQuotientCoarseModuliData hN h4 H).toProjectiveJLine =
       (yOneCoarseModuliData hN h4).toProjectiveJLine := by
   rw [← map_yOneQuotientCoarseModuliData]
+  -- the goal differs from this equation only in the middle object, by
+  -- `yOneQuotientCoarseModuliData_M`
   exact map_toProjectiveJLine _ _ _
 
 /-- For the trivial subgroup `H`, `X_H` is **`X₁(N)`**, the compactification of the fine moduli
@@ -363,6 +369,7 @@ private theorem yOneQuotientTopIso_hom_comp_toProjectiveJLine :
     (yOneQuotientTopIso hN h4 C).hom ≫ C.toProjectiveJLine =
       (yOneQuotientCoarseModuliData hN h4 ⊤).toProjectiveJLine := by
   rw [toProjectiveJLine_def, toProjectiveJLine_def, yOneQuotientCoarseModuliData_toJLine]
+  -- the goal differs from this equation only in the source, by `yOneQuotientCoarseModuliData_M`
   exact yOneQuotientTopIso_hom_comp_toJLine_assoc hN h4 C _
 
 variable [IsAffineHom C.structureMap]
