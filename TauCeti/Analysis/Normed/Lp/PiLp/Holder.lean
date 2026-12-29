@@ -54,6 +54,13 @@ theorem norm_sum_mul_le (x : PiLp p fun _ : ι ↦ 𝕜) (y : PiLp q fun _ : ι 
   calc ‖∑ i, x i * y i‖ ≤ ∑ i, ‖x i‖ * ‖y i‖ := (norm_sum_le _ _).trans_eq (by simp_rw [norm_mul])
     _ ≤ ‖x‖ * ‖y‖ := h
 
+omit [Fintype ι] in
+/-- A functional on `PiLp r` scales its value on a unit coordinate vector; the `PiLp` form of
+`ContinuousLinearMap.apply_lp_single`. -/
+private theorem apply_single [DecidableEq ι] {r : ℝ≥0∞} (f : StrongDual 𝕜 (PiLp r fun _ : ι ↦ 𝕜))
+    (i : ι) (c : 𝕜) : f (single r i c) = c * f (single r i 1) := by
+  rw [← smul_eq_mul, ← map_smul, ← single_smul, smul_eq_mul, mul_one]
+
 /-- The unit ball of `PiLp q` norms `PiLp p` for Hölder conjugate exponents `p` and `q`:
 every `x` is paired to its norm by some `y` of norm at most one. -/
 theorem exists_sum_mul_eq_norm (x : PiLp p fun _ : ι ↦ 𝕜) :
@@ -77,10 +84,7 @@ theorem exists_sum_mul_eq_norm (x : PiLp p fun _ : ι ↦ 𝕜) :
       ((g.opNorm_comp_linearIsometryEquiv e).trans_le hg)
   · rw [← hgx, ← g.sum_comp_piLpSingleCLM x]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hsingle : single p i (x i) = x i • single (β := fun _ : ι ↦ 𝕜) p i 1 := by
-      rw [← single_smul, smul_eq_mul, mul_one]
-    rw [ContinuousLinearMap.comp_apply, singleCLM_apply, hsingle, map_smul, smul_eq_mul,
-      PiLp.toLp_apply]
+    rw [ContinuousLinearMap.comp_apply, singleCLM_apply, apply_single, toLp_apply]
 
 /-- The linear map underlying `PiLp.dualEquiv`, sending `x` to `y ↦ ∑ i, x i * y i`. -/
 private def dualMap : PiLp p (fun _ : ι ↦ 𝕜) →ₗ[𝕜] StrongDual 𝕜 (PiLp q fun _ : ι ↦ 𝕜) :=
@@ -99,8 +103,7 @@ private theorem dualMap_surjective :
   refine fun f ↦ ⟨WithLp.toLp p fun i ↦ f (single q i 1), ContinuousLinearMap.ext fun y ↦ ?_⟩
   rw [dualMap_apply, ← f.sum_comp_piLpSingleCLM y]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [ContinuousLinearMap.comp_apply, singleCLM_apply, toLp_apply, mul_comm, ← smul_eq_mul,
-    ← map_smul, ← single_smul, smul_eq_mul, mul_one]
+  rw [ContinuousLinearMap.comp_apply, singleCLM_apply, apply_single, toLp_apply, mul_comm]
 
 variable [Fact (1 ≤ p)] [Fact (1 ≤ q)]
 
