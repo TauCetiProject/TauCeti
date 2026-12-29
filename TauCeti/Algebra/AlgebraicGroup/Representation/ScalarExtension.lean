@@ -312,8 +312,8 @@ theorem scalarExtensionMonoidalFunctor_μ
     ((congrArg (fun F ↦ F.obj (V ⊗ W))
       (scalarExtensionMonoidalFunctor_toFunctor R H A)).trans (Functor.comp_obj (toComodule R H)
         (FGComoduleCat.scalarExtensionFunctor R H A) (V ⊗ W)))).2
-  exact Functor.precomposeLaxMonoidal_obj_μ
-    (toComodule R H) (FGComoduleCat.scalarExtensionMonoidalFunctor R H A) V W
+  exact heq_of_eq (Functor.precomposeLaxMonoidal_obj_μ
+    (toComodule R H) (FGComoduleCat.scalarExtensionMonoidalFunctor R H A) V W)
 
 /-- The unit comparison is comodule scalar extension's unit comparison followed by base
 change of the representation--comodule unit comparison, with the composite's object transport. -/
@@ -327,8 +327,8 @@ theorem scalarExtensionMonoidalFunctor_ε :
               (𝟙_ (FGPointRepresentationCat.{u, v, u} R H)))).symm := by
   apply eq_of_heq
   rw [heq_comp_eqToHom_iff]
-  exact Functor.precomposeLaxMonoidal_obj_ε
-    (toComodule R H) (FGComoduleCat.scalarExtensionMonoidalFunctor R H A)
+  exact heq_of_eq (Functor.precomposeLaxMonoidal_obj_ε
+    (toComodule R H) (FGComoduleCat.scalarExtensionMonoidalFunctor R H A))
 
 end FGPointRepresentationCat
 

@@ -60,7 +60,7 @@ theorem isIso_pullback_δ_free (N : SheafOfModules.{u} (ringCatSheaf S)) :
   exact Functor.OplaxMonoidal.isIso_δ_of_isColimit_left (pullback φ)
     (Discrete.functor (fun _ : I ↦ unit (ringCatSheaf S)))
     (freeCofan I) (isColimitFreeCofan I) N
-    (fun _ ↦ Functor.OplaxMonoidal.isIso_δ_tensorUnit_left (pullback φ) N)
+    (fun _ ↦ (Functor.OplaxMonoidal.isIso_δ_tensorUnit_left_iff (pullback φ) N).2 inferInstance)
 
 /-- Pullback preserves the tensor product with a free right factor of any rank. -/
 theorem isIso_pullback_δ_free_right (M : SheafOfModules.{u} (ringCatSheaf S)) :

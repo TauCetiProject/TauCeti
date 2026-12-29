@@ -70,8 +70,8 @@ theorem tensorAutEquivPointRepresentation_hom_app
         ((fgPointRepresentationCategoryEquivalence R H).functor.obj V)) := by
   simp only [tensorAutEquivPointRepresentation, MulEquiv.ofBijective_apply,
     Functor.mapAut_apply_asIso, Functor.mapIso_hom]
-  exact Functor.precomposeLaxMonoidal_map_hom_app
-    (fgPointRepresentationCategoryEquivalence R H).functor η.asIso.hom V
+  exact heq_of_eq (Functor.precomposeLaxMonoidal_map_hom_app
+    (fgPointRepresentationCategoryEquivalence R H).functor η.asIso.hom V)
 
 /-- Base change of tensor automorphisms of finite point-representation scalar extension.
 It is the base change of comodule components, transported through the monoidal dictionary. -/

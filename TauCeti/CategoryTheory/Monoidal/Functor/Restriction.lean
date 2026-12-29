@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Functor
--- The proofs on `Functor.precomposeLaxMonoidal` use that it acts on underlying functors and natural
--- transformations by whiskering. Its file states this only as heterogeneous equalities.
-import all TauCeti.CategoryTheory.Monoidal.Functor
 public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.CategoryTheory.Retract.Whiskering
 

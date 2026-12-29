@@ -73,8 +73,8 @@ lemma restrictAdjunction_counit_app_tensor (A B : U.Modules) :
 /-- Restriction of modules along an open immersion commutes with tensor products: its tensor
 map `M|_U ⊗ N|_U ⟶ (M ⊗ N)|_U` is an isomorphism. -/
 instance isIso_restrictFunctor_μ (M N : Y.Modules) : IsIso (μ (restrictFunctor j) M N) :=
-  (restrictAdjunction j).isIso_μ_of_unit_of_counit (restrictAdjunction_unit_app_tensor j)
-    (restrictAdjunction_counit_app_tensor j) M N
+  (restrictAdjunction j).isIso_μ_of_unit_of_counit (restrictAdjunction_unit_app_tensor j M N)
+    (restrictAdjunction_counit_app_tensor j _ _)
 
 /-- The restriction--pullback isomorphism identifies the oplax tensor comparison of pullback
 with the inverse tensor map of restriction. -/
@@ -92,7 +92,7 @@ lemma restrictFunctorIsoPullback_inv_app_tensor (M N : Y.Modules) :
   have hd : δ (restrictFunctor j) M N = inv (μ (restrictFunctor j) M N) := by
     rw [Adjunction.leftAdjointOplaxMonoidal_δ]
     exact ((restrictAdjunction j).inv_μ_eq_homEquiv_symm
-      (restrictAdjunction_counit_app_tensor j) M N).symm
+      (restrictAdjunction_counit_app_tensor j _ _)).symm
   rw [hd] at h
   exact h
 

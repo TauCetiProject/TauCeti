@@ -8,10 +8,6 @@ module
 public import Mathlib.CategoryTheory.CatCommSq
 public import TauCeti.CategoryTheory.Monoidal.Functor
 public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
--- `whiskerLeftAut` and `whiskerLeftAutEquiv` retype the automorphism maps of
--- `Functor.precomposeLaxMonoidal`, whose objects are `LaxMonoidalFunctor.of (F ⋙ G)` only by
--- unfolding its definition.
-import all TauCeti.CategoryTheory.Monoidal.Functor
 
 /-!
 # Whiskering monoidal natural automorphisms
@@ -201,8 +197,12 @@ equivalence of the fully faithful functor of `Equivalence.precomposeLaxMonoidalE
 noncomputable def whiskerLeftAutEquiv (G : D ⥤ E) [G.LaxMonoidal] :
     Aut (LaxMonoidalFunctor.of G) ≃* Aut (LaxMonoidalFunctor.of (e.functor ⋙ G)) :=
   letI := e.inverseMonoidal
-  (e.precomposeLaxMonoidalEquivalence (E := E)).fullyFaithfulFunctor.autMulEquivOfFullyFaithful
-    (LaxMonoidalFunctor.of G)
+  have : (e.functor.precomposeLaxMonoidal (E := E)).IsEquivalence := by
+    rw [← Equivalence.precomposeLaxMonoidalEquivalence_functor e]
+    exact (e.precomposeLaxMonoidalEquivalence (E := E)).isEquivalence_functor
+  (Functor.FullyFaithful.ofFullyFaithful
+    (e.functor.precomposeLaxMonoidal (E := E))).autMulEquivOfFullyFaithful
+      (LaxMonoidalFunctor.of G)
 
 /-- `whiskerLeftAutEquiv e G` is left whiskering with `e.functor`. -/
 @[simp]
