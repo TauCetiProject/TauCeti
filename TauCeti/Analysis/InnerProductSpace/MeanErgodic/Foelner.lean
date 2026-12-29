@@ -13,10 +13,10 @@ public import TauCeti.RepresentationTheory.Continuous.Invariants
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Algebra.Group.Action.Pointwise.Finset
-import TauCeti.Analysis.InnerProductSpace.Adjoint.Contraction
 import TauCeti.Analysis.Normed.Group.FiniteSum
 import TauCeti.GroupTheory.Amenable.Foelner
 import TauCeti.MeasureTheory.Group.Foelner.Basic
+import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 
 /-!
 # The Følner mean ergodic theorem
@@ -50,9 +50,6 @@ times.
 
 ## Main results
 
-* `ContRepresentation.orthogonal_invariants_eq_topologicalClosure`: for a representation by
-  contractions, the orthogonal complement of the invariant vectors is the closed span of the ranges
-  of the operators `ρ(m) - 1`.
 * `ContRepresentation.tendsto_average_op`: the mean ergodic theorem for a representation of `Mᵐᵒᵖ`
   by contractions.
 * `ContRepresentation.IsUnitary.tendsto_foelner_average`: the Følner mean ergodic theorem for a
@@ -73,26 +70,11 @@ times.
 public section
 
 open Filter Finset MeasureTheory MulOpposite Topology
-open scoped Pointwise symmDiff InnerProductSpace
-
-/-! ## The orthogonal complement of the invariant vectors -/
+open scoped Pointwise symmDiff
 
 variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
 
 namespace ContRepresentation
-
-/-- **The complement of the invariant vectors.** For a representation `ρ` of a monoid by
-contractions of a Hilbert space, the orthogonal complement of the invariant vectors is the closed
-span of the ranges of the operators `ρ m - 1`. -/
-theorem orthogonal_invariants_eq_topologicalClosure {M : Type*} [Monoid M]
-    (ρ : ContRepresentation 𝕜 M H) (hρ : ∀ m, ‖ρ m‖ ≤ 1) :
-    ρ.invariantsᗮ = (⨆ m, (ρ m - 1).range).topologicalClosure := by
-  rw [← Submodule.orthogonal_orthogonal_eq_closure, ← Submodule.iInf_orthogonal]
-  congr 1
-  ext x
-  simp only [Submodule.mem_iInf, ContinuousLinearMap.orthogonal_range_sub_one (hρ _),
-    mem_invariants, LinearMap.mem_eqLocus]
-  simp
 
 /-! ## The mean ergodic theorem -/
 
