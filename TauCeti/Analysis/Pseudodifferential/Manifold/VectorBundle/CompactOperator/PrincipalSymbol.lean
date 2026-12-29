@@ -67,6 +67,8 @@ symbol of an operator in `𝒫^m_s`.
   space of compact operators.
 * `TauCeti.sectionClassicalClosurePrincipalSymbol_eq_iff`: two operators in `𝒫^m_s` have the same
   symbol exactly when they differ by a compact operator.
+* `exists_forall_exists_isCompactOperator_norm_sub_le_of_sectionClassicalClosurePrincipalSymbol`:
+  a bound for the symbol of an operator in `𝒫^m_s` bounds its distance to the compact operators.
 * `TauCeti.sectionClassicalClosurePrincipalSymbol_surjective`: every continuous homogeneous symbol
   is the symbol of an operator in `𝒫^m_s`.
 
@@ -389,11 +391,13 @@ theorem sectionClassicalClosurePrincipalSymbol_eq_zero_iff_isCompactOperator
   · obtain ⟨N, x, θ, -, hθT, C, hC⟩ :=
       exists_partition_forall_exists_mem_compactOperator_norm_sub_le (t := t) (hρ := hρ) (b := b)
         (t' := t') (hχ := hχ) (b' := b') hψ hρψ hφ hχφ m s hq
-    exact mem_compactOperator.1 (mem_of_continuousSymbolExtension_eq_zero
+    simpa only [Set.mem_ofPred_eq] using mem_of_continuousSymbolExtension_eq_zero
       (isReadingBounded_sectionChartSobolevExtensionLinearMap he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ
         hφ hχφ m s hq)
       (fun i ↦ IsManifold.chart_mem_maximalAtlas (x i)) (fun i ↦ trivializationAt V E (x i))
-      (fun i ↦ trivializationAt W F (x i)) hθT hC isClosed_setOfPred_isCompactOperator hT)
+      (fun i ↦ trivializationAt W F (x i)) hθT (𝒦 := {K | IsCompactOperator K})
+      (fun u r hr h ↦ by simpa only [mem_compactOperator, Set.mem_ofPred_eq] using hC u r hr.le h)
+      isClosed_setOfPred_isCompactOperator hT
   · obtain ⟨N, x, θ, hθ, hθT⟩ :=
       exists_sum_cutoffPullback_eq_one_and_image_subset_baseSet_inter (EM := CoordinateSpace n) V E
         W F
@@ -445,6 +449,52 @@ theorem sectionClassicalClosurePrincipalSymbol_eq_iff
   -- Membership in `compactOperator` is by definition `IsCompactOperator`.
   exact Iff.rfl
 
+/-- **A bound for the symbol bounds the distance to a compact operator.** Let `cᵢ` be charts with
+cutoffs `θᵢ` whose pullbacks add up to `1`, supported over trivializations `Tᵢ`, `T'ᵢ` of `E`, `F`.
+There is a constant `C` such that for every `S` in the closure of the operators of order `m`, a
+bound `r` for the readings of the symbol of `S` at the unit frequencies over the supports of
+the `θᵢ` gives a compact operator `K` with `‖S - K‖ ≤ C r`. -/
+theorem exists_forall_exists_isCompactOperator_norm_sub_le_of_sectionClassicalClosurePrincipalSymbol
+    {α : Type*} [Fintype α] {c : α → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (hc : ∀ i, c i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {θ : ∀ i, 𝓓(⟨(c i).target, (c i).open_target⟩, ℝ)}
+    (T : α → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (T i)]
+    (T' : α → Trivialization W (π W F)) [∀ i, MemTrivializationAtlas (T' i)]
+    (hθ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (θ i) 1 x = 1)
+    (hθT : ∀ i, (c i).symm '' tsupport (θ i) ⊆ (T i).baseSet ∩ (T' i).baseSet) :
+    ∃ C, 0 ≤ C ∧ ∀ S : sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ hχ
+        b' hψ hρψ m s hq, ∀ r, 0 ≤ r →
+      (∀ i, ∀ y ∈ tsupport (θ i), ∀ u : CoordinateSpace n, ‖u‖ = 1 →
+        ‖chartFrameReading (T i) (T' i) (c i) (sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b
+          he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq S).val (y, u)‖ ≤ r) →
+      ∃ K : sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ]
+          sectionChartSobolevSpace he' φ t' χ hχ b' q, IsCompactOperator K ∧
+        ‖S.val - K‖ ≤ C * r := by
+  obtain ⟨C, -, hC⟩ :=
+    exists_forall_exists_isCompactOperator_norm_sectionChartSobolevExtension_sub_le (t := t)
+    (hρ := hρ) (b := b) (t' := t') (hχ := hχ) (b' := b') hψ hρψ hφ hχφ m s hq hc T T' hθ hθT
+  refine ⟨1 + |C|, by positivity, fun S r hr hS ↦ ?_⟩
+  rcases hr.eq_or_lt with rfl | hr
+  · -- For `r = 0` the readings of the symbol vanish, so the symbol vanishes and `S` is compact.
+    have h₁ := mem_continuousSectionHomogeneousCotangentSymbols_iff.1
+      (sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq
+        S).property
+    have h₀ := mem_continuousSectionHomogeneousCotangentSymbols_iff.1
+      (0 : continuousSectionHomogeneousCotangentSymbols n V E W F m).property
+    refine ⟨S.val, (sectionClassicalClosurePrincipalSymbol_eq_zero_iff_isCompactOperator hψ hρψ hφ
+      hχφ m s hq).1 (Subtype.ext (eq_of_forall_chartFrameReading_eq hc T T' hθ hθT h₁.1 h₀.1 h₁.2.1
+        h₀.2.1 fun i y hy η hη ↦ ?_)), by rw [sub_self, ContinuousLinearMap.opNorm_zero, mul_zero]⟩
+    exact (norm_le_zero_iff.1 (hS i y hy η hη)).trans
+      (Bundle.Trivialization.chartFrameReading_zero _ _ _ _).symm
+  obtain ⟨K, hK, hSK⟩ :=
+    exists_mem_norm_sub_le_of_forall_norm_chartFrameReading_continuousSymbolExtension_le
+      (isReadingBounded_sectionChartSobolevExtensionLinearMap he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ
+        hφ hχφ m s hq) hc T T' hθT (𝒦 := {K | IsCompactOperator K}) (C := C) (fun P r hr h ↦ by
+          rw [coe_continuousPrincipalSymbolLinearMap] at h
+          rw [sectionChartSobolevExtensionLinearMap_apply]
+          simpa only [Set.mem_ofPred_eq] using hC P P.property r hr.le h) hr hS
+  exact ⟨K, by simpa only [Set.mem_ofPred_eq] using hK, hSK⟩
+
 /-- **Surjectivity of the extended principal symbol.** Every continuous positively homogeneous
 `Hom(E, F)`-valued symbol of degree `m` is the symbol of an operator `H^s(M; E) → H^q(M; F)`,
 `q = s - m`, in the norm closure of the classical pseudodifferential operators of order `m`. This is
@@ -460,7 +510,7 @@ theorem sectionClassicalClosurePrincipalSymbol_surjective : Function.Surjective
   refine continuousSymbolExtension_surjective
     (isReadingBounded_sectionChartSobolevExtensionLinearMap he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ
       hφ hχφ m s hq) hc (fun i ↦ trivializationAt V E (x i))
-    (fun i ↦ trivializationAt W F (x i)) hθ hθT hC
+    (fun i ↦ trivializationAt W F (x i)) hθ hθT (fun P r hr ↦ hC P r hr.le)
     (compactOperator_le_sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ
       hχ b' hψ hρψ m s hq)
     (fun T hT ↦
