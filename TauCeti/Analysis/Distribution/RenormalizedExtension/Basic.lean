@@ -34,8 +34,9 @@ retraction of a tubular neighbourhood `Ω` of a submanifold.
 
 The extension depends on the choice of `w`. Changing `w` changes `R_w` by a distribution that
 depends only on the derivatives of the test function of order at most `k` at the points `r x`. If
-`r` is a retraction onto `S` (at the points where `w ≠ 0`), this distribution is supported in `S`,
-and every extension of `f` differs from `R_w` by a distribution supported in `S`. For a point `a`,
+`r` is a retraction onto `S` at the points where `w` or the new cutoff `w'` is nonzero, this
+distribution is supported in `S`; and if `r` is a retraction onto `S` where `w ≠ 0`, every extension
+of `f` differs from `R_w` by a distribution supported in `S`. For a point `a`,
 these are the combinations of derivatives of the point mass at `a`, with coefficients in the space
 of values. So `R_w` is a choice of extension, not a value determined by `f`. In quantum
 field theory this choice is the renormalization of a product of distributions at coinciding points,
@@ -131,7 +132,7 @@ private theorem exists_aestronglyMeasurable_and_norm_le (hw : IsRenormalizationC
   · have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 (Nat.zero_le _) x)
     rw [norm_div, norm_pow, norm_norm]
     exact div_le_of_le_mul₀ (by positivity) (by positivity)
-      (norm_sub_smul_taylorPolynomial_le hφ hM hδ hδ1 ((hW x hx).trans (le_abs_self W))
+      (hφ.norm_sub_smul_taylorPolynomial_le hM hδ hδ1 ((hW x hx).trans (le_abs_self W))
         (hδw x hx))
   · rcases eq_or_ne x (r x) with h | h
     · simp [← h, hδw x hx (by simpa [← h] using hδ)]
@@ -432,13 +433,19 @@ theorem restrictCLM_renormalizedExtension (hk : k + 1 ≤ n)
 /-- **Extensions across a retract exist.** Let `r` be a continuous retraction of `Ω` onto its fixed
 points. A function `f` such that `‖x - r x‖ ^ (k + 1) f x` is locally integrable on `Ω` is the
 restriction, to every open subset of `Ω` without fixed points of `r`, of one distribution on `Ω`. -/
-theorem exists_forall_restrictCLM_eq_ofFun [FiniteDimensional ℝ E] (hk : k + 1 ≤ n)
+theorem exists_forall_restrictCLM_eq_ofFun (hk : k + 1 ≤ n)
     (hr : ContinuousOn r Ω) (hrr : ∀ x ∈ Ω, r (r x) = r x)
     (hf : LocallyIntegrableOn (fun x ↦ ‖x - r x‖ ^ (k + 1) • f x) Ω μ) :
     ∃ T : 𝓓'^{n}(Ω, F), ∀ Ω' : Opens E, Ω' ≤ Ω → (∀ x ∈ Ω', r x ≠ x) →
       (restrictCLM T : 𝓓'^{n}(Ω', F)) = ofFun Ω' f μ n := by
+  by_cases hE : FiniteDimensional ℝ E
+  swap
+  · -- In infinite dimension all test functions, hence all distributions, are zero.
+    refine ⟨0, fun Ω' _ _ ↦ ?_⟩
+    ext φ
+    simp [TestFunction.eq_zero_of_not_finiteDimensional φ hE]
   have := FiniteDimensional.proper ℝ E
-  obtain ⟨w, hw⟩ := exists_isRenormalizationCutoff hr
+  obtain ⟨w, hw⟩ := hr.exists_isRenormalizationCutoff
   exact ⟨renormalizedExtension Ω f μ r k w n, fun Ω' hΩ' hrΩ' ↦
     restrictCLM_renormalizedExtension hk hf hw (fun x hx _ ↦ hrr x hx) hΩ' hrΩ'⟩
 
@@ -458,18 +465,18 @@ theorem renormalizedExtension_sub_renormalizedExtension_apply (hk : k + 1 ≤ n)
   module
 
 /-- **The extensions of a function across a closed set.** Let `r` be a retraction onto its fixed
-points, at least where `w` does not vanish. A distribution `T` on `Ω` is given by `f` away from the
-fixed points of `r` if and only if it differs from a renormalized extension of `f` by a distribution
-supported in the set of fixed points. -/
+points, at least where `w` does not vanish, and let `S` be a closed set containing the fixed points
+of `r` in `Ω`. A distribution `T` on `Ω` is given by `f` on `Ω \ S` if and only if it differs from a
+renormalized extension of `f` by a distribution supported in `S`. -/
 theorem restrictCLM_eq_ofFun_iff_dsupport_sub_renormalizedExtension_subset (hk : k + 1 ≤ n)
     {T : 𝓓'^{n}(Ω, F)} (hf : LocallyIntegrableOn (fun x ↦ ‖x - r x‖ ^ (k + 1) • f x) Ω μ)
     (hw : IsRenormalizationCutoff Ω r w) (hr : ∀ x ∈ Ω, w x ≠ 0 → r (r x) = r x) {S : Set E}
-    (hS : IsClosed S) (hrS : ∀ x ∈ Ω, r x = x ↔ x ∈ S) {Ω' : Opens E}
+    (hS : IsClosed S) (hrS : ∀ x ∈ Ω, r x = x → x ∈ S) {Ω' : Opens E}
     (hΩ' : (Ω' : Set E) = (Ω : Set E) \ S) :
     (restrictCLM T : 𝓓'^{n}(Ω', F)) = ofFun Ω' f μ n ↔
       dsupport (T - renormalizedExtension Ω f μ r k w n) ⊆ S := by
   rw [← restrictCLM_renormalizedExtension hk hf hw hr (fun x hx ↦ (hΩ'.subset hx).1)
-      fun x hx h ↦ (hΩ'.subset hx).2 ((hrS x (hΩ'.subset hx).1).1 h),
+      fun x hx h ↦ (hΩ'.subset hx).2 (hrS x (hΩ'.subset hx).1 h),
     restrictCLM_eq_restrictCLM_iff_dsupport_sub_subset hS hΩ']
 
 /-- **The renormalized extension of a locally integrable function.** If `f` is locally integrable on
@@ -531,7 +538,7 @@ theorem restrictCLM_eq_ofFun_iff_sub_renormalizedExtension_mem_span {T : 𝓓'(�
     exact iff_of_true (restrictCLM_renormalizedExtension le_top hf hw (fun _ _ _ ↦ rfl)
       (fun x hx ↦ (hΩ'.subset hx).1) fun x hx h ↦ (hΩ'.subset hx).2 h.symm) (zero_mem _)
   rw [restrictCLM_eq_ofFun_iff_dsupport_sub_renormalizedExtension_subset le_top hf hw
-    (fun _ _ _ ↦ rfl) isClosed_singleton (fun x _ ↦ eq_comm) hΩ',
+    (fun _ _ _ ↦ rfl) isClosed_singleton (fun _ _ h ↦ h.symm) hΩ',
     dsupport_subset_singleton_iff_mem_span]
 
 end Distribution

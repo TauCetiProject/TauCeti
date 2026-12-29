@@ -55,7 +55,7 @@ integral remainder is the starting point of the Sobolev representation formula f
 * `TauCeti.taylorPolynomial_add`, `TauCeti.taylorPolynomial_const_smul`,
   `Filter.EventuallyEq.taylorPolynomial_eq`: linearity, and dependence on the germ only.
 * `TauCeti.norm_taylorPolynomial_le_of_le_norm`: the growth bound away from the centre.
-* `TauCeti.norm_sub_smul_taylorPolynomial_le`: the bound for Taylor subtraction with a cutoff,
+* `ContDiff.norm_sub_smul_taylorPolynomial_le`: the bound for Taylor subtraction with a cutoff,
   uniform in the centre.
 * `TauCeti.sub_taylorPolynomial_eq_integral`: the integral form of the remainder.
 * `TauCeti.sub_taylorPolynomial_eq_integral_rev`: the reversed integral form of the remainder.
@@ -192,7 +192,8 @@ at most `k + 1` bounded by `M`, and let `c` be a real number with `|c| ≤ W` wh
 at distance less than `r ≤ 1` from `a`. Then `u x - c T^k_a u x` is at most `C M ‖x - a‖ ^ (k + 1)`,
 with `C` depending only on `W`, `k` and `r`. In applications `c` is the value at `x` of a cutoff
 equal to one near `a`, and the centre `a` may depend on `x`. -/
-theorem norm_sub_smul_taylorPolynomial_le {u : E → F} {k : ℕ} {a x : E} {c M W r : ℝ}
+theorem _root_.ContDiff.norm_sub_smul_taylorPolynomial_le {u : E → F} {k : ℕ} {a x : E}
+    {c M W r : ℝ}
     (hu : ContDiff ℝ (k + 1) u) (hM : ∀ j ≤ k + 1, ∀ y, ‖iteratedFDeriv ℝ j u y‖ ≤ M)
     (hr : 0 < r) (hr1 : r ≤ 1) (hW : |c| ≤ W) (hc : ‖x - a‖ < r → c = 1) :
     ‖u x - c • taylorPolynomial k u a x‖ ≤

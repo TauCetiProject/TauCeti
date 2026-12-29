@@ -9,8 +9,9 @@ public import TauCeti.Analysis.Distribution.TestFunction.ChangeOfVariables
 public import TauCeti.Analysis.Distribution.TensorProduct
 public import TauCeti.Analysis.Distribution.Gluing
 public import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
+public import TauCeti.Analysis.Calculus.Taylor.Polynomial
 import TauCeti.Analysis.Distribution.TestFunction.Integral
-import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Measure.Haar.Disintegration
@@ -726,7 +727,7 @@ end Prod
 
 section Projection
 
-open Function MeasureTheory Set TopologicalSpace TestFunction
+open Function MeasureTheory Set TopologicalSpace TestFunction TauCeti
 
 variable {E₁ E D : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [FiniteDimensional ℝ E₁]
   [MeasurableSpace E₁] [BorelSpace E₁] [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -810,6 +811,7 @@ theorem TestFunction.fiberIntegralCLM_snd_apply {V : Opens (E × D)} {O : Opens 
 /-- **Fibre integrals along `(x, y) ↦ x - y`.** The fibre integral of a test function `φ` on
 `V ⊆ E × E` along `(x, y) ↦ x - y`, for the product measure `μ.prod μ`, is
 `v ↦ ∫ y, φ (v + y, y) ∂μ`. -/
+@[simp]
 theorem TestFunction.fiberIntegralCLM_sub_apply {V : Opens (E × E)} {Ω : Opens E}
     (μ : Measure E) [μ.IsAddHaarMeasure]
     {hf : ContDiffOn ℝ ∞ (fun p : E × E ↦ p.1 - p.2) V}
@@ -824,5 +826,78 @@ theorem TestFunction.fiberIntegralCLM_sub_apply {V : Opens (E × E)} {Ω : Opens
     ext <;> simp [e]
   simpa [e, add_comm] using fiberIntegralCLM_apply_eq_integral_of_measurePreserving _ μ μ hf hfΩ
     hsurj e.toHomeomorph he (fun _ _ ↦ by simp [e]) φ v
+
+omit [FiniteDimensional ℝ E] [BorelSpace E] in
+/-- A test function on an open subset of `E × E` is integrable along each line
+`y ↦ (c + y, y)`. -/
+theorem TestFunction.integrable_apply_add_self [OpensMeasurableSpace E] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ∞} {V : Opens (E × E)} {μ : Measure E}
+    [IsFiniteMeasureOnCompacts μ]
+    (ψ : 𝓓^{n}(V, F)) (c : E) :
+    Integrable (fun y ↦ ψ (c + y, y)) μ :=
+  (ψ.continuous.comp (by fun_prop)).integrable_of_hasCompactSupport
+    (ψ.hasCompactSupport.comp_isClosedEmbedding
+      ((show LeftInverse Prod.snd fun y : E ↦ (c + y, y) from fun _ ↦ rfl).isClosedEmbedding
+        continuous_snd (by fun_prop)))
+
+section Taylor
+
+open LineDeriv
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The terms of the Taylor polynomial of `φ` at `(y, y)`, evaluated at `(c + y, y)`, are the
+values at `(y, y)` of iterated derivatives of `φ` in the direction `(c, 0)`. -/
+private theorem iteratedFDeriv_apply_add_self_eq {V : Opens (E × E)} (φ : 𝓓(V, ℝ)) (c y : E)
+    (j : ℕ) : iteratedFDeriv ℝ j φ (y, y) (fun _ ↦ (c + y, y) - (y, y)) =
+      (∂^{fun _ : Fin j ↦ ((c, 0) : E × E)} φ) (0 + y, y) := by
+  rw [iteratedLineDerivOp_apply_eq_iteratedFDeriv, zero_add]
+  simp
+
+omit [FiniteDimensional ℝ E] [BorelSpace E] in
+/-- The Taylor polynomial of a test function `φ` on an open subset of `E × E` at the point `(y, y)`,
+evaluated at `(c + y, y)`, is integrable in `y`. -/
+theorem TestFunction.integrable_taylorPolynomial_apply_add_self [OpensMeasurableSpace E]
+    {V : Opens (E × E)}
+    {μ : Measure E} [IsFiniteMeasureOnCompacts μ] (φ : 𝓓(V, ℝ)) (k : ℕ) (c : E) :
+    Integrable (fun y ↦ taylorPolynomial k φ (y, y) (c + y, y)) μ := by
+  simp only [taylorPolynomial_apply, iteratedFDeriv_apply_add_self_eq]
+  exact integrable_finsetSum _ fun j _ ↦ (integrable_apply_add_self _ 0).fun_smul _
+
+/-- **Taylor polynomials of fibre integrals along `(x, y) ↦ x - y`.** The Taylor polynomial at the
+origin of the fibre integral of `φ` along `(x, y) ↦ x - y` is the integral over `y` of the Taylor
+polynomials of `φ` at the points `(y, y)`. -/
+theorem TestFunction.taylorPolynomial_fiberIntegralCLM_sub_zero_apply {V : Opens (E × E)}
+    {Ω : Opens E} (μ : Measure E) [μ.IsAddHaarMeasure]
+    {hf : ContDiffOn ℝ ∞ (fun p : E × E ↦ p.1 - p.2) V}
+    {hfΩ : MapsTo (fun p : E × E ↦ p.1 - p.2) V Ω}
+    {hsurj : ∀ p ∈ V, Surjective (fderiv ℝ (fun p : E × E ↦ p.1 - p.2) p)} (φ : 𝓓(V, ℝ)) (k : ℕ)
+    (v : E) :
+    taylorPolynomial k (fiberIntegralCLM (μ.prod μ) μ (fun p : E × E ↦ p.1 - p.2) hf hfΩ hsurj φ)
+      0 v = ∫ y, taylorPolynomial k φ (y, y) (v + y, y) ∂μ := by
+  -- Fibre integration along `p ↦ p.1 - p.2` is fibre integration along the linear map `fst - snd`,
+  -- which turns the derivative in the direction `(v, 0)` into the derivative in the direction `v`.
+  set A := ContinuousLinearMap.fst ℝ E E - ContinuousLinearMap.snd ℝ E E
+  have hAsurj : ∀ p ∈ V, Surjective (fderiv ℝ A p) :=
+    fun p _ ↦ A.surjective_fderiv_of_surjective (fun v ↦ ⟨(v, 0), by simp [A]⟩) p
+  have hAΩ : MapsTo A V Ω := fun p hp ↦ by simpa [A] using hfΩ hp
+  have hA := fiberIntegralCLM_congr (μ.prod μ) μ A.contDiff.contDiffOn hAΩ hAsurj
+    (f₂ := fun p : E × E ↦ p.1 - p.2) (fun p _ ↦ by simp [A]) (hf₂ := hf) (hf₂Ω := hfΩ)
+    (hsurj₂ := hsurj)
+  have hderiv (j : ℕ) : ∂^{fun _ : Fin j ↦ v}
+      (fiberIntegralCLM (μ.prod μ) μ (fun p : E × E ↦ p.1 - p.2) hf hfΩ hsurj φ) =
+      fiberIntegralCLM (μ.prod μ) μ (fun p : E × E ↦ p.1 - p.2) hf hfΩ hsurj
+        (∂^{fun _ : Fin j ↦ ((v, 0) : E × E)} φ) := by
+    rw [hA, fiberIntegralCLM_iteratedLineDerivOp]
+    simp [A]
+  have hint (j : ℕ) : Integrable
+      (fun y ↦ (∂^{fun _ : Fin j ↦ ((v, 0) : E × E)} φ) (0 + y, y)) μ :=
+    integrable_apply_add_self _ 0
+  simp only [taylorPolynomial_apply, iteratedFDeriv_apply_add_self_eq]
+  rw [integral_finsetSum _ fun j _ ↦ (hint j).fun_smul _]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [integral_smul, ← fiberIntegralCLM_sub_apply μ (hf := hf) (hfΩ := hfΩ) (hsurj := hsurj),
+    ← hderiv, iteratedLineDerivOp_apply_eq_iteratedFDeriv, sub_zero]
+
+end Taylor
 
 end Projection

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Distribution.TestFunction
 import TauCeti.Topology.MetricSpace.ContinuousRadius
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Cutoffs for Taylor subtraction along a set
@@ -28,7 +29,8 @@ in a compact subset of `Ω` for every test function `φ` on `Ω`.
   functions equal to one near `a` are cutoffs.
 * `Distribution.IsRenormalizationCutoff.exists_pos_forall_norm_sub_lt`: on a compact subset of `Ω`,
   `w` is one on a uniform neighbourhood of `S`.
-* `Distribution.exists_isRenormalizationCutoff`: cutoffs exist, for every `r` continuous on `Ω`.
+* `ContinuousOn.exists_isRenormalizationCutoff`: on a proper space, cutoffs exist for every `r`
+  continuous on `Ω`.
 
 ## References
 
@@ -78,21 +80,16 @@ theorem IsRenormalizationCutoff.of_testFunction [NormedSpace ℝ E] {n : ℕ∞}
 theorem IsRenormalizationCutoff.exists_pos_forall_norm_sub_lt (hw : IsRenormalizationCutoff Ω r w)
     {L : Set E} (hL : IsCompact L) (hLΩ : L ⊆ Ω) :
     ∃ δ, 0 < δ ∧ δ ≤ 1 ∧ ∀ x ∈ L, ‖x - r x‖ < δ → w x = 1 := by
-  -- The points of `L` near which `w` is not identically one form a compact set without fixed
-  -- points.
-  set A : Set E := L \ interior {x | w x = 1}
-  have hA : IsCompact A := hL.diff isOpen_interior
-  have hcont : ContinuousOn (fun x ↦ ‖x - r x‖) A :=
-    (continuousOn_id.sub (hw.continuousOn_map.mono (sdiff_subset.trans hLΩ))).norm
-  have hpos : ∀ x ∈ A, 0 < ‖x - r x‖ := fun x hx ↦ norm_pos_iff.2 <| sub_ne_zero.2 fun h ↦
-    hx.2 (mem_interior_iff_mem_nhds.2 (hw.eventually_eq_one x (hLΩ hx.1) h.symm))
-  obtain ⟨δ, hδ, hδA⟩ := hA.exists_forall_le' hcont hpos
-  refine ⟨min δ 1, lt_min hδ one_pos, min_le_right _ _, fun x hx hxδ ↦ ?_⟩
-  by_contra h
-  exact (hδA x ⟨hx, fun hx' ↦ h (interior_subset hx')⟩).not_gt (hxδ.trans_le (min_le_left _ _))
+  obtain ⟨δ, hδ, hδL⟩ := hL.exists_pos_forall_mem_of_norm_le
+    (continuousOn_id.sub (hw.continuousOn_map.mono hLΩ)) continuousOn_id isOpen_interior
+    fun x hx h ↦ mem_interior_iff_mem_nhds.2
+      (hw.eventually_eq_one x (hLΩ hx) (sub_eq_zero.1 h).symm)
+  exact ⟨min δ 1, lt_min hδ one_pos, min_le_right _ _, fun x hx hxδ ↦ interior_subset
+    (hδL x hx x (hxδ.le.trans (min_le_left _ _)) (by simp [hδ.le]))⟩
 
-/-- **Cutoffs exist**, for every open set `Ω` and every map `r` continuous on `Ω`. -/
-theorem exists_isRenormalizationCutoff [ProperSpace E] (hr : ContinuousOn r Ω) :
+/-- **Cutoffs exist** on a proper space, for every open set `Ω` and every map `r` continuous on
+`Ω`. -/
+theorem _root_.ContinuousOn.exists_isRenormalizationCutoff [ProperSpace E] (hr : ContinuousOn r Ω) :
     ∃ w, IsRenormalizationCutoff Ω r w := by
   classical
   -- A continuous radius `ρ ≤ 1`, positive on `Ω`, with closed balls about `y ∈ Ω` inside `Ω`.
