@@ -17,6 +17,8 @@ lower truncation `max K a` is written `↑(∫⁻ z, (K z - a).toENNReal ∂μ) 
 the part of `K` above `a`, plus `a`. This needs no integrability. It is monotone in `a`, it does not
 depend on `a` below an almost sure lower bound of `K`, and when `K` is almost everywhere an
 integrable real function `k`, its infimum over all levels is `∫ z, k z ∂μ`.
+For finite measures the offset is `a * (μ Set.univ).toReal`; the corresponding evaluation
+theorems use this mass correction, and the probability formulas are their special cases.
 
 ## Main statements
 
@@ -30,10 +32,12 @@ integrable real function `k`, its infimum over all levels is `∫ z, k z ∂μ`.
   `K` bounds the infimum of the truncated integrals from below.
 * `MeasureTheory.iInf_coe_lintegral_toENNReal_sub_add_eq_top_of_atom`: an atom where `K = ⊤`
   forces the infimum to be `⊤`.
-* `MeasureTheory.coe_lintegral_toENNReal_sub_add_eq_integral_max`: for an integrable real
-  function, the truncated integral at a level `a` is the integral of `max k a`.
-* `MeasureTheory.iInf_coe_lintegral_toENNReal_sub_add_eq_integral`: for an integrable real
-  function, the infimum over the levels is the integral.
+* `MeasureTheory.coe_lintegral_toENNReal_sub_add_mul_eq_integral_max`: for a finite measure and
+  an integrable real function, the mass-corrected truncated integral is the integral of `max k a`.
+* `MeasureTheory.iInf_coe_lintegral_toENNReal_sub_add_mul_eq_integral`: for a finite measure and
+  an integrable real function, the infimum over the levels is the integral.
+* `MeasureTheory.coe_lintegral_toENNReal_sub_add_eq_integral_max` and
+  `MeasureTheory.iInf_coe_lintegral_toENNReal_sub_add_eq_integral` give the probability formulas.
 
 ## Implementation notes
 
@@ -65,6 +69,8 @@ theorem iInf_coe_lintegral_toENNReal_sub_add_eq_top_of_atom [MeasurableSingleton
         simp [hz₀]
       _ ≤ _ := setLIntegral_le_lintegral _ _
   rw [hint, EReal.coe_ennreal_top, EReal.top_add_coe]
+
+section Probability
 
 variable [IsProbabilityMeasure μ]
 
@@ -132,11 +138,18 @@ theorem le_iInf_coe_lintegral_toENNReal_sub_add_of_ae_le {K : γ → EReal} {c :
         gcongr
         exact_mod_cast hint
 
+end Probability
+
+section Finite
+
+variable [IsFiniteMeasure μ]
+
 /-- When `K` is almost everywhere an integrable real function `k`, the truncated integral at the
-level `a` is the integral of `max k a`. -/
-theorem coe_lintegral_toENNReal_sub_add_eq_integral_max {K : γ → EReal} {k : γ → ℝ}
+level `a`, including the mass correction `a * (μ Set.univ).toReal`, is the integral of `max k a`. -/
+theorem coe_lintegral_toENNReal_sub_add_mul_eq_integral_max {K : γ → EReal} {k : γ → ℝ}
     (hk : Integrable k μ) (hK : ∀ᵐ z ∂μ, K z = k z) (a : ℝ) :
-    ((∫⁻ z, (K z - a).toENNReal ∂μ : ℝ≥0∞) : EReal) + a = ((∫ z, max (k z) a ∂μ : ℝ) : EReal) := by
+    ((∫⁻ z, (K z - a).toENNReal ∂μ : ℝ≥0∞) : EReal) +
+      ((a * (μ Set.univ).toReal : ℝ) : EReal) = ((∫ z, max (k z) a ∂μ : ℝ) : EReal) := by
   have hmax : Integrable (fun z ↦ max (k z) a) μ := hk.sup (integrable_const a)
   have hsub : Integrable (fun z ↦ max (k z) a - a) μ := hmax.sub (integrable_const a)
   have hpt : ∀ᵐ z ∂μ, (K z - a).toENNReal = ENNReal.ofReal (max (k z) a - a) := by
@@ -151,14 +164,15 @@ theorem coe_lintegral_toENNReal_sub_add_eq_integral_max {K : γ → EReal} {k : 
   rw [lintegral_congr_ae hpt, ← ofReal_integral_eq_lintegral_ofReal hsub
     (.of_forall fun z ↦ sub_nonneg.mpr (le_max_right _ _)), EReal.coe_ennreal_ofReal,
     max_eq_left hnn, ← EReal.coe_add, integral_sub hmax (integrable_const a), integral_const,
-    probReal_univ, one_smul, sub_add_cancel]
+    smul_eq_mul, measureReal_def, mul_comm, sub_add_cancel]
 
 /-- When `K` is almost everywhere an integrable real function `k`, the infimum over all levels
-`a` of the truncated integrals `↑(∫⁻ z, (K z - a).toENNReal ∂μ) + a` is `∫ z, k z ∂μ`. -/
-theorem iInf_coe_lintegral_toENNReal_sub_add_eq_integral {K : γ → EReal} {k : γ → ℝ}
+`a` of the truncated integrals with mass correction `a * (μ Set.univ).toReal` is `∫ z, k z ∂μ`. -/
+theorem iInf_coe_lintegral_toENNReal_sub_add_mul_eq_integral {K : γ → EReal} {k : γ → ℝ}
     (hk : Integrable k μ) (hK : ∀ᵐ z ∂μ, K z = k z) :
-    ⨅ a : ℝ, ((∫⁻ z, (K z - a).toENNReal ∂μ : ℝ≥0∞) : EReal) + a = ((∫ z, k z ∂μ : ℝ) : EReal) := by
-  simp_rw [coe_lintegral_toENNReal_sub_add_eq_integral_max hk hK]
+    ⨅ a : ℝ, ((∫⁻ z, (K z - a).toENNReal ∂μ : ℝ≥0∞) : EReal) +
+      ((a * (μ Set.univ).toReal : ℝ) : EReal) = ((∫ z, k z ∂μ : ℝ) : EReal) := by
+  simp_rw [coe_lintegral_toENNReal_sub_add_mul_eq_integral_max hk hK]
   -- As `a → -∞`, `max k a` decreases to `k`, dominated by `|k|` once `a ≤ 0`.
   have hlim : Tendsto (fun a : ℝ ↦ ∫ z, max (k z) a ∂μ) atBot (𝓝 (∫ z, k z ∂μ)) := by
     refine tendsto_integral_filter_of_dominated_convergence (fun z ↦ ‖k z‖)
@@ -171,5 +185,22 @@ theorem iInf_coe_lintegral_toENNReal_sub_add_eq_integral {K : γ → EReal} {k :
   refine le_antisymm (ge_of_tendsto' ((continuous_coe_real_ereal.tendsto _).comp hlim)
     fun a ↦ iInf_le _ a) (le_iInf fun a ↦ EReal.coe_le_coe_iff.mpr ?_)
   exact integral_mono hk (hk.sup (integrable_const a)) fun z ↦ le_max_left _ _
+
+end Finite
+
+/-- For a probability measure, the truncated integral at level `a` is the integral of `max k a`. -/
+theorem coe_lintegral_toENNReal_sub_add_eq_integral_max [IsProbabilityMeasure μ]
+    {K : γ → EReal} {k : γ → ℝ} (hk : Integrable k μ) (hK : ∀ᵐ z ∂μ, K z = k z) (a : ℝ) :
+    ((∫⁻ z, (K z - a).toENNReal ∂μ : ℝ≥0∞) : EReal) + a =
+      ((∫ z, max (k z) a ∂μ : ℝ) : EReal) := by
+  simpa using coe_lintegral_toENNReal_sub_add_mul_eq_integral_max hk hK a
+
+/-- For a probability measure and an almost everywhere integrable real kernel, the infimum of
+lower-truncated integrals is the Bochner integral. -/
+theorem iInf_coe_lintegral_toENNReal_sub_add_eq_integral [IsProbabilityMeasure μ]
+    {K : γ → EReal} {k : γ → ℝ} (hk : Integrable k μ) (hK : ∀ᵐ z ∂μ, K z = k z) :
+    ⨅ a : ℝ, ((∫⁻ z, (K z - a).toENNReal ∂μ : ℝ≥0∞) : EReal) + a =
+      ((∫ z, k z ∂μ : ℝ) : EReal) := by
+  simpa using iInf_coe_lintegral_toENNReal_sub_add_mul_eq_integral hk hK
 
 end MeasureTheory
