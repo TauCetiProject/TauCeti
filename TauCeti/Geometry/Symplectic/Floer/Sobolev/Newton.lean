@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.QuasilinearSection.Newton
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip
-import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Normed.Operator.Prod
@@ -497,29 +496,6 @@ theorem exists_norm_sub_le_ae_floer_add_and_sub_apply_eq_of_quasilinearLineariza
 
 end Jets
 
-/-- `C¹`, `C²`, `C²` Floer data `(J, K_s, K_t)` have the regularity the Newton iteration asks of
-them, with the derivatives in the target point as `J'` and `G'`. -/
-private theorem floerData_of_contDiff_uncurry (hJ : ContDiff ℝ 1 (Function.uncurry J))
-    (hKs : ContDiff ℝ 2 (Function.uncurry Ks)) (hKt : ContDiff ℝ 2 (Function.uncurry Kt)) :
-    (∀ z y, HasFDerivAt (J z) (fderiv ℝ (J z) y) y) ∧
-    (∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z)
-      (fderiv ℝ (ω.floerZerothOrder J Ks Kt z) y) y) ∧
-    (Continuous (Function.uncurry J) ∧
-      Continuous (Function.uncurry (ω.floerZerothOrder J Ks Kt)) ∧
-      Continuous (Function.uncurry fun z y ↦ fderiv ℝ (J z) y) ∧
-      Continuous (Function.uncurry fun z y ↦ fderiv ℝ (ω.floerZerothOrder J Ks Kt z) y)) ∧
-    ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y ∧
-      DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y := by
-  have hJd (z : ℝ × ℝ) (y : V) : HasFDerivAt (J z) (fderiv ℝ (J z) y) y :=
-    (hJ.contDiffAt.uncurry_left.differentiableAt one_ne_zero).hasFDerivAt
-  have hGd (z : ℝ × ℝ) (y : V) : HasFDerivAt (ω.floerZerothOrder J Ks Kt z)
-      (fderiv ℝ (ω.floerZerothOrder J Ks Kt z) y) y :=
-    ((ω.contDiff_uncurry_floerZerothOrder (n := 1) hJ hKs
-      hKt).contDiffAt.uncurry_left.differentiableAt one_ne_zero).hasFDerivAt
-  exact ⟨hJd, hGd,
-    ω.continuous_uncurry_floerData_and_differentiableAt_hamiltonianVectorField_of_contDiff
-      (ℓ := 1) le_rfl hJ hKs hKt hJd hGd⟩
-
 /-! ### The cylinder -/
 
 section Cylinder
@@ -673,7 +649,7 @@ theorem exists_mem_range_forall_ae_floer_add_iff_eq (hp : 2 < p) (hpt : p ≠ �
             J z (w z + continuousValue p η z)
               (fderiv ℝ w z (0, 1) + ((η : Lp (V × V × V) p stripMeasure) z).2.2) +
           ω.floerZerothOrder J Ks Kt z (w z + continuousValue p η z) = 0) ↔ η = ξ) := by
-  obtain ⟨hJd, hGd, ⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ := floerData_of_contDiff_uncurry (ω := ω) hJ hKs hKt
+  obtain ⟨hJd, hGd, ⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ := ω.floerData_of_contDiff_uncurry hJ hKs hKt
   exact exists_mem_range_forall_ae_floer_add_iff_eq_of_quasilinearLinearization_eq
     (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw hwB hJC hJd hJ'K hJ'L hGd hG'K hG'L
     (quasilinearLinearization_zero_eq_floerSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC hJ'K
@@ -708,7 +684,7 @@ theorem exists_forall_ae_floer_add_iff_eq_of_inverse_prod {F : Type*} [NormedAdd
             J z (w z + continuousValue p η z)
               (fderiv ℝ w z (0, 1) + ((η : Lp (V × V × V) p stripMeasure) z).2.2) +
           ω.floerZerothOrder J Ks Kt z (w z + continuousValue p η z) = 0) ↔ η = ξ) := by
-  obtain ⟨hJd, hGd, ⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ := floerData_of_contDiff_uncurry (ω := ω) hJ hKs hKt
+  obtain ⟨hJd, hGd, ⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ := ω.floerData_of_contDiff_uncurry hJ hKs hKt
   exact exists_forall_ae_floer_add_iff_eq_of_inverse_prod_of_quasilinearLinearization_eq
     (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw hwB hJC hJd hJ'K hJ'L hGd hG'K hG'L
     (quasilinearLinearization_zero_eq_floerSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC hJ'K
@@ -936,7 +912,7 @@ theorem exists_mem_range_forall_ae_floer_add_continuousValueIccExtend_iff_eq (hp
               (fderiv ℝ w z (0, 1) + ((η : Lp (V × V × V) p stripMeasure) z).2.2) +
           ω.floerZerothOrder J Ks Kt z (w z + continuousValueIccExtend F₀ F₁ p η z) = 0) ↔
         η = ξ) := by
-  obtain ⟨hJd, hGd, ⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ := floerData_of_contDiff_uncurry (ω := ω) hJ hKs hKt
+  obtain ⟨hJd, hGd, ⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ := ω.floerData_of_contDiff_uncurry hJ hKs hKt
   exact exists_mem_range_forall_ae_floer_add_iff_eq_of_quasilinearLinearization_eq
     (fst_ae_eq_continuousValueIccExtend hp hpt) hJc hGc hJ'c hG'c hw hwB hJC hJd hJ'K hJ'L hGd
     hG'K hG'L (quasilinearLinearization_zero_eq_floerStripSobolevOperator hp hpt hJc hJ'c hG'c hw

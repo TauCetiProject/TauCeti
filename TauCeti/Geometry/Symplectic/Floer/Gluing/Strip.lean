@@ -262,31 +262,21 @@ theorem exists_eventually_exists_mem_range_ae_floer_preglue_add_continuousValueI
   set S := ‖Qu‖ + ‖Qv‖
   set Λ := ‖continuousValueIccExtend F₀ F₁ q‖ * (2 * K + M * (2 * B + 3 * B) + N)
   have hB0 : 0 ≤ B := (norm_nonneg _).trans (huB 0)
-  set r := 1 / (8 * S * Λ + 1) with hr
-  have hr₁ : 8 * S * Λ * r < 1 := by
-    rw [hr, mul_one_div, div_lt_one (by positivity)]
-    linarith
   -- The error `C'' e^{-κ R}` eventually satisfies the smallness conditions of the Newton step.
-  have hT : Tendsto (fun R ↦ Real.exp (-(κ * R))) atTop (𝓝 0) :=
-    Real.tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.const_mul_atTop hκ)
-  have h₁ := hT.const_mul (2 * (8 * S) ^ 2 * Λ * C'')
-  have h₂ := hT.const_mul (2 * (8 * S) * C'')
-  rw [mul_zero] at h₁ h₂
-  refine ⟨2 * (8 * S) * C'', r, by positivity, ?_⟩
+  obtain ⟨r, hr, hr₁, hR⟩ := exists_pos_mul_lt_one_and_eventually_mul_exp_neg_lt_one_and_le
+    (by positivity : 0 ≤ 8 * S) (by positivity : 0 ≤ Λ) hκ C''
+  refine ⟨2 * (8 * S) * C'', r, hr, ?_⟩
   filter_upwards [ω.eventually_exists_rightInverse_floerStripSobolevOperator_preglue hJ hH hx hu hv
-    hux hdux hvx hdvx hQu hQv, hC'', h₁.eventually (gt_mem_nhds one_pos),
-    h₂.eventually (gt_mem_nhds (by positivity : 0 < r))] with R ⟨Q, hQ, hQn⟩ hF hR₁ hR₂
+    hux hdux hvx hdvx hQu hQv, hC'', hR] with R ⟨Q, hQ, hQn⟩ hF ⟨hR₁, hR₂⟩
   obtain ⟨hM, hMn⟩ := hF q Fact.out
-  have hR₂' : 2 * (8 * S) * (C'' * Real.exp (-(κ * R))) ≤ r := by
-    simpa only [mul_assoc] using hR₂.le
   have hpt {n : ℕ∞} : ContDiff ℝ n fun p : (ℝ × ℝ) × V ↦ (p.1.2, p.2) := by fun_prop
   obtain ⟨ξ, hξQ, hξ, hξη⟩ := exists_mem_range_forall_ae_floer_add_continuousValueIccExtend_iff_eq
     (J := fun z ↦ J z.2) (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) hq hqt (hJ.comp hpt)
     contDiff_const (hH.comp hpt) (contDiff_preglue hx₁ hu hv).continuous.aestronglyMeasurable
     (hB' R) (fun z ↦ hJC z.2) (fun z ↦ hJ'K z.2) (fun z ↦ hJ'L z.2) hG'K hG'L hQ hQn hM hMn
-    (by simpa only [mul_assoc, S, Λ] using hR₁) hr₁
+    hR₁ hr₁
   -- Move the Hamiltonian vector field into the `t`-derivative term.
   simp only [ae_floer_add_iff, hamiltonianVectorField_const, Pi.zero_apply, sub_zero] at hξη
-  exact ⟨Q, hQ, hQn, ξ, hξQ, by simpa only [mul_assoc] using hξ, hξ.trans hR₂', hξη⟩
+  exact ⟨Q, hQ, hQn, ξ, hξQ, by simpa only [mul_assoc] using hξ, hξ.trans hR₂, hξη⟩
 
 end TauCeti.SymplecticForm

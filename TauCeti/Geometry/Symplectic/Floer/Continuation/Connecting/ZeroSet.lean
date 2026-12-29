@@ -91,15 +91,8 @@ theorem exists_hasStrictFDerivAt_eventually_eq_zero_iff_of_mem_connectingCylinde
   obtain ⟨J', H', hJ', hH', hev, -, A, hJC, hJ'K, hJ'L, hG'K, hG'L⟩ :=
     exists_floerData_eventually_eq_and_bounds (ω := ω) hcyl (hH.of_le (by simp)) hHper
       (hJ.of_le (by simp)) hJper hB₀
-  have hJd (z : ℝ × ℝ) (y : V) : HasFDerivAt (J' z) (fderiv ℝ (J' z) y) y :=
-    ((hJ'.comp (contDiff_const.prodMk contDiff_id)).differentiable two_ne_zero y).hasFDerivAt
-  have hGd (z : ℝ × ℝ) (y : V) : HasFDerivAt (ω.floerZerothOrder J' (fun _ _ ↦ 0) H' z)
-      (fderiv ℝ (ω.floerZerothOrder J' (fun _ _ ↦ 0) H' z) y) y :=
-    (((ω.contDiff_uncurry_floerZerothOrder (n := 2) hJ' contDiff_const hH').comp
-      (contDiff_const.prodMk contDiff_id)).differentiable two_ne_zero y).hasFDerivAt
-  obtain ⟨⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ :=
-    ω.continuous_uncurry_floerData_and_differentiableAt_hamiltonianVectorField_of_contDiff
-      (ℓ := 1) le_rfl (hJ'.of_le one_le_two) contDiff_const (hH'.of_le (by norm_num)) hJd hGd
+  obtain ⟨hJd, hGd, ⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ := ω.floerData_of_contDiff_uncurry
+    (Ks := fun _ _ ↦ 0) (hJ'.of_le one_le_two) contDiff_const (hH'.of_le (by norm_num))
   obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcyl contDiff_const
     (hH.of_le (by simp)) (hJ.of_le (by simp)) (fun _ _ ↦ rfl) hHper hB hJt E
   have hwM (z : ℝ × ℝ) : ‖fderiv ℝ w z (0, 1)‖ ≤ M :=
