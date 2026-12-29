@@ -117,9 +117,11 @@ variable {ι : Type*}
 
 open scoped Classical in
 /-- The realization of a complex `K` on `ι` is homeomorphic to the set of points of `K` in the
-realization of the full simplex, with the same barycentric coordinates. -/
+realization of the full simplex, with the same barycentric coordinates. The target spells out
+the support condition of `facePoints` to match the polyhedron in `PLHomeomorphic`. -/
 def realizationHomeomorphFacePoints (K : AbstractSimplicialComplex ι) :
-    Realization K ≃ₜ facePoints K.toPreAbstractSimplicialComplex :=
+    Realization K ≃ₜ {x : Realization (⊤ : AbstractSimplicialComplex ι) //
+      x.val.support ∈ K.toPreAbstractSimplicialComplex} :=
   K.toPreAbstractSimplicialComplex.realizationRelabelingHomeomorph (Function.Embedding.refl ι)
     (by rw [Function.Embedding.coe_refl]; exact PreAbstractSimplicialComplex.map_id) rfl
     (PreAbstractSimplicialComplex.le_top _)
@@ -134,36 +136,13 @@ theorem realizationHomeomorphFacePoints_val (K : AbstractSimplicialComplex ι)
 
 @[simp]
 theorem realizationHomeomorphFacePoints_symm_val (K : AbstractSimplicialComplex ι)
-    (y : facePoints K.toPreAbstractSimplicialComplex) :
+    (y : {x : Realization (⊤ : AbstractSimplicialComplex ι) //
+      x.val.support ∈ K.toPreAbstractSimplicialComplex}) :
     (K.realizationHomeomorphFacePoints.symm y).val = y.val.val := by
   classical
   rw [realizationHomeomorphFacePoints]
   refine (PreAbstractSimplicialComplex.realizationRelabelingHomeomorph_symm_val ..).trans ?_
   ext
   simp only [Finsupp.comapDomain_apply, Function.Embedding.refl_apply]
-
-/-- The face-points homeomorphism with the support condition written explicitly, as in
-the polyhedron of a precomplex. -/
-def realizationHomeomorphSetOfSupportMem (K : AbstractSimplicialComplex ι) :
-    Realization K ≃ₜ {x : Realization (⊤ : AbstractSimplicialComplex ι) //
-      x.val.support ∈ K.toPreAbstractSimplicialComplex} :=
-  K.realizationHomeomorphFacePoints.trans
-    (Homeomorph.setCongr (t := {x : Realization (⊤ : AbstractSimplicialComplex ι) |
-      x.val.support ∈ K.toPreAbstractSimplicialComplex})
-      (Set.ext fun _ ↦ mem_facePoints))
-
-@[simp]
-theorem realizationHomeomorphSetOfSupportMem_val (K : AbstractSimplicialComplex ι)
-    (x : Realization K) : (K.realizationHomeomorphSetOfSupportMem x).val.val = x.val := by
-  -- setCongr changes only the membership proof of the image.
-  exact K.realizationHomeomorphFacePoints_val x
-
-@[simp]
-theorem realizationHomeomorphSetOfSupportMem_symm_val (K : AbstractSimplicialComplex ι)
-    (y : {x : Realization (⊤ : AbstractSimplicialComplex ι) //
-      x.val.support ∈ K.toPreAbstractSimplicialComplex}) :
-    (K.realizationHomeomorphSetOfSupportMem.symm y).val = y.val.val := by
-  -- The inverse setCongr keeps the same point with its facePoints membership proof.
-  exact K.realizationHomeomorphFacePoints_symm_val ⟨y.val, mem_facePoints.mpr y.property⟩
 
 end AbstractSimplicialComplex

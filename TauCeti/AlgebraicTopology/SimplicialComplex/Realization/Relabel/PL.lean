@@ -253,13 +253,13 @@ theorem PLHomeomorphic.of_homeomorph_realization {γ δ : Type*}
     PLHomeomorphic C.toPreAbstractSimplicialComplex D.toPreAbstractSimplicialComplex := by
   rw [← AbstractSimplicialComplex.realizedCoords_toPreAbstractSimplicialComplex] at hf hg
   refine PLHomeomorphic.intro
-    ((C.realizationHomeomorphSetOfSupportMem.symm.trans e).trans
-      D.realizationHomeomorphSetOfSupportMem) f g hf hg (fun x => ?_) (fun y => ?_)
-  · rw [Homeomorph.trans_apply, Homeomorph.trans_apply, realizationHomeomorphSetOfSupportMem_val,
-      ← he, realizationHomeomorphSetOfSupportMem_symm_val]
+    ((C.realizationHomeomorphFacePoints.symm.trans e).trans
+      D.realizationHomeomorphFacePoints) f g hf hg (fun x => ?_) (fun y => ?_)
+  · rw [Homeomorph.trans_apply, Homeomorph.trans_apply, realizationHomeomorphFacePoints_val,
+      ← he, realizationHomeomorphFacePoints_symm_val]
   · rw [Homeomorph.symm_trans_apply, Homeomorph.symm_trans_apply, Homeomorph.symm_symm,
-      realizationHomeomorphSetOfSupportMem_val, ← heinv,
-      realizationHomeomorphSetOfSupportMem_symm_val]
+      realizationHomeomorphFacePoints_val, ← heinv,
+      realizationHomeomorphFacePoints_symm_val]
 
 /-! ### Simplicial isomorphisms -/
 

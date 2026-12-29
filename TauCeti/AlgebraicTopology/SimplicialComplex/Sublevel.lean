@@ -24,20 +24,17 @@ variable {α : Type*} [Preorder α]
 
 /-- A function on the faces of `K` is monotone if its value on a face is at most its value on every
 coface in `K` (Dey–Wang, Def 3.1, p. 64, simplex-wise monotone functions). -/
-def IsMonotoneOn {ι : Type*} (K : PreAbstractSimplicialComplex ι) (f : Finset ι → α) : Prop :=
-  ∀ σ ∈ K, ∀ τ : Finset ι, τ.Nonempty → τ ⊆ σ → f τ ≤ f σ
-
-theorem isMonotoneOn_iff {ι : Type*} {K : PreAbstractSimplicialComplex ι} {f : Finset ι → α} :
-    IsMonotoneOn K f ↔ ∀ σ ∈ K, ∀ τ : Finset ι, τ.Nonempty → τ ⊆ σ → f τ ≤ f σ :=
-  Iff.rfl
+abbrev IsMonotoneOn {ι : Type*} (K : PreAbstractSimplicialComplex ι) (f : Finset ι → α) : Prop :=
+  MonotoneOn f K.faces
 
 /-- The sublevel complex `{σ ∈ K | f σ ≤ t}` of a monotone function `f` on the faces of `K`. -/
 def sublevelComplex {ι : Type*} (K : PreAbstractSimplicialComplex ι) (f : Finset ι → α)
     (hf : IsMonotoneOn K f) (t : α) : PreAbstractSimplicialComplex ι where
   faces := {σ | σ ∈ K ∧ f σ ≤ t}
-  isRelLowerSet_faces := fun σ hσ ↦
-    ⟨K.isRelLowerSet_faces.prop_of_mem hσ.1, fun τ hτσ hτ ↦
-      ⟨K.isRelLowerSet_faces.mem_of_le hσ.1 hτσ hτ, (hf σ hσ.1 τ hτ hτσ).trans hσ.2⟩⟩
+  isRelLowerSet_faces := fun _ hσ ↦
+    ⟨K.isRelLowerSet_faces.prop_of_mem hσ.1, fun _ hτσ hτ ↦
+      have hmem := K.isRelLowerSet_faces.mem_of_le hσ.1 hτσ hτ
+      ⟨hmem, (hf hmem hσ.1 hτσ).trans hσ.2⟩⟩
 
 @[simp]
 theorem mem_sublevelComplex {ι : Type*} {K : PreAbstractSimplicialComplex ι} {f : Finset ι → α}

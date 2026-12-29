@@ -116,7 +116,7 @@ private theorem exists_homeomorph_starOption (K : AbstractSimplicialComplex ι) 
       rfl rfl (le_top _)
   let r₂ : Realization L ≃ₜ {y : Realization A // y.val.support ∈
       stellarSubdivision P (σ.image some) none} :=
-    L.realizationHomeomorphSetOfSupportMem
+    L.realizationHomeomorphFacePoints
   let e := r₂.trans (st.trans r₁.symm)
   -- In coordinates, `e` relabels, applies the barycentric stellar map and pulls back along
   -- `some`.
@@ -124,7 +124,7 @@ private theorem exists_homeomorph_starOption (K : AbstractSimplicialComplex ι) 
       (e z).val i = Finset.stellarSubdivisionLinearMap (σ.image some) none z.val (some i) := by
     have h₁ := K.toPreAbstractSimplicialComplex.realizationRelabelingHomeomorph_symm_val
       Function.Embedding.some rfl rfl (le_top _) (st (r₂ z))
-    have h₂ := L.realizationHomeomorphSetOfSupportMem_val z
+    have h₂ := L.realizationHomeomorphFacePoints_val z
     simp only [e, Homeomorph.trans_apply]
     -- `erw` is needed because the relabeling lemmas are stated with their own decidable
     -- equality instance on `Option ι`.

@@ -167,7 +167,7 @@ instance instIsEuclideanNeighborhoodRetractRealization [Finite ι]
       (T.openSimplicialNeighborhoodRetraction P)
       (T.openSimplicialNeighborhoodRetraction_inclusion P)
   exact IsEuclideanNeighborhoodRetract.of_homeomorph
-    K.realizationHomeomorphSetOfSupportMem.symm
+    K.realizationHomeomorphFacePoints.symm
 
 /-- **The skeleta of a finite polyhedron are Euclidean neighbourhood retracts.** For a complex on a
 finite vertex type, the `n`-skeleton of `|K|`, the closed subspace of points with at most `n + 1`
