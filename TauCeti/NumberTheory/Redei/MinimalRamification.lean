@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.RamifiedPrimes
 public import TauCeti.NumberTheory.Redei.Ramification
 
 /-!
@@ -38,6 +39,8 @@ is `3 mod 4` and the other `5 mod 8`. Two-minimality says that `F = ℚ(√a, �
   is minimally ramified exactly when the conditions at `2` hold.
 * `TauCeti.IsConicFieldOf.isTwoMinimalAt`: a conic field at a point with `x` odd and `y` even is
   two-minimal.
+* `TauCeti.IsMinRamified.dvd_of_mem_ramifiedPrimes`: the primes ramified in a field minimally
+  ramified for `(a, a)` divide `a`, if `a` is even or `a ≡ 1 mod 4`.
 
 ## References
 
@@ -177,6 +180,31 @@ theorem isMinRamifiedOf_iff {a b x y z : ℤ} (h : IsConicFieldOf (a : ℚ) b x 
       hab, hba⟩⟩
 
 end IsConicFieldOf
+
+/-! ### Ramified primes in the diagonal case -/
+
+/-- The primes ramified in a field minimally ramified for `(a, a)` divide `a`, if `a` is even or
+`a ≡ 1 mod 4`. -/
+theorem IsMinRamified.dvd_of_mem_ramifiedPrimes [NumberField F] {a : ℤ}
+    (hF : IsMinRamified a a F) (ha0 : a ≠ 0) (h4 : 2 ∣ a ∨ a % 4 = 1) {p : ℕ}
+    (hp : p ∈ ramifiedPrimes F) : (p : ℤ) ∣ a := by
+  obtain ⟨x, y, z, h⟩ := isMinRamified_iff.mp hF
+  have := h.isConicFieldOf.isGalois
+  by_contra hpa
+  obtain ⟨hpp, hram⟩ := mem_ramifiedPrimes_iff.mp hp
+  have : Fact p.Prime := ⟨hpp⟩
+  have hun : IsUnramifiedOverQuadAt ((a : ℚ) * a).squarefreePart F p := by
+    rcases eq_or_ne p 2 with rfl | hp2
+    · have := h4.resolve_left (by exact_mod_cast hpa)
+      exact h.isUnramifiedOverQuadAt_two (.inl ⟨this, this⟩)
+    · exact h.isUnramifiedOverQuadAt_of_ne_two p hp2 fun h ↦ hpa h.1
+  have hsq : ((a : ℚ) * a).squarefreePart = 1 := by
+    simpa [sq] using Rat.squarefreePart_mul_sq 1 (Int.cast_ne_zero.mpr ha0 : (a : ℚ) ≠ 0)
+  have h1 : ¬(p : ℤ) ∣ 1 := by exact_mod_cast hpp.not_dvd_one
+  rw [hsq, isUnramifiedOverQuadAt_iff, Multiquadratic.fundamentalDiscriminant_one,
+    ite_eq_right h1] at hun
+  refine hram (Algebra.isUnramifiedIn_iff_forall_ramificationIdx_eq_one.mpr fun P _ hP ↦ ?_)
+  rw [← Ideal.ramificationIdxIn_eq_ramificationIdx (Ideal.span {(p : ℤ)}) P (F ≃ₐ[ℚ] F), hun]
 
 /-! ### Examples -/
 
