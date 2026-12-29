@@ -39,8 +39,9 @@ example {k : ℤ} (hk : Odd k) {f : ℍ → ℂ} (hf : IsWeakForm (Gamma1 4) k f
     (by simp [hn, Int.not_even_iff_odd.mpr hk])
   simpa using H
 
-/-- For an odd-weight weak form at this irregular cusp, replacing `γ` by `-γ` negates the
-principal part, while replacing `γ` by `γ T` twists it by the period-two phase. -/
+/-- For an odd-weight weak form at this cusp, replacing `γ` by `-γ` negates the principal part
+in `exp (π i τ)`, and replacing `γ` by `γ T` twists it by the period-two phase
+`𝕢 2 1 = exp (π i) = -1`. -/
 example {k : ℤ} (hk : Odd k) {f : ℍ → ℂ} (hf : IsWeakForm (Gamma1 4) k f) {γ : SL(2, ℤ)}
     (hγ : ((γ 1 0 : ℤ) : ZMod 4) = 2) :
     principalPart 2 (f ∣[k] (-γ)) = -principalPart 2 (f ∣[k] γ) ∧
@@ -50,7 +51,7 @@ example {k : ℤ} (hk : Odd k) {f : ℍ → ℂ} (hf : IsWeakForm (Gamma1 4) k f
   have hΓ : γ * -(T ^ 1) * γ⁻¹ ∈ Gamma1 4 := by
     simpa only [pow_one] using mul_neg_T_mul_inv_mem_Gamma1_four hγ
   have hper : Function.Periodic ((f ∣[k] γ) ∘ ofComplex) (2 : ℂ) := by
-    simpa using TauCeti.IsWeakForm.periodic_slash_two_mul hf.slash_eq hΓ
+    simpa using TauCeti.periodic_slash_comp_ofComplex_two_mul_of_conj_neg_T_pow_mem hf.slash_eq hΓ
   have hneg := hf.principalPart_slash_neg hper
   have htw := hf.principalPart_slash_mul_T_zpow (p := 2) (by norm_num) hper 1
   rw [hk.neg_one_zpow, neg_one_smul] at hneg

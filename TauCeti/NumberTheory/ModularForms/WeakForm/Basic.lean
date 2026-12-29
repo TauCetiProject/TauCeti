@@ -263,13 +263,7 @@ end IsWeakForm
 `f ∣[k] g`, `g ∈ SL₂(ℤ)`, is periodic with period the strict level of `Γ`. -/
 theorem periodic_slash_comp_ofComplex (hf : ∀ γ ∈ Γ, f ∣[k] γ = f) (g : SL(2, ℤ)) :
     Periodic ((f ∣[k] g) ∘ ofComplex) Γ.strictLevel :=
-  UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ by
-    have hT := ModularForm.slash_T_zpow_apply k Γ.strictLevel (f ∣[k] g) τ
-    rw [zpow_natCast, Int.cast_natCast] at hT
-    rw [← hT, ← SlashAction.slash_mul,
-      show g * ModularGroup.T ^ Γ.strictLevel =
-        g * ModularGroup.T ^ Γ.strictLevel * g⁻¹ * g by group,
-      SlashAction.slash_mul, hf _ (Γ.conj_T_pow_strictLevel_mem g)]
+  periodic_slash_comp_ofComplex_of_conj_T_pow_mem hf (Γ.conj_T_pow_strictLevel_mem g)
 
 namespace IsWeakForm
 

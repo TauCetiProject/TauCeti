@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.WeakForm.PrincipalPart
-public import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Laurent parity of weak forms at irregular cusps
@@ -14,7 +13,10 @@ public import TauCeti.Algebra.Ring.Parity
 Let `f` be a weak form of weight `k` on `Γ ≤ SL(2, ℤ)` and let `g ∈ SL(2, ℤ)` represent a cusp
 at which `Γ` contains the conjugate `g (-Tʰ) g⁻¹` of a negative translation. Writing
 `-Tʰ = (-1) · Tʰ`, the central element acts in weight `k` by `(-1)ᵏ`, so
-`F = f ∣[k] g` satisfies `F (τ + h) = (-1)ᵏ F τ` and has period `2h`. For `0 < h`, translation
+`F = f ∣[k] g` satisfies `F (τ + h) = (-1)ᵏ F τ` and has period `2h`. These translation laws
+need only slash invariance and live in `Cusps.Basic`
+(`TauCeti.slash_vadd_eq_of_conj_neg_T_pow_mem` and
+`TauCeti.periodic_slash_comp_ofComplex_two_mul_of_conj_neg_T_pow_mem`). For `0 < h`, translation
 by `h` sends the parameter `exp (2 π i τ / 2h)` to its negative. Consequently the Laurent
 coefficient `aₙ` of `F` vanishes unless `n ≡ k` modulo `2`, negative `n` included. The parity
 statement also covers the degenerate case `h = 0`, where `-1 ∈ Γ` and the period-zero Laurent
@@ -26,14 +28,16 @@ At any period of `f ∣[k] g`, replacing `g` by `-g` scales it by `(-1)ᵏ`. At 
 in `WeakForm.PrincipalPart`. For holomorphic modular forms, the full strict-width power series
 transport under `g Tʲ` is `ModularForm.qExpansionAt_mul_T_zpow`.
 
-If `Γ` contains `g Tʰ g⁻¹`, the translate has period `h` in any weight. Its expansion at
+If `Γ` contains `g Tʰ g⁻¹`, the translate has period `h` in any weight
+(`TauCeti.periodic_slash_comp_ofComplex_of_conj_T_pow_mem`). Its expansion at
 period `2h` is a series in `q²`, so all odd Laurent coefficients vanish. The results provide
 the parity input for studying weakly holomorphic forms at irregular cusps without imposing a
 finite-index hypothesis.
 
 ## Main results
 
-* `TauCeti.IsWeakForm.slash_vadd_eq_of_conj_neg_T_pow_mem`: `F (h + τ) = (-1)ᵏ F τ`.
+* `TauCeti.IsWeakForm.meromorphicAt_cuspFunction_slash_two_mul`: the cusp function at period
+  `2h` is meromorphic at `0`.
 * `TauCeti.IsWeakForm.laurentQExpansion_coeff_slash_eq_zero`: Laurent coefficients of the wrong
   parity vanish.
 * `TauCeti.IsWeakForm.principalPart_slash_mul_left`,
@@ -66,7 +70,8 @@ at `0`. No finiteness of the index is needed. -/
 theorem meromorphicAt_cuspFunction_slash_two_mul (hf : IsWeakForm Γ k f)
     (hΓ : g * -(ModularGroup.T ^ h) * g⁻¹ ∈ Γ) :
     MeromorphicAt (cuspFunction (2 * (h : ℝ)) (f ∣[k] g)) 0 :=
-  (hf.slash g).meromorphicAt_cuspFunction (periodic_slash_two_mul hf.slash_eq hΓ)
+  (hf.slash g).meromorphicAt_cuspFunction
+    (periodic_slash_comp_ofComplex_two_mul_of_conj_neg_T_pow_mem hf.slash_eq hΓ)
 
 /-! ### Parity of Laurent coefficients -/
 
@@ -86,7 +91,8 @@ theorem neg_one_zpow_mul_laurentQExpansion_coeff_slash (hf : IsWeakForm Γ k f)
       · simp [hk.neg_one_zpow, HahnSeries.C_apply, HahnSeries.coeff_single_of_ne hn]
     · rw [hf.eq_zero_of_neg_one_mem hneg hk]
       simp
-  have hv := laurentQExpansion_vadd (by positivity) (periodic_slash_two_mul hf.slash_eq hΓ)
+  have hv := laurentQExpansion_vadd (by positivity)
+    (periodic_slash_comp_ofComplex_two_mul_of_conj_neg_T_pow_mem hf.slash_eq hΓ)
     (hf.meromorphicAt_cuspFunction_slash_two_mul hΓ) (h : ℝ)
   have hfun : (fun τ : ℍ ↦ (f ∣[k] g) ((h : ℝ) +ᵥ τ)) =
       (-1 : ℂ) ^ k • (f ∣[k] g) := by
@@ -111,20 +117,10 @@ is used. This includes the inclusive principal part, `n ≤ 0`. -/
 theorem laurentQExpansion_coeff_slash_eq_zero (hf : IsWeakForm Γ k f)
     (hΓ : g * -(ModularGroup.T ^ h) * g⁻¹ ∈ Γ) {n : ℤ} (hn : ¬(Even n ↔ Even k)) :
     (laurentQExpansion (2 * (h : ℝ)) (f ∣[k] g)).coeff n = 0 := by
-  have H := hf.neg_one_zpow_mul_laurentQExpansion_coeff_slash hΓ n
-  exact (mul_eq_mul_right_iff.mp H).resolve_left (by
-    simp only [neg_one_zpow_eq_ite]
-    intro heq
-    apply hn
-    constructor
-    · intro hn'
-      by_contra hk'
-      simp only [hn', hk', ↓reduceIte] at heq
-      norm_num at heq
-    · intro hk'
-      by_contra hn'
-      simp only [hn', hk', ↓reduceIte] at heq
-      norm_num at heq)
+  refine (mul_eq_mul_right_iff.mp
+    (hf.neg_one_zpow_mul_laurentQExpansion_coeff_slash hΓ n)).resolve_left fun he ↦ hn ?_
+  rw [neg_one_zpow_eq_ite, neg_one_zpow_eq_ite] at he
+  split_ifs at he with h₁ h₂ h₂ <;> norm_num at he <;> tauto
 
 /-! ### Positive translations in any weight -/
 
@@ -135,7 +131,7 @@ theorem laurentQExpansion_coeff_slash_eq_zero_of_conj_T_pow_mem
     (hf : IsWeakForm Γ k f) (hΓ : g * ModularGroup.T ^ h * g⁻¹ ∈ Γ)
     {n : ℤ} (hn : ¬ Even n) :
     (laurentQExpansion (2 * (h : ℝ)) (f ∣[k] g)).coeff n = 0 := by
-  have hper := periodic_slash_of_conj_T_pow_mem hf.slash_eq hΓ
+  have hper := periodic_slash_comp_ofComplex_of_conj_T_pow_mem hf.slash_eq hΓ
   have hexp := laurentQExpansion_pnat_mul hper
     ((hf.slash g).meromorphicAt_cuspFunction hper) (2 : ℕ+)
   norm_num only [PNat.val_ofNat, Nat.cast_ofNat] at hexp
