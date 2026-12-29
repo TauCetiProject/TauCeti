@@ -19,6 +19,10 @@ lowers the total. Such a subset contains every index lighter than its heaviest m
 so it fills every weight below `v` and none above, and all subsets of least total weight have
 the same weight histogram, although the subsets themselves need not be unique. Dually, a subset
 of greatest total weight contains every index heavier than its lightest member `v'`.
+Conversely, every `k`-subset containing all indices lighter than `v` and otherwise only indices
+of weight `v` is lightest, so the least weight of the `k`th exterior power occurs with
+multiplicity `h(v).choose (k - #{a | w a < v})`, where `h(v)` is the number of indices of weight
+`v`.
 
 If the multiplicities of the `k`th exterior power form a shifted Eulerian row of length
 `n > 0` scaled by `d > 0` (`TauCeti.hasEulerianExteriorWeights`), the least and greatest
@@ -30,6 +34,8 @@ in which both sums are nonnegative, and so is `k (v' - v)` once `2 k ≤ m`, sin
 `TauCeti.weightFiber w i`, that is, the histogram of the whole index set rather than of `S` or
 `T`), the two sums are `∑_{i < v} (v - i) h(i)` and `∑_{i > v'} (i - v') h(i)`. This equation
 bounds the shape of `h` in the classification of exterior powers with Eulerian multiplicities.
+There, the scale `d` is both the number of lightest and of heaviest `k`-subsets, which gives
+two binomial equations for `h`.
 
 ## Main results
 
@@ -44,7 +50,16 @@ bounds the shape of `h` in the classification of exterior powers with Eulerian m
 * `TauCeti.le_of_mem_image_of_forall_sum_le`: if `2 k ≤ m`, every member weight of a lightest
   `k`-subset is at most every member weight of a heaviest one, so in particular `v ≤ v'`; this
   needs only that the two subsets have at most `m` elements together.
+* `TauCeti.sum_eq_sum_iff_of_forall_sum_le`: the subsets of least total weight are exactly those
+  containing every index lighter than `v` and otherwise only indices of weight `v`.
+* `TauCeti.wedgeMultiplicity_sum_eq_choose_of_forall_sum_le`: the least weight occurs with
+  multiplicity `#{a | w a = v}.choose (k - #{a | w a < v})`;
+  `TauCeti.wedgeMultiplicity_sum_eq_choose_of_forall_sum_le'` is the dual for the greatest
+  weight.
 * `TauCeti.hasEulerianExteriorWeights.width_eq`: the width equation.
+* `TauCeti.hasEulerianExteriorWeights.eq_choose` and
+  `TauCeti.hasEulerianExteriorWeights.eq_choose'`: the scale `d` of an Eulerian row is the
+  number of lightest, and of heaviest, `k`-subsets.
 
 ## References
 
@@ -53,6 +68,8 @@ bounds the shape of `h` in the classification of exterior powers with Eulerian m
 -/
 
 public section
+
+open scoped Finset
 
 namespace TauCeti
 
@@ -237,6 +254,111 @@ private theorem sum_filter_lt_sub_eq {v : ℤ} (hsub : ∀ a, w a < v → a ∈ 
   rw [← hfilter, ← add_zero (∑ a ∈ _, _), ← hzero, Finset.sum_filter_add_sum_filter_not,
     Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul]
 
+/-! ### Multiplicities of the extremal weights -/
+
+/-- Let `S` be a subset of least total weight among those of its size, with heaviest weight `v`.
+A subset `U` of the same size has the same total weight as `S` exactly when it contains every
+index lighter than `v` and all its members weigh at most `v`. -/
+theorem sum_eq_sum_iff_of_forall_sum_le
+    (hS : ∀ T : Finset (Fin m), T.card = S.card → ∑ a ∈ S, w a ≤ ∑ a ∈ T, w a)
+    {v : ℤ} (hv : IsGreatest (w '' S) v) {U : Finset (Fin m)} (hU : U.card = S.card) :
+    ∑ a ∈ U, w a = ∑ a ∈ S, w a ↔ (∀ a, w a < v → a ∈ U) ∧ ∀ a ∈ U, w a ≤ v := by
+  obtain ⟨j, hj, rfl⟩ := hv.1
+  have hSlow : ∀ a, w a < w j → a ∈ S := fun a ha => mem_of_weight_lt_of_forall_sum_le hS hj ha
+  have hSle : ∀ a ∈ S, w a ≤ w j := fun a ha => hv.2 (Set.mem_image_of_mem w ha)
+  constructor
+  · intro hsum
+    have hU' : ∀ T : Finset (Fin m), T.card = U.card → ∑ a ∈ U, w a ≤ ∑ a ∈ T, w a :=
+      fun T hT => hsum ▸ hS T (hT.trans hU)
+    refine ⟨fun a ha => ?_, fun a ha => ?_⟩
+    · -- Otherwise every member of `U` is lighter than `w j`, so `U` lies in `S` without `j`.
+      by_contra haU
+      have hsub : U ⊆ S.erase j := fun b hb => by
+        have hba := weight_le_of_forall_sum_le hU' hb haU
+        exact Finset.mem_erase.mpr ⟨fun hbj => by subst hbj; omega, hSlow b (by omega)⟩
+      have := Finset.card_le_card hsub
+      rw [Finset.card_erase_of_mem hj] at this
+      have := Finset.card_pos.mpr ⟨j, hj⟩
+      omega
+    · -- Otherwise `U` contains every member of `S`, hence equals `S`.
+      by_contra hav
+      rw [not_le] at hav
+      have hSU : S ⊆ U := fun b hb =>
+        mem_of_weight_lt_of_forall_sum_le hU' ha ((hSle b hb).trans_lt hav)
+      rw [← Finset.eq_of_subset_of_card_le hSU hU.le] at ha
+      exact (hSle a ha).not_gt hav
+  · rintro ⟨hlow, hle⟩
+    have hU' := sum_filter_lt_sub_eq hlow hle
+    have hS' := sum_filter_lt_sub_eq hSlow hSle
+    rw [hU] at hU'
+    omega
+
+/-- Let `S` be a subset of least total weight among those of its size `k`, with heaviest weight
+`v`. The least weight `∑ a ∈ S, w a` occurs in the `k`th exterior power with multiplicity
+`(#{a | w a = v}).choose (k - #{a | w a < v})`: the lightest `k`-subsets consist of all indices
+lighter than `v` together with any `k - #{a | w a < v}` indices of weight `v`. -/
+theorem wedgeMultiplicity_sum_eq_choose_of_forall_sum_le
+    (hS : ∀ T : Finset (Fin m), T.card = S.card → ∑ a ∈ S, w a ≤ ∑ a ∈ T, w a)
+    {v : ℤ} (hv : IsGreatest (w '' S) v) :
+    wedgeMultiplicity w S.card (∑ a ∈ S, w a) =
+      (#{a | w a = v}).choose (S.card - #{a | w a < v}) := by
+  set L : Finset (Fin m) := {a | w a < v} with hL
+  have hmemL : ∀ a, a ∈ L ↔ w a < v := by simp [hL]
+  have hLS : L ⊆ S := fun a ha =>
+    ((sum_eq_sum_iff_of_forall_sum_le hS hv rfl).1 rfl).1 a ((hmemL a).1 ha)
+  have hdisj (R : Finset (Fin m)) (hR : R ⊆ ({a | w a = v} : Finset (Fin m))) :
+      Disjoint L R :=
+    Finset.disjoint_left.mpr fun a haL haR => by
+      have := (hmemL a).1 haL
+      have := hR haR
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at this
+      omega
+  rw [wedgeMultiplicity_def, ← Finset.card_powersetCard]
+  refine Finset.card_bij' (fun U _ => U \ L) (fun R _ => L ∪ R) ?_ ?_ ?_ ?_
+  · intro U hU
+    simp only [Finset.mem_filter, Finset.mem_powersetCard, Finset.subset_univ, true_and] at hU ⊢
+    obtain ⟨hlow, hle⟩ := (sum_eq_sum_iff_of_forall_sum_le hS hv hU.1).1 hU.2
+    have hLU : L ⊆ U := fun a ha => hlow a ((hmemL a).1 ha)
+    refine ⟨fun a ha => ?_, by rw [Finset.card_sdiff_of_subset hLU, hU.1]⟩
+    rw [Finset.mem_sdiff, hmemL] at ha
+    simpa using le_antisymm (hle a ha.1) (not_lt.mp ha.2)
+  · intro R hR
+    rw [Finset.mem_powersetCard] at hR
+    have hcard : (L ∪ R).card = S.card := by
+      rw [Finset.card_union_of_disjoint (hdisj R hR.1), hR.2]
+      have := Finset.card_le_card hLS
+      omega
+    simp only [Finset.mem_filter, Finset.mem_powersetCard, Finset.subset_univ, true_and]
+    refine ⟨hcard, (sum_eq_sum_iff_of_forall_sum_le hS hv hcard).2 ⟨fun a ha =>
+      Finset.mem_union_left _ ((hmemL a).2 ha), fun a ha => ?_⟩⟩
+    rcases Finset.mem_union.mp ha with ha | ha
+    · exact ((hmemL a).1 ha).le
+    · have := hR.1 ha
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at this
+      exact this.le
+  · intro U hU
+    simp only [Finset.mem_filter, Finset.mem_powersetCard, Finset.subset_univ, true_and] at hU
+    obtain ⟨hlow, -⟩ := (sum_eq_sum_iff_of_forall_sum_le hS hv hU.1).1 hU.2
+    exact Finset.union_sdiff_of_subset fun a ha => hlow a ((hmemL a).1 ha)
+  · intro R hR
+    exact Finset.union_sdiff_cancel_left (hdisj R (Finset.mem_powersetCard.mp hR).1)
+
+/-- Let `T` be a subset of greatest total weight among those of its size `k`, with lightest
+weight `v'`. The greatest weight `∑ a ∈ T, w a` occurs in the `k`th exterior power with
+multiplicity `(#{a | w a = v'}).choose (k - #{a | v' < w a})`. -/
+theorem wedgeMultiplicity_sum_eq_choose_of_forall_sum_le'
+    (hT : ∀ S : Finset (Fin m), S.card = T.card → ∑ a ∈ S, w a ≤ ∑ a ∈ T, w a)
+    {v' : ℤ} (hv' : IsLeast (w '' T) v') :
+    wedgeMultiplicity w T.card (∑ a ∈ T, w a) =
+      (#{a | w a = v'}).choose (T.card - #{a | v' < w a}) := by
+  -- Negating the weights exchanges subsets of greatest and least total weight.
+  have hneg := wedgeMultiplicity_sum_eq_choose_of_forall_sum_le (w := fun a => -w a) (S := T)
+    (v := -v') (fun S hS => by simpa only [Finset.sum_neg_distrib, neg_le_neg_iff] using hT S hS)
+    ⟨by obtain ⟨j, hj, rfl⟩ := hv'.1; exact ⟨j, hj, rfl⟩, by
+      rintro _ ⟨a, ha, rfl⟩
+      exact neg_le_neg (hv'.2 (Set.mem_image_of_mem w ha))⟩
+  simpa only [Finset.sum_neg_distrib, wedgeMultiplicity_neg, neg_inj, neg_lt_neg_iff] using hneg
+
 /-! ### Eulerian rows -/
 
 namespace hasEulerianExteriorWeights
@@ -312,6 +434,35 @@ theorem le_of_mem_image_of_sum_eq (h : hasEulerianExteriorWeights w k n d s)
     v ≤ v' :=
   le_of_mem_image_of_forall_sum_le (by omega) (h.forall_sum_le_of_sum_eq hS hSs)
     (h.forall_sum_le_of_sum_eq' hT hTs) hv hv'
+
+/-- The scale `d` of an Eulerian row counts the lightest `k`-subsets: if `S` is a `k`-subset of
+the least weight `s` with heaviest weight `v`, then
+`d = (#{a | w a = v}).choose (k - #{a | w a < v})`. -/
+theorem eq_choose (h : hasEulerianExteriorWeights w k n d s) (hS : S.card = k)
+    (hSs : ∑ a ∈ S, w a = s) {v : ℤ} (hv : IsGreatest (w '' S) v) :
+    d = (#{a | w a = v}).choose (k - #{a | w a < v}) := by
+  -- The row is nonempty, since it contains the weight `s` of `S`.
+  have hn : 0 < n := by
+    have := h.sum_mem_Ico hS
+    rw [hSs, Set.mem_Ico] at this
+    omega
+  have := wedgeMultiplicity_sum_eq_choose_of_forall_sum_le (h.forall_sum_le_of_sum_eq hS hSs) hv
+  rwa [hS, hSs, h.multiplicity_left hn] at this
+
+/-- The scale `d` of an Eulerian row of length `n` counts the heaviest `k`-subsets: if `T` is a
+`k`-subset of the greatest weight `s + n - 1` with lightest weight `v'`, then
+`d = (#{a | w a = v'}).choose (k - #{a | v' < w a})`. -/
+theorem eq_choose' (h : hasEulerianExteriorWeights w k n d s) (hT : T.card = k)
+    (hTs : ∑ a ∈ T, w a = s + n - 1) {v' : ℤ} (hv' : IsLeast (w '' T) v') :
+    d = (#{a | w a = v'}).choose (k - #{a | v' < w a}) := by
+  -- The row is nonempty, since it contains the weight `s + n - 1` of `T`.
+  have hn : 0 < n := by
+    have := h.sum_mem_Ico hT
+    rw [hTs, Set.mem_Ico] at this
+    omega
+  have := wedgeMultiplicity_sum_eq_choose_of_forall_sum_le' (h.forall_sum_le_of_sum_eq' hT hTs)
+    hv'
+  rwa [hT, hTs, h.multiplicity_right hn] at this
 
 end hasEulerianExteriorWeights
 

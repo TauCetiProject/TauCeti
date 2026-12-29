@@ -19,6 +19,8 @@ counts subsets of the basis indices having that size and weight sum. Complementi
 the indices and adding a common integer to all weights give the two symmetries
 used in Lawrence and Sawin, *The Shafarevich conjecture for hypersurfaces in
 abelian varieties*, Lemma 3.14, equation (3) and Appendix B, equation (10).
+Negating all weights negates every weight of the exterior power, which exchanges the
+lightest and the heaviest subsets.
 -/
 
 public section
@@ -103,6 +105,13 @@ theorem wedgeMultiplicity_add (w : Fin m → ℤ) (k : ℕ) (t b : ℤ) :
   apply Finset.filter_congr
   intro s hs
   simp [Finset.sum_add_distrib, (Finset.mem_powersetCard.mp hs).2]
+
+/-- Negating every weight negates each degree-`k` sum. -/
+theorem wedgeMultiplicity_neg (w : Fin m → ℤ) (k : ℕ) (t : ℤ) :
+    wedgeMultiplicity (fun i => -w i) k (-t) = wedgeMultiplicity w k t := by
+  unfold wedgeMultiplicity
+  congr 1
+  exact Finset.filter_congr fun s _ => by rw [Finset.sum_neg_distrib, neg_inj]
 
 /-- Taking complements identifies degree `m-k`, weight `t`, with degree `k` and
 weight equal to the total weight minus `t`. -/
