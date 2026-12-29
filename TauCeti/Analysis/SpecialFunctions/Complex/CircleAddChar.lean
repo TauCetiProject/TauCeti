@@ -55,8 +55,7 @@ logarithmic estimate, after summing over nonzero frequencies.
   `ζ_N^d` sends every character value `stdAddChar j` to `stdAddChar (d * j)`.
 * `ZMod.stdAddChar_one_eq_exp`: `stdAddChar 1 = exp (2πi/N)`.
 * `ZMod.isPrimitiveRoot_stdAddChar_one`: `ζ_N = stdAddChar 1` is a primitive `N`-th root of unity.
-* `ZMod.stdAddChar_pow_eq_one`, `ZMod.exists_stdAddChar_eq_of_pow_eq_one`: the values of
-  `stdAddChar` are the `N`-th roots of unity.
+* `ZMod.exists_stdAddChar_eq_of_pow_eq_one`: every `N`-th root of unity is a value of `stdAddChar`.
 * `ZMod.isUnit_stdAddChar_one_sub_one`: for `N ≠ 1`, `stdAddChar 1 - 1` is a unit, the
   nondegeneracy hypothesis of `AddChar.existsUnique_compAddMonoidHom`.
 * `ZMod.exists_map_stdAddChar_one_eq`: every ring endomorphism of `ℂ` sends `ζ_N` to `ζ_N^d` for
@@ -247,10 +246,6 @@ variable (N) in
 theorem isPrimitiveRoot_stdAddChar_one : IsPrimitiveRoot (stdAddChar (1 : ZMod N)) N := by
   rw [stdAddChar_one_eq_exp]
   exact Complex.isPrimitiveRoot_exp N (NeZero.ne N)
-
-/-- The values of the standard additive character are `N`-th roots of unity. -/
-theorem stdAddChar_pow_eq_one (j : ZMod N) : stdAddChar j ^ N = 1 := by
-  rw [← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, natCast_self, zero_mul, AddChar.map_zero_eq_one]
 
 /-- Every complex `N`-th root of unity is a value of the standard additive character. -/
 theorem exists_stdAddChar_eq_of_pow_eq_one {z : ℂ} (hz : z ^ N = 1) :

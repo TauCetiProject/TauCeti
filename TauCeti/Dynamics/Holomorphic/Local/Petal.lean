@@ -35,7 +35,7 @@ from them in that generality.
 
 * `TauCeti.IsAttractingPetal.isFixedPt`: the base point of a petal is a fixed point.
 * `TauCeti.IsAttractingPetal.mapsTo`: a petal that does not contain its base point is mapped into
-  itself.
+  itself, if `g` is injective on `N`.
 * `TauCeti.IsAttractingPetal.tendstoUniformlyOn_iterate`: the iterates of `g` converge uniformly
   to `x` on the closure of an attracting petal, if `g` is continuous there.
 * `Set.LeftInvOn.isRepellingPetal_iff`: whether `P` is a repelling petal can be tested on any
