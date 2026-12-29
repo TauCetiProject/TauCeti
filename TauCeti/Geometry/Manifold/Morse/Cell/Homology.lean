@@ -286,8 +286,9 @@ private theorem isIso_sigmaDesc_singularHomologyMap_morseCharacteristicPairMap_o
       ((ψ (e j).val).morseCharacteristicPairMap (k := m) (hdiscm (e j))
         (hfm (e j)) (hkm (e j)) hε.le) R m) := by
     refine isIso_sigmaDesc_singularHomologyMap_of_homotopyRel _ R
-      (fun j ↦ (cellFrontier_morseRelCWComplex_subset hfc ψ hψ k hk hε hdisc hf (m + 1) j).trans
-        ((skeletonLT_zero_eq_base (C := _)).symm.subset.trans (skeletonLT_mono zero_le)))
+      (fun j ↦ ((cellFrontier_morseRelCWComplex_subset hfc ψ hψ k hk hε hdisc hf (m + 1) j).trans
+        fun _ ↦ le_of_eq).trans
+          ((skeletonLT_zero_eq_base (C := _)).symm.subset.trans (skeletonLT_mono zero_le)))
       (sublevel_mono f (a := c - ε) (b := c + ε) (by linarith)) hS
       ((ContinuousMap.inclusion inter_subset_right).comp r) (G.cast (by ext; rfl) rfl) _
       fun j w ↦ ?_
