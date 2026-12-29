@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.MetricSpace.DiagonalHeights
+import TauCeti.Topology.Order.Compact
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -58,6 +59,11 @@ The chain is found one link at a time. The `u_n` pass near `y` at heights `τ_n 
   first trajectory of the chain, which starts at `y`.
 * `TauCeti.SymplecticForm.reflTransGen_isActionIncreasingConnection_of_tendsto`: the chain of
   connecting trajectories from the end of the limit to the common end of the sequence.
+* `TauCeti.SymplecticForm.IsFloerHalfCylinder.tendsto_hamiltonianAction_comp_add`: if translates of
+  half-cylinders at heights tending to infinity converge pointwise, then so do the actions of their
+  loops.
+* `TauCeti.SymplecticForm.exists_eq_comp_add_of_tendstoLocallyUniformly_comp_add`: a connecting
+  trajectory from `x₀` to `x₁ ≠ x₀` that is a limit of such translates is unique up to translation.
 
 ## References
 
@@ -262,6 +268,31 @@ private theorem exists_subseq_tendstoLocallyUniformly_comp_add {u : ℕ → ℝ 
       (lintegral_congr_ae ?_).trans_le (hvE j)
     filter_upwards [ae_restrict_mem (measurableSet_Ioi.prod measurableSet_Icc)] with z hz
     rw [ω.floerEnergyDensity_congr_of_eventuallyEq _ _ (hgv j z ⟨hz.1, mem_univ _⟩)]
+
+/-- **Convergence of the actions of translates.** Let `u_k` be, for large `k`, Floer half-cylinders
+on `(a, ∞) × ℝ` with energy at most `E` in a compact set, all with the end `x`, and let `σ_k → ∞`.
+If the translates `u_k(· + (σ_k, 0))` converge pointwise to a map `g`, then the actions of their
+loops converge to those of the loops of `g`. -/
+theorem tendsto_hamiltonianAction_comp_add {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    {u : ι → ℝ × ℝ → V} (hu : ∀ᶠ k in l, ω.IsFloerHalfCylinder H J K E a x (u k)) {σ : ι → ℝ}
+    (hσ : Tendsto σ l atTop) {g : ℝ × ℝ → V}
+    (hg : ∀ z, Tendsto (fun k ↦ u k (z + (σ k, 0))) l (𝓝 (g z))) (s : ℝ) :
+    Tendsto (fun k ↦ ω.hamiltonianAction H fun t ↦ u k (s + σ k, t)) l
+      (𝓝 (ω.hamiltonianAction H fun t ↦ g (s, t))) := by
+  refine tendsto_of_subseq_tendsto fun k hk ↦ ?_
+  -- Every sequence has a subsequence along which the translates converge in `C¹`.
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hk.eventually hu)
+  have hk' : Tendsto (fun n ↦ k (n + N)) atTop l := hk.comp (tendsto_add_atTop_nat N)
+  have hu' (n : ℕ) := hN (n + N) (Nat.le_add_left N n)
+  obtain ⟨φ, hφ, g', hg', -, -, -, -, hconv, hdconv⟩ :=
+    exists_subseq_tendstoLocallyUniformly_comp_add hH hHper hJ hK hJt hu' (hσ.comp hk')
+  obtain rfl : g' = g := funext fun z ↦ tendsto_nhds_unique (hconv.tendsto_at z)
+    ((hg z).comp (hk'.comp hφ.tendsto_atTop))
+  refine ⟨fun n ↦ φ n + N, ω.tendsto_hamiltonianAction_comp_add hH.continuous
+    ((((hσ.comp hk').comp hφ.tendsto_atTop).eventually_ge_atTop (a - s + 1)).mono fun n hn ↦
+      ((hu' (φ n)).contDiffOn_nat 1).mono (prod_mono
+        (Ioi_subset_Ioi (by simp only [comp_apply] at hn ⊢; linarith)) subset_rfl))
+    (hg'.of_le (by simp)) hconv hdconv⟩
 
 /-- A half-cylinder takes every action between that of one of its loops and that of its end. -/
 private theorem exists_hamiltonianAction_eq (hJper : Periodic J 1)
@@ -662,6 +693,60 @@ theorem reflTransGen_isActionIncreasingConnection_of_tendsto {u : ℕ → ℝ ×
     exists_subseq_tendstoLocallyUniformly_isConnectingTrajectory_of_ne hH hHper hJ hJper hK hJt hL
       hnd hu hyper hy hyK huv hAuv hvy hAvy hne
   exact .head (hg.isActionIncreasingConnection hy hy₁ hyy₁) h
+
+omit hJper hL hnd in
+/-- **The limit of translates is unique up to translation.** Let `H` be smooth and one-periodic, and
+let `J` be smooth and tamed by `ω` on the compact set `K`. Let `u_k` be, for large `k`,
+Floer half-cylinders on `(a, ∞) × ℝ` in `K`, of energy at most `E`, all with the end `x`. Suppose
+that for heights `σ_k → ∞` and `τ_k → ∞` the translates `u_k(· + (σ_k, 0))` and `u_k(· + (τ_k, 0))`
+converge locally uniformly to connecting trajectories `g` and `g'`, both from the orbit `x₀` to the
+orbit `x₁ ≠ x₀`. Then `g'` is a translate of `g`. Indeed, if the heights drifted apart, the action
+would have to increase from `x₀` to `x₁` twice. -/
+theorem exists_eq_comp_add_of_tendstoLocallyUniformly_comp_add {ι : Type*} {l : Filter ι} [l.NeBot]
+    [l.IsCountablyGenerated] {u : ι → ℝ × ℝ → V}
+    (hu : ∀ᶠ k in l, ω.IsFloerHalfCylinder H J K E a x (u k)) {σ τ : ι → ℝ}
+    (hσ : Tendsto σ l atTop) (hτ : Tendsto τ l atTop) {x₀ x₁ : ℝ → V}
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t) (hne : x₀ ≠ x₁)
+    {g g' : ℝ × ℝ → V} (hg : ω.IsConnectingTrajectory H J K x₀ x₁ g)
+    (hg' : ω.IsConnectingTrajectory H J K x₀ x₁ g')
+    (hug : TendstoLocallyUniformly (fun k z ↦ u k (z + (σ k, 0))) g l)
+    (hug' : TendstoLocallyUniformly (fun k z ↦ u k (z + (τ k, 0))) g' l) :
+    ∃ e, ∀ z, g' z = g (z + (e, 0)) := by
+  let U := Ultrafilter.of l
+  have hU : (U : Filter ι) ≤ l := Ultrafilter.of_le l
+  have hlt := hg.hamiltonianAction_lt (hH.of_le (by simp)) hHper (hJ.of_le (by simp)) hK hJt hx₀ hx₁
+    (hg.exists_apply_ne_apply_zero hne)
+  -- If the heights drift apart, every loop of the lower limit has at most the action of every loop
+  -- of the upper one.
+  have key {σ τ : ι → ℝ} {g g' : ℝ × ℝ → V} (hσ : Tendsto σ l atTop) (hτ : Tendsto τ l atTop)
+      (hg : ω.IsConnectingTrajectory H J K x₀ x₁ g) (hg' : ω.IsConnectingTrajectory H J K x₀ x₁ g')
+      (hug : TendstoLocallyUniformly (fun k z ↦ u k (z + (σ k, 0))) g l)
+      (hug' : TendstoLocallyUniformly (fun k z ↦ u k (z + (τ k, 0))) g' l)
+      (hd : Tendsto (fun k ↦ τ k - σ k) U atTop) : False := by
+    refine hlt.not_ge (le_of_tendsto' (hg.tendsto_hamiltonianAction_atTop (hH.of_le (by simp)) hHper
+      (hJ.of_le (by simp)) hK hJt hx₁) fun s ↦ ge_of_tendsto' (hg'.tendsto_hamiltonianAction_atBot
+        (hH.of_le (by simp)) hHper (hJ.of_le (by simp)) hK hJt hx₀) fun s' ↦ ?_)
+    refine le_of_tendsto_of_tendsto
+      ((IsFloerHalfCylinder.tendsto_hamiltonianAction_comp_add hH hHper hJ hK hJt hu hσ
+        hug.tendsto_at s).mono_left hU)
+      ((IsFloerHalfCylinder.tendsto_hamiltonianAction_comp_add hH hHper hJ hK hJt hu hτ
+        hug'.tendsto_at s').mono_left hU) ?_
+    filter_upwards [hd.eventually_ge_atTop (s - s'), hU hu, hU (hσ.eventually_gt_atTop (a - s))]
+      with k hk huk hσk
+    exact huk.monotoneOn_hamiltonianAction (hH.of_le (by simp)) hJt (mem_Ioi.2 (by linarith))
+      (mem_Ioi.2 (by linarith)) (by linarith)
+  rcases U.tendsto_atBot_or_nhds_or_atTop fun k ↦ τ k - σ k with h | ⟨e, he⟩ | h
+  · exact (key hτ hσ hg' hg hug' hug
+      (by simpa [comp_def] using tendsto_neg_atBot_atTop.comp h)).elim
+  · refine ⟨e, fun z ↦ tendsto_nhds_unique ((hug'.tendsto_at z).mono_left hU) ?_⟩
+    have hz : Tendsto (fun k ↦ z + (τ k - σ k, 0)) (U : Filter ι) (𝓝 (z + (e, 0))) :=
+      (he.prodMk_nhds tendsto_const_nhds).const_add z
+    have hugU : TendstoLocallyUniformly (fun k z ↦ u k (z + (σ k, 0))) g U := fun W hW z ↦
+      (hug W hW z).imp fun _ h ↦ ⟨h.1, hU h.2⟩
+    exact (hugU.tendsto_comp hg.contDiff.continuous.continuousAt hz).congr fun k ↦ by
+      simp [add_assoc]
+  · exact (key hσ hτ hg hg' hug hug' h).elim
 
 end Chain
 

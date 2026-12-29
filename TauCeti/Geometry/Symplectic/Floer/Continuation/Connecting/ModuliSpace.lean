@@ -20,7 +20,8 @@ and their moduli space is the space of the cylinders themselves.
 
 * `TauCeti.SymplecticForm.connectingCylinderSpace` is the space of the Floer cylinders in `B` from
   `x₋` to `x₊`, a subspace of `C(ℝ × ℝ, V)` with the compact-open topology. As such it is Hausdorff
-  and second countable.
+  and second countable. Its elements are those of `TauCeti.SymplecticForm.connectingCylinderSet`
+  (`TauCeti.SymplecticForm.connectingCylinderSpaceEquiv`).
 * **Uniform closeness.** For a homotopy of Hamiltonians which is cylindrical near the ends, with
   `J` tamed by `ω` on the compact set `B`, with the one-periodic orbits of the Hamiltonians `H₋` and
   `H₊` of the ends in `B` nondegenerate and their suspended vector fields globally Lipschitz, the
@@ -62,6 +63,31 @@ theorem mem_connectingCylinderSpace {ω : SymplecticForm V}
     {u : C(ℝ × ℝ, V)} :
     u ∈ ω.connectingCylinderSpace J Ks Kt B xm xp ↔ ⇑u ∈ ω.connectingCylinderSet J Ks Kt B xm xp :=
   Iff.rfl
+
+/-- The elements of the moduli space are the Floer cylinders from `x₋` to `x₊`, which are
+continuous. -/
+def connectingCylinderSpaceEquiv {ω : SymplecticForm V}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {B : Set V}
+    {xm xp : ℝ → V} :
+    ω.connectingCylinderSpace J Ks Kt B xm xp ≃ ω.connectingCylinderSet J Ks Kt B xm xp where
+  toFun u := ⟨u.val, mem_connectingCylinderSpace.1 u.property⟩
+  invFun u := ⟨⟨u.val, by
+    obtain ⟨E, hu⟩ := (mem_connectingCylinderSet.1 u.property).1
+    exact (contDiff_of_mem_floerCylinderSet (n := 1) hu).continuous⟩, u.property⟩
+
+@[simp]
+theorem coe_connectingCylinderSpaceEquiv {ω : SymplecticForm V}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {B : Set V}
+    {xm xp : ℝ → V} (u : ω.connectingCylinderSpace J Ks Kt B xm xp) :
+    (connectingCylinderSpaceEquiv u : ℝ × ℝ → V) = u.val :=
+  (rfl)
+
+@[simp]
+theorem coe_connectingCylinderSpaceEquiv_symm {ω : SymplecticForm V}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {B : Set V}
+    {xm xp : ℝ → V} (u : ω.connectingCylinderSet J Ks Kt B xm xp) :
+    ⇑(connectingCylinderSpaceEquiv.symm u).val = u :=
+  (rfl)
 
 end Defs
 
