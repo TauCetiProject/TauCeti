@@ -266,6 +266,14 @@ theorem card_doubleCoset_centralizer_mul_two_pow_mul_zPart (g : Perm α) :
     Nat.card_congr (QuotientGroup.preimageMkEquivSubgroupProdSet _ _), Nat.card_prod, mul_assoc,
     D.card_orbit_centralizer_mul_two_pow_mul_zPart hα, D.card_centralizer hα, sq]
 
+/-- There are as many permutations with the coset type of `g` as elements in the double coset of
+`g`. -/
+theorem card_subtype_cosetType_eq_card_doubleCoset (g : Perm α) :
+    Nat.card {h : Perm α // D.cosetType hα h = D.cosetType hα g} =
+      Nat.card (DoubleCoset.doubleCoset g (centralizer {D.val} : Set (Perm α))
+        (centralizer {D.val})) :=
+  Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ (D.mem_doubleCoset_centralizer_iff hα).symm)
+
 /-- **The number of permutations with a given coset type.** There are
 `(2 ^ n * n !) ^ 2 / (2 ^ ℓ * z_μ)` permutations of `2 n` points whose coset type is the partition
 `μ` of `n` with `ℓ` parts. -/
@@ -273,9 +281,7 @@ theorem card_subtype_cosetType_eq_mul_two_pow_mul_zPart (μ : n.Partition) :
     Nat.card {g : Perm α // D.cosetType hα g = μ} * (2 ^ Multiset.card μ.parts * zPart μ) =
       (2 ^ n * n !) ^ 2 := by
   obtain ⟨g, rfl⟩ := D.cosetType_surjective hα μ
-  rw [← D.card_doubleCoset_centralizer_mul_two_pow_mul_zPart hα g]
-  congr 1
-  exact Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦
-    (D.mem_doubleCoset_centralizer_iff hα).symm)
+  rw [D.card_subtype_cosetType_eq_card_doubleCoset hα,
+    D.card_doubleCoset_centralizer_mul_two_pow_mul_zPart hα]
 
 end TauCeti.PerfectMatching

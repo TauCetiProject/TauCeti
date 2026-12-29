@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.Character.Spherical
 public import TauCeti.RepresentationTheory.Symmetric.MatchingGelfandPair
 public import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedHallInner
+import TauCeti.Data.Nat.Factorial.NatCast
+import TauCeti.GroupTheory.DoubleCoset.Orbits
 import TauCeti.RepresentationTheory.Character.Spherical.Integral
 import TauCeti.RepresentationTheory.Character.Spherical.Orthogonality
 import TauCeti.RepresentationTheory.HeckeAlgebra.FixedDimension
@@ -37,7 +39,8 @@ for `g_μ` of coset type `μ`. If `ρ` is the Specht module of the shape `2 λ`,
 are orthogonal, with `⟨Z_ρ, Z_ρ⟩_2 = (2 n)! dim(ρ^K) / dim ρ`. The coordinate of `Z_ρ` at
 `p_(type g)` is the spherical scalar `|K g K / K| ω(g)`. For irreducible `ρ` it is an algebraic
 integer: it is the eigenvalue of the double coset operator `[K g K]` on `ρ^K` if this fixed space is
-a line, and it vanishes if the fixed space is zero. For Specht modules the coordinates are integers.
+a line, and it vanishes if the fixed space is zero. If the character of `ρ` is moreover rational, as
+for Specht modules, the coordinates are integers.
 
 The bijection `|K|⁻¹ ch'` is linear only: the convolution of bi-invariant functions on a fixed
 permutation group does not correspond to the product of symmetric functions, which changes the
@@ -61,6 +64,7 @@ degree.
 * `TauCeti.PerfectMatching.zonalSymmetricFunction_eq_sum`: the power-sum expansion of `Z_ρ`.
 * `TauCeti.PerfectMatching.jackHallInner_zonalSymmetricFunction`: the orthogonality relations.
 * `TauCeti.PerfectMatching.isIntegral_stablePsumPartBasis_repr_zonalSymmetricFunction`,
+  `TauCeti.PerfectMatching.zonalSymmetricFunction_mem_range_stableSymmetricMap`,
   `TauCeti.PerfectMatching.zonalSymmetricFunction_spechtModuleℂ_mem_range`: integrality.
 
 ## References
@@ -113,8 +117,8 @@ theorem cosetTypeCharacteristic_comp_cosetType (F : n.Partition → R) :
   exact (Function.sum_occCount_nsmul (D.cosetType hα) (fun _ ↦ Finset.mem_univ _)
     fun μ ↦ F μ • stablePsumPart R μ).symm
 
-/-- **The characteristic of a double coset** `K g K` is `|K g K| p_(type g)`: the uniform
-probability distribution on `K g K` corresponds to `p_(type g)`. -/
+/-- **The characteristic of a double coset**: the characteristic `ch'` sends the indicator function
+of `K g K` to `|K g K| p_(type g)`. -/
 theorem cosetTypeCharacteristic_indicator_doubleCoset (g : Perm α) :
     D.cosetTypeCharacteristic hα R (Set.indicator
         (DoubleCoset.doubleCoset g (centralizer {D.val} : Set (Perm α)) (centralizer {D.val})) 1) =
@@ -127,10 +131,8 @@ theorem cosetTypeCharacteristic_indicator_doubleCoset (g : Perm α) :
     funext x
     simp [Set.indicator_apply, D.mem_doubleCoset_centralizer_iff hα, Pi.single_apply]
   rw [h, cosetTypeCharacteristic_comp_cosetType, Finset.sum_eq_single (D.cosetType hα g)
-    (fun μ _ hμ ↦ by simp [hμ]) (by simp), Pi.single_eq_same, mul_one]
-  congr 2
-  exact Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦
-    (D.mem_doubleCoset_centralizer_iff hα).symm)
+    (fun μ _ hμ ↦ by simp [hμ]) (by simp), Pi.single_eq_same, mul_one,
+    D.card_subtype_cosetType_eq_card_doubleCoset hα]
 
 /-- The characteristic `ch'` commutes with changing the coefficients. -/
 @[simp]
@@ -189,10 +191,6 @@ section Field
 
 variable (k : Type*) [Field k] [CharZero k]
 
-variable {k} in
-private theorem two_pow_mul_factorial_ne_zero : (2 ^ n * n ! : k) ≠ 0 := by
-  simp [n.factorial_ne_zero]
-
 private theorem bijective_inv_smul_cosetTypeCharacteristic : Function.Bijective
     fun f : (centralizer {D.val}).HeckeFunctionAlgebra k ↦
       (2 ^ n * n ! : k)⁻¹ • D.cosetTypeCharacteristic hα k f := by
@@ -202,7 +200,7 @@ private theorem bijective_inv_smul_cosetTypeCharacteristic : Function.Bijective
     exact Nat.cast_ne_zero.2 Nat.card_pos.ne'
   refine ⟨fun f h hfh ↦ HeckeFunctionAlgebra.ext fun g ↦ ?_, fun x ↦ ?_⟩
   · have := congrArg (fun y ↦ (stablePsumPartBasis k n).repr y (D.cosetType hα g))
-      (smul_right_injective _ (inv_ne_zero two_pow_mul_factorial_ne_zero) hfh)
+      (smul_right_injective _ (inv_ne_zero (Nat.cast_two_pow_mul_factorial_ne_zero n)) hfh)
     simp only [D.stablePsumPartBasis_repr_cosetTypeCharacteristic hα
       (IsHeckeFunction.biInvariant (HeckeFunctionAlgebra.isHeckeFunction _))] at this
     exact mul_left_cancel₀ (hc g) this
@@ -215,8 +213,8 @@ private theorem bijective_inv_smul_cosetTypeCharacteristic : Function.Bijective
     conv_rhs => rw [← (stablePsumPartBasis k n).sum_repr x]
     refine Finset.sum_congr rfl fun μ _ ↦ ?_
     obtain ⟨g, rfl⟩ := D.cosetType_surjective hα μ
-    rw [mul_inv_cancel_left₀ (hc g), mul_smul, inv_smul_smul₀ two_pow_mul_factorial_ne_zero,
-      stablePsumPartBasis_apply]
+    rw [mul_inv_cancel_left₀ (hc g), mul_smul,
+      inv_smul_smul₀ (Nat.cast_two_pow_mul_factorial_ne_zero n), stablePsumPartBasis_apply]
 
 /-- **The zonal characteristic**: the linear equivalence `|K|⁻¹ ch'` from the functions that are
 bi-invariant under the centralizer `K` of a perfect matching of `2 n` points to the symmetric
@@ -245,7 +243,7 @@ theorem jackHallInner_zonalCharacteristic (f h : (centralizer {D.val}).HeckeFunc
   rw [DirectSum.lof_eq_of, DirectSum.lof_eq_of, D.jackHallInner_cosetTypeCharacteristic hα
     f.isHeckeFunction.biInvariant h.isHeckeFunction.biInvariant]
   simp only [smul_eq_mul]
-  field_simp [two_pow_mul_factorial_ne_zero]
+  field_simp [Nat.cast_two_pow_mul_factorial_ne_zero]
 
 /-- **The power-sum coordinates of the zonal characteristic**: the coefficient of `p_(type g)` is
 `|K g K / K| f(g)`, where `|K g K / K|` is the size of the `K`-orbit of the coset `g K`. -/
@@ -255,19 +253,12 @@ theorem stablePsumPartBasis_repr_zonalCharacteristic
     (stablePsumPartBasis k n).repr (D.zonalCharacteristic hα k f) (D.cosetType hα g) =
       Nat.card (MulAction.orbit (centralizer {D.val}) (g : Perm α ⧸ centralizer {D.val})) *
         f g := by
-  have hz : (2 ^ Multiset.card (D.cosetType hα g).parts * zPart (D.cosetType hα g) : k) ≠ 0 := by
-    simp [(zPart_pos _).ne']
-  have h₁ := congrArg (Nat.cast (R := k)) (D.card_orbit_centralizer_mul_two_pow_mul_zPart hα g)
-  have h₂ := congrArg (Nat.cast (R := k))
-    (D.card_subtype_cosetType_eq_mul_two_pow_mul_zPart hα (D.cosetType hα g))
-  push_cast at h₁ h₂
   rw [zonalCharacteristic_apply, map_smul, smul_apply,
     D.stablePsumPartBasis_repr_cosetTypeCharacteristic hα f.isHeckeFunction.biInvariant,
-    smul_eq_mul, ← mul_assoc]
-  congr 1
-  rw [inv_mul_eq_iff_eq_mul₀ two_pow_mul_factorial_ne_zero]
-  refine mul_right_cancel₀ hz ?_
-  rw [mul_assoc, h₁, h₂, sq]
+    D.card_subtype_cosetType_eq_card_doubleCoset hα, ← preimage_orbit_eq_doubleCoset,
+    QuotientGroup.card_preimage_mk, D.card_centralizer hα, smul_eq_mul]
+  push_cast
+  rw [mul_assoc, inv_mul_cancel_left₀ (Nat.cast_two_pow_mul_factorial_ne_zero n)]
 
 /-- **The power-sum expansion of the zonal characteristic**, for any choice of permutations `g μ` of
 coset type `μ`: the coefficient of `p_μ` is `2 ^ n * n ! / (2 ^ ℓ(μ) * z_μ)` times `f (g μ)`. -/
@@ -384,6 +375,31 @@ theorem zonalSymmetricFunction_trivial :
   rw [D.zonalSymmetricFunction_eq_sum hα _ hg]
   simp [sphericalFunction_apply]
 
+/-- **The power-sum coordinates of the zonal symmetric function of a representation with rational
+character are integers**, if the space of vectors fixed by the centralizer of the matching has
+dimension at most one. -/
+theorem stablePsumPartBasis_repr_zonalSymmetricFunction_mem_range_intCast
+    (hρ : ∀ g, ρ.character g ∈ Set.range ((↑) : ℚ → k))
+    (h : finrank k (invariants (ρ.comp (centralizer {D.val}).subtype)) ≤ 1) (μ : n.Partition) :
+    (stablePsumPartBasis k n).repr (D.zonalSymmetricFunction hα ρ) μ ∈
+      Set.range ((↑) : ℤ → k) := by
+  obtain ⟨g, rfl⟩ := D.cosetType_surjective hα μ
+  rw [stablePsumPartBasis_repr_zonalSymmetricFunction]
+  exact ρ.natCard_orbit_mul_sphericalFunction_mem_range_intCast _ (Set.finite_range _) hρ h g
+
+/-- **The zonal symmetric function of a representation with rational character has integer
+coefficients**, if the space of vectors fixed by the centralizer of the matching has dimension at
+most one: it is the image of a symmetric function over `ℤ`. -/
+theorem zonalSymmetricFunction_mem_range_stableSymmetricMap
+    (hρ : ∀ g, ρ.character g ∈ Set.range ((↑) : ℚ → k))
+    (h : finrank k (invariants (ρ.comp (centralizer {D.val}).subtype)) ≤ 1) :
+    D.zonalSymmetricFunction hα ρ ∈ Set.range (stableSymmetricMap (Int.castRingHom k) n) := by
+  choose c hc using
+    D.stablePsumPartBasis_repr_zonalSymmetricFunction_mem_range_intCast hα ρ hρ h
+  refine ⟨∑ ν, c ν • stablePsumPart ℤ ν, ?_⟩
+  conv_rhs => rw [← (stablePsumPartBasis k n).sum_repr (D.zonalSymmetricFunction _ _)]
+  simp [← hc, map_smulₛₗ]
+
 end General
 
 section Irreducible
@@ -427,7 +443,7 @@ theorem isIntegral_stablePsumPartBasis_repr_zonalSymmetricFunction [IsAlgClosed 
     IsIntegral ℤ ((stablePsumPartBasis k n).repr (D.zonalSymmetricFunction hα ρ) μ) := by
   obtain ⟨g, rfl⟩ := D.cosetType_surjective hα μ
   rw [stablePsumPartBasis_repr_zonalSymmetricFunction]
-  exact ρ.isIntegral_natCard_orbit_mul_sphericalFunction _
+  exact ρ.isIntegral_natCard_orbit_mul_sphericalFunction _ (Set.finite_range _)
     (D.isGelfandPair_centralizer.finrank_invariants_le_one
       (Nat.cast_ne_zero.2 Fintype.card_ne_zero) ρ) g
 
@@ -437,6 +453,12 @@ section Specht
 
 variable (D : PerfectMatching (Fin (2 * n))) [Fintype (centralizer {D.val})]
 
+/-- The character of a complex Specht module has rational values. -/
+private theorem character_spechtModuleℂ_mem_range_ratCast (μ : (2 * n).Partition)
+    (g : Perm (Fin (2 * n))) :
+    Representation.character (spechtModuleℂ μ).ρ g ∈ Set.range ((↑) : ℚ → ℂ) :=
+  ⟨spechtChar μ g, by rw [FDRep.character_ρ, character_spechtModuleℂ_intCast, Rat.cast_intCast]⟩
+
 /-- **The power-sum coordinates of the zonal symmetric function of a complex Specht module are
 integers.** -/
 theorem stablePsumPartBasis_repr_zonalSymmetricFunction_spechtModuleℂ_mem_range
@@ -445,23 +467,21 @@ theorem stablePsumPartBasis_repr_zonalSymmetricFunction_spechtModuleℂ_mem_rang
         (D.zonalSymmetricFunction (Fintype.card_fin _) (spechtModuleℂ μ).ρ) ν ∈
       Set.range ((↑) : ℤ → ℂ) := by
   have := FDRep.isIrreducible_of_simple (spechtModuleℂ μ)
-  obtain ⟨g, rfl⟩ := D.cosetType_surjective (Fintype.card_fin _) ν
-  rw [stablePsumPartBasis_repr_zonalSymmetricFunction]
-  exact natCard_orbit_mul_sphericalFunction_mem_range_intCast (spechtModuleℂ μ).ρ _
-    (fun g ↦ ⟨spechtChar μ g, by
-      rw [FDRep.character_ρ, character_spechtModuleℂ_intCast, Rat.cast_intCast]⟩)
+  exact D.stablePsumPartBasis_repr_zonalSymmetricFunction_mem_range_intCast _ _
+    (character_spechtModuleℂ_mem_range_ratCast μ)
     (D.isGelfandPair_centralizer.finrank_invariants_le_one
-      (Nat.cast_ne_zero.2 Fintype.card_ne_zero) _) g
+      (Nat.cast_ne_zero.2 Fintype.card_ne_zero) _) ν
 
 /-- **The zonal symmetric function of a complex Specht module has integer coefficients**: it is the
 image of a symmetric function over `ℤ`. -/
 theorem zonalSymmetricFunction_spechtModuleℂ_mem_range (μ : (2 * n).Partition) :
     D.zonalSymmetricFunction (Fintype.card_fin _) (spechtModuleℂ μ).ρ ∈
       Set.range (stableSymmetricMap (Int.castRingHom ℂ) n) := by
-  choose c hc using D.stablePsumPartBasis_repr_zonalSymmetricFunction_spechtModuleℂ_mem_range μ
-  refine ⟨∑ ν, c ν • stablePsumPart ℤ ν, ?_⟩
-  conv_rhs => rw [← (stablePsumPartBasis ℂ n).sum_repr (D.zonalSymmetricFunction _ _)]
-  simp [← hc, map_smulₛₗ]
+  have := FDRep.isIrreducible_of_simple (spechtModuleℂ μ)
+  exact D.zonalSymmetricFunction_mem_range_stableSymmetricMap _ _
+    (character_spechtModuleℂ_mem_range_ratCast μ)
+    (D.isGelfandPair_centralizer.finrank_invariants_le_one
+      (Nat.cast_ne_zero.2 Fintype.card_ne_zero) _)
 
 /-- **Orthogonality of the zonal symmetric functions of the complex Specht modules**:
 `⟨Z_μ, Z_ν⟩_2 = δ_(μν) (2 n)! dim((S^μ)^K) / dim S^μ` for partitions `μ` and `ν` of `2 n`, where `K`

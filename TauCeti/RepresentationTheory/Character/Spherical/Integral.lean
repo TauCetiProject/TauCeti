@@ -26,11 +26,12 @@ cosets of `K` in `K x K`, preserves the `K`-fixed vectors, and it acts on them b
 `|K x K / K| ω(x)`. If the fixed space is a line, this scalar is the eigenvalue of `[K x K]` on it.
 If the fixed space is zero, the scalar vanishes.
 
-If `G` is finite, then `|K x K / K| ω(x)` is an algebraic integer. This needs neither of the two
-further assumptions, since `ω` is zero if one of them fails. If they hold and `v` is a nonzero fixed
-vector, then `[K x K]` maps `v` to an integral combination of its translates, so the scalar maps the
-lattice spanned by these translates into itself. If moreover the character of `ρ` has rational
-values, then so has `ω`, and `|K x K / K| ω(x)` is an integer.
+If `ρ` has finite image, for instance if `G` is finite, then `|K x K / K| ω(x)` is an algebraic
+integer. This needs neither of the two further assumptions, since `ω` is zero if one of them fails.
+If they hold and `v` is a nonzero fixed vector, then `[K x K]` maps `v` to an integral combination
+of its translates, so the scalar maps the lattice spanned by these finitely many translates into
+itself. If moreover `k` has characteristic zero and the character of `ρ` has rational values, then
+so has `ω`, and `|K x K / K| ω(x)` is an integer.
 
 The number `|K x K / K|` is written as the cardinality of the `K`-orbit of the coset `x K`.
 
@@ -40,9 +41,10 @@ The number `|K x K / K|` is written as the cardinality of the `K`-orbit of the c
   finite-dimensional and the order of `K` is nonzero in `k`, the double coset operator acts on the
   `K`-fixed vectors by `|K x K / K| ω(x)`.
 * `Representation.isIntegral_natCard_orbit_mul_sphericalFunction`: the spherical scalars of a
-  representation of a finite group are algebraic integers.
+  representation with finite image are algebraic integers.
 * `Representation.natCard_orbit_mul_sphericalFunction_mem_range_intCast`: the spherical scalars of a
-  representation of a finite group with rational character are integers.
+  representation with finite image and rational character, over a field of characteristic zero, are
+  integers.
 
 ## Reference
 
@@ -86,10 +88,11 @@ theorem doubleCosetOperator_apply_eq_sphericalFunction_smul [Fintype K]
   rw [hsum, Subgroup.card_orbit_quotientGroup_mk_eq_relIndex_inf, Subgroup.inf_relIndex_left,
     ← Subgroup.toConjAct_smul_eq_mulAut_conj_smul, mul_smul, Nat.cast_smul_eq_nsmul]
 
-/-- **The spherical scalars are algebraic integers.** If the space of `K`-fixed vectors of a
-representation of a finite group has dimension at most one, then `|K x K / K| ω(x)` is integral over
-`ℤ`, for `ω` the spherical function. -/
-theorem isIntegral_natCard_orbit_mul_sphericalFunction [Finite G] [Fintype K]
+/-- **The spherical scalars are algebraic integers.** Let `ρ` be a representation with finite image,
+for instance a representation of a finite group, and let `K` be a finite subgroup. If the space of
+`K`-fixed vectors has dimension at most one, then `|K x K / K| ω(x)` is integral over `ℤ`, for `ω`
+the spherical function. -/
+theorem isIntegral_natCard_orbit_mul_sphericalFunction [Fintype K] (hfin : (Set.range ρ).Finite)
     (h : finrank k (invariants (ρ.comp K.subtype)) ≤ 1) (x : G) :
     IsIntegral ℤ ((Nat.card (MulAction.orbit K (x : G ⧸ K)) : k) * ρ.sphericalFunction K x) := by
   by_cases hK : (Fintype.card K : k) = 0
@@ -110,8 +113,10 @@ theorem isIntegral_natCard_orbit_mul_sphericalFunction [Finite G] [Fintype K]
   have := Fintype.ofFinite (K ⧸ (ConjAct.toConjAct x • K).subgroupOf K)
   let N : Submodule ℤ V := Submodule.span ℤ (Set.range fun g ↦ ρ g v)
   have hvN (g : G) : ρ g v ∈ N := Submodule.subset_span ⟨g, rfl⟩
+  have hrange : (Set.range fun g ↦ ρ g v).Finite := by
+    simpa only [← Set.range_comp, Function.comp_def] using hfin.image fun f ↦ f v
   refine isIntegral_of_smul_mem_submodule (M := V) N (fun hN ↦ hv0 (Subtype.ext ?_))
-    (Submodule.fg_span (Set.finite_range _)) _ fun w hw ↦ ?_
+    (Submodule.fg_span hrange) _ fun w hw ↦ ?_
   · simpa [hN] using hvN 1
   refine TauCeti.smul_mem_span_of_forall_smul_mem ?_ hw
   rintro _ ⟨g, rfl⟩
@@ -121,16 +126,18 @@ theorem isIntegral_natCard_orbit_mul_sphericalFunction [Finite G] [Fintype K]
     map_sum]
   exact sum_mem fun q _ ↦ by simpa using hvN (g * (q.out * x))
 
-/-- **The spherical scalars of a representation with rational character are integers**: if the
-space of `K`-fixed vectors has dimension at most one, then `|K x K / K| ω(x)` is an integer, for `ω`
-the spherical function. -/
-theorem natCard_orbit_mul_sphericalFunction_mem_range_intCast [CharZero k] [Finite G] [Fintype K]
-    (hρ : ∀ g, ρ.character g ∈ Set.range ((↑) : ℚ → k))
+/-- **The spherical scalars of a representation with rational character are integers.** Let `ρ` be
+a representation with finite image, for instance a representation of a finite group, over a field of
+characteristic zero, and let `K` be a finite subgroup. If the character of `ρ` has rational values
+and the space of `K`-fixed vectors has dimension at most one, then `|K x K / K| ω(x)` is an integer,
+for `ω` the spherical function. -/
+theorem natCard_orbit_mul_sphericalFunction_mem_range_intCast [CharZero k] [Fintype K]
+    (hfin : (Set.range ρ).Finite) (hρ : ∀ g, ρ.character g ∈ Set.range ((↑) : ℚ → k))
     (h : finrank k (invariants (ρ.comp K.subtype)) ≤ 1) (x : G) :
     (Nat.card (MulAction.orbit K (x : G ⧸ K)) : k) * ρ.sphericalFunction K x ∈
       Set.range ((↑) : ℤ → k) := by
   obtain ⟨q, hq⟩ := ρ.sphericalFunction_mem_range_ratCast K hρ x
-  exact (ρ.isIntegral_natCard_orbit_mul_sphericalFunction K h x).mem_range_ratCast_iff.mp
+  exact (ρ.isIntegral_natCard_orbit_mul_sphericalFunction K hfin h x).mem_range_ratCast_iff.mp
     ⟨(Nat.card (MulAction.orbit K (x : G ⧸ K)) : ℚ) * q, by simp [hq]⟩
 
 end Representation
