@@ -41,7 +41,21 @@ structure BrauerGraph (D : Type*) where
 
 namespace BrauerGraph
 
-variable {D : Type*} (G : BrauerGraph D)
+variable {D : Type*}
+
+/-- A Brauer graph is determined by its map and the multiplicity at each dart's vertex. -/
+@[ext]
+theorem ext {G H : BrauerGraph D} (hmap : G.map = H.map)
+    (hmult : ∀ d, G.mult (G.map.vertexOf d) = H.mult (H.map.vertexOf d)) : G = H := by
+  rcases G with ⟨M, m, _⟩
+  rcases H with ⟨N, n, _⟩
+  dsimp only at hmap hmult
+  subst N
+  have : m = n := M.vertexOf_surjective.injective_comp_right (funext hmult)
+  subst n
+  rfl
+
+variable (G : BrauerGraph D)
 
 /-- The vertex of a half-edge is truncated if it has valency and multiplicity one. -/
 def Truncated (d : D) : Prop :=
@@ -65,6 +79,11 @@ theorem exceptional_iff (d : D) :
 @[simp]
 theorem exceptional_α (d : D) : G.Exceptional (G.map.α d) ↔ G.Exceptional d := by
   rw [Exceptional, G.map.α_α, and_comm, Exceptional]
+
+@[simp]
+theorem exceptional_σ (d : D) : G.Exceptional (G.map.σ d) ↔ G.Exceptional d := by
+  simp only [exceptional_iff, truncated_σ]
+  exact and_congr_right fun h => by rw [((G.truncated_iff d).mp h).1]
 
 /-- Darts indexing successor arrows, including one loop per exceptional component. -/
 def Active (d : D) : Prop :=
