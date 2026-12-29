@@ -386,6 +386,18 @@ theorem restrictDualCLM_apply :
   exact ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply
     (extendByZeroCLM (I := I) (F := F) (V := V) (U := U)) T s
 
+/-- Dual restriction commutes with every scalar multiplication on the values, for instance by
+complex numbers for complex-valued functionals. -/
+@[simp]
+theorem restrictDualCLM_smul {R : Type*} [Monoid R] [DistribMulAction R W] [SMulCommClass ℝ R W]
+    [ContinuousConstSMul R W] :
+    dsimp% only [ContinuousMap.coe_mk] (
+    ∀ (a : R) (T : TauCeti.BundleTest I F V →L_c[ℝ] W),
+      restrictDualCLM (I := I) (F := F) (V := V) (U := U) (a • T) =
+        a • restrictDualCLM (I := I) (F := F) (V := V) (U := U) T) :=
+  fun a T ↦ ContinuousLinearMap.precompCompactConvergenceCLM_smul
+    (extendByZeroCLM (I := I) (F := F) (V := V) (U := U)) a T
+
 private theorem restrictDualCLM_delta_of_notMem_aux :
     let _c : C(U, M) := ⟨Subtype.val, continuous_subtypeVal⟩
     ∀ (x : M) (ℓ : V x →L[ℝ] W), x ∉ U →

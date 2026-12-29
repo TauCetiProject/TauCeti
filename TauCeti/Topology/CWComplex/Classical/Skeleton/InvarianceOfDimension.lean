@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.Topology.CWComplex.Classical.Basic
 public import Mathlib.Geometry.Manifold.ChartedSpace
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
-import TauCeti.Topology.CWComplex.Classical.OpenCells
+import TauCeti.Topology.CWComplex.Classical.OpenCells.Basic
 
 /-!
 # Invariance of dimension for skeleta

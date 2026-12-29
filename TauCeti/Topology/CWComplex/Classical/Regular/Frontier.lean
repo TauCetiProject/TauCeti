@@ -10,7 +10,7 @@ import Mathlib.Geometry.Manifold.Instances.Sphere
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
 import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
 import TauCeti.Topology.CWComplex.Classical.ClosedCell
-import TauCeti.Topology.CWComplex.Classical.OpenCells
+import TauCeti.Topology.CWComplex.Classical.OpenCells.Basic
 import TauCeti.Topology.CWComplex.Classical.Skeleton.InvarianceOfDimension
 
 /-!
