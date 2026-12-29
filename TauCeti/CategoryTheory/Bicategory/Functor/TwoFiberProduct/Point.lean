@@ -139,9 +139,9 @@ lemma map_fst_comp_structureIso_hom {x y : (twoFiberProduct.{u', v'} α q).obj X
     ← CategoryTheory.Functor.map_comp]
   exact congrArg (fun g ↦ _ ≫ (q.app X).toFunctor.map g) (Subsingleton.elim _ _)
 
-/-- **Morphisms into the 2-fibre product over a point.** A morphism `a` between the underlying
-objects comes from a morphism of the 2-fibre product if and only if it is compatible with the
-isomorphisms with the point. -/
+/-- **Morphisms of objects of the 2-fibre product over a point.** A morphism `a` between the
+underlying objects comes from a morphism of the 2-fibre product if and only if it is compatible with
+the isomorphisms with the point. -/
 lemma exists_fst_eq_iff {x y : (twoFiberProduct.{u', v'} α q).obj X} (a : x.fst ⟶ y.fst) :
     (∃ f : x ⟶ y, f.fst = a) ↔
       (α.app X).toFunctor.map a ≫ (structureIso y).hom = (structureIso x).hom := by

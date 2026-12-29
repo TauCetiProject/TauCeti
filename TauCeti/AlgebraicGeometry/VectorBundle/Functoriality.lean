@@ -578,9 +578,9 @@ lemma pullbackCompIsoOfCommSq_hom_app_of_comp_eq
   simpa using pullbackCompIsoOfCommSq_vert_comp_hom_app sq sq' M
 
 /-- **Conjugating by comparisons of pullbacks, for a pasted square.** Let `sq''` be the pasting of
-the commutative squares `sq` and `sq'` along `b`. The pullback along `t` of a morphism `φ` over `Z`,
-conjugated by the comparison for `r ≫ r' = r''`, is the pullback along `l` of `b^* φ` conjugated by
-the comparison for `sq'`, up to the comparison for `sq''`. -/
+the commutative squares `sq` and `sq'` along `b`. For a morphism `φ` over `Z`, the pullback along
+`t` of `r^* φ` conjugated by the comparison for `r ≫ r' = r''` is the pullback along `l` of `b^* φ`
+conjugated by the comparison for `sq'`, up to the comparisons for `sq''` and `l ≫ l' = l''`. -/
 lemma pullback_map_conj_comp_pullbackCompIsoOfCommSq_hom_app
     {Y Z W W' Z' : Scheme.{u}}
     {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z} {l' : W ⟶ W'} {r' : Z ⟶ Z'}

@@ -131,9 +131,9 @@ lemma StrongTrans.inv_hom_id_as_app_toNatTrans_app {F G : B ⥤ᵖ Cat.{v₃, u�
 
 section pasteIso
 
-variable {K M M' R R' : B ⥤ᵖ Cat.{v₃, u₃}} {a₀ a₁ : K ⟶ M} {r₀ r₁ : M ⟶ R} {r₀' r₁' : M' ⟶ R'}
-  (e : a₀ ≫ r₀ ≅ a₁ ≫ r₁) {a : M ⟶ M'} {b : R ⟶ R'} (κ₀ : r₀ ≫ b ≅ a ≫ r₀')
-  (κ₁ : r₁ ≫ b ≅ a ≫ r₁')
+variable {K M₀ M₁ M₀' M₁' R R' : B ⥤ᵖ Cat.{v₃, u₃}} {a₀ : K ⟶ M₀} {a₁ : K ⟶ M₁} {r₀ : M₀ ⟶ R}
+  {r₁ : M₁ ⟶ R} {r₀' : M₀' ⟶ R'} {r₁' : M₁' ⟶ R'} (e : a₀ ≫ r₀ ≅ a₁ ≫ r₁) {a : M₀ ⟶ M₀'}
+  {a' : M₁ ⟶ M₁'} {b : R ⟶ R'} (κ₀ : r₀ ≫ b ≅ a ≫ r₀') (κ₁ : r₁ ≫ b ≅ a' ≫ r₁')
 
 /-- For pseudofunctors to `Cat`, the components of `pasteIso e κ₀ κ₁` are the images under `b` of
 the components of `e`, conjugated by the components of `κ₀` and `κ₁`. -/

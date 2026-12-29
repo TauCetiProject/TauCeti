@@ -492,6 +492,9 @@ lemma restrictOpensHomEquiv_iso_hom_hom (V : X.left.Opens)
   let L := Core.inclusion _ ⋙ FixedRank.toFiniteLocallyFree (pullback.snd T.hom X.hom ⁻¹ᵁ V) n
   let L' := Core.inclusion _ ⋙ FixedRank.toFiniteLocallyFree
     (pullback T.hom (Scheme.overOpens X V).hom) n
+  -- By definition of the core of a functor and of composites of functors, `L.map q` and `L'.map q`
+  -- are `q.iso.hom.hom`, and `L` of the pullback of `q` along `preimageSndIso` is
+  -- `P.map (L'.map q)`.
   have hR (M) : L.mapIso ((restrictOpensObjEquivIso n T V).app M) =
       P.mapIso (L'.mapIso ((mappingRestrictObjEquivIso n (Scheme.overOpensι X V) T).app M)) ≪≫
         c.app ((objEquiv n X T).functor.obj M).of.obj :=

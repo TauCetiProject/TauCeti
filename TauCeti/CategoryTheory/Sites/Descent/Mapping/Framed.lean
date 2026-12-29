@@ -417,6 +417,8 @@ lemma framing_eq_structureIso (x : (framedMapping F i G).obj T) :
 @[simp]
 lemma mk_framing (x : (framedMapping F i G).obj T) :
     mk (((framedMappingForget F i G).app T).toFunctor.obj x) (framing x) = x :=
+  -- `mk` is by definition that of `overPoint`, and the first projection sends an object to its
+  -- component `fst`.
   (congrArg (mk _) (framing_eq_structureIso x)).trans
     (twoFiberProduct.overPoint.mk_structureIso.{u', v'} x)
 
@@ -626,6 +628,7 @@ lemma framedMappingForget_app_mapIso_isoMk {x y : (framedMapping F i G).obj T}
       ((framedMappingForget F i G).app T).toFunctor.obj y)
     (h : ((mappingRestrict F i).app T).toFunctor.map a.hom ≫ (framing y).hom = (framing x).hom) :
     ((framedMappingForget F i G).app T).toFunctor.mapIso (isoMk a h) = a :=
+  -- As in `mk_framing`, `isoMk` and the first projection are evaluated by definition.
   Iso.ext (twoFiberProduct.overPoint.isoMk_hom_fst.{u', v'} a _)
 
 /-- The morphism underlying `isoMk a h` is `a`. -/

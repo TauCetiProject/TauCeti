@@ -418,22 +418,22 @@ theorem rightUnitor_trans_iso_trans_leftUnitor_symm_congr_heq
 
 section pasteIso
 
-variable {K M M' R R' : B} {a₀ a₁ : K ⟶ M} {r₀ r₁ : M ⟶ R} {r₀' r₁' : M' ⟶ R'}
-  (e : a₀ ≫ r₀ ≅ a₁ ≫ r₁) {a : M ⟶ M'} {b : R ⟶ R'} (κ₀ : r₀ ≫ b ≅ a ≫ r₀')
-  (κ₁ : r₁ ≫ b ≅ a ≫ r₁')
+variable {K M₀ M₁ M₀' M₁' R R' : B} {a₀ : K ⟶ M₀} {a₁ : K ⟶ M₁} {r₀ : M₀ ⟶ R} {r₁ : M₁ ⟶ R}
+  {r₀' : M₀' ⟶ R'} {r₁' : M₁' ⟶ R'} (e : a₀ ≫ r₀ ≅ a₁ ≫ r₁) {a : M₀ ⟶ M₀'} {a' : M₁ ⟶ M₁'}
+  {b : R ⟶ R'} (κ₀ : r₀ ≫ b ≅ a ≫ r₀') (κ₁ : r₁ ≫ b ≅ a' ≫ r₁')
 
 /-- An invertible `2`-cell `e : a₀ ≫ r₀ ≅ a₁ ≫ r₁` followed by `b : R ⟶ R'`, and pasted with
 invertible `2`-cells `κ₀` and `κ₁` which commute `b` past `r₀` and `r₁`. -/
-def pasteIso : (a₀ ≫ a) ≫ r₀' ≅ (a₁ ≫ a) ≫ r₁' :=
+def pasteIso : (a₀ ≫ a) ≫ r₀' ≅ (a₁ ≫ a') ≫ r₁' :=
   α_ a₀ a r₀' ≪≫ whiskerLeftIso a₀ κ₀.symm ≪≫ (α_ a₀ r₀ b).symm ≪≫ whiskerRightIso e b ≪≫
-    α_ a₁ r₁ b ≪≫ whiskerLeftIso a₁ κ₁ ≪≫ (α_ a₁ a r₁').symm
+    α_ a₁ r₁ b ≪≫ whiskerLeftIso a₁ κ₁ ≪≫ (α_ a₁ a' r₁').symm
 
 /-- The `2`-cell of `pasteIso e κ₀ κ₁` as a composite of whiskerings. This is not a `simp` lemma, so
 that `simp` can evaluate the components of `pasteIso` between strong transformations
 (`CategoryTheory.Pseudofunctor.StrongTrans.pasteIso_hom_as_app_toNatTrans_app`). -/
 lemma pasteIso_hom :
     (pasteIso e κ₀ κ₁).hom = (α_ a₀ a r₀').hom ≫ a₀ ◁ κ₀.inv ≫ (α_ a₀ r₀ b).inv ≫ e.hom ▷ b ≫
-      (α_ a₁ r₁ b).hom ≫ a₁ ◁ κ₁.hom ≫ (α_ a₁ a r₁').inv := by
+      (α_ a₁ r₁ b).hom ≫ a₁ ◁ κ₁.hom ≫ (α_ a₁ a' r₁').inv := by
   simp [pasteIso]
 
 /-- The inverse of `pasteIso e κ₀ κ₁` is the pasting of the inverse of `e` with `κ₁` and `κ₀`. -/

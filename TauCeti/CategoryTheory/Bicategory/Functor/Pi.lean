@@ -627,6 +627,7 @@ def pointIso : φ ≅ ψ :=
         CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id]))
     fun f ↦ by
       ext x
+      simp only [Cat.Hom₂.comp_app, Cat.whiskerLeft_app, Cat.whiskerRight_app]
       exact he f x
 
 /-- The components of `terminal.pointIso` are the given isomorphisms. -/

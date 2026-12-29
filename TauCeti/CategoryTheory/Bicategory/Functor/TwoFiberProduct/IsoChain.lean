@@ -72,15 +72,7 @@ def proj (j : Fin (k + 1)) : isoChain.{u', v'} r ⟶ M :=
 
 /-- The universal `2`-cell between the images of the `j`-th and the `j + 1`-st object. -/
 def step (j : Fin k) : proj.{u', v'} r j.castSucc ≫ r j ≅ proj.{u', v'} r j.succ ≫ r j :=
-  let P := pi.{0} fun _ : Fin (k + 1) ↦ M
-  let α : P ⟶ pi.{0} R := pi.lift.{0} fun j ↦ pi.π _ j.castSucc ≫ r j
-  let β : P ⟶ pi.{0} R := pi.lift.{0} fun j ↦ pi.π _ j.succ ≫ r j
-  let p : isoChain.{u', v'} r ⟶ P := isoInserter.forget.{u', v'} α β
-  let e : α ≫ pi.π.{0} R j ≅ pi.π _ j.castSucc ≫ r j := pi.liftCompπ.{0} _ j
-  let e' : β ≫ pi.π.{0} R j ≅ pi.π _ j.succ ≫ r j := pi.liftCompπ.{0} _ j
-  α_ p _ (r j) ≪≫ whiskerLeftIso p e.symm ≪≫ (α_ p α _).symm ≪≫
-    whiskerRightIso (isoInserter.iso.{u', v'} α β) (pi.π.{0} R j) ≪≫ α_ p β _ ≪≫
-    whiskerLeftIso p e' ≪≫ (α_ p _ (r j)).symm
+  pasteIso (isoInserter.iso.{u', v'} _ _) (pi.liftCompπ.{0} _ j) (pi.liftCompπ.{0} _ j)
 
 variable {r} {X : LocallyDiscrete Cᵒᵖ}
 
@@ -94,25 +86,28 @@ def stepIso (x : (isoChain.{u', v'} r).obj X) (j : Fin k) :
 @[simp]
 lemma step_hom_as_app_toNatTrans_app (x : (isoChain.{u', v'} r).obj X) (j : Fin k) :
     ((isoChain.step.{u', v'} r j).hom.as.app X).toNatTrans.app x = (stepIso x j).hom := by
-  -- `change` evaluates the associators and the components of `pi.liftCompπ`, which are identities,
-  -- down to the component of the universal `2`-cell of the iso-inserter.
-  change 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ ≫ ((isoInserter.iso _ _).hom.as.app X).toNatTrans.app x j ≫
-    𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ = _
-  rw [isoInserter.iso_hom_as_app_toNatTrans_app]
-  simp only [Category.id_comp]
-  exact Category.comp_id _
+  let α : pi.{0} (fun _ : Fin (k + 1) ↦ M) ⟶ pi.{0} R := pi.lift.{0} fun j ↦ pi.π _ j.castSucc ≫ r j
+  let β : pi.{0} (fun _ : Fin (k + 1) ↦ M) ⟶ pi.{0} R := pi.lift.{0} fun j ↦ pi.π _ j.succ ≫ r j
+  have h := Pseudofunctor.StrongTrans.pasteIso_hom_as_app_toNatTrans_app
+    (isoInserter.iso.{u', v'} α β) (pi.liftCompπ.{0} _ j) (pi.liftCompπ.{0} _ j) X x
+  rw [pi.liftCompπ_hom_as_app, pi.liftCompπ_inv_as_app,
+    isoInserter.iso_hom_as_app_toNatTrans_app] at h
+  -- `step` is by definition the pasting in `h`, and `pi.π R j` evaluates at `j`.
+  exact h.trans ((Category.id_comp _).trans (Category.comp_id _))
 
 /-- The components of the inverses of the universal `2`-cells are the inverses of the isomorphisms
 of the chain. -/
 @[simp]
 lemma step_inv_as_app_toNatTrans_app (x : (isoChain.{u', v'} r).obj X) (j : Fin k) :
     ((isoChain.step.{u', v'} r j).inv.as.app X).toNatTrans.app x = (stepIso x j).inv := by
-  -- As for `step_hom_as_app_toNatTrans_app`, with the composite in the inverse order.
-  change ((((((𝟙 _ ≫ 𝟙 _) ≫ 𝟙 _) ≫ ((isoInserter.iso _ _).inv.as.app X).toNatTrans.app x j) ≫
-    𝟙 _) ≫ 𝟙 _) ≫ 𝟙 _) = _
-  rw [isoInserter.iso_inv_as_app_toNatTrans_app]
-  simp only [Category.comp_id]
-  exact Category.id_comp _
+  let α : pi.{0} (fun _ : Fin (k + 1) ↦ M) ⟶ pi.{0} R := pi.lift.{0} fun j ↦ pi.π _ j.castSucc ≫ r j
+  let β : pi.{0} (fun _ : Fin (k + 1) ↦ M) ⟶ pi.{0} R := pi.lift.{0} fun j ↦ pi.π _ j.succ ≫ r j
+  have h := Pseudofunctor.StrongTrans.pasteIso_inv_as_app_toNatTrans_app
+    (isoInserter.iso.{u', v'} α β) (pi.liftCompπ.{0} _ j) (pi.liftCompπ.{0} _ j) X x
+  rw [pi.liftCompπ_hom_as_app, pi.liftCompπ_inv_as_app,
+    isoInserter.iso_inv_as_app_toNatTrans_app] at h
+  -- As for `step_hom_as_app_toNatTrans_app`.
+  exact h.trans ((Category.id_comp _).trans (Category.comp_id _))
 
 -- The body is exposed because the statement of `stepIso_mk` compares isomorphisms whose sources
 -- and targets involve the objects of `mk x φ`.
