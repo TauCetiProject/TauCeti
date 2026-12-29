@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.Topology
 import TauCeti.Geometry.Manifold.VectorBundle.Section.FrameCover
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Polar
 import TauCeti.Geometry.Symplectic.Manifold.Flat
 import TauCeti.Topology.VectorBundle.Bilinear
@@ -20,7 +21,9 @@ parametrizes the compatible structures by the sections `η` of `End(TM)` which a
 are skew-adjoint for `σ` and lie pointwise in the compatible Cayley ball
 (`SymplecticForm.compatibleCayleyBall`): the structure with coordinate `η` is `(1 + η)⁻¹ J (1 + η)`.
 The ball condition is open in the point
-(`TauCeti.SmoothTwoForm.IsNondegenerate.isOpen_setOf_mem_compatibleCayleyBall`) and holds where
+(`TauCeti.SmoothTwoForm.IsNondegenerate.isOpen_setOf_mem_compatibleCayleyBall`), also for
+endomorphisms along a map into `M`
+(`TauCeti.SmoothTwoForm.IsNondegenerate.eventually_mem_compatibleCayleyBall`), and holds where
 `η = 0`.
 
 So let `η` be a section satisfying the two linear conditions, with no bound on its size, that
@@ -81,6 +84,50 @@ private theorem neg_flat_comp_apply_self {hσ : σ.IsNondegenerate} {x : M}
   simp only [← flat_apply, ContinuousLinearMap.comp_apply, sub_apply, map_sub, map_neg] at h ⊢
   linarith
 
+/-- **The Cayley ball condition is open along a map.** Let `C q` be endomorphisms of the tangent
+spaces at the points `f q`, anticommuting with `J` and skew-adjoint for `σ`. If `C` is continuous at
+`q₀` and `C q₀` lies in the compatible Cayley ball of `σ` at `J`, then so does `C q` for all `q`
+near `q₀`. -/
+theorem IsNondegenerate.eventually_mem_compatibleCayleyBall (hσ : σ.IsNondegenerate) {X : Type*}
+    [TopologicalSpace X] {f : X → M} {C : ∀ q, TangentSpace I (f q) →L[ℝ] TangentSpace I (f q)}
+    {q₀ : X} (hC : ContinuousAt (fun q ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (f q) (C q)) q₀)
+    (hCt : ∀ q, (C q).toLinearMap ∈
+      (hσ.symplecticFormAt (f q)).compatibleTangentSpace (J.almostComplexStructureAt (f q)))
+    (h₀ : (C q₀).toLinearMap ∈
+      (hσ.symplecticFormAt (f q₀)).compatibleCayleyBall (J.almostComplexStructureAt (f q₀))) :
+    ∀ᶠ q in 𝓝 q₀, (C q).toLinearMap ∈
+      (hσ.symplecticFormAt (f q)).compatibleCayleyBall (J.almostComplexStructureAt (f q)) := by
+  -- On the total space of `End(TM)`, the ball is the positivity set of a smooth bilinear field.
+  have hs : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] E)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+      (fun p : TotalSpace (E →L[ℝ] E) (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) ↦
+        TotalSpace.mk' (E →L[ℝ] E) (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+          p.proj p.snd) :=
+    contMDiff_id
+  have hp := contMDiff_proj (IB := I) (n := ∞) (F := E →L[ℝ] E)
+    (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+  have hJ := J.toEndomorphism.contMDiff.comp hp
+  have hc := ContMDiff.clm_bundle_comp (F₃ := E →L[ℝ] ℝ)
+    (V₃ := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) ((-σ).contMDiff_flat.comp hp)
+    (hJ.sub_sectionAlong (hJ.clm_bundle_comp (hs.clm_bundle_comp hs)))
+  have hiff (q : X) : (C q).toLinearMap ∈
+      (hσ.symplecticFormAt (f q)).compatibleCayleyBall (J.almostComplexStructureAt (f q)) ↔
+        ∀ v : TangentSpace I (f q), v ≠ 0 → 0 < ((-σ).flat (f q)).comp
+          (J.toEndomorphism (f q) - (J.toEndomorphism (f q)).comp ((C q).comp (C q))) v v := by
+    have hJ := SymplecticForm.mem_compatibleTangentSpace.1 (hCt q)
+    refine Iff.trans ?_ (forall₂_congr fun v _ ↦ sub_pos.symm.trans (iff_of_eq
+      (congrArg (0 < ·) (neg_flat_comp_apply_self (hCt q) v).symm)))
+    refine ⟨fun h ↦ (SymplecticForm.mem_cayleyBall.1
+      (SymplecticForm.mem_compatibleCayleyBall.1 h).1).2, fun h ↦
+      SymplecticForm.mem_compatibleCayleyBall.2 ⟨SymplecticForm.mem_cayleyBall.2
+        ⟨LinearMap.ext fun v ↦ ?_, h⟩, ?_⟩⟩
+    · simpa using hJ.1 v
+    · exact (SymplecticForm.mem_compatibleTangentSpace_iff_isSelfAdjoint
+        (SymplecticForm.compatibleTangentSpace_le_tangentSpace (hCt q))).1 (hCt q)
+  exact ((hc.continuous.continuousAt.comp hC).eventually
+    ((isOpen_setOf_forall_bilinear_bundle_apply_self_pos (F := E)
+      (V := fun x : M ↦ TangentSpace I x)).mem_nhds ((hiff q₀).1 h₀))).mono fun q hq ↦ (hiff q).2 hq
+
 /-- **The Cayley ball condition is open.** For a smooth section `η` of the endomorphisms
 anticommuting with `J` and skew-adjoint for `σ`, the points at which `η` lies in the compatible
 Cayley ball of `σ` at `J` form an open set. -/
@@ -88,23 +135,9 @@ theorem IsNondegenerate.isOpen_setOf_mem_compatibleCayleyBall (hσ : σ.IsNondeg
     (hη : ∀ x, (η x).toLinearMap ∈
       (hσ.symplecticFormAt x).compatibleTangentSpace (J.almostComplexStructureAt x)) :
     IsOpen {x | (η x).toLinearMap ∈
-      (hσ.symplecticFormAt x).compatibleCayleyBall (J.almostComplexStructureAt x)} := by
-  have hc := (-σ).contMDiff_flat.clm_bundle_comp (J.toEndomorphism.contMDiff.sub_section
-    (J.toEndomorphism.contMDiff.clm_bundle_comp (η.contMDiff.clm_bundle_comp η.contMDiff)))
-  convert (isOpen_setOf_forall_bilinear_bundle_apply_self_pos (F := E)
-    (V := fun x : M ↦ TangentSpace I x)).preimage hc.continuous using 1
-  ext x
-  have hiff := neg_flat_comp_apply_self (hη x)
-  have hJ := SymplecticForm.mem_compatibleTangentSpace.1 (hη x)
-  refine Iff.trans ?_ (forall₂_congr fun v _ ↦ sub_pos.symm.trans (iff_of_eq
-    (congrArg (0 < ·) (hiff v).symm)))
-  refine ⟨fun h ↦ (SymplecticForm.mem_cayleyBall.1
-    (SymplecticForm.mem_compatibleCayleyBall.1 h).1).2, fun h ↦
-    SymplecticForm.mem_compatibleCayleyBall.2 ⟨SymplecticForm.mem_cayleyBall.2
-      ⟨LinearMap.ext fun v ↦ ?_, h⟩, ?_⟩⟩
-  · simpa using hJ.1 v
-  · exact (SymplecticForm.mem_compatibleTangentSpace_iff_isSelfAdjoint
-      (SymplecticForm.compatibleTangentSpace_le_tangentSpace (hη x))).1 (hη x)
+      (hσ.symplecticFormAt x).compatibleCayleyBall (J.almostComplexStructureAt x)} :=
+  isOpen_iff_eventually.2 fun _ hx ↦
+    hσ.eventually_mem_compatibleCayleyBall (f := id) η.contMDiff.continuous.continuousAt hη hx
 
 /-- A smooth section `η` of the endomorphisms anticommuting with `J` and skew-adjoint for `σ` that
 vanishes on a closed set `A` can be cut off outside a neighbourhood `V` of `A`, without changing it

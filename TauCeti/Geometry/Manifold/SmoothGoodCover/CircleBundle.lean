@@ -159,8 +159,10 @@ the associated line, defined as the Euler class of its underlying oriented plane
 (`TauCeti.lineFirstChernClass`), in
 `TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle.FirstChernClass`: over a compact manifold
 the transition class vanishes exactly when that first Chern class does
-(`TauCeti.circleBundleTransitionClass_eq_zero_iff_lineFirstChernClass_eq_zero`), again without
-fixing a sign relating the two classes.
+(`TauCeti.circleBundleTransitionClass_eq_zero_iff_lineFirstChernClass_eq_zero`). In
+`TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle.TransitionSign` the two classes are shown to
+agree, over compact manifolds, up to one universal sign
+(`TauCeti.uliftIntCohomologyIso_inv_circleBundleTransitionClass`).
 
 ## Main definitions
 

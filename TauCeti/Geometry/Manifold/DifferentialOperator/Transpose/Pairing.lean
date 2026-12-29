@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.ComplexModule
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.FundamentalLemma
 import TauCeti.Geometry.Manifold.ContMDiffMap.Integrable
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Complex
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Pairing
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Pairing.Integral
@@ -712,9 +712,7 @@ private theorem isPairingTranspose_transposeOp :
   -- for the transposed coefficient leave the two integrals unchanged.
   have hK : IsCompact (u.tsupport ∩ v.tsupport) :=
     huv.elim (·.inter_right v.isClosed_tsupport) (·.inter_left u.isClosed_tsupport)
-  obtain ⟨χ, hχc, hχ1⟩ := hK.exists_contMDiffMap_one_nhds_hasCompactSupport 𝓘(ℝ, EM)
-  let g := ContMDiffMap.ofReal χ
-  have hgc : HasCompactSupport g := ContMDiffMap.hasCompactSupport_ofReal.2 hχc
+  obtain ⟨g, hgc, hg1⟩ := hK.exists_contMDiffMap_complex_one_nhds_hasCompactSupport 𝓘(ℝ, EM)
   calc ∫ x, βF x (P u x) (v x) ∂μ = ∫ x, pairingCoeff βF hβF P u v g x ∂μ := by
         refine integral_congr_ae (.of_forall fun x ↦ ?_)
         rw [pairingCoeff_apply]
@@ -723,8 +721,8 @@ private theorem isPairingTranspose_transposeOp :
             apply complexDifferentialOperators_section_apply_eq_zero_of_eventuallyEq hP
             by_cases hu : x ∈ u.tsupport
             · have hxK : x ∈ u.tsupport ∩ v.tsupport := ⟨hu, hx⟩
-              filter_upwards [hχ1.filter_mono (nhds_le_nhdsSet hxK)] with y hy
-              simp [ContMDiffSection.smul_apply_of_normedAlgebra, g, hy]
+              filter_upwards [hg1.filter_mono (nhds_le_nhdsSet hxK)] with y hy
+              simp [ContMDiffSection.smul_apply_of_normedAlgebra, hy]
             · filter_upwards [u.isClosed_tsupport.isOpen_compl.mem_nhds hu] with y hy
               simp [u.eq_zero_of_notMem_tsupport hy]
           rw [map_sub, ContMDiffSection.coe_sub, Pi.sub_apply, sub_eq_zero] at h0
@@ -737,7 +735,7 @@ private theorem isPairingTranspose_transposeOp :
         simp only [transposeOp, LinearMap.coe_mk, AddHom.coe_mk, pairing_transposeSection]
         by_cases hx : x ∈ v.tsupport
         · by_cases hu : x ∈ u.tsupport
-          · simp [g, hχ1.self_of_nhdsSet x ⟨hu, hx⟩]
+          · simp [hg1.self_of_nhdsSet x ⟨hu, hx⟩]
           · rw [← pairing_transposeSection (hβE := hβE) hμ hP hβEp v u x]
             simp [u.eq_zero_of_notMem_tsupport hu]
         · simp [transposeCoeff_apply_eq_zero_of_notMem_tsupport hμ hP u hx]

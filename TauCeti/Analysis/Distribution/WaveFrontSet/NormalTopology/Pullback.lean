@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Distribution.WaveFrontSet.Pullback.Basic
 import TauCeti.Algebra.Module.ZLattice.Scaling
 import TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology.LatticeSeries
 import TauCeti.Analysis.Normed.Lp.ProdLp
-import TauCeti.Analysis.Normed.Module.Cone
+import TauCeti.Topology.Algebra.Module.Conic
 
 /-!
 # Continuity of the pullback to `E × {0}` in the normal topology
@@ -169,7 +169,7 @@ private theorem exists_seminorm_localFourier_pullbackInl_le
           p u := by
   rcases j.cone.eq_empty_or_nonempty with hV | ⟨ξ₀, hξ₀⟩
   · exact ⟨0, continuous_const, fun u ξ hξ ↦ by simp [hV] at hξ⟩
-  have hV0 := j.isClosed_cone.zero_mem_of_smul_mem j.smul_mem_cone hξ₀
+  have hV0 := (TauCeti.isConic_iff.2 j.smul_mem_cone).zero_mem j.isClosed_cone ⟨_, hξ₀⟩
   obtain ⟨ε, hε, δ, hδ, χ, hχ1, hχΓ⟩ := exists_cutoff_forall_notMem hU hΓ hcone hΓ0
     j.cutoff.hasCompactSupport.isCompact j.cutoff.tsupport_subset j.isClosed_cone hV0
     j.smul_mem_cone j.disjoint
@@ -213,7 +213,7 @@ private theorem exists_seminorm_localFourier_zero_pullbackInl_le
     ∃ p : Seminorm ℂ (WaveFrontSpace W Γ), Continuous p ∧ ∀ u : WaveFrontSpace W Γ, ∀ ψ ∈ Q,
       ‖(u.toDistribution.pullbackInl hU (notMem_waveFrontSet hN u)).localFourier ψ 0‖ ≤ p u := by
   obtain ⟨ε, hε, δ, hδ, χ, hχ1, hχΓ⟩ := exists_cutoff_forall_notMem hU hΓ hcone hΓ0 K.isCompact
-    hKU isClosed_singleton (mem_singleton 0) forall_smul_mem_singleton_zero
+    hKU isClosed_singleton (mem_singleton 0) (isConic_iff.1 isConic_singleton_zero)
     (disjoint_prod_zero_pullbackInlCone hΓ0 hN hKU)
   obtain ⟨L, _, _, hL⟩ :=
     ZLattice.exists_forall_add_mem_eq_zero_of_isBounded χ.hasCompactSupport.isCompact.isBounded

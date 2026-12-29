@@ -822,12 +822,10 @@ independent over `ℤ[v, v⁻¹]`, when `ℤ[v, v⁻¹] → K` is injective. -/
 theorem linearIndependent_quantumDividedPower_f_smul_highestVector [FaithfulSMul ℤ[T;T⁻¹] K]
     (hlam : D.IsDominant lam) {i : ι} {n : ℕ} (hn : D.coweight lam i = n) :
     LinearIndependent ℤ[T;T⁻¹] fun j : Fin (n + 1) =>
-      quantumDividedPower (v ^ D.symmetrizer i) (f D v i) j • highestVector D v lam := by
-  have hv := isGenericQuantumParameter_laurentParameter K
-  refine LinearIndependent.restrict_scalars' (K := K) _ ?_
-  simp_rw [quantumDividedPower_def, smul_assoc]
-  exact (linearIndependent_f_pow_smul_highestVector hv hlam hn).units_smul
-    fun j => Units.mk0 _ (inv_ne_zero (quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)) j))
+      quantumDividedPower (v ^ D.symmetrizer i) (f D v i) j • highestVector D v lam :=
+  LinearIndependent.restrict_scalars' (K := K) _
+    (linearIndependent_quantumDividedPower_f_smul_highestVector_of_isGenericQuantumParameter
+      (isGenericQuantumParameter_laurentParameter K) hlam hn.ge)
 
 section RankOne
 

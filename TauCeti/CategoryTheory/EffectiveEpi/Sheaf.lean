@@ -129,6 +129,18 @@ instance effectiveEpiFamily_pullback_snd {G : Sheaf J (Type w)} (f : G ⟶ F)
     (hy.trans (NatTrans.naturality_apply f.hom g.op x).symm)
   exact ⟨i, by simpa [Presheaf.imageSieve_apply] using ⟨z, hz⟩⟩
 
+variable (π) in
+/-- Covering each source of an effective epimorphic family of sheaves of sets by an effective
+epimorphic family gives an effective epimorphic family. -/
+theorem effectiveEpiFamily_comp {κ : ι → Type*} {U : (i : ι) → κ i → Sheaf J (Type w)}
+    (p : (i : ι) → (k : κ i) → U i k ⟶ Y i) [EffectiveEpiFamily Y π]
+    [∀ i, EffectiveEpiFamily (U i) (p i)] :
+    EffectiveEpiFamily (fun a : Σ i, κ i ↦ U a.1 a.2) (fun a ↦ p a.1 a.2 ≫ π a.1) := by
+  refine effectiveEpiFamily_iff_jointly_epi.2 fun W g g' h ↦
+    EffectiveEpiFamily.hom_ext Y π g g' fun i ↦
+      EffectiveEpiFamily.hom_ext (U i) (p i) _ _ fun k ↦ ?_
+  simpa only [Category.assoc] using h ⟨i, k⟩
+
 end Family
 
 /-- The sheafified representables of a family of arrows into `U` form an effective epimorphic

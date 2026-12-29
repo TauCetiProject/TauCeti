@@ -31,10 +31,13 @@ points of `Z` it has the energy of `u` over the punctured discs
 This is the form in which the removal of singularities is applied to the limits of Gromov–Floer
 compactness, which converge off the finitely many bubbling points. The limit of a sequence of Floer
 solutions, such as the core of a broken configuration, solves the Floer equation off the bubbling
-points, and extends to a solution across them. The limit of rescaled solutions at a bubbling point
-is holomorphic for the smooth structure frozen there off its own bubbling points, and extends across
-them to a smooth holomorphic map; this is the case of zero perturbation and a fixed structure
-(in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
+points, and extends to a solution across them, which is still the limit of the sequence off these
+points, with the same masses lost at them
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_contMDiffOn_limit_of_finite_energy_of_finite`). The
+limit of rescaled solutions at a bubbling point is holomorphic for the smooth structure frozen there
+off its own bubbling points, and extends across them to a smooth holomorphic map; this is the case
+of zero perturbation and a fixed structure (in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`,
 `exists_eventuallyEq_and_contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero_of_finite`).
 
 Each point `z` of `Z` in `U` has a punctured disc `B_R(z) \ {z}` in `U \ Z`, across which the
@@ -208,6 +211,54 @@ theorem IsNondegenerate.exists_eventuallyEq_and_contMDiffOn_of_finite_energy_of_
   exact floerEnergyDensity_nonneg hω (hJt y (hsub hy).1 _) (hwfl y (hsub hy).1)
 
 namespace IsNondegenerate
+
+/-- **Limits of Floer solutions extend over their bubbling points.** Let `ω`, `J`, `K_s`, `K_t` and
+`U` be as in `exists_eventuallyEq_and_contMDiffOn_of_finite_energy_of_finite`, and let `v` be a `C¹`
+solution of the Floer equation on `U \ Z`, for a finite set `Z ⊆ U`, with integrable energy density,
+which is the limit there of maps `u i`: locally uniformly after a map `e` into a uniform space, and
+pointwise in `M`. Suppose that energies `g z ε i`, such as those of the `u i` over the discs
+`B_ε(z)` about the points `z ∈ Z`, converge for small `ε` to a mass `m z` plus the energy of `v`
+over the punctured disc, and that the energy of `v` and the masses together are at most `A`. Then
+there is a map `w` with the germ of `v` at every point of `U \ Z` which is a `C^ℓ` solution on all
+of `U`, with integrable energy density. The `u i` converge to it on `U \ Z`, the energies converge
+to `m z` plus its energy over the whole disc, and its energy over `U` and the masses together are at
+most `A`. -/
+theorem exists_contMDiffOn_limit_of_finite_energy_of_finite
+    (hω : ω.IsNondegenerate) (hℓ : 3 ≤ ℓ) (hU : IsOpen U)
+    (hJ : ∀ α, ContDiffOn ℝ ℓ (Floer.almostComplexInChartAt I α J) (U ×ˢ (extChartAt I α).target))
+    (hXs : ∀ α, ContDiffOn ℝ ℓ (ω.hamiltonianVectorFieldInChartAt α Ks)
+      (U ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContDiffOn ℝ ℓ (ω.hamiltonianVectorFieldInChartAt α Kt)
+      (U ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ U, ∀ x, (hω.symplecticFormAt x).Tames (J z x)) {Z : Finset (ℝ × ℝ)}
+    (hZ : ↑Z ⊆ U) {v : ℝ × ℝ → M} (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (U \ ↑Z))
+    (hfl : ∀ y ∈ U \ ↑Z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (v y))
+      (ω.perturbedMFDeriv Ks Kt v y).toLinearMap)
+    (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt v) (U \ ↑Z))
+    {ι F : Type*} [UniformSpace F] {e : M → F} {l : Filter ι} {u : ι → ℝ × ℝ → M}
+    (hconv : TendstoLocallyUniformlyOn (fun i ↦ e ∘ u i) (e ∘ v) l (U \ ↑Z))
+    (hpt : ∀ z ∈ U \ ↑Z, Tendsto (fun i ↦ u i z) l (𝓝 (v z)))
+    {g : ℝ × ℝ → ℝ → ι → ℝ} {m : ℝ × ℝ → ℝ} {A : ℝ}
+    (hm : ∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] (0 : ℝ), Tendsto (g z ε) l
+      (𝓝 (m z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity Ks Kt v y)))
+    (hmA : (∫ y in U \ ↑Z, ω.floerEnergyDensity Ks Kt v y) + ∑ z ∈ Z, m z ≤ A) :
+    ∃ w : ℝ × ℝ → M, (∀ y ∈ U \ ↑Z, w =ᶠ[𝓝 y] v) ∧ ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ℓ w U ∧
+      TendstoLocallyUniformlyOn (fun i ↦ e ∘ u i) (e ∘ w) l (U \ ↑Z) ∧
+      (∀ z ∈ U \ ↑Z, Tendsto (fun i ↦ u i z) l (𝓝 (w z))) ∧
+      (∀ y ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (w y))
+        (ω.perturbedMFDeriv Ks Kt w y).toLinearMap) ∧
+      IntegrableOn (ω.floerEnergyDensity Ks Kt w) U ∧
+      (∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] (0 : ℝ), Tendsto (g z ε) l
+        (𝓝 (m z + ∫ y in ball z ε, ω.floerEnergyDensity Ks Kt w y))) ∧
+      (∫ y in U, ω.floerEnergyDensity Ks Kt w y) + ∑ z ∈ Z, m z ≤ A := by
+  obtain ⟨w, hwv, hw, hwfl, hwint, hwE, hball⟩ :=
+    hω.exists_eventuallyEq_and_contMDiffOn_of_finite_energy_of_finite hℓ hU hJ hXs hXt hJt hZ hv
+      hfl hint
+  have hvw : EqOn v w (U \ ↑Z) := fun y hy ↦ (hwv y hy).eq_of_nhds.symm
+  refine ⟨w, hwv, hw, hconv.congr_right fun y hy ↦ congrArg e (hvw hy),
+    fun z hz ↦ hvw hz ▸ hpt z hz, hwfl, hwint, fun z hz ↦ ?_, hwE ▸ hmA⟩
+  filter_upwards [hm z hz, hball z hz] with ε hε hε'
+  exact hε'.1 ▸ hε
 
 /-- **Smooth removal of finitely many finite-energy punctures of a pseudoholomorphic map, with
 areas.** This is `IsNondegenerate.exists_eventuallyEq_and_contMDiffOn_of_finite_energy_of_finite`
