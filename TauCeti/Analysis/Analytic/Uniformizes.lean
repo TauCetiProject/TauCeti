@@ -299,7 +299,7 @@ theorem uniformizes_ratFunc_eval (φ : 𝕜 → 𝕜) {p : RatFunc K} (h : (f : 
     Uniformizes φ f fun z ↦ p.eval (algebraMap K 𝕜) (φ z) := by
   have hd : Polynomial.aeval (0 : 𝕜) p.denom ≠ 0 := by
     rw [← Polynomial.coeff_zero_eq_aeval_zero']
-    simpa using RatFunc.coeff_zero_denom_ne_zero_of_coe_eq h
+    simpa using TauCeti.RatFunc.coeff_zero_denom_ne_zero_of_coe_eq h
   have ha : AnalyticAt 𝕜 (fun z ↦ p.eval (algebraMap K 𝕜) z) 0 := analyticAt_id.ratFunc_eval hd
   have hda : AnalyticAt 𝕜 (fun z ↦ Polynomial.aeval z p.denom) (0 : 𝕜) :=
     AnalyticAt.aeval_polynomial analyticAt_id _

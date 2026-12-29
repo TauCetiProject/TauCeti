@@ -47,6 +47,8 @@ subfield of `ℂ`, are the case `aᵢ = TauCeti.meromorphicGerms.ofPolynomial k 
   `TauCeti.hasMeromorphicSolutionBasisAt_ofPolynomial_of_aeval_ne_zero`,
   `TauCeti.HasMeromorphicSolutionBasisAt.meromorphicAt_of_ofPolynomial`: the same for polynomial
   coefficients.
+* `TauCeti.HasMeromorphicSolutionBasisAt.exists_laurentSeries_eq`: if there is a full meromorphic
+  solution basis, then every formal Laurent series solution is the expansion of a meromorphic one.
 * `TauCeti.HasMeromorphicSolutionBasisAt.exists_taylorSeries_eq`: a formal power series solution of
   an equation with polynomial coefficients and a full meromorphic solution basis at `0` is the
   Taylor series of an analytic solution. The point `0` may be singular.
@@ -231,6 +233,35 @@ theorem HasMeromorphicSolutionBasisAt.meromorphicAt {ha : ∀ i, MeromorphicAt (
 
 end Function
 
+/-! ### Formal solutions -/
+
+/-- **Formal solutions converge.** Suppose that a linear differential equation of order `n`, whose
+coefficients are germs of functions meromorphic at `α` and not all zero, has a full meromorphic
+solution basis at `α`. Then every formal Laurent series that satisfies the equation whose
+coefficients are the Laurent expansions at `α` is itself the Laurent expansion of a solution
+meromorphic at `α`. -/
+theorem HasMeromorphicSolutionBasisAt.exists_laurentSeries_eq
+    {a : Fin (n + 1) → meromorphicGerms ℂ α} (h : HasMeromorphicSolutionBasisAt a) (ha : a ≠ 0)
+    {g : ℂ⸨X⸩} (hg : ∑ i, laurentSeries α (a i) * (LaurentSeries.derivative ℂ)^[i] g = 0) :
+    ∃ φ : meromorphicGerms ℂ α, laurentSeries α φ = g ∧ ∑ i, a i * derivation^[i] φ = 0 := by
+  obtain ⟨y, hy, hsol⟩ := hasMeromorphicSolutionBasisAt_def.1 h
+  have hD : ⇑(laurentSeriesAlgebraDerivation ℂ) = LaurentSeries.derivative ℂ :=
+    funext laurentSeriesAlgebraDerivation_apply
+  have hconst (x : ℂ⸨X⸩) (hx : laurentSeriesAlgebraDerivation ℂ x = 0) :
+      ∃ c : ℂ, algebraMap ℂ ℂ⸨X⸩ c = x := by
+    rw [hD, LaurentSeries.derivative_eq_zero_iff_exists_C] at hx
+    simpa [HahnSeries.algebraMap_apply'] using hx
+  -- The Laurent expansions of the `n` basis germs already span the solutions in `ℂ⸨X⸩`.
+  obtain ⟨φ, hφ : laurentSeries α φ = g⟩ :=
+    (laurentSeriesAlgebraDerivation ℂ).mem_range_of_sum_mul_iterate_eq_zero derivation
+      (laurentSeries α) (fun φ ↦ by rw [hD, laurentSeries_derivation]) hconst ha hy hsol
+      (by rwa [hD])
+  refine ⟨φ, hφ, laurentSeries_injective ?_⟩
+  have hDi (i : ℕ) : laurentSeries α (derivation^[i] φ) =
+      (LaurentSeries.derivative ℂ)^[i] (laurentSeries α φ) :=
+    Function.Semiconj.iterate_right laurentSeries_derivation i φ
+  simpa only [map_sum, map_mul, hDi, hφ, map_zero] using hg
+
 /-! ### Polynomial coefficients -/
 
 section Polynomial
@@ -269,48 +300,32 @@ theorem HasMeromorphicSolutionBasisAt.meromorphicAt_of_ofPolynomial [FaithfulSMu
   exact h.meromorphicAt
     ((Polynomial.eventually_aeval_ne_zero hi α).mono fun _ hz ↦ ⟨i, hz⟩) hg hgsol
 
-/-- **Formal solutions converge.** Suppose that a linear differential equation of order `n` with
-polynomial coefficients, not all zero, has a full meromorphic solution basis at `0`, and that the
-scalars embed in `ℂ`. Then every formal power series solution is the Taylor series at `0` of an
-analytic solution. -/
+/-- **Formal power series solutions converge.** Suppose that a linear differential equation of order
+`n` with polynomial coefficients, not all zero, has a full meromorphic solution basis at `0`, and
+that the scalars embed in `ℂ`. Then every formal power series solution is the Taylor series at `0`
+of an analytic solution. -/
 theorem HasMeromorphicSolutionBasisAt.exists_taylorSeries_eq [FaithfulSMul k ℂ]
     (h : HasMeromorphicSolutionBasisAt fun i ↦ ofPolynomial k (0 : ℂ) (p i)) (hp : p ≠ 0)
     {f : ℂ⟦X⟧} (hf : ∑ i, p i • (d⁄dX)^[i] f = 0) :
     ∃ F : ℂ → ℂ, AnalyticAt ℂ F 0 ∧ taylorSeries F 0 = f ∧
       ∀ᶠ z in 𝓝[≠] 0, ∑ i, Polynomial.aeval z (p i) * iteratedDeriv i F z = 0 := by
-  obtain ⟨y, hy, hsol⟩ := hasMeromorphicSolutionBasisAt_def.1 h
-  have hL := laurentSeries_injective (𝕜 := ℂ) (a := 0)
-  have hD (φ : meromorphicGerms ℂ 0) : laurentSeries (0 : ℂ) (derivation φ) =
-      laurentSeriesAlgebraDerivation ℂ (laurentSeries (0 : ℂ) φ) := by
-    rw [laurentSeries_derivation, laurentSeriesAlgebraDerivation_apply]
-  have hDf (i : ℕ) : ((d⁄dX)^[i] f : ℂ⸨X⸩) = (laurentSeriesAlgebraDerivation ℂ)^[i] (f : ℂ⸨X⸩) := by
-    refine Function.Semiconj.iterate_right (f := HahnSeries.ofPowerSeries ℤ ℂ) (fun g ↦ ?_) i f
-    rw [laurentSeriesAlgebraDerivation_apply, PowerSeries.coe_derivative]
-  have hf' : ∑ i, laurentSeries (0 : ℂ) (ofPolynomial k (0 : ℂ) (p i)) *
-      (laurentSeriesAlgebraDerivation ℂ)^[i] (f : ℂ⸨X⸩) = 0 := by
+  have hDf (i : ℕ) : ((d⁄dX)^[i] f : ℂ⸨X⸩) = (LaurentSeries.derivative ℂ)^[i] (f : ℂ⸨X⸩) :=
+    Function.Semiconj.iterate_right (f := HahnSeries.ofPowerSeries ℤ ℂ)
+      PowerSeries.coe_derivative i f
+  obtain ⟨φ, hφ, hφsol⟩ := h.exists_laurentSeries_eq (g := f)
+    (Function.ne_iff.2 <| (Function.ne_iff.1 hp).imp fun i ↦
+      (map_ne_zero_iff _ (ofPolynomial_injective 0)).2) <| by
     simp only [laurentSeries_ofPolynomial_zero, ← PowerSeries.algebraMap_apply', ← hDf,
       ← PowerSeries.coe_mul, ← Algebra.smul_def, ← map_sum, hf, map_zero]
-  have hconst (x : ℂ⸨X⸩) (hx : laurentSeriesAlgebraDerivation ℂ x = 0) :
-      ∃ c : ℂ, algebraMap ℂ ℂ⸨X⸩ c = x := by
-    rw [laurentSeriesAlgebraDerivation_apply,
-      _root_.LaurentSeries.derivative_eq_zero_iff_exists_C] at hx
-    simpa [HahnSeries.algebraMap_apply'] using hx
-  -- The Laurent expansions of the `n` basis germs already span the solutions in `ℂ⸨X⸩`.
-  obtain ⟨φ, hφ : laurentSeries (0 : ℂ) φ = f⟩ :=
-    (laurentSeriesAlgebraDerivation ℂ).mem_range_of_sum_mul_iterate_eq_zero derivation
-      (laurentSeries (0 : ℂ)) hD hconst (Function.ne_iff.2 <| (Function.ne_iff.1 hp).imp fun i ↦
-        (map_ne_zero_iff _ (ofPolynomial_injective 0)).2) hy hsol hf'
   -- The solution `φ` has the power series `f` as its Laurent expansion, so it is analytic.
   obtain ⟨F, hF, rfl⟩ := order_nonneg_iff_exists_analyticAt.1 <|
     (mem_orderGE φ 0).1 <| (mem_orderGE_iff_coeff 0 0 φ).2 fun m hm ↦ by
       rw [hφ, PowerSeries.coeff_coe, ite_eq_left hm]
   refine ⟨F, hF, HahnSeries.ofPowerSeries_injective (Γ := ℤ) ?_, ?_⟩
   · rw [← laurentSeries_mk_of_analyticAt hF, hφ]
-  · refine (sum_mk_mul_iterate_derivation_mk_eq_zero_iff (fun i ↦
-      ((Polynomial.differentiable_aeval (p i)).analyticAt 0).meromorphicAt) hF.meromorphicAt).1 ?_
-    refine hL ?_
-    have hDi (i : ℕ) (φ : meromorphicGerms ℂ 0) := Function.Semiconj.iterate_right hD i φ
-    simpa only [← ofPolynomial_eq_mk, map_sum, map_mul, hDi, hφ, map_zero] using hf'
+  · exact (sum_mk_mul_iterate_derivation_mk_eq_zero_iff (fun i ↦
+      ((Polynomial.differentiable_aeval (p i)).analyticAt 0).meromorphicAt) hF.meromorphicAt).1
+      (by simpa only [ofPolynomial_eq_mk] using hφsol)
 
 end Polynomial
 

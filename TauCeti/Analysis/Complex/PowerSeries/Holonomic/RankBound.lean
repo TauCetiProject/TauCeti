@@ -96,9 +96,10 @@ theorem card_le_of_mem_integralHolonomicSeries {ι : Type*} [Fintype ι]
       (analyticAt_id.ratFunc_eval (hpU _ (hφU hz))).continuousAt (hφ.continuousOn_ball z hz)
   refine card_le_exp_one_mul_proximity_div_log hp hreg ?_ hχ₁ hpχ
     (fun i ↦ (mem_integralHolonomicSeries.1 (hqf i)).2)
-    ((RatFunc.linearIndependent_aeval_mul_iff hp hreg hq).2 hli) (hφa 0 h0) hφ0 hRφ hg
+    ((TauCeti.RatFunc.linearIndependent_aeval_mul_iff hp hreg hq).2 hli) (hφa 0 h0) hφ0 hRφ hg
     (uniformizes_ratFunc_eval φ hreg) (fun i ↦ (hu i).differentiableOn) hfu
-  exact (coeff_zero_eq_constantCoeff_apply χ).trans (IsNilpotent.eq_zero hχ)
+  rw [coeff_zero_eq_constantCoeff_apply, constantCoeff_eq]
+  exact IsNilpotent.eq_zero hχ
 
 /-- Finite-dimensionality of `W(U, χ, p)` and the bound for its dimension, for a map `φ` on a closed
 disc. -/
@@ -117,7 +118,7 @@ private theorem finite_and_finrank_le (hp : ¬∃ c, p = RatFunc.C c) (hreg : (p
   have hB : 0 ≤ B := by
     simpa using key (f := Empty.elim) (fun i ↦ i.elim) linearIndependent_empty_type
   -- `W(U, χ, p)` is spanned by `H(U, χ, ℤ)`, so independent families in `H(U, χ, ℤ)` suffice.
-  have h := Submodule.finite_span_and_finrank_span_le (𝕜 := ℚ⟮(p : ℚ⸨X⸩)⟯) (n := ⌊B⌋₊)
+  have h := finite_span_and_finrank_span_le (K := ℚ⟮(p : ℚ⸨X⸩)⟯) (n := ⌊B⌋₊)
     (s := (fun f : ℚ⟦X⟧ ↦ (f : ℚ⸨X⸩)) '' integralHolonomicSeries U hχ) fun t ht hli ↦ by
       choose f hf hfx using fun x : t ↦ ht x.property
       refine Nat.le_floor ?_

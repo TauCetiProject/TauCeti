@@ -9,7 +9,9 @@ public import TauCeti.Analysis.ODE.Complex.SolutionGerm
 public import TauCeti.Analysis.Complex.Conformal.GlobalBranch
 import TauCeti.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.ODE.Complex.MeromorphicBasis
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 /-!
 # Continuation of solutions of complex linear differential equations
@@ -263,10 +265,15 @@ theorem ContinuesInside.of_solutionBasis {n : ℕ} {a : Fin (n + 1) → ℂ → 
     .and (nhdsWithin_le_nhds (Metric.isOpen_ball.mem_nhds hv))
       (nhdsWithin_compl_singleton_le v α self_mem_nhdsWithin)
   have hB' := hball hw
+  have hliw := eq_zero_of_eventually_sum_smul_eq_zero (S := Metric.ball α r \ {α})
+    (isConnected_ball_sdiff_singleton (by simp) α hr).isPreconnected
+    (sdiff_mem_nhdsWithin_compl (Metric.ball_mem_nhds α hr) _)
+    (fun j z hz ↦ (hfB z hz.1 hz.2 j).1) (by simpa only [smul_eq_mul] using hli)
+    ((eq_or_ne w α).imp_right fun h ↦ ⟨hw, h⟩)
   obtain ⟨c, hc⟩ := exists_eventuallyEq_sum_of_eventually_analyticAt
     (hB'.mono fun z hz ↦ haB z hz.1 hz.2)
     (fun j ↦ hB'.mono fun z hz ↦ (hfB z hz.1 hz.2 j).1)
-    (eq_zero_of_eventually_sum_mul_eq_zero_of_mem_ball (fun j z hz ↦ (hfB z hz.1 hz.2 j).1) hli hw)
+    (by simpa only [smul_eq_mul] using hliw)
     (fun j ↦ hB'.mono fun z hz ↦ (hfB z hz.1 hz.2 j).2.1)
     (hg.mono fun _ h ↦ h.1) (hg.mono fun _ h ↦ h.2.1)
   have hka : ∀ v ∈ Metric.ball α r, AnalyticAt ℂ (fun z ↦ ∑ j, c j * k j z) v := fun v hv ↦
@@ -280,8 +287,10 @@ theorem ContinuesInside.of_solutionBasis {n : ℕ} {a : Fin (n + 1) → ℂ → 
       rw [← (hfB z hz.1 hz.2 j).2.2, Pi.mul_apply, mul_left_comm]
   · filter_upwards [hball hv] with z hz
     have hfz := hfB z hz.1 hz.2
-    refine ⟨Finset.univ.analyticAt_fun_sum fun j _ ↦ analyticAt_const.mul (hfz j).1,
-      sum_mul_iteratedDeriv_sum_eq_zero (fun j ↦ (hfz j).1.contDiffAt) (fun j ↦ (hfz j).2.1) c, ?_⟩
+    have hs := sum_smul_iteratedDeriv_sum_eq_zero (a := (a · z))
+      (fun j ↦ (hfz j).1.contDiffAt) (by simpa only [smul_eq_mul] using fun j ↦ (hfz j).2.1) c
+    simp only [smul_eq_mul] at hs
+    refine ⟨Finset.univ.analyticAt_fun_sum fun j _ ↦ analyticAt_const.mul (hfz j).1, hs, ?_⟩
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun j _ ↦ by
       rw [← (hfz j).2.2, Pi.mul_apply, mul_left_comm]

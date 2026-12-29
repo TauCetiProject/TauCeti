@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.Analytic.Polynomial.Basic
+import TauCeti.Analysis.Contour.MeromorphicLaurent
 import TauCeti.Analysis.Meromorphic.Order
 import TauCeti.Analysis.ODE.Complex.Continuation
 import TauCeti.FieldTheory.RatFunc.NumDenom
@@ -79,13 +80,11 @@ private theorem exists_polynomial_clearing [Algebra ℚ k] [Algebra.IsAlgebraic 
   choose! r hr0 hr using hroot
   choose! y hy hyli hysol using fun α hα ↦
     hasMeromorphicSolutionBasisAt_ofPolynomial_iff.1 (hU α hα)
-  -- A pole of order at most `N` at `α` is cleared by the `N`-th power of `r α`.
-  have hord (α : ℂ) (j : Fin n) :
-      ∃ N : ℕ, ((-N : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (y α j) α := by
-    cases h : meromorphicOrderAt (y α j) α with
-    | top => exact ⟨0, le_top⟩
-    | coe m => exact ⟨m.natAbs, by exact_mod_cast (by omega : -(m.natAbs : ℤ) ≤ m)⟩
-  choose N hN using hord
+  -- The pole of `y α j` at `α`, of order at most `N α j`, is cleared by the `N α j`-th power of
+  -- `r α`.
+  let N (α : ℂ) (j : Fin n) : ℕ := Contour.meromorphicPolarOrderAt (y α j) α
+  have hN (α : ℂ) (j : Fin n) : ((-N α j : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (y α j) α :=
+    Contour.meromorphicPolarOrderAt_le_iff.1 le_rfl
   refine ⟨∏ α ∈ hfin.toFinset, ∏ j, r α ^ N α j, ?_, fun s hs α hα ↦ ?_⟩
   · exact Finset.prod_ne_zero_iff.2 fun α hα ↦ Finset.prod_ne_zero_iff.2 fun j _ ↦
       pow_ne_zero _ (hr0 α (hfin.mem_toFinset.1 hα))
