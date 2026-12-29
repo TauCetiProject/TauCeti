@@ -80,22 +80,39 @@ private def skeletonPairHom :
     exact (Category.id_comp f).trans
       (skeletonObjIsoOfRangeEq_hom_comp_map_comp (f := f.hom) hf _ _).symm)
 
+private lemma skeletonPairHom_fst :
+    letI := c.relCWComplex
+    TopPair.Hom.fst (c.skeletonPairHom hf) =
+      (skeletonObjIsoOfEqUniv (c.skeletonLT_toRelCWComplex_eq_univ n.lt_succ_self)).hom :=
+  rfl
+
+private lemma skeletonPairHom_snd :
+    letI := c.relCWComplex
+    TopPair.Hom.snd (c.skeletonPairHom hf) =
+      (skeletonObjIsoOfRangeEq (f := f.hom) hf (c.skeletonLT_toRelCWComplex le_rfl).symm).inv :=
+  rfl
+
 /-- On ambient spaces, `skeletonPairHom` is the inclusion of the skeleton. -/
 private lemma skeletonPairHom_fst_apply :
     letI := c.relCWComplex
-    ∀ y, TopPair.Hom.fst (c.skeletonPairHom hf) y = y.val :=
-  letI := c.relCWComplex
-  fun y ↦ skeletonObjIsoOfEqUniv_hom_apply _ y
+    ∀ y, TopPair.Hom.fst (c.skeletonPairHom hf) y = y.val := by
+  let := c.relCWComplex
+  intro y
+  rw [skeletonPairHom_fst]
+  exact skeletonObjIsoOfEqUniv_hom_apply _ y
 
 private lemma isIso_skeletonPairHom :
     letI := c.relCWComplex
     IsIso (c.skeletonPairHom hf) := by
   let := c.relCWComplex
-  have : IsIso (TopPair.Hom.fst (c.skeletonPairHom hf)) :=
-    (skeletonObjIsoOfEqUniv (c.skeletonLT_toRelCWComplex_eq_univ n.lt_succ_self)).isIso_hom
+  have : IsIso (TopPair.Hom.fst (c.skeletonPairHom hf)) := by
+    rw [skeletonPairHom_fst]
+    infer_instance
+  have : IsIso (TopPair.Hom.snd (c.skeletonPairHom hf)) := by
+    rw [skeletonPairHom_snd]
+    infer_instance
   exact TopPair.isIso_of_isIso_fst_of_surjective_snd _
-    (ConcreteCategory.bijective_of_isIso (skeletonObjIsoOfRangeEq (f := f.hom) hf
-      (c.skeletonLT_toRelCWComplex le_rfl).symm).inv).2
+    (ConcreteCategory.bijective_of_isIso (TopPair.Hom.snd (c.skeletonPairHom hf))).2
 
 variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A] (R : A)
 

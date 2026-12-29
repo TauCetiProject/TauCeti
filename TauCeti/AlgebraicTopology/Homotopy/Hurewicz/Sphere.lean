@@ -29,6 +29,8 @@ isomorphism `Hₙ₊₁(Iⁿ⁺¹, ∂Iⁿ⁺¹; R) ≅ Hₙ₊₁(Sⁿ⁺¹, N;
 homeomorphism `Sⁿ⁺¹ ≃ₜ X`, the class of the image of the tautological loop generates
 `Hₙ₊₁(X; ℤ)` (`TauCeti.zmultiples_hurewiczIntHom_map_sphereGenLoop`), and the class of the
 tautological loop has infinite order in `πₙ₊₁(Sⁿ⁺¹)` (`TauCeti.orderOf_sphereGenLoopClass`).
+Through the connecting morphism of the disk pair, the tautological loop also gives an identification
+`Hₙ₊₂(Dⁿ⁺², Sⁿ⁺¹; R) ≅ R` (`TauCeti.singularHomologyDiskBoundaryPairHurewiczIso`).
 
 Every generalized loop factors through the tautological one
 (`GenLoop.map_diskBoundaryMap_diskBoundaryGenLoop`, `GenLoop.map_toSphere_sphereGenLoop`), so this
@@ -343,6 +345,50 @@ instance isIso_singularHomologyMap_toCubeBoundaryPairHom_diskBoundaryGenLoop :
     (TopPair.singularHomologyMap _ R (n + 1)),
     ← GenLoop.hurewicz_comp_singularHomologyIsoOfSubsetSingleton_hom]
   infer_instance
+
+/-- The connecting morphism `Hₙ₊₂(Dⁿ⁺², Sⁿ⁺¹; R) ⟶ Hₙ₊₁(Sⁿ⁺¹; R)` of the disk pair is an
+isomorphism. -/
+instance isIso_singularHomologyδ_diskBoundaryPair :
+    IsIso ((diskBoundaryPair.{w} (n + 2)).singularHomologyδ R (n + 2) (n + 1) rfl) := by
+  have : IsIso ((reducedSingularHomologyι R (n + 1)).app (TopCat.diskBoundary.{w} (n + 2))) := by
+    rw [reducedSingularHomologyι_succ_app]
+    infer_instance
+  rw [← isIso_comp_left_iff (singularHomologyDiskBoundaryPairIso R (n + 2)).inv,
+    singularHomologyDiskBoundaryPairIso_inv_comp_singularHomologyδ]
+  exact IsIso.comp_isIso' inferInstance this
+
+/-- **The relative homology of the disk pair through the Hurewicz class of the sphere**: the
+identification `Hₙ₊₂(Dⁿ⁺², Sⁿ⁺¹; R) ≅ Hₙ₊₁(Sⁿ⁺¹; R) ≅ R` by the connecting morphism and the Hurewicz
+class of the tautological loop `TauCeti.diskBoundaryGenLoop (n + 1)`. -/
+def singularHomologyDiskBoundaryPairHurewiczIso :
+    (diskBoundaryPair.{w} (n + 2)).singularHomology R (n + 2) ≅ R :=
+  asIso ((diskBoundaryPair.{w} (n + 2)).singularHomologyδ R (n + 2) (n + 1) rfl) ≪≫
+    (asIso (GenLoop.hurewicz R (diskBoundaryGenLoop.{w} (n + 1)))).symm
+
+/-- `TauCeti.singularHomologyDiskBoundaryPairHurewiczIso` followed by the Hurewicz class of the
+tautological loop is the connecting morphism of the disk pair. -/
+@[reassoc (attr := simp)]
+lemma singularHomologyDiskBoundaryPairHurewiczIso_hom_comp_hurewicz :
+    (singularHomologyDiskBoundaryPairHurewiczIso.{w} n R).hom ≫
+        GenLoop.hurewicz R (diskBoundaryGenLoop.{w} (n + 1)) =
+      (diskBoundaryPair.{w} (n + 2)).singularHomologyδ R (n + 2) (n + 1) rfl := by
+  rw [singularHomologyDiskBoundaryPairHurewiczIso]
+  -- The homology of the sphere is the target of `δ` and of the Hurewicz class only up to unfolding,
+  -- so the composite is simplified by `erw`.
+  erw [Iso.trans_hom, Iso.symm_hom, asIso_hom, asIso_inv, Category.assoc, IsIso.inv_hom_id,
+    Category.comp_id]
+
+/-- The connecting morphism of the disk pair sends the generator given by
+`TauCeti.singularHomologyDiskBoundaryPairHurewiczIso` to the Hurewicz class of the tautological
+loop. -/
+@[reassoc (attr := simp)]
+lemma singularHomologyDiskBoundaryPairHurewiczIso_inv_comp_singularHomologyδ :
+    (singularHomologyDiskBoundaryPairHurewiczIso.{w} n R).inv ≫
+        (diskBoundaryPair.{w} (n + 2)).singularHomologyδ R (n + 2) (n + 1) rfl =
+      GenLoop.hurewicz R (diskBoundaryGenLoop.{w} (n + 1)) :=
+  -- The two sides have the homology of the sphere as target only up to unfolding, so the equation is
+  -- given as a term.
+  (Iso.inv_comp_eq _).2 (singularHomologyDiskBoundaryPairHurewiczIso_hom_comp_hurewicz n R).symm
 
 end Universe
 
