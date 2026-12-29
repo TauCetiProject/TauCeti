@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
 import Mathlib.Algebra.Algebra.ZMod
+import TauCeti.Algebra.Algebra.Hom.ZMod
 import TauCeti.Algebra.CharP.Frobenius.Fixed
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.GroupWithZero.Units.Finite
@@ -48,6 +49,8 @@ nonzero element `a` with `a ^ 2 ≠ σ a`.
 ## Main results
 
 * `TauCeti.FiniteField.frobeniusAlgHom_pow_apply`: the `n`-th iterate is the `q ^ n`-power map.
+* `TauCeti.FiniteField.exists_ringHom_forall_apply_eq_pow_natCard`: the `q`-power map is a ring
+  homomorphism.
 * `TauCeti.FiniteField.sub_pow_natCard`: the `q`-power map is additive,
   `(x - y) ^ q = x ^ q - y ^ q`.
 * `TauCeti.FiniteField.neg_pow_natCard`: the `q`-power map commutes with negation, in every
@@ -111,6 +114,14 @@ B. Braams, `lean-POLY`, `POLY/FactorizationAlgorithms/Zassenhaus.lean`
 public section
 
 namespace TauCeti.FiniteField
+
+/-- **Raising to the order of a finite base field is a ring homomorphism** on every commutative
+`K`-algebra. This is `FiniteField.frobeniusAlgHom`, stated for `Nat.card K` and without a
+`Fintype K` instance. -/
+theorem exists_ringHom_forall_apply_eq_pow_natCard (K A : Type*) [Field K] [Finite K] [CommRing A]
+    [Algebra K A] : ∃ σ : A →+* A, ∀ x, σ x = x ^ Nat.card K := by
+  let _ := Fintype.ofFinite K
+  exact ⟨(_root_.FiniteField.frobeniusAlgHom K A).toRingHom, fun x ↦ by simp⟩
 
 /-- **Raising to the order of a finite base field is additive**: in a `K`-algebra,
 `(x - y) ^ q = x ^ q - y ^ q` for `q` the number of elements of `K`. -/
@@ -363,6 +374,24 @@ end TauCeti.FiniteField
 
 section
 
+open FiniteField
+
+variable {k L M : Type*} [Field k] [_root_.Finite k] [Field L] [Field M]
+  [Algebra k L] [Algebra k M] [Algebra.IsAlgebraic k L] [Algebra.IsAlgebraic k M]
+
+attribute [local instance low] Fintype.ofFinite
+
+/-- An embedding over a finite field intertwines the arithmetic Frobenius powers. -/
+theorem AlgHom.semiconj_frobeniusAlgEquivOfAlgebraic_pow (f : L →ₐ[k] M) (r : ℕ) :
+    Function.Semiconj f (frobeniusAlgEquivOfAlgebraic k L ^ r : L ≃ₐ[k] L)
+      (frobeniusAlgEquivOfAlgebraic k M ^ r : M ≃ₐ[k] M) := by
+  intro x
+  simp only [AlgEquiv.coe_pow, coe_frobeniusAlgEquivOfAlgebraic_iterate, map_pow]
+
+end
+
+section
+
 variable {K : Type*} [Field K] {p : ℕ} [ExpChar K p]
 
 /-- **Every ring endomorphism of a finite field is an iterated Frobenius**: on a finite field of
@@ -376,13 +405,12 @@ theorem RingHom.exists_eq_iterateFrobenius [_root_.Finite K] (f : K →+* K) :
   have := Fact.mk hp
   let _ : Fintype K := Fintype.ofFinite K
   let _ : Algebra (ZMod p) K := ZMod.algebra K p
-  let g : K →ₐ[ZMod p] K :=
-    { f with commutes' := fun r ↦ DFunLike.congr_fun (Subsingleton.elim
-        (f.comp (algebraMap (ZMod p) K)) (algebraMap (ZMod p) K)) r }
-  obtain ⟨n, hn⟩ := (FiniteField.bijective_frobeniusAlgHom_pow (ZMod p) K).2 g
+  obtain ⟨n, hn⟩ := (FiniteField.bijective_frobeniusAlgHom_pow (ZMod p) K).2
+    (RingHom.equivZModAlgHom p K K f)
   refine ⟨n, RingHom.ext fun x ↦ ?_⟩
   have hx := congr($hn x)
-  simp only [AlgHom.coe_pow, FiniteField.coe_frobeniusAlgHom, pow_iterate, ZMod.card] at hx
+  simp only [AlgHom.coe_pow, FiniteField.coe_frobeniusAlgHom, pow_iterate, ZMod.card,
+    RingHom.equivZModAlgHom_apply_apply] at hx
   rw [iterateFrobenius_def]
   exact hx.symm
 

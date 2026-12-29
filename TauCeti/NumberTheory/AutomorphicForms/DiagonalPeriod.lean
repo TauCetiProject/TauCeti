@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Pi.Hom
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
-public import TauCeti.Data.Fintype.Fiber
+public import TauCeti.Data.Fintype.Fiber.Basic
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Data.ZMod.Basic
 

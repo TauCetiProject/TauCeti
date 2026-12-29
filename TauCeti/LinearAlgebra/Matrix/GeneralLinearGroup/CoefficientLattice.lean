@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 -- `Matrix.GeneralLinearGroup.innerAut` describes the stabilizer of a coefficient lattice.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.RingTheory.Valuation.Integers
 
 /-!
 # Coefficient lattices and their adjoints
@@ -30,7 +31,11 @@ The `adjointCoefficientLattice` uses `Matrix.GeneralLinearGroup.inverseTranspose
 formulas are invariant under right multiplication by an invertible coefficient matrix; for `R → K`
 injective, two matrices have the same `coefficientLattice` only if they differ by such a factor
 (`Matrix.GeneralLinearGroup.coefficientLattice_eq_coefficientLattice_iff`). Moreover,
-applying the adjoint formula twice recovers the original lattice.
+applying the adjoint formula twice recovers the original lattice. Left multiplication by `A`
+carries `coefficientLattice M` to `coefficientLattice (A * M)`
+(`Matrix.GeneralLinearGroup.coefficientLattice_mul_left`). The vectors of a coefficient lattice do
+not depend on the choice of a ring of integers `R` of a valuation of `K`
+(`Matrix.GeneralLinearGroup.coe_coefficientLattice_integer`).
 
 The matrices preserving `coefficientLattice g` are the conjugate `g M_n(R) g⁻¹` of the matrices
 with entries in `R` (`Matrix.GeneralLinearGroup.mem_map_innerAut_bot_matrix_iff`).
@@ -101,18 +106,18 @@ theorem coefficientLattice_mul (M : GL n K) (γ : GL n R) :
     coefficientLattice (R := R)
       (M * Units.map (MonoidHom.ofClass ((algebraMap R K).mapMatrix (m := n))) γ) =
       coefficientLattice M := by
-  have hsurj : Function.Surjective (γ : Matrix n n R).mulVecLin := by
-    exact ((Module.End.isUnit_iff _).mp
-      (γ.isUnit.map (Matrix.mulVecModuleEnd (R := R)))).surjective
-  have commute (x : n → R) :
-      ((algebraMap R K).mapMatrix (γ : Matrix n n R)) *ᵥ (algebraMap R K ∘ x) =
-        algebraMap R K ∘ ((γ : Matrix n n R) *ᵥ x) :=
-    funext fun i ↦ ((algebraMap R K).map_mulVec (γ : Matrix n n R) x i).symm
+  rw [← span_range_col_eq_coefficientLattice, ← span_range_col_eq_coefficientLattice]
+  simpa only [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, RingHom.mapMatrix_apply]
+    using Matrix.span_col_mul_map_algebraMap M.val γ
+
+/-- Left multiplication by `A` carries the coefficient lattice of `M` to that of `A * M`. -/
+theorem coefficientLattice_mul_left (A M : GL n K) :
+    coefficientLattice (R := R) (A * M) =
+      (coefficientLattice M).map (((A : Matrix n n K).mulVecLin).restrictScalars R) := by
   ext v
-  simp only [mem_coefficientLattice_iff, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass,
-    ← Matrix.mulVec_mulVec, commute]
-  simpa only [Matrix.mulVecLin_apply] using
-    (hsurj.exists (p := fun y ↦ (M : Matrix n n K) *ᵥ (algebraMap R K ∘ y) = v)).symm
+  simp only [mem_coefficientLattice_iff, Submodule.mem_map, LinearMap.coe_restrictScalars,
+    Matrix.mulVecLin_apply, Units.val_mul, ← Matrix.mulVec_mulVec]
+  exact ⟨fun ⟨x, hx⟩ => ⟨_, ⟨x, rfl⟩, hx⟩, fun ⟨_, ⟨x, hx⟩, hv⟩ => ⟨x, hx ▸ hv⟩⟩
 
 /-- If `R → K` is injective, the coefficient lattice of `M` is the image of the standard lattice
 under `M`. -/
@@ -134,6 +139,34 @@ theorem coefficientLattice_eq_coefficientLattice_iff {R K : Type*} [CommRing R]
     ← TauCeti.ProjectiveLattice.toSubmodule_injective.eq_iff,
     toSubmodule_smul_standard_eq_coefficientLattice,
     toSubmodule_smul_standard_eq_coefficientLattice]
+
+section Integers
+
+variable {R K Γ₀ : Type*} [CommRing R] [CommRing K] [Algebra R K]
+  [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀}
+
+/-- The coefficient lattices of `M` over the integer subring of a valuation `v` and over any other
+ring of integers of `v` have the same vectors. -/
+theorem coe_coefficientLattice_integer (hv : v.Integers R) (M : GL n K) :
+    ((coefficientLattice M : Submodule v.integer (n → K)) : Set (n → K)) =
+      (coefficientLattice M : Submodule R (n → K)) := by
+  ext x
+  simp only [SetLike.mem_coe, mem_coefficientLattice_iff]
+  refine ⟨fun ⟨y, hy⟩ ↦ ⟨hv.equivInteger.symm ∘ y, hy ▸ congrArg _ (funext fun i ↦ ?_)⟩,
+    fun ⟨y, hy⟩ ↦ ⟨hv.equivInteger ∘ y, hy ▸ congrArg _ (funext fun i ↦ ?_)⟩⟩
+  · exact hv.algebraMap_equivInteger_symm_apply _
+  · exact hv.coe_equivInteger_apply _
+
+/-- The translate by `M` of the standard lattice over a ring of integers `R` of a valuation `v` has
+the same vectors as the coefficient lattice of `M` over the integer subring of `v`. -/
+theorem coe_smul_standard_eq_coefficientLattice_integer [FaithfulSMul R K] (hv : v.Integers R)
+    (M : GL n K) :
+    ((M • TauCeti.ProjectiveLattice.standard R K n : TauCeti.ProjectiveLattice R K (n → K)) :
+      Set (n → K)) = (coefficientLattice M : Submodule v.integer (n → K)) := by
+  rw [coe_coefficientLattice_integer hv, ← toSubmodule_smul_standard_eq_coefficientLattice,
+    TauCeti.ProjectiveLattice.coe_toSubmodule]
+
+end Integers
 
 /-- **The stabilizer of a coefficient lattice.** The conjugate `g M_n(R) g⁻¹` of the matrices with
 entries in `R` consists of the matrices preserving the column lattice `g Rⁿ`. -/

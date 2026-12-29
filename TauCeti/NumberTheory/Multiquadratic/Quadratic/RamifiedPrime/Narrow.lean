@@ -119,9 +119,6 @@ theorem exists_nonempty_prod_narrowMk0_eq_one_of_unit
       rw [← hzeq]
       exact Ideal.mem_span_singleton_self z
     exact Ideal.mem_span_singleton'.mp (Ideal.mul_le_left hzmem)
-  have hγ0 : γ ≠ 0 := by
-    rintro rfl
-    exact hz0 (by rw [← hγ, zero_mul])
   have hprodeq : (∏ p ∈ S, (Q p : Ideal (𝓞 K))) = Ideal.span {γ} := by
     refine mul_left_cancel₀ hspanm ?_
     rw [← hzeq, Ideal.span_singleton_mul_span_singleton, ← hγ, mul_comm]
@@ -131,7 +128,7 @@ theorem exists_nonempty_prod_narrowMk0_eq_one_of_unit
     exact mul_right_cancel₀ hm0' (by rw [mul_assoc]; exact h)
   have hone : ∏ p ∈ S, NarrowClassGroup.mk0 (Q p) = 1 := by
     rw [← map_prod]
-    exact NarrowClassGroup.mk0_eq_one_of_eq_span hmin hgen hpos hγ0 hσγ
+    exact NarrowClassGroup.mk0_eq_one_of_eq_span hmin hgen hpos hσγ
       (by rw [Submonoid.coe_finsetProd]; exact hprodeq)
   refine ⟨S, ?_, hS, hone⟩
   rcases S.eq_empty_or_nonempty with rfl | hSne
@@ -163,8 +160,6 @@ theorem exists_nonempty_prod_narrowMk0_eq_one (hmin : minpoly ℤ θ = X ^ 2 - C
     ∃ S : Finset ℕ, S.Nonempty ∧ ↑S ⊆ ramifiedPrimes K ∧
       ∏ p ∈ S, NarrowClassGroup.mk0 (Q p) = 1 := by
   classical
-  have hθK : ((θ : 𝓞 K) : K) ≠ 0 := coe_gen_ne_zero hmin
-  have hθ0 : (θ : 𝓞 K) ≠ 0 := fun h0 => hθK (by rw [h0]; simp)
   by_cases hA : ∃ u : (𝓞 K)ˣ, IsTotallyPositive ((θ * (u : 𝓞 K) : 𝓞 K) : K) ∨
       IsTotallyPositive (-((θ * (u : 𝓞 K) : 𝓞 K) : K))
   · -- The product over the prime factors of `d` is `(θ)`, which is narrowly principal.
@@ -176,13 +171,12 @@ theorem exists_nonempty_prod_narrowMk0_eq_one (hmin : minpoly ℤ θ = X ^ 2 - C
       rw [Submonoid.coe_finsetProd, ← span_singleton_eq_prod_primeFactors hmin hgen hsf _
         (fun p hp => hprime p (hsub hp)) fun p hp => hover p (hsub hp)]
       exact Ideal.span_singleton_eq_span_singleton.mpr ⟨u, rfl⟩
-    have hθu0 : θ * (u : 𝓞 K) ≠ 0 := mul_ne_zero hθ0 u.ne_zero
     refine ⟨d.natAbs.primeFactors, Nat.nonempty_primeFactors.mpr hd, hsub, ?_⟩
     rw [← map_prod]
     rcases hu with h | h
-    · exact NarrowClassGroup.mk0_eq_one_of_isTotallyPositive hθu0 h hspan
+    · exact NarrowClassGroup.mk0_eq_one_of_isTotallyPositive h hspan
     · refine NarrowClassGroup.mk0_eq_one_of_isTotallyPositive (a := -(θ * (u : 𝓞 K)))
-        (neg_ne_zero.mpr hθu0) (by push_cast; exact h) ?_
+        (by push_cast; exact h) ?_
       rw [Ideal.span_singleton_neg]
       exact hspan
   · -- No such unit: `K` is real and every unit has norm one.

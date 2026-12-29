@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.Differential.Basic
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Order
+import TauCeti.Analysis.Meromorphic.IsolatedZeros
 import TauCeti.Geometry.Manifold.ChartedSpace
 
 /-!
@@ -14,7 +15,8 @@ import TauCeti.Geometry.Manifold.ChartedSpace
 
 Let `ω` be a `1`-form on a Riemann surface `X` which is meromorphic at every point. Near each point
 its coefficient in a chart is a meromorphic function of one variable, whose zeros and poles are
-isolated; so `ω` has order `0` or `⊤` away from a closed discrete set
+isolated (`MeromorphicAt.eventually_meromorphicOrderAt_eq_zero_or_top`); so `ω` has order `0`
+or `⊤` away from a closed discrete set
 (`TauCeti.RiemannSurface.OneForm.setOf_order_eq_zero_or_top_mem_codiscrete`). When `X` is compact
 that set is finite, and the orders assemble into the **divisor**
 `div ω = Σ_x ord_x(ω) · [x]` (`TauCeti.RiemannSurface.OneForm.divisor`), a finite formal sum of
@@ -36,8 +38,6 @@ invariance underlying the canonical divisor class.
 * Rick Miranda, *Algebraic Curves and Riemann Surfaces*, Graduate Studies in Mathematics 5,
   American Mathematical Society, 1995, Chapter V §1 (divisors of meromorphic `1`-forms and
   canonical divisors).
-* Mathlib's `MeromorphicOn.codiscreteWithin_setOfPred_meromorphicOrderAt_eq_zero_or_top` in
-  `Mathlib/Analysis/Meromorphic/Order.lean` supplies the discreteness, read in charts.
 -/
 
 public noncomputable section
@@ -59,20 +59,7 @@ theorem MeromorphicAt.eventually_order_eq_zero_or_top (hω : ω.MeromorphicAt x)
     ∀ᶠ y in 𝓝[≠] x, ω.order y = 0 ∨ ω.order y = ⊤ := by
   set c := chartAt ℂ x
   have hcx := mem_chart_source ℂ x
-  obtain ⟨U, hU, hpU, hUo⟩ : ∃ U : Set ℂ, MeromorphicOn (ω.coeff c) U ∧ c x ∈ U ∧ IsOpen U := by
-    obtain ⟨V, hV, hVo, hpV⟩ := mem_nhds_iff.1
-      (eventually_nhdsWithin_iff.1 ((meromorphicAt_def ω x).1 hω).eventually_analyticAt)
-    refine ⟨V, fun z hz ↦ ?_, hpV, hVo⟩
-    rcases eq_or_ne z (c x) with rfl | hne
-    · exact (meromorphicAt_def ω x).1 hω
-    · exact (hV hz hne).meromorphicAt
-  have hS := mem_codiscreteWithin.1
-    hU.codiscreteWithin_setOfPred_meromorphicOrderAt_eq_zero_or_top (c x) hpU
-  rw [disjoint_principal_right] at hS
-  have hev : ∀ᶠ z in 𝓝[≠] c x, _root_.meromorphicOrderAt (ω.coeff c) z = 0 ∨
-      _root_.meromorphicOrderAt (ω.coeff c) z = ⊤ := by
-    filter_upwards [hS, nhdsWithin_le_nhds (hUo.mem_nhds hpU)] with z hz hzU
-    simpa [hzU, or_iff_not_imp_left] using hz
+  have hev := ((meromorphicAt_def ω x).1 hω).eventually_meromorphicOrderAt_eq_zero_or_top
   filter_upwards [(tendsto_chartAt_nhdsNE x).eventually hev,
     nhdsWithin_le_nhds (c.open_source.mem_nhds hcx)] with y hy hys
   rwa [order_eq_of_mem_maximalAtlas (chart_mem_maximalAtlas x) hys]

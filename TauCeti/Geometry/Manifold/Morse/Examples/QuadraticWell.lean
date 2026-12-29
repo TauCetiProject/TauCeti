@@ -183,7 +183,8 @@ theorem maximalIntegralCurve_neg_mgradient_sq (x₀ t : ℝ) :
       x₀ * Real.exp (-(2 * t)) := by
   have hb : 0 < |t| + 1 := by positivity
   simpa using eqOn_maximalIntegralCurve_neg_mgradient_of_hasDerivAt
-    (f := fun y : ℝ ↦ y ^ 2) (by fun_prop) (a := -(|t| + 1)) (b := |t| + 1) ⟨neg_lt_zero.2 hb, hb⟩
+    (f := fun y : ℝ ↦ y ^ 2) (fun _ _ ↦ by fun_prop) (a := -(|t| + 1)) (b := |t| + 1)
+    ⟨neg_lt_zero.2 hb, hb⟩
     (fun s _ ↦ (hasDerivAt_mul_exp_neg_mul 2 x₀ s).congr_deriv (by simp [gradient_eq_deriv']))
     ⟨by linarith [neg_abs_le t], by linarith [le_abs_self t]⟩
 
@@ -449,14 +450,11 @@ theorem maximalIntegralCurve_neg_mgradient_sq_scaledLineMetric (x₀ t : ℝ) :
         (-mgradient 𝓘(ℝ, ℝ) (fun y : WithMetric (scaledLineMetric ha) ↦ y.ofWithMetric ^ 2))
         (toWithMetric _ x₀) t =
       toWithMetric _ (x₀ * Real.exp (-(2 / a * t))) := by
-  have hb : 0 < |t| + 1 := by positivity
   have hf : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ) 2
       (fun y : WithMetric (scaledLineMetric ha) ↦ y.ofWithMetric ^ 2) :=
     (contDiff_id.pow 2).contMDiff.comp contMDiff_ofWithMetric
-  simpa using ((isMIntegralCurve_neg_mgradient_sq_scaledLineMetric ha x₀).isMIntegralCurveOn
-    (Ioo (-(|t| + 1)) (|t| + 1))).eqOn_maximalIntegralCurve (contMDiff_neg_mgradient_one hf)
-    ⟨neg_lt_zero.2 hb, hb⟩ (by simp)
-    ⟨by linarith [neg_abs_le t], by linarith [le_abs_self t]⟩
+  simpa using (isMIntegralCurve_neg_mgradient_sq_scaledLineMetric ha x₀).maximalIntegralCurve_eq
+    (fun _ ↦ contMDiff_neg_mgradient_one hf _) t
 
 /-- For the metric `a dx²`, the trajectory of `-grad x²` through any `x₀` converges to the critical
 point `0`. -/

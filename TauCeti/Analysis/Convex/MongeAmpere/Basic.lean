@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Analysis.Convex.Alexandrov
 import TauCeti.Analysis.Convex.Extrema
 import TauCeti.Analysis.Convex.SlopeSets
+import TauCeti.Analysis.InnerProductSpace.Positive.Determinant
 import TauCeti.MeasureTheory.Measure.Smul
 import TauCeti.Topology.Bornology.Basic
 import TauCeti.Topology.MetricSpace.HausdorffDistance
@@ -100,6 +101,10 @@ bounded below by `Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le`.
   σ-finite for every `f`;
 * `TauCeti.mongeAmpereMeasure_ite_apply` — the formula for a finite convex function on an open
   set;
+* `TauCeti.mongeAmpereMeasure_ite_le_of_le_of_eqOn` — if `u ≤ v` on an open set and `v` is
+  convex, the measure of `u` is at most that of `v` on sets where the two functions agree;
+* `TauCeti.mongeAmpereMeasure_ite_singleton_le_add` — adding a convex function does not decrease
+  the measure of a point;
 * `TauCeti.mongeAmpereMeasure_ite_const` — in positive dimension, a constant extended by `⊤` off
   any set has zero Monge–Ampère measure;
 * `TauCeti.mongeAmpereMeasure_ite_of_subsingleton` — in dimension zero, the Monge–Ampère measure
@@ -115,9 +120,11 @@ bounded below by `Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le`.
 * `TauCeti.withDensity_image_gradient_eq_setLIntegral` — the change of variables formula
   `∫_{∇F(t)} g dμ = ∫_t det (H x) g (∇F x) dμ` along the gradient of a convex function, on a set
   `t` where the subdifferential is the single gradient with positive derivative `H x`;
-* `TauCeti.mongeAmpereMeasure_eq_withDensity_det` and
+* `TauCeti.mongeAmpereMeasure_eq_withDensity_det`,
+  `MeasureTheory.Measure.mongeAmpereMeasure_coe_eq_withDensity_det` and
   `TauCeti.mongeAmpereMeasure_ite_eq_withDensity_det` — for a twice differentiable convex function,
-  the Aleksandrov measure is `det (D²f) dx` on the interior of the effective domain;
+  the Aleksandrov measure is `det (D²f) dx` on the interior of the effective domain, which is all
+  of `E` for a real function convex on `E`;
 * `TauCeti.ofReal_neg_pow_mul_addHaar_ball_le_mul_mongeAmpereMeasure` — **the Aleksandrov
   maximum principle**.
 
@@ -453,6 +460,50 @@ theorem mongeAmpereMeasure_ite_apply (hΩ : IsOpen Ω) (hu : ConvexOn ℝ Ω u) 
   simp only [mem_subgradientImage_iff, mem_iUnion, exists_prop]
   exact exists_congr fun x => and_congr_right fun hx => mem_subdifferential_ite_iff _ hx.2
 
+/-- Let `u ≤ v` on an open set `Ω`, with `v` convex. On sets where the two functions agree, the
+Monge–Ampère measure of `u` is at most that of `v`: a plane supporting `u` at a point of contact
+supports `v` there. -/
+theorem mongeAmpereMeasure_ite_le_of_le_of_eqOn {v : E → ℝ} (hΩ : IsOpen Ω) (hv : ConvexOn ℝ Ω v)
+    (hle : ∀ x ∈ Ω, u x ≤ v x) {s : Set E} (hs : MeasurableSet s) (heq : EqOn u v (s ∩ Ω)) :
+    mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) s ≤
+      mongeAmpereMeasure μ (fun x => if x ∈ Ω then (v x : EReal) else ⊤) s := by
+  by_cases h0 : mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) = 0
+  · simp [h0]
+  have hu := μ.convexOn_of_mongeAmpereMeasure_ne_zero h0
+  have hμ : μ ≪ (addHaar : Measure E) := by
+    by_contra hμ
+    exact h0 (mongeAmpereMeasure_eq_zero_of_not_absolutelyContinuous μ hμ)
+  rw [mongeAmpereMeasure_ite_apply μ hΩ hu hμ hs, mongeAmpereMeasure_ite_apply μ hΩ hv hμ hs]
+  exact measure_mono (iUnion₂_mono fun x hx y hy x' hx' =>
+    heq hx ▸ (hy x' hx').trans (hle x' hx'))
+
+/-- Adding a convex function does not decrease the Monge–Ampère measure of a point: a slope of the
+added function translates the slopes of `u` into slopes of the sum. -/
+theorem mongeAmpereMeasure_ite_singleton_le_add [μ.IsAddRightInvariant] {v : E → ℝ}
+    (hΩ : IsOpen Ω) (hv : ConvexOn ℝ Ω v) (x : E) :
+    mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) {x} ≤
+      mongeAmpereMeasure μ (fun x => if x ∈ Ω then ((u + v) x : EReal) else ⊤) {x} := by
+  by_cases h0 : mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) = 0
+  · simp [h0]
+  have hu := μ.convexOn_of_mongeAmpereMeasure_ne_zero h0
+  have hμ : μ ≪ (addHaar : Measure E) := by
+    by_contra hμ
+    exact h0 (mongeAmpereMeasure_eq_zero_of_not_absolutelyContinuous μ hμ)
+  rw [mongeAmpereMeasure_ite_apply μ hΩ hu hμ (measurableSet_singleton x),
+    mongeAmpereMeasure_ite_apply μ hΩ (hu.add hv) hμ (measurableSet_singleton x)]
+  by_cases hx : x ∈ Ω
+  swap
+  · simp [hx]
+  obtain ⟨p, hp⟩ := hv.exists_forall_add_inner_le hΩ hx
+  simp only [singleton_inter_of_mem hx, mem_singleton_iff, iUnion_iUnion_eq_left]
+  rw [← measure_preimage_add_right μ (-p)]
+  refine measure_mono fun q hq x' hx' => ?_
+  have h₁ : u x + inner ℝ (x' - x) (q + -p) ≤ u x' := hq x' hx'
+  have h₂ := hp x' hx'
+  rw [inner_add_right, inner_neg_right] at h₁
+  rw [Pi.add_apply, Pi.add_apply]
+  linarith
+
 /-- On a positive-dimensional space, a constant extended by `⊤` off any set `Ω` has zero
 Monge–Ampère measure with respect to any measure `μ`: at an interior point of `Ω` the real
 representative is locally constant, so its only subgradient is the gradient `0`, and a point is
@@ -668,8 +719,7 @@ theorem withDensity_image_gradient_eq_setLIntegral
         rw [← lintegral_inter_add_sdiff _ t htZ, inter_eq_right.2 inter_subset_left, hzero,
           add_zero]
         refine setLIntegral_congr_fun htZ fun x hx => ?_
-        rw [abs_of_nonneg ((ContinuousLinearMap.isPositive_toLinearMap_iff _).2
-          (hP x hx.1).2.1).det_nonneg]
+        rw [abs_of_nonneg (hP x hx.1).2.1.det_nonneg]
 
 /-- **The Monge–Ampère measure of a twice differentiable convex function is `det (D²f) dx`.**
 Let `f : E → EReal` be convex and never `⊥`, with real representative `F x = (f x).toReal`, and
@@ -720,6 +770,19 @@ theorem mongeAmpereMeasure_eq_withDensity_det (hf : Convex ℝ {p : E × ℝ | f
   rw [himage]
   simpa [withDensity_one] using
     withDensity_image_gradient_eq_setLIntegral μ hf (hS.inter hN) (fun x hx => hP x hx.2) 1
+
+/-- **The Monge–Ampère measure of a twice differentiable convex function on the whole space.** If
+`u : E → ℝ` is convex, and `u` and its gradient are differentiable, then the Aleksandrov
+Monge–Ampère measure of `u` has density `det (D(∇ u))` with respect to `μ`, for every additive Haar
+measure `μ`. -/
+theorem _root_.MeasureTheory.Measure.mongeAmpereMeasure_coe_eq_withDensity_det {u : E → ℝ}
+    (hu : ConvexOn ℝ univ u) (hd : Differentiable ℝ u) (hd₂ : Differentiable ℝ (∇ u)) :
+    mongeAmpereMeasure μ (fun x => (u x : EReal)) =
+      μ.withDensity fun x => ENNReal.ofReal (fderiv ℝ (∇ u) x).det := by
+  rw [mongeAmpereMeasure_eq_withDensity_det μ hu.convex_epigraph_coe
+    (fun _ => EReal.coe_ne_bot _) (fun x _ => by simpa using hd x)
+    fun x _ => by simpa using hd₂ x]
+  simp
 
 /-- **The Monge–Ampère measure of a twice differentiable convex function on an open set.** If `u`
 is convex on an open set `Ω`, and `u` and its gradient are differentiable on `Ω`, then the

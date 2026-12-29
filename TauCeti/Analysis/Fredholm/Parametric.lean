@@ -142,6 +142,8 @@ spaces or of the scalar field is required.
 * `ContinuousLinearMap.finrank_ker_add_finrank_range_parameterProj` and
   `ContinuousLinearMap.finrank_range_parameterProj_add_finrank_quotient_range`: the dimension
   counts of the kernel of the total linearization and, when it is onto, of the parameters.
+* `ContinuousLinearMap.even_finrank_ker_coprod_add_iff`: when the total linearization is onto,
+  `dim ker (D₁.coprod D₂) + dim Λ` has the parity of `dim ker D₁ + dim coker D₁`.
 * `ContinuousLinearMap.isOpenMap_rangeFactorization_parameterProj`: the projection is open onto
   its range when `D₁` is.
 * `ContinuousLinearMap.isFredholm_parameterProj`: when `E` has continuous addition and `Λ`
@@ -970,6 +972,21 @@ theorem finrank_ker_coprod_add_finrank_range_parameterToCoker
   have hparam := (parameterToCoker D₁ D₂).finrank_range_add_finrank_ker
   rw [finrank_ker_parameterProj] at hproj
   rw [ker_parameterToCoker] at hparam
+  omega
+
+variable {D₁ D₂} in
+/-- The parity of `dim K + dim Λ` for a surjective stabilization `D₁.coprod D₂` with stabilized
+kernel `K` is that of `dim ker D₁ + dim coker D₁`, since
+`dim K + dim coker D₁ = dim ker D₁ + dim Λ`. -/
+theorem even_finrank_ker_coprod_add_iff [FiniteDimensional 𝕜 D₁.ker] [FiniteDimensional 𝕜 Λ]
+    (h : Function.Surjective (D₁.coprod D₂)) :
+    Even (finrank 𝕜 (D₁.coprod D₂).ker + finrank 𝕜 Λ) ↔
+      Even (finrank 𝕜 D₁.ker + finrank 𝕜 (F ⧸ D₁.range)) := by
+  have := finiteDimensional_ker_coprod D₁ D₂
+  have hK := finrank_ker_coprod_add_finrank_range_parameterToCoker D₁ D₂
+  rw [LinearMap.range_eq_top.mpr ((parameterToCoker_surjective_iff_coprod_surjective D₁ D₂).2 h),
+    finrank_top] at hK
+  rw [Nat.even_iff, Nat.even_iff]
   omega
 
 /-- The kernel of the total linearization splits into a copy of the kernel of `D₁` and the range

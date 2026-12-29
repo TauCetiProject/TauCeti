@@ -20,7 +20,8 @@ recovering `f` (`SSet.HasGraphFactorization`, `SSet.hasGraphFactorization_of_has
 
 This is used for the right and the left anodyne extensions in
 `TauCeti/AlgebraicTopology/Quasicategory/RightFibration/Whitehead.lean`, and for the anodyne
-extensions in `TauCeti/AlgebraicTopology/SimplicialSet/Fiber/HomotopyEquivalence.lean`.
+extensions and the Kan fibrations in
+`TauCeti/AlgebraicTopology/SimplicialSet/WeakHomotopyEquivalence/TrivialFibration.lean`.
 -/
 
 public section

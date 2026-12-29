@@ -71,9 +71,15 @@ surjective `φ` with finitely generated kernel, `map φ S` identifies the quotie
   `TauCeti.CycloCompletion.universalValues_restrict`: the universal value at an order `n` is the
   residue modulo `Φ_n` of the restriction to `{n}`, and taking universal values commutes with
   restriction.
+* `TauCeti.CycloCompletion.map_algHom_map_algebraMap`: `A`-algebra maps between coefficient rings
+  preserve the images of `A[q]^S`; in particular `A`-algebra automorphisms fix them.
 * `TauCeti.CycloCompletion.restrict_map`: commuting square between `restrict` and `map`.
 * `TauCeti.CycloCompletion.map_injective`: `map φ S` is injective when `φ` is injective.
 * `TauCeti.CycloCompletion.map_surjective`: `map φ S` is surjective when `φ` is surjective.
+* `TauCeti.CycloCompletion.mem_range_map_iff`: an element lies in the image of `map φ S` exactly
+  when all its residues along the cofinal chain are images of polynomials over the source.
+* `TauCeti.CycloCompletion.algebraMap_mul_mem_range_map`: if all multiples of `a` lie in the image
+  of `φ`, then all multiples of `a` in the target of `map φ S` lie in its image.
 * `TauCeti.CycloCompletion.map_approxPoly`: coefficient change commutes with the polynomial
   approximants along `cycloChain R S`.
 * `TauCeti.CycloCompletion.map_ker_le_ker_map`, `TauCeti.CycloCompletion.ker_map`: the kernel of
@@ -301,6 +307,13 @@ theorem map_map (ψ : R' →+* R'') (φ : R →+* R') {S : Set ℕ} (x : CycloCo
     map ψ S (map φ S x) = map (ψ.comp φ) S x :=
   RingHom.congr_fun (map_comp ψ φ S) x
 
+/-- An `A`-algebra map `g : R →ₐ[A] R'` carries the image of `x ∈ A[q]^S` in `R[q]^S` to its image
+in `R'[q]^S`. In particular an `A`-algebra automorphism of `R` fixes the image of `A[q]^S`. -/
+theorem map_algHom_map_algebraMap {A : Type*} [CommRing A] [Algebra A R] [Algebra A R']
+    (g : R →ₐ[A] R') {S : Set ℕ} (x : CycloCompletion A S) :
+    map (g : R →+* R') S (map (algebraMap A R) S x) = map (algebraMap A R') S x := by
+  rw [map_map, AlgHom.comp_algebraMap]
+
 /-- Root-order restriction and coefficient functoriality commute as ring homomorphisms. -/
 theorem restrict_comp_map (φ : R →+* R') {S T : Set ℕ} (hTS : T ⊆ S) :
     (restrict R' hTS : CycloCompletion R' S →+* CycloCompletion R' T).comp (map φ S) =
@@ -457,6 +470,21 @@ theorem map_injective {φ : R →+* R'} (hφ : Function.Injective φ) (S : Set �
       (AdjoinRoot.mk_eq_zero.mp hproj.symm)
   rw [← hr, AdjoinRoot.mk_eq_zero.mpr hdvd]
 
+/-- An element `y` of `CycloCompletion R' S` lies in the image of `map φ S` if its residues along
+the cofinal chain are the images of a chain-compatible sequence of polynomials over `R`. By
+`mem_range_map_iff`, which is deduced from this, the compatibility is not needed. -/
+private theorem exists_map_eq_of_forall_mk_map_eq_proj {φ : R →+* R'} {S : Set ℕ}
+    {y : CycloCompletion R' S} {p : ℕ → R[X]} (hp : ∀ N, cycloChain R S N ∣ p (N + 1) - p N)
+    (hy : ∀ N, AdjoinRoot.mk ((cycloChainIndex R' S N : cycloIndex R' S) : R'[X]) ((p N).map φ) =
+      proj (cycloChainIndex R' S N) y) :
+    ∃ x, map φ S x = y := by
+  obtain ⟨x, hx⟩ := exists_proj_cycloChainIndex_eq_mk hp
+  refine ⟨x, ext_of_cycloChain fun N ↦ ?_⟩
+  have hchain : ((cycloChainIndex R' S N : cycloIndex R' S) : R'[X]) ∣
+      ((cycloChainIndex R S N : cycloIndex R S) : R[X]).map φ := by
+    rw [coe_cycloChainIndex, coe_cycloChainIndex, map_cycloChain]
+  rw [proj_map φ hchain x, hx N, AdjoinRoot.map_mk, hy N]
+
 /-- **Coefficient surjectivity (Habiro, Lemma 3.1).** If `φ : R →+* R'` is surjective, then
 `CycloCompletion.map φ S : CycloCompletion R S →+* CycloCompletion R' S` is surjective. -/
 theorem map_surjective {φ : R →+* R'} (hφ : Function.Surjective φ) (S : Set ℕ) :
@@ -480,12 +508,46 @@ theorem map_surjective {φ : R →+* R'} (hφ : Function.Surjective φ) (S : Set
         _ = approxPoly y (N + 1) := by rw [← hq' N, add_sub_cancel]
   have hp_step : ∀ N : ℕ, cycloChain R S N ∣ p (N + 1) - p N := fun N ↦
     ⟨q N, by dsimp only [p]; ring⟩
-  obtain ⟨x, hx⟩ := exists_proj_cycloChainIndex_eq_mk hp_step
-  refine ⟨x, ext_of_cycloChain fun N ↦ ?_⟩
-  have hchain : ((cycloChainIndex R' S N : cycloIndex R' S) : R'[X]) ∣
-      ((cycloChainIndex R S N : cycloIndex R S) : R[X]).map φ := by
-    rw [coe_cycloChainIndex, coe_cycloChainIndex, map_cycloChain]
-  rw [proj_map φ hchain x, hx N, AdjoinRoot.map_mk, hp_map N, mk_approxPoly]
+  exact exists_map_eq_of_forall_mk_map_eq_proj hp_step fun N ↦ by rw [hp_map N, mk_approxPoly]
+
+/-- An element `y` of `CycloCompletion R' S` lies in the image of `map φ S` exactly when its residue
+modulo every member of the cofinal chain is the image of a polynomial over `R`. -/
+theorem mem_range_map_iff {φ : R →+* R'} {S : Set ℕ} {y : CycloCompletion R' S} :
+    y ∈ (map φ S).range ↔ ∀ N, ∃ p : R[X],
+      AdjoinRoot.mk ((cycloChainIndex R' S N : cycloIndex R' S) : R'[X]) (p.map φ) =
+        proj (cycloChainIndex R' S N) y := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨x, rfl⟩ N
+    exact ⟨approxPoly x N, by rw [map_approxPoly, mk_approxPoly]⟩
+  -- Over the image `φ.range`, whose inclusion is injective, the polynomials are compatible. An
+  -- element over `φ.range` lifts to `R`.
+  choose p hp using h
+  have hφ : φ.range.subtype.comp φ.rangeRestrict = φ := RingHom.ext fun _ ↦ by simp
+  have hmap (N : ℕ) : ((p N).map φ.rangeRestrict).map φ.range.subtype = (p N).map φ := by
+    rw [Polynomial.map_map, hφ]
+  have hcompat (N : ℕ) : cycloChain φ.range S N ∣
+      (p (N + 1)).map φ.rangeRestrict - (p N).map φ.rangeRestrict := by
+    have hmonic := cycloIndex.monic (cycloChainIndex φ.range S N)
+    rw [coe_cycloChainIndex] at hmonic
+    rw [← map_dvd_map _ φ.range.subtype_injective hmonic, map_cycloChain, Polynomial.map_sub, hmap,
+      hmap, ← coe_cycloChainIndex]
+    refine dvd_sub_of_mk_eq_proj ?_ (hp _) (hp _)
+    simpa using cycloChain_dvd_cycloChain S (Nat.le_succ N)
+  obtain ⟨z, rfl⟩ := exists_map_eq_of_forall_mk_map_eq_proj (φ := φ.range.subtype) (y := y)
+    hcompat fun N ↦ by rw [hmap, hp]
+  obtain ⟨x, rfl⟩ := map_surjective φ.rangeRestrict_surjective S z
+  exact ⟨x, by rw [map_map, hφ]⟩
+
+/-- If all multiples of `a : R'` lie in the image of `φ : R →+* R'`, then all multiples of `a` in
+`CycloCompletion R' S` lie in the image of `map φ S`. -/
+theorem algebraMap_mul_mem_range_map {φ : R →+* R'} {a : R'} (ha : ∀ c, a * c ∈ φ.range)
+    {S : Set ℕ} (y : CycloCompletion R' S) :
+    algebraMap R' (CycloCompletion R' S) a * y ∈ (map φ S).range := by
+  -- The multiples by `a` of the polynomial approximants of `y` have coefficients in the image.
+  refine mem_range_map_iff.2 fun N ↦ ?_
+  obtain ⟨p, hp⟩ : ∃ p : R[X], p.map φ = C a * approxPoly y N :=
+    (mem_lifts _).1 <| (lifts_iff_coeff_lifts _).2 fun n ↦ by simpa [coeff_C_mul] using ha _
+  exact ⟨p, by simp [hp, mk_approxPoly]⟩
 
 end InjectiveAndSurjective
 

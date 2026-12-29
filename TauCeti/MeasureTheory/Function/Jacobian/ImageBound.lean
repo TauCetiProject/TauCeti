@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.MeasureTheory.Function.LusinN.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import Mathlib.Topology.Order.IntermediateValue
 
 /-!
 # Images of arbitrary sets under differentiable maps
@@ -40,7 +41,9 @@ For maps with Lusin's property (N) that are differentiable almost everywhere on 
 integral bound holds even for arbitrary `s`
 (`TauCeti.HasLusinN.addHaar_image_le_lintegral_abs_det_fderiv`).
 On the line the integrand is the absolute derivative
-(`TauCeti.HasLusinN.volume_image_le_lintegral_enorm_deriv`).
+(`TauCeti.HasLusinN.volume_image_le_lintegral_enorm_deriv`). With the intermediate value theorem
+it follows that a function continuous on `[a, b]`, with property (N) there and with derivative `0`
+almost everywhere, is constant on `[a, b]` (`TauCeti.HasLusinN.eq_of_ae_hasDerivAt_zero`).
 -/
 
 public section
@@ -185,5 +188,24 @@ theorem volume_image_eq_zero_of_ae_deriv_eq_zero (hf : ∀ x ∈ A, HasDerivWith
     (h : ∀ᵐ x, x ∈ A → f' x = 0) : volume (f '' A) = 0 :=
   addHaar_image_eq_zero_of_ae_det_eq_zero volume (fun x hx ↦ (hf x hx).hasFDerivWithinAt) <| by
     simpa only [ContinuousLinearMap.det_toSpanSingleton] using h
+
+/-- A function continuous on `[a, b]`, with Lusin's property (N) on `[a, b]` and with derivative
+`0` at almost every point of `[a, b]`, is constant on `[a, b]`. -/
+theorem HasLusinN.eq_of_ae_hasDerivAt_zero {a b : ℝ} (hn : HasLusinN f (Icc a b))
+    (hc : ContinuousOn f (Icc a b)) (h0 : ∀ᵐ x, x ∈ Icc a b → HasDerivAt f 0 x) :
+    ∀ x ∈ Icc a b, f x = f a := by
+  intro x hx
+  have h0' : ∀ᵐ x ∂volume.restrict (Icc a b), HasDerivAt f 0 x :=
+    (ae_restrict_iff' measurableSet_Icc).2 h0
+  -- the image of `[a, b]` is null, and it contains the interval between `f a` and `f x`
+  have himage : volume (f '' Icc a b) = 0 := by
+    refine le_antisymm ((hn.volume_image_le_lintegral_enorm_deriv
+      (h0'.mono fun _ hd ↦ hd.differentiableAt)).trans_eq ?_) bot_le
+    rw [lintegral_congr_ae (h0'.mono fun _ hd ↦ by rw [hd.deriv, eNorm_zero]), lintegral_zero]
+  have hax : uIcc a x ⊆ Icc a b := uIcc_subset_Icc (left_mem_Icc.2 (hx.1.trans hx.2)) hx
+  have hvol := measure_mono_null ((intermediate_value_uIcc (hc.mono hax)).trans (image_mono hax))
+    himage
+  rw [Real.volume_interval, ENNReal.ofReal_eq_zero] at hvol
+  exact sub_eq_zero.1 (abs_nonpos_iff.1 hvol)
 
 end TauCeti

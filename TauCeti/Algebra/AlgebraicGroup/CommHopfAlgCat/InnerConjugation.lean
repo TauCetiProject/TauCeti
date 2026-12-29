@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.InnerConjugation
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Product
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 
 /-!
@@ -34,9 +35,13 @@ H --conj#--> H ⊗ H --(g ⊗ id)--> H.
 * `CommHopfAlgCat.innerConjugationIso_eq_refl_iff`: conjugation by a point is trivial exactly when
   the point is central. In particular, inner automorphisms of a commutative group are trivial
   (`CommHopfAlgCat.innerConjugationIso_eq_refl`).
+* `CommHopfAlgCat.innerConjugationIso_hom_comp_self_eq_id_iff`: conjugation by a point is an
+  involution exactly when the square of the point is central.
 * `CommHopfAlgCat.innerAut`: the action of the group of `R`-valued points by inner automorphisms.
 * `CommHopfAlgCat.Hom.innerConjugationIso_hom_comp`: naturality in the coordinate algebra,
   from `BialgHom.comp_pointConjugationAlgHom_mapDomain`.
+* `CommHopfAlgCat.innerConjugationIso_tensorProduct`: inner conjugation on a product group is
+  the product of the inner conjugations on the factors.
 * `CommHopfAlgCat.mapPointsFunctor_innerConjugationIso_hom`: its natural action on
   algebra-valued points.
 
@@ -152,6 +157,14 @@ theorem innerConjugationIso_inv_point
   rw [← Iso.trans_hom, ← innerConjugationIso_mul, inv_mul_cancel,
     innerConjugationIso_one, Iso.refl_hom]
 
+/-- Conjugation by a point is an involution exactly when the square of the point is central. -/
+theorem innerConjugationIso_hom_comp_self_eq_id_iff
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    (innerConjugationIso H g).hom ≫ (innerConjugationIso H g).hom = 𝟙 H ↔
+      HopfAlgebra.IsCentralPoint (g * g) := by
+  rw [← innerConjugationIso_eq_refl_iff, innerConjugationIso_mul, Iso.ext_iff, Iso.trans_hom,
+    Iso.refl_hom]
+
 /-- The action of the group `G(R)` on the coordinate ring by inner automorphisms. On points, `g`
 acts by `x ↦ g x g⁻¹`, see
 `TauCeti.CommHopfAlgCat.pointsAction_innerAut`. -/
@@ -217,6 +230,27 @@ theorem mapPointsFunctor_innerConjugationIso_inv
   rw [← Iso.symm_hom, ← innerConjugationIso_inv_point,
     mapPointsFunctor_innerConjugationIso_hom,
     HopfAlgebra.innerConjugationPointNatIso_inv_point, Iso.symm_hom]
+
+open TensorProduct in
+/-- **Inner conjugation on a product.** Conjugation of `G₁ × G₂` by a point `g` is the product of
+the conjugations by the two components of `g`. -/
+theorem innerConjugationIso_tensorProduct (H K : CommHopfAlgCat.{u} R)
+    (g : HopfAlgebra.points (R := R) (H := of R (H ⊗[R] K)) (CommAlgCat.of R R)) :
+    (of R (H ⊗[R] K)).innerConjugationIso g =
+      tensorProductCongr
+        (H.innerConjugationIso ((includeLeft H K).mapPointsFunctor.app (CommAlgCat.of R R) g))
+        (K.innerConjugationIso
+          ((includeRight H K).mapPointsFunctor.app (CommAlgCat.of R R) g)) := by
+  apply Iso.ext
+  apply tensorProduct_hom_ext
+  · rw [← (includeLeft H K).innerConjugationIso_hom_comp g]
+    apply hom_ext
+    simp only [hom_comp, tensorProductCongr_hom_hom, hom_ofHom,
+      TauCeti.Bialgebra.TensorProduct.map_comp_includeLeft]
+  · rw [← (includeRight H K).innerConjugationIso_hom_comp g]
+    apply hom_ext
+    simp only [hom_comp, tensorProductCongr_hom_hom, hom_ofHom,
+      TauCeti.Bialgebra.TensorProduct.map_comp_includeRight]
 
 end CommHopfAlgCat
 

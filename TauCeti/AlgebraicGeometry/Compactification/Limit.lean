@@ -161,12 +161,6 @@ theorem exists_iso_precomp_baseChange_of_isLimit (hc : IsLimit c)
         Nonempty (C ≅ (C₀.baseChange (c.π.app i)).precomp (c.pullbackSndOverIso t f₀).inv
           (c.pullbackSndOverIso_inv_snd t f₀)) := by
   -- The ambient scheme descends to a member over `D₀`.
-  have {i j : Over i₀} (t : i ⟶ j) : IsAffineHom ((Over.forget i₀ ⋙ D).map t) :=
-    inferInstanceAs (IsAffineHom (D.map t.left))
-  have (i : Over i₀) : CompactSpace ((Over.forget i₀ ⋙ D).obj i) :=
-    inferInstanceAs (CompactSpace (D.obj i.left))
-  have (i : Over i₀) : QuasiSeparatedSpace ((Over.forget i₀ ⋙ D).obj i) :=
-    inferInstanceAs (QuasiSeparatedSpace (D.obj i.left))
   have hc' : IsLimit (c.whisker (Over.forget i₀)) :=
     (Functor.Initial.isLimitWhiskerEquiv (Over.forget i₀) c).symm hc
   obtain ⟨k, Z, q, hq, hqfp, a, ha⟩ := hc'.exists_isPullback_of_isProper (Over.mk (𝟙 i₀)) C.p

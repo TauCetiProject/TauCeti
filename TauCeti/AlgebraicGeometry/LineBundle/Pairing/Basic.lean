@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 import Mathlib.Tactic.Abel
 import TauCeti.CategoryTheory.Comma.Over.Pullback
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # The pairing of a line bundle class on a group scheme
@@ -38,7 +38,9 @@ point is pullback along the point of the pullback along the inversion
 (`LineBundleClass.pullback_inv_point`). If an endomorphism `g` is adjoint to `f` for the
 pairing, then so are their powers (`LineBundleClass.pairing_comp_pow_eq_of_adjoint`). The classes
 satisfying the parallelogram law form a subgroup (`LineBundleClass.ParallelogramLaw.one`,
-`LineBundleClass.ParallelogramLaw.mul`, `LineBundleClass.ParallelogramLaw.inv`).
+`LineBundleClass.ParallelogramLaw.mul`, `LineBundleClass.ParallelogramLaw.inv`), and the law passes
+to pullbacks along homomorphisms (`LineBundleClass.ParallelogramLaw.pullback`) and is stable under
+base change (`LineBundleClass.ParallelogramLaw.baseChange`).
 
 ## References
 
@@ -202,6 +204,20 @@ lemma pairing_comm [IsCommMonObj G] (c : LineBundleClass G.left) {T : Over S} (x
     pairing c x y = pairing c y x := by
   rw [pairing_def, pairing_def, mul_comm x y, mul_right_comm _ (pullback x.left c)⁻¹]
 
+/-- **Pairing with the tautological point over a test scheme with trivial Picard group.** When
+every line bundle on `T` is trivial, for instance when `T` is the spectrum of a field, a `T`-point
+`a` pairs trivially with the second projection of `T ×_S G` exactly when the translation
+`(t, x) ↦ (t, a(t) x)` of `T ×_S G` fixes the pullback of `c`. -/
+lemma pairing_fst_comp_snd_eq_one_iff [Subsingleton (LineBundleClass T.left)]
+    {c : LineBundleClass G.left} {a : T ⟶ G} :
+    pairing c (fst T G ≫ a) (snd T G) = 1 ↔
+      pullback ((fst T G ≫ a) * snd T G).left c = pullback (snd T G).left c := by
+  -- The two factors of the pairing pulled back along the first projection are trivial.
+  have h (b : T ⟶ G) : pullback (fst T G ≫ b).left c = 1 := by
+    rw [Over.comp_left, ← pullback_comp, Subsingleton.elim (pullback b.left c) 1, pullback_one]
+  rw [pairing_def, h, ← MonObj.comp_one (fst T G), h, inv_one, _root_.mul_one, _root_.mul_one,
+    mul_inv_eq_one]
+
 /-- **Powers of adjoint endomorphisms are adjoint.** If the endomorphism `g` of `G` is adjoint to
 `f` for the pairing of `c` on `T`-points, `⟨f x, y⟩_c = ⟨x, g y⟩_c`, then `gᵏ` is adjoint to `fᵏ`:
 `⟨fᵏ x, y⟩_c = ⟨x, gᵏ y⟩_c`. -/
@@ -223,6 +239,15 @@ open scoped CategoryTheory.Obj
 
 variable {S' : AlgebraicGeometry.Scheme.{u}} (s : S' ⟶ S) [MonObj G]
 
+omit [MonObj G] in
+/-- Pull-back of a class along the first projection of a base change, read at a point, is the
+class read at the transposed point over the original base. -/
+lemma pullback_left_pullback_fst (c : LineBundleClass G.left) {T : Over S'}
+    (p : T ⟶ (Over.pullback s).obj G) :
+    pullback p.left (pullback (Limits.pullback.fst G.hom s) c) =
+      pullback (((Over.mapPullbackAdj s).homEquiv T G).symm p).left c := by
+  rw [Over.mapPullbackAdj_homEquiv_symm_left, pullback_comp]
+
 /-- Pairing a line-bundle class after base change agrees with pairing the projected points
 over the original base. -/
 lemma pairing_pullback_fst (c : LineBundleClass G.left) {T : Over S'}
@@ -230,12 +255,8 @@ lemma pairing_pullback_fst (c : LineBundleClass G.left) {T : Over S'}
     pairing (pullback (Limits.pullback.fst G.hom s) c) x y =
       pairing c (((Over.mapPullbackAdj s).homEquiv T G).symm x)
         (((Over.mapPullbackAdj s).homEquiv T G).symm y) := by
-  have hcomp (p : T ⟶ (Over.pullback s).obj G) :
-      pullback p.left (pullback (Limits.pullback.fst G.hom s) c) =
-        pullback (((Over.mapPullbackAdj s).homEquiv T G).symm p).left c := by
-    rw [Over.mapPullbackAdj_homEquiv_symm_left, pullback_comp]
-  simp only [pairing_def, hcomp, Over.mapPullbackAdj_homEquiv_symm_mul,
-    Over.mapPullbackAdj_homEquiv_symm_one]
+  simp only [pairing_def, pullback_left_pullback_fst, (Over.mapPullbackAdj s).homEquiv_symm_mul,
+    (Over.mapPullbackAdj s).homEquiv_symm_one]
 
 end BaseChange
 
@@ -281,6 +302,33 @@ lemma mul {c d : LineBundleClass G.left} (hc : ParallelogramLaw c) (hd : Paralle
 lemma inv {c : LineBundleClass G.left} (hc : ParallelogramLaw c) : ParallelogramLaw c⁻¹ :=
   fun T x y ↦ by
     simp only [pullback_inv, ← mul_inv, inv_pow, hc T x y]
+
+/-- **The parallelogram law along homomorphisms.** If the class `c` on `G` satisfies the
+parallelogram law, so does its pullback along a homomorphism `f : H ⟶ G`. -/
+protected lemma pullback {H : Over S} [GrpObj H] (f : H ⟶ G) [IsMonHom f]
+    {c : LineBundleClass G.left} (hc : ParallelogramLaw c) :
+    ParallelogramLaw (pullback f.left c) := fun T x y ↦ by
+  simp only [pullback_comp, ← Over.comp_left, MonObj.mul_comp, GrpObj.div_comp, MonObj.one_comp]
+  exact hc T (x ≫ f) (y ≫ f)
+
+open scoped CategoryTheory.Obj in
+/-- **Base change of the parallelogram law.** If `c` satisfies the parallelogram law on `G`, its
+pull-back along the first projection satisfies it on the base change of `G` along any
+`s : S' ⟶ S`. -/
+lemma baseChange {c : LineBundleClass G.left} (hc : ParallelogramLaw c)
+    {S' : AlgebraicGeometry.Scheme.{u}} (s : S' ⟶ S) :
+    ParallelogramLaw (G := (Over.pullback s).obj G) (pullback (Limits.pullback.fst G.hom s) c) :=
+  (parallelogramLaw_iff _).2 fun T x y ↦ by
+    let e := (Over.mapPullbackAdj s).homEquiv T G
+    have hd : e.symm (x / y) = e.symm x / e.symm y := by
+      rw [div_eq_mul_inv, div_eq_mul_inv, (Over.mapPullbackAdj s).homEquiv_symm_mul,
+        (Over.mapPullbackAdj s).homEquiv_symm_inv]
+    -- the law at the transposed points `e.symm x` and `e.symm y`, read back on the base change
+    have := (parallelogramLaw_iff c).1 hc _ (e.symm x) (e.symm y)
+    rw [← (Over.mapPullbackAdj s).homEquiv_symm_mul, ← hd,
+      ← (Over.mapPullbackAdj s).homEquiv_symm_one (T := T)] at this
+    simp only [e, ← pullback_left_pullback_fst] at this
+    exact this
 
 end ParallelogramLaw
 

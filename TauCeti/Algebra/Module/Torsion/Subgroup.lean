@@ -20,6 +20,9 @@ these groups (`AddSubgroup.torsionByEquivOfLE`). This includes `n = 0`.
 
 Every homomorphism from an additive monoid killed by `n` to an abelian group factors uniquely
 through the `n`-torsion subgroup of the target (`AddMonoidHom.torsionByEquiv`).
+
+Finiteness of torsion pulls back along injective homomorphisms: if `f : A →+ B` is injective and
+`B[n]` is finite, so is `A[n]` (`AddMonoidHom.finite_torsionBy_of_injective`).
 -/
 
 public section
@@ -61,6 +64,20 @@ theorem torsionByEquivOfLE_symm_apply_coe {A : Type*} [AddCommGroup A] (D : AddS
     (hD : A[n] ≤ D) (x : D[n]) : ((D.torsionByEquivOfLE n hD).symm x : A) = (x : D) := by
   simpa only [LinearEquiv.apply_symm_apply] using
     (D.torsionByEquivOfLE_apply_coe n hD ((D.torsionByEquivOfLE n hD).symm x)).symm
+
+section Finite
+
+variable {A : Type*} [AddCommGroup A]
+
+/-- Torsion subgroups are finite along injective homomorphisms into a group with finite
+torsion. -/
+theorem _root_.AddMonoidHom.finite_torsionBy_of_injective {B : Type*} [AddCommGroup B] {n : ℕ}
+    (f : A →+ B) (hf : Function.Injective f) [Finite B[n]] : Finite A[n] :=
+  Finite.of_injective (fun x : A[n] ↦ (⟨f x, torsionBy.nsmul_iff.2 <| by
+    rw [← map_nsmul, torsionBy.nsmul_iff.1 x.property, map_zero]⟩ : B[n]))
+    fun x y hxy ↦ Subtype.ext <| hf (congrArg Subtype.val hxy :)
+
+end Finite
 
 end AddSubgroup
 

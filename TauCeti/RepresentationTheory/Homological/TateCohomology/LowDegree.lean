@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.TateCohomology.Basic
 public import Mathlib.Data.ZMod.QuotientRing
+public import TauCeti.RepresentationTheory.Coinvariants.Torsion
 import TauCeti.RepresentationTheory.Invariants
 
 /-!
@@ -21,6 +22,13 @@ abelianization. For the trivial representation `R` the same descriptions evaluat
 `R ⧸ |G|R`, hence as `ZMod |G|` for the trivial integral representation, whose degree `-1` they
 make trivial.
 
+For a representation `M` on which multiplication by `|G|` is injective, degree `-1` is the
+`|G|`-torsion of the coinvariants `M_G`: the class of `x` in `M_G` is killed by `|G|` exactly when
+the norm of `x` is zero (`TauCeti/RepresentationTheory/Coinvariants/Torsion.lean`). If `M` is
+torsion-free and `|G|` is regular in `R`, for example for a lattice over `ℤ`, this is the whole
+torsion of `M_G`. This is the form of degree `-1` that the Tate–Nakayama isomorphism for a torus
+uses, with the cocharacter lattice as `M`.
+
 The degree-zero and degree-`-1` constructions are adapted from
 `ClassFieldTheory/Cohomology/TateCohomology.lean` and
 `ClassFieldTheory/Cohomology/FiniteCyclic/ExplicitTate.lean` in `kbuzzard/ClassFieldTheory`,
@@ -33,6 +41,10 @@ homology, `groupHomology.H1AddEquivOfIsTrivial`, and the tensor-product right un
 
 * `TauCeti.TateCohomology.H0IsoNormQuotient`: `Ĥ⁰(G, M) ≅ Mᴳ / N_G M`.
 * `TauCeti.TateCohomology.HNegOneIsoNormKernelQuotient`: `Ĥ⁻¹(G, M) ≅ ker N_G / I_G M`.
+* `TauCeti.TateCohomology.HNegOneIsoTorsionBy`: `Ĥ⁻¹(G, M) ≅ M_G[|G|]` when multiplication by
+  `|G|` is injective on `M`.
+* `TauCeti.TateCohomology.HNegOneIsoTorsion`: `Ĥ⁻¹(G, M) ≅ (M_G)_tors` for a torsion-free `M`
+  when `|G|` is regular in `R`.
 * `TauCeti.TateCohomology.HNegTwoAddEquivTensorOfIsTrivial`:
   `Ĥ⁻²(G, A) ≃+ Gᵃᵇ ⊗[ℤ] A` for a trivial representation `A`.
 * `TauCeti.TateCohomology.HNegTwoAddEquivAbelianization`:
@@ -251,6 +263,21 @@ theorem H0π_eq_iff {M : Rep R G} (y z : M.ρ.invariants) :
     (dsimp% only (H0π M y = H0π M z)) ↔ y - z ∈ (range M.ρ.norm).submoduleOf M.ρ.invariants := by
   rw [← sub_eq_zero, ← map_sub, H0π_eq_zero_iff]
 
+/-- If the order of `G` kills `A`, then `a ↦ [a]` is a bijection from `A` to the degree-zero Tate
+cohomology of `A` with the trivial action: every class is represented by exactly one element
+of `A`. -/
+theorem H0π_trivial_bijective {A : Type u} [AddCommGroup A] [Module R A]
+    (hA : ∀ a : A, (Nat.card G : R) • a = 0) :
+    Function.Bijective fun a : A ↦ H0π (Rep.trivial R G A) ⟨a, fun _ ↦ rfl⟩ := by
+  refine ⟨fun a b h ↦ ?_, fun x ↦ ?_⟩
+  · have h' := (H0π_eq_iff _ _).1 h
+    rw [Submodule.mem_submoduleOf, LinearMap.mem_range] at h'
+    obtain ⟨c, hc⟩ := h'
+    rw [Representation.norm_trivial_apply, hA, Submodule.coe_sub] at hc
+    exact sub_eq_zero.1 hc.symm
+  · obtain ⟨y, rfl⟩ := (ModuleCat.epi_iff_surjective (H0π (Rep.trivial R G A))).1 inferInstance x
+    exact ⟨y, rfl⟩
+
 /-- The invariants have as many elements as the image of the norm times degree zero Tate
 cohomology, as `Nat.card`s (which are `0` for infinite types). -/
 theorem _root_.Rep.natCard_invariants_eq_natCard_range_norm_mul_natCard_tateCohomology_zero
@@ -436,6 +463,41 @@ theorem HNegOneπ_eq_HNegOneCyclesIso_inv_comp_homologyπ (M : Rep R G) :
   refine h2.trans ((Category.assoc _ _ _).symm.trans ?_)
   refine (congrArg (· ≫ e.inv) S.moduleCatCyclesIso_inv_π.symm).trans ?_
   exact (Category.assoc _ _ _).trans (congrArg (S.moduleCatCyclesIso.inv ≫ ·) h1.symm)
+
+/-- If multiplication by `|G|` is injective on `M`, degree `-1` Tate cohomology is the
+`|G|`-torsion of the coinvariants. -/
+def HNegOneIsoTorsionBy (M : Rep R G) (hM : IsSMulRegular M (Nat.card G : R)) :
+    tateCohomology M (-1) ≅
+      ModuleCat.of R (Submodule.torsionBy R M.ρ.Coinvariants (Nat.card G)) :=
+  HNegOneIsoNormKernelQuotient M ≪≫
+    (Representation.Coinvariants.kerNormQuotientEquivTorsionBy M.ρ hM).toModuleIso
+
+/-- `HNegOneIsoTorsionBy` sends the class of a norm-zero element to its class in the
+coinvariants. -/
+@[simp]
+theorem coe_HNegOneIsoTorsionBy_hom_HNegOneπ (M : Rep R G)
+    (hM : IsSMulRegular M (Nat.card G : R)) (x : ker M.ρ.norm) :
+    ((HNegOneIsoTorsionBy M hM).hom (HNegOneπ M x) : M.ρ.Coinvariants) =
+      Representation.Coinvariants.mk M.ρ x := by
+  simp [HNegOneIsoTorsionBy]
+
+/-- If `M` is torsion-free and `|G|` is regular in `R`, degree `-1` Tate cohomology is the
+torsion of the coinvariants. -/
+def HNegOneIsoTorsion (M : Rep R G) [Module.IsTorsionFree R M]
+    (hG : IsRegular (Nat.card G : R)) :
+    tateCohomology M (-1) ≅ ModuleCat.of R (Submodule.torsion R M.ρ.Coinvariants) :=
+  HNegOneIsoTorsionBy M hG.isSMulRegular ≪≫
+    (LinearEquiv.ofEq _ _
+      (Representation.Coinvariants.torsion_eq_torsionBy M.ρ hG).symm).toModuleIso
+
+/-- `HNegOneIsoTorsion` sends the class of a norm-zero element to its class in the
+coinvariants. -/
+@[simp]
+theorem coe_HNegOneIsoTorsion_hom_HNegOneπ (M : Rep R G) [Module.IsTorsionFree R M]
+    (hG : IsRegular (Nat.card G : R)) (x : ker M.ρ.norm) :
+    ((HNegOneIsoTorsion M hG).hom (HNegOneπ M x) : M.ρ.Coinvariants) =
+      Representation.Coinvariants.mk M.ρ x := by
+  simp [HNegOneIsoTorsion, coe_HNegOneIsoTorsionBy_hom_HNegOneπ M hG.isSMulRegular]
 
 variable (A : Rep R G) [A.IsTrivial]
 

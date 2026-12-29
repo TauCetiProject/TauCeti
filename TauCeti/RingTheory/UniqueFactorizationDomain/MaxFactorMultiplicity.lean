@@ -117,9 +117,12 @@ theorem maxFactorMultiplicity_le_one_iff {a : R} (ha : a ≠ 0) :
   exact ⟨fun h p => (count_normalizedFactors_le_maxFactorMultiplicity a p).trans h,
     fun h => maxFactorMultiplicity_le_iff.mpr fun p _ => h p⟩
 
-/-- For a nonzero nonunit, maximum factor multiplicity one means squarefreeness. -/
-theorem maxFactorMultiplicity_eq_one_iff {a : R} (ha : a ≠ 0) (hu : ¬ IsUnit a) :
+/-- For a nonunit, maximum factor multiplicity one means squarefreeness. Both sides fail at zero. -/
+theorem maxFactorMultiplicity_eq_one_iff {a : R} (hu : ¬ IsUnit a) :
     maxFactorMultiplicity a = 1 ↔ Squarefree a := by
+  obtain rfl | ha := eq_or_ne a 0
+  · have : Nontrivial R := ⟨0, 1, fun h ↦ hu (isUnit_zero_iff.mpr h)⟩
+    simp
   rw [← maxFactorMultiplicity_le_one_iff ha]
   have := maxFactorMultiplicity_pos ha hu
   omega

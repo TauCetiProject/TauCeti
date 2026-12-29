@@ -23,9 +23,9 @@ symmetric-matrix subspace whose density against `TauCeti.symmetricLebesgue` is
 `(det A) ^ ((n - p - 1) / 2) * exp (-trace (S⁻¹ * A) / 2)`, normalized by
 `2 ^ (n p / 2) * (det S) ^ (n / 2) * Γ_p(n / 2)` and supported on the positive-definite cone.
 Its degree `n` is a real parameter, restricted to `p - 1 < n`, which in positive dimension is the
-range where the density is integrable; its scale `S` is positive definite, since a singular
-positive-semidefinite scale concentrates the law on a proper subspace, where it has no density at
-all. Outside those two parameter conditions the definition sets the measure to zero.
+range where the unnormalized density is integrable; its scale `S` is positive definite, since a
+singular positive-semidefinite scale concentrates the law on a proper subspace, where it has no
+density at all. Outside those two parameter conditions the definition sets the measure to zero.
 
 The normalization is the one attached to `TauCeti.symmetricLebesgue`, whose coordinate unit cube
 has measure one; no other Haar normalization of the symmetric matrices produces the classical
@@ -58,13 +58,13 @@ constant leave the density equal to `1`, so for `-1 < n` the law is that Dirac m
   recovered
   from its lift to the cone.
 * `TauCeti.Probability.hasPDF_of_hasLaw_nonsingularWishartMeasure` and
-  `TauCeti.Probability.rnDeriv_nonsingularWishartMeasure` — a Wishart random matrix has a density
-  against
-  `TauCeti.symmetricLebesgue`, and at a valid degree and scale the law's Radon–Nikodym
-  derivative is `TauCeti.Probability.nonsingularWishartPDF`.
-* `TauCeti.Probability.nonsingularWishartMeasure_zero` — in dimension zero the law is the Dirac mass
-  at
-  the unique symmetric matrix, hence a probability measure.
+  `TauCeti.Probability.rnDeriv_nonsingularWishartMeasure` — a random matrix whose
+  law is the nonsingular Wishart measure has a density against `TauCeti.symmetricLebesgue`, and at a
+  valid degree and scale the law's Radon–Nikodym derivative is
+  `TauCeti.Probability.nonsingularWishartPDF`.
+* `TauCeti.Probability.nonsingularWishartMeasure_zero` — in dimension zero, for a
+  degree `-1 < n`, the law is the Dirac mass at the unique symmetric matrix, hence a probability
+  measure.
 * `TauCeti.Probability.measurable_nonsingularWishartMeasure` — the law is measurable jointly in its
   real
   degree and every coordinate of its scale matrix, and
@@ -297,8 +297,8 @@ open Classical in
 /-- The **nonsingular Wishart law** of real degree `n` and positive-definite scale `S`: the
 density `TauCeti.Probability.nonsingularWishartPDF` against `TauCeti.symmetricLebesgue`. Outside the
 classical parameter range — a scale that is not positive definite, or a degree at most `p - 1`,
-which in positive dimension is where the density stops being integrable — the definition sets the
-measure to zero. -/
+which in positive dimension is where the unnormalized density stops being integrable — the
+definition sets the measure to zero. -/
 def nonsingularWishartMeasure (n : ℝ) (S : Matrix (Fin p) (Fin p) ℝ) :
     Measure (selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ)) :=
   if S.PosDef ∧ (p : ℝ) - 1 < n then
@@ -331,7 +331,7 @@ theorem nonsingularWishartMeasure_of_not_posDef (n : ℝ) (hS : ¬ S.PosDef) :
   rw [nonsingularWishartMeasure, ite_eq_right (fun h => hS h.1)]
 
 /-- At a degree at most `p - 1` the Wishart law is zero by definition; in positive dimension this
-is the range where the density is not integrable. -/
+is the range where the unnormalized density is not integrable. -/
 @[simp]
 theorem nonsingularWishartMeasure_of_le (S : Matrix (Fin p) (Fin p) ℝ)
     (hn : n ≤ (p : ℝ) - 1) :
@@ -398,16 +398,16 @@ theorem hasPDF_of_hasLaw_nonsingularWishartMeasure
   · refine HasLaw.hasPDF (f := 0) ?_ aemeasurable_const
     rwa [withDensity_zero, ← nonsingularWishartMeasure_of_not_posDef n hS]
 
-/-- The density against `TauCeti.symmetricLebesgue` of a random symmetric matrix with a
-nonsingular Wishart law is `TauCeti.Probability.nonsingularWishartPDF`. -/
+/-- At a valid degree and scale, the density against `TauCeti.symmetricLebesgue` of a random
+symmetric matrix with a nonsingular Wishart law is `TauCeti.Probability.nonsingularWishartPDF`. -/
 theorem pdf_eq_nonsingularWishartPDF_of_hasLaw_nonsingularWishartMeasure (hS : S.PosDef)
     (hn : (p : ℝ) - 1 < n) (hX : HasLaw X (nonsingularWishartMeasure n S) P) :
     pdf X P (symmetricLebesgue p) =ᵐ[symmetricLebesgue p] nonsingularWishartPDF n S :=
   HasLaw.pdf_eq (by rwa [← nonsingularWishartMeasure_of_posDef hS hn])
     (measurable_nonsingularWishartPDF n S).aemeasurable
 
-/-- **The Radon–Nikodym derivative of the nonsingular Wishart law** against
-`TauCeti.symmetricLebesgue` is the Wishart density. -/
+/-- **The Radon–Nikodym derivative of the nonsingular Wishart law** at a valid degree and scale,
+against `TauCeti.symmetricLebesgue`, is the Wishart density. -/
 theorem rnDeriv_nonsingularWishartMeasure (hS : S.PosDef) (hn : (p : ℝ) - 1 < n) :
     (nonsingularWishartMeasure n S).rnDeriv (symmetricLebesgue p) =ᵐ[symmetricLebesgue p]
       nonsingularWishartPDF n S := by

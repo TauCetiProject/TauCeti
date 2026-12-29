@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
 import Mathlib.Algebra.Module.LinearMap.Polynomial
 import Mathlib.RingTheory.Ideal.Span
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 
@@ -52,9 +53,12 @@ divided-difference operators `(1 - s) / ℓ` preserve polynomials.
   characterizations.
 * `AffineMap.range_toMvPolynomial`: the polynomials of affine functionals are exactly the
   polynomials of total degree at most one.
+* `MvPolynomial.totalDegree_le_one_iff_fin_two`: in two variables these are the `p x + q y + r`.
 * `AffineMap.exists_mvPolynomial_eval_eq`: every affine map out of a finite-dimensional
   coordinate space `σ → R` is given coordinatewise by evaluation of polynomials.
 * `AffineMap.compMvPolynomial_comp`: contravariant functoriality.
+* `AffineMap.totalDegree_compMvPolynomial_le`: precomposition with an affine map does not raise the
+  total degree.
 * `AffineMap.toMvPolynomial_dvd_sub_compMvPolynomial`: divisibility of `p - p ∘ g` by `ℓ` when
   `g` moves every point `x` by a multiple `ℓ x` of a fixed vector.
 
@@ -198,6 +202,11 @@ theorem eval_compMvPolynomial (g : (σ → R) →ᵃ[R] (τ → R)) (p : MvPolyn
   | add p q hp hq => simp_all
   | mul_X p i hp => simp_all
 
+/-- Precomposition with an affine map does not raise the total degree. -/
+theorem totalDegree_compMvPolynomial_le (g : (σ → R) →ᵃ[R] (τ → R)) (p : MvPolynomial τ R) :
+    (g.compMvPolynomial p).totalDegree ≤ p.totalDegree :=
+  (totalDegree_aeval_le (D := 1) p fun _ _ ↦ totalDegree_toMvPolynomial_le _).trans_eq (mul_one _)
+
 /-- Mathlib's `MvPolynomial.comap` of the precomposition with `g` is `g`. -/
 @[simp]
 theorem comap_compMvPolynomial (g : (σ → R) →ᵃ[R] (τ → R)) :
@@ -274,6 +283,18 @@ theorem AffineMap.exists_mvPolynomial_eval_eq {σ τ R : Type*} [CommRing R] [Fi
     fun x ↦ funext fun i ↦ by simp⟩
 
 namespace MvPolynomial
+
+/-- The polynomials of total degree at most one in `R[x, y]` are the `p x + q y + r`. -/
+theorem totalDegree_le_one_iff_fin_two {R : Type*} [CommRing R] {f : MvPolynomial (Fin 2) R} :
+    f.totalDegree ≤ 1 ↔ ∃ p q r : R, f = C p * X 0 + C q * X 1 + C r := by
+  constructor
+  · intro hf
+    obtain ⟨ℓ, rfl⟩ := AffineMap.exists_toMvPolynomial_eq_of_totalDegree_le_one hf
+    exact ⟨_, _, _, by rw [AffineMap.toMvPolynomial_eq_sum, Fin.sum_univ_two]⟩
+  · rintro ⟨p, q, r, rfl⟩
+    exact (totalDegree_add _ _).trans <| max_le ((totalDegree_add _ _).trans <| max_le
+      (isHomogeneous_C_mul_X _ _).totalDegree_le (isHomogeneous_C_mul_X _ _).totalDegree_le)
+      (by simp)
 
 variable {R σ : Type*} [CommRing R] [Fintype σ] [DecidableEq σ]
 

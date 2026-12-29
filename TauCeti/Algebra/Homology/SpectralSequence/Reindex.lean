@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.SpectralSequence.Basic
+public import TauCeti.Algebra.Homology.SpectralSequence.Tower
 public import TauCeti.Algebra.Homology.Embedding.Restriction.Surjective
 
 /-!
@@ -44,6 +45,10 @@ A page shift `d` with `r₀ ≤ r₀' + d` may also drop pages: for `d = 0` and 
 `E.reindex 0 (Equiv.refl κ) _ hd` keeps the pages `r ≥ r₀'` of `E`. The induced morphisms only see
 those pages (`CategoryTheory.SpectralSequence.reindexMap_congr`), so morphisms of spectral sequences
 that agree from page `r₀'` on are identified.
+
+Degeneration is preserved by reindexing: `E.reindex d f hf hd` degenerates at page `r` if and
+only if `E` degenerates at page `r + d`
+(`CategoryTheory.SpectralSequence.degeneratesAt_reindex_iff`).
 -/
 
 public section
@@ -181,6 +186,18 @@ lemma liftCycles_homologyπ_reindex_iso_hom {A : C} (r r' : ℤ) (hrr' : r + 1 =
   rw [← cancel_mono ((E.page (r + d)).iCycles (f j)), HomologicalComplex.liftCycles_i,
     reindexPageXIso_hom_self]
   exact (HomologicalComplex.liftCycles_i _ _ _ _ _).trans (Category.comp_id x).symm
+
+/-- A reindexed spectral sequence degenerates at page `r` if and only if the original spectral
+sequence degenerates at page `r + d`. -/
+lemma degeneratesAt_reindex_iff (r r' : ℤ) (hr : r₀' ≤ r) (hr' : r + d = r') :
+    (E.reindex d f hf hd).DegeneratesAt r hr ↔ E.DegeneratesAt r' (by lia) := by
+  rw [(E.reindex d f hf hd).degeneratesAt_iff r hr, E.degeneratesAt_iff r' (by lia)]
+  refine ⟨fun h s hs i j ↦ ?_, fun h s hs i j ↦ ?_⟩
+  · obtain ⟨s, rfl⟩ : ∃ t, t + d = s := ⟨s - d, by lia⟩
+    obtain ⟨i, rfl⟩ := f.surjective i
+    obtain ⟨j, rfl⟩ := f.surjective j
+    exact (E.reindex_page_d d f hf hd s (by lia) i j).symm.trans (h s (by lia) i j)
+  · exact (E.reindex_page_d d f hf hd s (by lia) i j).trans (h (s + d) (by lia) (f i) (f j))
 
 variable {E} {E' E'' : SpectralSequence C c r₀}
 

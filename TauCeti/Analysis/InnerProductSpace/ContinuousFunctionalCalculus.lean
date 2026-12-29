@@ -14,6 +14,7 @@ public import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Subalge
 public import TauCeti.Analysis.InnerProductSpace.Complexification
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Intertwining
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.RealImaginaryPart
@@ -71,10 +72,25 @@ so it intertwines the two calculi (`ContinuousLinearMap.restrictScalars_cfc`).
   functional calculus.
 * `ContinuousLinearMap.restrictScalarsStarAlgHom`: realification of the bounded operators on a
   Hilbert space over `RCLike 𝕜`, as a `⋆`-algebra homomorphism over `ℝ`.
+* `IsSelfAdjoint.cfc_apply_of_apply_eq_smul`: if `a x = μ x` for a self-adjoint operator `a`, then
+  `cfc f a` multiplies `x` by `f μ`, for `f` continuous on the spectrum of `a`.
+* `ContinuousLinearMap.cfc_apply_congr_of_mem`: on a finite-dimensional subspace invariant under
+  a self-adjoint operator `T`, `cfc f T` depends only on the values of `f` at the eigenvalues of
+  `T` with eigenvectors in the subspace, since the subspace has an orthonormal basis of
+  eigenvectors.
+* `IsSelfAdjoint.inner_cfc_apply_of_apply_eq_smul`: the corresponding eigenvector coordinate
+  is multiplied by the value of the function at the eigenvalue.
+* `ContinuousLinearMap.cfc_adjoint_comp_self_sub_mem_orthogonal_ker`: subtracting the action
+  at zero from `f(K* K)` gives vectors orthogonal to the kernel of `K`.
 * `ContinuousLinearMap.restrictScalars_cfc`: realification commutes with the continuous functional
   calculus.
 * `ContinuousLinearMap.IsPositive.adjoint_comp_cfc_sqrt`: `(C^{1/2})† C^{1/2} = C` for a positive
   operator `C`.
+* `ContinuousLinearMap.IsPositive.inner_cfc_sqrt_apply_cfc_sqrt_apply`,
+  `ContinuousLinearMap.IsPositive.sq_norm_cfc_sqrt_apply`: `⟪C^{1/2} x, C^{1/2} y⟫ = ⟪C x, y⟫` and
+  `‖C^{1/2} x‖² = ⟪C x, x⟫` for a positive operator `C`.
+* `ContinuousLinearMap.IsPositive.ker_cfc_sqrt`: `C^{1/2}` and `C` have the same kernel for a
+  positive operator `C`.
 * `LinearIsometryEquiv.cfcₙ_conjStarAlgEquiv`, `LinearIsometryEquiv.posPart_conjStarAlgEquiv`,
   `LinearIsometryEquiv.negPart_conjStarAlgEquiv`: isometric conjugation commutes with the
   non-unital continuous functional calculus and with positive and negative parts.
@@ -273,10 +289,101 @@ theorem restrictScalars_cfc (f : ℝ → ℝ) (T : E →L[𝕜] E) :
     · rfl
     · exact fun h ↦ hT (isSelfAdjoint_restrictScalars_iff.1 h)
 
+/-- The eigenvector action on a real Hilbert space, the case `𝕜 = ℝ` of
+`IsSelfAdjoint.cfc_apply_of_apply_eq_smul`. -/
+private theorem cfc_apply_of_apply_eq_smul_real {X : Type*} [NormedAddCommGroup X]
+    [InnerProductSpace ℝ X] [CompleteSpace X] {a : X →L[ℝ] X} (ha : IsSelfAdjoint a) {x : X}
+    {μ : ℝ} (f : ℝ → ℝ) (hx : a x = μ • x) (hf : ContinuousOn f (spectrum ℝ a)) :
+    cfc f a x = f μ • x := by
+  obtain rfl | hx0 := eq_or_ne x 0
+  · simp
+  have : Nontrivial X := ⟨x, 0, hx0⟩
+  set b := algebraMap ℝ (X →L[ℝ] X) μ with hb
+  have hbs : IsSelfAdjoint b := .algebraMap _ (.all μ)
+  -- The rank-one operator onto the line of `x` intertwines the scalar `μ` with `a`.
+  set P := InnerProductSpace.rankOne ℝ x x
+  have hP : P ∘L b = a ∘L P := by
+    ext; simp [P, hb, Algebra.algebraMap_eq_smul_one, hx, smul_smul, mul_comm]
+  have h := P.comp_cfc_eq_cfc_comp (a := b) (b := a) hP (by rwa [hbs.star_eq, ha.star_eq]) f
+    (by rw [spectrum.scalar_eq]; exact continuousOn_singleton _ _) hf hbs ha
+  rw [cfc_algebraMap μ f] at h
+  have key : inner ℝ x x • f μ • x = inner ℝ x x • cfc f a x := by
+    simpa [P, Algebra.algebraMap_eq_smul_one, inner_smul_right, smul_smul, mul_comm] using
+      DFunLike.congr_fun h x
+  exact (smul_right_injective X (inner_self_ne_zero.2 hx0) key).symm
+
+/-- If `a x = μ x` for a self-adjoint operator `a` on a Hilbert space over `RCLike 𝕜`, then
+`cfc f a` multiplies `x` by `f μ`, for every real function `f` continuous on the spectrum of
+`a`. -/
+theorem _root_.IsSelfAdjoint.cfc_apply_of_apply_eq_smul {a : E →L[𝕜] E} (ha : IsSelfAdjoint a)
+    {x : E} {μ : ℝ} (f : ℝ → ℝ) (hx : a x = (μ : 𝕜) • x)
+    (hf : ContinuousOn f (spectrum ℝ a) := by cfc_cont_tac) :
+    cfc f a x = (f μ : 𝕜) • x := by
+  -- Synthesized before the real inner product is introduced, as in `restrictScalars_cfc`.
+  have : IsScalarTower ℝ ℝ (E →L[𝕜] E) := inferInstance
+  have h := restrictScalars_cfc f a
+  let := InnerProductSpace.rclikeToReal 𝕜 E
+  have hreal := cfc_apply_of_apply_eq_smul_real (isSelfAdjoint_restrictScalars_iff.2 ha) f
+    (x := x) (μ := μ) (hx.trans (RCLike.real_smul_eq_coe_smul (K := 𝕜) μ x).symm)
+    (by rwa [spectrum_restrictScalars])
+  rw [← h] at hreal
+  exact hreal.trans (RCLike.real_smul_eq_coe_smul (K := 𝕜) (f μ) x)
+
+/-- **The functional calculus on a finite-dimensional invariant subspace.** Let `K` be a
+finite-dimensional subspace invariant under an operator `T` on a Hilbert space. If two real
+functions, continuous on the spectrum of `T`, agree at every eigenvalue of `T` with an eigenvector
+in `K`, then `cfc f T` and `cfc g T` agree on `K`. This is only of interest for self-adjoint `T`;
+otherwise both sides are `0`. -/
+theorem cfc_apply_congr_of_mem {T : E →L[𝕜] E} {K : Submodule 𝕜 E} [FiniteDimensional 𝕜 K]
+    (hK : ∀ x ∈ K, T x ∈ K) {f g : ℝ → ℝ}
+    (hfg : ∀ μ : ℝ, ∀ x ∈ K, x ≠ 0 → T x = (μ : 𝕜) • x → f μ = g μ)
+    (hf : ContinuousOn f (spectrum ℝ T) := by cfc_cont_tac)
+    (hg : ContinuousOn g (spectrum ℝ T) := by cfc_cont_tac) {x : E} (hx : x ∈ K) :
+    cfc f T x = cfc g T x := by
+  by_cases hT : ¬IsSelfAdjoint T
+  · rw [cfc_apply_of_not_predicate T hT, cfc_apply_of_not_predicate T hT]
+  rw [not_not] at hT
+  -- Expand `x` in an orthonormal basis of `K` of eigenvectors of the restriction of `T`.
+  have hs : ((T : E →ₗ[𝕜] E).restrict hK).IsSymmetric := hT.isSymmetric.restrict_invariant hK
+  set b := hs.eigenvectorBasis rfl
+  have hb (i) : T (b i : E) = ((hs.eigenvalues rfl i : ℝ) : 𝕜) • (b i : E) :=
+    congrArg Subtype.val (hs.apply_eigenvectorBasis rfl i)
+  have hx' : x = ∑ i, inner 𝕜 (b i : E) x • (b i : E) := by
+    simpa using (congrArg Subtype.val (b.sum_repr' ⟨x, hx⟩)).symm
+  rw [hx', map_sum, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [map_smul, map_smul, hT.cfc_apply_of_apply_eq_smul f (hb i) hf,
+    hT.cfc_apply_of_apply_eq_smul g (hb i) hg,
+    hfg _ _ (b i).property (fun h ↦ b.orthonormal.ne_zero i (Subtype.ext h)) (hb i)]
+
 -- The bounded operators on a Hilbert space over `RCLike 𝕜` form a star-ordered ring for the
 -- Loewner order: the positive operators are exactly the sums of operators `S† S`. Mathlib proves
 -- this from the real continuous functional calculus, which is now available for every `𝕜`.
 attribute [instance] instStarOrderedRingRCLike
+
+/-- The real functional calculus multiplies the coordinate along an eigenvector of a
+self-adjoint operator by the value of the function at the eigenvalue. -/
+theorem _root_.IsSelfAdjoint.inner_cfc_apply_of_apply_eq_smul {A : E →L[𝕜] E}
+    (hA : IsSelfAdjoint A)
+    {x : E} {μ : ℝ} (hx : A x = (μ : 𝕜) • x) (f : ℝ → ℝ) (w : E)
+    (hf : ContinuousOn f (spectrum ℝ A) := by cfc_cont_tac) :
+    ⟪x, cfc f A w⟫_𝕜 = (f μ : 𝕜) * ⟪x, w⟫_𝕜 := by
+  rw [← adjoint_inner_left, IsSelfAdjoint.cfc.adjoint_eq,
+    hA.cfc_apply_of_apply_eq_smul f hx hf, inner_smul_left, RCLike.conj_ofReal]
+
+/-- Subtracting the action at zero removes the kernel component of `f(K* K) w`.
+No singular system is needed. -/
+theorem cfc_adjoint_comp_self_sub_mem_orthogonal_ker {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F] (K : E →L[𝕜] F)
+    (f : ℝ → ℝ) (w : E) (hf : ContinuousOn f (spectrum ℝ (adjoint K ∘L K)) := by cfc_cont_tac) :
+    cfc f (adjoint K ∘L K) w - (f 0 : 𝕜) • w ∈ (LinearMap.ker (K : E →ₗ[𝕜] F))ᗮ := by
+  rw [Submodule.mem_orthogonal]
+  intro x hx
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hx
+  have h0 : (adjoint K ∘L K) x = ((0 : ℝ) : 𝕜) • x := by simp [hx]
+  rw [inner_sub_right, inner_smul_right,
+    K.isPositive_adjoint_comp_self.isSelfAdjoint.inner_cfc_apply_of_apply_eq_smul h0 f w hf,
+    sub_self]
 
 /-- **A positive operator is the Gram operator of its square root**: `(C^{1/2})† C^{1/2} = C`,
 where `C^{1/2} = cfc Real.sqrt C`. -/
@@ -287,6 +394,23 @@ theorem IsPositive.adjoint_comp_cfc_sqrt {C : E →L[𝕜] E} (hC : C.IsPositive
   rw [IsSelfAdjoint.cfc.adjoint_eq, ← mul_def, ← cfc_mul Real.sqrt Real.sqrt C]
   exact cfc_congr fun x hx ↦
     Real.mul_self_sqrt (spectrum_nonneg_of_nonneg (nonneg_iff_isPositive.2 hC) hx)
+
+/-- `⟪C^{1/2} x, C^{1/2} y⟫ = ⟪C x, y⟫` for a positive operator `C`, where
+`C^{1/2} = cfc Real.sqrt C`. -/
+theorem IsPositive.inner_cfc_sqrt_apply_cfc_sqrt_apply {C : E →L[𝕜] E} (hC : C.IsPositive)
+    (x y : E) : ⟪cfc Real.sqrt C x, cfc Real.sqrt C y⟫_𝕜 = ⟪C x, y⟫_𝕜 := by
+  conv_rhs => rw [← hC.adjoint_comp_cfc_sqrt]
+  rw [comp_apply, adjoint_inner_left]
+
+/-- `‖C^{1/2} x‖² = ⟪C x, x⟫` for a positive operator `C`, where `C^{1/2} = cfc Real.sqrt C`. -/
+theorem IsPositive.sq_norm_cfc_sqrt_apply {C : E →L[𝕜] E} (hC : C.IsPositive) (x : E) :
+    ‖cfc Real.sqrt C x‖ ^ 2 = RCLike.re ⟪C x, x⟫_𝕜 := by
+  rw [← hC.inner_cfc_sqrt_apply_cfc_sqrt_apply, inner_self_eq_norm_sq]
+
+/-- A positive operator `C` and its square root `C^{1/2} = cfc Real.sqrt C` have the same kernel. -/
+theorem IsPositive.ker_cfc_sqrt {C : E →L[𝕜] E} (hC : C.IsPositive) :
+    (cfc Real.sqrt C).ker = C.ker := by
+  rw [← ker_adjoint_comp_self, hC.adjoint_comp_cfc_sqrt]
 
 end RCLike
 

@@ -44,8 +44,8 @@ smooth loop vanishes is exact, with primitive the integral along smooth curves f
 ## Main declarations
 
 * `TauCeti.curveConcat`: the concatenation of two curves `ℝ → X`.
-* `ContMDiff.curveConcat`: the concatenation of two `C^n` curves constant near the
-  junction point is `C^n`.
+* `Continuous.curveConcat`, `ContMDiff.curveConcat`: the concatenation of two continuous, or
+  `C^n`, curves constant near the junction point is continuous, or `C^n`.
 * `TauCeti.curveConcatIcc`: the concatenation of two curves parametrized by `[0, 1]`, after
   reparametrizing both by `Real.smoothTransition`.
 * `ContMDiffOn.curveConcatIcc`: the concatenation of two curves that are `C^n` on `[0, 1]` and
@@ -140,6 +140,25 @@ theorem curveConcat_eq_of_mem_Icc (h₁ : ∀ t, 1 ≤ t → γ₁ t = y) (h₂ 
   · rw [curveConcat_of_le h, h₁ _ (by linarith [ht.1])]
   · rw [curveConcat_of_lt h, h₂ _ (by linarith [ht.2])]
 
+/-- If `γ₁` rests at `y` up to time `0`, so does its concatenation with any curve. -/
+theorem curveConcat_eq_of_nonpos (h₁ : ∀ t ≤ 0, γ₁ t = y) (ht : t ≤ 0) :
+    curveConcat γ₁ γ₂ t = y := by
+  rw [curveConcat_of_le (by linarith), h₁ _ (by linarith)]
+
+/-- If `γ₂` rests at `y` from time `1` on, so does the concatenation of any curve with it. -/
+theorem curveConcat_eq_of_one_le (h₂ : ∀ t, 1 ≤ t → γ₂ t = y) (ht : 1 ≤ t) :
+    curveConcat γ₁ γ₂ t = y := by
+  rw [curveConcat_of_lt (by linarith), h₂ _ (by linarith)]
+
+/-- The concatenation of two continuous curves, the first resting at `y` from time `1` on and the
+second resting at `y` up to time `0`, is continuous. -/
+theorem _root_.Continuous.curveConcat [TopologicalSpace X] (hγ₁ : Continuous γ₁)
+    (hγ₂ : Continuous γ₂) (h₁ : ∀ t, 1 ≤ t → γ₁ t = y) (h₂ : ∀ t ≤ 0, γ₂ t = y) :
+    Continuous (curveConcat γ₁ γ₂) :=
+  Continuous.if_le (hγ₁.comp (by fun_prop)) (hγ₂.comp (by fun_prop)) continuous_id
+    continuous_const fun t ht ↦ by
+      rw [ht, h₁ _ (by norm_num), h₂ _ (by norm_num)]
+
 /-! ### Concatenation of curves parametrized by `[0, 1]` -/
 
 /-- The concatenation of two curves `γ₁ γ₂ : ℝ → X` parametrized by `[0, 1]`: both are first
@@ -197,6 +216,26 @@ theorem eqOn_curveConcatIcc_right (h : γ₁ 1 = γ₂ 0) :
   eqOn_curveConcat_right (y := γ₁ 1)
     (fun _ ht ↦ by rw [Function.comp_apply, Real.smoothTransition.one_of_one_le ht])
     (fun _ ht ↦ by rw [Function.comp_apply, Real.smoothTransition.zero_of_nonpos ht, h])
+
+/-- Concatenating a curve after the constant curve at its starting point reparametrizes it by
+`t ↦ Real.smoothTransition (3 * t - 2)`. -/
+theorem curveConcatIcc_const_left (γ : ℝ → X) :
+    curveConcatIcc (fun _ ↦ γ 0) γ = γ ∘ fun t ↦ Real.smoothTransition (3 * t - 2) := by
+  ext t
+  rcases le_or_gt t 2⁻¹ with ht | ht
+  · rw [curveConcatIcc_of_le ht, Function.comp_apply,
+      Real.smoothTransition.zero_of_nonpos (by linarith)]
+  · rw [curveConcatIcc_of_lt ht, Function.comp_apply]
+
+/-- Concatenating the constant curve at the end point of a curve after it reparametrizes the curve
+by `t ↦ Real.smoothTransition (3 * t)`. -/
+theorem curveConcatIcc_const_right (γ : ℝ → X) :
+    curveConcatIcc γ (fun _ ↦ γ 1) = γ ∘ fun t ↦ Real.smoothTransition (3 * t) := by
+  ext t
+  rcases le_or_gt t 2⁻¹ with ht | ht
+  · rw [curveConcatIcc_of_le ht, Function.comp_apply]
+  · rw [curveConcatIcc_of_lt ht, Function.comp_apply,
+      Real.smoothTransition.one_of_one_le (by linarith)]
 
 /-- **Concatenation of continuous families of curves.** Let `f z` and `g z` be families of
 curves, jointly continuous on `U × [0, 1]`, such that `f z` ends where `g z` starts for every
@@ -402,9 +441,8 @@ theorem _root_.IsPreconnected.exists_contMDiff_curve [IsManifold I n M] {s : Set
       (by fun_prop : ContDiff ℝ n fun s : ℝ ↦ 1 - s).contMDiff
     exact ⟨⟨γ, hγ, h₀, h₁⟩, γ ∘ fun s ↦ 1 - s, hγ.comp hrev,
       fun t ht ↦ h₁ _ (by linarith), fun t ht ↦ h₀ _ (by linarith)⟩
-  · refine ⟨curveConcat γ₁ γ₂, ContMDiff.curveConcat hγ₁ hγ₂ h₁' h₂, fun t ht ↦ ?_, fun t ht ↦ ?_⟩
-    · rw [curveConcat_of_le (by linarith), h₁ _ (by linarith)]
-    · rw [curveConcat_of_lt (by linarith), h₂' _ (by linarith)]
+  · exact ⟨curveConcat γ₁ γ₂, ContMDiff.curveConcat hγ₁ hγ₂ h₁' h₂,
+      fun _ ↦ curveConcat_eq_of_nonpos h₁, fun _ ↦ curveConcat_eq_of_one_le h₂'⟩
 
 /-- **Smooth path connectivity.** In a preconnected `C^n` manifold, any two points are joined by a
 `C^n` curve `γ : ℝ → M` which is constant on `(-∞, 0]` and on `[1, ∞)`. -/

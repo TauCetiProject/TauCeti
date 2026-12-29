@@ -158,7 +158,7 @@ theorem exists_const_potential_of_compact_surface_soliton
     · exact ht.1.ne hx
     · exact ht.2.ne hx.symm
   obtain ⟨c, _, hmap⟩ := exists_restrict_map_riemannianVolume_eq_smul_volume_of_surface_soliton
-    hn hfs hsol hpq (fun _ _ hK ↦ (hK.isClosed.preimage hf.continuous).isCompact) hreg
+    hn hfs hsol (fun _ _ hK ↦ (hK.isClosed.preimage hf.continuous).isCompact) hreg
   have hsol' := satisfiesGradientRicciSolitonEquation_iff.mp hsol
   have ha : 0 < ρ - ∇.scalarCurvature p / 2 := by linarith only [hpR]
   have hb : 0 < ∇.scalarCurvature q / 2 - ρ := by linarith only [hqR]

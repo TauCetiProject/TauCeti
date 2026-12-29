@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Module.Shrink
 public import Mathlib.RingTheory.Finiteness.Small
 public import TauCeti.Algebra.Category.HopfModuleCat.Basic
 import Mathlib.CategoryTheory.ObjectProperty.Equivalence
+import TauCeti.Algebra.Category.ModuleCat.FullSubcategory
 
 /-!
 # Finite-dimensional modules over an algebra
@@ -270,6 +271,12 @@ theorem isoToLinearEquiv_apply {M N : FiniteHopfModuleCat k H} (e : M ≅ N) (x 
 @[simp]
 theorem isoToLinearEquiv_symm_apply {M N : FiniteHopfModuleCat k H} (e : M ≅ N) (x : N) :
     (isoToLinearEquiv e).symm x = e.inv.hom.hom x := (rfl)
+
+/-- Two objects of `FiniteHopfModuleCat k H` are isomorphic exactly when they are isomorphic as
+`H`-modules. -/
+theorem nonempty_iso_iff (M N : FiniteHopfModuleCat k H) :
+    Nonempty (M ≅ N) ↔ Nonempty (M ≃ₗ[H] N) :=
+  ModuleCat.nonempty_iso_fullSubcategory_iff (C := HopfModuleCat.isFinite k H)
 
 /-- Morphisms of finite-dimensional modules are determined by their native linear maps. -/
 @[ext]

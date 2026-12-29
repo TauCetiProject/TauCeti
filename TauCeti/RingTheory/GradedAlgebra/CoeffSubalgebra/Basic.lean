@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Inductions
+public import Mathlib.RingTheory.GradedAlgebra.AlgHom
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.Ideal.Span
 import TauCeti.Algebra.Polynomial.AlgHom
@@ -26,7 +27,7 @@ Two instances motivate the construction. For an ideal `I` of a commutative ring 
 `M n = Iⁿ` it is Mathlib's Rees algebra `reesAlgebra I`, whose grading in
 `TauCeti.RingTheory.ReesAlgebra.Grading` is the one constructed here. For a divisor `D` of an
 algebraic function field and `M n = L(nD)` it is the section ring `⨁ₙ L(nD)` of `D`
-(`TauCeti.FieldTheory.FunctionField.RiemannRoch.SectionRing`), the graded ring from which
+(`TauCeti.FieldTheory.FunctionField.RiemannRoch.SectionRing.Basic`), the graded ring from which
 projective models of a curve are built as `Proj`.
 
 ## Main definitions
@@ -45,9 +46,12 @@ projective models of a curve are built as `Proj`.
 * `TauCeti.coeffSubalgebra.evalOne M`: evaluation at `X = 1`, `∑ bₙ Xⁿ ↦ ∑ bₙ`.
 * `TauCeti.coeffSubalgebra.map`, `TauCeti.coeffSubalgebra.mapPolynomialAlgHom`: functoriality in
   filtered `R`-algebra homomorphisms, over `R` and (when `X` belongs to both algebras) over `R[X]`.
+* `TauCeti.coeffSubalgebra.gradedMap`: `TauCeti.coeffSubalgebra.map` as a homomorphism of graded
+  algebras.
 
 ## Main results
 
+* `TauCeti.coeffSubalgebra.ext_coeff`: elements with the same coefficients are equal.
 * `TauCeti.coeffSubalgebra.mem_grade_iff_monomial_coeff`: an element has degree `n` exactly when
   it is the monomial of degree `n` formed by its `n`-th coefficient.
 * `TauCeti.coeffSubalgebra.coeff_eq_zero_iff_of_mem_grade`: an element of degree `n` vanishes
@@ -113,6 +117,11 @@ theorem monomial_mem_coeffSubalgebra_iff {n : ℕ} {b : B} :
   · exact zero_mem _
 
 namespace coeffSubalgebra
+
+/-- Elements of `coeffSubalgebra M` with the same coefficients are equal. -/
+theorem ext_coeff {p q : coeffSubalgebra M} (h : ∀ n, (p : B[X]).coeff n = (q : B[X]).coeff n) :
+    p = q :=
+  Subtype.ext (AddMonoidAlgebra.ext (Finsupp.ext h))
 
 variable (M) in
 /-- The monomial `b Xⁿ` of `coeffSubalgebra M`, for `b ∈ M n`. -/
@@ -560,6 +569,29 @@ theorem evalOne_monomial (n : ℕ) (b : B) (hb : b ∈ M n) :
     evalOne M (monomial M n b hb) = b := by
   simp [evalOne_apply]
 
+variable {M} in
+/-- On an element of degree `n`, evaluation at `X = 1` is the `n`-th coefficient. -/
+theorem evalOne_of_mem_grade {n : ℕ} {f : coeffSubalgebra M} (hf : f ∈ grade M n) :
+    evalOne M f = (f : B[X]).coeff n := by
+  rw [evalOne_apply, eval_one_of_mem_grade hf]
+
+/-- Over a division semiring, evaluation at `X = 1` sends nonzero homogeneous elements to units. -/
+theorem isUnit_evalOne_of_mem_grade {B : Type*} [DivisionSemiring B] [Algebra R B]
+    {M : ℕ → Submodule R B} [SetLike.GradedMonoid M] {n : ℕ} {f : coeffSubalgebra M}
+    (hf : f ∈ grade M n) (hf0 : f ≠ 0) : IsUnit (evalOne M f) := by
+  rw [evalOne_of_mem_grade hf]
+  exact isUnit_iff_ne_zero.mpr ((coeff_eq_zero_iff_of_mem_grade hf).not.mpr hf0)
+
+/-- Evaluation at `X = 1` maps the piece of degree `n` onto `M n`. -/
+@[simp]
+theorem map_evalOne_grade (n : ℕ) : (grade M n).map (evalOne M).toLinearMap = M n := by
+  ext b
+  constructor
+  · rintro ⟨f, hf, rfl⟩
+    rw [AlgHom.toLinearMap_apply, evalOne_of_mem_grade hf]
+    exact mem_coeffSubalgebra_iff.mp f.property n
+  · exact fun hb ↦ ⟨monomial M n b hb, monomial_mem_grade n b hb, evalOne_monomial n b hb⟩
+
 /-- Evaluation at one is surjective when the graded pieces span the coefficient algebra. -/
 theorem evalOne_surjective (hM : (⨆ n, M n) = ⊤) :
     Function.Surjective (evalOne M) := by
@@ -591,6 +623,29 @@ variable {M} {N}
 theorem coe_map (φ : B →ₐ[R] C) (hφ : ∀ n, ∀ b ∈ M n, φ b ∈ N n) (g : coeffSubalgebra M) :
     (map M N φ hφ g : C[X]) = (g : B[X]).map φ := by
   simp [map]
+
+/-- The map induced by `φ : B →ₐ[R] C` preserves degrees. -/
+theorem map_mem_grade (φ : B →ₐ[R] C) (hφ : ∀ n, ∀ b ∈ M n, φ b ∈ N n) {n : ℕ}
+    {g : coeffSubalgebra M} (hg : g ∈ grade M n) : map M N φ hφ g ∈ grade N n := by
+  obtain ⟨b, hb, hbg⟩ := mem_grade_iff.mp hg
+  exact mem_grade_iff.mpr ⟨φ b, hφ n b hb, by simp [← hbg]⟩
+
+variable (M N) in
+/-- The map induced by `φ : B →ₐ[R] C` as a homomorphism of graded `R`-algebras. -/
+noncomputable def gradedMap (φ : B →ₐ[R] C) (hφ : ∀ n, ∀ b ∈ M n, φ b ∈ N n) :
+    grade M →ₐᵍ[R] grade N where
+  toAlgHom := map M N φ hφ
+  map_mem := map_mem_grade φ hφ
+
+@[simp]
+theorem toAlgHom_gradedMap (φ : B →ₐ[R] C) (hφ : ∀ n, ∀ b ∈ M n, φ b ∈ N n) :
+    (gradedMap M N φ hφ).toAlgHom = map M N φ hφ :=
+  (rfl)
+
+@[simp]
+theorem coe_gradedMap (φ : B →ₐ[R] C) (hφ : ∀ n, ∀ b ∈ M n, φ b ∈ N n) :
+    ⇑(gradedMap M N φ hφ) = map M N φ hφ :=
+  (rfl)
 
 theorem map_injective {φ : B →ₐ[R] C} (hφ : ∀ n, ∀ b ∈ M n, φ b ∈ N n)
     (hinj : Function.Injective φ) : Function.Injective (map M N φ hφ) := by

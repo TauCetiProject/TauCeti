@@ -33,7 +33,9 @@ fibres over the other summand.
 
 The number of points in a fibre of a covering map is locally constant: an evenly covered
 neighbourhood identifies the fibres over all of its points. So for any type `α`, the set of points
-whose fibre is in bijection with `α` is clopen.
+whose fibre is in bijection with `α` is clopen. In particular the image of a covering map is
+clopen, and it is a connected component when the covering space is preconnected. The image of a
+continuous section of a covering map is a clopen subset of the covering space.
 
 ## Main declarations
 
@@ -50,6 +52,10 @@ whose fibre is in bijection with `α` is clopen.
 * `IsCoveringMap.nonempty_fiber_equiv`: over a preconnected base all fibres are in bijection, and
   `IsCoveringMap.surjective`: a covering map from a nonempty space onto a preconnected space is
   surjective.
+* `IsCoveringMap.isClopen_range`, `IsCoveringMap.range_eq_connectedComponent`: the image of a
+  covering map is clopen, and a connected component when the covering space is preconnected.
+* `IsCoveringMap.isClopen_range_of_rightInverse`: the image of a continuous section of a covering
+  map is clopen.
 -/
 
 public section
@@ -175,5 +181,34 @@ theorem surjective [PreconnectedSpace X] [Nonempty E] {p : E → X}
   obtain ⟨e⟩ := ‹Nonempty E›
   obtain ⟨ν⟩ := hp.nonempty_fiber_equiv x (p e)
   exact ⟨(ν.symm ⟨e, rfl⟩).val, (ν.symm ⟨e, rfl⟩).property⟩
+
+/-- **The image of a covering map is clopen:** it is the complement of the clopen set of points
+with empty fibre. -/
+theorem isClopen_range {p : E → X} (hp : IsCoveringMap p) : IsClopen (range p) := by
+  convert (hp.isClopen_setOf_nonempty_fiber_equiv Empty).compl using 1
+  ext x
+  refine ⟨fun ⟨e, he⟩ ⟨ν⟩ ↦ (ν ⟨e, he⟩).elim, fun h ↦ ?_⟩
+  by_contra hx
+  have : IsEmpty (p ⁻¹' {x}) := ⟨fun e ↦ hx ⟨e, e.property⟩⟩
+  exact h ⟨Equiv.equivEmpty _⟩
+
+/-- The image of a continuous section of a covering map is clopen. -/
+theorem isClopen_range_of_rightInverse {p : E → X} (hp : IsCoveringMap p) {s : X → E}
+    (hs : Continuous s) (hsp : Function.RightInverse s p) : IsClopen (range s) := by
+  have hrange : range s = {e | (s ∘ p) e = id e} := by
+    ext e
+    exact ⟨by rintro ⟨x, rfl⟩; exact congrArg s (hsp x), fun h ↦ ⟨p e, h⟩⟩
+  have hcomp : p ∘ s ∘ p = p ∘ id := funext fun e ↦ hsp (p e)
+  rw [hrange]
+  exact ⟨hp.isSeparatedMap.isClosed_eqLocus (hs.comp hp.continuous) continuous_id hcomp,
+    hp.isLocalHomeomorph.isLocallyInjective.isOpen_eqLocus (hs.comp hp.continuous) continuous_id
+      hcomp⟩
+
+/-- **The image of a covering map from a preconnected space is a connected component:** it is
+preconnected, and clopen by `IsCoveringMap.isClopen_range`. -/
+theorem range_eq_connectedComponent [PreconnectedSpace E] {p : E → X} (hp : IsCoveringMap p)
+    (e : E) : range p = connectedComponent (p e) :=
+  ((isPreconnected_range hp.continuous).subset_connectedComponent (mem_range_self e)).antisymm
+    (hp.isClopen_range.connectedComponent_subset (mem_range_self e))
 
 end IsCoveringMap

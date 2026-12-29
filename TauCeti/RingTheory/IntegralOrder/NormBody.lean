@@ -16,6 +16,7 @@ import Mathlib.Topology.Algebra.Module.Equiv.Pi
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.MeasureTheory.Group.GeometryOfNumbers
+import TauCeti.RingTheory.Discriminant.Equiv
 import TauCeti.RingTheory.NormTrace.BaseChange
 
 /-!
@@ -412,12 +413,7 @@ theorem _root_.AlgEquiv.regularNormBodyInvariant_congr {E : Type*} [DivisionRing
     regularNormBodyInvariant D = regularNormBodyInvariant E := by
   let b := Module.finBasis ℚ D
   have hdiscr : Algebra.regularDiscr ℚ (b.map e.toLinearEquiv) = Algebra.regularDiscr ℚ b := by
-    rw [Basis.coe_map, Algebra.regularDiscr_def, Algebra.regularDiscr_def]
-    congr 1
-    ext i j
-    simp only [Matrix.of_apply, Function.comp_apply, AlgEquiv.toLinearEquiv_apply]
-    exact Algebra.regularTraceForm_algHom_apply e.toAlgHom e.injective
-      e.toLinearEquiv.finrank_eq (b i) (b j)
+    simpa only [Basis.coe_map, AlgEquiv.coe_toLinearEquiv] using Algebra.regularDiscr_algEquiv e b
   rw [b.regularNormBodyInvariant_eq, (b.map e.toLinearEquiv).regularNormBodyInvariant_eq,
     hdiscr, Basis.regularNormBodyVolume_map]
 
@@ -432,19 +428,16 @@ theorem regularNormBodyInvariant_le {O : Subalgebra ℤ D} (hO : IsOrder ℚ O)
   have := Module.Free.of_basis b
   have := Module.Finite.of_basis b
   have hspan : Submodule.span ℚ (Set.range O.val) = ⊤ := by simpa using hO.span_eq_top
-  let c := b.ofFractionRingOfSpan O.val.toLinearMap Subtype.val_injective hspan
-  have hcoord (i : ι) : c i = O.val (b i) :=
-    Basis.ofFractionRingOfSpan_apply b O.val.toLinearMap Subtype.val_injective hspan i
+  let c := hO.ambientBasis b
+  have hcoord : ∀ i, c i = b i := hO.ambientBasis_apply b
   have hdiscr : (Algebra.regularDiscr ℚ c : ℝ) = (Algebra.regularDiscr ℤ b : ℝ) := by
     have hval : O.val ∘ b = c := funext fun i => (hcoord i).symm
     rw [← hval, ← Algebra.algebraMap_regularDiscr O.val Subtype.val_injective hspan]
     norm_cast
   have hc (i j k : ι) : ∃ z : ℤ, (z : ℚ) = c.repr (c k * c j) i := by
     refine ⟨b.repr (b k * b j) i, ?_⟩
-    have hmul : c k * c j = O.val (b k * b j) := by rw [hcoord, hcoord, map_mul]
-    rw [hmul]
-    exact (Basis.ofFractionRingOfSpan_repr_apply b O.val.toLinearMap Subtype.val_injective
-      hspan (b k * b j) i).symm
+    rw [hcoord, hcoord, ← Subalgebra.coe_mul, hO.ambientBasis_repr_apply, algebraMap_int_eq,
+      eq_intCast]
   have hv : c.regularNormBodyVolume.toReal ≤ 2 ^ finrank ℚ D := by
     have h := ENNReal.toReal_mono (ENNReal.pow_ne_top ENNReal.ofNat_ne_top)
       (c.regularNormBodyVolume_le_two_pow hc)

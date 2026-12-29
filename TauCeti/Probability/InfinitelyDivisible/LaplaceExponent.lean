@@ -13,12 +13,16 @@ public import TauCeti.Probability.InfinitelyDivisible.LevyTriplet
 
 We define `laplaceExponent` from a `LevyTriplet` and identify its formula with
 `bernsteinLevyKhintchineExponent` using
-`MeasureTheory.integral_map_toNNReal_of_ae_nonneg` to transport the jump integral.
+`MeasureTheory.integral_map_toNNReal_of_ae_nonneg` to transport the jump integral. The formula is
+homogeneous in the triplet: for `c ≥ 0`, the compensated drift and the Laplace exponent of `c • T`
+are `c` times those of `T` (`TauCeti.LevyTriplet.smul_drift_sub_integral`,
+`TauCeti.laplaceExponent_smul`).
 -/
 
 public section
 
 open MeasureTheory Set
+open scoped NNReal
 
 namespace TauCeti
 
@@ -37,11 +41,31 @@ noncomputable def laplaceExponent (T : LevyTriplet) (s : ℝ) : ℝ :=
     ∫ x, (1 - Real.exp (-(s * x))) ∂T.levyMeasure
 
 /-- The compensated drift and jump integral giving `laplaceExponent`. -/
-@[simp]
 lemma laplaceExponent_apply (T : LevyTriplet) (s : ℝ) :
     laplaceExponent T s =
       (T.drift - ∫ x in Ioc 0 1, x ∂T.levyMeasure) * s +
         ∫ x, (1 - Real.exp (-(s * x))) ∂T.levyMeasure := (rfl)
+
+/-- The Laplace exponent vanishes at `0`. -/
+@[simp]
+theorem laplaceExponent_zero (T : LevyTriplet) : laplaceExponent T 0 = 0 := by
+  simp [laplaceExponent_apply]
+
+/-- The compensated drift `T.drift - ∫ x in Ioc 0 1, x ∂T.levyMeasure` of `c • T` is `c` times
+that of `T`. -/
+theorem LevyTriplet.smul_drift_sub_integral (T : LevyTriplet) (c : ℝ≥0) :
+    (c • T).drift - ∫ x in Ioc 0 1, x ∂(c • T).levyMeasure =
+      c * (T.drift - ∫ x in Ioc 0 1, x ∂T.levyMeasure) := by
+  rw [smul_drift, smul_levyMeasure, Measure.restrict_smul, integral_smul_nnreal_measure,
+    NNReal.smul_def, smul_eq_mul, ← mul_sub]
+
+/-- The Laplace exponent of `c • T` is `c` times that of `T`. -/
+@[simp]
+theorem laplaceExponent_smul (c : ℝ≥0) (T : LevyTriplet) (s : ℝ) :
+    laplaceExponent (c • T) s = c * laplaceExponent T s := by
+  rw [laplaceExponent_apply, laplaceExponent_apply, LevyTriplet.smul_drift_sub_integral,
+    LevyTriplet.smul_levyMeasure, integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
+  ring
 
 /-- If the jump measure of `T` is carried by `Ici 0`, its Laplace exponent formula agrees
 with the Bernstein Lévy–Khintchine formula with zero killing, the compensated drift, and

@@ -16,16 +16,23 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Algebra.BigOperators.Finset.Periodic
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Convex.HermiteHadamard
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
 # Cosecant sums and integrals
 
 The sum of `1 / sin (π k / q)` over the nonzero frequencies `1 ≤ k < q` is bounded
-by `(2q / π) log (4q / π)`. The leading constant `2 / π` is used in explicit
-Pólya–Vinogradov bounds for character interval sums. For squared cosecant we give convexity
-and an integral formula.
+by `(2q / π) log (4q / π)`, and so is the sum of `1 / |sin (π (j - i) / q)|` over `0 ≤ j < q` with
+`j ≢ i` modulo `q`. The leading constant `2 / π` is used in explicit
+Pólya–Vinogradov bounds for character interval sums. Every natural power of cosecant is convex
+between the poles, and the squared cosecant is log-convex there because `log ∘ sin` is concave;
+for its squared and fourth powers we give integral formulas. The difference `1 / sin x - 1 / x`,
+which measures how far the cosecant is from its polar part at `0`, is nondecreasing on `[0, π)`.
 
 The midpoint integral comparison is from C. Pomerance, *Remarks on the Pólya–Vinogradov
 inequality*, Integers 11 (2011), 531–542, proof of Lemma 4. Here the symmetric integral is
@@ -37,18 +44,26 @@ public section
 open Set MeasureTheory intervalIntegral
 namespace Real
 
+/-- Sine is concave between its zeros at `0` and `π`. -/
+private theorem concaveOn_sin_Ioo : ConcaveOn ℝ (Ioo 0 π) sin :=
+  strictConcaveOn_sin_Icc.concaveOn.subset Ioo_subset_Icc_self (convex_Ioo 0 π)
+
+/-- Sine is positive between its zeros at `0` and `π`. -/
+private theorem sin_image_Ioo_subset_Ioi : sin '' Ioo 0 π ⊆ Ioi 0 := by
+  rintro _ ⟨x, hx, rfl⟩
+  exact sin_pos_of_pos_of_lt_pi hx.1 hx.2
+
+/-- The image of `(0, π)` under sine is convex, being connected. -/
+private theorem convex_sin_image_Ioo : Convex ℝ (sin '' Ioo 0 π) :=
+  (isPreconnected_Ioo.image sin continuous_sin.continuousOn).convex
+
 /-- Cosecant is convex on `(0, π)`: it is the decreasing convex reciprocal composed with
 positive concave sine. -/
 theorem convexOn_inv_sin_Ioo : ConvexOn ℝ (Ioo 0 π) (fun x ↦ (sin x)⁻¹) := by
-  have hsin := strictConcaveOn_sin_Icc.concaveOn.subset Ioo_subset_Icc_self (convex_Ioo 0 π)
   have hinv : ConvexOn ℝ (Ioi 0) (fun x : ℝ ↦ x⁻¹) := by
     simpa only [zpow_neg_one] using (convexOn_zpow (𝕜 := ℝ) (-1))
-  have himg : sin '' Ioo 0 π ⊆ Ioi 0 := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact sin_pos_of_pos_of_lt_pi hx.1 hx.2
-  have hconv : Convex ℝ (sin '' Ioo 0 π) :=
-    (isPreconnected_Ioo.image sin continuous_sin.continuousOn).convex
-  exact (hinv.subset himg hconv).comp_concaveOn hsin (inv_antitoneOn_Ioi.mono himg)
+  exact (hinv.subset sin_image_Ioo_subset_Ioi convex_sin_image_Ioo).comp_concaveOn
+    concaveOn_sin_Ioo (inv_antitoneOn_Ioi.mono sin_image_Ioo_subset_Ioi)
 
 /-- The derivative of `log (tan (x / 2))` is cosecant wherever `sin x` is nonzero. -/
 theorem hasDerivAt_log_tan_half {x : ℝ} (hx : sin x ≠ 0) :
@@ -80,12 +95,55 @@ private theorem intervalIntegrable_inv_sin_of_mem_Ioo {a b : ℝ}
     IntervalIntegrable (fun x ↦ (sin x)⁻¹) volume a b :=
   (continuousOn_inv_sin_Ioo.mono (ordConnected_Ioo.uIcc_subset ha hb)).intervalIntegrable
 
-/-- The squared cosecant is convex between `0` and `π`. -/
-theorem convexOn_inv_sin_sq_Ioo : ConvexOn ℝ (Ioo 0 π) (fun x ↦ (sin x ^ 2)⁻¹) := by
+/-- The difference `1 / sin x - 1 / x` is nondecreasing on `[0, π)`. At `x = 0`, where both terms
+have a pole, it takes its limit `0`, by the convention `0⁻¹ = 0`. -/
+theorem monotoneOn_inv_sin_sub_inv : MonotoneOn (fun x ↦ (sin x)⁻¹ - x⁻¹) (Ico 0 π) := by
+  have hsin {x : ℝ} (hx : x ∈ Ioo 0 π) : 0 < sin x := sin_pos_of_pos_of_lt_pi hx.1 hx.2
+  have hderiv {x : ℝ} (hx : x ∈ Ioo 0 π) :
+      HasDerivAt (fun x ↦ (sin x)⁻¹ - x⁻¹) (-cos x / sin x ^ 2 - -(x ^ 2)⁻¹) x :=
+    ((hasDerivAt_sin x).fun_inv (hsin hx).ne').sub (hasDerivAt_inv hx.1.ne')
+  have hmono : MonotoneOn (fun x ↦ (sin x)⁻¹ - x⁻¹) (Ioo 0 π) := by
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ioo 0 π)
+      (fun x hx ↦ (hderiv hx).continuousAt.continuousWithinAt)
+      (fun x hx ↦ (hderiv (interior_subset hx)).hasDerivWithinAt) fun x hx ↦ ?_
+    replace hx := interior_subset hx
+    have h := sq_mul_cos_le_sin_sq (x := x) (by rw [abs_of_pos hx.1]; linarith [hx.2, pi_pos])
+    rw [sub_neg_eq_add, neg_div, neg_add_eq_sub, sub_nonneg, inv_eq_one_div,
+      div_le_div_iff₀ (pow_pos (hsin hx) 2) (pow_pos hx.1 2)]
+    linarith
+  intro x hx y hy hxy
+  rcases hx.1.eq_or_lt with rfl | hx₀
+  · rcases hxy.eq_or_lt with rfl | hy₀
+    · exact le_rfl
+    · simpa using inv_anti₀ (hsin ⟨hy₀, hy.2⟩) (sin_le hy.1)
+  · exact hmono ⟨hx₀, hx.2⟩ ⟨hx₀.trans_le hxy, hy.2⟩ hxy
+
+/-- Every natural power of cosecant is convex between `0` and `π`. -/
+theorem convexOn_inv_sin_pow_Ioo (n : ℕ) : ConvexOn ℝ (Ioo 0 π) (fun x ↦ (sin x ^ n)⁻¹) := by
   convert convexOn_inv_sin_Ioo.pow
-    (fun x hx ↦ inv_nonneg.mpr (sin_pos_of_pos_of_lt_pi hx.1 hx.2).le) 2 using 1
+    (fun x hx ↦ inv_nonneg.mpr (sin_pos_of_pos_of_lt_pi hx.1 hx.2).le) n using 1
   ext x
   simp only [Pi.pow_apply, inv_pow]
+
+/-- The logarithm of sine is concave between its zeros at `0` and `π`: it is the increasing
+concave logarithm composed with positive concave sine. -/
+theorem concaveOn_log_sin_Ioo : ConcaveOn ℝ (Ioo 0 π) (fun x ↦ log (sin x)) :=
+  (strictConcaveOn_log_Ioi.concaveOn.subset sin_image_Ioo_subset_Ioi convex_sin_image_Ioo).comp
+    concaveOn_sin_Ioo (strictMonoOn_log.monotoneOn.mono sin_image_Ioo_subset_Ioi)
+
+/-- The logarithm of the squared cosecant is convex between the poles at `0` and `π`,
+because `log ∘ sin` is concave there. -/
+theorem convexOn_log_inv_sin_sq_Ioo : ConvexOn ℝ (Ioo 0 π) (fun x ↦ log (sin x ^ 2)⁻¹) := by
+  refine (concaveOn_log_sin_Ioo.neg.smul (by norm_num : (0 : ℝ) ≤ 2)).congr fun x _ ↦ ?_
+  simp only [Pi.neg_apply, smul_eq_mul, log_inv, log_pow]
+  push_cast
+  ring
+
+/-- Squares of `sin (π t)` are `1`-periodic, so they may be evaluated at fractional parts. -/
+theorem sin_pi_mul_fract_sq (t : ℝ) : sin (π * Int.fract t) ^ 2 = sin (π * t) ^ 2 := by
+  have hper : Function.Periodic (fun t ↦ sin (π * t) ^ 2) 1 :=
+    fun t ↦ by simp only [mul_add, mul_one, sin_add_pi, neg_sq]
+  exact hper.apply_fract t
 
 /-- Integrating squared cosecant away from the poles gives a difference of cotangents. -/
 theorem integral_inv_sin_sq {a b : ℝ} (h : ∀ x ∈ uIcc a b, sin x ≠ 0) :
@@ -98,6 +156,24 @@ theorem integral_inv_sin_sq {a b : ℝ} (h : ∀ x ∈ uIcc a b, sin x ≠ 0) :
   have hcot : HasDerivAt cot (-1 / sin x ^ 2) x := by
     exact mod_cast (Complex.hasDerivAt_cot (by exact_mod_cast h x hx)).real_of_complex
   simpa only [neg_div, neg_neg, one_div] using hcot.fun_neg
+
+/-- Integrating the fourth power of cosecant away from the poles: `-cot x - cot x ^ 3 / 3` is
+an antiderivative. -/
+theorem integral_inv_sin_pow_four {a b : ℝ} (h : ∀ x ∈ uIcc a b, sin x ≠ 0) :
+    (∫ x in a..b, (sin x ^ 4)⁻¹) = (cot a + cot a ^ 3 / 3) - (cot b + cot b ^ 3 / 3) := by
+  have hc : ContinuousOn (fun x ↦ (sin x ^ 4)⁻¹) (uIcc a b) :=
+    (continuous_sin.pow 4).continuousOn.inv₀ fun x hx ↦ pow_ne_zero _ (h x hx)
+  rw [integral_eq_sub_of_hasDerivAt (f := fun x ↦ -(cot x + cot x ^ 3 / 3)) (fun x hx ↦ ?_)
+    hc.intervalIntegrable]
+  · ring
+  have hs := h x hx
+  have hcot := hasDerivAt_cot hs
+  refine (hcot.add ((hcot.pow 3).div_const 3)).neg.congr_deriv ?_
+  -- The derivative is `(1 + cot² x) / sin² x`, and `1 + cot² x = 1 / sin² x`.
+  rw [Nat.cast_ofNat, show 3 - 1 = 2 from rfl]
+  calc
+    _ = (1 + cot x ^ 2) * (sin x ^ 2)⁻¹ := by ring
+    _ = _ := by rw [← inv_sin_sq_eq_one_add_cot_sq hs, ← mul_inv, ← pow_add]
 
 private theorem mul_sum_inv_sin_le_integral (q : ℕ) :
     (π / q) * (∑ k ∈ Finset.Ico 1 q, (sin (π * k / q))⁻¹) ≤
@@ -176,5 +252,29 @@ theorem sum_inv_sin_pi_mul_div_lt {q : ℕ} (hq : 0 < q) :
     _ < (q / π) * (2 * log (4 * q / π)) :=
       mul_lt_mul_of_pos_left (mul_lt_mul_of_pos_left hlog (by norm_num)) hscale_pos
     _ = _ := by ring
+
+/-- For every natural number `i`, the sum over `0 ≤ j < q` of `|sin (π j / q - π i / q)|⁻¹` is
+strictly less than `(2q / π) log (4q / π)`. The terms with `j ≡ i` modulo `q` are `0⁻¹ = 0`. -/
+theorem sum_range_inv_abs_sin_sub_lt {q : ℕ} (hq : 0 < q) (i : ℕ) :
+    ∑ j ∈ Finset.range q, |sin (π * j / q - π * i / q)|⁻¹ <
+      (2 * q / π) * log (4 * q / π) := by
+  have hq' : (q : ℝ) ≠ 0 := by positivity
+  have hper : Function.Periodic (fun j : ℕ ↦ |sin (π * j / q - π * i / q)|⁻¹) q := fun j ↦ by
+    have : π * (j + q : ℕ) / q - π * i / q = π * j / q - π * i / q + π := by
+      push_cast
+      field_simp
+      ring
+    simp only [this, sin_add_pi, abs_neg]
+  rw [← Finset.sum_Ico_add_of_periodic hper i, Finset.sum_Ico_eq_sum_range, Nat.add_sub_cancel_left,
+    Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot hq]
+  refine lt_of_eq_of_lt ?_ (sum_inv_sin_pi_mul_div_lt hq)
+  have h0 : |sin (π * (i + 0 : ℕ) / q - π * i / q)|⁻¹ = 0 := by simp
+  rw [h0, zero_add]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  have hk := Finset.mem_Ico.1 hk
+  have hkq : (k : ℝ) < q := by exact_mod_cast hk.2
+  have hsin : 0 ≤ sin (π * k / q) :=
+    sin_nonneg_of_nonneg_of_le_pi (by positivity) ((div_le_iff₀ (by positivity)).2 (by gcongr))
+  rw [show π * (i + k : ℕ) / q - π * i / q = π * k / q by push_cast; ring, abs_of_nonneg hsin]
 
 end Real

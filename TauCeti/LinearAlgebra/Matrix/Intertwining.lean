@@ -19,6 +19,17 @@ matrix `P` intertwines `B` with `B'` exactly when `E'⁻¹ P E` intertwines thei
 `E⁻¹ B E` and `E'⁻¹ B' E'`, for any invertible `E` and `E'`.
 `MonoidHom.forall_mul_eq_mul_iff_of_closure_eq_top` tests an intertwiner between two matrix
 representations of a monoid on a set generating it as a monoid.
+`mul_eq_mul_smul_add_one_sub_smul` patches an intertwining relation along a scalar `e`: if `X`
+agrees with `g` on `e • K`, fixes `(1 - e) • K`, and `g * K = K * γ`, then
+`X * K = K * (e • γ + (1 - e) • 1)`.
+
+## References
+
+* L. Alpöge and L. Sernau, Lean formalization of the generalized Riemann hypothesis for Dirichlet
+  `L`-functions (`Lib/SiegelWeil/SingularForms/UnimodularCoefficients.lean`,
+  `New.Exchange.AgreesOnClosure.actsOnFrame`, commit `72fead102f663d5c7a407964a13dc0cf9d977207`),
+  <https://github.com/lsernau/grh-lean> (Apache 2.0, Copyright 2026 Anthropic, PBC), for
+  `mul_eq_mul_smul_add_one_sub_smul`.
 -/
 
 public section
@@ -68,6 +79,19 @@ theorem mul_eq_mul_iff_of_inv_mul_mul_eq {m n : Type*} [Fintype m] [DecidableEq 
   refine ⟨fun h ↦ by simp only [← Matrix.mul_assoc, h], fun h ↦ ?_⟩
   have h' := congr_arg (fun X : Matrix n m R ↦ (E' : Matrix n n R) * X * (↑E⁻¹ : Matrix m m R)) h
   simpa only [Matrix.mul_assoc, hf, E.mul_inv, Matrix.mul_one] using h'
+
+/-- If `X` agrees with `g` on `e • K`, fixes `(1 - e) • K`, and `g * K = K * γ`, then `X` acts on
+`K` by `e • γ + (1 - e) • 1`. For an idempotent `e`, the first hypothesis holds when `X` and `g`
+have the same cut along `e` (`IsIdempotentElem.val_cutGL_mul_smul`). -/
+theorem mul_eq_mul_smul_add_one_sub_smul {A n p : Type*} [CommRing A] [Fintype n] [Fintype p]
+    [DecidableEq p] {e : A} {X g : Matrix n n A} {K : Matrix n p A} {γ : Matrix p p A}
+    (h_e : X * (e • K) = g * (e • K)) (hstab : X * ((1 - e) • K) = (1 - e) • K)
+    (hg : g * K = K * γ) :
+    X * K = K * (e • γ + (1 - e) • 1) := by
+  calc X * K = X * (e • K) + X * ((1 - e) • K) := by rw [← Matrix.mul_add, smul_add_one_sub_smul]
+    _ = K * (e • γ + (1 - e) • 1) := by
+      rw [h_e, hstab]
+      simp only [Matrix.mul_add, Matrix.mul_smul, Matrix.mul_one, hg]
 
 end Matrix
 

@@ -43,14 +43,18 @@ The small-cochain theorem is derived from the small-chain theorem for twisted ch
 path-class chains of `TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.PathClass`. The
 path-class chains subordinate to a cover (`TauCeti.LocalCoefficientSystem.smallPathChainComplex`)
 are a complex of projective functors, being degreewise a retract of all path-class chains, and
-their inclusion is a quasi-isomorphism, objectwise by the small-chain theorem
-(`TauCeti.LocalCoefficientSystem.quasiIso_smallPathChainι`). So `Hom(-, L)` takes it to a
-quasi-isomorphism. Maps out of the path-class chains are the cochains of `X`, and maps out of the
-small path-class chains are the cochains subordinate to `{U, V}`: a map is determined by its
-restrictions to the chains pushed forward from `U` and from `V`, which span the small chains, and
-every pair of cochains agreeing on `U ∩ V` arises by gluing. These are identifications of complexes
-of abelian groups, and a map of complexes of modules is a quasi-isomorphism when it is one on
-the underlying abelian groups.
+their inclusion is a quasi-isomorphism when it is one objectwise
+(`TauCeti.LocalCoefficientSystem.quasiIso_smallPathChainι_iff`), which for an open cover is the
+small-chain theorem (`TauCeti.LocalCoefficientSystem.quasiIso_smallTwistedChainComplexι_bool`). So
+`Hom(-, L)` takes it to a quasi-isomorphism. Maps out of the path-class chains are the cochains of
+`X`, and maps out of the small path-class chains are the cochains subordinate to `{U, V}`: a map is
+determined by its restrictions to the chains pushed forward from `U` and from `V`, which span the
+small chains, and every pair of cochains agreeing on `U ∩ V` arises by gluing. These are
+identifications of complexes of abelian groups, and a map of complexes of modules is a
+quasi-isomorphism when it is one on the underlying abelian groups. The argument uses only that the
+inclusion of the small path-class chains is a quasi-isomorphism, so it applies to every couple of
+subsets which is excisive for twisted chains, open or not
+(`TauCeti.LocalCoefficientSystem.quasiIso_cochainComplexToSmall_of_quasiIso`).
 
 The path-class systems have free fibres over `R`, so the small-cochain theorem and the
 Mayer–Vietoris sequence are stated for local systems whose fibres lie in a universe containing
@@ -63,7 +67,9 @@ those of `R` and of `X`.
   subordinate to `{U, V}` and the short exact sequence of the cover.
 * `TauCeti.LocalCoefficientSystem.cochainComplexToSmall_f_surjective`: restriction to the cochains
   subordinate to `{U, V}` is surjective.
-* `TauCeti.LocalCoefficientSystem.quasiIso_cochainComplexToSmall`: **the small-cochain theorem**.
+* `TauCeti.LocalCoefficientSystem.quasiIso_cochainComplexToSmall`: **the small-cochain theorem**,
+  a case of `TauCeti.LocalCoefficientSystem.quasiIso_cochainComplexToSmall_of_quasiIso` for couples
+  which are excisive for twisted chains.
 * `TauCeti.LocalCoefficientSystem.directMayerVietorisToBiprod`,
   `TauCeti.LocalCoefficientSystem.directMayerVietorisFromBiprod` and
   `TauCeti.LocalCoefficientSystem.directMayerVietorisδ`: the maps of the Mayer–Vietoris sequence,
@@ -152,8 +158,11 @@ section Small
 
 variable {ι : Type*} (U : ι → Set X)
 
+-- The component formula for the map uses the object identification definitionally.
+-- Expose it so the two sides of smallPathChainFunctor_map have the same endpoints.
 /-- The twisted chains of `X` subordinate to a family `U`, with coefficients in the path-class
 systems, as a functor of the end point. -/
+@[expose]
 def smallPathChainFunctor : FundamentalGroupoid X ⥤ ChainComplex (ModuleCat.{max u v w} R) ℕ where
   obj x := smallTwistedChainComplex.{u, v, max u w} ((pathClassSystem.{u, v, w} (R := R)).obj x) U
   map g := smallTwistedChainComplexCoefficientMap U ((pathClassSystem.{u, v, w} (R := R)).map g)
@@ -163,6 +172,21 @@ def smallPathChainFunctor : FundamentalGroupoid X ⥤ ChainComplex (ModuleCat.{m
   map_comp g h := by
     rw [← cancel_mono (smallTwistedChainComplexι _ U)]
     simp
+
+/-- Evaluation at an endpoint gives the small chains with the corresponding path system. -/
+@[simp]
+lemma smallPathChainFunctor_obj (x : FundamentalGroupoid X) :
+    (smallPathChainFunctor.{u, v, w} (R := R) U).obj x =
+      smallTwistedChainComplex.{u, v, max u w} ((pathClassSystem.{u, v, w} (R := R)).obj x) U :=
+  (rfl)
+
+/-- A path acts by the induced map on coefficients. -/
+@[simp]
+lemma smallPathChainFunctor_map {x y : FundamentalGroupoid X} (g : x ⟶ y) :
+    (smallPathChainFunctor.{u, v, w} (R := R) U).map g =
+      smallTwistedChainComplexCoefficientMap.{u, v, max u w} U
+        ((pathClassSystem.{u, v, w} (R := R)).map g) :=
+  (rfl)
 
 /-- **The small path-class chains**: the complex of functors whose value at `x` is the complex of
 twisted chains of `X` subordinate to `U` with coefficients in the path classes ending at `x`. -/
@@ -178,12 +202,14 @@ def smallPathChainι :
     { app _ := smallTwistedChainComplexι _ U
       naturality _ _ _ := smallTwistedChainComplexCoefficientMap_ι U _ }
 
-/-- **The small-chain theorem for path-class chains**: for an open cover `U`, the inclusion of the
-small path-class chains is a quasi-isomorphism of complexes of functors. -/
-theorem quasiIso_smallPathChainι (hU : ∀ i, IsOpen (U i)) (hcov : ⋃ i, U i = Set.univ) :
-    QuasiIso (smallPathChainι.{u, v, w} (R := R) U) :=
-  (Functor.quasiIso_asHomologicalComplexMap_iff _).2 fun _ ↦
-    quasiIso_smallTwistedChainComplexι _ U hU hcov
+/-- The inclusion of the small path-class chains is a quasi-isomorphism of complexes of functors
+exactly when, for every point `x`, the twisted chains subordinate to `U` with coefficients in the
+path classes ending at `x` include into all twisted chains by a quasi-isomorphism. -/
+theorem quasiIso_smallPathChainι_iff :
+    QuasiIso (smallPathChainι.{u, v, w} (R := R) U) ↔
+      ∀ x, QuasiIso (smallTwistedChainComplexι.{u, v, max u w}
+        ((pathClassSystem.{u, v, w} (R := R)).obj x) U) :=
+  Functor.quasiIso_asHomologicalComplexMap_iff _
 
 /-- The projection of the path-class chains of `X` onto the small path-class chains, keeping the
 summand of each simplex lying in a member of `U` and killing the summand of every other simplex. -/
@@ -208,6 +234,75 @@ instance projective_smallPathChainComplex_X (n : ℕ) :
     Projective ((smallPathChainComplex.{u, v, w} (R := R) U).X n) :=
   (smallPathChainRetract U n).projective
 
+/-- The projection onto the small path-class chains splits their inclusion. -/
+@[reassoc (attr := simp)]
+lemma smallPathChainι_f_comp_smallPathChainRetraction (n : ℕ) :
+    (smallPathChainι.{u, v, w} (R := R) U).f n ≫ smallPathChainRetraction U n = 𝟙 _ :=
+  (smallPathChainRetract U n).retract
+
+section Inclusion
+
+variable {U} {κ : Type*} {V : κ → Set X}
+  (h : ∀ x n, smallTwistedChains.{u, v, max u w} ((pathClassSystem.{u, v, w} (R := R)).obj x) U n ≤
+    smallTwistedChains.{u, v, max u w} ((pathClassSystem.{u, v, w} (R := R)).obj x) V n)
+
+/-- The inclusion between the small path-class chains of two families when the supports are nested,
+for instance when every member of `U` lies in a member of `V`. -/
+def smallPathChainInclusion :
+    smallPathChainComplex.{u, v, w} (R := R) U ⟶ smallPathChainComplex.{u, v, w} (R := R) V :=
+  Functor.asHomologicalComplexMap
+    { app x := smallTwistedChainComplexInclusion (h x)
+      naturality _ _ _ := (cancel_mono (smallTwistedChainComplexι _ V)).1 (by
+        -- The objects of the functor are definitionally the small twisted chain complexes.
+        erw [Category.assoc, Category.assoc, smallPathChainFunctor_map,
+          smallPathChainFunctor_map, smallTwistedChainComplexInclusion_ι,
+          smallTwistedChainComplexCoefficientMap_ι, smallTwistedChainComplexCoefficientMap_ι,
+          smallTwistedChainComplexInclusion_ι_assoc]) }
+
+@[simp]
+lemma smallPathChainInclusion_f_app (n : ℕ) (x : FundamentalGroupoid X) :
+    ((smallPathChainInclusion h).f n).app x =
+      (smallTwistedChainComplexInclusion (h x)).f n := (rfl)
+
+@[simp]
+lemma smallPathChainInclusion_refl :
+    smallPathChainInclusion.{u, v, w} (R := R) (U := U) (V := U)
+      (fun _ _ ↦ le_rfl) = 𝟙 _ := by
+  unfold smallPathChainInclusion
+  rw [← Functor.asHomologicalComplexMap_id]
+  congr 1
+  apply NatTrans.ext
+  funext x
+  exact smallTwistedChainComplexInclusion_refl
+
+@[reassoc (attr := simp)]
+lemma smallPathChainInclusion_comp {μ : Type*} {W : μ → Set X}
+    (k : ∀ x n,
+      smallTwistedChains.{u, v, max u w} ((pathClassSystem.{u, v, w} (R := R)).obj x) V n ≤
+      smallTwistedChains ((pathClassSystem (R := R)).obj x) W n) :
+    smallPathChainInclusion h ≫ smallPathChainInclusion k =
+      smallPathChainInclusion (fun x n ↦ (h x n).trans (k x n)) :=
+  HomologicalComplex.hom_ext _ _ fun n ↦ NatTrans.ext (funext fun x ↦
+    HomologicalComplex.congr_hom (smallTwistedChainComplexInclusion_comp (h x) (k x)) n)
+
+/-- After inclusion into all path-class chains, an inclusion of supports is the original
+inclusion. -/
+@[reassoc (attr := simp)]
+lemma smallPathChainInclusion_smallPathChainι :
+    smallPathChainInclusion h ≫ smallPathChainι V = smallPathChainι U :=
+  HomologicalComplex.hom_ext _ _ fun n ↦ NatTrans.ext (funext fun x ↦
+    HomologicalComplex.congr_hom (smallTwistedChainComplexInclusion_ι (h x)) n)
+
+/-- An inclusion between small path-class chains is a quasi-isomorphism of complexes of functors
+exactly when, for every point `x`, it is one on the twisted chains with coefficients in the path
+classes ending at `x`. -/
+theorem quasiIso_smallPathChainInclusion_iff :
+    QuasiIso (smallPathChainInclusion h) ↔
+      ∀ x, QuasiIso (smallTwistedChainComplexInclusion (h x)) :=
+  Functor.quasiIso_asHomologicalComplexMap_iff _
+
+end Inclusion
+
 /-- The push-forward of the path-class chains of a member `U i` of the family into the small
 path-class chains. -/
 def subspaceSmallPathChainMap (i : ι) :
@@ -222,7 +317,9 @@ def subspaceSmallPathChainMap (i : ι) :
           (smallTwistedChains_mono _ (fun _ : Unit ↦ U i) U (fun _ ↦ i) (fun _ ↦ subset_rfl) n)
       naturality _ x' g := (cancel_mono (smallTwistedChainComplexι
           ((pathClassSystem.{u, v, w} (R := R)).obj x') U)).1 (by
-        simp only [Category.assoc, smallPathChainFunctor, smallTwistedChainComplexCoefficientMap_ι]
+        -- The objects of the functor are definitionally the small twisted chain complexes.
+        erw [Category.assoc, Category.assoc, smallPathChainFunctor_map,
+          smallTwistedChainComplexCoefficientMap_ι]
         -- The source of the lift is the path-class chain functor at `x`, which is the twisted chain
         -- complex of the pulled-back system only after unfolding the composite functor.
         erw [smallTwistedChainComplexLift_ι, smallTwistedChainComplexLift_ι_assoc]
@@ -532,6 +629,8 @@ private def pathChainHomIsoX :
       (forgetCochains R).obj L.cochainComplex :=
   pathChainLinearYonedaObjIso (𝟭 _) L
 
+/-- `TauCeti.LocalCoefficientSystem.pathChainHomIsoX` sends a map to its cochain of values on
+generators. -/
 private lemma pathChainHomIsoX_hom_f_apply (n : ℕ)
     (φ : ((TauCeti.ChainComplex.linearYonedaFunctor ℤ L).obj
       (Opposite.op (pathChainComplex.{u, v, w} (R := R) (𝟭 (FundamentalGroupoid X))))).X n) :
@@ -698,18 +797,18 @@ private lemma isIso_smallPathChainHomToSmall : IsIso (smallPathChainHomToSmall L
     exact congrArg (fun x ↦ ((forgetCochains R).map (cochainComplexToSmall L U V)).f n x) e'
 
 variable {U V} in
-/-- **The small-cochain theorem with local coefficients**: for an open cover of `X` by `U` and `V`,
-restricting cochains with values in `L` to the cochains subordinate to `{U, V}` is a
-quasi-isomorphism. -/
-theorem quasiIso_cochainComplexToSmall (hU : IsOpen U) (hV : IsOpen V)
-    (hUV : U ∪ V = Set.univ) : QuasiIso (cochainComplexToSmall L U V) := by
-  have hcov : ⋃ b, pairFamily U V b = Set.univ := by
-    refine Set.eq_univ_of_forall fun x ↦ ?_
-    rcases (Set.ext_iff.1 hUV x).2 trivial with hx | hx
-    · exact Set.mem_iUnion.2 ⟨false, hx⟩
-    · exact Set.mem_iUnion.2 ⟨true, hx⟩
-  have := quasiIso_smallPathChainι.{u, v, w} (R := R) (pairFamily U V)
-    (fun b ↦ by cases b <;> assumption) hcov
+/-- **Excisive couples compute cohomology with local coefficients.** Let `U` and `V` be subsets of
+`X` such that, for every point `x`, the twisted chains supported on the singular simplices lying in
+`U` or in `V`, with coefficients in the path-class system ending at `x`, include into the twisted
+singular chains of `X` by a quasi-isomorphism. Then restricting cochains with values in `L` to the
+cochains subordinate to `{U, V}` is a quasi-isomorphism, for every local system `L`. The sets need
+not be open. -/
+theorem quasiIso_cochainComplexToSmall_of_quasiIso
+    (h : ∀ x, QuasiIso (smallTwistedChainComplexι.{u, v, max u w}
+      ((pathClassSystem.{u, v, w} (R := R)).obj x) (Bool.rec U V))) :
+    QuasiIso (cochainComplexToSmall L U V) := by
+  have : QuasiIso (smallPathChainι.{u, v, w} (R := R) (pairFamily U V)) :=
+    (quasiIso_smallPathChainι_iff _).2 h
   have := ChainComplex.quasiIso_linearYonedaFunctor_map_of_projective
     (smallPathChainι.{u, v, w} (R := R) (pairFamily U V)) ℤ L
   have := isIso_smallPathChainHomToSmall L U V
@@ -723,6 +822,15 @@ theorem quasiIso_cochainComplexToSmall (hU : IsOpen U) (hV : IsOpen V)
     infer_instance
   exact (HomologicalComplex.quasiIso_map_iff_of_preservesHomology _
     (ModuleCat.restrictScalars (algebraMap ℤ R))).1 this
+
+variable {U V} in
+/-- **The small-cochain theorem with local coefficients**: for an open cover of `X` by `U` and `V`,
+restricting cochains with values in `L` to the cochains subordinate to `{U, V}` is a
+quasi-isomorphism. -/
+theorem quasiIso_cochainComplexToSmall (hU : IsOpen U) (hV : IsOpen V)
+    (hUV : U ∪ V = Set.univ) : QuasiIso (cochainComplexToSmall L U V) :=
+  quasiIso_cochainComplexToSmall_of_quasiIso.{u, v, w} L fun _ ↦
+    quasiIso_smallTwistedChainComplexι_bool _ hU hV hUV
 
 end SmallCochainsQuasiIso
 

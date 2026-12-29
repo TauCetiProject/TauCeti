@@ -8,15 +8,16 @@ module
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
 import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
-import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Data.Fintype.Fin
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
 /-!
 # The sorted Laplacian eigenvalues of a finite simple graph
@@ -57,7 +58,9 @@ Laplacian eigenvalue and exactly `j` eigenvalues lie below it, then `c` is the e
 
 By `SimpleGraph.abs_lapMatrix_apply`, the absolute row sums of the Laplacian are the
 row sums of the signless Laplacian. This gives
-`SimpleGraph.lapEigenvalues_le_two_mul_maxDegree` via `spectrum.norm_le_norm_of_mem`.
+`SimpleGraph.lapEigenvalues_le_two_mul_maxDegree` via `spectrum.norm_le_norm_of_mem`. A bipartite
+graph has the same sorted Laplacian and signless Laplacian eigenvalues
+(`SimpleGraph.IsBipartite.lapEigenvalues_eq_signlessLapEigenvalues`).
 
 ## Laplacian spectrum
 
@@ -271,6 +274,22 @@ theorem lapEigenvalues_eq_of_lapSpectrum_eq {f : ℕ → ℝ} (hf : Antitone f)
     · rw [← Multiset.coe_eq_coe, ← Fin.univ_val_map, ← Fin.univ_val_map,
         ← lapSpectrum_eq_map_lapEigenvalues, h, Fin.univ_val_map_eq_map_range]
   exact congrFun (List.ofFn_injective hl) j
+
+variable {G} in
+/-- **Bipartite graphs are Laplacian–signless cospectral.** A bipartite graph has the same sorted
+Laplacian and signless Laplacian eigenvalues, since `L` and `Q` are conjugate by the diagonal
+sign matrix of a proper `2`-colouring. -/
+theorem IsBipartite.lapEigenvalues_eq_signlessLapEigenvalues (hG : G.IsBipartite) :
+    G.lapEigenvalues = G.signlessLapEigenvalues := by
+  rw [lapEigenvalues_def, signlessLapEigenvalues_def, IsHermitian.eigenvalues₀_eq_eigenvalues₀_iff]
+  exact hG.charpoly_lapMatrix_eq_charpoly_signlessLapMatrix ℝ
+
+/-- Each sorted Laplacian eigenvalue has a nonzero real eigenvector. -/
+theorem exists_lapMatrix_mulVec_eq_lapEigenvalues_smul (i : Fin (Fintype.card V)) :
+    ∃ u : V → ℝ, u ≠ 0 ∧ G.lapMatrix ℝ *ᵥ u = G.lapEigenvalues i • u := by
+  rw [lapEigenvalues_def]
+  exact mem_spectrum_iff_exists_mulVec_eq_smul.1
+    ((G.isHermitian_lapMatrix ℝ).eigenvalues₀_mem_spectrum_real i)
 
 /-! ### The largest eigenvalue -/
 

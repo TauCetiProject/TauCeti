@@ -31,7 +31,6 @@ to define the Riemannian exponential map by evaluation at time one.
   defined maximal domains.
 * `TauCeti.Manifold.maximalGeodesic_eq_maximalGeodesic_leviCivitaConnection` identifies the
   maximal geodesics with those of the Levi-Civita connection, `CovariantDerivative.maximalGeodesic`.
-  On a manifold without boundary,
   `TauCeti.Manifold.geodesicInterval_eq_geodesicInterval_leviCivitaConnection` also identifies
   their intervals with `CovariantDerivative.geodesicInterval`, so that the results proved there for
   an arbitrary connection apply here.
@@ -109,8 +108,6 @@ theorem maximalGeodesic_eq_maximalGeodesic_leviCivitaConnection (p : M) (v : Tan
   funext t
   rw [maximalGeodesic_def, CovariantDerivative.maximalGeodesic_def]
 
-variable [I.Boundaryless]
-
 /-- The maximal integral-curve domain of the geodesic spray through `(p, v)` is the maximal
 geodesic interval with initial data `(p, v)`. -/
 theorem maximalIntegralCurveInterval_geodesicSpray (p : M) (v : TangentSpace I p) :
@@ -141,8 +138,8 @@ theorem maximalIntegralCurveInterval_geodesicSpray (p : M) (v : TangentSpace I p
       simpa only [curveVelocityLiftWithin_apply] using hγ.initial_eq
     exact hlift.subset_maximalIntegralCurveInterval hγ.zero_mem hinitial ht
 
-/-- On a manifold without boundary, the maximal interval of a Riemannian geodesic is that of the
-geodesic of the Levi-Civita connection with the same initial data. -/
+/-- The maximal interval of a Riemannian geodesic is that of the geodesic of the Levi-Civita
+connection with the same initial data. -/
 theorem geodesicInterval_eq_geodesicInterval_leviCivitaConnection (p : M) (v : TangentSpace I p) :
     geodesicInterval I M p v = (leviCivitaConnection I M).geodesicInterval p v := by
   rw [← maximalIntegralCurveInterval_geodesicSpray, CovariantDerivative.geodesicInterval_def]
@@ -172,7 +169,7 @@ theorem exists_Ioo_subset_geodesicInterval_of_isGLB {p : M} {v : TangentSpace I 
     rwa [maximalIntegralCurveInterval_geodesicSpray]
   rw [maximalGeodesic, maximalIntegralCurve_eq_of_not_mem ht']
 
-variable [T2Space M]
+variable [I.Boundaryless] [T2Space M]
 
 /-- The maximal geodesic has the prescribed initial data on its maximal interval. -/
 theorem isGeodesicCurveOnFrom_maximalGeodesic (p : M) (v : TangentSpace I p) :
@@ -198,6 +195,10 @@ theorem curveVelocity_maximalGeodesic_zero (p : M) (v : TangentSpace I p) :
     curveVelocity I (maximalGeodesic I M p v) 0 = v := by
   rw [maximalGeodesic_eq_maximalGeodesic_leviCivitaConnection]
   exact (leviCivitaConnection I M).curveVelocity_maximalGeodesic_zero p v
+
+section Comparison
+
+omit [I.Boundaryless]
 
 /-- Every geodesic with initial data `(p, v)` on an open interval around zero agrees there with
 the maximal geodesic. -/
@@ -231,11 +232,15 @@ theorem IsGeodesicCurveOn.maximalGeodesic_sub_eq {γ : ℝ → M} {a b τ t : �
     (hγ.isGeodesicCurveOnFrom_comp_add_const hτ).eqOn_maximalGeodesic
       ⟨sub_lt_sub_right ht.1 τ, sub_lt_sub_right ht.2 τ⟩
 
+omit [T2Space M] in
 /-- The maximal geodesic with zero initial velocity is the constant curve. -/
 @[simp] theorem maximalGeodesic_zero_velocity (p : M) :
     maximalGeodesic I M p (0 : TangentSpace I p) = fun _ ↦ p := by
-  rw [maximalGeodesic_eq_maximalGeodesic_leviCivitaConnection]
-  exact (leviCivitaConnection I M).maximalGeodesic_zero_velocity p
+  funext t
+  rw [maximalGeodesic_def, (contMDiff_one_geodesicSpray _).maximalIntegralCurve_eq_const_of_eq_zero
+    ((leviCivitaConnection I M).geodesicSpray_zero p)]
+
+end Comparison
 
 /-- Rescaling the initial velocity rescales time along the maximal geodesic:
 `γ_{a v}(t) = γ_v (a t)` for all real `a` and `t`. Where one side is outside its maximal interval
@@ -245,6 +250,10 @@ so is the other, unless `a = 0`, and both take the junk value `p`. -/
   rw [maximalGeodesic_eq_maximalGeodesic_leviCivitaConnection,
     maximalGeodesic_eq_maximalGeodesic_leviCivitaConnection]
   exact (leviCivitaConnection I M).maximalGeodesic_smul p v a t
+
+section Restart
+
+omit [I.Boundaryless]
 
 /-- At every parameter of its maximal interval, the maximal integral curve of the geodesic spray
 through `(p, v)` is the velocity lift of the maximal geodesic. -/
@@ -288,6 +297,8 @@ velocity it has there, translates the maximal interval by `-t`. -/
     geodesicInterval_eq_geodesicInterval_leviCivitaConnection p v,
     maximalGeodesic_eq_maximalGeodesic_leviCivitaConnection p v]
   exact (leviCivitaConnection I M).mem_geodesicInterval_maximalGeodesic_iff ht
+
+end Restart
 
 /-- The unrestricted covariant acceleration of a maximal geodesic vanishes at every point of its
 maximal interval. -/

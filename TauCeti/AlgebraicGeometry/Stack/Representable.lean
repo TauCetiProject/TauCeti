@@ -110,9 +110,7 @@ lemma isRepresentableBySpace_iff_exists_ofPresheaf (P : SchPseudofunctor.{u}) :
 lemma isRepresentableBySpace_ofSheaf (F : Sheaf Scheme.fppfTopology.{u} (Type u))
     (hF : Spaces.IsAlgebraicSpace F.obj) :
     IsRepresentableBySpace (StackInGroupoids.ofSheaf F).toSchPseudofunctor :=
-  ⟨F, 𝟙 _, hF, fun _ ↦ by
-    rw [Pseudofunctor.StrongTrans.categoryStruct_id_app, Cat.Hom.id_toFunctor]
-    infer_instance⟩
+  ⟨F, 𝟙 _, hF, fun _ ↦ inferInstance⟩
 
 /-- The discrete pseudofunctor of a presheaf on schemes is representable by an algebraic space
 exactly when the presheaf is an algebraic space: a strong transformation between discrete
@@ -202,9 +200,6 @@ lemma of_isEquivalence {X Y : SchPseudofunctor.{u}} (f : X ⟶ Y)
 
 /-- The identity of a pseudofunctor on schemes is representable by algebraic spaces. -/
 lemma id (X : SchPseudofunctor.{u}) : IsRepresentableBySpaces (𝟙 X) :=
-  have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : ((𝟙 X : X ⟶ X).app S).toFunctor.IsEquivalence := by
-    rw [Pseudofunctor.StrongTrans.categoryStruct_id_app, Cat.Hom.id_toFunctor]
-    infer_instance
   of_isEquivalence _
 
 /-- Representability by algebraic spaces is stable under base change: if `f : X ⟶ Y` is

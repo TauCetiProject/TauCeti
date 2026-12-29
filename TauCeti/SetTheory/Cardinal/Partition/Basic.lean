@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Order.Hom.PowersetCard
 public import Mathlib.SetTheory.Cardinal.Order
-import Mathlib.SetTheory.Cardinal.Arithmetic
+import Mathlib.Order.Fin.Tuple
 import TauCeti.Order.Hom.Basic
+import TauCeti.SetTheory.Cardinal.Arithmetic
 
 /-!
 # Homogeneous sets and the partition relation
@@ -40,6 +41,10 @@ whereas their formulation asks for a homogeneous set of a named colour.
   order isomorphism.
 * `TauCeti.isHomogeneousOn_comp_ofFinEmbEquiv_iff`: homogeneity in a linear order is homogeneity
   for the induced colouring of `n`-element subsets.
+* `TauCeti.isHomogeneousOn_comp_map_equiv_iff`: homogeneous sets of a colouring transported along a
+  bijection of linear orders.
+* `TauCeti.isHomogeneousOn_one_iff`, `TauCeti.isHomogeneousOn_two_iff`: homogeneity for colourings
+  of points and of increasing pairs.
 * `Cardinal.PartitionRel.mono`: the relation is monotone in the source and antitone in the target
   and in the number of colours.
 * `Cardinal.partitionRel_zero`: for `n = 0` the relation holds as soon as `lam ≤ κ`.
@@ -114,12 +119,15 @@ theorem IsHomogeneousOn.isEndHomogeneousOn {c : (Fin (n + 2) ↪o I) → C} {H :
 theorem isHomogeneousOn_zero (c : (Fin 0 ↪o I) → C) (H : Set I) : IsHomogeneousOn c H :=
   fun _ _ _ _ ↦ congrArg c <| RelEmbedding.ext fun k ↦ k.elim0
 
+/-- A set with at most one point is homogeneous for every colouring. -/
+theorem _root_.Set.Subsingleton.isHomogeneousOn {H : Set I} (hH : H.Subsingleton)
+    (c : (Fin n ↪o I) → C) : IsHomogeneousOn c H :=
+  fun _ _ hs ht ↦ congrArg c <| RelEmbedding.ext fun k ↦ hH (hs k) (ht k)
+
 /-- The empty set is homogeneous for every colouring. -/
 @[simp]
-theorem isHomogeneousOn_empty (c : (Fin n ↪o I) → C) : IsHomogeneousOn c ∅ := by
-  cases n with
-  | zero => exact isHomogeneousOn_zero c ∅
-  | succ n => exact fun s _ hs _ ↦ (hs 0).elim
+theorem isHomogeneousOn_empty (c : (Fin n ↪o I) → C) : IsHomogeneousOn c ∅ :=
+  subsingleton_empty.isHomogeneousOn c
 
 /-- The empty set is end-homogeneous for every colouring. -/
 @[simp]
@@ -159,6 +167,19 @@ theorem isHomogeneousOn_one_iff {f : I → C} {H : Set I} :
   exact h (.ofStrictMono _ (Subsingleton.strictMono _))
     (.ofStrictMono _ (Subsingleton.strictMono _)) (fun _ ↦ hx) (fun _ ↦ hy)
 
+/-- For `n = 2`, a set is homogeneous for the colouring of increasing pairs by `f` exactly when `f`
+takes the same value at all pairs `x < y` from it. -/
+theorem isHomogeneousOn_two_iff {f : I → I → C} {H : Set I} :
+    IsHomogeneousOn (fun s : Fin 2 ↪o I ↦ f (s 0) (s 1)) H ↔
+      ∀ x ∈ H, ∀ y ∈ H, x < y → ∀ x' ∈ H, ∀ y' ∈ H, x' < y' → f x y = f x' y' := by
+  refine ⟨fun h x hx y hy hxy x' hx' y' hy' hxy' ↦ ?_, fun h s t hs ht ↦
+    h _ (hs 0) _ (hs 1) (s.strictMono Fin.zero_lt_one) _ (ht 0) _ (ht 1)
+      (t.strictMono Fin.zero_lt_one)⟩
+  have hmono {a b : I} (hab : a < b) : StrictMono ![a, b] :=
+    strictMono_vecEmpty.vecCons (by simpa using hab)
+  simpa using h (.ofStrictMono _ (hmono hxy)) (.ofStrictMono _ (hmono hxy'))
+    (Fin.forall_fin_two.2 ⟨hx, hy⟩) (Fin.forall_fin_two.2 ⟨hx', hy'⟩)
+
 /-- **Restriction of a colouring along an order embedding.** The homogeneous sets of the
 colouring `s ↦ c (s.trans e)` of increasing tuples of `K` are exactly the sets whose image under
 `e` is homogeneous for `c`. -/
@@ -179,7 +200,7 @@ end Preorder
 
 section LinearOrder
 
-variable [LinearOrder I]
+variable [LinearOrder I] [LinearOrder K]
 
 /-- **Homogeneity for colourings of `n`-element subsets.** In a linear order, a set `H` is
 homogeneous for the colouring of increasing `n`-tuples induced by a colouring `d` of the
@@ -194,6 +215,29 @@ theorem isHomogeneousOn_comp_ofFinEmbEquiv_iff {d : powersetCard I n → C} {H :
   refine ⟨fun h s t hs ht ↦ ?_, fun h s t hs ht ↦ ?_⟩
   · simpa using h _ _ ((key s).1 hs) ((key t).1 ht)
   · simpa using h _ _ ((key _).2 (by simpa using hs)) ((key _).2 (by simpa using ht))
+
+/-- **Transport of a colouring along a bijection.** A bijection `g : I ≃ K` of linear orders, which
+need not be monotone, carries increasing `n`-tuples of `I` to increasing `n`-tuples of `K` by way of
+`n`-element subsets. The homogeneous sets of the colouring of `I` induced by a colouring `c` of `K`
+are exactly the sets whose image under `g` is homogeneous for `c`. -/
+theorem isHomogeneousOn_comp_map_equiv_iff (g : I ≃ K) {c : (Fin n ↪o K) → C} {H : Set I} :
+    IsHomogeneousOn (c ∘ powersetCard.ofFinEmbEquiv.symm ∘ powersetCard.map n g.toEmbedding ∘
+      powersetCard.ofFinEmbEquiv) H ↔ IsHomogeneousOn c (g '' H) := by
+  have hc : c = (c ∘ powersetCard.ofFinEmbEquiv.symm) ∘ powersetCard.ofFinEmbEquiv := by
+    simp [Function.comp_assoc]
+  conv_rhs => rw [hc, isHomogeneousOn_comp_ofFinEmbEquiv_iff]
+  rw [← Function.comp_assoc, ← Function.comp_assoc, isHomogeneousOn_comp_ofFinEmbEquiv_iff]
+  have hmap (s : powersetCard K n) :
+      powersetCard.map n g.toEmbedding (powersetCard.map n g.symm.toEmbedding s) = s :=
+    Subtype.ext <| by simp [Finset.map_map]
+  refine ⟨fun h s t hs ht ↦ ?_, fun h s t hs ht ↦ h _ _ ?_ ?_⟩
+  · rw [← hmap s, ← hmap t]
+    refine h _ _ ?_ ?_ <;>
+      rwa [powersetCard.coe_map, Equiv.coe_toEmbedding, ← g.symm_image_image H, image_subset_iff,
+        Equiv.preimage_image]
+  all_goals
+    rw [powersetCard.coe_map, Equiv.coe_toEmbedding]
+    exact image_mono ‹_›
 
 end LinearOrder
 
@@ -244,15 +288,12 @@ may live in any universe. -/
 theorem PartitionRel.exists_subset_isHomogeneousOn {I : Type u} [LinearOrder I] {D : Type v}
     (h : PartitionRel κ lam n μ) {H : Set I} (hH : κ ≤ #H) (hD : lift.{u} #D ≤ lift.{v} μ)
     (c : (Fin n ↪o I) → D) : ∃ H' ⊆ H, lam ≤ #H' ∧ IsHomogeneousOn c H' := by
-  -- Colour the increasing tuples of `H` by the fibres of `c`, a colour type in `Type u`.
-  set c' : (Fin n ↪o H) → D := fun s ↦ c (s.trans (OrderEmbedding.subtype _))
-  have hQ : #(Quotient (Setoid.ker c')) ≤ μ :=
-    lift_le.1 <| (lift_mk_le_lift_mk_of_injective (Setoid.kerLift_injective c')).trans hD
-  obtain ⟨G, hG, hc⟩ := (h.mono hH le_rfl le_rfl) H _ rfl hQ (Quotient.mk (Setoid.ker c'))
-  have hG' : IsHomogeneousOn c' G := fun s t hs ht ↦ by
-    simpa using congrArg (Setoid.kerLift c') (hc s t hs ht)
+  -- Colour the increasing tuples of `H` with colours in `Type u`.
+  obtain ⟨D', q, -, hD', hq⟩ := exists_surjective_lift_mk_le_and_apply_eq_iff_apply_eq
+    fun s : Fin n ↪o H ↦ c (s.trans (OrderEmbedding.subtype _))
+  obtain ⟨G, hG, hc⟩ := (h.mono hH le_rfl le_rfl) H D' rfl (lift_le.1 (hD'.trans hD)) q
   exact ⟨(↑) '' G, Subtype.coe_image_subset H G, by rwa [mk_image_eq Subtype.val_injective],
-    (isHomogeneousOn_comp_trans_iff _).1 hG'⟩
+    (isHomogeneousOn_comp_trans_iff _).1 fun s t hs ht ↦ (hq s t).1 (hc s t hs ht)⟩
 
 /-- **The order-free form of the partition relation.** `κ → (lam)ⁿ_μ` holds exactly when every
 colouring of the `n`-element subsets of a type of cardinality `κ` by a type of cardinality at most
@@ -271,38 +312,16 @@ theorem partitionRel_iff_powersetCard :
     refine ⟨H, hH, ?_⟩
     simpa [Function.comp_assoc] using isHomogeneousOn_comp_ofFinEmbEquiv_iff.2 hc
 
-/-- A colouring of the `n`-element subsets of `Y` and a bijection `g : X ≃ Y` give a colouring
-of the `n`-element subsets of `X`; a set all of whose `n`-element subsets get the same colour for
-it is carried by `g` to such a set for the original colouring. -/
-private theorem homogeneous_image_of_map_equiv {X Y D : Type*} (g : X ≃ Y)
-    {c : powersetCard Y n → D} {H : Set X}
-    (hH : ∀ s t : powersetCard X n, (s : Set X) ⊆ H → (t : Set X) ⊆ H →
-      c (powersetCard.map n g.toEmbedding s) = c (powersetCard.map n g.toEmbedding t)) :
-    ∀ s t : powersetCard Y n, (s : Set Y) ⊆ g '' H → (t : Set Y) ⊆ g '' H → c s = c t := by
-  have hmap (s : powersetCard Y n) :
-      powersetCard.map n g.toEmbedding (powersetCard.map n g.symm.toEmbedding s) = s :=
-    Subtype.ext <| by simp [Finset.map_map]
-  have hsub (s : powersetCard Y n) (hs : (s : Set Y) ⊆ g '' H) :
-      ((powersetCard.map n g.symm.toEmbedding s : powersetCard X n) : Set X) ⊆ H := by
-    rw [powersetCard.coe_map, Equiv.coe_toEmbedding, ← g.symm_image_image H]
-    exact image_mono hs
-  intro s t hs ht
-  rw [← hmap s, ← hmap t]
-  exact hH _ _ (hsub s hs) (hsub t ht)
-
 /-- **The partition relation does not depend on the linear order.** To verify `κ → (lam)ⁿ_μ` it
 suffices to do so on a single linear order `J` of cardinality `κ`, for instance a well-order. -/
 theorem partitionRel_iff_of_mk_eq (J : Type u) [LinearOrder J] (hJ : #J = κ) :
     PartitionRel κ lam n μ ↔
       ∀ (D : Type u), #D ≤ μ → ∀ c : (Fin n ↪o J) → D,
         ∃ H : Set J, lam ≤ #H ∧ IsHomogeneousOn c H := by
-  refine ⟨fun h D hD c ↦ h J D hJ hD c, fun h ↦ partitionRel_iff_powersetCard.2 ?_⟩
-  intro X D hX hD c
+  refine ⟨fun h D hD c ↦ h J D hJ hD c, fun h X _ D hX hD c ↦ ?_⟩
   obtain ⟨g⟩ := Cardinal.eq.1 (hJ.trans hX.symm)
-  obtain ⟨H, hH, hc⟩ :=
-    h D hD (c ∘ powersetCard.map n g.toEmbedding ∘ powersetCard.ofFinEmbEquiv)
-  refine ⟨g '' H, by rwa [mk_image_eq g.injective], homogeneous_image_of_map_equiv g ?_⟩
-  exact isHomogeneousOn_comp_ofFinEmbEquiv_iff.1 hc
+  obtain ⟨H, hH, hc⟩ := h D hD _
+  exact ⟨g '' H, by rwa [mk_image_eq g.injective], (isHomogeneousOn_comp_map_equiv_iff g).1 hc⟩
 
 /-- **The partition relation for `n = 1`.** `κ → (lam)¹_μ` holds exactly when every map from a
 type of cardinality `κ` to a type of cardinality at most `μ` is constant on some set of

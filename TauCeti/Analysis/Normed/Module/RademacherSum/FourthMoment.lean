@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Module.RademacherSum.Basic
 public import TauCeti.Analysis.Normed.Module.RademacherSum.OptimalConstant.Basic
 import TauCeti.Analysis.Normed.Module.RademacherSum.Hypercontractive
 import TauCeti.Analysis.Fourier.BooleanCube.PowerEnergy
+import TauCeti.Analysis.Fourier.BooleanCube.Laplacian
 import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
@@ -25,8 +26,8 @@ one fixed real seminormed space with nontrivial topology, has fourth power at le
 three. The matching upper bound holds in every real seminormed space, so the fourth power
 of the optimal universal fourth-to-second multiplier is exactly three.
 
-For the upper bound, the norm of the degree-one Walsh sum is even. Summing its
-coordinate flips and applying the triangle inequality bounds its cube Laplacian by itself.
+For the upper bound, the norm of the degree-one Walsh sum is even. A norming real
+functional bounds its cube Laplacian by itself.
 The square-energy estimate `TauCeti.expect_pow_four_le_three_mul_sq_expect_sq` then
 supplies the sharp comparison. No completeness or separation assumption is required.
 
@@ -138,41 +139,13 @@ variable {ι E : Type*} [Fintype ι] [DecidableEq ι]
 private theorem expect_norm_sum_walsh_pow_four_le (v : ι → E) :
     (𝔼 x, ‖∑ i, walsh {i} x • v i‖ ^ 4) ≤
       3 * (𝔼 x, ‖∑ i, walsh {i} x • v i‖ ^ 2) ^ 2 := by
-  let S : (ι → ZMod 2) → E := fun x ↦ ∑ i, walsh {i} x • v i
-  have hflip (x : ι → ZMod 2) (i : ι) :
-      S (x + Pi.single i 1) = S x - (2 : ℝ) • (walsh {i} x • v i) := by
-    calc
-      _ = ∑ j, (walsh {j} x • v j -
-          if j = i then (2 : ℝ) • (walsh {j} x • v j) else 0) := by
-        apply sum_congr rfl
-        intro j _
-        simp only [walsh_add, walsh_single_one, mem_singleton]
-        by_cases h : j = i
-        · subst j; simp [two_smul]
-        · simp [h, Ne.symm h]
-      _ = _ := by rw [sum_sub_distrib]; simp [S]
-  have hunit (i : ι) : walsh {i} (1 : ι → ZMod 2) = -1 := by
-    simp [walsh_singleton, ZMod.val_one]
-  have heven (x : ι → ZMod 2) : ‖S (x + 1)‖ ^ 2 = ‖S x‖ ^ 2 := by
-    simp only [S, walsh_add, hunit, mul_neg, mul_one, neg_smul, sum_neg_distrib, norm_neg]
-  apply expect_pow_four_le_three_mul_sq_expect_sq (fun x ↦ norm_nonneg (S x))
+  apply expect_pow_four_le_three_mul_sq_expect_sq (fun x ↦ norm_nonneg _)
   · intro i
-    have h := walshCoeff_add_right (fun x ↦ ‖S x‖ ^ 2) 1 {i}
-    simp only [heven, hunit, neg_smul, one_smul] at h
-    linarith
-  · intro x
-    have hsum : ∑ i, S (x + Pi.single i 1) = ((Fintype.card ι : ℝ) - 2) • S x := by
-      simp_rw [hflip]
-      rw [sum_sub_distrib, sum_const, ← smul_sum]
-      simp [S, sub_smul, Nat.cast_smul_eq_nsmul]
-    have hn := norm_sum_le univ (fun i ↦ S (x + Pi.single i 1))
-    rw [hsum, norm_smul, Real.norm_eq_abs] at hn
-    have habs : ((Fintype.card ι : ℝ) - 2) * ‖S x‖ ≤
-        |(Fintype.card ι : ℝ) - 2| * ‖S x‖ :=
-      mul_le_mul_of_nonneg_right (le_abs_self _) (norm_nonneg _)
-    rw [← sum_div, sum_sub_distrib, sum_const, nsmul_eq_mul]
-    simp only [card_univ]
-    nlinarith [habs.trans hn]
+    apply walshCoeff_eq_zero_of_add_one_eq_of_odd
+    · intro x
+      rw [norm_sum_walsh_singleton_add_one_smul]
+    · simp
+  · exact sum_norm_sub_add_single_div_two_le_norm_sum_walsh_singleton_smul v
 
 /-- **Sharp fourth-to-second sign comparison**, in fourth powers. This holds for finite
 families in arbitrary real seminormed spaces, including empty families and zero seminorms. -/
