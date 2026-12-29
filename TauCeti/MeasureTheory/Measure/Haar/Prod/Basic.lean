@@ -23,10 +23,11 @@ Invariance under inversion or negation passes to arbitrary product measures. The
 `TauCeti.isInvInvariant_volume_prod` and `TauCeti.isNegInvariant_volume_prod` specialize this
 to the canonical measure.
 
-Negating one coordinate preserves a product measure as soon as the negated factor is negation
-invariant (`TauCeti.measurePreserving_prodMap_id_neg`), and so does the quarter turn
-`(x, y) ↦ (-y, x)`, which exchanges the two factors
-(`TauCeti.measurePreserving_prodMap_neg_id_comp_swap`).
+Inverting one coordinate preserves a product measure as soon as the inverted factor is inversion
+invariant (`TauCeti.measurePreserving_prodMap_id_inv`), and so does `(x, y) ↦ (y⁻¹, x)`, which
+exchanges the two factors (`TauCeti.measurePreserving_prodMap_inv_id_comp_swap`). The additive
+versions are `TauCeti.measurePreserving_prodMap_id_neg` and, for the quarter turn
+`(x, y) ↦ (-y, x)`, `TauCeti.measurePreserving_prodMap_neg_id_comp_swap`.
 -/
 
 public section
@@ -72,24 +73,29 @@ instance isInvInvariant_volume_prod {G H : Type*} [Inv G] [MeasureSpace G] [Meas
   rw [volume_eq_prod]
   infer_instance
 
-section Neg
+section Inv
 
 variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
-  [Neg β] [MeasurableNeg β] [ν.IsNegInvariant]
+  [Inv β] [MeasurableInv β] [ν.IsInvInvariant]
 
-/-- Negating the second coordinate, `(x, y) ↦ (x, -y)`, preserves `μ.prod ν` when `ν` is
-negation invariant. No finiteness assumption is needed. -/
-theorem measurePreserving_prodMap_id_neg :
-    MeasurePreserving (Prod.map id Neg.neg : α × β → α × β) (μ.prod ν) (μ.prod ν) :=
-  (MeasurePreserving.id μ).prodMap_of_sfinite_imp (measurePreserving_neg ν) id
+/-- Inverting the second coordinate, `(x, y) ↦ (x, y⁻¹)`, preserves `μ.prod ν` when `ν` is
+inversion invariant. No finiteness assumption is needed. -/
+@[to_additive measurePreserving_prodMap_id_neg /-- Negating the second coordinate,
+`(x, y) ↦ (x, -y)`, preserves `μ.prod ν` when `ν` is negation invariant. No finiteness assumption
+is needed. -/]
+theorem measurePreserving_prodMap_id_inv :
+    MeasurePreserving (Prod.map id Inv.inv : α × β → α × β) (μ.prod ν) (μ.prod ν) :=
+  (MeasurePreserving.id μ).prodMap_of_sfinite_imp (measurePreserving_inv ν) id
 
-/-- The quarter turn `(x, y) ↦ (-y, x)` sends `μ.prod ν` to `ν.prod μ` when `ν` is negation
-invariant and both measures are s-finite. -/
-theorem measurePreserving_prodMap_neg_id_comp_swap [SFinite μ] [SFinite ν] :
-    MeasurePreserving (Prod.map Neg.neg id ∘ Prod.swap : α × β → β × α) (μ.prod ν) (ν.prod μ) :=
-  ((measurePreserving_neg ν).prod (MeasurePreserving.id μ)).comp measurePreserving_swap
+/-- The map `(x, y) ↦ (y⁻¹, x)` sends `μ.prod ν` to `ν.prod μ` when `ν` is inversion invariant
+and both measures are s-finite. -/
+@[to_additive measurePreserving_prodMap_neg_id_comp_swap /-- The quarter turn `(x, y) ↦ (-y, x)`
+sends `μ.prod ν` to `ν.prod μ` when `ν` is negation invariant and both measures are s-finite. -/]
+theorem measurePreserving_prodMap_inv_id_comp_swap [SFinite μ] [SFinite ν] :
+    MeasurePreserving (Prod.map Inv.inv id ∘ Prod.swap : α × β → β × α) (μ.prod ν) (ν.prod μ) :=
+  ((measurePreserving_inv ν).prod (MeasurePreserving.id μ)).comp measurePreserving_swap
 
-end Neg
+end Inv
 
 end TauCeti
 
