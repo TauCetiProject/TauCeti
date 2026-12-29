@@ -26,8 +26,8 @@ universe u w
 
 variable {R : Type u} [Ring R] [IsArtinianRing R] {I : Type w} (D : LabelledCovers.{u, u} R I)
 
-/-- The simple-class basis of the given labelling, obtained from
-`TauCeti.simpleClassBasis` by completeness and distinctness. -/
+/-- The basis of the Grothendieck group of finitely generated left `R`-modules whose
+vector at `i` is the class of the simple module `D.L i`. -/
 noncomputable def simpleClassBasis :
     Module.Basis I ℤ (ExactK0 (finiteModulesExactStructure R)) := by
   refine TauCeti.simpleClassBasis (fun i ↦ FGModuleCat.of R (D.L i)) ?_ ?_
@@ -44,7 +44,8 @@ theorem simpleClassBasis_apply (i : I) :
   rw [simpleClassBasis]
   exact TauCeti.simpleClassBasis_apply _ _ _ i
 
-/-- The coordinate at `i` counts the composition factors isomorphic to `D.L i`. -/
+/-- The coordinate of `x` at `i` is the Jordan–Hölder coordinate for `D.L i`.
+On the class of a module, this is the multiplicity of `D.L i` as a composition factor. -/
 @[simp]
 theorem simpleClassBasis_repr_apply (x : ExactK0 (finiteModulesExactStructure R)) (i : I) :
     D.simpleClassBasis.repr x i = jordanHolderCoordinate R (D.L i) x := by

@@ -127,7 +127,8 @@ theorem HasDivisionStandardEnds.standardClassBasis_repr_eq_card [DecidableEq I]
     (Θ := fun j ↦ FGModuleCat.of R (standardQuotient D.P j)) (X := FGModuleCat.of R M)
     (finiteModulesExactStructure_eq_abelian R) h.standardClassBasis_apply hl i
 
-/-- The standard coordinates of a finite module are its standard flag multiplicities. -/
+/-- For a finitely generated module with a standard flag, the standard coordinate at `i`
+is the multiplicity of the label `i` in the flag. -/
 theorem HasDivisionStandardEnds.standardClassBasis_repr_of_hasFiniteFlag
     {M : ModuleCat.{u} R} [Module.Finite R M]
     (hM : (ExactStructure.abelian _).hasFiniteFlag

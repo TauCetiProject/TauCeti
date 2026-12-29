@@ -79,9 +79,9 @@ theorem _root_.Module.Basis.repr_of_hasFiniteFlag (b : Module.Basis ι ℤ (Exac
   have diag : a.obj (Θ i) = 1 := by simp only [a, ← hb, b.repr_self, Finsupp.single_eq_same]
   exact (hX.obj_eq_nsmul_multiplicities a i off).trans (by rw [diag, nsmul_eq_mul, mul_one])
 
-/-- Coordinates in a full abelian subcategory can be read from a flag in the ambient
-category. Each piece lifts with its original label, so no independence assumption on
-the images of the basis vectors in the ambient Grothendieck group is needed. -/
+/-- If the basis vectors are the classes of `Θ i`, the coordinate of the class of `X` at
+`i` counts the pieces labelled `i` in any labelled flag of `X.obj` in the ambient category.
+The images of the basis vectors in the ambient Grothendieck group need not be independent. -/
 theorem _root_.Module.Basis.repr_eq_card_of_isLabeling_ι [DecidableEq ι]
     {A : Type*} [Category* A] [Abelian A] {Q : ObjectProperty A}
     [Q.IsClosedUnderKernels] [Q.IsClosedUnderCokernels] [Q.IsClosedUnderFiniteProducts]
