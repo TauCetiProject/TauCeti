@@ -8,8 +8,6 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
-import TauCeti.Algebra.Group.Action.Pow
-import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.RingTheory.Robba.Basic
 
 /-!
@@ -57,9 +55,7 @@ local notation "Wᵇ" => boundedSubalgebra (π := π) (f := f)
 local notation "B" => IntervalRing hpow hπ hc hr hs
 local notation "τ" => MonoidHom.comp (RingHom.toMonoidHom (algebraMap Wᵇ B))
   (boundedTeichmuller _ _ hπ)
-local notation "u" =>
-  IsUnit.unit (Huber.IsPseudoUniformizer.isUnit
-    (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs))
+local notation "u" => intervalRingUniformizer hpow hπ hc hr hs
 
 variable (x : ℤ → A)
 
@@ -82,45 +78,37 @@ theorem _root_.IsPowMul.summable_zpow_mul_teichmuller_intervalRing
     · intro j
       rw [Subsingleton.elim j 0]
       exact ht
-  have hscale (y : B) : ‖u • y‖ = Units.mk0 c hc.1.ne' • ‖y‖ := by
-    rw [Units.smul_def, Units.smul_def, smul_eq_mul, smul_eq_mul, IsUnit.unit_spec]
-    exact norm_algebraMap_self_mul_intervalRing hpow hπ hc hr hs y
   apply NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
   rw [tendsto_zero_iff_norm_tendsto_zero]
   refine (TauCeti.laurentConvergesAt_iff.mp
     (TauCeti.mem_annularCoeff.mp ha c hc.1 hc.1 hc.2)).congr' (Eventually.of_forall ?_)
   intro i
-  have h := TauCeti.apply_zpow_smul (f := fun y : B ↦ ‖y‖) (a := u)
-    (b := Units.mk0 c hc.1.ne') hscale i (τ (x i))
-  rw [Units.smul_def, Units.smul_def, smul_eq_mul, smul_eq_mul, Units.val_zpow_eq_zpow_val] at h
-  exact (mul_comm _ _).trans h.symm
+  exact (mul_comm _ _).trans (norm_intervalRingUniformizer_zpow_mul hpow hπ hc hr hs i _).symm
 
 local notation "hr'" => (mul_pos (Nat.cast_pos.mpr Nat.card_pos) hr : 0 < (q : ℝ) * r)
 local notation "hs'" => (mul_pos (Nat.cast_pos.mpr Nat.card_pos) hs : 0 < (q : ℝ) * s)
 local notation "B'" => IntervalRing hpow hπ hc hr' hs'
-local notation "u'" =>
-  IsUnit.unit (Huber.IsPseudoUniformizer.isUnit
-    (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr' hs'))
+local notation "u'" => intervalRingUniformizer hpow hπ hc hr' hs'
 local notation "τ'" => MonoidHom.comp (RingHom.toMonoidHom (algebraMap Wᵇ B'))
   (boundedTeichmuller _ _ hπ)
 
 /-- The Frobenius on the rescaled interval sends the Teichmüller series to `π` times the
-series on the original interval. -/
+series on the original interval. The series converge if `f (x 0) < 1`
+(`IsPowMul.summable_zpow_mul_teichmuller_intervalRing`). -/
 theorem _root_.IsPowMul.intervalRingFrobenius_tsum_zpow_mul_teichmuller
-    (hx : ∀ i, x (i + 1) ^ q = x i) (hx₀ : f (x 0) < 1) :
+    (hx : ∀ i, x (i + 1) ^ q = x i) :
     intervalRingFrobenius hpow hπ hc hr hs (∑' i : ℤ, ((u' ^ i : B'ˣ) : B') * τ' (x i)) =
       algebraMap O B π * ∑' i : ℤ, ((u ^ i : Bˣ) : B) * τ (x i) := by
-  let g := intervalRingFrobenius hpow hπ hc hr hs
-  have h := hpow.summable_zpow_mul_teichmuller_intervalRing hπ hc hr hs x hx hx₀
-  rw [(hpow.summable_zpow_mul_teichmuller_intervalRing hπ hc hr' hs' x hx hx₀).map_tsum g
-    continuous_intervalRingFrobenius, ← h.tsum_mul_left]
+  -- The Frobenius is a homeomorphism and `π` is a unit, so both commute with infinite sums.
+  rw [Function.LeftInverse.map_tsum _ continuous_intervalRingFrobenius
+    continuous_intervalRingFrobeniusEquiv_symm
+    intervalRingFrobeniusEquiv_symm_intervalRingFrobenius, ← coe_intervalRingUniformizer,
+    ← smul_eq_mul (u : B), ← Units.smul_def, ← tsum_const_smul']
   refine (Equiv.addRight (1 : ℤ)).tsum_eq _ |>.symm.trans ?_
   refine tsum_congr fun i ↦ ?_
-  rw [Equiv.coe_addRight, map_mul,
-    Units.map_val_zpow (g := g) («u» := u') (v := u) (g.commutes π)]
+  rw [Equiv.coe_addRight, map_mul, map_intervalRingUniformizer_zpow]
   simp only [MonoidHom.comp_apply, RingHom.coe_toMonoidHom]
-  rw [intervalRingFrobenius_algebraMap, boundedFrobenius_boundedTeichmuller, hx]
-  rw [zpow_add, zpow_one, Units.val_mul, IsUnit.unit_spec]
-  rw [mul_comm _ (algebraMap O B π), mul_assoc]
+  rw [intervalRingFrobenius_algebraMap, boundedFrobenius_boundedTeichmuller, hx, zpow_add_one,
+    mul_comm (u ^ i) u, Units.val_mul, mul_assoc, Units.smul_def, smul_eq_mul]
 
 end TauCeti.RamifiedWittVector
