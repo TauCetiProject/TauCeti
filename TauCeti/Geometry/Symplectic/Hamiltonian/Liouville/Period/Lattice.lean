@@ -16,7 +16,9 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.LiouvilleArnold.Torus
 
 Let `σ` be a symplectic form on `M` with boundaryless model `I` and let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
-onto a Hausdorff manifold `B` of dimension `n`. This file constructs the action of the cotangent
+onto a manifold `B` of dimension `n`. Since `π` is proper and surjective, Hausdorffness of `M`
+implies Hausdorffness of `B` (`IsLagrangianTorusFibration.t2Space_base`).
+This file constructs the action of the cotangent
 space `T*_b B` on the fibre `π⁻¹(b)` and its stabilizer, the **period lattice** `Λ_b ⊆ T*_b B`.
 
 Covectors at `b` are the elements of `F →L[ℝ] ℝ`, the dual of the model space `F = T_b B`. A
@@ -210,15 +212,17 @@ private theorem two_mul_card_eq [FiniteDimensional ℝ E] (h : hσ.IsLagrangianT
 
 section Coordinates
 
-variable [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space B]
+variable [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space M]
   (h : hσ.IsLagrangianTorusFibration J π) (b : B)
 
 /-- The coordinates around the fibre over `b` chosen by `exists_coordinates`. -/
 private def coord : B → Fin (finrank ℝ F) → ℝ :=
+  have := h.t2Space_base
   (h.exists_coordinates b).choose
 
 /-- The differential at `b` of the coordinates `coord`. -/
 private def coordEquiv : F ≃L[ℝ] (Fin (finrank ℝ F) → ℝ) :=
+  have := h.t2Space_base
   (h.exists_coordinates b).choose_spec.choose
 
 private theorem coord_spec :
@@ -228,6 +232,7 @@ private theorem coord_spec :
       (∀ y ∈ π ⁻¹' {b}, IsRegularPoint I 𝓘(ℝ, Fin (finrank ℝ F) → ℝ) (h.coord b ∘ π) y) ∧
       ∀ x ∈ π ⁻¹' {b},
         connectedComponentIn ((h.coord b ∘ π) ⁻¹' {h.coord b (π x)}) x = π ⁻¹' {b} :=
+  have := h.t2Space_base
   (h.exists_coordinates b).choose_spec.choose_spec
 
 /-- The fibre over `b` is the connected component of each of its points in its level of the
@@ -277,7 +282,7 @@ private theorem mvfderiv_dualCoord_dotProduct_coord (α : F →L[ℝ] ℝ) :
     (h.coord_spec b).2.1]
   exact (φ.comp_apply _ w).symm.trans (DFunLike.congr_fun h2 w)
 
-variable [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M]
+variable [FiniteDimensional ℝ E] [BoundarylessManifold I M]
 
 private theorem isCompleteVectorField_coord_comp (i : Fin (finrank ℝ F)) :
     IsCompleteVectorField (σ.hamiltonianVectorField ((h.coord b ∘ π) · i)) :=
@@ -288,7 +293,7 @@ end Coordinates
 section FiberAction
 
 variable [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless]
-  [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space B]
+  [FiniteDimensional ℝ F] [IsManifold J ∞ B]
   (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed) (b : B)
 
 /-- The stabilizer of `x` for the Hamiltonian flow action of the coordinates `coord ∘ π`. -/
@@ -485,11 +490,12 @@ theorem mem_periodLattice {α : F →L[ℝ] ℝ} :
   letI := h.fiberAddAction hσc b
   AddSubgroup.mem_iInf.trans (forall_congr' fun _ ↦ AddAction.mem_stabilizer_iff)
 
-/-- Each covector `α i b` of a generating family is a period. -/
+/-- If the covectors of a family of one-forms generate the period lattice at `b`, each covector
+at `b` is a period. No generation condition is needed away from `b`. -/
 theorem degreeOneEquiv_mem_periodLattice {ι : Type*} {α : ι → SmoothForm J B ℝ 1}
-    (hΛ : ∀ b, h.periodLattice hσc b =
+    {b : B} (hΛ : h.periodLattice hσc b =
       AddSubgroup.closure (range fun i ↦ (SmoothForm.degreeOneEquiv (α i) b : F →L[ℝ] ℝ)))
-    (i : ι) (b : B) :
+    (i : ι) :
     (SmoothForm.degreeOneEquiv (α i) b : F →L[ℝ] ℝ) ∈ h.periodLattice hσc b := by
   rw [hΛ]
   exact AddSubgroup.subset_closure ⟨i, rfl⟩

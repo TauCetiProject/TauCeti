@@ -117,7 +117,7 @@ variable {E H M H' : Type*} {F : Type v} {B : Type u}
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
-  [T2Space M] [I.Boundaryless] [T2Space B]
+  [T2Space M] [I.Boundaryless]
   (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
 
 /-! ### The difference of two points of a fibre -/
@@ -257,7 +257,7 @@ section Local
 
 variable {V : Opens B} {s : B → M}
 
-omit [FiniteDimensional ℝ F] [T2Space B] in
+omit [FiniteDimensional ℝ F] in
 /-- The zero form on `V` has at `y ∈ V` the value at `y` of the zero form on `B`: it is
 the restriction of the zero form to `V`. -/
 private theorem val_zero_opens {k : ℕ} (y : V) :
@@ -266,7 +266,7 @@ private theorem val_zero_opens {k : ℕ} (y : V) :
     SmoothForm.coe_mpullback_subtype_val_apply]
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space M]
-  [I.Boundaryless] [T2Space B] in
+  [I.Boundaryless] in
 /-- The restricted section pulls the restriction of `σ` back as `s` pulls back `σ`. -/
 private theorem eval₂_mfderiv_restrictSection (hs : ∀ b ∈ V, π (s b) = b) (b : V)
     (v w : TangentSpace J b) :
@@ -282,7 +282,7 @@ private theorem eval₂_mfderiv_restrictSection (hs : ∀ b ∈ V, π (s b) = b)
     Manifold.mfderiv_apply_of_subtype_val_comp_eq hcomp, coe_restrictSection]
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [T2Space M]
-  [I.Boundaryless] [T2Space B] in
+  [I.Boundaryless] in
 /-- If `s` pulls `σ` back to zero on `V`, the restricted section pulls the restriction of `σ` back
 to zero. -/
 private theorem mpullback_restrictSection_apply_eq_zero (hsm : ContMDiffOn J I ∞ s V)
@@ -297,7 +297,7 @@ private theorem mpullback_restrictSection_apply_eq_zero (hsm : ContMDiffOn J I �
   exact (hL b b.property v w).trans (by simp)
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [T2Space M]
-  [I.Boundaryless] [T2Space B] in
+  [I.Boundaryless] in
 /-- If `s` pulls `σ` back to zero on `V`, then at a point `b` of `V` the form `sV^* σ - dγV`, for
 the restricted section `sV` and the restriction `γV` of a one-form `γ` on `B`, evaluates as
 `-dγ`. -/
@@ -353,6 +353,7 @@ private theorem exists_eventually_mextDerivₗ_eq_and_fiberVSub_eq_mk {s' : B �
     (h.contMDiff_restrictSection hsm hs) (h.contMDiff_restrictSection hs'm hs')
     (h.proj_restrictSection hs') ⟨b, hb⟩
   -- Near `b`, `a` is the restriction of a one-form `γ` on `B`.
+  have := h.t2Space_base
   obtain ⟨γ, hγ⟩ := SmoothForm.exists_eventually_mpullback_subtype_val_eq a ⟨b, hb⟩
   refine ⟨γ, ?_⟩
   filter_upwards [ha, eventually_eventually_nhds.2 hγ, hγ] with y hy hyγ hyγ'
@@ -947,9 +948,11 @@ include hs in
 class of the closed two-form `s^* σ` in the Čech cohomology of `B` with values in `Z¹/Λ`, which
 does not depend on a cover, vanishes if and only if `π` has a smooth Lagrangian section. -/
 theorem exists_isLagrangianMap_iff_primitiveCechClass_eq_zero :
+    letI := h.t2Space_base
     (∃ s' : B → M, ContMDiff J I ∞ s' ∧ (∀ b, π (s' b) = b) ∧ hσ.IsLagrangianMap J s') ↔
       primitiveCechClass (h.periodLatticeFamily hσc) (SmoothForm.mpullback s hsm σ)
         (hσc.mpullback s hsm) = 0 := by
+  have := h.t2Space_base
   -- the class vanishes exactly when its representative on a cover with primitives does
   obtain ⟨U, α, hU, hα⟩ := exists_isOpenCover_primitive (hσc.mpullback s hsm)
   exact (h.exists_isLagrangianMap_iff_toHomology_primitiveCocycle_eq_zero hσc hs hsm
@@ -961,6 +964,7 @@ include hs in
 and only if there is a diffeomorphism `T*B/Λ ≃ M` over `B` from the period torus bundle pulling `σ`
 back to the symplectic form of `T*B/Λ`. -/
 theorem exists_periodTorusBundle_iff_primitiveCechClass_eq_zero :
+    letI := h.t2Space_base
     (∃ Ψ : h.periodTorusBundle hσc ≃ₘ⟮J.prod 𝓘(ℝ, F →L[ℝ] ℝ), I⟯ M,
         (∀ y, π (Ψ y) = CotangentBundle.TorusBundle.proj _ y) ∧
           SmoothForm.mpullback Ψ Ψ.contMDiff σ =
@@ -968,6 +972,7 @@ theorem exists_periodTorusBundle_iff_primitiveCechClass_eq_zero :
               (h.isClosedLatticeFamily_periodLatticeFamily hσc)) ↔
       primitiveCechClass (h.periodLatticeFamily hσc) (SmoothForm.mpullback s hsm σ)
         (hσc.mpullback s hsm) = 0 := by
+  have := h.t2Space_base
   -- the class vanishes exactly when its representative on a cover with primitives does
   obtain ⟨U, α, hU, hα⟩ := exists_isOpenCover_primitive (hσc.mpullback s hsm)
   exact (h.exists_periodTorusBundle_iff_toHomology_primitiveCocycle_eq_zero hσc hs hsm

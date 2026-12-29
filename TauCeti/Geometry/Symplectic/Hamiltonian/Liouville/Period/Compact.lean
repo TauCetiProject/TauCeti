@@ -15,7 +15,7 @@ import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 
 Let `σ` be a symplectic form on `M` with boundaryless model `I` and let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
-onto a Hausdorff manifold `B` of dimension `n`, with period lattice `Λ_b ⊆ T*_b B`
+onto a manifold `B` of dimension `n`, with period lattice `Λ_b ⊆ T*_b B`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration.periodLattice`).
 **Action coordinates** on `B` are functions `a₁, …, aₙ` whose differentials span the period
 lattice over the integers, `Λ_b = ℤ da₁(b) + ⋯ + ℤ daₙ(b)` (up to the normalization `2π`, which
@@ -77,7 +77,6 @@ variable {E H M F H' B : Type*}
   [T2Space M] [I.Boundaryless]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
-  [T2Space B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
   (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
   {ι : Type*} [Fintype ι]

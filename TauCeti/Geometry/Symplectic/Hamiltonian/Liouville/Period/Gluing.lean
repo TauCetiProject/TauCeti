@@ -95,7 +95,7 @@ variable {E H M F H' B : Type*}
 
 namespace IsLagrangianTorusFibration
 
-variable [T2Space M] [I.Boundaryless] [T2Space B]
+variable [T2Space M] [I.Boundaryless]
   (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed) {s : B → M}
   (hs : ∀ b, π (s b) = b)
 
@@ -111,6 +111,7 @@ theorem exists_eventually_eval₂_mfderiv_sectionMapGraph_eq_zero (hsm : ContMDi
         (mfderiv J I (h.sectionMapGraph hσc hs α) b v)
         (mfderiv J I (h.sectionMapGraph hσc hs α) b w) = 0 := by
   -- A smooth primitive `ψ` of the closed form `s^* σ` near `b₀`.
+  have := h.t2Space_base
   obtain ⟨U, hU, ψ, hψ, hdψ⟩ := exists_mextDeriv_eq_nhds (r := ⊤) le_top
     (SmoothForm.mpullback s hsm σ).isSmoothForm
     (Eventually.of_forall fun b ↦ congrFun ((SmoothForm.isClosed_def _).1 (hσc.mpullback s hsm)) b)

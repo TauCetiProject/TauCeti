@@ -110,7 +110,7 @@ variable {E H M F H' B : Type*}
 
 namespace IsLagrangianTorusFibration
 
-variable [T2Space M] [I.Boundaryless] [T2Space B]
+variable [T2Space M] [I.Boundaryless]
   (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed) {s : B → M}
   (hs : ∀ b, π (s b) = b)
 
@@ -345,6 +345,7 @@ theorem exists_eventually_sectionMapGraph_eq (hsm : ContMDiff J I ∞ s) {s' : B
     hs'm.contMDiffOn (fun y _ ↦ hs' y) (mem_univ b)
   have hcmk : ∀ y ∈ W, TotalSpace.mk' (F →L[ℝ] ℝ) y ((c y).snd : TangentSpace J y →L[ℝ] ℝ) = c y :=
     fun y hy ↦ TotalSpace.ext (hcW y hy).1.symm HEq.rfl
+  have := h.t2Space_base
   obtain ⟨t, ha, -, -⟩ := ContMDiffSection.exists_eventuallyEq_isCompact_tsupport_subset
     (V := fun y : B ↦ TangentSpace J y →L[ℝ] ℝ) (s := fun y ↦ (c y).snd) isCompact_singleton
     (by rw [nhdsSet_singleton]; exact hWo.mem_nhds hbW) (hc.congr hcmk)

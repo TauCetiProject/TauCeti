@@ -32,6 +32,8 @@ The nonemptiness hypotheses cannot be dropped: a map out of an empty space is pr
 
 ## Main declarations
 
+* `IsProperMap.t2Space_of_surjective`: the target of a surjective proper map from a Hausdorff
+  space is Hausdorff.
 * `IsProperMap.isOpen_setOf_isMaxOn_fiber`: for a proper, locally injective map and a continuous
   height into a linear order with closed order relation that separates points in each fiber,
   the points highest in their fiber form an open set.
@@ -105,6 +107,18 @@ theorem comp_isProperMap_iff' (h : X ≃ₜ Y) {f : Y → Z} : IsProperMap (f �
 end Homeomorph
 
 variable {f : X → Y} {g : Z → W}
+
+open Set in
+/-- **A surjective proper map from a Hausdorff space has Hausdorff target.**
+The product map takes the closed diagonal of the source onto that of the target. -/
+theorem IsProperMap.t2Space_of_surjective [T2Space X] (hf : IsProperMap f)
+    (hs : Function.Surjective f) : T2Space Y := by
+  have hd : Prod.map f f '' diagonal X = diagonal Y := by
+    refine Subset.antisymm mapsTo_prodMap_diagonal.image_subset (diagonal_subset_iff.2 ?_)
+    intro y
+    obtain ⟨x, rfl⟩ := hs y
+    exact ⟨(x, x), rfl, rfl⟩
+  exact t2_iff_isClosed_diagonal.2 (hd ▸ (hf.prodMap hf).isClosedMap _ isClosed_diagonal)
 
 section FiberMaximum
 

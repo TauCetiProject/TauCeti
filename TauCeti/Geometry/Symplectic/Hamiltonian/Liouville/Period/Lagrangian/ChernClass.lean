@@ -152,7 +152,7 @@ variable {E H M H' : Type*} {F : Type v} {B : Type u}
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
-  [T2Space M] [I.Boundaryless] [T2Space B]
+  [T2Space M] [I.Boundaryless]
   (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
 
 /-! ### The torsor cocycle of smooth local sections -/
@@ -443,8 +443,12 @@ variable {E H M H' : Type*} {F : Type} {B : Type}
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
-  [T2Space M] [I.Boundaryless] [T2Space B]
-  [ParacompactSpace B] (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
+  [T2Space M] [I.Boundaryless]
+  (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
+
+section Paracompact
+
+variable [ParacompactSpace B]
 
 /-- **The Chern class** of a regular Lagrangian torus fibration `π` over a paracompact base, in
 `H²(B; Λ)`: the negative `-δ[t]` of the image of the torus-bundle class `[t]` under the connecting
@@ -453,12 +457,14 @@ map `δ : H¹(B; Ω¹/Λ) → H²(B; Λ)` of `0 → Λ → Ω¹ → Ω¹/Λ → 
 def chernClass :
     (Topology.cechCohomology (TopCat.of B) (ModuleCat ℤ) 2).obj
       (formModSequence J (fun _ ↦ ⊤) (h.periodLatticeFamily hσc)).X₁.obj :=
-  -(formModSequence_shortExact J (fun _ ↦ ⊤) (h.periodLatticeFamily hσc)).cechCohomologyδ 1
-    (h.torusBundleClass hσc)
+  have := h.t2Space_base
+  (-(formModSequence_shortExact J (fun _ ↦ ⊤) (h.periodLatticeFamily hσc)).cechCohomologyδ 1
+    (h.torusBundleClass hσc))
 
 /-- The Chern class is `-δ[t]`, for `[t]` the torus-bundle class and `δ` the connecting map of
 `0 → Λ → Ω¹ → Ω¹/Λ → 0`. -/
 theorem chernClass_def :
+    letI := h.t2Space_base
     h.chernClass hσc = -(formModSequence_shortExact J (fun _ ↦ ⊤)
       (h.periodLatticeFamily hσc)).cechCohomologyδ 1 (h.torusBundleClass hσc) :=
   (rfl)
@@ -475,11 +481,13 @@ connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` of Duistermaat's sequence `0 → 
 the Chern class, once the copy of `Λ` in this sequence is compared with the one in
 `0 → Λ → Ω¹ → Ω¹/Λ → 0` by the first component of `TauCeti.formModSequenceMap`. -/
 theorem cechCohomology_map_cechCohomologyδ_lagrangianClass_eq_neg_chernClass :
+    letI := h.t2Space_base
     (Topology.cechCohomology (TopCat.of B) (ModuleCat ℤ) 2).map
         (formModSequenceMap J (h.periodLatticeFamily hσc) fun _ ↦ le_top).τ₁.hom
         ((formModSequence_shortExact J (closedAtForms J 1)
           (h.periodLatticeFamily hσc)).cechCohomologyδ 1 (h.lagrangianClass hσc)) =
       -h.chernClass hσc := by
+  have := h.t2Space_base
   rw [chernClass_def, neg_neg,
     ← h.cechCohomology_map_formModPresheafInclusion_lagrangianClass_eq_torusBundleClass hσc]
   -- Naturality of the connecting maps along the morphism of short exact sequences.
@@ -499,9 +507,11 @@ closed lattice family
 (`TauCeti.CotangentBundle.IsClosedLatticeFamily.isIso_formModSequenceMap_τ₁`), and it sends the
 image of the Lagrangian class under the connecting map to minus the Chern class. -/
 theorem cechCohomologyδ_lagrangianClass_eq_zero_iff_chernClass_eq_zero :
+    letI := h.t2Space_base
     (formModSequence_shortExact J (closedAtForms J 1) (h.periodLatticeFamily hσc)).cechCohomologyδ 1
         (h.lagrangianClass hσc) = 0 ↔
       h.chernClass hσc = 0 := by
+  have := h.t2Space_base
   -- The map between the cohomologies of the two sheaves `Λ` is an isomorphism.
   have := (h.isClosedLatticeFamily_periodLatticeFamily hσc).isIso_formModSequenceMap_τ₁
   have : IsIso (formModSequenceMap J (h.periodLatticeFamily hσc) (P := closedAtForms J 1)
@@ -515,10 +525,16 @@ theorem cechCohomologyδ_lagrangianClass_eq_zero_iff_chernClass_eq_zero :
     ← h.cechCohomology_map_cechCohomologyδ_lagrangianClass_eq_neg_chernClass hσc]
   exact ⟨fun h0 ↦ h0 ▸ map_zero _, fun h0 ↦ hinj (h0.trans (map_zero _).symm)⟩
 
+end Paracompact
+
 /-- **The Chern class is the obstruction to a section.** A regular Lagrangian torus fibration over
-a paracompact σ-compact base has a smooth section exactly when its Chern class vanishes. -/
+a σ-compact base has a smooth section exactly when its Chern class vanishes. -/
 theorem exists_section_iff_chernClass_eq_zero [SigmaCompactSpace B] :
+    letI := h.t2Space_base
+    letI := Manifold.locallyCompact_of_finiteDimensional J (M := B)
     (∃ s₀ : B → M, ContMDiff J I ∞ s₀ ∧ ∀ b, π (s₀ b) = b) ↔ h.chernClass hσc = 0 :=
+  have := h.t2Space_base
+  have := Manifold.locallyCompact_of_finiteDimensional J (M := B)
   (h.exists_section_iff_cechCohomologyδ_lagrangianClass_eq_zero hσc).trans
     (h.cechCohomologyδ_lagrangianClass_eq_zero_iff_chernClass_eq_zero hσc)
 

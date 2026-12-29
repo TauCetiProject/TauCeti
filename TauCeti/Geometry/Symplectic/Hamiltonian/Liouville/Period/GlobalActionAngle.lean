@@ -151,7 +151,6 @@ variable {E H M F H' B : Type*}
   [T2Space M] [I.Boundaryless]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
-  [T2Space B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
   {ι : Type*} [Fintype ι] [DecidableEq ι] (p : ℝ) [Fact (0 < p)] {a : B → ι → ℝ}
   {Φ : M → CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)}
@@ -169,7 +168,7 @@ namespace IsLagrangianTorusFibration
 /-! ### The fibre action in action–angle coordinates -/
 
 omit [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless]
-  [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space B] [DecidableEq ι] in
+  [FiniteDimensional ℝ F] [IsManifold J ∞ B] [DecidableEq ι] in
 include hΦσ in
 /-- The pullback of the closed canonical form is closed. -/
 private theorem isClosed_of_actionAngle : σ.IsClosed :=
@@ -451,7 +450,7 @@ variable {a' : B → ι → ℝ}
 include hΦ'σ hΦ'a
 
 omit [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless]
-  [FiniteDimensional ℝ F] [T2Space B] in
+  [FiniteDimensional ℝ F] in
 /-- Along a Lagrangian section `s` of `π`, the angles `θ` of `Φ' ∘ s` and the actions `a'` satisfy
 `dθ(v) ⬝ᵥ da'(w) = dθ(w) ⬝ᵥ da'(v)`, since `(Φ' ∘ s)^* ω = s^* σ = 0`. -/
 private theorem mfderiv_proj_dotProduct_comm_of_lagrangian {s : B → M}

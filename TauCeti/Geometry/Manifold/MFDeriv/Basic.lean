@@ -35,8 +35,8 @@ manifold-derivative API.
 * `MDifferentiable.mfderiv_iterate_succ_apply`: the chain rule for iterates of a differentiable
   self-map, `d(f^[n + 1])_x v = d(f^[n])_(f x) (df_x v)`.
 * `TauCeti.surjective_mfderiv_id`: the identity map has surjective differential.
-* `TauCeti.comp_mfderiv_id`: composing a continuous semilinear map on the model space with the
-  differential of the identity leaves it unchanged.
+* `ContinuousLinearMap.comp_mfderiv_id`: composing a continuous semilinear map on the model space
+  with the differential of the identity leaves it unchanged.
 * `MDifferentiableOn.eventually_mdifferentiableAt`: a map differentiable on a neighbourhood of
   `x` is differentiable at every point near `x`.
 * `TauCeti.mfderiv_injective_of_leftInverse`: a map with a left inverse differentiable along its
@@ -175,7 +175,7 @@ theorem surjective_mfderiv_id : Function.Surjective (mfderiv I I (@id M) x) := b
 differential acts on the tangent space at `x`. Simplify the composition before `mfderiv_id`
 turns the differential into the identity on the tangent space. -/
 @[simp↓]
-theorem comp_mfderiv_id {R F : Type*} [Semiring R] {σ : 𝕜 →+* R}
+theorem _root_.ContinuousLinearMap.comp_mfderiv_id {R F : Type*} [Semiring R] {σ : 𝕜 →+* R}
     [AddCommMonoid F] [Module R F] [TopologicalSpace F] (α : E →SL[σ] F) :
     (α.comp (mfderiv I I id x) : E →SL[σ] F) = α := by
   rw [mfderiv_id]

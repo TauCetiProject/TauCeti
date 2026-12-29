@@ -77,17 +77,20 @@ variable {E H M H' : Type*} {F : Type} {B : Type}
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
-  [T2Space M] [I.Boundaryless] [T2Space B]
-  [ParacompactSpace B] (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
+  [T2Space M] [I.Boundaryless]
+  (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
 
 /-- **The connecting map kills the Lagrangian class of a fibration with a section.** If a regular
 Lagrangian torus fibration `π` over a paracompact base has a smooth section `s₀`, the image of its
 Lagrangian class under the connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` vanishes: the Lagrangian class
 is the class of the closed two-form `s₀^* σ`. -/
-theorem cechCohomologyδ_lagrangianClass_eq_zero_of_section {s₀ : B → M} (hs₀ : ∀ b, π (s₀ b) = b)
+theorem cechCohomologyδ_lagrangianClass_eq_zero_of_section [ParacompactSpace B]
+    {s₀ : B → M} (hs₀ : ∀ b, π (s₀ b) = b)
     (hs₀m : ContMDiff J I ∞ s₀) :
+    letI := h.t2Space_base
     (formModSequence_shortExact J (closedAtForms J 1) (h.periodLatticeFamily hσc)).cechCohomologyδ 1
       (h.lagrangianClass hσc) = 0 :=
+  have := h.t2Space_base
   (h.lagrangianClass_eq_primitiveCechClass hσc hs₀ hs₀m).symm ▸
     cechCohomologyδ_primitiveCechClass J _ (hσc.mpullback s₀ hs₀m)
 
@@ -96,17 +99,17 @@ theorem cechCohomologyδ_lagrangianClass_eq_zero_of_section {s₀ : B → M} (hs
 image of its Lagrangian class under the connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` vanishes. By
 exactness of the long exact sequence of `0 → Λ → Z¹ → Z¹/Λ → 0`, this happens exactly when the
 Lagrangian class comes from `H¹(B; Z¹) ≅ H²_dR(B)`, that is, when it is the class of a closed
-two-form `η`, and then `π` has a smooth section pulling `σ` back to `η`. The σ-compactness is that
-of the smooth partitions of unity behind `H¹(B; Z¹) ≅ H²_dR(B)`; it is not implied by the
-paracompactness of `B`, which allows uncountably many components. Conversely, on this manifold base
-σ-compactness implies paracompactness (`paracompact_of_locallyCompact_sigmaCompact` with
-`Manifold.locallyCompact_of_finiteDimensional`), but the statement keeps `[ParacompactSpace B]`
-because the connecting map in it is only defined over a paracompact base, and local compactness of
-`B` is not an instance inferred from its charts. -/
+two-form `η`, and then `π` has a smooth section pulling `σ` back to `η`. Here σ-compactness supplies
+the smooth partitions of unity for the Čech–de Rham isomorphism. The Hausdorff, locally compact
+base is then paracompact, as required by the connecting map. -/
 theorem exists_section_iff_cechCohomologyδ_lagrangianClass_eq_zero [SigmaCompactSpace B] :
+    letI := h.t2Space_base
+    letI := Manifold.locallyCompact_of_finiteDimensional J (M := B)
     (∃ s₀ : B → M, ContMDiff J I ∞ s₀ ∧ ∀ b, π (s₀ b) = b) ↔
       (formModSequence_shortExact J (closedAtForms J 1)
         (h.periodLatticeFamily hσc)).cechCohomologyδ 1 (h.lagrangianClass hσc) = 0 := by
+  have := h.t2Space_base
+  have := Manifold.locallyCompact_of_finiteDimensional J (M := B)
   have hex := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
     ((formModSequence_shortExact J (closedAtForms J 1)
       (h.periodLatticeFamily hσc)).cechCohomology_exact₃ 1)

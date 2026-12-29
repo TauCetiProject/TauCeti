@@ -17,7 +17,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Compact
 
 Let `σ` be a symplectic form on `M` with boundaryless model `I` and let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
-onto a Hausdorff manifold `B` of dimension `n`, with period lattices
+onto a manifold `B` of dimension `n`, with period lattices
 `Λ_b ⊆ T*_b B` (`IsLagrangianTorusFibration.periodLattice`). This file constructs the torus bundle
 `T*B/Λ` of the fibration and identifies `M` with it as soon as `π` has a Lagrangian section. No
 global frame of `Λ` is assumed: the linear monodromy of the fibration may be nontrivial, as it is
@@ -116,7 +116,6 @@ variable {E H M F H' B : Type*}
   [T2Space M] [I.Boundaryless]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
-  [T2Space B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
 
 variable (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
@@ -145,6 +144,7 @@ theorem isClosedLatticeFamily_periodLatticeFamily :
   -- neighbourhood `U ⊆ V` of `b₀` on which they agree.
   have ha : ContMDiffOn J 𝓘(ℝ, Fin (finrank ℝ F) → ℝ) ∞ a V := fun b hb ↦
     (hloc b hb).contMDiffAt.contMDiffWithinAt
+  have := h.t2Space_base
   obtain ⟨G, hG⟩ := ha.exists_contMDiffMap_eventuallyEq (hV.mem_nhds hb₀)
   obtain ⟨U, hUsub, hU, hb₀U⟩ := mem_nhds_iff.1 (inter_mem hG (hV.mem_nhds hb₀))
   set α := developingForm (2 * Real.pi) G
@@ -186,7 +186,7 @@ theorem isClosed_of_periodLattice_eq {ι : Type*} {α : ι → SmoothForm J B �
     (hΛ : ∀ b, h.periodLattice hσc b =
       AddSubgroup.closure (range fun i ↦ (SmoothForm.degreeOneEquiv (α i) b : F →L[ℝ] ℝ)))
     (i : ι) : (α i).IsClosed :=
-  h.isClosed_of_mem_periodLattice hσc (h.degreeOneEquiv_mem_periodLattice hσc hΛ i)
+  h.isClosed_of_mem_periodLattice hσc fun b ↦ h.degreeOneEquiv_mem_periodLattice hσc (hΛ b) i
 
 /-- The period lattice is a smooth lattice family: it is locally spanned by smooth frames of
 one-forms. -/

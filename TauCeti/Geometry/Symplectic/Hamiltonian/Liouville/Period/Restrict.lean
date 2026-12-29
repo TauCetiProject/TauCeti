@@ -155,7 +155,7 @@ theorem contMDiff_restrictSection (hsm : ContMDiffOn J I ∞ s V) (hs : ∀ b �
 
 end RestrictSection
 
-variable [T2Space M] [T2Space B] (hσc : σ.IsClosed) (V : Opens B)
+variable [T2Space M] (hσc : σ.IsClosed) (V : Opens B)
 
 /-- **The fibre action of the restriction.** Over an open set `V` of the base, the action of a
 covector `α` at `b ∈ V` on the fibre of the restriction `π⁻¹(V) → V` is the action of `α` on the

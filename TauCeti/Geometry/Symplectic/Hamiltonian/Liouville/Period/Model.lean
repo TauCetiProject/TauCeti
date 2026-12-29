@@ -103,7 +103,6 @@ variable {E H M F H' B : Type*}
   [T2Space M] [I.Boundaryless]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
-  [T2Space B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
   {ι : Type*} [Fintype ι] {α : ι → SmoothForm J B ℝ 1}
 
@@ -124,7 +123,9 @@ followed by the diffeomorphism of that torus bundle with `M` defined by `s`
 (`IsLagrangianTorusFibration.torusBundleSectionDiffeomorph`). It lies over `B`
 (`proj_sectionDiffeomorph`). -/
 def sectionDiffeomorph (hsm : ContMDiff J I ∞ s) :
+    letI := h.t2Space_base
     LatticeQuotient α hα ≃ₘ⟮J.prod 𝓘(ℝ, F →L[ℝ] ℝ), I⟯ M :=
+  have := h.t2Space_base
   (diffeomorphTorusBundle hα).trans
     (h.torusBundleSectionDiffeomorph hσc (isSmoothLatticeFamily_closure_range hα)
       (fun b ↦ Eq.symm (hΛ b)) hs hsm)
@@ -146,11 +147,13 @@ theorem proj_sectionDiffeomorph (hsm : ContMDiff J I ∞ s) (z : LatticeQuotient
 /-- **The pullback of the symplectic form along the diffeomorphism of a smooth section** is the
 symplectic form of `T*B/Λ` plus the pullback of `s^* σ` along the projection `T*B/Λ → B`. -/
 theorem mpullback_sectionDiffeomorph (hsm : ContMDiff J I ∞ s) :
+    letI := h.t2Space_base
     SmoothForm.mpullback (h.sectionDiffeomorph hσc hs hα hΛ hsm)
         (h.sectionDiffeomorph hσc hs hα hΛ hsm).contMDiff σ =
       LatticeQuotient.symplecticForm hα (h.isClosed_of_periodLattice_eq hσc hΛ) +
         SmoothForm.mpullback (LatticeQuotient.proj hα) (LatticeQuotient.contMDiff_proj hα)
           (SmoothForm.mpullback s hsm σ) := by
+  have := h.t2Space_base
   rw [sectionDiffeomorph, SmoothForm.mpullback_trans,
     h.mpullback_torusBundleSectionDiffeomorph hσc (isSmoothLatticeFamily_closure_range hα) _ hs,
     map_add, mpullback_diffeomorphTorusBundle_symplecticForm _
@@ -164,6 +167,7 @@ Lagrangian section, `s^* σ = 0`, the diffeomorphism `T*B/Λ ≃ M` it defines o
 back to the symplectic form of `T*B/Λ` descended from the canonical form `ω = -dλ`. -/
 theorem mpullback_sectionDiffeomorph_eq_symplecticForm (hsm : ContMDiff J I ∞ s)
     (hsσ : SmoothForm.mpullback s hsm σ = 0) :
+    letI := h.t2Space_base
     SmoothForm.mpullback (h.sectionDiffeomorph hσc hs hα hΛ hsm)
         (h.sectionDiffeomorph hσc hs hα hΛ hsm).contMDiff σ =
       LatticeQuotient.symplecticForm hα (h.isClosed_of_periodLattice_eq hσc hΛ) := by
@@ -175,12 +179,14 @@ Lagrangian section exactly when there is a diffeomorphism `T*B/Λ ≃ M` over `B
 the symplectic form of `T*B/Λ`. Closedness of `α` is automatic
 (`isClosed_of_periodLattice_eq`). -/
 theorem exists_lagrangian_section_iff :
+    letI := h.t2Space_base
     (∃ (s : B → M) (hsm : ContMDiff J I ∞ s), (∀ b, π (s b) = b) ∧
         SmoothForm.mpullback s hsm σ = 0) ↔
       ∃ Ψ : LatticeQuotient α hα ≃ₘ⟮J.prod 𝓘(ℝ, F →L[ℝ] ℝ), I⟯ M,
         (∀ z, π (Ψ z) = LatticeQuotient.proj hα z) ∧
           SmoothForm.mpullback Ψ Ψ.contMDiff σ =
             LatticeQuotient.symplecticForm hα (h.isClosed_of_periodLattice_eq hσc hΛ) := by
+  have := h.t2Space_base
   rw [h.exists_lagrangian_section_iff_torusBundle hσc (isSmoothLatticeFamily_closure_range hα)
     (fun b ↦ Eq.symm (hΛ b))]
   -- Transport along the comparison diffeomorphism with the torus bundle of the lattices.
@@ -225,6 +231,7 @@ theorem exists_actionAngle_of_lagrangian_section (hsm : ContMDiff J I ∞ s)
         range Φ = {z | torusActions p z ∈ range a} := by
   have : BoundarylessManifold J B :=
     h.isSubmersion.boundarylessManifold_of_surjective (by simp) h.surjective
+  have := h.t2Space_base
   set Ψ := h.sectionDiffeomorph hσc hs hα hΛ hsm
   have hΦ : IsLocalDiffeomorph I ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod
       𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ (actionAngleChart hα p a ∘ Ψ.symm) := fun y ↦

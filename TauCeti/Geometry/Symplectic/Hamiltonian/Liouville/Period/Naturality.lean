@@ -78,7 +78,6 @@ variable {E H M F H' B E₂ H₂ M₂ : Type*}
   [T2Space M] [I.Boundaryless]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
-  [T2Space B]
   [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [FiniteDimensional ℝ E₂] [TopologicalSpace H₂]
   {I₂ : ModelWithCorners ℝ E₂ H₂} [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂]
   [T2Space M₂] [I₂.Boundaryless]
@@ -92,7 +91,7 @@ section Base
 variable {F₂ H₂' B₂ : Type*}
   [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [FiniteDimensional ℝ F₂] [TopologicalSpace H₂']
   {J₂ : ModelWithCorners ℝ F₂ H₂'} [TopologicalSpace B₂] [ChartedSpace H₂' B₂]
-  [IsManifold J₂ ∞ B₂] [T2Space B₂]
+  [IsManifold J₂ ∞ B₂]
   {π₂ : M₂ → B₂} {g : B → B₂}
 
 variable (hΨs : ∀ x, Surjective (mfderiv I I₂ Ψ x)) (hπ : π₂ ∘ Ψ = g ∘ π)
@@ -109,6 +108,7 @@ theorem apply_fiberAction_comp_mfderiv (h₂ : hσ₂.IsLagrangianTorusFibration
   have hg : ContMDiff J J₂ ∞ g :=
     (h.isSubmersion.contMDiff_comp_iff h.surjective le_rfl).1 (hπ ▸ h₂.contMDiff.comp hΨ)
   -- A smooth function `k` on `B₂` with differential `α` at `g b`.
+  have := h₂.t2Space_base
   obtain ⟨k, hk, -, -, -, hkα⟩ :=
     exists_contMDiff_hasCompactSupport_mvfderiv_eq (I := J₂) (g b) (0 : ℝ) α Filter.univ_mem
   have hk2 : ContMDiff J₂ 𝓘(ℝ) 2 k := hk.of_le (by simp)
@@ -187,7 +187,7 @@ fibres over `b`. -/
 theorem apply_fiberAction_of_comp_eq (h₂ : hσ₂.IsLagrangianTorusFibration J π₂) (b : B)
     (α : F →L[ℝ] ℝ) (x : π ⁻¹' {b}) (y : π₂ ⁻¹' {b}) (hxy : Ψ x = y) :
     Ψ (h.fiberAction hσc b α x) = h₂.fiberAction hσ₂c b α y := by
-  simpa only [comp_mfderiv_id, id_eq] using h.apply_fiberAction_comp_mfderiv hσc hσ₂c hΨ hΨσ
+  simpa only [α.comp_mfderiv_id, id_eq] using h.apply_fiberAction_comp_mfderiv hσc hσ₂c hΨ hΨσ
     (fun z ↦ h.toIsLagrangianFibration.surjective_mfderiv_of_injective h₂.toIsLagrangianFibration
       (((isSymplecticMap_iff_mpullback_eq hΨ).2 hΨσ).mfderiv_injective hσ z))
     (g := id) (by rwa [id_comp]) h₂ b α x y hxy
@@ -201,7 +201,7 @@ theorem periodLattice_le_of_comp_eq (h₂ : hσ₂.IsLagrangianTorusFibration J 
   h.mem_periodLattice_of_comp_mfderiv_mem hσc hσ₂c hΨ hΨσ
     (fun z ↦ h.toIsLagrangianFibration.surjective_mfderiv_of_injective h₂.toIsLagrangianFibration
       (((isSymplecticMap_iff_mpullback_eq hΨ).2 hΨσ).mfderiv_injective hσ z))
-    (g := id) (by rwa [id_comp]) h₂ (by rwa [comp_mfderiv_id])
+    (g := id) (by rwa [id_comp]) h₂ (by rwa [α.comp_mfderiv_id])
 
 /-- **Fibrewise symplectomorphisms preserve the period lattice.** Under the hypotheses of
 `apply_fiberAction_of_comp_eq`, if `Ψ` is injective on the fibre over `b`, the two fibrations have
@@ -210,7 +210,8 @@ theorem periodLattice_eq_of_comp_eq (h₂ : hσ₂.IsLagrangianTorusFibration J 
     (hΨb : InjOn Ψ (π ⁻¹' {b})) :
     h₂.periodLattice hσ₂c b = h.periodLattice hσc b :=
   AddSubgroup.ext fun α ↦ by
-    simpa only [comp_mfderiv_id, id_eq] using (h.comp_mfderiv_mem_periodLattice_iff hσc hσ₂c hΨ hΨσ
+    simpa only [α.comp_mfderiv_id, id_eq] using (h.comp_mfderiv_mem_periodLattice_iff
+      hσc hσ₂c hΨ hΨσ
       (fun z ↦ h.toIsLagrangianFibration.surjective_mfderiv_of_injective h₂.toIsLagrangianFibration
         (((isSymplecticMap_iff_mpullback_eq hΨ).2 hΨσ).mfderiv_injective hσ z))
       (g := id) (by rwa [id_comp]) h₂ hΨb (α := α)).symm

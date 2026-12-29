@@ -68,7 +68,7 @@ variable {E H M F H' B : Type*}
   [T2Space M] [I.Boundaryless]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [J.Boundaryless] [TopologicalSpace B] [ChartedSpace H' B]
-  [IsManifold J ∞ B] [T2Space B]
+  [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
   (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
   {ι : Type*} [Finite ι] {Λ : ∀ b : B, AddSubgroup (TangentSpace J b →L[ℝ] ℝ)}
@@ -83,6 +83,7 @@ theorem eq_periodLatticeFamily_of_torusBundle
     (hΨπ : ∀ y, π (Ψ y) = TorusBundle.proj hΛ y)
     (hΨσ : SmoothForm.mpullback Ψ Ψ.contMDiff σ = TorusBundle.symplecticForm hΛ hc) (b : B) :
     Λ b = h.periodLatticeFamily hσc b :=
+  have := h.t2Space_base
   (TorusBundle.periodLattice_eq hΛ hc b).symm.trans
     ((TorusBundle.isLagrangianTorusFibration_proj hΛ hc).periodLattice_eq_of_diffeomorph
       (TorusBundle.isSymplectic_symplecticForm hΛ hc).isClosed hσc Ψ hΨσ (funext hΨπ) h b).symm

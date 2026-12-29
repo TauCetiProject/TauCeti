@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.Submersion.Split
 import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
 # Lagrangian fibrations
@@ -24,7 +25,8 @@ Let `σ` be a fiberwise nondegenerate two-form on a manifold `M`. A **Lagrangian
 `π : M → B` whose fibres are Lagrangian: at every point `x` the vertical space `ker dπ_x`, the
 tangent space of the fibre through `x`, is a Lagrangian subspace of `(T_x M, σ_x)`. A **regular
 Lagrangian torus fibration** (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
-is moreover proper with connected fibres. This is the global setting of the Liouville–Arnold
+is moreover proper with connected fibres. Its base is Hausdorff when its total space is
+(`IsLagrangianTorusFibration.t2Space_base`). This is the global setting of the Liouville–Arnold
 theorem: for a symplectic form its fibres are tori
 (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration.nonempty_homeomorph_unitAddTorus`
 in `TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Fibration`), and the torus bundle `T*B / Λ`
@@ -166,7 +168,8 @@ theorem two_mul_card_fin_finrank [FiniteDimensional ℝ E] [Nonempty M] :
   rw [Fintype.card_fin, h.two_mul_finrank]
 
 /-- **An injective differential between total spaces over the same base is surjective.**
-The two Lagrangian fibrations give the same dimension for the total spaces. The map need not
+When the target total space is finite-dimensional, injectivity gives finite dimension of the
+source, and the two Lagrangian fibrations give equal dimensions. The map need not
 preserve the fibres. In particular this applies to symplectic maps, whose differentials are
 injective. -/
 theorem surjective_mfderiv_of_injective [FiniteDimensional ℝ E₂]
@@ -394,6 +397,11 @@ theorem isCompleteVectorField_hamiltonianVectorField_comp_apply
 connected, hence nonempty. -/
 theorem surjective : Surjective π := fun b ↦
   (h.isConnected_preimage_singleton b).nonempty
+
+/-- The base of a regular Lagrangian torus fibration with Hausdorff total space is Hausdorff,
+since the projection is proper and surjective. -/
+theorem t2Space_base [T2Space M] : T2Space B :=
+  h.isProperMap.t2Space_of_surjective h.surjective
 
 end IsLagrangianTorusFibration
 

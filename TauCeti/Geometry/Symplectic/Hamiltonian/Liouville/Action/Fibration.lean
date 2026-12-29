@@ -16,7 +16,7 @@ import TauCeti.Geometry.Manifold.RegularValue.Section
 
 Let `σ` be a symplectic form on `M` with boundaryless model `I` and let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
-onto a Hausdorff manifold `B` of dimension `n`, with period lattices
+onto a manifold `B` of dimension `n`, with period lattices
 `Λ_b ⊆ T*_b B` (`IsLagrangianTorusFibration.periodLattice`). This file proves that every point
 `b₀` of `B` has an open neighbourhood `V` and
 **action coordinates** `a = (a₁, …, aₙ) : B → ℝⁿ`, injective on `V` and a local diffeomorphism at
@@ -66,7 +66,6 @@ variable {E H M F H' B : Type*}
   [T2Space M] [I.Boundaryless]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
-  [T2Space B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
 
 variable (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
@@ -141,17 +140,17 @@ theorem exists_periodLattice_eq_closure_mvfderiv (b₀ : B) :
           (range fun i ↦ ((2 * Real.pi) • mvfderiv J (fun c ↦ a c i) b : F →L[ℝ] ℝ)) := by
   have : BoundarylessManifold J B :=
     h.isSubmersion.boundarylessManifold_of_surjective (by simp) h.surjective
-  obtain ⟨x₀, hx₀⟩ := (h.isConnected_preimage_singleton b₀).nonempty
+  obtain ⟨x₀, hπx₀⟩ := h.surjective b₀
   have : Nonempty M := ⟨x₀⟩
-  have hπx₀ : π x₀ = b₀ := by simpa only [mem_preimage, mem_singleton_iff] using hx₀
   -- Coordinates `κ` around the fibre over `b₀`, and the integrable system `G = κ ∘ π`.
+  have := h.t2Space_base
   obtain ⟨κ, e, hκ, hdκ, hreg, hcomp⟩ := h.exists_coordinates b₀
   have hG := hκ.comp h.contMDiff
   -- A smooth local section `s` of `G` through `x₀`.
   obtain ⟨t, ht, hxt, s, hsx, hs, hGs⟩ :=
-    (hreg x₀ hx₀).exists_contMDiffOn_section hG.contMDiffOn isOpen_univ (mem_univ _) (by simp)
+    (hreg x₀ hπx₀).exists_contMDiffOn_section hG.contMDiffOn isOpen_univ (mem_univ _) (by simp)
   -- The action variables `A` of `G` along `s`.
-  have hL := hcomp x₀ hx₀
+  have hL := hcomp x₀ hπx₀
   obtain ⟨p, A, hA, hev⟩ :=
     (⟨hσc, hσ⟩ : σ.IsSymplectic).exists_isLocalDiffeomorphAt_action_of_isCompact
       hG (h.poissonBracket_comp_apply_eq_zero κ)

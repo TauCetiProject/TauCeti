@@ -119,7 +119,7 @@ variable {E H M H' : Type*} {F : Type v} {B : Type u}
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
-  [T2Space M] [I.Boundaryless] [T2Space B]
+  [T2Space M] [I.Boundaryless]
   (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
 
 /-! ### Refining the torsor cocycle -/
@@ -266,8 +266,10 @@ local primitives `α i` of `s₀^* σ`, the torsor cocycle of the Lagrangian sec
 is the primitive cocycle `[α j - α i]`. In particular `[s₀^* σ]_Λ` does not depend on `s₀`. -/
 theorem lagrangianClass_eq_primitiveCechClass {s₀ : B → M} (hs₀ : ∀ b, π (s₀ b) = b)
     (hs₀m : ContMDiff J I ∞ s₀) :
+    letI := h.t2Space_base
     h.lagrangianClass hσc = primitiveCechClass (h.periodLatticeFamily hσc)
       (SmoothForm.mpullback s₀ hs₀m σ) (hσc.mpullback s₀ hs₀m) := by
+  have := h.t2Space_base
   obtain ⟨U, α, hU, hα⟩ := exists_isOpenCover_primitive (hσc.mpullback s₀ hs₀m)
   rw [← toCechCohomology_toHomology_primitiveCocycle _ hU hα,
     ← h.torsorCocycle_sectionMapGraph_eq_primitiveCocycle hσc hs₀ hs₀m hα,
@@ -280,11 +282,13 @@ theorem lagrangianClass_eq_primitiveCechClass {s₀ : B → M} (hs₀ : ∀ b, �
 `Z¹ → Z¹/Λ`. -/
 theorem lagrangianClass_eq_cechCohomology_map_deRhamCohomologyTwoEquivCech [SigmaCompactSpace B]
     {s₀ : B → M} (hs₀ : ∀ b, π (s₀ b) = b) (hs₀m : ContMDiff J I ∞ s₀) :
+    letI := h.t2Space_base
     h.lagrangianClass hσc =
       (Topology.cechCohomology (TopCat.of B) (ModuleCat.{max u v} ℤ) 1).map
         (formModPresheafMap J (closedAtForms J 1) fun _ ↦ bot_le)
         (deRhamCohomologyTwoEquivCech J B (deRhamCohomology.mk J 2
           ⟨SmoothForm.mpullback s₀ hs₀m σ, (hσc.mpullback s₀ hs₀m).mem_closedForms⟩)) := by
+  have := h.t2Space_base
   rw [deRhamCohomologyTwoEquivCech_apply, cechCohomology_map_primitiveCechClassHom,
     primitiveCechClassHom_mk, h.lagrangianClass_eq_primitiveCechClass hσc hs₀ hs₀m]
 
@@ -295,9 +299,11 @@ obstruction to a smooth Lagrangian section
 (`IsLagrangianTorusFibration.exists_isLagrangianMap_iff_lagrangianClass_eq_zero`). -/
 theorem exists_mpullback_eq_iff_lagrangianClass_eq_primitiveCechClass {η : SmoothForm J B ℝ 2}
     (hη : η.IsClosed) :
+    letI := h.t2Space_base
     (∃ s₀ : B → M, ∃ hs₀m : ContMDiff J I ∞ s₀, (∀ b, π (s₀ b) = b) ∧
         SmoothForm.mpullback s₀ hs₀m σ = η) ↔
       h.lagrangianClass hσc = primitiveCechClass (h.periodLatticeFamily hσc) η hη := by
+  have := h.t2Space_base
   refine ⟨fun ⟨s₀, hs₀m, hs₀, hs₀η⟩ ↦ ?_, fun hc ↦ ?_⟩
   · subst hs₀η
     exact h.lagrangianClass_eq_primitiveCechClass hσc hs₀ hs₀m
@@ -337,6 +343,7 @@ theorem exists_section_iff_exists_cechCohomology_map_eq_lagrangianClass [SigmaCo
           (formModPresheafMap J (closedAtForms J 1)
             fun b ↦ (bot_le : ⊥ ≤ h.periodLatticeFamily hσc b)) c =
         h.lagrangianClass hσc := by
+  have := h.t2Space_base
   refine ⟨fun ⟨s₀, hs₀m, hs₀⟩ ↦ ⟨_,
     (h.lagrangianClass_eq_cechCohomology_map_deRhamCohomologyTwoEquivCech hσc hs₀ hs₀m).symm⟩,
     fun ⟨c, hc⟩ ↦ ?_⟩
