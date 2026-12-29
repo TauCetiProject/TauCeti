@@ -36,23 +36,19 @@ open Nat.Partrec Denumerable
 
 /-- A uniform family of c.e. indices encoding membership of `e` in `A` at zero and retaining
 a copy of `A` on the odd inputs. All positive even inputs are omitted. -/
-theorem REPred.exists_primrec_dom_eval_join {A : Set ℕ} (hA : REPred (· ∈ A)) :
+private theorem REPred.exists_primrec_dom_eval_join {A : Set ℕ} (hA : REPred (· ∈ A)) :
     ∃ f : ℕ → ℕ, Primrec f ∧ ∀ e,
       (ofNat Code (f e)).eval.Dom = {x : ℕ | x = 0 ∧ e ∈ A}.join A := by
-  have hz : REPred fun n : ℕ => n.unpair.2 = 0 :=
-    (Set.finite_singleton 0).computablePred.to_re.comp
-      (Computable.snd.comp Computable.unpair)
-  have he : REPred fun n : ℕ => n.unpair.1 ∈ A :=
-    hA.comp (Computable.fst.comp Computable.unpair)
-  have ho : REPred fun n : ℕ => n.unpair.2 ∈ (2 * · + 1) '' A :=
-    (Primrec.nat_double_succ.to_comp.rePred_mem_image hA).comp
-      (Computable.snd.comp Computable.unpair)
-  obtain ⟨c, hc⟩ := TauCeti.Enumeration.rePred_iff_exists_code.mp ((hz.and he).or ho)
-  refine ⟨fun e => Encodable.encode (c.curry e),
-    Primrec.encode.comp (Code.primrec₂_curry.comp (Primrec.const c) Primrec.id), fun e => ?_⟩
+  have hz : REPred fun p : ℕ × ℕ => p.2 = 0 :=
+    (Set.finite_singleton 0).computablePred.to_re.comp Computable.snd
+  have he : REPred fun p : ℕ × ℕ => p.1 ∈ A := hA.comp Computable.fst
+  have ho : REPred fun p : ℕ × ℕ => p.2 ∈ (2 * · + 1) '' A :=
+    (Primrec.nat_double_succ.to_comp.rePred_mem_image hA).comp Computable.snd
+  obtain ⟨f, hf, hdom⟩ := ((hz.and he).or ho).exists_primrec_dom_eval
+  refine ⟨f, hf, fun e => ?_⟩
+  rw [hdom]
   ext x
-  rw [ofNat_encode, PFun.Dom, Set.mem_ofPred_eq, Code.eval_curry, ← hc]
-  obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' x <;> simp [Nat.unpair_pair]
+  obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' x <;> simp
   grind
 
 namespace TauCeti.Enumeration
