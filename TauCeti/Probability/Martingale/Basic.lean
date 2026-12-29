@@ -51,7 +51,9 @@ integral:
   bounded multiplier (`MeasureTheory.Martingale.mul_left_of_eq_zero`).
 
 Together they show that a position chosen at `r`, times the change of a martingale over
-`(r, r']`, is a martingale whenever this product is integrable at every time.
+`(r, r']`, is a martingale whenever this product is integrable at every time. For a Banach-valued
+martingale and a position paired with it by a continuous bilinear map, this is
+`MeasureTheory.Martingale.bilin_min_sub_min`.
 
 A martingale can be moved to another measure space: a process on the target of a measurable map
 `π` that is adapted to a filtration whose pullback along `π` lies in the original one, and
@@ -830,6 +832,36 @@ theorem Martingale.mul_left_of_eq_zero [SigmaFiniteFiltration μ ℱ] {a : Ω �
         (condExp_condExp_of_le (ℱ.mono hsr.le) (ℱ.le r)).symm
     _ =ᵐ[μ] μ[a * Y r | ℱ s] := condExp_congr_ae (hlate r t le_rfl hrt.le)
     _ = 0 := by rw [hY₀ r le_rfl, mul_zero, condExp_zero]
+
+/-- **The integral of one step against a martingale.** For dates `σ ≤ ρ` and a random variable `ξ`
+known at time `σ`, the pairing of `ξ` with the increment of a martingale `X` over the part of
+`(σ, ρ]` before time `t` is a martingale in `t`, provided every pairing is integrable. -/
+theorem Martingale.bilin_min_sub_min [SigmaFiniteFiltration μ ℱ] {F G : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [CompleteSpace G] (hX : Martingale X ℱ μ) (B : F →L[ℝ] E →L[ℝ] G) {ξ : Ω → F} {σ ρ : ι}
+    (hσρ : σ ≤ ρ) (hξ : StronglyMeasurable[ℱ σ] ξ)
+    (hint : ∀ t, Integrable (fun ω ↦ B (ξ ω) (X (min ρ t) ω - X (min σ t) ω)) μ) :
+    Martingale (fun t ω ↦ B (ξ ω) (X (min ρ t) ω - X (min σ t) ω)) ℱ μ := by
+  have hZ := (hX.const_min ρ).sub (hX.const_min σ)
+  have hzero {t : ι} (ht : t ≤ σ) :
+      (fun ω ↦ B (ξ ω) (X (min ρ t) ω - X (min σ t) ω)) = 0 := by
+    ext ω
+    simp [min_eq_right ht, min_eq_right (ht.trans hσρ)]
+  refine ⟨fun t ↦ ?_, fun {s t} hst ↦ ?_⟩
+  · rcases le_total σ t with hσt | htσ
+    · exact B.continuous₂.comp_stronglyMeasurable
+        ((hξ.mono (ℱ.mono hσt)).prodMk (hZ.stronglyMeasurable t))
+    · rw [hzero htσ]
+      exact stronglyMeasurable_zero
+  rcases le_total σ s with hσs | hsσ
+  · exact hZ.condExp_bilin_left B hst (hξ.mono (ℱ.mono hσs)).aestronglyMeasurable (hint t)
+  rw [hzero hsσ]
+  rcases le_total t σ with htσ | hσt
+  · rw [hzero htσ, condExp_zero]
+  -- Otherwise condition first on the information at `σ`, where the increment still vanishes.
+  refine (condExp_condExp_of_le (ℱ.mono hsσ) (ℱ.le σ)).symm.trans ?_
+  refine (condExp_congr_ae ((hZ.condExp_bilin_left B hσt hξ.aestronglyMeasurable (hint t)).trans
+    (.of_eq (hzero le_rfl)))).trans (.of_eq condExp_zero)
 
 /-- Conditioning an increment restricted to an event known at its starting date truncates
 the increment to the conditioning date, with zero increment before its start. -/

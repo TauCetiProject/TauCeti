@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Probability.Martingale.Basic
 import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Analysis.InnerProductSpace.LinearMap
+import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
@@ -30,10 +31,14 @@ Hilbert space, this second moment is at most `‖B‖²` times the sum of the in
 that sum if `‖B e x‖ = ‖e‖ ‖x‖`
 (`MeasureTheory.Martingale.integral_norm_sq_sum_bilin_sub_of_norm_eq_mul_of_pairwise_disjoint`).
 Without heights, the expected sum of the squared norms of the increments along a grid is the second
-moment of the total increment (`MeasureTheory.Martingale.integral_sum_norm_sub_sq`). For two
-martingales `X` and `Y`, the integral of the sum of the pairings of their increments along a grid,
-over an event known at its start, is that of the increment of `B X Y`
-(`MeasureTheory.Martingale.setIntegral_sum_bilin_sub_sub`).
+moment of the total increment (`MeasureTheory.Martingale.integral_sum_norm_sub_sq`).
+
+Let `X` and `Y` be Banach-valued martingales that are in `Lᵖ` and `L^q` at the end of a grid, for
+Hölder conjugate exponents `p` and `q`. The integral of the sum of the pairings of their increments
+along the grid, over an event known at its start, is that of the increment of `B X Y`
+(`MeasureTheory.Martingale.setIntegral_sum_bilin_sub_sub`). As a process in time, the increment of
+`B X Y` along the grid minus this sum is a martingale, if time is linearly ordered
+(`MeasureTheory.Martingale.martingale_bilin_min_sub_sum`).
 
 For real martingales, `MeasureTheory.Martingale.integral_sq_sum_mul_sub` and
 `MeasureTheory.Martingale.integral_sum_sq_sub` are the statements on a grid with squares and
@@ -84,16 +89,6 @@ section Bilinear
 variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedAddCommGroup G] [InnerProductSpace ℝ G]
   {κ : Type*} {I : Finset κ} {s t : κ → ι} {τ : ℕ → ι} {n : ℕ}
-
-/-- The sum of the squared norms of successive differences is the difference of the squared norms of
-the endpoints minus twice the sum of the inner products with the left endpoints. -/
-private theorem sum_range_norm_sub_sq_eq (f : ℕ → G) (n : ℕ) :
-    ∑ i ∈ range n, ‖f (i + 1) - f i‖ ^ 2 =
-      ‖f n‖ ^ 2 - ‖f 0‖ ^ 2 - 2 * ∑ i ∈ range n, inner ℝ (f i) (f (i + 1) - f i) := by
-  rw [← sum_range_sub (fun i ↦ ‖f i‖ ^ 2) n, mul_sum, ← sum_sub_distrib]
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [norm_sub_sq_real, inner_sub_right, real_inner_self_eq_norm_sq, real_inner_comm]
-  ring
 
 /-- **Discrete martingale isometry for a bilinear pairing.** For a Banach-valued martingale `M`,
 heights `v i` known at time `s i`, a continuous bilinear map `B` into an inner product space and
@@ -188,6 +183,55 @@ theorem setIntegral_sum_bilin_sub_sub {E F G : Type*} [NormedAddCommGroup E] [No
   have hi := mem_range.1 hi
   exact hX.setIntegral_bilin_sub_sub hY B (hτ hi.le hi i.le_succ) (hXi hi) (hYi hi)
     (ℱ.mono (hτ (Set.mem_Iic.2 n.zero_le) hi.le i.zero_le) A hA)
+
+/-- **The covariation sums along a grid compensate the product.** Let `X` and `Y` be martingales
+that are in `L^p` and `L^q` at the end of a nondecreasing finite grid, for Hölder conjugate
+exponents `p` and `q`. The increment of `B X Y` along the grid up to time `t`, minus the sum of the
+pairings of the increments of `X` and `Y` along the grid up to time `t`, is a martingale. -/
+theorem martingale_bilin_min_sub_sum {ι E F G : Type*} [LinearOrder ι] {ℱ : Filtration ι mΩ}
+    [SigmaFiniteFiltration P ℱ] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] [NormedAddCommGroup G]
+    [NormedSpace ℝ G] [CompleteSpace G] {X : ι → Ω → E} {Y : ι → Ω → F} {p q : ℝ≥0∞}
+    [p.HolderConjugate q] (hX : Martingale X ℱ P) (hY : Martingale Y ℱ P) (B : E →L[ℝ] F →L[ℝ] G)
+    {τ : ℕ → ι} (hτ : MonotoneOn τ (Set.Iic n)) (hXn : MemLp (X (τ n)) p P)
+    (hYn : MemLp (Y (τ n)) q P) :
+    Martingale (fun t ω ↦ B (X (min (τ n) t) ω) (Y (min (τ n) t) ω) -
+      B (X (min (τ 0) t) ω) (Y (min (τ 0) t) ω) -
+        ∑ i ∈ range n, B (X (min (τ (i + 1)) t) ω - X (min (τ i) t) ω)
+          (Y (min (τ (i + 1)) t) ω - Y (min (τ i) t) ω)) ℱ P := by
+  have hle {i : ℕ} (hi : i ≤ n) : τ i ≤ τ n := hτ (Set.mem_Iic.2 hi) Set.self_mem_Iic hi
+  have hXs {s : ι} (hs : s ≤ τ n) : MemLp (X s) p P :=
+    hX.memLp_of_le hs (ENNReal.HolderConjugate.one_le p q) hXn
+  have hYs {s : ι} (hs : s ≤ τ n) : MemLp (Y s) q P :=
+    hY.memLp_of_le hs (ENNReal.HolderConjugate.one_le q p) hYn
+  have hsum : Martingale (∑ i ∈ range n,
+      ((fun t ω ↦ B (X (τ i) ω) (Y (min (τ (i + 1)) t) ω - Y (min (τ i) t) ω)) +
+        fun t ω ↦ B.flip (Y (τ i) ω) (X (min (τ (i + 1)) t) ω - X (min (τ i) t) ω))) ℱ P := by
+    refine sum_induction _ (fun f ↦ Martingale f ℱ P) (fun _ _ ↦ Martingale.add)
+      (martingale_zero G ℱ P) fun i hi ↦ ?_
+    have hi := mem_range.1 hi
+    have hi' {t : ι} : min (τ i) t ≤ τ n := (min_le_left _ _).trans (hle hi.le)
+    have hi₁ {t : ι} : min (τ (i + 1)) t ≤ τ n := (min_le_left _ _).trans (hle hi)
+    have hstep : τ i ≤ τ (i + 1) := hτ (Set.mem_Iic.2 hi.le) (Set.mem_Iic.2 hi) i.le_succ
+    exact (hY.bilin_min_sub_min B hstep (hX.stronglyMeasurable _) fun t ↦
+        memLp_one_iff_integrable.1 (B.memLp_of_bilin 1 (hXs (hle hi.le))
+          ((hYs hi₁).sub (hYs hi')))).add
+      (hX.bilin_min_sub_min B.flip hstep (hY.stronglyMeasurable _) fun t ↦
+        memLp_one_iff_integrable.1 (B.flip.memLp_of_bilin 1 (hYs (hle hi.le))
+          ((hXs hi₁).sub (hXs hi'))))
+  convert hsum using 1
+  ext t ω
+  rw [← sum_range_sub (fun i ↦ B (X (min (τ i) t) ω) (Y (min (τ i) t) ω)), ← sum_sub_distrib,
+    Finset.sum_apply, Finset.sum_apply]
+  refine sum_congr rfl fun i hi ↦ ?_
+  have hi := mem_range.1 hi
+  rcases le_total t (τ i) with ht | ht
+  · have ht' : t ≤ τ (i + 1) :=
+      ht.trans (hτ (Set.mem_Iic.2 hi.le) (Set.mem_Iic.2 hi) i.le_succ)
+    simp [min_eq_right ht, min_eq_right ht']
+  · simp only [min_eq_left ht, Pi.add_apply, ContinuousLinearMap.flip_apply, map_sub,
+      _root_.sub_apply]
+    abel
 
 /-- **Orthogonality of the increments of a Hilbert-valued martingale.** Along a nondecreasing
 finite grid, the expected sum of the squared norms of the increments is the second moment of the
@@ -363,7 +407,7 @@ theorem integral_sq_sum_norm_sub_sq_le (hM : Martingale M ℱ P) (hτ : Monotone
       2 * C ^ 2 * ‖a n ω‖ ^ 2 + 8 * J ω ^ 2 := by
     filter_upwards [hb' n le_rfl] with ω hω
     have hid : ∑ i ∈ range n, ‖M (τ (i + 1)) ω - M (τ i) ω‖ ^ 2 = ‖a n ω‖ ^ 2 - 2 * J ω := by
-      simpa [a, J] using sum_range_norm_sub_sq_eq (fun i ↦ a i ω) n
+      simpa [a, J] using TauCeti.sum_range_norm_sub_sq_eq (𝕜 := ℝ) (fun i ↦ a i ω) n
     rw [hid]
     have hs : ‖a n ω‖ ^ 2 ≤ C ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hω 2
     nlinarith [mul_le_mul_of_nonneg_right hs (sq_nonneg ‖a n ω‖),

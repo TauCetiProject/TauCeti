@@ -9,8 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Function.UniformIntegrable
 public import Mathlib.Probability.Martingale.Basic
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
-import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.PosPart
 import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.Difference.Hilbert
@@ -35,7 +35,8 @@ times `C⁴` (`MeasureTheory.Martingale.integral_sq_sum_norm_sub_sq_le_of_isFini
 the family is bounded in `L²`. In general, let `g` be a bounded approximation of `M t - M r` in
 `L²`. On `[r, t]` the increments of `M` are those of the sum of the martingales `E[g | ℱ s]` and
 `E[M t - M r - g | ℱ s]`. The quadratic sums of the first are bounded in `L²`, and the expectations
-of those of the second are at most `4 E‖M t - M r - g‖²`, which is small.
+of those of the second are at most `E‖M t - M r - g‖²`
+(`MeasureTheory.lintegral_sum_eNorm_condExp_sub_sq_le`), which is small.
 
 ## References
 
@@ -56,28 +57,14 @@ variable {ι κ Ω H : Type*} [Preorder ι] {mΩ : MeasurableSpace Ω} {P : Meas
   [IsFiniteMeasure P] {ℱ : Filtration ι mΩ} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   [CompleteSpace H] {τ : κ → ℕ → ι} {n : κ → ℕ} {r t : ι}
 
-/-- Every `ε ≠ 0` in `[0, ∞]` is at least `2 * (4 * δ ^ 2)` for some `δ ≠ 0`. -/
-private theorem exists_two_mul_four_mul_sq_le {ε : ℝ≥0∞} (hε : ε ≠ 0) :
-    ∃ δ : ℝ≥0∞, δ ≠ 0 ∧ 2 * (4 * δ ^ 2) ≤ ε := by
-  refine ⟨min ε 1 / 8, by simp [hε], ?_⟩
-  have h1 : min ε 1 / 8 ≤ 1 := (ENNReal.div_le_of_le_mul' (by
-    rw [mul_one]; exact (min_le_right _ _).trans (by norm_num)))
-  calc 2 * (4 * (min ε 1 / 8) ^ 2) ≤ 2 * (4 * (min ε 1 / 8)) := by
+/-- Every `ε ≠ 0` in `[0, ∞]` is at least `2 * δ ^ 2` for some `δ ≠ 0`. -/
+private theorem exists_two_mul_sq_le {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ δ : ℝ≥0∞, δ ≠ 0 ∧ 2 * δ ^ 2 ≤ ε := by
+  refine ⟨min ε 1 / 2, by simp [hε], ?_⟩
+  have h1 : min ε 1 / 2 ≤ 1 := ENNReal.half_le_self.trans (min_le_right _ _)
+  calc 2 * (min ε 1 / 2) ^ 2 ≤ 2 * (min ε 1 / 2) := by
         gcongr; exact pow_le_of_le_one zero_le h1 two_ne_zero
-    _ = 8 * (min ε 1 / 8) := by rw [← mul_assoc]; norm_num
     _ ≤ ε := ENNReal.mul_div_le.trans (min_le_left _ _)
-
-omit [IsFiniteMeasure P] in
-/-- If `0 ≤ D` and `S ≤ A + D`, then `S` is at distance at most `∫ D` in `L¹` from `min S A`. -/
-private theorem eLpNorm_one_sub_inf_le {S A D : Ω → ℝ} (hS : AEStronglyMeasurable S P)
-    (hA : AEStronglyMeasurable A P) (hD : 0 ≤ D) (hle : ∀ᵐ ω ∂P, S ω ≤ A ω + D ω) :
-    eLpNorm (S - S ⊓ A) 1 P ≤ ∫⁻ ω, ENNReal.ofReal (D ω) ∂P := by
-  rw [eLpNorm_one_eq_lintegral_eNorm (hS.sub (hS.inf hA))]
-  refine lintegral_mono_ae ?_
-  filter_upwards [hle] with ω hω
-  rw [Pi.sub_apply, Pi.inf_apply, Real.eNorm_of_nonneg (sub_nonneg.2 inf_le_left)]
-  refine ENNReal.ofReal_le_ofReal (sub_le_comm.1 (le_inf ?_ (sub_le_iff_le_add.2 hω)))
-  exact sub_le_self _ (hD ω)
 
 /-- The quadratic sums of the martingale `E[g | ℱ s]`, for a bounded `g`, are bounded in `L²`, hence
 uniformly integrable. -/
@@ -101,23 +88,6 @@ private theorem uniformIntegrable_sum_norm_condExp_sub_sq {g : Ω → H} {C : �
   gcongr
   simp only [Real.norm_eq_abs, sq_abs]
   exact hN.integral_sq_sum_norm_sub_sq_le_of_isFiniteMeasure (hτ k) (hb k)
-
-/-- The expected quadratic sums of the martingale `E[h | ℱ s]` are at most `4 E‖h‖²`. -/
-private theorem lintegral_sum_eNorm_condExp_sub_sq_le (h : Ω → H) {σ : ℕ → ι} {m : ℕ}
-    (hσ : MonotoneOn σ (Set.Iic m)) :
-    ∫⁻ ω, ∑ i ∈ range m, ‖P[h | ℱ (σ (i + 1))] ω - P[h | ℱ (σ i)] ω‖ₑ ^ 2 ∂P ≤
-      4 * eLpNorm h 2 P ^ 2 := by
-  rw [(martingale_condExp h ℱ P).lintegral_sum_eNorm_sub_sq ℝ hσ]
-  have hm := ((integrable_condExp (m := ℱ (σ m)) (μ := P) (f := h)).sub
-    (integrable_condExp (m := ℱ (σ 0)) (μ := P) (f := h))).aestronglyMeasurable
-  have h₂ : eLpNorm (P[h | ℱ (σ m)] - P[h | ℱ (σ 0)]) 2 P ≤ 2 * eLpNorm h 2 P := by
-    rw [two_mul]
-    exact (eLpNorm_sub_le one_le_two).trans (add_le_add
-      (eLpNorm_condExp_le_eLpNorm h one_le_two) (eLpNorm_condExp_le_eLpNorm h one_le_two))
-  calc _ = eLpNorm (P[h | ℱ (σ m)] - P[h | ℱ (σ 0)]) 2 P ^ 2 :=
-        (TauCeti.eLpNorm_two_sq_eq_lintegral hm).symm
-    _ ≤ (2 * eLpNorm h 2 P) ^ 2 := by gcongr
-    _ = 4 * eLpNorm h 2 P ^ 2 := by rw [mul_pow]; norm_num
 
 omit [IsFiniteMeasure P] in
 /-- If the increment `M t - M r` is `g + h`, then the quadratic sums of `M` along a grid in `[r, t]`
@@ -159,7 +129,7 @@ theorem uniformIntegrable_sum_norm_sub_sq {M : ι → Ω → H} (hM : Martingale
       1 P := by
   refine uniformIntegrable_of_forall_exists_eLpNorm_sub_le le_rfl fun ε hε ↦ ?_
   -- A bounded approximation `g` of the increment, with an error small in `L²`.
-  obtain ⟨δ, hδ, hδε⟩ := exists_two_mul_four_mul_sq_le hε.ne'
+  obtain ⟨δ, hδ, hδε⟩ := exists_two_mul_sq_le hε.ne'
   obtain ⟨g, hg, hg₂⟩ := h₂.exists_simpleFunc_eLpNorm_sub_lt (by norm_num) hδ
   obtain ⟨C, hC⟩ := g.exists_forall_norm_le
   let S (k : κ) (ω : Ω) : ℝ := ∑ i ∈ range (n k), ‖M (τ k (i + 1)) ω - M (τ k i) ω‖ ^ 2
@@ -183,10 +153,14 @@ theorem uniformIntegrable_sum_norm_sub_sq {M : ι → Ω → H} (hM : Martingale
     have hD (ω : Ω) : 0 ≤ D ω := sum_nonneg fun _ _ ↦ sq_nonneg _
     have hle := hM.ae_sum_norm_sub_sq_le (hg₂.integrable one_le_two)
       ((h₂.sub hg₂).integrable one_le_two) (add_sub_cancel _ _) (hτ k) (hr k) (ht k)
-    calc eLpNorm (S k - S k ⊓ (A + A) k) 1 P ≤ ∫⁻ ω, ENNReal.ofReal (2 * D ω) ∂P :=
-          eLpNorm_one_sub_inf_le (hSm k) (hA.aestronglyMeasurable k)
-            (fun ω ↦ mul_nonneg zero_le_two (hD ω)) (hle.mono fun ω hω ↦ by
-              simpa only [Pi.add_apply, ← two_mul] using hω)
+    have hDm : AEStronglyMeasurable D P := aestronglyMeasurable_fun_sum _ fun i _ ↦
+      (integrable_condExp.sub integrable_condExp).aestronglyMeasurable.norm.pow 2
+    calc eLpNorm (S k - S k ⊓ (A + A) k) 1 P ≤ eLpNorm (fun ω ↦ 2 * D ω) 1 P :=
+          TauCeti.eLpNorm_sub_inf_le (hSm k) (hA.aestronglyMeasurable k)
+            (hle.mono fun ω hω ↦ hω.trans_eq (congrArg (· + 2 * D ω) (two_mul (A k ω)))) 1
+      _ = ∫⁻ ω, ENNReal.ofReal (2 * D ω) ∂P := by
+          rw [eLpNorm_one_eq_lintegral_eNorm (hDm.const_mul 2)]
+          exact lintegral_congr fun ω ↦ Real.eNorm_of_nonneg (mul_nonneg zero_le_two (hD ω))
       _ = 2 * ∫⁻ ω, ∑ i ∈ range (n k),
             ‖P[h | ℱ (τ k (i + 1))] ω - P[h | ℱ (τ k i)] ω‖ₑ ^ 2 ∂P := by
           rw [← lintegral_const_mul' _ _ (by norm_num)]
@@ -194,9 +168,9 @@ theorem uniformIntegrable_sum_norm_sub_sq {M : ι → Ω → H} (hM : Martingale
           simp only [D, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat,
             ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ sq_nonneg _,
             ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-      _ ≤ 2 * (4 * δ ^ 2) := by
+      _ ≤ 2 * δ ^ 2 := by
           gcongr
-          exact (lintegral_sum_eNorm_condExp_sub_sq_le h (hτ k)).trans (by gcongr)
+          exact (lintegral_sum_eNorm_condExp_sub_sq_le ℝ h (hτ k)).trans (by gcongr)
       _ ≤ ε := hδε
 
 /-- **Uniform integrability of the sums of the pairings of increments.** Let `X` and `Y` be
