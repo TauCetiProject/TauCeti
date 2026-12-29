@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.RingTheory.LocalRing.Retraction
 
 /-!
 # Functionals on a local algebra that factor through a multiplication
@@ -58,7 +59,6 @@ theorem exists_dual_mul_eq (ht : t ≠ 0) (l : Module.Dual k B)
 Then there is a `k`-linear functional `γ` on `B` with `γ (t * b) = z b` for every `b`. -/
 theorem exists_dual_mul_eq_algHom (ht : t ≠ 0) (z : B →ₐ[k] k) :
     ∃ γ : Module.Dual k B, ∀ b, γ (t * b) = z b :=
-  exists_dual_mul_eq ht z.toLinearMap fun _ hm ↦ RingHom.mem_ker.mp
-    ((ker_eq_maximalIdeal z.toRingHom fun c ↦ ⟨algebraMap k B c, z.commutes c⟩).ge hm)
+  exists_dual_mul_eq ht z.toLinearMap fun _ hm ↦ z.mem_maximalIdeal_iff_apply_eq_zero.1 hm
 
 end TauCeti.IsLocalRing

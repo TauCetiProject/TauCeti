@@ -213,7 +213,7 @@ private theorem bijective_pi_restrict
     rw [hxi, map_zero]
   · choose p hp using fun f : cycloIndex R S ↦
       exists_forall_mk_eq hC y ⟨f, cycloIndex_mono hSC f.property⟩
-    refine ⟨⟨fun f ↦ AdjoinRoot.mk (f : R[X]) (p f), mem_polyFamilyCompat.2 fun f f' hff' ↦ ?_⟩,
+    refine ⟨mk (fun f ↦ AdjoinRoot.mk (f : R[X]) (p f)) fun f f' hff' ↦ ?_,
       funext fun i ↦ ext fun h ↦ ?_⟩
     · rw [AdjoinRoot.algHomOfDvd_mk, AdjoinRoot.mk_eq_mk]
       exact dvd_sub_of_forall_mk_eq hC (f := ⟨f, cycloIndex_mono hSC f.property⟩)

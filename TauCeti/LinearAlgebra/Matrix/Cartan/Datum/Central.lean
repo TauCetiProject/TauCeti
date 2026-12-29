@@ -30,6 +30,7 @@ nonzero multiple in the root lattice. The Cartan matrix `A` may be singular. For
 
 * `TauCeti.CartanDatum.centralCoweights`: the coweights on which every root vanishes.
 * `TauCeti.CartanDatum.restrictCentral`: the restriction of weights to the central coweights.
+* `TauCeti.CartanDatum.corootCramerMap`: the integral Cramer map from coweights to coroots.
 
 ## Main results
 
@@ -140,6 +141,53 @@ end Finite
 section Fintype
 
 variable [Fintype ι] [DecidableEq ι]
+
+/-- The integral map obtained by applying Cramer's map for the transposed Cartan matrix to the
+simple root values and using the resulting coefficients on the coroots. When the Cartan matrix
+is nonsingular over ℚ, this is the determinant times the rational projection onto the coroot
+span along the central coweights. -/
+noncomputable def corootCramerMap : Y →ₗ[ℤ] Y :=
+  Fintype.linearCombination ℤ D.coroot ∘ₗ Matrix.cramer D.cartanᵀ ∘ₗ
+    LinearMap.pi fun i => D.pairing (D.root i)
+
+/-- The coroot coefficients of the Cramer map are given by Cramer's map on the simple root
+values, using the transposed Cartan matrix. -/
+theorem corootCramerMap_apply (y : Y) :
+    D.corootCramerMap y =
+      ∑ i, (D.cartanᵀ.cramer (fun j => D.pairing (D.root j) y) i) • D.coroot i := by
+  simp only [corootCramerMap, LinearMap.comp_apply, Fintype.linearCombination_apply]
+  rfl
+
+/-- The Cramer map vanishes on central coweights. -/
+theorem corootCramerMap_eq_zero_of_mem_centralCoweights {y : Y} (hy : y ∈ D.centralCoweights) :
+    D.corootCramerMap y = 0 := by
+  have h : (LinearMap.pi fun j => D.pairing (D.root j)) y = 0 :=
+    funext fun j => D.mem_centralCoweights.mp hy j
+  simp only [corootCramerMap, LinearMap.comp_apply, h, map_zero]
+
+/-- Pairing the Cramer map of a coweight with a simple root scales the original root value by
+the Cartan determinant. -/
+@[simp]
+theorem pairing_root_corootCramerMap (j : ι) (y : Y) :
+    D.pairing (D.root j) (corootCramerMap D y) = D.cartan.det * D.pairing (D.root j) y := by
+  rw [D.corootCramerMap_apply, D.pairing_root_sum_smul_coroot, Matrix.mulVec_cramer,
+    Matrix.det_transpose]
+  simp
+
+/-- The Cramer map acts by the Cartan determinant on each simple coroot. -/
+@[simp]
+theorem corootCramerMap_coroot (i : ι) :
+    D.corootCramerMap (D.coroot i) = D.cartan.det • D.coroot i := by
+  have h : (LinearMap.pi fun j => D.pairing (D.root j)) (D.coroot i) = D.cartan i :=
+    funext fun j => by simp
+  simp only [corootCramerMap, LinearMap.comp_apply, h, Matrix.cramer_transpose_row_self,
+    Fintype.linearCombination_apply_single]
+
+/-- The Cramer map acts by the Cartan determinant on each symmetrized simple coroot. -/
+@[simp]
+theorem corootCramerMap_simpleTorus (i : ι) :
+    D.corootCramerMap (D.simpleTorus i) = D.cartan.det • D.simpleTorus i := by
+  rw [simpleTorus_def, map_nsmul, corootCramerMap_coroot, smul_comm]
 
 /-- **`det A` times a coweight is the sum of a combination of coroots and a central coweight.** -/
 theorem exists_det_smul_eq_sum_smul_coroot_add (y : Y) :

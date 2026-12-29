@@ -156,11 +156,11 @@ theorem isCompactOperator_toLp :
   exact hle w
 
 /-- **Compact Sobolev embeddings on a closed manifold.** On a compact manifold without boundary of
-dimension `n > 2` with a continuous Riemannian metric, the Sobolev embedding `H¹(M) → L^q(M)` is a
-compact operator for every `1 ≤ q < 2n/(n-2)`. -/
-theorem isCompactOperator_toLpOfLE {q : ℝ≥0∞} [Fact (1 ≤ q)] (hn : 2 < finrank ℝ E)
+dimension `n` with a continuous Riemannian metric, the Sobolev embedding `H¹(M) → L^q(M)` is a
+compact operator for every `1 ≤ q < 2n/(n-2)`. The bounds on `q` force `n > 2`. -/
+theorem isCompactOperator_toLpOfLE {q : ℝ≥0∞} [Fact (1 ≤ q)]
     (hq : q < ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2))) :
-    IsCompactOperator (toLpOfLE (I := I) (M := M) hn hq.le) := by
+    IsCompactOperator (toLpOfLE (I := I) (M := M) hq.le) := by
   rcases le_or_gt q 2 with hq2 | hq2
   · exact isCompactOperator_toLp.of_forall_ae_eq_of_le hq2 fun w ↦ by rw [coeFn_toLpOfLE]
   -- For `2 < q`, interpolate between `L²` and the critical exponent `pₙ = 2n/(n-2)`:
@@ -168,7 +168,7 @@ theorem isCompactOperator_toLpOfLE {q : ℝ≥0∞} [Fact (1 ≤ q)] (hn : 2 < f
   have : Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2))) :=
     ⟨one_le_two.trans (hq2.le.trans hq.le)⟩
   obtain ⟨θ, hθ, hrel⟩ := exists_inv_eq_of_mem_Ioo two_ne_zero ⟨hq2, hq⟩
-  exact isCompactOperator_toLp.of_forall_ae_eq_of_interpolation (toLpOfLE hn le_rfl) hθ.1.le
+  exact isCompactOperator_toLp.of_forall_ae_eq_of_interpolation (toLpOfLE le_rfl) hθ.1.le
     hθ.2 hrel (fun w ↦ by rw [coeFn_toLpOfLE]) fun w ↦ by rw [coeFn_toLpOfLE, coeFn_toLpOfLE]
 
 end TauCeti.Manifold.SobolevH1

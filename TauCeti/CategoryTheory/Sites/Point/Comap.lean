@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Functor.ReflectsIso.Limits
+public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
 public import Mathlib.CategoryTheory.Sites.Limits
 public import Mathlib.CategoryTheory.Sites.Point.Comap
 public import TauCeti.CategoryTheory.Limits.FinallySmall
 public import TauCeti.CategoryTheory.Sites.Point.DirectImage
+import TauCeti.CategoryTheory.Functor.ReflectsIso.Limits
 
 /-!
 # Fibres of pullback and direct-image sheaves, and left exactness of pullback
@@ -326,11 +327,10 @@ lemma preservesFiniteLimits_sheafPullback_of_jointlyReflectIsomorphisms
     (e : ∀ i, F ⋙ (Φ i).fiber ≅ (Ψ i).fiber)
     (hΦ : JointlyReflectIsomorphisms fun i ↦ (Φ i).sheafFiber (A := A)) :
     PreservesFiniteLimits (F.sheafPullback A J K) where
-  preservesFiniteLimits _ _ _ := ⟨fun {_} ↦
-    { preserves {_} hc :=
-        ⟨hΦ.jointlyReflectsLimit fun i ↦
-          IsLimit.mapConeEquiv ((Φ i).sheafPullbackCompSheafFiberIso F (e i) A).symm
-            (isLimitOfPreserves (Ψ i).sheafFiber hc)⟩ }⟩
+  preservesFiniteLimits _ _ _ := ⟨fun {K'} ↦
+    have (i : ι) : PreservesLimit K' (F.sheafPullback A J K ⋙ (Φ i).sheafFiber) :=
+      preservesLimit_of_natIso K' ((Φ i).sheafPullbackCompSheafFiberIso F (e i) A).symm
+    hΦ.preservesLimit_of_comp K' _⟩
 
 end Functor
 

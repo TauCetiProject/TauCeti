@@ -72,6 +72,8 @@ The properties expected of an inductive limit topology hold.
   diffeomorphisms is continuous for the inductive limit topologies.
 * `Diffeomorph.exists_path_subgroupOf_fixingSubgroup`: a path of compactly supported diffeomorphisms
   from the identity is a path in the stage at some compact set.
+* `Diffeomorph.exists_path_subgroupOf_fixingSubgroup_of_forall_mem`: a path from the identity all
+  of whose points are the identity outside `K` is a path in the stage at `K`.
 
 ## References
 
@@ -383,6 +385,23 @@ theorem continuous_compactSupportTopology_iff_exists_isCompact [SigmaCompactSpac
   · rintro ⟨⟨K, hK, hKu⟩, h⟩
     exact continuous_compactSupportTopology_of_forall_mem_fixingSubgroup hK hKu h
 
+/-- **Paths in a stage.** Let `G` be a group of diffeomorphisms contained in a group `G'`, for
+instance `G' = G`. A path from the identity in `G`, continuous for the inductive limit topology, all
+of whose points are the identity outside a given set `K`, is a path in the stage of `G'` at `K`,
+with its weak Whitney topology. -/
+theorem exists_path_subgroupOf_fixingSubgroup_of_forall_mem {G' : Subgroup (M ≃ₘ^n⟮I, I⟯ M)}
+    (hGG' : G ≤ G') {K : Set M} {g : G} (γ : Path 1 g)
+    (hγK : ∀ t, (γ t : M ≃ₘ^n⟮I, I⟯ M) ∈ fixingSubgroup Kᶜ)
+    {g' : G'.subgroupOf (fixingSubgroup (I := I) (n := n) Kᶜ)} (hg' : g'.val.val = g) :
+    ∃ γ' : Path 1 g', ∀ t, (γ' t).val.val = γ t := by
+  have hγ : Continuous fun t ↦ (γ t : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap :=
+    continuous_compactSupportTopology_toContMDiffMap.comp γ.continuous
+  exact ⟨{
+    toFun := fun t ↦ ⟨⟨γ t, hγK t⟩, hGG' (γ t).property⟩
+    continuous_toFun := (continuous_fixingSubgroup_iff.2 hγ).subtype_mk _
+    source' := by ext; simp
+    target' := by ext; simp [hg'] }, fun _ ↦ rfl⟩
+
 /-- **Paths of compactly supported diffeomorphisms run in a stage.** Let `M` be σ-compact, and let
 `G` be a group of compactly supported diffeomorphisms contained in a group `G'`, for instance
 `G' = G`. A path from the identity in `G`, continuous for the inductive limit topology, is a path in
@@ -392,12 +411,10 @@ theorem exists_path_subgroupOf_fixingSubgroup [SigmaCompactSpace M]
     {g : G} (γ : Path 1 g) :
     ∃ K, IsCompact K ∧ ∃ (g' : G'.subgroupOf (fixingSubgroup (I := I) (n := n) Kᶜ))
       (γ' : Path 1 g'), g'.val.val = g ∧ ∀ t, (γ' t).val.val = γ t := by
-  obtain ⟨⟨K, hK, hγK⟩, hγ⟩ := (continuous_compactSupportTopology_iff_exists_isCompact
+  obtain ⟨⟨K, hK, hγK⟩, -⟩ := (continuous_compactSupportTopology_iff_exists_isCompact
     fun t ↦ mem_compactSupportSubgroup.1 (hG (γ t).property)).1 γ.continuous
-  exact ⟨K, hK, ⟨⟨g, γ.target ▸ hγK 1⟩, hGG' g.property⟩,
-    { toFun := fun t ↦ ⟨⟨γ t, hγK t⟩, hGG' (γ t).property⟩
-      continuous_toFun := (continuous_fixingSubgroup_iff.2 hγ).subtype_mk _
-      source' := by ext; simp
-      target' := by ext; simp }, rfl, fun _ ↦ rfl⟩
+  obtain ⟨γ', hγ'⟩ := exists_path_subgroupOf_fixingSubgroup_of_forall_mem hGG' γ hγK
+    (g' := ⟨⟨g, γ.target ▸ hγK 1⟩, hGG' g.property⟩) rfl
+  exact ⟨K, hK, _, γ', rfl, hγ'⟩
 
 end Diffeomorph

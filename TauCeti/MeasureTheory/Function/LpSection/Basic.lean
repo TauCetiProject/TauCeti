@@ -56,6 +56,8 @@ on a choice of charts or frames.
   `p ≠ 0`.
 * `TauCeti.LpSection.inner_mk`: the `L²` inner product is `∫ ⟪s x, t x⟫ ∂μ`.
 * `TauCeti.LpSection.instCompleteSpace`: completeness in finite rank, for any measure.
+* `TauCeti.LpSection.instFiniteDimensional`: finite dimension over a finite base, for
+  finite-dimensional fibres.
 * `TauCeti.LpSection.instSecondCountableTopology`: separability in finite rank, for finite `p`
   and any separable measure.
 
@@ -169,6 +171,12 @@ instance : AddCommGroup (LpSection 𝕜 F E p μ) :=
 
 instance : Module 𝕜 (LpSection 𝕜 F E p μ) :=
   Submodule.Quotient.module _
+
+/-- Over a finite base, the `Lᵖ` sections of a bundle with finite-dimensional fibres form a
+finite-dimensional space. -/
+instance instFiniteDimensional [Finite B] [∀ x, FiniteDimensional 𝕜 (E x)] :
+    FiniteDimensional 𝕜 (LpSection 𝕜 F E p μ) :=
+  inferInstanceAs (FiniteDimensional 𝕜 (memLpSections 𝕜 F E p μ ⧸ aeZeroSections 𝕜 F E p μ))
 
 /-- The class in `Lᵖ(E, μ)` of an a.e.-strongly measurable section with `p`-integrable fibre
 norm. -/
