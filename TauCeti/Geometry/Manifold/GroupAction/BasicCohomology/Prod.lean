@@ -93,7 +93,7 @@ private theorem exists_mvfderiv_eq_of_mextDerivₗ_eq_mpullback_snd
   have h := congrArg (fun θ : RoughForm J N ℝ 1 ↦ θ y ![w]) hfβ
   rw [mextDeriv_ofFunction_apply] at h
   exact h.trans ((SmoothForm.mpullback_apply_one _ hj β y w).trans
-    (by rw [mfderiv_prod_left_apply]; rfl))
+    (congrArg (fun v ↦ β.val (y, x) ![v]) (mfderiv_prod_left_apply _ _ _)))
 
 variable [CompactSpace G]
 
@@ -125,17 +125,20 @@ private theorem measureAverage_mpullback_slice_apply_fundamentalVectorField_eq_z
     refine Eq.trans ?_ (h.trans ((SmoothForm.mpullback_apply_one _ _ β x _).trans ?_))
     · rw [SmoothForm.coe_mpullback (fun x : M ↦ a • x), mpullback_apply]
     · exact congrArg (fun v ↦ β.val (a⁻¹ • y, x) ![v]) (mfderiv_prod_right_apply _ _ _)
-  -- There `β` vanishes on `ξ_{N × M} = (ξ_N, 0) + (0, ξ_M)`.
+  -- There `β` vanishes on `ξ_{N × M} = (ξ_N, 0) + (0, ξ_M)`, a sum in the tangent space of `N × M`.
+  have hsum : Manifold.prodVectorField (fundamentalVectorField J ξ : ∀ z : N, TangentSpace J z)
+      (fundamentalVectorField I' ξ : ∀ z : M, TangentSpace I' z) (a⁻¹ • y, x) =
+        (Manifold.tangentSpaceProdEquiv (a⁻¹ • y, x)).symm
+            (fundamentalVectorField J ξ (a⁻¹ • y), 0) +
+          (Manifold.tangentSpaceProdEquiv (a⁻¹ • y, x)).symm
+            (0, fundamentalVectorField I' ξ x) := by
+    rw [← map_add, Prod.mk_add_mk, add_zero, zero_add, ContinuousLinearEquiv.eq_symm_apply,
+      Manifold.tangentSpaceProdEquiv_prodVectorField]
   have hvert := hβvert (a⁻¹ • y, x) ξ ![]
-  rw [fundamentalVectorField_prod] at hvert
-  have hsum := Prod.fst_add_snd (Manifold.prodVectorField (fundamentalVectorField J ξ)
-    (fundamentalVectorField I' ξ) (a⁻¹ • y, x) : F × E')
-  rw [Manifold.prodVectorField_fst, Manifold.prodVectorField_snd] at hsum
-  have hsplit := (β.val (a⁻¹ • y, x)).vecCons_add ![]
-    (fundamentalVectorField J ξ (a⁻¹ • y), (0 : TangentSpace I' x))
-    ((0 : TangentSpace J (a⁻¹ • y)), fundamentalVectorField I' ξ x)
+  rw [fundamentalVectorField_prod, hsum, ContinuousAlternatingMap.vecCons_add,
+    Manifold.tangentSpaceProdEquiv_symm_apply, Manifold.tangentSpaceProdEquiv_symm_apply] at hvert
   rw [hmove, hfβ, neg_eq_iff_add_eq_zero, add_comm]
-  exact hsplit.symm.trans ((congrArg (fun v ↦ β.val (a⁻¹ • y, x) ![v]) hsum).trans hvert)
+  exact hvert
 
 /-- **Pullback to `N × M` detects basic classes of degree two.** Let a compact Lie group `G` act
 smoothly on `N` and `M`, with `N` nonempty and `H¹(N) = 0`. Then pullback along the projection

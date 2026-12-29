@@ -55,7 +55,7 @@ private theorem ker_mk_le_ker_areaClosedForms :
     LinearMap.ker (mk I (M := X) 2) ≤ LinearMap.ker (areaClosedForms (I := I) (X := X)) :=
   fun σ hσ ↦ by
     rw [LinearMap.mem_ker, mk_eq_zero_iff, mem_exactForms_iff_areaHom_eq_zero] at hσ
-    exact LinearMap.mem_ker.2 hσ
+    rwa [LinearMap.mem_ker, areaClosedForms_apply]
 
 variable (I X) in
 /-- The **integrals of a degree-two de Rham class** over the classes of `H₂(X; ℤ)`: on the class of

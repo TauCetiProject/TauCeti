@@ -250,10 +250,10 @@ theorem borelAreaHom_injective [SigmaCompactSpace (MulAction.orbitRel.Quotient G
 
 omit [CompactSpace G] in
 /-- **The integrals of a curvature class over a Borel model are Chern numbers.** Let `A` be a
-`𝔤`-valued one-form on `M` with `(g • ·)^* A = Ad(g) ∘ A` and `A(ξ_M) = -ξ`, let `G` act freely
-on `N` with `(N × M) ⧸ G` compact, and let
-`ν = ∑ᵢ tᵢ L_{χᵢ}` be a real combination of the real weights of finitely many continuous characters
-`χᵢ : G → U(1)`. Then for every class `z ∈ H₂((N × M) ⧸ G; ℤ)`
+`𝔤`-valued one-form on `M` with `(g • ·)^* A = Ad(g) ∘ A` and `A(ξ_M) = -ξ`, let `G` act
+smoothly, properly and freely on `N`, with `(N × M) ⧸ G` compact, and let `ν = ∑ᵢ tᵢ L_{χᵢ}` be a
+real combination of the real weights of finitely many continuous characters `χᵢ : G → U(1)`. Then
+for every class `z ∈ H₂((N × M) ⧸ G; ℤ)`
 
 `∫_z [⟨ν, dA⟩] = -2π ∑ᵢ tᵢ ⟨c₁((N × M) ×_{χᵢ} ℂ), z⟩`. -/
 theorem borelAreaHom_curvaturePairing [I.Boundaryless]
