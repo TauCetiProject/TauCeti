@@ -362,18 +362,29 @@ variable {X Y : J.NonsingularSymmetricForm}
   AddSubmonoid.quotientAddConAddCommGroup <| Quotient.ind fun X ↦
     ⟨⟦-X⟧, by simp [← IsometryClass.mk_orthogonalSum, isMetabolic_orthogonalSum_neg]⟩
 
+/-- The quotient map from isometry classes to the symmetric Witt group. By definition, the group and
+its addition are those of the quotient by the congruence defined by `metabolic`. -/
+private def ofIsometryClass : IsometryClass J →+ J.SymmetricWittGroup :=
+  (IsometryClass.metabolic J).quotientAddCon.mk'
+
 /-- The class of a form in the symmetric Witt group. -/
 def mk (X : J.NonsingularSymmetricForm) : J.SymmetricWittGroup :=
-  (IsometryClass.metabolic J).quotientAddCon.mk' ⟦X⟧
+  ofIsometryClass ⟦X⟧
+
+/-- The quotient map takes the isometry class of `X` to the class of `X`, by definition. -/
+private lemma ofIsometryClass_mk (X : J.NonsingularSymmetricForm) : ofIsometryClass ⟦X⟧ = mk X :=
+  rfl
 
 /-- Every element of the symmetric Witt group is the class of a form. -/
 theorem mk_surjective : Function.Surjective (mk : J.NonsingularSymmetricForm → _) :=
+  -- By definition, `mk` is the composite of the two quotient maps.
   AddCon.mk'_surjective.comp Quotient.mk_surjective
 
 /-- Two forms have the same class in the symmetric Witt group if and only if they become isometric
 after adding metabolic forms. -/
 theorem mk_eq_mk_iff : mk X = mk Y ↔ ∃ A B : J.NonsingularSymmetricForm,
     IsMetabolic A ∧ IsMetabolic B ∧ IsIsometric (X.orthogonalSum A) (Y.orthogonalSum B) := by
+  -- By definition, `mk X` is the class of `⟦X⟧` in the quotient by `quotientAddCon`.
   refine (AddCon.eq _).trans (AddSubmonoid.quotientAddCon_rel_iff.trans ?_)
   simp only [IsometryClass.mem_metabolic_iff, ← IsometryClass.mk_eq_mk_iff,
     IsometryClass.mk_orthogonalSum]
@@ -384,21 +395,19 @@ theorem mk_eq_mk_iff : mk X = mk Y ↔ ∃ A B : J.NonsingularSymmetricForm,
     exact ⟨_, ⟨A, hA, rfl⟩, _, ⟨B, hB, rfl⟩, h⟩
 
 /-- Isometric forms have the same class in the symmetric Witt group. -/
-theorem mk_eq_mk_of_isIsometric (h : IsIsometric X Y) : mk X = mk Y :=
-  congrArg (IsometryClass.metabolic J).quotientAddCon.mk' (IsometryClass.mk_eq_mk_iff.2 h)
+theorem mk_eq_mk_of_isIsometric (h : IsIsometric X Y) : mk X = mk Y := by
+  rw [← ofIsometryClass_mk, ← ofIsometryClass_mk, IsometryClass.mk_eq_mk_iff.2 h]
 
 /-- The class of an orthogonal sum is the sum of the classes. -/
 @[simp]
 theorem mk_orthogonalSum (X Y : J.NonsingularSymmetricForm) :
-    mk (X.orthogonalSum Y) = mk X + mk Y :=
-  (congrArg _ (IsometryClass.mk_orthogonalSum X Y)).trans
-    (map_add (IsometryClass.metabolic J).quotientAddCon.mk' _ _)
+    mk (X.orthogonalSum Y) = mk X + mk Y := by
+  simp only [← ofIsometryClass_mk, IsometryClass.mk_orthogonalSum, map_add]
 
 /-- The class of the zero form is zero. -/
 @[simp]
-theorem mk_zero : mk (0 : J.NonsingularSymmetricForm) = 0 :=
-  (congrArg _ IsometryClass.mk_zero).trans
-    (map_zero (IsometryClass.metabolic J).quotientAddCon.mk')
+theorem mk_zero : mk (0 : J.NonsingularSymmetricForm) = 0 := by
+  rw [← ofIsometryClass_mk, IsometryClass.mk_zero, map_zero]
 
 /-- The class of a form in the symmetric Witt group vanishes if and only if the form becomes
 metabolic after adding a metabolic form. -/
@@ -452,6 +461,7 @@ def lift (f : J.NonsingularSymmetricForm → A) (hf : ∀ X Y, f (X.orthogonalSu
 theorem lift_mk (f : J.NonsingularSymmetricForm → A)
     (hf : ∀ X Y, f (X.orthogonalSum Y) = f X + f Y) (hf₀ : ∀ X, IsMetabolic X → f X = 0)
     (X : J.NonsingularSymmetricForm) : lift f hf hf₀ (mk X) = f X :=
+  -- By definition, `mk X` is the class of `⟦X⟧` in the quotient by `quotientAddCon`.
   (AddCon.lift_mk' _ _).trans (Quotient.liftAddMonoidHom_mk _ _ f _ _ hf X)
 
 /-- Homomorphisms out of the symmetric Witt group agree if they agree on classes of forms. -/

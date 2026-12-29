@@ -53,6 +53,9 @@ that `L`, `Q` and their duals are finitely generated projective, which holds for
 
 ## Main results
 
+* `TauCeti.ModuleWithInvolution.NonsingularSymmetricForm.exists_isIsometric_toPoincareComplex`: if
+  the second action of `J` identifies `R` with `End_R(M)`, every zero-dimensional Poincaré complex
+  is isometric to that of a form.
 * `TauCeti.ModuleWithInvolution.SymmetricPoincareComplex.exists_boundary_eq_ofForm`: the Poincaré
   complex of a form with a Lagrangian is a boundary.
 * `TauCeti.ModuleWithInvolution.NonsingularSymmetricForm.exists_isMetabolic_orthogonalSum`: for
@@ -423,6 +426,17 @@ theorem isIsometric_toPoincareComplex_orthogonalSum :
   rw [toPoincareComplex_def, toPoincareComplex_def, toPoincareComplex_def]
   exact SymmetricPoincareComplex.isIsometric_iff.2 (exists_iso_orthogonalSum_ofForm _ _)
 
+/-- If the second action of `J` identifies `R` with `End_R(M)`, then every zero-dimensional Poincaré
+complex is isometric to that of a form. -/
+theorem exists_isIsometric_toPoincareComplex (h : Function.Bijective J.secondAction)
+    (C : J.SymmetricPoincareComplex 0) :
+    ∃ X : J.NonsingularSymmetricForm,
+      SymmetricPoincareComplex.IsIsometric X.toPoincareComplex C := by
+  obtain ⟨b, hb, he⟩ := C.exists_iso_ofForm h
+  refine ⟨⟨C.complex.X 0, inferInstance, inferInstance, b, hb⟩, ?_⟩
+  rw [toPoincareComplex_def]
+  exact (SymmetricPoincareComplex.isIsometric_iff.2 he).symm
+
 variable {X Y}
 
 /-- The Poincaré complex of a metabolic form is the boundary of a Poincaré pair. -/
@@ -453,11 +467,14 @@ private lemma exists_symmetricFormClass_eq_of_isIsometric {C : J.SymmetricPoinca
   -- By definition, the linear map underlying a composite of isomorphisms is the composite.
   have hθ (x) : θ x = (singleObjXSelf (down ℤ) 0 (ModuleCat.of R (J.FormDual X.carrier))).hom.hom
       ((E.hom.f 0).hom x) := rfl
+  have hEhom : E.hom = J.formDualComplexMap e.hom ≫ (J.formDualComplexSingleIso X.carrier).hom := by
+    simp [E]
   refine ⟨θ, fun {β} hβ hd h x y ↦ ?_⟩
   have hE : (homologyMap (J.symmetricPairingComplexMap E.hom) 0).hom (singleFormClass
       (P := .of R (J.FormDual X.carrier)) (J.inverseForm X.form)
         (formTranspose_inverseForm X.formTranspose_form)) = C.form := by
-    rw [← he, ofForm_form]
+    rw [← he, ofForm_form, hEhom]
+    -- The degree in `he` is a cast of `0 : ℕ`, which is `0` by definition.
     exact (J.homologyMap_symmetricPairingComplexMap_comp_apply (n := 0) _ _ _).symm
   rw [singleFormClass_def _ _ (by
       rw [formTranspose_formDualMap_comp_comp, formTranspose_inverseForm X.formTranspose_form])
@@ -489,8 +506,12 @@ theorem exists_isMetabolic_orthogonalSum (hJ : J.IsInvertible) (P : J.SymmetricP
   have hβb : Function.Bijective β := by
     rw [← isPoincare_symmetricFormClass_iff hK β hβ hd, hβδ]
     exact P.boundary.isPoincare
-  obtain ⟨s, ω, hω, h₀, h₁, h₂⟩ := exists_lagrangianData hK hK' z
-    (by have hP := P.isRelativePoincare; rw [← hz] at hP; exact hP) rfl rfl hβz
+  have hP : IsRelativePoincare (J.formDualComplexMap P.hom) (m := 1) (n := 0) rfl
+      (((J.relativeSymmetricPairingComplex _).homologyπ 1).hom z) := by
+    have h := P.isRelativePoincare
+    rw [← hz] at h
+    exact h -- the casts of `0 : ℕ` in the degrees of `h` are `0` by definition
+  obtain ⟨s, ω, hω, h₀, h₁, h₂⟩ := exists_lagrangianData hK hK' z hP rfl rfl hβz
   have hQ := J.formDualEval_bijective (P := (J.formDualComplex P.complex).X (-1))
     hJ.bijective_secondAction
   have hω' : J.formTranspose (-ω) = -ω := by rw [map_neg, hω]
@@ -549,11 +570,9 @@ theorem toShortSymmetricLGroup_mk (X : J.NonsingularSymmetricForm) :
 theorem toShortSymmetricLGroup_surjective (h : Function.Bijective J.secondAction) :
     Function.Surjective (toShortSymmetricLGroup J) :=
   ShortSymmetricLGroup.mk_surjective.forall.2 fun C ↦ by
-    obtain ⟨b, hb, he⟩ := C.exists_iso_ofForm h
-    refine ⟨mk ⟨C.complex.X 0, inferInstance, inferInstance, b, hb⟩, ?_⟩
-    rw [toShortSymmetricLGroup_mk, toPoincareComplex_def]
-    exact (ShortSymmetricLGroup.mk_eq_mk_of_isIsometric
-      (SymmetricPoincareComplex.isIsometric_iff.2 he)).symm
+    obtain ⟨X, hX⟩ := exists_isIsometric_toPoincareComplex h C
+    exact ⟨mk X, (toShortSymmetricLGroup_mk X).trans
+      (ShortSymmetricLGroup.mk_eq_mk_of_isIsometric hX)⟩
 
 /-- The comparison homomorphism is injective for an invertible coefficient. -/
 theorem toShortSymmetricLGroup_injective (hJ : J.IsInvertible) :
@@ -565,12 +584,7 @@ theorem toShortSymmetricLGroup_injective (hJ : J.IsInvertible) :
   refine (injective_iff_map_eq_zero _).2 (mk_surjective.forall.2 fun X hX ↦ ?_)
   rw [toShortSymmetricLGroup_mk, ShortSymmetricLGroup.mk_eq_zero_iff] at hX
   obtain ⟨P, Q, hPQ⟩ := hX
-  obtain ⟨b, hb, he⟩ := P.boundary.exists_iso_ofForm hJ.bijective_secondAction
-  let Y : J.NonsingularSymmetricForm :=
-    ⟨P.boundary.complex.X 0, inferInstance, inferInstance, b, hb⟩
-  have hY : SymmetricPoincareComplex.IsIsometric Y.toPoincareComplex P.boundary := by
-    rw [toPoincareComplex_def]
-    exact (SymmetricPoincareComplex.isIsometric_iff.2 he).symm
+  obtain ⟨Y, hY⟩ := exists_isIsometric_toPoincareComplex hJ.bijective_secondAction P.boundary
   have hXY := key <| (isIsometric_toPoincareComplex_orthogonalSum X Y).symm.trans <|
     (SymmetricPoincareComplex.IsIsometric.orthogonalSum (.refl _) hY).trans hPQ
   rwa [mk_orthogonalSum, key hY, add_zero] at hXY

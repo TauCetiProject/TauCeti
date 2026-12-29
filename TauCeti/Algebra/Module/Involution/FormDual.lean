@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Involution
 public import TauCeti.LinearAlgebra.Dual.FiniteProjective
+import TauCeti.Logic.Function.Basic
 
 /-!
 # Duality with coefficients in a module with involution
@@ -404,15 +405,12 @@ theorem formDualMap_bijective (he : Function.Bijective (J.formDualEval Q)) :
 theorem formDualEval_bijective_of_comp_eq_id (i : P →ₗ[R] Q) (p : Q →ₗ[R] P)
     (h : p ∘ₗ i = LinearMap.id) (hQ : Function.Bijective (J.formDualEval Q)) :
     Function.Bijective (J.formDualEval P) := by
-  have hi : Function.Injective i := LinearMap.injective_of_comp_eq_id i p h
-  have hp : Function.Surjective (J.formDualMap (J.formDualMap p)) :=
-    LinearMap.surjective_of_comp_eq_id (J.formDualMap (J.formDualMap i)) _ <| by
-      rw [← formDualMap_comp, ← formDualMap_comp, h, formDualMap_id, formDualMap_id]
-  refine ⟨.of_comp (f := J.formDualMap (J.formDualMap i)) ?_, .of_comp (g := p) ?_⟩
-  · rw [← LinearMap.coe_comp, ← formDualEval_naturality]
-    exact hQ.injective.comp hi
-  · rw [← LinearMap.coe_comp, formDualEval_naturality]
-    exact hp.comp hQ.surjective
+  have hd : J.formDualMap (J.formDualMap p) ∘ₗ J.formDualMap (J.formDualMap i) = LinearMap.id := by
+    rw [← formDualMap_comp, ← formDualMap_comp, h, formDualMap_id, formDualMap_id]
+  exact Function.bijective_of_retract (a := i) (c := p) (b := J.formDualMap (J.formDualMap i))
+    (d := J.formDualMap (J.formDualMap p)) hQ (LinearMap.congr_fun (J.formDualEval_naturality i))
+    (LinearMap.congr_fun (J.formDualEval_naturality p)) (LinearMap.congr_fun h)
+    (LinearMap.congr_fun hd)
 
 /-- Dualizing an isomorphism gives an isomorphism, for any coefficient. -/
 theorem formDualMap_bijective_of_bijective {u : P →ₗ[R] Q} (hu : Function.Bijective u) :

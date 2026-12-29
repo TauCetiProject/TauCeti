@@ -275,12 +275,22 @@ because `X ⊕ (-X)` is a boundary; they are computed by
     obtain ⟨P, hP, -⟩ := SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg_self X
     exact ⟨⟦-X⟧, by simp [← IsometryClass.mk_orthogonalSum, ← hP]⟩
 
+/-- The quotient map from isometry classes to the short symmetric L-group. By definition, the group
+and its addition are those of the quotient by the congruence defined by `boundaries`. -/
+private def ofIsometryClass : IsometryClass J n →+ J.ShortSymmetricLGroup n :=
+  (IsometryClass.boundaries J n).quotientAddCon.mk'
+
 /-- The class of a symmetric Poincaré complex in the short symmetric L-group. -/
 def mk (X : J.SymmetricPoincareComplex n) : J.ShortSymmetricLGroup n :=
-  (IsometryClass.boundaries J n).quotientAddCon.mk' ⟦X⟧
+  ofIsometryClass ⟦X⟧
+
+/-- The quotient map takes the isometry class of `X` to the class of `X`, by definition. -/
+private lemma ofIsometryClass_mk (X : J.SymmetricPoincareComplex n) : ofIsometryClass ⟦X⟧ = mk X :=
+  rfl
 
 /-- Every element of the short symmetric L-group is the class of a Poincaré complex. -/
 theorem mk_surjective : Function.Surjective (mk : J.SymmetricPoincareComplex n → _) :=
+  -- By definition, `mk` is the composite of the two quotient maps.
   AddCon.mk'_surjective.comp Quotient.mk_surjective
 
 /-- Two Poincaré complexes have the same class in the short symmetric L-group if and only if they
@@ -288,32 +298,32 @@ become isometric after adding boundaries of Poincaré pairs. -/
 theorem mk_eq_mk_iff {X Y : J.SymmetricPoincareComplex n} :
     mk X = mk Y ↔ ∃ P Q : J.SymmetricPoincarePair n,
       IsIsometric (X.orthogonalSum P.boundary) (Y.orthogonalSum Q.boundary) := by
+  -- By definition, `mk X` is the class of `⟦X⟧` in the quotient by `quotientAddCon`.
   refine (AddCon.eq _).trans (AddSubmonoid.quotientAddCon_rel_iff.trans ?_)
   simp [IsometryClass.mem_boundaries_iff, ← IsometryClass.mk_orthogonalSum,
     IsometryClass.mk_eq_mk_iff]
 
 /-- Isometric Poincaré complexes have the same class in the short symmetric L-group. -/
 theorem mk_eq_mk_of_isIsometric {X Y : J.SymmetricPoincareComplex n} (h : IsIsometric X Y) :
-    mk X = mk Y :=
-  congrArg (IsometryClass.boundaries J n).quotientAddCon.mk' (IsometryClass.mk_eq_mk_iff.2 h)
+    mk X = mk Y := by
+  rw [← ofIsometryClass_mk, ← ofIsometryClass_mk, IsometryClass.mk_eq_mk_iff.2 h]
 
 /-- The class of an orthogonal sum is the sum of the classes. -/
 @[simp]
 theorem mk_orthogonalSum (X Y : J.SymmetricPoincareComplex n) :
-    mk (X.orthogonalSum Y) = mk X + mk Y :=
-  (congrArg _ (IsometryClass.mk_orthogonalSum X Y)).trans
-    (map_add (IsometryClass.boundaries J n).quotientAddCon.mk' _ _)
-
-/-- The class of the boundary of a Poincaré pair is zero. -/
-@[simp]
-theorem mk_boundary (P : J.SymmetricPoincarePair n) : mk P.boundary = 0 :=
-  (AddCon.eq _).2
-    (AddSubmonoid.quotientAddCon_zero_of_mem (IsometryClass.mk_boundary_mem_boundaries P))
+    mk (X.orthogonalSum Y) = mk X + mk Y := by
+  simp only [← ofIsometryClass_mk, IsometryClass.mk_orthogonalSum, map_add]
 
 /-- The class of the zero Poincaré complex is zero. -/
 @[simp]
-theorem mk_zero : mk (0 : J.SymmetricPoincareComplex n) = 0 :=
-  mk_boundary 0
+theorem mk_zero : mk (0 : J.SymmetricPoincareComplex n) = 0 := by
+  rw [← ofIsometryClass_mk, IsometryClass.mk_zero, map_zero]
+
+/-- The class of the boundary of a Poincaré pair is zero. -/
+@[simp]
+theorem mk_boundary (P : J.SymmetricPoincarePair n) : mk P.boundary = 0 := by
+  rw [← mk_zero, mk_eq_mk_iff]
+  exact ⟨0, P, by simpa using isIsometric_orthogonalSum_comm P.boundary 0⟩
 
 /-- The class of a Poincaré complex `X` in the short symmetric L-group vanishes if and only if `X`
 becomes isometric to a boundary after adding a boundary. -/
@@ -365,6 +375,7 @@ theorem lift_mk (f : J.SymmetricPoincareComplex n → A)
     (hf : ∀ X Y, f (X.orthogonalSum Y) = f X + f Y)
     (hf₀ : ∀ P : J.SymmetricPoincarePair n, f P.boundary = 0) (X : J.SymmetricPoincareComplex n) :
     lift f hf hf₀ (mk X) = f X :=
+  -- By definition, `mk X` is the class of `⟦X⟧` in the quotient by `quotientAddCon`.
   (AddCon.lift_mk' _ _).trans (Quotient.liftAddMonoidHom_mk _ _ f _ _ hf X)
 
 /-- Homomorphisms out of the short symmetric L-group agree if they agree on classes of Poincaré
