@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Triangulated.BalmerSpectrum.Map
 public import TauCeti.CategoryTheory.Triangulated.Karoubi.Monoidal
 import TauCeti.CategoryTheory.ObjectProperty.Map
 import TauCeti.CategoryTheory.Triangulated.Dense
+import TauCeti.CategoryTheory.Triangulated.ThickTensor.Dense
 
 /-!
 # The Balmer spectrum of a dense subcategory and of the idempotent completion
