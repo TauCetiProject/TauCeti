@@ -15,6 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import Mathlib.Probability.Moments.MGFAnalytic
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.MeasureTheory.Function.SpecialFunctions.Rpow
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
@@ -180,15 +181,12 @@ private theorem aemeasurable_of_integrable_mul_rpow (hg : ∀ᵐ x ∂μ, 0 < g 
   obtain ⟨t, hst, htb⟩ := exists_between hsb
   have hs := (hint s ⟨has, hsb⟩).aemeasurable
   have ht := (hint t ⟨has.trans hst, htb⟩).aemeasurable
-  refine (hs.mul ((ht.div hs).pow_const (-s / (t - s)))).congr ?_
-  filter_upwards [hg] with x hx
+  obtain ⟨b, hb, hbg⟩ := exists_aemeasurable_eq_of_mul_rpow (hg.mono fun _ ↦ le_of_lt) hst.ne hs ht
+  refine (hs.mul (hb.pow_const (-s))).congr ?_
+  filter_upwards [hg, hbg] with x hx hbx
   rcases eq_or_ne (w x) 0 with hwx | hwx
   · simp [hwx]
-  have hquot : w x * g x ^ t / (w x * g x ^ s) = g x ^ (t - s) := by
-    rw [mul_div_mul_left _ _ hwx, Real.rpow_sub hx]
-  have hpow : (g x ^ (t - s)) ^ (-s / (t - s)) = (g x ^ s)⁻¹ := by
-    rw [← Real.rpow_mul hx.le, mul_div_cancel₀ _ (sub_pos.2 hst).ne', Real.rpow_neg hx.le]
-  simp only [Pi.mul_apply, Pi.div_apply, hquot, hpow]
+  rw [Pi.mul_apply, hbx hwx, Real.rpow_neg hx.le]
   exact mul_inv_cancel_right₀ (Real.rpow_pos_of_pos hx s).ne' (w x)
 
 /-- **Landau's theorem** for a real-analytic continuation. Let `w ≥ 0` and `g > 0` almost

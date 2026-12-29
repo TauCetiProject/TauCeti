@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import TauCeti.Analysis.Analytic.ExtractZeros
 import TauCeti.Analysis.Complex.PhragmenLindelof.Basic
 import TauCeti.Analysis.Complex.RealIdentity
@@ -70,12 +71,9 @@ private theorem norm_le_of_norm_sin_pi_mul_smul_le {v : E} {C t c : ℝ}
     · refine exp_abs_im_div_four_le_norm_sin ?_
       rw [him]
       nlinarith [Real.two_le_pi, Real.log_le_sub_one_of_pos two_pos]
-    · have hcos : Real.cos (π * z).re = 0 := by
+    · have hsin : |Real.sin (π * z).re| = 1 := by
         rw [re_ofReal_mul, hn]
-        exact Real.cos_eq_zero_iff.2 ⟨n, by ring⟩
-      have hsin : |Real.sin (π * z).re| = 1 := by
-        rw [Real.abs_sin_eq_sqrt_one_sub_cos_sq, hcos]
-        simp
+        exact Real.abs_sin_eq_one_iff.2 ⟨n, by ring⟩
       have h := abs_sin_re_mul_exp_abs_im_div_two_le_norm_sin (π * z)
       rw [hsin, one_mul] at h
       linarith [Real.exp_pos |(π * z).im|]
@@ -161,10 +159,7 @@ private theorem exists_differentiableOn_eq_sin_pi_mul_smul {f : ℂ → ℂ} {n�
   -- The zeros of `sin (π z)` in the half-plane are the integers `n ≥ n₀`, and they are simple.
   have hint (a : ℂ) (ha : a ∈ {z : ℂ | n₀ - 1 / 2 < z.re}) (hsin : sin (π * a) = 0) :
       ∃ k : ℤ, n₀ ≤ k ∧ a = k := by
-    obtain ⟨k, hk⟩ := sin_eq_zero_iff.1 hsin
-    obtain rfl : a = k := by
-      rw [mul_comm] at hk
-      exact mul_right_cancel₀ (ofReal_ne_zero.2 Real.pi_ne_zero) hk
+    obtain ⟨k, rfl⟩ : ∃ k : ℤ, (k : ℂ) = a := not_not.1 fun ha' ↦ sin_pi_mul_ne_zero ha' hsin
     rw [mem_ofPred_eq, intCast_re] at ha
     have hk' : (n₀ : ℝ) < (k + 1 : ℤ) := by push_cast; linarith
     exact ⟨k, Int.lt_add_one_iff.1 (Int.cast_lt.1 hk'), rfl⟩
