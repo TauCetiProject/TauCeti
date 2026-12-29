@@ -12,8 +12,9 @@ public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 # Sums of two squares
 
 A prime `p` has at most one representation `p = a² + b²` up to the order and signs of `a` and `b`
-(`Nat.Prime.sq_add_sq_unique`); Mathlib's `Nat.Prime.sq_add_sq` gives one when `p ≢ 3 (mod 4)`.
-The argument goes back to Euler: two representations satisfy
+(`Nat.Prime.sq_add_sq_unique`), and it has one exactly when `p ≢ 3 (mod 4)`
+(`Nat.Prime.eq_sq_add_sq_iff`); the existence is Mathlib's `Nat.Prime.sq_add_sq`.
+The argument for uniqueness goes back to Euler: two representations satisfy
 `(a d - b c) (a d + b c) = p (a² - c²)` and `(a c + b d)² + (a d - b c)² = p²`, so `p` divides one
 of `a d ∓ b c`, which is then `0` or `±p`. Normalising the odd member of an odd prime's
 representation to be `1` modulo `4` fixes it (`Nat.Prime.eq_of_sq_add_sq_of_emod_four_eq_one`).
@@ -112,6 +113,19 @@ theorem eq_of_sq_add_sq_of_emod_four_eq_one (hp : p.Prime) (hab : a ^ 2 + b ^ 2 
   rcases sq_eq_sq_iff_eq_or_eq_neg.mp hac with h | h
   · exact h
   · omega
+
+/-- **Fermat's theorem on sums of two squares.** A prime is a sum of two squares if and only if it
+is not congruent to `3` modulo `4`. -/
+theorem eq_sq_add_sq_iff (hp : p.Prime) : (∃ x y : ℕ, p = x ^ 2 + y ^ 2) ↔ p % 4 ≠ 3 := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨x, y, rfl⟩
+    have hx := Int.sq_emod_four x
+    have hy := Int.sq_emod_four y
+    norm_cast at hx hy
+    lia
+  · have : Fact p.Prime := ⟨hp⟩
+    obtain ⟨x, y, hxy⟩ := Nat.Prime.sq_add_sq h
+    exact ⟨x, y, hxy.symm⟩
 
 end Nat.Prime
 

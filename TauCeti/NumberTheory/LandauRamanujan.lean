@@ -70,14 +70,10 @@ private theorem isMultiplicative_sumTwoSquaresIndicator :
 /-- No prime congruent to `3` modulo `4` is a sum of two squares. -/
 private theorem sumTwoSquaresIndicator_eq_zero {p : ℕ} (hp : p.Prime) (h2 : p ≠ 2)
     (h1 : (p : ZMod 4) ≠ 1) : sumTwoSquaresIndicator p = 0 := by
-  rw [sumTwoSquaresIndicator_apply, ite_eq_right_iff]
-  rintro ⟨-, H⟩
   have hmod : p % 4 ≠ 1 := fun h ↦ h1 (by rw [← ZMod.natCast_mod, h, Nat.cast_one])
   have hodd := hp.eq_two_or_odd.resolve_left h2
-  have hval := Nat.eq_sq_add_sq_iff.1 H p (Nat.mem_primeFactors.2 ⟨hp, dvd_rfl, hp.ne_zero⟩)
-    (by lia)
-  rw [Nat.padicValNat_def, Nat.multiplicity_self hp.one_lt] at hval
-  exact absurd hval (by decide)
+  rw [sumTwoSquaresIndicator_apply]
+  exact ite_eq_right fun h ↦ hp.eq_sq_add_sq_iff.1 h.2 (by lia)
 
 /-- The primes up to `N` that are sums of two squares contribute at most `1 / 2` more to the sum of
 reciprocals than the primes congruent to `1` modulo `4`. -/
