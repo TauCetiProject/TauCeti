@@ -26,6 +26,8 @@ The action is characterised by its values on the characteristic maps `realize x`
 
 ## Main definitions
 
+* `TauCeti.ConnesCyclicObject.paracyclicHomeomorph`: the realization of a cyclic set is the
+  realization of its underlying paracyclic set.
 * `TauCeti.ConnesCyclicObject.realize`: the characteristic maps on the paracyclic simplices.
 * The instances of `MulAction Circle` and `ContinuousSMul Circle` on the realization of a cyclic
   set.
@@ -37,6 +39,8 @@ The action is characterised by its values on the characteristic maps `realize x`
 ## Main results
 
 * `TauCeti.ConnesCyclicObject.circleExp_smul_realize`: the formula for the action.
+* `TauCeti.ConnesCyclicObject.paracyclicHomeomorph_circleExp_smul`: the comparison with the action
+  of `ℝ` on the realization of the underlying paracyclic set.
 * `TauCeti.ConnesCyclicObject.continuous_realization_ρ`: the action on the values of the functor
   `realization` is jointly continuous.
 * `TauCeti.ConnesCyclicObject.toTop_map_smul`: morphisms of cyclic sets realize to equivariant maps.
@@ -68,23 +72,30 @@ variable {X Y : ConnesCyclicObject (Type u)} {m n : ℕ}
 /-! ### The underlying paracyclic set -/
 
 /-- The realization of a cyclic set is the realization of its underlying paracyclic set. This is the
-realization of the equality of functors `toSimplicial_eq`, and the results on paracyclic sets are
-transported along it. -/
-private noncomputable def toParacyclic (X : ConnesCyclicObject (Type u)) :
+realization of the equality of functors `toSimplicial_eq`. It is natural in `X`, and it identifies
+the characteristic maps, and the actions of `Circle.exp (2 * π * θ)` and of `θ`. -/
+noncomputable def paracyclicHomeomorph (X : ConnesCyclicObject (Type u)) :
     |(toSimplicial (Type u)).obj X| ≃ₜ |ParacyclicCategory.fromSimplex.op ⋙ toCyclic.op ⋙ X| :=
   TopCat.homeoOfIso (toTop.mapIso ((eqToIso (toSimplicial_eq (Type u))).app X))
 
-private lemma toParacyclic_toTopObjMk (x : X.obj (op (CyclicCategory.mk n)))
+/-- The homeomorphism `paracyclicHomeomorph` sends the point `w` of a simplex `x` to the point `w`
+of the same simplex of the underlying paracyclic set. -/
+@[simp]
+lemma paracyclicHomeomorph_toTopObjMk (x : X.obj (op (CyclicCategory.mk n)))
     (w : StdSimplex ℝ (Fin (n + 1))) :
-    toParacyclic X (toTopObjMk (X := (toSimplicial (Type u)).obj X) x w) =
+    paracyclicHomeomorph X (toTopObjMk (X := (toSimplicial (Type u)).obj X) x w) =
       toTopObjMk (X := ParacyclicCategory.fromSimplex.op ⋙ toCyclic.op ⋙ X) x w :=
   -- On simplices, the isomorphism given by the equality of functors is the identity.
   toTop_map_toTopObjMk ((eqToIso (toSimplicial_eq (Type u))).hom.app X) (n := n) x w
 
-private lemma toParacyclic_toTop_map (f : X ⟶ Y) (p : |(toSimplicial (Type u)).obj X|) :
-    toParacyclic Y (toTop.map ((toSimplicial (Type u)).map f) p) =
+/-- The homeomorphism `paracyclicHomeomorph` is natural in the cyclic set. -/
+@[simp]
+lemma paracyclicHomeomorph_toTop_map (f : X ⟶ Y) (p : |(toSimplicial (Type u)).obj X|) :
+    paracyclicHomeomorph Y (toTop.map ((toSimplicial (Type u)).map f) p) =
       toTop.map (Functor.whiskerLeft ParacyclicCategory.fromSimplex.op
-        (Functor.whiskerLeft toCyclic.op f)) (toParacyclic X p) :=
+        (Functor.whiskerLeft toCyclic.op f)) (paracyclicHomeomorph X p) :=
+  -- By definition, `paracyclicHomeomorph` is a component of the whiskered isomorphism, and
+  -- restriction along `toSimplicial_eq` sends `f` to the whiskered transformation.
   ConcreteCategory.congr_hom
     (((Functor.isoWhiskerRight (eqToIso (toSimplicial_eq (Type u))) toTop).hom.naturality f)) p
 
@@ -96,12 +107,23 @@ simplex to the realization of `X`. -/
 -- functor `Λ_∞ ⥤ Λ` sends `[n]` to `[n]` by the definition of `CyclicCategory.mk`.
 noncomputable def realize (x : X.obj (op (CyclicCategory.mk n))) (F : ParacyclicSimplex n) :
     |(toSimplicial (Type u)).obj X| :=
-  (toParacyclic X).symm (ParacyclicCategory.realize (X := toCyclic.op ⋙ X) x F)
+  (paracyclicHomeomorph X).symm (ParacyclicCategory.realize (X := toCyclic.op ⋙ X) x F)
 
-private lemma toParacyclic_realize (x : X.obj (op (CyclicCategory.mk n)))
+/-- The homeomorphism `paracyclicHomeomorph` commutes with the characteristic maps. -/
+@[simp]
+lemma paracyclicHomeomorph_realize (x : X.obj (op (CyclicCategory.mk n)))
     (F : ParacyclicSimplex n) :
-    toParacyclic X (realize x F) = ParacyclicCategory.realize (X := toCyclic.op ⋙ X) x F :=
-  (toParacyclic X).apply_symm_apply _
+    paracyclicHomeomorph X (realize x F) = ParacyclicCategory.realize (X := toCyclic.op ⋙ X) x F :=
+  -- By definition, `realize` is `(paracyclicHomeomorph X).symm` applied to the paracyclic one.
+  (paracyclicHomeomorph X).apply_symm_apply _
+
+/-- The inverse of `paracyclicHomeomorph` commutes with the characteristic maps. -/
+@[simp]
+lemma paracyclicHomeomorph_symm_realize (x : X.obj (op (CyclicCategory.mk n)))
+    (F : ParacyclicSimplex n) :
+    (paracyclicHomeomorph X).symm (ParacyclicCategory.realize (X := toCyclic.op ⋙ X) x F) =
+      realize x F :=
+  (rfl)
 
 /-- The value of the characteristic map at `F`, computed by cutting at the origin in the interval
 with index `j`. -/
@@ -109,48 +131,51 @@ lemma realize_eq (x : X.obj (op (CyclicCategory.mk n))) {F : ParacyclicSimplex n
     (h : F.CutsAt j) :
     realize x F = toTopObjMk (X := (toSimplicial (Type u)).obj X) (n := n + 1)
       (X.map (toCyclic.map (ParacyclicSimplex.cutHom n j)).op x) (F.cut j h) :=
-  (toParacyclic X).injective <| (toParacyclic_realize x F).trans <|
+  -- By definition, `toCyclic.op ⋙ X` sends `f.op` to `X.map (toCyclic.map f).op`.
+  (paracyclicHomeomorph X).injective <| (paracyclicHomeomorph_realize x F).trans <|
     (ParacyclicCategory.realize_eq (X := toCyclic.op ⋙ X) x h).trans
-      (toParacyclic_toTopObjMk _ _).symm
+      (paracyclicHomeomorph_toTopObjMk _ _).symm
 
 /-- On the topological simplex, `realize x` is the characteristic map of the simplicial set. -/
 @[simp]
 lemma realize_ofStdSimplex (x : X.obj (op (CyclicCategory.mk n)))
     (w : StdSimplex ℝ (Fin (n + 1))) :
     realize x (.ofStdSimplex w) = toTopObjMk (X := (toSimplicial (Type u)).obj X) x w :=
-  (toParacyclic X).injective <| (toParacyclic_realize x _).trans <|
+  (paracyclicHomeomorph X).injective <| (paracyclicHomeomorph_realize x _).trans <|
     (ParacyclicCategory.realize_ofStdSimplex (X := toCyclic.op ⋙ X) x w).trans
-      (toParacyclic_toTopObjMk x w).symm
+      (paracyclicHomeomorph_toTopObjMk x w).symm
 
 /-- The characteristic maps are natural in the paracyclic category. -/
 @[simp]
 lemma realize_map (f : ParacyclicCategory.mk m ⟶ ParacyclicCategory.mk n)
     (x : X.obj (op (CyclicCategory.mk n))) (F : ParacyclicSimplex m) :
     realize (X.map (toCyclic.map f).op x) F = realize x (F.map f) :=
-  -- By definition, `realize` is `(toParacyclic X).symm` applied to the paracyclic one, and
+  -- By definition, `realize` is `(paracyclicHomeomorph X).symm` applied to the paracyclic one, and
   -- `toCyclic.op ⋙ X` sends `f.op` to `X.map (toCyclic.map f).op`.
-  congrArg (toParacyclic X).symm (ParacyclicCategory.realize_map (X := toCyclic.op ⋙ X) f x F)
+  congrArg (paracyclicHomeomorph X).symm
+    (ParacyclicCategory.realize_map (X := toCyclic.op ⋙ X) f x F)
 
 /-- The characteristic maps are continuous. -/
 @[fun_prop]
 lemma continuous_realize (x : X.obj (op (CyclicCategory.mk n))) : Continuous (realize x) :=
-  (toParacyclic X).symm.continuous.comp
+  -- By definition, `realize` is `(paracyclicHomeomorph X).symm` applied to the paracyclic one.
+  (paracyclicHomeomorph X).symm.continuous.comp
     (ParacyclicCategory.continuous_realize (X := toCyclic.op ⋙ X) x)
 
 /-- Every point of the realization is a value of a characteristic map. -/
 lemma exists_realize_eq (p : |(toSimplicial (Type u)).obj X|) :
     ∃ (n : ℕ) (x : X.obj (op (CyclicCategory.mk n))) (F : ParacyclicSimplex n),
       realize x F = p := by
-  obtain ⟨n, x, F, h⟩ := ParacyclicCategory.exists_realize_eq (toParacyclic X p)
-  exact ⟨n, x, F, (toParacyclic X).symm_apply_eq.2 h⟩
+  obtain ⟨n, x, F, h⟩ := ParacyclicCategory.exists_realize_eq (paracyclicHomeomorph X p)
+  exact ⟨n, x, F, (paracyclicHomeomorph X).injective ((paracyclicHomeomorph_realize x F).trans h)⟩
 
 /-- The realization of a morphism of cyclic sets commutes with the characteristic maps. -/
 @[simp]
 lemma toTop_map_realize (f : X ⟶ Y) (x : X.obj (op (CyclicCategory.mk n)))
     (F : ParacyclicSimplex n) :
     toTop.map ((toSimplicial (Type u)).map f) (realize x F) = realize (f.app _ x) F := by
-  apply (toParacyclic Y).injective
-  rw [toParacyclic_toTop_map, toParacyclic_realize, toParacyclic_realize]
+  apply (paracyclicHomeomorph Y).injective
+  rw [paracyclicHomeomorph_toTop_map, paracyclicHomeomorph_realize, paracyclicHomeomorph_realize]
   -- The components of the whiskered transformation are those of `f` by definition.
   exact ParacyclicCategory.toTop_map_realize (Functor.whiskerLeft toCyclic.op f) x F
 
@@ -172,13 +197,13 @@ lemma realize_one_vadd (x : X.obj (op (CyclicCategory.mk n))) (F : ParacyclicSim
 realization of a cyclic set. It only depends on `Circle.exp t`, by `rotate_eq_of_exp_eq`. -/
 private noncomputable def rotate (t : ℝ) (p : |(toSimplicial (Type u)).obj X|) :
     |(toSimplicial (Type u)).obj X| :=
-  (toParacyclic X).symm ((t / (2 * π)) +ᵥ toParacyclic X p)
+  (paracyclicHomeomorph X).symm ((t / (2 * π)) +ᵥ paracyclicHomeomorph X p)
 
 private lemma rotate_realize (t : ℝ) (x : X.obj (op (CyclicCategory.mk n)))
     (F : ParacyclicSimplex n) : rotate t (realize x F) = realize x ((t / (2 * π)) +ᵥ F) := by
-  rw [rotate, toParacyclic_realize]
-  -- By definition, `realize` is `(toParacyclic X).symm` applied to the paracyclic one.
-  exact congrArg (toParacyclic X).symm
+  rw [rotate, paracyclicHomeomorph_realize]
+  -- By definition, `realize` is `(paracyclicHomeomorph X).symm` applied to the paracyclic one.
+  exact congrArg (paracyclicHomeomorph X).symm
     (ParacyclicCategory.vadd_realize (X := toCyclic.op ⋙ X) (t / (2 * π)) x F)
 
 private lemma continuous_rotate :
@@ -210,6 +235,7 @@ by translation of the topological paracyclic simplices by `θ`
 @[no_expose]
 noncomputable instance : MulAction Circle |(toSimplicial (Type u)).obj X| where
   smul z p := rotate (Complex.arg z) p
+  -- The remaining fields are proved for `rotate`, which is the action by definition.
   one_smul p := (rotate_eq_of_exp_eq (by simp) p).trans (rotate_zero p)
   mul_smul z w p := (rotate_eq_of_exp_eq (by simp only [Circle.exp_add, Circle.exp_arg]) p).trans
     (rotate_add _ _ p)
@@ -220,6 +246,7 @@ private lemma circleExp_smul (t : ℝ) (p : |(toSimplicial (Type u)).obj X|) :
   rotate_eq_of_exp_eq (Circle.exp_arg _) p
 
 /-- The element `exp (it)` of the circle acts by translation by `t / 2π`. -/
+@[simp]
 lemma circleExp_smul_realize_div (t : ℝ) (x : X.obj (op (CyclicCategory.mk n)))
     (F : ParacyclicSimplex n) :
     Circle.exp t • realize x F = realize x ((t / (2 * π)) +ᵥ F) :=
@@ -230,6 +257,19 @@ lemma circleExp_smul_realize (θ : ℝ) (x : X.obj (op (CyclicCategory.mk n)))
     (F : ParacyclicSimplex n) :
     Circle.exp (2 * π * θ) • realize x F = realize x (θ +ᵥ F) := by
   rw [circleExp_smul_realize_div, mul_div_cancel_left₀ _ two_pi_pos.ne']
+
+/-- The homeomorphism `paracyclicHomeomorph` takes the action of `exp (it)` to translation by
+`t / 2π`. -/
+@[simp]
+lemma paracyclicHomeomorph_circleExp_smul_div (t : ℝ) (p : |(toSimplicial (Type u)).obj X|) :
+    paracyclicHomeomorph X (Circle.exp t • p) = (t / (2 * π)) +ᵥ paracyclicHomeomorph X p := by
+  rw [circleExp_smul, rotate, Homeomorph.apply_symm_apply]
+
+/-- The homeomorphism `paracyclicHomeomorph` takes the action of `exp (2πiθ)` to translation by
+`θ`. -/
+lemma paracyclicHomeomorph_circleExp_smul (θ : ℝ) (p : |(toSimplicial (Type u)).obj X|) :
+    paracyclicHomeomorph X (Circle.exp (2 * π * θ) • p) = θ +ᵥ paracyclicHomeomorph X p := by
+  rw [paracyclicHomeomorph_circleExp_smul_div, mul_div_cancel_left₀ _ two_pi_pos.ne']
 
 instance : ContinuousSMul Circle |(toSimplicial (Type u)).obj X| where
   continuous_smul :=
@@ -346,8 +386,10 @@ lemma realizationPoint_def : realizationPoint Z =
 @[simp]
 lemma smul_realizationPoint (z : Circle) : z • realizationPoint Z = realizationPoint Z := by
   have h : realizationPoint Z = toTop.map ((toSimplicial (Type u)).map (pointHom Z))
-      (toTopPoint (X := (toSimplicial (Type u)).obj ((Functor.const _).obj PUnit)) PUnit.unit) :=
-    (toTop_map_toTopPoint ((toSimplicial (Type u)).map (pointHom Z)) _).symm
+      (toTopPoint (X := (toSimplicial (Type u)).obj ((Functor.const _).obj PUnit)) PUnit.unit) := by
+    rw [realizationPoint_def]
+    -- By definition of `pointHom`, its value on `0`-simplices is the base point.
+    exact (toTop_map_toTopPoint ((toSimplicial (Type u)).map (pointHom Z)) _).symm
   rw [h, smul_toTop_map_const]
 
 variable {Z} in
@@ -355,8 +397,10 @@ variable {Z} in
 @[simp]
 lemma toTop_map_realizationPoint {W : ConnesCyclicObject Pointed.{u}} (f : Z ⟶ W) :
     toTop.map ((toSimplicial (Type u)).map (Functor.whiskerRight f (forget Pointed.{u})))
-      (realizationPoint Z) = realizationPoint W :=
-  (toTop_map_toTopPoint _ _).trans (congrArg toTopPoint (f.app _).map_point)
+      (realizationPoint Z) = realizationPoint W := by
+  rw [realizationPoint_def, realizationPoint_def]
+  -- By definition of whiskering, the map on `0`-simplices is the map underlying `f.app _`.
+  exact (toTop_map_toTopPoint _ _).trans (congrArg toTopPoint (f.app _).map_point)
 
 end Pointed
 

@@ -102,7 +102,7 @@ private lemma cutPt_eq_of_apply_eq_zero (x : X.obj (op (mk n))) {F : ParacyclicS
       rw [ParacyclicCategory.comp_apply, ofSimplex_δ_apply _ hr',
         ite_eq_left (by rw [Fin.val_last]; omega), cutHom_apply (by omega), τZPow_apply]
       ring
-  rw [cutPt, cut_eq_map_last h hw, ← hcomp, op_comp, Functor.map_comp_apply, pt_map]
+  rw [cutPt, cut_eq_map_succAbove_last h hw, ← hcomp, op_comp, Functor.map_comp_apply, pt_map]
   -- The function underlying `SimplexCategory.δ i` is `i.succAbove` by definition.
   rfl
 
@@ -117,7 +117,7 @@ private lemma cutPt_eq_of_apply_add_one_eq_zero (x : X.obj (op (mk n))) {F : Par
         ite_eq_right (by simp), ← Nat.cast_succ, cutHom_apply (by omega), τZPow_apply]
       push_cast
       ring
-  rw [cutPt, cut_eq_map_zero h hw, ← hcomp, op_comp, Functor.map_comp_apply, pt_map]
+  rw [cutPt, cut_eq_map_succAbove_zero h hw, ← hcomp, op_comp, Functor.map_comp_apply, pt_map]
   -- The function underlying `SimplexCategory.δ i` is `i.succAbove` by definition.
   rfl
 
@@ -142,15 +142,15 @@ noncomputable def realize (x : X.obj (op (mk n))) (F : ParacyclicSimplex n) :
   cutPt x F _ F.exists_cutsAt.choose_spec
 
 private lemma realize_eq_cutPt (x : X.obj (op (mk n))) {F : ParacyclicSimplex n} {j : ℤ}
-    (h : F.CutsAt j) : realize x F = cutPt x F j h :=
-  cutPt_eq_cutPt x _ h
+    (h : F.CutsAt j) : realize x F = cutPt x F j h := by
+  rw [realize, cutPt_eq_cutPt x _ h]
 
 /-- The value of the characteristic map at `F`, computed by cutting at the origin in the interval
 with index `j`. -/
 lemma realize_eq (x : X.obj (op (mk n))) {F : ParacyclicSimplex n} {j : ℤ} (h : F.CutsAt j) :
     realize x F =
-      toTopObjMk (X := fromSimplex.op ⋙ X) (n := n + 1) (X.map (cutHom n j).op x) (F.cut j h) :=
-  realize_eq_cutPt x h
+      toTopObjMk (X := fromSimplex.op ⋙ X) (n := n + 1) (X.map (cutHom n j).op x) (F.cut j h) := by
+  rw [realize_eq_cutPt x h, cutPt, pt]
 
 /-- On the topological simplex, `realize x` is the characteristic map of the simplicial set. -/
 @[simp]
@@ -190,8 +190,7 @@ private noncomputable def orbitMap (X : ParacyclicCategoryᵒᵖ ⥤ Type u) :
     (fun n x ↦ ContinuousMap.curry
       ⟨fun p : StdSimplex ℝ (Fin (n + 1)) × ℝ ↦
           realize (n := n) (X := X) x (p.2 +ᵥ ofStdSimplex p.1),
-        (continuous_realize _).comp
-          (continuous_snd.vadd (continuous_ofStdSimplex.comp continuous_fst))⟩)
+        by fun_prop⟩)
     fun m n φ x w ↦ ContinuousMap.ext fun θ ↦ by
       have h := realize_map (ofSimplex φ) x (θ +ᵥ ofStdSimplex w)
       rw [map_vadd, map_ofSimplex_ofStdSimplex, ofSimplex_eq] at h
@@ -222,6 +221,7 @@ translations of the topological paracyclic simplices. -/
 @[no_expose]
 noncomputable instance : AddAction ℝ |fromSimplex.op ⋙ X| where
   vadd θ p := orbitMap X p θ
+  -- The remaining fields are proved for `orbitMap`, which is the action by definition.
   zero_vadd p := by
     obtain ⟨n, x, F, rfl⟩ := exists_realize_eq p
     exact (orbitMap_realize x F 0).trans (by rw [zero_vadd])
@@ -232,12 +232,14 @@ noncomputable instance : AddAction ℝ |fromSimplex.op ⋙ X| where
     rw [orbitMap_realize, add_vadd]
 
 /-- The characteristic maps commute with the actions of `ℝ`. -/
+@[simp]
 lemma vadd_realize (θ : ℝ) (x : X.obj (op (mk n))) (F : ParacyclicSimplex n) :
     θ +ᵥ realize x F = realize x (θ +ᵥ F) :=
   -- The action is defined by `orbitMap`.
   orbitMap_realize x F θ
 
 instance : ContinuousVAdd ℝ |fromSimplex.op ⋙ X| where
+  -- The action is defined by `orbitMap`.
   continuous_vadd := (ContinuousMap.continuous_uncurry_of_continuous (orbitMap X)).comp
     continuous_swap
 
@@ -275,7 +277,7 @@ private noncomputable def fromRepresentable (n : ℕ) :
     C(|fromSimplex.op ⋙ yoneda.obj (mk n)|, ParacyclicSimplex n) :=
   toTopDesc
     (fun m (f : mk m ⟶ mk n) ↦
-      ⟨fun w ↦ (ofStdSimplex w).map f, (continuous_map f).comp continuous_ofStdSimplex⟩)
+      ⟨fun w ↦ (ofStdSimplex w).map f, by fun_prop⟩)
     fun l m φ (f : mk m ⟶ mk n) w ↦ by
       have h : (ofStdSimplex w).map (ofSimplex φ ≫ f) = (ofStdSimplex (w.map φ)).map f := by
         rw [map_comp, map_ofSimplex_ofStdSimplex]

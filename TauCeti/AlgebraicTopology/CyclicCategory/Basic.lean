@@ -14,7 +14,6 @@ import Mathlib.Data.ZMod.Basic
 import TauCeti.Algebra.AddConstMap
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!

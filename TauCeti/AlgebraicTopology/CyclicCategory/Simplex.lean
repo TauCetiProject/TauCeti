@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicTopology.CyclicCategory.Factorization
 public import TauCeti.Geometry.Convex.ConvexSpace.PrefixSum
 import TauCeti.Algebra.AddConstMap
 import TauCeti.Data.Int.DivMod
+import TauCeti.Geometry.Convex.ConvexSpace.Topology
 
 /-!
 # The topological paracyclic simplices
@@ -115,7 +116,8 @@ lemma monotone_coe (F : ParacyclicSimplex n) : Monotone F :=
 lemma map_add_len (F : ParacyclicSimplex n) (x : ℤ) : F (x + ((n : ℤ) + 1)) = F x + 1 :=
   AddConstMapClass.map_add_const F x
 
-lemma map_add_mul (F : ParacyclicSimplex n) (x k : ℤ) : F (x + k * ((n : ℤ) + 1)) = F x + k := by
+lemma map_add_mul_len (F : ParacyclicSimplex n) (x k : ℤ) :
+    F (x + k * ((n : ℤ) + 1)) = F x + k := by
   rw [← smul_eq_mul k, AddConstMapClass.map_add_zsmul, zsmul_one]
 
 /-- A point of the paracyclic `n`-simplex is determined by its values at `j, …, j + n`. -/
@@ -154,17 +156,12 @@ lemma map_τZPow_apply (j : ℤ) (F : ParacyclicSimplex n) (y : ℤ) :
 /-! ### The action of the real line -/
 
 /-- The real line acts on the paracyclic simplices by translation. -/
-instance : AddAction ℝ (ParacyclicSimplex n) where
-  vadd θ F :=
-    { toAddConstMap := ⟨fun x ↦ θ + F x, fun x ↦ by
-        rw [AddConstMapClass.map_add_const, add_assoc]⟩
-      monotone := fun _ _ h ↦ add_le_add_right (F.monotone_coe h) θ }
-  zero_vadd F := DFunLike.ext _ _ fun x ↦ zero_add (F x)
-  add_vadd θ η F := DFunLike.ext _ _ fun x ↦ add_assoc θ η (F x)
+instance : VAdd ℝ (ParacyclicSimplex n) where
+  vadd θ F := ⟨θ +ᵥ F.toAddConstMap, F.monotone.const_add θ⟩
 
-@[simp]
-lemma vadd_apply (θ : ℝ) (F : ParacyclicSimplex n) (x : ℤ) : (θ +ᵥ F) x = θ + F x :=
-  (rfl)
+instance : IsVAddApply ℝ (ParacyclicSimplex n) where
+
+instance : AddAction ℝ (ParacyclicSimplex n) := fast_instance% FunLike.addAction
 
 /-- The action of the real line commutes with the morphisms of `Λ_∞`. -/
 @[simp]
@@ -176,7 +173,7 @@ lemma map_vadd (f : mk m ⟶ mk n) (θ : ℝ) (F : ParacyclicSimplex m) :
 lemma one_vadd (F : ParacyclicSimplex n) :
     (1 : ℝ) +ᵥ F = map (τZPow n ((n : ℤ) + 1)) F :=
   DFunLike.ext _ _ fun y ↦ by
-    rw [vadd_apply, map_τZPow_apply, map_add_len, add_comm]
+    rw [vadd_apply, vadd_eq_add, map_τZPow_apply, map_add_len, add_comm]
 
 /-! ### The topology -/
 
@@ -196,6 +193,7 @@ instance : ContinuousVAdd ℝ (ParacyclicSimplex n) where
   continuous_vadd := continuous_iff.2 fun x ↦
     continuous_fst.add ((continuous_apply x).comp continuous_snd)
 
+@[fun_prop]
 lemma continuous_map (f : mk m ⟶ mk n) : Continuous (map f) :=
   continuous_iff.2 fun x ↦ by simp only [map_apply]; fun_prop
 
@@ -216,8 +214,9 @@ def ofStdSimplex (w : StdSimplex ℝ (Fin (n + 1))) : ParacyclicSimplex n where
 @[simp]
 lemma ofStdSimplex_natCast (w : StdSimplex ℝ (Fin (n + 1))) (k : Fin (n + 2)) :
     ofStdSimplex w (k : ℕ) = w.prefixSum k := by
-  have h (i : Fin (n + 1)) : ofStdSimplex w (i : ℕ) = w.prefixSum i.castSucc :=
-    AddConstMap.extendFin_natCast 1 (fun i : Fin (n + 1) ↦ w.prefixSum i.castSucc) i
+  have h (i : Fin (n + 1)) : ofStdSimplex w (i : ℕ) = w.prefixSum i.castSucc := by
+    rw [ofStdSimplex, coe_ofAddConstMap, AddConstMap.coe_replaceConsts]
+    exact AddConstMap.extendFin_natCast 1 (fun i : Fin (n + 1) ↦ w.prefixSum i.castSucc) i
   induction k using Fin.lastCases with
   | cast i => exact h i
   | last =>
@@ -231,12 +230,13 @@ lemma ofStdSimplex_natCast (w : StdSimplex ℝ (Fin (n + 1))) (k : Fin (n + 2)) 
 lemma ofStdSimplex_zero (w : StdSimplex ℝ (Fin (n + 1))) : ofStdSimplex w 0 = 0 := by
   simpa using ofStdSimplex_natCast w 0
 
+@[fun_prop]
 lemma continuous_ofStdSimplex : Continuous (ofStdSimplex (n := n)) := by
   refine continuous_iff.2 fun x ↦ ?_
   obtain ⟨r, hr, q, rfl⟩ := Int.exists_lt_eq_add_mul n.succ_pos x
   have h (w : StdSimplex ℝ (Fin (n + 1))) : ofStdSimplex w ((r : ℤ) + (n.succ : ℤ) * q) =
-      ∑ i : Fin (n + 1) with i.val < r, w.weights i + q := by
-    rw [mul_comm, Nat.cast_succ, map_add_mul, ← TauCeti.prefixSum_def]
+      TauCeti.prefixSum r w.weights + q := by
+    rw [mul_comm, Nat.cast_succ, map_add_mul_len]
     exact congrArg (· + (q : ℝ)) ((ofStdSimplex_natCast w ⟨r, by omega⟩).trans
       (w.prefixSum_def _))
   simp only [h]
@@ -277,6 +277,7 @@ private lemma exists_prefixSum_map_eq (f : mk m ⟶ mk n) {p q : ℕ} {φ : ⦋p
   omega
 
 /-- The inclusion of the topological simplices into the paracyclic simplices is natural in `Δ`. -/
+@[simp]
 lemma map_ofSimplex_ofStdSimplex (α : ⦋m⦌ ⟶ ⦋n⦌) (w : StdSimplex ℝ (Fin (m + 1))) :
     map (ofSimplex α) (ofStdSimplex w) = ofStdSimplex (w.map α) := by
   refine ext_of_le 0 fun k hk ↦ ?_
@@ -340,12 +341,12 @@ lemma exists_cutsAt (F : ParacyclicSimplex n) : ∃ j, F.CutsAt j := by
   have hub (z : ℤ) (hz : F z ≤ 0) : z ≤ 0 + (⌈-F 0⌉ + 1) * ((n : ℤ) + 1) := by
     by_contra! h
     have h₁ := F.monotone_coe h.le
-    rw [map_add_mul] at h₁
+    rw [map_add_mul_len] at h₁
     have := Int.le_ceil (-F 0)
     push_cast at h₁
     linarith
   have hne : ∃ z, F z ≤ 0 := ⟨0 + ⌊-F 0⌋ * ((n : ℤ) + 1), by
-    rw [map_add_mul]
+    rw [map_add_mul_len]
     linarith [Int.floor_le (-F 0)]⟩
   obtain ⟨j, hj, hmax⟩ := Int.exists_greatest_of_bdd ⟨_, hub⟩ hne
   exact ⟨j, hj, le_of_not_ge fun h ↦ by linarith [hmax (j + 1) h]⟩
@@ -376,6 +377,7 @@ lemma prefixSum_cut_of_le {F : ParacyclicSimplex n} {j : ℤ} (h : F.CutsAt j) {
   rw [prefixSum_cut, min_eq_right (by linarith [h.nonpos]), max_eq_right (h.nonneg.trans h₁)]
 
 /-- Gluing the two parts of the interval with index `j` recovers `F` from `F.cut j`. -/
+@[simp]
 lemma map_cutHom_ofStdSimplex_cut {F : ParacyclicSimplex n} {j : ℤ} (h : F.CutsAt j) :
     map (cutHom n j) (ofStdSimplex (F.cut j h)) = F := by
   refine ext_of_le (j + 1) fun k hk ↦ ?_
@@ -407,7 +409,7 @@ private lemma prefixSum_cut_of_eq {F : ParacyclicSimplex n} {j : ℤ} (h : F.Cut
 /-- If the interval with index `j` starts at the origin, then `F.cut j` is the subdivision of
 `[0, 1]` into the intervals with indices `j, …, j + n`, with an interval of length `0` added at the
 end. -/
-lemma cut_eq_map_last {F : ParacyclicSimplex n} {j : ℤ} (h : F.CutsAt j)
+lemma cut_eq_map_succAbove_last {F : ParacyclicSimplex n} {j : ℤ} (h : F.CutsAt j)
     {w : StdSimplex ℝ (Fin (n + 1))} (hw : ofStdSimplex w = map (τZPow n j) F) :
     F.cut j h = w.map (Fin.last (n + 1)).succAbove := by
   refine StdSimplex.prefixSum_injective (funext fun k ↦ ?_)
@@ -422,7 +424,7 @@ lemma cut_eq_map_last {F : ParacyclicSimplex n} {j : ℤ} (h : F.CutsAt j)
 /-- If the interval with index `j` ends at the origin, then `F.cut j` is the subdivision of
 `[0, 1]` into the intervals with indices `j + 1, …, j + n + 1`, with an interval of length `0` added
 at the beginning. -/
-lemma cut_eq_map_zero {F : ParacyclicSimplex n} {j : ℤ} (h : F.CutsAt j)
+lemma cut_eq_map_succAbove_zero {F : ParacyclicSimplex n} {j : ℤ} (h : F.CutsAt j)
     {w : StdSimplex ℝ (Fin (n + 1))} (hw : ofStdSimplex w = map (τZPow n (j + 1)) F) :
     F.cut j h = w.map (0 : Fin (n + 2)).succAbove := by
   refine StdSimplex.prefixSum_injective (funext fun k ↦ ?_)
@@ -437,8 +439,8 @@ lemma cut_eq_map_zero {F : ParacyclicSimplex n} {j : ℤ} (h : F.CutsAt j)
     congr 1
     ring
 
-/-- If the interval of `F` with index `j` contains the origin, then so does the interval of `F.map f`
-with index `f j`. -/
+/-- If the interval of `F` with index `j` contains the origin, then so does the interval of
+`F.map f` with index `f j`. -/
 lemma CutsAt.map {F : ParacyclicSimplex m} {j : ℤ} (h : F.CutsAt j) (f : mk m ⟶ mk n) :
     (F.map f).CutsAt (f j) := by
   have gc := gc_leftAdjoint f
@@ -499,6 +501,7 @@ lemma exists_cut_map {F : ParacyclicSimplex m} {j : ℤ} (h : F.CutsAt j) (f : m
   exact add_sub_cancel _ _
 
 /-- The weights of `F.cut j` depend continuously on `F`. -/
+@[fun_prop]
 lemma continuous_cut (j : ℤ) :
     Continuous fun F : {F | CutsAt (n := n) F j} ↦ F.val.cut j F.property := by
   rw [(StdSimplex.isEmbedding_toFun_comp_weights ℝ (Fin (n + 2))).continuous_iff]
@@ -521,8 +524,8 @@ lemma locallyFinite_cutsAt :
   refine ⟨{F | abs (F 0) < N}, (isOpen_lt (by fun_prop) continuous_const).mem_nhds hN,
     (Set.finite_Icc (-(N * ((n : ℤ) + 1)) - 1) (N * ((n : ℤ) + 1))).subset ?_⟩
   rintro j ⟨F, ⟨h₁, h₂⟩, hF⟩
-  have hlo := map_add_mul F 0 (-N)
-  have hhi := map_add_mul F 0 N
+  have hlo := map_add_mul_len F 0 (-N)
+  have hhi := map_add_mul_len F 0 N
   rw [Set.mem_ofPred_eq, abs_lt] at hF
   rw [zero_add] at hlo hhi
   push_cast at hlo hhi
