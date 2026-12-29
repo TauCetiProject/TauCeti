@@ -26,14 +26,14 @@ function on a monoid.
 
 ## Main definitions
 
-* `RingSeminorm.unitClosedBall`: the subalgebra `{f ≤ 1}`.
+* `IsNonarchimedean.unitClosedBall`: the subalgebra `{f ≤ 1}`.
 
 ## Main results
 
 * `IsPowMul.pow_surjective_unitClosedBall`: the `n`-th power map of `{f ≤ 1}` is surjective if
   that of `A` is.
 * `IsPowMul.perfectRing_unitClosedBall`: the closed unit ball of a perfect algebra is perfect.
-* `RingSeminorm.apply_mul_eq_of_isUnit`: multiplication by a unit of a submonoid on which `f ≤ 1`
+* `TauCeti.apply_mul_eq_of_isUnit`: multiplication by a unit of a submonoid on which `f ≤ 1`
   preserves `f`.
 -/
 
@@ -42,7 +42,7 @@ public section
 /-- Let `f` be a nonnegative submultiplicative function on a monoid, for instance a ring seminorm.
 If `f ≤ 1` on a submonoid `M`, for instance on a subring or a subalgebra, then multiplication by a
 unit of `M` preserves `f`. -/
-theorem RingSeminorm.apply_mul_eq_of_isUnit {A F S : Type*} [Monoid A] [FunLike F A ℝ]
+theorem TauCeti.apply_mul_eq_of_isUnit {A F S : Type*} [Monoid A] [FunLike F A ℝ]
     [NonnegHomClass F A ℝ] [SubmultiplicativeHomClass F A ℝ] {f : F} [SetLike S A]
     [SubmonoidClass S A] {M : S} (hM : ∀ a ∈ M, f a ≤ 1) {u : M} (hu : IsUnit u) (a : A) :
     f ((u : A) * a) = f a := by
@@ -59,8 +59,8 @@ variable {O A F : Type*} [CommSemiring O] [Semiring A] [Algebra O A] [FunLike F 
 /-- **The closed unit ball `{f ≤ 1}`** of a nonarchimedean ring seminorm `f` on an `O`-algebra, as a
 subalgebra. It is assumed that `f ≤ 1` on the image of `O`. Any nonnegative submultiplicative
 nonarchimedean function `f` is allowed. -/
-def RingSeminorm.unitClosedBall (hf : IsNonarchimedean f) (hO : ∀ a : O, f (algebraMap O A a) ≤ 1) :
-    Subalgebra O A where
+def IsNonarchimedean.unitClosedBall (hf : IsNonarchimedean f)
+    (hO : ∀ a : O, f (algebraMap O A a) ≤ 1) : Subalgebra O A where
   carrier := {a | f a ≤ 1}
   mul_mem' ha hb := (map_mul_le_mul f _ _).trans <|
     (mul_le_mul ha hb (apply_nonneg f _) zero_le_one).trans_eq (one_mul 1)
@@ -70,7 +70,7 @@ def RingSeminorm.unitClosedBall (hf : IsNonarchimedean f) (hO : ∀ a : O, f (al
 variable {hf : IsNonarchimedean f} {hO : ∀ a : O, f (algebraMap O A a) ≤ 1}
 
 @[simp]
-theorem RingSeminorm.mem_unitClosedBall {a : A} : a ∈ RingSeminorm.unitClosedBall hf hO ↔ f a ≤ 1 :=
+theorem IsNonarchimedean.mem_unitClosedBall {a : A} : a ∈ hf.unitClosedBall hO ↔ f a ≤ 1 :=
   .rfl
 
 namespace IsPowMul
@@ -79,21 +79,21 @@ namespace IsPowMul
 of the closed unit ball `{f ≤ 1}` is an `n`-th power in the closed unit ball. -/
 theorem pow_surjective_unitClosedBall (hpow : IsPowMul f) {n : ℕ}
     (hA : Function.Surjective fun a : A ↦ a ^ n) :
-    Function.Surjective fun a : RingSeminorm.unitClosedBall hf hO ↦ a ^ n := fun a ↦ by
+    Function.Surjective fun a : hf.unitClosedBall hO ↦ a ^ n := fun a ↦ by
   obtain ⟨b, hb⟩ := hA a
   rcases eq_or_ne n 0 with rfl | hn
   · exact ⟨a, Subtype.ext (by simpa using hb)⟩
   have hfb : f b ^ n ≤ 1 := by
     rw [← hpow b (Nat.one_le_iff_ne_zero.2 hn)]
-    exact (congrArg f hb).trans_le (RingSeminorm.mem_unitClosedBall.1 a.property)
-  exact ⟨⟨b, RingSeminorm.mem_unitClosedBall.2 <|
+    exact (congrArg f hb).trans_le (IsNonarchimedean.mem_unitClosedBall.1 a.property)
+  exact ⟨⟨b, IsNonarchimedean.mem_unitClosedBall.2 <|
     (pow_le_one_iff_of_nonneg (apply_nonneg f b) hn).1 hfb⟩, Subtype.ext hb⟩
 
 /-- **The closed unit ball of a perfect algebra is perfect** if `f` is power-multiplicative. -/
 theorem perfectRing_unitClosedBall (hpow : IsPowMul f) {n : ℕ} [PerfectRing A n] :
-    PerfectRing (RingSeminorm.unitClosedBall hf hO) n where
+    PerfectRing (hf.unitClosedBall hO) n where
   bijective_frobenius :=
-    ⟨PerfectRing.injective_pow_of_submonoidClass (RingSeminorm.unitClosedBall hf hO),
+    ⟨PerfectRing.injective_pow_of_submonoidClass (hf.unitClosedBall hO),
       hpow.pow_surjective_unitClosedBall PerfectRing.bijective_frobenius.surjective⟩
 
 end IsPowMul

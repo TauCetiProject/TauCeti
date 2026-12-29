@@ -187,7 +187,7 @@ theorem IsDistinguishedAt.mul_left {F : Type*} [FunLike F A ℝ] [NonnegHomClass
     (h : IsDistinguishedAt f c ρ ξ) (hξ₀ : ξ.coeff 0 ∈ Ring.jacobson A') {y : W A'}
     (hy : IsUnit y) : IsDistinguishedAt f c ρ (y * ξ) := by
   have hy₀ : IsUnit (y.coeff 0) := ghostComponent_zero y ▸ hy.map (ghostComponent 0)
-  have hmul := RingSeminorm.apply_mul_eq_of_isUnit hA' hy₀
+  have hmul := apply_mul_eq_of_isUnit hA' hy₀
   have h₀ : ((y * ξ).coeff 0 : A) = (y.coeff 0 : A) * (ξ.coeff 0 : A) := by
     rw [mul_coeff_zero, Subalgebra.coe_mul]
   exact {
@@ -216,7 +216,7 @@ of `π`** on every interval ring. -/
 theorem IsDistinguished.mul_norm_le_intervalRing (hξ : ξ.IsDistinguished) (x : B) :
     c * ‖x‖ ≤ ‖toIntervalRing hpow hπ hc hr hs hA' ξ * x‖ := by
   -- `f` is invariant under multiplication by the unit `ξ₁` of `A'`
-  have hmul := RingSeminorm.apply_mul_eq_of_isUnit hA' (isDistinguished_iff.1 hξ)
+  have hmul := apply_mul_eq_of_isUnit hA' (isDistinguished_iff.1 hξ)
   have h1 : f (ξ.coeff 1 : A) = f 1 := by rw [← hmul 1, mul_one]
   rcases hpow.map_one_eq_zero_or_one with h0 | h1'
   · -- then `f = 0` and `B_[r,s] = 0`

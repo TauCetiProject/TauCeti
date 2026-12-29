@@ -552,13 +552,14 @@ theorem IsDistinguishedAt.quotientMap_intervalRingRestrict_bijective
     Function.Bijective (Ideal.quotientMap (span {ιB' ξ}) (res : B →+* B') (I := span {ιB ξ})
       (Ideal.span_singleton_le_comap_span_singleton_iff.2 (by simp))) := by
   -- replace `A'` by the larger algebra `A₀ = {f ≤ 1}`
-  let A₀ : Subalgebra O A := RingSeminorm.unitClosedBall
-    (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
+  have hf : IsNonarchimedean f :=
+    hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ
+  let A₀ : Subalgebra O A := hf.unitClosedBall
     (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
-  have hle : A' ≤ A₀ := fun a ha ↦ RingSeminorm.mem_unitClosedBall.2 (hA' a ha)
+  have hle : A' ≤ A₀ := fun a ha ↦ IsNonarchimedean.mem_unitClosedBall.2 (hA' a ha)
   exact (h.map_inclusion hle).quotientMap_intervalRingRestrict_bijective_aux
-    (hA' := fun a ha ↦ RingSeminorm.mem_unitClosedBall.1 ha)
-    (fun a ha ↦ RingSeminorm.mem_unitClosedBall.2 ha.le) h₁ h₁₂ h₂
+    (hA' := fun a ha ↦ IsNonarchimedean.mem_unitClosedBall.1 ha)
+    (fun a ha ↦ IsNonarchimedean.mem_unitClosedBall.2 ha.le) h₁ h₁₂ h₂
     (hpow.pow_surjective_unitClosedBall hq) hρ
     (by rw [toIntervalRing_map_inclusion]) (by rw [toIntervalRing_map_inclusion]) _
 
