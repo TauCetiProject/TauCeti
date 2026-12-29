@@ -38,7 +38,7 @@ theorem isAdmissibleIdeal_ideal (h : IsMonomialIdeal I) (hn : ∃ n : ℕ, arrow
     apply hn
     apply mem_arrowIdeal_pow.mpr
     apply ofPath_mem_pathSpan
-    exact hp.trans_eq ((inclusion I).length_mapTotalPath p).symm
+    exact hp.trans_eq ((inclusion I).toPrefunctor.length_mapTotalPath p).symm
   · intro x hx
     exact mem_arrowIdeal_pow.mpr (mem_pathSpan_iff.mpr fun p hp =>
       two_le_length_of_mem ((isMonomialIdeal_ideal h).mem_iff.mp hx p hp))

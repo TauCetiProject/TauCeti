@@ -88,9 +88,16 @@ theorem quotQuotEquiv_mk_push
 theorem quotQuotEquiv_mk_ofPath
     (p : Quiver.TotalPath (SurvivingQuiver (K.comap (Ideal.Quotient.mk I)))) :
     quotQuotEquiv I K (Ideal.Quotient.mk K (Ideal.Quotient.mk I
-      (ofPath ((inclusion (K.comap (Ideal.Quotient.mk I))).mapTotalPath p)))) =
+      (ofPath ((inclusion (K.comap (Ideal.Quotient.mk I))).toPrefunctor.mapTotalPath p)))) =
       Ideal.Quotient.mk _ (ofPath p) := by
   rw [← push_ofPath _ p, quotQuotEquiv_mk_push]
+
+theorem quotQuotEquiv_mk_ofArrow
+    {i j : SurvivingQuiver (K.comap (Ideal.Quotient.mk I))} (a : i ⟶ j) :
+    quotQuotEquiv I K (Ideal.Quotient.mk K (Ideal.Quotient.mk I
+      (ofArrow ((inclusion (K.comap (Ideal.Quotient.mk I))).map a)))) =
+      Ideal.Quotient.mk _ (ofArrow a) := by
+  rw [← push_ofArrow _ a, quotQuotEquiv_mk_push]
 
 @[simp]
 theorem quotQuotEquiv_mk_vertexIdempotent

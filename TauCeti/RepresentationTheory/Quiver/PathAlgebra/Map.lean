@@ -96,8 +96,10 @@ theorem length_mapTotalPath (φ : Q ⥤q R) (x : TauCeti.Quiver.TotalPath Q) :
 
 /-- Injectivity on vertices and on each outgoing star gives injectivity on indexed paths. -/
 theorem mapTotalPath_injective (φ : Q ⥤q R) (hv : Function.Injective φ.obj)
-    (hs : ∀ i, Function.Injective (φ.star i)) : Function.Injective φ.mapTotalPath :=
-  hv.sigma_map (f₂ := φ.pathStar) (φ.pathStar_injective hs)
+    (hs : ∀ i, Function.Injective (φ.star i)) : Function.Injective φ.mapTotalPath := by
+  have h : φ.mapTotalPath = Sigma.map φ.obj φ.pathStar := by rfl
+  rw [h]
+  exact hv.sigma_map (φ.pathStar_injective hs)
 
 /-- The identity prefunctor leaves an indexed path unchanged. -/
 @[simp]

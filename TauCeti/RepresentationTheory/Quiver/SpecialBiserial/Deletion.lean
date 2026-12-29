@@ -28,11 +28,11 @@ variable {k : Type w} {Q : Type u} [Quiver.{v} Q] [Finite Q]
 theorem hasTwoBranches [Semiring k] (I : Ideal (pathAlgebra k Q)) (h : HasTwoBranches Q) :
     HasTwoBranches (SurvivingQuiver I) where
   outgoing i :=
-    (ENat.card_le_card_of_injective (inclusion_star_injective I i)).trans
-      (h.outgoing (Subtype.val i))
+    (ENat.card_le_card_of_injective ((inclusion I).star_injective i)).trans
+      (h.outgoing ((inclusion I).obj i))
   incoming i :=
-    (ENat.card_le_card_of_injective (inclusion_costar_injective I i)).trans
-      (h.incoming (Subtype.val i))
+    (ENat.card_le_card_of_injective ((inclusion I).costar_injective i)).trans
+      (h.incoming ((inclusion I).obj i))
 
 variable [CommRing k] {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
 
@@ -41,19 +41,21 @@ theorem hasUniqueContinuation_ideal (h : HasUniqueContinuation I) :
     HasUniqueContinuation (ideal I) where
   successor := by
     intro i j a
-    refine ⟨fun b c => Subtype.ext (inclusion_star_injective I j ?_)⟩
-    exact congrArg Subtype.val ((h.successor (Subtype.val a)).allEq
-      ⟨(inclusion I).star j b.val, fun hb =>
+    refine ⟨fun b c => Subtype.ext ((inclusion I).star_injective j ?_)⟩
+    -- The second projection of the star map is the included arrow in the product test.
+    exact congrArg Subtype.val ((h.successor ((inclusion I).map a)).allEq
+      ⟨(inclusion I).toPrefunctor.star j b.val, fun hb =>
         b.property ((ofArrow_mul_ofArrow_mem_ideal a b.val.2).mpr hb)⟩
-      ⟨(inclusion I).star j c.val, fun hc =>
+      ⟨(inclusion I).toPrefunctor.star j c.val, fun hc =>
         c.property ((ofArrow_mul_ofArrow_mem_ideal a c.val.2).mpr hc)⟩)
   predecessor := by
     intro i j a
-    refine ⟨fun b c => Subtype.ext (inclusion_costar_injective I i ?_)⟩
-    exact congrArg Subtype.val ((h.predecessor (Subtype.val a)).allEq
-      ⟨(inclusion I).costar i b.val, fun hb =>
+    refine ⟨fun b c => Subtype.ext ((inclusion I).costar_injective i ?_)⟩
+    -- The costar map likewise includes the predecessor as its second projection.
+    exact congrArg Subtype.val ((h.predecessor ((inclusion I).map a)).allEq
+      ⟨(inclusion I).toPrefunctor.costar i b.val, fun hb =>
         b.property ((ofArrow_mul_ofArrow_mem_ideal b.val.2 a).mpr hb)⟩
-      ⟨(inclusion I).costar i c.val, fun hc =>
+      ⟨(inclusion I).toPrefunctor.costar i c.val, fun hc =>
         c.property ((ofArrow_mul_ofArrow_mem_ideal c.val.2 a).mpr hc)⟩)
 
 /-- A bounded monomial presentation with the two special biserial bounds becomes

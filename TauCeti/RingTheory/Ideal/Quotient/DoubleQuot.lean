@@ -42,6 +42,7 @@ theorem quotQuotEquivQuotComapₐ_mk (x : A) :
     quotQuotEquivQuotComapₐ k I K (Ideal.Quotient.mk K (Ideal.Quotient.mk I x)) =
       Ideal.Quotient.mk (K.comap (Ideal.Quotient.mk I)) x := by
   rw [quotQuotEquivQuotComapₐ, AlgEquiv.trans_apply]
+  -- The composite of the two algebra maps evaluates to the nested quotient maps on x.
   refine (congrArg (Ideal.quotientEquivAlgOfEq k (ker_mkₐ_comp_mkₐ k I K))
     (Ideal.quotientKerAlgEquivOfSurjective_symm_apply
       (f := (Ideal.Quotient.mkₐ k K).comp (Ideal.Quotient.mkₐ k I))
