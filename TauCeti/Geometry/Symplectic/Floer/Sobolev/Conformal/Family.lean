@@ -15,6 +15,7 @@ import TauCeti.Analysis.Fredholm.Parametric
 import TauCeti.Analysis.Fredholm.Stabilization
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
+import TauCeti.LinearAlgebra.Prod
 import TauCeti.MeasureTheory.Function.Lp.ClosureToLp
 import TauCeti.MeasureTheory.Function.Lp.Deriv
 import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
@@ -347,8 +348,10 @@ theorem floerConformalExtendedOperator_apply (ω : SymplecticForm V)
 at which the data are regular is regular for every family through it. -/
 theorem surjective_floerConformalExtendedOperator_of_surjective (ω : SymplecticForm V)
     (hD : Surjective (ω.floerConformalW1pOperator U ρ p (J q) (Ks q) (Kt q) u)) :
-    Surjective (ω.floerConformalExtendedOperator U ρ p J Ks Kt u q) := fun g ↦
-  (hD g).imp' (fun x ↦ (x, 0)) fun x hx ↦ by simp [hx]
+    Surjective (ω.floerConformalExtendedOperator U ρ p J Ks Kt u q) := by
+  rw [floerConformalExtendedOperator_def, ← ContinuousLinearMap.coe_coe,
+    ContinuousLinearMap.coe_coprod]
+  exact LinearMap.surjective_coprod_of_surjective_left _ hD
 
 section FiniteDimensional
 
