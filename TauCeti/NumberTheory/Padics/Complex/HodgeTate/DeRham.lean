@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Weight.Vector
 public import TauCeti.RepresentationTheory.PeriodRing.HodgeFiltration
 public import TauCeti.RingTheory.Perfectoid.BDeRham.AlgebraicClosure
 public import TauCeti.RingTheory.Perfectoid.BDeRham.PadicComplex
-import TauCeti.LinearAlgebra.Basis.SpanExtend
+import TauCeti.LinearAlgebra.Basis.Span.Extend
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.RingTheory.Perfectoid.BDeRham.Galois.Invariants
 
