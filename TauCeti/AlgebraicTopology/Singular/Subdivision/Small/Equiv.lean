@@ -213,6 +213,19 @@ end TauCeti
 
 namespace TopCat
 
+/-- The map `TopCat.smallSingularSubcomplexToSubset` is a quasi-isomorphism on chains exactly when,
+among the singular simplices of `X`, those lying in a member of the family include into those lying
+in `S` by a quasi-isomorphism on chains. -/
+lemma quasiIso_chainComplexMap_smallSingularSubcomplexToSubset_iff_homOfLE
+    {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] (R : C)
+    (X : TopCat.{w}) {ι : Type*} (W : ι → Set X) {S : Set X} (hW : ∀ i, W i ⊆ S)
+    [Preadditive C] [CategoryWithHomology C] :
+    QuasiIso (SSet.chainComplexMap (X.smallSingularSubcomplexToSubset W hW) R) ↔
+      QuasiIso (SSet.chainComplexMap (SSet.Subcomplex.homOfLE
+        (X.smallSingularSubcomplex_le_range W hW)) R) := by
+  simp only [smallSingularSubcomplexToSubset_def, SSet.chainComplexMap, Functor.map_comp]
+  exact quasiIso_iff_comp_right _ _
+
 /-- If the traces of a family form an open cover of `S`, the singular simplices of `X` lying
 in members of the family compute the homology of `S`. -/
 lemma quasiIso_chainComplexMap_smallSingularSubcomplexToSubset

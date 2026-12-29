@@ -264,22 +264,6 @@ lemma toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairMap {A : Set
 
 end FamilyMap
 
-section Comparison
-
-variable [Preadditive C] [CategoryWithHomology C]
-
-/-- The map `TopCat.smallSingularSubcomplexToSubset` is a quasi-isomorphism on chains exactly when,
-among the singular simplices of `X`, those lying in a member of the family include into those lying
-in `S` by a quasi-isomorphism on chains. -/
-lemma quasiIso_chainComplexMap_smallSingularSubcomplexToSubset_iff_homOfLE :
-    QuasiIso (SSet.chainComplexMap (X.smallSingularSubcomplexToSubset W hW) R) ↔
-      QuasiIso (SSet.chainComplexMap (SSet.Subcomplex.homOfLE
-        (X.smallSingularSubcomplex_le_range W hW)) R) := by
-  simp only [smallSingularSubcomplexToSubset_def, SSet.chainComplexMap, Functor.map_comp]
-  exact quasiIso_iff_comp_right _ _
-
-end Comparison
-
 section ChainMaps
 
 variable [Preadditive C]
