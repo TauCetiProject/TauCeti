@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.PositiveMonoid.Exponent
 public import TauCeti.NumberTheory.HeckeRing.Algebra
 public import TauCeti.NumberTheory.HeckeRing.GLn.PositiveParahoric
-import TauCeti.Algebra.Group.Subgroup.Conjugates
+import TauCeti.NumberTheory.HeckeRing.Commensurated
 import TauCeti.NumberTheory.HeckeRing.LinearExtension
 import TauCeti.NumberTheory.HeckeRing.Normalizer
 
@@ -71,9 +71,11 @@ ring of the Siegel Levi `GL_n × GL_n` is not formalized here.
 * `TauCeti.exists_antitone_eq_mk_leviBlockCocharacter`: every double coset of `M ∩ Δ` is that of
   some `ν_a(ϖ)` with `a` antitone.
 * `TauCeti.positiveParahoricLeviHeckeElem_mul`: `T^M_a * T^M_{a'} = T^M_{a + a'}`.
+* `TauCeti.positiveParahoricLeviHeckeElem_zero`: `T^M_0 = 1`.
 * `TauCeti.positiveParahoricLeviHeckeAlgEquiv_single_mk`,
   `TauCeti.positiveParahoricLeviHeckeAlgEquiv_positiveParahoricLeviHeckeElem`: the isomorphism
-  sends `[(M ∩ 𝒬) g (M ∩ 𝒬)]` to `[𝒬 g 𝒬]` and `T^M_a` to `T_a`.
+  sends `[(M ∩ 𝒬) g (M ∩ 𝒬)]` to `[𝒬 g 𝒬]` and `T^M_a` to `T_a`; its inverse sends `T_a` to `T^M_a`
+  (`TauCeti.positiveParahoricLeviHeckeAlgEquiv_symm_positiveParahoricHeckeElem`).
 
 ## References
 
@@ -138,7 +140,7 @@ theorem mem_normalizer_of_mem_comap_positiveParahoricMonoid (hK : K ≤ Ring.jac
 
 /-- **`(M ∩ Δ, M ∩ 𝒬)` is a Hecke pair** in the Levi subgroup `M`, if `K` lies in the Jacobson
 radical, `O` embeds in `L` and `ϖ` is the image of `π ∈ O`: every element of `M ∩ Δ` normalizes
-`M ∩ 𝒬`. -/
+`M ∩ 𝒬` (`IsHeckeTriple.of_le_normalizer`). -/
 theorem isHeckeTriple_comap_leviSubgroup_positiveParahoricMonoid (hK : K ≤ Ring.jacobson O)
     (hO : Function.Injective (algebraMap O L)) (hπ : algebraMap O L π = ϖ) :
     IsHeckeTriple ((positiveParahoricMonoid b K ϖ).comap (leviSubgroup b L).subtype)
@@ -146,11 +148,9 @@ theorem isHeckeTriple_comap_leviSubgroup_positiveParahoricMonoid (hK : K ≤ Rin
         (leviSubgroup b L))
       (((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L))).subgroupOf
         (leviSubgroup b L)) :=
-  .of_diagonal (fun x ⟨_, hq, hqg⟩ ↦ Submonoid.mem_comap.mpr
-      (hqg ▸ map_mem_positiveParahoricMonoid hq ϖ)) fun _ hg ↦ by
-    rw [Subgroup.mem_toSubmonoid, Subgroup.Commensurable.commensurator_mem_iff,
-      ← Subgroup.toConjAct_smul_eq_mulAut_conj_smul, Subgroup.conjAct_pointwise_smul_eq_self
-        (mem_normalizer_of_mem_comap_positiveParahoricMonoid hK hO hπ hg)]
+  .of_le_normalizer (fun _ ⟨_, hq, hqg⟩ ↦ Submonoid.mem_comap.mpr
+      (hqg ▸ map_mem_positiveParahoricMonoid hq ϖ)) fun _ hg ↦
+    mem_normalizer_of_mem_comap_positiveParahoricMonoid hK hO hπ hg
 
 /-- **Representatives of the double cosets of `M ∩ Δ`.** If `K` lies in the Jacobson radical, `O`
 embeds in `L` and `ϖ` is the image of `π ∈ O`, every double coset of `M ∩ Δ` under `M ∩ 𝒬` is that
@@ -189,6 +189,20 @@ theorem positiveParahoricLeviHeckeElem_def (ha : Antitone a) :
     positiveParahoricLeviHeckeElem b K R ϖ ha =
       HeckeCosetModule.single R (HeckeCoset.mk _ _ (leviBlockCocharacter b ϖ ha)) 1 :=
   (rfl)
+
+/-- `T^M_a` depends only on the exponents `a ∘ b` of the rows. -/
+theorem positiveParahoricLeviHeckeElem_congr (ha : Antitone a) (ha' : Antitone a')
+    (h : a ∘ b = a' ∘ b) :
+    positiveParahoricLeviHeckeElem b K R ϖ ha = positiveParahoricLeviHeckeElem b K R ϖ ha' := by
+  rw [positiveParahoricLeviHeckeElem_def, positiveParahoricLeviHeckeElem_def]
+  exact congrArg (single R · 1) (HeckeCoset.mk_congr_val (Subtype.ext (blockCocharacter_congr ϖ h)))
+
+/-- `T^M_0` is the identity of the Levi Hecke ring. -/
+@[simp]
+theorem positiveParahoricLeviHeckeElem_zero :
+    positiveParahoricLeviHeckeElem b K R ϖ (antitone_const : Antitone fun _ : β ↦ (0 : ℤ)) = 1 := by
+  rw [positiveParahoricLeviHeckeElem_def, HeckeCosetModule.one_def, HeckeCoset.one_def]
+  exact congrArg (single R · 1) (HeckeCoset.mk_congr_val (Subtype.ext (by simp)))
 
 /-- **The Levi Hecke ring is multiplicative in the cocharacter.** If `K` lies in the Jacobson
 radical, `O` embeds in `L` and `ϖ` is the image of `π ∈ O`, then `T^M_a * T^M_{a'} = T^M_{a + a'}`
@@ -309,7 +323,8 @@ variable (b K) in
 `ϖ` the image of a uniformizer and `K` an ideal in the maximal ideal, sending the double coset
 `(M ∩ 𝒬) g (M ∩ 𝒬)` of the Levi part `M ∩ Δ` of the positive parahoric monoid to the double coset
 `𝒬 g 𝒬` of `Δ` extends to an isomorphism of `R`-algebras `𝕋(M ∩ Δ, M ∩ 𝒬) ≃ₐ[R] 𝕋(Δ, 𝒬)`,
-sending `T^M_a` to `T_a` (`TauCeti.positiveParahoricLeviHeckeAlgEquiv_single_mk`). -/
+sending `T^M_a` to `T_a` (`TauCeti.positiveParahoricLeviHeckeAlgEquiv_single_mk`,
+`TauCeti.positiveParahoricLeviHeckeAlgEquiv_positiveParahoricLeviHeckeElem`). -/
 noncomputable def positiveParahoricLeviHeckeAlgEquiv :
     HeckeRing ((positiveParahoricMonoid b K ϖ).comap (leviSubgroup b L).subtype)
         (((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L))).subgroupOf
@@ -346,6 +361,17 @@ theorem positiveParahoricLeviHeckeAlgEquiv_positiveParahoricLeviHeckeElem {a : �
     positiveParahoricLeviHeckeAlgEquiv b K hK hπ hϖ R (positiveParahoricLeviHeckeElem b K R ϖ ha) =
       positiveParahoricHeckeElem b K R ϖ ha :=
   leviHeckeLinearEquiv_positiveParahoricLeviHeckeElem hK hπ hϖ R ha
+
+/-- The inverse of the Levi Hecke isomorphism sends `T_a = [𝒬 ν_a(ϖ) 𝒬]` to
+`T^M_a = [(M ∩ 𝒬) ν_a(ϖ) (M ∩ 𝒬)]`. -/
+@[simp]
+theorem positiveParahoricLeviHeckeAlgEquiv_symm_positiveParahoricHeckeElem {a : β → ℤ}
+    (ha : Antitone a) :
+    (positiveParahoricLeviHeckeAlgEquiv b K hK hπ hϖ R).symm
+        (positiveParahoricHeckeElem b K R ϖ ha) =
+      positiveParahoricLeviHeckeElem b K R ϖ ha :=
+  (AlgEquiv.symm_apply_eq _).mpr
+    (positiveParahoricLeviHeckeAlgEquiv_positiveParahoricLeviHeckeElem hK hπ hϖ R ha).symm
 
 end Isomorphism
 

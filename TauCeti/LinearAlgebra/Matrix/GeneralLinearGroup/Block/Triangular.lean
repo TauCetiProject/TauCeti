@@ -46,6 +46,8 @@ standard subgroups of `GL n R` cut out by entry conditions.
   homomorphism, a matrix is block upper unitriangular exactly when its image is.
 * `TauCeti.unitriangularSubgroup_le_blockTriangularGroup`: block upper unitriangular matrices
   are block upper triangular.
+* `TauCeti.blockDiagonalPart_eq_one_of_mem_unitriangularSubgroup`: the block diagonal part of a
+  block upper unitriangular matrix is the identity matrix.
 * `TauCeti.conj_mem_unitriangularSubgroup`,
   `TauCeti.blockTriangularGroup_le_normalizer_unitriangularSubgroup`: block upper triangular
   matrices normalize the block upper unitriangular subgroup.
@@ -199,6 +201,15 @@ theorem conj_mem_unitriangularSubgroup {u d : GL n R} (hd : d ∈ blockTriangula
   simpa [mem_unitriangularSubgroup, Matrix.map_id] using
     (RingHom.id R).blockUnitriangular_map_conj ((blockTriangularGroup R lev).inv_mem hd)
       (mem_unitriangularSubgroup _ |>.mp hu)
+
+/-- The block diagonal part of a block upper unitriangular matrix is the identity matrix. -/
+theorem blockDiagonalPart_eq_one_of_mem_unitriangularSubgroup {u : GL n R}
+    (hu : u ∈ unitriangularSubgroup lev R) : (u : Matrix n n R).blockDiagonalPart lev = 1 := by
+  ext i j
+  rw [blockDiagonalPart_apply]
+  split_ifs with hij
+  · exact ((mem_unitriangularSubgroup lev).mp hu).apply_of_eq hij
+  · rw [one_apply_ne fun h ↦ hij (congrArg lev h)]
 
 variable (R lev) in
 /-- The block upper triangular matrices normalize the block upper unitriangular matrices. -/
