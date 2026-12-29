@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Pullback.Diagonal
 public import TauCeti.AlgebraicGeometry.AdicSpace.Pullback.WeaklyFiniteType
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Diagonal
 
 /-!
 # Separated morphisms of adic spaces
@@ -51,6 +52,12 @@ components `𝟙 X`, and its image is closed exactly when that of `pullback.diag
   are open immersions and identities of such spaces.
 * `TauCeti.AdicSpace.IsSeparated.of_isEmpty`: morphisms out of the empty adic space are
   separated.
+* `CategoryTheory.IsPullback.range_diagonal_snd_hom_base`: for a base change `q : X' ⟶ Y'` of a
+  morphism `f` locally of weakly finite type along an adic morphism from a locally stably sheafy
+  space, the image of the diagonal of `q` is the preimage of the image of the diagonal of `f`
+  under `X' ×_{Y'} X' ⟶ X ×_Y X`.
+* `TauCeti.AdicSpace.IsSeparated.of_isPullback`: separatedness is stable under base change along
+  adic morphisms from locally stably sheafy spaces.
 * `TauCeti.AdicSpace.isSeparated_comapOfPair`: for a morphism of complete Hausdorff Huber pairs
   `(A, A⁺) → (B, B⁺)` topologically of finite type with `B` stably sheafy, the morphism
   `Spa(B, B⁺) ⟶ Spa(A, A⁺)` is separated, because its diagonal is the closed immersion cut out by
@@ -197,6 +204,58 @@ empty, every morphism `f : X ⟶ Y` of adic spaces is separated, since it is an 
 of a locally stably sheafy space. -/
 theorem IsSeparated.of_isEmpty (f : X ⟶ Y) [IsEmpty X.obj] : IsSeparated f :=
   .of_isOpenImmersion f (isLocallyStablySheafy_of_isEmpty X)
+
+/-! ### Base change -/
+
+section BaseChange
+
+variable {X' Y' : AdicSpace.{u}}
+
+/-- **The diagonal of a base change**: let `IsPullback p q f g` be a pullback square in
+`AdicSpace` with `f : X ⟶ Y` locally of weakly finite type, `g : Y' ⟶ Y` adic and `Y'` locally
+stably sheafy. Then a point of `X' ×_{Y'} X'` lies in the image of the diagonal of `q : X' ⟶ Y'`
+exactly when its image in `X ×_Y X` lies in the image of the diagonal of `f`. -/
+theorem _root_.CategoryTheory.IsPullback.range_diagonal_snd_hom_base {p : X' ⟶ X} {q : X' ⟶ Y'}
+    {f : X ⟶ Y} {g : Y' ⟶ Y} [HasPullback f f] [HasPullback q q] (hs : IsPullback p q f g)
+    (hf : LocallyOfWeaklyFiniteType f) (hg : IsAdic g) (hY' : Y'.IsLocallyStablySheafy) :
+    Set.range (pullback.diagonal q).hom.base =
+      (pullback.map q q f f p p g hs.w.symm hs.w.symm).hom.base ⁻¹'
+        Set.range (pullback.diagonal f).hom.base := by
+  have hq := hf.of_isPullback hs hg hY'
+  have hX' := hY'.of_isPullback_of_locallyOfWeaklyFiniteType hs hf hg
+  -- the diagonal of `f` is a section of `pullback.fst f f`, hence locally of weakly finite type
+  have hΔ : LocallyOfWeaklyFiniteType (pullback.diagonal f) :=
+    LocallyOfWeaklyFiniteType.of_comp (g := pullback.fst f f)
+      (by rw [pullback.diagonal_fst]; exact MorphismProperty.id_mem _ X)
+  -- the comparison map is adic, since its composite with `X ×_Y X ⟶ Y` factors through `g`
+  have hr : IsAdic (pullback.map q q f f p p g hs.w.symm hs.w.symm) := by
+    apply IsAdic.of_comp (g := pullback.fst f f ≫ f)
+    have hcomp : pullback.map q q f f p p g hs.w.symm hs.w.symm ≫ pullback.fst f f ≫ f =
+        (pullback.fst q q ≫ q) ≫ g := by
+      simp [hs.w]
+    rw [hcomp]
+    exact IsAdic.isMultiplicative.comp_mem _ _
+      ((LocallyOfWeaklyFiniteType.pullback_fst hq.isAdic hq hX').comp hq).isAdic hg
+  -- the diagonal of `q` is the base change of the diagonal of `f` along the comparison map
+  exact hs.diagonal.range_snd_hom_base hΔ hr
+    (isLocallyStablySheafy_pullback_of_locallyOfWeaklyFiniteType_left hq hq.isAdic hX')
+
+/-- **Base-change stability of separatedness**, for separatedness in the sense of Huber 1996,
+Definition 1.3.1: in a pullback square `IsPullback p q f g` with `f : X ⟶ Y` separated,
+`g : Y' ⟶ Y` adic and `Y'` locally stably sheafy, the base change `q : X' ⟶ Y'` is separated. -/
+theorem IsSeparated.of_isPullback {p : X' ⟶ X} {q : X' ⟶ Y'} {f : X ⟶ Y} {g : Y' ⟶ Y}
+    (hf : IsSeparated f) (hs : IsPullback p q f g) (hg : IsAdic g)
+    (hY' : Y'.IsLocallyStablySheafy) : IsSeparated q := by
+  have := hf.hasPullback
+  have hq := hf.locallyOfWeaklyFiniteType.of_isPullback hs hg hY'
+  have hX' := hY'.of_isPullback_of_locallyOfWeaklyFiniteType hs hf.locallyOfWeaklyFiniteType hg
+  have := hasPullback_self_of_locallyOfWeaklyFiniteType hq hX'
+  refine (isSeparated_iff q).mpr ⟨hq, hX', ?_⟩
+  rw [hs.range_diagonal_snd_hom_base hf.locallyOfWeaklyFiniteType hg hY']
+  exact hf.isClosed_range_diagonal.preimage
+    (pullback.map q q f f p p g hs.w.symm hs.w.symm).hom.base.hom.continuous
+
+end BaseChange
 
 section Affinoid
 

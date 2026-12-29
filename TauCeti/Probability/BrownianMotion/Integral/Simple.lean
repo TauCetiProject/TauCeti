@@ -10,6 +10,7 @@ public import TauCeti.Probability.BrownianMotion.Integral.L2
 public import TauCeti.Probability.Process.SimpleProcess.Grid
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.Probability.BrownianMotion.Integral.Energy.Basic
 import TauCeti.Probability.BrownianMotion.Martingale
 import TauCeti.Probability.Finance.SimpleStrategy.Approximation
@@ -140,13 +141,10 @@ private theorem coeFn_l2Integral_simpleFunc_Ioc (hW : IsFilteredPreBrownianReal 
       (measure_ne_top _ _) c
   have hin : hg.toLp _ = ∑ c ∈ g.range, R c := by
     apply Lp.ext
-    filter_upwards [hg.coeFn_toLp, Lp.coeFn_fun_finsetSum g.range R,
-      (ae_ball_iff g.range.countable_toSet).2 (fun c _ ↦ indicatorConstLp_coeFn (p := 2)
-        (hs := measurableSet_predictable_Ioc_prod s t (g.measurableSet_fiber c))
-        (hμs := measure_ne_top (ℱ.predictableMeasure P T) _) (c := c))] with p hp hsum hR
+    filter_upwards [hg.coeFn_toLp, coeFn_finsetSum_indicatorConstLp (p := 2) g.range
+      (fun c ↦ measurableSet_predictable_Ioc_prod s t (g.measurableSet_fiber c))
+      (fun _ ↦ measure_ne_top (ℱ.predictableMeasure P T) _) fun c ↦ c] with p hp hsum
     rw [hp, hsum]
-    simp only [R]
-    rw [Finset.sum_congr rfl fun c hc ↦ hR c hc]
     by_cases hpt : p.1 ∈ Ioc s t
     · simp [hpt.1, hpt.2, Set.indicator, eq_comm, g.mem_range_self]
     · simp [hpt]

@@ -129,7 +129,7 @@ private theorem isLocalMin_max_half_sq_norm_inverse_riemannianExp
   have hws : w ∈ ew.source := hwlocal.localInverse_mem_target
   have hev : EqOn (riemannianExp I M p) ev ev.source := hbranch v hvlocal
   have hew : EqOn (riemannianExp I M p) ew ew.source := hbranch w hwlocal
-  have hnorm := norm_eq_of_minimal_collision hv hw heq hne ev ew hvs hws hev hew hmin
+  have hnorm := norm_eq_of_minimal_collision hv hw heq ev ew hvs hws hev hew hmin
   let q := riemannianExp I M p v
   have hm : IsLocalMin (fun z ↦ max ‖hvlocal.localInverse z‖ ‖hwlocal.localInverse z‖) q := by
     simpa only [ev, ew, OpenPartialHomeomorph.symm_symm,

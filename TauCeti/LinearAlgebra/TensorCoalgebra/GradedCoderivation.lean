@@ -11,6 +11,8 @@ public import TauCeti.Algebra.Ring.NegOnePow
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Coderivation
 public import TauCeti.LinearAlgebra.Graded.LinearMap
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
+import Mathlib.LinearAlgebra.PiTensorProduct.Generators
+import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
 
 /-!
 # Graded coderivations of the reduced tensor coalgebra
@@ -482,84 +484,27 @@ theorem ReducedTensorWords.splice_mem_gradedPiece (G : InternalGrading R M ℤ) 
   rcases Nat.eq_zero_or_pos d with rfl | hd
   · rw [splice_zero_length]
     exact Submodule.zero_mem _
-  · have hidx : ∑ i : Fin (n + 1 - d),
-        (fun j : Fin (n + 1 - d) =>
-          if j.val < p then 𝒟 j.val else if j.val = p then E else 𝒟 (j.val + d - 1)) i =
-        (∑ j ∈ Finset.range p, 𝒟 j) + E +
-          ∑ j ∈ Finset.range (n - p - d), 𝒟 (p + d + j) := by
-      rw [Fin.sum_univ_eq_sum_range
-        (f := fun k : ℕ => if k < p then 𝒟 k else if k = p then E else 𝒟 (k + d - 1)),
-        show n + 1 - d = p + (1 + (n - p - d)) from by omega, Finset.sum_range_add,
-        Finset.sum_range_add, Finset.sum_range_one]
-      have s1 : ∑ x ∈ Finset.range p,
-          (if x < p then 𝒟 x else if x = p then E else 𝒟 (x + d - 1))
-          = ∑ x ∈ Finset.range p, 𝒟 x :=
-        Finset.sum_congr rfl fun j hj ↦ by simp [Finset.mem_range.mp hj]
-      have s2 : ∑ x ∈ Finset.range (n - p - d),
-          (if p + (1 + x) < p then 𝒟 (p + (1 + x))
-            else if p + (1 + x) = p then E else 𝒟 (p + (1 + x) + d - 1))
-          = ∑ x ∈ Finset.range (n - p - d), 𝒟 (p + d + x) :=
-        Finset.sum_congr rfl fun j _ ↦ by
-          simp [show p + (1 + j) + d - 1 = p + d + j from by omega]
-      rw [s1, s2,
-        show (if p + 0 < p then 𝒟 (p + 0)
-            else if p + 0 = p then E else 𝒟 (p + 0 + d - 1)) = E from by simp]
-      abel
-    rw [splice_eq_of_tprod R x e hd hpd (by omega)]
-    have step := mem_gradedPiece_of_tprod G (by omega)
-      (fun j : Fin (n + 1 - d) =>
-        dite (j.val < p) (fun _ => x ⟨(0 : ℕ) + j.val, by have := j.isLt; omega⟩)
-          (fun _ =>
-            dite (j.val = p) (fun _ => e)
-              (fun _ => x ⟨(0 : ℕ) + (j.val + d - 1), by have := j.isLt; have := hpd; omega⟩)))
-      (fun j : Fin (n + 1 - d) =>
-        if j.val < p then 𝒟 j.val else if j.val = p then E else 𝒟 (j.val + d - 1))
-      (by
-        intro j
-        split_ifs with h₁ h₂
-        · have h := h𝒟 ⟨j.val, by have := j.isLt; omega⟩
-          simpa using h
-        · exact he
-        · have h := h𝒟 ⟨j.val + d - 1, by have := j.isLt; have := hpd; omega⟩
-          simpa using h)
-    rw [hidx] at step
-    exact step
+  -- The spliced word is the word of a natural-indexed family with a block replaced.
+  obtain ⟨x, rfl⟩ := Fin.val_injective.surjective_comp_right x
+  have step := mem_gradedPiece_of_tprod G (n := p + 1 + (n - p - d)) (by omega)
+    (fun j ↦ replaceBlock x p d e j) (fun j ↦ replaceBlock 𝒟 p d E j)
+    fun j ↦ replaceBlock_mem G.piece (fun i hi ↦ h𝒟 ⟨i, hi⟩) he hpd j.isLt
+  rw [Fin.sum_univ_eq_sum_range (replaceBlock 𝒟 p d E), sum_range_replaceBlock] at step
+  rwa [← splice_eq_of_tprod_replaceBlock R x hd hpd e] at step
 
 /-- The total-degree pieces span the reduced tensor coalgebra. In particular, an equality of
 linear maps out of reduced tensor words may be checked separately on these pieces. -/
 theorem ReducedTensorWords.iSup_gradedPiece_eq_top (G : InternalGrading R M ℤ) :
     ⨆ D : ℤ, gradedPiece G D = ⊤ := by
-  classical
-  apply le_antisymm le_top
-  rw [← iSup_range_of R M]
+  have hG : Submodule.span R (Set.range ((↑) : {x : M | ∃ p, x ∈ G.piece p} → M)) = ⊤ := by
+    rw [Subtype.range_coe, GradedModule.span_setOf_exists_mem_piece_eq_top R G.piece]
+  rw [eq_top_iff, ← iSup_range_of R M]
   refine iSup_le fun n ↦ ?_
-  rintro z ⟨z, rfl⟩
-  induction z using PiTensorProduct.induction_on with
-  | smul_tprod r x =>
-      rw [map_smul]
-      apply Submodule.smul_mem
-      let support : Fin n.val → Finset ℤ := fun i ↦ (DirectSum.decompose G.piece (x i)).support
-      let component : (i : Fin n.val) → ℤ → M :=
-        fun i p ↦ DirectSum.decompose G.piece (x i) p
-      have hx (i : Fin n.val) : ∑ p ∈ support i, component i p = x i := by
-        exact DirectSum.sum_support_decompose G.piece (x i)
-      have htuple :
-          PiTensorProduct.tprod R x =
-            ∑ degree ∈ Fintype.piFinset support,
-              PiTensorProduct.tprod R (fun i ↦ component i (degree i)) := by
-        rw [← (PiTensorProduct.tprod R).map_sum_finset]
-        congr 1
-        funext i
-        exact (hx i).symm
-      rw [htuple, map_sum]
-      refine Submodule.sum_mem _ fun degree _hdegree ↦ ?_
-      refine Submodule.mem_iSup_of_mem (∑ i, degree i) ?_
-      apply mem_gradedPiece_of_tprod G n.property
-      intro i
-      exact (DirectSum.decompose G.piece (x i) (degree i)).property
-  | add x y hx hy =>
-      rw [map_add]
-      exact Submodule.add_mem _ hx hy
+  rw [LinearMap.range_eq_map, ← PiTensorProduct.submodule_span_eq_top fun _ ↦ hG,
+    Submodule.map_span, Submodule.span_le]
+  rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
+  choose d hd using fun i ↦ (x i).property
+  exact Submodule.mem_iSup_of_mem _ (mem_gradedPiece_of_tprod G n.property _ _ hd)
 
 /-- On the total-degree-`D` piece of reduced tensor words, applying the Koszul twist to every
 letter is scalar multiplication by `(-1)^(q * D)`. -/

@@ -126,12 +126,14 @@ def alexanderWhitneyDiagonalKoszulBraidingHomotopy (X : TopCat.{w}) (u : T ⟶ R
     Homotopy (X.alexanderWhitneyDiagonal u ≫ (HomologicalComplex.tensorBraiding
         ((toSSet.obj X).chainComplex R) ((toSSet.obj X).chainComplex S)).hom)
       (X.alexanderWhitneyDiagonal (u ≫ (β_ R S).hom)) :=
-  (Homotopy.ofEq (by simp only [TauCeti.alexanderWhitneyDiagonal_def, Category.assoc])).trans <|
+  (Homotopy.ofEq (by simp only [TauCeti.alexanderWhitneyDiagonal_eq_comp_alexanderWhitney,
+      Category.assoc])).trans <|
     ((alexanderWhitneyKoszulBraidingHomotopy X X R S).compLeft
       (((SSet.chainComplexFunctor C).map u).app _ ≫
         SSet.chainComplexMap (toSSet.map (lift (𝟙 X) (𝟙 X))) (R ⊗ S))).trans <|
       Homotopy.ofEq <| by
-        rw [TauCeti.alexanderWhitneyDiagonal_def, Category.assoc, NatTrans.naturality_assoc,
+        rw [TauCeti.alexanderWhitneyDiagonal_eq_comp_alexanderWhitney,
+            Category.assoc, NatTrans.naturality_assoc,
           ← Functor.map_comp_assoc, ← Functor.map_comp, lift_braiding_hom, Functor.map_comp,
           NatTrans.comp_app,
           Category.assoc]

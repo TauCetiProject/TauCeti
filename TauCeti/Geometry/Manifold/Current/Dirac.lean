@@ -95,8 +95,7 @@ theorem hasLocallyFiniteMass_dirac (x : M) : HasLocallyFiniteMass (dirac (I := I
 theorem localMass_dirac_of_notMem_interior (hx : x ∉ interior U) :
     localMass (dirac (I := I) x) U = 0 := by
   refine le_antisymm (localMass_le_iff.2 fun s hs _ ↦ ?_) bot_le
-  have hα : IsSmoothForm I ∞ (fun y ↦ TestForm.formEquiv s y) :=
-    (isSmoothForm_def _ _).2 (TestForm.formEquiv s).contMDiff
+  have hα : IsSmoothForm I ∞ (fun y ↦ TestForm.formEquiv s y) := s.isSmoothForm_formEquiv
   have hz : TestForm.formEquiv s x = 0 := by
     by_contra h
     apply hx

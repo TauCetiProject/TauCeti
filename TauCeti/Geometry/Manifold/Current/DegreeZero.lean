@@ -57,7 +57,7 @@ compact support (`TauCeti.TestForm.hasCompactSupport_toFunction`). -/
 def toFunction (s : TestForm I M 0) : C^∞⟮I, M; ℝ⟯ :=
   ⟨fun x ↦ formEquiv s x 0,
     SmoothForm.contMDiff_apply_zero
-      ⟨_, ((isSmoothForm_def ∞ _).2 (formEquiv s).contMDiff).mem_smoothBundleForms⟩⟩
+      ⟨_, s.isSmoothForm_formEquiv.mem_smoothBundleForms⟩⟩
 
 theorem toFunction_apply (s : TestForm I M 0) (x : M) : toFunction s x = formEquiv s x 0 :=
   (rfl)

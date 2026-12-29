@@ -16,9 +16,14 @@ For an odd natural number `n`, the natural number `(n - 1)/2` (truncated subtrac
 division) is exact, so its cast into a division ring in which `2 ≠ 0` is `((n : K) - 1)/2`. For
 instance, `(q - 1)/2` is the degree of the Paley graph of a field with `q` elements.
 
+The same arithmetic of odd natural numbers gives the lower-parameter exclusion used in
+Clausen's formula and the cubic transformations of the Gauss hypergeometric function.
+
 ## Main results
 
 * `Nat.cast_sub_one_div_two`: for odd `n`, `(((n - 1)/2 : ℕ) : K) = ((n : K) - 1)/2`.
+* `TauCeti.natCast_ne_neg_add_add_half` shows that if `2a + 2b` avoids the nonpositive integers,
+  then so does `a + b + 1/2`.
 -/
 
 public section

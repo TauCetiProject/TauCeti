@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import TauCeti.Analysis.LaplaceTransform.Elementary
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.MeasureTheory.Integral.Exp.Complex
@@ -40,11 +41,13 @@ hypothesis `Re ν > -1` cannot be dropped: `f(t) = (1 + t)⁻¹` has `t f(t) →
   at infinity, the Laplace integral of `f` converges absolutely on the open right half-plane.
 * `TauCeti.tendsto_cpow_smul_setIntegral_cexp_neg_mul_smul_nhdsZero`: the Abelian theorem at the
   origin, in sectors.
+* `TauCeti.tendsto_sub_cpow_smul_setIntegral_cexp_neg_mul_smul_nhds`: the shifted form at a vertex
+  `s₀`, for `e^{-s₀t} t^{-ν} f(t) → A` (Doetsch, Theorem 34.4).
 
 ## References
 
 * G. Doetsch, *Introduction to the Theory and Application of the Laplace Transformation*, Springer
-  (1974), Theorem 34.1, pp. 231–232.
+  (1974), Theorem 34.1, pp. 231–232, and Theorem 34.4, p. 233.
 * W. Arendt, C. J. K. Batty, M. Hieber and F. Neubrander, *Vector-Valued Laplace Transforms and
   Cauchy Problems*, 2nd ed., Birkhäuser (2011), Proposition 4.1.4(a), p. 246, for real `s`.
 * The absolute convergence on `Re s > 0` is also proved in B. Braams, `lean-SFIT`
@@ -59,18 +62,6 @@ noncomputable section
 open Filter MeasureTheory Set Asymptotics
 open scoped Topology
 
-namespace Complex
-
-/-- For `t > 0`, `‖x‖ = t ^ Re ν * ‖t ^ (-ν) • x‖`: a vector is bounded by `C t ^ Re ν` exactly
-when its product with `t ^ (-ν)` is bounded by `C`. -/
-theorem norm_eq_rpow_mul_norm_ofReal_cpow_neg_smul {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] {ν : ℂ} {t : ℝ} (ht : 0 < t) (x : E) :
-    ‖x‖ = t ^ ν.re * ‖(t : ℂ) ^ (-ν) • x‖ := by
-  rw [norm_smul, norm_cpow_eq_rpow_re_of_pos ht, neg_re, Real.rpow_neg ht.le,
-    mul_inv_cancel_left₀ (Real.rpow_pos_of_pos ht _).ne']
-
-end Complex
-
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
@@ -83,15 +74,9 @@ theorem integrableOn_cexp_neg_mul_smul_of_tendsto_cpow_neg_smul {f : ℝ → E} 
     (hA : Tendsto (fun t : ℝ ↦ (t : ℂ) ^ (-ν) • f t) atTop (𝓝 A)) {s : ℂ} (hs : 0 < s.re) :
     IntegrableOn (fun t : ℝ ↦ Complex.exp (-s * t) • f t) (Ioi 0) := by
   -- `f(t) = O(t^{Re ν})`, hence `f(t) = O(e^{(Re s / 2) t})`.
-  have ho : f =O[atTop] fun t ↦ t ^ ν.re := by
-    refine IsBigO.of_bound (‖A‖ + 1) ?_
-    filter_upwards [hA.norm.eventually (gt_mem_nhds (lt_add_one ‖A‖)), eventually_gt_atTop 0]
-      with t hbound ht
-    rw [Complex.norm_eq_rpow_mul_norm_ofReal_cpow_neg_smul (ν := ν) ht,
-      Real.norm_of_nonneg (by positivity), mul_comm]
-    gcongr
   exact (integrableOn_cexp_neg_mul_smul_of_isBigO_exp hf
-    (ho.trans (isLittleO_rpow_exp_pos_mul_atTop ν.re (half_pos hs)).isBigO)
+    ((hA.isBigO_rpow_re (eventually_gt_atTop 0)).trans
+      (isLittleO_rpow_exp_pos_mul_atTop ν.re (half_pos hs)).isBigO)
     (half_lt_self hs)).mono_set Ioi_subset_Ici_self
 
 omit [NormedSpace ℂ E] in
@@ -280,5 +265,35 @@ theorem tendsto_cpow_smul_setIntegral_cexp_neg_mul_smul_nhdsZero [CompleteSpace 
   have hs : 0 < s.re := (mul_pos hδ (norm_pos_iff.mpr hs0)).trans_le hsδ
   exact (cpow_smul_setIntegral_cexp_neg_mul_smul_eq_add A hν hs
     (integrableOn_cexp_neg_mul_smul_of_tendsto_cpow_neg_smul hf hA hs)).symm
+
+/-- **The Abelian theorem at a vertex `s₀`** (Doetsch, Theorem 34.4). Let `f` be locally
+integrable on `[0, ∞)` with values in a complex Banach space, let `Re ν > -1`, and let
+`t^{-ν} e^{-s₀t} f(t) → A` as `t → ∞`. Then
+`(s - s₀)^{ν + 1} ∫₀^∞ e^{-st} f(t) dt → Γ(ν + 1) A` as `s → s₀` in every sector
+`δ |s - s₀| ≤ Re (s - s₀)` with `δ > 0`. The integral converges absolutely for `Re s > Re s₀`,
+by `TauCeti.integrableOn_cexp_neg_mul_smul_of_tendsto_cpow_neg_smul` applied to `e^{-s₀t} f(t)`
+at `s - s₀`. The case `s₀ = 0` is
+`TauCeti.tendsto_cpow_smul_setIntegral_cexp_neg_mul_smul_nhdsZero`. -/
+theorem tendsto_sub_cpow_smul_setIntegral_cexp_neg_mul_smul_nhds [CompleteSpace E] {f : ℝ → E}
+    {ν s₀ : ℂ} {A : E} (hf : LocallyIntegrableOn f (Ici 0)) (hν : -1 < ν.re)
+    (hA : Tendsto (fun t : ℝ ↦ (t : ℂ) ^ (-ν) • Complex.exp (-s₀ * t) • f t) atTop (𝓝 A))
+    {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (fun s : ℂ ↦ (s - s₀) ^ (ν + 1) • ∫ t in Ioi (0 : ℝ), Complex.exp (-s * t) • f t)
+      (𝓝[{s : ℂ | s ≠ s₀ ∧ δ * ‖s - s₀‖ ≤ (s - s₀).re}] s₀)
+      (𝓝 (Complex.Gamma (ν + 1) • A)) := by
+  have hg : LocallyIntegrableOn (fun t : ℝ ↦ Complex.exp (-s₀ * t) • f t) (Ici 0) :=
+    hf.continuousOn_smul isClosed_Ici.isLocallyClosed (by fun_prop)
+  -- The translation `s ↦ s - s₀` maps the sector at `s₀` to the sector at `0`.
+  have hsub : Tendsto (fun s : ℂ ↦ s - s₀) (𝓝[{s : ℂ | s ≠ s₀ ∧ δ * ‖s - s₀‖ ≤ (s - s₀).re}] s₀)
+      (𝓝[{w : ℂ | w ≠ 0 ∧ δ * ‖w‖ ≤ w.re}] 0) := by
+    refine tendsto_nhdsWithin_iff.mpr ⟨tendsto_nhdsWithin_of_tendsto_nhds ?_,
+      eventually_nhdsWithin_of_forall fun s hs ↦ ⟨sub_ne_zero.mpr hs.1, hs.2⟩⟩
+    simpa using (continuous_sub_right s₀).tendsto s₀
+  refine ((tendsto_cpow_smul_setIntegral_cexp_neg_mul_smul_nhdsZero hg hν hA hδ).comp hsub).congr
+    fun s ↦ ?_
+  simp only [Function.comp_apply, smul_smul, ← Complex.exp_add]
+  congr 2
+  ext t
+  ring_nf
 
 end TauCeti

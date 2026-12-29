@@ -32,10 +32,8 @@ theorem RatFunc.inftyValuation_algebraMap_lt_exp_iff {K : Type*} [Field K]
   · rw [inftyValuation_apply, inftyValuation.polynomial K hp, WithZero.exp_lt_exp,
       Polynomial.degree_eq_natDegree hp, Nat.cast_lt, Nat.cast_lt]
 
-namespace TauCeti
-
 /-- The rational-function variable is not an `n`-th power when `n > 1`. -/
-theorem ratFunc_pow_ne_X {K : Type*} [Field K] {n : ℕ} (hn : 1 < n)
+theorem RatFunc.pow_ne_X {K : Type*} [Field K] {n : ℕ} (hn : 1 < n)
     (b : RatFunc K) : b ^ n ≠ RatFunc.X := by
   classical
   intro hb
@@ -45,5 +43,3 @@ theorem ratFunc_pow_ne_X {K : Type*} [Field K] {n : ℕ} (hn : 1 < n)
   have hd : (n : ℤ) ∣ (-1 : ℤ) := ⟨_, h.symm⟩
   have := Int.le_of_dvd (by omega : (0 : ℤ) < 1) (dvd_neg.mp hd)
   omega
-
-end TauCeti

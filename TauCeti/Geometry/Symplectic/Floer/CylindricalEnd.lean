@@ -439,9 +439,7 @@ theorem exists_pos_forall_norm_fderiv_le_of_setLIntegral_le
   have hE' : ∫⁻ y in Ioo (z₀.re - r) (z₀.re + r) ×ℂ Icc 0 1,
       ENNReal.ofReal (‖fderiv ℝ u y 1‖ ^ 2) ≤ ENNReal.ofReal (δ / 4) := by
     simpa only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm] using hE
-  have hEb := hper'.setIntegral_ball_le_two_mul (fun _ ↦ sq_nonneg _) hr2 subset_rfl
-    (by linarith) ((hcont.mono ball_subset_closedBall).norm.pow 2 |>.aestronglyMeasurable
-      measurableSet_ball) hE'
+  have hEb := hper'.setIntegral_ball_le_two_mul hr2 subset_rfl (by linarith) hE'
   -- The mean-value inequality bounds `∂ₛu`, and the equation bounds `du`.
   have hmv := hmean hr.le (by linarith) (hu.mono (ball_subset_closedBall.trans hball)) hcont
     (fun y hy ↦ hCR y (hball (ball_subset_closedBall hy)))

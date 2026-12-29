@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.RiemannSphe
 public import TauCeti.Geometry.Symplectic.Manifold.PrestableMap.MinimalArea
 public import TauCeti.Geometry.Symplectic.Manifold.Torus.SphericalArea
 public import TauCeti.Geometry.Symplectic.Nonsqueezing.Embedding
+import TauCeti.Geometry.Symplectic.Nonsqueezing.ProductCurve
 
 /-!
 # The class `[S² × pt]` has minimal area in `S²(a) × T`
@@ -24,11 +25,15 @@ the fact that `A` has minimal area among the classes of nonconstant `J`-spheres.
 This file proves that minimality for every `σ`-tame `J`: a nonconstant smooth `J`-holomorphic
 sphere has area at least `a`
 (`TauCeti.le_sphereIntegral_smul_fubiniStudyForm_prod_torusSymplecticForm`). Indeed its area is
-positive, since `σ` tames `J` (`TauCeti.SmoothTwoForm.Tames.sphereIntegral_eq_zero_iff`), and
+positive, since `σ` tames `J` (`TauCeti.SmoothTwoForm.Tames.sphereIntegral_pos`), and
 every positive spherical area of `S²(a) × T` is at least `a`, the area of the first factor
 (`TauCeti.integralTopForm_le_integralTopForm_mpullback_prod_torusSymplecticForm`).
 
-So the results of `TauCeti.Geometry.Symplectic.Manifold.PrestableMap.MinimalArea` apply to
+A sphere of the class `A`, that is, one whose sphere component has mapping degree one, has area
+exactly `a`, so by minimality it is not a multiple cover
+(`TauCeti.isSimpleSphere_of_degree_fst_eq_one`).
+
+The results of `TauCeti.Geometry.Symplectic.Manifold.PrestableMap.MinimalArea` thus apply to
 `S²(a) × T` with the bound `a`. For instance a genus-zero map, pseudoholomorphic on every component,
 whose class is the class of a sphere of area `a`, such as a horizontal sphere `z ↦ (z, t)` of the
 class `A`, has exactly one nonconstant component
@@ -41,6 +46,8 @@ curve is a single sphere (`TauCeti.subsingleton_of_normalizationClass_eq_of_lt`)
 
 * `TauCeti.le_sphereIntegral_smul_fubiniStudyForm_prod_torusSymplecticForm`: for a tame `J`, a
   nonconstant `J`-sphere in `S²(a) × T` has area at least `a`.
+* `TauCeti.isSimpleSphere_of_degree_fst_eq_one`: for a tame `J`, a `J`-sphere in `S²(a) × T` whose
+  sphere component has degree one is simple.
 * `TauCeti.existsUnique_not_forall_eq_of_sphereIntegral_prod_torusSymplecticForm_eq`: a
   genus-zero `J`-holomorphic map in a class of area `a` has exactly one nonconstant component.
 
@@ -82,8 +89,7 @@ theorem le_sphereIntegral_smul_fubiniStudyForm_prod_torusSymplecticForm
       (w OnePoint.infty) (map ⟨w, hw.continuous⟩ rfl ⟦riemannSphereSquare⟧) := by
   have hσ := isClosed_smul_fubiniStudyForm_prod_torusSymplecticForm a p
   -- The area is positive, since `σ` tames `J` and `w` is not constant.
-  have hpos := (hJ.sphereIntegral_nonneg hσ hw hhol).lt_of_ne
-    fun h ↦ hnc ((hJ.sphereIntegral_eq_zero_iff hσ hw hhol).1 h.symm)
+  have hpos := hJ.sphereIntegral_pos hσ hw hhol hnc
   rw [← integralTopForm_mpullback_eq_sphereIntegral hσ hw, ← SmoothForm.coe_mpullback w hw]
     at hpos ⊢
   -- A positive spherical area of `S²(a) × T` is at least the area `a` of the first factor.
@@ -93,6 +99,39 @@ theorem le_sphereIntegral_smul_fubiniStudyForm_prod_torusSymplecticForm
     (isCompact_univ.of_isClosed_subset (isClosed_tsupport _) (Set.subset_univ _)) hw hpos
   rwa [SmoothForm.smul_toRoughForm, integralTopForm_smul, OnePoint.integralTopForm_fubiniStudyForm,
     mul_one] at h
+
+/-- **The class-`A` spheres of `S²(a) × T` are simple.** Let `J` be an almost complex structure on
+`S²(a) × T` tamed by the product form `pr₁^*(a • ω_FS) + pr₂^*ω_T`. A smooth `J`-holomorphic sphere
+whose sphere component has degree one does not factor through a holomorphic map of the Riemann
+sphere to itself of degree greater than one. -/
+theorem isSimpleSphere_of_degree_fst_eq_one
+    (hJ : ((a • OnePoint.fubiniStudyForm).prod (torusSymplecticForm p)).Tames J)
+    {u : OnePoint ℂ → OnePoint ℂ × ∀ i, AddCircle (p i)}
+    (hu : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod (ModelWithCorners.pi fun _ : ι ⊕ ι ↦ 𝓘(ℝ))) ∞ u)
+    (hhol : IsPseudoholomorphic
+      (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J u)
+    (hdeg : degree ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
+        (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
+      ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
+        (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
+      (Prod.fst ∘ u) = 1) : IsSimpleSphere u := by
+  have hσ := isClosed_smul_fubiniStudyForm_prod_torusSymplecticForm a p
+  -- A sphere all of whose values coincide has sphere component of degree zero.
+  have hne : ∃ z z', u z ≠ u z' := by
+    by_contra! hc
+    have h0 := (degree_eq_zero_of_forall_eq (f := Prod.fst ∘ u) (by simp)
+      fun z z' ↦ congrArg Prod.fst (hc z z')).symm.trans hdeg
+    exact zero_ne_one h0
+  -- The area is `a`, and it is positive, so it is less than twice the minimal area `a`.
+  have harea :=
+    integralTopForm_mpullback_smul_fubiniStudyForm_prod_torusSymplecticForm_eq_degree_mul a hu
+  rw [SmoothForm.coe_mpullback, integralTopForm_mpullback_eq_sphereIntegral hσ hu, hdeg,
+    Int.cast_one, one_mul] at harea
+  have hpos : 0 < a := harea ▸ hJ.sphereIntegral_pos hσ hu hhol fun h ↦
+    hne.elim fun z ⟨z', hz⟩ ↦ hz (h z z')
+  exact SmoothTwoForm.isSimpleSphere_of_sphereIntegral_lt hJ hσ
+    (fun _ ↦ le_sphereIntegral_smul_fubiniStudyForm_prod_torusSymplecticForm hJ) hu hhol hne
+    (by rw [harea]; linarith)
 
 end MinimalArea
 

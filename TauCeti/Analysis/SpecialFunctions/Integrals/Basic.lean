@@ -107,11 +107,16 @@ Interval integrals of elementary functions in closed form or as series, continui
 * `TauCeti.setIntegral_Ioc_eq_intervalIntegral_arc`: for `α ∈ [0, π]`, a function on
   `(0, 2π]` equal to `g θ` where `cos θ < cos α` and to `0` where `cos θ > cos α`
   integrates to `∫_α^{2π−α} g θ dθ`, the level set `cos θ = cos α` being null.
+* `TauCeti.setIntegral_Ioc_eq_intervalIntegral_neg_arc`: for the complementary arc, a
+  `2π`-periodic function equal to `g θ` where `cos α < cos θ` and to `0` where `cos θ < cos α`
+  integrates over `(0, 2π]` to `∫_{−α}^{α} g θ dθ`.
 * `TauCeti.setIntegral_cexp_intCast_mul_add_intCast_mul_mul_I`:
   `∫∫_{(0,2π]²} exp ((d₁ θ + d₂ φ) i)` is `4π²` for `d = 0` in `ℤ²` and `0` otherwise, the
   orthogonality of the characters of the torus.
 * `TauCeti.norm_integral_cexp_le`, `TauCeti.norm_integral_cexp_le_of_ne_zero`: the integral
   `∫ t in a..b, exp (t u i)` has modulus at most `|b - a|`, and at most `2 / |u|` for `u ≠ 0`.
+* `TauCeti.norm_average_integral_cexp_le_one`: the averages `T⁻¹ ∫ t in 0..T, exp (t u i)` have
+  modulus at most `1`.
 * `TauCeti.tendsto_average_integral_cexp`: the averages `T⁻¹ ∫ t in 0..T, exp (t u i)` tend to
   `1` at `u = 0` and to `0` elsewhere as `T → ∞`.
 * `TauCeti.integral_cos_pow_mul_cexp`: `∫ θ in -π..π, cosᵏ θ exp (n θ i)` in closed form, via the
@@ -125,6 +130,9 @@ Interval integrals of elementary functions in closed form or as series, continui
   normalized Poisson kernel on an oriented interval, with half weight at each endpoint.
 * `Real.integral_one_div_add_sq`: `∫ t in 0..b, 1 / (a + t)² = a⁻¹ - (a + b)⁻¹` for
   `0 ∉ [[a, a + b]]`.
+* `TauCeti.integral_one_div_add_mul_sq`:
+  `∫ t in c..d, 1 / (a + t * r)² = (d - c) / ((a + c * r) * (a + d * r))` for
+  `0 ∉ [[a + c * r, a + d * r]]`.
 * `TauCeti.integral_sub_inv`: `∫ t in a..b, (t - c)⁻¹ = log |b - c| - log |a - c|` for
   `c ∉ uIcc a b`.
 * `Complex.hasSum_integral_exp_mul_cos_mul_cexp`: `∫ θ in -π..π, e^{z cos θ} exp (n θ i)` as the
@@ -818,6 +826,31 @@ theorem setIntegral_Ioc_eq_intervalIntegral_arc {E : Type*} [NormedAddCommGroup 
   · rw [indicator_of_mem h, ite_eq_left ((Real.cos_lt_cos_iff_mem_Ioo hα hmem).2 h)]
   · rw [indicator_of_notMem h, ite_eq_right (mt (Real.cos_lt_cos_iff_mem_Ioo hα hmem).1 h)]
 
+open Set in
+open scoped Real in
+/-- A `2π`-periodic integrand that equals `g θ` where `cos α < cos θ` and `0` where
+`cos θ < cos α` integrates over a period to `∫_{−α}^{α} g θ dθ`, for `α ∈ [0, π]`. The arc
+complementary to that of `TauCeti.setIntegral_Ioc_eq_intervalIntegral_arc`. -/
+theorem setIntegral_Ioc_eq_intervalIntegral_neg_arc {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {α : ℝ} (hα : α ∈ Icc 0 π) {f g : ℝ → E}
+    (hper : Function.Periodic f (2 * π))
+    (hf : ∀ θ, Real.cos θ ≠ Real.cos α → f θ = if Real.cos α < Real.cos θ then g θ else 0) :
+    ∫ θ in Ioc 0 (2 * π), f θ = ∫ θ in -α..α, g θ := by
+  have harc := setIntegral_Ioc_eq_intervalIntegral_arc (α := π - α)
+    (f := fun θ => f (θ - π)) (g := fun θ => g (θ - π))
+    ⟨by linarith [hα.2], by linarith [hα.1]⟩ fun θ hθ => by
+      rw [Real.cos_pi_sub] at hθ ⊢
+      have h := hf (θ - π)
+      rw [Real.cos_sub_pi] at h
+      simpa only [lt_neg] using h fun h' => hθ (neg_eq_iff_eq_neg.1 h')
+  have hshift := hper.intervalIntegral_add_eq 0 (-π)
+  rw [← intervalIntegral.integral_of_le (by positivity),
+    intervalIntegral.integral_comp_sub_right, intervalIntegral.integral_comp_sub_right] at harc
+  rw [← intervalIntegral.integral_of_le (by positivity)]
+  convert harc using 1
+  · convert hshift using 2 <;> ring
+  · congr 1 <;> ring
+
 open MeasureTheory Set in
 /-- The integral of the Fourier character `(θ, φ) ↦ exp ((d₁ θ + d₂ φ) i)` over the torus
 `(0, 2π]²`, for `d ∈ ℤ²`: it is `4π²` when `d = 0`, and vanishes otherwise. It is the product of
@@ -851,6 +884,12 @@ theorem norm_integral_cexp_le (u a b : ℝ) :
     (f := fun t ↦ Complex.exp (↑(t * u) * Complex.I))
     fun t _ ↦ (Complex.norm_exp_ofReal_mul_I _).le
   rwa [one_mul] at h
+
+/-- The averages `T⁻¹ ∫ t in 0..T, exp (t u i)` have modulus at most `1`. -/
+theorem norm_average_integral_cexp_le_one (u T : ℝ) :
+    ‖(T : ℂ)⁻¹ * ∫ t in (0 : ℝ)..T, Complex.exp (↑(t * u) * Complex.I)‖ ≤ 1 := by
+  rw [norm_mul, norm_inv, Complex.norm_real, Real.norm_eq_abs]
+  exact inv_mul_le_one_of_le₀ (by simpa using norm_integral_cexp_le u 0 T) (abs_nonneg T)
 
 /-- For `u ≠ 0` the interval integral `∫ t in a..b, exp (t u i)` has modulus at most `2 / |u|`,
 uniformly in `a` and `b`. -/
@@ -1166,6 +1205,28 @@ theorem integral_sub_inv {a b c : ℝ} (hc : c ∉ uIcc a b) :
     log_div (fun h ↦ h0 (h ▸ right_mem_uIcc)) (fun h ↦ h0 (h ▸ left_mem_uIcc)),
     log_abs, log_abs]
 
+open Set intervalIntegral in
+/-- The reciprocal-square kernel with a linear argument integrates to
+`(d - c) / ((a + c * r) * (a + d * r))` whenever `a + t * r` does not vanish on `[[c, d]]`,
+that is, `0 ∉ [[a + c * r, a + d * r]]`. Includes `r = 0` and reversed limits. -/
+theorem integral_one_div_add_mul_sq {a c d r : ℝ} (h : (0 : ℝ) ∉ uIcc (a + c * r) (a + d * r)) :
+    ∫ t : ℝ in c..d, 1 / (a + t * r) ^ 2 = (d - c) / ((a + c * r) * (a + d * r)) := by
+  have hc : a + c * r ≠ 0 := fun h0 ↦ h (h0 ▸ left_mem_uIcc)
+  have hd : a + d * r ≠ 0 := fun h0 ↦ h (h0 ▸ right_mem_uIcc)
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp only [mul_zero, add_zero, integral_const, smul_eq_mul, sq]
+    field_simp
+  · rw [integral_comp_mul_right (fun u : ℝ ↦ 1 / (a + u) ^ 2) hr,
+      integral_comp_add_left (fun u : ℝ ↦ 1 / u ^ 2) a, smul_eq_mul]
+    simp_rw [one_div, ← zpow_natCast, ← zpow_neg]
+    rw [integral_zpow (Or.inr ⟨by norm_num, h⟩)]
+    simp only [Nat.cast_ofNat, Int.cast_neg, Int.cast_ofNat,
+      show (-2 : ℤ) + 1 = -1 by decide, show (-2 : ℝ) + 1 = -1 by norm_num, zpow_neg_one]
+    have hc' : a + r * c ≠ 0 := by rwa [mul_comm]
+    have hd' : a + r * d ≠ 0 := by rwa [mul_comm]
+    field_simp [hc, hd, hc', hd', hr]
+    ring
+
 end TauCeti
 
 namespace Real
@@ -1195,11 +1256,12 @@ open Set intervalIntegral in
 is, when `0 ∉ [[a, a + b]]`. -/
 theorem integral_one_div_add_sq {a b : ℝ} (h : (0 : ℝ) ∉ uIcc a (a + b)) :
     ∫ t : ℝ in 0..b, 1 / (a + t) ^ 2 = a⁻¹ - (a + b)⁻¹ := by
-  rw [integral_comp_add_left (fun x : ℝ ↦ 1 / x ^ 2), add_zero]
-  simp_rw [one_div, ← zpow_natCast, ← zpow_neg]
-  rw [integral_zpow (Or.inr ⟨by norm_num, h⟩)]
-  norm_num
-  ring
+  have ha : a ≠ 0 := fun h0 ↦ h (h0 ▸ left_mem_uIcc)
+  have hab : a + b ≠ 0 := fun h0 ↦ h (h0 ▸ right_mem_uIcc)
+  have h1 := TauCeti.integral_one_div_add_mul_sq (a := a) (c := 0) (d := b) (r := 1)
+    (by simpa using h)
+  simp only [mul_one, add_zero, sub_zero] at h1
+  rw [h1, inv_sub_inv ha hab, add_sub_cancel_left]
 
 end Real
 

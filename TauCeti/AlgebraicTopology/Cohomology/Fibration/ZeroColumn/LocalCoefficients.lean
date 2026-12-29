@@ -416,7 +416,7 @@ def serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology (q : ℕ) (st : 
 a point `b` of the `0`-skeleton of the flat section of a class of the second page is the restriction
 to the fibre over `b` of a cycle of the first page representing it, read in
 `E₁^{0,q} = Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); M)`
-(`TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXZeroIso`). -/
+(`TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair`). -/
 @[reassoc]
 lemma homologyπ_comp_serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology_hom (q : ℕ)
     (st : ℤ × ℤ) (hs : st.1 = 0) (ht : st.2 = q) {b : B}
@@ -427,7 +427,8 @@ lemma homologyπ_comp_serreCohomologySpectralSequenceSecondPageXZeroIsoCohomolog
         LocalCoefficientSystem.cohomology₀Eval _ b ≫
         (serreFiberCohomologyLocalSystemObjIso hp (ModuleCat.of R R) k M q _).hom =
       ((serreCohomologySpectralSequence (univ : Set B) p R k M).page 1 le_rfl).iCycles st ≫
-        (serreCohomologySpectralSequenceFirstPageXZeroIso univ R k M q st hs ht).hom ≫
+        (serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair univ R k M 0 q st
+          (by simpa using hs) (by rw [hs, ht, zero_add])).hom ≫
         preimageSkeletonZeroCohomologyToFiber p univ R k M q hb := by
   rw [serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology, Iso.trans_hom, Iso.symm_hom,
     Category.assoc,

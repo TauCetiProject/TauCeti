@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.HeisenbergModel.HilbertCompletion
 public import TauCeti.Analysis.HeisenbergModel.WeilOperators
 public import TauCeti.Analysis.InnerProductSpace.StrongUnitary.Basic
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 
 /-!

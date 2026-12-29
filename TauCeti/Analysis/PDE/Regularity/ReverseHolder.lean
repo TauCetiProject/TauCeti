@@ -999,8 +999,8 @@ theorem exists_setAverage_rpow_rpow_inv_le_mul_setAverage_rpow_rpow_inv [Nonempt
       hmono (inv_nonneg.2 hs.le)).trans hH⟩
   have hmemp : MemLp (W1p.value u) (ENNReal.ofReal p) (mu.restrict (Metric.ball x₀ R)) :=
     hmemR.mono_exponent ((ENNReal.ofReal_le_ofReal hp2).trans_eq (ENNReal.ofReal_ofNat 2))
-  have hlim := tendsto_average_add_rpow (μ := mu.restrict (Metric.ball x₀ R)) hp hmemp
-    hu0R (fun k => by positivity) tendsto_one_div_add_atTop_nhds_zero_nat
+  have hlim := tendsto_average_add_rpow (μ := mu.restrict (Metric.ball x₀ R)) hp.le hmemp
+    tendsto_one_div_add_atTop_nhds_zero_nat
   exact ⟨(hδ 0).1, ge_of_tendsto'
     (((Real.continuousAt_rpow_const _ _ (Or.inr (inv_nonneg.2 hp.le))).tendsto.comp hlim).const_mul
       D) fun k => (hδ k).2⟩

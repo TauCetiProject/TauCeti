@@ -57,8 +57,13 @@ Choosing a standard form gives the value function `Ideal.standardFormValue`, def
   completion hypothesis in rank `n` implies the completion hypothesis in rank `n + 1`.
 * `TauCeti.HasStableRangeLE.nonempty_standardForm`: existence of standard forms under the stable
   range and completion hypotheses, `TauCeti.HasStableRangeLE.nonempty_standardForm_succ`: the same
-  one rank higher, and `TauCeti.HasStableRangeLE.nonempty_standardForm_fin_three`: existence in
-  `GL 3` over a ring of stable range at most two.
+  one rank higher.
+* `TauCeti.HasStableRangeLE.exists_mem_ker_mulVec_single_eq_add_two`,
+  `TauCeti.HasStableRangeLE.nonempty_standardForm_add_three`: over a ring of stable range at most
+  two, the completion hypothesis holds in every rank at least two, and standard forms exist in
+  every rank at least three.
+* `Ideal.orientedRel_rightCornerGL`, `Ideal.orientedRel_leftCornerGL_iff`: the oriented relation
+  between corner matrices.
 * `Ideal.standardFormValue_eq_value`, `Ideal.standardFormValue_one`,
   `Ideal.standardFormValue_leftCornerGL`, `Ideal.standardFormValue_rightCornerGL`: under the
   hypotheses of `Ideal.StandardForm.value_eq_value`, the value function is computed by any
@@ -176,11 +181,49 @@ end Compare
 
 end TauCeti
 
-/-! ## Standard forms -/
-
 namespace Ideal
 
 open TauCeti
+
+/-! ## The oriented relation between corner matrices -/
+
+section OrientedRelCorner
+
+variable {n : ℕ} {I : Ideal A} {t : A}
+
+/-- The right corner matrices `R(b, p)` and `R(b, t p)` are in oriented relation at the first
+index. -/
+theorem orientedRel_rightCornerGL (b : GL (Fin n) A) (p : Fin n → A) :
+    I.OrientedRel 0 t (rightCornerGL b p : Matrix (Fin (n + 1)) (Fin (n + 1)) A)
+      (rightCornerGL b (t • p) : Matrix (Fin (n + 1)) (Fin (n + 1)) A) := by
+  refine orientedRel_iff.2 ⟨⟨0, I.zero_mem, by simp, by simp⟩, fun i hi ↦ ?_, fun j hj ↦ ?_,
+    fun i j hi hj ↦ ?_⟩
+  · obtain ⟨i, rfl⟩ := Fin.exists_succ_eq.2 hi
+    simp
+  · obtain ⟨j, rfl⟩ := Fin.exists_succ_eq.2 hj
+    simp
+  · obtain ⟨i, rfl⟩ := Fin.exists_succ_eq.2 hi
+    obtain ⟨j, rfl⟩ := Fin.exists_succ_eq.2 hj
+    simp
+
+/-- Two left corner matrices `L(a, y)` and `L(a', y')` are in oriented relation at the first index
+exactly when `a` and `a'` are and `y'` is `y` with its first entry multiplied by `t`. -/
+theorem orientedRel_leftCornerGL_iff [NeZero n] {a a' : GL (Fin n) A} {y y' : Fin n → A} :
+    I.OrientedRel 0 t (leftCornerGL a y : Matrix (Fin (n + 1)) (Fin (n + 1)) A)
+        (leftCornerGL a' y' : Matrix (Fin (n + 1)) (Fin (n + 1)) A) ↔
+      I.OrientedRel 0 t (a : Matrix (Fin n) (Fin n) A) (a' : Matrix (Fin n) (Fin n) A) ∧
+        y' 0 = t * y 0 ∧ ∀ i, i ≠ 0 → y' i = y i := by
+  have h0 : (0 : Fin (n + 1)) = Fin.castSucc 0 := Fin.castSucc_zero.symm
+  have hne : Fin.last n ≠ Fin.castSucc 0 := (Fin.castSucc_ne_last 0).symm
+  -- keep the first index in the form `castSucc 0`, in which the entries of `L(a, y)` are stated
+  simp only [h0, orientedRel_iff, Fin.forall_fin_succ', coe_leftCornerGL_castSucc_castSucc,
+    coe_leftCornerGL_castSucc_last, coe_leftCornerGL_last_castSucc, coe_leftCornerGL_last_last,
+    ne_eq, Fin.castSucc_inj, hne]
+  grind
+
+end OrientedRelCorner
+
+/-! ## Standard forms -/
 
 variable {n : ℕ} [NeZero n] (I : Ideal A)
 
@@ -977,18 +1020,33 @@ theorem HasStableRangeLE.nonempty_standardForm_succ (hA : HasStableRangeLE A n)
   (hA.mono n.le_succ).nonempty_standardForm
     (fun _ hv ↦ hA.exists_mem_ker_mulVec_single_eq htrans hv) hg
 
-/-- **Existence of standard forms in rank three**: over a commutative ring of stable range at most
-two, every matrix of `GL_3(A, I)` has a standard form at level `I`. The transitivity hypothesis of
-`TauCeti.HasStableRangeLE.nonempty_standardForm` holds in rank two by Bézout completion. -/
-theorem HasStableRangeLE.nonempty_standardForm_fin_three (hA : HasStableRangeLE A 2)
-    {g : GL (Fin 3) A} (hg : g ∈ (GeneralLinearGroup.map (n := Fin 3) (Ideal.Quotient.mk I)).ker) :
-    Nonempty (I.StandardForm g) := by
-  refine hA.nonempty_standardForm (fun v hv ↦ ?_) hg
-  obtain ⟨γ, hγ, hγv⟩ := Ideal.exists_specialLinearGroup_mulVec_single_eq hv
-  -- the matrix of `γ` as an element of `GL_2(A)` is its matrix as an element of `SL_2(A)`
-  refine ⟨γ, (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).2 ?_, ?_⟩ <;>
-    rw [SpecialLinearGroup.coe_GL_coe_matrix]
-  · exact SpecialLinearGroup.mem_ker_map_quotientMk_iff.1 (MonoidHom.mem_ker.2 hγ)
-  · exact hγv
+/-- **Relative transitivity in every rank at least two**: over a commutative ring of stable range at
+most two, every vector of `Um(A, I)` of length `k + 2` is the first column of a matrix of
+`GL_{k+2}(A, I)`. In rank two this is Bézout completion, which needs no stable range hypothesis. -/
+theorem HasStableRangeLE.exists_mem_ker_mulVec_single_eq_add_two
+    (hA : HasStableRangeLE A 2) {k : ℕ} {v : Fin (k + 2) → A} (hv : v ∈ I.relUnimodular 0) :
+    ∃ a ∈ (GeneralLinearGroup.map (n := Fin (k + 2)) (Ideal.Quotient.mk I)).ker,
+      (a : Matrix (Fin (k + 2)) (Fin (k + 2)) A) *ᵥ Pi.single 0 1 = v := by
+  induction k with
+  | zero =>
+    obtain ⟨γ, hγ, hγv⟩ := Ideal.exists_specialLinearGroup_mulVec_single_eq hv
+    -- the matrix of `γ` as an element of `GL_2(A)` is its matrix as an element of `SL_2(A)`
+    refine ⟨γ, (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).2 ?_, ?_⟩ <;>
+      rw [SpecialLinearGroup.coe_GL_coe_matrix]
+    · exact SpecialLinearGroup.mem_ker_map_quotientMk_iff.1 (MonoidHom.mem_ker.2 hγ)
+    · exact hγv
+  | succ k ih =>
+    exact (hA.mono (Nat.le_add_left 2 k)).exists_mem_ker_mulVec_single_eq (fun _ hw ↦ ih hw) hv
+
+/-- **Existence of standard forms in every rank at least three**: over a commutative ring of stable
+range at most two, every matrix of `GL_{k+3}(A, I)` has a standard form at level `I`. The
+transitivity hypothesis of `TauCeti.HasStableRangeLE.nonempty_standardForm` is
+`TauCeti.HasStableRangeLE.exists_mem_ker_mulVec_single_eq_add_two`. -/
+theorem HasStableRangeLE.nonempty_standardForm_add_three (hA : HasStableRangeLE A 2) {k : ℕ}
+    {g : GL (Fin (k + 3)) A}
+    (hg : g ∈ (GeneralLinearGroup.map (n := Fin (k + 3)) (Ideal.Quotient.mk I)).ker) :
+    Nonempty (I.StandardForm g) :=
+  (hA.mono (Nat.le_add_left 2 k)).nonempty_standardForm
+    (fun _ hv ↦ hA.exists_mem_ker_mulVec_single_eq_add_two hv) hg
 
 end TauCeti

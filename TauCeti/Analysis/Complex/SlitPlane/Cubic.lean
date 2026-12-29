@@ -6,6 +6,7 @@ Authors: Bastiaan J Braams
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+public import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.SlitPlane
 
@@ -27,20 +28,10 @@ namespace Complex
 
 open scoped ComplexConjugate Real
 
-/-- The open sector of half-angle `π/3` excludes the origin. -/
+/-- The inequality `|Im t| < √3 Re t` describes the punctured sector `|arg t| < π/3`. -/
 theorem abs_im_lt_sqrt_three_mul_re_iff {t : ℂ} :
     |t.im| < √3 * t.re ↔ t ≠ 0 ∧ |t.arg| < π / 3 := by
-  by_cases hre : 0 < t.re
-  · simp only [and_iff_right (ne_zero_of_re_pos hre), arg_eq_arctan_of_re_pos hre,
-      ← Real.arctan_sqrt_three, abs_lt, ← Real.arctan_neg,
-      Real.arctan_lt_arctan_iff, lt_div_iff₀ hre,
-      div_lt_iff₀ hre, neg_mul]
-  · constructor
-    · exact fun h => (hre (pos_of_mul_pos_right ((abs_nonneg _).trans_lt h)
-        (Real.sqrt_nonneg 3))).elim
-    · rintro ⟨ht, h⟩
-      exact (hre ((abs_arg_lt_pi_div_two_iff.mp
-        (h.trans (by linarith [Real.pi_pos]))).resolve_right ht)).elim
+  rw [abs_im_lt_mul_re_iff (Real.sqrt_nonneg 3), Real.arctan_sqrt_three]
 
 /-- If `|Im t| < √3 Re t`, that is `|arg t| < π/3` and `t ≠ 0`, then `t³` lies in the slit plane. -/
 theorem pow_three_mem_slitPlane_of_abs_im_lt {t : ℂ} (h : |t.im| < √3 * t.re) :
@@ -87,20 +78,33 @@ theorem one_sub_twenty_seven_mul_sq_mul_div_mem_slitPlane {z : ℂ} (hz : z.re <
   norm_num [abs_lt]
   constructor <;> linarith
 
+/-- The intersection of the two open disks in Ramanujan's cubic transformation (DLMF 15.8.33). -/
+noncomputable def ramanujanLens : Set ℂ :=
+  Metric.ball (1 / 4 + √3 / 4 * I) (√3 / 2) ∩ Metric.ball (1 / 4 - √3 / 4 * I) (√3 / 2)
+
+/-- Membership in Ramanujan's lens amounts to the two disk inequalities. -/
+theorem mem_ramanujanLens {z : ℂ} : z ∈ ramanujanLens ↔
+    ‖z - (1 / 4 + √3 / 4 * I)‖ < √3 / 2 ∧ ‖z - (1 / 4 - √3 / 4 * I)‖ < √3 / 2 := by
+  simp only [ramanujanLens, Set.mem_inter_iff, Metric.mem_ball, dist_eq_norm]
+
+/-- Ramanujan's lens is convex as the intersection of two disks. -/
+theorem convex_ramanujanLens : Convex ℝ ramanujanLens :=
+  (convex_ball _ _).inter (convex_ball _ _)
+
 /-- The lens `|z − 1/4 ∓ (√3/4) i| < √3/2` is the set of `z` with `2|z|² + √3 |Im z| < 1 + Re z`. -/
 theorem mem_ramanujanLens_iff {z : ℂ} :
-    (‖z - (1 / 4 + √3 / 4 * I)‖ < √3 / 2 ∧ ‖z - (1 / 4 - √3 / 4 * I)‖ < √3 / 2) ↔
+    z ∈ ramanujanLens ↔
       2 * (z.re ^ 2 + z.im ^ 2) + √3 * |z.im| < 1 + z.re := by
   have hd := norm_sub_add_mul_I_lt_and_norm_sub_sub_mul_I_lt_iff
     (z := z) (a := 1 / 4) (b := √3 / 4) (r := √3 / 2) (by positivity)
   push_cast at hd
-  rw [hd, abs_of_nonneg (by positivity : 0 ≤ √3 / 4), add_sq |z.im|, sq_abs]
+  rw [mem_ramanujanLens, hd, abs_of_nonneg (by positivity : 0 ≤ √3 / 4), add_sq |z.im|, sq_abs]
   have h3 : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
   constructor <;> intro h <;> linarith
 
 /-- Ramanujan's lens lies in the open unit disk. -/
 theorem norm_lt_one_of_mem_ramanujanLens {z : ℂ}
-    (hz : ‖z - (1 / 4 + √3 / 4 * I)‖ < √3 / 2 ∧ ‖z - (1 / 4 - √3 / 4 * I)‖ < √3 / 2) :
+    (hz : z ∈ ramanujanLens) :
     ‖z‖ < 1 := by
   have h := mem_ramanujanLens_iff.mp hz
   have hy := mul_nonneg (Real.sqrt_nonneg 3) (abs_nonneg z.im)
@@ -110,7 +114,7 @@ theorem norm_lt_one_of_mem_ramanujanLens {z : ℂ}
 
 /-- The denominator of Ramanujan's fractional linear map is nonzero throughout the lens. -/
 theorem one_add_two_mul_ne_zero_of_mem_ramanujanLens {z : ℂ}
-    (hz : ‖z - (1 / 4 + √3 / 4 * I)‖ < √3 / 2 ∧ ‖z - (1 / 4 - √3 / 4 * I)‖ < √3 / 2) :
+    (hz : z ∈ ramanujanLens) :
     1 + 2 * z ≠ 0 := by
   have h := mem_ramanujanLens_iff.mp hz
   have hy := mul_nonneg (Real.sqrt_nonneg 3) (abs_nonneg z.im)
@@ -121,7 +125,7 @@ theorem one_add_two_mul_ne_zero_of_mem_ramanujanLens {z : ℂ}
 /-- Ramanujan's lens is the preimage of the punctured sector of half-angle `π/3`.
 The nonzero condition excludes both the zero and the pole of the fractional linear map. -/
 theorem mem_ramanujanLens_iff_ne_zero_and_abs_arg_lt {z : ℂ} :
-    (‖z - (1 / 4 + √3 / 4 * I)‖ < √3 / 2 ∧ ‖z - (1 / 4 - √3 / 4 * I)‖ < √3 / 2) ↔
+    z ∈ ramanujanLens ↔
       (1 - z) / (1 + 2 * z) ≠ 0 ∧ |arg ((1 - z) / (1 + 2 * z))| < π / 3 := by
   by_cases hd : 1 + 2 * z = 0
   · exact iff_of_false (fun h => one_add_two_mul_ne_zero_of_mem_ramanujanLens h hd)
@@ -144,7 +148,7 @@ theorem mem_ramanujanLens_iff_ne_zero_and_abs_arg_lt {z : ℂ} :
 
 /-- Cubing the image of Ramanujan's lens gives a point of the slit plane. -/
 theorem one_sub_div_one_add_two_mul_pow_three_mem_slitPlane_of_mem_ramanujanLens {z : ℂ}
-    (hz : ‖z - (1 / 4 + √3 / 4 * I)‖ < √3 / 2 ∧ ‖z - (1 / 4 - √3 / 4 * I)‖ < √3 / 2) :
+    (hz : z ∈ ramanujanLens) :
     ((1 - z) / (1 + 2 * z)) ^ 3 ∈ slitPlane :=
   pow_three_mem_slitPlane_of_abs_im_lt (abs_im_lt_sqrt_three_mul_re_iff.mpr
     (mem_ramanujanLens_iff_ne_zero_and_abs_arg_lt.mp hz))

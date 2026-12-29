@@ -127,30 +127,23 @@ theorem gaussHypergeometric_ramanujan {z : ℂ}
     (hz : ‖z - (1 / 4 + √3 / 4 * I)‖ < √3 / 2 ∧ ‖z - (1 / 4 - √3 / 4 * I)‖ < √3 / 2) :
     gaussHypergeometric (1 / 3) (2 / 3) 1 (1 - ((1 - z) / (1 + 2 * z)) ^ 3) =
       (1 + 2 * z) * gaussHypergeometric (1 / 3) (2 / 3) 1 (z ^ 3) := by
-  set L : Set ℂ := Metric.ball (1 / 4 + √3 / 4 * I) (√3 / 2) ∩
-    Metric.ball (1 / 4 - √3 / 4 * I) (√3 / 2)
-  have hmem : ∀ {w}, w ∈ L ↔
-      ‖w - (1 / 4 + √3 / 4 * I)‖ < √3 / 2 ∧ ‖w - (1 / 4 - √3 / 4 * I)‖ < √3 / 2 := by
-    intro w
-    simp only [L, mem_inter_iff, Metric.mem_ball, dist_eq_norm]
   have h1 : ∀ k : ℕ, (1 : ℂ) ≠ -k := ne_neg_natCast_of_re_pos (by norm_num)
   have hL : AnalyticOnNhd ℂ (fun w => gaussHypergeometric (1 / 3) (2 / 3) 1
-      (1 - ((1 - w) / (1 + 2 * w)) ^ 3)) L := by
+      (1 - ((1 - w) / (1 + 2 * w)) ^ 3)) ramanujanLens := by
     intro w hw
-    have hw₂ := one_add_two_mul_ne_zero_of_mem_ramanujanLens (hmem.mp hw)
-    have hw₃ := one_sub_div_one_add_two_mul_pow_three_mem_slitPlane_of_mem_ramanujanLens
-      (hmem.mp hw)
+    have hw₂ := one_add_two_mul_ne_zero_of_mem_ramanujanLens hw
+    have hw₃ := one_sub_div_one_add_two_mul_pow_three_mem_slitPlane_of_mem_ramanujanLens hw
     exact (analyticOnNhd_gaussHypergeometric _ _ _ _ (by simpa using hw₃)).comp
       (f := fun w : ℂ => 1 - ((1 - w) / (1 + 2 * w)) ^ 3) (by fun_prop (disch := exact hw₂))
   have hR : AnalyticOnNhd ℂ (fun w => (1 + 2 * w) *
-      gaussHypergeometric (1 / 3) (2 / 3) 1 (w ^ 3)) L := by
+      gaussHypergeometric (1 / 3) (2 / 3) 1 (w ^ 3)) ramanujanLens := by
     intro w hw
-    have hw₁ := norm_lt_one_of_mem_ramanujanLens (hmem.mp hw)
+    have hw₁ := norm_lt_one_of_mem_ramanujanLens hw
     refine (analyticAt_const.add (analyticAt_const.mul analyticAt_id)).mul ?_
     exact (analyticOnNhd_gaussHypergeometric _ _ _ _ (one_sub_mem_slitPlane_of_norm_lt_one
       (TauCeti.norm_pow_lt_one hw₁ three_ne_zero))).comp
         (f := fun w : ℂ => w ^ 3) (by fun_prop)
-  have h0 : (0 : ℂ) ∈ L := hmem.mpr (mem_ramanujanLens_iff.mpr (by simp))
+  have h0 : (0 : ℂ) ∈ ramanujanLens := mem_ramanujanLens_iff.mpr (by simp)
   -- Near `0` both Gauss functions are given by their series.
   have hcont : ContinuousAt (fun w : ℂ => 1 - ((1 - w) / (1 + 2 * w)) ^ 3) 0 := by
     fun_prop (disch := norm_num)
@@ -168,7 +161,6 @@ theorem gaussHypergeometric_ramanujan {z : ℂ}
     simp only [Function.comp_apply] at hw₁ hw₂
     rw [hw₁, hw₂, hw]
   exact AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq hL hR
-    ((convex_ball _ _).inter (convex_ball _ _)).isPreconnected h0 hev
-    (hmem.mpr hz)
+    convex_ramanujanLens.isPreconnected h0 hev (mem_ramanujanLens.mpr hz)
 
 end Complex

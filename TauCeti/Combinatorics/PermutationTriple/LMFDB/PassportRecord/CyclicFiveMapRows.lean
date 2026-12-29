@@ -30,8 +30,9 @@ stored triples of the three rows are pairwise non-isomorphic, and they represent
 class of the passport, so the stored orbit sizes sum to the stored passport size `3`. Neither fact
 is asserted by the rows themselves; both are proved here from the classification of the passport.
 
-The passport row is primitive, its degree being prime, and stores the map row `5T1-5_5_5-a` as its
-own primitivization; that row certifies it.
+The passport row is primitive, its degree being prime, and stores its own passport label `5T1-5_5_5`
+as its primitivization. All three map rows carry this passport label; the map row `5T1-5_5_5-a` is
+the one used here to certify the primitivization.
 
 Writing `r = finRotate 5`, the stored triples of rows `a`, `b`, `c` are respectively
 `(r, r³, r)`, `(r, r, r³)`, and `(r, r², r²)`. Componentwise inversion followed by the sheet
