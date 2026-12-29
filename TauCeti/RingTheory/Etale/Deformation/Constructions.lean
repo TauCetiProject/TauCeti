@@ -76,8 +76,8 @@ noncomputable def completionUnitEquiv : (unit I).completion ≃ₐ[B] AdicComple
 @[simp]
 theorem completionUnitEquiv_of (b : B) :
     completionUnitEquiv I (AdicCompletion.of (I.map (RingHom.id B)) B b) =
-      AdicCompletion.of I B b :=
-  AdicCompletion.congrₐ_of _ _ b
+      AdicCompletion.of I B b := by
+  simp [completionUnitEquiv]
 
 /-- The inverse of `completionUnitEquiv` extends the identity of `B`. -/
 @[simp]
@@ -188,6 +188,8 @@ theorem completionMarking_prod_tmul (hI : I.FG) (b : B ⧸ I) (x : (L.prod M).co
     ((L.prod M).completionMarking hI (b ⊗ₜ x)))
   rw [AlgEquiv.reduceMap_apply, AlgEquiv.symm_apply_apply, Algebra.TensorProduct.map_tmul,
     AlgHom.id_apply] at h₁ h₂
+  rw [AlgHom.fst_apply] at h₁
+  rw [AlgHom.snd_apply] at h₂
   rw [completionProdEquiv_apply L M hI]
   exact Prod.ext h₁.symm h₂.symm
 
@@ -219,8 +221,9 @@ variable {I : Ideal B} (a : B) (E D : Type*) [CommRing E] [Algebra B E] [IsLocal
 `D = (B ⧸ I)[1 / a]`. -/
 noncomputable abbrev away : EtaleDeformation I D :=
   haveI : Algebra.Etale B E := .of_isLocalizationAway a
-  haveI : IsLocalization.Away (Ideal.Quotient.mk I a) ((B ⧸ I) ⊗[B] E) :=
-    inferInstanceAs (IsLocalization.Away (algebraMap B (B ⧸ I) a) _)
+  haveI : IsLocalization.Away (Ideal.Quotient.mk I a) ((B ⧸ I) ⊗[B] E) := by
+    rw [← Ideal.Quotient.algebraMap_eq]
+    infer_instance
   { carrier := E
     marking := IsLocalization.algEquiv (Submonoid.powers (Ideal.Quotient.mk I a)) _ _ }
 
@@ -233,8 +236,7 @@ theorem away_marking_tmul_algebraMap (b : B ⧸ I) (x : B) :
     rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply,
       Algebra.algebraMap_eq_smul_one x, ← TensorProduct.smul_tmul, Algebra.smul_def, mul_comm,
       Ideal.Quotient.algebraMap_eq]
-  rw [h]
-  exact AlgEquiv.commutes _ _
+  rw [h, AlgEquiv.commutes]
 
 end Away
 

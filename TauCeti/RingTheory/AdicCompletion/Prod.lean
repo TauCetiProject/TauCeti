@@ -37,9 +37,9 @@ private theorem toProd_bijective : Function.Bijective (toProd R I J) := by
     rw [toProd, AlgHom.prod_apply, Prod.mk_eq_zero] at hx
     have h₁ := congrArg (evalₐ I n) hx.1
     have h₂ := congrArg (evalₐ J n) hx.2
-    rw [evalₐ_mapₐ, ← hst, Ideal.quotientMap_mk, map_zero] at h₁ h₂
+    rw [evalₐ_mapₐ, ← hst, Ideal.quotientMap_mk, map_zero, Ideal.Quotient.eq_zero_iff_mem] at h₁ h₂
     rw [map_zero, ← hst, Ideal.Quotient.eq_zero_iff_mem, Ideal.prod_pow, Ideal.mem_prod]
-    exact ⟨Ideal.Quotient.eq_zero_iff_mem.1 h₁, Ideal.Quotient.eq_zero_iff_mem.1 h₂⟩
+    exact ⟨by simpa using h₁, by simpa using h₂⟩
   · obtain ⟨a, rfl⟩ := mk_surjective I S y
     obtain ⟨b, rfl⟩ := mk_surjective J T z
     refine ⟨mk _ _ (AdicCauchySequence.mk _ _ (fun n ↦ (a n, b n)) fun n ↦ ?_),
@@ -47,7 +47,7 @@ private theorem toProd_bijective : Function.Bijective (toProd R I J) := by
     · have ha := a.property n.le_succ
       have hb := b.property n.le_succ
       rw [SModEq.ideal_smul_top_iff_sub_mem] at ha hb ⊢
-      rw [Ideal.prod_pow]
+      rw [Ideal.prod_pow, Ideal.mem_prod, Prod.fst_sub, Prod.snd_sub]
       exact ⟨ha, hb⟩
     · simp [toProd]
     · simp [toProd]

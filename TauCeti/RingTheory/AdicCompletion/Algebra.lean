@@ -585,7 +585,9 @@ theorem lTensor_quotientTensorEquiv {S' : Type*} [CommRing S'] [Algebra R S'] (f
   induction t using TensorProduct.inductionOn with
   | tmul a x =>
     have hf := Ideal.map_le_iff_le_comap.1 (Ideal.map_map_algebraMap f I).le
-    have h : mapₐ f hf (algebraMap S _ x) = algebraMap S' _ (f x) := mapₐ_of f hf x
+    have h : mapₐ f hf (algebraMap S _ x) = algebraMap S' _ (f x) := by
+      simpa only [RingHom.comp_apply, RingHom.coe_coe] using
+        RingHom.congr_fun (mapₐ_comp_algebraMap f hf) x
     simp [h]
   | add t t' ht ht' => simp only [map_add, ht, ht']
 

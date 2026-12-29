@@ -104,8 +104,8 @@ noncomputable def completionMarking (hI : I.FG) : (B ⧸ I) ⊗[B] L.completion 
 `I`, followed by the marking of the lift. -/
 theorem completionMarking_apply (hI : I.FG) (t : (B ⧸ I) ⊗[B] L.completion) :
     L.completionMarking hI t =
-      L.marking (AdicCompletion.quotientTensorEquiv hI ⟨1, (pow_one I).le⟩ t) :=
-  (rfl)
+      L.marking (AdicCompletion.quotientTensorEquiv hI ⟨1, (pow_one I).le⟩ t) := by
+  rw [completionMarking, AlgEquiv.trans_apply]
 
 /-- The marking of the completion restricts to the marking of the lift. -/
 @[simp]

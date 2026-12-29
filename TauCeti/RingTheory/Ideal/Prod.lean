@@ -31,20 +31,20 @@ variable {R S : Type*} [Semiring R] [Semiring S]
 /-- The first projection, as a homomorphism of `A`-algebras, sends `I.prod J` into `I`. -/
 theorem prod_le_comap_fst (A : Type*) [CommSemiring A] [Algebra A R] [Algebra A S] (I : Ideal R)
     (J : Ideal S) : I.prod J ≤ I.comap (AlgHom.fst A R S) :=
-  fun _ hx ↦ ((mem_prod I J).1 hx).1
+  fun _ hx ↦ by simpa using ((mem_prod I J).1 hx).1
 
 /-- The second projection, as a homomorphism of `A`-algebras, sends `I.prod J` into `J`. -/
 theorem prod_le_comap_snd (A : Type*) [CommSemiring A] [Algebra A R] [Algebra A S] (I : Ideal R)
     (J : Ideal S) : I.prod J ≤ J.comap (AlgHom.snd A R S) :=
-  fun _ hx ↦ ((mem_prod I J).1 hx).2
+  fun _ hx ↦ by simpa using ((mem_prod I J).1 hx).2
 
 /-- The extension of an ideal to a product of two algebras is the product of its extensions. -/
 theorem map_algebraMap_prod {A : Type*} [CommSemiring A] [Algebra A R] [Algebra A S] (I : Ideal A) :
     I.map (algebraMap A (R × S)) = (I.map (algebraMap A R)).prod (I.map (algebraMap A S)) := by
   have h₁ : (RingHom.fst R S).comp (algebraMap A (R × S)) = algebraMap A R :=
-    RingHom.ext fun a ↦ congrArg Prod.fst (Prod.algebraMap_apply (R := A) (A := R) (B := S) a)
+    RingHom.ext fun a ↦ by simp
   have h₂ : (RingHom.snd R S).comp (algebraMap A (R × S)) = algebraMap A S :=
-    RingHom.ext fun a ↦ congrArg Prod.snd (Prod.algebraMap_apply (R := A) (A := R) (B := S) a)
+    RingHom.ext fun a ↦ by simp
   rw [ideal_prod_eq (I.map (algebraMap A (R × S))), Ideal.map_map, Ideal.map_map, h₁, h₂]
 
 end Semiring

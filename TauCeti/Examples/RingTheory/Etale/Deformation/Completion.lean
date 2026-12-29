@@ -42,7 +42,7 @@ example {D : Type*} [CommRing D] [Algebra (B ⧸ (⊥ : Ideal B)) D]
     Function.Bijective fun x : L.completion ↦
       L.completionMarking Submodule.fg_bot (1 ⊗ₜ x) :=
   (L.completionMarking _).bijective.comp <| Algebra.TensorProduct.includeRight_bijective
-    ⟨(Ideal.Quotient.mk_bijective_iff_eq_bot ⊥).2 rfl |>.1, Ideal.Quotient.mk_surjective⟩
+    ((Ideal.Quotient.mk_bijective_iff_eq_bot ⊥).2 rfl)
 
 -- Over the unit ideal, the completed lift is zero.
 example {D : Type*} [CommRing D] [Algebra (B ⧸ (⊤ : Ideal B)) D]
@@ -89,7 +89,7 @@ private theorem isUnit_algebraMap_two : IsUnit (algebraMap ℤ[X] A⟦X⟧ 2) :=
 private noncomputable def toPowerSeries : E →ₐ[ℤ[X]] A⟦X⟧ :=
   IsLocalization.liftAlgHom (M := Submonoid.powers (2 : ℤ[X])) (f := Algebra.ofId ℤ[X] A⟦X⟧) <| by
     rintro ⟨_, n, rfl⟩
-    exact map_pow (algebraMap ℤ[X] A⟦X⟧) 2 n ▸ (isUnit_algebraMap_two A).pow n
+    simpa only [Algebra.ofId_apply, map_pow] using (isUnit_algebraMap_two A).pow n
 
 omit [IsLocalization.Away (2 : ℤ) A] in
 private theorem algebraMap_X : algebraMap ℤ[X] A⟦X⟧ Polynomial.X = PowerSeries.X := by
@@ -132,17 +132,18 @@ private theorem bijective_liftOfComplete_toPowerSeries {J : Ideal E}
     (h : J.map (toPowerSeries E A : E →+* A⟦X⟧) ≤ Ideal.span {PowerSeries.X}) :
     Function.Bijective (AdicCompletion.liftOfComplete (toPowerSeries E A : E →+* A⟦X⟧) h) := by
   subst hJ
-  have hX : (toPowerSeries E A : E →+* A⟦X⟧) (algebraMap ℤ[X] E Polynomial.X) = PowerSeries.X :=
-    ((toPowerSeries E A).commutes _).trans (algebraMap_X A)
+  have hX : (toPowerSeries E A : E →+* A⟦X⟧) (algebraMap ℤ[X] E Polynomial.X) = PowerSeries.X := by
+    rw [RingHom.coe_coe, AlgHom.commutes, algebraMap_X]
   refine AdicCompletion.liftOfComplete_bijective_of_bijective_mod_regular _
     (by rw [Ideal.map_span, Set.image_singleton, hX]) ?_ (fun x hx ↦ ?_) fun y ↦ ?_
   · rw [hX]
-    exact isLeftRegular_iff_isRegular.1 fun _ _ ↦ PowerSeries.X_mul_cancel
-  · rw [hX] at hx
+    exact ⟨PowerSeries.X_mul_injective, PowerSeries.mul_X_injective⟩
+  · rw [hX, RingHom.coe_coe] at hx
     exact dvd_of_X_dvd_toPowerSeries E A x hx
   · obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
     obtain ⟨x, hx⟩ := exists_X_dvd_sub_toPowerSeries E A y
-    exact ⟨x, (Ideal.Quotient.eq.2 (Ideal.mem_span_singleton.2 hx)).symm⟩
+    refine ⟨x, ?_⟩
+    rwa [RingHom.comp_apply, RingHom.coe_coe, eq_comm, Ideal.Quotient.eq, Ideal.mem_span_singleton]
 
 variable (D : Type*) [CommRing D] [Algebra (ℤ[X] ⧸ Ideal.span {(Polynomial.X : ℤ[X])}) D]
   [IsLocalization.Away (Ideal.Quotient.mk (Ideal.span {(Polynomial.X : ℤ[X])}) 2) D]
@@ -154,10 +155,13 @@ noncomputable def completionAwayEquiv :
       (toPowerSeries E A : E →+* A⟦X⟧) ≤ Ideal.span {PowerSeries.X} := by
     rw [Ideal.map_map, (toPowerSeries E A).comp_algebraMap, Ideal.map_span, Set.image_singleton,
       algebraMap_X]
+  have hc (p : ℤ[X]) : AdicCompletion.liftOfComplete (toPowerSeries E A : E →+* A⟦X⟧) h
+      (algebraMap ℤ[X] _ p) = algebraMap ℤ[X] A⟦X⟧ p := by
+    rw [IsScalarTower.algebraMap_apply ℤ[X] E, AdicCompletion.liftOfComplete_algebraMap,
+      RingHom.coe_coe, AlgHom.commutes]
   AlgEquiv.ofBijective
     { AdicCompletion.liftOfComplete (toPowerSeries E A : E →+* A⟦X⟧) h with
-      commutes' := fun p ↦ (AdicCompletion.liftOfComplete_algebraMap _ h _).trans
-        ((toPowerSeries E A).commutes p) }
+      commutes' := hc }
     (bijective_liftOfComplete_toPowerSeries E A
       (by rw [Ideal.map_span, Set.image_singleton]) h)
 
