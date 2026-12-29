@@ -7,20 +7,39 @@ module
 
 public import TauCeti.AlgebraicTopology.Homotopy.SphereWedge
 public import TauCeti.Analysis.Normed.Module.Ball.Radial.Equiv
+public import TauCeti.Topology.CWComplex.Abstract.OpenCell
 public import TauCeti.Topology.CWComplex.Classical.Product
 public import TauCeti.Topology.CWComplex.Classical.Sphere.Basic
 public import TauCeti.Topology.Category.TopCat.Pushout
-public import TauCeti.Topology.ContinuousMap.QuotientPresentation
 public import TauCeti.Topology.MetricSpace.Isometry.Basic
 public import TauCeti.Topology.OpenPartialHomeomorph.Basic
+public import TauCeti.Topology.Sphere.Suspension
 
 /-!
 # A marked puncture of the standard sphere product
 
 This file uses the top product cell of the native CW structures on two copies of the unit
-two-sphere.  Its characteristic map gives coordinates on the complement of the two factor
-spheres.  Radial expansion in these coordinates retracts the complement of a smaller coordinate
-ball onto the factor union.
+two-sphere `TauCeti.Sphere2`.  Its characteristic map gives coordinates on the complement of the
+two factor spheres.  Radial expansion in these coordinates retracts the complement of a smaller
+coordinate ball onto the factor union.
+
+The coordinates are assembled from the existing one-point-compactification description of the
+top cell of a sphere: `TauCeti.unitBallToOnePoint` followed by
+`TauCeti.onePointEquivSphereOfFinrankEq` is the factor chart
+`TauCeti.sphereTwoPartialEquiv`, and the product chart is the product of two copies of it,
+reindexed along the coordinate splitting of the product cell.
+
+## Main definitions
+
+* `TauCeti.sphereTwoPartialEquiv`: the open unit ball of `Fin 2 → ℝ` as coordinates on the
+  complement of the pole of `S²`.
+* `TauCeti.sphereTwoProductChart`: the resulting open chart of `S² × S²` on the complement of
+  the two marked factor spheres.
+* `TauCeti.sphereTwoProductInnerBicollar`: a two-sided collar of an inner coordinate sphere.
+* `TauCeti.sphereWedgeHomeomorphSphereTwoFactorUnion`: the marked factor union is a wedge of two
+  two-spheres.
+* `TauCeti.sphereTwoProductRadialHomotopy`: the radial deformation of the punctured product onto
+  the factor union, descended from `TauCeti.radialPush` on the coordinate shell.
 -/
 
 public section
@@ -32,63 +51,159 @@ open scoped Topology.Homotopy unitInterval
 
 namespace TauCeti
 
-/-- The native unit two-sphere used in the marked sphere product. -/
-noncomputable abbrev sphereTwo := sphere (0 : EuclideanSpace ℝ (Fin 3)) 1
-
-/-- The ambient coordinate count of the unit two-sphere, in the form `2 + 1` required by the
-native sphere CW API. -/
-theorem sphereTwoCard : Fintype.card (Fin 3) = 2 + 1 := by simp
+/-- Local notation for the underlying set of `TauCeti.Sphere2`: the CW complex API indexes
+complexes by subsets rather than by types. -/
+local notation "S²set" => sphere (0 : EuclideanSpace ℝ (Fin 3)) 1
 
 /-- The native CW structure on the unit two-sphere, with one zero-cell and one two-cell. -/
-noncomputable local instance sphereTwoCWComplex : CWComplex sphereTwo :=
-  sphereCWComplex (n := 2) sphereTwoCard
+noncomputable local instance sphereTwoCWComplex : CWComplex S²set :=
+  sphereCWComplex (n := 2) (Fintype.card_fin 3)
 
 /-- The native CW structure on the unit two-sphere has exactly one two-cell. -/
-noncomputable local instance sphereTwoUniqueTopCell : Unique (cell sphereTwo 2) :=
-  uniqueCellSphereCWComplex (n := 2) sphereTwoCard (by omega)
+noncomputable local instance sphereTwoUniqueTopCell : Unique (cell S²set 2) :=
+  uniqueCellSphereCWComplex (n := 2) (Fintype.card_fin 3) (by omega)
 
 /-- The unique two-cell of the native CW structure on the unit two-sphere. -/
-def sphereTwoTopCell : cell sphereTwo 2 := default
+def sphereTwoTopCell : cell S²set 2 := default
 
 /-- The top product cell in the native product CW structure on `S² × S²`. -/
-def sphereTwoProductTopCell : ProdCell sphereTwo sphereTwo 4 :=
+abbrev sphereTwoProductTopCell : ProdCell S²set S²set 4 :=
   ⟨⟨(2, 2), by simp⟩, sphereTwoTopCell, sphereTwoTopCell⟩
 
-/-- The splitting of the four top-cell coordinates into the two native two-cell coordinates. -/
-abbrev sphereTwoProductCoordSplit :
-    (Fin 4 → ℝ) ≃ᵢ (Fin 2 → ℝ) × (Fin 2 → ℝ) :=
-  (Fin.appendIsometryOfEq (by omega : 2 + 2 = 4)).symm
+/-- Local notation for the native splitting of the four top-cell coordinates into the two
+two-cell coordinate blocks. -/
+local notation "coordSplit" =>
+  prodCellIsometry (C := S²set) (D := S²set) sphereTwoProductTopCell
 
 /-- The native characteristic map of the two-cell, with codomain restricted to the sphere. -/
-def sphereTwoCharacteristic (x : Fin 2 → ℝ) : sphereTwo :=
-  ⟨sphereTopCellMap sphereTwoCard x, sphereTopCellMap_mem_sphere sphereTwoCard x⟩
+def sphereTwoCharacteristic (x : Fin 2 → ℝ) : Sphere2 :=
+  ⟨sphereTopCellMap (Fintype.card_fin 3) x, sphereTopCellMap_mem_sphere (Fintype.card_fin 3) x⟩
 
 /-- The native top product characteristic map, with codomain restricted to the actual product of
 the two unit spheres. -/
-def sphereTwoProductCharacteristic (x : Fin 4 → ℝ) : sphereTwo × sphereTwo :=
-  (sphereTwoCharacteristic (sphereTwoProductCoordSplit x).1,
-    sphereTwoCharacteristic (sphereTwoProductCoordSplit x).2)
+def sphereTwoProductCharacteristic (x : Fin 4 → ℝ) : Sphere2 × Sphere2 :=
+  (sphereTwoCharacteristic (coordSplit x).1,
+    sphereTwoCharacteristic (coordSplit x).2)
 
 /-- The marked factor union `(S² × {q}) ∪ ({p} × S²)`, where `p` and `q` are the native CW
 poles. -/
-@[expose] def sphereTwoFactorUnion : Set (sphereTwo × sphereTwo) :=
-  {y | y.1 = spherePolePoint sphereTwoCard ∨ y.2 = spherePolePoint sphereTwoCard}
+@[expose] def sphereTwoFactorUnion : Set (Sphere2 × Sphere2) :=
+  {y | y.1 = spherePolePoint (Fintype.card_fin 3) ∨ y.2 = spherePolePoint (Fintype.card_fin 3)}
 
 /-- The open coordinate ball of radius `ρ` in the top product cell. -/
-def sphereTwoProductOpenBall (ρ : ℝ) : Set (sphereTwo × sphereTwo) :=
+def sphereTwoProductOpenBall (ρ : ℝ) : Set (Sphere2 × Sphere2) :=
   sphereTwoProductCharacteristic '' ball 0 ρ
 
 /-- The actual complement of the open coordinate ball in `S² × S²`. -/
-def puncturedSphereTwoProduct (ρ : ℝ) : Set (sphereTwo × sphereTwo) :=
+def puncturedSphereTwoProduct (ρ : ℝ) : Set (Sphere2 × Sphere2) :=
   (sphereTwoProductOpenBall ρ)ᶜ
 
 /-- The inner boundary of the coordinate-ball complement. -/
-def sphereTwoProductInnerBoundary (ρ : ℝ) : Set (sphereTwo × sphereTwo) :=
+def sphereTwoProductInnerBoundary (ρ : ℝ) : Set (Sphere2 × Sphere2) :=
   sphereTwoProductCharacteristic '' sphere 0 ρ
 
 /-- The closed coordinate shell between radii `ρ` and `1`. -/
 def sphereTwoProductShell (ρ : ℝ) : Set (Fin 4 → ℝ) :=
   closedBall 0 1 \ ball 0 ρ
+
+/-- The native two-cell coordinates on one sphere factor: the boundary collapse
+`TauCeti.unitBallToOnePoint` followed by the stereographic identification, as a partial
+equivalence from the open unit ball of `Fin 2 → ℝ` onto the complement of the pole. -/
+def sphereTwoPartialEquiv : PartialEquiv (Fin 2 → ℝ) Sphere2 :=
+  unitBallToOnePoint.transEquiv
+    (onePointEquivSphereOfFinrankEq (ι := Fin 3) (V := Fin 2 → ℝ) (by simp)).toEquiv
+
+@[simp]
+theorem coe_sphereTwoPartialEquiv :
+    ⇑sphereTwoPartialEquiv = sphereTwoCharacteristic :=
+  funext fun x ↦ Subtype.ext (sphereTopCellMap_apply (Fintype.card_fin 3) x).symm
+
+theorem sphereTwoPartialEquiv_apply (x : Fin 2 → ℝ) :
+    sphereTwoPartialEquiv x = sphereTwoCharacteristic x :=
+  congrFun coe_sphereTwoPartialEquiv x
+
+@[simp]
+theorem sphereTwoPartialEquiv_source :
+    sphereTwoPartialEquiv.source = ball (0 : Fin 2 → ℝ) 1 :=
+  unitBallToOnePoint_source
+
+@[simp]
+theorem sphereTwoPartialEquiv_symm_apply (y : Sphere2) :
+    sphereTwoPartialEquiv.symm y = (sphereTopCellMap (Fintype.card_fin 3)).symm y.val :=
+  (sphereTopCellMap_symm_apply (Fintype.card_fin 3) y.property).symm
+
+/-- The pole of `S²` is the image of `∞` under the stereographic identification. -/
+theorem spherePolePoint_eq_apply_infty :
+    spherePolePoint (Fintype.card_fin 3) =
+      onePointEquivSphereOfFinrankEq (ι := Fin 3) (V := Fin 2 → ℝ) (by simp)
+        OnePoint.infty := by
+  have hx : ‖(Pi.single 0 1 : Fin 2 → ℝ)‖ = 1 := by simp [Pi.norm_single]
+  apply Subtype.ext
+  rw [coe_spherePolePoint, ← sphereTopCellMap_apply_of_norm_eq_one (Fintype.card_fin 3) hx,
+    sphereTopCellMap_apply, unitBallToOnePoint_apply_of_one_le_norm hx.ge]
+
+/-- The native characteristic map collapses the boundary sphere of the two-cell to the pole. -/
+theorem sphereTwoCharacteristic_of_norm_eq_one {x : Fin 2 → ℝ} (hx : ‖x‖ = 1) :
+    sphereTwoCharacteristic x = spherePolePoint (Fintype.card_fin 3) :=
+  Subtype.ext ((sphereTopCellMap_apply_of_norm_eq_one (Fintype.card_fin 3) hx).trans
+    (coe_spherePolePoint (Fintype.card_fin 3)).symm)
+
+@[simp]
+theorem sphereTwoPartialEquiv_target :
+    sphereTwoPartialEquiv.target = {spherePolePoint (Fintype.card_fin 3)}ᶜ := by
+  ext y
+  simp only [sphereTwoPartialEquiv, PartialEquiv.transEquiv_target, mem_preimage,
+    unitBallToOnePoint_target, mem_compl_iff, mem_singleton_iff,
+    spherePolePoint_eq_apply_infty]
+  exact not_congr (Homeomorph.symm_apply_eq _)
+
+/-- The inverse top-cell coordinates away from the marked factor union. -/
+def sphereTwoProductCharacteristicInv (y : Sphere2 × Sphere2) : Fin 4 → ℝ :=
+  (coordSplit).symm
+    ((sphereTopCellMap (Fintype.card_fin 3)).symm y.1.val,
+      (sphereTopCellMap (Fintype.card_fin 3)).symm y.2.val)
+
+/-- The native top-cell coordinates as a partial equivalence between the open four-ball and the
+complement of the two marked factors: the product of the two factor coordinates
+`TauCeti.sphereTwoPartialEquiv`, reindexed along the coordinate splitting. -/
+def sphereTwoProductPartialEquiv : PartialEquiv (Fin 4 → ℝ) (Sphere2 × Sphere2) :=
+  ((coordSplit).toEquiv.transPartialEquiv
+    (sphereTwoPartialEquiv.prod sphereTwoPartialEquiv)).copy
+    sphereTwoProductCharacteristic (by
+      funext x
+      exact Prod.ext (sphereTwoPartialEquiv_apply _) (sphereTwoPartialEquiv_apply _))
+    sphereTwoProductCharacteristicInv (by
+      funext y
+      exact congrArg (coordSplit).symm
+        (Prod.ext (sphereTwoPartialEquiv_symm_apply y.1) (sphereTwoPartialEquiv_symm_apply y.2)))
+    (ball 0 1) (by
+      ext x
+      simp only [Equiv.transPartialEquiv_source, mem_preimage, PartialEquiv.prod_source,
+        sphereTwoPartialEquiv_source, mem_prod]
+      exact (Fin.mem_ball_iff_appendIsometryOfEq_symm (by omega : 2 + 2 = 4)).symm)
+    sphereTwoFactorUnionᶜ (by
+      ext y
+      simp [sphereTwoFactorUnion, not_or])
+
+@[simp]
+theorem coe_sphereTwoProductPartialEquiv :
+    ⇑sphereTwoProductPartialEquiv = sphereTwoProductCharacteristic := by
+  simp [sphereTwoProductPartialEquiv]
+
+@[simp]
+theorem coe_sphereTwoProductPartialEquiv_symm :
+    ⇑sphereTwoProductPartialEquiv.symm = sphereTwoProductCharacteristicInv := by
+  simp [sphereTwoProductPartialEquiv]
+
+@[simp]
+theorem sphereTwoProductPartialEquiv_source :
+    sphereTwoProductPartialEquiv.source = ball (0 : Fin 4 → ℝ) 1 := by
+  simp [sphereTwoProductPartialEquiv]
+
+@[simp]
+theorem sphereTwoProductPartialEquiv_target :
+    sphereTwoProductPartialEquiv.target = sphereTwoFactorUnionᶜ := by
+  simp [sphereTwoProductPartialEquiv]
 
 /-- The restricted characteristic map really is the native product-cell characteristic map. -/
 theorem sphereTwoProductCharacteristic_eq_prodCellMap (x : Fin 4 → ℝ) :
@@ -97,32 +212,25 @@ theorem sphereTwoProductCharacteristic_eq_prodCellMap (x : Fin 4 → ℝ) :
   rw [prodCellMap_apply]
   simp only [sphereTwoProductCharacteristic, sphereTwoProductTopCell, sphereTwoTopCell,
     sphereTwoCharacteristic,
-    map_sphereCWComplex_of_ne_zero sphereTwoCard (by omega) default]
+    map_sphereCWComplex_of_ne_zero (Fintype.card_fin 3) (by omega) default]
   congr 1
 
 /-- Every point of the two-sphere has a preimage in the closed native characteristic disk. -/
-theorem sphereTwoCharacteristic_surjective_closedBall (y : sphereTwo) :
+theorem sphereTwoCharacteristic_surjective_closedBall (y : Sphere2) :
     ∃ x ∈ closedBall (0 : Fin 2 → ℝ) 1, sphereTwoCharacteristic x = y := by
-  by_cases hy : y.val = spherePole sphereTwoCard
-  · let x : Fin 2 → ℝ := Pi.single 0 1
-    have hx : ‖x‖ = 1 := by simp [x, Pi.norm_single]
-    refine ⟨x, mem_closedBall_zero_iff.2 hx.le, Subtype.ext ?_⟩
-    exact (sphereTopCellMap_apply_of_norm_eq_one sphereTwoCard hx).trans hy.symm
-  · have htarget : y.val ∈ (sphereTopCellMap sphereTwoCard).target := by
-      rw [sphereTopCellMap_target]
-      exact ⟨y.property, by simpa using hy⟩
-    have hsource := (sphereTopCellMap sphereTwoCard).map_target htarget
-    rw [sphereTopCellMap_source] at hsource
-    refine ⟨(sphereTopCellMap sphereTwoCard).symm y.val,
-      ball_subset_closedBall hsource, Subtype.ext ?_⟩
-    exact (sphereTopCellMap sphereTwoCard).right_inv htarget
+  obtain ⟨x, hx, hxy⟩ := image_unitBallToOnePoint_closedBall.ge
+    (mem_univ ((onePointEquivSphereOfFinrankEq (ι := Fin 3) (V := Fin 2 → ℝ) (by simp)).symm y))
+  refine ⟨x, hx, Subtype.ext ?_⟩
+  rw [show (sphereTwoCharacteristic x : EuclideanSpace ℝ (Fin 3)) =
+      sphereTopCellMap (Fintype.card_fin 3) x from rfl,
+    sphereTopCellMap_apply, hxy, Homeomorph.apply_symm_apply]
 
 /-- Every point of the actual sphere product has a preimage in the closed top product cell. -/
-theorem sphereTwoProductCharacteristic_surjective_closedBall (y : sphereTwo × sphereTwo) :
+theorem sphereTwoProductCharacteristic_surjective_closedBall (y : Sphere2 × Sphere2) :
     ∃ x ∈ closedBall (0 : Fin 4 → ℝ) 1, sphereTwoProductCharacteristic x = y := by
   obtain ⟨a, ha, hya⟩ := sphereTwoCharacteristic_surjective_closedBall y.1
   obtain ⟨b, hb, hyb⟩ := sphereTwoCharacteristic_surjective_closedBall y.2
-  let x := sphereTwoProductCoordSplit.symm (a, b)
+  let x := (coordSplit).symm (a, b)
   refine ⟨x, ?_, ?_⟩
   · rw [Fin.mem_closedBall_iff_appendIsometryOfEq_symm (by omega : 2 + 2 = 4)]
     simpa [x] using And.intro ha hb
@@ -138,17 +246,7 @@ theorem sphereTwoProductCharacteristic_surjective :
 /-- The native characteristic map is injective on the open top product cell. -/
 theorem sphereTwoProductCharacteristic_injOn :
     Set.InjOn sphereTwoProductCharacteristic (ball (0 : Fin 4 → ℝ) 1) := by
-  intro x hx y hy hxy
-  obtain ⟨hxa, hxb⟩ :=
-    (Fin.mem_ball_iff_appendIsometryOfEq_symm (by omega : 2 + 2 = 4)).1 hx
-  obtain ⟨hya, hyb⟩ :=
-    (Fin.mem_ball_iff_appendIsometryOfEq_symm (by omega : 2 + 2 = 4)).1 hy
-  rw [← sphereTopCellMap_source sphereTwoCard] at hxa hxb hya hyb
-  have ha : (sphereTwoProductCoordSplit x).1 = (sphereTwoProductCoordSplit y).1 :=
-    (sphereTopCellMap sphereTwoCard).injOn hxa hya (congrArg (fun z ↦ z.1.val) hxy)
-  have hb : (sphereTwoProductCoordSplit x).2 = (sphereTwoProductCoordSplit y).2 :=
-    (sphereTopCellMap sphereTwoCard).injOn hxb hyb (congrArg (fun z ↦ z.2.val) hxy)
-  exact sphereTwoProductCoordSplit.injective (Prod.ext ha hb)
+  simpa using sphereTwoProductPartialEquiv.injOn
 
 /-- The outer coordinate sphere maps into the two marked factors. -/
 theorem sphereTwoProductCharacteristic_mem_factorUnion_of_norm_eq_one
@@ -157,33 +255,18 @@ theorem sphereTwoProductCharacteristic_mem_factorUnion_of_norm_eq_one
   have hxs : x ∈ sphere (0 : Fin 4 → ℝ) 1 := mem_sphere_zero_iff_norm.2 hx
   rcases (Fin.mem_sphere_iff_appendIsometryOfEq_symm
     (by omega : 2 + 2 = 4)).1 hxs with h | h
-  · left
-    apply Subtype.ext
-    simpa [sphereTwoProductCharacteristic, sphereTwoCharacteristic] using
-      sphereTopCellMap_apply_of_norm_eq_one sphereTwoCard (mem_sphere_zero_iff_norm.1 h.1)
-  · right
-    apply Subtype.ext
-    simpa [sphereTwoProductCharacteristic, sphereTwoCharacteristic] using
-      sphereTopCellMap_apply_of_norm_eq_one sphereTwoCard (mem_sphere_zero_iff_norm.1 h.2)
+  · exact Or.inl (by
+      simpa [sphereTwoProductCharacteristic] using
+        sphereTwoCharacteristic_of_norm_eq_one (mem_sphere_zero_iff_norm.1 h.1))
+  · exact Or.inr (by
+      simpa [sphereTwoProductCharacteristic] using
+        sphereTwoCharacteristic_of_norm_eq_one (mem_sphere_zero_iff_norm.1 h.2))
 
 /-- No point of the open top product cell lies in the marked factor union. -/
 theorem sphereTwoProductCharacteristic_not_mem_factorUnion_of_mem_ball
     {x : Fin 4 → ℝ} (hx : x ∈ ball (0 : Fin 4 → ℝ) 1) :
     sphereTwoProductCharacteristic x ∉ sphereTwoFactorUnion := by
-  obtain ⟨hx₁, hx₂⟩ :=
-    (Fin.mem_ball_iff_appendIsometryOfEq_symm (by omega : 2 + 2 = 4)).1 hx
-  rw [← sphereTopCellMap_source sphereTwoCard] at hx₁ hx₂
-  have ht₁ := (sphereTopCellMap sphereTwoCard).map_source hx₁
-  have ht₂ := (sphereTopCellMap sphereTwoCard).map_source hx₂
-  rw [sphereTopCellMap_target] at ht₁ ht₂
-  intro h
-  rcases h with h | h
-  · exact ht₁.2 (by
-      simpa [sphereTwoProductCharacteristic, sphereTwoCharacteristic] using
-        congrArg Subtype.val h)
-  · exact ht₂.2 (by
-      simpa [sphereTwoProductCharacteristic, sphereTwoCharacteristic] using
-        congrArg Subtype.val h)
+  simpa using sphereTwoProductPartialEquiv.map_source (by simpa using hx)
 
 /-- The outer coordinate sphere maps exactly onto the two marked factors. -/
 theorem image_sphere_sphereTwoProductCharacteristic :
@@ -205,14 +288,7 @@ theorem image_sphere_sphereTwoProductCharacteristic :
 /-- The open top product cell is exactly the complement of the marked factor union. -/
 theorem image_ball_sphereTwoProductCharacteristic :
     sphereTwoProductCharacteristic '' ball (0 : Fin 4 → ℝ) 1 = sphereTwoFactorUnionᶜ := by
-  apply subset_antisymm
-  · rintro _ ⟨x, hx, rfl⟩
-    exact sphereTwoProductCharacteristic_not_mem_factorUnion_of_mem_ball hx
-  · intro y hy
-    obtain ⟨x, hx, hxy⟩ := sphereTwoProductCharacteristic_surjective_closedBall y
-    have hlt : ‖x‖ < 1 := lt_of_le_of_ne (mem_closedBall_zero_iff.1 hx) fun h ↦ by
-      exact hy (hxy ▸ sphereTwoProductCharacteristic_mem_factorUnion_of_norm_eq_one h)
-    exact ⟨x, mem_ball_zero_iff.2 hlt, hxy⟩
+  simpa using sphereTwoProductPartialEquiv.image_source_eq_target
 
 /-- The characteristic image of the closed top product cell is the whole actual product. -/
 theorem image_closedBall_sphereTwoProductCharacteristic :
@@ -225,64 +301,6 @@ theorem isClosed_sphereTwoFactorUnion : IsClosed sphereTwoFactorUnion := by
   apply (isClosed_eq continuous_fst continuous_const).union
     (isClosed_eq continuous_snd continuous_const)
 
-/-- The inverse top-cell coordinates away from the marked factor union. -/
-def sphereTwoProductCharacteristicInv (y : sphereTwo × sphereTwo) : Fin 4 → ℝ :=
-  sphereTwoProductCoordSplit.symm
-    ((sphereTopCellMap sphereTwoCard).symm y.1.val,
-      (sphereTopCellMap sphereTwoCard).symm y.2.val)
-
-/-- The native top-cell coordinates as a partial equivalence between the open four-ball and the
-complement of the two marked factors. -/
-def sphereTwoProductPartialEquiv : PartialEquiv (Fin 4 → ℝ) (sphereTwo × sphereTwo) where
-  toFun := sphereTwoProductCharacteristic
-  invFun := sphereTwoProductCharacteristicInv
-  source := ball 0 1
-  target := sphereTwoFactorUnionᶜ
-  map_source' x hx := by
-    exact sphereTwoProductCharacteristic_not_mem_factorUnion_of_mem_ball hx
-  map_target' y hy := by
-    have hy₁ : y.1.val ∈ (sphereTopCellMap sphereTwoCard).target := by
-      rw [sphereTopCellMap_target]
-      refine ⟨y.1.property, ?_⟩
-      intro h
-      exact hy (Or.inl (Subtype.ext (by simpa using mem_singleton_iff.1 h)))
-    have hy₂ : y.2.val ∈ (sphereTopCellMap sphereTwoCard).target := by
-      rw [sphereTopCellMap_target]
-      refine ⟨y.2.property, ?_⟩
-      intro h
-      exact hy (Or.inr (Subtype.ext (by simpa using mem_singleton_iff.1 h)))
-    have hs₁ := (sphereTopCellMap sphereTwoCard).map_target hy₁
-    have hs₂ := (sphereTopCellMap sphereTwoCard).map_target hy₂
-    rw [sphereTopCellMap_source] at hs₁ hs₂
-    rw [Fin.mem_ball_iff_appendIsometryOfEq_symm (by omega : 2 + 2 = 4)]
-    simpa [sphereTwoProductCharacteristicInv] using And.intro hs₁ hs₂
-  left_inv' x hx := by
-    obtain ⟨hx₁, hx₂⟩ :=
-      (Fin.mem_ball_iff_appendIsometryOfEq_symm (by omega : 2 + 2 = 4)).1 hx
-    rw [← sphereTopCellMap_source sphereTwoCard] at hx₁ hx₂
-    apply sphereTwoProductCoordSplit.injective
-    apply Prod.ext
-    · simpa [sphereTwoProductCharacteristicInv, sphereTwoProductCharacteristic,
-        sphereTwoCharacteristic] using (sphereTopCellMap sphereTwoCard).left_inv hx₁
-    · simpa [sphereTwoProductCharacteristicInv, sphereTwoProductCharacteristic,
-        sphereTwoCharacteristic] using (sphereTopCellMap sphereTwoCard).left_inv hx₂
-  right_inv' y hy := by
-    have hy₁ : y.1.val ∈ (sphereTopCellMap sphereTwoCard).target := by
-      rw [sphereTopCellMap_target]
-      refine ⟨y.1.property, ?_⟩
-      intro h
-      exact hy (Or.inl (Subtype.ext (by simpa using mem_singleton_iff.1 h)))
-    have hy₂ : y.2.val ∈ (sphereTopCellMap sphereTwoCard).target := by
-      rw [sphereTopCellMap_target]
-      refine ⟨y.2.property, ?_⟩
-      intro h
-      exact hy (Or.inr (Subtype.ext (by simpa using mem_singleton_iff.1 h)))
-    apply Prod.ext <;> apply Subtype.ext
-    · simpa [sphereTwoProductCharacteristicInv, sphereTwoProductCharacteristic,
-        sphereTwoCharacteristic] using (sphereTopCellMap sphereTwoCard).right_inv hy₁
-    · simpa [sphereTwoProductCharacteristicInv, sphereTwoProductCharacteristic,
-        sphereTwoCharacteristic] using (sphereTopCellMap sphereTwoCard).right_inv hy₂
-
 /-- The native two-cell characteristic map is continuous, including across the collapsed
 boundary. -/
 theorem continuous_sphereTwoCharacteristic : Continuous sphereTwoCharacteristic := by
@@ -290,38 +308,40 @@ theorem continuous_sphereTwoCharacteristic : Continuous sphereTwoCharacteristic 
   have h := continuous_subtypeVal.comp
     ((onePointEquivSphereOfFinrankEq (ι := Fin 3) (V := Fin 2 → ℝ) (by simp)).continuous.comp
       continuous_unitBallToOnePoint)
-  exact h.congr fun x ↦ (sphereTopCellMap_apply sphereTwoCard x).symm
+  exact h.congr fun x ↦ (sphereTopCellMap_apply (Fintype.card_fin 3) x).symm
 
 /-- The native top product characteristic map is continuous. -/
 theorem continuous_sphereTwoProductCharacteristic : Continuous sphereTwoProductCharacteristic :=
   (continuous_sphereTwoCharacteristic.comp
-    (sphereTwoProductCoordSplit.continuous.fst)).prodMk
-      (continuous_sphereTwoCharacteristic.comp sphereTwoProductCoordSplit.continuous.snd)
+    ((coordSplit).continuous.fst)).prodMk
+      (continuous_sphereTwoCharacteristic.comp (coordSplit).continuous.snd)
+
+/-- The inverse factor coordinates are continuous away from the pole. -/
+theorem continuousOn_sphereTwoPartialEquiv_symm :
+    ContinuousOn sphereTwoPartialEquiv.symm {spherePolePoint (Fintype.card_fin 3)}ᶜ := by
+  refine ContinuousOn.congr
+    ((continuousOn_sphereTopCellMap_symm (Fintype.card_fin 3)).comp
+      continuous_subtypeVal.continuousOn fun y hy ↦ ?_) fun y _ ↦
+    sphereTwoPartialEquiv_symm_apply y
+  rw [sphereTopCellMap_target]
+  exact ⟨y.property, fun h ↦ hy (Subtype.ext (by simpa using mem_singleton_iff.1 h))⟩
 
 /-- The inverse top-cell coordinates are continuous away from the marked factor union. -/
 theorem continuousOn_sphereTwoProductCharacteristicInv :
     ContinuousOn sphereTwoProductCharacteristicInv sphereTwoFactorUnionᶜ := by
-  have h₁ : ContinuousOn (fun y : sphereTwo × sphereTwo ↦
-      (sphereTopCellMap sphereTwoCard).symm y.1.val) sphereTwoFactorUnionᶜ :=
-    (continuousOn_sphereTopCellMap_symm sphereTwoCard).comp
-      ((continuous_subtypeVal.comp continuous_fst).continuousOn) fun y hy ↦ by
-        rw [sphereTopCellMap_target]
-        refine ⟨y.1.property, ?_⟩
-        intro h
-        exact hy (Or.inl (Subtype.ext (by simpa using mem_singleton_iff.1 h)))
-  have h₂ : ContinuousOn (fun y : sphereTwo × sphereTwo ↦
-      (sphereTopCellMap sphereTwoCard).symm y.2.val) sphereTwoFactorUnionᶜ :=
-    (continuousOn_sphereTopCellMap_symm sphereTwoCard).comp
-      ((continuous_subtypeVal.comp continuous_snd).continuousOn) fun y hy ↦ by
-        rw [sphereTopCellMap_target]
-        refine ⟨y.2.property, ?_⟩
-        intro h
-        exact hy (Or.inr (Subtype.ext (by simpa using mem_singleton_iff.1 h)))
-  exact sphereTwoProductCoordSplit.symm.continuous.comp_continuousOn (h₁.prodMk h₂)
+  have hfst : MapsTo Prod.fst (sphereTwoFactorUnionᶜ : Set (Sphere2 × Sphere2))
+      {spherePolePoint (Fintype.card_fin 3)}ᶜ := fun _ hy h ↦ hy (Or.inl h)
+  have hsnd : MapsTo Prod.snd (sphereTwoFactorUnionᶜ : Set (Sphere2 × Sphere2))
+      {spherePolePoint (Fintype.card_fin 3)}ᶜ := fun _ hy h ↦ hy (Or.inr h)
+  refine ((coordSplit).symm.continuous.comp_continuousOn
+    ((continuousOn_sphereTwoPartialEquiv_symm.comp continuous_fst.continuousOn hfst).prodMk
+      (continuousOn_sphereTwoPartialEquiv_symm.comp continuous_snd.continuousOn
+        hsnd))).congr fun y _ ↦ ?_
+  simp [sphereTwoProductCharacteristicInv]
 
 /-- The open top product chart from the four-dimensional sup-norm ball onto the complement of the
 two marked factors. -/
-def sphereTwoProductChart : OpenPartialHomeomorph (Fin 4 → ℝ) (sphereTwo × sphereTwo) where
+def sphereTwoProductChart : OpenPartialHomeomorph (Fin 4 → ℝ) (Sphere2 × Sphere2) where
   toPartialEquiv := sphereTwoProductPartialEquiv
   continuousOn_toFun := continuous_sphereTwoProductCharacteristic.continuousOn
   continuousOn_invFun := continuousOn_sphereTwoProductCharacteristicInv
@@ -339,6 +359,12 @@ theorem sphereTwoProductChart_source :
 theorem sphereTwoProductChart_target :
     sphereTwoProductChart.target = sphereTwoFactorUnionᶜ := by
   simp [sphereTwoProductChart, sphereTwoProductPartialEquiv]
+
+/-- The top product chart acts by the native top product characteristic map. -/
+@[simp]
+theorem coe_sphereTwoProductChart :
+    ⇑sphereTwoProductChart = sphereTwoProductCharacteristic :=
+  coe_sphereTwoProductPartialEquiv
 
 /-- A smaller coordinate ball is open in the actual sphere product. -/
 theorem isOpen_sphereTwoProductOpenBall {ρ : ℝ} (hρ : ρ ≤ 1) :
@@ -406,7 +432,7 @@ theorem isOpenEmbedding_sphereTwoProductCollarCoord (ρ : ℝ) (hρ : 0 < ρ) :
 
 /-- The explicit two-sided collar, expressed through the native top-product chart. -/
 def sphereTwoProductInnerBicollar (ρ : ℝ) (hρ : 0 < ρ) :
-    sphere (0 : Fin 4 → ℝ) ρ × ℝ → sphereTwo × sphereTwo := fun p ↦
+    sphere (0 : Fin 4 → ℝ) ρ × ℝ → Sphere2 × Sphere2 := fun p ↦
   sphereTwoProductCharacteristic (sphereTwoProductCollarCoord ρ hρ p)
 
 /-- The explicit collar is an open embedding. -/
@@ -419,21 +445,13 @@ theorem isOpenEmbedding_sphereTwoProductInnerBicollar (ρ : ℝ) (hρ : 0 < ρ) 
       (sphereTwoProductCollarRadius_mem_Ioo ρ p.2).1.le,
       norm_eq_of_mem_sphere (sphereTwoProductRadiusSphereHomeomorph ρ hρ p.1)]
     simpa using (sphereTwoProductCollarRadius_mem_Ioo ρ p.2).2
-  have hcoord : IsOpenEmbedding (Set.codRestrict (sphereTwoProductCollarCoord ρ hρ)
-      sphereTwoProductChart.source hmem) :=
-    (IsOpenEmbedding.of_comp_iff _
-      sphereTwoProductChart.open_source.isOpenEmbedding_subtypeVal).1 (by
-        convert isOpenEmbedding_sphereTwoProductCollarCoord ρ hρ using 1
-        ext p
-        rfl)
-  have hcomp := sphereTwoProductChart.isOpenEmbedding_sourceRestrict.comp hcoord
-  have heq : sphereTwoProductChart.sourceRestrict ∘
-      Set.codRestrict (sphereTwoProductCollarCoord ρ hρ)
-        sphereTwoProductChart.source hmem = sphereTwoProductInnerBicollar ρ hρ := by
+  have heq : sphereTwoProductInnerBicollar ρ hρ =
+      ⇑sphereTwoProductChart ∘ sphereTwoProductCollarCoord ρ hρ := by
     funext p
-    rw [Function.comp_apply, sphereTwoProductChart.sourceRestrict_apply]
-    rfl
-  rwa [heq] at hcomp
+    simp [sphereTwoProductInnerBicollar]
+  rw [heq]
+  exact sphereTwoProductChart.isOpenEmbedding_comp
+    (isOpenEmbedding_sphereTwoProductCollarCoord ρ hρ) (Set.range_subset_iff.mpr hmem)
 
 /-- The zero slice of the explicit collar is the inner characteristic sphere. -/
 theorem sphereTwoProductInnerBicollar_zero {ρ : ℝ} (hρ : 0 < ρ) (hρ₁ : ρ < 1)
@@ -449,12 +467,12 @@ theorem sphereTwoProductInnerBicollar_zero {ρ : ℝ} (hρ : 0 < ρ) (hρ₁ : �
 
 /-- The common pole of the two marked factor spheres. -/
 @[expose] def sphereTwoFactorBase : sphereTwoFactorUnion :=
-  ⟨(spherePolePoint sphereTwoCard, spherePolePoint sphereTwoCard), Or.inl rfl⟩
+  ⟨(spherePolePoint (Fintype.card_fin 3), spherePolePoint (Fintype.card_fin 3)), Or.inl rfl⟩
 
 /-- The characteristic disk of the factor `S² × {q}`. -/
 @[expose] def sphereTwoFirstFactorDisk : TopCat.disk 2 ⟶ TopCat.of sphereTwoFactorUnion :=
   TopCat.ofHom ⟨fun z ↦
-    ⟨(sphereTwoCharacteristic (diskHomeomorphClosedBall 2 z), spherePolePoint sphereTwoCard),
+    ⟨(sphereTwoCharacteristic (diskHomeomorphClosedBall 2 z), spherePolePoint (Fintype.card_fin 3)),
       Or.inr rfl⟩,
     Continuous.subtype_mk
       ((continuous_sphereTwoCharacteristic.comp
@@ -464,7 +482,7 @@ theorem sphereTwoProductInnerBicollar_zero {ρ : ℝ} (hρ : 0 < ρ) (hρ₁ : �
 /-- The characteristic disk of the factor `{p} × S²`. -/
 @[expose] def sphereTwoSecondFactorDisk : TopCat.disk 2 ⟶ TopCat.of sphereTwoFactorUnion :=
   TopCat.ofHom ⟨fun z ↦
-    ⟨(spherePolePoint sphereTwoCard, sphereTwoCharacteristic (diskHomeomorphClosedBall 2 z)),
+    ⟨(spherePolePoint (Fintype.card_fin 3), sphereTwoCharacteristic (diskHomeomorphClosedBall 2 z)),
       Or.inl rfl⟩,
     Continuous.subtype_mk
       (continuous_const.prodMk
@@ -487,39 +505,51 @@ theorem sphereTwoFactorDisk_succ (i : Fin 1) :
     sphereTwoFactorDisk i.succ = sphereTwoSecondFactorDisk := by
   rfl
 
+/-- A point of the native characteristic disk maps to the pole exactly on its boundary. -/
+theorem sphereTwoCharacteristic_disk_eq_pole_iff (z : TopCat.disk 2) :
+    sphereTwoCharacteristic (diskHomeomorphClosedBall 2 z) =
+        spherePolePoint (Fintype.card_fin 3) ↔
+      z ∈ Set.range (TopCat.diskBoundaryInclusion 2) := by
+  rw [← norm_diskHomeomorphClosedBall_eq_one_iff z]
+  refine ⟨fun hz ↦ le_antisymm
+    (mem_closedBall_zero_iff.1 (diskHomeomorphClosedBall 2 z).property)
+    (le_of_not_gt fun h ↦ ?_), sphereTwoCharacteristic_of_norm_eq_one⟩
+  have hmem := sphereTwoPartialEquiv.map_source
+    (x := (diskHomeomorphClosedBall 2 z : Fin 2 → ℝ)) (by simpa using mem_ball_zero_iff.2 h)
+  rw [sphereTwoPartialEquiv_target, sphereTwoPartialEquiv_apply] at hmem
+  exact hmem hz
+
+/-- A marked factor disk reaches the common pole exactly on its boundary. -/
+theorem sphereTwoFactorDisk_eq_base_iff (i : Fin 2) (z : TopCat.disk 2) :
+    sphereTwoFactorDisk i z = sphereTwoFactorBase ↔
+      z ∈ Set.range (TopCat.diskBoundaryInclusion 2) := by
+  induction i using Fin.cases with
+  | zero =>
+    rw [sphereTwoFactorDisk_zero]
+    constructor
+    · intro h
+      apply (sphereTwoCharacteristic_disk_eq_pole_iff z).1
+      exact congrArg (fun y : sphereTwoFactorUnion ↦ y.val.1) h
+    · intro hz
+      apply Subtype.ext
+      exact Prod.ext ((sphereTwoCharacteristic_disk_eq_pole_iff z).2 hz) rfl
+  | succ i =>
+    rw [sphereTwoFactorDisk_succ]
+    constructor
+    · intro h
+      apply (sphereTwoCharacteristic_disk_eq_pole_iff z).1
+      exact congrArg (fun y : sphereTwoFactorUnion ↦ y.val.2) h
+    · intro hz
+      apply Subtype.ext
+      exact Prod.ext rfl ((sphereTwoCharacteristic_disk_eq_pole_iff z).2 hz)
+
 /-- Both characteristic-disk boundaries map to the common factor pole. -/
 theorem sphereTwoFactorDisk_boundary (i : Fin 2) :
     TopCat.diskBoundaryInclusion 2 ≫ sphereTwoFactorDisk i =
       TopCat.ofHom (ContinuousMap.const _ sphereTwoFactorBase) := by
   ext s : 1
-  have hs : ‖(diskHomeomorphClosedBall 2 (TopCat.diskBoundaryInclusion 2 s) : Fin 2 → ℝ)‖ = 1 :=
-    (norm_diskHomeomorphClosedBall_eq_one_iff
-      (TopCat.diskBoundaryInclusion 2 s)).2 ⟨s, rfl⟩
-  induction i using Fin.cases with
-  | zero =>
-    rw [sphereTwoFactorDisk_zero]
-    rw [ConcreteCategory.comp_apply]
-    have hχ : sphereTwoCharacteristic
-        (diskHomeomorphClosedBall 2 (TopCat.diskBoundaryInclusion 2 s)) =
-        spherePolePoint sphereTwoCard := by
-      apply Subtype.ext
-      rw [coe_spherePolePoint]
-      exact sphereTopCellMap_apply_of_norm_eq_one sphereTwoCard hs
-    change sphereTwoFirstFactorDisk (TopCat.diskBoundaryInclusion 2 s) = sphereTwoFactorBase
-    apply Subtype.ext
-    exact Prod.ext hχ rfl
-  | succ i =>
-    rw [sphereTwoFactorDisk_succ]
-    rw [ConcreteCategory.comp_apply]
-    have hχ : sphereTwoCharacteristic
-        (diskHomeomorphClosedBall 2 (TopCat.diskBoundaryInclusion 2 s)) =
-        spherePolePoint sphereTwoCard := by
-      apply Subtype.ext
-      rw [coe_spherePolePoint]
-      exact sphereTopCellMap_apply_of_norm_eq_one sphereTwoCard hs
-    change sphereTwoSecondFactorDisk (TopCat.diskBoundaryInclusion 2 s) = sphereTwoFactorBase
-    apply Subtype.ext
-    exact Prod.ext rfl hχ
+  rw [ConcreteCategory.comp_apply]
+  exact (sphereTwoFactorDisk_eq_base_iff i _).2 ⟨s, rfl⟩
 
 /-- The native two-sphere wedge maps onto the union of the two marked factor spheres, disk by
 disk and with their boundaries identified at the common pole. -/
@@ -547,40 +577,7 @@ theorem sphereWedgeToSphereTwoFactorUnion_base :
 /-- The native two-sphere characteristic map is injective away from its collapsed boundary. -/
 theorem sphereTwoCharacteristic_injOn :
     Set.InjOn sphereTwoCharacteristic (ball (0 : Fin 2 → ℝ) 1) := by
-  intro x hx y hy hxy
-  apply (sphereTopCellMap sphereTwoCard).injOn
-  · simpa using hx
-  · simpa using hy
-  · exact congrArg Subtype.val hxy
-
-/-- A point of the native characteristic disk maps to the pole exactly on its boundary. -/
-theorem sphereTwoCharacteristic_disk_eq_pole_iff (z : TopCat.disk 2) :
-    sphereTwoCharacteristic (diskHomeomorphClosedBall 2 z) =
-        spherePolePoint sphereTwoCard ↔
-      z ∈ Set.range (TopCat.diskBoundaryInclusion 2) := by
-  constructor
-  · intro hz
-    apply (norm_diskHomeomorphClosedBall_eq_one_iff z).1
-    apply le_antisymm
-    · exact mem_closedBall_zero_iff.1 (diskHomeomorphClosedBall 2 z).property
-    · by_contra h
-      have hball : (diskHomeomorphClosedBall 2 z : Fin 2 → ℝ) ∈ ball 0 1 :=
-        mem_ball_zero_iff.2 (lt_of_not_ge h)
-      have hsource : (diskHomeomorphClosedBall 2 z : Fin 2 → ℝ) ∈
-          (sphereTopCellMap sphereTwoCard).source := by
-        rw [sphereTopCellMap_source]
-        exact hball
-      have htarget := (sphereTopCellMap sphereTwoCard).map_source hsource
-      rw [sphereTopCellMap_target] at htarget
-      exact htarget.2 (by
-        rw [Set.mem_singleton_iff]
-        simpa [sphereTwoCharacteristic] using congrArg Subtype.val hz)
-  · rintro ⟨s, rfl⟩
-    apply Subtype.ext
-    rw [coe_spherePolePoint]
-    exact sphereTopCellMap_apply_of_norm_eq_one sphereTwoCard
-      ((norm_diskHomeomorphClosedBall_eq_one_iff
-        (TopCat.diskBoundaryInclusion 2 s)).2 ⟨s, rfl⟩)
+  simpa using sphereTwoPartialEquiv.injOn
 
 /-- The only fibres of the native characteristic disk with more than one point are on the
 collapsed boundary. -/
@@ -609,20 +606,12 @@ theorem sphereWedge_eq_base_or_cell (x : sphereWedge (Fin 2) 2) :
     x = sphereWedgeBase (Fin 2) 2 ∨
       ∃ i z, x = cellAttachmentCell (sphereWedgeAttachingMap (Fin 2) 2) i z := by
   let φ := sphereWedgeAttachingMap (Fin 2) 2
-  have hx := (TopCat.range_union_range_of_isPushout
-    (IsPushout.of_hasPushout (Limits.Sigma.desc φ)
-      (Limits.Sigma.map fun _ ↦ TopCat.diskBoundaryInclusion 2))).symm ▸ Set.mem_univ x
-  rcases hx with ⟨u, rfl⟩ | ⟨z, rfl⟩
-  · left
-    obtain ⟨⟩ := u
-    exact (sphereWedgeBase_def (Fin 2) 2).symm
-  · right
-    obtain ⟨i, z, hz⟩ := TopCat.exists_sigma_ι_eq _ z
-    refine ⟨i, z, ?_⟩
-    rw [← hz]
-    rw [← ConcreteCategory.comp_apply,
-      ← cellAttachmentAttachCells_cell φ i]
-    rfl
+  by_cases hx : x ∈ Set.range (cellAttachmentIncl φ)
+  · obtain ⟨⟨⟩, rfl⟩ := hx
+    exact Or.inl (sphereWedgeBase_def (Fin 2) 2).symm
+  · obtain ⟨i, z, -, hz⟩ := Set.mem_iUnion.1
+      ((cellAttachmentAttachCells φ).compl_range_eq_iUnion_image_cell.subset hx)
+    exact Or.inr ⟨i, z, by rw [← cellAttachmentAttachCells_cell φ i]; exact hz.symm⟩
 
 /-- Every boundary point of either wedge disk is the common wedge base. -/
 theorem cellAttachmentCell_sphereWedge_of_mem_boundary (i : Fin 2) {z : TopCat.disk 2}
@@ -633,30 +622,6 @@ theorem cellAttachmentCell_sphereWedge_of_mem_boundary (i : Fin 2) {z : TopCat.d
   have h := ConcreteCategory.congr_hom
     (cellAttachment_boundary (sphereWedgeAttachingMap (Fin 2) 2) i) s
   simpa [sphereWedgeBase_def, ConcreteCategory.comp_apply] using h.symm
-
-/-- A marked factor disk reaches the common pole exactly on its boundary. -/
-theorem sphereTwoFactorDisk_eq_base_iff (i : Fin 2) (z : TopCat.disk 2) :
-    sphereTwoFactorDisk i z = sphereTwoFactorBase ↔
-      z ∈ Set.range (TopCat.diskBoundaryInclusion 2) := by
-  induction i using Fin.cases with
-  | zero =>
-    rw [sphereTwoFactorDisk_zero]
-    constructor
-    · intro h
-      apply (sphereTwoCharacteristic_disk_eq_pole_iff z).1
-      exact congrArg (fun y : sphereTwoFactorUnion ↦ y.val.1) h
-    · intro hz
-      apply Subtype.ext
-      exact Prod.ext ((sphereTwoCharacteristic_disk_eq_pole_iff z).2 hz) rfl
-  | succ i =>
-    rw [sphereTwoFactorDisk_succ]
-    constructor
-    · intro h
-      apply (sphereTwoCharacteristic_disk_eq_pole_iff z).1
-      exact congrArg (fun y : sphereTwoFactorUnion ↦ y.val.2) h
-    · intro hz
-      apply Subtype.ext
-      exact Prod.ext rfl ((sphereTwoCharacteristic_disk_eq_pole_iff z).2 hz)
 
 /-- The native wedge comparison covers both marked factor spheres. -/
 theorem surjective_sphereWedgeToSphereTwoFactorUnion :
@@ -898,18 +863,17 @@ theorem isCompact_sphereTwoProductShell (ρ : ℝ) :
     IsCompact (sphereTwoProductShell ρ) := by
   exact (isCompact_closedBall (0 : Fin 4 → ℝ) 1).diff isOpen_ball
 
-/-- The characteristic map from the compact coordinate shell onto the actual punctured product. -/
+/-- The characteristic map from the compact coordinate shell onto the actual punctured
+product. -/
 def sphereTwoProductShellMap (ρ : ℝ) (hρ₁ : ρ < 1) :
-    sphereTwoProductShell ρ → puncturedSphereTwoProduct ρ := fun x ↦
-  ⟨sphereTwoProductCharacteristic x, by
-    rw [← image_shell_sphereTwoProductCharacteristic hρ₁]
-    exact ⟨x, x.property, rfl⟩⟩
-
-/-- The shell map is continuous. -/
-theorem continuous_sphereTwoProductShellMap (ρ : ℝ) (hρ₁ : ρ < 1) :
-    Continuous (sphereTwoProductShellMap ρ hρ₁) :=
-  Continuous.subtype_mk
-    (continuous_sphereTwoProductCharacteristic.comp continuous_subtypeVal) _
+    C(sphereTwoProductShell ρ, puncturedSphereTwoProduct ρ) where
+  toFun x :=
+    ⟨sphereTwoProductCharacteristic x, by
+      rw [← image_shell_sphereTwoProductCharacteristic hρ₁]
+      exact ⟨x, x.property, rfl⟩⟩
+  continuous_toFun :=
+    Continuous.subtype_mk
+      (continuous_sphereTwoProductCharacteristic.comp continuous_subtypeVal) _
 
 /-- The shell map is onto the actual punctured product. -/
 theorem surjective_sphereTwoProductShellMap (ρ : ℝ) (hρ₁ : ρ < 1) :
@@ -928,89 +892,38 @@ theorem isQuotientMap_sphereTwoProductShellMap (ρ : ℝ) (hρ₁ : ρ < 1) :
     isCompact_iff_compactSpace.mp (isCompact_sphereTwoProductShell ρ)
   exact Topology.IsQuotientMap.of_surjective_continuous
     (surjective_sphereTwoProductShellMap ρ hρ₁)
-    (continuous_sphereTwoProductShellMap ρ hρ₁)
-
-/-- Radial expansion of a nonzero top-cell coordinate at time `t`. -/
-def sphereTwoProductRadial (t : I) (x : Fin 4 → ℝ) : Fin 4 → ℝ :=
-  (((1 - (t : ℝ)) + (t : ℝ) / ‖x‖) : ℝ) • x
-
-/-- The norm under radial expansion interpolates linearly from `‖x‖` to `1`. -/
-theorem norm_sphereTwoProductRadial (t : I) {x : Fin 4 → ℝ} (hx : 0 < ‖x‖) :
-    ‖sphereTwoProductRadial t x‖ = (1 - (t : ℝ)) * ‖x‖ + (t : ℝ) := by
-  have hc : 0 ≤ (1 - (t : ℝ)) + (t : ℝ) / ‖x‖ :=
-    add_nonneg (sub_nonneg.2 t.property.2) (div_nonneg t.property.1 hx.le)
-  rw [sphereTwoProductRadial, norm_smul_of_nonneg hc, add_mul, div_mul_cancel₀ _ hx.ne']
-
-/-- At time zero the radial expansion is the identity. -/
-@[simp]
-theorem sphereTwoProductRadial_zero (x : Fin 4 → ℝ) :
-    sphereTwoProductRadial 0 x = x := by simp [sphereTwoProductRadial]
-
-/-- At time one the radial expansion normalizes a nonzero coordinate to norm one. -/
-theorem norm_sphereTwoProductRadial_one {x : Fin 4 → ℝ} (hx : 0 < ‖x‖) :
-    ‖sphereTwoProductRadial 1 x‖ = 1 := by
-  simpa using norm_sphereTwoProductRadial (1 : I) hx
-
-/-- Every outer-boundary point is fixed throughout the radial homotopy. -/
-theorem sphereTwoProductRadial_of_norm_eq_one (t : I) {x : Fin 4 → ℝ} (hx : ‖x‖ = 1) :
-    sphereTwoProductRadial t x = x := by
-  simp [sphereTwoProductRadial, hx]
-
-/-- On the inner boundary the radial endpoint is the explicit normalization `x / ρ`. -/
-theorem sphereTwoProductRadial_one_of_norm_eq {ρ : ℝ}
-    {x : Fin 4 → ℝ} (hx : ‖x‖ = ρ) :
-    sphereTwoProductRadial 1 x = ρ⁻¹ • x := by
-  simp [sphereTwoProductRadial, hx, one_div]
+    (sphereTwoProductShellMap ρ hρ₁).continuous
 
 /-- Radial expansion preserves every positive closed coordinate shell. -/
-theorem sphereTwoProductRadial_mem_shell {ρ : ℝ} (hρ : 0 < ρ) (t : I)
+theorem radialPush_mem_sphereTwoProductShell {ρ : ℝ} (hρ : 0 < ρ) (hρ₁ : ρ ≤ 1) (t : I)
     {x : Fin 4 → ℝ} (hx : x ∈ sphereTwoProductShell ρ) :
-    sphereTwoProductRadial t x ∈ sphereTwoProductShell ρ := by
+    radialPush ρ t x ∈ sphereTwoProductShell ρ := by
   have hxle : ‖x‖ ≤ 1 := mem_closedBall_zero_iff.1 hx.1
   have hxge : ρ ≤ ‖x‖ := le_of_not_gt fun h ↦ hx.2 (mem_ball_zero_iff.2 h)
-  have hxpos : 0 < ‖x‖ := hρ.trans_le hxge
-  have ht₀ : 0 ≤ (t : ℝ) := t.property.1
-  have ht₁ : (t : ℝ) ≤ 1 := t.property.2
-  rw [sphereTwoProductShell]
-  constructor
-  · rw [mem_closedBall_zero_iff, norm_sphereTwoProductRadial t hxpos]
-    nlinarith
-  · intro hball
-    rw [mem_ball_zero_iff, norm_sphereTwoProductRadial t hxpos] at hball
-    nlinarith
+  exact ⟨mem_closedBall_zero_iff.2 (norm_radialPush_le_one t hxle),
+    fun hball ↦ absurd (mem_ball_zero_iff.1 hball)
+      (not_lt.2 (hxge.trans (norm_le_norm_radialPush hρ hρ₁ t hxle)))⟩
 
 /-- Radial expansion as a self-map of the compact coordinate shell. -/
-def sphereTwoProductShellRadial (ρ : ℝ) (hρ : 0 < ρ) (t : I) :
+def sphereTwoProductShellRadial (ρ : ℝ) (hρ : 0 < ρ) (hρ₁ : ρ ≤ 1) (t : I) :
     sphereTwoProductShell ρ → sphereTwoProductShell ρ := fun x ↦
-  ⟨sphereTwoProductRadial t x, sphereTwoProductRadial_mem_shell hρ t x.property⟩
+  ⟨radialPush ρ t x, radialPush_mem_sphereTwoProductShell hρ hρ₁ t x.property⟩
 
 /-- Radial expansion is jointly continuous in time and shell coordinate. -/
-theorem continuous_sphereTwoProductShellRadial {ρ : ℝ} (hρ : 0 < ρ) :
+theorem continuous_sphereTwoProductShellRadial {ρ : ℝ} (hρ : 0 < ρ) (hρ₁ : ρ ≤ 1) :
     Continuous (fun p : I × sphereTwoProductShell ρ ↦
-      sphereTwoProductShellRadial ρ hρ p.1 p.2) := by
-  apply Continuous.subtype_mk
-  have ht : Continuous (fun p : I × sphereTwoProductShell ρ ↦ (p.1 : ℝ)) :=
-    continuous_subtypeVal.comp continuous_fst
-  have hx : Continuous (fun p : I × sphereTwoProductShell ρ ↦ (p.2 : Fin 4 → ℝ)) :=
-    continuous_subtypeVal.comp continuous_snd
-  have hnorm : Continuous (fun p : I × sphereTwoProductShell ρ ↦ ‖(p.2 : Fin 4 → ℝ)‖) :=
-    continuous_norm.comp hx
-  change Continuous (fun p : I × sphereTwoProductShell ρ ↦
-    (((1 - (p.1 : ℝ)) + (p.1 : ℝ) / ‖(p.2 : Fin 4 → ℝ)‖) : ℝ) •
-      (p.2 : Fin 4 → ℝ))
-  exact ((continuous_const.sub ht).add (ht.div hnorm fun p ↦ by
-      have hpge : ρ ≤ ‖(p.2 : Fin 4 → ℝ)‖ := le_of_not_gt fun hp ↦
-        p.2.property.2 (mem_ball_zero_iff.2 hp)
-      exact (hρ.trans_le hpge).ne')).smul hx
+      sphereTwoProductShellRadial ρ hρ hρ₁ p.1 p.2) :=
+  Continuous.subtype_mk ((continuous_radialPush hρ.le).comp
+    (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))) _
 
 /-- Radial expansion respects precisely the boundary identifications made by the characteristic
 map on a positive shell. -/
-theorem sphereTwoProductCharacteristic_radial_eq_of_eq {ρ : ℝ} (t : I)
-    {x y : Fin 4 → ℝ} (hx : x ∈ sphereTwoProductShell ρ)
+theorem sphereTwoProductCharacteristic_radialPush_eq_of_eq {ρ : ℝ} (hρ : 0 < ρ) (hρ₁ : ρ ≤ 1)
+    (t : I) {x y : Fin 4 → ℝ} (hx : x ∈ sphereTwoProductShell ρ)
     (hy : y ∈ sphereTwoProductShell ρ)
     (hxy : sphereTwoProductCharacteristic x = sphereTwoProductCharacteristic y) :
-    sphereTwoProductCharacteristic (sphereTwoProductRadial t x) =
-      sphereTwoProductCharacteristic (sphereTwoProductRadial t y) := by
+    sphereTwoProductCharacteristic (radialPush ρ t x) =
+      sphereTwoProductCharacteristic (radialPush ρ t y) := by
   have hxle : ‖x‖ ≤ 1 := mem_closedBall_zero_iff.1 hx.1
   have hyle : ‖y‖ ≤ 1 := mem_closedBall_zero_iff.1 hy.1
   by_cases hxeq : ‖x‖ = 1
@@ -1023,14 +936,14 @@ theorem sphereTwoProductCharacteristic_radial_eq_of_eq {ρ : ℝ} (t : I)
       exact sphereTwoProductCharacteristic_not_mem_factorUnion_of_mem_ball hyball
         hfacy
     calc
-      sphereTwoProductCharacteristic (sphereTwoProductRadial t x) =
+      sphereTwoProductCharacteristic (radialPush ρ t x) =
           sphereTwoProductCharacteristic x :=
         congrArg sphereTwoProductCharacteristic
-          (sphereTwoProductRadial_of_norm_eq_one t hxeq)
+          (radialPush_of_norm_eq_one hρ hρ₁ t hxeq)
       _ = sphereTwoProductCharacteristic y := hxy
-      _ = sphereTwoProductCharacteristic (sphereTwoProductRadial t y) :=
+      _ = sphereTwoProductCharacteristic (radialPush ρ t y) :=
         congrArg sphereTwoProductCharacteristic
-          (sphereTwoProductRadial_of_norm_eq_one t hyeq).symm
+          (radialPush_of_norm_eq_one hρ hρ₁ t hyeq).symm
   · have hxball : x ∈ ball (0 : Fin 4 → ℝ) 1 :=
       mem_ball_zero_iff.2 (lt_of_le_of_ne hxle hxeq)
     have hyne : ‖y‖ ≠ 1 := by
@@ -1047,25 +960,13 @@ theorem sphereTwoProductCharacteristic_radial_eq_of_eq {ρ : ℝ} (t : I)
 
 /-- Product of time with the compact shell presentation of the punctured product. -/
 def sphereTwoProductTimeShellMap (ρ : ℝ) (hρ₁ : ρ < 1) :
-    I × sphereTwoProductShell ρ → I × puncturedSphereTwoProduct ρ := fun p ↦
-  (p.1, sphereTwoProductShellMap ρ hρ₁ p.2)
-
-/-- The time-product shell presentation is continuous. -/
-theorem continuous_sphereTwoProductTimeShellMap (ρ : ℝ) (hρ₁ : ρ < 1) :
-    Continuous (sphereTwoProductTimeShellMap ρ hρ₁) :=
-  continuous_fst.prodMk ((continuous_sphereTwoProductShellMap ρ hρ₁).comp continuous_snd)
-
-/-- The time-product shell presentation as a bundled continuous map. -/
-def sphereTwoProductTimeShellMapCont (ρ : ℝ) (hρ₁ : ρ < 1) :
     C(I × sphereTwoProductShell ρ, I × puncturedSphereTwoProduct ρ) :=
-  ⟨sphereTwoProductTimeShellMap ρ hρ₁, continuous_sphereTwoProductTimeShellMap ρ hρ₁⟩
+  (ContinuousMap.id I).prodMap (sphereTwoProductShellMap ρ hρ₁)
 
 /-- The time-product shell presentation is onto. -/
 theorem surjective_sphereTwoProductTimeShellMap (ρ : ℝ) (hρ₁ : ρ < 1) :
-    Function.Surjective (sphereTwoProductTimeShellMap ρ hρ₁) := by
-  rintro ⟨t, y⟩
-  obtain ⟨x, rfl⟩ := surjective_sphereTwoProductShellMap ρ hρ₁ y
-  exact ⟨(t, x), rfl⟩
+    Function.Surjective (sphereTwoProductTimeShellMap ρ hρ₁) :=
+  Function.surjective_id.prodMap (surjective_sphereTwoProductShellMap ρ hρ₁)
 
 /-- The time-product presentation is again a compact-to-Hausdorff quotient map. -/
 theorem isQuotientMap_sphereTwoProductTimeShellMap (ρ : ℝ) (hρ₁ : ρ < 1) :
@@ -1074,20 +975,15 @@ theorem isQuotientMap_sphereTwoProductTimeShellMap (ρ : ℝ) (hρ₁ : ρ < 1) 
     isCompact_iff_compactSpace.mp (isCompact_sphereTwoProductShell ρ)
   exact Topology.IsQuotientMap.of_surjective_continuous
     (surjective_sphereTwoProductTimeShellMap ρ hρ₁)
-    (continuous_sphereTwoProductTimeShellMap ρ hρ₁)
-
-/-- Bundled form of the time-product quotient presentation. -/
-theorem isQuotientMap_sphereTwoProductTimeShellMapCont (ρ : ℝ) (hρ₁ : ρ < 1) :
-    Topology.IsQuotientMap (sphereTwoProductTimeShellMapCont ρ hρ₁) :=
-  isQuotientMap_sphereTwoProductTimeShellMap ρ hρ₁
+    (sphereTwoProductTimeShellMap ρ hρ₁).continuous
 
 /-- The radial shell homotopy before descending through the characteristic quotient. -/
 def sphereTwoProductRadialAux (ρ : ℝ) (hρ : 0 < ρ) (hρ₁ : ρ < 1) :
     C(I × sphereTwoProductShell ρ, puncturedSphereTwoProduct ρ) where
   toFun p := sphereTwoProductShellMap ρ hρ₁
-    (sphereTwoProductShellRadial ρ hρ p.1 p.2)
-  continuous_toFun := (continuous_sphereTwoProductShellMap ρ hρ₁).comp
-    (continuous_sphereTwoProductShellRadial hρ)
+    (sphereTwoProductShellRadial ρ hρ hρ₁.le p.1 p.2)
+  continuous_toFun := (sphereTwoProductShellMap ρ hρ₁).continuous.comp
+    (continuous_sphereTwoProductShellRadial hρ hρ₁.le)
 
 /-- The radial shell homotopy is constant on fibres of the time-product quotient. -/
 theorem sphereTwoProductRadialAux_factorsThrough {ρ : ℝ} (hρ : 0 < ρ) (hρ₁ : ρ < 1) :
@@ -1099,21 +995,14 @@ theorem sphereTwoProductRadialAux_factorsThrough {ρ : ℝ} (hρ : 0 < ρ) (hρ�
     exact congrArg (fun p ↦ p.2.val) h
   subst u
   apply Subtype.ext
-  exact sphereTwoProductCharacteristic_radial_eq_of_eq t x.property y.property hxy
-
-/-- Bundled version of the fibre compatibility used for quotient descent. -/
-theorem sphereTwoProductRadialAux_factorsThrough_cont {ρ : ℝ} (hρ : 0 < ρ)
-    (hρ₁ : ρ < 1) :
-    Function.FactorsThrough (sphereTwoProductRadialAux ρ hρ hρ₁)
-      (sphereTwoProductTimeShellMapCont ρ hρ₁) :=
-  sphereTwoProductRadialAux_factorsThrough hρ hρ₁
+  exact sphereTwoProductCharacteristic_radialPush_eq_of_eq hρ hρ₁.le t x.property y.property hxy
 
 /-- The descended radial homotopy of the actual punctured sphere product. -/
 noncomputable def sphereTwoProductRadialHomotopy (ρ : ℝ) (hρ : 0 < ρ) (hρ₁ : ρ < 1) :
     C(I × puncturedSphereTwoProduct ρ, puncturedSphereTwoProduct ρ) :=
-  (isQuotientMap_sphereTwoProductTimeShellMapCont ρ hρ₁).lift
+  (isQuotientMap_sphereTwoProductTimeShellMap ρ hρ₁).lift
     (sphereTwoProductRadialAux ρ hρ hρ₁)
-    (sphereTwoProductRadialAux_factorsThrough_cont hρ hρ₁)
+    (sphereTwoProductRadialAux_factorsThrough hρ hρ₁)
 
 /-- Evaluation of the descended homotopy on a shell representative. -/
 @[simp]
@@ -1122,11 +1011,11 @@ theorem sphereTwoProductRadialHomotopy_apply_shell (ρ : ℝ) (hρ : 0 < ρ) (h�
     sphereTwoProductRadialHomotopy ρ hρ hρ₁
         (t, sphereTwoProductShellMap ρ hρ₁ x) =
       sphereTwoProductShellMap ρ hρ₁
-        (sphereTwoProductShellRadial ρ hρ t x) := by
+        (sphereTwoProductShellRadial ρ hρ hρ₁.le t x) := by
   exact DFunLike.congr_fun
-    ((isQuotientMap_sphereTwoProductTimeShellMapCont ρ hρ₁).lift_comp
+    ((isQuotientMap_sphereTwoProductTimeShellMap ρ hρ₁).lift_comp
       (sphereTwoProductRadialAux ρ hρ hρ₁)
-      (sphereTwoProductRadialAux_factorsThrough_cont hρ hρ₁)) (t, x)
+      (sphereTwoProductRadialAux_factorsThrough hρ hρ₁)) (t, x)
 
 /-- At time zero the descended homotopy is the identity. -/
 @[simp]
@@ -1154,7 +1043,7 @@ theorem sphereTwoProductRadialHomotopy_of_mem_factorUnion (ρ : ℝ) (hρ : 0 < 
   rw [sphereTwoProductRadialHomotopy_apply_shell]
   apply Subtype.ext
   simp [sphereTwoProductShellMap, sphereTwoProductShellRadial,
-    sphereTwoProductRadial_of_norm_eq_one t hxeq]
+    radialPush_of_norm_eq_one hρ hρ₁.le t hxeq]
 
 /-- At time one every punctured point lands in the union of the two marked factors. -/
 theorem sphereTwoProductRadialHomotopy_one_mem_factorUnion (ρ : ℝ) (hρ : 0 < ρ)
@@ -1164,8 +1053,8 @@ theorem sphereTwoProductRadialHomotopy_one_mem_factorUnion (ρ : ℝ) (hρ : 0 <
   obtain ⟨x, rfl⟩ := surjective_sphereTwoProductShellMap ρ hρ₁ y
   rw [sphereTwoProductRadialHomotopy_apply_shell]
   exact sphereTwoProductCharacteristic_mem_factorUnion_of_norm_eq_one
-    (norm_sphereTwoProductRadial_one (hρ.trans_le (le_of_not_gt fun hx ↦
-      x.property.2 (mem_ball_zero_iff.2 hx))))
+    (norm_radialPush_one hρ (le_of_not_gt fun hx ↦
+      x.property.2 (mem_ball_zero_iff.2 hx)))
 
 /-- On the inner boundary the endpoint is the explicit normalization `χ(x) ↦ χ(x / ρ)`. -/
 theorem sphereTwoProductRadialHomotopy_one_innerBoundary {ρ : ℝ} (hρ : 0 < ρ)
@@ -1183,7 +1072,8 @@ theorem sphereTwoProductRadialHomotopy_one_innerBoundary {ρ : ℝ} (hρ : 0 < �
   change (sphereTwoProductRadialHomotopy ρ hρ hρ₁
     (1, sphereTwoProductShellMap ρ hρ₁ xs)).val = _
   rw [sphereTwoProductRadialHomotopy_apply_shell]
-  change sphereTwoProductCharacteristic (sphereTwoProductRadial 1 x) = _
-  rw [sphereTwoProductRadial_one_of_norm_eq (mem_sphere_zero_iff_norm.1 hx)]
+  change sphereTwoProductCharacteristic (radialPush ρ 1 x) = _
+  rw [radialPush_one_of_le_norm hρ (mem_sphere_zero_iff_norm.1 hx).ge,
+    mem_sphere_zero_iff_norm.1 hx]
 
 end TauCeti
