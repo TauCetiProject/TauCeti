@@ -109,7 +109,10 @@ theorem isIso_shift_map_postnikovTower_obj_map_of_cohomologyBound
     IsIso ((F.shift (m - 1)).map f) ∧ IsIso ((F.shift m).map f) := by
   intro F f
   rw [truncationCohomologyBound_le_iff] at hn
-  let q := -((n + 1 : ℕ) : ℤ)
+  let q := -((Order.succ n : ℕ) : ℤ)
+  have hq : q = -((n + 1 : ℕ) : ℤ) := by
+    dsimp only [q]
+    rw [Nat.succ_eq_succ, Nat.succ_eq_add_one]
   let H := (homologyFunctor _ q).obj E
   have hz (k : ℤ) (hk : m - 1 ≤ k) (ht : b k < (n : ℤ) + 1 + k) :
       IsZero ((F.shift k).obj ((singleFunctor _ q).obj H)) := by
@@ -117,18 +120,20 @@ theorem isIso_shift_map_postnikovTower_obj_map_of_cohomologyBound
     have hp : (n : ℤ) + 1 + k = p := by omega
     -- The total degree in the bound is k since p + q = k.
     have hv := hvan p q (by
-      have htotal : (p : ℤ) + q = k := by omega
+      have htotal : (p : ℤ) + q = k := by rw [hq]; omega
       rw [htotal, ← hp]
       exact ht)
-    let e := ((singleFunctors _).shiftIso ((n : ℤ) + 1) q 0 (by omega)).symm.app H
+    let e := ((singleFunctors _).shiftIso ((n : ℤ) + 1) q 0 (by rw [hq]; omega)).symm.app H
     refine IsZero.of_iso ?_ ((F.shift k).mapIso e ≪≫ (F.shiftIso _ _ _ hp).app _)
     rw [AddCommGrpCat.isZero_iff_subsingleton] at hv ⊢
+    -- The tautological shift evaluates coyoneda at H[0][p]. Forgetting the
+    -- module structure leaves the shifted Hom type used by Ext.homEquiv.
     exact (Abelian.Ext.homEquiv (X := Z) (Y := H) (n := p)).subsingleton_congr.mp hv
   have step (k : ℤ) (h₀ : m - 1 ≤ k) (h₁ : b k < (n : ℤ) + 1 + k)
       (h₂ : b (k + 1) < (n : ℤ) + 1 + (k + 1)) : IsIso ((F.shift k).map f) := by
     dsimp only [f]
     rw [t.postnikovTower_obj_map]
-    exact isIso_shift_map_natTransTruncGEOfLE_app_of_isZero E F q (-(n : ℤ)) k (by omega)
+    exact isIso_shift_map_natTransTruncGEOfLE_app_of_isZero E F q (-(n : ℤ)) k (by rw [hq]; omega)
       (hz k h₀ h₁) (hz (k + 1) (by omega) h₂)
   exact ⟨step (m - 1) le_rfl (by omega) (by rw [sub_add_cancel]; omega),
     step m (by omega) (by omega) (by omega)⟩

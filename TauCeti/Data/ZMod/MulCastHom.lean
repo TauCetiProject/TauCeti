@@ -56,6 +56,7 @@ characters.
 * `ZMod.castHom_eq_zero_iff_natCast_dvd`: that kernel consists of the multiples of `k`.
 * `ZMod.natCast_mul_eq_zero_iff`: for `m ≠ 0` that kernel is the annihilator of `m`, so that
   multiplying by `m` and reducing modulo `k` detect the same classes.
+* `ZMod.range_mulCastHom`: for `m ≠ 0` the multiples of `k` are the annihilator of `m`.
 * `ZMod.ker_castHom_sq_eq_bot`: for `m ∣ k` that kernel is a square-zero ideal, so that
   `ZMod n → ZMod k` is a square-zero extension; for `pʳ⁺¹ → pʳ` with `r ≥ 1` this is the step
   in which Hensel-type lifting arguments over `ℤ/pʳ` take place.
@@ -263,6 +264,13 @@ theorem natCast_mul_eq_zero_iff (hm : m ≠ 0) (z : ZMod n) :
   rw [map_intCast, ← Int.cast_natCast, ← Int.cast_mul, intCast_zmod_eq_zero_iff_dvd,
     intCast_zmod_eq_zero_iff_dvd, ← h, Nat.cast_mul,
     mul_dvd_mul_iff_left (Int.natCast_ne_zero.mpr hm)]
+
+/-- **The multiples of `k` are the annihilator of `m`** for `n = m * k` and `m ≠ 0`: a class
+modulo `n` is the multiple by `k` of a class modulo `m` exactly when `m` kills it. -/
+theorem range_mulCastHom (hm : m ≠ 0) :
+    Set.range (mulCastHom k h) = {z : ZMod n | (m : ZMod n) * z = 0} := by
+  ext z
+  exact ((exact_mulCastHom_castHom k h) z).symm.trans (natCast_mul_eq_zero_iff k h hm z).symm
 
 /-- **The kernel of the reduction `ZMod n → ZMod k` squares to zero** for `n = m * k` with
 `m ∣ k`: the product of two multiples of `k` is a multiple of `k * k`, which `n` divides. -/

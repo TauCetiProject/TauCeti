@@ -11,7 +11,8 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeYoneda
 /-!
 # Uniform stabilization of truncation cohomology on a site
 
-Under the vanishing hypothesis of `isIso_shift_map_postnikovTower_obj_map_of_cohomologyBound`,
+Under the vanishing hypothesis of
+`DerivedCategory.isIso_shift_map_postnikovTower_obj_map_of_cohomologyBound`,
 the cohomology of canonical truncations stabilizes uniformly over a family of site objects.
 
 ## References
@@ -38,7 +39,7 @@ cohomology of the sheaf `Hʲ(E)` vanishes in degrees `p > b (p + j)`. Then for e
 transition from stage `n + 1` to stage `n`
 induces isomorphisms on cohomology over `V` in degrees `m - 1` and `m`.
 For a family of objects, apply the theorem at each member with the same bound. -/
-theorem isIso_shift_map_postnikovTower_obj_map_of_cohomologyBound
+theorem isIso_shift_map_postnikovTower_obj_map_of_isZero_sheafH'
     (V : C)
     (E : DerivedCategory (Sheaf J AddCommGrpCat.{v})) (b : ℤ → ℤ) (m : ℤ)
     (hvan : ∀ (p : ℕ) (j : ℤ), b (p + j) < p →
@@ -48,7 +49,7 @@ theorem isIso_shift_map_postnikovTower_obj_map_of_cohomologyBound
       ((freeYonedaSheafFunctor J).obj V)))
     let f := (t.postnikovTower.obj E).map (homOfLE (Order.le_succ n)).op
     IsIso ((F.shift (m - 1)).map f) ∧ IsIso ((F.shift m).map f) := by
-  refine _root_.DerivedCategory.isIso_shift_map_postnikovTower_obj_map_of_cohomologyBound
+  refine DerivedCategory.isIso_shift_map_postnikovTower_obj_map_of_cohomologyBound
     ((freeYonedaSheafFunctor J).obj V) E b m ?_ n hn
   intro p k h
   have hv := hvan p k h

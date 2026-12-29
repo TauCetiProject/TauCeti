@@ -157,6 +157,23 @@ theorem isProbabilityMeasure [IsProbabilityMeasure ν] (hμ : μ.IsBGW ν) :
     IsProbabilityMeasure μ :=
   ⟨hμ.measure_univ_eq.trans measure_univ⟩
 
+/-- Under the branching property, the event that the root has `k` children and the family of the
+subtrees at these children lies in the measurable set `B` has mass `ν {k}` times the mass of `B`
+under the product of `k` copies of `μ`. -/
+theorem measure_preimage_rootDegree_singleton_inter_preimage (hμ : μ.IsBGW ν) {k : ℕ}
+    {B : Set (Fin k → LocallyFiniteTree)} (hB : MeasurableSet B) :
+    μ (rootDegree ⁻¹' {k} ∩
+        (fun (T : LocallyFiniteTree) (i : Fin k) ↦ T.child ((i : ℕ) + 1)) ⁻¹' B) =
+      ν {k} * Measure.pi (fun _ : Fin k ↦ μ) B := by
+  have := hμ.isFiniteMeasure
+  by_cases hν : ν {k} = 0
+  · rw [hν, zero_mul]
+    exact measure_mono_null Set.inter_subset_left
+      ((hμ.measure_preimage_rootDegree_singleton _).trans hν)
+  · rw [← cond_mul_eq_inter (measurable_rootDegree (measurableSet_singleton k)),
+      ← map_apply (by fun_prop) hB, hμ.map_cond_rootDegree hν,
+      hμ.measure_preimage_rootDegree_singleton, mul_comm]
+
 /-- Under the branching property, the event that the root has `k` children and the subtree at
 each child `[i + 1]` lies in the measurable set `S i` has mass `ν {k}` times the product of the
 masses `μ (S i)`. -/
@@ -166,16 +183,7 @@ theorem measure_preimage_rootDegree_singleton_inter_preimage_pi (hμ : μ.IsBGW 
         (fun (T : LocallyFiniteTree) (i : Fin k) ↦ T.child ((i : ℕ) + 1)) ⁻¹' Set.univ.pi S) =
       ν {k} * ∏ i, μ (S i) := by
   have := hμ.isFiniteMeasure
-  have hk : MeasurableSet (rootDegree ⁻¹' {k}) :=
-    measurable_rootDegree (measurableSet_singleton k)
-  have hc : Measurable fun (T : LocallyFiniteTree) (i : Fin k) ↦ T.child ((i : ℕ) + 1) :=
-    by fun_prop
-  by_cases hν : ν {k} = 0
-  · rw [hν, zero_mul]
-    exact measure_mono_null Set.inter_subset_left
-      ((hμ.measure_preimage_rootDegree_singleton _).trans hν)
-  · rw [← cond_mul_eq_inter hk, ← map_apply hc (.univ_pi hS), hμ.map_cond_rootDegree hν, pi_pi,
-      hμ.measure_preimage_rootDegree_singleton, mul_comm]
+  rw [hμ.measure_preimage_rootDegree_singleton_inter_preimage (.univ_pi hS), pi_pi]
 
 /-- **The branching property on rectangles.** A probability measure `μ` has the branching property
 with offspring law `ν` exactly when, for every `k` and all measurable sets `S i`, the root has `k`

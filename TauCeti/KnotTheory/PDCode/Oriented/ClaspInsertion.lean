@@ -421,6 +421,18 @@ theorem insertClaspComponentEquiv_symm_inr
       .inr (Fin.cast (by simp) i) := by
   simp [insertClaspComponentEquiv]
 
+/-- **Clasp insertion commutes with orientation reversal on components.** Inserting a
+clasp and then reversing every component sends each component where reversing first and then
+inserting the same clasp does, the two codes being equal by
+`OrientedPDCode.reverse_insertClasp`. -/
+theorem reverseComponentEquiv_insertClaspComponentEquiv (c : D.Component) :
+    (D.insertClasp p q b hqp hqe).reverseComponentEquiv
+        (D.insertClaspComponentEquiv p q b hqp hqe c) =
+      componentEquivOfEq (D.reverse_insertClasp p q b hqp hqe).symm
+        (D.reverse.insertClaspComponentEquiv p q b hqp (by rwa [reverse_toPDCode])
+          (D.reverseComponentEquiv c)) := by
+  rcases D.component_cases_halfEdge c with ⟨x, rfl⟩ | ⟨i, rfl⟩ <;> simp
+
 end
 
 end OrientedPDCode
