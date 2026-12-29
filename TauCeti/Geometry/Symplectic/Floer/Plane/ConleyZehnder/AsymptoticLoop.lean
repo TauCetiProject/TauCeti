@@ -10,21 +10,12 @@ public import TauCeti.Geometry.Symplectic.ConleyZehnder
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Algebra.Ring.Periodic
-import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.ODE.DysonSeries.Path
 import TauCeti.Analysis.ODE.DysonSeries.Reflection
-import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
-import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing.ChangeEnd
-import TauCeti.Geometry.Symplectic.Complex.ImInner.Propagator
+import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
 import TauCeti.Geometry.Symplectic.Floer.Plane.Index
 import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.EndLift
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.BandChart
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.PathOfLoops
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.Stationary
-import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
-import TauCeti.MeasureTheory.Function.Holder
-import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.BandChart.AsymptoticLoop
 
 /-!
 # The index of a Cauchy–Riemann operator on a PSS plane with a nondegenerate asymptotic loop
@@ -62,11 +53,9 @@ a unitary frame of the pulled-back tangent bundle. For planes in `F` itself the 
 
 For the positive plane, the proof changes the end of the quadratic model plane of `(π / 2) ‖y‖²`,
 whose operator has index `0` and whose asymptotic loop `-π i` has Conley–Zehnder index `-n`. By
-`TauCeti.ConformalBandChart.isFredholm_and_index_eq_add_of_tendsto_end` this adds the index of the
-cylinder operator of a path of loops from `-π i` to `S`, which is `CZ(Ψ) + n`
-(`TauCeti.Floer.index_jetOperator_comp_subtypeL_eq_conleyZehnderIndex_sub`). The end lift of the
-negative plane is that of the positive one run backwards, which replaces `S(t)` by `-S(-t)` and
-changes the sign of the Conley–Zehnder index.
+`TauCeti.ConformalBandChart.isFredholm_and_index_eq_add_conleyZehnderIndex_sub` this adds
+`CZ(Ψ) + n` to the index. The end lift of the negative plane is that of the positive one run
+backwards, which replaces `S(t)` by `-S(-t)` and changes the sign of the Conley–Zehnder index.
 
 ## References
 
@@ -86,7 +75,7 @@ noncomputable section
 
 open Complex Function Set Filter MeasureTheory
 open Real (smoothTransition pi_pos two_pi_pos)
-open TauCeti.Complex (realChart realChart_apply realChart_mk)
+open TauCeti.Complex (realChart realChart_mk)
 open scoped Topology ENNReal InnerProductSpace Real ComplexConjugate
 
 namespace TauCeti.Floer.PSSPlane
@@ -100,121 +89,6 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 local notation "𝐢" => AlmostComplexStructure.ofComplexModule F
 local notation "𝐢L" =>
   LinearMap.toContinuousLinearMap (AlmostComplexStructure.toLinearMap (𝐢))
-
-/-! ### The operator read in the end lift -/
-
-/-- **The operator read in the end lift.** The coefficient field at `φ(ζ)` of `∂s + i ∂t + C`,
-composed with the jet coefficient of the transfer along the end lift `φ`, is the rotation of the end
-lift composed with the coefficient field of `∂s + i (∂t - S)`, for `S = i conj(φ') C`. -/
-private theorem firstOrderJetCoeff_comp_transferCoeff (C : F →L[ℝ] F) (ζ : ℝ × ℝ) :
-    (firstOrderJetCoeff 𝐢L ((√(cylindricalWeight (endLiftBandChart.chart ζ)))⁻¹ • C)).comp
-        (endLiftBandChart.transferCoeff cylindricalWeight (fun _ ↦ 1) ζ) =
-      (endRotation 𝐢 ζ.2).comp (stationaryJetCoeff (fun _ ↦ 𝐢)
-        (fun _ ↦ (I * conj (deriv positive.cylindricalEndLift (ζ.1 + ζ.2 * I))) • C) ζ) := by
-  have hd : conj (deriv positive.cylindricalEndLift (ζ.1 + ζ.2 * I)) =
-      ((fderiv ℝ endLiftBandChart.chart ζ (1, 0)).1 : ℂ) -
-        (fderiv ℝ endLiftBandChart.chart ζ (1, 0)).2 * I := by
-    rw [endLiftBandChart_chart, TauCeti.Complex.fderiv_realChart_apply
-      ((positive.hasDerivAt_cylindricalEndLift _).differentiableAt.hasDerivAt)]
-    apply Complex.ext <;> simp [equivRealProdCLM_symm_apply, equivRealProdCLM_apply]
-  rw [endLiftBandChart.firstOrderJetCoeff_comp_transferCoeff
-    (isWeight_cylindricalWeight.pos _ (mem_univ _)) (fun _ ↦ 𝐢) C, hd]
-  simp only [ConformalBandChart.rotation_def, endLiftBandChart_scale, endLiftBandChart_chart,
-    endLiftScale_inv_smul_fderiv_realChart_positive, stationaryJetCoeff_eq_firstOrderJetCoeff]
-  congr 2
-  ext v
-  simp only [← Complex.coe_smul (E := F), sub_apply, smul_apply, neg_apply,
-    ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap',
-    AlmostComplexStructure.ofComplexModule_apply, smul_smul, ← sub_smul, ← neg_smul]
-  congr 1
-  -- The scalar identity `w = -(i (i w))`, for `w = a - b i` and `(a, b) = ∂s φ`, is `i² = -1`.
-  linear_combination
-    (((fderiv ℝ (realChart positive.cylindricalEndLift) ζ (1, 0)).1 : ℂ) -
-      (fderiv ℝ (realChart positive.cylindricalEndLift) ζ (1, 0)).2 * I) * I_sq
-
-/-! ### The interpolating cylinder -/
-
-/-- The coefficient field, at the angle `t`, of the operator `∂s + i (∂t - S_t)` followed by the
-rotation of the end lift: the limit at the end of the operators of the plane read in the end
-lift. -/
-private abbrev endModel (S : ℝ → F →L[ℝ] F) (t : ℝ) : F × F × F →L[ℝ] F :=
-  (endRotation 𝐢 t).comp (stationaryJetCoeff (fun _ ↦ 𝐢) S (0, t))
-
-omit [FiniteDimensional ℂ F] in
-/-- A loop on the circle is infinitesimally symplectic when its lift to the line is. -/
-private theorem im_inner_apply_add_im_inner_apply_eq_zero {T : C(AddCircle (1 : ℝ), F →L[ℝ] F)}
-    {S : ℝ → F →L[ℝ] F} (hT : ∀ t : ℝ, T t = S t)
-    (hS : ∀ t v w, (⟪S t v, w⟫_ℂ).im + (⟪v, S t w⟫_ℂ).im = 0) (θ : AddCircle (1 : ℝ)) (v w : F) :
-    (⟪T θ v, w⟫_ℂ).im + (⟪v, T θ w⟫_ℂ).im = 0 := by
-  induction θ using QuotientAddGroup.induction_on with | H t => ?_
-  rw [hT]
-  exact hS t v w
-
-/-- **The interpolating cylinder operator.** For two nondegenerate loops `S₀` and `S` of
-infinitesimally symplectic maps, the operator on the cylinder whose coefficient field interpolates
-between the end models of `S₀` and `S` is bounded and Fredholm, of index `CZ(Ψ) - CZ(Ψ₀)`: up to the
-rotation of the end lift, it is the operator of the path of loops `S₀ + β(s) (S - S₀)`. -/
-private theorem memLp_and_isFredholm_and_index_interpolation {S₀ S : ℝ → F →L[ℝ] F}
-    {B₀ B : F →L[ℝ] F} (hS₀c : Continuous S₀) (hSc : Continuous S) (hS₀p : Periodic S₀ 1)
-    (hSp : Periodic S 1)
-    (hS₀ω : ∀ t v w, (⟪S₀ t v, w⟫_ℂ).im + (⟪v, S₀ t w⟫_ℂ).im = 0)
-    (hSω : ∀ t v w, (⟪S t v, w⟫_ℂ).im + (⟪v, S t w⟫_ℂ).im = 0)
-    (hnd₀ : ¬ Module.End.HasEigenvalue ((dysonSeriesLeft S₀ 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1)
-    (hnd : ¬ Module.End.HasEigenvalue ((dysonSeriesLeft S 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1)
-    (Ψ₀ : Path 1 B₀) (Ψ : Path 1 B)
-    (hΨ₀ : ∀ t u v, imInnerSymplecticForm F (Ψ₀ t u) (Ψ₀ t v) = imInnerSymplecticForm F u v)
-    (hΨ : ∀ t u v, imInnerSymplecticForm F (Ψ t u) (Ψ t v) = imInnerSymplecticForm F u v)
-    (hΨ₀f : ∀ t : unitInterval, Ψ₀ t = dysonSeriesLeft S₀ t)
-    (hΨf : ∀ t : unitInterval, Ψ t = dysonSeriesLeft S t) :
-    MemLp (loopInterpolation (endModel S₀) (endModel S)) ∞ stripMeasure ∧
-    ((jetOperator 2 stripMeasure (loopInterpolation (endModel S₀) (endModel S))).comp
-      (CylinderSobolev.H1 F).subtypeL).IsFredholm ∧
-    (((jetOperator 2 stripMeasure (loopInterpolation (endModel S₀) (endModel S))).comp
-      (CylinderSobolev.H1 F).subtypeL).index : ℝ) =
-      (imInnerSymplecticForm F).conleyZehnderIndex Ψ hΨ -
-        (imInnerSymplecticForm F).conleyZehnderIndex Ψ₀ hΨ₀ := by
-  -- The loops descend to the circle, and the interpolating cylinder is a path of loops.
-  let T₀ : C(AddCircle (1 : ℝ), F →L[ℝ] F) :=
-    ⟨hS₀p.lift, (QuotientAddGroup.isQuotientMap_mk _).continuous_iff.2 hS₀c⟩
-  let T₁ : C(AddCircle (1 : ℝ), F →L[ℝ] F) :=
-    ⟨hSp.lift, (QuotientAddGroup.isQuotientMap_mk _).continuous_iff.2 hSc⟩
-  have hT₀ (t : ℝ) : T₀ t = S₀ t := hS₀p.lift_coe t
-  have hT₁ (t : ℝ) : T₁ t = S t := hSp.lift_coe t
-  let 𝒮 := smoothSegmentPath T₀ T₁
-  have h𝒮c : Continuous 𝒮 := continuous_smoothSegmentPath T₀ T₁
-  have hbot : Tendsto 𝒮 atBot (𝓝 T₀) := tendsto_smoothSegmentPath_atBot T₀ T₁
-  have htop : Tendsto 𝒮 atTop (𝓝 T₁) := tendsto_smoothSegmentPath_atTop T₀ T₁
-  -- The coefficient field before the rotation.
-  set N : ℝ × ℝ → F × F × F →L[ℝ] F := fun ζ ↦ stationaryJetCoeff (fun _ ↦ 𝐢)
-    (fun t ↦ S₀ t + smoothTransition ζ.1 • (S t - S₀ t)) ζ
-  have hNv : ∀ᵐ ζ ∂stripMeasure, ∀ v, N ζ v = v.2.1 + I • (v.2.2 - 𝒮 ζ.1 ζ.2 v.1) :=
-    ae_of_all _ fun ζ v ↦ by
-      simp only [N, 𝒮, smoothSegmentPath_def, stationaryJetCoeff_apply,
-        AlmostComplexStructure.ofComplexModule_apply, add_apply, smul_apply, sub_apply, hT₀, hT₁]
-  have heq : loopInterpolation (endModel S₀) (endModel S) =
-      fun ζ ↦ (endRotation 𝐢 ζ.2).comp (N ζ) := by
-    funext ⟨s, t⟩
-    rw [loopInterpolation_apply, smoothSegmentPath_def]
-    unfold endModel
-    rw [← ContinuousLinearMap.comp_sub, ← ContinuousLinearMap.comp_smul,
-      ← ContinuousLinearMap.comp_add]
-    congr 1
-    refine ContinuousLinearMap.ext fun v ↦ ?_
-    simp only [N, add_apply, smul_apply, sub_apply, stationaryJetCoeff_apply,
-      AlmostComplexStructure.ofComplexModule_apply]
-    module
-  have hN : MemLp N ∞ stripMeasure := memLp_jetCoeff_of_tendsto h𝒮c hbot htop hNv
-  have hω₀ := im_inner_apply_add_im_inner_apply_eq_zero hT₀ hS₀ω
-  have hω₁ := im_inner_apply_add_im_inner_apply_eq_zero hT₁ hSω
-  have hF := isFredholm_jetOperator_comp_subtypeL_of_tendsto h𝒮c hbot htop hω₀ hω₁
-    (by simpa only [hT₀] using hnd₀) (by simpa only [hT₁] using hnd) hNv
-  have hind := index_jetOperator_comp_subtypeL_eq_conleyZehnderIndex_sub h𝒮c hbot htop hω₀ hω₁
-    (by simpa only [hT₀] using hnd₀) (by simpa only [hT₁] using hnd) hNv Ψ₀ Ψ hΨ₀ hΨ
-    (by simpa only [hT₀] using hΨ₀f) (by simpa only [hT₁] using hΨf)
-  obtain ⟨hF', hind'⟩ := isFredholm_and_index_jetOperator_endRotation_comp (L := fun _ ↦ 𝐢)
-    (memLp_endRotation _) (memLp_endRotation _) hN hF
-  rw [heq]
-  exact ⟨MemLp.clm_comp ∞ (memLp_endRotation _) hN, hF', by rw [hind', hind]⟩
 
 /-! ### The quadratic model plane -/
 
@@ -245,90 +119,43 @@ private theorem smul_floerLinearizationCoeff_positive_div_two_mul_norm_sq {s : �
   push_cast
   field_simp
 
-/-- **The model operator.** There is an operator `∂s + i ∂t + C₀` on the plane, with essentially
-bounded coefficient field, which is Fredholm of index `0` and whose zeroth-order term is, beyond the
-height `2` of the end, that of a nondegenerate constant loop `S₀` of Conley–Zehnder index `-n`: the
-linearized operator of the positive plane of `(π / 2) ‖y‖²` along the constant map `0`, with
-`S₀ = -π i`. -/
+/-- **The model operator.** The linearized operator of the positive plane of `(π / 2) ‖y‖²` along
+the constant map `0` is an operator `∂s + i ∂t + C₀` on the plane with essentially bounded
+coefficient field, Fredholm of index `0`, whose zeroth-order term is, beyond the height `2` of the
+end, that of the constant loop `-π i`. -/
 private theorem exists_model :
-    ∃ (C₀ : ℝ × ℝ → F →L[ℝ] F) (S₀ : ℝ → F →L[ℝ] F) (Ψ₀ : Path 1 (dysonSeriesLeft S₀ 1))
-      (hΨ₀ : ∀ t u v, imInnerSymplecticForm F (Ψ₀ t u) (Ψ₀ t v) = imInnerSymplecticForm F u v),
-      Continuous S₀ ∧ Periodic S₀ 1 ∧
-      (∀ t v w, (⟪S₀ t v, w⟫_ℂ).im + (⟪v, S₀ t w⟫_ℂ).im = 0) ∧
-      (¬ Module.End.HasEigenvalue ((dysonSeriesLeft S₀ 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1) ∧
-      (∀ t : unitInterval, Ψ₀ t = dysonSeriesLeft S₀ t) ∧
-      (imInnerSymplecticForm F).conleyZehnderIndex Ψ₀ hΨ₀ = -Module.finrank ℂ F ∧
+    ∃ C₀ : ℝ × ℝ → F →L[ℝ] F,
       (∀ s t : ℝ, 2 ≤ s → (I * conj (deriv positive.cylindricalEndLift (s + t * I))) •
-        C₀ (realChart positive.cylindricalEndLift (s, t)) = S₀ t) ∧
-      MemLp (fun z ↦ firstOrderJetCoeff 𝐢L ((√(cylindricalWeight z))⁻¹ • C₀ z)) ∞
-        (volume.restrict univ) ∧
+        C₀ (realChart positive.cylindricalEndLift (s, t)) =
+          (((-2 * (π / 2) : ℝ) : ℂ) * I) • ContinuousLinearMap.id ℝ F) ∧
+      MemLp (fun z ↦ (√(cylindricalWeight z))⁻¹ • C₀ z) ∞ (volume.restrict univ) ∧
       ((jetOperator 2 (volume.restrict univ) fun z ↦
         firstOrderJetCoeff 𝐢L ((√(cylindricalWeight z))⁻¹ • C₀ z)).comp
           (ConformalSobolev.H1 F univ cylindricalWeight).subtypeL).IsFredholm ∧
       ((jetOperator 2 (volume.restrict univ) fun z ↦
         firstOrderJetCoeff 𝐢L ((√(cylindricalWeight z))⁻¹ • C₀ z)).comp
           (ConformalSobolev.H1 F univ cylindricalWeight).subtypeL).index = 0 := by
-  set ω := imInnerSymplecticForm F
   have hπ2 : π < 2 * π := by linarith [pi_pos]
-  have hH : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ π / 2 * ‖y‖ ^ 2) :=
-    contDiff_uncurry_mul_norm_sq ℂ (π / 2)
-  have hx (t : ℝ) := hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (G := F) (π / 2) t
-  have hres : ∀ k : ℤ, π ≠ 2 * π * k := ne_mul_intCast_of_mem_Ioo two_pi_pos (m := 0)
-    ⟨by simpa using pi_pos, by simpa using hπ2⟩
-  have hF := isFredholm_floerConformalSobolevOperator_positive_div_two_mul_norm_sq (F := F) hres
+  have hF := isFredholm_floerConformalSobolevOperator_positive_div_two_mul_norm_sq (F := F)
+    (ne_mul_intCast_of_mem_Ioo two_pi_pos (m := 0) ⟨by simpa using pi_pos, by simpa using hπ2⟩)
   have hind := index_floerConformalSobolevOperator_positive_div_two_mul_norm_sq (F := F) pi_pos hπ2
-  have hM := memLp_floerConformalJetCoeff_positive_div_two_mul_norm_sq (F := F) π
-  have hM₀ := funext <| ω.floerConformalJetCoeff_def cylindricalWeight (fun _ _ ↦ 𝐢L)
-    (fun z x ↦ positive.perturbation (fun _ y ↦ π / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-    (fun z x ↦ positive.perturbation (fun _ y ↦ π / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
-    (fun _ ↦ 0)
-  rw [floerConformalSobolevOperator_def, hM₀] at hF hind
-  rw [hM₀] at hM
-  have hS₀ : fderiv ℝ (ω.hamiltonianVectorField fun y ↦ π / 2 * ‖y‖ ^ 2) 0 =
-      (((-π : ℝ) : ℂ) * I) • ContinuousLinearMap.id ℝ F := by
-    rw [fderiv_hamiltonianVectorField_mul_norm_sq, show -2 * (π / 2) = -π by ring]
-  refine ⟨_, fun _ ↦ fderiv ℝ (ω.hamiltonianVectorField fun y ↦ π / 2 * ‖y‖ ^ 2) 0,
-    ω.linearizedFlowPath hH (x := fun _ ↦ 0) continuous_const,
-    ω.apply_linearizedFlowPath_apply hH continuous_const, continuous_const, fun _ ↦ rfl,
-    fun t v w ↦ ?_, ?_, fun t ↦ ω.linearizedFlowPath_apply hH continuous_const t, ?_,
-    fun s t hs ↦ ?_, hM, hF, hind⟩
-  · rw [hS₀]
-    simp [inner_smul_left, inner_smul_right]
-  · have h := ω.eigenspace_linearizedFlowPath_one_eq_bot hH
-      (lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (π / 2)) hx
-      (isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero _ hres)
-    rw [Module.End.hasEigenvalue_iff, not_not]
-    simpa only [Path.target] using h
-  · rw [← orbitConleyZehnderIndex_def, orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo (k := 0)
-      ⟨by simpa using pi_pos, by simpa using (by linarith [pi_pos] : π / 2 < π)⟩]
-    simp
-  · rw [hS₀]
-    exact smul_floerLinearizationCoeff_positive_div_two_mul_norm_sq hs t
+  rw [floerConformalSobolevOperator_def, funext (floerConformalJetCoeff_def _ _ _ _ _ _)]
+    at hF hind
+  have hC₀ (s t : ℝ) (hs : 2 ≤ s) :=
+    smul_floerLinearizationCoeff_positive_div_two_mul_norm_sq (F := F) hs t
+  have hK (v : ℂ) := positive.contDiff_uncurry_perturbation (n := 2) (fun _ ↦ rfl)
+    (contDiff_uncurry_mul_norm_sq (G := F) ℂ (π / 2)) v
+  refine ⟨_, fun s t hs ↦ ?_, ?_, hF, hind⟩
+  · rw [hC₀ s t hs, show -2 * (π / 2) = -π by ring]
+  · refine positive.memLp_inv_sqrt_cylindricalWeight_smul_of_tendstoUniformlyOn
+      (continuous_iff_continuousAt.2 fun z ↦ continuousAt_floerLinearizationCoeff _
+        contDiffAt_const (hK 1).contDiffAt (hK I).contDiffAt contDiffAt_const)
+      (S := fun _ ↦ (((-π : ℝ) : ℂ) * I) • ContinuousLinearMap.id ℝ F)
+      (TendstoUniformlyOn.const_left.congr ?_)
+    filter_upwards [eventually_ge_atTop 2] with s hs t _
+    simpa only [endSign_positive, one_mul, const_apply] using (hC₀ s t hs).symm
 
 /-! ### The index formula -/
-
-/-- **The end of the operator.** If `i conj(φ') C(φ)` converges to the loop `S` at the end, then the
-coefficient field of `∂s + i ∂t + C`, read along the end lift `φ` through the jet coefficient of the
-transfer, converges to the end model of `S`. -/
-private theorem tendstoUniformlyOn_comp_transferCoeff {C : ℝ × ℝ → F →L[ℝ] F} {S : ℝ → F →L[ℝ] F}
-    (hend : TendstoUniformlyOn (fun s t : ℝ ↦
-      (I * conj (deriv positive.cylindricalEndLift (s + t * I))) •
-        C (realChart positive.cylindricalEndLift (s, t))) S atTop (Icc 0 1)) :
-    TendstoUniformlyOn (fun s t ↦ (firstOrderJetCoeff 𝐢L
-        ((√(cylindricalWeight (endLiftBandChart.chart (s, t))))⁻¹ •
-          C (endLiftBandChart.chart (s, t)))).comp
-      (endLiftBandChart.transferCoeff cylindricalWeight (fun _ ↦ 1) (s, t))) (endModel S)
-      atTop (Icc 0 1) := by
-  refine TendstoUniformlyOn.of_norm_sub_le_mul_norm_sub (β := F × F × F →L[ℝ] F)
-    (γ := F →L[ℝ] F) (K := 1 + ‖(𝐢L : F →L[ℝ] F)‖) hend (.of_forall fun s t _ ↦ ?_)
-  rw [firstOrderJetCoeff_comp_transferCoeff, endModel,
-    stationaryJetCoeff_eq_of_snd_eq (z := (0, t)) (z' := (s, t)) rfl,
-    ← ContinuousLinearMap.comp_sub, endLiftBandChart_chart]
-  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-  gcongr
-  · rw [endRotation_def]
-    exact AlmostComplexStructure.norm_rotation_le _ (Real.cos_sq_add_sin_sq _)
-  · exact norm_stationaryJetCoeff_sub_le _ _ _
 
 variable {C : ℝ × ℝ → F →L[ℝ] F} {S : ℝ → F →L[ℝ] F} {B : F →L[ℝ] F}
 
@@ -352,33 +179,39 @@ private theorem isFredholm_and_index_eq_finrank_add_positive
       firstOrderJetCoeff 𝐢L ((√(cylindricalWeight z))⁻¹ • C z)).comp
         (ConformalSobolev.H1 F univ cylindricalWeight).subtypeL).index : ℝ) =
       Module.finrank ℂ F + (imInnerSymplecticForm F).conleyZehnderIndex Ψ hΨ := by
-  obtain ⟨C₀, S₀, Ψ₀, hΨ₀, hS₀c, hS₀p, hS₀ω, hnd₀, hΨ₀f, hCZ₀, hC₀, hM₀, hF₀, hind₀⟩ :=
-    exists_model (F := F)
-  obtain ⟨hN, hFN, hindN⟩ := memLp_and_isFredholm_and_index_interpolation hS₀c hSc hS₀p hSp hS₀ω
-    hSω hnd₀ hnd Ψ₀ Ψ hΨ₀ hΨ hΨ₀f hΨf
-  have hend₀ : TendstoUniformlyOn (fun s t : ℝ ↦
-      (I * conj (deriv positive.cylindricalEndLift (s + t * I))) •
-        C₀ (realChart positive.cylindricalEndLift (s, t))) S₀ atTop (Icc 0 1) := by
-    refine TendstoUniformlyOn.const_left.congr ?_
-    filter_upwards [eventually_ge_atTop 2] with s hs t _ using (hC₀ s t hs).symm
+  obtain ⟨C₀, hC₀, hM₀, hF₀, hind₀⟩ := exists_model (F := F)
+  have hπ : ∀ k : ℤ, 2 * (π / 2) ≠ 2 * π * k := by
+    rw [mul_div_cancel₀ _ two_ne_zero]
+    exact ne_mul_intCast_of_mem_Ioo two_pi_pos (m := 0)
+      ⟨by simpa using pi_pos, by simpa using (by linarith [pi_pos] : π < 2 * π)⟩
+  have hCZ₀ := conleyZehnderIndex_propagatorPath_const_mul_I (G := F) (a := π / 2) (k := 0)
+    ⟨by simpa using pi_pos, by simpa using (by linarith [pi_pos] : π / 2 < π)⟩
   obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := F)
-  have hM := memLp_top_firstOrderJetCoeff
-    (memLp_top_const (μ := volume.restrict (univ : Set (ℝ × ℝ))) (𝐢L : F →L[ℝ] F)) hC
-  obtain ⟨hF, hind⟩ := endLiftBandChart.isFredholm_and_index_eq_add_of_tendsto_end
+  simp only [← equivRealProdCLM_symm_fderiv_endLiftBandChart_chart, ← endLiftBandChart_chart]
+    at hC₀ hend
+  obtain ⟨hF, hind⟩ := endLiftBandChart.isFredholm_and_index_eq_add_conleyZehnderIndex_sub
     isWeight_cylindricalWeight continuous_cylindricalWeight.measurable
     contDiff_endLiftBandChart_chart
     (fun K _ hK ↦ exists_forall_le_fst_endLiftBandChart_chart_notMem K hK)
     coe_farEndTransfer (memLp_transferCoeff_endCutoff 1) (hτ 1)
     (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
     (fun _ hζ ↦ one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight (by linarith))
-    hM₀ hM (ae_of_all _ fun z b c ↦ by simp [firstOrderJetCoeff_apply])
+    (θ := fun t ↦ (Real.cos (2 * π * t), Real.sin (2 * π * t)))
+    inv_scale_smul_fderiv_endLiftBandChart_chart hM₀ hC
     (fun ε hε T ↦ ⟨_, isCompact_setOf_norm_equivRealProdCLM_symm_le (Real.exp (2 * π * T)),
       subset_univ _, ae_of_all _ fun z hz hzT ↦ absurd hzT (by
         simpa [endBandCoord_apply] using (lt_fst_endLiftCoord_of_exp_lt_norm (not_le.1 hz)).le)⟩)
-    (tendstoUniformlyOn_comp_transferCoeff hend₀) (tendstoUniformlyOn_comp_transferCoeff hend)
-    hN hF₀ hFN
+    continuous_const hSc (fun _ ↦ rfl) hSp (fun _ ↦ im_inner_mul_I_smul_id_add_eq_zero _) hSω
+    (not_hasEigenvalue_dysonSeriesLeft_const_mul_I hπ) hnd
+    (TendstoUniformlyOn.const_left.congr (by
+      filter_upwards [eventually_ge_atTop 2] with s hs t _ using (hC₀ s t hs).symm)) hend
+    (propagatorPath continuous_const) Ψ
+    (imInnerSymplecticForm_propagatorPath_apply continuous_const
+      fun _ ↦ im_inner_mul_I_smul_id_add_eq_zero _) hΨ (propagatorPath_apply _) hΨf hF₀
   refine ⟨hF, ?_⟩
-  rw [hind, hind₀, zero_add, hindN, hCZ₀, sub_neg_eq_add, add_comm]
+  rw [hind, hind₀, hCZ₀]
+  push_cast
+  ring
 
 omit [FiniteDimensional ℂ F] in
 /-- **Reversing the end of the negative plane.** If `i conj(φ₋') C(φ₋)` converges to the

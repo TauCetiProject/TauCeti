@@ -202,7 +202,7 @@ noncomputable def torsorBaseChangeEquiv : L ⊗[k] c.torsorAlgebra ≃ₐ[L] L �
   c.torsorTwistedAction.baseChangeEquiv
 
 /-- The trivialization is the descent equivalence of the twisted action. -/
-theorem torsorBaseChangeEquiv_eq :
+theorem torsorBaseChangeEquiv_def :
     c.torsorBaseChangeEquiv = c.torsorTwistedAction.baseChangeEquiv := (rfl)
 
 /-- The trivialization sends `a ⊗ b` to `a • b`. -/

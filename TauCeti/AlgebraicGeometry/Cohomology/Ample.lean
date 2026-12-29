@@ -18,7 +18,6 @@ import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
 import TauCeti.AlgebraicGeometry.Modules.FiniteType
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
-import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Cohomology
 
 /-!
@@ -37,9 +36,9 @@ closed point `x` with ideal sheaf `𝔪ₓ` and every line bundle `P`, some posi
 `H¹(X, P ⊗ L^{⊗n} ⊗ 𝔪ₓ) = 0`
 (`LineBundleClass.isAmple_mk_of_subsingleton_cohomology_one_closedPoint`). The vanishing lets a
 section of `P ⊗ L^{⊗n}` not vanishing at `x` be lifted from the point
-(`InvertibleSheaf.exists_mem_nonvanishingLocus_of_subsingleton_cohomology_one`); with `P` the
-inverse of a power of the ample class, its product with a section cutting out an affine
-neighbourhood of `x` cuts out an affine neighbourhood of `x` for a power of `L`.
+(`InvertibleSheaf.exists_mem_nonvanishingLocus_of_subsingleton_cohomology_one_closedPoint`);
+with `P` the inverse of a power of the ample class, its product with a section cutting out an
+affine neighbourhood of `x` cuts out an affine neighbourhood of `x` for a power of `L`.
 
 If instead `H¹(X, L^{⊗n} ⊗ I) = 0` for some positive `n` depending on the quasi-coherent ideal sheaf
 `I`, for every `I`, then `L` is ample on any quasi-compact `X`, with no ample class given in advance
@@ -145,16 +144,9 @@ theorem isAmple_mk_of_subsingleton_cohomology_one_closedPoint (L : InvertibleShe
   -- A section `z` of `M = A⁻¹ ⊗ L^{⊗n}` not vanishing at `x`.
   obtain ⟨n, hn, hcoh⟩ := hvan x hx A.dual
   let M := A.dual ⊗ L.objTensorPow n
-  let I := (X.fromSpecResidueField x).ker
-  have : IsClosedImmersion (X.fromSpecResidueField x) :=
-    isClosed_singleton_iff_isClosedImmersion.mp hx
-  have : IsAffine I.subscheme := IsAffine.of_isIso (asIso (X.fromSpecResidueField x).toImage).inv
-  have hM : Subsingleton (Cohomology (M.obj ⊗ I.sheaf) 1) := by
-    simpa only [M, I, ObjectProperty.tensorObj_obj, InvertibleSheaf.objTensorPow_obj] using hcoh
-  obtain ⟨z, hz⟩ := M.exists_mem_nonvanishingLocus_of_subsingleton_cohomology_one I hM
-    (x := x) (by
-      rw [← SetLike.mem_coe, Scheme.support_ker_fromSpecResidueField_of_isClosed hx]
-      exact Set.mem_singleton x)
+  have hM : Subsingleton (Cohomology (M.obj ⊗ (X.fromSpecResidueField x).ker.sheaf) 1) := by
+    simpa only [M, ObjectProperty.tensorObj_obj, InvertibleSheaf.objTensorPow_obj] using hcoh
+  obtain ⟨z, hz⟩ := M.exists_mem_nonvanishingLocus_of_subsingleton_cohomology_one_closedPoint hx hM
   -- The section `s ⊗ z` of `A ⊗ M`, of class `(mk L)ⁿ`, has affine nonvanishing locus
   -- `X_s ∩ X_z` containing `x`.
   let e : A.obj ⊗ M.obj ≅ (A ⊗ M).obj :=

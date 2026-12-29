@@ -84,9 +84,7 @@ variable [HasCoproductsOfShape ℕ C]
 /-- If `M` vanishes away from degree zero, the inclusion `M_{n - 2 m} ⟶ CC(M)_n` of the column of
 `u ^ (-m)` is an isomorphism for `n = 2 m`: every other column vanishes. -/
 lemma isIso_cyclicι_of_isZero (n : ℤ) (m : ℕ) (h : n - 2 * m = 0) : IsIso (M.cyclicι n m) :=
-  Cofan.IsColimit.isIso_inj_of_isInitial (c := Cofan.mk _ (M.cyclicι n))
-    (Cofan.IsColimit.mk _ (fun s ↦ M.cyclicDesc n s.inj) (fun _ _ ↦ M.cyclicι_cyclicDesc _ _ _)
-      fun _ _ hm ↦ M.cyclic_hom_ext fun i ↦ by simpa using hm i) m
+  Cofan.IsColimit.isIso_inj_of_isInitial (M.isColimitCyclicCofan n) m
     fun _ hi ↦ (hM _ (by omega)).isInitial
 
 /-- If `M` vanishes away from degree zero, `CC(M)_n` is `M_0` for `n = 2 m`: the column of

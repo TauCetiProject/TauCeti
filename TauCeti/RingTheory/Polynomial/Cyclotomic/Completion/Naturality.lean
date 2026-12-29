@@ -45,6 +45,8 @@ of their inputs. The equations below hold for all completed elements, not only f
 * `TauCeti.CycloCompletion.algHom_eq_evalRoot`,
   `TauCeti.CycloCompletion.algHom_apply_eq_subst_taylorAt`: algebra maps to `B` and to `B⟦X⟧` as
   root evaluations and as substitutions into Taylor expansions.
+* `TauCeti.CycloCompletion.ringHom_ext_of_cyclotomic_mem`: ring maps out of `R[q]^S` to a ring
+  Hausdorff for an ideal containing the image of some `Φ_n` are determined on `R` and at `q`.
 * `TauCeti.CycloCompletion.evalRoot_map`, `TauCeti.CycloCompletion.taylorAt_map`: naturality for
   compatible maps of the coefficient ring and the root algebra.
 * `TauCeti.CycloCompletion.evalRoot_algHom_apply`, `TauCeti.CycloCompletion.taylorAt_algHom_apply`:
@@ -258,6 +260,31 @@ theorem algHom_eq_evalRoot [Semiring B] [Algebra R B] (ψ : CycloCompletion R S 
   obtain ⟨p, c, -, rfl⟩ :=
     exists_eq_fromPoly_add_mul (⟨cyclotomic n R, cyclotomic_mem_cycloIndex hn⟩ : cycloIndex R S) x
   simp only [map_add, map_mul, hψ, evalRoot_fromPoly, h, zero_mul]
+
+/-- Two ring homomorphisms from `R[q]^S` to a ring `T` which is Hausdorff for an ideal `I` agree
+once they agree on `R` and at `q` and send `Φ_n`, for some `n ∈ S`, into `I`. Continuity is not
+assumed. -/
+theorem ringHom_ext_of_cyclotomic_mem {T : Type*} [CommRing T] (I : Ideal T) [IsHausdorff I T]
+    {φ ψ : CycloCompletion R S →+* T} (hn : n ∈ S)
+    (hR : ∀ r, φ (algebraMap R _ r) = ψ (algebraMap R _ r))
+    (hX : φ (fromPoly R S X) = ψ (fromPoly R S X))
+    (hI : φ (fromPoly R S (cyclotomic n R)) ∈ I) : φ = ψ := by
+  have h (p : R[X]) : φ (fromPoly R S p) = ψ (fromPoly R S p) :=
+    RingHom.congr_fun (f := φ.comp (fromPoly R S : R[X] →+* _))
+      (g := ψ.comp (fromPoly R S : R[X] →+* _))
+      (Polynomial.ringHom_ext (fun r ↦ by simpa [fromPoly_C] using hR r) (by simpa using hX)) p
+  refine RingHom.ext fun x ↦ (IsHausdorff.eq_iff_smodEq (I := I)).2 fun k ↦ ?_
+  obtain ⟨p, c, -, rfl⟩ := exists_eq_fromPoly_add_mul
+    ((⟨cyclotomic n R, cyclotomic_mem_cycloIndex hn⟩ : cycloIndex R S) ^ k) x
+  -- `φ` and `ψ` agree on polynomials, so their difference at `p + Φ_n ^ k * c` is a multiple of
+  -- `φ Φ_n ^ k`.
+  have hdiff : φ (fromPoly R S p + fromPoly R S (cyclotomic n R ^ k) * c) -
+      ψ (fromPoly R S p + fromPoly R S (cyclotomic n R ^ k) * c) =
+        φ (fromPoly R S (cyclotomic n R)) ^ k * (φ c - ψ c) := by
+    simp only [map_add, map_mul, map_pow, h]
+    ring
+  rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top, SubmonoidClass.coe_pow, hdiff]
+  exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow hI k)
 
 open PowerSeries.WithPiTopology in
 /-- An `R`-algebra map `ψ` from `R[q]^S` to `B⟦X⟧` such that the constant coefficient `η` of `ψ q`
