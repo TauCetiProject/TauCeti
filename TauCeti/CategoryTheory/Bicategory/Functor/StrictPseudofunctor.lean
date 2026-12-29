@@ -32,6 +32,10 @@ are two-sided.
 Whiskering, the unitors and the associator are preserved up to the equality transports
 supplied by strictness, also expressed as heterogeneous equalities.
 
+When `G.comp F` is the identity, `F` cancels `G` on objects, 1-morphisms, composites and
+2-morphisms (`obj_inverse`, `map_inverse`, `map_comp_inverse`, `map₂_inverse`); the last three are
+heterogeneous equalities, since the endpoints agree only up to `obj_inverse`.
+
 A strict 2-functor faithful on 2-cells reflects the required equalities of coherence
 isomorphisms once the source arrow laws are known. Injectivity on arrows suffices
 to reflect those laws from a strict target bicategory as well.
@@ -270,6 +274,32 @@ theorem strict_of_comp_eq_id (F : StrictPseudofunctor B C) (G : StrictPseudofunc
   intro a b f g h
   exact eq_of_heq ((hm f).symm.trans ((heq_of_eq (congrArg G.map h)).trans (hm g)))
 
+
+section Inverse
+
+variable (F : StrictPseudofunctor B C) (G : StrictPseudofunctor C B)
+
+/-- Applying inverse strict 2-functors to an object returns that object. -/
+theorem obj_inverse (h : G.comp F = id C) (c : C) : F.obj (G.obj c) = c :=
+  congrArg (fun H : StrictPseudofunctor C C ↦ H.obj c) h
+
+/-- Applying inverse strict 2-functors to a 1-morphism returns that 1-morphism. -/
+theorem map_inverse (h : G.comp F = id C) {a b : C} (f : a ⟶ b) : F.map (G.map f) ≍ f :=
+  congr_arg_heq (fun H : StrictPseudofunctor C C ↦ H.map f) h
+
+/-- Applying inverse strict 2-functors to a 2-morphism returns that 2-morphism. -/
+theorem map₂_inverse (h : G.comp F = id C) {a b : C} {f g : a ⟶ b} (α : f ⟶ g) :
+    F.map₂ (G.map₂ α) ≍ α :=
+  congr_arg_heq (fun H : StrictPseudofunctor C C ↦ H.map₂ α) h
+
+/-- Applying inverse strict 2-functors to a composite returns that composite. -/
+theorem map_comp_inverse (h : G.comp F = id C) {a b c : C} (f : a ⟶ b) (g : b ⟶ c) :
+    F.map (G.map f ≫ G.map g) ≍ f ≫ g := by
+  rw [F.map_comp]
+  exact comp_heq (F.obj_inverse G h a) (F.obj_inverse G h b) (F.obj_inverse G h c)
+    (F.map_inverse G h f) (F.map_inverse G h g)
+
+end Inverse
 
 /-- A prelax lift of a strict 2-functor preserves whiskering when the evaluating strict
 2-functor is locally faithful. -/

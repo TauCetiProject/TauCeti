@@ -16,6 +16,25 @@ on the nose.  The tensor operations are obtained by applying the inverse functor
 in the target.  Exact inverse equations, rather than a general biequivalence, provide all endpoint
 equalities needed by the heterogeneous Gray-monoid laws.
 
+## Main declarations
+
+For strict 2-functors `F : A ⥤ B` and `G : B ⥤ A` with `F.comp G = id A` and `G.comp F = id B`,
+where `B` is a Gray monoid:
+
+* `CategoryTheory.StrictPseudofunctor.transportedTensorLeft` and
+  `CategoryTheory.StrictPseudofunctor.transportedTensorRight`: left and right tensoring by an
+  object, transported to `A`, with their laws for the unit, the object tensor and each other;
+* `CategoryTheory.StrictPseudofunctor.transportedTensorator_hom_heq` and
+  `CategoryTheory.StrictPseudofunctor.transportedTensorator_roundtrip`: the tensorator of `B`,
+  conjugated by the compositors of `G`, is `G.map₂` of the tensorator, and `F` maps it back;
+* `CategoryTheory.StrictPseudofunctor.transportSemistrictMonoidal`: the transported Gray-monoid
+  structure on `A`, with the projections `transportSemistrictMonoidal_tensorObj` and its
+  companions, and `transportSemistrictMonoidal_tensorLeft`/`_tensorRight` identifying its
+  fixed-slot functors with the transported tensoring functors;
+* `CategoryTheory.StrictPseudofunctor.transportSemistrictMonoidalForward` and
+  `CategoryTheory.StrictPseudofunctor.transportSemistrictMonoidalBackward`: `F` and `G` as
+  structure-preserving maps, which are mutually inverse.
+
 ## References
 
 * J. Baez, M. Neuchl, *Higher dimensional algebra I: braided monoidal 2-categories*,
@@ -28,840 +47,344 @@ public section
 
 universe w₁ w₂ v₁ v₂ u₁ u₂
 
-namespace TauCeti.SemistrictMonoidal
+namespace CategoryTheory.StrictPseudofunctor
 
-open CategoryTheory Bicategory
+open Bicategory TauCeti SemistrictMonoidal
 
 variable {A : Type u₁} [Bicategory.{w₁, v₁} A]
   {B : Type u₂} [Bicategory.{w₂, v₂} B] [SemistrictMonoidal B]
-
-section Inverses
-
-variable (F : StrictPseudofunctor A B) (G : StrictPseudofunctor B A)
-
-omit [SemistrictMonoidal B] in
-/-- Applying inverse strict 2-functors to an object returns that object. -/
-theorem obj_inverse (h : G.comp F = StrictPseudofunctor.id B) (b : B) :
-    F.obj (G.obj b) = b :=
-  congrArg (fun H : StrictPseudofunctor B B ↦ H.obj b) h
-
-omit [SemistrictMonoidal B] in
-/-- Applying inverse strict 2-functors to a 1-morphism returns that 1-morphism. -/
-theorem map_inverse (h : G.comp F = StrictPseudofunctor.id B) {a b : B} (f : a ⟶ b) :
-    F.map (G.map f) ≍ f :=
-  congr_arg_heq (fun H : StrictPseudofunctor B B ↦ H.map f) h
-
-omit [SemistrictMonoidal B] in
-/-- Applying inverse strict 2-functors to a 2-morphism returns that 2-morphism. -/
-theorem map₂_inverse (h : G.comp F = StrictPseudofunctor.id B) {a b : B} {f g : a ⟶ b}
-    (α : f ⟶ g) : F.map₂ (G.map₂ α) ≍ α :=
-  congr_arg_heq (fun H : StrictPseudofunctor B B ↦ H.map₂ α) h
-
-omit [SemistrictMonoidal B] in
-/-- Applying inverse strict 2-functors to a composite returns that composite. -/
-theorem map_comp_inverse (h : G.comp F = StrictPseudofunctor.id B)
-    {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
-    F.map (G.map f ≫ G.map g) ≍ f ≫ g := by
-  rw [F.map_comp]
-  exact Bicategory.comp_heq (obj_inverse F G h a) (obj_inverse F G h b)
-    (obj_inverse F G h c) (map_inverse F G h f) (map_inverse F G h g)
-
-end Inverses
+  (F : StrictPseudofunctor A B) (G : StrictPseudofunctor B A)
 
 /-- Left tensoring transported to the source of inverse strict 2-functors. -/
 @[expose]
-def transportedTensorLeft (F : StrictPseudofunctor A B) (G : StrictPseudofunctor B A) (a : A) :
-    StrictPseudofunctor A A :=
+def transportedTensorLeft (a : A) : StrictPseudofunctor A A :=
   (F.comp (tensorLeft (F.obj a))).comp G
 
 /-- Right tensoring transported to the source of inverse strict 2-functors. -/
 @[expose]
-def transportedTensorRight (F : StrictPseudofunctor A B) (G : StrictPseudofunctor B A) (b : A) :
-    StrictPseudofunctor A A :=
+def transportedTensorRight (b : A) : StrictPseudofunctor A A :=
   (F.comp (tensorRight (F.obj b))).comp G
 
-private theorem transportedUnit_left_obj (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hGF : G.comp F = StrictPseudofunctor.id B) (a : A) :
-    F.obj (G.obj tensorUnit) ⊠ F.obj a = F.obj a := by
-  rw [obj_inverse F G hGF, tensorUnit_tensorObj]
+@[simp]
+theorem transportedTensorLeft_obj (a b : A) :
+    (F.transportedTensorLeft G a).obj b = G.obj (F.obj a ⊠ F.obj b) := (rfl)
 
-private theorem transportedUnit_right_obj (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hGF : G.comp F = StrictPseudofunctor.id B) (a : A) :
-    F.obj a ⊠ F.obj (G.obj tensorUnit) = F.obj a := by
-  rw [obj_inverse F G hGF, tensorObj_tensorUnit]
+@[simp]
+theorem transportedTensorLeft_map (a : A) {b c : A} (f : b ⟶ c) :
+    (F.transportedTensorLeft G a).map f = G.map (tensorLeftMap (F.obj a) (F.map f)) := (rfl)
 
-private theorem transportedUnit_left_map (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hGF : G.comp F = StrictPseudofunctor.id B)
-    {a b : A} (f : a ⟶ b) :
-    tensorLeftMap (F.obj (G.obj tensorUnit)) (F.map f) ≍ F.map f := by
-  exact (congr_arg_heq (fun b : B ↦ (tensorLeft b).map (F.map f))
-    (obj_inverse F G hGF tensorUnit)).trans (tensorLeftMap_tensorUnit (F.map f))
+@[simp]
+theorem transportedTensorLeft_map₂ (a : A) {b c : A} {f g : b ⟶ c} (η : f ⟶ g) :
+    (F.transportedTensorLeft G a).map₂ η = G.map₂ (tensorLeftMap₂ (F.obj a) (F.map₂ η)) := (rfl)
 
-private theorem transportedUnit_left_map₂ (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hGF : G.comp F = StrictPseudofunctor.id B)
-    {a b : A} {f g : a ⟶ b} (α : f ⟶ g) :
-    tensorLeftMap₂ (F.obj (G.obj tensorUnit)) (F.map₂ α) ≍ F.map₂ α := by
-  exact (congr_arg_heq (fun b : B ↦ (tensorLeft b).map₂ (F.map₂ α))
-    (obj_inverse F G hGF tensorUnit)).trans (tensorLeftMap₂_tensorUnit (F.map₂ α))
+@[simp]
+theorem transportedTensorRight_obj (a b : A) :
+    (F.transportedTensorRight G b).obj a = G.obj (F.obj a ⊠ F.obj b) := (rfl)
 
-private theorem transportedUnit_right_map (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hGF : G.comp F = StrictPseudofunctor.id B)
-    {a b : A} (f : a ⟶ b) :
-    tensorRightMap (F.map f) (F.obj (G.obj tensorUnit)) ≍ F.map f := by
-  exact (congr_arg_heq (fun b : B ↦ (tensorRight b).map (F.map f))
-    (obj_inverse F G hGF tensorUnit)).trans (tensorRightMap_tensorUnit (F.map f))
+@[simp]
+theorem transportedTensorRight_map {a c : A} (f : a ⟶ c) (b : A) :
+    (F.transportedTensorRight G b).map f = G.map (tensorRightMap (F.map f) (F.obj b)) := (rfl)
 
-private theorem transportedUnit_right_map₂ (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hGF : G.comp F = StrictPseudofunctor.id B)
-    {a b : A} {f g : a ⟶ b} (α : f ⟶ g) :
-    tensorRightMap₂ (F.map₂ α) (F.obj (G.obj tensorUnit)) ≍ F.map₂ α := by
-  exact (congr_arg_heq (fun b : B ↦ (tensorRight b).map₂ (F.map₂ α))
-    (obj_inverse F G hGF tensorUnit)).trans (tensorRightMap₂_tensorUnit (F.map₂ α))
+@[simp]
+theorem transportedTensorRight_map₂ {a c : A} {f g : a ⟶ c} (η : f ⟶ g) (b : A) :
+    (F.transportedTensorRight G b).map₂ η = G.map₂ (tensorRightMap₂ (F.map₂ η) (F.obj b)) :=
+  (rfl)
+
+/-- Transported left tensoring by the transported unit is the identity. -/
+theorem transportedTensorLeft_tensorUnit (hFG : F.comp G = id A) (hGF : G.comp F = id B) :
+    F.transportedTensorLeft G (G.obj tensorUnit) = id A := by
+  rw [transportedTensorLeft, F.obj_inverse G hGF, tensorLeft_tensorUnit, comp_id, hFG]
+
+/-- Transported right tensoring by the transported unit is the identity. -/
+theorem transportedTensorRight_tensorUnit (hFG : F.comp G = id A) (hGF : G.comp F = id B) :
+    F.transportedTensorRight G (G.obj tensorUnit) = id A := by
+  rw [transportedTensorRight, F.obj_inverse G hGF, tensorRight_tensorUnit, comp_id, hFG]
 
 /-- Transported left tensoring respects the transported object tensor. -/
-theorem transportedTensorLeft_tensorObj (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hGF : G.comp F = StrictPseudofunctor.id B) (a b : A) :
-    transportedTensorLeft F G ((transportedTensorLeft F G a).obj b) =
-      (transportedTensorLeft F G b).comp (transportedTensorLeft F G a) := by
-  have hobj : F.obj ((transportedTensorLeft F G a).obj b) = F.obj a ⊠ F.obj b := by
-    exact obj_inverse F G hGF _
-  unfold transportedTensorLeft
-  change (F.comp (tensorLeft (F.obj ((transportedTensorLeft F G a).obj b)))).comp G = _
-  rw [hobj, tensorLeft_tensorObj]
-  simp only [StrictPseudofunctor.comp_assoc]
-  rw [← StrictPseudofunctor.comp_assoc G F, hGF, StrictPseudofunctor.id_comp]
+theorem transportedTensorLeft_tensorObj (hGF : G.comp F = id B) (a b : A) :
+    F.transportedTensorLeft G ((F.transportedTensorLeft G a).obj b) =
+      (F.transportedTensorLeft G b).comp (F.transportedTensorLeft G a) := by
+  rw [transportedTensorLeft_obj]
+  simp only [transportedTensorLeft]
+  rw [F.obj_inverse G hGF, tensorLeft_tensorObj]
+  simp only [comp_assoc]
+  rw [← comp_assoc G F, hGF, id_comp]
 
 /-- Transported right tensoring respects the transported object tensor. -/
-theorem transportedTensorRight_tensorObj (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hGF : G.comp F = StrictPseudofunctor.id B) (a b : A) :
-    transportedTensorRight F G ((transportedTensorLeft F G a).obj b) =
-      (transportedTensorRight F G a).comp (transportedTensorRight F G b) := by
-  have hobj : F.obj ((transportedTensorLeft F G a).obj b) = F.obj a ⊠ F.obj b := by
-    exact obj_inverse F G hGF _
-  unfold transportedTensorLeft transportedTensorRight
-  change (F.comp (tensorRight (F.obj ((transportedTensorLeft F G a).obj b)))).comp G = _
-  rw [hobj, tensorRight_tensorObj]
-  simp only [StrictPseudofunctor.comp_assoc]
-  rw [← StrictPseudofunctor.comp_assoc G F, hGF, StrictPseudofunctor.id_comp]
+theorem transportedTensorRight_tensorObj (hGF : G.comp F = id B) (a b : A) :
+    F.transportedTensorRight G ((F.transportedTensorLeft G a).obj b) =
+      (F.transportedTensorRight G a).comp (F.transportedTensorRight G b) := by
+  rw [transportedTensorLeft_obj]
+  simp only [transportedTensorRight]
+  rw [F.obj_inverse G hGF, tensorRight_tensorObj]
+  simp only [comp_assoc]
+  rw [← comp_assoc G F, hGF, id_comp]
 
 /-- Transported left and right tensoring commute. -/
-theorem transportedTensorRight_comp_tensorLeft (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hGF : G.comp F = StrictPseudofunctor.id B) (a b : A) :
-    (transportedTensorRight F G b).comp (transportedTensorLeft F G a) =
-      (transportedTensorLeft F G a).comp (transportedTensorRight F G b) := by
-  unfold transportedTensorLeft transportedTensorRight
-  simp only [StrictPseudofunctor.comp_assoc]
-  rw [← StrictPseudofunctor.comp_assoc G F, hGF, StrictPseudofunctor.id_comp]
-  rw [← StrictPseudofunctor.comp_assoc G F, hGF, StrictPseudofunctor.id_comp]
-  simpa only [StrictPseudofunctor.comp_assoc] using
+theorem transportedTensorRight_comp_tensorLeft (hGF : G.comp F = id B) (a b : A) :
+    (F.transportedTensorRight G b).comp (F.transportedTensorLeft G a) =
+      (F.transportedTensorLeft G a).comp (F.transportedTensorRight G b) := by
+  simp only [transportedTensorLeft, transportedTensorRight, comp_assoc]
+  rw [← comp_assoc G F, hGF, id_comp, ← comp_assoc G F, hGF, id_comp]
+  simpa only [comp_assoc] using
     congrArg (fun H : StrictPseudofunctor B B ↦ F.comp (H.comp G))
       (tensorRight_comp_tensorLeft (F.obj a) (F.obj b))
 
-/-- The hom of the transported tensorator is heterogeneously equal to the mapped target
-tensorator; the two compositors only align its boundaries. -/
-theorem transportedTensorator_hom_heq (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) {s t s' t' : A} (f : s ⟶ t) (g : s' ⟶ t') :
-    (((G.mapComp (tensorLeftMap (F.obj s) (F.map g))
-          (tensorRightMap (F.map f) (F.obj t'))).symm ≪≫
-        G.map₂Iso (tensorator (F.map f) (F.map g)) ≪≫
-      G.mapComp (tensorRightMap (F.map f) (F.obj s'))
-        (tensorLeftMap (F.obj t) (F.map g))).hom) ≍
-      G.map₂ (tensorator (F.map f) (F.map g)).hom := by
-  simp only [Iso.trans_hom, Iso.symm_hom, G.mapComp_eq_eqToIso,
-    eqToIso.hom, eqToIso.inv, PrelaxFunctor.map₂Iso_hom,
-    eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+/-- The tensorator of `B` conjugated by the compositors of `G` is heterogeneously equal to its
+image under `G`; the two compositors only align its boundaries. -/
+theorem transportedTensorator_hom_heq {s t s' t' : B} (f : s ⟶ t) (g : s' ⟶ t') :
+    ((G.mapComp (tensorLeftMap s g) (tensorRightMap f t')).symm ≪≫
+        G.map₂Iso (tensorator f g) ≪≫
+      G.mapComp (tensorRightMap f s') (tensorLeftMap t g)).hom ≍
+      G.map₂ (tensorator f g).hom := by
+  simp only [Iso.trans_hom, Iso.symm_hom, G.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv,
+    PrelaxFunctor.map₂Iso_hom, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
   exact HEq.rfl
 
-/-- Mapping a transported tensorator back along the forward inverse recovers the original
+/-- Mapping the conjugated tensorator of `B` along the inverse `F` of `G` recovers the
 tensorator. -/
-theorem transportedTensorator_roundtrip (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hGF : G.comp F = StrictPseudofunctor.id B)
-    {s t s' t' : A} (f : s ⟶ t) (g : s' ⟶ t') :
-    F.map₂ (((G.mapComp (tensorLeftMap (F.obj s) (F.map g))
-          (tensorRightMap (F.map f) (F.obj t'))).symm ≪≫
-        G.map₂Iso (tensorator (F.map f) (F.map g)) ≪≫
-      G.mapComp (tensorRightMap (F.map f) (F.obj s'))
-        (tensorLeftMap (F.obj t) (F.map g))).hom) ≍
-      (tensorator (F.map f) (F.map g)).hom := by
-  have hmap := F.map₂_congr_heq rfl rfl
-    (heq_of_eq (G.map_comp (tensorLeftMap (F.obj s) (F.map g))
-      (tensorRightMap (F.map f) (F.obj t'))).symm)
-    (heq_of_eq (G.map_comp (tensorRightMap (F.map f) (F.obj s'))
-      (tensorLeftMap (F.obj t) (F.map g))).symm)
-    (transportedTensorator_hom_heq F G f g)
-  exact hmap.trans (map₂_inverse F G hGF (tensorator (F.map f) (F.map g)).hom)
+theorem transportedTensorator_roundtrip (hGF : G.comp F = id B) {s t s' t' : B}
+    (f : s ⟶ t) (g : s' ⟶ t') :
+    F.map₂ ((G.mapComp (tensorLeftMap s g) (tensorRightMap f t')).symm ≪≫
+        G.map₂Iso (tensorator f g) ≪≫
+      G.mapComp (tensorRightMap f s') (tensorLeftMap t g)).hom ≍
+      (tensorator f g).hom :=
+  (F.map₂_congr_heq rfl rfl (heq_of_eq (G.map_comp _ _).symm) (heq_of_eq (G.map_comp _ _).symm)
+    (G.transportedTensorator_hom_heq f g)).trans (F.map₂_inverse G hGF (tensorator f g).hom)
 
-/-- Heterogeneous congruence for tensorator homs. -/
-theorem tensorator_hom_congr_heq
-    {s t s' t' S T S' T' : B}
-    (hs : s = S) (ht : t = T) (hs' : s' = S') (ht' : t' = T')
-    {f : s ⟶ t} {f' : S ⟶ T} {g : s' ⟶ t'} {g' : S' ⟶ T'}
-    (hf : f ≍ f') (hg : g ≍ g') :
-    (tensorator f g).hom ≍ (tensorator f' g').hom := by
-  subst hs
-  subst ht
-  subst hs'
-  subst ht'
-  obtain rfl := eq_of_heq hf
-  obtain rfl := eq_of_heq hg
-  rfl
-
-/-- Heterogeneous congruence for left tensoring. -/
-theorem tensorLeftMap_congr_heq
-    {a A s t S T : B} (ha : a = A) (hs : s = S) (ht : t = T)
-    {f : s ⟶ t} {f' : S ⟶ T} (hf : f ≍ f') :
-    tensorLeftMap a f ≍ tensorLeftMap A f' := by
-  subst ha
-  subst hs
-  subst ht
-  obtain rfl := eq_of_heq hf
-  rfl
-
-/-- Heterogeneous congruence for right tensoring. -/
-theorem tensorRightMap_congr_heq
-    {s t S T b B' : B} (hs : s = S) (ht : t = T) (hb : b = B')
-    {f : s ⟶ t} {f' : S ⟶ T} (hf : f ≍ f') :
-    tensorRightMap f b ≍ tensorRightMap f' B' := by
-  subst hs
-  subst ht
-  subst hb
-  obtain rfl := eq_of_heq hf
-  rfl
-
-/-- Heterogeneous congruence for left tensoring of 2-morphisms. -/
-theorem tensorLeftMap₂_congr_heq
-    {a A s t S T : B} (ha : a = A) (hs : s = S) (ht : t = T)
-    {f g : s ⟶ t} {f' g' : S ⟶ T} (hf : f ≍ f') (hg : g ≍ g')
-    {α : f ⟶ g} {α' : f' ⟶ g'} (hα : α ≍ α') :
-    tensorLeftMap₂ a α ≍ tensorLeftMap₂ A α' := by
-  subst ha
-  subst hs
-  subst ht
-  obtain rfl := eq_of_heq hf
-  obtain rfl := eq_of_heq hg
-  obtain rfl := eq_of_heq hα
-  rfl
-
-/-- Heterogeneous congruence for right tensoring of 2-morphisms. -/
-theorem tensorRightMap₂_congr_heq
-    {s t S T b B' : B} (hs : s = S) (ht : t = T) (hb : b = B')
-    {f g : s ⟶ t} {f' g' : S ⟶ T} (hf : f ≍ f') (hg : g ≍ g')
-    {α : f ⟶ g} {α' : f' ⟶ g'} (hα : α ≍ α') :
-    tensorRightMap₂ α b ≍ tensorRightMap₂ α' B' := by
-  subst hs
-  subst ht
-  subst hb
-  obtain rfl := eq_of_heq hf
-  obtain rfl := eq_of_heq hg
-  obtain rfl := eq_of_heq hα
-  rfl
+/-- The tensorator of `B` conjugated by the compositors of `G`. -/
+private abbrev conjTensorator {s t s' t' : B} (f : s ⟶ t) (g : s' ⟶ t') :=
+  (G.mapComp (tensorLeftMap s g) (tensorRightMap f t')).symm ≪≫
+    G.map₂Iso (tensorator f g) ≪≫ G.mapComp (tensorRightMap f s') (tensorLeftMap t g)
 
 /-- The tensorator transported along inverse strict 2-functors, before it is bundled into
-`transport`. -/
-private abbrev transportTensorator (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) {s t s' t' : A} (f : s ⟶ t) (g : s' ⟶ t') :=
-  (G.mapComp (tensorLeftMap (F.obj s) (F.map g)) (tensorRightMap (F.map f) (F.obj t'))).symm ≪≫
-    G.map₂Iso (tensorator (F.map f) (F.map g)) ≪≫
-      G.mapComp (tensorRightMap (F.map f) (F.obj s')) (tensorLeftMap (F.obj t) (F.map g))
+`transportSemistrictMonoidal`. -/
+private abbrev transportTensorator {s t s' t' : A} (f : s ⟶ t) (g : s' ⟶ t') :=
+  conjTensorator G (F.map f) (F.map g)
 
-private theorem transportedLeftMap_comp (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (s : A) {t t' t'' : A}
-    (g : t ⟶ t') (g' : t' ⟶ t'') :
-    G.map (tensorLeftMap (F.obj s) (F.map (g ≫ g'))) =
-      G.map (tensorLeftMap (F.obj s) (F.map g)) ≫ G.map (tensorLeftMap (F.obj s) (F.map g')) := by
-  rw [F.map_comp, tensorLeftMap_comp, G.map_comp]
+omit [SemistrictMonoidal B] in
+/-- Conjugating by the compositors of `G` carries a naturality square for left whiskering in `B`
+to the corresponding square in `A`. -/
+private theorem conj_whiskerLeft_naturality {x y z w : B} {l : x ⟶ y} {r r' : y ⟶ z}
+    {m m' : x ⟶ w} {k : w ⟶ z} {ρ : r ⟶ r'} {σ : m ⟶ m'} {τ : l ≫ r ⟶ m ≫ k}
+    {τ' : l ≫ r' ⟶ m' ≫ k} (h : l ◁ ρ ≫ τ' = τ ≫ σ ▷ k) :
+    G.map l ◁ G.map₂ ρ ≫ (G.mapComp l r').inv ≫ G.map₂ τ' ≫ (G.mapComp m' k).hom =
+      ((G.mapComp l r).inv ≫ G.map₂ τ ≫ (G.mapComp m k).hom) ≫ G.map₂ σ ▷ G.map k := by
+  have e := congrArg (fun θ ↦ (G.mapComp l r).inv ≫ G.map₂ θ ≫ (G.mapComp m' k).hom) h
+  simpa only [PrelaxFunctor.map₂_comp, G.map₂_whisker_left, G.map₂_whisker_right,
+    Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id, Category.comp_id] using e
 
-private theorem transportedRightMap_comp (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) {s s' s'' : A}
-    (f : s ⟶ s') (f' : s' ⟶ s'') (t : A) :
-    G.map (tensorRightMap (F.map (f ≫ f')) (F.obj t)) =
-      G.map (tensorRightMap (F.map f) (F.obj t)) ≫ G.map (tensorRightMap (F.map f') (F.obj t)) := by
-  rw [F.map_comp, tensorRightMap_comp, G.map_comp]
+omit [SemistrictMonoidal B] in
+/-- Conjugating by the compositors of `G` carries a naturality square for right whiskering in
+`B` to the corresponding square in `A`. -/
+private theorem conj_whiskerRight_naturality {x y z w : B} {l l' : x ⟶ y} {r : y ⟶ z}
+    {m : x ⟶ w} {k k' : w ⟶ z} {ρ : l ⟶ l'} {σ : k ⟶ k'} {τ : l ≫ r ⟶ m ≫ k}
+    {τ' : l' ≫ r ⟶ m ≫ k'} (h : ρ ▷ r ≫ τ' = τ ≫ m ◁ σ) :
+    G.map₂ ρ ▷ G.map r ≫ (G.mapComp l' r).inv ≫ G.map₂ τ' ≫ (G.mapComp m k').hom =
+      ((G.mapComp l r).inv ≫ G.map₂ τ ≫ (G.mapComp m k).hom) ≫ G.map m ◁ G.map₂ σ := by
+  have e := congrArg (fun θ ↦ (G.mapComp l r).inv ≫ G.map₂ θ ≫ (G.mapComp m k').hom) h
+  simpa only [PrelaxFunctor.map₂_comp, G.map₂_whisker_left, G.map₂_whisker_right,
+    Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id, Category.comp_id] using e
 
+/-- The conjugated tensorator is compatible with composition in the first variable. The
+composite is given as `φ` with `hφ : φ = φ₁ ≫ φ₂`, so that it can be instantiated at `F.map`
+of a composite. -/
+private theorem conjTensorator_comp_left [Bicategory.Strict A] {s t u s' t' : B} {φ : s ⟶ u}
+    (φ₁ : s ⟶ t) (φ₂ : t ⟶ u) (ψ : s' ⟶ t') (hφ : φ = φ₁ ≫ φ₂) :
+    (conjTensorator G φ ψ).hom =
+      G.map (tensorLeftMap s ψ) ◁ eqToHom (by rw [hφ, tensorRightMap_comp, G.map_comp] :
+          G.map (tensorRightMap φ t') =
+            G.map (tensorRightMap φ₁ t') ≫ G.map (tensorRightMap φ₂ t')) ≫
+        (α_ _ _ _).inv ≫ (conjTensorator G φ₁ ψ).hom ▷ G.map (tensorRightMap φ₂ t') ≫
+          (α_ _ _ _).hom ≫ G.map (tensorRightMap φ₁ s') ◁ (conjTensorator G φ₂ ψ).hom ≫
+            (α_ _ _ _).inv ≫ eqToHom (by rw [hφ, tensorRightMap_comp, G.map_comp] :
+              G.map (tensorRightMap φ s') =
+                G.map (tensorRightMap φ₁ s') ≫ G.map (tensorRightMap φ₂ s')).symm ▷
+              G.map (tensorLeftMap u ψ) := by
+  subst hφ
+  -- Both sides are `G.map₂` of the two tensorators, whiskered and separated by equality
+  -- 2-morphisms, since `A`, `B` and `G` are strict.
+  simp only [Iso.trans_hom, Iso.symm_hom, PrelaxFunctor.map₂Iso_hom, tensorator_hom_comp_left,
+    PrelaxFunctor.map₂_comp, G.map₂_whisker_left, G.map₂_whisker_right,
+    PrelaxFunctor.map₂_eqToHom, G.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv,
+    Strict.associator_eqToIso, whiskerLeft_eqToHom, eqToHom_whiskerRight, whiskerLeft_comp,
+    comp_whiskerRight, Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
 
-private theorem transport_tensorator_hom_naturality_left (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) {s t s' t' : A}
-    {f f' : s ⟶ t} (α : f ⟶ f') (g : s' ⟶ t') :
-    G.map (tensorLeftMap (F.obj s) (F.map g)) ◁ G.map₂ (tensorRightMap₂ (F.map₂ α) (F.obj t')) ≫
-        (transportTensorator F G f' g).hom =
-      (transportTensorator F G f g).hom ≫
-        G.map₂ (tensorRightMap₂ (F.map₂ α) (F.obj s')) ▷
-          G.map (tensorLeftMap (F.obj t) (F.map g)) := by
-  unfold transportTensorator
-  have h := congrArg G.map₂ (tensorator_hom_naturality_left (F.map₂ α) (F.map g))
-  simp only [PrelaxFunctor.map₂_comp, G.map₂_whisker_left, G.map₂_whisker_right] at h
-  let A := G.mapComp (tensorLeftMap (F.obj s) (F.map g))
-    (tensorRightMap (F.map f) (F.obj t'))
-  let D' := G.mapComp (tensorRightMap (F.map f') (F.obj s'))
-    (tensorLeftMap (F.obj t) (F.map g))
-  have k := congrArg (fun q ↦ A.inv ≫ q ≫ D'.hom) h
-  simpa [A, D', StrictPseudofunctor.comp, StrictlyUnitaryPseudofunctor.comp,
-    Pseudofunctor.comp, LaxFunctor.comp, PrelaxFunctor.comp, PrelaxFunctorStruct.comp,
-    Prefunctor.comp, Iso.trans_hom,
-    Iso.symm_hom, Category.assoc] using k
+/-- The conjugated tensorator is compatible with composition in the second variable. The
+composite is given as `ψ` with `hψ : ψ = ψ₁ ≫ ψ₂`, so that it can be instantiated at `F.map`
+of a composite. -/
+private theorem conjTensorator_comp_right [Bicategory.Strict A] {s t s' t' u' : B} (φ : s ⟶ t)
+    {ψ : s' ⟶ u'} (ψ₁ : s' ⟶ t') (ψ₂ : t' ⟶ u') (hψ : ψ = ψ₁ ≫ ψ₂) :
+    (conjTensorator G φ ψ).hom =
+      eqToHom (by rw [hψ, tensorLeftMap_comp, G.map_comp] :
+          G.map (tensorLeftMap s ψ) =
+            G.map (tensorLeftMap s ψ₁) ≫ G.map (tensorLeftMap s ψ₂)) ▷
+          G.map (tensorRightMap φ u') ≫
+        (α_ _ _ _).hom ≫ G.map (tensorLeftMap s ψ₁) ◁ (conjTensorator G φ ψ₂).hom ≫
+          (α_ _ _ _).inv ≫ (conjTensorator G φ ψ₁).hom ▷ G.map (tensorLeftMap t ψ₂) ≫
+            (α_ _ _ _).hom ≫ G.map (tensorRightMap φ s') ◁
+              eqToHom (by rw [hψ, tensorLeftMap_comp, G.map_comp] :
+                G.map (tensorLeftMap t ψ) =
+                  G.map (tensorLeftMap t ψ₁) ≫ G.map (tensorLeftMap t ψ₂)).symm := by
+  subst hψ
+  -- As for `conjTensorator_comp_left`, both sides reduce to whiskered images of tensorators.
+  simp only [Iso.trans_hom, Iso.symm_hom, PrelaxFunctor.map₂Iso_hom, tensorator_hom_comp_right,
+    PrelaxFunctor.map₂_comp, G.map₂_whisker_left, G.map₂_whisker_right,
+    PrelaxFunctor.map₂_eqToHom, G.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv,
+    Strict.associator_eqToIso, whiskerLeft_eqToHom, eqToHom_whiskerRight, whiskerLeft_comp,
+    comp_whiskerRight, Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
 
-private theorem transport_tensorator_hom_naturality_right (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) {s t s' t' : A}
-    (f : s ⟶ t) {g g' : s' ⟶ t'} (α : g ⟶ g') :
-    G.map₂ (tensorLeftMap₂ (F.obj s) (F.map₂ α)) ▷ G.map (tensorRightMap (F.map f) (F.obj t')) ≫
-        (transportTensorator F G f g').hom =
-      (transportTensorator F G f g).hom ≫
-        G.map (tensorRightMap (F.map f) (F.obj s')) ◁
-          G.map₂ (tensorLeftMap₂ (F.obj t) (F.map₂ α)) := by
-  unfold transportTensorator
-  have h := congrArg G.map₂ (tensorator_hom_naturality_right (F.map f) (F.map₂ α))
-  simp only [PrelaxFunctor.map₂_comp, G.map₂_whisker_left, G.map₂_whisker_right] at h
-  let A := G.mapComp (tensorLeftMap (F.obj s) (F.map g))
-    (tensorRightMap (F.map f) (F.obj t'))
-  let D' := G.mapComp (tensorRightMap (F.map f) (F.obj s'))
-    (tensorLeftMap (F.obj t) (F.map g'))
-  have k := congrArg (fun q ↦ A.inv ≫ q ≫ D'.hom) h
-  simpa [A, D', StrictPseudofunctor.comp, StrictlyUnitaryPseudofunctor.comp,
-    Pseudofunctor.comp, LaxFunctor.comp, PrelaxFunctor.comp, PrelaxFunctorStruct.comp,
-    Prefunctor.comp, Iso.trans_hom,
-    Iso.symm_hom, Category.assoc] using k
+/-- Heterogeneous congruence for the source `tensorLeftMap s g ≫ tensorRightMap f t'` of a
+tensorator. -/
+private theorem tensorator_source_congr_heq
+    {s t s' t' S T S' T' : B} (hs : s = S) (ht : t = T) (hs' : s' = S') (ht' : t' = T')
+    {f : s ⟶ t} {f' : S ⟶ T} {g : s' ⟶ t'} {g' : S' ⟶ T'} (hf : f ≍ f') (hg : g ≍ g') :
+    tensorLeftMap s g ≫ tensorRightMap f t' ≍ tensorLeftMap S g' ≫ tensorRightMap f' T' := by
+  subst hs ht hs' ht'
+  obtain rfl := eq_of_heq hf
+  obtain rfl := eq_of_heq hg
+  rfl
 
-private theorem transport_comp_left_source (F : StrictPseudofunctor A B) {s t u s' t' : A}
-    (f : s ⟶ t) (g : t ⟶ u) (h : s' ⟶ t') :
-    tensorLeftMap (F.obj s) (F.map h) ≫ tensorRightMap (F.map (f ≫ g)) (F.obj t') ≍
-      (tensorLeftMap (F.obj s) (F.map h) ≫ tensorRightMap (F.map f) (F.obj t')) ≫
-        tensorRightMap (F.map g) (F.obj t') := by
-  have hs₀ := congr_arg_heq
-    (fun z : F.obj s ⟶ F.obj u ↦
-      tensorLeftMap (F.obj s) (F.map h) ≫ tensorRightMap z (F.obj t'))
-    (F.map_comp f g)
-  have hs₁ := congr_arg_heq
-    (fun z ↦ tensorLeftMap (F.obj s) (F.map h) ≫ z)
-    (tensorRightMap_comp (F.map f) (F.map g) (F.obj t'))
-  have hs₂ := heq_of_eq (Strict.assoc (tensorLeftMap (F.obj s) (F.map h))
-    (tensorRightMap (F.map f) (F.obj t'))
-    (tensorRightMap (F.map g) (F.obj t'))).symm
-  exact hs₀.trans (hs₁.trans hs₂)
+/-- Heterogeneous congruence for the target `tensorRightMap f s' ≫ tensorLeftMap t g` of a
+tensorator. -/
+private theorem tensorator_target_congr_heq
+    {s t s' t' S T S' T' : B} (hs : s = S) (ht : t = T) (hs' : s' = S') (ht' : t' = T')
+    {f : s ⟶ t} {f' : S ⟶ T} {g : s' ⟶ t'} {g' : S' ⟶ T'} (hf : f ≍ f') (hg : g ≍ g') :
+    tensorRightMap f s' ≫ tensorLeftMap t g ≍ tensorRightMap f' S' ≫ tensorLeftMap T g' := by
+  subst hs ht hs' ht'
+  obtain rfl := eq_of_heq hf
+  obtain rfl := eq_of_heq hg
+  rfl
 
-private theorem transport_comp_left_target (F : StrictPseudofunctor A B) {s t u s' t' : A}
-    (f : s ⟶ t) (g : t ⟶ u) (h : s' ⟶ t') :
-    tensorRightMap (F.map (f ≫ g)) (F.obj s') ≫ tensorLeftMap (F.obj u) (F.map h) ≍
-      tensorRightMap (F.map f) (F.obj s') ≫ tensorRightMap (F.map g) (F.obj s') ≫
-        tensorLeftMap (F.obj u) (F.map h) := by
-  have ht₀ := congr_arg_heq
-    (fun z : F.obj s ⟶ F.obj u ↦
-      tensorRightMap z (F.obj s') ≫ tensorLeftMap (F.obj u) (F.map h))
-    (F.map_comp f g)
-  have ht₁ := congr_arg_heq
-    (fun z ↦ z ≫ tensorLeftMap (F.obj u) (F.map h))
-    (tensorRightMap_comp (F.map f) (F.map g) (F.obj s'))
-  have ht₂ := heq_of_eq (Strict.assoc
-    (tensorRightMap (F.map f) (F.obj s'))
-    (tensorRightMap (F.map g) (F.obj s'))
-    (tensorLeftMap (F.obj u) (F.map h)))
-  exact ht₀.trans (ht₁.trans ht₂)
-
-private theorem transport_tensorator_hom_comp_left (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hFG : F.comp G = StrictPseudofunctor.id A)
-    {s t u s' t' : A} (f : s ⟶ t) (g : t ⟶ u) (h : s' ⟶ t') :
-    (transportTensorator F G (f ≫ g) h).hom =
-      G.map (tensorLeftMap (F.obj s) (F.map h)) ◁ eqToHom (transportedRightMap_comp F G f g t') ≫
-        (α_ _ _ _).inv ≫
-          (transportTensorator F G f h).hom ▷ G.map (tensorRightMap (F.map g) (F.obj t')) ≫
-            (α_ _ _ _).hom ≫
-              G.map (tensorRightMap (F.map f) (F.obj s')) ◁ (transportTensorator F G g h).hom ≫
-                (α_ _ _ _).inv ≫ eqToHom (transportedRightMap_comp F G f g s').symm ▷
-                  G.map (tensorLeftMap (F.obj u) (F.map h)) := by
-  unfold transportTensorator
-  let _ : Bicategory.Strict A := F.strict_of_comp_eq_id G hFG
-  rw [Strict.associator_eqToIso, Strict.associator_eqToIso, Strict.associator_eqToIso]
-  simp only [eqToIso.hom, eqToIso.inv]
-  apply eq_of_heq
-  simp only [Iso.trans_hom, Iso.symm_hom, G.mapComp_eq_eqToIso,
-    eqToIso.hom, eqToIso.inv, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-  have hs := transport_comp_left_source F f g h
-  have ht' := transport_comp_left_target F f g h
-  have hcell := (congr_arg_heq
-    (fun z : F.obj s ⟶ F.obj u ↦ (tensorator z (F.map h)).hom)
-    (F.map_comp f g)).trans
-    (tensorator_hom_comp_left_heq (F.map f) (F.map g) (F.map h))
-  have hm := G.map₂_congr_heq
-    (η := (tensorator (F.map (f ≫ g)) (F.map h)).hom)
-    (η' := (tensorator (F.map f) (F.map h)).hom ▷
-        tensorRightMap (F.map g) (F.obj t') ≫
-      (α_ (tensorRightMap (F.map f) (F.obj s'))
-        (tensorLeftMap (F.obj t) (F.map h))
-        (tensorRightMap (F.map g) (F.obj t'))).hom ≫
-      tensorRightMap (F.map f) (F.obj s') ◁
-        (tensorator (F.map g) (F.map h)).hom)
-    rfl rfl hs ht' hcell
-  simp only [PrelaxFunctor.map₂_comp, G.map₂_whisker_left,
-    G.map₂_whisker_right, G.map₂_associator_hom] at hm
-  refine hm.trans ?_
-  simp only [G.mapComp_eq_eqToIso, Strict.associator_eqToIso,
-    eqToIso.hom, eqToIso.inv]
-  erw [Bicategory.whiskerLeft_eqToHom]
-  simp only [eqToHom_trans_assoc, eqToHom_trans]
-  erw [heq_eqToHom_comp_iff]
-  simp only [PrelaxFunctor.map₂Iso_hom, comp_whiskerRight,
-    whiskerLeft_comp, Category.assoc]
-  simp only [eqToHom_whiskerRight, Bicategory.whiskerLeft_eqToHom,
-    eqToHom_trans_assoc, eqToHom_trans, eqToHom_comp_heq_iff]
-  simp only [← Category.assoc, comp_eqToHom_heq_iff]
-  erw [heq_comp_eqToHom_iff]
-  refine Bicategory.comp₂_heq (C := A) rfl rfl
-    (by
-      exact (congr_arg_heq
-        (fun q ↦ q ≫ G.map (tensorRightMap (F.map g) (F.obj t')))
-        (G.map_comp (tensorLeftMap (F.obj s) (F.map h))
-          (tensorRightMap (F.map f) (F.obj t')))))
-    HEq.rfl HEq.rfl ?_ HEq.rfl
-  erw [comp_eqToHom_heq_iff, heq_comp_eqToHom_iff, heq_eqToHom_comp_iff]
-
-private theorem transport_comp_right_source (F : StrictPseudofunctor A B) {s t s' t' u' : A}
-    (f : s ⟶ t) (g : s' ⟶ t') (h : t' ⟶ u') :
-    tensorLeftMap (F.obj s) (F.map (g ≫ h)) ≫ tensorRightMap (F.map f) (F.obj u') ≍
-      tensorLeftMap (F.obj s) (F.map g) ≫ tensorLeftMap (F.obj s) (F.map h) ≫
-        tensorRightMap (F.map f) (F.obj u') := by
-  have hs₀ := congr_arg_heq
-    (fun z : F.obj s' ⟶ F.obj u' ↦
-      tensorLeftMap (F.obj s) z ≫ tensorRightMap (F.map f) (F.obj u'))
-    (F.map_comp g h)
-  have hs₁ := congr_arg_heq
-    (fun z ↦ z ≫ tensorRightMap (F.map f) (F.obj u'))
-    (tensorLeftMap_comp (F.obj s) (F.map g) (F.map h))
-  have hs₂ := heq_of_eq (Strict.assoc
-    (tensorLeftMap (F.obj s) (F.map g))
-    (tensorLeftMap (F.obj s) (F.map h))
-    (tensorRightMap (F.map f) (F.obj u')))
-  exact hs₀.trans (hs₁.trans hs₂)
-
-private theorem transport_comp_right_target (F : StrictPseudofunctor A B) {s t s' t' u' : A}
-    (f : s ⟶ t) (g : s' ⟶ t') (h : t' ⟶ u') :
-    tensorRightMap (F.map f) (F.obj s') ≫ tensorLeftMap (F.obj t) (F.map (g ≫ h)) ≍
-      (tensorRightMap (F.map f) (F.obj s') ≫ tensorLeftMap (F.obj t) (F.map g)) ≫
-        tensorLeftMap (F.obj t) (F.map h) := by
-  have ht₀ := congr_arg_heq
-    (fun z : F.obj s' ⟶ F.obj u' ↦
-      tensorRightMap (F.map f) (F.obj s') ≫ tensorLeftMap (F.obj t) z)
-    (F.map_comp g h)
-  have ht₁ := congr_arg_heq
-    (fun z ↦ tensorRightMap (F.map f) (F.obj s') ≫ z)
-    (tensorLeftMap_comp (F.obj t) (F.map g) (F.map h))
-  have ht₂ := heq_of_eq (Strict.assoc
-    (tensorRightMap (F.map f) (F.obj s'))
-    (tensorLeftMap (F.obj t) (F.map g))
-    (tensorLeftMap (F.obj t) (F.map h))).symm
-  exact ht₀.trans (ht₁.trans ht₂)
-
-private theorem transport_tensorator_hom_comp_right (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hFG : F.comp G = StrictPseudofunctor.id A)
-    {s t s' t' u' : A} (f : s ⟶ t) (g : s' ⟶ t') (h : t' ⟶ u') :
-    (transportTensorator F G f (g ≫ h)).hom =
-      eqToHom (transportedLeftMap_comp F G s g h) ▷ G.map (tensorRightMap (F.map f) (F.obj u')) ≫
-        (α_ _ _ _).hom ≫
-          G.map (tensorLeftMap (F.obj s) (F.map g)) ◁ (transportTensorator F G f h).hom ≫
-            (α_ _ _ _).inv ≫
-              (transportTensorator F G f g).hom ▷ G.map (tensorLeftMap (F.obj t) (F.map h)) ≫
-                (α_ _ _ _).hom ≫ G.map (tensorRightMap (F.map f) (F.obj s')) ◁
-                  eqToHom (transportedLeftMap_comp F G t g h).symm := by
-  unfold transportTensorator
-  let _ : Bicategory.Strict A := F.strict_of_comp_eq_id G hFG
-  rw [Strict.associator_eqToIso, Strict.associator_eqToIso, Strict.associator_eqToIso]
-  simp only [eqToIso.hom, eqToIso.inv]
-  apply eq_of_heq
-  simp only [Iso.trans_hom, Iso.symm_hom, G.mapComp_eq_eqToIso,
-    eqToIso.hom, eqToIso.inv, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-  have hs := transport_comp_right_source F f g h
-  have ht' := transport_comp_right_target F f g h
-  have hcell := (congr_arg_heq
-    (fun z : F.obj s' ⟶ F.obj u' ↦ (tensorator (F.map f) z).hom)
-    (F.map_comp g h)).trans
-    (tensorator_hom_comp_right_heq (F.map f) (F.map g) (F.map h))
-  have hm := G.map₂_congr_heq
-    (η := (tensorator (F.map f) (F.map (g ≫ h))).hom)
-    (η' := tensorLeftMap (F.obj s) (F.map g) ◁
-        (tensorator (F.map f) (F.map h)).hom ≫
-      (α_ (tensorLeftMap (F.obj s) (F.map g))
-        (tensorRightMap (F.map f) (F.obj t'))
-        (tensorLeftMap (F.obj t) (F.map h))).inv ≫
-      (tensorator (F.map f) (F.map g)).hom ▷
-        tensorLeftMap (F.obj t) (F.map h))
-    rfl rfl hs ht' hcell
-  simp only [PrelaxFunctor.map₂_comp, G.map₂_whisker_left,
-    G.map₂_whisker_right, G.map₂_associator_inv] at hm
-  refine hm.trans ?_
-  simp only [G.mapComp_eq_eqToIso, Strict.associator_eqToIso,
-    eqToIso.hom, eqToIso.inv]
-  erw [Bicategory.eqToHom_whiskerRight]
-  simp only [eqToHom_trans]
-  simp only [PrelaxFunctor.map₂Iso_hom, comp_whiskerRight,
-    whiskerLeft_comp, Category.assoc]
-  simp only [eqToHom_whiskerRight, Bicategory.whiskerLeft_eqToHom,
-    eqToHom_trans_assoc, eqToHom_trans, eqToHom_comp_heq_iff]
-  simp only [← Category.assoc, comp_eqToHom_heq_iff]
-  erw [heq_comp_eqToHom_iff]
-  refine Bicategory.comp₂_heq (C := A) rfl rfl
-    (by
-      have hmap := congr_arg_heq
-        (fun z : (F.obj s ⊠ F.obj s') ⟶ (F.obj t ⊠ F.obj u') ↦ G.map z)
-        (eq_of_heq hs.symm)
-      exact (heq_of_eq (G.map_comp
-        (tensorLeftMap (F.obj s) (F.map g))
-        (tensorLeftMap (F.obj s) (F.map h) ≫
-          tensorRightMap (F.map f) (F.obj u'))).symm).trans
-        (hmap.trans (heq_of_eq (G.map_comp
-          (tensorLeftMap (F.obj s) (F.map (g ≫ h)))
-          (tensorRightMap (F.map f) (F.obj u'))))))
-    HEq.rfl HEq.rfl ?_ HEq.rfl
-  erw [comp_eqToHom_heq_iff, heq_comp_eqToHom_iff, heq_eqToHom_comp_iff]
-
-private theorem transport_tensorLeftMap_source (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hGF : G.comp F = StrictPseudofunctor.id B)
+private theorem transport_tensorLeftMap_source (hGF : G.comp F = id B)
     (a : A) {s t s' t' : A} (f : s ⟶ t) (g : s' ⟶ t') :
     tensorLeftMap (F.obj (G.obj (F.obj a ⊠ F.obj s))) (F.map g) ≫
         tensorRightMap (F.map (G.map (tensorLeftMap (F.obj a) (F.map f)))) (F.obj t') ≍
       tensorLeftMap (F.obj a) (F.map (G.map (tensorLeftMap (F.obj s) (F.map g)) ≫
-        G.map (tensorRightMap (F.map f) (F.obj t')))) := by
-  have has := obj_inverse F G hGF (F.obj a ⊠ F.obj s)
-  have hat := obj_inverse F G hGF (F.obj a ⊠ F.obj t)
-  have hss := obj_inverse F G hGF (F.obj s ⊠ F.obj s')
-  have htt := obj_inverse F G hGF (F.obj t ⊠ F.obj t')
-  have hsource₀ := Bicategory.comp_heq
-    (congrArg (· ⊠ F.obj s') has) (congrArg (· ⊠ F.obj t') has)
-    (congrArg (· ⊠ F.obj t') hat)
-    (tensorLeftMap_congr_heq (f := F.map g) (f' := F.map g)
-      has rfl rfl HEq.rfl)
-    (tensorRightMap_congr_heq has hat rfl
-      (map_inverse F G hGF (tensorLeftMap (F.obj a) (F.map f))))
-  have hsource₁ :
-      tensorLeftMap (F.obj a ⊠ F.obj s) (F.map g) ≫
-          tensorRightMap (tensorLeftMap (F.obj a) (F.map f)) (F.obj t') ≍
-        tensorLeftMap (F.obj a)
-          (tensorLeftMap (F.obj s) (F.map g) ≫
-            tensorRightMap (F.map f) (F.obj t')) := by
-    change _ ≍ (tensorLeft (F.obj a)).map
-      (tensorLeftMap (F.obj s) (F.map g) ≫
-        tensorRightMap (F.map f) (F.obj t'))
-    rw [tensorLeft_map, tensorLeftMap_comp]
-    exact Bicategory.comp_heq (tensorObj_assoc (F.obj a) (F.obj s) (F.obj s'))
-      (tensorObj_assoc (F.obj a) (F.obj s) (F.obj t'))
-      (tensorObj_assoc (F.obj a) (F.obj t) (F.obj t'))
-      (tensorLeftMap_tensorObj (F.obj a) (F.obj s) (F.map g))
-      (tensorLeftMap_tensorRightMap (F.obj a) (F.map f) (F.obj t')).symm
-  have hsource₂ := tensorLeftMap_congr_heq
-    (a := F.obj a) (A := F.obj a) rfl hss htt
-    (map_comp_inverse F G hGF
-      (tensorLeftMap (F.obj s) (F.map g))
-      (tensorRightMap (F.map f) (F.obj t')))
-  exact hsource₀.trans (hsource₁.trans hsource₂.symm)
+        G.map (tensorRightMap (F.map f) (F.obj t')))) :=
+  (tensorator_source_congr_heq (F.obj_inverse G hGF _) (F.obj_inverse G hGF _) rfl rfl
+    (F.map_inverse G hGF _) HEq.rfl).trans
+    ((tensorator_tensorLeftMap_source_heq (F.obj a) (F.map f) (F.map g)).trans
+      (tensorLeftMap_congr_heq rfl (F.obj_inverse G hGF _) (F.obj_inverse G hGF _)
+        (F.map_comp_inverse G hGF _ _)).symm)
 
-private theorem transport_tensorLeftMap_target (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hGF : G.comp F = StrictPseudofunctor.id B)
+private theorem transport_tensorLeftMap_target (hGF : G.comp F = id B)
     (a : A) {s t s' t' : A} (f : s ⟶ t) (g : s' ⟶ t') :
     tensorRightMap (F.map (G.map (tensorLeftMap (F.obj a) (F.map f)))) (F.obj s') ≫
         tensorLeftMap (F.obj (G.obj (F.obj a ⊠ F.obj t))) (F.map g) ≍
       tensorLeftMap (F.obj a) (F.map (G.map (tensorRightMap (F.map f) (F.obj s')) ≫
-        G.map (tensorLeftMap (F.obj t) (F.map g)))) := by
-  have has := obj_inverse F G hGF (F.obj a ⊠ F.obj s)
-  have hat := obj_inverse F G hGF (F.obj a ⊠ F.obj t)
-  have hss := obj_inverse F G hGF (F.obj s ⊠ F.obj s')
-  have htt := obj_inverse F G hGF (F.obj t ⊠ F.obj t')
-  have htarget₀ := Bicategory.comp_heq
-    (congrArg (· ⊠ F.obj s') has) (congrArg (· ⊠ F.obj s') hat)
-    (congrArg (· ⊠ F.obj t') hat)
-    (tensorRightMap_congr_heq has hat rfl
-      (map_inverse F G hGF (tensorLeftMap (F.obj a) (F.map f))))
-    (tensorLeftMap_congr_heq (f := F.map g) (f' := F.map g)
-      hat rfl rfl HEq.rfl)
-  have htarget₁ :
-      tensorRightMap (tensorLeftMap (F.obj a) (F.map f)) (F.obj s') ≫
-          tensorLeftMap (F.obj a ⊠ F.obj t) (F.map g) ≍
-        tensorLeftMap (F.obj a)
-          (tensorRightMap (F.map f) (F.obj s') ≫
-            tensorLeftMap (F.obj t) (F.map g)) := by
-    change _ ≍ (tensorLeft (F.obj a)).map
-      (tensorRightMap (F.map f) (F.obj s') ≫
-        tensorLeftMap (F.obj t) (F.map g))
-    rw [tensorLeft_map, tensorLeftMap_comp]
-    exact Bicategory.comp_heq (tensorObj_assoc (F.obj a) (F.obj s) (F.obj s'))
-      (tensorObj_assoc (F.obj a) (F.obj t) (F.obj s'))
-      (tensorObj_assoc (F.obj a) (F.obj t) (F.obj t'))
-      (tensorLeftMap_tensorRightMap (F.obj a) (F.map f) (F.obj s')).symm
-      (tensorLeftMap_tensorObj (F.obj a) (F.obj t) (F.map g))
-  have htarget₂ := tensorLeftMap_congr_heq
-    (a := F.obj a) (A := F.obj a) rfl hss htt
-    (map_comp_inverse F G hGF
-      (tensorRightMap (F.map f) (F.obj s'))
-      (tensorLeftMap (F.obj t) (F.map g)))
-  exact htarget₀.trans (htarget₁.trans htarget₂.symm)
+        G.map (tensorLeftMap (F.obj t) (F.map g)))) :=
+  (tensorator_target_congr_heq (F.obj_inverse G hGF _) (F.obj_inverse G hGF _) rfl rfl
+    (F.map_inverse G hGF _) HEq.rfl).trans
+    ((tensorator_tensorLeftMap_target_heq (F.obj a) (F.map f) (F.map g)).trans
+      (tensorLeftMap_congr_heq rfl (F.obj_inverse G hGF _) (F.obj_inverse G hGF _)
+        (F.map_comp_inverse G hGF _ _)).symm)
 
-private theorem transport_tensorator_hom_tensorLeftMap (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hGF : G.comp F = StrictPseudofunctor.id B)
+private theorem transport_tensorator_hom_tensorLeftMap (hGF : G.comp F = id B)
     (a : A) {s t s' t' : A} (f : s ⟶ t) (g : s' ⟶ t') :
     (transportTensorator F G (G.map (tensorLeftMap (F.obj a) (F.map f))) g).hom ≍
       G.map₂ (tensorLeftMap₂ (F.obj a) (F.map₂ (transportTensorator F G f g).hom)) := by
-  unfold transportTensorator
-  have has := obj_inverse F G hGF (F.obj a ⊠ F.obj s)
-  have hat := obj_inverse F G hGF (F.obj a ⊠ F.obj t)
-  have hss := obj_inverse F G hGF (F.obj s ⊠ F.obj s')
-  have htt := obj_inverse F G hGF (F.obj t ⊠ F.obj t')
-  have hassoc : F.obj (G.obj (F.obj a ⊠ F.obj s)) ⊠ F.obj s' =
-      F.obj a ⊠ F.obj (G.obj (F.obj s ⊠ F.obj s')) := by
-    rw [has, hss, tensorObj_assoc]
-  have hatassoc : F.obj (G.obj (F.obj a ⊠ F.obj t)) ⊠ F.obj t' =
-      F.obj a ⊠ F.obj (G.obj (F.obj t ⊠ F.obj t')) := by
-    rw [hat, htt, tensorObj_assoc]
-  have hinner := transportedTensorator_roundtrip F G hGF f g
-  have hinnerLeft := tensorLeftMap₂_congr_heq
-    (a := F.obj a) (A := F.obj a) rfl hss htt
-    (map_comp_inverse F G hGF
-      (tensorLeftMap (F.obj s) (F.map g))
-      (tensorRightMap (F.map f) (F.obj t')))
-    (map_comp_inverse F G hGF
-      (tensorRightMap (F.map f) (F.obj s'))
-      (tensorLeftMap (F.obj t) (F.map g))) hinner
-  have houter := tensorator_hom_congr_heq
-    (s' := F.obj s') (t' := F.obj t') (S' := F.obj s') (T' := F.obj t')
-    (g := F.map g) (g' := F.map g) has hat rfl rfl
-    (map_inverse F G hGF (tensorLeftMap (F.obj a) (F.map f))) HEq.rfl
-  have hcell := houter.trans
+  have has := F.obj_inverse G hGF (F.obj a ⊠ F.obj s)
+  have hat := F.obj_inverse G hGF (F.obj a ⊠ F.obj t)
+  have hss := F.obj_inverse G hGF (F.obj s ⊠ F.obj s')
+  have htt := F.obj_inverse G hGF (F.obj t ⊠ F.obj t')
+  have hcell := (tensorator_hom_congr_heq has hat rfl rfl (F.map_inverse G hGF _) HEq.rfl).trans
     ((tensorator_hom_tensorLeftMap (F.obj a) (F.map f) (F.map g)).trans
-      hinnerLeft.symm)
-  have hsource := transport_tensorLeftMap_source F G hGF a f g
-  have htarget := transport_tensorLeftMap_target F G hGF a f g
-  have hm := G.map₂_congr_heq hassoc hatassoc hsource htarget hcell
-  exact (transportedTensorator_hom_heq F G
-    (G.map (tensorLeftMap (F.obj a) (F.map f))) g).trans hm
+      (tensorLeftMap₂_congr_heq rfl hss htt (F.map_comp_inverse G hGF _ _)
+        (F.map_comp_inverse G hGF _ _)
+        (F.transportedTensorator_roundtrip G hGF (F.map f) (F.map g))).symm)
+  exact (G.transportedTensorator_hom_heq _ _).trans
+    (G.map₂_congr_heq (by rw [has, hss, tensorObj_assoc]) (by rw [hat, htt, tensorObj_assoc])
+      (transport_tensorLeftMap_source F G hGF a f g) (transport_tensorLeftMap_target F G hGF a f g)
+      hcell)
 
-private theorem transport_tensorRightMap_left_source (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hGF : G.comp F = StrictPseudofunctor.id B)
+private theorem transport_tensorRightMap_left_source (hGF : G.comp F = id B)
     {s t : A} (f : s ⟶ t) (a : A) {s' t' : A} (g : s' ⟶ t') :
     tensorLeftMap (F.obj (G.obj (F.obj s ⊠ F.obj a))) (F.map g) ≫
         tensorRightMap (F.map (G.map (tensorRightMap (F.map f) (F.obj a)))) (F.obj t') ≍
       tensorLeftMap (F.obj s) (F.map (G.map (tensorLeftMap (F.obj a) (F.map g)))) ≫
-        tensorRightMap (F.map f) (F.obj (G.obj (F.obj a ⊠ F.obj t'))) := by
-  have hsa := obj_inverse F G hGF (F.obj s ⊠ F.obj a)
-  have hta := obj_inverse F G hGF (F.obj t ⊠ F.obj a)
-  have has := obj_inverse F G hGF (F.obj a ⊠ F.obj s')
-  have hat := obj_inverse F G hGF (F.obj a ⊠ F.obj t')
-  have hsourceL := Bicategory.comp_heq
-    (congrArg (· ⊠ F.obj s') hsa) (congrArg (· ⊠ F.obj t') hsa)
-    (congrArg (· ⊠ F.obj t') hta)
-    (tensorLeftMap_congr_heq (f := F.map g) (f' := F.map g)
-      hsa rfl rfl HEq.rfl)
-    (tensorRightMap_congr_heq hsa hta rfl
-      (map_inverse F G hGF (tensorRightMap (F.map f) (F.obj a))))
-  have hsourceM :
-      tensorLeftMap (F.obj s ⊠ F.obj a) (F.map g) ≫
-          tensorRightMap (tensorRightMap (F.map f) (F.obj a)) (F.obj t') ≍
-        tensorLeftMap (F.obj s) (tensorLeftMap (F.obj a) (F.map g)) ≫
-          tensorRightMap (F.map f) (F.obj a ⊠ F.obj t') := by
-    exact Bicategory.comp_heq (tensorObj_assoc (F.obj s) (F.obj a) (F.obj s'))
-      (tensorObj_assoc (F.obj s) (F.obj a) (F.obj t'))
-      (tensorObj_assoc (F.obj t) (F.obj a) (F.obj t'))
-      (tensorLeftMap_tensorObj (F.obj s) (F.obj a) (F.map g))
-      (tensorRightMap_tensorObj (F.map f) (F.obj a) (F.obj t')).symm
-  have hsourceR := Bicategory.comp_heq
-    (congrArg (F.obj s ⊠ ·) has) (congrArg (F.obj s ⊠ ·) hat)
-    (congrArg (F.obj t ⊠ ·) hat)
-    (tensorLeftMap_congr_heq rfl has hat
-      (map_inverse F G hGF (tensorLeftMap (F.obj a) (F.map g))))
-    (tensorRightMap_congr_heq (f := F.map f) (f' := F.map f)
-      rfl rfl hat HEq.rfl)
-  exact hsourceL.trans (hsourceM.trans hsourceR.symm)
+        tensorRightMap (F.map f) (F.obj (G.obj (F.obj a ⊠ F.obj t'))) :=
+  (tensorator_source_congr_heq (F.obj_inverse G hGF _) (F.obj_inverse G hGF _) rfl rfl
+    (F.map_inverse G hGF _) HEq.rfl).trans
+    ((tensorator_tensorRightMap_left_source_heq (F.map f) (F.obj a) (F.map g)).trans
+      (tensorator_source_congr_heq rfl rfl (F.obj_inverse G hGF _) (F.obj_inverse G hGF _)
+        HEq.rfl (F.map_inverse G hGF _)).symm)
 
-private theorem transport_tensorRightMap_left_target (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hGF : G.comp F = StrictPseudofunctor.id B)
+private theorem transport_tensorRightMap_left_target (hGF : G.comp F = id B)
     {s t : A} (f : s ⟶ t) (a : A) {s' t' : A} (g : s' ⟶ t') :
     tensorRightMap (F.map (G.map (tensorRightMap (F.map f) (F.obj a)))) (F.obj s') ≫
         tensorLeftMap (F.obj (G.obj (F.obj t ⊠ F.obj a))) (F.map g) ≍
       tensorRightMap (F.map f) (F.obj (G.obj (F.obj a ⊠ F.obj s'))) ≫
-        tensorLeftMap (F.obj t) (F.map (G.map (tensorLeftMap (F.obj a) (F.map g)))) := by
-  have hsa := obj_inverse F G hGF (F.obj s ⊠ F.obj a)
-  have hta := obj_inverse F G hGF (F.obj t ⊠ F.obj a)
-  have has := obj_inverse F G hGF (F.obj a ⊠ F.obj s')
-  have hat := obj_inverse F G hGF (F.obj a ⊠ F.obj t')
-  have htargetL := Bicategory.comp_heq
-    (congrArg (· ⊠ F.obj s') hsa) (congrArg (· ⊠ F.obj s') hta)
-    (congrArg (· ⊠ F.obj t') hta)
-    (tensorRightMap_congr_heq hsa hta rfl
-      (map_inverse F G hGF (tensorRightMap (F.map f) (F.obj a))))
-    (tensorLeftMap_congr_heq (f := F.map g) (f' := F.map g)
-      hta rfl rfl HEq.rfl)
-  have htargetM :
-      tensorRightMap (tensorRightMap (F.map f) (F.obj a)) (F.obj s') ≫
-          tensorLeftMap (F.obj t ⊠ F.obj a) (F.map g) ≍
-        tensorRightMap (F.map f) (F.obj a ⊠ F.obj s') ≫
-          tensorLeftMap (F.obj t) (tensorLeftMap (F.obj a) (F.map g)) := by
-    exact Bicategory.comp_heq (tensorObj_assoc (F.obj s) (F.obj a) (F.obj s'))
-      (tensorObj_assoc (F.obj t) (F.obj a) (F.obj s'))
-      (tensorObj_assoc (F.obj t) (F.obj a) (F.obj t'))
-      (tensorRightMap_tensorObj (F.map f) (F.obj a) (F.obj s')).symm
-      (tensorLeftMap_tensorObj (F.obj t) (F.obj a) (F.map g))
-  have htargetR := Bicategory.comp_heq
-    (congrArg (F.obj s ⊠ ·) has) (congrArg (F.obj t ⊠ ·) has)
-    (congrArg (F.obj t ⊠ ·) hat)
-    (tensorRightMap_congr_heq (f := F.map f) (f' := F.map f)
-      rfl rfl has HEq.rfl)
-    (tensorLeftMap_congr_heq rfl has hat
-      (map_inverse F G hGF (tensorLeftMap (F.obj a) (F.map g))))
-  exact htargetL.trans (htargetM.trans htargetR.symm)
+        tensorLeftMap (F.obj t) (F.map (G.map (tensorLeftMap (F.obj a) (F.map g)))) :=
+  (tensorator_target_congr_heq (F.obj_inverse G hGF _) (F.obj_inverse G hGF _) rfl rfl
+    (F.map_inverse G hGF _) HEq.rfl).trans
+    ((tensorator_tensorRightMap_left_target_heq (F.map f) (F.obj a) (F.map g)).trans
+      (tensorator_target_congr_heq rfl rfl (F.obj_inverse G hGF _) (F.obj_inverse G hGF _)
+        HEq.rfl (F.map_inverse G hGF _)).symm)
 
-private theorem transport_tensorator_hom_tensorRightMap_left (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hGF : G.comp F = StrictPseudofunctor.id B)
+private theorem transport_tensorator_hom_tensorRightMap_left (hGF : G.comp F = id B)
     {s t : A} (f : s ⟶ t) (a : A) {s' t' : A} (g : s' ⟶ t') :
     (transportTensorator F G (G.map (tensorRightMap (F.map f) (F.obj a))) g).hom ≍
       (transportTensorator F G f (G.map (tensorLeftMap (F.obj a) (F.map g)))).hom := by
-  unfold transportTensorator
-  have hsa := obj_inverse F G hGF (F.obj s ⊠ F.obj a)
-  have hta := obj_inverse F G hGF (F.obj t ⊠ F.obj a)
-  have has := obj_inverse F G hGF (F.obj a ⊠ F.obj s')
-  have hat := obj_inverse F G hGF (F.obj a ⊠ F.obj t')
-  have hassoc : F.obj (G.obj (F.obj s ⊠ F.obj a)) ⊠ F.obj s' =
-      F.obj s ⊠ F.obj (G.obj (F.obj a ⊠ F.obj s')) := by
-    rw [hsa, has, tensorObj_assoc]
-  have htassoc : F.obj (G.obj (F.obj t ⊠ F.obj a)) ⊠ F.obj t' =
-      F.obj t ⊠ F.obj (G.obj (F.obj a ⊠ F.obj t')) := by
-    rw [hta, hat, tensorObj_assoc]
-  have hleft := tensorator_hom_congr_heq
-    (s' := F.obj s') (t' := F.obj t') (S' := F.obj s') (T' := F.obj t')
-    (g := F.map g) (g' := F.map g) hsa hta rfl rfl
-    (map_inverse F G hGF (tensorRightMap (F.map f) (F.obj a))) HEq.rfl
-  have hright := tensorator_hom_congr_heq
-    (s := F.obj s) (t := F.obj t) (S := F.obj s) (T := F.obj t)
-    (f := F.map f) (f' := F.map f) rfl rfl has hat HEq.rfl
-    (map_inverse F G hGF (tensorLeftMap (F.obj a) (F.map g)))
-  have hcell := hleft.trans
+  have hsa := F.obj_inverse G hGF (F.obj s ⊠ F.obj a)
+  have hta := F.obj_inverse G hGF (F.obj t ⊠ F.obj a)
+  have has := F.obj_inverse G hGF (F.obj a ⊠ F.obj s')
+  have hat := F.obj_inverse G hGF (F.obj a ⊠ F.obj t')
+  have hcell := (tensorator_hom_congr_heq hsa hta rfl rfl (F.map_inverse G hGF _) HEq.rfl).trans
     ((tensorator_hom_tensorRightMap_left (F.map f) (F.obj a) (F.map g)).trans
-      hright.symm)
-  have hsource := transport_tensorRightMap_left_source F G hGF f a g
-  have htarget := transport_tensorRightMap_left_target F G hGF f a g
-  have hm := G.map₂_congr_heq hassoc htassoc hsource htarget hcell
-  exact (transportedTensorator_hom_heq F G
-    (G.map (tensorRightMap (F.map f) (F.obj a))) g).trans
-    (hm.trans (transportedTensorator_hom_heq F G f
-      (G.map (tensorLeftMap (F.obj a) (F.map g)))).symm)
+      (tensorator_hom_congr_heq rfl rfl has hat HEq.rfl (F.map_inverse G hGF _)).symm)
+  exact (G.transportedTensorator_hom_heq _ _).trans
+    ((G.map₂_congr_heq (by rw [hsa, has, tensorObj_assoc]) (by rw [hta, hat, tensorObj_assoc])
+      (transport_tensorRightMap_left_source F G hGF f a g)
+      (transport_tensorRightMap_left_target F G hGF f a g) hcell).trans
+      (G.transportedTensorator_hom_heq _ _).symm)
 
-private theorem transport_tensorRightMap_right_source (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hGF : G.comp F = StrictPseudofunctor.id B)
+private theorem transport_tensorRightMap_right_source (hGF : G.comp F = id B)
     {s t s' t' : A} (f : s ⟶ t) (g : s' ⟶ t') (a : A) :
     tensorLeftMap (F.obj s) (F.map (G.map (tensorRightMap (F.map g) (F.obj a)))) ≫
         tensorRightMap (F.map f) (F.obj (G.obj (F.obj t' ⊠ F.obj a))) ≍
       tensorRightMap (F.map (G.map (tensorLeftMap (F.obj s) (F.map g)) ≫
-        G.map (tensorRightMap (F.map f) (F.obj t')))) (F.obj a) := by
-  have hsa := obj_inverse F G hGF (F.obj s' ⊠ F.obj a)
-  have hta := obj_inverse F G hGF (F.obj t' ⊠ F.obj a)
-  have hss := obj_inverse F G hGF (F.obj s ⊠ F.obj s')
-  have htt := obj_inverse F G hGF (F.obj t ⊠ F.obj t')
-  have hsource₀ := Bicategory.comp_heq
-    (congrArg (F.obj s ⊠ ·) hsa) (congrArg (F.obj s ⊠ ·) hta)
-    (congrArg (F.obj t ⊠ ·) hta)
-    (tensorLeftMap_congr_heq rfl hsa hta
-      (map_inverse F G hGF (tensorRightMap (F.map g) (F.obj a))))
-    (tensorRightMap_congr_heq (f := F.map f) (f' := F.map f)
-      rfl rfl hta HEq.rfl)
-  have hsource₁ :
-      tensorLeftMap (F.obj s) (tensorRightMap (F.map g) (F.obj a)) ≫
-          tensorRightMap (F.map f) (F.obj t' ⊠ F.obj a) ≍
-        tensorRightMap
-          (tensorLeftMap (F.obj s) (F.map g) ≫
-            tensorRightMap (F.map f) (F.obj t')) (F.obj a) := by
-    change _ ≍ (tensorRight (F.obj a)).map
-      (tensorLeftMap (F.obj s) (F.map g) ≫
-        tensorRightMap (F.map f) (F.obj t'))
-    rw [tensorRight_map, tensorRightMap_comp]
-    exact Bicategory.comp_heq (tensorObj_assoc (F.obj s) (F.obj s') (F.obj a)).symm
-      (tensorObj_assoc (F.obj s) (F.obj t') (F.obj a)).symm
-      (tensorObj_assoc (F.obj t) (F.obj t') (F.obj a)).symm
-      (tensorLeftMap_tensorRightMap (F.obj s) (F.map g) (F.obj a))
-      (tensorRightMap_tensorObj (F.map f) (F.obj t') (F.obj a))
-  have hsource₂ := tensorRightMap_congr_heq
-    (b := F.obj a) (B' := F.obj a) hss htt rfl
-    (map_comp_inverse F G hGF
-      (tensorLeftMap (F.obj s) (F.map g))
-      (tensorRightMap (F.map f) (F.obj t')))
-  exact hsource₀.trans (hsource₁.trans hsource₂.symm)
+        G.map (tensorRightMap (F.map f) (F.obj t')))) (F.obj a) :=
+  (tensorator_source_congr_heq rfl rfl (F.obj_inverse G hGF _) (F.obj_inverse G hGF _)
+    HEq.rfl (F.map_inverse G hGF _)).trans
+    ((tensorator_tensorRightMap_right_source_heq (F.map f) (F.map g) (F.obj a)).trans
+      (tensorRightMap_congr_heq (F.obj_inverse G hGF _) (F.obj_inverse G hGF _) rfl
+        (F.map_comp_inverse G hGF _ _)).symm)
 
-private theorem transport_tensorRightMap_right_target (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hGF : G.comp F = StrictPseudofunctor.id B)
+private theorem transport_tensorRightMap_right_target (hGF : G.comp F = id B)
     {s t s' t' : A} (f : s ⟶ t) (g : s' ⟶ t') (a : A) :
     tensorRightMap (F.map f) (F.obj (G.obj (F.obj s' ⊠ F.obj a))) ≫
         tensorLeftMap (F.obj t) (F.map (G.map (tensorRightMap (F.map g) (F.obj a)))) ≍
       tensorRightMap (F.map (G.map (tensorRightMap (F.map f) (F.obj s')) ≫
-        G.map (tensorLeftMap (F.obj t) (F.map g)))) (F.obj a) := by
-  have hsa := obj_inverse F G hGF (F.obj s' ⊠ F.obj a)
-  have hta := obj_inverse F G hGF (F.obj t' ⊠ F.obj a)
-  have hss := obj_inverse F G hGF (F.obj s ⊠ F.obj s')
-  have htt := obj_inverse F G hGF (F.obj t ⊠ F.obj t')
-  have htarget₀ := Bicategory.comp_heq
-    (congrArg (F.obj s ⊠ ·) hsa) (congrArg (F.obj t ⊠ ·) hsa)
-    (congrArg (F.obj t ⊠ ·) hta)
-    (tensorRightMap_congr_heq (f := F.map f) (f' := F.map f)
-      rfl rfl hsa HEq.rfl)
-    (tensorLeftMap_congr_heq rfl hsa hta
-      (map_inverse F G hGF (tensorRightMap (F.map g) (F.obj a))))
-  have htarget₁ :
-      tensorRightMap (F.map f) (F.obj s' ⊠ F.obj a) ≫
-          tensorLeftMap (F.obj t) (tensorRightMap (F.map g) (F.obj a)) ≍
-        tensorRightMap
-          (tensorRightMap (F.map f) (F.obj s') ≫
-            tensorLeftMap (F.obj t) (F.map g)) (F.obj a) := by
-    change _ ≍ (tensorRight (F.obj a)).map
-      (tensorRightMap (F.map f) (F.obj s') ≫
-        tensorLeftMap (F.obj t) (F.map g))
-    rw [tensorRight_map, tensorRightMap_comp]
-    exact Bicategory.comp_heq (tensorObj_assoc (F.obj s) (F.obj s') (F.obj a)).symm
-      (tensorObj_assoc (F.obj t) (F.obj s') (F.obj a)).symm
-      (tensorObj_assoc (F.obj t) (F.obj t') (F.obj a)).symm
-      (tensorRightMap_tensorObj (F.map f) (F.obj s') (F.obj a))
-      (tensorLeftMap_tensorRightMap (F.obj t) (F.map g) (F.obj a))
-  have htarget₂ := tensorRightMap_congr_heq
-    (b := F.obj a) (B' := F.obj a) hss htt rfl
-    (map_comp_inverse F G hGF
-      (tensorRightMap (F.map f) (F.obj s'))
-      (tensorLeftMap (F.obj t) (F.map g)))
-  exact htarget₀.trans (htarget₁.trans htarget₂.symm)
+        G.map (tensorLeftMap (F.obj t) (F.map g)))) (F.obj a) :=
+  (tensorator_target_congr_heq rfl rfl (F.obj_inverse G hGF _) (F.obj_inverse G hGF _)
+    HEq.rfl (F.map_inverse G hGF _)).trans
+    ((tensorator_tensorRightMap_right_target_heq (F.map f) (F.map g) (F.obj a)).trans
+      (tensorRightMap_congr_heq (F.obj_inverse G hGF _) (F.obj_inverse G hGF _) rfl
+        (F.map_comp_inverse G hGF _ _)).symm)
 
-private theorem transport_tensorator_hom_tensorRightMap_right (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hGF : G.comp F = StrictPseudofunctor.id B)
+private theorem transport_tensorator_hom_tensorRightMap_right (hGF : G.comp F = id B)
     {s t s' t' : A} (f : s ⟶ t) (g : s' ⟶ t') (a : A) :
     (transportTensorator F G f (G.map (tensorRightMap (F.map g) (F.obj a)))).hom ≍
       G.map₂ (tensorRightMap₂ (F.map₂ (transportTensorator F G f g).hom) (F.obj a)) := by
-  unfold transportTensorator
-  have hsa := obj_inverse F G hGF (F.obj s' ⊠ F.obj a)
-  have hta := obj_inverse F G hGF (F.obj t' ⊠ F.obj a)
-  have hss := obj_inverse F G hGF (F.obj s ⊠ F.obj s')
-  have htt := obj_inverse F G hGF (F.obj t ⊠ F.obj t')
-  have hassoc : F.obj s ⊠ F.obj (G.obj (F.obj s' ⊠ F.obj a)) =
-      F.obj (G.obj (F.obj s ⊠ F.obj s')) ⊠ F.obj a := by
-    rw [hsa, hss, tensorObj_assoc]
-  have htassoc : F.obj t ⊠ F.obj (G.obj (F.obj t' ⊠ F.obj a)) =
-      F.obj (G.obj (F.obj t ⊠ F.obj t')) ⊠ F.obj a := by
-    rw [hta, htt, tensorObj_assoc]
-  have hinner := transportedTensorator_roundtrip F G hGF f g
-  have hinnerRight := tensorRightMap₂_congr_heq
-    (b := F.obj a) (B' := F.obj a) hss htt rfl
-    (map_comp_inverse F G hGF
-      (tensorLeftMap (F.obj s) (F.map g))
-      (tensorRightMap (F.map f) (F.obj t')))
-    (map_comp_inverse F G hGF
-      (tensorRightMap (F.map f) (F.obj s'))
-      (tensorLeftMap (F.obj t) (F.map g))) hinner
-  have houter := tensorator_hom_congr_heq
-    (s := F.obj s) (t := F.obj t) (S := F.obj s) (T := F.obj t)
-    (f := F.map f) (f' := F.map f) rfl rfl hsa hta HEq.rfl
-    (map_inverse F G hGF (tensorRightMap (F.map g) (F.obj a)))
-  have hcell := houter.trans
+  have hsa := F.obj_inverse G hGF (F.obj s' ⊠ F.obj a)
+  have hta := F.obj_inverse G hGF (F.obj t' ⊠ F.obj a)
+  have hss := F.obj_inverse G hGF (F.obj s ⊠ F.obj s')
+  have htt := F.obj_inverse G hGF (F.obj t ⊠ F.obj t')
+  have hcell := (tensorator_hom_congr_heq rfl rfl hsa hta HEq.rfl (F.map_inverse G hGF _)).trans
     ((tensorator_hom_tensorRightMap_right (F.map f) (F.map g) (F.obj a)).trans
-      hinnerRight.symm)
-  have hsource := transport_tensorRightMap_right_source F G hGF f g a
-  have htarget := transport_tensorRightMap_right_target F G hGF f g a
-  have hm := G.map₂_congr_heq hassoc htassoc hsource htarget hcell
-  exact (transportedTensorator_hom_heq F G f
-    (G.map (tensorRightMap (F.map g) (F.obj a)))).trans hm
-
+      (tensorRightMap₂_congr_heq hss htt rfl (F.map_comp_inverse G hGF _ _)
+        (F.map_comp_inverse G hGF _ _)
+        (F.transportedTensorator_roundtrip G hGF (F.map f) (F.map g))).symm)
+  exact (G.transportedTensorator_hom_heq _ _).trans
+    (G.map₂_congr_heq (by rw [hsa, hss, tensorObj_assoc]) (by rw [hta, htt, tensorObj_assoc])
+      (transport_tensorRightMap_right_source F G hGF f g a)
+      (transport_tensorRightMap_right_target F G hGF f g a) hcell)
 
 /-- Transport a Gray-monoid structure along mutually inverse strict 2-functors. -/
 @[instance_reducible, expose]
-def transport (F : StrictPseudofunctor A B) (G : StrictPseudofunctor B A)
-    (hFG : F.comp G = StrictPseudofunctor.id A)
-    (hGF : G.comp F = StrictPseudofunctor.id B) : SemistrictMonoidal A where
+def transportSemistrictMonoidal (hFG : F.comp G = id A) (hGF : G.comp F = id B) :
+    SemistrictMonoidal A where
   toStrict := F.strict_of_comp_eq_id G hFG
   tensorObj a b := G.obj (F.obj a ⊠ F.obj b)
   tensorUnit := G.obj (tensorUnit (B := B))
@@ -871,270 +394,258 @@ def transport (F : StrictPseudofunctor A B) (G : StrictPseudofunctor B A)
   tensorRightMap₂ α b := G.map₂ (tensorRightMap₂ (F.map₂ α) (F.obj b))
   tensorator f g :=
     (G.mapComp _ _).symm ≪≫ G.map₂Iso (tensorator (F.map f) (F.map g)) ≪≫ G.mapComp _ _
-  tensorLeftMap₂_id a _ _ f := by rw [F.map₂_id, tensorLeftMap₂_id, G.map₂_id]
-  tensorLeftMap₂_comp a _ _ _ _ _ α β := by
-    rw [F.map₂_comp, tensorLeftMap₂_comp, G.map₂_comp]
-  tensorLeftMap_id a b := by rw [F.map_id, tensorLeftMap_id, G.map_id]
-  tensorLeftMap_comp a _ _ _ f g := by rw [F.map_comp, tensorLeftMap_comp, G.map_comp]
+  -- The fixed-slot laws are those of the strict 2-functors `transportedTensorLeft` and
+  -- `transportedTensorRight`, whose compositors are equalities. Their statements unfold
+  -- `transportedTensorLeft` and `transportedTensorRight` to the operations given above.
+  tensorLeftMap₂_id a _ _ f := (F.transportedTensorLeft G a).map₂_id f
+  tensorLeftMap₂_comp a _ _ _ _ _ α β := (F.transportedTensorLeft G a).map₂_comp α β
+  tensorLeftMap_id a b := (F.transportedTensorLeft G a).map_id b
+  tensorLeftMap_comp a _ _ _ f g := (F.transportedTensorLeft G a).map_comp f g
   tensorLeftMap₂_whiskerLeft a _ _ _ f _ _ α := by
-    change (transportedTensorLeft F G a).map₂ (f ◁ α) = _
-    rw [(transportedTensorLeft F G a).map₂_whisker_left,
-      (transportedTensorLeft F G a).mapComp_eq_eqToIso,
-      (transportedTensorLeft F G a).mapComp_eq_eqToIso]
-    rfl
+    have h := (F.transportedTensorLeft G a).map₂_whisker_left f α
+    rw [mapComp_eq_eqToIso, mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv] at h
+    exact h
   tensorLeftMap₂_whiskerRight a _ _ _ _ _ α f := by
-    change (transportedTensorLeft F G a).map₂ (α ▷ f) = _
-    rw [(transportedTensorLeft F G a).map₂_whisker_right,
-      (transportedTensorLeft F G a).mapComp_eq_eqToIso,
-      (transportedTensorLeft F G a).mapComp_eq_eqToIso]
-    rfl
-  tensorRightMap₂_id f b := by rw [F.map₂_id, tensorRightMap₂_id, G.map₂_id]
-  tensorRightMap₂_comp α β b := by
-    rw [F.map₂_comp, tensorRightMap₂_comp, G.map₂_comp]
-  tensorRightMap_id a b := by rw [F.map_id, tensorRightMap_id, G.map_id]
-  tensorRightMap_comp f g b := by rw [F.map_comp, tensorRightMap_comp, G.map_comp]
-  tensorRightMap₂_whiskerLeft f _ _ α b :=
-    by
-      change (transportedTensorRight F G b).map₂ (f ◁ α) = _
-      rw [(transportedTensorRight F G b).map₂_whisker_left,
-        (transportedTensorRight F G b).mapComp_eq_eqToIso,
-        (transportedTensorRight F G b).mapComp_eq_eqToIso]
-      rfl
-  tensorRightMap₂_whiskerRight α f b :=
-    by
-      change (transportedTensorRight F G b).map₂ (α ▷ f) = _
-      rw [(transportedTensorRight F G b).map₂_whisker_right,
-        (transportedTensorRight F G b).mapComp_eq_eqToIso,
-        (transportedTensorRight F G b).mapComp_eq_eqToIso]
-      rfl
-  tensorObj_assoc a b c := by
-    apply congrArg G.obj
-    rw [obj_inverse F G hGF, obj_inverse F G hGF, tensorObj_assoc]
-  tensorUnit_tensorObj a := by
-    rw [obj_inverse F G hGF, tensorUnit_tensorObj, obj_inverse G F hFG]
-  tensorObj_tensorUnit a := by
-    rw [obj_inverse F G hGF, tensorObj_tensorUnit, obj_inverse G F hFG]
-  tensorLeftMap_tensorUnit f := by
-    exact (G.map_congr_heq (transportedUnit_left_obj F G hGF _)
-      (transportedUnit_left_obj F G hGF _) (transportedUnit_left_map F G hGF f)).trans
-      (map_inverse G F hFG f)
-  tensorLeftMap₂_tensorUnit α := by
-    exact (G.map₂_congr_heq (transportedUnit_left_obj F G hGF _)
-      (transportedUnit_left_obj F G hGF _) (transportedUnit_left_map F G hGF _)
-      (transportedUnit_left_map F G hGF _) (transportedUnit_left_map₂ F G hGF α)).trans
-      (map₂_inverse G F hFG α)
-  tensorRightMap_tensorUnit f := by
-    exact (G.map_congr_heq (transportedUnit_right_obj F G hGF _)
-      (transportedUnit_right_obj F G hGF _) (transportedUnit_right_map F G hGF f)).trans
-      (map_inverse G F hFG f)
-  tensorRightMap₂_tensorUnit α := by
-    exact (G.map₂_congr_heq (transportedUnit_right_obj F G hGF _)
-      (transportedUnit_right_obj F G hGF _) (transportedUnit_right_map F G hGF _)
-      (transportedUnit_right_map F G hGF _) (transportedUnit_right_map₂ F G hGF α)).trans
-      (map₂_inverse G F hFG α)
-  tensorLeftMap_tensorObj a b _ _ f := by
-    exact congr_arg_heq (fun H : StrictPseudofunctor A A ↦ H.map f)
-      (transportedTensorLeft_tensorObj F G hGF a b)
-  tensorLeftMap₂_tensorObj a b _ _ _ _ α := by
-    exact congr_arg_heq (fun H : StrictPseudofunctor A A ↦ H.map₂ α)
-      (transportedTensorLeft_tensorObj F G hGF a b)
-  tensorLeftMap_tensorRightMap a _ _ f b := by
-    exact congr_arg_heq (fun H : StrictPseudofunctor A A ↦ H.map f)
-      (transportedTensorRight_comp_tensorLeft F G hGF a b)
-  tensorLeftMap₂_tensorRightMap₂ a _ _ _ _ α b := by
-    exact congr_arg_heq (fun H : StrictPseudofunctor A A ↦ H.map₂ α)
-      (transportedTensorRight_comp_tensorLeft F G hGF a b)
-  tensorRightMap_tensorObj f a b := by
-    exact congr_arg_heq (fun H : StrictPseudofunctor A A ↦ H.map f)
-      (transportedTensorRight_tensorObj F G hGF a b)
-  tensorRightMap₂_tensorObj α a b := by
-    exact congr_arg_heq (fun H : StrictPseudofunctor A A ↦ H.map₂ α)
-      (transportedTensorRight_tensorObj F G hGF a b)
-  tensorator_hom_naturality_left {s t s' t'} {f f'} α g := by
-    exact transport_tensorator_hom_naturality_left F G α g
-  tensorator_hom_naturality_right {s t s' t'} f {g g'} α := by
-    exact transport_tensorator_hom_naturality_right F G f α
-  tensorator_hom_comp_left {s t u s' t'} f g h := by
-    exact transport_tensorator_hom_comp_left F G hFG f g h
-  tensorator_hom_comp_right {s t s' t' u'} f g h := by
-    exact transport_tensorator_hom_comp_right F G hFG f g h
-  tensorator_hom_tensorLeftMap a {s t s' t'} f g := by
+    have h := (F.transportedTensorLeft G a).map₂_whisker_right α f
+    rw [mapComp_eq_eqToIso, mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv] at h
+    exact h
+  tensorRightMap₂_id f b := (F.transportedTensorRight G b).map₂_id f
+  tensorRightMap₂_comp α β b := (F.transportedTensorRight G b).map₂_comp α β
+  tensorRightMap_id a b := (F.transportedTensorRight G b).map_id a
+  tensorRightMap_comp f g b := (F.transportedTensorRight G b).map_comp f g
+  tensorRightMap₂_whiskerLeft f _ _ α b := by
+    have h := (F.transportedTensorRight G b).map₂_whisker_left f α
+    rw [mapComp_eq_eqToIso, mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv] at h
+    exact h
+  tensorRightMap₂_whiskerRight α f b := by
+    have h := (F.transportedTensorRight G b).map₂_whisker_right α f
+    rw [mapComp_eq_eqToIso, mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv] at h
+    exact h
+  -- The object, unit and interchange laws are components of equalities of strict 2-functors.
+  tensorObj_assoc a b c :=
+    congrArg (fun H : StrictPseudofunctor A A ↦ H.obj c)
+      (F.transportedTensorLeft_tensorObj G hGF a b)
+  tensorUnit_tensorObj a :=
+    congrArg (fun H : StrictPseudofunctor A A ↦ H.obj a)
+      (F.transportedTensorLeft_tensorUnit G hFG hGF)
+  tensorObj_tensorUnit a :=
+    congrArg (fun H : StrictPseudofunctor A A ↦ H.obj a)
+      (F.transportedTensorRight_tensorUnit G hFG hGF)
+  tensorLeftMap_tensorUnit f :=
+    congr_arg_heq (fun H : StrictPseudofunctor A A ↦ H.map f)
+      (F.transportedTensorLeft_tensorUnit G hFG hGF)
+  tensorLeftMap₂_tensorUnit α :=
+    congr_arg_heq (fun H : StrictPseudofunctor A A ↦ H.map₂ α)
+      (F.transportedTensorLeft_tensorUnit G hFG hGF)
+  tensorRightMap_tensorUnit f :=
+    congr_arg_heq (fun H : StrictPseudofunctor A A ↦ H.map f)
+      (F.transportedTensorRight_tensorUnit G hFG hGF)
+  tensorRightMap₂_tensorUnit α :=
+    congr_arg_heq (fun H : StrictPseudofunctor A A ↦ H.map₂ α)
+      (F.transportedTensorRight_tensorUnit G hFG hGF)
+  tensorLeftMap_tensorObj a b _ _ f :=
+    congr_arg_heq (fun H : StrictPseudofunctor A A ↦ H.map f)
+      (F.transportedTensorLeft_tensorObj G hGF a b)
+  tensorLeftMap₂_tensorObj a b _ _ _ _ α :=
+    congr_arg_heq (fun H : StrictPseudofunctor A A ↦ H.map₂ α)
+      (F.transportedTensorLeft_tensorObj G hGF a b)
+  tensorLeftMap_tensorRightMap a _ _ f b :=
+    congr_arg_heq (fun H : StrictPseudofunctor A A ↦ H.map f)
+      (F.transportedTensorRight_comp_tensorLeft G hGF a b)
+  tensorLeftMap₂_tensorRightMap₂ a _ _ _ _ α b :=
+    congr_arg_heq (fun H : StrictPseudofunctor A A ↦ H.map₂ α)
+      (F.transportedTensorRight_comp_tensorLeft G hGF a b)
+  tensorRightMap_tensorObj f a b :=
+    congr_arg_heq (fun H : StrictPseudofunctor A A ↦ H.map f)
+      (F.transportedTensorRight_tensorObj G hGF a b)
+  tensorRightMap₂_tensorObj α a b :=
+    congr_arg_heq (fun H : StrictPseudofunctor A A ↦ H.map₂ α)
+      (F.transportedTensorRight_tensorObj G hGF a b)
+  -- The tensorator laws are images under `G` of those of `B`.
+  tensorator_hom_naturality_left {_ _ _ _} {_ _} α g := by
+    exact conj_whiskerLeft_naturality G (tensorator_hom_naturality_left (F.map₂ α) (F.map g))
+  tensorator_hom_naturality_right {_ _ _ _} f {_ _} α := by
+    exact conj_whiskerRight_naturality G (tensorator_hom_naturality_right (F.map f) (F.map₂ α))
+  tensorator_hom_comp_left {_ _ _ _ _} f g h := by
+    let := F.strict_of_comp_eq_id G hFG
+    exact conjTensorator_comp_left G (F.map f) (F.map g) (F.map h) (F.map_comp f g)
+  tensorator_hom_comp_right {_ _ _ _ _} f g h := by
+    let := F.strict_of_comp_eq_id G hFG
+    exact conjTensorator_comp_right G (F.map f) (F.map g) (F.map h) (F.map_comp g h)
+  tensorator_hom_tensorLeftMap a {_ _ _ _} f g := by
     exact transport_tensorator_hom_tensorLeftMap F G hGF a f g
-  tensorator_hom_tensorRightMap_left {s t} f a {s' t'} g := by
+  tensorator_hom_tensorRightMap_left {_ _} f a {_ _} g := by
     exact transport_tensorator_hom_tensorRightMap_left F G hGF f a g
-  tensorator_hom_tensorRightMap_right {s t s' t'} f g a := by
+  tensorator_hom_tensorRightMap_right {_ _ _ _} f g a := by
     exact transport_tensorator_hom_tensorRightMap_right F G hGF f g a
+
+section Projections
+
+variable (hFG : F.comp G = id A) (hGF : G.comp F = id B)
+
+@[simp]
+theorem transportSemistrictMonoidal_tensorObj (a b : A) :
+    letI := F.transportSemistrictMonoidal G hFG hGF
+    a ⊠ b = G.obj (F.obj a ⊠ F.obj b) := (rfl)
+
+@[simp]
+theorem transportSemistrictMonoidal_tensorUnit :
+    letI := F.transportSemistrictMonoidal G hFG hGF
+    (tensorUnit : A) = G.obj tensorUnit := (rfl)
+
+@[simp]
+theorem transportSemistrictMonoidal_tensorLeftMap (a : A) {b c : A} (f : b ⟶ c) :
+    letI := F.transportSemistrictMonoidal G hFG hGF
+    tensorLeftMap a f = G.map (tensorLeftMap (F.obj a) (F.map f)) := (rfl)
+
+@[simp]
+theorem transportSemistrictMonoidal_tensorRightMap {a c : A} (f : a ⟶ c) (b : A) :
+    letI := F.transportSemistrictMonoidal G hFG hGF
+    tensorRightMap f b = G.map (tensorRightMap (F.map f) (F.obj b)) := (rfl)
+
+@[simp]
+theorem transportSemistrictMonoidal_tensorLeftMap₂ (a : A) {b c : A} {f g : b ⟶ c}
+    (η : f ⟶ g) :
+    letI := F.transportSemistrictMonoidal G hFG hGF
+    tensorLeftMap₂ a η = G.map₂ (tensorLeftMap₂ (F.obj a) (F.map₂ η)) := (rfl)
+
+@[simp]
+theorem transportSemistrictMonoidal_tensorRightMap₂ {a c : A} {f g : a ⟶ c} (η : f ⟶ g)
+    (b : A) :
+    letI := F.transportSemistrictMonoidal G hFG hGF
+    tensorRightMap₂ η b = G.map₂ (tensorRightMap₂ (F.map₂ η) (F.obj b)) := (rfl)
+
+-- The two tensorator components are characteristic equations for rewriting, not `simp`
+-- lemmas: unfolding both components first would stop `simp` from cancelling
+-- `(tensorator f g).hom ≫ (tensorator f g).inv` by `Iso.hom_inv_id`.
+
+/-- The hom of the transported tensorator: the image of the tensorator of `B` under `G`,
+conjugated by the compositors of `G`. -/
+theorem transportSemistrictMonoidal_tensorator_hom {s t s' t' : A} (f : s ⟶ t) (g : s' ⟶ t') :
+    letI := F.transportSemistrictMonoidal G hFG hGF
+    (tensorator f g).hom =
+      (G.mapComp (tensorLeftMap (F.obj s) (F.map g)) (tensorRightMap (F.map f) (F.obj t'))).inv ≫
+        G.map₂ (tensorator (F.map f) (F.map g)).hom ≫
+          (G.mapComp (tensorRightMap (F.map f) (F.obj s'))
+            (tensorLeftMap (F.obj t) (F.map g))).hom :=
+  (rfl)
+
+/-- The inverse of the transported tensorator. -/
+theorem transportSemistrictMonoidal_tensorator_inv {s t s' t' : A} (f : s ⟶ t) (g : s' ⟶ t') :
+    letI := F.transportSemistrictMonoidal G hFG hGF
+    (tensorator f g).inv =
+      (G.mapComp (tensorRightMap (F.map f) (F.obj s'))
+          (tensorLeftMap (F.obj t) (F.map g))).inv ≫
+        G.map₂ (tensorator (F.map f) (F.map g)).inv ≫
+          (G.mapComp (tensorLeftMap (F.obj s) (F.map g))
+            (tensorRightMap (F.map f) (F.obj t'))).hom :=
+  Category.assoc _ _ _
+
+/-- Left tensoring for the transported structure is the transported left tensoring. -/
+@[simp]
+theorem transportSemistrictMonoidal_tensorLeft (a : A) :
+    letI := F.transportSemistrictMonoidal G hFG hGF
+    tensorLeft a = F.transportedTensorLeft G a :=
+  hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+
+/-- Right tensoring for the transported structure is the transported right tensoring. -/
+@[simp]
+theorem transportSemistrictMonoidal_tensorRight (b : A) :
+    letI := F.transportSemistrictMonoidal G hFG hGF
+    tensorRight b = F.transportedTensorRight G b :=
+  hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+
+end Projections
 
 /-- The forward strict 2-functor preserves the Gray-monoid structure transported along its
 strict inverse. -/
-@[expose]
-def transportForward (F : StrictPseudofunctor A B) (G : StrictPseudofunctor B A)
-    (hFG : F.comp G = StrictPseudofunctor.id A)
-    (hGF : G.comp F = StrictPseudofunctor.id B) :
-    letI := transport F G hFG hGF
+def transportSemistrictMonoidalForward (hFG : F.comp G = id A) (hGF : G.comp F = id B) :
+    letI := F.transportSemistrictMonoidal G hFG hGF
     SemistrictMonoidalFunctor A B := by
-  letI := transport F G hFG hGF
+  letI := F.transportSemistrictMonoidal G hFG hGF
   exact
     { toStrictPseudofunctor := F
-      obj_tensorObj a b := obj_inverse F G hGF (F.obj a ⊠ F.obj b)
-      obj_tensorUnit := obj_inverse F G hGF tensorUnit
-      map_tensorLeftMap a _ _ f :=
-        map_inverse F G hGF (tensorLeftMap (F.obj a) (F.map f))
-      map_tensorRightMap f b :=
-        map_inverse F G hGF (tensorRightMap (F.map f) (F.obj b))
+      obj_tensorObj a b := F.obj_inverse G hGF (F.obj a ⊠ F.obj b)
+      obj_tensorUnit := F.obj_inverse G hGF tensorUnit
+      map_tensorLeftMap a _ _ f := F.map_inverse G hGF (tensorLeftMap (F.obj a) (F.map f))
+      map_tensorRightMap f b := F.map_inverse G hGF (tensorRightMap (F.map f) (F.obj b))
       map₂_tensorLeftMap₂ a _ _ _ _ η :=
-        map₂_inverse F G hGF (tensorLeftMap₂ (F.obj a) (F.map₂ η))
-      map₂_tensorRightMap₂ η b :=
-        map₂_inverse F G hGF (tensorRightMap₂ (F.map₂ η) (F.obj b))
-      map₂_tensorator_hom f g := transportedTensorator_roundtrip F G hGF f g }
+        F.map₂_inverse G hGF (tensorLeftMap₂ (F.obj a) (F.map₂ η))
+      map₂_tensorRightMap₂ η b := F.map₂_inverse G hGF (tensorRightMap₂ (F.map₂ η) (F.obj b))
+      map₂_tensorator_hom f g := F.transportedTensorator_roundtrip G hGF (F.map f) (F.map g) }
 
-private theorem transportBackward_map₂_tensorLeftMap₂ (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hGF : G.comp F = StrictPseudofunctor.id B)
-    (a : B) {b c : B} {f g : b ⟶ c} (η : f ⟶ g) :
-    G.map₂ (tensorLeftMap₂ a η) ≍
-      G.map₂ (tensorLeftMap₂ (F.obj (G.obj a)) (F.map₂ (G.map₂ η))) := by
-  have ha := obj_inverse F G hGF a
-  have hb := obj_inverse F G hGF b
-  have hc := obj_inverse F G hGF c
-  have hf := map_inverse F G hGF f
-  have hg := map_inverse F G hGF g
-  have hη := map₂_inverse F G hGF η
-  exact G.map₂_congr_heq
-    (congrArg₂ (fun x y : B ↦ x ⊠ y) ha.symm hb.symm)
-    (congrArg₂ (fun x y : B ↦ x ⊠ y) ha.symm hc.symm)
-    (tensorLeftMap_congr_heq ha.symm hb.symm hc.symm hf.symm)
-    (tensorLeftMap_congr_heq ha.symm hb.symm hc.symm hg.symm)
-    (tensorLeftMap₂_congr_heq ha.symm hb.symm hc.symm hf.symm hg.symm hη.symm)
-
-private theorem transportBackward_map₂_tensorRightMap₂ (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hGF : G.comp F = StrictPseudofunctor.id B)
-    {a b : B} {f g : a ⟶ b} (η : f ⟶ g) (c : B) :
-    G.map₂ (tensorRightMap₂ η c) ≍
-      G.map₂ (tensorRightMap₂ (F.map₂ (G.map₂ η)) (F.obj (G.obj c))) := by
-  have ha := obj_inverse F G hGF a
-  have hb := obj_inverse F G hGF b
-  have hc := obj_inverse F G hGF c
-  have hf := map_inverse F G hGF f
-  have hg := map_inverse F G hGF g
-  have hη := map₂_inverse F G hGF η
-  exact G.map₂_congr_heq
-    (congrArg₂ (fun x y : B ↦ x ⊠ y) ha.symm hc.symm)
-    (congrArg₂ (fun x y : B ↦ x ⊠ y) hb.symm hc.symm)
-    (tensorRightMap_congr_heq ha.symm hb.symm hc.symm hf.symm)
-    (tensorRightMap_congr_heq ha.symm hb.symm hc.symm hg.symm)
-    (tensorRightMap₂_congr_heq ha.symm hb.symm hc.symm hf.symm hg.symm hη.symm)
-
-/-- The strict inverse carries the target tensorator to the transported tensorator. -/
-private theorem transportBackward_map₂_tensorator_hom (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hGF : G.comp F = StrictPseudofunctor.id B)
-    {s t s' t' : B} (f : s ⟶ t) (g : s' ⟶ t') :
-    G.map₂ (tensorator f g).hom ≍ (transportTensorator F G (G.map f) (G.map g)).hom := by
-  unfold transportTensorator
-  have hs := obj_inverse F G hGF s
-  have ht := obj_inverse F G hGF t
-  have hs' := obj_inverse F G hGF s'
-  have ht' := obj_inverse F G hGF t'
-  have hf := map_inverse F G hGF f
-  have hg := map_inverse F G hGF g
-  have hsource := Bicategory.comp_heq
-    (congrArg₂ (fun x y : B ↦ x ⊠ y) hs.symm hs'.symm)
-    (congrArg₂ (fun x y : B ↦ x ⊠ y) hs.symm ht'.symm)
-    (congrArg₂ (fun x y : B ↦ x ⊠ y) ht.symm ht'.symm)
-    (tensorLeftMap_congr_heq hs.symm hs'.symm ht'.symm hg.symm)
-    (tensorRightMap_congr_heq hs.symm ht.symm ht'.symm hf.symm)
-  have htarget := Bicategory.comp_heq
-    (congrArg₂ (fun x y : B ↦ x ⊠ y) hs.symm hs'.symm)
-    (congrArg₂ (fun x y : B ↦ x ⊠ y) ht.symm hs'.symm)
-    (congrArg₂ (fun x y : B ↦ x ⊠ y) ht.symm ht'.symm)
-    (tensorRightMap_congr_heq hs.symm ht.symm hs'.symm hf.symm)
-    (tensorLeftMap_congr_heq ht.symm hs'.symm ht'.symm hg.symm)
-  have hcell := tensorator_hom_congr_heq hs.symm ht.symm hs'.symm ht'.symm
-    hf.symm hg.symm
-  have hm := G.map₂_congr_heq
-    (congrArg₂ (fun x y : B ↦ x ⊠ y) hs.symm hs'.symm)
-    (congrArg₂ (fun x y : B ↦ x ⊠ y) ht.symm ht'.symm)
-    hsource htarget hcell
-  exact hm.trans (transportedTensorator_hom_heq F G (G.map f) (G.map g)).symm
-
-/-- The strict inverse also preserves the transported Gray-monoid structure. -/
-@[expose]
-def transportBackward (F : StrictPseudofunctor A B) (G : StrictPseudofunctor B A)
-    (hFG : F.comp G = StrictPseudofunctor.id A)
-    (hGF : G.comp F = StrictPseudofunctor.id B) :
-    letI := transport F G hFG hGF
+/-- The strict inverse also preserves the transported Gray-monoid structure. Each law is the
+corresponding identity of `B` transported along `hGF : G.comp F = id B`. -/
+def transportSemistrictMonoidalBackward (hFG : F.comp G = id A) (hGF : G.comp F = id B) :
+    letI := F.transportSemistrictMonoidal G hFG hGF
     SemistrictMonoidalFunctor B A := by
-  letI := transport F G hFG hGF
+  letI := F.transportSemistrictMonoidal G hFG hGF
   exact
     { toStrictPseudofunctor := G
-      obj_tensorObj a b := by
-        exact (congrArg G.obj (congrArg₂ (fun x y : B ↦ x ⊠ y)
-          (obj_inverse F G hGF a) (obj_inverse F G hGF b))).symm
+      obj_tensorObj a b :=
+        congrArg (fun H : StrictPseudofunctor B B ↦ G.obj (H.obj a ⊠ H.obj b)) hGF.symm
       obj_tensorUnit := rfl
-      map_tensorLeftMap a {b c} f := by
-        have ha := obj_inverse F G hGF a
-        have hb := obj_inverse F G hGF b
-        have hc := obj_inverse F G hGF c
-        have hf := map_inverse F G hGF f
-        exact G.map_congr_heq
-          (congrArg₂ (fun x y : B ↦ x ⊠ y) ha.symm hb.symm)
-          (congrArg₂ (fun x y : B ↦ x ⊠ y) ha.symm hc.symm)
-          (tensorLeftMap_congr_heq ha.symm hb.symm hc.symm hf.symm)
-      map_tensorRightMap {a b} f c := by
-        have ha := obj_inverse F G hGF a
-        have hb := obj_inverse F G hGF b
-        have hc := obj_inverse F G hGF c
-        have hf := map_inverse F G hGF f
-        exact G.map_congr_heq
-          (congrArg₂ (fun x y : B ↦ x ⊠ y) ha.symm hc.symm)
-          (congrArg₂ (fun x y : B ↦ x ⊠ y) hb.symm hc.symm)
-          (tensorRightMap_congr_heq ha.symm hb.symm hc.symm hf.symm)
-      map₂_tensorLeftMap₂ a {b c} {f g} η := by
-        exact transportBackward_map₂_tensorLeftMap₂ F G hGF a η
-      map₂_tensorRightMap₂ {a b} {f g} η c := by
-        exact transportBackward_map₂_tensorRightMap₂ F G hGF η c
-      map₂_tensorator_hom f g := by
-        exact transportBackward_map₂_tensorator_hom F G hGF f g }
+      map_tensorLeftMap a _ _ f :=
+        congr_arg_heq
+          (fun H : StrictPseudofunctor B B ↦ G.map (tensorLeftMap (H.obj a) (H.map f))) hGF.symm
+      map_tensorRightMap f c :=
+        congr_arg_heq
+          (fun H : StrictPseudofunctor B B ↦ G.map (tensorRightMap (H.map f) (H.obj c))) hGF.symm
+      map₂_tensorLeftMap₂ a _ _ _ _ η :=
+        congr_arg_heq
+          (fun H : StrictPseudofunctor B B ↦ G.map₂ (tensorLeftMap₂ (H.obj a) (H.map₂ η)))
+          hGF.symm
+      map₂_tensorRightMap₂ η c :=
+        congr_arg_heq
+          (fun H : StrictPseudofunctor B B ↦ G.map₂ (tensorRightMap₂ (H.map₂ η) (H.obj c)))
+          hGF.symm
+      map₂_tensorator_hom f g :=
+        (congr_arg_heq
+          (fun H : StrictPseudofunctor B B ↦ G.map₂ (tensorator (H.map f) (H.map g)).hom)
+          hGF.symm).trans (G.transportedTensorator_hom_heq _ _).symm }
 
 @[simp]
-theorem transportForward_toStrictPseudofunctor (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hFG : F.comp G = StrictPseudofunctor.id A)
-    (hGF : G.comp F = StrictPseudofunctor.id B) :
-    letI := transport F G hFG hGF
-    (transportForward F G hFG hGF).toStrictPseudofunctor = F := rfl
+theorem transportSemistrictMonoidalForward_toStrictPseudofunctor (hFG : F.comp G = id A)
+    (hGF : G.comp F = id B) :
+    letI := F.transportSemistrictMonoidal G hFG hGF
+    (F.transportSemistrictMonoidalForward G hFG hGF).toStrictPseudofunctor = F := (rfl)
 
 @[simp]
-theorem transportBackward_toStrictPseudofunctor (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hFG : F.comp G = StrictPseudofunctor.id A)
-    (hGF : G.comp F = StrictPseudofunctor.id B) :
-    letI := transport F G hFG hGF
-    (transportBackward F G hFG hGF).toStrictPseudofunctor = G := rfl
+theorem transportSemistrictMonoidalBackward_toStrictPseudofunctor (hFG : F.comp G = id A)
+    (hGF : G.comp F = id B) :
+    letI := F.transportSemistrictMonoidal G hFG hGF
+    (F.transportSemistrictMonoidalBackward G hFG hGF).toStrictPseudofunctor = G := (rfl)
 
 /-- The two transported structure-preserving maps compose to the identity on the source. -/
-theorem transportForward_comp_transportBackward (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hFG : F.comp G = StrictPseudofunctor.id A)
-    (hGF : G.comp F = StrictPseudofunctor.id B) :
-    letI := transport F G hFG hGF
-    (transportForward F G hFG hGF).comp (transportBackward F G hFG hGF) =
+@[simp]
+theorem transportSemistrictMonoidalForward_comp_transportSemistrictMonoidalBackward
+    (hFG : F.comp G = id A) (hGF : G.comp F = id B) :
+    letI := F.transportSemistrictMonoidal G hFG hGF
+    (F.transportSemistrictMonoidalForward G hFG hGF).comp
+        (F.transportSemistrictMonoidalBackward G hFG hGF) =
       SemistrictMonoidalFunctor.id A := by
-  let _ := transport F G hFG hGF
+  let := F.transportSemistrictMonoidal G hFG hGF
   apply SemistrictMonoidalFunctor.ext
   rw [SemistrictMonoidalFunctor.comp_toStrictPseudofunctor,
-    transportForward_toStrictPseudofunctor, transportBackward_toStrictPseudofunctor,
+    transportSemistrictMonoidalForward_toStrictPseudofunctor,
+    transportSemistrictMonoidalBackward_toStrictPseudofunctor,
     SemistrictMonoidalFunctor.id_toStrictPseudofunctor]
   exact hFG
 
 /-- The two transported structure-preserving maps compose to the identity on the target. -/
-theorem transportBackward_comp_transportForward (F : StrictPseudofunctor A B)
-    (G : StrictPseudofunctor B A) (hFG : F.comp G = StrictPseudofunctor.id A)
-    (hGF : G.comp F = StrictPseudofunctor.id B) :
-    letI := transport F G hFG hGF
-    (transportBackward F G hFG hGF).comp (transportForward F G hFG hGF) =
+@[simp]
+theorem transportSemistrictMonoidalBackward_comp_transportSemistrictMonoidalForward
+    (hFG : F.comp G = id A) (hGF : G.comp F = id B) :
+    letI := F.transportSemistrictMonoidal G hFG hGF
+    (F.transportSemistrictMonoidalBackward G hFG hGF).comp
+        (F.transportSemistrictMonoidalForward G hFG hGF) =
       SemistrictMonoidalFunctor.id B := by
-  let _ := transport F G hFG hGF
+  let := F.transportSemistrictMonoidal G hFG hGF
   apply SemistrictMonoidalFunctor.ext
   rw [SemistrictMonoidalFunctor.comp_toStrictPseudofunctor,
-    transportBackward_toStrictPseudofunctor, transportForward_toStrictPseudofunctor,
+    transportSemistrictMonoidalBackward_toStrictPseudofunctor,
+    transportSemistrictMonoidalForward_toStrictPseudofunctor,
     SemistrictMonoidalFunctor.id_toStrictPseudofunctor]
   exact hGF
 
-end TauCeti.SemistrictMonoidal
+end CategoryTheory.StrictPseudofunctor

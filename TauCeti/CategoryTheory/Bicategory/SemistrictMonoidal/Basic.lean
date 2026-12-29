@@ -37,6 +37,12 @@ to the associativity of the object tensor; they are stated as heterogeneous equa
 assembled into equalities of strict 2-functors in
 `TauCeti.SemistrictMonoidal.tensorLeft_tensorObj` and its companions.
 
+The tensoring operations and the tensorator respect heterogeneous equality of their arguments
+(`TauCeti.SemistrictMonoidal.tensorLeftMap_congr_heq` and its companions). The sources and targets
+of the three compatibilities of the tensorator with tensoring by objects agree up to associativity
+of the object tensor (`TauCeti.SemistrictMonoidal.tensorator_tensorLeftMap_source_heq` and its
+companions); these are the boundaries of the corresponding laws for the inverse tensorator.
+
 The tensorator of a pair in which either 1-morphism is an identity is the identity, up to the strict
 unit laws (`TauCeti.SemistrictMonoidal.tensorator_hom_id_left` and
 `TauCeti.SemistrictMonoidal.tensorator_hom_id_right`); this is a consequence of the axioms.
@@ -259,6 +265,54 @@ theorem tensorRight_comp_tensorLeft (s u : B) :
   StrictPseudofunctor.hext (fun t ↦ (tensorObj_assoc s t u).symm)
     (fun g ↦ tensorLeftMap_tensorRightMap s g u) (fun η ↦ tensorLeftMap₂_tensorRightMap₂ s η u)
 
+/-- Heterogeneous congruence for left tensoring. -/
+theorem tensorLeftMap_congr_heq {a A s t S T : B} (ha : a = A) (hs : s = S) (ht : t = T)
+    {f : s ⟶ t} {f' : S ⟶ T} (hf : f ≍ f') :
+    tensorLeftMap a f ≍ tensorLeftMap A f' := by
+  subst ha hs ht
+  obtain rfl := eq_of_heq hf
+  rfl
+
+/-- Heterogeneous congruence for right tensoring. -/
+theorem tensorRightMap_congr_heq {s t S T b B' : B} (hs : s = S) (ht : t = T) (hb : b = B')
+    {f : s ⟶ t} {f' : S ⟶ T} (hf : f ≍ f') :
+    tensorRightMap f b ≍ tensorRightMap f' B' := by
+  subst hs ht hb
+  obtain rfl := eq_of_heq hf
+  rfl
+
+/-- Heterogeneous congruence for left tensoring of 2-morphisms. -/
+theorem tensorLeftMap₂_congr_heq {a A s t S T : B} (ha : a = A) (hs : s = S) (ht : t = T)
+    {f g : s ⟶ t} {f' g' : S ⟶ T} (hf : f ≍ f') (hg : g ≍ g')
+    {α : f ⟶ g} {α' : f' ⟶ g'} (hα : α ≍ α') :
+    tensorLeftMap₂ a α ≍ tensorLeftMap₂ A α' := by
+  subst ha hs ht
+  obtain rfl := eq_of_heq hf
+  obtain rfl := eq_of_heq hg
+  obtain rfl := eq_of_heq hα
+  rfl
+
+/-- Heterogeneous congruence for right tensoring of 2-morphisms. -/
+theorem tensorRightMap₂_congr_heq {s t S T b B' : B} (hs : s = S) (ht : t = T) (hb : b = B')
+    {f g : s ⟶ t} {f' g' : S ⟶ T} (hf : f ≍ f') (hg : g ≍ g')
+    {α : f ⟶ g} {α' : f' ⟶ g'} (hα : α ≍ α') :
+    tensorRightMap₂ α b ≍ tensorRightMap₂ α' B' := by
+  subst hs ht hb
+  obtain rfl := eq_of_heq hf
+  obtain rfl := eq_of_heq hg
+  obtain rfl := eq_of_heq hα
+  rfl
+
+/-- Heterogeneous congruence for tensorator homs. -/
+theorem tensorator_hom_congr_heq {s t s' t' S T S' T' : B}
+    (hs : s = S) (ht : t = T) (hs' : s' = S') (ht' : t' = T')
+    {f : s ⟶ t} {f' : S ⟶ T} {g : s' ⟶ t'} {g' : S' ⟶ T'} (hf : f ≍ f') (hg : g ≍ g') :
+    (tensorator f g).hom ≍ (tensorator f' g').hom := by
+  subst hs ht hs' ht'
+  obtain rfl := eq_of_heq hf
+  obtain rfl := eq_of_heq hg
+  rfl
+
 section Tensorator
 
 variable {s t s' t' : B}
@@ -428,6 +482,64 @@ theorem tensorator_inv_id_right (f : s ⟶ t) (s' : B) :
       rw [tensorLeftMap_id, tensorLeftMap_id, Strict.comp_id, Strict.id_comp]) :=
   Iso.inv_ext (by simp)
 
+/-- The source of `tensorator (tensorLeftMap a f) g` is the image under left tensoring by `a`
+of the source of `tensorator f g`. -/
+theorem tensorator_tensorLeftMap_source_heq (a : B) {s t s' t' : B} (f : s ⟶ t) (g : s' ⟶ t') :
+    tensorLeftMap (a ⊠ s) g ≫ tensorRightMap (tensorLeftMap a f) t' ≍
+      tensorLeftMap a (tensorLeftMap s g ≫ tensorRightMap f t') := by
+  rw [tensorLeftMap_comp]
+  exact heq_comp (tensorObj_assoc a s s') (tensorObj_assoc a s t') (tensorObj_assoc a t t')
+    (tensorLeftMap_tensorObj a s g) (tensorLeftMap_tensorRightMap a f t').symm
+
+/-- The target of `tensorator (tensorLeftMap a f) g` is the image under left tensoring by `a`
+of the target of `tensorator f g`. -/
+theorem tensorator_tensorLeftMap_target_heq (a : B) {s t s' t' : B} (f : s ⟶ t) (g : s' ⟶ t') :
+    tensorRightMap (tensorLeftMap a f) s' ≫ tensorLeftMap (a ⊠ t) g ≍
+      tensorLeftMap a (tensorRightMap f s' ≫ tensorLeftMap t g) := by
+  rw [tensorLeftMap_comp]
+  exact heq_comp (tensorObj_assoc a s s') (tensorObj_assoc a t s') (tensorObj_assoc a t t')
+    (tensorLeftMap_tensorRightMap a f s').symm (tensorLeftMap_tensorObj a t g)
+
+/-- The sources of `tensorator (tensorRightMap f b) g` and `tensorator f (tensorLeftMap b g)`
+agree. -/
+theorem tensorator_tensorRightMap_left_source_heq {s t : B} (f : s ⟶ t) (b : B) {s' t' : B}
+    (g : s' ⟶ t') :
+    tensorLeftMap (s ⊠ b) g ≫ tensorRightMap (tensorRightMap f b) t' ≍
+      tensorLeftMap s (tensorLeftMap b g) ≫ tensorRightMap f (b ⊠ t') :=
+  heq_comp (tensorObj_assoc s b s') (tensorObj_assoc s b t') (tensorObj_assoc t b t')
+    (tensorLeftMap_tensorObj s b g) (tensorRightMap_tensorObj f b t').symm
+
+/-- The targets of `tensorator (tensorRightMap f b) g` and `tensorator f (tensorLeftMap b g)`
+agree. -/
+theorem tensorator_tensorRightMap_left_target_heq {s t : B} (f : s ⟶ t) (b : B) {s' t' : B}
+    (g : s' ⟶ t') :
+    tensorRightMap (tensorRightMap f b) s' ≫ tensorLeftMap (t ⊠ b) g ≍
+      tensorRightMap f (b ⊠ s') ≫ tensorLeftMap t (tensorLeftMap b g) :=
+  heq_comp (tensorObj_assoc s b s') (tensorObj_assoc t b s') (tensorObj_assoc t b t')
+    (tensorRightMap_tensorObj f b s').symm (tensorLeftMap_tensorObj t b g)
+
+/-- The source of `tensorator f (tensorRightMap g b)` is the image under right tensoring by `b`
+of the source of `tensorator f g`. -/
+theorem tensorator_tensorRightMap_right_source_heq {s t s' t' : B} (f : s ⟶ t) (g : s' ⟶ t')
+    (b : B) :
+    tensorLeftMap s (tensorRightMap g b) ≫ tensorRightMap f (t' ⊠ b) ≍
+      tensorRightMap (tensorLeftMap s g ≫ tensorRightMap f t') b := by
+  rw [tensorRightMap_comp]
+  exact heq_comp (tensorObj_assoc s s' b).symm (tensorObj_assoc s t' b).symm
+    (tensorObj_assoc t t' b).symm (tensorLeftMap_tensorRightMap s g b)
+    (tensorRightMap_tensorObj f t' b)
+
+/-- The target of `tensorator f (tensorRightMap g b)` is the image under right tensoring by `b`
+of the target of `tensorator f g`. -/
+theorem tensorator_tensorRightMap_right_target_heq {s t s' t' : B} (f : s ⟶ t) (g : s' ⟶ t')
+    (b : B) :
+    tensorRightMap f (s' ⊠ b) ≫ tensorLeftMap t (tensorRightMap g b) ≍
+      tensorRightMap (tensorRightMap f s' ≫ tensorLeftMap t g) b := by
+  rw [tensorRightMap_comp]
+  exact heq_comp (tensorObj_assoc s s' b).symm (tensorObj_assoc t s' b).symm
+    (tensorObj_assoc t t' b).symm (tensorRightMap_tensorObj f s' b)
+    (tensorLeftMap_tensorRightMap t g b)
+
 /-- Left tensoring is compatible with the inverse tensorator. -/
 theorem tensorator_inv_tensorLeftMap (a : B) {s t s' t' : B}
     (f : s ⟶ t) (g : s' ⟶ t') :
@@ -437,14 +549,8 @@ theorem tensorator_inv_tensorLeftMap (a : B) {s t s' t' : B}
     (j := (a ⊠ (s ⊠ s'), a ⊠ (t ⊠ t')))
     (tensorator (tensorLeftMap a f) g) ((tensorLeft a).map₂Iso (tensorator f g))
     (Prod.ext (tensorObj_assoc a s s') (tensorObj_assoc a t t'))
-  · rw [tensorLeft_map, tensorLeftMap_comp]
-    exact heq_comp (tensorObj_assoc a s s') (tensorObj_assoc a s t')
-      (tensorObj_assoc a t t') (tensorLeftMap_tensorObj a s g)
-      (tensorLeftMap_tensorRightMap a f t').symm
-  · rw [tensorLeft_map, tensorLeftMap_comp]
-    exact heq_comp (tensorObj_assoc a s s') (tensorObj_assoc a t s')
-      (tensorObj_assoc a t t') (tensorLeftMap_tensorRightMap a f s').symm
-      (tensorLeftMap_tensorObj a t g)
+  · exact tensorator_tensorLeftMap_source_heq a f g
+  · exact tensorator_tensorLeftMap_target_heq a f g
   · exact tensorator_hom_tensorLeftMap a f g
 
 /-- Moving an object between the two tensorator variables also preserves its inverse. -/
@@ -456,12 +562,8 @@ theorem tensorator_inv_tensorRightMap_left {s t : B} (f : s ⟶ t) (b : B)
     (j := (s ⊠ (b ⊠ s'), t ⊠ (b ⊠ t')))
     (tensorator (tensorRightMap f b) g) (tensorator f (tensorLeftMap b g))
     (Prod.ext (tensorObj_assoc s b s') (tensorObj_assoc t b t'))
-  · exact heq_comp (tensorObj_assoc s b s') (tensorObj_assoc s b t')
-      (tensorObj_assoc t b t') (tensorLeftMap_tensorObj s b g)
-      (tensorRightMap_tensorObj f b t').symm
-  · exact heq_comp (tensorObj_assoc s b s') (tensorObj_assoc t b s')
-      (tensorObj_assoc t b t') (tensorRightMap_tensorObj f b s').symm
-      (tensorLeftMap_tensorObj t b g)
+  · exact tensorator_tensorRightMap_left_source_heq f b g
+  · exact tensorator_tensorRightMap_left_target_heq f b g
   · exact tensorator_hom_tensorRightMap_left f b g
 
 /-- Right tensoring is compatible with the inverse tensorator. -/
@@ -473,14 +575,8 @@ theorem tensorator_inv_tensorRightMap_right {s t s' t' : B}
     (j := ((s ⊠ s') ⊠ b, (t ⊠ t') ⊠ b))
     (tensorator f (tensorRightMap g b)) ((tensorRight b).map₂Iso (tensorator f g))
     (Prod.ext (tensorObj_assoc s s' b).symm (tensorObj_assoc t t' b).symm)
-  · rw [tensorRight_map, tensorRightMap_comp]
-    exact heq_comp (tensorObj_assoc s s' b).symm (tensorObj_assoc s t' b).symm
-      (tensorObj_assoc t t' b).symm (tensorLeftMap_tensorRightMap s g b)
-      (tensorRightMap_tensorObj f t' b)
-  · rw [tensorRight_map, tensorRightMap_comp]
-    exact heq_comp (tensorObj_assoc s s' b).symm (tensorObj_assoc t s' b).symm
-      (tensorObj_assoc t t' b).symm (tensorRightMap_tensorObj f s' b)
-      (tensorLeftMap_tensorRightMap t g b)
+  · exact tensorator_tensorRightMap_right_source_heq f g b
+  · exact tensorator_tensorRightMap_right_target_heq f g b
   · exact tensorator_hom_tensorRightMap_right f g b
 
 end Tensorator
