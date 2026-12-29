@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Bialgebra.Equiv
 public import TauCeti.Algebra.Bialgebra.PSH.CanonicalSequence
 import TauCeti.Algebra.Bialgebra.PSH.Weight
 import TauCeti.Algebra.Bialgebra.Primitive
+import TauCeti.LinearAlgebra.BilinearForm.BasisToDual
 
 /-!
 # Isomorphisms of PSH-algebras
@@ -217,11 +218,9 @@ theorem basisEquiv_inv (e : PSHEquiv P P) : e⁻¹.basisEquiv = e.basisEquiv⁻�
 @[simp]
 theorem inner_map_map (e : PSHEquiv P P') (x y : H) : P'.inner (e x) (e y) = P.inner x y := by
   classical
-  have key : P'.inner.compl₁₂ (e.toBialgEquiv : H →ₗ[ℤ] H') (e.toBialgEquiv : H →ₗ[ℤ] H') =
-      P.inner :=
-    P.basis.ext fun α => P.basis.ext fun β => by
-      simp [Finsupp.single_apply]
-  simpa using LinearMap.congr_fun₂ key x y
+  have h := LinearMap.congr_fun₂ (P.basis.toDual_comp_of_basis P'.basis
+    (e.toBialgEquiv : H ≃ₗ[ℤ] H') e.basisEquiv e.map_basis) x y
+  simpa [Module.Basis.toDual_apply_eq_finsuppSum, ← PSHAlgebra.inner_apply] using h
 
 /-- An isomorphism of PSH-algebras intertwines the adjoint operators: `e (x* y) = (e x)* (e y)`. -/
 @[simp]
@@ -315,7 +314,7 @@ private theorem exists_basisEquiv_of_inner (f : H ≃ₐc[ℤ] H')
   · -- A basis element outside the image would be orthogonal to the image of `f`.
     by_contra! hβ
     obtain ⟨x, hx⟩ := EquivLike.surjective f (P'.basis β)
-    have hx0 : x = 0 := P.basis.repr.injective <| Finsupp.ext fun α => by
+    have hx0 : x = 0 := P.basis.ext_elem fun α => by
       rw [← PSHAlgebra.inner_basis_right, ← hf]
       simp [hx, hg, hβ]
     exact P'.basis.ne_zero β (by rw [← hx, hx0, map_zero])
