@@ -196,7 +196,10 @@ theorem isNonsingularPairing_of_splitting {S S' : ShortComplex (ChainComplex (Mo
       τ₃ := J.dualityMap S.X₃ S'.X₁ n z₃
       comm₁₂ := h₁₂'
       comm₂₃ := h₂₃' }
-    (fun i ↦ σ (-i)) (fun i ↦ J.formDualComplexSplitting σ' (-(i + -n))) h₁ h₂
+    (embeddingUpIntDownInt.splittingRestriction σ)
+    (fun i ↦ (embeddingUpIntDownInt.splittingRestriction (J.formDualComplexSplitting σ')
+      (-n + i)).ofIso (ShortComplex.mapNatIso _ (CochainComplex.shiftEval _ (-n) i _ rfl).symm))
+    h₁ h₂
 
 /-- Every class of pairings of zero complexes is nonsingular. -/
 theorem isNonsingularPairing_of_isZero (hK : IsZero K) (hL : IsZero L)

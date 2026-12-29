@@ -59,7 +59,9 @@ of `K` in degree `n - k`.
   homology of `K` in degree `n - k`, naturally in `K` (`regradeHomologyIso_hom_naturality`), and
   compatibly with the cycles and opcycles of both complexes.
 * `ChainComplex.homotopyEquivalences_restrictionMap_iff`: a morphism of chain complexes is a
-  homotopy equivalence if and only if its regrading is.
+  homotopy equivalence if and only if its regrading is, and
+  `ChainComplex.nonempty_homotopy_id_zero_restriction_iff`: a chain complex is contractible if and
+  only if its regrading is.
 * `ChainComplex.regradeIsoShift`: the regrading is isomorphic to the composite of Mathlib's
   `cochainComplexEquivalence` with the shift by `-n`, through the signs `(-1)^(n k)`
   (`regradeIsoShift_hom_app_f`, `regradeIsoShift_inv_app_f`).
@@ -442,8 +444,9 @@ theorem regradeIsoShift_inv_app_f (K : ChainComplex C ℤ) (k : ℤ) :
 
 variable {C} in
 /-- **Homotopy equivalences are detected after regrading**: a morphism of chain complexes is a
-homotopy equivalence if and only if the morphism of cochain complexes with the same components is.
--/ theorem homotopyEquivalences_restrictionMap_iff {K L : ChainComplex C ℤ} (f : K ⟶ L) :
+homotopy equivalence if and only if the morphism of cochain complexes with the same components
+is. -/
+theorem homotopyEquivalences_restrictionMap_iff {K L : ChainComplex C ℤ} (f : K ⟶ L) :
     homotopyEquivalences _ _ (restrictionMap f (embeddingUpIntDownIntSub n)) ↔
       homotopyEquivalences _ _ f := by
   refine ⟨fun ⟨e, he⟩ ↦ ?_, fun ⟨e, he⟩ ↦ ⟨e.restriction _, by simp [he]⟩⟩
@@ -455,6 +458,21 @@ homotopy equivalence if and only if the morphism of cochain complexes with the s
   rw [← isIso_quotient_map_iff_homotopyEquivalences]
   exact (NatIso.isIso_map_iff (Functor.isoWhiskerRight (regradeEquivalence C n).unitIso
     (HomotopyCategory.quotient _ _)) f).2 h
+
+variable {C} in
+/-- **Contractibility is detected after regrading**: a chain complex is contractible if and only if
+the cochain complex with the same terms is. -/
+theorem nonempty_homotopy_id_zero_restriction_iff (K : ChainComplex C ℤ) :
+    Nonempty (Homotopy (𝟙 (K.restriction (embeddingUpIntDownIntSub n))) 0) ↔
+      Nonempty (Homotopy (𝟙 K) 0) := by
+  -- A complex is contractible if and only if its zero endomorphism is a homotopy equivalence.
+  have h {ι : Type} {c : ComplexShape ι} (L : HomologicalComplex C c) :
+      Nonempty (Homotopy (𝟙 L) 0) ↔ homotopyEquivalences C c (0 : L ⟶ L) :=
+    ⟨fun ⟨h⟩ ↦ ⟨⟨0, 0, (Homotopy.ofEq (by simp)).trans h.symm,
+      (Homotopy.ofEq (by simp)).trans h.symm⟩, rfl⟩,
+      fun ⟨e, he⟩ ↦ ⟨e.homotopyHomInvId.symm.trans (.ofEq (by simp [he]))⟩⟩
+  have h₀ : restrictionMap (0 : K ⟶ K) (embeddingUpIntDownIntSub n) = 0 := by ext; simp
+  rw [h, h, ← homotopyEquivalences_restrictionMap_iff n, h₀]
 
 end Preadditive
 

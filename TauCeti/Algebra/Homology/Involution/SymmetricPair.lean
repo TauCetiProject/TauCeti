@@ -545,13 +545,20 @@ equivalences induces a quasi-isomorphism of relative complexes of symmetric stru
 theorem quasiIso_relativeSymmetricPairingComplexMap (α : Arrow.mk f ⟶ Arrow.mk f₁)
     (hl : homotopyEquivalences _ _ α.left) (hr : homotopyEquivalences _ _ α.right) :
     QuasiIso (J.relativeSymmetricPairingComplexMap α) := by
-  obtain ⟨e, he⟩ := hl
-  obtain ⟨e', he'⟩ := hr
-  have h₁ := J.quasiIso_symmetricPairingComplexMap_formDualComplexMap e
-  have h₂ := J.quasiIso_symmetricPairingComplexMap_formDualComplexMap e'
-  rw [he] at h₁
-  rw [he'] at h₂
-  exact @homotopyCofiber.quasiIso_mapArrowHom _ _ _ _ _ _ _ _ _ _ _ _ _ _ h₁ h₂
+  have h {K L : ChainComplex (ModuleCat.{v} R) ℤ} {φ : K ⟶ L} (hφ : homotopyEquivalences _ _ φ) :
+      QuasiIso (J.symmetricPairingComplexMap (J.formDualComplexMap φ)) := by
+    obtain ⟨e, rfl⟩ := hφ
+    exact J.quasiIso_symmetricPairingComplexMap_formDualComplexMap e
+  -- The map of relative complexes is defined as the map of mapping cones given by the square `β`.
+  let β : Arrow.mk (J.symmetricPairingComplexMap (J.formDualComplexMap f)) ⟶
+      Arrow.mk (J.symmetricPairingComplexMap (J.formDualComplexMap f₁)) :=
+    Arrow.homMk (J.symmetricPairingComplexMap (J.formDualComplexMap α.left))
+      (J.symmetricPairingComplexMap (J.formDualComplexMap α.right)) (by
+        simp only [Arrow.mk_hom, ← symmetricPairingComplexMap_comp, ← formDualComplexMap_comp,
+          Arrow.w_mk])
+  have : QuasiIso β.left := h hl
+  have : QuasiIso β.right := h hr
+  exact homotopyCofiber.quasiIso_mapArrowHom _ _ _ β
 
 variable (f) in
 /-- The identity of a pair induces the identity of its relative complex. -/

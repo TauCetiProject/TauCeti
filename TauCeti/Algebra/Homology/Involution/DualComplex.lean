@@ -298,26 +298,14 @@ def formDualComplexSplitting {S : ShortComplex (ChainComplex (ModuleCat.{v} R) �
   r := ModuleCat.ofHom (J.formDualMap (σ (-i)).s.hom)
   s := ModuleCat.ofHom (J.formDualMap (σ (-i)).r.hom)
   f_r := by
-    have h : (σ (-i)).s ≫ S.g.f (-i) = 𝟙 _ := (σ (-i)).s_g
-    change (J.formDualComplexMap S.g).f i ≫ _ = 𝟙 _
-    rw [formDualComplexMap_f, ← ModuleCat.ofHom_comp, ← formDualMap_comp, ← ModuleCat.hom_comp, h]
-    simp
+    simpa [formDualComplexMap_f] using
+      congr(ModuleCat.ofHom (J.formDualMap ($((σ (-i)).s_g)).hom))
   s_g := by
-    have h : S.f.f (-i) ≫ (σ (-i)).r = 𝟙 _ := (σ (-i)).f_r
-    change _ ≫ (J.formDualComplexMap S.f).f i = 𝟙 _
-    rw [formDualComplexMap_f, ← ModuleCat.ofHom_comp, ← formDualMap_comp, ← ModuleCat.hom_comp, h]
-    simp
+    simpa [formDualComplexMap_f] using
+      congr(ModuleCat.ofHom (J.formDualMap ($((σ (-i)).f_r)).hom))
   id := by
-    have h : ((σ (-i)).r ≫ S.f.f (-i) : S.X₂.X (-i) ⟶ S.X₂.X (-i)) +
-      (S.g.f (-i) ≫ (σ (-i)).s : S.X₂.X (-i) ⟶ S.X₂.X (-i)) = 𝟙 _ := (σ (-i)).id
-    change (ModuleCat.ofHom _ ≫ (J.formDualComplexMap S.g).f i :
-        (J.formDualComplex S.X₂).X i ⟶ (J.formDualComplex S.X₂).X i) +
-      ((J.formDualComplexMap S.f).f i ≫ ModuleCat.ofHom _ :
-        (J.formDualComplex S.X₂).X i ⟶ (J.formDualComplex S.X₂).X i) = 𝟙 _
-    rw [formDualComplexMap_f, formDualComplexMap_f, ← ModuleCat.ofHom_comp, ← ModuleCat.ofHom_comp,
-      ← formDualMap_comp, ← formDualMap_comp, ← ModuleCat.ofHom_add, ← formDualMap_add, add_comm,
-      ← ModuleCat.hom_comp, ← ModuleCat.hom_comp, ← ModuleCat.hom_add, h]
-    simp
+    simpa [formDualComplexMap_f, add_comm] using
+      congr(ModuleCat.ofHom (J.formDualMap ($((σ (-i)).id)).hom))
 
 variable (J) in
 /-- The **dual of a binary bicone** `K ⇄ P ⇄ L` of chain complexes is the binary bicone

@@ -21,7 +21,7 @@ boundary of a symmetric Poincaré pair. The two copies of `B` have opposite symm
 the pair can be glued to itself along them, and `X` is the boundary of the result. This file proves
 that `X` is a boundary, for a pair whose boundary is related to `X ⊕ B ⊕ (-B)` by any
 quasi-isomorphism preserving the symmetric structures
-(`TauCeti.ModuleWithInvolution.SymmetricPoincarePair.exists_boundary_eq_of_orthogonalSum_neg`).
+(`SymmetricPoincarePair.exists_boundary_eq_of_orthogonalSum_orthogonalSum_neg_self`).
 
 The usual gluing of two cobordisms along a common boundary component is the case in which the pair
 is an orthogonal sum: if `X ⊕ (-B)` and `B ⊕ (-Y)` are the boundaries of `P` and `Q`, then the
@@ -256,9 +256,9 @@ private theorem exists_isRelativePoincare_of_splitting {wk : k ≫ p = 0} {wq : 
     { τ₁ := g'', τ₂ := g, τ₃ := 𝟙 P, comm₁₂ := hg, comm₂₃ := by simp [hu] }
   obtain ⟨(μ : HomotopyEquiv (homotopyCofiber g'') (homotopyCofiber g)),
     (hμ : μ.hom = homotopyCofiber.mapArrowHom g'' g hc (Arrow.homMk k q hg.symm))⟩ :=
-    ChainComplex.homotopyEquivalences_f_of_splitting
-      (fun i ↦ homotopyCofiber.mapShortComplexSplitting hc Φ (by simp) (σ _) (τ i))
-      (homotopyCofiber.homotopyToZeroOfId P hc)
+    (ChainComplex.homotopyEquivalences_shortComplexF_iff_of_splitting
+      fun i ↦ homotopyCofiber.mapShortComplexSplitting hc Φ (by simp) (σ _) (τ i)).2
+      ⟨homotopyCofiber.homotopyToZeroOfId P hc⟩
   -- Compare `P ⟶ cone g'' ⟶ cone (g'' ≫ v)` with `E ⟶ K' ⟶ P`.
   refine isNonsingularPairing_of_splitting (J := J)
     (fun i ↦ homotopyCofiber.compShortComplexSplitting hc g'' (by simp) (ρ i)) σ φP
@@ -483,7 +483,7 @@ private theorem exists_boundary_eq_of_retraction {W : ChainComplex (ModuleCat.{v
 /-- **Gluing a Poincaré pair along part of its boundary.** Let `X` and `B` be symmetric Poincaré
 complexes. If a quasi-isomorphism carries the symmetric structure of `X ⊕ (B ⊕ -B)` to that of the
 boundary of a Poincaré pair, then `X` is the boundary of a Poincaré pair. -/
-theorem exists_boundary_eq_of_orthogonalSum_neg (P : J.SymmetricPoincarePair n)
+theorem exists_boundary_eq_of_orthogonalSum_orthogonalSum_neg_self (P : J.SymmetricPoincarePair n)
     (φ : (X.orthogonalSum (B.orthogonalSum (-B))).complex ⟶ P.boundary.complex) [QuasiIso φ]
     (hφ : (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap φ)) n).hom
       (X.orthogonalSum (B.orthogonalSum (-B))).form = P.boundary.form) :

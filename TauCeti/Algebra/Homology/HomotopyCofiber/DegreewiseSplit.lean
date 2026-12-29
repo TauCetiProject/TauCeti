@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.HomotopyCategory.DegreewiseSplit
 public import TauCeti.Algebra.Homology.HomotopyCofiber
 import TauCeti.Algebra.Homology.Embedding.Regrade
-import TauCeti.Algebra.Homology.Embedding.Restriction.Homotopy
+import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 
 /-!
 # Mapping cones and degreewise split sequences
@@ -39,8 +39,10 @@ quasi-isomorphisms, as the complexes are not assumed to be projective or bounded
   `ChainComplex.homotopyEquivalences_τ₃_of_splitting`: two out of three for the homotopy
   equivalences among the components of a morphism of degreewise split sequences of chain complexes,
   and the same statements in the namespace `CochainComplex`.
-* `ChainComplex.homotopyEquivalences_f_of_splitting`: the first map of a degreewise split sequence
-  is a homotopy equivalence if the third term is contractible.
+* `ChainComplex.homotopyEquivalences_shortComplexF_iff_of_splitting`,
+  `ChainComplex.homotopyEquivalences_shortComplexG_iff_of_splitting`: the first (second) map of a
+  degreewise split sequence of chain complexes is a homotopy equivalence if and only if the third
+  (first) term is contractible.
 * `HomologicalComplex.homotopyCofiber.homotopyEquivalences_mapArrowHom`: a morphism of arrows
   consisting of homotopy equivalences induces a homotopy equivalence of mapping cones.
 -/
@@ -157,14 +159,6 @@ open Pretriangulated HomotopyCategory
 
 variable {C : Type*} [Category* C] [Preadditive C] [HasBinaryBiproducts C] [HasZeroObject C]
 
-/-- A morphism of cochain complexes is a homotopy equivalence if and only if its mapping cone is
-zero in the homotopy category. -/
-theorem homotopyEquivalences_iff_isZero_quotient_obj_mappingCone {K L : CochainComplex C ℤ}
-    (f : K ⟶ L) :
-    homotopyEquivalences _ _ f ↔ IsZero ((quotient C _).obj (mappingCone f)) := by
-  rw [← isIso_quotient_map_iff_homotopyEquivalences]
-  exact (Triangle.isZero₃_iff_isIso₁ _ (mappingCone_triangleh_distinguished f)).symm
-
 variable {S₁ S₂ : ShortComplex (CochainComplex C ℤ)} (φ : S₁ ⟶ S₂)
   (σ₁ : ∀ n, (S₁.map (eval C _ n)).Splitting) (σ₂ : ∀ n, (S₂.map (eval C _ n)).Splitting)
 include σ₁ σ₂
@@ -211,16 +205,28 @@ open ComplexShape
 
 variable {C : Type*} [Category* C] [Preadditive C] [HasBinaryBiproducts C] [HasZeroObject C]
 
-/-- The first map of a degreewise split sequence of chain complexes is a homotopy equivalence if the
-third term is contractible. -/
-theorem homotopyEquivalences_f_of_splitting {S : ShortComplex (ChainComplex C ℤ)}
-    (σ : ∀ n, (S.map (eval C _ n)).Splitting) (h : Homotopy (𝟙 S.X₃) 0) :
-    homotopyEquivalences _ _ S.f :=
-  (homotopyEquivalences_restrictionMap_iff 0 _).1 <|
-    (CochainComplex.homotopyEquivalences_shortComplexF_iff_of_splitting
-      (S.map ((embeddingUpIntDownIntSub 0).restrictionFunctor C)) (fun n ↦ σ (0 - n))).2
-        ⟨(Homotopy.ofEq (restrictionMap_id _ _).symm).trans
-          ((h.restriction (embeddingUpIntDownIntSub 0)).trans (.ofEq (by ext; simp)))⟩
+section ShortComplex
+
+variable {S : ShortComplex (ChainComplex C ℤ)} (σ : ∀ n, (S.map (eval C _ n)).Splitting)
+include σ
+
+/-- The first map of a degreewise split sequence of chain complexes is a homotopy equivalence if and
+only if the third term is contractible. -/
+theorem homotopyEquivalences_shortComplexF_iff_of_splitting :
+    homotopyEquivalences _ _ S.f ↔ Nonempty (Homotopy (𝟙 S.X₃) 0) := by
+  rw [← homotopyEquivalences_restrictionMap_iff 0, ← nonempty_homotopy_id_zero_restriction_iff 0]
+  exact CochainComplex.homotopyEquivalences_shortComplexF_iff_of_splitting _
+    ((embeddingUpIntDownIntSub 0).splittingRestriction σ)
+
+/-- The second map of a degreewise split sequence of chain complexes is a homotopy equivalence if
+and only if the first term is contractible. -/
+theorem homotopyEquivalences_shortComplexG_iff_of_splitting :
+    homotopyEquivalences _ _ S.g ↔ Nonempty (Homotopy (𝟙 S.X₁) 0) := by
+  rw [← homotopyEquivalences_restrictionMap_iff 0, ← nonempty_homotopy_id_zero_restriction_iff 0]
+  exact CochainComplex.homotopyEquivalences_shortComplexG_iff_of_splitting _
+    ((embeddingUpIntDownIntSub 0).splittingRestriction σ)
+
+end ShortComplex
 
 variable {S₁ S₂ : ShortComplex (ChainComplex C ℤ)} (φ : S₁ ⟶ S₂)
   (σ₁ : ∀ n, (S₁.map (eval C _ n)).Splitting) (σ₂ : ∀ n, (S₂.map (eval C _ n)).Splitting)
@@ -233,7 +239,8 @@ theorem homotopyEquivalences_τ₁_of_splitting (h₂ : homotopyEquivalences _ _
   (homotopyEquivalences_restrictionMap_iff 0 _).1 <|
     CochainComplex.homotopyEquivalences_τ₁_of_splitting
       (((embeddingUpIntDownIntSub 0).restrictionFunctor C).mapShortComplex.map φ)
-      (fun n ↦ σ₁ (0 - n)) (fun n ↦ σ₂ (0 - n))
+      ((embeddingUpIntDownIntSub 0).splittingRestriction σ₁)
+      ((embeddingUpIntDownIntSub 0).splittingRestriction σ₂)
       ((homotopyEquivalences_restrictionMap_iff 0 _).2 h₂)
       ((homotopyEquivalences_restrictionMap_iff 0 _).2 h₃)
 
@@ -244,7 +251,8 @@ theorem homotopyEquivalences_τ₂_of_splitting (h₁ : homotopyEquivalences _ _
   (homotopyEquivalences_restrictionMap_iff 0 _).1 <|
     CochainComplex.homotopyEquivalences_τ₂_of_splitting
       (((embeddingUpIntDownIntSub 0).restrictionFunctor C).mapShortComplex.map φ)
-      (fun n ↦ σ₁ (0 - n)) (fun n ↦ σ₂ (0 - n))
+      ((embeddingUpIntDownIntSub 0).splittingRestriction σ₁)
+      ((embeddingUpIntDownIntSub 0).splittingRestriction σ₂)
       ((homotopyEquivalences_restrictionMap_iff 0 _).2 h₁)
       ((homotopyEquivalences_restrictionMap_iff 0 _).2 h₃)
 
@@ -255,7 +263,8 @@ theorem homotopyEquivalences_τ₃_of_splitting (h₁ : homotopyEquivalences _ _
   (homotopyEquivalences_restrictionMap_iff 0 _).1 <|
     CochainComplex.homotopyEquivalences_τ₃_of_splitting
       (((embeddingUpIntDownIntSub 0).restrictionFunctor C).mapShortComplex.map φ)
-      (fun n ↦ σ₁ (0 - n)) (fun n ↦ σ₂ (0 - n))
+      ((embeddingUpIntDownIntSub 0).splittingRestriction σ₁)
+      ((embeddingUpIntDownIntSub 0).splittingRestriction σ₂)
       ((homotopyEquivalences_restrictionMap_iff 0 _).2 h₁)
       ((homotopyEquivalences_restrictionMap_iff 0 _).2 h₂)
 

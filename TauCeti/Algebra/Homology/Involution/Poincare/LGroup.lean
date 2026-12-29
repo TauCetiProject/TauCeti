@@ -27,7 +27,7 @@ structure to the other have the same class.
 
 **Equality is cobordism.** If `X ⊕ ∂P` is isometric to `∂Q`, then gluing `Q` and `-P` along `∂P`
 exhibits `X` as a boundary
-(`TauCeti.ModuleWithInvolution.SymmetricPoincarePair.exists_boundary_eq_of_orthogonalSum_neg`).
+(`SymmetricPoincarePair.exists_boundary_eq_of_orthogonalSum_orthogonalSum_neg_self`).
 So a Poincaré complex has the class zero if and only if it is itself a boundary, and `X` and `Y`
 have the same class if and only if they are cobordant, that is, `X ⊕ (-Y)` is a boundary.
 
@@ -410,7 +410,7 @@ theorem mk_eq_zero_iff_exists_boundary_eq {X : J.SymmetricPoincareComplex n} :
   obtain ⟨e, he⟩ : IsIsometric _ (Q.orthogonalSum (-P)).boundary :=
     (isIsometric_orthogonalSum_assoc X P.boundary (-P.boundary)).symm.trans
       (h.orthogonalSum (.refl (-P.boundary)))
-  exact (Q.orthogonalSum (-P)).exists_boundary_eq_of_orthogonalSum_neg e.hom he
+  exact (Q.orthogonalSum (-P)).exists_boundary_eq_of_orthogonalSum_orthogonalSum_neg_self e.hom he
 
 /-- **Equality in the short symmetric L-group is cobordism**: two Poincaré complexes `X` and `Y`
 have the same class if and only if `X ⊕ (-Y)` is the boundary of a Poincaré pair. -/
