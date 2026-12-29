@@ -50,7 +50,8 @@ the points of the curve `W.map f` over `S`, with no fields and no tower involved
   `N`-torsion, injective by `WeierstrassCurve.torsionMapAlong_injective`.
 * `WeierstrassCurve.torsionBaseChange`: for a curve `C` over a commutative ring `k` and a
   `k`-embedding `ψ : F → K` of fields, the map `C[N](F) → C[N](K)`, which is `torsionMapAlong` up
-  to the identification `(C⁄F).map ψ = C⁄K`.
+  to the identification `(C⁄F).map ψ = C⁄K`, injective by
+  `WeierstrassCurve.torsionBaseChange_injective`.
 
 `Affine.Point.map` is already an `AddMonoidHom`, so installing `f.toAlgebra` locally and rewriting
 with `mapAlong_eq_map` gives `map_add`, `map_zero` and `map_zsmul` from Mathlib directly, including
@@ -367,6 +368,11 @@ theorem coe_torsionBaseChange_apply (N : ℤ) (P : AddSubgroup.torsionBy (C⁄F)
     Affine.Point.map_eq_cast_mapAlong]
   -- as in the definition, `Submodule.torsionBy ℤ` is read as `AddSubgroup.torsionBy`
   exact congrArg _ (coe_torsionMapAlong_apply _ _ N _)
+
+/-- **The map on `N`-torsion induced by a field embedding is injective**, since the point map is. -/
+theorem torsionBaseChange_injective (N : ℤ) : Function.Injective (C.torsionBaseChange ψ N) :=
+  fun P Q h ↦ Subtype.ext <| Affine.Point.map_injective ψ <| by
+    rw [← coe_torsionBaseChange_apply, h, coe_torsionBaseChange_apply]
 
 end WeierstrassCurve
 

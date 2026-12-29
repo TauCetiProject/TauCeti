@@ -193,6 +193,11 @@ theorem toAddEquiv_trans (α : SymplecticTorsionEquiv W₁ W₂ N hN)
     (α.trans β).toAddEquiv = α.toAddEquiv.trans β.toAddEquiv :=
   (rfl)
 
+theorem trans_assoc {W₄ : WeierstrassCurve F} [W₄.IsElliptic]
+    (α : SymplecticTorsionEquiv W₁ W₂ N hN) (β : SymplecticTorsionEquiv W₂ W₃ N hN)
+    (γ : SymplecticTorsionEquiv W₃ W₄ N hN) : (α.trans β).trans γ = α.trans (β.trans γ) :=
+  ext fun P ↦ by simp
+
 @[simp]
 theorem trans_refl (α : SymplecticTorsionEquiv W₁ W₂ N hN) : α.trans (refl W₂ N hN) = α :=
   ext fun P ↦ by simp

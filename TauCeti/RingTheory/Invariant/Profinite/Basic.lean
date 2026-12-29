@@ -9,9 +9,11 @@ public import Mathlib.RingTheory.Invariant.Galois
 public import Mathlib.RingTheory.Invariant.Profinite
 public import TauCeti.Topology.Algebra.GroupAction.Inertia
 public import TauCeti.Topology.Algebra.MulAction.Discrete
+import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.RingTheory.Invariant.Basic
+import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
 # Decomposition groups and residue extensions for profinite actions
@@ -195,9 +197,10 @@ theorem exists_comp_eq_of_comp_algebraMap_eq_of_compactSpace (f₁ f₂ : B →+
   let ι := {N : Subgroup G // N.Normal ∧ N.FiniteIndex}
   let X (N : ι) : Set G := {g | ∀ b ∈ FixedPoints.subalgebra A B N.val, f₁ (g • b) = f₂ b}
   have hanti {N N' : Subgroup G} (hN : N ≤ N') {b : B} (hb : b ∈ FixedPoints.subalgebra A B N') :
-      b ∈ FixedPoints.subalgebra A B N := by
-    rw [FixedPoints.mem_subalgebra] at hb ⊢
-    exact fun n ↦ hb ⟨n, hN n.property⟩
+      b ∈ FixedPoints.subalgebra A B N :=
+    FixedPoints.mem_subalgebra.mpr <| MulAction.mem_fixedPoints.mp <|
+      fixedPoints_subgroup_antitone G B hN <|
+        MulAction.mem_fixedPoints.mpr <| FixedPoints.mem_subalgebra.mp hb
   have : Nonempty ι := ⟨⊤, inferInstance, inferInstance⟩
   have hX : (⋂ N, X N).Nonempty := by
     refine IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed X
@@ -220,7 +223,7 @@ theorem exists_comp_eq_of_comp_algebraMap_eq_of_compactSpace (f₁ f₂ : B →+
   refine ⟨g, RingHom.ext fun b ↦ ?_⟩
   -- the orbit of `b` is compact and discrete, so its stabilizer has finite index
   have : Finite (MulAction.orbit G b) :=
-    (isCompact_range (continuous_id.smul continuous_const)).finite_of_discrete
+    (continuous_id.smul continuous_const).isCompact_orbit.finite_of_discrete
   refine Set.mem_iInter.mp hg ⟨(MulAction.stabilizer G b).normalCore, inferInstance, inferInstance⟩
     b (hanti (Subgroup.normalCore_le _) ?_)
   rw [FixedPoints.mem_subalgebra]

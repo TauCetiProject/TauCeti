@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.Reduction
 
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.Field
+import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
@@ -423,9 +424,7 @@ theorem exists_isElliptic_and_map_residue_eq {k : Type*} [CommRing k] [IsLocalRi
       RingHom.ext (f := (residue S).comp (algebraMap R S)) hres).trans (map_map _ _ _).symm)
     exact WeierstrassCurve.ext (hS _ _ congr(($hL).a₁)) (hS _ _ congr(($hL).a₂))
       (hS _ _ congr(($hL).a₃)) (hS _ _ congr(($hL).a₄)) (hS _ _ congr(($hL).a₆))
-  refine ⟨this, ⟨?_⟩, hmodel⟩
-  rw [← notMem_maximalIdeal, ← residue_eq_zero_iff, ← map_Δ, hmodel, baseChange, map_Δ]
-  exact (((integralModel R W).map π).isUnit_Δ.map (algebraMap k (ResidueField S))).ne_zero
+  exact ⟨this, (isElliptic_map_iff (residue S)).mp (by rw [hmodel]; infer_instance), hmodel⟩
 
 end BaseChange
 
