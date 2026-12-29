@@ -9,9 +9,9 @@ public import TauCeti.FieldTheory.Galois.GaloisSet.Relabelling
 public import TauCeti.FieldTheory.Galois.GaloisSet.Sum
 public import TauCeti.NumberTheory.LocalField.EtaleMassFormula.Mass
 public import TauCeti.NumberTheory.LocalField.EtaleMassFormula.SubfieldCount
-import Mathlib.Tactic.FieldSimp
 import TauCeti.Algebra.BigOperators.Group.Finset.Defs
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.Data.ENNReal.Factorial
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
@@ -59,7 +59,7 @@ public section
 noncomputable section
 
 open ValuativeRel _root_.MulAction
-open scoped ENNReal NNReal Nat
+open scoped ENNReal Nat
 
 namespace TauCeti
 
@@ -482,20 +482,6 @@ theorem tsum_splittingSymbol_eq_singleton {f e : ℕ} (i : Fin (f * e))
 
 end GaloisSet
 
-private theorem ennreal_factorial_mul_cancel {f e : ℕ} (hf : 0 < f) (he : 0 < e) :
-    ((f * e)! : ℝ≥0∞)⁻¹ * (((f * e - 1)! : ℝ≥0∞) * (e : ℝ≥0∞)) = (f : ℝ≥0∞)⁻¹ := by
-  have hfe : (f * e)! = f * e * (f * e - 1)! :=
-    (Nat.mul_factorial_pred (Nat.mul_pos hf he).ne').symm
-  have hnn : (((f * e)! : ℝ≥0)⁻¹ * (((f * e - 1)! : ℝ≥0) * (e : ℝ≥0))) = (f : ℝ≥0)⁻¹ := by
-    rw [hfe]
-    push_cast
-    have : (f : ℝ≥0) ≠ 0 := Nat.cast_ne_zero.2 hf.ne'
-    have : (e : ℝ≥0) ≠ 0 := Nat.cast_ne_zero.2 he.ne'
-    have : ((f * e - 1)! : ℝ≥0) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
-    field_simp
-  simpa [ENNReal.coe_inv (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)),
-    ENNReal.coe_inv (Nat.cast_ne_zero.2 hf.ne')] using congrArg (↑· : ℝ≥0 → ℝ≥0∞) hnn
-
 /-- **The transitive mass by residue degree** ([Bhargava 2007, §2]): for `0 < f` and `0 < e`, the
 Galois sets of size `f * e` with splitting symbol `{(f, e)}` have mass
 `1 / (f · q ^ (f * (e - 1)))`, where `q` is the residue cardinality of `K`. -/
@@ -507,15 +493,14 @@ theorem etaleMass_isTransitive_splittingSymbol (f e : ℕ) (hf : 0 < f) (he : 0 
   -- These Galois sets are transitive, so `d(ρ)` is the discriminant exponent at label `0`; each
   -- degree-`f * e` subextension of residue degree `f` arises from `(f * e - 1)!` of them
   -- (`GaloisSet.tsum_splittingSymbol_eq_singleton`), and Serre's formula
-  -- (`tsum_inertiaDegree_eq`) sums their weights to `e / q ^ (f * (e - 1))`.
+  -- (`inv_mul_tsum_inertiaDegree_eq`) evaluates `1 / (f * e)` times the sum of their weights.
   let i : Fin (f * e) := ⟨0, Nat.mul_pos hf he⟩
   rw [tsum_congr fun ρ ↦ by
       rw [ρ.val.discriminantExponent_of_isTransitive
         ((ρ.val.splittingSymbol_eq_singleton_iff i).1 ρ.property).1 i],
     GaloisSet.tsum_splittingSymbol_eq_singleton i
       fun L ↦ 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.discriminantExponent,
-    tsum_inertiaDegree_eq hf.ne', div_eq_mul_inv, ← mul_assoc ((f * e - 1)! : ℝ≥0∞), ← mul_assoc,
-    ennreal_factorial_mul_cancel hf he, one_div,
-    ENNReal.mul_inv (Or.inl (Nat.cast_ne_zero.2 hf.ne')) (Or.inl (ENNReal.natCast_ne_top f))]
+    ← mul_assoc, ENNReal.inv_factorial_mul_factorial_pred (Nat.mul_pos hf he).ne',
+    inv_mul_tsum_inertiaDegree_eq hf.ne' he.ne']
 
 end TauCeti

@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassNumberOne.ConjugateProduct
-public import TauCeti.NumberTheory.ModularForms.SiegelFunction.GeneralLinear
 import TauCeti.NumberTheory.ModularForms.SiegelFunction.ClassNumberOne
-import TauCeti.NumberTheory.ModularForms.SiegelFunction.Integral
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.QuadraticOrder.LevelMatrix.Two.Basic
 
@@ -19,12 +17,12 @@ Let `K` be an imaginary quadratic field of discriminant `D`, and let
 `τ_D = TauCeti.BinaryQuadraticForm.cmPoint D` be its CM point, a root of `X² + B X + C`. For
 `g₀ = g_(0,1/2)`, the conjugates of `g₀¹²` by the multiplication matrices
 `M ∈ periodMatrixGroup (-C) (-B)` modulo `2` are the twelfth powers of the Siegel functions of the
-bottom rows of `M`. By `finprod_mem_of_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq`,
-the product of their values at `τ_D` lies in every subfield of `ℂ` containing `τ_D` and `j(τ_D)`,
-such as `H_K = K(j(τ_D))`. Since `-1 = 1` modulo `2`, for `D < -4` this product is the relative
-norm from the ray class field `K_(2)` to `H_K` of `g₀(τ_D)¹²`; that identification is not proved
-here, and the argument needs neither the ray class field nor the identification of the
-multiplication matrices with Artin symbols. (Modulo `N ≥ 3` the units `±1` give distinct
+bottom rows of `M`. By `TauCeti.NumberField.finprod_siegelFunction_pow_mem`, the product of
+their values at `τ_D` lies in every subfield of `ℂ` containing `τ_D` and `j(τ_D)`, such as
+`H_K = K(j(τ_D))`. Since `-1 = 1` modulo `2`, for `D < -4` this product is the relative norm from
+the ray class field `K_(2)` to `H_K` of `g₀(τ_D)¹²`; that identification is not proved here, and
+the argument needs neither the ray class field nor the identification of the multiplication
+matrices with Artin symbols. (Modulo `N ≥ 3` the units `±1` give distinct
 multiplication matrices acting identically, and the product over all of them is the square of the
 norm.)
 
@@ -70,49 +68,6 @@ variable {K : Type*} [Field K] [NumberField K] [IsTotallyComplex K] (hK : finran
 include hK
 
 /-! ### The level-two products -/
-
-/-- **The level-two product.** The product over the multiplication matrices `M` modulo `2` of the
-twelfth powers `g_{(M₁₀, M₁₁)/2}(τ_D)¹²` of the Siegel functions of their bottom rows, the
-conjugates of `g₀(τ_D)¹²`, lies in every subfield of `ℂ` containing `τ_D` and `j(τ_D)`. -/
-private theorem finprod_siegelFunction_pow_twelve_mem {k : Subfield ℂ}
-    (hτk : (cmPoint (discr K) (IsTotallyComplex.discr_lt_zero hK) : ℂ) ∈ k)
-    (hjk : ModularForm.j (cmPoint (discr K) (IsTotallyComplex.discr_lt_zero hK)) ∈ k) :
-    ∏ᶠ M : periodMatrixGroup ((-cmNormCoeff (discr K) : ℤ) : ZMod 2)
-        ((-cmTraceCoeff (discr K) : ℤ) : ZMod 2),
-      siegelFunction (fun j ↦
-          ((((M : GL (Fin 2) (ZMod 2)) : Matrix (Fin 2) (Fin 2) (ZMod 2)) 1 j).val : ℝ) / 2)
-        (cmPoint (discr K) (IsTotallyComplex.discr_lt_zero hK)) ^ 12 ∈ k := by
-  -- `g₀¹²` is the Siegel modular unit of level `2` with numerator `(0, 1)` and exponent `12`.
-  have hsd : IsSiegelUnitData 2 Finset.univ (fun _ : Unit ↦ ![0, 1]) fun _ ↦ 12 := by
-    refine ⟨by decide, ?_, ?_, ?_, ?_⟩ <;> simp
-  have hm : ∀ i ∈ (Finset.univ : Finset Unit),
-      ((12 * 2 / Nat.gcd 6 2 : ℕ) : ℤ) ∣ (fun _ ↦ (12 : ℤ)) i := fun _ _ ↦ by norm_num
-  -- Its conjugate by `M` is the unit with numerator the bottom row of `M`.
-  have hb (M : GL (Fin 2) (ZMod 2)) : ∀ i ∈ (Finset.univ : Finset Unit),
-      (fun j ↦ ((((M : Matrix (Fin 2) (Fin 2) (ZMod 2)) 1 j).val : ℤ) : ZMod 2)) =
-        (fun j ↦ (((fun _ : Unit ↦ ![(0 : ℤ), 1]) i j : ℤ) : ZMod 2)) ᵥ*
-          (M : Matrix (Fin 2) (Fin 2) (ZMod 2)) := fun _ _ ↦ by
-    funext j
-    simp [Matrix.vecMul, dotProduct, Fin.sum_univ_two]
-  have hval (M : GL (Fin 2) (ZMod 2)) (τ : UpperHalfPlane) :=
-    unop_modularFunctionFieldGLAction_siegelMeromorphicFunction_apply_ofQuotient hsd hm M (hb M) τ
-  exact finprod_mem_of_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq
-    (cmPoint_quadratic _ (discr_emod_four_eq_zero_or_one K)) hτk hjk
-    (F := ⟨_, siegelMeromorphicFunction_mem_modularFunctionField hm⟩) (fun M ↦ by rw [hval]; simp)
-
-/-- The level-two product of `finprod_siegelFunction_pow_twelve_mem` is an algebraic integer. -/
-private theorem isIntegral_finprod_siegelFunction_pow_twelve :
-    IsIntegral ℤ (∏ᶠ M : periodMatrixGroup ((-cmNormCoeff (discr K) : ℤ) : ZMod 2)
-        ((-cmTraceCoeff (discr K) : ℤ) : ZMod 2),
-      siegelFunction (fun j ↦
-          ((((M : GL (Fin 2) (ZMod 2)) : Matrix (Fin 2) (Fin 2) (ZMod 2)) 1 j).val : ℝ) / 2)
-        (cmPoint (discr K) (IsTotallyComplex.discr_lt_zero hK)) ^ 12) :=
-  finprod_induction _ isIntegral_one (fun _ _ ↦ IsIntegral.mul) fun M ↦ by
-    have hτ := cmPoint_quadratic (IsTotallyComplex.discr_lt_zero hK)
-      (discr_emod_four_eq_zero_or_one K)
-    simpa using (isIntegral_siegelFunction_div_of_quadratic (N := 2) one_ne_zero
-      (by simpa using hτ) fun j ↦
-        ((((M : GL (Fin 2) (ZMod 2)) : Matrix (Fin 2) (Fin 2) (ZMod 2)) 1 j).val : ℤ)).pow 12
 
 /-- If `D ≡ 1 (mod 8)`, so that `2` splits, the level-two product is `g₀(τ_D)¹²`. -/
 private theorem finprod_siegelFunction_pow_twelve_of_discr_emod_eight_eq_one
@@ -185,7 +140,7 @@ theorem siegelFunction_zero_half_pow_twelve_mem_of_discr_emod_eight_eq_one {k : 
     (hD : discr K % 8 = 1) :
     siegelFunction ![0, 1 / 2] (cmPoint (discr K) (IsTotallyComplex.discr_lt_zero hK)) ^ 12 ∈ k :=
   finprod_siegelFunction_pow_twelve_of_discr_emod_eight_eq_one hK hD ▸
-    finprod_siegelFunction_pow_twelve_mem hK hτk hjk
+    finprod_siegelFunction_pow_mem hK (N := 2) (m := 12) (by norm_num) hτk hjk
 
 /-- **`D ≡ 0 (mod 8)`: `2` ramifies with `ω² ≡ 0 (mod 2)`.** `(g₀(τ_D) g₂(τ_D))¹²`, with
 `g₂ = g_(1/2,1/2)`, lies in every subfield of `ℂ` containing `τ_D` and `j(τ_D)`. -/
@@ -197,7 +152,7 @@ theorem siegelFunction_zero_half_mul_half_half_pow_twelve_mem_of_discr_emod_eigh
       siegelFunction ![1 / 2, 1 / 2] (cmPoint (discr K) (IsTotallyComplex.discr_lt_zero hK))) ^
         12 ∈ k :=
   finprod_siegelFunction_pow_twelve_of_discr_emod_eight_eq_zero hK hD ▸
-    finprod_siegelFunction_pow_twelve_mem hK hτk hjk
+    finprod_siegelFunction_pow_mem hK (N := 2) (m := 12) (by norm_num) hτk hjk
 
 /-- **`D ≡ 4 (mod 8)`: `2` ramifies with `ω² ≡ 1 (mod 2)`.** `(g₀(τ_D) g₁(τ_D))¹²`, with
 `g₁ = g_(1/2,0)`, lies in every subfield of `ℂ` containing `τ_D` and `j(τ_D)`. -/
@@ -209,7 +164,7 @@ theorem siegelFunction_zero_half_mul_half_zero_pow_twelve_mem_of_discr_emod_eigh
       siegelFunction ![1 / 2, 0] (cmPoint (discr K) (IsTotallyComplex.discr_lt_zero hK))) ^
         12 ∈ k :=
   finprod_siegelFunction_pow_twelve_of_discr_emod_eight_eq_four hK hD ▸
-    finprod_siegelFunction_pow_twelve_mem hK hτk hjk
+    finprod_siegelFunction_pow_mem hK (N := 2) (m := 12) (by norm_num) hτk hjk
 
 /-! ### The branch values when the class number is one -/
 
@@ -219,11 +174,9 @@ theorem exists_map_eq_siegelFunction_zero_half_pow_twelve_of_classNumber_eq_one
     (h : classNumber K = 1) (hD : discr K % 8 = 1) (φ : K →+* ℂ) :
     ∃ x : 𝓞 K, φ x =
       siegelFunction ![0, 1 / 2] (cmPoint (discr K) (IsTotallyComplex.discr_lt_zero hK)) ^ 12 :=
-  exists_map_eq_of_classNumber_eq_one hK h φ
-    (fun _ hτk hjk ↦
-      siegelFunction_zero_half_pow_twelve_mem_of_discr_emod_eight_eq_one hK hτk hjk hD)
-    (finprod_siegelFunction_pow_twelve_of_discr_emod_eight_eq_one hK hD ▸
-      isIntegral_finprod_siegelFunction_pow_twelve hK)
+  finprod_siegelFunction_pow_twelve_of_discr_emod_eight_eq_one hK hD ▸
+    exists_map_eq_finprod_siegelFunction_pow_of_classNumber_eq_one hK (N := 2) (m := 12)
+      (by norm_num) h φ
 
 /-- **`D ≡ 0 (mod 8)`: `2` ramifies with `ω² ≡ 0 (mod 2)`.** When the class number is one,
 `(g₀(τ_D) g₂(τ_D))¹²`, with `g₂ = g_(1/2,1/2)`, is the image of an algebraic integer of `K`. -/
@@ -233,12 +186,9 @@ theorem exists_map_eq_siegelFunction_zero_half_mul_half_half_pow_twelve_of_class
       (siegelFunction ![0, 1 / 2] (cmPoint (discr K) (IsTotallyComplex.discr_lt_zero hK)) *
         siegelFunction ![1 / 2, 1 / 2] (cmPoint (discr K) (IsTotallyComplex.discr_lt_zero hK))) ^
           12 :=
-  exists_map_eq_of_classNumber_eq_one hK h φ
-    (fun _ hτk hjk ↦
-      siegelFunction_zero_half_mul_half_half_pow_twelve_mem_of_discr_emod_eight_eq_zero hK hτk hjk
-        hD)
-    (finprod_siegelFunction_pow_twelve_of_discr_emod_eight_eq_zero hK hD ▸
-      isIntegral_finprod_siegelFunction_pow_twelve hK)
+  finprod_siegelFunction_pow_twelve_of_discr_emod_eight_eq_zero hK hD ▸
+    exists_map_eq_finprod_siegelFunction_pow_of_classNumber_eq_one hK (N := 2) (m := 12)
+      (by norm_num) h φ
 
 /-- **`D ≡ 4 (mod 8)`: `2` ramifies with `ω² ≡ 1 (mod 2)`.** When the class number is one,
 `(g₀(τ_D) g₁(τ_D))¹²`, with `g₁ = g_(1/2,0)`, is the image of an algebraic integer of `K`. -/
@@ -247,27 +197,11 @@ theorem exists_map_eq_siegelFunction_zero_half_mul_half_zero_pow_twelve_of_class
     ∃ x : 𝓞 K, φ x =
       (siegelFunction ![0, 1 / 2] (cmPoint (discr K) (IsTotallyComplex.discr_lt_zero hK)) *
         siegelFunction ![1 / 2, 0] (cmPoint (discr K) (IsTotallyComplex.discr_lt_zero hK))) ^ 12 :=
-  exists_map_eq_of_classNumber_eq_one hK h φ
-    (fun _ hτk hjk ↦
-      siegelFunction_zero_half_mul_half_zero_pow_twelve_mem_of_discr_emod_eight_eq_four hK hτk hjk
-        hD)
-    (finprod_siegelFunction_pow_twelve_of_discr_emod_eight_eq_four hK hD ▸
-      isIntegral_finprod_siegelFunction_pow_twelve hK)
+  finprod_siegelFunction_pow_twelve_of_discr_emod_eight_eq_four hK hD ▸
+    exists_map_eq_finprod_siegelFunction_pow_of_classNumber_eq_one hK (N := 2) (m := 12)
+      (by norm_num) h φ
 
 /-! ### The branch where `2` is not inert -/
-
-/-- A nonzero algebraic integer of `K` is not the twelfth power of a complex number of absolute
-value less than one. -/
-private theorem false_of_map_eq_pow_twelve {φ : K →+* ℂ} {x : 𝓞 K} {z : ℂ}
-    (hx : φ x = z ^ 12) (hz : z ≠ 0) (hz1 : ‖z‖ < 1) : False := by
-  have hx0 : x ≠ 0 := by
-    rintro rfl
-    exact pow_ne_zero 12 hz (by simp [← hx])
-  have h1 := one_le_norm_of_card_infinitePlace_eq_one (by
-    have := IsTotallyComplex.finrank_eq_two_mul_card_infinitePlace K
-    omega) φ hx0
-  rw [hx, norm_pow] at h1
-  exact h1.not_gt (pow_lt_one₀ (norm_nonneg _) hz1 (by norm_num))
 
 omit [IsTotallyComplex K] in
 /-- **Class number one with `2` not inert forces `D > -31`** (Shin, Theorem 5.2(i)). Let `K` be a
@@ -282,6 +216,9 @@ theorem neg_thirty_one_lt_discr_of_classNumber_eq_one_of_discr_emod_eight_ne_fiv
   by_contra! hD
   have : IsTotallyComplex K := .of_discr_lt_zero (by omega) hK
   obtain ⟨φ⟩ := (inferInstance : Nonempty (K →+* ℂ))
+  have hcard : Fintype.card (InfinitePlace K) = 1 := by
+    have := IsTotallyComplex.finrank_eq_two_mul_card_infinitePlace K
+    omega
   have hτ : √31 / 2 ≤ (cmPoint (discr K) (IsTotallyComplex.discr_lt_zero hK) : ℂ).im := by
     rw [UpperHalfPlane.coe_im, im_cmPoint]
     gcongr
@@ -290,22 +227,24 @@ theorem neg_thirty_one_lt_discr_of_classNumber_eq_one_of_discr_emod_eight_ne_fiv
   rcases (by omega : discr K % 8 = 1 ∨ discr K % 8 = 0 ∨ discr K % 8 = 4) with h8 | h8 | h8
   · obtain ⟨x, hx⟩ :=
       exists_map_eq_siegelFunction_zero_half_pow_twelve_of_classNumber_eq_one hK h h8 φ
-    exact false_of_map_eq_pow_twelve hK hx
+    exact (norm_siegelFunction_zero_half_lt_one hτ).not_ge <| one_le_norm_of_map_eq_pow hcard hx
       (siegelFunction_ne_zero_of_apply_eq_half (i := 1) (by simp) (UpperHalfPlane.im_pos _))
-      (norm_siegelFunction_zero_half_lt_one hτ)
+      (by norm_num)
   · obtain ⟨x, hx⟩ :=
       exists_map_eq_siegelFunction_zero_half_mul_half_half_pow_twelve_of_classNumber_eq_one
         hK h h8 φ
-    exact false_of_map_eq_pow_twelve hK hx (mul_ne_zero
-      (siegelFunction_ne_zero_of_apply_eq_half (i := 1) (by simp) (UpperHalfPlane.im_pos _))
-      (siegelFunction_ne_zero_of_apply_eq_half (i := 0) (by simp) (UpperHalfPlane.im_pos _)))
-      (norm_siegelFunction_zero_half_mul_lt_one hτ (by simp))
+    exact (norm_siegelFunction_zero_half_mul_lt_one hτ (by simp)).not_ge <|
+      one_le_norm_of_map_eq_pow hcard hx (mul_ne_zero
+        (siegelFunction_ne_zero_of_apply_eq_half (i := 1) (by simp) (UpperHalfPlane.im_pos _))
+        (siegelFunction_ne_zero_of_apply_eq_half (i := 0) (by simp) (UpperHalfPlane.im_pos _)))
+        (by norm_num)
   · obtain ⟨x, hx⟩ :=
       exists_map_eq_siegelFunction_zero_half_mul_half_zero_pow_twelve_of_classNumber_eq_one
         hK h h8 φ
-    exact false_of_map_eq_pow_twelve hK hx (mul_ne_zero
-      (siegelFunction_ne_zero_of_apply_eq_half (i := 1) (by simp) (UpperHalfPlane.im_pos _))
-      (siegelFunction_ne_zero_of_apply_eq_half (i := 0) (by simp) (UpperHalfPlane.im_pos _)))
-      (norm_siegelFunction_zero_half_mul_lt_one hτ (by simp))
+    exact (norm_siegelFunction_zero_half_mul_lt_one hτ (by simp)).not_ge <|
+      one_le_norm_of_map_eq_pow hcard hx (mul_ne_zero
+        (siegelFunction_ne_zero_of_apply_eq_half (i := 1) (by simp) (UpperHalfPlane.im_pos _))
+        (siegelFunction_ne_zero_of_apply_eq_half (i := 0) (by simp) (UpperHalfPlane.im_pos _)))
+        (by norm_num)
 
 end TauCeti.NumberField

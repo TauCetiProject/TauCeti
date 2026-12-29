@@ -41,6 +41,8 @@ isomorphism of topological groups `G ≃ₜ* Aut F`
 
 * `CategoryTheory.PreGaloisCategory.continuous_mapAut_whiskeringLeft`: precomposition with a
   functor induces a continuous homomorphism `Aut F →* Aut (P ⋙ F)`.
+* `CategoryTheory.Iso.conjAut_smul_hom_app`: `e : F ≅ G` is equivariant on each fibre, for the
+  actions of `Aut F` and `Aut G` identified by conjugation along `e`.
 * `CategoryTheory.Iso.continuous_conjAut`: conjugation along `e : F ≅ G` is continuous.
 * `CategoryTheory.Iso.continuousConjAut`: conjugation along `e : F ≅ G` as an isomorphism of
   topological groups.
@@ -98,6 +100,12 @@ namespace Iso
 open PreGaloisCategory
 
 variable {F G : C ⥤ FintypeCat.{w}}
+
+/-- A natural isomorphism `e : F ≅ G` of functors to finite sets is equivariant on each fibre for
+the action of `Aut F` and that of `Aut G`, identified by conjugation along `e`. -/
+lemma conjAut_smul_hom_app (e : F ≅ G) (σ : Aut F) {X : C} (x : F.obj X) :
+    e.conjAut σ • e.hom.app X x = e.hom.app X (σ • x) := by
+  simp [mulAction_def, conjAut_apply]
 
 /-- Conjugation along a natural isomorphism `e : F ≅ G` of functors to finite sets is
 continuous on automorphism groups. -/

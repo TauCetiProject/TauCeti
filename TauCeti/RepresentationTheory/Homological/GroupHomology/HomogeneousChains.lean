@@ -47,8 +47,10 @@ to `y`.
   `TauCeti.groupHomology.d_homogeneousChain`: the two rules above.
 * `TauCeti.groupHomology.chainsMap_f_homogeneousChain`: the map on chains induced by a
   homomorphism and a morphism of representations, on a homogeneous tuple.
-* `TauCeti.groupHomology.chainsIso₂_hom_homogeneousChain`: the chain of a homogeneous triple in
-  Mathlib's model of the `2`-chains by functions on `G × G`.
+* `TauCeti.groupHomology.chainsIso₀_hom_homogeneousChain`,
+  `TauCeti.groupHomology.chainsIso₂_hom_homogeneousChain`: the chain of a homogeneous `1`-tuple in
+  Mathlib's model of the `0`-chains by the coefficients, and that of a homogeneous triple in its
+  model of the `2`-chains by functions on `G × G`.
 * `TauCeti.groupHomology.shapiroChainsMap_f_homogeneousChain`: the values of the chain map.
 * `TauCeti.groupHomology.homologyMap_shapiroChainsMap`: it induces Shapiro's isomorphism followed
   by the map induced by `π`.
@@ -164,9 +166,15 @@ theorem homogeneousChain_pair_single_smul {X : Type u} [MulAction G X] (g h s : 
 
 end Homogeneous
 
-section DegreeTwo
+section LowDegree
 
 variable {A : Rep.{u} k G}
+
+/-- The chain of a homogeneous `1`-tuple in Mathlib's model `A` of the `0`-chains. -/
+theorem chainsIso₀_hom_homogeneousChain (g : Fin 1 → G) (a : A) :
+    (chainsIso₀ A).hom (homogeneousChain A g a) = A.ρ (g 0) a := by
+  rw [homogeneousChain_apply, Unique.eq_default fun i : Fin 0 ↦ g i.castSucc * (g i.succ)⁻¹]
+  simp [chainsIso₀]
 
 /-- The chain of a homogeneous triple in Mathlib's model `G × G →₀ A` of the `2`-chains. -/
 theorem chainsIso₂_hom_homogeneousChain (g : Fin 3 → G) (a : A) :
@@ -175,7 +183,7 @@ theorem chainsIso₂_hom_homogeneousChain (g : Fin 3 → G) (a : A) :
   rw [homogeneousChain_apply]
   simp [chainsIso₂, -Finsupp.domLCongr_apply, Finsupp.domLCongr_single]
 
-end DegreeTwo
+end LowDegree
 
 section Shapiro
 
