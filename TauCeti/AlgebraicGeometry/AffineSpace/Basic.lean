@@ -43,6 +43,8 @@ sections as polynomial variables, also after evaluation along an algebra map.
   `Spec R` for a variable type lifted into the scheme universe.
 * `AlgebraicGeometry.AffineSpace.specMvPolynomialIsoAffineSpaceULift_hom_left_appTop_coord`:
   the coordinate formula for the lifted spectrum comparison.
+* `AlgebraicGeometry.AffineSpace.comp_toSpecMvPolyIntEquiv_symm`: precomposition of the morphism
+  to the integral affine space given by a family of functions.
 * `AlgebraicGeometry.AffineSpace.homOfVector_appLE_coord`: the coordinate equation for
   `homOfVector` on restrictions to arbitrary opens.
 * `AlgebraicGeometry.AffineSpace.homOfVector_inj` and
@@ -90,6 +92,16 @@ instance isSeparated_of_isOver {ι : Type u} {S Y : Scheme.{u}} [Y.Over S] (f : 
     rw [comp_over]
     infer_instance
   .of_comp f (Y ↘ S)
+
+/-- The morphism to the integral affine space given by functions `v` on `Y`, composed with
+`f : X ⟶ Y`, is the morphism given by the pullbacks of `v` along `f`. -/
+@[reassoc]
+lemma comp_toSpecMvPolyIntEquiv_symm {X Y : Scheme.{u}} {n : Type u} (f : X ⟶ Y)
+    (v : n → Γ(Y, ⊤)) :
+    f ≫ (toSpecMvPolyIntEquiv n).symm v = (toSpecMvPolyIntEquiv n).symm (f.appTop ∘ v) := by
+  refine (toSpecMvPolyIntEquiv n).injective (funext fun i ↦ ?_)
+  rw [toSpecMvPolyIntEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
+    Function.comp_apply]
 
 /-- Restricting the coordinates before pulling them back along `homOfVector` gives the
 corresponding restricted entries of the coordinate family. -/
