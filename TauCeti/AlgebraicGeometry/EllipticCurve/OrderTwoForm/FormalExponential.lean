@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Translation
 public import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm
 public import TauCeti.RingTheory.PowerSeries.Cubic.Parametrization
 import TauCeti.RingTheory.FormalGroup.Logarithm.Naturality
+import TauCeti.RingTheory.MvPowerSeries.InverseFunction
 import TauCeti.RingTheory.PowerSeries.Cubic.Basic
 
 /-!
@@ -28,7 +29,8 @@ The pair of series `(x, y)` of `TauCeti.IsNormalizedCubicParametrization a x y` 
 parameter `z` in which the invariant differential is `dz`. Over a `ℚ`-algebra it is unique, and
 this file identifies it with the formal group: if `ξ̂ = exp_Ê` is the formal exponential of `Ê`,
 then `x = λ(ξ̂) / ξ̂`, `y = 𝔶(ξ̂)` and `ξ̂ · (y + ax) = x`, and `y` is the formal exponential of
-`Ê^y`, so `y(z₀ + z₁) = Ê^y(y(z₀), y(z₁))`. Over any commutative ring, substitution of `y`
+`Ê^y`, so `y(z₀ + z₁) = Ê^y(y(z₀), y(z₁))`. The identity characterizes `Ê^y` among bivariate
+power series. Over any commutative ring, substitution of `y`
 carries the invariant derivation `D = (1 + 3𝔵(Z)² - aZ) d/dZ` of `Ê^y` to `d/dz`, where `𝔵` is
 the series with `x = 𝔵(y)` on the curve.
 
@@ -48,8 +50,10 @@ identifies it with `(x, y)`.
   parametrization is `(x, y) = (λ(ξ̂) / ξ̂, 𝔶(ξ̂))` with `ξ̂ = exp_Ê`, and
   `TauCeti.IsNormalizedCubicParametrization.exp_formalGroup_mul_add`: `ξ̂ · (y + ax) = x`.
 * `TauCeti.IsNormalizedCubicParametrization.eq_exp`: `y` is the formal exponential of `Ê^y`;
-  `TauCeti.IsNormalizedCubicParametrization.subst_X_add_X`: `y(z₀ + z₁) = Ê^y(y(z₀), y(z₁))`;
-  `TauCeti.IsNormalizedCubicParametrization.derivative_subst`: `(G(y))' = (D G)(y)`, over any
+  `TauCeti.IsNormalizedCubicParametrization.subst_X_add_X`: `y(z₀ + z₁) = Ê^y(y(z₀), y(z₁))`.
+* `TauCeti.IsNormalizedCubicParametrization.subst_X_add_X_eq_subst_iff`: the addition identity
+  characterizes the formal group law in the parameter `y`.
+* `TauCeti.IsNormalizedCubicParametrization.derivative_subst`: `(G(y))' = (D G)(y)`, over any
   commutative ring.
 * `WeierstrassCurve.invariantDerivation_formalTranslate_smul_formalGroup`: the invariant derivation
   of `Ê^y` is `(1 + 3𝔵(Z)² - aZ) d/dZ`, over any commutative ring.
@@ -176,6 +180,32 @@ theorem subst_X_add_X (h : IsNormalizedCubicParametrization a x y) :
   rw [h.eq_exp]
   simpa only [FormalGroup.expHom_toPowerSeries, FormalGroup.𝔾ₐ_toPowerSeries] using
     (FormalGroup.expHom _).hom
+
+/-- Over a rational algebra, the only bivariate series satisfying the addition identity for a
+normalized parametrization of `y² + axy = x³ + x` is the formal group law in the parameter `y`. -/
+theorem subst_X_add_X_eq_subst_iff (h : IsNormalizedCubicParametrization a x y)
+    (G : MvPowerSeries (Fin 2) R) :
+    y.subst (MvPowerSeries.X 0 + MvPowerSeries.X 1) =
+        MvPowerSeries.subst (fun i ↦ y.toMvPowerSeries i) G ↔
+      G = ((orderTwoForm a).formalTranslate (isUnit_orderTwoForm_a₄ a) •
+        (orderTwoForm a).formalGroup).toPowerSeries := by
+  constructor
+  · intro hG
+    have heq := hG.symm.trans h.subst_X_add_X
+    rw [h.eq_exp] at heq
+    let F := (orderTwoForm a).formalTranslate (isUnit_orderTwoForm_a₄ a) •
+      (orderTwoForm a).formalGroup
+    have hexp := MvPowerSeries.HasSubst.toMvPowerSeries (σ := Fin 2) F.constantCoeff_exp
+    have hlog := MvPowerSeries.HasSubst.toMvPowerSeries (σ := Fin 2) F.constantCoeff_log
+    have hcancel (i : Fin 2) :
+        MvPowerSeries.substAlgHom (R := R) hlog (F.exp.toMvPowerSeries i) = MvPowerSeries.X i := by
+      rw [MvPowerSeries.coe_substAlgHom,
+        PowerSeries.subst_toMvPowerSeries_toMvPowerSeries F.constantCoeff_log,
+        F.subst_log_exp, PowerSeries.toMvPowerSeries_X]
+    exact MvPowerSeries.substAlgHom_injective_of_substAlgHom_apply_eq_X hexp hlog hcancel
+      (by simpa only [MvPowerSeries.coe_substAlgHom] using heq)
+  · rintro rfl
+    exact h.subst_X_add_X
 
 end TauCeti.IsNormalizedCubicParametrization
 

@@ -22,7 +22,8 @@ The formal inverse function theorem (`MvPowerSeries.existsUnique_subst_inverse_i
 over a commutative ring, finitely many series `g` in as many variables, with zero constant
 coefficients, have a two-sided compositional inverse with zero constant coefficients exactly when
 `jacobianAtZero g` is invertible, and that this inverse is then unique. No hypothesis on the
-coefficient ring is needed beyond commutativity.
+coefficient ring is needed beyond commutativity. Any substitutable family with a right
+compositional inverse induces an injective substitution on power series.
 
 ## Main definitions
 
@@ -38,6 +39,8 @@ coefficient ring is needed beyond commutativity.
   has invertible Jacobian at the origin.
 * `MvPowerSeries.exists_subst_eq_X_of_isUnit_jacobianAtZero`: conversely, a family with zero
   constant coefficients and invertible Jacobian at the origin has a right compositional inverse.
+* `MvPowerSeries.substAlgHom_injective_of_substAlgHom_apply_eq_X`: a family with a right
+  compositional inverse induces an injective substitution.
 * `MvPowerSeries.eq_of_subst_eq_X_of_subst_eq_X`: a left compositional inverse equals every right
   one.
 * `MvPowerSeries.existsUnique_subst_inverse_iff`: the formal inverse function theorem.
@@ -149,6 +152,19 @@ theorem jacobianAtZero_mul_jacobianAtZero_of_subst_eq_X [Fintype τ] [DecidableE
     (hgh : ∀ i, (g i).subst h = X i) :
     jacobianAtZero g * jacobianAtZero h = 1 := by
   rw [← jacobianAtZero_subst g hh, funext hgh, jacobianAtZero_X]
+
+/-- If substituting `h` in the family `g` gives back the variables, substitution by `g` is
+injective on power series. -/
+theorem substAlgHom_injective_of_substAlgHom_apply_eq_X {g : σ → MvPowerSeries τ R}
+    (hg : HasSubst g) {h : τ → MvPowerSeries σ R} (hh : HasSubst h)
+    (hgh : ∀ i, substAlgHom (R := R) hh (g i) = X i) :
+    Function.Injective (substAlgHom (R := R) hg) := by
+  have hvars : (fun i ↦ subst h (g i)) = X := by
+    funext i
+    simpa only [coe_substAlgHom] using hgh i
+  refine Function.LeftInverse.injective (g := substAlgHom (R := R) hh) ?_
+  intro f
+  simp only [coe_substAlgHom, subst_comp_subst_apply hg hh, hvars, subst_self, id_eq]
 
 /-- A left compositional inverse of a family equals any right compositional inverse of it. -/
 theorem eq_of_subst_eq_X_of_subst_eq_X {g : σ → MvPowerSeries τ R}
