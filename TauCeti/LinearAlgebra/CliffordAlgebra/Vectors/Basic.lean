@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
+import TauCeti.LinearAlgebra.ExteriorAlgebra.IotaInv
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Filtration
 
 /-!
@@ -125,16 +126,11 @@ theorem ιInv_ι (m : M) : ιInv Q (ι Q m) = m := by
 
 theorem ι_leftInverse : Function.LeftInverse (ιInv Q) (ι Q) := ιInv_ι Q
 
-/-- The vector part of a scalar vanishes.
-
-The exterior-algebra half of the argument is that `ExteriorAlgebra.map 0` fixes scalars while it
-kills vector parts (`ExteriorAlgebra.ιInv_comp_map`). -/
+/-- The vector part of a scalar vanishes. -/
 @[simp]
 theorem ιInv_algebraMap (r : R) : ιInv Q (algebraMap R (CliffordAlgebra Q) r) = 0 := by
   rw [ιInv, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, equivExterior_algebraMap,
-    ← (ExteriorAlgebra.map (0 : M →ₗ[R] M)).commutes r, ← AlgHom.toLinearMap_apply,
-    ← LinearMap.comp_apply, ExteriorAlgebra.ιInv_comp_map, LinearMap.comp_apply,
-    LinearMap.zero_apply]
+    ExteriorAlgebra.ιInv_algebraMap]
 
 /-! ### `ι` is injective -/
 

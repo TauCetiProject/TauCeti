@@ -38,6 +38,7 @@ of `GL₂(𝔸_f)` (`TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Congruenc
 These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
 (`Matrix.GeneralLinearGroup.mem_range_map_val_iff`,
 `IsIdempotentElem.cutGL_mem_range_map_val`, `Matrix.GeneralLinearGroup.forall_mulVec_mem_iff`,
+`Matrix.GeneralLinearGroup.forall_inv_mulVec_mem_iff_of_eq_mul`,
 `Matrix.GeneralLinearGroup.mem_map_map_val_iff`) and for an open embedding
 (`Topology.IsOpenEmbedding.generalLinearGroup_map`).
 
@@ -54,6 +55,9 @@ These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
 * `IsDedekindDomain.FiniteAdeleRing.isOpenEmbedding_integralGL`: it is an open embedding.
 * `IsDedekindDomain.FiniteAdeleRing.forall_mulVec_mem_integralAdeles_iff`: a matrix of `GL_n(Ô)`
   carries a vector to an integral vector exactly when the vector is integral.
+* `IsDedekindDomain.FiniteAdeleRing.forall_inv_mulVec_mem_integralAdeles_iff_of_eq_mul`: if
+  `g = B k` with `k ∈ GL_n(Ô)`, a vector has integral coordinates in `g` exactly when its
+  coordinates in `B` are integral.
 * `IsDedekindDomain.FiniteAdeleRing.forall_mul_mem_integralAdeles_iff`: multiplying a rectangular
   matrix on the right by a matrix of `GL_n(Ô)` keeps it integral, and only then.
 * `IsDedekindDomain.FiniteAdeleRing.comap_piIntegralAdeles_eq_of_mem_range_integralGL`: a matrix
@@ -70,6 +74,8 @@ These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
   conditions at the finite places is a product of local subgroups.
 * `IsDedekindDomain.FiniteAdeleRing.integralGLResiduePi`: reduction of integral matrices at
   a family of finite places.
+* `IsDedekindDomain.FiniteAdeleRing.map_residue_comp_integralProj_eq_one_iff`: an integral matrix
+  `u` reduces to `1` at `v` exactly when the entries of `u - 1` have valuation `< 1` at `v`.
 * `IsDedekindDomain.FiniteAdeleRing.eventually_map_proj_mem_range`: the component at `v` of a
   matrix of `GL_n(𝔸_f)` lies in `GL_n(𝒪_v)` for all but finitely many finite places `v`.
 * `IsDedekindDomain.FiniteAdeleRing.eventually_forall_mem_map_proj_mem_range`: for all but finitely
@@ -222,6 +228,15 @@ theorem forall_mulVec_mem_integralAdeles_iff {g : GL ι 𝔸ᶠ[R, K]}
       ∀ i, v i ∈ integralAdeles R K :=
   Matrix.GeneralLinearGroup.forall_mulVec_mem_iff hg
 
+/-- If `g = B k` with `k ∈ GL_n(Ô)`, a finite adelic vector has integral coordinates in `g`
+exactly when its coordinates in `B` are integral. -/
+theorem forall_inv_mulVec_mem_integralAdeles_iff_of_eq_mul {g k : GL ι 𝔸ᶠ[R, K]}
+    {B : Matrix ι ι 𝔸ᶠ[R, K]} (hk : k ∈ (integralGL K ι).range)
+    (h : (g : Matrix ι ι 𝔸ᶠ[R, K]) = B * k) {v : ι → 𝔸ᶠ[R, K]} :
+    (∀ i, ((↑g⁻¹ : Matrix ι ι 𝔸ᶠ[R, K]) *ᵥ v) i ∈ integralAdeles R K) ↔
+      ∀ i, (B⁻¹ *ᵥ v) i ∈ integralAdeles R K :=
+  Matrix.GeneralLinearGroup.forall_inv_mulVec_mem_iff_of_eq_mul hk h
+
 /-- **Integral matrices preserve integral matrices, on the right.** For `g ∈ GL_n(Ô)` and a
 rectangular matrix `M`, the product `M g` is integral exactly when `M` is. -/
 theorem forall_mul_mem_integralAdeles_iff {g : GL ι 𝔸ᶠ[R, K]} (hg : g ∈ (integralGL K ι).range)
@@ -352,6 +367,23 @@ def integralGLResiduePi {σ : Type*} (w : σ → HeightOneSpectrum R) :
     integralGLResiduePi K ι w g i = GeneralLinearGroup.map
       (IsLocalRing.residue ((w i).adicCompletionIntegers K))
       (GeneralLinearGroup.map (integralProj K (w i)) g) := (rfl)
+
+/-- An integral matrix `u ∈ GL_n(Ô)` reduces to `1` in the residue field at `v` exactly when every
+entry of `u - 1` has valuation `< 1` at `v`. -/
+theorem map_residue_comp_integralProj_eq_one_iff {v : HeightOneSpectrum R}
+    {u : GL ι (integralAdeles R K)} :
+    GeneralLinearGroup.map
+        ((IsLocalRing.residue (v.adicCompletionIntegers K)).comp (integralProj K v)) u = 1 ↔
+      ∀ i j, Valued.v
+        ((((integralGL K ι u : GL ι 𝔸ᶠ[R, K]) : Matrix ι ι 𝔸ᶠ[R, K]) - 1) i j v) < 1 := by
+  rw [← MonoidHom.mem_ker, GeneralLinearGroup.mem_ker_map_iff]
+  refine forall₂_congr fun i j ↦ ?_
+  have hent : ((((u : Matrix ι ι (integralAdeles R K)) - 1) i j : integralAdeles R K) :
+      𝔸ᶠ[R, K]) = ((integralGL K ι u : GL ι 𝔸ᶠ[R, K]) - 1 : Matrix ι ι 𝔸ᶠ[R, K]) i j := by
+    by_cases hij : i = j <;> simp [hij, integralGL_apply]
+  rw [RingHom.mem_ker, RingHom.comp_apply, IsLocalRing.residue_eq_zero_iff,
+    ← hent, ← coe_integralProj_apply]
+  exact Valuation.mem_maximalIdeal_iff (v.adicCompletion K) Valued.v
 
 /-- **Almost all components are integral.** The component at `v` of a matrix of `GL_n(𝔸_f)` lies
 in the image `GL_n(𝒪_v)` of the general linear group over the local integers for all but finitely

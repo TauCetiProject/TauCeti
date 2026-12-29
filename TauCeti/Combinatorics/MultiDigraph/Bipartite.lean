@@ -23,6 +23,7 @@ of `s` (`TauCeti.MultiDigraph.isLeftRegularBipartite_ofBipartite_iff`).
 
 ## Main definitions
 
+* `TauCeti.MultiDigraph.IsBipartiteWithLeft`: every edge crosses the given bipartition.
 * `TauCeti.MultiDigraph.ofBipartite`: the bipartite multidigraph with given left and right ends.
 * `TauCeti.MultiDigraph.IsLeftRegularBipartite`: bipartite with left part `L`, with `n` vertices in
   each part and out-degree `r` at every left vertex.
@@ -47,6 +48,15 @@ namespace MultiDigraph
 
 variable {V W E : Type*}
 
+/-- A set `L` is a left part if every edge has exactly one endpoint in `L`. -/
+structure IsBipartiteWithLeft (G : MultiDigraph V E) (L : Finset V) : Prop where
+  /-- Every edge joins the two parts. -/
+  src_mem_iff (e : E) : G.src e ∈ L ↔ G.tgt e ∉ L
+
+theorem isBipartiteWithLeft_iff {G : MultiDigraph V E} {L : Finset V} :
+    G.IsBipartiteWithLeft L ↔ ∀ e, (G.src e ∈ L ↔ G.tgt e ∉ L) :=
+  ⟨fun h ↦ h.src_mem_iff, fun h ↦ ⟨h⟩⟩
+
 /-- The bipartite multidigraph with left vertices `V`, right vertices `W` and edges `E`, in which
 the edge `e` is an arc from the left vertex `s e` to the right vertex `t e`. -/
 def ofBipartite (s : E → V) (t : E → W) : MultiDigraph (V ⊕ W) E where
@@ -60,6 +70,11 @@ theorem ofBipartite_src (e : E) : (ofBipartite s t).src e = .inl (s e) := (rfl)
 
 @[simp]
 theorem ofBipartite_tgt (e : E) : (ofBipartite s t).tgt e = .inr (t e) := (rfl)
+
+@[simp]
+theorem isBipartiteWithLeft_ofBipartite [Fintype V] :
+    (ofBipartite s t).IsBipartiteWithLeft (univ.map .inl) := by
+  simp [isBipartiteWithLeft_iff]
 
 /-- A bipartite multidigraph determines the left and right ends of its edges. -/
 @[simp]
@@ -94,13 +109,12 @@ variable [Fintype V]
 /-- `G.IsLeftRegularBipartite L n r` says that `G` is a bipartite multidigraph with left part `L`,
 that both parts have `n` vertices, and that every left vertex has out-degree `r`, counting parallel
 edges separately. Nothing is asked of the degrees of the right vertices. -/
-structure IsLeftRegularBipartite (G : MultiDigraph V E) (L : Finset V) (n r : ℕ) : Prop where
+structure IsLeftRegularBipartite (G : MultiDigraph V E) (L : Finset V) (n r : ℕ) : Prop
+    extends G.IsBipartiteWithLeft L where
   /-- The left part has `n` vertices. -/
   card_left : #L = n
   /-- The right part has `n` vertices. -/
   card_compl_left : #Lᶜ = n
-  /-- Every edge joins the two parts. -/
-  src_mem_iff (e : E) : G.src e ∈ L ↔ G.tgt e ∉ L
   /-- Every left vertex has out-degree `r`. -/
   outDegree_eq {v : V} (hv : v ∈ L) : G.outDegree v = r
 
@@ -115,7 +129,8 @@ theorem isLeftRegularBipartite_ofBipartite_iff :
   have hcompl : #((univ : Finset V).map (.inl : V ↪ V ⊕ W))ᶜ = Fintype.card W := by
     simp [card_compl]
   refine ⟨fun h ↦ ⟨by simpa using h.card_left, hcompl ▸ h.card_compl_left, fun v ↦ ?_⟩,
-    fun ⟨hV, hW, hr⟩ ↦ ⟨by simpa using hV, hcompl.trans hW, by simp, ?_⟩⟩
+    fun ⟨hV, hW, hr⟩ ↦
+      ⟨isBipartiteWithLeft_ofBipartite s t, by simpa using hV, hcompl.trans hW, ?_⟩⟩
   · simpa using h.outDegree_eq (v := .inl v) (by simp)
   · rintro (v | w) hv
     · simpa using hr v

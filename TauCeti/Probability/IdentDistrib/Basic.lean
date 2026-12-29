@@ -39,6 +39,10 @@ sample of an infinite product measure.
 
 ## Main results
 
+* `ProbabilityTheory.IdentDistrib.congr` — replacing two identically distributed variables by
+  almost everywhere equal ones keeps them identically distributed.
+* `ProbabilityTheory.IdentDistrib.isFiniteMeasure_snd` — two spaces that carry identically
+  distributed variables have finite measure together.
 * `ProbabilityTheory.IdentDistrib.finsetSum` — families with the same joint law have identically
   distributed finite subsums when the selected coordinates are a.e. strongly measurable.
 * `TauCeti.Probability.ae_forall_eq_of_identDistrib` — a countable family of random variables,
@@ -76,6 +80,8 @@ sample of an infinite product measure.
   functionals of finite coordinate blocks of one sample of `Measure.infinitePi μ` tend to a
   constant almost surely, then the same functionals of any variables with the product laws of
   those blocks tend to that constant in probability.
+* `ProbabilityTheory.IdentDistrib.isNegInvariant_map` — the law of a random variable with the law
+  of its negative is invariant under negation.
 * `ProbabilityTheory.IdentDistrib.inv_two_le_measureReal_nonneg` — a real random variable with
   the law of its negative is nonnegative with probability at least `1 / 2`.
 -/
@@ -83,6 +89,23 @@ sample of an infinite product measure.
 public section
 
 open MeasureTheory ProbabilityTheory
+
+/-- Replacing either of two identically distributed variables by an almost everywhere equal one
+keeps them identically distributed. -/
+theorem ProbabilityTheory.IdentDistrib.congr {α β γ : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [MeasurableSpace γ] {μ : Measure α} {ν : Measure β} {f f' : α → γ}
+    {g g' : β → γ} (h : IdentDistrib f g μ ν) (hf : f =ᵐ[μ] f') (hg : g =ᵐ[ν] g') :
+    IdentDistrib f' g' μ ν :=
+  ((IdentDistrib.of_ae_eq h.aemeasurable_fst hf).symm.trans h).trans
+    (.of_ae_eq h.aemeasurable_snd hg)
+
+/-- If two variables are identically distributed and the measure of the first space is finite, then
+so is that of the second. -/
+theorem ProbabilityTheory.IdentDistrib.isFiniteMeasure_snd {α β γ : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [MeasurableSpace γ] {μ : Measure α} [IsFiniteMeasure μ] {ν : Measure β}
+    {f : α → γ} {g : β → γ} (h : IdentDistrib f g μ ν) : IsFiniteMeasure ν := by
+  have : IsFiniteMeasure (ν.map g) := h.map_eq ▸ Measure.isFiniteMeasure_map μ f
+  exact Measure.isFiniteMeasure_of_map h.aemeasurable_snd
 
 namespace TauCeti.Probability
 
@@ -406,21 +429,24 @@ theorem setIntegral_preimage_eq [NormedAddCommGroup γ] [NormedSpace ℝ γ] [Bo
 
 end ProbabilityTheory.IdentDistrib
 
-/-! ### Symmetric real random variables -/
+/-! ### Symmetric random variables -/
 
 namespace ProbabilityTheory.IdentDistrib
 
-variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {f : α → ℝ}
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
+
+/-- The law of a random variable with the law of its negative is invariant under negation. -/
+theorem isNegInvariant_map {E : Type*} [MeasurableSpace E] [Neg E] [MeasurableNeg E] {f : α → E}
+    (h : IdentDistrib (fun x ↦ -f x) f μ μ) : (μ.map f).IsNegInvariant := ⟨by
+  rw [Measure.neg_def, measurable_neg.aemeasurable.map_map_of_aemeasurable h.aemeasurable_snd]
+  exact h.map_eq⟩
 
 /-- A real random variable with the law of its negative is nonnegative with probability at least
 `1 / 2`. This is the `Set.Ici 0` half of `0` being a median of its law; the other half,
 `2⁻¹ ≤ μ.real {x | f x ≤ 0}`, follows by applying it to `-f`. -/
-theorem inv_two_le_measureReal_nonneg [IsProbabilityMeasure μ]
+theorem inv_two_le_measureReal_nonneg [IsProbabilityMeasure μ] {f : α → ℝ}
     (h : IdentDistrib (fun x ↦ -f x) f μ μ) : 2⁻¹ ≤ μ.real {x | 0 ≤ f x} := by
-  -- The law of `f` is a negation-invariant probability measure on `ℝ`.
-  have : (μ.map f).IsNegInvariant := ⟨by
-    rw [Measure.neg_def, measurable_neg.aemeasurable.map_map_of_aemeasurable h.aemeasurable_snd]
-    exact h.map_eq⟩
+  have := h.isNegInvariant_map
   have key := ENNReal.toReal_mono (measure_ne_top _ _) (μ.map f).inv_two_le_measure_Ici_zero
   rwa [← measureReal_def,
     map_measureReal_apply_of_aemeasurable h.aemeasurable_snd measurableSet_Ici, ENNReal.toReal_inv,

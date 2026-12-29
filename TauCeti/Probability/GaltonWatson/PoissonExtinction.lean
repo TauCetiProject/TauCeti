@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Poisson.Basic
+public import TauCeti.Probability.Distributions.Binomial.Basic
 public import TauCeti.Probability.GaltonWatson.Extinction
-import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Chord
+import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 import TauCeti.Probability.Distributions.Poisson.SizeBias
 
 /-!
@@ -33,6 +35,7 @@ Poisson law of mean `λ` at `1`), since `c q e^(-c q) = c e^(-c)`.
 ## Main results
 
 * `TauCeti.Probability.offspringMean_poissonMeasure`: the mean of `Po(c)` is `c`.
+* `TauCeti.Probability.offspringSpan_poissonMeasure`: the span of `Po(c)` is `1` for `c ≠ 0`.
 * `TauCeti.Probability.exp_mul_extinctionProb_poissonMeasure_sub_one`: `exp (c (q - 1)) = q`.
 * `TauCeti.Probability.extinctionProb_poissonMeasure_eq_one_iff`,
   `TauCeti.Probability.extinctionProb_poissonMeasure_lt_one_iff`: `q = 1` if and only if
@@ -41,7 +44,14 @@ Poisson law of mean `λ` at `1`), since `c q e^(-c q) = c e^(-c)`.
   `1 - ζ = exp (-c ζ)` if and only if `1 < c` and `ζ = 1 - q`;
   `TauCeti.Probability.existsUnique_pos_one_sub_eq_exp_neg_mul`: for `c > 1` the equation has a
   unique positive root.
+* `TauCeti.Probability.one_lt_of_one_sub_eq_exp_neg_mul`: a positive root forces `c > 1`, for every
+  real `c`.
 * `TauCeti.Probability.one_sub_exp_neg_mul_lt`: `1 - exp (-c x) < x` for `x > ζ`.
+* `TauCeti.Probability.antitone_extinctionProb_poissonMeasure`,
+  `TauCeti.Probability.lipschitzWith_extinctionProb_poissonMeasure`: `q` is nonincreasing and
+  `2`-Lipschitz in `c`.
+* `TauCeti.Probability.extinctionProb_binomial_le_extinctionProb_poissonMeasure`: `Bin(m, p)`
+  offspring dies out with at most the probability of Poisson offspring of mean `m p`.
 * `TauCeti.Probability.mul_extinctionProb_poissonMeasure_lt_one_iff`: `c q < 1` if and only if
   `c ≠ 1`.
 * `TauCeti.Probability.mul_extinctionProb_poissonMeasure_sub_one_sub_log`: the rates agree,
@@ -72,6 +82,13 @@ variable (c : ℝ≥0)
 theorem offspringMean_poissonMeasure : (poissonMeasure c).offspringMean = c := by
   rw [offspringMean_def, lintegral_natCast_poissonMeasure]
 
+variable {c} in
+/-- The Poisson law of mean `c ≠ 0`, as an offspring law, has span `1`. For `c = 0` it is the point
+mass at `0`, of span `0`. -/
+@[simp]
+theorem offspringSpan_poissonMeasure (hc : c ≠ 0) : (poissonMeasure c).offspringSpan = 1 :=
+  Nat.dvd_one.1 <| offspringSpan_dvd <| (poissonMeasure_singleton_ne_zero_iff c 1).2 (.inl hc)
+
 /-- The extinction probability `q` of Poisson offspring of mean `c` solves
 `exp (c (q - 1)) = q`. -/
 @[simp]
@@ -94,9 +111,9 @@ theorem extinctionProb_poissonMeasure_eq_one_iff :
 /-- A Galton–Watson process with Poisson offspring of mean `c` survives with positive probability
 if and only if `1 < c`. -/
 theorem extinctionProb_poissonMeasure_lt_one_iff :
-    (poissonMeasure c).extinctionProb < 1 ↔ 1 < c :=
-  extinctionProb_le_one.lt_iff_ne.trans <|
-    (not_congr (extinctionProb_poissonMeasure_eq_one_iff c)).trans not_le
+    (poissonMeasure c).extinctionProb < 1 ↔ 1 < c := by
+  rw [extinctionProb_lt_one_iff, offspringMean_poissonMeasure, ENNReal.one_lt_coe_iff]
+  exact or_iff_left (poissonMeasure_singleton_ne_one c one_ne_zero)
 
 /-- **The survival probability of Poisson offspring.** A real `ζ > 0` solves
 `1 - ζ = exp (-c ζ)` if and only if `c > 1` and `ζ` is the survival probability `1 - q` of the
@@ -104,19 +121,13 @@ Galton–Watson process with Poisson offspring of mean `c`. The root `ζ = 0`, w
 every `c`, is excluded. -/
 theorem pos_and_one_sub_eq_exp_neg_mul_iff {ζ : ℝ} :
     0 < ζ ∧ 1 - ζ = exp (-(c * ζ)) ↔ 1 < c ∧ ζ = 1 - (poissonMeasure c).extinctionProb := by
-  have hfix := exp_mul_extinctionProb_poissonMeasure_sub_one c
-  constructor
-  · rintro ⟨hζ0, hζ⟩
-    -- `1 - ζ` is a fixed point of the generating function in `[0, 1)`, hence equal to `q`
-    have hs1 : 1 - ζ < 1 := by linarith
-    have hpgf : pgf id (poissonMeasure c) (1 - ζ) = 1 - ζ := by
-      rw [pgf_poissonMeasure, sub_sub_cancel_left, mul_neg, hζ]
-    have hq := eq_extinctionProb_of_pgf_eq_self (poissonMeasure_singleton_ne_one c one_ne_zero)
-      (hζ ▸ (exp_pos _).le) hs1 hpgf
-    exact ⟨(extinctionProb_poissonMeasure_lt_one_iff c).1 (hq ▸ hs1), by linarith⟩
-  · rintro ⟨hc, rfl⟩
-    refine ⟨sub_pos.2 ((extinctionProb_poissonMeasure_lt_one_iff c).2 hc), ?_⟩
-    rw [sub_sub_cancel, ← mul_neg, neg_sub, hfix]
+  have h := mem_Ioc_and_pgf_one_sub_eq_iff (poissonMeasure_singleton_ne_one c one_ne_zero) (ζ := ζ)
+  rw [offspringMean_poissonMeasure, ENNReal.one_lt_coe_iff, pgf_poissonMeasure,
+    sub_sub_cancel_left, mul_neg, eq_comm (b := 1 - ζ)] at h
+  rw [← h]
+  -- a root is at most `1`, since the exponential is positive
+  exact ⟨fun ⟨h0, hζ⟩ => ⟨⟨h0, sub_nonneg.1 (hζ ▸ (exp_pos _).le)⟩, hζ⟩,
+    fun ⟨hmem, hζ⟩ => ⟨hmem.1, hζ⟩⟩
 
 /-- For `c > 1`, the equation `1 - ζ = exp (-c ζ)` has exactly one positive root. By
 `pos_and_one_sub_eq_exp_neg_mul_iff` it is the survival probability `1 - q` of the Galton–Watson
@@ -126,24 +137,87 @@ theorem existsUnique_pos_one_sub_eq_exp_neg_mul {c : ℝ≥0} (hc : 1 < c) :
   ⟨1 - (poissonMeasure c).extinctionProb, (pos_and_one_sub_eq_exp_neg_mul_iff c).2 ⟨hc, rfl⟩,
     fun _ hζ => ((pos_and_one_sub_eq_exp_neg_mul_iff c).1 hζ).2⟩
 
+/-- If `1 - ζ = exp (-c ζ)` has a root `ζ > 0`, then `c > 1`. Here `c` is any real number, so this
+also excludes negative `c`. -/
+theorem one_lt_of_one_sub_eq_exp_neg_mul {c ζ : ℝ} (hζ0 : 0 < ζ)
+    (hζ : 1 - ζ = exp (-(c * ζ))) : 1 < c := by
+  have hc : c ≠ 0 := by
+    rintro rfl
+    simp [hζ0.ne'] at hζ
+  have h := add_one_lt_exp (neg_ne_zero.2 (mul_ne_zero hc hζ0.ne'))
+  rw [← hζ] at h
+  exact lt_of_mul_lt_mul_right (by linarith) hζ0.le
+
 /-- Above the positive root `ζ` of `1 - ζ = exp (-c ζ)`, the strictly concave function
 `x ↦ 1 - exp (-c x)` lies below the diagonal. -/
 theorem one_sub_exp_neg_mul_lt {c ζ x : ℝ} (hζ : 1 - ζ = exp (-(c * ζ))) (hζ0 : 0 < ζ)
     (hx : ζ < x) : 1 - exp (-(c * x)) < x := by
   by_contra! h
-  -- Otherwise the function is above the diagonal at `x`, and strictly above it at `ζ < x`.
-  have hx0 : 0 < x := hζ0.trans hx
-  have hc : c ≠ 0 := by
-    rintro rfl
-    simp [hζ0.ne'] at hζ
-  have h' := strictConvexOn_exp.2 (Set.mem_univ 0) (Set.mem_univ (-(c * x)))
-    (by simp [hc, hx0.ne']) (sub_pos.2 ((div_lt_one hx0).2 hx)) (div_pos hζ0 hx0)
-    (sub_add_cancel _ _)
-  simp only [smul_eq_mul, mul_zero, zero_add, exp_zero, mul_one] at h'
-  rw [show ζ / x * -(c * x) = -(c * ζ) by field_simp, ← hζ] at h'
-  have h₁ : ζ / x * exp (-(c * x)) ≤ ζ / x * (1 - x) := by gcongr; linarith
-  rw [show ζ / x * (1 - x) = ζ / x - ζ by field_simp] at h₁
-  linarith
+  linarith [Real.lt_one_sub_exp_neg_mul hζ0 hx h]
+
+/-- The extinction probability of Poisson offspring decreases with the mean. -/
+theorem antitone_extinctionProb_poissonMeasure :
+    Antitone fun c : ℝ≥0 ↦ (poissonMeasure c).extinctionProb := by
+  refine fun c d hcd ↦ extinctionProb_le_of_pgf_le extinctionProb_nonneg ?_
+  calc pgf id (poissonMeasure d) (poissonMeasure c).extinctionProb
+      ≤ exp (c * ((poissonMeasure c).extinctionProb - 1)) := by
+        rw [pgf_poissonMeasure]
+        exact exp_le_exp.2 (mul_le_mul_of_nonpos_right (by exact_mod_cast hcd)
+          (sub_nonpos.2 extinctionProb_le_one))
+    _ = _ := exp_mul_extinctionProb_poissonMeasure_sub_one c
+
+/-- Binomial offspring dies out with at most the probability of Poisson offspring of the same mean,
+since `(1 - p + p s)^m ≤ exp (m p (s - 1))` compares the generating functions. -/
+theorem extinctionProb_binomial_le_extinctionProb_poissonMeasure (m : ℕ) (p : unitInterval) :
+    (binomial m p).extinctionProb ≤
+      (poissonMeasure (m * unitInterval.toNNReal p)).extinctionProb := by
+  have hfix := exp_mul_extinctionProb_poissonMeasure_sub_one (m * unitInterval.toNNReal p)
+  have hq0 := extinctionProb_nonneg (ν := poissonMeasure (m * unitInterval.toNNReal p))
+  refine extinctionProb_le_of_pgf_le hq0 ?_
+  generalize (poissonMeasure (m * unitInterval.toNNReal p)).extinctionProb = q at hfix hq0 ⊢
+  have hp : 0 ≤ 1 - (p : ℝ) := sub_nonneg.2 p.property.2
+  have hp0 : 0 ≤ (p : ℝ) := p.property.1
+  calc pgf id (binomial m p) q = (1 - p + p * q) ^ m := pgf_binomial m p q
+    _ ≤ exp (p * (q - 1)) ^ m := by
+        gcongr
+        linarith [add_one_le_exp (p * (q - 1))]
+    _ = q := by
+        rw [← exp_natCast_mul, ← mul_assoc]
+        simpa using hfix
+
+/-- **The survival probability of Poisson offspring is Lipschitz in the mean**, with constant `2`:
+the survival probabilities for the means `c` and `d` differ by at most `2 |c - d|`. -/
+theorem lipschitzWith_extinctionProb_poissonMeasure :
+    LipschitzWith 2 fun c : ℝ≥0 ↦ (poissonMeasure c).extinctionProb := by
+  -- By monotonicity it is enough to bound the decrease of `q` from a mean `c` to a mean `d ≥ c`.
+  have key {c d : ℝ≥0} (hcd : c ≤ d) :
+      (poissonMeasure c).extinctionProb - (poissonMeasure d).extinctionProb ≤ 2 * (d - c) := by
+    have hfix := exp_mul_extinctionProb_poissonMeasure_sub_one d
+    have hq := extinctionProb_poissonMeasure_pos d
+    generalize (poissonMeasure d).extinctionProb = q at hfix hq ⊢
+    have hcd' : (c : ℝ) ≤ d := by exact_mod_cast hcd
+    rw [sub_le_iff_le_add]
+    rcases le_or_gt 1 (2 * (d - c) + q) with h1 | h1
+    · exact extinctionProb_le_one.trans h1
+    -- The generating function `f` of `Po(c)` satisfies `f s ≤ s` at `s = q + 2 (d - c)`.
+    refine extinctionProb_le_of_pgf_le (by linarith) ?_
+    have hlog : log q = d * (q - 1) := by rw [← hfix, log_exp, hfix]
+    have hmono := neg_log_one_sub_mul_add_le (x := 1 - (2 * (d - c) + q)) (y := 1 - q)
+      (by linarith) (by linarith) (by linarith)
+    rw [sub_sub_cancel, sub_sub_cancel, hlog] at hmono
+    rw [pgf_poissonMeasure, ← le_log_iff_exp_le (by linarith)]
+    have hq1 : 0 < 1 - q := by linarith
+    refine le_of_mul_le_mul_right ?_ hq1
+    linarith
+  refine LipschitzWith.of_dist_le_mul fun c d ↦ ?_
+  rw [Real.dist_eq, NNReal.dist_eq, NNReal.coe_ofNat]
+  rcases le_total c d with h | h
+  · rw [abs_of_nonneg (sub_nonneg.2 (antitone_extinctionProb_poissonMeasure h)),
+      abs_of_nonpos (sub_nonpos.2 (NNReal.coe_le_coe.2 h)), neg_sub]
+    exact key h
+  · rw [abs_of_nonpos (sub_nonpos.2 (antitone_extinctionProb_poissonMeasure h)), neg_sub,
+      abs_of_nonneg (sub_nonneg.2 (NNReal.coe_le_coe.2 h))]
+    exact key h
 
 /-- **The dual mean is subcritical.** For Poisson offspring of mean `c` with extinction
 probability `q`, the mean `c q` of the offspring law conditioned on extinction is below `1`

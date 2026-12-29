@@ -133,11 +133,11 @@ private theorem IsNondegenerate.exists_strictMono_tendsto_of_floerEnergyDensity_
         atTop (𝓝 (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) v y)) := by
   have hz (x : M) := ω.norm_mvfderiv_hamiltonianVectorField_zero_le_zero e x
   obtain ⟨φ, hφ, v, hv, -, hconv, hpt⟩ := hω.exists_strictMono_tendstoLocallyUniformlyOn_comp
-    (K := univ) (u := w) (Ks := fun _ _ _ ↦ 0) (Kt := fun _ _ _ ↦ 0) (B := 0) isCompact_univ
-    (fun x _ ↦ he x) he_inj.injOn hΩ (fun n z ↦ (J (p n)).almostComplexStructureAt (w n z)) hc
+    (K := univ) (u := w) (Ks := fun _ _ _ ↦ 0) (Kt := fun _ _ _ ↦ 0) isCompact_univ
+    (fun x _ ↦ he x) he_inj.injOn hΩ (fun n z ↦ (J (p n)).almostComplexStructureAt (w n z))
     (fun n z _ ↦ (hw n z).mdifferentiableAt (by simp)) (fun _ ↦ mapsTo_univ _ _)
-    (fun n z _ ↦ hJc _ (hpC n) _) (fun _ _ _ ↦ hz _) (fun _ _ _ ↦ hz _)
-    (fun n z _ ↦ hhol n z) fun L _ hL ↦ ⟨A, fun n z hz ↦ hA n z (hL hz)⟩
+    (fun n z _ ↦ hhol n z) fun L _ hL ↦
+      ⟨c, hc, 0, A, fun n z hzL ↦ ⟨hJc _ (hpC n) _, hz _, hz _, hA n z (hL hzL)⟩⟩
   have hpφ := hp.comp hφ.tendsto_atTop
   have hec : Continuous e := continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt
   obtain ⟨hvC1, hdconv, hvh⟩ :=

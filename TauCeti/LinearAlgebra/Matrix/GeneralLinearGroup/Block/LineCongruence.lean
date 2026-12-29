@@ -49,6 +49,8 @@ surjective, so `K₀(I) ⧸ K₁(I) ≃* (R ⧸ I)ˣ` and `[K_H(I) : K₁(I)] = 
 * `TauCeti.LineCongruenceSubgroup.normalizedDet_surjective`: surjectivity when `I` lies in the
   Jacobson radical and `n` is nontrivial.
 * `TauCeti.lineCongruenceSubgroupOf i H`: the subgroup `K_H(I)` of `GL_n(R)`.
+* `TauCeti.lineCongruenceSubgroupOf_le_lineCongruenceSubgroupOf_iff`: `K_H(I) ≤ K_{H'}(I)` exactly
+  when `H ≤ H'`, when `I` lies in the Jacobson radical and `n` is nontrivial.
 * `TauCeti.LineCongruenceSubgroup.val_normalizedDet_mul_mk_apply_zero_zero`: for `n = 2` and
   `i = 0`, the normalized determinant is the diagonal ratio `g₁₁ / g₀₀` modulo `I`.
 * `TauCeti.mem_lineCongruenceSubgroupOf_fin_two_iff`: for `n = 2`, `K_H(I)` consists of the
@@ -272,6 +274,15 @@ theorem lineCongruenceSubgroupOf_le (i : n) (H : Subgroup (R ⧸ I)ˣ) :
 theorem lineCongruenceSubgroupOf_mono (i : n) {H H' : Subgroup (R ⧸ I)ˣ} (h : H ≤ H') :
     lineCongruenceSubgroupOf i H ≤ lineCongruenceSubgroupOf i H' :=
   Subgroup.map_mono (Subgroup.comap_mono h)
+
+/-- If `I` lies in the Jacobson radical and `n` has at least two indices, `K_H(I) ≤ K_{H'}(I)`
+exactly when `H ≤ H'`: the levels `K_H(I)` determine `H`. -/
+theorem lineCongruenceSubgroupOf_le_lineCongruenceSubgroupOf_iff [Nontrivial n] (i : n)
+    (hI : I ≤ Ring.jacobson R) {H H' : Subgroup (R ⧸ I)ˣ} :
+    lineCongruenceSubgroupOf i H ≤ lineCongruenceSubgroupOf i H' ↔ H ≤ H' := by
+  rw [lineCongruenceSubgroupOf_def, lineCongruenceSubgroupOf_def,
+    Subgroup.map_le_map_iff_of_injective (lineCongruenceSubgroup i I).subtype_injective,
+    Subgroup.comap_le_comap_of_surjective (normalizedDet_surjective i hI)]
 
 /-- For `H = ⊤`, `K_H(I)` is the line congruence subgroup. -/
 @[simp]

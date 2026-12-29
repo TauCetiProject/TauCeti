@@ -36,7 +36,9 @@ hull of the maximizers on `A` (`LinearMap.setOf_mem_convexHull_eq_of_le`), a poi
 strictly maximizes a linear functional on `A` is an extreme point of `convexHull 𝕜 A`
 (`TauCeti.mem_extremePoints_convexHull_of_strict_max`), and nonnegative finitely supported weight
 families supported in `s` form an extreme subset of all nonnegative finitely supported weight
-families (`TauCeti.isExtreme_Ici_zero_inter_supported`). Over a strictly ordered ring, every
+families (`TauCeti.isExtreme_Ici_zero_inter_supported`). The highest point of a set `C ⊆ E × F` over
+an extreme point of a set containing the projection of `C` to `E` is an extreme point of `C`
+(`TauCeti.mk_mem_extremePoints_of_forall_le`). Over a strictly ordered ring, every
 subfamily of an affinely independent family spans an extreme subset of its convex hull
 (`AffineIndependent.isExtreme_convexHull`), with vertex-intersection form
 `AffineIndependent.isExtreme_convexHull_inter`; thus every face of a simplex is extreme without
@@ -283,6 +285,27 @@ theorem TauCeti.mem_extremePoints_convexHull_of_strict_max {A : Set E} {p : E} (
   have hext := f.isExtreme_setOf_eq_of_le (A := convexHull 𝕜 A) (c := f p) fun q hq ↦
     convexHull_min (t := f ⁻¹' Iic (f p)) hle ((convex_Iic (f p)).linear_preimage f) hq
   exact isExtreme_singleton.1 (hsub ▸ hext)
+
+omit [IsStrictOrderedRing 𝕜] in
+/-- Let `C ⊆ E × F` be a set lying over `s ⊆ E`, with `F` an ordered module. If `x` is an extreme
+point of `s` and `(x, r)` is the highest point of `C` over `x`, then `(x, r)` is an extreme point of
+`C`. -/
+theorem TauCeti.mk_mem_extremePoints_of_forall_le {F : Type*} [AddCommMonoid F] [PartialOrder F]
+    [IsOrderedCancelAddMonoid F] [Module 𝕜 F] [PosSMulStrictMono 𝕜 F] {s : Set E}
+    {C : Set (E × F)} {x : E} {r : F} (hx : x ∈ s.extremePoints 𝕜) (hCs : ∀ p ∈ C, p.1 ∈ s)
+    (hr : (x, r) ∈ C) (hmax : ∀ t, (x, t) ∈ C → t ≤ r) : (x, r) ∈ C.extremePoints 𝕜 := by
+  refine mem_extremePoints_iff_left.2 ⟨hr, ?_⟩
+  rintro ⟨y₁, r₁⟩ h₁ ⟨y₂, r₂⟩ h₂ ⟨a, b, ha, hb, hab, h⟩
+  simp only [Prod.smul_mk, Prod.mk_add_mk, Prod.mk.injEq] at h
+  obtain ⟨rfl, rfl⟩ := (mem_extremePoints.1 hx).2 y₁ (hCs _ h₁) y₂ (hCs _ h₂)
+    ⟨a, b, ha, hb, hab, h.1⟩
+  refine Prod.ext rfl ((hmax r₁ h₁).eq_or_lt.resolve_right fun hlt ↦ ?_)
+  have hlt' : a • r₁ + b • r₂ < r := calc
+    a • r₁ + b • r₂ < a • r + b • r :=
+      add_lt_add_of_lt_of_le (smul_lt_smul_of_pos_left hlt ha)
+        (smul_le_smul_of_nonneg_left (hmax r₂ h₂) hb.le)
+    _ = r := by rw [← add_smul, hab, one_smul]
+  exact hlt'.ne h.2
 
 /-- Nonnegative finitely supported weight families supported in `s` form an extreme subset of all
 nonnegative finitely supported weight families. -/

@@ -38,7 +38,8 @@ larger classes, and Foundation and Extensionality are those of substructures.
 * `ZFClass.inclusion`: a class embeds into every class including it.
 * `FirstOrder.Language.Equiv.toMemRelIso`: an isomorphism of structures between two classes, as an
   isomorphism of their membership relations.
-* `ZFSet.coeClassEquiv`: a set and the class of its members are isomorphic structures.
+* `ZFSet.coeClassEquiv`: a set and the class of its members are isomorphic structures, so they
+  satisfy the same sentences (`ZFSet.realize_sentence_coe_iff`).
 * `ZFClass.IsTransitive.realize_val_comp`, `ZFClass.IsTransitive.formula_realize_val_comp`: `Δ₀`
   formulas are absolute between a transitive class and the universe of sets.
 * `ZFClass.IsTransitive.realize_inclusion_comp`,
@@ -242,5 +243,10 @@ element. -/
 theorem coe_coeClassEquiv_symm_apply (M : ZFSet.{u}) (x : (M : Set ZFSet.{u})) :
     ((M.coeClassEquiv.symm x : M) : ZFSet.{u}) = x :=
   (rfl)
+
+/-- The class of the members of a set `M` satisfies the same sentences as `M`. -/
+theorem realize_sentence_coe_iff (M : ZFSet.{u}) (φ : Language.set.Sentence) :
+    (M : Set ZFSet.{u}) ⊨ φ ↔ M ⊨ φ :=
+  (StrongHomClass.realize_sentence M.coeClassEquiv φ).symm
 
 end ZFSet

@@ -48,8 +48,9 @@ coefficients of the characteristic polynomial regular class functions, in
 * `TauCeti.Comodule.map_charpoly`: its image under a point is the characteristic polynomial of
   the point action.
 * `TauCeti.Comodule.trace_endOfPoint_mul_mul_inv` and
-  `TauCeti.Comodule.charpoly_endOfPoint_mul_mul_inv`: conjugate points act with equal traces and
-  characteristic polynomials.
+  `TauCeti.Comodule.charpoly_endOfPoint_mul_mul_inv`,
+  `TauCeti.Comodule.charpoly_basePointsRepresentation_mul_mul_inv`: conjugate points act with equal
+  traces and characteristic polynomials.
 * `TauCeti.Comodule.charpoly_endOfPoint_dual`: a point acts on the dual with the characteristic
   polynomial of its inverse.
 * `TauCeti.Comodule.isUnipotent_pointsAction_of_coefficientMatrix_charpoly_eq`: a universal
@@ -185,6 +186,16 @@ theorem charpoly_endOfPoint_mul_mul_inv [Module.Free k M] [Module.Finite k M]
     {A : Type*} [CommRing A] [Algebra k A] (g x : WithConv (H →ₐ[k] A)) :
     (endOfPoint M (g * x * g⁻¹).ofConv).charpoly = (endOfPoint M x.ofConv).charpoly := by
   rw [endOfPoint_mul_mul_inv, LinearEquiv.charpoly_conj]
+
+/-- Conjugate base-valued points act on a finite free comodule with equal characteristic
+polynomials. -/
+theorem charpoly_basePointsRepresentation_mul_mul_inv {k H M : Type*} [CommRing k] [Semiring H]
+    [HopfAlgebra k H] [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Free k M]
+    [Module.Finite k M] (g x : WithConv (H →ₐ[k] k)) :
+    (basePointsRepresentation (H := H) M (g * x * g⁻¹)).charpoly =
+      (basePointsRepresentation (H := H) M x).charpoly := by
+  simp only [basePointsRepresentation_eq_conj_endOfPoint, LinearEquiv.charpoly_conj,
+    charpoly_endOfPoint_mul_mul_inv]
 
 attribute [local instance] Comodule.dual in
 /-- A point acts on the dual of a finite free comodule with the characteristic polynomial of the

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Transitive
+import TauCeti.Data.Nat.Bit.Word
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Sift
 
 /-!
@@ -105,61 +106,22 @@ private theorem syllable_apply_val (c : ℕ) (x : Fin 31671) :
 encoded by a natural number `w`: its binary digits below the leading one, read from the most
 significant one, are the digits of the syllables, so that `0b1011` encodes
 `syllable 0 * syllable 1 * syllable 1`, and `1` and `0` encode the empty word. The element is the
-product of the syllables in that order, so the syllable of the lowest digit acts first. The first
-argument bounds the number of syllables that are read. -/
-private def word : ℕ → ℕ → Equiv.Perm (Fin 31671)
-  | 0, _ => 1
-  | f + 1, w => if w ≤ 1 then 1 else word f (w / 2) * syllable (w % 2)
+product of the syllables in that order, so the syllable of the lowest digit acts first. -/
+private def word (w : ℕ) : Equiv.Perm (Fin 31671) :=
+  ((Nat.digits 2 w).reverse.tail.map syllable).prod
 
-private theorem word_mem (f w : ℕ) : word f w ∈ Fi23 := by
-  induction f generalizing w with
-  | zero =>
-    rw [word]
-    exact one_mem _
-  | succ f ih =>
-    rw [word]
-    split_ifs
-    · exact one_mem _
-    · exact mul_mem (ih _) (syllable_mem _)
+private theorem word_mem (w : ℕ) : word w ∈ Fi23 :=
+  Subgroup.list_prod_mem _ fun g hg ↦ by
+    obtain ⟨c, -, rfl⟩ := List.mem_map.mp hg
+    exact syllable_mem c
 
-/-- The image of the number `n` of a point under the word `w`, read with at most `f` syllables,
-in the form the kernel evaluates: `wordImage f w n`. The word and the image are passed through
-`Nat.force`, so that the kernel reduces them to numerals before the next syllable is read. -/
-private noncomputable def wordImage : ℕ → ℕ → ℕ → ℕ :=
-  Nat.rec (fun _ n ↦ n) fun _ ih w n ↦
-    Nat.rec n (fun _ _ ↦ Nat.force (Nat.div w 2) fun v ↦
-      Nat.force (syllableImage (Nat.mod w 2) n) (ih v)) (Nat.sub w 1)
-
-private theorem wordImage_succ (f w n : ℕ) :
-    wordImage (f + 1) w n =
-      if w ≤ 1 then n else wordImage f (w / 2) (syllableImage (w % 2) n) := by
-  rcases w with _ | _ | w
-  -- For the words `0` and `1` the inner recursor is at `Nat.sub w 1 = 0` and returns `n`, and
-  -- the condition `w ≤ 1` on the right side is decided to be true.
-  · rfl
-  · rfl
-  · rw [ite_eq_right (by omega)]
-    -- The outer recursor is at a successor, and so is the inner one, at
-    -- `Nat.sub (w + 1 + 1) 1 = w + 1`; this is the step of the recursion that reads a syllable.
-    change Nat.force (Nat.div (w + 1 + 1) 2) (fun v ↦
-      Nat.force (syllableImage (Nat.mod (w + 1 + 1) 2) n) (wordImage f v)) = _
-    rw [Nat.force_eq, Nat.force_eq]
-    -- `Nat.div` and `Nat.mod` are the functions that `/` and `%` unfold to, through the
-    -- instances `Nat.instDiv` and `Nat.instMod`; there is no lemma to rewrite with.
-    rfl
-
-private theorem word_apply_val (f w : ℕ) (x : Fin 31671) :
-    (word f w x : ℕ) = wordImage f w x := by
-  induction f generalizing w x with
-  | zero =>
-    rw [word, Equiv.Perm.one_apply]
-    -- With no syllable left to read, `wordImage` returns the number of the point.
-    rfl
-  | succ f ih =>
-    rw [word, wordImage_succ]
-    split_ifs
-    · rw [Equiv.Perm.one_apply]
-    · rw [Equiv.Perm.mul_apply, ih, syllable_apply_val]
+/-- The image of the number of a point under `word w` is evaluated by `Nat.binaryWordImage`, if
+`w` has at most `f` syllables. -/
+private theorem word_apply_val {f w : ℕ} (hw : w < 2 ^ (f + 1)) (x : Fin 31671) :
+    (word w x : ℕ) = Nat.binaryWordImage syllableImage f w x := by
+  rw [word, ← Equiv.Perm.smul_def]
+  refine Nat.apply_prod_map_digits_smul (φ := Fin.val) (fun c _ y ↦ ?_) hw x
+  rw [Equiv.Perm.smul_def, syllable_apply_val]
 
 /-! ### The points and the words of the levels -/
 
@@ -749,14 +711,23 @@ private def levelWords (i : ℕ) : List ℕ :=
 private theorem length_levelWords (i : ℕ) : (levelWords i).length = levelCount i := by
   simp [levelWords]
 
+/-- The words of level `i` are fields of width `levelWidth i`. -/
+private theorem lt_of_mem_levelWords {i w : ℕ} (hw : w ∈ levelWords i) :
+    w < 2 ^ (levelWidth i + 1) := by
+  simp only [levelWords, Nat.force_eq, List.mem_map] at hw
+  obtain ⟨j, -, rfl⟩ := hw
+  rw [Nat.readField_eq_bitField]
+  exact (Nat.bitField_lt _ _ _).trans (Nat.pow_lt_pow_succ one_lt_two)
+
 /-- The check of level `i`, on the numbers of the points: every word of the level fixes the points
 `basePoint 0`, …, `basePoint i`, and the images of `basePoint (i + 1)` under the words increase
 strictly along the level. -/
 private noncomputable def levelCheck (i : ℕ) : Bool :=
   ((levelWords i).all fun w ↦ (List.range (i + 1)).all fun j ↦
-      Nat.beq (wordImage (levelWidth i) w (basePoint j).val) (basePoint j).val) &&
+      Nat.beq (Nat.binaryWordImage syllableImage (levelWidth i) w (basePoint j).val)
+        (basePoint j).val) &&
     decide (((levelWords i).map fun w ↦
-      wordImage (levelWidth i) w (basePoint (i + 1)).val).SortedLT)
+      Nat.binaryWordImage syllableImage (levelWidth i) w (basePoint (i + 1)).val).SortedLT)
 
 /-- The finite check: the checks of the ten levels hold. The words are evaluated on the numbers
 of the points, as the powers of `a * b` are in
@@ -767,23 +738,26 @@ private theorem levelCheck_eq_true : ∀ i < 10, levelCheck i = true := by
 
 /-- The words of level `i` fix the points `basePoint 0`, …, `basePoint i`. -/
 private theorem word_smul_basePoint {i : ℕ} (hi : i < 10) {w : ℕ} (hw : w ∈ levelWords i)
-    {j : ℕ} (hj : j < i + 1) : word (levelWidth i) w • basePoint j = basePoint j := by
+    {j : ℕ} (hj : j < i + 1) : word w • basePoint j = basePoint j := by
   have h := levelCheck_eq_true i hi
   simp only [levelCheck, Bool.and_eq_true, List.all_eq_true, List.mem_range] at h
   rw [Equiv.Perm.smul_def]
-  exact Fin.ext ((word_apply_val _ _ _).trans (Nat.eq_of_beq_eq_true (h.1 w hw j hj)))
+  exact Fin.ext ((word_apply_val (lt_of_mem_levelWords hw) _).trans
+    (Nat.eq_of_beq_eq_true (h.1 w hw j hj)))
 
 /-- The words of level `i` send the point `basePoint (i + 1)` to distinct points. -/
 private theorem nodup_map_word_smul_basePoint {i : ℕ} (hi : i < 10) :
-    (((levelWords i).map (word (levelWidth i))).map (· • basePoint (i + 1))).Nodup := by
+    (((levelWords i).map word).map (· • basePoint (i + 1))).Nodup := by
   have h := levelCheck_eq_true i hi
   simp only [levelCheck, Bool.and_eq_true, decide_eq_true_eq] at h
   refine List.Nodup.of_map Fin.val ?_
-  have hmap : (((levelWords i).map (word (levelWidth i))).map (· • basePoint (i + 1))).map
-      Fin.val = (levelWords i).map fun w ↦ wordImage (levelWidth i) w (basePoint (i + 1)).val := by
+  have hmap : (((levelWords i).map word).map (· • basePoint (i + 1))).map
+      Fin.val = (levelWords i).map fun w ↦
+        Nat.binaryWordImage syllableImage (levelWidth i) w (basePoint (i + 1)).val := by
     rw [List.map_map, List.map_map]
-    exact List.map_congr_left fun w _ ↦ by
-      rw [Function.comp_apply, Function.comp_apply, Equiv.Perm.smul_def, word_apply_val]
+    exact List.map_congr_left fun w hw ↦ by
+      rw [Function.comp_apply, Function.comp_apply, Equiv.Perm.smul_def,
+        word_apply_val (lt_of_mem_levelWords hw)]
   rw [hmap]
   exact h.2.nodup
 
@@ -803,15 +777,15 @@ theorem le_natCard_Fi23 : 4089470473293004800 ≤ Nat.card Fi23 := by
       zero_add] at h
   have h₁ := Subgroup.prod_length_le_natCard (H := Fi23.stabilizerChain Fi23.basePoint 1)
     (b := fun i ↦ Fi23.basePoint (i + 1))
-    (T := fun i ↦ (Fi23.levelWords i).map (Fi23.word (Fi23.levelWidth i))) (k := 10)
+    (T := fun i ↦ (Fi23.levelWords i).map Fi23.word) (k := 10)
     (fun i hi r hr ↦ by
       obtain ⟨w, hw, rfl⟩ := List.mem_map.1 hr
       rw [Subgroup.mem_stabilizerChain_iff, Subgroup.mem_stabilizerChain_iff]
-      exact ⟨⟨Fi23.word_mem _ _, fun j hj ↦ Fi23.word_smul_basePoint hi hw (by omega)⟩,
+      exact ⟨⟨Fi23.word_mem _, fun j hj ↦ Fi23.word_smul_basePoint hi hw (by omega)⟩,
         fun j hj ↦ Fi23.word_smul_basePoint hi hw (by omega)⟩)
     fun i hi ↦ Fi23.nodup_map_word_smul_basePoint hi
   have hprod : ∏ i ∈ Finset.range 10,
-      ((Fi23.levelWords i).map (Fi23.word (Fi23.levelWidth i))).length = 129123503308800 := by
+      ((Fi23.levelWords i).map Fi23.word).length = 129123503308800 := by
     simp only [List.length_map, Fi23.length_levelWords]
     decide
   calc 4089470473293004800 = 31671 * 129123503308800 := by norm_num

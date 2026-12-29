@@ -13,7 +13,7 @@ import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Data.Multiset.Sort
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.RingTheory.Kaehler.DeRham.Coordinates
-import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
+import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
 import TauCeti.RingTheory.Kaehler.DeRham.Polynomial.Basic
 import TauCeti.RingTheory.Kaehler.DeRham.Polynomial.LieDerivative
 

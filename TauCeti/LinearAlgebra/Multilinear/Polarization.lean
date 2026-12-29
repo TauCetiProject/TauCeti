@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import TauCeti.Algebra.BigOperators.Perm
 import TauCeti.Algebra.Group.Basic
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Combinatorics.Enumerative.InclusionExclusion
 import TauCeti.Logic.Equiv.BitFlip
 
@@ -22,17 +23,17 @@ This file proves the classical polarization identity, an inclusion-exclusion ove
 `ι`: for a multilinear map `f` of `ι` arguments and a family `m` of arguments,
 `∑_{S ⊆ ι} (-1)^{#S} f (∑_{i ∉ S} m i, …, ∑_{i ∉ S} m i) = ∑_{σ} f (m (σ ·))`.
 Only the diagonal values of `f` appear on the left, and the right side is the full symmetrization
-of `f` at `m`.
+of `f` at `m`. The signs act only on the values of `f`, so `f` may be multilinear over a
+homomorphism from a semiring to a ring. Neither is required to be commutative.
 
 Expanding each argument by multilinearity turns the left side into a sum over all functions
 `g : ι → ι`, weighted by `∑_{S ⊆ (range g)ᶜ} (-1)^{#S}`, which vanishes unless `g` is onto; the
-surviving terms are the permutations. Nothing is inverted along the way, so the identity holds
-over an arbitrary ring, commutative or not. This combinatorial step is recorded on its own
-(`TauCeti.sum_neg_one_pow_card_smul_sum_piFinset_compl`), since it applies equally to a function of
-`ι` arguments in a commutative additive monoid that is only additive in each argument, where no
-ring acts: such a function is multilinear over `ℕ`, and the expansion still holds. For a symmetric
-such function the identity reads `(#ι)! • ρ h = ∑_{I ⊆ ι} (-1)^(#ι + #I) • ρ (∑_{i ∈ I} h i, …)`,
-the form in which mixed volumes are polarized.
+surviving terms are the permutations (`TauCeti.sum_neg_one_pow_card_smul_sum_piFinset_compl`).
+In particular, let `K` be an additive commutative monoid and `N` an additive commutative group.
+A function `ρ : (ι → K) → N` additive in each argument is multilinear over `Nat.castRingHom ℤ`.
+If `ρ` is invariant under permutations of `h`, the identity reads
+`(#ι)! • ρ h = ∑_{I ⊆ ι} (-1)^(#ι + #I) • ρ (∑_{i ∈ I} h i, …)`, the form in which mixed volumes
+are polarized.
 
 Over an arbitrary ring there is also a form with signs. For a sign vector `δ : ι → Bool` write
 `ε true = 1` and `ε false = -1`. The sum over all `δ` of `(-1) ^ #{k | δ k = false}` times the
@@ -84,6 +85,20 @@ open scoped Finset TensorProduct
 
 universe u v w z
 
+/-- **Polarization.** For a map `f` multilinear over a homomorphism `φ : A →+* R` from a semiring
+to a ring, the alternating sum of its diagonal values at `∑_{i ∉ S} m i` is its full
+symmetrization at `m`. The sum counts every permutation of the indices, even when some values
+of `m` coincide. If `f` is symmetric, this sum is `(#ι)! • f m`. -/
+theorem MultilinearMap.sum_neg_one_pow_card_smul_apply_sum_compl
+    {A R M N ι : Type*} [Semiring A] [Ring R] {φ : A →+* R}
+    [AddCommMonoid M] [Module A M] [AddCommMonoid N] [Module R N]
+    [Fintype ι] [DecidableEq ι] (f : MultilinearMap φ (fun _ : ι => M) N) (m : ι → M) :
+    ∑ S : Finset ι, (-1 : R) ^ #S • f (fun _ => ∑ i ∈ Sᶜ, m i) =
+      ∑ σ : Equiv.Perm ι, f fun i => m (σ i) := by
+  rw [← TauCeti.sum_neg_one_pow_card_smul_sum_piFinset_compl (R := R) fun g => f fun i => m (g i)]
+  exact Finset.sum_congr rfl fun S _ => by
+    rw [f.map_sum_finset (fun (_ i : ι) => m i) fun _ => Sᶜ]
+
 namespace TauCeti
 
 /-- **Three-variable polarization.** For a map `F : V → V → V → W` into an additive commutative
@@ -107,8 +122,8 @@ variable {ι : Type w} [DecidableEq ι]
 a commutative additive monoid `K`, with values in an additive commutative group, that is additive
 in each argument. If `ρ` is invariant under the permutations of the family `h`, then
 `(#ι)! • ρ h` is the alternating sum over the subsets `I ⊆ ι` of the diagonal values of `ρ` at
-the partial sums `∑_{i ∈ I} h i`, the empty sum included. Since `K` is only a monoid, `ρ` is
-multilinear over `ℕ` rather than over a ring. -/
+the partial sums `∑_{i ∈ I} h i`, the empty sum included. The natural numbers act on `K` and
+the integers act on the target. -/
 theorem factorial_nsmul_eq_sum_neg_one_pow_zsmul [Fintype ι] {K N : Type*} [AddCommMonoid K]
     [AddCommGroup N] (ρ : (ι → K) → N)
     (hadd : ∀ (h : ι → K) (j : ι) (f g : K),
@@ -116,34 +131,18 @@ theorem factorial_nsmul_eq_sum_neg_one_pow_zsmul [Fintype ι] {K N : Type*} [Add
     (h : ι → K) (hsymm : ∀ σ : Equiv.Perm ι, ρ (h ∘ σ) = ρ h) :
     (Fintype.card ι).factorial • ρ h =
       ∑ I : Finset ι, (-1 : ℤ) ^ (Fintype.card ι + #I) • ρ (fun _ => ∑ i ∈ I, h i) := by
-  -- `ρ` is additive in each argument, hence `ℕ`-multilinear.
-  have hsmul : ∀ (h : ι → K) (j : ι) (c : ℕ) (x : K),
-      ρ (Function.update h j (c • x)) = c • ρ (Function.update h j x) := by
-    intro h j c x
-    induction c with
-    | zero => simpa using hadd h j 0 0
-    | succ c ih => rw [succ_nsmul, hadd, ih, succ_nsmul]
-  -- The structure fields bind their own `DecidableEq ι` instance; `convert` only identifies it
-  -- with the section instance used in `hadd` and `hsmul`.
-  let F : MultilinearMap (RingHom.id ℕ) (fun _ : ι => K) N :=
-    { toFun := ρ
-      map_update_add' := fun h j f g => by convert hadd h j f g
-      map_update_smul' := fun h j c x => by convert hsmul h j c x }
-  have hF : ∀ x, F x = ρ x := fun _ => rfl
-  have hsign : ∀ S : Finset ι, (-1 : ℤ) ^ (Fintype.card ι + #Sᶜ) = (-1) ^ #S := fun S => by
-    have hS := S.card_le_univ
-    rw [Finset.card_compl, show Fintype.card ι + (Fintype.card ι - #S) =
-      #S + 2 * (Fintype.card ι - #S) by omega, pow_add, pow_mul]
-    simp
+  let F : MultilinearMap (Nat.castRingHom ℤ) (fun _ : ι => K) N :=
+    MultilinearMap.mk' ρ hadd fun m j c x =>
+      let g : K →+ N := AddMonoidHom.mk' (fun y => ρ (Function.update m j y)) (hadd m j)
+      map_natCast_smul g ℕ ℤ c x
   calc (Fintype.card ι).factorial • ρ h = ∑ σ : Equiv.Perm ι, ρ (h ∘ σ) := by
         rw [Finset.sum_congr rfl fun σ _ => hsymm σ, Finset.sum_const, Finset.card_univ,
           Fintype.card_perm]
-    _ = ∑ S : Finset ι, (-1 : ℤ) ^ #S • ρ (fun _ => ∑ i ∈ Sᶜ, h i) := by
-        rw [← sum_neg_one_pow_card_smul_sum_piFinset_compl (R := ℤ) fun g => ρ (h ∘ g)]
-        refine Finset.sum_congr rfl fun S _ => ?_
-        rw [← hF, F.map_sum_finset (fun (_ i : ι) => h i) fun _ => Sᶜ]
-        simp only [hF, Function.comp_def]
-    _ = _ := Fintype.sum_equiv (compl_involutive.toPerm _) _ _ fun S => by simp [hsign]
+    _ = ∑ S : Finset ι, (-1 : ℤ) ^ #S • ρ (fun _ => ∑ i ∈ Sᶜ, h i) :=
+        (F.sum_neg_one_pow_card_smul_apply_sum_compl h).symm
+    _ = _ := Fintype.sum_equiv (compl_involutive.toPerm _) _ _ fun S => by
+        rw [Function.Involutive.coe_toPerm, add_comm (Fintype.card ι),
+          neg_one_pow_add_eq_sub (Sᶜ).card_le_univ, ← Finset.card_compl, compl_compl]
 
 end TauCeti
 
@@ -151,22 +150,7 @@ namespace MultilinearMap
 
 variable {R : Type u} {M : Type v} {N : Type z} {ι : Type w}
 variable [Ring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
-variable [Fintype ι] [DecidableEq ι]
 
-/-- **Polarization.** For a multilinear map of `ι` arguments, the alternating sum over the subsets
-`S ⊆ ι` of its value on the constant family `∑_{i ∉ S} m i` is the full symmetrization of its value
-on `m`. Only the diagonal values of `f` appear on the left, so they already determine every
-symmetrization; over a ring in which `(#ι)!` is invertible they therefore determine `f` on all
-symmetric arguments. -/
-theorem sum_neg_one_pow_card_smul_apply_sum_compl
-    (f : MultilinearMap (RingHom.id R) (fun _ : ι => M) N) (m : ι → M) :
-    ∑ S : Finset ι, (-1 : R) ^ #S • f (fun _ => ∑ i ∈ Sᶜ, m i) =
-      ∑ σ : Equiv.Perm ι, f fun i => m (σ i) := by
-  rw [← TauCeti.sum_neg_one_pow_card_smul_sum_piFinset_compl (R := R) fun g => f fun i => m (g i)]
-  exact Finset.sum_congr rfl fun S _ => by
-    rw [f.map_sum_finset (fun (_ i : ι) => m i) fun _ => Sᶜ]
-
-omit [Fintype ι] [DecidableEq ι] in
 /-- **A symmetric multilinear map vanishing on the diagonal is zero**, when its target has no
 additive torsion. By polarization, the full symmetrization `(#ι)! • f m` of a symmetric `f` is an
 alternating sum of diagonal values. -/
