@@ -12,8 +12,8 @@ public import TauCeti.RepresentationTheory.GaloisGerb.Restriction.Basic
 # Restriction functor for gerb representations
 
 For a homomorphism over the common quotient inducing the dual of an intertwining map on
-bands, `GroupExtension.GerbRep.restrictFunctor` restricts representations in the opposite
-direction. Morphisms retain their underlying linear maps even when weights merge.
+bands, `Representation.IntertwiningMap.gerbRepRestrictFunctor` restricts representations
+in the opposite direction. Morphisms retain their underlying linear maps even when weights merge.
 
 ## References
 
@@ -22,9 +22,9 @@ direction. Morphisms retain their underlying linear maps even when weights merge
 
 public section
 
-open CategoryTheory TauCeti
+open CategoryTheory TauCeti GroupExtension
 
-namespace GroupExtension.GerbRep
+namespace Representation.IntertwiningMap
 
 universe v
 
@@ -37,7 +37,7 @@ variable {F K X Y E D : Type*} [Field F] [Field K] [Algebra F K]
 /-- Restrict along a homomorphism over the common quotient inducing the dual of `f`
 on the bands. A weight-preserving morphism preserves the coarsened grading. -/
 -- The evaluation rule identifies the restricted carrier with the original vector space.
-@[expose] noncomputable def restrictFunctor
+@[expose] noncomputable def gerbRepRestrictFunctor
     (f : Representation.IntertwiningMap τ ρ) (φ : E →* D)
     (hq : ∀ a, T.rightHom (φ a) = S.rightHom a)
     (hb : ∀ d, φ (S.inl d) = T.inl (d.comp f.toLinearMap.toAddMonoidHom.toMultiplicative)) :
@@ -49,15 +49,17 @@ on the bands. A weight-preserving morphism preserves the coarsened grading. -/
   refine
     { obj := fun V ↦ V.restrict f φ hq hb
       map := fun {V W} u ↦ ⟨(EquivariantModuleCat.restrict hφ).map u.hom, ?_⟩
-      map_id := fun V ↦ hom_ext ((EquivariantModuleCat.restrict hφ).map_id V.toEquivariant)
-      map_comp := fun u w ↦ hom_ext ((EquivariantModuleCat.restrict hφ).map_comp u.hom w.hom) }
+      map_id := fun V ↦
+        GerbRep.hom_ext ((EquivariantModuleCat.restrict hφ).map_id V.toEquivariant)
+      map_comp := fun u w ↦
+        GerbRep.hom_ext ((EquivariantModuleCat.restrict hφ).map_comp u.hom w.hom) }
   intro i x hx
   have hu : LinearMap.IsHomogeneous u.hom.hom V.grading.piece W.grading.piece 0 := by
     apply LinearMap.isHomogeneous_def.mpr
     intro j y hy
     rw [add_zero]
     exact u.mapsTo j hy
-  rw [restrict_piece] at hx ⊢
+  rw [GerbRep.restrict_piece] at hx ⊢
   -- The restricted morphism projects to the same linear map by the definition
   -- of EquivariantModuleCat.restrict. Its evaluation lemma uses restrictAddEquiv.
   change u.hom.hom x ∈ coarsenGrading W.grading.piece f i
@@ -69,14 +71,14 @@ variable
     (hb : ∀ d, φ (S.inl d) = T.inl (d.comp f.toLinearMap.toAddMonoidHom.toMultiplicative))
 
 /-- On objects the functor uses the restricted action and the coarsened grading. -/
-@[simp] theorem restrictFunctor_obj (V : GerbRep T τ) :
-    (restrictFunctor f φ hq hb).obj V = V.restrict f φ hq hb := (rfl)
+@[simp] theorem gerbRepRestrictFunctor_obj (V : GerbRep T τ) :
+    (gerbRepRestrictFunctor f φ hq hb).obj V = V.restrict f φ hq hb := (rfl)
 
 /-- Restriction applies the original linear map to each vector. -/
-@[simp] theorem restrictFunctor_map_hom_hom_apply {V W : GerbRep T τ} (u : V ⟶ W)
+@[simp] theorem gerbRepRestrictFunctor_map_hom_hom_apply {V W : GerbRep T τ} (u : V ⟶ W)
     (x : V.toEquivariant) :
     letI := MulSemiringAction.compHom K T.rightHom
     letI := MulSemiringAction.compHom K S.rightHom
-    ((restrictFunctor f φ hq hb).map u).hom.hom x = u.hom.hom x := (rfl)
+    ((gerbRepRestrictFunctor f φ hq hb).map u).hom.hom x = u.hom.hom x := (rfl)
 
-end GroupExtension.GerbRep
+end Representation.IntertwiningMap
