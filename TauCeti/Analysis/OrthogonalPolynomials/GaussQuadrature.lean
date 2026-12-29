@@ -9,6 +9,7 @@ public import TauCeti.Analysis.OrthogonalPolynomials.ChristoffelDarboux
 public import TauCeti.Analysis.OrthogonalPolynomials.Zeros
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.Analysis.OrthogonalPolynomials.Hankel
 import TauCeti.Analysis.OrthogonalPolynomials.KernelPolynomial
 import TauCeti.LinearAlgebra.Lagrange
 
@@ -33,6 +34,9 @@ most `2n − 1`, and the weights are the reciprocals of the Christoffel function
 
 * `TauCeti.OrthogonalPolynomials.gauss_quadrature`: `w_i > 0`, and
   `∫ q dμ = Σ_i w_i q(x_i)` for `deg q < 2n`.
+* `TauCeti.OrthogonalPolynomials.integral_eval_nonneg_of_forall_eval_zeros_nonneg`: a polynomial of
+  degree less than `2n` that is nonnegative at the zeros of `monic μ n` has a nonnegative integral.
+  The support of `μ` need only have at least `n` points.
 * `TauCeti.OrthogonalPolynomials.IsOrthogonalityMeasure.integral_eq_sum_filter_christoffelNumber`:
   Gauss quadrature of a polynomial of degree less than `2n` whose values at the nodes are the
   indicator of a set of indices.
@@ -219,6 +223,27 @@ theorem gauss_quadrature (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
       ∀ q : ℝ[X], q.natDegree < 2 * n →
         ∫ x, q.eval x ∂μ = ∑ i, christoffelNumber μ n i * q.eval (zeros μ n i) :=
   ⟨hμ.christoffelNumber_pos n, fun _ hq => hμ.integral_eq_sum_christoffelNumber hq⟩
+
+/-- If `μ` has finite moments and its support has at least `n` points, a polynomial of degree less
+than `2n` that is nonnegative at the zeros of `monic μ n` has a nonnegative integral. -/
+theorem integral_eval_nonneg_of_forall_eval_zeros_nonneg
+    (hint : ∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) μ) {n : ℕ}
+    (hn : (n : ℕ∞) ≤ μ.support.encard) {q : ℝ[X]} (hq : q.natDegree < 2 * n)
+    (h : ∀ i, 0 ≤ q.eval (zeros μ n i)) : 0 ≤ ∫ x, q.eval x ∂μ := by
+  have hinj := (zeros_injective_of_le_encard hint hn).injOn (s := (univ : Finset (Fin n)))
+  -- the Riesz functional annihilates `monic μ n` times the polynomials of degree less than `n`
+  have hL (r : ℝ[X]) (hr : r.natDegree < n) :
+      rieszFunctional (ProbabilityTheory.moment id · μ)
+        (Lagrange.nodal univ (zeros μ n) * r) = 0 := by
+    rw [Lagrange.nodal, ← monic_eq_prod_zeros_of_le_encard hint hn,
+      ← pairing_eq_rieszFunctional_moment hint, pairing_monic_eq_zero hint hr]
+  rw [integral_eval_eq_rieszFunctional_moment hint,
+    Lagrange.apply_eq_sum_apply_basis_mul_eval _ hinj hL (by simpa [two_mul] using hq)]
+  refine sum_nonneg fun i hi ↦ mul_nonneg (Lagrange.apply_basis_pos _ hinj hL (by simp)
+    (fun r hr0 hr ↦ ?_) hi).le (h i)
+  rw [← pairing_eq_rieszFunctional_moment hint]
+  rw [card_fin] at hr
+  exact pairing_self_pos_of_natDegree_lt hint hr0 ((Nat.cast_lt.2 hr).trans_le hn)
 
 /-- The Gauss rule strictly underestimates the integral of the squared monic polynomial
 of degree `n`. Thus exactness on all polynomials cannot extend to degree `2n`. -/

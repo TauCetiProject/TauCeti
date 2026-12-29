@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.Matrix.IterativeMethods.RitzValue
 import Mathlib.Tactic.NormNum
-import TauCeti.Analysis.Matrix.SpectralMeasure.Support
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Moments.CompactDeterminacy
 
 /-!
@@ -53,17 +54,19 @@ theorem integral_pow (j : ℕ) : ∫ x, x ^ j ∂specMeasure = 1 + 2 ^ j + 3 ^ j
     ![1, 1, 1, 1] j
   simpa [specMeasure, diagonal_pow, mulVec_diagonal, dotProduct, Fin.sum_univ_four] using h
 
-private instance : IsFiniteMeasure specMeasure := by
+/-- The spectral measure is finite. -/
+instance : IsFiniteMeasure specMeasure := by
   rw [specMeasure_def]
   infer_instance
 
-private theorem integrable_pow (j : ℕ) : Integrable (fun x : ℝ ↦ x ^ j) specMeasure := by
+/-- The spectral measure has finite moments. -/
+theorem integrable_pow (j : ℕ) : Integrable (fun x : ℝ ↦ x ^ j) specMeasure := by
   rw [specMeasure_def]
   exact IsHermitian.integrable_vectorSpectralMeasure _ _ _
 
-/-- The spectral measure is `δ₁ + δ₂ + δ₃ + δ₆`. -/
+/-- The spectral measure is `δ₁ + δ₂ + δ₃ + δ₆`, the counting measure of `{1, 2, 3, 6}`. -/
 theorem specMeasure_eq_sum_dirac :
-    specMeasure = Measure.dirac 1 + Measure.dirac 2 + Measure.dirac 3 + Measure.dirac 6 := by
+    specMeasure = (({1, 2, 3, 6} : Multiset ℝ).map Measure.dirac).sum := by
   refine Measure.ext_of_forall_lt_card_integral_pow_eq_of_support {1, 2, 3, 6} ?_ ?_ fun j _ ↦ ?_
   · have hs : ({1, 2, 3, 6} : Set ℝ) ∈ ae specMeasure := by
       rw [specMeasure_def]
@@ -71,23 +74,12 @@ theorem specMeasure_eq_sum_dirac :
         (IsHermitian.support_vectorSpectralMeasure_subset _ eigenvalues_mem _)
     simpa using mem_ae_iff.1 hs
   · simp
-  · have hI (a : ℝ) : Integrable (fun x : ℝ ↦ x ^ j) (Measure.dirac a) :=
-      integrable_dirac eNorm_lt_top
-    rw [integral_pow, integral_add_measure (((hI 1).add_measure (hI 2)).add_measure (hI 3)) (hI 6),
-      integral_add_measure ((hI 1).add_measure (hI 2)) (hI 3), integral_add_measure (hI 1) (hI 2)]
-    simp
+  · rw [integral_pow, Multiset.integral_sum_map_dirac]
+    simp [add_assoc]
 
 /-- The support of the spectral measure is `{1, 2, 3, 6}`. -/
 theorem support_specMeasure : specMeasure.support = {1, 2, 3, 6} := by
-  rw [specMeasure_def]
-  refine (IsHermitian.support_vectorSpectralMeasure_subset _ eigenvalues_mem _).antisymm ?_
-  have h (i : Fin 4) : ![(1 : ℝ), 2, 3, 6] i ∈ ((isHermitian_diagonal
-      ![(1 : ℝ), 2, 3, 6]).vectorSpectralMeasure ![1, 1, 1, 1]).support := by
-    rw [IsHermitian.mem_support_vectorSpectralMeasure_iff]
-    exact ⟨Pi.single i 1, (hasEigenvector_mulVecLin_diagonal _ i).apply_eq_smul,
-      by fin_cases i <;> simp⟩
-  rintro _ (rfl | rfl | rfl | rfl)
-  exacts [h 0, h 1, h 2, h 3]
+  simp [specMeasure_eq_sum_dirac, Measure.support_add, -Set.union_singleton, -Set.union_insert]
 
 /-- The grade of `(1, 1, 1, 1)` is `4`. -/
 theorem ncard_support_specMeasure : specMeasure.support.ncard = 4 := by
@@ -143,12 +135,10 @@ theorem monic_two : monic specMeasure 2 = X ^ 2 - C (51 / 7) * X + C (131 / 14) 
   refine (eq_monic integrable_pow (le_encard (by norm_num)) (by monicity!) hdeg
     fun q hq ↦ ?_).symm
   obtain ⟨u, v, rfl⟩ := exists_eq_X_add_C_of_natDegree_le_one (Nat.lt_succ_iff.1 hq)
-  have hI (a : ℝ) : Integrable (fun x : ℝ ↦ (X ^ 2 - C (51 / 7) * X + C (131 / 14) : ℝ[X]).eval x *
-      (C u * X + C v).eval x) (Measure.dirac a) := integrable_dirac eNorm_lt_top
-  rw [pairing_def, specMeasure_eq_sum_dirac,
-    integral_add_measure (((hI 1).add_measure (hI 2)).add_measure (hI 3)) (hI 6),
-    integral_add_measure ((hI 1).add_measure (hI 2)) (hI 3), integral_add_measure (hI 1) (hI 2)]
-  simp only [integral_dirac, eval_add, eval_sub, eval_pow, eval_mul, eval_X, eval_C]
+  rw [pairing_def, specMeasure_eq_sum_dirac, Multiset.integral_sum_map_dirac]
+  simp only [Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton,
+    Multiset.sum_cons, Multiset.sum_singleton, eval_add, eval_sub, eval_pow, eval_mul, eval_X,
+    eval_C]
   ring
 
 /-- The largest Ritz value for the Lanczos matrix of size `2` is `(51 + √767)/14`. -/

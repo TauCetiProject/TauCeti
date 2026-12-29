@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 public import TauCeti.Analysis.Matrix.EnergyNorm
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Lanczos
-public import TauCeti.LinearAlgebra.Matrix.Arnoldi
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
-import TauCeti.Analysis.Matrix.SpectralMeasure.Support
 import TauCeti.Analysis.MeanInequalities.WeightedMean
 import TauCeti.Analysis.OrthogonalPolynomials.LargestZero
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ShiftedResidual
@@ -170,9 +167,9 @@ theorem exists_eigenvalue_lanczosMatrix_le (hA : A.IsHermitian) (b : ι → 𝕜
     rw [integral_sub (hint _) (hint _), integral_const_mul]
     refine sub_le_sub_right ?_ _
     simpa only [μ, hA.integral_vectorSpectralMeasure, smul_eq_mul] using hθ
-  have h := le_mul_measureReal_compl_div_of_mul_integral_le (measurableSet_singleton lam)
-    (hmass ▸ hw) (hint _) (.of_forall fun t ↦ sq_nonneg _) (by simp [hp]) hnonneg (by simp) hB
-    hmean
+  have h := (measurableSet_singleton lam).le_mul_measureReal_compl_div_of_mul_integral_le
+    (hmass ▸ hw) (hint _) (.of_forall fun t ↦ sq_nonneg _) (.of_forall (by simp [hp])) hnonneg
+    (.of_forall (by simp)) hB hmean
   dsimp only
   rwa [hmass, hcompl, ← sub_le_iff_le_add', div_eq_mul_inv, ← inv_pow, mul_right_comm]
 
