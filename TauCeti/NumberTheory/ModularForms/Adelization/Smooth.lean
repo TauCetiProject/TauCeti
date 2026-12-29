@@ -84,9 +84,7 @@ theorem IsAdelicLift.apply_glEquiv_symm (h : IsAdelicLift J η k f φ) (γ : GL 
   have hx : glEquiv.symm
       (g, GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ * u) =
       ofRat γ * ofReal ((GeneralLinearGroup.map (algebraMap ℚ ℝ) γ)⁻¹ * g) * ofFinite u := by
-    rw [MulEquiv.symm_apply_eq]
-    simp only [map_mul, glEquiv_ofRat, glEquiv_ofReal, glEquiv_ofFinite, Prod.mk_mul_mk, mul_one,
-      mul_inv_cancel_left]
+    rw [MulEquiv.symm_apply_eq, glEquiv_ofRat_mul_ofReal_mul_ofFinite, mul_inv_cancel_left]
   rw [hx, h.apply_mul γ hg]
 
 /-- **An adelic lift of a smooth function is smooth in the real variable.** -/
@@ -100,8 +98,7 @@ theorem IsAdelicLift.contMDiff_glEquiv_symm (h : IsAdelicLift J η k f φ)
   obtain ⟨γ, g, u, hg, hx⟩ :=
     exists_ofRat_mul_ofReal_mul_ofFinite_eq hJ hdet (glEquiv.symm (g₀, t))
   have hx' := congrArg glEquiv hx
-  simp only [map_mul, glEquiv_ofRat, glEquiv_ofReal, glEquiv_ofFinite, Prod.mk_mul_mk, mul_one,
-    MulEquiv.apply_symm_apply, Prod.mk.injEq] at hx'
+  rw [glEquiv_ofRat_mul_ofReal_mul_ofFinite, MulEquiv.apply_symm_apply, Prod.mk.injEq] at hx'
   obtain ⟨rfl, rfl⟩ := hx'
   set M : GL (Fin 2) ℝ := GeneralLinearGroup.map (algebraMap ℚ ℝ) γ
   have h₁ : ContMDiffAt 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) 𝓘(ℝ, ℂ) ∞

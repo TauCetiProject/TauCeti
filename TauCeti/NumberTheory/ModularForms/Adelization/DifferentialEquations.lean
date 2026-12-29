@@ -84,19 +84,15 @@ variable {J : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} {η : J →* ℂ�
 
 /-! ### Raising and lowering functions of level `J` -/
 
-/-- The image in `GL₂(ℝ)` of a rational matrix of positive determinant has positive determinant. -/
-private theorem det_map_pos {γ : GL (Fin 2) ℚ} (hγ : 0 < γ.det.val) :
-    0 < (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ).det.val := by
-  rw [GeneralLinearGroup.val_det_map, eq_ratCast]
-  exact_mod_cast hγ
-
 /-- **The raising operator preserves the level and the character**, and raises the weight by `2`. -/
 theorem raisingOperator_mem_levelFunctions (hf : f ∈ levelFunctions J η k)
     (hs : IsSmoothOnUpperHalfPlane f) : raisingOperator k f ∈ levelFunctions J η (k + 2) := by
   rw [mem_levelFunctions_iff]
   intro γ hγ h
+  have hγ' : GeneralLinearGroup.map (algebraMap ℚ ℝ) γ ∈ GLPos (Fin 2) ℝ :=
+    (GeneralLinearGroup.map_mem_glpos_iff (algebraMap_mono ℝ)).mpr hγ
   rw [← raisingOperator_const_smul, ← mem_levelFunctions_iff.mp hf γ hγ h]
-  exact funext fun z ↦ (raisingOperator_unitarySlash k (det_map_pos hγ)
+  exact funext fun z ↦ (raisingOperator_unitarySlash k ((mem_glpos _).mp hγ')
     (hs.differentiableAt _)).symm
 
 /-- **The lowering operator preserves the level and the character**, and lowers the weight by
@@ -105,8 +101,10 @@ theorem loweringOperator_mem_levelFunctions (hf : f ∈ levelFunctions J η k) :
     loweringOperator f ∈ levelFunctions J η (k - 2) := by
   rw [mem_levelFunctions_iff]
   intro γ hγ h
+  have hγ' : GeneralLinearGroup.map (algebraMap ℚ ℝ) γ ∈ GLPos (Fin 2) ℝ :=
+    (GeneralLinearGroup.map_mem_glpos_iff (algebraMap_mono ℝ)).mpr hγ
   rw [← loweringOperator_const_smul, ← mem_levelFunctions_iff.mp hf γ hγ h,
-    loweringOperator_unitarySlash k (det_map_pos hγ)]
+    loweringOperator_unitarySlash k ((mem_glpos _).mp hγ')]
 
 /-! ### The derived action of real matrices -/
 
@@ -134,11 +132,7 @@ theorem IsAdelicLift.lie_map_algebraMap_apply (h : IsAdelicLift J η k f fun x �
   have hlie := adelicSmoothFunctions.hasDerivAt_apply_mul_expUnit_smul_zero_lie_map_algebraMap X Φ
     (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ * g)
     (GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ * u)
-  have hp : glEquiv (ofRat γ * ofReal g * ofFinite u) =
-      (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ * g,
-        GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ * u) := by
-    simp only [map_mul, glEquiv_ofRat, glEquiv_ofReal, glEquiv_ofFinite, Prod.mk_mul_mk, mul_one]
-  rw [hp]
+  rw [glEquiv_ofRat_mul_ofReal_mul_ofFinite]
   refine hlie.unique (hslash.congr_of_eventuallyEq ?_)
   filter_upwards [GeneralLinearGroup.eventually_det_pos_of_continuousAt (h := fun s : ℝ ↦
     (TauCeti.expUnit (s • X) : GL (Fin 2) ℝ)) (fun i j ↦ (hX i j).continuousAt)
@@ -147,8 +141,7 @@ theorem IsAdelicLift.lie_map_algebraMap_apply (h : IsAdelicLift J η k f fun x �
   have hps : (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ * g * TauCeti.expUnit (s • X),
       GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ * u) =
       glEquiv (ofRat γ * ofReal (g * TauCeti.expUnit (s • X)) * ofFinite u) := by
-    simp only [map_mul, glEquiv_ofRat, glEquiv_ofReal, glEquiv_ofFinite, Prod.mk_mul_mk, mul_one,
-      one_mul, mul_assoc]
+    rw [glEquiv_ofRat_mul_ofReal_mul_ofFinite, mul_assoc]
   have hgs : 0 < (g * TauCeti.expUnit (s • X)).det.val := by
     rw [map_mul, Units.val_mul]
     exact mul_pos hg hdet

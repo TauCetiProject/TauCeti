@@ -23,7 +23,10 @@ operator** are
 
 They commute with the unitary slash action of `GL₂⁺(ℝ)` up to a shift of the weight by `2`:
 
-`δ_k (f |ᵤ[k] g) = (δ_k f) |ᵤ[k+2] g`,  `λ (f |ᵤ[k] g) = (λ f) |ᵤ[k-2] g`.
+`δ_k (f |ᵤ[k] g) = (δ_k f) |ᵤ[k+2] g`,  `λ (f |ᵤ[k] g) = (λ f) |ᵤ[k-2] g`,
+
+the first at every point `z` such that `f` is real-differentiable at `g • z` (so everywhere if `f`
+is smooth), the second for every `f`.
 
 A real-differentiable function is holomorphic exactly when the lowering operator annihilates it.
 
@@ -191,13 +194,6 @@ private theorem ofReal_rpow_add_two (k : ℤ) (hg : 0 < g.det.val) :
   push_cast
   ring
 
-/-- `Im (g • z) = det g · Im z / (j(g, z) conj j(g, z))`, in `ℂ`. -/
-private theorem ofReal_im_smul (hg : 0 < g.det.val) (z : ℍ) :
-    ((g • z).im : ℂ) = (g.det.val : ℂ) * z.im / (denom g z * conj (denom g z)) := by
-  rw [im_smul_eq_div_normSq, abs_of_pos hg, mul_conj]
-  push_cast
-  ring
-
 /-- `\bar∂ (f |ᵤ g) = (det g)^{k/2} j^{-k} conj (det g / j²) (\bar∂ f)(g • z)`. -/
 private theorem conjWirtingerDeriv_unitarySlash (k : ℤ) (hg : 0 < g.det.val)
     (hf : DifferentiableAt ℝ (f ∘ ofComplex) ((g • z : ℍ) : ℂ)) :
@@ -255,8 +251,8 @@ theorem loweringOperator_unitarySlash (k : ℤ) (hg : 0 < g.det.val) (f : ℍ �
       (z.im : ℂ) ^ 2 * (g.det.val * (g.det.val / conj (denom g z) ^ 2)) := by
     field_simp
   rw [unitarySlash_apply_of_det_pos (k - 2) hg, loweringOperator_apply, loweringOperator_apply,
-    conjWirtingerDeriv_unitarySlash k hg hf, hpow, hz, ofReal_im_smul hg, map_div₀, map_pow,
-    conj_ofReal]
+    conjWirtingerDeriv_unitarySlash k hg hf, hpow, hz, ofReal_im_smul, abs_of_pos hg, map_div₀,
+    map_pow, conj_ofReal]
   linear_combination -(((g.det.val ^ (((k - 2 : ℤ) : ℝ) / 2) : ℝ) : ℂ) * denom g z ^ (-k) *
     conjWirtingerDeriv (f ∘ ofComplex) ((g • z : ℍ) : ℂ) 1) * hsq
 
@@ -286,7 +282,7 @@ theorem raisingOperator_unitarySlash (k : ℤ) (hg : 0 < g.det.val)
     rw [neg_add, zpow_add₀ hD, _root_.zpow_neg _ 2, zpow_ofNat]
   rw [unitarySlash_apply_of_det_pos (k + 2) hg, raisingOperator_apply, raisingOperator_apply,
     wirtingerDeriv_unitarySlash k hg hf, unitarySlash_apply_of_det_pos k hg,
-    ofReal_rpow_add_two k hg, hz, ofReal_im_smul hg, zpow_sub_one₀ hD]
+    ofReal_rpow_add_two k hg, hz, ofReal_im_smul, abs_of_pos hg, zpow_sub_one₀ hD]
   rw [Int.cast_neg]
   linear_combination ((g.det.val ^ ((k : ℝ) / 2) : ℝ) : ℂ) * denom g z ^ (-k) * f (g • z) * hcoeff
 

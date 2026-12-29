@@ -175,24 +175,23 @@ section Derivative
 
 variable {f : ℍ → ℂ} {h : ℝ → GL (Fin 2) ℝ} {X : Matrix (Fin 2) (Fin 2) ℝ}
 
+/-- Along a curve in `GL₂(ℝ)` with velocity `X`, the automorphy factor `c i + d` at `i` moves with
+velocity `x₁₀ i + x₁₁`. -/
+private theorem hasDerivAt_denom_I (hX : ∀ i j, HasDerivAt (fun s ↦ h s i j) (X i j) 0) :
+    HasDerivAt (fun s ↦ denom (h s) (UpperHalfPlane.I : ℂ)) ((X 1 0 : ℂ) * I + X 1 1) 0 :=
+  ((hX 1 0).ofReal_comp.mul_const I).add (hX 1 1).ofReal_comp
+
 /-- Along a curve in `GL₂(ℝ)` through the identity with velocity `X`, the point
 `(a i + b) / (c i + d)` moves with velocity `x₀₁ + x₁₀ + (x₀₀ - x₁₁) i`. -/
 private theorem hasDerivAt_num_div_denom_I (h0 : h 0 = 1)
     (hX : ∀ i j, HasDerivAt (fun s ↦ h s i j) (X i j) 0) :
     HasDerivAt (fun s ↦ num (h s) (UpperHalfPlane.I : ℂ) / denom (h s) UpperHalfPlane.I)
       ((X 0 1 : ℂ) + X 1 0 + (X 0 0 - X 1 1) * I) 0 := by
-  have hC (i j : Fin 2) : HasDerivAt (fun s ↦ ((h s i j : ℝ) : ℂ)) (X i j : ℂ) 0 :=
-    (hX i j).ofReal_comp
-  have hD0 : denom (h 0) (UpperHalfPlane.I : ℂ) = 1 := by simp [h0, denom]
-  have hN0 : num (h 0) (UpperHalfPlane.I : ℂ) = I := by simp [h0, num]
-  have hD : HasDerivAt (fun s ↦ denom (h s) (UpperHalfPlane.I : ℂ))
-      ((X 1 0 : ℂ) * I + X 1 1) 0 :=
-    ((hC 1 0).mul_const I).add (hC 1 1)
   have hN : HasDerivAt (fun s ↦ num (h s) (UpperHalfPlane.I : ℂ))
       ((X 0 0 : ℂ) * I + X 0 1) 0 :=
-    ((hC 0 0).mul_const I).add (hC 0 1)
-  refine (hN.fun_div hD (by rw [hD0]; exact one_ne_zero)).congr_deriv ?_
-  simp only [hD0, hN0]
+    ((hX 0 0).ofReal_comp.mul_const I).add (hX 0 1).ofReal_comp
+  refine (hN.fun_div (hasDerivAt_denom_I hX) (denom_ne_zero _ _)).congr_deriv ?_
+  rw [h0, denom_one, num_one, coe_I]
   linear_combination (-(X 1 0 : ℂ)) * I_sq
 
 /-- **The derivative of `g ↦ (f |ᵤ g)(i)` at the identity.** Let `h` be a curve in `GL₂(ℝ)` with
@@ -208,21 +207,18 @@ theorem hasDerivAt_unitarySlash_apply_I (k : ℤ) (hf : DifferentiableAt ℝ (f 
   have hdet0 : (h 0).det.val = 1 := by simp [h0]
   have hdet : HasDerivAt (fun s ↦ (h s).det.val) (X 0 0 + X 1 1) 0 := by
     simpa [h0, Matrix.trace_fin_two] using Matrix.hasDerivAt_det_of_entries_adjugate hX
-  have hD0 : denom (h 0) (UpperHalfPlane.I : ℂ) = 1 := by simp [h0, denom]
-  have hN0 : num (h 0) (UpperHalfPlane.I : ℂ) = I := by simp [h0, num]
+  have hD0 : denom (h 0) (UpperHalfPlane.I : ℂ) = 1 := by rw [h0, denom_one]
+  have hN0 : num (h 0) (UpperHalfPlane.I : ℂ) = I := by rw [h0, num_one, coe_I]
   -- The three factors `(det h)^{k/2}`, `j(h, i)^{-k}` and `f(h • i)`.
   have hr : HasDerivAt (fun s ↦ (((h s).det.val ^ ((k : ℝ) / 2) : ℝ) : ℂ))
       (((X 0 0 + X 1 1) * ((k : ℝ) / 2) : ℝ) : ℂ) 0 := by
     refine (hdet.rpow_const (p := (k : ℝ) / 2)
       (Or.inl (by rw [hdet0]; exact one_ne_zero))).ofReal_comp.congr_deriv ?_
     rw [hdet0, Real.one_rpow, mul_one]
-  have hD : HasDerivAt (fun s ↦ denom (h s) (UpperHalfPlane.I : ℂ))
-      ((X 1 0 : ℂ) * I + X 1 1) 0 :=
-    ((hX 1 0).ofReal_comp.mul_const I).add (hX 1 1).ofReal_comp
   have hz : HasDerivAt (fun s ↦ denom (h s) (UpperHalfPlane.I : ℂ) ^ (-k))
       (-(k : ℂ) * ((X 1 0 : ℂ) * I + X 1 1)) 0 := by
     refine ((hasDerivAt_zpow (-k) (denom (h 0) (UpperHalfPlane.I : ℂ))
-      (Or.inl (by rw [hD0]; exact one_ne_zero))).comp 0 hD).congr_deriv ?_
+      (Or.inl (by rw [hD0]; exact one_ne_zero))).comp 0 (hasDerivAt_denom_I hX)).congr_deriv ?_
     rw [hD0, _root_.one_zpow, mul_one, Int.cast_neg]
   have hF : HasFDerivAt (f ∘ ofComplex) (fderiv ℝ (f ∘ ofComplex) I)
       (num (h 0) (UpperHalfPlane.I : ℂ) / denom (h 0) UpperHalfPlane.I) := by

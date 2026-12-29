@@ -32,6 +32,8 @@ unfolded by hand.
   when `m = n = 0`, the `iff` form of Mathlib's `UpperHalfPlane.linear_ne_zero`.
 * `UpperHalfPlane.denom_sub_conj_denom`: the automorphy factor `j = c z + d` satisfies
   `j - conj j = 2 i c Im z`.
+* `UpperHalfPlane.ofReal_im_smul`: `Im (g • z) = |det g| · Im z / (j · conj j)`, as an identity in
+  `ℂ`.
 * `UpperHalfPlane.num_sub_smul_mul_denom`: the difference formula
   `g • z - g • τ = det g · (z - τ) / ((cz + d)(cτ + d))` for `det g > 0`, with the denominator of
   `g • z` cleared.
@@ -235,6 +237,12 @@ theorem denom_sub_conj_denom (g : GL (Fin 2) ℝ) (z : ℂ) :
     add_sub_add_right_eq_sub, ← mul_sub, Complex.sub_conj]
   push_cast
   ring
+
+/-- `Im (g • z) = |det g| · Im z / (j · conj j)` in `ℂ`, for the automorphy factor `j = c z + d`:
+the form of `UpperHalfPlane.im_smul_eq_div_normSq` for computations with `j` and its conjugate. -/
+theorem ofReal_im_smul (g : GL (Fin 2) ℝ) (z : ℍ) :
+    ((g • z).im : ℂ) = (|g.det.val| : ℝ) * z.im / (denom g z * conj (denom g z)) := by
+  rw [im_smul_eq_div_normSq, Complex.mul_conj, Complex.ofReal_div, Complex.ofReal_mul]
 
 /-- For `g = !![a, b; c, d]` of positive determinant,
 `(az + b) - (g • τ)(cz + d) = det g · (z - τ) / (cτ + d)`: dividing by `cz + d` gives the
