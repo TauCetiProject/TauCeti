@@ -145,6 +145,7 @@ theorem exists_continuous_mulActionHom_of_forall_smul_eq {S : Subgroup G} {X Y :
       rintro _ ⟨k, rfl⟩
       simp only [← mul_smul, hf₀]
   let π : X →[G] Y := ⟨f, fun g => congrFun (hsmul g)⟩
+  -- by definition of `π`; Mathlib has no lemma for the coercion of `MulActionHom.mk`
   have hπ : ⇑π = f := rfl
   exact ⟨π, hπ ▸ hcont, by simpa [hπ] using hf₀ 1⟩
 

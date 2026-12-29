@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.Minimal
 public import TauCeti.ModelTheory.RelationalConfiguration.BinRel
+import Mathlib.Algebra.Group.Action.Pointwise.Finset
 import Mathlib.Data.Finset.Sort
 import Mathlib.Logic.Equiv.Fintype
 
@@ -45,7 +46,7 @@ substructures, the ordering property needs neither ultrahomogeneity nor a linear
 
 public section
 
-open MulAction
+open MulAction Pointwise
 
 universe w
 
@@ -72,20 +73,17 @@ private theorem exists_finset_of_isMinimal (hmin : IsMinimal H (orbitClosure H r
     (g : H) : ∃ B : Finset M, ∀ h : H, ∃ k : H, (∀ a ∈ A, k • a ∈ B) ∧
       ∀ a ∈ A, ∀ b ∈ A, (h • r) (k • a) (k • b) = (g • r) a b := by
   classical
-  have : CompactSpace (orbitClosure H r) :=
-    isCompact_iff_compactSpace.1 (isClosed_orbitClosure H r).isCompact
   let x₀ : orbitClosure H r := ⟨r, self_mem_orbitClosure H r⟩
   -- the relations that agree with `g • r` on `A` form an open set, and finitely many translates of
   -- it cover the orbit closure
   let U : Set (orbitClosure H r) := {s | ∀ a ∈ A, ∀ b ∈ A, (s : BinRel M) a b = (g • r) a b}
   have hU : IsOpen U :=
-    (isOpen_setOf_forall_apply_eq A id (g • r)).preimage continuous_subtypeVal
+    (isOpen_setOf_forall_apply_eq A (fun a => a) (g • r)).preimage continuous_subtypeVal
   obtain ⟨T, hT⟩ := isCompact_univ.exists_finite_cover_smul H hU
     ⟨g • x₀, fun a _ b _ => by simp [x₀]⟩
-  refine ⟨T.biUnion fun k => A.image (k • ·), fun h => ?_⟩
+  refine ⟨T • A, fun h => ?_⟩
   obtain ⟨k, hkT, hk⟩ := Set.mem_iUnion₂.1 (hT (Set.mem_univ (h • x₀)))
-  refine ⟨k, fun a ha => Finset.mem_biUnion.2 ⟨k, hkT, Finset.mem_image_of_mem _ ha⟩,
-    fun a ha b hb => ?_⟩
+  refine ⟨k, fun a ha => Finset.smul_mem_smul hkT ha, fun a ha b hb => ?_⟩
   simpa [x₀, Subgroup.smul_def] using Set.mem_smul_set_iff_inv_smul_mem.1 hk a ha b hb
 
 /-- **Minimality and the ordering property** (Kechris, Pestov and Todorčević, Theorem 7.4): the
@@ -120,12 +118,11 @@ theorem hasOrderingProperty_top (hr : r ∈ linearOrders M) :
   let _ : LinearOrder M := linearOrderOfSTO fun x y => r x y = true
   -- the strict order of `linearOrderOfSTO` is by definition the given relation
   have hlt (x y : M) : x < y ↔ r x y = true := Iff.rfl
-  have hcard (g : (⊤ : Subgroup (Equiv.Perm M))) : (A.image (g⁻¹ • ·)).card = A.card :=
-    Finset.card_image_of_injective _ (MulAction.injective _)
   -- the increasing bijection from `g⁻¹ • A` onto `h⁻¹ • A`
-  let e := ((A.image (g⁻¹ • ·)).orderIsoOfFin (hcard g)).symm.trans
-    ((A.image (h⁻¹ • ·)).orderIsoOfFin (hcard h))
-  let ι (a : A) : A.image (g⁻¹ • ·) := ⟨g⁻¹ • (a : M), Finset.mem_image_of_mem _ a.property⟩
+  let e := ((g⁻¹ • A).orderIsoOfFin (Finset.card_smul_finset g⁻¹ A)).symm.trans
+    ((h⁻¹ • A).orderIsoOfFin (Finset.card_smul_finset h⁻¹ A))
+  let ι (a : A) : (g⁻¹ • A : Finset M) :=
+    ⟨g⁻¹ • (a : M), Finset.smul_mem_smul_finset a.property⟩
   have hι : Function.Injective ι := fun a b hab =>
     Subtype.ext (MulAction.injective g⁻¹ (congrArg Subtype.val hab))
   obtain ⟨k, hk⟩ := Equiv.Perm.exists_extending_pair Subtype.val (fun a => h • (e (ι a) : M))
@@ -135,7 +132,7 @@ theorem hasOrderingProperty_top (hr : r ∈ linearOrders M) :
       h • (e (ι a) : M) := by
     simpa [Subgroup.smul_def] using hk a
   refine ⟨⟨k, Subgroup.mem_top k⟩, fun a ha => ?_, fun a ha b hb => Bool.eq_iff_iff.2 ?_⟩
-  · obtain ⟨b, hb, hbe⟩ := Finset.mem_image.1 (e (ι ⟨a, ha⟩)).property
+  · obtain ⟨b, hb, hbe⟩ := Finset.mem_smul_finset.1 (e (ι ⟨a, ha⟩)).property
     rwa [hk' ⟨a, ha⟩, ← hbe, smul_inv_smul]
   · rw [hk' ⟨a, ha⟩, hk' ⟨b, hb⟩]
     have : r (e (ι ⟨a, ha⟩)) (e (ι ⟨b, hb⟩)) = true ↔ r (g⁻¹ • a) (g⁻¹ • b) = true := by

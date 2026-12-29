@@ -48,7 +48,7 @@ public section
 
 universe u v w x
 
-open FirstOrder Language Structure Topology
+open FirstOrder Language Pointwise Structure Topology
 
 namespace TauCeti
 
@@ -67,9 +67,9 @@ private theorem exists_mem_autGroup_sum_order
     simp only [Subgroup.smul_def, BinRel.smul_apply, BinRel.ofLT_apply, decide_eq_decide] at this
     simpa [Subgroup.smul_def] using (not_congr this).symm
   have hrel {n : ℕ} (R : (L.sum Language.order).Relations n) (z : Fin n → M)
-      (hz : ∀ i, z i ∈ (g⁻¹ • ·) '' (F : Set M)) :
+      (hz : ∀ i, z i ∈ g⁻¹ • (F : Set M)) :
       RelMap R ((fun x => (h⁻¹ * g) • x) ∘ z) ↔ RelMap R z := by
-    choose y hyF hy using hz
+    choose y hyF hy using fun i => Set.mem_smul_set.1 (hz i)
     obtain rfl : (fun i => g⁻¹ • y i) = z := funext hy
     rcases R with R | R
     · simpa only [relMap_sumInl, Subgroup.smul_def, Equiv.Perm.smul_def, Function.comp_def] using
@@ -79,10 +79,10 @@ private theorem exists_mem_autGroup_sum_order
       refine (relMap_leSymb (L := L.sum Language.order) _).trans
         (.trans ?_ (relMap_leSymb (L := L.sum Language.order) _).symm)
       simpa [mul_smul] using hle _ (hyF 0) _ (hyF 1)
-  obtain ⟨σ, hσ, hσF⟩ := hM.exists_mem_autGroup_eqOn (F.finite_toSet.image (g⁻¹ • ·))
+  obtain ⟨σ, hσ, hσF⟩ := hM.exists_mem_autGroup_eqOn F.finite_toSet.smul_set
     (MulAction.injective (h⁻¹ * g)).injOn hrel
   refine ⟨σ, hσ, fun x hx => ?_⟩
-  simpa [mul_smul] using hσF (Set.mem_image_of_mem (g⁻¹ • ·) hx)
+  simpa [mul_smul] using hσF (Set.smul_mem_smul_set (a := g⁻¹) hx)
 
 variable [TopologicalSpace M] [DiscreteTopology M]
 
@@ -106,8 +106,8 @@ theorem EmbeddingRamsey.exists_continuous_mulActionHom_orbitClosure
     Y).imp fun _ => And.left
   obtain ⟨F, hF, hFV⟩ := (L.autGroup M).hasBasis_nhds_one_fixingSubgroup.mem_iff.1 hV
   lift F to Finset M using hF
-  refine ⟨_, ((BinRel.isOpen_setOf_forall_apply_eq F id (s : BinRel M)).preimage
-    continuous_subtypeVal).mem_nhds fun _ _ _ _ => rfl, fun g h hg hh => ?_⟩
+  refine ⟨_, ((BinRel.isOpen_setOf_forall_apply_eq F (fun x => x) (s : BinRel M)).preimage
+    continuous_subtypeVal).mem_nhds (by simp), fun g h hg hh => ?_⟩
   obtain ⟨σ, hσ, hσF⟩ := exists_mem_autGroup_sum_order hM (F := F) (g := g) (h := h)
     fun x hx y hy => by simpa using (hg x hx y hy).trans (hh x hx y hy).symm
   let u : L.autGroup M := ⟨σ, hle hσ⟩
