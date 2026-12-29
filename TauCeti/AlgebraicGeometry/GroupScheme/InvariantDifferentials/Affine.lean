@@ -156,11 +156,23 @@ theorem affineColie_toCotangent {R B : Type u} [CommRing R] [CommRing B] [Algebr
             (ModuleCat.of B Ω[B⁄R])).hom
           (1 ⊗ₜ[B] KaehlerDifferential.D R B (x : B))) := by
   let _ : Algebra B R := (ε : B →+* R).toAlgebra
-  rw [affineColie_eq]
-  erw [LinearEquiv.trans_apply]
-  rw [ε.kerCotangentEquivTensorKaehler_toCotangent]
-  conv_lhs => erw [Iso.toLinearEquiv_apply]
-  erw [Iso.trans_hom, Iso.symm_hom, ModuleCat.comp_apply]
+  -- Unfold `affineColie` into its composite linear equivalence: the conormal module
+  -- `ker ε / (ker ε)²`, identified with `R ⊗[B] Ω[B⁄R]` by `kerCotangentEquivTensorKaehler`,
+  -- maps through `moduleSpecΓPullbackTildeIso` and the inverse of `affineColieSectionsIso`.
+  -- The two sides below are equal by unfolding the `LinearEquiv.trans` and the composite
+  -- module isomorphisms in `moduleSpecΓPullbackTildeIso` and `affineColieSectionsIso`.
+  have hlin : ∀ y : (RingHom.ker (ε : B →+* R)).Cotangent,
+      affineColie G chart hchart ε hu y =
+        (affineColieSectionsIso G chart hchart ε hu).inv
+          (((CommRingCat.ofHom (ε : B →+* R)).moduleSpecΓPullbackTildeIso
+            (ModuleCat.of B Ω[B⁄R])).hom
+            (ε.kerCotangentEquivTensorKaehler y)) := by
+    intro y
+    rw [affineColie_eq]
+    rfl
+  rw [hlin, ε.kerCotangentEquivTensorKaehler_toCotangent]
+  -- Both sides are the same morphism after unfolding the `let` algebra instance.
+  rfl
 
 end
 

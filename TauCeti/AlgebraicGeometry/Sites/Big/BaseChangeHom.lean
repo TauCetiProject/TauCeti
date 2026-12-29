@@ -28,8 +28,6 @@ the expected ones.
 * `AlgebraicGeometry.Scheme.Modules.baseChangeHom_id_pullbackId_hom_app` and
   `AlgebraicGeometry.Scheme.Modules.pullbackId_hom_app_baseChangeHom_app`: over the final
   `S'`-scheme, `baseChangeHom θ` is `θ`, as morphisms and on sections.
-* `AlgebraicGeometry.Scheme.Modules.baseChangeHom_pullbackComp_inv_app_comp_eq`: compatibility
-  of `baseChangeHom` with composites of section equalities.
 -/
 
 public section
@@ -136,26 +134,6 @@ theorem baseChangeHom_pullbackComp_inv_app_comp (θ : (pullback f).obj M ⟶ N)
   simp only [baseChangeHom_def, Functor.map_comp, Category.assoc]
   rw [pullbackComp_inv_app_comp_pullback_map_pullbackComp_inv_app_assoc]
   simp [pullbackCongr]
-
-/-- Compatibility of `baseChangeHom` with a composite of section equalities: the base-change
-factor of a composite `(h ≫ k)^* ΩP ≅ h^* k^* ΩP ⟶ h^* ΩN ⟶ ΩM` over `eM` is the composite of
-the factors of `h` and `k`. -/
-theorem baseChangeHom_pullbackComp_inv_app_comp_eq {S M N P : Scheme.{u}}
-    {eM : S ⟶ M} {eN : S ⟶ N} {h : M ⟶ N} {k : N ⟶ P}
-    {ΩM : M.Modules} {ΩN : N.Modules} {ΩP : P.Modules}
-    (α : (pullback h).obj ΩN ⟶ ΩM)
-    (β : (pullback k).obj ΩP ⟶ ΩN)
-    {eP : S ⟶ P} (hf : eM ≫ h = eN) (hg : eN ≫ k = eP) :
-    (pullbackCongr
-        (by rw [← Category.assoc, hf, hg] : eM ≫ (h ≫ k) = eP)).inv.app ΩP ≫
-        baseChangeHom ((pullbackComp h k).inv.app ΩP ≫ (pullback h).map β ≫ α) eM =
-      ((pullbackCongr hg).inv.app ΩP ≫ baseChangeHom β eN) ≫
-        ((pullbackCongr hf).inv.app ΩN ≫ baseChangeHom α eM) := by
-  subst hf
-  subst hg
-  rw [baseChangeHom_pullbackComp_inv_app_comp]
-  simp only [pullbackCongr, eqToIso.hom, eqToIso.inv, eqToHom_app, eqToHom_refl, Category.assoc]
-  simp
 
 end
 

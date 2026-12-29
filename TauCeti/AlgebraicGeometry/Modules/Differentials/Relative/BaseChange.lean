@@ -148,13 +148,14 @@ end CategoryTheory.IsPullback
 namespace CategoryTheory.CommSq
 
 /-- The canonical map on relative differentials is natural with respect to base change along a
-morphism of the total spaces, for two commutative squares over the same base square. -/
+morphism of the total spaces, for two commutative squares over arbitrary base squares. -/
 theorem relativeDifferentialsPullbackHom_baseChange
-    {S S' X X' Y Y' : Scheme.{u}} {g : S' ⟶ S}
+    {S S' T T' X X' Y Y' : Scheme.{u}} {g : S' ⟶ S} {b : S ⟶ T} {b' : S' ⟶ T'}
+    {h : T' ⟶ T}
     {qX : X ⟶ S} {qX' : X' ⟶ S'} {p : X' ⟶ X} (hp : CommSq p qX' qX g)
-    {qY : Y ⟶ S} {qY' : Y' ⟶ S'} {q : Y' ⟶ Y} (hq : CommSq q qY' qY g)
+    {qY : Y ⟶ T} {qY' : Y' ⟶ T'} {q : Y' ⟶ Y} (hq : CommSq q qY' qY h)
     {f : X ⟶ Y} {f' : X' ⟶ Y'} (hf : p ≫ f = f' ≫ q)
-    (hleft : CommSq f qX qY (𝟙 S)) (hleft' : CommSq f' qX' qY' (𝟙 S')) :
+    (hleft : CommSq f qX qY b) (hleft' : CommSq f' qX' qY' b') :
     (Scheme.Modules.pullback p).map hleft.relativeDifferentialsPullbackHom ≫
         hp.relativeDifferentialsPullbackHom =
       (Scheme.Modules.pullbackComp p f).hom.app qY.relativeDifferentials ≫

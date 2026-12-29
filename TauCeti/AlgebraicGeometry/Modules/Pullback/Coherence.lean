@@ -288,5 +288,4 @@ lemma pullback_map_pullbackCompIsoId_inv_app {X Y : Scheme.{u}} (e : X ≅ Y) (M
     pseudofunctor_left_unitality_app]
   simp [pullbackCongr]
 
-
 end AlgebraicGeometry.Scheme.Modules

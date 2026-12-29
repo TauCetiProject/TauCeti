@@ -28,6 +28,9 @@ pseudofunctor solved for `Scheme.Modules.pullbackComp`, in the form used to comp
 * `AlgebraicGeometry.Scheme.Modules.pullbackComp_id_left_hom_app`: the composition isomorphism for
   `𝟙 X ≫ f` is the identity comparison `Scheme.Modules.pullbackId`, transported along
   `𝟙 X ≫ f = f`.
+* `AlgebraicGeometry.Scheme.Modules.pullbackComp_id_hom_inv_app`: the inverse form of
+  `Scheme.Modules.pullbackComp_id_hom`, solving the right unitality comparison for the
+  composition isomorphism.
 * `AlgebraicGeometry.Scheme.Modules.pullbackCongr_hom_app_comp_pullbackComp_inv_app_comp_map_comp`:
   the two ways of pulling a morphism back around a commutative square agree.
 * `AlgebraicGeometry.Scheme.Modules.pullback_map_pullbackCongr_hom_app_comp_comp_of_commSq` and
@@ -37,7 +40,8 @@ pseudofunctor solved for `Scheme.Modules.pullbackComp`, in the form used to comp
   `AlgebraicGeometry.Scheme.Modules.pullbackCongr_inv_app_comp_pullbackComp_inv_app_comp`: the
   unit and cocycle conditions for the identifications `f₁^* M ⟶ g^* f₂^* M` of factorizations
   `g ≫ f₂ = f₁`. For a morphism `f : Y ⟶ X` they make every pullback `f^* M` equivariant for the
-  automorphisms of `Y` over `X`.
+  automorphisms of `Y` over `X`. The unit condition is natural in the target module
+  (`pullbackCongr_inv_app_comp_pullbackComp_inv_app_map`).
 * `AlgebraicGeometry.Scheme.Modules.pullbackCongr_hom_app_pullbackComp_inv_app_map_of_eq`: the
   composites of pullback comparisons along `A ≫ m ≫ p` do not depend on the bracketing.
 * `AlgebraicGeometry.Scheme.Modules.pullbackCongr_inv_app_comp_eqToHom`: the inverse of
@@ -192,6 +196,35 @@ lemma pullbackCongr_inv_app_comp_pullbackComp_inv_app_id (M : X.Modules) :
   rw [← cancel_mono ((pullbackId Y₁).hom.app ((pullback f₁).obj M)), Category.assoc,
     pseudofunctor_right_unitality_app]
   simp [pullbackCongr]
+
+/-- The inverse form of `pullbackComp_id_hom`: the comparison for `a ≫ 𝟙 B` identifies
+the pullback identity comparison in reverse. -/
+@[reassoc]
+lemma pullbackComp_id_hom_inv_app {A B : Scheme.{u}} (a : A ⟶ B) (M : B.Modules) :
+    (pullbackCongr (Category.comp_id a)).inv.app M ≫
+        (pullbackComp a (𝟙 B)).inv.app M =
+      (pullback a).map ((pullbackId B).inv.app M) := by
+  symm
+  apply (cancel_mono ((pullback a).map ((pullbackId B).hom.app M))).1
+  rw [← Functor.map_comp, Iso.inv_hom_id_app]
+  conv_rhs => rw [← pullbackComp_id_hom a M]
+  rw [Category.assoc]
+  conv_rhs => enter [2]; rw [← Category.assoc]
+  simp only [Iso.inv_hom_id_app, Category.id_comp, CategoryTheory.Functor.id_obj]
+  rw [CategoryTheory.Functor.map_id]
+
+/-- Naturality of the unit condition for the pullback identity comparison in the target
+module. -/
+@[reassoc]
+lemma pullbackCongr_inv_app_comp_pullbackComp_inv_app_map {X : Scheme.{u}}
+    {M N : X.Modules} (f : (pullback (𝟙 X)).obj M ⟶ N) :
+    (pullbackCongr (Category.id_comp (𝟙 X))).inv.app M ≫
+        (pullbackComp (𝟙 X) (𝟙 X)).inv.app M ≫ (pullback (𝟙 X)).map f =
+      f ≫ (pullbackId X).inv.app N := by
+  rw [← Category.assoc,
+    Scheme.Modules.pullbackCongr_inv_app_comp_pullbackComp_inv_app_id (f₁ := 𝟙 X) M]
+  simpa only [CategoryTheory.Functor.id_map] using
+    ((Scheme.Modules.pullbackId X).inv.naturality f).symm
 
 /-- **The cocycle condition** for the identifications `f₁^* M ⟶ g^* f₂^* M` of a factorization
 `g ≫ f₂ = f₁` through `(g ≫ f₂)^* M`: for factorizations `g ≫ f₂ = f₁` and `h ≫ f₃ = f₂`, the

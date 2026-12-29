@@ -89,9 +89,20 @@ noncomputable def relativeDifferentialsPullbackIsoOfFormallyEtale
       (X ↘ Spec (.of R)).relativeDifferentials :=
   asIso ((f.commSq_specMap_algebraMap_self R).relativeDifferentialsPullbackHom)
 
+/-- On underlying modules, `relativeDifferentialsPullbackIsoOfFormallyEtale` is the canonical
+morphism of the square over the identity of `Spec R`. -/
+@[simp]
+theorem relativeDifferentialsPullbackIsoOfFormallyEtale_hom
+    (R : Type u) [CommRing R] {X Y : Scheme.{u}}
+    [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
+    (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
+    [TauCeti.AlgebraicGeometry.FormallyEtale f] :
+    (relativeDifferentialsPullbackIsoOfFormallyEtale R f).hom =
+      (f.commSq_specMap_algebraMap_self R).relativeDifferentialsPullbackHom :=
+  (rfl)
+
 /-- On sections, `relativeDifferentialsPullbackIsoOfFormallyEtale` sends the pullback of `d b`
 to the differential of `f.app V b`. -/
-@[simp]
 theorem relativeDifferentialsPullbackIsoOfFormallyEtale_hom_app_pullbackSections_d
     (R : Type u) [CommRing R] {X Y : Scheme.{u}}
     [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
@@ -103,7 +114,7 @@ theorem relativeDifferentialsPullbackIsoOfFormallyEtale_hom_app_pullbackSections
           ((Y ↘ Spec (.of R)).universalDerivation.d (X := .op V) b)) =
       (X ↘ Spec (.of R)).universalDerivation.d
         (X := .op (f ⁻¹ᵁ V)) (f.app V b) := by
-  unfold relativeDifferentialsPullbackIsoOfFormallyEtale
+  rw [relativeDifferentialsPullbackIsoOfFormallyEtale_hom]
   exact CommSq.relativeDifferentialsPullbackHom_app_pullbackSections_d
     (f.commSq_specMap_algebraMap_self R) V b
 

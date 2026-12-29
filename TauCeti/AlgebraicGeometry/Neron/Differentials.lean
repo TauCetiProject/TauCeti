@@ -178,8 +178,7 @@ theorem baseChangeIso_pullback {T' S' : Scheme.{u}} {j' : T' ⟶ S'} {g' : T' �
       ((NeronModel.baseChange sq M).extendHom (NeronModel.baseChange sq N)
         ((Over.pullback g').map φ)).left ≫ pullback.fst N.model.hom g := by
     rw [← NeronModel.pullback_map_extendHom sq M N φ]
-    simp only [Over.pullback_map_left]
-    erw [pullback.lift_fst]
+    exact (Over.isPullback_pullback_map_left g (NeronModel.extendHom M N φ)).w.symm
   rw [pullback_eq_pullbackMap M N φ,
     pullback_eq_pullbackMap (NeronModel.baseChange sq M) (NeronModel.baseChange sq N)
       ((Over.pullback g').map φ),
@@ -209,8 +208,8 @@ theorem localize_pullback {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedSpace S
       ((M.localize s).extendHom (N.localize s) φ).left ≫
         pullback.fst N.model.hom (S.fromSpecStalk s) := by
     rw [← NeronModel.pullback_map_extendHom_localize M N φ s]
-    simp only [Over.pullback_map_left]
-    erw [pullback.lift_fst]
+    exact (Over.isPullback_pullback_map_left (S.fromSpecStalk s)
+      (NeronModel.extendHom M N φ)).w.symm
   rw [pullback_eq_pullbackMap M N φ,
     pullback_eq_pullbackMap (M.localize s) (N.localize s) φ,
     localize_eq, localize_eq]
