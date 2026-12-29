@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Torsion.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Stabilizer
-public import TauCeti.Geometry.Lie.Subgroup.Torus
 public import TauCeti.Geometry.Manifold.GroupAction.GermKernel
 import Mathlib.Dynamics.FixedPoints.Topology
 import TauCeti.Geometry.Lie.Subgroup.Torus.Torsion
@@ -27,12 +26,11 @@ free on a dense open set of points: there is a dense open `U ⊆ M` such that th
 The proof uses the elements of order two. In a compact commutative Lie group the elements `g` with
 `g ^ n = 1`, for `n ≠ 0`, form a closed subgroup whose Lie algebra is trivial, since
 `exp (t ξ / n) ^ n = exp (t ξ)`; so it is discrete and compact, hence finite
-(`TauCeti.Lie.finite_setOf_pow_eq_one`). If `ξ ∈ 𝔤_x` is nonzero, the closed
-one-parameter subgroup `T_ξ`, the closure of `{exp (t ξ) | t ∈ ℝ}`, fixes `x`; it is a torus of
-positive dimension, a product of at least one circle, so it contains an element `g ≠ 1` with
-`g ^ 2 = 1` (`TauCeti.Lie.IsTorus.exists_sq_eq_one_ne_one`,
-`TauCeti.Lie.exists_sq_eq_one_ne_one_smul_eq_of_isotropy_ne_bot`). So every point
-that is not locally free lies in the fixed set of one of the finitely many involutions of `G`. By
+(`TauCeti.Lie.finite_setOf_pow_eq_one`).
+A point with nonzero isotropy has a nondiscrete compact stabilizer. Such a subgroup contains
+an involution (`Subgroup.exists_mem_sq_eq_one_ne_one_of_not_discreteTopology`), so every point
+that is not locally free lies in the fixed set of one of the finitely many involutions of `G`
+(`TauCeti.Lie.exists_sq_eq_one_ne_one_smul_eq_of_isotropy_ne_bot`). By
 the identity principle for elements of finite order (`TauCeti.isClopen_interior_fixedBy`), the
 fixed set of an involution has clopen interior, which on the connected manifold `M` is empty
 unless the involution acts trivially, that is, unless it is `1`, by effectiveness. The fixed sets
@@ -44,9 +42,6 @@ stabilizer is a circle.
 
 ## Main results
 
-* `TauCeti.Lie.exists_sq_eq_one_ne_one_smul_eq_of_isotropy_ne_bot`: for a smooth action of a
-  compact Lie group, a point with nontrivial isotropy algebra is fixed by an element `g ≠ 1` with
-  `g ^ 2 = 1`.
 * `TauCeti.Lie.exists_isOfFinOrder_smul_eq_exists_smul_ne_of_mem_isotropy`: for a smooth action
   of a compact Lie group, a point whose isotropy algebra contains an element `ξ` with `ξ_M ≠ 0` is
   fixed by an element of finite order that moves some point of `M`.
@@ -86,23 +81,6 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpac
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M]
   [MulAction G M] [ContMDiffSMul I I' ∞ G M]
-
-/-- **A point with nontrivial isotropy is fixed by an involution.** For a smooth action of a
-compact Lie group, if `ξ_M(x) = 0` for some `ξ ≠ 0`, then the closed one-parameter subgroup
-`T_ξ` fixes `x`. It is a torus of positive dimension, so it contains an element `g ≠ 1` with
-`g ^ 2 = 1`, and this element fixes `x`. -/
-theorem exists_sq_eq_one_ne_one_smul_eq_of_isotropy_ne_bot [CompactSpace G] {x : M}
-    (hx : (InfinitesimalAction.fundamental I G I' M).isotropy x ≠ ⊥) :
-    ∃ g : G, g ^ 2 = 1 ∧ g ≠ 1 ∧ g • x = x := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  have := FiniteDimensional.of_locallyCompact_manifold G I
-  have : T1Space M := I'.t1Space M
-  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
-  obtain ⟨g, hg, hg2, hg1⟩ :=
-    (stabilizer G x).exists_mem_sq_eq_one_ne_one_of_not_discreteTopology I
-      (isClosed_stabilizer (continuous_id.smul continuous_const)).isCompact
-      (mt discreteTopology_stabilizer_iff_isotropy_eq_bot.1 hx)
-  exact ⟨g, hg2, hg1, hg⟩
 
 /-- **A point with isotropy beyond the kernel is fixed by a nontrivially acting element of finite
 order.** For a smooth action of a compact Lie group, if `ξ_M(x) = 0` for some `ξ` whose vector

@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Lie.Exponential.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Torus
 
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Kronecker
-import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 
 /-!
 # Closed one-parameter subgroups
