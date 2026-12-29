@@ -33,11 +33,13 @@ The transition function of the reversed chain from reversed time `u` to reversed
 entry is `p (T - v) j * P(T - v, T - u) j i / p (T - u) i`. It solves the forward equation of the
 reversed rates entry by entry (`hasDerivWithinAt_reversedTransition_apply`); since it is the
 identity at `v = u`, it is the propagator of the reversed rates on `[u, T]`
-(`reversedTransition_eq_propagator`). Multiplying its `(i, j)` entry by the mass `p (T - u) i`
-gives `p (T - v) j * P(T - v, T - u) j i` (`mul_reversedTransition_apply`): both are the
-probability that the forward chain is in `j` at `T - v` and in `i` at `T - u`. Summing over `i`,
-when the rows of `Q` sum to zero, the reversed transition function carries the masses at `T - u`
-to those at `T - v` (`vecMul_reversedTransition`). When the rates are Q-matrices and the masses
+(`reversedTransition_eq_propagator`). If the mass `p (T - u) i` does not vanish, multiplying the
+`(i, j)` entry by it gives `p (T - v) j * P(T - v, T - u) j i` (`mul_reversedTransition_apply`);
+for the marginal law `p` of the forward chain and `u ≤ v`, both sides are the probability that
+the chain is in `j` at `T - v` and in `i` at `T - u`. Summing over `i`, when `Q` is continuous
+with rows summing to zero between `T - v` and `T - u` and the masses at `T - u` do not vanish,
+the reversed transition function carries the masses at `T - u` to those at `T - v`
+(`vecMul_reversedTransition`). When the rates are Q-matrices and the masses
 solve the forward equation of `Q`, are nonnegative and do not vanish at the starting time, it is a
 stochastic matrix for `u ≤ v` (`reversedTransition_mem_rowStochastic`). So the reversed chain is
 a chain driven by the reversed rates (`reversedTransition_forward_and_mem_rowStochastic`).

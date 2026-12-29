@@ -55,8 +55,8 @@ matrix.
 * `TauCeti.Probability.eq_vecMul_propagator`: for rates continuous on `[a, b]`, a row vector
   solving `p' = p ᵥ* Q` within `[a, b]` is `p t = p a ᵥ* P(a, t)` on `[a, b]`;
   `TauCeti.Probability.eq_mul_propagator` is the same for matrix solutions of `M' = M Q`.
-* `TauCeti.Probability.propagator_mulVec_one`: if the rows of the rates sum to zero between `s`
-  and `t`, the rows of `P(s, t)` sum to one, in either order of the times.
+* `TauCeti.Probability.propagator_mulVec_one`: for rates continuous between `s` and `t` whose
+  rows sum to zero there, the rows of `P(s, t)` sum to one, in either order of the times.
 * `TauCeti.Probability.propagator_mem_rowStochastic`: if `s ≤ t`, `Q` is continuous on `[s, t]`
   and `Q r` is a Q-matrix for every `r ∈ [s, t]`, then `P(s, t)` is a stochastic matrix.
 * `TauCeti.Probability.propagator_smul_const`: rates `a r • A` with `a` continuous between `s`
