@@ -183,14 +183,6 @@ noncomputable abbrev torsorAlgebra : Subalgebra k (L ⊗[k] H) :=
 noncomputable instance torsorComoduleAlgebra : ComoduleAlgebra k H c.torsorAlgebra :=
   c.torsorTwistedAction.invariantsComoduleAlgebra c.coact_torsorTwistedAction
 
--- The general simp lemma `ContinuousSemilinearAction.map_val_coact` already proves this case.
-/-- The inclusion of the twisted invariants intertwines their coaction with that on `L ⊗[k] H`. -/
-theorem map_val_coact_torsorAlgebra (b : c.torsorAlgebra) :
-    Algebra.TensorProduct.map c.torsorAlgebra.val (AlgHom.id k H)
-        (Comodule.coact (R := k) (C := H) b) =
-      Comodule.coact (R := k) (C := H) (b : L ⊗[k] H) :=
-  c.torsorTwistedAction.map_val_coact c.coact_torsorTwistedAction b
-
 end Integral
 
 variable {B : Type*} [CommSemiring B] [_root_.HopfAlgebra k B]
