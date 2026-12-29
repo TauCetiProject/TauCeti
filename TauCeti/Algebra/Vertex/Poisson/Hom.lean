@@ -6,14 +6,14 @@ Authors: Fedor K. Popov, Leonardo Rastelli
 module
 
 public import TauCeti.Algebra.Vertex.Poisson.Basic
-public import Mathlib.Algebra.Algebra.Hom
-import Mathlib.Tactic
 
 /-!
 # Verifying Poisson vertex homomorphisms on differential generators
 
-The compatibility predicate compares independently supplied mode operations. Its
-closure laws reduce genuine homomorphism obligations to algebra generators.
+The compatibility predicate compares independently supplied mode operations. For an algebra
+map that preserves translation, its closure laws propagate mode compatibility from
+differential generators to the whole algebra; preservation of translation itself must be
+checked separately.
 -/
 
 /-!
@@ -49,16 +49,11 @@ def Compatible (P : TauCeti.PoissonVertexAlgebra R A) (Q : TauCeti.PoissonVertex
 variable (P : TauCeti.PoissonVertexAlgebra R A) (Q : TauCeti.PoissonVertexAlgebra R B)
     (F : A →ₐ[R] B)
 
-@[simp] theorem mode_one_right (n : ℕ) (x : A) : P.mode n x 1 = 0 := by
-  have h := P.leibniz n x 1 1
-  simp only [one_mul, mul_one] at h
-  have hh : P.mode n x 1 + P.mode n x 1 = P.mode n x 1 + 0 := by
-    simpa only [add_zero] using h.symm
-  exact add_left_cancel hh
-
-@[simp] theorem mode_algebraMap_right (n : ℕ) (x : A) (c : R) :
-    P.mode n x (algebraMap R A c) = 0 := by
-  rw [Algebra.algebraMap_eq_smul_one, map_smul, mode_one_right, smul_zero]
+/-- Compatibility of a pair means preservation of each of its modes. The two directions
+introduce and eliminate compatibility. -/
+theorem compatible_iff {x y : A} :
+    Compatible P Q F x y ↔ ∀ n, F (P.mode n x y) = Q.mode n (F x) (F y) :=
+  Iff.rfl
 
 theorem compatible_const_right (x : A) (c : R) :
     Compatible P Q F x (algebraMap R A c) := by
@@ -83,20 +78,22 @@ theorem compatible_smul_left {x y : A} (hx : Compatible P Q F x y) (c : R) :
 theorem compatible_mul_right {x y z : A} (hy : Compatible P Q F x y)
     (hz : Compatible P Q F x z) : Compatible P Q F x (y * z) := by
   intro n
-  rw [P.leibniz, map_add, map_mul, map_mul, hy n, hz n, map_mul, Q.leibniz]
+  simp only [P.leibniz, map_add, map_mul, hy n, hz n, Q.leibniz]
 
-theorem compatible_translate_left (hT : ∀ x, F (P.translation x) = Q.translation (F x))
-    {x y : A} (h : Compatible P Q F x y) : Compatible P Q F (P.translation x) y := by
+/-- Translating the first entry preserves compatibility when the map preserves translation at
+that entry. -/
+theorem compatible_translate_left {x y : A} (hT : F (P.translation x) = Q.translation (F x))
+    (h : Compatible P Q F x y) : Compatible P Q F (P.translation x) y := by
   intro n
   cases n with
-  | zero => rw [P.translation_left_zero, map_zero, hT, Q.translation_left_zero]
-  | succ n => rw [P.translation_left_succ, map_smul, h n, hT, Q.translation_left_succ]
+  | zero => simp only [P.translation_left_zero, map_zero, hT, Q.translation_left_zero]
+  | succ n => simp only [P.translation_left_succ, map_smul, h n, hT, Q.translation_left_succ]
 
 theorem compatible_translate_right (hT : ∀ x, F (P.translation x) = Q.translation (F x))
     {x y : A} (h : Compatible P Q F x y) : Compatible P Q F x (P.translation y) := by
   intro n
   have hp := congrArg F (P.translation_mode n x y)
-  rw [map_add, hT, h n, compatible_translate_left P Q F hT h n, hT] at hp
+  rw [map_add, hT, h n, compatible_translate_left P Q F (hT x) h n, hT] at hp
   have hq := Q.translation_mode n (F x) (F y)
   rw [hT y]
   exact add_left_cancel (hp.symm.trans hq)
@@ -105,25 +102,27 @@ theorem compatible_translate_right (hT : ∀ x, F (P.translation x) = Q.translat
 theorem compatible_swap (hT : ∀ x, F (P.translation x) = Q.translation (F x))
     {x y : A} (h : Compatible P Q F x y) : Compatible P Q F y x := by
   intro n
-  rw [P.skew, Q.skew]
-  have hfin := P.skew_finiteSupport n x y
-  have hmap := F.toLinearMap.toAddMonoidHom.map_finsum hfin
-  change F (∑ᶠ j : ℕ, _) = _ at hmap
-  rw [hmap]
-  apply finsum_congr
-  intro j
-  change F (algebraMap ℚ R ((j.factorial : ℚ)⁻¹) • (-1 : R) ^ (n + j + 1) •
-    ((P.translation.toLinearMap ^ j) (P.mode (n + j) x y))) = _
-  have hpow : F ((P.translation.toLinearMap ^ j) (P.mode (n + j) x y)) =
-      (Q.translation.toLinearMap ^ j) (F (P.mode (n + j) x y)) := by
-    simpa only [pow_apply_eq_iterate, Derivation.coeFn_coe] using
-      Function.Semiconj.iterate_right hT j (P.mode (n + j) x y)
-  rw [map_smul, map_smul, hpow, h (n + j)]
+  refine (P.map_skew F.toLinearMap Q.translation hT n y x).trans ?_
+  rw [Q.skew]
+  refine finsum_congr fun j ↦ ?_
+  simp only [AlgHom.toLinearMap_apply, h (n + j)]
 
 variable {C : Type*} [CommRing C] [Algebra R C]
 
 instance {P : TauCeti.PoissonVertexAlgebra R A} {Q : TauCeti.PoissonVertexAlgebra R B} :
     CoeFun (Hom P Q) (fun _ => A → B) := ⟨fun f => f.toAlgHom⟩
+
+/-- A PVA homomorphism preserves translation. -/
+@[simp] theorem Hom.map_translation_apply {P : TauCeti.PoissonVertexAlgebra R A}
+    {Q : TauCeti.PoissonVertexAlgebra R B} (f : Hom P Q) (x : A) :
+    f (P.translation x) = Q.translation (f x) :=
+  f.map_translation x
+
+/-- A PVA homomorphism preserves every nonnegative mode. -/
+@[simp] theorem Hom.map_mode_apply {P : TauCeti.PoissonVertexAlgebra R A}
+    {Q : TauCeti.PoissonVertexAlgebra R B} (f : Hom P Q) (n : ℕ) (x y : A) :
+    f (P.mode n x y) = Q.mode n (f x) (f y) :=
+  f.map_mode n x y
 
 /-- Two PVA homomorphisms agree if they agree on every element. -/
 @[ext] theorem Hom.ext {P : TauCeti.PoissonVertexAlgebra R A}
@@ -138,13 +137,13 @@ instance {P : TauCeti.PoissonVertexAlgebra R A} {Q : TauCeti.PoissonVertexAlgebr
       rfl
 
 /-- The identity map preserves all PVA operations. -/
-@[expose] def Hom.id (P : TauCeti.PoissonVertexAlgebra R A) : Hom P P where
+def Hom.id (P : TauCeti.PoissonVertexAlgebra R A) : Hom P P where
   toAlgHom := AlgHom.id R A
   map_translation _ := rfl
   map_mode _ _ _ := rfl
 
 /-- Composition of PVA homomorphisms. -/
-@[expose] def Hom.comp {P : TauCeti.PoissonVertexAlgebra R A}
+def Hom.comp {P : TauCeti.PoissonVertexAlgebra R A}
     {Q : TauCeti.PoissonVertexAlgebra R B} {S : TauCeti.PoissonVertexAlgebra R C}
     (g : Hom Q S) (f : Hom P Q) : Hom P S where
   toAlgHom := g.toAlgHom.comp f.toAlgHom
@@ -152,17 +151,11 @@ instance {P : TauCeti.PoissonVertexAlgebra R A} {Q : TauCeti.PoissonVertexAlgebr
   map_mode n x y := by simp only [AlgHom.comp_apply, f.map_mode, g.map_mode]
 
 @[simp] theorem Hom.id_apply (P : TauCeti.PoissonVertexAlgebra R A) (x : A) :
-    Hom.id P x = x := rfl
+    Hom.id P x = x := (rfl)
 
 @[simp] theorem Hom.comp_apply {P : TauCeti.PoissonVertexAlgebra R A}
     {Q : TauCeti.PoissonVertexAlgebra R B} {S : TauCeti.PoissonVertexAlgebra R C}
-    (g : Hom Q S) (f : Hom P Q) (x : A) : g.comp f x = g (f x) := rfl
-
-/-- Products with a scalar in the first slot vanish by skew-symmetry. -/
-@[simp] theorem mode_algebraMap_left (n : ℕ) (x : A) (c : R) :
-    P.mode n (algebraMap R A c) x = 0 := by
-  rw [P.skew]
-  simp only [mode_algebraMap_right, map_zero, smul_zero, finsum_zero]
+    (g : Hom Q S) (f : Hom P Q) (x : A) : g.comp f x = g (f x) := (rfl)
 
 /-- Scalar constants in the first slot are compatible with any algebra map. -/
 theorem compatible_const_left (y : A) (c : R) :

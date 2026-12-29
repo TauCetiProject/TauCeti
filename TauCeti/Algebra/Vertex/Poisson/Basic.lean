@@ -9,7 +9,6 @@ public import Mathlib.Data.Rat.Cast.Defs
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Data.Nat.Choose.Basic
-import Mathlib.Tactic
 
 /-!
 # Poisson vertex algebras in nonnegative-mode form
@@ -19,10 +18,15 @@ lambda bracket by the coefficient convention `a_(n)b / n!`. The structure record
 locality, both translation laws, skew-symmetry, Jacobi, and the Leibniz rule.
 
 `TauCeti.PoissonBracket` records an ordinary Poisson bracket; the present structure
-retains translation and every nonnegative mode. It supplies the shared API needed
-by TauCetiRoadmap/VertexOperatorAlgebrasAndTensorCategories, §4.0c and §4.0d, for
-the associated graded of the Li filtration and the arc-algebra PVA extension.
-It does not construct the Li filtration, its associated graded, or the arc PVA.
+retains translation and every nonnegative mode. Poisson vertex algebras arise as the
+associated graded of the Li filtration of a vertex algebra and on arc algebras; this file
+supplies the shared structure for such constructions. It does not construct the Li
+filtration, its associated graded, or the arc PVA.
+
+The main declarations are the structure `TauCeti.PoissonVertexAlgebra`, its extensionality
+principle, the vanishing of modes at scalars, the transfer `map_skew` of skew-symmetry along
+a translation-intertwining linear map, and the zero-mode PVA
+`Derivation.zeroPoissonVertexAlgebra` of a differential algebra.
 -/
 
 /-!
@@ -74,6 +78,17 @@ namespace PoissonVertexAlgebra
 
 variable {R A : Type*} [CommRing R] [Algebra ℚ R] [CommRing A] [Algebra R A]
 
+/-- Two PVA structures on the same algebra agree if their translations and all their modes
+agree. -/
+@[ext] theorem ext {P Q : PoissonVertexAlgebra R A}
+    (htranslation : ∀ x, P.translation x = Q.translation x)
+    (hmode : ∀ n x y, P.mode n x y = Q.mode n x y) : P = Q := by
+  obtain ⟨TP, mP, _, _, _, _, _, _, _⟩ := P
+  obtain ⟨TQ, mQ, _, _, _, _, _, _, _⟩ := Q
+  obtain rfl : TP = TQ := Derivation.ext htranslation
+  obtain rfl : mP = mQ := funext fun n ↦ LinearMap.ext₂ (hmode n)
+  rfl
+
 /-- Locality makes the skew-symmetry expression a genuine finite sum. -/
 theorem skew_finiteSupport (P : PoissonVertexAlgebra R A) (n : ℕ) (x y : A) :
     (Function.support fun j : ℕ => algebraMap ℚ R ((j.factorial : ℚ)⁻¹) •
@@ -82,15 +97,61 @@ theorem skew_finiteSupport (P : PoissonVertexAlgebra R A) (n : ℕ) (x y : A) :
   obtain ⟨B, hB⟩ := P.locality x y
   apply (Set.finite_Iio B).subset
   intro j hj
-  change j < B
+  rw [Set.mem_Iio]
   by_contra h
   have hm := hB (n + j) (by omega)
   simp only [Function.mem_support] at hj
   apply hj
   rw [hm, map_zero, smul_zero, smul_zero]
 
+/-- **Skew-symmetry along an intertwining map.** If a linear map `F` intertwines the translation
+of `P` with a derivation `T` of the target, then `F` carries the skew-symmetry expansion of
+`P` to the same expansion with `T` in place of the translation. The target need not carry
+a PVA structure. -/
+theorem map_skew (P : PoissonVertexAlgebra R A) {B : Type*} [CommRing B] [Algebra R B]
+    (F : A →ₗ[R] B) (T : Derivation R B B) (hF : ∀ x, F (P.translation x) = T (F x))
+    (n : ℕ) (x y : A) :
+    F (P.mode n x y) = ∑ᶠ j : ℕ, algebraMap ℚ R ((j.factorial : ℚ)⁻¹) •
+      (-1 : R) ^ (n + j + 1) • ((T.toLinearMap ^ j) (F (P.mode (n + j) y x))) := by
+  rw [P.skew, map_finsum F (P.skew_finiteSupport n y x)]
+  refine finsum_congr fun j ↦ ?_
+  have hpow : F ((P.translation.toLinearMap ^ j) (P.mode (n + j) y x)) =
+      (T.toLinearMap ^ j) (F (P.mode (n + j) y x)) := by
+    simpa only [pow_apply_eq_iterate, Derivation.coeFn_coe] using
+      Function.Semiconj.iterate_right hF j (P.mode (n + j) y x)
+  rw [map_smul, map_smul, hpow]
+
+variable (P : PoissonVertexAlgebra R A)
+
+/-- Every mode vanishes on the unit in the second slot, by the Leibniz rule. -/
+@[simp] theorem mode_one_right (n : ℕ) (x : A) : P.mode n x 1 = 0 := by
+  simpa only [one_mul, mul_one, left_eq_add] using P.leibniz n x 1 1
+
+/-- Every mode vanishes on a scalar in the second slot. -/
+@[simp] theorem mode_algebraMap_right (n : ℕ) (x : A) (c : R) :
+    P.mode n x (algebraMap R A c) = 0 := by
+  rw [Algebra.algebraMap_eq_smul_one, map_smul, mode_one_right, smul_zero]
+
+/-- Products with a scalar in the first slot vanish by skew-symmetry. -/
+@[simp] theorem mode_algebraMap_left (n : ℕ) (x : A) (c : R) :
+    P.mode n (algebraMap R A c) x = 0 := by
+  rw [P.skew]
+  simp only [mode_algebraMap_right, map_zero, smul_zero, finsum_zero]
+
+/-- Every mode vanishes on the unit in the first slot. -/
+@[simp] theorem mode_one_left (n : ℕ) (x : A) : P.mode n 1 x = 0 := by
+  simpa only [map_one] using P.mode_algebraMap_left n x 1
+
+end PoissonVertexAlgebra
+
+end TauCeti
+
+namespace Derivation
+
+variable {R A : Type*} [CommRing R] [Algebra ℚ R] [CommRing A] [Algebra R A]
+
 /-- Every differential commutative algebra has the PVA with all products zero. -/
-@[expose] def zero (T : Derivation R A A) : PoissonVertexAlgebra R A where
+def zeroPoissonVertexAlgebra (T : Derivation R A A) : TauCeti.PoissonVertexAlgebra R A where
   translation := T
   mode := 0
   locality _ _ := ⟨0, fun _ _ => rfl⟩
@@ -101,11 +162,10 @@ theorem skew_finiteSupport (P : PoissonVertexAlgebra R A) (n : ℕ) (x y : A) :
   skew _ _ _ := by simp
   jacobi _ _ _ _ _ := by simp
 
-@[simp] theorem zero_translation (T : Derivation R A A) : (zero T).translation = T := rfl
+@[simp] theorem zeroPoissonVertexAlgebra_translation (T : Derivation R A A) :
+    T.zeroPoissonVertexAlgebra.translation = T := (rfl)
 
-@[simp] theorem zero_mode (T : Derivation R A A) (n : ℕ) (x y : A) :
-    (zero T).mode n x y = 0 := rfl
+@[simp] theorem zeroPoissonVertexAlgebra_mode (T : Derivation R A A) (n : ℕ) (x y : A) :
+    T.zeroPoissonVertexAlgebra.mode n x y = 0 := (rfl)
 
-end PoissonVertexAlgebra
-
-end TauCeti
+end Derivation

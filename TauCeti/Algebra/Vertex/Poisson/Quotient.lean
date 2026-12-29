@@ -10,7 +10,14 @@ public import Mathlib.LinearAlgebra.Quotient.Bilinear
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.Data.Set.Function
 
-/-! # Genuine quotients by translation- and mode-stable ideals -/
+/-!
+# Genuine quotients by translation- and mode-stable ideals
+
+An ideal stable under translation and under every mode in the first slot is stable in both
+slots, and every PVA law descends to the quotient algebra. The projection `quotientHom` is a
+PVA homomorphism, and every PVA homomorphism annihilating the ideal factors uniquely through
+it (`quotientLift`, `quotientLift_comp_quotientHom`, `eq_quotientLift`).
+-/
 
 /-!
 Modified port of VOA/Maintained/Foundations/Commutative/PoissonVertexQuotient.lean
@@ -40,7 +47,7 @@ theorem mode_mem_right (n : ℕ) (a b : A) (hb : b ∈ I) : P.mode n a b ∈ I :
   intro j
   apply (I.restrictScalars R).smul_mem
   apply (I.restrictScalars R).smul_mem
-  change ((P.translation.toLinearMap ^ j) (P.mode (n + j) b a)) ∈ I
+  rw [Submodule.restrictScalars_mem]
   have ht : Set.MapsTo P.translation (I : Set A) I := fun x hx => hT x hx
   simpa only [pow_apply_eq_iterate, Derivation.coeFn_coe, SetLike.mem_coe] using
     ht.iterate j (hL (n + j) b hb a)
@@ -86,31 +93,12 @@ theorem quotientMode_skew (n : ℕ) (a b : A ⧸ I) :
           (quotientMode P I hT hL (n + j) b a)) := by
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
   obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
-  rw [quotientMode_mk, P.skew]
-  have hfin := P.skew_finiteSupport n b a
-  have hm := (Ideal.Quotient.mkₐ R I).toLinearMap.toAddMonoidHom.map_finsum hfin
-  change Ideal.Quotient.mkₐ R I (∑ᶠ j : ℕ, _) = _ at hm
-  rw [hm]
-  apply finsum_congr
-  intro j
-  change Ideal.Quotient.mkₐ R I (algebraMap ℚ R ((j.factorial : ℚ)⁻¹) • (-1 : R) ^ (n + j + 1) •
-    ((P.translation.toLinearMap ^ j) (P.mode (n + j) b a))) = _
-  have hmap : ∀ x, Ideal.Quotient.mkₐ R I (P.translation x) =
-      quotientTranslation P I hT (Ideal.Quotient.mkₐ R I x) :=
-    fun x => by
-      simpa only [Ideal.Quotient.mkₐ_eq_mk] using
-        (quotientTranslation_mk P I hT x).symm
-  have hpow : Ideal.Quotient.mkₐ R I
-      ((P.translation.toLinearMap ^ j) (P.mode (n + j) b a)) =
-      ((quotientTranslation P I hT).toLinearMap ^ j)
-        (Ideal.Quotient.mkₐ R I (P.mode (n + j) b a)) := by
-    simpa only [pow_apply_eq_iterate,
-      Derivation.coeFn_coe] using
-      Function.Semiconj.iterate_right hmap j (P.mode (n + j) b a)
-  rw [map_smul, map_smul, quotientMode_mk, hpow]
+  rw [quotientMode_mk, ← AlgHom.toLinearMap_apply,
+    P.map_skew _ (quotientTranslation P I hT) (fun x ↦ (quotientTranslation_mk P I hT x).symm)]
+  simp only [AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk, quotientMode_mk]
 
 /-- Every PVA law descends to the actual ideal quotient. -/
-@[expose] def quotient : TauCeti.PoissonVertexAlgebra R (A ⧸ I) where
+def quotient : TauCeti.PoissonVertexAlgebra R (A ⧸ I) where
   translation := quotientTranslation P I hT
   mode := quotientMode P I hT hL
   locality a b := by
@@ -139,9 +127,8 @@ theorem quotientMode_skew (n : ℕ) (a b : A ⧸ I) :
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
     obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
     obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective c
-    rw [← map_mul, quotientMode_mk, P.leibniz, map_add, map_mul, map_mul,
-      quotientMode_mk, quotientMode_mk]
-    simp only [Ideal.Quotient.mkₐ_eq_mk]
+    rw [← map_mul (Ideal.Quotient.mk I) b c, quotientMode_mk, P.leibniz]
+    simp only [map_add, map_mul, quotientMode_mk, Ideal.Quotient.mkₐ_eq_mk]
   skew := quotientMode_skew P I hT hL
   jacobi m n a b c := by
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
@@ -151,17 +138,78 @@ theorem quotientMode_skew (n : ℕ) (a b : A ⧸ I) :
     simp only [map_sub, map_sum, map_smul] at h
     simpa only [Ideal.Quotient.mkₐ_eq_mk, quotientMode_mk] using h
 
+/-- The translation of the quotient PVA is the descended translation. -/
+@[simp] theorem quotient_translation :
+    (quotient P I hT hL).translation = quotientTranslation P I hT :=
+  (rfl)
+
+/-- The modes of the quotient PVA are the descended modes. -/
+@[simp] theorem quotient_mode (n : ℕ) :
+    (quotient P I hT hL).mode n = quotientMode P I hT hL n :=
+  (rfl)
+
 /-- The canonical projection to a translation- and product-stable ideal quotient. -/
-@[expose] def quotientHom : Hom P (quotient P I hT hL) where
+def quotientHom : Hom P (quotient P I hT hL) where
   toAlgHom := Ideal.Quotient.mkₐ R I
   map_translation a := by
-    simpa only [quotient, Ideal.Quotient.mkₐ_eq_mk] using (quotientTranslation_mk P I hT a).symm
+    rw [quotient_translation, Ideal.Quotient.mkₐ_eq_mk, quotientTranslation_mk,
+      Ideal.Quotient.mkₐ_eq_mk]
   map_mode n a b := by
-    simpa only [quotient, Ideal.Quotient.mkₐ_eq_mk] using
-      (quotientMode_mk P I hT hL n a b).symm
+    rw [quotient_mode, Ideal.Quotient.mkₐ_eq_mk, quotientMode_mk, Ideal.Quotient.mkₐ_eq_mk]
 
 @[simp] theorem quotientHom_apply (a : A) :
-    quotientHom P I hT hL a = Ideal.Quotient.mkₐ R I a := rfl
+    quotientHom P I hT hL a = Ideal.Quotient.mk I a :=
+  (rfl)
+
+section Lift
+
+variable {B : Type*} [CommRing B] [Algebra R B] {Q : TauCeti.PoissonVertexAlgebra R B}
+    (f : Hom P Q) (hf : ∀ a ∈ I, f a = 0)
+
+private theorem liftₐ_mk (a : A) :
+    Ideal.Quotient.liftₐ I f.toAlgHom hf (Ideal.Quotient.mk I a) = f a := by
+  simpa only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk] using
+    AlgHom.congr_fun (Ideal.Quotient.liftₐ_comp I f.toAlgHom hf) a
+
+/-- **The universal property of the quotient.** A PVA homomorphism that annihilates the ideal
+factors through the quotient. -/
+def quotientLift : Hom (quotient P I hT hL) Q where
+  toAlgHom := Ideal.Quotient.liftₐ I f.toAlgHom hf
+  map_translation x := by
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+    rw [quotient_translation, quotientTranslation_mk, Ideal.Quotient.mkₐ_eq_mk, liftₐ_mk,
+      liftₐ_mk, f.map_translation]
+  map_mode n x y := by
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+    obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
+    rw [quotient_mode, quotientMode_mk, Ideal.Quotient.mkₐ_eq_mk, liftₐ_mk, liftₐ_mk, liftₐ_mk,
+      f.map_mode]
+
+/-- The lift computes on representatives by the original homomorphism. -/
+@[simp] theorem quotientLift_mk (a : A) :
+    quotientLift P I hT hL f hf (Ideal.Quotient.mk I a) = f a :=
+  liftₐ_mk P I f hf a
+
+/-- The lift composed with the projection is the original homomorphism. -/
+@[simp] theorem quotientLift_comp_quotientHom :
+    (quotientLift P I hT hL f hf).comp (quotientHom P I hT hL) = f := by
+  ext a
+  rw [Hom.comp_apply, quotientHom_apply, quotientLift_mk]
+
+/-- Homomorphisms out of the quotient agree if they agree after the projection. -/
+theorem quotientHom_ext {g h : Hom (quotient P I hT hL) Q}
+    (hgh : g.comp (quotientHom P I hT hL) = h.comp (quotientHom P I hT hL)) : g = h := by
+  ext x
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+  simpa only [Hom.comp_apply, quotientHom_apply] using congrArg (fun k : Hom P Q ↦ k a) hgh
+
+/-- **Uniqueness of the factorization.** Any homomorphism out of the quotient whose
+composite with the projection is `f` is the lift of `f`. -/
+theorem eq_quotientLift {g : Hom (quotient P I hT hL) Q}
+    (hg : g.comp (quotientHom P I hT hL) = f) : g = quotientLift P I hT hL f hf :=
+  quotientHom_ext P I hT hL (by rw [hg, quotientLift_comp_quotientHom])
+
+end Lift
 
 end
 end TauCeti.PoissonVertexAlgebra

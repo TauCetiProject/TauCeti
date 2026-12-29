@@ -10,8 +10,10 @@ public import TauCeti.Algebra.Vertex.Poisson.Equiv
 /-!
 # Transport of a Poisson vertex algebra through an actual algebra equivalence
 
-The supplied translation is retained, with a proved intertwining identity. Every
-mode identity is transported through injectivity; no structural law is assumed.
+The caller supplies a derivation `T` of `A` together with a proof `hT` that the algebra
+equivalence `e` already intertwines `T` with the translation of the target PVA. Transport then
+pulls back the modes along `e` and proves every PVA law for `T` and the pulled-back modes; no
+structural law is assumed.
 -/
 
 /-!
@@ -33,21 +35,27 @@ variable (Q : TauCeti.PoissonVertexAlgebra R B) (e : A ≃ₐ[R] B)
     (T : Derivation R A A) (hT : ∀ x, e (T x) = Q.translation (e x))
 
 /-- Pull back the actual bilinear nonnegative products. -/
-@[expose] def transportedMode (n : ℕ) : A →ₗ[R] A →ₗ[R] A where
-  toFun x := e.symm.toLinearMap.comp ((Q.mode n (e x)).comp e.toLinearMap)
-  map_add' x y := by ext z; simp
-  map_smul' c x := by ext z; simp
+def transportedMode (n : ℕ) : A →ₗ[R] A →ₗ[R] A :=
+  ((Q.mode n).compl₁₂ e.toLinearMap e.toLinearMap).compr₂ e.symm.toLinearMap
 
-@[simp] theorem map_transportedMode (n : ℕ) (x y : A) :
-    e (transportedMode Q e n x y) = Q.mode n (e x) (e y) := e.apply_symm_apply _
+/-- The pulled-back mode is the inverse image of the target mode. -/
+@[simp] theorem transportedMode_apply (n : ℕ) (x y : A) :
+    transportedMode Q e n x y = e.symm (Q.mode n (e x) (e y)) :=
+  (rfl)
+
+theorem map_transportedMode (n : ℕ) (x y : A) :
+    e (transportedMode Q e n x y) = Q.mode n (e x) (e y) := by
+  rw [transportedMode_apply, AlgEquiv.apply_symm_apply]
 
 theorem transportedMode_locality (x y : A) :
     ∃ b : ℕ, ∀ n, b ≤ n → transportedMode Q e n x y = 0 := by
   obtain ⟨b, hb⟩ := Q.locality (e x) (e y)
-  exact ⟨b, fun n hn => e.injective (by simpa using hb n hn)⟩
+  exact ⟨b, fun n hn => by rw [transportedMode_apply, hb n hn, map_zero]⟩
 
-/-- An actual algebra equivalence transports all PVA axioms to the supplied translation. -/
-@[expose] def transport : TauCeti.PoissonVertexAlgebra R A where
+/-- An algebra equivalence `e` transports all PVA axioms to a supplied derivation `T` of `A`.
+The caller must provide `hT`, stating that `e` already intertwines `T` with the translation of
+`Q`; transport supplies the modes and proves the PVA laws. -/
+def transport : TauCeti.PoissonVertexAlgebra R A where
   translation := T
   mode := transportedMode Q e
   locality := transportedMode_locality Q e
@@ -60,42 +68,32 @@ theorem transportedMode_locality (x y : A) :
   leibniz n x y z := e.injective (by
     simp only [map_transportedMode, map_add, map_mul, Q.leibniz])
   skew n x y := by
-    apply e.injective
-    rw [map_transportedMode, Q.skew]
-    have hm := e.toLinearMap.toAddMonoidHom.map_finsum_of_injective e.injective
-      (fun j : ℕ => algebraMap ℚ R ((j.factorial : ℚ)⁻¹) • (-1 : R) ^ (n + j + 1) •
-        ((T.toLinearMap ^ j) (transportedMode Q e (n + j) y x)))
-    change e (∑ᶠ j : ℕ, _) = _ at hm
-    rw [hm]
-    apply finsum_congr
-    intro j
-    change _ = e (algebraMap ℚ R ((j.factorial : ℚ)⁻¹) • (-1 : R) ^ (n + j + 1) •
-      ((T.toLinearMap ^ j) (transportedMode Q e (n + j) y x)))
-    have hpow : e ((T.toLinearMap ^ j) (transportedMode Q e (n + j) y x)) =
-        (Q.translation.toLinearMap ^ j) (e (transportedMode Q e (n + j) y x)) := by
-      simpa only [pow_apply_eq_iterate, Derivation.coeFn_coe] using
-        Function.Semiconj.iterate_right hT j (transportedMode Q e (n + j) y x)
-    rw [map_smul, map_smul, hpow, map_transportedMode]
+    have hT' : ∀ b, e.symm (Q.translation b) = T (e.symm b) := fun b ↦
+      e.injective (by rw [hT, AlgEquiv.apply_symm_apply, AlgEquiv.apply_symm_apply])
+    rw [transportedMode_apply, ← AlgEquiv.toLinearMap_apply,
+      Q.map_skew e.symm.toLinearMap T hT' n (e x) (e y)]
+    simp only [AlgEquiv.toLinearMap_apply, transportedMode_apply]
   jacobi m n x y z := e.injective (by
     simp only [map_sub, map_transportedMode, map_sum, map_smul, Q.jacobi])
 
-/-- The transport equivalence is a genuine PVA homomorphism. -/
-@[expose] def transportHom : Hom (transport Q e T hT) Q where
-  toAlgHom := e.toAlgHom
-  map_translation := hT
-  map_mode := map_transportedMode Q e
+/-- The translation of the transported PVA is the supplied derivation. -/
+@[simp] theorem transport_translation : (transport Q e T hT).translation = T :=
+  (rfl)
+
+/-- The modes of the transported PVA are the inverse images of the target modes. -/
+@[simp] theorem transport_mode (n : ℕ) (x y : A) :
+    (transport Q e T hT).mode n x y = e.symm (Q.mode n (e x) (e y)) :=
+  (rfl)
 
 /-- Transport identifies the pulled-back PVA with the original PVA. -/
-@[expose] def transportEquiv : Equiv (transport Q e T hT) Q where
+def transportEquiv : Equiv (transport Q e T hT) Q where
   toAlgEquiv := e
   map_translation := hT
   map_mode := map_transportedMode Q e
 
-/-- The canonical transport homomorphism acts by the given algebra equivalence. -/
-@[simp] theorem transportHom_apply (x : A) : transportHom Q e T hT x = e x := rfl
-
 /-- The canonical transport equivalence acts by the given algebra equivalence. -/
-@[simp] theorem transportEquiv_apply (x : A) : transportEquiv Q e T hT x = e x := rfl
+@[simp] theorem transportEquiv_apply (x : A) : transportEquiv Q e T hT x = e x :=
+  (rfl)
 
 end
 end TauCeti.PoissonVertexAlgebra
