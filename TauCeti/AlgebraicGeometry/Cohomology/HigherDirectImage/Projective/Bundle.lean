@@ -7,17 +7,26 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveBundle.TwistingSheaf
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.ClosedImmersion
+import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.ProjectionFormula
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Quasicoherent
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.OpenImmersion
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.HigherCohomology
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Vanishing
+import TauCeti.AlgebraicGeometry.LineBundle.Dual
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
+import TauCeti.AlgebraicGeometry.Modules.Pullback.ProjectionMorphism
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.TargetLocal
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.Chart
+import TauCeti.AlgebraicGeometry.ProjectiveBundle.Projection
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.RankOne
+import TauCeti.AlgebraicGeometry.ProjectiveBundle.StructureSheaf
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Frame
+import TauCeti.CategoryTheory.Adjunction.IsoUnit
 
 /-!
 # Vanishing of higher direct images along a projective bundle
@@ -33,6 +42,11 @@ Noetherian or separatedness hypothesis is imposed on `S`. The same bounds hold f
 For a vector bundle `E` and the twisting sheaves `𝒪(n)`, this file proves that `R^q π_* 𝒪(n) = 0`
 for `q > 0`, unless `E` has rank `q + 1` at some point and `n ≤ -(q + 1)`. It also proves that
 `π_* 𝒪(n) = 0` for `n < 0` if `E` has rank one nowhere.
+
+The vanishing of `R^q π_* 𝒪` for `q > 0` and the projection formula give, for a quasi-coherent
+module `N` on `S`, that the unit `N ⟶ π_* π^* N` is an epimorphism, and an isomorphism if the rank
+of `E` is nowhere zero. For every quasi-coherent `F` on `P(E)`, whatever the rank of `E`, the
+functor `π_*(- ⊗ 𝒪(n))` maps the evaluation `π^* π_*(F ⊗ 𝒪(n)) ⊗ 𝒪(-n) ⟶ F` to an isomorphism.
 
 The statements are local on `S`. Over an affine open `U`, the isomorphism `projectionChartIso`
 identifies the preimage of `U` in `P(E)` with `Proj (Sym Γ(E, U))`, which is covered by as many
@@ -56,6 +70,15 @@ projective space over `Γ(S, U)`, on which the cohomology of `𝒪(n)` is known.
   rank one nowhere.
 * `projectiveBundle.isZero_higherDirectImage_twistingSheaf_of_neg_rank_lt_of_neg`:
   `R^q π_* 𝒪(n) = 0` for all `q` if `n < 0` and `-rank E < n` wherever `E` has nonzero rank.
+* `projectiveBundle.isIso_tensorPushforwardHom_projection`: the projection morphism
+  `N ⊗ π_* 𝒪 ⟶ π_*(π^* N ⊗ 𝒪)` is an isomorphism for quasi-coherent `N`.
+* `projectiveBundle.epi_pullbackPushforwardAdjunction_unit_app_projection` and
+  `projectiveBundle.isIso_pullbackPushforwardAdjunction_unit_app_projection`: for quasi-coherent `N`
+  the unit `N ⟶ π_* π^* N` is an epimorphism, and an isomorphism if the rank of `E` is nowhere zero.
+* `projectiveBundle.isIso_map_pullbackTwistAdjunction_counit_app` and
+  `projectiveBundle.isIso_pullbackTwistAdjunction_counit_app_pullback_tensor_twistingSheaf`: the
+  functor `π_*(- ⊗ 𝒪(n))` maps the evaluation on a quasi-coherent module to an isomorphism, and the
+  evaluation on `π^* N ⊗ 𝒪(-n)` is an isomorphism.
 
 ## References
 
@@ -228,5 +251,78 @@ theorem isZero_higherDirectImage_twistingSheaf_of_neg_rank_lt_of_neg (q : ℕ) {
     exact isZero_higherDirectImage_twistingSheaf E q.succ_ne_zero fun x hx ↦ h x (by omega)
 
 end TwistingSheaf
+
+/-! ### The unit and the evaluation on quasi-coherent modules -/
+
+section Unit
+
+open MonoidalCategory _root_.AlgebraicGeometry.Scheme.Modules
+
+variable (E : FiniteLocallyFreeSheaf S)
+
+/-- The projection morphism `N ⊗ π_* 𝒪 ⟶ π_*(π^* N ⊗ 𝒪)` is an isomorphism for quasi-coherent
+`N`. -/
+theorem isIso_tensorPushforwardHom_projection (N : S.Modules) [N.IsQuasicoherent] :
+    IsIso ((projection S E.obj).tensorPushforwardHom N (𝟙_ _)) := by
+  have : PreservesFiniteLimits (Scheme.Modules.pullback (projection S E.obj) ⋙
+      tensorRight (𝟙_ (projectiveBundle S E.obj).Modules)) :=
+    preservesFiniteLimits_of_natIso
+      (Functor.isoWhiskerLeft (Scheme.Modules.pullback (projection S E.obj))
+        (rightUnitorNatIso _)).symm
+  exact (projection S E.obj).isIso_tensorPushforwardHom_of_isQuasicoherent (𝟙_ _)
+    (fun q hq ↦ (isZero_higherDirectImage_twistingSheaf E hq (n := 0) fun x hx ↦ by
+      rw [hx]; push_cast; omega).of_iso (((projection S E.obj).higherDirectImage q).mapIso
+        ((SheafOfModules.isInvertible _).ι.mapIso (tensorUnitIsoTwistingSheafZero S E.obj)))) N
+
+/-- **The unit on quasi-coherent modules.** For a vector bundle `E` of any rank and a quasi-coherent
+module `N` on `S`, the unit `N ⟶ π_* π^* N` is an epimorphism. -/
+theorem epi_pullbackPushforwardAdjunction_unit_app_projection (N : S.Modules) [N.IsQuasicoherent] :
+    Epi ((pullbackPushforwardAdjunction (projection S E.obj)).unit.app N) :=
+  have := isIso_tensorPushforwardHom_projection E N
+  (projection S E.obj).epi_pullbackPushforwardAdjunction_unit_app_of_epi_tensorPushforwardHom N
+    (epi_unitToPushforwardObjUnit_projection E)
+
+/-- **The unit on quasi-coherent modules is an isomorphism** `N ≅ π_* π^* N`, if the rank of the
+vector bundle `E` is nowhere zero. -/
+theorem isIso_pullbackPushforwardAdjunction_unit_app_projection (hE : ∀ x, E.rank x ≠ 0)
+    (N : S.Modules) [N.IsQuasicoherent] :
+    IsIso ((pullbackPushforwardAdjunction (projection S E.obj)).unit.app N) :=
+  have := isIso_tensorPushforwardHom_projection E N
+  (projection S E.obj).isIso_pullbackPushforwardAdjunction_unit_app_of_isIso_tensorPushforwardHom N
+    (isIso_unitToPushforwardObjUnit_projection E hE)
+
+/-- For a quasi-coherent module `N` on `S`, the unit `N ⟶ π_*((π^* N ⊗ 𝒪(-n)) ⊗ 𝒪(n))` is an
+epimorphism. -/
+theorem epi_pullbackTwistAdjunction_unit_app (n : ℤ) (N : S.Modules) [N.IsQuasicoherent] :
+    Epi ((pullbackTwistAdjunction S E.obj n).unit.app N) := by
+  rw [pullbackTwistAdjunction_unit_app]
+  exact epi_comp' (epi_pullbackPushforwardAdjunction_unit_app_projection E N) inferInstance
+
+/-- For quasi-coherent `F`, the functor `π_*(- ⊗ 𝒪(n))` maps the evaluation
+`π^* π_*(F ⊗ 𝒪(n)) ⊗ 𝒪(-n) ⟶ F` to an isomorphism. -/
+theorem isIso_map_pullbackTwistAdjunction_counit_app (n : ℤ)
+    (F : (projectiveBundle S E.obj).Modules) [F.IsQuasicoherent] :
+    IsIso ((tensorRight (twistingSheaf S E.obj n).obj ⋙
+      Scheme.Modules.pushforward (projection S E.obj)).map
+        ((pullbackTwistAdjunction S E.obj n).counit.app F)) := by
+  let R := tensorRight (twistingSheaf S E.obj n).obj ⋙
+    Scheme.Modules.pushforward (projection S E.obj)
+  have := (twistingSheaf S E.obj n).isQuasicoherent_obj
+  have : (R.obj F).IsQuasicoherent := inferInstanceAs
+    ((Scheme.Modules.pushforward (projection S E.obj)).obj
+      (F ⊗ (twistingSheaf S E.obj n).obj)).IsQuasicoherent
+  have := epi_pullbackTwistAdjunction_unit_app E n (R.obj F)
+  exact (pullbackTwistAdjunction S E.obj n).isIso_map_counit_app_of_epi_unit_app F
+
+/-- The evaluation `π^* π_*(L ⊗ 𝒪(n)) ⊗ 𝒪(-n) ⟶ L` is an isomorphism for `L = π^* N ⊗ 𝒪(-n)` with
+`N` quasi-coherent. -/
+theorem isIso_pullbackTwistAdjunction_counit_app_pullback_tensor_twistingSheaf (n : ℤ)
+    (N : S.Modules) [N.IsQuasicoherent] :
+    IsIso ((pullbackTwistAdjunction S E.obj n).counit.app
+      ((Scheme.Modules.pullback (projection S E.obj)).obj N ⊗ (twistingSheaf S E.obj (-n)).obj)) :=
+  have := epi_pullbackTwistAdjunction_unit_app E n N
+  (pullbackTwistAdjunction S E.obj n).isIso_counit_app_of_iso_of_epi_unit_app (A := N) (Iso.refl _)
+
+end Unit
 
 end TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle

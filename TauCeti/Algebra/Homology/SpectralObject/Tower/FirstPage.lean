@@ -34,6 +34,9 @@ For `i ≤ i₀`, the kernel of `δ : H^n(i₁ ≤ i₂) ⟶ H^{n+1}(i ≤ i₁)
 (`SpectralObject.kernelSubobject_δ_le_cyclesSubobject_spectralSequence`); for `ι = EInt` and
 `i = ⊥` it lies in every `Z_r`.
 
+The first page identification does not depend on the presentation of its indices, up to the
+transport along their equalities (`SpectralObject.spectralSequenceFirstPageXIso_hom_congr`).
+
 The indices are given by equations, so that the statements specialize to each recipe with its
 explicit indices: for `coreE₂Cohomological` at `(p, q)`, `n = p + q`, `i₀ = q - r + 2`, `i₁ = q`,
 `i₂ = q + 1` and `i₃ = q + r - 1`; for `coreE₂CohomologicalFin l` the clamped indices
@@ -60,6 +63,18 @@ open ComposableArrows Limits Subobject
 variable {C ι κ : Type*} [Category* C] [Abelian C] [Preorder ι] (X : SpectralObject C ι)
   {c : ℤ → ComplexShape κ} {r₀ : ℤ} (data : SpectralSequenceDataCore ι c r₀)
   [data.HasFirstPageComputation] [X.HasSpectralSequence data] (pq : κ)
+
+/-- The isomorphism `spectralSequenceFirstPageXIso` computed with indices `i₁ = data.i₁ pq` and
+`i₂ = data.i₂ pq` is the one computed with any other such indices `i₁'` and `i₂'`, followed by the
+transport along the equality of the objects `H^n(i₁' ≤ i₂') = H^n(i₁ ≤ i₂)`. -/
+lemma spectralSequenceFirstPageXIso_hom_congr {i₁ i₂ i₁' i₂' : ι}
+    (hi₁ : i₁ = data.i₁ pq) (hi₂ : i₂ = data.i₂ pq) (hi₁' : i₁' = data.i₁ pq)
+    (hi₂' : i₂' = data.i₂ pq) (n : ℤ) (hn : n = data.deg pq) :
+    (X.spectralSequenceFirstPageXIso data pq i₁ i₂ hi₁ hi₂ n hn).hom =
+      (X.spectralSequenceFirstPageXIso data pq i₁' i₂' hi₁' hi₂' n hn).hom ≫
+        eqToHom (by subst hi₁ hi₂ hi₁' hi₂'; rfl) := by
+  subst hi₁ hi₂ hi₁' hi₂'
+  simp
 
 /-- **The first page identification through the embedding `X.fromE`.** For any presentation
 `i₀ ≤ i₁ ≤ i₂ ≤ i₃` of the indices of `pq` on the page `r₀` (so that `i₀ = i₁` and `i₂ = i₃`), the

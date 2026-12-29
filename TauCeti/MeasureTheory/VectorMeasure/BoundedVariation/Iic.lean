@@ -212,10 +212,7 @@ theorem stieltjesMeasureIic_neg (f : ι → F) (t : ι) :
 @[simp]
 theorem stieltjesMeasureIic_add_const (f : ι → F) (c : F) (t : ι) :
     stieltjesMeasureIic (fun s ↦ f s + c) t = stieltjesMeasureIic f t := by
-  have hc : BoundedVariationOn (fun _ : ι ↦ c) univ := by
-    rw [BoundedVariationOn, eVariationOn.constant_on
-      ((subsingleton_singleton (a := c)).anti (by rintro _ ⟨-, -, rfl⟩; rfl))]
-    exact ENNReal.zero_ne_top
+  have hc : BoundedVariationOn (fun _ : ι ↦ c) univ := by simp [BoundedVariationOn]
   by_cases hf : BoundedVariationOn (fun s ↦ f (min s t)) univ
   · rw [stieltjesMeasureIic_of_boundedVariationOn hf,
       ← add_zero hf.stieltjesMeasure, ← hc.stieltjesMeasure_const, ← hf.stieltjesMeasure_add hc]
