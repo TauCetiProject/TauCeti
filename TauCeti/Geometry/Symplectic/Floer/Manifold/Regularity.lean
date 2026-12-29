@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Chart
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap
 import TauCeti.LinearAlgebra.Complex.LinearPart
 
@@ -48,6 +49,8 @@ bootstrapping in the complex coordinate of the domain
 * `TauCeti.SymplecticForm.contDiffOn_of_isComplexLinearMap_perturbedFDeriv`: a `C¹` solution of the
   Floer equation in a symplectic vector space, with `C^ℓ` structures and `C^{ℓ + 1}` Hamiltonians,
   is `C^ℓ`.
+* `TauCeti.SymplecticForm.contDiffOn_of_isComplexLinearMap_perturbedFDeriv_family`: the same for a
+  solution at one parameter of a family of data.
 * `TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv`: a `C¹` solution of
   the Floer equation in a manifold without boundary, with data that are `C^ℓ` in every chart, is
   `C^ℓ`.
@@ -135,6 +138,27 @@ theorem SymplecticForm.contDiffOn_of_isComplexLinearMap_perturbedFDeriv {V : Typ
   rw [isComplexLinearMap_stdComplexLine_iff] at h
   simpa only [ω.perturbedFDeriv_eq_sub, sub_apply, ContinuousLinearMap.coe_coe,
     Function.uncurry_apply_pair, LinearMap.coe_toContinuousLinearMap'] using h
+
+/-- **Elliptic regularity at one parameter.** Let the structures `J(p, z, x)` be of class `C^ℓ` and
+the Hamiltonians `K_s(p, z, x)` and `K_t(p, z, x)` of class `C^{ℓ + 1}` on `W × V`, for a set `W`
+of pairs `(p, z)` of a parameter and a point of the plane, and let `U` be an open set with
+`(p, z) ∈ W` for `z ∈ U`. Then a `C¹` solution on `U` of the Floer equation at `p` is of class
+`C^ℓ` on `U`. -/
+theorem SymplecticForm.contDiffOn_of_isComplexLinearMap_perturbedFDeriv_family {V P : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] [NormedAddCommGroup P]
+    [NormedSpace ℝ P] (ω : SymplecticForm V) {J : P → ℝ × ℝ → V → AlmostComplexStructure V}
+    {Ks Kt : P → ℝ × ℝ → V → ℝ} {W : Set (P × (ℝ × ℝ))} {ℓ : ℕ∞}
+    (hJ : ContDiffOn ℝ ℓ (fun q : (P × (ℝ × ℝ)) × V ↦
+      (J q.1.1 q.1.2 q.2).toLinearMap.toContinuousLinearMap) (W ×ˢ univ))
+    (hKs : ContDiffOn ℝ (ℓ + 1) (Function.uncurry (Function.uncurry Ks)) (W ×ˢ univ))
+    (hKt : ContDiffOn ℝ (ℓ + 1) (Function.uncurry (Function.uncurry Kt)) (W ×ˢ univ))
+    {U : Set (ℝ × ℝ)} (hU : IsOpen U) {p : P} (hm : MapsTo (Prod.mk p) U W) {f : ℝ × ℝ → V}
+    (hf : ContDiffOn ℝ 1 f U)
+    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J p z (f z))
+      (ω.perturbedFDeriv (Ks p) (Kt p) f z : ℝ × ℝ →ₗ[ℝ] V)) : ContDiffOn ℝ ℓ f U :=
+  ω.contDiffOn_of_isComplexLinearMap_perturbedFDeriv (J := J p) hU (hU.prod isOpen_univ)
+    (hJ.comp_prodMap_prodMk_right hm) (hKs.comp_prodMap_prodMk_right hm)
+    (hKt.comp_prodMap_prodMk_right hm) (fun _ hz ↦ ⟨hz, mem_univ _⟩) hf hfl
 
 namespace SmoothTwoForm
 

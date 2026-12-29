@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Multiplier
+public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
+import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Multiplication
 
 /-!
 # Multiplication by `x`: kernel estimates do not give `L²` boundedness
@@ -37,15 +39,23 @@ The operator is multiplication by the coordinate, `T f (x) = x f(x)`.
 A definition of Calderón–Zygmund operators by kernel bounds alone would therefore include `T` and
 claim for it the false `Lᵖ` bounds of the Calderón–Zygmund theorem.
 
+* **Its form on Schwartz functions is not weakly bounded.** The form `B f g = ∫ x f(x) g(x) dx` is
+  continuous in each variable and has the off-diagonal kernel `0`, but it does not have the weak
+  boundedness property (`TauCeti.HasWeakBoundedness`) of any order, with any constant
+  (`exists_hasOffDiagKernel_zero_not_hasWeakBoundedness`). So in the `T(1)` theorem of David and
+  Journé the weak boundedness property does not follow from the kernel estimates.
+
 ## References
 
 * E. Stein, *Harmonic Analysis: Real-Variable Methods, Orthogonality, and Oscillatory Integrals*,
   Chapter I, §6, and Chapter VII, §3.
+* G. David and J.-L. Journé, *A boundedness criterion for generalized Calderón–Zygmund
+  operators*, Ann. of Math. 120 (1984), 371–397.
 * L. Grafakos, *Classical Fourier Analysis*, Section 5.3 (standard kernels and Calderón–Zygmund
   operators).
 -/
 
-open MeasureTheory Set
+open MeasureTheory SchwartzMap Set
 open scoped ENNReal NNReal
 
 public noncomputable section
@@ -130,5 +140,36 @@ theorem not_exists_continuousLinearMap_ae_eq_smul [Nontrivial F] {𝕜 : Type*}
   rw [← eLpNorm_congr_ae (hTf.trans hf), ← Lp.eNorm_toLp hfp, ← Lp.eNorm_def,
     ← eNorm_eq_nnNorm T]
   exact T.le_opENorm _
+
+/-- **The form of multiplication by `x` is not weakly bounded.** There is a bilinear form `B` on the
+Schwartz functions of `ℝ` with `B f g = ∫ x f(x) g(x) dx`. It is continuous in each variable and has
+the off-diagonal kernel `0`, and it does not have the weak boundedness property of order `N` with
+constant `C`, for any `N` and `C`. -/
+theorem exists_hasOffDiagKernel_zero_not_hasWeakBoundedness :
+    ∃ B : 𝓢(ℝ, ℂ) →ₗ[ℂ] 𝓢(ℝ, ℂ) →ₗ[ℂ] ℂ, (∀ f g, B f g = ∫ x : ℝ, x * f x * g x) ∧
+      (∀ g, Continuous fun f ↦ B f g) ∧ (∀ f, Continuous (B f)) ∧
+      HasOffDiagKernel B 0 volume ∧ ∀ N C, ¬ HasWeakBoundedness B N C := by
+  have hx : (fun x : ℝ ↦ (x : ℂ)).HasTemperateGrowth := Complex.ofRealCLM.hasTemperateGrowth
+  let P := pairing (D := ℝ) (ContinuousLinearMap.mul ℂ ℂ)
+  let M := smulLeftCLM (F := ℂ) fun x : ℝ ↦ (x : ℂ)
+  let B : 𝓢(ℝ, ℂ) →ₗ[ℂ] 𝓢(ℝ, ℂ) →ₗ[ℂ] ℂ :=
+    LinearMap.mk₂ ℂ (fun f g ↦ integralCLM ℂ volume (P (M f) g))
+      (fun f₁ f₂ g ↦ by simp only [map_add, add_apply])
+      (fun c f g ↦ by simp only [map_smul, smul_apply])
+      (fun f g₁ g₂ ↦ by simp only [map_add])
+      (fun c f g ↦ by simp only [map_smul])
+  have hB (f g : 𝓢(ℝ, ℂ)) : B f g = ∫ x : ℝ, x * f x * g x := by
+    simp only [B, P, M, LinearMap.mk₂_apply, integralCLM_apply, pairing_apply_apply,
+      ContinuousLinearMap.mul_apply', smulLeftCLM_apply_apply hx, smul_eq_mul]
+  have hB' (f : 𝓢(ℝ, ℂ)) : Continuous (B f) := ((integralCLM ℂ volume).comp (P (M f))).continuous
+  refine ⟨B, hB, fun g ↦ (hB' g).congr fun f ↦ ?_, hB', .of_forall_eq_integral_mul hB,
+    fun N C hW ↦ ?_⟩
+  · rw [hB, hB]
+    exact integral_congr_ae (.of_forall fun x ↦ mul_right_comm _ _ _)
+  · obtain ⟨D, hD⟩ := exists_ae_norm_le_of_hasWeakBoundedness (volume : Measure ℝ) N
+    have h := hD Complex.continuous_ofReal.locallyIntegrable hB hW
+    have hsub : Set.Ioi (D * C) ⊆ {x : ℝ | ¬ ‖(x : ℂ)‖ ≤ D * C} := fun x hx ↦ by
+      simpa using (Set.mem_Ioi.1 hx).trans_le (le_abs_self x)
+    exact ENNReal.top_ne_zero (Real.volume_Ioi.symm.trans (measure_mono_null hsub (ae_iff.1 h)))
 
 end TauCeti.Examples.CoordinateMultiplication

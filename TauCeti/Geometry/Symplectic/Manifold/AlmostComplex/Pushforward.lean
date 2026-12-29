@@ -44,7 +44,9 @@ Gromov's proof of the nonsqueezing theorem.
   characterizes it on the target.
 * `PartialDiffeomorph.contMDiffOn_pushforwardEndomorphism`: it is smooth on the target.
 * `PartialDiffeomorph.exists_compatible_mfderiv_apply_eq`: the relative extension of the
-  pushed-forward structure from a compact set to a global compatible structure.
+  pushed-forward structure from a compact set to a global compatible structure; with
+  `PartialDiffeomorph.exists_compatible_mfderiv_apply_eq_of_compatible` it is unchanged from a given
+  compatible structure outside a neighbourhood of the image of that set.
 
 ## References
 
@@ -194,23 +196,26 @@ theorem contMDiffOn_pushforwardEndomorphism :
     rfl
   exact (key _ (φ.right_inv hp) _).symm
 
-/-- **Relative extension of a pushed-forward structure.** Let `φ : M' → M` be a partial
-diffeomorphism into a Hausdorff σ-compact manifold with a nondegenerate two-form `σ`, and let
-`W` be an open subset of the source on which `φ` pulls `σ` back to forms `τ x` compatible with a
-smooth almost complex structure `J'` on `M'`. For every compact `K ⊆ W` there is a smooth
-`σ`-compatible almost complex structure `J` on `M` for which `φ` is pseudoholomorphic at the
-points of `K`: `dφ_x ∘ J'_x = J_(φ x) ∘ dφ_x`. -/
-theorem exists_compatible_mfderiv_apply_eq [T2Space M] [SigmaCompactSpace M]
-    {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate) {W : Set M'} (hW : IsOpen W)
-    (hWs : W ⊆ φ.source) (τ : ∀ x : M', SymplecticForm (TangentSpace I' x))
+/-- **Relative extension of a pushed-forward structure, with a given background.** Let
+`φ : M' → M` be a partial diffeomorphism into a Hausdorff σ-compact manifold with a two-form `σ`
+and a smooth `σ`-compatible almost complex structure `J₀`, and let `W` be an open subset of the
+source on which `φ` pulls `σ` back to forms `τ x` compatible with a smooth almost complex structure
+`J'` on `M'`. For every compact `K ⊆ W` there is a smooth `σ`-compatible almost complex structure
+`J` on `M`, equal to `J₀` outside `φ(W)`, for which `φ` is pseudoholomorphic at the points of `K`:
+`dφ_x ∘ J'_x = J_(φ x) ∘ dφ_x`. -/
+theorem exists_compatible_mfderiv_apply_eq_of_compatible [T2Space M] [SigmaCompactSpace M]
+    {σ : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M} (hJ₀ : σ.Compatible J₀)
+    {W : Set M'} (hW : IsOpen W) (hWs : W ⊆ φ.source)
+    (τ : ∀ x : M', SymplecticForm (TangentSpace I' x))
     (hτ : ∀ x ∈ W, (τ x).Compatible (J'.almostComplexStructureAt x))
     (hφ : ∀ x ∈ W, ∀ v w,
       σ.eval₂ (φ x) (mfderiv I' I φ x v) (mfderiv I' I φ x w) = τ x v w)
     {K : Set M'} (hK : IsCompact K) (hKW : K ⊆ W) :
     ∃ J : SmoothAlmostComplexStructure I M, σ.Compatible J ∧
-      ∀ x ∈ K, ∀ v : TangentSpace I' x,
-        mfderiv I' I φ x (J' x v) = J (φ x) (mfderiv I' I φ x v) := by
-  obtain ⟨J₀, hJ₀⟩ := hσ.exists_compatible
+      (∀ x ∈ K, ∀ v : TangentSpace I' x,
+        mfderiv I' I φ x (J' x v) = J (φ x) (mfderiv I' I φ x v)) ∧
+      ∀ y ∉ φ '' W, J.almostComplexStructureAt y = J₀.almostComplexStructureAt y := by
+  have hσ := hJ₀.isNondegenerate
   -- The pushed-forward structure on the target of `φ`, and `J₀` elsewhere.
   classical
   let L : M → AlmostComplexStructure E := fun y ↦
@@ -234,12 +239,33 @@ theorem exists_compatible_mfderiv_apply_eq [T2Space M] [SigmaCompactSpace M]
     congr 1
   have hKc : IsClosed (φ '' K) :=
     (hK.image_of_continuousOn (φ.contMDiffOn.continuousOn.mono (hKW.trans hWs))).isClosed
-  obtain ⟨J, hJ, hJK, -, -⟩ :=
+  obtain ⟨J, hJ, hJK, hJW, -⟩ :=
     hJ₀.exists_compatible_eqOn L hLc hUo hKc (image_mono hKW) hLs
-  refine ⟨J, hJ, fun x hx v ↦ ?_⟩
+  refine ⟨J, hJ, fun x hx v ↦ ?_, hJW⟩
   have h := congrArg (· (mfderiv I' I φ x v)) (hJK _ (mem_image_of_mem φ hx))
   simp only [SmoothAlmostComplexStructure.almostComplexStructureAt_apply, hL (hWs (hKW hx)),
     pushforwardAt_apply, pushforwardEndomorphism_mfderiv_apply φ J' (hWs (hKW hx))] at h
   exact h.symm
+
+/-- **Relative extension of a pushed-forward structure.** Let `φ : M' → M` be a partial
+diffeomorphism into a Hausdorff σ-compact manifold with a nondegenerate two-form `σ`, and let
+`W` be an open subset of the source on which `φ` pulls `σ` back to forms `τ x` compatible with a
+smooth almost complex structure `J'` on `M'`. For every compact `K ⊆ W` there is a smooth
+`σ`-compatible almost complex structure `J` on `M` for which `φ` is pseudoholomorphic at the
+points of `K`: `dφ_x ∘ J'_x = J_(φ x) ∘ dφ_x`. -/
+theorem exists_compatible_mfderiv_apply_eq [T2Space M] [SigmaCompactSpace M]
+    {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate) {W : Set M'} (hW : IsOpen W)
+    (hWs : W ⊆ φ.source) (τ : ∀ x : M', SymplecticForm (TangentSpace I' x))
+    (hτ : ∀ x ∈ W, (τ x).Compatible (J'.almostComplexStructureAt x))
+    (hφ : ∀ x ∈ W, ∀ v w,
+      σ.eval₂ (φ x) (mfderiv I' I φ x v) (mfderiv I' I φ x w) = τ x v w)
+    {K : Set M'} (hK : IsCompact K) (hKW : K ⊆ W) :
+    ∃ J : SmoothAlmostComplexStructure I M, σ.Compatible J ∧
+      ∀ x ∈ K, ∀ v : TangentSpace I' x,
+        mfderiv I' I φ x (J' x v) = J (φ x) (mfderiv I' I φ x v) := by
+  obtain ⟨J₀, hJ₀⟩ := hσ.exists_compatible
+  obtain ⟨J, hJ, hJK, -⟩ :=
+    φ.exists_compatible_mfderiv_apply_eq_of_compatible J' hJ₀ hW hWs τ hτ hφ hK hKW
+  exact ⟨J, hJ, hJK⟩
 
 end PartialDiffeomorph

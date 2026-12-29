@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.DennisStein.Relative
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Quotient
 import Mathlib.Algebra.Pointwise.Stabilizer
-import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Monomial
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Symbol.NormalClosure
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Unipotent
@@ -26,8 +25,7 @@ generate this kernel. Applied to the double `R ⊕ I` of `R` along `I`, it shows
 Dennis–Stein symbols generate the relative group `K₂(R, I)`: the generator map
 `TauCeti.RelativeDennisSteinGroup.toIdealAlgebraicK2` is surjective.
 
-Consequently, if the Dennis–Stein symbols generate `K₂(R/I)`, then they generate `K₂(R)`. In
-particular they generate `K₂` of every commutative local ring.
+Consequently, if the Dennis–Stein symbols generate `K₂(R/I)`, then they generate `K₂(R)`.
 
 The hypothesis on `I` cannot be dropped. For `R = ℤ` and `I = 5ℤ`, a symbol `⟨r, s⟩` with `s ∈ I` is
 only defined for `r s = 0`, and then it is trivial. But `K₂(ℤ) → K₂(ℤ/5) = 0` has kernel `K₂(ℤ)`,
@@ -78,13 +76,11 @@ show that `d` is a product of Dennis–Stein words.
   symbols generate `K₂(R, I)`.
 * `TauCeti.DennisSteinGroup.toAlgebraicK2_surjective_of_ker_le_jacobson`: generation by Dennis–Stein
   symbols lifts along surjections with kernel in the Jacobson radical.
-* `TauCeti.DennisSteinGroup.toAlgebraicK2_surjective_of_isLocalRing`: the Dennis–Stein symbols
-  generate `K₂` of a commutative local ring.
 
 ## References
 
-* R. K. Dennis, M. R. Stein, *K₂ of radical ideals and semi-local rings*, in *Algebraic K-theory
-  II*, Lecture Notes in Math. 342 (1973), Theorem 2.1, p. 287, and Lemma 2.3, pp. 288–289.
+* R. K. Dennis, M. R. Stein, *K₂ of radical ideals and semi-local rings revisited*, in *Algebraic
+  K-theory II*, Lecture Notes in Math. 342 (1973), Theorem 2.1, p. 287, and Lemma 2.3, pp. 288–289.
 * F. Keune, *The relativization of K₂*, J. Algebra 54 (1978), 159–177.
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
   Mathematics 145 (2013), Chapter III, 5.11.
@@ -584,14 +580,6 @@ theorem toAlgebraicK2_surjective_of_ker_le_jacobson {S : Type*} [CommRing S] {f 
     rintro _ ⟨r, s, hu, -, rfl⟩
     exact ⟨r, s, hu, rfl⟩
   exact ⟨w + x, by rw [map_add, hw, sub_add_cancel]⟩
-
-/-- **Dennis–Stein symbols generate `K₂` of a local ring** (Dennis–Stein): the generator map
-`D(R) →+ K₂(R)` of a commutative local ring `R` is surjective, as it is for its residue field. -/
-theorem toAlgebraicK2_surjective_of_isLocalRing (R : Type*) [CommRing R] [_root_.IsLocalRing R] :
-    Function.Surjective (toAlgebraicK2 R) :=
-  toAlgebraicK2_surjective_of_ker_le_jacobson _root_.IsLocalRing.residue_surjective
-    (by rw [_root_.IsLocalRing.ker_residue, _root_.IsLocalRing.ringJacobson_eq_maximalIdeal])
-    (toAlgebraicK2_surjective (_root_.IsLocalRing.ResidueField R))
 
 end DennisSteinGroup
 

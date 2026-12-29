@@ -26,6 +26,8 @@ In the namespace `AlgebraicGeometry.Scheme.Hom`:
 * `tensorToPushforward`: the map `M ⊗ A ⟶ f_* (E ⊗ N)` of `c : f^* M ⟶ E` and `u : A ⟶ f_* N`.
 * `tensorShortComplexToPushforward`: the morphism of short complexes `M ⊗ S ⟶ f_* (E ⊗ T)` of
   `c : f^* M ⟶ E` and `φ : S ⟶ f_* T`.
+* `epi_tensorToPushforward_iff`: if `u` and the projection morphism are epimorphisms, then
+  `tensorToPushforward` is an epimorphism exactly when `f_* (c ⊗ N)` is.
 
 ## References
 
@@ -82,6 +84,15 @@ lemma tensorToPushforward_def {A : X.Modules} {N : Y.Modules}
     f.tensorToPushforward c u =
       M ◁ u ≫ f.tensorPushforwardHom M N ≫ (Modules.pushforward f).map (c ▷ N) :=
   (rfl)
+
+/-- If `u : A ⟶ f_* N` and the projection morphism `M ⊗ f_* N ⟶ f_* (f^* M ⊗ N)` are epimorphisms,
+for instance if the projection formula holds for `M` and `N`, then the map `M ⊗ A ⟶ f_* (E ⊗ N)` is
+an epimorphism exactly when the direct image of `c ⊗ N` is. -/
+lemma epi_tensorToPushforward_iff {A : X.Modules} {N : Y.Modules}
+    (u : A ⟶ (Modules.pushforward f).obj N) [Epi u] [Epi (f.tensorPushforwardHom M N)] :
+    Epi (f.tensorToPushforward c u) ↔ Epi ((Modules.pushforward f).map (c ▷ N)) := by
+  rw [tensorToPushforward_def, ← Category.assoc]
+  exact epi_comp_iff_of_epi (M ◁ u ≫ f.tensorPushforwardHom M N) _
 
 /-- The map `tensorToPushforward` is natural: a commutative square from `a : A ⟶ A'` to the direct
 image of `b : N ⟶ N'` gives one from `M ⊗ A ⟶ M ⊗ A'` to the direct image of `E ⊗ N ⟶ E ⊗ N'`. -/

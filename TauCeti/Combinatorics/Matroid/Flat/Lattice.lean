@@ -46,6 +46,7 @@ its lattice of flats.
 * `Matroid.Flat.closure M X`: the closure of the set `X`, as a flat.
 * `Matroid.Flat.gi M`: the Galois insertion of the flats into the subsets of the ground set, whose
   left adjoint is the closure.
+* `Matroid.Flat.orderIsoOfEq`: equal matroids have the same lattice of flats.
 * `Matroid.Flat.orderIsoCloseds M`: the flats of `M` are the closed elements of
   `M.subtypeClosure`.
 
@@ -53,6 +54,7 @@ its lattice of flats.
 
 * `Matroid.IsFlat.isFlat_restrict_inter`: if `F` is a flat and `R ⊆ M.E`, then `F ∩ R` is a flat of
   `M ↾ R`.
+* `Matroid.isFlat_restrict_iff_exists`: every flat of `M ↾ R` arises in this way.
 * `Matroid.IsFlat.nonempty_of_ne_loops`: a flat other than the set of loops is nonempty.
 * `Matroid.Flat.instCompleteLattice`: the complete lattice of flats, with `Matroid.Flat.coe_inf`,
   `Matroid.Flat.coe_sup`, `Matroid.Flat.coe_bot`, `Matroid.Flat.coe_top`,
@@ -67,6 +69,8 @@ its lattice of flats.
   flats.
 * `Matroid.Flat.instFinite`, `Matroid.Flat.instLocallyFiniteOrder`: a finite matroid has finitely
   many flats.
+* `Matroid.Flat.natCard_eq_card_filter`: the flats of a matroid on a finite type can be counted
+  among the finite sets.
 * `Matroid.Flat.instFiniteRestrict`: the restriction of a finite matroid to a flat is finite.
 * `Matroid.Flat.instRankFinite`: a matroid with finitely many flats has finite rank.
 * `Matroid.Flat.closure_union_eq_sup_of_isBasis'`: bases of two flats span their join.
@@ -116,6 +120,16 @@ lemma IsFlat.isFlat_restrict_inter {R : Set α} (hF : M.IsFlat F) (hR : R ⊆ M.
     (subset_inter (M.subset_closure _ (inter_subset_right.trans hR)) inter_subset_right)
   exact (M.closure_subset_closure inter_subset_left).trans_eq hF.closure
 
+/-- The flats of the restriction of `M` to a subset `R` of the ground set are the intersections
+of `R` with the flats of `M`. -/
+lemma isFlat_restrict_iff_exists {R : Set α} (hR : R ⊆ M.E := by aesop_mat) :
+    (M ↾ R).IsFlat X ↔ ∃ F, M.IsFlat F ∧ X = F ∩ R := by
+  refine ⟨fun h ↦ ⟨M.closure X, M.isFlat_closure X, ?_⟩, ?_⟩
+  · have hXR : X ⊆ R := h.subset_ground
+    rw [← restrict_closure_eq M hXR hR, h.closure]
+  · rintro ⟨F, hF, rfl⟩
+    exact hF.isFlat_restrict_inter hR
+
 /-- The flats of a matroid `M`. Ordered by inclusion, they form the lattice of flats of `M`. -/
 structure Flat (M : Matroid α) where
   /-- The underlying set of a flat. -/
@@ -142,6 +156,23 @@ instance instPartialOrder : PartialOrder M.Flat := .ofSetLike M.Flat
 protected lemma isFlat (F : M.Flat) : M.IsFlat F := F.isFlat'
 
 lemma coe_subset_ground (F : M.Flat) : (F : Set α) ⊆ M.E := F.isFlat.subset_ground
+
+/-- Equal matroids have the same flats. -/
+def orderIsoOfEq {M' : Matroid α} (h : M = M') : M.Flat ≃o M'.Flat where
+  toFun F := ⟨F, h ▸ F.isFlat⟩
+  invFun F := ⟨F, h ▸ F.isFlat⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_rel_iff' := SetLike.coe_subset_coe
+
+@[simp] lemma coe_orderIsoOfEq_apply {M' : Matroid α} (h : M = M') (F : M.Flat) :
+    (orderIsoOfEq h F : Set α) = F := (rfl)
+
+@[simp] lemma mem_orderIsoOfEq_apply {M' : Matroid α} (h : M = M') {F : M.Flat} :
+    e ∈ orderIsoOfEq h F ↔ e ∈ F := (Iff.rfl)
+
+@[simp] lemma orderIsoOfEq_symm {M' : Matroid α} (h : M = M') :
+    (orderIsoOfEq h).symm = orderIsoOfEq h.symm := (rfl)
 
 /-- The flats of `M` are the closed elements of the closure operator `M.subtypeClosure` on the
 subsets of the ground set. -/
@@ -462,6 +493,18 @@ instance instFinite [M.Finite] : Finite M.Flat :=
   have : Finite {X : Set α | X ⊆ M.E} := M.ground_finite.finite_subsets.to_subtype
   Finite.of_injective (fun F : M.Flat ↦ (⟨F, F.coe_subset_ground⟩ : {X : Set α | X ⊆ M.E}))
     fun _ _ h ↦ SetLike.coe_injective (congrArg Subtype.val h)
+
+/-- If the flats of a matroid on a finite type are the sets satisfying a decidable condition, then
+they can be counted among the finite sets. -/
+lemma natCard_eq_card_filter [Fintype α] (q : Finset α → Prop) [DecidablePred q]
+    (h : ∀ F : Finset α, M.IsFlat F ↔ q F) : Nat.card M.Flat = (Finset.univ.filter q).card := by
+  classical
+  rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
+  exact Nat.card_congr
+    { toFun F := ⟨(F : Set α).toFinset, (h _).1 (by simpa using F.isFlat)⟩
+      invFun F := ⟨F.val, (h _).2 F.property⟩
+      left_inv F := SetLike.coe_injective (by simp)
+      right_inv F := Subtype.ext (by simp) }
 
 /-- A matroid with finitely many flats has finite rank: distinct finite subsets of a base have
 distinct closures. -/

@@ -30,6 +30,9 @@ valuation `-1` for `B_k`. The Eisenstein multiplier `-2k/B_k` therefore has valu
   agree over `ℚ_[p]`.
 * `TauCeti.ModularForm.map_toZMod_eisensteinQExpansionPadic`: the integral series
   reduces to `1` when the multiplier has norm less than one.
+* `TauCeti.ModularForm.exists_natCast_eq_one_and_map_intCast_eq_qExpansion_nsmul_E`: for even
+  `k ≥ 3` whose multiplier has `p`-adic norm less than one, some multiple `D • E_k` with `D ≡ 1`
+  modulo `p` has an integral `q`-expansion congruent to `1` modulo `p`.
 * `ModularForm.qExpansion_mul_restrict_E_and_map_toZMod`: let `f` be a modular form on a
   subgroup `Γ` of the image of `SL(2, ℝ)`, with `Γ.HasDetPlusMinusOne`, `cuspFunction 1 f`
   analytic at zero, and compatible rational and integral expansions `S` and `T`. For even
@@ -213,6 +216,53 @@ theorem map_toZMod_eisensteinQExpansionPadic {k : ℕ}
     (eisensteinQExpansionPadic k hle).map PadicInt.toZMod = 1 := by
   apply (map_toZMod_eisensteinQExpansionPadic_eq_one_iff hle).mpr
   rwa [Padic.eq_padicNorm]
+
+/-- **An integral multiple of `E_k` congruent to `1` modulo `p`.** For even `k ≥ 3`, if the
+Eisenstein multiplier `-2k / B_k` has positive `p`-adic valuation, for instance when `p - 1`
+divides `k`, then some natural number `D ≡ 1` modulo `p` makes the `q`-expansion of `D • E_k`
+integral and congruent to `1` modulo `p`. -/
+theorem exists_natCast_eq_one_and_map_intCast_eq_qExpansion_nsmul_E {k : ℕ} (hk : 3 ≤ k)
+    (he : Even k) (h : ‖(eisensteinMultiplier k : ℚ_[p])‖ < 1) :
+    ∃ D : ℕ, (D : ZMod p) = 1 ∧ ∃ H : ℤ⟦X⟧,
+      H.map (Int.castRingHom ℂ) = qExpansion 1 (D • E hk) ∧
+        H.map (Int.castRingHom (ZMod p)) = 1 := by
+  -- write the multiplier as `c = u / v` in lowest terms and take `D = m v` for an inverse `m` of
+  -- `v` modulo `p`: the coefficients of `D • E_k` are `D` and the multiples `m u σ_{k - 1}(n)`
+  set c := eisensteinMultiplier k
+  -- the denominator of `c` is prime to `p`, and its numerator is divisible by `p`
+  have hden : ‖((c.den : ℕ) : ℚ_[p])‖ = 1 := by
+    have := (PadicInt.isUnit_iff.mp (PadicInt.isUnit_den c h.le))
+    rwa [PadicInt.norm_def, PadicInt.coe_natCast] at this
+  have hnum : (p : ℤ) ∣ c.num := by
+    have hc : ((c.num : ℤ) : ℚ_[p]) = (c : ℚ_[p]) * ((c.den : ℕ) : ℚ_[p]) := by
+      exact_mod_cast congrArg (fun x : ℚ ↦ (x : ℚ_[p])) c.mul_den_eq_num.symm
+    rwa [← Padic.norm_intCast_lt_one_iff, hc, norm_mul, hden, mul_one]
+  have hden0 : ((c.den : ℕ) : ZMod p) ≠ 0 := by
+    rw [Ne, ZMod.natCast_eq_zero_iff, ← Padic.norm_natCast_lt_one_iff, hden]
+    exact lt_irrefl 1
+  set m : ℕ := (((c.den : ℕ) : ZMod p)⁻¹).val
+  have hm : ((m * c.den : ℕ) : ZMod p) = 1 := by
+    rw [Nat.cast_mul, ZMod.natCast_zmod_val, inv_mul_cancel₀ hden0]
+  refine ⟨m * c.den, hm, PowerSeries.mk fun n ↦
+    if n = 0 then ((m * c.den : ℕ) : ℤ) else m * c.num * σ (k - 1) n, ?_, ?_⟩
+  · ext n
+    rw [← Nat.cast_smul_eq_nsmul ℂ,
+      ModularForm.qExpansion_smul one_pos (by simp),
+      ← map_eisensteinQExpansionRat_eq_qExpansion_E hk he]
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp
+    · have hc : ((m * c.den : ℕ) : ℂ) * (c : ℂ) = (m : ℂ) * (c.num : ℂ) := by
+        rw [Nat.cast_mul, mul_assoc]
+        exact_mod_cast congrArg (fun x : ℚ ↦ (m : ℂ) * (x : ℂ)) c.den_mul_eq_num
+      simp only [coeff_map, coeff_mk, hn, ite_false, eq_intCast, Int.cast_mul, Int.cast_natCast,
+        PowerSeries.coeff_smul, coeff_eisensteinQExpansionRat, smul_eq_mul, Rat.coe_castHom,
+        Rat.cast_mul, Rat.cast_natCast]
+      linear_combination -((σ (k - 1) n : ℕ) : ℂ) * hc
+  · ext n
+    rcases eq_or_ne n 0 with rfl | hn
+    · simpa using hm
+    · have : ((c.num : ℤ) : ZMod p) = 0 := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr hnum
+      simp [hn, this]
 
 end TauCeti.ModularForm
 

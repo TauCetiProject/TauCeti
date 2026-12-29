@@ -7,10 +7,12 @@ module
 
 public import Mathlib.LinearAlgebra.CrossProduct
 public import TauCeti.RingTheory.MvPolynomial.SecondFundamentalForm
+public import TauCeti.RingTheory.MvPolynomial.TangentDerivation
 import Mathlib.Algebra.MvPolynomial.CommRing
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.LinearAlgebra.CrossProduct
+import TauCeti.RingTheory.MvPolynomial.Bezout.Lines
 import TauCeti.RingTheory.MvPolynomial.SurfaceThroughLines
 
 /-!
@@ -32,6 +34,12 @@ a *special line* of `P`.
 Over an infinite field with `2 ≠ 0`, all nine flatness polynomials vanish at every point through
 which three distinct lines of the zero set of `P` pass.
 
+The flatness polynomials are also the numerators of the derivatives of the ratios of the components
+of `N` along the tangent derivations of `P`. So if `K` is algebraically closed of characteristic
+zero, an irreducible `P` that divides all of them has constant normal direction, and has degree one.
+If `d = deg P ≥ 2`, some flatness polynomial is therefore not divisible by `P`, and the Bézout bound
+for lines shows that at most `d (3 d - 4)` lines in the zero set of `P` are special.
+
 ## Main definitions
 
 * `MvPolynomial.flatnessVector P j`: the vector of polynomials `(H *ᵥ (eⱼ ⨯₃ N)) ⨯₃ N`.
@@ -51,13 +59,22 @@ which three distinct lines of the zero set of `P` pass.
 * `MvPolynomial.flatnessVector_eval_eq_zero_of_three_lines`: over an infinite field with `2 ≠ 0`,
   the flatness polynomials vanish at a point through which three distinct lines of the zero set of
   `P` pass.
+* `MvPolynomial.flatnessVector_apply`: the flatness polynomials in terms of the tangent derivations.
+* `MvPolynomial.forall_dvd_flatnessVector_iff_totalDegree_eq_one`: over an algebraically closed
+  field of characteristic zero, an irreducible polynomial divides all its flatness polynomials
+  exactly when it has total degree one.
+* `MvPolynomial.card_special_lines_le`: over an algebraically closed field of characteristic zero,
+  an irreducible polynomial of total degree `d ≥ 2` has at most `d (3 d - 4)` special lines in its
+  zero set.
 
 ## References
 
+* G. Elekes, H. Kaplan and M. Sharir, *On lines, joints, and incidences in three dimensions*,
+  J. Combin. Theory Ser. A 118 (2011), 962–977, Proposition 8, for the bound on special lines.
 * L. Guth and N. H. Katz, *On the Erdős distinct distances problem in the plane*, Ann. of Math.
-  181 (2015), 155–190, arXiv:1011.4105, §4, Lemmas 4.12 and 4.14.
+  181 (2015), 155–190, arXiv:1011.4105, §4, Lemmas 4.12, 4.14 and 4.21.
 * L. Guth, *The Polynomial Method*, lecture notes for MIT course 18.S997 (2012), lecture *Special
-  points and lines of algebraic surfaces*, Proposition 4.2.
+  points and lines of algebraic surfaces*, Propositions 4.2 and 4.3.
 -/
 
 public section
@@ -157,6 +174,32 @@ theorem flatnessVector_eq_zero_of_totalDegree_le_one {P : MvPolynomial (Fin 3) R
     rw [hessian_apply, totalDegree_eq_zero_iff_eq_C.1 hb, pderiv_C, Matrix.zero_apply]
   rw [flatnessVector_def, hH, zero_mulVec, map_zero, LinearMap.zero_apply]
 
+/-- The directional derivative along the tangent vector `e_c ⨯₃ N`, for `N` the gradient of `P`, is
+the tangent derivation of `P` in the two other coordinates. -/
+theorem single_cross_polyGradient_dotProduct_polyGradient (P f : MvPolynomial (Fin 3) R)
+    (c : Fin 3) : (Pi.single c 1 ⨯₃ polyGradient P) ⬝ᵥ polyGradient f =
+      tangentDerivation P (c + 1) (c + 2) f := by
+  fin_cases c <;> simp [cross_apply, dotProduct, Fin.sum_univ_three,
+    tangentDerivation_apply] <;> ring
+
+/-- The Hessian matrix of `P` maps the tangent vector `e_c ⨯₃ N` to the derivative of the gradient
+`N` along it. -/
+theorem hessian_mulVec_single_cross_polyGradient (P : MvPolynomial (Fin 3) R) (c a : Fin 3) :
+    (hessian pderiv P *ᵥ (Pi.single c 1 ⨯₃ polyGradient P)) a =
+      tangentDerivation P (c + 1) (c + 2) (pderiv a P) := by
+  have hrow : hessian pderiv P a = polyGradient (pderiv a P) := funext fun b ↦ by
+    rw [← (isSymm_hessian_pderiv P).apply, hessian_apply, polyGradient_apply]
+  rw [← single_cross_polyGradient_dotProduct_polyGradient, dotProduct_comm, ← hrow, mulVec]
+
+/-- The flatness polynomials of `P` are the numerators of the derivatives of the ratios of the
+partial derivatives of `P` along the tangent derivations. -/
+theorem flatnessVector_apply (P : MvPolynomial (Fin 3) R) (j a : Fin 3) :
+    flatnessVector P j a =
+      pderiv (a + 2) P * tangentDerivation P (j + 1) (j + 2) (pderiv (a + 1) P) -
+        pderiv (a + 1) P * tangentDerivation P (j + 1) (j + 2) (pderiv (a + 2) P) := by
+  simp only [← hessian_mulVec_single_cross_polyGradient, flatnessVector_def]
+  fin_cases a <;> simp [cross_apply] <;> ring
+
 end CommRing
 
 section Field
@@ -236,6 +279,91 @@ theorem isSpecialLine_of_totalDegree_lt_card {ℓ : AffineSubspace K (Fin 3 → 
     (fun q hq ↦ by simpa [zeroLocus_span] using hS q hq j a)
     ((totalDegree_flatnessVector_apply_le P j a).trans_lt hcard)
   simpa [zeroLocus_span] using hsub hp
+
+section IsAlgClosed
+
+variable [IsAlgClosed K] [CharZero K]
+
+/-- **Flat surfaces are planes.** Over an algebraically closed field of characteristic zero, an
+irreducible polynomial `P` in three variables divides all its flatness polynomials exactly when it
+has total degree one.
+
+Irreducibility is needed: `X (X - 1)` divides all its flatness polynomials. -/
+theorem forall_dvd_flatnessVector_iff_totalDegree_eq_one (hP : Irreducible P) :
+    (∀ j a, P ∣ flatnessVector P j a) ↔ P.totalDegree = 1 := by
+  refine ⟨fun h ↦ (totalDegree_eq_one_iff_forall_dvd_tangentDerivation hP).2 fun a b k l ↦ ?_,
+    fun h j a ↦ ?_⟩
+  · -- Up to sign, each pair of indices is `(i + 1, i + 2)` for some `i`, or its entries are equal.
+    have hpair : ∀ a b : Fin 3, a = b ∨ ∃ i, a = i + 1 ∧ b = i + 2 ∨ b = i + 1 ∧ a = i + 2 := by
+      decide
+    have hkl (j : Fin 3) : P ∣ pderiv l P * tangentDerivation P (j + 1) (j + 2) (pderiv k P) -
+        pderiv k P * tangentDerivation P (j + 1) (j + 2) (pderiv l P) := by
+      obtain rfl | ⟨i, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ := hpair k l
+      · rw [sub_self]
+        exact dvd_zero P
+      · exact flatnessVector_apply P j i ▸ h j i
+      · exact (dvd_sub_comm).1 (flatnessVector_apply P j i ▸ h j i)
+    obtain rfl | ⟨j, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ := hpair a b
+    · simp
+    · exact hkl j
+    · rw [tangentDerivation_swap]
+      simpa [neg_add_eq_sub] using (dvd_sub_comm).1 (hkl j)
+  · rw [flatnessVector_eq_zero_of_totalDegree_le_one h.le]
+    exact dvd_zero P
+
+/-- An irreducible polynomial of total degree at least two in three variables over an algebraically
+closed field of characteristic zero does not divide all its flatness polynomials. -/
+theorem exists_not_dvd_flatnessVector (hP : Irreducible P) (hd : 2 ≤ P.totalDegree) :
+    ∃ j a, ¬ P ∣ flatnessVector P j a := by
+  by_contra! h
+  have := (forall_dvd_flatnessVector_iff_totalDegree_eq_one hP).1 h
+  omega
+
+/-- The special lines in the zero set of `P` are among the common lines of `P` and a flatness
+polynomial relatively prime to `P`, to which the Bézout bound for lines applies. -/
+private theorem exists_isRelPrime_setOf_special_lines_subset (hP : Irreducible P)
+    (hd : 2 ≤ P.totalDegree) : ∃ j a, IsRelPrime P (flatnessVector P j a) ∧
+      {ℓ : AffineSubspace K (Fin 3 → K) | IsSpecialLine P ℓ ∧
+        (ℓ : Set (Fin 3 → K)) ⊆ zeroLocus K (Ideal.span {P})} ⊆
+      {ℓ | finrank K ℓ.direction = 1 ∧ (ℓ : Set (Fin 3 → K)) ⊆
+        zeroLocus K (Ideal.span {P}) ∩ zeroLocus K (Ideal.span {flatnessVector P j a})} := by
+  obtain ⟨j, a, hja⟩ := exists_not_dvd_flatnessVector hP hd
+  exact ⟨j, a, hP.isRelPrime_iff_not_dvd.2 hja, fun ℓ hℓ ↦ ⟨hℓ.1.finrank_direction, fun p hp ↦
+    ⟨hℓ.2 hp, by simpa [zeroLocus_span] using hℓ.1.eval_flatnessVector p hp j a⟩⟩⟩
+
+/-- **The number of special lines of a surface.** Let `P` be an irreducible polynomial of total
+degree `d ≥ 2` in three variables over an algebraically closed field of characteristic zero. At
+most `d (3 d - 4)` lines contained in the zero set of `P` are special. -/
+theorem card_special_lines_le (hP : Irreducible P) (hd : 2 ≤ P.totalDegree)
+    {S : Finset (AffineSubspace K (Fin 3 → K))} (hS : ∀ ℓ ∈ S, IsSpecialLine P ℓ)
+    (hSP : ∀ ℓ ∈ S, (ℓ : Set (Fin 3 → K)) ⊆ zeroLocus K (Ideal.span {P})) :
+    S.card ≤ P.totalDegree * (3 * P.totalDegree - 4) := by
+  obtain ⟨j, a, hrel, hsub⟩ := exists_isRelPrime_setOf_special_lines_subset hP hd
+  exact (card_lines_subset_inter_le P _ hrel (fun ℓ hℓ ↦ (hsub ⟨hS ℓ hℓ, hSP ℓ hℓ⟩).1)
+    fun ℓ hℓ ↦ (hsub ⟨hS ℓ hℓ, hSP ℓ hℓ⟩).2).trans
+      (Nat.mul_le_mul_left _ (totalDegree_flatnessVector_apply_le P j a))
+
+/-- An irreducible polynomial of total degree at least two in three variables over an algebraically
+closed field of characteristic zero has finitely many special lines contained in its zero set. -/
+theorem finite_setOf_special_lines (hP : Irreducible P) (hd : 2 ≤ P.totalDegree) :
+    {ℓ : AffineSubspace K (Fin 3 → K) | IsSpecialLine P ℓ ∧
+      (ℓ : Set (Fin 3 → K)) ⊆ zeroLocus K (Ideal.span {P})}.Finite := by
+  obtain ⟨j, a, hrel, hsub⟩ := exists_isRelPrime_setOf_special_lines_subset hP hd
+  exact (finite_setOf_lines_subset_inter P _ hrel).subset hsub
+
+/-- The bound for the number of special lines, for the set of all special lines: at most
+`d (3 d - 4)` lines contained in the zero set of an irreducible polynomial of total degree `d ≥ 2`
+in three variables over an algebraically closed field of characteristic zero are special. -/
+theorem ncard_setOf_special_lines_le (hP : Irreducible P) (hd : 2 ≤ P.totalDegree) :
+    {ℓ : AffineSubspace K (Fin 3 → K) | IsSpecialLine P ℓ ∧
+      (ℓ : Set (Fin 3 → K)) ⊆ zeroLocus K (Ideal.span {P})}.ncard ≤
+      P.totalDegree * (3 * P.totalDegree - 4) := by
+  obtain ⟨j, a, hrel, hsub⟩ := exists_isRelPrime_setOf_special_lines_subset hP hd
+  exact (Set.ncard_le_ncard hsub (finite_setOf_lines_subset_inter P _ hrel)).trans
+    ((ncard_setOf_lines_subset_inter_le P _ hrel).trans
+      (Nat.mul_le_mul_left _ (totalDegree_flatnessVector_apply_le P j a)))
+
+end IsAlgClosed
 
 end Field
 

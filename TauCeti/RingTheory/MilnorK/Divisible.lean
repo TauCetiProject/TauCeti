@@ -55,6 +55,8 @@ modulo `m`.
   then `S · K_nᴹ(R) ⊆ m K_{n+1}ᴹ(R)`.
 * `TauCeti.MilnorK.surjective_nsmul_degree_of_forall_symbol`: if every symbol of length `k` is
   divisible by `m` in `K_kᴹ(R)`, then `K_nᴹ(R)` is `m`-divisible for all `n ≥ k`.
+* `TauCeti.exists_multiset_add_eq_one_and_eq_prod_snd`: if `a + b = 1` and `Xⁿ - a` splits, then
+  `b = ∏ᵢ dᵢ` for finitely many unit pairs with `cᵢ + dᵢ = 1` and `cᵢⁿ = a`.
 * `TauCeti.exists_ofMul_tmul_ofMul_eq_nsmul_sum`: if `a + b = 1` and `Xⁿ - a` splits, then
   `a ⊗ b = n • ∑ᵢ cᵢ ⊗ dᵢ` for finitely many unit pairs with `cᵢ + dᵢ = 1` and `cᵢⁿ = a`; here
   `n` is the multiplier.
@@ -80,15 +82,13 @@ namespace TauCeti
 
 variable {R : Type*} [CommRing R]
 
-/-- **Root factorization of a Steinberg tensor.** Let `a, b` be units of a commutative ring
-with `a + b = 1`, and suppose `Xⁿ - a` splits for some `n ≠ 0`. Then in
-`Additive Rˣ ⊗[ℤ] Additive Rˣ` the Steinberg tensor `a ⊗ b` is `n` times a finite sum of Steinberg
-tensors `c ⊗ d` of unit pairs with `c + d = 1` and `cⁿ = a`. -/
-theorem exists_ofMul_tmul_ofMul_eq_nsmul_sum {n : ℕ} (hn : n ≠ 0) {a b : Rˣ}
+/-- **Root factorization of `1 - a`.** Let `a, b` be units of a commutative ring with `a + b = 1`,
+and suppose `Xⁿ - a` splits for some `n ≠ 0`. Then `b` is a finite product of units `d`, each paired
+with a unit `c` such that `c + d = 1` and `cⁿ = a`. -/
+theorem exists_multiset_add_eq_one_and_eq_prod_snd {n : ℕ} (hn : n ≠ 0) {a b : Rˣ}
     (hab : (a : R) + b = 1) (hsplit : (X ^ n - C (a : R)).Splits) :
     ∃ s : Multiset (Rˣ × Rˣ), (∀ x ∈ s, (x.1 : R) + x.2 = 1 ∧ x.1 ^ n = a) ∧
-      Additive.ofMul a ⊗ₜ[ℤ] Additive.ofMul b =
-        n • (s.map fun x ↦ Additive.ofMul x.1 ⊗ₜ[ℤ] Additive.ofMul x.2).sum := by
+      b = (s.map Prod.snd).prod := by
   classical
   -- A factorization `Xⁿ - a = ∏ (X - c)`, with the roots `c` counted with multiplicity.
   obtain ⟨m, hm⟩ := splits_iff_exists_multiset.1 hsplit
@@ -114,14 +114,26 @@ theorem exists_ofMul_tmul_ofMul_eq_nsmul_sum {n : ℕ} (hn : n ≠ 0) {a b : Rˣ
   have hb : b = (m.map d).prod := Units.ext <| by
     rw [← hprod, ← Units.coeHom_apply, map_multiset_prod, Multiset.map_map]
     exact congrArg Multiset.prod (Multiset.map_congr rfl fun c hc ↦ (hd c hc).symm)
-  refine ⟨m.map fun c ↦ (c, d c), ?_, ?_⟩
-  · simp only [Multiset.mem_map]
-    rintro _ ⟨c, hc, rfl⟩
-    exact ⟨by simp [hd c hc], hpow c hc⟩
-  · simp only [hb, ofMul_multiset_prod, TensorProduct.tmul_multiset_sum, Multiset.map_map,
-      Function.comp_def, ← Multiset.sum_map_nsmul]
-    refine congrArg Multiset.sum (Multiset.map_congr rfl fun c hc ↦ ?_)
-    rw [← hpow c hc, ofMul_pow, TensorProduct.smul_tmul']
+  refine ⟨m.map fun c ↦ (c, d c), ?_, by simpa [Multiset.map_map, Function.comp_def] using hb⟩
+  simp only [Multiset.mem_map]
+  rintro _ ⟨c, hc, rfl⟩
+  exact ⟨by simp [hd c hc], hpow c hc⟩
+
+/-- **Root factorization of a Steinberg tensor.** Let `a, b` be units of a commutative ring
+with `a + b = 1`, and suppose `Xⁿ - a` splits for some `n ≠ 0`. Then in
+`Additive Rˣ ⊗[ℤ] Additive Rˣ` the Steinberg tensor `a ⊗ b` is `n` times a finite sum of Steinberg
+tensors `c ⊗ d` of unit pairs with `c + d = 1` and `cⁿ = a`. -/
+theorem exists_ofMul_tmul_ofMul_eq_nsmul_sum {n : ℕ} (hn : n ≠ 0) {a b : Rˣ}
+    (hab : (a : R) + b = 1) (hsplit : (X ^ n - C (a : R)).Splits) :
+    ∃ s : Multiset (Rˣ × Rˣ), (∀ x ∈ s, (x.1 : R) + x.2 = 1 ∧ x.1 ^ n = a) ∧
+      Additive.ofMul a ⊗ₜ[ℤ] Additive.ofMul b =
+        n • (s.map fun x ↦ Additive.ofMul x.1 ⊗ₜ[ℤ] Additive.ofMul x.2).sum := by
+  obtain ⟨s, hs, hb⟩ := exists_multiset_add_eq_one_and_eq_prod_snd hn hab hsplit
+  refine ⟨s, hs, ?_⟩
+  simp only [hb, ofMul_multiset_prod, TensorProduct.tmul_multiset_sum, Multiset.map_map,
+    Function.comp_def, ← Multiset.sum_map_nsmul]
+  refine congrArg Multiset.sum (Multiset.map_congr rfl fun x hx ↦ ?_)
+  rw [← (hs x hx).2, ofMul_pow, TensorProduct.smul_tmul']
 
 namespace MilnorK
 

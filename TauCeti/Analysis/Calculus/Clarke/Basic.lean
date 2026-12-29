@@ -171,6 +171,22 @@ theorem clarkeDirDeriv_smul (f : E → ℝ) (x v : E) {c : ℝ} (hc : 0 ≤ c) :
 
 variable [ContinuousAdd E] [ContinuousSMul ℝ E]
 
+/-- Functions agreeing near a point have the same Clarke directional derivative there. -/
+theorem _root_.Filter.EventuallyEq.clarkeDirDeriv_eq {f g : E → ℝ} {x : E}
+    (h : f =ᶠ[𝓝 x] g) (v : E) : clarkeDirDeriv f x v = clarkeDirDeriv g x v := by
+  rw [clarkeDirDeriv_def, clarkeDirDeriv_def]
+  apply limsup_congr
+  have hadd : Tendsto (fun p : E × ℝ => p.1 + p.2 • v) (𝓝 x ×ˢ 𝓝[>] 0) (𝓝 x) :=
+    tendsto_fst.comp (tendsto_add_smul_fst_nhds_prod_nhdsGT x v)
+  filter_upwards [hadd.eventually h.eventually, h.eventually.prod_inl _] with p hp hp'
+  rw [hp, hp']
+
+/-- Functions agreeing near a point have the same Clarke generalized gradient there. -/
+theorem _root_.Filter.EventuallyEq.clarkeSubdiff_eq {f g : E → ℝ} {x : E}
+    (h : f =ᶠ[𝓝 x] g) : clarkeSubdiff f x = clarkeSubdiff g x := by
+  ext ζ
+  simp only [mem_clarkeSubdiff_iff, h.clarkeDirDeriv_eq]
+
 /-- Clarke's derivative of `-f` in the direction `v` is that of `f` in the direction `-v`, for
 every function. -/
 theorem clarkeDirDeriv_neg (f : E → ℝ) (x v : E) :

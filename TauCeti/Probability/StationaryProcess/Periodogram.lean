@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.StationaryProcess.SpectralMeasure
+public import TauCeti.Probability.StationaryProcess.Spectral.Measure
 public import TauCeti.NumberTheory.LSeries.HigherPole.SquaredSinc
 import TauCeti.Analysis.Fourier.Multiplier.Measure
 import TauCeti.Analysis.SpecialFunctions.Integrability.Hat
 import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
@@ -22,6 +24,10 @@ For an observation window of length `T > 0`, `TauCeti.periodogram X T ξ` is the
 of the finite Fourier integral at frequency `ξ`, divided by `T`. For random variables in `L²`
 this is the expected periodogram. See G. Lindgren, *Lectures on Stationary Stochastic Processes*,
 Lund University, 2006, proof of Theorem 4:3, pp. 83–86, in angular frequency.
+
+For an interval integrable family in `L²(P; E)` whose representatives are jointly almost everywhere
+strongly measurable, the periodogram is the expectation of the periodograms of the sample functions
+(`IntervalIntegrable.periodogram_eq_integral_periodogram`).
 
 For a stationary family in a Hilbert space, continuous at zero, we give three formulas for the
 power in the window:
@@ -75,11 +81,40 @@ theorem periodogram_def (X : ℝ → E) (T ξ : ℝ) :
 @[simp] theorem periodogram_zero (X : ℝ → E) (ξ : ℝ) : periodogram X 0 ξ = 0 := by
   simp [periodogram_def]
 
+/-- In an incomplete space the periodogram is zero, since the Bochner integral is. -/
+theorem periodogram_eq_zero_of_not_completeSpace (hE : ¬CompleteSpace E) (X : ℝ → E) (T ξ : ℝ) :
+    periodogram X T ξ = 0 := by
+  simp [periodogram_def, _root_.intervalIntegral.integral_of_not_completeSpace hE]
+
 /-- The periodogram is nonnegative for nonnegative observation times. -/
 theorem periodogram_nonneg (X : ℝ → E) {T : ℝ} (hT : 0 ≤ T) (ξ : ℝ) :
     0 ≤ periodogram X T ξ := by
   rw [periodogram_def]
   positivity
+
+/-- **The periodogram in `L²` is the expected periodogram.** Let `X t`, for `t` between `0` and `T`,
+be an integrable family in `L²(P; E)` represented by a process `Y` for which `(t, ω) ↦ Y t ω` is
+almost everywhere strongly measurable on the product space. The periodogram of `X` is the
+expectation of the periodogram of the sample functions `t ↦ Y t ω`. -/
+theorem _root_.IntervalIntegrable.periodogram_eq_integral_periodogram {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} [SFinite P] [CompleteSpace E] {X : ℝ → Lp E 2 P}
+    {Y : ℝ → Ω → E} {T : ℝ} (hX : IntervalIntegrable X volume 0 T)
+    (hY : AEStronglyMeasurable (Function.uncurry Y)
+      ((volume.restrict (Set.uIoc 0 T)).prod P))
+    (heq : ∀ᵐ t ∂volume.restrict (Set.uIoc 0 T), X t =ᵐ[P] Y t) (ξ : ℝ) :
+    periodogram X T ξ = ∫ ω, periodogram (fun t ↦ Y t ω) T ξ ∂P := by
+  have he : Continuous fun t : ℝ ↦ cexp (-(2 * π * ξ * t * I)) := by fun_prop
+  have hi : Integrable (fun t : ℝ ↦ cexp (-(2 * π * ξ * t * I)) • X t)
+      (volume.restrict (Set.uIoc 0 T)) :=
+    intervalIntegrable_iff.1 (hX.continuousOn_smul he.continuousOn)
+  have hrep := hi.coeFn_integral_Lp (X := fun (t : ℝ) ω ↦ cexp (-(2 * π * ξ * t * I)) • Y t ω)
+    (he.aestronglyMeasurable.comp_fst.smul hY) <| by
+      filter_upwards [heq] with t ht
+      exact Lp.coeFn_smul_ae_eq_of_ae_eq (cexp (-(2 * π * ξ * t * I))) ht
+  simp only [periodogram_def, integral_div, intervalIntegral.norm_intervalIntegral_eq]
+  -- The two real scalar actions on `Lp E 2 P`, by restriction from `ℂ` and by the pointwise real
+  -- action, agree by instance unfolding.
+  exact congrArg (· / T) (Lp.norm_sq_eq_integral_of_ae_eq hrep)
 
 namespace IsInnerStationary
 

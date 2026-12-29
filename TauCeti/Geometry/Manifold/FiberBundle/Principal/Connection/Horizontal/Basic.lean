@@ -60,6 +60,11 @@ When `D` is invariant under the right action, `A_D` is equivariant, because `d(R
 
 ## Main results
 
+* `ContMDiff.mfderiv_mem_horizontalDistribution_of_mem_mpullback`:
+  a smooth `f` carries horizontal vectors of `f^* A'` to horizontal vectors of `A'`.
+* `ContMDiff.mfderiv_mem_horizontalDistribution_of_mpullback_eq_mapCoeff`:
+  a smooth map pulling the target form back to a continuous linear image of the source form
+  carries horizontal vectors to horizontal vectors.
 * `TauCeti.PrincipalBundle.IsConnectionForm.isEhresmannConnection`: the horizontal distribution
   of a connection form is an Ehresmann connection.
 * `TauCeti.PrincipalBundle.IsConnectionForm.eq_of_mem_horizontalDistribution_of_mfderiv_proj_eq`:
@@ -125,6 +130,52 @@ theorem mem_horizontalDistribution {A : SmoothForm (IB.prod IG) (ManifoldTotalSp
     v ∈ horizontalDistribution A x ↔ A.val x ![v] = 0 := by
   rw [horizontalDistribution, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
     SmoothForm.degreeOneEquiv_apply_apply_vec]
+
+section
+
+variable {B' : Type*} {EB' : Type*} [NormedAddCommGroup EB'] [NormedSpace ℝ EB']
+  {HB' : Type*} [TopologicalSpace HB'] {IB' : ModelWithCorners ℝ EB' HB'}
+  [TopologicalSpace B'] [ChartedSpace HB' B'] [IsManifold IB' ∞ B']
+
+/-- If `f^* A' = D ∘ A` for a continuous linear map `D`, then `f` carries the horizontal vectors
+of `A` to horizontal vectors of `A'`. The total spaces may lie over different bases. -/
+theorem _root_.ContMDiff.mfderiv_mem_horizontalDistribution_of_mpullback_eq_mapCoeff
+    {H : Type*} {EH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH]
+    {HH : Type*} [TopologicalSpace HH] {IH : ModelWithCorners ℝ EH HH}
+    [Group H] [TopologicalSpace H] [ChartedSpace HH H] [LieGroup IH ∞ H]
+    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+    {Q : B' → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
+    [FiberBundle H Q]
+    [ContMDiffFiberBundle ∞ H Q IB' IH]
+    {A' : SmoothForm (IB'.prod IH) (ManifoldTotalSpace H Q) EH 1}
+    {f : ManifoldTotalSpace G P → ManifoldTotalSpace H Q}
+    (hf : ContMDiff (IB.prod IG) (IB'.prod IH) ∞ f) {D : EG →L[ℝ] EH}
+    (hAA' : SmoothForm.mpullback f hf A' = SmoothForm.mapCoeff D A)
+    (x : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) x)
+    (hv : v ∈ horizontalDistribution A x) :
+    mfderiv (IB.prod IG) (IB'.prod IH) f x v ∈ horizontalDistribution A' (f x) := by
+  rw [mem_horizontalDistribution, ← SmoothForm.mpullback_apply_one _ hf, hAA',
+    SmoothForm.coe_mapCoeff D A]
+  refine (RoughForm.mapCoeff_apply (F := EG) (G := EH) _ _ _ _).trans ?_
+  rw [mem_horizontalDistribution.1 hv]
+  exact map_zero _
+
+/-- A smooth map `f` of total spaces carries the horizontal vectors of the pulled back form
+`f^* A'` to horizontal vectors of `A'`. -/
+theorem _root_.ContMDiff.mfderiv_mem_horizontalDistribution_of_mem_mpullback
+    {Q : B' → Type*} [TopologicalSpace (TotalSpace G Q)] [∀ b, TopologicalSpace (Q b)]
+    [FiberBundle G Q]
+    [ContMDiffFiberBundle ∞ G Q IB' IG]
+    {A' : SmoothForm (IB'.prod IG) (ManifoldTotalSpace G Q) EG 1}
+    {f : ManifoldTotalSpace G P → ManifoldTotalSpace G Q}
+    (hf : ContMDiff (IB.prod IG) (IB'.prod IG) ∞ f) (x : ManifoldTotalSpace G P)
+    (v : TangentSpace (IB.prod IG) x)
+    (hv : v ∈ horizontalDistribution (SmoothForm.mpullback f hf A') x) :
+    mfderiv (IB.prod IG) (IB'.prod IG) f x v ∈ horizontalDistribution A' (f x) :=
+  hf.mfderiv_mem_horizontalDistribution_of_mpullback_eq_mapCoeff (A' := A')
+    (D := ContinuousLinearMap.id ℝ EG) (by rw [SmoothForm.mapCoeff_id, LinearMap.id_apply]) x v hv
+
+end
 
 variable [∀ b, MulAction Gᵐᵒᵖ (P b)]
 

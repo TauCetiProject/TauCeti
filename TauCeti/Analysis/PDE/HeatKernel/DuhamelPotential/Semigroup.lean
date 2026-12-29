@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.HeatKernel.Generator
 public import TauCeti.Analysis.Semigroups.CauchyProblem.Inhomogeneous
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
+import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
 # Duhamel's formula for the heat equation on `Lᵖ`
@@ -102,15 +103,12 @@ theorem duhamel_heatSemigroup_ae_eq_heatDuhamelPotential (hp : p ≠ ∞) (ht : 
     (hG : IntegrableOn G (Ioc 0 t)) (hf : StronglyMeasurable (uncurry f))
     (hGf : ∀ᵐ s ∂volume.restrict (Ioc 0 t), G s =ᵐ[volume] f s) :
     (heatSemigroup hp).duhamel G t =ᵐ[volume] heatDuhamelPotential f t := by
-  have hIoo : ∀ᵐ s ∂volume.restrict (Ioc 0 t), s ∈ Ioo 0 t := by
-    rw [← restrict_Ioo_eq_restrict_Ioc]
-    exact ae_restrict_mem measurableSet_Ioo
   -- The representatives of `e^{(t-s)Δ} G(s)` are the heat convolutions `K_{t-s} ⋆ f(s, ·)`.
   have h := ((heatSemigroup hp).integrableOn_realOperator_sub_apply hG).coeFn_integral_Lp
     (X := fun s x => (heatKernel (t - s) ⋆ f s) x)
     (stronglyMeasurable_heatKernel_convolution (τ := (t - ·)) (by fun_prop)
       hf).aestronglyMeasurable <| by
-      filter_upwards [hGf, hIoo] with s hs hst
+      filter_upwards [hGf, ae_restrict_Ioc_mem_Ioo 0 t] with s hs hst
       rw [heatSemigroup_realOperator hp (sub_pos.2 hst.2)]
       exact (convolutionLp_ae_eq_convolution_coeFn hp (integrable_heatKernel (sub_pos.2 hst.2))
         (G s)).trans (.of_eq (convolution_congr _ .rfl hs))

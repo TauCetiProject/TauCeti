@@ -92,26 +92,10 @@ theorem exists_coeff_npowRec_eq_kroneckerPi_mulVec {X Y : CoordTensor ℚ J} {h 
     (n : ℕ) :
     ∃ B : ∀ p, Matrix (Fin ((npowRec n X).dim p)) (Fin ((npowRec n Y).dim p)) ℚ,
       (∀ p i j, (B p i j).IsDyadicOfHeight (n * h)) ∧
-        (npowRec n X).coeff = kroneckerPi B *ᵥ (npowRec n Y).coeff := by
-  induction n with
-  | zero =>
-    -- The zeroth powers are both the unit tensor `1`, restricted to each other by identities.
-    rw [npowRec.eq_1, npowRec.eq_1]
-    refine ⟨fun _ => 1, fun p i j => ?_, by rw [kroneckerPi_one, one_mulVec]⟩
-    dsimp only
-    rw [Nat.cast_zero, zero_mul, Matrix.one_apply]
-    split_ifs
-    exacts [Rat.isDyadicOfHeight_one le_rfl, Rat.isDyadicOfHeight_zero le_rfl]
-  | succ n ih =>
-    -- `X ^ (n + 1) = X ^ n * X` is restricted to `Y ^ (n + 1) = Y ^ n * Y` by the Kronecker
-    -- products of the matrices of the previous step with the `A p`.
-    obtain ⟨B, hB, hBXY⟩ := ih
-    rw [npowRec.eq_2, npowRec.eq_2]
-    refine ⟨fun p => reindex finProdFinEquiv finProdFinEquiv (B p ⊗ₖ A p), fun p i j => ?_,
-      coeff_mul_eq_kroneckerPi_mulVec hBXY hXY⟩
-    simp only [reindex_apply, submatrix_apply, kroneckerMap_apply]
-    rw [Nat.cast_succ, add_one_mul]
-    exact (hB _ _ _).mul (hA _ _ _)
+        (npowRec n X).coeff = kroneckerPi B *ᵥ (npowRec n Y).coeff :=
+  exists_coeff_npowRec_eq_kroneckerPi_mulVec_of_mul
+    (P := fun n x => x.IsDyadicOfHeight (n * h)) (Rat.isDyadicOfHeight_one (by simp))
+    (fun n b hb p i j => by rw [Nat.cast_succ, add_one_mul]; exact hb.mul (hA p i j)) hXY n
 
 /-- A restriction of `Y` by matrices with dyadic entries is below `Y` in the comparison. -/
 theorem dyadicLE_of_coeff_eq_kroneckerPi_mulVec {X Y : CoordTensor ℚ J}
