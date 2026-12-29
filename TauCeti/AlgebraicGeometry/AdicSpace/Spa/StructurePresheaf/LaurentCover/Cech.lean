@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.LaurentC
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.AddCommGrp
 
 import Mathlib.Algebra.Category.Grp.AB
+import TauCeti.CategoryTheory.Limits.Shapes.BinaryProducts
 import TauCeti.CategoryTheory.Sites.IsSheafFor
 
 /-!
@@ -278,10 +279,9 @@ theorem quasiIso_cechAugmentation_of_laurentSieve
         QuasiIso (cechAugmentation U isTerminalTop ((prod.functor.obj Y).op ⋙ F))) :
     QuasiIso (cechAugmentation U isTerminalTop F) := by
   classical
+  have hsk : Skeletal (Set.Iic W) := fun _ _ i ↦ i.elim Iso.to_eq
   have ht : prod.functor.obj (⊤ : Set.Iic W) = 𝟭 _ :=
-    CategoryTheory.Functor.ext
-      (fun X ↦ (CompleteLattice.prod_eq_inf _ X).trans (inf_eq_right.2 le_top))
-      (fun _ _ _ ↦ Subsingleton.elim _ _)
+    CategoryTheory.Functor.eq_of_iso hsk isTerminalTop.prodLeftUnitor
   -- Keep the same ambient category throughout the induction. Two successive restrictions
   -- along rational opens amount to restriction along their intersection.
   induction R using Finset.induction_on generalizing F with
@@ -300,21 +300,23 @@ theorem quasiIso_cechAugmentation_of_laurentSieve
         QuasiIso (cechAugmentation U isTerminalTop ((prod.functor.obj Y).op ⋙ F)) := by
       have e (Z : Set.Iic W) : prod.functor.obj Z ⋙ prod.functor.obj Y =
           prod.functor.obj (Y ⊓ Z) := by
-        refine CategoryTheory.Functor.ext (fun X ↦ ?_) (fun _ _ _ ↦ Subsingleton.elim _ _)
-        -- Expose the objects of the composite functor for the lattice product rewrite.
-        change (Y ⨯ (Z ⨯ X)) = ((Y ⊓ Z) ⨯ X)
-        simp only [CompleteLattice.prod_eq_inf, inf_assoc]
+        rw [← CompleteLattice.prod_eq_inf]
+        exact CategoryTheory.Functor.eq_of_iso hsk (prod.functorLeftComp Y Z).symm
       refine ih _ (fun t ht Z hZ ↦ ?_) (fun Z hZ hg ↦ ?_)
       · have d := hs t (Finset.mem_insert_of_mem ht) (Y ⊓ Z)
           (inf_mem_spaRationalOpens hYr hZ)
         rw [← e] at d
         exact d
       · have d := h (Y ⊓ Z) (inf_mem_spaRationalOpens hYr hZ)
-          ((laurentSieve_apply _).2 fun t ht ↦ by
-            rcases Finset.mem_insert.1 ht with rfl | ht
-            · exact ⟨b, inf_le_left.trans hYb⟩
-            obtain ⟨c, hc⟩ := (laurentSieve_apply _).1 hg t ht
-            exact ⟨c, inf_le_right.trans hc⟩)
+          (by
+            -- Expose the pullback along Y.val ⟶ W so the sieve rewrite applies.
+            change ((laurentSieve Aplus (insert a R) W).pullback
+              (homOfLE (Set.mem_Iic.1 Y.property)))
+              (homOfLE (inf_le_left (a := Y.val) (b := Z.val)))
+            rw [laurentSieve_pullback, laurentSieve_insert_of_le hYb,
+              ← laurentSieve_pullback R (homOfLE (Set.mem_Iic.1 Y.property))]
+            exact (laurentSieve Aplus R W).downward_closed hg
+              (homOfLE (inf_le_right (a := Y.val) (b := Z.val))))
         rw [← e] at d
         exact d
     have d := hs a (Finset.mem_insert_self ..) ⊤ hW
