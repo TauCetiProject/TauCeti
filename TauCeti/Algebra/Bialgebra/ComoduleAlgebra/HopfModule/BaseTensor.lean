@@ -26,6 +26,10 @@ The associator, the two unit isomorphisms and the symmetry of `A`-modules are mo
 comodules, and so is the tensor product of two `A`-linear morphisms of comodules. The unit is `A`
 with its own coaction.
 
+A second action on `M` that commutes with the action of `A` passes to `M ⊗[A] N`. For a comodule
+algebra `A'` over `A`, this gives the base change `A' ⊗[A] N` of a relative Hopf module, the
+pullback of an equivariant module along the equivariant map `Spec A' → Spec A`.
+
 ## Main definitions
 
 * `TauCeti.IsRelativeHopfModule.baseTensorCoact`: the diagonal coaction on `M ⊗[A] N`.
@@ -36,11 +40,16 @@ with its own coaction.
   `TauCeti.IsRelativeHopfModule.baseTensorLid`, `TauCeti.IsRelativeHopfModule.baseTensorRid`,
   `TauCeti.IsRelativeHopfModule.baseTensorComm`: the tensor product of morphisms and the structure
   isomorphisms, as morphisms of comodules.
+* `TauCeti.IsRelativeHopfModule.baseTensorCancelBaseChange`,
+  `TauCeti.IsRelativeHopfModule.baseTensorCancelFree`: transitivity of the base change, and the
+  base change of a free module `A ⊗[R] V`.
 
 ## Main results
 
 * `TauCeti.IsRelativeHopfModule.isRelativeHopfModule_baseTensor`: `M ⊗[A] N` is a relative Hopf
   module.
+* `TauCeti.IsRelativeHopfModule.isRelativeHopfModule_baseChange`: the base change `A' ⊗[A] N` is
+  a relative Hopf module over `A'`.
 
 ## References
 
@@ -72,12 +81,13 @@ variable (R H A M N) in
 private noncomputable abbrev combine : (M ⊗[R] H) ⊗[R] (N ⊗[R] H) →ₗ[R] (M ⊗[A] N) ⊗[R] H :=
   (mapOfCompatibleSMul A R R M N).rTensor H ∘ₗ tensorCombine
 
-/-- The action on the first factor is the action on the tensor product. -/
-private theorem combine_tensorSMul_left (x : A ⊗[R] H) (y : M ⊗[R] H) (z : N ⊗[R] H) :
-    combine R H A M N (tensorSMul R H A M x y ⊗ₜ z) =
-      tensorSMul R H A (M ⊗[A] N) x (combine R H A M N (y ⊗ₜ z)) := by
-  have h : combine R H A M N ∘ₗ (TensorProduct.lift (tensorSMul R H A M)).rTensor (N ⊗[R] H) =
-      TensorProduct.lift (tensorSMul R H A (M ⊗[A] N)) ∘ₗ (combine R H A M N).lTensor (A ⊗[R] H) ∘ₗ
+/-- An action on the first factor that commutes with `A` is an action on the tensor product. -/
+private theorem combine_tensorSMul_left {B : Type*} [Semiring B] [Algebra R B] [Module B M]
+    [IsScalarTower R B M] [SMulCommClass A B M] (x : B ⊗[R] H) (y : M ⊗[R] H) (z : N ⊗[R] H) :
+    combine R H A M N (tensorSMul R H B M x y ⊗ₜ z) =
+      tensorSMul R H B (M ⊗[A] N) x (combine R H A M N (y ⊗ₜ z)) := by
+  have h : combine R H A M N ∘ₗ (TensorProduct.lift (tensorSMul R H B M)).rTensor (N ⊗[R] H) =
+      TensorProduct.lift (tensorSMul R H B (M ⊗[A] N)) ∘ₗ (combine R H A M N).lTensor (B ⊗[R] H) ∘ₗ
         (TensorProduct.assoc R _ _ _).toLinearMap := by
     ext a h m h' n h''
     simp [TensorProduct.smul_tmul', mul_assoc]
@@ -141,6 +151,33 @@ private theorem combine_assoc (x : M ⊗[R] H) (y : N ⊗[R] H) (z : P ⊗[R] H)
     ext m h n h' p h''
     simp [mul_assoc]
   exact LinearMap.congr_fun h ((x ⊗ₜ y) ⊗ₜ z)
+
+/-- Over the base semiring `R`, `combine` is `tensorCombine`. -/
+private theorem combine_self :
+    combine R H R M N = (tensorCombine : _ →ₗ[R] (M ⊗[R] N) ⊗[R] H) := by
+  have h : mapOfCompatibleSMul R R R M N = LinearMap.id := TensorProduct.ext' fun _ _ ↦ by simp
+  rw [combine, h, LinearMap.rTensor_id, LinearMap.id_comp]
+
+/-- The cancellation `M ⊗[B] (B ⊗[S] N) → M ⊗[S] N` turns two applications of `combine` into an
+action on the first factor followed by one application of `combine`. -/
+private theorem combine_cancelBaseChange {S B : Type*} [CommSemiring S] [Algebra R S]
+    [CommSemiring B] [Algebra R B] [Algebra S B] [IsScalarTower R S B]
+    [Module B M] [IsScalarTower R B M] [Module S M] [IsScalarTower R S M] [IsScalarTower S B M]
+    [Module S N] [IsScalarTower R S N]
+    (x : B ⊗[R] H) (y : M ⊗[R] H) (z : N ⊗[R] H) :
+    ((TensorProduct.AlgebraTensorModule.cancelBaseChange S B B M N).toLinearMap
+        |>.restrictScalars R).rTensor H
+        (combine R H B M (B ⊗[S] N) (y ⊗ₜ combine R H S B N (x ⊗ₜ z))) =
+      combine R H S M N (tensorSMul R H B M x y ⊗ₜ z) := by
+  have h : ((TensorProduct.AlgebraTensorModule.cancelBaseChange S B B M N).toLinearMap
+        |>.restrictScalars R).rTensor H ∘ₗ combine R H B M (B ⊗[S] N) ∘ₗ
+        (combine R H S B N).lTensor (M ⊗[R] H) ∘ₗ
+        (TensorProduct.leftComm R _ _ _).toLinearMap =
+      combine R H S M N ∘ₗ (TensorProduct.lift (tensorSMul R H B M)).rTensor (N ⊗[R] H) ∘ₗ
+        (TensorProduct.assoc R _ _ _).symm.toLinearMap := by
+    ext b h m h₁ n h₂
+    simp [mul_assoc, mul_left_comm]
+  exact LinearMap.congr_fun h (x ⊗ₜ (y ⊗ₜ z))
 
 end Combine
 
@@ -233,17 +270,29 @@ private theorem map_coact_of_tmul {Q : Type*} [AddCommMonoid Q] [Module R Q] [Co
   | add z w hz hw => simp only [map_add, hz, hw]
   | tmul m n => rw [baseTensorCoact_tmul_eq_combine, h]
 
-/-- **The tensor product over `A` of two relative Hopf modules is a relative Hopf module.** -/
-theorem isRelativeHopfModule_baseTensor :
+variable (R H A M N) in
+/-- **A second action on the first factor.** If `M` is also a relative Hopf module over a comodule
+algebra `B` whose action commutes with that of `A`, then `M ⊗[A] N` is a relative Hopf module
+over `B`. -/
+theorem isRelativeHopfModule_baseTensor_left (B : Type*) [Semiring B] [Algebra R B]
+    [ComoduleAlgebra R H B] [Module B M] [IsScalarTower R B M] [SMulCommClass A B M]
+    [IsRelativeHopfModule R H B M] :
     letI := baseTensor R H A M N
-    IsRelativeHopfModule R H A (M ⊗[A] N) where
-  coact_smul a z := by
+    IsRelativeHopfModule R H B (M ⊗[A] N) where
+  coact_smul b z := by
     induction z with
     | add z w hz hw => simp only [smul_add, map_add, TensorProduct.tmul_add, hz, hw]
     | tmul m n =>
       rw [TensorProduct.smul_tmul', Comodule.tensorCoact_tmul, baseTensor_coact,
         baseTensorCoact_tmul_eq_combine, baseTensorCoact_tmul_eq_combine, coact_smul_eq_tensorSMul,
         combine_tensorSMul_left, rTensor_lsmul_tensorCombine_tmul]
+
+variable (R H A M N) in
+/-- **The tensor product over `A` of two relative Hopf modules is a relative Hopf module.** -/
+theorem isRelativeHopfModule_baseTensor :
+    letI := baseTensor R H A M N
+    IsRelativeHopfModule R H A (M ⊗[A] N) :=
+  isRelativeHopfModule_baseTensor_left R H A M N A
 
 section Map
 
@@ -363,5 +412,106 @@ theorem baseTensorAssoc_apply (z : (M ⊗[A] N) ⊗[A] P) :
   (rfl)
 
 end Assoc
+
+section BaseChange
+
+variable (A' : Type*) [Semiring A'] [Algebra R A'] [ComoduleAlgebra R H A'] [Algebra A A']
+  [IsScalarTower R A A'] [IsRelativeHopfModule R H A A']
+
+/-- **Base change of a relative Hopf module.** Let `A'` be a comodule algebra over
+`A` whose coaction is compatible with the action of `A`. Then `A' ⊗[A] N`, with the diagonal
+coaction, is a relative Hopf module over `A'`. -/
+theorem isRelativeHopfModule_baseChange :
+    letI := baseTensor R H A A' N
+    IsRelativeHopfModule R H A' (A' ⊗[A] N) :=
+  isRelativeHopfModule_baseTensor_left R H A A' N A'
+
+end BaseChange
+
+section Cancel
+
+variable (A' : Type*) [CommSemiring A'] [Algebra R A'] [ComoduleAlgebra R H A'] [Algebra A A']
+  [IsScalarTower R A A'] [IsRelativeHopfModule R H A A'] [Module A' M] [IsScalarTower R A' M]
+  [IsScalarTower A A' M] [IsRelativeHopfModule R H A' M]
+
+attribute [local instance] isRelativeHopfModule_baseChange
+
+omit [IsRelativeHopfModule R H A M] in
+variable (R H A M N) in
+/-- **Base change is transitive.** The cancellation `M ⊗[A'] (A' ⊗[A] N) → M ⊗[A] N`,
+`m ⊗ (a ⊗ n) ↦ a • m ⊗ n`, is a morphism of comodules. -/
+noncomputable def baseTensorCancelBaseChange :
+    haveI := isRelativeHopfModule_restrictScalars R H A M A'
+    Comodule.Hom R H (M ⊗[A'] (A' ⊗[A] N)) (M ⊗[A] N) :=
+  haveI := isRelativeHopfModule_restrictScalars R H A M A'
+  { toLinearMap :=
+      (TensorProduct.AlgebraTensorModule.cancelBaseChange A A' A' M N).toLinearMap.restrictScalars R
+    map_coact := map_coact_of_tmul _ fun m w ↦ by
+      induction w with
+      | add z w hz hw => simp only [TensorProduct.tmul_add, map_add, hz, hw]
+      | tmul a n =>
+        rw [LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
+          TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul, baseTensor_coact,
+          baseTensor_coact, baseTensorCoact_tmul_eq_combine, baseTensorCoact_tmul_eq_combine,
+          coact_smul_eq_tensorSMul, combine_cancelBaseChange] }
+
+omit [IsRelativeHopfModule R H A M] in
+@[simp]
+theorem baseTensorCancelBaseChange_toLinearMap :
+    (baseTensorCancelBaseChange R H A M N A').toLinearMap =
+      (TensorProduct.AlgebraTensorModule.cancelBaseChange A A' A' M N).toLinearMap.restrictScalars
+        R :=
+  (rfl)
+
+omit [IsRelativeHopfModule R H A M] in
+@[simp]
+theorem baseTensorCancelBaseChange_apply (z : M ⊗[A'] (A' ⊗[A] N)) :
+    baseTensorCancelBaseChange R H A M N A' z =
+      TensorProduct.AlgebraTensorModule.cancelBaseChange A A' A' M N z :=
+  (rfl)
+
+end Cancel
+
+section Free
+
+variable (V : Type*) [AddCommMonoid V] [Module R V] [Comodule R H V]
+
+-- The diagonal coaction on a tensor product is not a global instance; see `Comodule.tensor`.
+attribute [local instance] Comodule.tensor IsRelativeHopfModule.tensor
+
+variable (R H A M) in
+/-- **Base change of a free relative Hopf module.** For a comodule `V`, the cancellation
+`M ⊗[A] (A ⊗[R] V) → M ⊗[R] V`, `m ⊗ (a ⊗ v) ↦ a • m ⊗ v`, is a morphism of comodules. -/
+noncomputable def baseTensorCancelFree :
+    Comodule.Hom R H (M ⊗[A] (A ⊗[R] V)) (M ⊗[R] V) where
+  toLinearMap :=
+    (TensorProduct.AlgebraTensorModule.cancelBaseChange R A A M V).toLinearMap.restrictScalars R
+  map_coact := map_coact_of_tmul _ fun m w ↦ by
+    induction w with
+    | add z w hz hw => simp only [TensorProduct.tmul_add, map_add, hz, hw]
+    | tmul a v =>
+      have h (x : A ⊗[R] H) (y : M ⊗[R] H) (z : V ⊗[R] H) :
+          ((TensorProduct.AlgebraTensorModule.cancelBaseChange R A A M V).toLinearMap
+              |>.restrictScalars R).rTensor H
+              (combine R H A M (A ⊗[R] V) (y ⊗ₜ tensorCombine (x ⊗ₜ z))) =
+            tensorCombine (tensorSMul R H A M x y ⊗ₜ z) := by
+        simpa only [combine_self] using combine_cancelBaseChange (S := R) (N := V) x y z
+      rw [LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
+        TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul]
+      simp only [Comodule.tensor_coact, Comodule.tensorCoact_tmul]
+      rw [coact_smul_eq_tensorSMul, h]
+
+@[simp]
+theorem baseTensorCancelFree_toLinearMap : (baseTensorCancelFree R H A M V).toLinearMap =
+    (TensorProduct.AlgebraTensorModule.cancelBaseChange R A A M V).toLinearMap.restrictScalars R :=
+  (rfl)
+
+@[simp]
+theorem baseTensorCancelFree_apply (z : M ⊗[A] (A ⊗[R] V)) :
+    baseTensorCancelFree R H A M V z =
+      TensorProduct.AlgebraTensorModule.cancelBaseChange R A A M V z :=
+  (rfl)
+
+end Free
 
 end TauCeti.IsRelativeHopfModule

@@ -9,7 +9,7 @@ public import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
 public import Mathlib.Topology.Sets.Compacts
 
 /-!
-# Local compactness of model spaces from compact coordinate pieces
+# Local compactness of manifolds and their model spaces, and compact coordinate pieces
 
 If an extended chart target `(extChartAt I x).target` contains a compact subset `S` with nonempty
 relative interior, then because `(extChartAt I x).target` lies in the closure of its interior in
@@ -21,6 +21,9 @@ whenever a nonempty manifold is covered by the relative interiors of compact sub
 extended chart targets, the model space is locally compact
 (`ModelWithCorners.locallyCompactSpace_of_extChartAt_interior_cover`).
 
+Conversely, a locally compact Lindelöf manifold is covered by countably many compact subsets of
+chart sources (`ModelWithCorners.exists_countable_cover_isCompact_subset_extChartAt_source`).
+
 No smoothness, Hausdorffness, or boundarylessness assumption is needed.
 
 ## Main results
@@ -31,6 +34,9 @@ No smoothness, Hausdorffness, or boundarylessness assumption is needed.
 * `ModelWithCorners.locallyCompactSpace_of_extChartAt_interior_cover`: a covering family of compact
   pieces with covering relative interiors in inherited extended chart targets on a nonempty manifold
   forces local compactness of the model space.
+* `ModelWithCorners.exists_countable_cover_isCompact_subset_extChartAt_source`: a locally
+  compact Lindelöf manifold is covered by countably many compact sets, each inside the source of a
+  preferred chart.
 -/
 
 public section
@@ -74,5 +80,18 @@ theorem locallyCompactSpace_of_extChartAt_interior_cover
   obtain ⟨y⟩ := ‹Nonempty M›
   obtain ⟨i, _, _, hz⟩ := hK y
   exact I.locallyCompactSpace_of_nonempty_interior_extChartAt_target (K i).isCompact ⟨_, hz⟩
+
+/-- Countably many compact sets, each contained in the source of a preferred chart, cover a locally
+compact Lindelöf manifold, for instance a second countable finite-dimensional one: there are compact
+sets `L c` in the sources of the charts at `c`, and countably many of them cover the manifold. -/
+theorem exists_countable_cover_isCompact_subset_extChartAt_source
+    [LocallyCompactSpace M] [LindelofSpace M] :
+    ∃ (L : M → Set M) (s : Set M), s.Countable ∧ (∀ c, IsCompact (L c)) ∧
+      (∀ c, L c ⊆ (extChartAt I c).source) ∧ ∀ y, ∃ c ∈ s, y ∈ L c := by
+  choose L hLn hLs hLc using fun c : M ↦
+    local_compact_nhds (extChartAt_source_mem_nhds (I := I) c)
+  obtain ⟨s, hs, hsU⟩ := countable_cover_nhds hLn
+  exact ⟨L, s, hs, hLc, hLs, fun y ↦ by
+    simpa only [mem_iUnion, exists_prop] using hsU.ge (mem_univ y)⟩
 
 end ModelWithCorners

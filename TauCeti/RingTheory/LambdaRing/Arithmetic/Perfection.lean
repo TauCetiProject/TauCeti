@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Colimit.Ring.PNatColimit
-public import TauCeti.RingTheory.LambdaRing.Arithmetic.Basic
+public import TauCeti.RingTheory.LambdaRing.Arithmetic.FrobeniusLift
 
 import TauCeti.Data.PNat.PrimesLift
 
@@ -32,7 +32,8 @@ initial among `Λ`-maps to perfect `Λ`-rings: restriction along it is a bijecti
 `A` and in `B`. Finally `A → A^perf` is bijective exactly when `A` is perfect.
 
 Arithmetic perfection is not characteristic `p` perfection: on `ℤ` every Adams operation is the
-identity, so `ℤ` is perfect and is its own arithmetic perfection.
+identity, so `ℤ` is perfect (`TauCeti.ArithmeticLambdaStructure.isPerfect_int`) and is its own
+arithmetic perfection.
 
 ## Main definitions
 
@@ -110,6 +111,11 @@ theorem isPerfect_iff_prime :
       funext fun a ↦ (Λ.adams_adams m n a).symm
     exact hmn ▸ hm.comp hn
 
+/-- The `Λ`-ring `ℤ` is perfect. -/
+@[simp]
+theorem isPerfect_int : int.IsPerfect :=
+  isPerfect_iff.2 fun n ↦ by simpa using Function.bijective_id
+
 namespace IsPerfect
 
 variable (h : Λ.IsPerfect)
@@ -130,6 +136,13 @@ theorem adams_adamsEquiv_symm (n : ℕ+) (a : A) : Λ.adams n ((h.adamsEquiv n).
 theorem adamsEquiv_symm_adams (n : ℕ+) (a : A) : (h.adamsEquiv n).symm (Λ.adams n a) = a :=
   (h.adamsEquiv n).symm_apply_apply a
 
+/-- The inverse Adams operations fix the image of a ring that is epi over `ℤ`, for instance a
+localization of `ℤ`. -/
+@[simp]
+theorem adamsEquiv_symm_algebraMap {R : Type*} [CommRing R] [Algebra R A] [Algebra.IsEpi ℤ R]
+    (n : ℕ+) (r : R) : (h.adamsEquiv n).symm (algebraMap R A r) = algebraMap R A r := by
+  rw [RingEquiv.symm_apply_eq, adamsEquiv_apply, adams_algebraMap]
+
 /-- `ψ_{m * k}⁻¹ ∘ ψ_k = ψ_m⁻¹`. -/
 @[simp]
 theorem adamsEquiv_symm_mul_adams (m k : ℕ+) (a : A) :
@@ -137,20 +150,19 @@ theorem adamsEquiv_symm_mul_adams (m k : ℕ+) (a : A) :
   rw [RingEquiv.symm_apply_eq, adamsEquiv_apply, mul_comm, ← Λ.adams_adams,
     adams_adamsEquiv_symm]
 
+/-- `ψ_k ∘ ψ_{m * k}⁻¹ = ψ_m⁻¹`. -/
+@[simp]
+theorem adams_adamsEquiv_symm_mul (m k : ℕ+) (a : A) :
+    Λ.adams k ((h.adamsEquiv (m * k)).symm a) = (h.adamsEquiv m).symm a := by
+  rw [RingEquiv.eq_symm_apply, adamsEquiv_apply, Λ.adams_adams, adams_adamsEquiv_symm]
+
 /-- The inverse `ψ_n⁻¹` of an Adams operation of a perfect `Λ`-structure is a `Λ`-map. -/
-def adamsInvHom (n : ℕ+) : ArithmeticLambdaHom Λ Λ where
-  __ := ((h.adamsEquiv n).symm : A →+* A)
-  map_coaction' a := by
-    -- write `a = ψ_n c` and use that `ψ_n` is a `Λ`-map
-    obtain ⟨c, rfl⟩ := (h n).2 a
-    have hc : ((h.adamsEquiv n).symm : A →+* A).comp (Λ.adams n) = RingHom.id A :=
-      RingHom.ext (h.adamsEquiv_symm_adams n)
-    rw [map_coaction_adams, hc, BigWittVector.map_id]
-    simp
+def adamsInvHom (n : ℕ+) : ArithmeticLambdaHom Λ Λ :=
+  (Λ.adamsHom n).inverse (h.adamsEquiv n) fun a ↦ by simp
 
 @[simp]
 theorem coe_adamsInvHom (n : ℕ+) : ⇑(h.adamsInvHom n) = (h.adamsEquiv n).symm :=
-  (rfl)
+  ArithmeticLambdaHom.coe_inverse _ _ _
 
 end IsPerfect
 

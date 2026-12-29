@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import TauCeti.AlgebraicGeometry.GroupAction.Transporter
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Closure
 import Mathlib.Algebra.Pointwise.Stabilizer
-import TauCeti.AlgebraicGeometry.GroupScheme.Translation.Basic
+import TauCeti.AlgebraicGeometry.GroupScheme.Translation
 import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.RationalPoint.Over
@@ -138,7 +138,7 @@ theorem mem_translationStabilizer_iff_mapsTo [TopologicalSpace.NoetherianSpace G
   · rw [mem_translationStabilizer_iff] at hx
     rw [← hx] at hz
     exact hz
-  · have hx := isHomeomorph_mulLeft_left x
+  · have hx := AlgebraicGeometry.isHomeomorph_mulLeft_left x
     rw [mem_translationStabilizer_iff]
     exact IsClosedMap.preimage_eq_of_mapsTo_of_noetherianSpace (X := G.left) hx.isClosedMap
       hx.injective hZ h

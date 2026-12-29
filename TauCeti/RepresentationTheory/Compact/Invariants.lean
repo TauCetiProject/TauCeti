@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Compact.Integrated
+import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # Haar averaging projects onto the invariants, and the character integral counts them
@@ -54,6 +55,8 @@ intertwiners `V → W` (which for complex scalars and irreducible `V` is the mul
   character is the dimension of the invariants.**
 * `ContRepresentation.integral_character_eq_zero_iff`: that integral vanishes exactly when
   there is no nonzero invariant vector.
+* `MonoidHom.exists_nat_integral_trace`: for a continuous matrix representation `ρ`, the Haar
+  integral of `g ↦ tr (ρ g)` is a natural number.
 
 ## Implementation notes
 
@@ -283,3 +286,28 @@ theorem integral_character_eq_zero_iff :
 end Trace
 
 end ContRepresentation
+
+namespace MonoidHom
+
+open TauCeti
+
+variable {𝕜 G ι : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [CompactSpace G] [MeasurableSpace G] [BorelSpace G] [Fintype ι] [DecidableEq ι]
+
+/-- **The Haar integral of the trace of a continuous matrix representation is a natural number.**
+For a continuous homomorphism `ρ : G →* Matrix ι ι 𝕜` from a compact group, the Haar integral
+`∫ g, tr (ρ g) ∂(haarProb G)` is a natural number. For the identification of the integral of a
+character with the dimension of the invariants, see
+`ContRepresentation.integral_character_eq_finrank_invariants`. -/
+theorem exists_nat_integral_trace (ρ : G →* Matrix ι ι 𝕜) (hρ : Continuous ρ) :
+    ∃ n : ℕ, ∫ g, (ρ g).trace ∂haarProb G = n := by
+  let π : ContRepresentation 𝕜 G (EuclideanSpace 𝕜 ι) :=
+    .ofMonoidHom ((Matrix.toEuclideanCLM (n := ι) (𝕜 := 𝕜)).toAlgEquiv.toMonoidHom.comp ρ)
+  -- `π g` is by construction the operator of the matrix `ρ g`.
+  have hπ_apply (g : G) : π g = Matrix.toEuclideanCLM (n := ι) (𝕜 := 𝕜) (ρ g) := (rfl)
+  have hπ : Continuous π := Matrix.continuous_toEuclideanCLM.comp hρ
+  refine ⟨Module.finrank 𝕜 π.invariants, .trans (integral_congr_ae (.of_forall fun g ↦ ?_))
+    (π.integral_character_eq_finrank_invariants hπ)⟩
+  rw [ContRepresentation.character_apply, hπ_apply, Matrix.trace_toEuclideanCLM]
+
+end MonoidHom

@@ -44,6 +44,8 @@ the total complex of this bicomplex for the shape `c₁₂.symm`. Its signs are 
 * `HomologicalComplex₂.totalProduct`: the product total complex, with the projections
   `HomologicalComplex₂.πTotalProduct`, the constructor `HomologicalComplex₂.totalProductLift`
   and the extensionality lemma `HomologicalComplex₂.totalProduct.hom_ext`.
+* `HomologicalComplex₂.totalProductIsoUnop`: its comparison with the opposite of the total complex
+  of the bicomplex in `Cᵒᵖ`.
 * `HomologicalComplex₂.totalProduct_d_πTotalProduct`: the components of its differential.
 * `HomologicalComplex₂.totalProductFunctor`: the product total complex as an additive functor.
 * `HomologicalComplex₂.totalProductFlipIso`: the isomorphism between the product total complexes
@@ -132,6 +134,31 @@ degrees do not match. -/
 noncomputable def πTotalProductOrZero (i₁ : I₁) (i₂ : I₂) (i₁₂ : I₁₂) :
     (K.totalProduct c₁₂).X i₁₂ ⟶ (K.X i₁).X i₂ :=
   (((opFunctor C c₁ c₂).obj (op K)).ιTotalOrZero c₁₂.symm i₁ i₂ i₁₂).unop
+
+/-- The product total complex of `K` is canonically isomorphic to the opposite of the total complex
+of the bicomplex in `Cᵒᵖ` with the opposite differentials. -/
+noncomputable def totalProductIsoUnop :
+    K.totalProduct c₁₂ ≅ (((opFunctor C c₁ c₂).obj (op K)).total c₁₂.symm).unop :=
+  Iso.refl _
+
+/-- Under `totalProductIsoUnop`, the opposites of the inclusions of the summands are the projections
+onto the factors. -/
+@[reassoc (attr := simp)]
+lemma totalProductIsoUnop_hom_f_ιTotal_unop (i₁ : I₁) (i₂ : I₂) (i₁₂ : I₁₂)
+    (h : ComplexShape.π c₁.symm c₂.symm c₁₂.symm (i₁, i₂) = i₁₂) :
+    (K.totalProductIsoUnop c₁₂).hom.f i₁₂ ≫
+        (((opFunctor C c₁ c₂).obj (op K)).ιTotal c₁₂.symm i₁ i₂ i₁₂ h).unop =
+      K.πTotalProduct c₁₂ i₁ i₂ i₁₂ h :=
+  Category.id_comp _
+
+/-- Under `totalProductIsoUnop`, the projections onto the factors are the opposites of the
+inclusions of the summands. -/
+@[reassoc (attr := simp)]
+lemma totalProductIsoUnop_inv_f_πTotalProduct (i₁ : I₁) (i₂ : I₂) (i₁₂ : I₁₂)
+    (h : ComplexShape.π c₁.symm c₂.symm c₁₂.symm (i₁, i₂) = i₁₂) :
+    (K.totalProductIsoUnop c₁₂).inv.f i₁₂ ≫ K.πTotalProduct c₁₂ i₁ i₂ i₁₂ h =
+      (((opFunctor C c₁ c₂).obj (op K)).ιTotal c₁₂.symm i₁ i₂ i₁₂ h).unop :=
+  Category.id_comp _
 
 lemma πTotalProductOrZero_eq (i₁ : I₁) (i₂ : I₂) (i₁₂ : I₁₂)
     (h : ComplexShape.π c₁.symm c₂.symm c₁₂.symm (i₁, i₂) = i₁₂) :
@@ -468,13 +495,13 @@ lemma ιTotal_totalToTotalProduct_f_πTotalProduct (n p q p' q' : I)
       if h : p = p' ∧ q = q' then (K.XXIsoOfEq _ _ _ h.1 h.2).hom else 0 :=
   K.ιTotal_totalToTotalProductX_πTotalProduct n p q p' q' h h'
 
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp), elementwise]
 lemma ιTotal_totalToTotalProduct_f_πTotalProduct_self (n p q : I)
     (h : ComplexShape.π c c c (p, q) = n) (h' : ComplexShape.π c.symm c.symm c.symm (p, q) = n) :
     K.ιTotal c p q n h ≫ (K.totalToTotalProduct).f n ≫ K.πTotalProduct c p q n h' = 𝟙 _ :=
   K.ιTotal_totalToTotalProductX_πTotalProduct_self n p q h h'
 
-@[reassoc]
+@[reassoc, elementwise]
 lemma ιTotal_totalToTotalProduct_f_πTotalProduct_of_ne (n p q p' q' : I)
     (h : ComplexShape.π c c c (p, q) = n) (h' : ComplexShape.π c.symm c.symm c.symm (p', q') = n)
     (hne : (p, q) ≠ (p', q')) :

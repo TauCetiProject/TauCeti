@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.Basic
-import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Analysis.Sobolev.BesselPotential.Local
 import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Reconstruction and density in the Bessel-potential spaces of a square chart partition

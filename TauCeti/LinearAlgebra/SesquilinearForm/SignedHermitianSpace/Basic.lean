@@ -58,11 +58,15 @@ unitary group `{g | g* g = 1}` and its Lie algebra `{X | X* = -X}`.
 * `TauCeti.signedHermitianHomAdjoint_signedHermitianHomAdjoint`,
   `TauCeti.signedHermitianAdjoint_involutive`: `X^τ^τ = X`;
 * `TauCeti.signedHermitianAdjoint_id`: the adjoint of the identity is the identity;
+* `TauCeti.signedHermitianAdjoint_mem_centralizer`: the adjoint preserves the centralizer of a set
+  of endomorphisms that is closed under adjoints;
 * `TauCeti.signedHermitianHomAdjoint_apply_signedHermitianHomAdjoint_symm_apply` and
   `TauCeti.signedHermitianHomAdjoint_symm_apply_signedHermitianHomAdjoint_apply`: the adjoint of
   the inverse of a linear equivalence is the inverse of its adjoint;
 * `TauCeti.signedHermitianAdjoint_symm_of_signedHermitianAdjoint_eq`: the inverse of a
   self-adjoint automorphism is self-adjoint;
+* `TauCeti.exists_signedHermitianAdjoint_eq_and_neg_symm_eq`: an invertible self-adjoint
+  endomorphism is `-b⁻¹` for a self-adjoint automorphism `b`;
 * `TauCeti.SignedHermitianSpace.map_map_eq_of_nontrivial`: on a nonzero signed hermitian space
   over a domain, `σ σ = id`.
 
@@ -436,6 +440,16 @@ theorem signedHermitianAdjoint_signedHermitianAdjoint (a : Module.End K V) :
 theorem signedHermitianAdjoint_involutive : Function.Involutive (signedHermitianAdjoint H) :=
   signedHermitianAdjoint_signedHermitianAdjoint H
 
+/-- **The adjoint preserves centralizers of adjoint-closed sets.** If `S` contains the adjoint of
+each of its elements, the adjoint of an endomorphism commuting with `S` commutes with `S`. -/
+theorem signedHermitianAdjoint_mem_centralizer {S : Set (Module.End K V)}
+    (hS : ∀ a ∈ S, signedHermitianAdjoint H a ∈ S) {f : Module.End K V}
+    (hf : f ∈ S.centralizer) : signedHermitianAdjoint H f ∈ S.centralizer := fun a ha ↦
+  (signedHermitianAdjoint_involutive H).injective <| by
+    rw [signedHermitianAdjoint_mul, signedHermitianAdjoint_mul,
+      signedHermitianAdjoint_signedHermitianAdjoint]
+    exact (hf _ (hS a ha)).symm
+
 /-- The inverse of a self-adjoint automorphism is self-adjoint: `a* = a` gives `(a⁻¹)* = a⁻¹`. -/
 theorem signedHermitianAdjoint_symm_of_signedHermitianAdjoint_eq {a : V ≃ₗ[K] V}
     (ha : signedHermitianAdjoint H a = a) :
@@ -444,6 +458,19 @@ theorem signedHermitianAdjoint_symm_of_signedHermitianAdjoint_eq {a : V ≃ₗ[K
   have h := signedHermitianHomAdjoint_symm_apply_signedHermitianHomAdjoint_apply H H a (a.symm v)
   rw [signedHermitianHomAdjoint_self, signedHermitianHomAdjoint_self, ha] at h
   simpa using h
+
+/-- An invertible self-adjoint endomorphism `y` is `-b⁻¹` for a self-adjoint automorphism `b`,
+namely `b = -y⁻¹`. -/
+theorem exists_signedHermitianAdjoint_eq_and_neg_symm_eq {y : Module.End K V}
+    (hy : signedHermitianAdjoint H y = y) (hu : IsUnit y) :
+    ∃ b : V ≃ₗ[K] V, signedHermitianAdjoint H b = b ∧ -(b.symm : Module.End K V) = y := by
+  set c := LinearEquiv.ofBijective y ((Module.End.isUnit_iff _).1 hu)
+  have hcy : (c : Module.End K V) = y := LinearMap.ext fun v ↦ by simp [c]
+  have hc : signedHermitianAdjoint H c = c := by rw [hcy, hy]
+  have hb : ((c.symm.trans (LinearEquiv.neg K) : V ≃ₗ[K] V) : Module.End K V) =
+      -(c.symm : Module.End K V) := LinearMap.ext fun v ↦ by simp
+  refine ⟨c.symm.trans (LinearEquiv.neg K), ?_, LinearMap.ext fun v ↦ by simp [c]⟩
+  rw [hb, map_neg, signedHermitianAdjoint_symm_of_signedHermitianAdjoint_eq H hc]
 
 end Adjoint
 

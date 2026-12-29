@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 
 /-!
@@ -13,7 +14,9 @@ public import TauCeti.AlgebraicGeometry.Modules.Sections
 A family `s : ι → Γ(M, ⊤)` of global sections of a scheme module `M` determines the morphism
 `Scheme.Modules.sectionEvaluation M s` from the free module with one generator for each index,
 sending the `i`-th generator to `s i`. Every morphism out of a free module is the evaluation of
-the global sections given by its generators.
+the global sections given by its generators. A morphism out of the pullback of a free module is
+determined by its values on the pulled-back generators
+(`Scheme.Modules.pullback_free_hom_ext`).
 -/
 
 public noncomputable section
@@ -64,6 +67,12 @@ lemma sectionEvaluation_unitHomEquivTop
   exact (M.unitHomEquiv.symm_apply_eq.mp
     (SheafOfModules.unitHomEquiv_symm_freeHomEquiv_apply φ i)).symm
 
+/-- A family of global sections is determined by its evaluation. -/
+lemma sectionEvaluation_injective :
+    Function.Injective (M.sectionEvaluation : (ι → Γ(M, ⊤)) → _) := fun s t h ↦ funext fun i ↦ by
+  rw [← M.unitHomEquivTop.symm.injective.eq_iff, ← ιFree_sectionEvaluation,
+    ← ιFree_sectionEvaluation, h]
+
 /-- Composing the evaluation of a family of sections with a morphism evaluates the image
 sections. -/
 @[reassoc]
@@ -77,5 +86,38 @@ lemma sectionEvaluation_comp {N : X.Modules} (s : ι → Γ(M, ⊤)) (p : M ⟶ 
         (congrArg N.unitHomEquivTop (Category.assoc _ _ _).symm).trans
           (unitHomEquivTop_comp M _ p)
     _ = p.app ⊤ (s i) := by rw [ιFree_sectionEvaluation, Equiv.apply_symm_apply]
+
+/-- The global section attached to the `i`-th generator of a free module is the basis section
+`SheafOfModules.freeSection i`. -/
+lemma unitHomEquivTop_ιFree (i : ι) :
+    unitHomEquivTop (SheafOfModules.free (R := X.ringCatSheaf) ι) (SheafOfModules.ιFree i) =
+      (SheafOfModules.freeSection i).eval (.op ⊤) := by
+  -- `rw` does not see through the coercion of the free module to `X.Modules`. By definition,
+  -- `freeSection i` is the family of sections of `ιFree i ≫ 𝟙 _`.
+  exact (unitHomEquivTop_eq_sectionsEquivTop _ _).trans ((sectionsEquivTop_apply _ _).trans
+    (congrArg (fun f ↦ (SheafOfModules.unitHomEquiv _ f).eval (.op ⊤))
+      (Category.comp_id (SheafOfModules.ιFree i)).symm))
+
+/-- A morphism out of the pullback `g^* 𝒪_X^ι` of a free module is determined by its values on the
+pullbacks of the basis sections. -/
+theorem pullback_free_hom_ext {Y : Scheme.{u}} {g : Y ⟶ X} {N : Y.Modules}
+    {φ ψ : (pullback g).obj (SheafOfModules.free (R := X.ringCatSheaf) ι) ⟶ N}
+    (h : ∀ i, φ.app ⊤ (g.pullbackSections _ ⊤ ((SheafOfModules.freeSection i).eval (.op ⊤))) =
+      ψ.app ⊤ (g.pullbackSections _ ⊤ ((SheafOfModules.freeSection i).eval (.op ⊤)))) :
+    φ = ψ := by
+  apply ((pullbackPushforwardAdjunction g).homEquiv _ _).injective
+  rw [← sectionEvaluation_unitHomEquivTop _ ((pullbackPushforwardAdjunction g).homEquiv _ _ φ),
+    ← sectionEvaluation_unitHomEquivTop _ ((pullbackPushforwardAdjunction g).homEquiv _ _ ψ)]
+  congr 1
+  funext i
+  have key (χ : (pullback g).obj (SheafOfModules.free (R := X.ringCatSheaf) ι) ⟶ N) :
+      ((pushforward g).obj N).unitHomEquivTop
+          (SheafOfModules.ιFree i ≫ (pullbackPushforwardAdjunction g).homEquiv _ _ χ) =
+        χ.app ⊤ (g.pullbackSections _ ⊤ ((SheafOfModules.freeSection i).eval (.op ⊤))) :=
+    (unitHomEquivTop_comp _ _ _).trans
+      ((congrArg (((pullbackPushforwardAdjunction g).homEquiv _ _ χ).app ⊤)
+        (unitHomEquivTop_ιFree i)).trans
+          (pullbackPushforwardAdjunction_homEquiv_app_apply g χ ⊤ _))
+  exact (key φ).trans ((h i).trans (key ψ).symm)
 
 end AlgebraicGeometry.Scheme.Modules

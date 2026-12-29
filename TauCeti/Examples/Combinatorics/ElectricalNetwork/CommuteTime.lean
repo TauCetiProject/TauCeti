@@ -8,6 +8,7 @@ module
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
+public import TauCeti.Combinatorics.ElectricalNetwork.Lazy
 public import TauCeti.Combinatorics.ElectricalNetwork.Path
 
 /-!
@@ -16,8 +17,10 @@ public import TauCeti.Combinatorics.ElectricalNetwork.Path
 Three networks on the vertices `0, 1, 2`, each with the unit edges `01` and `12`, illustrate the
 commute time identity `E_a τ_b + E_b τ_a = c_G R(a ↔ b)`
 (`TauCeti.ElectricalNetwork.meanHittingTime_add_meanHittingTime`). For the unit path we specialize
-the formulas for paths of arbitrary length. For the triangle and lazy path we use potentials
-harmonic away from the two ends and `TauCeti.ElectricalNetwork.effResistance_eq_div`.
+the formulas for paths of arbitrary length. For the triangle we use a potential harmonic away from
+the two ends and `TauCeti.ElectricalNetwork.effResistance_eq_div`. The lazy path is the lazy
+network `TauCeti.ElectricalNetwork.lazy` of the unit path, whose walk is the lazy walk and which
+has the same effective resistances and twice the total weight.
 
 * The unit path `0 — 1 — 2` has `c_G = 4` and `R(0 ↔ 2) = 2`, so the commute time between its ends
   is `8`. The factor is the total weight, which counts each edge twice: the sum of the edge
@@ -85,6 +88,18 @@ noncomputable def lazyUnitPath : ElectricalNetwork (Fin 3) where
   symm i j := by fin_cases i <;> fin_cases j <;> rfl
   nonneg i j := by fin_cases i <;> fin_cases j <;> norm_num
 
+/-- The lazy unit path is the lazy network `TauCeti.ElectricalNetwork.lazy` of the unit path:
+the weights `1, 2, 1` of the unit path are added as loops. -/
+theorem lazyUnitPath_eq_lazy : lazyUnitPath = unitPath.lazy := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    norm_num [lazyUnitPath, unitPath_cond, weight_eq_sum, Fin.sum_univ_three]
+
+/-- The walk of the lazy unit path is the lazy version `(I + P) / 2` of the walk `P` of the unit
+path. -/
+theorem walk_lazyUnitPath : lazyUnitPath.walk = ProbabilityTheory.Kernel.lazyKernel unitPath.walk :=
+  lazyUnitPath_eq_lazy ▸ unitPath.walk_lazy
+
 /-- The unit path is preconnected. -/
 theorem unitPath_preconnected : unitPath.graph.Preconnected :=
   graph_preconnected_of_adj (by simp [unitPath]) (by simp [unitPath])
@@ -109,7 +124,7 @@ theorem totalWeight_unitTriangle : unitTriangle.totalWeight = 6 := by
 
 /-- The lazy unit path has total weight `8`, twice that of the unit path. -/
 theorem totalWeight_lazyUnitPath : lazyUnitPath.totalWeight = 8 := by
-  simp [totalWeight_eq_sum_sum, Fin.sum_univ_three, lazyUnitPath]
+  rw [lazyUnitPath_eq_lazy, totalWeight_lazy, totalWeight_unitPath]
   norm_num
 
 /-- The two unit resistors of the unit path are in series: `R(0 ↔ 2) = 2`. -/
@@ -145,17 +160,7 @@ theorem effResistance_unitTriangle : unitTriangle.effResistance 0 2 = 2 / 3 := b
 /-- Loops carry no current, so the lazy unit path has the effective resistance `2` of the unit
 path. -/
 theorem effResistance_lazyUnitPath : lazyUnitPath.effResistance 0 2 = 2 := by
-  have h := lazyUnitPath.effResistance_eq_div (a := 0) (z := 2) lazyUnitPath_preconnected
-    (W := ![2, 1, 0])
-    (fun x hx => by
-      fin_cases x
-      · simp at hx
-      · simp [harmonicAt_def, Fin.sum_univ_three, lazyUnitPath]
-        norm_num
-      · simp at hx) (by simp)
-  rw [h]
-  simp [Fin.sum_univ_three, lazyUnitPath]
-  norm_num
+  rw [lazyUnitPath_eq_lazy, effResistance_lazy, effResistance_unitPath]
 
 /-- The commute time between the ends of the unit path is `c_G R = 4 · 2 = 8`. -/
 theorem commuteTime_unitPath :

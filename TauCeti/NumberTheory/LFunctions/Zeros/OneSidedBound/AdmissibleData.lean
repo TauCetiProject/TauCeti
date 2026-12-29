@@ -34,9 +34,13 @@ in that tower's CM field, while the auxiliary norm witness lives in the quadrati
 
 `AdmissibleData.four_mul_log_x₁_le_log_b` compares the logarithmic cutoff scales, and
 `AdmissibleData.constantBound_le_log_b` bounds the parameter constant by `log b`.
+`AdmissibleData.cast_sourceRank_mem` places the source rank `3 ^ e' + 1 - 2 ^ e` between
+`x ^ 5 / 2` and `3 x ^ 5`.
 `AdmissibleData.pow_eleven_le_towerDeg` and `AdmissibleData.q₁_le_pow_twelve` bound the tower
 degree below by `x ^ 11` and the cyclotomic level above by `x ^ 12`, and
 `AdmissibleData.q₂_le` bounds the progression modulus by `x ^ (33 q₀ d)`.
+`AdmissibleData.errorScale` is `f * a`, with `f` the number of cyclotomic place labels and
+`a = x * b`, and `AdmissibleData.errorUnit = errorScale * (log b) ^ 3` is the unit of loss.
 
 The data and the choice by logarithmic prime windows follow `New.Data` and
 `New.eventually_exists_data` in `grh/src/New/Reduction/Data/{AdmissibleData,Existence}.lean`
@@ -47,6 +51,8 @@ of [grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1)
 sqrt-of-2; it feeds the root-discriminant bound `x^10 ≤ rd_E ≤ x^12`.
 `AdmissibleData.q₁_le_pow_twelve` and `AdmissibleData.q₂_le` follow `New.Data.q₁_le` and
 `New.Data.q₂_le` in [`grh/src/New/Reduction/Data/Sizes.lean`][sizes] of the same formalization.
+`AdmissibleData.errorUnit` is `New.Data.errorUnit` in
+`grh/src/New/Reduction/Data/AdmissibleData.lean` of the same formalization.
 
 [sizes]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Reduction/Data/Sizes.lean
 -/
@@ -240,6 +246,56 @@ theorem max_le_log_b (D : AdmissibleData P vacuumBound x) :
 theorem sixty_four_le_log_b (D : AdmissibleData P vacuumBound x) : 64 ≤ log (D.b : ℝ) :=
   (le_max_left _ _).trans D.max_le_log_b
 
+/-- The error scale `f * a` of the data, where `f` is the number of cyclotomic place
+labels and `a = x * b`. The unit of loss per dimension is `errorUnit = errorScale * (log b) ^ 3`. -/
+def errorScale (D : AdmissibleData P vacuumBound x) : ℝ :=
+  (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * ((x : ℝ) * D.b)
+
+/-- The definition of the error scale. -/
+theorem errorScale_def (D : AdmissibleData P vacuumBound x) :
+    D.errorScale = (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * ((x : ℝ) * D.b) :=
+  (rfl)
+
+/-- The place count `f` of the error scale is the totient of the cyclotomic level:
+`errorScale = φ(q₁ (22e)) * (x * b)`. -/
+theorem errorScale_eq_totient_mul (D : AdmissibleData P vacuumBound x) :
+    D.errorScale = ((P.q₁ (22 * D.e)).totient : ℝ) * ((x : ℝ) * D.b) := by
+  rw [errorScale_def, ZMod.card_units_eq_totient]
+
+/-- The error scale `f * a` is positive: the place count, the short cutoff `x` and the weight
+`b` are all positive. -/
+theorem errorScale_pos (D : AdmissibleData P vacuumBound x) : 0 < D.errorScale := by
+  rw [errorScale_def]
+  have hc : (0 : ℝ) < Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ := by exact_mod_cast Fintype.card_pos
+  exact mul_pos hc (mul_pos (Nat.cast_pos.mpr D.x_pos) (Nat.cast_pos.mpr D.b_pos))
+
+/-- The unit of loss `u_E = f * a * (log b) ^ 3` of the data, with `f` the number of
+cyclotomic place labels and `a = x * b`. It is the error scale times `(log b) ^ 3`, and
+bounds the loss paid per source dimension in the covolume comparison. -/
+def errorUnit (D : AdmissibleData P vacuumBound x) : ℝ :=
+  D.errorScale * log D.b ^ 3
+
+/-- The error unit is the error scale times `(log b) ^ 3`. -/
+theorem errorUnit_def (D : AdmissibleData P vacuumBound x) :
+    D.errorUnit = D.errorScale * log D.b ^ 3 :=
+  (rfl)
+
+/-- The error unit as `f * a * (log b) ^ 3`, with `f` the totient of the cyclotomic level
+and `a = x * b`. -/
+theorem errorUnit_eq_totient_mul (D : AdmissibleData P vacuumBound x) :
+    D.errorUnit = ((P.q₁ (22 * D.e)).totient : ℝ) * ((x : ℝ) * D.b) * log D.b ^ 3 := by
+  rw [errorUnit_def, errorScale_eq_totient_mul]
+
+/-- The error unit is positive: the error scale is positive and `log b ≥ 64 > 0`. -/
+theorem errorUnit_pos (D : AdmissibleData P vacuumBound x) : 0 < D.errorUnit := by
+  rw [errorUnit_def]
+  have hlog : (0 : ℝ) < log D.b := lt_of_lt_of_le (by norm_num) D.sixty_four_le_log_b
+  exact mul_pos D.errorScale_pos (pow_pos hlog 3)
+
+/-- The error unit is nonnegative. -/
+theorem errorUnit_nonneg (D : AdmissibleData P vacuumBound x) : 0 ≤ D.errorUnit :=
+  D.errorUnit_pos.le
+
 /-- The logarithm of the large scale is at most the short cutoff. -/
 theorem log_b_le_cutoff (D : AdmissibleData P vacuumBound x) : log (D.b : ℝ) ≤ x :=
   (le_self_pow₀ (by linarith [D.sixty_four_le_log_b]) (by decide : 100 ≠ 0)).trans D.log_b_pow_le
@@ -344,6 +400,23 @@ theorem two_mul_chainLength_le_rank (D : AdmissibleData P vacuumBound x) :
       _ = x ^ 2 := (sq x).symm
       _ ≤ x ^ 5 := Nat.pow_le_pow_right (by omega) (by norm_num)
   omega
+
+/-- The source rank `k = 3 ^ e' + 1 - 2 ^ e` lies between `x ^ 5 / 2` and `3 x ^ 5`. -/
+theorem cast_sourceRank_mem (D : AdmissibleData P vacuumBound x) :
+    ((3 ^ D.e' + 1 - 2 ^ D.e : ℕ) : ℝ) ∈ Icc ((x : ℝ) ^ 5 / 2) (3 * (x : ℝ) ^ 5) := by
+  have hle := D.chainLength_le_rank
+  have hx : (3 : ℝ) ^ 8 ≤ x := by exact_mod_cast D.three_pow_eight_le_cutoff
+  have hr := D.rank_mem
+  have hr₁ : (x : ℝ) ^ 5 ≤ (3 : ℝ) ^ D.e' := by exact_mod_cast hr.1
+  have hr₂ : (3 : ℝ) ^ D.e' ≤ 3 * (x : ℝ) ^ 5 := by exact_mod_cast hr.2
+  have hm : (2 : ℝ) ^ D.e ≤ x := by exact_mod_cast D.chainLength_le_cutoff
+  have h1 : (1 : ℝ) ≤ (2 : ℝ) ^ D.e := one_le_pow₀ (by norm_num)
+  rw [Nat.cast_sub (by omega), Nat.cast_add, Nat.cast_pow, Nat.cast_pow, Nat.cast_one,
+    Nat.cast_ofNat, Nat.cast_ofNat]
+  have hx5 : 4 * (x : ℝ) ≤ (x : ℝ) ^ 5 := by
+    have : (4 : ℝ) ≤ (x : ℝ) ^ 4 := by nlinarith [pow_le_pow_left₀ (by norm_num) hx 4]
+    nlinarith
+  constructor <;> nlinarith
 
 /-- The order `d * q₁` of the containing rational cyclotomic field is at most `x ^ 12`. -/
 theorem d_mul_q₁_le_pow_twelve (D : AdmissibleData P vacuumBound x) :

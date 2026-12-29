@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.TateGauge.NormDatum
+public import TauCeti.Analysis.Normed.Ring.CompatibleNorm
 public import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 
 /-!
@@ -62,25 +63,14 @@ variable [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A] [T2Space A
 
 /-- The gauge ring norm induces the original additive group uniformity. -/
 theorem uniformity_tateRingNorm :
-    𝓤 A = @uniformity A (tateRingNorm d).toNormedRing.toUniformSpace := by
-  let n := (tateRingNorm d).toNormedRing
-  -- The ring-norm metric is defined by the norm of the difference. Use its explicit
-  -- instance here, so the original and the new uniformities can be compared.
-  have hd (x y : A) : @dist A n.toDist x y = tateNorm d (-x + y) := rfl
-  have hb := (tateNorm_hasBasis_nhds_zero d).uniformity_of_nhds_zero
-  refine hb.eq_of_same_basis ((@Metric.uniformity_basis_dist A n.toPseudoMetricSpace).congr
-    (fun _ ↦ Iff.rfl) ?_)
-  intro ε _
-  ext p
-  simp only [Set.mem_ofPred_eq, hd, sub_eq_neg_add]
+    𝓤 A = @uniformity A (tateRingNorm d).toNormedRing.toUniformSpace :=
+  (tateRingNorm d).uniformity_eq_of_hasBasis_nhds_zero (tateNorm_hasBasis_nhds_zero d)
 
 /-- The explicitly chosen gauge normed ring, with the original uniformity and topology.
 This is an abbreviation so that the inherited ring and uniform space remain definitionally
 unchanged for consumers. It is not a global instance: different data can give different norms. -/
 noncomputable abbrev tateNormedCommRing : NormedCommRing A :=
-  { (tateRingNorm d).toNormedRing, ‹CommRing A› with
-    toMetricSpace := (tateRingNorm d).toNormedRing.toMetricSpace.replaceUniformity
-      (uniformity_tateRingNorm d) }
+  (tateRingNorm d).toNormedCommRingOfUniformity (uniformity_tateRingNorm d)
 
 /-- The compatible normed structure has the gauge norm. -/
 @[simp]

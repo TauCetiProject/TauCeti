@@ -41,12 +41,16 @@ almost everywhere constant for ergodic `T`.
 * `MeasureTheory.MeasurePreserving.tendsto_lyapunovSum`: **the Furstenberg–Kesten theorem** for
   every exterior power.
 * `MeasureTheory.MeasurePreserving.tendsto_log_norm_cocycle`: the two extremal exponents.
+* `MeasureTheory.MeasurePreserving.tendsto_integral_log_norm_cocycle`: `(1 / n) log ‖A_n‖`
+  converges in `L¹` to the top exponent, and its integral to the integral of the top exponent.
 * `TauCeti.lyapunovSum_comp_ae_eq`, `TauCeti.lyapunovExponent_comp_ae_eq`: almost everywhere
   invariance of the rates and of the exponents.
 * `MeasureTheory.MeasurePreserving.ae_antitoneOn_lyapunovExponent`: the exponents are almost
   everywhere in decreasing order.
 * `Ergodic.exists_ae_lyapunovSum_eq`, `Ergodic.exists_ae_lyapunovExponent_eq`: for ergodic `T`
   the rates and the exponents are almost everywhere constant.
+* `Ergodic.ae_lyapunovExponent_eq_integral`: on a probability space, the constant value of each
+  exponent is its integral.
 
 ## References
 
@@ -135,6 +139,17 @@ theorem tendsto_lyapunovSum [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ
     rw [hgx]
   · rwa [integral_congr_ae hg_eq]
 
+/-- Under the Furstenberg–Kesten hypotheses, each Lyapunov exponent is integrable,
+in particular almost everywhere measurable. -/
+theorem integrable_lyapunovExponent [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
+    (hA : AEStronglyMeasurable A μ) (hinv : ∀ᵐ x ∂μ, IsUnit (A x))
+    (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ)
+    (hA₂ : Integrable (fun x ↦ Real.posLog ‖(A x)⁻¹ʳ‖) μ) (i : ℕ) :
+    Integrable (lyapunovExponent A T i) μ := by
+  have h k := (hT.tendsto_lyapunovSum hA hinv hA₁ hA₂ k).2.1
+  rw [funext (lyapunovExponent_def A T i)]
+  exact (h (i + 1)).sub (h i)
+
 /-- **The extremal Lyapunov exponents.** Under the hypotheses of the Furstenberg–Kesten theorem,
 almost everywhere the operator norm `‖A_n‖` grows at the exponential rate of the exponent of index
 `0`, and the conorm `‖A_n⁻¹‖⁻¹` at that of the exponent of index `dim E - 1`. For `E = 0` both
@@ -160,6 +175,20 @@ theorem tendsto_log_norm_cocycle [IsFiniteMeasure μ] (hT : MeasurePreserving T 
   rw [hexp]
   simpa only [log_inv_norm_inverse_eq_sub (hx _), mul_sub] using hd.sub hd'
 
+/-- **Mean growth of the norm.** Under the hypotheses of the Furstenberg–Kesten theorem,
+`(1 / n) log ‖A_n‖` converges in `L¹` to the top exponent `λ_0 = lyapunovExponent A T 0`, and
+`(1 / n) ∫ log ‖A_n‖` converges to `∫ λ_0`. -/
+theorem tendsto_integral_log_norm_cocycle [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
+    (hA : AEStronglyMeasurable A μ) (hinv : ∀ᵐ x ∂μ, IsUnit (A x))
+    (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ)
+    (hA₂ : Integrable (fun x ↦ Real.posLog ‖(A x)⁻¹ʳ‖) μ) :
+    Tendsto (fun n : ℕ ↦ ∫ x, |(n : ℝ)⁻¹ * Real.log ‖cocycle A T n x‖ -
+      lyapunovExponent A T 0 x| ∂μ) atTop (𝓝 0) ∧
+    Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * ∫ x, Real.log ‖cocycle A T n x‖ ∂μ) atTop
+      (𝓝 (∫ x, lyapunovExponent A T 0 x ∂μ)) := by
+  obtain ⟨-, -, -, h₁, h₂⟩ := hT.tendsto_lyapunovSum hA hinv hA₁ hA₂ 1
+  simpa only [wedgeNorm_one, lyapunovExponent_zero] using And.intro h₁ h₂
+
 /-! ### Order of the exponents -/
 
 /-- **The Lyapunov exponents are in decreasing order.** Under the hypotheses of the
@@ -173,8 +202,7 @@ theorem ae_antitoneOn_lyapunovExponent [IsFiniteMeasure μ] (hT : MeasurePreserv
   have h k := (hT.tendsto_lyapunovSum hA hinv hA₁ hA₂ k).1
   filter_upwards [ae_all_iff.2 h,
     ae_all_iff.2 (hT.quasiMeasurePreserving.ae_isUnit_cocycle hinv)] with x hx hunit
-  exact antitoneOn_of_add_one_le Set.ordConnected_Iio fun i _ _ hi ↦
-    lyapunovExponent_succ_le hunit hi (hx i) (hx (i + 1)) (hx (i + 2))
+  exact antitoneOn_lyapunovExponent_of_tendsto hunit fun k _ ↦ ⟨_, hx k⟩
 
 end MeasurePreserving
 
@@ -209,5 +237,19 @@ theorem exists_ae_lyapunovExponent_eq [IsFiniteMeasure μ] (hT : Ergodic T μ)
   obtain ⟨c, hc⟩ := hT.exists_ae_lyapunovSum_eq hA hinv hA₁ hA₂
   refine ⟨fun i ↦ c (i + 1) - c i, hc.mono fun x hx i ↦ ?_⟩
   rw [lyapunovExponent_def, hx, hx]
+
+/-- **The constant values of the exponents.** For an ergodic `T` on a probability space and a
+generator satisfying the hypotheses of the Furstenberg–Kesten theorem, each Lyapunov exponent
+`lyapunovExponent A T i` is almost everywhere equal to its integral. -/
+theorem ae_lyapunovExponent_eq_integral [IsProbabilityMeasure μ] (hT : Ergodic T μ)
+    (hA : AEStronglyMeasurable A μ) (hinv : ∀ᵐ x ∂μ, IsUnit (A x))
+    (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ)
+    (hA₂ : Integrable (fun x ↦ Real.posLog ‖(A x)⁻¹ʳ‖) μ) :
+    ∀ᵐ x ∂μ, ∀ i, lyapunovExponent A T i x = ∫ y, lyapunovExponent A T i y ∂μ := by
+  obtain ⟨c, hc⟩ := hT.exists_ae_lyapunovExponent_eq hA hinv hA₁ hA₂
+  have hint (i : ℕ) : ∫ y, lyapunovExponent A T i y ∂μ = c i := by
+    rw [integral_congr_ae (hc.mono fun x hx ↦ hx i), integral_const, probReal_univ, one_smul]
+  filter_upwards [hc] with x hx i
+  rw [hx, hint]
 
 end Ergodic

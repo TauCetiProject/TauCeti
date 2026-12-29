@@ -43,6 +43,9 @@ equivalence `TauCeti.NumberField.mixedEmbedding.integerLatticeEquiv K`.
   `w`-coordinate of `x`.
 * `TauCeti.NumberField.mixedEmbedding.normAtPlace_mixedDiag`:
   `normAtPlace w (mixedDiag K g) = w (g w)`.
+* `TauCeti.NumberField.mixedEmbedding.normAtPlace_mixedSpaceOfRealSpace_eq_abs` and
+  `TauCeti.NumberField.mixedEmbedding.norm_mixedSpaceOfRealSpace`: a point `u` with real
+  coordinates has absolute value `|u w|` at `w` and norm `|∏ w, u w ^ mult w|`.
 * `TauCeti.NumberField.mixedEmbedding.abs_normAtPlace_sub_normAtPlace_le`:
   `|normAtPlace w x - normAtPlace w y| ≤ normAtPlace w (x - y)`.
 * `TauCeti.NumberField.mixedEmbedding.normAtPlace_le_norm`: `normAtPlace w x ≤ ‖x‖`.
@@ -111,6 +114,21 @@ theorem normAtPlace_mixedDiag (w : InfinitePlace K) (g : InfinitePlace K → K) 
     normAtPlace w (mixedDiag K g) = w (g w) := by
   rw [← normAtPlace_apply]
   exact normAtPlace_congr w (fun hw ↦ by simp) (fun hwc ↦ by simp)
+
+/-- The absolute value at `w` of the point of the mixed space with real coordinates `u` is `|u w|`.
+Mathlib's `normAtPlace_mixedSpaceOfRealSpace` is the case `0 ≤ u w`. -/
+@[simp]
+theorem normAtPlace_mixedSpaceOfRealSpace_eq_abs (u : realSpace K) (w : InfinitePlace K) :
+    normAtPlace w (mixedSpaceOfRealSpace u) = |u w| := by
+  rcases w.isReal_or_isComplex with hw | hw <;>
+    simp [normAtPlace_apply_of_isReal, normAtPlace_apply_of_isComplex, hw,
+      mixedSpaceOfRealSpace_apply]
+
+/-- The norm of the point of the mixed space with real coordinates `u` is `|∏ w, u w ^ mult w|`. -/
+@[simp]
+theorem norm_mixedSpaceOfRealSpace [NumberField K] (u : realSpace K) :
+    mixedEmbedding.norm (mixedSpaceOfRealSpace u) = |∏ w, u w ^ mult w| := by
+  simp [mixedEmbedding.norm_apply, Finset.abs_prod]
 
 /-- Reverse triangle inequality for `normAtPlace w`: the absolute difference of local norms at `w`
 is at most the local norm of the difference. -/

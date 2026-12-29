@@ -56,6 +56,11 @@ distributive negation.
 * `SignType.isUnit_of_mem_range_cast`: a nonzero element of the range of `SignType.cast`, that is
   `1` or `-1`, is a unit.
 * `SignType.sign_eq_self`: a sign is its own sign.
+* `SignType.coe_injective`, `SignType.coe_inj`: in characteristic zero the cast of signs is
+  injective.
+* `SignType.abs_coe_of_ne_zero`, `SignType.abs_coe_eq_one_iff`, `SignType.coe_mul_le_abs`: the
+  image of a sign has absolute value `1` exactly when the sign is nonzero, and multiplying by the
+  image of a sign does not exceed the absolute value.
 * `SignType.coe_eq_neg_one_or_eq_zero_or_eq_one`: the image of a sign is `-1`, `0` or `1`.
 * `SignType.coe_update_of_eq_zero`: updating a vanishing coordinate of a sign vector to `a` adds
   `a` at that coordinate to its image.
@@ -215,6 +220,40 @@ theorem isUnit_of_mem_range_cast {R : Type*} [MonoidWithZero R] [HasDistribNeg R
 @[simp]
 theorem sign_eq_self (s : SignType) : sign s = s := by
   cases s <;> rfl
+
+/-- The cast of signs into an additive group with one of characteristic zero is injective. -/
+theorem coe_injective {R : Type*} [AddGroupWithOne R] [CharZero R] :
+    Function.Injective ((↑) : SignType → R) := fun a b h ↦
+  (by decide : Function.Injective ((↑) : SignType → ℤ))
+    (Int.cast_injective (α := R) (by rw [intCast_cast, intCast_cast, h]))
+
+/-- Two signs have the same image in an additive group with one of characteristic zero exactly when
+they are equal. -/
+@[simp, norm_cast]
+theorem coe_inj {R : Type*} [AddGroupWithOne R] [CharZero R] {a b : SignType} :
+    (a : R) = b ↔ a = b :=
+  coe_injective.eq_iff
+
+/-- The image of a nonzero sign in a linearly ordered ring has absolute value `1`. -/
+@[simp]
+theorem abs_coe_of_ne_zero {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] {s : SignType}
+    (h : s ≠ 0) : |(s : R)| = 1 := by
+  cases s <;> simp_all
+
+/-- The image of a sign in a nontrivial linearly ordered ring has absolute value `1` exactly when
+the sign is nonzero. -/
+@[simp]
+theorem abs_coe_eq_one_iff {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] [Nontrivial R]
+    {s : SignType} : |(s : R)| = 1 ↔ s ≠ 0 := by
+  cases s <;> simp
+
+/-- Multiplying by the image of a sign does not exceed the absolute value. -/
+theorem coe_mul_le_abs {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] (s : SignType)
+    (a : R) : (s : R) * a ≤ |a| := by
+  cases s
+  · simp
+  · simpa using neg_le_abs a
+  · simpa using le_abs_self a
 
 /-- The image of a sign in a type with zero, one and negation is `-1`, `0` or `1`. -/
 theorem coe_eq_neg_one_or_eq_zero_or_eq_one {R : Type*} [Zero R] [One R] [Neg R] (s : SignType) :

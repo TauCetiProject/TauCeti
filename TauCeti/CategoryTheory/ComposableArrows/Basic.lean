@@ -22,7 +22,8 @@ reindexing the string along a functor of the indexing posets reindexes its arrow
 with `CategoryTheory.ComposableArrows.postcomp` preserves existing vertices and arrows and joins
 each vertex `i` of `F` to the appended final vertex `Y` by `F.map (homOfLE (Fin.le_last i)) ≫ g`
 (`CategoryTheory.ComposableArrows.totalArrow_postcomp_castSucc`,
-`CategoryTheory.ComposableArrows.totalArrow_postcomp_castSucc_last`), and applying a functor to the
+`CategoryTheory.ComposableArrows.totalArrow_postcomp_castSucc_last`) and is compatible with
+reindexing (`CategoryTheory.ComposableArrows.whiskerLeft_postcomp`), and applying a functor to the
 string maps its arrows along the functor
 (`CategoryTheory.ComposableArrows.totalArrow_mapComposableArrows_obj`), respects identities,
 composites, `0`-simplices, and `1`-simplices (`CategoryTheory.Functor.id_mapComposableArrows_obj`,
@@ -79,6 +80,14 @@ theorem totalArrow_def (F : ComposableArrows C n) (i j : Fin (n + 1)) (hij : i �
 theorem totalArrow_self (F : ComposableArrows C n) (i : Fin (n + 1)) :
     F.totalArrow i i le_rfl = ⟨F.obj i, F.obj i, 𝟙 (F.obj i)⟩ := by
   simp [totalArrow_def]
+
+/-- The arrow from vertex zero to vertex one of `mk₁ f` is `f`. -/
+@[simp]
+theorem totalArrow_mk₁ {X Y : C} (f : X ⟶ Y) :
+    (mk₁ f).totalArrow 0 1 (Fin.zero_le _) = ⟨X, Y, f⟩ := by
+  -- At these endpoints the defining map of the one-simplex selects f.
+  rw [totalArrow_def]
+  rfl
 
 /-- The first arrow of a string obtained by prepending an arrow is that arrow, including
 when its target is identified with the first vertex by an equality. -/
@@ -150,6 +159,13 @@ theorem totalArrow_whiskerLeft {m : ℕ} (F : ComposableArrows C m)
   -- Morphisms in the poset `Fin (m + 1)` are unique, so `Φ` sends `homOfLE hij` to `homOfLE _`.
   have h : Φ.map (homOfLE hij) = homOfLE (Φ.monotone hij) := Subsingleton.elim _ _
   simp only [totalArrow, whiskerLeft, Functor.comp_obj, Functor.comp_map, h]
+
+/-- An arrow of the tail is the original arrow with both indices shifted by one. -/
+@[simp]
+theorem totalArrow_δ₀ (F : ComposableArrows C (n + 1)) (i j : Fin (n + 1)) (hij : i ≤ j) :
+    F.δ₀.totalArrow i j hij = F.totalArrow i.succ j.succ (Fin.succ_le_succ_iff.mpr hij) :=
+  -- Dropping the first vertex is reindexing along the successor functor.
+  F.totalArrow_whiskerLeft (Fin.succFunctor (n + 1)) i j hij
 
 /-- An arrow of the image of a string under a functor is the image of the arrow of the string. -/
 @[simp]
@@ -316,6 +332,48 @@ theorem postcomp_map_last (σ : ComposableArrows C n) {Y : C} (g : σ.right ⟶ 
   refine ext_of_totalArrow fun i j hij ↦ ?_
   dsimp [δlast, δlastFunctor, whiskerLeftFunctor]; rw [totalArrow_whiskerLeft]
   exact σ.totalArrow_postcomp_castSucc g i j hij
+
+/-- Reindexing a string along the inclusion `Fin.castSuccOrderEmb` of the first vertices, as a
+monotone map, forgets its last arrow. -/
+theorem whiskerLeft_castSuccOrderEmb (σ : ComposableArrows C (n + 1)) :
+    σ.whiskerLeft Fin.castSuccOrderEmb.toOrderHom.monotone.functor = σ.δlast := by
+  -- Both functors are `Fin.castSucc` on objects, and morphisms of the preorder `Fin (n + 2)` are
+  -- unique.
+  rfl
+
+/-- Reindexing the string `σ` followed by `g` along a functor `Ψ` that extends `Φ` by the last
+vertex gives the reindexed string followed by the composite of `g` with the morphism of `σ` from
+the image of the last vertex to the last object. -/
+theorem whiskerLeft_postcomp {m : ℕ} (σ : ComposableArrows C n) {Y : C} (g : σ.right ⟶ Y)
+    (Φ : Fin (m + 1) ⥤ Fin (n + 1)) (Ψ : Fin (m + 1 + 1) ⥤ Fin (n + 1 + 1))
+    (h : ∀ i : Fin (m + 1), Ψ.obj i.castSucc = (Φ.obj i).castSucc)
+    (hlast : Ψ.obj (Fin.last (m + 1)) = Fin.last (n + 1)) :
+    (σ.postcomp g).whiskerLeft Ψ =
+      (σ.whiskerLeft Φ).postcomp (σ.map (homOfLE (Fin.le_last (Φ.obj (Fin.last m)))) ≫ g) := by
+  have hcongr {a a' b b' : Fin (n + 2)} (ha : a = a') (hb : b = b') (hab : a ≤ b) (hab' : a' ≤ b') :
+      (σ.postcomp g).totalArrow a b hab = (σ.postcomp g).totalArrow a' b' hab' := by
+    subst ha hb
+    rfl
+  refine ext_of_totalArrow fun i j hij ↦ ?_
+  rw [totalArrow_whiskerLeft]
+  cases j using Fin.lastCases with
+  | last =>
+    cases i using Fin.lastCases with
+    | last =>
+      rw [hcongr hlast hlast _ le_rfl, totalArrow_self, totalArrow_self, postcomp_obj_last,
+        postcomp_obj_last]
+    | cast i =>
+      rw [hcongr (h i) hlast _ (Fin.le_last _), totalArrow_postcomp_castSucc_last,
+        totalArrow_postcomp_castSucc_last, whiskerLeft_map, ← Category.assoc, ← σ.map_comp]
+      -- Both sides are now the morphism of `σ` from `Φ.obj i` to the last object followed by `g`,
+      -- since morphisms of the preorder `Fin (n + 1)` are unique.
+      rfl
+  | cast j =>
+    obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2 (hij.trans_lt (Fin.castSucc_lt_last j)).ne
+    have hij' := Fin.castSucc_le_castSucc_iff.1 hij
+    rw [hcongr (h i) (h j) _ (Fin.castSucc_le_castSucc_iff.2 (Φ.monotone hij')),
+      totalArrow_postcomp_castSucc σ g _ _ (Φ.monotone hij'),
+      totalArrow_postcomp_castSucc _ _ _ _ hij', totalArrow_whiskerLeft]
 
 @[simp] theorem mk₀_postcomp {X Y : C} (g : (mk₀ X).right ⟶ Y) : (mk₀ X).postcomp g = mk₁ g :=
   ext₁ ((mk₀ X).postcomp_obj_zero g) ((mk₀ X).postcomp_obj_last g) (by

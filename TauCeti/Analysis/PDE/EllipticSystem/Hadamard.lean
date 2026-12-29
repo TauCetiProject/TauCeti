@@ -12,7 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Algebra.QuadraticDiscriminant
 import TauCeti.Analysis.Calculus.Gradient.Energy
 import TauCeti.Analysis.Calculus.Variational.SecondVariation
-import TauCeti.Analysis.Distribution.AELeOfIntegral
+import TauCeti.Analysis.Distribution.AELeOfIntegral.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!

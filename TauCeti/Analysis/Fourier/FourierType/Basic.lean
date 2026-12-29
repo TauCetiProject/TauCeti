@@ -6,15 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
+public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.MeasureTheory.Function.Lp.Operator.TensorExtension.Basic
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.HausdorffYoung
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
 /-!
@@ -39,6 +42,10 @@ Fourier integral also commutes with linear isometries of the domain, so a Fourie
 depends on `V` up to linear isometry (`LinearIsometryEquiv.fourierBound_domain_iff`), that is, only
 on the dimension of `V` (`TauCeti.fourierBound_congr_of_finrank_eq`).
 
+Under a Fourier bound, the Fourier integrals of integrable functions converging in `Lᵖ` converge in
+`L^q` (`TauCeti.FourierBound.exists_tendsto_eLpNorm_fourier`). This applies to the truncations of a
+function that is not itself integrable.
+
 The basic examples are:
 
 * every complex Banach space at `(1, ∞)` with constant `1`, from `‖𝓕 f‖_∞ ≤ ‖f‖₁`
@@ -52,7 +59,9 @@ The basic examples are:
   (`TauCeti.fourierBound_of_finrank_eq_zero`).
 
 A Fourier bound for a nonzero `X` restricts to scalar functions `φ ⊗ x`, `‖x‖ = 1`, so it is a
-Fourier bound for the scalar field (`TauCeti.FourierBound.complex`). By the failure of the
+Fourier bound for the scalar field (`TauCeti.FourierBound.complex`). At `q = ∞` the converse holds:
+a Fourier bound for the scalar field is one for every complex Banach space
+(`TauCeti.FourierBound.of_complex_top`). By the failure of the
 Hausdorff–Young inequality for `p > 2`, a nonzero space can therefore have a Fourier bound at the
 conjugate exponents `(p, p')` only for `p ≤ 2` (`TauCeti.FourierBound.le_two`), which is why
 Fourier type is only considered for `1 ≤ p ≤ 2`. Hence a nonzero space with no Fourier bound at
@@ -137,6 +146,43 @@ theorem FourierBound.eLpNorm_fourier_le (h : FourierBound X V p q A) {f : V → 
     _ ≤ A * eLpNorm (hfp.toLp f) p volume := U.eLpNorm_apply_le_of_norm_le hUA _
     _ = A * eLpNorm f p volume := by rw [eLpNorm_congr_ae hfp.coeFn_toLp]
 
+/-- **A Fourier bound gives limits of Fourier integrals.** If integrable functions `F i` converge
+to `f ∈ Lᵖ(V; X)` in the `Lᵖ` norm, then under a Fourier bound `A` at `(p, q)` their Fourier
+integrals converge in `L^q` to some `g` with `‖g‖_q ≤ A ‖f‖_p`. If `f` is integrable, then `g` is
+its Fourier integral. -/
+theorem FourierBound.exists_tendsto_eLpNorm_fourier (h : FourierBound X V p q A) {ι : Type*}
+    {l : Filter ι} {F : ι → V → X} {f : V → X} (hf : MemLp f p volume)
+    (hF : ∀ᶠ i in l, Integrable (F i))
+    (hlim : Tendsto (fun i ↦ eLpNorm (F i - f) p volume) l (𝓝 0)) :
+    ∃ g : Lp X q (volume : Measure V), eLpNorm g q volume ≤ A * eLpNorm f p volume ∧
+      Tendsto (fun i ↦ eLpNorm (𝓕 (F i) - (g : V → X)) q volume) l (𝓝 0) ∧
+      (Integrable f → g =ᵐ[volume] 𝓕 f) := by
+  obtain ⟨U, hUA, hU⟩ := fourierBound_iff.1 h
+  have hbound {u : V → X} (hu : MemLp u p volume) :
+      eLpNorm (U (hu.toLp u)) q volume ≤ A * eLpNorm u p volume := by
+    rw [← eLpNorm_congr_ae hu.coeFn_toLp]
+    exact U.eLpNorm_apply_le_of_norm_le hUA _
+  have hfourier {u : V → X} (hu : MemLp u p volume) (hi : Integrable u) :
+      U (hu.toLp u) =ᵐ[volume] 𝓕 u :=
+    (hU _ (hi.congr hu.coeFn_toLp.symm)).trans
+      (.of_forall (Real.fourier_congr_ae hu.coeFn_toLp))
+  refine ⟨U (hf.toLp f), hbound hf, ?_, hfourier hf⟩
+  have hlim' := ENNReal.Tendsto.const_mul (a := (A : ℝ≥0∞)) hlim (.inr ENNReal.coe_ne_top)
+  rw [mul_zero] at hlim'
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim'
+    (.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hF, hlim.eventually_lt_const ENNReal.zero_lt_top] with i hi hlt
+  -- `F i` is in `Lᵖ`, since it is at finite distance from `f`
+  have hd : MemLp (F i - f) p volume :=
+    (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le Fact.out)).2 hlt
+  have hFi : MemLp (F i) p volume := by simpa using hd.add hf
+  calc eLpNorm (𝓕 (F i) - (U (hf.toLp f) : V → X)) q volume
+      = eLpNorm (U ((hFi.sub hf).toLp (F i - f))) q volume := by
+        rw [MemLp.toLp_sub hFi hf, map_sub]
+        exact eLpNorm_congr_ae
+          (((hfourier hFi hi).symm.sub .rfl).trans (Lp.coeFn_sub _ _).symm)
+    _ ≤ A * eLpNorm (F i - f) p volume := hbound _
+
 /-- **Uniqueness on the dense core.** For `p < ∞`, two bounded operators `Lᵖ(V; X) → L^q(V; X)`
 which agree with the Fourier integral on `L¹ ∩ Lᵖ` are equal. -/
 theorem eq_of_forall_ae_eq_fourier (hp : p ≠ ∞)
@@ -146,9 +192,110 @@ theorem eq_of_forall_ae_eq_fourier (hp : p ≠ ∞)
     (hU' : ∀ f : Lp X p (volume : Measure V), Integrable (f : V → X) →
       (U' f : V → X) =ᵐ[volume] 𝓕 (f : V → X)) :
     U = U' :=
-  Lp.continuousLinearMap_ext_of_memLp hp (r := 1) fun f hf =>
+  Lp.continuousLinearMap_ext_of_memLp (absurd · hp) (r := 1) fun f hf =>
     Lp.ext ((hU f (memLp_one_iff_integrable.1 hf)).trans
       (hU' f (memLp_one_iff_integrable.1 hf)).symm)
+
+section Cutoff
+
+variable [CompleteSpace X] {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
+
+/-- Given a bounded Fourier extension on `Lᵖ` with finite `p`, the Fourier integrals of
+finite-measure cutoffs converge in measure to the extension, also after mapping the fibre
+into a common Banach space by `J`. The sets need only eventually contain almost every point. -/
+theorem _root_.ContinuousLinearMap.tendstoInMeasure_fourier_indicator_compLp
+    (U : Lp X p (volume : Measure V) →L[ℂ] Lp X q (volume : Measure V))
+    (hU : ∀ f : Lp X p (volume : Measure V), Integrable (f : V → X) →
+      (U f : V → X) =ᵐ[volume] 𝓕 (f : V → X))
+    (hp : p ≠ ∞) (J : X →L[ℂ] Y) (f : Lp X p (volume : Measure V))
+    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {s : ι → Set V}
+    (hs : ∀ i, MeasurableSet (s i)) (hfin : ∀ i, volume (s i) ≠ ∞)
+    (hex : ∀ᵐ x, ∀ᶠ i in l, x ∈ s i) :
+    TendstoInMeasure volume (fun i ↦ 𝓕 ((s i).indicator (J.compLp f : V → Y))) l
+      (J.compLp (U f)) := by
+  have hm (i : ι) := (Lp.memLp f).indicator (hs i).nullMeasurableSet
+  have ht := TauCeti.tendsto_toLp_of_ae_tendsto_of_norm_le (v := f) (l := l) hp hm
+    EventuallyEq.rfl (fun i ↦ .of_forall fun x ↦ norm_indicator_le_norm_self _ _)
+    (hex.mono fun x hx ↦ tendsto_const_nhds.congr' (hx.mono fun i hi ↦
+      (indicator_of_mem hi _).symm))
+  have h := tendstoInMeasure_of_tendsto_Lp ((U.continuous.tendsto f).comp ht)
+  refine (h.uniformContinuous_comp J.uniformContinuous).congr (fun i ↦ ?_)
+    (J.coeFn_compLp' (U f)).symm
+  have hi := (integrableOn_Lp_of_measure_ne_top f Fact.out (hfin i)).integrable_indicator (hs i)
+  have he := (hm i).coeFn_toLp
+  have hJ : (fun x ↦ J (((hm i).toLp _ : V → X) x)) =ᵐ[volume]
+      (s i).indicator (J.compLp f : V → Y) := by
+    filter_upwards [he, J.coeFn_compLp f] with x hx hJx
+    rw [hx]
+    by_cases hxi : x ∈ s i <;> simp [hxi, hJx]
+  have hint := hi.congr he.symm
+  filter_upwards [hU _ hint] with ξ hξ
+  exact (congrArg J hξ).trans ((J.fourier_comp hint ξ).symm.trans (Real.fourier_congr_ae hJ ξ))
+
+end Cutoff
+
+section Compatibility
+
+variable {X₀ X₁ : Type*}
+  [NormedAddCommGroup X₀] [NormedSpace ℂ X₀] [CompleteSpace X₀]
+  [NormedAddCommGroup X₁] [NormedSpace ℂ X₁] [CompleteSpace X₁]
+  {p₀ p₁ q₀ q₁ : ℝ≥0∞} [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)] [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)]
+  {U₀ : Lp X₀ p₀ (volume : Measure V) →L[ℂ] Lp X₀ q₀ (volume : Measure V)}
+  {U₁ : Lp X₁ p₁ (volume : Measure V) →L[ℂ] Lp X₁ q₁ (volume : Measure V)}
+  (hU₀ : ∀ f : Lp X₀ p₀ (volume : Measure V), Integrable (f : V → X₀) →
+    (U₀ f : V → X₀) =ᵐ[volume] 𝓕 (f : V → X₀))
+  (hU₁ : ∀ f : Lp X₁ p₁ (volume : Measure V), Integrable (f : V → X₁) →
+    (U₁ f : V → X₁) =ᵐ[volume] 𝓕 (f : V → X₁))
+  (hp₀ : p₀ ≠ ∞) (hp₁ : p₁ ≠ ∞)
+
+variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
+  (J₀ : X₀ →L[ℂ] Y) (J₁ : X₁ →L[ℂ] Y)
+  {f₀ : Lp X₀ p₀ (volume : Measure V)} {f₁ : Lp X₁ p₁ (volume : Measure V)}
+
+include hU₀ hU₁ hp₀ hp₁
+
+/-- If the sum in a common Banach space is integrable, the sum of the two Fourier
+extensions represents its Fourier integral, even for nonintegrable summands. -/
+theorem compLp_fourier_add_ae_eq_fourier {g : V → Y} (hg : Integrable g)
+    (he : ⇑(J₀.compLp f₀) + ⇑(J₁.compLp f₁) =ᵐ[volume] g) :
+    ⇑(J₀.compLp (U₀ f₀)) + ⇑(J₁.compLp (U₁ f₁)) =ᵐ[volume] 𝓕 g := by
+  have hex : ∀ᵐ x : V, ∀ᶠ n in atTop, x ∈ spanningSets volume n :=
+    .of_forall (eventually_mem_spanningSets volume)
+  have hs := measurableSet_spanningSets (volume : Measure V)
+  have hfin (n : ℕ) := (measure_spanningSets_lt_top (volume : Measure V) n).ne
+  have ht := (U₀.tendstoInMeasure_fourier_indicator_compLp hU₀ hp₀ J₀ f₀ hs hfin hex).add
+    (U₁.tendstoInMeasure_fourier_indicator_compLp hU₁ hp₁ J₁ f₁ hs hfin hex)
+  have heq (n : ℕ) : 𝓕 ((spanningSets volume n).indicator g) =
+      𝓕 ((spanningSets volume n).indicator ⇑(J₀.compLp f₀)) +
+      𝓕 ((spanningSets volume n).indicator ⇑(J₁.compLp f₁)) := by
+    rw [funext (Real.fourier_congr_ae
+      ((ae_eq_restrict_iff_indicator_ae_eq (hs n)).1 (ae_restrict_of_ae he.symm))),
+      Set.indicator_add']
+    exact Integrable.fourier_add
+      ((integrableOn_Lp_of_measure_ne_top _ Fact.out (hfin n)).integrable_indicator (hs n))
+      ((integrableOn_Lp_of_measure_ne_top _ Fact.out (hfin n)).integrable_indicator (hs n))
+  obtain ⟨k, hk, hlim⟩ := ht.exists_seq_tendsto_ae
+  have hu := hg.tendstoUniformly_fourier_indicator hs hex
+  filter_upwards [hlim] with ξ hξ
+  exact tendsto_nhds_unique hξ (((hu.tendsto_at ξ).comp hk.tendsto_atTop).congr
+    fun n ↦ congrFun (heq (k n)) ξ)
+
+/-- **Compatibility of Fourier extensions.** When two functions agree in a common Banach
+space, their Fourier extensions agree there too. Neither function has to be integrable. -/
+theorem compLp_fourier_ae_eq_of_compLp_ae_eq
+    (he : ⇑(J₀.compLp f₀) =ᵐ[volume] ⇑(J₁.compLp f₁)) :
+    ⇑(J₀.compLp (U₀ f₀)) =ᵐ[volume] ⇑(J₁.compLp (U₁ f₁)) := by
+  have hzero : ⇑(J₀.compLp f₀) + ⇑(J₁.compLp (-f₁)) =ᵐ[volume] (0 : V → Y) := by
+    rw [← J₁.compLpₗ_apply, map_neg, compLpₗ_apply]
+    filter_upwards [he, Lp.coeFn_neg (J₁.compLp f₁)] with x hx hneg
+    rw [Pi.add_apply, hx, hneg, Pi.neg_apply, add_neg_cancel, Pi.zero_apply]
+  have h := compLp_fourier_add_ae_eq_fourier hU₀ hU₁ hp₀ hp₁ J₀ J₁ (integrable_zero _ _ _) hzero
+  rw [map_neg, ← J₁.compLpₗ_apply, map_neg, compLpₗ_apply] at h
+  filter_upwards [h, Lp.coeFn_neg (J₁.compLp (U₁ f₁))] with x hx hneg
+  rw [Pi.add_apply, hneg, Pi.neg_apply, ← sub_eq_add_neg] at hx
+  exact sub_eq_zero.mp (hx.trans (by simp [Real.fourier_eq]))
+
+end Compatibility
 
 /-- For `p < ∞`, a bound `‖𝓕 f‖_q ≤ A ‖f‖_p` on `L¹ ∩ Lᵖ(V; X)` extends to a bounded operator, so
 it is a Fourier bound. -/
@@ -322,6 +469,29 @@ theorem FourierBound.complex [CompleteSpace X] [Nontrivial X] (hp : p ≠ ∞)
     (h : FourierBound X V p q A) : FourierBound ℂ V p q A :=
   fourierBound_of_forall_eLpNorm_fourier_le hp fun _ hφ hφp => h.eLpNorm_fourier_complex_le hφ hφp
 
+/-- **At `q = ∞` a scalar Fourier bound is a Fourier bound for every fibre.** For `p < ∞`, a Fourier
+bound for `ℂ` at `(p, ∞)` is a Fourier bound for every complex Banach space `X`, since
+`‖𝓕 f ξ‖ ≤ ∫ ‖f‖ = 𝓕 ‖f‖ 0`. -/
+theorem FourierBound.of_complex_top [CompleteSpace X] (hp : p ≠ ∞) (h : FourierBound ℂ V p ∞ A) :
+    FourierBound X V p ∞ A := by
+  refine fourierBound_of_forall_eLpNorm_fourier_le hp fun f hf hfp => ?_
+  -- The scalar function `φ = ‖f‖` satisfies `𝓕 φ 0 = ‖f‖₁` and `‖φ‖_p = ‖f‖_p`.
+  set φ : V → ℂ := fun x => (‖f x‖ : ℂ)
+  have hφ : Integrable φ := hf.norm.ofReal
+  have hφp : eLpNorm φ p volume = eLpNorm f p volume :=
+    eLpNorm_congr_norm_ae hφ.aestronglyMeasurable hf.aestronglyMeasurable
+      (.of_forall fun x => by simp [φ])
+  calc eLpNorm (𝓕 f) ∞ volume ≤ eLpNorm f 1 volume := eLpNorm_fourier_top_le f
+    _ = ‖𝓕 φ 0‖ₑ := by
+        rw [Real.fourier_apply_zero, integral_complex_ofReal, ← ofReal_norm, Complex.norm_real,
+          Real.norm_of_nonneg (by positivity), ofReal_integral_norm_eq_lintegral_eNorm hf,
+          eLpNorm_one_eq_lintegral_eNorm hf.aestronglyMeasurable]
+    _ ≤ eLpNorm (𝓕 φ) ∞ volume := hφ.continuous_fourier.continuousAt.eNorm_le_eLpNorm_top
+    _ ≤ A * eLpNorm φ p volume := h.eLpNorm_fourier_le hφ
+        ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2
+          (hφp.trans_lt hfp.eLpNorm_lt_top))
+    _ = A * eLpNorm f p volume := by rw [hφp]
+
 /-- **Fourier type needs `p ≤ 2`.** On a nontrivial space `V`, a nonzero complex Banach space with
 a Fourier bound at the conjugate exponents `(p, p')` has `p ≤ 2`. -/
 theorem FourierBound.le_two [CompleteSpace X] [Nontrivial X] [Nontrivial V] (hpq : p⁻¹ + q⁻¹ = 1)
@@ -448,7 +618,7 @@ theorem fourierBound_iff_hasTensorExtension (hp : p ≠ ∞)
   -- Both sides of the tensor identity are bounded in `φ` and agree for integrable `φ`.
   have htensor (x : X) : U.comp ((toSpanSingleton ℂ x).compLpL p volume) =
       ((toSpanSingleton ℂ x).compLpL q volume).comp T := by
-    refine Lp.continuousLinearMap_ext_of_memLp hp (r := 1) fun φ hφ => Lp.ext ?_
+    refine Lp.continuousLinearMap_ext_of_memLp (absurd · hp) (r := 1) fun φ hφ => Lp.ext ?_
     have hφ₁ : Integrable (φ : V → ℂ) := memLp_one_iff_integrable.1 hφ
     have hi : Integrable ((toSpanSingleton ℂ x).compLp φ : V → X) :=
       ((toSpanSingleton ℂ x).integrable_comp hφ₁).congr

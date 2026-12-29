@@ -43,9 +43,13 @@ Heights and positivity of roots of the component are the same for both bases.
   on the simple roots.
 * `RootPairing.Base.reachable_nonorthogonalGraph_iff`: two simple roots are in the same irreducible
   component exactly when they are in the same diagram component.
+* `RootPairing.Base.IsPos.root_mem_closure_inter_supp`: a positive root is a sum of simple roots of
+  its component.
 * `RootPairing.Base.span_root_image_supp_eq_componentSpace`,
   `RootPairing.Base.span_coroot_image_supp_eq_corootComponentSpace`: the span of the simple roots of
   a diagram component is a component space, and likewise for coroots.
+* `RootPairing.Base.coroot'_eq_zero_of_forall_componentOf_eq`: a weight killed by the simple coroots
+  of a component is killed by every coroot of that component.
 * `RootPairing.Base.span_root_image_supp_eq_span_root_image_supp`: the component spaces obtained
   from two bases agree.
 * `RootPairing.Base.cartanMatrixIn_componentBase`: the Cartan matrix of the base of a component is
@@ -179,6 +183,17 @@ theorem exists_mem_support_componentOf_eq (k : ι) :
     (fun i hi ↦ ⟨i, hi, rfl⟩)
     fun i j ⟨s, hs, h⟩ _ ↦ ⟨s, hs, h.trans (componentOf_reflectionPerm j i).symm⟩
 
+omit [P.IsReduced] in
+/-- **A positive root is a sum of simple roots of its component.** -/
+theorem IsPos.root_mem_closure_inter_supp {i : ι} (hi : b.IsPos i) :
+    P.root i ∈ AddSubmonoid.closure (P.root '' (b.support ∩ (P.componentOf i).supp)) := by
+  refine hi.induction_on_add
+    (p := fun i ↦ P.root i ∈ AddSubmonoid.closure (P.root '' (b.support ∩ (P.componentOf i).supp)))
+    (fun k hk ↦ AddSubmonoid.subset_closure ⟨k, ⟨hk, rfl⟩, rfl⟩) fun j k m hm hj hk ↦ ?_
+  rw [hm, componentOf_eq_left_of_root_eq_add hm]
+  exact add_mem hj (AddSubmonoid.subset_closure
+    ⟨k, ⟨hk, (componentOf_eq_of_root_eq_add hm).symm⟩, rfl⟩)
+
 /-- **Two simple roots are in the same irreducible component exactly when they are in the same
 component of the Dynkin diagram.** -/
 theorem reachable_nonorthogonalGraph_iff {i j : b.support} :
@@ -263,6 +278,19 @@ theorem span_coroot_image_supp_eq_corootComponentSpace
     refine span_le.mpr ?_
     rintro _ ⟨k, hk, rfl⟩
     exact (b.attachedTo_iff.mpr hk).2
+
+/-- **A weight killed by the simple coroots of a component is killed by every coroot of that
+component**, since these coroots lie in the span of the simple ones. The version for the whole
+pairing is `RootPairing.coroot'_eq_zero_of_forall_mem_support`. -/
+theorem coroot'_eq_zero_of_forall_componentOf_eq {x : M} {j : ι}
+    (hx : ∀ k ∈ b.support, P.componentOf k = P.componentOf j → P.coroot' k x = 0) :
+    P.coroot' j x = 0 := by
+  have hle : P.corootComponentSpace (P.componentOf j) ≤ LinearMap.ker (P.toLinearMap x) := by
+    rw [← b.componentEquiv.apply_symm_apply (P.componentOf j),
+      ← b.span_coroot_image_supp_eq_corootComponentSpace, span_le]
+    rintro _ ⟨_, ⟨k, hk, rfl⟩, rfl⟩
+    exact hx k k.property ((b.mem_supp_componentEquiv_symm _).mp hk)
+  exact hle (P.coroot_mem_corootComponentSpace j)
 
 /-- **The decomposition is independent of the base.** A diagram component of a base and the
 diagram component of another base with the same irreducible component have the same span of simple

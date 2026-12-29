@@ -128,13 +128,6 @@ theorem outerConcentrationRadius_eq_top (h : ¬∃ F, S.HasCurvatureOn ⊤ A F �
     S.outerConcentrationRadius A η μ = ⊤ :=
   iInf₂_eq_top.2 fun F hF ↦ (h ⟨F, hF⟩).elim
 
-/-- A curvature in `Lᵖ` for the operator norm has its size `|F|` in `Lᵖ`: the normalisation `½` of
-`MeasureTheory.MemLp.sqrt_bilinearHilbertSchmidtEnergy`. -/
-private theorem memLp_sqrt_half_bilinearHilbertSchmidtEnergy {p : ℝ≥0∞} {ν : Measure E}
-    (hF : MemLp F p ν) : MemLp (fun x ↦ √(2⁻¹ * (F x).bilinearHilbertSchmidtEnergy)) p ν := by
-  simpa only [Real.sqrt_mul (inv_nonneg.2 zero_le_two)] using
-    hF.sqrt_bilinearHilbertSchmidtEnergy.const_mul √2⁻¹
-
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] in
 /-- The critical exponent `d / 2` is finite. -/
 private theorem finrank_div_two_ne_top : (finrank ℝ E / 2 : ℝ≥0∞) ≠ ⊤ :=
@@ -192,7 +185,7 @@ outer concentration radius is finite at every threshold `η > 0`. -/
 theorem outerConcentrationRadius_lt_top [OpensMeasurableSpace E] (h : S.HasCurvatureOn ⊤ A F μ)
     (hF : MemLp F (finrank ℝ E / 2) μ) (hη : 0 < η) : S.outerConcentrationRadius A η μ < ⊤ :=
   (iInf₂_le_of_le F h le_rfl).trans_lt (MeasureTheory.outerConcentrationRadius_lt_top
-    finrank_div_two_ne_top (memLp_sqrt_half_bilinearHilbertSchmidtEnergy hF) hη)
+    finrank_div_two_ne_top hF.sqrt_half_bilinearHilbertSchmidtEnergy hη)
 
 variable [BorelSpace E]
 
@@ -247,7 +240,7 @@ theorem innerConcentrationRadius_pos [μ.IsAddHaarMeasure] (h : S.HasCurvatureOn
     exact ENNReal.zero_lt_top
   have : Nontrivial E := finrank_pos_iff.1 hd
   exact MeasureTheory.innerConcentrationRadius_pos finrank_div_two_ne_top
-    (memLp_sqrt_half_bilinearHilbertSchmidtEnergy hF) hη
+    hF.sqrt_half_bilinearHilbertSchmidtEnergy hη
 
 /-- **The inner concentration radius only depends on `|F|`.** Two potentials whose curvatures
 have the same Hilbert–Schmidt energy, and hence the same size `|F|`, almost everywhere on `Ω`
@@ -316,18 +309,6 @@ theorem innerConcentrationRadius_zero : S.innerConcentrationRadius Ω 0 η μ = 
 @[simp]
 theorem outerConcentrationRadius_zero : S.outerConcentrationRadius 0 η μ = 0 :=
   hasCurvatureOn_zero.outerConcentrationRadius_eq_zero (by simp)
-
-omit [MeasurableSpace E] in
-/-- The size `|c² Φ|` of a scaled curvature value is `c² |Φ|`. -/
-private theorem sqrt_bilinearHilbertSchmidtEnergy_sq_smul (c : ℝ)
-    (Φ : E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) :
-    √(2⁻¹ * (c ^ 2 • Φ).bilinearHilbertSchmidtEnergy) =
-      c ^ 2 • √(2⁻¹ * Φ.bilinearHilbertSchmidtEnergy) := by
-  have hsmul : 2⁻¹ * (c ^ 2 • Φ).bilinearHilbertSchmidtEnergy =
-      (c ^ 2) ^ 2 * (2⁻¹ * Φ.bilinearHilbertSchmidtEnergy) := by
-    rw [ContinuousLinearMap.bilinearHilbertSchmidtEnergy_smul, Real.norm_of_nonneg (sq_nonneg c)]
-    ring
-  rw [hsmul, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (sq_nonneg c), smul_eq_mul]
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] in
 /-- In dimension `d ≥ 1`, the factor `c²` of the dilated curvature is `c ^ (d / (d / 2))`. -/
@@ -410,7 +391,8 @@ theorem innerConcentrationRadius_dilate {Ω' : Opens E} {c : ℝ} (hc : 0 < c)
   rcases (finrank ℝ E).eq_zero_or_pos with hd | hd
   · rw [innerConcentrationRadius_eq_top_of_finrank_eq_zero hd,
       innerConcentrationRadius_eq_top_of_finrank_eq_zero hd, ENNReal.mul_top (by simpa using hc)]
-  · simp_rw [sqrt_bilinearHilbertSchmidtEnergy_sq_smul]
+  · simp_rw [ContinuousLinearMap.sqrt_half_bilinearHilbertSchmidtEnergy_smul,
+      Real.norm_of_nonneg (sq_nonneg c)]
     exact μ.innerConcentrationRadius_smul_comp_smul
       (fun y ↦ √(2⁻¹ * (F y).bilinearHilbertSchmidtEnergy)) hc
       (abs_sq_eq_rpow_finrank_div hd c) η Ω
@@ -431,7 +413,8 @@ theorem outerConcentrationRadius_dilate {c : ℝ} (hc : 0 < c) :
   rcases (finrank ℝ E).eq_zero_or_pos with hd | hd
   · rw [outerConcentrationRadius_eq_zero_of_finrank_eq_zero hd,
       outerConcentrationRadius_eq_zero_of_finrank_eq_zero hd, mul_zero]
-  · simp_rw [sqrt_bilinearHilbertSchmidtEnergy_sq_smul]
+  · simp_rw [ContinuousLinearMap.sqrt_half_bilinearHilbertSchmidtEnergy_smul,
+      Real.norm_of_nonneg (sq_nonneg c)]
     exact μ.outerConcentrationRadius_smul_comp_smul
       (fun y ↦ √(2⁻¹ * (F y).bilinearHilbertSchmidtEnergy)) hc
       (abs_sq_eq_rpow_finrank_div hd c) η

@@ -69,53 +69,53 @@ The certificates are evaluated by the kernel inside `decide +kernel`. -/
 
 private def pts233 : List (List ℕ) := [[1, 0], [1, 1], [2, 0]]
 
-private def cert233 : List ℕ × List (List ℕ) :=
+private def cert233 : List ℕ × List ℕ :=
   InverseCertificate.compute 101 9 10 (table 3 2 3 (by norm_num) pts233)
 
 private def pts234 : List (List ℕ) := [[0, 1], [0, 2], [1, 2], [2, 2]]
 
-private def cert234 : List ℕ × List (List ℕ) :=
+private def cert234 : List ℕ × List ℕ :=
   InverseCertificate.compute 101 10 12 (fun c ρ ↦ table 4 2 3 (by norm_num) pts234 ρ c)
 
 private def pts335 : List (List ℕ) := [[0, 1, 2], [0, 2, 1], [1, 0, 1], [2, 0, 2], [2, 1, 2]]
 
-private def cert335 : List ℕ × List (List ℕ) :=
+private def cert335 : List ℕ × List ℕ :=
   InverseCertificate.compute 101 20 20 (table 5 3 3 (by norm_num) pts335)
 
 private def pts436 : List (List ℕ) :=
   [[0, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 1], [0, 1, 1, 0], [1, 0, 0, 0], [1, 0, 0, 1]]
 
-private def cert436 : List ℕ × List (List ℕ) :=
+private def cert436 : List ℕ × List ℕ :=
   InverseCertificate.compute 101 30 35 (table 6 4 3 (by norm_num) pts436)
 
 private def pts438 : List (List ℕ) :=
   [[0, 0, 0, 0], [0, 0, 1, 0], [0, 0, 1, 1], [0, 1, 1, 1], [1, 0, 0, 1], [1, 0, 1, 0],
     [1, 1, 0, 1], [1, 1, 1, 0]]
 
-private def cert438 : List ℕ × List (List ℕ) :=
+private def cert438 : List ℕ × List ℕ :=
   InverseCertificate.compute 101 35 40 (fun c ρ ↦ table 8 4 3 (by norm_num) pts438 ρ c)
 
 private def pts244 : List (List ℕ) := [[0, 2], [1, 1], [1, 2], [2, 1]]
 
-private def cert244 : List ℕ × List (List ℕ) :=
+private def cert244 : List ℕ × List ℕ :=
   InverseCertificate.compute 101 12 15 (table 4 2 4 (by norm_num) pts244)
 
 private def pts246 : List (List ℕ) := [[0, 1], [0, 2], [0, 3], [1, 0], [2, 3], [3, 3]]
 
-private def cert246 : List ℕ × List (List ℕ) :=
+private def cert246 : List ℕ × List ℕ :=
   InverseCertificate.compute 101 15 18 (fun c ρ ↦ table 6 2 4 (by norm_num) pts246 ρ c)
 
 private def pts348 : List (List ℕ) :=
   [[0, 1, 2], [0, 2, 1], [1, 0, 0], [1, 1, 0], [2, 0, 1], [2, 1, 0], [2, 2, 0], [2, 2, 2]]
 
-private def cert348 : List ℕ × List (List ℕ) :=
+private def cert348 : List ℕ × List ℕ :=
   InverseCertificate.compute 101 32 35 (table 8 3 4 (by norm_num) pts348)
 
 private def pts3410 : List (List ℕ) :=
   [[0, 0, 1], [0, 2, 1], [1, 0, 0], [1, 0, 1], [1, 0, 2], [1, 1, 1], [1, 2, 1], [2, 1, 0],
     [2, 1, 1], [2, 2, 2]]
 
-private def cert3410 : List ℕ × List (List ℕ) :=
+private def cert3410 : List ℕ × List ℕ :=
   InverseCertificate.compute 101 35 40 (fun c ρ ↦ table 10 3 4 (by norm_num) pts3410 ρ c)
 
 private def pts4413 : List (List ℕ) :=
@@ -123,7 +123,7 @@ private def pts4413 : List (List ℕ) :=
     [1, 2, 0, 1], [2, 0, 1, 2], [2, 0, 2, 2], [2, 1, 0, 1], [2, 1, 0, 2], [2, 1, 1, 2],
     [2, 1, 2, 1]]
 
-private def cert4413 : List ℕ × List (List ℕ) :=
+private def cert4413 : List ℕ × List ℕ :=
   InverseCertificate.compute 101 65 70 (table 13 4 4 (by norm_num) pts4413)
 
 private def pts4415 : List (List ℕ) :=
@@ -131,7 +131,7 @@ private def pts4415 : List (List ℕ) :=
     [1, 1, 1, 2], [1, 2, 0, 0], [1, 2, 1, 2], [1, 2, 2, 0], [2, 0, 1, 0], [2, 1, 0, 0],
     [2, 2, 0, 2], [2, 2, 2, 0], [2, 2, 2, 1]]
 
-private def cert4415 : List ℕ × List (List ℕ) :=
+private def cert4415 : List ℕ × List ℕ :=
   InverseCertificate.compute 101 70 75 (fun c ρ ↦ table 15 4 4 (by norm_num) pts4415 ρ c)
 
 end Configurations

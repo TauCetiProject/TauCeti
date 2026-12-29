@@ -8,6 +8,7 @@ module
 public import TauCeti.ModelTheory.Infinitary.EM.Indiscernible
 
 import Mathlib.Data.Finset.Sort
+import Mathlib.Order.Fin.Tuple
 import Mathlib.SetTheory.Cardinal.Basic
 import TauCeti.Order.Hom.Basic
 
@@ -57,6 +58,8 @@ where each `Pᵢ x` and `¬⋀ᵢ Pᵢ x` are eventually true along the identity
   the template of a sequence indiscernible for `Δ` is coherent on `Δ`.
 * `FirstOrder.Language.IsIndiscernibleOn.mem_templateOf_comp_iff`: over an infinite index order, a
   subsequence of a sequence indiscernible for `Δ` has the same template on `Δ`.
+* `FirstOrder.Language.equal_notMem_templateOf`: the template of an injective sequence over a
+  linear order with at least two points does not contain `x₀ = x₁`.
 * `FirstOrder.Language.isIndiscernibleOn_morleySeed`: an injective sequence is indiscernible for
   the Morley seed.
 * `FirstOrder.Language.realize_and_injective_of_realizesOn_templateOf_morleySeed`: a sequence
@@ -299,6 +302,16 @@ theorem isIndiscernibleOn_morleySeed (φ : L.Sentenceω) (ha : Function.Injectiv
 /-- The template of an injective sequence contains `x₀ ≠ x₁`. -/
 theorem disEq_mem_templateOf (ha : Function.Injective a) : L.disEq ∈ (L.templateOf a).formulas 2 :=
   fun t ↦ (realize_disEq).2 fun h ↦ absurd (t.injective (ha h)) (by decide)
+
+/-- The template of an injective sequence over a linear order with at least two points does not
+contain `x₀ = x₁`. -/
+theorem equal_notMem_templateOf [Nontrivial I] (hc : Function.Injective c) :
+    (BoundedFormulaInf.equal (Term.var (Sum.inr 0)) (Term.var (Sum.inr 1)) :
+      L.BoundedFormulaω Empty 2) ∉ (L.templateOf c).formulas 2 := by
+  obtain ⟨i, j, hij⟩ := exists_pair_lt I
+  intro h
+  simpa [hc.eq_iff, hij.ne] using
+    mem_templateOf_formulas.1 h (.ofStrictMono ![i, j] (by simpa using hij))
 
 /-- A sequence realizing on a set containing `x₀ ≠ x₁` a template that declares `x₀ ≠ x₁` true is
 injective. -/

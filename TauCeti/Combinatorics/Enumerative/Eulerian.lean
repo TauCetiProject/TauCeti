@@ -54,6 +54,8 @@ so `eulerianNumber 0 0 = 1` and `eulerianNumber 0 (q + 1) = 0`; for `1 ≤ n ≤
   `σ.descentCount` elements.
 * `Equiv.Perm.descentCount_add_ascentCount` — `σ.descentCount + σ.ascentCount = n - 1`.
 * `Equiv.Perm.descentCount_eq_zero_iff` — `σ.descentCount = 0 ↔ σ = 1`.
+* `Equiv.Perm.descentSubset_revPerm_mul`, `Equiv.Perm.descentSubset_revPerm_mul_mul_revPerm` — the
+  descent sets of `Fin.revPerm * σ` and of `Fin.revPerm * σ * Fin.revPerm`.
 * `TauCeti.sum_range_eulerianNumber` — row sum `∑ q ∈ Finset.range (n + 1), A(n, q) = n!`.
 * `TauCeti.eulerianNumber_symm` — row symmetry `A(n, n - 1 - q) = A(n, q)` for `q < n`.
 * `TauCeti.eulerianNumber_succ_succ` — recurrence
@@ -88,6 +90,11 @@ so `eulerianNumber 0 0 = 1` and `eulerianNumber 0 (q + 1) = 0`; for `1 ≤ n ≤
   equation (6.38), for the alternating-sum formula.
 * Brian Lawrence and Will Sawin, *The Shafarevich conjecture for hypersurfaces in abelian
   varieties*, Annals of Mathematics 202 (2025), Appendix C, Lemmas C.1–C.2.
+* AxiomMath/EnumerativeCombinatorics, commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Colin
+  Defant, Apache-2.0): `Equiv.Perm.descentSubset_revPerm_mul` and
+  `Equiv.Perm.descentSubset_revPerm_mul_mul_revPerm` follow `descentSet_complPerm`
+  (`EnumerativeCombinatorics/PPartition/Reciprocity.lean`) and `descentSet_revPerm_mul_mul_revPerm`
+  (`EnumerativeCombinatorics/Permutation/DoubleEulerian.lean`) there.
 -/
 
 public section
@@ -200,18 +207,8 @@ theorem descentCount_add_ascentCount {n : ℕ} (σ : Equiv.Perm (Fin n)) :
 @[simp]
 theorem descentCount_eq_zero_iff {n : ℕ} {σ : Equiv.Perm (Fin n)} :
     σ.descentCount = 0 ↔ σ = 1 := by
-  refine ⟨fun h => ?_, ?_⟩
-  · cases n with
-    | zero => exact Subsingleton.elim _ _
-    | succ n =>
-      rw [descentCount_succ, Finset.card_eq_zero, Finset.filter_eq_empty_iff] at h
-      have hmono : StrictMono σ := Fin.strictMono_iff_lt_succ.2 fun i => by
-        have hi := h (Finset.mem_univ i)
-        rw [not_lt] at hi
-        exact lt_of_le_of_ne hi (σ.injective.ne (Fin.ne_of_val_ne (by simp)))
-      exact Equiv.ext fun _ => hmono.apply_eq
-  · rintro rfl
-    exact descentCount_one
+  rw [← card_descentSet, Finset.card_eq_zero, TauCeti.descentSet_eq_empty_iff,
+    Equiv.Perm.monotone_iff]
 
 /-- Complementing values via `Fin.revPerm` swaps descents and ascents. -/
 @[simp]
@@ -221,6 +218,23 @@ theorem descentCount_revPerm_mul {n : ℕ} (σ : Equiv.Perm (Fin n)) :
   | zero => simp
   | succ n =>
     simp only [descentCount_succ, ascentCount_succ, mul_apply, Fin.revPerm_apply, Fin.rev_lt_rev]
+
+/-- Complementing the values of a permutation of `Fin n` replaces its descent set, with positions
+counted from `1`, by the complementary subset of `{1, …, n - 1}`. -/
+theorem descentSubset_revPerm_mul {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    TauCeti.descentSubset (Fin.revPerm * σ : Equiv.Perm (Fin n)) =
+      Icc 1 (n - 1) \ TauCeti.descentSubset σ := by
+  rw [← TauCeti.descentSubset_toDual_comp σ.injective,
+    ← Fin.revOrderIso.strictMono.descentSubset_comp]
+  exact congrArg TauCeti.descentSubset (funext fun i ↦ by simp)
+
+/-- Complementing the values of a permutation of `Fin n` and reversing its word replaces its
+descent positions `s`, counted from `1`, by `n - s`. -/
+theorem descentSubset_revPerm_mul_mul_revPerm {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    TauCeti.descentSubset (Fin.revPerm * σ * Fin.revPerm : Equiv.Perm (Fin n)) =
+      (TauCeti.descentSubset σ).image (n - ·) := by
+  rw [← TauCeti.descentSubset_toDual_comp_rev, ← Fin.revOrderIso.strictMono.descentSubset_comp]
+  exact congrArg TauCeti.descentSubset (funext fun i ↦ by simp)
 
 /-- A permutation of `Fin n` has at most `n - 1` ascents. -/
 theorem ascentCount_le {n : ℕ} (σ : Equiv.Perm (Fin n)) : σ.ascentCount ≤ n - 1 := by

@@ -53,11 +53,13 @@ symplectic cross-section along `𝔪_p`, a Hamiltonian space of the coadjoint st
 * On all of `Y_p` the torus momentum map `y ↦ μ y ∘ dι` does not determine `μ₊`, where `dι` is the
   differential of the inclusion of `T`. It does near `z`. The points `y ∈ Y_p` with
   `μ (k • y) = B q` for some `k ∈ G_p` and some `q ∈ C` in the open star of `p` form an open subset
-  of `Y_p` (`isOpen_setOf_exists_mem_stabilizer_apply_smul_eq`). If moreover `q` lies on the face
+  of `Y_p` (`isOpen_setOf_exists_mem_stabilizer_apply_smul_eq`), which contains the points of `Y_p`
+  near `z` (`eventually_exists_mem_stabilizer_apply_smul_eq`). If moreover `q` lies on the face
   of `p`, then `G_p` fixes `B q` (`stabilizer_coadjointRepresentation_apply_le_iff`), so
   `μ y = B q = B (μ₊ y)`.
 * So `z` has a `T`-invariant open neighbourhood `N` in `M` whose cross-section
-  `Y = {y ∈ N | μ y ∈ 𝔪_p°}` has `μ y = B (μ₊ y)` throughout. On the Hamiltonian torus space `Y`
+  `Y = {y ∈ N | μ y ∈ 𝔪_p°}` has `μ y = B (μ₊ y)` throughout
+  (`exists_opens_forall_apply_eq_chamberMap`). On the Hamiltonian torus space `Y`
   the torus convexity theorem (`TauCeti.SmoothTwoForm.IsMomentMap.exists_isConvexChart`) gives
   convexity charts of `μ₊`, read through the isomorphism `p ↦ (B p) ∘ dι` from `t` onto the dual of
   the Lie algebra of `T`.
@@ -76,6 +78,12 @@ points is a consequence of the global theorem.
 
 All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 
+* `exists_opens_forall_apply_eq_chamberMap`: near a point `z` with `μ z = B p` over which the
+  chamber map stays on the face of `p`, the cross-section along the image of `ad p` has
+  `μ y = B (μ₊ y)`.
+* `eventually_forall_apply_eq_zero_of_mem_openChamber`: if the roots vanishing at `p` vanish at
+  every value of the chamber map in the open star `W_p`, then near a point over `W_p` the chamber
+  map stays on the face of its value.
 * `exists_isConvexChart_coe_chamberMap_of_eventually_apply_eq_zero`: local convexity of the
   chamber map at a point near which it stays on the face of its value.
 * `convex_image_connectedComponentIn_chamberMap_of_apply_eq_zero`: a proper chamber map whose
@@ -169,7 +177,7 @@ include hD hT hB hsep hF ht hX in
 the closed chamber and `μ z = B p`, and suppose that near `z` every root vanishing at `p` vanishes
 at `μ₊ y`. Then `z` has a `T`-invariant open neighbourhood `N` in the Kirillov locus along the image
 `𝔪_p` of `ad p` such that `μ y = B (μ₊ y)` at every point `y ∈ N` with `μ y ∈ 𝔪_p°`. -/
-private theorem exists_opens_forall_apply_eq_chamberMap (h : σ.IsEquivariantMomentMap μ)
+theorem exists_opens_forall_apply_eq_chamberMap (h : σ.IsEquivariantMomentMap μ)
     (hσ : σ.IsNondegenerate) {p : t} (hp : p ∈ closedChamber α X) {z : M} (hz : μ z = B p)
     (hface : ∀ᶠ y in 𝓝 z, ∀ i, α i p = 0 →
       α i ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t) = 0) :
@@ -180,26 +188,18 @@ private theorem exists_opens_forall_apply_eq_chamberMap (h : σ.IsEquivariantMom
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
   have hK := forall_adjointContinuousLinearMap_mem_range_ad hB hsep (p : GroupLieAlgebra I G)
   have hTp := le_stabilizer_coadjointRepresentation_apply hB ht p
-  -- The points of `Y_p` lying over the open star of `p` form an open subset of `Y_p`.
-  have hopen := hD.isOpen_setOf_exists_mem_stabilizer_apply_smul_eq hT hB hsep hF ht hX p h (by
-    -- The charts of the balanced product `G ×_{G_p} Y_p` and of `G_p` are not instances: the local
-    -- diffeomorphism supplies them, as in `isOpenMap_liftRightTranslation_crossSection_range_ad`.
-    apply +allowSynthFailures IsLocalHomeomorph.isLocallyInjective
-    apply +allowSynthFailures IsLocalDiffeomorph.isLocalHomeomorph
-    exact h.isLocalDiffeomorph_liftRightTranslation_crossSection_range_ad hσ hB hsep p
-      (EmbeddedLieSubgroupData.ofIsClosed (I := I)
-        (isClosed_stabilizer_coadjointRepresentation I (B p))) rfl)
-  obtain ⟨O, hO, hOo, hzO⟩ := eventually_nhds_iff.mp hface
-  obtain ⟨N₀, hN₀o, hN₀⟩ :=
-    isOpen_induced_iff.mp (hopen.inter (hOo.preimage continuous_subtypeVal))
   have hzK := h.toIsMomentMap.mem_kirillovOpens_range_ad_and_apply_mem_dualAnnihilator_of_apply_eq
     hD (lieInvariant_of_isInvariantForm_adjointRepresentation hB) (fun _ hi ↦ hi) hz
+  -- An open neighbourhood `Y` of `z` in `Y_p` lying over the open star of `p`.
+  obtain ⟨Y, hY, hYo, hzY⟩ := eventually_nhds_iff.mp
+    (hD.eventually_exists_mem_stabilizer_apply_smul_eq hT hB hsep hF ht hX p h hσ hp ⟨z, hzK⟩ hz)
+  obtain ⟨O, hO, hOo, hzO⟩ := eventually_nhds_iff.mp hface
+  obtain ⟨N₀, hN₀o, hN₀⟩ :=
+    isOpen_induced_iff.mp (hYo.inter (hOo.preimage continuous_subtypeVal))
   refine ⟨⟨(T : Set G) • (N₀ ∩ h.kirillovOpens _),
       (hN₀o.inter (h.kirillovOpens _).isOpen).smul_left⟩,
     ⟨1, T.one_mem, z, ⟨?_, hzK.1⟩, one_smul G z⟩, ?_, ?_, ?_⟩
-  · refine (Set.ext_iff.mp hN₀ ⟨z, hzK⟩).mpr
-      ⟨⟨1, Subgroup.one_mem _, p, hp, fun _ hi ↦ hi, ?_⟩, hzO⟩
-    rwa [one_smul]
+  · exact (Set.ext_iff.mp hN₀ ⟨z, hzK⟩).mpr ⟨hzY, hzO⟩
   · rintro g hg _ ⟨τ, hτ, w, hw, rfl⟩
     exact ⟨g * τ, T.mul_mem hg hτ, w, hw, mul_smul g τ w⟩
   · rintro _ ⟨τ, hτ, w, hw, rfl⟩
@@ -208,7 +208,8 @@ private theorem exists_opens_forall_apply_eq_chamberMap (h : σ.IsEquivariantMom
     have hwS := h.apply_smul_mem_dualAnnihilator hK (hTp (T.inv_mem hτ)) hμS
     rw [inv_smul_smul] at hwS
     -- `w` lies over a point `q` of the face of `p`, and `G_p` fixes `B q`.
-    obtain ⟨⟨k, hk, q, hq, -, hkw⟩, hwO⟩ := (Set.ext_iff.mp hN₀ ⟨w, hwK, hwS⟩).mp hw₀
+    obtain ⟨hwY, hwO⟩ := (Set.ext_iff.mp hN₀ ⟨w, hwK, hwS⟩).mp hw₀
+    obtain ⟨k, hk, q, hq, -, hkw⟩ := hY _ hwY
     have hwq : ((hD.chamberMap hT hB hsep hF ht hX μ w : closedChamber α X) : t) = q := by
       rw [← hD.chamberMap_smul hT hB hsep hF ht hX h.apply_smul k,
         hD.chamberMap_eq_of_apply_eq hT hB hsep hF ht hX hq hkw]
@@ -216,6 +217,29 @@ private theorem exists_opens_forall_apply_eq_chamberMap (h : σ.IsEquivariantMom
       (fun i hi ↦ hwq ▸ hO w hwO i hi) hkw
     rw [hD.chamberMap_smul hT hB hsep hF ht hX h.apply_smul, hwq,
       apply_smul_eq_of_mem_torus hB ht h.apply_smul hτ hμw, hμw]
+
+omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [T2Space M] in
+include hD hT hB hsep hF ht hX in
+/-- **The chamber map stays on its face over the open star.** Let `p ∈ t`, and let `W_p` be the
+open chamber of the roots not vanishing at `p`. If the roots vanishing at `p` vanish at every value
+of the chamber map `μ₊` of an equivariant momentum map in `W_p`, then near a point `y` over `W_p`
+the chamber map stays on the face of `μ₊ y`: every root vanishing at `μ₊ y` vanishes at `μ₊ y'` for
+all `y'` near `y`. -/
+theorem eventually_forall_apply_eq_zero_of_mem_openChamber (h : σ.IsEquivariantMomentMap μ) {p : t}
+    (hface : ∀ y, ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t) ∈
+        openChamber (fun i : {i // α i p ≠ 0} ↦ α i) X →
+      ∀ i, α i p = 0 → α i ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t) = 0)
+    {y : M} (hy : ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t) ∈
+      openChamber (fun i : {i // α i p ≠ 0} ↦ α i) X) :
+    ∀ᶠ y' in 𝓝 y, ∀ i, α i ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t) = 0 →
+      α i ((hD.chamberMap hT hB hsep hF ht hX μ y' : closedChamber α X) : t) = 0 := by
+  have hWo : IsOpen (openChamber (fun i : {i // α i p ≠ 0} ↦ α i) X) :=
+    isOpen_openChamber fun i ↦ LinearMap.continuous_of_finiteDimensional (α i)
+  have hch := (hD.continuous_chamberMap hT hB hsep hF ht hX h.toIsMomentMap.continuous).subtypeVal
+  -- Near `y` the chamber map stays over `W_p`, so on the face of `p`, which is the face of `μ₊ y`:
+  -- a root vanishing at `μ₊ y ∈ W_p` vanishes at `p`.
+  exact eventually_of_mem ((hWo.preimage hch).mem_nhds hy) fun y' hy' i hi ↦
+    hface y' hy' i (by_contra fun hp ↦ apply_ne_zero_of_mem_openChamber hy ⟨i, hp⟩ hi)
 
 -- The tangent Lie algebra is the tangent space at the identity, definitionally the model
 -- space. Use its norm to read the chamber map in the normed space `t`.
@@ -355,10 +379,9 @@ private theorem exists_isConvexChart_subset_preimage_openChamber
   have hWo : IsOpen (openChamber (fun i : {i // α i p ≠ 0} ↦ α i) X) :=
     isOpen_openChamber fun i ↦ LinearMap.continuous_of_finiteDimensional (α i)
   have hch := (hD.continuous_chamberMap hT hB hsep hF ht hX h.toIsMomentMap.continuous).subtypeVal
-  -- Near `y` the chamber map stays over `W_p`, so on the face of `p`, which is the face of `μ₊ y`.
   obtain ⟨U, hyU, hU⟩ := hD.exists_isConvexChart_coe_chamberMap_of_eventually_apply_eq_zero hT hB
-    hsep hF ht hX h hσ (eventually_of_mem ((hWo.preimage hch).mem_nhds hy) fun y' hy' i hi ↦
-      hface y' hy' i (by_contra fun hp ↦ (mem_openChamber.mp hy ⟨i, hp⟩).ne' (by simp [hi])))
+    hsep hF ht hX h hσ
+    (hD.eventually_forall_apply_eq_zero_of_mem_openChamber hT hB hsep hF ht hX h hface hy)
   -- Read the chart with the local norm instances, definitionally the model-space norms used in
   -- the statement of `exists_isConvexChart_coe_chamberMap_of_eventually_apply_eq_zero`.
   have hU' : IsConvexChart

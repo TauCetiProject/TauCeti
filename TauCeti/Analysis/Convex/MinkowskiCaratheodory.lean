@@ -7,39 +7,45 @@ module
 
 public import Mathlib.Analysis.Convex.Exposed
 public import Mathlib.Analysis.Convex.Intrinsic
-public import Mathlib.Analysis.Normed.Module.FiniteDimension
--- Proof-only: Carathéodory's theorem, nontrivial support, rays to the relative frontier, and
--- the dimension drop for convex subsets of the relative frontier.
+public import Mathlib.Topology.Algebra.Module.FiniteDimension
+public import TauCeti.Analysis.Convex.Extreme
+public import TauCeti.Analysis.Convex.Recession.Basic
+-- Proof-only: Carathéodory's theorem, nontrivial support, closed salient cones, rays to the
+-- relative frontier, and the dimension drop for convex subsets of the relative frontier.
 import Mathlib.Analysis.Convex.Caratheodory
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+import TauCeti.Analysis.Convex.Cone.Salient
 import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.Analysis.Convex.Recession.Intrinsic
 import TauCeti.Analysis.Convex.Separation
 
 /-!
-# The Minkowski–Carathéodory theorem
+# Minkowski's theorem and the Minkowski–Carathéodory theorem
 
-A compact convex set `K` in a finite-dimensional real normed space is the convex hull of its
-extreme points (`IsCompact.convexHull_extremePoints`), and every point of `K` is a convex
-combination of at most `dim K + 1` extreme points, where `dim K` is the dimension of the vector
-span of `K` (`IsCompact.exists_finset_subset_extremePoints_card_le_mem_convexHull`). In finite
-dimension this removes the closure from the Krein–Milman theorem
-(`closure_convexHull_extremePoints`).
+A closed convex set in a finite-dimensional Hausdorff real topological vector space that contains no
+line is the convex hull of its extreme points and extreme rays
+(`Convex.convexHull_extremePoints_union_extremeRays`), and it is the Minkowski sum of the convex
+hull of its extreme points and its recession cone
+(`Convex.convexHull_extremePoints_add_recessionCone`). In particular a nonempty closed convex set
+has an extreme point exactly when it contains no line (`Convex.extremePoints_nonempty_iff`).
 
-The proof is an induction on `dim K`. A point `x ∈ K` outside the intrinsic interior of `K` has a
-nontrivial supporting functional
-(`Convex.exists_strongDual_forall_le_and_exists_lt_of_notMem_intrinsicInterior`), which exposes a
-face of `K` through `x` that is a proper subset, hence of smaller dimension
-(`Convex.exists_isExposed_mem_finrank_vectorSpan_lt`); the extreme points of an exposed face are
-extreme points of `K`. A point of the intrinsic interior lies on a segment between two points of
-the intrinsic frontier, found by following a line through it to the frontier in both directions.
-The count then follows from Carathéodory's theorem (`convexHull_eq_union`) and the bound on
-affinely independent families inside the vector span of `K`.
+A compact set contains no line and no half-line, so a compact convex set `K` is the convex hull of
+its extreme points (`IsCompact.convexHull_extremePoints`). In finite dimension this removes the
+closure from the Krein–Milman theorem (`closure_convexHull_extremePoints`). Every point of `K` is a
+convex combination of at most `dim K + 1` extreme points, where `dim K` is the dimension of the
+vector span of `K` (`IsCompact.exists_finset_subset_extremePoints_card_le_mem_convexHull`).
 
 ## Main results
 
 * `Convex.exists_isExposed_mem_finrank_vectorSpan_lt`: a point of a convex set outside its
   intrinsic interior lies in an exposed face of strictly smaller dimension.
+* `Convex.convexHull_extremePoints_union_extremeRays`: a closed convex set without lines in finite
+  dimension is the convex hull of its extreme points and extreme rays.
+* `Convex.convexHull_extremePoints_add_recessionCone`: such a set is the sum of the convex hull of
+  its extreme points and its recession cone.
+* `Convex.extremePoints_nonempty_iff`: a nonempty closed convex set in finite dimension has an
+  extreme point if and only if it contains no line.
 * `IsCompact.convexHull_extremePoints`: a compact convex set in finite dimension is the convex hull
   of its extreme points.
 * `IsCompact.exists_finset_subset_extremePoints_card_le_mem_convexHull`: each of its points is in
@@ -47,6 +53,8 @@ affinely independent families inside the vector span of `K`.
 
 ## References
 
+* R. Schneider, *Convex Bodies: The Brunn–Minkowski Theory*, Encyclopedia of Mathematics and its
+  Applications 44, Cambridge University Press, 1993, Theorem 1.4.3.
 * B. Simon, *Convexity: An Analytic Viewpoint*, Cambridge Tracts in Mathematics 187, 2011,
   Theorem 8.11.
 * J.-B. Hiriart-Urruty and C. Lemaréchal, *Convex Analysis and Minimization Algorithms I*,
@@ -58,12 +66,68 @@ affinely independent families inside the vector span of `K`.
 public section
 
 open Set Module
+open scoped Pointwise
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+section TopologicalVectorSpace
 
-/-- A point `x` of a convex set `C` in a finite-dimensional real normed space which is not in the
-intrinsic interior of `C` lies in an exposed face `F` of `C` whose vector span has strictly
-smaller dimension than that of `C`. -/
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [ContinuousSMul ℝ E] {K : Set E} {x : E}
+
+/-- Let `x` be an intrinsic interior point of a closed convex set `K` that contains no line, and
+suppose that `w` or `-w` is a recession direction of `K` for every `w` in the vector span of `K`.
+Then `K` is `{x}` or a closed half-line. -/
+private theorem Convex.eq_singleton_or_mem_extremeRays (hK : Convex ℝ K) (hKc : IsClosed K)
+    (hline : ∀ x v : E, (∀ t : ℝ, x + t • v ∈ K) → v = 0) (hx : x ∈ intrinsicInterior ℝ K)
+    (h : ∀ w ∈ vectorSpan ℝ K, w ∈ recessionCone ℝ K ∨ -w ∈ recessionCone ℝ K) :
+    K = {x} ∨ K ∈ K.extremeRays ℝ := by
+  have hxK : x ∈ K := intrinsicInterior_subset hx
+  have hsal := (hK.salient_recessionCone_iff hKc ⟨x, hxK⟩).2 hline
+  -- the vector span is spanned by one vector `v`
+  have hrank : Module.rank ℝ (vectorSpan ℝ K) ≤ 1 := by
+    refine PointedCone.rank_le_one_of_forall_mem_or_neg_mem
+      (C := (recessionCone ℝ K).comap (vectorSpan ℝ K).subtype)
+      ((isClosed_recessionCone hKc).preimage continuous_subtypeVal)
+      (fun w hw hw0 hnw ↦ hsal w hw (by simpa using hw0) hnw) fun w ↦ h w w.property
+  obtain ⟨v, hvK, hspan⟩ := (rank_submodule_le_one_iff _).1 hrank
+  have hsub (y : E) (hy : y ∈ K) (z : E) (hz : z ∈ K) : ∃ s : ℝ, s • v = y - z :=
+    Submodule.mem_span_singleton.1 (hspan (vsub_mem_vectorSpan ℝ hy hz))
+  clear hspan
+  rcases eq_or_ne v 0 with rfl | hv
+  · refine .inl (Subset.antisymm (fun y hy ↦ ?_) (singleton_subset_iff.2 hxK))
+    obtain ⟨s, hs⟩ := hsub y hy x hxK
+    exact sub_eq_zero.1 (by simpa using hs.symm)
+  right
+  -- replacing `v` by `-v`, we may assume that `v` is a recession direction
+  wlog hvr : v ∈ recessionCone ℝ K generalizing v
+  · refine this (-v) (neg_mem hvK) (fun y hy z hz ↦ ?_) (neg_ne_zero.2 hv)
+      ((h v hvK).resolve_left hvr)
+    obtain ⟨s, hs⟩ := hsub y hy z hz
+    exact ⟨-s, by simpa using hs⟩
+  -- the half-line from `x` in the direction `-v` leaves `K` at `a`
+  obtain ⟨t, ht, ha⟩ := hK.exists_add_smul_mem_intrinsicFrontier hKc hx (neg_mem hvK)
+    (hsal v hvr hv)
+  rw [← hKc.sdiff_intrinsicInterior] at ha
+  refine mem_extremeRays.2 ⟨.refl ℝ K, x + t • -v, v, hv, Subset.antisymm (fun y hy ↦ ?_) ?_⟩
+  · obtain ⟨s, hs⟩ := hsub y hy _ ha.1
+    refine ⟨s, le_of_not_gt fun hs0 ↦ ha.2 ?_, by simp [hs]⟩
+    -- a point of `K` beyond `a` would put `a` in the intrinsic interior
+    refine hK.openSegment_intrinsicInterior_intrinsicClosure_subset_intrinsicInterior hx
+      (subset_intrinsicClosure hy) (mem_openSegment_iff_div.2 ⟨-s, t, neg_pos.2 hs0, ht, ?_⟩)
+    have hne : -s + t ≠ 0 := by linarith
+    rw [eq_add_of_sub_eq hs.symm]
+    match_scalars <;> field_simp
+    ring
+  · rintro _ ⟨s, hs, rfl⟩
+    exact mem_recessionCone.1 hvr _ ha.1 s hs
+
+end TopologicalVectorSpace
+
+variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+  [ContinuousSMul ℝ V] [T2Space V] [FiniteDimensional ℝ V]
+
+/-- A point `x` of a convex set `C` in a finite-dimensional Hausdorff real topological vector space
+which is not in the intrinsic interior of `C` lies in an exposed face `F` of `C` whose vector span
+has strictly smaller dimension than that of `C`. -/
 theorem Convex.exists_isExposed_mem_finrank_vectorSpan_lt {C : Set V} (hC : Convex ℝ C) {x : V}
     (hx : x ∈ C) (hxi : x ∉ intrinsicInterior ℝ C) :
     ∃ F, IsExposed ℝ C F ∧ x ∈ F ∧ finrank ℝ (vectorSpan ℝ F) < finrank ℝ (vectorSpan ℝ C) := by
@@ -78,49 +142,95 @@ theorem Convex.exists_isExposed_mem_finrank_vectorSpan_lt {C : Set V} (hC : Conv
   exact Disjoint.mono_left (intrinsicInterior_subset.trans (hF.subset_intrinsicFrontier hne))
     (by rw [← intrinsicClosure_sdiff_intrinsicInterior]; exact disjoint_sdiff_left)
 
-/-- **Minkowski's theorem** (Simon, Theorem 8.11; Hiriart-Urruty–Lemaréchal I, Chapter III,
-Theorem 2.3.4; Borwein–Lewis, Theorem 4.1.8). A compact convex set in a finite-dimensional real
-normed space is the convex hull of its extreme points; no closure is needed, unlike in the
-Krein–Milman theorem `closure_convexHull_extremePoints`. -/
-theorem IsCompact.convexHull_extremePoints {K : Set V} (hK : IsCompact K) (hKc : Convex ℝ K) :
-    convexHull ℝ (K.extremePoints ℝ) = K := by
-  refine (convexHull_min extremePoints_subset hKc).antisymm ?_
+/-- **Minkowski's theorem for closed convex sets** (Schneider, Theorem 1.4.3). A closed convex set
+in a finite-dimensional Hausdorff real topological vector space that contains no line is the convex
+hull of its extreme points and extreme rays. -/
+theorem Convex.convexHull_extremePoints_union_extremeRays {K : Set V} (hK : Convex ℝ K)
+    (hKc : IsClosed K) (hline : ∀ x v : V, (∀ t : ℝ, x + t • v ∈ K) → v = 0) :
+    convexHull ℝ (K.extremePoints ℝ ∪ ⋃₀ K.extremeRays ℝ) = K := by
+  refine (convexHull_min (union_subset extremePoints_subset sUnion_extremeRays_subset)
+    hK).antisymm ?_
   induction hn : finrank ℝ (vectorSpan ℝ K) using Nat.strong_induction_on generalizing K with
   | _ n ih =>
   -- a point outside the intrinsic interior lies in an exposed face of smaller dimension
-  have hfront (x : V) (hx : x ∈ K) (hxi : x ∉ intrinsicInterior ℝ K) :
-      x ∈ convexHull ℝ (K.extremePoints ℝ) := by
-    obtain ⟨F, hF, hxF, hlt⟩ := hKc.exists_isExposed_mem_finrank_vectorSpan_lt hx hxi
-    exact convexHull_mono hF.isExtreme.extremePoints_subset_extremePoints
-      (ih _ (hn ▸ hlt) (hF.isCompact hK) (hF.convex hKc) rfl hxF)
-  have hfr (y : V) (hy : y ∈ intrinsicFrontier ℝ K) : y ∈ K ∧ y ∉ intrinsicInterior ℝ K := by
-    rwa [← hK.isClosed.sdiff_intrinsicInterior] at hy
+  have hfront (x : V) (hx : x ∈ intrinsicFrontier ℝ K) :
+      x ∈ convexHull ℝ (K.extremePoints ℝ ∪ ⋃₀ K.extremeRays ℝ) := by
+    rw [← hKc.sdiff_intrinsicInterior] at hx
+    obtain ⟨F, hF, hxF, hlt⟩ := hK.exists_isExposed_mem_finrank_vectorSpan_lt hx.1 hx.2
+    refine convexHull_mono (union_subset_union hF.isExtreme.extremePoints_subset_extremePoints
+      (sUnion_subset_sUnion hF.isExtreme.extremeRays_subset_extremeRays)) ?_
+    exact ih _ (hn ▸ hlt) (hF.convex hK) (hF.isClosed hKc)
+      (fun y v h ↦ hline y v fun t ↦ hF.subset (h t)) rfl hxF
   intro x hx
-  by_cases hxi : x ∉ intrinsicInterior ℝ K
-  · exact hfront x hx hxi
-  push Not at hxi
-  by_cases hsing : ∀ p ∈ K, p = x
-  · -- `K = {x}`, so `x` is extreme
-    exact subset_convexHull ℝ _
-      (mem_extremePoints.2 ⟨hx, fun y hy z hz _ => ⟨hsing y hy, hsing z hz⟩⟩)
-  · -- an intrinsic interior point lies between two points of the intrinsic frontier
-    push Not at hsing
-    obtain ⟨p, hp, hpx⟩ := hsing
-    obtain ⟨T, -, ha⟩ := hK.exists_lineMap_mem_intrinsicFrontier hp hx hpx.symm
-    obtain ⟨haK, hai⟩ := hfr _ ha
-    have hxa : x ≠ AffineMap.lineMap p x T := fun h => hai (h ▸ hxi)
-    obtain ⟨T', hT', hb⟩ := hK.exists_lineMap_mem_intrinsicFrontier haK hx hxa
-    obtain ⟨hbK, hbi⟩ := hfr _ hb
-    refine (convex_convexHull ℝ _).segment_subset (hfront _ haK hai) (hfront _ hbK hbi) ?_
-    rw [segment_eq_image_lineMap]
-    refine ⟨T'⁻¹, ⟨by positivity, inv_le_one_of_one_le₀ hT'⟩, ?_⟩
-    rw [AffineMap.lineMap_lineMap_right, inv_mul_cancel₀ (by linarith),
-      AffineMap.lineMap_apply_one]
+  by_cases hxi : x ∈ intrinsicInterior ℝ K
+  swap
+  · refine hfront x ?_
+    rw [← hKc.sdiff_intrinsicInterior]
+    exact ⟨hx, hxi⟩
+  by_cases h : ∀ w ∈ vectorSpan ℝ K, w ∈ recessionCone ℝ K ∨ -w ∈ recessionCone ℝ K
+  · rcases hK.eq_singleton_or_mem_extremeRays hKc hline hxi h with h | h
+    · exact subset_convexHull ℝ _ (.inl (by simp [h]))
+    · exact subset_convexHull ℝ _ (.inr ⟨K, h, hx⟩)
+  -- otherwise some line through `x` leaves `K` in both directions
+  push Not at h
+  obtain ⟨w, hw, hwr, hnwr⟩ := h
+  obtain ⟨s, hs, hsf⟩ := hK.exists_add_smul_mem_intrinsicFrontier hKc hxi hw hwr
+  obtain ⟨t, ht, htf⟩ := hK.exists_add_smul_mem_intrinsicFrontier hKc hxi (neg_mem hw) hnwr
+  refine (convex_convexHull ℝ _).openSegment_subset (hfront _ hsf) (hfront _ htf)
+    (mem_openSegment_iff_div.2 ⟨t, s, ht, hs, ?_⟩)
+  have hne : t + s ≠ 0 := by positivity
+  match_scalars <;> field_simp
+  ring
+
+/-- A closed convex set in a finite-dimensional Hausdorff real topological vector space that
+contains no line is the Minkowski sum of the convex hull of its extreme points and its recession
+cone. -/
+theorem Convex.convexHull_extremePoints_add_recessionCone {K : Set V} (hK : Convex ℝ K)
+    (hKc : IsClosed K) (hline : ∀ x v : V, (∀ t : ℝ, x + t • v ∈ K) → v = 0) :
+    convexHull ℝ (K.extremePoints ℝ) + (recessionCone ℝ K : Set V) = K := by
+  refine Subset.antisymm ?_ ?_
+  · rintro _ ⟨x, hx, v, hv, rfl⟩
+    simpa using mem_recessionCone.1 hv x (convexHull_min extremePoints_subset hK hx) 1 zero_le_one
+  · nth_rw 1 [← hK.convexHull_extremePoints_union_extremeRays hKc hline]
+    refine convexHull_min (union_subset (fun x hx ↦ ?_) (sUnion_subset fun R hR ↦ ?_))
+      ((convex_convexHull ℝ _).add (recessionCone ℝ K).convex)
+    · exact ⟨x, subset_convexHull ℝ _ hx, 0, zero_mem _, add_zero x⟩
+    · obtain ⟨p, hp, v, -, rfl⟩ := exists_mem_extremePoints_of_mem_extremeRays hR
+      have hv : v ∈ recessionCone ℝ K := (hK.mem_recessionCone_iff_of_mem hKc hp.1).2
+        fun t ht ↦ sUnion_extremeRays_subset ⟨_, hR, mem_image_of_mem _ ht⟩
+      rintro _ ⟨t, ht, rfl⟩
+      exact ⟨p, subset_convexHull ℝ _ hp, t • v, PointedCone.smul_mem _ ht hv, rfl⟩
+
+/-- A nonempty closed convex set in a finite-dimensional Hausdorff real topological vector space has
+an extreme point if and only if it contains no line. -/
+theorem Convex.extremePoints_nonempty_iff {K : Set V} (hK : Convex ℝ K) (hKc : IsClosed K)
+    (hne : K.Nonempty) :
+    (K.extremePoints ℝ).Nonempty ↔ ∀ x v : V, (∀ t : ℝ, x + t • v ∈ K) → v = 0 := by
+  constructor
+  · exact fun h ↦ (hK.salient_recessionCone_iff hKc hne).1
+      (salient_recessionCone_of_extremePoints_nonempty h)
+  · intro hline
+    rw [← hK.convexHull_extremePoints_add_recessionCone hKc hline] at hne
+    exact convexHull_nonempty_iff.1 hne.of_add_left
+
+/-- **Minkowski's theorem** (Simon, Theorem 8.11; Hiriart-Urruty–Lemaréchal I, Chapter III,
+Theorem 2.3.4; Borwein–Lewis, Theorem 4.1.8). A compact convex set in a finite-dimensional
+Hausdorff real topological vector space is the convex hull of its extreme points; no closure is
+needed, unlike in the Krein–Milman theorem `closure_convexHull_extremePoints`. -/
+theorem IsCompact.convexHull_extremePoints {K : Set V} (hK : IsCompact K) (hKc : Convex ℝ K) :
+    convexHull ℝ (K.extremePoints ℝ) = K := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · simp
+  have hrec := (hK.isVonNBounded ℝ).recessionCone_eq_bot hne
+  have hline := (hKc.salient_recessionCone_iff hK.isClosed hne).1 (by
+    rw [hrec]
+    exact fun v hv hv0 ↦ (hv0 hv).elim)
+  simpa [hrec] using hKc.convexHull_extremePoints_add_recessionCone hK.isClosed hline
 
 /-- **The Minkowski–Carathéodory theorem** (Simon, Theorem 8.11; Hiriart-Urruty–Lemaréchal I,
-Chapter III, Theorem 2.3.4). Every point of a compact convex set `K` in a finite-dimensional real
-normed space is in the convex hull of at most `dim K + 1` extreme points of `K`, where `dim K` is
-the dimension of the vector span of `K`. -/
+Chapter III, Theorem 2.3.4). Every point of a compact convex set `K` in a finite-dimensional
+Hausdorff real topological vector space is in the convex hull of at most `dim K + 1` extreme points
+of `K`, where `dim K` is the dimension of the vector span of `K`. -/
 theorem IsCompact.exists_finset_subset_extremePoints_card_le_mem_convexHull {K : Set V}
     (hK : IsCompact K) (hKc : Convex ℝ K) {x : V} (hx : x ∈ K) :
     ∃ t : Finset V, (t : Set V) ⊆ K.extremePoints ℝ ∧

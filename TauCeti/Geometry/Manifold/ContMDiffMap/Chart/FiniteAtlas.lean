@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.CountableSeminorms
 public import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 
 /-!
@@ -102,6 +104,42 @@ theorem finiteAtlasSeminorm_le_iff (k : ℕ) (hk : k ≤ n) (f : C^n⟮I, M; �
   · intro h
     exact Seminorm.finset_sup_apply_le hr fun i _ ↦
       (chartCkSeminorm_le_iff (c i) (K i) k hk f hr).mpr (h i)
+
+/-- Multiplying a scalar function by a fixed vector scales its finite-atlas seminorm by
+the norm of that vector. No covering hypothesis on the chart pieces is required. -/
+@[simp]
+theorem finiteAtlasSeminorm_smul_const (k : ℕ) (hk : k ≤ n) (β : C^n⟮I, M; 𝕜⟯) (v : F) :
+    finiteAtlasSeminorm c K k hk (β • (const v : C^n⟮I, M; 𝓘(𝕜, F), F⟯)) =
+      finiteAtlasSeminorm c K k hk β * ‖v‖ := by
+  let g : C^n⟮I, M; 𝓘(𝕜, F), F⟯ := β • const v
+  have hjet (x : M) (m : ℕ) (hm : m ≤ n) (z : (extChartAt I x).target) :
+      ‖chartIteratedFDeriv g x m hm z‖ = ‖chartIteratedFDeriv β x m hm z‖ * ‖v‖ := by
+    rw [chartIteratedFDeriv_self_target_apply, chartIteratedFDeriv_self_target_apply]
+    have hcomp : g ∘ (extChartAt I x).symm =
+        fun y ↦ β ((extChartAt I x).symm y) • v := by
+      funext y
+      simp only [g, Function.comp_apply, coe_smul', Pi.smul_apply', const_apply]
+    rw [hcomp]
+    have hβ := (β.contMDiff.comp_contMDiffOn (contMDiffOn_extChartAt_symm x)).contDiffOn
+    exact ((hβ z z.property).of_le hm).norm_iteratedFDerivWithin_smul_const
+      (uniqueDiffOn_extChartAt_target x) z.property v
+  apply le_antisymm
+  · refine (finiteAtlasSeminorm_le_iff c K k hk g
+      (mul_nonneg (apply_nonneg _ _) (norm_nonneg v))).2 ?_
+    intro i m hm z hz
+    rw [hjet]
+    exact mul_le_mul_of_nonneg_right
+      ((finiteAtlasSeminorm_le_iff c K k hk β (apply_nonneg _ _)).1 le_rfl i m hm z hz)
+      (norm_nonneg v)
+  · by_cases hv : v = 0
+    · rw [hv, norm_zero, mul_zero]
+      exact apply_nonneg _ _
+    have hv' := norm_pos_iff.mpr hv
+    refine (le_div_iff₀ hv').mp ((finiteAtlasSeminorm_le_iff c K k hk β
+      (div_nonneg (apply_nonneg _ _) hv'.le)).2 ?_)
+    intro i m hm z hz
+    rw [le_div_iff₀ hv', ← hjet]
+    exact (finiteAtlasSeminorm_le_iff c K k hk g (apply_nonneg _ _)).1 le_rfl i m hm z hz
 
 /-- The finite-atlas seminorm is continuous for the weak Whitney topology. -/
 theorem continuous_finiteAtlasSeminorm (k : ℕ) (hk : k ≤ n) :

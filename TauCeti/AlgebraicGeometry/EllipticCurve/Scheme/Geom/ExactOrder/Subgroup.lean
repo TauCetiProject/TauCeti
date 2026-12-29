@@ -8,16 +8,16 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Sum
-import TauCeti.AlgebraicGeometry.GroupScheme.KilledByRank
-import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 
 /-!
 # The subgroup divisor of a point of exact order
 
 For a point `P` of an elliptic curve `E/S`, the divisor `[P] + ⋯ + [NP]` is finite locally
 free of rank `N`. If `P` has exact order `N` in the sense of Drinfeld, this divisor is a
-commutative subgroup scheme. Deligne's rank theorem therefore kills the entire subgroup by
-`N`, including its infinitesimal points, and gives its scheme-theoretic containment in `E[N]`.
+commutative subgroup scheme. Deligne's rank theorem
+(`TauCeti.AlgebraicGeometry.EllipticCurveGeom.subschemeι_comp_mulBy_of_finrank`) therefore kills the
+entire subgroup by `N`, including its infinitesimal points, and gives its scheme-theoretic
+containment in `E[N]`.
 
 The rank computation does not require exact order. The killing statement holds over arbitrary,
 possibly nonreduced bases and is an equality of scheme morphisms. Containment in `E[N]` is stated
@@ -92,37 +92,14 @@ variable {P N}
 scheme-theoretically, including all its infinitesimal points. -/
 theorem IsOfExactOrder.subschemeι_comp_mulBy (h : E.IsOfExactOrder P N) :
     (E.multiplesDivisor P N).subschemeι ≫ (E.mulBy N).left =
-      (E.multiplesDivisor P N).subschemeι ≫ E.structureMap ≫ E.zero := by
-  let i : Over.mk ((E.multiplesDivisor P N).subschemeι ≫ E.structureMap) ⟶
-      Over.mk E.structureMap := Over.homMk (E.multiplesDivisor P N).subschemeι
-  have : IsClosedImmersion i.left := by
-    simpa only [i, Over.homMk_left] using
-      (inferInstanceAs (IsClosedImmersion (E.multiplesDivisor P N).subschemeι))
-  have hgrp : ∃ grp : GrpObj (Over.mk
-      ((E.multiplesDivisor P N).subschemeι ≫ E.structureMap)), let := grp; IsMonHom i := by
-    rw [GroupScheme.exists_grpObj_isMonHom_iff_ker_le i]
-    simpa only [i, Over.homMk_left, Scheme.IdealSheafData.ker_subschemeι, one_left]
-      using isOfExactOrder_iff.mp h
-  obtain ⟨grp, hi⟩ := hgrp
-  let := grp
-  let := hi
-  have : Mono i := Over.mono_of_mono_left i
-  have hiN : i ≫ E.mulBy N = 1 := by
-    rw [comp_mulBy, zpow_natCast]
-    exact GroupScheme.pow_eq_one_of_finrank_of_mono i inferInstance inferInstance inferInstance
-      fun s ↦ congrFun (finrank_multiplesDivisor P N) s
-  simpa only [Over.comp_left, hom_one_left, i, Over.homMk_left, Over.mk_hom, Category.assoc]
-    using congrArg Over.Hom.left hiN
+      (E.multiplesDivisor P N).subschemeι ≫ E.structureMap ≫ E.zero :=
+  subschemeι_comp_mulBy_of_finrank (isOfExactOrder_def.mp h) inferInstance inferInstance
+    fun s ↦ congrFun (finrank_multiplesDivisor P N) s
 
 /-- The subgroup divisor of a point of exact order `N` is contained in `E[N]` as a closed
 subscheme. The order on ideal sheaves reverses containment of their closed subschemes. -/
 theorem IsOfExactOrder.ker_torsionι_le (h : E.IsOfExactOrder P N) :
-    (E.torsionι N).left.ker ≤ E.multiplesDivisor P N := by
-  let i : Over.mk ((E.multiplesDivisor P N).subschemeι ≫ E.structureMap) ⟶
-      Over.mk E.structureMap := Over.homMk (E.multiplesDivisor P N).subschemeι
-  let j := torsionLift i (Over.OverMorphism.ext h.subschemeι_comp_mulBy)
-  have hj := j.left.le_ker_comp (E.torsionι N).left
-  simpa only [← Over.comp_left, j, torsionLift_torsionι, i, Over.homMk_left,
-    Scheme.IdealSheafData.ker_subschemeι] using hj
+    (E.torsionι N).left.ker ≤ E.multiplesDivisor P N :=
+  ker_torsionι_le_of_subschemeι_comp_mulBy h.subschemeι_comp_mulBy
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom

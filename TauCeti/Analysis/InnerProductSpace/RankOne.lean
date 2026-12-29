@@ -11,6 +11,7 @@ public import Mathlib.Analysis.InnerProductSpace.Orthonormal
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.LinearAlgebra.Dimension.LinearMap
 import Mathlib.Analysis.RCLike.Lemmas
+import TauCeti.Algebra.Module.LinearMap.FiniteRank
 
 /-!
 # Rank-one operators
@@ -38,7 +39,9 @@ are compact operators (`InnerProductSpace.isCompactOperator_rankOne`,
 `n` of them has rank at most `n` (`InnerProductSpace.rank_sum_rankOne_le`). For orthonormal
 families `(eᵢ)` and `(fᵢ)` the finite partial isometries `Σ_{i ∈ s} eᵢ ⊗ fᵢ*` are contractions
 (`Orthonormal.norm_sum_rankOne_le_one`), and an operator `T = Σᵢ cᵢ fᵢ ⊗ eᵢ*` sends `eₖ` to `cₖ fₖ`
-(`Orthonormal.apply_eq_of_hasSum_smul_rankOne`).
+(`Orthonormal.apply_eq_of_hasSum_smul_rankOne`). Operators `Σ_{i ∈ s} cᵢ fᵢ ⊗ eᵢ*`
+and `Σ_{i ∈ s} dᵢ eᵢ ⊗ gᵢ*` compose coefficientwise when the middle family `(eᵢ)` is orthonormal
+(`Orthonormal.sum_smul_rankOne_comp_sum_smul_rankOne`).
 
 For orthogonal `x` and `y`, the symmetrized operator `ξ ↦ ⟪y, ξ⟫ x + ⟪x, ξ⟫ y` has operator norm
 `‖x‖ ‖y‖` (`InnerProductSpace.norm_rankOne_add_rankOne_of_inner_eq_zero`); this is the norm of the
@@ -51,6 +54,9 @@ is the symmetric operator used to build metric variations pairing positively wit
 A finite sum `∑ⱼ rankOne 𝕜 (f j) (g j)`, the operator `u ↦ ∑ⱼ ⟪gⱼ, u⟫ fⱼ`, has norm at most
 `∑ⱼ ‖fⱼ‖ ‖gⱼ‖` (`TauCeti.norm_sum_rankOne_le`), takes values in the span of the `fⱼ`
 (`TauCeti.range_sum_rankOne_le`) and so has finite rank (`TauCeti.hasFiniteRange_sum_rankOne`).
+In pointwise form over any `Finset`, `‖∑ i ∈ s, ⟪uᵢ, x⟫ wᵢ‖ ≤ (∑ i ∈ s, ‖uᵢ‖ ‖wᵢ‖) ‖x‖`
+(`Finset.norm_sum_inner_smul_le`), and if `‖uᵢ‖ ‖wᵢ‖ ≤ B` on `s` then
+`‖∑ i ∈ s, ⟪uᵢ, x⟫ wᵢ‖ ≤ (card s) B ‖x‖` (`TauCeti.norm_sum_inner_smul_le_of_forall_norm_mul_le`).
 
 ## References
 
@@ -205,6 +211,23 @@ namespace Orthonormal
 
 open InnerProductSpace
 open scoped InnerProductSpace
+
+/-- **Products of diagonal operators.** Sums of rank-one operators through a common orthonormal
+family `(eᵢ)` compose coefficientwise:
+`(Σᵢ cᵢ fᵢ ⊗ eᵢ*) (Σᵢ dᵢ eᵢ ⊗ gᵢ*) = Σᵢ cᵢ dᵢ fᵢ ⊗ gᵢ*` for arbitrary families `(fᵢ)` and `(gᵢ)`.
+For `f = g = e` this is the product of two operators diagonal along `(eᵢ)`. -/
+theorem sum_smul_rankOne_comp_sum_smul_rankOne {𝕜 E F G ι : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [SeminormedAddCommGroup G] [InnerProductSpace 𝕜 G] {e : ι → E}
+    (he : Orthonormal 𝕜 e) (s : Finset ι) (c d : ι → 𝕜) (f : ι → F) (g : ι → G) :
+    (∑ i ∈ s, c i • rankOne 𝕜 (f i) (e i)) ∘L (∑ i ∈ s, d i • rankOne 𝕜 (e i) (g i)) =
+      ∑ i ∈ s, (c i * d i) • rankOne 𝕜 (f i) (g i) := by
+  ext x
+  simp only [ContinuousLinearMap.comp_apply, _root_.sum_apply, _root_.smul_apply,
+    rankOne_apply, smul_smul]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [he.inner_right_sum _ hi, mul_assoc]
 
 /-- **Partial isometries from orthonormal families are contractions.** For orthonormal families
 `(eᵢ)` and `(fᵢ)` and a finite set `s`, `‖Σ_{i ∈ s} eᵢ ⊗ fᵢ*‖ ≤ 1`, by Bessel's inequality. -/
@@ -386,17 +409,37 @@ theorem norm_sum_rankOne_le (f : ι → E) (g : ι → F) :
     ‖∑ j, rankOne 𝕜 (f j) (g j)‖ ≤ ∑ j, ‖f j‖ * ‖g j‖ :=
   (norm_sum_le _ _).trans_eq (by simp)
 
+open scoped InnerProductSpace in
+omit [Fintype ι] in
+/-- A finite sum of rank-one operators `x ↦ ∑ i ∈ s, ⟪u i, x⟫ w i` is bounded by
+`∑ i ∈ s, ‖u i‖ ‖w i‖`: `‖∑ i ∈ s, ⟪u i, x⟫ w i‖ ≤ (∑ i ∈ s, ‖u i‖ ‖w i‖) ‖x‖`. -/
+theorem _root_.Finset.norm_sum_inner_smul_le (s : Finset ι) (u : ι → F) (w : ι → E) (x : F) :
+    ‖∑ i ∈ s, ⟪u i, x⟫_𝕜 • w i‖ ≤ (∑ i ∈ s, ‖u i‖ * ‖w i‖) * ‖x‖ := by
+  simpa [sum_apply, Finset.sum_attach s fun i ↦ ⟪u i, x⟫_𝕜 • w i,
+    Finset.sum_attach s fun i ↦ ‖w i‖ * ‖u i‖, mul_comm] using
+    ContinuousLinearMap.le_of_opNorm_le _
+      (norm_sum_rankOne_le (𝕜 := 𝕜) (fun i : s ↦ w i) (fun i : s ↦ u i)) x
+
+open scoped InnerProductSpace in
+omit [Fintype ι] in
+/-- If `‖uᵢ‖ ‖wᵢ‖ ≤ B` for every `i ∈ s`, then
+`‖∑ i ∈ s, ⟪u i, x⟫ w i‖ ≤ s.card * B * ‖x‖`. -/
+theorem norm_sum_inner_smul_le_of_forall_norm_mul_le {s : Finset ι} {u : ι → F} {w : ι → E} {B : ℝ}
+    (h : ∀ i ∈ s, ‖u i‖ * ‖w i‖ ≤ B) (x : F) :
+    ‖∑ i ∈ s, ⟪u i, x⟫_𝕜 • w i‖ ≤ (s.card : ℝ) * B * ‖x‖ := by
+  refine (s.norm_sum_inner_smul_le u w x).trans ?_
+  gcongr
+  simpa using Finset.sum_le_card_nsmul s (fun i ↦ ‖u i‖ * ‖w i‖) B h
+
 /-- The operator `u ↦ ∑ⱼ ⟪gⱼ, u⟫ fⱼ` takes values in the span of the `fⱼ`. -/
 theorem range_sum_rankOne_le (f : ι → E) (g : ι → F) :
     LinearMap.range ((∑ j, rankOne 𝕜 (f j) (g j) : F →L[𝕜] E) : F →ₗ[𝕜] E) ≤
       Submodule.span 𝕜 (Set.range f) := by
-  rintro _ ⟨u, rfl⟩
-  simpa using Submodule.sum_mem _ fun j _ ↦
-    Submodule.smul_mem _ (inner 𝕜 (g j) u) (Submodule.subset_span (Set.mem_range_self j))
+  simpa [toLinearMap_rankOne] using range_sum_smulRight_le (fun j ↦ innerₛₗ 𝕜 (g j)) f
 
 /-- The operator `u ↦ ∑ⱼ ⟪gⱼ, u⟫ fⱼ` has finite rank. -/
 theorem hasFiniteRange_sum_rankOne (f : ι → E) (g : ι → F) :
-    LinearMap.HasFiniteRange ((∑ j, rankOne 𝕜 (f j) (g j) : F →L[𝕜] E) : F →ₗ[𝕜] E) :=
-  (Submodule.fg_span (Set.finite_range f)).of_le (range_sum_rankOne_le f g)
+    LinearMap.HasFiniteRange ((∑ j, rankOne 𝕜 (f j) (g j) : F →L[𝕜] E) : F →ₗ[𝕜] E) := by
+  simpa [toLinearMap_rankOne] using hasFiniteRange_sum_smulRight (fun j ↦ innerₛₗ 𝕜 (g j)) f
 
 end TauCeti
