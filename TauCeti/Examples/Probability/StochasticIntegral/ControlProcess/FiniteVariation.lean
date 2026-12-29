@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.StochasticIntegral.ControlProcess.Basic
+public import TauCeti.Probability.StochasticIntegral.ControlProcess.FiniteVariation
 
 /-!
 # Control processes of a drift, and in discrete time
@@ -18,7 +18,8 @@ above a control process need not be a control process, and the comparison of the
 cannot be removed from `ContinuousLinearMap.IsControlProcess.mono`.
 
 On `ℕ`, every strongly adapted process `X` has the control process
-`‖B‖ (1 + ∑_{i < n} ‖X_{i+1} - X_i‖)`, without any assumption on its paths.
+`‖B‖ (1 + ∑_{i < n} ‖X_{i+1} - X_i‖)`, without any assumption on its paths: the sum is the variation
+process of `X`, and every process on `ℕ` has finite variation.
 -/
 
 public section
@@ -87,19 +88,12 @@ theorem isControlProcess_nat {𝓕 : Filtration ℕ mΩ} {X : ℕ → Ω → F} 
     (B : E →L[ℝ] F →L[ℝ] G) (P : Measure Ω) :
     B.IsControlProcess X
       (fun n ω ↦ ‖B‖ * (1 + ∑ i ∈ Finset.range n, ‖X (i + 1) ω - X i ω‖)) 𝓕 P := by
-  refine Adapted.isControlProcess_of_norm_sub_le
-    (A := fun n ω ↦ 1 + ∑ i ∈ Finset.range n, ‖X (i + 1) ω - X i ω‖) (fun n ↦ ?_)
-    (fun n ω ↦ add_nonneg zero_le_one (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _))
-    (fun ω ↦ ?_) (fun ω ↦ continuous_of_discreteTopology.isRightContinuous)
-    (ae_of_all _ fun ω m n hmn ↦ ?_) B
-  · refine (Finset.measurable_fun_sum _ fun i hi ↦ ?_).const_add 1
-    have hin : i + 1 ≤ n := Finset.mem_range.1 hi
-    exact ((hX.stronglyMeasurable_le hin).sub
-      (hX.stronglyMeasurable_le (i.le_succ.trans hin))).norm.measurable
-  · exact (monotone_nat_of_le_succ fun n ↦ by
-      rw [Finset.sum_range_succ]
-      exact le_add_of_nonneg_right (norm_nonneg _)).const_add 1
-  · rw [add_sub_add_left_eq_sub, ← Finset.sum_Ico_eq_sub _ hmn, ← dist_eq_norm, dist_comm]
-    simpa only [dist_eq_norm, norm_sub_rev] using dist_le_Ico_sum_dist (X · ω) hmn
+  have h (n : ℕ) (ω : Ω) :
+      variationProcess X ⊥ n ω = ∑ i ∈ Finset.range n, ‖X (i + 1) ω - X i ω‖ := by
+    rw [variationProcess_of_le bot_le, eVariationOn.Icc_eq_sum_edist_succ,
+      ENNReal.toReal_sum fun _ _ ↦ edist_ne_top _ _, Nat.bot_eq_zero, ← Finset.range_eq_Ico]
+    simp only [← dist_edist, dist_eq_norm, Order.succ_eq_add_one]
+  simpa only [h] using
+    (hasFiniteVariation_of_locallyFiniteOrder X).isControlProcess_one_add hX B P
 
 end TauCeti.Examples.ControlProcess
