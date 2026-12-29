@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Label
+public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Tube
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
@@ -14,7 +15,6 @@ import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.PontryaginThom.TubeCoord
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Chart
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
-import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Tube
 
 /-!
 # The normal coordinate of a framed pseudoholomorphic torus
@@ -27,7 +27,8 @@ torus.
 
 We show that `N` linearizes the pseudoholomorphic curve equation near `T` in the following sense.
 On tangent vectors `v` of `X` near `df_x (1)`,
-`(dN (v) + I dN (J v)) / 2 = -(ν(x) N + μ(x) conj N) + o(N)`.
+`(dN (v) + I dN (J v)) / 2 = -(ν(x) N + μ(x) conj N) + o(N)`,
+and along the torus `dN` is the normal class read in the given framing.
 Thus for `J`-holomorphic maps `w` that converge to `f` with their first derivatives, the functions
 `N ∘ w` solve the equation of the normal operator up to `o(N ∘ w)`.
 
@@ -111,20 +112,6 @@ private theorem normalClass_eq_normalFraming (hτ : IsLocalDiffeomorph (𝓘(ℝ
   conv_lhs => rw [hv]
   rw [map_add]
   exact (congrArg (· + _) (Manifold.IsImmersion.normalClass_mfderiv _ x _ _)).trans (zero_add _)
-
-/-- Along the torus, the derivative of the fibre coordinate is complex linear. -/
-private theorem mvfderiv_toEndomorphism (hτ : IsLocalDiffeomorph (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) I' ∞ τ)
-    (hτ₀ : ∀ x, τ (x, 0) = T.toSmoothEmbedding x)
-    (hτN : ∀ x (c : ℂ), T.toSmoothEmbedding.isImmersion.normalClass x (by simp)
-      (mfderiv (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) I' τ (x, 0) (0, c)) = T.normalFraming x c)
-    (hinj : Function.Injective τ) (x : ℂ ⧸ T.lattice)
-    (v : TangentSpace I' (T.toSmoothEmbedding x)) :
-    mvfderiv I' (tubeCoord τ) (T.toSmoothEmbedding x) (J (T.toSmoothEmbedding x) v) =
-      I * mvfderiv I' (tubeCoord τ) (T.toSmoothEmbedding x) v := by
-  refine (T.normalFraming x).injective ?_
-  rw [normalFraming_I_mul, ← normalClass_eq_normalFraming hτ hτ₀ hτN hinj,
-    ← normalClass_eq_normalFraming hτ hτ₀ hτN hinj,
-    SmoothEmbedding.normalComplexStructureAt_normalClass]
 
 variable [I'.Boundaryless] [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ TangentSpace I' y)]
@@ -316,7 +303,8 @@ private theorem fderiv_dbarFunctionInChart_chartTube
     rw [hu₀, fderiv_comp_extChartAt_symm_apply q hqs, fderiv_comp_extChartAt_symm_apply q hqs,
       J.inChart_extChartAt_apply q hqs, Trivialization.symm_proj_apply _ ⟨q, _⟩
         (TangentBundle.mem_trivializationAt_baseSet_of_mem_extChartAt_source hqs)]
-    exact mvfderiv_toEndomorphism hτ hτ₀ hτN hinj x _
+    exact mvfderiv_J_apply_of_normalClass_eq
+      (normalClass_eq_normalFraming hτ hτ₀ hτN hinj x) _
   have huc : ContDiffAt ℝ 2 u c₀ :=
     ((T.toSmoothEmbedding.contMDiff x).of_le (by simp)).contDiffAt_writtenInExtChartAt
   have hj : (ofComplexManifold ℂ (ℂ ⧸ T.lattice)).inChart x c₀ 1 = I := by
@@ -427,7 +415,8 @@ private theorem isLittleO_dbarFunctionInChart_chart
     simp only [Θ, chartTube, hτ₀]
     rw [J.dbarFunctionInChart_extChartAt_eq_dbarFunction hp,
       (J.dbarFunction_eq_zero_iff (tubeCoord τ) _).2
-        (mvfderiv_toEndomorphism hτ hτ₀ hτN hinj _), zero_apply]
+        (mvfderiv_J_apply_of_normalClass_eq
+          (normalClass_eq_normalFraming hτ hτ₀ hτN hinj _)), zero_apply]
   have hσ' : Tendsto (fun p : W × W ↦ σ p.1) (𝓝 (extChartAt I' q q, η₀)) (𝓝 (c₀, 0)) :=
     hσ₀ ▸ hσ.tendsto.comp continuousAt_fst
   refine ((hg.isLittleO_sub_apply_inr h0).comp_tendsto
@@ -494,13 +483,17 @@ countable Hausdorff manifold without boundary has a neighbourhood `U` and a smoo
 `∂bar N (v) = (dN (v) + I dN (J v)) / 2 = -(ν(x) N + μ(x) conj N) + o(N)`,
 where `∂bar + ν + μ conj` is the normal operator of `T`. For a `J`-holomorphic map `w`, the
 left-hand side at `v = dw (1)` is the `∂bar`-derivative of `N ∘ w`, so `N ∘ w` satisfies the
-equation of the kernel of the normal operator up to an error `o(N ∘ w)` as `w` tends to `T`. -/
+equation of the kernel of the normal operator up to an error `o(N ∘ w)` as `w` tends to `T`.
+Along the torus, `dN` reads the normal class of a tangent vector in the framing of `T`. -/
 theorem exists_normalCoordinate [T2Space X] [SecondCountableTopology X]
     (T : NormallyFramedTorus J hW) :
     ∃ (U : Set X) (N : X → ℂ), IsOpen U ∧ ContMDiffOn I' 𝓘(ℝ, ℂ) ∞ N U ∧
       range T.toSmoothEmbedding ⊆ U ∧
       (∀ p ∈ U, N p = 0 → p ∈ range T.toSmoothEmbedding) ∧
       (∀ p ∈ range T.toSmoothEmbedding, N p = 0) ∧
+      (∀ (x : ℂ ⧸ T.lattice) (v : TangentSpace I' (T.toSmoothEmbedding x)),
+        T.toSmoothEmbedding.isImmersion.normalClass x (by simp) v =
+          T.normalFraming x (mvfderiv I' N (T.toSmoothEmbedding x) v)) ∧
       ∀ x : ℂ ⧸ T.lattice, (fun v : TangentBundle I' X ↦
         J.dbarFunction N v.proj v.snd +
           (torusLinearCoeff T.normalOperator x * N v.proj +
@@ -512,6 +505,7 @@ theorem exists_normalCoordinate [T2Space X] [SecondCountableTopology X]
     contMDiffOn_tubeCoord hτ h.isOpenEmbedding.injective, h.range_subset_range,
     fun p hp ↦ (h.tubeCoord_eq_zero_iff hp).1,
     fun p hp ↦ (h.tubeCoord_eq_zero_iff (h.range_subset_range hp)).2 hp,
+    normalClass_eq_normalFraming hτ h.apply_zero hτN h.isOpenEmbedding.injective,
     isLittleO_of_tube hτ h.apply_zero hτN h.isOpenEmbedding.injective⟩
 
 end NormallyFramedTorus
