@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.InfiniteLo
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.GlobalArtinMap
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
-import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
 
 /-!
 # Triviality of characters unramified outside `S` and trivial at `S` and at infinity
