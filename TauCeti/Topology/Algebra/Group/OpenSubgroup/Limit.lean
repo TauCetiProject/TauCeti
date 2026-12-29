@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Nonarchimedean.OpenSubgroupBasis
+import TauCeti.Topology.Algebra.Group.Quotient.Limit
 import TauCeti.Topology.Algebra.GroupAction.Orbit.Limit
 
 /-!
@@ -28,9 +29,10 @@ of them compact. If the family is moreover monotone and a neighbourhood basis of
 then compatible continuous maps `S → G ⧸ H i` are the same as a continuous map `S → G`.
 
 The coset space `G ⧸ K` is the orbit space of the right translation action of `K` on `G`, so the
-topology of `G` and the existence of an element above a compatible family are the case `X = G` of
-`TauCeti.MulAction.isInducing_pi_mk` and `TauCeti.MulAction.exists_forall_mk_eq`, for a group acting
-on a space `X`. The statement on continuous maps follows from these two.
+description of the topology of `G` is the case `X = G` of `TauCeti.MulAction.isInducing_pi_mk`, for
+a group acting on a space `X`. Open subgroups are closed, so the existence of an element above a
+compatible family is a case of `QuotientGroup.exists_forall_mk_eq_of_directed`, for closed
+subgroups. The statement on continuous maps follows from these two.
 
 ## Main results
 
@@ -104,15 +106,11 @@ theorem exists_forall_quotientGroupMk_eq [SeparatelyContinuousMul G]
     obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (x i)
     have hgh : ((g * h : G) : G ⧸ H i) = x i := (QuotientGroup.mk_mul_of_mem g hh).trans hg
     simpa using QuotientGroup.eq.1 ((hx hij g hg).trans (hx hij _ hgh).symm)
-  -- `G ⧸ H i` is by definition the orbit space of the right translation action of `H i` on `G`.
-  refine MulAction.exists_forall_mk_eq (G := Gᵐᵒᵖ) (H := fun i ↦ (H i).op)
-    (fun i j hij ↦ Subgroup.op_le_op_iff.2 (hmono hij))
-    (fun i ↦ (hopen i).preimage MulOpposite.continuous_unop)
-    (MulOpposite.opHomeomorph.symm.isCompact_preimage.2 hcomp) x fun i j hij ↦ ?_
-  obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (x i)
-  -- The projection of orbit spaces sends the class of `g` to the class of `g`.
-  rw [← hg]
-  exact (Setoid.map_of_le_mk _ g).trans (hx hij g hg)
+  refine QuotientGroup.exists_forall_mk_eq_of_directed hmono.directed_ge
+    (fun i ↦ (H i).isClosed_of_isOpen (hopen i)) hcomp x fun i j h ↦ ?_
+  obtain ⟨k, hki, hkj⟩ := exists_le_le i j
+  obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (x k)
+  rw [← hx hki g hg, ← hx hkj g hg, Subgroup.quotientMapOfLE_apply_mk]
 
 /-- **The universal property of the tower of coset spaces.** Let `H` be a monotone codirected
 family of open subgroups of a T0 group `G` with separately continuous multiplication, at least one

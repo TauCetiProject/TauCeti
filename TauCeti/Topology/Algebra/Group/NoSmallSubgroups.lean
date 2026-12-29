@@ -12,6 +12,7 @@ import Mathlib.Topology.Algebra.ClopenNhdofOne
 import Mathlib.Topology.Algebra.Group.Basic
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Separation.Connected
+import TauCeti.Topology.Algebra.Group.DirectedIntersection
 
 /-!
 # Topological groups with no small subgroups
@@ -45,6 +46,9 @@ no small subgroups if and only if it is discrete
 * `TauCeti.hasNoSmallSubgroups_units`, `TauCeti.hasNoSmallAddSubgroups_of_normedAddCommGroup`:
   units of normed rings with integer norm homogeneity have no small subgroups, and normed additive
   groups with integer norm homogeneity have no small additive subgroups.
+* `ContinuousMonoidHom.exists_le_ker_of_directed_of_hasNoSmallSubgroups`: a continuous homomorphism
+  into an NSS group is trivial on some member of a downward directed family of compact subgroups
+  with trivial intersection.
 * `ContinuousMonoidHom.isOpen_ker_of_hasNoSmallSubgroups`,
   `TauCeti.hasNoSmallSubgroups_iff_discreteTopology`: continuous homomorphisms out of profinite
   groups into NSS groups have open kernel, so an NSS profinite group is discrete.
@@ -222,6 +226,21 @@ theorem exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups
     exact hH hx
   exact MonoidHom.mem_ker.mpr
     (Subgroup.mem_bot.mp (hmap ▸ Subgroup.mem_map_of_mem f.toMonoidHom hg))
+
+/-- Let `K` be a family of closed subgroups, directed downwards, with trivial intersection and at
+least one of them compact. Then every continuous homomorphism into a group with no small subgroups
+is trivial on some `K i`. -/
+@[to_additive /-- Let `K` be a family of closed additive subgroups, directed downwards, with trivial
+intersection and at least one of them compact. Then every continuous additive homomorphism into an
+additive group with no small additive subgroups is trivial on some `K i`. -/]
+theorem exists_le_ker_of_directed_of_hasNoSmallSubgroups
+    (f : G →ₜ* G') (hG' : TauCeti.HasNoSmallSubgroups G') {ι : Type*} {K : ι → Subgroup G} {i₀ : ι}
+    (hdir : Directed (· ≥ ·) K) (hclosed : ∀ i, IsClosed (K i : Set G))
+    (hcomp : IsCompact (K i₀ : Set G)) (hinf : ⨅ i, K i = ⊥) : ∃ i, K i ≤ f.ker := by
+  obtain ⟨N, hN, hker⟩ := f.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups hG'
+  obtain ⟨i, hi⟩ := Subgroup.exists_coe_subset_of_directed hdir hclosed hcomp (U := N)
+    (by rwa [hinf, Subgroup.coe_bot, nhdsSet_singleton])
+  exact ⟨i, hker (K i) hi⟩
 
 /-- A continuous homomorphism from a profinite group to a topological group with no small subgroups
 has open kernel. -/
