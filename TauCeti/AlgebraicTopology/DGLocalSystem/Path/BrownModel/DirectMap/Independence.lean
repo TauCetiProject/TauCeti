@@ -28,15 +28,14 @@ the only unit of `R`, for instance for `R = ZMod 2`, the isomorphism depends on 
 (`TauCeti.BrownModel.fibrationHomologyIsoOfCocycleEq_eq`). None of this depends on the phantom
 parameters of the two models, which need not agree: moving a model to another phantom parameter
 (`TauCeti.BrownModel.changePhantom`) does not change its isomorphism
-(`TauCeti.BrownModel.fibrationHomologyIsoOfCocycleEq_changePhantom`).
+(`TauCeti.BrownModel.fibrationHomologyIsoOfCocycleEq_changePhantom`, proved with Brown's theorem in
+`TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Homology`), nor the augmentations of its
+comparison (`TauCeti.BrownModel.augmentation_changePhantom_comparison`).
 This applies to the Barraud–Cornea cocycles of Morse functions, which are cocycles of many Brown
 models: one for each choice of chains on the Latour cells.
 
 ## Main results
 
-* `TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap_changePhantom` and
-  `TauCeti.BrownModel.fibrationHomologyIsoOfCocycleEq_changePhantom`: Brown's theorem does not
-  depend on the phantom parameter.
 * `TauCeti.BrownModel.exists_units_augmentation_comparison_eq_mul`: when the generators have
   nonnegative indices, the augmentations of the comparisons of two Brown models with the same
   cocycle, on the generators of index zero, differ by a unit of the ground ring.
@@ -66,98 +65,32 @@ namespace TauCeti
 
 namespace BrownModel
 
-/-! ### Changing the phantom parameter -/
-
-section ChangePhantom
-
-universe u
-
-variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B] {b : B} {H H' : Type*}
-  {R : Type u} [CommRing R] {P : Type u} {ind : P → ℤ}
-
-variable {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
-    (cubicalChainGrading (MooreLoopSpace B b) R) (cubicalChainDifferential (MooreLoopSpace B b) R)
-    P ind}
-
-/-- `TauCeti.BrownModel.fibrationComparison_changePhantom` for the copies of the two models with
-the cocycle `m`, whose twisted complexes are the same. -/
-private theorem fibrationComparison_copy_changePhantom (M : BrownModel B b H' R P ind)
-    (hM : M.cocycle = m) (hM' : (M.changePhantom H).cocycle = m) (p : C(E, B))
-    (u : P →₀ cubicalChainModule (MooreReplacement.Fiber p b) (MooreLoopSpace B b) R) :
-    ((M.changePhantom H).copy m hM').fibrationComparison p u =
-      cubicalChainModulePhantomEquiv (MooreReplacement p) H' H R
-        ((M.copy m hM).fibrationComparison p u) := by
-  rw [copy_eq, copy_eq, fibrationComparison_changePhantom]
-
-/-- The fibration comparison to the chains on `E` does not change when the Brown model is moved to
-another phantom parameter. Both models are copied to the cocycle `m`, so that the two cochain maps
-have the same source. -/
-private theorem projFibrationComparisonCochainMap_copy_changePhantom
-    (M : BrownModel B b H' R P ind) (hM : M.cocycle = m) (hM' : (M.changePhantom H).cocycle = m)
-    (p : C(E, B)) :
-    ((M.changePhantom H).copy m hM').projFibrationComparisonCochainMap p =
-      (M.copy m hM).projFibrationComparisonCochainMap p := by
-  refine HomologicalComplex.hom_ext _ _ fun i ↦ ?_
-  by_cases hi : ∃ n, ComplexShape.embeddingDownNat.f n = i
-  · obtain ⟨n, hn⟩ := hi
-    refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
-    refine (ModuleCat.mono_iff_injective (((normalizedCubicalChainComplex R).obj
-      (TopCat.of E)).extendXIso ComplexShape.embeddingDownNat hn).hom).1 inferInstance
-        (cubicalChainModuleLof_injective (G := H) n ?_)
-    -- Both sides are push-forwards of the fibration comparisons, which differ by the change of
-    -- phantom monoid.
-    refine (projFibrationComparisonCochainMap_f_apply _ p hn x).trans <| Eq.trans ?_ <|
-      (congrArg (cubicalChainModulePhantomEquiv E H' H R)
-        (projFibrationComparisonCochainMap_f_apply (M.copy m hM) p hn x).symm).trans
-          (cubicalChainModulePhantomEquiv_lof _)
-    rw [fibrationComparison_copy_changePhantom M hM hM', cubicalChainModulePhantomEquiv_apply,
-      cubicalChainModuleLinearMap_linearMap, cubicalChainModulePhantomEquiv_apply,
-      cubicalChainModuleLinearMap_linearMap, ContinuousMap.comp_id, ContinuousMap.id_comp]
-    rfl
-  · exact (isZero_extend_X _ _ i fun n h ↦ hi ⟨n, h⟩).eq_of_tgt _ _
-
-/-- **Brown's theorem survives a change of phantom parameter**: if the fibration comparison of a
-Brown model `M` to the chains on the total space of `p : E → B` is a quasi-isomorphism, so is that
-of `M` moved to any other phantom parameter (`TauCeti.BrownModel.changePhantom`). -/
-theorem quasiIso_projFibrationComparisonCochainMap_changePhantom (M : BrownModel B b H' R P ind)
-    (p : C(E, B)) [QuasiIso (M.projFibrationComparisonCochainMap p)] :
-    QuasiIso ((M.changePhantom H).projFibrationComparisonCochainMap p) := by
-  have : QuasiIso (((M.changePhantom H).copy M.cocycle
-      (changePhantom_cocycle M)).projFibrationComparisonCochainMap p) := by
-    rw [projFibrationComparisonCochainMap_copy_changePhantom M rfl]
-    -- The copy of `M` with its own cocycle is `M` up to unfolding.
-    exact ‹QuasiIso (M.projFibrationComparisonCochainMap p)›
-  rwa [copy_eq] at this
-
-/-- **Brown's isomorphism does not depend on the phantom parameter**: a Brown model `M` with cocycle
-`m` and the model moved to another phantom parameter (`TauCeti.BrownModel.changePhantom`) give the
-same isomorphism from the homology of the twisted complex of `m` with coefficients in `C_*(F'_p)` to
-the homology of `E`. -/
-theorem fibrationHomologyIsoOfCocycleEq_changePhantom (M : BrownModel B b H' R P ind)
-    (hM : M.cocycle = m) (hM' : (M.changePhantom H).cocycle = m) (p : C(E, B))
-    [QuasiIso (M.projFibrationComparisonCochainMap p)]
-    [QuasiIso ((M.changePhantom H).projFibrationComparisonCochainMap p)] (n : ℕ) :
-    fibrationHomologyIsoOfCocycleEq hM' p n = fibrationHomologyIsoOfCocycleEq hM p n := by
-  have : QuasiIso ((M.copy m hM).projFibrationComparisonCochainMap p) := by
-    rw [copy_eq]
-    infer_instance
-  have : QuasiIso (((M.changePhantom H).copy m hM').projFibrationComparisonCochainMap p) := by
-    rw [copy_eq]
-    infer_instance
-  rw [← fibrationHomologyIso_copy hM', ← fibrationHomologyIso_copy hM]
-  exact Iso.ext <| by
-    rw [fibrationHomologyIso_hom, fibrationHomologyIso_hom,
-      projFibrationComparisonCochainMap_copy_changePhantom M hM hM']
-    rfl
-
-end ChangePhantom
-
 section Augmentation
 
 universe u
 
 variable {B : Type u} [TopologicalSpace B] {b : B} {H H' : Type*} {R : Type u} [CommRing R]
   {P : Type u} {ind : P → ℤ}
+
+/-- Moving a Brown model to another phantom parameter (`TauCeti.BrownModel.changePhantom`) does
+not change the augmentations of its comparison. -/
+theorem augmentation_changePhantom_comparison (N : BrownModel B b H' R P ind) (x : P) :
+    cubicalChainModuleAugmentation (MoorePathFrom B b) H R ((N.changePhantom H).comparison x) =
+      cubicalChainModuleAugmentation (MoorePathFrom B b) H' R (N.comparison x) := by
+  rw [changePhantom_comparison, cubicalChainModuleLeftPhantomEquiv_apply,
+    cubicalChainModulePhantomEquiv_apply, cubicalChainModuleAugmentation_linearMap]
+
+/-- A continuation cocycle with the rows of the identity sends the comparison of every Brown model
+on its generators to itself. -/
+private theorem linearCombination_comparison_of_ν_eq_refl
+    {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
+      (cubicalChainGrading (MooreLoopSpace B b) R) (cubicalChainDifferential (MooreLoopSpace B b) R)
+      P ind}
+    {ν : P → P →₀ loopChainAlgebra B b R}
+    (hν : ν = (RowFiniteContinuationCocycle.refl m (loopChain_isDGAlgebra B b R)).ν)
+    (O : BrownModel B b H R P ind) (y : P) :
+    linearCombination (loopChainAlgebra B b R) O.comparison (ν y) = O.comparison y := by
+  rw [hν, RowFiniteContinuationCocycle.refl_ν, linearCombination_single, one_smul]
 
 /-- **The augmentations of Brown models with the same cocycle differ by a unit.** Let `M` and `N` be
 Brown models at `b`, with any phantom parameters, with equal cocycles, whose generators have
@@ -172,15 +105,12 @@ theorem exists_units_augmentation_comparison_eq_mul {M : BrownModel B b H R P in
   suffices ∃ u : Rˣ, ∀ x, ind x = 0 →
       cubicalChainModuleAugmentation (MoorePathFrom B b) H R ((N.changePhantom H).comparison x) =
         u * cubicalChainModuleAugmentation (MoorePathFrom B b) H R (M.comparison x) by
-    simpa only [changePhantom_comparison, cubicalChainModuleLeftPhantomEquiv_apply,
-      cubicalChainModulePhantomEquiv_apply, cubicalChainModuleAugmentation_linearMap] using this
+    simpa only [augmentation_changePhantom_comparison] using this
   replace h : M.cocycle = (N.changePhantom H).cocycle := h.trans (changePhantom_cocycle N).symm
   generalize N.changePhantom H = N at h
   obtain ⟨ν, -, -, -, hν, -⟩ := exists_rowFiniteContinuationCocycle_map_homotopy_id.{_, 0} M
   -- The rows of `ν` are those of the identity.
-  have hν' (O : BrownModel B b H R P ind) (y : P) :
-      linearCombination (loopChainAlgebra B b R) O.comparison (ν.ν y) = O.comparison y := by
-    rw [hν, RowFiniteContinuationCocycle.refl_ν, linearCombination_single, one_smul]
+  have hν' := linearCombination_comparison_of_ν_eq_refl (H := H) hν
   -- So `ν` multiplies the augmentations by a scalar `r` from `M` to `N`, and by a scalar `s` from
   -- `N` to `M`, and these are inverse to each other.
   obtain ⟨r, hr, -⟩ := M.existsUnique_augmentation_eq_mul (N.copy _ h.symm) hind ν
@@ -243,12 +173,12 @@ theorem fibrationHomologyIsoOfCocycleEq_eq_of_augmentation_eq (hM : M.cocycle = 
   have h := homologyMap_directMap_fibrationHomologyIsoOfCocycleEq_hom_of_augmentation_eq rfl
     ((changePhantom_cocycle N).trans hN) ν
     (fun x hx ↦ by
-      rw [hε x hx, hν, RowFiniteContinuationCocycle.refl_ν, linearCombination_single, one_smul,
-        changePhantom_comparison, cubicalChainModuleLeftPhantomEquiv_apply,
-        cubicalChainModulePhantomEquiv_apply, cubicalChainModuleAugmentation_linearMap])
+      rw [hε x hx, linearCombination_comparison_of_ν_eq_refl hν,
+        augmentation_changePhantom_comparison])
     (.id E) (p := p) (p' := p) (by rw [ContinuousMap.comp_id, ContinuousMap.id_comp]) n
-  rw [fibrationLocalSystemSquareMap_id_id, hdirect, homologyMap_id, Category.id_comp,
-    TopCat.ofHom_id, CategoryTheory.Functor.map_id, homologyMap_id, Category.comp_id] at h
+  rw [fibrationLocalSystemSquareMap_id_id, hdirect] at h
+  simp only [homologyMap_id, Category.id_comp, Category.comp_id, TopCat.ofHom_id,
+    CategoryTheory.Functor.map_id] at h
   exact Iso.ext h.symm
 
 /-- **Brown's isomorphism depends on the cocycle only**, over a commutative ring whose only unit is
