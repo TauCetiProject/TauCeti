@@ -841,12 +841,9 @@ theorem IsRoundToNearest.min_exponent_emax_le {rnd : ℝ → ℝ} (h : F.IsRound
   have hm := F.radix_zpow_mem_numbers_of_spacing_exponent_le (e := F.emax)
     (by have := F.two_le_precision; have := F.emin_lt_emax; omega) le_rfl
   refine min_le_of_right_le ((F.log_le_exponent _).trans' ?_)
-  have hr : |rnd x| = F.maxFinite := by
-    rcases le_abs.mp hx with hp | hn
-    · rw [h.eq_maxFinite_of_le hp, abs_of_pos F.maxFinite_pos]
-    · rw [h.eq_neg_maxFinite_of_le (le_neg.mp hn), abs_neg, abs_of_pos F.maxFinite_pos]
-  rw [hr]
-  exact (Int.zpow_le_iff_le_log F.one_lt_radix_nat F.maxFinite_pos).1 (F.isGreatest_numbers.2 hm)
+  have hr := h.le_abs_round F.maxFinite_mem_numbers hx
+  exact (Int.zpow_le_iff_le_log F.one_lt_radix_nat (F.maxFinite_pos.trans_le hr)).1
+    ((F.isGreatest_numbers.2 hm).trans hr)
 
 /-- Rounding to nearest maps an integer multiple of the unit in the last place `β ^ (e - p + 1)` at
 an exponent `e ≤ emax` to an integer multiple of the same unit, even when it saturates. -/

@@ -351,6 +351,15 @@ theorem radix_zpow_mem_numbers_of_spacing_exponent_le {e : ℤ}
   exact F.radix_zpow_mem_numbers_of_spacing_exponent_le
     (by have := F.two_le_precision; omega) F.emin_lt_emax.le
 
+variable {F} in
+/-- The significand `β ^ p` at the exponent `e` gives the radix power `β ^ (e + 1)`. -/
+theorem value_radix_pow_precision (e : ℤ) :
+    F.value ((F.radix : ℤ) ^ F.precision) e = (F.radix : ℝ) ^ (e + 1) := by
+  simp only [value_def, Int.cast_pow, Int.cast_natCast, ← zpow_natCast,
+    ← zpow_add₀ F.radix_pos.ne']
+  congr 1
+  ring
+
 /-- The largest finite value in terms of the top binade and its spacing. -/
 theorem maxFinite_eq : F.maxFinite =
     ((F.radix : ℝ) - (F.radix : ℝ) ^ (1 - (F.precision : ℤ))) *
@@ -358,10 +367,8 @@ theorem maxFinite_eq : F.maxFinite =
   have htop : (F.radix : ℝ) ^ F.precision *
       (F.radix : ℝ) ^ (F.emax - (F.precision : ℤ) + 1) =
       (F.radix : ℝ) * (F.radix : ℝ) ^ F.emax := by
-    rw [← zpow_natCast, ← zpow_add₀ F.radix_pos.ne',
-      ← zpow_one_add₀ F.radix_pos.ne']
-    congr 1
-    ring
+    rw [mul_comm (F.radix : ℝ), ← zpow_add_one₀ F.radix_pos.ne',
+      ← value_radix_pow_precision F.emax, value_def, Int.cast_pow, Int.cast_natCast]
   have hspacing : (F.radix : ℝ) ^ (F.emax - (F.precision : ℤ) + 1) =
       (F.radix : ℝ) ^ (1 - (F.precision : ℤ)) * (F.radix : ℝ) ^ F.emax := by
     rw [← zpow_add₀ F.radix_pos.ne']
@@ -519,9 +526,7 @@ theorem quantum_mono {x y : ℝ} (hx : x ≠ 0) (h : |x| ≤ |y|) : F.quantum x 
 theorem abs_lt_radix_pow_mul_quantum (x : ℝ) :
     |x| < (F.radix : ℝ) ^ F.precision * F.quantum x := by
   refine (F.abs_lt_radix_zpow_exponent_add_one x).trans_eq ?_
-  rw [F.quantum_def, ← zpow_natCast, ← zpow_add₀ F.radix_pos.ne']
-  congr 1
-  ring
+  rw [← value_radix_pow_precision, value_def, quantum_def, Int.cast_pow, Int.cast_natCast]
 
 /-- The integral significand of every real `x` is less than `β ^ p`. -/
 theorem integralSignificand_add_one_le (x : ℝ) :
@@ -535,13 +540,13 @@ variable {F} in
 theorem exponent_mul_le {x₁ x₂ : ℝ} (hx0 : x₁ * x₂ ≠ 0) :
     F.exponent (x₁ * x₂) ≤ max F.emin (F.exponent x₁ + F.exponent x₂ + 1) := by
   have hlt : |x₁ * x₂| < (F.radix : ℝ) ^ (F.exponent x₁ + F.exponent x₂ + 2) := by
-    calc |x₁ * x₂| < (F.radix : ℝ) ^ F.precision * F.quantum x₁ *
-          ((F.radix : ℝ) ^ F.precision * F.quantum x₂) := by
+    calc |x₁ * x₂| < (F.radix : ℝ) ^ (F.exponent x₁ + 1) *
+          (F.radix : ℝ) ^ (F.exponent x₂ + 1) := by
           rw [abs_mul]
-          exact mul_lt_mul'' (F.abs_lt_radix_pow_mul_quantum x₁)
-            (F.abs_lt_radix_pow_mul_quantum x₂) (abs_nonneg _) (abs_nonneg _)
+          exact mul_lt_mul'' (F.abs_lt_radix_zpow_exponent_add_one x₁)
+            (F.abs_lt_radix_zpow_exponent_add_one x₂) (abs_nonneg _) (abs_nonneg _)
       _ = (F.radix : ℝ) ^ (F.exponent x₁ + F.exponent x₂ + 2) := by
-          simp only [quantum_def, ← zpow_natCast, ← zpow_add₀ F.radix_pos.ne']
+          rw [← zpow_add₀ F.radix_pos.ne']
           congr 1
           ring
   have := (Int.lt_zpow_iff_log_lt F.one_lt_radix_nat (abs_pos.2 hx0)).1 hlt
@@ -585,14 +590,6 @@ theorem value_mul_radix_pow (M e : ℤ) (n : ℕ) :
 section
 
 variable {F}
-
-/-- The significand `β ^ p` at the exponent `e` gives the radix power `β ^ (e + 1)`. -/
-theorem value_radix_pow_precision (e : ℤ) :
-    F.value ((F.radix : ℤ) ^ F.precision) e = (F.radix : ℝ) ^ (e + 1) := by
-  simp only [value_def, Int.cast_pow, Int.cast_natCast, ← zpow_natCast,
-    ← zpow_add₀ F.radix_pos.ne']
-  congr 1
-  ring
 
 /-- An integral multiple `m * quantum x` with `|m| ≤ β ^ p` of the quantum of a real `x` with
 exponent at most `emax` is a number of the format, unless it overflows. -/
