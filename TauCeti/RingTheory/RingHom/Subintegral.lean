@@ -83,6 +83,29 @@ theorem comp {g : S →+* T} (hg : g.IsSubintegral) (hf : f.IsSubintegral) :
     exact (hg.residueFieldMap_bijective q).comp (hf.residueFieldMap_bijective
       (PrimeSpectrum.comap g q))
 
+/-- A subintegral map can be cancelled on the left of a subintegral composite.
+A monic equation after applying the second map has nilpotent value before applying it,
+so a power of the polynomial gives an integral equation. -/
+theorem of_comp {g : S →+* T} (hg : g.IsSubintegral) (hgf : (g.comp f).IsSubintegral) :
+    f.IsSubintegral where
+  isIntegral x := by
+    obtain ⟨p, hp, hx⟩ := hgf.isIntegral (g x)
+    have hker := (PrimeSpectrum.denseRange_comap_iff_ker_le_nilRadical g).mp
+      hg.comap_bijective.surjective.denseRange
+    have hmem : p.eval₂ f x ∈ ker g := by
+      rw [mem_ker, Polynomial.hom_eval₂, hx]
+    obtain ⟨n, hn⟩ := mem_nilradical.mp (hker hmem)
+    exact ⟨p ^ n, hp.pow n, by rw [Polynomial.eval₂_pow, hn]⟩
+  comap_bijective := by
+    rw [← Function.Bijective.of_comp_iff _ hg.comap_bijective, ← PrimeSpectrum.comap_comp]
+    exact hgf.comap_bijective
+  residueFieldMap_bijective q := by
+    obtain ⟨r, rfl⟩ := hg.comap_bijective.surjective q
+    have hr := hgf.residueFieldMap_bijective r
+    rw [← Ideal.ResidueField.map_comp_map _ (r.asIdeal.comap g) r.asIdeal f g
+      (by rw [Ideal.comap_comap]) rfl] at hr
+    exact (Function.Bijective.of_comp_iff' (hg.residueFieldMap_bijective r) _).mp hr
+
 /-- A field-valued point extends across a subintegral map. -/
 theorem comp_left_surjective (hf : f.IsSubintegral) :
     Function.Surjective (fun l : S →+* K ↦ l.comp f) :=
