@@ -296,7 +296,9 @@ theorem aeval_fiberConeDegreeOne_map_residue_eq_zero_iff {ι : Type*} (x : ι �
         (fun i ↦ reesAlgebra.monomialDegreeOne (x i).property) F) := by
     have h : (algebraMap (IsLocalRing.ResidueField R) I.FiberCone).comp (residue R) =
         (Quotient.mk ((maximalIdeal R).map (algebraMap R (reesAlgebra I)))).comp
-          (algebraMap R (reesAlgebra I)) := rfl
+          (algebraMap R (reesAlgebra I)) := by
+      rw [Quotient.mk_comp_algebraMap, ← IsLocalRing.ResidueField.algebraMap_eq,
+        ← IsScalarTower.algebraMap_eq]
     simp only [fiberConeDegreeOne_apply]
     exact (MvPolynomial.map_aeval_eq_aeval_map _ _ h F _).symm
   rw [hmk, Quotient.eq_zero_iff_mem, reesAlgebra.mem_map_algebraMap_iff]

@@ -192,7 +192,10 @@ theorem surjective_algebraMap_residueField :
   convert (residueFieldEquivOfSurjective hmk).surjective.comp
     MvPowerSeries.surjective_algebraMap_residueField using 1
   ext c
-  exact (residueFieldEquivOfSurjective_residue hmk (algebraMap K _ c)).symm
+  rw [Function.comp_apply, IsScalarTower.algebraMap_apply K (RationalLines F K),
+    IsScalarTower.algebraMap_apply K (MvPowerSeries (Fin 2) K) (IsLocalRing.ResidueField _),
+    IsLocalRing.ResidueField.algebraMap_eq, IsLocalRing.ResidueField.algebraMap_eq,
+    residueFieldEquivOfSurjective_residue, Ideal.Quotient.mk_algebraMap]
 
 /-- The coordinates lie in the maximal ideal. -/
 theorem coord_mem_maximalIdeal (i : Fin 2) : coord F K i ∈ maximalIdeal (RationalLines F K) := by
