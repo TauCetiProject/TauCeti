@@ -38,8 +38,8 @@ Poincaré map of the data.
   entries `basisScale`, and `TauCeti.SecondMoment.Filling.inv_coe_basisScaleGL`: its inverse is the
   diagonal matrix of the inverse scales.
 * `TauCeti.SecondMoment.Filling.star_coe_frameScaleUnit`,
-  `star_frameScaleUnit_last_mul_mul`: the frame scales are real, and that of `z` normalises `N`
-  to `1`.
+  `mul_coe_frameScaleUnit`, `star_frameScaleUnit_last_mul_mul`: the frame scales are real, the
+  product of two of them is `κ_v^{ϱ-a} κ_v^{ϱ-b} / N`, and that of `z` normalises `N` to `1`.
 * `TauCeti.SecondMoment.Filling.conjTranspose_basisScaleGL_mul_splitGram_mul`: the normalisation
   `Dᴴ · splitGram ϱ (middleGram N) · D = splitGram ϱ (middleGram 1)`, `D = S.basisScaleGL Φ v`.
 * `TauCeti.SecondMoment.Filling.basisScale_inl`, `basisScale_inr_inr`, `basisScale_inr_inl_inl`,
@@ -86,6 +86,14 @@ noncomputable def frameScaleUnit (v : InfinitePlace E) (a : Fin (ϱ + 1)) : ℂ�
 theorem star_coe_frameScaleUnit (v : InfinitePlace E) (a : Fin (ϱ + 1)) :
     star (S.frameScaleUnit Φ v a : ℂ) = S.frameScaleUnit Φ v a := by
   rw [coe_frameScaleUnit, Complex.star_def, Complex.conj_ofReal]
+
+/-- The product of the scales of the `a`-th and `b`-th frame vectors at `v` is
+`κ_v^{ϱ-a} κ_v^{ϱ-b} / N`. -/
+theorem mul_coe_frameScaleUnit (v : InfinitePlace E) (a b : Fin (ϱ + 1)) :
+    (S.frameScaleUnit Φ v a : ℂ) * S.frameScaleUnit Φ v b =
+      ((S.kappa Φ v ^ (ϱ - (a : ℕ)) * S.kappa Φ v ^ (ϱ - (b : ℕ)) / S.N : ℝ) : ℂ) := by
+  have hN : Real.sqrt S.N * Real.sqrt S.N = S.N := Real.mul_self_sqrt (Nat.cast_nonneg S.N)
+  rw [coe_frameScaleUnit, coe_frameScaleUnit, ← Complex.ofReal_mul, div_mul_div_comm, hN]
 
 /-- The scale `1/√N` of the negative line `z` normalises the parameter `N` of the form to `1`. -/
 theorem star_frameScaleUnit_last_mul_mul (v : InfinitePlace E) :

@@ -286,13 +286,6 @@ private theorem frameGram_middleGram_map (Φ : CMType E) (γ : S.unitaryGroup E)
           Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E)).map (Φ.embedding v) := by
   rw [← map_natCast (Φ.embedding v) S.N, ← map_middleGram, frameGram_map]
 
-private theorem mul_coe_frameScaleUnit (Φ : CMType E) (v : InfinitePlace E)
-    (a b : Fin (ϱ + 1)) :
-    (S.frameScaleUnit Φ v a : ℂ) * S.frameScaleUnit Φ v b =
-      ((S.kappa Φ v ^ (ϱ - (a : ℕ)) * S.kappa Φ v ^ (ϱ - (b : ℕ)) / S.N : ℝ) : ℂ) := by
-  have hN : Real.sqrt S.N * Real.sqrt S.N = S.N := Real.mul_self_sqrt (Nat.cast_nonneg S.N)
-  rw [coe_frameScaleUnit, coe_frameScaleUnit, ← Complex.ofReal_mul, div_mul_div_comm, hN]
-
 /-- At an infinite place `v`, the `(a, b)` entry of the frame Gram matrix of
 `S.archimedeanRationalEmbedding Φ γ v` is
 `κ_v^{ϱ - a} κ_v^{ϱ - b} / N` times the image under `Φ.embedding v` of the `(a, b)` entry of the
