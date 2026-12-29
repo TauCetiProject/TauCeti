@@ -13,6 +13,7 @@ import TauCeti.Analysis.Normed.Field.Ultra
 import TauCeti.Geometry.Lie.Subgroup.Ultrametric
 import TauCeti.Geometry.Lie.TransContinuousLinearEquiv
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.ExtChartAt.Ultrametric
 import TauCeti.Geometry.Manifold.ModelWithCorners.Boundaryless
 
 /-!
