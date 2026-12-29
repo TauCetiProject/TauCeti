@@ -55,6 +55,7 @@ needs commutative entries.
 * `Matrix.IsHermitian.shiftedQRStep`: a shifted QR step with unitary `Q` of a Hermitian matrix is
   Hermitian.
 * `TauCeti.IsShiftedQRIteration.eq_conjTranspose_mul_mul`: `B k = (P k)ᴴ * A * P k`.
+* `TauCeti.IsShiftedQRIteration.isHermitian`: the iterates of a Hermitian matrix are Hermitian.
 * `TauCeti.IsShiftedQRIteration.accumulatedR_sub_smul_one_eq_mul`:
   `(A - s (k - 1) • 1) * ⋯ * (A - s 0 • 1) = P k * U k`.
 * `TauCeti.IsQRIteration.pow_eq_accumulatedQ_mul_accumulatedR`: `A ^ k = P k * U k`.
@@ -321,6 +322,12 @@ theorem mul_accumulatedQ (h : IsShiftedQRIteration A s B Q R) (k : ℕ) :
 theorem eq_conjTranspose_mul_mul (h : IsShiftedQRIteration A s B Q R) (k : ℕ) :
     B k = (accumulatedQ Q k)ᴴ * A * accumulatedQ Q k :=
   h.zero ▸ eq_star_mul_mul_of_succ_eq_star_mul_mul h.succ_eq_conjTranspose_mul_mul k
+
+/-- All iterates of a shifted QR iteration started at a Hermitian matrix are Hermitian. -/
+theorem isHermitian (h : IsShiftedQRIteration A s B Q R) (hA : A.IsHermitian) (k : ℕ) :
+    (B k).IsHermitian := by
+  rw [h.eq_conjTranspose_mul_mul]
+  exact isHermitian_conjTranspose_mul_mul _ hA
 
 /-- The accumulated factors of a shifted QR iteration are a QR factorization of the product of
 the shifted matrices: `(A - s (k - 1) • 1) * ⋯ * (A - s 0 • 1) = P k * U k` for
