@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 import TauCeti.Algebra.Coalgebra.Subcomodule.Lattice
+import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.RingTheory.GradedAlgebra.Homogenization
 
 /-!
@@ -110,24 +111,22 @@ variable {ι R H A B : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [Mod
 include hφ
 
 /-- Let `H` be flat, let `φ : A → B` be an equivariant algebra map that is injective on `𝒜 i`, and
-let the coaction map `𝒜 i` into the image of `𝒜 i ⊗ H`. If `a ∈ 𝒜 i` and `φ a` is invariant, then so
-is `a`. The map `φ` need not be injective on `A`; for an injective map see
+let `a ∈ 𝒜 i` be an element whose coaction lies in the image of `𝒜 i ⊗ H`. If `φ a` is invariant,
+then so is `a`. The map `φ` need not be injective on `A`; for an injective map see
 `TauCeti.Comodule.Hom.mem_fixedSubcomodule_iff_of_injective`. -/
 theorem _root_.AlgHom.mem_coinvariants_of_map_mem_coinvariants {i : ι} (hi : Set.InjOn φ (𝒜 i))
-    (h𝒜 : ∀ x ∈ 𝒜 i, Comodule.coact (R := R) (C := H) x ∈ decomposeTensor 𝒜 H i)
-    {a : A} (ha : a ∈ 𝒜 i) (haφ : φ a ∈ coinvariants R H B) : a ∈ coinvariants R H A := by
-  simp only [decomposeTensor_apply, LinearMap.rTensor_def] at h𝒜
-  rw [mem_coinvariants_iff_mem_fixedSubcomodule] at haφ ⊢
-  let N : Subcomodule R H A := .ofSubmodule (𝒜 i) h𝒜
-  have haN : a ∈ N := Subcomodule.mem_ofSubmodule.2 ha
-  let g := (φ.toComoduleHom hφ).comp N.subtype
-  have hg (x : N) : g x = φ x := by simp [g]
-  have h : Function.FactorsThrough N.subtype g := fun x y h ↦ by
-    rw [hg, hg] at h
-    simpa only [Subcomodule.subtype_apply] using
-      hi (Subcomodule.mem_ofSubmodule.1 x.property) (Subcomodule.mem_ofSubmodule.1 y.property) h
-  simpa only [Subcomodule.subtype_apply] using
-    g.mem_fixedSubcomodule_of_factorsThrough N.subtype h (m := ⟨a, haN⟩) (by rwa [hg])
+    {a : A} (ha : a ∈ 𝒜 i) (h𝒜 : Comodule.coact (R := R) (C := H) a ∈ decomposeTensor 𝒜 H i)
+    (haφ : φ a ∈ coinvariants R H B) : a ∈ coinvariants R H A := by
+  rw [decomposeTensor_apply] at h𝒜
+  obtain ⟨t, ht⟩ := h𝒜
+  -- By flatness, `φ ⊗ id` is injective on `𝒜 i ⊗ H`, and it identifies `t` with `a ⊗ 1`.
+  have ht' : t = ⟨a, ha⟩ ⊗ₜ[R] 1 := by
+    apply Module.Flat.rTensor_preserves_injective_linearMap (φ.toLinearMap ∘ₗ (𝒜 i).subtype)
+      fun x y h ↦ Subtype.ext (hi x.property y.property h)
+    rw [LinearMap.rTensor_comp_apply, ht, LinearMap.rTensor_tmul]
+    simpa [Algebra.TensorProduct.map_apply_eq_map, LinearMap.rTensor_def] using
+      (hφ a).symm.trans (mem_coinvariants.1 haφ)
+  rw [mem_coinvariants, ← ht, ht', LinearMap.rTensor_tmul, Submodule.subtype_apply]
 
 /-- **Homogenizing invariants.** Let `H` be flat, let the coaction of `A` preserve a grading `𝒜` by
 degrees in `ℕ`, and let `φ : A → B` be a surjective equivariant algebra map that is injective on
@@ -142,7 +141,7 @@ theorem _root_.AlgHom.coinvariantsMap_surjective_of_mem_one {𝒜 : ℕ → Subm
   -- Multiply the components of `a` by powers of `t` to obtain a homogeneous preimage `p`.
   obtain ⟨n, p, hp, hφp⟩ := GradedAlgebra.exists_mem_grade_and_forall_map_eq_of_mem_one 𝒜 ht a
   have hpb : φ p = b := (hφp (φ : A →+* B) hφt).trans ha
-  exact ⟨⟨p, φ.mem_coinvariants_of_map_mem_coinvariants hφ (hi n) (h𝒜 n) hp
+  exact ⟨⟨p, φ.mem_coinvariants_of_map_mem_coinvariants hφ (hi n) hp (h𝒜 n p hp)
     (hpb ▸ b.property)⟩, Subtype.ext ((coe_coinvariantsMap φ hφ _).trans hpb)⟩
 
 end Map
