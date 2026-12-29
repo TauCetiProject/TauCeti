@@ -53,6 +53,9 @@ integration-by-parts arguments:
   continuous on `K` is integrable.
 * `ContinuousLinearMap.norm_holder_le`: Hölder's inequality `‖B.holder r f g‖ ≤ ‖f‖ * ‖g‖` for a
   bilinear map `B` with `‖B x y‖ ≤ ‖x‖ * ‖y‖`.
+* `ContinuousLinearMap.norm_holder_precompL_le`: Hölder's inequality
+  `‖x ↦ B (f x ·) (g x)‖_r ≤ ‖B‖ ‖f‖_p ‖g‖_q` for a field `f` of continuous linear maps composed
+  with a bilinear map `B`.
 * `TauCeti.enorm_integral_smul_le`: Hölder's inequality `‖∫ a • f‖ ≤ ‖a‖_p ‖f‖_q` for the
   Bochner integral of a pointwise scalar multiple, for any boundedly acting scalars, and
   `TauCeti.enorm_integral_clm_apply_le`: `‖∫ x, f x (g x) ∂μ‖ₑ ≤ eLpNorm f p μ * eLpNorm g q μ`
@@ -358,6 +361,22 @@ theorem norm_holder_le {α 𝕜 E F G : Type*} [NontriviallyNormedField 𝕜] [N
   refine (B.norm_holder_apply_apply_le f g).trans (mul_le_mul_of_nonneg_right ?_ hg)
   exact mul_le_of_le_one_left hf
     (B.opNorm_le_bound₂ zero_le_one fun x y ↦ by simpa only [one_mul] using hB x y)
+
+/-- **Hölder's inequality** `‖(precompL E B).holder r f g‖ ≤ ‖B‖ * ‖f‖ * ‖g‖` for the pointwise
+composition `x ↦ B (f x ·) (g x)` of a field `f` of continuous linear maps with a bilinear map
+`B`. -/
+theorem norm_holder_precompL_le {α 𝕜 E F G H : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedAddCommGroup H] [NormedSpace 𝕜 H]
+    {mα : MeasurableSpace α} {μ : Measure α} {p q r : ℝ≥0∞} [p.HolderTriple q r]
+    (B : F →L[𝕜] G →L[𝕜] H) (f : Lp (E →L[𝕜] F) p μ) (g : Lp G q μ) :
+    ‖(precompL E B).holder r f g‖ ≤ ‖B‖ * ‖f‖ * ‖g‖ := by
+  -- Without `Fact (1 ≤ p)` the norm on `Lp` is not a group norm, so `norm_nonneg` is unavailable.
+  have hf : 0 ≤ ‖f‖ := by rw [Lp.norm_def]; exact ENNReal.toReal_nonneg
+  have hg : 0 ≤ ‖g‖ := by rw [Lp.norm_def]; exact ENNReal.toReal_nonneg
+  refine (norm_holder_apply_apply_le _ f g).trans ?_
+  gcongr
+  exact norm_precompL_le E B
 
 end ContinuousLinearMap
 
