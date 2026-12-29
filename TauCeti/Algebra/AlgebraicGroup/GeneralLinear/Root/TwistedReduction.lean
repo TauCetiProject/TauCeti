@@ -49,9 +49,10 @@ private theorem exists_root'_eq_sub (x : (diagonalRootDatum.{u} n).RationalCoroo
       (diagonalRootDatum.{u} n).rationalRootSystem.root' p x = y p.val.1.down - y p.val.2.down := by
   refine ⟨fun i ↦ ((diagonalRootDatum.{u} n).baseChange ℚ).toLinearMap
     (1 ⊗ₜ Finsupp.single (.up i) 1) x, fun p ↦ ?_⟩
-  rw [root'_rationalRootSystem_apply, root', baseChange_root, diagonalRootDatum_root,
-    diagonalRoot_eq_coordinateRoot, SplitTorus.coordinateRoot_def, TensorProduct.tmul_sub, map_sub,
-    LinearMap.sub_apply]
+  have hroot : ((diagonalRootDatum.{u} n).baseChange ℚ).root p =
+      1 ⊗ₜ Finsupp.single p.val.1 1 - 1 ⊗ₜ Finsupp.single p.val.2 1 := by
+    simp [diagonalRoot_eq_coordinateRoot, SplitTorus.coordinateRoot_def, TensorProduct.tmul_sub]
+  simp [root'_rationalRootSystem_apply, root', hroot]
 
 variable [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component]
 

@@ -57,11 +57,11 @@ private theorem root'_add_sub_eq_of_linear_apply_sub_eq {κ R V W : Type*} [Comm
     {h : W ≃ᵃ[R] W} {p : W} (hp : h.linear (h p - p) = h p - p) {i j k : κ} {m m' : R}
     (h₁ : ∀ y, Q.root' i (h y) = Q.root' j y + m) (h₂ : ∀ y, Q.root' j (h y) = Q.root' k y + m') :
     Q.root' j p + m - Q.root' i p = Q.root' k p + m' - Q.root' j p := by
-  have hv := h₁ (h p - p)
-  have h0 := h₁ 0
-  rw [AffineEquiv.apply_eq_linear_add, hp, map_add, h0, map_sub, map_sub, h₁, h₂, map_zero,
-    zero_add] at hv
-  exact add_right_cancel hv
+  have h₀ : Q.root' i (h 0) = m := by simpa using h₁ 0
+  have hv : h (h p - p) = h p - p + h 0 := by rw [AffineEquiv.apply_eq_linear_add, hp]
+  have key := h₁ (h p - p)
+  rw [hv, map_add, h₀] at key
+  simpa [h₁, h₂] using add_right_cancel key
 
 namespace Base
 
@@ -88,17 +88,13 @@ private theorem exists_twistedReduces_of_component {C : P.rationalRootSystem.Com
   | tail _ hstep ih =>
     obtain ⟨g, hfg, rfl, hD⟩ := ih
     obtain ⟨k, rfl, hk⟩ := MonoidHom.twistedReductionStep_iff.1 hstep
-    have hne {D} (hDC : D ≠ C) : P.extendedAffineWeylGroupComponentHom D
-        (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
-          (b.componentAffineWeylCoxeterSystem.simple ⟨C, k⟩)) = 1 :=
-      b.extendedAffineWeylGroupComponentHom_inclusion_simple_of_ne (s := ⟨C, k⟩) hDC
     refine ⟨_, hfg.conj ⟨C, k⟩ ?_, by simp, fun D hDC ↦ ?_⟩
     · rw [iwahoriWeylLength_eq_sum, iwahoriWeylLength_eq_sum]
       refine Finset.sum_le_sum fun D _ ↦ ?_
       rcases eq_or_ne D C with rfl | hDC
       · simpa using hk
-      · simp [hne hDC]
-    · simp [hne hDC, hD D hDC]
+      · simp [hDC]
+    · simp [hDC, hD D hDC]
 
 /-- **Reduction to minimal displacement.** Every element `f` of the Iwahori–Weyl group of a reduced
 root datum reduces, by conjugations with simple reflections that do not increase the length, to an

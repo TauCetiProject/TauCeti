@@ -367,9 +367,8 @@ multiplying it by `u ^ (-a i)`. -/
 theorem iwahoriWeylLift_mulVec_apply (u : kˣ)
     (g : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι) (x : ι → k) (i : ι) :
     ((iwahoriWeylLift u g).val *ᵥ x) i = (u ^ (-(g.left i).toAdd) : kˣ) * x (g.right⁻¹ i) := by
-  rw [iwahoriWeylLift_apply, Units.val_mul, ← Matrix.mulVec_mulVec,
-    Matrix.GeneralLinearGroup.coe_diagonal_apply, Matrix.mulVec_diagonal, permutationGL_coe,
-    Matrix.permMatrix_mulVec, Function.comp_apply]
+  simp [iwahoriWeylLift_apply, ← Matrix.mulVec_mulVec, Matrix.mulVec_diagonal,
+    Matrix.permMatrix_mulVec]
 
 /-- If `σ` preserves the labelling `τ` of the coordinates, then the lift of `(a, σ)` lies in the
 Levi subgroup of `τ`, the block-diagonal matrices for `τ`. -/

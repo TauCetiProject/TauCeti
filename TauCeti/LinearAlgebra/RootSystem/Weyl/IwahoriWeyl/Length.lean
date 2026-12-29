@@ -164,6 +164,7 @@ theorem extendedAffineWeylGroupComponentHom_inclusion_simple_self
 
 /-- The image of the simple reflection at a node of a component in the extended affine Weyl group of
 another component is trivial. -/
+@[simp]
 theorem extendedAffineWeylGroupComponentHom_inclusion_simple_of_ne
     {C : P.rationalRootSystem.Component} {s : b.AffineDynkinNode} (hs : C ≠ s.1) :
     P.extendedAffineWeylGroupComponentHom C

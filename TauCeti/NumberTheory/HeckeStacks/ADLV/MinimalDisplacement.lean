@@ -70,8 +70,9 @@ valuation at least `t - y i` for all `i`. It is stable under `I`, and `x ↦ m �
 * `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_iff_mk_eq_mk_one_of_fixedPoint`: if `w` fixes a
   point of the closed fundamental alcove, then `X_w(b)` is nonempty if and only if `b` is
   `σ`-conjugate to `1`. This applies to every permutation `w`.
-* `TauCeti.ADLV.exists_twistedReduces_forall_nonempty_iff`: every `w` reduces to an element `g` such
-  that, for every `b`, `X_g(b)` is nonempty if and only if `b` is `σ`-conjugate to the lift of `w`.
+* `TauCeti.ADLV.exists_twistedReduces_forall_affineDeligneLusztigPoints_nonempty_iff`: every `w`
+  reduces to an element `g` such that, for every `b`, `X_g(b)` is nonempty if and only if `b` is
+  `σ`-conjugate to the lift of `w`.
 
 ## References
 
@@ -174,9 +175,10 @@ private theorem iwahoriWeylLift_mulVec_mem_step_iff (hv : ∀ x, v (σ x) = v x)
     rw [← Int.floor_intCast_add]
     congr 1
     linarith [hw i]
-  rw [iwahoriWeylLift_mulVec_apply, Perm.inv_def, symm_apply_apply, Function.comp_apply, map_mul,
-    Units.val_zpow_eq_zpow_val, Valuation.map_zpow_of_eq_exp_neg_one _ hu, hv, neg_neg, hfloor,
-    exp_add, mul_le_mul_iff_right₀ (exp_pos)]
+  have hval : v (((iwahoriWeylLift u w).val *ᵥ (σ ∘ x)) (w.right i)) =
+      exp (w.left (w.right i)).toAdd * v (x i) := by
+    simp [iwahoriWeylLift_mulVec_apply, Valuation.map_zpow_of_eq_exp_neg_one _ hu, hv]
+  rw [hval, hfloor, exp_add, mul_le_mul_iff_right₀ exp_pos]
 
 /-- An eigenvector of an iterate of `x ↦ a m σ(x)` has slope `-ν i` for every `i` at which its
 coordinate is nonzero. -/
@@ -191,8 +193,10 @@ private theorem eq_mul_of_iterate_eq (hv : ∀ x, v (σ x) = v x) (hu : v u.val 
     (fun t t' ht x hx j hj ↦ ?_) (fun t x ↦ forall₂_congr fun j _ ↦ ?_) (fun t x ↦ ?_)
     (exists_mem_step _ x) ?_ h
   · exact (hx j hj).trans (exp_le_exp.2 (Int.floor_le_floor (by linarith)))
-  · rw [Pi.smul_apply, smul_eq_mul, map_mul, hu, ← sub_sub, Int.floor_sub_one, sub_eq_neg_add,
-      exp_add, mul_le_mul_iff_right₀ (exp_pos)]
+  · have hval : v ((u.val • x) j) = exp (-1) * v (x j) := by simp [hu]
+    have hfloor : ⌊y j - (t + 1)⌋ = -1 + ⌊y j - t⌋ := by
+      rw [← sub_sub, Int.floor_sub_one, sub_eq_neg_add]
+    rw [hval, hfloor, exp_add, mul_le_mul_iff_right₀ exp_pos]
   · rw [mulVecSemilinear_apply, Units.val_mul, ← mulVec_mulVec, mulVec_mem_step_iff hy hy' ha,
       iwahoriWeylLift_mulVec_mem_step_iff hv hu hw hν]
   · contrapose! hx
@@ -242,10 +246,9 @@ private theorem hasNewtonSlopes_mul_iwahoriWeylLift {a : GL (Fin n) L}
   have hP (c j) : P c j = if ν j = ν i then c j else 0 := by simp [P, mulVec_diagonal]
   have hPΦ : Semiconj P Φ Φ := fun c ↦ by
     have hσP : σ ∘ P c = P (σ ∘ c) := funext fun j ↦ by simp [hP, apply_ite σ]
-    rw [hΦ, mulVecSemilinear_apply, mulVecSemilinear_apply, hσP, mulVecLin_apply, mulVecLin_apply,
-      mulVec_mulVec, mulVec_mulVec]
-    exact congrArg (· *ᵥ _)
-      (commute_diagonal_of_mem_leviSubgroup hgν fun q ↦ if q = ν i then (1 : L) else 0)
+    have hcomm := commute_diagonal_of_mem_leviSubgroup hgν fun q ↦ if q = ν i then (1 : L) else 0
+    simp only [hΦ, mulVecSemilinear_apply, hσP]
+    simp only [P, mulVecLin_apply, mulVec_mulVec, hcomm.eq]
   -- So `P` maps every slope space of `Φ` into the slope space of slope `-ν i`.
   have key : ⊤ ≤ (Φ.slopeSpace u.val (-ν i)).comap P := by
     rw [← hs.iSup_slopeSpace_eq_top, iSup_le_iff]
@@ -354,7 +357,7 @@ omit hy hy' hw hν in
 conjugations with simple reflections that do not increase the length, to an element `g` such that
 for every `b` the affine Deligne–Lusztig set of `b` and `g` at Iwahori level is nonempty if and only
 if `b` is `σ`-conjugate to the lift of `w`. The element `g` does not depend on `b`. -/
-theorem exists_twistedReduces_forall_nonempty_iff
+theorem exists_twistedReduces_forall_affineDeligneLusztigPoints_nonempty_iff
     [DecidableEq (diagonalRootDatum.{v} (n + 1)).rationalRootSystem.Component]
     (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))) :
     ∃ g : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1)),
