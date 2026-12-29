@@ -49,6 +49,8 @@ continued across the slit plane.
   holomorphic.
 * `Complex.eqOn_rayLaplace_cpow_mul_one_add_cpow`: the integrals along the rays `θ` and `θ'`
   agree where the strips `|Im ζ + θ| < π / 2` and `|Im ζ + θ'| < π / 2` meet.
+* `Complex.rayLaplace_cpow_mul_one_add_cpow_eq_integral`: for `|Im ζ| < π` the integral along a ray
+  is `z^{-a}` times the rescaled integral.
 * `Complex.hasAsymptoticExpansion_rayLaplace_cpow_mul_one_add_cpow`: the expansion.
 
 ## References
@@ -263,6 +265,35 @@ theorem _root_.Complex.eqOn_rayLaplace_cpow_mul_one_add_cpow (a c : ℂ) {θ θ'
     ⟨mem_rayLaplaceDomain.2 ⟨hζ, ?_⟩, mem_rayLaplaceDomain.2 ⟨hζ', ?_⟩⟩
   · exact (half_lt_self hpos).trans_le (min_le_left _ _)
   · exact (half_lt_self hpos).trans_le (min_le_right _ _)
+
+/-- **The Laplace integral of a binomial kernel along a ray as a rescaled integral.** For `|θ| < π`,
+`|Im ζ| < π` and `|Im ζ + θ| < π / 2`, with `z = exp ζ`,
+`∫₀^{∞ e^{iθ}} e^{-z t} t^{a - 1} (1 + t)^c dt = z^{-a} ∫₀^∞ e^{-t} t^{a - 1} (1 + t / z)^c dt`.
+The right-hand side is `z^{-a} F(1 / z)`, where `F` is the integral of
+`TauCeti.Analysis.LaplaceTransform.BinomialKernel.Basic`; the integrals along the rays continue
+`z^{-a} F(1 / z)` from `|Im ζ| < π` to `|Im ζ| < 3π / 2`. -/
+theorem _root_.Complex.rayLaplace_cpow_mul_one_add_cpow_eq_integral (a c : ℂ) {θ : ℝ}
+    (hθ : |θ| < π) {ζ : ℂ} (hζ : |ζ.im| < π) (hζθ : |ζ.im + θ| < π / 2) :
+    rayLaplace (fun t ↦ t ^ (a - 1) * (1 + t) ^ c) θ ζ = cexp (-(a * ζ)) *
+      ∫ t in Ioi (0 : ℝ),
+        (Real.exp (-t) : ℂ) * (t : ℂ) ^ (a - 1) * (1 + cexp (-ζ) * t) ^ c := by
+  -- rotate to the ray `-Im ζ`, along which `z t` is positive
+  have hζ' := abs_lt.1 hζ
+  have hexp : cexp (-(a * ζ)) = cexp (-ζ) * cexp ((a - 1) * -ζ) := by
+    rw [← Complex.exp_add]
+    congr 1
+    ring
+  rw [Complex.eqOn_rayLaplace_cpow_mul_one_add_cpow a c hθ (θ' := -ζ.im) (by rwa [abs_neg])
+    ⟨hζθ, by simpa using Real.pi_pos⟩, rayLaplace_neg_im, smul_eq_mul, hexp, mul_assoc,
+    ← integral_const_mul (cexp ((a - 1) * -ζ))]
+  congr 1
+  refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
+  have hpow : (cexp (-ζ) * t) ^ (a - 1) = (t : ℂ) ^ (a - 1) * cexp ((a - 1) * -ζ) := by
+    rw [mul_comm, ofReal_mul_cpow ht.le,
+      exp_cpow (by rw [neg_im]; linarith) (by rw [neg_im]; linarith)]
+  simp only [smul_eq_mul]
+  rw [hpow]
+  ring
 
 /-- **The expansion of the Laplace integral of a binomial kernel along a ray.** For `Re a > 0`,
 `|θ| < π` and `δ > 0`,

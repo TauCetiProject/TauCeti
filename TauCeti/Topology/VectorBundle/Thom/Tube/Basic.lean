@@ -56,7 +56,9 @@ proves the cap formula relating the two.
   `z ⌢ i_!(u) = f_* i^!(z)`  (`TauCeti.singularCap_tubeExtension`),
   `⟨i_!(u) ⌣ β, z⟩ = ⟨f^*β, i^!(z)⟩`  (`TauCeti.singularKronecker_singularCup_tubeExtension`),
   `⟨i_!(u) ⌣ i_!(u), z⟩ = ⟨e(u), i^!(z)⟩`
-  (`TauCeti.singularKronecker_singularCup_tubeExtension_self`).
+  (`TauCeti.singularKronecker_singularCup_tubeExtension_self`),
+  `⟨r^*α ⌣ i_!(u), z⟩ = ± ⟨α, i^!(z)⟩` for a map `r : X → B` with `r ∘ f = id`
+  (`TauCeti.singularCupPairing_singularCohomologyMap_tubeExtension`).
 
   Here `Φ_* = f_* π_*` on homology (`TauCeti.singularHomologyFunctor_map_tubeHom`), since the
   total space deformation retracts onto the zero section. For a framed tube and the class pulled
@@ -687,6 +689,35 @@ theorem singularKronecker_singularCup_tubeExtension_self (hΦ : Topology.IsOpenE
         (tubeShriek F E (ModuleCat.of K K) hΦ hΦf hf n n m h u z) := by
   rw [singularKronecker_singularCup_tubeExtension, ConcreteCategory.comp_apply,
     singularCohomologyMap_tubeExtension]
+
+variable {F E} in
+/-- **The extended class against a class pulled back along a retraction.** Let `Φ` be a tube around
+`f : B → X`, let `r : X → B` satisfy `r ∘ f = id`, and let `u` be a class of the Thom pair of degree
+`n`, with tubular extension `D` to `X`. Then `⟨r^*α ⌣ D, z⟩ = (-1)ᵖⁿ ⟨α, i^!(z)⟩` for
+`α ∈ Hᵖ(B)`, where `i^!` is the shriek map of the tube. -/
+theorem singularCupPairing_singularCohomologyMap_tubeExtension (hΦ : Topology.IsOpenEmbedding Φ)
+    (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hf : IsClosed (range f)) {n p m : ℕ}
+    (h : n + p = m) (h' : p + n = m)
+    (u : (thomPair F E).singularCohomology (𝟙_ (ModuleCat.{w} K)) K (𝟙_ (ModuleCat.{w} K)) n)
+    {r : C(X, B)} (hr : r.comp f = ContinuousMap.id B)
+    (α : (TopCat.of B).singularCohomology (𝟙_ (ModuleCat.{w} K)) K (𝟙_ (ModuleCat.{w} K)) p)
+    (z : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} K) m).obj
+      (𝟙_ (ModuleCat.{w} K))).obj (TopCat.of X)) :
+    (TopCat.of X).singularCupPairing K h' z
+        (TopCat.singularCohomologyMap (TopCat.ofHom r) p α)
+        (tubeExtension (𝟙_ (ModuleCat.{w} K)) K (𝟙_ (ModuleCat.{w} K)) F E hΦ hΦf hf n u) =
+      (-1) ^ (p * n) * ((TopCat.of B).singularKronecker K p α).hom
+        (tubeShriek F E (𝟙_ (ModuleCat.{w} K)) hΦ hΦf hf n p m h u z) := by
+  have hα : TopCat.singularCohomologyMap (TopCat.ofHom f) p
+      (TopCat.singularCohomologyMap (TopCat.ofHom r) p α) = α :=
+    TopCat.singularCohomologyMap_singularCohomologyMap_apply_of_comp_eq_id
+      (by rw [← TopCat.ofHom_comp, hr, TopCat.ofHom_id]) α
+  have h1 := ConcreteCategory.congr_hom (singularKronecker_singularCup_tubeExtension F E
+    (𝟙_ (ModuleCat.{w} K)) hΦ hΦf hf h u (TopCat.singularCohomologyMap (TopCat.ofHom r) p α)) z
+  rw [hα] at h1
+  rw [TopCat.singularCupPairing_gradedComm _ K h h', TopCat.singularCupPairing_apply, mul_comm n p]
+  -- `h1` is stated for `ModuleCat.of K K`, which is `𝟙_ (ModuleCat K)` by definition.
+  exact congrArg (_ * ·) h1
 
 end CapFormula
 
