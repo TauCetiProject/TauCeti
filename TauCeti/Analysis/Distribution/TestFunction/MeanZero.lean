@@ -12,9 +12,10 @@ import TauCeti.Topology.Algebra.Module.FiniteDimension
 /-!
 # Approximation by test functions of integral zero
 
-For a finite-dimensional target and an open set of finite measure, integration on Lᵖ
-is continuous. Its kernel is a closed subspace of finite codimension, so the dense
-range of the test functions meets it in a dense subspace. This lets estimates for the
+Let `E` and `F` be finite-dimensional real normed spaces and `Ω` an open subset of `E`
+of finite measure. For `1 ≤ p < ∞`, integration on Lᵖ(Ω, F) is continuous. Its kernel
+is a closed subspace of finite codimension, so the dense range of the test functions
+meets it in a dense subspace. This lets estimates for the
 divergence equation on compactly supported smooth data pass to the whole compatible subspace.
 -/
 
@@ -28,8 +29,9 @@ namespace TestFunction
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
   {Ω : Opens E} {μ : Measure E} {p : ℝ≥0∞} [Fact (1 ≤ p)] {n : ℕ∞}
 
-/-- For a finite-dimensional real normed space `F`, mean-zero `F`-valued tests are dense
-in the mean-zero subspace of Lᵖ on an open set of finite measure for `1 ≤ p < ∞`. -/
+/-- Let `E` and `F` be finite-dimensional real normed spaces and `Ω` an open subset of `E`
+of finite measure. For `1 ≤ p < ∞`, mean-zero `F`-valued test functions on `Ω` are dense
+in the mean-zero subspace of Lᵖ(Ω, F). -/
 theorem exists_integral_eq_zero_dist_lt [FiniteDimensional ℝ E]
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
     [IsFiniteMeasure (μ.restrict Ω)] (hp : p ≠ ∞) {q : Lp F p (μ.restrict Ω)}
