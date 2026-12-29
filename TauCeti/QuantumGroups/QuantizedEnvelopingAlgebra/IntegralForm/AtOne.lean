@@ -27,7 +27,7 @@ This file also defines the quotient `IntegralFormAtOne D R` of `U_R` by the rela
 `y ∈ Y`, with its universal property and the images of the divided powers and of the toral binomials
 of degree one. The definition makes sense for every commutative `A`-algebra `R`; the relations
 between these elements when `v = 1` in `R` are in
-`TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.ClassicalRelations`.
+`TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Classical.Relations`.
 
 ## Main definitions
 

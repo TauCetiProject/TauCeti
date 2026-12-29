@@ -376,15 +376,14 @@ theorem laurentQuantumInteger_smul_specializedToralBinomial_succ (y : Y) (c : �
   rw [sub_self, quantumInteger_zero, zero_smul, zero_add, add_sub_cancel_right] at h
   have hq : algebraMap ℤ[T;T⁻¹] (FractionRing ℤ[T;T⁻¹]) (laurentQuantumInteger (m + 1)) =
       quantumInteger (laurentParameter (FractionRing ℤ[T;T⁻¹])) (m + 1) := by
-    rw [quantumInteger_def, eq_div_iff hv.sub_inv_ne_zero, mul_comm]
-    simpa only [map_mul, map_sub, algebraMap_T_eq_laurentParameter_zpow, zpow_one, zpow_neg_one]
-      using congrArg (algebraMap ℤ[T;T⁻¹] (FractionRing ℤ[T;T⁻¹]))
-        (T_sub_T_neg_mul_laurentQuantumInteger (m + 1))
+    rw [algebraMap_eq_laurentEval_laurentParameter,
+      laurentEval_laurentQuantumInteger (by simpa using hv.sub_inv_ne_zero),
+      val_laurentParameterUnit]
   have h' := algebraMap_smul_toSpecialized D R
     (x := ⟨_, toralBinomial_mem_integralForm y c (m + 1)⟩)
     (y := ⟨_, toralBinomial_mem_integralForm y (c - 1) m⟩ *
-      ⟨_, toralBinomial_mem_integralForm y c 1⟩) (by rw [hq]; exact h)
-  rwa [map_mul] at h'
+      ⟨_, toralBinomial_mem_integralForm y c 1⟩) (by rwa [hq, Subalgebra.coe_mul])
+  simpa only [map_mul, toSpecialized_apply, specializedToralBinomial_def] using h'
 
 /-- `(1 ⊗ Eᵢ)ⁿ = [n]ᵢ! (1 ⊗ Eᵢ^(n))` in `U_R`, for every commutative `A`-algebra `R`. If `[n]ᵢ!`
 is zero in `R`, for instance at a root of unity, this says that `(1 ⊗ Eᵢ)ⁿ = 0`. -/

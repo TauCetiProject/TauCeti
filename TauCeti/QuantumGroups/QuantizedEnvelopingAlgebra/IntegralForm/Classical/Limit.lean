@@ -15,8 +15,9 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.AtOn
 public import TauCeti.RingTheory.DividedPowers.Associative
 
 import TauCeti.Algebra.Lie.Chevalley.Lift
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.ClassicalRelations
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Generators
+import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Classical.Rational
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Classical.Relations
 
 /-!
 # The classical enveloping algebra maps onto the integral form at `v = 1`
@@ -51,9 +52,6 @@ Poincaré--Birkhoff--Witt type.
 
 ## Main results
 
-* `IntegralFormAtOne.mk_specializedToralBinomial_eq_ringChoose`: `[K_y; c choose n]` is the
-  binomial coefficient `binom(H_y + c, n)`.
-* `IntegralFormAtOne.adjoin_eq_top`: the `Eᵢ`, `Fᵢ` and `H_y` generate the quotient.
 * `IntegralFormAtOne.envelopingHom_dividedPower_root`,
   `IntegralFormAtOne.envelopingHom_dividedPower_root_reflectionPerm`,
   `IntegralFormAtOne.envelopingHom_ringChoose_cartan`: the values on divided powers and binomials.
@@ -79,69 +77,6 @@ attribute [local instance] TauCeti.moduleNNRat
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] {D : CartanDatum ι X Y}
   {R : Type*} [CommRing R] [Algebra ℤ[T;T⁻¹] R] [Algebra ℚ R]
-
-/-! ### The quotient over a ring containing `ℚ` -/
-
-/-- `Eᵢ^(n) = Eᵢⁿ / n!`, when `v = 1` in `R` and `R` contains `ℚ`. -/
-theorem dividedE_eq_dividedPower (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) (n : ℕ) :
-    dividedE D R i n = dividedPower n (dividedE D R i 1) := by
-  rw [dividedPower_def, ← factorial_smul_dividedE hR, inv_natCast_smul_nsmul n.factorial_ne_zero]
-
-/-- `Fᵢ^(n) = Fᵢⁿ / n!`, when `v = 1` in `R` and `R` contains `ℚ`. -/
-theorem dividedF_eq_dividedPower (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) (n : ℕ) :
-    dividedF D R i n = dividedPower n (dividedF D R i 1) := by
-  rw [dividedPower_def, ← factorial_smul_dividedF hR, inv_natCast_smul_nsmul n.factorial_ne_zero]
-
-/-- `[K_y; c choose n] = binom(H_y + c, n)`, when `v = 1` in `R` and `R` contains `ℚ`. -/
-theorem mk_specializedToralBinomial_eq_ringChoose (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y)
-    (c : ℤ) (n : ℕ) :
-    mk D R (specializedToralBinomial D R y c n) = Ring.choose (toralH D R y + c) n := by
-  rw [← inv_natCast_smul_nsmul n.factorial_ne_zero (mk D R _),
-    ← inv_natCast_smul_nsmul n.factorial_ne_zero (Ring.choose _ n),
-    factorial_smul_mk_specializedToralBinomial hR, Polynomial.aeval_eq_smeval]
-  congr 1
-  exact Ring.descPochhammer_eq_factorial_smul_choose (toralH D R y + c) n
-
-variable (D) in
-/-- **Generators at `v = 1`.** If `v = 1` in `R` and `R` contains `ℚ`, then the `Eᵢ`, the `Fᵢ` and
-the `H_y`, `y ∈ Y`, generate the quotient of `U_R` by the relations `K_y = 1`. -/
-theorem adjoin_eq_top (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) :
-    Algebra.adjoin R (Set.range (fun i => dividedE D R i 1) ∪
-      Set.range (fun i => dividedF D R i 1) ∪ Set.range (toralH D R)) = ⊤ := by
-  set S := Algebra.adjoin R (Set.range (fun i => dividedE D R i 1) ∪
-    Set.range (fun i => dividedF D R i 1) ∪ Set.range (toralH D R))
-  -- `S` is closed under division by nonzero integers.
-  have hS {n : ℕ} (hn : n ≠ 0) {x : IntegralFormAtOne D R} (hx : n • x ∈ S) : x ∈ S := by
-    simpa only [algebraMap_smul, inv_natCast_smul_nsmul hn] using
-      S.smul_mem hx (algebraMap ℚ R (n : ℚ)⁻¹)
-  have hE (i : ι) : dividedE D R i 1 ∈ S := Algebra.subset_adjoin (.inl (.inl ⟨i, rfl⟩))
-  have hF (i : ι) : dividedF D R i 1 ∈ S := Algebra.subset_adjoin (.inl (.inr ⟨i, rfl⟩))
-  have hH (y : Y) : toralH D R y ∈ S := Algebra.subset_adjoin (.inr ⟨y, rfl⟩)
-  have h : specializedGenerators D R ⊆ S.comap (mk D R) := by
-    refine (specializedGenerators_subset_iff D R).2 ⟨fun i n => ?_, fun i n => ?_, fun y c n => ?_⟩
-    · rw [SetLike.mem_coe, Subalgebra.mem_comap, ← dividedE_def]
-      refine hS n.factorial_ne_zero ?_
-      rw [factorial_smul_dividedE hR]
-      exact S.pow_mem (hE i) n
-    · rw [SetLike.mem_coe, Subalgebra.mem_comap, ← dividedF_def]
-      refine hS n.factorial_ne_zero ?_
-      rw [factorial_smul_dividedF hR]
-      exact S.pow_mem (hF i) n
-    · rw [SetLike.mem_coe, Subalgebra.mem_comap]
-      refine hS n.factorial_ne_zero ?_
-      rw [factorial_smul_mk_specializedToralBinomial hR]
-      have hy : toralH D R y + c ∈ S.restrictScalars ℤ :=
-        S.add_mem (hH y) (by simpa using S.algebraMap_mem (c : R))
-      rw [← Polynomial.aeval_subalgebra_coe (descPochhammer ℤ n) _ ⟨_, hy⟩]
-      exact Subtype.property _
-  refine eq_top_iff.2 fun x _ => ?_
-  obtain ⟨x, rfl⟩ := mk_surjective D R x
-  have hx := adjoin_specializedGenerators_eq_top D R ▸ Algebra.mem_top (R := R) (x := x)
-  exact Algebra.adjoin_le h hx
-
-/-! ### The homomorphism from the classical Lie algebra -/
-
-section Classical
 
 variable [Module.Finite ℤ Y] {κ : Type*} [Finite κ] {P : RootDatum κ X Y} {b : P.Base}
   (σ : D.BaseEquiv b) (c : P.ChevalleyConstants) (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1)
@@ -213,26 +148,41 @@ noncomputable def envelopingHom :
     _root_.UniversalEnvelopingAlgebra ℚ 𝔤 →ₐ[ℚ] IntegralFormAtOne D R :=
   _root_.UniversalEnvelopingAlgebra.lift ℚ (chevalleyHom σ c hR)
 
-/-- The value on the image of `x : 𝔤` in `U(𝔤)`. This is not a simp lemma, because
-Mathlib's simp lemma `UniversalEnvelopingAlgebra.ι_apply` rewrites its left side. -/
+/-- The value on the image of `x : 𝔤` in `U(𝔤)`. The simp lemma is
+`envelopingHom_mkAlgHom_ι`, because Mathlib's simp lemma `UniversalEnvelopingAlgebra.ι_apply`
+rewrites the left side here. -/
 theorem envelopingHom_ι (x : 𝔤) : envelopingHom σ c hR (ιU x) = chevalleyHom σ c hR x :=
   _root_.UniversalEnvelopingAlgebra.lift_ι_apply ..
 
+/-- `envelopingHom_ι` with the left side in the form to which `simp` brings it. -/
+@[simp]
+theorem envelopingHom_mkAlgHom_ι (x : 𝔤) :
+    envelopingHom σ c hR (_root_.UniversalEnvelopingAlgebra.mkAlgHom ℚ 𝔤 (TensorAlgebra.ι ℚ x)) =
+      chevalleyHom σ c hR x := by
+  rw [← _root_.UniversalEnvelopingAlgebra.ι_apply, envelopingHom_ι]
+
 /-- The `n`-th divided power of the root vector of `αᵢ` goes to `Eᵢ^(n)`. -/
+-- A pre-simplification rule, since `UniversalEnvelopingAlgebra.ι_apply` rewrites the subterm `ι x`.
+@[simp↓]
 theorem envelopingHom_dividedPower_root (i : ι) (n : ℕ) :
     envelopingHom σ c hR (dividedPower n (ιU (1 ⊗ₜ ChevalleyLieAlgebra.root c (σ i)))) =
       dividedE D R i n := by
-  rw [map_dividedPower, envelopingHom_ι, chevalleyHom_root, dividedE_eq_dividedPower hR i n]
+  rw [map_dividedPower, envelopingHom_ι, chevalleyHom_root,
+    dividedE_eq_dividedPower i (algebraMap_T_eq_one hR _) n]
 
 /-- The `n`-th divided power of the root vector of `-αᵢ` goes to `Fᵢ^(n)`. -/
+-- A pre-simplification rule, since `UniversalEnvelopingAlgebra.ι_apply` rewrites the subterm `ι x`.
+@[simp↓]
 theorem envelopingHom_dividedPower_root_reflectionPerm (i : ι) (n : ℕ) :
     envelopingHom σ c hR (dividedPower n
       (ιU (1 ⊗ₜ ChevalleyLieAlgebra.root c (P.reflectionPerm (σ i) (σ i))))) =
         dividedF D R i n := by
   rw [map_dividedPower, envelopingHom_ι, chevalleyHom_root_reflectionPerm,
-    dividedF_eq_dividedPower hR i n]
+    dividedF_eq_dividedPower i (algebraMap_T_eq_one hR _) n]
 
 /-- The binomial coefficient `binom(H_y, n)` goes to `[K_y; 0 choose n]`. -/
+-- A pre-simplification rule, since `UniversalEnvelopingAlgebra.ι_apply` rewrites the subterm `ι x`.
+@[simp↓]
 theorem envelopingHom_ringChoose_cartan (y : Y) (n : ℕ) :
     envelopingHom σ c hR (Ring.choose (ιU (1 ⊗ₜ ChevalleyLieAlgebra.cartan c y)) n) =
       mk D R (specializedToralBinomial D R y 0 n) := by
@@ -242,9 +192,11 @@ theorem envelopingHom_ringChoose_cartan (y : Y) (n : ℕ) :
 /-- **Change of the coefficient ring**: for an `R`-algebra `S`, the homomorphism to the integral
 form at `v = 1` over `S` is the one over `R` followed by the map from `R` to `S`. -/
 theorem map_envelopingHom (S : Type*) [CommRing S] [Algebra ℤ[T;T⁻¹] S] [Algebra ℚ S] [Algebra R S]
-    [IsScalarTower ℤ[T;T⁻¹] R S] (hS : algebraMap ℤ[T;T⁻¹] S (T 1) = 1)
-    (x : _root_.UniversalEnvelopingAlgebra ℚ 𝔤) :
-    map D R S (envelopingHom σ c hR x) = envelopingHom σ c hS x := by
+    [IsScalarTower ℤ[T;T⁻¹] R S] (x : _root_.UniversalEnvelopingAlgebra ℚ 𝔤) :
+    map D R S (envelopingHom σ c hR x) = envelopingHom σ c
+      (by rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] R S, hR, map_one]) x := by
+  have hS : algebraMap ℤ[T;T⁻¹] S (T 1) = 1 := by
+    rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] R S, hR, map_one]
   let g : IntegralFormAtOne D R →ₐ[ℚ] IntegralFormAtOne D S :=
     (map D R S).restrictScalars ℚ
   have hg (z : IntegralFormAtOne D R) : g z = map D R S z := by simp [g]
@@ -266,13 +218,12 @@ theorem map_envelopingHom (S : Type*) [CommRing S] [Algebra ℤ[T;T⁻¹] S] [Al
 /-- The `R`-linear extension of `envelopingHom`. -/
 noncomputable def envelopingBaseChangeHom :
     R ⊗[ℚ] _root_.UniversalEnvelopingAlgebra ℚ 𝔤 →ₐ[R] IntegralFormAtOne D R :=
-  Algebra.TensorProduct.lift (Algebra.ofId R _) (envelopingHom σ c hR)
-    fun r _ => Algebra.commute_algebraMap_left r _
+  AlgHom.liftEquiv ℚ R _ _ (envelopingHom σ c hR)
 
 @[simp]
 theorem envelopingBaseChangeHom_tmul (r : R) (x : _root_.UniversalEnvelopingAlgebra ℚ 𝔤) :
     envelopingBaseChangeHom σ c hR (r ⊗ₜ x) = r • envelopingHom σ c hR x :=
-  (Algebra.TensorProduct.lift_tmul ..).trans (Algebra.smul_def ..).symm
+  AlgHom.liftEquiv_tmul ..
 
 /-- **The classical enveloping algebra maps onto the integral form at `v = 1`**: if `R` contains `ℚ`
 and `v = 1` in `R`, then `R ⊗ U(𝔤)` maps onto the quotient of `U_R` by the relations `K_y = 1`. -/
@@ -285,7 +236,5 @@ theorem envelopingBaseChangeHom_surjective :
   · simpa using h (1 ⊗ₜ ChevalleyLieAlgebra.root c (σ i))
   · simpa using h (1 ⊗ₜ ChevalleyLieAlgebra.root c (P.reflectionPerm (σ i) (σ i)))
   · simpa using h (1 ⊗ₜ ChevalleyLieAlgebra.cartan c y)
-
-end Classical
 
 end TauCeti.QuantizedEnvelopingAlgebra.IntegralFormAtOne
