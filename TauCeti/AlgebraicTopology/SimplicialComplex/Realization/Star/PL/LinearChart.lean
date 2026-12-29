@@ -169,15 +169,13 @@ theorem exists_openPartialHomeomorph_openStar_linearExtension {F : Type*} [Topol
     hOemb.toHomeomorph.trans (Homeomorph.setCongr (range_domRestrict _ _))
   -- The image lies in the range of `j`, so `j` identifies its preimage with it.
   let e' : (j ⁻¹' (K.linearExtension p '' O)) ≃ₜ (K.linearExtension p '' O) :=
-    (hj.restrictPreimage _).toHomeomorphOfSurjective fun y => by
-      obtain ⟨a, ha⟩ := hrange y.property
-      exact ⟨⟨a, show j a ∈ _ from ha ▸ y.property⟩, Subtype.ext ha⟩
+    hj.homeomorphOfSubsetRange hrange
   have hv : vertex K v ∈ O := by simp [O, mem_openStarRealization, vertex_val]
   obtain ⟨c, hcs, hct, hc⟩ := OpenPartialHomeomorph.exists_source_eq_target_eq_of_homeomorph
     (K.isOpen_openStarRealization v) hopen (e.trans e'.symm) ⟨_, hv⟩
   refine ⟨c, hcs, hct, fun x hx => ?_⟩
-  have hj' : j ((e.trans e'.symm) ⟨x, hx⟩) = (e' (e'.symm (e ⟨x, hx⟩)) : E) := rfl
-  rw [hc ⟨x, hx⟩, hj', e'.apply_symm_apply]
+  rw [hc ⟨x, hx⟩, Homeomorph.trans_apply, ← hj.homeomorphOfSubsetRange_apply_coe hrange,
+    e'.apply_symm_apply]
   simp [e, Homeomorph.setCongr]
 
 omit [Finite ι] in

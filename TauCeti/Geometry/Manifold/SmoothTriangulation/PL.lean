@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Star.PL.Li
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Basic
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension.HalfSpace
 import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Edgewise.Subcomplex
+import TauCeti.Analysis.Normed.Module.HalfSpace
 import TauCeti.Geometry.Manifold.Boundary.Invariance
 import TauCeti.Geometry.Manifold.Boundary.Invariance.HalfSpace
 import TauCeti.Geometry.Manifold.PullbackGroupoid
@@ -179,17 +180,6 @@ section HalfSpace
 
 variable {ι : Type*} [DecidableEq ι] {K : AbstractSimplicialComplex ι} {x₀ : M} {u : ι}
 
-omit [TopologicalSpace M] in
-/-- A map sending the closed star of `u` into a set `s` sends there every vertex of the carrier of
-a point of the closed star. -/
-private theorem apply_vertex_mem_of_mapsTo_closedStarRealization {f : Realization K → M}
-    {s : Set M} (hs : MapsTo f (K.closedStarRealization {u}) s) {x : Realization K}
-    (hx : x ∈ K.closedStarRealization {u}) {w : ι} (hw : w ∈ x.val.support) :
-    f (vertex K w) ∈ s :=
-  hs (K.mem_closedStarRealization_of_support_subset (K.mem_closedStarRealization_iff.mp hx)
-    (by rw [support_vertex]; exact Finset.singleton_subset_iff.mpr (Finset.mem_union_left _ hw))
-    Finset.subset_union_right)
-
 omit [DecidableEq ι] in
 /-- If `f` maps the vertices of the carrier of `x` into the source of the extended chart `φ` at
 `x₀`, the secant map of `φ ∘ f`, the linear extension of the values of `φ ∘ f` at the vertices,
@@ -208,8 +198,8 @@ private theorem image_linearExtension_extChartAt_subset_range {f : Realization K
       range I := by
   rintro _ ⟨x, hx, rfl⟩
   exact linearExtension_extChartAt_mem_range fun w hw =>
-    apply_vertex_mem_of_mapsTo_closedStarRealization hsrc
-      (K.openStarRealization_subset_closedStarRealization u hx) hw
+    hsrc (K.vertex_mem_closedStarRealization_of_mem_support
+      (K.openStarRealization_subset_closedStarRealization u hx) hw)
 
 omit [DecidableEq ι] in
 /-- **Secant maps read the boundary like the chart.** For a model with range a closed half-space,
@@ -288,7 +278,8 @@ private theorem isOpen_preimage_image_linearExtension_extChartAt [FiniteDimensio
     · rintro _ ⟨_, ⟨x', hx', rfl⟩, rfl⟩
       rw [← hI, hh hx']
       exact linearExtension_extChartAt_mem_interior_range_iff hI (hsrc (hOS hx'))
-        (fun w hw => apply_vertex_mem_of_mapsTo_closedStarRealization hsrc (hOS hx') hw) (hbd x')
+        (fun w hw => hsrc (K.vertex_mem_closedStarRealization_of_mem_support (hOS hx') hw))
+        (hbd x')
   rw [hh hx, hhW, hxa] at key
   rw [← I.symm_map_nhdsWithin_range a, Filter.mem_map]
   filter_upwards [inter_mem key self_mem_nhdsWithin] with y hy
