@@ -93,7 +93,7 @@ theorem exists_subcomodule_nonempty_baseChange_iso_of_exists_mem [Module.Flat R 
   let := Comodule.baseChange (R := R) (H := C) (M := L) A
   -- The object `(baseChange R C A).obj (of L)` is `A ⊗[R] L` by definition.
   exact ⟨L, hL, ⟨isoOfBijective (M := (baseChange R C A).obj (of L)) _
-    (L.bijective_liftBaseChangeEquiv_subtype S hspan)⟩⟩
+    (L.liftBaseChangeEquiv_subtype_bijective S hspan)⟩⟩
 
 variable (C) in
 /-- **Scalar extension of finitely generated comodules to a localization is essentially

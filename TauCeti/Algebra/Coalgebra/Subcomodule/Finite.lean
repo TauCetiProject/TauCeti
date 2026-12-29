@@ -254,7 +254,9 @@ theorem exists_finite_le_span_eq_top_of_exists_mem {A : Type*} [Semiring A] [Mod
       Submodule.span A (L : Set M) = ⊤ := by
   obtain ⟨Q, hQ, hspan⟩ := Module.Finite.exists_fg_span_eq_top R (A := A) (M := M)
   obtain ⟨L, hL, hPQL⟩ := exists_finite_subcomodule_of_fg_of_exists_mem hM (P ⊔ Q) (hP.sup hQ)
-  have hQL : (Q : Set M) ⊆ L := SetLike.coe_subset_coe.mpr (le_sup_right.trans hPQL)
+  have hQL : (Q : Set M) ⊆ L := by
+    rw [← coe_toSubmodule, SetLike.coe_subset_coe]
+    exact le_sup_right.trans hPQL
   exact ⟨L, hL, le_sup_left.trans hPQL, top_unique (hspan.ge.trans (Submodule.span_mono hQL))⟩
 
 /-- If every element lies in a finite subcomodule, then the supremum of all finite

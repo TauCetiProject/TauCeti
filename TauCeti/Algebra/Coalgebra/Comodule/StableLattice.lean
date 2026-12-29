@@ -42,7 +42,7 @@ of `G` on this lattice.
   `A ⊗[R] C` is a quotient of the scalar extension of a finite comodule over `C`, for `C` projective
   over `R`. The version with the suffix `_of_exists_mem` is for a flat `C` and a comodule in which
   each element lies in a subcomodule that is finitely generated over `R`.
-* `TauCeti.Subcomodule.bijective_liftBaseChangeEquiv_subtype`: over a localization of `R`, the
+* `TauCeti.Subcomodule.liftBaseChangeEquiv_subtype_bijective`: over a localization of `R`, the
   comodule is the scalar extension of each spanning subcomodule.
 
 ## References
@@ -78,7 +78,7 @@ theorem exists_le_isFullLattice_of_exists_mem
     ∃ L : Subcomodule O C V, P ≤ L.toSubmodule ∧ L.toSubmodule.IsFullLattice K := by
   obtain ⟨L, hL, hPL, hspan⟩ := exists_finite_le_span_eq_top_of_exists_mem (A := K) hV hP
   have := Submodule.IsLattice.of_fg K (Module.Finite.iff_fg.mp hL)
-  exact ⟨L, hPL, ⟨hspan⟩⟩
+  exact ⟨L, hPL, ⟨by rwa [coe_toSubmodule]⟩⟩
 
 /-- **Existence of stable lattices.** Let `C` be a flat coalgebra over a noetherian domain `O` with
 fraction field `K`, and `V` a finite-dimensional `K`-vector space with a `C`-comodule structure over
@@ -101,7 +101,7 @@ variable {R A C M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
 over `R`, let `A` be the localization of `R` at `S`, and `M` a comodule over `A ⊗[R] C`. If a
 `C`-subcomodule `L` spans `M` over `A`, the morphism of comodules `A ⊗[R] L → M` given by
 `a ⊗ v ↦ a • v` is bijective. -/
-theorem bijective_liftBaseChangeEquiv_subtype
+theorem liftBaseChangeEquiv_subtype_bijective
     (L : letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M); Subcomodule R C M)
     (S : Submonoid R) [IsLocalization S A] (hL : Submodule.span A (L : Set M) = ⊤) :
     letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
@@ -145,8 +145,8 @@ theorem exists_finite_subcomodule_surjective_baseChange_of_exists_mem [Module.Fl
   let := baseChange (R := R) (H := C) (M := V) A
   refine ⟨V, hV, Hom.liftBaseChangeEquiv V.subtype, ?_, fun a v ↦ by simp⟩
   rw [← Hom.coe_toLinearMap, ← LinearMap.range_eq_top, Hom.liftBaseChangeEquiv_toLinearMap,
-    LinearMap.range_liftBaseChange, Subcomodule.range_subtype_toLinearMap]
-  exact hspan
+    LinearMap.range_liftBaseChange, Subcomodule.range_subtype_toLinearMap,
+    Subcomodule.coe_toSubmodule, hspan]
 
 variable (R M) in
 /-- Let `C` be projective over `R`, and let `M` be a comodule over `A ⊗[R] C` that is finitely

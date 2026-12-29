@@ -40,9 +40,10 @@ form a subcomodule of the ambient representation.
   scalar extension of a submodule, in terms of the coaction of `m`.
 * `TauCeti.Subcomodule.endOfPoint_mapsTo_baseChange`: every algebra-valued point preserves
   the scalar extension of a subcomodule.
-* `Submodule.endOfPoint_one_tmul_mem_span_image` and
-  `TauCeti.Subcomodule.mapsTo_endOfPoint_span_image`: for a comodule over a scalar extension
-  `A ⊗[R] C`, a point that takes values in a subalgebra `B` on `C` preserves the `B`-span of every
+* `Submodule.endOfPoint_one_tmul_mem_span_image`: for a comodule over a scalar extension
+  `A ⊗[R] C`, a point that takes values in a subalgebra `B` on `C` sends `1 ⊗ m` into the `B`-span
+  of an `R`-submodule `W` if the restricted coaction of `m` comes from `W ⊗[R] C`.
+* `TauCeti.Subcomodule.mapsTo_endOfPoint_span_image`: such a point preserves the `B`-span of every
   `C`-subcomodule.
 * `TauCeti.Subcomodule.lid_rTensor_endOfPoint_mem`: contracting the action of an
   algebra-valued point against a linear functional preserves every subcomodule.
@@ -198,6 +199,7 @@ theorem mapsTo_endOfPoint_span_image
   rintro _ ⟨m, hm, rfl⟩
   have h := N.coact_mem hm
   rw [Comodule.restrictScalars_coact] at h
+  rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.restrictScalars_apply, ← coe_toSubmodule]
   exact N.toSubmodule.endOfPoint_one_tmul_mem_span_image B hy h
 
 end RestrictScalars

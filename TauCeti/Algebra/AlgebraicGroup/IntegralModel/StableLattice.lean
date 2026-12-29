@@ -18,8 +18,7 @@ import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Image
-import TauCeti.RepresentationTheory.RestrictScalars
-import TauCeti.RepresentationTheory.Subrepresentation.Core
+import TauCeti.RepresentationTheory.Lattice
 import TauCeti.RingTheory.LocalRing.RingHom.Subalgebra
 import TauCeti.RingTheory.Smooth.StrictHenselianPoint
 
@@ -51,7 +50,7 @@ preserve every `K`-subspace of `V`, although not every subspace is a subrepresen
 
 ## Main results
 
-* `TauCeti.IntegralModel.exists_isFullLattice_mapsTo_basePointsRepresentation`: the existence of
+* `TauCeti.IntegralModel.exists_le_isFullLattice_mapsTo_basePointsRepresentation`: the existence of
   lattices preserved by the integral points.
 * `TauCeti.IntegralModel.exists_subcomodule_eq_iff_forall_mapsTo_endOfPoint`: the criterion with
   points in a strictly henselian extension of `O`.
@@ -141,7 +140,7 @@ theorem exists_subcomodule_eq_iff_forall_mapsTo_endOfPoint [IsDomain O]
   let := Comodule.restrictScalars (R := O) (A := K) (C := A) (M := V)
   refine ⟨?_, fun h ↦ ⟨.ofSubmodule Λ fun m hm ↦ ?_, rfl⟩⟩
   · rintro ⟨N, rfl⟩ y hy
-    exact N.mapsTo_endOfPoint_span_image B hy
+    simpa only [Subcomodule.coe_toSubmodule] using N.mapsTo_endOfPoint_span_image B hy
   have : Module.IsTorsionFree O L := .trans_faithfulSMul O K L
   have htors : Module.IsTorsion O (V ⧸ Λ) := (Submodule.isTorsion'_quotient_iff _ _).mpr
     ((Submodule.span_eq_top_iff_forall_exists_smul_mem (nonZeroDivisors O)).mp hΛ)
@@ -176,7 +175,7 @@ theorem mapsTo_basePointsRepresentation_of_mem_integralPoints {g : WithConv (K �
   intro N m hm
   obtain ⟨x, rfl⟩ := mem_integralPoints_iff_exists.mp hg
   rw [Comodule.basePointsRepresentation_apply]
-  exact Submodule.mem_span_bot_image_mk_iff.mp <| N.mapsTo_endOfPoint_span_image ⊥
+  exact Submodule.mem_span_bot_image_tensorProductMk_iff.mp <| N.mapsTo_endOfPoint_span_image ⊥
     (fun a ↦ Algebra.mem_bot.mpr ⟨x a, by simp⟩) (Submodule.subset_span ⟨m, hm, rfl⟩)
 
 end Semiring
@@ -204,8 +203,9 @@ private theorem exists_fg_forall_basePointsRepresentation_mem [Semiring A] [Hopf
   intro m hm
   rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.restrictScalars_apply,
     Comodule.basePointsRepresentation_apply]
-  exact Submodule.mem_span_bot_image_mk_iff.mp <| W.endOfPoint_one_tmul_mem_span_image ⊥
-    (fun a ↦ Algebra.mem_bot.mpr ⟨x a, by simp⟩) (hsW ⟨m, hm, rfl⟩)
+  exact Submodule.mem_span_bot_image_tensorProductMk_iff.mp <|
+    W.endOfPoint_one_tmul_mem_span_image ⊥ (fun a ↦ Algebra.mem_bot.mpr ⟨x a, by simp⟩)
+      (hsW ⟨m, hm, rfl⟩)
 
 variable (A) in
 /-- **Integral points preserve a lattice.** Let `𝒢 = Spec A` be an affine group scheme over a
@@ -214,7 +214,7 @@ generic fiber. Every finitely generated `O`-submodule `P` of `V` is contained in
 of `V` that is preserved by the group `𝒢(O)` of integral points. If `𝒢` is flat, the lattice can be
 chosen to be a subcomodule over `A` (`TauCeti.Subcomodule.exists_le_isFullLattice`), which is
 stronger by `mapsTo_basePointsRepresentation_of_mem_integralPoints`. -/
-theorem exists_isFullLattice_mapsTo_basePointsRepresentation [IsNoetherianRing O]
+theorem exists_le_isFullLattice_mapsTo_basePointsRepresentation [IsNoetherianRing O]
     [IsFractionRing O K] [Semiring A] [HopfAlgebra O A] [Comodule K (K ⊗[O] A) V]
     [Module.Finite K V] {P : Submodule O V} (hP : P.FG) :
     ∃ Λ : Submodule O V, P ≤ Λ ∧ Λ.IsFullLattice K ∧
@@ -224,19 +224,15 @@ theorem exists_isFullLattice_mapsTo_basePointsRepresentation [IsNoetherianRing O
   have hP' : P'.FG := hP.sup (Submodule.fg_span (Set.finite_range _))
   have : P'.IsFullLattice K := .of_le_of_fg K le_sup_right hP'
   obtain ⟨W, hW, h⟩ := exists_fg_forall_basePointsRepresentation_mem K A hP'
-  -- Take the largest submodule of `W` that is preserved by the integral points.
-  let ρ : Representation O (integralPoints O K A) V := Representation.restrictScalars O
-    ((Comodule.basePointsRepresentation V).comp (integralPoints O K A).subtype)
+  let ρ : Representation K (integralPoints O K A) V :=
+    (Comodule.basePointsRepresentation V).comp (integralPoints O K A).subtype
   have hρ (g : integralPoints O K A) (m : V) :
-      ρ g m = Comodule.basePointsRepresentation V g.val m := by
-    simp [ρ, Representation.restrictScalars_apply]
-  let Λ := Subrepresentation.core ρ W
-  have hPΛ : P' ≤ Λ.toSubmodule := fun m hm ↦
-    Subrepresentation.mem_core.mpr fun g ↦ hρ g m ▸ h g g.property m hm
-  have := isNoetherian_of_fg_of_noetherian W hW
-  exact ⟨Λ.toSubmodule, le_sup_left.trans hPΛ, .of_le_of_fg K hPΛ
-    (.of_le_of_isNoetherian Subrepresentation.toSubmodule_core_le),
-    fun g hg m hm ↦ hρ ⟨g, hg⟩ m ▸ Λ.apply_mem_toSubmodule ⟨g, hg⟩ hm⟩
+      ρ g m = Comodule.basePointsRepresentation V g.val m := by simp [ρ]
+  obtain ⟨Λ, hPΛ, hΛ⟩ := ρ.exists_le_isFullLattice_of_forall_mem (P := P') hW fun g m hm ↦
+    hρ g m ▸ h g g.property m hm
+  refine ⟨Λ.toSubmodule, le_sup_left.trans hPΛ, hΛ, fun g hg m hm ↦ ?_⟩
+  simpa only [Representation.restrictScalars_apply, hρ, SetLike.mem_coe] using
+    Λ.apply_mem_toSubmodule ⟨g, hg⟩ hm
 
 /-- **Representations of a smooth group scheme on lattices are detected by integral points over a
 strictly henselian base.** Let `𝒢 = Spec A` be a smooth affine group scheme over a strictly
@@ -254,10 +250,11 @@ theorem exists_subcomodule_eq_iff_forall_mapsTo_basePointsRepresentation [IsDoma
   refine ⟨?_, fun h ↦ (exists_subcomodule_eq_iff_forall_mapsTo_endOfPoint hΛ
     (⊥ : Subalgebra O K)).mpr fun y hy x hx ↦ ?_⟩
   · rintro ⟨N, rfl⟩ g hg
-    exact mapsTo_basePointsRepresentation_of_mem_integralPoints hg N
+    simpa only [Subcomodule.coe_toSubmodule] using
+      mapsTo_basePointsRepresentation_of_mem_integralPoints hg N
   · have hy' : WithConv.toConv y ∈ integralPoints O K A :=
       (mem_integralPoints_iff A _).mpr fun a ↦ by simpa [Algebra.mem_bot] using hy a
-    rw [SetLike.mem_coe, Submodule.mem_span_bot_image_mk_iff] at hx ⊢
+    rw [SetLike.mem_coe, Submodule.mem_span_bot_image_tensorProductMk_iff] at hx ⊢
     rw [← WithConv.ofConv_toConv y, Comodule.lid_endOfPoint]
     exact h _ hy' hx
 

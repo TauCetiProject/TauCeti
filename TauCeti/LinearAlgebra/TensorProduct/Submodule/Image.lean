@@ -26,7 +26,7 @@ For an ideal `I` of `R`, the image of `M ⊗[R] I • N` in `M ⊗[R] N` is `I �
 (`LinearMap.range_lTensor_subtype_smul_top`).
 
 Under `K ⊗[K] V ≃ V`, the elements `1 ⊗ x` with `x ∈ L` span `L` over the image of `R` in `K`
-(`Submodule.mem_span_bot_image_mk_iff`).
+(`Submodule.mem_span_bot_image_tensorProductMk_iff`).
 
 ## Main results
 
@@ -34,8 +34,8 @@ Under `K ⊗[K] V ≃ V`, the elements `1 ⊗ x` with `x ∈ L` span `L` over th
 * `Submodule.tensorProductEquivOfInjective`: the isomorphism of `L ⊗[R] M` with the image.
 * `Submodule.free_map₂_tensorProductMk_of_injective`: the image is free if `L` and `M` are.
 * `LinearMap.range_lTensor_subtype_smul_top`: the image of `M ⊗[R] I • N` in `M ⊗[R] N`.
-* `Submodule.mem_span_bot_image_mk_iff`: under `K ⊗[K] V ≃ V`, the span of `1 ⊗ L` over the image of
-  `R` in `K` is `L`.
+* `Submodule.mem_span_bot_image_tensorProductMk_iff`: under `K ⊗[K] V ≃ V`, the span of `1 ⊗ L`
+  over the image of `R` in `K` is `L`.
 -/
 
 public section
@@ -60,7 +60,7 @@ theorem span_map₂_tensorProductMk_eq_top {L : Submodule R V} {M : Submodule R 
 /-- Under `K ⊗[K] V ≃ V`, the span of the elements `1 ⊗ v` with `v ∈ L` over the image of `R` in `K`
 is `L`. -/
 @[simp]
-theorem mem_span_bot_image_mk_iff {L : Submodule R V} {x : K ⊗[K] V} :
+theorem mem_span_bot_image_tensorProductMk_iff {L : Submodule R V} {x : K ⊗[K] V} :
     x ∈ span (⊥ : Subalgebra R K) (TensorProduct.mk K K V 1 '' L) ↔
       TensorProduct.lid K V x ∈ L := by
   let e : V ≃ₗ[R] K ⊗[K] V := (TensorProduct.lid K V).symm.restrictScalars R
