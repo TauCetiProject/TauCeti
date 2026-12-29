@@ -83,8 +83,8 @@ theorem injOn_loopGrassmannianClass_negativeLoopSubgroup (R : Type u) [CommRing 
 
 /-- Let `y` be a point over `R` that is the base point modulo an ideal `I` of square zero. If the
 image of `y` over `S` is the class of a loop, then it is the class of a strictly negative loop. -/
-private theorem exists_mem_negativeLoopSubgroup_loopGrassmannianClass_eq_mapValue {R S : Type u}
-    [CommRing R] [Algebra k R] [CommRing S] [Algebra k S] {I : Ideal R}
+private theorem exists_mem_negativeLoopSubgroup_loopGrassmannianClass_eq_loopGrassmannianMapValue
+    {R S : Type u} [CommRing R] [Algebra k R] [CommRing S] [Algebra k S] {I : Ideal R}
     (hI : I * I = ⊥) {y : LoopGrassmannianPoints k H R}
     (hy : loopGrassmannianMapValue (Ideal.Quotient.mkₐ k I) y =
       loopGrassmannianBasePoint k H (op (op (CommAlgCat.of k (R ⧸ I)))))
@@ -124,8 +124,9 @@ theorem exists_mem_negativeLoopSubgroup_loopGrassmannianClass_eq {R : Type u} [C
     -- Here `h` is an element of `(loopGroup k H).obj Y.unop`, which is `WithConv (H →ₐ[k] Y⸨X⸩)`
     -- only after unfolding.
     obtain ⟨⟨h⟩, hh⟩ := hf
-    exact exists_mem_negativeLoopSubgroup_loopGrassmannianClass_eq_mapValue hI hy f.unop.hom
-      ((loopGrassmannianClass_def h).trans (hh.trans (loopGrassmannianMapValue_def _ y).symm))
+    exact exists_mem_negativeLoopSubgroup_loopGrassmannianClass_eq_loopGrassmannianMapValue hI hy
+      f.unop.hom ((loopGrassmannianClass_def h).trans
+        (hh.trans (loopGrassmannianMapValue_def _ y).symm))
   choose x' hx hxy using hloc
   -- The family `x'` of loops `H → Y⸨t⸩` is a family of sections of `loopGroup k H`: the group
   -- `(loopGroup k H).obj Y` is `WithConv (H →ₐ[k] Y⸨X⸩)` only after unfolding.
@@ -244,7 +245,7 @@ theorem smul_loopGrassmannianDeformation :
       ((Bialgebra.CounitAlgebra.pointsMulEquiv k H R⸨X⸩).symm g) x) := by
   rw [loopGrassmannianDeformation_def, loopGrassmannianDeformation_def,
     loopGrassmannianMapValue_smul, ← mul_smul, ← mul_smul,
-    mapValue_inlAlgHom_mul_derivationMulEquivLoopTangentKer]
+    mapValue_mapAlgHom_inlAlgHom_mul_derivationMulEquivLoopTangentKer]
 
 /-- Translation by `g` sends the deformation of the base point by `x` to the deformation of the
 class of `g` by `Ad(g) x`. -/

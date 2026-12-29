@@ -82,8 +82,8 @@ arbitrary `R`-algebra, Laurent series need not commute with the tensor product i
   naturality in `R`.
 * `TauCeti.HopfAlgebra.mapDomain_derivationMulEquivLoopTangentKer`: a homomorphism of groups acts
   on the Lie algebra of the loop group by its differential.
-* `TauCeti.HopfAlgebra.mapValue_inlAlgHom_mul_derivationMulEquivLoopTangentKer`: conjugation by a
-  loop over `R` is the adjoint action on `x`.
+* `TauCeti.HopfAlgebra.mapValue_mapAlgHom_inlAlgHom_mul_derivationMulEquivLoopTangentKer`:
+  conjugation by a loop over `R` is the adjoint action on `x`.
 * `TauCeti.HopfAlgebra.derivationMulEquivLoopTangentKer_mem_range_positiveLoopToLoop_iff`: the loop
   `1 + ε x` is positive exactly when `x` has values in `R⟦t⟧`.
 * `TauCeti.HopfAlgebra.commutatorElement_mapValue_loopTangentKer`: the bracket is a commutator of
@@ -262,8 +262,8 @@ theorem mapDomain_derivationMulEquivLoopTangentKer {H' : Type*} [CommRing H']
 
 /-- **Conjugation by a loop over `R` is the adjoint action**: `g (1 + ε x) = (1 + ε Ad(g) x) g` for
 a loop `g` over `R`, regarded as a loop over `R[ε]`. -/
-theorem mapValue_inlAlgHom_mul_derivationMulEquivLoopTangentKer (g : WithConv (H →ₐ[k] R⸨X⸩))
-    (x : Derivation k H (Bialgebra.CounitAlgebra k H R⸨X⸩)) :
+theorem mapValue_mapAlgHom_inlAlgHom_mul_derivationMulEquivLoopTangentKer
+    (g : WithConv (H →ₐ[k] R⸨X⸩)) (x : Derivation k H (Bialgebra.CounitAlgebra k H R⸨X⸩)) :
     AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ) (inlAlgHom k R R)) g *
         (derivationMulEquivLoopTangentKer k H R (.ofAdd x) : WithConv (H →ₐ[k] R[ε]⸨X⸩)) =
       derivationMulEquivLoopTangentKer k H R (.ofAdd (Derivation.adDerivation R⸨X⸩
