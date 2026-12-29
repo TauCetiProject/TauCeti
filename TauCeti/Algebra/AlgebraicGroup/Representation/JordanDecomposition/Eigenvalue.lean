@@ -38,7 +38,9 @@ semisimple part is.
   algebraically closed field, points whose semisimple parts have conjugate `n`-th powers, for some
   `n ≠ 0`, have the same eigenvalues up to `n`-th roots of unity.
 * `TauCeti.HopfAlgebra.eigenvalueSubgroup_semisimplePart`: the eigenvalue group.
-* `TauCeti.HopfAlgebra.isMixedPoint_semisimplePart_iff`: mixedness.
+* `TauCeti.HopfAlgebra.isMixedPoint_semisimplePart_iff`: mixedness. In particular mixedness depends
+  only on the conjugacy class of the semisimple part
+  (`TauCeti.HopfAlgebra.isMixedPoint_iff_of_isConj_semisimplePart`).
 
 ## References
 
@@ -143,6 +145,16 @@ theorem isMixedPoint_semisimplePart_iff {k H K : Type u} [Field k] [CommRing H]
       LinearMap.GeneralLinearGroup.charpoly_semisimplePart,
       LinearMap.GeneralLinearGroup.val_ofLinearEquiv, Comodule.pointsAction_toLinearMap]
   simp only [isMixedPoint_def, h]
+
+/-- Points with conjugate semisimple parts are mixed at the same time. -/
+theorem isMixedPoint_iff_of_isConj_semisimplePart {k H K : Type u} [Field k] [CommRing H]
+    [_root_.HopfAlgebra k H] [Field K] [PerfectField K] [Algebra k K] [Algebra ℚ K] {q : ℝ}
+    {g g' : WithConv (H →ₐ[k] K)}
+    (h : IsConj (Point.semisimplePart k H K g) (Point.semisimplePart k H K g')) :
+    IsMixedPoint q g ↔ IsMixedPoint q g' := by
+  obtain ⟨x, hx⟩ := isConj_iff.1 h
+  rw [← isMixedPoint_semisimplePart_iff (g := g'), ← hx, isMixedPoint_conj_iff,
+    isMixedPoint_semisimplePart_iff]
 
 end HopfAlgebra
 

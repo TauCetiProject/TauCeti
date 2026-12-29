@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Weyl
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Conjugacy
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Point
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.RealCoweight
-public import TauCeti.Algebra.AlgebraicGroup.Representation.WeightCocharacter.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Representation.WeightCocharacter.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 public import TauCeti.NumberTheory.WeilNumber.GradedPure
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.MixedPoint
@@ -61,6 +61,8 @@ decomposition, if `s` is the image of a point of a diagonalizable group.
   `TauCeti.DiagonalizableGroup.HasRealPart.weightCocharacter_eq`: twice the real part is a
   cocharacter whose weight spaces are the weight parts of the point, so it is the weight
   cocharacter.
+* `TauCeti.DiagonalizableGroup.HasRealPart.weightElement_eq`: in the Lie algebra, twice the real
+  part is the weight element.
 * `TauCeti.DiagonalizableGroup.HasRealPart.realWeightMultiplicity_eq_count`: the weight
   multiplicities of the real part are the multiplicities of the weights of the point. In
   `TauCeti.DiagonalizableGroup.HasRealPart.realWeightMultiplicity_eq_count_of_conj_semisimplePart`,
@@ -156,6 +158,16 @@ theorem weightCocharacter_eq (hπ : Function.Surjective π)
     (hψ : ∀ χ, 2 * ν (.ofMul χ) = pairing χ ψ) : hs.weightCocharacter = π.cocharacter ψ :=
   (hs.eq_weightCocharacter_of_forall fun M i ↦
     (h.cocharacterWeightSpace_cocharacter_eq_weightPart hπ hs hψ M i).le).symm
+
+/-- **Twice the real part of a mixed point is its weight element.** Let `s` be mixed with real part
+`ν` along a closed diagonalizable subgroup `D(X)`, and let `ψ` be the cocharacter `2 ν` of `D(X)`.
+Then the weight element of `s` is the differential of `ψ` at the unit tangent vector. -/
+theorem weightElement_eq (hπ : Function.Surjective π)
+    (h : HasRealPart ι q π s ν) (hs : IsMixedPoint q s) {ψ : X →* Multiplicative ℤ}
+    (hψ : ∀ χ, 2 * ν (.ofMul χ) = pairing χ ψ) :
+    hs.weightElement = derivationComp (B := k) (π.cocharacter ψ)
+      ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1) := by
+  rw [hs.weightElement_def, h.weightCocharacter_eq hπ hs hψ]
 
 omit [IsAlgClosed k] in
 /-- **The weight multiplicities of the real part are those of the point.** The multiplicity of `i`
