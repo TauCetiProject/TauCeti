@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.Strip.W1p
 public import TauCeti.Geometry.Symplectic.JHolomorphic.StripSobolev
-import Mathlib.Analysis.InnerProductSpace.Convex
-import TauCeti.Analysis.InnerProductSpace.BorelCalculus.Unitary
 import TauCeti.Analysis.InnerProductSpace.Reflection
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Analysis.Normed.Operator.Banach
@@ -16,9 +14,9 @@ import TauCeti.Analysis.ODE.DysonSeries
 import TauCeti.Analysis.Sobolev.Strip.CylinderFold
 import TauCeti.Geometry.Lie.Exponential.OneParameter
 import TauCeti.Geometry.Symplectic.Complex.OrthonormalBasis
+import TauCeti.Geometry.Symplectic.Complex.UnitaryLog
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Stationary
 import TauCeti.Geometry.Symplectic.Lagrangian.CompatibleMetric
-import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Dual
 
@@ -95,31 +93,6 @@ namespace TauCeti.StripSobolev
 
 section Fold
 
-/-- A real-linear isometry of a finite-dimensional complex inner product space which commutes with
-`i` is the exponential of a real-linear map which commutes with `i` and is infinitesimally
-symplectic for `Im ⟪·, ·⟫`. -/
-private theorem exists_exp_eq {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
-    [FiniteDimensional ℂ F] (U : F ≃ₗᵢ[ℝ] F) (hU : ∀ v, U (Complex.I • v) = Complex.I • U v) :
-    ∃ B : F →L[ℝ] F, (∀ v, B (Complex.I • v) = Complex.I • B v) ∧
-      (∀ v w, (inner ℂ (B v) w).im + (inner ℂ v (B w)).im = 0) ∧
-      ∀ v, NormedSpace.exp B v = U v := by
-  have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
-  let U' : F ≃ₗᵢ[ℂ] F :=
-    { U with
-      map_smul' := LinearMap.map_smul_of_map_I_smul (U.toLinearEquiv : F →ₗ[ℝ] F) hU
-      norm_map' := U.norm_map }
-  obtain ⟨H, hH⟩ := selfAdjoint.expUnitary_surjective (Unitary.linearIsometryEquiv.symm U')
-  set A : F →L[ℂ] F := Complex.I • (H : F →L[ℂ] F)
-  refine ⟨A.restrictScalars ℝ, fun v ↦ A.map_smul _ v, fun v w ↦ ?_, fun v ↦ ?_⟩
-  · have h : inner ℂ ((H : F →L[ℂ] F) v) w = inner ℂ v ((H : F →L[ℂ] F) w) :=
-      (ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.1 H.property) v w
-    simp only [ContinuousLinearMap.coe_restrictScalars', A, smul_apply, inner_smul_left,
-      inner_smul_right, h, ← Complex.add_im]
-    simp
-  · rw [← ContinuousLinearMap.restrictScalars_exp, ContinuousLinearMap.coe_restrictScalars',
-      ← selfAdjoint.expUnitary_coe, hH]
-    rfl
-
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {J : AlmostComplexStructure V} {L₀ L₁ : Submodule ℝ V}
 
@@ -130,29 +103,6 @@ private theorem reflection_apply_eq {L : Submodule ℝ V} (hL : ∀ u ∈ L, ∀
     L.reflection (J v) = -J (L.reflection v) :=
   L.reflection_apply_eq_neg_apply_reflection (A := J.toLinearMap) J.apply_apply
     (fun u hu ↦ (Submodule.mem_orthogonal' _ _).2 fun v hv ↦ hL u hu v hv) hd v
-
-omit [FiniteDimensional ℝ V] in
-/-- The sum of a vector and its reflection in `L` lies in `L`. -/
-private theorem add_reflection_mem (L : Submodule ℝ V) [L.HasOrthogonalProjection] (v : V) :
-    v + L.reflection v ∈ L :=
-  (L.reflection_eq_self_iff _).1 (by rw [map_add, L.reflection_reflection, add_comm])
-
-/-- If the reflections in two transverse subspaces are both `J`-antilinear, then they agree only at
-`0`. -/
-private theorem eq_zero_of_reflection_eq (hR₀ : ∀ v, L₀.reflection (J v) = -J (L₀.reflection v))
-    (hR₁ : ∀ v, L₁.reflection (J v) = -J (L₁.reflection v)) (hL : Disjoint L₀ L₁) {v : V}
-    (hv : L₁.reflection v = L₀.reflection v) : v = 0 := by
-  -- `v + R₀ v` lies in both subspaces, and so does `J (v - R₀ v)`.
-  have h₁ : v + L₀.reflection v = 0 :=
-    (Submodule.disjoint_def.1 hL) _ (add_reflection_mem L₀ v) (hv ▸ add_reflection_mem L₁ v)
-  have h₂ : J v + L₀.reflection (J v) = 0 :=
-    (Submodule.disjoint_def.1 hL) _ (add_reflection_mem L₀ _)
-      (by rw [hR₀, ← hv, ← hR₁]; exact add_reflection_mem L₁ _)
-  have h₃ : L₀.reflection v - v = 0 := by
-    rw [hR₀, ← sub_eq_add_neg, ← map_sub] at h₂
-    simpa [J.apply_apply, sub_eq_add_neg, add_comm] using congrArg J h₂
-  have h₄ : (2 : ℝ) • v = (v + L₀.reflection v) - (L₀.reflection v - v) := by module
-  simpa [h₁, h₃] using h₄
 
 /-- **The unitary frame of a transverse pair.** There is a unitary frame `e` of `(V, J)` in which
 the composition `R₁ R₀` of the reflections in `L₀` and `L₁` is the exponential of a complex-linear
@@ -170,10 +120,19 @@ private theorem exists_frame (hJ : ∀ v w, ⟪J v, w⟫ = -⟪v, J w⟫)
       J.apply_apply, inner_neg_right, neg_neg, real_inner_self_eq_norm_sq]
   have hesymm (v : V) : e.symm (J v) = Complex.I • e.symm v := by
     rw [LinearIsometryEquiv.symm_apply_eq, he, LinearIsometryEquiv.apply_symm_apply]
-  obtain ⟨B, hBI, hBω, hB⟩ := exists_exp_eq
-    (e.trans (L₀.reflection.trans (L₁.reflection.trans e.symm))) fun v ↦ by
-      simp [he, hR₀, hR₁, hesymm]
-  exact ⟨n, e, B, he, hBI, hBω, fun x ↦ by simp [hB]⟩
+  set U := e.trans (L₀.reflection.trans (L₁.reflection.trans e.symm)) with hU
+  obtain ⟨B, hBI, hBs, hB⟩ :=
+    (AlmostComplexStructure.ofComplexModule (EuclideanSpace ℂ (Fin n))).exists_exp_eq_of_commute
+      (fun v ↦ by simp [norm_smul]) (C := (U : EuclideanSpace ℂ (Fin n) →L[ℝ] _))
+      (fun v ↦ by simp) fun v ↦ by simp [hU, he, hR₀, hR₁, hesymm]
+  simp only [AlmostComplexStructure.ofComplexModule_apply] at hBI
+  refine ⟨n, e, B, he, hBI, fun v w ↦ ?_, fun x ↦ by simp [hB, hU]⟩
+  -- `Im ⟪x, y⟫ = -Re ⟪x, i y⟫`, and `B` is skew-adjoint for the real part.
+  have hre (x y : EuclideanSpace ℂ (Fin n)) : ⟪x, y⟫ = (inner ℂ x y).re := by
+    simp only [PiLp.inner_apply, Complex.re_sum, real_inner_eq_re_inner ℂ, RCLike.re_to_complex]
+  have h := hBs v (Complex.I • w)
+  rw [hBI, hre, hre, inner_smul_right, inner_smul_right, Complex.I_mul_re, Complex.I_mul_re] at h
+  linarith
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
@@ -222,7 +181,7 @@ private theorem cauchyRiemann_cylinderFoldJetCoeff {A : F →L[ℝ] V} {K : F �
       hσ • A (NormedSpace.exp (z.2 • σ • K) (Complex.I • K v.1))
 
 omit [FiniteDimensional ℝ V] in
-/-- The sheets of a fold are onto, with bounded right inverses. -/
+/-- A sheet `t ↦ A ∘ exp (t K)` of a fold is onto, with a bounded right inverse. -/
 private theorem exists_rightInverse_sheet {A : F →L[ℝ] V} {A' : V →L[ℝ] F}
     (hA : ∀ v, A (A' v) = v) (K : F →L[ℝ] F) :
     ∃ B : ℝ × ℝ → V →L[ℝ] F, MemLp B ∞ stripMeasure ∧
@@ -244,13 +203,12 @@ private theorem apply_exp_add_reflection_mem (e : F ≃ₗᵢ[ℝ] V) {K : F →
     e (NormedSpace.exp K x) + L₀.reflection (e (NormedSpace.exp (-K) x)) ∈ L₁ := by
   have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
   have h : NormedSpace.exp K x = NormedSpace.exp ((2 : ℝ) • K) (NormedSpace.exp (-K) x) := by
-    have h := ContinuousLinearMap.exp_add_smul_apply K 2 (-1) x
-    norm_num at h
-    exact h
+    have h2 : (2 : ℝ) + -1 = 1 := by norm_num
+    rw [← neg_one_smul ℝ K, ← ContinuousLinearMap.exp_add_smul_apply, h2, one_smul]
   have h' : L₀.reflection (e (NormedSpace.exp (-K) x)) =
       L₁.reflection (e (NormedSpace.exp K x)) := by
     rw [h, hK, L₁.reflection_reflection]
-  exact h' ▸ add_reflection_mem L₁ _
+  exact h' ▸ L₁.add_reflection_mem _
 
 /-- **The Cauchy--Riemann operator of the strip as a fold of a cylinder operator.** In a unitary
 frame `e` of `(V, J)` in which the composition `R₁ R₀` of the reflections in `L₀` and `L₁` is
@@ -282,7 +240,7 @@ private theorem exists_comp_eq_comp (hR₀ : ∀ v, L₀.reflection (J v) = -J (
   have hΘ₁ : ContDiff ℝ 2 Θ₁ := contDiff_comp_exp_smul _ _
   -- The two sheets agree with their reflections over the edges.
   have h₀ (x : F) : Θ₀ 0 x + Θ₁ 0 x ∈ L₀ := by
-    simpa [Θ₀, Θ₁, A₀, A₁] using add_reflection_mem L₀ (e x)
+    simpa [Θ₀, Θ₁, A₀, A₁] using L₀.add_reflection_mem (e x)
   have h₁ (x : F) : Θ₀ 1 x + Θ₁ 1 x ∈ L₁ := by
     simpa [Θ₀, Θ₁, A₀, A₁] using apply_exp_add_reflection_mem e (by rwa [hK2]) x
   have hm₀ : MemLp (fun z : ℝ × ℝ ↦ Θ₀ z.2) ∞ stripMeasure :=
@@ -291,9 +249,6 @@ private theorem exists_comp_eq_comp (hR₀ : ∀ v, L₀.reflection (J v) = -J (
     CylinderSobolev.memLp_top_comp_snd hΘ₁.continuous
   obtain ⟨B₀, hB₀, hAB₀⟩ := exists_rightInverse_sheet (A := A₀)
     (A' := (e.symm : V →L[ℝ] F)) (by simp [A₀]) ((1 : ℝ) • K)
-  obtain ⟨B₁, hB₁, hAB₁⟩ := exists_rightInverse_sheet (A := A₁)
-    (A' := (e.symm : V →L[ℝ] F).comp (L₀.reflection : V →L[ℝ] V)) (by simp [A₀, A₁])
-    ((-1 : ℝ) • K)
   set M : ℝ × ℝ → V × V × V →L[ℝ] V := fun _ ↦ cauchyRiemannJetCoeff J
   set N := Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F) fun _ ↦ -B
   have hN : MemLp N ∞ stripMeasure := Floer.memLp_stationaryJetCoeff
@@ -312,7 +267,7 @@ private theorem exists_comp_eq_comp (hR₀ : ∀ v, L₀.reflection (J v) = -J (
     rwa [hK2, neg_one_mul] at h
   refine ⟨cylinderFoldW1p hΘ₀ hΘ₁ h₀ h₁, (1 / 2 : ℝ) • cylinderFoldL hm₀ hm₁, fun y ↦ ?_,
     fun x ↦ ?_⟩
-  · obtain ⟨x, hx⟩ := surjective_cylinderFoldL hm₀ hm₁ hB₀ hB₁ hAB₀ hAB₁ ((2 : ℝ) • y)
+  · obtain ⟨x, hx⟩ := surjective_cylinderFoldL hm₀ hm₁ hB₀ hAB₀ ((2 : ℝ) • y)
     exact ⟨x, by rw [smul_apply, hx, smul_smul]; norm_num⟩
   · rw [coe_cylinderFoldW1p, smul_apply]
     exact jetOperator_cylinderFoldL (p := p) hM hN (hΘ₀.of_le one_le_two)
@@ -427,45 +382,6 @@ section Isomorphism
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {J : AlmostComplexStructure V} {L₀ L₁ : Submodule ℝ V} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- For Hölder conjugate exponents `1 < p, q < ∞`, an element of `Lᵖ` which pairs to `0` with a
-dense family in `L^q` vanishes. -/
-private theorem eq_zero_of_forall_integral_inner_eq_zero {q : ℝ≥0∞} [Fact (1 ≤ q)]
-    [p.HolderConjugate q] (hq : 1 < q) (hqt : q ≠ ∞) {ι : Type*}
-    {f : ι → Lp V q stripMeasure} (hf : DenseRange f) (v : Lp V p stripMeasure)
-    (hv : ∀ i, ∫ z, ⟪v z, f i z⟫ ∂stripMeasure = 0) : v = 0 := by
-  set g : Lp (StrongDual ℝ V) p stripMeasure := (innerSL ℝ).compLp v
-  have hgv : g =ᵐ[stripMeasure] fun z ↦ innerSL ℝ (v z) := ContinuousLinearMap.coeFn_compLp _ _
-  let e : Lp (StrongDual ℝ V) p stripMeasure ≃ₗᵢ[ℝ] StrongDual ℝ (Lp V q stripMeasure) :=
-    Lp.strongDualEquiv ℝ stripMeasure p q hq hqt
-  have hΛ : e g = 0 := by
-    refine DFunLike.coe_injective (hf.equalizer (map_continuous _) (map_continuous _) ?_)
-    ext i
-    rw [Function.comp_apply, Lp.strongDualEquiv_apply, Function.comp_apply, zero_apply, ← hv i]
-    exact integral_congr_ae (hgv.mono fun z hz ↦ by simp only [hz, innerSL_apply_apply])
-  have hg0 : g = 0 := e.toLinearEquiv.map_eq_zero_iff.1 hΛ
-  refine (Lp.eq_zero_iff_ae_eq_zero).2 ?_
-  filter_upwards [hgv, hg0 ▸ Lp.coeFn_zero (StrongDual ℝ V) p stripMeasure] with z h₂ h₃
-  rw [h₂] at h₃
-  exact (map_eq_zero_iff _ (InnerProductSpace.toDual ℝ V).injective).1 h₃
-
-/-- The stationary operator of a constant infinitesimally symplectic generator `-B` on the cylinder
-is nondegenerate if `exp B` has no nonzero fixed vector. -/
-private theorem det_one_sub_dysonSeriesLeft_ne_zero {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [FiniteDimensional ℝ F] {B : F →L[ℝ] F}
-    (hB : ∀ x, NormedSpace.exp B x = x → x = 0) :
-    LinearMap.det ((1 - dysonSeriesLeft (fun _ : ℝ ↦ -B) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) ≠ 0 := by
-  have : CompleteSpace F := FiniteDimensional.completeSpace ℝ F
-  intro h
-  obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).1 (LinearMap.bot_lt_ker_of_det_eq_zero h).ne'
-  refine hx0 (hB x ?_)
-  have h₁ : NormedSpace.exp ((-1 : ℝ) • B) x = x := by
-    rw [LinearMap.mem_ker, dysonSeriesLeft_const] at hx
-    have h : x - NormedSpace.exp (-B) x = 0 := by simpa using hx
-    rw [neg_one_smul, ← sub_eq_zero.1 h]
-  have h₂ := ContinuousLinearMap.exp_add_smul_apply B 1 (-1) x
-  rw [h₁, add_neg_cancel, zero_smul, NormedSpace.exp_zero, one_apply_eq_self, one_smul] at h₂
-  exact h₂.symm
-
 /-- The Cauchy--Riemann operator of the strip in terms of an operator on the cylinder: there are a
 stationary operator `D` on the cylinder with dense range, invertible for `2 ≤ p`, and bounded
 operators `W` and `P`, with `P` onto, such that `(∂s + J ∂t) ∘ W = P ∘ D`. -/
@@ -484,13 +400,17 @@ private theorem exists_comp_eq_comp_denseRange (hJ : ∀ v w, ⟪J v, w⟫ = -�
   have hR₁ := reflection_apply_eq hL₁ hd₁
   obtain ⟨n, e, B, he, hBI, hBω, hB⟩ := exists_frame hJ hR₀ hR₁
   obtain ⟨W, P, hP, hWP⟩ := exists_comp_eq_comp hR₀ e he hBI hB p
-  -- A fixed vector of `exp B` is a common fixed direction of the two reflections.
-  have hdet := det_one_sub_dysonSeriesLeft_ne_zero (B := B) fun x hx ↦ by
+  -- The two reflections agree on the image under `e` of a fixed vector of `exp B`.
+  have hdet := (det_one_sub_dysonSeriesLeft_const_ne_zero_iff (a := -B)).2 fun x hx ↦ by
+    have : CompleteSpace (EuclideanSpace ℂ (Fin n)) := FiniteDimensional.completeSpace ℂ _
+    rw [← B.expEquiv_symm_apply, ContinuousLinearEquiv.symm_apply_eq, B.expEquiv_apply] at hx
     have h := hB x
-    rw [hx] at h
-    have h' : L₁.reflection (e x) = L₀.reflection (e x) := by
-      rw [h, L₁.reflection_reflection, ← h]
-    simpa using eq_zero_of_reflection_eq hR₀ hR₁ hL h'
+    rw [← hx] at h
+    have h' : L₀.reflection (e x) = L₁.reflection (e x) := by
+      conv_rhs => rw [h, L₁.reflection_reflection]
+    have hJ' : Function.Injective J.toLinearMap := fun v w hvw ↦ by
+      simpa [J.apply_apply] using congrArg J hvw
+    simpa using Submodule.eq_zero_of_reflection_eq_of_disjoint hJ' hR₀ hR₁ hL h'
   have hBω' (v w : EuclideanSpace ℂ (Fin n)) :
       (inner ℂ ((-B) v) w).im + (inner ℂ v ((-B) w)).im = 0 := by
     rw [neg_apply, neg_apply, inner_neg_left, inner_neg_right, Complex.neg_im, Complex.neg_im,
@@ -553,8 +473,8 @@ theorem injective_jetOperator_cauchyRiemannJetCoeff_comp_subtypeL
     hq hqt
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
   -- The value of `x` pairs to `0` with a dense subset of `L^q`, hence with all of it.
-  refine (map_eq_zero_iff _ valueL_injective).1 (eq_zero_of_forall_integral_inner_eq_zero hq hqt
-    hdense _ fun y ↦ ?_)
+  refine (map_eq_zero_iff _ valueL_injective).1
+    (Lp.eq_zero_of_forall_integral_inner_eq_zero (𝕜 := ℝ) hpt hdense fun y ↦ ?_)
   have h := integral_inner_jetOperator_cauchyRiemannJetCoeff_add_eq_zero hJ h₀ h₁ x y
   have hx' : jetOperator p stripMeasure (fun _ ↦ cauchyRiemannJetCoeff J) x = 0 := hx
   rwa [hx', integral_eq_zero_of_ae ((Lp.coeFn_zero V p stripMeasure).mono fun z hz ↦ by

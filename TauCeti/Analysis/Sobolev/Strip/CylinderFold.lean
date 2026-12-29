@@ -45,7 +45,7 @@ in the boundary condition.
 ## Main results
 
 * `TauCeti.StripSobolev.surjective_cylinderFoldL`: the fold is onto `Lᵖ` of the strip when its
-  coefficients have bounded right inverses.
+  first coefficient has a bounded right inverse.
 * `TauCeti.StripSobolev.jet_cylinderFold`: the jet of a fold is the fold of the jet.
 * `TauCeti.StripSobolev.jetOperator_cylinderFoldL`: the fold intertwines first-order operators whose
   coefficients correspond on the two sheets.
@@ -69,37 +69,16 @@ namespace TauCeti.StripSobolev
 variable {E F V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-! ### Affine changes of variables between horizontal bands -/
-
-/-- An affine map `(s, t) ↦ (a s, c t + d)` which maps the band `ℝ × A` into the band `ℝ × B`
-pushes Lebesgue measure on the first forward to at most `|a⁻¹| |c⁻¹|` times Lebesgue measure on
-the second. -/
-private theorem map_restrict_band_le {a c d : ℝ} (ha : a ≠ 0) (hc : c ≠ 0) {A B : Set ℝ}
-    (hB : MeasurableSet B) (hAB : MapsTo (fun t ↦ c * t + d) A B) :
-    (volume.restrict ((univ : Set ℝ) ×ˢ A)).map (fun z : ℝ × ℝ ↦ (a * z.1, c * z.2 + d)) ≤
-      (ENNReal.ofReal |a⁻¹| * ENNReal.ofReal |c⁻¹|) •
-        volume.restrict ((univ : Set ℝ) ×ˢ B) := by
-  have hm : Measurable fun z : ℝ × ℝ ↦ (a * z.1, c * z.2 + d) := by fun_prop
-  have hmap : (volume : Measure (ℝ × ℝ)).map (fun z : ℝ × ℝ ↦ (a * z.1, c * z.2 + d)) =
-      (ENNReal.ofReal |a⁻¹| * ENNReal.ofReal |c⁻¹|) • volume := by
-    have h := Measure.map_prod_map (volume : Measure ℝ) (volume : Measure ℝ)
-      (f := fun s ↦ a * s) (g := fun t ↦ c * t + d) (by fun_prop) (by fun_prop)
-    rw [Real.map_volume_mul_left ha, map_volume_mul_add hc, Measure.prod_smul_left,
-      Measure.prod_smul_right, smul_smul, ← Measure.volume_eq_prod] at h
-    exact h.symm
-  have hB' : MeasurableSet ((univ : Set ℝ) ×ˢ B) := MeasurableSet.univ.prod hB
-  refine (Measure.map_mono (Measure.restrict_mono_set volume (t := (fun z : ℝ × ℝ ↦
-    (a * z.1, c * z.2 + d)) ⁻¹' (univ ×ˢ B)) fun z (hz : z ∈ univ ×ˢ A) ↦
-      ⟨mem_univ _, hAB hz.2⟩) hm).trans ?_
-  rw [← Measure.restrict_map hm hB', hmap, Measure.restrict_smul]
+/-! ### The two sheets of the fold -/
 
 /-- The first sheet `(s, t) ↦ (s / 2, t / 2)` pushes the strip measure forward to at most four times
 itself. -/
 private theorem map_half_le :
     stripMeasure.map (fun z : ℝ × ℝ ↦ (z.1 / 2, z.2 / 2)) ≤ (4 : ℝ≥0∞) • stripMeasure := by
-  have h := map_restrict_band_le (a := 1 / 2) (c := 1 / 2) (d := 0) (A := Icc 0 1) (B := Icc 0 1)
-    (by norm_num) (by norm_num) measurableSet_Icc fun t ht ↦ by
-      constructor <;> linarith [ht.1, ht.2]
+  have h := map_restrict_mul_add_prod_mul_add_le (a := 1 / 2) (c := 1 / 2)
+    (S := univ ×ˢ Icc 0 1) (T := univ ×ˢ Icc 0 1) (by norm_num) (by norm_num) 0 0
+    (MeasurableSet.univ.prod measurableSet_Icc) fun z hz ↦ ⟨mem_univ _, by
+      constructor <;> linarith [hz.2.1, hz.2.2]⟩
   convert h using 2
   · ext z <;> simp <;> ring
   · norm_num [← ENNReal.ofReal_mul]
@@ -108,9 +87,10 @@ private theorem map_half_le :
 times itself. -/
 private theorem map_one_sub_half_le :
     stripMeasure.map (fun z : ℝ × ℝ ↦ (z.1 / 2, 1 - z.2 / 2)) ≤ (4 : ℝ≥0∞) • stripMeasure := by
-  have h := map_restrict_band_le (a := 1 / 2) (c := -(1 / 2)) (d := 1) (A := Icc 0 1)
-    (B := Icc 0 1) (by norm_num) (by norm_num) measurableSet_Icc fun t ht ↦ by
-      constructor <;> linarith [ht.1, ht.2]
+  have h := map_restrict_mul_add_prod_mul_add_le (a := 1 / 2) (c := -(1 / 2))
+    (S := univ ×ˢ Icc 0 1) (T := univ ×ˢ Icc 0 1) (by norm_num) (by norm_num) 0 1
+    (MeasurableSet.univ.prod measurableSet_Icc) fun z hz ↦ ⟨mem_univ _, by
+      constructor <;> linarith [hz.2.1, hz.2.2]⟩
   convert h using 2
   · ext z <;> simp <;> ring
   · norm_num [← ENNReal.ofReal_mul]
@@ -153,7 +133,8 @@ theorem coeFn_cylinderFoldL (hA₀ : MemLp A₀ ∞ stripMeasure) (hA₁ : MemLp
   set f₁ := Lp.compOfMapLeSmul ℝ (p := p) (E := E) (μ := stripMeasure) (ν := stripMeasure)
     (by fun_prop) (by norm_num) map_one_sub_half_le f
   have hdef : cylinderFoldL hA₀ hA₁ f = Lp.operatorMultiplication p (hA₀.toLp A₀) f₀ +
-      Lp.operatorMultiplication p (hA₁.toLp A₁) f₁ := rfl
+      Lp.operatorMultiplication p (hA₁.toLp A₁) f₁ := by
+    simp only [cylinderFoldL, add_apply, ContinuousLinearMap.comp_apply, f₀, f₁]
   rw [hdef]
   filter_upwards [Lp.coeFn_add (Lp.operatorMultiplication p (hA₀.toLp A₀) f₀)
       (Lp.operatorMultiplication p (hA₁.toLp A₁) f₁), h₀, h₁, hA₀.coeFn_toLp, hA₁.coeFn_toLp,
@@ -171,46 +152,28 @@ private theorem stripMeasure_restrict_lower :
   constructor <;> rintro ⟨h₁, h₂⟩ <;> refine ⟨?_, ?_⟩ <;>
     first | linarith | constructor <;> linarith
 
-/-- The upper half `1 / 2 ≤ t` of the strip is the band `ℝ × [1 / 2, 1]`. -/
-private theorem stripMeasure_restrict_upper :
-    stripMeasure.restrict {w | w.2 < 1 / 2}ᶜ = volume.restrict (univ ×ˢ Icc (1 / 2 : ℝ) 1) := by
-  rw [Measure.restrict_restrict (measurableSet_lt measurable_snd measurable_const).compl]
-  congr 1
-  ext w
-  simp only [mem_inter_iff, mem_compl_iff, mem_ofPred_eq, not_lt, mem_prod, mem_univ, true_and,
-    mem_Icc]
-  constructor <;> rintro ⟨h₁, h₂⟩ <;> refine ⟨?_, ?_⟩ <;>
-    first | linarith | constructor <;> linarith
-
-/-- **The fold is onto.** If the fields `A₀` and `A₁` have essentially bounded right inverses on the
-strip, then every `f ∈ Lᵖ(ℝ × [0, 1], V)` is the fold of a section `g`: on the lower half
-`t < 1 / 2` of the strip, `g` is half the lift of `f` to the first sheet, and on the upper half it
-is half the lift of `f` to the second sheet. -/
+/-- **The fold is onto.** If the field `A₀` has an essentially bounded right inverse `B₀` on the
+strip, then every `f ∈ Lᵖ(ℝ × [0, 1], V)` is the fold of a section `g`: the first sheet covers the
+lower half `t < 1 / 2` of the strip and the second sheet the upper half, so `g` can be the lift of
+`f` to the first sheet on the lower half and `0` on the upper half. -/
 theorem surjective_cylinderFoldL (hA₀ : MemLp A₀ ∞ stripMeasure) (hA₁ : MemLp A₁ ∞ stripMeasure)
-    {B₀ B₁ : ℝ × ℝ → V →L[ℝ] E} (hB₀ : MemLp B₀ ∞ stripMeasure) (hB₁ : MemLp B₁ ∞ stripMeasure)
-    (hAB₀ : ∀ z v, A₀ z (B₀ z v) = v) (hAB₁ : ∀ z v, A₁ z (B₁ z v) = v) :
+    {B₀ : ℝ × ℝ → V →L[ℝ] E} (hB₀ : MemLp B₀ ∞ stripMeasure) (hAB₀ : ∀ z v, A₀ z (B₀ z v) = v) :
     Function.Surjective (cylinderFoldL (p := p) hA₀ hA₁) := by
-  classical
   intro f
   set s : Set (ℝ × ℝ) := {w | w.2 < 1 / 2}
   have hs : MeasurableSet s := measurableSet_lt measurable_snd measurable_const
-  have hlift {B : ℝ × ℝ → V →L[ℝ] E} (hB : MemLp B ∞ stripMeasure) :
-      MemLp (fun z ↦ B z (f z)) p stripMeasure :=
-    (ContinuousLinearMap.id ℝ (V →L[ℝ] E)).memLp_of_bilin p hB (Lp.memLp f)
-  -- The two lifts of `f`.
-  set g₀ : ℝ × ℝ → E := (fun z ↦ B₀ z (f z)) ∘ fun w ↦ (2 * w.1, 2 * w.2 + 0)
-  set g₁ : ℝ × ℝ → E := (fun z ↦ B₁ z (f z)) ∘ fun w ↦ (2 * w.1, -2 * w.2 + 2)
+  have hlift : MemLp (fun z ↦ B₀ z (f z)) p stripMeasure :=
+    (ContinuousLinearMap.id ℝ (V →L[ℝ] E)).memLp_of_bilin p hB₀ (Lp.memLp f)
+  -- The lift of `f` to the first sheet.
+  set g₀ : ℝ × ℝ → E := (fun z ↦ B₀ z (f z)) ∘ fun w ↦ (2 * w.1 + 0, 2 * w.2 + 0)
   have hg₀ : MemLp g₀ p (stripMeasure.restrict s) := by
     rw [stripMeasure_restrict_lower]
-    exact ((hlift hB₀).of_measure_le_smul (by finiteness)
-      (map_restrict_band_le two_ne_zero two_ne_zero measurableSet_Icc fun t ht ↦ by
-        constructor <;> linarith [ht.1, ht.2])).comp_of_map (by fun_prop)
-  have hg₁ : MemLp g₁ p (stripMeasure.restrict sᶜ) := by
-    rw [stripMeasure_restrict_upper]
-    exact ((hlift hB₁).of_measure_le_smul (by finiteness)
-      (map_restrict_band_le two_ne_zero (by norm_num) measurableSet_Icc fun t ht ↦ by
-        constructor <;> linarith [ht.1, ht.2])).comp_of_map (by fun_prop)
-  have hg := (hg₀.piecewise hs.nullMeasurableSet hg₁).const_smul (1 / 2 : ℝ)
+    exact (hlift.of_measure_le_smul (by finiteness)
+      (map_restrict_mul_add_prod_mul_add_le two_ne_zero two_ne_zero 0 0
+        (MeasurableSet.univ.prod measurableSet_Icc) fun z hz ↦ ⟨mem_univ _, by
+          constructor <;> linarith [hz.2.1, hz.2.2]⟩)).comp_of_map (by fun_prop)
+  have hg : MemLp (s.indicator g₀) p stripMeasure :=
+    (memLp_indicator_iff_restrict hs.nullMeasurableSet).2 hg₀
   refine ⟨hg.toLp _, Lp.ext ?_⟩
   have hmem : ∀ᵐ z ∂stripMeasure, z ∈ (univ : Set ℝ) ×ˢ Ioo (0 : ℝ) 1 := by
     rw [stripMeasure_eq_restrict_univ_prod_Ioo]
@@ -221,12 +184,9 @@ theorem surjective_cylinderFoldL (hA₀ : MemLp A₀ ∞ stripMeasure) (hA₁ : 
     simp only [s, mem_ofPred_eq]; linarith [hz.2.2]
   have hz₁ : ((z.1 / 2, 1 - z.2 / 2) : ℝ × ℝ) ∉ s := by
     simp only [s, mem_ofPred_eq, not_lt]; linarith [hz.2.2]
-  have e₀ : ((2 * (z.1 / 2), 2 * (z.2 / 2) + 0) : ℝ × ℝ) = z := by ext <;> simp <;> ring
-  have e₁ : ((2 * (z.1 / 2), -2 * (1 - z.2 / 2) + 2) : ℝ × ℝ) = z := by ext <;> simp <;> ring
-  rw [h₁, h₂.1, h₂.2, Pi.smul_apply, Pi.smul_apply, piecewise_eq_of_mem _ _ _ hz₀,
-    piecewise_eq_of_notMem _ _ _ hz₁, map_smul, map_smul]
-  simp only [g₀, g₁, Function.comp_apply, e₀, e₁, hAB₀, hAB₁]
-  module
+  have e₀ : ((2 * (z.1 / 2) + 0, 2 * (z.2 / 2) + 0) : ℝ × ℝ) = z := by ext <;> dsimp only <;> ring
+  rw [h₁, h₂.1, h₂.2, indicator_of_mem hz₀, indicator_of_notMem hz₁, map_zero, add_zero]
+  simp only [g₀, Function.comp_apply, e₀, hAB₀]
 
 end Lp
 
@@ -326,7 +286,7 @@ theorem jet_cylinderFold (hΘ₀ : Differentiable ℝ Θ₀) (hΘ₁ : Different
   simp only [e₀] at h₀
   simp only [e₁] at h₁
   rw [← h₀, ← h₁, ← Pi.add_apply, ← jet_add]
-  · rfl
+  · exact congrArg (jet · z) (funext fun w ↦ by rw [cylinderFold_apply, Pi.add_apply])
   · exact fun w ↦ ((hΘ₀ w.2).comp w differentiableAt_snd).clm_apply
       ((hη _).comp w (by fun_prop))
   · exact fun w ↦ ((hΘ₁ w.2).comp w differentiableAt_snd).clm_apply
