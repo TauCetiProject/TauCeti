@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.Modules.Differentials.Ramification
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Exactness
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
+import TauCeti.RingTheory.Ideal.Cotangent.Smooth
 import TauCeti.RingTheory.Kaehler.Conormal.Tower
 
 /-!
@@ -215,7 +216,7 @@ private theorem conormalHom_app_injective [Smooth p] (h : i' ≫ p = i) (hW : Is
     refine (conormalMk_eq_zero_iff_of_eq hW hWc hV a).mpr ?_
     have hx' := (conormalMk_eq_zero_iff_of_eq hW' hWc' hV' _).mp hx
     exact Ideal.pow_right_mono (i.ker_appLE_of_eq hV).le 2
-      (KaehlerDifferential.mem_ker_sq_of_algebraMap_mem_ker_sq (P := Γ(Y', W'))
+      (Ideal.mem_ker_sq_of_algebraMap_mem_ker_sq (P := Γ(Y', W'))
         (appLE_surjective_of_eq hW hWc hV)
         (Ideal.pow_right_mono (i'.ker_appLE_of_eq hV').ge 2 hx'))
   intro x y hxy

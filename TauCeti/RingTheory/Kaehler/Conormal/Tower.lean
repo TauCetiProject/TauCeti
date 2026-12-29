@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Smooth.Basic
+public import Mathlib.RingTheory.Kaehler.Basic
 import Mathlib.RingTheory.Extension.ExtendScalars
-import TauCeti.RingTheory.Ideal.Cotangent.Smooth
 
 /-!
 # Conormal modules of a quotient of a smooth algebra over a ring with the same quotient
@@ -20,17 +19,15 @@ Let `A → P → B` be ring homomorphisms such that `A → B` is surjective, wit
 whose first map is induced by `A → P` and whose second map sends the class of `x` to `1 ⊗ dx`, is
 right exact, and it is exact when `P` is formally smooth over `A`. Geometrically, `B` is a closed
 subscheme of `Spec A` which lifts to a closed subscheme of the smooth `Spec A`-scheme `Spec P`. This
-file states the three parts of the exactness for elements of the ideals `I` and `J`.
+file states the right exactness for elements of the ideals `I` and `J`. Exactness on the left is
+`Ideal.mem_ker_sq_of_algebraMap_mem_ker_sq`.
 
-Exactness on the left is `Ideal.mapCotangent_injective_of_formallySmooth` for the lift
-`P → B ≅ A ⧸ I`. Exactness in the middle is deduced from Mathlib's results on the first homology
-`H¹` of the naive cotangent complex, for the extensions `A → B` and `P → B` of the `A`-algebra `B`:
-that of `A → B` is `I/I²`, and that of `P → B` is the kernel of `J/J² → B ⊗[P] Ω[P⁄A]`.
+Exactness in the middle is deduced from Mathlib's results on the first homology `H¹` of the naive
+cotangent complex, for the extensions `A → B` and `P → B` of the `A`-algebra `B`: that of `A → B` is
+`I/I²`, and that of `P → B` is the kernel of `J/J² → B ⊗[P] Ω[P⁄A]`.
 
 ## Main results
 
-* `KaehlerDifferential.mem_ker_sq_of_algebraMap_mem_ker_sq`: exactness on the left, for `P` formally
-  smooth over `A`;
 * `KaehlerDifferential.exists_mem_ker_sub_algebraMap_mem_ker_sq`: exactness in the middle;
 * `KaehlerDifferential.exists_mem_ker_one_tmul_D_eq`: exactness on the right.
 
@@ -67,34 +64,6 @@ variable (P) in
 private noncomputable def extensionHom (hf : Function.Surjective (algebraMap A B))
     (hfP : Function.Surjective (algebraMap P B)) : (extension A hf).Hom (extension A hfP) :=
   .ofAlgHom (Algebra.ofId A P) (Subsingleton.elim (α := A →ₐ[A] B) _ _)
-
-/-- Let `A → P → B` with `P` formally smooth over `A` and `A → B` surjective. If `a` lies in
-`I = ker (A → B)` and its image in `P` lies in the square of `ker (P → B)`, then `a` lies in `I²`:
-the map from the conormal module of `A → B` to that of `P → B` is injective. -/
-theorem mem_ker_sq_of_algebraMap_mem_ker_sq [Algebra.FormallySmooth A P]
-    (hf : Function.Surjective (algebraMap A B)) {a : A}
-    (ha : algebraMap A P a ∈ RingHom.ker (algebraMap P B) ^ 2) :
-    a ∈ RingHom.ker (algebraMap A B) ^ 2 := by
-  have hle : RingHom.ker (algebraMap A B) ≤
-      (RingHom.ker (algebraMap P B)).comap (Algebra.ofId A P) := fun x hx ↦ by
-    rwa [Ideal.mem_comap, RingHom.coe_coe, Algebra.ofId_apply, RingHom.mem_ker,
-      ← IsScalarTower.algebraMap_apply]
-  have haI : a ∈ RingHom.ker (algebraMap A B) := by
-    rw [RingHom.mem_ker, IsScalarTower.algebraMap_apply A P B]
-    exact Ideal.pow_le_self two_ne_zero ha
-  -- `P → B ≅ A ⧸ I` lifts the closed immersion `Spec (A ⧸ I) → Spec A` to `Spec P`.
-  let e := RingHom.quotientKerEquivOfSurjective hf
-  have hσ : (e.symm.toRingHom.comp (algebraMap P B)).comp (algebraMap A P) =
-      Ideal.Quotient.mk (RingHom.ker (algebraMap A B)) := by
-    rw [RingHom.comp_assoc, ← IsScalarTower.algebraMap_eq]
-    exact RingHom.quotientKerEquivOfSurjective_symm_comp hf
-  have h := Ideal.mapCotangent_injective_of_formallySmooth (Algebra.ofId A P)
-    (RingHom.formallySmooth_algebraMap.mpr ‹_›) hle _ hσ fun x hx ↦ by
-      rw [RingHom.mem_ker, RingHom.comp_apply, RingHom.mem_ker.mp hx, map_zero]
-  rw [← Ideal.toCotangent_eq_zero _ ⟨a, haI⟩]
-  refine h ?_
-  rw [map_zero, Ideal.mapCotangent_toCotangent, Ideal.toCotangent_eq_zero]
-  exact ha
 
 /-- Let `A → P → B` with `A → B` surjective. If `x` lies in `J = ker (P → B)` and
 `1 ⊗ dx = 0` in `B ⊗[P] Ω[P⁄A]`, then `x` is congruent modulo `J²` to the image of an element of
