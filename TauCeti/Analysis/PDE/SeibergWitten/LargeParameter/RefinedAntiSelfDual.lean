@@ -51,7 +51,8 @@ symplectic manifold, where the defect energy
 Besides the hypotheses of step 1, the theorem assumes the estimates of a solution which do not
 involve `F⁻`: the bound `|χ|² ≤ 1 + Λ / r`, the bound `r |β|² ≤ Λ`, the size of the self-dual part
 `F⁺` and of its component along `ω`, and the growth bound for `|φ|`, which is the integrated form of
-Taubes's gradient bound `|∇φ| ≤ Λ √r`.
+Taubes's gradient bound `|∇φ| ≤ Λ √r`. These are proved for solutions, together with the refined
+bound without them, in `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SymplecticSolution`.
 
 ## Main results
 
@@ -265,16 +266,9 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_isClosed_
       gcongr
       linarith
   · refine hup r hr1 _ _ _ hcb ?_ x σ hσ
-    have hd (y : M) : 1 - ‖P y (χ y)‖ ^ 2 - ‖χ y - P y (χ y)‖ ^ 2 = 1 - ‖χ y‖ ^ 2 := by
-      rw [sub_sub]
-      exact congrArg (1 - ·) ((ContinuousLinearMap.isSymmetricProjection_of_apply (hPP y)
-        (hPadj y)).norm_sq_eq_add_norm_sub_apply_sq (χ y)).symm
-    refine (defectMeasure_le_ofReal_of_mul_setIntegral_abs_le hr0.le ?_ (A := A) ?_).trans
-      (ENNReal.ofReal_le_ofReal (by linarith [le_abs_self A, abs_nonneg A]))
-    · exact (((continuous_const.sub (hcb.continuous_left.norm.pow 2)).sub
-        (hcb.continuous_right.norm.pow 2)).integrable_of_hasCompactSupport
-          (HasCompactSupport.of_compactSpace _)).integrableOn
-    · simpa only [norm_norm, hd, setIntegral_univ] using hint
+    exact (defectMeasure_univ_le_ofReal_of_mul_integral_abs_le hPadj hPP hr0.le hφ
+      hcb.continuous_right hint).trans
+        (ENNReal.ofReal_le_ofReal (by linarith [le_abs_self A, abs_nonneg A]))
 
 end Global
 

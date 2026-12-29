@@ -60,7 +60,7 @@ connection `∇'`. Since `∇'` depends on the solution, these have to be proved
 * the remainder `ϱ` satisfies `|ϱ| ≤ C |χ|` and `|∇'ϱ| ≤ C (|χ| + |∇'χ|)`, by
   `TauCeti.SeibergWitten.norm_covariantDerivative_le_of_eq_sum_sum`;
 * `|χ|² ≤ 1 + C / r` and `|β|² ≤ (C / r) w₊ + C / r²`, by
-  `TauCeti.SeibergWitten.coarse_bounds_of_diracOperator_eq_zero`.
+  `TauCeti.SeibergWitten.exists_forall_coarse_bounds_of_diracOperator_eq_zero`.
 
 ## Main results
 
@@ -112,8 +112,7 @@ private theorem exists_forall_norm_hom_le
     (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (P x)))
     (hPJ : ∀ x, (P x).comp (J x) = (J x).comp (P x)) :
-    ∃ p ≥ 0, (∀ x, ‖cov.hom cov P x‖ ≤ p) ∧
-      (∀ x, ‖(cov.hom cov).roughLaplacian (∇ᵀ) P x‖ ≤ p) ∧ ∀ θ : SmoothForm I M ℝ 1,
+    ∃ p ≥ 0, ∀ θ : SmoothForm I M ℝ 1,
       haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
         (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
       let cov' := cov.addOneForm (smulRightOneForm θ J)
@@ -147,8 +146,7 @@ private theorem exists_forall_norm_hom_le
   obtain ⟨p₃, hp₃, h₃⟩ := hM.exists_forall_norm_section_le hD₃.continuous.continuousOn
   obtain ⟨p₄, hp₄, h₄⟩ := hM.exists_forall_norm_section_le hD₄.continuous.continuousOn
   simp only [Set.mem_univ, forall_const] at h₁ h₂ h₃ h₄
-  refine ⟨p₁ + p₂ + p₃ + p₄, by positivity, fun x ↦ by linarith [h₁ x],
-    fun x ↦ by linarith [h₃ x], fun θ ↦ ?_⟩
+  refine ⟨p₁ + p₂ + p₃ + p₄, by positivity, fun θ ↦ ?_⟩
   have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
     (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
   intro cov'
@@ -588,47 +586,43 @@ theorem exists_forall_innerCovariantDerivative_add_mul_le_of_diracOperator_eq_ze
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
   have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
   -- The bounds on the background, by compactness, and on the curvature of a solution.
-  obtain ⟨p, hp, hP₁, hP₃, hp'⟩ := exists_forall_norm_hom_le (cov := cov) hJs hJp hP hPJ
+  obtain ⟨p, hp, hp'⟩ := exists_forall_norm_hom_le (cov := cov) hJs hJp hP hPJ
   obtain ⟨C_V, hC_V₀, hC_V⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact isCompact_univ
   obtain ⟨C₁, hC₁₀, hC₁⟩ := cov.exists_norm_derivCurvatureTensor_le_of_isCompact (∇ᵀ) isCompact_univ
   obtain ⟨C_T, hC_T₀, hC_T⟩ := exists_norm_curvatureTensor_le_of_isCompact (F := E)
     (V := fun x : M ↦ TangentSpace I x) (∇ᵀ) isCompact_univ
   obtain ⟨K, hK₀, r₁, hr₁, hK⟩ := exists_forall_abs_mextDerivₗ_le o hQ hρ h₂ oM hcov hcomp hcd hJs
     hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hkl hΩ hΩ₂ hPκ hΛ
-  set L := 8 * C_V + √2 / 2 * (√6 * Λ)
-  have hL : 0 ≤ L := by positivity
-  set A := 2 * finrank ℝ E * p + p + L
-  have : 0 ≤ A := by positivity
-  set A' := 64 * (A + 1) ^ 6 + (A ^ 2 + 8 * A)
+  obtain ⟨B, hB, D, hD₀, L, hL, r₂, hr₂, hcoarse⟩ :=
+    exists_forall_coarse_bounds_of_diracOperator_eq_zero o hQ hρ h₂ oM hcov hcomp hcd hJs hJp hτo
+      hκc hκJ hP hPadj hPP hPJ hδ hΩω hkl hΩ hΩ₂ hPκ hΛ
   set q := 8 * (C₁ + Λ / 2 + (C_V + Λ / 2) * (1 + 3 * p))
   have hq : 0 ≤ q := by positivity
   set q' := 4 * C₁ + 4 * Λ + 3 * (1 + 3 * p)
   have : 0 ≤ q' := by positivity
   obtain ⟨b, hb⟩ : ∃ b, b = p + L + (C_V + K) + q + q' + C_T := ⟨_, rfl⟩
   have hTb : C_T ≤ b := by linarith
-  refine ⟨gradientConst (finrank ℝ E) A' b, by
+  refine ⟨gradientConst (finrank ℝ E) (B + D) b, by
       have : 0 ≤ b := hC_T₀.trans hTb
       unfold gradientConst
       positivity,
-    max (max r₁ 1) (max (32 * A) (A ^ 2 + 8 * A)), by positivity,
+    max (max r₁ r₂) B, lt_max_of_lt_left (lt_max_of_lt_left hr₁),
     fun r hr θ η χ hχ hχ₀ hD hF hη hη₁ hdη x ↦ ?_⟩
   simp only [max_le_iff] at hr
-  obtain ⟨⟨hr₁, hr1⟩, hr32, hrA⟩ := hr
+  obtain ⟨⟨hr₁, hr₂'⟩, hrB⟩ := hr
+  have hr1 : 1 ≤ r := hr₂.trans hr₂'
   have hr₀ : 0 < r := by linarith
-  obtain ⟨hs, ht, hW, -⟩ := coarse_bounds_of_diracOperator_eq_zero o hQ hρ h₂ oM hcov hcomp hcd
-    hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hδ hΩω hkl hΩ hΩ₂ hPκ hP₁ hP₃
-    (fun x ↦ hC_V x (Set.mem_univ x)) hΛ le_rfl hr₀ hχ hχ₀ hD hF hη
-  have hχ₂ (x : M) : ‖χ x‖ ^ 2 ≤ 2 := by linarith [hs x, (div_le_one hr₀).2 hrA]
+  obtain ⟨hs, ht, hW, -⟩ := hcoarse r hr₂' θ η χ hχ hχ₀ hD hF hη
+  have hχ₂ (x : M) : ‖χ x‖ ^ 2 ≤ 2 := by linarith [hs x, (div_le_one hr₀).2 hrB]
   exact innerCovariantDerivative_add_mul_le_of_bounds o hQ hρ h₂ oM hcov hcomp hcd hJs hJp hτo hκc
-    hκJ hP hPadj hPP hδ hΩω hkl hPκ (b := b) (C := A') (p := p) (L := L) (K := K) hr1 hΛ hC_V₀ hC₁₀
-    hp (by linarith) (by linarith) (by linarith) (show q ≤ b by linarith)
+    hκJ hP hPadj hPP hδ hΩω hkl hPκ (b := b) (C := B + D) (p := p) (L := L) (K := K) hr1 hΛ hC_V₀
+    hC₁₀ hp (by linarith) (by linarith) (by linarith) (show q ≤ b by linarith)
     (show q' ≤ b by linarith)
     (fun x ↦ hC_V x (Set.mem_univ x)) (fun x ↦ hC₁ x (Set.mem_univ x))
     (fun x u v w ↦ (hC_T x (Set.mem_univ x) u v w).trans (by gcongr)) (hp' θ) hχ hχ₀ hD
     hF hη hη₁ (hK r hr₁ hr1 θ η χ hχ hχ₀ hD hF hη hdη hχ₂) hχ₂
-    (fun x ↦ (hs x).trans (by gcongr; exact le_add_of_nonneg_left (by positivity)))
-    (fun x ↦ (ht hr1 hr32 hrA x).trans
-      (by gcongr <;> exact le_add_of_nonneg_right (by positivity))) hW x
+    (fun x ↦ (hs x).trans (by gcongr; exact le_add_of_nonneg_right hD₀))
+    (fun x ↦ (ht x).trans (by gcongr <;> exact le_add_of_nonneg_left hB)) hW x
 
 end Solutions
 

@@ -117,15 +117,13 @@ theorem abs_alternatingFormInner_roughLaplacian_antiSelfDualPart_sub_le
       ((∇Λ²).roughLaplacian ∇ᵀ F.val x - (mextDerivₗ I 1 (codifferential o rfl F)).val x)
       ((∇Λ²).roughLaplacian ∇ᵀ F.val x - (mextDerivₗ I 1 (codifferential o rfl F)).val x)) ≤
         16 * √6 * C * N := by
-    refine (ContinuousAlternatingMap.sqrt_alternatingFormInner_self_le_of_forall_abs_apply_le
-      (B := 16 * C * N) (mul_nonneg (by positivity) hN) fun u w ↦ ?_).trans_eq ?_
-    · rw [_root_.sub_apply, mextDerivₗ_codifferential_apply_eq_roughLaplacian_sub o rfl F hd x
-          (stdOrthonormalBasis ℝ (TangentSpace I x)), sub_sub_cancel]
-      refine (abs_sum_apply_curvatureTensor_le F x _ hR hF u w).trans_eq ?_
-      rw [Fintype.card_fin, hdim]
-      ring
-    · rw [hdim, show Nat.choose 4 2 = 6 by decide, Nat.cast_ofNat]
-      ring
+    refine (ContinuousAlternatingMap.sqrt_alternatingFormInner_self_le_sqrt_six_mul hdim
+      (B := 16 * C * N) (mul_nonneg (by positivity) hN) fun u w ↦ ?_).trans_eq (by ring)
+    rw [_root_.sub_apply, mextDerivₗ_codifferential_apply_eq_roughLaplacian_sub o rfl F hd x
+        (stdOrthonormalBasis ℝ (TangentSpace I x)), sub_sub_cancel]
+    refine (abs_sum_apply_curvatureTensor_le F x _ hR hF u w).trans_eq ?_
+    rw [Fintype.card_fin, hdim]
+    ring
   rw [roughLaplacian_antiSelfDualPart, alternatingFormInner_antiSelfDualProjCLM_left o even_two,
     hval, ← LinearMap.sub_apply, ← map_sub]
   exact (ContinuousAlternatingMap.abs_alternatingFormInner_le_sqrt_mul_sqrt _ _).trans (by gcongr)

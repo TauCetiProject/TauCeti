@@ -348,9 +348,8 @@ theorem alternatingFormInner_mextDerivₗ_codifferential_antiSelfDualPart_le (x 
     have h := abs_mextDerivₗ_codifferential_add_le hcov hcomp hcd hskew hcl hJskew hJJ hJc hJs hJp
       hχ hD o hG hr hF x hR hζ u w
     simpa only [R, _root_.add_apply, smul_apply, smul_eq_mul, hφ] using h
-  have hRn := ContinuousAlternatingMap.sqrt_alternatingFormInner_self_le_of_forall_abs_apply_le
+  have hRn := ContinuousAlternatingMap.sqrt_alternatingFormInner_self_le_sqrt_six_mul hdim
     (by positivity) hRb
-  rw [hdim, show Nat.choose 4 2 = 6 by decide, Nat.cast_ofNat] at hRn
   have hquad := ContinuousAlternatingMap.abs_alternatingFormInner_le_hilbertSchmidtInner_mul_sqrt
     (o.orientationAt x) hdim.symm (Or.inr hψ)
     (fun t ↦ (norm_apply_of_skew_of_sq_neg_id (hJskew x) (hJJ x) t).le) hφ
@@ -398,9 +397,8 @@ theorem sqrt_alternatingFormInner_self_le_add_antiSelfDualPart (x : M) {Z : ℝ}
       (add_le_add_left (abs_mul _ _).le _)) one_half_pos.le).trans ?_
     rw [abs_of_pos (by positivity : 0 < r / 4)]
     nlinarith [hζ u w, mul_le_mul_of_nonneg_left hσ (by positivity : 0 ≤ r / 4)]
-  have hn := ContinuousAlternatingMap.sqrt_alternatingFormInner_self_le_of_forall_abs_apply_le
+  have hn := ContinuousAlternatingMap.sqrt_alternatingFormInner_self_le_sqrt_six_mul hdim
     (by positivity) hplus
-  rw [hdim, show Nat.choose 4 2 = 6 by decide, Nat.cast_ofNat] at hn
   rw [RoughForm.alternatingFormInner_self_eq_add o G.val x]
   refine (Real.sqrt_add_le_add_sqrt _ _).trans ?_
   rw [← SmoothForm.coe_selfDualPart, ← SmoothForm.coe_antiSelfDualPart]

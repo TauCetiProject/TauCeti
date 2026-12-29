@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Weitzenbock
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
+import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Wedge
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.LeviCivita
@@ -112,6 +113,9 @@ endomorphisms through the metric commutes with the Levi-Civita connection.
   `(J₁ df)(w) = ⟪J grad f, w⟫` when `J` is fibrewise orthogonal.
 * `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.hodgeStar_kahlerTwoForm`:
   `⋆ω = ω`.
+* `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.`
+  `hodgeStar_eq_self_of_inner_eq_kahlerTwoForm`: the two-vector representing `ω` in an oriented
+  isometric frame is self-dual.
 * `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.codifferential_kahlerTwoForm`:
   `d*ω = 0` when `dω = 0`.
 * `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.`
@@ -265,6 +269,31 @@ theorem hodgeStar_kahlerTwoForm (hJo : J.IsCompatibleOrientation o) :
   rw [SmoothForm.coe_hodgeStar, RoughForm.hodgeStar_apply, kahlerTwoForm_apply,
     Orientation.formHodgeStar_alternatingFormEquiv,
     AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂ _ he]
+
+/-- **The Kähler form in an oriented isometric frame is self-dual.** On an oriented Riemannian
+four-manifold with a compatible almost complex structure `J`, let `τ : T_x M ≃ U` be an isometry
+carrying the orientation of `T_x M` to `oU`. A two-vector `Ω` of `U` representing the Kähler form at
+`x`, `⟪Ω, τ u ∧ τ w⟫ = ω(u, w)`, satisfies `⋆Ω = Ω`. -/
+theorem hodgeStar_eq_self_of_inner_eq_kahlerTwoForm (hJo : J.IsCompatibleOrientation o)
+    {U : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteDimensional ℝ U]
+    [Fact (finrank ℝ U = 4)] (oU : Orientation ℝ U (Fin 4)) (hkl : 2 + 2 = finrank ℝ U) {x : M}
+    {τ : TangentSpace I x ≃ₗᵢ[ℝ] U}
+    (hτo : Orientation.map (Fin (2 + 2)) τ.toLinearEquiv (o.orientationAt x) = oU) {Ω : ⋀[ℝ]^2 U}
+    (hΩ : ∀ u w, ⟪Ω, exteriorPower.ιMulti ℝ 2 ![τ u, τ w]⟫ =
+      (J.kahlerTwoForm hJo.inner_apply_apply).val x ![u, w]) :
+    oU.hodgeStar hkl Ω = Ω := by
+  obtain ⟨G, hG, hG', -⟩ := RoughForm.exists_inner_ιMulti_eq oU hkl o τ hτo
+    (J.kahlerTwoForm hJo.inner_apply_apply).val
+  have hG₂ := forall_inner_ιMulti_two_comp_iff.1 hG
+  have hG₂' := forall_inner_ιMulti_two_comp_iff.1 hG'
+  obtain rfl : G = Ω := exteriorPower.ext_inner_ιMulti_two fun u w ↦ by
+    obtain ⟨u, rfl⟩ := τ.surjective u
+    obtain ⟨w, rfl⟩ := τ.surjective w
+    rw [hΩ, hG₂]
+  refine exteriorPower.ext_inner_ιMulti_two fun u w ↦ ?_
+  obtain ⟨u, rfl⟩ := τ.surjective u
+  obtain ⟨w, rfl⟩ := τ.surjective w
+  rw [hΩ, hG₂', ← SmoothForm.coe_hodgeStar, hJo.hodgeStar_kahlerTwoForm]
 
 /-- **A closed Kähler form is coclosed**: on an oriented Riemannian four-manifold with a
 compatible almost complex structure `J` whose Kähler form `ω` is closed, `d*ω = 0`, since `ω` is
