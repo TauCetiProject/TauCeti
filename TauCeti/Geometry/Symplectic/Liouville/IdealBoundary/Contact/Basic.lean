@@ -26,6 +26,8 @@ contact manifold does not depend on the section.
   between the structures of two sections (`TauCeti.IsLiouvilleSection.idDiffeomorph`), which for
   sections modelled on the same space have the same maximal atlas
   (`TauCeti.IsLiouvilleSection.maximalAtlas_chartedSpace_eq`).
+* With this structure `∂∞M` is itself a section of the flow, by the map sending the class of `ι s`
+  to `ι s` (`TauCeti.IsLiouvilleSection.isLiouvilleSection_comp_idealBoundaryDiffeomorph_symm`).
 * The cooriented contact structure `ker β_ι` does not depend on the section: the identity preserves
   it (`TauCeti.IsLiouvilleSection.preservesCoorientation_idDiffeomorph`), and the contact forms of
   two sections differ by the transition factor
@@ -112,6 +114,13 @@ noncomputable def idealBoundaryDiffeomorph :
   letI := hσ.chartedSpace hZ hc
   ((hσ.idealBoundaryHomeomorph hZ hc).symm.pullbackDiffeomorph J _).symm
 
+/-- The ideal contact boundary has no boundary, for the charts of a boundaryless section. -/
+theorem boundarylessManifold_chartedSpace :
+    letI := hσ.chartedSpace hZ hc
+    BoundarylessManifold J (IdealContactBoundary Z) :=
+  letI := hσ.chartedSpace hZ hc
+  (hσ.idealBoundaryDiffeomorph hZ hc).boundarylessManifold (by simp)
+
 /-- The diffeomorphism from a section to the ideal contact boundary sends a point to its class. -/
 @[simp]
 theorem idealBoundaryDiffeomorph_apply (s : S) :
@@ -155,6 +164,18 @@ theorem contMDiff_idealContactBoundaryMk_comp (hg : ContMDiff K I m g)
   rw [hσ.idealContactBoundaryMk_comp_eq hZ hc hgZ]
   exact ((hσ.idealBoundaryDiffeomorph hZ hc).contMDiff.of_le (by exact_mod_cast le_top)).comp
     (hσ.contMDiff_projection_comp hZ hc hg hgZ)
+
+omit [TopologicalSpace N] in
+include hσ hZ hc in
+/-- The projection to the ideal contact boundary is smooth on the open submanifold off the skeleton,
+for the charts of every section. -/
+theorem contMDiff_openMk :
+    letI := hσ.chartedSpace hZ hc
+    ContMDiff I J (⊤ : ℕ∞) (openMk (Z := Z)) := by
+  let := hσ.chartedSpace hZ hc
+  exact (hσ.contMDiff_idealContactBoundaryMk_comp hZ hc contMDiff_subtypeVal
+    fun x : liouvilleSkeletonCompl Z ↦
+      notMem_liouvilleSkeleton_of_mem_liouvilleSkeletonCompl x.property).congr openMk_apply
 
 /-- The projection to the ideal contact boundary extends to a map on `M` which is smooth at a given
 point off the skeleton. The extension allows the chain rule to be applied to maps into `M`. -/
@@ -231,6 +252,36 @@ noncomputable def idealContactForm (α : SmoothForm I M ℝ 1) :
   haveI := hσ.isManifold_chartedSpace hZ hc
   SmoothForm.mpullback (hσ.idealBoundaryDiffeomorph hZ hc).symm
     (hσ.idealBoundaryDiffeomorph hZ hc).symm.contMDiff (SmoothForm.mpullback ι hσ.contMDiff α)
+
+/-- **The ideal contact boundary is a section of the flow**, for the charts of a section `ι`: the
+map `∂∞M → M` which sends the class of `ι s` to `ι s`. -/
+theorem isLiouvilleSection_comp_idealBoundaryDiffeomorph_symm :
+    letI := hσ.chartedSpace hZ hc
+    IsLiouvilleSection J Z (ι ∘ (hσ.idealBoundaryDiffeomorph hZ hc).symm) :=
+  letI := hσ.chartedSpace hZ hc
+  hσ.comp_diffeomorph (hσ.idealBoundaryDiffeomorph hZ hc).symm
+
+/-- The projection to the ideal contact boundary, as a section of the flow, is the quotient map. -/
+theorem openProjection_comp_idealBoundaryDiffeomorph_symm :
+    letI := hσ.chartedSpace hZ hc
+    (hσ.isLiouvilleSection_comp_idealBoundaryDiffeomorph_symm hZ hc).openProjection =
+      openMk (Z := Z) := by
+  let := hσ.chartedSpace hZ hc
+  funext x
+  rw [hσ.openProjection_comp_diffeomorph, Diffeomorph.symm_symm, idealBoundaryDiffeomorph_apply,
+    openProjection_apply, idealContactBoundaryMk_projection, openMk_apply]
+
+/-- The contact form of a section on the ideal contact boundary is the restriction of the Liouville
+form to the ideal contact boundary, as a section of the flow. -/
+theorem mpullback_comp_idealBoundaryDiffeomorph_symm :
+    letI := hσ.chartedSpace hZ hc
+    haveI := hσ.isManifold_chartedSpace hZ hc
+    SmoothForm.mpullback _
+        (hσ.isLiouvilleSection_comp_idealBoundaryDiffeomorph_symm hZ hc).contMDiff α =
+      hσ.idealContactForm hZ hc α := by
+  let := hσ.chartedSpace hZ hc
+  have := hσ.isManifold_chartedSpace hZ hc
+  rw [idealContactForm, SmoothForm.mpullback_mpullback]
 
 /-- The diffeomorphism from a section to the ideal contact boundary is a strict contactomorphism: it
 pulls the contact form of the section back to the restriction `ι^* α` of the Liouville form. -/
