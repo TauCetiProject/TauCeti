@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.AlgebraicGroup.Center.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharacter
@@ -373,10 +374,9 @@ theorem leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective {X : Type u} [CommG
   refine iSup₂_le fun χ hχ x hx ↦ ?_
   by_cases hχ₁ : χ = 1
   · exact h₁ x (hχ₁ ▸ hx)
-  · by_cases hx₀ : x = 0
-    · exact hx₀ ▸ zero_mem _
-    · exact absurd hχ (hψ χ (Derivation.mem_nontrivialAdjointWeights.mpr
-        ⟨hχ₁, fun h ↦ hx₀ ((Submodule.eq_bot_iff _).mp h x hx)⟩))
+  · rw [Derivation.adjointWeightSpace_eq_bot_of_notMem_nontrivialAdjointWeights hχ₁
+      fun h ↦ hψ χ h hχ, Submodule.mem_bot] at hx
+    exact hx ▸ zero_mem _
 
 /-- **A split torus containing its infinitesimal centralizer contains every central subgroup.** Let
 `T` be a split torus in a smooth connected affine group over a field. If the zero weight space of
@@ -398,7 +398,11 @@ theorem kerOfSurjective_le_of_isCentral {σ : Type u}
   obtain ⟨ψ, hψ⟩ := π.exists_forall_nontrivialAdjointWeights_pairing_ne_zero
   rw [← leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective hπ h₁ hψ,
     leviDefiningHopfIdeal_eq_centralizerHopfIdeal]
-  exact hI.centralizerHopfIdeal_le _
+  -- The centralizer of a homomorphism contains the centre, which contains every central subgroup.
+  refine le_trans ?_ ((CommHopfAlgCat.centerDefiningIdeal_le_iff (.of k H) I).mpr hI)
+  rw [_root_.CommHopfAlgCat.centerDefiningIdeal_eq_centralizerHopfIdeal,
+    ← BialgHom.comp_id (BialgHom.comp _ _)]
+  exact centralizerHopfIdeal_comp_le (BialgHom.id k H) _
 
 end Regular
 

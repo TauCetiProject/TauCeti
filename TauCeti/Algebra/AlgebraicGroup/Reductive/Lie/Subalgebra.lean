@@ -161,7 +161,8 @@ private theorem lie_mem_of_mem_lieSubalgebra_lieHull [Algebra.FiniteType k H]
   let I := lieHull (𝔪 : Set (Derivation k H (Bialgebra.CounitAlgebra k H k)))
   let W : Submodule k (Module.Dual k (Bialgebra.CotangentSpace k H)) :=
     (𝔪.comap e.toLieHom).toSubmodule
-  have hmem (w) : w ∈ W ↔ e w ∈ 𝔪 := Iff.rfl
+  have hmem (w) : w ∈ W ↔ e w ∈ 𝔪 := by
+    rw [LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_comap, LieEquiv.coe_toLieHom]
   have hW : W.stabilizerHopfIdeal H ≤ I := by
     refine Submodule.stabilizerHopfIdeal_le_lieHull_iff.mpr fun d hd w hw ↦ ?_
     rw [Derivation.differential_adjointComodule, hmem, LieEquiv.map_lie, e.apply_symm_apply]
@@ -236,8 +237,11 @@ private theorem injective_comp_of_isCocomm [Algebra.FiniteType k H]
         hτ']
       exact ht.symm
     have hjd : derivationCompLieHom (B := k) p.hom (j d) = 0 := by
-      have := ((derivationCompLieHom (B := k) p.hom).comp j).map_mem_derivedSeries 1 hd
-      simpa using this
+      -- `Spec A` is commutative, so its Lie algebra is abelian.
+      have h := LieAlgebra.derivedSeries_one_le_ker
+        ((derivationCompLieHom (B := k) p.hom).comp j).toLinearMap
+        (fun x y ↦ by rw [LieHom.coe_toLinearMap, LieHom.map_lie, trivial_lie_zero]) hd
+      rwa [LinearMap.mem_ker, LieHom.coe_toLinearMap, LieHom.comp_apply] at h
     rw [map_add, map_add, hjd, add_zero, hjz, ← LieHom.comp_apply, ← derivationCompLieHom_comp,
       ← _root_.CommHopfAlgCat.hom_comp, derivationCompLieHom_apply]
     exact derivationComp_mem_lieSubalgebra_of_forall_eq_zero (fun x hx ↦ (mem_ker _).mp hx) t
