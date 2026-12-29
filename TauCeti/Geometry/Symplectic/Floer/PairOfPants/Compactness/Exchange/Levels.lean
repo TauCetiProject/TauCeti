@@ -596,6 +596,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_endCh
   obtain ⟨δ, hδ, ℓ, hℓ, κ, hκ, hlev⟩ :=
     hω.exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioi hHs hH hJq hJqp
       hJq₀ he he_inj hde hJqt hnd
+  replace hlev := hlev hδ le_rfl le_rfl
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun T₀ c u J E₀ hc₀ hc₁ hJe hu hfl hE0 hE x₁ hx₁ hux₁ ↦ ?_⟩
   -- Beyond `max T₀ 2` the data are `H_q(t) dt` on the input end `q`, whatever `cₖ`, and the
   -- structures are those of the end; so beyond `max T₀ 2 + 1` the readings `uₖ ∘ φ_q` are Floer

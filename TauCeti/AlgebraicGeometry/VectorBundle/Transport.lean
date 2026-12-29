@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
-import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Basic
-import TauCeti.CategoryTheory.Sites.Descent.IsPrestack
+import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.PullHom
 
 /-!
 # Pullback transport for finite locally free sheaves
@@ -67,20 +66,13 @@ theorem pullbackTransport_hom {a : U ⟶ X} {b : U ⟶ Y}
   simp only [pullbackTransport, ObjectProperty.homMk_hom, Descent.modulesPullHom_eq_pullHom,
     Descent.modulesPseudofunctor_pullHom, Category.assoc]
 
-open Pseudofunctor.LocallyDiscreteOpToCat
-
 /-- Transporting an identity morphism produces the identity morphism. -/
 @[simp]
 lemma pullbackTransport_id {a : U ⟶ X} {a' : U' ⟶ X}
     (f : U' ⟶ U) (ha : f ≫ a = a') (E : FiniteLocallyFreeSheaf X) :
     pullbackTransport f ha ha (𝟙 ((pullback a).obj E)) = 𝟙 ((pullback a').obj E) := by
   apply ObjectProperty.hom_ext
-  have e : Descent.modulesPullHom (𝟙 ((Scheme.Modules.pullback a).obj E.obj))
-      f a' a' ha ha = 𝟙 _ := by
-    rw [Descent.modulesPullHom_eq_pullHom]
-    exact Pseudofunctor.pullHom_id_self (F := Descent.modulesPseudofunctor) (M := E.obj)
-      a f a' ha
-  simp [pullbackTransport, e]
+  simp [pullbackTransport]
 
 /-- Transport preserves composition of morphisms. -/
 @[simp]
@@ -95,12 +87,7 @@ lemma pullbackTransport_comp {a : U ⟶ X} {b : U ⟶ Y} {c : U ⟶ Z}
   apply ObjectProperty.hom_ext
   let φ₀ := eqToHom (pullback_obj_obj a E).symm ≫ φ.hom ≫ eqToHom (pullback_obj_obj b F)
   let ψ₀ := eqToHom (pullback_obj_obj b F).symm ≫ ψ.hom ≫ eqToHom (pullback_obj_obj c G)
-  have e : Descent.modulesPullHom (φ₀ ≫ ψ₀) f a' c' ha hc =
-      Descent.modulesPullHom φ₀ f a' b' ha hb ≫ Descent.modulesPullHom ψ₀ f b' c' hb hc := by
-    rw [Descent.modulesPullHom_eq_pullHom, Descent.modulesPullHom_eq_pullHom,
-      Descent.modulesPullHom_eq_pullHom]
-    exact Pseudofunctor.pullHom_comp (F := Descent.modulesPseudofunctor)
-        (M₁ := E.obj) (M₂ := F.obj) (M₃ := G.obj) φ₀ ψ₀ f a' b' c' ha hb hc
+  have e := Scheme.Modules.modulesPullHom_comp φ₀ ψ₀ f a' b' c' ha hb hc
   simp [φ₀, ψ₀, Category.assoc] at e
   simp [pullbackTransport, Category.assoc, e]
 
@@ -123,12 +110,7 @@ lemma pullbackTransport_id_map {a : U ⟶ X} {b : U ⟶ Y}
     (φ : (pullback a).obj E ⟶ (pullback b).obj F) :
     pullbackTransport (𝟙 U) (Category.id_comp a) (Category.id_comp b) φ = φ := by
   apply ObjectProperty.hom_ext
-  let φ₀ := eqToHom (pullback_obj_obj a E).symm ≫ φ.hom ≫ eqToHom (pullback_obj_obj b F)
-  have e := pullHom_id (F := Descent.modulesPseudofunctor) (f₁ := a) (f₂ := b)
-    (M₁ := E.obj) (M₂ := F.obj) φ₀
-  simp only [pullbackTransport, ObjectProperty.homMk_hom, Descent.modulesPullHom_eq_pullHom]
-  rw [e]
-  simp [φ₀]
+  simp [pullbackTransport]
 
 /-- Transport along a composite equals successive transport. -/
 @[simp]
@@ -143,17 +125,7 @@ lemma pullbackTransport_comp_map {a : U ⟶ X} {b : U ⟶ Y}
       pullbackTransport (g ≫ f) (by rw [Category.assoc, ha, ha'])
         (by rw [Category.assoc, hb, hb']) φ := by
   apply ObjectProperty.hom_ext
-  let φ₀ := eqToHom (pullback_obj_obj a E).symm ≫ φ.hom ≫ eqToHom (pullback_obj_obj b F)
-  have e : Descent.modulesPullHom (Descent.modulesPullHom φ₀ f a' b' ha hb)
-      g a'' b'' ha' hb' = Descent.modulesPullHom φ₀ (g ≫ f) a'' b''
-        (by rw [Category.assoc, ha, ha']) (by rw [Category.assoc, hb, hb']) := by
-    rw [Descent.modulesPullHom_eq_pullHom, Descent.modulesPullHom_eq_pullHom,
-      Descent.modulesPullHom_eq_pullHom]
-    exact pullHom_pullHom (F := Descent.modulesPseudofunctor)
-      (M₁ := E.obj) (M₂ := F.obj) φ₀ f a' b' g a'' b'' ha hb ha' hb'
-  simp only [pullbackTransport, ObjectProperty.homMk_hom, Category.assoc, eqToHom_trans_assoc,
-    eqToHom_trans, eqToHom_refl, Category.id_comp, Category.comp_id]
-  rw [e]
+  simp [pullbackTransport]
 
 /-- Transport an isomorphism `a^* E ≅ b^* F` along `f : U' ⟶ U` with `f ≫ a = a'` and
 `f ≫ b = b'`. -/

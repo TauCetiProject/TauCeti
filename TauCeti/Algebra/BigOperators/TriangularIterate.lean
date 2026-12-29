@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.NatAntidiagonal
-public import Mathlib.Logic.Function.Iterate
 
 /-!
 # Iterating a triangular map

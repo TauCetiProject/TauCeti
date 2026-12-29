@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
+import TauCeti.AlgebraicGeometry.Cover.Sigma
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 import TauCeti.CategoryTheory.MorphismProperty.Local
 
@@ -119,20 +120,7 @@ theorem of_pullback_snd_of_cover {P Q : MorphismProperty Scheme.{u}} [IsZariskiL
   -- The members of the cover assemble into a single surjective morphism `q : ∐ Uᵢ ⟶ S` with `Q`.
   let q : ∐ 𝒰.X ⟶ S := Sigma.desc 𝒰.f
   have hq : (@Surjective ⊓ @Q) q := ⟨inferInstance, IsZariskiLocalAtSource.sigmaDesc 𝒰.map_prop⟩
-  refine of_pullback_snd_of_descendsAlong hq <|
-    IsZariskiLocalAtTarget.of_openCover (sigmaOpenCover 𝒰.X) fun (i : 𝒰.I₀) ↦ ?_
-  -- Over the open piece `Uᵢ` of `∐ Uᵢ`, the base change along `q` is the base change to `Uᵢ`.
-  have hpb := (IsPullback.of_hasPullback (pullback.snd g q) (Sigma.ι 𝒰.X i)).paste_horiz
-    (IsPullback.of_hasPullback g q)
-  rw [show Sigma.ι 𝒰.X i ≫ q = 𝒰.f i from Sigma.ι_comp_desc _ _] at hpb
-  have key : P (pullback.snd (pullback.snd g q) (Sigma.ι 𝒰.X i)) := by
-    rw [← hpb.isoPullback_hom_snd, P.cancel_left_of_respectsIso]
-    exact h i
-  -- The goal is `key` up to unfolding: `Scheme.Cover.pullbackHom` is the second projection, and
-  -- the member `(sigmaOpenCover 𝒰.X).f i` is `Sigma.ι 𝒰.X i` (`sigmaOpenCover_f`, proved by
-  -- `rfl`). That lemma cannot be used by `rw` here, because the index of the open cover only
-  -- agrees with `𝒰.I₀` up to unfolding, so the motive would not typecheck.
-  exact key
+  exact of_isPullback_of_sigmaDesc hq (fun i ↦ IsPullback.of_hasPullback g (𝒰.f i)) h
 
 /-- **Locality at the target from descent.** Let `Q` be a property of morphisms of schemes which is
 local on the source, and `P` one which is local on the target, stable under base change along

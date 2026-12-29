@@ -298,6 +298,16 @@ theorem rpow_one_div_le_rpow_one_div_mul_of_le_mul_rpow {a b C : ℝ≥0∞} {δ
     rw [mul_rpow_of_nonneg _ _ (one_div_pos.2 hδ).le, ← rpow_mul, mul_one_div_cancel hδ.ne',
       rpow_one]
 
+/-- For finite nonzero `x` and positive `τ`, the bound `a ^ (1 / τ) * x ^ (-q) ≤ c`
+is equivalent to `a ≤ c ^ τ * x ^ (q * τ)`. -/
+theorem rpow_one_div_mul_rpow_neg_le_iff {a c x : ℝ≥0∞} {q τ : ℝ} (hτ : 0 < τ)
+    (hx : x ≠ 0) (hxt : x ≠ ∞) :
+    a ^ (1 / τ) * x ^ (-q) ≤ c ↔ a ≤ c ^ τ * x ^ (q * τ) := by
+  rw [one_div, rpow_neg, ← div_eq_mul_inv,
+    ENNReal.div_le_iff (rpow_pos (pos_iff_ne_zero.2 hx) hxt).ne'
+      (rpow_ne_top_of_ne_zero hx hxt),
+    rpow_inv_le_iff hτ, mul_rpow_of_nonneg _ _ hτ.le, ← rpow_mul]
+
 /-- If `X ^ r ≤ C * X ^ (r - 1)` for a finite `X`, then `X ≤ C`. -/
 theorem le_of_rpow_le_mul_rpow_sub_one {X C : ℝ≥0∞} {r : ℝ} (hX : X ≠ ∞)
     (h : X ^ r ≤ C * X ^ (r - 1)) : X ≤ C := by

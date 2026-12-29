@@ -41,6 +41,8 @@ meets `g` without being transverse to it.
   modelled on a half-space, on the interior and the boundary separately.
 * `ContinuousMap.exists_contMDiff_homotopyRel_transverse_quadrant`: the same for a source
   modelled on a quadrant, on each depth stratum.
+* `ContinuousMap.exists_contMDiff_homotopyRel_transverse_of_range_eq`: the same for a source over
+  a model on `ℝᵈ` whose range is cut out by the nonnegativity of some coordinates.
 
 ## Implementation notes
 
@@ -290,11 +292,58 @@ theorem exists_contMDiff_homotopyRel_transverse_halfSpace
           (hhC x (hβC x hq)) hqz (hbd x (hβC x hq) z)
   exact ⟨f', hf', hi, hb, F, hF⟩
 
+/-- **Relative transversality homotopy theorem for a manifold over a region model.** The analogue
+of `ContinuousMap.exists_contMDiff_homotopyRel_transverse` for a source `M` over a model `IM` on
+`ℝᵈ` whose range is cut out by the nonnegativity of the coordinates of `T`. As there, `M` is
+Hausdorff and σ-compact, `P` is a compact Hausdorff manifold without boundary, `C` is closed and
+`g` is a smooth topological embedding. If `f` is smooth on a neighbourhood `U` of `C` and its
+restriction to every depth stratum of `M` is transverse to `g` at the points of `C`, then `f` is
+homotopic relative to `C` to a smooth map whose restriction to every depth stratum is transverse
+to `g`, by a homotopy `F` with `(F (t, x), f x) ∈ D` for all `t` and `x`, for the given
+neighbourhood `D` of the diagonal. The strata carry the charts of
+`TauCeti.depthStratumChartedSpaceOfRangeEq`. -/
+theorem exists_contMDiff_homotopyRel_transverse_of_range_eq {G : Type*} [TopologicalSpace G]
+    {IM : ModelWithCorners ℝ (EuclideanSpace ℝ (Fin d)) G} {T : Set (Fin d)} [ChartedSpace G M]
+    [IsManifold IM ∞ M] (hI : range IM = {z | ∀ i ∈ T, 0 ≤ z i}) (f : C(M, P)) {C U : Set M}
+    (hC : IsClosed C) (hU : U ∈ 𝓝ˢ C) (hfU : ContMDiffOn IM IP ∞ f U) (hg : ContMDiff IZ IP ∞ g)
+    (hgi : IsEmbedding g)
+    (htr : ∀ k, letI := TauCeti.depthStratumChartedSpaceOfRangeEq k M hI
+      ∀ x : IM.depthStratum M k, (x : M) ∈ C → ∀ z, f x = g z →
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (d - k))) IP
+            (fun x : IM.depthStratum M k ↦ f x) x).range ⊔
+          (((tangentSpaceCast IP (g z) (f x)).toContinuousLinearMap).comp
+            (mfderiv IZ IP g z)).range = ⊤)
+    {D : Set (P × P)} (hD : D ∈ 𝓝ˢ (diagonal P)) :
+    ∃ f' : C(M, P), ContMDiff IM IP ∞ f' ∧
+      (∀ k, letI := TauCeti.depthStratumChartedSpaceOfRangeEq k M hI
+        ∀ (x : IM.depthStratum M k) z, f' x = g z →
+          (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (d - k))) IP
+              (fun x : IM.depthStratum M k ↦ f' x) x).range ⊔
+            (((tangentSpaceCast IP (g z) (f' x)).toContinuousLinearMap).comp
+              (mfderiv IZ IP g z)).range = ⊤) ∧
+      ∃ F : f.HomotopyRel f' C, ∀ t x, (F (t, x), f x) ∈ D := by
+  have : IsManifold IM 1 M := .of_le (n := ∞) (by simp)
+  refine f.exists_contMDiff_homotopyRel_of_dense
+    (T := fun f' : M → P ↦ ∀ k, letI := TauCeti.depthStratumChartedSpaceOfRangeEq k M hI
+      ∀ (x : IM.depthStratum M k) z, f' x = g z →
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (d - k))) IP
+            (fun x : IM.depthStratum M k ↦ f' x) x).range ⊔
+          (((tangentSpaceCast IP (g z) (f' x)).toContinuousLinearMap).comp
+            (mfderiv IZ IP g z)).range = ⊤)
+    hC hU hfU hD (fun hM _ x ↦ (hM.false x).elim)
+    fun h hh hhC n e r W hW hr hrs hre he β hβ hβ0 hβC O hOW ↦ ?_
+  simpa only [Prod.forall] using hh.dense_setOf_forall_transverse_retractFamily_of_range_eq hI hW
+    hr hrs hre he hβ hβ0 hOW hg hgi (by simp) fun k x z hq hqz ↦
+      let _ := TauCeti.depthStratumChartedSpaceOfRangeEq k M hI
+      sup_range_mfderiv_comp_subtypeVal_eq_top_of_eventuallyEq (hhC x (hβC x hq)) hqz
+        (htr k x (hβC x hq) z)
+
 /-- **Relative transversality homotopy theorem for a manifold with corners.** The analogue of
 `ContinuousMap.exists_contMDiff_homotopyRel_transverse` for a source `M` modelled on the quadrant
-`𝓡c d`: if `f` is smooth near `C` and its restriction to every depth stratum of `M` is transverse
-to `g` at the points of `C`, then `f` is homotopic relative to `C`, within `D`, to a smooth map
-whose restriction to every depth stratum is transverse to `g`. -/
+`𝓡c d`, under the same hypotheses: if `f` is smooth on a neighbourhood `U` of `C` and its
+restriction to every depth stratum of `M` is transverse to `g` at the points of `C`, then `f` is
+homotopic relative to `C` to a smooth map whose restriction to every depth stratum is transverse
+to `g`, by a homotopy `F` with `(F (t, x), f x) ∈ D` for all `t` and `x`. -/
 theorem exists_contMDiff_homotopyRel_transverse_quadrant [ChartedSpace (EuclideanQuadrant d) M]
     [IsManifold (𝓡c d) ∞ M] (f : C(M, P)) {C U : Set M} (hC : IsClosed C) (hU : U ∈ 𝓝ˢ C)
     (hfU : ContMDiffOn (𝓡c d) IP ∞ f U) (hg : ContMDiff IZ IP ∞ g) (hgi : IsEmbedding g)
@@ -311,19 +360,13 @@ theorem exists_contMDiff_homotopyRel_transverse_quadrant [ChartedSpace (Euclidea
           (((tangentSpaceCast IP (g z) (f' x)).toContinuousLinearMap).comp
             (mfderiv IZ IP g z)).range = ⊤) ∧
       ∃ F : f.HomotopyRel f' C, ∀ t x, (F (t, x), f x) ∈ D := by
-  have : IsManifold (𝓡c d) 1 M := .of_le (n := ∞) (by simp)
-  refine f.exists_contMDiff_homotopyRel_of_dense
-    (T := fun f' : M → P ↦ ∀ k, ∀ (x : (𝓡c d).depthStratum M k) z, f' x = g z →
-      (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (d - k))) IP
-          (fun x : (𝓡c d).depthStratum M k ↦ f' x) x).range ⊔
-        (((tangentSpaceCast IP (g z) (f' x)).toContinuousLinearMap).comp
-          (mfderiv IZ IP g z)).range = ⊤)
-    hC hU hfU hD (fun hM _ x ↦ (hM.false x).elim)
-    fun h hh hhC n e r W hW hr hrs hre he β hβ hβ0 hβC O hOW ↦ ?_
-  simpa only [Prod.forall] using hh.dense_setOf_forall_transverse_retractFamily_quadrant hW hr hrs
-    hre he hβ hβ0 hOW hg hgi (by simp) fun k x z hq hqz ↦
-      sup_range_mfderiv_comp_subtypeVal_eq_top_of_eventuallyEq (hhC x (hβC x hq)) hqz
-        (htr k x (hβC x hq) z)
+  -- The quadrant instance on each stratum is the region one, `TauCeti.depthStratumChartedSpace_eq`.
+  obtain ⟨f', hf', htr', F, hF⟩ := f.exists_contMDiff_homotopyRel_transverse_of_range_eq
+    (ModelWithCorners.range_modelWithCornersEuclideanQuadrant_eq d) hC hU hfU hg hgi
+    (fun k ↦ by rw [← TauCeti.depthStratumChartedSpace_eq k M]; exact htr k) hD
+  refine ⟨f', hf', fun k ↦ ?_, F, hF⟩
+  have := htr' k
+  rwa [← TauCeti.depthStratumChartedSpace_eq k M] at this
 
 end Strata
 
