@@ -72,7 +72,8 @@ fixed points of `Γ ⧸ N`.
 * `TauCeti.exists_mem_inf_fixedPoints_subgroup_conj_smul_eq_of_coprime`: `S`-invariant subgroups
   conjugate by an element of an `S`-invariant subgroup `N` of order coprime to `|S|` are conjugate
   by an element of `N ⊓ C_Γ(S)`.
-* `TauCeti.map_fixedPoints_subgroup_of_coprime`, `TauCeti.map_mk'_fixedPoints_subgroup_of_coprime`:
+* `TauCeti.map_fixedPoints_subgroup_of_coprime`,
+  `QuotientGroup.map_mk'_fixedPoints_subgroup_of_coprime`:
   the fixed points of a quotient by a normal subgroup of order coprime to `|S|` are the images of
   the fixed points of `Γ`.
 
@@ -406,7 +407,8 @@ theorem map_fixedPoints_subgroup_of_coprime {Γ' : Type*} [Group Γ'] [MulDistri
 /-- **The fixed points of `Γ ⧸ N` are the images of the fixed points of `Γ`**, for an action of `S`
 on `Γ` and an `S`-invariant normal subgroup `N` of order coprime to `|S|`, with `S` or `N`
 solvable. Nothing is assumed about the order of `Γ`. -/
-theorem map_mk'_fixedPoints_subgroup_of_coprime (N : Subgroup Γ) [N.Normal] [QuotientAction S N]
+theorem _root_.QuotientGroup.map_mk'_fixedPoints_subgroup_of_coprime (N : Subgroup Γ) [N.Normal]
+    [QuotientAction S N]
     (hcop : Nat.Coprime (Nat.card S) (Nat.card N))
     (hsolv : Group.IsSolvable S ∨ Group.IsSolvable N) :
     (FixedPoints.subgroup S Γ).map (QuotientGroup.mk' N) = FixedPoints.subgroup S (Γ ⧸ N) :=

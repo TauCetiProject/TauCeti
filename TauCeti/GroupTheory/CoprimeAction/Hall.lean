@@ -48,7 +48,7 @@ If `p ∈ π`, then `N ≤ H`. Otherwise `U` and `H ⊓ N U` are `A`-invariant c
   `π`-subgroups are conjugate by an element of `C_G(A)`.
 
 The companion statement on the fixed points of quotients is
-`TauCeti.map_mk'_fixedPoints_subgroup_of_coprime`.
+`QuotientGroup.map_mk'_fixedPoints_subgroup_of_coprime`.
 
 ## References
 
@@ -126,7 +126,7 @@ private theorem IsHallFor.exists_mem_fixedPoints_subgroup_le_conj_smul_of_coprim
       (hH.map (QuotientGroup.mk'_surjective N)) (hU.map (QuotientGroup.mk' N))
       (fun a => by rw [← QuotientGroup.map_mk'_pointwise_smul, hHA])
       (fun a => by rw [← QuotientGroup.map_mk'_pointwise_smul, hUA])
-    rw [← map_mk'_fixedPoints_subgroup_of_coprime N hcopN (.inr inferInstance)] at hc'
+    rw [← QuotientGroup.map_mk'_fixedPoints_subgroup_of_coprime N hcopN (.inr inferInstance)] at hc'
     obtain ⟨c, hc, rfl⟩ := hc'
     have hmap := Subgroup.map_map_conj H (QuotientGroup.mk' N) c
     rw [MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_eq_coe, map_conj_eq_conj_smul,
