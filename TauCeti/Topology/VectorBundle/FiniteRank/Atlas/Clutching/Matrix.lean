@@ -69,8 +69,11 @@ namespace TauCeti.FiniteRankAtlas
 
 universe u v
 
-variable {𝕜 : Type v} [RCLike 𝕜] {S A B X : TopCat.{u}} {m : S ⟶ A} {g : S ⟶ B}
-  {i : A ⟶ X} {j : B ⟶ X} {k n : ℕ}
+variable {S A B X : TopCat.{u}} {m : S ⟶ A} {g : S ⟶ B} {i : A ⟶ X} {j : B ⟶ X} {k n : ℕ}
+
+section Data
+
+variable {𝕜 : Type v} [NontriviallyNormedField 𝕜]
 
 variable (m g) in
 /-- The clutching datum of an invertible matrix `u` of functions on `S`: the trivial bundles of rank
@@ -111,6 +114,26 @@ theorem pullbackMap_trivialMatrixHom_comp_iso_hom_eq_iff {u : GL (Fin k) C(S, �
       (pullbackFunctor_map ..).trans (pullbackMap_trivialMatrixHom m.hom M))
     (congrArg (trivialMatrixHom u.val ≫ ·) <|
       (pullbackFunctor_map ..).trans (pullbackMap_trivialMatrixHom g.hom N))
+
+/-- The morphism of clutching data given by a constant matrix, one with entries `0` and `1`. -/
+private noncomputable def matrixClutchingDataHom {l l' : ℕ} {u : GL (Fin l) C(S, 𝕜)}
+    {v : GL (Fin l') C(S, 𝕜)} (r : Fin l' → Fin (k + n)) (c : Fin l → Fin (k + n))
+    (h : v.val * (1 : Matrix (Fin (k + n)) _ C(S, 𝕜)).submatrix r c =
+      (1 : Matrix (Fin (k + n)) _ C(S, 𝕜)).submatrix r c * u.val) :
+    matrixClutchingData m g u ⟶ matrixClutchingData m g v where
+  fst := trivialMatrixHom ((1 : Matrix (Fin (k + n)) _ C(A, 𝕜)).submatrix r c)
+  snd := trivialMatrixHom ((1 : Matrix (Fin (k + n)) _ C(B, 𝕜)).submatrix r c)
+  w := pullbackMap_trivialMatrixHom_comp_iso_hom_eq_iff.2 <| by
+    have hS {Y : TopCat.{u}} (f : S ⟶ Y) :
+        ((1 : Matrix (Fin (k + n)) _ C(Y, 𝕜)).submatrix r c).map (·.comp f.hom) =
+          (1 : Matrix (Fin (k + n)) _ C(S, 𝕜)).submatrix r c := by
+      ext a b
+      by_cases hab : r a = c b <;> simp [Matrix.one_apply, hab]
+    rw [hS, hS, h]
+
+end Data
+
+variable {𝕜 : Type v} [RCLike 𝕜]
 
 section Clutching
 
@@ -221,22 +244,6 @@ theorem exists_nonempty_matrixClutching_iso {D : FiniteRankAtlas 𝕜 X}
   exact hφ
 
 section BlockSum
-
-/-- The morphism of clutching data given by a constant matrix, one with entries `0` and `1`. -/
-private noncomputable def matrixClutchingDataHom {l l' : ℕ} {u : GL (Fin l) C(S, 𝕜)}
-    {v : GL (Fin l') C(S, 𝕜)} (r : Fin l' → Fin (k + n)) (c : Fin l → Fin (k + n))
-    (h : v.val * (1 : Matrix (Fin (k + n)) _ C(S, 𝕜)).submatrix r c =
-      (1 : Matrix (Fin (k + n)) _ C(S, 𝕜)).submatrix r c * u.val) :
-    matrixClutchingData m g u ⟶ matrixClutchingData m g v where
-  fst := trivialMatrixHom ((1 : Matrix (Fin (k + n)) _ C(A, 𝕜)).submatrix r c)
-  snd := trivialMatrixHom ((1 : Matrix (Fin (k + n)) _ C(B, 𝕜)).submatrix r c)
-  w := pullbackMap_trivialMatrixHom_comp_iso_hom_eq_iff.2 <| by
-    have hS {Y : TopCat.{u}} (f : S ⟶ Y) :
-        ((1 : Matrix (Fin (k + n)) _ C(Y, 𝕜)).submatrix r c).map (·.comp f.hom) =
-          (1 : Matrix (Fin (k + n)) _ C(S, 𝕜)).submatrix r c := by
-      ext a b
-      by_cases hab : r a = c b <;> simp [Matrix.one_apply, hab]
-    rw [hS, hS, h]
 
 /-- **Block sums clutch direct sums.** The bundle clutched by `diag(u, v)` is the Whitney sum of the
 bundles clutched by `u` and by `v`. -/
