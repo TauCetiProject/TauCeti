@@ -33,9 +33,9 @@ variable (Γ : Subgroup SL(2, ℝ)) (k : ℤ)
 `-1` in the subgroup forces even weight. -/
 theorem denomAutomorphyFactor_zpow_eq_one_on_ker_iff :
     (∀ g ∈ ((QuotientGroup.mk' (Subgroup.center SL(2, ℝ))).subgroupMap Γ).ker, ∀ τ,
-      (denomAutomorphyFactor ℝ ^ k).comap Γ.subtype (by simp [Subgroup.smul_def]) g τ = 1) ↔
+      (denomAutomorphyFactor ℝ ^ k).comap Γ.subtype id (by simp [Subgroup.smul_def]) g τ = 1) ↔
         (-1 ∈ Γ → Even k) := by
-  simp only [AutomorphyFactor.comap_apply, Subgroup.coe_subtype, Subgroup.ker_subgroupMap,
+  simp only [AutomorphyFactor.comap_apply, id_eq, Subgroup.coe_subtype, Subgroup.ker_subgroupMap,
     QuotientGroup.ker_mk', Subgroup.mem_subgroupOf, mem_center_iff_eq_one_or_eq_neg_one,
     AutomorphyFactor.zpow_apply]
   constructor
@@ -64,7 +64,7 @@ theorem existsUnique_projectiveDenomAutomorphyFactor_iff :
     ← AutomorphyFactor.existsUnique_comap_eq_iff _
       ((QuotientGroup.mk' (Subgroup.center SL(2, ℝ))).subgroupMap Γ)
       ((QuotientGroup.mk' _).subgroupMap_surjective Γ) (by simp [Subgroup.smul_def])]
-  simp only [AutomorphyFactor.comap_eq_iff, AutomorphyFactor.comap_apply,
+  simp only [AutomorphyFactor.ext_iff, AutomorphyFactor.comap_apply, id_eq,
     Subgroup.coe_subtype, AutomorphyFactor.zpow_apply]
 
 variable (hk : -1 ∈ Γ → Even k)
@@ -73,7 +73,7 @@ variable (hk : -1 ∈ Γ → Even k)
 For odd weight the lift is unique, and for even weight its sign is immaterial. -/
 noncomputable def projectiveDenomAutomorphyFactor :
     AutomorphyFactor (Γ.map (QuotientGroup.mk' (Subgroup.center SL(2, ℝ)))) ℍ ℂˣ :=
-  ((denomAutomorphyFactor ℝ ^ k).comap Γ.subtype (by simp [Subgroup.smul_def])).descend
+  ((denomAutomorphyFactor ℝ ^ k).comap Γ.subtype id (by simp [Subgroup.smul_def])).descend
     ((QuotientGroup.mk' (Subgroup.center SL(2, ℝ))).subgroupMap Γ)
     ((QuotientGroup.mk' _).subgroupMap_surjective Γ) (by simp [Subgroup.smul_def])
     ((denomAutomorphyFactor_zpow_eq_one_on_ker_iff Γ k).2 hk)
@@ -81,8 +81,9 @@ noncomputable def projectiveDenomAutomorphyFactor :
 @[simp]
 theorem comap_projectiveDenomAutomorphyFactor :
     (projectiveDenomAutomorphyFactor Γ k hk).comap
-      ((QuotientGroup.mk' (Subgroup.center SL(2, ℝ))).subgroupMap Γ) (by simp [Subgroup.smul_def]) =
-        (denomAutomorphyFactor ℝ ^ k).comap Γ.subtype (by simp [Subgroup.smul_def]) := by
+      ((QuotientGroup.mk' (Subgroup.center SL(2, ℝ))).subgroupMap Γ) id
+      (by simp [Subgroup.smul_def]) =
+        (denomAutomorphyFactor ℝ ^ k).comap Γ.subtype id (by simp [Subgroup.smul_def]) := by
   rw [projectiveDenomAutomorphyFactor, AutomorphyFactor.comap_descend]
 
 @[simp]
@@ -90,10 +91,9 @@ theorem projectiveDenomAutomorphyFactor_apply (g : Γ) (τ : ℍ) :
     projectiveDenomAutomorphyFactor Γ k hk
       ((QuotientGroup.mk' (Subgroup.center SL(2, ℝ))).subgroupMap Γ g) τ =
         denomAutomorphyFactor ℝ g τ ^ k := by
-  rw [← AutomorphyFactor.comap_apply _
-    ((QuotientGroup.mk' (Subgroup.center SL(2, ℝ))).subgroupMap Γ) (by simp [Subgroup.smul_def]),
-    comap_projectiveDenomAutomorphyFactor,
-    AutomorphyFactor.comap_apply, AutomorphyFactor.zpow_apply, Subgroup.coe_subtype]
+  simpa only [AutomorphyFactor.comap_apply, id_eq, AutomorphyFactor.zpow_apply,
+    Subgroup.coe_subtype] using congrArg (fun J : AutomorphyFactor Γ ℍ ℂˣ ↦ J g τ)
+      (comap_projectiveDenomAutomorphyFactor Γ k hk)
 
 @[simp]
 theorem projectiveDenomAutomorphyFactor_zero :
@@ -126,7 +126,7 @@ theorem mem_sections_projectiveDenomAutomorphyFactor_iff {f : ℍ → ℂ} :
   rw [← AutomorphyFactor.sections_comap _
     ((QuotientGroup.mk' (Subgroup.center SL(2, ℝ))).subgroupMap Γ) (by simp [Subgroup.smul_def])
     ((QuotientGroup.mk' _).subgroupMap_surjective Γ), comap_projectiveDenomAutomorphyFactor]
-  simp only [AutomorphyFactor.mem_sections_iff, AutomorphyFactor.comap_apply,
+  simp only [AutomorphyFactor.mem_sections_iff, AutomorphyFactor.comap_apply, id_eq,
     AutomorphyFactor.zpow_apply, Subgroup.coe_subtype, Subgroup.smul_def, Subtype.forall,
     Units.smul_def, smul_eq_mul, Units.val_zpow_eq_zpow_val, coe_denomAutomorphyFactor_apply]
 

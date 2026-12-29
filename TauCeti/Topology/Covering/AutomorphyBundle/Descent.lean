@@ -42,9 +42,9 @@ include hq in
 injectivity on every model fibre of the original orbit projection. -/
 theorem AutomorphicBundles.AutomorphyFactor.existsUnique_comap_eq_iff_injective
     [IsCancelSMul Q E] :
-    (∃! K : AutomorphyFactor Q E (F →L[𝕜] F)ˣ, K.comap q hact = J) ↔
+    (∃! K : AutomorphyFactor Q E (F →L[𝕜] F)ˣ, K.comap q id (fun g x ↦ (hact g x).symm) = J) ↔
       ∀ y : E, Function.Injective (fun v : F ↦ Quotient.mk (automorphyOrbitRel E J) (y, v)) := by
-  rw [J.existsUnique_comap_eq_iff q hq]
+  rw [J.existsUnique_comap_eq_iff q hq hact]
   simp only [injective_automorphyOrbitRel_mk_iff, MulAction.mem_stabilizer_iff,
     ← hact, MonoidHom.mem_ker]
   exact ⟨fun h y g hg ↦ h g (IsCancelSMul.eq_one_of_smul hg) y,

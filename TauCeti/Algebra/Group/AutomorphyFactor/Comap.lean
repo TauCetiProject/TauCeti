@@ -78,7 +78,59 @@ theorem mul_comap [CommMonoid H] (J J' : AutomorphyFactor G' X' H) (ρ : G →* 
     (J * J').comap ρ F hF = J.comap ρ F hF * J'.comap ρ F hF := by
   ext; simp
 
+variable (ρ : G →* G') (F : X → X') (hF : ∀ g x, F (g • x) = ρ g • F x)
+
+@[simp]
+theorem pow_comap [CommMonoid H] (J : AutomorphyFactor G' X' H) (n : ℕ) :
+    (J ^ n).comap ρ F hF = J.comap ρ F hF ^ n :=
+  ext fun _ _ ↦ rfl
+
+@[simp]
+theorem inv_comap [CommGroup H] (J : AutomorphyFactor G' X' H) :
+    (J⁻¹).comap ρ F hF = (J.comap ρ F hF)⁻¹ :=
+  ext fun _ _ ↦ rfl
+
+@[simp]
+theorem div_comap [CommGroup H] (J K : AutomorphyFactor G' X' H) :
+    (J / K).comap ρ F hF = J.comap ρ F hF / K.comap ρ F hF :=
+  ext fun _ _ ↦ rfl
+
+@[simp]
+theorem zpow_comap [CommGroup H] (J : AutomorphyFactor G' X' H) (k : ℤ) :
+    (J ^ k).comap ρ F hF = J.comap ρ F hF ^ k :=
+  ext fun _ _ ↦ rfl
+
+/-- A frame change pulls back by precomposing the frame with the base map. -/
+@[simp]
+theorem changeFrame_comap [Group H] (J : AutomorphyFactor G' X' H) (u : X' → H) :
+    (J.changeFrame u).comap ρ F hF = (J.comap ρ F hF).changeFrame (u ∘ F) := by
+  ext g x
+  simp [hF]
+
 end Comap
+
+section Restriction
+
+variable {G Q X H : Type*} [Monoid G] [Monoid Q] [MulAction G X] [MulAction Q X] [Monoid H]
+  (K : AutomorphyFactor Q X H) (q : G →* Q) (hact : ∀ g (x : X), q g • x = g • x)
+
+/-- Restriction along a surjection detects equality of factors. -/
+theorem comap_injective (hq : Function.Surjective q) :
+    Function.Injective
+      (fun K : AutomorphyFactor Q X H ↦ K.comap q id (fun g x ↦ (hact g x).symm)) := by
+  intro K K' h
+  apply DFunLike.coe_injective
+  exact hq.injective_comp_right (congrArg DFunLike.coe h)
+
+/-- Restriction along a surjection does not change the transformation law on functions. -/
+@[simp]
+theorem sections_comap (hq : Function.Surjective q) (R V : Type*) [Semiring R]
+    [AddCommMonoid V] [Module R V] [DistribMulAction H V] [SMulCommClass H R V] :
+    (K.comap q id (fun g x ↦ (hact g x).symm)).sections R V = K.sections R V := by
+  ext f
+  simp only [mem_sections_iff, hq.forall, comap_apply, id_eq, hact]
+
+end Restriction
 
 section Translation
 

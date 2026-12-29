@@ -111,9 +111,9 @@ theorem ofZPowers_zpowers_inv {q : G} (hq : ¬ IsOfFinOrder q) (B : X → H)
     ofZPowers (isOfFinOrder_inv_iff.not.mpr hq) (fun y ↦ (B (q⁻¹ • y))⁻¹) g x =
       ofZPowers hq B ⟨g.val, Subgroup.zpowers_inv (g := q) ▸ g.property⟩ x := by
   let i := Subgroup.inclusion (Subgroup.zpowers_inv (g := q)).le
-  have hi : ∀ g (y : X), i g • y = g • y := fun _ _ ↦ rfl
+  have hi : ∀ g (y : X), g • y = i g • y := fun _ _ ↦ rfl
   have heq : ofZPowers (isOfFinOrder_inv_iff.not.mpr hq) (fun y ↦ (B (q⁻¹ • y))⁻¹) =
-      (ofZPowers hq B).comap i hi := by
+      (ofZPowers hq B).comap i id hi := by
     symm
     apply (eq_ofZPowers_iff _ _).2
     intro y
