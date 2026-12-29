@@ -39,6 +39,8 @@ contain a primitive `pⁱ`-th root of unity for every `i`, even if `L` contains 
 
 * `TauCeti.cyclotomicCharacter_eq_one_of_not_forall_isPrimitiveRoot`: the cyclotomic character of
   a domain lacking a primitive `pⁱ`-th root of unity for some `i` is trivial.
+* `TauCeti.cyclotomicCharacter_eq_one_of_charP`: the `p`-adic cyclotomic character of a domain of
+  characteristic `p` is trivial.
 * `TauCeti.cyclotomicCharacter_eq_of_injective`: the cyclotomic character is natural along an
   injective ring homomorphism intertwining two automorphisms on the roots of unity of `p`-power
   order.
@@ -89,6 +91,15 @@ theorem cyclotomicCharacter_eq_one_of_not_forall_isPrimitiveRoot
   ext1
   simp only [cyclotomicCharacter, MonoidHom.coe_toHomUnits, MonoidHom.coe_mk, OneHom.coe_mk,
     cyclotomicCharacter.toFun, dite_eq_right H, Units.val_one]
+
+/-- **The `p`-adic cyclotomic character is trivial in characteristic `p`**: a domain of
+characteristic `p` has no primitive `p`-th root of unity. -/
+@[simp]
+theorem cyclotomicCharacter_eq_one_of_charP [CharP A p] (g : A ≃+* A) :
+    cyclotomicCharacter A p g = 1 := by
+  refine cyclotomicCharacter_eq_one_of_not_forall_isPrimitiveRoot p (fun H ↦ ?_) g
+  obtain ⟨ζ, hζ⟩ := H 1
+  exact hζ.neZero'.out (by simp)
 
 /-- **Naturality of the cyclotomic character.** Let `f : A →+* B` be an injective homomorphism of
 domains with `h (f t) = f (g t)` for automorphisms `g` of `A` and `h` of `B` and every root of unity

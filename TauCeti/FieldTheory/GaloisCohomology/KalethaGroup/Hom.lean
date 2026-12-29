@@ -44,8 +44,8 @@ there are two homomorphisms `u → μ₂` for a `p`-adic field and for the real 
 * `TauCeti.KalethaGroup.natCard_hom_kummerCoeff`: there are `m` continuous equivariant homomorphisms
   `u → μ_m` when `m ≠ 0` in `F` and `F` has a finite Galois extension of degree divisible by `m`.
 * `TauCeti.KalethaGroup.levelNorm_transition`: the norms are compatible with the transition maps.
-* `TauCeti.KalethaGroup.exists_zsmul_levelNorm_eq`: every equivariant map `u_{E/F,n} → μ_n` is a
-  multiple of the norm.
+* `TauCeti.KalethaGroup.exists_zsmul_levelNorm_eq`: every equivariant group homomorphism
+  `u_{E/F,n} → μ_n` is a multiple of the norm.
 
 ## References
 
@@ -264,13 +264,12 @@ theorem levelNorm_transition {j : Index F} (h : i ≤ j)
       ((kummerCoeffPow F h.2).comp (levelNorm j hj) : Level j →+ KummerCoeff F i.exponent) :=
     CoindQuotient.addMonoidHom_ext_single j.isOpen_subgroup fun g ζ => by
       rw [← Level.single_apply]
-      -- unfold the coercions to additive homomorphisms
-      change levelNorm i hi (transition h (Level.single j g ζ)) =
-        kummerCoeffPow F h.2 (levelNorm j hj (Level.single j g ζ))
+      simp only [DistribMulActionHom.coe_fn_coe, DistribMulActionHom.comp_apply]
       rw [transition_single, levelNorm_single, levelNorm_single, map_smul]
   exact DFunLike.congr_fun key x
 
-/-- **Every equivariant map `u_{E/F,n} → μ_n` is a multiple of the norm**, for `n ∣ [E : F]`. -/
+/-- **Every equivariant group homomorphism `u_{E/F,n} → μ_n` is a multiple of the norm**,
+for `n ∣ [E : F]`. -/
 theorem exists_zsmul_levelNorm_eq
     (f : Level i →+[AbsoluteGaloisGroup F] KummerCoeff F i.exponent) :
     ∃ k : ℤ, ∀ x, f x = k • levelNorm i hi x := by
@@ -282,8 +281,7 @@ theorem exists_zsmul_levelNorm_eq
       have hg : Level.single i g ζ = g⁻¹ • Level.single i 1 ζ := by
         rw [Level.smul_single, inv_inv, one_mul]
       rw [← Level.single_apply]
-      -- unfold the coercions to additive homomorphisms
-      change f (Level.single i g ζ) = k • levelNorm i hi (Level.single i g ζ)
+      simp only [DistribMulActionHom.coe_fn_coe, AddMonoidHom.smul_apply]
       rw [levelNorm_single, hg, map_smul, smul_comm k]
       exact congrArg _ (hk ζ)
   exact ⟨k, DFunLike.congr_fun key⟩
