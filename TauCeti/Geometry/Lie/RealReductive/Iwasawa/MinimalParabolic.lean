@@ -14,6 +14,7 @@ import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
 import TauCeti.Geometry.Lie.Adjoint.CartanInvolution
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Orbit
+import TauCeti.Geometry.Lie.Adjoint.Exponential.RestrictedRoot
 import TauCeti.Geometry.Lie.Adjoint.LieMap
 import TauCeti.Geometry.Lie.Adjoint.Normalizer
 import TauCeti.Geometry.Lie.Adjoint.Representation.Basic
@@ -414,34 +415,6 @@ private theorem eventually_exists_Ad_lieExp_eq_add {H₀ : D.𝔞}
     congrArg Subtype.val ((hpS _ hmem).symm.trans hYZ)
   rw [← hZ, add_sub_cancel]
 
-/-- **Contraction**: `Ad (exp (-t H₀)) Z → 0` as `t → ∞`, for `Z` in the sum of the restricted root
-spaces of the roots positive at `H₀`. -/
-private theorem tendsto_Ad_lieExp_neg_smul (H₀ : D.𝔞) {Z : LeftInvariantDerivation I G}
-    (hZ : Z ∈ D.𝔞.positiveRestrictedRootSpace H₀) :
-    Tendsto (fun t : ℝ ↦ Ad (I := I)
-      (lieExp ((t • -H₀ : D.𝔞) : LeftInvariantDerivation I G)) Z) atTop (𝓝 0) := by
-  -- The elements with this property form a subspace, which contains the root spaces.
-  let W : Submodule ℝ (LeftInvariantDerivation I G) :=
-    { carrier := {Z | Tendsto (fun t : ℝ ↦ Ad (I := I)
-        (lieExp ((t • -H₀ : D.𝔞) : LeftInvariantDerivation I G)) Z) atTop (𝓝 0)}
-      zero_mem' := by
-        simp only [Set.mem_ofPred_eq, map_zero]
-        exact tendsto_const_nhds
-      add_mem' := fun {_ _} hx hy ↦ by
-        simp only [Set.mem_ofPred_eq, map_add] at hx hy ⊢
-        simpa only [add_zero] using Tendsto.add hx hy
-      smul_mem' := fun c _ hx ↦ by
-        simp only [Set.mem_ofPred_eq, map_smul] at hx ⊢
-        simpa only [smul_zero] using Tendsto.const_smul hx c }
-  suffices h : D.𝔞.positiveRestrictedRootSpace H₀ ≤ W from h hZ
-  refine Submodule.positiveRestrictedRootSpace_le_iff.2 fun μ hμ z hz ↦ ?_
-  have hexp : Tendsto (fun t : ℝ ↦ Real.exp (t * -μ H₀) • z) atTop (𝓝 0) := by
-    simpa only [zero_smul, Function.comp_apply, id_eq] using (Real.tendsto_exp_atBot.comp
-      (tendsto_id.atTop_mul_const_of_neg (neg_lt_zero.2 hμ))).smul_const z
-  refine hexp.congr fun t ↦ ?_
-  rw [Ad_lieExp_apply_of_lie_eq_smul (Submodule.mem_restrictedRootSpace.1 hz _), map_smul, map_neg,
-    smul_eq_mul]
-
 /-- **`H₀ + 𝔫₊ ⊆ Ad N₊ H₀`** for a regular element `H₀` of `𝔞`: for every `Z ∈ 𝔫₊` some `n ∈ N₊`
 satisfies `Ad n H₀ = H₀ + Z`. The reverse inclusion is a case of
 `TauCeti.Lie.IwasawaData.Ad_sub_self_mem_of_mem_minimalParabolic`. -/
@@ -450,9 +423,9 @@ theorem exists_mem_Nplus_Ad_eq_add {H₀ : D.𝔞} (hH₀ : ∀ μ ∈ D.𝔞.re
     ∃ n ∈ D.Nplus, Ad (I := I) n (H₀ : LeftInvariantDerivation I G) = H₀ + Z := by
   -- Contract `𝔫₊` by a regular element `H₁` positive on the positive restricted roots.
   obtain ⟨H₁, -, hpos⟩ := D.exists_regular
-  let a : ℝ → G := fun t ↦ lieExp ((t • -H₁ : D.𝔞) : LeftInvariantDerivation I G)
+  let a : ℝ → G := fun t ↦ lieExp (-(t • (H₁ : LeftInvariantDerivation I G)))
   have ha (t : ℝ) : a t ∈ D.L :=
-    D.A_le_L (D.lieExp_mem_A (t • -H₁ : D.𝔞).property)
+    D.A_le_L (D.lieExp_mem_A (neg_mem (D.𝔞.smul_mem t H₁.property)))
   have hZ' : Z ∈ D.𝔞.positiveRestrictedRootSpace H₁ := by
     rwa [D.lieSubalgebraOfSubgroup_Nplus_eq_positiveRestrictedRootSubalgebra hpos,
       Submodule.mem_positiveRestrictedRootSubalgebra] at hZ
@@ -460,7 +433,7 @@ theorem exists_mem_Nplus_Ad_eq_add {H₀ : D.𝔞} (hH₀ : ∀ μ ∈ D.𝔞.re
   have htend : Tendsto (fun t ↦ (⟨Ad (I := I) (a t) Z,
       D.Ad_mem_lieSubalgebraOfSubgroup_Nplus (ha t) hZ⟩ :
         (lieSubalgebraOfSubgroup (I := I) D.Nplus).toSubmodule)) atTop (𝓝 0) :=
-    tendsto_subtype_rng.2 (D.tendsto_Ad_lieExp_neg_smul H₁ hZ')
+    tendsto_subtype_rng.2 (tendsto_Ad_lieExp_neg_smul_atTop_nhds_zero H₁ hZ')
   obtain ⟨t, Y, hY, hYZ⟩ := (htend.eventually (D.eventually_exists_Ad_lieExp_eq_add hH₀)).exists
   have haH : Ad (I := I) (a t) (H₀ : LeftInvariantDerivation I G) = H₀ :=
     mem_adjointCentralizer.1 (ha t) H₀ H₀.property
