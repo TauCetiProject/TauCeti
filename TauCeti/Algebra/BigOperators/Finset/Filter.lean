@@ -29,6 +29,8 @@ level `m ≥ 1`.
   subtype onto the filtered indices.
 * `Finset.prod_filter_or_eq_of_not`, `Finset.sum_filter_or_eq_of_not`: adjoining one point to
   the condition of a filtered product or sum.
+* `Finset.prod_filter_div_prod_filter_of_iff`, `Finset.sum_filter_sub_sum_filter_of_iff`: the
+  quotient or difference of two filtered products or sums whose conditions differ at one point.
 * `Finset.prod_filter_eq_one_of_ne`, `Finset.sum_filter_eq_zero_of_ne`: a filtered product or sum
   is trivial when every nontrivial factor fails the condition.
 * `Finset.prod_subtype_eq_prod_of_mem`, `Finset.sum_subtype_eq_sum_of_mem`: reindexing a product or
@@ -109,6 +111,25 @@ theorem prod_filter_or_eq_of_not {ι M : Type*} [DecidableEq ι] [CommMonoid M]
     ∏ i ∈ s with P i ∨ i = c, f i = (∏ i ∈ s with P i, f i) * if c ∈ s then f c else 1 := by
   rw [filter_or, prod_union (by grind [disjoint_filter]), filter_eq']
   split_ifs <;> simp
+
+/-- If, on `s`, the condition `p` holds exactly where `q` holds or at a point `a` with `¬q a` when
+`c` holds, the product over the indices of `s` satisfying `p` divided by the product over those
+satisfying `q` is the factor at `a` when `a ∈ s` and `c` hold, and `1` otherwise. -/
+@[to_additive /-- If, on `s`, the condition `p` holds exactly where `q` holds or at a point `a`
+with `¬q a` when `c` holds, the sum over the indices of `s` satisfying `p` minus the sum over those
+satisfying `q` is the term at `a` when `a ∈ s` and `c` hold, and `0` otherwise. -/]
+theorem prod_filter_div_prod_filter_of_iff {ι G : Type*} [DecidableEq ι] [CommGroup G]
+    (s : Finset ι) (f : ι → G) {p q : ι → Prop} [DecidablePred p] [DecidablePred q] {c : Prop}
+    [Decidable c] {a : ι} (h : ∀ i ∈ s, p i ↔ q i ∨ i = a ∧ c) (ha : ¬q a) :
+    (∏ i ∈ s with p i, f i) / ∏ i ∈ s with q i, f i = if a ∈ s ∧ c then f a else 1 := by
+  by_cases hc : c
+  · rw [show s.filter p = s.filter fun i => q i ∨ i = a from
+      filter_congr fun i hi => by simp [h i hi, hc], prod_filter_or_eq_of_not s f q ha,
+      mul_div_cancel_left]
+    simp [hc]
+  · rw [show s.filter p = s.filter q from filter_congr fun i hi => by simp [h i hi, hc],
+      div_self']
+    simp [hc]
 
 /-- If no index of `s` with a nontrivial factor satisfies `p`, the product of `f` over the indices
 of `s` satisfying `p` is `1`. -/
