@@ -31,7 +31,8 @@ constant coefficient.
 * `TauCeti.LaurentSeries.toSubring_valuationSubring_idealX`: the valuation subring of the `X`-adic
   valuation of `K⸨X⸩` is the ring of embedded power series.
 * `TauCeti.LaurentSeries.residueFieldValuationSubringEquiv`: the residue field of that valuation
-  subring is canonically isomorphic to the coefficient field.
+  subring is canonically isomorphic to the coefficient field, with the inverse sending each
+  coefficient to the residue of its constant power series.
 -/
 
 public section
@@ -177,5 +178,16 @@ theorem residueFieldValuationSubringEquiv_residue
   rw [residueFieldValuationSubringEquiv, RingEquiv.trans_apply,
     IsLocalRing.ResidueField.mapEquiv_apply, IsLocalRing.ResidueField.map_residue,
     residueFieldEquiv_residue, RingHom.coe_coe, RingEquiv.coe_subringCongr_apply]
+
+/-- The inverse equivalence sends a coefficient to the residue of its constant power series in
+the `X`-adic valuation subring. -/
+@[simp]
+theorem residueFieldValuationSubringEquiv_symm_apply (c : K) :
+    (residueFieldValuationSubringEquiv K).symm c =
+      IsLocalRing.residue _ ⟨(powerSeriesEquivSubring K (PowerSeries.C c) : K⸨X⸩), by
+        rw [← ValuationSubring.mem_toSubring, toSubring_valuationSubring_idealX]
+        exact (powerSeriesEquivSubring K (PowerSeries.C c)).property⟩ := by
+  apply (residueFieldValuationSubringEquiv K).injective
+  simp
 
 end TauCeti.LaurentSeries
