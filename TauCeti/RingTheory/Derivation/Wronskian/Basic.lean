@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 public import TauCeti.RingTheory.Derivation.Basic
 import Mathlib.LinearAlgebra.Matrix.Block
+import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 
 /-!
 # Wronskians and linear independence
@@ -28,6 +29,15 @@ requires an ambient differential field.
 This criterion supplies the nonvanishing required to define ramification divisors of linear
 series by Wronskians. The differential-field argument follows the Wronskian method in
 D. M. Goldschmidt, *Algebraic Functions and Projective Curves*, GTM 215, Springer, 2003.
+
+The criterion also shows that, in a differential field, a linear differential equation with `n`
+linearly independent solutions over the constant field has order at least `n`, unless all its
+coefficients are zero (`Derivation.eq_zero_of_sum_mul_iterate_eq_zero`). Hence `n` solutions of a
+linear differential equation of order at most `n`, whose coefficients are not all zero, span all its
+solutions over the constant field if they are linearly independent over it
+(`Derivation.mem_span_range_of_sum_mul_iterate_eq_zero`). If the equation and these `n` solutions
+are defined over a differential subfield that contains the constants, then every solution in the
+larger field lies in the subfield (`Derivation.mem_range_of_sum_mul_iterate_eq_zero`).
 -/
 
 public section
@@ -244,5 +254,61 @@ theorem wronskian_ne_zero_iff [CommSemiring k] [Field F] [Algebra k F]
     {n : ℕ} (f : Fin n → F) : D.wronskian f ≠ 0 ↔ LinearIndependent k f :=
   ⟨D.linearIndependent_of_wronskian_ne_zero,
     D.wronskian_ne_zero_of_linearIndependent hconst⟩
+
+/-! ### Solutions of linear differential equations -/
+
+/-- **Independent solutions bound the order.** In a differential field whose constants all come from
+`k`, a linear differential equation `∑ i < n, aᵢ y⁽ⁱ⁾ = 0` with `n` linearly independent solutions
+over `k` has only zero coefficients. -/
+theorem eq_zero_of_sum_mul_iterate_eq_zero [CommSemiring k] [Field F] [Algebra k F]
+    (D : Derivation k F F) (hconst : ∀ y : F, D y = 0 → ∃ a : k, algebraMap k F a = y) {n : ℕ}
+    {a f : Fin n → F} (hf : LinearIndependent k f) (hfa : ∀ j, ∑ i, a i * D^[i] (f j) = 0) :
+    a = 0 := by
+  by_contra ha
+  -- Otherwise `a` is a nonzero vector in the left kernel of the Wronskian matrix.
+  refine D.wronskian_ne_zero_of_linearIndependent hconst hf ?_
+  rw [wronskian_def, ← Matrix.exists_vecMul_eq_zero_iff]
+  exact ⟨a, ha, funext fun j ↦ by simpa [Matrix.vecMul, dotProduct] using hfa j⟩
+
+section Solutions
+
+variable [Field k] [Field F] [Algebra k F] {n : ℕ}
+
+/-- **Independent solutions span.** In a differential field whose constants all come from `k`, let
+`f₁, …, fₙ` be `k`-linearly independent solutions of the linear differential equation
+`∑ i ≤ n, aᵢ y⁽ⁱ⁾ = 0`, whose coefficients are not all zero. Then every solution is a `k`-linear
+combination of `f₁, …, fₙ`. -/
+theorem mem_span_range_of_sum_mul_iterate_eq_zero (D : Derivation k F F)
+    (hconst : ∀ y : F, D y = 0 → ∃ a : k, algebraMap k F a = y) {a : Fin (n + 1) → F} (ha : a ≠ 0)
+    {f : Fin n → F} (hf : LinearIndependent k f) (hfa : ∀ j, ∑ i, a i * D^[i] (f j) = 0) {g : F}
+    (hg : ∑ i, a i * D^[i] g = 0) : g ∈ Submodule.span k (Set.range f) := by
+  by_contra h
+  -- Otherwise `f₁, …, fₙ, g` are `n + 1` independent solutions.
+  refine ha <| D.eq_zero_of_sum_mul_iterate_eq_zero hconst (hf.finSnoc h) <|
+    Fin.lastCases ?_ fun j ↦ ?_
+  · simpa using hg
+  · simpa using hfa j
+
+/-- **A full solution basis in a subfield contains all solutions.** Let `L : E → F` be a map of
+differential fields, where the constants of `F` all come from `k`. If a linear differential equation
+of order at most `n` over `E`, whose coefficients are not all zero, has `n` linearly independent
+solutions in `E`, then each of its solutions in `F` comes from `E`. -/
+theorem mem_range_of_sum_mul_iterate_eq_zero {E : Type*} [Field E] [Algebra k E]
+    (D : Derivation k F F) (δ : Derivation k E E) (L : E →ₐ[k] F) (hL : ∀ x, L (δ x) = D (L x))
+    (hconst : ∀ y : F, D y = 0 → ∃ a : k, algebraMap k F a = y) {a : Fin (n + 1) → E} (ha : a ≠ 0)
+    {f : Fin n → E} (hf : LinearIndependent k f) (hfa : ∀ j, ∑ i, a i * δ^[i] (f j) = 0) {g : F}
+    (hg : ∑ i, L (a i) * D^[i] g = 0) : g ∈ L.range := by
+  have hLi (i : ℕ) (x : E) : L (δ^[i] x) = D^[i] (L x) :=
+    Function.Semiconj.iterate_right (f := L) hL i x
+  have hinj : Function.Injective L := (L : E →+* F).injective
+  refine (Submodule.span_le (p := Subalgebra.toSubmodule L.range)).2 ?_ <|
+    D.mem_span_range_of_sum_mul_iterate_eq_zero hconst (a := L ∘ a)
+      ((hinj.comp_left.ne_iff' (by ext; simp)).2 ha)
+      (hf.map' L.toLinearMap (LinearMap.ker_eq_bot.2 hinj)) (fun j ↦ ?_) hg
+  · rintro _ ⟨j, rfl⟩
+    exact ⟨f j, rfl⟩
+  · simpa [hLi] using congrArg L (hfa j)
+
+end Solutions
 
 end Derivation

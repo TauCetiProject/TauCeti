@@ -694,7 +694,10 @@ concordant to one of its Conway mutants.
 Kirk and Livingston exhibit infinite families of knots that are not even topologically
 concordant to their positive mutants, which implies this statement since smoothly concordant knots
 are topologically concordant. This answers Kirby's problem 1.53. It is recorded as a proposition
-and not proved. -/
+and not proved.
+
+The statement is weaker than their theorem, because `IsConwayMutant` allows every kind of mutation
+and not only the positive ones, which preserve the orientation of the strands. -/
 def KirkLivingstonMutationTheorem : Prop :=
   ∃ K K' : SmoothCircleEmbedding (𝓡 3) (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1),
     IsConwayMutant K K' ∧ ¬ SmoothEmbedding.Concordant K K'

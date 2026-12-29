@@ -39,6 +39,9 @@ bounds the distance from `N(0, v)` to any measure `μ` from below by
   Rademacher law to `N(0, v)` is `E | |X| - 1 |`.
 * `TauCeti.ofReal_sqrt_sub_integral_abs_le_wassersteinEDist_gaussianReal`:
   `√(2v/π) - ∫ |x| dμ ≤ W₁(μ, N(0, v))`.
+* `TauCeti.wassersteinEDist_gaussianReal_le_ofReal_sqrt_add_integral_abs`:
+  `W₁(μ, N(m, v)) ≤ √(2v/π) + ∫ |x - m| dμ` for a probability measure `μ` with a finite first
+  moment.
 -/
 
 public section
@@ -57,15 +60,13 @@ theorem hasFiniteMoment_gaussianReal {p : ℝ≥0∞} (hp : p ≠ ∞) (m : ℝ)
 absolute deviation: `W₁(δ_m, N(m, v)) = E|X - m| = √(2v/π)`. -/
 theorem wassersteinEDist_dirac_gaussianReal (m : ℝ) (v : ℝ≥0) :
     wassersteinEDist 1 (Measure.dirac m) (gaussianReal m v) = ENNReal.ofReal √(2 * v / π) := by
-  have hint : Integrable (fun x : ℝ => |x - m|) (gaussianReal m v) :=
-    ((memLp_one_iff_integrable.mp (memLp_id_gaussianReal 1)).sub (integrable_const m)).abs
-  have habs : ∫ x, |x - m| ∂gaussianReal m v = √(2 * v / π) :=
-    HasLaw.id.integral_abs_sub_gaussianReal
-  rw [wassersteinEDist_dirac_left measurable_edist,
-    eLpNorm_one_eq_lintegral_eNorm (measurable_edist_right (x := m)).aestronglyMeasurable, ← habs,
-    ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun x => abs_nonneg _)]
-  refine lintegral_congr fun x => ?_
-  rw [eNorm_eq_self, edist_dist, Real.dist_eq, abs_sub_comm]
+  have hdist (x : ℝ) : dist m x = |x - m| := by rw [dist_comm, Real.dist_eq]
+  have hint : Integrable (fun x : ℝ => dist m x) (gaussianReal m v) := by
+    simp_rw [hdist]
+    exact ((memLp_one_iff_integrable.mp (memLp_id_gaussianReal 1)).sub (integrable_const m)).abs
+  rw [wassersteinEDist_one_dirac_left measurable_edist hint]
+  simp_rw [hdist]
+  exact congrArg _ HasLaw.id.integral_abs_sub_gaussianReal
 
 /-- The Rademacher law, with masses `1/2` at `±1`, is at `1`-Wasserstein distance
 `E | |X| - 1 |` from a centred Gaussian law `X ∼ N(0, v)`, for every `v`. -/
@@ -95,5 +96,21 @@ theorem ofReal_sqrt_sub_integral_abs_le_wassersteinEDist_gaussianReal (μ : Meas
   have hd := ofReal_integral_sub_integral_le_wassersteinEDist_one hlip hμ.neg
     (Probability.integrable_abs_gaussianReal 0 v).neg
   rwa [integral_neg, integral_neg, Probability.integral_abs_gaussianReal, neg_sub_neg] at hd
+
+/-- A probability measure `μ` on `ℝ` with a finite first moment is at `1`-Wasserstein distance at
+most `E|X - m| + ∫ |x - m| dμ = √(2v/π) + ∫ |x - m| dμ` from a Gaussian law `X ∼ N(m, v)`, by the
+triangle inequality through the unit mass at `m`. -/
+theorem wassersteinEDist_gaussianReal_le_ofReal_sqrt_add_integral_abs {μ : Measure ℝ}
+    [IsProbabilityMeasure μ] (hμ : Integrable (fun x => x) μ) (m : ℝ) (v : ℝ≥0) :
+    wassersteinEDist 1 μ (gaussianReal m v) ≤
+      ENNReal.ofReal (√(2 * v / π) + ∫ x, |x - m| ∂μ) := by
+  have hm : wassersteinEDist 1 μ (Measure.dirac m) = ENNReal.ofReal (∫ x, |x - m| ∂μ) := by
+    simp_rw [← Real.dist_eq]
+    refine wassersteinEDist_one_dirac_right measurable_edist ?_
+    simp_rw [Real.dist_eq]
+    exact (hμ.sub (integrable_const m)).abs
+  refine (wassersteinEDist_triangle measurable_edist le_rfl μ (Measure.dirac m) _).trans_eq ?_
+  rw [hm, wassersteinEDist_dirac_gaussianReal, add_comm,
+    ENNReal.ofReal_add (Real.sqrt_nonneg _) (integral_nonneg fun x => abs_nonneg _)]
 
 end TauCeti

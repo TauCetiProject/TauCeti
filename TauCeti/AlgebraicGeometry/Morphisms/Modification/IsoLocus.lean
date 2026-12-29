@@ -265,10 +265,8 @@ the generic points of the curves contracted by `f`, together with finitely many 
 theorem Scheme.Hom.finite_setOf_mem_preimage_centre_coheight_eq_one {X Y : Scheme.{u}}
     [IrreducibleSpace X] [NoetherianSpace X] (f : X ⟶ Y) [IsModification f] :
     {x ∈ f ⁻¹' f.centre | coheight x = 1}.Finite := by
-  have := f.irreducibleSpace_of_isDominant
-  have : Nonempty f.isoLocus := (IsModification.dense_isoLocus f).nonempty.to_subtype
-  have : Nonempty (f ⁻¹ᵁ f.isoLocus) := ⟨⟨genericPoint X, f.mem_preimage.mpr
-    (f.genericPoint_eq_of_isDominant ▸ Scheme.genericPoint_mem f.isoLocus)⟩⟩
+  have : Nonempty (f ⁻¹ᵁ f.isoLocus) :=
+    ⟨⟨genericPoint X, f.mem_preimage.mpr (f.map_genericPoint_mem_isoLocus f)⟩⟩
   exact ((CodimensionOnePoint.finite_setOfPred_notMem (f ⁻¹ᵁ f.isoLocus)).image
     Subtype.val).subset fun x ⟨hx, h1⟩ ↦
       ⟨⟨x, h1⟩, fun h ↦ f.mem_isoLocus_iff_notMem_centre.mp (f.mem_preimage.mp h) hx, rfl⟩

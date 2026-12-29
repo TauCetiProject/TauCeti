@@ -162,7 +162,7 @@ def enlargeToRationalIso {J : X.IdealSheafData} [Nonempty J.support.compl]
     intro E F f
     apply (RationalDifferenceConnection.forgetBundle σ).map_injective
     rw [Functor.map_comp, Functor.map_comp]
-    simp only [RationalDifferenceConnection.forgetBundle_map, Functor.comp_map,
+    simp only [↓RationalDifferenceConnection.forgetBundle_map, Functor.comp_map,
       toRational_map_hom_hom, enlarge_map_hom]
     -- The bundle of the enlarged rational object reduces to the original sheaf only
     -- after unfolding both toRational and enlarge, which ordinary rw does not do.

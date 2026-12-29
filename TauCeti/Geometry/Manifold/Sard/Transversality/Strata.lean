@@ -23,13 +23,17 @@ of `M`, a boundaryless manifold included in `M`, the restriction `(x, s) ↦ F (
 `g`; in particular such parameters are dense. This is the parametric transversality theorem for
 sources with boundary or corners.
 
-Two source classes are covered.
+Three source classes are covered.
 
 * A manifold `M` modelled on the half-space `𝓡∂ (d + 1)` has two strata: its interior, with the
   charts in `ℝᵈ⁺¹` of `ModelWithCorners.instChartedSpaceInterior`, and its boundary, with the
   charts in `ℝᵈ` of `TauCeti.boundaryChartedSpace`.
 * A manifold `M` modelled on the quadrant `𝓡c d` has the depth strata
   `(𝓡c d).depthStratum M k`, with the charts in `ℝᵈ⁻ᵏ` of `TauCeti.depthStratumChartedSpace`.
+* More generally, a manifold `M` over a model `I` on `ℝᵈ` whose range is
+  `{z | ∀ i ∈ T, 0 ≤ z i}`, where the coordinates in `T` are nonnegative and the other coordinates
+  are unrestricted, has the depth strata `I.depthStratum M k`, with the charts of
+  `TauCeti.depthStratumChartedSpaceOfRangeEq`. The quadrant case is the special case `T = univ`.
 
 Each stratum is a boundaryless manifold of class `C^n` whose inclusion into `M` is `C^n`, and it
 is second countable, hence Lindelöf, because `M` is: a Lindelöf manifold over a second-countable
@@ -51,6 +55,9 @@ to the boundary point `0` hits `Z` with zero derivative. Here `F` restricted to 
   null set.
 * `ContMDiff.dense_setOf_forall_transverse_halfSpace`: the parameters whose slice is transverse to
   `g` on the interior and on the boundary are dense.
+* `ContMDiff.isNullSet_setOf_exists_not_transverse_of_range_eq`,
+  `ContMDiff.dense_setOf_forall_transverse_of_range_eq`: the same for a source over a region
+  model, depth stratum by depth stratum.
 * `ContMDiff.isNullSet_setOf_exists_not_transverse_quadrant`: for a quadrant source, the
   parameters whose slice fails to be transverse to `g` on some depth stratum form a null set.
 * `ContMDiff.dense_setOf_forall_transverse_quadrant`: the parameters whose slice is transverse to
@@ -172,6 +179,78 @@ theorem _root_.ContMDiff.dense_setOf_forall_transverse_halfSpace [LindelofSpace 
 
 end HalfSpace
 
+section Region
+
+variable {G : Type*} [TopologicalSpace G] {I : ModelWithCorners ℝ (EuclideanSpace ℝ (Fin d)) G}
+  {T : Set (Fin d)} [ChartedSpace G M] [IsManifold I 1 M] [IsManifold I n M]
+
+/-- **The parametric transversality theorem for manifolds over a region model.** Let `I` be a
+model on `ℝᵈ` whose range is cut out by the nonnegativity of the coordinates of `T`, `M` a Lindelöf
+manifold over `I`, `S`, `N` and `Z` manifolds without boundary, `F : M × S → N` a `C^n` family of
+maps and `g : Z → N` a `C^n` map that is a topological embedding, where `n > d + dim Z - dim N`,
+`n ≥ 1`. If for every `k` the restriction of `F` to `I.depthStratum M k × S` is transverse to `g`,
+then the parameters `s` for which the restriction of the slice `F (·, s)` to some depth stratum of
+`M` is not transverse to `g` form a null set of `S`. The strata carry the charts of
+`TauCeti.depthStratumChartedSpaceOfRangeEq`. -/
+theorem _root_.ContMDiff.isNullSet_setOf_exists_not_transverse_of_range_eq [LindelofSpace M]
+    [MeasurableSpace ES] [BorelSpace ES] (hF : ContMDiff (I.prod IS) IN n F)
+    (hI : range I = {z | ∀ i ∈ T, 0 ≤ z i}) (hg : ContMDiff IZ IN n g)
+    (hgi : IsEmbedding g) (hk : ((d + finrank ℝ EZ - finrank ℝ EN + 1 : ℕ) : ℕ∞ω) ≤ n)
+    (htrans : ∀ k, letI := depthStratumChartedSpaceOfRangeEq k M hI
+      ∀ p : (I.depthStratum M k × S) × Z, F (p.1.1, p.1.2) = g p.2 →
+        (mfderiv (𝓘(ℝ, EuclideanSpace ℝ (Fin (d - k))).prod IS) IN
+            (fun q : I.depthStratum M k × S ↦ F (q.1, q.2)) p.1).range ⊔
+          (((tangentSpaceCast IN (g p.2) (F (p.1.1, p.1.2))).toContinuousLinearMap).comp
+            (mfderiv IZ IN g p.2)).range = ⊤) :
+    IsNullSet IS {s | ∃ k, letI := depthStratumChartedSpaceOfRangeEq k M hI
+      ∃ p : I.depthStratum M k × Z, F (p.1, s) = g p.2 ∧
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (d - k))) IN
+            (fun x : I.depthStratum M k ↦ F (x, s)) p.1).range ⊔
+          (((tangentSpaceCast IN (g p.2) (F (p.1, s))).toContinuousLinearMap).comp
+            (mfderiv IZ IN g p.2)).range ≠ ⊤} := by
+  have := I.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_lindelof G M
+  rw [ofPred_exists]
+  refine IsNullSet.iUnion fun k ↦ ?_
+  let _ := depthStratumChartedSpaceOfRangeEq k M hI
+  have := isManifold_depthStratum_of_range_eq (k := k) (M := M) hI (r := n)
+  have hFk : ContMDiff (𝓘(ℝ, EuclideanSpace ℝ (Fin (d - k))).prod IS) IN n
+      fun q : I.depthStratum M k × S ↦ F (q.1, q.2) :=
+    hF.comp ((isSmoothEmbedding_subtypeVal_depthStratum_of_range_eq (k := k) (M := M) hI
+      (r := n)).contMDiff.prodMap contMDiff_id)
+  refine hFk.isNullSet_setOf_exists_not_transverse hg hgi (le_trans ?_ hk) (htrans k)
+  rw [finrank_euclideanSpace_fin]
+  gcongr
+  omega
+
+/-- **Generic slices of a family on a manifold over a region model are transverse.** Under the
+hypotheses of `ContMDiff.isNullSet_setOf_exists_not_transverse_of_range_eq`, without a measurable
+structure on `ES`, the parameters `s` for which the restriction of the slice `F (·, s)` to every
+depth stratum of `M` is transverse to `g` are dense in `S`. -/
+theorem _root_.ContMDiff.dense_setOf_forall_transverse_of_range_eq [LindelofSpace M]
+    (hF : ContMDiff (I.prod IS) IN n F)
+    (hI : range I = {z | ∀ i ∈ T, 0 ≤ z i}) (hg : ContMDiff IZ IN n g)
+    (hgi : IsEmbedding g) (hk : ((d + finrank ℝ EZ - finrank ℝ EN + 1 : ℕ) : ℕ∞ω) ≤ n)
+    (htrans : ∀ k, letI := depthStratumChartedSpaceOfRangeEq k M hI
+      ∀ p : (I.depthStratum M k × S) × Z, F (p.1.1, p.1.2) = g p.2 →
+        (mfderiv (𝓘(ℝ, EuclideanSpace ℝ (Fin (d - k))).prod IS) IN
+            (fun q : I.depthStratum M k × S ↦ F (q.1, q.2)) p.1).range ⊔
+          (((tangentSpaceCast IN (g p.2) (F (p.1.1, p.1.2))).toContinuousLinearMap).comp
+            (mfderiv IZ IN g p.2)).range = ⊤) :
+    Dense {s | ∀ k, letI := depthStratumChartedSpaceOfRangeEq k M hI
+      ∀ p : I.depthStratum M k × Z, F (p.1, s) = g p.2 →
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (d - k))) IN
+            (fun x : I.depthStratum M k ↦ F (x, s)) p.1).range ⊔
+          (((tangentSpaceCast IN (g p.2) (F (p.1, s))).toContinuousLinearMap).comp
+            (mfderiv IZ IN g p.2)).range = ⊤} := by
+  borelize ES
+  convert (hF.isNullSet_setOf_exists_not_transverse_of_range_eq hI hg hgi hk htrans).dense_compl
+    using 1
+  ext s
+  simp only [mem_ofPred_eq, mem_compl_iff, not_exists, not_and, not_not]
+
+end Region
+
 section Quadrant
 
 variable [ChartedSpace (EuclideanQuadrant d) M] [IsManifold (𝓡c d) 1 M] [IsManifold (𝓡c d) n M]
@@ -197,17 +276,13 @@ theorem _root_.ContMDiff.isNullSet_setOf_exists_not_transverse_quadrant [Lindelo
           (fun x : (𝓡c d).depthStratum M k ↦ F (x, s)) p.1).range ⊔
         (((tangentSpaceCast IN (g p.2) (F (p.1, s))).toContinuousLinearMap).comp
           (mfderiv IZ IN g p.2)).range ≠ ⊤} := by
-  have := (𝓡c d).secondCountableTopology
-  have := ChartedSpace.secondCountable_of_lindelof (EuclideanQuadrant d) M
-  rw [ofPred_exists]
-  refine IsNullSet.iUnion fun k ↦ ?_
-  have hFk : ContMDiff (𝓘(ℝ, EuclideanSpace ℝ (Fin (d - k))).prod IS) IN n
-      fun q : (𝓡c d).depthStratum M k × S ↦ F (q.1, q.2) :=
-    hF.comp (isSmoothEmbedding_subtypeVal_depthStratum.contMDiff.prodMap contMDiff_id)
-  refine hFk.isNullSet_setOf_exists_not_transverse hg hgi (le_trans ?_ hk) (htrans k)
-  rw [finrank_euclideanSpace_fin]
-  gcongr
-  omega
+  -- The quadrant instance on each stratum is the region one, `TauCeti.depthStratumChartedSpace_eq`.
+  have h := hF.isNullSet_setOf_exists_not_transverse_of_range_eq
+    (ModelWithCorners.range_modelWithCornersEuclideanQuadrant_eq d) hg hgi hk
+    (fun k ↦ by rw [← depthStratumChartedSpace_eq k M]; exact htrans k)
+  refine h.mono fun s ⟨k, hk⟩ ↦ ⟨k, ?_⟩
+  rw [← depthStratumChartedSpace_eq k M]
+  exact hk
 
 /-- **Generic slices of a family on a manifold with corners are transverse.** Let `M` be a
 Lindelöf manifold modelled on the quadrant `𝓡c d`, let `S`, `N` and `Z` be manifolds without

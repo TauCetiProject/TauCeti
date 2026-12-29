@@ -74,8 +74,12 @@ variable {X Y Z : SSet.{u}}
 
 /-- A map of simplicial sets is a *categorical fibration* when it is an inner fibration along
 which equivalences lift with prescribed source: every equivalence of `Y` out of the image of a
-vertex `x₀` of `X` is the image of an equivalence of `X` out of `x₀`. For a quasicategory `Y`
-these are the fibrations of the Joyal model structure (HTT Corollary 2.4.6.5). -/
+vertex `x₀` of `X` is the image of an equivalence of `X` out of `x₀`.
+
+This is a characterization used as the definition. Lurie defines categorical fibrations by the right
+lifting property against the monomorphisms that are categorical equivalences, that is, as the
+fibrations of the Joyal model structure. For a quasicategory `Y` the two notions agree (HTT
+Corollary 2.4.6.5), which is not proved here; for other targets they need not agree. -/
 @[mk_iff]
 class CategoricalFibration (p : X ⟶ Y) : Prop extends InnerFibration p where
   /-- Equivalences out of the image of a vertex lift to equivalences out of that vertex. -/

@@ -36,13 +36,12 @@ line `P ×_χ ℂ`: for every class `z ∈ H₂(M; ℤ)`,
 (`TauCeti.PrincipalBundle.IsConnectionForm.areaHom_curvaturePairing_groupLieAlgebraWeight`). The
 integral `∫_z` is `TauCeti.areaHom`. A closed two-form is determined up to exact forms by these
 integrals (`TauCeti.mem_exactForms_iff_areaHom_eq_zero`), so this determines the de Rham class of
-`c_χ(A)`: the periods of `c_χ(A) / 2π` are those of `c₁(P ×_χ ℂ)`.
+`c_χ(A)`: the periods of `-c_χ(A) / 2π` are those of `c₁(P ×_χ ℂ)`.
 
 **Signs.** The group acts on the fibres of `P` on the right, and `P ×_χ ℂ` is the quotient of
 `P × ℂ` by `(p · g, w) ∼ (p, χ(g) w)`. On it `A` induces the covariant derivative with curvature
-`i c_χ(A)`, whose first Chern form is `(i / 2π) (i c_χ(A)) = -c_χ(A) / 2π`. The period
-`TauCeti.closedFormHomologyPeriod` is minus the integral, so in terms of periods the class of
-`c_χ(A) / 2π` is `c₁(P ×_χ ℂ)`.
+`i c_χ(A)`, whose first Chern form is `(i / 2π) (i c_χ(A)) = -c_χ(A) / 2π`. It represents
+`c₁(P ×_χ ℂ)`.
 
 **The proof.** On a class carried by a closed oriented surface the formula is
 `TauCeti.AssociatedBundle.`
@@ -71,8 +70,8 @@ All in the namespace `TauCeti.PrincipalBundle.IsConnectionForm`.
 * `areaHom_curvaturePairing_groupLieAlgebraWeight`: rank-one Chern–Weil.
 * `closedFormHomologyPeriod_curvaturePairing_groupLieAlgebraWeight`: rank-one Chern–Weil for the
   periods, with the first Chern class read in unit coefficients.
-* `closedFormHomologyPeriod_inv_two_pi_smul_curvaturePairing_groupLieAlgebraWeight`: the form
-  `c_χ(A) / 2π` represents the first Chern class.
+* `closedFormHomologyPeriod_neg_inv_two_pi_smul_curvaturePairing_groupLieAlgebraWeight`: the form
+  `-c_χ(A) / 2π` represents the first Chern class.
 * `singularKronecker_characterFirstChernClass_eq_zero_of_gaugeCurvature_eq_zero`: on a flat bundle
   the first Chern classes of the lines of characters vanish on `H₂(M; ℤ)`.
 * `exists_curvaturePairing_eq_iff_areaHom_eq`: the closed two-forms that are curvature forms of
@@ -161,9 +160,9 @@ theorem areaHom_curvaturePairing_eq [SigmaCompactSpace M]
       areaHom ⟨hA'.curvaturePairing hβ hL, hA'.isClosed_curvaturePairing.mem_closedForms⟩ := by
   rw [← sub_eq_zero, ← areaHom_sub]
   ext z
-  rw [areaHom_apply, closedFormHomologyPeriod_eq_zero_of_mem_exactForms _
-    (curvaturePairing_sub_mem_exactForms hA hA')]
-  exact neg_zero
+  exact (areaHom_apply _ z).trans (DFunLike.congr_fun
+    (closedFormHomologyPeriod_eq_zero_of_mem_exactForms _
+      (curvaturePairing_sub_mem_exactForms hA hA')) _)
 
 variable [CompactSpace M]
 
@@ -271,8 +270,7 @@ attribute [local instance 1100] ModuleCat.instLinear
 
 /-- **Rank-one Chern–Weil, for periods.** For a connection form `A` on `P` and a continuous
 character `χ : G → U(1)`, the period of the central curvature form `c_χ(A)` on `z ∈ H₂(M; ℤ)` is
-`2π ⟨c₁(P ×_χ ℂ), z⟩`. There is no sign, because the period of a two-form is minus its integral
-(`TauCeti.areaHom_apply`). -/
+`-2π ⟨c₁(P ×_χ ℂ), z⟩`. -/
 theorem closedFormHomologyPeriod_curvaturePairing_groupLieAlgebraWeight
     {P : M → Type} [TopologicalSpace (TotalSpace G P)] [∀ x, TopologicalSpace (P x)]
     [FiberBundle G P] [∀ x, MulAction Gᵐᵒᵖ (P x)] [PrincipalBundle G P]
@@ -283,32 +281,32 @@ theorem closedFormHomologyPeriod_curvaturePairing_groupLieAlgebraWeight
     closedFormHomologyPeriod ⟨hA.curvaturePairing hβ
         (χ.groupLieAlgebraWeight_adjointContinuousLinearMap (IG := IG)),
         hA.isClosed_curvaturePairing.mem_closedForms⟩ z =
-      2 * π * (((TopCat.of M).singularKronecker ℤ 2 ((TopCat.of M).uliftIntegralCohomologyEquiv 2
-        (characterFirstChernClass P χ))).hom z : ℤ) := by
+      -(2 * π * (((TopCat.of M).singularKronecker ℤ 2 ((TopCat.of M).uliftIntegralCohomologyEquiv 2
+        (characterFirstChernClass P χ))).hom z : ℤ)) := by
   obtain ⟨z, rfl⟩ := (uliftIntHomologyIso (TopCat.of M) 2).toLinearEquiv.surjective z
   have h := areaHom_curvaturePairing_groupLieAlgebraWeight hβ hA χ z
-  refine (neg_injective ((areaHom_apply _ _).symm.trans h)).trans ?_
-  exact congrArg (fun k : ℤ ↦ 2 * π * (k : ℝ))
+  refine ((areaHom_apply _ _).symm.trans h).trans ?_
+  exact congrArg (fun k : ℤ ↦ -(2 * π * (k : ℝ)))
     (TopCat.singularKronecker_uliftIntegralCohomologyEquiv (TopCat.of M) 2
       (characterFirstChernClass P χ) z).symm
 
-/-- **The form `c_χ(A) / 2π` represents the first Chern class.** For a connection form `A` on `P`
-and a continuous character `χ : G → U(1)`, the period of the closed form `(2π)⁻¹ c_χ(A)` on
+/-- **The form `-c_χ(A) / 2π` represents the first Chern class.** For a connection form `A` on `P`
+and a continuous character `χ : G → U(1)`, the period of the closed form `-(2π)⁻¹ c_χ(A)` on
 `z ∈ H₂(M; ℤ)` is the integer `⟨c₁(P ×_χ ℂ), z⟩`. -/
-theorem closedFormHomologyPeriod_inv_two_pi_smul_curvaturePairing_groupLieAlgebraWeight
+theorem closedFormHomologyPeriod_neg_inv_two_pi_smul_curvaturePairing_groupLieAlgebraWeight
     {P : M → Type} [TopologicalSpace (TotalSpace G P)] [∀ x, TopologicalSpace (P x)]
     [FiberBundle G P] [∀ x, MulAction Gᵐᵒᵖ (P x)] [PrincipalBundle G P]
     [ContMDiffFiberBundle ∞ G P I IG]
     {A : SmoothForm (I.prod IG) (ManifoldTotalSpace G P) EG 1}
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
     (χ : G →ₜ* Circle) (z : ((singularChains ℤ).obj (TopCat.of M)).homology 2) :
-    closedFormHomologyPeriod ((2 * π)⁻¹ • (⟨hA.curvaturePairing hβ
+    closedFormHomologyPeriod (-(2 * π)⁻¹ • (⟨hA.curvaturePairing hβ
         (χ.groupLieAlgebraWeight_adjointContinuousLinearMap (IG := IG)),
         hA.isClosed_curvaturePairing.mem_closedForms⟩ : closedForms I M 2)) z =
       (((TopCat.of M).singularKronecker ℤ 2 ((TopCat.of M).uliftIntegralCohomologyEquiv 2
         (characterFirstChernClass P χ))).hom z : ℤ) := by
   rw [closedFormHomologyPeriod_smul, AddMonoidHom.smul_apply, smul_eq_mul,
-    closedFormHomologyPeriod_curvaturePairing_groupLieAlgebraWeight hβ hA χ z,
+    closedFormHomologyPeriod_curvaturePairing_groupLieAlgebraWeight hβ hA χ z, neg_mul_neg,
     inv_mul_cancel_left₀ (by positivity)]
 
 end UnitCoefficients

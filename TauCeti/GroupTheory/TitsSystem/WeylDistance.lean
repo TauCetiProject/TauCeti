@@ -225,7 +225,7 @@ theorem existsUnique_weylDist_eq {s : T.WeylGroup} (hs : s ∈ T.simple) {p r : 
     induction r using QuotientGroup.induction_on with | _ z
     have hmem := T.inv_mul_mem_bruhatCell_weylDist x z
     rw [← T.simple_mul_simple_cancel_left hs (T.weylDist x z)] at hmem
-    obtain ⟨a, ha, b, hb, hab⟩ := T.subset_bruhatCell_mul_of_mem_simple hs _ hmem
+    obtain ⟨a, ha, b, hb, hab⟩ := T.subset_bruhatCell_mul _ _ hmem
     refine ⟨(x * a : G), T.weylDist_mk_eq_iff.mpr (by simpa using ha),
       T.weylDist_mk_eq_iff.mpr ?_⟩
     rwa [mul_inv_rev, mul_assoc, ← hab, inv_mul_cancel_left]
