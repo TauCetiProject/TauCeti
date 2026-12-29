@@ -153,19 +153,20 @@ theorem gasMeasure_def (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ) :
     gasMeasure s V β N =
       (gasPartitionFunction s V β N)⁻¹ • volume.withDensity (gasWeight s V β N) := (rfl)
 
-/-- On a measurable set, the Gibbs measure is the integral of the weight over the set,
+/-- On a volume-null-measurable set, the Gibbs measure is the integral of the weight over the set,
 scaled by the inverse partition function. -/
 theorem gasMeasure_apply (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ)
-    {A : Set (Fin (N + 1) → E)} (hA : MeasurableSet A) :
+    {A : Set (Fin (N + 1) → E)} (hA : NullMeasurableSet A volume) :
     gasMeasure s V β N A =
       (gasPartitionFunction s V β N)⁻¹ * ∫⁻ x in A, gasWeight s V β N x := by
-  rw [gasMeasure_def, smul_apply, smul_eq_mul, withDensity_apply _ hA]
+  rw [gasMeasure_def, smul_apply, smul_eq_mul, withDensity_apply₀ _ hA]
 
 /-- The total mass of the Gibbs measure is the partition function times its inverse. -/
 theorem gasMeasure_univ (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ) :
     gasMeasure s V β N Set.univ =
       (gasPartitionFunction s V β N)⁻¹ * gasPartitionFunction s V β N := by
-  rw [gasMeasure_apply s V β N .univ, Measure.restrict_univ, gasPartitionFunction_def]
+  rw [gasMeasure_apply s V β N MeasurableSet.univ.nullMeasurableSet,
+    Measure.restrict_univ, gasPartitionFunction_def]
 
 /-- The Gibbs measure vanishes when the partition function is zero. -/
 @[simp] theorem gasMeasure_eq_zero_of_partitionFunction_eq_zero (s : ℝ) (V : E → ℝ)
