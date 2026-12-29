@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Asymptotics.Defs
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.Exp
@@ -55,6 +56,8 @@ derivatives of `w ↦ exp (a (w - b)²)` and `w ↦ exp (z w - w²/2)`.
   `TauCeti.tendstoUniformly_exp_ofReal_mul_add_mul_I_sq_smul`: cocompact decay and uniform damping.
 * `TauCeti.hasDerivAt_exp_neg_sq_div_two`, `TauCeti.hasDerivAt_exp_sq_div_two`: the derivatives
   of the standard Gaussian weight `e^{-x²/2}` and of its reciprocal `e^{x²/2}`.
+* `TauCeti.hasDerivAt_exp_neg_mul_sq`, `TauCeti.iteratedDeriv_two_exp_neg_mul_sq`: the first two
+  derivatives of `e^{-bx²}`.
 * `TauCeti.hasDerivAt_mul_pow_mul_exp`: the derivative of the monomial-weighted Gaussian
   `c τ^d exp (-τ² r / 2)` at `τ ≠ 0`.
 * `Complex.hasDerivAt_cexp_mul_sub_sq`: the complex derivative of `w ↦ exp (a (w - b)²)`, for
@@ -324,6 +327,20 @@ theorem hasDerivAt_exp_neg_sq_div_two (x : ℝ) :
 theorem hasDerivAt_exp_sq_div_two (x : ℝ) :
     HasDerivAt (fun u : ℝ => Real.exp (u ^ 2 / 2)) (Real.exp (x ^ 2 / 2) * x) x := by
   convert ((hasDerivAt_pow 2 x).div_const 2).exp using 1
+  ring
+
+/-- The derivative of the Gaussian weight `e^{-bx²}` is `-2bx e^{-bx²}`. -/
+theorem hasDerivAt_exp_neg_mul_sq (b x : ℝ) :
+    HasDerivAt (fun u : ℝ => Real.exp (-b * u ^ 2)) (-2 * b * x * Real.exp (-b * x ^ 2)) x :=
+  ((hasDerivAt_pow 2 x).const_mul (-b)).exp.congr_deriv (by ring)
+
+/-- The second derivative of the Gaussian weight `e^{-bx²}` is `(4b²x² - 2b) e^{-bx²}`. -/
+theorem iteratedDeriv_two_exp_neg_mul_sq (b x : ℝ) :
+    iteratedDeriv 2 (fun u : ℝ => Real.exp (-b * u ^ 2)) x =
+      (4 * b ^ 2 * x ^ 2 - 2 * b) * Real.exp (-b * x ^ 2) := by
+  rw [iteratedDeriv_succ, iteratedDeriv_one, funext fun u => (hasDerivAt_exp_neg_mul_sq b u).deriv]
+  refine (((hasDerivAt_const_mul (-2 * b)).fun_mul (hasDerivAt_exp_neg_mul_sq b x)).congr_deriv
+    ?_).deriv
   ring
 
 /-- The derivative at `τ ≠ 0` of the dilated Gaussian density `c τ^d exp (-τ² r / 2)`. -/

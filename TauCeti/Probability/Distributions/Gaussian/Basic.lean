@@ -33,6 +33,8 @@ needs nothing beyond the definition of `gaussianReal`.
 * `TauCeti.Probability.gaussianPDFReal_zero_one` — `gaussianPDFReal 0 1 x = (√(2π))⁻¹ · e^{-x²/2}`.
 * `TauCeti.Probability.gaussianPDFReal_toNNReal_inv` — the density in terms of the precision `t`:
   `gaussianPDFReal m (t⁻¹).toNNReal y = (√(2π))⁻¹ · √t · e^{-t (y - m)² / 2}`, for every real `t`.
+* `TauCeti.Probability.gaussianReal_zero_inv_two_pi_eq_withDensity` — the centred law of variance
+  `1 / (2π)` has the density `e^{-πx²}`.
 * `TauCeti.Probability.exp_neg_sq_div_two_eq_mul_gaussianPDFReal` — the same closed form solved
   for the weight: `e^{-x²/2} = √(2π) · gaussianPDFReal 0 1 x`.
 * `TauCeti.Probability.exp_neg_sq_mul_one_add_sq_div_two_eq_mul_gaussianPDFReal` — the
@@ -114,6 +116,18 @@ theorem gaussianPDFReal_toNNReal_inv (m t y : ℝ) :
   · simp [Real.toNNReal_of_nonpos (inv_nonpos.2 ht), Real.sqrt_eq_zero_of_nonpos ht]
   rw [gaussianPDFReal_def, Real.coe_toNNReal _ (inv_nonneg.2 ht.le),
     Real.sqrt_mul (by positivity) t⁻¹, Real.sqrt_inv, mul_inv, inv_inv]
+  field_simp
+
+/-- The centred Gaussian law of variance `1 / (2π)` has the density `exp (-πξ²)`. -/
+theorem gaussianReal_zero_inv_two_pi_eq_withDensity :
+    gaussianReal 0 (2 * NNReal.pi)⁻¹ =
+      volume.withDensity fun ξ ↦ ENNReal.ofReal (Real.exp (-(π * ξ ^ 2))) := by
+  rw [gaussianReal_of_var_ne_zero 0 (inv_ne_zero (mul_ne_zero two_ne_zero NNReal.pi_ne_zero))]
+  congr 1 with ξ
+  rw [gaussianPDF, gaussianPDFReal]
+  push_cast [NNReal.coe_real_pi]
+  rw [mul_inv_cancel₀ Real.two_pi_pos.ne', Real.sqrt_one, inv_one, one_mul, sub_zero]
+  congr 2
   field_simp
 
 /-- The standard Gaussian weight `e^{-x²/2}` is `√(2π)` times the standard normal density. -/

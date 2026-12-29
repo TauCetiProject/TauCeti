@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
-public import TauCeti.Probability.StationaryProcess.SpectralMeasure
+public import TauCeti.Probability.StationaryProcess.Spectral.Measure
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Moments
 
 /-!
@@ -53,23 +53,15 @@ namespace TauCeti.IsInnerStationary
 
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℂ E] {X : ℝ → E}
 
-/-- The squared increments of a stationary family are given by its autocovariance:
-`‖X t - X s‖² = 2 (‖X 0‖² - Re C(t - s))`. -/
-theorem norm_sub_sq_eq_autocov (hX : IsInnerStationary ℂ X) (s t : ℝ) :
-    ‖X t - X s‖ ^ 2 = 2 * (‖X 0‖ ^ 2 - (autocov X (t - s)).re) := by
-  rw [norm_sub_rev, @norm_sub_sq ℂ, hX.inner_eq_autocov, hX.norm_apply_eq s, hX.norm_apply_eq t,
-    RCLike.re_eq_complex_re]
-  ring
-
-/-- If the spectral measure of a stationary family has a moment of order `n`, then the
-autocovariance is of class `C^n`. -/
+/-- If the spectral measure of a stationary family continuous at `0` has a moment of order `n`, then
+the autocovariance is of class `C^n`. -/
 theorem contDiff_autocov (hX : IsInnerStationary ℂ X) (hc : ContinuousAt X 0) {n : ℕ}
     (h : MemLp id n (spectralMeasure X)) : ContDiff ℝ n (autocov X) := by
   rw [funext (hX.autocov_eq_charFun_spectralMeasure hc)]
   exact (contDiff_charFun h).comp (contDiff_const.mul contDiff_id)
 
-/-- If the spectral measure `μ` of a stationary family has a moment of order `n`, then the `n`-th
-derivative of the autocovariance at `τ` is `∫ (2πiξ)^n exp (2πiτξ) dμ(ξ)`. -/
+/-- If the spectral measure `μ` of a stationary family continuous at `0` has a moment of order `n`,
+then the `n`-th derivative of the autocovariance at `τ` is `∫ (2πiξ)^n exp (2πiτξ) dμ(ξ)`. -/
 theorem iteratedDeriv_autocov (hX : IsInnerStationary ℂ X) (hc : ContinuousAt X 0) {n : ℕ}
     (h : MemLp id n (spectralMeasure X)) (τ : ℝ) :
     iteratedDeriv n (autocov X) τ =
@@ -82,8 +74,8 @@ theorem iteratedDeriv_autocov (hX : IsInnerStationary ℂ X) (hc : ContinuousAt 
   push_cast
   ring_nf
 
-/-- The autocovariance of a stationary family is `C^(2k)` at `0` if and only if the spectral measure
-has a moment of order `2k`. -/
+/-- The autocovariance of a stationary family continuous at `0` is `C^(2k)` at `0` if and only if
+the spectral measure has a moment of order `2k`. -/
 theorem contDiffAt_autocov_zero_iff (hX : IsInnerStationary ℂ X) (hc : ContinuousAt X 0) (k : ℕ) :
     ContDiffAt ℝ (2 * k : ℕ) (autocov X) 0 ↔ MemLp id (2 * k : ℕ) (spectralMeasure X) := by
   refine ⟨fun h ↦ ContDiffAt.memLp_id_of_charFun ?_, fun h ↦ (hX.contDiff_autocov hc h).contDiffAt⟩
@@ -94,8 +86,8 @@ theorem contDiffAt_autocov_zero_iff (hX : IsInnerStationary ℂ X) (hc : Continu
   rw [hcomp]
   exact ContDiffAt.comp 0 (by simpa using h) (contDiff_const.mul contDiff_id).contDiffAt
 
-/-- The second spectral moment of a stationary family is finite if and only if the autocovariance
-is of class `C²`. -/
+/-- The second spectral moment of a stationary family continuous at `0` is finite if and only if the
+autocovariance is of class `C²`. -/
 theorem integrable_sq_spectralMeasure_iff_contDiff_autocov (hX : IsInnerStationary ℂ X)
     (hc : ContinuousAt X 0) :
     Integrable (fun ξ : ℝ ↦ ξ ^ 2) (spectralMeasure X) ↔ ContDiff ℝ 2 (autocov X) := by
@@ -103,8 +95,9 @@ theorem integrable_sq_spectralMeasure_iff_contDiff_autocov (hX : IsInnerStationa
   exact ⟨fun h ↦ hX.contDiff_autocov hc (n := 2) h,
     fun h ↦ (hX.contDiffAt_autocov_zero_iff hc 1).1 h.contDiffAt⟩
 
-/-- **The second spectral moment.** If the spectral measure `μ` of a stationary family has a finite
-second moment, then `4π² ∫ ξ² dμ = -C''(0)`, where `C` is the autocovariance. -/
+/-- **The second spectral moment.** If the spectral measure `μ` of a stationary family continuous
+at `0` has a finite second moment, then `4π² ∫ ξ² dμ = -C''(0)`, where `C` is the
+autocovariance. -/
 theorem integral_sq_spectralMeasure (hX : IsInnerStationary ℂ X) (hc : ContinuousAt X 0)
     (h : Integrable (fun ξ : ℝ ↦ ξ ^ 2) (spectralMeasure X)) :
     ((4 * π ^ 2 * ∫ ξ, ξ ^ 2 ∂(spectralMeasure X) : ℝ) : ℂ) = -iteratedDeriv 2 (autocov X) 0 := by
@@ -117,9 +110,9 @@ theorem integral_sq_spectralMeasure (hX : IsInnerStationary ℂ X) (hc : Continu
   push_cast
   ring
 
-/-- For any time `t`, the second spectral moment of a stationary family is finite if and only if
-`X s - X t = O(s - t)` as `s → t`. In particular it is finite if the family is differentiable
-at `t`. -/
+/-- For any time `t`, the second spectral moment of a stationary family continuous at `0` is finite
+if and only if `X s - X t = O(s - t)` as `s → t`. In particular it is finite if the family is
+differentiable at `t`. -/
 theorem integrable_sq_spectralMeasure_iff_isBigO_sub (hX : IsInnerStationary ℂ X)
     (hc : ContinuousAt X 0) (t : ℝ) :
     Integrable (fun ξ : ℝ ↦ ξ ^ 2) (spectralMeasure X) ↔

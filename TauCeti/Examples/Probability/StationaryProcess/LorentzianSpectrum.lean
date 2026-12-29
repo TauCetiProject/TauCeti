@@ -7,10 +7,9 @@ module
 
 public import Mathlib.Probability.Distributions.Cauchy
 public import TauCeti.Probability.StationaryProcess.WienerKhinchin
-import Mathlib.Analysis.Calculus.Deriv.Abs
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Probability.Distributions.Cauchy.Basic
-import TauCeti.Probability.StationaryProcess.SpectralMoment
+import TauCeti.Probability.StationaryProcess.Spectral.Moment
 
 /-!
 # The Lorentzian spectrum
@@ -34,6 +33,39 @@ open Complex Filter MeasureTheory ProbabilityTheory Real
 open scoped FourierTransform NNReal Topology
 
 namespace TauCeti.Examples
+
+/-- The exponentials `ξ ↦ exp (2πitξ)` in `L²` of the Cauchy law of scale `α / (2π)` have
+autocovariance `exp (-α|τ|)`. -/
+theorem autocov_expLp_cauchyMeasure (α : ℝ≥0) :
+    autocov (fun t : ℝ ↦ (cauchyMeasure 0 (α / (2 * NNReal.pi))).expLp (2 * π * t)) =
+      fun τ ↦ (Real.exp (-(α * |τ|)) : ℂ) := by
+  funext τ
+  rw [autocov_def, Measure.inner_expLp_expLp, Probability.charFun_cauchyMeasure]
+  simp only [mul_zero, zero_mul, sub_zero, zero_sub, ofReal_zero]
+  rw [abs_mul, abs_of_pos Real.two_pi_pos, ofReal_exp]
+  congr 1
+  push_cast [NNReal.coe_real_pi]
+  field_simp
+
+/-- For `α > 0`, the spectral measure of a family with autocovariance `σ² exp (-α|τ|)` has a finite
+second moment if and only if `σ = 0`: it is `σ²` times the Cauchy law of scale `α / (2π)`. -/
+theorem integrable_sq_spectralMeasure_iff_of_autocov_eq_exp {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℂ E] {X : ℝ → E} {α σ : ℝ} (hα : 0 < α)
+    (hX : autocov X = fun τ ↦ ((σ ^ 2 * Real.exp (-(α * |τ|)) : ℝ) : ℂ)) :
+    Integrable (fun ξ : ℝ ↦ ξ ^ 2) (spectralMeasure X) ↔ σ = 0 := by
+  lift α to ℝ≥0 using hα.le
+  have hμ : spectralMeasure X =
+      ENNReal.ofReal (σ ^ 2) • cauchyMeasure 0 (α / (2 * NNReal.pi)) := by
+    simp_rw [spectralMeasure_def, hX, ofReal_mul]
+    rw [bochnerMeasure_const_mul _ (sq_nonneg σ),
+      ← (cauchyMeasure 0 (α / (2 * NNReal.pi))).spectralMeasure_expLp, spectralMeasure_def,
+      autocov_expLp_cauchyMeasure]
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [hμ, h]⟩
+  by_contra hσ
+  rw [hμ, integrable_smul_measure (by simpa using hσ) ENNReal.ofReal_ne_top] at h
+  exact Probability.not_integrable_pow_cauchyMeasure 0
+    (div_ne_zero (NNReal.coe_pos.1 hα).ne' (mul_ne_zero two_ne_zero NNReal.pi_ne_zero))
+    two_pos h
 
 section
 
@@ -82,51 +114,19 @@ theorem tendsto_periodogram_of_autocov_eq_exp [CompleteSpace E] (hα : 0 < α)
     hs.tendsto_periodogram (continuousAt_of_autocov_eq_exp hs hX)
       (integrable_autocov_of_exp hα hX) ξ
 
-/-- The spectral measure of a family with autocovariance `σ² exp (-α|τ|)` has a finite second moment
-if and only if `σ = 0`. -/
-theorem integrable_sq_spectralMeasure_iff_of_autocov_eq_exp (hα : 0 < α)
-    (hs : IsInnerStationary ℂ X)
-    (hX : autocov X = fun τ ↦ ((σ ^ 2 * Real.exp (-(α * |τ|)) : ℝ) : ℂ)) :
-    Integrable (fun ξ : ℝ ↦ ξ ^ 2) (spectralMeasure X) ↔ σ = 0 := by
-  rw [hs.integrable_sq_spectralMeasure_iff_contDiff_autocov (continuousAt_of_autocov_eq_exp hs hX),
-    hX]
-  refine ⟨fun h ↦ ?_, fun h ↦ by simpa [h] using contDiff_const⟩
-  by_contra hσ
-  -- Otherwise `|τ| = -log (exp (-α|τ|)) / α` would be differentiable at `0`.
-  have hre : DifferentiableAt ℝ (fun τ : ℝ ↦ σ ^ 2 * Real.exp (-(α * |τ|))) 0 := by
-    simpa only [Function.comp_def, reCLM_apply, ofReal_re] using
-      reCLM.differentiableAt.comp (0 : ℝ) (h.differentiable two_ne_zero 0)
-  have hlog := ((hre.const_mul (σ ^ 2)⁻¹).log (by positivity)).const_mul (-α⁻¹)
-  refine not_differentiableAt_abs_zero (hlog.congr_of_eventuallyEq (.of_forall fun τ ↦ ?_))
-  simp only [inv_mul_cancel_left₀ (pow_ne_zero 2 hσ), Real.log_exp]
-  field_simp
-
-/-- A family with autocovariance `σ² exp (-α|τ|)` is differentiable at a time `t` if and only if
-`σ = 0`, in which case it is the zero family. -/
+/-- For `α > 0`, a stationary family with autocovariance `σ² exp (-α|τ|)` is differentiable at a
+time `t` if and only if `σ = 0`, in which case it is the zero family
+(`TauCeti.IsInnerStationary.autocov_zero_eq_zero_iff`). -/
 theorem differentiableAt_iff_of_autocov_eq_exp (hα : 0 < α) (hs : IsInnerStationary ℂ X)
     (hX : autocov X = fun τ ↦ ((σ ^ 2 * Real.exp (-(α * |τ|)) : ℝ) : ℂ)) (t : ℝ) :
     DifferentiableAt ℝ X t ↔ σ = 0 := by
   have hc := continuousAt_of_autocov_eq_exp hs hX
-  refine ⟨fun h ↦ (integrable_sq_spectralMeasure_iff_of_autocov_eq_exp hα hs hX).1
+  refine ⟨fun h ↦ (integrable_sq_spectralMeasure_iff_of_autocov_eq_exp hα hX).1
     ((hs.integrable_sq_spectralMeasure_iff_isBigO_sub hc t).2 h.isBigO_sub), fun hσ ↦ ?_⟩
-  have h0 : ‖X 0‖ = 0 := by simpa [hσ, autocov_zero] using congrFun hX 0
-  have hzero : X = 0 := funext fun s ↦ norm_eq_zero.1 ((hs.norm_apply_eq s).trans h0)
+  have hzero : X = 0 := hs.autocov_zero_eq_zero_iff.1 (by rw [hX]; simp [hσ])
   simp [hzero]
 
 end
-
-/-- The exponentials `ξ ↦ exp (2πitξ)` in `L²` of the Cauchy law of scale `α / (2π)` have
-autocovariance `exp (-α|τ|)`. -/
-theorem autocov_expLp_cauchyMeasure (α : ℝ≥0) :
-    autocov (fun t : ℝ ↦ (cauchyMeasure 0 (α / (2 * NNReal.pi))).expLp (2 * π * t)) =
-      fun τ ↦ (Real.exp (-(α * |τ|)) : ℂ) := by
-  funext τ
-  rw [autocov_def, Measure.inner_expLp_expLp, Probability.charFun_cauchyMeasure]
-  simp only [mul_zero, zero_mul, sub_zero, zero_sub, ofReal_zero]
-  rw [abs_mul, abs_of_pos Real.two_pi_pos, ofReal_exp]
-  congr 1
-  push_cast [NNReal.coe_real_pi]
-  field_simp
 
 -- The hypotheses of the two theorems above are satisfied by this family, with `σ = 1`.
 example {α : ℝ≥0} (hα : 0 < α) (ξ : ℝ) :

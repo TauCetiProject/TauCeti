@@ -6,17 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
-public import TauCeti.Probability.StationaryProcess.SpectralMeasure
-import TauCeti.Probability.StationaryProcess.SpectralMoment
+public import TauCeti.Probability.StationaryProcess.Spectral.Measure
+import TauCeti.Analysis.Complex.IteratedDeriv
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
+import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.Probability.StationaryProcess.Spectral.Moment
 
 /-!
 # The Gaussian spectrum
 
 A stationary family with the autocovariance `C(τ) = exp (-πτ²)` has the spectral density
 `ξ ↦ exp (-πξ²)`, the density of the centred Gaussian law of variance `1 / (2π)`. Its second
-spectral moment is finite, and `4π² ∫ ξ² exp (-πξ²) dξ = 2π = -C''(0)`: the left side is computed
-from the variance of the Gaussian law and the right side by differentiating `C`. Such families
-exist: the exponentials in `L²` of this Gaussian law form one.
+spectral moment is finite, and `4π² ∫ ξ² exp (-πξ²) dξ = 2π = -C''(0)`: the left side is the
+second moment of the Gaussian law (`TauCeti.integral_sq_mul_exp_neg_pi_mul_sq` is the integral
+against the density) and the right side is obtained by differentiating `C`. Such families exist: the
+exponentials in `L²` of this Gaussian law form one.
 -/
 
 public section
@@ -27,18 +32,6 @@ open Complex MeasureTheory ProbabilityTheory Real
 open scoped NNReal
 
 namespace TauCeti.Examples
-
-/-- The centred Gaussian law of variance `1 / (2π)` has the density `exp (-πξ²)`. -/
-theorem gaussianReal_zero_inv_two_pi_eq_withDensity :
-    gaussianReal 0 (2 * NNReal.pi)⁻¹ =
-      volume.withDensity fun ξ ↦ ENNReal.ofReal (Real.exp (-(π * ξ ^ 2))) := by
-  rw [gaussianReal_of_var_ne_zero 0 (inv_ne_zero (mul_ne_zero two_ne_zero NNReal.pi_ne_zero))]
-  congr 1 with ξ
-  rw [gaussianPDF, gaussianPDFReal]
-  push_cast [NNReal.coe_real_pi]
-  rw [mul_inv_cancel₀ Real.two_pi_pos.ne', Real.sqrt_one, inv_one, one_mul, sub_zero]
-  congr 2
-  field_simp
 
 /-- The exponentials `ξ ↦ exp (2πitξ)` in `L²` of the centred Gaussian law of variance `1 / (2π)`
 have autocovariance `exp (-πτ²)`. -/
@@ -51,18 +44,6 @@ theorem autocov_expLp_gaussianReal :
   push_cast [NNReal.coe_real_pi]
   field_simp
   ring
-
-/-- The second derivative at `0` of the autocovariance `exp (-πτ²)` is `-2π`. -/
-theorem iteratedDeriv_two_exp_neg_pi_mul_sq_zero :
-    iteratedDeriv 2 (fun τ : ℝ ↦ (Real.exp (-(π * τ ^ 2)) : ℂ)) 0 = -(2 * π) := by
-  have h1 (τ : ℝ) : HasDerivAt (fun τ : ℝ ↦ Real.exp (-(π * τ ^ 2)))
-      (Real.exp (-(π * τ ^ 2)) * -(2 * π * τ)) τ :=
-    ((hasDerivAt_pow 2 τ).const_mul π).fun_neg.exp.congr_deriv (by ring)
-  have h2 : HasDerivAt (fun τ : ℝ ↦ Real.exp (-(π * τ ^ 2)) * -(2 * π * τ)) (-(2 * π)) 0 :=
-    ((h1 0).fun_mul (hasDerivAt_const_mul (2 * π)).fun_neg).congr_deriv (by simp)
-  rw [iteratedDeriv_succ, iteratedDeriv_one, funext fun τ ↦ (h1 τ).ofReal_comp.deriv,
-    h2.ofReal_comp.deriv]
-  simp
 
 section
 
@@ -80,7 +61,8 @@ theorem spectralMeasure_of_autocov_eq_exp_sq
 theorem spectralMeasure_eq_withDensity_of_autocov_eq_exp_sq
     (hX : autocov X = fun τ ↦ (Real.exp (-(π * τ ^ 2)) : ℂ)) :
     spectralMeasure X = volume.withDensity fun ξ ↦ ENNReal.ofReal (Real.exp (-(π * ξ ^ 2))) :=
-  (spectralMeasure_of_autocov_eq_exp_sq hX).trans gaussianReal_zero_inv_two_pi_eq_withDensity
+  (spectralMeasure_of_autocov_eq_exp_sq hX).trans
+    Probability.gaussianReal_zero_inv_two_pi_eq_withDensity
 
 /-- The second moment of the spectral measure of a family with autocovariance `exp (-πτ²)` is
 finite. -/
@@ -90,9 +72,26 @@ theorem integrable_sq_spectralMeasure_of_autocov_eq_exp_sq
   rw [spectralMeasure_of_autocov_eq_exp_sq hX]
   exact (memLp_id_gaussianReal 2).integrable_sq
 
-/-- For a stationary family with autocovariance `C(τ) = exp (-πτ²)`, the second derivative
-`-C''(0) = 2π` gives the second spectral moment: `4π² ∫ ξ² dμ = 2π`. -/
-theorem integral_sq_spectralMeasure_of_autocov_eq_exp_sq (hs : IsInnerStationary ℂ X)
+/-- A family with autocovariance `exp (-πτ²)` has the second spectral moment `4π² ∫ ξ² dμ = 2π`. -/
+theorem integral_sq_spectralMeasure_of_autocov_eq_exp_sq
+    (hX : autocov X = fun τ ↦ (Real.exp (-(π * τ ^ 2)) : ℂ)) :
+    4 * π ^ 2 * ∫ ξ, ξ ^ 2 ∂(spectralMeasure X) = 2 * π := by
+  rw [spectralMeasure_of_autocov_eq_exp_sq hX, Probability.integral_sq_gaussianReal]
+  push_cast [NNReal.coe_real_pi]
+  field_simp
+  norm_num
+
+/-- The autocovariance `C(τ) = exp (-πτ²)` has `C''(0) = -2π`. -/
+theorem iteratedDeriv_two_autocov_zero_of_autocov_eq_exp_sq
+    (hX : autocov X = fun τ ↦ (Real.exp (-(π * τ ^ 2)) : ℂ)) :
+    iteratedDeriv 2 (autocov X) 0 = -(2 * π) := by
+  simp_rw [hX, ← neg_mul]
+  rw [← iteratedDerivWithin_univ, iteratedDerivWithin_ofReal_comp, iteratedDerivWithin_univ,
+    iteratedDeriv_two_exp_neg_mul_sq]
+  simp
+
+-- For a stationary family, the value of `C''(0)` gives the second spectral moment again.
+example (hs : IsInnerStationary ℂ X)
     (hX : autocov X = fun τ ↦ (Real.exp (-(π * τ ^ 2)) : ℂ)) :
     4 * π ^ 2 * ∫ ξ, ξ ^ 2 ∂(spectralMeasure X) = 2 * π := by
   have hc : ContinuousAt X 0 := by
@@ -100,22 +99,9 @@ theorem integral_sq_spectralMeasure_of_autocov_eq_exp_sq (hs : IsInnerStationary
     fun_prop
   have h := hs.integral_sq_spectralMeasure hc
     (integrable_sq_spectralMeasure_of_autocov_eq_exp_sq hX)
-  rw [hX, iteratedDeriv_two_exp_neg_pi_mul_sq_zero, neg_neg] at h
+  rw [iteratedDeriv_two_autocov_zero_of_autocov_eq_exp_sq hX, neg_neg] at h
   exact_mod_cast h
 
 end
-
--- The same value, computed from the variance of the Gaussian law instead of from `C''(0)`.
-example : 4 * π ^ 2 * ∫ ξ : ℝ, ξ ^ 2 * Real.exp (-(π * ξ ^ 2)) = 2 * π := by
-  have hvar := variance_of_integral_eq_zero (X := id) (μ := gaussianReal 0 (2 * NNReal.pi)⁻¹)
-    aemeasurable_id (by simp)
-  rw [variance_id_gaussianReal, gaussianReal_zero_inv_two_pi_eq_withDensity,
-    integral_withDensity_eq_integral_toReal_smul (by fun_prop) (by simp)] at hvar
-  simp only [Real.exp_nonneg, ENNReal.toReal_ofReal, id_eq, smul_eq_mul, mul_comm (Real.exp _)]
-    at hvar
-  rw [← hvar]
-  push_cast [NNReal.coe_real_pi]
-  field_simp
-  norm_num
 
 end TauCeti.Examples

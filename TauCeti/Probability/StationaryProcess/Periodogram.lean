@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.StationaryProcess.SpectralMeasure
+public import TauCeti.Probability.StationaryProcess.Spectral.Measure
 public import TauCeti.NumberTheory.LSeries.HigherPole.SquaredSinc
 import TauCeti.Analysis.Fourier.Multiplier.Measure
 import TauCeti.Analysis.SpecialFunctions.Integrability.Hat
