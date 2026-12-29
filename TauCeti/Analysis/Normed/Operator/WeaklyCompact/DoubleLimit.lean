@@ -123,6 +123,7 @@ theorem isWeaklyCompact_iff_forall_apply_comp_eq {u : E →L[𝕜] StrongDual �
 
 /-- A bounded bilinear form defines a weakly compact operator in its first variable iff it does in
 its second variable. -/
+@[simp]
 theorem isWeaklyCompact_flip_iff {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     {u : E →L[𝕜] StrongDual 𝕜 F} :
     (u.flip : F →L[𝕜] StrongDual 𝕜 E).IsWeaklyCompact ↔ u.IsWeaklyCompact := by
