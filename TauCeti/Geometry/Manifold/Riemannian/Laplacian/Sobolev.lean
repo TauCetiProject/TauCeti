@@ -9,10 +9,16 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trivial
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.FormalAdjoint
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.RoughLaplacian
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic
+import Mathlib.Analysis.Normed.Module.Complemented
+import Mathlib.Topology.Algebra.Module.Equiv.Submodule
+import Mathlib.Topology.Maps.Strict.Module
+import TauCeti.Analysis.Normed.Operator.ClosedRange
 import TauCeti.Geometry.Manifold.Riemannian.Harmonic
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+import TauCeti.MeasureTheory.Integral.ConnectedComponent
 
 /-!
 # The Laplacian on Sobolev functions
@@ -21,7 +27,8 @@ Let `M` be a compact Riemannian manifold modelled on `ℝⁿ`, without boundary.
 Laplacian `Δ⁺ = -div grad` acts on the distributions on `M`, and maps `H^r` to `H^t` for all real
 orders with `t + 2 ≤ r` (`TauCeti.Manifold.sobolevLaplacian`). It is the case of the connection
 Laplacian `∇*∇` on Sobolev sections (`CovariantDerivative.sobolevRoughLaplacian`) for the flat
-connection on the trivial line bundle, whose sections are the functions.
+connection on the trivial line bundle, whose sections are the functions, so `Δ⁺ = d* d` for the
+differential `d` and its formal adjoint `d*` on Sobolev spaces.
 
 It is elliptic, so a function whose Laplacian is `H^t` is `H^(t + 2)`, and
 `Δ⁺ : H^(t + 2) → H^t` is Fredholm, of index zero since `Δ⁺` is formally self-adjoint. On a
@@ -31,14 +38,30 @@ as `∫ u Δ⁺u dV ≤ 0`. These are the cases, for the flat connection on the 
 energy of the rough Laplacian of a metric connection on Sobolev sections
 (`CovariantDerivative.IsMetricCompatible.sobolevRoughLaplacian_eq_zero_of_sobolevIntegralL_nonpos`).
 
+**Functions of mean zero.** The integral against the Riemannian volume is a continuous linear
+functional on every `H^t` (`TauCeti.SquareChartPartition.sobolevIntegralL`); its kernel `H^t_0` is
+the space of functions of mean zero, the `L²` complement of the constants. The Laplacian has mean
+zero, `∫ Δ⁺u dV = 0` for `u` of any real order, by the divergence theorem on smooth functions and
+their density. Since `Δ⁺` is formally self-adjoint, the Fredholm alternative splits
+`H^t = Δ⁺ H^(t + 2) ⊕ ker Δ⁺`. On a connected manifold `ker Δ⁺` consists of the constants, which
+meet `H^t_0` only in `0`, so the range of `Δ⁺ : H^(t + 2) → H^t` is exactly `H^t_0` and
+`H^t = ker Δ⁺ ⊕ H^t_0` topologically. Hence `Δ⁺` restricts to an isomorphism of Banach spaces
+`H^(t + 2)_0 ≃ H^t_0` for every real `t`, whose inverse is the bounded inverse of the Laplacian on
+functions of mean zero, and `‖u‖_{H^(t + 2)} ≤ C ‖Δ⁺u‖_{H^t}` on `H^(t + 2)_0`. Connectedness is
+needed: on a disjoint union of two spheres the kernel consists of the locally constant functions
+and is two-dimensional.
+
 ## Main definitions
 
 * `TauCeti.Manifold.sobolevLaplacian`: the Laplacian `Δ⁺ : H^r → H^t`, for `t + 2 ≤ r`.
+* `TauCeti.Manifold.sobolevLaplacianMeanZeroEquiv`: on a connected manifold, the Laplacian as an
+  isomorphism `H^(t + 2)_0 ≃ H^t_0` of the spaces of functions of mean zero.
 
 ## Main results
 
 * `TauCeti.Manifold.isFredholm_sobolevLaplacian`, `TauCeti.Manifold.index_sobolevLaplacian`:
   `Δ⁺ : H^(t + 2) → H^t` is Fredholm of index zero.
+* `TauCeti.Manifold.sobolevFormalAdjointCLM_sobolevCovariantDerivativeCLM`: `d* d f = Δ⁺f`.
 * `TauCeti.Manifold.exists_inclusion_eq_and_sobolevLaplacian_eq`: elliptic regularity.
 * `TauCeti.Manifold.exists_ofContMDiffSection_eq_and_forall_eq_of_sobolevLaplacian_eq_zero`: Sobolev
   solutions of `Δ⁺u = 0` on a connected manifold are constant.
@@ -47,6 +70,17 @@ energy of the rough Laplacian of a metric connection on Sobolev sections
   one-form `a` of class `H^(s + 1)`.
 * `TauCeti.Manifold.sobolevLaplacian_eq_zero_of_sobolevIntegralL_nonpos`: a function of nonpositive
   energy is harmonic.
+* `TauCeti.Manifold.sobolevIntegralL_sobolevLaplacian`: `∫ Δ⁺u dV = 0`.
+* `TauCeti.Manifold.isCompl_range_ker_sobolevLaplacian`: the Fredholm alternative
+  `H^t = Δ⁺ H^(t + 2) ⊕ ker Δ⁺`.
+* `TauCeti.Manifold.range_sobolevLaplacian`: on a connected manifold the range of
+  `Δ⁺ : H^(t + 2) → H^t` consists of the functions of mean zero.
+* `TauCeti.Manifold.isTopCompl_ker_sobolevLaplacian_ker_sobolevIntegralL`: on a connected
+  manifold, `H^t = ker Δ⁺ ⊕ H^t_0`.
+* `TauCeti.Manifold.exists_norm_le_mul_norm_sobolevLaplacian`: the elliptic estimate on functions
+  of mean zero, without lower-order term.
+* `TauCeti.Manifold.existsUnique_sobolevLaplacian_eq`: the Poisson equation `Δ⁺u = f` has exactly
+  one solution of mean zero for `f` of mean zero.
 
 ## References
 
@@ -179,6 +213,32 @@ theorem exists_ofContMDiffSection_eq_and_forall_eq_of_sobolevLaplacian_eq_zero [
     CovariantDerivative.roughLaplacian_trivial hv'] at hx
   simpa using hx
 
+/-! ### The Laplacian as `d* d` -/
+
+section FormalAdjoint
+
+variable {ν : Type*} [Fintype ν]
+  {B : SquareChartPartition ν 𝓘(ℝ, CoordinateSpace n) ((CoordinateSpace n →L[ℝ] ℝ) →L[ℝ] ℝ)
+    fun x : M ↦ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] Trivial M ℝ x) →L[ℝ]
+      DensityBundle 𝓘(ℝ, CoordinateSpace n) M x}
+
+/-- **The Laplacian is `d* d`**: `d* (d f) = Δ⁺f` for `f ∈ H^r`, where `d : H^r → H^s(T*M)` is the
+differential, `d* : H^s(T*M) → H^t` its formal adjoint for the Levi-Civita connection, and
+`t + 1 ≤ s`, `s + 1 ≤ r`. This is the case for the flat connection on the trivial line bundle of
+`sobolevFormalAdjointCLM_comp_sobolevCovariantDerivativeCLM_eq_sobolevRoughLaplacian` in the
+namespace `CovariantDerivative`. -/
+theorem sobolevFormalAdjointCLM_sobolevCovariantDerivativeCLM (h₁ : t + 1 ≤ s) (h₂ : s + 1 ≤ r)
+    (f : A.sobolevSpace r) :
+    (CovariantDerivative.trivial (I := I₀) (M := M) ℝ).sobolevFormalAdjointCLM A B
+        (leviCivitaConnection I₀ M) h₁ ((CovariantDerivative.trivial (I := I₀) (M := M)
+          ℝ).sobolevCovariantDerivativeCLM A B h₂ f) =
+      sobolevLaplacian A (by linarith) f := by
+  rw [sobolevLaplacian,
+    ← sobolevFormalAdjointCLM_comp_sobolevCovariantDerivativeCLM_eq_sobolevRoughLaplacian _ A B h₁
+      h₂, ContinuousLinearMap.comp_apply]
+
+end FormalAdjoint
+
 /-! ### Integration by parts for functions -/
 
 section IntegrationByParts
@@ -246,5 +306,134 @@ theorem sobolevLaplacian_eq_zero_of_sobolevIntegralL_nonpos
     (F := ℝ)).sobolevRoughLaplacian_eq_zero_of_sobolevIntegralL_nonpos hs hu
 
 end Energy
+
+/-! ### The Laplacian on functions of mean zero -/
+
+section MeanZero
+
+/-- **The Laplacian has mean zero**: `∫ Δ⁺u dV = 0` for every `u ∈ H^r`, of any real order. -/
+@[simp]
+theorem sobolevIntegralL_sobolevLaplacian (h : t + 2 ≤ r) (u : A.sobolevSpace r) :
+    A.sobolevIntegralL t (sobolevLaplacian A h u) = 0 := by
+  borelize M
+  refine (A.denseRange_ofContMDiffSection r).induction_on (p := fun u ↦
+      A.sobolevIntegralL t (sobolevLaplacian A h u) = 0) u
+    (isClosed_eq (by fun_prop) continuous_const) fun v ↦ ?_
+  have hv : ContMDiff I₀ 𝓘(ℝ) ∞ v := v.contMDiff_coe_trivial
+  rw [sobolevLaplacian_ofContMDiffSection, sobolevIntegralL_ofContMDiffSection]
+  simp_rw [CovariantDerivative.smoothRoughLaplacian_apply,
+    CovariantDerivative.roughLaplacian_trivial hv]
+  rw [integral_neg, integral_laplaceBeltrami_eq_zero (hv.of_le (by simp))
+    (.of_compactSpace _), neg_zero]
+
+/-- **The Fredholm alternative for the Laplacian**: `H^t = Δ⁺ H^(t + 2) ⊕ ker Δ⁺`, for every real
+order `t`, where the kernel is that of `Δ⁺ : H^t → H^q`, for any `q + 2 ≤ t`. -/
+theorem isCompl_range_ker_sobolevLaplacian {q : ℝ} (h : t + 2 = r) (hq : q + 2 ≤ t) :
+    IsCompl (sobolevLaplacian A h.le).range (sobolevLaplacian A hq).ker := by
+  borelize M
+  have hell := ((CovariantDerivative.trivial (I := I₀) (M := M)
+    ℝ).isSectionLaplaceType_smoothRoughLaplacian (leviCivitaConnection I₀ M)).isSectionElliptic
+  rw [sobolevLaplacian_def, sobolevLaplacian_def,
+    hell.ker_sobolevDifferentialOperatorCLM A A (by exact_mod_cast hq)]
+  exact hell.isCompl_range_sobolevDifferentialOperatorCLM A A
+    hasSmoothPositiveDensity_riemannianVolume (isMetricCompatible_trivial (I := I₀) (M := M)
+      (F := ℝ)).isFormalAdjoint_smoothRoughLaplacian (by exact_mod_cast h)
+
+/-- **A harmonic function of mean zero vanishes** on a connected manifold: the kernel of
+`Δ⁺ : H^r → H^t` meets the functions of mean zero in `H^r` only in `0`. -/
+theorem disjoint_ker_sobolevLaplacian_ker_sobolevIntegralL [PreconnectedSpace M] (h : t + 2 ≤ r) :
+    Disjoint (sobolevLaplacian A h).ker (A.sobolevIntegralL r).ker := by
+  borelize M
+  rw [Submodule.disjoint_def]
+  intro u hu hu₀
+  obtain ⟨v, rfl, hv⟩ := exists_ofContMDiffSection_eq_and_forall_eq_of_sobolevLaplacian_eq_zero h
+    (LinearMap.mem_ker.mp hu)
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, sobolevIntegralL_ofContMDiffSection] at hu₀
+  have hv₀ : (fun x ↦ (v x : ℝ)) = 0 :=
+    forall_isLocallyConstant_eq_zero_of_integral_eq_zero_iff_preconnectedSpace.mpr inferInstance
+      _ (IsLocallyConstant.of_constant _ hv) hu₀
+  rw [show v = 0 from ContMDiffSection.ext fun x ↦ congrFun hv₀ x, map_zero]
+
+/-- **The range of the Laplacian consists of the functions of mean zero** on a connected manifold:
+`f ∈ H^t` is `Δ⁺u` for some `u ∈ H^(t + 2)` exactly when `∫ f dV = 0`. -/
+theorem range_sobolevLaplacian [PreconnectedSpace M] (h : t + 2 = r) :
+    (sobolevLaplacian A h.le).range = (A.sobolevIntegralL t).ker := by
+  have hq : (t - 2) + 2 ≤ t := by linarith
+  have hc := isCompl_range_ker_sobolevLaplacian (A := A) h hq
+  refine eq_of_le_of_inf_le_of_le_sup ?_ ?_ (hc.sup_eq_top ▸ le_top)
+  · rintro _ ⟨u, rfl⟩
+    exact LinearMap.mem_ker.mpr (sobolevIntegralL_sobolevLaplacian h.le u)
+  · rw [inf_comm, (disjoint_ker_sobolevLaplacian_ker_sobolevIntegralL hq).eq_bot]
+    exact bot_le
+
+/-- **The constants and the functions of mean zero are complementary** on a connected manifold:
+`H^r = ker Δ⁺ ⊕ H^r_0`, where `ker Δ⁺` is the kernel of `Δ⁺ : H^r → H^t`, the constant functions,
+and `H^r_0` the functions of mean zero. The decomposition is topological. -/
+theorem isTopCompl_ker_sobolevLaplacian_ker_sobolevIntegralL [PreconnectedSpace M]
+    (h : t + 2 ≤ r) :
+    (sobolevLaplacian A h).ker.IsTopCompl (A.sobolevIntegralL r).ker := by
+  have hc := isCompl_range_ker_sobolevLaplacian (A := A) (t := r) (r := r + 2) rfl h
+  rw [range_sobolevLaplacian rfl] at hc
+  exact Submodule.isTopCompl_iff_isCompl_isClosed.2
+    ⟨hc.symm, (sobolevLaplacian A h).isClosed_ker, (A.sobolevIntegralL r).isClosed_ker⟩
+
+/-- **The elliptic estimate on functions of mean zero**: on a connected manifold there is `C > 0`
+with `‖u‖_{H^(t + 2)} ≤ C ‖Δ⁺u‖_{H^t}` for every `u ∈ H^(t + 2)` of mean zero. The lower-order term
+of the general elliptic estimate is not needed. -/
+theorem exists_norm_le_mul_norm_sobolevLaplacian [PreconnectedSpace M] (h : t + 2 = r) :
+    ∃ C > 0, ∀ u : A.sobolevSpace r, A.sobolevIntegralL r u = 0 →
+      ‖u‖ ≤ C * ‖sobolevLaplacian A h.le u‖ := by
+  simpa only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] using
+    (sobolevLaplacian A h.le).exists_norm_le_mul_norm_of_mem
+      (isFredholm_sobolevLaplacian h).isClosed_range
+      (isTopCompl_ker_sobolevLaplacian_ker_sobolevIntegralL h.le)
+
+variable (A) in
+/-- **The inverse of the Laplacian on functions of mean zero.** On a compact connected Riemannian
+manifold without boundary, the Laplacian `Δ⁺ : H^r → H^t`, `r = t + 2`, restricts to an isomorphism
+of Banach spaces from the functions of mean zero in `H^r` onto those in `H^t`, for every real
+order `t`. Its inverse is the bounded inverse `H^t_0 → H^(t + 2)_0` of the Laplacian. -/
+noncomputable def sobolevLaplacianMeanZeroEquiv [PreconnectedSpace M] (h : t + 2 = r) :
+    (A.sobolevIntegralL r).ker ≃L[ℝ] (A.sobolevIntegralL t).ker :=
+  (Submodule.quotientEquivOfIsTopCompl _ _
+      (isTopCompl_ker_sobolevLaplacian_ker_sobolevIntegralL (A := A) h.le)).symm.trans <|
+    (ContinuousLinearEquiv.quotKerEquivRange (isFredholm_sobolevLaplacian h).isStrictMap).trans
+      (ContinuousLinearEquiv.ofEq _ _ (range_sobolevLaplacian h))
+
+/-- `TauCeti.Manifold.sobolevLaplacianMeanZeroEquiv` is the Laplacian. -/
+@[simp]
+theorem coe_sobolevLaplacianMeanZeroEquiv_apply [PreconnectedSpace M] (h : t + 2 = r)
+    (u : (A.sobolevIntegralL r).ker) :
+    (sobolevLaplacianMeanZeroEquiv A h u : A.sobolevSpace t) = sobolevLaplacian A h.le u := by
+  rw [sobolevLaplacianMeanZeroEquiv, ContinuousLinearEquiv.trans_apply,
+    ContinuousLinearEquiv.trans_apply, Submodule.quotientEquivOfIsTopCompl_symm_apply]
+  -- `ContinuousLinearEquiv.ofEq` and `ContinuousLinearEquiv.quotKerEquivRange` apply as the linear
+  -- equivalences `LinearEquiv.ofEq` and `LinearMap.quotKerEquivRange` they are built from.
+  exact (LinearEquiv.coe_ofEq_apply (range_sobolevLaplacian h) _).trans
+    (LinearMap.quotKerEquivRange_apply_mk _ _)
+
+/-- The inverse of the Laplacian on functions of mean zero solves the Poisson equation: for
+`f ∈ H^t` of mean zero, `u = Δ⁺⁻¹ f` satisfies `Δ⁺u = f`. -/
+@[simp]
+theorem sobolevLaplacian_sobolevLaplacianMeanZeroEquiv_symm_apply [PreconnectedSpace M]
+    (h : t + 2 = r) (f : (A.sobolevIntegralL t).ker) :
+    sobolevLaplacian A h.le ((sobolevLaplacianMeanZeroEquiv A h).symm f) = f := by
+  rw [← coe_sobolevLaplacianMeanZeroEquiv_apply h, ContinuousLinearEquiv.apply_symm_apply]
+
+/-- **The Poisson equation on a closed connected manifold**: for `f ∈ H^t` of mean zero there is
+exactly one `u ∈ H^(t + 2)` of mean zero with `Δ⁺u = f`, for every real order `t`. -/
+theorem existsUnique_sobolevLaplacian_eq [PreconnectedSpace M] (h : t + 2 = r)
+    {f : A.sobolevSpace t} (hf : A.sobolevIntegralL t f = 0) :
+    ∃! u : A.sobolevSpace r, A.sobolevIntegralL r u = 0 ∧ sobolevLaplacian A h.le u = f := by
+  set u : A.sobolevSpace r :=
+    ((sobolevLaplacianMeanZeroEquiv A h).symm ⟨f, LinearMap.mem_ker.2 hf⟩).val
+  have hu : A.sobolevIntegralL r u = 0 ∧ sobolevLaplacian A h.le u = f :=
+    ⟨LinearMap.mem_ker.1 ((sobolevLaplacianMeanZeroEquiv A h).symm _).property,
+      sobolevLaplacian_sobolevLaplacianMeanZeroEquiv_symm_apply h _⟩
+  exact ⟨u, hu, fun v hv ↦ LinearMap.disjoint_ker_iff_injOn.mp
+    (disjoint_ker_sobolevLaplacian_ker_sobolevIntegralL h.le).symm (LinearMap.mem_ker.mpr hv.1)
+    (LinearMap.mem_ker.mpr hu.1) (hv.2.trans hu.2.symm)⟩
+
+end MeanZero
 
 end TauCeti.Manifold

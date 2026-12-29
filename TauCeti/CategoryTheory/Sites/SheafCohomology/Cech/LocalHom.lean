@@ -138,7 +138,7 @@ theorem column_ofHom (α : P ⟶ Q) (n : ℕ) :
   rw [← cancel_mono (cechXIso U Q n).hom]
   refine Pi.hom_ext _ _ fun a ↦ ?_
   simp only [Category.assoc, column_π, cechComplexFunctor_map_f_comp_cechXIso_hom_π]
-  rfl
+  rw [ofHom_app (U := U) α (a 0) (Pi.π (fun j ↦ U (a j)) 0)]
 
 end CechLocalHom
 
