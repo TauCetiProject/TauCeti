@@ -191,6 +191,48 @@ theorem measurableSet_setOf_renormEvent [LocallyConnectedSpace E] [SecondCountab
   rw [hevent]
   exact hm (measurableSet_setOf_exists_mem_connectedComponentIn_ballUnion {x} (ball x (8 * α))ᶜ)
 
+/-- **A witness for the renormalisation event.** If `μ.RenormEvent x α` holds, then some
+preconnected set covered by the balls centred in `ball x (10 * α)` meets the sphere of radius `α`
+around `x` and is not contained in `ball x (8 * α)`. Conversely such a set gives the event, by
+`MeasureTheory.Measure.renormEvent_of_isPreconnected`. -/
+theorem RenormEvent.exists_isPreconnected [LocallyConnectedSpace E] (h : μ.RenormEvent x α) :
+    ∃ P : Set E, IsPreconnected P ∧ (P ∩ sphere x α).Nonempty ∧ ¬ P ⊆ ball x (8 * α) ∧
+      P ⊆ (μ.restrict (ball x (10 * α) ×ˢ univ)).ballUnion := by
+  have hα := h.pos
+  rw [renormEvent_iff, not_subset] at h
+  obtain ⟨y, hyC, hy⟩ := h
+  set V := (μ.restrict (ball x (10 * α) ×ˢ univ)).ballUnion ∪ ball x α
+  have hVo : IsOpen V := (isOpen_ballUnion _).union isOpen_ball
+  set C := connectedComponentIn V x
+  rw [mem_ball, not_lt] at hy
+  have hxC : x ∈ C := mem_connectedComponentIn (.inr (mem_ball_self hα))
+  have hyS : y ∉ closedBall x α := fun h ↦ by rw [mem_closedBall] at h; linarith
+  -- Follow the component `U` of `y` in `C` outside the closed ball of radius `α`: it reaches the
+  -- sphere at a point `p`, and `insert p U` is the witness.
+  obtain ⟨p, ⟨hpx, hpC⟩, hp⟩ :=
+    (isPreconnected_connectedComponentIn : IsPreconnected C)
+      |>.exists_mem_inter_closure_connectedComponentIn_sdiff (S := closedBall x α)
+        (hVo.connectedComponentIn.sdiff isClosed_closedBall) (z := y) (u := x)
+        ⟨hyC, hyS⟩ hxC fun h ↦ (connectedComponentIn_subset _ _ h).2 (mem_closedBall_self hα.le)
+  set U := connectedComponentIn (C \ closedBall x α) y
+  have hUsub : U ⊆ C \ closedBall x α := connectedComponentIn_subset _ _
+  have hyU : y ∈ U := mem_connectedComponentIn ⟨hyC, hyS⟩
+  have hpge : α ≤ dist p x := by
+    refine closure_minimal (t := {q | α ≤ dist q x}) (fun q hq ↦ ?_)
+      (isClosed_le continuous_const (continuous_id.dist continuous_const)) hp
+    have := (hUsub hq).2
+    rw [mem_closedBall, not_le] at this
+    exact this.le
+  refine ⟨insert p U, isPreconnected_connectedComponentIn.subset_closure (subset_insert _ _)
+    (insert_subset hp subset_closure), ⟨p, mem_insert _ _, le_antisymm hpx hpge⟩,
+    fun hsub ↦ ?_, ?_⟩
+  · have := mem_ball.1 (hsub (mem_insert_of_mem _ hyU))
+    linarith
+  · rintro q (rfl | hq)
+    · exact (connectedComponentIn_subset _ _ hpC).resolve_right fun h ↦ hpge.not_gt h
+    · exact (connectedComponentIn_subset _ _ (hUsub hq).1).resolve_right fun h ↦
+        (hUsub hq).2 (ball_subset_closedBall h)
+
 end PseudoMetric
 
 section Normed
@@ -229,48 +271,6 @@ theorem renormEvent_of_isPreconnected {P : Set E} (hP : IsPreconnected P)
   refine hP.subset_connectedComponentIn_of_inter_closure_subset
     ((isOpen_ballUnion _).union isOpen_ball) hzP hzV fun p hp ↦ .inl (hcover ⟨hp.1, ?_⟩)
   exact closure_ball_subset_closedBall (closure_mono hC hp.2)
-
-/-- **A witness for the renormalisation event.** If `μ.RenormEvent x α` holds, then some
-preconnected set covered by the balls centred in `ball x (10 * α)` meets the sphere of radius `α`
-around `x` and is not contained in `ball x (8 * α)`. Conversely such a set gives the event, by
-`MeasureTheory.Measure.renormEvent_of_isPreconnected`. -/
-theorem RenormEvent.exists_isPreconnected (h : μ.RenormEvent x α) :
-    ∃ P : Set E, IsPreconnected P ∧ (P ∩ sphere x α).Nonempty ∧ ¬ P ⊆ ball x (8 * α) ∧
-      P ⊆ (μ.restrict (ball x (10 * α) ×ˢ univ)).ballUnion := by
-  have hα := h.pos
-  rw [renormEvent_iff, not_subset] at h
-  obtain ⟨y, hyC, hy⟩ := h
-  set V := (μ.restrict (ball x (10 * α) ×ˢ univ)).ballUnion ∪ ball x α
-  have hVo : IsOpen V := (isOpen_ballUnion _).union isOpen_ball
-  set C := connectedComponentIn V x
-  rw [mem_ball, not_lt] at hy
-  have hxC : x ∈ C := mem_connectedComponentIn (.inr (mem_ball_self hα))
-  have hyS : y ∉ closedBall x α := fun h ↦ by rw [mem_closedBall] at h; linarith
-  -- Follow the component `U` of `y` in `C` outside the closed ball of radius `α`: it reaches the
-  -- sphere at a point `p`, and `insert p U` is the witness.
-  obtain ⟨p, ⟨hpx, hpC⟩, hp⟩ :=
-    (isPreconnected_connectedComponentIn : IsPreconnected C)
-      |>.exists_mem_inter_closure_connectedComponentIn_sdiff (S := closedBall x α)
-        (hVo.connectedComponentIn.sdiff isClosed_closedBall) (z := y) (u := x)
-        ⟨hyC, hyS⟩ hxC fun h ↦ (connectedComponentIn_subset _ _ h).2 (mem_closedBall_self hα.le)
-  set U := connectedComponentIn (C \ closedBall x α) y
-  have hUsub : U ⊆ C \ closedBall x α := connectedComponentIn_subset _ _
-  have hyU : y ∈ U := mem_connectedComponentIn ⟨hyC, hyS⟩
-  have hpge : α ≤ dist p x := by
-    refine closure_minimal (t := {q | α ≤ dist q x}) (fun q hq ↦ ?_)
-      (isClosed_le continuous_const (continuous_id.dist continuous_const)) hp
-    have := (hUsub hq).2
-    rw [mem_closedBall, not_le] at this
-    exact this.le
-  refine ⟨insert p U, isPreconnected_connectedComponentIn.subset_closure (subset_insert _ _)
-    (insert_subset hp subset_closure), ⟨p, mem_insert _ _, le_antisymm hpx hpge⟩,
-    fun hsub ↦ ?_, ?_⟩
-  · have := mem_ball.1 (hsub (mem_insert_of_mem _ hyU))
-    linarith
-  · rintro q (rfl | hq)
-    · exact (connectedComponentIn_subset _ _ hpC).resolve_right fun h ↦ hpge.not_gt h
-    · exact (connectedComponentIn_subset _ _ (hUsub hq).1).resolve_right fun h ↦
-        (hUsub hq).2 (ball_subset_closedBall h)
 
 /-- The covering step common to the first inclusion and to annulus crossings: when no ball centred
 outside `ball k (10 * α)` meets `ball k (9 * α)`, the criterion for `μ.RenormEvent k α` needs only a
@@ -379,12 +379,19 @@ theorem RenormEvent.exists_mem_of_sphere_eighty (h : μ.RenormEvent x (10 * α))
     rw [mem_ball] at hqx
     linarith [dist_triangle k q x]
 
+end Normed
+
 /-! ### Annulus crossings -/
+
+section Seminormed
+
+variable [SeminormedAddCommGroup E] {μ : Measure (E × ℝ)} {α : ℝ}
 
 /-- **A renormalisation event at the origin crosses an annulus.** If `μ.RenormEvent 0 α` holds,
 then a point of norm `α` and a point of norm `2 * α` lie in one connected component of the ball
 union of `μ`. -/
-theorem RenormEvent.crossesAnnulus (h : μ.RenormEvent 0 α) : μ.CrossesAnnulus α := by
+theorem RenormEvent.crossesAnnulus [LocallyConnectedSpace E] (h : μ.RenormEvent 0 α) :
+    μ.CrossesAnnulus α := by
   have hα := h.pos
   obtain ⟨P, hP, ⟨p, hpP, hp⟩, hP8, hPW⟩ := h.exists_isPreconnected
   obtain ⟨q, hqP, hq⟩ := not_subset.1 hP8
@@ -402,7 +409,8 @@ and that every point of the sphere of radius `10 * α` around the origin is with
 point of `N`. Then, for some `k ∈ N`, either `μ.RenormEvent k α` holds or some ball centred at
 distance at least `10 * α` from `k` meets `ball k (9 * α)`. The points of `N` need not lie on the
 sphere. -/
-theorem CrossesAnnulus.exists_renormEvent_or_measure_ne_zero (h : μ.CrossesAnnulus (10 * α))
+theorem CrossesAnnulus.exists_renormEvent_or_measure_ne_zero [NormedSpace ℝ E]
+    (h : μ.CrossesAnnulus (10 * α))
     {N : Set E} (hN : ∀ z ∈ sphere 0 (10 * α), ∃ k ∈ N, dist z k ≤ α) :
     ∃ k ∈ N, μ.RenormEvent k α ∨
       μ {p | 10 * α ≤ dist p.1 k ∧ dist p.1 k < 9 * α + p.2} ≠ 0 := by
@@ -420,6 +428,6 @@ theorem CrossesAnnulus.exists_renormEvent_or_measure_ne_zero (h : μ.CrossesAnnu
   have := mem_ball.1 (hsub hyC)
   linarith [dist_triangle y k 0, dist_triangle k x 0, dist_comm x k]
 
-end Normed
+end Seminormed
 
 end MeasureTheory.Measure

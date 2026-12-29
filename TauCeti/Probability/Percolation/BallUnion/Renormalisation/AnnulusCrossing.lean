@@ -61,8 +61,9 @@ variable {γ : ℝ≥0} {ν : Measure ℝ} [SigmaFinite ν] {Ω : Type*} [Measur
 probability `π(α)` is at most the probability that a point of norm `α` and a point of norm `2 * α`
 lie in one component of the union of the balls. -/
 theorem IsPoissonRandomMeasure.renormProb_le_measure_crossesAnnulus {E : Type*}
-    [SeminormedAddCommGroup E] [NormedSpace ℝ E] [SecondCountableTopology E] [MeasurableSpace E]
-    [OpensMeasurableSpace E] {m : Measure E} [SigmaFinite m] {N : Ω → Measure (E × ℝ)}
+    [SeminormedAddCommGroup E] [LocallyConnectedSpace E] [SecondCountableTopology E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] {m : Measure E} [SigmaFinite m]
+    {N : Ω → Measure (E × ℝ)}
     (h : IsPoissonRandomMeasure P N (γ • m.prod ν)) (α : ℝ) :
     m.renormProb γ ν α ≤ P {ω | (N ω).CrossesAnnulus α} := by
   rw [renormProb_def, ← h.hasLaw_poissonLaw.map_eq,
