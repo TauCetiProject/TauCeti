@@ -15,7 +15,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
-import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
+import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM.Complex
 
 /-!
 # Microlocal regularity of distributions on manifolds, chart by chart
@@ -474,9 +474,8 @@ theorem isMicrolocallyAt_re_and_im_iff {T : BundleTest I F V →L_c[ℝ] ℂ}
     rw [hT', hT]
     exact ⟨h.add hP (h'.smul hP _), h.add hP (h'.smul hP _)⟩
   · rintro ⟨h, h'⟩
-    have hR' : R = (2⁻¹ : ℂ) • (T + Tc) := by
-      ext s
-      simp [hRs, hTs, re_eq_add_conj, div_eq_inv_mul, mul_add]
+    have hR' : R = (2⁻¹ : ℂ) • (T + Tc) :=
+      CompactConvergenceCLM.algebraMap_postcomp_re_postcomp T
     have hJ' : J = (-Complex.I / 2) • (T + (-1 : ℂ) • Tc) := by
       ext s
       simp only [hJs, hTs, im_eq_sub_conj, _root_.add_apply, _root_.smul_apply, smul_eq_mul]

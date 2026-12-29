@@ -9,7 +9,7 @@ public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeYoneda
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.FreeYoneda
-import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
+import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
 import TauCeti.CategoryTheory.Yoneda
 
 /-!
@@ -112,25 +112,23 @@ variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
 noncomputable def constantModuleCorepresentableBy (hT : IsTerminal T) :
     ((sheafSections J (ModuleCat.{w} R)).obj (Opposite.op T) ⋙
       forget (ModuleCat.{w} R)).CorepresentableBy
-        ((constantSheaf J (ModuleCat.{w} R)).obj (ModuleCat.of R R)) where
-  homEquiv := ((constantSheafAdj J (ModuleCat.{w} R) hT).homEquiv _ _).trans
-    (ModuleCat.homSelfLinearEquiv ℕ _).toEquiv
-  homEquiv_comp g h := by
-    rw [Equiv.trans_apply, Adjunction.homEquiv_naturality_right, Equiv.trans_apply]
-    let q := (constantSheafAdj J (ModuleCat.{w} R) hT).homEquiv _ _ h
-    let k := ((sheafSections J (ModuleCat.{w} R)).obj (Opposite.op T)).map g
-    -- The map of sheafSections followed by forget is the underlying function of k.
-    refine (ModuleCat.homSelfLinearEquiv_apply (S := ℕ) (q ≫ k)).trans ?_
-    rw [ModuleCat.hom_comp, LinearMap.comp_apply]
-    exact (congrArg k.hom (ModuleCat.homSelfLinearEquiv_apply (S := ℕ) q)).symm
+        ((constantSheaf J (ModuleCat.{w} R)).obj (ModuleCat.of R R)) :=
+  ((constantSheafAdj J (ModuleCat.{w} R) hT).corepresentableBy _).ofIso
+    (Functor.isoWhiskerLeft _ (coyoneda.mapIso (Shrink.linearEquiv R R).toModuleIso.op ≪≫
+      ModuleCat.coyonedaObjIsoForget R))
 
 /-- A morphism from the constant regular module gives the image of one under its adjoint. -/
 -- No simp attribute: the simplifier normalizes the codomain of the equivalence first.
 lemma constantModuleCorepresentableBy_homEquiv (hT : IsTerminal T) {F : Sheaf J (ModuleCat.{w} R)}
     (f : (constantSheaf J (ModuleCat.{w} R)).obj (ModuleCat.of R R) ⟶ F) :
     (hT.constantModuleCorepresentableBy J R).homEquiv f =
-      ((constantSheafAdj J (ModuleCat.{w} R) hT).homEquiv _ _ f).hom (1 : R) :=
-  ModuleCat.homSelfLinearEquiv_apply (S := ℕ) _
+      ((constantSheafAdj J (ModuleCat.{w} R) hT).homEquiv _ _ f).hom (1 : R) := by
+  rw [constantModuleCorepresentableBy, Functor.CorepresentableBy.ofIso_homEquiv_apply]
+  let q := (constantSheafAdj J (ModuleCat.{w} R) hT).homEquiv _ _ f
+  -- The coyoneda map precomposes the adjoint with the shrink isomorphism.
+  refine (ModuleCat.coyonedaObjIsoForget_hom_app R _
+    ((Shrink.linearEquiv R R).toModuleIso.hom ≫ q)).trans ?_
+  simp [q]
 
 end
 
