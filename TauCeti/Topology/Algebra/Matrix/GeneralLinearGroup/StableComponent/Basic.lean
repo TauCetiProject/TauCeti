@@ -127,6 +127,23 @@ theorem elementarySubgroup_le_connectedComponentOfOne [PreconnectedSpace A] :
     elementarySubgroup n A ≤ Subgroup.connectedComponentOfOne (GL n A) :=
   elementarySubgroup_le_iff.2 fun _ _ hij a ↦ transvectionUnit_mem_connectedComponentOfOne hij a
 
+/-- Over a connected topological ring, the block sums `diag(uv, 1)` and `diag(u, v)` differ by an
+element of the identity component: the quotient `diag(v⁻¹, v)` is elementary, by Whitehead's
+lemma. -/
+theorem inv_blockSumGL_mul_blockSumGL_mem_connectedComponentOfOne [PreconnectedSpace A] {k : ℕ}
+    (u v : GL (Fin k) A) :
+    (blockSumGL A (u * v, 1))⁻¹ * blockSumGL A (u, v) ∈
+      Subgroup.connectedComponentOfOne (GL (Fin (k + k)) A) := by
+  have h : (blockSumGL A (u * v, 1))⁻¹ * blockSumGL A (u, v) =
+      finSumFinEquiv.reindexGL A (fromBlocksGL (v⁻¹, v⁻¹⁻¹)) := by
+    rw [← map_inv, ← map_mul]
+    refine Units.ext ?_
+    simp [coe_blockSumGL, reindex_apply]
+  rw [h]
+  exact elementarySubgroup_le_connectedComponentOfOne <|
+    (finSumFinEquiv.reindexGL_mem_elementarySubgroup_iff).2
+      (fromBlocksGL_inv_mem_elementarySubgroup _)
+
 end Elementary
 
 /-! ## The stable identity component -/
