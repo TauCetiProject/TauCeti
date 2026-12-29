@@ -8,9 +8,8 @@ module
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.Interval.Set.Defs
-import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.Polynomial.DerivativeBound
 
 /-!
@@ -58,12 +57,11 @@ private theorem abs_eval_sub_midpoint_le {p : ℝ[X]} {m : ℕ} {b₁ b₂ M : �
     · simpa only [round_eq, natCast_floor_eq_intCast_floor (by linarith [hy.1] : 0 ≤ y + 1 / 2)]
         using abs_sub_round y
   have hi' : (i : ℝ) ∈ Icc (0 : ℝ) m := ⟨i.cast_nonneg, by exact_mod_cast him⟩
+  lift M to NNReal using (abs_nonneg _).trans (hM y hy)
   have hmvt : |p.eval y - p.eval (i : ℝ)| ≤ M * |y - i| := by
-    simpa only [Real.norm_eq_abs] using
-      (convex_Icc (0 : ℝ) m).norm_image_sub_le_of_norm_hasDerivWithin_le
-        (fun z _ ↦ (p.hasDerivAt z).hasDerivWithinAt) hM hi' hy
-  have hM₀ : 0 ≤ M := (abs_nonneg _).trans (hM y hy)
-  have h := abs_le.1 (hmvt.trans (mul_le_mul_of_nonneg_left hi hM₀))
+    simpa only [Real.dist_eq] using
+      (lipschitzOnWith_eval_of_norm_derivative_le (convex_Icc (0 : ℝ) m) hM).dist_le_mul y hy i hi'
+  have h := abs_le.1 (hmvt.trans (mul_le_mul_of_nonneg_left hi M.coe_nonneg))
   obtain ⟨h₁, h₂⟩ := hb i him
   exact abs_le.2 ⟨by linarith [h.1], by linarith [h.2]⟩
 
