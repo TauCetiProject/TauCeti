@@ -41,6 +41,7 @@ on the pairs `(X, DX)` with `X` in the chaos of order `n` the first projection i
 * `TauCeti.IsIsonormal.inner_malliavinDeriv_of_mem_wienerChaos` and
   `TauCeti.IsIsonormal.norm_malliavinDeriv_sq_of_mem_wienerChaos`: `⟪DF, DX⟫ = n ⟪F, X⟫` and
   `E‖DX‖² = n E[X²]` for `X` in the chaos of order `n`.
+* `TauCeti.IsIsonormal.hasSum_malliavinDeriv_chaosProj`: `DF = ∑ₙ D Jₙ F` for `F ∈ 𝔻^{1,2}`.
 * `TauCeti.IsIsonormal.mem_sobolev12_iff`: the chaos description of `𝔻^{1,2}` and
   `E‖DF‖² = ∑ₙ n ‖Jₙ F‖²`.
 * `TauCeti.IsIsonormal.hasSum_inner_malliavinDeriv`: its polarized form,
@@ -87,7 +88,7 @@ private theorem wickPower_ae_eq_eval_proj_wVec (hW : IsIsonormal W P) (n : ℕ) 
   (hW.wickPower_ae_eq_eval_hermiteHeat n h).mono fun ω hω ↦ by simp [hω, wVec_apply]
 
 /-- The `H`-valued functional `n :W(h)ⁿ⁻¹: h` is square integrable. -/
-private theorem memLp_smul_wickPower (hW : IsIsonormal W P) (n : ℕ) (h : H) :
+theorem memLp_smul_wickPower (hW : IsIsonormal W P) (n : ℕ) (h : H) :
     MemLp (fun ω ↦ ((n : ℝ) * wickPower W (n - 1) h ω) • h) 2 P :=
   have := hW.isProbabilityMeasure
   ((hW.memLp_wickPower (n - 1) h (p := 2) (by simp)).const_mul _).smul (memLp_top_const h)
@@ -277,19 +278,18 @@ private theorem inner_malliavinDeriv_sum_chaosProj (hW : IsIsonormal W P) {F : L
     rw [hW.inner_malliavinDeriv_of_mem_wienerChaos (hmem n) hF, inner_chaosProj_self]
 
 /-- For a functional `F` of `W` with `∑ₙ n ‖Jₙ F‖² < ∞`, the derivatives `D Jₙ F` are summable,
-`(F, ∑ₙ D Jₙ F)` lies in the graph and `‖∑ₙ D Jₙ F‖² = ∑ₙ n ‖Jₙ F‖²`. -/
+and `(F, ∑ₙ D Jₙ F)` lies in the graph. -/
 private theorem exists_mem_malliavinGraph_of_summable (hW : IsIsonormal W P) {F : Lp ℝ 2 P}
     (hF : F ∈ gaussianL2 W P) (hs : Summable fun n : ℕ ↦ (n : ℝ) * ‖chaosProj W P n F‖ ^ 2) :
-    ∃ G, (F, G) ∈ malliavinGraph W P ∧ ‖G‖ ^ 2 = ∑' n : ℕ, (n : ℝ) * ‖chaosProj W P n F‖ ^ 2 := by
+    ∃ G, (F, G) ∈ malliavinGraph W P ∧
+      HasSum (fun n ↦ malliavinDeriv W P (chaosProj W P n F)) G := by
   have hmem (n : ℕ) := hW.wienerChaos_le_sobolev12 n (chaosProj_apply_mem W P n F)
-  have hperp := hW.pairwise_inner_malliavinDeriv_chaosProj F
   have hnorm (n : ℕ) := hW.norm_malliavinDeriv_sq_of_mem_wienerChaos (chaosProj_apply_mem W P n F)
-  obtain ⟨G, hG⟩ := (summable_iff_summable_norm_sq_of_pairwise_inner_eq_zero hperp).2
-    (by simpa only [hnorm] using hs)
-  refine ⟨G, isClosed_malliavinGraph.mem_of_tendsto
+  obtain ⟨G, hG⟩ := (summable_iff_summable_norm_sq_of_pairwise_inner_eq_zero
+    (hW.pairwise_inner_malliavinDeriv_chaosProj F)).2 (by simpa only [hnorm] using hs)
+  exact ⟨G, isClosed_malliavinGraph.mem_of_tendsto
     ((hW.hasSum_chaosProj hF).prodMk hG).tendsto_sum_nat
-    (.of_forall fun N ↦ sum_mem fun n _ ↦ mk_malliavinDeriv_mem_malliavinGraph (hmem n)), ?_⟩
-  simpa only [hnorm] using (hasSum_norm_sq_of_pairwise_inner_eq_zero hperp hG).tsum_eq.symm
+    (.of_forall fun N ↦ sum_mem fun n _ ↦ mk_malliavinDeriv_mem_malliavinGraph (hmem n)), hG⟩
 
 /-- For an isonormal process on a complete `H` and `F ∈ 𝔻^{1,2}`, `∑ₙ n ‖Jₙ F‖²` converges:
 its partial sums are `‖D(∑_{n ∈ s} Jₙ F)‖² ≤ E‖DF‖²`. -/
@@ -305,6 +305,15 @@ theorem summable_natCast_mul_norm_sq_chaosProj (hW : IsIsonormal W P) {F : Lp �
   rw [← h₁]
   nlinarith [norm_nonneg (malliavinDeriv W P X), norm_nonneg (malliavinDeriv W P F)]
 
+/-- **The chaos expansion of the derivative.** For an isonormal process on a complete `H` and
+`F ∈ 𝔻^{1,2}`, `DF = ∑ₙ D Jₙ F` in `L²(P; H)`. -/
+theorem hasSum_malliavinDeriv_chaosProj (hW : IsIsonormal W P) {F : Lp ℝ 2 P}
+    (hF : F ∈ sobolev12 W P) :
+    HasSum (fun n ↦ malliavinDeriv W P (chaosProj W P n F)) (malliavinDeriv W P F) := by
+  obtain ⟨G, hG, hs⟩ := hW.exists_mem_malliavinGraph_of_summable
+    (hW.sobolev12_le_gaussianL2 hF) (hW.summable_natCast_mul_norm_sq_chaosProj hF)
+  rwa [hW.malliavinDeriv_eq_of_mem_malliavinGraph hG]
+
 /-- **The chaos description of `𝔻^{1,2}`.** For an isonormal process on a complete `H`, `F` lies
 in `𝔻^{1,2}` exactly when it is a functional of `W` with `∑ₙ n ‖Jₙ F‖² < ∞`, and then
 `E‖DF‖² = ∑ₙ n ‖Jₙ F‖²`. -/
@@ -318,9 +327,10 @@ theorem mem_sobolev12_iff (hW : IsIsonormal W P) (F : Lp ℝ 2 P) :
     fun ⟨hF, hs⟩ ↦ ?_⟩, fun hF ↦ ?_⟩
   · obtain ⟨G, hG, -⟩ := hW.exists_mem_malliavinGraph_of_summable hF hs
     exact mem_sobolev12_iff_exists_mem_malliavinGraph.2 ⟨G, hG⟩
-  · obtain ⟨G, hG, hnorm⟩ := hW.exists_mem_malliavinGraph_of_summable
-      (hW.sobolev12_le_gaussianL2 hF) (hW.summable_natCast_mul_norm_sq_chaosProj hF)
-    rwa [hW.malliavinDeriv_eq_of_mem_malliavinGraph hG]
+  · have h := hasSum_norm_sq_of_pairwise_inner_eq_zero
+      (hW.pairwise_inner_malliavinDeriv_chaosProj F) (hW.hasSum_malliavinDeriv_chaosProj hF)
+    simpa only [hW.norm_malliavinDeriv_sq_of_mem_wienerChaos (chaosProj_apply_mem W P _ F)]
+      using h.tsum_eq.symm
 
 /-- **The polarized chaos description of `𝔻^{1,2}`.** For an isonormal process on a complete
 `H` and `F, G ∈ 𝔻^{1,2}`, `⟪DF, DG⟫ = ∑ₙ n ⟪Jₙ F, Jₙ G⟫`. -/
