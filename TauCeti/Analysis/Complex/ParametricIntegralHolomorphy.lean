@@ -25,7 +25,8 @@ integrand is needed: on a disc, the Cauchy estimates bound the derivative by the
 * `TauCeti.analyticOnNhd_integral_of_dominated`: for a parameter in a finite-dimensional complex
   normed space, the integral is analytic.
 * `TauCeti.differentiableOn_integral_mul_cpow`: `s ↦ ∫ F(x) a(x) ^ s dν` is holomorphic on every
-  half-plane `α < re s` on which `‖F‖ a ^ σ` is integrable for all `σ > α`.
+  half-plane `α < re s` on which `‖F‖ a ^ σ` is integrable for all `σ > α`;
+  `TauCeti.differentiableOn_integral_mul_cpow_of_forall_integrable` assumes this for `F a ^ σ`.
 * `TauCeti.integrable_mul_cpow_of_lt_re`: if `∫ F(x) a(x) ^ σ dν` converges absolutely for all real
   `σ > α`, then `∫ F(x) a(x) ^ s dν` converges absolutely for `α < re s`.
 * `TauCeti.integrable_mul_cpow_of_re_mem_Icc`,
@@ -292,5 +293,17 @@ theorem differentiableOn_integral_mul_cpow {X : Type*} [MeasurableSpace X] (ν :
   exact ((differentiableOn_integral_mul_cpow_of_integrable ha (hint' _ (by linarith))
     (hint' _ (by linarith))).differentiableAt
       ((isOpen_Ioo.preimage Complex.continuous_re).mem_nhds h_mem)).differentiableWithinAt
+
+/-- If `∫ F x * a x ^ σ` converges absolutely for every real `σ > α`, then `∫ F x * a x ^ s` is
+holomorphic in `s` on `α < re s`. This is `TauCeti.differentiableOn_integral_mul_cpow` with the
+hypothesis of `TauCeti.integrable_mul_cpow_of_lt_re`. -/
+theorem differentiableOn_integral_mul_cpow_of_forall_integrable {X : Type*} [MeasurableSpace X]
+    {ν : Measure X} {F : X → ℂ} {a : X → ℝ} (ha : ∀ x, 0 < a x) {α : ℝ}
+    (hint : ∀ σ : ℝ, α < σ → Integrable (fun x ↦ F x * (a x ^ σ : ℝ)) ν) :
+    DifferentiableOn ℂ (fun s : ℂ ↦ ∫ x, F x * (a x : ℂ) ^ s ∂ν) {s | α < s.re} :=
+  differentiableOn_integral_mul_cpow ν ha fun σ hσ ↦
+    (hint σ hσ).norm.congr <| ae_of_all _ fun x ↦ by
+      dsimp only
+      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg (ha x).le σ)]
 
 end TauCeti

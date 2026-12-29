@@ -111,11 +111,11 @@ variable [MeasurableSpace (GL (Fin (n + 1)) F)]
 `N \ GLₙ(F)`. A coset `q` enters through the representative `q.out`; for Whittaker functions of
 opposite characters the integrand does not depend on it (`equalRankIntegrand_coe_mul`). This is
 Mathlib's Bochner integral, which is `0` if the integrand is not integrable. -/
-def equalRankIntegral (ρ : Measure (UnipotentQuotient F (n + 1))) (W W' : GL (Fin (n + 1)) F → ℂ)
-    (Φ : (Fin (n + 1) → F) → ℂ) (s : ℂ) : ℂ :=
+def equalRankIntegral (ρ : Measure (UnipotentQuotient (Fin (n + 1)) F))
+    (W W' : GL (Fin (n + 1)) F → ℂ) (Φ : (Fin (n + 1) → F) → ℂ) (s : ℂ) : ℂ :=
   ∫ q, equalRankIntegrand W W' Φ s q.out ∂ρ
 
-variable (ρ : Measure (UnipotentQuotient F (n + 1))) (W W' : GL (Fin (n + 1)) F → ℂ)
+variable (ρ : Measure (UnipotentQuotient (Fin (n + 1)) F)) (W W' : GL (Fin (n + 1)) F → ℂ)
   (Φ : (Fin (n + 1) → F) → ℂ) (s : ℂ)
 
 theorem equalRankIntegral_def :
@@ -195,7 +195,7 @@ theorem equalRankIntegral_absDet_cpow_mul_right (t : ℂ) :
 /-- **Equivariance under `GLₙ`**: right translation of `W`, `W'` and `Φ` by `k` multiplies
 `Ψ(s, W, W', Φ)` by `|det k| ^ (-s)`. -/
 theorem equalRankIntegral_comp_mul_right [MeasurableMul (GL (Fin (n + 1)) F)]
-    [SMulInvariantMeasure (GL (Fin (n + 1)) F)ᵐᵒᵖ (UnipotentQuotient F (n + 1)) ρ]
+    [SMulInvariantMeasure (GL (Fin (n + 1)) F)ᵐᵒᵖ (UnipotentQuotient (Fin (n + 1)) F) ρ]
     {ψ : AddChar F ℂ} {W W' : GL (Fin (n + 1)) F → ℂ} (hW : IsWhittakerFunction ψ W)
     (hW' : IsWhittakerFunction ψ⁻¹ W') (Φ : (Fin (n + 1) → F) → ℂ) (s : ℂ)
     (k : GL (Fin (n + 1)) F) :
@@ -228,14 +228,9 @@ then `Ψ(s, W, W', Φ)` is holomorphic in `s` on `α < re s`. -/
 theorem differentiableOn_equalRankIntegral {α : ℝ}
     (hint : ∀ σ : ℝ, α < σ → Integrable (fun q ↦ equalRankIntegrand W W' Φ σ q.out) ρ) :
     DifferentiableOn ℂ (equalRankIntegral ρ W W' Φ) {s | α < s.re} := by
+  simp only [equalRankIntegrand_ofReal] at hint
   simp only [funext (equalRankIntegral_def ρ W W' Φ), equalRankIntegrand_def]
-  exact differentiableOn_integral_mul_cpow ρ
-    (F := fun q ↦ W q.out * W' q.out *
-      Φ ((q.out : Matrix (Fin (n + 1)) (Fin (n + 1)) F).row (Fin.last n)))
-    (a := fun q ↦ (absDet q.out : ℝ)) (fun q ↦ NNReal.coe_pos.2 (absDet_pos _)) fun σ hσ ↦ by
-    refine (hint σ hσ).norm.congr (.of_forall fun q ↦ ?_)
-    dsimp only
-    rw [equalRankIntegrand_ofReal, norm_mul, Complex.norm_real,
-      Real.norm_of_nonneg (Real.rpow_nonneg (NNReal.coe_nonneg _) _)]
+  exact differentiableOn_integral_mul_cpow_of_forall_integrable
+    (fun q ↦ NNReal.coe_pos.2 (absDet_pos _)) hint
 
 end TauCeti.RankinSelberg

@@ -121,9 +121,8 @@ field `K`, such as a local field, there is a nonzero measure on the space of cos
 finite on compact sets and invariant under the right translations `N x ↦ N (x g)`. -/
 theorem exists_smulInvariantMeasure [SecondCountableTopology K] (n : ℕ)
     [MeasurableSpace (GL (Fin n) K)] [BorelSpace (GL (Fin n) K)] :
-    ∃ ρ : Measure (MulAction.orbitRel.Quotient (upperUnitriangularGroup (Fin n) K) (GL (Fin n) K)),
-      ρ ≠ 0 ∧ IsFiniteMeasureOnCompacts ρ ∧ SMulInvariantMeasure (GL (Fin n) K)ᵐᵒᵖ
-        (MulAction.orbitRel.Quotient (upperUnitriangularGroup (Fin n) K) (GL (Fin n) K)) ρ := by
+    ∃ ρ : Measure (UnipotentQuotient (Fin n) K), ρ ≠ 0 ∧ IsFiniteMeasureOnCompacts ρ ∧
+      SMulInvariantMeasure (GL (Fin n) K)ᵐᵒᵖ (UnipotentQuotient (Fin n) K) ρ := by
   let μ : Measure (GL (Fin n) K) := (haar : Measure (GL (Fin n) K)).inv
   let ν : Measure (upperUnitriangularGroup (Fin n) K) := haar.inv
   obtain ⟨ρ, ⟨hfin, hinv, hρ⟩, -⟩ := Subgroup.exists_unique_quotientMeasure _ μ ν fun u ↦ by

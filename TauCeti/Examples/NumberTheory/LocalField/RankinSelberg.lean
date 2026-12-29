@@ -67,7 +67,7 @@ theorem unequalRankIntegral_dirac (h : 1 + 0 < 2) : unequalRankIntegral h
   norm_num
 
 /-- The equal-rank integral vanishes for `Φ = 0`. -/
-example {n : ℕ} (ρ : Measure (UnipotentQuotient ℝ (n + 1))) (W W' : GL (Fin (n + 1)) ℝ → ℂ)
+example {n : ℕ} (ρ : Measure (UnipotentQuotient (Fin (n + 1)) ℝ)) (W W' : GL (Fin (n + 1)) ℝ → ℂ)
     (s : ℂ) :
     equalRankIntegral ρ W W' 0 s = 0 := by
   simpa using equalRankIntegral_const_smul_test ρ W W' 0 s 0
@@ -76,8 +76,8 @@ example {n : ℕ} (ρ : Measure (UnipotentQuotient ℝ (n + 1))) (W W' : GL (Fin
 example (m j : ℕ) : m + j < m + 3 ↔ j = 0 ∨ j = 1 ∨ j = 2 := by omega
 
 /-- Over `ℝ` there is a nonzero invariant measure on `N \ GLₘ`. -/
-example (m : ℕ) : ∃ ρ : Measure (UnipotentQuotient ℝ m), ρ ≠ 0 ∧ IsFiniteMeasureOnCompacts ρ ∧
-    SMulInvariantMeasure (GL (Fin m) ℝ)ᵐᵒᵖ (UnipotentQuotient ℝ m) ρ :=
+example (m : ℕ) : ∃ ρ : Measure (UnipotentQuotient (Fin m) ℝ), ρ ≠ 0 ∧ IsFiniteMeasureOnCompacts ρ ∧
+    SMulInvariantMeasure (GL (Fin m) ℝ)ᵐᵒᵖ (UnipotentQuotient (Fin m) ℝ) ρ :=
   UpperUnitriangularGroup.exists_smulInvariantMeasure m
 
 end TauCeti.Examples.RankinSelberg

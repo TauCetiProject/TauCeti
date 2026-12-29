@@ -46,7 +46,7 @@ variable {F : Type*} [Field F]
 /-- The representative of a coset of the trivial group `N ⊆ GL₁(F)` is its only element. -/
 @[simp]
 theorem out_mk_fin_one (g : GL (Fin 1) F) :
-    (Quotient.mk _ g : UnipotentQuotient F 1).out = g := by
+    (Quotient.mk _ g : UnipotentQuotient (Fin 1) F).out = g := by
   obtain ⟨u, hu⟩ := TauCeti.MulAction.exists_smul_out_eq
     (G := upperUnitriangularGroup (Fin 1) F) (y := g) rfl
   have hu₁ : u = 1 := UpperUnitriangularGroup.ext fun i j hij ↦ absurd hij (by omega)
@@ -55,8 +55,9 @@ theorem out_mk_fin_one (g : GL (Fin 1) F) :
 variable [TopologicalSpace F] [MeasurableSpace F] [BorelSpace Fˣ]
   [MeasurableSpace (GL (Fin 1) F)] [BorelSpace (GL (Fin 1) F)]
 
-private theorem measurable_uniqueContinuousMulEquiv_out : Measurable fun q : UnipotentQuotient F 1 ↦
-    GeneralLinearGroup.uniqueContinuousMulEquiv (Fin 1) F q.out :=
+private theorem measurable_uniqueContinuousMulEquiv_out :
+    Measurable fun q : UnipotentQuotient (Fin 1) F ↦
+      GeneralLinearGroup.uniqueContinuousMulEquiv (Fin 1) F q.out :=
   measurable_from_quotient.2 <| by
     simpa only [Function.comp_def, Quotient.mk''_eq_mk, out_mk_fin_one] using
       (map_continuous (GeneralLinearGroup.uniqueContinuousMulEquiv (Fin 1) F)).measurable
@@ -64,7 +65,7 @@ private theorem measurable_uniqueContinuousMulEquiv_out : Measurable fun q : Uni
 variable (F) in
 /-- The identification of `Fˣ` with `N \ GL₁(F)`, sending `a` to the coset of the `1 × 1` matrix
 `a`. -/
-def unitsEquivUnipotentQuotient : Fˣ ≃ᵐ UnipotentQuotient F 1 where
+def unitsEquivUnipotentQuotient : Fˣ ≃ᵐ UnipotentQuotient (Fin 1) F where
   toFun a := Quotient.mk _ ((GeneralLinearGroup.uniqueContinuousMulEquiv (Fin 1) F).symm a)
   invFun q := GeneralLinearGroup.uniqueContinuousMulEquiv (Fin 1) F q.out
   left_inv a := by simp only [out_mk_fin_one, ContinuousMulEquiv.apply_symm_apply]
@@ -81,7 +82,7 @@ theorem unitsEquivUnipotentQuotient_apply (a : Fˣ) :
 
 /-- The inverse sends a coset to the entry of its only element. -/
 @[simp]
-theorem unitsEquivUnipotentQuotient_symm_apply (q : UnipotentQuotient F 1) :
+theorem unitsEquivUnipotentQuotient_symm_apply (q : UnipotentQuotient (Fin 1) F) :
     (unitsEquivUnipotentQuotient F).symm q =
       GeneralLinearGroup.uniqueContinuousMulEquiv (Fin 1) F q.out :=
   (rfl)

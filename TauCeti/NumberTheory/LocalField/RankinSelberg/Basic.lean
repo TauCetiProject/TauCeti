@@ -16,21 +16,23 @@ upper-unitriangular matrices. The local Rankin–Selberg integral of `GLₙ × G
 on `GLₙ(F)` with a function `W'` on `GLₘ(F)`, where `W(u g) = ψ_n(u) W(g)` and
 `W'(u g) = ψ_m⁻¹(u) W'(g)` for the character `ψ_n(u) = ψ(u₁₂ + ⋯ + u_{n-1,n})`, over the matrices
 `[[g, 0, 0], [x, I_j, 0], [0, 0, I]]` with `g ∈ N_m \ GLₘ(F)` and `x` a `j × m` matrix. This file
-defines these matrices and the space `N_m \ GLₘ(F)`. The equivariance of `W` and `W'` is
-`TauCeti.IsWhittakerFunction`, and `g ↦ |det g|` is `Matrix.GeneralLinearGroup.absDet`. The
-integrals are in `TauCeti.NumberTheory.LocalField.RankinSelberg.UnequalRank` and
+defines these matrices. The space `N_m \ GLₘ(F)` is `TauCeti.UnipotentQuotient`, the equivariance
+of `W` and `W'` is `TauCeti.IsWhittakerFunction`, and `g ↦ |det g|` is
+`Matrix.GeneralLinearGroup.absDet`. The integrals are in
+`TauCeti.NumberTheory.LocalField.RankinSelberg.UnequalRank` and
 `TauCeti.NumberTheory.LocalField.RankinSelberg.EqualRank`.
 
 ## Main definitions
 
 * `TauCeti.RankinSelberg.blockEmbedding`: the matrix `[[g, 0, 0], [x, I_j, 0], [0, 0, I]]`.
-* `TauCeti.RankinSelberg.UnipotentQuotient`: the space `N_n \ GLₙ(F)`.
 
 ## Main results
 
 * `TauCeti.RankinSelberg.stabilizeGL_mul_blockEmbedding`,
   `TauCeti.RankinSelberg.blockEmbedding_mul_stabilizeGL`: multiplying the block matrix by
   `diag(k, I)` on the left and on the right.
+* `TauCeti.IsWhittakerFunction.absDet_cpow_mul`: twists of Whittaker functions by powers of `|det|`
+  are Whittaker functions.
 
 ## References
 
@@ -147,14 +149,19 @@ theorem det_blockEmbedding {R : Type*} [CommRing R] (h : m + j ≤ n) (g : GL (F
 end BlockEmbedding
 
 @[simp]
-theorem absDet_blockEmbedding {F : Type*} [Field F] [TopologicalSpace F] [IsTopologicalRing F]
+theorem absDet_blockEmbedding {F : Type*} [CommRing F] [TopologicalSpace F] [IsTopologicalRing F]
     [LocallyCompactSpace F] {m j n : ℕ} (h : m + j ≤ n) (g : GL (Fin m) F)
     (x : Matrix (Fin j) (Fin m) F) : absDet (blockEmbedding h g x) = absDet g := by
   rw [absDet_apply, absDet_apply, det_blockEmbedding]
 
-/-- The quotient `N \ GLₙ(F)` by the upper-unitriangular matrices, acting by left multiplication.
-`GLₙ(F)` acts on it by right translation, `N x ↦ N (x g)`, written `MulOpposite.op g • q`. -/
-abbrev UnipotentQuotient (F : Type*) [Field F] (n : ℕ) : Type _ :=
-  MulAction.orbitRel.Quotient (upperUnitriangularGroup (Fin n) F) (GL (Fin n) F)
+/-- Twisting a Whittaker function by a power of `|det|` gives a Whittaker function for the same
+character. -/
+theorem _root_.TauCeti.IsWhittakerFunction.absDet_cpow_mul {F : Type*} [CommRing F]
+    [TopologicalSpace F] [IsTopologicalRing F] [LocallyCompactSpace F] {n : ℕ} {ψ : AddChar F ℂ}
+    {W : GL (Fin (n + 1)) F → ℂ} (hW : IsWhittakerFunction ψ W) (t : ℂ) :
+    IsWhittakerFunction ψ fun g ↦ ((absDet g : ℝ) : ℂ) ^ t * W g := by
+  refine isWhittakerFunction_iff.2 fun u g ↦ ?_
+  rw [isWhittakerFunction_iff.1 hW, map_mul, absDet_coe_upperUnitriangularGroup, one_mul,
+    mul_left_comm]
 
 end TauCeti.RankinSelberg

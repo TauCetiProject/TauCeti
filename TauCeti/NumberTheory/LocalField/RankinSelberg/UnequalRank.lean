@@ -120,12 +120,12 @@ for a measure `ρ` on `N \ GLₘ(F)` and a measure `μ` on the `j × m` matrices
 through the representative `q.out`; for Whittaker functions of opposite characters the integrand
 does not depend on it (`unequalRankIntegrand_coe_mul`). These are Mathlib's Bochner integrals, which
 are `0` for functions that are not integrable. -/
-def unequalRankIntegral (h : m + j < n) (ρ : Measure (UnipotentQuotient F m))
+def unequalRankIntegral (h : m + j < n) (ρ : Measure (UnipotentQuotient (Fin m) F))
     (μ : Measure (Matrix (Fin j) (Fin m) F)) (W : GL (Fin n) F → ℂ) (W' : GL (Fin m) F → ℂ)
     (s : ℂ) : ℂ :=
   ∫ q, ∫ x, unequalRankIntegrand h W W' s q.out x ∂μ ∂ρ
 
-variable (h : m + j < n) (ρ : Measure (UnipotentQuotient F m))
+variable (h : m + j < n) (ρ : Measure (UnipotentQuotient (Fin m) F))
   (μ : Measure (Matrix (Fin j) (Fin m) F)) (W : GL (Fin n) F → ℂ) (W' : GL (Fin m) F → ℂ) (s : ℂ)
 
 theorem unequalRankIntegral_def :
@@ -135,7 +135,7 @@ theorem unequalRankIntegral_def :
 /-- The integral as an integral over the product of `N \ GLₘ(F)` and the `j × m` matrices, when the
 integrand is integrable there. -/
 theorem unequalRankIntegral_eq_integral_prod [SFinite ρ] [SFinite μ]
-    (hint : Integrable (fun p : UnipotentQuotient F m × Matrix (Fin j) (Fin m) F ↦
+    (hint : Integrable (fun p : UnipotentQuotient (Fin m) F × Matrix (Fin j) (Fin m) F ↦
       unequalRankIntegrand h W W' s p.1.out p.2) (ρ.prod μ)) :
     unequalRankIntegral h ρ μ W W' s = ∫ p, unequalRankIntegrand h W W' s p.1.out p.2 ∂ρ.prod μ :=
   (integral_prod _ hint).symm
@@ -146,9 +146,9 @@ variable {W W' s} in
 /-- Fubini's theorem for a sum of two integrands. -/
 private theorem unequalRankIntegral_eq_add [SFinite ρ] [SFinite μ] {W₁ W₂ : GL (Fin n) F → ℂ}
     {W₁' W₂' : GL (Fin m) F → ℂ}
-    (h₁ : Integrable (fun p : UnipotentQuotient F m × Matrix (Fin j) (Fin m) F ↦
+    (h₁ : Integrable (fun p : UnipotentQuotient (Fin m) F × Matrix (Fin j) (Fin m) F ↦
       unequalRankIntegrand h W₁ W₁' s p.1.out p.2) (ρ.prod μ))
-    (h₂ : Integrable (fun p : UnipotentQuotient F m × Matrix (Fin j) (Fin m) F ↦
+    (h₂ : Integrable (fun p : UnipotentQuotient (Fin m) F × Matrix (Fin j) (Fin m) F ↦
       unequalRankIntegrand h W₂ W₂' s p.1.out p.2) (ρ.prod μ))
     (hadd : ∀ g x, unequalRankIntegrand h W W' s g x =
       unequalRankIntegrand h W₁ W₁' s g x + unequalRankIntegrand h W₂ W₂' s g x) :
@@ -163,9 +163,9 @@ private theorem unequalRankIntegral_eq_add [SFinite ρ] [SFinite μ] {W₁ W₂ 
 variable {W W' s} in
 /-- The integral is additive in `W`, for absolutely convergent integrals. -/
 theorem unequalRankIntegral_add_left [SFinite ρ] [SFinite μ] {W₂ : GL (Fin n) F → ℂ}
-    (h₁ : Integrable (fun p : UnipotentQuotient F m × Matrix (Fin j) (Fin m) F ↦
+    (h₁ : Integrable (fun p : UnipotentQuotient (Fin m) F × Matrix (Fin j) (Fin m) F ↦
       unequalRankIntegrand h W W' s p.1.out p.2) (ρ.prod μ))
-    (h₂ : Integrable (fun p : UnipotentQuotient F m × Matrix (Fin j) (Fin m) F ↦
+    (h₂ : Integrable (fun p : UnipotentQuotient (Fin m) F × Matrix (Fin j) (Fin m) F ↦
       unequalRankIntegrand h W₂ W' s p.1.out p.2) (ρ.prod μ)) :
     unequalRankIntegral h ρ μ (W + W₂) W' s =
       unequalRankIntegral h ρ μ W W' s + unequalRankIntegral h ρ μ W₂ W' s :=
@@ -175,9 +175,9 @@ theorem unequalRankIntegral_add_left [SFinite ρ] [SFinite μ] {W₂ : GL (Fin n
 variable {W W' s} in
 /-- The integral is additive in `W'`, for absolutely convergent integrals. -/
 theorem unequalRankIntegral_add_right [SFinite ρ] [SFinite μ] {W₂ : GL (Fin m) F → ℂ}
-    (h₁ : Integrable (fun p : UnipotentQuotient F m × Matrix (Fin j) (Fin m) F ↦
+    (h₁ : Integrable (fun p : UnipotentQuotient (Fin m) F × Matrix (Fin j) (Fin m) F ↦
       unequalRankIntegrand h W W' s p.1.out p.2) (ρ.prod μ))
-    (h₂ : Integrable (fun p : UnipotentQuotient F m × Matrix (Fin j) (Fin m) F ↦
+    (h₂ : Integrable (fun p : UnipotentQuotient (Fin m) F × Matrix (Fin j) (Fin m) F ↦
       unequalRankIntegrand h W W₂ s p.1.out p.2) (ρ.prod μ)) :
     unequalRankIntegral h ρ μ W (W' + W₂) s =
       unequalRankIntegral h ρ μ W W' s + unequalRankIntegral h ρ μ W W₂ s :=
@@ -220,7 +220,7 @@ end Integral
 `∫_{N \ GLₘ} W(diag(g, I)) W'(g) |det g| ^ (s - (n - m) / 2) dg`, times the mass of the space of
 `0 × m` matrices, which is a point. -/
 theorem unequalRankIntegral_index_zero [MeasurableSpace (GL (Fin m) F)] (h : m + 0 < n)
-    (ρ : Measure (UnipotentQuotient F m)) [MeasurableSpace (Matrix (Fin 0) (Fin m) F)]
+    (ρ : Measure (UnipotentQuotient (Fin m) F)) [MeasurableSpace (Matrix (Fin 0) (Fin m) F)]
     (μ : Measure (Matrix (Fin 0) (Fin m) F)) (W : GL (Fin n) F → ℂ) (W' : GL (Fin m) F → ℂ)
     (s : ℂ) :
     unequalRankIntegral h ρ μ W W' s = μ.real Set.univ *
@@ -239,8 +239,8 @@ theorem unequalRankIntegral_comp_mul_right {m n : ℕ} [SecondCountableTopology 
     [MeasurableSpace (GL (Fin (m + 1)) F)] [MeasurableMul (GL (Fin (m + 1)) F)]
     [MeasurableSpace (Matrix (Fin j) (Fin (m + 1)) F)] [BorelSpace (Matrix (Fin j) (Fin (m + 1)) F)]
     (h : m + 1 + j < n + 1)
-    (ρ : Measure (UnipotentQuotient F (m + 1)))
-    [SMulInvariantMeasure (GL (Fin (m + 1)) F)ᵐᵒᵖ (UnipotentQuotient F (m + 1)) ρ]
+    (ρ : Measure (UnipotentQuotient (Fin (m + 1)) F))
+    [SMulInvariantMeasure (GL (Fin (m + 1)) F)ᵐᵒᵖ (UnipotentQuotient (Fin (m + 1)) F) ρ]
     (μ : Measure (Matrix (Fin j) (Fin (m + 1)) F)) [μ.IsAddHaarMeasure] {ψ : AddChar F ℂ}
     {W : GL (Fin (n + 1)) F → ℂ} {W' : GL (Fin (m + 1)) F → ℂ} (hW : IsWhittakerFunction ψ W)
     (hW' : IsWhittakerFunction ψ⁻¹ W') (s : ℂ) (k : GL (Fin (m + 1)) F) :
@@ -265,7 +265,8 @@ theorem unequalRankIntegral_comp_mul_right {m n : ℕ} [SecondCountableTopology 
 `[[I, 0, 0], [y, I_j, 0], [0, 0, I]]` does not change `Ψ_j(s, W, W')`. -/
 theorem unequalRankIntegral_comp_mul_blockEmbedding_one [MeasurableSpace (GL (Fin m) F)]
     [MeasurableSpace (Matrix (Fin j) (Fin m) F)] [MeasurableAdd (Matrix (Fin j) (Fin m) F)]
-    (h : m + j < n) (ρ : Measure (UnipotentQuotient F m)) (μ : Measure (Matrix (Fin j) (Fin m) F))
+    (h : m + j < n) (ρ : Measure (UnipotentQuotient (Fin m) F))
+    (μ : Measure (Matrix (Fin j) (Fin m) F))
     [μ.IsAddRightInvariant] (W : GL (Fin n) F → ℂ) (W' : GL (Fin m) F → ℂ) (s : ℂ)
     (y : Matrix (Fin j) (Fin m) F) :
     unequalRankIntegral h ρ μ (fun a ↦ W (a * blockEmbedding h.le 1 y)) W' s =
@@ -280,50 +281,55 @@ theorem unequalRankIntegral_comp_mul_blockEmbedding_one [MeasurableSpace (GL (Fi
 section Convergence
 
 variable [MeasurableSpace (GL (Fin m) F)] [MeasurableSpace (Matrix (Fin j) (Fin m) F)]
-  (h : m + j < n) {ρ : Measure (UnipotentQuotient F m)} {μ : Measure (Matrix (Fin j) (Fin m) F)}
+  (h : m + j < n) {ρ : Measure (UnipotentQuotient (Fin m) F)}
+  {μ : Measure (Matrix (Fin j) (Fin m) F)}
   {W : GL (Fin n) F → ℂ} {W' : GL (Fin m) F → ℂ}
 
 omit [MeasurableSpace (GL (Fin m) F)] [MeasurableSpace (Matrix (Fin j) (Fin m) F)] in
 private theorem unequalRankIntegrand_ofReal (σ : ℝ)
-    (p : UnipotentQuotient F m × Matrix (Fin j) (Fin m) F) :
+    (p : UnipotentQuotient (Fin m) F × Matrix (Fin j) (Fin m) F) :
     unequalRankIntegrand h W W' σ p.1.out p.2 = W (blockEmbedding h.le p.1.out p.2) * W' p.1.out *
       ((absDet p.1.out : ℝ) ^ (σ - ((n : ℝ) - m) / 2) : ℝ) := by
   rw [unequalRankIntegrand_def, Complex.ofReal_cpow (NNReal.coe_nonneg _)]
   simp
 
-/-- **Convergence on a half-plane.** If `Ψ_j(σ, W, W')` converges absolutely for every real
-`σ > α`, then `Ψ_j(s, W, W')` converges absolutely for every `s` with `α < re s`. -/
-theorem integrable_unequalRankIntegrand_of_forall_lt {α : ℝ}
-    (hint : ∀ σ : ℝ, α < σ → Integrable (fun p : UnipotentQuotient F m × Matrix (Fin j) (Fin m) F ↦
-      unequalRankIntegrand h W W' σ p.1.out p.2) (ρ.prod μ)) {s : ℂ} (hs : α < s.re) :
-    Integrable (fun p : UnipotentQuotient F m × Matrix (Fin j) (Fin m) F ↦
-      unequalRankIntegrand h W W' s p.1.out p.2) (ρ.prod μ) := by
-  simp only [unequalRankIntegrand_def]
-  refine integrable_mul_cpow_of_lt_re (α := α - ((n : ℝ) - m) / 2)
-    (fun p ↦ NNReal.coe_pos.2 (absDet_pos _)) (fun σ hσ ↦ ?_) (by simpa using hs)
+/-- The hypothesis of absolute convergence, with the exponent shifted by `(n - m) / 2`. -/
+private theorem integrable_mul_rpow_of_forall_lt {α : ℝ}
+    (hint : ∀ σ : ℝ, α < σ → Integrable (fun p : UnipotentQuotient (Fin m) F ×
+      Matrix (Fin j) (Fin m) F ↦ unequalRankIntegrand h W W' σ p.1.out p.2) (ρ.prod μ)) (σ : ℝ)
+    (hσ : α - ((n : ℝ) - m) / 2 < σ) :
+    Integrable (fun p : UnipotentQuotient (Fin m) F × Matrix (Fin j) (Fin m) F ↦
+      W (blockEmbedding h.le p.1.out p.2) * W' p.1.out * ((absDet p.1.out : ℝ) ^ σ : ℝ))
+      (ρ.prod μ) := by
   refine (hint (σ + ((n : ℝ) - m) / 2) (by linarith)).congr (.of_forall fun p ↦ ?_)
   dsimp only
   rw [unequalRankIntegrand_ofReal, add_sub_cancel_right]
 
+/-- **Convergence on a half-plane.** If `Ψ_j(σ, W, W')` converges absolutely for every real
+`σ > α`, then `Ψ_j(s, W, W')` converges absolutely for every `s` with `α < re s`. -/
+theorem integrable_unequalRankIntegrand_of_forall_lt {α : ℝ}
+    (hint : ∀ σ : ℝ, α < σ → Integrable (fun p : UnipotentQuotient (Fin m) F ×
+      Matrix (Fin j) (Fin m) F ↦ unequalRankIntegrand h W W' σ p.1.out p.2) (ρ.prod μ))
+    {s : ℂ} (hs : α < s.re) :
+    Integrable (fun p : UnipotentQuotient (Fin m) F × Matrix (Fin j) (Fin m) F ↦
+      unequalRankIntegrand h W W' s p.1.out p.2) (ρ.prod μ) := by
+  simp only [unequalRankIntegrand_def]
+  exact integrable_mul_cpow_of_lt_re (fun p ↦ NNReal.coe_pos.2 (absDet_pos _))
+    (integrable_mul_rpow_of_forall_lt h hint) (by simpa using hs)
+
 /-- **Holomorphy on a half-plane.** If `Ψ_j(σ, W, W')` converges absolutely for every real `σ > α`,
 then `Ψ_j(s, W, W')` is holomorphic in `s` on `α < re s`. -/
 theorem differentiableOn_unequalRankIntegral [SFinite ρ] [SFinite μ] {α : ℝ}
-    (hint : ∀ σ : ℝ, α < σ → Integrable (fun p : UnipotentQuotient F m × Matrix (Fin j) (Fin m) F ↦
-      unequalRankIntegrand h W W' σ p.1.out p.2) (ρ.prod μ)) :
+    (hint : ∀ σ : ℝ, α < σ → Integrable (fun p : UnipotentQuotient (Fin m) F ×
+      Matrix (Fin j) (Fin m) F ↦ unequalRankIntegrand h W W' σ p.1.out p.2) (ρ.prod μ)) :
     DifferentiableOn ℂ (unequalRankIntegral h ρ μ W W') {s | α < s.re} := by
   refine DifferentiableOn.congr
     (f := fun s ↦ ∫ p, unequalRankIntegrand h W W' s p.1.out p.2 ∂ρ.prod μ) ?_
     fun s hs ↦ unequalRankIntegral_eq_integral_prod _ _ _ _ _ _
       (integrable_unequalRankIntegrand_of_forall_lt h hint hs)
   -- Shift the exponent by `(n - m) / 2` to apply the result on Mellin-type integrals.
-  have hd := differentiableOn_integral_mul_cpow (ρ.prod μ) (α := α - ((n : ℝ) - m) / 2)
-    (F := fun p : UnipotentQuotient F m × Matrix (Fin j) (Fin m) F ↦
-      W (blockEmbedding h.le p.1.out p.2) * W' p.1.out)
-    (a := fun p ↦ (absDet p.1.out : ℝ)) (fun p ↦ NNReal.coe_pos.2 (absDet_pos _)) fun σ hσ ↦ by
-      refine (hint (σ + ((n : ℝ) - m) / 2) (by linarith)).norm.congr (.of_forall fun p ↦ ?_)
-      dsimp only
-      rw [unequalRankIntegrand_ofReal, add_sub_cancel_right, norm_mul, Complex.norm_real,
-        Real.norm_of_nonneg (Real.rpow_nonneg (NNReal.coe_nonneg _) _)]
+  have hd := differentiableOn_integral_mul_cpow_of_forall_integrable
+    (fun p ↦ NNReal.coe_pos.2 (absDet_pos _)) (integrable_mul_rpow_of_forall_lt h hint)
   simp only [unequalRankIntegrand_def]
   exact DifferentiableOn.comp (f := fun s : ℂ ↦ s - ((n : ℂ) - m) / 2) hd
     (differentiable_id.sub_const _).differentiableOn fun s hs ↦ by simpa using hs

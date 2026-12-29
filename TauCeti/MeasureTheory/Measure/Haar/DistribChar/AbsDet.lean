@@ -12,9 +12,10 @@ public import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 /-!
 # The modulus of the determinant
 
-For a locally compact field `F`, `Matrix.GeneralLinearGroup.absDet` is the homomorphism
-`g ↦ |det g|` from `GLₙ(F)` to the nonnegative reals, where `|·|` is the Haar character of `F`. It
-is trivial on upper-unitriangular matrices and compatible with the embeddings `g ↦ diag(g, I)`.
+For a locally compact commutative ring `R`, for instance a local field,
+`Matrix.GeneralLinearGroup.absDet` is the homomorphism `g ↦ |det g|` from `GLₙ(R)` to the
+nonnegative reals, where `|·|` is the Haar character of `R`. It is trivial on upper-unitriangular
+matrices and compatible with the embeddings `g ↦ diag(g, I)`.
 -/
 
 public section
@@ -26,36 +27,36 @@ open scoped NNReal
 
 namespace Matrix.GeneralLinearGroup
 
-variable {F : Type*} [Field F] [TopologicalSpace F] [IsTopologicalRing F] [LocallyCompactSpace F]
-  {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
+  [LocallyCompactSpace R] {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The modulus of the determinant, `g ↦ |det g|`, where `|·|` is the module of `F`: the factor by
-which multiplication scales additive Haar measure. This is the normalized absolute value of a
-nonarchimedean local field, the usual one of `ℝ`, and `z ↦ ‖z‖ ^ 2` on `ℂ`. -/
-def absDet : GL ι F →* ℝ≥0 := (distribHaarChar F).comp det
+/-- The modulus of the determinant, `g ↦ |det g|`, where `|·|` is the Haar character of `R`: the
+factor by which multiplication by a unit scales additive Haar measure. This is the normalized
+absolute value of a nonarchimedean local field, the usual one of `ℝ`, and `z ↦ ‖z‖ ^ 2` on `ℂ`. -/
+def absDet : GL ι R →* ℝ≥0 := (distribHaarChar R).comp det
 
-theorem absDet_apply (g : GL ι F) : absDet g = distribHaarChar F (det g) :=
+theorem absDet_apply (g : GL ι R) : absDet g = distribHaarChar R (det g) :=
   (rfl)
 
-theorem absDet_pos (g : GL ι F) : 0 < absDet g := by
+theorem absDet_pos (g : GL ι R) : 0 < absDet g := by
   rw [absDet_apply]
   exact distribHaarChar_pos
 
-theorem coe_absDet_ne_zero (g : GL ι F) : ((absDet g : ℝ) : ℂ) ≠ 0 :=
+theorem coe_absDet_ne_zero (g : GL ι R) : ((absDet g : ℝ) : ℂ) ≠ 0 :=
   Complex.ofReal_ne_zero.2 (NNReal.coe_ne_zero.2 (absDet_pos g).ne')
 
 @[simp]
-theorem absDet_stabilizeGL {m n : ℕ} (h : m ≤ n) (g : GL (Fin m) F) :
-    absDet (stabilizeGL F h g) = absDet g := by
+theorem absDet_stabilizeGL {m n : ℕ} (h : m ≤ n) (g : GL (Fin m) R) :
+    absDet (stabilizeGL R h g) = absDet g := by
   rw [absDet_apply, absDet_apply, det_stabilizeGL]
 
 @[simp]
 theorem absDet_coe_upperUnitriangularGroup {ι : Type*} [Fintype ι] [LinearOrder ι]
-    (u : upperUnitriangularGroup ι F) : absDet (u : GL ι F) = 1 := by
-  rw [absDet_apply, show det (u : GL ι F) = 1 from
+    (u : upperUnitriangularGroup ι R) : absDet (u : GL ι R) = 1 := by
+  rw [absDet_apply, show det (u : GL ι R) = 1 from
     Units.ext (UpperUnitriangularGroup.isUpperUnitriangular u).det_eq_one, map_one]
 
-theorem absDet_mul_cpow (g k : GL ι F) (s : ℂ) :
+theorem absDet_mul_cpow (g k : GL ι R) (s : ℂ) :
     ((absDet (g * k) : ℝ) : ℂ) ^ s = ((absDet g : ℝ) : ℂ) ^ s * ((absDet k : ℝ) : ℂ) ^ s := by
   rw [map_mul, NNReal.coe_mul, Complex.ofReal_mul,
     Complex.ofReal_mul_cpow (NNReal.coe_nonneg _)]

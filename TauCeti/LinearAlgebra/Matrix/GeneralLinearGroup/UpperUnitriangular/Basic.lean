@@ -31,6 +31,7 @@ matrices whose entries above the diagonal are supported on a prescribed set of p
 ## Main declarations
 
 * `TauCeti.upperUnitriangularGroup`: the subgroup `Uₙ(R)` of `GLₙ(R)`.
+* `TauCeti.UnipotentQuotient`: the quotient `Uₙ(R) \ GLₙ(R)`.
 * `TauCeti.UpperUnitriangularGroup.ext`: upper-unitriangular group elements are determined
   by their entries strictly above the diagonal.
 * `TauCeti.UpperUnitriangularGroup.mul_apply_of_lt`: the entries strictly above the diagonal of
@@ -134,6 +135,12 @@ def upperUnitriangularGroup : Subgroup (GL m R) where
   inv_mem' := by
     intro g hg
     exact hg.units_inv g
+
+/-- The quotient `Uₘ(R) \ GLₘ(R)`: the orbits of the upper-unitriangular matrices acting by left
+multiplication. `GLₘ(R)` acts on it by right translation, `U x ↦ U (x g)`, written
+`MulOpposite.op g • q`. -/
+abbrev UnipotentQuotient : Type _ :=
+  MulAction.orbitRel.Quotient (upperUnitriangularGroup m R) (GL m R)
 
 end Ring
 
