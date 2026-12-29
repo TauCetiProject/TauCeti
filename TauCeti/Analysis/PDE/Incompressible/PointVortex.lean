@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Basic
-import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
 # First moment of planar point vortices
@@ -57,8 +57,6 @@ theorem firstMoment_eq (Γ : ι → ℝ) (z : ℝ → ι → ℂ) {s : Set ℝ} 
     intro t ht
     rw [← sum_mul_velocity_eq_zero Γ (z t)]
     exact HasDerivWithinAt.fun_sum fun j _ => (hz t ht j).const_mul (Γ j : ℂ)
-  simpa only [zero_mul, norm_le_zero_iff, sub_eq_zero] using
-    hs.norm_image_sub_le_of_norm_hasDerivWithin_le (f' := fun _ => (0 : ℂ))
-      hd (C := 0) (by simp) hb ha
+  exact hs.isPreconnected.eq_of_hasDerivWithinAt_zero hd ha hb
 
 end TauCeti.PointVortex
