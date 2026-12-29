@@ -58,6 +58,7 @@ instance [(weakEquivalences C).HasTwoOutOfThreeProperty] :
 lemma weakEquivalence_arrow_iff {f g : Arrow C} (φ : f ⟶ g) :
     WeakEquivalence φ ↔ WeakEquivalence φ.left ∧ WeakEquivalence φ.right := by
   simp only [weakEquivalence_iff, weakEquivalences_arrow_def]
+  -- Membership in `MorphismProperty.arrow` is by definition the condition on both components.
   exact Iff.rfl
 
 end WeakEquivalences
@@ -77,6 +78,7 @@ lemma fibrations_arrow_def : fibrations (Arrow C) = (fibrations C).arrow := rfl
 lemma fibration_arrow_iff {f g : Arrow C} (φ : f ⟶ g) :
     Fibration φ ↔ Fibration φ.left ∧ Fibration φ.right := by
   simp only [fibration_iff, fibrations_arrow_def]
+  -- Membership in `MorphismProperty.arrow` is by definition the condition on both components.
   exact Iff.rfl
 
 end Fibrations

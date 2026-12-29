@@ -54,6 +54,7 @@ instance [(weakEquivalences C).HasTwoOutOfThreeProperty] :
 lemma weakEquivalence_functor_iff {S T : J ⥤ C} (φ : S ⟶ T) :
     WeakEquivalence φ ↔ ∀ j, WeakEquivalence (φ.app j) := by
   simp only [weakEquivalence_iff, weakEquivalences_functor_def]
+  -- Membership in the levelwise class is by definition the condition on all components.
   exact Iff.rfl
 
 end WeakEquivalences
@@ -73,6 +74,7 @@ lemma fibrations_functor_def : fibrations (J ⥤ C) = (fibrations C).functorCate
 lemma fibration_functor_iff {S T : J ⥤ C} (φ : S ⟶ T) :
     Fibration φ ↔ ∀ j, Fibration (φ.app j) := by
   simp only [fibration_iff, fibrations_functor_def]
+  -- Membership in the levelwise class is by definition the condition on all components.
   exact Iff.rfl
 
 /-- If fibrations in `C` are closed under isomorphisms, a diagram is projectively fibrant exactly

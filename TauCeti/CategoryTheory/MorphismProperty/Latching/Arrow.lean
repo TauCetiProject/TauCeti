@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.PullbackObjObj
 public import TauCeti.CategoryTheory.MorphismProperty.FunctorCategory
 public import TauCeti.CategoryTheory.MorphismProperty.WeakFactorizationSystem
+import Mathlib.CategoryTheory.Limits.Comma
 
 /-!
 # Latching maps of arrows
@@ -45,14 +46,24 @@ variable {C : Type u} [Category.{v} C]
 abbrev ArrowLatchingData {f g : Arrow C} (φ : f ⟶ g) :=
   (𝟭 (Arrow C ⥤ C)).PushoutObjObj Arrow.leftToRight φ
 
+/-- The relative latching square of `φ : f ⟶ g` given by the chosen pushout of `f.hom` and
+`φ.left`. -/
+private noncomputable def ArrowLatchingData.ofHasPushout {f g : Arrow C} (φ : f ⟶ g)
+    [HasPushout f.hom φ.left] : ArrowLatchingData φ :=
+  -- The evaluation bifunctor `𝟭 (Arrow C ⥤ C)` sends `Arrow.leftToRight` and `φ` to `f.hom` and
+  -- `φ.left` by definition, so the two pushouts are the same.
+  have : HasPushout (((𝟭 (Arrow C ⥤ C)).map Arrow.leftToRight).app f)
+    (((𝟭 (Arrow C ⥤ C)).obj Arrow.leftFunc).map φ) :=
+    inferInstanceAs (HasPushout f.hom φ.left)
+  Functor.PushoutObjObj.ofHasPushout (𝟭 (Arrow C ⥤ C)) Arrow.leftToRight φ
+
 /-- The relative latching map of a morphism `φ : f ⟶ g` of arrows. Its source is the pushout of
 `f.hom` and `φ.left`, and its two restrictions are `φ.right` and `g.hom`, in that order. -/
 noncomputable def arrowLatchingMap {f g : Arrow C} (φ : f ⟶ g)
     [HasPushout f.hom φ.left] : pushout f.hom φ.left ⟶ g.right :=
-  have : HasPushout (((𝟭 (Arrow C ⥤ C)).map Arrow.leftToRight).app f)
-    (((𝟭 (Arrow C ⥤ C)).obj Arrow.leftFunc).map φ) :=
-    inferInstanceAs (HasPushout f.hom φ.left)
-  (Functor.PushoutObjObj.ofHasPushout (𝟭 (Arrow C ⥤ C)) Arrow.leftToRight φ).ι
+  -- The source and target of `ι` are `pushout f.hom φ.left` and `g.right` by definition of
+  -- `ArrowLatchingData.ofHasPushout` and of the evaluation bifunctor.
+  (ArrowLatchingData.ofHasPushout φ).ι
 
 @[simp, reassoc]
 lemma inl_arrowLatchingMap {f g : Arrow C} (φ : f ⟶ g) [HasPushout f.hom φ.left] :
@@ -97,22 +108,19 @@ private lemma ArrowLatchingData.exists_isPushout {f g : Arrow C} {φ : f ⟶ g}
   -- The evaluation bifunctor `𝟭 (Arrow C ⥤ C)` is unfolded by definition.
   ⟨d.inl, d.inr, d.isPushout, d.inl_ι, d.inr_ι⟩
 
-/-- If the source of a map of arrows `φ : f ⟶ g` consists of initial objects, then `g.left`
-completes the relative latching square and the induced map is `g.hom`. -/
-private def ArrowLatchingData.ofIsInitial {f g : Arrow C} (φ : f ⟶ g) (hl : IsInitial f.left)
-    (hr : IsInitial f.right) : ArrowLatchingData φ where
-  pt := g.left
-  inl := hr.to g.left
-  inr := 𝟙 _
-  isPushout := by
-    have : IsIso f.hom := isIso_of_isInitial hl hr _
-    have h : IsPushout f.hom φ.left (hr.to g.left) (𝟙 _) := .of_horiz_isIso ⟨hl.hom_ext _ _⟩
-    -- The evaluation bifunctor sends `Arrow.leftToRight` and `φ` to `f.hom` and `φ.left` by
-    -- definition.
-    exact h
-  ι := g.hom
-  inl_ι := hr.hom_ext _ _
-  inr_ι := Category.id_comp _
+/-- The relative latching square given by a pushout square and two triangles in terms of the
+components of `φ`, the converse of `ArrowLatchingData.exists_isPushout`. -/
+private def ArrowLatchingData.ofIsPushout {f g : Arrow C} {φ : f ⟶ g} {pt : C}
+    {inl : f.right ⟶ pt} {inr : g.left ⟶ pt} (h : IsPushout f.hom φ.left inl inr)
+    (ι : pt ⟶ g.right) (h₁ : inl ≫ ι = φ.right) (h₂ : inr ≫ ι = g.hom) : ArrowLatchingData φ where
+  -- The evaluation bifunctor `𝟭 (Arrow C ⥤ C)` is unfolded by definition.
+  pt := pt
+  inl := inl
+  inr := inr
+  isPushout := h
+  ι := ι
+  inl_ι := h₁
+  inr_ι := h₂
 
 end CategoryTheory
 
@@ -148,18 +156,28 @@ lemma arrowLatching_iff (I : MorphismProperty C) [I.RespectsIso]
     {f g : CategoryTheory.Arrow C} (φ : f ⟶ g) [HasPushout f.hom φ.left] :
     I.arrowLatching φ ↔ I φ.left ∧ I (arrowLatchingMap φ) :=
   -- `arrowLatchingMap φ` is the map `ι` of the chosen latching square by definition.
-  have : HasPushout (((𝟭 (CategoryTheory.Arrow C ⥤ C)).map CategoryTheory.Arrow.leftToRight).app f)
-    (((𝟭 (CategoryTheory.Arrow C ⥤ C)).obj CategoryTheory.Arrow.leftFunc).map φ) :=
-    inferInstanceAs (HasPushout f.hom φ.left)
-  arrowLatching_iff_data I (Functor.PushoutObjObj.ofHasPushout _ _ φ)
+  arrowLatching_iff_data I (ArrowLatchingData.ofHasPushout φ)
 
 /-- For a map of arrows whose source consists of initial objects, the latching condition concerns
 only its source component and the target arrow. -/
 lemma arrowLatching_iff_of_isInitial (I : MorphismProperty C) [I.RespectsIso]
     {f g : CategoryTheory.Arrow C} (φ : f ⟶ g) (hl : IsInitial f.left) (hr : IsInitial f.right) :
-    I.arrowLatching φ ↔ I φ.left ∧ I g.hom :=
-  -- The map `ι` of `ArrowLatchingData.ofIsInitial φ hl hr` is `g.hom` by definition.
-  arrowLatching_iff_data I (ArrowLatchingData.ofIsInitial φ hl hr)
+    I.arrowLatching φ ↔ I φ.left ∧ I g.hom := by
+  have := hl.hasInitial
+  have hf : IsInitial f := IsInitial.ofUniqueHom
+    (fun _ ↦ CategoryTheory.Arrow.homMk (hl.to _) (hr.to _) (hl.hom_ext _ _))
+    fun _ _ ↦ CategoryTheory.Arrow.hom_ext _ _ (hl.hom_ext _ _) (hr.hom_ext _ _)
+  -- The evaluation bifunctor `𝟭 (Arrow C ⥤ C)` sends the source and the target of
+  -- `Arrow.leftToRight` to the two projections by definition.
+  have : PreservesColimitsOfShape (Discrete PEmpty.{1})
+      ((𝟭 (CategoryTheory.Arrow C ⥤ C)).obj CategoryTheory.Arrow.leftFunc) :=
+    CategoryTheory.Arrow.preservesColimitsOfShape_leftFunc
+  have : PreservesColimitsOfShape (Discrete PEmpty.{1})
+      ((𝟭 (CategoryTheory.Arrow C ⥤ C)).obj CategoryTheory.Arrow.rightFunc) :=
+    CategoryTheory.Arrow.preservesColimitsOfShape_rightFunc
+  -- The map `ι` of this latching square is `g.hom` by definition.
+  exact arrowLatching_iff_data I
+    (.ofIsInitialRight (𝟭 _) CategoryTheory.Arrow.leftToRight φ hf)
 
 /-- If `I` is stable under cobase change and composition, then both components of an `I`-latching
 map of arrows belong to `I`. -/
@@ -266,14 +284,8 @@ noncomputable def arrowFactorizationOfLeft (I J : MorphismProperty C) [HasPushou
       · dsimp
         rw [Category.assoc, hk.fac, pushout.inl_desc]
     hi := by
-      exact ⟨hf.hi,
-        { pt := pushout f.hom hf.i
-          inl := pushout.inl f.hom hf.i
-          inr := pushout.inr f.hom hf.i
-          isPushout := .of_hasPushout _ _
-          ι := hk.i
-          inl_ι := rfl
-          inr_ι := rfl }, hk.hi⟩
+      -- The two triangles are the definition of the components of `i` and of `Z`.
+      exact ⟨hf.hi, .ofIsPushout (.of_hasPushout f.hom hf.i) hk.i rfl rfl, hk.hi⟩
     hp := ⟨hf.hp, hk.hp⟩ }
 
 instance (I J : MorphismProperty C) [HasPushouts C] [HasFactorization I J] :

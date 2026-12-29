@@ -153,6 +153,7 @@ private noncomputable def spanFactorization (I J : MorphismProperty C) [HasPusho
   { Z := span dL.Z.hom dR.Z.hom
     i := spanHomMk hf.i dL.i.right dR.i.right dL.i.w.symm dR.i.w.symm
     p := spanHomMk hf.p dL.p.right dR.p.right dL.p.w.symm dR.p.w.symm
+    -- The components of `i ≫ p` are by definition the composites of the components.
     fac := by
       apply NatTrans.ext
       funext j
