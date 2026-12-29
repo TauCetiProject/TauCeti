@@ -31,6 +31,8 @@ exponent `s`, so `s ↦ X ^ s` is a path through the positive definite matrices 
   semidefinite matrix is `(det X) ^ s`.
 * `Matrix.PosDef.cfc_rpow`: a real power of a positive definite matrix is positive definite.
 * `Matrix.PosDef.cfc_rpow_cfc_rpow`: `(X ^ s) ^ r = X ^ (s * r)` for positive definite `X`.
+* `Matrix.PosDef.rpow_neg_one_half_eq_inv_sqrt`: `X ^ (-(1 / 2)) = (CFC.sqrt X)⁻¹` for positive
+  definite `X`.
 * `Matrix.PosDef.continuous_const_rpow`: for positive definite `X`, the map `s ↦ X ^ s` is
   continuous.
 * `Matrix.IsHermitian.continuous_cfc_rpow_add_smul_one`: for Hermitian `A` and `p ≥ 0`, the map
@@ -92,6 +94,11 @@ theorem PosDef.cfc_rpow_cfc_rpow {X : Matrix n n 𝕜} (hX : X.PosDef) (s r : �
     cfc (fun x : ℝ ↦ x ^ r) (cfc (fun x : ℝ ↦ x ^ s) X) = cfc (fun x : ℝ ↦ x ^ (s * r)) X := by
   rw [← CFC.rpow_eq_cfc_real hX.posSemidef.nonneg, ← CFC.rpow_eq_cfc_real CFC.rpow_nonneg,
     CFC.rpow_rpow X s r hX.isStrictlyPositive, CFC.rpow_eq_cfc_real hX.posSemidef.nonneg]
+
+/-- The power `X ^ (-(1 / 2))` of a positive definite matrix `X` is its inverse square root. -/
+theorem PosDef.rpow_neg_one_half_eq_inv_sqrt {X : Matrix n n 𝕜} (hX : X.PosDef) :
+    X ^ (-(1 / 2) : ℝ) = (CFC.sqrt X)⁻¹ := by
+  rw [CFC.sqrt_eq_rpow, nonsing_inv_eq_ringInverse, CFC.inverse_rpow _ _ hX.isStrictlyPositive]
 
 /-- For a positive definite matrix `X`, the real power `X ^ s` depends continuously on the
 exponent `s`. Positive definiteness is needed: `0 ^ s` jumps at `s = 0`, so a singular positive
