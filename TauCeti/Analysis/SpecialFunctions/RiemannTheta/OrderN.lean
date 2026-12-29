@@ -59,6 +59,8 @@ theta function of order two for symmetric `Ω` with positive quadratic form of `
 The definitions and the order-`N` statements are adapted from
 `DLMF/RiemannTheta/Basic/Sections.lean` and `DLMF/RiemannTheta/Basic/HigherOrder.lean` of
 B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>, Apache-2.0).
+The order-two product theorem corresponds to `riemannTheta_add_mul_sub_mem_thetaSectionSpace`
+in `DLMF/RiemannTheta/HigherOrderAddition.lean` of the same project.
 
 ## References
 
@@ -145,6 +147,7 @@ theorem riemannThetaOfOrder_one (a : ι → ℤ) (z : ι → ℂ) (Ω : Matrix �
   simp
 
 /-- The label of `θ[a/N, 0](Nz|NΩ)` matters only modulo `N`. -/
+@[simp↓]
 theorem riemannThetaOfOrder_add_nsmul (N : ℕ) (a k : ι → ℤ) (z : ι → ℂ) (Ω : Matrix ι ι ℂ) :
     riemannThetaOfOrder N (a + N • k) z Ω = riemannThetaOfOrder N a z Ω := by
   rcases eq_or_ne N 0 with rfl | hN
@@ -161,6 +164,7 @@ theorem riemannThetaOfOrder_add_nsmul (N : ℕ) (a k : ι → ℤ) (z : ι → �
   rw [riemannThetaOfOrder_def, riemannThetaOfOrder_def, ha, ← h]
 
 /-- Integer translations are periods of `θ[a/N, 0](Nz|NΩ)`, for every matrix `Ω`. -/
+@[simp]
 theorem riemannThetaOfOrder_add_intVec (N : ℕ) (a m : ι → ℤ) (z : ι → ℂ) (Ω : Matrix ι ι ℂ) :
     riemannThetaOfOrder N a (z + intVec m) Ω = riemannThetaOfOrder N a z Ω := by
   rcases eq_or_ne N 0 with rfl | hN
