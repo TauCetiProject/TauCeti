@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.CompletedRationalSubset
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.PlusComparison
-import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Analytic
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Support
 
@@ -160,8 +159,8 @@ private theorem exists_isUnit_ringHomOfRationalSubsetSubset_of_notMem_supp
     (P : PairOfDefinition A)
     (Aplus : Subring A) (hP : P.ringOfDefinition ≤ Aplus)
     (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (T : Finset A) (s : A)
-    (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
-    (hden : HasDenominatorPower P T s S)
+    (hT : IsOpen (Ideal.span (T : Set A) : Set A)) (S : Type*) [CommRing S]
+    [Algebra A S] [IsLocalization.Away s S] (hden : HasDenominatorPower P T s S)
     (x : (Subtype.val ⁻¹' rationalSubset Aplus T s : Set (spa Aplus))) :
     letI := locUniformSpace P T s S hden
     letI := isUniformAddGroup_locUniformSpace P T s S hden
@@ -189,7 +188,7 @@ private theorem exists_isUnit_ringHomOfRationalSubsetSubset_of_notMem_supp
     (isTopologicalBasis_spaRationalFamily _).exists_subset_of_mem_open hf hN
   -- its image in `Spa (A, A⁺)` is a rational subset `R(T'/s')`, necessarily inside `R(T/s)`
   obtain ⟨T', s', hT', hV⟩ := mem_spaRationalFamily_iff.mp
-    (spaCompletedLocalizationHomeomorph_image_mem_spaRationalFamily P Aplus hP T s S hden W hW)
+    (spaCompletedLocalizationHomeomorph_image_mem_spaRationalFamily P Aplus hP T s hT S hden W hW)
   have hsub : rationalSubset Aplus T' s' ⊆ rationalSubset Aplus T s := by
     intro v hv
     have hmem : (⟨v, rationalSubset_subset_spa Aplus T' s' hv⟩ : spa Aplus) ∈
@@ -231,7 +230,7 @@ private theorem exists_isUnit_ringHomOfRationalSubsetSubset_of_notMem_supp
   exact hWN huW hfu
 
 /-- **An element of `A⟨T/s⟩` is nonzero at `x` exactly when it is a unit near `x`.** Let
-`R(T/s)` be a rational subset of `Spa (A, A⁺)` and `x ∈ R(T/s)`. Then
+`R(T/s)` be a rational subset of `Spa (A, A⁺)` with open numerator ideal and `x ∈ R(T/s)`. Then
 `f ∈ A⟨T/s⟩` lies outside the support of the point of `Spa (A⟨T/s⟩, A_U⁺)` over `x` if and only if
 there is a rational subset `R(q) ⊆ R(T/s)` containing `x`, presented by an admissible presentation
 `q`, such that the image of `f` in `A⟨q⟩` is a unit. -/
@@ -239,8 +238,8 @@ theorem notMem_supp_iff_exists_isUnit_ringHomOfRationalSubsetSubset
     (P : PairOfDefinition A)
     (Aplus : Subring A) (hP : P.ringOfDefinition ≤ Aplus)
     (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (T : Finset A) (s : A)
-    (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
-    (hden : HasDenominatorPower P T s S)
+    (hT : IsOpen (Ideal.span (T : Set A) : Set A)) (S : Type*) [CommRing S]
+    [Algebra A S] [IsLocalization.Away s S] (hden : HasDenominatorPower P T s S)
     (x : (Subtype.val ⁻¹' rationalSubset Aplus T s : Set (spa Aplus))) :
     letI := locUniformSpace P T s S hden
     letI := isUniformAddGroup_locUniformSpace P T s S hden
@@ -258,15 +257,15 @@ theorem notMem_supp_iff_exists_isUnit_ringHomOfRationalSubsetSubset
   have _ := isUniformAddGroup_locUniformSpace P T s S hden
   have _ := isTopologicalRing_locUniformSpace P T s S hden
   refine fun f ↦ ⟨exists_isUnit_ringHomOfRationalSubsetSubset_of_notMem_supp P Aplus hP hAplus
-    T s S hden x f, ?_⟩
+    T s hT S hden x f, ?_⟩
   rintro ⟨q, -, hxq, hsub, hunit⟩
   exact notMem_supp_of_isUnit_ringHomOfRationalSubsetSubset P Aplus hP hAplus T s S hden q.num
     q.den _ q.hasDenominatorPower hsub ⟨x.val, hxq⟩ f hunit
 
-/-- The criterion `isUnit_toCompletionLoc_iff_forall_notMem_supp` when `A⁺` contains the ring of
-definition. This transfers the unit criterion for the complete Huber pair `A⟨T/s⟩` across the
+/-- An element of `A` is invertible on `R(T/s)` exactly when its support misses that rational
+subset. This transfers the unit criterion for the complete Huber pair `A⟨T/s⟩` across the
 homeomorphism of its spectrum with `R(T/s)`. -/
-private theorem isUnit_toCompletionLoc_iff_forall_notMem_supp_of_le
+theorem isUnit_toCompletionLoc_iff_forall_notMem_supp
     (P : PairOfDefinition A) (Aplus : Subring A) (hP : P.ringOfDefinition ≤ Aplus)
     (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (T : Finset A) (s : A)
     (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
@@ -304,29 +303,6 @@ private theorem isUnit_toCompletionLoc_iff_forall_notMem_supp_of_le
     have := h _ hv
     rw [mem_supp_iff, spaComapLoc_val, comap_vle, map_zero] at this
     exact (mem_supp_iff w _).not.mpr this
-
-/-- **An element of `A` is invertible on `R(T/s)` exactly when it vanishes at no point of that
-rational subset**, for a subring `A⁺` of power-bounded elements, which need not contain the ring of
-definition. -/
-theorem isUnit_toCompletionLoc_iff_forall_notMem_supp
-    (P : PairOfDefinition A) (Aplus : Subring A)
-    (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (T : Finset A) (s : A)
-    (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
-    (hden : HasDenominatorPower P T s S) (a : A) :
-    letI := locUniformSpace P T s S hden
-    letI := isUniformAddGroup_locUniformSpace P T s S hden
-    letI := isTopologicalRing_locUniformSpace P T s S hden
-    IsUnit (toCompletionLoc P T s S hden a) ↔
-      ∀ v ∈ rationalSubset Aplus T s, a ∉ supp v := by
-  have _ : IsHuberRing A := ⟨⟨P⟩⟩
-  -- the points for `A⁺` have the same supports as those for the subring of power-bounded elements
-  refine (isUnit_toCompletionLoc_iff_forall_notMem_supp_of_le P (powerBoundedSubring A)
-    P.le_powerBoundedSubring (fun _ ↦ mem_powerBoundedSubring.mp) T s S hden a).trans
-    ⟨fun h v hv ↦ ?_, fun h v hv ↦ h v ?_⟩
-  · obtain ⟨w, hw, hwv⟩ := exists_mem_rationalSubset_powerBoundedSubring_supp_eq hv
-    exact hwv ▸ h w hw
-  · rw [mem_rationalSubset_iff] at hv ⊢
-    exact ⟨spa_antitone (fun _ ha ↦ mem_powerBoundedSubring.mpr (hAplus ha)) hv.1, hv.2⟩
 
 end TauCeti.ValuationSpectrum
 

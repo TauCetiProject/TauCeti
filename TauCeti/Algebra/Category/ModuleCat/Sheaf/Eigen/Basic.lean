@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Defs
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Submodule
 
+import Mathlib.Algebra.Ring.Subring.Units
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalBasis
 
 /-!
@@ -244,11 +245,13 @@ theorem IsFixedSubsheaf.comp_eq (h : IsFixedSubsheaf ι φ) : ι ≫ φ = ι := 
 theorem IsFixedSubsheaf.isUnit_hom_app_iff (h : IsFixedSubsheaf ι φ) {U : Cᵒᵖ} {r : A.obj.obj U} :
     IsUnit (ι.hom.app U r) ↔ IsUnit r := by
   refine ⟨fun hr ↦ ?_, fun hr ↦ hr.map (ι.hom.app U).hom⟩
-  obtain ⟨s, hs⟩ := hr.exists_right_inv
-  have hφ : φ.hom.app U (ι.hom.app U r) = ι.hom.app U r := (h.range_eq U).le ⟨r, rfl⟩
-  obtain ⟨t, rfl⟩ := (h.range_eq U).ge (hr.mul_left_cancel <| by
-    rw [← hφ, ← map_mul, hs, map_one, hφ, hs] : φ.hom.app U s = s)
-  exact .of_mul_eq_one t (h.injective U (by rw [map_mul, hs, map_one]))
+  -- the inverse lies in the equalizer of `φ` and the identity, which is the image of `ι`
+  obtain ⟨⟨s, hφ⟩, hs⟩ := ((RingHom.isUnit_eqLocus_mk_iff (φ.hom.app U).hom (RingHom.id _)
+    ((h.range_eq U).le ⟨r, rfl⟩)).mpr hr).exists_right_inv
+  obtain ⟨t, rfl⟩ := (h.range_eq U).ge hφ
+  exact .of_mul_eq_one t (h.injective U <| by
+    rw [map_mul, map_one]
+    exact congrArg Subtype.val hs)
 
 /-- Eigenunits over the members of a cover are local eigenunits. -/
 theorem HasLocalEigenunits.of_coversTop {I : Type*} {X : I → C} (hX : J.CoversTop X)

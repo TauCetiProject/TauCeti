@@ -173,7 +173,7 @@ theorem isUnit_presentationLimitPreAdicSpaceStructureHom_iff
     {U : Opens (presentationLimitPreAdicSpace P Aplus hAplus hP)} {a : A} :
     IsUnit ((presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP U).val a) ↔
       ∀ x ∈ U, a ∉ (x : spa Aplus).val.supp := by
-  refine Iff.trans ?_ (isUnit_toPresentationLimitTopHom_iff (P := P) (V := U) hAplus a)
+  refine Iff.trans ?_ (isUnit_toPresentationLimitTopHom_iff (P := P) (V := U) hP hAplus a)
   -- the identification of the sections over `U` with the limit is an isomorphism of rings
   exact MulEquiv.isUnit_map ((TopCommRingCat.isCompleteSeparated.ι ⋙
     forget₂ TopCommRingCat CommRingCat).mapIso

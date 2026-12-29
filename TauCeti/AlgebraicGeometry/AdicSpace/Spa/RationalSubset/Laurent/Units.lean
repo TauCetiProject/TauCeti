@@ -35,7 +35,7 @@ variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
 The rational presentation may be any one whose rational subset lies in that piece; in
 particular this applies to any presentation of the whole piece. -/
 theorem isUnit_toCompletionLoc_of_laurentPiece_inv_mul
-    (P : PairOfDefinition A) (Aplus : Subring A)
+    (P : PairOfDefinition A) (Aplus : Subring A) (hP : P.ringOfDefinition ≤ Aplus)
     (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a)
     {T : Finset A} (ϖ : Aˣ) {J : Set T} {t : T} (ht : t ∈ J)
     (U : Finset A) (s : A) (S : Type*) [CommRing S] [Algebra A S]
@@ -49,7 +49,7 @@ theorem isUnit_toCompletionLoc_of_laurentPiece_inv_mul
   let _ := locUniformSpace P U s S hden
   have _ := isUniformAddGroup_locUniformSpace P U s S hden
   have _ := isTopologicalRing_locUniformSpace P U s S hden
-  apply (isUnit_toCompletionLoc_iff_forall_notMem_supp P Aplus hAplus U s S hden t).2
+  apply (isUnit_toCompletionLoc_iff_forall_notMem_supp P Aplus hP hAplus U s S hden t).2
   intro v hv hsupp
   exact not_vle_zero_of_mem_laurentPiece_inv_mul ϖ ht (hU hv)
     ((mem_supp_iff v t).mp hsupp)

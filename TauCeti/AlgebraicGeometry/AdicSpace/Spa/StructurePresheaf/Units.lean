@@ -13,10 +13,10 @@ import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
 /-!
 # Units among the sections of the structure presheaf
 
-Let `A` be a Huber ring and `A⁺` a subring of power-bounded elements. A section over an open `V` of
-`Spa(A,A⁺)` that comes from an element `a` of `A` is a unit exactly when `a` vanishes at no point of
-`V`, that is, when `a` lies outside the support of every point of `V`. This holds on each rational
-subset, by
+Let `A` be a Huber ring and `A⁺` a subring of power-bounded elements that contains a ring of
+definition. A section over an open `V` of `Spa(A,A⁺)` that comes from an element `a` of `A` is a
+unit exactly when `a` vanishes at no point of `V`, that is, when `a` lies outside the support of
+every point of `V`. This holds on each rational subset, by
 `TauCeti.ValuationSpectrum.isUnit_toCompletionLoc_iff_forall_notMem_supp`, and units of
 `presentationLimit` are detected on the rational subsets contained in `V`, by
 `TauCeti.ValuationSpectrum.isUnit_presentationLimit_iff`. So the sheaf condition is not needed.
@@ -49,10 +49,10 @@ variable {A : Type v} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
 /-- **A section given by an element `a` of `A` is a unit exactly when `a` vanishes at no point.**
 Here `x` is a section over `V` whose image in `A⟨T/s⟩` is that of `a`, for every presentation
 refining `V`, and the condition is that `a` lies outside the support of every point of `V`. The
-subring `A⁺` consists of power-bounded elements; no sheaf condition is needed. For complete
-Hausdorff `A` the section `x` is the image of `a` under `toPresentationLimit`
-(`isUnit_toPresentationLimit_iff`). -/
-theorem isUnit_presentationLimit_iff_forall_notMem_supp
+subring `A⁺` consists of power-bounded elements and contains the ring of definition; no sheaf
+condition is needed. For complete Hausdorff `A` the section `x` is the image of `a` under
+`toPresentationLimit` (`isUnit_toPresentationLimit_iff`). -/
+theorem isUnit_presentationLimit_iff_forall_notMem_supp (hP : P.ringOfDefinition ≤ Aplus)
     (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (a : A) (x : presentationLimit (P := P) Aplus V)
     (hx : ∀ i, (presentationLimitπToPresentation (P := P) Aplus V i).hom.val x =
       i.pres.toCompletionLocTopHom.val a) :
@@ -68,7 +68,7 @@ theorem isUnit_presentationLimit_iff_forall_notMem_supp
     exact (isUnit_map_iff ((forget₂ _root_.TopCommRingCat CommRingCat).mapIso (eqToIso
       (completionLocObj_obj P i.pres.num i.pres.den _
         i.pres.hasDenominatorPower).symm)).commRingCatIsoToRingEquiv _).trans
-      (isUnit_toCompletionLoc_iff_forall_notMem_supp P Aplus hAplus _ _ _
+      (isUnit_toCompletionLoc_iff_forall_notMem_supp P Aplus hP hAplus _ _ _
         i.pres.hasDenominatorPower a)
   rw [isUnit_presentationLimit_iff]
   refine ⟨fun h y hy ↦ ?_, fun h i ↦ (key i).mpr fun v hv ↦ ?_⟩
@@ -78,22 +78,22 @@ theorem isUnit_presentationLimit_iff_forall_notMem_supp
 
 /-- **A natural number is a unit in the sections over `V` exactly when it vanishes at no point of
 `V`**, that is, when it lies outside the support of every point, if `A⁺` consists of power-bounded
-elements. -/
-theorem isUnit_natCast_presentationLimit_iff
+elements and contains the ring of definition. -/
+theorem isUnit_natCast_presentationLimit_iff (hP : P.ringOfDefinition ≤ Aplus)
     (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (n : ℕ) :
     IsUnit (n : presentationLimit (P := P) Aplus V) ↔ ∀ x ∈ V, (n : A) ∉ x.val.supp :=
-  isUnit_presentationLimit_iff_forall_notMem_supp hAplus n n fun i ↦
+  isUnit_presentationLimit_iff_forall_notMem_supp hP hAplus n n fun i ↦
     (map_natCast (presentationLimitπToPresentation (P := P) Aplus V i).hom.val n).trans
       (map_natCast i.pres.toCompletionLocTopHom.val n).symm
 
 /-- **The image of `a` in the sections over `V` is a unit exactly when `a` vanishes at no point of
-`V`**, for a Huber ring `A`, not necessarily complete, and a subring `A⁺` of power-bounded
-elements. -/
-theorem isUnit_toPresentationLimitTopHom_iff
+`V`**, for a Huber ring `A`, not necessarily complete, and a subring `A⁺` of power-bounded elements
+that contains the ring of definition. -/
+theorem isUnit_toPresentationLimitTopHom_iff (hP : P.ringOfDefinition ≤ Aplus)
     (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (a : A) :
     IsUnit ((toPresentationLimitTopHom (P := P) Aplus V).val a) ↔ ∀ y ∈ V, a ∉ y.val.supp :=
   -- a composite of morphisms of topological rings is evaluated one map at a time, by definition
-  isUnit_presentationLimit_iff_forall_notMem_supp hAplus a _ fun i ↦
+  isUnit_presentationLimit_iff_forall_notMem_supp hP hAplus a _ fun i ↦
     congrArg (fun m ↦ m.val a) (toPresentationLimitTopHom_comp_πToPresentation Aplus V i)
 
 end
@@ -104,8 +104,9 @@ variable {A : Type v} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTop
   [CompleteSpace A] [T0Space A] {P : PairOfDefinition A} {Aplus : Subring A}
 
 /-- **The image of `a` in the sections over `V` is a unit exactly when `a` vanishes at no point of
-`V`**, for a complete Hausdorff ring `A` and a subring `A⁺` of power-bounded elements. -/
-theorem isUnit_toPresentationLimit_iff
+`V`**, for a complete Hausdorff ring `A` and a subring `A⁺` of power-bounded elements that contains
+the ring of definition. -/
+theorem isUnit_toPresentationLimit_iff (hP : P.ringOfDefinition ≤ Aplus)
     (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) {V : Opens ↥(spa Aplus)} (a : A) :
     IsUnit ((toPresentationLimit (P := P) Aplus V).hom.val
       ((eqToHom (CompleteSeparatedTopCommRingCat.of_obj A).symm).val a)) ↔
@@ -113,7 +114,7 @@ theorem isUnit_toPresentationLimit_iff
   have h : eqToHom (CompleteSeparatedTopCommRingCat.of_obj A).symm ≫
       (toPresentationLimit (P := P) Aplus V).hom = toPresentationLimitTopHom Aplus V := by
     rw [toPresentationLimit_hom, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  rw [← isUnit_toPresentationLimitTopHom_iff hAplus, ← h]
+  rw [← isUnit_toPresentationLimitTopHom_iff hP hAplus, ← h]
   -- a composite of morphisms of topological rings is evaluated one map at a time, by definition
   rfl
 

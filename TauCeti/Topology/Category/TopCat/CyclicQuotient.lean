@@ -81,8 +81,8 @@ theorem injOn_of_disjoint_preimage_zpow {V : Set X}
   · simp
   · exact (Set.disjoint_left.mp (hV n hn) hx hy).elim
 
-/-- If `U` is the image of `V` in the quotient, the preimage of `U` is the union of the translates of
-`V` by the integer powers of `φ`. -/
+/-- If `U` is the image of `V` in the quotient, the preimage of `U` is the union of the translates
+of `V` by the integer powers of `φ`. -/
 theorem preimage_eq_iUnion_preimage_zpow {V : Set X} {U : Set Z} (hVU : V ⊆ q ⁻¹' U)
     (hU : U ⊆ q '' V) : q ⁻¹' U = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V := by
   ext x

@@ -156,7 +156,7 @@ theorem isUnit_natCast_p_spaY {P : PairOfDefinition (WittVector p R)} {ϖ : R}
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (V : Opens (spaY p ϖ)) :
     IsUnit (p : ((spaYPresheaf P ϖ).obj (op V)).obj) := by
   rw [spaYPresheaf_obj, presentationLimitPresheaf_obj]
-  refine (isUnit_natCast_presentationLimit_iff (fun a _ ↦ hI.isPowerBounded a) p).mpr ?_
+  refine (isUnit_natCast_presentationLimit_iff le_top (fun a _ ↦ hI.isPowerBounded a) p).mpr ?_
   rintro _ ⟨y, -, rfl⟩
   rw [spaYInclusion_apply_val]
   exact ((mem_spaY_iff p ϖ _).mp y.property).right.left

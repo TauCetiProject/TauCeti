@@ -99,26 +99,26 @@ local notation "W" => RamifiedWittVector π
 
 /-- The endomorphism of `q_* 𝒪_𝒴` given by Frobenius of `𝒴`. -/
 abbrev ramifiedPushforwardFrobenius :
-    pushforwardSheaf (ramifiedQuotientRingHom P hI hπ hR h) ⟶
-      pushforwardSheaf (ramifiedQuotientRingHom P hI hπ hR h) :=
-  pushforwardSheafEnd (φ := (ramifiedSpaYFrobeniusRingIso P hI hπ hR h).hom)
+    pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h) ⟶
+      pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h) :=
+  pushforwardSheafEnd (φ := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom)
     (PreAdicSpace.comp_toCyclicQuotientRingSheafedSpaceHom_hom _ h _)
 
 /-- **The functions on `X` are the Frobenius-invariant functions on `𝒴`**: `𝒪_X` is the fixed
 subsheaf of Frobenius on `q_* 𝒪_𝒴`. -/
 theorem isFixedSubsheaf_ramifiedPushforwardFrobenius :
-    IsFixedSubsheaf (pushforwardSheafι (ramifiedQuotientRingHom P hI hπ hR h))
+    IsFixedSubsheaf (pushforwardSheafι (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h))
       (ramifiedPushforwardFrobenius P hI hπ hR h) :=
-  isFixedSubsheaf_pushforwardSheafι (isColimitRamifiedQuotientRingCofork P hI hπ hR h)
+  isFixedSubsheaf_pushforwardSheafι (isColimitRamifiedQuotientRingSheafedSpaceCofork P hI hπ hR h)
 
 /-! ### The uniformizer as a function on `X` -/
 
 /-- Elements of `W_π(R)` as sections of `q_* 𝒪_𝒴` over `U`, the functions on `q⁻¹ U ⊆ 𝒴` that they
 define. -/
 abbrev ramifiedPushforwardStructureHom (U : (Opens (ramifiedSpaXRingSheafedSpace P hI hπ hR h))ᵒᵖ) :
-    W R →+* (pushforwardSheaf (ramifiedQuotientRingHom P hI hπ hR h)).obj.obj U :=
+    W R →+* (pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).obj.obj U :=
   ramifiedSpaYStructureHom P hI
-    ((Opens.map (ramifiedQuotientRingHom P hI hπ hR h).hom.base).obj U.unop)
+    ((Opens.map (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h).hom.base).obj U.unop)
 
 /-- `π` is an invertible section of `q_* 𝒪_𝒴`. -/
 theorem isUnit_ramifiedPushforwardStructureHom_algebraMap
@@ -126,13 +126,34 @@ theorem isUnit_ramifiedPushforwardStructureHom_algebraMap
     IsUnit (ramifiedPushforwardStructureHom P hI hπ hR h U (algebraMap O (W R) π)) :=
   isUnit_ramifiedSpaYStructureHom_algebraMap P hI _
 
+/-- The sections of `q_* 𝒪_𝒴` given by elements of `W_π(R)` are compatible with restriction. -/
+theorem map_ramifiedPushforwardStructureHom
+    {U U' : (Opens (ramifiedSpaXRingSheafedSpace P hI hπ hR h))ᵒᵖ} (i : U ⟶ U') (x : W R) :
+    (pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).obj.map i
+        (ramifiedPushforwardStructureHom P hI hπ hR h U x) =
+      ramifiedPushforwardStructureHom P hI hπ hR h U' x := by
+  rw [pushforwardSheaf_obj_map]
+  exact map_ramifiedSpaYStructureHom P hI _ _
+
+/-- **Frobenius of `q_* 𝒪_𝒴` on elements of `W_π(R)`** is the Frobenius of `W_π(R)`. So an element
+`x` with `φ x = πⁿ x` gives a section of `𝒪(n)`. -/
+theorem ramifiedPushforwardFrobenius_hom_app_ramifiedPushforwardStructureHom
+    (U : (Opens (ramifiedSpaXRingSheafedSpace P hI hπ hR h))ᵒᵖ) (x : W R) :
+    (ramifiedPushforwardFrobenius P hI hπ hR h).hom.app U
+        (ramifiedPushforwardStructureHom P hI hπ hR h U x) =
+      ramifiedPushforwardStructureHom P hI hπ hR h U (frobenius x) := by
+  refine (congr($(pushforwardSheafEnd_hom_app
+    (φ := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom)
+    (PreAdicSpace.comp_toCyclicQuotientRingSheafedSpaceHom_hom _ h _) U) _)).trans ?_
+  -- the morphism of ringed spaces underlying Frobenius of `𝒴` is by definition the image of the
+  -- morphism of pre-adic spaces under the functor that forgets the topology on sections
+  exact ramifiedSpaYFrobeniusIso_hom_appLE_ramifiedSpaYStructureHom P hI hπ hR _ _
+
 private theorem exists_pushforwardSheafι_eq_ramifiedSpaYStructureHom :
-    ∃ a, (pushforwardSheafι (ramifiedQuotientRingHom P hI hπ hR h)).hom.app (op ⊤) a =
+    ∃ a, (pushforwardSheafι (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).hom.app (op ⊤) a =
       ramifiedPushforwardStructureHom P hI hπ hR h (op ⊤) (algebraMap O (W R) π) := by
   refine ((isFixedSubsheaf_ramifiedPushforwardFrobenius P hI hπ hR h).range_eq (op ⊤)).ge ?_
-  refine (congr($(pushforwardSheafEnd_hom_app (φ := (ramifiedSpaYFrobeniusRingIso P hI hπ hR h).hom)
-    (PreAdicSpace.comp_toCyclicQuotientRingSheafedSpaceHom_hom _ h _) (op ⊤)) _)).trans ?_
-  refine (ramifiedSpaYFrobeniusIso_hom_appLE_ramifiedSpaYStructureHom P hI hπ hR _ _).trans ?_
+  refine (ramifiedPushforwardFrobenius_hom_app_ramifiedPushforwardStructureHom ..).trans ?_
   exact congrArg _ (AlgHom.commutes _ _)
 
 /-- **The uniformizer `π` as an invertible function on `X`.** Its pullback to `𝒴` is the function
@@ -146,16 +167,16 @@ def ramifiedSpaXUniformizer : ((ramifiedSpaXRingSheafedSpace P hI hπ hR h).shea
 given by `π ∈ W_π(R)`. -/
 theorem pushforwardSheafι_hom_app_ramifiedSpaXUniformizer
     (U : (Opens (ramifiedSpaXRingSheafedSpace P hI hπ hR h))ᵒᵖ) :
-    (pushforwardSheafι (ramifiedQuotientRingHom P hI hπ hR h)).hom.app U
+    (pushforwardSheafι (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).hom.app U
         ((ramifiedSpaXRingSheafedSpace P hI hπ hR h).sheaf.obj.map
           (isTerminalTop.from U.unop).op (ramifiedSpaXUniformizer P hI hπ hR h).val) =
       ramifiedPushforwardStructureHom P hI hπ hR h U (algebraMap O (W R) π) := by
-  -- the restriction maps of `q_* 𝒪_𝒴` are by definition those of `𝒪_𝒴`
-  refine (congr($((pushforwardSheafι (ramifiedQuotientRingHom P hI hπ hR h)).hom.naturality
-    (isTerminalTop.from U.unop).op) (ramifiedSpaXUniformizer P hI hπ hR h).val)).trans ?_
+  refine (congr($((pushforwardSheafι
+    (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).hom.naturality
+      (isTerminalTop.from U.unop).op) (ramifiedSpaXUniformizer P hI hπ hR h).val)).trans ?_
   refine (congrArg _ (exists_pushforwardSheafι_eq_ramifiedSpaYStructureHom
     P hI hπ hR h).choose_spec).trans ?_
-  exact map_ramifiedSpaYStructureHom P hI _ _
+  exact map_ramifiedPushforwardStructureHom ..
 
 /-! ### The twists -/
 
@@ -169,11 +190,11 @@ abbrev ramifiedTwist (n : ℤ) : _root_.SheafOfModules.{v} (ringCatSheaf
 section Sections
 
 variable {P hI hπ hR h} {U : (Opens (ramifiedSpaXRingSheafedSpace P hI hπ hR h))ᵒᵖ}
-  {s : (pushforwardSheaf (ramifiedQuotientRingHom P hI hπ hR h)).obj.obj U}
+  {s : (pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).obj.obj U}
 
 /-- **The sections of `𝒪(n)`** are the functions `f` with `φ f = πⁿ f`. -/
 theorem isEigensection_ramifiedSpaXUniformizer_zpow_iff {n : ℤ} :
-    IsEigensection (pushforwardSheafι (ramifiedQuotientRingHom P hI hπ hR h))
+    IsEigensection (pushforwardSheafι (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h))
         (ramifiedPushforwardFrobenius P hI hπ hR h) isTerminalTop
         (ramifiedSpaXUniformizer P hI hπ hR h ^ n).val s ↔
       (ramifiedPushforwardFrobenius P hI hπ hR h).hom.app U s =
@@ -184,7 +205,7 @@ theorem isEigensection_ramifiedSpaXUniformizer_zpow_iff {n : ℤ} :
 /-- For a natural number `n` the sections of `𝒪(n)` are the functions `f` with `φ f = πⁿ f`. In
 particular those of `𝒪(1)` are multiplied by `π`, not by its inverse. -/
 theorem isEigensection_ramifiedSpaXUniformizer_zpow_natCast_iff {n : ℕ} :
-    IsEigensection (pushforwardSheafι (ramifiedQuotientRingHom P hI hπ hR h))
+    IsEigensection (pushforwardSheafι (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h))
         (ramifiedPushforwardFrobenius P hI hπ hR h) isTerminalTop
         (ramifiedSpaXUniformizer P hI hπ hR h ^ (n : ℤ)).val s ↔
       (ramifiedPushforwardFrobenius P hI hπ hR h).hom.app U s =
@@ -193,7 +214,7 @@ theorem isEigensection_ramifiedSpaXUniformizer_zpow_natCast_iff {n : ℕ} :
 
 /-- For a natural number `n` the sections of `𝒪(-n)` are the functions `f` with `πⁿ φ f = f`. -/
 theorem isEigensection_ramifiedSpaXUniformizer_zpow_neg_natCast_iff {n : ℕ} :
-    IsEigensection (pushforwardSheafι (ramifiedQuotientRingHom P hI hπ hR h))
+    IsEigensection (pushforwardSheafι (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h))
         (ramifiedPushforwardFrobenius P hI hπ hR h) isTerminalTop
         (ramifiedSpaXUniformizer P hI hπ hR h ^ (-n : ℤ)).val s ↔
       ramifiedPushforwardStructureHom P hI hπ hR h U (algebraMap O (W R) π) ^ n *
@@ -205,16 +226,16 @@ end Sections
 /-- **Local eigenunits.** Locally on `X` there are invertible functions `u` on `𝒴` with
 `φ u = π u`. -/
 theorem hasLocalEigenunits_ramifiedSpaXUniformizer :
-    HasLocalEigenunits (pushforwardSheafι (ramifiedQuotientRingHom P hI hπ hR h))
+    HasLocalEigenunits (pushforwardSheafι (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h))
       (ramifiedPushforwardFrobenius P hI hπ hR h) isTerminalTop
       (ramifiedSpaXUniformizer P hI hπ hR h).val :=
   hasLocalEigenunits_pushforwardSheafι
-    (φ := (ramifiedSpaYFrobeniusRingIso P hI hπ hR h).hom)
+    (φ := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom)
     (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) _
-      (isColimitRamifiedQuotientRingCofork P hI hπ hR h))
+      (isColimitRamifiedQuotientRingSheafedSpaceCofork P hI hπ hR h))
     (nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
     ((ramifiedSpaXUniformizer P hI hπ hR h).isUnit.map
-      ((pushforwardSheafι (ramifiedQuotientRingHom P hI hπ hR h)).hom.app _).hom)
+      ((pushforwardSheafι (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).hom.app _).hom)
 
 /-- **`𝒪(n)` is an invertible sheaf** of `𝒪_X`-modules. -/
 instance isInvertible_ramifiedTwist (n : ℤ) :
@@ -259,9 +280,9 @@ variable {U : Opens (ramifiedSpaXRingSheafedSpace P hI hπ hR h)}
 /-- **Restriction of sections of `𝒪(n)` to an open `V ⊆ 𝒴`** lying over an open `U ⊆ X`. It is
 semilinear over the pullback of functions `𝒪_X(U) → 𝒪_𝒴(V)`. -/
 abbrev ramifiedTwistRestrict (n : ℤ)
-    (hVU : V ≤ (Opens.map (ramifiedQuotientRingHom P hI hπ hR h).hom.base).obj U) :
+    (hVU : V ≤ (Opens.map (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h).hom.base).obj U) :
     (ramifiedTwist P hI hπ hR h n).val.obj (op U)
-      →ₛₗ[((ramifiedQuotientRingHom P hI hπ hR h).hom.appLE U V hVU).hom]
+      →ₛₗ[((ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h).hom.appLE U V hVU).hom]
         (ramifiedSpaYRingSheafedSpace P hI h).presheaf.obj (op V) :=
   eigensheafRestrict _ _ hVU
 
@@ -270,12 +291,12 @@ the nontrivial powers of Frobenius and `U = q(V)` is its image in `X`, then rest
 `𝒪(n)(U) → 𝒪_𝒴(V)` is bijective. -/
 theorem bijective_ramifiedTwistRestrict (n : ℤ)
     (hV : IsWanderingOpen (ramifiedFrobeniusHomeomorph hI hπ hR) (SetLike.coe V))
-    (hVU : V ≤ (Opens.map (ramifiedQuotientRingHom P hI hπ hR h).hom.base).obj U)
+    (hVU : V ≤ (Opens.map (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h).hom.base).obj U)
     (hU : (U : Set (ramifiedSpaXRingSheafedSpace P hI hπ hR h)) ⊆
-      (ramifiedQuotientRingHom P hI hπ hR h).hom.base '' V) :
+      (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h).hom.base '' V) :
     Function.Bijective (ramifiedTwistRestrict P hI hπ hR h n hVU) :=
-  bijective_eigensheafRestrict (φ := (ramifiedSpaYFrobeniusRingIso P hI hπ hR h).hom)
-    (isColimitRamifiedQuotientRingCofork P hI hπ hR h)
+  bijective_eigensheafRestrict (φ := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom)
+    (isColimitRamifiedQuotientRingSheafedSpaceCofork P hI hπ hR h)
     ((ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR).symm ▸ hV) hVU hU
     ((Units.isUnit _).map (CommRingCat.Hom.hom _))
 

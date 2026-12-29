@@ -33,8 +33,8 @@ integer powers of `φ`, and `q` is an open quotient map.
   of the translates of `V`, so a section over `V` extends uniquely to an invariant one.
 * For sheaves of rings, let `W` be the union of the translates of a wandering open `V`, which is
   `q⁻¹ (q V)` if there is a quotient. Then every `φ`-invariant invertible function `a` on `W`, for
-  instance the pullback of one on `q V`, is an eigenvalue: there is an invertible function `u` on `W`
-  with `φ u = a * u`. This needs no quotient, and `φ` need only be a homeomorphism on points.
+  instance the pullback of one on `q V`, is an eigenvalue: there is an invertible function `u` on
+  `W` with `φ u = a * u`. This needs no quotient, and `φ` need only be a homeomorphism on points.
 
 The homeomorphism underlying `φ` is an argument `e : X ≃ₜ X` with `⇑φ.base = e`, so that the integer
 powers can be taken in the form in which they are known in an application.
@@ -58,9 +58,7 @@ powers can be taken in the form in which they are known in an application.
 * L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*, §II.1, where
   the relative Fargues–Fontaine curve is formed as such a quotient.
 * `TauCeti.FarguesFontaine.isIso_spaXPresheafRestrict`, for the `p`-typical Fargues–Fontaine curve,
-  is the case of Frobenius of the theorem on sections over wandering opens. The arguments here,
-  which glue sections over the translates of the open, are due to the original formalizations of
-  this case and of the eigenunits on that curve.
+  is the case of Frobenius of the theorem on sections over wandering opens.
 -/
 
 public section
@@ -164,7 +162,8 @@ private theorem mono_appLE [IsIso φ] (hX : X.presheaf.IsSheaf) (he : ⇑φ.base
     (hVU : V ≤ (Opens.map q.base).obj U) (hU : (U : Set Z) ⊆ q.base '' V) :
     Mono (q.appLE U V hVU) := by
   have hW : ((Opens.map q.base).obj U : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V :=
-    TopCat.preimage_eq_iUnion_preimage_zpow (isColimitCoforkMapOfIsColimit (forget C) w hq) he hVU hU
+    TopCat.preimage_eq_iUnion_preimage_zpow (isColimitCoforkMapOfIsColimit (forget C) w hq) he hVU
+      hU
   have hres (k : ℤ) : q.c.app (op U) ≫ X.presheaf.map (homOfLE (translate_le hW k)).op =
       q.appLE U V hVU ≫ (aut φ ^ k).asIso.hom.appLE V _ (translate_le_map_aut_zpow he k) := by
     rw [← Hom.appLE_def, Hom.appLE_comp_appLE]
@@ -183,7 +182,8 @@ private theorem exists_comp_appLE_eq_id [IsIso φ] (hX : X.presheaf.IsSheaf) (he
     (hV : IsWanderingOpen e V) {U : Opens Z} (hVU : V ≤ (Opens.map q.base).obj U)
     (hU : (U : Set Z) ⊆ q.base '' V) : ∃ t, t ≫ q.appLE U V hVU = 𝟙 _ := by
   have hW : ((Opens.map q.base).obj U : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V :=
-    TopCat.preimage_eq_iUnion_preimage_zpow (isColimitCoforkMapOfIsColimit (forget C) w hq) he hVU hU
+    TopCat.preimage_eq_iUnion_preimage_zpow (isColimitCoforkMapOfIsColimit (forget C) w hq) he hVU
+      hU
   have hcover := ofArrows_translate_mem hW
   let s := hX.amalgamateOfArrows _ hcover _ fun _ _ _ a b _ ↦
     appLE_aut_zpow_comp_map_eq hX he hV a b
@@ -304,10 +304,10 @@ private theorem map_translate_appLE_congr (he : ⇑φ.base = e)
   exact congr($h s).trans ((congrArg (φ.appLE _ _ hle) hst).trans congr($h t).symm)
 
 /-- **Eigenunits over the translates of a wandering open.** Let `φ` be an endomorphism of a ringed
-space `X` that is a homeomorphism `e` on points, for instance an automorphism. Let `V` be a wandering
-open and `W` the union of its translates by the integer powers of `φ`, and let `a` be a unit of
-`𝒪_X(W)` with `φ a = a`. Then there is a unit `u` of `𝒪_X(W)` with `φ u = a * u` that restricts to
-`1` on `V`: on the translate `φ⁻ᵏ V` it is `a⁻ᵏ`.
+space `X` that is a homeomorphism `e` on points, for instance an automorphism. Let `V` be a
+wandering open and `W` the union of its translates by the integer powers of `φ`, and let `a` be a
+unit of `𝒪_X(W)` with `φ a = a`. Then there is a unit `u` of `𝒪_X(W)` with `φ u = a * u` that
+restricts to `1` on `V`: on the translate `φ⁻ᵏ V` it is `a⁻ᵏ`.
 
 If `q : X ⟶ Z` is a quotient by `φ`, then `W` is the preimage of the image `U` of `V`, by
 `TopCat.preimage_eq_iUnion_preimage_zpow`, and `a` can be the pullback of a function on `U`. -/

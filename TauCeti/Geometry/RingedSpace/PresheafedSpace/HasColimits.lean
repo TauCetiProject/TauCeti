@@ -102,6 +102,9 @@ private noncomputable def descOfIsLimitSectionsFork {T : PresheafedSpace.{v, u, 
     c :=
       { app U := Fork.IsLimit.lift (hsections ((Opens.map d).obj U.unop))
           (k.appLE U.unop _ (hle U.unop)) (hcond U.unop)
+        -- After the monomorphism `q.c`, both sides are the map `k.appLE U _ _` on sections. The
+        -- sections of the direct image along `d` are by definition those of `𝒪_Z` over preimages,
+        -- so the factorization and naturality are applied as terms: `rw` does not see through this.
         naturality U V i := by
           refine Fork.IsLimit.hom_ext (hsections ((Opens.map d).obj V.unop)) ?_
           refine (Category.assoc _ _ _).trans <| ((congrArg _ (Fork.IsLimit.lift_ι' ..)).trans
@@ -117,6 +120,8 @@ private theorem comp_descOfIsLimitSectionsFork {T : PresheafedSpace.{v, u, w} C}
     (k : Y ⟶ T) (hk : f ≫ k = g ≫ k) :
     q ≫ descOfIsLimitSectionsFork (w := w) hbase hsections k hk = k := by
   refine ext_of_app (Cofork.IsColimit.π_desc' hbase _ _) fun U ↦ ?_
+  -- on sections, the composite is by definition the map induced by `k`, followed by `q.c` and the
+  -- restriction along the equality of opens given by the first argument of `ext_of_app`
   refine (congrArg (· ≫ _) (Fork.IsLimit.lift_ι' (hsections _) _ _)).trans ?_
   exact (Hom.appLE_map ..).trans (Hom.appLE_eq_app ..)
 

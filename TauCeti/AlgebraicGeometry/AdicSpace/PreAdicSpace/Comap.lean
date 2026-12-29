@@ -625,6 +625,10 @@ private theorem presentationLimitPreAdicSpaceStructureHom_comp_appLE
       (⟨φ, hφ⟩ : TopCommRingCat.of A ⟶ TopCommRingCat.of B) ≫
         presentationLimitPreAdicSpaceStructureHom P' Bplus hBplus hP' V := by
   rw [← presentationLimitPreAdicSpaceStructureHom_comp_map (P := P') (homOfLE hVU).op]
+  -- Both sides restrict from `f⁻¹ U` to `V`, and over `f⁻¹ U` the claim is `hc U`. The presheaf of
+  -- `presentationLimitPreAdicSpace` is `presentationLimitPresheaf`, and the topological ring
+  -- homomorphism of a composite is the composite, only by definition, so `rw` cannot reassociate
+  -- and the steps are given as terms.
   refine (congrArg (_ ≫ InducedCategory.Hom.hom ·) (PresheafedSpace.Hom.appLE_def ..)).trans ?_
   refine (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) ?_).trans (Category.assoc _ _ _))
   have h := congrArg (· ≫ (eqToHom (presentationLimitPresheaf_obj P' Bplus

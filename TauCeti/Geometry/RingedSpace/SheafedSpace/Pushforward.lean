@@ -58,6 +58,11 @@ variable {C : Type u} [Category.{v} C] {X Z : SheafedSpace.{u, v, w} C} {φ : X 
 def pushforwardSheaf : TopCat.Sheaf C (Z : TopCat) :=
   (TopCat.Sheaf.pushforward _ q.hom.base).obj X.sheaf
 
+/-- The restriction maps of `q_* 𝒪_X` are those of `𝒪_X` between the preimages under `q`. -/
+theorem pushforwardSheaf_obj_map {U V : (Opens Z)ᵒᵖ} (i : U ⟶ V) :
+    (pushforwardSheaf q).obj.map i = X.presheaf.map ((Opens.map q.hom.base).map i.unop).op :=
+  (rfl)
+
 /-- The morphism `𝒪_Z ⟶ q_* 𝒪_X` given by the pullback of functions along `q : X ⟶ Z`. -/
 def pushforwardSheafι : Z.sheaf ⟶ pushforwardSheaf q :=
   ⟨q.hom.c⟩
@@ -125,11 +130,10 @@ theorem map_pushforwardSheafRestrict {U U' : Opens Z} {V V' : Opens X}
     (hVU : V ≤ (Opens.map q.hom.base).obj U) (hVU' : V' ≤ (Opens.map q.hom.base).obj U')
     (i : U' ⟶ U) (j : V' ⟶ V) (s : (pushforwardSheaf q).obj.obj (op U)) :
     X.presheaf.map j.op (pushforwardSheafRestrict q hVU s) =
-      pushforwardSheafRestrict q hVU' ((pushforwardSheaf q).obj.map i.op s) :=
-  -- `pushforwardSheafRestrict` and the restriction maps of `q_* 𝒪_X` are by definition restriction
-  -- maps of `X`
-  _root_.CategoryTheory.Functor.map_map_apply_eq_map_map_apply X.presheaf (homOfLE hVU).op j.op
-    ((Opens.map q.hom.base).map i).op (homOfLE hVU').op s
+      pushforwardSheafRestrict q hVU' ((pushforwardSheaf q).obj.map i.op s) := by
+  rw [pushforwardSheafRestrict_apply, pushforwardSheafRestrict_apply, pushforwardSheaf_obj_map]
+  exact _root_.CategoryTheory.Functor.map_map_apply_eq_map_map_apply X.presheaf (homOfLE hVU).op
+    j.op ((Opens.map q.hom.base).map i).op (homOfLE hVU').op s
 
 end Ring
 

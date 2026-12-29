@@ -55,9 +55,10 @@ The sheaf condition on `𝒪_𝒴` is a hypothesis, as it is for
 * `TauCeti.FarguesFontaine.ramifiedQuotientPreAdicHom`: the projection `𝒴 ⟶ X`.
 * `TauCeti.FarguesFontaine.isColimitRamifiedQuotientPreAdicCofork`: `X` is the quotient of `𝒴` by
   Frobenius in `𝒱^pre`.
-* `TauCeti.FarguesFontaine.ramifiedQuotientRingHom` and
-  `TauCeti.FarguesFontaine.isColimitRamifiedQuotientRingCofork`: the projection as a morphism of
-  ringed spaces, forgetting the topology on sections, and its quotient property.
+* `TauCeti.FarguesFontaine.ramifiedQuotientRingSheafedSpaceHom` and
+  `TauCeti.FarguesFontaine.isColimitRamifiedQuotientRingSheafedSpaceCofork`: the projection as a
+  morphism of ringed spaces, forgetting the topology on sections, and its universal property among
+  presheafed spaces of commutative rings.
 
 ## Main results
 
@@ -291,6 +292,8 @@ theorem map_ramifiedSpaYStructureHom {V' : Opens (ramifiedSpaYPreAdicSpace P hI)
     (i : op V ⟶ op V') (x : W R) :
     (ramifiedSpaYPreAdicSpace P hI).toRingPresheafedSpace.presheaf.map i
         (ramifiedSpaYStructureHom P hI V x) = ramifiedSpaYStructureHom P hI V' x :=
+  -- `toRingPresheafedSpace` forgets the topology on sections, so by definition its restriction maps
+  -- have the same underlying functions as those of the presheaf of topological rings
   congr(($(PresheafedSpace.Hom.appLE_map (ramifiedSpaYι P hI).toHom le_top i)).hom.val
     ((presentationLimitPreAdicSpaceStructureHom P ⊤ _ _ ⊤).val x))
 
@@ -301,7 +304,8 @@ theorem isUnit_ramifiedSpaYStructureHom_iff {x : W R} :
     IsUnit (ramifiedSpaYStructureHom P hI V x) ↔
       ∀ y ∈ V, x ∉ (y : ramifiedSpaY π ϖ).val.supp := by
   let j := isOpenEmbedding_ramifiedSpaYInclusion π ϖ
-  -- the inclusion of `𝒴` is, on sections over `V`, restriction to the image of `V`
+  -- the inclusion of `𝒴` is, on sections over `V`, restriction to the image of `V`; a composite of
+  -- morphisms of topological rings is evaluated one map at a time, by definition
   have h : ramifiedSpaYStructureHom P hI V x =
       (presentationLimitPreAdicSpaceStructureHom P ⊤ _ _ (j.functor.obj V)).val x :=
     (ramifiedSpaYStructureHom_apply ..).trans <|
@@ -339,6 +343,8 @@ theorem ramifiedSpaYFrobeniusIso_hom_appLE_ramifiedSpaYStructureHom (hπ : algeb
   rw [← PresheafedSpace.Hom.appLE_comp_appLE _ _ ⊤ U V le_top hVU,
     ← PresheafedSpace.Hom.appLE_comp_appLE _ _ ⊤ ⊤ V le_top le_top] at h₂
   rw [Functor.mapPresheaf_map_appLE]
+  -- by definition the functor that forgets the topology keeps the underlying functions, and a
+  -- composite of morphisms of topological rings is evaluated one map at a time
   exact (congr(($h₂).hom.val ((presentationLimitPreAdicSpaceStructureHom P (⊤ : Subring (W R))
     _ _ ⊤).val x))).trans <| congrArg ((ramifiedSpaYι P hI).toHom.appLE ⊤ V le_top).hom.val
       congr(($(presentationLimitPreAdicSpaceStructureHom_comp_ramifiedSpaFrobeniusIso_hom_appLE
@@ -489,22 +495,24 @@ abbrev ramifiedSpaXRingSheafedSpace : SheafedSpace.{_, _, v} CommRingCat.{v} :=
     ⟨ramifiedSpaXPreAdicSpace P hI hπ hR h, isSheafy_ramifiedSpaXPreAdicSpace P hI hπ hR h⟩
 
 /-- The projection `q : 𝒴 ⟶ X` as a morphism of ringed spaces. -/
-abbrev ramifiedQuotientRingHom :
+abbrev ramifiedQuotientRingSheafedSpaceHom :
     ramifiedSpaYRingSheafedSpace P hI h ⟶ ramifiedSpaXRingSheafedSpace P hI hπ hR h :=
   PreAdicSpace.toCyclicQuotientRingSheafedSpaceHom
     (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR) h
     (nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
 
 /-- Frobenius of `𝒴`, as an automorphism of ringed spaces. -/
-abbrev ramifiedSpaYFrobeniusRingIso :
+abbrev ramifiedSpaYFrobeniusRingSheafedSpaceIso :
     ramifiedSpaYRingSheafedSpace P hI h ≅ ramifiedSpaYRingSheafedSpace P hI h :=
   SheafyPreAdicSpace.forgetToRingSheafedSpace.mapIso
     (ObjectProperty.isoMk _ (ramifiedSpaYFrobeniusIso P hI hπ hR))
 
-/-- `X` is the quotient of `𝒴` by Frobenius in ringed spaces. -/
-def isColimitRamifiedQuotientRingCofork :
-    IsColimit (Cofork.ofπ (f := 𝟙 _) (g := (ramifiedSpaYFrobeniusRingIso P hI hπ hR h).hom.hom)
-      (ramifiedQuotientRingHom P hI hπ hR h).hom
+/-- After forgetting the topology on sections, the projection `q : 𝒴 ⟶ X` is the coequalizer of the
+identity and Frobenius in presheafed spaces of commutative rings. -/
+def isColimitRamifiedQuotientRingSheafedSpaceCofork :
+    IsColimit (Cofork.ofπ (f := 𝟙 _)
+      (g := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom.hom)
+      (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h).hom
       (PreAdicSpace.comp_toCyclicQuotientRingSheafedSpaceHom_hom _ h _)) :=
   PreAdicSpace.isColimitToCyclicQuotientRingSheafedSpaceHomCofork _ h _
 

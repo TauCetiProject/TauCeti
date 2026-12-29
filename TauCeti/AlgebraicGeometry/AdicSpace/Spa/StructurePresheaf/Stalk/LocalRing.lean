@@ -82,7 +82,7 @@ private theorem isUnit_of_notMem_supp_presentationLimitStalkValuation {x : spa A
     exact (mem_supp_iff _ _).mpr hle
   -- so it becomes a unit on a smaller rational neighbourhood `R(q)` of `x`
   obtain ⟨q, hq, hxq, hsub, hunit⟩ :=
-    (notMem_supp_iff_exists_isUnit_ringHomOfRationalSubsetSubset P Aplus hP hAplus p.num p.den
+    (notMem_supp_iff_exists_isUnit_ringHomOfRationalSubsetSubset P Aplus hP hAplus p.num p.den hp
       _ p.hasDenominatorPower ⟨x, mem_spaBasicOpen.mp hx⟩ _).mp ha
   let _ := locUniformSpace P q.num q.den _ q.hasDenominatorPower
   have _ := isUniformAddGroup_locUniformSpace P q.num q.den _ q.hasDenominatorPower

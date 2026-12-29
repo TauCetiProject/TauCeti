@@ -64,9 +64,6 @@ This file formalizes the analytic locus of the adic spectrum `Spa(A, A⁺)`.
 * `TauCeti.ValuationSpectrum.IsAnalyticPoint.exists_coarsenByUnits_mem_spaAnalytic` :
   **Wedhorn Remark 7.42(2)**, an analytic point has a height-one vertical generization in every
   adic spectrum containing it.
-* `TauCeti.ValuationSpectrum.exists_mem_rationalSubset_powerBoundedSubring_supp_eq` : every point
-  of a rational subset of `Spa(A, A⁺)` has the support of a point of the same rational subset of
-  `Spa(A, A°)`.
 * `TauCeti.ValuationSpectrum.exists_specializes_isRankLeOne` : every point of `Spa(A, A⁺)` has a
   generization in `Spa(A, A⁺)` of rank at most one with the same support.
 * `TauCeti.ValuationSpectrum.isRankLeOne_iff_forall_specializes_imp_eq` : an analytic point of
@@ -348,28 +345,6 @@ theorem IsAnalyticPoint.exists_coarsenByUnits_mem_spaAnalytic [IsHuberRing A]
       (mem_powerBoundedSubring.mp (hAplus ha))
   · rw [isAnalyticPoint_def, hsupp]
     exact hana
-
-/-- **Supports of points of a rational subset are supports of points for `A°`.** Over a Huber ring,
-every point of the rational subset `R(T/s)` of `Spa(A, A⁺)`, for any subring `A⁺`, has the same
-support as a point of the rational subset `R(T/s)` of `Spa(A, A°)`, where `A°` is the subring of
-power-bounded elements: a height-one vertical generization if the point is analytic, and otherwise
-the trivial valuation. -/
-theorem exists_mem_rationalSubset_powerBoundedSubring_supp_eq [IsHuberRing A] {Aplus : Subring A}
-    {T : Finset A} {s : A} {v : Spv A} (hv : v ∈ rationalSubset Aplus T s) :
-    ∃ w ∈ rationalSubset (powerBoundedSubring A) T s, w.supp = v.supp := by
-  rw [rationalSubset_def] at hv
-  suffices h : ∃ w ∈ spa (powerBoundedSubring A), w ⤳ v ∧ w.supp = v.supp by
-    obtain ⟨w, hw, hwv, hsupp⟩ := h
-    rw [rationalSubset_def]
-    exact ⟨w, ⟨hw, hwv.mem_open (isOpen_basicOpenFinset T s) hv.2⟩, hsupp⟩
-  by_cases hana : IsAnalyticPoint v
-  · obtain ⟨H, -, -, hH, hsupp⟩ := hana.exists_coarsenByUnits_mem_spaAnalytic _ le_rfl
-      ((mem_spa_iff _ _).mp hv.1).1
-    refine ⟨_, ((mem_spaAnalytic_iff _ _).mp hH).1, ?_, hsupp⟩
-    have h := ofValuation_coarsenByUnits_specializes v.valuation.restrict H
-    rwa [ofValuation_valuation_restrict] at h
-  · exact ⟨_, (trivialSection_suppFun_mem_spa_iff _ _).mpr hana,
-      trivialSection_suppFun_specializes v, by rw [supp_trivialSection, suppFun_asIdeal]⟩
 
 /-! ### Points of rank at most one are the maximal points
 

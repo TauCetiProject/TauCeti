@@ -58,8 +58,9 @@ a hypothesis, so the results apply to every construction of the quotient.
 * L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
   [arXiv:2102.13459](https://arxiv.org/abs/2102.13459), §II.2, where the line bundles `𝒪(n)` on the
   Fargues–Fontaine curve are obtained in this way.
-* `TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Twist`, for the `p`-typical Fargues–Fontaine
-  curve, is the original formalization of the arguments of this file.
+* `TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Twist` and
+  `TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Ramified.Twist` apply this file to the
+  Fargues–Fontaine curves for `p`-typical and for ramified Witt vectors.
 -/
 
 public section
@@ -78,6 +79,11 @@ namespace SheafOfModules
 variable {X Z : SheafedSpace.{_, _, v} CommRingCat.{v}} {φ : X ⟶ X} {q : X ⟶ Z}
 
 variable {w : 𝟙 X.toPresheafedSpace ≫ q.hom = φ.hom ≫ q.hom}
+
+/-- The homeomorphism underlying `φ`. Its underlying function is `φ.hom.base` by definition, so
+`rfl` proves the hypothesis `he` of the results on topological and presheafed spaces. -/
+private abbrev homeo (φ : X ⟶ X) [IsIso φ.hom.base] : X ≃ₜ X :=
+  TopCat.homeoOfIso (asIso φ.hom.base)
 
 section Quotient
 
@@ -119,8 +125,8 @@ include hq
 variable (w) in
 /-- **Eigenunits over the image of a wandering open**, where `φ` need only be a homeomorphism on
 points and `q` the quotient by `φ` on points. If `V` is a wandering open of `X` and `U = q(V)` is
-its image, then for every global function `c` on `Z` whose pullback to `q⁻¹ U` is invertible there is
-an invertible function `u` on `q⁻¹ U` with `φ u = c * u` that restricts to `1` on `V`. -/
+its image, then for every global function `c` on `Z` whose pullback to `q⁻¹ U` is invertible there
+is an invertible function `u` on `q⁻¹ U` with `φ u = c * u` that restricts to `1` on `V`. -/
 theorem exists_isUnit_isEigensection_of_isWanderingOpen [IsIso φ.hom.base] {V : Opens X}
     (hV : IsWanderingOpen φ.hom.base V) {U : Opens Z} (hVU : V ≤ (Opens.map q.hom.base).obj U)
     (hU : (U : Set Z) ⊆ q.hom.base '' V) {c : Z.sheaf.obj.obj (op ⊤)}
@@ -129,10 +135,9 @@ theorem exists_isUnit_isEigensection_of_isWanderingOpen [IsIso φ.hom.base] {V :
     ∃ u : (pushforwardSheaf q).obj.obj (op U), IsUnit u ∧
       IsEigensection (pushforwardSheafι q) (pushforwardSheafEnd w) isTerminalTop c u ∧
         pushforwardSheafRestrict q hVU u = 1 := by
-  let e : X ≃ₜ X := TopCat.homeoOfIso (asIso φ.hom.base)
   rw [pushforwardSheafι_hom_app] at hc
   obtain ⟨u, hu, hφ, hu1⟩ := PresheafedSpace.exists_isUnit_appLE_eq_mul_of_isWanderingOpen
-    X.IsSheaf (e := e) rfl hV (TopCat.preimage_eq_iUnion_preimage_zpow hq rfl hVU hU) hVU
+    X.IsSheaf (e := homeo φ) rfl hV (TopCat.preimage_eq_iUnion_preimage_zpow hq rfl hVU hU) hVU
     (PresheafedSpace.map_base_obj_le_of_comp_eq w U) hc
     congr($(PresheafedSpace.c_app_comp_appLE_of_comp_eq w U) _)
   exact ⟨u, hu, isEigensection_iff.mpr <| by
@@ -146,9 +151,8 @@ theorem hasLocalEigenunits_pushforwardSheafι [IsIso φ.hom.base]
     (hφ : nonwanderingSet φ.hom.base = ∅) {c : Z.sheaf.obj.obj (op ⊤)}
     (hc : IsUnit ((pushforwardSheafι q).hom.app (op ⊤) c)) :
     HasLocalEigenunits (pushforwardSheafι q) (pushforwardSheafEnd w) isTerminalTop c := by
-  let e : X ≃ₜ X := TopCat.homeoOfIso (asIso φ.hom.base)
   have hopen : IsOpenQuotientMap q.hom.base :=
-    TopCat.isOpenQuotientMap_of_isColimit_cyclicQuotient hq (e := e) rfl
+    TopCat.isOpenQuotientMap_of_isColimit_cyclicQuotient hq (e := homeo φ) rfl
   -- the images of the wandering opens cover `Z`
   choose V hV hx using fun x : X ↦ notMem_nonwanderingSet_iff.mp (hφ ▸ Set.notMem_empty x)
   let U (x : X) : Opens Z := ⟨q.hom.base '' V x, hopen.isOpenMap _ (hV x).isOpen⟩
@@ -225,8 +229,7 @@ theorem bijective_eigensheafRestrict [IsIso φ] (hq : IsColimit (Cofork.ofπ q.h
     rw [Function.comp_apply, map_smulₛₗ, eigensheafRestrict_apply, eigensheaf.coe_mk.{v}, hu1,
       smul_eq_mul, mul_one]
   refine (congrArg Function.Bijective hcomp).mpr ?_
-  let e : X ≃ₜ X := TopCat.homeoOfIso (asIso φ.hom.base)
-  have := PresheafedSpace.isIso_appLE_of_isWanderingOpen hq X.IsSheaf (e := e) rfl hV hVU hU
+  have := PresheafedSpace.isIso_appLE_of_isWanderingOpen hq X.IsSheaf (e := homeo φ) rfl hV hVU hU
   exact ConcreteCategory.bijective_of_isIso (q.hom.appLE U V hVU)
 
 end SheafOfModules

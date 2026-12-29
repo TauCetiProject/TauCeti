@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.StructurePresheaf
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.CyclicQuotient
 
-import TauCeti.CategoryTheory.Aut.Basic
 import TauCeti.CategoryTheory.Thin
 
 /-!
@@ -58,7 +57,7 @@ projection `q` and its universal property among presheafed spaces do not need it
   Frobenius-invariant morphism out of `𝒴`.
 * `TauCeti.FarguesFontaine.spaYRingSheafedSpace` and `TauCeti.FarguesFontaine.spaXRingSheafedSpace`:
   `𝒴` and `𝒳` as ringed spaces, forgetting the topology on sections, with the projection
-  `TauCeti.FarguesFontaine.quotientRingHom`, when `𝒪_𝒴` is a sheaf.
+  `TauCeti.FarguesFontaine.quotientRingSheafedSpaceHom`, when `𝒪_𝒴` is a sheaf.
 
 ## Main results
 
@@ -81,7 +80,8 @@ projection `q` and its universal property among presheafed spaces do not need it
   `TauCeti.FarguesFontaine.isColimitQuotientPreAdicCofork`: `q` is the coequalizer of the
   identity and Frobenius on `𝒴`, among presheafed spaces and in `𝒱^pre`; uniqueness is
   `quotientPresheafedHom_hom_ext` and `quotientPreAdicHom_hom_ext`.
-* `TauCeti.FarguesFontaine.isColimitQuotientRingCofork`: the same for the ringed spaces.
+* `TauCeti.FarguesFontaine.isColimitQuotientRingSheafedSpaceCofork`: the same among presheafed
+  spaces of commutative rings, after forgetting the topology on sections.
 
 ## References
 
@@ -269,69 +269,63 @@ section Desc
 
 open CategoryTheory.Limits
 
+/-- On points, the projection `q : 𝒴 → 𝒳` is the coequalizer of the identity and Frobenius. -/
+private def isColimitQuotientBaseCofork :
+    IsColimit (Cofork.ofπ (f := 𝟙 _) (g := (spaYFrobenius P hI).toHom.base)
+      (quotientPresheafedHom P hI).base (congrArg PresheafedSpace.Hom.base
+        ((Category.id_comp _).trans
+          (spaYFrobenius_toHom_comp_quotientPresheafedHom P hI).symm))) :=
+  Cofork.IsColimit.mk' _ fun s ↦
+    have hs : Function.Semiconj s.π (frobeniusHomeomorph hI) (1 : s.pt ≃ₜ s.pt) := fun v ↦
+      (congrArg s.π (congrFun (spaYFrobenius_base P hI) v)).symm.trans congr($s.condition v).symm
+    have hzpow (n : ℤ) (v : spaY p ϖ) : s.π ((frobeniusHomeomorph hI ^ n) v) = s.π v :=
+      (hs.homeomorph_zpow_right n v).trans congr($(one_zpow (α := s.pt ≃ₜ s.pt) n) (s.π v))
+    ⟨TopCat.ofHom ⟨spaX.lift hI (s.π ·) hzpow, by
+        rw [(isOpenQuotientMap_quotientMap hI).isQuotientMap.continuous_iff]
+        exact (continuous_congr fun v ↦ (spaX.lift_quotientMap hI _ hzpow v).symm).mp
+          s.π.hom.continuous⟩,
+      TopCat.hom_ext (ContinuousMap.ext fun v ↦ spaX.lift_quotientMap hI _ hzpow v), fun hm ↦
+        TopCat.hom_ext (ContinuousMap.ext fun x ↦ spaX.inductionOn (hI := hI) x fun v ↦
+          congr($hm v).trans (spaX.lift_quotientMap hI _ hzpow v).symm)⟩
+
+/-- On sections over an open `U` of `𝒳`, Frobenius of `q_* 𝒪_𝒴` is the pullback of functions on
+`q⁻¹ U` along Frobenius of `𝒴`. -/
+private theorem pushforwardSpaYPresheafFrobenius_app_eq_appLE (U : Opens (spaX hI))
+    (hU : (Opens.map (quotientTopHom hI)).obj U ≤
+      (Opens.map (spaYFrobenius P hI).toHom.base).obj ((Opens.map (quotientTopHom hI)).obj U)) :
+    (pushforwardSpaYPresheafFrobenius P hI).app (op U) =
+      (spaYFrobenius P hI).toHom.appLE _ _ hU := by
+  have hU' : (Opens.map (quotientTopHom hI)).obj U ≤
+      (Opens.map (spaYFrobeniusHom P hI).base).obj ((Opens.map (quotientTopHom hI)).obj U) :=
+    spaYFrobenius_toHom P hI ▸ hU
+  refine (pushforwardSpaYPresheafFrobenius_app P hI (op U)).trans (Eq.trans ?_
+    (PresheafedSpace.Hom.congr_appLE (spaYFrobenius_toHom P hI) hU hU').symm)
+  -- the coefficient map of `spaYFrobeniusHom` is `spaYPresheafFrobenius` by definition, and the two
+  -- restriction maps to `q⁻¹ U` agree, as the opens of `𝒴` form a thin category
+  exact (congrArg (fun t ↦ (spaYPresheafFrobenius P hI).app _ ≫ (spaYPresheaf P ϖ).map t)
+    (Subsingleton.elim _ (homOfLE hU').op)).trans
+      (PresheafedSpace.Hom.appLE_def (spaYFrobeniusHom P hI) _ _ hU').symm
+
+/-- **`𝒳` is the coequalizer of the identity and Frobenius on `𝒴`** in presheafed spaces of complete
+separated topological rings, with the projection `q` as coprojection. On points `𝒳` is the space of
+Frobenius orbits, and the sections of `𝒪_𝒳` are the Frobenius-invariant sections of `𝒪_𝒴`. -/
+def isColimitQuotientPresheafedCofork :
+    IsColimit (Cofork.ofπ (f := 𝟙 _) (g := (spaYFrobenius P hI).toHom)
+      (quotientPresheafedHom P hI)
+      ((Category.id_comp _).trans (spaYFrobenius_toHom_comp_quotientPresheafedHom P hI).symm)) :=
+  PresheafedSpace.isColimitCoforkOfIsLimitSectionsFork (isColimitQuotientBaseCofork P hI) fun U ↦ by
+    refine IsLimit.equivOfNatIsoOfIso (parallelPair.eqOfHomEq
+        ((PresheafedSpace.Hom.id_appLE _ _).trans
+          ((spaYPresheaf P ϖ).map_id (op ((Opens.map (quotientTopHom hI)).obj U)))).symm
+        (pushforwardSpaYPresheafFrobenius_app_eq_appLE P hI U _)) _ _ ?_
+      (isLimitForkMapOfIsLimit ((evaluation _ _).obj (op U)) _ (isLimitSpaXPresheafFork P hI))
+    exact Fork.ext (Iso.refl _) ((Category.id_comp _).trans (Category.comp_id _).symm)
+
+instance : Epi (quotientPresheafedHom P hI) :=
+  Cofork.IsColimit.epi (isColimitQuotientPresheafedCofork P hI)
+
 variable {P hI} {W : PresheafedSpace CompleteSeparatedTopCommRingCat.{v}}
   {g : (spaYPreAdicSpace P hI).toPresheafedSpace ⟶ W}
-
-/-- A Frobenius-invariant morphism out of `𝒴` is invariant on points under every integer power of
-Frobenius. -/
-private theorem base_zpow_apply_of_comp_eq (hg : (spaYFrobenius P hI).toHom ≫ g = g) (n : ℤ)
-    (v : spaY p ϖ) : g.base ((frobeniusHomeomorph hI ^ n) v) = g.base v := by
-  let γ : Aut (spaYPreAdicSpace P hI).toPresheafedSpace := .of (asIso (spaYFrobenius P hI).toHom)
-  exact (congrArg g.base (congrFun
-    (γ.coe_base_zpow (spaYFrobenius_base P hI) n) v)).symm.trans
-    (congrArg (fun f ↦ PresheafedSpace.Hom.base f v) (γ.zpow_asIso_hom_comp_eq hg n))
-
-/-- The continuous map `𝒳 → W` through which a Frobenius-invariant morphism `𝒴 → W` factors. -/
-private def descBase (hg : (spaYFrobenius P hI).toHom ≫ g = g) :
-    TopCat.of (spaX hI) ⟶ W.carrier :=
-  TopCat.ofHom ⟨spaX.lift hI (g.base ·) (base_zpow_apply_of_comp_eq hg), by
-    rw [(isOpenQuotientMap_quotientMap hI).isQuotientMap.continuous_iff]
-    exact (continuous_congr fun v ↦
-      (spaX.lift_quotientMap hI _ (base_zpow_apply_of_comp_eq hg) v).symm).mp
-        g.base.hom.continuous⟩
-
-private theorem base_comp_descBase (hg : (spaYFrobenius P hI).toHom ≫ g = g) :
-    (quotientPresheafedHom P hI).base ≫ descBase hg = g.base := by
-  ext v
-  exact spaX.lift_quotientMap hI _ (base_zpow_apply_of_comp_eq hg) v
-
-/-- The map on sections `𝒪_W → 𝒪_𝒳` through which a Frobenius-invariant morphism `𝒴 → W` factors:
-the sections of `𝒪_𝒴` it produces are Frobenius-invariant, so they lie in `𝒪_𝒳`. -/
-private def descC (hg : (spaYFrobenius P hI).toHom ≫ g = g) :
-    W.presheaf ⟶ (TopCat.Presheaf.pushforward _ (descBase hg)).obj (spaXPresheaf P hI) :=
-  -- pushforward is precomposition with the preimage functor, so it preserves equalizers
-  haveI : PreservesLimitsOfShape WalkingParallelPair
-      (TopCat.Presheaf.pushforward CompleteSeparatedTopCommRingCat.{v} (descBase hg)) :=
-    whiskeringLeft_preservesLimitsOfShape _ _
-  Fork.IsLimit.lift (isLimitMapConeForkEquiv _ _
-      (isLimitOfPreserves (TopCat.Presheaf.pushforward _ (descBase hg))
-        (isLimitSpaXPresheafFork P hI)))
-    (g.c ≫ (TopCat.Presheaf.pushforwardEq (base_comp_descBase hg).symm _).hom ≫
-      (TopCat.Presheaf.Pushforward.comp _ _ _).hom)
-    (by
-      -- on sections over `U`, Frobenius-invariance of `g` says that `g.c` followed by Frobenius
-      -- is `g.c`, up to restrictions along equalities of opens
-      have hg' : spaYFrobeniusHom P hI ≫ g = g := by rwa [spaYFrobenius_toHom] at hg
-      refine NatTrans.ext (funext fun U ↦ ?_)
-      have h := PresheafedSpace.congr_app hg' U
-      rw [PresheafedSpace.comp_c_app] at h
-      simp only [NatTrans.comp_app, TopCat.Presheaf.pushforward_map_app',
-        pushforwardSpaYPresheafFrobenius_app, Category.assoc, Category.comp_id,
-        CategoryTheory.Functor.map_id]
-      -- the points of `𝒴` occur both as `TopCat.of (spaY p ϖ)` and as the carrier of the pre-adic
-      -- space `𝒴`, which agree only after unfolding, so the remaining rewrites need `erw`
-      erw [NatTrans.comp_app, TopCat.Presheaf.pushforwardEq_hom_app,
-        TopCat.Presheaf.Pushforward.comp_hom_app, Category.comp_id,
-        (spaYPresheafFrobenius P hI).naturality_assoc, reassoc_of% h, Category.assoc]
-      refine congrArg (g.c.app U ≫ ·) ?_
-      erw [eqToHom_map, eqToHom_map, eqToHom_map, eqToHom_map, eqToHom_trans, eqToHom_trans]
-      rfl)
-
-private theorem descC_comp (hg : (spaYFrobenius P hI).toHom ≫ g = g) :
-    descC hg ≫ (TopCat.Presheaf.pushforward _ (descBase hg)).map (spaXPresheafι P hI) =
-      g.c ≫ (TopCat.Presheaf.pushforwardEq (base_comp_descBase hg).symm _).hom ≫
-        (TopCat.Presheaf.Pushforward.comp _ _ _).hom :=
-  Fork.IsLimit.lift_ι' _ _ _
 
 variable (g) in
 /-- **Morphisms out of `𝒳`**: a morphism of presheafed spaces `g : 𝒴 → W` with `φ ≫ g = g`
@@ -340,72 +334,30 @@ factors through the projection `q : 𝒴 → 𝒳`
 (`quotientPresheafedHom_hom_ext`). On points it is the map induced on Frobenius orbits; on
 sections it lands in the Frobenius-invariant sections of `𝒪_𝒴`, which are those of `𝒪_𝒳`. -/
 def quotientPresheafedDesc (hg : (spaYFrobenius P hI).toHom ≫ g = g) :
-    spaXPresheafedSpace P hI ⟶ W where
-  base := descBase hg
-  c := descC hg
+    spaXPresheafedSpace P hI ⟶ W :=
+  Cofork.IsColimit.desc (isColimitQuotientPresheafedCofork P hI) g
+    ((Category.id_comp g).trans hg.symm)
+
+/-- A Frobenius-invariant morphism out of `𝒴` factors through the projection `q : 𝒴 → 𝒳`. -/
+@[reassoc (attr := simp)]
+theorem quotientPresheafedHom_comp_quotientPresheafedDesc
+    (hg : (spaYFrobenius P hI).toHom ≫ g = g) :
+    quotientPresheafedHom P hI ≫ quotientPresheafedDesc g hg = g :=
+  Cofork.IsColimit.π_desc' (isColimitQuotientPresheafedCofork P hI) _ _
 
 /-- The factorization of a Frobenius-invariant morphism through `q` sends the orbit of a point to
 the image of that point. -/
 @[simp]
 theorem quotientPresheafedDesc_base_quotientMap (hg : (spaYFrobenius P hI).toHom ≫ g = g)
     (v : spaY p ϖ) : (quotientPresheafedDesc g hg).base (quotientMap hI v) = g.base v :=
-  spaX.lift_quotientMap hI _ (base_zpow_apply_of_comp_eq hg) v
-
-/-- A Frobenius-invariant morphism out of `𝒴` factors through the projection `q : 𝒴 → 𝒳`. -/
-@[reassoc (attr := simp)]
-theorem quotientPresheafedHom_comp_quotientPresheafedDesc
-    (hg : (spaYFrobenius P hI).toHom ≫ g = g) :
-    quotientPresheafedHom P hI ≫ quotientPresheafedDesc g hg = g := by
-  have hc : (quotientPresheafedHom P hI ≫ quotientPresheafedDesc g hg).c =
-      descC hg ≫ (TopCat.Presheaf.pushforward _ (descBase hg)).map (spaXPresheafι P hI) :=
-    PresheafedSpace.comp_c _ _
-  refine PresheafedSpace.ext _ _ (base_comp_descBase hg) ?_
-  -- as in `descC`, the two descriptions of the points of `𝒴` force `erw`; what remains on sections
-  -- over `U` is `g.c` followed by restrictions along equalities of opens
-  erw [hc, descC_comp hg]
-  refine NatTrans.ext (funext fun U ↦ ?_)
-  erw [NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app,
-    TopCat.Presheaf.pushforwardEq_hom_app, TopCat.Presheaf.Pushforward.comp_hom_app,
-    Functor.whiskerRight_app, eqToHom_app, Category.comp_id, Category.assoc, ← Functor.map_comp,
-    eqToHom_trans, eqToHom_refl, CategoryTheory.Functor.map_id, Category.comp_id]
+  congr(PresheafedSpace.Hom.base $(quotientPresheafedHom_comp_quotientPresheafedDesc hg) v)
 
 /-- **Morphisms out of `𝒳` are determined by their composites with `q`**: the projection is an
 epimorphism of presheafed spaces. On points this is surjectivity of `q`; on sections it is
 injectivity of the inclusion of the Frobenius-invariant sections. -/
 theorem quotientPresheafedHom_hom_ext {m₁ m₂ : spaXPresheafedSpace P hI ⟶ W}
-    (h : quotientPresheafedHom P hI ≫ m₁ = quotientPresheafedHom P hI ≫ m₂) : m₁ = m₂ := by
-  have hb : m₁.base = m₂.base := by
-    ext x
-    induction x using spaX.inductionOn with
-    | h v => exact congrArg (fun f ↦ f.base v) h
-  refine PresheafedSpace.ext _ _ hb (NatTrans.ext (funext fun U ↦ ?_))
-  refine (cancel_mono ((spaXPresheafι P hI).app (op ((Opens.map m₂.base).obj U.unop)))).mp ?_
-  have h' := PresheafedSpace.congr_app h U
-  rw [PresheafedSpace.comp_c_app, PresheafedSpace.comp_c_app] at h'
-  -- after the inclusion into `𝒪_𝒴`, the sections over `U` are those given by `h'`; the presheaf of
-  -- `𝒳` occurs both as `spaXPresheaf` and as that of `spaXPresheafedSpace`, hence `erw`
-  erw [NatTrans.comp_app, Functor.whiskerRight_app, eqToHom_app, Category.assoc,
-    (spaXPresheafι P hI).naturality, ← Category.assoc, h', Category.assoc, Category.assoc,
-    ← Functor.map_comp, eqToHom_map (Opens.map (quotientTopHom hI)).op, eqToHom_trans,
-    eqToHom_refl, CategoryTheory.Functor.map_id, Category.comp_id]
-  -- the projection's map on sections is the inclusion of the Frobenius-invariant sections
-  rfl
-
-variable (P hI) in
-/-- **`𝒳` is the coequalizer of the identity and Frobenius on `𝒴`** in presheafed spaces of complete
-separated topological rings, with the projection `q` as coprojection. -/
-def isColimitQuotientPresheafedCofork :
-    IsColimit (Cofork.ofπ (f := 𝟙 _) (g := (spaYFrobenius P hI).toHom)
-      (quotientPresheafedHom P hI)
-      ((Category.id_comp _).trans (spaYFrobenius_toHom_comp_quotientPresheafedHom P hI).symm)) :=
-  Cofork.IsColimit.mk _
-    (fun s ↦ quotientPresheafedDesc s.π (by simpa using s.condition.symm))
-    (fun s ↦ quotientPresheafedHom_comp_quotientPresheafedDesc _)
-    (fun s m hm ↦ quotientPresheafedHom_hom_ext
-      (hm.trans (quotientPresheafedHom_comp_quotientPresheafedDesc _).symm))
-
-instance : Epi (quotientPresheafedHom P hI) :=
-  Cofork.IsColimit.epi (isColimitQuotientPresheafedCofork P hI)
+    (h : quotientPresheafedHom P hI ≫ m₁ = quotientPresheafedHom P hI ≫ m₂) : m₁ = m₂ :=
+  (cancel_epi _).mp h
 
 end Desc
 
@@ -621,19 +573,21 @@ abbrev spaXRingSheafedSpace : SheafedSpace.{_, _, v} CommRingCat.{v} :=
     ⟨spaXPreAdicSpace P hI h, isSheafy_spaXPreAdicSpace h⟩
 
 /-- The projection `q : 𝒴 → 𝒳` as a morphism of ringed spaces. -/
-abbrev quotientRingHom : spaYRingSheafedSpace P hI h ⟶ spaXRingSheafedSpace P hI h :=
+abbrev quotientRingSheafedSpaceHom : spaYRingSheafedSpace P hI h ⟶ spaXRingSheafedSpace P hI h :=
   PreAdicSpace.toCyclicQuotientRingSheafedSpaceHom (isColimitQuotientPresheafedCofork P hI) h
     (nonwanderingSet_spaYFrobenius_base P hI)
 
 /-- Frobenius of `𝒴`, as an automorphism of ringed spaces. -/
-abbrev spaYFrobeniusRingIso : spaYRingSheafedSpace P hI h ≅ spaYRingSheafedSpace P hI h :=
+abbrev spaYFrobeniusRingSheafedSpaceIso :
+    spaYRingSheafedSpace P hI h ≅ spaYRingSheafedSpace P hI h :=
   SheafyPreAdicSpace.forgetToRingSheafedSpace.mapIso
     (ObjectProperty.isoMk _ (asIso (spaYFrobenius P hI)))
 
-/-- `𝒳` is the quotient of `𝒴` by Frobenius in ringed spaces. -/
-def isColimitQuotientRingCofork :
-    IsColimit (Cofork.ofπ (f := 𝟙 _) (g := (spaYFrobeniusRingIso P hI h).hom.hom)
-      (quotientRingHom P hI h).hom
+/-- After forgetting the topology on sections, the projection `q : 𝒴 → 𝒳` is the coequalizer of the
+identity and Frobenius in presheafed spaces of commutative rings. -/
+def isColimitQuotientRingSheafedSpaceCofork :
+    IsColimit (Cofork.ofπ (f := 𝟙 _) (g := (spaYFrobeniusRingSheafedSpaceIso P hI h).hom.hom)
+      (quotientRingSheafedSpaceHom P hI h).hom
       (PreAdicSpace.comp_toCyclicQuotientRingSheafedSpaceHom_hom
         (isColimitQuotientPresheafedCofork P hI) h _)) :=
   PreAdicSpace.isColimitToCyclicQuotientRingSheafedSpaceHomCofork
