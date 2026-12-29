@@ -281,8 +281,9 @@ theorem Martingale.bilin_singleJump_of_memLp [p.HolderConjugate q] (B : E →L[�
 
 /-- **Expected product of a martingale with a centered jump**, at a time `t`. Let `L` be a
 right-continuous martingale, `S` a stopping time, `ξ` known at time `S` with `ξ 1_{S < ∞}`
-integrable and centered given the strict past of `S`, and `η` known strictly before `S`. If
-`B (L_t - L_S, ξ) 1_{S ≤ t}` and `B (η, ξ) 1_{S ≤ t}` are integrable at this time `t`, then
+integrable and centered given the strict past of `S`, and `η` such that `η 1_{S < ∞}` is almost
+surely equal to a random variable known strictly before `S`. If `B (L_t - L_S, ξ) 1_{S ≤ t}` and
+`B (η, ξ) 1_{S ≤ t}` are integrable at this time `t`, then
 `E[B (L_t, ξ 1_{S ≤ t})] = E[B (L_S - η, ξ) 1_{S ≤ t}]`. -/
 theorem Martingale.integral_bilin_singleJump (B : E →L[ℝ] F →L[ℝ] G)
     (hL : Martingale L 𝓕 μ) (hprog : IsStronglyProgressive 𝓕 L)
@@ -290,7 +291,7 @@ theorem Martingale.integral_bilin_singleJump (B : E →L[ℝ] F →L[ℝ] G)
     (hS : IsStoppingTime 𝓕 S) (hξ : StronglyMeasurable[hS.measurableSpace] ξ)
     (hξint : Integrable ({ω | S ω < ⊤}.indicator ξ) μ)
     (hcond : μ[{ω | S ω < ⊤}.indicator ξ | 𝓕.leftMeasurableSpace S] =ᵐ[μ] 0)
-    (hη : StronglyMeasurable[𝓕.leftMeasurableSpace S] ({ω | S ω < ⊤}.indicator η)) {t : ι}
+    (hη : AEStronglyMeasurable[𝓕.leftMeasurableSpace S] ({ω | S ω < ⊤}.indicator η) μ) {t : ι}
     (hinc : Integrable (fun ω ↦ B (L t ω - stoppedProcess L S t ω) (singleJump S ξ t ω)) μ)
     (hint : Integrable (singleJump S (fun ω ↦ B (η ω) (ξ ω)) t) μ) :
     ∫ ω, B (L t ω) (singleJump S ξ t ω) ∂μ =
@@ -328,7 +329,7 @@ theorem Martingale.integral_bilin_singleJump_of_memLp [p.HolderConjugate q]
     (hS : IsStoppingTime 𝓕 S) (hξ : StronglyMeasurable[hS.measurableSpace] ξ)
     (hξq : MemLp ({ω | S ω < ⊤}.indicator ξ) q μ)
     (hcond : μ[{ω | S ω < ⊤}.indicator ξ | 𝓕.leftMeasurableSpace S] =ᵐ[μ] 0)
-    (hη : StronglyMeasurable[𝓕.leftMeasurableSpace S] ({ω | S ω < ⊤}.indicator η))
+    (hη : AEStronglyMeasurable[𝓕.leftMeasurableSpace S] ({ω | S ω < ⊤}.indicator η) μ)
     (hint : Integrable (singleJump S (fun ω ↦ B (η ω) (ξ ω)) t) μ) :
     ∫ ω, B (L t ω) (singleJump S ξ t ω) ∂μ =
       ∫ ω, singleJump S (fun ω ↦ B (stoppedValue L S ω - η ω) (ξ ω)) t ω ∂μ :=

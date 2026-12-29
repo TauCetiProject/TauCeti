@@ -134,7 +134,7 @@ theorem integral_bilin_singleJump (hL : IsSquareIntegrable L 𝓕 P) (B : E →L
     (hL.martingale.stronglyAdapted.isStronglyProgressive_of_isRightContinuous hrc)
     (.of_forall hrc) (hL.memLp_two t) hS hξ hξ2 hcond
     (hL.martingale.stronglyAdapted.stronglyMeasurable_indicator_stoppedValue_leftLimProcess
-      (fun ω ↦ (hL.isCadlag ω).tendsto_nhdsLT) S)
+      (fun ω ↦ (hL.isCadlag ω).tendsto_nhdsLT) S).aestronglyMeasurable
     (hL.integrable_singleJump_bilin_leftLimProcess B hS hξ2 t)
 
 /-- **Expected product with a centered jump**, at infinity: under the assumptions of

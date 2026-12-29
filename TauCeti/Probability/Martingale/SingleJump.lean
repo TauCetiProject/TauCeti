@@ -172,13 +172,13 @@ theorem martingale_singleJump_iff (hS : IsStoppingTime 𝓕 S)
 end Criterion
 
 /-- **Transform of a centered jump, at a fixed time.** If `ξ 1_{S < ∞}` is integrable and centered
-given the strict past of the random time `S`, and `η 1_{S < ∞}` is known strictly before `S`, then
-`B (η, ξ) 1_{S ≤ t}` is centered given the strict past of `S` at every time `t` at which it is
-integrable. -/
+given the strict past of the random time `S`, and `η 1_{S < ∞}` is almost surely equal to a random
+variable known strictly before `S`, then `B (η, ξ) 1_{S ≤ t}` is centered given the strict past of
+`S` at every time `t` at which it is integrable. -/
 theorem condExp_singleJump_bilin_eq_zero [OrderBot ι] [CompleteSpace E]
     {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
     [CompleteSpace G] {η : Ω → F} (B : F →L[ℝ] E →L[ℝ] G)
-    (hη : StronglyMeasurable[𝓕.leftMeasurableSpace S] ({ω | S ω < ⊤}.indicator η))
+    (hη : AEStronglyMeasurable[𝓕.leftMeasurableSpace S] ({ω | S ω < ⊤}.indicator η) μ)
     (hξint : Integrable ({ω | S ω < ⊤}.indicator ξ) μ)
     (hcond : μ[{ω | S ω < ⊤}.indicator ξ | 𝓕.leftMeasurableSpace S] =ᵐ[μ] 0) {t : ι}
     (hint : Integrable (singleJump S (fun ω ↦ B (η ω) (ξ ω)) t) μ) :
@@ -195,7 +195,7 @@ theorem condExp_singleJump_bilin_eq_zero [OrderBot ι] [CompleteSpace E]
     · simp [h]
   rw [he] at hint ⊢
   exact TauCeti.MeasureTheory.condExp_bilin_eq_zero_of_condExp_eq_zero B
-    (hη.indicator hm).aestronglyMeasurable hint hξint hcond
+    ⟨_, hη.stronglyMeasurable_mk.indicator hm, hη.ae_eq_mk.indicator⟩ hint hξint hcond
 
 /-- **Transform of a centered jump.** Let `S` be a stopping time and `ξ` a random variable known at
 time `S`, with `ξ 1_{S < ∞}` integrable and centered given the strict past of `S`. If `η 1_{S < ∞}`
@@ -238,7 +238,8 @@ theorem martingale_singleJump_bilin [OrderBot ι] [SigmaFiniteFiltration μ 𝓕
     martingale_singleJump_of_condExp_eq_zero hS.leftMeasurableSpace_le_ambient hS (hmeas t)
       ((htop t).symm ▸ hint t)
       (fun s A hA ↦ Filtration.measurableSet_leftMeasurableSpace_inter_const_lt hA)
-      ((htop t).symm ▸ condExp_singleJump_bilin_eq_zero B hη hξint hcond (hint t))
+      ((htop t).symm ▸ condExp_singleJump_bilin_eq_zero B hη.aestronglyMeasurable hξint hcond
+        (hint t))
   refine ⟨fun t ↦ he le_rfl ▸ (hM t).stronglyAdapted t, fun {s t} hst ↦ ?_⟩
   simpa only [he le_rfl, he hst] using (hM t).condExp_ae_eq hst
 
