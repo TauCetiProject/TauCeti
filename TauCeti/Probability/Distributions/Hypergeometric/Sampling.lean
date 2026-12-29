@@ -8,7 +8,9 @@ module
 public import TauCeti.Probability.Distributions.Hypergeometric.Basic
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 public import Mathlib.Probability.HasLaw
+public import TauCeti.Probability.PopulationSampling.Finite
 import TauCeti.Data.Finset.Powerset
+import TauCeti.Probability.PopulationSampling.SimpleRandom
 
 /-!
 # Hypergeometric counts in uniform subsets
@@ -23,6 +25,11 @@ no subsets of that size.
 `ProbabilityTheory.HasLaw.card_inter_hypergeometricMeasure` is its random-subset form.
 The counting step splits a subset into its marked and unmarked parts via
 `Finset.card_filter_powersetCard_card_inter`.
+
+Equivalently, drawing an ordered sample without replacement from a population of zeros and ones
+and adding up the draws gives the hypergeometric law
+(`Finset.map_sum_sampleWithoutReplacement_dirac_indicator`). This is the form in
+which bounds proved for sample sums of general populations reach the hypergeometric law.
 
 ## References
 
@@ -100,3 +107,37 @@ theorem card_inter_hypergeometricMeasure
   exact hcount.fun_comp hS
 
 end ProbabilityTheory.HasLaw
+
+namespace Finset
+
+open TauCeti.Probability
+
+/-- **Hypergeometric sample sums.** Draw a sample indexed by `ι` without replacement from the
+population on `κ` that is `1` on the marked set `t` and `0` elsewhere. The sum of the draws has
+the real hypergeometric law with population size `|κ|`, `#t` marked objects and sample size
+`|ι|`. This includes oversized samples, where both sides are the zero measure. -/
+theorem map_sum_sampleWithoutReplacement_dirac_indicator {ι κ : Type*} [Fintype ι] [Fintype κ]
+    [MeasurableSpace κ] [MeasurableSingletonClass κ] (t : Finset κ) :
+    (sampleWithoutReplacement (ι := ι) (Measure.dirac ((t : Set κ).indicator 1 : κ → ℝ))).map
+        (fun y ↦ ∑ i, y i) =
+      (hypergeometricMeasure (Fintype.card κ) #t (Fintype.card ι)).map (Nat.cast : ℕ → ℝ) := by
+  classical
+  -- The hypergeometric law is the marked count of the image set of an injective selection.
+  have hhyp := map_card_inter_uniformOn_powersetCard (univ : Finset κ) t (Fintype.card ι)
+  rw [card_univ, univ_inter, ← Set.powersetCard.coe_finset,
+    ← map_sampleImage_sampleWithoutReplacement_dirac_id,
+    Measure.map_map (measurable_of_countable _) (measurable_of_countable _)] at hhyp
+  have hsum : Measurable fun y : ι → ℝ ↦ ∑ i, y i := by fun_prop
+  rw [← hhyp, Measure.map_map (measurable_of_countable _) (measurable_of_countable _),
+    sampleWithoutReplacement_dirac, sampleWithoutReplacement_dirac,
+    Measure.map_map hsum (measurable_readPopulation _),
+    Measure.map_map (measurable_of_countable _) (measurable_of_countable _)]
+  -- On an injective selection, the sum of the draws counts the selected marked indices.
+  refine Measure.map_congr ?_
+  filter_upwards [ae_cond_mem (μ := Measure.count)
+    (Set.toFinite {k : ι → κ | Function.Injective k}).measurableSet] with k hk
+  simp only [Function.comp_apply, id_eq, sampleImage_eq_image]
+  rw [← sum_image fun i _ j _ hij ↦ hk hij]
+  simp [Set.indicator_apply]
+
+end Finset

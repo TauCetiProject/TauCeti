@@ -160,7 +160,7 @@ private lemma exists_matrix_blockSubst_house_le {K ι : Type*} [Field K] [Number
     exact hu_hom.isHomogeneous (by simp)
   refine ⟨by rw [hcoe, hmap, hu_hom.isHomogeneous.blockSubst_smul,
     AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul], ?_⟩
-  refine house_le_of_forall_norm_embedding_le (by positivity) fun φ ↦ ?_
+  refine house_le_of_forall_norm_embedding_le fun φ ↦ ?_
   rw [hcoe, ← InfinitePlace.apply, InfinitePlace.coe_apply, ← hu_deg]
   simpa only [map_one, mul_one] using
     abv_coeff_blockSubst_monomial_le (v := (InfinitePlace.mk φ).val)

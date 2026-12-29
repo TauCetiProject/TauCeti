@@ -41,6 +41,8 @@ pairwise disjoint and its heights are values of the process of `V`.
   `TauCeti.SimpleProcess.integral_apply_eq_sum`: the elementary integral along a grid.
 * `TauCeti.SimpleProcess.integral_apply_congr_left`, `TauCeti.SimpleProcess.integral_congr_coe`:
   the elementary integral depends only on the process.
+* `TauCeti.SimpleProcess.integral_piecewise_apply`: the elementary integral of the pasting of two
+  simple processes along an event.
 * `TauCeti.SimpleProcess.coe_normalForm`, `TauCeti.SimpleProcess.integral_normalForm`,
   `TauCeti.SimpleProcess.pairwiseDisjoint_normalForm`: the normal form has the same process and the
   same elementary integrals, and pairwise disjoint intervals.
@@ -131,11 +133,8 @@ theorem endpoints_smul {c : ℝ} (hc : c ≠ 0) (V : SimpleProcess E 𝓕) :
 
 /-- After the last endpoint, a simple process vanishes. -/
 theorem apply_eq_zero_of_forall_lt (V : SimpleProcess E 𝓕) {t : ι} (ht : t ≠ ⊥)
-    (h : ∀ e ∈ V.endpoints, e < t) : V t = 0 := by
-  ext ω
-  rw [apply_of_ne_bot _ ht]
-  exact Finset.sum_eq_zero fun p hp ↦ Set.indicator_of_notMem
-    (fun hpt : t ∈ Set.Ioc p.1 p.2 ↦ (h _ (snd_mem_endpoints hp)).not_ge hpt.2) _
+    (h : ∀ e ∈ V.endpoints, e < t) : V t = 0 :=
+  V.apply_eq_zero_of_forall_snd_lt ht fun _ hp ↦ h _ (snd_mem_endpoints hp)
 
 /-- Up to the first endpoint, a simple process vanishes, except possibly at `⊥`. -/
 theorem apply_eq_zero_of_forall_ge (V : SimpleProcess E 𝓕) {t : ι} (ht : t ≠ ⊥)
@@ -282,6 +281,21 @@ theorem integral_congr_coe {V : SimpleProcess E 𝓕} {W : SimpleProcess E 𝓖}
     (X : ι → Ω → F) : (V ●[B] X) = (W ●[B] X) := by
   ext t ω
   exact integral_apply_congr_left (fun s _ ↦ by rw [h]) X
+
+/-- The elementary integral of the pasting of `V` and `W` along an event is that of `V` on the event
+and that of `W` outside of it. -/
+@[simp]
+theorem integral_piecewise_apply {s : ι} {S : Set Ω} [∀ ω, Decidable (ω ∈ S)]
+    (hS : MeasurableSet[𝓕 s] S) {V W : SimpleProcess E 𝓕}
+    (hV : ∀ p ∈ V.value.support, s ≤ p.1) (hW : ∀ p ∈ W.value.support, s ≤ p.1)
+    (X : ι → Ω → F) (t : ι) :
+    (piecewise hS V W hV hW ●[B] X) t = S.piecewise ((V ●[B] X) t) ((W ●[B] X) t) := by
+  ext ω
+  by_cases hω : ω ∈ S
+  · simpa [hω] using integral_apply_congr_left
+      (fun u hu ↦ by simp [piecewise_apply_of_ne_bot hS hV hW hu.1.ne', hω]) X
+  · simpa [hω] using integral_apply_congr_left
+      (fun u hu ↦ by simp [piecewise_apply_of_ne_bot hS hV hW hu.1.ne', hω]) X
 
 /-! ### The disjoint normal form -/
 

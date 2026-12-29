@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.Place.Basic
+public import TauCeti.FieldTheory.FunctionField.Place.Map
 public import TauCeti.RingTheory.Norm.Units
 import TauCeti.RingTheory.Valuation.UnitGroup
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The residue of a function at a place, and its norm to the constants
@@ -58,6 +59,9 @@ not consume one — so the guarantee is recorded here rather than in the signatu
   `TauCeti.Place.ord_one` already has the right type.
 * `TauCeti.Place.residueUnit_eq_map_unitGroupToResidueFieldUnits`: `residueUnit` is the residue
   of a unit of the valuation subring of the valuation of `P`, read in `P.ResidueField`.
+* `TauCeti.Place.residueUnit_eq_map_algebraMap_iff`: the residue of `f` at `P` is the constant `c`
+  exactly when `f - c` vanishes at `P`.
+* `TauCeti.Place.residueUnit_map`: the residue is invariant under isomorphisms of function fields.
 * The group laws in the function: `residueUnit_one`, `residueUnit_neg_one`, `residueUnit_mul`,
   `residueUnit_inv`, `residueUnit_div` and their `normResidue` counterparts, together with
   `normResidueOrOne_one`, `normResidueOrOne_mul`, `normResidueOrOne_inv` and
@@ -238,6 +242,19 @@ theorem residueUnit_map_algebraMap (P : Place k F) (c : kˣ) :
   simp only [coe_residueUnit, Units.coe_map, MonoidHom.coe_ofClass, algebraMap_residueField]
   exact congrArg _ (Subtype.ext (IsScalarTower.algebraMap_apply k P.integers F (c : k)))
 
+/-- **The residue of a function is the constant `c` exactly when `f - c` vanishes at `P`.** The
+multiplicative form `P.valuation (f - c) < 1` avoids the junk value `ord_P 0 = 0`, which occurs
+when `f` is itself the constant `c`. -/
+theorem residueUnit_eq_map_algebraMap_iff (P : Place k F) {f : Fˣ} (hf : P.ord (f : F) = 0)
+    (c : kˣ) :
+    P.residueUnit f hf = Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) c ↔
+      P.valuation (f - algebraMap k F c) < 1 := by
+  rw [← P.residueUnit_map_algebraMap c, ← Units.val_inj, coe_residueUnit, coe_residueUnit,
+    ← P.residueFieldEquivValuationSubring.injective.eq_iff,
+    residueFieldEquivValuationSubring_residue, residueFieldEquivValuationSubring_residue,
+    P.valuation.residue_eq_residue_iff_sub_lt_one]
+  simp
+
 /-- **The local factor of a nonzero constant `c ∈ kˣ` is `c ^ deg P`**: its residue is `c`, whose
 norm from the residue field is `c ^ [k(P) : k]`. -/
 theorem normResidueOrOne_map_algebraMap (P : Place k F) (c : kˣ) :
@@ -399,5 +416,17 @@ theorem normResidueOrOne_map_algebraMap_mul_prod_zpow {ι : Type*} (P : Place k 
   rw [normResidueOrOne_mul (by simp) (ord_prod_eq_zero h), normResidueOrOne_map_algebraMap,
     normResidueOrOne_prod P s _ h]
   simp_rw [normResidueOrOne_zpow]
+
+/-- The residue at the transported place `P.map e` of the image under `e` of a function `f` of order
+zero is the image of the residue of `f` at `P`. -/
+@[simp]
+theorem residueUnit_map {F' : Type*} [Field F'] [Algebra k F'] (e : F ≃ₐ[k] F') (P : Place k F)
+    {f : Fˣ} (hf : P.ord (f : F) = 0) :
+    (P.map e).residueUnit (Units.map (e : F →* F') f) (by simpa using hf) =
+      Units.map (residueFieldEquivMap e P : P.ResidueField →* (P.map e).ResidueField)
+        (P.residueUnit f hf) := by
+  ext
+  simp only [coe_residueUnit, Units.coe_map, MonoidHom.coe_ofClass, residueFieldEquivMap_residue]
+  exact congrArg _ (Subtype.ext (by simp))
 
 end TauCeti.Place

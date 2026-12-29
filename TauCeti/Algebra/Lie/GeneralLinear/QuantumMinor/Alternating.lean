@@ -18,7 +18,8 @@ import Mathlib.Tactic.LinearCombination
 A family `E` satisfies the matrix-unit relations when its ring commutators are those of the
 general linear matrix units (`Matrix.HasMatrixUnitLieRelations`). The matrix units themselves
 satisfy them, and so does every image of such a family under a map carrying ring commutators to
-ring commutators, such as a ring homomorphism.
+ring commutators, such as a ring homomorphism. For a `2 × 2` family they are six commutation
+relations (`Matrix.hasMatrixUnitLieRelations_fin_two_iff`).
 
 The matrix-unit relations give an exchange identity for the two factors at consecutive
 spectral parameters. Pairing the Leibniz terms that swap the two selected rows makes the
@@ -48,6 +49,18 @@ theorem hasMatrixUnitLieRelations_iff {E : Matrix ι ι A} : E.HasMatrixUnitLieR
     ∀ a b c d, E a b * E c d - E c d * E a b =
       (if b = c then E a d else 0) - (if d = a then E c b else 0) :=
   (Iff.rfl)
+
+/-- The matrix-unit relations for a `2 × 2` family `!![a, u; w, d]` are the six commutation
+relations `[a, d] = 0`, `[a, u] = u`, `[d, u] = -u`, `[a, w] = -w`, `[d, w] = w` and
+`[u, w] = a - d` of the matrix units `E₀₀, E₁₁, E₀₁, E₁₀`. -/
+theorem hasMatrixUnitLieRelations_fin_two_iff {a d u w : A} :
+    HasMatrixUnitLieRelations !![a, u; w, d] ↔
+      a * d = d * a ∧ a * u - u * a = u ∧ d * u - u * d = -u ∧ a * w - w * a = -w ∧
+        d * w - w * d = w ∧ u * w - w * u = a - d := by
+  simp only [hasMatrixUnitLieRelations_iff, Fin.forall_fin_two, of_apply, cons_val', cons_val_zero,
+    cons_val_one, empty_val', cons_val_fin_one, Fin.isValue, Fin.reduceEq, ite_true, ite_false,
+    sub_self, sub_zero, zero_sub, neg_zero, true_and, and_true]
+  grind
 
 /-- A family multiplying like matrix units, `E i j * E k l = δ_{jk} E i l`, satisfies the
 matrix-unit relations. -/

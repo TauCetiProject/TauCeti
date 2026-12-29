@@ -15,10 +15,19 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 with the same column replaced, when the new column of the right factor is `1` at that index and
 supported on a set of rows together with it. `Matrix.eq_transpose_of_fin_one` writes a matrix with
 one column as the transpose of the row matrix of that column.
+`Matrix.updateCol_submatrix_eq_submatrix_update` replaces a column of a submatrix of `A` by the
+chosen rows of a column of `A`: the result is again a submatrix of `A`.
 `Matrix.submatrix_zero_succAbove_of_vecCons` and `Matrix.submatrix_succ_succAbove_of_vecCons`
 delete a column of the matrix `(v, A)` obtained by prepending a column `v` to `A`.
 `Matrix.mul_of_label_eq_of_label_mul` assembles an intertwining identity row by row when the
 left multiplier preserves the row labels.
+`Matrix.transpose_submatrix_id_mul` reads the columns of `A * B` at `f` as the images under `A` of
+the columns of `B` at `f`.
+`Matrix.updateCol_zero_mul_updateRow_zero` computes the product of a matrix with one nonzero
+column `u` and a matrix with one nonzero row `v`, at the same index, as `vecMulVec u v`.
+For the matrix `R` whose only nonzero row is `v`, in row `i`,
+`Matrix.conjTranspose_updateRow_zero_mul_self` and `Matrix.updateRow_zero_mul_conjTranspose_self`
+compute the products `Rᴴ R = [star vⱼ * vₖ]` and `R Rᴴ = (∑ⱼ vⱼ * star vⱼ) eᵢᵢ`.
 
 For single columns `uc = replicateCol ι u` and `wc = replicateCol ι w` (`ι` with one element),
 `Matrix.conjTranspose_replicateCol_mul_replicateCol` computes the `1 × 1` matrix `ucᴴ wc` as the
@@ -47,6 +56,33 @@ theorem conjTranspose_mul_mul_updateCol_apply_self {m n R : Type*} [Fintype m]
   rw [mul_mul_apply, ← updateRow_conjTranspose, updateRow_self,
     ← updateRow_transpose, updateRow_self]
 
+/-- The product of a matrix whose only nonzero column is `u`, in column `i`, with a matrix whose
+only nonzero row is `v`, in row `i`, is the rank-one matrix `[uⱼ * vₖ]`. -/
+@[simp]
+theorem updateCol_zero_mul_updateRow_zero {l m n R : Type*} [Fintype m] [DecidableEq m]
+    [NonUnitalNonAssocSemiring R] (i : m) (u : l → R) (v : n → R) :
+    (0 : Matrix l m R).updateCol i u * (0 : Matrix m n R).updateRow i v = vecMulVec u v := by
+  ext j k
+  simp [Matrix.mul_apply, updateCol_apply, updateRow_apply, vecMulVec_apply]
+
+/-- For the matrix `R` whose only nonzero row is `v`, `Rᴴ R` is the matrix `[star vⱼ * vₖ]`. -/
+@[simp]
+theorem conjTranspose_updateRow_zero_mul_self {m n R : Type*} [Fintype m] [DecidableEq m]
+    [NonUnitalNonAssocSemiring R] [StarAddMonoid R] (i : m) (v : n → R) :
+    (updateRow (0 : Matrix m n R) i v)ᴴ * updateRow (0 : Matrix m n R) i v =
+      vecMulVec (star v) v := by
+  rw [← updateCol_conjTranspose, conjTranspose_zero, updateCol_zero_mul_updateRow_zero]
+
+/-- For the matrix `R` whose only nonzero row is `v`, in row `i`, the only nonzero entry of `R Rᴴ`
+is `∑ⱼ vⱼ * star vⱼ`, at `(i, i)`. -/
+@[simp]
+theorem updateRow_zero_mul_conjTranspose_self {m n R : Type*} [DecidableEq m] [Fintype n]
+    [NonUnitalNonAssocSemiring R] [StarAddMonoid R] (i : m) (v : n → R) :
+    updateRow (0 : Matrix m n R) i v * (updateRow (0 : Matrix m n R) i v)ᴴ =
+      single i i (∑ j, v j * star (v j)) := by
+  rw [← updateCol_conjTranspose, conjTranspose_zero, updateRow_zero_mul_updateCol_zero]
+  simp only [dotProduct, Pi.star_apply]
+
 /-- The column `a` of a product of matrices with replaced columns `a`, when the new column `y` of
 the right factor is `1` at `a` and supported on `S ∪ {a}`. -/
 theorem updateCol_mul_updateCol_apply_self {l p T : Type*} [NonAssocSemiring T] [Fintype p]
@@ -65,6 +101,14 @@ theorem updateCol_mul_updateCol_apply_self {l p T : Type*} [NonAssocSemiring T] 
   rw [Finset.sum_congr rfl fun k _ ↦ hterm k, Finset.sum_add_distrib, Finset.sum_ite_eq',
     ← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter]
   simp
+
+/-- Replacing the column `a` of a submatrix of `A` by the chosen rows of the column `j` of `A` gives
+the submatrix that selects the column `j` at `a`. -/
+theorem updateCol_submatrix_eq_submatrix_update {l m n o α : Type*} [DecidableEq o]
+    (A : Matrix m n α) (r : l → m) (c : o → n) (a : o) (j : n) :
+    (A.submatrix r c).updateCol a (fun b ↦ A (r b) j) = A.submatrix r (Function.update c a j) := by
+  ext b k
+  by_cases hk : k = a <;> simp [hk]
 
 /-- A matrix with one column is the transpose of the row matrix of its column `0`. -/
 theorem eq_transpose_of_fin_one {m R : Type*} (A : Matrix m (Fin 1) R) :
@@ -190,5 +234,20 @@ theorem replicateCol_mul_conjTranspose_replicateCol_mul (v : m → R) (A : Matri
   rw [vecMulVec_eq ι, replicateRow_vecMul, conjTranspose_replicateCol]
 
 end Form
+
+section Columns
+
+variable {l m n p R : Type*} [CommSemiring R] [Fintype m]
+
+/-- The columns of a product at `f` are the images under `A` of the columns of `B` at `f`. -/
+theorem transpose_submatrix_id_mul (A : Matrix l m R) (B : Matrix m n R) (f : p → n) :
+    ((A * B).submatrix id f)ᵀ = A.mulVecLin ∘ (B.submatrix id f)ᵀ := by
+  funext b i
+  -- The left side is the family of columns of `A * B` at `f`; unfold it to the entry at `(i, f b)`
+  -- and the right side to `A` applied to the column of `B` at `f b`.
+  change (A * B) i (f b) = (A *ᵥ fun k ↦ B k (f b)) i
+  simp only [Matrix.mul_apply, mulVec, dotProduct]
+
+end Columns
 
 end Matrix

@@ -149,15 +149,15 @@ points `(a, 0)` and `(b, 0)` are the endpoint values of `t ↦ u (t, 0)`, its in
 theorem W1p.frontierTrace_apply_toLp_eq_intervalTraceL [Unique E] (hp : p ≠ (∞ : ℝ≥0∞))
     (hab : a < b) (u : W1p volume ⟨{x : WithLp 2 (ℝ × E) | x.fst ∈ Ioo a b},
       isOpen_setOf_fst_mem_Ioo⟩ p) :
-    (W1p.frontierTrace hp (isLipschitzDomainWith_setOf_fst_mem_Ioo hab)
+    (W1p.frontierTrace hp isLipschitzDomainWith_setOf_fst_mem_Ioo
         isBounded_setOf_fst_mem_Ioo u (WithLp.toLp 2 (a, 0)),
-      W1p.frontierTrace hp (isLipschitzDomainWith_setOf_fst_mem_Ioo hab)
+      W1p.frontierTrace hp isLipschitzDomainWith_setOf_fst_mem_Ioo
         isBounded_setOf_fst_mem_Ioo u (WithLp.toLp 2 (b, 0))) =
       W1p.intervalTraceL hab (W1p.compAffineIsometryEquivL (U := ⟨Ioo a b, isOpen_Ioo⟩)
         (LinearIsometryEquiv.withLpProdUnique 2 ℝ ℝ E).symm.toAffineIsometryEquiv
         withLpProdUnique_symm_preimage_setOf_fst_mem_Ioo.symm u) := by
   have h := W1p.frontierTrace_apply_eq_intervalTraceL hp
-    (isLipschitzDomainWith_setOf_fst_mem_Ioo hab) isBounded_setOf_fst_mem_Ioo hab
+    isLipschitzDomainWith_setOf_fst_mem_Ioo isBounded_setOf_fst_mem_Ioo hab
     (LinearIsometryEquiv.withLpProdUnique 2 ℝ ℝ E).symm.toAffineIsometryEquiv
     withLpProdUnique_symm_preimage_setOf_fst_mem_Ioo.symm u
   rwa [LinearIsometryEquiv.coe_toAffineIsometryEquiv,

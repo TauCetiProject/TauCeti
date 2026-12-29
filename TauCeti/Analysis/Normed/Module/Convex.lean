@@ -19,7 +19,11 @@ diameter. These are the closed-hull counterparts of `isBounded_convexHull` and `
 A norm bound `‖T x‖ ≤ r` for a continuous linear map on a set extends to its closed real convex
 hull (`ContinuousLinearMap.norm_le_of_mem_closure_convexHull`).
 If a point `p` is within `δ` of a point `q` of a set `s`, the segment from `p` to `q` lies in the
-closed `δ`-thickening of `s` (`TauCeti.add_smul_sub_mem_cthickening`). For `|ρ| ≤ 1` the norm of
+closed `δ`-thickening of `s` (`TauCeti.add_smul_sub_mem_cthickening`). A weighted Minkowski
+combination `(1 - θ) • A + θ • B`, `θ ∈ [0, 1]`, of open or closed `δ`-thickenings of two sets
+lies in the corresponding thickening of `(1 - θ) • A + θ • B`
+(`Set.smul_thickening_add_smul_thickening_subset`,
+`Set.smul_cthickening_add_smul_cthickening_subset`). For `|ρ| ≤ 1` the norm of
 `x + ρ • y` is at most the convex combination `(1 + ρ) / 2 * ‖x + y‖ + (1 - ρ) / 2 * ‖x - y‖`
 (`TauCeti.norm_add_smul_le_of_abs_le`).
 
@@ -58,6 +62,9 @@ A function compared at nearby points of a closed ball is compared at any two of 
 `φ z ≤ C ^ m * φ z'` for all `z, z' ∈ closedBall x₀ r`, by convexity of the ball
 (`TauCeti.le_pow_mul_of_forall_mem_closedBall`).
 
+The convex hull of a nonempty finite family is compact, so it has a point nearest to the origin
+(`TauCeti.exists_mem_convexHull_norm_eq_infDist`).
+
 In a nontrivial real seminormed space a punctured ball `ball c r \ {c}`, `r > 0`, is not convex
 (`TauCeti.not_convex_ball_sdiff_singleton`), so it is neither an open nor a closed ball
 (`TauCeti.ball_sdiff_singleton_ne_ball`, `TauCeti.ball_sdiff_singleton_ne_closedBall`), although it
@@ -90,6 +97,26 @@ theorem add_smul_sub_mem_cthickening {s : Set E} {p q : E} {δ c : ℝ} (hq : q 
   have : p + c • (q - p) - q = (1 - c) • (p - q) := by module
   rw [dist_eq_norm, this, norm_smul, Real.norm_of_nonneg (by linarith)]
   nlinarith [norm_nonneg (p - q)]
+
+open scoped Pointwise in
+/-- A weighted Minkowski combination of open thickenings of two sets lies in the open thickening
+of the combination. -/
+theorem _root_.Set.smul_thickening_add_smul_thickening_subset (A B : Set E) (δ : ℝ) {θ : ℝ}
+    (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1) :
+    (1 - θ) • thickening δ A + θ • thickening δ B ⊆ thickening δ ((1 - θ) • A + θ • B) := by
+  rw [← add_ball_zero, ← add_ball_zero, ← add_ball_zero, smul_add, smul_add, add_add_add_comm,
+    ← (convex_ball (0 : E) δ).add_smul (sub_nonneg.2 hθ₁) hθ₀, sub_add_cancel, one_smul]
+
+open scoped Pointwise in
+/-- A weighted Minkowski combination of closed thickenings of two sets lies in the closed
+thickening of the combination. -/
+theorem _root_.Set.smul_cthickening_add_smul_cthickening_subset (A B : Set E) (δ : ℝ) {θ : ℝ}
+    (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1) :
+    (1 - θ) • cthickening δ A + θ • cthickening δ B ⊆ cthickening δ ((1 - θ) • A + θ • B) := by
+  simp only [cthickening_eq_iInter_thickening'' δ]
+  refine subset_iInter₂ fun ε hε ↦ .trans ?_ (smul_thickening_add_smul_thickening_subset A B ε
+    hθ₀ hθ₁)
+  gcongr <;> exact iInter₂_subset ε hε
 
 /-- For `|ρ| ≤ 1` the vector `x + ρ • y` is the convex combination of `x + y` and `x - y` with
 weights `(1 + ρ) / 2` and `(1 - ρ) / 2`, so its norm is at most the same convex combination of
@@ -234,6 +261,15 @@ theorem le_pow_mul_of_forall_mem_closedBall {φ : E → ℝ} {x₀ : E} {r C : �
         _ = C ^ (j + 1) * φ (AffineMap.lineMap z z' (((j + 1 : ℕ) : ℝ) / m)) := by ring
   have := key m le_rfl
   rwa [div_self hm'.ne', AffineMap.lineMap_apply_one] at this
+
+/-- The convex hull of a nonempty finite family has a point `c` nearest to the origin:
+`‖c‖ = infDist 0 (convexHull ℝ (range a))`. -/
+theorem exists_mem_convexHull_norm_eq_infDist {ι : Type*} [Finite ι] [Nonempty ι] (a : ι → E) :
+    ∃ c ∈ convexHull ℝ (range a), ‖c‖ = infDist 0 (convexHull ℝ (range a)) := by
+  obtain ⟨c, hc, hdist⟩ :=
+    ((finite_range a).isCompact_convexHull (𝕜 := ℝ)).exists_infDist_eq_dist
+      (range_nonempty a).convexHull 0
+  exact ⟨c, hc, by rw [hdist, dist_zero_left]⟩
 
 end TauCeti
 

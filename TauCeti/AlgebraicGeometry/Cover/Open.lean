@@ -32,6 +32,8 @@ a cover by affine opens.
 
 * `TauCeti.AlgebraicGeometry.Spec.hom_ext_of_span_eq_top`: two morphisms `Spec R ⟶ X` which agree
   after composing with every `Spec R[1/a] ⟶ Spec R`, `a ∈ s`, are equal.
+* `TauCeti.AlgebraicGeometry.Spec.opensRange_sup_opensRange_eq_top_of_isCoprime`: `Spec R[1/a]` and
+  `Spec R[1/b]` cover `Spec R` when `a` and `b` are coprime.
 * `AlgebraicGeometry.Scheme.Hom.span_basicOpen_range_subset_affine_eq_top`: the basic opens
   whose images under a morphism from `Spec R` lie in affine opens cover `Spec R`.
 * `AlgebraicGeometry.Scheme.Hom.exists_openCover_coprod`: a morphism `T ⟶ A ⨿ B` factors
@@ -46,6 +48,9 @@ a cover by affine opens.
   `Y` agree once they agree on the restrictions `Y ×_S 𝒰.X i ⟶ Y` to an open cover `𝒰` of `S`.
 * `AlgebraicGeometry.Scheme.OpenCover.pullback_hom_ext_of_counit`: the same for morphisms out of
   a base change `Y ×_S η`, tested on the base changes of the restrictions of `Y`.
+* `AlgebraicGeometry.Scheme.openCoverOfIsOpenCover_fst_comp_eq_snd_comp`: morphisms out of the
+  members `U i` of a cover by opens satisfy the gluing condition of `Scheme.Cover.glueMorphisms`
+  once they agree on the intersections `U i ⊓ U j`.
 * `AlgebraicGeometry.Scheme.hom_ext_of_isOpenCover_fromSpec`: morphisms out of a scheme `Y` agree
   once they agree on `Spec Γ(Y, U i)` for a family of affine opens `U i` covering `Y`.
 * `AlgebraicGeometry.Scheme.hom_ext_of_fromSpec`: morphisms out of a scheme `Y` agree once they
@@ -185,6 +190,23 @@ end AlgebraicGeometry.Scheme.OpenCover
 
 namespace AlgebraicGeometry.Scheme
 
+/-- **Gluing along opens.** Morphisms `f i : U i ⟶ Z` out of the members of a cover of `X` by opens
+satisfy the compatibility condition of `Scheme.Cover.glueMorphisms`, stated on the fibre products
+of the cover, once they agree on the intersections `U i ⊓ U j`. -/
+theorem openCoverOfIsOpenCover_fst_comp_eq_snd_comp {X Z : Scheme.{u}} {ι : Type*}
+    {U : ι → X.Opens} (hU : TopologicalSpace.IsOpenCover U) (f : ∀ i, (U i).toScheme ⟶ Z)
+    (h : ∀ i j, X.homOfLE (inf_le_left : U i ⊓ U j ≤ U i) ≫ f i =
+      X.homOfLE (inf_le_right : U i ⊓ U j ≤ U j) ≫ f j) (i j : ι) :
+    pullback.fst ((X.openCoverOfIsOpenCover U hU).f i) ((X.openCoverOfIsOpenCover U hU).f j) ≫ f i =
+      pullback.snd ((X.openCoverOfIsOpenCover U hU).f i)
+        ((X.openCoverOfIsOpenCover U hU).f j) ≫ f j := by
+  -- `isPullback_opens_inf` is stated for the inclusions `(U i).ι`. The map of the cover at `i` is
+  -- `(U i).ι` by definition, but its source object depends on the cover, which blocks `rw`.
+  change pullback.fst (U i).ι (U j).ι ≫ f i = pullback.snd (U i).ι (U j).ι ≫ f j
+  rw [← cancel_epi (isPullback_opens_inf (U i) (U j)).isoPullback.hom,
+    IsPullback.isoPullback_hom_fst_assoc, IsPullback.isoPullback_hom_snd_assoc]
+  exact h i j
+
 /-- Morphisms out of a scheme `Y` agree when they agree on `Spec Γ(Y, U i)` for a family of affine
 opens `U i` covering `Y`. -/
 theorem hom_ext_of_isOpenCover_fromSpec {Y Z : Scheme.{u}} {f g : Y ⟶ Z} {ι : Type*}
@@ -214,5 +236,18 @@ theorem hom_ext_of_span_eq_top {R : Type u} [CommRing R] (s : Set R) (hs : Ideal
       Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away a.val))) ≫ g) : f = g :=
   (Scheme.affineOpenCoverOfSpanRangeEqTop (R := .of R) (fun a : s ↦ a.val)
     (by rwa [Subtype.range_coe])).openCover.hom_ext _ _ h
+
+/-- For coprime elements `a` and `b` of `R`, the open immersions `Spec R[1/a] ⟶ Spec R` and
+`Spec R[1/b] ⟶ Spec R` cover `Spec R`. -/
+theorem opensRange_sup_opensRange_eq_top_of_isCoprime {R : Type u} [CommRing R] {a b : R}
+    (h : IsCoprime a b) :
+    (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away a)))).opensRange ⊔
+      (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away b)))).opensRange = ⊤ := by
+  have h' : (⨆ i ∈ ({a, b} : Set R), PrimeSpectrum.basicOpen i) = ⊤ :=
+    PrimeSpectrum.iSup_basicOpen_eq_top_iff'.mpr <|
+      (Ideal.eq_top_iff_one _).mpr (Ideal.mem_span_pair.mpr h)
+  rw [iSup_pair] at h'
+  exact (congrArg₂ _ (Scheme.Hom.opensRange_localizationAway (R := .of R) a)
+    (Scheme.Hom.opensRange_localizationAway (R := .of R) b)).trans h'
 
 end TauCeti.AlgebraicGeometry.Spec

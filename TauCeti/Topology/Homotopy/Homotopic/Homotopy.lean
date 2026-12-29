@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Topology.Homotopy.Path
 
 /-!
@@ -35,12 +36,18 @@ nullhomotopies of a map, once one of them is chosen, with the homotopy classes o
 
 * `ContinuousMap.Homotopy.Homotopic`: homotopy of homotopies relative to their ends.
 * `ContinuousMap.Homotopy.homotopic_iff_exists`: the same relation as a homotopy on `I × X`.
+* `ContinuousMap.HomotopyRel.homotopyAt`: a homotopy relative to the ends between two homotopies,
+  at a fixed time.
 * `ContinuousMap.Homotopy.Homotopic.of_reparam`: a homotopy is homotopic to its
   reparametrizations.
 * `ContinuousMap.Homotopy.Homotopic.trans_assoc`, `trans_refl`, `refl_trans`, `trans_symm`,
   `symm_trans`: the groupoid laws.
 * `ContinuousMap.Homotopy.Homotopic.trans_symm_trans`, `symm_trans_trans`: appending and taking
   differences are inverse up to homotopy.
+* `ContinuousMap.Homotopy.Homotopic.comp_trans_compContinuousMap`: the interchange law for the
+  horizontal composition of two homotopies.
+* `ContinuousMap.Homotopy.homotopic_of_contractibleSpace`: homotopies between maps into a
+  contractible space are unique up to homotopy.
 * `ContinuousMap.Homotopy.homotopic_iff_evalAtEquiv`: for homotopies between constant maps, the
   relation is homotopy of the corresponding families of paths.
 
@@ -139,6 +146,13 @@ theorem symm₂ {F F' : Homotopy f₀ f₁} (h : F.Homotopic F') : F.symm.Homoto
   obtain ⟨A, hA₀, hA₁⟩ := homotopic_iff_exists.1 h
   exact homotopic_iff_exists.2 ⟨A.symm, fun t x ↦ by simp [hA₀], fun t x ↦ by simp [hA₁]⟩
 
+/-- Composing homotopies with a map on the target respects homotopy relative to the ends. -/
+theorem refl_comp {Z : Type*} [TopologicalSpace Z] {F G : Homotopy f₀ f₁} (h : F.Homotopic G)
+    (g : C(Y, Z)) : ((Homotopy.refl g).comp F).Homotopic ((Homotopy.refl g).comp G) :=
+  -- By the definitions of `Homotopy.comp` and `Homotopy.refl`, the underlying map of
+  -- `(Homotopy.refl g).comp F` is `g.comp F.toContinuousMap`.
+  HomotopicRel.comp_continuousMap h g
+
 /-- A homotopy is homotopic to its reparametrization by an endpoint-preserving map `φ : I → I`. -/
 theorem of_reparam {F G : Homotopy f₀ f₁} (φ : I → I) (hφ : Continuous φ) (h₀ : φ 0 = 0)
     (h₁ : φ 1 = 1) (h : ∀ t x, G (t, x) = F (φ t, x)) : F.Homotopic G := by
@@ -208,7 +222,50 @@ theorem symm_trans_trans_symm_trans (F : Homotopy f₀ f₁) (G : Homotopy f₀ 
     ((F.symm.trans G).trans (G.symm.trans H)).Homotopic (F.symm.trans H) :=
   (trans_assoc _ _ _).trans <| hcomp (refl _) (trans_symm_trans G H)
 
+/-- **Interchange.** For a homotopy `K` from `g₀` to `g₁` and a homotopy `F` from `f₀` to `f₁`,
+the two ways round the square of homotopies from `g₀ ∘ f₀` to `g₁ ∘ f₁` are homotopic relative to
+the ends: `F` followed by `K`, and `K` followed by `F`. -/
+theorem comp_trans_compContinuousMap {Z : Type*} [TopologicalSpace Z] {g₀ g₁ : C(Y, Z)}
+    (K : Homotopy g₀ g₁) (F : Homotopy f₀ f₁) :
+    (((Homotopy.refl g₀).comp F).trans (K.compContinuousMap f₁)).Homotopic
+      ((K.compContinuousMap f₀).trans ((Homotopy.refl g₁).comp F)) := by
+  -- Interpolate linearly between the two boundary paths of the square with coordinates the
+  -- parameters of `K` and `F`.
+  refine .of_continuous (fun p ↦
+    K (Icc.convexComb ((Path.refl 0).trans .id p.1) (Path.id.trans (Path.refl 1) p.1) p.2.1,
+      F (Icc.convexComb (Path.id.trans (Path.refl 1) p.1) ((Path.refl 0).trans .id p.1) p.2.1,
+        p.2.2)))
+    (by fun_prop) (fun s x ↦ by simp) (fun s x ↦ by simp) (fun t x ↦ ?_) (fun t x ↦ ?_) <;>
+  · simp only [Icc.convexComb_zero, Icc.convexComb_one, Path.trans_apply, trans_apply]
+    split_ifs <;> simp
+
+/-- Equalities of the ends do not affect whether two homotopies are homotopic. -/
+theorem cast {F G : Homotopy f₀ f₁} (h : F.Homotopic G) {g₀ g₁ : C(X, Y)} (h₀ : f₀ = g₀)
+    (h₁ : f₁ = g₁) : (F.cast h₀ h₁).Homotopic (G.cast h₀ h₁) := by
+  subst h₀ h₁
+  exact h
+
 end Homotopic
+
+/-- **Uniqueness of homotopies into a contractible space.** Any two homotopies between the same
+maps into a contractible space are homotopic relative to their ends. -/
+theorem homotopic_of_contractibleSpace [ContractibleSpace Y] (F G : Homotopy f₀ f₁) :
+    F.Homotopic G := by
+  obtain ⟨y, ⟨K⟩⟩ := id_nullhomotopic Y
+  let c (f : C(X, Y)) : f.Homotopy (const X y) := K.compContinuousMap f
+  -- Every homotopy from `f₀` to `f₁` is homotopic to the one contracting `f₀` to `y` and then
+  -- expanding `y` to `f₁`.
+  have h (F : Homotopy f₀ f₁) :
+      F.Homotopic (((c f₀).trans (.refl (const X y))).trans (c f₁).symm) := by
+    -- By definition, composing `F` with the identity of `Y` gives `F`, and composing it with a
+    -- constant map gives a constant homotopy.
+    have h₁ : (F.trans (c f₁)).Homotopic ((c f₀).trans (.refl (const X y))) :=
+      Homotopic.comp_trans_compContinuousMap K F
+    have h₂ : ((F.trans (c f₁)).trans (c f₁).symm).Homotopic F :=
+      (Homotopic.trans_assoc _ _ _).trans <|
+        (Homotopic.hcomp (.refl F) (Homotopic.trans_symm _)).trans (Homotopic.trans_refl F)
+    exact h₂.symm.trans (Homotopic.hcomp h₁ (.refl _))
+  exact (h F).trans (h G).symm
 
 /-- Homotopies between constant maps are homotopic relative to their ends exactly when their
 families of paths are homotopic as maps into the space of paths. -/
@@ -234,3 +291,37 @@ theorem homotopic_iff_evalAtEquiv {y₀ y₁ : Y} {F G : Homotopy (const X y₀)
           DFunLike.congr_fun (evalAtEquiv_apply G x) t
 
 end ContinuousMap.Homotopy
+
+namespace ContinuousMap.HomotopyRel
+
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {f₀ f₁ : C(X, Y)}
+
+/-- A homotopy `A`, relative to the ends, from the homotopy `F` to the homotopy `G`, taken at time
+`s`: the homotopy `(t, x) ↦ A (s, (t, x))` from `f₀` to `f₁`. -/
+def homotopyAt {F G : Homotopy f₀ f₁}
+    (A : F.toContinuousMap.HomotopyRel G.toContinuousMap ({0, 1} ×ˢ univ)) (s : I) :
+    Homotopy f₀ f₁ where
+  toFun q := A (s, q)
+  continuous_toFun := by fun_prop
+  map_zero_left x := (A.eq_fst s (by simp)).trans (F.apply_zero x)
+  map_one_left x := (A.eq_fst s (by simp)).trans (F.apply_one x)
+
+@[simp]
+theorem homotopyAt_apply {F G : Homotopy f₀ f₁}
+    (A : F.toContinuousMap.HomotopyRel G.toContinuousMap ({0, 1} ×ˢ univ)) (s : I) (q : I × X) :
+    A.homotopyAt s q = A (s, q) :=
+  (rfl)
+
+@[simp]
+theorem homotopyAt_zero {F G : Homotopy f₀ f₁}
+    (A : F.toContinuousMap.HomotopyRel G.toContinuousMap ({0, 1} ×ˢ univ)) :
+    A.homotopyAt 0 = F :=
+  Homotopy.ext A.apply_zero
+
+@[simp]
+theorem homotopyAt_one {F G : Homotopy f₀ f₁}
+    (A : F.toContinuousMap.HomotopyRel G.toContinuousMap ({0, 1} ×ˢ univ)) :
+    A.homotopyAt 1 = G :=
+  Homotopy.ext A.apply_one
+
+end ContinuousMap.HomotopyRel

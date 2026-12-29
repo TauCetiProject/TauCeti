@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Function
+public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Topology.Order.OrderClosed
+import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Topology.Order.OrderClosed
@@ -271,6 +274,13 @@ theorem eq_of_mem_frontier_convexSection (hΩ : IsOpen Ω) (hu : ContinuousOn u 
 end Topology
 
 end LinearOrderedRing
+
+/-- Sections of a convex function on an open domain in a finite-dimensional real normed space are
+open. -/
+theorem _root_.ConvexOn.isOpen_convexSection {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] {Ω : Set E} {u : E → ℝ} {x : E} {ℓ : E →ₗ[ℝ] ℝ} {h : ℝ}
+    (hu : ConvexOn ℝ Ω u) (hΩ : IsOpen Ω) : IsOpen (convexSection Ω u x ℓ h) :=
+  TauCeti.isOpen_convexSection hΩ (hu.continuousOn hΩ) ℓ.continuous_of_finiteDimensional
 
 section DivisionRing
 

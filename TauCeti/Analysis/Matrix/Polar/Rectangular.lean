@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.Analysis.InnerProductSpace.Polar.Finite
+public import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.InnerProductSpace.Polar.Isometry
-import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.Sqrt
 
 /-!
 # The canonical polar factor of a rectangular matrix
@@ -18,8 +20,10 @@ kernel of `A` and preserves norms on the orthogonal complement of that kernel.
 
 The simp lemma `Matrix.toEuclideanLin_polarFactor` lets one apply the polar
 decomposition of linear maps directly to rectangular matrices of any rank.
-For a matrix of full column rank, the polar factor `U` has orthonormal columns
-(`Uᴴ * U = 1`) and preserves norms on the whole domain.
+The positive factor is the continuous-functional-calculus square root of the Gram
+matrix: `U * √(Aᴴ * A) = A`. For a matrix of full column rank this gives a formula
+for `U` by right multiplication by the inverse square root. In this case `U` has
+orthonormal columns (`Uᴴ * U = 1`) and preserves norms on the whole domain.
 
 The polar factor can be read off a compact singular value decomposition. If `U` and `V` have
 orthonormal columns (`Uᴴ U = 1` and `Vᴴ V = 1`), then multiplying by `U` on the left and by `Vᴴ` on
@@ -29,6 +33,13 @@ the right transforms it in the same way: for any rectangular `S`, the polar fact
 (`Matrix.PosDef.polarFactor_eq_one`). Hence if `A = U Σ Vᴴ` with `Σ` diagonal with positive
 entries, then the polar factor of `A` is `U Vᴴ`
 (`Matrix.polarFactor_mul_diagonal_mul_conjTranspose`).
+
+Functions of the Gram matrix `Aᴴ * A` are functions of the modulus of the Euclidean linear map:
+`Matrix.toEuclideanLin_cfc_conjTranspose_mul_self` identifies `cfc f (Aᴴ * A)` with
+`s ↦ f (s²)` applied to `|A|`, and `Matrix.toEuclideanLin_cfc_comp_sqrt_conjTranspose_mul_self`
+identifies `cfc (fun t ↦ g √t) (Aᴴ * A)` with `g` applied to `|A|`. This is how statements about
+the modulus, such as the spectral form of the Newton–Schulz iterations, are read in matrix
+coordinates.
 
 ## References
 
@@ -61,6 +72,25 @@ theorem toEuclideanLin_polarFactor (A : Matrix m n 𝕜) :
 @[simp]
 theorem polarFactor_zero : (0 : Matrix m n 𝕜).polarFactor = 0 :=
   toEuclideanLin.injective <| by simp
+
+/-- A function of the Gram matrix `Aᴴ * A` acts as the function `s ↦ f (s²)` of the modulus of
+the Euclidean linear map of `A`. -/
+theorem toEuclideanLin_cfc_conjTranspose_mul_self (A : Matrix m n 𝕜) (f : ℝ → ℝ) :
+    toEuclideanLin (cfc f (Aᴴ * A)) =
+      (toEuclideanLin A).isSymmetric_operatorAbs.cfc (fun s ↦ f (s ^ 2)) := by
+  simp only [(isHermitian_conjTranspose_mul_self A).toEuclideanLin_cfc,
+    toEuclideanLin_conjTranspose_mul, LinearMap.cfc_adjoint_comp_self_eq_cfc_operatorAbs]
+
+/-- The function `t ↦ g (√t)` of the Gram matrix `Aᴴ * A` acts as the function `g` of the modulus
+of the Euclidean linear map of `A`. -/
+theorem toEuclideanLin_cfc_comp_sqrt_conjTranspose_mul_self (A : Matrix m n 𝕜) (g : ℝ → ℝ) :
+    toEuclideanLin (cfc (fun t ↦ g √t) (Aᴴ * A)) =
+      (toEuclideanLin A).isSymmetric_operatorAbs.cfc g := by
+  rw [toEuclideanLin_cfc_conjTranspose_mul_self]
+  -- The modulus has the nonnegative singular values as eigenvalues, where `√(s²) = s`.
+  refine LinearMap.IsSymmetric.cfc_congr _ fun μ hμ ↦ ?_
+  obtain ⟨j, rfl⟩ := (toEuclideanLin A).exists_singularValues_eq_of_hasEigenvalue_operatorAbs hμ
+  rw [Real.sqrt_sq (LinearMap.singularValues_nonneg _ _)]
 
 /-- The polar factor of a matrix with full column rank has orthonormal columns. -/
 theorem conjTranspose_polarFactor_mul_self_eq_one_of_mulVec_injective (A : Matrix m n 𝕜)
@@ -113,5 +143,37 @@ theorem polarFactor_mul_diagonal_mul_conjTranspose {U : Matrix m r 𝕜} {V : Ma
     (posDef_diagonal_iff.2 fun i ↦ RCLike.ofReal_pos.2 (hσ i)).polarFactor_eq_one, Matrix.mul_one]
 
 end CompactSVD
+
+open scoped MatrixOrder ComplexOrder
+
+/-- The positive square root of the column Gram matrix represents the modulus of the
+Euclidean linear map, including when `A` has a nontrivial kernel. -/
+@[simp]
+theorem toEuclideanLin_sqrt_conjTranspose_mul_self (A : Matrix m n 𝕜) :
+    toEuclideanLin (CFC.sqrt (Aᴴ * A)) = (toEuclideanLin A).operatorAbs := by
+  apply LinearMap.IsPositive.eq_operatorAbs
+  · rw [isPositive_toEuclideanLin_iff, ← nonneg_iff_posSemidef]
+    exact CFC.sqrt_nonneg _
+  · rw [← toLpLin_mul_same, CFC.sqrt_mul_sqrt_self _ (posSemidef_conjTranspose_mul_self A).nonneg,
+      toEuclideanLin_conjTranspose_mul]
+
+/-- **Rectangular polar decomposition.** The polar factor times the positive square
+root of the Gram matrix recovers the original matrix, without a rank assumption. -/
+@[simp]
+theorem polarFactor_mul_sqrt_conjTranspose_mul_self (A : Matrix m n 𝕜) :
+    A.polarFactor * CFC.sqrt (Aᴴ * A) = A := by
+  apply toEuclideanLin.injective
+  rw [toLpLin_mul_same, toEuclideanLin_polarFactor, toEuclideanLin_sqrt_conjTranspose_mul_self,
+    LinearMap.polarFactor_comp_operatorAbs]
+
+/-- For full column rank, multiplying by the inverse square root of the Gram matrix
+on the right gives the canonical polar factor. -/
+theorem polarFactor_eq_mul_inv_sqrt_of_mulVec_injective (A : Matrix m n 𝕜)
+    (hA : Function.Injective A.mulVec) : A.polarFactor = A * (CFC.sqrt (Aᴴ * A))⁻¹ := by
+  have h := (PosDef.conjTranspose_mul_self A hA).isUnit_det_sqrt
+  calc
+    _ = A.polarFactor * CFC.sqrt (Aᴴ * A) * (CFC.sqrt (Aᴴ * A))⁻¹ :=
+      (mul_nonsing_inv_cancel_right _ _ h).symm
+    _ = _ := by rw [polarFactor_mul_sqrt_conjTranspose_mul_self]
 
 end Matrix

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Intertwining
-public import Mathlib.RepresentationTheory.Stabilizer
 public import Mathlib.LinearAlgebra.Basis.Defs
 import TauCeti.Algebra.Module.Equiv.Basic
 
@@ -54,6 +53,12 @@ taking invariants under it.
   restriction preserves and reflects equivalence of representations.
 * `DistribMulActionHom.toIntertwiningMap`: an equivariant additive map of `G`-modules, as an
   intertwining map of the attached representations over `ℤ`.
+* `MulDistribMulActionHom.toIntertwiningMap`: an equivariant homomorphism of multiplicative
+  `G`-modules, as an intertwining map of the representations over `ℤ` on their additive copies,
+  with its laws `MulDistribMulActionHom.toIntertwiningMap_id` and
+  `MulDistribMulActionHom.toIntertwiningMap_comp`.
+* `Representation.Equiv.ofEq`: equal representations on the same module are equivalent
+  via the identity map.
 * `Representation.Equiv.tprod`: the tensor product of two equivalences of representations.
 * `Representation.Equiv.prodCongr`: the product of two equivalences of representations.
 * `Representation.Equiv.prodComm`, `Representation.Equiv.prodAssoc`,
@@ -82,8 +87,6 @@ taking invariants under it.
   conjugation representation by `lcomp u` is `compl₂` with `u` on the underlying bilinear maps.
 * `Representation.IntertwiningMap.equivLinearMapAsModule_apply`: the attached module map acts
   by the original intertwining map on the underlying types.
-* `Representation.IntertwiningMap.stabilizer_apply_eq_of_injective`: an injective intertwining
-  map preserves stabilizers exactly, not only up to the inclusion `IntertwiningMap.stabilizer_le`.
 * `Representation.IntertwiningMap.apply_asAlgebraHom`, `Representation.Equiv.apply_asAlgebraHom`:
   an intertwining map or equivalence commutes with the action of the monoid algebra, not only
   with that of the group elements.
@@ -467,21 +470,6 @@ theorem coe_resLinearEquivOfSurjective_symm_apply (f : H →* G) (hf : Function.
 
 end RestrictionSurjective
 
-section Stabilizer
-
-variable {A G V W : Type*} [Semiring A] [Group G] [AddCommMonoid V] [AddCommMonoid W]
-  [Module A V] [Module A W] {ρ : Representation A G V} {σ : Representation A G W}
-
-/-- **An injective intertwining map preserves stabilizers.** Mathlib's
-`Representation.IntertwiningMap.stabilizer_le` gives one inclusion for any intertwining map;
-injectivity gives the other, since `σ g (f v) = f v` reads `f (ρ g v) = f v`. -/
-theorem stabilizer_apply_eq_of_injective (f : IntertwiningMap ρ σ) (hf : Function.Injective f)
-    (v : V) : stabilizer σ (f v) = stabilizer ρ v := by
-  ext g
-  rw [mem_stabilizer, mem_stabilizer, ← isIntertwining _ _ f g v, hf.eq_iff]
-
-end Stabilizer
-
 section Kernel
 
 variable {A G V W : Type*} [Semiring A] [Group G] [AddCommMonoid V] [AddCommMonoid W]
@@ -593,6 +581,44 @@ variable {A G V : Type*} [Semiring A] [Monoid G] [AddCommMonoid V] [Module A V]
 @[simp]
 theorem refl_symm : (Equiv.refl ρ).symm = Equiv.refl ρ :=
   (rfl)
+
+/-- Equal representations on the same module are equivalent via the identity map. -/
+noncomputable def ofEq {ρ σ : Representation A G V} (h : ρ = σ) : Equiv ρ σ := by
+  cases h
+  exact Equiv.refl ρ
+
+/-- Equality transport acts as the identity on vectors. -/
+@[simp]
+theorem ofEq_apply {ρ σ : Representation A G V} (h : ρ = σ) (x : V) : ofEq h x = x := by
+  cases h
+  rfl
+
+/-- Transport along reflexive equality is the reflexive equivalence. -/
+@[simp]
+theorem ofEq_rfl : ofEq (rfl : ρ = ρ) = Equiv.refl ρ :=
+  (rfl)
+
+/-- The linear equivalence underlying equality transport is the identity. -/
+@[simp]
+theorem toLinearEquiv_ofEq {ρ σ : Representation A G V} (h : ρ = σ) :
+    (ofEq h).toLinearEquiv = LinearEquiv.refl A V := by
+  cases h
+  rfl
+
+/-- Reversing equality transport reverses the equality. -/
+@[simp]
+theorem ofEq_symm {ρ σ : Representation A G V} (h : ρ = σ) :
+    (ofEq h).symm = ofEq h.symm := by
+  cases h
+  rfl
+
+/-- Composing equality transports transports their composite equality. -/
+@[simp]
+theorem ofEq_trans {ρ σ τ : Representation A G V} (h : ρ = σ) (h' : σ = τ) :
+    (ofEq h).trans (ofEq h') = ofEq (h.trans h') := by
+  cases h
+  cases h'
+  rfl
 
 end Refl
 
@@ -1007,6 +1033,14 @@ theorem dualDualEquiv_apply (ρ : Representation A G V) [Module.IsReflexive A V]
     (f : Module.Dual A V) : dualDualEquiv ρ v f = f v :=
   (rfl)
 
+/-- The inverse of the double dual identification sends `φ` to the vector at which every linear form
+`f` takes the value `φ f`. -/
+@[simp]
+theorem apply_dualDualEquiv_symm_apply (ρ : Representation A G V) [Module.IsReflexive A V]
+    (f : Module.Dual A V) (φ : Module.Dual A (Module.Dual A V)) :
+    f ((dualDualEquiv ρ).symm φ) = φ f :=
+  Module.apply_evalEquiv_symm_apply A V f φ
+
 end DualMap
 
 /-- **Equivariance may be tested on a generating set**: if `s` generates the group `G`, a linear
@@ -1087,16 +1121,14 @@ def ofClosureEqTop (f : V ≃ₗ[A] W) {s : Set G} (hs : Subgroup.closure s = �
   .mk f fun g => LinearMap.ext
     (((isIntertwiningMap_iff_of_closure_eq_top ρ σ hs f.toLinearMap).2 h).isIntertwining g)
 
-/-- The equivalence constructed from equivariance on generators acts by the given linear
-equivalence. -/
+/-- The representation equivalence `ofClosureEqTop` acts by the given linear equivalence. -/
 @[simp]
 theorem ofClosureEqTop_apply (f : V ≃ₗ[A] W) {s : Set G} (hs : Subgroup.closure s = ⊤)
     (h : ∀ g ∈ s, ∀ v, f (ρ g v) = σ g (f v)) (v : V) :
     ofClosureEqTop f hs h v = f v :=
   (rfl)
 
-/-- The inverse of the equivalence constructed from equivariance on generators acts by the inverse
-of the given linear equivalence. -/
+/-- The inverse of `ofClosureEqTop` acts by the inverse of the given linear equivalence. -/
 @[simp]
 theorem ofClosureEqTop_symm_apply (f : V ≃ₗ[A] W) {s : Set G} (hs : Subgroup.closure s = ⊤)
     (h : ∀ g ∈ s, ∀ v, f (ρ g v) = σ g (f v)) (w : W) :
@@ -1133,3 +1165,47 @@ theorem coe_toIntertwiningMap (f : V →+[G] W) : ⇑f.toIntertwiningMap = ⇑f 
   (rfl)
 
 end DistribMulActionHom
+
+namespace MulDistribMulActionHom
+
+open Representation
+
+variable {G M N : Type*} [Monoid G] [CommGroup M] [CommGroup N] [MulDistribMulAction G M]
+  [MulDistribMulAction G N] (f : M →*[G] N)
+
+/-- An equivariant homomorphism `M →*[G] N` of `G`-modules, as an intertwining map between the
+representations `Representation.ofMulDistribMulAction G M` and
+`Representation.ofMulDistribMulAction G N`, acting by `f` on the elements of `M` read
+additively. -/
+def toIntertwiningMap :
+    IntertwiningMap (ofMulDistribMulAction G M) (ofMulDistribMulAction G N) :=
+  ⟨(f : M →* N).toAdditive.toIntLinearMap,
+    fun g ↦ LinearMap.ext fun x ↦ congrArg Additive.ofMul (map_smul f g x.toMul)⟩
+
+/-- `f.toIntertwiningMap` acts by `f` on the elements of `M` read additively. -/
+@[simp]
+theorem toIntertwiningMap_apply (x : Additive M) :
+    f.toIntertwiningMap x = Additive.ofMul (f x.toMul) :=
+  (rfl)
+
+/-- The linear map underlying `f.toIntertwiningMap` is `f`, read additively, as a `ℤ`-linear
+map. -/
+@[simp]
+theorem toLinearMap_toIntertwiningMap :
+    f.toIntertwiningMap.toLinearMap = (f : M →* N).toAdditive.toIntLinearMap :=
+  (rfl)
+
+/-- The identity homomorphism gives the identity intertwining map. -/
+@[simp]
+theorem toIntertwiningMap_id :
+    (MulDistribMulActionHom.id G : M →*[G] M).toIntertwiningMap = .id _ :=
+  (rfl)
+
+/-- `MulDistribMulActionHom.toIntertwiningMap` preserves composition. -/
+@[simp]
+theorem toIntertwiningMap_comp {P : Type*} [CommGroup P] [MulDistribMulAction G P]
+    (g : N →*[G] P) :
+    (g.comp f).toIntertwiningMap = g.toIntertwiningMap.comp f.toIntertwiningMap :=
+  (rfl)
+
+end MulDistribMulActionHom

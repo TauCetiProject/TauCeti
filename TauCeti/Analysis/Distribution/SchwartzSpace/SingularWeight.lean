@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
+public import TauCeti.Analysis.SpecialFunctions.Pow.Norm
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 
@@ -27,8 +28,12 @@ converge absolutely for every Schwartz `f` when `0 < re s`.
 
 * `TauCeti.integrable_norm_rpow_mul_one_add_norm_rpow_neg`: `‖x‖ ^ t (1 + ‖x‖) ^ (-r)` is
   integrable for `-d < t` and `t + d < r`.
+* `TauCeti.integrable_inv_one_add_norm_sq_pow_smul_normCpow`: the complex power `‖x‖ ^ z`
+  divided by `(1 + ‖x‖²)^k` is integrable for `-d < re z < 2k - d`.
 * `SchwartzMap.integrable_norm_rpow_mul_norm_of_neg_finrank_lt`: `‖x‖ ^ t ‖f x‖` is integrable for
   every Schwartz `f` and `-d < t`.
+* `SchwartzMap.integrable_norm_rpow_smul_of_neg_finrank_lt`: so is the vector-valued function
+  `‖x‖ ^ t • f x`.
 * `SchwartzMap.exists_integral_norm_rpow_mul_norm_le`: `∫ ‖x‖ ^ t ‖f x‖ dμ` is bounded by a
   constant times a finite supremum of Schwartz seminorms of `f`.
 -/
@@ -83,6 +88,25 @@ theorem integrable_norm_rpow_mul_one_add_norm_rpow_neg {t r : ℝ}
       _ = 2 ^ |t| * (1 + ‖x‖) ^ (-(r - t)) := by
           rw [mul_assoc, ← Real.rpow_add hpos, neg_sub, sub_eq_add_neg]
 
+variable {μ} in
+omit [Nontrivial E] in
+/-- A radial power of locally integrable order is integrable after division by
+`(1 + ‖x‖²)^k` whenever the resulting order at infinity is less than `-dim E`. -/
+theorem integrable_inv_one_add_norm_sq_pow_smul_normCpow
+    {z : ℂ} {k : ℕ} (hz : -(finrank ℝ E : ℝ) < z.re) (hk : z.re + finrank ℝ E < 2 * k) :
+    Integrable (fun x : E ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • normCpow z x) μ := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · exact Integrable.of_subsingleton
+  have h := integrable_norm_rpow_mul_one_add_norm_rpow_neg μ hz hk
+  refine (h.const_mul ((2 : ℝ) ^ (k : ℝ))).mono' (by simp only [normCpow_def]; fun_prop) ?_
+  filter_upwards [μ.ae_ne 0] with x hx
+  rw [norm_smul, Real.norm_of_nonneg (by positivity),
+    norm_normCpow z hx, mul_left_comm, mul_comm]
+  have hb := rpow_neg_one_add_norm_sq_le x (r := 2 * (k : ℝ)) (by linarith)
+  rw [neg_div, mul_div_cancel_left₀ _ (by norm_num : (2 : ℝ) ≠ 0),
+    Real.rpow_neg (by positivity), Real.rpow_natCast] at hb
+  gcongr
+
 end TauCeti
 
 namespace SchwartzMap
@@ -121,6 +145,27 @@ theorem integrable_norm_rpow_mul_norm_of_neg_finrank_lt (f : 𝓢(E, F)) {t : �
       f.continuous.norm.aestronglyMeasurable) (ae_of_all _ fun x ↦ ?_)
   rw [Real.norm_of_nonneg (by positivity)]
   exact norm_rpow_mul_norm_le ℝ f t m x
+
+omit [Nontrivial E] in
+/-- For a Schwartz function `f` on a finite-dimensional real normed space of dimension `d` and
+a real `t > -d`, the vector-valued function `‖x‖ ^ t • f x` is integrable for every Haar
+measure. -/
+theorem integrable_norm_rpow_smul_of_neg_finrank_lt (f : 𝓢(E, F)) {t : ℝ}
+    (ht : -(finrank ℝ E : ℝ) < t) :
+    Integrable (fun x ↦ ‖x‖ ^ t • f x) μ := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · -- In dimension `0`, `t > 0` and the integrand vanishes.
+    have ht₀ : t ≠ 0 := by
+      rw [finrank_zero_of_subsingleton, Nat.cast_zero, neg_zero] at ht
+      exact ht.ne'
+    refine (integrable_zero E F μ).congr (.of_forall fun x ↦ ?_)
+    simp only [Pi.zero_apply]
+    rw [Subsingleton.elim x 0, norm_zero, Real.zero_rpow ht₀, zero_smul]
+  have hmeas : AEStronglyMeasurable (fun x ↦ ‖x‖ ^ t • f x) μ :=
+    (measurable_norm.pow_const t).aestronglyMeasurable.smul f.continuous.aestronglyMeasurable
+  refine (integrable_norm_iff hmeas).1 ?_
+  simpa only [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)] using
+    f.integrable_norm_rpow_mul_norm_of_neg_finrank_lt μ ht
 
 /-- **Seminorm bound for the singular power weight.** For a real `t > -d`, the integral
 `∫ ‖x‖ ^ t ‖f x‖ dμ` is bounded by a constant times a finite supremum of Schwartz seminorms of

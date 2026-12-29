@@ -33,15 +33,22 @@ of the Schwartz reconstructions gives density of the smooth sections.
   a Schwartz reconstruction is the distributional section of a smooth section.
 * `TauCeti.SquareChartPartition.ofContMDiffSection`: the canonical linear map of smooth sections
   into the distributional Sobolev space.
+* `TauCeti.SquareChartPartition.tendsto_ofContMDiffSection_of_le`: convergence of smooth sections
+  in `H^s` implies convergence in `H^r` for `r ≤ s`.
+* `TauCeti.SquareChartPartition.exists_ofContMDiffSection_eq_of_forall_exists_inclusion_eq`: an
+  element of `H^r` that lifts to arbitrarily high orders is a smooth section.
 * `TauCeti.SquareChartPartition.denseRange_ofContMDiffSection`: that map has dense range.
+* `TauCeti.SquareChartPartition.eq_of_forall_ofContMDiffSection`: continuous functions on
+  `H^s × H^t` are determined by their values on pairs of smooth sections.
 -/
 
 public section
 
 noncomputable section
 
-open Bundle Set
-open scoped Manifold ContDiff Distributions SchwartzMap CompactConvergenceCLM BesselPotentialSpace
+open Bundle Set Filter
+open scoped Manifold ContDiff Topology Distributions SchwartzMap CompactConvergenceCLM
+  BesselPotentialSpace
 
 namespace TauCeti.SquareChartPartition
 
@@ -108,6 +115,26 @@ theorem inclusion_ofContMDiffSection {r s : ℝ} (h : r ≤ s) (u : Cₛ^∞⟮I
     A.inclusion h (A.ofContMDiffSection s u) = A.ofContMDiffSection r u :=
   A.toDistribution_injective r (by simp)
 
+/-- Smooth sections that converge in `H^s` converge in `H^r` for every `r ≤ s`. -/
+theorem tendsto_ofContMDiffSection_of_le {r s : ℝ} (h : r ≤ s) {J : Type*} {l : Filter J}
+    {u : J → Cₛ^∞⟮I; G, W⟯} {v : Cₛ^∞⟮I; G, W⟯}
+    (hu : Tendsto (fun j ↦ A.ofContMDiffSection s (u j)) l (𝓝 (A.ofContMDiffSection s v))) :
+    Tendsto (fun j ↦ A.ofContMDiffSection r (u j)) l (𝓝 (A.ofContMDiffSection r v)) := by
+  simpa only [Function.comp_def, inclusion_ofContMDiffSection] using
+    ((A.inclusion h).continuous.tendsto _).comp hu
+
+/-- An element of a Sobolev space that lifts to arbitrarily high orders is a smooth section. -/
+theorem exists_ofContMDiffSection_eq_of_forall_exists_inclusion_eq {r : ℝ} {u : A.sobolevSpace r}
+    (hu : ∀ q, ∃ (t : ℝ) (_ : q ≤ t) (h : r ≤ t) (w : A.sobolevSpace t), A.inclusion h w = u) :
+    ∃ v, A.ofContMDiffSection r v = u := by
+  have h : BundleTest.singularSupport I (A.toDistribution r u) = ∅ :=
+    A.forall_memSobolev_iff_singularSupport_eq_empty.1 fun q ↦ by
+      obtain ⟨t, hqt, h, w, rfl⟩ := hu q
+      rw [toDistribution_inclusion]
+      exact (A.memSobolev_toDistribution t w).mono hqt
+  obtain ⟨v, hv⟩ := BundleDistribution.singularSupport_eq_empty_iff_exists_contMDiffSection.1 h
+  exact ⟨v, A.toDistribution_injective r (by simp [hv])⟩
+
 /-- Distinct smooth sections give distinct elements of the Sobolev space. -/
 theorem ofContMDiffSection_injective (s : ℝ) : Function.Injective (A.ofContMDiffSection s) := by
   intro u v h
@@ -125,5 +152,17 @@ theorem denseRange_ofContMDiffSection (s : ℝ) : DenseRange (A.ofContMDiffSecti
     refine ⟨u, A.toDistribution_injective s ?_⟩
     simpa only [toDistribution_ofContMDiffSection, sobolevReconstruction_toBesselPotentialSpaceCLM,
       toDistribution_ofMemSobolev] using hu.symm
+
+/-- Two continuous functions on `H^s × H^t` that agree on pairs of smooth sections are equal. -/
+theorem eq_of_forall_ofContMDiffSection {κ : Type*} [Fintype κ]
+    (C : SquareChartPartition κ I (G →L[ℝ] ℝ) (fun x ↦ W x →L[ℝ] DensityBundle I M x)) {s t : ℝ}
+    {X : Type*} [TopologicalSpace X] [T2Space X] {f f' : A.sobolevSpace s → C.sobolevSpace t → X}
+    (hf : Continuous fun p : A.sobolevSpace s × C.sobolevSpace t ↦ f p.1 p.2)
+    (hf' : Continuous fun p : A.sobolevSpace s × C.sobolevSpace t ↦ f' p.1 p.2)
+    (hff' : ∀ φ ψ : Cₛ^∞⟮I; G, W⟯, f (A.ofContMDiffSection s φ) (C.ofContMDiffSection t ψ) =
+      f' (A.ofContMDiffSection s φ) (C.ofContMDiffSection t ψ))
+    (u : A.sobolevSpace s) (v : C.sobolevSpace t) : f u v = f' u v :=
+  congrFun (((A.denseRange_ofContMDiffSection s).prodMap
+    (C.denseRange_ofContMDiffSection t)).equalizer hf hf' (funext fun p ↦ hff' p.1 p.2)) (u, v)
 
 end TauCeti.SquareChartPartition

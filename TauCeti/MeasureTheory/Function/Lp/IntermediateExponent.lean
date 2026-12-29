@@ -11,13 +11,13 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Data.ENNReal.InterpolatedExponent
 
 /-!
 # `Lᵖ` membership at an intermediate exponent
 
 A function lying in both `L^{p₀}` and `L^{p₁}` lies in `Lᵖ` for every `0 < p₀ ≤ p ≤ p₁`, on an
-arbitrary measure space. Pointwise, `‖f‖ ^ p ≤ ‖f‖ ^ {p₀} + ‖f‖ ^ {p₁}` when `p₁` is finite,
-according as `‖f‖ ≤ 1` or not, and `‖f‖ ^ p ≤ ‖f‖_∞ ^ {p - p₀} ‖f‖ ^ {p₀}` when `p₁ = ∞`.
+arbitrary measure space (`MeasureTheory.MemLp.of_le_of_le`).
 
 This inclusion `L^{p₀} ∩ L^{p₁} ⊆ Lᵖ` for `0 < p₀ ≤ p ≤ p₁` is what lets an operator bounded
 into two `Lᵖ` spaces be compared with its values in the intermediate space, as in the Riesz–Thorin
@@ -45,9 +45,23 @@ a family bounded in one endpoint space and converging to zero in the other conve
 to zero at every interior interpolation exponent
 (`MeasureTheory.tendsto_eLpNorm_of_eventually_le_of_tendsto_eLpNorm`).
 
+For ordered exponents `0 < p₀ ≤ p ≤ p₁` the parameter is explicit,
+`θ = (1 / p₀ - 1 / p) / (1 / p₀ - 1 / p₁)`
+(`MeasureTheory.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le`). Logarithmic convexity
+also turns a single reverse inequality `‖f‖_r ≤ K ‖f‖_s`, with `s < r` and `‖f‖_r` finite, into
+`‖f‖_q ≤ K ^ ((1 / p - 1 / q) / (1 / s - 1 / r)) ‖f‖_p` for all `0 < p ≤ s` and `p ≤ q ≤ r`
+(`MeasureTheory.eLpNorm_le_rpow_mul_eLpNorm_of_eLpNorm_le_mul`): interpolating `‖f‖_s` between
+`‖f‖_p` and `‖f‖_r` and absorbing the power of `‖f‖_r` bounds `‖f‖_r` by `‖f‖_p`, and a second
+interpolation gives `‖f‖_q`. This is how Khintchine–Kahane comparisons are extended to small
+exponents.
+
+Logarithmic convexity gives `L^{p₀} ∩ L^{p₁} ⊆ Lᵖ` at the interpolated exponent for endpoint
+exponents in either order, `0` included (`MeasureTheory.MemLp.of_inv_eq`).
+
 A cruder bound needs no interpolation parameter: `‖f‖_p ≤ max (‖f‖_{p₀}, ‖f‖_{p₁})`
 (`MeasureTheory.eLpNorm_le_max_of_le_of_le`), from logarithmic convexity since
-`‖f‖_{p₀} ^ (1 - θ) ‖f‖_{p₁} ^ θ` is at most the maximum.
+`‖f‖_{p₀} ^ (1 - θ) ‖f‖_{p₁} ^ θ` is at most the maximum. The inclusion
+`L^{p₀} ∩ L^{p₁} ⊆ Lᵖ` follows from it.
 
 Dually, `Lᵖ ⊆ L^{p₀} + L^{p₁}` for `0 < p₀ ≤ p ≤ p₁`: every `f ∈ Lᵖ` is almost everywhere a sum
 `g + h` with `‖g‖_{p₀} ≤ ‖f‖_p` and `‖h‖_{p₁} ≤ ‖f‖_p`
@@ -57,7 +71,11 @@ Dually, `Lᵖ ⊆ L^{p₀} + L^{p₁}` for `0 < p₀ ≤ p ≤ p₁`: every `f �
 The part of `f` where `‖f‖` exceeds `‖f‖_p` and the part where it does not are such a pair
 (`MeasureTheory.eLpNorm_indicator_eLpNorm_lt_enorm_le`,
 `MeasureTheory.eLpNorm_indicator_enorm_le_eLpNorm_le`). Together the two inclusions make `Lᵖ` an
-intermediate space of the couple `(L^{p₀}, L^{p₁})`. For a split at an arbitrary height `h`,
+intermediate space of the couple `(L^{p₀}, L^{p₁})`. Without the norm bounds, every `f ∈ Lᵖ`, with
+values in any `ESeminormedAddMonoid`, is also everywhere a sum of a function in `L^{p₀}` and one
+in `L^{p₁}`, for `p` between any `p₀` and `p₁` (`MeasureTheory.MemLp.exists_add_eq_of_mem_uIcc`),
+and `Lᵖ ≤ L^{p₀} ⊔ L^{p₁}` as submodules of the almost everywhere classes
+(`MeasureTheory.Lp.LpSubmodule_le_sup_of_mem_uIcc`). For a split at an arbitrary height `h`,
 `∫_{‖f‖ > h} ‖f‖ ^ s` and `∫_{‖f‖ ≤ h} ‖f‖ ^ s` are bounded by `h ^ (s - r) ∫ ‖f‖ ^ r` for
 `s ≤ r` and `s ≥ r` respectively (`MeasureTheory.setLIntegral_lt_enorm_rpow_le`,
 `MeasureTheory.setLIntegral_enorm_le_rpow_le`), and the part of `f` on a null-measurable set `S` has
@@ -80,48 +98,6 @@ namespace MeasureTheory
 variable {α ε : Type*} {mα : MeasurableSpace α} {μ : Measure α} [TopologicalSpace ε]
   [ContinuousENorm ε]
 
-/-- A function in `L^{p₀}` and in `L^{p₁}` is in `Lᵖ` for every `p₀ ≤ p ≤ p₁`, provided
-`p₀ ≠ 0`. -/
-theorem MemLp.of_le_of_le {f : α → ε} {p₀ p p₁ : ℝ≥0∞} (hf₀ : MemLp f p₀ μ)
-    (hf₁ : MemLp f p₁ μ) (hp₀ : p₀ ≠ 0) (h₀ : p₀ ≤ p) (h₁ : p ≤ p₁) : MemLp f p μ := by
-  rcases eq_or_ne p ∞ with rfl | hp
-  · rwa [top_le_iff.1 h₁] at hf₁
-  have hp0 : p ≠ 0 := (hp₀.bot_lt.trans_le h₀).ne'
-  have hmeas := hf₀.aestronglyMeasurable
-  refine (memLp_iff_eLpNorm_of_ne_zero hp0).2
-    ((eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 hp hmeas).2 ?_)
-  have hI₀ := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp₀ (ne_top_of_le_ne_top hp h₀)
-    hf₀.eLpNorm_lt_top
-  have hle : p₀.toReal ≤ p.toReal := ENNReal.toReal_mono hp h₀
-  rcases eq_or_ne p₁ ∞ with rfl | hp₁
-  · -- `f` is essentially bounded by `C`, so `‖f‖ ^ p ≤ C ^ (p - p₀) * ‖f‖ ^ p₀`.
-    set C := eLpNormEssSup f μ
-    have hC : C ≠ ∞ := by simpa [C, eLpNorm_exponent_top hmeas] using hf₁.eLpNorm_lt_top.ne
-    have hr : 0 ≤ p.toReal - p₀.toReal := sub_nonneg.2 hle
-    calc ∫⁻ a, ‖f a‖ₑ ^ p.toReal ∂μ
-        ≤ ∫⁻ a, C ^ (p.toReal - p₀.toReal) * ‖f a‖ₑ ^ p₀.toReal ∂μ := by
-          refine lintegral_mono_ae ?_
-          filter_upwards [ae_le_eLpNormEssSup (f := f) (μ := μ)] with a ha
-          calc ‖f a‖ₑ ^ p.toReal = ‖f a‖ₑ ^ (p.toReal - p₀.toReal) * ‖f a‖ₑ ^ p₀.toReal := by
-                rw [← ENNReal.rpow_add_of_nonneg _ _ hr ENNReal.toReal_nonneg, sub_add_cancel]
-            _ ≤ C ^ (p.toReal - p₀.toReal) * ‖f a‖ₑ ^ p₀.toReal := by gcongr
-      _ < ∞ := by
-        rw [lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hr hC)]
-        exact ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg hr hC) hI₀
-  · -- `‖f‖ ^ p` is dominated by `‖f‖ ^ p₀` where `‖f‖ ≤ 1` and by `‖f‖ ^ p₁` elsewhere.
-    have hI₁ := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top
-      (hp0.bot_lt.trans_le h₁).ne' hp₁ hf₁.eLpNorm_lt_top
-    have hle₁ : p.toReal ≤ p₁.toReal := ENNReal.toReal_mono hp₁ h₁
-    calc ∫⁻ a, ‖f a‖ₑ ^ p.toReal ∂μ
-        ≤ ∫⁻ a, ‖f a‖ₑ ^ p₀.toReal + ‖f a‖ₑ ^ p₁.toReal ∂μ := by
-          refine lintegral_mono fun a => ?_
-          rcases le_total ‖f a‖ₑ 1 with h | h
-          · exact (ENNReal.rpow_le_rpow_of_exponent_ge h hle).trans le_self_add
-          · exact (ENNReal.rpow_le_rpow_of_exponent_le h hle₁).trans le_add_self
-      _ < ∞ := by
-        rw [lintegral_add_left' (hmeas.eNorm.pow_const _)]
-        exact ENNReal.add_lt_top.2 ⟨hI₀, hI₁⟩
-
 section Split
 
 variable {E : Type*} [NormedAddCommGroup E]
@@ -129,8 +105,11 @@ variable {E : Type*} [NormedAddCommGroup E]
 /-- For `p₀ ≤ p`, the part of `f` where `‖f‖` exceeds `‖f‖_p` has `L^{p₀}` norm at most
 `‖f‖_p`. For `p = ∞` this part vanishes almost everywhere. -/
 theorem eLpNorm_indicator_eLpNorm_lt_enorm_le {f : α → E} {p₀ p : ℝ≥0∞}
-    (hf : AEStronglyMeasurable f μ) (h₀ : p₀ ≤ p) :
+    (h₀ : p₀ ≤ p) :
     eLpNorm ({x | eLpNorm f p μ < ‖f x‖ₑ}.indicator f) p₀ μ ≤ eLpNorm f p μ := by
+  rcases eq_or_ne (eLpNorm f p μ) ∞ with ht | ht
+  · exact le_top.trans_eq ht.symm
+  have hf : AEStronglyMeasurable f μ := aestronglyMeasurable_of_eLpNorm_ne_top ht
   rcases eq_or_ne p ∞ with rfl | hp
   · -- `‖f‖ ≤ ‖f‖_∞` almost everywhere, so the restriction vanishes almost everywhere.
     have h0 : {x | eLpNorm f ∞ μ < ‖f x‖ₑ}.indicator f =ᵐ[μ] 0 := by
@@ -151,8 +130,6 @@ theorem eLpNorm_indicator_eLpNorm_lt_enorm_le {f : α → E} {p₀ p : ℝ≥0�
   · -- `f` vanishes almost everywhere, hence so does its restriction.
     refine (eLpNorm_indicator_le f hs₀).trans_eq ?_
     rw [eLpNorm_congr_ae ((eLpNorm_eq_zero_iff hp0).1 ht0), eLpNorm_zero, ht0]
-  rcases eq_or_ne t ∞ with ht | ht
-  · exact ht ▸ le_top
   have hp₀ : 0 < p₀.toReal := ENNReal.toReal_pos hp₀0 (ne_top_of_le_ne_top hp h₀)
   refine eLpNorm_le_of_rpow_le_rpow_mul hp0 hp hp₀0 (ne_top_of_le_ne_top hp h₀) hf hs ht0 ht
     fun x => ?_
@@ -166,12 +143,14 @@ theorem eLpNorm_indicator_eLpNorm_lt_enorm_le {f : α → E} {p₀ p : ℝ≥0�
 /-- For `p ≤ p₁`, the part of `f` where `‖f‖` is at most `‖f‖_p` has `L^{p₁}` norm at most
 `‖f‖_p`. -/
 theorem eLpNorm_indicator_enorm_le_eLpNorm_le {f : α → E} {p p₁ : ℝ≥0∞}
-    (hf : AEStronglyMeasurable f μ) (h₁ : p ≤ p₁) :
+    (h₁ : p ≤ p₁) :
     eLpNorm ({x | ‖f x‖ₑ ≤ eLpNorm f p μ}.indicator f) p₁ μ ≤ eLpNorm f p μ := by
   set t := eLpNorm f p μ
   set s := {x | ‖f x‖ₑ ≤ t}
+  rcases eq_or_ne t ∞ with ht | ht
+  · exact ht ▸ le_top
+  have hf : AEStronglyMeasurable f μ := aestronglyMeasurable_of_eLpNorm_ne_top ht
   have hs₀ : NullMeasurableSet s μ := nullMeasurableSet_le hf.eNorm aemeasurable_const
-  have hs : AEStronglyMeasurable (s.indicator f) μ := hf.indicator₀ hs₀
   have hst (x : α) : ‖s.indicator f x‖ₑ ≤ t := by
     by_cases hx : x ∈ s
     · rw [Set.indicator_of_mem hx]
@@ -183,18 +162,12 @@ theorem eLpNorm_indicator_enorm_le_eLpNorm_le {f : α → E} {p p₁ : ℝ≥0�
     have h0 : s.indicator f = 0 :=
       funext fun x => eNorm_eq_zero.1 (le_antisymm (ht0 ▸ hst x) bot_le)
     rw [h0, eLpNorm_zero, ht0]
-  rcases eq_or_ne t ∞ with ht | ht
-  · exact ht ▸ le_top
   have hp0 : p ≠ 0 := by
     rintro rfl
     exact ht0 (eLpNorm_exponent_zero hf)
   -- `s.indicator f` is bounded by `t` both in `Lᵖ` and pointwise.
-  rw [← ENNReal.ofReal_toReal ht]
-  refine eLpNorm_le_of_exponent_le hs hp0.bot_lt h₁ (ENNReal.toReal_pos ht0 ht)
-    (by rw [ENNReal.ofReal_toReal ht]; exact eLpNorm_indicator_le f hs₀)
-    (Filter.Eventually.of_forall fun x => ?_)
-  rw [← toReal_eNorm]
-  exact ENNReal.toReal_mono ht (hst x)
+  exact eLpNorm_le_of_exponent_le hp0.bot_lt h₁ (eLpNorm_indicator_le f hs₀)
+    (Filter.Eventually.of_forall hst)
 
 /-- Above a height `h`, the power `‖f‖ ^ s` with `0 < s ≤ r` is at most `h ^ (s - r) ‖f‖ ^ r`, so
 `∫_{‖f‖ > h} ‖f‖ ^ s ≤ h ^ (s - r) ∫ ‖f‖ ^ r`. -/
@@ -241,9 +214,8 @@ theorem MemLp.exists_add_ae_eq_of_le_of_le {f : α → E} {p₀ p p₁ : ℝ≥0
     ∃ g h : α → E, MemLp g p₀ μ ∧ eLpNorm g p₀ μ ≤ eLpNorm f p μ ∧
       MemLp h p₁ μ ∧ eLpNorm h p₁ μ ≤ eLpNorm f p μ ∧ g + h =ᵐ[μ] f := by
   -- Split `f` at the level `‖f‖_p`.
-  have hf' := hf.aestronglyMeasurable
-  have hg := eLpNorm_indicator_eLpNorm_lt_enorm_le hf' h₀
-  have hh := eLpNorm_indicator_enorm_le_eLpNorm_le hf' h₁
+  have hg := eLpNorm_indicator_eLpNorm_lt_enorm_le (f := f) (μ := μ) h₀
+  have hh := eLpNorm_indicator_enorm_le_eLpNorm_le (f := f) (μ := μ) h₁
   have hp₁ : p₁ ≠ 0 := (hp₀.bot_lt.trans_le (h₀.trans h₁)).ne'
   refine ⟨_, _, (memLp_iff_eLpNorm_of_ne_zero hp₀).2 (hg.trans_lt hf.eLpNorm_lt_top), hg,
     (memLp_iff_eLpNorm_of_ne_zero hp₁).2 (hh.trans_lt hf.eLpNorm_lt_top), hh,
@@ -370,6 +342,26 @@ theorem eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow {f : α → ε} {p₀ p₁ p : 
     (ae_of_all _ fun x ↦ ?_)
   rw [← ENNReal.rpow_add_of_nonneg _ _ (sub_nonneg.2 hθ.2) hθ.1, sub_add_cancel, ENNReal.rpow_one]
 
+/-- A function in `L^{p₀}` and in `L^{p₁}` is in `Lᵖ` at the interpolated exponent
+`1 / p = (1 - θ) / p₀ + θ / p₁`, `0 ≤ θ ≤ 1`. The endpoint exponents may be `0` or `∞` and need
+not be ordered. -/
+theorem MemLp.of_inv_eq {f : α → ε} {p₀ p₁ p : ℝ≥0∞} {θ : ℝ} (hf₀ : MemLp f p₀ μ)
+    (hf₁ : MemLp f p₁ μ) (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) : MemLp f p μ := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · -- An interpolated exponent `0` forces an endpoint exponent `0`.
+    have h : p₀ = 0 ∨ p₁ = 0 := by
+      by_contra! h
+      exact ENNReal.add_ne_top.2
+        ⟨ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.inv_ne_top.2 h.1),
+          ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.inv_ne_top.2 h.2)⟩
+        (hp.symm.trans ENNReal.inv_zero)
+    rcases h with rfl | rfl <;> assumption
+  exact (memLp_iff_eLpNorm_of_ne_zero hp0).2
+    ((eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow hθ hp).trans_lt (ENNReal.mul_lt_top
+      (ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.2 hθ.2) hf₀.eLpNorm_ne_top)
+      (ENNReal.rpow_lt_top_of_nonneg hθ.1 hf₁.eLpNorm_ne_top)))
+
 /-- A uniformly bounded family in one endpoint space which tends to zero in the other
 endpoint space tends to zero at every interpolation parameter strictly above zero.
 No finiteness assumption on the measure or the endpoint exponents is needed. -/
@@ -387,44 +379,153 @@ theorem tendsto_eLpNorm_of_eventually_le_of_tendsto_eLpNorm {ι : Type*} {l : Fi
   exact (eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow ⟨hθ.1.le, hθ.2⟩ hp).trans
     (mul_le_mul' (ENNReal.rpow_le_rpow hi (by linarith [hθ.2])) le_rfl)
 
+/-- **Logarithmic convexity of the `Lᵖ` norms between ordered exponents.** If `p₀ ≠ 0` and
+`p₀ ≤ p ≤ p₁`, then `‖f‖_p ≤ ‖f‖_{p₀} ^ (1 - θ) ‖f‖_{p₁} ^ θ` for the interpolation parameter
+`θ = (1 / p₀ - 1 / p) / (1 / p₀ - 1 / p₁) ∈ [0, 1]` (`TauCeti.mem_Icc_and_inv_eq_of_le_of_le`),
+which is `0` when `p₀ = p₁`. -/
+theorem eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le {f : α → ε} {p₀ p p₁ : ℝ≥0∞}
+    (hp₀ : p₀ ≠ 0) (h₀ : p₀ ≤ p) (h₁ : p ≤ p₁) :
+    eLpNorm f p μ ≤
+      eLpNorm f p₀ μ ^ (1 - (p₀⁻¹.toReal - p⁻¹.toReal) / (p₀⁻¹.toReal - p₁⁻¹.toReal)) *
+        eLpNorm f p₁ μ ^ ((p₀⁻¹.toReal - p⁻¹.toReal) / (p₀⁻¹.toReal - p₁⁻¹.toReal)) :=
+  eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow (TauCeti.mem_Icc_and_inv_eq_of_le_of_le hp₀ h₀ h₁).1
+    (TauCeti.mem_Icc_and_inv_eq_of_le_of_le hp₀ h₀ h₁).2
+
 /-- The `Lᵖ` norm at an intermediate exponent `p₀ ≤ p ≤ p₁`, with `p₀ ≠ 0`, is at most the
 larger of the `L^{p₀}` and `L^{p₁}` norms: `‖f‖_p ≤ max (‖f‖_{p₀}, ‖f‖_{p₁})`. This is the
 quantitative form of `MeasureTheory.MemLp.of_le_of_le`. -/
 theorem eLpNorm_le_max_of_le_of_le {f : α → ε} {p₀ p p₁ : ℝ≥0∞} (hp₀ : p₀ ≠ 0) (h₀ : p₀ ≤ p)
     (h₁ : p ≤ p₁) : eLpNorm f p μ ≤ max (eLpNorm f p₀ μ) (eLpNorm f p₁ μ) := by
-  rcases h₀.eq_or_lt with rfl | h₀'
-  · exact le_max_left _ _
-  -- Write `1 / p = (1 - θ) / p₀ + θ / p₁` and apply logarithmic convexity.
-  have hp₀' : p₀⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 hp₀
-  have hp' : p⁻¹ ≠ ∞ := ne_top_of_le_ne_top hp₀' (ENNReal.inv_le_inv.2 h₀)
-  have hp₁' : p₁⁻¹ ≠ ∞ := ne_top_of_le_ne_top hp' (ENNReal.inv_le_inv.2 h₁)
-  have hle₁ : p₁⁻¹.toReal ≤ p⁻¹.toReal := ENNReal.toReal_mono hp' (ENNReal.inv_le_inv.2 h₁)
-  have hlt₀ : p⁻¹.toReal < p₀⁻¹.toReal :=
-    ENNReal.toReal_strict_mono hp₀' (ENNReal.inv_lt_inv.2 h₀')
-  have hd : 0 < p₀⁻¹.toReal - p₁⁻¹.toReal := by linarith
-  set θ := (p₀⁻¹.toReal - p⁻¹.toReal) / (p₀⁻¹.toReal - p₁⁻¹.toReal) with hθ_def
-  have hθ : θ ∈ Set.Icc (0 : ℝ) 1 :=
-    ⟨div_nonneg (by linarith) hd.le, div_le_one_of_le₀ (by linarith) hd.le⟩
-  have hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹ := by
-    rw [← ENNReal.ofReal_toReal hp', ← ENNReal.ofReal_toReal hp₀', ← ENNReal.ofReal_toReal hp₁',
-      ← ENNReal.ofReal_mul (sub_nonneg.2 hθ.2), ← ENNReal.ofReal_mul hθ.1,
-      ← ENNReal.ofReal_add (mul_nonneg (sub_nonneg.2 hθ.2) ENNReal.toReal_nonneg)
-        (mul_nonneg hθ.1 ENNReal.toReal_nonneg)]
-    congr 1
-    rw [hθ_def]
-    field_simp
-    ring
+  obtain ⟨hθ, -⟩ := TauCeti.mem_Icc_and_inv_eq_of_le_of_le hp₀ h₀ h₁
+  set θ := (p₀⁻¹.toReal - p⁻¹.toReal) / (p₀⁻¹.toReal - p₁⁻¹.toReal)
   calc eLpNorm f p μ ≤ eLpNorm f p₀ μ ^ (1 - θ) * eLpNorm f p₁ μ ^ θ :=
-        eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow hθ hp
+        eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le hp₀ h₀ h₁
     _ ≤ max (eLpNorm f p₀ μ) (eLpNorm f p₁ μ) ^ (1 - θ) *
           max (eLpNorm f p₀ μ) (eLpNorm f p₁ μ) ^ θ := by
         gcongr
         · exact sub_nonneg.2 hθ.2
         · exact le_max_left _ _
+        · exact hθ.1
         · exact le_max_right _ _
     _ = max (eLpNorm f p₀ μ) (eLpNorm f p₁ μ) := by
-        rw [← ENNReal.rpow_add_of_nonneg _ _ (sub_nonneg.2 hθ.2) hθ.1, sub_add_cancel,
-          ENNReal.rpow_one]
+        rw [mul_comm]
+        exact ENNReal.rpow_mul_rpow_one_sub _ hθ.1 hθ.2
+
+/-- A function in `L^{p₀}` and in `L^{p₁}` is in `Lᵖ` for every `p₀ ≤ p ≤ p₁`, provided
+`p₀ ≠ 0`. -/
+theorem MemLp.of_le_of_le {f : α → ε} {p₀ p p₁ : ℝ≥0∞} (hf₀ : MemLp f p₀ μ)
+    (hf₁ : MemLp f p₁ μ) (hp₀ : p₀ ≠ 0) (h₀ : p₀ ≤ p) (h₁ : p ≤ p₁) : MemLp f p μ :=
+  (memLp_iff_eLpNorm_of_pos (hp₀.bot_lt.trans_le h₀)).2
+    ((eLpNorm_le_max_of_le_of_le hp₀ h₀ h₁).trans_lt
+      (max_lt hf₀.eLpNorm_lt_top hf₁.eLpNorm_lt_top))
+
+/-- A function in `Lᵖ` is everywhere the sum of a function in `L^{p₀}` and a function in `L^{p₁}`
+whenever `p` lies between `p₀` and `p₁`, in either order. For `0 < p < ∞` the two pieces are the
+parts of `f` where `‖f‖ₑ ≥ 1` and where `‖f‖ₑ < 1`. -/
+theorem MemLp.exists_add_eq_of_mem_uIcc {ε : Type*} [TopologicalSpace ε] [ESeminormedAddMonoid ε]
+    {f : α → ε} {p₀ p p₁ : ℝ≥0∞} (hf : MemLp f p μ) (hp : p ∈ Set.uIcc p₀ p₁) :
+    ∃ g h : α → ε, MemLp g p₀ μ ∧ MemLp h p₁ μ ∧ g + h = f := by
+  rcases eq_or_ne p ∞ with rfl | hpt
+  · -- One of `p₀` and `p₁` is `∞`.
+    rcases Set.mem_uIcc.1 hp with ⟨-, h₁⟩ | ⟨-, h₀⟩
+    · exact ⟨0, f, .zero, top_le_iff.1 h₁ ▸ hf, zero_add f⟩
+    · exact ⟨f, 0, top_le_iff.1 h₀ ▸ hf, .zero, add_zero f⟩
+  rcases eq_or_ne p 0 with rfl | hp0
+  · -- One of `p₀` and `p₁` is `0`.
+    rcases Set.mem_uIcc.1 hp with ⟨h₀, -⟩ | ⟨h₁, -⟩
+    · exact ⟨f, 0, nonpos_iff_eq_zero.1 h₀ ▸ hf, .zero, add_zero f⟩
+    · exact ⟨0, f, .zero, nonpos_iff_eq_zero.1 h₁ ▸ hf, zero_add f⟩
+  have hfm := hf.aestronglyMeasurable
+  set S := {x | 1 ≤ ‖f x‖ₑ}
+  have hS : NullMeasurableSet S μ := nullMeasurableSet_le aemeasurable_const hfm.eNorm
+  -- The part of `f` where `‖f‖ₑ ≥ 1` has finite-measure support, so it lies in `Lʳ` for `r ≤ p`.
+  have hlarge {r : ℝ≥0∞} (hr : r ≤ p) : MemLp (S.indicator f) r μ :=
+    (hf.indicator hS).mono_exponent_of_measure_support_ne_top
+      (fun _ hx => Set.indicator_of_notMem hx f)
+      (hf.meas_ge_lt_top'_eNorm hp0 hpt one_ne_zero (by simp)).ne hr
+  -- The part where `‖f‖ₑ < 1` is bounded, so it lies in `Lʳ` for `p ≤ r`.
+  have hsmall {r : ℝ≥0∞} (hr : p ≤ r) : MemLp (Sᶜ.indicator f) r μ := by
+    refine (hf.indicator hS.compl).of_le_of_le (memLp_top_of_bound_eNorm (hfm.indicator₀ hS.compl) 1
+      (.of_forall fun x => ?_)) hp0 hr le_top
+    by_cases hx : x ∈ Sᶜ
+    · rw [Set.indicator_of_mem hx, ENNReal.coe_one]
+      exact (not_le.1 hx).le
+    · rw [Set.indicator_of_notMem hx, eNorm_zero]
+      exact zero_le
+  rcases Set.mem_uIcc.1 hp with ⟨h₀, h₁⟩ | ⟨h₁, h₀⟩
+  · exact ⟨_, _, hlarge h₀, hsmall h₁, Set.indicator_self_add_compl S f⟩
+  · exact ⟨_, _, hsmall h₀, hlarge h₁, Set.indicator_compl_add_self S f⟩
+
+/-- The inclusion `Lᵖ ⊆ L^{p₀} + L^{p₁}` of submodules of the almost everywhere classes of
+functions, whenever `p` lies between `p₀` and `p₁`, in either order. -/
+theorem Lp.LpSubmodule_le_sup_of_mem_uIcc (𝕜 : Type*) {E : Type*} [NormedAddCommGroup E]
+    [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {p₀ p p₁ : ℝ≥0∞} (hp : p ∈ Set.uIcc p₀ p₁) :
+    LpSubmodule 𝕜 E p μ ≤ LpSubmodule 𝕜 E p₀ μ ⊔ LpSubmodule 𝕜 E p₁ μ := fun f hf => by
+  -- Membership in `LpSubmodule` is by definition membership in `Lp` (`Lp.coe_LpSubmodule`).
+  obtain ⟨g, h, hg, hh, hgh⟩ := (Lp.memLp ⟨f, hf⟩).exists_add_eq_of_mem_uIcc hp
+  refine Submodule.mem_sup.2 ⟨hg.toLp g, (hg.toLp g).property, hh.toLp h, (hh.toLp h).property,
+    AEEqFun.ext ?_⟩
+  filter_upwards [AEEqFun.coeFn_add (hg.toLp g : α →ₘ[μ] E) (hh.toLp h), hg.coeFn_toLp,
+    hh.coeFn_toLp] with x hx hgx hhx
+  rw [hx, Pi.add_apply, hgx, hhx, ← Pi.add_apply, hgh]
+
+/-- **Extrapolation of a reverse moment inequality.** Let `0 < p ≤ s < r` and `p ≤ q ≤ r`. If
+`‖f‖_r` is finite and `‖f‖_r ≤ K ‖f‖_s`, then
+
+`‖f‖_q ≤ K ^ ((1 / p - 1 / q) / (1 / s - 1 / r)) ‖f‖_p`.
+
+Thus one reverse inequality between two moments controls every moment up to `r` by every moment
+down to `p`, with the exponent of `K` linear in `1 / p - 1 / q`. For instance, a comparison
+`‖f‖_2 ≤ K ‖f‖_1` gives `‖f‖_q ≤ K ^ (2 (1 / p - 1 / q)) ‖f‖_p` for `0 < p ≤ 1` and `p ≤ q ≤ 2`.
+The finiteness of `‖f‖_r` cannot be dropped: if `‖f‖_s = ‖f‖_r = ∞`, the hypothesis holds for every
+`K ≠ 0` whatever `‖f‖_p` is. -/
+theorem eLpNorm_le_rpow_mul_eLpNorm_of_eLpNorm_le_mul {f : α → ε} {p q s r K : ℝ≥0∞}
+    (hp : p ≠ 0) (hps : p ≤ s) (hsr : s < r) (hpq : p ≤ q) (hqr : q ≤ r)
+    (hr : eLpNorm f r μ ≠ ∞) (h : eLpNorm f r μ ≤ K * eLpNorm f s μ) :
+    eLpNorm f q μ ≤
+      K ^ ((p⁻¹.toReal - q⁻¹.toReal) / (s⁻¹.toReal - r⁻¹.toReal)) * eLpNorm f p μ := by
+  obtain ⟨hθq, -⟩ := TauCeti.mem_Icc_and_inv_eq_of_le_of_le hp hpq hqr
+  have hs := eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le (f := f) (μ := μ) hp hps hsr.le
+  have hq := eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le (f := f) (μ := μ) hp hpq hqr
+  -- Real reciprocal exponents `a = 1 / p`, `b = 1 / s`, `c = 1 / r` and `d = 1 / q`.
+  have hp' : p⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 hp
+  have hs' : s⁻¹ ≠ ∞ := ne_top_of_le_ne_top hp' (ENNReal.inv_le_inv.2 hps)
+  have hcb : r⁻¹.toReal < s⁻¹.toReal := ENNReal.toReal_strict_mono hs' (ENNReal.inv_lt_inv.2 hsr)
+  have hba : s⁻¹.toReal ≤ p⁻¹.toReal := ENNReal.toReal_mono hp' (ENNReal.inv_le_inv.2 hps)
+  set a := p⁻¹.toReal
+  set b := s⁻¹.toReal
+  set c := r⁻¹.toReal
+  set d := q⁻¹.toReal
+  set A := eLpNorm f p μ
+  set C := eLpNorm f r μ
+  set θ := (a - d) / (a - c) with hθ_def
+  -- The weight `t = (b - c) / (a - c)` of `‖f‖_p` in the interpolation bound for `‖f‖_s`.
+  set t := 1 - (a - b) / (a - c) with ht_def
+  have hac : 0 < a - c := by linarith
+  have ht : 0 < t := by
+    rw [ht_def, sub_pos, div_lt_one hac]
+    linarith
+  -- First `‖f‖_r ≤ K ^ (1 / t) ‖f‖_p`, by absorbing `‖f‖_r ^ (1 - t)`.
+  have hθs' : (a - b) / (a - c) = 1 - t := by rw [ht_def, sub_sub_cancel]
+  rw [hθs'] at hs
+  have hC : C ≤ K ^ t⁻¹ * A :=
+    ENNReal.le_rpow_inv_mul_of_rpow_le_mul_rpow ht (by
+      simpa only [sub_sub_cancel] using ENNReal.rpow_one_sub_le_of_le_mul_rpow (p := 1 - t)
+        (by linarith) hr (h.trans (by rw [mul_assoc]; exact mul_le_mul' le_rfl hs)))
+  -- Then interpolate `‖f‖_q` between `‖f‖_p` and `‖f‖_r`.
+  have he : t⁻¹ * θ = (a - d) / (b - c) := by
+    have hbc : b - c ≠ 0 := by linarith
+    have ht' : t = (b - c) / (a - c) := by
+      rw [ht_def]
+      field_simp
+      ring
+    rw [ht', hθ_def]
+    field_simp
+  calc eLpNorm f q μ ≤ A ^ (1 - θ) * C ^ θ := hq
+    _ ≤ A ^ (1 - θ) * (K ^ t⁻¹ * A) ^ θ := by gcongr; exact hθq.1
+    _ = K ^ ((a - d) / (b - c)) * A := by
+      simpa only [one_mul, ENNReal.one_rpow, ← ENNReal.rpow_mul, he] using
+        ENNReal.mul_rpow_one_sub_mul_mul_rpow hθq.1 hθq.2 1 (K ^ t⁻¹) A
 
 /-- A bound `‖f‖_p ≤ ‖f₀‖_{p₀} ^ (1 - θ) ‖f₁‖_{p₁} ^ θ` on the extended `Lᵖ` norms of elements
 `f ∈ Lᵖ`, `f₀ ∈ L^{p₀}` and `f₁ ∈ L^{p₁}`, for `0 ≤ θ ≤ 1`, is the same bound on their norms. -/

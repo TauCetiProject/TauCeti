@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Asymptotics.Defs
 public import TauCeti.NumberTheory.Chebyshev.ResidueClass
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.PrimeNumberTheorem
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.PrimeNumberTheorem.Basic
 
 /-!
 # The prime number theorem in fixed arithmetic progressions

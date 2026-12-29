@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.LinearAlgebra.Basis.Defs
 public import TauCeti.QuantumGroups.HalfAlgebra.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 
+import Mathlib.LinearAlgebra.Basis.Basic
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
-import TauCeti.Algebra.FreeAlgebra
+import TauCeti.QuantumGroups.HalfAlgebra.PolynomialProjection
+import TauCeti.QuantumGroups.QuantumInteger.Span
 import TauCeti.RingTheory.Algebraic.LinearIndependent
 
 /-!
@@ -22,6 +25,10 @@ corresponding coefficient, multiplied by the norm of the power. The norms are no
 generic Cartan parameter, so a simple generator generates a polynomial subalgebra in any rank.
 In rank one this is the whole half algebra and the radical of the free pairing vanishes.
 The radical also vanishes for empty index types, with no restriction on the parameter.
+
+If `χ i i = t²` and no quantum factorial at `t` is zero, then the quantum divided powers `θᵢ^(n)`
+at `t` are linearly independent in any rank (`linearIndependent_quantumDividedPower_halfGenerator`),
+and in rank one they are a basis (`halfDividedPowerBasis`).
 
 The rank-one norm is the quantum factorial times a power of the parameter in Lusztig's
 form with generator norm one.
@@ -46,50 +53,30 @@ polynomial in that generator, weighted by the norm of the power. -/
 theorem halfPairing_generator_pow_aeval (i : I) (n : ℕ) (p : Polynomial R) :
     halfPairing χ hχ (halfGenerator χ hχ i ^ n) (aeval (halfGenerator χ hχ i) p) =
       freePairing χ (ι R i ^ n) (ι R i ^ n) * p.coeff n := by
-  have pairing_eq_zero {m n : ℕ} (h : m ≠ n) :
-      freePairing χ (ι R i ^ n) (ι R i ^ m) = 0 := by
-    -- Skew deletion lowers the power on the right in step with the power on the left.
-    induction n generalizing m with
-    | zero =>
-      cases m with
-      | zero => exact (h rfl).elim
-      | succ m => simp [map_pow]
-    | succ n ih =>
-      cases m with
-      | zero => simp [map_pow]
-      | succ m =>
-        rw [pow_succ', freePairing_ι_mul_left, freeRemove_ι_pow_succ]
-        simp [ih (fun e => h (congrArg Nat.succ e))]
-  induction p using Polynomial.induction_on' with
-  | add p r hp hr => simp [hp, hr, mul_add]
-  | monomial m a =>
-    have hmap (k : ℕ) :
-        halfMk χ hχ (ι R i ^ k) = halfGenerator χ hχ i ^ k := by simp
-    rw [aeval_monomial, ← Algebra.smul_def, map_smul, smul_eq_mul, ← hmap n, ← hmap m,
-      halfPairing_halfMk, coeff_monomial_apply]
-    rcases eq_or_ne m n with rfl | h
-    · simp [mul_comm]
-    · simp [Ne.symm h, pairing_eq_zero h]
+  have h : aeval (halfGenerator χ hχ i) p = halfMk χ hχ (aeval (ι R i) p) := by
+    rw [← aeval_algHom_apply, halfMk_ι]
+  rw [h, ← halfMk_ι, ← map_pow, halfPairing_halfMk, freePairing_ι_pow_left, freeToPolynomial_aeval]
 
-variable [IsDomain R]
+/-- A power of a simple generator is nonzero when its norm for Lusztig's form is nonzero. -/
+theorem halfGenerator_pow_ne_zero {i : I} {n : ℕ}
+    (h : freePairing χ (ι R i ^ n) (ι R i ^ n) ≠ 0) : halfGenerator χ hχ i ^ n ≠ 0 := fun h0 =>
+  h (by simpa [h0] using (halfPairing_generator_pow_aeval χ hχ i n (X ^ n)).symm)
 
-/-- Polynomial evaluation at a simple generator is injective when all its powers have
-nonzero norms for Lusztig's form. -/
+/-- Polynomial evaluation at a simple generator is injective when the norms of its powers for
+Lusztig's form are not zero divisors. -/
 theorem aeval_halfGenerator_injective (i : I)
-    (h : ∀ n : ℕ, freePairing χ (ι R i ^ n) (ι R i ^ n) ≠ 0) :
-    Function.Injective (aeval (halfGenerator χ hχ i) : Polynomial R →ₐ[R] Half χ hχ) := by
-  intro p r hpr
-  ext n
-  apply mul_left_cancel₀ (h n)
-  simpa only [halfPairing_generator_pow_aeval] using
-    congrArg (halfPairing χ hχ (halfGenerator χ hχ i ^ n)) hpr
+    (h : ∀ n : ℕ, IsLeftRegular (freePairing χ (ι R i ^ n) (ι R i ^ n))) :
+    Function.Injective (aeval (halfGenerator χ hχ i) : Polynomial R →ₐ[R] Half χ hχ) :=
+  Function.LeftInverse.injective (halfToPolynomial_aeval χ hχ h)
 
 /-- The powers of a simple generator of Lusztig's half algebra are linearly independent when
-they all have nonzero norm. -/
+the norms of all of them are not zero divisors. -/
 theorem linearIndependent_halfGenerator_pow (i : I)
-    (h : ∀ n : ℕ, freePairing χ (ι R i ^ n) (ι R i ^ n) ≠ 0) :
+    (h : ∀ n : ℕ, IsLeftRegular (freePairing χ (ι R i ^ n) (ι R i ^ n))) :
     LinearIndependent R fun n : ℕ => halfGenerator χ hχ i ^ n :=
   (transcendental_iff_injective.mpr (aeval_halfGenerator_injective χ hχ i h)).linearIndependent_pow
+
+variable [IsDomain R]
 
 /-- With at most one simple generator, an algebra map out of the free algebra kills the radical of
 Lusztig's form as soon as it kills every power `θᵢⁿ` of norm zero. This supplies the radical
@@ -197,6 +184,49 @@ theorem quantumFactorial_eq_zero_of_freePairing_ι_pow_eq_zero {i : I} {t : K}
     exact (mul_eq_zero.mp h).resolve_left (pow_ne_zero _ (ne_zero_of_sub_inv_ne_zero h1))
 
 end QuantumFactorial
+
+section DividedPower
+
+variable {K I : Type*} [Field K] [DecidableEq I] {χ : I → I → K} {hχ : ∀ i j, χ i j = χ j i}
+  {i : I} {t : K}
+
+/-- If `χ i i = t²` and no quantum factorial at `t` is zero, then the quantum divided powers
+`θᵢ^(n)` at `t` are linearly independent. -/
+theorem linearIndependent_quantumDividedPower_halfGenerator (ht : χ i i = t ^ 2)
+    (hgen : ∀ n, quantumFactorial t n ≠ 0) :
+    LinearIndependent K (quantumDividedPower t (halfGenerator χ hχ i)) :=
+  linearIndependent_quantumDividedPower hgen <|
+    linearIndependent_halfGenerator_pow χ hχ i fun n => (IsRegular.of_ne_zero fun h =>
+      hgen n (quantumFactorial_eq_zero_of_freePairing_ι_pow_eq_zero χ ht h)).left
+
+/-- If `i` is the only index and no quantum factorial at `t` is zero, then the quantum divided
+powers `θᵢ^(n)` at `t` span the half algebra. -/
+theorem span_range_quantumDividedPower_halfGenerator_eq_top [Subsingleton I]
+    (hgen : ∀ n, quantumFactorial t n ≠ 0) :
+    Submodule.span K (Set.range (quantumDividedPower t (halfGenerator χ hχ i))) = ⊤ := by
+  rw [← toSubmodule_adjoin_range_quantumDividedPower hgen fun _ _ => ⟨_, rfl⟩,
+    Algebra.toSubmodule_eq_top, eq_top_iff, ← adjoin_range_halfGenerator χ hχ]
+  refine Algebra.adjoin_mono ?_
+  rintro _ ⟨j, rfl⟩
+  obtain rfl := Subsingleton.elim i j
+  exact ⟨1, quantumDividedPower_one
+    (sub_inv_ne_zero_of_quantumFactorial_ne_zero one_ne_zero (hgen 1)) _⟩
+
+variable [Subsingleton I] (ht : χ i i = t ^ 2) (hgen : ∀ n, quantumFactorial t n ≠ 0)
+
+variable (χ hχ i) in
+/-- The basis of the half algebra formed by the quantum divided powers `θᵢ^(n)` at `t`, if `i` is
+the only index, `χ i i = t²` and no quantum factorial at `t` is zero. -/
+def halfDividedPowerBasis : Module.Basis ℕ K (Half χ hχ) :=
+  .mk (linearIndependent_quantumDividedPower_halfGenerator ht hgen)
+    (span_range_quantumDividedPower_halfGenerator_eq_top hgen).ge
+
+@[simp]
+theorem halfDividedPowerBasis_apply (n : ℕ) :
+    halfDividedPowerBasis χ hχ i ht hgen n = quantumDividedPower t (halfGenerator χ hχ i) n :=
+  Module.Basis.mk_apply ..
+
+end DividedPower
 
 section Cartan
 

@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Conductor
 public import TauCeti.RingTheory.Polynomial.QuadraticNormalForm
 public import TauCeti.RingTheory.Ideal.Quotient.Pullback
 
+import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
@@ -258,9 +259,10 @@ private theorem algebraMap_adjoinRoot_injective (hq : q.Monic) (hdeg : q.natDegr
 `R + q R[X] → R` sending `C c + q * h` to `c` (see `Polynomial.pinchResidue_C_add_mul`). It is
 the reduction of the pinch modulo `(q)`, with values in the constants of `R[X]/(q)`. -/
 def pinchResidue (hq : q.Monic) (hdeg : q.natDegree ≠ 0) : pinch q →ₐ[R] R :=
-  (Algebra.botEquivOfInjective (algebraMap_adjoinRoot_injective hq hdeg)).toAlgHom.comp
-    (((AdjoinRoot.mkₐ q).comp (pinch q).val).codRestrict _
-      fun f ↦ (Subalgebra.mem_comap _ _ _).mp f.property)
+  have := (faithfulSMul_iff_algebraMap_injective R (AdjoinRoot q)).mpr
+    (algebraMap_adjoinRoot_injective hq hdeg)
+  ((AdjoinRoot.mkₐ q).comp (pinch q).val).codRestrictBase
+    fun f ↦ (Subalgebra.mem_comap _ _ _).mp f.property
 
 variable (hq : q.Monic) (hdeg : q.natDegree ≠ 0)
 
@@ -268,14 +270,10 @@ variable (hq : q.Monic) (hdeg : q.natDegree ≠ 0)
 `R[X]/(q)`. -/
 theorem algebraMap_pinchResidue (f : pinch q) :
     algebraMap R (AdjoinRoot q) (pinchResidue hq hdeg f) = AdjoinRoot.mk q f := by
-  -- An `R`-algebra isomorphism `e : ⊥ ≃ₐ[R] R` is inverse to `algebraMap`.
-  have key (e : (⊥ : Subalgebra R (AdjoinRoot q)) ≃ₐ[R] R)
-      (x : (⊥ : Subalgebra R (AdjoinRoot q))) : algebraMap R (AdjoinRoot q) (e x) = x := by
-    conv_rhs => rw [← e.symm_apply_apply x]
-    simpa only [Algebra.algebraMap_self_apply, Subalgebra.coe_algebraMap] using
-      (congrArg Subtype.val (e.symm.commutes (e x))).symm
-  rw [pinchResidue, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, key, AlgHom.coe_codRestrict,
-    AlgHom.comp_apply, Subalgebra.coe_val, AdjoinRoot.coe_mkₐ]
+  have := (faithfulSMul_iff_algebraMap_injective R (AdjoinRoot q)).mpr
+    (algebraMap_adjoinRoot_injective hq hdeg)
+  rw [pinchResidue, AlgHom.algebraMap_codRestrictBase, AlgHom.comp_apply, Subalgebra.coe_val,
+    AdjoinRoot.coe_mkₐ]
 
 /-- **The residue of `f` is `c` exactly when `f = C c + q * h`.** -/
 theorem pinchResidue_eq_iff {f : pinch q} {c : R} :

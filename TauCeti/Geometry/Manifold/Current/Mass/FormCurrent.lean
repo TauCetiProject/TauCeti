@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Geometry.Manifold.Current.FormCurrent
 public import TauCeti.Geometry.Manifold.Current.Mass
+public import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
-import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 
 /-!
@@ -48,6 +48,9 @@ where `|vol b| = 1`, `|f| = |(F ∧ ζ) b| ≤ ‖F ∧ ζ‖ ≤ (j + l).choose
 (`TauCeti.abs_le_norm_smul_riemannianVolumeForm`), and `‖ζ‖ ≤ 1` for the tests of the mass, while
 `f` vanishes off the support of `ζ`.
 
+In terms of the Hodge star, `F ∧ ζ = ⟪ζ, ⋆F⟫ vol`, so
+`[F] ζ = ∫_M ⟪ζ, ⋆F⟫ d(vol_g)` (`TauCeti.Manifold.Orientation.formCurrent_apply_eq_integral_inner`).
+
 ## Main results
 
 * `TauCeti.Manifold.Orientation.localMass_formCurrent_le`:
@@ -56,6 +59,8 @@ where `|vol b| = 1`, `|f| = |(F ∧ ζ) b| ≤ ‖F ∧ ζ‖ ≤ (j + l).choose
   `mass [F] ≤ (j + l).choose j ∫_M ‖F‖ d(vol_g)`.
 * `TauCeti.Manifold.Orientation.hasLocallyFiniteMass_formCurrent`: the current of a continuous
   form has locally finite mass.
+* `TauCeti.Manifold.Orientation.formCurrent_apply_eq_integral_inner`:
+  `[F] ζ = ∫_M ⟪ζ, ⋆F⟫ d(vol_g)`.
 
 ## References
 
@@ -69,7 +74,7 @@ public section
 noncomputable section
 
 open Bundle MeasureTheory Set
-open scoped Manifold ContDiff ENNReal
+open scoped Manifold ContDiff ENNReal RealInnerProductSpace
 
 namespace TauCeti
 
@@ -97,8 +102,7 @@ theorem localMass_formCurrent_le (hF : IsSmoothForm I 0 F) (U : Set M) :
   refine Current.localMass_le_iff.2 fun s hsU hs ↦ ?_
   let K := closure {x | s x ≠ 0}
   set C : ℝ≥0∞ := ((j + l).choose j : ℝ≥0∞)
-  have hζ : IsSmoothForm I 0 ⇑(TestForm.formEquiv s) :=
-    (isSmoothForm_def 0 _).2 ((TestForm.formEquiv s).contMDiff.of_le bot_le)
+  have hζ : IsSmoothForm I 0 ⇑(TestForm.formEquiv s) := s.isSmoothForm_formEquiv.of_le bot_le
   obtain ⟨f, hfc, hf⟩ := (hF.wedge hζ).exists_continuous_eq_smul_riemannianVolumeForm o
   -- Pointwise, `|f| ≤ (j + l).choose j ‖F‖ ‖ζ‖`, the comass bound for `F ∧ ζ = f vol`.
   have hpt (x : M) : |f x| ≤ (j + l).choose j * ‖F x‖ * ‖TestForm.formEquiv s x‖ := by
@@ -138,6 +142,27 @@ theorem mass_formCurrent_le (hF : IsSmoothForm I 0 F) :
     Current.mass (o.formCurrent F) ≤
       (j + l).choose j * ∫⁻ x, ‖F x‖ₑ ∂riemannianVolume I M := by
   simpa [Current.localMass_univ] using o.localMass_formCurrent_le hF univ
+
+/-- **The current of a form as an integral of inner products.** On a manifold of dimension `j + l`
+oriented by `o`, with a continuous Riemannian metric, the current of a continuous `j`-form `F` is
+`[F] ζ = ∫_M ⟪ζ, ⋆F⟫ d(vol_g)`. -/
+theorem formCurrent_apply_eq_integral_inner (hF : IsSmoothForm I 0 F) (ζ : TestForm I M l) :
+    o.formCurrent F ζ = ∫ x, ⟪(alternatingFormEquiv (TangentSpace I x) l).symm
+      (TestForm.formEquiv ζ x), (alternatingFormEquiv (TangentSpace I x) l).symm
+        (RoughForm.hodgeStar o rfl F x)⟫ ∂riemannianVolume I M := by
+  have hζ : IsSmoothForm I 0 ⇑(TestForm.formEquiv ζ) := ζ.isSmoothForm_formEquiv.of_le bot_le
+  have hwedge : F.wedge ⇑(TestForm.formEquiv ζ) = fun x ↦ alternatingFormInner (TangentSpace I x) l
+      (TestForm.formEquiv ζ x) (RoughForm.hodgeStar o rfl F x) • riemannianVolumeForm o x := by
+    funext x
+    ext v
+    rw [RoughForm.wedge_apply_eq_alternatingFormInner_hodgeStar o, _root_.smul_apply, smul_eq_mul]
+  simp only [← alternatingFormInner_apply]
+  rw [formCurrent_apply o ((isSmoothForm_def 0 F).1 hF).continuous, hwedge,
+    integralTopForm_smul_riemannianVolumeForm o
+      (hF.continuous_alternatingFormInner_hodgeStar o rfl hζ)
+      (HasCompactSupport.intro ζ.isCompact_tsupport fun x hx ↦ ?_)]
+  rw [TestForm.formEquiv_eq_zero_of_notMem_tsupport hx, alternatingFormInner_apply, map_zero,
+    inner_zero_left]
 
 end Measurable
 

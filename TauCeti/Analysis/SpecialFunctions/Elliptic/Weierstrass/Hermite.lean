@@ -333,11 +333,11 @@ theorem exists_eventuallyEq_add_sum_iteratedDeriv_weierstrassZeta (hf : L.IsElli
       (hc u)).symm
   -- The residues of `f` in `P`, hence the coefficients `c u 0`, add up to `0`.
   have hsum : ∑ u ∈ s, c u 0 = 0 := by
-    rw [Finset.sum_congr rfl hres, ← hf.finsum_residue_eq_zero 0]
-    refine (finsum_mem_eq_sum_of_subset _ (fun u ⟨hu, hr⟩ ↦ hmem.2 ⟨hu, ?_⟩)
-      fun u hu ↦ (hmem.1 hu).1).symm
+    rw [Finset.sum_congr rfl hres]
+    refine hf.sum_residue_eq_zero_of_forall_notMem (a := 0) (fun u hu ↦ (hmem.1 hu).1)
+      fun u hu hus ↦ ?_
     by_contra! h
-    exact hr (TauCeti.Contour.residue_eq_zero_of_meromorphicOrderAt_nonneg (hf.meromorphic u) h)
+    exact hus (hmem.2 ⟨hu, h⟩)
   obtain ⟨C, hC⟩ := hf.exists_eventuallyEq_add_sum_of_meromorphicOrderAt_sub_nonneg
     (fun u hu ↦ (hmem.1 hu).1) (fun u hu h ↦ hmem.2 ⟨hu, h⟩)
     (fun u _ ↦ hc u) hsum

@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Combinatorics.Tree.Plane.LocalTopology
 public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # The Bienaymé–Galton–Watson tree
@@ -63,8 +64,19 @@ noncomputable def bgwLaw (ν : Measure ℕ) : Measure LocallyFiniteTree :=
 theorem bgwLaw_def (ν : Measure ℕ) : bgwLaw ν = (infinitePi fun _ : List ℕ ↦ ν).map prune :=
   (rfl)
 
+/-- `bgwLaw ν` is zero unless `ν` is a probability measure. -/
+theorem bgwLaw_of_not_isProbabilityMeasure {ν : Measure ℕ} (hν : ¬IsProbabilityMeasure ν) :
+    bgwLaw ν = 0 := by
+  rw [bgwLaw, TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+    (μ := fun _ : List ℕ ↦ ν) fun h ↦ hν (h []), Measure.map_zero]
+
 /-- The law of the BGW tree of a probability offspring law is a probability measure. -/
 instance (ν : Measure ℕ) [IsProbabilityMeasure ν] : IsProbabilityMeasure (bgwLaw ν) := by
+  rw [bgwLaw]
+  infer_instance
+
+/-- For an arbitrary measure `ν`, the law `bgwLaw ν` is zero or a probability measure. -/
+instance (ν : Measure ℕ) : IsZeroOrProbabilityMeasure (bgwLaw ν) := by
   rw [bgwLaw]
   infer_instance
 

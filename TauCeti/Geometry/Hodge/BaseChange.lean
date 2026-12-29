@@ -16,6 +16,7 @@ public import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.Geometry.Hodge.Conjugation
 import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
+public import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 public import TauCeti.RingTheory.IsTensorProduct.Basic
 
 /-!
@@ -49,6 +50,8 @@ imposed later as structure data.
   complexification `ℂ ⊗[ℚ] W` of a rational subspace with that complexified subspace.
 * `TauCeti.Hodge.rationalMapToComplex`: scalar extension of a rational linear map between two
   abstract base-change models.
+* `TauCeti.Hodge.rationalMapToComplex_lift`: the complexification of the rational extension of an
+  integral map is its complexification.
 * `TauCeti.Hodge.range_rationalMapToComplex` and `TauCeti.Hodge.ker_rationalMapToComplex`: that
   scalar extension has the complexified range and the complexified kernel as its range and
   kernel.
@@ -67,6 +70,8 @@ imposed later as structure data.
   through `TauCeti.Hodge.rationalToComplexLinearEquiv`, and
   `TauCeti.Hodge.toMatrix_rationalMapToComplex`: in such bases a complexified rational map has the
   matrix of the rational map.
+* `TauCeti.Hodge.tensorPiEquiv_rationalBasis_one_tmul_piScalarRight`: in such a basis, the vector
+  with rational coordinates `w` is the image of the rational vector with coordinates `w`.
 * `TauCeti.Hodge.rationalToComplexMap_dual_apply` and `TauCeti.Hodge.rationalBasis_dualBasis`: for
   the dual lattice, the values of the rational-to-complex map on rational vectors, and the basis
   induced by the dual of a rational basis.
@@ -374,6 +379,21 @@ theorem rationalBasis_eq_map {ι : Type*} (hℚ : IsBaseChange ℚ ιℚ) (hℂ 
     rw [rationalBasis_apply, Module.Basis.map_apply, Algebra.TensorProduct.basis_apply,
       rationalToComplexLinearEquiv_one_tmul]
 
+/-- **Rational vectors in coordinates.** The identification of `ℂ ⊗[ℝ] ℝ^ι` with `Vℂ` in the basis
+induced by `b` carries the real coordinate vector of `w : ι → ℚ` to the vector of `Vℚ` with
+coordinates `w`, read in `Vℂ`. -/
+theorem tensorPiEquiv_rationalBasis_one_tmul_piScalarRight {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (hℚ : IsBaseChange ℚ ιℚ) {hℂ : IsBaseChange ℂ ιℂ} (b : Module.Basis ι ℚ Vℚ) (w : ι → ℚ) :
+    (rationalBasis hℚ hℂ b).tensorPiEquiv ℝ
+        (1 ⊗ₜ[ℝ] TensorProduct.piScalarRight ℚ ℝ ℝ ι (1 ⊗ₜ[ℚ] w)) =
+      rationalToComplexLinearEquiv hℚ hℂ (1 ⊗ₜ[ℚ] b.equivFun.symm w) := by
+  simp only [Module.Basis.equivFun_symm_apply, TensorProduct.tmul_sum, map_sum]
+  rw [TensorProduct.piScalarRight_one_tmul, Module.Basis.tensorPiEquiv_tmul, one_smul]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [rationalBasis_apply, ← rationalToComplexLinearEquiv_one_tmul hℚ hℂ,
+    TensorProduct.tmul_smul, ← algebraMap_smul ℂ (w i), map_smul, Function.comp_apply,
+    ← IsScalarTower.algebraMap_apply ℚ ℝ ℂ]
+
 /-- The lattice conjugation fixes a basis induced by a rational basis. -/
 theorem latticeConjugation_toEquiv_rationalBasis {ι : Type*} (hℚ : IsBaseChange ℚ ιℚ)
     {hℂ : IsBaseChange ℂ ιℂ} (b : Module.Basis ι ℚ Vℚ) (i : ι) :
@@ -487,6 +507,16 @@ theorem rationalMapToComplex_rationalToComplexMap
   rw [← rationalToComplexLinearEquiv_one_tmul hℚ hℂ,
     ← rationalToComplexLinearEquiv_one_tmul h'ℚ h'ℂ,
     rationalMapToComplex_rationalToComplexLinearEquiv_tmul]
+
+/-- The complexification of the rational extension of an integral map is its complexification. -/
+@[simp]
+theorem rationalMapToComplex_lift (hℚ : IsBaseChange ℚ ιℚ) (hℂ : IsBaseChange ℂ ιℂ)
+    (h'ℚ : IsBaseChange ℚ ι'ℚ) (h'ℂ : IsBaseChange ℂ ι'ℂ) (f : Vℤ →ₗ[ℤ] V'ℤ) :
+    rationalMapToComplex hℚ hℂ h'ℚ h'ℂ (hℚ.lift (ι'ℚ ∘ₗ f)) = integralMapToComplex hℂ ι'ℂ f := by
+  refine hℂ.algHom_ext _ _ fun x ↦ ?_
+  rw [← rationalToComplexMap_apply_ι hℚ ιℂ x, rationalMapToComplex_rationalToComplexMap,
+    hℚ.lift_eq, LinearMap.comp_apply, rationalToComplexMap_apply_ι, rationalToComplexMap_apply_ι,
+    integralMapToComplex_apply_ι]
 
 /-- The matrix of the complexification of a rational linear map, in the bases induced by rational
 bases, is the image of its rational matrix. -/

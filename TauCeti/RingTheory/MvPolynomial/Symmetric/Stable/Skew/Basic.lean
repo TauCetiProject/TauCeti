@@ -78,6 +78,8 @@ together with one part `k`, and `h_k^⊥ m_μ = 0` when `μ` has no part `k`.
   `(b'ᵢ)` with `⟨bᵢ, b'ⱼ⟩ = δ_(ij)`, the coefficient of `bᵢ ⊗ ·` in `Δ x` is `b'ᵢ^⊥ x`, so
   `Δ x = ∑ᵢ bᵢ ⊗ b'ᵢ^⊥ x`. For the Schur basis, which is its own dual, this is
   `Δ x = ∑_μ s_μ ⊗ s_μ^⊥ x`.
+* `TauCeti.SymmetricFunction.comul_of_eq_sum_stableSchur_tmul_skew`: for `g` of degree `n`,
+  `Δ g = ∑_μ s_μ ⊗ s_μ^⊥ g` over the partitions `μ` of size at most `n`.
 * `TauCeti.SymmetricFunction.comul_skew_apply_eq_rTensor`,
   `TauCeti.SymmetricFunction.comul_skew_apply_eq_lTensor`: `Δ(f^⊥ x) = (f^⊥ ⊗ id)(Δ x)` and
   `Δ(f^⊥ x) = (id ⊗ f^⊥)(Δ x)`.
@@ -86,7 +88,8 @@ together with one part `k`, and `h_k^⊥ m_μ = 0` when `μ` has no part `k`.
 * `TauCeti.SymmetricFunction.skew_apply_mul_of_isPrimitiveElem`,
   `TauCeti.SymmetricFunction.skew_of_stablePsum_apply_mul`: skewing by a primitive element, such as
   a positive power sum `p_n`, is a derivation; `TauCeti.SymmetricFunction.skew_psumOrZero_apply_mul`
-  is the case of a power sum `p_r` with `r = 0` allowed.
+  is the case of a power sum `p_r` with `r = 0` allowed, and
+  `TauCeti.SymmetricFunction.skew_psumOrZero_apply_one` is `p_r^⊥ 1 = 0`.
 * `TauCeti.SymmetricFunction.skew_apply_of_isPrimitiveElem`: `f^⊥ p = ε(f) p + ⟨f, p⟩` for a
   primitive `p`.
 * `TauCeti.SymmetricFunction.skew_comp_mulLeft_sub_mulLeft_comp_skew`: for primitive `f` and `p`,
@@ -297,6 +300,18 @@ theorem comul_eq_sum_tmul_skew
 
 end DualBasis
 
+/-- **The coproduct of a homogeneous symmetric function in the Schur functions**: for `g` of degree
+`n`, `Δ g = ∑_(|μ| ≤ n) s_μ ⊗ s_μ^⊥ g`, the sum running over the partitions `μ` of size at most
+`n`. -/
+theorem comul_of_eq_sum_stableSchur_tmul_skew {n : ℕ} (g : stableSymmetricSubmodule R n) :
+    Coalgebra.comul (R := R) (of _ n g : SymmetricFunction R) =
+      ∑ k ∈ Finset.range (n + 1), ∑ μ : k.Partition,
+        of _ k (stableSchur R μ) ⊗ₜ[R] skew R (of _ k (stableSchur R μ)) (of _ n g) := by
+  rw [comul_eq_sum_tmul_skew hallInner_schurBasis _
+    (S := (Finset.range (n + 1)).sigma fun _ => Finset.univ) fun μ hμ => ?_, Finset.sum_sigma]
+  · simp only [schurBasis_apply]
+  · rw [schurBasis_apply, skew_of_of_eq_zero_of_lt _ g (by simpa using hμ)]
+
 /-- The skewing operator `f^⊥` is the matrix coefficient map of `⟨f, ·⟩` for the regular comodule
 `Λ_R` over itself, whose coaction is `Δ`. -/
 private theorem skew_eq_matrixCoefficientLinear (f : SymmetricFunction R) :
@@ -380,6 +395,11 @@ theorem skew_psumOrZero_apply_mul (r : ℕ) (x y : SymmetricFunction R) :
   obtain rfl | hr := eq_or_ne r 0
   · simp
   · rw [psumOrZero_of_ne_zero R hr, skew_of_stablePsum_apply_mul]
+
+/-- **Skewing by a power sum kills the constants**: `p_r^⊥ 1 = 0`. -/
+@[simp]
+theorem skew_psumOrZero_apply_one (r : ℕ) : skew R (psumOrZero R r) 1 = 0 := by
+  simpa using skew_psumOrZero_apply_mul r (1 : SymmetricFunction R) 1
 
 /-- **Skewing a primitive element**: if `p` is primitive, then `f^⊥ p = ε(f) p + ⟨f, p⟩`, since
 `⟨p, f k⟩ = ⟨f ⊗ k, 1 ⊗ p + p ⊗ 1⟩ = ε(f) ⟨k, p⟩ + ⟨f, p⟩ ε(k)`. -/

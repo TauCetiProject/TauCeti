@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.Additive
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Exact
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective
-import Mathlib.Algebra.Module.FinitePresentation
-import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
-import TauCeti.Algebra.Module.Projective.Schanuel
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.LeftResolution
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Kernel
 
 /-!
 # Left resolutions of finite projective comodules
@@ -21,19 +19,18 @@ sequence `⋯ → K₂ → K₁ → K₀ → V → 0` of underlying modules is e
 The ring `R` is not assumed to be Noetherian, so the finitely generated comodules need not form an
 abelian category, and exactness is stated on the underlying modules.
 
-If `C` is flat over `R`, then a surjection between comodules with finite projective underlying
-modules has a kernel of the same kind, because it splits over `R`. So a class of finite projective
-comodules which contains enough covers contains the terms of a left resolution of each comodule that
-it covers.
+A surjection between comodules with finite projective underlying modules has a kernel of the same
+kind (`TauCeti.FGComoduleCat.exists_isProjective_exact_of_surjective`). So a class of finite
+projective comodules which contains enough covers contains the terms of a left resolution of each
+comodule that it covers.
 
 ## Main definitions
 
 * `TauCeti.FGComoduleCat.IsLeftResolution`: an augmentation `K₀ → V` makes `K` a left resolution.
+  This is `TauCeti.ComoduleCat.IsLeftResolution` for complexes of finitely generated comodules.
 
 ## Main results
 
-* `TauCeti.FGComoduleCat.exists_isProjective_exact_of_surjective`: the kernel of a surjection of
-  finite projective comodules.
 * `TauCeti.FGComoduleCat.exists_isLeftResolution`: left resolutions from covers.
 -/
 
@@ -48,15 +45,22 @@ universe u v w x
 variable {R : Type u} [CommRing R] {C : Type v} [AddCommMonoid C] [Module R C] [Coalgebra R C]
 
 /-- An augmented chain complex `⋯ → K₂ → K₁ → K₀ → V` of finitely generated comodules is a **left
-resolution** of `V` when the sequence of underlying modules `⋯ → K₂ → K₁ → K₀ → V → 0` is exact. -/
-structure IsLeftResolution {K : ChainComplex (FGComoduleCat.{u, v, w} R C) ℕ}
-    {V : FGComoduleCat.{u, v, w} R C} (ε : K.X 0 ⟶ V) : Prop where
-  /-- The augmentation is surjective. -/
-  surjective : Function.Surjective ε
-  /-- The complex is exact at `K₀`. -/
-  exact_zero : Function.Exact (K.d 1 0) ε
-  /-- The complex is exact in positive degrees. -/
-  exact_succ (n : ℕ) : Function.Exact (K.d (n + 2) (n + 1)) (K.d (n + 1) n)
+resolution** of `V` when it is one as a complex of comodules, that is, when the sequence of
+underlying modules `⋯ → K₂ → K₁ → K₀ → V → 0` is exact (`isLeftResolution_iff`). It is an
+abbreviation, so the fields and lemmas of `ComoduleCat.IsLeftResolution` apply to it. -/
+abbrev IsLeftResolution {K : ChainComplex (FGComoduleCat.{u, v, w} R C) ℕ}
+    {V : FGComoduleCat.{u, v, w} R C} (ε : K.X 0 ⟶ V) : Prop :=
+  ComoduleCat.IsLeftResolution (K := (incl.mapHomologicalComplex _).obj K) (incl.map ε)
+
+/-- A left resolution of finitely generated comodules is an augmented complex whose augmentation is
+surjective, and which is exact at `K₀` and in positive degrees. -/
+theorem isLeftResolution_iff {K : ChainComplex (FGComoduleCat.{u, v, w} R C) ℕ}
+    {V : FGComoduleCat.{u, v, w} R C} {ε : K.X 0 ⟶ V} :
+    IsLeftResolution ε ↔ Function.Surjective ε ∧ Function.Exact (K.d 1 0) ε ∧
+      ∀ n, Function.Exact (K.d (n + 2) (n + 1)) (K.d (n + 1) n) :=
+  -- By definition, `incl` changes neither the underlying modules nor the underlying functions of
+  -- morphisms.
+  ⟨fun h ↦ ⟨h.surjective, h.exact_zero, h.exact_succ⟩, fun ⟨h, h₀, h₁⟩ ↦ ⟨h, h₀, h₁⟩⟩
 
 /-- The complex built from a sequence of morphisms `d n : X (n + 1) ⟶ X n` is a left resolution as
 soon as the sequence is exact. -/
@@ -66,51 +70,18 @@ theorem IsLeftResolution.of {X : ℕ → FGComoduleCat.{u, v, w} R C} {d : ∀ n
     (exact_succ : ∀ n, Function.Exact (d (n + 1)) (d n)) :
     IsLeftResolution (K := ChainComplex.of X d hd) ε := by
   have h (n : ℕ) : (ChainComplex.of X d hd).d (n + 1) n = d n := ChainComplex.of_d X d n
-  exact ⟨surjective, (h 0).symm ▸ exact_zero, fun n ↦ (h (n + 1)).symm ▸ (h n).symm ▸ exact_succ n⟩
+  exact isLeftResolution_iff.mpr
+    ⟨surjective, (h 0).symm ▸ exact_zero, fun n ↦ (h (n + 1)).symm ▸ (h n).symm ▸ exact_succ n⟩
 
 /-- Restriction along a morphism of coalgebras carries left resolutions to left resolutions. -/
 theorem IsLeftResolution.corestrict {D : Type x} [AddCommMonoid D] [Module R D] [Coalgebra R D]
     (f : C →ₗc[R] D) {K : ChainComplex (FGComoduleCat.{u, v, w} R C) ℕ}
     {V : FGComoduleCat.{u, v, w} R C} {ε : K.X 0 ⟶ V} (h : IsLeftResolution ε) :
     IsLeftResolution (K := ((FGComoduleCat.corestrict f).mapHomologicalComplex _).obj K)
-      ((FGComoduleCat.corestrict f).map ε) where
-  -- By definition, `corestrict f` changes neither the underlying modules nor the underlying
-  -- functions of morphisms (`corestrict_obj_coe` and `corestrict_map_apply`). So each condition for
-  -- the images under `corestrict f` is the condition for the original morphisms.
-  surjective := h.surjective
-  exact_zero := by
-    rw [Functor.mapHomologicalComplex_obj_d]
-    exact h.exact_zero
-  exact_succ n := by
-    rw [Functor.mapHomologicalComplex_obj_d, Functor.mapHomologicalComplex_obj_d]
-    exact h.exact_succ n
-
-section Kernel
-
-variable [Module.Flat R C]
-
-/-- A surjection between finite projective comodules has a finite projective kernel. -/
-theorem exists_isProjective_exact_of_surjective {W V : FGComoduleCat.{u, v, w} R C}
-    [Module.Projective R W] [Module.Projective R V] (p : W ⟶ V) (hp : Function.Surjective p) :
-    ∃ (K : FGComoduleCat.{u, v, w} R C) (i : K ⟶ W), isProjective R C K ∧
-      Function.Injective i ∧ Function.Exact i p := by
-  let _ : AddCommGroup W := Module.addCommMonoidToAddCommGroup R
-  let _ : AddCommGroup V := Module.addCommMonoidToAddCommGroup R
-  let K : Subcomodule R C W := Comodule.Hom.ker p.hom
-  have hK : K.toSubmodule = LinearMap.ker p.hom.toLinearMap := Comodule.Hom.ker_toSubmodule _
-  have : Module.Projective R K.toSubmodule :=
-    hK ▸ LinearMap.projective_ker_of_surjective p.hom.toLinearMap hp
-  have : Module.FinitePresentation R V := Module.finitePresentation_of_projective R V
-  have : Module.Finite R K.toSubmodule :=
-    hK ▸ .of_fg (Module.FinitePresentation.fg_ker p.hom.toLinearMap hp)
-  -- `K` and its underlying submodule have the same elements and the same module structure.
-  have : Module.Finite R K := ‹Module.Finite R K.toSubmodule›
-  let i : of K ⟶ W := ofHom (Subcomodule.subtype K)
-  have hi (x : K) : i x = (x : W) := Subcomodule.subtype_apply K x
-  refine ⟨of K, i, (isProjective_iff _).mpr ‹Module.Projective R K.toSubmodule›,
-    Subcomodule.subtype_injective K, fun w ↦ ?_⟩
-  exact Comodule.Hom.mem_ker.symm.trans
-    ⟨fun hw ↦ ⟨⟨w, hw⟩, hi _⟩, fun ⟨x, hx⟩ ↦ hx ▸ (hi x).symm ▸ x.property⟩
+      ((FGComoduleCat.corestrict f).map ε) :=
+  -- `FGComoduleCat.corestrict f` is a lift of `incl ⋙ ComoduleCat.corestrict f` to the full
+  -- subcategory, so its composite with `incl` is this functor by definition.
+  ComoduleCat.IsLeftResolution.corestrict f h
 
 /-- **Left resolutions from covers.** Let `T` be a property of finitely generated comodules which
 passes to subobjects, and let `𝒲` be a class of finite projective comodules with property `T`, such
@@ -153,7 +124,5 @@ theorem exists_isLeftResolution (T 𝒲 : ObjectProperty (FGComoduleCat.{u, v, w
   exact ⟨ChainComplex.of (fun n ↦ W (Z n)) d hzero, p (Z 0),
     IsLeftResolution.of (X := fun n ↦ W (Z n)) (d := d) (V := V) (ε := p (Z 0)) hzero (hp (Z 0))
       (hdp 0) hdd, fun n ↦ hW (Z n)⟩
-
-end Kernel
 
 end TauCeti.FGComoduleCat

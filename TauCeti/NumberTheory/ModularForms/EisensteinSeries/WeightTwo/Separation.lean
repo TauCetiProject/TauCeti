@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Weighted
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 
 /-!
 # Separation by Weierstrass division values
@@ -122,12 +123,7 @@ theorem forall_weightedG2_single_vecMul_apply_eq_iff (g : GL (Fin 2) (ZMod N)) (
           a ᵥ* (g : Matrix (Fin 2) (Fin 2) (ZMod N)) = -a := by
       by_cases ha : a = 0
       · simp [ha]
-      have hga : a ᵥ* (g : Matrix (Fin 2) (Fin 2) (ZMod N)) ≠ 0 := by
-        intro he
-        apply ha
-        apply Matrix.vecMul_injective_of_isUnit g.isUnit
-        simpa using he
-      exact (weightedG2_single_apply_eq_iff hga ha z).mp (h a ha)
+      exact (weightedG2_single_apply_eq_iff (g.vecMul_ne_zero ha) ha z).mp (h a ha)
     -- The two basis vectors determine the rows. Their sum forces the same sign on both.
     have h₀ := hsign ![1, 0]
     have h₁ := hsign ![0, 1]

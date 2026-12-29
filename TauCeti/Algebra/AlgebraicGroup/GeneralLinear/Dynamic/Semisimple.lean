@@ -36,7 +36,7 @@ filtration with weights `0` and `1`, and a grading that induces it gives a stabl
 ## Main results
 
 * `MonoidHom.isSemisimpleRepresentation_ofGL_iff_exists_levi`: the criterion for semisimplicity.
-* `TauCeti.GeneralLinear.exists_basis_and_forall_mem_parabolic`: a basis adapted to a
+* `MonoidHom.exists_basis_and_forall_mem_parabolic`: a basis adapted to a
   subrepresentation, with a two-weight parabolic that contains the image.
 
 ## References
@@ -67,7 +67,7 @@ variable {k : Type u} {G : Type*} [Field k] [Monoid G] {n : ℕ}
 matrix `P`, by the vanishing of the coordinates outside a set `s`. The dynamic parabolic of the
 cocharacter with weight `1` on `s` and `0` elsewhere, conjugated by `P`, contains all the
 matrices `ρ(g)`. -/
-theorem exists_basis_and_forall_mem_parabolic (ρ : G →* GL (Fin n) k)
+theorem _root_.MonoidHom.exists_basis_and_forall_mem_parabolic (ρ : G →* GL (Fin n) k)
     (W : Subrepresentation (Representation.ofGL ρ)) :
     ∃ (P : GL (Fin n) k) (s : Finset (Fin n)),
       (∀ v, v ∈ W.toSubmodule ↔ ∀ i ∉ s, (P • Pi.basisFun k (Fin n)).repr v i = 0) ∧
@@ -127,7 +127,7 @@ theorem _root_.MonoidHom.isSemisimpleRepresentation_ofGL_iff_exists_levi (ρ : G
   · intro h
     exact exists_levi_of_isSemisimpleRepresentation ρ
   · refine fun h ↦ ⟨fun W ↦ ?_⟩
-    obtain ⟨P, s, hs, hmem⟩ := exists_basis_and_forall_mem_parabolic ρ W
+    obtain ⟨P, s, hs, hmem⟩ := ρ.exists_basis_and_forall_mem_parabolic W
     have hW : W.toSubmodule = span k ((P • Pi.basisFun k (Fin n)) '' s) := Submodule.ext fun v ↦
       (hs v).trans (P • Pi.basisFun k (Fin n)).mem_span_image_iff_repr_eq_zero.symm
     -- The basis vectors in `W` have weight `1`, and the other ones have weight `0`.

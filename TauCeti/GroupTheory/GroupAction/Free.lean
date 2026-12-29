@@ -71,6 +71,10 @@ at it and `G ⧸ H` acts freely at its `H`-orbit.
   the number of points.
 * `MulAction.selfEquivOrbitsQuotientProd_symm_apply`: the inverse of the orbit decomposition of a
   free action evaluated at `(q, g)` is `g • q.out`.
+* `MulAction.existsUnique_out_mk_smul_eq`: a unique group element moves a point with trivial
+  stabilizer to the chosen representative of its orbit.
+* `MulAction.sum_ite_out_mk_inv_smul_eq`: a sum over the group which selects the translate of such
+  a point at the chosen representative has a single term.
 * `MulAction.sigmaSMulEquiv`: parametrization of a free `G`-set from a family of orbit
   representatives.
 * `MulAction.smul_left_injective_of_stabilizer_eq_bot`: the orbit map of a point with trivial
@@ -229,6 +233,47 @@ theorem selfEquivOrbitsQuotientProd_symm_apply (h : ∀ b : X, stabilizer G b = 
     (q : orbitRel.Quotient G X) (g : G) :
     (selfEquivOrbitsQuotientProd h).symm (q, g) = g • q.out :=
   selfEquivOrbitsQuotientProd'_symm_apply _ h q g
+
+/-- If `x` has trivial stabilizer, then exactly one group element moves `x` to the chosen
+representative of its orbit. -/
+@[to_additive
+  /-- If `x` has trivial stabilizer, then exactly one element of the additive group moves `x` to the
+  chosen representative of its orbit. -/]
+theorem existsUnique_out_mk_smul_eq {x : X} (hx : stabilizer G x = ⊥) :
+    ∃! g : G, (⟦g • x⟧ : orbitRel.Quotient G X).out = g • x := by
+  obtain ⟨g, hg⟩ : ∃ g : G, g • x = (⟦x⟧ : orbitRel.Quotient G X).out :=
+    orbitRel_apply.1 (Quotient.mk_out (s := orbitRel G X) x)
+  simp only [orbitRel.Quotient.quotient_smul_eq, ← hg]
+  exact ⟨g, rfl, fun _ h ↦ smul_left_injective_of_stabilizer_eq_bot hx h.symm⟩
+
+/-- If `x` has trivial stabilizer, then the sum over `g` of the terms equal to `v` when `g⁻¹ • x` is
+the chosen representative of its orbit, and to `0` otherwise, is `v`: this happens for exactly one
+`g`. -/
+@[to_additive
+  /-- If `x` has trivial stabilizer, then the sum over `g` of the terms equal to `v` when `-g +ᵥ x`
+  is the chosen representative of its orbit, and to `0` otherwise, is `v`: this happens for exactly
+  one `g`. -/]
+theorem sum_ite_out_mk_inv_smul_eq {V : Type*} [Fintype G] [DecidableEq X] [AddCommMonoid V] {x : X}
+    (hx : stabilizer G x = ⊥) (v : V) :
+    ∑ g : G, (if (⟦g⁻¹ • x⟧ : orbitRel.Quotient G X).out = g⁻¹ • x then v else 0) = v := by
+  obtain ⟨g₁, hg₁, huniq⟩ := existsUnique_out_mk_smul_eq hx
+  rw [Fintype.sum_eq_single g₁⁻¹ fun g hg ↦ ite_eq_right fun h ↦
+    hg (by rw [← huniq g⁻¹ h, inv_inv]), inv_inv, ite_eq_left hg₁]
+
+/-- For a free action, the number of points in any collection of orbits is the number of
+those orbits times the order of the group. -/
+@[to_additive
+  /-- For a free additive action, the number of points in any collection of orbits is the
+  number of those orbits times the order of the group. -/]
+theorem natCard_subtype_orbitRel_mk [IsCancelSMul G X] (p : orbitRel.Quotient G X → Prop) :
+    Nat.card {x : X // p ⟦x⟧} = Nat.card {q // p q} * Nat.card G := by
+  rw [← Nat.card_prod]
+  symm
+  apply Nat.card_congr
+  refine Equiv.prodSubtypeFstEquivSubtypeProd.symm.trans
+    ((selfEquivOrbitsQuotientProd IsCancelSMul.stabilizer_eq_bot).symm.subtypeEquiv ?_)
+  rintro ⟨q, g⟩
+  rw [selfEquivOrbitsQuotientProd_symm_apply, orbitRel.Quotient.quotient_smul_eq, Quotient.out_eq]
 
 /-- Given one representative `s a` in each `G`-orbit of a free action of `G` on `X`, every element
 of `X` is uniquely of the form `g • s a`. -/

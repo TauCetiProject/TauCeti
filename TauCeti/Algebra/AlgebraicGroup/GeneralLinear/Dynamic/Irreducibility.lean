@@ -25,7 +25,7 @@ that the image of `ρ` is a `GL_n`-irreducible subgroup.
 
 The comparison follows the model of the semisimplicity criterion
 `MonoidHom.isSemisimpleRepresentation_ofGL_iff_exists_levi`, and both use the basis given by
-`TauCeti.GeneralLinear.exists_basis_and_forall_mem_parabolic`.
+`MonoidHom.exists_basis_and_forall_mem_parabolic`.
 
 ## Main results
 
@@ -97,7 +97,7 @@ theorem MonoidHom.isIrreducible_ofGL_iff_forall_parabolicDefiningHopfIdeal_eq_bo
           parabolicDefiningHopfIdeal l = ⊥ := by
   refine ⟨fun _ _ ↦ ρ.parabolicDefiningHopfIdeal_eq_bot_of_isIrreducible_ofGL, fun h ↦ ?_⟩
   refine ⟨fun W ↦ ?_⟩
-  obtain ⟨P, s, hs, hmem⟩ := exists_basis_and_forall_mem_parabolic ρ W
+  obtain ⟨P, s, hs, hmem⟩ := ρ.exists_basis_and_forall_mem_parabolic W
   -- The basis vectors in `W` have weight `1`, and the other ones have weight `0`.
   let w (i : Fin n) : ℤ := if i ∈ s then 1 else 0
   have hw := h ((weightCocharacter (R := k) w).conjCocharacter ((pointsMulEquiv n).symm P)) hmem

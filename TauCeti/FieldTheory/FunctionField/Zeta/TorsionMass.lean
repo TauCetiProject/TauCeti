@@ -12,10 +12,12 @@ public import TauCeti.FieldTheory.FunctionField.Zeta.Basic
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.FieldTheory.FunctionField.Place.BoundedDegree
 import TauCeti.FieldTheory.FunctionField.Place.Degree
+import TauCeti.RingTheory.PowerSeries.EulerTransform
 import TauCeti.RingTheory.PowerSeries.InvOneSubPow
 import TauCeti.RingTheory.PowerSeries.PiTopology
 import TauCeti.RingTheory.PowerSeries.PiTopology.Rescale
 import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.RingTheory.QCalculus.EulerProduct
 
 /-!
 # The mass of torsion sheaves on a curve over a finite field
@@ -143,6 +145,12 @@ theorem torsionSheafOfDegree_iff_finite {l : ℕ} {M : ∀ P : Place k F, Module
     rw [← hl, Finsupp.weight_eq_finsum]
     exact finsum_congr fun P ↦ by rw [smul_eq_mul, mul_comm, Finsupp.ofSupportFinite_coe]
 
+/-- The degree of a torsion sheaf is well defined. -/
+theorem torsionSheafOfDegree.unique {l l' : ℕ} {M : ∀ P : Place k F, ModuleCat.{u} P.integers}
+    (h : torsionSheafOfDegree k F l M) (h' : torsionSheafOfDegree k F l' M) : l = l' := by
+  obtain ⟨-, -, rfl⟩ := torsionSheafOfDegree_iff_finite.mp h
+  exact (torsionSheafOfDegree_iff_finite.mp h').2.2
+
 instance (l : ℕ) : (torsionSheafOfDegree k F l).IsClosedUnderIsomorphisms :=
   torsionSheafOfDegree_eq_piOfWeight k F l ▸ inferInstance
 
@@ -223,18 +231,13 @@ theorem torsionMassSeries_eq_mul (hF : IsFunctionField k F) :
   refine hM.unique ((hZ.mul (hM.map (rescale r)
     (WithPiTopology.continuous_coe_rescale r))).congr_fun fun P ↦ ?_)
   have hd : P.degree ≠ 0 := Nat.one_le_iff_ne_zero.mp (P.one_le_degree_of_isFunctionField hF)
-  -- At `P` this is the shift identity `(1 - X) U(X) = U(r ^ deg P X)`.
-  have h := one_sub_X_mul_qPochhammerInvSeries (q := r ^ P.degree) fun n ↦
-    (sub_ne_zero.mpr (pow_lt_one₀ (by positivity) (pow_lt_one₀ (by positivity) hr1 hd)
-      n.succ_ne_zero).ne').isUnit
-  have hinv : (↑(invOneSubPow ℚ 1) : ℚ⟦X⟧) * (1 - X) = 1 := by
-    have h := (invOneSubPow ℚ 1).val_inv
-    rwa [invOneSubPow_inv_eq_one_sub_pow, pow_one] at h
-  have h' : qPochhammerInvSeries (r ^ P.degree) = ↑(invOneSubPow ℚ 1) *
-      rescale (r ^ P.degree) (qPochhammerInvSeries (r ^ P.degree)) := by
-    rw [← h, ← mul_assoc, hinv, one_mul]
+  have hinv : expand P.degree hd (↑(invOneSubPow ℚ 1) : ℚ⟦X⟧) * (1 - X ^ P.degree) = 1 := by
+    simpa using expand_invOneSubPow_zpow_natCast_mul_one_sub_X_pow_pow (R := ℚ) P.degree hd 1
+  -- At `P` this is the dilation equation of the local factor of `M`.
   simp only [Function.comp_apply]
-  rw [map_expand, map_invOneSubPow, rescale_expand, rescale_expand, ← map_mul, ← map_mul, ← h']
+  rw [map_expand, map_invOneSubPow, rescale_expand_rescale_qPochhammerInvSeries (fun n ↦
+    (sub_ne_zero.mpr (pow_lt_one₀ (by positivity) hr1 n.succ_ne_zero).ne').isUnit) hd,
+    ← mul_assoc, ← map_mul, hinv, map_one, one_mul]
 
 /-- **The mass of torsion sheaves as a product of zeta values**:
 `∑_{l ≥ 0} vol(Coh_{0,l}) Xˡ = ∏_{i ≥ 1} Z_F(q⁻ⁱ X)`, converging for the coefficientwise topology of
@@ -242,9 +245,11 @@ theorem torsionMassSeries_eq_mul (hF : IsFunctionField k F) :
 theorem hasProd_rescale_zetaSeries (hF : IsFunctionField k F) :
     HasProd (fun i : ℕ ↦ rescale ((Nat.card k : ℚ)⁻¹ ^ (i + 1))
       ((zetaSeries k F).map (Int.castRingHom ℚ))) (torsionMassSeries k F) :=
-  WithPiTopology.hasProd_rescale_pow_of_nonneg (by positivity)
-    (inv_lt_one_of_one_lt₀ (by exact_mod_cast Finite.one_lt_card))
-    (constantCoeff_torsionMassSeries hF) (fun n ↦ by simp) (torsionMassSeries_eq_mul hF)
+  WithPiTopology.hasProd_rescale_pow
+    (by
+      rw [norm_inv, ← Rat.norm_cast_real, Rat.cast_natCast, Real.norm_natCast]
+      exact inv_lt_one_of_one_lt₀ (by exact_mod_cast Finite.one_lt_card))
+    (constantCoeff_torsionMassSeries hF) (torsionMassSeries_eq_mul hF)
 
 /-- **The recursion for the masses of torsion sheaves**:
 `q ^ l * vol(Coh_{0,l}) = ∑_{i + j = l} A_i * vol(Coh_{0,j})`, where `A_i` is the number of

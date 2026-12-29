@@ -7,16 +7,39 @@ module
 
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Localization.FractionRing
+import Mathlib.RingTheory.Localization.Integral
+import Mathlib.RingTheory.Polynomial.Tower
 
 /-!
-# Separability for canonical fraction fields
+# Separability over fraction fields
 
 Separability of an extension of fraction fields can be transported to the canonical fraction
 rings. This lets results stated for the canonical fraction rings be applied with other models
-of the fraction fields.
+of the fraction fields. Clearing denominators also realizes any separable element over a
+fraction field as a simple root of a polynomial over the original ring.
 -/
 
 public section
+
+open Polynomial
+
+/-- Clearing denominators in the minimal polynomial of an element separable over the fraction
+field of `B` gives a polynomial over `B` with that element as a simple root. -/
+theorem IsSeparable.exists_aeval_eq_zero_aeval_derivative_ne_zero
+    {K L : Type*} [Field K] [Field L] [Algebra K L] {y : L} (hy : IsSeparable K y)
+    (B : Type*) [CommRing B] [Algebra B K] [IsFractionRing B K] [Algebra B L]
+    [IsScalarTower B K L] : ∃ p : B[X], aeval y p = 0 ∧ aeval y p.derivative ≠ 0 := by
+  have := (algebraMap B K).domain_nontrivial
+  obtain ⟨b, hb, hq⟩ :=
+    IsLocalization.integerNormalization_spec (nonZeroDivisors B) (minpoly K y)
+  rw [← algebraMap_smul K b, smul_eq_C_mul] at hq
+  have hbL : algebraMap K L (algebraMap B K b) ≠ 0 := by
+    rw [Ne, map_eq_zero]
+    exact IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hb
+  refine ⟨IsLocalization.integerNormalization (nonZeroDivisors B) (minpoly K y),
+    IsLocalization.integerNormalization_aeval_eq_zero _ _ (minpoly.aeval _ _), ?_⟩
+  rw [← aeval_map_algebraMap K, ← derivative_map, hq]
+  simp [hbL, hy.aeval_derivative_ne_zero (minpoly.aeval K y)]
 
 attribute [local instance] FractionRing.liftAlgebra FractionRing.isScalarTower_liftAlgebra
 

@@ -65,6 +65,7 @@ variable {k H : Type*} [CommRing k] [CommRing H] [HopfAlgebra k H]
 def IsGIrreducible (Γ : Subgroup (WithConv (H →ₐ[k] k))) : Prop :=
   ∀ l : H →ₐc[k] LaurentPolynomial k, Γ ≤ parabolic k l → parabolicDefiningHopfIdeal l = ⊥
 
+/-- A subgroup is irreducible if every dynamic parabolic containing it has zero defining ideal. -/
 theorem isGIrreducible_iff {Γ : Subgroup (WithConv (H →ₐ[k] k))} :
     IsGIrreducible Γ ↔ ∀ l : H →ₐc[k] LaurentPolynomial k, Γ ≤ parabolic k l →
       parabolicDefiningHopfIdeal l = ⊥ :=

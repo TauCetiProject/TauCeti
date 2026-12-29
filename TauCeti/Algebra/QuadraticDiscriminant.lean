@@ -57,6 +57,8 @@ and `nonneg_of_discrim_le_zero` then propagates the conclusion to every `(x, y)`
   from the origin.
 * `TauCeti.add_mul_sq_add_mul_sq_pos_of_quadratic_lower_bound`: sufficiently large quadratic
   penalties make an expression with a quadratic lower bound positive away from the origin.
+* `TauCeti.add_mul_sq_add_mul_sq_nonneg_of_quadratic_lower_bound`: the nonnegative bound
+  at or above the threshold, with no restriction on the two variables.
 * `Int.discrim_le_zero_of_nonneg_of_lt_abs`: for `a < |y|`, and with no sign condition on `a`,
   non-negativity of `a x² + b x y + c y²` in `x` alone forces `discrim a b c ≤ 0`.
 * `Int.discrim_le_zero_of_nonneg_of_not_dvd_of_not_dvd`: the same conclusion from non-negativity
@@ -72,6 +74,10 @@ and `nonneg_of_discrim_le_zero` then propagates the conclusion to every `(x, y)`
   distinct roots of a not necessarily monic quadratic.
 * `TauCeti.exists_add_eq_and_mul_eq_of_isSquare_discrim`: in characteristic not `2`, a pair
   `(s, p)` whose discriminant `s² - 4 p` is a square is the sum and product of two elements.
+* `TauCeti.eq_neg_add_and_eq_mul_of_forall_sub_mul_sub_eq`: Vieta's formulas for a monic
+  quadratic given as `(X - r)(X - r')`;
+  `TauCeti.exists_forall_sub_mul_sub_eq_of_isSquare_discrim`: a monic quadratic with square
+  discriminant factors in this form.
 * `Int.exists_dvd_sq_add_mul_sub_iff`: the monic quadratic `x² + b x − c` has a root modulo `n`
   exactly when its discriminant `b² + 4 c` is a square modulo `4 n`.
 * `TauCeti.not_dvd_two_mul_mul_add_of_not_dvd_discrim`: a root modulo `p` of a quadratic whose
@@ -374,6 +380,19 @@ theorem Int.exists_dvd_sq_add_mul_sub_iff {n b c : ℤ} :
 
 namespace TauCeti
 
+/-- A positive penalty on `u²` and a penalty on `w²` at least `C + C² / (4 * δ)`
+make an expression bounded below by `-C * w² - C * u * w` nonnegative. -/
+theorem add_mul_sq_add_mul_sq_nonneg_of_quadratic_lower_bound
+    {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {q u w C α δ : K} (hδ : 0 < δ) (hα : C + C ^ 2 / (4 * δ) ≤ α)
+    (hlower : -C * w ^ 2 - C * u * w ≤ q) : 0 ≤ q + α * w ^ 2 + δ * u ^ 2 := by
+  have hgap : C ^ 2 ≤ (α - C) * (4 * δ) :=
+    (div_le_iff₀ (mul_pos (by norm_num) hδ)).mp (by linarith only [hα])
+  have hdiscrim : discrim δ (-C) (α - C) ≤ 0 := by
+    rw [discrim]
+    linarith only [hgap]
+  linarith only [nonneg_of_discrim_le_zero hδ hdiscrim u w, hlower]
+
 /-- If `q` is bounded below by `-C * w ^ 2 - C * u * w`, a positive coefficient `δ`
 on `u ^ 2` and a coefficient `α > C + C ^ 2 / (4 * δ)` on `w ^ 2` make the sum
 strictly positive whenever at least one of the two variables is nonzero. -/
@@ -477,6 +496,22 @@ theorem exists_add_eq_and_mul_eq_of_isSquare_discrim {K : Type*} [Field K] [NeZe
   obtain ⟨x, hx⟩ := exists_quadratic_eq_zero one_ne_zero h
   obtain ⟨y, -, h⟩ := vieta_formula_quadratic (b := s) (c := p) (x := x) (by linear_combination hx)
   exact ⟨x, y, h⟩
+
+/-- **Vieta's formulas for a monic quadratic**: if `(X - r)(X - r') = X² + b X + c` for every
+`X`, then `b = -(r + r')` and `c = r r'`. -/
+theorem eq_neg_add_and_eq_mul_of_forall_sub_mul_sub_eq {r r' b c : R}
+    (h : ∀ X, (X - r) * (X - r') = X ^ 2 + b * X + c) : b = -(r + r') ∧ c = r * r' :=
+  ⟨by linear_combination h 0 - h 1, by linear_combination -h 0⟩
+
+/-- Over a field of characteristic not `2`, a monic quadratic `X² + b X + c` whose discriminant
+`discrim 1 b c = b² - 4 c` is a square factors as `(X - r)(X - r')`. Over an algebraically closed
+field `IsAlgClosed.isSquare` supplies the hypothesis. -/
+theorem exists_forall_sub_mul_sub_eq_of_isSquare_discrim {K : Type*} [Field K] [NeZero (2 : K)]
+    {b c : K} (h : IsSquare (discrim 1 b c)) :
+    ∃ r r' : K, ∀ X, (X - r) * (X - r') = X ^ 2 + b * X + c := by
+  obtain ⟨r, r', hs, hp⟩ := exists_add_eq_and_mul_eq_of_isSquare_discrim (s := -b) (p := c)
+    (by rwa [neg_neg])
+  exact ⟨r, r', fun X => by linear_combination -X * hs + hp⟩
 
 /-- A root modulo `p` of a quadratic whose discriminant is not divisible by `p` is simple: the
 derivative `2 a x + b` is not divisible by `p`, since

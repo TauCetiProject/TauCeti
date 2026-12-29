@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Limit
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Kernel
+import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
 
 /-!
 # The dynamic Levi as an fppf quotient
@@ -17,7 +18,11 @@ scheme-theoretic kernel is the dynamic unipotent subgroup. Consequently the fppf
 quotient `P(λ)/U(λ)` is represented by `Z(λ)`, compatibly with the limit projection.
 On coordinate rings, the constant Laurent coefficient of the conjugation family of a function
 vanishing on `Z(λ)` vanishes on `P(λ)`
-(`TauCeti.Cocharacter.coeff_zero_conjugationAlgHom_mem_parabolicDefiningHopfIdeal`).
+(`TauCeti.Cocharacter.coeff_zero_conjugationAlgHom_mem_parabolicDefiningHopfIdeal`); the same
+statement for the kernels of linear maps is
+`TauCeti.Cocharacter.ker_le_ker_comp_conjugationCoeff_zero`. If the kernel of a linear map `p` into
+a semisimple module lies in the ideal of `Z(λ)`, then the restriction of that coefficient to `P(λ)`
+factors linearly through `p` (`TauCeti.Cocharacter.exists_comp_eq_comp_conjugationCoeff_zero`).
 For any function on `P(λ)`, that coefficient is its restriction to `Z(λ)` pulled back along the
 limit (`BialgHom.parabolicLimitToLeviCoordinateMap_quotientMapOfLe_apply`).
 
@@ -53,14 +58,11 @@ private theorem leviDefiningHopfIdeal_le_ker_parabolicLimitCoordinateMap
     (parabolicDefiningHopfIdeal l)
   let A := CommAlgCat.of R P
   let q : HopfAlgebra.points (R := R) (H := P) A := toConv (AlgHom.id R P)
-  have hg := limit_mem_levi ((parabolicPointsIso l).hom.app A q)
-  rw [← quotientPointsSubgroup_leviDefiningHopfIdeal,
-    CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at hg
-  intro x hx
-  have h := hg x (HopfIdeal.mem_toIdeal.mp hx)
-  rw [← mapPointsFunctor_parabolicLimitCoordinateMap_app l A q,
-    CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply] at h
-  exact h
+  have hg := (mem_levi_iff_toIdeal_le_ker l _).mp
+    (limit_mem_levi ((parabolicPointsIso l).hom.app A q))
+  rwa [← mapPointsFunctor_parabolicLimitCoordinateMap_app l A q,
+    CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ofConv_toConv, ofConv_toConv,
+    AlgHom.id_comp] at hg
 
 /-- The coordinate morphism of the dynamic limit with codomain the Levi subgroup:
 contravariantly, `O(Z(λ)) → O(P(λ))`. -/
@@ -309,5 +311,31 @@ theorem coeff_zero_conjugationAlgHom_mem_parabolicDefiningHopfIdeal
   rw [hz, map_zero] at h₀
   exact (CommHopfAlgCat.mkQuotient_eq_zero_iff
     (_root_.CommHopfAlgCat.of R H) (parabolicDefiningHopfIdeal l) _).mp h₀.symm
+
+/-- **Restricting limits to the dynamic parabolic factors through the dynamic Levi**, in terms of
+kernels. Let `p` be a linear map on functions whose kernel lies in the ideal of the dynamic Levi
+`Z(λ)`, such as the restriction to a subgroup containing `Z(λ)`, and let `f` be a linear map
+vanishing on the ideal of the dynamic parabolic `P(λ)`. Then `f ∘ c₀` vanishes on the kernel of
+`p`, where `c₀` is the constant coefficient of universal conjugation by `λ`. -/
+theorem ker_le_ker_comp_conjugationCoeff_zero {M N : Type*} [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] {l : H →ₐc[R] LaurentPolynomial R} {p : H →ₗ[R] M}
+    {f : H →ₗ[R] N} (hp : ∀ h, p h = 0 → h ∈ leviDefiningHopfIdeal l)
+    (hf : ∀ h ∈ parabolicDefiningHopfIdeal l, f h = 0) :
+    LinearMap.ker p ≤ LinearMap.ker (f ∘ₗ conjugationCoeff l 0) := fun h hh ↦ by
+  rw [LinearMap.mem_ker, LinearMap.comp_apply, conjugationCoeff_apply]
+  exact hf _ (coeff_zero_conjugationAlgHom_mem_parabolicDefiningHopfIdeal l (hp h hh))
+
+/-- **Restricting limits to the dynamic parabolic factors through the dynamic Levi**, in terms of
+linear maps. Let `p` be a linear map on functions with values in a semisimple module, for instance
+any linear map over a field, whose kernel lies in the ideal of the dynamic Levi `Z(λ)`. Let `f` be a
+linear map vanishing on the ideal of the dynamic parabolic `P(λ)`. Then `f ∘ c₀ = δ ∘ p` for a
+linear map `δ`, where `c₀` is the constant coefficient of universal conjugation by `λ`. -/
+theorem exists_comp_eq_comp_conjugationCoeff_zero {M N : Type*} [AddCommGroup M] [Module R M]
+    [IsSemisimpleModule R M] [AddCommGroup N] [Module R N] {l : H →ₐc[R] LaurentPolynomial R}
+    {p : H →ₗ[R] M} {f : H →ₗ[R] N} (hp : ∀ h, p h = 0 → h ∈ leviDefiningHopfIdeal l)
+    (hf : ∀ h ∈ parabolicDefiningHopfIdeal l, f h = 0) :
+    ∃ δ : M →ₗ[R] N, δ ∘ₗ p = f ∘ₗ conjugationCoeff l 0 :=
+  (LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule _ _).mpr
+    (ker_le_ker_comp_conjugationCoeff_zero hp hf)
 
 end TauCeti.Cocharacter

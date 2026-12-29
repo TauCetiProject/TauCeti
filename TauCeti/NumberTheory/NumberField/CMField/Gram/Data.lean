@@ -36,9 +36,10 @@ namespace Matrix
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
 /-- In a CM field, the mixed Gram entries of two rational column families are integral if they
-are integral in the same finite adelic unitary frame. The column families may be rectangular. -/
-theorem isIntegral_conjTranspose_mul_apply_of_adelic {n ι κ : Type*} [Fintype n] [DecidableEq n]
-    (g : Matrix n n 𝔸ᶠ[E]) (hg : gᴴ * g = 1)
+are integral in the same finite adelic frame `g` with `gᴴ * g = 1`. The frame and the column
+families may be rectangular. -/
+theorem isIntegral_conjTranspose_mul_apply_of_adelic {m n ι κ : Type*} [Fintype m] [Fintype n]
+    [DecidableEq n] (g : Matrix m n 𝔸ᶠ[E]) (hg : gᴴ * g = 1)
     {Y : Matrix n ι E} {Z : Matrix n κ E} (i : ι) (j : κ)
     (hY : ∀ k, (g * Y.map (algebraMap E 𝔸ᶠ[E])) k i ∈ integralAdeles (𝓞 E) E)
     (hZ : ∀ k, (g * Z.map (algebraMap E 𝔸ᶠ[E])) k j ∈ integralAdeles (𝓞 E) E) :

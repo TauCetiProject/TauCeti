@@ -110,11 +110,8 @@ theorem IsMetricCompatible.le_harnackMatrix_quadratic
     simpa only [Finset.card_univ] using
       Finset.univ.sum_sum_abs_le_sqrt_card_mul_sqrt_sum_sum_sq Finset.univ U
   have hBsum : |∑ i, ∑ j, B i j * W i * W j| ≤ CM * n * (∑ i, W i ^ 2) := by
-    refine (Finset.abs_sum_sum_mul_mul_le Finset.univ Finset.univ B W W
-      (fun i _ j _ ↦ hB i j) (by positivity) hW hW).trans_eq ?_
-    calc
-      CM * (√n * w) * (√n * w) = CM * (√n) ^ 2 * w ^ 2 := by ring
-      _ = _ := by rw [Real.sq_sqrt hn, Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
+    simpa only [Finset.card_univ] using
+      Finset.univ.abs_sum_sum_mul_mul_le_card_mul_sum_sq B W (fun i _ j _ ↦ hB i j)
   have hPsum : |∑ i, ∑ j, ∑ k, cov.harnackP x (b i) (b j) (b k) * U i j * W k| ≤
       CP * n * √n * u * w := by
     have h := Finset.abs_sum_sum_mul_mul_le Finset.univ Finset.univ

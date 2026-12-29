@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Analysis.Complex.Conformal.DiscInjection
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+import TauCeti.Analysis.Complex.AbsMax
 import TauCeti.Analysis.Complex.Conformal.Hurwitz
 import TauCeti.Analysis.Complex.Conformal.LocalDegree
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
-import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Topology.Order.IsLUB
 
@@ -130,23 +130,6 @@ private theorem deriv_eq_zero_of_forall_eq (hΩo : IsOpen Ω) {v z : ℂ} (hz : 
   have hev : g =ᶠ[𝓝 z] fun _ => v := eventually_nhds_iff.mpr ⟨Ω, h, hΩo, hz⟩
   rw [hev.deriv_eq, deriv_const]
 
-/-- A holomorphic map bounded by `1` on a preconnected open set, vanishing somewhere, maps into the
-**open** unit disc. A boundary value would be an interior maximum of `‖g‖`, and the maximum modulus
-principle would then force `‖g‖` to be constantly `1`, contradicting the vanishing. -/
-private theorem mapsTo_ball_of_forall_norm_le_one (hΩo : IsOpen Ω) (hconn : IsPreconnected Ω)
-    (hgd : DifferentiableOn ℂ g Ω) (hle : ∀ z ∈ Ω, ‖g z‖ ≤ 1) (hz₀ : z₀ ∈ Ω) (hg₀ : g z₀ = 0) :
-    MapsTo g Ω (ball (0 : ℂ) 1) := by
-  intro z hz
-  rw [mem_ball_zero_iff]
-  rcases lt_or_eq_of_le (hle z hz) with hlt | heq
-  · exact hlt
-  · exfalso
-    have hmax : IsMaxOn (norm ∘ g) Ω z := fun w hw => by
-      simpa [Function.comp_def, heq] using hle w hw
-    have hconst := Complex.norm_eqOn_of_isPreconnected_of_isMaxOn hconn hΩo hgd hz hmax hz₀
-    simp only [Function.comp_def, hg₀, norm_zero] at hconst
-    exact one_ne_zero (heq.symm.trans hconst.symm)
-
 /-- A locally uniform limit attains the limit of the derivative norms: differentiation preserves
 local uniform convergence, so `‖deriv g z₀‖` is the limit of the sequence `u` the family was
 chosen to approach. -/
@@ -176,7 +159,8 @@ private theorem isPointedDiscInjectionOn_of_tendstoLocallyUniformlyOn (hΩo : Is
       tendsto_const_nhds
   have hle : ∀ z ∈ Ω, ‖g z‖ ≤ 1 := fun z hz =>
     le_of_tendsto (hconv.tendsto_at hz).norm (hF.mono fun _ hn => hn.norm_le_one hz)
-  refine ⟨hgd, mapsTo_ball_of_forall_norm_le_one hΩo hconn hgd hle hz₀ hg₀, ?_, hg₀⟩
+  refine ⟨hgd, Complex.mapsTo_ball_of_forall_norm_le hconn hΩo hgd hle hz₀ (by simp [hg₀]),
+    ?_, hg₀⟩
   rcases hurwitz_injOn hΩo hconn (hF.mono fun _ hn => hn.differentiableOn) hconv
     (hF.mono fun _ hn => hn.injOn).frequently with hinj | ⟨v, hv⟩
   · exact hinj

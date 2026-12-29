@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Tactic.IntervalCases
 import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
@@ -30,8 +31,14 @@ one-sided at the endpoints.
 * Second order, `w'` with derivative `w''` and `w''` `M`-Lipschitz:
   `‖w u - w s - (u - s) • w' s - ((u - s)² / 2) • w'' s‖ ≤ M |u - s|³ / 6`
   (`TauCeti.norm_sub_sub_smul_sub_smul_le_of_lipschitzOnWith`).
+* Order `n`, for successive derivatives `w 0, …, w n` with `w n` `M`-Lipschitz: `w 0 u` differs from
+  the Taylor polynomial `∑ k ≤ n, ((u - s)ᵏ / k!) • w k s` by at most `M |u - s|ⁿ⁺¹ / (n + 1)!`
+  (`TauCeti.norm_sub_sum_smul_le_of_lipschitzOnWith`). The first two items are the cases `n = 1`
+  and `n = 2`.
 * The trapezoidal rule: `‖w (t + h) - w t - (h/2) • (w' t + w' (t + h))‖ ≤ M h³ / 12` for `w''`
-  `M`-Lipschitz (`TauCeti.norm_sub_sub_smul_add_le_of_lipschitzOnWith`).
+  `M`-Lipschitz (`TauCeti.norm_sub_sub_smul_add_le_of_lipschitzOnWith`), and in two-sided form
+  `‖w u - w s - ((u - s)/2) • (w' s + w' u)‖ ≤ M |u - s|³ / 12` for `s`, `u` in `[a, b]` in either
+  order (`TauCeti.norm_sub_sub_half_smul_add_le_of_lipschitzOnWith`).
 * The midpoint rule: `‖w (t + h) - w t - h • w' (t + h/2)‖ ≤ M h³ / 24` for `w''` `M`-Lipschitz
   (`TauCeti.norm_sub_sub_smul_apply_add_half_le_of_lipschitzOnWith`).
 
@@ -55,7 +62,7 @@ All bounds come from the mean value inequality with a polynomial majorant in
 public section
 
 open Set Filter
-open scoped NNReal Topology
+open scoped Nat NNReal Topology
 
 namespace TauCeti
 
@@ -72,6 +79,42 @@ private lemma hasDerivWithinAt_sub_sub_smul {S : Set ℝ} {r s : ℝ} {v : E}
     HasDerivWithinAt (fun ρ ↦ w ρ - (ρ - s) • v) (w' r - v) S r := by
   simpa using hw.fun_sub (((hasDerivAt_id' r).sub_const s).smul_const v).hasDerivWithinAt
 
+/-- **The Taylor residual of order `n`.** Let `w 0, …, w n` be curves such that `w k` has derivative
+`w (k + 1) r` within `[a, b]` at every `r ∈ [a, b]`, for `k < n`. If `w n` is `M`-Lipschitz on
+`[a, b]`, then for `s`, `u` in `[a, b]`, in either order, `w 0 u` differs from its Taylor polynomial
+of degree `n` at `s` by at most `M |u - s| ^ (n + 1) / (n + 1)!`. -/
+theorem norm_sub_sum_smul_le_of_lipschitzOnWith {w : ℕ → ℝ → E} {n : ℕ}
+    (hw : ∀ k < n, ∀ r ∈ Icc a b, HasDerivWithinAt (w k) (w (k + 1) r) (Icc a b) r)
+    (hM : LipschitzOnWith M (w n) (Icc a b)) {s u : ℝ} (hs : s ∈ Icc a b) (hu : u ∈ Icc a b) :
+    ‖w 0 u - ∑ k ∈ Finset.range (n + 1), ((u - s) ^ k / k !) • w k s‖ ≤
+      M * |u - s| ^ (n + 1) / (n + 1)! := by
+  induction n generalizing w u with
+  | zero => simpa [← dist_eq_norm, Real.dist_eq] using hM.dist_le_mul u hu s hs
+  | succ n ih =>
+    -- The derivative of the residual is the residual of order `n` of `w 1`.
+    have hd (r : ℝ) (hr : r ∈ Icc a b) :
+        HasDerivWithinAt
+          (fun ρ ↦ w 0 ρ - ∑ k ∈ Finset.range (n + 2), ((ρ - s) ^ k / k !) • w k s)
+          (w 1 r - ∑ k ∈ Finset.range (n + 1), ((r - s) ^ k / k !) • w (k + 1) s)
+          (Icc a b) r := by
+      refine (hw 0 n.succ_pos r hr).fun_sub (HasDerivAt.hasDerivWithinAt ?_)
+      simp_rw [Finset.sum_range_succ' _ (n + 1)]
+      simp only [pow_zero, Nat.factorial_zero, Nat.cast_one, div_one, one_smul]
+      refine (HasDerivAt.fun_sum fun k _ ↦ ?_).add_const _
+      convert ((((hasDerivAt_id' r).sub_const s).fun_pow (k + 1)).div_const
+        ((k + 1)! : ℝ)).smul_const (w (k + 1) s) using 2
+      rw [Nat.factorial_succ]
+      push_cast
+      field_simp
+    have key := norm_image_sub_le_of_norm_deriv_le_mul_abs_sub_pow (n := n + 1)
+      (C := M / (n + 1)!) hd (fun r hr ↦ (ih (w := fun k ↦ w (k + 1))
+        (fun k hk ↦ hw (k + 1) (Nat.succ_lt_succ hk)) hM hr).trans_eq (by ring)) hs hu
+    convert key using 1
+    · simp [Finset.sum_range_succ' _ (n + 1)]
+    · rw [Nat.factorial_succ (n + 1)]
+      push_cast
+      field_simp
+
 /-- **The first-order Taylor residual.** If `w` has derivative `w' r` within `[a, b]` at every
 `r ∈ [a, b]` and `w'` is `M`-Lipschitz on `[a, b]`, then for `s`, `u` in `[a, b]`, in either
 order, `‖w u - w s - (u - s) • w' s‖ ≤ M (u - s) ^ 2 / 2`. -/
@@ -79,12 +122,9 @@ theorem norm_sub_sub_smul_le_of_lipschitzOnWith
     (hw : ∀ r ∈ Icc a b, HasDerivWithinAt w (w' r) (Icc a b) r)
     (hM : LipschitzOnWith M w' (Icc a b)) {s u : ℝ} (hs : s ∈ Icc a b) (hu : u ∈ Icc a b) :
     ‖w u - w s - (u - s) • w' s‖ ≤ M * (u - s) ^ 2 / 2 := by
-  have key := norm_image_sub_le_of_norm_deriv_le_mul_abs_sub_pow (n := 1) (C := M)
-    (fun r hr ↦ hasDerivWithinAt_sub_sub_smul (s := s) (v := w' s) (hw r hr))
-    (fun r hr ↦ by simpa [← dist_eq_norm, Real.dist_eq] using hM.dist_le_mul r hr s hs) hs hu
-  convert key using 1
-  · rw [sub_self, zero_smul, sub_zero, sub_right_comm]
-  · norm_num [sq_abs]
+  have key := norm_sub_sum_smul_le_of_lipschitzOnWith (n := 1)
+    (w := fun | 0 => w | _ => w') (by simpa using hw) hM hs hu
+  simpa [Finset.sum_range_succ, Nat.factorial, sub_sub] using key
 
 /-- **The backward Taylor residual.** If `w` has derivative `w' r` within `[a, b]` at every
 `r ∈ [a, b]` and `w'` is `M`-Lipschitz on `[a, b]`, then for `t` and `t + h` in `[a, b]`,
@@ -109,23 +149,10 @@ theorem norm_sub_sub_smul_sub_smul_le_of_lipschitzOnWith
     (hw' : ∀ r ∈ Icc a b, HasDerivWithinAt w' (w'' r) (Icc a b) r)
     (hM : LipschitzOnWith M w'' (Icc a b)) {s u : ℝ} (hs : s ∈ Icc a b) (hu : u ∈ Icc a b) :
     ‖w u - w s - (u - s) • w' s - ((u - s) ^ 2 / 2) • w'' s‖ ≤ M * |u - s| ^ 3 / 6 := by
-  have hd (r : ℝ) (hr : r ∈ Icc a b) :
-      HasDerivWithinAt (fun ρ ↦ w ρ - (ρ - s) • w' s - ((ρ - s) ^ 2 / 2) • w'' s)
-        (w' r - w' s - (r - s) • w'' s) (Icc a b) r := by
-    convert (hasDerivWithinAt_sub_sub_smul (s := s) (v := w' s) (hw r hr)).fun_sub
-      ((((hasDerivAt_id' r).sub_const s).fun_pow 2).div_const 2 |>.smul_const
-        (w'' s)).hasDerivWithinAt using 1
-    simp
-  have key := norm_image_sub_le_of_norm_deriv_le_mul_abs_sub_pow (n := 2) (C := M / 2) hd
-    (fun r hr ↦ by
-      simpa [sq_abs, mul_div_right_comm] using
-        norm_sub_sub_smul_le_of_lipschitzOnWith hw' hM hs hr) hs hu
-  convert key using 1
-  · congr 1
-    simp only [sub_self, zero_smul, sub_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-      zero_pow, zero_div]
-    abel
-  · ring
+  have key := norm_sub_sum_smul_le_of_lipschitzOnWith (n := 2)
+    (w := fun | 0 => w | 1 => w' | _ => w'')
+    (fun k hk ↦ by interval_cases k <;> assumption) hM hs hu
+  simpa [Finset.sum_range_succ, Nat.factorial, sub_sub, add_assoc] using key
 
 /-- **The first-order Taylor residual is quadratic.** If `w` has derivative `w' r` at every `r`
 near `s` and `w' r - w' s = O(r - s)` as `r → s`, then `w (s + h) - w s - h • w' s = O(h ^ 2)`
@@ -190,6 +217,23 @@ theorem norm_sub_sub_smul_add_le_of_lipschitzOnWith
   convert key using 1
   · simp
   · ring
+
+/-- **The two-sided trapezoidal rule residual.** If `w` has derivative `w' r` and `w'` has
+derivative `w'' r` within `[a, b]` at every `r ∈ [a, b]`, and `w''` is `M`-Lipschitz on `[a, b]`,
+then for `s`, `u` in `[a, b]`, in either order,
+`‖w u - w s - ((u - s) / 2) • (w' s + w' u)‖ ≤ M |u - s| ^ 3 / 12`. -/
+theorem norm_sub_sub_half_smul_add_le_of_lipschitzOnWith
+    (hw : ∀ r ∈ Icc a b, HasDerivWithinAt w (w' r) (Icc a b) r)
+    (hw' : ∀ r ∈ Icc a b, HasDerivWithinAt w' (w'' r) (Icc a b) r)
+    (hM : LipschitzOnWith M w'' (Icc a b)) {s u : ℝ} (hs : s ∈ Icc a b) (hu : u ∈ Icc a b) :
+    ‖w u - w s - ((u - s) / 2) • (w' s + w' u)‖ ≤ M * |u - s| ^ 3 / 12 := by
+  wlog hsu : s ≤ u generalizing s u
+  · rw [abs_sub_comm, ← norm_neg]
+    convert this hu hs (le_of_not_ge hsu) using 2
+    module
+  have h := norm_sub_sub_smul_add_le_of_lipschitzOnWith hw hw' hM hs.1 (sub_nonneg.2 hsu)
+    (by linarith [hu.2])
+  rwa [add_sub_cancel, ← abs_of_nonneg (pow_nonneg (sub_nonneg.2 hsu) 3), abs_pow] at h
 
 /-- **The midpoint rule residual.** If `w` has derivative `w' r` and `w'` has derivative `w'' r`
 within `[a, b]` at every `r ∈ [a, b]`, and `w''` is `M`-Lipschitz on `[a, b]`, then for `a ≤ t`,

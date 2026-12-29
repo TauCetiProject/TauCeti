@@ -8,7 +8,11 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.LinearAlgebra.StdBasis
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
 public import TauCeti.LinearAlgebra.Pi.Map
+import TauCeti.LinearAlgebra.Matrix.Basis.Basic
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 
 /-!
 # The matrix of a semilinear map
@@ -40,6 +44,12 @@ the standard basis is `A`.
   Frobenius norm of `A` is the corresponding diagonal matrix.
 * `LinearMap.forall_map_apply_eq_iff_toMatrix_mul_eq`: a linear map with matrix `G` intertwines
   the semilinear maps with matrices `A` and `B` exactly when `G A = B σ(G)`.
+* `LinearMap.sum_companion_mulVec_smul`: if `Φ ^ (n + 1) w = ∑ aᵢ Φ ^ i w`, then `Φ` acts on the
+  linear combinations of `w, Φ w, …, Φ ^ n w` through the companion matrix with last column `a`.
+* `Matrix.mulVecSemilinear_injective`: the map `x ↦ A σ(x)` is injective if `σ` and multiplication
+  by `A` are.
+* `Matrix.span_range_mulVecSemilinear`: the map `x ↦ A σ(x)` and multiplication by `A` have the
+  same span of values.
 -/
 
 public section
@@ -93,7 +103,7 @@ theorem forall_map_apply_eq_iff_toMatrix_mul_eq [DecidableEq ι] {W κ : Type*} 
   -- The columns of the two products are the coordinates of `g (Φ (e i))` and `Ψ (g (e i))`.
   have hl (j : κ) (i : ι) :
       (toMatrix e f g * e.toMatrix (Φ ∘ e)) j i = f.repr (g (Φ (e i))) j :=
-    congrFun (toMatrix_mulVec_repr e f g (Φ (e i))) j
+    congrArg (fun A => A j i) (e.linearMap_toMatrix_mul_toMatrix f g (Φ ∘ e))
   have hr (j : κ) (i : ι) :
       (f.toMatrix (Ψ ∘ f) * (toMatrix e f g).map σ) j i = f.repr (Ψ (g (e i))) j := by
     simp only [repr_apply_eq_sum_toMatrix (Φ := Ψ), Matrix.mul_apply, Matrix.map_apply,
@@ -102,6 +112,20 @@ theorem forall_map_apply_eq_iff_toMatrix_mul_eq [DecidableEq ι] {W κ : Type*} 
   have hcomp : g ∘ₛₗ Φ = Ψ ∘ₛₗ g := e.ext fun i ↦ f.ext_elem fun j ↦ by
     rw [comp_apply, comp_apply, ← hl, ← hr, h]
   exact LinearMap.congr_fun hcomp
+
+/-- If `Φ ^ (n + 1) w = ∑ aᵢ Φ ^ i w`, then the map `x ↦ ∑ xᵢ Φ ^ i w` intertwines `x ↦ C σ(x)` with
+`Φ`, where `C` is the companion matrix with last column `a`. If `w` is a cyclic vector, that is, if
+`w, Φ w, …, Φ ^ n w` is a basis of `V`, this is `Φ` in coordinates. -/
+theorem sum_companion_mulVec_smul {n : ℕ} {a : Fin (n + 1) → R} (Φ : V →ₛₗ[σ] V) {w : V}
+    (hw : ∑ i, a i • Φ^[i] w = Φ^[n + 1] w) (x : Fin (n + 1) → R) :
+    ∑ i, (Matrix.companion a).mulVec (σ ∘ x) i • Φ^[i] w = Φ (∑ i, x i • Φ^[i] w) := by
+  rw [map_sum, Fin.sum_univ_castSucc (n := n) (fun i ↦ Φ (x i • Φ^[i] w))]
+  simp only [map_smulₛₗ, ← iterate_succ_apply', Fin.val_castSucc, Fin.val_last]
+  rw [← hw, Finset.smul_sum, Fin.sum_univ_succ, Matrix.companion_mulVec_apply_zero,
+    Fin.sum_univ_succ (n := n) (fun i ↦ σ (x (Fin.last n)) • a i • Φ^[i] w)]
+  simp only [Matrix.companion_mulVec_apply_succ, Function.comp_apply, add_smul, mul_smul,
+    Finset.sum_add_distrib, Fin.val_succ, smul_comm (a _)]
+  exact add_left_comm ..
 
 end LinearMap
 
@@ -119,6 +143,11 @@ theorem mulVecSemilinear_apply (A : Matrix m n S) (x : n → R) :
     A.mulVecSemilinear σ x = A *ᵥ (σ ∘ x) :=
   congrArg (A *ᵥ ·) (funext fun i ↦ σ.toSemilinearMap.compLeftSemilinear_apply x i)
 
+/-- If `σ` and multiplication by `A` are injective, then so is `x ↦ A σ(x)`. -/
+theorem mulVecSemilinear_injective {σ : R →+* S} {A : Matrix m n S} (hσ : Function.Injective σ)
+    (hA : Function.Injective A.mulVec) : Function.Injective (A.mulVecSemilinear σ) :=
+  fun x y hxy ↦ hσ.comp_left (hA (by simpa only [mulVecSemilinear_apply] using hxy))
+
 /-- For the identity homomorphism, `Matrix.mulVecSemilinear` is `Matrix.mulVecLin`. -/
 @[simp]
 theorem mulVecSemilinear_id (A : Matrix m n S) :
@@ -132,6 +161,19 @@ theorem mulVecSemilinear_single_one [DecidableEq n] (A : Matrix m n S) (j : n) :
     ext i
     simp [Pi.single_apply, apply_ite σ]
   rw [mulVecSemilinear_apply, h, mulVec_single_one]
+
+/-- The values of `x ↦ A σ(x)` span the range of multiplication by `A`, even if `σ` is not
+surjective. -/
+theorem span_range_mulVecSemilinear (A : Matrix m n S) :
+    Submodule.span S (Set.range (A.mulVecSemilinear σ)) = LinearMap.range A.mulVecLin := by
+  classical
+  refine le_antisymm (Submodule.span_le.2 ?_) ?_
+  · rintro _ ⟨x, rfl⟩
+    exact ⟨σ ∘ x, by simp⟩
+  · rw [range_mulVecLin]
+    refine Submodule.span_mono ?_
+    rintro _ ⟨j, rfl⟩
+    exact ⟨Pi.single j 1, mulVecSemilinear_single_one σ A j⟩
 
 /-- The matrix of `x ↦ A σ(x)` in the standard basis is `A`. -/
 @[simp]

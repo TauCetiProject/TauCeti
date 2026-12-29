@@ -18,10 +18,16 @@ second defines scalar multiplication on `D P`. Evaluation into `D (D P)` therefo
 
 When the second action identifies `R` with `End_R(M)`, `formDualEvalEquiv` identifies a
 finite projective with its coefficient bidual, using `TauCeti.exists_sum_dual_smul_eq`.
-The transpose `formTranspose` exchanges the arguments of a pairing and applies `J`.
+The transpose `formTranspose` exchanges the arguments of a pairing and applies `J`;
+its fixed points are the symmetric pairings `symmetricPairings`. On free modules,
+`pairingBasisEquiv` describes the pairings by their values on basis vectors.
 These constructions allow comparison with duality over the opposite ring. For the identity
 involution on a commutative semiring, the coefficient dual is the ordinary dual
 (`formDualTrivialEquiv`).
+
+A nonsingular pairing `b : P ≃ D P` has an inverse form `inverseForm` on `D P`, which is symmetric
+and nonsingular when `b` is symmetric, and corresponds to `b` under `b`. The orthogonal sum of two
+nonsingular pairings is `prodForm`.
 
 ## References
 
@@ -287,6 +293,34 @@ theorem secondAction_apply_formDualEvalEquiv_symm (h : Function.Bijective J.seco
 
 end FiniteProjective
 
+section Prod
+
+variable (P Q)
+
+/-- The coefficient dual of a direct sum is the direct sum of the coefficient duals. -/
+def formDualProdEquiv : (J.FormDual P × J.FormDual Q) ≃ₗ[R] J.FormDual (P × Q) where
+  toFun f := J.formDualMap (LinearMap.fst R P Q) f.1 + J.formDualMap (LinearMap.snd R P Q) f.2
+  invFun f := (J.formDualMap (LinearMap.inl R P Q) f, J.formDualMap (LinearMap.inr R P Q) f)
+  map_add' f g := by ext; simp [add_add_add_comm]
+  map_smul' r f := by ext; simp
+  left_inv f := by ext <;> simp
+  right_inv f := by ext x; simp [← map_add]
+
+variable {P Q}
+
+/-- A pair of functionals on `P` and `Q` is applied to `P × Q` by adding the values. -/
+@[simp]
+theorem formDualProdEquiv_apply (f : J.FormDual P × J.FormDual Q) (x : P × Q) :
+    J.formDualProdEquiv P Q f x = f.1 x.1 + f.2 x.2 := (rfl)
+
+/-- A functional on `P × Q` corresponds to its restrictions to `P` and `Q`. -/
+@[simp]
+theorem formDualProdEquiv_symm_apply (f : J.FormDual (P × Q)) :
+    (J.formDualProdEquiv P Q).symm f =
+      (J.formDualMap (LinearMap.inl R P Q) f, J.formDualMap (LinearMap.inr R P Q) f) := (rfl)
+
+end Prod
+
 /-- Transpose a coefficient pairing by exchanging its arguments and applying the involution. -/
 def formTranspose : (P →ₗ[R] J.FormDual Q) ≃+ (Q →ₗ[R] J.FormDual P) where
   toFun B := J.formDualMap B ∘ₗ J.formDualEval Q
@@ -311,6 +345,54 @@ theorem formTranspose_formTranspose (B : P →ₗ[R] J.FormDual Q) :
     J.formTranspose (J.formTranspose B) = B := by
   ext; simp
 
+/-- The symmetrization `B + Bᵗ` of a pairing of `P` with itself is symmetric. -/
+theorem formTranspose_add_formTranspose_self (B : P →ₗ[R] J.FormDual P) :
+    J.formTranspose (B + J.formTranspose B) = B + J.formTranspose B := by
+  rw [map_add, formTranspose_formTranspose, add_comm]
+
+/-- The transpose of the pullback of a pairing along `u` and `v` is the pullback of the transpose
+along `v` and `u`. -/
+@[simp]
+theorem formTranspose_formDualMap_comp_comp {P' Q' : Type*} [AddCommMonoid P'] [Module R P']
+    [AddCommMonoid Q'] [Module R Q'] (B : P →ₗ[R] J.FormDual Q) (u : P' →ₗ[R] P) (v : Q' →ₗ[R] Q) :
+    J.formTranspose (J.formDualMap v ∘ₗ B ∘ₗ u) = J.formDualMap u ∘ₗ J.formTranspose B ∘ₗ v := by
+  ext; simp
+
+/-- The group of symmetric pairings on `P`: those equal to their transpose. -/
+def symmetricPairings {N : Type*} [AddCommGroup N] [Module R N] (K : ModuleWithInvolution R N)
+    (P : Type*) [AddCommMonoid P] [Module R P] : AddSubgroup (P →ₗ[R] K.FormDual P) :=
+  (K.formTranspose (P := P) (Q := P)).toAddMonoidHom.eqLocus (AddMonoidHom.id _)
+
+@[simp]
+theorem mem_symmetricPairings {N : Type*} [AddCommGroup N] [Module R N]
+    {K : ModuleWithInvolution R N} {B : P →ₗ[R] K.FormDual P} :
+    B ∈ K.symmetricPairings P ↔ K.formTranspose B = B :=
+  Iff.rfl
+
+/-- A pairing is freely determined by its values on pairs of basis vectors. -/
+noncomputable def pairingBasisEquiv {ι κ : Type*} (b : Module.Basis ι R P)
+    (c : Module.Basis κ R Q) : (ι → κ → M) ≃+ (P →ₗ[R] J.FormDual Q) :=
+  (AddEquiv.piCongrRight fun _ ↦ (c.constr ℕ).toAddEquiv.trans (ofLinearMap J)).trans
+    (b.constr ℕ).toAddEquiv
+
+@[simp]
+theorem pairingBasisEquiv_basis {ι κ : Type*} (b : Module.Basis ι R P) (c : Module.Basis κ R Q)
+    (m : ι → κ → M) (i : ι) (j : κ) : J.pairingBasisEquiv b c m (b i) (c j) = m i j := by
+  simp [pairingBasisEquiv]
+
+/-- The inverse of `pairingBasisEquiv` reads off the values on pairs of basis vectors. -/
+@[simp]
+theorem pairingBasisEquiv_symm_apply {ι κ : Type*} (b : Module.Basis ι R P)
+    (c : Module.Basis κ R Q) (φ : P →ₗ[R] J.FormDual Q) (i : ι) (j : κ) :
+    (J.pairingBasisEquiv b c).symm φ i j = φ (b i) (c j) := by
+  obtain ⟨m, rfl⟩ := (J.pairingBasisEquiv b c).surjective φ
+  simp
+
+/-- Two pairings which agree on pairs of basis vectors are equal. -/
+theorem pairing_ext_basis {ι κ : Type*} (b : Module.Basis ι R P) (c : Module.Basis κ R Q)
+    {φ ψ : P →ₗ[R] J.FormDual Q} (h : ∀ i j, φ (b i) (c j) = ψ (b i) (c j)) : φ = ψ :=
+  b.ext fun i ↦ (ofLinearMap J).symm.injective <| c.ext fun j ↦ by simpa using h i j
+
 /-- Full faithfulness of coefficient duality on maps into a reflexive module. -/
 theorem formDualMap_bijective (he : Function.Bijective (J.formDualEval Q)) :
     Function.Bijective (J.formDualMap (P := P) (Q := Q)) := by
@@ -332,6 +414,153 @@ theorem formDualMap_bijective_of_bijective {u : P →ₗ[R] Q} (hu : Function.Bi
     simp [e]
   rw [he, EquivLike.comp_bijective, EquivLike.bijective_comp]
   exact e.bijective
+
+/-- A nonsingular symmetric pairing makes its module reflexive: if `B` is bijective and equal to its
+transpose, then evaluation into the coefficient bidual is bijective. -/
+theorem formDualEval_bijective_of_formTranspose_eq {B : P →ₗ[R] J.FormDual P}
+    (hB : J.formTranspose B = B) (hb : Function.Bijective B) :
+    Function.Bijective (J.formDualEval P) := by
+  rw [← (J.formDualMap_bijective_of_bijective hb).of_comp_iff', ← LinearMap.coe_comp,
+    ← formTranspose_def, hB]
+  exact hb
+
+section Nonsingular
+
+variable {P Q : Type*} [AddCommMonoid P] [Module R P] [AddCommMonoid Q] [Module R Q]
+
+variable {J}
+
+variable (J) in
+/-- The **inverse form** of a nonsingular pairing `b : P ≃ DP`: the pairing on `DP` which
+corresponds to `b` under `b` when `b` is symmetric (`inverseForm_apply_apply`). It sends `(f, g)` to
+`J (g (b⁻¹ f))`. -/
+def inverseForm (b : P ≃ₗ[R] J.FormDual P) : J.FormDual P →ₗ[R] J.FormDual (J.FormDual P) :=
+  J.formDualEval P ∘ₗ b.symm.toLinearMap
+
+@[simp]
+theorem inverseForm_apply (b : P ≃ₗ[R] J.FormDual P) (f g : J.FormDual P) :
+    J.inverseForm b f g = J (g (b.symm f)) := (rfl)
+
+/-- A symmetric pairing satisfies `J (b x y) = b y x`. -/
+theorem apply_eq_apply_swap_of_formTranspose_eq {b : P →ₗ[R] J.FormDual P}
+    (hb : J.formTranspose b = b) (x y : P) : J (b x y) = b y x := by
+  conv_rhs => rw [← hb, formTranspose_apply]
+
+/-- The inverse form of a nonsingular symmetric pairing `b` corresponds to `b` under `b`. -/
+theorem inverseForm_apply_apply {b : P ≃ₗ[R] J.FormDual P}
+    (hb : J.formTranspose b.toLinearMap = b.toLinearMap) (x y : P) :
+    J.inverseForm b (b x) (b y) = b x y := by
+  simpa using apply_eq_apply_swap_of_formTranspose_eq hb y x
+
+/-- The inverse form of a nonsingular symmetric pairing is symmetric. -/
+theorem formTranspose_inverseForm {b : P ≃ₗ[R] J.FormDual P}
+    (hb : J.formTranspose b.toLinearMap = b.toLinearMap) :
+    J.formTranspose (J.inverseForm b) = J.inverseForm b := by
+  ext f g
+  obtain ⟨x, rfl⟩ := b.surjective f
+  obtain ⟨y, rfl⟩ := b.surjective g
+  rw [formTranspose_apply, inverseForm_apply_apply hb, inverseForm_apply_apply hb]
+  exact apply_eq_apply_swap_of_formTranspose_eq hb y x
+
+/-- The inverse form of a nonsingular symmetric pairing is nonsingular. -/
+theorem inverseForm_bijective {b : P ≃ₗ[R] J.FormDual P}
+    (hb : J.formTranspose b.toLinearMap = b.toLinearMap) :
+    Function.Bijective (J.inverseForm b) :=
+  (J.formDualEval_bijective_of_formTranspose_eq hb b.bijective).comp b.symm.bijective
+
+/-- The inverse form of a nonsingular symmetric pairing `b` is the dual `f ↦ f ∘ b⁻¹` of the
+inverse of `b`. -/
+theorem formDualMap_symm_eq_inverseForm {b : P ≃ₗ[R] J.FormDual P}
+    (hb : J.formTranspose b.toLinearMap = b.toLinearMap) :
+    J.formDualMap b.symm.toLinearMap = J.inverseForm b := by
+  ext f g
+  obtain ⟨x, rfl⟩ := b.surjective f
+  obtain ⟨y, rfl⟩ := b.surjective g
+  rw [inverseForm_apply_apply hb, formDualMap_apply, LinearEquiv.coe_toLinearMap,
+    b.symm_apply_apply]
+
+/-- A nonsingular symmetrization `b + bᵗ`, as an equivalence, is symmetric. -/
+theorem formTranspose_ofBijective_add_formTranspose_self {b : P →ₗ[R] J.FormDual P}
+    (hb : Function.Bijective (b + J.formTranspose b)) :
+    J.formTranspose (LinearEquiv.ofBijective _ hb).toLinearMap =
+      (LinearEquiv.ofBijective _ hb).toLinearMap :=
+  J.formTranspose_add_formTranspose_self b
+
+/-- **Quadratic forms on the dual.** Let `b` be a form on `P` with nonsingular symmetrization
+`e = b + bᵗ`. The pullback `c` of `b` along `e⁻¹ : DP → P` is a form on `DP` whose symmetrization
+`c + cᵗ` is the dual `f ↦ f ∘ e⁻¹` of `e⁻¹`. -/
+theorem formDualMap_comp_comp_add_formTranspose_self {b : P →ₗ[R] J.FormDual P}
+    (hb : Function.Bijective (b + J.formTranspose b)) :
+    J.formDualMap (LinearEquiv.ofBijective _ hb).symm.toLinearMap ∘ₗ b ∘ₗ
+        (LinearEquiv.ofBijective _ hb).symm.toLinearMap +
+      J.formTranspose (J.formDualMap (LinearEquiv.ofBijective _ hb).symm.toLinearMap ∘ₗ b ∘ₗ
+        (LinearEquiv.ofBijective _ hb).symm.toLinearMap) =
+      J.formDualMap (LinearEquiv.ofBijective _ hb).symm.toLinearMap := by
+  rw [formTranspose_formDualMap_comp_comp, ← LinearMap.comp_add, ← LinearMap.add_comp]
+  ext f : 1
+  rw [LinearMap.comp_apply, LinearMap.comp_apply]
+  exact congrArg (J.formDualMap _) ((LinearEquiv.ofBijective _ hb).apply_symm_apply f)
+
+/-- The inverse form of `-b` is the negative of the inverse form of `b`. -/
+@[simp]
+theorem inverseForm_trans_neg {N P : Type*} [AddCommGroup N] [Module R N] [AddCommGroup P]
+    [Module R P] {K : ModuleWithInvolution R N} (b : P ≃ₗ[R] K.FormDual P) :
+    K.inverseForm (b.trans (LinearEquiv.neg R)) = -K.inverseForm b := by
+  ext
+  simp
+
+variable (J) in
+/-- The **orthogonal sum** of two nonsingular pairings `b : P ≃ DP` and `b' : Q ≃ DQ`, a nonsingular
+pairing on `P × Q`. -/
+def prodForm (b : P ≃ₗ[R] J.FormDual P) (b' : Q ≃ₗ[R] J.FormDual Q) :
+    (P × Q) ≃ₗ[R] J.FormDual (P × Q) :=
+  (b.prodCongr b').trans (J.formDualProdEquiv P Q)
+
+@[simp]
+theorem prodForm_apply (b : P ≃ₗ[R] J.FormDual P) (b' : Q ≃ₗ[R] J.FormDual Q) (x y : P × Q) :
+    J.prodForm b b' x y = b x.1 y.1 + b' x.2 y.2 := (rfl)
+
+/-- The transpose of the orthogonal sum `(x, y) ↦ B x.1 y.1 + B' x.2 y.2` of two pairings is the
+orthogonal sum of their transposes. -/
+theorem formTranspose_formDualProdEquiv_comp_prodMap {P' Q' : Type*}
+    [AddCommMonoid P'] [Module R P'] [AddCommMonoid Q'] [Module R Q']
+    (B : P →ₗ[R] J.FormDual P') (B' : Q →ₗ[R] J.FormDual Q') :
+    J.formTranspose ((J.formDualProdEquiv P' Q').toLinearMap ∘ₗ B.prodMap B') =
+      (J.formDualProdEquiv P Q).toLinearMap ∘ₗ (J.formTranspose B).prodMap (J.formTranspose B') :=
+  LinearMap.ext fun _ ↦ FormDual.ext fun _ ↦ by simp
+
+/-- The orthogonal sum of symmetric pairings is symmetric. -/
+theorem formTranspose_prodForm {b : P ≃ₗ[R] J.FormDual P} {b' : Q ≃ₗ[R] J.FormDual Q}
+    (hb : J.formTranspose b.toLinearMap = b.toLinearMap)
+    (hb' : J.formTranspose b'.toLinearMap = b'.toLinearMap) :
+    J.formTranspose (J.prodForm b b').toLinearMap = (J.prodForm b b').toLinearMap := by
+  have h := J.formTranspose_formDualProdEquiv_comp_prodMap b.toLinearMap b'.toLinearMap
+  rwa [hb, hb'] at h
+
+/-- The orthogonal sum `C` of two forms `B` and `B'` with nonsingular symmetrizations `B + Bᵗ` and
+`B' + B'ᵗ` has nonsingular symmetrization `C + Cᵗ`. -/
+theorem formDualProdEquiv_comp_prodMap_add_formTranspose_self_bijective
+    {B : P →ₗ[R] J.FormDual P} {B' : Q →ₗ[R] J.FormDual Q}
+    (hB : Function.Bijective (B + J.formTranspose B))
+    (hB' : Function.Bijective (B' + J.formTranspose B')) :
+    Function.Bijective ((J.formDualProdEquiv P Q).toLinearMap ∘ₗ B.prodMap B' +
+      J.formTranspose ((J.formDualProdEquiv P Q).toLinearMap ∘ₗ B.prodMap B')) := by
+  rw [formTranspose_formDualProdEquiv_comp_prodMap, ← LinearMap.comp_add, ← LinearMap.prodMap_add,
+    LinearMap.coe_comp, LinearMap.coe_prodMap]
+  exact (J.formDualProdEquiv P Q).bijective.comp (hB.prodMap hB')
+
+/-- The inverse form of an orthogonal sum is the orthogonal sum of the inverse forms, under the
+restrictions `D(P × Q) → DP` and `D(P × Q) → DQ`. -/
+theorem inverseForm_prodForm (b : P ≃ₗ[R] J.FormDual P) (b' : Q ≃ₗ[R] J.FormDual Q)
+    (f g : J.FormDual (P × Q)) :
+    J.inverseForm (J.prodForm b b') f g =
+      J.inverseForm b (J.formDualMap (LinearMap.inl R P Q) f)
+          (J.formDualMap (LinearMap.inl R P Q) g) +
+        J.inverseForm b' (J.formDualMap (LinearMap.inr R P Q) f)
+          (J.formDualMap (LinearMap.inr R P Q) g) := by
+  simp [prodForm, ← map_add]
+
+end Nonsingular
 
 section Trivial
 

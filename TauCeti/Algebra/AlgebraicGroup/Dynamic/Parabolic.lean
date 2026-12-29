@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 import Mathlib.Algebra.Group.End
 import Mathlib.Tactic.Group
 import TauCeti.Algebra.Algebra.Tower
-import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 
 /-!
 # The dynamic parabolic, unipotent and Levi subgroups of a cocharacter
@@ -56,8 +55,12 @@ degenerates: `P(l)` and `Z(l)` are everything and `U(l)` is trivial.
   `TauCeti.Cocharacter.mem_levi_iff_forall_coeff_conjugate_eq_zero`: membership as the vanishing
   of the negative, respectively the nonzero, Laurent coefficients of the conjugate.
 * `TauCeti.Cocharacter.limit`: the limit homomorphism `P(l)(A) → G(A)`.
+* `TauCeti.Cocharacter.limit_eq_one_iff_coeff_conjugate`: the limit is the identity exactly when the
+  constant coefficient of the conjugate is the counit.
 * `TauCeti.Cocharacter.toConv_aeval_unit_comp_extend`: the extension over `t = 0` of the conjugates
   of a point has the value `l(u) · g · l(u)⁻¹` at each unit `u`.
+* `TauCeti.Cocharacter.pointsHom_mul_mul_inv_mem_range_of_mem_parabolic`: for a point of `P(l)(A)`
+  and a unit `u` of an `A`-algebra that comes from `A`, that value comes from an `A`-valued point.
 * `TauCeti.Cocharacter.limit_of_mem_levi` and `TauCeti.Cocharacter.limit_mem_levi`: the limit is
   a retraction of the dynamic parabolic onto its Levi subgroup.
 * `TauCeti.Cocharacter.coeff_coeff_conjugate_conjugate`: the cocycle identity for conjugation by
@@ -129,6 +132,15 @@ theorem _root_.BialgHom.mapValue_laurentEval_conjugate (u : Aˣ) (g : WithConv (
   rw [hu, hc]
   simp
 
+/-- The value of `l(u) g l(u)⁻¹` on the function `h` is the Laurent polynomial `h(l(T) g l(T)⁻¹)`
+evaluated at `u`. -/
+theorem _root_.BialgHom.ofConv_pointsHom_mul_mul_inv_apply (u : Aˣ) (g : WithConv (H →ₐ[R] A))
+    (h : H) :
+    (pointsHom A l u * g * (pointsHom A l u)⁻¹).ofConv h =
+      laurentEval u ((conjugate A l g).ofConv h) := by
+  rw [← l.mapValue_laurentEval_conjugate u g, AlgHom.mapValue_apply, ofConv_toConv,
+    AlgHom.comp_apply, AlgHom.restrictScalars_apply]
+
 /-- Evaluating generic conjugation at the Laurent parameter one recovers the original point. -/
 theorem mapValue_laurentEval_one_conjugate (g : WithConv (H →ₐ[R] A)) :
     AlgHom.mapValue ((laurentEval (R := A) (1 : Aˣ)).restrictScalars R)
@@ -171,15 +183,7 @@ conjugation family. -/
 theorem mem_parabolic_iff_forall_coeff_conjugate_eq_zero {g : WithConv (H →ₐ[R] A)} :
     g ∈ parabolic A l ↔
       ∀ h : H, ∀ n : ℤ, n < 0 → ((conjugate A l g).ofConv h).coeff n = 0 := by
-  rw [mem_parabolic_iff, ← exists_algHom_toLaurent_comp_eq_iff]
-  constructor
-  · rintro ⟨F, hF⟩
-    rw [ofPolyPoint_apply] at hF
-    exact ⟨F.ofConv, congrArg ofConv hF⟩
-  · rintro ⟨F, hF⟩
-    refine ⟨toConv F, ?_⟩
-    rw [ofPolyPoint_apply]
-    exact congrArg toConv hF
+  rw [mem_parabolic_iff, exists_ofPolyPoint_eq_iff]
 
 variable (A l) in
 /-- The unique `A[X]`-point extending the conjugate of a point of the dynamic parabolic. -/
@@ -215,12 +219,16 @@ theorem limit_apply (g : parabolic A l) : limit A l g = evalZeroPoint A (extend 
 /-- The dynamic limit evaluates the constant coefficient of the conjugation family. -/
 theorem limit_apply_eq_coeff_conjugate (g : parabolic A l) (h : H) :
     (limit A l g).ofConv h = ((conjugate A l g.val).ofConv h).coeff 0 := by
-  rw [← ofPolyPoint_extend g, ofPolyPoint_apply, limit_apply, evalZeroPoint_apply]
-  simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-    Polynomial.coe_toLaurentAlg, Polynomial.coe_aeval_eq_eval,
-    ← Polynomial.coeff_zero_eq_eval_zero, LaurentPolynomial.coeff_toLaurent]
-  exact (Finsupp.mapDomain_apply_of_injective
-    (Nat.castEmbedding (R := ℤ)).injective _ 0).symm
+  rw [← ofPolyPoint_extend g, limit_apply, coeff_zero_ofPolyPoint_ofConv_apply]
+
+/-- The limit of a point is the identity exactly when the constant coefficient of its conjugation
+family is the counit. -/
+theorem limit_eq_one_iff_coeff_conjugate {g : parabolic A l} :
+    limit A l g = 1 ↔
+      ∀ h : H, ((conjugate A l g.val).ofConv h).coeff 0 = algebraMap R A (Coalgebra.counit h) := by
+  simp only [← limit_apply_eq_coeff_conjugate]
+  refine ⟨fun hg h ↦ ?_, fun hg ↦ WithConv.ext (AlgHom.ext fun h ↦ ?_)⟩
+  all_goals rw [hg, AlgHom.convOne_apply]
 
 /-- Evaluating the extending conjugation family at a unit `u` gives the conjugate of the original
 point by the value of the cocharacter at `u`. -/
@@ -414,6 +422,23 @@ theorem unipotent_le_comap : unipotent A l ≤ (unipotent B l).comap (AlgHom.map
   rw [← mapValue_limit φ ⟨g, hgP⟩, hg1, map_one]
 
 end Functoriality
+
+/-- If `g ∈ G(A)` lies in the dynamic parabolic `P(l)` and the unit `t` of `B` comes from `A`, then
+`l(t) g l(t)⁻¹` comes from `G(A)`: it is the value at `t` of the extension of the conjugates of `g`
+over the origin. -/
+theorem pointsHom_mul_mul_inv_mem_range_of_mem_parabolic [Algebra A B] [IsScalarTower R A B]
+    {ϖ : A} {t : Bˣ} (ht : algebraMap A B ϖ = t) {g : WithConv (H →ₐ[R] A)}
+    (hg : g ∈ parabolic A l) :
+    pointsHom B l t * AlgHom.mapValue (IsScalarTower.toAlgHom R A B) g * (pointsHom B l t)⁻¹ ∈
+      (AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom R A B)).range := by
+  let φ := IsScalarTower.toAlgHom R A B
+  have h := toConv_aeval_unit_comp_extend ⟨_, parabolic_le_comap φ hg⟩ t
+  rw [← AlgHom.mapValue_apply, extend_mapValue φ ⟨g, hg⟩, AlgHom.mapValue_mapValue] at h
+  rw [← h]
+  refine ⟨AlgHom.mapValue ((Polynomial.aeval ϖ).restrictScalars R) (extend A l ⟨g, hg⟩), ?_⟩
+  rw [AlgHom.mapValue_mapValue]
+  refine congrArg (fun ψ ↦ AlgHom.mapValue ψ _) (AlgHom.ext fun p ↦ ?_)
+  simp [φ, ← ht, Polynomial.aeval_def]
 
 /-- Constant points of the Levi subgroup are Laurent-valued points of the Levi subgroup. -/
 theorem constPoint_mem_levi {g : WithConv (H →ₐ[R] A)} (hg : g ∈ levi A l) :
@@ -636,13 +661,10 @@ The converse requires testing after extensions of the value algebra. -/
 theorem commute_pointsHom_of_mem_levi (l : H →ₐc[R] LaurentPolynomial R)
     {g : WithConv (H →ₐ[R] A)} (hg : g ∈ levi A l) (t : Aˣ) :
     Commute g (pointsHom A l t) := by
-  let ψ : LaurentPolynomial A →ₐ[R] A := (laurentEval (R := A) t).restrictScalars R
-  have h := congrArg (AlgHom.mapValue (H := H) ψ) (mem_levi_iff.mp hg)
-  have heval : AlgHom.mapValue ψ (Cocharacter.constPoint A g) = g := by
-    ext a
-    simp [constPoint_apply, ψ]
-  rw [l.mapValue_laurentEval_conjugate t g, heval] at h
-  exact ((mul_inv_eq_iff_eq_mul).mp h).symm
+  have h := mem_levi_iff.mp hg
+  rw [conjugate_apply, mul_inv_eq_iff_eq_mul] at h
+  simpa only [commute_iff_eq, AlgHom.mapValue_id, MonoidHom.id_apply] using
+    mapValue_mul_pointsHom_of_constPoint_mul_genericPoint h.symm (AlgHom.id R A) t
 
 /-- **The normalizer of the dynamic Levi in the dynamic parabolic, on points.** A point `p` of
 `P(λ)` conjugates the generic point `λ(T)` into `Z(λ)` exactly when `p` lies in `Z(λ)`. -/
