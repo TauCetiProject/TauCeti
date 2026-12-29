@@ -338,17 +338,6 @@ theorem isCanonBetaFormula_def {α : Type u'} {β : Type v'} {n s : ℕ}
   rw [isCanonBetaFormula_def]
   simp
 
-/-- Two predicates bounded by `a` and `b` agree everywhere if they agree strictly below
-`a + b`. -/
-private theorem iff_of_lt_add {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
-    (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) {P Q : N → Prop} {a b : N}
-    (hP : ∀ i, P i → lt i a) (hQ : ∀ i, Q i → lt i b)
-    (h : ∀ i, lt i (add a b) → (P i ↔ Q i)) (i : N) : P i ↔ Q i := by
-  by_cases hi : lt i (add a b)
-  · exact h i hi
-  · exact ⟨fun hp => absurd (lt_of_lt_of_le hB hI (hP i hp) (le_add_right hB hI a b)) hi,
-      fun hq => absurd (lt_of_lt_of_le hB hI (hQ i hq) (le_add_left hB hI a b)) hi⟩
-
 /-- `isCanonBetaFormula` realizes `L2.IsCanonBeta` in any model of `basicAxioms` and `Σ⁰₀`
 induction. -/
 @[simp] theorem realize_isCanonBetaFormula {α : Type u'} {β : Type v'} {N : Type w}
