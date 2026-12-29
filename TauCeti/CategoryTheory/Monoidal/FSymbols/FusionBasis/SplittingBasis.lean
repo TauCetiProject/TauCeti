@@ -115,7 +115,7 @@ theorem splittingRight_mk (a b c d f : ι) (k : Fin (N.N b c f)) (l : Fin (N.N a
 variable [MonoidalPreadditive C]
 
 /-- The left splitting family is dual to the left family. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem splittingLeft_comp_left [DecidableEq ι] (a b c d : ι) (x x' : N.Left a b c d) :
     φ.splittingLeft hS a b c d x ≫ φ.left a b c d x' = if x = x' then 𝟙 (S d) else 0 := by
   obtain ⟨e, i, j⟩ := x
@@ -129,7 +129,7 @@ theorem splittingLeft_comp_left [DecidableEq ι] (a b c d : ι) (x x' : N.Left a
     simp [he]
 
 /-- The right splitting family is dual to the right family. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem splittingRight_comp_right [DecidableEq ι] (a b c d : ι) (y y' : N.Right a b c d) :
     φ.splittingRight hS a b c d y ≫ φ.right a b c d y' = if y = y' then 𝟙 (S d) else 0 := by
   obtain ⟨f, k, l⟩ := y
@@ -187,8 +187,7 @@ theorem splittingLeft_comp_associator (a b c d : ι) (x : N.Left a b c d) :
     φ.splittingLeft hS a b c d x ≫ (α_ (S a) (S b) (S c)).hom =
       ∑ y, (φ.fSymbols hS).Finv a b c d y x • φ.splittingRight hS a b c d y := by
   refine hS.hom_ext_of_basis (φ.rightBasis hS a b c d) fun y ↦ ?_
-  simp [associator_comp_right_eq_fSymbols φ hS, Preadditive.comp_sum, Preadditive.sum_comp,
-    splittingLeft_comp_left, splittingRight_comp_right]
+  simp [associator_comp_right_eq_fSymbols φ hS, Preadditive.comp_sum, Preadditive.sum_comp]
 
 /-- Across the inverse associator, the right splitting family is expressed in the left splitting
 family by the F-matrix, with the summation over its row index. -/
@@ -198,8 +197,8 @@ theorem splittingRight_comp_associator_inv (a b c d : ι) (y : N.Right a b c d) 
   refine hS.hom_ext_of_basis (φ.leftBasis hS a b c d) fun x ↦ ?_
   trans (φ.fSymbols hS).F a b c d x y • 𝟙 (S d)
   · rw [coe_leftBasis, φ.left_eq_fSymbols hS]
-    simp [Preadditive.comp_sum, splittingRight_comp_right]
-  · simp [Preadditive.sum_comp, splittingLeft_comp_left]
+    simp [Preadditive.comp_sum]
+  · simp [Preadditive.sum_comp]
 
 variable {φ hS}
 
