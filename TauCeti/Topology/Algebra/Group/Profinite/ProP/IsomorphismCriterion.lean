@@ -28,8 +28,9 @@ pro-`p` group with a free pro-`p` product or with a given presentation.
 The proof has two halves.
 
 * `H¹` detects surjectivity (`TauCeti.IsProP.surjective_iff_injective_cohomFpMap_one`):
-  `H¹(-, 𝔽_p)` is the continuous `𝔽_p`-dual, and a continuous homomorphism into a pro-`p` group is
-  surjective exactly when no nonzero continuous character of the target vanishes on its image.
+  `H¹(-, 𝔽_p)` is the continuous `𝔽_p`-dual, and a continuous homomorphism from a compact group
+  into a pro-`p` group is surjective exactly when no nonzero continuous character of the target
+  vanishes on its image. Without compactness of the source, this condition detects dense range.
 * `H¹` of a normal subgroup detects triviality
   (`TauCeti.IsProP.subsingleton_H1ConjInvariants_iff_eq_bot`): for a closed normal subgroup `N` of a
   pro-`p` group `G`, the `G`-invariant part of `H¹(N, 𝔽_p)` is the continuous `𝔽_p`-dual of

@@ -25,7 +25,9 @@ compact groups, the images are closed, so these criteria detect surjectivity its
 
 These are the homomorphism forms of Burnside's basis theorem: they check surjectivity of a
 map given on generators by checking its values modulo the Frattini subgroup. The source
-need not be pro-`p`, and the density criteria need no topology on the source.
+need not be pro-`p`. The index-`p` and Frattini density criteria need no topology on the source;
+the character density criterion needs a topology on the source and continuity of the
+homomorphism, but no compactness of the source.
 
 The same reduction shows that a topological generating family stays one when each member is
 replaced by a conjugate of a `p`-adic power of it by a unit
