@@ -116,11 +116,13 @@ theorem exists_finset_flat_enlarge (M : SIntegerModel R K H S) :
   obtain ⟨r, hr, _⟩ := Module.exists_flat_localizedModule_away_of_finiteType
     (A := S.integer K) (B := M.coord) M.coord
   obtain ⟨S₀, hS₀⟩ := Finset.exists_finset_forall_subset_integer (R := R) {(r : K)⁻¹}
+  -- By `enlarge_coord`, the coordinate algebra is the base change `𝒪_{K,T} ⊗ M.coord`.
   refine ⟨S₀, fun T hT _ _ ↦ .baseChange_of_isUnit_algebraMap r M.coord (T.integer K) ?_⟩
   -- `r` is a unit in the `T`-integers, as they contain `r⁻¹`.
   refine .of_mul_eq_one ⟨(r : K)⁻¹, hS₀ T hT (by simp)⟩ <|
     FaithfulSMul.algebraMap_injective (T.integer K) K ?_
-  rw [map_mul, ← IsScalarTower.algebraMap_apply, map_one]
+  rw [map_mul, ← IsScalarTower.algebraMap_apply, map_one, Subalgebra.algebraMap_def,
+    Subalgebra.algebraMap_def, Algebra.algebraMap_self_apply, Algebra.algebraMap_self_apply]
   exact mul_inv_cancel₀ (by simpa using hr)
 
 /-- **Homomorphisms spread out.** Let `M` and `N` be integral models of `G` and `G'`. A homomorphism
@@ -237,9 +239,9 @@ theorem exists_finset_forall_localPoints_le_comap (M : SIntegerModel R K H S)
   let := (Subalgebra.inclusion (Set.integer_mono K hS)).toAlgebra
   let := (Subalgebra.inclusion (Set.integer_mono K hS')).toAlgebra
   have : IsScalarTower (S.integer K) (T.integer K) K :=
-    .of_algebraMap_eq fun x ↦ (Subalgebra.coe_inclusion (Set.integer_mono K hS) x).symm
+    Subalgebra.inclusion.isScalarTower_right (Set.integer_mono K hS) K
   have : IsScalarTower (S'.integer K) (T.integer K) K :=
-    .of_algebraMap_eq fun x ↦ (Subalgebra.coe_inclusion (Set.integer_mono K hS') x).symm
+    Subalgebra.inclusion.isScalarTower_right (Set.integer_mono K hS') K
   obtain ⟨F, hF, -⟩ := h T Set.subset_union_left
   rw [← M.localPoints_enlarge T v hT hv, ← N.localPoints_enlarge T v hT hv']
   exact localPoints_le_comap (F := F.toAlgHom) _ _ hF v hT

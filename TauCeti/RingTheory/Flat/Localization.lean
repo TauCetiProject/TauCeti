@@ -240,7 +240,7 @@ theorem Module.Flat.baseChange_of_isUnit_algebraMap {A : Type*} [CommSemiring A]
     Module.Flat B (B ⊗[A] M) := by
   let : Algebra (Localization.Away a) B := (IsLocalization.Away.lift a ha).toAlgebra
   have : IsScalarTower A (Localization.Away a) B :=
-    .of_algebraMap_eq fun x ↦ (IsLocalization.Away.lift_eq a ha x).symm
+    .of_algebraMap_eq fun x ↦ by rw [RingHom.algebraMap_toAlgebra, IsLocalization.Away.lift_eq]
   have hb : IsBaseChange (Localization.Away a) (LocalizedModule.mkLinearMap (.powers a) M) :=
     IsLocalizedModule.isBaseChange (.powers a) _ _
   have : Module.Flat (Localization.Away a) (Localization.Away a ⊗[A] M) := .of_linearEquiv hb.equiv
