@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Cover
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.KFlat
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.KFlat
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pullback.Stalk
@@ -41,7 +40,7 @@ universe u w₁ w₂
 
 open CategoryTheory MonoidalCategory TopologicalSpace
 open CategoryTheory.Limits hiding pullback
-open SheafOfModules (pullback freeYonedaCover freeYonedaCoverπ)
+open SheafOfModules (pullback)
 
 namespace TauCeti.SheafOfModules
 
@@ -58,9 +57,9 @@ variable [PreservesFiniteLimits (pullback φ)]
 `f^* M ⊗ᴸ f^* N ⟶ f^* (M ⊗ᴸ N)` is an isomorphism. -/
 instance isIso_mapDerivedTensorComparison_pullback :
     IsIso ((pullback φ).mapDerivedTensorComparison (pullback φ).mapCochainTensorCurriedIso.hom) :=
-  (pullback φ).isIso_mapDerivedTensorComparison_of_exists_quasiIso_isKFlat_map _ fun K ↦
-    ⟨_, CochainComplex.kFlatResolution.π _ freeYonedaCoverπ K, inferInstance,
-      (pullback φ).isKFlat_map_kFlatResolution _ _ K, fun _ _ ↦ inferInstance⟩
+  (pullback φ).isIso_mapDerivedTensorComparison_of_exists_quasiIso_isKFlat_map _ fun K ↦ by
+    obtain ⟨P, π, hπ, _, hP⟩ := exists_quasiIso_isKFlat_mapHomologicalComplex_pullback φ K
+    exact ⟨P, π, hπ, hP, fun _ _ ↦ inferInstance⟩
 
 /-- **Exact pullback commutes with `Tor`**: the isomorphism `Tor_n(f^* F, f^* G) ≅ f^* Tor_n(F, G)`,
 natural in the sheaves of modules `F` and `G`. -/

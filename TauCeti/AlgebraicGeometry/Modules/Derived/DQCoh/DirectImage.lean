@@ -123,7 +123,7 @@ private theorem totalDirectImage_mem_DQCoh_of_isAffineTarget
   let j := (⊤ : X.Opens).ι
   have : IsIso j := by rw [show j = X.topIso.hom from X.topIso_hom.symm]; infer_instance
   exact (DQCoh Y).prop_of_iso
-    ((j.totalDirectImageCompIsoOfIsOpenImmersion f).app _ ≪≫
+    ((j.totalDirectImageCompIso f).app _ ≪≫
       f.totalDirectImage.mapIso ((asIso j.derivedRestrictAdjunction.unit).symm.app K))
     (h j (by simp [j]) (DQCoh.restrict j hK))
 
