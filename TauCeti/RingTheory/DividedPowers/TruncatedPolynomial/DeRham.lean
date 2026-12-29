@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DividedPowers.TruncatedPolynomial.Basic
+import Mathlib.Algebra.GroupWithZero.Action.Regular
 import TauCeti.Algebra.Regular.NatCast
 import TauCeti.RingTheory.Ideal.Quotient.Regular
 
@@ -182,19 +183,23 @@ theorem gradedDifferential_injective (i j : ℕ) :
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   rintro ⟨x, hx⟩ h
   obtain ⟨c, rfl⟩ := mem_span_singleton.1 (mem_filtrationPart_iff.1 hx).2
-  have h := congrArg Subtype.val h
-  rw [coe_gradedDifferential, Derivation.map_smul, derivation_divMonomial_succ, smul_comm,
+  rw [← Submodule.coe_eq_zero, coe_gradedDifferential, Submodule.coe_mk, Derivation.map_smul,
+    derivation_divMonomial_succ, smul_comm,
     ← Nat.cast_smul_eq_nsmul (truncatedPDPreEnvelope W n)] at h
   -- the envelope has no `ℤ`-torsion, so `c z ^ j = 0` and hence `c z ^ (j + 1) = 0`
   have h₀ : c • divMonomial W n j = 0 :=
-    isSMulRegular_natCast (by simp) (h.trans (smul_zero _).symm)
-  refine Subtype.ext (isSMulRegular_natCast ((j + 1) / n).factorial_ne_zero ?_)
-  calc (((j + 1) / n)! : truncatedPDPreEnvelope W n) * c • divMonomial W n (j + 1)
-      = c • algebraMap W[X] _ (X ^ (j + 1)) := by rw [mul_smul_comm, factorial_mul_divMonomial]
+    IsSMulRegular.right_eq_zero_of_smul
+      (isSMulRegular_natCast (m := weightDivisor n (j + 1)) (by simp)) h
+  rw [Submodule.mk_eq_zero]
+  refine IsSMulRegular.right_eq_zero_of_smul
+    (isSMulRegular_natCast ((j + 1) / n).factorial_ne_zero) ?_
+  calc (((j + 1) / n)! : truncatedPDPreEnvelope W n) • c • divMonomial W n (j + 1)
+      = c • algebraMap W[X] _ (X ^ (j + 1)) := by
+        rw [smul_eq_mul, mul_smul_comm, factorial_mul_divMonomial]
     _ = c • (algebraMap W[X] _ (X ^ j) * algebraMap W[X] _ X) := by rw [pow_succ, map_mul]
     _ = ((j / n)! * c • divMonomial W n j) * algebraMap W[X] _ X := by
       rw [← factorial_mul_divMonomial, mul_smul_comm, smul_mul_assoc]
-    _ = ((j + 1) / n)! * 0 := by simp [h₀]
+    _ = 0 := by rw [h₀, mul_zero, zero_mul]
 
 variable (W n p) in
 /-- The cokernel of `gradedDifferential W n p i j`. For `n ≥ 1` it is the degree `j + 1` part of the

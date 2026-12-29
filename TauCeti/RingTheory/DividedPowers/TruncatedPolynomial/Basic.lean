@@ -135,14 +135,15 @@ theorem divMonomial_mul_divMonomial (i j : ℕ) :
     (mul_ne_zero (i / n).factorial_ne_zero (j / n).factorial_ne_zero) ?_
   have hdvd := Nat.mul_div_cancel' (Nat.factorial_div_mul_factorial_div_dvd n i j)
   -- multiplied by `⌊i / n⌋! ⌊j / n⌋!`, both sides are `z ^ (i + j)`
-  calc (((i / n)! * (j / n)! : ℕ) : truncatedPDPreEnvelope W n) *
+  calc (((i / n)! * (j / n)! : ℕ) : truncatedPDPreEnvelope W n) •
         (divMonomial W n i * divMonomial W n j)
-      = ((i / n)! * divMonomial W n i) * ((j / n)! * divMonomial W n j) := by push_cast; ring
+      = ((i / n)! * divMonomial W n i) * ((j / n)! * divMonomial W n j) := by
+        rw [smul_eq_mul, Nat.cast_mul, mul_mul_mul_comm]
     _ = ((i + j) / n)! * divMonomial W n (i + j) := by
       simp only [factorial_mul_divMonomial, pow_add, map_mul]
-    _ = ((i / n)! * (j / n)! : ℕ) *
-          ((((i + j) / n)! / ((i / n)! * (j / n)!) : ℕ) • divMonomial W n (i + j)) := by
-      rw [nsmul_eq_mul, ← mul_assoc, ← Nat.cast_mul, hdvd]
+    _ = (((i / n)! * (j / n)! : ℕ) : truncatedPDPreEnvelope W n) •
+          (((i + j) / n)! / ((i / n)! * (j / n)!) : ℕ) • divMonomial W n (i + j) := by
+      rw [smul_eq_mul, nsmul_eq_mul, ← mul_assoc, ← Nat.cast_mul, hdvd]
 
 section Basis
 

@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.DividedPowers.PDFiltration
 public import TauCeti.RingTheory.DividedPowers.RationalPreEnvelope.Basic
 import TauCeti.RingTheory.DividedPowers.FactorialDvdPowIdeal.DividedPowers
 import TauCeti.RingTheory.DividedPowers.RegularFactorial
+import TauCeti.RingTheory.DividedPowers.SubDPIdeal
 
 /-!
 # The divided powers of the rational divided power pre-envelope
@@ -123,11 +124,12 @@ theorem dividedPowers_dpow_dpowGen {x : T} (hx : x ∈ J) (n : ℕ) {m : ℕ} (h
 theorem pdFiltration_singleton (x : T) (k : ℕ) :
     (dividedPowers T {x}).pdFiltration k =
       span (dpowGen (Set.mem_singleton x) '' Set.Ici k) := by
-  have hx := Set.mem_singleton x
-  have h := (dividedPowers T {x}).pdFiltration_eq_span_of_eq_span_dpow
-    (algebraMap_mem_pdIdeal hx) (n := k)
-  simp only [dividedPowers_dpow_algebraMap hx] at h
-  refine h <| (pdIdeal_def T {x}).trans <| congrArg span <| Set.ext fun y ↦ ?_
-  simp [Nat.one_le_iff_ne_zero]
+  have hx := algebraMap_mem_pdIdeal (Set.mem_singleton x)
+  have h : DividedPowers.SubDPIdeal.span (dividedPowers T {x}) {algebraMap T _ x} = ⊤ := by
+    refine (DividedPowers.SubDPIdeal.span_eq_top_iff (Set.singleton_subset_iff.2 hx)).2 <|
+      (pdIdeal_def T {x}).trans <| congrArg span <| Set.ext fun y ↦ ?_
+    simp [dividedPowers_dpow_algebraMap, eq_comm]
+  rw [(dividedPowers T {x}).pdFiltration_eq_span_of_span_singleton_eq_top hx h]
+  simp only [dividedPowers_dpow_algebraMap (Set.mem_singleton x)]
 
 end TauCeti.rationalPDPreEnvelope

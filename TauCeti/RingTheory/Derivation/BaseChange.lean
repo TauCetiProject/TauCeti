@@ -100,18 +100,31 @@ theorem exists_iterate_baseChange_eq_zero_iff (D : Derivation R A A)
   rw [iterate_baseChange_tmul] at hn
   exact ⟨n, hinj (by simpa using hn)⟩
 
+/-- A derivation of `A ⊗[S] B` is determined by its values on the two factors. -/
+@[ext]
+theorem tensorProduct_ext {S R A B M : Type*} [CommSemiring S] [CommSemiring R] [CommSemiring A]
+    [CommSemiring B] [Algebra S R] [Algebra S A] [Algebra R A] [IsScalarTower S R A] [Algebra S B]
+    [AddCommMonoid M] [Module R M] [Module (A ⊗[S] B) M] {D E : Derivation R (A ⊗[S] B) M}
+    (hl : ∀ a : A, D (a ⊗ₜ[S] 1) = E (a ⊗ₜ[S] 1))
+    (hr : ∀ b : B, D (1 ⊗ₜ[S] b) = E (1 ⊗ₜ[S] b)) : D = E := by
+  apply Derivation.ext
+  intro x
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  | tmul a b =>
+    have h : a ⊗ₜ[S] b = (a ⊗ₜ[S] 1) * (1 ⊗ₜ[S] b) := by
+      rw [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
+    rw [h, leibniz, leibniz, hl, hr]
+
 /-- An `S`-derivation of `S ⊗[R] A` is determined by its values on the right factor. -/
 @[ext]
 theorem baseChange_ext {M : Type*} [AddCommMonoid M] [Module S M]
     [Module (S ⊗[R] A) M] {D E : Derivation S (S ⊗[R] A) M}
     (h : ∀ a : A, D (1 ⊗ₜ[R] a) = E (1 ⊗ₜ[R] a)) : D = E := by
-  apply Derivation.ext
-  intro x
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul s a =>
-    have ht : s ⊗ₜ[R] a = s • ((1 : S) ⊗ₜ[R] a) := by rw [smul_tmul', smul_eq_mul, mul_one]
-    rw [ht, map_smul, map_smul, h]
+  refine tensorProduct_ext (fun s ↦ ?_) h
+  have hs : s ⊗ₜ[R] (1 : A) = algebraMap S (S ⊗[R] A) s := by
+    rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply]
+  rw [hs, map_algebraMap, map_algebraMap]
 
 /-- Extending the zero derivation gives zero. -/
 @[simp]
@@ -165,28 +178,19 @@ theorem rTensor_toLinearMap (D : Derivation R A A) :
 /-- Tensoring the zero derivation gives zero. -/
 @[simp]
 theorem rTensor_zero : (0 : Derivation R A A).rTensor (S := S) B = 0 := by
-  ext x
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
-  | tmul a b => simp
+  apply tensorProduct_ext <;> intro <;> simp
 
 /-- Tensoring with the identity preserves addition of derivations. -/
 @[simp]
 theorem rTensor_add (D E : Derivation R A A) :
     (D + E).rTensor (S := S) B = D.rTensor B + E.rTensor B := by
-  ext x
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
-  | tmul a b => simp [add_tmul]
+  apply tensorProduct_ext <;> intro <;> simp [add_tmul]
 
 /-- Tensoring an `A`-multiple of a derivation multiplies the result by `a ⊗ 1`. -/
 @[simp]
 theorem rTensor_smul (a : A) (D : Derivation R A A) :
     (a • D).rTensor (S := S) B = (a ⊗ₜ[S] (1 : B)) • D.rTensor B := by
-  ext x
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
-  | tmul a' b => simp
+  apply tensorProduct_ext <;> intro <;> simp
 
 section Ring
 
@@ -196,10 +200,7 @@ variable {S R A : Type*} [CommRing S] [CommRing R] [CommRing A] [Algebra S R] [A
 /-- Tensoring with the identity preserves negation of derivations. -/
 @[simp]
 theorem rTensor_neg (D : Derivation R A A) : (-D).rTensor (S := S) B = -D.rTensor B := by
-  ext x
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
-  | tmul a b => simp [neg_tmul]
+  apply tensorProduct_ext <;> intro <;> simp [neg_tmul]
 
 /-- Tensoring with the identity preserves subtraction of derivations. -/
 @[simp]
