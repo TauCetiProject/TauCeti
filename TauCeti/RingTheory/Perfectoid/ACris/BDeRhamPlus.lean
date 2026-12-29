@@ -57,12 +57,6 @@ namespace TauCeti.Perfectoid.ACris
 variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
   [IsAdicComplete (span {(p : R)}) R] {ξ : _root_.WittVector p (PreTilt R p)}
 
-/-- An element killed by Fontaine's `θ` stays in its kernel after inverting `p`. -/
-theorem algebraMap_mem_ker (hξ : fontaineTheta R p ξ = 0) :
-    algebraMap _ (Localization.Away (p : _root_.WittVector p (PreTilt R p))) ξ ∈
-      RingHom.ker (fontaineThetaInvertP R p) := by
-  rw [RingHom.mem_ker, fontaineThetaInvertP_algebraMap, hξ, map_zero]
-
 /-- **The map `A_cris → B_dR⁺`**, for an element `ξ` of `A_inf` killed by Fontaine's `θ` such
 that `(p, ξ)` is a weakly regular pair. On `A_inf` it is the canonical map
 `TauCeti.toBDeRhamPlus` (`TauCeti.Perfectoid.ACris.toBDeRhamPlus_comp_algebraMap`). -/
@@ -70,7 +64,7 @@ noncomputable def toBDeRhamPlus (hξ : fontaineTheta R p ξ = 0)
     (hreg : IsWeaklyRegular (_root_.WittVector p (PreTilt R p))
       [(p : _root_.WittVector p (PreTilt R p)), ξ]) :
     ACris p ξ →+* BDeRhamPlus R p :=
-  periodPDEnvelopeCompletion.toAdicCompletion hreg (algebraMap_mem_ker hξ)
+  periodPDEnvelopeCompletion.toAdicCompletion hreg (algebraMap_mem_ker_fontaineThetaInvertP hξ)
 
 variable (hξ : fontaineTheta R p ξ = 0)
   (hreg : IsWeaklyRegular (_root_.WittVector p (PreTilt R p))
@@ -80,7 +74,8 @@ variable (hξ : fontaineTheta R p ξ = 0)
 This identifies its values with those of the general completed-envelope map. -/
 theorem toBDeRhamPlus_eq_toAdicCompletion (x : ACris p ξ) :
     toBDeRhamPlus hξ hreg x =
-      periodPDEnvelopeCompletion.toAdicCompletion hreg (algebraMap_mem_ker hξ) x :=
+      periodPDEnvelopeCompletion.toAdicCompletion hreg
+        (algebraMap_mem_ker_fontaineThetaInvertP hξ) x :=
   (rfl)
 
 /-- On the divided-power envelope of `ξ` (for instance on `ξ ^ n / n!`), the map
@@ -119,11 +114,13 @@ theorem fontaineThetaBDeRhamPlus_toBDeRhamPlus
     fontaineThetaBDeRhamPlus R p (toBDeRhamPlus hξ hreg x) =
       algebraMap R _ (theta p hker hp x) := by
   have h := periodPDEnvelopeCompletion.quotientLift_evalOneₐ_toAdicCompletion hreg
-    (algebraMap_mem_ker hξ) (fontaineTheta R p) hξ hp (fontaineThetaInvertP R p)
+    (algebraMap_mem_ker_fontaineThetaInvertP hξ) (fontaineTheta R p) hξ hp
+    (fontaineThetaInvertP R p)
     (fontaineThetaInvertP_algebraMap R p) le_rfl x
   obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective
     (AdicCompletion.evalOneₐ (RingHom.ker (fontaineThetaInvertP R p))
-      (periodPDEnvelopeCompletion.toAdicCompletion hreg (algebraMap_mem_ker hξ) x))
+      (periodPDEnvelopeCompletion.toAdicCompletion hreg
+        (algebraMap_mem_ker_fontaineThetaInvertP hξ) x))
   rw [← hy] at h
   -- `hy` is about `toAdicCompletion`, whose values `toBDeRhamPlus` reads in the type
   -- `BDeRhamPlus R p`, which Mathlib defines as the same adic completion.

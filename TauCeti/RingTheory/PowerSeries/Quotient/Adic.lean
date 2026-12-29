@@ -23,8 +23,8 @@ import TauCeti.RingTheory.Regular.PrimePair
 
 For a series `f` over a commutative ring `A`, regularity of its constant coefficient implies
 `X`-adic completeness and separatedness of `A⟦X⟧ / (f)`. If `p` is regular modulo that coefficient,
-the powers of the class of `X` generate `p`-saturated ideals. In the other direction, regularity
-of the constant coefficient modulo `p` lets `p`-adic completeness pass to the quotient.
+the powers of the class of `X` generate `p`-saturated ideals. If `[p, constantCoeff f]` is
+weakly regular, `p`-adic completeness of `A` passes to the quotient and its truncations.
 
 These results apply in particular to `ξ - pX` over a non-Noetherian ring of Witt vectors, where
 one needs both filtrations before mapping the quotient into a period ring.
@@ -97,8 +97,8 @@ theorem isAdicComplete_quotient_algebraMap (hf : constantCoeff f = ξ)
   have hr := (isWeaklyRegular_C_of_constantCoeff hf h).isAdicComplete_quotient_span_pow 1
   rwa [pow_one, C_eq_algebraMap, Ideal.Quotient.mk_algebraMap] at hr
 
-/-- Truncation at any power of the variable preserves coefficient-adic completeness,
-even when the coefficient ring is non-Noetherian. -/
+/-- If `A` is `p`-adically complete and `[p, constantCoeff f]` is weakly regular, then
+the quotient by `f` remains `p`-adically complete after truncation at any power of `X`. -/
 theorem isAdicComplete_quotient_mk_X_pow (hf : constantCoeff f = ξ)
     [IsAdicComplete (span {p}) A] (h : IsWeaklyRegular A [p, ξ]) (n : ℕ) :
     let B := A⟦X⟧ ⧸ span {f}

@@ -7,10 +7,10 @@ module
 
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.PowerSeries.Quotient.Adic
-public import Mathlib.RingTheory.Localization.Away.Basic
+public import TauCeti.RingTheory.Localization.Away.Basic
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Localization.RegularPair
 import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
-import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.PowerSeries.Jet.Basic
 import TauCeti.RingTheory.PowerSeries.Quotient.DiscreteValuationRing
 import TauCeti.RingTheory.Regular.Localization.Basic
@@ -58,6 +58,16 @@ theorem algebraMap_eq_mul_mk_X : algebraMap A S ξ = algebraMap A S p * T := by
 /-- The coefficient map after inverting `p`. -/
 noncomputable def ofAway : Localization.Away p →ₐ[A] B :=
   Localization.awayMapₐ (Algebra.ofId A S) p
+
+/-- The localized coefficient map sends the fraction `ξ / p` to the series variable. -/
+@[simp]
+theorem ofAway_divBy : ofAway p ξ (Localization.divBy ξ p) = ι T := by
+  rw [ofAway, Localization.awayMapₐ]
+  erw [IsLocalization.Away.mapₐ_apply, RingHom.awayMap_divBy]
+  -- The denominator also indexes the localization, so rewriting just the numerator
+  -- requires first reading the underlying ring map of Algebra.ofId as the algebra map.
+  change Localization.divBy (algebraMap A S ξ) (algebraMap A S p) = ι T
+  rw [algebraMap_eq_mul_mk_X, Localization.divBy_mul_cancel_left]
 
 /-- After inverting `p`, the images of `ξ` and the variable generate the same ideal. -/
 theorem span_ofAway_eq_span_mk_X :
@@ -118,12 +128,9 @@ theorem pow_dvd_ofAway_iff {n : ℕ} {x : Localization.Away p} :
     rw [AlgHom.commutes, IsScalarTower.algebraMap_apply A L (L ⧸ I)]
     exact (IsLocalization.Away.algebraMap_isUnit p).map _
   let g : B →ₐ[A] L ⧸ I := IsLocalization.Away.liftAlgHom _ hp
-  have hg : g.toRingHom.comp (ofAway p ξ).toRingHom = q := by
-    apply IsLocalization.ringHom_ext (Submonoid.powers p)
-    ext a
-    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes]
-    rw [IsScalarTower.algebraMap_apply A L (L ⧸ I), Ideal.Quotient.algebraMap_eq]
-  have hg' (a : L) : g (ofAway p ξ a) = q a := RingHom.congr_fun hg a
+  have hg : g.comp (ofAway p ξ) = Ideal.Quotient.mkₐ A I :=
+    (IsLocalization.algHom_subsingleton (Submonoid.powers p)).elim _ _
+  have hg' (a : L) : g (ofAway p ξ a) = q a := AlgHom.congr_fun hg a
   obtain ⟨b, hb⟩ := hd
   rw [← mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem, ← hg', hb, map_mul,
     ← map_pow (ofAway p ξ), hg', show q (algebraMap A L ξ ^ n) = 0 from
@@ -155,14 +162,8 @@ theorem quotientEquiv_symm_mk_X (n : ℕ) :
         (algebraMap A (Localization.Away p) ξ * IsLocalization.Away.invSelf p) := by
   apply (quotientEquiv p ξ n).injective
   rw [RingEquiv.apply_symm_apply, quotientEquiv_mk,
-    IsScalarTower.algebraMap_apply S B (B ⧸ span {ι T} ^ n) T, Ideal.Quotient.algebraMap_eq]
-  congr 1
-  rw [Localization.algebraMap_mul_invSelf, ofAway, Localization.awayMapₐ]
-  erw [IsLocalization.Away.mapₐ_apply, RingHom.awayMap_divBy]
-  -- The denominator also indexes the localization, so rewriting just the numerator
-  -- requires first reading the underlying ring map of Algebra.ofId as the algebra map.
-  change ι T = Localization.divBy (algebraMap A S ξ) (algebraMap A S p)
-  rw [algebraMap_eq_mul_mk_X, Localization.divBy_mul_cancel_left]
+    IsScalarTower.algebraMap_apply S B (B ⧸ span {ι T} ^ n) T, Ideal.Quotient.algebraMap_eq,
+    Localization.algebraMap_mul_invSelf, ofAway_divBy]
 
 variable {p ξ} {I : Ideal (Localization.Away p)} (hI : I = span {algebraMap A _ ξ})
 
@@ -205,6 +206,17 @@ theorem evalₐ_toAdicCompletion_eq_zero_iff (h : IsWeaklyRegular A [ξ, p]) (n 
     mem_span_singleton]
   exact (isWeaklyRegular_mk_X_algebraMap (f := C ξ - C p * X)
     (by simp) h).algebraMap_pow_dvd_algebraMap_iff B
+
+/-- For a weakly regular pair `[ξ, p]`, evaluation at `ξ / p` embeds the series quotient
+in the `ξ`-adic completion of `A[1/p]`. -/
+theorem toAdicCompletion_injective (h : IsWeaklyRegular A [ξ, p]) :
+    Function.Injective (toAdicCompletion hI) := by
+  have hf : constantCoeff (C ξ - C p * X) = ξ := by simp
+  have hξ := (isWeaklyRegular_cons_iff A ξ [p]).mp h |>.1
+  have := isAdicComplete_quotient_mk_X (f := C ξ - C p * X) (hf.symm ▸ hξ)
+  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦
+    IsHausdorff.eq_zero_of_forall_pow_dvd T fun n ↦ ?_
+  rw [← evalₐ_toAdicCompletion_eq_zero_iff hI h, hx, map_zero]
 
 end LinearQuotient
 

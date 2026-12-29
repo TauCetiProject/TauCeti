@@ -70,6 +70,14 @@ theorem fontaineThetaInvertP_algebraMap (w : WittVector p (PreTilt R p)) :
     fontaineThetaInvertP R p (algebraMap _ _ w) = algebraMap R _ (fontaineTheta R p w) := by
   simp [fontaineThetaInvertP, Localization.awayLift]
 
+variable {R p} in
+/-- An element killed by Fontaine's `θ` stays in its kernel after inverting `p`. -/
+theorem algebraMap_mem_ker_fontaineThetaInvertP {ξ : WittVector p (PreTilt R p)}
+    (hξ : fontaineTheta R p ξ = 0) :
+    algebraMap _ (Localization.Away (p : WittVector p (PreTilt R p))) ξ ∈
+      RingHom.ker (fontaineThetaInvertP R p) := by
+  rw [RingHom.mem_ker, fontaineThetaInvertP_algebraMap, hξ, map_zero]
+
 /-- The `n`-th infinitesimal Fontaine thickening `W(R♭)[1/p] ⧸ (ker θ[1/p]) ^ n`. -/
 abbrev fontaineThickening (n : ℕ) : Type _ :=
   Localization.Away (p : WittVector p (PreTilt R p)) ⧸ RingHom.ker (fontaineThetaInvertP R p) ^ n
@@ -180,8 +188,8 @@ theorem algebraMap_map_mem_ker_fontaineThetaInvertP_pow (f : R →+* S) (n : ℕ
   have h : RingHom.ker (fontaineTheta R p) ≤ (RingHom.ker (fontaineThetaInvertP S p)).comap
       ((Localization.awayNatCastMap p (WittVector.map (PreTilt.map p f))).comp
         (algebraMap _ (Localization.Away (p : WittVector p (PreTilt R p))))) := fun w hw ↦
-    ker_fontaineThetaInvertP_le_comap p f <| by
-      rw [RingHom.mem_ker, fontaineThetaInvertP_algebraMap, RingHom.mem_ker.mp hw, map_zero]
+    ker_fontaineThetaInvertP_le_comap p f
+      (algebraMap_mem_ker_fontaineThetaInvertP (RingHom.mem_ker.mp hw))
   have hS := Ideal.map_mem_pow_of_le_comap _ h hz
   rwa [RingHom.comp_apply, Localization.awayNatCastMap_algebraMap] at hS
 

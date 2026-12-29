@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Perfectoid.BDeRham.CompletionEquiv
 public import TauCeti.RingTheory.PowerSeries.Quotient.Linear
 import TauCeti.RingTheory.AdicCompletion.Regular.Pair
-import TauCeti.RingTheory.Regular.Pair
 
 /-!
 # The separated series ring inside the positive de Rham period ring
@@ -80,19 +79,10 @@ theorem evalₐ_toBDeRhamPlus_eq_zero_iff (n : ℕ) (x : S) :
   rw [toBDeRhamPlus_eq_toAdicCompletion]
   exact evalₐ_toAdicCompletion_eq_zero_iff _ hreg.swap_of_isHausdorff n x
 
-/-- Integral series in `ξ / p` embed in `B_dR⁺`. The two injections before the completion
-comparison use regularity of `p` in the quotient and separation after inverting `p`. -/
+/-- Integral series in `ξ / p` embed in `B_dR⁺`. -/
 theorem toBDeRhamPlus_injective : Function.Injective (toBDeRhamPlus hker) := by
-  have hf : PowerSeries.constantCoeff (C ξ - C (p : W) * X) = ξ := by simp
-  have hr := (isWeaklyRegular_C_of_constantCoeff hf hreg).isSMulRegular_mk_quotient_span_pow 1
-  rw [pow_one, C_eq_algebraMap (r := (p : W)), Ideal.Quotient.mk_algebraMap] at hr
-  have hi : Function.Injective (algebraMap S B) :=
-    (IsLocalization.Away.injective_iff_isRegular (algebraMap W S (p : W))).mpr
-      (isLeftRegular_iff_isRegular.mp hr)
-  have := isHausdorff_ofAway hreg.swap_of_isHausdorff
   intro x y hxy
-  apply hi
-  apply AdicCompletion.of_injective (span {ofAway (p : W) ξ (algebraMap W _ ξ)}) B
-  rw [← bDeRhamPlusEquiv_toBDeRhamPlus hker, ← bDeRhamPlusEquiv_toBDeRhamPlus hker, hxy]
+  rw [toBDeRhamPlus_eq_toAdicCompletion, toBDeRhamPlus_eq_toAdicCompletion] at hxy
+  exact toAdicCompletion_injective _ hreg.swap_of_isHausdorff hxy
 
 end TauCeti.PowerSeries.LinearQuotient
