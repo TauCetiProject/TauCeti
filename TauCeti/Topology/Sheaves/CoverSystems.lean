@@ -13,6 +13,8 @@ public import Mathlib.Topology.Category.TopCat.Opens
 public import Mathlib.Topology.Sets.Compacts
 public import Mathlib.Topology.Sets.OpenCover
 public import Mathlib.Topology.ShrinkingLemma
+public import Mathlib.Topology.Compactness.Paracompact
+public import Mathlib.CategoryTheory.Sites.Spaces
 public import TauCeti.Topology.Maps.IsInducing
 public import TauCeti.Topology.Sets.OpenCover
 public import TauCeti.Topology.Sets.Opens.Prod
@@ -728,3 +730,23 @@ theorem exists_rectangleOpens_refinement [CompactSpace X₁] [CompactSpace X₂]
 end Rectangles
 
 end TauCeti.Topology
+
+namespace TopCat.Presheaf
+
+/-- A covering sieve of a paracompact normal open admits a locally finite open shrinking
+indexed by its arrows. The closure of each member lies in the corresponding domain. -/
+theorem cover_shrinking {X : TopCat.{u}} {U : Opens X} [ParacompactSpace U] [NormalSpace U]
+    (S : (Opens.grothendieckTopology X).Cover U) :
+    ∃ V : S.Arrow → Opens U, IsOpenCover V ∧ LocallyFinite (fun i ↦ (V i : Set U)) ∧
+      ∀ i, closure (V i : Set U) ⊆ Subtype.val ⁻¹' (i.Y : Set X) := by
+  let A (i : S.Arrow) : Opens U := (Opens.map U.inclusion').obj i.Y
+  have hA : ⋃ i, (A i : Set U) = Set.univ := Set.iUnion_eq_univ_iff.2 fun x ↦ by
+    obtain ⟨Y, f, hf, hx⟩ := S.property x.val x.property
+    exact ⟨⟨Y, f, hf⟩, hx⟩
+  obtain ⟨V, ho, hc, hf, hv⟩ := precise_refinement (fun i ↦ (A i : Set U))
+    (fun i ↦ (A i).isOpen) hA
+  obtain ⟨W, hw, hwo, hsub⟩ := exists_iUnion_eq_closure_subset ho hf.point_finite hc
+  exact ⟨fun i ↦ ⟨W i, hwo i⟩, IsOpenCover.of_sets hwo hw,
+    hf.subset (fun i ↦ subset_closure.trans (hsub i)), fun i ↦ (hsub i).trans (hv i)⟩
+
+end TopCat.Presheaf

@@ -8,6 +8,11 @@ module
 public import Mathlib.Topology.Sheaves.Presheaf
 public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 public import TauCeti.Topology.Sheaves.CoverSystems
+public import Mathlib.Algebra.Category.ModuleCat.Colimits
+public import Mathlib.Algebra.Category.ModuleCat.Limits
+public import Mathlib.CategoryTheory.Sites.ConcreteSheafification
+import Mathlib.CategoryTheory.Sites.LocallyInjective
+import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 import TauCeti.CategoryTheory.Thin
 import TauCeti.Order.CompleteBooleanAlgebra
 
@@ -24,6 +29,10 @@ Since the category of opens is thin, the restriction maps themselves obey the id
 `CategoryTheory.Functor.map_eq_id`, `CategoryTheory.Functor.map_map_apply`, ...), which hold for
 any functor out of a thin category.
 
+For presheaves of modules, compatible first-plus sections on a paracompact normal open
+can be represented on a compatible refinement. If compatible families on presieves extend
+and the first plus map is surjective, this gives surjectivity of the second plus map.
+
 ## Main results
 
 * `TopCat.Presheaf.pullbackPushforwardAdjunction_unit_app_app_comp_map`: the adjunction unit
@@ -33,6 +42,7 @@ any functor out of a thin category.
 * `TopCat.Presheaf.exists_isCompatible_refinement_of_locally_eq`: locally agreeing sections
   become compatible on a refinement if the cover admits a locally finite shrinking and
   the empty open has at most one section.
+* `TopCat.Presheaf.toPlusPlus_surjective`: lifting via a compatible refinement.
 * `TopCat.Presheaf.IsSheaf.existsUnique_gluing_sup`: two sections of a sheaf that agree on the
   intersection of their domains glue to a unique section over the union.
 * `TopCat.Presheaf.IsSheaf.eq_of_locally_eq_inf`: two sections of a sheaf over `U' ≤ ⨆ k, U k`
@@ -165,5 +175,189 @@ theorem map_homOfLE_injective_of_eq {FC : C → C → Type*} {CC : C → Type*}
   subst hAB
   intro s t hst
   simpa using hst
+
+end TopCat.Presheaf
+
+open GrothendieckTopology.Plus
+
+namespace TopCat.Presheaf
+
+variable (X : TopCat.{u}) (k : Type r) [Ring k] [UnivLE.{u, w}]
+
+attribute [local instance] ModuleCat.hasLimitsOfSize
+
+local instance (V : Opens X) : CategoryTheory.Limits.PreservesColimitsOfShape
+    ((Opens.grothendieckTopology X).Cover V)ᵒᵖ (forget (ModuleCat.{w} k)) :=
+  let : CategoryTheory.Limits.PreservesFilteredColimitsOfSize.{u, u}
+      (forget (ModuleCat.{w} k)) :=
+    CategoryTheory.Limits.preservesFilteredColimitsOfSize_of_univLE.{w, w} _
+  CategoryTheory.Limits.PreservesFilteredColimitsOfSize.preserves_filtered_colimits _
+
+/-- Sections identified by the first plus map agree on a neighborhood of each point. -/
+theorem locally_eq_of_toPlus_eq (P : X.Presheaf (ModuleCat.{w} k))
+    {V : Opens X} (a b : P.obj (op V))
+    (h : ((Opens.grothendieckTopology X).toPlus P).app (op V) a =
+      ((Opens.grothendieckTopology X).toPlus P).app (op V) b)
+    (x : X) (hx : x ∈ V) :
+    ∃ (O : Opens X) (i : O ⟶ V), x ∈ O ∧ P.map i.op a = P.map i.op b := by
+  rw [toPlus_eq_mk, toPlus_eq_mk, eq_mk_iff_exists] at h
+  obtain ⟨S, f, g, he⟩ := h
+  obtain ⟨O, i, hi, ho⟩ := S.property x hx
+  refine ⟨O, i, ho, ?_⟩
+  have h' := congrArg (fun z : Meq P S ↦ z ⟨O, i, hi⟩) he
+  simpa only [Meq.refine_apply, Meq.mk_apply] using h'
+
+/-- Representatives of compatible first-plus sections agree locally on overlaps. -/
+theorem plus_local_agreement (P : X.Presheaf (ModuleCat.{w} k))
+    {U : Opens X} (S : (Opens.grothendieckTopology X).Cover U)
+    (s : Meq ((Opens.grothendieckTopology X).plusObj P) S)
+    (a : ∀ I : S.Arrow, P.obj (op I.Y))
+    (ha : ∀ I, ((Opens.grothendieckTopology X).toPlus P).app (op I.Y) (a I) = s I)
+    (I J : S.Arrow) (x : X) (hx : x ∈ I.Y) (hy : x ∈ J.Y) :
+    ∃ (O : Opens X) (i : O ⟶ I.Y) (j : O ⟶ J.Y), x ∈ O ∧
+      P.map i.op (a I) = P.map j.op (a J) := by
+  let l := Opens.infLELeft I.Y J.Y
+  let r := Opens.infLERight I.Y J.Y
+  let η := (Opens.grothendieckTopology X).toPlus P
+  have h : η.app _ (P.map l.op (a I)) = η.app _ (P.map r.op (a J)) := by
+    rw [η.naturality_apply, η.naturality_apply, ha, ha]
+    exact s.condition (GrothendieckTopology.Cover.Relation.mk'
+      (fst := I) (snd := J) ⟨_, l, r, Subsingleton.elim _ _⟩)
+  obtain ⟨O, i, ho, he⟩ := locally_eq_of_toPlus_eq X k P _ _ h x ⟨hx, hy⟩
+  refine ⟨O, i ≫ l, i ≫ r, ho, ?_⟩
+  simpa only [op_comp, Functor.map_comp, ConcreteCategory.comp_apply] using he
+
+/-- On a paracompact normal open, local representatives of a first-plus matching family
+become compatible on a point-neighborhood refinement. -/
+theorem plus_refinement (P : X.Presheaf (ModuleCat.{w} k))
+    [Subsingleton (P.obj (op ⊥))] {U : Opens X} [ParacompactSpace U] [NormalSpace U]
+    (S : (Opens.grothendieckTopology X).Cover U)
+    (s : Meq ((Opens.grothendieckTopology X).plusObj P) S)
+    (a : ∀ I : S.Arrow, P.obj (op I.Y))
+    (ha : ∀ I, ((Opens.grothendieckTopology X).toPlus P).app (op I.Y) (a I) = s I) :
+    ∃ (W : TauCeti.Topology.PointOpenCover U) (b : U → S.Arrow)
+      (i : ∀ x, U.isOpenEmbedding.functor.obj (W.opens x) ⟶ (b x).Y),
+      Presheaf.IsCompatible P (fun x ↦ U.isOpenEmbedding.functor.obj (W.opens x))
+        (fun x ↦ P.map (i x).op (a (b x))) := by
+  let F := U.isOpenEmbedding.functor
+  let G : (TopCat.of U).Presheaf (ModuleCat.{w} k) := F.op ⋙ P
+  let A (I : S.Arrow) : Opens U := (Opens.map U.inclusion').obj I.Y
+  let j (I : S.Arrow) : F.obj (A I) ⟶ I.Y :=
+    U.isOpenEmbedding.isOpenMap.adjunction.counit.app I.Y
+  have hbot : F.obj ⊥ = ⊥ := Opens.ext (Set.image_empty _)
+  have : Subsingleton (ToType (G.obj (op ⊥))) := by
+    -- The restricted presheaf evaluates on the image of the empty open.
+    change Subsingleton (P.obj (op (F.obj ⊥)))
+    rw [hbot]
+    infer_instance
+  let t (I : S.Arrow) := P.map (j I).op (a I)
+  have h (I J : S.Arrow) (x : U) (hx : x ∈ A I) (hy : x ∈ A J) :
+      ∃ (O : Opens U) (hi : O ≤ A I) (hj : O ≤ A J), x ∈ O ∧
+        G.map (homOfLE hi).op (t I) = G.map (homOfLE hj).op (t J) := by
+    obtain ⟨O, i, j', ho, he⟩ := plus_local_agreement X k P S s a ha I J x.val hx hy
+    let V := (Opens.map U.inclusion').obj O
+    let g := U.isOpenEmbedding.isOpenMap.adjunction.counit.app O
+    refine ⟨V, fun _ h ↦ i.le h, fun _ h ↦ j'.le h, ho, ?_⟩
+    exact (P.map_map_apply_eq_map_map_apply _ _ i.op g.op _).trans
+      ((congrArg (P.map g.op) he).trans (P.map_map_apply_eq_map_map_apply _ _ _ _ _))
+  obtain ⟨W, b, hb, hw⟩ := G.exists_isCompatible_refinement_of_locally_eq
+    A (cover_shrinking S) t h
+  let i (x : U) := F.map (homOfLE (hb x)) ≫ j (b x)
+  refine ⟨W, b, i, fun x y ↦ ?_⟩
+  have e : F.obj (W.opens x) ⊓ F.obj (W.opens y) ≤ F.obj (W.opens x ⊓ W.opens y) := by
+    exact (Set.image_inter U.isOpenEmbedding.injective).symm.subset
+  have hxy := congrArg (P.map (homOfLE e).op) (hw x y)
+  dsimp only [G, Functor.comp_map, Functor.op_map, t] at hxy
+  -- Expose the restrictions in the composite presheaf to compose them with the refinement.
+  change P.map (homOfLE e).op (P.map (F.map (Opens.infLELeft _ _)).op
+    (P.map (F.map (homOfLE (hb x))).op (P.map (j (b x)).op (a (b x))))) =
+      P.map (homOfLE e).op (P.map (F.map (Opens.infLERight _ _)).op
+        (P.map (F.map (homOfLE (hb y))).op (P.map (j (b y)).op (a (b y))))) at hxy
+  rw [P.map_map_apply _ _ (i x).op, P.map_map_apply _ _ (i y).op] at hxy
+  rw [P.map_map_apply _ _ (Opens.infLELeft (F.obj (W.opens x)) (F.obj (W.opens y))).op,
+    P.map_map_apply _ _ (Opens.infLERight (F.obj (W.opens x)) (F.obj (W.opens y))).op] at hxy
+  exact hxy
+
+omit [UnivLE.{u, w}] in
+/-- Extension of compatible families on presieves gives extension on indexed opens. -/
+theorem extend_compatible_on (P : X.Presheaf (ModuleCat.{w} k))
+    {U : Opens X} {ι : Type*} (V : ι → Opens X) (j : ∀ i, V i ⟶ U)
+    (a : ∀ i, P.obj (op (V i))) (ha : Presheaf.IsCompatible P V a)
+    (he : ∀ (S : Presieve U) (x : S.FamilyOfElements (P ⋙ forget _)),
+      x.Compatible → ∃ φ, x.IsAmalgamation φ) :
+    ∃ φ : P.obj (op U), ∀ i, P.map (j i).op φ = a i := by
+  have hx : Presieve.Arrows.Compatible (P ⋙ forget _) j a := by
+    intro i l Z f g _
+    let q : Z ⟶ V i ⊓ V l := homOfLE (le_inf f.le g.le)
+    exact (P.map_map_apply _ _ f.op _).symm.trans
+      ((congrArg (P.map q.op) (ha i l)).trans (P.map_map_apply _ _ g.op _))
+  obtain ⟨φ, hφ⟩ := he _ hx.familyOfElements hx.familyOfElements_compatible
+  exact ⟨φ, fun i ↦ (hφ (j i) (Presieve.ofArrows.mk i)).trans
+    (hx.familyOfElements_ofArrows_mk i)⟩
+
+/-- A section agreeing locally with representatives of a first-plus matching family
+reproduces that family after applying the first plus map. -/
+theorem plus_glue (P : X.Presheaf (ModuleCat.{w} k))
+    {U : Opens X} (S : (Opens.grothendieckTopology X).Cover U)
+    (s : Meq ((Opens.grothendieckTopology X).plusObj P) S)
+    (a : ∀ I : S.Arrow, P.obj (op I.Y))
+    (ha : ∀ I, ((Opens.grothendieckTopology X).toPlus P).app (op I.Y) (a I) = s I)
+    (φ : P.obj (op U)) (hφ : ∀ x : U, ∃ (I : S.Arrow) (V : Opens X)
+      (i : V ⟶ I.Y), x.val ∈ V ∧ P.map (i ≫ I.f).op φ = P.map i.op (a I)) :
+    ∀ I : S.Arrow, ((Opens.grothendieckTopology X).plusObj P).map I.f.op
+      (((Opens.grothendieckTopology X).toPlus P).app (op U) φ) = s I := by
+  intro I
+  let η := (Opens.grothendieckTopology X).toPlus P
+  let Q := (Opens.grothendieckTopology X).plusObj P
+  let y := Q.map I.f.op (η.app (op U) φ)
+  let T := CategoryTheory.Presheaf.equalizerSieve (F := Q) y (s I)
+  have hT : T ∈ Opens.grothendieckTopology X I.Y := by
+    intro x hx
+    obtain ⟨J, V, j, hv, he⟩ := hφ ⟨x, I.f.le hx⟩
+    let l := Opens.infLELeft V I.Y
+    let r := Opens.infLERight V I.Y
+    refine ⟨_, r, ?_, hv, hx⟩
+    have hs : Q.map (l ≫ j).op (s J) = Q.map r.op (s I) :=
+      s.condition (GrothendieckTopology.Cover.Relation.mk' (fst := J) (snd := I)
+        ⟨_, l ≫ j, r, Subsingleton.elim _ _⟩)
+    -- Membership in the equalizer sieve is equality after restriction.
+    change Q.map r.op y = Q.map r.op (s I)
+    rw [← hs, ← ha J]
+    refine (Q.map_map_apply _ _ (l ≫ (j ≫ J.f)).op _).trans ?_
+    refine (η.naturality_apply _ _).symm.trans ?_
+    refine (congrArg (η.app _) ((P.map_map_apply _ _ _ _).symm.trans
+      (congrArg (P.map l.op) he))).trans ?_
+    exact (congrArg (η.app _) (P.map_map_apply _ _ (l ≫ j).op _)).trans
+      (η.naturality_apply _ _)
+  exact sep P ⟨T, hT⟩ y (s I) fun A ↦ A.hf
+
+/-- If compatible families extend on every presieve and the first plus map is surjective
+on each open, then every second-plus section over a paracompact normal open lifts to a
+first-plus section. -/
+theorem toPlusPlus_surjective (P : X.Presheaf (ModuleCat.{w} k))
+    [Subsingleton (P.obj (op ⊥))] (U : Opens X) [ParacompactSpace U] [NormalSpace U]
+    (hs : ∀ V : Opens X, Function.Surjective
+      (((Opens.grothendieckTopology X).toPlus P).app (op V)))
+    (he : ∀ (S : Presieve U) (z : S.FamilyOfElements (P ⋙ forget _)),
+      z.Compatible → ∃ φ, z.IsAmalgamation φ) :
+    Function.Surjective
+      (((Opens.grothendieckTopology X).toPlus
+        ((Opens.grothendieckTopology X).plusObj P)).app (op U)) := by
+  classical
+  intro y
+  obtain ⟨S, s, rfl⟩ := exists_rep y
+  choose a ha using fun I : S.Arrow ↦
+    hs I.Y (s I)
+  obtain ⟨W, b, i, hw⟩ := plus_refinement X k P S s a ha
+  obtain ⟨φ, hφ⟩ := extend_compatible_on X k P _ (fun x ↦ i x ≫ (b x).f) _ hw he
+  refine ⟨((Opens.grothendieckTopology X).toPlus P).app (op U) φ, ?_⟩
+  rw [toPlus_mk S]
+  congr 1
+  apply Meq.ext
+  intro I
+  rw [Meq.mk_apply]
+  apply plus_glue X k P S s a ha φ _ I
+  intro x
+  refine ⟨b x, _, i x, ⟨x, W.mem_opens x, rfl⟩, hφ x⟩
 
 end TopCat.Presheaf
