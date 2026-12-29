@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.ZLattice.RationalSubspace
-public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Multiplicity
+public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Data
 import TauCeti.Algebra.BigOperators.ZPow
 
 /-!
