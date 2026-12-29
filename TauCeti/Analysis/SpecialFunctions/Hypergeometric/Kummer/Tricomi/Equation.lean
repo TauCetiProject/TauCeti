@@ -27,8 +27,8 @@ regularized Frobenius solutions. At integer `b`, it follows by continuity in the
 joint holomorphy of `U` also gives joint holomorphy of its argument derivatives.
 
 For every `c` with `e^c = -1`, the function `e^z U(b - a, b, e^c z)` is a solution of the same
-equation on the slit plane. This follows from its derivative and the contiguous relations. For
-`c = ±πi` it is the second solution of DLMF 13.2.24 and 13.2.25, linearly independent of
+equation on the slit plane. This follows from its derivative and the contiguous relation 13.3.14.
+For `c = ±πi` it is the second solution of DLMF 13.2.24 and 13.2.25, linearly independent of
 `U(a, b, z)` for all `a` and `b` by `Complex.wronskian_kummerU_exp_mul_kummerULog`.
 
 On the logarithmic plane, `u(w) = U(a, b, exp w)` satisfies the transported equation
@@ -160,15 +160,11 @@ theorem exp_mul_kummerULog_log_add_kummer_equation (a b : ℂ) {c : ℂ} (hc : e
     exact (hD ht).deriv
   have hw : exp (log z + c) = -z := by
     rw [exp_add, exp_log (slitPlane_ne_zero hz), hc, mul_neg_one]
-  -- three contiguous relations express `U(b - a, b)` through `U(b - a + 1, b + 1)` and
-  -- `U(b - a + 2, b + 2)`
-  have h₁ := kummerULog_contiguous_upper_sub_one_lower_add_one (b - a + 1) (b + 1) (log z + c)
-  have h₂ := kummerULog_contiguous_upper_add_one_lower_sub_one (b - a + 1) (b + 1 + 1) (log z + c)
-  have h₃ := kummerULog_contiguous_upper_add_one_lower_sub_one (b - a) (b + 1) (log z + c)
-  rw [hw, add_sub_cancel_right] at h₁
-  rw [add_sub_cancel_right] at h₂ h₃
-  rw [Function.iterate_succ_apply, Function.iterate_one, hev.deriv_eq, hev.eq_of_nhds, hD₂.deriv]
-  linear_combination exp z * (b - a) * (h₁ - z * h₂ - h₃)
+  have h := kummerULog_contiguous_diagonal (b - a) b (log z + c)
+  rw [hw] at h
+  rw [Function.iterate_succ_apply, Function.iterate_one, hev.deriv_eq, hev.eq_of_nhds, hD₂.deriv,
+    add_assoc (b - a), add_assoc b, one_add_one_eq_two]
+  linear_combination -exp z * (b - a) * h
 
 /-- Tricomi's logarithmic-plane function `u(w) = U(a, b, exp w)` satisfies Kummer's equation
 transported to `z = exp w`, `u'' - (1 - b + exp w) u' - a exp w u = 0`, at every `w` and for

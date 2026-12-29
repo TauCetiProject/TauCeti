@@ -27,14 +27,15 @@ derivative formulas DLMF 13.3.24–13.3.28 for `n : ℕ`, in which the operator 
 `n`-th iterate of `g ↦ (z ↦ z (d/dz)(z g(z)))` and the powers `z ^ s` are principal.
 
 Write `L(a, b, w) = Complex.kummerULog a b w` for the entire logarithmic lift, so that the
-principal branch is `U(a, b, z) = L(a, b, log z)`. The derivative and two basic contiguous
-relations are first proved for `L`, then read on the principal branch. For `b ∉ ℤ` the function
-`Complex.kummerULog a b` is `π / sin πb` times Tricomi's bracket `Complex.kummerUBracket a b`, a
-combination of two regularized Kummer functions, and the statements for the bracket follow from
-the derivative and the contiguous relations of the regularized Kummer function with
-`(Γ s)⁻¹ = s (Γ (s + 1))⁻¹`. As both sides are continuous in `b` and the complement of the integers
-is dense, they extend to integer `b`. Two relations, DLMF 13.3.9 and 13.3.10, are proved in this
-way; the other four are linear combinations of these at shifted parameters.
+principal branch is `U(a, b, z) = L(a, b, log z)`. The derivative and the contiguous
+relations 13.3.9, 13.3.10 and 13.3.14 are first proved for `L`, then read on the principal branch.
+For `b ∉ ℤ` the function `Complex.kummerULog a b` is `π / sin πb` times Tricomi's bracket
+`Complex.kummerUBracket a b`, a combination of two regularized Kummer functions, and the
+statements for the bracket follow from the derivative and the contiguous relations of the
+regularized Kummer function with `(Γ s)⁻¹ = s (Γ (s + 1))⁻¹`. As both sides are
+continuous in `b` and the complement of the integers is dense, they extend to integer `b`. Two
+relations, DLMF 13.3.9 and 13.3.10, are proved in this way; the other four are
+linear combinations of these at shifted parameters.
 
 The contiguous relations for the principal branch need `z ≠ 0`, except for DLMF 13.3.9, which
 holds for all `z`; the derivative formulas need `z` in the slit plane, where `U(a, b, ·)` is
@@ -50,8 +51,9 @@ step, the derivative 13.3.22 rewritten by one of the contiguous relations.
 * `Complex.hasDerivAt_kummerU`, `Complex.deriv_kummerU`: DLMF 13.3.22.
 * `Complex.iteratedDeriv_kummerU`: DLMF 13.3.23.
 * `Complex.kummerULog_contiguous_upper_add_one_lower_sub_one`,
-  `Complex.kummerULog_contiguous_upper_sub_one_lower_add_one`: DLMF 13.3.9 and 13.3.10 on the
-  logarithmic plane.
+  `Complex.kummerULog_contiguous_upper_sub_one_lower_add_one`,
+  `Complex.kummerULog_contiguous_diagonal`: DLMF 13.3.9, 13.3.10 and 13.3.14 on the logarithmic
+  plane.
 * `Complex.kummerU_contiguous_lower` (13.3.8),
   `Complex.kummerU_contiguous_upper_add_one_lower_sub_one` (13.3.9),
   `Complex.kummerU_contiguous_upper_sub_one_lower_add_one` (13.3.10),
@@ -202,6 +204,21 @@ theorem kummerULog_contiguous_upper_sub_one_lower_add_one (a b w : ℂ) :
   linear_combination π / sin (π * c) *
     kummerUBracket_contiguous_upper_sub_one_lower_add_one a c w
 
+/-- The contiguous relation DLMF 13.3.14 on the logarithmic plane, at every `w`:
+`(a + 1) e^w L(a + 2, b + 2, w) + (e^w - b) L(a + 1, b + 1, w) - L(a, b, w) = 0`. -/
+theorem kummerULog_contiguous_diagonal (a b w : ℂ) :
+    (a + 1) * exp w * kummerULog (a + 2) (b + 2) w +
+      (exp w - b) * kummerULog (a + 1) (b + 1) w - kummerULog a b w = 0 := by
+  have h₁ := kummerULog_contiguous_upper_sub_one_lower_add_one (a + 1) (b + 1) w
+  have h₂ := kummerULog_contiguous_upper_add_one_lower_sub_one (a + 1) (b + 2) w
+  have h₃ := kummerULog_contiguous_upper_add_one_lower_sub_one a (b + 1) w
+  rw [add_sub_cancel_right] at h₁ h₃
+  -- Put all shifted arguments of `L` in the target's form before combining h₁–h₃;
+  -- linear_combination normalizes coefficients, but cannot rewrite inside those arguments.
+  rw [show a + 1 + 1 = a + 2 by ring, show b + 2 - 1 = b + 1 by ring,
+    show b + 1 + 1 = b + 2 by ring] at *
+  linear_combination -h₁ - exp w * h₂ + h₃
+
 /-- The derivative of Tricomi's function on the logarithmic plane,
 `∂_w L(a, b, w) = -a e^w L(a + 1, b + 1, w)`, for all `a`, `b` and `w` (DLMF 13.3.22 in the
 logarithmic coordinate). -/
@@ -331,15 +348,7 @@ theorem kummerU_contiguous_upper_sub_one_lower_sub_one (a b : ℂ) {z : ℂ} (hz
 theorem kummerU_contiguous_diagonal (a b : ℂ) {z : ℂ} (hz : z ≠ 0) :
     (a + 1) * z * kummerU (a + 2) (b + 2) z + (z - b) * kummerU (a + 1) (b + 1) z -
       kummerU a b z = 0 := by
-  have h₁ := kummerU_contiguous_upper_sub_one_lower_add_one (a + 1) (b + 1) hz
-  have h₂ := kummerU_contiguous_upper_add_one_lower_sub_one (a + 1) (b + 2) z
-  have h₃ := kummerU_contiguous_upper_add_one_lower_sub_one a (b + 1) z
-  rw [add_sub_cancel_right] at h₁ h₃
-  -- Put all shifted U arguments in the target's form before combining h₁–h₃;
-  -- linear_combination normalizes coefficients, but cannot rewrite inside U arguments.
-  rw [show a + 1 + 1 = a + 2 by ring, show b + 2 - 1 = b + 1 by ring,
-    show b + 1 + 1 = b + 2 by ring] at *
-  linear_combination -h₁ - z * h₂ + h₃
+  simpa only [kummerU_def, exp_log hz] using kummerULog_contiguous_diagonal a b (log z)
 
 /-! ### Derivative formulas -/
 
