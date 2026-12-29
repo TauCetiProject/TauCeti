@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.Lp.DominatedSeries
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Probability.Martingale.Convergence
 
 /-!
@@ -94,6 +97,21 @@ private theorem summable_integral_norm_gain (hX : Submartingale X ℱ μ) (hw : 
   rw [Finset.sum_range_sub']
   exact sub_le_sub_left (hc ⟨n, rfl⟩) _
 
+/-- The series of the gains has an integrable sum, almost everywhere and in `L¹`. -/
+private theorem exists_hasSum_gain (hX : Submartingale X ℱ μ) (hw : Antitone w)
+    [∀ n, SigmaFinite (μ.trim (ℱ.le (w n)))]
+    (hbdd : BddBelow (range fun n ↦ ∫ ω, X (w n) ω ∂μ)) :
+    ∃ S : Ω → ℝ, Integrable S μ ∧ (∀ᵐ ω ∂μ, HasSum (fun k ↦ gain X ℱ μ w k ω) (S ω)) ∧
+      Tendsto (fun s : Finset ℕ ↦ eLpNorm (∑ k ∈ s, gain X ℱ μ w k - S) 1 μ) atTop (𝓝 0) := by
+  have hi (k : ℕ) : Integrable (gain X ℱ μ w k) μ := hX.integrable_gain k
+  have hs := hX.summable_integral_norm_gain hw hbdd
+  have hae : ∀ᵐ ω ∂μ, HasSum (fun k ↦ gain X ℱ μ w k ω) (∑' k, gain X ℱ μ w k ω) :=
+    (ae_summable_norm_of_summable_integral_norm hi hs).mono fun _ h ↦ h.of_norm.hasSum
+  refine ⟨_, TauCeti.integrable_of_hasSum_of_summable_integral_norm hi hs hae, hae,
+    tendsto_eLpNorm_sum_sub_of_tsum_eLpNorm_ne_top le_rfl hae ?_⟩
+  simp_rw [fun k ↦ (hi k).eLpNorm_one_eq_ofReal_integral_norm]
+  exact hs.tsum_ofReal_ne_top
+
 /-- The first `n` gains are, given `ℱ (w n)`, the difference between `X (w 0)` and `X (w n)`. -/
 private theorem condExp_sub_sum_gain (hX : Submartingale X ℱ μ) (hw : Antitone w)
     [∀ n, SigmaFinite (μ.trim (ℱ.le (w n)))] (n : ℕ) :
@@ -125,8 +143,7 @@ theorem exists_tendsto_of_antitone (hX : Submartingale X ℱ μ) (hw : Antitone 
       Tendsto (fun n ↦ eLpNorm (X (w n) - Z) 1 μ) atTop (𝓝 0) := by
   have (n : ℕ) : SigmaFinite (μ.trim (ℱ.le (w n))) :=
     sigmaFiniteTrim_mono (ℱ.le (w n)) (iInf_le (fun n ↦ ℱ (w n)) n)
-  obtain ⟨S, hSi, hSae, hSL⟩ := exists_integrable_hasSum_of_summable_integral_norm
-    (fun k ↦ hX.integrable_gain k) (hX.summable_integral_norm_gain hw hbdd)
+  obtain ⟨S, hSi, hSae, hSL⟩ := hX.exists_hasSum_gain hw hbdd
   have hanti : Antitone fun n ↦ ℱ (w n) := fun m n h ↦ ℱ.mono (hw h)
   have hTi (n : ℕ) : Integrable (∑ k ∈ Finset.range n, gain X ℱ μ w k) μ :=
     integrable_finsetSum' _ fun k _ ↦ hX.integrable_gain k

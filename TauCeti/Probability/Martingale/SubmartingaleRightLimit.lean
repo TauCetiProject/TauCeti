@@ -213,8 +213,6 @@ theorem exists_submartingale_rightCont (hX : Submartingale X ℱ μ) :
       exact ⟨Z, hZm, hZi, fun h ↦ absurd h ht.ne, hZ,
         fun T hT ↦ hX.ae_tendsto_of_tendsto_nhdsGT hZm hZi hZ hT⟩
   choose Y hYm hYi hYbot hYL hYT using hex
-  have : SigmaFiniteFiltration μ ℱ.rightCont :=
-    ⟨fun t ↦ sigmaFiniteTrim_mono _ (ℱ.le_rightCont t)⟩
   have hXY (t : ι) (A : Set Ω) (hA : MeasurableSet[ℱ t] A) :
       ∫ ω in A, X t ω ∂μ ≤ ∫ ω in A, Y t ω ∂μ := by
     obtain ht | ht := (𝓝[>] t).eq_or_neBot
