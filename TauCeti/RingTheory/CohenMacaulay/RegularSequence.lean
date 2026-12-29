@@ -71,6 +71,10 @@ for regular local rings (Stacks, Lemma 58.21.3 (0BMA)).
   length (Stacks, Proposition 10.103.4 (00N6)).
 * `Module.IsCohenMacaulay.isRegular_of_ringKrullDim_quotient_add_length_le`: the sufficient
   condition for a Cohen–Macaulay local ring, in terms of the Krull dimension of the quotient.
+* `Module.IsCohenMacaulay.mk_mem_nonZeroDivisors_of_ringKrullDim_quotient_add_le`: in a
+  Cohen–Macaulay local ring, if `dim R ⧸ ((r), a) + #ι + 1 ≤ dim R`, so that `r` followed by `a`
+  is part of a system of parameters when `((r), a)` is proper, then `a` is a non-zero-divisor on
+  `R ⧸ (r)`.
 * `Module.IsCohenMacaulay.isRegular_of_le_radical`: a system of parameters, that is `dim M`
   elements of `𝔪` cutting `M` down to a module supported at the closed point, is `M`-regular.
 * `Module.IsCohenMacaulay.isRegular_map_algebraMap`: generators of the maximal ideal of `R` whose
@@ -203,6 +207,38 @@ theorem isRegular_of_ringKrullDim_quotient_add_length_le
     (le_antisymm ?_ (Module.supportDim_le_supportDim_quotient_add_length rs hrs))
   rwa [Module.supportDim_self_eq_ringKrullDim, smul_eq_mul, Ideal.mul_top,
     Module.supportDim_quotient_eq_ringKrullDim]
+
+omit [Small.{v} R] in
+/-- **Parameters modulo a family are non-zero-divisors.** Let `R` be a Cohen–Macaulay Noetherian
+local ring and `r` a finite family. If `dim R ⧸ ((r) ⊔ (a)) + #ι + 1 ≤ dim R`, then the image of
+`a` in `R ⧸ (r)` is a non-zero-divisor. When `(r) ⊔ (a)` is proper, the members of `r` followed by
+`a` form part of a system of parameters, hence a regular sequence by
+`Module.IsCohenMacaulay.isRegular_of_ringKrullDim_quotient_add_length_le`, and its last entry is
+left-regular modulo the others by `RingTheory.Sequence.IsWeaklyRegular.isLeftRegular_mk_ofList`;
+otherwise the image of `a` is a unit. -/
+theorem mk_mem_nonZeroDivisors_of_ringKrullDim_quotient_add_le (hR : IsCohenMacaulay R R)
+    {ι : Type*} [Finite ι] (r : ι → R) {a : R}
+    (hd : ringKrullDim (R ⧸ (span (Set.range r) ⊔ span {a})) +
+      ((Nat.card ι + 1 : ℕ) : WithBot ℕ∞) ≤ ringKrullDim R) :
+    Ideal.Quotient.mk (span (Set.range r)) a ∈ nonZeroDivisors (R ⧸ span (Set.range r)) := by
+  by_cases htop : span (Set.range r) ⊔ span {a} = ⊤
+  · have h := congrArg (Ideal.map (Ideal.Quotient.mk (span (Set.range r)))) htop
+    rw [Ideal.map_sup, Ideal.map_quotient_self, bot_sup_eq, Ideal.map_span, Set.image_singleton,
+      Ideal.map_top, Ideal.span_singleton_eq_top] at h
+    exact h.mem_nonZeroDivisors
+  have hle := le_maximalIdeal htop
+  obtain ⟨rs, hcard, hofList⟩ := Ideal.exists_ofList_eq_span_range r
+  have hlen : (rs ++ [a]).length = Nat.card ι + 1 := by simp [hcard]
+  have hrs : RingTheory.Sequence.IsRegular R (rs ++ [a]) := by
+    refine hR.isRegular_of_ringKrullDim_quotient_add_length_le _ (fun b hb ↦ hle ?_) ?_
+    · rcases List.mem_append.1 hb with hb | hb
+      · exact mem_sup_left (hofList ▸ subset_span hb)
+      · rw [List.mem_singleton.1 hb]
+        exact mem_sup_right (mem_span_singleton_self _)
+    · rwa [ofList_append, ofList_singleton, hofList, hlen]
+  have hreg : IsLeftRegular (Ideal.Quotient.mk (span (Set.range r)) a) :=
+    hofList ▸ IsWeaklyRegular.isLeftRegular_mk_ofList hrs.toIsWeaklyRegular
+  exact isRegular_iff_mem_nonZeroDivisors.mp ((Commute.isRegular_iff fun _ ↦ mul_comm _ _).mpr hreg)
 
 /-- **Systems of parameters are regular sequences.** Let `M` be a finite Cohen–Macaulay
 module over a Noetherian local ring `(R, 𝔪)`; it is nonzero since its dimension is a length. A

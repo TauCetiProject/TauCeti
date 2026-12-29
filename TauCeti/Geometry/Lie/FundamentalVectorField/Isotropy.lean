@@ -65,12 +65,11 @@ as a subrepresentation of the adjoint representation of any subgroup `K` of `G_p
 
 * `TauCeti.isotropy_fundamental_eq_top_of_forall_smul_eq`: at a point fixed by the whole group,
   the isotropy algebra is the whole Lie algebra.
-* `TauCeti.mulInvariantExp_smul_mem_stabilizer`, `TauCeti.mulInvariantExp_mem_stabilizer`: every
-  `exp (t ξ)` fixes `p`.
 * `TauCeti.hasDerivAt_mfderiv_mulInvariantExp_smul_smul_isotropyLinearization`: `A_ξ` is the
   derivative at `t = 0` of `t ↦ d(exp (t ξ))_p`.
-* `TauCeti.mfderiv_fundamentalVectorField_eq_isotropyLinearization`: a map into `T_p M` through
-  which `G` acts by its differentials at `p` sends `ξ_M` to the linear vector field `v ↦ A_ξ v`.
+* `MDifferentiableAt.mfderiv_fundamentalVectorField_eq_isotropyLinearization`: a map into `T_p M`
+  through which the stabilizer `G_p` acts by its differentials sends `ξ_M` to the linear field
+  `v ↦ A_ξ v`.
 * `TauCeti.isotropyLinearization_apply_mem_of_forall_mem`: `A_ξ` preserves every closed subspace
   preserved by every `d(exp (t ξ))_p`.
 * `TauCeti.tangentRepresentation_comp_isotropyLinearization`: `dg_p ∘ A_ξ = A_η ∘ dg_p` for `g` in
@@ -129,13 +128,6 @@ private theorem differentiableAt_mpullbackWithin_fundamentalVectorField
     ((isOpen_extChartAt_target p).mem_nhds (mem_extChartAt_target p))).differentiableAt
     one_ne_zero
 
-omit [I'.Boundaryless] in
-/-- The fundamental vector field of an element of the isotropy algebra of `p` vanishes at `p`. -/
-private theorem fundamentalVectorField_isotropy_eq_zero
-    (ξ : (InfinitesimalAction.fundamental I G I' M).isotropy p) :
-    fundamentalVectorField I' (ξ : GroupLieAlgebra I G) p = 0 := by
-  simpa using (InfinitesimalAction.mem_isotropy_iff _ p).1 ξ.property
-
 variable (I') in
 /-- The **linearized isotropy action** of the isotropy algebra `𝔥 = 𝔤_p` on `T_p M`: an element
 `ξ ∈ 𝔥` acts by the linearization `A_ξ` of its fundamental vector field `ξ_M` at the zero `p`,
@@ -170,23 +162,9 @@ theorem isotropy_fundamental_eq_top_of_forall_smul_eq (hp : ∀ g : G, g • p =
     rw [InfinitesimalAction.fundamental_apply]
     exact fundamentalVectorField_eq_zero_of_forall_smul_eq hp ξ
 
-variable [T2Space G] [BoundarylessManifold I G] [T2Space M]
+variable [T2Space G] [BoundarylessManifold I G]
 
-/-- For `ξ` in the isotropy algebra of `p`, every `exp (t ξ)` fixes `p`. -/
-theorem mulInvariantExp_smul_mem_stabilizer
-    (ξ : (InfinitesimalAction.fundamental I G I' M).isotropy p) (t : ℝ) :
-    mulInvariantExp (t • (ξ : GroupLieAlgebra I G)) ∈ MulAction.stabilizer G p := by
-  have : IsManifold I' 1 M := IsManifold.of_le (n := ∞) (by simp)
-  have : ContMDiffSMul I I' 2 G M := ContMDiffSMul.of_le (M := M) (m := ∞) (by simp)
-  exact (mulInvariantExp_smul_smul_eq_iff (I' := I')).2
-    (fundamentalVectorField_isotropy_eq_zero ξ) t
-
-/-- For `ξ` in the isotropy algebra of `p`, `exp ξ` fixes `p`. -/
-theorem mulInvariantExp_mem_stabilizer
-    (ξ : (InfinitesimalAction.fundamental I G I' M).isotropy p) :
-    mulInvariantExp (ξ : GroupLieAlgebra I G) ∈ MulAction.stabilizer G p := by
-  have h := mulInvariantExp_smul_mem_stabilizer ξ 1
-  rwa [one_smul] at h
+variable [T2Space M]
 
 /-- **The linearized isotropy action generates the isotropy representation.** For `ξ` in the
 isotropy algebra of `p`, the differentials `d(exp (t ξ))_p`, operators on `T_p M`, have derivative
@@ -210,19 +188,22 @@ theorem hasDerivAt_mfderiv_mulInvariantExp_smul_smul_apply
 
 /-- **Linearizing maps send fundamental vector fields to the linearized isotropy action.** Let `f`
 be a map from `M` to the model space `T_p M`, differentiable at `x`, such that
-`f (g • x) = d(g • ·)_p (f x)` for every `g`. Then for `ξ` in the isotropy algebra of a point `p`,
-the differential of `f` at `x` sends `ξ_M(x)` to `A_ξ (f x)`, where `A_ξ` is the generator of
-`t ↦ d(exp (t ξ))_p`. -/
-theorem mfderiv_fundamentalVectorField_eq_isotropyLinearization {f : M → E'} {x : M}
+`f (g • x) = d(g • ·)_p (f x)` for every `g` in the stabilizer of `p`. For `ξ` in the isotropy
+algebra of `p`, the differential of `f` at `x` sends `ξ_M(x)` to `A_ξ (f x)`, where `A_ξ` is the
+generator of `t ↦ d(exp (t ξ))_p`. -/
+theorem _root_.MDifferentiableAt.mfderiv_fundamentalVectorField_eq_isotropyLinearization
+    {f : M → E'} {x : M}
     (hf : MDifferentiableAt I' 𝓘(ℝ, E') f x)
-    (hequiv : ∀ g : G, f (g • x) = mfderiv I' I' (fun y : M ↦ g • y) p (f x))
+    (hequiv : ∀ g ∈ MulAction.stabilizer G p,
+      f (g • x) = mfderiv I' I' (fun y : M ↦ g • y) p (f x))
     (ξ : (InfinitesimalAction.fundamental I G I' M).isotropy p) :
     mfderiv I' 𝓘(ℝ, E') f x (fundamentalVectorField I' (ξ : GroupLieAlgebra I G) x) =
       isotropyLinearization I' p ξ (f x) := by
   -- Along `t ↦ exp (t ξ) • x`, the map `f` is `t ↦ d(exp (t ξ))_p (f x)`.
-  exact mfderiv_fundamentalVectorField_eq_of_hasDerivAt hf
+  exact hf.mfderiv_fundamentalVectorField_eq_of_hasDerivAt
+    (ContMDiffSMul.mdifferentiableAt_smul_const (n := ∞) (by simp) x 1)
     ((hasDerivAt_mfderiv_mulInvariantExp_smul_smul_apply ξ (f x)).congr_of_eventuallyEq
-      (.of_forall fun _ ↦ hequiv _))
+      (.of_forall fun t ↦ hequiv _ (mulInvariantExp_smul_mem_stabilizer ξ t)))
 
 /-- **The linearized isotropy action preserves invariant closed subspaces.** If every
 `d(exp (t ξ))_p` maps the tangent vector `u` into a closed subspace `S` of `T_p M`, then so does

@@ -9,7 +9,8 @@ public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.Analysis.Fourier.PeriodicSinc
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 
 /-!
@@ -25,7 +26,9 @@ extended by zero outside a closed interval. Pairing opposite frequencies gives
 an interval integral against a cosine. The transform of the indicator of `[α, β]` itself is
 `(β - α) exp (-π i (α + β) w) sinc (π (β - α) w)` (`TauCeti.fourier_indicator_Icc_one`).
 For `α ≤ β`, its modulus is `(β - α) |sinc (π (β - α) w)|`
-(`TauCeti.norm_fourier_indicator_Icc_one`). The transform of the indicator of `(-r, r]`
+(`TauCeti.norm_fourier_indicator_Icc_one`). Multiplied by `2πi w`, the transform is the difference
+`𝐞 (-α w) - 𝐞 (-β w)` of the characters at the end points
+(`TauCeti.two_pi_mul_I_mul_fourier_indicator_Icc_one`). The transform of the indicator of `(-r, r]`
 has modulus at least `r` on the band `2π |t| r ≤ 1/2` (`Real.le_norm_fourier_indicator_Ioc`).
 -/
 
@@ -141,32 +144,14 @@ theorem fourier_indicator_Icc_pair {E : Type*} [NormedAddCommGroup E] [NormedSpa
 theorem fourier_indicator_Icc_one {α β : ℝ} (hαβ : α ≤ β) (w : ℝ) :
     𝓕 ((Icc α β).indicator (1 : ℝ → ℂ)) w =
       (β - α) * (cexp (-(π * (α + β) * w : ℝ) * I) * Real.sinc (π * (β - α) * w)) := by
-  obtain ⟨a, ha, rfl⟩ : ∃ a, 0 ≤ a ∧ β = α + a := ⟨β - α, by linarith, by ring⟩
-  have hexp : cexp (-(π * (α + (α + a)) * w : ℝ) * I) =
-      cexp (-(2 * π * α * w : ℝ) * I) * cexp (-(π * a * w : ℝ) * I) := by
-    rw [← Complex.exp_add]
-    congr 1
+  have hexp (x : ℝ) : cexp (↑(-2 * π * x * w) * I) = cexp ((-2 * π * w : ℝ) * x * I) := by
     push_cast
-    ring
-  rw [add_sub_cancel_left, hexp, fourier_indicator_Icc_eq_intervalIntegral hαβ]
-  simp only [Pi.one_apply, smul_eq_mul, mul_one]
-  rcases ha.eq_or_lt with rfl | ha
-  · simp
-  -- Substitute `x = α + a s`, `s ∈ [0, 1]`, and integrate the exponential.
-  have hsplit (s : ℝ) : cexp (↑(-2 * π * (α + a * s) * w) * I) =
-      cexp (-(2 * π * α * w : ℝ) * I) * cexp (2 * (-(π * a * w) : ℝ) * I * s) := by
-    rw [← Complex.exp_add]
-    congr 1
-    push_cast
-    ring
-  have hsub := intervalIntegral.integral_comp_add_mul
-    (fun x : ℝ ↦ cexp (↑(-2 * π * x * w) * I)) ha.ne' α (a := 0) (b := 1)
-  simp only [mul_zero, add_zero, mul_one, hsplit, intervalIntegral.integral_const_mul,
-    Real.integral_exp_two_mul_mul_I_eq_exp_mul_sinc, Real.sinc_neg] at hsub
-  rw [eq_inv_smul_iff₀ ha.ne', Complex.real_smul] at hsub
-  rw [← hsub]
-  push_cast
-  ring
+    ring_nf
+  simp only [fourier_indicator_Icc_eq_intervalIntegral hαβ, Pi.one_apply, smul_eq_mul, mul_one,
+    hexp, Real.integral_exp_mul_mul_I_eq_exp_mul_sinc]
+  rw [show -2 * π * w * (α + β) / 2 = -(π * (α + β) * w) by ring,
+    show -2 * π * w * (β - α) / 2 = -(π * (β - α) * w) by ring, Real.sinc_neg, ofReal_neg,
+    mul_assoc]
 
 /-- The modulus of the Fourier transform of the indicator of `[α, β]` is the interval
 length times `|sinc (π (β - α) w)|`. -/
@@ -175,6 +160,26 @@ theorem norm_fourier_indicator_Icc_one {α β : ℝ} (hαβ : α ≤ β) (w : �
   rw [fourier_indicator_Icc_one hαβ, ← Complex.ofReal_sub, ← Complex.ofReal_neg]
   simp only [norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul, Complex.norm_real,
     Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr hαβ)]
+
+/-- Multiplying the Fourier transform of the indicator of `[α, β]` by `2πi w` gives the difference
+`𝐞 (-α w) - 𝐞 (-β w)` of the characters at the end points, for every `w`. -/
+theorem two_pi_mul_I_mul_fourier_indicator_Icc_one {α β : ℝ} (hαβ : α ≤ β) (w : ℝ) :
+    (2 * π * I * w) * 𝓕 ((Icc α β).indicator (1 : ℝ → ℂ)) w =
+      (𝐞 (-(α * w)) : ℂ) - 𝐞 (-(β * w)) := by
+  rcases eq_or_ne w 0 with rfl | hw
+  · simp
+  have hc : (-(2 * π * I * w) : ℂ) ≠ 0 := by simp [hw, Real.pi_ne_zero]
+  have harg (x : ℝ) : (↑(-2 * π * x * w) * I : ℂ) = -(2 * π * I * w) * x := by
+    push_cast
+    ring
+  have hchar (x : ℝ) : (𝐞 (-(x * w)) : ℂ) = cexp (-(2 * π * I * w) * x) := by
+    rw [Real.fourierChar_apply, ← harg]
+    congr 3
+    ring
+  simp only [fourier_indicator_Icc_eq_intervalIntegral hαβ, Pi.one_apply, smul_eq_mul, mul_one,
+    harg]
+  rw [integral_exp_mul_complex hc, hchar, hchar, div_neg, mul_neg,
+    mul_div_cancel₀ _ (neg_ne_zero.1 hc), neg_sub]
 
 end TauCeti
 

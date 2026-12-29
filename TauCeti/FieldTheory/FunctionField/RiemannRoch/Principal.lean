@@ -40,6 +40,8 @@ number of elements of the full constant field, this counts the complete linear s
   multiplication by `z` is a `k`-linear isomorphism `L(A) ≅ L(A - div z)`; hence
   `TauCeti.Divisor.dim_eq_of_linearlyEquivalent`, `ℓ` is an invariant of the linear equivalence
   class of a divisor, and `TauCeti.Divisor.dimClass_divisorClass` computes `ℓ` of a divisor class.
+* `TauCeti.image_div_riemannRochSpace`: the quotients `f / z` with `f ∈ L(A)` are the functions in
+  `L(A + div z)`.
 * `TauCeti.Divisor.dim_principal`: the dimension of a principal divisor is the degree of the
   full constant field over `k`.
 * `TauCeti.Divisor.eq_of_linearlyEquivalent_of_dim_eq_dim_zero`: a divisor class with
@@ -95,6 +97,16 @@ theorem mul_mem_riemannRochSpace_sub_principal (hF : IsFunctionField k F) (z : F
       (A - Divisor.principal hF z) = Divisor.principal hF u + A := by abel
   rw [hcancel]
   exact (mem_riemannRochSpace_units_iff hF).mp hf
+
+/-- **Dividing the sections of `A` by `z` gives the sections of `A + div z`**, as sets of
+functions. -/
+theorem image_div_riemannRochSpace (hF : IsFunctionField k F) (z : Fˣ) (A : Divisor k F) :
+    (· / (z : F)) '' (riemannRochSpace A : Set F) =
+      riemannRochSpace (A + Divisor.principal hF z) := by
+  refine Set.Subset.antisymm (Set.image_subset_iff.mpr fun f hf ↦ ?_) fun f hf ↦ ⟨z * f, ?_, ?_⟩
+  · simpa [div_eq_inv_mul] using mul_mem_riemannRochSpace_sub_principal hF z⁻¹ hf
+  · simpa using mul_mem_riemannRochSpace_sub_principal hF z hf
+  · simp
 
 /-- **Stichtenoth, Lemma 1.4.6**: multiplication by a nonzero function `z` is a `k`-linear
 isomorphism `L(A) ≅ L(A - div z)`.

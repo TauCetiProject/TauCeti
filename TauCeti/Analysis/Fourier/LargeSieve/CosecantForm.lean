@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.Normed.Group.AddCircle
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.Analysis.Fourier.MeanSquare
 import TauCeti.Analysis.Matrix.Cosecant
 import TauCeti.Analysis.Matrix.Eigenvalues.WeightedSkewAdjoint
 import TauCeti.Analysis.Normed.Group.AddCircle.Cosecant.Weighted
@@ -17,13 +19,16 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Addition
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Bounds
 
 /-!
-# The weighted cosecant and Hilbert inequalities
+# The weighted cosecant and Hilbert inequalities, and the mean value theorem
 
 For points `xᵢ` of the circle with positive spacings `δᵢ`, each at most the distance from `xᵢ`
 to the other points, Montgomery and Vaughan's weighted cosecant inequality bounds the cosecant
 form by `(3 / 2) ∑ |uᵢ|² / δᵢ`. Scaling the points into a short arc gives the weighted Hilbert
 inequality on the real line with constant `3π / 2`. The weighted forms keep the individual
 spacings, which is what the weighted large sieve needs at the unevenly spaced Farey fractions.
+Applied to the two boundary forms in the mean-square expansion of a finite exponential sum, the
+Hilbert inequality gives the Montgomery–Vaughan mean value theorem: over an interval of any
+length, the integrated square differs from its diagonal by at most `3π ∑ |cᵢ|² / δᵢ`.
 
 To bound the quadratic cosecant sum by a weighted coefficient norm, it suffices to
 control the squared row norms at normalized solutions of the weighted imaginary
@@ -37,11 +42,13 @@ the diagonal row estimate the squared rows sum to at most `9 / 4`.
 * `TauCeti.norm_sum_div_sin_le_of_weighted_row_bound`: the spectral reduction.
 * `TauCeti.norm_sum_div_sin_le`: the weighted cosecant inequality with constant `3 / 2`.
 * `TauCeti.norm_sum_div_sub_le`: the weighted Hilbert inequality with constant `3π / 2`.
+* `TauCeti.abs_intervalIntegral_norm_sum_mul_exp_sq_sub_le`: the mean value theorem for finite
+  exponential sums with arbitrary real frequencies.
 
 ## References
 
 * H. L. Montgomery and R. C. Vaughan, *Hilbert's inequality*, J. London Math. Soc. (2) **8**
-  (1974), 73–82, §3 and §4.
+  (1974), 73–82, §3 and §4, and Corollary 1.
 * E. Preissmann, *Sur une inégalité de Montgomery-Vaughan*, Enseign. Math. (2) **30** (1984),
   95–113, for the arrangement of the Cauchy–Schwarz step; see also W. Yangjit, *On the
   Montgomery–Vaughan weighted generalization of Hilbert's inequality*, arXiv:2203.14950,
@@ -51,6 +58,7 @@ the diagonal row estimate the squared rows sum to at most `9 / 4`.
 public section
 
 open Complex Matrix
+open scoped ComplexConjugate
 
 namespace TauCeti
 
@@ -397,6 +405,59 @@ theorem norm_sum_div_sub_le [Fintype ι] {freq δ : ι → ℝ} (hδ : ∀ i, 0 
       (fun i j hij ↦ hsep i (Finset.mem_univ i) j (Finset.mem_univ j) hij) u)
     (fun i _ ↦ hδ i) (fun i _ j _ hij ↦ hsep i j hij)
   rwa [show π * (3 / 2) = 3 * π / 2 by ring] at h
+
+/-- The weighted Hilbert inequality for coefficients and frequencies indexed by a finite set `s`,
+with the diagonal terms omitted. -/
+private theorem norm_sum_sum_erase_div_sub_le [DecidableEq ι] (s : Finset ι) {freq δ : ι → ℝ}
+    (hδ : ∀ i ∈ s, 0 < δ i) (hsep : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → δ i ≤ |freq i - freq j|)
+    (u : ι → ℂ) :
+    ‖∑ i ∈ s, ∑ j ∈ s.erase i, u i * conj (u j) / ((freq i : ℂ) - (freq j : ℂ))‖ ≤
+      3 * π / 2 * ∑ i ∈ s, ‖u i‖ ^ 2 / δ i := by
+  have h := norm_sum_div_sub_le (ι := s) (freq := fun i ↦ freq i) (δ := fun i ↦ δ i)
+    (fun i ↦ hδ i i.property)
+    (fun i j hij ↦ hsep i i.property j j.property (Subtype.coe_ne_coe.mpr hij)) (fun i ↦ u i)
+  rw [Finset.sum_coe_sort s (fun i ↦ ‖u i‖ ^ 2 / δ i)] at h
+  refine le_of_eq_of_le (congrArg norm ?_) h
+  rw [← Finset.sum_coe_sort s]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Finset.sum_erase _ (by simp), ← Finset.sum_coe_sort s]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [starRingEnd_apply, ofReal_sub]
+
+/-- **The Montgomery–Vaughan mean value theorem** for finite exponential sums. Let `δ i > 0` be at
+most the distance from `ν i` to every other frequency of `s`. Over any interval, the integrated
+square of `∑ cᵢ exp (i νᵢ t)` differs from `(b - a) ∑ ‖cᵢ‖²` by at most `3π ∑ ‖cᵢ‖² / δᵢ`, a
+bound independent of the length of the interval. The integral is oriented, so `b < a` is
+allowed.
+
+This is Corollary 1 of H. L. Montgomery and R. C. Vaughan, *Hilbert's inequality*, J. London
+Math. Soc. (2) **8** (1974), 73–82, in the weighted form given by their (1.7). -/
+theorem abs_intervalIntegral_norm_sum_mul_exp_sq_sub_le (s : Finset ι) (c : ι → ℂ)
+    {ν δ : ι → ℝ} (hδ : ∀ i ∈ s, 0 < δ i)
+    (hsep : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → δ i ≤ |ν i - ν j|) (a b : ℝ) :
+    |(∫ t in a..b, ‖∑ i ∈ s, c i * exp (↑(ν i) * t * I)‖ ^ 2) -
+        (b - a) * ∑ i ∈ s, ‖c i‖ ^ 2| ≤
+      3 * π * ∑ i ∈ s, ‖c i‖ ^ 2 / δ i := by
+  classical
+  have hinj : Set.InjOn ν s := fun i hi j hj h ↦ by_contra fun hij ↦
+    (hδ i hi).not_ge (by simpa [h] using hsep i hi j hj hij)
+  -- The off-diagonal part of the square is the difference of two Hilbert forms, at `b` and at
+  -- `a`, with unimodular phases on the coefficients; each is bounded by the Hilbert inequality.
+  have hform (t : ℝ) : ‖∑ i ∈ s, ∑ j ∈ s.erase i,
+      (c i * exp (↑(ν i) * t * I)) * conj (c j * exp (↑(ν j) * t * I)) /
+        ((ν i : ℂ) - (ν j : ℂ))‖ ≤ 3 * π / 2 * ∑ i ∈ s, ‖c i‖ ^ 2 / δ i := by
+    have hu (i : ι) : ‖c i * exp (↑(ν i) * t * I)‖ = ‖c i‖ := by
+      rw [norm_mul, ← ofReal_mul, norm_exp_ofReal_mul_I, mul_one]
+    simpa only [hu] using
+      norm_sum_sum_erase_div_sub_le s hδ hsep fun i ↦ c i * exp (↑(ν i) * t * I)
+  have h := ofReal_intervalIntegral_norm_sum_mul_exp_sq s c ν hinj a b
+  dsimp only at h
+  rw [← Real.norm_eq_abs, ← Complex.norm_real, Complex.ofReal_sub, h]
+  push_cast
+  rw [add_sub_cancel_left, norm_div, norm_I, div_one]
+  calc _ ≤ _ := norm_sub_le _ _
+    _ ≤ _ := add_le_add (hform b) (hform a)
+    _ = _ := by ring
 
 end WeightedCosecant
 

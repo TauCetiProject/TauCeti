@@ -10,9 +10,12 @@ public import TauCeti.RingTheory.Henselian.Etale
 public import TauCeti.RingTheory.Henselian.Integral
 public import TauCeti.RingTheory.Henselian.Quotient
 public import TauCeti.RingTheory.LocalRing.ResidueField.Instances
+public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 
 import Mathlib.Algebra.Polynomial.Lifts
 import Mathlib.FieldTheory.PurelyInseparable.Basic
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.RingTheory.RootsOfUnity.Henselian
 import TauCeti.RingTheory.Etale.AdjoinRoot
 import TauCeti.RingTheory.LocalRing.Etale
 import TauCeti.RingTheory.Unramified.LocalRing
@@ -45,12 +48,19 @@ local algebra `S[X]/(g)` attached to a monic lift `g` of an irreducible separabl
 `ResidueField S`), yielding the equivalence `TauCeti.IsStrictlyHenselianLocalRing.tfae` (Stacks,
 Tag 04GG).
 
+For `n` invertible in a strictly henselian local ring, every unit is an `n`-th power, and the ring
+contains a primitive `n`-th root of unity.
+
 The second half of the file establishes permanence properties (Stacks, Tag 04GH):
 * separably closed fields are strictly henselian (`TauCeti.Field.isSepClosed_residueField` together
   with `Field.henselian` and `IsStrictlyHenselianLocalRing.of_isSepClosed`);
 * surjective ring homomorphisms onto nontrivial targets and ring isomorphisms preserve strict
   henselianity (`RingHom.isStrictlyHenselianLocalRing_of_surjective`,
-  `Ideal.isStrictlyHenselianLocalRing_quotient`, `RingEquiv.isStrictlyHenselianLocalRing`);
+  `Ideal.isStrictlyHenselianLocalRing_quotient`, `RingEquiv.isStrictlyHenselianLocalRing`), and so
+  do injective algebra homomorphisms, for their range
+  (`AlgHom.isStrictlyHenselianLocalRing_range`); in particular the image of a strictly henselian
+  local ring in an algebra over it with injective structure map is strictly henselian
+  (`Subalgebra.isStrictlyHenselianLocalRing_bot`);
 * integral (in particular finite) local extensions and integral closures in domains over strictly
   henselian local rings are strictly henselian (`IsStrictlyHenselianLocalRing.of_isIntegral`,
   `integralClosure.isStrictlyHenselianLocalRing`);
@@ -71,6 +81,9 @@ The second half of the file establishes permanence properties (Stacks, Tag 04GH)
   (Stacks, Tag 04GG).
 * `TauCeti.IsStrictlyHenselianLocalRing.isFiniteEtaleSplit`: strictly henselian local rings have no
   nonsplit finite étale covers.
+* `TauCeti.IsStrictlyHenselianLocalRing.exists_pow_eq`,
+  `TauCeti.IsStrictlyHenselianLocalRing.hasEnoughRootsOfUnity`: for `n` invertible, units are
+  `n`-th powers, and there is a primitive `n`-th root of unity.
 * `RingHom.isStrictlyHenselianLocalRing_of_surjective`,
   `Ideal.isStrictlyHenselianLocalRing_quotient`,
   `TauCeti.IsStrictlyHenselianLocalRing.of_isIntegral`: permanence under quotients and integral
@@ -130,6 +143,27 @@ instance isSepClosed_maximalIdeal_residueField (S : Type*) [CommRing S]
     IsSepClosed (maximalIdeal S).ResidueField :=
   have := isSepClosed_residueField (S := S)
   inferInstance
+
+/-- **Units are `n`-th powers** in a strictly henselian local ring in which `n` is invertible. -/
+theorem exists_pow_eq {R : Type*} [CommRing R] [IsStrictlyHenselianLocalRing R] {n : ℕ}
+    (hn : IsUnit (n : R)) {u : R} (hu : IsUnit u) : ∃ x : R, x ^ n = u := by
+  have := isSepClosed_residueField (S := R)
+  have : NeZero (n : ResidueField R) := ⟨by simpa using (hn.map (residue R)).ne_zero⟩
+  have hn0 : n ≠ 0 := (NeZero.of_neZero_natCast (ResidueField R)).ne
+  obtain ⟨y, hy⟩ := IsSepClosed.exists_pow_nat_eq (residue R u) n
+  obtain ⟨x₀, rfl⟩ := residue_surjective y
+  have hx₀ : IsUnit x₀ :=
+    (isUnit_map_iff (residue R) _).1 ((isUnit_pow_iff hn0).1 (hy ▸ hu.map _))
+  exact (HenselianLocalRing.exists_pow_eq_of_residue_pow_eq hn hx₀ hy).imp fun _ h ↦ h.1
+
+/-- **A strictly henselian local ring contains the roots of unity of invertible order**: they lift
+uniquely from the separably closed residue field. -/
+theorem hasEnoughRootsOfUnity (R : Type*) [CommRing R] [IsStrictlyHenselianLocalRing R] {n : ℕ}
+    (hn : IsUnit (n : R)) : HasEnoughRootsOfUnity R n := by
+  have := isSepClosed_residueField (S := R)
+  have : NeZero (n : ResidueField R) := ⟨by simpa using (hn.map (residue R)).ne_zero⟩
+  have : NeZero n := .of_neZero_natCast (ResidueField R)
+  exact (rootsOfUnityEquivResidueField hn).symm.hasEnoughRootsOfUnity
 
 section Etale
 
@@ -281,3 +315,26 @@ protected theorem isStrictlyHenselianLocalRing {R S : Type*} [CommRing R]
   (e : R →+* S).isStrictlyHenselianLocalRing_of_surjective e.surjective
 
 end RingEquiv
+
+namespace AlgHom
+
+/-- The image of a strictly henselian local ring under an injective algebra homomorphism is
+strictly henselian. -/
+theorem isStrictlyHenselianLocalRing_range {R S A : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [CommRing A] [Algebra R A] [TauCeti.IsStrictlyHenselianLocalRing S] (f : S →ₐ[R] A)
+    (hf : Function.Injective f) : TauCeti.IsStrictlyHenselianLocalRing f.range :=
+  (AlgEquiv.ofInjective f hf).toRingEquiv.isStrictlyHenselianLocalRing
+
+end AlgHom
+
+namespace Subalgebra
+
+/-- If `R → A` is injective, the image in `A` of a strictly henselian local ring `R` is strictly
+henselian. -/
+instance isStrictlyHenselianLocalRing_bot {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [FaithfulSMul R A] [TauCeti.IsStrictlyHenselianLocalRing R] :
+    TauCeti.IsStrictlyHenselianLocalRing (⊥ : Subalgebra R A) :=
+  (Algebra.botEquivOfInjective
+    (FaithfulSMul.algebraMap_injective R A)).symm.toRingEquiv.isStrictlyHenselianLocalRing
+
+end Subalgebra

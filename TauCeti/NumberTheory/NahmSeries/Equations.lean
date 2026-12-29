@@ -49,10 +49,14 @@ solution of the unsigned equations of a positive definite integral matrix is non
 ## Main results
 
 * `TauCeti.nahmEq_reindex_iff`, `TauCeti.signedNahmEq_reindex_iff`,
-  `TauCeti.nahmDiscriminant_reindex`: covariance under permutations of the coordinates.
+  `TauCeti.nahmDiscriminant_reindex`, `TauCeti.nahmHessian_reindex`: covariance under permutations
+  of the coordinates.
+* `TauCeti.nahmEq_fromBlocks_iff`: the unsigned equations of a block sum are those of the blocks.
+* `TauCeti.nahmHessian_fromBlocks`: the matrix `H` of a block matrix.
 * `TauCeti.nahmDiscriminant_fromBlocks_zero₂₁`: the discriminant of a block triangular matrix is the
   product of the discriminants of the diagonal blocks.
-* `TauCeti.nahmEq_iff_log_one_sub_eq`: the unsigned equations in logarithmic form.
+* `TauCeti.nahmEq_iff_log_one_sub_eq`: the unsigned equations in logarithmic form, and
+  `TauCeti.nahmEq_exp_neg_iff`: the same for `x = exp (-s)`.
 * `TauCeti.NahmEq.one_sub_pow_eq`: if `M = d A` is integral, a solution satisfies
   `(1 - x i) ^ d = ∏ j, x j ^ M i j`, with integer powers.
 * `TauCeti.NahmEq.one_sub_positiveRootLift_pow_eq`: if `M = d A` is integral with `d ≠ 0`, the
@@ -131,6 +135,11 @@ theorem nahmEq_reindex_iff (e : ι ≃ κ) {A : Matrix ι ι ℝ} {x : ι → �
   exact and_congr (e.symm.forall_congr_right (q := fun i ↦ 0 < x i ∧ x i < 1))
     (e.symm.forall_congr_right (q := fun i ↦ 1 - x i = ∏ j, x j ^ A i j))
 
+/-- The unsigned Nahm equations of a block sum are the unsigned Nahm equations of the blocks. -/
+theorem nahmEq_fromBlocks_iff {A : Matrix ι ι ℝ} {D : Matrix κ κ ℝ} {x : ι ⊕ κ → ℝ} :
+    NahmEq (fromBlocks A 0 0 D) x ↔ NahmEq A (x ∘ Sum.inl) ∧ NahmEq D (x ∘ Sum.inr) := by
+  simp [nahmEq_iff, Fintype.prod_sum_type, and_and_and_comm]
+
 /-- With no coordinates the unsigned Nahm equations hold vacuously. -/
 @[simp]
 theorem nahmEq_of_isEmpty [IsEmpty ι] (A : Matrix ι ι ℝ) (x : ι → ℝ) : NahmEq A x :=
@@ -147,6 +156,16 @@ theorem nahmEq_iff_log_one_sub_eq {A : Matrix ι ι ℝ} {x : ι → ℝ} :
   rw [← Real.log_injOn_pos.eq_iff (sub_pos.2 (hx i).2) (Finset.prod_pos fun j _ ↦ hpow j),
     Real.log_prod fun j _ ↦ (hpow j).ne']
   simp only [Real.log_rpow (hx _).1, mulVec, dotProduct]
+
+/-- **The unsigned Nahm equations in the exponential coordinate.** The point `x = exp (-s)` solves
+the unsigned Nahm equations of `A` exactly when `s` lies in the open positive orthant and
+`A s + log (1 - exp (-s)) = 0`. -/
+theorem nahmEq_exp_neg_iff {A : Matrix ι ι ℝ} {s : ι → ℝ} :
+    NahmEq A (fun i ↦ Real.exp (-s i)) ↔
+      (∀ i, 0 < s i) ∧ ∀ i, (A *ᵥ s) i + Real.log (1 - Real.exp (-s i)) = 0 := by
+  have hs : (fun i ↦ -s i) = -s := (Pi.neg_def s).symm
+  simp only [nahmEq_iff_log_one_sub_eq, Real.exp_pos, Real.exp_lt_one_iff, Left.neg_neg_iff,
+    true_and, Real.log_exp, hs, mulVec_neg, Pi.neg_apply, eq_neg_iff_add_eq_zero, add_comm]
 
 /-- **The positive root lift of a solution solves the coherent equations.** If `x` solves the
 unsigned Nahm equations of `A` and `M = d A` is integral for some `d ≠ 0`, then
@@ -370,6 +389,27 @@ omit [Fintype ι] in
 theorem nahmHessian_def (A : Matrix ι ι K) (x : ι → K) :
     nahmHessian A x = A + diagonal fun i ↦ x i / (1 - x i) :=
   (rfl)
+
+omit [Fintype ι] in
+/-- The matrix `A + diag (x / (1 - x))` is covariant under a simultaneous permutation of the
+coordinates. -/
+@[simp]
+theorem nahmHessian_reindex {κ : Type*} [DecidableEq κ] (e : ι ≃ κ) (A : Matrix ι ι K)
+    (x : ι → K) :
+    nahmHessian (A.submatrix e.symm e.symm) (x ∘ e.symm) =
+      (nahmHessian A x).submatrix e.symm e.symm := by
+  ext i j
+  simp [nahmHessian_def, diagonal_apply]
+
+omit [Fintype ι] in
+/-- For a block matrix the diagonal term of `A + diag (x / (1 - x))` only changes the diagonal
+blocks. -/
+@[simp]
+theorem nahmHessian_fromBlocks {κ : Type*} [DecidableEq κ] (A : Matrix ι ι K) (B : Matrix ι κ K)
+    (C : Matrix κ ι K) (D : Matrix κ κ K) (x : ι → K) (y : κ → K) :
+    nahmHessian (fromBlocks A B C D) (Sum.elim x y) =
+      fromBlocks (nahmHessian A x) B C (nahmHessian D y) := by
+  ext (i | i) (j | j) <;> simp [nahmHessian_def, diagonal_apply]
 
 /-- Away from `x i = 1`, `det (diag (1 - x) * A + diag x) = (∏ i, (1 - x i)) * det H`. -/
 theorem det_diagonal_one_sub_mul_add_diagonal (A : Matrix ι ι K) {x : ι → K}

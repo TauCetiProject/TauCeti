@@ -94,28 +94,16 @@ theorem qExpansion_coeff_prime_sq_of_isExactDivisor (f : Newform N k) (hp : p.Pr
       χ₀ (ZMod.unitOfCoprime p h.coprime) * (p : ℂ) ^ (k - 2) := by
   have hpsq := h.not_sq_dvd hp.one_lt.ne'
   have hW := isAtkinLehnerMatrix_descendExtra hp h.dvd hpsq
-  obtain ⟨γ, hγ, hsq⟩ := hW.exists_mem_Gamma0_mul_self
-  have hu := hW.unitsMap_toHomUnits_gamma0Map_of_mul_self_eq hp.ne_zero h.dvd hγ hsq
-  have hu' := hW.natCast_mul_toHomUnits_gamma0Map_of_mul_self_eq hγ hsq
-  -- the diamond label of `W_p ∘ W_p` is `p` modulo `N / p`
-  have hup : ZMod.unitsMap (Nat.div_dvd_of_dvd h.dvd) ((Gamma0Map N).toHomUnits ⟨γ, hγ⟩) =
-      ZMod.unitOfCoprime p h.coprime := by
-    have hγ₁₁ : ((descendExtraGamma p N 1 1 : ℤ) : ZMod (N / p)) = 1 := by
-      simpa using congr_fun₂ (congrArg Subtype.val
-        (descendExtraGamma_map_intCast_zmod_div_eq_one hp h.dvd hpsq)) 1 1
-    -- reduce `p u = W₁₁ ^ 2` modulo `N / p`, where `W₁₁ = p (γ_p)₁₁` and `(γ_p)₁₁ ≡ 1`
-    have hcast := congrArg (ZMod.castHom (Nat.div_dvd_of_dvd h.dvd) (ZMod (N / p))) hu'
-    simp only [map_mul, map_pow, map_natCast, map_intCast] at hcast
-    refine Units.ext ((ZMod.unitOfCoprime p h.coprime).isUnit.mul_left_cancel ?_)
-    simpa [ZMod.unitsMap_val, Matrix.mul_apply, Fin.sum_univ_two, hγ₁₁, sq] using hcast
-  -- `W_p ∘ W_p = p ^ (k - 2) ⟨u⟩` acts on `f` by `p ^ (k - 2) χ₀(p)`, and by `a_p(f) ^ 2` since
-  -- `W_p f = -a_p(f) • f`
-  have hWW := atkinLehnerOperatorGamma1Cusp_atkinLehnerOperatorGamma1Cusp hp.pos h.dvd hW hu hu'
-    f.toCuspForm
-  rw [diamondOpCusp_apply_of_mem_cuspFormCharSpace k f.χ _ f.mem_charSpace, hχ,
-    MonoidHom.comp_apply, hup,
+  -- `W_p ∘ W_p` acts on `f` by `p ^ (k - 2) χ₀(p)`, the lower-right entry of `W_p` being `p`
+  -- modulo `N / p`, and by `a_p(f) ^ 2` since `W_p f = -a_p(f) • f`
+  have hWW :=
+    atkinLehnerOperatorGamma1Cusp_atkinLehnerOperatorGamma1Cusp_of_intCast_apply_one_one_eq hp.pos
+      h.dvd hW (u := ZMod.unitOfCoprime p h.coprime)
+      (by rw [intCast_descendExtra_apply_one_one, ZMod.coe_unitOfCoprime]) 1 χ₀
+      (by convert f.mem_charSpace using 2; rw [hχ]; ext; simp)
+  rw [one_apply, one_mul, sq, mul_inv_cancel_right,
     f.atkinLehnerOperatorGamma1Cusp_eq_neg_qExpansion_coeff_smul hp h.dvd hpsq hχ, map_smul,
-    f.atkinLehnerOperatorGamma1Cusp_eq_neg_qExpansion_coeff_smul hp h.dvd hpsq hχ, smul_smul,
+    f.atkinLehnerOperatorGamma1Cusp_eq_neg_qExpansion_coeff_smul hp h.dvd hpsq hχ,
     smul_smul] at hWW
   linear_combination smul_left_injective ℂ f.ne_zero hWW
 

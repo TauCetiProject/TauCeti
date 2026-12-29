@@ -112,8 +112,8 @@ lemma mapDerivedTensorComparison_id :
     (DerivedCategory.Q.obj (K ⊗ L)))]
   simp only [TauCeti.derivedTensorIdIso_hom_app_app, Category.assoc]
   rw [h₁]
-  simp only [Category.assoc, derivedTensorOfMapToCochain_app_app,
-    mapDerivedCategoryIdIso_hom_app, TauCeti.cochainTensorIdIso_hom_app_app, Functor.map_comp,
+  simp only [Category.assoc, mapDerivedCategoryIdIso_hom_app,
+    TauCeti.cochainTensorIdIso_hom_app_app, Functor.map_comp,
     NatTrans.comp_app, Iso.inv_hom_id_app_assoc]
   rw [reassoc_of% h₃]
   simp [h₂]

@@ -362,7 +362,7 @@ theorem embeddedTorusLabel_range_orbitTorus (hW : finrank ℝ (ℝ × (ℝ × E)
           then 1 else 0) := by
   have : Fact (0 < (d : ℝ)) := ⟨Nat.cast_pos.2 hd⟩
   have : Fact ((1 : ℝ≥0∞) ≤ 2) := ⟨one_le_two⟩
-  have hE : finrank ℝ E = 2 := by rw [finrank_prod, finrank_prod, finrank_self] at hW; omega
+  have hE : finrank ℝ E = 2 := finrank_eq_two_of_finrank_prod_prod hW
   obtain ⟨R, hR⟩ : ∃ R : E →L[ℝ] E, HasMFDerivAt I I (⇑φ)^[d] x R :=
     ⟨_, ((φ.contMDiff.iterate d).mdifferentiable (by simp) x).hasMFDerivAt⟩
   obtain ⟨σx, hanti, hσK, hσt, hRσ, hRK⟩ := exists_bilin_verticalFamilyAt hE.le hσ ht 0 htame hx hR

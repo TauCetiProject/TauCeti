@@ -57,6 +57,14 @@ and semistable when none has negative degree; `TauCeti.DualGraph.IsStable` and
   rational tails nor rational bridges.
 * `TauCeti.DualGraph.isSemistable_iff_forall_not_isRationalTail`: an unmarked graph of
   arithmetic genus at least one is semistable exactly when it has no rational tails.
+* `TauCeti.DualGraph.IsSemistable.two_mul_arithmeticGenus_sub_two_add_card_nonneg`: a semistable
+  graph of genus `g` with `n` markings has `2g - 2 + n ≥ 0`.
+* `TauCeti.DualGraph.IsSemistable.one_le_arithmeticGenus` and
+  `TauCeti.DualGraph.IsStable.two_le_arithmeticGenus`: a semistable graph with at most one marking
+  has arithmetic genus at least one, and an unmarked stable graph at least two. Hence
+  (`TauCeti.DualGraph.isSemistable_iff_of_isEmpty` and `TauCeti.DualGraph.isStable_iff_of_isEmpty`)
+  an unmarked graph is semistable exactly when its genus is at least one and it has no rational
+  tails, and stable exactly when its genus is at least two and it has no rational tails or bridges.
 * `TauCeti.DualGraph.isRationalTail_or_isRationalBridge_of_logCanonicalDegree_nonpos`: a vertex of
   nonpositive log-canonical degree other than the only vertex is a rational tail with at most one
   marking or an unmarked rational bridge.
@@ -632,6 +640,45 @@ theorem isStable_iff_forall_not_isRationalTail_and_not_isRationalBridge_of_isEmp
   rw [isStable_iff_forall_not_isRationalTail_and_not_isRationalBridge
     (by rw [Fintype.card_eq_zero]; omega)]
   simp
+
+/-- A semistable graph of arithmetic genus `g` with `n` markings has `2g - 2 + n ≥ 0`. -/
+theorem IsSemistable.two_mul_arithmeticGenus_sub_two_add_card_nonneg [Fintype ι]
+    (hG : G.IsSemistable) : 0 ≤ 2 * (G.arithmeticGenus : ℤ) - 2 + Fintype.card ι := by
+  rw [← G.sum_logCanonicalDegree]
+  exact sum_nonneg fun v _ ↦ hG v
+
+/-- A semistable graph with at most one marking has arithmetic genus at least one. -/
+theorem IsSemistable.one_le_arithmeticGenus [Fintype ι] [Subsingleton ι] (hG : G.IsSemistable) :
+    1 ≤ G.arithmeticGenus := by
+  have hnn := hG.two_mul_arithmeticGenus_sub_two_add_card_nonneg
+  have hcard : Fintype.card ι ≤ 1 := Fintype.card_le_one_iff_subsingleton.mpr inferInstance
+  omega
+
+/-- An unmarked stable graph has arithmetic genus at least two. -/
+theorem IsStable.two_le_arithmeticGenus [Fintype ι] [IsEmpty ι] (hG : G.IsStable) :
+    2 ≤ G.arithmeticGenus := by
+  have hpos := hG.two_mul_arithmeticGenus_sub_two_add_card_pos
+  rw [Fintype.card_eq_zero, Nat.cast_zero] at hpos
+  omega
+
+/-- An unmarked graph is semistable exactly when its arithmetic genus is at least one and it has
+no rational tails. -/
+theorem isSemistable_iff_of_isEmpty [Fintype ι] [IsEmpty ι] :
+    G.IsSemistable ↔ 1 ≤ G.arithmeticGenus ∧ ∀ v, ¬ G.IsRationalTail v :=
+  ⟨fun h ↦ ⟨h.one_le_arithmeticGenus,
+      (isSemistable_iff_forall_not_isRationalTail h.one_le_arithmeticGenus).mp h⟩,
+    fun h ↦ (isSemistable_iff_forall_not_isRationalTail h.1).mpr h.2⟩
+
+/-- An unmarked graph is stable exactly when its arithmetic genus is at least two and it has
+neither rational tails nor rational bridges. -/
+theorem isStable_iff_of_isEmpty [Fintype ι] [IsEmpty ι] :
+    G.IsStable ↔
+      2 ≤ G.arithmeticGenus ∧ ∀ v, ¬ G.IsRationalTail v ∧ ¬ G.IsRationalBridge v :=
+  ⟨fun h ↦ ⟨h.two_le_arithmeticGenus,
+      (isStable_iff_forall_not_isRationalTail_and_not_isRationalBridge_of_isEmpty
+        h.two_le_arithmeticGenus).mp h⟩,
+    fun h ↦ (isStable_iff_forall_not_isRationalTail_and_not_isRationalBridge_of_isEmpty h.1).mpr
+      h.2⟩
 
 /-! ### Reindexing the markings -/
 

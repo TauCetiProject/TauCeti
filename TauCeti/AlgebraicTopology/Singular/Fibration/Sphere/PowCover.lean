@@ -264,10 +264,8 @@ theorem monodromyRepresentation_powCoverSphere_two_circlePoleLoop
         ((singularHomology₀Section (X := (Circle.powCoverSphere 2).fiber circlePole)
           (ModuleCat.of R R)
           ⟨-e, Circle.neg_mem_preimage_powCoverSphere_two e.property⟩).hom r) := by
-  have h : ZMod.toCircle (1 : ZMod 2) = -1 :=
-    Subtype.ext (by simpa using ZMod.coe_toCircle_natCast_self 1)
   rw [monodromyRepresentation_powCoverSphere_circlePoleLoop]
-  simp only [h, mul_neg, mul_one]
+  simp only [ZMod.toCircle_one_zmod_two, mul_neg, mul_one]
   -- The two points `-e` of the fibre differ only in the proofs that they lie in it.
   rfl
 

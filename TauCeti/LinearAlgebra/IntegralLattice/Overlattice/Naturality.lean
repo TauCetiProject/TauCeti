@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.Operations
 public import TauCeti.LinearAlgebra.IntegralLattice.Overlattice.Isotropic
+public import TauCeti.Order.Hom.Set
 
 /-!
 # Naturality of the overlattice correspondence
@@ -282,41 +283,12 @@ theorem isEven_intermediateCarrierEquiv_iff (e : Isometry L M) (P : L.Intermedia
     obtain ⟨n, hn⟩ := h (e.symm x) ((e.mem_intermediateCarrierEquiv_iff P x).mp hx)
     exact ⟨n, by rwa [← e.norm_apply (e.symm x), apply_symm_apply] at hn⟩
 
-/-- Restriction of the intermediate-carrier transport to the carriers cut out by a pair of
-predicates corresponding under the transport. -/
-private def intermediateCarrierEquivSubtype (e : Isometry L M)
-    {p : L.IntermediateCarrier → Prop} {q : M.IntermediateCarrier → Prop}
-    (h : ∀ P, p P ↔ q (e.intermediateCarrierEquiv P)) :
-    {P : L.IntermediateCarrier // p P} ≃o {Q : M.IntermediateCarrier // q Q} where
-  toEquiv := e.intermediateCarrierEquiv.toEquiv.subtypeEquiv h
-  map_rel_iff' := e.intermediateCarrierEquiv.le_iff_le
-
-/-- A restricted transport acts through `intermediateCarrierEquiv` on underlying intermediate
-carriers. -/
-@[simp]
-private theorem intermediateCarrierEquivSubtype_apply_coe (e : Isometry L M)
-    {p : L.IntermediateCarrier → Prop} {q : M.IntermediateCarrier → Prop}
-    (h : ∀ P, p P ↔ q (e.intermediateCarrierEquiv P)) (P : {P : L.IntermediateCarrier // p P}) :
-    (e.intermediateCarrierEquivSubtype h P : M.IntermediateCarrier) =
-      e.intermediateCarrierEquiv P.val :=
-  (rfl)
-
-/-- The inverse of a restricted transport acts through the inverse intermediate-carrier
-transport. -/
-@[simp]
-private theorem intermediateCarrierEquivSubtype_symm_apply_coe (e : Isometry L M)
-    {p : L.IntermediateCarrier → Prop} {q : M.IntermediateCarrier → Prop}
-    (h : ∀ P, p P ↔ q (e.intermediateCarrierEquiv P)) (Q : {Q : M.IntermediateCarrier // q Q}) :
-    ((e.intermediateCarrierEquivSubtype h).symm Q : L.IntermediateCarrier) =
-      e.intermediateCarrierEquiv.symm Q.val :=
-  (rfl)
-
 /-- **An isometry transports integral intermediate carriers.** This is the restriction of
 `intermediateCarrierEquiv` to the integral carriers on both sides. -/
 def integralIntermediateCarrierEquiv (e : Isometry L M) :
     {P : L.IntermediateCarrier // IntermediateCarrier.IsIntegral P} ≃o
       {Q : M.IntermediateCarrier // IntermediateCarrier.IsIntegral Q} :=
-  e.intermediateCarrierEquivSubtype fun P ↦ (e.isIntegral_intermediateCarrierEquiv_iff P).symm
+  e.intermediateCarrierEquiv.subtypeEquiv fun P ↦ (e.isIntegral_intermediateCarrierEquiv_iff P).symm
 
 /-- The integral-carrier transport acts through `intermediateCarrierEquiv` on underlying
 intermediate carriers. -/
@@ -325,7 +297,7 @@ theorem integralIntermediateCarrierEquiv_apply_coe (e : Isometry L M)
     (P : {P : L.IntermediateCarrier // IntermediateCarrier.IsIntegral P}) :
     (e.integralIntermediateCarrierEquiv P : M.IntermediateCarrier) =
       e.intermediateCarrierEquiv P.val :=
-  e.intermediateCarrierEquivSubtype_apply_coe _ P
+  e.intermediateCarrierEquiv.subtypeEquiv_apply_coe _ P
 
 /-- The inverse integral-carrier transport acts through the inverse intermediate-carrier
 transport. -/
@@ -334,7 +306,7 @@ theorem integralIntermediateCarrierEquiv_symm_apply_coe (e : Isometry L M)
     (Q : {Q : M.IntermediateCarrier // IntermediateCarrier.IsIntegral Q}) :
     (e.integralIntermediateCarrierEquiv.symm Q : L.IntermediateCarrier) =
       e.intermediateCarrierEquiv.symm Q.val :=
-  e.intermediateCarrierEquivSubtype_symm_apply_coe _ Q
+  e.intermediateCarrierEquiv.subtypeEquiv_symm_apply_coe _ Q
 
 /-- The identity isometry acts identically on integral intermediate carriers. -/
 @[simp]
@@ -361,7 +333,7 @@ theorem integralIntermediateCarrierEquiv_trans (e : Isometry L M) (f : Isometry 
 def evenIntermediateCarrierEquiv (e : Isometry L M) :
     {P : L.IntermediateCarrier // IntermediateCarrier.IsEven P} ≃o
       {Q : M.IntermediateCarrier // IntermediateCarrier.IsEven Q} :=
-  e.intermediateCarrierEquivSubtype fun P ↦ (e.isEven_intermediateCarrierEquiv_iff P).symm
+  e.intermediateCarrierEquiv.subtypeEquiv fun P ↦ (e.isEven_intermediateCarrierEquiv_iff P).symm
 
 /-- The even-carrier transport acts through `intermediateCarrierEquiv` on underlying intermediate
 carriers. -/
@@ -370,7 +342,7 @@ theorem evenIntermediateCarrierEquiv_apply_coe (e : Isometry L M)
     (P : {P : L.IntermediateCarrier // IntermediateCarrier.IsEven P}) :
     (e.evenIntermediateCarrierEquiv P : M.IntermediateCarrier) =
       e.intermediateCarrierEquiv P.val :=
-  e.intermediateCarrierEquivSubtype_apply_coe _ P
+  e.intermediateCarrierEquiv.subtypeEquiv_apply_coe _ P
 
 /-- The inverse even-carrier transport acts through the inverse intermediate-carrier transport. -/
 @[simp]
@@ -378,7 +350,7 @@ theorem evenIntermediateCarrierEquiv_symm_apply_coe (e : Isometry L M)
     (Q : {Q : M.IntermediateCarrier // IntermediateCarrier.IsEven Q}) :
     (e.evenIntermediateCarrierEquiv.symm Q : L.IntermediateCarrier) =
       e.intermediateCarrierEquiv.symm Q.val :=
-  e.intermediateCarrierEquivSubtype_symm_apply_coe _ Q
+  e.intermediateCarrierEquiv.subtypeEquiv_symm_apply_coe _ Q
 
 /-- The identity isometry acts identically on even intermediate carriers. -/
 @[simp]

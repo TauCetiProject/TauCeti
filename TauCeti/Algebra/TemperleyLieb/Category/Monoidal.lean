@@ -8,7 +8,9 @@ module
 public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.Algebra.TemperleyLieb.Category
+public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.Combinatorics.PlanarMatching.Monoidal
+import TauCeti.CategoryTheory.Monoidal.Preadditive
 
 /-!
 # The monoidal structure of the linear Temperley–Lieb category
@@ -48,6 +50,12 @@ self-duality, and monoidal functors out of `TLCat R δ`.
 * `TauCeti.TLCat.instMonoidalLiftDiag`: `liftDiag F hF` is a monoidal functor when `F` is.
 * `CategoryTheory.Functor.mapCap`: the image of the cap under a monoidal functor out of `TLCat R δ`,
   as a morphism from the tensor square of the image of one point to the unit object.
+* `TauCeti.TLCat.parity`: the parity `(-1) ^ n` of `of n`, as a monoidal endomorphism of the
+  identity functor, with square the identity (`TauCeti.TLCat.parity_comp_parity`). A linear functor
+  sends it to the scalar `(-1) ^ n` (`TauCeti.TLCat.map_parity_app`).
+* `TauCeti.TLCat.parityAut`: the parity as an element of the group of monoidal automorphisms of the
+  identity functor. It is trivial if and only if `2 = 0` in `R`
+  (`TauCeti.TLCat.parityAut_eq_one_iff`).
 
 ## Main results
 
@@ -64,6 +72,9 @@ self-duality, and monoidal functors out of `TLCat R δ`.
   and their inverses: the monoidal structure is strict.
 * `TauCeti.TLCat.liftDiag_ε`, `TauCeti.TLCat.liftDiag_μ`: the structure morphisms of the
   extension, and the instance `NatTrans.IsMonoidal (linearizeLiftDiagIso F hF).hom`.
+* The instance `NatTrans.IsMonoidal (functorIsoOfLinearizeIso α).hom`: the natural isomorphism
+  between additive `R`-linear functors out of `TLCat R δ` induced by a monoidal natural isomorphism
+  of their restrictions along linearization is monoidal.
 * `TauCeti.TLCat.natTrans_ext`: a monoidal natural transformation from a lax monoidal functor `F`
   out of `TLCat R δ` to another lax monoidal functor is determined by its component at one point,
   if the unit comparison of `F` and its tensor comparisons at `of n` and `of 1` are epimorphisms,
@@ -625,6 +636,34 @@ instance : NatTrans.IsMonoidal (linearizeLiftDiagIso F hF).hom where
 
 end LiftDiag
 
+/-- **The lift of a monoidal natural isomorphism is monoidal.** The natural isomorphism
+`functorIsoOfLinearizeIso α` between additive `R`-linear lax monoidal functors out of `TLCat R δ`,
+induced by a monoidal natural isomorphism `α` between their restrictions along linearization, is
+monoidal. -/
+instance isMonoidal_functorIsoOfLinearizeIso_hom {D : Type*} [Category D] [Preadditive D]
+    [CategoryTheory.Linear R D] [MonoidalCategory D]
+    {G₁ G₂ : TLCat R δ ⥤ D} [G₁.Additive] [G₁.Linear R] [G₂.Additive] [G₂.Linear R]
+    [G₁.LaxMonoidal] [G₂.LaxMonoidal] (α : linearize R δ ⋙ G₁ ≅ linearize R δ ⋙ G₂)
+    [NatTrans.IsMonoidal α.hom] : NatTrans.IsMonoidal (functorIsoOfLinearizeIso α).hom where
+  unit := by
+    rw [functorIsoOfLinearizeIso_hom_app]
+    have h := NatTrans.IsMonoidal.unit (τ := α.hom)
+    simp only [Functor.LaxMonoidal.comp_ε, linearize_ε, CategoryTheory.Functor.map_id,
+      Category.comp_id] at h
+    -- By definition `TLDiagCat.of (𝟙_ (TLCat R δ)).as` is `𝟙_ TLDiagCat`, and `linearize R δ` sends
+    -- it to `𝟙_ (TLCat R δ)`, so `h` is the goal up to unfolding these objects.
+    exact h
+  tensor X Y := by
+    rw [functorIsoOfLinearizeIso_hom_app, functorIsoOfLinearizeIso_hom_app,
+      functorIsoOfLinearizeIso_hom_app]
+    have h := NatTrans.IsMonoidal.tensor (τ := α.hom) (TLDiagCat.of X.as) (TLDiagCat.of Y.as)
+    simp only [Functor.LaxMonoidal.comp_μ, linearize_μ, CategoryTheory.Functor.map_id,
+      Category.comp_id] at h
+    -- By definition `TLDiagCat.of (X ⊗ Y).as` is `TLDiagCat.of X.as ⊗ TLDiagCat.of Y.as`, and
+    -- `(linearize R δ).obj (TLDiagCat.of Z.as)` is `Z` for `Z = X`, `Y` and `X ⊗ Y`, so `h` is the
+    -- goal up to unfolding these objects.
+    exact h
+
 /-! ### Monoidal functors out of the Temperley–Lieb category -/
 
 section MonoidalFunctor
@@ -668,6 +707,106 @@ theorem _root_.CategoryTheory.Functor.mapCap_def (F : TLCat R δ ⥤ D) [F.LaxMo
   (rfl)
 
 end MonoidalFunctor
+
+/-! ### The parity as a monoidal involution of the identity functor -/
+
+variable (R δ) in
+/-- The **parity** of the Temperley–Lieb category: the endomorphism `(-1) ^ n` of `of n`, natural
+because nonzero morphisms join objects of the same parity. -/
+noncomputable def parity : 𝟭 (TLCat R δ) ⟶ 𝟭 (TLCat R δ) where
+  app X := ((-1) ^ X.as : ℤˣ) • 𝟙 X
+  naturality X Y f := by
+    by_cases h : Even (X.as + Y.as)
+    · have h' : (-1 : ℤˣ) ^ X.as = (-1) ^ Y.as := neg_one_pow_congr (Nat.even_add.mp h)
+      simp [Units.smul_def, h']
+    · simp [hom_eq_zero_of_not_even h f]
+
+@[simp]
+theorem parity_app (X : TLCat R δ) : (parity R δ).app X = ((-1) ^ X.as : ℤˣ) • 𝟙 X := (rfl)
+
+@[simp]
+theorem parity_comp_parity : parity R δ ≫ parity R δ = 𝟙 _ := by
+  ext X
+  simp only [NatTrans.comp_app, parity_app, Linear.comp_units_smul, Category.comp_id, smul_smul,
+    Int.units_mul_self, one_smul, NatTrans.id_app, Functor.id_obj]
+
+instance : NatTrans.IsMonoidal (parity R δ) where
+  unit := by simp
+  tensor X Y := by
+    simp [Units.smul_def, pow_add, tensorHom_def, smul_smul, mul_comm]
+
+theorem parity_app_of_even {X : TLCat R δ} (h : Even X.as) :
+    (parity R δ).app X = 𝟙 X := by
+  rw [parity_app, h.neg_one_pow, one_smul]
+
+theorem parity_app_of_odd {X : TLCat R δ} (h : Odd X.as) :
+    (parity R δ).app X = -𝟙 X := by
+  rw [parity_app, h.neg_one_pow, Units.neg_smul, one_smul]
+
+/-- The value of the parity at an object, with the sign as a scalar in `R`. -/
+theorem parity_app_eq_smul_id (X : TLCat R δ) :
+    (parity R δ).app X = ((-1 : R) ^ X.as) • 𝟙 X := by
+  rcases X.as.even_or_odd with h | h
+  · rw [parity_app_of_even h, h.neg_one_pow, one_smul]
+  · rw [parity_app_of_odd h, h.neg_one_pow, neg_one_smul]
+
+/-- **An `R`-linear functor sends the parity to the scalar `(-1) ^ n`.** The functor need not be
+additive. -/
+theorem map_parity_app {D : Type*} [Category* D] [Preadditive D] [CategoryTheory.Linear R D]
+    (F : TLCat R δ ⥤ D) [F.Linear R] (X : TLCat R δ) :
+    F.map ((parity R δ).app X) = ((-1 : R) ^ X.as) • 𝟙 (F.obj X) := by
+  rw [parity_app_eq_smul_id]
+  simp
+
+variable (R δ) in
+/-- **The parity as a monoidal automorphism of the identity functor** of the Temperley–Lieb
+category. It is `(-1) ^ n` on `of n`, and it is its own inverse. -/
+noncomputable def parityAut : Aut (LaxMonoidalFunctor.of (𝟭 (TLCat R δ))) :=
+  LaxMonoidalFunctor.autOfIsMonoidal
+    (.of ⟨parity R δ, parity R δ, parity_comp_parity, parity_comp_parity⟩)
+    (inferInstanceAs (NatTrans.IsMonoidal (parity R δ)))
+
+@[simp]
+theorem forgetAut_parityAut_asIso_hom :
+    (LaxMonoidalFunctor.forgetAut (𝟭 (TLCat R δ)) (parityAut R δ)).asIso.hom = parity R δ := by
+  rw [parityAut, LaxMonoidalFunctor.forgetAut_autOfIsMonoidal]
+
+@[simp]
+theorem forgetAut_parityAut_asIso_inv :
+    (LaxMonoidalFunctor.forgetAut (𝟭 (TLCat R δ)) (parityAut R δ)).asIso.inv = parity R δ := by
+  rw [parityAut, LaxMonoidalFunctor.forgetAut_autOfIsMonoidal]
+
+/-- The parity is an involution. -/
+@[simp]
+theorem parityAut_mul_self : parityAut R δ * parityAut R δ = 1 := by
+  refine LaxMonoidalFunctor.forgetAut_injective _ (Aut.ext (Iso.ext ?_))
+  rw [map_mul, map_one, Aut.mul_asIso, Iso.trans_hom, forgetAut_parityAut_asIso_hom,
+    parity_comp_parity, Aut.one_asIso, Iso.refl_hom]
+
+/-- The parity is its own inverse. -/
+@[simp]
+theorem parityAut_inv : (parityAut R δ)⁻¹ = parityAut R δ :=
+  inv_eq_of_mul_eq_one_left parityAut_mul_self
+
+/-- The parity is the identity if and only if `2 = 0` in `R`. -/
+@[simp]
+theorem parityAut_eq_one_iff : parityAut R δ = 1 ↔ (2 : R) = 0 := by
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · have h₁ := congrArg (fun u => (LaxMonoidalFunctor.forgetAut (𝟭 (TLCat R δ)) u).asIso.hom) h
+    simp only [map_one, Aut.one_asIso, Iso.refl_hom, forgetAut_parityAut_asIso_hom] at h₁
+    have h₂ : (parity R δ).app (of 1) = 𝟙 (of 1) :=
+      (congrArg (fun z => z.app (of 1)) h₁).trans (NatTrans.id_app _ (of 1))
+    rw [parity_app_of_odd (by simp), id_eq_diagBasis, neg_eq_iff_add_eq_zero, ← two_smul R] at h₂
+    simpa using congrArg (fun f => (diagBasis (R := R) (δ := δ) (of 1) (of 1)).repr f
+      (PlanarMatching.nested 1)) h₂
+  · refine LaxMonoidalFunctor.forgetAut_injective _ (Aut.ext (Iso.ext ?_))
+    rw [map_one, Aut.one_asIso, Iso.refl_hom, forgetAut_parityAut_asIso_hom]
+    refine NatTrans.ext (funext fun X => ?_)
+    refine Eq.trans ?_ (NatTrans.id_app _ X).symm
+    rcases Nat.even_or_odd X.as with hX | hX
+    · exact parity_app_of_even hX
+    · have h₁ : -𝟙 X = 𝟙 X := by rw [neg_eq_iff_add_eq_zero, ← two_smul R, h, zero_smul]
+      exact (parity_app_of_odd hX).trans h₁
 
 end TLCat
 

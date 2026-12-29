@@ -8,13 +8,13 @@ module
 public import Mathlib.Algebra.Order.Floor.Semifield
 public import Mathlib.Topology.EMetricSpace.Basic
 public import Mathlib.Topology.EMetricSpace.Weak
-import Mathlib.Topology.MetricSpace.Isometry
+import Mathlib.Topology.Instances.ENNReal.Lemmas
 
 /-!
 # Basic extended-metric inequalities
 
 This file collects bounds in weak extended pseudometric spaces, a comparison of distance kernels
-in pseudometric spaces, and a criterion for uniform convergence from extended-distance bounds.
+in pseudometric spaces, and criteria for uniform convergence through extended distances.
 
 * The polygon inequality `edist_le_Ico_sum_edist` of Mathlib bounds the distance between two terms
   of a sequence by the sum of the steps between them when the first index is the smaller. Here the
@@ -32,6 +32,8 @@ in pseudometric spaces, and a criterion for uniform convergence from extended-di
 
 * `TauCeti.tendstoUniformlyOn_of_edist_le`: a common extended-distance bound that tends to
   zero gives uniform convergence on a set.
+* `TauCeti.tendstoUniformlyOn_iff_tendsto_iSup_edist`: uniform convergence on a set means that the
+  supremum over it of the extended distances to the limit tends to zero.
 * `TauCeti.edist_edist_edist_eq_edist_dist`: the real and extended distance kernels have the
   same pairwise discrepancy.
 * `TauCeti.edist_eq_toNNReal_mul_of_dist_eq_mul`: a real distance that is `a` times another one
@@ -66,6 +68,17 @@ theorem tendstoUniformlyOn_of_edist_le {ι α Y : Type*} [PseudoEMetricSpace Y]
   filter_upwards [h, (tendsto_order.mp hu).2 ε hε] with i hi hiε x hx
   rw [edist_comm]
   exact (hi x hx).trans_lt hiε
+
+/-- Uniform convergence on `s` means that the supremum over `s` of the extended distances to the
+limit tends to zero. For `s = ∅` both sides hold. -/
+theorem tendstoUniformlyOn_iff_tendsto_iSup_edist {ι α Y : Type*} [PseudoEMetricSpace Y]
+    {l : Filter ι} {f : ι → α → Y} {f₀ : α → Y} {s : Set α} :
+    TendstoUniformlyOn f f₀ l s ↔ Tendsto (fun i ↦ ⨆ x ∈ s, edist (f i x) (f₀ x)) l (𝓝 0) := by
+  refine ⟨fun h ↦ ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_, fun h ↦
+    tendstoUniformlyOn_of_edist_le h <| .of_forall fun i ↦
+      le_iSup₂ (f := fun x (_ : x ∈ s) ↦ edist (f i x) (f₀ x))⟩
+  filter_upwards [EMetric.tendstoUniformlyOn_iff.1 h ε hε] with i hi
+  exact iSup₂_le fun x hx ↦ (edist_comm _ _).trans_le (hi x hx).le
 
 variable {X : Type*} [TopologicalSpace X] [WeakPseudoEMetricSpace X]
 

@@ -14,19 +14,20 @@ import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 /-!
 # Euler characteristics of fibres of bounded complexes
 
-For a bounded complex `K` of finite modules over a commutative ring `R`, the Euler
-characteristic of the homology of `κ(p) ⊗ K` is the alternating sum of the dimensions of
-its terms. If the terms of `K` are projective, these dimensions are their ranks at `p`,
-so this Euler characteristic is locally constant on `Spec R`.
+For a bounded complex `K` of finite modules over a commutative ring `R` and a field `L` over `R`,
+the Euler characteristic of the homology of `L ⊗ K` is the alternating sum of the dimensions of
+its terms. This applies to the residue fields `L = κ(p)`. If the terms of `K` are projective, the
+dimensions of the terms of `κ(p) ⊗ K` are their ranks at `p`, so the Euler characteristic of the
+homology of `κ(p) ⊗ K` is locally constant on `Spec R`.
 
 This is the algebraic Euler-characteristic calculation for cohomology computed universally
 by a bounded complex of finite projective modules. The result concerns homology of the
-base-changed complex, not base change of its homology: no flatness of the residue field
-is assumed. The base ring need not be Noetherian or reduced.
+base-changed complex, not base change of its homology: no flatness of the field `L` is
+assumed. The base ring need not be Noetherian or reduced.
 
 We use Mathlib's `homologyEulerChar`, and also state the equality as a finite alternating
 sum over the bounding interval, so no infinite-support or infinite-dimensional junk values
-enter the calculation. Euler--Poincaré is applied over the residue field, not over `R`.
+enter the calculation. Euler--Poincaré is applied over the field `L`, not over `R`.
 
 ## References
 
@@ -37,57 +38,65 @@ enter the calculation. Euler--Poincaré is applied over the residue field, not o
 public section
 
 open CategoryTheory Module
+open scoped TensorProduct
 
 namespace CochainComplex
 
-universe u
+universe u v
+
+section Field
+
+variable {R : Type u} [CommRing R]
+  (K : CochainComplex (ModuleCat.{v} R) ℤ)
+  (hK : ∀ i, Module.Finite R (K.X i))
+  (a b : ℤ) [K.IsStrictlyGE a] [K.IsStrictlyLE b]
+  (L : Type v) [Field L] [Algebra R L]
+
+include hK
+
+/-- Euler--Poincaré for the scalar extension to a field `L` of a bounded complex of finite
+modules: the homology Euler characteristic is the alternating sum of the dimensions of the terms.
+Projectivity of the terms, Noetherianity of the base, and flatness of `L` are not needed. For the
+residue field `L = κ(p)` this is Euler--Poincaré on the fibre at `p`. -/
+theorem homologyEulerChar_extendScalars_eq_sum_finrank :
+    (((ModuleCat.extendScalars (algebraMap R L)).mapHomologicalComplex
+      (ComplexShape.up ℤ)).obj K).homologyEulerChar =
+        ∑ i ∈ Finset.Icc a b, (i.negOnePow : ℤ) * finrank L (L ⊗[R] K.X i) := by
+  let F := ModuleCat.extendScalars (algebraMap R L)
+  let M := (F.mapHomologicalComplex (ComplexShape.up ℤ)).obj K
+  have hfin (i : ℤ) : Module.Finite L (M.X i) := by
+    have := hK i
+    exact ModuleCat.finite_extendScalars_obj (algebraMap R L) (K.X i)
+  rw [← CochainComplex.eulerChar_eq_homologyEulerChar M hfin a b,
+    HomologicalComplex.eulerChar_eq_sum_finSet_of_finrankSupport_subset M (Finset.Icc a b)
+      (HomologicalComplex.finrankSupport_X_subset_Icc M a b)]
+  apply Finset.sum_congr rfl
+  intro i _
+  simp only [ComplexShape.χ, ComplexShape.eulerCharSignsUpInt_χ]
+  dsimp only [M, F, Functor.mapHomologicalComplex_obj_X]
+  rw [(ModuleCat.extendScalarsAlgebraMapIso (S := L) (K.X i)).toLinearEquiv.finrank_eq]
+
+/-- The finite alternating sum of the dimensions of the homology of the scalar extension to a
+field `L` of a bounded complex of finite modules equals the alternating sum of the dimensions of
+its terms. The sum includes all possibly nonzero homology groups. -/
+theorem sum_finrank_homology_extendScalars_eq_sum_finrank :
+    (∑ i ∈ Finset.Icc a b, (i.negOnePow : ℤ) *
+      finrank L ((((ModuleCat.extendScalars (algebraMap R L)).mapHomologicalComplex
+        (ComplexShape.up ℤ)).obj K).homology i)) =
+      ∑ i ∈ Finset.Icc a b, (i.negOnePow : ℤ) * finrank L (L ⊗[R] K.X i) := by
+  rw [← homologyEulerChar_extendScalars_eq_sum_finrank K hK a b L,
+    HomologicalComplex.homologyEulerChar_eq_sum_finSet_of_finrankSupport_subset _
+      (Finset.Icc a b) (HomologicalComplex.finrankSupport_homology_subset_Icc _ a b)]
+  simp only [ComplexShape.eulerCharSignsUpInt_χ]
+
+end Field
 
 variable {R : Type u} [CommRing R]
   (K : CochainComplex (ModuleCat.{u} R) ℤ)
   (hK : ∀ i, Module.Finite R (K.X i))
   (a b : ℤ) [K.IsStrictlyGE a] [K.IsStrictlyLE b]
 
-include hK
-
-/-- Euler--Poincaré on a fibre of a bounded complex of finite modules: the homology Euler
-characteristic is the alternating sum of its term dimensions. Projectivity of the terms,
-Noetherianity of the base, and flatness of the residue field are not needed. -/
-theorem homologyEulerChar_fiber_eq_sum_finrank (p : PrimeSpectrum R) :
-    (((ModuleCat.extendScalars (algebraMap R p.asIdeal.ResidueField)).mapHomologicalComplex
-      (ComplexShape.up ℤ)).obj K).homologyEulerChar =
-        ∑ i ∈ Finset.Icc a b, (i.negOnePow : ℤ) *
-          finrank p.asIdeal.ResidueField (p.asIdeal.Fiber (K.X i)) := by
-  let F := ModuleCat.extendScalars (algebraMap R p.asIdeal.ResidueField)
-  let L := (F.mapHomologicalComplex (ComplexShape.up ℤ)).obj K
-  have hfin (i : ℤ) : Module.Finite p.asIdeal.ResidueField (L.X i) := by
-    have := hK i
-    exact Module.Finite.equiv (ModuleCat.extendScalarsAlgebraMapIso (K.X i)).toLinearEquiv.symm
-  rw [← CochainComplex.eulerChar_eq_homologyEulerChar L hfin a b,
-    HomologicalComplex.eulerChar_eq_sum_finSet_of_finrankSupport_subset L (Finset.Icc a b)
-      (HomologicalComplex.finrankSupport_X_subset_Icc L a b)]
-  apply Finset.sum_congr rfl
-  intro i _
-  simp only [ComplexShape.χ, ComplexShape.eulerCharSignsUpInt_χ]
-  dsimp only [L, F, Functor.mapHomologicalComplex_obj_X]
-  rw [(ModuleCat.extendScalarsAlgebraMapIso (S := p.asIdeal.ResidueField)
-    (K.X i)).toLinearEquiv.finrank_eq]
-
-/-- The finite alternating sum of the dimensions of the fibre homology of a bounded complex
-of finite modules equals the alternating sum of its fibre term dimensions. The sum includes
-all possibly nonzero homology groups. -/
-theorem sum_finrank_homology_fiber_eq_sum_finrank (p : PrimeSpectrum R) :
-    (∑ i ∈ Finset.Icc a b, (i.negOnePow : ℤ) *
-      finrank p.asIdeal.ResidueField
-        ((((ModuleCat.extendScalars (algebraMap R p.asIdeal.ResidueField)).mapHomologicalComplex
-          (ComplexShape.up ℤ)).obj K).homology i)) =
-      ∑ i ∈ Finset.Icc a b, (i.negOnePow : ℤ) *
-        finrank p.asIdeal.ResidueField (p.asIdeal.Fiber (K.X i)) := by
-  rw [← homologyEulerChar_fiber_eq_sum_finrank K hK a b p,
-    HomologicalComplex.homologyEulerChar_eq_sum_finSet_of_finrankSupport_subset _
-      (Finset.Icc a b) (HomologicalComplex.finrankSupport_homology_subset_Icc _ a b)]
-  simp only [ComplexShape.eulerCharSignsUpInt_χ]
-
-include a b in
+include hK a b in
 /-- The homology Euler characteristic of the fibres of a bounded complex of finite
 projective modules is locally constant on the prime spectrum. The homology modules themselves
 need not be projective or commute with base change. -/
@@ -96,7 +105,7 @@ theorem isLocallyConstant_homologyEulerChar_fiber
     IsLocallyConstant fun p : PrimeSpectrum R ↦
       (((ModuleCat.extendScalars (algebraMap R p.asIdeal.ResidueField)).mapHomologicalComplex
         (ComplexShape.up ℤ)).obj K).homologyEulerChar := by
-  simp_rw [homologyEulerChar_fiber_eq_sum_finrank K hK a b]
+  simp_rw [homologyEulerChar_extendScalars_eq_sum_finrank K hK a b]
   have hsum (s : Finset ℤ) : IsLocallyConstant fun p : PrimeSpectrum R ↦
       ∑ i ∈ s, (i.negOnePow : ℤ) * rankAtStalk (K.X i) p := by
     classical

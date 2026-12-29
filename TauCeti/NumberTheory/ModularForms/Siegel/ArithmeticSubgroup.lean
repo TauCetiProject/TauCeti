@@ -70,11 +70,12 @@ for `N ≥ 1`, exactly when `N ≤ 2`.
   `TauCeti.GLSymplectic.strictPeriods_map_Gamma1`,
   `TauCeti.GLSymplectic.strictPeriods_map_Gamma0`: the translation groups of `Γ_g`,
   `Γ(f)`, `Γ_g(N)`, `Γ₁(f)` and `Γ₀(f)`.
-* `TauCeti.GLSymplectic.mem_map_Gamma_iff_two_eq_zero_of_coe_eq_neg_one`,
+* `TauCeti.GLSymplectic.mem_siegelModularGroup_of_coe_eq_neg_one`,
+  `TauCeti.GLSymplectic.mem_map_Gamma_iff_two_eq_zero_of_coe_eq_neg_one`,
   `TauCeti.GLSymplectic.mem_map_Gamma_iff_dvd_two_of_coe_eq_neg_one` and
-  `TauCeti.GLSymplectic.mem_map_Gamma0_of_coe_eq_neg_one`: `-1 ∈ Γ(f)` exactly when `f` kills
-  `2`, so `-1 ∈ Γ_g(N)` exactly when `N ∣ 2`, and `-1 ∈ Γ₀(f)` for every `f`, in particular
-  `-1 ∈ Γ₀^{(g)}(N)`.
+  `TauCeti.GLSymplectic.mem_map_Gamma0_of_coe_eq_neg_one`: `-1 ∈ Γ_g`, `-1 ∈ Γ(f)` exactly when
+  `f` kills `2`, so `-1 ∈ Γ_g(N)` exactly when `N ∣ 2`, and `-1 ∈ Γ₀(f)` for every `f`, in
+  particular `-1 ∈ Γ₀^{(g)}(N)`.
 
 ## References
 
@@ -306,6 +307,12 @@ private theorem eq_map_neg_one {γ : GLSymplectic l ℝ} (hγ : (γ : GL (l ⊕ 
   Subtype.ext <| Units.ext <| by
     ext i j
     simp [hγ, Matrix.one_apply, apply_ite]
+
+/-- `-1` lies in the Siegel modular group `Γ_g`. -/
+theorem mem_siegelModularGroup_of_coe_eq_neg_one {γ : GLSymplectic l ℝ}
+    (hγ : (γ : GL (l ⊕ l) ℝ) = -1) : γ ∈ siegelModularGroup l := by
+  rw [eq_map_neg_one hγ]
+  exact mem_siegelModularGroup_iff.2 ⟨_, rfl⟩
 
 /-- `-1` lies in the image of `Γ(f)` in `Sp_{2g}(ℝ)` exactly when `f` kills `2`. -/
 theorem mem_map_Gamma_iff_two_eq_zero_of_coe_eq_neg_one [Nonempty l] {S : Type*} [CommRing S]

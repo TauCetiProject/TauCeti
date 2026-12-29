@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching.Glue
 public import TauCeti.Combinatorics.PlanarMatching.Associativity
+public import TauCeti.Combinatorics.PlanarMatching.Through
 
 /-!
 # The strands and the circles of a composite of Temperley–Lieb diagrams
@@ -30,6 +31,11 @@ after the other. This file shows that it is the composite one reads off the pict
 
 So the matching and the circles of a composite can be found by following arcs, without contracting
 any pair of points.
+
+If every bottom point of `D : n → m` lies on a through strand, following the strands shows that `D`
+followed by its reflection is the identity up to circles
+(`TauCeti.TLDiagram.matching_comp_verticalReflect_of_through_eq`). So such a diagram can be
+cancelled on the right (`TauCeti.TLDiagram.matching_comp_eq_matching_comp_iff_of_through_eq`).
 
 For three diagrams `f`, `g`, `h` stacked on top of each other, gluing `f` to `g` and then the result
 to `h` closes as many circles as gluing `g` to `h` and then `f` to the result
@@ -415,6 +421,39 @@ theorem comp_rowMatching_val_eq_iff (f : TLDiagram n m) (g : TLDiagram m p)
     have := hr.apply_eq_apply hh
     rw [ho, ho] at this
     exact ((this.mp (.inl rfl)).resolve_left hne.symm).symm
+
+/-- **A string-injective diagram followed by its reflection is the identity up to circles**: if
+every bottom point of `D` lies on a through strand, each strand of `D` going up from the bottom
+comes back down along its mirror image. -/
+theorem matching_comp_verticalReflect_of_through_eq {D : TLDiagram n m} (h : D.through = n) :
+    (D.comp (verticalReflect n m D)).matching = PlanarMatching.nested n := by
+  have key (i : Fin n) :
+      (D.comp (verticalReflect n m D)).rowMatching.val (.inl i) = .inr i := by
+    obtain ⟨j, hj⟩ := exists_rowMatching_val_inl_eq_inr h i
+    have hj' : D.rowMatching.val (.inr j) = .inl i := by rw [← hj, PerfectMatching.apply_apply]
+    refine (comp_rowMatching_val_eq_iff _ _).mpr ⟨by simp, ?_⟩
+    have h₁ : (D.rowMatching.glueGraph (verticalReflect n m D).rowMatching).Adj
+        (.inl i) (.inr (.inl j)) := by simp [hj]
+    have h₂ : (D.rowMatching.glueGraph (verticalReflect n m D).rowMatching).Adj
+        (.inr (.inl j)) (.inr (.inr i)) := by simp [hj']
+    exact h₁.reachable.trans h₂.reachable
+  rw [← matching_id, ← rowMatching_eq_rowMatching_iff]
+  refine Subtype.ext (Equiv.ext fun x => ?_)
+  rcases x with i | i
+  · rw [key, id_rowMatching_val, Sum.swap_inl]
+  · rw [id_rowMatching_val, Sum.swap_inr, ← key i, PerfectMatching.apply_apply]
+
+/-- **String-injective diagrams can be cancelled on the right**, up to circles: if every bottom
+point of `g` lies on a through strand, the matching of `f ≫ g` determines the matching of `f`. -/
+theorem matching_comp_eq_matching_comp_iff_of_through_eq {f f' : TLDiagram n m}
+    {g : TLDiagram m p} (hg : g.through = m) :
+    (f.comp g).matching = (f'.comp g).matching ↔ f.matching = f'.matching := by
+  have key (d : TLDiagram n m) :
+      ((d.comp g).comp (verticalReflect m p g)).matching = d.matching := by
+    rw [comp_assoc, matching_comp, matching_comp_verticalReflect_of_through_eq hg,
+      PlanarMatching.glueMiddle_append_nested]
+  refine ⟨fun h => ?_, fun h => by rw [matching_comp, matching_comp, h]⟩
+  rw [← key f, ← key f', matching_comp, h, ← matching_comp]
 
 /-- **The circles closed by a gluing are the closed components**: contracting the pairs of glued
 points of `f` and `g` one after the other closes one circle for each connected component of the

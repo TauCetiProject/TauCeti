@@ -16,8 +16,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Basic
 public import TauCeti.Algebra.Lie.AdjointAction.GradingAut
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Centralizer
-import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Connected
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Rigidity
 import TauCeti.Algebra.Lie.Sl2.Spectrum
 
 /-!
@@ -34,8 +32,9 @@ its adjoint action on `Lie(G)` is `TauCeti.gradingAut`
 (`adDerivationLieEquiv_pointsHom_cocharacter`). Moreover, `P_G(t.cocharacter)`,
 `U_G(t.cocharacter)`, and `Z_G(t.cocharacter)` have Lie algebras spanned by `𝔤(n)` for `0 ≤ n`,
 `0 < n`, and `n = 0`; `Z_G(t.cocharacter)` lies in `C_G(h)` with the same Lie algebra;
-`t.symm.cocharacter = t.cocharacter.oppositeCocharacter`; and adjoint conjugation by a rational
-point `g` corresponds to `BialgHom.conjCocharacter g`.
+`t.symm.cocharacter = t.cocharacter.oppositeCocharacter`; adjoint conjugation by a rational
+point `g` corresponds to `BialgHom.conjCocharacter g`; and a rational point whose adjoint action
+fixes `h` commutes with the values of `t.cocharacter` (`commute_pointsHom_cocharacter`).
 
 ## References
 
@@ -74,14 +73,10 @@ theorem cocharacter_def (t : IsSl2Triple h e f) : t.cocharacter =
 @[simp] theorem derivationComp_cocharacter (t : IsSl2Triple h e f)
     (d : Derivation k (LaurentPolynomial k) (Bialgebra.CounitAlgebra k (LaurentPolynomial k) k)) :
     derivationComp (B := k) t.cocharacter d = MultiplicativeGroup.tangentLinearEquiv d • h := by
-  rw [cocharacter_def, derivationComp_comp, LinearMap.comp_apply, t.derivationComp_sl2CoordinateMap,
-    SpecialLinear.tangentLieEquivSl_apply,
-    SpecialLinear.tangentMatrix_derivationComp_simpleCorootCocharacter, Fin.castSucc_zero,
-    Fin.succ_zero_eq_one]
-  have hsingle := (SpecialLinear.singleSubSingle (0 : Fin 2) 1 (R := k)).map_smul
-    (MultiplicativeGroup.tangentLinearEquiv d) 1
-  rw [smul_eq_mul, mul_one] at hsingle
-  rw [hsingle, map_smul, t.isSl2TripleOrZero.toLieHom_singleSubSingle k]
+  rw [cocharacter_def, derivationComp_comp, LinearMap.comp_apply,
+    SpecialLinear.derivationComp_simpleCorootCocharacter, map_smul,
+    t.derivationComp_sl2CoordinateMap_symm, Fin.castSucc_zero, Fin.succ_zero_eq_one,
+    t.isSl2TripleOrZero.toLieHom_singleSubSingle k]
 
 /-- The unit tangent vector of `𝔾ₘ` maps under `t.cocharacter` to `h`. -/
 theorem derivationComp_cocharacter_unit (t : IsSl2Triple h e f) :
@@ -101,20 +96,11 @@ theorem cocharacter_map {H' : Type u} [CommRing H'] [HopfAlgebra k H'] [Algebra.
 inverts the attached cocharacter `𝔾ₘ ⟶ G`. -/
 theorem cocharacter_symm (t : IsSl2Triple h e f) :
     t.symm.cocharacter = t.cocharacter.oppositeCocharacter := by
-  have hhom : _root_.CommHopfAlgCat.ofHom t.symm.cocharacter =
-      _root_.CommHopfAlgCat.ofHom t.cocharacter.oppositeCocharacter := by
-    apply CommHopfAlgCat.Hom.eq_of_derivationCompLieHom_eq_of_geometricallyConnected
-      (MultiplicativeGroup.geometricallyConnectedCommHopfAlgProperty_laurentPolynomial k)
-    ext d x
-    rw [_root_.CommHopfAlgCat.hom_ofHom, _root_.CommHopfAlgCat.hom_ofHom,
-      derivationCompLieHom_apply, derivationCompLieHom_apply]
-    have hopp : derivationComp (B := k) t.cocharacter.oppositeCocharacter d =
-        -derivationComp (B := k) t.cocharacter d := by
-      rw [t.cocharacter.oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg, derivationComp_comp,
-        LinearMap.comp_apply, MultiplicativeGroup.derivationComp_invert, map_neg]
-    rw [t.symm.derivationComp_cocharacter, hopp, neg_apply, t.derivationComp_cocharacter,
-      smul_neg, neg_apply]
-  exact congrArg _root_.CommHopfAlgCat.Hom.hom hhom
+  apply BialgHom.eq_of_derivationComp_eq
+  rw [t.symm.derivationComp_cocharacter_unit,
+    t.cocharacter.oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg, derivationComp_comp,
+    LinearMap.comp_apply, MultiplicativeGroup.derivationComp_invert, map_neg,
+    t.derivationComp_cocharacter_unit]
 
 /-- **Conjugation compatibility of `t.cocharacter`.** Conjugating an `sl₂` triple by the adjoint
 action of a rational point `g` conjugates its attached cocharacter via `BialgHom.conjCocharacter`.
@@ -122,18 +108,19 @@ action of a rational point `g` conjugates its attached cocharacter via `BialgHom
 theorem cocharacter_adDerivationLieEquiv (t : IsSl2Triple h e f) (g : WithConv (H →ₐ[k] k)) :
     (t.mapLieEquiv (Derivation.adDerivationLieEquiv k
         (Derivation.pointInCounitAlgebra k g))).cocharacter = t.cocharacter.conjCocharacter g := by
-  have hφ : derivationCompLieHom (B := k) (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom =
-      (Derivation.adDerivationLieEquiv k (Derivation.pointInCounitAlgebra k g)).toLieHom := by
-    rw [TauCeti.derivationCompLieHom_pointConjugationBialgEquiv (B := k) g,
-      Derivation.mapValue_ofId_eq_pointInCounitAlgebra]
-  have hne : derivationCompLieHom (B := k) (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom h ≠
-      0 := hφ ▸ (t.mapLieEquiv _).h_ne_zero
-  have hmap := t.cocharacter_map
-    (_root_.CommHopfAlgCat.ofHom (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom) hne
-  simp only [hφ, _root_.CommHopfAlgCat.hom_ofHom] at hmap
-  rw [hmap]; apply BialgHom.ext; intro a; rw [BialgHom.comp_apply, BialgHom.conjCocharacter_apply]
-  exact congrArg t.cocharacter
-    (DFunLike.congr_fun (HopfAlgebra.pointConjugationBialgEquiv_toAlgHom g) a)
+  rw [cocharacter_def, cocharacter_def]
+  have hs := BialgHom.comp_smul_hom_eq_conjCocharacter (H := CommHopfAlgCat.of k H)
+    (SpecialLinear.simpleCorootCocharacter 1 k 0) g t.sl2CoordinateMap
+  rwa [t.smul_sl2CoordinateMap (H := CommHopfAlgCat.of k H) g] at hs
+
+/-- **A rational point `g` such that `Ad(g)` fixes `h` commutes with the values of
+`t.cocharacter`.** -/
+theorem commute_pointsHom_cocharacter (t : IsSl2Triple h e f) {g : WithConv (H →ₐ[k] k)}
+    (hg : Derivation.adDerivation k (Derivation.pointInCounitAlgebra k g) h = h) (s : kˣ) :
+    Commute g (Cocharacter.pointsHom k t.cocharacter s) := by
+  refine t.cocharacter.commute_pointsHom_of_mem_levi
+    ((BialgHom.conjCocharacter_eq_self_iff _ _).1 ?_) s
+  rwa [BialgHom.conjCocharacter_eq_self_iff_adDerivation, t.derivationComp_cocharacter_unit]
 
 /-- **Weight spaces of `t.cocharacter` are `h`-eigenspaces** on every `H`-comodule `V`. -/
 theorem cocharacterWeightSpace_cocharacter_eq_eigenspace (t : IsSl2Triple h e f) (V : Type w)

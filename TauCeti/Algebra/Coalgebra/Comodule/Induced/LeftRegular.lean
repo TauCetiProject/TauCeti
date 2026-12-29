@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Induced.GroupLike
 public import TauCeti.Algebra.Coalgebra.Comodule.LeftRegular
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
 import TauCeti.Algebra.Bialgebra.Hom.Basic
+import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.Algebra.HopfAlgebra.Basic
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -377,18 +378,11 @@ theorem ofConv_mul_comp_apply_of_mem_rightWeightSubcomodule {χ : GroupLike R K}
     {q : H →ₐc[R] K} {f : H} (hf : f ∈ χ.rightWeightSubcomodule q) {A : Type*} [CommSemiring A]
     [Algebra R A] (g : WithConv (H →ₐ[R] A)) (b : K →ₐ[R] A) :
     (g * WithConv.toConv (b.comp (q : H →ₐ[R] K))).ofConv f = g.ofConv f * b χ := by
-  -- Evaluating the pair `(g, b ∘ q)` is evaluating `(g, b)` after `id ⊗ q`.
-  have hlift (t : H ⊗[R] H) :
-      Algebra.TensorProduct.lift g.ofConv (b.comp (q : H →ₐ[R] K)) (fun _ _ ↦ .all _ _) t =
-        Algebra.TensorProduct.lift g.ofConv b (fun _ _ ↦ .all _ _)
-          ((q.toCoalgHom : H →ₗ[R] K).lTensor H t) := by
-    induction t using TensorProduct.inductionOn with
-    | tmul a b => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
-  have h := AlgHom.convMul_apply g (WithConv.toConv (b.comp (q : H →ₐ[R] K))) f
-  rw [WithConv.ofConv_toConv, hlift, mem_rightWeightSubcomodule.mp hf,
-    Algebra.TensorProduct.lift_tmul] at h
-  exact h
+  -- The coalgebra map and the algebra map of `q` have the same underlying linear map.
+  rw [mem_rightWeightSubcomodule, BialgHom.toCoalgHom_toLinearMap, ← BialgHom.toAlgHom_toLinearMap,
+    ← AlgHom.toLinearMap_eq_coe] at hf
+  rw [← WithConv.toConv_ofConv g, AlgHom.convMul_toConv_comp_apply, hf,
+    Algebra.TensorProduct.lift_tmul]
 
 /-- For the identity morphism the functions of right weight `χ` are the multiples of `χ`. -/
 theorem mem_rightWeightSubcomodule_id_iff {χ : GroupLike R H} {f : H} :

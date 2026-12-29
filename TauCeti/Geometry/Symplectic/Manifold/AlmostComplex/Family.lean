@@ -78,6 +78,15 @@ theorem almostComplexStructureAt_toLinearMap
     (J : ContMDiffAlmostComplexStructureFamily I M IP P n) (q : P × M) :
     (J.almostComplexStructureAt q).toLinearMap = (J.toEndomorphism q).toLinearMap := (rfl)
 
+/-- The continuous endomorphism of the pointwise structure at `q` is the value of the family at
+`q`. -/
+theorem toContinuousLinearMap_almostComplexStructureAt [FiniteDimensional ℝ E]
+    (J : ContMDiffAlmostComplexStructureFamily I M IP P n) (q : P × M) :
+    (LinearMap.toContinuousLinearMap (J.almostComplexStructureAt q).toLinearMap :
+      TangentSpace I q.2 →L[ℝ] TangentSpace I q.2) = J.toEndomorphism q :=
+  ContinuousLinearMap.ext fun v ↦
+    LinearMap.congr_fun (J.almostComplexStructureAt_toLinearMap q) v
+
 /-- Applying the structure twice negates the target tangent vector. -/
 @[simp]
 theorem apply_apply (J : ContMDiffAlmostComplexStructureFamily I M IP P n) (q : P × M)
@@ -275,6 +284,12 @@ def const (J : ContMDiffAlmostComplexStructure I n M) :
 @[simp]
 theorem const_toEndomorphism_apply (J : ContMDiffAlmostComplexStructure I n M) (q : P × M) :
     (const (IP := IP) (P := P) J).toEndomorphism q = J.toEndomorphism q.2 := (rfl)
+
+/-- The target tangent endomorphism of a domain-independent family is that of its target
+structure. -/
+@[simp]
+theorem const_tangentEndomorphism (J : ContMDiffAlmostComplexStructure I n M) (q : P × M) :
+    (const (IP := IP) (P := P) J).tangentEndomorphism q = J.toEndomorphism q.2 := (rfl)
 
 /-- Freezing a domain-independent family recovers its target structure. -/
 @[simp]
