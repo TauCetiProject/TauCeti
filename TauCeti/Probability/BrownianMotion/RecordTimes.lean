@@ -32,7 +32,9 @@ doubles the Hausdorff dimension of every set of times
 
 The record times are the zero set of `M - B`, where `M` is the running maximum. Lévy's theorem,
 which identifies `M - B` with `|B|` in law as processes, transfers this lower bound to the zero
-set of Brownian motion (Bishop–Peres, Theorem 6.10.6); that transfer is not carried out here.
+set of Brownian motion (Bishop–Peres, Theorem 6.10.6). That transfer is not carried out here; the
+dimension of the zero set is computed by another route in
+`ProbabilityTheory.IsBrownianReal.ae_dimH_levelSet_zero_eq`.
 
 ## Main results
 

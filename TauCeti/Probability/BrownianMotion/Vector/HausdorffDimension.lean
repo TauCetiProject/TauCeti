@@ -48,7 +48,14 @@ from `ℝ` by `Isometry.capacity_image`), and letting `α` increase to `min (dim
 bound.
 
 The null set of the lower bound depends on `A`: in dimension `d = 1` the zero set of the path is
-mapped to a point.
+mapped to a point, although it almost surely has dimension `1 / 2`
+(`ProbabilityTheory.IsBrownianReal.ae_exists_isClosed_dimH_image_ne_two_mul`).
+
+*Sets of times with nonempty interior.* Such a set has dimension `1` and contains a member of any
+basis of the topology of `ℝ≥0`. Applying the lower bound to one compact set with nonempty interior
+inside each member of a countable basis gives a single null set outside which all these sets of
+times have an image of dimension `min 2 d`. The interior cannot be replaced by density: the image
+of a countable set is countable, of dimension `0`.
 
 *Sets of times with nonempty interior.* Such a set has dimension `1` and contains a member of any
 basis of the topology of `ℝ≥0`. Applying the lower bound to one compact set with nonempty interior
