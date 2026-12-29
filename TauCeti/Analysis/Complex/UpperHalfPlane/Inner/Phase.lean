@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.DeBranges.Phase
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Inner.HermiteBiehler
 public import TauCeti.Analysis.Complex.UpperHalfPlane.BlaschkeProduct
+import TauCeti.Analysis.Complex.UpperHalfPlane.BlaschkeProduct.BoundaryDeriv
 import TauCeti.Analysis.Complex.UpperHalfPlane.Inner.Representation
 import TauCeti.Analysis.Meromorphic.Conj
 
@@ -44,16 +45,6 @@ namespace TauCeti
 
 variable {E : ℂ → ℂ}
 
-/-- The modulus of the derivative of `θ = E# / E` on the real line: where `E(x) ≠ 0`,
-`|θ'(x)| = 2 |π K(x, x) / |E(x)|²|`. -/
-private theorem norm_deriv_conj_div_ofReal (hE : Differentiable ℂ E) {x : ℝ} (hx : E x ≠ 0) :
-    ‖deriv (fun z ↦ conj (E (conj z)) / E z) x‖ =
-      |2 * (π * (deBrangesKernel E x x).re / ‖E x‖ ^ 2)| := by
-  have h := congrArg norm (logDeriv_conj_comp_conj_div_ofReal hE x)
-  rw [logDeriv_apply, norm_div, norm_mul, norm_I, mul_one, norm_real, Real.norm_eq_abs] at h
-  have h1 : ‖conj (E (conj (x : ℂ))) / E x‖ = 1 := by simp [hx]
-  rwa [h1, div_one] at h
-
 namespace IsHermiteBiehler
 
 variable {ι : Type*} {a : ι → ℂ}
@@ -72,17 +63,18 @@ theorem exists_representation_conj_div (hE : IsHermiteBiehler E) (ha : ∀ i, 0 
         (2 * (π * (deBrangesKernel E x x).re / ‖E x‖ ^ 2) - c) := by
   have hθ := hE.isMeromorphicInner
   have hord' (z : ℂ) (hz : 0 < z.im) := (hE.analyticOrderAt_conj_div hz).trans (hord z hz)
-  obtain ⟨α, c, hα, hc, hrep⟩ := hθ.exists_eqOn_const_mul_cexp_mul_blaschkeProduct ha hord'
+  obtain ⟨α, c, hα, hc, hrep⟩ :=
+    hθ.exists_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct ha hord'
   refine ⟨α, c, hα, hc, hrep, fun x hx ↦ ?_⟩
   have hd := hE.differentiable
   have hd' : Differentiable ℂ fun z ↦ conj (E (conj z)) := fun z ↦
     differentiableAt_conj_conj_iff.2 (hd (conj z))
   have h := hasSum_norm_deriv_ofReal_sub ha
-    (hθ.isUpperHalfPlaneInner.summable_im_div ha hord') hα hc hrep
-    (hθ.ofReal_notMem_closure_range_conj ha hord' x)
-    ((hd'.analyticAt _).div (hd.analyticAt _) hx)
+    (hθ.isUpperHalfPlaneInner.summable_im_div ha fun z hz ↦ (hord' z hz).ge) hα hc hrep
+    (hθ.ofReal_notMem_closure_range_conj ha (fun z hz ↦ (hord' z hz).ge) x)
+    ((hd' x).fun_div (hd x) hx)
   have hK := hE.re_deBrangesKernel_self_pos hx
-  rwa [norm_deriv_conj_div_ofReal hd hx, abs_of_nonneg (by positivity)] at h
+  rwa [norm_deriv_conj_div_ofReal hd, abs_of_nonneg (by positivity)] at h
 
 /-- **The derivative of the phase as a sum over zeros.** Let `E` be Hermite–Biehler, and let the
 `conj aᵢ` be its zeros in the lower half-plane, counted with multiplicity. There is `c ≥ 0` such

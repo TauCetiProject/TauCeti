@@ -72,7 +72,7 @@ theorem exists_differentiableOn_eqOn_mul_exp_of_divisor_eq {U : Set ℂ} {f g : 
     rw [(hf z hz).meromorphicOrderAt_eq, (hg z hz).meromorphicOrderAt_eq] at h
     exact ENat.map_natCast_injective h
   obtain ⟨q, hqa, hprod, hqne⟩ := hf.exists_eventuallyEq_smul_of_analyticOrderAt_le hg
-    (fun z hz h ↦ hgn z hz (by rw [(hg z hz).meromorphicOrderAt_eq, h]; rfl))
+    (fun z hz h ↦ hgn z hz (by rw [(hg z hz).meromorphicOrderAt_eq, h, ENat.map_top]))
     fun z hz ↦ (horder' z hz).ge
   obtain ⟨L, hL, heq⟩ := exists_differentiableOn_eqOn_exp_comp hUc hUo
     (fun z hz ↦ (hqa z hz).differentiableAt.differentiableWithinAt)

@@ -38,6 +38,8 @@ no real accumulation point.
 
 ## Main results
 
+* `TauCeti.im_div_le_mul_one_sub_norm_upperHalfPlaneBlaschkeFactor`: the reverse estimate, which
+  bounds `Im l / (1 + |l|²)` by a multiple of `1 - |b_l(z)|` for the factor `b_l` with zero `l`.
 * `TauCeti.hasProdLocallyUniformlyOn_upperHalfPlaneBlaschkeProduct`: the finite products converge
   to `B` locally uniformly off the closure of the points `conj aᵢ`.
 * `TauCeti.differentiableOn_upperHalfPlaneBlaschkeProduct`: `B` is holomorphic off the closure of
@@ -147,6 +149,13 @@ theorem differentiableAt_upperHalfPlaneBlaschkeFactor (hz : z ≠ conj l) :
   simp only [funext (upperHalfPlaneBlaschkeFactor_def l)]
   fun_prop (disch := exact h)
 
+/-- A Blaschke factor is analytic off its pole `conj l`. -/
+theorem analyticAt_upperHalfPlaneBlaschkeFactor (hz : z ≠ conj l) :
+    AnalyticAt ℂ (upperHalfPlaneBlaschkeFactor l) z :=
+  DifferentiableOn.analyticAt (s := {conj l}ᶜ)
+    (fun _ hw ↦ (differentiableAt_upperHalfPlaneBlaschkeFactor hw).differentiableWithinAt)
+    (isOpen_compl_singleton.mem_nhds hz)
+
 /-- A Blaschke factor vanishes, off its pole, exactly at `l`. -/
 theorem upperHalfPlaneBlaschkeFactor_eq_zero_iff (hl : 0 < l.im) (hz : z ≠ conj l) :
     upperHalfPlaneBlaschkeFactor l z = 0 ↔ z = l := by
@@ -156,10 +165,7 @@ theorem upperHalfPlaneBlaschkeFactor_eq_zero_iff (hl : 0 < l.im) (hz : z ≠ con
 /-- The zero of a Blaschke factor is simple. -/
 theorem analyticOrderAt_upperHalfPlaneBlaschkeFactor (hl : 0 < l.im) (hz : z ≠ conj l) :
     analyticOrderAt (upperHalfPlaneBlaschkeFactor l) z = if l = z then 1 else 0 := by
-  have ha : AnalyticAt ℂ (upperHalfPlaneBlaschkeFactor l) z :=
-    DifferentiableOn.analyticAt (s := {conj l}ᶜ)
-      (fun w hw ↦ (differentiableAt_upperHalfPlaneBlaschkeFactor hw).differentiableWithinAt)
-      (isOpen_compl_singleton.mem_nhds hz)
+  have ha := analyticAt_upperHalfPlaneBlaschkeFactor hz
   split_ifs with h
   · subst h
     have hu : (if l = I then 1 else ‖l ^ 2 + 1‖ / (l ^ 2 + 1) : ℂ) ≠ 0 :=
@@ -271,6 +277,41 @@ theorem norm_one_sub_upperHalfPlaneBlaschkeFactor_le (hl : 0 < l.im) {δ r : ℝ
         exact norm_add_le_of_le (norm_one_sub_blaschkeFactor_I_le hl)
           (norm_blaschkeFactor_I_sub_le hl hδ hz hr)
     _ = (4 + 2 * r * (1 + r / δ)) * (l.im / ‖l + I‖ ^ 2) := by ring
+    _ ≤ _ := by gcongr
+
+/-- **The reverse estimate**: for fixed `z` in the upper half-plane, `Im l / (1 + |l|²)` is at most
+a constant times `1 - |b_l(z)|`. So the Blaschke condition for a family `(aᵢ)` follows from the
+convergence of `∑ (1 - |b_{aᵢ}(z)|)` at a single `z`. -/
+theorem im_div_le_mul_one_sub_norm_upperHalfPlaneBlaschkeFactor (hz : 0 < z.im) (hl : 0 < l.im) :
+    l.im / (1 + ‖l‖ ^ 2) ≤
+      (1 + ‖z‖) ^ 2 / z.im * (1 - ‖upperHalfPlaneBlaschkeFactor l z‖) := by
+  set t := ‖upperHalfPlaneBlaschkeFactor l z‖
+  have ht0 : 0 ≤ t := norm_nonneg _
+  have hd : 0 < ‖z - conj l‖ := norm_pos_iff.2 (sub_conj_ne_zero_of_im_nonneg hz.le hl)
+  have ht2 : 1 - t ^ 2 = 4 * z.im * l.im / ‖z - conj l‖ ^ 2 := by
+    have h : ‖z - conj l‖ ^ 2 - ‖z - l‖ ^ 2 = 4 * z.im * l.im := by
+      simp only [← normSq_eq_norm_sq, normSq_apply, sub_re, sub_im, conj_re, conj_im]
+      ring
+    simp only [t]
+    rw [norm_upperHalfPlaneBlaschkeFactor hl, div_pow, ← h]
+    field_simp
+  have hq : 0 < 4 * z.im * l.im / ‖z - conj l‖ ^ 2 := by positivity
+  have ht1 : t ≤ 1 := by nlinarith
+  have h1 : 2 * z.im * l.im / ‖z - conj l‖ ^ 2 ≤ 1 - t := by
+    have : 2 * z.im * l.im / ‖z - conj l‖ ^ 2 = 4 * z.im * l.im / ‖z - conj l‖ ^ 2 / 2 := by ring
+    rw [this, ← ht2]
+    nlinarith [ht1]
+  have h2 : ‖z - conj l‖ ^ 2 ≤ 2 * (1 + ‖z‖) ^ 2 * (1 + ‖l‖ ^ 2) := by
+    have h3 : ‖z - conj l‖ ≤ ‖z‖ + ‖l‖ := (norm_sub_le _ _).trans_eq (by simp)
+    have h4 : ‖z - conj l‖ ^ 2 ≤ (‖z‖ + ‖l‖) ^ 2 := by gcongr
+    nlinarith [sq_nonneg (‖z‖ - ‖l‖), norm_nonneg z, norm_nonneg l,
+      mul_nonneg (norm_nonneg z) (sq_nonneg ‖l‖), mul_nonneg (sq_nonneg ‖z‖) (sq_nonneg ‖l‖)]
+  calc l.im / (1 + ‖l‖ ^ 2)
+      = (1 + ‖z‖) ^ 2 / z.im *
+          (2 * z.im * l.im / (2 * (1 + ‖z‖) ^ 2 * (1 + ‖l‖ ^ 2))) := by
+        have : 0 < 1 + ‖z‖ := by positivity
+        field_simp
+    _ ≤ (1 + ‖z‖) ^ 2 / z.im * (2 * z.im * l.im / ‖z - conj l‖ ^ 2) := by gcongr
     _ ≤ _ := by gcongr
 
 /-! ### Blaschke products -/

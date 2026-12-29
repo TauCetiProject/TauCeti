@@ -18,6 +18,10 @@ For a map continuous on a set `N` whose intersection with every preimage of a co
 compact, a property holding near the points of `N` over `y₀` holds at the points of `N` over every
 point near `y₀` (`ContinuousOn.eventually_nhds_fiber_of_isCompact_inter_preimage`): the
 restriction to `N` is proper, hence closed.
+
+A family of points `a : ι → X` with `a → ∞`, that is, such that every compact set contains `aᵢ` for
+finitely many `i` only, has closed range if `X` is a `T₁` compactly coherent space
+(`Filter.Tendsto.isClosed_range_of_cofinite_cocompact`).
 -/
 
 public section
@@ -62,3 +66,14 @@ theorem _root_.ContinuousOn.eventually_nhds_fiber_of_isCompact_inter_preimage {X
   filter_upwards [hp.isClosedMap.eventually_nhds_fiber (p := fun x : N => p x) y₀ fun x hx =>
     (eventually_nhds_subtype_iff N x p).2 (H x x.property hx)] with y hy x hxN hxy
   exact hy ⟨x, hxN⟩ hxy
+
+open Filter Set Set.Notation in
+/-- The range of a family of points that tends to infinity along the cofinite filter is closed: it
+meets each compact set in a finite set. -/
+theorem _root_.Filter.Tendsto.isClosed_range_of_cofinite_cocompact {ι X : Type*}
+    [TopologicalSpace X] [T1Space X] [CompactlyCoherentSpace X] {a : ι → X}
+    (ha : Tendsto a cofinite (cocompact X)) : IsClosed (range a) := by
+  refine (CompactlyCoherentSpace.isClosed_iff _).2 fun K hK ↦ Set.Finite.isClosed ?_
+  have h : (range a ∩ K).Finite :=
+    ((tendsto_cofinite_cocompact_iff.1 ha K hK).image a).subset (image_preimage_eq_range_inter).ge
+  refine (h.preimage Subtype.val_injective.injOn).subset fun x hx ↦ ⟨hx, x.property⟩

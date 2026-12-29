@@ -8,21 +8,20 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Inner.Blaschke
 public import TauCeti.Analysis.Complex.DeBranges.Phase
 public import TauCeti.Analysis.Complex.GrowthOrder
-import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.GrowthOrder.Zero.Summability
-import TauCeti.Analysis.Complex.UpperHalfPlane.Inner.Representation
+import TauCeti.Analysis.Complex.UpperHalfPlane.BlaschkeProduct.BoundaryDeriv
 import TauCeti.Examples.Analysis.Complex.DeBrangesChecks
 
 /-!
 # Checks for the representation of meromorphic inner functions
 
-A meromorphic inner function is `θ = α e^{icz} B(z)`, with
-`|θ'(x)| = c + ∑ 2 Im aᵢ / |x - aᵢ|²` on the real line
-(`TauCeti.IsMeromorphicInner.exists_eqOn_const_mul_cexp_mul_blaschkeProduct`,
+A meromorphic inner function is `θ = α e^{icz} B(z)` on the upper half-plane, with
+`|θ'(x)| = c + ∑ 2 Im aᵢ / |x - aᵢ|²` at each real `x` at which `θ` is differentiable
+(`TauCeti.IsMeromorphicInner.exists_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct`,
 `TauCeti.hasSum_norm_deriv_ofReal_sub`).
 
-* `θ = e^{2itz}`, from `E = e^{-itz}`, has no zeros and `|θ'(x)| = 2t`
+* For `t ≥ 0`, `θ = e^{2itz}`, from `E = e^{-itz}`, has no zeros and `|θ'(x)| = 2t`
   (`TauCeti.Examples.InnerRepresentation.norm_deriv_cexp`).
 * For `E = e^{-itz}` and `E = z + i` the derivative `π K(x, x) / |E(x)|²` of the phase is `t` and
   `1 / (1 + x²)` (`TauCeti.Examples.InnerRepresentation.phase_deriv_cexp`,
@@ -144,7 +143,7 @@ theorem eq_const_mul_upperHalfPlaneBlaschkeFactor_one_add_I (z : ℂ) :
   · field_simp
     rw [mul_comm I, mul_div_cancel_right₀ _ h3]
 
-/-- For `θ = b_{1 + i}`, `|θ'(x)| = 2 / ((x - 1)² + 1)`, whatever the constant `α` is. -/
+/-- For `θ = b_{1 + i}`, `|θ'(x)| = 2 / ((x - 1)² + 1)`. -/
 theorem norm_deriv_one_add_I (x : ℝ) :
     ‖deriv (fun z : ℂ ↦ (z - (1 + I)) / (z - (1 - I))) x‖ = 2 / ((x - 1) ^ 2 + 1) := by
   have hx : (x : ℂ) - (1 - I) ≠ 0 := fun h ↦ by simpa using congrArg im h
@@ -166,15 +165,18 @@ theorem norm_deriv_one_add_I (x : ℝ) :
 /-- The points `√(n + 1) + i / (n + 1)`, for `n = 0, 1, 2, …`. -/
 noncomputable def sqrtZero (n : ℕ) : ℂ := (√(n + 1) : ℝ) + (1 / (n + 1) : ℝ) * I
 
+/-- The defining formula of the points `√(n + 1) + i / (n + 1)`. -/
+theorem sqrtZero_def (n : ℕ) : sqrtZero n = (√(n + 1) : ℝ) + (1 / (n + 1) : ℝ) * I := (rfl)
+
 /-- The real part of the `n`-th point is `√(n + 1)`. -/
 @[simp]
 theorem sqrtZero_re (n : ℕ) : (sqrtZero n).re = √(n + 1) := by
-  rw [sqrtZero, add_re, ofReal_re, re_ofReal_mul, I_re, mul_zero, add_zero]
+  rw [sqrtZero_def, add_re, ofReal_re, re_ofReal_mul, I_re, mul_zero, add_zero]
 
 /-- The imaginary part of the `n`-th point is `1 / (n + 1)`. -/
 @[simp]
 theorem sqrtZero_im (n : ℕ) : (sqrtZero n).im = 1 / (n + 1) := by
-  rw [sqrtZero, add_im, ofReal_im, im_ofReal_mul, I_im, mul_one, zero_add]
+  rw [sqrtZero_def, add_im, ofReal_im, im_ofReal_mul, I_im, mul_one, zero_add]
 
 /-- The points `√(n + 1) + i / (n + 1)` are in the upper half-plane. -/
 theorem sqrtZero_im_pos (n : ℕ) : 0 < (sqrtZero n).im := by
@@ -218,7 +220,8 @@ theorem hasSum_norm_deriv_sqrt (x : ℝ) :
       (fun n ↦ (sqrtZero_im_pos n).ne') tendsto_sqrtZero x
   simpa using hasSum_norm_deriv_ofReal_sub sqrtZero_im_pos summable_sqrtZero (α := 1) (c := 0)
     (θ := upperHalfPlaneBlaschkeProduct sqrtZero) norm_one le_rfl (fun z _ ↦ by simp) hx
-    ((differentiableOn_upperHalfPlaneBlaschkeProduct sqrtZero_im_pos summable_sqrtZero).analyticAt
+    ((differentiableOn_upperHalfPlaneBlaschkeProduct sqrtZero_im_pos
+      summable_sqrtZero).differentiableAt
       (isClosed_closure.isOpen_compl.mem_nhds hx))
 
 /-- For the points `aₙ = √n + i / n`, `n ≥ 1`, the sum of the `|aₙ|⁻²` diverges. -/

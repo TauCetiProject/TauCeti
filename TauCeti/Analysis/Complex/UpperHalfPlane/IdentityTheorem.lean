@@ -8,7 +8,9 @@ public import Mathlib.Analysis.Complex.Convex
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Topology
 public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
 public import Mathlib.Analysis.Analytic.IsolatedZeros
+public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.Tactic.Linarith
+import Mathlib.Analysis.Complex.CauchyIntegral
 /-!
 # Identity theorems for vector-valued analytic functions on the upper half plane
 
@@ -25,6 +27,11 @@ The `AnalyticOnNhd` statements require no completeness assumption. For
 manifold-holomorphic functions into a complete complex normed space, obtain the analytic
 canonical extensions pointwise using `TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex`
 from the upper-half-plane manifold module, then apply these identity theorems.
+
+A holomorphic function `θ : ℂ → ℂ` on the upper half-plane that is not identically zero vanishes to
+finite order at each point (`DifferentiableOn.analyticOrderAt_ne_top_of_upperHalfPlaneSet`), so its
+zeros there can be listed with multiplicity
+(`DifferentiableOn.exists_encard_eq_analyticOrderAt_of_upperHalfPlaneSet`).
 -/
 public section
 namespace TauCeti.UpperHalfPlane
@@ -85,5 +92,42 @@ theorem eq_of_eventuallyEq_atImInfty {E : Type*} [NormedAddCommGroup E] [NormedS
     (hc : f =ᶠ[UpperHalfPlane.atImInfty] g) : f = g := by
   obtain ⟨R, hR⟩ := (UpperHalfPlane.atImInfty_mem _).mp hc
   exact eq_of_forall_im_gt_eq R hf hg (fun τ hτ ↦ hR τ hτ.le)
+
+/-! ### The zeros of a holomorphic function and their multiplicities -/
+
+open _root_.UpperHalfPlane (upperHalfPlaneSet isOpen_upperHalfPlaneSet)
+
+/-- A holomorphic function on the upper half-plane that is not identically zero vanishes to finite
+order at each point. -/
+theorem _root_.DifferentiableOn.analyticOrderAt_ne_top_of_upperHalfPlaneSet {θ : ℂ → ℂ} {z : ℂ}
+    (hd : DifferentiableOn ℂ θ upperHalfPlaneSet) (h0 : ∃ w : ℂ, 0 < w.im ∧ θ w ≠ 0)
+    (hz : 0 < z.im) : analyticOrderAt θ z ≠ ⊤ := by
+  have ha : AnalyticOnNhd ℂ θ upperHalfPlaneSet := hd.analyticOnNhd isOpen_upperHalfPlaneSet
+  obtain ⟨w, hw, hw0⟩ := h0
+  refine ha.analyticOrderAt_ne_top_of_isPreconnected (convex_halfSpace_im_gt 0).isPreconnected
+    (x := w) hw hz ?_
+  rw [(ha w hw).analyticOrderAt_eq_zero.2 hw0]
+  exact ENat.zero_ne_top
+
+/-- **The zeros of a holomorphic function with multiplicity**: if `θ` is holomorphic on the upper
+half-plane `ℂ₊` and not identically zero, there is a family `(aᵢ)` of points of `ℂ₊` in which each
+`z` in `ℂ₊` occurs exactly `ord_z θ` times. -/
+theorem _root_.DifferentiableOn.exists_encard_eq_analyticOrderAt_of_upperHalfPlaneSet {θ : ℂ → ℂ}
+    (hd : DifferentiableOn ℂ θ upperHalfPlaneSet) (h0 : ∃ w : ℂ, 0 < w.im ∧ θ w ≠ 0) :
+    ∃ (ι : Type) (a : ι → ℂ), (∀ i, 0 < (a i).im) ∧
+      ∀ z : ℂ, 0 < z.im → analyticOrderAt θ z = {i | a i = z}.encard := by
+  refine ⟨Σ z : {z : ℂ // 0 < z.im}, Fin (analyticOrderNatAt θ z), fun i ↦ i.1,
+    fun i ↦ i.1.property, fun z hz ↦ ?_⟩
+  have h : {i : Σ z : {z : ℂ // 0 < z.im}, Fin (analyticOrderNatAt θ z) | (i.1 : ℂ) = z} =
+      Sigma.mk (⟨z, hz⟩ : {z : ℂ // 0 < z.im}) '' Set.univ := by
+    ext ⟨⟨w, hw⟩, n⟩
+    constructor
+    · rintro rfl
+      exact ⟨n, trivial, rfl⟩
+    · rintro ⟨m, -, hm⟩
+      exact congrArg (fun i ↦ (i.1 : ℂ)) hm.symm
+  rw [h, sigma_mk_injective.encard_image, Set.encard_univ, ENat.card_eq_coe_fintype_card,
+    Fintype.card_fin,
+    Nat.cast_analyticOrderNatAt (hd.analyticOrderAt_ne_top_of_upperHalfPlaneSet h0 hz)]
 
 end TauCeti.UpperHalfPlane
