@@ -10,7 +10,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.NumberTheory.ModularForms.EisensteinSeries.Summable
-import TauCeti.Analysis.PSeries
+import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
