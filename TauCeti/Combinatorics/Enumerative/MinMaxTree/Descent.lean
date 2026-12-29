@@ -167,13 +167,14 @@ theorem descentSet_minMaxShift_of_left_ne_nil
 
 variable {σ} {τ : Perm (Fin n)} {S : Finset (Fin n)}
 
-/-- The operators for the positions in `S` do not change whether a position after all of these
-positions is a descent. -/
-theorem mem_descentSet_minMaxShifts_iff_of_forall_lt {j : ℕ} (h : ∀ i ∈ S, (i : ℕ) < j) :
+/-- If neither `j` nor `j + 1` is one of the positions in `S`, then the operators for these
+positions do not change whether `j` is a descent. -/
+theorem mem_descentSet_minMaxShifts_iff_of_forall_ne {j : ℕ}
+    (h : ∀ i ∈ S, j ≠ i ∧ j + 1 ≠ i) :
     j ∈ descentSet (σ.minMaxShifts S) ↔ j ∈ descentSet σ :=
   minMaxShifts_induction (p := fun τ ↦ j ∈ descentSet τ ↔ j ∈ descentSet σ) .rfl
-    fun i hi τ hτ ↦ (τ.mem_descentSet_minMaxShift_iff_of_ne (h i hi).ne' fun hj ↦
-      absurd (h i hi) (by omega)).trans hτ
+    fun i hi τ hτ ↦ (τ.mem_descentSet_minMaxShift_iff_of_ne (h i hi).1 fun hj ↦
+      absurd hj (h i hi).2).trans hτ
 
 /-- **Descents separate the permutations in an M-equivalence class**: two M-equivalent permutations
 have the same descent set only if they are equal. -/
@@ -187,12 +188,13 @@ theorem MinMaxEquiv.descentSet_inj (h : σ.MinMaxEquiv τ) :
   | insert i S hi ih =>
     -- The operator for the last position `i` fixes the permutation: otherwise it would change
     -- whether `i` is a descent, and the operators for the earlier positions do not.
-    have hlt := mem_descentSet_minMaxShifts_iff_of_forall_lt (σ := σ) (j := i) hi
+    have hS := mem_descentSet_minMaxShifts_iff_of_forall_ne (σ := σ) (S := S) (j := i)
+      fun k hk ↦ by have := hi k hk; omega
     rw [minMaxShifts_insert _ fun h ↦ (hi i h).false] at hD ⊢
     have hfix : (σ.minMaxShifts S).minMaxShift i = σ.minMaxShifts S := by
       refine (minMaxShift_eq_self_iff _ _).2 <| by_contra fun hr ↦ ?_
       have := self_mem_descentSet_minMaxShift_iff _ hr
-      rw [← hD, hlt] at this
+      rw [← hD, hS] at this
       exact iff_not_self this
     rw [hfix] at hD ⊢
     exact ih hD
@@ -202,6 +204,7 @@ counted from `1`. -/
 theorem injOn_descentSubset_minMaxEquiv (σ : Perm (Fin n)) :
     Set.InjOn (fun τ : Perm (Fin n) ↦ descentSubset τ) {τ | σ.MinMaxEquiv τ} := by
   intro τ hτ υ hυ h
-  exact (MinMaxEquiv.descentSet_inj (hτ.symm.trans hυ)).1 (descentSubset_inj.1 h)
+  exact (MinMaxEquiv.descentSet_inj (hτ.symm.trans hυ)).1 <|
+    descentSubset_eq_iff_descentSet_eq.1 h
 
 end Equiv.Perm
