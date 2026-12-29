@@ -76,7 +76,8 @@ private theorem exists_mul_lintegral_deriv_sub_mul_lt {p a : ℝ} (hp : 0 < p) {
   obtain ⟨φ, hφ, hφc, hlt⟩ :=
     exists_lintegral_sum_mul_iteratedDeriv_lt hp ![-a, 1] (c := 1 / c) (by simpa using ha)
   refine ⟨φ, hφ, hφc, ENNReal.mul_lt_of_lt_div' ?_⟩
-  simpa [Fin.sum_univ_two, neg_add_eq_sub, div_eq_mul_inv, mul_comm] using hlt
+  rw [ENNReal.div_eq_inv_mul, ← one_div]
+  simpa [Fin.sum_univ_two, neg_add_eq_sub] using hlt
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
@@ -109,10 +110,8 @@ private theorem exists_mul_lintegral_fderiv_rpow_weight_lt {p s : ℝ} (hp : 0 <
   set a : ℝ := (finrank ℝ E + s - p) / p
   have hap : a * p = finrank ℝ E + s - p := div_mul_cancel₀ _ hp.ne'
   obtain ⟨φ, hφ, hφc, hlt⟩ := exists_mul_lintegral_deriv_sub_mul_lt hp hc h
-  have h0 := hφc.zero_notMem_tsupport_radialLogProfile a
-  refine ⟨fun x ↦ radialLogProfile a φ ‖x‖, (hφ.radialLogProfile hφc a).comp_norm h0,
-    (hφc.radialLogProfile a).comp_norm, fun h' ↦ h0 ?_, ?_⟩
-  · simpa using tsupport_comp_subset_preimage (radialLogProfile a φ) continuous_norm h'
+  refine ⟨fun x ↦ radialLogProfile a φ ‖x‖, hφ.radialLogProfile_norm hφc a,
+    (hφc.radialLogProfile a).comp_norm, hφc.zero_notMem_tsupport_radialLogProfile_norm a, ?_⟩
   have hDu : ∫⁻ x, ‖fderiv ℝ (fun y : E ↦ radialLogProfile a φ ‖y‖) x‖ₑ ^ p *
       ENNReal.ofReal (‖x‖ ^ s) ∂μ =
         finrank ℝ E * μ (ball 0 1) * ∫⁻ t, ‖deriv φ t - a * φ t‖ₑ ^ p := by
@@ -125,9 +124,7 @@ private theorem exists_mul_lintegral_fderiv_rpow_weight_lt {p s : ℝ} (hp : 0 <
     rw [eNorm_fderiv_radialLogProfile_norm hφ hφc hx]
   rw [lintegral_radialLogProfile_norm_rpow_mul μ hφ.continuous.measurable (by linarith), hDu,
     mul_left_comm]
-  refine ENNReal.mul_lt_mul_right (mul_ne_zero ?_ (measure_ball_pos μ 0 one_pos).ne')
-    (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) measure_ball_lt_top.ne) hlt
-  exact_mod_cast (finrank_pos (R := ℝ) (M := E)).ne'
+  exact (finrank_mul_measure_ball_mul_lt_mul_iff μ).2 hlt
 
 /-- **The constant in Hardy's inequality with power weights is best possible.** Let `E` be a
 nontrivial real inner product space of finite dimension `n` with an additive Haar measure, `p > 0`

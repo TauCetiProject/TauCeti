@@ -10,8 +10,8 @@ public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import TauCeti.Analysis.Calculus.Hardy.Radial.Integral
 import TauCeti.Analysis.Calculus.Hardy.Radial.Laplacian
 import TauCeti.Analysis.Calculus.IteratedDeriv.SlowDilation
-import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.Normed.Group.CompactSupport
+import TauCeti.MeasureTheory.Integral.Radial.LogPolar
 
 /-!
 # The best constant in Rellich's inequality
@@ -90,10 +90,8 @@ theorem rellich_sharp {c : ℝ≥0∞}
   have hL : Continuous fun t ↦ -k * φ t + 2 * deriv φ t + deriv (deriv φ) t :=
     ((hφ.continuous.const_mul _).add ((hφ.continuous_deriv (by simp)).const_mul _)).add
       (by simpa [iteratedDeriv_succ] using hφ2.continuous_iteratedDeriv 2 le_rfl)
-  have h0 := hφc.zero_notMem_tsupport_radialLogProfile a
-  refine ⟨fun x ↦ radialLogProfile a φ ‖x‖, (hφ.radialLogProfile hφc a).comp_norm h0,
-    (hφc.radialLogProfile a).comp_norm, fun h' ↦ h0 ?_, ?_⟩
-  · simpa using tsupport_comp_subset_preimage (radialLogProfile a φ) continuous_norm h'
+  refine ⟨fun x ↦ radialLogProfile a φ ‖x‖, hφ.radialLogProfile_norm hφc a,
+    (hφc.radialLogProfile a).comp_norm, hφc.zero_notMem_tsupport_radialLogProfile_norm a, ?_⟩
   have hΔ : ∫⁻ x, ‖Δ (fun y : E ↦ radialLogProfile a φ ‖y‖) x‖ₑ ^ 2 ∂μ =
       finrank ℝ E * μ (ball 0 1) * ∫⁻ t, ‖-k * φ t + 2 * deriv φ t + deriv (deriv φ) t‖ₑ ^ 2 := by
     rw [← lintegral_radialLogProfile_norm_sq_div μ (b := a + 2) (m := 0)
@@ -104,12 +102,9 @@ theorem rellich_sharp {c : ℝ≥0∞}
     congr 4 with t
     rw [hk, ha]
     ring
-  have hσ0 : (finrank ℝ E : ℝ≥0∞) * μ (ball 0 1) ≠ 0 :=
-    mul_ne_zero (by exact_mod_cast finrank_pos.ne') (measure_ball_pos μ 0 one_pos).ne'
   rw [hΔ, lintegral_radialLogProfile_norm_sq_div μ (m := 4)
     (by rw [ha, ← hn]; push_cast; ring) hφ.continuous, mul_left_comm]
-  refine ENNReal.mul_lt_mul_right hσ0
-    (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) measure_ball_lt_top.ne) ?_
+  refine (finrank_mul_measure_ball_mul_lt_mul_iff μ).2 ?_
   simpa [Fin.sum_univ_three, iteratedDeriv_succ, add_assoc] using hlt
 
 end TauCeti

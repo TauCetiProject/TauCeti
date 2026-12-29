@@ -59,9 +59,10 @@ private theorem tendsto_lintegral_sum_mul_pow_mul_iteratedDeriv {p : ℝ} (hp : 
         zero_apply]
     simp [h0, hp]
   refine hJ.tendsto' 0 _ ?_
-  simp only [Fin.sum_univ_succ, Fin.val_zero, pow_zero, one_mul, iteratedDeriv_zero, Fin.val_succ,
-    ne_eq, Nat.add_eq_zero_iff, one_ne_zero, and_false, not_false_eq_true, zero_pow, zero_mul,
-    mul_zero, Finset.sum_const_zero, add_zero, eNorm_mul, ENNReal.mul_rpow_of_nonneg _ _ hp.le]
+  -- at `ε = 0` only the term of order zero remains
+  have h0 (t : ℝ) : ∑ i, b i * ((0 : ℝ) ^ (i : ℕ) * iteratedDeriv i ψ t) = b 0 * ψ t := by
+    simp [Fin.sum_univ_succ]
+  simp only [h0, eNorm_mul, ENNReal.mul_rpow_of_nonneg _ _ hp.le]
   exact lintegral_const_mul _ (hψ.continuous.eNorm.measurable.pow_const p)
 
 /-- A constant-coefficient operator `φ ↦ ∑ i, b i * φ^(i)` on the line is no larger than its term
