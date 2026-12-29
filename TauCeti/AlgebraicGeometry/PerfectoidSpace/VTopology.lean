@@ -48,7 +48,7 @@ noncomputable section
 
 open CategoryTheory Opposite
 
-universe u
+universe u v
 
 namespace TauCeti.HuberPairCat
 
@@ -98,8 +98,8 @@ variable [Fact p.Prime]
 /-- Over a topological ring with surjective `p`-th power, the completed tensor product along
 adic maps of two perfect complete Hausdorff Tate pairs in characteristic `p` (possibly zero)
 has the same properties. -/
-theorem isPerfectTate_completedTensor {A : Type u} [CommRing A] [TopologicalSpace A]
-    [IsTopologicalRing A] {B C : HuberPairCat.{u}} [Algebra A B] [Algebra A C]
+theorem isPerfectTate_completedTensor {A : Type*} [CommRing A] [TopologicalSpace A]
+    [IsTopologicalRing A] {B : HuberPairCat.{u}} {C : HuberPairCat.{v}} [Algebra A B] [Algebra A C]
     [IsAdicHom (algebraMap A B)] [IsAdicHom (algebraMap A C)]
     (hA : Function.Surjective fun a : A ↦ a ^ p)
     (hB : isPerfectTate p B) (hC : isPerfectTate p C) :
