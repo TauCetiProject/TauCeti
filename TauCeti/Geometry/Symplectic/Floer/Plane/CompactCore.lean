@@ -42,8 +42,8 @@ perturbed plane differs from its topological energy.
 For a `C¹` solution of the Floer equation for a perturbation which agrees with `K` off a compact
 set, such as `K + δ`, whose areas over the discs `‖w‖ ≤ exp (2πR)` are bounded above for large `R`,
 these terms also bound the energy over the discs, so that the energy density is integrable
-(`IsNondegenerate.integrable_floerEnergyDensity_of_floer_of_eqOn`, in the namespace
-`TauCeti.SmoothTwoForm`).
+(`IsNondegenerate.integrable_floerEnergyDensity_pssPlanePerturbation_of_floer_of_eqOn`, in the
+namespace `TauCeti.SmoothTwoForm`).
 
 The curvature bounds are the pair-of-pants statements of
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.CompactCore` for the planes of the
@@ -99,7 +99,7 @@ period-one `C¹` Hamiltonian `H` with `|H| ≤ B`, such as its sum with a core p
 map `u` solves the Floer equation `(du - X_K)^{0,1} = 0` for tamed structures and its areas over
 the discs `‖w‖ ≤ exp (2πR)` are bounded above for large `R`, then its energy density is integrable.
 The area density need not be integrable. -/
-theorem IsNondegenerate.integrable_floerEnergyDensity_of_floer_of_eqOn
+theorem IsNondegenerate.integrable_floerEnergyDensity_pssPlanePerturbation_of_floer_of_eqOn
     [FiniteDimensional ℝ E] (hω : ω.IsNondegenerate) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) (hB : ∀ t x, |H t x| ≤ B)
     {Ks Kt : ℝ × ℝ → M → ℝ} (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks))

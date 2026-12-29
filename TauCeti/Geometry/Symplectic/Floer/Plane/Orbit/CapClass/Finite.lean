@@ -177,9 +177,9 @@ private theorem integrable_floerEnergyDensity_add_of_hasLoopLimit
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) v) := by
   obtain ⟨B, hB⟩ := hH.exists_bound_of_continuous_uncurry one_ne_zero hHs.continuous
-  exact hω.integrable_floerEnergyDensity_of_floer_of_eqOn (p := p) hH hHs hB hKs hKt hD
-    (fun z hz ↦ funext fun x ↦ by simp [hs z hz]) (fun z hz ↦ funext fun x ↦ by simp [ht z hz])
-    hJt (hv.of_le (by simp)) hfloer
+  exact hω.integrable_floerEnergyDensity_pssPlanePerturbation_of_floer_of_eqOn (p := p) hH hHs hB
+    hKs hKt hD (fun z hz ↦ funext fun x ↦ by simp [hs z hz])
+    (fun z hz ↦ funext fun x ↦ by simp [ht z hz]) hJt (hv.of_le (by simp)) hfloer
     ((p.tendsto_setIntegral_closedBall_area_capClass (c := (0 : _ →+ ℤ)) hv hγ hg ha
       h).eventually_le_const (lt_add_one _))
 

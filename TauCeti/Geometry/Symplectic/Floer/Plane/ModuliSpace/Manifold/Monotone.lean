@@ -49,9 +49,9 @@ its own cap class, so there is no reference cap class and `M` need not be connec
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
-* `IsFloerPlane.integral_floerEnergyDensity_eq_mul_index_add_augmentedAction_sub`: the energy in
+* `IsFloerPlane.integral_floerEnergyDensity_eq_div_two_mul_index_add`: the energy in
   terms of the index.
-* `exists_forall_abs_integral_floerEnergyDensity_sub_mul_index_le`: the uniform estimate.
+* `exists_forall_abs_integral_floerEnergyDensity_sub_div_two_mul_index_le`: the uniform estimate.
 * `exists_forall_integral_floerEnergyDensity_le_of_index_le`: the energy ceiling.
 * `exists_forall_le_index_of_isFloerPlane`: the lower bound for the index.
 
@@ -104,7 +104,7 @@ one-periodic Hamiltonian `H`, and to `J_e(t)`, with `J` tamed by `σ`. The energ
 `u` whose asymptotic loop is a contractible one-periodic orbit `x` of `H` is
 `(τ / 2) (ind(u) - n) + ε Â(x) - ∫ R_K(u)`, with the augmented action `Â` of the orbit
 (`TauCeti.Floer.augmentedAction`) and the curvature `R_K` of `K`. -/
-theorem IsFloerPlane.integral_floerEnergyDensity_eq_mul_index_add_augmentedAction_sub
+theorem IsFloerPlane.integral_floerEnergyDensity_eq_div_two_mul_index_add
     {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     {Jₑ : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {u : ℝ × ℝ → M}
     {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
@@ -136,7 +136,7 @@ many contractible one-periodic orbits, for example nondegenerate ones. There is 
 that `|E(u) - (τ / 2) ind(u)| ≤ C` for all smooth `J` tamed by `σ` and cylindrical beyond some
 height `T₁` of the end, whatever `T₁`, all contractible orbits `x`, and all Floer planes `u` with
 asymptotic loop `x`. -/
-theorem exists_forall_abs_integral_floerEnergyDensity_sub_mul_index_le :
+theorem exists_forall_abs_integral_floerEnergyDensity_sub_div_two_mul_index_le :
     ∃ C : ℝ, ∀ (T₁ : ℝ) (J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
       (Jₑ : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)),
       (∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
@@ -157,7 +157,7 @@ theorem exists_forall_abs_integral_floerEnergyDensity_sub_mul_index_le :
       ((hK 1).of_le (by simp)) ((hK Complex.I).of_le (by simp)) hKH hH (hHs.of_le (by simp))
       isCompact_univ
   refine ⟨|τ / 2 * (Module.finrank ℝ E / 2 : ℕ)| + A + B, fun T₁ J Jₑ hJ hJt hJe x u hu ↦ ?_⟩
-  rw [hu.integral_floerEnergyDensity_eq_mul_index_add_augmentedAction_sub hσ ha hc hmon hK
+  rw [hu.integral_floerEnergyDensity_eq_div_two_mul_index_add hσ ha hc hmon hK
     (T₀ := max T₀ T₁) (fun w x hw h ↦ hKH w x hw ((le_max_left _ _).trans h)) hH hHs hJ hJt
     (fun ζ h ↦ hJe ζ ((le_max_right _ _).trans h))]
   have hAx : |p.endSign * augmentedAction τ hσ ha hc hHs x| ≤ A := by
@@ -173,9 +173,9 @@ theorem exists_forall_abs_integral_floerEnergyDensity_sub_mul_index_le :
       ((abs_add_le _ _).trans (add_le_add (abs_neg _).le hAx)) (hB u fun _ ↦ mem_univ _)
 
 /-- **The energy ceiling of a positively monotone manifold, for planes.** In the setting of
-`exists_forall_abs_integral_floerEnergyDensity_sub_mul_index_le`, let `τ ≥ 0`. For every index
-budget `N` there is one constant which bounds the energies of all Floer planes of index at most `N`,
-for all contractible orbits and all admissible `J`. -/
+`exists_forall_abs_integral_floerEnergyDensity_sub_div_two_mul_index_le`, let `τ ≥ 0`. For every
+index budget `N` there is one constant which bounds the energies of all Floer planes of index at
+most `N`, for all contractible orbits and all admissible `J`. -/
 theorem exists_forall_integral_floerEnergyDensity_le_of_index_le (hτ : 0 ≤ τ) (N : ℤ) :
     ∃ C : ℝ, ∀ (T₁ : ℝ) (J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
       (Jₑ : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)),
@@ -188,16 +188,16 @@ theorem exists_forall_integral_floerEnergyDensity_le_of_index_le (hτ : 0 ≤ τ
         (u : ℝ × ℝ → M) (hu : IsFloerPlane σ p K J x.val u), hu.index a hσ hc hHs ≤ N →
         ∫ z, σ.floerEnergyDensity (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z ≤ C := by
-  obtain ⟨C, hC⟩ := exists_forall_abs_integral_floerEnergyDensity_sub_mul_index_le hσ ha hc hmon hK
-    hKH hH hHs hfin
+  obtain ⟨C, hC⟩ := exists_forall_abs_integral_floerEnergyDensity_sub_div_two_mul_index_le hσ ha hc
+    hmon hK hKH hH hHs hfin
   refine ⟨τ / 2 * N + C, fun T₁ J Jₑ hJ hJt hJe x u hu hN ↦ ?_⟩
   linarith [(abs_le.1 (hC T₁ J Jₑ hJ hJt hJe x u hu)).2,
     mul_le_mul_of_nonneg_left (Int.cast_le (R := ℝ).2 hN) (div_nonneg hτ zero_le_two)]
 
 /-- **On a positively monotone manifold the index of Floer planes is bounded below.** In the setting
-of `exists_forall_abs_integral_floerEnergyDensity_sub_mul_index_le`, let `τ > 0`. Since the energy
-is nonnegative, the index is at least a constant for all Floer planes, all contractible orbits and
-all admissible `J`. -/
+of `exists_forall_abs_integral_floerEnergyDensity_sub_div_two_mul_index_le`, let `τ > 0`. Since the
+energy is nonnegative, the index is at least a constant for all Floer planes, all contractible
+orbits and all admissible `J`. -/
 theorem exists_forall_le_index_of_isFloerPlane (hτ : 0 < τ) :
     ∃ m : ℤ, ∀ (T₁ : ℝ) (J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
       (Jₑ : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)),
@@ -208,8 +208,8 @@ theorem exists_forall_le_index_of_isFloerPlane (hτ : 0 < τ) :
         J (realChart p.cylindricalEndLift ζ) y = Jₑ ζ.2 y) →
       ∀ (x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1)
         (u : ℝ × ℝ → M) (hu : IsFloerPlane σ p K J x.val u), m ≤ hu.index a hσ hc hHs := by
-  obtain ⟨C, hC⟩ := exists_forall_abs_integral_floerEnergyDensity_sub_mul_index_le hσ ha hc hmon hK
-    hKH hH hHs hfin
+  obtain ⟨C, hC⟩ := exists_forall_abs_integral_floerEnergyDensity_sub_div_two_mul_index_le hσ ha hc
+    hmon hK hKH hH hHs hfin
   refine ⟨⌊-C / (τ / 2)⌋, fun T₁ J Jₑ hJ hJt hJe x u hu ↦ Int.cast_le (R := ℝ).1 ?_⟩
   refine (Int.floor_le _).trans ((div_le_iff₀' (half_pos hτ)).2 ?_)
   have hE : 0 ≤ ∫ z, σ.floerEnergyDensity (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
