@@ -22,8 +22,7 @@ unity `ξ` with `ξ + ξ⁻¹ ∈ F`, with its reflection `w'` and its rational 
 This file defines the Jacobians `J_m = Pic⁰(C_m)` and `J_m^δ = Pic⁰(C_m^δ)`. They are abelian
 varieties over `F`, of dimension `m` when `m ∣ n`, and the reflections act on them by involutions
 of abelian varieties over `F`: the homomorphisms induced by `w` and `w'` through the Albanese
-property (`TauCeti.AlgebraicGeometry.jacobianMap`). Every other automorphism of the curves, such
-as a rotation, acts on their Jacobians through the same construction.
+property (`TauCeti.AlgebraicGeometry.jacobianMap`).
 
 ## Main definitions
 

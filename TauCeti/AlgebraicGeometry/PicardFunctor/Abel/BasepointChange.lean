@@ -10,19 +10,23 @@ public import TauCeti.CategoryTheory.Monoidal.Grp.Difference
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.RepresentableBy
 
 /-!
-# Changing the Abel–Jacobi base point in the fppf sheaf
+# Changing the Abel–Jacobi base point
 
 For two sections `x₀` and `x₁` of a family of smooth curves, normalization at `x₁` translates
 normalization at `x₀` by the negative of the class of `x₁ - x₀`. This comparison holds on every
 test scheme, both in the relative Picard presheaf and in its degree-zero fppf sheaf. For an
 effective divisor of degree `d`, the translation is multiplied by `d`.
 
+On a group object representing the degree-zero fppf sheaf, with its group law corresponding to
+addition of classes, the comparison is an equality of morphisms: the Abel–Jacobi morphism
+normalized at `x₁` is the pointed translate at `x₁` of the one normalized at `x₀`.
+
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.abelJacobiMapToPicZeroFppf_app_change_basePoint`: the comparison
   in the degree-zero fppf sheaf;
 * `TauCeti.AlgebraicGeometry.abelJacobiMapOfDegreeToPicZeroFppf_app_change_basePoint`: the
-  degree-`d` comparison in that sheaf.
+  degree-`d` comparison in that sheaf;
 * `TauCeti.AlgebraicGeometry.abelJacobi_eq_pointedTranslate`: the comparison for the
   Abel–Jacobi morphism into a group object representing that sheaf.
 
