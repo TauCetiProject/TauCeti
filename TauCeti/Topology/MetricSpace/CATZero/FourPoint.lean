@@ -22,21 +22,6 @@ namespace TauCeti.FourPointCondition
 
 variable {X : Type*} [PseudoMetricSpace X]
 
-/-- The endpoint distances determine the distance to every point of a segment. -/
-theorem dist_eq_max_of_mem_treeSegment (h : FourPointCondition X) {x y m : X}
-    (hm : m ∈ treeSegment x y) (z : X) :
-    dist z m = max (dist z x - dist x m) (dist z y - dist m y) := by
-  refine le_antisymm ?_ (max_le ?_ ?_)
-  · rw [mem_treeSegment] at hm
-    have h4 := h.dist_add_dist_le_max z m x y
-    rw [dist_comm m x] at h4
-    rw [le_max_iff]
-    rcases le_max_iff.mp h4 with hx | hy
-    · left; linarith
-    · right; linarith
-  · linarith [dist_triangle z m x, dist_comm m x]
-  · linarith [dist_triangle z m y]
-
 /-- A geodesic pseudometric space satisfying the four-point condition is CAT(0). -/
 theorem isCATZeroSpace [IsGeodesicSpace X] (h : FourPointCondition X) : IsCATZeroSpace X where
   dist_sq_le_of_dist_eq_half {x y m} hx hy z := by
