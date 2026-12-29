@@ -85,8 +85,8 @@ private abbrev homeo (φ : X ⟶ X) [IsIso φ] : X ≃ₜ X :=
 
 /-! ### Automorphisms as automorphisms of ringed spaces -/
 
-/-- An automorphism `φ` of a sheafy pre-adic space as an automorphism of the underlying ringed space:
-the topology on sections is forgotten. -/
+/-- An automorphism `φ` of a sheafy pre-adic space as an automorphism of the underlying ringed
+space: the topology on sections is forgotten. -/
 abbrev ringSheafedSpaceIso (φ : X ⟶ X) [IsIso φ] (hX : isSheafy X) :
     SheafyPreAdicSpace.forgetToRingSheafedSpace.obj ⟨X, hX⟩ ≅
       SheafyPreAdicSpace.forgetToRingSheafedSpace.obj ⟨X, hX⟩ :=
@@ -269,8 +269,8 @@ theorem toCyclicQuotientRingSheafedSpaceHom_hom_base :
     (toCyclicQuotientRingSheafedSpaceHom hq hX hφ).hom.base = q.base := by
   rw [toCyclicQuotientRingSheafedSpaceHom_hom, Functor.mapPresheaf_map_f]
 
-/-- **The projection onto the quotient by `φ`, as a morphism of ringed spaces, is `φ`-invariant**, in
-the form in which `SheafedSpace.pushforwardSheafEnd` and coforks take it. -/
+/-- **The projection onto the quotient by `φ`, as a morphism of ringed spaces, is `φ`-invariant**,
+in the form in which `SheafedSpace.pushforwardSheafEnd` and coforks take it. -/
 theorem toCyclicQuotientRingSheafedSpaceHom_condition :
     𝟙 _ ≫ (toCyclicQuotientRingSheafedSpaceHom hq hX hφ).hom =
       (ringSheafedSpaceIso φ hX).hom.hom ≫ (toCyclicQuotientRingSheafedSpaceHom hq hX hφ).hom := by

@@ -47,13 +47,14 @@ a hypothesis, so the results apply to every construction of the quotient.
 
 ## Main results
 
-* `TauCeti.SheafOfModules.isFixedSubsheaf_sheafMap`: `𝒪_Z` is the subsheaf of
-  `φ`-invariant sections of `q_* 𝒪_X`.
+* `TauCeti.SheafOfModules.isFixedSubsheaf_sheafMap`: if `q` is the quotient by `φ`, then `𝒪_Z` is
+  the subsheaf of `φ`-invariant sections of `q_* 𝒪_X`.
 * `TauCeti.SheafOfModules.hasLocalEigenunits_sheafMap`: there are local eigenunits for
-  every global function on `Z` with invertible pullback to `X`, when `φ` has no non-wandering points
-  and `q` is the quotient on points.
-* `TauCeti.SheafOfModules.bijective_eigensheafRestrict`: restriction to a wandering open `V` is
-  bijective on the eigensections over an open whose preimage is the union of the translates of `V`.
+  every global function on `Z` with invertible pullback to `X`, when `φ` is a homeomorphism on
+  points without non-wandering points and `q` is the quotient on points.
+* `TauCeti.SheafOfModules.bijective_eigensheafRestrict`: if `φ` is an automorphism, restriction
+  to a wandering open `V` is bijective on the eigensections over an open whose preimage is the union
+  of the translates of `V`.
 
 ## References
 
@@ -89,8 +90,8 @@ include hq
 
 /-! ### Functions on the quotient -/
 
-/-- **The functions on the quotient are the invariant functions**: `𝒪_Z` is the fixed subsheaf of
-`φ` on `q_* 𝒪_X`. -/
+/-- **The functions on the quotient are the invariant functions**: if `q` is the quotient by `φ`,
+then `𝒪_Z` is the fixed subsheaf of `φ` on `q_* 𝒪_X`. -/
 theorem isFixedSubsheaf_sheafMap :
     IsFixedSubsheaf (sheafMap q) (pushforwardSheafEnd w) := by
   have h (U : (Opens Z)ᵒᵖ) (s : (pushforwardSheaf q).obj.obj U)
@@ -133,9 +134,10 @@ theorem exists_isUnit_isEigensection_of_isWanderingOpen {e : X ≃ₜ X} (he : �
   exact ⟨u, hu, isEigensection_iff.mpr <| by rwa [pushforwardSheafEnd_hom_app],
     (pushforwardSheafRestrict_apply ..).trans hu1⟩
 
-/-- **Local eigenunits.** If `q` is the quotient by `φ` on points and every point of `X` lies in a
-wandering open, then for every global function `c` on `Z` with invertible pullback to `X` there are,
-locally on `Z`, invertible functions `u` on `X` with `φ u = c * u`. -/
+/-- **Local eigenunits.** If `φ` is a homeomorphism on points, `q` is the quotient by `φ` on points
+and every point of `X` lies in a wandering open, then for every global function `c` on `Z` with
+invertible pullback to `X` there are, locally on `Z`, invertible functions `u` on `X` with
+`φ u = c * u`. -/
 theorem hasLocalEigenunits_sheafMap [IsIso φ.hom.base]
     (hq : IsColimit (Cofork.ofπ (f := 𝟙 _) (g := φ.hom.base) q.hom.base
       (congrArg PresheafedSpace.Hom.base w)))

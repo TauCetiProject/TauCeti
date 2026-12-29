@@ -32,6 +32,10 @@ of the covering space and `a` a uniformizer of the coefficient field.
 ## Main definitions
 
 * `TauCeti.SheafOfModules.zpowEigensheaf`: the eigensheaf `𝒪(n)` for `aⁿ`.
+
+The remaining definitions assume that `A` is the sheaf of `φ`-invariant sections, and all but the
+first of them that `a` has local eigenunits.
+
 * `TauCeti.SheafOfModules.zpowEigensheafZeroIso`: `A ≅ 𝒪(0)`.
 * `TauCeti.SheafOfModules.zpowEigensheafTensorIso`: `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(m + n)`, the multiplication of
   sections by `coe_zpowEigensheafTensorIso_hom_app_forget_μ_app_tmul`.
@@ -104,9 +108,9 @@ variable {C : Type u} [SmallCategory C] {J : GrothendieckTopology C}
   (ha : HasLocalEigenunits ι φ hT (a : A.obj.obj (op T)))
 
 variable (hfix) in
-/-- **Exponents add under tensor products**: when `a` has local eigenunits, multiplication of
-sections is an isomorphism from the tensor product of the eigensheaves for `aᵐ` and `aⁿ` to the
-eigensheaf for `aᵐ⁺ⁿ`. -/
+/-- **Exponents add under tensor products**: when `A` is the sheaf of `φ`-invariant sections and `a`
+has local eigenunits, multiplication of sections is an isomorphism from the tensor product of the
+eigensheaves for `aᵐ` and `aⁿ` to the eigensheaf for `aᵐ⁺ⁿ`. -/
 def zpowEigensheafTensorIso (m n : ℤ) :
     zpowEigensheaf hfix.comp_eq hT a m ⊗ zpowEigensheaf hfix.comp_eq hT a n ≅
       zpowEigensheaf hfix.comp_eq hT a (m + n) :=
@@ -141,8 +145,9 @@ theorem coe_zpowEigensheafTensorIso_hom_app_forget_μ_app_tmul {m n : ℤ} {U : 
   (h₁ _).trans (coe_eigensheafMul_app_forget_μ_app_tmul _ _ _ _ s t)
 
 variable (hfix) in
-/-- When `a` has local eigenunits, multiplication of sections is an isomorphism from the tensor
-product of the eigensheaves for `aⁿ` and `a⁻ⁿ` to the sheaf of rings `A` of invariant sections. -/
+/-- When `A` is the sheaf of `φ`-invariant sections and `a` has local eigenunits, multiplication of
+sections is an isomorphism from the tensor product of the eigensheaves for `aⁿ` and `a⁻ⁿ` to the
+sheaf of rings `A`. -/
 def zpowEigensheafTensorNegIso (n : ℤ) :
     zpowEigensheaf hfix.comp_eq hT a n ⊗ zpowEigensheaf hfix.comp_eq hT a (-n) ≅
       unit (ringCatSheaf A) :=
@@ -161,8 +166,8 @@ theorem app_zpowEigensheafTensorNegIso_hom_app_forget_μ_app_tmul {n : ℤ} {U :
   app_eigensheafTensorUnitIso_hom_app_forget_μ_app_tmul _ _ _ s t
 
 variable (hfix) in
-/-- **The dual of the eigensheaf for `aⁿ` is the eigensheaf for `a⁻ⁿ`**, when `a` has local
-eigenunits. -/
+/-- **The dual of the eigensheaf for `aⁿ` is the eigensheaf for `a⁻ⁿ`**, when `A` is the sheaf of
+`φ`-invariant sections and `a` has local eigenunits. -/
 def zpowEigensheafDualIso (n : ℤ) :
     (zpowEigensheaf hfix.comp_eq hT a n).dual ≅ zpowEigensheaf hfix.comp_eq hT a (-n) :=
   eigensheafDualIso.{u} hfix.comp_eq (by rw [zpow_neg, Units.mul_inv]) hfix (ha.zpow n)
