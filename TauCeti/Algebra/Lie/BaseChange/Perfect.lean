@@ -21,8 +21,9 @@ In the extension of scalars `A ⊗[R] L`:
   factorization `a * b` is arbitrary, which is what lets loop and current algebras split a mode or
   a current of high order into brackets of modes or currents of lower order.
 * Viewed as a Lie algebra over the base ring `R`, the `k`-th term of the derived series of
-  `A ⊗[R] L` has the same elements as `(derivedSeries R L k).baseChange A`. In particular,
-  extension of scalars preserves perfection (`derivedSeries R L k = ⊤`) over `R`, not only over `A`.
+  `A ⊗[R] L` has the same elements as `(derivedSeries R L k).baseChange A`. In particular, if
+  `derivedSeries R L k = ⊤` then `derivedSeries R (A ⊗[R] L) k = ⊤`; for `k = 1`, extension of
+  scalars preserves perfection (`derivedSeries R L 1 = ⊤`) over `R`, not only over `A`.
 
 ## Main results
 
@@ -79,9 +80,9 @@ theorem mem_derivedSeries_iff_mem_baseChange (k : ℕ) (x : A ⊗[R] L) :
   rw [← SetLike.mem_coe, LieIdeal.coe_derivedSeries_eq_int,
     ← LieIdeal.coe_derivedSeries_eq_int (R := A), derivedSeries_baseChange, SetLike.mem_coe]
 
-/-- **Extension of scalars preserves perfection over the base ring.** If the `k`-th term of the
-derived series of `L` is `⊤`, then so is the `k`-th term of the derived series of `A ⊗[R] L`
-viewed as a Lie algebra over `R`. -/
+/-- If the `k`-th term of the derived series of `L` is `⊤`, then so is the `k`-th term of the
+derived series of `A ⊗[R] L` viewed as a Lie algebra over `R`. In particular, for `k = 1`,
+extension of scalars preserves perfection (`derivedSeries R L 1 = ⊤`) over the base ring. -/
 theorem derivedSeries_eq_top {k : ℕ} (hL : derivedSeries R L k = ⊤) :
     derivedSeries R (A ⊗[R] L) k = ⊤ := by
   ext x
