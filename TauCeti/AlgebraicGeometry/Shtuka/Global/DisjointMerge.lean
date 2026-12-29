@@ -286,28 +286,22 @@ theorem disjoint_range_graphSection_swapBlocks (j j' : I) (hj : (swapBlocks i l)
 
 variable [IsSeparated f] [Fintype I]
 
+/-- After exchanging the blocks `i` and `i + 1`, the legs still satisfy the condition for merging
+these two blocks, and the merged legs are the same as before the exchange. -/
+theorem isDisjointMerge_legsCompl_swapBlocks :
+    IsDisjointMerge (Fin.succAboveOrderEmb i.succ.castSucc).toOrderHom
+      (legsCompl (swapBlocks i l).1 (swapBlocks i l).2)
+      (legsCompl (fun j ↦ i.predAbove (l.1 j)) l.2) := by
+  simpa using isDisjointMerge_legsCompl_succAbove i (disjoint_range_graphSection_swapBlocks i hl)
+
 /-- **Exchanging two adjacent blocks of legs.** If `X` is separated over `k` and the legs in the
 block `i` are disjoint from those in the block `i + 1`, this is the equivalence
-`partitionEquivalence` for the partition in which the two blocks form one block. -/
--- The body is exposed because the statement of
--- `swapBlocksEquivalenceCompIteratePartialFrobenius_eq` typechecks only by unfolding it.
-@[expose]
-def swapBlocksEquivalence :
+`partitionEquivalence` for the partition in which the two blocks form one block. It is an
+abbreviation, so the results on `partitionEquivalence` apply to it. -/
+abbrev swapBlocksEquivalence :
     GlobalShtuka ha l.1 n l.2 ≌ GlobalShtuka ha (swapBlocks i l).1 n (swapBlocks i l).2 :=
   partitionEquivalence (isDisjointMerge_legsCompl_succAbove i hl)
-    (s' := (Fin.succAboveOrderEmb i.succ.castSucc).toOrderHom) (by
-      simpa using
-        isDisjointMerge_legsCompl_succAbove i (disjoint_range_graphSection_swapBlocks i hl))
-
-/-- `swapBlocksEquivalence` is `partitionEquivalence` for the partition in which the two blocks form
-one block, so the results on `partitionEquivalence` apply to it. -/
-theorem swapBlocksEquivalence_eq
-    (h : IsDisjointMerge (Fin.succAboveOrderEmb i.succ.castSucc).toOrderHom (legsCompl l.1 l.2)
-      (legsCompl (fun j ↦ i.predAbove (l.1 j)) l.2))
-    (h' : IsDisjointMerge (Fin.succAboveOrderEmb i.succ.castSucc).toOrderHom
-      (legsCompl (swapBlocks i l).1 (swapBlocks i l).2)
-      (legsCompl (fun j ↦ i.predAbove (l.1 j)) l.2)) :
-    swapBlocksEquivalence (ha := ha) (n := n) i hl = partitionEquivalence h h' := (rfl)
+    (isDisjointMerge_legsCompl_swapBlocks i hl)
 
 end Swap
 

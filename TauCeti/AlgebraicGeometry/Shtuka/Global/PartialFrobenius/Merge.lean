@@ -430,42 +430,36 @@ theorem isDisjointMerge_legsCompl_iterate_rotateLegs_two :
   exact disjoint_range_graphSection_of_comp_eq (qPowerFrobeniusOver k a ha S)
     (by simp [hj₀]) (by simp [hj₁]) (hl j j' (by simp [hj₀]) (by simp [hj₁]))
 
+/-- The statement of `isDisjointMerge_legsCompl_iterate_rotateLegs_two` for the legs with the first
+two blocks exchanged. The merged legs are the same as before the exchange. -/
+theorem isDisjointMerge_legsCompl_iterate_rotateLegs_two_swapBlocks :
+    IsDisjointMerge (Fin.succAboveOrderEmb (Fin.last m).succ.castSucc).toOrderHom
+      (legsCompl ((rotateLegs ha)^[2] (swapBlocks 0 l)).1 ((rotateLegs ha)^[2] (swapBlocks 0 l)).2)
+      (legsCompl (rotateLegs ha (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)).1
+        (rotateLegs ha (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)).2) := by
+  simpa only [swapBlocks_fst, swapBlocks_snd, Fin.predAbove_swap_castSucc_succ] using
+    isDisjointMerge_legsCompl_iterate_rotateLegs_two (ha := ha)
+      (disjoint_range_graphSection_swapBlocks 0 hl)
+
 /-- Exchanging the last two blocks of the legs after two rotations, which are the first two blocks
 of the given legs, moved by the partial Frobenius. If `X` is separated over `k` and the legs in the
 first block are disjoint from those in the second, this is the equivalence `partitionEquivalence`
-for the partition in which the two blocks form one block. -/
--- The body is exposed because the statement of
--- `swapBlocksEquivalenceCompIteratePartialFrobenius_eq` typechecks only by unfolding it.
-@[expose]
-def iterateRotateLegsSwapBlocksEquivalence :
+for the partition in which the two blocks form one block. It is an abbreviation, so the results on
+`partitionEquivalence` apply to it. -/
+abbrev iterateRotateLegsSwapBlocksEquivalence :
     GlobalShtuka ha ((rotateLegs ha)^[2] l).1 n ((rotateLegs ha)^[2] l).2 ≌
       GlobalShtuka ha ((rotateLegs ha)^[2] (swapBlocks 0 l)).1 n
         ((rotateLegs ha)^[2] (swapBlocks 0 l)).2 :=
   partitionEquivalence (isDisjointMerge_legsCompl_iterate_rotateLegs_two hl)
-    (s' := (Fin.succAboveOrderEmb (Fin.last m).succ.castSucc).toOrderHom) (by
-      simpa only [swapBlocks_fst, swapBlocks_snd, Fin.predAbove_swap_castSucc_succ] using
-        isDisjointMerge_legsCompl_iterate_rotateLegs_two (ha := ha)
-          (disjoint_range_graphSection_swapBlocks 0 hl))
-
-/-- `iterateRotateLegsSwapBlocksEquivalence` is `partitionEquivalence` for the partition in which
-the last two blocks form one block, so the results on `partitionEquivalence` apply to it. -/
-theorem iterateRotateLegsSwapBlocksEquivalence_eq
-    (h : IsDisjointMerge (Fin.succAboveOrderEmb (Fin.last m).succ.castSucc).toOrderHom
-      (legsCompl ((rotateLegs ha)^[2] l).1 ((rotateLegs ha)^[2] l).2)
-      (legsCompl (rotateLegs ha (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)).1
-        (rotateLegs ha (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)).2))
-    (h' : IsDisjointMerge (Fin.succAboveOrderEmb (Fin.last m).succ.castSucc).toOrderHom
-      (legsCompl ((rotateLegs ha)^[2] (swapBlocks 0 l)).1
-        ((rotateLegs ha)^[2] (swapBlocks 0 l)).2)
-      (legsCompl (rotateLegs ha (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)).1
-        (rotateLegs ha (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)).2)) :
-    iterateRotateLegsSwapBlocksEquivalence (n := n) hl = partitionEquivalence h h' := (rfl)
+    (isDisjointMerge_legsCompl_iterate_rotateLegs_two_swapBlocks hl)
 
 /-- **The partial Frobenius functors of two blocks of disjoint legs commute.** Applying the partial
 Frobenius twice moves the legs in the first block and then those in the second block. If `X` is
 separated over `k` and the legs in the first block are disjoint from those in the second, this
 agrees with moving them in the other order, after exchanging the two blocks before and afterwards.
--/
+
+This is `partitionEquivalenceCompIteratePartialFrobenius` for the partition in which the first two
+blocks form one block. -/
 def swapBlocksEquivalenceCompIteratePartialFrobenius :
     (swapBlocksEquivalence 0 hl).functor ⋙ iteratePartialFrobenius (n := n) (r := 2)
         (fun i _ ↦ isPartialFrobeniusAdmissible_iterate_rotateLegs (ha := ha)
@@ -473,49 +467,73 @@ def swapBlocksEquivalenceCompIteratePartialFrobenius :
       iteratePartialFrobenius (r := 2)
           (fun i _ ↦ isPartialFrobeniusAdmissible_iterate_rotateLegs l i) ⋙
         (iterateRotateLegsSwapBlocksEquivalence hl).functor :=
-  -- The type of this term agrees with the stated one by unfolding `swapBlocksEquivalence` and
-  -- `iterateRotateLegsSwapBlocksEquivalence` to `partitionEquivalence`, as in
-  -- `swapBlocksEquivalence_eq` and `iterateRotateLegsSwapBlocksEquivalence_eq`, and
-  -- `(rotateLegs ha)^[0] l` to `l`, and likewise for `swapBlocks 0 l`.
+  -- The type of this term agrees with the stated one since `(rotateLegs ha)^[0] l` is `l` by
+  -- definition, and likewise for `swapBlocks 0 l`.
   partitionEquivalenceCompIteratePartialFrobenius
     (c := fun i ↦ ((rotateLegs ha)^[i] l).1) (x := fun i ↦ ((rotateLegs ha)^[i] l).2)
     (c₁ := fun i ↦ ((rotateLegs ha)^[i] (swapBlocks 0 l)).1)
     (x₁ := fun i ↦ ((rotateLegs ha)^[i] (swapBlocks 0 l)).2) _ _
-    (isPartialFrobeniusAdmissible_rotateLegs (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)) _ _ _ _
-    (by simp) (by simp)
+    (isPartialFrobeniusAdmissible_rotateLegs (fun j ↦ Fin.predAbove 0 (l.1 j), l.2))
+    (isDisjointMerge_legsCompl_succAbove 0 hl) (isDisjointMerge_legsCompl_iterate_rotateLegs_two hl)
+    (isDisjointMerge_legsCompl_swapBlocks 0 hl)
+    (isDisjointMerge_legsCompl_iterate_rotateLegs_two_swapBlocks hl) (by simp) (by simp)
 
-/-- `swapBlocksEquivalenceCompIteratePartialFrobenius` is
-`partitionEquivalenceCompIteratePartialFrobenius` for the partition in which the first two blocks
-form one block. So it is characterized by
-`coarsen_map_partitionEquivalenceCompIteratePartialFrobenius_hom_app`. The condition `hss'` on the
-indices holds by `simp`. -/
-theorem swapBlocksEquivalenceCompIteratePartialFrobenius_eq
-    (hs : IsDisjointMerge (Fin.succAboveOrderEmb (0 : Fin (m + 1)).succ.castSucc).toOrderHom
-      (legsCompl l.1 l.2) (legsCompl (fun j ↦ Fin.predAbove 0 (l.1 j)) l.2))
-    (hs' : IsDisjointMerge (Fin.succAboveOrderEmb (Fin.last m).succ.castSucc).toOrderHom
-      (legsCompl ((rotateLegs ha)^[2] l).1 ((rotateLegs ha)^[2] l).2)
-      (legsCompl (rotateLegs ha (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)).1
-        (rotateLegs ha (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)).2))
-    (ht : IsDisjointMerge (Fin.succAboveOrderEmb (0 : Fin (m + 1)).succ.castSucc).toOrderHom
-      (legsCompl (swapBlocks 0 l).1 (swapBlocks 0 l).2)
-      (legsCompl (fun j ↦ Fin.predAbove 0 (l.1 j)) l.2))
-    (ht' : IsDisjointMerge (Fin.succAboveOrderEmb (Fin.last m).succ.castSucc).toOrderHom
-      (legsCompl ((rotateLegs ha)^[2] (swapBlocks 0 l)).1
-        ((rotateLegs ha)^[2] (swapBlocks 0 l)).2)
-      (legsCompl (rotateLegs ha (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)).1
-        (rotateLegs ha (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)).2))
-    (hss' : ∀ j : Fin (m + 1),
-      ((Fin.succAboveOrderEmb (Fin.last m).succ.castSucc).toOrderHom j.castSucc : ℕ) + 2 =
-        (Fin.succAboveOrderEmb (0 : Fin (m + 1)).succ.castSucc).toOrderHom j.succ) :
-    swapBlocksEquivalenceCompIteratePartialFrobenius (n := n) hl =
-      partitionEquivalenceCompIteratePartialFrobenius
-        (c := fun i ↦ ((rotateLegs ha)^[i] l).1) (x := fun i ↦ ((rotateLegs ha)^[i] l).2)
-        (c₁ := fun i ↦ ((rotateLegs ha)^[i] (swapBlocks 0 l)).1)
-        (x₁ := fun i ↦ ((rotateLegs ha)^[i] (swapBlocks 0 l)).2)
-        (fun i _ ↦ isPartialFrobeniusAdmissible_iterate_rotateLegs l i)
-        (fun i _ ↦ isPartialFrobeniusAdmissible_iterate_rotateLegs (swapBlocks 0 l) i)
-        (isPartialFrobeniusAdmissible_rotateLegs (fun j ↦ Fin.predAbove 0 (l.1 j), l.2))
-        hs hs' ht ht' hss' hss' := (rfl)
+/-- The isomorphism `swapBlocksEquivalenceCompIteratePartialFrobenius` is characterized by its image
+under the merge of the last two blocks, a fully faithful functor. There it is the composite of
+`iteratePartialFrobeniusCompCoarsen` for the legs with the blocks exchanged, the partial Frobenius
+of `partitionEquivalenceCompCoarsen` for the given legs, the inverse of
+`iteratePartialFrobeniusCompCoarsen` for the given legs, and the inverse of
+`partitionEquivalenceCompCoarsen` for the legs moved by the partial Frobenius functors. -/
+theorem coarsen_map_swapBlocksEquivalenceCompIteratePartialFrobenius_hom_app
+    (E : GlobalShtuka ha l.1 n l.2) :
+    haveI h := isDisjointMerge_legsCompl_iterate_rotateLegs_two_swapBlocks (ha := ha) hl
+    (coarsen _ h.map_zero h.map_last h.le).map
+        ((swapBlocksEquivalenceCompIteratePartialFrobenius hl).hom.app E) =
+      (iteratePartialFrobeniusCompCoarsen
+            (fun i _ ↦ isPartialFrobeniusAdmissible_iterate_rotateLegs (swapBlocks 0 l) i)
+            (isPartialFrobeniusAdmissible_rotateLegs (fun j ↦ Fin.predAbove 0 (l.1 j), l.2))
+            _ _ _ _ _ _ (by simp)).hom.app ((swapBlocksEquivalence 0 hl).functor.obj E) ≫
+        (partialFrobenius _).map ((partitionEquivalenceCompCoarsen
+            (isDisjointMerge_legsCompl_succAbove 0 hl)
+            (isDisjointMerge_legsCompl_swapBlocks 0 hl)).hom.app E) ≫
+        (iteratePartialFrobeniusCompCoarsen
+            (fun i _ ↦ isPartialFrobeniusAdmissible_iterate_rotateLegs l i)
+            (isPartialFrobeniusAdmissible_rotateLegs (fun j ↦ Fin.predAbove 0 (l.1 j), l.2))
+            _ _ _ _ _ _ (by simp)).inv.app E ≫
+        (partitionEquivalenceCompCoarsen
+            (isDisjointMerge_legsCompl_iterate_rotateLegs_two hl)
+            (isDisjointMerge_legsCompl_iterate_rotateLegs_two_swapBlocks hl)).inv.app
+              ((iteratePartialFrobenius fun i _ ↦
+                isPartialFrobeniusAdmissible_iterate_rotateLegs l i).obj E) :=
+  -- By definition, this is the case of two blocks of the formula for `partitionEquivalence`.
+  coarsen_map_partitionEquivalenceCompIteratePartialFrobenius_hom_app ..
+
+/-- The image of the inverse of `swapBlocksEquivalenceCompIteratePartialFrobenius` under the merge
+of the last two blocks. It is the composite of the inverses of the isomorphisms in
+`coarsen_map_swapBlocksEquivalenceCompIteratePartialFrobenius_hom_app`, in the opposite order. -/
+theorem coarsen_map_swapBlocksEquivalenceCompIteratePartialFrobenius_inv_app
+    (E : GlobalShtuka ha l.1 n l.2) :
+    haveI h := isDisjointMerge_legsCompl_iterate_rotateLegs_two_swapBlocks (ha := ha) hl
+    (coarsen _ h.map_zero h.map_last h.le).map
+        ((swapBlocksEquivalenceCompIteratePartialFrobenius hl).inv.app E) =
+      (partitionEquivalenceCompCoarsen
+            (isDisjointMerge_legsCompl_iterate_rotateLegs_two hl)
+            (isDisjointMerge_legsCompl_iterate_rotateLegs_two_swapBlocks hl)).hom.app
+              ((iteratePartialFrobenius fun i _ ↦
+                isPartialFrobeniusAdmissible_iterate_rotateLegs l i).obj E) ≫
+        (iteratePartialFrobeniusCompCoarsen
+            (fun i _ ↦ isPartialFrobeniusAdmissible_iterate_rotateLegs l i)
+            (isPartialFrobeniusAdmissible_rotateLegs (fun j ↦ Fin.predAbove 0 (l.1 j), l.2))
+            _ _ _ _ _ _ (by simp)).hom.app E ≫
+        (partialFrobenius _).map ((partitionEquivalenceCompCoarsen
+            (isDisjointMerge_legsCompl_succAbove 0 hl)
+            (isDisjointMerge_legsCompl_swapBlocks 0 hl)).inv.app E) ≫
+        (iteratePartialFrobeniusCompCoarsen
+            (fun i _ ↦ isPartialFrobeniusAdmissible_iterate_rotateLegs (swapBlocks 0 l) i)
+            (isPartialFrobeniusAdmissible_rotateLegs (fun j ↦ Fin.predAbove 0 (l.1 j), l.2))
+            _ _ _ _ _ _ (by simp)).inv.app ((swapBlocksEquivalence 0 hl).functor.obj E) :=
+  -- By definition, this is the case of two blocks of the formula for `partitionEquivalence`.
+  coarsen_map_partitionEquivalenceCompIteratePartialFrobenius_inv_app ..
 
 end TwoBlocks
 
