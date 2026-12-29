@@ -58,8 +58,8 @@ theorem sum_smul_left_eq :
       _root_.TensorProduct.map p q))
       (sum_tmul_tmul_eq r s t)
 
-variable {C D : Type*} [AddCommMonoid C] [Module R C] [Coalgebra R C]
-  [AddCommMonoid D] [Module R D] [Coalgebra R D]
+variable {C D : Type*} [AddCommMonoid C] [Module R C] [CoalgebraStruct R C]
+  [AddCommMonoid D] [Module R D] [CoalgebraStruct R D]
 
 -- The nested representation in TensorProduct.map_convConj needs the right leg in its dependent
 -- type. Projection rewrite lemmas alone leave a transport in the second representation.

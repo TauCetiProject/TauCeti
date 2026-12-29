@@ -36,7 +36,9 @@ open scoped TensorProduct
 variable {R C D : Type*} [CommSemiring R]
   [AddCommMonoid C] [Module R C] [Coalgebra R C] [AddCommMonoid D] [Module R D] [Coalgebra R D]
 
-namespace CoalgHom
+open Units (mulTensorUnits mulTensorUnits_one_right mulTensorUnits_one_left)
+
+namespace LinearMap.ScalarConvolution
 
 open TauCeti.Comodule
 
@@ -46,10 +48,12 @@ variable {A B : Type*} [AddCommMonoid A] [Module R A] [AddCommMonoid B] [Module 
 private def pair (f : C →ₗ[R] A) (g : C →ₗ[R] B) : C →ₗ[R] A ⊗[R] B :=
   TensorProduct.map f g ∘ₗ comul
 
-private def leftScalar (u : C →ₗ[R] R) (f : C →ₗ[R] A) : C →ₗ[R] A :=
+/-- Left convolution by a scalar functional on module-valued maps. -/
+def leftScalar (u : C →ₗ[R] R) (f : C →ₗ[R] A) : C →ₗ[R] A :=
   (TensorProduct.lid R A).toLinearMap ∘ₗ pair u f
 
-private def rightScalar (f : C →ₗ[R] A) (u : C →ₗ[R] R) : C →ₗ[R] A :=
+/-- Right convolution by a scalar functional on module-valued maps. -/
+def rightScalar (f : C →ₗ[R] A) (u : C →ₗ[R] R) : C →ₗ[R] A :=
   (TensorProduct.rid R A).toLinearMap ∘ₗ pair f u
 
 private theorem pair_precomp (f : C →ₗ[R] A) (g : C →ₗ[R] B) (h : D →ₗc[R] C) :
@@ -115,18 +119,12 @@ private theorem mul_right (u v : WithConv (C →ₗ[R] R)) :
   ext x
   simp [coactComponent_apply]
 
-private theorem leftScalar_mul (u v : WithConv (C →ₗ[R] R)) (f : C →ₗ[R] A) :
+theorem leftScalar_mul (u v : WithConv (C →ₗ[R] R)) (f : C →ₗ[R] A) :
     leftScalar (u * v).ofConv f = leftScalar u.ofConv (leftScalar v.ofConv f) := by
-  rw [mul_left, leftScalar, pair_left, leftScalar, ← LinearMap.comp_assoc]
-  have h' : (TensorProduct.lid R A).toLinearMap ∘ₗ (TensorProduct.lid R (R ⊗[R] A)).toLinearMap =
-      (TensorProduct.lid R A).toLinearMap ∘ₗ
-        TensorProduct.map LinearMap.id (TensorProduct.lid R A).toLinearMap :=
-    TensorProduct.ext' fun x y ↦ by simp
-  rw [h', LinearMap.comp_assoc]
-  simp only [leftScalar, pair, CoassocSimps.TensorProduct.map_comp_assoc,
-    LinearMap.id_comp]
+  rw [mul_right, leftScalar, pair_middle]
+  rfl
 
-private theorem rightScalar_mul (u v : WithConv (C →ₗ[R] R)) (f : C →ₗ[R] A) :
+theorem rightScalar_mul (u v : WithConv (C →ₗ[R] R)) (f : C →ₗ[R] A) :
     rightScalar f (u * v).ofConv = rightScalar (rightScalar f u.ofConv) v.ofConv := by
   have h (w : WithConv (C →ₗ[R] R)) :
       coactComponent (M := C) w.ofConv = convolutionAction w := by
@@ -134,7 +132,7 @@ private theorem rightScalar_mul (u v : WithConv (C →ₗ[R] R)) (f : C →ₗ[R
     rw [coactComponent_apply, convolutionAction_apply]
   simp only [right_eq, h, map_mul, Module.End.mul_eq_comp, LinearMap.comp_assoc]
 
-private theorem leftScalar_rightScalar (u v : C →ₗ[R] R) (f : C →ₗ[R] A) :
+theorem leftScalar_rightScalar (u v : C →ₗ[R] R) (f : C →ₗ[R] A) :
     leftScalar u (rightScalar f v) = rightScalar (leftScalar u f) v := by
   rw [leftScalar, pair_right, right_eq, right_eq, leftScalar, LinearMap.comp_assoc]
 
@@ -143,6 +141,11 @@ noncomputable def _root_.LinearMap.convConj (u : (WithConv (C →ₗ[R] R))ˣ)
     (f : C →ₗ[R] A) : C →ₗ[R] A :=
   leftScalar (u : WithConv (C →ₗ[R] R)).ofConv
     (rightScalar f (↑u⁻¹ : WithConv (C →ₗ[R] R)).ofConv)
+
+/-- Conjugation applies the inverse on the right and the functional on the left. -/
+theorem _root_.LinearMap.convConj_def (u : (WithConv (C →ₗ[R] R))ˣ) (f : C →ₗ[R] A) :
+    f.convConj u = leftScalar (u : WithConv (C →ₗ[R] R)).ofConv
+      (rightScalar f (↑u⁻¹ : WithConv (C →ₗ[R] R)).ofConv) := (rfl)
 
 theorem _root_.LinearMap.comp_convConj (k : A →ₗ[R] B) (u : (WithConv (C →ₗ[R] R))ˣ)
     (f : C →ₗ[R] A) : k ∘ₗ f.convConj u = (k ∘ₗ f).convConj u := by
@@ -191,13 +194,13 @@ theorem _root_.TensorProduct.map_convConj
   simp [mulTensor_apply_tmul, smul_tmul', smul_smul, mul_assoc, mul_comm,
     mul_left_comm]
 
-private theorem leftScalar_counit (f : C →ₗ[R] A) : leftScalar counit f = f := by
+theorem leftScalar_counit (f : C →ₗ[R] A) : leftScalar counit f = f := by
   unfold leftScalar pair
   rw [CoassocSimps.map_counit_comp_comul_left]
   ext x
   simp
 
-private theorem rightScalar_counit (f : C →ₗ[R] A) : rightScalar f counit = f := by
+theorem rightScalar_counit (f : C →ₗ[R] A) : rightScalar f counit = f := by
   rw [right_eq, coactComponent_counit, LinearMap.comp_id]
 
 @[simp]
@@ -223,16 +226,18 @@ private theorem conj_comul (u : (WithConv (C →ₗ[R] R))ˣ) (f : C →ₗ[R] A
     pair (LinearMap.convConj u f) (LinearMap.convConj u f) = LinearMap.convConj u (pair f f) := by
   unfold LinearMap.convConj
   rw [pair_left, pair_middle, ← leftScalar_mul, Units.inv_mul]
-  have h : leftScalar (1 : WithConv (C →ₗ[R] R)).ofConv (rightScalar f
-      (↑u⁻¹ : WithConv (C →ₗ[R] R)).ofConv) =
-      rightScalar f (↑u⁻¹ : WithConv (C →ₗ[R] R)).ofConv := by
-    simp only [LinearMap.convOne_def, ofConv_toConv, Algebra.linearMap_self, LinearMap.id_comp,
-      leftScalar_counit]
-  rw [h, pair_right]
+  rw [LinearMap.ofConv_one_eq_counit, leftScalar_counit, pair_right]
 
 end
 
-variable {A B : Type*} [AddCommMonoid A] [Module R A] [Coalgebra R A]
+end LinearMap.ScalarConvolution
+
+open LinearMap.ScalarConvolution
+
+namespace CoalgHom
+
+section
+variable {A B : Type*} [AddCommMonoid A] [Module R A] [CoalgebraStruct R A]
   [AddCommMonoid B] [Module R B] [Coalgebra R B]
 
 /-- Conjugation of a coalgebra homomorphism by a convolution unit. The outer two legs of the
@@ -304,6 +309,11 @@ theorem convConj_comp_convConj (u : (WithConv (B →ₗ[R] R))ˣ) (f : B →ₗc
   rw [← convConj_convConj, ← convConj_comp]
   apply linearMapOfClass_injective
   simp only [comp_toLinearMap, convConj_toLinearMap, LinearMap.comp_convConj]
+
+end
+
+variable {A B : Type*} [AddCommMonoid A] [Module R A] [Coalgebra R A]
+  [AddCommMonoid B] [Module R B] [Coalgebra R B]
 
 /-- Conjugation of the identity by `u` after conjugation by `v` gives conjugation by `v * u`. -/
 theorem id_convConj_comp_id_convConj (u v : (WithConv (A →ₗ[R] R))ˣ) :

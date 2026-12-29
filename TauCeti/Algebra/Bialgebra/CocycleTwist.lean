@@ -37,6 +37,7 @@ twist `H_σ`. Gauge equivalent cocycles have isomorphic twists.
 public section
 
 open Coalgebra WithConv
+open Units (coe_mulTensorUnits mulTensorUnits_mul mulTensorUnits_inv)
 
 open scoped TensorProduct
 
@@ -93,13 +94,36 @@ theorem mulCoalgHom_tmul_eq_sum {x y : H} {ι κ : Type*} (r : Repr R x ι) (s :
   rw [mulCoalgHom_def]
   simpa [Finset.sum_product] using h
 
+private theorem precomp_eq_one (j : H →ₗc[R] H ⊗[R] H)
+    (hσ : ∀ x, (σ.toUnits : WithConv (H ⊗[R] H →ₗ[R] R)) (j x) = counit (R := R) x) :
+    Units.map (j.convPrecomp (A := R) :
+      WithConv (H ⊗[R] H →ₗ[R] R) →* WithConv (H →ₗ[R] R)) σ.toUnits = 1 := by
+  ext x
+  simpa using hσ x
+
+private theorem inv_precomp (j : H →ₗc[R] H ⊗[R] H)
+    (hσ : ∀ x, (σ.toUnits : WithConv (H ⊗[R] H →ₗ[R] R)) (j x) = counit (R := R) x)
+    (x : H) : (↑σ.toUnits⁻¹ : WithConv (H ⊗[R] H →ₗ[R] R)) (j x) = counit (R := R) x := by
+  have h := congrArg (fun u ↦ (u : (WithConv (H →ₗ[R] R))ˣ)⁻¹) (σ.precomp_eq_one j hσ)
+  rw [← map_inv, inv_one] at h
+  simpa using congrArg (fun w : WithConv (H →ₗ[R] R) ↦ w x) (congrArg Units.val h)
+
+/-- The inverse cocycle is normalized on the left. -/
+@[simp]
+theorem inv_one_tmul (x : H) :
+    (↑σ.toUnits⁻¹ : WithConv (H ⊗[R] H →ₗ[R] R)) (1 ⊗ₜ x) = counit (R := R) x := by
+  simpa using σ.inv_precomp TensorProduct.includeRight.toCoalgHom (by simp) x
+
+/-- The inverse cocycle is normalized on the right. -/
+@[simp]
+theorem inv_tmul_one (x : H) :
+    (↑σ.toUnits⁻¹ : WithConv (H ⊗[R] H →ₗ[R] R)) (x ⊗ₜ 1) = counit (R := R) x := by
+  simpa using σ.inv_precomp TensorProduct.includeLeft.toCoalgHom (by simp) x
+
 private theorem mulCoalgHom_comp_eq_id (j : H →ₗc[R] H ⊗[R] H)
     (hσ : ∀ x, (σ.toUnits : WithConv (H ⊗[R] H →ₗ[R] R)) (j x) = counit (R := R) x)
     (hj : ∀ x, LinearMap.mul' R H (j x) = x) : σ.mulCoalgHom.comp j = .id R H := by
-  have hu : Units.map (j.convPrecomp (A := R) :
-      WithConv (H ⊗[R] H →ₗ[R] R) →* WithConv (H →ₗ[R] R)) σ.toUnits = 1 := by
-    ext x
-    simpa using hσ x
+  have hu := σ.precomp_eq_one j hσ
   rw [mulCoalgHom, CoalgHom.convConj_comp, hu, CoalgHom.convConj_one]
   exact CoalgHom.ext fun x ↦ by simpa using hj x
 
@@ -186,23 +210,22 @@ private theorem mulHom_tmul (x y : σ.Twist) : mulHom (x ⊗ₜ[R] y) = x * y :=
 
 /-- The cocycle twist of a bialgebra is a bialgebra. -/
 noncomputable instance : Bialgebra R σ.Twist :=
-  .mk' R σ.Twist
-    (by rw [← CoalgHomClass.counit_comp_apply (equiv σ), equiv_one, Bialgebra.counit_one])
+  have h : IsGroupLikeElem R (1 : σ.Twist) := by
+    simpa only [equiv_symm_one] using (IsGroupLikeElem.one (R := R) (A := H)).map (equiv σ).symm
+  .mk' R σ.Twist h.counit_eq_one
     (fun {a b} ↦ by
       rw [← mulHom_tmul, CoalgHomClass.counit_comp_apply, TensorProduct.counit_tmul, smul_eq_mul,
         mul_comm])
-    (by
-      have h := CoalgHomClass.map_comp_comul_apply (equiv σ).symm (1 : H)
-      rw [Bialgebra.comul_one, Algebra.TensorProduct.one_def, TensorProduct.map_tmul] at h
-      -- The linear tensor map leaves coerced linear maps. Expose the equivalence for rewriting.
-      change ((equiv σ).symm 1 ⊗ₜ[R] (equiv σ).symm 1) = comul ((equiv σ).symm 1) at h
-      rw [equiv_symm_one, ← Algebra.TensorProduct.one_def] at h
-      exact h.symm)
+    (by rw [h.comul_eq_tmul_self, Algebra.TensorProduct.one_def])
     (fun {a b} ↦ by
-      rw [← mulHom_tmul, ← CoalgHomClass.map_comp_comul_apply, TensorProduct.comul_tmul,
-        ← (ℛ R a).eq, ← (ℛ R b).eq]
-      simpa [TensorProduct.sum_tmul, TensorProduct.tmul_sum, Finset.sum_mul_sum, mulHom_tmul]
-        using Finset.sum_comm)
+      have hm : (mulHom (σ := σ) : σ.Twist ⊗[R] σ.Twist →ₗ[R] σ.Twist) =
+          LinearMap.mul' R σ.Twist :=
+        TensorProduct.ext' fun x y ↦ (mulHom_tmul x y).trans LinearMap.mul'_apply.symm
+      rw [← mulHom_tmul, ← CoalgHomClass.map_comp_comul_apply, TensorProduct.comul_tmul, hm,
+        TensorProduct.AlgebraTensorModule.tensorTensorTensorComm_eq]
+      exact (DFunLike.congr_fun
+        (LinearMap.mul'_tensor (R := R) (A := σ.Twist) (B := σ.Twist))
+        (comul a ⊗ₜ[R] comul b)).symm.trans LinearMap.mul'_apply)
 
 section Ring
 
@@ -232,7 +255,7 @@ theorem isGauge_iff : IsGauge σ τ v ↔ (τ.toUnits : WithConv (H ⊗[R] H →
       (Bialgebra.mulCoalgHom R H).convPrecomp (↑v⁻¹ : WithConv (H →ₗ[R] R)) := Iff.rfl
 
 private theorem gauge_units :
-    IsGauge σ τ v ↔ τ.toUnits = mulTensorUnits v v * σ.toUnits *
+    IsGauge σ τ v ↔ τ.toUnits = v.mulTensorUnits v * σ.toUnits *
       (Units.map ((Bialgebra.mulCoalgHom R H).convPrecomp (A := R) : _ →* _) v)⁻¹ := by
   rw [isGauge_iff, ← Units.val_inj]
   simp only [Units.val_mul, coe_mulTensorUnits, ← map_inv, Units.coe_map, MonoidHom.coe_ofClass]
@@ -274,7 +297,10 @@ theorem IsGauge.convConj_mulCoalgHom (h : IsGauge σ τ v) (x y : H) :
       (Coalgebra.TensorProduct.map ((CoalgHom.id R H).convConj v)
         ((CoalgHom.id R H).convConj v)) := by
     have hid : Coalgebra.TensorProduct.map (CoalgHom.id R H) (CoalgHom.id R H) = .id R _ :=
-      CoalgHom.linearMapOfClass_injective (TensorProduct.ext' fun a b ↦ by simp)
+      by
+        apply CoalgHom.linearMapOfClass_injective
+        simp only [Coalgebra.TensorProduct.map_toLinearMap, CoalgHom.id_toLinearMap,
+          TensorProduct.AlgebraTensorModule.map_id]
     simp only [mulCoalgHom, Coalgebra.TensorProduct.map_convConj,
       CoalgHom.convConj_comp_convConj, hid]
     congr 1
