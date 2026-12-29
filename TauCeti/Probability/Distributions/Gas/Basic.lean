@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.ERealExp
 public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Basic
 public import TauCeti.Probability.Distributions.BetaGas.Basic
-import Mathlib.Algebra.BigOperators.WithTop
 import Mathlib.Data.EReal.BigOperators
 import TauCeti.Algebra.BigOperators.Finset.Erase
 import TauCeti.Algebra.BigOperators.Finset.Pairs
@@ -169,13 +168,13 @@ theorem gasMeasure_univ (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ) :
     Measure.restrict_univ, gasPartitionFunction_def]
 
 /-- The Gibbs measure vanishes when the partition function is zero. -/
-@[simp] theorem gasMeasure_eq_zero_of_partitionFunction_eq_zero (s : ℝ) (V : E → ℝ)
+@[simp] theorem gasMeasure_eq_zero_of_gasPartitionFunction_eq_zero (s : ℝ) (V : E → ℝ)
     (β : ℝ) (N : ℕ) (hZ : gasPartitionFunction s V β N = 0) :
     gasMeasure s V β N = 0 := by
   rw [← Measure.measure_univ_eq_zero, gasMeasure_univ, hZ, mul_zero]
 
 /-- The Gibbs measure vanishes when the partition function is infinite. -/
-@[simp] theorem gasMeasure_eq_zero_of_partitionFunction_eq_top (s : ℝ) (V : E → ℝ)
+@[simp] theorem gasMeasure_eq_zero_of_gasPartitionFunction_eq_top (s : ℝ) (V : E → ℝ)
     (β : ℝ) (N : ℕ) (hZ : gasPartitionFunction s V β N = ⊤) :
     gasMeasure s V β N = 0 := by
   simp [gasMeasure_def, hZ]
@@ -230,6 +229,11 @@ section Evaluation
 open Finset
 
 variable [SeminormedAddGroup E]
+
+/-- A finite sum in `EReal` of terms different from `⊥` is different from `⊥`. -/
+private theorem ereal_sum_ne_bot {ι : Type*} {t : Finset ι} {f : ι → EReal}
+    (h : ∀ i ∈ t, f i ≠ ⊥) : ∑ i ∈ t, f i ≠ ⊥ :=
+  Finset.sum_induction f (· ≠ ⊥) (fun _ _ ha hb ↦ EReal.add_ne_bot_iff.2 ⟨ha, hb⟩) (by simp) h
 
 private theorem gasHamiltonian_eq_pairSum (s : ℝ) (V : E → ℝ) {N : ℕ} {x : Fin N → E}
     (hfinite : ∀ i j, i ≠ j →
@@ -300,9 +304,9 @@ theorem gasHamiltonian_of_neg {s : ℝ} (hs : s < 0) (V : E → ℝ) {N : ℕ}
       · rw [← coe_toReal_gasKernel s (sub_ne_zero.mpr hc)]
         exact EReal.coe_ne_bot _
   have hsum (t : Finset (Fin N)) (i : Fin N) : ∑ j ∈ t, f i j ≠ ⊥ := by
-    exact (WithBot.sum_lt_bot (fun j _ ↦ hbot i j)).ne'
+    exact ereal_sum_ne_bot fun j _ ↦ hbot i j
   have hdouble (t : Finset (Fin N)) : ∑ i ∈ t, ∑ j, f i j ≠ ⊥ := by
-    exact (WithBot.sum_lt_bot (fun i _ ↦ hsum univ i)).ne'
+    exact ereal_sum_ne_bot fun i _ ↦ hsum univ i
   have htop : f i j = ⊤ := by
     simp [f, hij, hcoll, hs]
   have hrow : ∑ j, f i j = ⊤ := by
