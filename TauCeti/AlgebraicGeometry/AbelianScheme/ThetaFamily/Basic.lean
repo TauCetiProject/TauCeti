@@ -299,6 +299,7 @@ theorem exists_isSectionLift_pullback {T' : Scheme.{u}} (x : X.Object T) (b : T'
   obtain ⟨P, hP, hcoord⟩ := (x.isSectionLift_fst (X := X)).exists_isSectionLift_comp_eq
     ((isSectionLift_fst (X := X) (b ≫ x)).of_eq
       ((Category.assoc _ _ _).trans (Limits.pullbackLeftPullbackSndIso_inv_fst _ _ _)).symm)
+  -- the coordinates of `b ≫ x` and of `x` are pulled back (`ThetaDatum.baseChange_coordinate`)
   exact ⟨P, hP, fun i ↦ hcoord (X.toThetaDatum.coordinate i)⟩
 
 /-- Homogeneous coordinates of a level point of an object, for its own coordinates, are

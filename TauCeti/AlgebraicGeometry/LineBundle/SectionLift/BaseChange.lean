@@ -98,6 +98,7 @@ theorem span_range_comp_eq_top_of_isPullback {R B : Type u} [CommRing R] [CommRi
     (hs : Submodule.span R (Set.range s) = ⊤) :
     Submodule.span B (Set.range (Φ ∘ s)) = ⊤ := by
   let N := (Scheme.Modules.pullback f).obj M
+  -- `f ⁻¹ᵁ ⊤` is `⊤` by definition, so the actions on global sections apply to sections over `V`.
   let V := f ⁻¹ᵁ (⊤ : X.Opens)
   let : Algebra B Γ(X', V) := ((X'.baseRingToStructurePresheaf B).app (op V)).hom.toAlgebra
   let : Module B Γ(N, V) := Scheme.Modules.globalSectionsBaseModule B X' N
@@ -108,13 +109,8 @@ theorem span_range_comp_eq_top_of_isPullback {R B : Type u} [CommRing R] [CommRi
     simp only [Scheme.Hom.pullbackSectionsLE_top]
     exact f.span_range_pullbackSections_of_isPullback M H (U := ⊤)
       isCompact_univ isQuasiSeparated_univ
-  have hP : f.IsSectionLift M N (fun t ↦ f.pullbackSectionsLE M ⊤ ⊤ f.preimage_top.ge t) := by
-    have heq : (fun t ↦ (Iso.refl N).hom.app ⊤
-        (f.pullbackSectionsLE M ⊤ ⊤ f.preimage_top.ge t)) =
-        (fun t ↦ f.pullbackSectionsLE M ⊤ ⊤ f.preimage_top.ge t) := by
-      funext t
-      rw [Iso.refl_hom, Scheme.Modules.Hom.id_app, ConcreteCategory.id_apply]
-    exact heq ▸ f.isSectionLift_of_iso (M := M) (Iso.refl N)
+  have hP : f.IsSectionLift M N (fun t ↦ f.pullbackSectionsLE M ⊤ ⊤ f.preimage_top.ge t) :=
+    f.isSectionLift_of_iso (M := M) (Iso.refl N)
   have hspan : Submodule.span B (Set.range Φ) = ⊤ :=
     (hΦ.span_range_eq_top_iff (s := id) hP).2 hpull
   let L : Γ(M, ⊤) →ₛₗ[algebraMap R B] Γ(M', ⊤) :=
@@ -122,8 +118,9 @@ theorem span_range_comp_eq_top_of_isPullback {R B : Type u} [CommRing R] [CommRi
       map_add' := hΦ.map_add
       map_smul' := hΦ.map_base_smul_of_comp_eq H.w }
   have h := Submodule.span_image_span (S := B) L (Set.range s)
-  rw [hs, Submodule.top_coe, Set.image_univ] at h
-  change Submodule.span B (Set.range (L ∘ s)) = ⊤
+  -- `L` is `Φ` with its semilinearity.
+  have hL : ⇑L = Φ := rfl
+  rw [hs, Submodule.top_coe, Set.image_univ, hL] at h
   rw [Set.range_comp, ← h]
   exact hspan
 

@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Theta.ClassLawsRigidity
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.UnramifiedKernel
 import TauCeti.AlgebraicGeometry.AbelianScheme.GlobalSections
 import TauCeti.AlgebraicGeometry.LineBundle.SectionLift.BaseChange
+import TauCeti.AlgebraicGeometry.Pullback.Over
 
 /-!
 # Rigidity of objects of theta families
@@ -99,12 +100,12 @@ private theorem span_range_coordinate_eq_top_pullback {R B : Type u} [CommRing R
   let b := Spec.algebraMap R B
   let y : X.Object (Spec (.of B)) := b ≫ x
   let f := X.toThetaDatum.toOver.hom
-  let e := pullbackLeftPullbackSndIso f x b
-  let g : y.datum.toOver.left ⟶ x.datum.toOver.left := e.inv ≫ pullback.fst _ _
-  have hcomm : g ≫ x.datum.toOver.hom = y.datum.toOver.hom ≫ b :=
-    (Category.assoc _ _ _).trans (pullbackLeftPullbackSndIso_inv_fst_snd f x b)
+  -- By definition of `ThetaDatum.baseChange`, the structure maps of `x.datum` and `y.datum` are the
+  -- pullback projections `pullback.snd f x` and `pullback.snd f (b ≫ x)`.
+  let g : y.datum.toOver.left ⟶ x.datum.toOver.left :=
+    (pullbackLeftPullbackSndIso f x b).inv ≫ pullback.fst _ _
   have hg : IsPullback g y.datum.toOver.hom x.datum.toOver.hom b :=
-    IsPullback.of_iso_pullback ⟨hcomm⟩ e.symm rfl (pullbackLeftPullbackSndIso_inv_snd_snd f x b)
+    Scheme.Hom.isPullback_pullbackLeftPullbackSndIso_inv_fst f x b
   obtain ⟨lift, hlift, hcoord⟩ := x.exists_isSectionLift_pullback (X := X) b
   let : x.datum.toOver.left.Over (Spec (.of R)) := ⟨x.datum.toOver.hom⟩
   let : y.datum.toOver.left.Over (Spec (.of B)) := ⟨y.datum.toOver.hom⟩
