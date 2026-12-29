@@ -7,9 +7,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import TauCeti.FieldTheory.KrullTopology
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # Galois action on field-valued points
@@ -18,6 +18,13 @@ An automorphism of a `K`-algebra `L` acts on the `L`-valued points of a scheme o
 precomposition with its spectrum morphism. The two contravariances give a left action, by monoid
 homomorphisms on the points of a monoid object. When `L/K` is a field extension this is the
 Galois action on field-valued points.
+
+The set of `L`-valued points of `X` is `CategoryTheory.Over.AlgPoints X L`. A morphism `X ⟶ Y` over
+`K` gives an equivariant map of points (`CategoryTheory.Over.algPointsMap`), and a homomorphism
+`L → M` gives a map from the `L`-valued to the `M`-valued points, which is equivariant for
+automorphisms of `L` and `M` that it intertwines
+(`CategoryTheory.Over.specOverMap_comp_smul_of_comp_eq`).
+
 For a scheme locally of finite type and an algebraic extension, every point has a locally
 constant orbit map for the Krull topology: on an affine neighbourhood it is determined by
 finitely many coordinates in `L` (`CategoryTheory.Over.exists_finset_specOverMap_comp_eq`). The
@@ -33,6 +40,12 @@ open AlgebraicGeometry CategoryTheory
 universe u
 
 namespace CategoryTheory.Over
+
+/-- The `L`-valued points of a scheme `X` over `K`, for a commutative `K`-algebra `L`: the morphisms
+`Spec L ⟶ X` over `K`. -/
+abbrev AlgPoints {K : Type u} [CommRing K] (X : Over (Spec (.of K))) (L : Type u) [CommRing L]
+    [Algebra K L] : Type u :=
+  Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K L))) ⟶ X
 
 section Action
 
@@ -92,6 +105,38 @@ theorem pointGaloisAction_smul_comp {Y : Over (Spec (.of K))} (σ : L ≃ₐ[K] 
     (σ • x) ≫ f = σ • (x ≫ f) := by
   rw [pointGaloisAction_smul, pointGaloisAction_smul]
   exact Category.assoc _ _ _
+
+/-- The Galois action precomposes a point with the morphism `specOverMap σ` over `K`. -/
+theorem pointGaloisAction_smul_eq_specOverMap_comp (σ : L ≃ₐ[K] L) (x : AlgPoints X L) :
+    σ • x = TauCeti.AlgebraicGeometry.specOverMap (σ : L →ₐ[K] L) ≫ x :=
+  Over.OverMorphism.ext <| by simp
+
+/-- **Equivariance in the value algebra.** For a homomorphism `φ : L → M` of `K`-algebras that
+intertwines the automorphisms `σ` of `L` and `τ` of `M`, the map from the `L`-valued to the
+`M`-valued points of `X` intertwines the actions of `σ` and `τ`. -/
+theorem specOverMap_comp_smul_of_comp_eq {M : Type u} [CommRing M] [Algebra K M] {φ : L →ₐ[K] M}
+    {σ : L ≃ₐ[K] L} {τ : M ≃ₐ[K] M} (h : φ.comp (σ : L →ₐ[K] L) = (τ : M →ₐ[K] M).comp φ)
+    (x : AlgPoints X L) :
+    TauCeti.AlgebraicGeometry.specOverMap φ ≫ (σ • x) =
+      τ • (TauCeti.AlgebraicGeometry.specOverMap φ ≫ x) := by
+  rw [pointGaloisAction_smul_eq_specOverMap_comp, pointGaloisAction_smul_eq_specOverMap_comp,
+    ← Category.assoc, ← Category.assoc, ← TauCeti.AlgebraicGeometry.specOverMap_comp,
+    ← TauCeti.AlgebraicGeometry.specOverMap_comp, h]
+
+variable (L) {X} in
+/-- The equivariant map from the `L`-valued points of `X` to those of `Y` given by a morphism
+`f : X ⟶ Y` over `K`. -/
+noncomputable def algPointsMap {Y : Over (Spec (.of K))} (f : X ⟶ Y) :
+    AlgPoints X L →[L ≃ₐ[K] L] AlgPoints Y L where
+  toFun x := x ≫ f
+  map_smul' σ x := pointGaloisAction_smul_comp X σ x f
+
+variable {X} in
+/-- The map `algPointsMap L f` is composition with `f`. -/
+@[simp]
+theorem algPointsMap_apply {Y : Over (Spec (.of K))} (f : X ⟶ Y) (x : AlgPoints X L) :
+    algPointsMap L f x = x ≫ f :=
+  (rfl)
 
 open scoped MonObj in
 /-- For a monoid object over `K`, the action on `L`-valued points is by monoid
