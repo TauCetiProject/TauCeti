@@ -101,21 +101,4 @@ theorem relativeDifferentialsPullbackIsoOfFormallyEtale_hom
       (f.commSq_specMap_algebraMap_self R).relativeDifferentialsPullbackHom :=
   (rfl)
 
-/-- On sections, `relativeDifferentialsPullbackIsoOfFormallyEtale` sends the pullback of `d b`
-to the differential of `f.app V b`. -/
-theorem relativeDifferentialsPullbackIsoOfFormallyEtale_hom_app_pullbackSections_d
-    (R : Type u) [CommRing R] {X Y : Scheme.{u}}
-    [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
-    (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
-    [TauCeti.AlgebraicGeometry.FormallyEtale f]
-    (V : Y.Opens) (b : Γ(Y, V)) :
-    (relativeDifferentialsPullbackIsoOfFormallyEtale R f).hom.app (f ⁻¹ᵁ V)
-        (f.pullbackSections (Y ↘ Spec (.of R)).relativeDifferentials V
-          ((Y ↘ Spec (.of R)).universalDerivation.d (X := .op V) b)) =
-      (X ↘ Spec (.of R)).universalDerivation.d
-        (X := .op (f ⁻¹ᵁ V)) (f.app V b) := by
-  rw [relativeDifferentialsPullbackIsoOfFormallyEtale_hom]
-  exact CommSq.relativeDifferentialsPullbackHom_app_pullbackSections_d
-    (f.commSq_specMap_algebraMap_self R) V b
-
 end TauCeti.AlgebraicGeometry

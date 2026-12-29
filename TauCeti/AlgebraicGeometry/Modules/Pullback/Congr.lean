@@ -204,14 +204,8 @@ lemma pullbackComp_id_hom_inv_app {A B : Scheme.{u}} (a : A ⟶ B) (M : B.Module
     (pullbackCongr (Category.comp_id a)).inv.app M ≫
         (pullbackComp a (𝟙 B)).inv.app M =
       (pullback a).map ((pullbackId B).inv.app M) := by
-  symm
-  apply (cancel_mono ((pullback a).map ((pullbackId B).hom.app M))).1
-  rw [← Functor.map_comp, Iso.inv_hom_id_app]
-  conv_rhs => rw [← pullbackComp_id_hom a M]
-  rw [Category.assoc]
-  conv_rhs => enter [2]; rw [← Category.assoc]
-  simp only [Iso.inv_hom_id_app, Category.id_comp, CategoryTheory.Functor.id_obj]
-  rw [CategoryTheory.Functor.map_id]
+  simpa only [IsIso.inv_comp, ← Functor.map_inv, NatIso.inv_hom_app] using
+    IsIso.inv_eq_inv.mpr (pullbackComp_id_hom a M)
 
 /-- Naturality of the unit condition for the pullback identity comparison in the target
 module, for a pullback along any morphism `g : Y ⟶ X`. -/

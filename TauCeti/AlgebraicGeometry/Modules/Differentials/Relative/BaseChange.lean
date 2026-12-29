@@ -25,8 +25,6 @@ identify the two comparisons.
   cartesian square is an isomorphism.
 * `CategoryTheory.IsPullback.relativeDifferentialsBaseChangeIso`: the resulting isomorphism
   `g'^* Ω_{X/Y} ≅ Ω_{X'/Y'}`.
-* `CategoryTheory.CommSq.relativeDifferentialsPullbackHom_baseChange`: naturality of the canonical
-  morphism on relative differentials with respect to base change along the total spaces.
 
 ## References
 
@@ -79,19 +77,16 @@ private lemma isIso_pullback_map_relativeDifferentialsPullbackHom (H : IsPullbac
   have outer := P'.paste_horiz H
   rw [← hU.SpecMap_appLE_fromSpec g hV e] at outer
   have K := outer.of_right' P
-  -- Both ways around the cube, the canonical morphism to the differentials of the chart agree.
-  have h := (K.toCommSq.horiz_comp P.toCommSq).relativeDifferentialsPullbackHom_congr
-    (P'.toCommSq.horiz_comp H.toCommSq) (P.lift_fst _ _ _)
+  -- The general base-change naturality compares the two pasted squares around the cube.
+  have h := CommSq.relativeDifferentialsPullbackHom_baseChange (hp := P'.toCommSq)
+    (hq := P.toCommSq)
+    (hf := (P.lift_fst _ _ _).symm) (hleft := H.toCommSq) (hleft' := K.toCommSq)
   have := K.isIso_relativeDifferentialsPullbackHom_of_Spec
   have := P.toCommSq.isIso_relativeDifferentialsPullbackHom_of_isOpenImmersion
     hU.fromSpec.isZero_relativeDifferentials_of_isOpenImmersion
   have := P'.toCommSq.isIso_relativeDifferentialsPullbackHom_of_isOpenImmersion
     hV.fromSpec.isZero_relativeDifferentials_of_isOpenImmersion
-  rw [P'.toCommSq.relativeDifferentialsPullbackHom_comp H.toCommSq,
-    K.toCommSq.relativeDifferentialsPullbackHom_comp P.toCommSq] at h
-  rw [← IsIso.eq_inv_comp, ← IsIso.eq_inv_comp, ← IsIso.eq_comp_inv] at h
-  rw [h]
-  infer_instance
+  exact IsIso.of_isIso_fac_right h
 
 /-- **Relative differentials commute with base change.** For a cartesian square, the canonical
 morphism `g'^* Ω_{X/Y} ⟶ Ω_{X'/Y'}` is an isomorphism. There is no condition on `f` or `g`. -/
@@ -144,43 +139,5 @@ theorem relativeDifferentialsBaseChangeIso_inv_app_d (H : IsPullback g' f' f g)
       (g'.pullbackSectionsLE_self f.relativeDifferentials U _)
 
 end CategoryTheory.IsPullback
-
-namespace CategoryTheory.CommSq
-
-/-- The canonical map on relative differentials is natural with respect to base change along a
-morphism of the total spaces, for two commutative squares over arbitrary base squares. -/
-theorem relativeDifferentialsPullbackHom_baseChange
-    {S S' T T' X X' Y Y' : Scheme.{u}} {g : S' ⟶ S} {b : S ⟶ T} {b' : S' ⟶ T'}
-    {h : T' ⟶ T}
-    {qX : X ⟶ S} {qX' : X' ⟶ S'} {p : X' ⟶ X} (hp : CommSq p qX' qX g)
-    {qY : Y ⟶ T} {qY' : Y' ⟶ T'} {q : Y' ⟶ Y} (hq : CommSq q qY' qY h)
-    {f : X ⟶ Y} {f' : X' ⟶ Y'} (hf : p ≫ f = f' ≫ q)
-    (hleft : CommSq f qX qY b) (hleft' : CommSq f' qX' qY' b') :
-    (Scheme.Modules.pullback p).map hleft.relativeDifferentialsPullbackHom ≫
-        hp.relativeDifferentialsPullbackHom =
-      (Scheme.Modules.pullbackComp p f).hom.app qY.relativeDifferentials ≫
-        ((Scheme.Modules.pullbackCongr hf).hom.app qY.relativeDifferentials ≫
-          (Scheme.Modules.pullbackComp f' q).inv.app qY.relativeDifferentials ≫
-          (Scheme.Modules.pullback f').map hq.relativeDifferentialsPullbackHom ≫
-          hleft'.relativeDifferentialsPullbackHom) := by
-  have hL := relativeDifferentialsPullbackHom_comp (sq₁ := hp) (sq₂ := hleft)
-  have hR := relativeDifferentialsPullbackHom_comp (sq₁ := hleft') (sq₂ := hq)
-  have hc := relativeDifferentialsPullbackHom_congr
-    (sq₁ := hp.horiz_comp hleft) (sq₂ := hleft'.horiz_comp hq) hf
-  calc (Scheme.Modules.pullback p).map hleft.relativeDifferentialsPullbackHom ≫
-        hp.relativeDifferentialsPullbackHom
-      = (Scheme.Modules.pullbackComp p f).hom.app qY.relativeDifferentials ≫
-          ((Scheme.Modules.pullbackComp p f).inv.app qY.relativeDifferentials ≫
-            (Scheme.Modules.pullback p).map hleft.relativeDifferentialsPullbackHom ≫
-            hp.relativeDifferentialsPullbackHom) := by
-          simp only [Iso.hom_inv_id_app_assoc]
-    _ = (Scheme.Modules.pullbackComp p f).hom.app qY.relativeDifferentials ≫
-          (hp.horiz_comp hleft).relativeDifferentialsPullbackHom := by rw [hL]
-    _ = (Scheme.Modules.pullbackComp p f).hom.app qY.relativeDifferentials ≫
-          ((Scheme.Modules.pullbackCongr hf).hom.app qY.relativeDifferentials ≫
-            (hleft'.horiz_comp hq).relativeDifferentialsPullbackHom) := by rw [hc]
-    _ = _ := by rw [hR]
-
-end CategoryTheory.CommSq
 
 end
