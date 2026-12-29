@@ -70,6 +70,8 @@ projective space over `Γ(S, U)`, on which the cohomology of `𝒪(n)` is known.
   rank one nowhere.
 * `projectiveBundle.isZero_higherDirectImage_twistingSheaf_of_neg_rank_lt_of_neg`:
   `R^q π_* 𝒪(n) = 0` for all `q` if `n < 0` and `-rank E < n` wherever `E` has nonzero rank.
+* `projectiveBundle.isIso_tensorPushforwardHom_projection`: the projection morphism
+  `N ⊗ π_* 𝒪 ⟶ π_*(π^* N ⊗ 𝒪)` is an isomorphism for quasi-coherent `N`.
 * `projectiveBundle.epi_pullbackPushforwardAdjunction_unit_app_projection` and
   `projectiveBundle.isIso_pullbackPushforwardAdjunction_unit_app_projection`: for quasi-coherent `N`
   the unit `N ⟶ π_* π^* N` is an epimorphism, and an isomorphism if the rank of `E` is nowhere zero.
@@ -261,7 +263,7 @@ variable (E : FiniteLocallyFreeSheaf S)
 
 /-- The projection morphism `N ⊗ π_* 𝒪 ⟶ π_*(π^* N ⊗ 𝒪)` is an isomorphism for quasi-coherent
 `N`. -/
-private theorem isIso_tensorPushforwardHom_projection (N : S.Modules) [N.IsQuasicoherent] :
+theorem isIso_tensorPushforwardHom_projection (N : S.Modules) [N.IsQuasicoherent] :
     IsIso ((projection S E.obj).tensorPushforwardHom N (𝟙_ _)) := by
   have : PreservesFiniteLimits (Scheme.Modules.pullback (projection S E.obj) ⋙
       tensorRight (𝟙_ (projectiveBundle S E.obj).Modules)) :=

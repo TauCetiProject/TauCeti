@@ -110,8 +110,15 @@ def quillenSyzygy : ℕ → (projectiveBundle S E).Modules ⥤ (projectiveBundle
   | 0 => 𝟭 _
   | n + 1 => quillenSyzygy n ⋙ kernel (pullbackTwistAdjunction S E n).counit
 
-@[simp]
 theorem quillenSyzygy_zero : quillenSyzygy E 0 = 𝟭 _ := (rfl)
+
+@[simp]
+theorem quillenSyzygy_zero_obj (F : (projectiveBundle S E).Modules) :
+    (quillenSyzygy E 0).obj F = F := rfl
+
+@[simp]
+theorem quillenSyzygy_zero_map {F G : (projectiveBundle S E).Modules} (φ : F ⟶ G) :
+    (quillenSyzygy E 0).map φ = φ := rfl
 
 theorem quillenSyzygy_succ (n : ℕ) :
     quillenSyzygy E (n + 1) =
@@ -339,7 +346,7 @@ instance isQuasicoherent_quillenTerm_of_quillenCoefficient (n : ℕ)
 instance isQuasicoherent_quillenSyzygy (n : ℕ) [F.IsQuasicoherent] :
     ((quillenSyzygy E n).obj F).IsQuasicoherent := by
   induction n with
-  | zero => rwa [quillenSyzygy_zero, Functor.id_obj]
+  | zero => rwa [quillenSyzygy_zero_obj]
   | succ n ih =>
     -- The point of the kernel fork `k` is `(quillenSyzygy E (n + 1)).obj F` by definition.
     exact (Scheme.Modules.isQuasicoherent _).prop_of_isLimit_kernelFork
@@ -397,7 +404,7 @@ private theorem isMumfordRegular_add_one_X₁_of_shortExact
 theorem isMumfordRegular_quillenSyzygy (hF : isMumfordRegular E.obj 0 F) (n : ℕ) :
     isMumfordRegular E.obj n ((quillenSyzygy E.obj n).obj F) := by
   induction n with
-  | zero => rwa [Nat.cast_zero, quillenSyzygy_zero, Functor.id_obj]
+  | zero => rwa [Nat.cast_zero, quillenSyzygy_zero_obj]
   | succ n ih =>
     rw [Nat.cast_succ]
     exact isMumfordRegular_add_one_X₁_of_shortExact (T := quillenShortComplex E.obj F n)
@@ -459,7 +466,7 @@ theorem isZero_quillenSyzygy (hF : isMumfordRegular E.obj 0 F) {n : ℕ}
   cases n with
   | zero =>
     have := (twistingSheaf S E.obj 0).isQuasicoherent_obj
-    rw [quillenSyzygy_zero, Functor.id_obj]
+    rw [quillenSyzygy_zero_obj]
     exact isZero_of_isMumfordRegular_of_isZero_pushforward (m := 0) hF
       ((((projection S E.obj).higherDirectImageZeroIso).app _).isZero_iff.mp
         (isZero_higherDirectImage_projection_of_rank_le E _ hn))
@@ -578,9 +585,10 @@ theorem isZero_quillenSyzygy_pullback {n : ℕ} (hn : n ≠ 0) :
   induction n with
   | zero =>
     have := isIso_quillenTermToSyzygy_zero_app_pullback E N
-    refine IsZero.of_mono_eq_zero ((quillenSyzygyToTerm E.obj 0).app _) ?_
-    rw [← cancel_mono ((quillenTermToSyzygy E.obj 0).app _),
-      quillenSyzygyToTerm_app_comp_quillenTermToSyzygy_app, zero_comp]
+    -- The point of the kernel fork `c` is `Z₀(π^* N)` by definition.
+    exact KernelFork.IsLimit.isZero_of_mono
+      (c := KernelFork.ofι _ (quillenSyzygyToTerm_app_comp_quillenTermToSyzygy_app E.obj
+        ((Scheme.Modules.pullback (projection S E.obj)).obj N) 0)) (isLimitQuillenSyzygy E.obj _ 0)
   | succ n ih =>
     exact IsZero.of_mono ((quillenSyzygyToTerm E.obj (n + 1)).app _)
       (isZero_quillenTerm_of_quillenCoefficient E.obj
