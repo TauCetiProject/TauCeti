@@ -27,11 +27,11 @@ degrees.
 
 * `TauCeti.wallWordNormal`: the integral normal of a bracketed word with prescribed leaf degrees and
   leaf normals.
-* `TauCeti.DirectedWallSpaces.word_mem_wall`: the evaluation of a word of wall elements lies
+* `TauCeti.DirectedWallSpaces.lieTreeEval_mem_wall`: the evaluation of a word of wall elements lies
   in the wall space of its total degree and normal.
-* `TauCeti.DirectedWallSpaces.word_eq_zero_of_normal_direction_eq_zero`,
-  `TauCeti.DirectedWallSpaces.word_eq_zero_of_direction_eq_zero`,
-  `TauCeti.DirectedWallSpaces.word_eq_zero_of_direction_mem`: the vanishing criteria.
+* `TauCeti.DirectedWallSpaces.lieTreeEval_eq_zero_of_normal_direction_eq_zero`,
+  `TauCeti.DirectedWallSpaces.lieTreeEval_eq_zero_of_direction_eq_zero`,
+  `TauCeti.DirectedWallSpaces.lieTreeEval_eq_zero_of_direction_mem`: the vanishing criteria.
 
 ## Attribution
 
@@ -81,7 +81,7 @@ variable [CommRing R] [LieRing L] [LieAlgebra R L]
 
 /-- The evaluation of a homogeneous wall word belongs to the wall space with its recursively
 specified degree and normal. -/
-theorem word_mem_wall (ha : ∀ s, a s ∈ H.wall (d s) (m s)) (w : FreeMagma S) :
+theorem lieTreeEval_mem_wall (ha : ∀ s, a s ∈ H.wall (d s) (m s)) (w : FreeMagma S) :
     lieTreeEval a w ∈ H.wall (w.weight d) (wallWordNormal ρ d m w) := by
   induction w with
   | ih1 s => simpa using ha s
@@ -90,7 +90,7 @@ theorem word_mem_wall (ha : ∀ s, a s ∈ H.wall (d s) (m s)) (w : FreeMagma S)
 
 /-- A wall Lie word with at least two leaves vanishes if every leaf normal annihilates the
 geometric direction of its total degree. -/
-theorem word_eq_zero_of_normal_direction_eq_zero (ha : ∀ s, a s ∈ H.wall (d s) (m s))
+theorem lieTreeEval_eq_zero_of_normal_direction_eq_zero (ha : ∀ s, a s ∈ H.wall (d s) (m s))
     (w : FreeMagma S) (hw : 2 ≤ w.length) (hm : ∀ s, m s (ρ (w.weight d)) = 0) :
     lieTreeEval a w = 0 := by
   cases w with
@@ -102,19 +102,19 @@ theorem word_eq_zero_of_normal_direction_eq_zero (ha : ∀ s, a s ∈ H.wall (d 
         wallWordNormal ρ d m z (ρ (u.weight d + v.weight d)) = 0 :=
       wallWordNormal_apply_eq_zero ρ d m htotal z
     simpa only [FreeMagma.mul_eq, lieTreeEval_mul] using
-      H.lie_eq_zero_of_normal_total_eq_zero (H.word_mem_wall d m a ha u)
-        (H.word_mem_wall d m a ha v) (hnormal u) (hnormal v)
+      H.lie_eq_zero_of_normal_total_eq_zero (H.lieTreeEval_mem_wall d m a ha u)
+        (H.lieTreeEval_mem_wall d m a ha v) (hnormal u) (hnormal v)
 
 /-- A wall Lie word with at least two leaves and zero geometric direction vanishes. -/
-theorem word_eq_zero_of_direction_eq_zero (ha : ∀ s, a s ∈ H.wall (d s) (m s))
+theorem lieTreeEval_eq_zero_of_direction_eq_zero (ha : ∀ s, a s ∈ H.wall (d s) (m s))
     (w : FreeMagma S) (hw : 2 ≤ w.length) (hdegree : ρ (w.weight d) = 0) :
     lieTreeEval a w = 0 :=
-  H.word_eq_zero_of_normal_direction_eq_zero d m a ha w hw (by simp [hdegree])
+  H.lieTreeEval_eq_zero_of_normal_direction_eq_zero d m a ha w hw (by simp [hdegree])
 
 /-- A wall Lie word with at least two leaves vanishes if the image of its total geometric
 direction in the real vector space `V` of an integral lattice `i : Λ → V` lies in a real
 subspace `W` annihilated by the real extension of every leaf normal. -/
-theorem word_eq_zero_of_direction_mem {Λ V : Type*} [AddCommGroup Λ] [AddCommGroup V]
+theorem lieTreeEval_eq_zero_of_direction_mem {Λ V : Type*} [AddCommGroup Λ] [AddCommGroup V]
     [Module ℝ V] {i : Λ →+ V} {ρ : Γ →+ Λ} {ℒ : Γ → Submodule R L}
     (H : DirectedWallSpaces ρ ℒ) (hi : Toric.IsIntegralLattice i) (W : Submodule ℝ V)
     (d : S → Γ) (m : S → Λ →+ ℤ) (a : S → L)
@@ -122,7 +122,7 @@ theorem word_eq_zero_of_direction_mem {Λ V : Type*} [AddCommGroup Λ] [AddCommG
     (ha : ∀ s, a s ∈ H.wall (d s) (m s)) (w : FreeMagma S) (hw : 2 ≤ w.length)
     (hdegree : i (ρ (w.weight d)) ∈ W) :
     lieTreeEval a w = 0 :=
-  H.word_eq_zero_of_normal_direction_eq_zero d m a ha w hw fun s => by
+  H.lieTreeEval_eq_zero_of_normal_direction_eq_zero d m a ha w hw fun s => by
     simpa [hi.realCharacter_apply] using hm s _ hdegree
 
 end DirectedWallSpaces
