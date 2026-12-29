@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Frobenius.Iter
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Supersingular.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Curve
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy.Rank
+import TauCeti.AlgebraicGeometry.GroupScheme.Rank
 
 /-!
 # Finite subgroup schemes of a supersingular elliptic curve
@@ -101,11 +102,7 @@ theorem eq_ker_zero_pow (h : E.IsSupersingular N)
     (hfinite : IsFinite (I.subschemeι ≫ E.structureMap))
     (hN : ∀ s, (I.subschemeι ≫ E.structureMap).finrank s = N) : I = E.zero.ker ^ N := by
   have ⟨_, _⟩ := hgrp
-  have : NeZero N := ⟨by
-    have := Scheme.Hom.one_le_finrank_map (I.subschemeι ≫ E.structureMap)
-      ((η[Over.mk (I.subschemeι ≫ E.structureMap)]).left (default : Spec (.of K)))
-    rw [hN] at this
-    omega⟩
+  have : NeZero N := ⟨((GroupScheme.finrank_pos default).trans_eq (hN default)).ne'⟩
   -- the subgroup scheme is killed by `N`, hence contained in `E[N]`
   have := h.eq_ker_zero_pow_finrank (ker_torsionι_le_of_subschemeι_comp_mulBy
     (subschemeι_comp_mulBy_of_finrank hgrp hfinite inferInstance hN)) default

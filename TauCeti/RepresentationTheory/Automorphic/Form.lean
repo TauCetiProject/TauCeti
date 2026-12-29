@@ -14,20 +14,24 @@ public import Mathlib.Algebra.Group.Subgroup.Pointwise
 /-!
 # Automorphic forms on a product of groups
 
-The inputs stand for the rational diagonal subgroup `Γ`, the maximal compact
-subgroup `K` at infinity and an adelic height. A smooth function with a common
-open level at the finite places is an automorphic form if it is left invariant
-under `Γ`, finite under `K` and the enveloping centre, and of moderate growth.
+The parameters are subgroups `Γ ≤ G × D` and `K ≤ G` and a real-valued height.
+In the adelic application `Γ` is the rational diagonal, `K` is a maximal compact
+subgroup at infinity and the height comes from a faithful representation.
+
+An automorphic form is a smooth function with a common open level on the finite
+factor, invariant on the left under `Γ`, finite under right translation by `K`
+and the enveloping centre, and of moderate growth. The last condition means
+`‖f(x)‖ ≤ C · height(x)^r` for all `x` and some nonnegative real numbers `C` and `r`.
 For a locally compact nonarchimedean finite factor the level can be taken
 compact and open by `mem_iff_exists_isCompact_openSubgroup`.
 
-For any real-valued height, the constant one satisfies `IsAutomorphicForm`.
-Right translation conjugates `K` by the infinite component. This requires
-a nonnegative height whose right translate grows at most polynomially
-in it. In particular, the normalizer of `K` preserves the same conditions.
+The constant one satisfies `IsAutomorphicForm` for every height. If the height
+is pointwise at least one, the forms constitute the subspace `automorphicForms`.
+For two nonnegative heights `height` and `H'`, the bounds `HasModerateGrowth H' height`
+and `HasModerateGrowth height H'` give the same forms.
 
-For the subspace `automorphicForms` the height is at least one, so bounds
-with different exponents can be added using the larger exponent.
+Right translation by `y` conjugates `K` by its infinite component. The new height
+`H'` can be any nonnegative height with `HasModerateGrowth H' (fun x ↦ height (x * y))`.
 
 Moderate growth is imposed on the function itself. The growth estimates for
 its derivatives are a separate analytic assertion.
@@ -59,13 +63,15 @@ local notation "R" => rightTranslate I G D
 
 variable {f g : adelicSmoothFunctions I G D}
 
-/-- A right translation preserves moderate growth if the translated height
-has moderate growth in the original nonnegative height. -/
+variable {H' : G × D → ℝ}
+
+/-- The translate by `y` has moderate growth in a nonnegative height `H'` if the
+original height satisfies `HasModerateGrowth H' (fun x ↦ height (x * y))`. -/
 theorem hasModerateGrowth_rightTranslate [Monoid G] [ContMDiffMul I ∞ G]
     {height : G × D → ℝ} (hf : HasModerateGrowth height f.val)
-    (h : ∀ x, 0 ≤ height x)
-    (y : G × D) (hy : HasModerateGrowth height (fun x ↦ height (x * y))) :
-    HasModerateGrowth height (R y f).val := by
+    (h : ∀ x, 0 ≤ H' x)
+    (y : G × D) (hy : HasModerateGrowth H' (fun x ↦ height (x * y))) :
+    HasModerateGrowth H' (R y f).val := by
   have e : (R y f).val = fun x ↦ f.val (x * y) := by
     funext x
     rw [rightTranslate_apply, Prod.mul_def]
@@ -93,14 +99,14 @@ variable {Γ : Subgroup (G × D)} {K : Subgroup G} {height : G × D → ℝ}
 variable (Γ K height) in
 /-- The automorphic form conditions on a smooth adelic function. -/
 structure IsAutomorphicForm (f : V) : Prop where
-  /-- Invariance under left multiplication by rational points. -/
+  /-- Invariance under left multiplication by elements of `Γ`. -/
   left : f ∈ leftInvariant I Γ
-  /-- The compact group at infinity generates a finite-dimensional space of translates. -/
+  /-- The right translates by `K` span a finite-dimensional complex vector space. -/
   compactFinite : Representation.IsGFinite
     ((R).comp ((MonoidHom.inl G D).comp K.subtype)) f
   /-- A cofinite ideal of the enveloping centre annihilates the function. -/
   centerFinite : UniversalEnvelopingAlgebra.IsCenterFinite ℂ L f
-  /-- The function satisfies a polynomial bound in the height. -/
+  /-- For some real `C, r ≥ 0` and all `x`, we have `‖f(x)‖ ≤ C · height(x)^r`. -/
   growth : HasModerateGrowth height f.val
 
 namespace IsAutomorphicForm
@@ -109,6 +115,8 @@ namespace IsAutomorphicForm
 theorem zero : IsAutomorphicForm Γ K height (0 : V) :=
   ⟨(leftInvariant I Γ).zero_mem, Representation.IsGFinite.zero, .zero, HasModerateGrowth.zero⟩
 
+/-- Two forms for the same `Γ`, `K` and height can be added when the height
+is pointwise at least one. -/
 theorem add (hf : IsAutomorphicForm Γ K height f) (hg : IsAutomorphicForm Γ K height g)
     (h : ∀ p, 1 ≤ height p) : IsAutomorphicForm Γ K height (f + g) :=
   ⟨(leftInvariant I Γ).add_mem hf.left hg.left, hf.compactFinite.add hg.compactFinite,
@@ -119,8 +127,8 @@ theorem smul (hf : IsAutomorphicForm Γ K height f) (c : ℂ) :
   ⟨(leftInvariant I Γ).smul_mem c hf.left, hf.compactFinite.smul c, hf.centerFinite.smul c,
     hf.growth.const_smul c⟩
 
-/-- The choice among polynomially equivalent nonnegative heights does not affect
-the space of automorphic forms. -/
+/-- If nonnegative heights satisfy `HasModerateGrowth h' height` and
+`HasModerateGrowth height h'`, they give the same automorphic forms. -/
 theorem height_change {h' : G × D → ℝ} (h₀ : ∀ p, 0 ≤ height p) (h₀' : ∀ p, 0 ≤ h' p)
     (h₁ : HasModerateGrowth h' height) (h₂ : HasModerateGrowth height h') :
     IsAutomorphicForm Γ K height f ↔ IsAutomorphicForm Γ K h' f := by
@@ -148,11 +156,11 @@ theorem one : IsAutomorphicForm Γ K height (1 : V) := by
     intro t
     simp
 
-/-- Right translation by `(a, t)` takes forms for `K` to forms for `a K a⁻¹` when the
-height is nonnegative and its right translate has moderate growth in that height. -/
-theorem rightTranslate (hf : IsAutomorphicForm Γ K height f) (h : ∀ x, 0 ≤ height x)
-    (y : G × D) (hy : HasModerateGrowth height (fun x ↦ height (x * y))) :
-    IsAutomorphicForm Γ (MulAut.conj y.1 • K) height (R y f) := by
+/-- Translation by `y = (a, t)` takes forms for `K` and `height` to forms for `a K a⁻¹`
+and a nonnegative `H'` when `HasModerateGrowth H' (fun x ↦ height (x * y))` holds. -/
+theorem rightTranslate (hf : IsAutomorphicForm Γ K height f) (h : ∀ x, 0 ≤ H' x)
+    (y : G × D) (hy : HasModerateGrowth H' (fun x ↦ height (x * y))) :
+    IsAutomorphicForm Γ (MulAut.conj y.1 • K) H' (R y f) := by
   obtain ⟨a, t⟩ := y
   refine ⟨rightTranslate_mem_leftInvariant hf.left _, ?_,
     isCenterFinite_rightTranslate hf.centerFinite _,
@@ -171,22 +179,21 @@ theorem rightTranslate (hf : IsAutomorphicForm Γ K height f) (h : ∀ x, 0 ≤ 
   rw [MulEquiv.coe_toMonoidHom, hu, MulAut.smul_def, MulAut.conj_inv_apply, ← mul_assoc,
     mul_inv_cancel_left]
 
-/-- The normalizer of `K` and the finite factor preserve automorphic forms
-if the height is nonnegative and its right translate has moderate growth
-in that height. This applies in particular to central elements at infinity. -/
+/-- When `a` normalizes `K`, translation by `(a, t)` keeps `K` and changes the height
+to any nonnegative `H'` with `HasModerateGrowth H' (fun x ↦ height (x * (a, t)))`.
+This applies in particular to central elements at infinity. -/
 theorem rightTranslate_mk_of_mem_normalizer (hf : IsAutomorphicForm Γ K height f)
-    (h : ∀ x, 0 ≤ height x) (a : G) (ha : a ∈ Subgroup.normalizer K) (t : D)
-    (hy : HasModerateGrowth height (fun x ↦ height (x * (a, t)))) :
-    IsAutomorphicForm Γ K height (R (a, t) f) := by
+    (h : ∀ x, 0 ≤ H' x) (a : G) (ha : a ∈ Subgroup.normalizer K) (t : D)
+    (hy : HasModerateGrowth H' (fun x ↦ height (x * (a, t)))) :
+    IsAutomorphicForm Γ K H' (R (a, t) f) := by
   have hK : MulAut.conj a • K = K := Subgroup.mem_normalizer_iff_map_conj_eq.mp ha
   simpa only [hK] using hf.rightTranslate h (a, t) hy
 
-/-- The joint right action of `K` and the finite factor preserves automorphic
-forms if the original height is nonnegative and the translated height has
-moderate growth in it. -/
-theorem rightTranslate_mk (hf : IsAutomorphicForm Γ K height f) (h : ∀ x, 0 ≤ height x)
-    (k : K) (t : D) (hy : HasModerateGrowth height (fun x ↦ height (x * (k.val, t)))) :
-    IsAutomorphicForm Γ K height (R (k.val, t) f) :=
+/-- Translation by `(k, t)` with `k ∈ K` keeps `K` and takes forms to forms for a
+nonnegative height `H'` when `HasModerateGrowth H' (fun x ↦ height (x * (k, t)))` holds. -/
+theorem rightTranslate_mk (hf : IsAutomorphicForm Γ K height f) (h : ∀ x, 0 ≤ H' x)
+    (k : K) (t : D) (hy : HasModerateGrowth H' (fun x ↦ height (x * (k.val, t)))) :
+    IsAutomorphicForm Γ K H' (R (k.val, t) f) :=
   hf.rightTranslate_mk_of_mem_normalizer h k.val (Subgroup.le_normalizer k.property) t hy
 
 end IsAutomorphicForm

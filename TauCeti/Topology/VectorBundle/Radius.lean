@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.VectorBundle.Riemannian
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
+import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.VectorBundle.Riemannian.Basic
 
 /-!
@@ -17,10 +19,16 @@ contains discs of a fixed positive radius over a neighbourhood of each base poin
 radius is measured in the fibre metric, rather than in a chosen trivialization. This local
 uniformity permits continuous or smooth selection of a radius on the whole base, even when
 the bundle is nontrivial and the base is noncompact. Over a compact subset of the base, a single
-positive radius works at every point.
+positive radius works at every point. For finite-dimensional fibres this also holds for continuous
+fibre norms that do not come from inner products.
 
-The small-radius results use Sébastien Gouëzel's `eventually_norm_trivializationAt_lt` to
-compare the fibre norm with coordinates in a bundle chart, without finite-dimensionality.
+All small-radius results reduce to a bound of the fibre coordinates of a bundle chart by the
+fibre norm, which makes sense for any norms on the fibres, such as the operator norm on covectors.
+For Riemannian bundles this bound is Sébastien Gouëzel's `eventually_norm_trivializationAt_lt`,
+which needs no finite-dimensionality. For continuous fibre norms it is
+`Bundle.Trivialization.exists_eventually_norm_le_mul_norm_symm`, which is where the
+finite-dimensionality of the model fibre enters. A radius valid near each point of a compact set is
+then uniform over the compact set (`IsCompact.exists_pos_forall_norm_le_of_eventually`).
 The prescribed-radius result uses compact closed discs in finite-dimensional fibres over
 a locally compact Hausdorff base.
 
@@ -31,20 +39,126 @@ the shrinking step in the tubular neighbourhood theorem.
 
 * `IsOpen.exists_pos_forall_norm_le_subset_bundle`: fibre discs of one positive radius over a
   neighbourhood of a base point.
+* `IsOpen.exists_pos_forall_norm_le_subset_bundle_of_continuousFiberNorm`: fibre discs of one
+  positive radius over a neighbourhood of a base point, for a continuous fibre norm on a bundle
+  with finite-dimensional model fibre.
 * `IsOpen.eventually_forall_norm_le_subset_bundle`: a prescribed closed fibre disc stays in
   an open set as its base point varies nearby.
+* `IsCompact.exists_pos_forall_norm_le_of_eventually`: a property of fibre vectors holding up to a
+  positive radius near each point of a compact set holds up to one positive radius on all of it.
 * `IsCompact.exists_pos_forall_norm_le_subset_bundle`: fibre discs of one positive radius over a
   compact subset of the base.
+* `IsCompact.exists_pos_forall_norm_le_subset_bundle_of_continuousFiberNorm`: the same for a
+  continuous fibre norm.
+* `IsOpen.exists_pos_forall_norm_le_subset_bundle_of_eventually_le`,
+  `IsCompact.exists_pos_forall_norm_le_subset_bundle_of_eventually_le`: the same for any fibre norms
+  for which the trivialization at each point is bounded near that point.
 -/
 
 public section
 
 open Bundle Filter Set Topology
 
-variable {B F : Type*} [TopologicalSpace B]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
+variable {B : Type*} [TopologicalSpace B]
+
+/-- A property of fibre vectors that holds up to a positive radius locally on the base holds up to
+one positive radius over a compact set. -/
+theorem IsCompact.exists_pos_forall_norm_le_of_eventually {W : B → Type*} [∀ b, Norm (W b)]
+    {K : Set B} (hK : IsCompact K) {P : ∀ b, W b → Prop}
+    (h : ∀ b ∈ K, ∃ r > 0, ∀ᶠ y in 𝓝 b, ∀ v : W y, ‖v‖ ≤ r → P y v) :
+    ∃ r > 0, ∀ b ∈ K, ∀ v : W b, ‖v‖ ≤ r → P b v := by
+  obtain ⟨⟨r, hr⟩, hK'⟩ := hK.exists_forall_of_forall_exists_eventually (α := Ioi (0 : ℝ))
+    (r := (· ≥ ·)) (p := fun r y ↦ ∀ v : W y, ‖v‖ ≤ (r : ℝ) → P y v)
+    (fun _ _ hab _ hy v hv ↦ hy v (hv.trans hab)) fun b hb ↦ by
+      obtain ⟨r, hr, hev⟩ := h b hb
+      exact ⟨⟨r, hr⟩, nhdsWithin_le_nhds hev⟩
+  exact ⟨r, hr, hK'⟩
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {V : B → Type*} [∀ b, NormedAddCommGroup (V b)]
-  [∀ b, InnerProductSpace ℝ (V b)] [TopologicalSpace (TotalSpace F V)]
+
+section General
+
+variable [∀ b, NormedSpace ℝ (V b)] [TopologicalSpace (TotalSpace F V)] [FiberBundle F V]
+  [VectorBundle ℝ F V]
+
+/-- Let the fibres of a vector bundle carry norms for which the trivialization at `b` is bounded
+near `b`. Then an open set containing the zero vector at `b` contains all fibre vectors of
+sufficiently small norm, with one positive bound valid throughout a neighbourhood of `b`. -/
+theorem IsOpen.exists_pos_forall_norm_le_subset_bundle_of_eventually_le {U : Set (TotalSpace F V)}
+    (hU : IsOpen U) {b : B} (hloc : ∃ C, ∀ᶠ y in 𝓝 b, ∀ w : V y,
+      ‖(trivializationAt F V b).continuousLinearMapAt ℝ y w‖ ≤ C * ‖w‖)
+    (hzero : zeroSection F V b ∈ U) :
+    ∃ r > 0, ∀ᶠ y in 𝓝 b, ∀ v : V y, ‖v‖ ≤ r → (⟨y, v⟩ : TotalSpace F V) ∈ U := by
+  let e := trivializationAt F V b
+  have hb : b ∈ e.baseSet := mem_baseSet_trivializationAt F V b
+  have hchart : IsOpen (e '' (e.source ∩ U)) :=
+    e.toOpenPartialHomeomorph.isOpen_image_source_inter hU
+  have hzerochart : (b, (0 : F)) ∈ e '' (e.source ∩ U) := by
+    rw [← e.zeroSection ℝ hb]
+    exact mem_image_of_mem e ⟨e.mem_source.mpr hb, hzero⟩
+  obtain ⟨A, hA, D, hD, hAD⟩ := mem_nhds_prod_iff.mp (hchart.mem_nhds hzerochart)
+  obtain ⟨δ, hδ, hδD⟩ := Metric.mem_nhds_iff.mp hD
+  obtain ⟨C, hbound⟩ := hloc
+  refine ⟨δ / (|C| + 1), by positivity, ?_⟩
+  filter_upwards [hA, e.open_baseSet.mem_nhds hb, hbound] with y hy hybase hybound
+  intro v hv
+  have hcoord : ‖(e ⟨y, v⟩).2‖ < δ := by
+    rw [← e.continuousLinearMapAt_apply_of_mem ℝ hybase]
+    calc
+      ‖e.continuousLinearMapAt ℝ y v‖ ≤ C * ‖v‖ := hybound v
+      _ ≤ |C| * (δ / (|C| + 1)) := by gcongr; exact le_abs_self C
+      _ < δ := by
+        rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
+        linarith
+  have himage : e ⟨y, v⟩ ∈ e '' (e.source ∩ U) := by
+    rw [e.apply_eq_prod_continuousLinearEquivAt ℝ y hybase v]
+    exact hAD ⟨hy, hδD (mem_ball_zero_iff.mpr hcoord)⟩
+  obtain ⟨p, ⟨hpsource, hpU⟩, hp⟩ := himage
+  exact e.injOn hpsource (e.mem_source.mpr hybase) hp ▸ hpU
+
+/-- Let the fibres of a vector bundle carry norms for which the trivialization at each point of a
+compact set `K` of the base is bounded near that point. Then an open neighbourhood of the zero
+section contains all fibre vectors of norm at most `r`, for one positive `r` valid at every point of
+`K`. -/
+theorem IsCompact.exists_pos_forall_norm_le_subset_bundle_of_eventually_le {K : Set B}
+    (hK : IsCompact K) (hloc : ∀ b ∈ K, ∃ C, ∀ᶠ y in 𝓝 b, ∀ w : V y,
+      ‖(trivializationAt F V b).continuousLinearMapAt ℝ y w‖ ≤ C * ‖w‖)
+    {U : Set (TotalSpace F V)} (hU : IsOpen U) (hzero : ∀ b ∈ K, zeroSection F V b ∈ U) :
+    ∃ r > 0, ∀ b ∈ K, ∀ v : V b, ‖v‖ ≤ r → (⟨b, v⟩ : TotalSpace F V) ∈ U :=
+  hK.exists_pos_forall_norm_le_of_eventually fun b hb ↦
+    hU.exists_pos_forall_norm_le_subset_bundle_of_eventually_le (hloc b hb) (hzero b hb)
+
+/-- Near each point of the base, a neighbourhood of the zero section of a vector bundle with
+finite-dimensional model fibre and continuous fibre norm contains all fibre vectors of sufficiently
+small norm, with one positive bound valid throughout that neighbourhood. The fibre norms need not
+come from inner products, and no compactness is required. -/
+theorem IsOpen.exists_pos_forall_norm_le_subset_bundle_of_continuousFiberNorm
+    [TauCeti.ContinuousFiberNorm F V] [FiniteDimensional ℝ F] {U : Set (TotalSpace F V)}
+    (hU : IsOpen U) {b : B} (hzero : zeroSection F V b ∈ U) :
+    ∃ r > 0, ∀ᶠ y in 𝓝 b, ∀ v : V y, ‖v‖ ≤ r → (⟨y, v⟩ : TotalSpace F V) ∈ U := by
+  let e := trivializationAt F V b
+  have hb : b ∈ e.baseSet := mem_baseSet_trivializationAt F V b
+  obtain ⟨C, hC⟩ := e.exists_eventually_norm_le_mul_norm_symm ℝ hb
+  refine hU.exists_pos_forall_norm_le_subset_bundle_of_eventually_le ⟨C, ?_⟩ hzero
+  filter_upwards [e.open_baseSet.mem_nhds hb, hC] with y hy hCy v
+  rw [e.continuousLinearMapAt_apply_of_mem ℝ hy]
+  simpa only [e.symm_apply_apply_mk hy v] using hCy (e ⟨y, v⟩).2
+
+/-- Over a compact set `K` of the base, an open neighbourhood of the zero section of a vector bundle
+with finite-dimensional model fibre and continuous fibre norm contains all fibre vectors of norm at
+most `r`, for one positive `r` valid at every point of `K`. The fibre norms need not come from inner
+products. -/
+theorem IsCompact.exists_pos_forall_norm_le_subset_bundle_of_continuousFiberNorm
+    [TauCeti.ContinuousFiberNorm F V] [FiniteDimensional ℝ F] {K : Set B} (hK : IsCompact K)
+    {U : Set (TotalSpace F V)} (hU : IsOpen U) (hzero : ∀ b ∈ K, zeroSection F V b ∈ U) :
+    ∃ r > 0, ∀ b ∈ K, ∀ v : V b, ‖v‖ ≤ r → (⟨b, v⟩ : TotalSpace F V) ∈ U :=
+  hK.exists_pos_forall_norm_le_of_eventually fun b hb ↦
+    hU.exists_pos_forall_norm_le_subset_bundle_of_continuousFiberNorm (hzero b hb)
+
+end General
+
+variable [∀ b, InnerProductSpace ℝ (V b)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V] [IsContinuousRiemannianBundle F V]
 
 namespace IsOpen
@@ -72,34 +186,9 @@ vectors of sufficiently small norm, with one positive bound valid throughout tha
 No compactness or finite-dimensionality is required. -/
 theorem exists_pos_forall_norm_le_subset_bundle {U : Set (TotalSpace F V)} (hU : IsOpen U)
     {b : B} (hzero : zeroSection F V b ∈ U) :
-    ∃ r > 0, ∀ᶠ y in 𝓝 b, ∀ v : V y, ‖v‖ ≤ r → (⟨y, v⟩ : TotalSpace F V) ∈ U := by
-  let e := trivializationAt F V b
-  have hb : b ∈ e.baseSet := mem_baseSet_trivializationAt F V b
-  have hchart : IsOpen (e '' (e.source ∩ U)) :=
-    e.toOpenPartialHomeomorph.isOpen_image_source_inter hU
-  have hzerochart : (b, (0 : F)) ∈ e '' (e.source ∩ U) := by
-    rw [← e.zeroSection ℝ hb]
-    exact mem_image_of_mem e ⟨e.mem_source.mpr hb, hzero⟩
-  obtain ⟨A, hA, D, hD, hAD⟩ := mem_nhds_prod_iff.mp (hchart.mem_nhds hzerochart)
-  obtain ⟨δ, hδ, hδD⟩ := Metric.mem_nhds_iff.mp hD
-  obtain ⟨C, hC, hbound⟩ := eventually_norm_trivializationAt_lt F V b
-  refine ⟨δ / (2 * C), by positivity, ?_⟩
-  filter_upwards [hA, e.open_baseSet.mem_nhds hb, hbound] with y hy hybase hybound
-  intro v hv
-  have hcoord : ‖(e ⟨y, v⟩).2‖ < δ := by
-    rw [← e.continuousLinearMapAt_apply_of_mem ℝ hybase]
-    calc
-      ‖e.continuousLinearMapAt ℝ y v‖ ≤ ‖e.continuousLinearMapAt ℝ y‖ * ‖v‖ :=
-        (e.continuousLinearMapAt ℝ y).le_opNorm v
-      _ ≤ C * (δ / (2 * C)) :=
-        mul_le_mul hybound.le hv (norm_nonneg _) hC.le
-      _ = δ / 2 := by field_simp
-      _ < δ := half_lt_self hδ
-  have himage : e ⟨y, v⟩ ∈ e '' (e.source ∩ U) := by
-    rw [e.apply_eq_prod_continuousLinearEquivAt ℝ y hybase v]
-    exact hAD ⟨hy, hδD (mem_ball_zero_iff.mpr hcoord)⟩
-  obtain ⟨p, ⟨hpsource, hpU⟩, hp⟩ := himage
-  exact e.injOn hpsource (e.mem_source.mpr hybase) hp ▸ hpU
+    ∃ r > 0, ∀ᶠ y in 𝓝 b, ∀ v : V y, ‖v‖ ≤ r → (⟨y, v⟩ : TotalSpace F V) ∈ U :=
+  hU.exists_pos_forall_norm_le_subset_bundle_of_eventually_le
+    (TauCeti.exists_eventually_norm_continuousLinearMapAt_le F V b) hzero
 
 end IsOpen
 
@@ -109,15 +198,8 @@ namespace IsCompact
 fibre vectors of norm at most `r`, for one positive `r` valid at every point of `K`. -/
 theorem exists_pos_forall_norm_le_subset_bundle {K : Set B} (hK : IsCompact K)
     {U : Set (TotalSpace F V)} (hU : IsOpen U) (hzero : ∀ b ∈ K, zeroSection F V b ∈ U) :
-    ∃ r > 0, ∀ b ∈ K, ∀ v : V b, ‖v‖ ≤ r → (⟨b, v⟩ : TotalSpace F V) ∈ U := by
-  choose! r hr hdisc using fun b (hb : b ∈ K) ↦
-    hU.exists_pos_forall_norm_le_subset_bundle (hzero b hb)
-  obtain ⟨t, htK, hKt⟩ := hK.elim_nhds_subcover _ hdisc
-  rcases t.eq_empty_or_nonempty with rfl | ht
-  · exact ⟨1, one_pos, fun b hb ↦ by simpa using hKt hb⟩
-  refine ⟨t.inf' ht r, (Finset.lt_inf'_iff ht).2 fun b hb ↦ hr b (htK b hb), ?_⟩
-  intro b hb v hv
-  obtain ⟨c, hct, hbc⟩ := mem_iUnion₂.1 (hKt hb)
-  exact hbc v (hv.trans (Finset.inf'_le r hct))
+    ∃ r > 0, ∀ b ∈ K, ∀ v : V b, ‖v‖ ≤ r → (⟨b, v⟩ : TotalSpace F V) ∈ U :=
+  hK.exists_pos_forall_norm_le_subset_bundle_of_eventually_le
+    (fun b _ ↦ TauCeti.exists_eventually_norm_continuousLinearMapAt_le F V b) hU hzero
 
 end IsCompact
