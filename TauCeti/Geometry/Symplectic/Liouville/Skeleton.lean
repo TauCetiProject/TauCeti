@@ -75,6 +75,8 @@ the other.
   of a normed space is the origin.
 * `TauCeti.IsLiouvilleCompletion.eventually_subset_image_flowOf`: a compact subset of a completion
   of `W` lies in `ψ_T(W)` for all large `T`.
+* `TauCeti.IsLiouvilleCompletion.exists_subset_interior`: a compact subset of a completion lies in
+  the interior of a Liouville domain with the same completion.
 * `TauCeti.IsLiouvilleCompletion.mem_liouvilleSkeleton_iff`,
   `TauCeti.IsLiouvilleCompletion.liouvilleSkeleton_eq_iInter_image`: on a completion of `W`, the
   skeleton is `⋂_{t > 0} ψ_{-t}(W)`.
@@ -353,6 +355,25 @@ theorem eventually_subset_image_flowOf (h : IsLiouvilleCompletion ω α W)
   refine ⟨flowOf Z (-T) y, (h.liouvilleRadialCoordinate_le_exp_iff hZ hT).1
     ((hc ⟨y, hy, rfl⟩).trans hcT), ?_⟩
   rw [h.flowOf_flowOf hZ, add_neg_cancel, flowOf_zero Z]
+
+/-- **Every compact set lies in the interior of a Liouville domain with the same completion.** Let
+`M` be a completion of the Liouville domain `W`. The forward images of `W` under the Liouville flow
+are Liouville domains with completion `M`, and their interiors exhaust `M`: every compact set
+`K ⊆ M` lies in one of them. -/
+theorem exists_subset_interior (h : IsLiouvilleCompletion ω α W) {K : Set M} (hK : IsCompact K) :
+    ∃ V, IsLiouvilleCompletion ω α V ∧ K ⊆ interior V := by
+  rcases K.eq_empty_or_nonempty with rfl | ⟨x, -⟩
+  · exact ⟨W, h, empty_subset _⟩
+  have := h.finiteDimensional x
+  obtain ⟨Z, hZ, hc, -⟩ := h.exists_isCompleteVectorField
+  obtain ⟨T, hT⟩ := (h.eventually_subset_image_flowOf hZ hK).exists
+  -- `K ⊆ ψ_T(W)`, and `ψ_T(W)` lies in the interior of `ψ_{T + 1}(W)`.
+  refine ⟨_, h.preimage_flowOf hZ (-(T + 1)), hT.trans <| image_subset_iff.2 fun y hy ↦ ?_⟩
+  obtain ⟨ψ, hψ⟩ := h.exists_flow_eq hZ
+  refine preimage_interior_subset_interior_preimage
+    (by rw [funext (hψ _)]; exact ψ.continuous continuous_const continuous_id) ?_
+  rw [mem_preimage, h.flowOf_flowOf hZ, show -(T + 1) + T = -1 by ring]
+  exact h.flowOf_neg_mem_interior hZ hc hy one_pos
 
 /-- A point whose forward trajectory leaves the Liouville domain of a completion tends to infinity
 under the forward Liouville flow. -/
