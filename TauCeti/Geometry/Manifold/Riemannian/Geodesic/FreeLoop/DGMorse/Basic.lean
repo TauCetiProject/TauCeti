@@ -52,13 +52,14 @@ a regular value. The direct maps between the DG Morse complexes of these regions
 Morse–Smale maps `ψⁿ` homotopic to `ιⁿ`. There are two constructions of them, with the direct limit
 over `n`:
 
-* `TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.DirectLimit` also replaces the
-  evaluation map of the target by a homotopic one sending the critical points and their images under
-  `ψⁿ` to `γ₀`, and takes the direct limit of the homologies, for coefficients in a ring whose only
+* `TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.DirectLimit` evaluates the
+  continuation configurations along the track of a homotopy from the evaluation map of the source to
+  that of the target composed with `ψⁿ`, with no condition on the images of the critical points
+  under `ψⁿ`, and takes the direct limit of the homologies, for coefficients in a ring whose only
   unit is `1`;
-* `TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.Colimit` keeps the evaluation
-  maps, which are chosen compatibly with all the `ψⁿ`, and takes the colimit of the DG Morse
-  complexes.
+* `TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.Colimit` needs evaluation maps
+  which also send the images of the critical points under `ψⁿ` to `γ₀`, so they are chosen
+  compatibly with all the `ψⁿ`, and takes the colimit of the DG Morse complexes.
 
 For the second one, this file supplies, for coefficients in any ring:
 
