@@ -251,7 +251,9 @@ private theorem exists_isOpen_forall_mem_boundaries₁_sup_span [T2Space X] [Com
     have h := pathMk_add_sub_eq_zero k γ hN L hL β fun r ↦ (path₁ s r).property
     have hs : j (simplexChain s 1) = pathChain k (X := TopCat.of X) β.toContinuousMap := by
       refine (congrArg (fun r ↦ j (simplexChain r 1)) (simplex₁_path₁ s).symm).trans ?_
-      exact singularChains_map_f_pathChain _ _
+      rw [singularChains_map_f_pathChain]
+      -- Composing `path₁ s` with the inclusion is the path `β`, pointwise.
+      exact congrArg (pathChain k) (ContinuousMap.ext fun _ ↦ rfl)
     refine Eq.trans ?_ h
     rw [LinearMap.comp_apply, hs, LinearMap.add_apply, LinearMap.comp_apply,
       singularChains_d_pathChain_toContinuousMap (X := TopCat.of X), map_sub, hΛ, hΛ,
@@ -300,8 +302,10 @@ theorem exists_isOpen_forall_exists_d_eq_sub_sum [T2Space X] [CompletelyRegularS
   obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun k).1 hz
   refine ⟨c, _, mem_singularChainsIn_iff.2 ⟨w, rfl⟩, ?_⟩
   have hpath (a : ι) : ((singularChains k).map (TopCat.ofHom (ContinuousMap.subtypeVal G))).f 1
-      (pathChain k (X := TopCat.of G) (γG a)) = pathChain k (X := TopCat.of X) (γ a) :=
-    singularChains_map_f_pathChain _ _
+      (pathChain k (X := TopCat.of G) (γG a)) = pathChain k (X := TopCat.of X) (γ a) := by
+    rw [singularChains_map_f_pathChain]
+    -- Composing `γG a` with the inclusion of `G` is `γ a`, pointwise.
+    exact congrArg (pathChain k) (ContinuousMap.ext fun _ ↦ rfl)
   rw [HomologicalComplex.Hom.comm_apply, ← hf, ← hwz, map_add, map_sum, eq_sub_iff_add_eq]
   simp only [map_smul, hpath]
 

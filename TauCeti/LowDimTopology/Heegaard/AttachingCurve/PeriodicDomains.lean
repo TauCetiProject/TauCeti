@@ -15,15 +15,18 @@ Let `M` be a `3`-manifold with a Heegaard splitting along the surface `Σ`, and 
 `(Σ, α, β, z)` be a pointed Heegaard diagram of `M`: a region system `H` drawn on `Σ` by the
 attaching curves of the two handlebodies, with the regions of `H` the components of `Σ ∖ (α ∪ β)`
 (`TauCeti.HeegaardRegionSystem.Drawing.IsRegionDecomposition`), and with an intersection point on
-every curve. This file identifies the periodic domains of `H` with `H₂(M; ℤ)` and embeds the curve
-homology of `H` in `H₁(M; ℤ)`.
+every curve. This file shows that the group of periodic domains of `H` is abstractly isomorphic to
+`H₂(M; ℤ)`, and embeds the curve homology of `H` in `H₁(M; ℤ)`.
 
 * For a diagram with one basepoint, the group of periodic domains is isomorphic to `H₂(M; ℤ)`:
   `IsRegionDecomposition.nonempty_periodicDomains_addEquiv_homology_two`.
-  This is the content for domains of Proposition 2.15 of Ozsváth and Szabó. Both groups are the
-  group of relations `∑ aᵢ [αᵢ] + ∑ bⱼ [βⱼ] = 0` between the attaching curves in `H₁(Σ; ℤ)`, by
+  The isomorphism passes through the relations between the attaching curves: both groups are
+  isomorphic to the group of relations `∑ aᵢ [αᵢ] + ∑ bⱼ [βⱼ] = 0` in `H₁(Σ; ℤ)`, by
   `TauCeti.HeegaardRegionSystem.Drawing.IsRegionDecomposition.exists_periodicDomains_addEquiv_ker`
   and `TauCeti.HeegaardSplitting.nonempty_homology_two_linearEquiv_ker_attachingClass`.
+  The theorem does not specify the isomorphism, nor compare it with the class `H(P)` of
+  Proposition 2.15 of Ozsváth and Szabó, obtained by capping off a periodic domain `P` with
+  compression discs.
 * The homomorphism from curve homology to `H₁(M; ℤ)` is defined and injective:
   `IsRegionDecomposition.curveHomologyToManifoldHomology_injective`.
   So the class `ε(x, y)` of two generators vanishes in curve homology when its image in `H₁(M; ℤ)`
@@ -55,7 +58,7 @@ universe u v w
 
 variable {Point : Type u} {Region : Type v} {Basepoint : Type w} {E : Type*} {M : Type}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace M] [ChartedSpace E M]
-  {s : HeegaardSplitting M} [T2Space ↥(s.left ∩ s.right)]
+  {s : HeegaardSplitting M}
   {hE : finrank ℝ E = 3} {φ : s.left ≃ₜ handlebody s.genus}
   {ψ : s.right ≃ₜ handlebody s.genus}
   {H : HeegaardRegionSystem s.genus Point Region Basepoint}
