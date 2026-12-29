@@ -91,7 +91,8 @@ private instance (𝒰 : ∀ i, ObjectProperty (FGComoduleCat.{u, u, u} R (H i))
 `sumsOfExteriorProducts 𝒰` if it is isomorphic to a finite direct sum of exterior products
 `⊠ i, M i` with `M i` in `𝒰 i`. The exterior product is the tensor product of the inflations of the
 `M i` along the projections to the `G i`, in the order of a list which contains each `i` exactly
-once. -/
+once. The list may depend on the representation. Another order gives an isomorphic exterior product,
+since the tensor product of representations is symmetric (`TauCeti.listTensorPermIso`). -/
 def sumsOfExteriorProducts (𝒰 : ∀ i, ObjectProperty (FGComoduleCat.{u, u, u} R (H i))) :
     ObjectProperty (FGComoduleCat.{u, u, u} R (iteratedTensorProduct R H)) := fun X ↦
   ∃ l : List ι, l.Nodup ∧ (∀ i, i ∈ l) ∧ sumsOfListTensor 𝒰 l X
@@ -123,18 +124,19 @@ theorem sumsOfExteriorProducts_mono {𝒰' : ∀ i, ObjectProperty (FGComoduleCa
     (h : ∀ i, 𝒰 i ≤ 𝒰' i) : sumsOfExteriorProducts 𝒰 ≤ sumsOfExteriorProducts 𝒰' :=
   fun _ ⟨l, hl, hl', κ, hκ, M, hM, e⟩ ↦ ⟨l, hl, hl', κ, hκ, M, fun k i ↦ h i _ (hM k i), e⟩
 
-/-- A class of representations of the product which is closed under tensor products and finite sums
-and contains the unit contains the finite sums of exterior products of objects of the `𝒰 i`, if it
-contains the inflations of the objects of `𝒰 i` for all `i`. -/
+/-- A class of representations of the product which is closed under finite sums contains the finite
+sums of exterior products of objects of the `𝒰 i`, if it contains the exterior products. -/
 theorem sumsOfExteriorProducts_le
-    {𝒲 : ObjectProperty (FGComoduleCat.{u, u, u} R (iteratedTensorProduct R H))} [𝒲.IsMonoidal]
+    {𝒲 : ObjectProperty (FGComoduleCat.{u, u, u} R (iteratedTensorProduct R H))}
     [𝒲.IsClosedUnderFiniteProducts]
-    (h : ∀ i M, 𝒰 i M → 𝒲 ((corestrict (includeFactor R H i).hom.toCoalgHom).obj M)) :
+    (h : ∀ M : ∀ i, FGComoduleCat.{u, u, u} R (H i), (∀ i, 𝒰 i (M i)) →
+      ∀ l : List ι, l.Nodup → (∀ i, i ∈ l) →
+        𝒲 (listTensor (fun i ↦ (corestrict (includeFactor R H i).hom.toCoalgHom).obj (M i)) l)) :
     sumsOfExteriorProducts 𝒰 ≤ 𝒲 := by
   have := 𝒲.isClosedUnderIsomorphisms_of_isClosedUnderLimitsOfShape (Discrete PUnit.{1})
-  rintro X ⟨l, -, -, κ, _, M, hM, ⟨e⟩⟩
+  rintro X ⟨l, hl, hl', κ, _, M, hM, ⟨e⟩⟩
   exact 𝒲.prop_of_iso e.symm <| 𝒲.prop_of_isLimit_fan (biproduct.isLimit _) fun k ↦
-    𝒲.prop_listTensor fun i _ ↦ h i _ (hM k i)
+    h (M k) (hM k) l hl hl'
 
 /-- If the objects of `𝒰 i` are retracts of finite sums of tensor powers of `U i` for all `i`, then
 finite sums of exterior products of objects of the `𝒰 i` are retracts of finite sums of tensor
@@ -143,12 +145,12 @@ theorem sumsOfExteriorProducts_le_tensorPowRetractHull {U : ∀ i, FGComoduleCat
     (h : ∀ i, 𝒰 i ≤ tensorPowRetractHull (U i)) :
     sumsOfExteriorProducts 𝒰 ≤ tensorPowRetractHull
       (⨁ fun i ↦ (corestrict (includeFactor R H i).hom.toCoalgHom).obj (U i)) :=
-  sumsOfExteriorProducts_le fun i _ hM ↦
+  sumsOfExteriorProducts_le fun _ hM _ _ _ ↦ ObjectProperty.prop_listTensor _ fun i _ ↦
     tensorPowRetractHull_le_iff.mpr
       ((tensorPowRetractHull _).prop_of_retract ((biproduct.bicone fun i ↦
         (corestrict (includeFactor R H i).hom.toCoalgHom).obj (U i)).retract i)
           (tensorPowRetractHull_self _)) _
-      (tensorPowRetractHull_obj (corestrict (includeFactor R H i).hom.toCoalgHom) (h i _ hM))
+      (tensorPowRetractHull_obj (corestrict (includeFactor R H i).hom.toCoalgHom) (h i _ (hM i)))
 
 /-- **Enough free comodules for a finite product.** If for each `i` the class `𝒰 i` of
 representations of `G i` contains enough free comodules, then so does the class of finite sums of
