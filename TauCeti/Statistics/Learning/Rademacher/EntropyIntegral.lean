@@ -29,7 +29,8 @@ for that distance and `D` is its diameter.
 
 ## Main results
 
-* `TauCeti.canonicalDist_rademacherProcess`: the canonical distance of the Rademacher process.
+* `TauCeti.canonicalDist_rademacherProcess`: the canonical distance of the Rademacher process, under
+  uniform random signs.
 * `TauCeti.canonicalDist_rademacherProcess_indicator`: the same for a class of indicators of sets.
 * `TauCeti.hasSubgaussianMGF_sum_labelSign_mul`: for uniform random signs `σ`, the sum
   `∑ i, σ_i x i` is sub-Gaussian with variance proxy `∑ i, x i ^ 2`.
