@@ -108,7 +108,7 @@ theorem HasPairwiseUniformBuckets.measure_setOf_eq_and_eq {Ω ι : Type*} [Measu
     have hlaw : μ {ω | h ω i = c} = uniformOn Set.univ ({c} : Set (Fin k)) :=
       (hh.hasLaw i).measure_eq (measurableSet_singleton c)
     rw [hlaw]
-    simpa using (Finset.uniformOn_coe_finset_apply_singleton (Finset.univ : Finset (Fin k)) c)
+    simp
   have hjoint : μ {ω | h ω j = a ∧ h ω l = b} =
       μ {ω | h ω j = a} * μ {ω | h ω l = b} :=
     (hh.pairwise_indepFun hjl).measure_inter_preimage_eq_mul _ _ (measurableSet_singleton a)

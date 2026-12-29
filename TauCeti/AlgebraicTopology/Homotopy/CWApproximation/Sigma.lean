@@ -148,6 +148,18 @@ instance instCWComplexUnivSigmaCWApproximation :
     (cwApproximationCWComplex X (Quotient.out c)).toCWComplex
   Topology.CWComplex.sigmaUniv (X := fun c : ZerothHomotopy X ↦ cwApproximation X (Quotient.out c))
 
+/-- The base point of each summand of `TauCeti.sigmaCWApproximation X` is a `0`-cell. -/
+lemma sigmaMk_cwApproximationBasepoint_mem_skeletonLT_one (c : ZerothHomotopy X) :
+    (⟨c, cwApproximationBasepoint X (Quotient.out c)⟩ : sigmaCWApproximation X) ∈
+      Topology.RelCWComplex.skeletonLT (Set.univ : Set (sigmaCWApproximation X)) 1 :=
+  letI (c : ZerothHomotopy X) :
+      Topology.CWComplex (Set.univ : Set (cwApproximation X (Quotient.out c))) :=
+    (cwApproximationCWComplex X (Quotient.out c)).toCWComplex
+  have (c : ZerothHomotopy X) : T2Space (cwApproximation X (Quotient.out c)) := inferInstance
+  Topology.CWComplex.mk_mem_skeletonLT_sigmaUniv
+    (X := fun c : ZerothHomotopy X ↦ cwApproximation X (Quotient.out c)) |>.2
+    (cwApproximationBasepoint_mem_skeletonLT_one X (Quotient.out c))
+
 /-- **The CW approximation of an arbitrary space has CW type**: a disjoint union of CW complexes is
 a CW complex. -/
 instance cwType_sigmaCWApproximation : CWType (sigmaCWApproximation X) :=

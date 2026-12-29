@@ -36,12 +36,12 @@ follow from the corresponding properties of the unitary model. Since the centre 
 ## Main results
 
 * `TauCeti.SU2.unitaryModel_single`: the basis expansion `T(g) e_m = ∑_{m'} D_{m'm}(g) e_{m'}`.
+* `TauCeti.SU2.continuous_matrixElement`: the matrix elements are continuous.
 * `TauCeti.SU2.matrixElement_eq_coeff_linearSubst`: `D^j_{m'm}(g)` as a rescaled coefficient of
   the binary form `(g₀₀ z₁ + g₁₀ z₂)^k (g₀₁ z₁ + g₁₁ z₂)^{d-k}`.
 * `TauCeti.SU2.matrixElement_eq_entrySum`: the explicit polynomial formula for `D^j_{m'm}(g)`.
 * `TauCeti.SU2.matrixElement_spinHalf`: in spin `1/2` the matrix of `T(g)` is `g`.
 * `TauCeti.SU2.matrixElement_last_last`: the highest-weight element `D^j_{jj}(g) = g₀₀^{2j}`.
-* `TauCeti.SU2.continuous_matrixElement`: the matrix elements are continuous.
 * `TauCeti.SU2.matrixElement_mul`, `TauCeti.SU2.repMatrix_mul`: the group law
   `D(gh) = D(g) D(h)`.
 * `TauCeti.SU2.matrixElement_inv`, `TauCeti.SU2.repMatrix_inv`: unitarity,
@@ -113,6 +113,12 @@ theorem matrixElement_eq_conj_matrixCoeff (i k : Fin (d + 1)) (g : SU2) :
       conj (ContRepresentation.matrixCoeff (unitaryModel d) (continuous_unitaryModel d)
         (EuclideanSpace.single k 1) (EuclideanSpace.single i 1) g) := by
   simp [matrixElement_def]
+
+/-- The matrix elements are continuous functions on `SU(2)`. -/
+@[fun_prop]
+theorem continuous_matrixElement (i k : Fin (d + 1)) : Continuous (matrixElement d i k) := by
+  simp only [funext (matrixElement_eq_conj_matrixCoeff d i k)]
+  exact Complex.continuous_conj.comp (ContinuousMap.continuous _)
 
 /-- The matrix coefficient `⟪T(g) e_m, e_{m'}⟫` is the conjugate of the matrix element
 `D_{m'm}(g)`. -/
@@ -397,12 +403,6 @@ theorem exists_unitaryModel_eq_comp_pauliRotation (hd : Even d) :
   · rw [← hρ g]
     congr 1
     exact Subtype.ext (coe_toSO3 g).symm
-
-/-- The matrix elements are continuous functions on `SU(2)`. -/
-@[fun_prop]
-theorem continuous_matrixElement (i k : Fin (d + 1)) : Continuous (matrixElement d i k) := by
-  rw [show matrixElement d i k = _ from funext (matrixElement_eq_conj_matrixCoeff (d := d) i k)]
-  exact Complex.continuous_conj.comp (ContinuousMap.continuous _)
 
 end SU2
 

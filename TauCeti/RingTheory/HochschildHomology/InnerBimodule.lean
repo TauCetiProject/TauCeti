@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.Algebra.Module.TransferInstance
+import TauCeti.Algebra.Algebra.Hom
+import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
 # The enveloping algebra with its inner bimodule structure
@@ -31,7 +33,8 @@ should be made for an algebra `A` and specialised.
 
 * `TauCeti.InnerBimodule`: the enveloping algebra with the inner bimodule structure.
 * `TauCeti.InnerBimodule.linearEquiv`: it is free of rank one over the enveloping algebra.
-* `TauCeti.InnerBimodule.map`: functoriality in the algebra.
+* `TauCeti.InnerBimodule.semilinearMap`: functoriality in the algebra and the ground ring.
+* `TauCeti.InnerBimodule.map`: functoriality in the algebra, over a fixed ground ring.
 -/
 
 public section
@@ -194,6 +197,77 @@ theorem linearEquiv_apply (x : InnerBimodule k A) : linearEquiv k A x = x.toEnve
 @[simp]
 theorem linearEquiv_symm_apply (e : A ⊗[k] Aᵐᵒᵖ) : (linearEquiv k A).symm e = of e := (rfl)
 
+section SemilinearMap
+
+variable {k' A' : Type*} [CommSemiring k'] [Semiring A'] [Algebra k' A'] (σ : k →+* k')
+  (φ : A →+* A') (hφ : φ.comp (algebraMap k A) = (algebraMap k' A').comp σ)
+  (e : A ⊗[k] Aᵐᵒᵖ →+* A' ⊗[k'] A'ᵐᵒᵖ) (he : ∀ a b, e (a ⊗ₜ op b) = φ a ⊗ₜ op (φ b))
+
+/-- The map `m ↦ e(m)` of enveloping algebras, for `e` given by `a ⊗ op b ↦ φ a ⊗ op (φ b)`, as a
+map of the inner bimodules, semilinear over the homomorphism `σ` of the ground rings. It is linear
+over `φ` for the inner actions (`TauCeti.InnerBimodule.semilinearMap_smul_left`,
+`TauCeti.InnerBimodule.semilinearMap_smul_right`) and over `e` for the outer one
+(`TauCeti.InnerBimodule.semilinearMap_smul_enveloping`). -/
+noncomputable def semilinearMap : InnerBimodule k A →ₛₗ[σ] InnerBimodule k' A' where
+  toFun x := of (e x.toEnveloping)
+  map_add' _ _ := InnerBimodule.ext (by simp only [toEnveloping_add, map_add])
+  map_smul' c x := InnerBimodule.ext <| by
+    have h := (e.toSemilinearMapOfAlgebra
+      (Algebra.TensorProduct.apply_algebraMap_of_tmul_one (φ := φ) (fun c ↦ congr($hφ c))
+        fun a ↦ by simpa using he a 1)).map_smulₛₗ c x.toEnveloping
+    simpa only [toEnveloping_smul_base, RingHom.toSemilinearMapOfAlgebra_apply] using h
+
+@[simp]
+theorem toEnveloping_semilinearMap (x : InnerBimodule k A) :
+    (semilinearMap σ φ hφ e he x).toEnveloping = e x.toEnveloping := (rfl)
+
+@[simp]
+theorem semilinearMap_of (x : A ⊗[k] Aᵐᵒᵖ) : semilinearMap σ φ hφ e he (of x) = of (e x) := (rfl)
+
+/-- The semilinear map intertwines the inner left actions. -/
+@[simp]
+theorem semilinearMap_smul_left (a : A) (x : InnerBimodule k A) :
+    semilinearMap σ φ hφ e he (a • x) = φ a • semilinearMap σ φ hφ e he x :=
+  InnerBimodule.ext (by simp [he])
+
+/-- The semilinear map intertwines the inner right actions. -/
+@[simp]
+theorem semilinearMap_smul_right (a : A) (x : InnerBimodule k A) :
+    semilinearMap σ φ hφ e he (op a • x) = op (φ a) • semilinearMap σ φ hφ e he x :=
+  InnerBimodule.ext <| by
+    have h : e (a ⊗ₜ 1) = φ a ⊗ₜ 1 := by rw [← op_one, he, map_one, op_one]
+    simp [h]
+
+/-- The semilinear map intertwines the actions of the enveloping algebras. -/
+@[simp]
+theorem semilinearMap_smul_enveloping (y : A ⊗[k] Aᵐᵒᵖ) (x : InnerBimodule k A) :
+    semilinearMap σ φ hφ e he (y • x) = e y • semilinearMap σ φ hφ e he x :=
+  InnerBimodule.ext (by simp)
+
+/-- The identities of `k`, `A` and the enveloping algebra induce the identity. -/
+@[simp]
+theorem semilinearMap_id (h : (RingHom.id A).comp (algebraMap k A) =
+      (algebraMap k A).comp (RingHom.id k))
+    (he : ∀ a b : A, RingHom.id (A ⊗[k] Aᵐᵒᵖ) (a ⊗ₜ op b) =
+      RingHom.id A a ⊗ₜ op (RingHom.id A b)) :
+    semilinearMap (RingHom.id k) (RingHom.id A) h (RingHom.id (A ⊗[k] Aᵐᵒᵖ)) he = LinearMap.id :=
+  LinearMap.ext fun x ↦ InnerBimodule.ext <| by simp
+
+/-- The semilinear maps compose. -/
+theorem semilinearMap_comp {k'' A'' : Type*} [CommSemiring k''] [Semiring A''] [Algebra k'' A'']
+    (σ' : k' →+* k'') (φ' : A' →+* A'')
+    (hφ' : φ'.comp (algebraMap k' A') = (algebraMap k'' A'').comp σ')
+    (e' : A' ⊗[k'] A'ᵐᵒᵖ →+* A'' ⊗[k''] A''ᵐᵒᵖ) (he' : ∀ a b, e' (a ⊗ₜ op b) = φ' a ⊗ₜ op (φ' b))
+    {σ'' : k →+* k''} [RingHomCompTriple σ σ' σ'']
+    (hφ'' : (φ'.comp φ).comp (algebraMap k A) = (algebraMap k'' A'').comp σ'')
+    {e'' : A ⊗[k] Aᵐᵒᵖ →+* A'' ⊗[k''] A''ᵐᵒᵖ} [RingHomCompTriple e e' e'']
+    (he'' : ∀ a b, e'' (a ⊗ₜ op b) = φ'.comp φ a ⊗ₜ op (φ'.comp φ b)) :
+    semilinearMap σ'' (φ'.comp φ) hφ'' e'' he'' =
+      (semilinearMap σ' φ' hφ' e' he').comp (semilinearMap σ φ hφ e he) :=
+  LinearMap.ext fun x ↦ InnerBimodule.ext <| by simp [RingHomCompTriple.comp_apply]
+
+end SemilinearMap
+
 section Map
 
 variable {B : Type*} [Semiring B] [Algebra k B] (φ : A →ₐ[k] B)
@@ -201,11 +275,20 @@ variable {B : Type*} [Semiring B] [Algebra k B] (φ : A →ₐ[k] B)
 /-- The map `a ⊗ op b ↦ φ a ⊗ op (φ b)` of enveloping algebras, for the inner bimodule
 structures. It is linear over `φ` for the inner actions
 (`TauCeti.InnerBimodule.map_smul_left`, `TauCeti.InnerBimodule.map_smul_right`) and over
-`φ ⊗ φ.op` for the outer one (`TauCeti.InnerBimodule.map_smul_enveloping`). -/
-noncomputable def map : InnerBimodule k A →ₗ[k] InnerBimodule k B where
-  toFun x := of (Algebra.TensorProduct.map φ φ.op x.toEnveloping)
-  map_add' _ _ := InnerBimodule.ext (map_add _ _ _)
-  map_smul' _ _ := InnerBimodule.ext (map_smul _ _ _)
+`φ ⊗ φ.op` for the outer one (`TauCeti.InnerBimodule.map_smul_enveloping`). It is the case
+`σ = RingHom.id k` of `TauCeti.InnerBimodule.semilinearMap`. -/
+noncomputable def map : InnerBimodule k A →ₗ[k] InnerBimodule k B :=
+  semilinearMap (RingHom.id k) (φ : A →+* B) φ.comp_algebraMap
+    (Algebra.TensorProduct.map φ φ.op : A ⊗[k] Aᵐᵒᵖ →+* B ⊗[k] Bᵐᵒᵖ) (by simp)
+
+/-- Over the identity of the ground ring, the semilinear map is `TauCeti.InnerBimodule.map`. -/
+theorem semilinearMap_id_eq_map
+    (h : (φ : A →+* B).comp (algebraMap k A) = (algebraMap k B).comp (RingHom.id k))
+    (he : ∀ a b, (Algebra.TensorProduct.map φ φ.op : A ⊗[k] Aᵐᵒᵖ →+* B ⊗[k] Bᵐᵒᵖ) (a ⊗ₜ op b) =
+      (φ : A →+* B) a ⊗ₜ op ((φ : A →+* B) b)) :
+    semilinearMap (RingHom.id k) (φ : A →+* B) h
+      (Algebra.TensorProduct.map φ φ.op : A ⊗[k] Aᵐᵒᵖ →+* B ⊗[k] Bᵐᵒᵖ) he = map φ :=
+  (rfl)
 
 @[simp]
 theorem toEnveloping_map (x : InnerBimodule k A) :
@@ -234,19 +317,19 @@ theorem map_comp {C : Type*} [Semiring C] [Algebra k C] (ψ : B →ₐ[k] C) :
 /-- The map intertwines the inner left actions. -/
 @[simp]
 theorem map_smul_left (a : A) (x : InnerBimodule k A) : map φ (a • x) = φ a • map φ x :=
-  InnerBimodule.ext (by simp)
+  semilinearMap_smul_left _ _ _ _ _ a x
 
 /-- The map intertwines the inner right actions. -/
 @[simp]
 theorem map_smul_right (a : A) (x : InnerBimodule k A) :
     map φ (op a • x) = op (φ a) • map φ x :=
-  InnerBimodule.ext (by simp)
+  semilinearMap_smul_right _ _ _ _ _ a x
 
 /-- The map intertwines the actions of the enveloping algebras. -/
 @[simp]
 theorem map_smul_enveloping (e : A ⊗[k] Aᵐᵒᵖ) (x : InnerBimodule k A) :
     map φ (e • x) = Algebra.TensorProduct.map φ φ.op e • map φ x :=
-  InnerBimodule.ext (by simp)
+  semilinearMap_smul_enveloping _ _ _ _ _ e x
 
 end Map
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 
 /-!
@@ -16,11 +17,16 @@ Over any linearly ordered field, the sequence `(1 - t/n)ⁿ` increases in `n ≥
 (`TauCeti.tendsto_one_sub_one_sub_div_pow`). Mathlib's `Real.one_sub_div_pow_le_exp_neg` bounds
 `(1 - t/n)ⁿ` by `e⁻ᵗ` for `t ≤ n`. The monotonicity step `(1 - t/n)ⁿ ≤ (1 - t/(n + 1))ⁿ⁺¹` follows
 from Bernoulli's inequality in the form `pow_add_mul_le_add_pow`.
+
+If only `m u` tends to `0`, then `1 - (1 - u)ᵐ` is asymptotic to `m u`, whether or not `m`
+tends to infinity (`TauCeti.isEquivalent_one_sub_one_sub_pow`). If `n → ∞` and `n u → 0`, then
+`1 - (1 - u)ⁿ⁻ᵏ` is asymptotic to `n u` for every fixed `k`
+(`TauCeti.isEquivalent_one_sub_one_sub_pow_sub`).
 -/
 
 public section
 
-open Filter Topology
+open Asymptotics Filter Topology
 
 namespace TauCeti
 
@@ -60,5 +66,46 @@ theorem tendsto_one_sub_one_sub_div_pow (t : ℝ) :
     Tendsto (fun n : ℕ ↦ 1 - (1 - t / n) ^ n) atTop (𝓝 (1 - Real.exp (-t))) := by
   refine tendsto_const_nhds.sub ?_
   exact (Real.tendsto_one_add_div_pow_exp (-t)).congr fun _ ↦ by rw [neg_div, ← sub_eq_add_neg]
+
+/-- If `m u → 0`, then `1 - (1 - u)ᵐ` is asymptotic to `m u`. For `0 ≤ u ≤ 1` this says that the
+probability of at least one success in `m` independent trials is asymptotic to the mean number of
+successes, when the latter tends to `0`. -/
+theorem isEquivalent_one_sub_one_sub_pow {ι : Type*} {l : Filter ι} {m : ι → ℕ} {u : ι → ℝ}
+    (h : Tendsto (fun i ↦ m i * u i) l (𝓝 0)) :
+    (fun i ↦ 1 - (1 - u i) ^ m i) ~[l] fun i ↦ m i * u i := by
+  have hsq : (fun i ↦ (m i * u i) ^ 2) =o[l] fun i ↦ m i * u i := by
+    simpa [Function.comp_def] using (isLittleO_pow_id one_lt_two).comp_tendsto h
+  refine (IsBigO.of_bound 1 ?_).trans_isLittleO hsq
+  filter_upwards [h.abs.eventually_le_const (by simp : |(0 : ℝ)| < 1)] with i hmu
+  rcases (m i).eq_zero_or_pos with hm | hm
+  · simp [hm]
+  have hu : |u i| ≤ 1 := by
+    rw [abs_mul, Nat.abs_cast] at hmu
+    exact (le_mul_of_one_le_left (abs_nonneg _) (by exact_mod_cast hm)).trans hmu
+  obtain ⟨-, hu₁⟩ := abs_le.1 hu
+  have hlow := one_add_mul_le_pow (a := -u i) (by linarith) (m i)
+  rw [← sub_eq_add_neg] at hlow
+  have hup : (1 - u i) ^ m i ≤ Real.exp (-(m i * u i)) := by
+    rw [← mul_neg, Real.exp_natCast_mul]
+    exact pow_le_pow_left₀ (sub_nonneg.2 hu₁) (Real.one_sub_le_exp_neg _) _
+  have hexp := abs_le.1 (Real.abs_exp_sub_one_sub_id_le (x := -(m i * u i)) (by rwa [abs_neg]))
+  rw [one_mul, Pi.sub_apply, Real.norm_eq_abs, Real.norm_of_nonneg (sq_nonneg _), abs_le]
+  constructor <;> linarith [hexp.2, sq_nonneg (m i * u i)]
+
+/-- Lowering the exponent by a constant does not change the asymptotics of
+`TauCeti.isEquivalent_one_sub_one_sub_pow` when it tends to infinity: if `n → ∞` and `n u → 0`,
+then `1 - (1 - u)ⁿ⁻ᵏ` is asymptotic to `n u`. -/
+theorem isEquivalent_one_sub_one_sub_pow_sub {ι : Type*} {l : Filter ι} {n : ι → ℕ} {u : ι → ℝ}
+    (hn : Tendsto n l atTop) (h : Tendsto (fun i ↦ n i * u i) l (𝓝 0)) (k : ℕ) :
+    (fun i ↦ 1 - (1 - u i) ^ (n i - k)) ~[l] fun i ↦ n i * u i := by
+  have hn' : Tendsto (fun i ↦ (n i : ℝ)) l atTop := tendsto_natCast_atTop_atTop.comp hn
+  have hsub : (fun i ↦ ((n i - k : ℕ) : ℝ)) ~[l] fun i ↦ (n i : ℝ) := by
+    refine (IsEquivalent.refl.add_const_of_norm_tendsto_atTop (c := -(k : ℝ))
+      (tendsto_norm_atTop_atTop.comp hn')).congr_left ?_
+    filter_upwards [hn.eventually_ge_atTop k] with i hi
+    rw [Nat.cast_sub hi, sub_eq_add_neg]
+  have hmul : (fun i ↦ ((n i - k : ℕ) : ℝ) * u i) ~[l] fun i ↦ n i * u i :=
+    hsub.mul (.refl (u := u))
+  exact (isEquivalent_one_sub_one_sub_pow (hmul.symm.tendsto_nhds h)).trans hmul
 
 end TauCeti

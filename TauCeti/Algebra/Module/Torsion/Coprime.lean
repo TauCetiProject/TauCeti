@@ -8,12 +8,17 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 
 /-!
-# Linear maps between modules with coprime torsion
+# Coprime scalars acting on modules
 
 If `a` and `b` are coprime, a linear map from a module killed by `a` to a module killed by `b` is
 zero (`IsCoprime.subsingleton_linearMap`). This is why the primary components of a torsion module
 for different primes do not interact: an endomorphism of the module is a family of endomorphisms of
 the components.
+
+A submodule that contains two multiples of an element by coprime scalars contains the element
+(`IsCoprime.mem_of_smul_mem`). Over a ring this says that an element of the quotient killed by two
+coprime scalars is zero. For integer multiples in an additive group, not necessarily commutative,
+see `IsCoprime.mem_of_zsmul_mem`.
 
 ## References
 
@@ -38,3 +43,12 @@ theorem IsCoprime.subsingleton_linearMap {R M N : Type*} [CommSemiring R] [AddCo
   calc φ x = (u * a + v * b) • φ x := by rw [huv, one_smul]
     _ = u • φ (a • x) + v • b • φ x := by rw [add_smul, mul_smul, mul_smul, map_smul]
     _ = 0 := by rw [hM, hN, map_zero, smul_zero, smul_zero, add_zero]
+
+/-- A submodule that contains two multiples of an element by coprime scalars contains the
+element. -/
+protected theorem IsCoprime.mem_of_smul_mem {R M : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] {N : Submodule R M} {a b : R} (h : IsCoprime a b) {x : M} (ha : a • x ∈ N)
+    (hb : b • x ∈ N) : x ∈ N := by
+  obtain ⟨u, v, huv⟩ := h
+  rw [← one_smul R x, ← huv, add_smul, mul_smul, mul_smul]
+  exact add_mem (N.smul_mem u ha) (N.smul_mem v hb)

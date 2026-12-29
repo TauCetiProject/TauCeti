@@ -17,8 +17,8 @@ Let `ρ` be a primitive basis element of a PSH-algebra `H`. Zelevinsky attaches 
 `ρ* yₙ₊₁ = yₙ`. For the ring of symmetric functions with its Schur basis they are the complete
 homogeneous and the elementary symmetric functions. The relations proved here are what an
 identification of an abstract PSH-algebra with a single primitive basis element with that ring
-builds on. It also needs the `xₙ` with `n ≥ 1` to be algebraically independent and to generate `H`,
-which this file does not prove.
+builds on. That the `xₙ` with `n ≥ 1` are algebraically independent and generate `H` is proved in
+`TauCeti.Algebra.Bialgebra.PSH.PolynomialGenerators`.
 
 We call a sequence of basis elements with these properties a *canonical sequence* over `ρ`, and
 show that there are exactly two of them. The recursion rests on the fact that a product `ρ * β` has

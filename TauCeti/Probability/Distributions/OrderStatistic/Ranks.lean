@@ -20,7 +20,9 @@ import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Constructions.Pi.Cond
 import TauCeti.MeasureTheory.Measure.Restrict
+import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Distributions.OrderStatistic.Joint
 
@@ -68,6 +70,10 @@ preserves the law of the sample and its absolute ranks.
   observations are uniform on the ordered pairs of distinct values;
 * `MeasureTheory.Measure.measureReal_pi_forall_ne_lt` — each observation of an i.i.d. sample
   indexed by a finite type is the strict maximum with probability `1 / card ι`;
+* `MeasureTheory.Measure.measureReal_pi_forall_ne_gt`,
+  `MeasureTheory.Measure.measureReal_pi_forall_mem_and_forall_ne_gt` — the same for the strict
+  minimum, and its version for observations restricted to a set `S`, with value
+  `μ S ^ card ι / card ι`;
 * `MeasureTheory.Measure.measure_absRank_eq_perm` — the absolute ranks of a sample from a
   probability law with null singletons are uniform on the permutations shifted by one;
 * `TauCeti.measurableSet_signs_absRank` — the set of vectors with given signs and given absolute
@@ -385,6 +391,53 @@ theorem _root_.MeasureTheory.Measure.measureReal_pi_forall_ne_lt {ι : Type*} [F
   rw [P.integral_rank_apply (fun r ↦ if r = n then 1 else 0) (σ k)]
   obtain ⟨m, hm⟩ := Nat.exists_eq_add_one_of_ne_zero (Fin.pos (σ k)).ne'
   simp [hn, hm]
+
+/-- **Each observation is the strict minimum with equal probability.** For an i.i.d. sample
+indexed by a finite type `ι` from a probability law with null singletons, observation `k` is
+smaller than every other observation with probability `1 / card ι`. -/
+theorem _root_.MeasureTheory.Measure.measureReal_pi_forall_ne_gt {ι : Type*} [Fintype ι]
+    (P : Measure α) [IsProbabilityMeasure P] [NullSingletonClass P] (k : ι) :
+    (Measure.pi fun _ : ι ↦ P).real {y | ∀ i ≠ k, y k < y i} = (Fintype.card ι : ℝ)⁻¹ := by
+  -- Transport the sample along `OrderDual.toDual`, which turns the minimum into a maximum. This
+  -- map is measurable because `αᵒᵈ` carries the σ-algebra of `α`.
+  have hd : Measurable (OrderDual.toDual : α → αᵒᵈ) := measurable_id
+  have : NullSingletonClass (P.map OrderDual.toDual) :=
+    Measure.nullSingletonClass_map_of_injective hd.aemeasurable OrderDual.toDual.injective
+  have hS : MeasurableSet {y : ι → αᵒᵈ | ∀ i ≠ k, y i < y k} := by
+    simp only [ofPred_forall]
+    exact .iInter fun i ↦ .iInter fun _ ↦ measurableSet_lt (by fun_prop) (by fun_prop)
+  rw [← (P.map OrderDual.toDual).measureReal_pi_forall_ne_lt k,
+    ← (measurePreserving_pi _ _ fun _ : ι ↦ hd.measurePreserving P).measureReal_preimage
+      hS.nullMeasurableSet]
+  simp only [preimage_ofPred_eq, OrderDual.toDual_lt_toDual]
+
+/-- **The strict minimum of observations restricted to a set.** Let `S` be a measurable set of
+finite measure on which `μ` has null singletons. Under the product of copies of `μ` indexed by a
+finite type `ι`, the event that all observations lie in `S` and observation `k` is
+smaller than every other one has measure `μ S ^ card ι / card ι`. -/
+theorem _root_.MeasureTheory.Measure.measureReal_pi_forall_mem_and_forall_ne_gt {ι : Type*}
+    [Fintype ι] (μ : Measure α) {S : Set α} [NullSingletonClass (μ.restrict S)]
+    (hSm : MeasurableSet S) (hS : μ S ≠ ∞) (k : ι) :
+    (Measure.pi fun _ : ι ↦ μ).real {y | (∀ i, y i ∈ S) ∧ ∀ i ≠ k, y k < y i} =
+      μ.real S ^ Fintype.card ι / Fintype.card ι := by
+  have hsub : {y : ι → α | (∀ i, y i ∈ S) ∧ ∀ i ≠ k, y k < y i} ⊆ univ.pi fun _ ↦ S :=
+    fun y hy i _ ↦ hy.1 i
+  have hcard : Fintype.card ι ≠ 0 := (Fintype.card_pos_iff.2 ⟨k⟩).ne'
+  rw [measureReal_def, ← Measure.restrict_eq_self _ hsub,
+    Measure.restrict_pi_pi_of_measurableSet _ fun _ ↦ hSm,
+    Measure.pi_restrict_eq_pow_smul_pi_cond μ S hS, smul_apply, smul_eq_mul,
+    ENNReal.toReal_mul, ENNReal.toReal_pow, ← measureReal_def, ← measureReal_def]
+  rcases eq_or_ne (μ S) 0 with h0 | h0
+  · simp [measureReal_def, h0, hcard]
+  have := cond_isProbabilityMeasure_of_finite h0 hS
+  -- Under the conditional law every observation lies in `S`, so only the minimum matters.
+  have hmem : ∀ᵐ y ∂Measure.pi fun _ : ι ↦ μ[|S], ∀ i, y i ∈ S :=
+    Measure.ae_pi_of_ae fun _ ↦ ae_cond_mem hSm
+  rw [div_eq_mul_inv, ← Measure.measureReal_pi_forall_ne_gt (μ[|S]) k]
+  congr 1
+  refine measureReal_congr ?_
+  filter_upwards [hmem] with y hy
+  exact and_iff_right hy
 
 /-- **The ranks of two observations are uniform on the distinct pairs.** For an i.i.d. sample of
 size `n` from a probability law with null singletons and two distinct indices `i ≠ j`,
