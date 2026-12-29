@@ -230,14 +230,14 @@ private theorem memLp_indicator_abs_fst_lt (hqp : q ≤ p) {f : ℝ × ℝ → V
     MemLp ({z : ℝ × ℝ | R ≤ |z.1|}ᶜ.indicator f) q stripMeasure := by
   have hA : MeasurableSet {z : ℝ × ℝ | R ≤ |z.1|}ᶜ := (measurableSet_le measurable_const
     (continuous_abs.measurable.comp measurable_fst)).compl
-  rw [memLp_indicator_iff_restrict hA.nullMeasurableSet]
-  have : IsFiniteMeasure (stripMeasure.restrict {z : ℝ × ℝ | R ≤ |z.1|}ᶜ) := ⟨by
-    rw [Measure.restrict_apply_univ, Measure.restrict_apply hA]
-    refine (measure_mono (t := Icc (-R) R ×ˢ Icc (0 : ℝ) 1) fun z hz ↦ ?_).trans_lt
-      (isCompact_Icc.prod isCompact_Icc).measure_lt_top
+  have hA_fin : stripMeasure {z : ℝ × ℝ | R ≤ |z.1|}ᶜ ≠ ∞ := by
+    rw [Measure.restrict_apply hA]
+    refine ((measure_mono (t := Icc (-R) R ×ˢ Icc (0 : ℝ) 1) fun z hz ↦ ?_).trans_lt
+      (isCompact_Icc.prod isCompact_Icc).measure_lt_top).ne
     have h : |z.1| < R := not_le.1 hz.1
-    exact ⟨abs_le.1 h.le, hz.2.2⟩⟩
-  exact (hf.restrict _).mono_exponent hqp
+    exact ⟨abs_le.1 h.le, hz.2.2⟩
+  exact (hf.indicator hA.nullMeasurableSet).mono_exponent_of_measure_support_ne_top
+    (fun z hz ↦ indicator_of_notMem hz _) hA_fin hqp
 
 /-- A sequence of slopes in `(0, 1]` tending to zero with `C ε_n K ≤ 1 / 2`. -/
 private theorem exists_seq_slope {C K : ℝ} (hC : 0 ≤ C) (hK : 0 ≤ K) :
@@ -261,7 +261,7 @@ private theorem tendsto_cutoffCoeff_slowWeight {ε : ℕ → ℝ} (hεlim : Tend
     (z : ℝ × ℝ) (v : V × V × V) :
     Tendsto (fun n ↦ cutoffCoeff V (slowWeight (ε n)) z v) atTop (𝓝 v) := by
   have h₁ : Tendsto (fun n ↦ slowWeight (ε n) z.1) atTop (𝓝 1) :=
-    (tendsto_slowWeight_nhds_zero z.1).comp hεlim
+    (tendsto_slowWeight_nhds_zero_nhds_one z.1).comp hεlim
   have h₂ : Tendsto (fun n ↦ deriv (slowWeight (ε n)) z.1) atTop (𝓝 0) :=
     squeeze_zero_norm (fun n ↦ (abs_deriv_slowWeight_le (ε n) z.1).trans
       (mul_le_of_le_one_right (abs_nonneg _) (slowWeight_le_one _ _)))

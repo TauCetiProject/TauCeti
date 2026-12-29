@@ -20,7 +20,7 @@ takes values in `(0, 1]` and satisfies `|w'| ≤ |ε| w`
 (`TauCeti.StripSobolev.abs_deriv_slowWeight_le`). For `ε ≠ 0` it is integrable, together with its
 square, and as a function on the strip `ℝ × [0, 1]` it lies in every `Lʳ` with `1 ≤ r`
 (`TauCeti.StripSobolev.memLp_slowWeight_fst`). As `ε → 0` it tends to `1` pointwise
-(`TauCeti.StripSobolev.tendsto_slowWeight_nhds_zero`).
+(`TauCeti.StripSobolev.tendsto_slowWeight_nhds_zero_nhds_one`).
 
 Multiplication by such a weight localizes a section of the strip, or of the cylinder, and commutes
 with a first-order operator up to a term of size `|ε| w`, which an a priori estimate absorbs when
@@ -49,7 +49,7 @@ theorem slowWeight_zero_left (s : ℝ) : slowWeight 0 s = 1 := by
   simp [slowWeight_def]
 
 /-- The slow weights tend to `1` pointwise as the slope tends to `0`. -/
-theorem tendsto_slowWeight_nhds_zero (s : ℝ) :
+theorem tendsto_slowWeight_nhds_zero_nhds_one (s : ℝ) :
     Tendsto (fun ε ↦ slowWeight ε s) (𝓝 0) (𝓝 1) := by
   have h : Continuous fun ε ↦ slowWeight ε s := by
     simp only [slowWeight_def]

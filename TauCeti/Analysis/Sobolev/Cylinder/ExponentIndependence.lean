@@ -321,11 +321,29 @@ include hle hq hpq hM hGp hGq hMG hMp hMq in
 theorem index_jetOperator_eq_of_isInvertible :
     ((jetOperator p stripMeasure M).comp (W1p V p).subtypeL).index =
       ((jetOperator q stripMeasure M).comp (W1p V q).subtypeL).index := by
-  obtain ⟨e, -⟩ := exists_coker_jetOperator_linearEquiv hle hq hpq hM hGp hGq hMG hMp hMq
-  rw [ContinuousLinearMap.index_def, ContinuousLinearMap.index_def,
-    LinearMap.index_eq_finrank_sub, LinearMap.index_eq_finrank_sub, ← e.finrank_eq]
-  congr 2
-  exact finrank_ker_jetOperator_eq_of_isInvertible hle hq hpq hM hGp hGq hMG hMp
+  have hp : p ≠ ∞ := ne_top_of_le_ne_top hq hle
+  rw [ContinuousLinearMap.index_def, ContinuousLinearMap.index_def]
+  refine (LinearMap.index_eq_of_regularity (R := ℝ) (M := W1p V p)
+    (M' := (w1pCouple V p q).inter) (N := Lp W p stripMeasure)
+    (N' := (CompatibleCouple.lebesgue ℝ W stripMeasure p q).inter)
+    (i := (w1pCouple V p q).interFst.toLinearMap)
+    (j := (CompatibleCouple.lebesgue ℝ W stripMeasure p q).interFst.toLinearMap)
+    (f := ((jetOperator p stripMeasure M).comp (W1p V p).subtypeL).toLinearMap)
+    (f' := commonOperator p q M) (comm_fst (M := M))
+    (CompatibleCouple.interFst_injective _) (CompatibleCouple.interFst_injective _)
+    (exists_interFst_eq hle hq hpq hM hGp hGq hMG)
+    (hMp.range_sup_range_eq_top (CompatibleCouple.isRegular_lebesgue hp hq).denseRange_interFst)
+    ).symm.trans ?_
+  exact LinearMap.index_eq_of_regularity (R := ℝ) (M := W1p V q)
+    (M' := (w1pCouple V p q).inter) (N := Lp W q stripMeasure)
+    (N' := (CompatibleCouple.lebesgue ℝ W stripMeasure p q).inter)
+    (i := (w1pCouple V p q).interSnd.toLinearMap)
+    (j := (CompatibleCouple.lebesgue ℝ W stripMeasure p q).interSnd.toLinearMap)
+    (f := ((jetOperator q stripMeasure M).comp (W1p V q).subtypeL).toLinearMap)
+    (f' := commonOperator p q M) (comm_snd (M := M))
+    (CompatibleCouple.interSnd_injective _) (CompatibleCouple.interSnd_injective _)
+    (exists_interSnd_eq hle hq hM hMp)
+    (hMq.range_sup_range_eq_top (CompatibleCouple.isRegular_lebesgue hp hq).denseRange_interSnd)
 
 end Common
 
