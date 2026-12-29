@@ -110,10 +110,10 @@ diagonal blocks. -/
 theorem blockRadicalAdDet_blockScalar (u : α → Rˣ) :
     blockRadicalAdDet R b (blockScalar b u) =
       ∏ p : m × m with b p.1 < b p.2, u (b p.1) / u (b p.2) := by
-  rw [blockRadicalAdDet_eq_prod, ← Finset.prod_fiberwise_of_maps_to
+  rw [blockRadicalAdDet_eq_prod, ← Finset.prod_fiberwise_of_maps_to'
     (g := fun p : m × m ↦ (b p.1, b p.2))
     (t := (Finset.univ.image b ×ˢ Finset.univ.image b).filter fun x ↦ x.1 < x.2)
-    fun p hp ↦ by simpa using hp]
+    (fun p hp ↦ by simpa using hp) fun x ↦ u x.1 / u x.2]
   refine Finset.prod_congr rfl fun x hx ↦ ?_
   have hlt : x.1 < x.2 := (Finset.mem_filter.1 hx).2
   -- The entries of the block `(x.1, x.2)` are the pairs of a row and a column of these ranks.
@@ -122,9 +122,7 @@ theorem blockRadicalAdDet_blockScalar (u : α → Rˣ) :
     ext p
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product, Prod.ext_iff]
     exact ⟨And.right, fun h ↦ ⟨by rwa [h.1, h.2], h⟩⟩
-  have hcongr : ∀ p ∈ ({p | b p.1 < b p.2} : Finset (m × m)).filter fun p ↦ (b p.1, b p.2) = x,
-      u (b p.1) / u (b p.2) = u x.1 / u x.2 := fun p hp ↦ by rw [← (Finset.mem_filter.1 hp).2]
-  rw [Finset.prod_congr rfl hcongr, Finset.prod_const, hfib]
+  rw [Finset.prod_const, hfib]
   simp [GeneralLinearGroup.det_scalar, Fintype.card_subtype,
     div_eq_mul_inv, mul_pow, ← pow_mul, mul_comm]
 
