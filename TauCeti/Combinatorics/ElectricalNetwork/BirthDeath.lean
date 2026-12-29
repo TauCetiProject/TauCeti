@@ -8,7 +8,9 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import TauCeti.Combinatorics.ElectricalNetwork.Capacity
 public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
-import TauCeti.Combinatorics.ElectricalNetwork.CommuteTime
+import TauCeti.Algebra.BigOperators.Finset.Filter
+import TauCeti.Combinatorics.ElectricalNetwork.EquilibriumHittingTime
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 
 /-!
 # Birth–death chains: networks on a path
@@ -67,22 +69,6 @@ namespace TauCeti.ElectricalNetwork
 
 variable {n : ℕ} {N : ElectricalNetwork (Fin (n + 1))}
 
-/-- The difference of two sums over sets that differ by at most one point `a`, which lies in the
-first set exactly when `c` holds. -/
-private theorem sum_ite_sub_sum_ite {α : Type*} [Fintype α] (F : α → ℝ)
-    {p q : α → Prop} [DecidablePred p] [DecidablePred q] {c : Prop} [Decidable c] (a : α)
-    (h : ∀ j, p j ↔ q j ∨ j = a ∧ c) (ha : ¬q a) :
-    ((∑ j, if p j then F j else 0) - ∑ j, if q j then F j else 0) = if c then F a else 0 := by
-  classical
-  rw [← sum_sub_distrib]
-  trans ∑ j, if j = a then (if c then F a else 0) else 0
-  · refine sum_congr rfl fun j _ => ?_
-    by_cases hj : j = a
-    · subst hj
-      by_cases hc : c <;> simp [h, hc, ha]
-    · simp [h, hj]
-  · simp
-
 /-- **The current into a state of a path.** On a network whose graph is contained in the path
 `0 — 1 — ⋯ — n`, the net current `∑ y, c x y * (f y - f x)` that a potential `f` sends into the
 state `x` (`TauCeti.ElectricalNetwork.netInwardCurrent`) is the sum of the currents through the
@@ -93,43 +79,25 @@ theorem sum_cond_mul_sub_of_graph_le_pathGraph (hN : N.graph ≤ pathGraph (n + 
       (if h : x = Fin.last n then 0 else
         N.cond x (x.castPred h).succ * (f (x.castPred h).succ - f x)) +
       if h : x = 0 then 0 else N.cond x (x.pred h).castSucc * (f (x.pred h).castSucc - f x) := by
-  set F : Fin (n + 1) → ℝ := fun y => N.cond x y * (f y - f x)
-  -- Only the two neighbours of `x` contribute.
-  have hsplit : ∑ y, F y = (∑ y, if x.val + 1 = y.val then F y else 0) +
-      ∑ y, if y.val + 1 = x.val then F y else 0 := by
-    rw [← sum_add_distrib]
-    refine sum_congr rfl fun y _ => ?_
-    by_cases h1 : x.val + 1 = y.val
-    · rw [ite_eq_left h1, ite_eq_right (by omega), add_zero]
-    by_cases h2 : y.val + 1 = x.val
-    · rw [ite_eq_right h1, ite_eq_left h2, zero_add]
-    rw [ite_eq_right h1, ite_eq_right h2, add_zero]
-    by_cases hxy : x = y
-    · simp [F, hxy]
-    have hadj : ¬N.graph.Adj x y := fun hadj => by
-      have := hN hadj
-      rw [pathGraph_adj] at this
-      omega
-    simp only [F, N.cond_eq_zero_of_not_adj hxy hadj, zero_mul]
-  refine hsplit.trans (congrArg₂ (· + ·) ?_ ?_)
-  · split_ifs with h
-    · refine sum_eq_zero fun y _ => ite_eq_right ?_
-      have := y.isLt
-      rw [h, Fin.val_last]
-      omega
-    · refine (sum_congr rfl fun y _ => if_congr ?_ rfl rfl).trans
-        (sum_ite_eq_of_mem' univ ((x.castPred h).succ) F (mem_univ _))
-      rw [Fin.ext_iff, Fin.val_succ, Fin.coe_castPred]
-      omega
-  · split_ifs with h
-    · refine sum_eq_zero fun y _ => ite_eq_right ?_
-      rw [h, Fin.val_zero]
-      omega
-    · refine (sum_congr rfl fun y _ => if_congr ?_ rfl rfl).trans
-        (sum_ite_eq_of_mem' univ ((x.pred h).castSucc) F (mem_univ _))
-      have : x.val ≠ 0 := Fin.val_ne_zero_iff.2 h
-      rw [Fin.ext_iff, Fin.val_castSucc, Fin.val_pred]
-      omega
+  classical
+  -- Only the neighbours of `x` in the path contribute.
+  rw [← sum_subset (subset_univ ((pathGraph (n + 1)).neighborFinset x)) fun y _ hy => ?_,
+    sum_neighborFinset_pathGraph, add_comm]
+  · congr 1
+    · by_cases h : x = Fin.last n
+      · rw [dite_eq_left h, dite_eq_right (by rw [h, Fin.val_last]; omega)]
+      · have hlt : (x : ℕ) + 1 < n + 1 := by have := Fin.val_lt_last h; omega
+        rw [dite_eq_right h, dite_eq_left hlt,
+          show (x.castPred h).succ = ⟨(x : ℕ) + 1, hlt⟩ from Fin.ext (by simp)]
+    · by_cases h : x = 0
+      · rw [dite_eq_left h, dite_eq_right (by rw [h, Fin.val_zero]; omega)]
+      · have hpos : 0 < (x : ℕ) := Nat.pos_of_ne_zero (Fin.val_ne_zero_iff.2 h)
+        rw [dite_eq_right h, dite_eq_left hpos,
+          show (x.pred h).castSucc = ⟨(x : ℕ) - 1, by omega⟩ from Fin.ext (by simp)]
+  · by_cases hxy : x = y
+    · rw [hxy, sub_self, mul_zero]
+    · rw [N.cond_eq_zero_of_not_adj hxy fun hadj => hy (mem_neighborFinset _ _ _ |>.2 (hN hadj)),
+        zero_mul]
 
 /-- On a path, the current into a state through the edge from `k` to `k + 1` is `g k`, so the
 current into `x` is the current through the edge above `x` minus the current through the edge
@@ -165,8 +133,7 @@ private theorem sum_inv_cond_pos (hN : N.graph = pathGraph (n + 1)) {a b : Fin (
     ⟨a.castPred ha, mem_filter.2 ⟨mem_univ _, ?_, ?_⟩,
       inv_pos.2 (cond_castSucc_succ_pos hN _)⟩
   · rw [Fin.castSucc_castPred]
-  · rw [Fin.le_def, Fin.val_succ, Fin.coe_castPred]
-    exact hab
+  · exact (Fin.succ_castPred_le_iff ha).2 hab
 
 /-- The potential of the statement of `hitBefore_eq_sum_div_of_graph_eq_pathGraph`, which is `0`
 up to `a` and `1` from `b` on, receives the current `1 / R` at `a`, sends the current `1 / R` out
@@ -182,10 +149,11 @@ private theorem sum_cond_mul_sub_sum_div (hN : N.graph = pathGraph (n + 1)) {a b
   -- Across the edge from `k` to `k + 1`, the current is `1 / R` between `a` and `b`, else `0`.
   have hg (k : Fin n) : N.cond k.castSucc k.succ * (f k.succ - f k.castSucc) =
       if a ≤ k.castSucc ∧ k.succ ≤ b then R⁻¹ else 0 := by
-    simp only [f, ← sub_div, sum_filter, le_min_iff]
-    rw [sum_ite_sub_sum_ite _ k (c := a ≤ k.castSucc ∧ k.succ ≤ b) (fun j => by
-      simp only [Fin.le_def, Fin.ext_iff, Fin.val_castSucc, Fin.val_succ]; omega)
-      (by simp [Fin.le_def])]
+    simp only [f, ← sub_div]
+    rw [sum_filter_sub_sum_filter_of_iff _ _ (a := k) (c := a ≤ k.castSucc ∧ k.succ ≤ b)
+      (fun j _ => by
+        simp only [le_min_iff, Fin.le_def, Fin.ext_iff, Fin.val_castSucc, Fin.val_succ]; omega)
+      (by simp [Fin.le_def]), if_congr (and_iff_right (mem_univ k)) rfl rfl]
     have hk := (cond_castSucc_succ_pos hN k).ne'
     split_ifs
     · field_simp
@@ -271,110 +239,73 @@ theorem effResistance_eq_sum_of_graph_eq_pathGraph (hN : N.graph = pathGraph (n 
 
 /-! ### Mean hitting times -/
 
-/-- The double sum of `toReal_meanHittingTime_walk_eq_sum_of_graph_eq_pathGraph`, the mean
-hitting time of `b` from `x`. -/
-private noncomputable def pathHittingTime (N : ElectricalNetwork (Fin (n + 1)))
-    (b x : Fin (n + 1)) : ℝ :=
-  (∑ k : Fin n with x ≤ k.castSucc ∧ k.succ ≤ b,
-      (N.cond k.castSucc k.succ)⁻¹ * ∑ j with j ≤ k.castSucc, N.weight j) +
-    ∑ k : Fin n with b ≤ k.castSucc ∧ k.succ ≤ x,
-      (N.cond k.castSucc k.succ)⁻¹ * ∑ j with k.succ ≤ j, N.weight j
+/-- Below `b`, the mean hitting time of `b` from `x` is the sum, over the edges `k` between `x` and
+`b`, of `r k` times the weight of the states below the edge. -/
+private theorem toReal_meanHittingTime_walk_eq_sum_of_lt (hN : N.graph = pathGraph (n + 1))
+    {x b : Fin (n + 1)} (hxb : x < b) :
+    (N.walk.meanHittingTime (Measure.dirac x) {b}).toReal =
+      ∑ k : Fin n with x ≤ k.castSucc ∧ k.succ ≤ b,
+        (N.cond k.castSucc k.succ)⁻¹ * ∑ j with j ≤ k.castSucc, N.weight j := by
+  have hconn : N.graph.Preconnected := hN ▸ preconnected_pathGraph (n + 1)
+  have hR := sum_inv_cond_pos hN hxb
+  -- `cap({x}, {b}) * E_x τ_b = ∑ y, c y * P_y(τ_x < τ_b)`, and `cap({x}, {b}) = 1 / R`.
+  have hcap := N.capacity_mul_toReal_meanHittingTime (B := {b})
+    (fun v => ⟨b, mem_singleton_self b, hconn v b⟩) x
+  rw [coe_singleton, capacity_singleton_eq_inv_sum_of_graph_eq_pathGraph hN hxb,
+    inv_mul_eq_iff_eq_mul₀ hR.ne'] at hcap
+  set R := ∑ k : Fin n with x ≤ k.castSucc ∧ k.succ ≤ b, (N.cond k.castSucc k.succ)⁻¹
+  -- By `P_y(τ_x < τ_b) = 1 - P_y(τ_b < τ_x)`, each `y` contributes `r k * c y` for the edges `k`
+  -- between `x` and `b` above `y`.
+  have hy (y : Fin (n + 1)) : R * (N.weight y * N.hitBefore {x} {b} y) =
+      ∑ k : Fin n, if (x ≤ k.castSucc ∧ k.succ ≤ b) ∧ y ≤ k.castSucc then
+        (N.cond k.castSucc k.succ)⁻¹ * N.weight y else 0 := by
+    rw [eq_sub_of_add_eq (hitBefore_add_hitBefore (Set.disjoint_singleton.2 hxb.ne)
+        ⟨x, Set.mem_union_left _ rfl, hconn y x⟩),
+      hitBefore_eq_sum_div_of_graph_eq_pathGraph hN hxb.le, mul_left_comm, mul_one_sub,
+      mul_div_cancel₀ _ hR.ne']
+    simp only [R, sum_filter, ← sum_sub_distrib, mul_sum]
+    refine sum_congr rfl fun k _ => ?_
+    simp only [le_min_iff, Fin.le_def, Fin.val_castSucc, Fin.val_succ]
+    split_ifs <;> first | (exfalso; omega) | ring
+  rw [hcap, mul_sum, sum_congr rfl fun y _ => hy y, sum_comm, sum_filter]
+  refine sum_congr rfl fun k _ => ?_
+  split_ifs with hk
+  · rw [sum_filter, mul_sum]
+    exact sum_congr rfl fun y _ => by simp [hk, mul_ite]
+  · exact sum_eq_zero fun y _ => ite_eq_right fun h => hk h.1
 
-/-- Across the edge from `k` to `k + 1`, the current of the candidate mean hitting time of `b` is
-minus the weight below the edge if `b` lies above it, and the weight above the edge if `b` lies
-below it. -/
-private theorem cond_mul_sub_pathHittingTime (hN : N.graph = pathGraph (n + 1))
-    (b : Fin (n + 1)) (k : Fin n) :
-    N.cond k.castSucc k.succ * (pathHittingTime N b k.succ - pathHittingTime N b k.castSucc) =
-      if k.succ ≤ b then -∑ j with j ≤ k.castSucc, N.weight j
-      else ∑ j with k.succ ≤ j, N.weight j := by
-  have hk := (cond_castSucc_succ_pos hN k).ne'
-  have h1 := sum_ite_sub_sum_ite (fun j : Fin n =>
-      (N.cond j.castSucc j.succ)⁻¹ * ∑ i with i ≤ j.castSucc, N.weight i)
-    (p := fun j => k.castSucc ≤ j.castSucc ∧ j.succ ≤ b)
-    (q := fun j => k.succ ≤ j.castSucc ∧ j.succ ≤ b) k (c := k.succ ≤ b)
-    (fun j => by simp only [Fin.le_def, Fin.ext_iff, Fin.val_castSucc, Fin.val_succ]; omega)
-    (by simp [Fin.le_def])
-  have h2 := sum_ite_sub_sum_ite (fun j : Fin n =>
-      (N.cond j.castSucc j.succ)⁻¹ * ∑ i with j.succ ≤ i, N.weight i)
-    (p := fun j => b ≤ j.castSucc ∧ j.succ ≤ k.succ)
-    (q := fun j => b ≤ j.castSucc ∧ j.succ ≤ k.castSucc) k (c := b ≤ k.castSucc)
-    (fun j => by simp only [Fin.le_def, Fin.ext_iff, Fin.val_castSucc, Fin.val_succ]; omega)
-    (by simp [Fin.le_def])
-  simp only [pathHittingTime, sum_filter] at h1 h2 ⊢
-  rw [add_sub_add_comm, ← neg_sub, h1, h2]
-  by_cases hkb : k.succ ≤ b
-  · have : ¬b ≤ k.castSucc := by
-      simp only [Fin.le_def, Fin.val_castSucc, Fin.val_succ] at *; omega
-    rw [ite_eq_left hkb, ite_eq_left hkb, ite_eq_right this, add_zero, mul_neg,
-      mul_inv_cancel_left₀ hk]
-  · have : b ≤ k.castSucc := by
-      simp only [Fin.le_def, Fin.val_castSucc, Fin.val_succ] at *; omega
-    rw [ite_eq_right hkb, ite_eq_right hkb, ite_eq_left this, neg_zero, zero_add,
-      mul_inv_cancel_left₀ hk]
-
-/-- Below `b`, the current through the edge under `x` is minus the weight of the states below
-`x`. -/
-private theorem dite_pred_eq_neg_sum {b x : Fin (n + 1)} (hxb : x ≤ b) :
-    (if h : x = 0 then 0 else
-      if (x.pred h).succ ≤ b then -∑ j with j ≤ (x.pred h).castSucc, N.weight j
-      else ∑ j with (x.pred h).succ ≤ j, N.weight j) =
-      -∑ j, if j.val + 1 ≤ x.val then N.weight j else 0 := by
-  split_ifs with h0 h1
-  · rw [eq_comm, neg_eq_zero]
-    refine sum_eq_zero fun j _ => ite_eq_right ?_
-    rw [h0, Fin.val_zero]
-    omega
-  · rw [sum_filter]
-    congr 1
-    refine sum_congr rfl fun j _ => if_congr ?_ rfl rfl
-    have : x.val ≠ 0 := Fin.val_ne_zero_iff.2 h0
-    rw [Fin.le_def, Fin.val_castSucc, Fin.val_pred]
-    omega
-  · exact absurd (by rwa [Fin.succ_pred]) h1
-
-/-- Above `b`, the current through the edge over `x` is the weight of the states above `x`. -/
-private theorem dite_castPred_eq_sum {b x : Fin (n + 1)} (hbx : b ≤ x) :
-    (if h : x = Fin.last n then 0 else
-      if (x.castPred h).succ ≤ b then -∑ j with j ≤ (x.castPred h).castSucc, N.weight j
-      else ∑ j with (x.castPred h).succ ≤ j, N.weight j) =
-      ∑ j, if x.val + 1 ≤ j.val then N.weight j else 0 := by
-  split_ifs with hl h1
-  · refine (sum_eq_zero fun j _ => ite_eq_right ?_).symm
-    have := j.isLt
-    rw [hl, Fin.val_last]
-    omega
-  · rw [Fin.le_def] at hbx
-    exact absurd h1 (by rw [Fin.le_def, Fin.val_succ, Fin.coe_castPred]; omega)
-  · rw [sum_filter]
-    refine sum_congr rfl fun j _ => if_congr ?_ rfl rfl
-    rw [Fin.le_def, Fin.val_succ, Fin.coe_castPred]
-
-/-- The candidate mean hitting time of `b` sends the current `c x` out of every state `x ≠ b`. -/
-private theorem sum_cond_mul_sub_pathHittingTime (hN : N.graph = pathGraph (n + 1))
-    {b x : Fin (n + 1)} (hx : x ≠ b) :
-    ∑ y, N.cond x y * (pathHittingTime N b y - pathHittingTime N b x) = -N.weight x := by
-  rw [sum_cond_mul_sub_eq_of_cond_mul_sub hN.le (cond_mul_sub_pathHittingTime hN b)]
-  -- The weights below `x`, and above `x`, with and without `x`.
-  have hS := sum_ite_sub_sum_ite N.weight (p := fun j => j ≤ x)
-    (q := fun j => j.val + 1 ≤ x.val) x (c := True) (fun j => by
-      simp only [Fin.le_def, Fin.ext_iff, and_true]; omega) (by simp)
-  have hT := sum_ite_sub_sum_ite N.weight (p := fun j => x ≤ j)
-    (q := fun j => x.val + 1 ≤ j.val) x (c := True) (fun j => by
-      simp only [Fin.le_def, Fin.ext_iff, and_true]; omega) (by simp)
-  simp only [ite_true] at hS hT
-  rcases lt_or_gt_of_ne hx with hxb | hxb
-  · -- Below `b`, only the weights below the edges count.
-    have hlast : x ≠ Fin.last n := (hxb.trans_le (Fin.le_last b)).ne
-    rw [dite_eq_right hlast, ite_eq_left (by
-        rw [Fin.le_def, Fin.val_succ, Fin.coe_castPred]; exact hxb),
-      Fin.castSucc_castPred, ← hS, dite_pred_eq_neg_sum hxb.le, sum_filter]
-    ring
-  · -- Above `b`, only the weights above the edges count.
-    have h0 : x ≠ 0 := (hxb.trans_le' (Fin.zero_le b)).ne'
-    rw [dite_eq_right h0, ite_eq_right (by rw [Fin.succ_pred]; exact hxb.not_ge), Fin.succ_pred,
-      ← hT, dite_castPred_eq_sum hxb.le, sum_filter]
-    ring
+/-- Above `b`, the mean hitting time of `b` from `x` is the sum, over the edges `k` between `b` and
+`x`, of `r k` times the weight of the states above the edge. -/
+private theorem toReal_meanHittingTime_walk_eq_sum_of_gt (hN : N.graph = pathGraph (n + 1))
+    {x b : Fin (n + 1)} (hbx : b < x) :
+    (N.walk.meanHittingTime (Measure.dirac x) {b}).toReal =
+      ∑ k : Fin n with b ≤ k.castSucc ∧ k.succ ≤ x,
+        (N.cond k.castSucc k.succ)⁻¹ * ∑ j with k.succ ≤ j, N.weight j := by
+  have hconn : N.graph.Preconnected := hN ▸ preconnected_pathGraph (n + 1)
+  have hR := sum_inv_cond_pos hN hbx
+  -- `cap({x}, {b}) * E_x τ_b = ∑ y, c y * P_y(τ_x < τ_b)`, and `cap({x}, {b}) = cap({b}, {x})`
+  -- `= 1 / R`.
+  have hcap := N.capacity_mul_toReal_meanHittingTime (B := {b})
+    (fun v => ⟨b, mem_singleton_self b, hconn v b⟩) x
+  rw [coe_singleton, capacity_comm (disjoint_singleton.2 hbx.ne'),
+    capacity_singleton_eq_inv_sum_of_graph_eq_pathGraph hN hbx,
+    inv_mul_eq_iff_eq_mul₀ hR.ne'] at hcap
+  set R := ∑ k : Fin n with b ≤ k.castSucc ∧ k.succ ≤ x, (N.cond k.castSucc k.succ)⁻¹
+  -- Each `y` contributes `r k * c y` for the edges `k` between `b` and `x` below `y`.
+  have hy (y : Fin (n + 1)) : R * (N.weight y * N.hitBefore {x} {b} y) =
+      ∑ k : Fin n, if (b ≤ k.castSucc ∧ k.succ ≤ x) ∧ k.succ ≤ y then
+        (N.cond k.castSucc k.succ)⁻¹ * N.weight y else 0 := by
+    rw [hitBefore_eq_sum_div_of_graph_eq_pathGraph hN hbx.le, mul_left_comm,
+      mul_div_cancel₀ _ hR.ne', sum_filter, mul_sum]
+    refine sum_congr rfl fun k _ => ?_
+    simp only [le_min_iff, Fin.le_def, Fin.val_castSucc, Fin.val_succ]
+    split_ifs <;> first | (exfalso; omega) | ring
+  rw [hcap, mul_sum, sum_congr rfl fun y _ => hy y, sum_comm, sum_filter]
+  refine sum_congr rfl fun k _ => ?_
+  split_ifs with hk
+  · rw [sum_filter, mul_sum]
+    exact sum_congr rfl fun y _ => by simp [hk, mul_ite]
+  · exact sum_eq_zero fun y _ => ite_eq_right fun h => hk h.1
 
 /-- **The mean hitting time of a state of a path, in `ℝ`.** On a network whose graph is the path
 `0 — 1 — ⋯ — n`, the mean time for the walk from `x` to hit `b`, read in `ℝ`, is the double sum
@@ -388,33 +319,21 @@ theorem toReal_meanHittingTime_walk_eq_sum_of_graph_eq_pathGraph
           (N.cond k.castSucc k.succ)⁻¹ * ∑ j with j ≤ k.castSucc, N.weight j) +
         ∑ k : Fin n with b ≤ k.castSucc ∧ k.succ ≤ x,
           (N.cond k.castSucc k.succ)⁻¹ * ∑ j with k.succ ≤ j, N.weight j := by
-  have hconn : N.graph.Preconnected := hN ▸ preconnected_pathGraph (n + 1)
-  set m : Fin (n + 1) → ℝ := fun v => (N.walk.meanHittingTime (Measure.dirac v) {b}).toReal
-  -- Both `m` and the double sum `u` vanish at `b` and send the current `c v` out of every other
-  -- state `v`, so their difference is harmonic off `b` and vanishes at `b`.
-  have hdiff : m - pathHittingTime N b = 0 := by
-    refine N.eq_of_eqOn_of_harmonicAt (B := {b}) ?_ (fun v hv => ?_) (fun v _ => ?_)
-      fun v => ⟨b, rfl, hconn v b⟩
-    · rintro v rfl
-      have hu : pathHittingTime N v v = 0 := by
-        rw [pathHittingTime, sum_eq_zero fun k hk => ?_, sum_eq_zero fun k hk => ?_, add_zero]
-        all_goals
-          simp only [mem_filter, Fin.le_def, Fin.val_castSucc, Fin.val_succ] at hk
-          omega
-      simp [m, hu, Kernel.meanHittingTime_dirac_of_mem (measurableSet_singleton v) rfl]
-    · have hm : ∑ y, N.cond v y * (m v - m y) = N.weight v :=
-        N.sum_cond_mul_toReal_meanHittingTime_sub_eq_weight hv
-          (N.meanHittingTime_walk_ne_top hconn v b)
-      have hsplit : ∑ y, N.cond v y * ((m - pathHittingTime N b) y -
-            (m - pathHittingTime N b) v) =
-          -(∑ y, N.cond v y * (pathHittingTime N b y - pathHittingTime N b v)) -
-            ∑ y, N.cond v y * (m v - m y) := by
-        rw [← sum_neg_distrib, ← sum_sub_distrib]
-        exact sum_congr rfl fun y _ => by simp only [Pi.sub_apply]; ring
-      rw [N.harmonicAt_def, hsplit, sum_cond_mul_sub_pathHittingTime hN hv, hm, neg_neg,
-        sub_self]
-    · simp [N.harmonicAt_def]
-  exact congrFun (sub_eq_zero.1 hdiff) x
+  rcases lt_trichotomy x b with hxb | rfl | hbx
+  · rw [toReal_meanHittingTime_walk_eq_sum_of_lt hN hxb,
+      sum_eq_zero (s := {k : Fin n | b ≤ k.castSucc ∧ k.succ ≤ x}) fun k hk => ?_, add_zero]
+    simp only [mem_filter, Fin.le_def, Fin.val_castSucc, Fin.val_succ] at hk hxb
+    omega
+  · -- At `b` both sides vanish.
+    rw [Kernel.meanHittingTime_dirac_of_mem (measurableSet_singleton x) rfl, ENNReal.toReal_zero,
+      sum_eq_zero fun k hk => ?_, sum_eq_zero fun k hk => ?_, add_zero]
+    all_goals
+      simp only [mem_filter, Fin.le_def, Fin.val_castSucc, Fin.val_succ] at hk
+      omega
+  · rw [toReal_meanHittingTime_walk_eq_sum_of_gt hN hbx,
+      sum_eq_zero (s := {k : Fin n | x ≤ k.castSucc ∧ k.succ ≤ b}) fun k hk => ?_, zero_add]
+    simp only [mem_filter, Fin.le_def, Fin.val_castSucc, Fin.val_succ] at hk hbx
+    omega
 
 /-- **The mean hitting time of a state of a path.** On a network whose graph is the path
 `0 — 1 — ⋯ — n`, the mean time for the walk from `x` to hit `b` is the double sum

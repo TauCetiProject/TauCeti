@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.VecNotation
+public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import TauCeti.Combinatorics.ElectricalNetwork.Basic
-import Mathlib.Combinatorics.SimpleGraph.Hasse
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -36,11 +36,14 @@ theorem twoWell_cond (i j : Fin 5) :
     twoWell.cond i j = ![![10, 1, 0, 0, 0], ![1, 0, 1 / 20, 0, 0], ![0, 1 / 20, 0, 1 / 20, 0],
       ![0, 0, 1 / 20, 0, 1], ![0, 0, 0, 1, 20]] i j := (rfl)
 
+/-- The graph of the two-well network is the path `0 — 1 — 2 — 3 — 4`. -/
+theorem graph_twoWell : twoWell.graph = SimpleGraph.pathGraph 5 := by
+  ext i j
+  rw [graph_adj, twoWell_cond, SimpleGraph.pathGraph_adj]
+  fin_cases i <;> fin_cases j <;> norm_num
+
 /-- The two-well network is connected. -/
-theorem preconnected_twoWell : twoWell.graph.Preconnected := by
-  refine (SimpleGraph.preconnected_pathGraph 5).mono fun i j hij => ?_
-  rw [SimpleGraph.pathGraph_adj] at hij
-  rw [graph_adj, twoWell_cond]
-  fin_cases i <;> fin_cases j <;> simp_all
+theorem preconnected_twoWell : twoWell.graph.Preconnected :=
+  graph_twoWell ▸ SimpleGraph.preconnected_pathGraph 5
 
 end TauCeti.Examples.ElectricalNetworkTwoWell

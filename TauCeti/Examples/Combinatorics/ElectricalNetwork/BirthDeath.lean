@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.BirthDeath
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.TwoWell
-import Mathlib.Tactic.FinCases
 
 /-!
 # The two-well network as a birth–death chain
@@ -35,12 +34,6 @@ open MeasureTheory Finset
 namespace TauCeti.Examples.ElectricalNetworkBirthDeath
 
 open TauCeti ElectricalNetwork ElectricalNetworkTwoWell
-
-/-- The graph of the two-well network is the path `0 — 1 — 2 — 3 — 4`. -/
-theorem graph_twoWell : twoWell.graph = SimpleGraph.pathGraph 5 := by
-  ext i j
-  rw [graph_adj, twoWell_cond, SimpleGraph.pathGraph_adj]
-  fin_cases i <;> fin_cases j <;> norm_num
 
 /-- **Check: the capacity between the wells** is the inverse of the series resistance
 `1 + 20 + 20 + 1`. -/
