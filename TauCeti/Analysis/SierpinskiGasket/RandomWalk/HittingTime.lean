@@ -92,7 +92,7 @@ private theorem meanHittingTime_cornerVertex_comm (n : ℕ) (i j : Fin 3) :
   have hpre : e ⁻¹' {cornerVertex n i} = {cornerVertex n j} := by
     rw [← hej, ← Set.image_singleton, e.preimage_image]
   have h := Kernel.meanHittingTime_preimage_of_map_apply (f := e) .of_discrete
-    (fun x ↦ ElectricalNetwork.map_walk_equiv e (hcond x))
+    (fun x ↦ (levelNetwork n).map_walk_equiv e (hcond x))
     (measurableSet_singleton (cornerVertex n i)) (Measure.dirac (cornerVertex n i))
   rwa [Measure.map_dirac' (.of_discrete : Measurable e), hei, hpre] at h
 
@@ -122,9 +122,9 @@ theorem meanHittingTime_cornerVertex_pair (n : ℕ) {i j k : Fin 3} (hij : i ≠
     meanHittingTime_cornerVertex n hjk, meanHittingTime_cornerVertex n hjk.symm,
     ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_ofNat] at h
   have h5 : (0 : ℝ) < 5 ^ n := by positivity
-  have hfin := Kernel.meanHittingTime_dirac_ne_top (κ := (levelNetwork n).walk)
-    (A := {cornerVertex n j, cornerVertex n k}) (fun x ↦ (hreach (cornerVertex n j) x).imp
-      fun l hl ↦ hl.trans_le (measure_mono (by simp))) (cornerVertex n i)
+  have hfin := (levelNetwork n).meanHittingTime_walk_ne_top_of_forall_reachable
+    (B := {cornerVertex n j, cornerVertex n k}) (fun x ↦ ⟨cornerVertex n j, by simp,
+      (connected_levelNetwork n).preconnected x _⟩) (cornerVertex n i)
   rw [← ENNReal.toReal_eq_toReal_iff' hfin (by simp)]
   simp only [ENNReal.toReal_pow, ENNReal.toReal_ofNat]
   exact mul_left_cancel₀ (mul_pos four_pos h5).ne' (by linear_combination h)

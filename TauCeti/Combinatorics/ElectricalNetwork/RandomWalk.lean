@@ -167,7 +167,7 @@ theorem walkPMF_of_weight_eq_zero {x : V} (hx : N.weight x = 0)
 /-- **Isomorphic networks have the same walk.** If a bijection `e` of the vertices preserves the
 conductances at `x`, the walk moves from `e x` to `e y` with the probability with which it moves
 from `x` to `y`. -/
-theorem walkPMF_equiv_apply {W : Type*} {N : ElectricalNetwork V} {N' : ElectricalNetwork W}
+theorem walkPMF_equiv_apply {W : Type*} {N' : ElectricalNetwork W}
     (e : V ≃ W) {x : V} (h : ∀ y, N'.cond (e x) (e y) = N.cond x y) (y : V) :
     N'.walkPMF (e x) (e y) = N.walkPMF x y := by
   classical
@@ -206,13 +206,13 @@ theorem walk_apply_singleton_eq_walkPMF (x y : V) : N.walk x {y} = N.walkPMF x y
 /-- **Isomorphic networks have the same walk**, for the kernels: a bijection `e` of the vertices
 that preserves the conductances at `x` carries the step of the walk from `x` to that from `e x`. -/
 theorem map_walk_equiv {W : Type*} [MeasurableSpace W] [DiscreteMeasurableSpace W]
-    {N : ElectricalNetwork V} {N' : ElectricalNetwork W} (e : V ≃ W) {x : V}
+    {N' : ElectricalNetwork W} (e : V ≃ W) {x : V}
     (h : ∀ y, N'.cond (e x) (e y) = N.cond x y) : (N.walk x).map e = N'.walk (e x) := by
   rw [walk_apply, walk_apply, PMF.toMeasure_map e _ .of_discrete]
   congr 1
   ext w
   obtain ⟨y, rfl⟩ := e.surjective w
-  rw [walkPMF_equiv_apply e h, PMF.map_apply,
+  rw [N.walkPMF_equiv_apply e h, PMF.map_apply,
     tsum_eq_single y fun z hz => ite_eq_right (e.injective.ne hz.symm), ite_eq_left rfl]
 
 /-- The walk steps from a vertex `x` of positive weight to `y` with probability `c x y / c x`. -/

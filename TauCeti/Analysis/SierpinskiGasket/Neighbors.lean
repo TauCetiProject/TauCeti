@@ -463,17 +463,17 @@ theorem sum_card_neighbors (m : ℕ) :
 
 /-- **The total weight of the level networks** is `6 · 5^m`: each of the `3^(m+1)` edges has
 conductance `(5/3)^m` and is counted from both its ends. -/
+@[simp]
 theorem totalWeight_levelNetwork (m : ℕ) : (levelNetwork m).totalWeight = 6 * 5 ^ m := by
-  have hweight (x : ↥(vertices m)) :
-      (levelNetwork m).weight x = (5 / 3) ^ m * (neighbors m x).card := by
-    simp only [ElectricalNetwork.weight_eq_sum, levelNetwork_cond]
-    rw [← Finset.sum_filter, sum_filter_mem_edges_eq_sum_neighbors _ fun _ ↦ (5 / 3 : ℝ) ^ m,
-      Finset.sum_const, nsmul_eq_mul, mul_comm]
-  have hsum := sum_card_neighbors m
-  rw [card_edges, ← Finset.sum_coe_sort] at hsum
-  simp only [ElectricalNetwork.totalWeight_def, hweight, ← Finset.mul_sum]
-  rw [← Nat.cast_sum, hsum, div_pow]
+  classical
+  have hN : levelNetwork m = (levelGraph m).unitNetwork.reweight fun _ ↦ (5 / 3) ^ m := by
+    ext x y
+    simp
+  have hcard : (levelGraph m).edgeFinset.card = 3 ^ (m + 1) := by
+    rw [← card_edges, ← map_edgeFinset_levelGraph, Finset.card_map]
+  rw [hN, ElectricalNetwork.totalWeight_reweight_const, SimpleGraph.totalWeight_unitNetwork, hcard]
   push_cast
+  rw [div_pow]
   field_simp
   ring
 
