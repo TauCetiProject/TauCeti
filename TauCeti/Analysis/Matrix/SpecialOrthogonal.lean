@@ -272,18 +272,18 @@ theorem exists_mul_mul_eq_iff_inner (hι : 3 ≤ Fintype.card ι) (η : Euclidea
   -- `h ∈ K_η g K_η` exactly when `h η` and `g η` lie in one `K_η`-orbit
   have hdc := orbitRel_smul_iff_mem_doubleCoset_stabilizer
     (MulAction.stabilizer (Matrix.specialOrthogonalGroup ι ℝ) η) η h g
-  simp only [DoubleCoset.mem_doubleCoset, SetLike.mem_coe] at hdc
+  simp only [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, DoubleCoset.mem_doubleCoset,
+    SetLike.mem_coe] at hdc
   rw [← hdc]
   constructor
   · rintro ⟨⟨k, hk⟩, hkg⟩
-    -- the action of `K_η` is the restriction of the action of `SO(ι)`
-    change k • g • η = h • η at hkg
+    rw [Subgroup.mk_smul] at hkg
     rw [← hkg, ← inner_smul_smul_of_isIsometricSMul (𝕜 := ℝ) k η,
       MulAction.mem_stabilizer_iff.mp hk]
   · intro hinner
     obtain ⟨k, hk, hkg⟩ := exists_mem_stabilizer_smul_eq hι hinner
       (by rw [IsIsometricSMul.norm_smul, IsIsometricSMul.norm_smul])
-    exact ⟨⟨k, hk⟩, hkg⟩
+    exact ⟨⟨k, hk⟩, by rwa [Subgroup.mk_smul]⟩
 
 /-- **Gel'fand's criterion for `(SO(ι), K_η)`.** In dimension at least three, every `g⁻¹` lies in
 the double coset `K_η g K_η` of the stabilizer `K_η` of `η`, since
