@@ -237,4 +237,19 @@ theorem IsFlat.isNilpotentPCurvature_iff_exists_horizontal_filtration (hc : c.Is
 
 end Nilpotent
 
+/-- Any connection whose horizontal sections span `M` has nilpotent `p`-curvature of exponent
+`≤ 1`. -/
+theorem IsNilpotentPCurvature.of_span_eq_top {R A M : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
+    {c : ModuleConnection (KaehlerDifferential.D R A) M} {p : ℕ} [ExpChar A p]
+    (h : Submodule.span A {m : M | c m = 0} = ⊤) : c.IsNilpotentPCurvature p 1 :=
+  (c.isNilpotentPCurvature_one_iff p).mpr fun D ↦ pCurvature_eq_zero_of_span_eq_top c p D h
+
+/-- The canonical connection on `A` itself (`(KaehlerDifferential.D R A).moduleConnection`) has
+nilpotent `p`-curvature of exponent `≤ 1`. -/
+theorem isNilpotentPCurvature_moduleConnection {R A : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] (p : ℕ) [ExpChar A p] :
+    (KaehlerDifferential.D R A).moduleConnection.IsNilpotentPCurvature p 1 :=
+  (isNilpotentPCurvature_one_iff _ p).mpr fun D ↦ pCurvature_moduleConnection p D
+
 end TauCeti.ModuleConnection

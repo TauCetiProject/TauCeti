@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Connection.Canonical
 public import TauCeti.RingTheory.Derivation.PCurvature.Basic
+public import TauCeti.RingTheory.Derivation.PCurvature.Nilpotent
 
 /-!
 # Vanishing `p`-curvature of the canonical connection
@@ -24,6 +25,8 @@ not proved here.
 
 * `TauCeti.ModuleConnection.pCurvature_canonical`: the canonical connection on `A ⊗[K] N` has
   vanishing `p`-curvature.
+* `TauCeti.ModuleConnection.isNilpotentPCurvature_canonical`: the canonical connection on `A ⊗[K] N`
+  has nilpotent `p`-curvature of exponent `≤ 1`.
 
 ## References
 
@@ -44,5 +47,10 @@ variable {R A K : Type*} [CommRing R] [CommRing A] [Algebra R A] [CommSemiring K
 theorem pCurvature_canonical (p : ℕ) [ExpChar A p] (D : Derivation R A A) :
     (canonical (KaehlerDifferential.D R A) hd N).pCurvature p D = 0 :=
   pCurvature_eq_zero_of_span_eq_top _ p D (span_setOf_canonical_eq_zero_eq_top _ hd N)
+
+/-- The canonical connection on `A ⊗[K] N` has nilpotent `p`-curvature of exponent `≤ 1`. -/
+theorem isNilpotentPCurvature_canonical (p : ℕ) [ExpChar A p] :
+    (canonical (KaehlerDifferential.D R A) hd N).IsNilpotentPCurvature p 1 :=
+  (isNilpotentPCurvature_one_iff _ p).mpr (pCurvature_canonical hd N p)
 
 end TauCeti.ModuleConnection
