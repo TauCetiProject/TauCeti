@@ -367,10 +367,9 @@ indexed by `Fin 4`, is the canonical real orientation of the model, reindexed to
 @[simp]
 theorem orientationAt_complexSurfaceOrientation (hE : finrank ℂ E = 2) (x : M) :
     (complexSurfaceOrientation M hE).orientationAt x =
-      (complexOrientation E).reindex ℝ E (finCongr (by rw [hE])) := by
+      (complexOrientation E).reindex ℝ (TangentSpace 𝓘(ℝ, E) x) (finCongr (by rw [hE])) := by
   rw [complexSurfaceOrientation_def, Manifold.Orientation.orientationAt_reindex,
     orientationAt_complexManifoldOrientation_eq_complexOrientation]
-  rfl
 
 /-! ### The orientation lift indexed by the real dimension -/
 
