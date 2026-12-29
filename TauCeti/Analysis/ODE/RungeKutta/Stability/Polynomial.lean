@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import TauCeti.Analysis.ODE.RungeKutta.Stability.Function
 import TauCeti.Data.Matrix.Mul
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
+import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 
 /-!
 # The numerator and denominator of the stability function

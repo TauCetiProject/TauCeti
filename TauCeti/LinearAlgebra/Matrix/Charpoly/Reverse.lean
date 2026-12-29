@@ -335,17 +335,6 @@ theorem charpolyRev_isEmpty [IsEmpty ι] (A : Matrix ι ι R) : A.charpolyRev = 
 theorem charpolyRev_zero : (0 : Matrix ι ι R).charpolyRev = 1 := by
   simp [charpolyRev]
 
-/-- Over a reduced commutative ring, a nilpotent matrix has reversed characteristic
-polynomial `1`. -/
-theorem charpolyRev_eq_one_of_isNilpotent [IsReduced R] {A : Matrix ι ι R}
-    (hA : IsNilpotent A) : A.charpolyRev = 1 := by
-  ext n
-  by_cases hn : n = 0
-  · rw [hn, coeff_charpolyRev_zero, AddMonoidAlgebra.coeff_one_zero]
-  rw [Polynomial.coeff_one, ite_eq_right hn]
-  exact ((Polynomial.isUnit_iff_coeff_isUnit_isNilpotent.mp
-    (isUnit_charpolyRev_of_isNilpotent hA)).2 n hn).eq_zero
-
 /-- `det (1 - X A)` of a diagonal matrix is the product of the linear factors `1 - d i X`. -/
 theorem charpolyRev_diagonal (d : ι → R) :
     (diagonal d).charpolyRev = ∏ i, (1 - C (d i) * X) := by
