@@ -9,7 +9,9 @@ public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
+public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.InternalEnergy.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.MeasureTheory.Integral.EReal.Log
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
@@ -49,6 +51,8 @@ measure, both values of the duality are `⊤`, and `X` need not be a numeraire.
 
 ## Main statements
 
+* `MeasureTheory.Measure.klIntegral_eq_boltzmannEntropy`: for σ-finite `P` and finite `μ`,
+  `klIntegral P μ` is the Boltzmann entropy of `P` relative to `μ`.
 * `MeasureTheory.Measure.coe_klDiv_add_measure_univ_eq_klIntegral_add`,
   `MeasureTheory.Measure.klIntegral_eq_klDiv`: comparison with Mathlib's `klDiv`.
 * `MeasureTheory.Measure.klIntegral_eq_erealIntegral_log_inv_rnDeriv`: `klIntegral P μ` is the
@@ -57,7 +61,8 @@ measure, both values of the duality are `⊤`, and `X` need not be a numeraire.
   `log X`, if `X⁻¹` has finite integral with respect to `P`.
 * `MeasureTheory.Measure.klIntegral_cond_restrict`,
   `MeasureTheory.Measure.klDiv_cond_restrict_lt_klIntegral`: the integral from the conditional law
-  `Q[|A]` to the restriction of `Q` to `A` is `-log Q(A)`, and `klDiv` is smaller if `Q(A) < 1`.
+  `Q[|A]` to the restriction of `Q` to `A` is `-log Q(A)` if `0 < Q(A) < ∞`, and `klDiv` is strictly
+  smaller if `0 < Q(A) < 1`.
 * `MeasureTheory.Measure.erealIntegral_log_le_klIntegral`: weak duality.
 * `MeasureTheory.Measure.iSup_erealIntegral_log_eq_klIntegral`: the variational formula for one
   measure `μ`.
@@ -146,30 +151,36 @@ theorem klIntegral_zero_left (μ : Measure 𝓧) : klIntegral 0 μ = 0 := by
 theorem klIntegral_zero_right [NeZero P] : klIntegral P 0 = ⊤ :=
   klIntegral_of_not_ac (Measure.absolutelyContinuous_zero_iff.not.2 (NeZero.ne P))
 
+/-- For σ-finite `P` and finite `μ`, the Kullback–Leibler integral `klIntegral P μ` is the Boltzmann
+entropy of `P` relative to `μ`, which is defined by integrals with respect to `μ` instead of `P`. -/
+theorem klIntegral_eq_boltzmannEntropy [SigmaFinite P] [IsFiniteMeasure μ] :
+    klIntegral P μ = TauCeti.boltzmannEntropy μ P := by
+  by_cases h_ac : P ≪ μ
+  swap
+  · rw [klIntegral_of_not_ac h_ac, TauCeti.boltzmannEntropy_of_not_absolutelyContinuous h_ac]
+  have h_eq := TauCeti.boltzmannEntropy_eq_potentialEnergy_llr h_ac
+  by_cases h_int : Integrable (llr P μ) P
+  · rw [klIntegral_of_ac_of_integrable h_ac h_int, h_eq,
+      TauCeti.potentialEnergy_of_integrable h_int]
+  · rw [klIntegral_of_not_integrable h_int]
+    by_contra h_top
+    exact h_int ((TauCeti.integrable_iff_potentialEnergy_ne_top_and_ne_bot
+      (stronglyMeasurable_llr P μ).aestronglyMeasurable).2
+      ⟨h_eq ▸ Ne.symm h_top, h_eq ▸ TauCeti.boltzmannEntropy_ne_bot⟩)
+
 /-- Mathlib's divergence `klDiv P μ` is the Kullback–Leibler integral corrected by the masses:
 `klDiv P μ + P(𝓧) = klIntegral P μ + μ(𝓧)`. -/
 theorem coe_klDiv_add_measure_univ_eq_klIntegral_add [IsFiniteMeasure P] [IsFiniteMeasure μ] :
     (klDiv P μ : EReal) + P univ = klIntegral P μ + μ univ := by
-  by_cases h : P ≪ μ ∧ Integrable (llr P μ) P
-  · have h_real : (klDiv P μ).toReal + P.real univ = ∫ x, llr P μ x ∂P + μ.real univ := by
-      rw [toReal_klDiv h.1 h.2, sub_add_cancel]
-    simpa [klIntegral_of_ac_of_integrable h.1 h.2, measureReal_def, EReal.coe_ennreal_toReal,
-      klDiv_ne_top h.1 h.2] using congrArg ((↑) : ℝ → EReal) h_real
-  · have hP : (P univ : EReal) ≠ ⊥ := EReal.coe_ennreal_ne_bot _
-    have hμ : (μ univ : EReal) ≠ ⊥ := EReal.coe_ennreal_ne_bot _
-    rw [← klIntegral_ne_top_iff, not_ne_iff] at h
-    rw [h, klIntegral_eq_top_iff_klDiv_eq_top.1 h, EReal.coe_ennreal_top,
-      EReal.top_add_of_ne_bot hP, EReal.top_add_of_ne_bot hμ]
+  rw [TauCeti.klDiv_eq_boltzmannEntropy_add_sub, ← klIntegral_eq_boltzmannEntropy,
+    ← EReal.coe_ennreal_toReal (measure_ne_top P univ), ← measureReal_def, EReal.sub_add_cancel,
+    measureReal_def, EReal.coe_ennreal_toReal (measure_ne_top μ univ)]
 
 /-- For finite measures of equal mass, the Kullback–Leibler integral is Mathlib's `klDiv`. -/
 theorem klIntegral_eq_klDiv [IsFiniteMeasure P] (h : P univ = μ univ) :
     klIntegral P μ = klDiv P μ := by
   have : IsFiniteMeasure μ := ⟨h ▸ measure_lt_top P univ⟩
-  by_cases h_top : klIntegral P μ = ⊤
-  · rw [h_top, klIntegral_eq_top_iff_klDiv_eq_top.1 h_top, EReal.coe_ennreal_top]
-  obtain ⟨h_ac, h_int⟩ := klIntegral_ne_top_iff.1 h_top
-  rw [klIntegral_of_ac_of_integrable h_ac h_int, ← toReal_klDiv_of_measure_eq h_ac h,
-    EReal.coe_ennreal_toReal (klDiv_ne_top h_ac h_int)]
+  rw [klIntegral_eq_boltzmannEntropy, TauCeti.klDiv_eq_boltzmannEntropy_of_measure_univ_eq h]
 
 /-! ### The integral as an expected logarithm -/
 
@@ -218,8 +229,8 @@ theorem klIntegral_withDensity_inv [SigmaFinite P] (hX : AEMeasurable X P)
   filter_upwards [Measure.rnDeriv_withDensity₀ P (f := fun x ↦ (X x)⁻¹) hX.inv] with x hx
   rw [hx, inv_inv]
 
-/-- The Kullback–Leibler integral from a conditional law `Q[|A]` to the restriction of `Q` to `A` is
-`-log Q(A)`. -/
+/-- If `0 < Q(A) < ∞`, the Kullback–Leibler integral from the conditional law `Q[|A]` to the
+restriction of `Q` to `A` is `-log Q(A)`. -/
 theorem klIntegral_cond_restrict (Q : Measure 𝓧) {A : Set 𝓧} (hA : Q A ≠ 0) (hA_top : Q A ≠ ∞) :
     klIntegral Q[|A] (Q.restrict A) = -ENNReal.log (Q A) := by
   have : IsProbabilityMeasure Q[|A] :=
@@ -229,8 +240,8 @@ theorem klIntegral_cond_restrict (Q : Measure 𝓧) {A : Set 𝓧} (hA : Q A ≠
   rw [hQA, klIntegral_withDensity_inv aemeasurable_const (by simp [hA_top])]
   simp [ENNReal.log_inv]
 
-/-- For a conditional law `Q[|A]` and the restriction of `Q` to `A`, Mathlib's `klDiv` is strictly
-smaller than `klIntegral` as soon as `Q A < 1`. -/
+/-- If `0 < Q(A) < 1`, Mathlib's `klDiv` from the conditional law `Q[|A]` to the restriction of `Q`
+to `A` is strictly smaller than `klIntegral`. For a null event, both are `0`. -/
 theorem klDiv_cond_restrict_lt_klIntegral (Q : Measure 𝓧) {A : Set 𝓧} (hA : Q A ≠ 0)
     (hA_lt : Q A < 1) :
     (klDiv Q[|A] (Q.restrict A) : EReal) < klIntegral Q[|A] (Q.restrict A) := by
@@ -286,8 +297,7 @@ theorem erealIntegral_log_le_klIntegral [IsFiniteMeasure P] [SigmaFinite μ]
     have hX_top : X x ≠ ∞ := fun h ↦ by
       simp [Z, h, ENNReal.mul_top (ENNReal.toReal_pos_iff.1 hd).1.ne'] at hZx
     have hXpos : 0 < (X x).toReal := ENNReal.toReal_pos h0 hX_top
-    have hle := Real.log_le_sub_one_of_pos (mul_pos hd hXpos)
-    rw [Real.log_mul hd.ne' hXpos.ne'] at hle
+    have hle := Real.log_le_mul_sub_log_sub_one hXpos hd
     rw [ENNReal.log_pos_real h0 hX_top, EReal.coe_le_coe_iff, hx, ENNReal.toReal_mul]
     linarith
   calc erealIntegral P (fun x ↦ ENNReal.log (X x))
@@ -361,15 +371,15 @@ namespace TauCeti
 
 variable {𝓔 : Set (𝓧 → ℝ≥0∞)}
 
-/-- Let `𝓔` be a set of functions with values in `[0, ∞]`, almost everywhere measurable for `P`,
-which contains `1`. If `X ∈ 𝓔` satisfies `∫ Y / X dP ≤ P(𝓧)` for every `Y ∈ 𝓔`, then `X` has the
-greatest expected logarithm under `P` among the elements of `𝓔`. -/
+/-- Let `𝓔` be a set of functions with values in `[0, ∞]`, almost everywhere measurable for `P`. If
+`X ∈ 𝓔` satisfies `∫ Y / X dP ≤ P(𝓧)` for every `Y ∈ 𝓔` and `X⁻¹` has finite integral with respect
+to `P`, then `X` has the greatest expected logarithm under `P` among the elements of `𝓔`. If `𝓔`
+contains `1`, the hypothesis on `X⁻¹` is a consequence of the bound for `Y = 1`. -/
 theorem isGreatest_erealIntegral_log [IsFiniteMeasure P] (h𝓔 : ∀ Y ∈ 𝓔, AEMeasurable Y P)
-    (h_one : 1 ∈ 𝓔) (hX : X ∈ 𝓔) (h_num : ∀ Y ∈ 𝓔, ∫⁻ x, Y x / X x ∂P ≤ P univ) :
+    (hX_inv : ∫⁻ x, (X x)⁻¹ ∂P ≠ ∞) (hX : X ∈ 𝓔)
+    (h_num : ∀ Y ∈ 𝓔, ∫⁻ x, Y x / X x ∂P ≤ P univ) :
     IsGreatest ((fun Y ↦ erealIntegral P fun x ↦ ENNReal.log (Y x)) '' 𝓔)
       (erealIntegral P fun x ↦ ENNReal.log (X x)) := by
-  have hX_inv : ∫⁻ x, (X x)⁻¹ ∂P ≠ ∞ :=
-    ne_top_of_le_ne_top (measure_ne_top P univ) (by simpa using h_num 1 h_one)
   have := isFiniteMeasure_withDensity hX_inv
   refine ⟨mem_image_of_mem _ hX, forall_mem_image.2 fun Y hY ↦ ?_⟩
   rw [← Measure.klIntegral_withDensity_inv (h𝓔 X hX) hX_inv]
@@ -407,7 +417,9 @@ theorem iSup_erealIntegral_log_eq_iInf_klIntegral [IsFiniteMeasure P]
     (h_num : ∀ Y ∈ 𝓔, ∫⁻ x, Y x / X x ∂P ≤ P univ) :
     ⨆ Y ∈ 𝓔, erealIntegral P (fun x ↦ ENNReal.log (Y x)) =
       ⨅ (μ : Measure 𝓧) (_ : ∀ Y ∈ 𝓔, ∫⁻ x, Y x ∂μ ≤ P univ), P.klIntegral μ := by
-  have h_sup := (isGreatest_erealIntegral_log h𝓔 h_one hX h_num).isLUB.sSup_eq
+  have hX_inv : ∫⁻ x, (X x)⁻¹ ∂P ≠ ∞ :=
+    ne_top_of_le_ne_top (measure_ne_top P univ) (by simpa using h_num 1 h_one)
+  have h_sup := (isGreatest_erealIntegral_log h𝓔 hX_inv hX h_num).isLUB.sSup_eq
   have h_inf := (isLeast_klIntegral (h𝓔 X hX) h_one hX h_num).isGLB.sInf_eq
   rw [sSup_image] at h_sup
   rw [sInf_image] at h_inf

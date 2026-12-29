@@ -17,8 +17,9 @@ For the null `{Ber (1/4), Ber (3/4)}` and the alternative `Ber (1/2)`, strong du
 numeraire `1`. The greatest expected logarithm is `0`, which is the integral from `Ber (1/2)` to
 itself. The integral from `Ber (1/2)` to each of the two laws of the null is positive.
 
-The conditional law of an event, for which the integral and Mathlib's `klDiv` are different, is
-treated in `MeasureTheory.Measure.klIntegral_cond_restrict` and
+The conditional law of an event `A` with `0 < Q(A) < 1`, for which the integral to the restriction
+of `Q` to `A` and Mathlib's `klDiv` are different, is treated in
+`MeasureTheory.Measure.klIntegral_cond_restrict` and
 `MeasureTheory.Measure.klDiv_cond_restrict_lt_klIntegral`.
 -/
 
