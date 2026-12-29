@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Product
 public import TauCeti.Algebra.Coalgebra.Comodule.Free.Basic
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # The free comodule of rank one
@@ -59,9 +60,7 @@ theorem exists_biproduct_freeOne_surjective (V : FGComoduleCat.{u, v, max u v} R
   have hg (i : Fin n) : biproduct.desc g (biproduct.ι (fun _ ↦ freeOne R D) i (1 ⊗ₜ 1)) = s i := by
     rw [← ConcreteCategory.comp_apply, biproduct.ι_desc]
     exact (Comodule.Hom.freeLift_one_tmul _ _).trans (one_smul R (s i))
-  refine ⟨n, biproduct.desc g, (LinearMap.range_eq_top (f := (biproduct.desc g).hom.toLinearMap)).mp
-    (top_le_iff.mp ?_)⟩
-  rw [← hs, Submodule.span_le]
-  exact Set.range_subset_iff.mpr fun i ↦ ⟨_, hg i⟩
+  exact ⟨n, biproduct.desc g, (biproduct.desc g).hom.toLinearMap.surjective_of_span_range_eq_top hs
+    fun i ↦ ⟨_, hg i⟩⟩
 
 end TauCeti.FGComoduleCat

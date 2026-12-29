@@ -121,7 +121,10 @@ noncomputable abbrev piStandardComodule (ι : Type*) [Fintype ι] [DecidableEq �
     standardComodule R n
 
 /-- The coaction of `piStandardComodule` sends the `j`-th basis vector of the `i`-th copy to the
-`j`-th column of the generic matrix, placed in the `i`-th copy. -/
+`j`-th column of the generic matrix, placed in the `i`-th copy. As a simp lemma it is applied before
+the subterms are simplified, since `Comodule.pi_coact` rewrites the coaction on its left-hand
+side. -/
+@[simp↓ high]
 theorem piStandardComodule_coact_single {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι)
     (j : Fin n) :
     (piStandardComodule R n ι).coact (Pi.single i (Pi.single j 1)) =

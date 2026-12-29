@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Corestrict
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.Twist
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Dual
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
@@ -33,6 +34,8 @@ comodules over it, which is what bounds the weights.
 
 * `TauCeti.GeneralLinear.exists_isLeftResolution_biproduct_dual_twistedPolynomialComodule`: the
   resolutions.
+* `TauCeti.GeneralLinear.exists_finset_forall_weightSpace_eq_bot_of_dual_twistedPolynomialComodule`:
+  one finite set contains the weights of all terms of these resolutions.
 
 ## References
 
@@ -48,7 +51,7 @@ open CategoryTheory Limits
 
 namespace TauCeti.GeneralLinear
 
-universe u
+universe u v
 
 variable (R : Type u) [CommRing R] (n : ℕ)
 
@@ -83,5 +86,21 @@ theorem exists_isLeftResolution_biproduct_dual_twistedPolynomialComodule
   -- `Comodule.Corestrict`. So the terms `(twistedPolynomialCoalgHom R n d (-k)).dualCorestrict` of
   -- `hK` are the duals of the comodules `twistedPolynomialComodule R n d (-k)`.
   exact ⟨N, k, K, ε, hε, hK⟩
+
+/-- **The resolutions for `GLₙ` have uniformly bounded weights.** Let `f` be a coalgebra map from
+the coordinate ring of `GLₙ` to a monoid algebra `R[G]`, for instance the restriction of functions
+to a split torus with character lattice `G`. For all `N` and `k` there is a finite set `S` which
+contains the weights along `f` of every term of every complex whose terms are finite direct sums of
+the representations `(P_d ⊗ det ^ (-k))ᵛ` with `d ≤ N`. The resolutions of
+`exists_isLeftResolution_biproduct_dual_twistedPolynomialComodule` are such complexes. -/
+theorem exists_finset_forall_weightSpace_eq_bot_of_dual_twistedPolynomialComodule
+    {G : Type v} (f : coordinateHopfAlgebra R n →ₗc[R] MonoidAlgebra R G) (N k : ℕ) :
+    ∃ S : Finset G, ∀ K : ChainComplex (FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R n)) ℕ,
+      (∀ j, ∃ (ι : Type) (_ : Finite ι) (d : ι → Fin (N + 1)), Nonempty (K.X j ≅
+        ⨁ fun x ↦ FGComoduleCat.dual R _ (twistedPolynomialComodule R n (d x) (-k)))) →
+      ∀ j, ∀ g ∉ S, DiagonalizableGroup.weightSpace (K.X j) f g = ⊥ := by
+  obtain ⟨S, hS⟩ := DiagonalizableGroup.exists_finset_forall_weightSpace_eq_bot_of_iso_biproduct
+    (fun d : Fin (N + 1) ↦ FGComoduleCat.dual R _ (twistedPolynomialComodule R n d (-k))) f
+  exact ⟨S, fun K hK j ↦ have ⟨ι, _, d, ⟨e⟩⟩ := hK j; hS ι d (K.X j) e⟩
 
 end TauCeti.GeneralLinear

@@ -207,14 +207,11 @@ noncomputable def antipodeComp (i : E →ₗc[R] H) : Coop E →ₗc[R] H where
     simp [Coop.counit_apply]
   map_comp_comul := by
     ext x
-    obtain ⟨e, rfl⟩ := Coop.mk_surjective x
-    have h : Coalgebra.comul (i e) = TensorProduct.map i.toLinearMap i.toLinearMap
-        (Coalgebra.comul (R := R) e) := (CoalgHomClass.map_comp_comul_apply i e).symm
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Coop.linearEquiv_apply,
-      Coop.comul_mk, TensorProduct.map_map, LinearMap.comp_assoc,
-      LinearEquiv.comp_symm, LinearMap.comp_id, CoalgHom.coe_toLinearMap]
-    rw [TauCeti.HopfAlgebra.antipode_comul_antidistrib_apply, h, TensorProduct.map_comm,
-      TensorProduct.map_comm, TensorProduct.map_map]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, CoalgHom.coe_toLinearMap]
+    rw [TauCeti.HopfAlgebra.antipode_comul_antidistrib_apply,
+      ← CoalgHomClass.map_comp_comul_apply, Coop.comul_linearEquiv, ← TensorProduct.map_comm,
+      ← TensorProduct.map_comm, TensorProduct.comm_comm, TensorProduct.map_map,
+      TensorProduct.map_map, LinearMap.comp_assoc, CoalgHom.toLinearMap_eq_ofClass]
 
 /-- The linear map underlying `i.antipodeComp` is `S ∘ i`, read on the co-opposite of `E`. -/
 @[simp]
