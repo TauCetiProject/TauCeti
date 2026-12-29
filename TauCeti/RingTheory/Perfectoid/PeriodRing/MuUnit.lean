@@ -60,8 +60,8 @@ theorem algebraMap_mu_dvd_logTeichmuller {x : Additive (tateSubgroup R p)}
   -- apply the Frobenius factorization `A_max → A_cris` to `μ ∣ log [x]` in `A_max`
   have h := map_dvd (frobeniusToACris p R) (associated_toAMax_logTeichmuller_mu p hξ).symm.dvd
   rw [frobeniusToACris_algebraMap, frobeniusToACris_toAMax, ACris.frobenius_logTeichmuller,
-    map_nsmul, nsmul_eq_mul, ← _root_.WittVector.frobeniusEquiv_apply, frobeniusEquiv_mu_eq_xiTilde_mul,
-    map_mul] at h
+    map_nsmul, nsmul_eq_mul, ← _root_.WittVector.frobeniusEquiv_apply,
+    frobeniusEquiv_mu_eq_xiTilde_mul, map_mul] at h
   -- `μ` divides `φ(μ)`, and `p` is a unit of `B⁺_cris`
   have h' := map_dvd (algebraMap (ACris p R) (BCrisPlus p R)) ((dvd_mul_left _ _).trans h)
   have hp : IsUnit (algebraMap (ACris p R) (BCrisPlus p R) p) :=
