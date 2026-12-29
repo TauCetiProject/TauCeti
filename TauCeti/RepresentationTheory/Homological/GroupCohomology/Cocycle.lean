@@ -75,8 +75,9 @@ For the bundled one-cocycles `groupCohomology.cocycles₁ A` of a representation
   on a generating set; `groupCohomology.cocycles₁_list_prod_eq_zero`: it vanishes on a product of
   elements at which it vanishes; `groupCohomology.cocycles₁_prod_ofFn`: its value at a finite
   product, by the product rule.
-* If `G` is finitely generated and `A` is a Noetherian `k`-module, then `Z¹(G, A)` and its
-  quotient `H¹(G, A)` are finitely generated `k`-modules (instances).
+* If `G` is finitely generated and `A` is a Noetherian `k`-module, then `Z¹(G, A)` is
+  Noetherian. Its quotient `H¹(G, A)` is Noetherian whenever `Z¹(G, A)` is. These instances
+  also give finite generation over `k`.
 * `groupCohomology.cocycles₁_apply_inv_mul_inv_mul_mul`: the value of a one-cocycle at a
   commutator `a⁻¹ b⁻¹ a b`, given by the Fox derivatives of the commutator.
 * `groupCohomology.cocycles₁_apply_mem_coinvariantsKer_of_mem_commutator`: modulo the coinvariant
@@ -408,16 +409,16 @@ theorem cocycles₁_ext_of_closure_eq_top {s : Set G} (hs : Subgroup.closure s =
   | mul g g' _ _ hg hg' => rw [cocycles₁_map_mul, cocycles₁_map_mul f', hg, hg']
   | inv g _ hg => rw [cocycles₁_apply_inv, cocycles₁_apply_inv f', hg]
 
-/-- **Finite generation of one-cocycles.** If `A` is a Noetherian `k`-module, evaluation on a
+/-- **Noetherianity of one-cocycles.** If `A` is a Noetherian `k`-module, evaluation on a
 finite generating set `S` of `G` embeds `Z¹(G, A)` into the Noetherian `k`-module `S → A`. -/
-instance [Group.FG G] [IsNoetherian k A] : Module.Finite k (cocycles₁ A) := by
+instance [Group.FG G] [IsNoetherian k A] : IsNoetherian k (cocycles₁ A) := by
   obtain ⟨S, hS, hfin⟩ := Group.fg_iff.1 ‹Group.FG G›
   have := hfin.to_subtype
   let ev : cocycles₁ A →ₗ[k] (S → A) :=
     { toFun f x := f x
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
-  exact Module.Finite.of_injective ev fun f f' h ↦
+  exact isNoetherian_of_injective ev fun f f' h ↦
     cocycles₁_ext_of_closure_eq_top hS fun g hg ↦ congrFun h ⟨g, hg⟩
 
 /-- Every class in `H¹(G, A)` is the class of a one-cocycle: the projection
@@ -425,10 +426,10 @@ instance [Group.FG G] [IsNoetherian k A] : Module.Finite k (cocycles₁ A) := by
 theorem H1π_surjective (A : Rep.{u} k G) : Function.Surjective (H1π A).hom :=
   (ModuleCat.epi_iff_surjective _).1 inferInstance
 
-/-- **Finite generation of first cohomology.** For `G` finitely generated and `A` a Noetherian
-`k`-module, `H¹(G, A)` is finitely generated over `k` as a quotient of `Z¹(G, A)`. -/
-instance {A : Rep.{u} k G} [Group.FG G] [IsNoetherian k A] : Module.Finite k (H1 A) :=
-  Module.Finite.of_surjective (H1π A).hom (H1π_surjective A)
+/-- **Noetherianity of first cohomology.** If `Z¹(G, A)` is a Noetherian `k`-module, then so
+is its quotient `H¹(G, A)`. -/
+instance {A : Rep.{u} k G} [IsNoetherian k (cocycles₁ A)] : IsNoetherian k (H1 A) :=
+  isNoetherian_of_surjective (H1π A).hom (LinearMap.range_eq_top.mpr (H1π_surjective A))
 
 /-- A one-cocycle vanishing at every element of a list vanishes at its product. -/
 theorem cocycles₁_list_prod_eq_zero (f : cocycles₁ A) {l : List G} (hl : ∀ x ∈ l, f x = 0) :
