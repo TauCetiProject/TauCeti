@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.GenericTuple
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Points
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
-import TauCeti.Algebra.MonoidAlgebra.CyclicLinearForm
+import TauCeti.Algebra.MonoidAlgebra.Basis
 import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.GroupTheory.SemidirectProduct
 import TauCeti.GroupTheory.SemidirectProduct.Coordinates
@@ -28,8 +28,10 @@ field of characteristic zero, these functions generate all invariant functions o
 the space of tuples. Hence the classes of the trace at the elements of `Γ` generate the
 invariant word algebra of `Γ` and `GL_d`, and they determine each homomorphism out of it.
 
-The values at these classes of a homomorphism `χ` from the invariant word algebra to a commutative
-`k`-algebra `B` define a linear map `B[Γ] → B`, the trace function of `χ`.
+The values at these classes of a homomorphism `χ` from the invariant word algebra to a `k`-algebra
+`B` define a left `B`-linear map `B[Γ] → B`, the trace function of `χ`. Here `B` need not be
+commutative, so `B` can be the algebra of endomorphisms of a module on which the invariant word
+algebra acts.
 
 The assumption on `k` is essential: in characteristic `p` the trace of each scalar matrix in `GL_p`
 is zero, so each polynomial in the traces of words is constant on the scalar matrices, but the
@@ -197,16 +199,16 @@ section ExcursionTrace
 
 variable {Γ : Type w} [Group Γ] {q : Γ →* Q}
 
-variable {B : Type*} [CommRing B] [Algebra k B]
+variable {B : Type*} [Semiring B] [Algebra k B]
 
 /-- The trace function of a homomorphism `χ` from the invariant word algebra of `Γ` and `GL_d` to
-`B`, extended linearly to the group algebra: it sends `γ` to the value of `χ` at the class of the
-trace at `γ`. -/
+`B`, extended to a left `B`-linear map on the group algebra: it sends `γ` to the value of `χ` at the
+class of the trace at `γ`. -/
 def excursionTrace
     (χ : InvariantWordAlgebra (pointsFunctor (H := coordinateHopfAlgebra k d) :
       CommAlgCat.{a} k ⥤ _) (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) q →ₐ[k] B) :
     B[Γ] →ₗ[B] B :=
-  (basis Γ B).constr B fun γ ↦ χ (ι _ _ (map_one_apply _) q (fun _ ↦ γ) traceInvariant)
+  (basis Γ B).constr ℕ fun γ ↦ χ (ι _ _ (map_one_apply _) q (fun _ ↦ γ) traceInvariant)
 
 @[simp]
 theorem excursionTrace_single
@@ -224,7 +226,6 @@ theorem excursionTrace_evalInvariantWord {B : Type a} [CommRing B] [Algebra k B]
     (ρ : Γ →* GL (Fin d) B) :
     excursionTrace (evalInvariantWord k q ρ) = Matrix.traceLinearMap (Fin d) B B ∘ₗ
       (lift B (Matrix (Fin d) (Fin d) B) Γ ((Units.coeHom _).comp ρ)).toLinearMap := by
-  rw [← basis_constr_trace]
   refine (basis Γ B).ext fun γ ↦ ?_
   simp [evalInvariantWord_ι_traceInvariant, -evalInvariantWord_ι]
 
@@ -370,7 +371,7 @@ theorem invariantWordAlgebra_algHom_ext {B : Type*} [Semiring B] [Algebra k B]
   AlgHom.ext_of_adjoin_eq_top (adjoin_range_ι_traceInvariant q) (by rintro _ ⟨γ, rfl⟩; exact h γ)
 
 /-- Over a `ℚ`-algebra `k`, an excursion character is determined by its trace function. -/
-theorem excursionTrace_injective {B : Type*} [CommRing B] [Algebra k B] :
+theorem excursionTrace_injective {B : Type*} [Semiring B] [Algebra k B] :
     Function.Injective (excursionTrace (k := k) (Q := Q) (q := q) (d := d) (B := B) (Γ := Γ) :
       (InvariantWordAlgebra (pointsFunctor (H := coordinateHopfAlgebra k d) :
         CommAlgCat.{a} k ⥤ _) (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) q →ₐ[k] B) → _) :=
