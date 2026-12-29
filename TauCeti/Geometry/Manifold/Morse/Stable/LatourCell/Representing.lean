@@ -13,6 +13,7 @@ import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.FundamentalChain
 import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.TotallyDisconnected
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Coefficients
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Prod
+import TauCeti.Geometry.Manifold.ModelTransport.Finrank
 
 /-!
 # Fundamental classes of the Latour cells and representing cell chain systems
@@ -114,6 +115,9 @@ opposite. With equal signs the Morse complex of the circle would have the differ
 * `exists_isRepresenting_and_exists_cellChainSystem_isRepresenting_of_boundaryOrientation`, in
   `IsMorseSmale`: integral representing twisting and cell chain systems of oriented trajectory
   spaces and Latour cells, changed to any commutative ring.
+* `TauCeti.IsAdaptedPseudoGradient.HasRepresentingCellChains.mapRingHom`: having representing cell
+  chains is preserved by change of coefficients, for a Morse–Smale pseudo-gradient and levels as
+  above.
 * `TauCeti.IsAdaptedPseudoGradient.RepresentsFundamentalClasses.hasRepresentingCellChains`: when `1`
   is the only unit, twisting chain systems representing the fundamental classes of the trajectory
   spaces have representing cell chains, for a Morse–Smale pseudo-gradient and levels as above.
@@ -989,6 +993,39 @@ theorem RepresentsFundamentalClasses.hasRepresentingCellChains
     hX.HasRepresentingCellChains hc S :=
   let ⟨_, hμ, hSμ⟩ := (hX.representsFundamentalClasses_iff hc).1 hS
   h.exists_cellChainSystem_isRepresenting_of_subsingleton_units hf hc hdense k hμ hSμ
+
+/-- **Having representing cell chains is preserved by change of coefficients.** For a Morse–Smale
+pseudo-gradient and countably many levels which avoid the critical values and are dense between
+them, if a twisting chain system `S` over `k` has representing cell chains, then so does its change
+of coefficients along every ring homomorphism `φ : k →+* k'`: the images of the cell chains
+represent the images of the fundamental classes, which are again fundamental classes. -/
+theorem HasRepresentingCellChains.mapRingHom.{u}
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+    [CompactSpace M] [T2Space M] {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+    {ι : Type u} [Countable ι] {hX : IsAdaptedPseudoGradient f X} {c : ι → ℝ}
+    {hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x} [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+    {k k' : Type u} [CommRing k] [CommRing k'] {S : TwistingChainSystem
+      (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
+      (hX.morseBrokenTrajectorySpaceComp hc) k}
+    (hS : hX.HasRepresentingCellChains hc S) (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
+    (φ : k →+* k') : hX.HasRepresentingCellChains hc (S.mapRingHom φ) := by
+  obtain ⟨ν, hν, Γ, hΓ⟩ := (hX.hasRepresentingCellChains_iff hc).1 hS
+  refine (hX.hasRepresentingCellChains_iff hc).2
+    ⟨_, fun x ↦ ?_, Γ.mapRingHom φ, hΓ.mapRingHom φ⟩
+  -- The unbroken half-trajectories are open in the cell and charted on `ℝ^(ind x)`, here in the
+  -- universe of the cell.
+  obtain ⟨C⟩ := hX.nonempty_chartedSpace_compl_morseLatourCellBoundary (c := c) hf x
+  let := ChartedSpace.ofFinrankEq (𝕜 := ℝ)
+    (E := EuclideanSpace ℝ (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)))
+    (E' := EuclideanSpace ℝ (ULift.{u} (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x))))
+    ↥(hX.morseLatourCellBoundary c x)ᶜ
+    (by rw [finrank_euclideanSpace_ulift_fin, finrank_euclideanSpace_fin])
+  exact (hν x).cubicalHomologyMapRingHom
+    ((finrank_euclideanSpace_ulift_fin _).trans (Int.toNat_natCast _).symm)
+    (h.isClosed_morseLatourCellBoundary hc hf (hdense x)).isOpen_compl.isOpenEmbedding_subtypeVal
+    (by rw [Subtype.range_coe]) φ
 
 end IsAdaptedPseudoGradient
 
