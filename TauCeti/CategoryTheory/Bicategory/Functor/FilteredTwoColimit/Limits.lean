@@ -47,7 +47,7 @@ private lemma exists_lift_ι {t : Cone D} (ht : IsLimit t)
     ∃ m : s.pt ⟶ (ι F j).obj t.pt, ∀ i, m ≫ (ι F j).map (t.π.app i) = s.π.app i := by
   choose k a b φ h using fun i ↦
     exists_homMk (X := s.pt) (Y := (ι F j).obj (D.obj i)) (s.π.app i)
-  obtain ⟨r, x, y, e, hx, hy⟩ := IsFiltered.commonStage (i := s.pt.stage) (j := j) a b
+  obtain ⟨r, x, y, e, hx, hy⟩ := IsFiltered.exists_common_refinement (i := s.pt.stage) (j := j) a b
   let ψ (i : I) := pushHom (φ i) (e i) x y (hx i) (hy i)
   have hs (i : I) : homMk (X := s.pt) (Y := (ι F j).obj (D.obj i)) x y (ψ i) = s.π.app i :=
     (homMk_pushHom (φ i) (e i) x y (hx i) (hy i)).trans (h i)
@@ -58,7 +58,8 @@ private lemma exists_lift_ι {t : Cone D} (ht : IsLimit t)
     rw [← hs i, ← hs i', ι_map_eq_homMk (D.map u) y, homMk_comp_homMk] at H
     simpa only [Functor.const_obj_obj, Functor.comp_obj, homMk_eq_ιCompIso_comp,
       cancel_epi, cancel_mono] using H
-  obtain ⟨q, c, hc⟩ := eventual_eq (F := F) (k := r) (I := Σ i i' : I, i ⟶ i')
+  obtain ⟨q, c, hc⟩ := exists_forall_map_eq_of_ι_map_eq (F := F) (k := r)
+    (I := Σ i i' : I, i ⟶ i')
     (fun _ ↦ (F.map x.toLoc).toFunctor.obj s.pt.obj)
     (fun p ↦ (F.map y.toLoc).toFunctor.obj (D.obj p.2.1))
     (fun p ↦ ψ p.1 ≫ (F.map y.toLoc).toFunctor.map (D.map p.2.2))
@@ -98,7 +99,7 @@ private lemma cone_hom_ext {t : Cone D} (ht : IsLimit t)
     have H := h i
     rw [ι_map_eq_homMk (t.π.app i) b, homMk_comp_homMk, homMk_comp_homMk] at H
     simpa only [homMk_eq_ιCompIso_comp, cancel_epi, cancel_mono] using H
-  obtain ⟨q, c, hc⟩ := eventual_eq (F := F) (k := k)
+  obtain ⟨q, c, hc⟩ := exists_forall_map_eq_of_ι_map_eq (F := F) (k := k)
     (fun _ : I ↦ (F.map a.toLoc).toFunctor.obj Z.obj)
     (fun i ↦ (F.map b.toLoc).toFunctor.obj (D.obj i))
     (fun i ↦ φ ≫ (F.map b.toLoc).toFunctor.map (t.π.app i))
@@ -139,7 +140,7 @@ private lemma exists_desc_ι {t : Cocone D} (ht : IsColimit t)
     ∃ m : (ι F j).obj t.pt ⟶ s.pt, ∀ i, (ι F j).map (t.ι.app i) ≫ m = s.ι.app i := by
   choose k a b φ h using fun i ↦
     exists_homMk (X := (ι F j).obj (D.obj i)) (Y := s.pt) (s.ι.app i)
-  obtain ⟨r, x, y, e, hx, hy⟩ := IsFiltered.commonStage (i := j) (j := s.pt.stage) a b
+  obtain ⟨r, x, y, e, hx, hy⟩ := IsFiltered.exists_common_refinement (i := j) (j := s.pt.stage) a b
   let ψ (i : I) := pushHom (φ i) (e i) x y (hx i) (hy i)
   have hs (i : I) : homMk (X := (ι F j).obj (D.obj i)) (Y := s.pt) x y (ψ i) = s.ι.app i :=
     (homMk_pushHom (φ i) (e i) x y (hx i) (hy i)).trans (h i)
@@ -150,7 +151,8 @@ private lemma exists_desc_ι {t : Cocone D} (ht : IsColimit t)
     rw [← hs i, ← hs i', ι_map_eq_homMk (D.map u) x, homMk_comp_homMk] at H
     simpa only [Functor.const_obj_obj, Functor.comp_obj, homMk_eq_ιCompIso_comp,
       cancel_epi, cancel_mono] using H
-  obtain ⟨q, c, hc⟩ := eventual_eq (F := F) (k := r) (I := Σ i i' : I, i ⟶ i')
+  obtain ⟨q, c, hc⟩ := exists_forall_map_eq_of_ι_map_eq (F := F) (k := r)
+    (I := Σ i i' : I, i ⟶ i')
     (fun p ↦ (F.map x.toLoc).toFunctor.obj (D.obj p.1))
     (fun _ ↦ (F.map y.toLoc).toFunctor.obj s.pt.obj)
     (fun p ↦ (F.map x.toLoc).toFunctor.map (D.map p.2.2) ≫ ψ p.2.1)
@@ -190,7 +192,7 @@ private lemma cocone_hom_ext {t : Cocone D} (ht : IsColimit t)
     have H := h i
     rw [ι_map_eq_homMk (t.ι.app i) a, homMk_comp_homMk, homMk_comp_homMk] at H
     simpa only [homMk_eq_ιCompIso_comp, cancel_epi, cancel_mono] using H
-  obtain ⟨q, c, hc⟩ := eventual_eq (F := F) (k := k)
+  obtain ⟨q, c, hc⟩ := exists_forall_map_eq_of_ι_map_eq (F := F) (k := k)
     (fun i : I ↦ (F.map a.toLoc).toFunctor.obj (D.obj i))
     (fun _ ↦ (F.map b.toLoc).toFunctor.obj Z.obj)
     (fun i ↦ (F.map a.toLoc).toFunctor.map (t.ι.app i) ≫ φ)

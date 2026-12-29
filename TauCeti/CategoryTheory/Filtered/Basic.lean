@@ -99,7 +99,7 @@ end CategoryTheory.Functor
 namespace CategoryTheory.IsFiltered
 
 /-- A finite family of cospans with the same two endpoints admits one common refinement. -/
-theorem commonStage {J : Type*} [Category* J] [IsFilteredOrEmpty J]
+theorem exists_common_refinement {J : Type*} [Category* J] [IsFilteredOrEmpty J]
     {I : Type*} [Finite I] {i j : J} {k : I → J}
     (a : ∀ t, i ⟶ k t) (b : ∀ t, j ⟶ k t) :
     ∃ (l : J) (x : i ⟶ l) (y : j ⟶ l) (c : ∀ t, k t ⟶ l),

@@ -446,7 +446,7 @@ theorem ι_map_eq_ι_map_iff {X Y : F.obj (.mk j)} {f g : X ⟶ Y} :
     rw [ι_map_eq_homMk f a, ι_map_eq_homMk g a, h]
 
 /-- All equations in a finite family that hold in the colimit hold at one later stage. -/
-theorem eventual_eq {I : Type*} [Finite I] {k : J}
+theorem exists_forall_map_eq_of_ι_map_eq {I : Type*} [Finite I] {k : J}
     (X Y : I → F.obj (.mk k)) (φ ψ : ∀ i, X i ⟶ Y i)
     (h : ∀ i, (ι F k).map (φ i) = (ι F k).map (ψ i)) :
     ∃ (l : J) (c : k ⟶ l), ∀ i,
