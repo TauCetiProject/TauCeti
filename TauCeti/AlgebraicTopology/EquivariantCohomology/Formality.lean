@@ -16,12 +16,15 @@ import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.MorseInequalities
 import TauCeti.AlgebraicTopology.Cohomology.Fibration.FiberBundle
 import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
 import TauCeti.AlgebraicTopology.EquivariantCohomology.BettiNumber
+import TauCeti.AlgebraicTopology.Homotopy.Relative.CellDimension
 import TauCeti.AlgebraicTopology.Singular.Kunneth.BettiNumber
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.FiberBundle.Associated.CommutingAction
 import TauCeti.Topology.FiberBundle.Associated.Homotopy
 import TauCeti.Topology.FiberBundle.Proper
 import TauCeti.Topology.FiberBundle.Separation
+import TauCeti.Topology.Homotopy.SerreFibration.TotalSpace
 
 /-!
 # Rational equivariant formality from the Betti numbers of the fixed locus
@@ -69,8 +72,8 @@ So if `∑ b_q(M) ≤ ∑ b_q(A)`, the upper bound is attained.
 ## Main results
 
 * `TauCeti.surjective_singularCohomologyMap_fiberInclusion_of_sum_bettiNumber_le`: the classes of
-  `M` extend to the associated bundle `P ×_G M`, for a commutative group `G` that is a continuous
-  quotient of a torus.
+  `M` extend to the associated bundle `P ×_G M`, for a group `G` that is the image of a torus under
+  a continuous homomorphism.
 * `surjective_singularCohomologyMap_torusBorelFiberInclusion_of_sum_bettiNumber_le`, in the
   namespace `TauCeti.ComplexProjectiveSpace`: the classes of `M` extend to the finite Borel
   constructions.
@@ -103,7 +106,7 @@ section Embedding
 
 variable {ι : Type*} [Finite ι] {X W A : Type} [TopologicalSpace X] [TopologicalSpace W]
   [TopologicalSpace A] [MulAction (ι → Circle) X] [MulAction (ι → Circle) W]
-  [MulAction (ι → Circle) A] [ContinuousSMul (ι → Circle) X] [ContinuousSMul (ι → Circle) A]
+  [MulAction (ι → Circle) A] [ContinuousSMul (ι → Circle) X]
   (k : Type) [Field k] [CharZero k] [CompactSpace X] [T2Space X]
 
 /-- Borel's inequality for the fixed locus of a torus action, with the finiteness of the homology
@@ -121,6 +124,7 @@ private theorem finite_and_sum_bettiNumber_le_of_isOpenEmbedding (j : W →[ι �
       (ModuleCat.of k k)).obj (TopCat.of A))) ∧
     ∀ {D : Finset ℕ}, (∀ q ∉ D, bettiNumber k X q = 0) → ∀ s : Finset ℕ,
       ∑ q ∈ s, bettiNumber k A q ≤ ∑ q ∈ D, bettiNumber k X q := by
+  have : ContinuousSMul (ι → Circle) A := continuousSMul_of_forall_smul_eq_self hA
   let V : SubMulAction (ι → Circle) X :=
     ⟨range j, by rintro t _ ⟨w, rfl⟩; exact ⟨t • w, map_smul j t w⟩⟩
   let e : W ≃ₜ V := hj.isEmbedding.toHomeomorph
@@ -160,11 +164,9 @@ variable {ι : Type*} [Finite ι] {G : Type} [Group G] [TopologicalSpace G]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   {M W A : Type} [TopologicalSpace M] [TopologicalSpace W] [TopologicalSpace A]
   [MulAction G M] [MulAction G W] [MulAction G A] [ContinuousSMul G M] [ContinuousSMul G W]
-  [ContinuousSMul G A]
   [MulAction (ι → Circle) M] [MulAction (ι → Circle) W] [MulAction (ι → Circle) A]
-  [ContinuousSMul (ι → Circle) M] [ContinuousSMul (ι → Circle) A]
+  [ContinuousSMul (ι → Circle) M]
   [SMulCommClass G (ι → Circle) M] [SMulCommClass G (ι → Circle) W]
-  [SMulCommClass G (ι → Circle) A]
   (k : Type) [Field k] [CharZero k] [CompactSpace M] [T2Space M]
 
 /-- Borel's inequality for the action of a torus on `P ×_G M` through `M`, for an action commuting
@@ -189,6 +191,10 @@ private theorem sum_natCard_cell_mul_sum_bettiNumber_le
     (S s : Finset ℕ) :
     (∑ n ∈ S, Nat.card (cell (univ : Set B) n)) * ∑ q ∈ s, bettiNumber k A q ≤
       ∑ q ∈ D, bettiNumber k (TotalSpace M (AssociatedBundle G P M)) q := by
+  -- The trivial actions on `A` are continuous and commute.
+  have : ContinuousSMul G A := continuousSMul_of_forall_smul_eq_self hA
+  have : ContinuousSMul (ι → Circle) A := continuousSMul_of_forall_smul_eq_self hAT
+  have : SMulCommClass G (ι → Circle) A := ⟨fun g t v ↦ by simp only [hA, hAT]⟩
   have : CompactSpace B := isCompact_univ_iff.1 (isCompact_iff_compactSpace.2 inferInstance)
   have h := (finite_and_sum_bettiNumber_le_of_isOpenEmbedding (ι := ι) k
     (X := TotalSpace M (AssociatedBundle G P M)) (W := TotalSpace W (AssociatedBundle G P W))
@@ -278,10 +284,10 @@ end Total
 
 section Torus
 
-variable {ι : Type*} [Finite ι] {G : Type} [CommGroup G] [TopologicalSpace G]
+variable {ι : Type*} [Finite ι] {G : Type} [Group G] [TopologicalSpace G]
   {ψ : (ι → Circle) →ₜ* G} (hψ : Function.Surjective ψ)
   {M : Type} [TopologicalSpace M] [MulAction G M] [ContinuousSMul G M] [CompactSpace M] [T2Space M]
-  {A : Type} [TopologicalSpace A] [MulAction G A] [ContinuousSMul G A]
+  {A : Type} [TopologicalSpace A] [MulAction G A]
   (k : Type) [Field k] [CharZero k] {V : SubMulAction G M} (hV : IsOpen (V : Set M))
   (hfix : SubMulAction.fixedPoints G M ≤ V) (hA : ∀ (g : G) (v : A), g • v = v)
   (i : A →[G] V) (r : V →[G] A) (hi : Continuous i) (hr : Continuous r) (hri : ∀ v, r (i v) = v)
@@ -295,37 +301,42 @@ variable {ι : Type*} [Finite ι] {G : Type} [CommGroup G] [TopologicalSpace G]
 include hψ hV hfix hA hri hH hM hD hle
 
 /-- **Fibre classes extend when the fixed locus has the total Betti number of the space.** Let `G`
-be a commutative group that is the image of a torus `(S¹)^ι` under a continuous homomorphism `ψ`,
-acting continuously on a compact Hausdorff space `M` with finite-dimensional homology over a field
-`k` of characteristic zero. Let an invariant open neighbourhood `V` of the fixed locus have an
-equivariant deformation retraction onto a space `A` with trivial action, such as `A = M^G`: there
-are equivariant maps `i : A → V` and `r : V → A` with `r ∘ i = id`, and a homotopy `H` through
+be a group that is the image of a torus `(S¹)^ι` under a continuous homomorphism `ψ`, acting
+continuously on a compact Hausdorff space `M` with finite-dimensional homology over a field `k` of
+characteristic zero. Let an invariant open neighbourhood `V` of the fixed locus have an equivariant
+deformation retraction onto a space `A` with trivial action, such as `A = M^G`: there are
+equivariant maps `i : A → V` and `r : V → A` with `r ∘ i = id`, and a homotopy `H` through
 equivariant maps from `i ∘ r` to the identity of `V`. Suppose that the Betti numbers of `M` vanish
 outside the finite set `D` and that their sum is at most the sum of the Betti numbers of `A` in some
 finite set of degrees.
 
-Let `P` be a principal `G`-bundle with path connected total space over a Hausdorff space with a
-finite CW structure with one zero-cell and no cells of odd dimension. Then restriction along the
-fibre inclusion `v ↦ [p, v]`, `Hᵐ(P ×_G M; k) ⟶ Hᵐ(M; k)`, is surjective in every degree. -/
+Let `P` be a principal `G`-bundle over a Hausdorff space with a finite CW structure with one
+zero-cell and no cells of odd dimension. Then restriction along the fibre inclusion `v ↦ [p, v]`,
+`Hᵐ(P ×_G M; k) ⟶ Hᵐ(M; k)`, is surjective in every degree. -/
 theorem surjective_singularCohomologyMap_fiberInclusion_of_sum_bettiNumber_le {B : Type}
     [TopologicalSpace B] [T2Space B] (hB : HasConnectedEvenFiniteCWStructure B) {P : B → Type}
     [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)] [FiberBundle G P]
-    [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [PathConnectedSpace (TotalSpace G P)]
-    (p : TotalSpace G P) (m : ℕ) :
+    [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] (p : TotalSpace G P) (m : ℕ) :
     Function.Surjective (_root_.TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} k)) (k := k)
       (M := 𝟙_ (ModuleCat.{0} k)) (TopCat.ofHom (fiberInclusion G M p)) m) := by
   obtain ⟨_, _, h₀, hodd⟩ := hasConnectedEvenFiniteCWStructure_iff.1 hB
   obtain ⟨_, ⟨j⟩⟩ := Nat.card_eq_one_iff_unique.1 h₀
+  -- The base has a single zero-cell and `G` is the image of a torus. So both are path connected,
+  -- and so is the total space of `P`.
+  let _ : Unique (cell (univ : Set B) 0) := uniqueOfSubsingleton j
+  have := pathConnectedSpace_of_unique_cell_zero (univ : Set B)
+  have : PathConnectedSpace B := (Homeomorph.Set.univ B).pathConnectedSpace
+  have : PathConnectedSpace G := hψ.pathConnectedSpace (map_continuous ψ)
+  -- As the image of a commutative group, `G` is commutative.
+  let _ : CommGroup G := (ψ : (ι → Circle) →* G).commGroupOfSurjective hψ
   -- Let the torus act through `ψ`. By `MulAction.compHom_smul_def`, `t • v` is then definitionally
   -- `ψ t • v`.
   let _ : MulAction (ι → Circle) M := MulAction.compHom M (ψ : (ι → Circle) →* G)
   let _ : MulAction (ι → Circle) V := MulAction.compHom V (ψ : (ι → Circle) →* G)
   let _ : MulAction (ι → Circle) A := MulAction.compHom A (ψ : (ι → Circle) →* G)
   have : ContinuousSMul (ι → Circle) M := MulAction.continuousSMul_compHom (map_continuous ψ)
-  have : ContinuousSMul (ι → Circle) A := MulAction.continuousSMul_compHom (map_continuous ψ)
   have : SMulCommClass G (ι → Circle) M := ⟨fun g t v ↦ smul_comm g (ψ t) v⟩
   have : SMulCommClass G (ι → Circle) V := ⟨fun g t v ↦ smul_comm g (ψ t) v⟩
-  have : SMulCommClass G (ι → Circle) A := ⟨fun g t v ↦ smul_comm g (ψ t) v⟩
   have hfixV (v : M) (hv : ∀ t : ι → Circle, t • v = v) : v ∈ range V.subtype :=
     ⟨⟨v, hfix (SubMulAction.mem_fixedPoints.2 fun g ↦ by
       obtain ⟨t, rfl⟩ := hψ g
@@ -355,7 +366,7 @@ local notation "ET" ι:max n:max => ι → sphere (0 : EuclideanSpace ℂ (Fin (
 variable {ι : Type} [Finite ι] {M : Type} [TopologicalSpace M] [MulAction (ι → sphere (0 : ℂ) 1) M]
   [ContinuousSMul (ι → sphere (0 : ℂ) 1) M] [CompactSpace M] [T2Space M]
   {A : Type} [TopologicalSpace A] [MulAction (ι → sphere (0 : ℂ) 1) A]
-  [ContinuousSMul (ι → sphere (0 : ℂ) 1) A] (k : Type) [Field k] [CharZero k]
+  (k : Type) [Field k] [CharZero k]
   {V : SubMulAction (ι → sphere (0 : ℂ) 1) M} (hV : IsOpen (V : Set M))
   (hfix : SubMulAction.fixedPoints (ι → sphere (0 : ℂ) 1) M ≤ V)
   (hA : ∀ (t : ι → sphere (0 : ℂ) 1) (v : A), t • v = v)
