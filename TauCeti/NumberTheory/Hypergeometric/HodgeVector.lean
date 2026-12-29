@@ -739,21 +739,6 @@ theorem reverse_hodgeVector (hneg : -P = P) : P.hodgeVector.reverse = P.hodgeVec
 
 /-! ### Swap -/
 
-/-- The walk is closed, so it steps up from height `g` as often as it steps down to `g`. -/
-private theorem card_filter_up_eq_card_filter_down (g : ℤ) :
-    ((Finset.range (2 * P.degree)).filter
-        fun i ↦ P.height i = g ∧ P.height (i + 1) = g + 1).card =
-      ((Finset.range (2 * P.degree)).filter
-        fun i ↦ P.height i = g + 1 ∧ P.height (i + 1) = g).card := by
-  -- The indicator of the heights above `g` telescopes to `0` along the walk.
-  have htel := Finset.sum_range_sub (fun i ↦ if g < P.height i then (1 : ℤ) else 0) (2 * P.degree)
-  rw [height_two_mul_degree, height_zero, sub_self] at htel
-  rw [← Nat.cast_inj (R := ℤ), ← sub_eq_zero, Finset.natCast_card_filter,
-    Finset.natCast_card_filter, ← Finset.sum_sub_distrib, ← htel]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  have := P.height_succ_eq_add_one_or_sub_one (Finset.mem_range.1 hi)
-  grind
-
 /-- The swap reflects the recorded heights by `h ↦ -1 - h`: it turns the walk upside down, and the
 closed walk steps down to a height as often as it steps up from it. -/
 theorem recordedHeights_swap :

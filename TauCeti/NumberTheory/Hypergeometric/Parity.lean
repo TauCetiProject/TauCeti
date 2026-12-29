@@ -12,18 +12,19 @@ public import TauCeti.NumberTheory.Hypergeometric.HodgeVector
 
 Let `(A, B)` be a cyclotomic datum of degree `d` and weight `w`, and let `m_A`, `m_B` be the
 multiplicities of `1` in `A` and `B`. The recorded heights of its zigzag walk are symmetric about
-`(m_B - m_A - 1) / 2`, so the least of them, `m`, satisfies `w + 1 = m_B - m_A - 2m`. This file
-draws the consequences:
+`(m_B - m_A - 1) / 2`, so for `d > 0` the least of them, `m`, satisfies `w + 1 = m_B - m_A - 2m`.
+This file draws the consequences:
 
 * the *first parity law*: for `d > 0`, the weight is even exactly when `m_A + m_B` is odd;
 * the *second parity law*: if the weight is odd then the degree is even;
 * the *type* of the datum, orthogonal for even weight and symplectic for odd weight. It is the
   type of the bilinear form carried by a motive of weight `w` which is self-dual up to a Tate
   twist, and by the second parity law symplectic data have even degree;
-* the *Hodge twist* `δ = (w + 1 - m_A - m_B) / 2`. The division is exact and `δ` is a natural
-  number, because `δ = -m - m_A` and the walk goes down to `-m_A`. It is the exponent for which
-  `q ^ δ` times the finite hypergeometric sum over a field of `q` elements is the Frobenius trace
-  of the motive with Hodge numbers `h^{p, w-p}`, `0 ≤ p ≤ w`.
+* the *Hodge twist* `δ = (w + 1 - m_A - m_B) / 2`. For `d > 0` the division is exact. For every
+  datum `δ = -m - m_A`, which is nonnegative because the walk goes down to `-m_A`; the empty datum
+  has `w = δ = 0`. The twist is the exponent for which `q ^ δ` times the finite hypergeometric sum
+  over a field of `q` elements is the Frobenius trace of the motive with Hodge numbers
+  `h^{p, w-p}`, `0 ≤ p ≤ w`.
 
 The two parity laws hold for every parameter pair stable under negation, with the multiplicities
 of the class `0` in place of `m_A` and `m_B`, and are proved in that form first.
@@ -38,8 +39,8 @@ of the class `0` in place of `m_A` and `m_B`, and are proved in that form first.
   cyclotomic datum.
 * `TauCeti.Hypergeometric.MotiveType` and `TauCeti.Hypergeometric.CyclotomicData.type`: the type.
 * `TauCeti.Hypergeometric.CyclotomicData.hodgeTwist`: the exponent `δ`, with
-  `two_mul_hodgeTwist` (the division is exact), `natCast_hodgeTwist` (`δ = -m - m_A`) and
-  `hodgeTwist_swap`.
+  `two_mul_hodgeTwist` (the division is exact for `d > 0`), `natCast_hodgeTwist`
+  (`δ = -m - m_A`) and `hodgeTwist_swap`.
 
 ## References
 
