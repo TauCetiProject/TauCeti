@@ -45,7 +45,8 @@ of a Dedekind domain and the places of a function field are such families.
 * `TauCeti.AlgebraicK2.map_mem_unramifiedOutside`, `TauCeti.AlgebraicK2.map_mem_unramifiedSubgroup`:
   restriction along a homomorphism of fields `F → E` preserves unramified classes, if each valuation
   on `E` at which this is claimed is integral on the image of `F`, or there is a surjective member
-  of the family on `F` whose integral elements go to integral elements.
+  of the family on `F` whose integral elements go to integral elements. For the classes unramified
+  outside `S` that member must lie outside `S`.
 * `TauCeti.AlgebraicK2.ker_totalTameSymbolHom`: the kernel of the total tame symbol is the
   unramified subgroup.
 * `TauCeti.AlgebraicK2.exists_finite_mem_unramifiedOutside`: for a family of finite character,
@@ -96,7 +97,7 @@ theorem unramifiedSubgroup_le_comp (f : κ → ι) :
     unramifiedSubgroup v ≤ unramifiedSubgroup (v ∘ f) := fun _ hx ↦
   mem_unramifiedSubgroup_iff.2 fun j ↦ mem_unramifiedSubgroup_iff.1 hx (f j)
 
-/-- Reindexing a family does not change its unramified subgroup. -/
+/-- Reindexing a family along a surjective map does not change its unramified subgroup. -/
 theorem unramifiedSubgroup_comp_of_surjective {f : κ → ι} (hf : Function.Surjective f) :
     unramifiedSubgroup (v ∘ f) = unramifiedSubgroup v := by
   rw [unramifiedSubgroup_def, unramifiedSubgroup_def]

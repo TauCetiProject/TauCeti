@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.DedekindDomain.SInteger
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Matsumoto.Unramified.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Extension
 
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ProductFormula
+import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 
 /-!
 # The unramified subgroup of `K₂` of the fraction field of a Dedekind domain

@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import Mathlib.Algebra.FiniteSupport.Basic
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
-import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 
 /-!
 # The finite-place product formula for normalized absolute values on adic completions
@@ -45,8 +44,6 @@ these orders over all height-one primes as the absolute norm of `a R`.
 * `IsDedekindDomain.HeightOneSpectrum.normalizedAbsoluteValue_algebraMap_ring_eq_inv_absNorm` and
   `normalizedAbsoluteValue_algebraMap_ring_mul_absNorm`: for `a ≠ 0` in `R`, `|a|_v` is the
   inverse of `Ideal.absNorm (v.maxPowDividing (Ideal.span {a}))`.
-* `IsDedekindDomain.HeightOneSpectrum.finite_setOf_ord_valuation_ne_zero`: every `x : K` has
-  nonzero order at only finitely many height-one primes of `R`.
 * `TauCeti.hasFiniteMulSupport_normalizedAbsoluteValue_algebraMap_ring` and
   `TauCeti.hasFiniteMulSupport_normalizedAbsoluteValue_algebraMap`: for nonzero elements of `R` or
   `K`, `|x|_v = 1` outside finitely many height-one primes of `R`.
@@ -164,15 +161,6 @@ section Support
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
   {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
-
-/-- **The order is zero at almost every place**: an element of the fraction field of a Dedekind
-domain has nonzero order at only finitely many height-one primes. -/
-theorem _root_.IsDedekindDomain.HeightOneSpectrum.finite_setOf_ord_valuation_ne_zero (x : K) :
-    {v : HeightOneSpectrum R | (v.valuation K).ord x ≠ 0}.Finite := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  · exact (HeightOneSpectrum.finite_setOfPred_valuation_ne_one hx).subset fun v hv h ↦ hv <| by
-      rw [Valuation.ord_def, h, WithZero.log_one, neg_zero]
 
 variable (K) in
 /-- **The orders of `𝒪_v ⧸ a 𝒪_v` are `1` at almost every place**: for `a ≠ 0` in `R`, the
