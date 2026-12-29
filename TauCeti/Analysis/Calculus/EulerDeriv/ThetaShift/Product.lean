@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
-public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Derivative
+public import TauCeti.Analysis.Calculus.EulerDeriv.ThetaShift.Basic
 import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.Calculus.EulerDeriv.Stirling
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
@@ -16,9 +18,10 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 /-!
 # Products of shifted Euler operators
 
-Let `ϑ = z d/dz`. The generalized hypergeometric equation is written with products
-`(ϑ + s₁) ⋯ (ϑ + s_n)`, which are the folds `l.foldr Complex.thetaShift` over the list `l` of the
-shifts `sᵢ`. This file rewrites such products in two ways.
+Let `ϑ = z d/dz`. Differential equations with a regular singular point at `0`, such as the
+generalized hypergeometric equation, are written with products `(ϑ + s₁) ⋯ (ϑ + s_n)`, which are the
+folds `l.foldr Complex.thetaShift` over the list `l` of the shifts `sᵢ`. This file rewrites such
+products in two ways.
 
 * In powers of `d/dz`: on functions analytic at `z`,
   `(ϑ + s₁) ⋯ (ϑ + s_n) f(z) = ∑_{j ≤ n} cⱼ zʲ f⁽ʲ⁾(z)`. Expanding the product in powers of `ϑ`
@@ -35,6 +38,8 @@ shifts `sᵢ`. This file rewrites such products in two ways.
 
 ## Main results
 
+* `AnalyticAt.foldr_thetaShift_eq_sum_eulerDeriv`: the expansion in powers of `ϑ`, with the
+  elementary symmetric functions of the `sᵢ` as coefficients.
 * `AnalyticAt.foldr_thetaShift_eq_sum`: the expansion in powers of `d/dz`.
 * `Complex.thetaCoeff_zero_right`, `Complex.thetaCoeff_card`, `Complex.thetaCoeff_of_card_eq_succ`:
   the coefficients `c₀ = s₁ ⋯ s_n`, `c_n = 1` and `c_{n-1} = s₁ + ⋯ + s_n + n(n - 1)/2`.
@@ -82,6 +87,14 @@ theorem thetaCoeff_card (s : Multiset ℂ) : thetaCoeff s s.card = 1 := by
   · simp [Nat.stirlingSecond_self]
   · rw [Nat.stirlingSecond_eq_zero_of_lt (mem_range.1 hk), Nat.cast_zero, mul_zero]
 
+/-- For `n ≤ m + 1`, the coefficient of `z^{m+1} (d/dz)^{m+1}` in `(ϑ + s₁) ⋯ (ϑ + s_n)` is `1` if
+`n = m + 1` and `0` otherwise. -/
+theorem thetaCoeff_add_one_of_card_le {s : Multiset ℂ} {m : ℕ} (h : s.card ≤ m + 1) :
+    thetaCoeff s (m + 1) = if s.card = m + 1 then 1 else 0 := by
+  split_ifs with h'
+  · rw [← h', thetaCoeff_card]
+  · exact thetaCoeff_of_card_lt (lt_of_le_of_ne h h')
+
 /-- The coefficient of order `0` of `(ϑ + s₁) ⋯ (ϑ + s_n)` is `s₁ ⋯ s_n`. -/
 @[simp]
 theorem thetaCoeff_zero_right (s : Multiset ℂ) : thetaCoeff s 0 = s.prod := by
@@ -103,10 +116,12 @@ end Complex
 
 open Complex
 
-/-! ### Expansion in powers of `d/dz` -/
+/-! ### Expansion in powers of `ϑ` and of `d/dz` -/
 
-/-- Expansion of `(ϑ + s₁) ⋯ (ϑ + s_n)` in powers of `ϑ`. -/
-private theorem AnalyticAt.foldr_thetaShift_eq_sum_eulerDeriv {f : ℂ → ℂ} {z : ℂ}
+/-- **A product of shifted Euler operators in powers of `ϑ`**: for `f` analytic at `z`,
+`(ϑ + s₁) ⋯ (ϑ + s_n) f(z) = ∑_{k ≤ n} e_{n-k}(s₁, …, s_n) ϑᵏ f(z)`, with `e` the elementary
+symmetric functions and `ϑ` the Euler derivative `TauCeti.eulerDeriv`. -/
+theorem AnalyticAt.foldr_thetaShift_eq_sum_eulerDeriv {f : ℂ → ℂ} {z : ℂ}
     (hf : AnalyticAt ℂ f z) (l : List ℂ) :
     l.foldr thetaShift f z = ∑ k ∈ range (l.length + 1),
       (l : Multiset ℂ).esymm (l.length - k) * TauCeti.eulerDeriv^[k] f z := by
@@ -116,14 +131,13 @@ private theorem AnalyticAt.foldr_thetaShift_eq_sum_eulerDeriv {f : ℂ → ℂ} 
     have hev : l.foldr thetaShift f =ᶠ[𝓝 z] fun w => ∑ k ∈ range (l.length + 1),
         (l : Multiset ℂ).esymm (l.length - k) * TauCeti.eulerDeriv^[k] f w :=
       hf.eventually_analyticAt.mono fun w hw => ih hw
-    have hd : z * deriv (l.foldr thetaShift f) z = ∑ k ∈ range (l.length + 1),
+    have hd : TauCeti.eulerDeriv (l.foldr thetaShift f) z = ∑ k ∈ range (l.length + 1),
         (l : Multiset ℂ).esymm (l.length - k) * TauCeti.eulerDeriv^[k + 1] f z := by
-      rw [hev.deriv_eq, deriv_fun_sum fun k _ =>
-        (hf.eulerDeriv_iterate k).differentiableAt.const_mul _, mul_sum]
+      rw [hev.eulerDeriv_eq, TauCeti.eulerDeriv_fun_sum _ _ fun k _ =>
+        (hf.eulerDeriv_iterate k).differentiableAt.const_mul _]
       refine sum_congr rfl fun k _ => ?_
-      rw [deriv_const_mul_field, Function.iterate_succ_apply', TauCeti.eulerDeriv_apply,
-        smul_eq_mul]
-      ring
+      rw [Function.iterate_succ_apply']
+      exact congrFun (TauCeti.eulerDeriv_const_smul _ _) z
     -- The recursion `e_{m+1}(c, s) = e_{m+1}(s) + c e_m(s)` splits every term but the last.
     have hterm (k : ℕ) (hk : k ∈ range (l.length + 1)) :
         (c ::ₘ (l : Multiset ℂ)).esymm (l.length + 1 - k) * TauCeti.eulerDeriv^[k] f z =
@@ -145,9 +159,18 @@ private theorem AnalyticAt.foldr_thetaShift_eq_sum_eulerDeriv {f : ℂ → ℂ} 
         Multiset.esymm_of_card_lt (by simp)
       simp only [Nat.add_sub_add_right, Nat.sub_zero, htop, zero_mul, add_zero] at h₁
       rw [← h₁, h₂, Nat.sub_self, Multiset.esymm_zero, one_mul]
-    rw [List.foldr_cons, thetaShift_apply, hd, ih hf, List.length_cons, ← Multiset.cons_coe,
-      sum_range_succ _ (l.length + 1), sum_congr rfl hterm, sum_add_distrib, ← mul_sum, hshift,
-      Nat.sub_self, Multiset.esymm_zero]
+    have hsplit : ∑ k ∈ range (l.length + 1 + 1),
+        (c ::ₘ (l : Multiset ℂ)).esymm (l.length + 1 - k) * TauCeti.eulerDeriv^[k] f z =
+          ∑ k ∈ range (l.length + 1),
+            (l : Multiset ℂ).esymm (l.length + 1 - k) * TauCeti.eulerDeriv^[k] f z +
+          c * ∑ k ∈ range (l.length + 1),
+            (l : Multiset ℂ).esymm (l.length - k) * TauCeti.eulerDeriv^[k] f z +
+          TauCeti.eulerDeriv^[l.length + 1] f z := by
+      rw [sum_range_succ, sum_congr rfl hterm, sum_add_distrib, ← mul_sum]
+      simp
+    simp only [List.foldr_cons, thetaShift_eq_eulerDeriv_add, Pi.add_apply, Pi.smul_apply,
+      smul_eq_mul, List.length_cons, ← Multiset.cons_coe]
+    rw [hd, ih hf, hshift, hsplit]
     ring
 
 /-- **A product of shifted Euler operators in powers of `d/dz`**: for `f` analytic at `z`,

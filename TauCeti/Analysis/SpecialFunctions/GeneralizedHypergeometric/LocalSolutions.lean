@@ -12,7 +12,7 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.ODE.Complex.Wronskian
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Equation
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.LinearEquation
-import TauCeti.Analysis.SpecialFunctions.Pow.IncongruentExponents
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex.IncongruentExponents
 
 /-!
 # The solutions of the generalized hypergeometric equation at `0`
@@ -52,6 +52,9 @@ span.
 
 * `Complex.regularizedGeneralizedHypergeometric_solution_16_8_6`,
   `Complex.generalizedHypergeometric_solution_16_8_6`: the functions `wⱼ` solve the equation.
+* `Complex.exists_hypergeometricLocalSolution_eq_cpow_mul`: the solutions are `z^{ρᵢ} gᵢ(z)` with
+  `gᵢ` holomorphic at `0`, `gᵢ(0) = 1` and `ρ = (0, 1 − b₁, …, 1 − b_q)`; by
+  `Complex.pairwise_hypergeometric_exponents_sub_ne_intCast` the `ρᵢ` are distinct modulo `ℤ`.
 * `Complex.linearIndependent_hypergeometricLocalSolution`: the solutions are linearly independent
   on every nonempty open subset of the slit domain.
 * `Complex.derivWronskian_hypergeometricLocalSolution_ne_zero`: their Wronskian has no zero.
@@ -110,6 +113,18 @@ private theorem cpow_mul_equation {a b : List ℂ} {b₀ : ℂ} (hb₀ : b₀ �
   rw [hl, hr]
   linear_combination z ^ (1 - b₀) * he
 
+/-- The parameters `1 + 𝐚 − b₀` and `2 − b₀, 1 + 𝐛 − b₀`, with `1 + b₀ − b₀` omitted, are as many as
+`𝐚` and `𝐛`, so they satisfy the same bound and have the same domain. -/
+private theorem length_le_and_mem_hgDomain_shifted {a b : List ℂ} (h : a.length ≤ b.length + 1)
+    {b₀ : ℂ} (hb₀ : b₀ ∈ b) {z : ℂ} (hz : z ∈ hgDomain (a : Multiset ℂ) (b : Multiset ℂ)) :
+    (a.map (1 + · - b₀)).length ≤ ((2 - b₀) :: (b.erase b₀).map (1 + · - b₀)).length + 1 ∧
+      z ∈ hgDomain ((a.map (1 + · - b₀) : List ℂ) : Multiset ℂ)
+        (((2 - b₀) :: (b.erase b₀).map (1 + · - b₀) : List ℂ) : Multiset ℂ) := by
+  have hlen : ((2 - b₀) :: (b.erase b₀).map (1 + · - b₀)).length = b.length := by
+    simp [List.length_erase_add_one hb₀]
+  refine ⟨by rwa [hlen, List.length_map], ?_⟩
+  rwa [hgDomain_congr_card (a := a) (b := b) (by simp) (by simpa only [Multiset.coe_card])]
+
 /-- **DLMF 16.8.6** in regularized form: for all parameters with `p ≤ q + 1` and every lower
 parameter `b₀`, the function `z^{1−b₀} 𝐅(1 + 𝐚 − b₀; 2 − b₀, 1 + 𝐛 − b₀; z)`, where the lower
 parameter `1 + b₀ − b₀` is omitted, solves the generalized hypergeometric equation 16.8.3 with
@@ -122,14 +137,7 @@ theorem regularizedGeneralizedHypergeometric_solution_16_8_6 {a b : List ℂ}
         ((2 - b₀) ::ₘ ((b : Multiset ℂ).erase b₀).map (1 + · - b₀)) z
     thetaShift 0 (b.foldr (fun c g => thetaShift (c - 1) g) w) z -
       z * a.foldr (fun c g => thetaShift c g) w z = 0 := by
-  have hlen : ((2 - b₀) :: (b.erase b₀).map (1 + · - b₀)).length = b.length := by
-    simp [List.length_erase_add_one hb₀]
-  have hd : z ∈ hgDomain ((a.map (1 + · - b₀) : List ℂ) : Multiset ℂ)
-      (((2 - b₀) :: (b.erase b₀).map (1 + · - b₀) : List ℂ) : Multiset ℂ) := by
-    rwa [hgDomain_congr_card (a := a) (b := b) (by simp) (by simpa only [Multiset.coe_card])]
-  have h' : (a.map (1 + · - b₀)).length ≤
-      ((2 - b₀) :: (b.erase b₀).map (1 + · - b₀)).length + 1 := by
-    rwa [hlen, List.length_map]
+  obtain ⟨h', hd⟩ := length_le_and_mem_hgDomain_shifted h hb₀ hz'
   simp only [Multiset.map_coe, Multiset.coe_erase, Multiset.cons_coe]
   exact cpow_mul_equation hb₀
     (analyticOnNhd_regularizedGeneralizedHypergeometric (by simpa using h') z hd) hz
@@ -148,24 +156,10 @@ theorem generalizedHypergeometric_solution_16_8_6 {a b : List ℂ}
         ((2 - b₀) ::ₘ ((b : Multiset ℂ).erase b₀).map (1 + · - b₀)) z
     thetaShift 0 (b.foldr (fun c g => thetaShift (c - 1) g) w) z -
       z * a.foldr (fun c g => thetaShift c g) w z = 0 := by
-  have he := regularizedGeneralizedHypergeometric_solution_16_8_6 h hb₀ hz hz'
-  set k := (((2 - b₀) ::ₘ ((b : Multiset ℂ).erase b₀).map (1 + · - b₀)).map Gamma).prod with hk
-  have hw : (fun z : ℂ => z ^ (1 - b₀) *
-      generalizedHypergeometric ((a : Multiset ℂ).map (1 + · - b₀))
-        ((2 - b₀) ::ₘ ((b : Multiset ℂ).erase b₀).map (1 + · - b₀)) z) =
-      fun z => k * (z ^ (1 - b₀) *
-        regularizedGeneralizedHypergeometric ((a : Multiset ℂ).map (1 + · - b₀))
-          ((2 - b₀) ::ₘ ((b : Multiset ℂ).erase b₀).map (1 + · - b₀)) z) := by
-    funext z
-    rw [generalizedHypergeometric_def, ← hk]
-    ring
-  have hb := foldr_thetaShift_const_mul k (fun z => z ^ (1 - b₀) *
-    regularizedGeneralizedHypergeometric ((a : Multiset ℂ).map (1 + · - b₀))
-      ((2 - b₀) ::ₘ ((b : Multiset ℂ).erase b₀).map (1 + · - b₀)) z) (b.map (· - 1))
-  rw [List.foldr_map, List.foldr_map] at hb
-  simp only at he ⊢
-  rw [hw, hb, thetaShift_const_mul, foldr_thetaShift_const_mul]
-  linear_combination k * he
+  obtain ⟨h', hd⟩ := length_le_and_mem_hgDomain_shifted h hb₀ hz'
+  simp only [Multiset.map_coe, Multiset.coe_erase, Multiset.cons_coe]
+  exact cpow_mul_equation hb₀ (analyticOnNhd_generalizedHypergeometric (by simpa using h') z hd)
+    hz (generalizedHypergeometric_equation _ _ h' hd)
 
 /-! ### The fundamental set at `0` -/
 
@@ -233,58 +227,34 @@ theorem hypergeometricLocalSolution_equation {a : List ℂ} {b : Fin q → ℂ} 
     exact generalizedHypergeometric_solution_16_8_6 (by simpa using h)
       (List.mem_ofFn.2 ⟨j, rfl⟩) hz.1 hz'
 
-/-- The plane or the cut plane, slit along `(−∞, 0]`, is preconnected. -/
-private theorem isPreconnected_slitPlane_inter_hgDomain (a b : Multiset ℂ) :
-    IsPreconnected (slitPlane ∩ hgDomain a b) := by
-  by_cases h : a.card = b.card + 1
-  · rw [hgDomain_of_card_eq h]
-    exact isPreconnected_slitPlane_inter_setOf_one_sub_mem_slitPlane
-  · rw [hgDomain_of_card_ne h, inter_univ]
-    exact (starConvex_one_slitPlane.isPathConnected one_mem_slitPlane).isConnected.isPreconnected
-
-/-- The exponents `0, 1 − b₁, …, 1 − b_q` at `0` are distinct modulo `ℤ`. -/
-private theorem pairwise_exponents_sub_ne_intCast {b : Fin q → ℂ} (hb : ∀ j, ∀ n : ℤ, b j ≠ n)
-    (hbb : Pairwise fun i j => ∀ n : ℤ, b i - b j ≠ n) :
+/-- The exponents `0, 1 − b₁, …, 1 − b_q` at `0` are distinct modulo `ℤ`, if no `bⱼ` is an integer
+and no two `bⱼ` differ by an integer. -/
+theorem pairwise_hypergeometric_exponents_sub_ne_intCast {b : Fin q → ℂ}
+    (hb : ∀ j, ∀ n : ℤ, b j ≠ n) (hbb : Pairwise fun i j => ∀ n : ℤ, b i - b j ≠ n) :
     Pairwise fun i j => ∀ n : ℤ, (Fin.cases 0 (fun j => 1 - b j) i : ℂ) -
       (Fin.cases 0 (fun j => 1 - b j) j : ℂ) ≠ n := by
-  intro i j hij n
-  induction i using Fin.cases with
-  | zero =>
-    induction j using Fin.cases with
-    | zero => exact absurd rfl hij
-    | succ j =>
-      intro hn
-      refine hb j (n + 1) ?_
-      simp only [Fin.cases_zero, Fin.cases_succ] at hn
-      push_cast
-      linear_combination hn
-  | succ i =>
-    induction j using Fin.cases with
-    | zero =>
-      intro hn
-      refine hb i (1 - n) ?_
-      simp only [Fin.cases_zero, Fin.cases_succ] at hn
-      push_cast
-      linear_combination -hn
-    | succ j =>
-      intro hn
-      refine hbb (i := j) (j := i) (fun hji => hij (by rw [hji])) n ?_
-      simp only [Fin.cases_succ] at hn
-      linear_combination hn
+  rw [pairwise_fin_succ_iff]
+  simp only [Fin.cases_zero, Fin.cases_succ]
+  refine ⟨fun i n hn => hb i (1 - n) ?_, fun j n hn => hb j (n + 1) ?_,
+    fun i j hij n hn => hbb hij.symm n ?_⟩
+  · push_cast
+    linear_combination -hn
+  · push_cast
+    linear_combination hn
+  · linear_combination hn
 
-/-- The solutions at `0` are `z^{ρᵢ} gᵢ(z)` with `gᵢ` holomorphic at `0`, `gᵢ(0) = 1`, and exponents
-`ρᵢ` that are distinct modulo `ℤ`. -/
-private theorem exists_hypergeometricLocalSolution_eq_cpow_mul {a : Multiset ℂ} {b : Fin q → ℂ}
+/-- **The normalized form of the solutions at `0`**: the solution with index `i` is `z^{ρᵢ} gᵢ(z)`,
+with `gᵢ` holomorphic at `0`, `gᵢ(0) = 1`, and the exponents `ρ = (0, 1 − b₁, …, 1 − b_q)`. These
+are distinct modulo `ℤ` by `Complex.pairwise_hypergeometric_exponents_sub_ne_intCast`. -/
+theorem exists_hypergeometricLocalSolution_eq_cpow_mul {a : Multiset ℂ} {b : Fin q → ℂ}
     (h : a.card ≤ q + 1) (hb : ∀ j, ∀ n : ℤ, b j ≠ n)
     (hbb : Pairwise fun i j => ∀ n : ℤ, b i - b j ≠ n) :
-    ∃ (ρ : Fin (q + 1) → ℂ) (g : Fin (q + 1) → ℂ → ℂ),
-      (Pairwise fun i j => ∀ n : ℤ, ρ i - ρ j ≠ n) ∧
-      (∀ i, AnalyticAt ℂ (g i) 0 ∧ g i 0 = 1) ∧
-      ∀ i z, hypergeometricLocalSolution a b i z = z ^ ρ i * g i z := by
-  refine ⟨Fin.cases 0 fun j => 1 - b j, Fin.cases (generalizedHypergeometric a
-    (Finset.univ.val.map b)) fun j => generalizedHypergeometric (a.map (1 + · - b j))
-      ((2 - b j) ::ₘ (Finset.univ.erase j).val.map fun k => 1 + b k - b j), ?_, ?_, ?_⟩
-  · exact pairwise_exponents_sub_ne_intCast hb hbb
+    ∃ g : Fin (q + 1) → ℂ → ℂ, (∀ i, AnalyticAt ℂ (g i) 0 ∧ g i 0 = 1) ∧
+      ∀ i z, hypergeometricLocalSolution a b i z =
+        z ^ (Fin.cases 0 (fun j => 1 - b j) i : ℂ) * g i z := by
+  refine ⟨Fin.cases (generalizedHypergeometric a (Finset.univ.val.map b)) fun j =>
+    generalizedHypergeometric (a.map (1 + · - b j))
+      ((2 - b j) ::ₘ (Finset.univ.erase j).val.map fun k => 1 + b k - b j), ?_, ?_⟩
   · have h0 (a' b' : Multiset ℂ) : (0 : ℂ) ∈ hgDomain a' b' :=
       ball_subset_hgDomain a' b' (Metric.mem_ball_self one_pos)
     refine Fin.cases ⟨analyticOnNhd_generalizedHypergeometric (by simpa using h) 0 (h0 _ _),
@@ -317,7 +287,7 @@ theorem linearIndependent_hypergeometricLocalSolution {a : Multiset ℂ} {b : Fi
     (hbb : Pairwise fun i j => ∀ n : ℤ, b i - b j ≠ n) {V : Set ℂ} (hVo : IsOpen V)
     (hVn : V.Nonempty) (hV : V ⊆ slitPlane ∩ hgDomain a (Finset.univ.val.map b)) :
     LinearIndependent ℂ fun i => V.domRestrict (hypergeometricLocalSolution a b i) := by
-  obtain ⟨ρ, g, hρ, hg, hsol⟩ := exists_hypergeometricLocalSolution_eq_cpow_mul h hb hbb
+  obtain ⟨g, hg, hsol⟩ := exists_hypergeometricLocalSolution_eq_cpow_mul h hb hbb
   refine Fintype.linearIndependent_iff.2 fun c hc i => ?_
   -- By the identity theorem, a relation on `V` holds on the whole slit domain.
   have hA : AnalyticOnNhd ℂ (fun z => ∑ i, c i * hypergeometricLocalSolution a b i z)
@@ -330,14 +300,15 @@ theorem linearIndependent_hypergeometricLocalSolution {a : Multiset ℂ} {b : Fi
     (eventually_of_mem (hVo.mem_nhds hv) fun z hz => by
       simpa using congrFun hc ⟨z, hz⟩)
   -- Near `0` it is a relation between powers with exponents distinct modulo `ℤ`.
-  have hsum : ∀ᶠ z in 𝓝[slitPlane] 0, ∑ i, z ^ ρ i * (c i * g i z) = 0 := by
+  have hsum : ∀ᶠ z in 𝓝[slitPlane] 0,
+      ∑ i, z ^ (Fin.cases 0 (fun j => 1 - b j) i : ℂ) * (c i * g i z) = 0 := by
     filter_upwards [self_mem_nhdsWithin,
       nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℂ) one_pos)] with z hz hz1
     refine (Finset.sum_congr rfl fun i _ => ?_).trans (hzero ⟨hz, ball_subset_hgDomain _ _ hz1⟩)
     rw [hsol]
     ring
   have hci := eventually_eq_zero_of_sum_cpow_mul_eq_zero (s := Finset.univ)
-    (fun i _ j _ hij => hρ hij)
+    (fun i _ j _ hij => pairwise_hypergeometric_exponents_sub_ne_intCast hb hbb hij)
     (fun i _ => nhdsWithin_le_nhds
       (analyticAt_const.mul (hg i).1).eventually_analyticAt) hsum (Finset.mem_univ i)
   have hgi : ∀ᶠ z in 𝓝[≠] 0, g i z ≠ 0 :=
@@ -379,7 +350,7 @@ theorem derivWronskian_hypergeometricLocalSolution_ne_zero {a : Multiset ℂ} {b
   have ho := isOpen_slitPlane.inter (isOpen_hgDomain (a : Multiset ℂ) (Finset.univ.val.map b))
   obtain ⟨E, hE⟩ := exists_linearEquation (V := ⟨_, ho⟩) (by simpa using h) Subset.rfl
   exact TauCeti.LinearEquation.derivWronskian_ne_zero_of_linearIndependent (E := E)
-    ⟨⟨z, hz⟩, isPreconnected_slitPlane_inter_hgDomain _ _⟩
+    (isPreconnected_slitPlane_inter_hgDomain _ _)
     (fun i => (hE _).2 ⟨analyticOnNhd_hypergeometricLocalSolution h i, fun w hw =>
       hypergeometricLocalSolution_equation (by simpa using h) i hw⟩)
     (linearIndependent_hypergeometricLocalSolution h hb hbb ho ⟨z, hz⟩ Subset.rfl) hz
@@ -388,7 +359,8 @@ theorem derivWronskian_hypergeometricLocalSolution_ne_zero {a : Multiset ℂ} {b
 integer and let no two `bⱼ` differ by an integer. On a connected open subset `V` of the domain of
 `𝐅(𝐚; 𝐛; ·)` that avoids `(−∞, 0]`, every holomorphic solution `w` of the generalized hypergeometric
 equation 16.8.3 is a linear combination of `F(𝐚; 𝐛; ·)` and the `q` functions
-`z^{1−bⱼ} F(1 + 𝐚 − bⱼ; 2 − bⱼ, 1 + 𝐛 − bⱼ; z)`, with unique constant coefficients. -/
+`z^{1−bⱼ} F(1 + 𝐚 − bⱼ; 2 − bⱼ, 1 + 𝐛 − bⱼ; z)`, where the lower parameter `1 + bⱼ − bⱼ`, the `j`-th
+entry of `1 + 𝐛 − bⱼ`, is omitted, with unique constant coefficients. -/
 theorem existsUnique_eqOn_sum_hypergeometricLocalSolution {a : List ℂ} {b : Fin q → ℂ}
     (h : a.length ≤ q + 1) (hb : ∀ j, ∀ n : ℤ, b j ≠ n)
     (hbb : Pairwise fun i j => ∀ n : ℤ, b i - b j ≠ n) {V : Set ℂ} (hVo : IsOpen V)
@@ -401,7 +373,8 @@ theorem existsUnique_eqOn_sum_hypergeometricLocalSolution {a : List ℂ} {b : Fi
   obtain ⟨E, hE⟩ := exists_linearEquation (V := ⟨V, hVo⟩) h hV
   have hs : ∃! c : Fin (q + 1) → ℂ,
       EqOn w (∑ i, c i • hypergeometricLocalSolution (a : Multiset ℂ) b i) V :=
-    TauCeti.LinearEquation.existsUnique_eqOn_sum_smul_of_linearIndependent (E := E) hVc
+    TauCeti.LinearEquation.existsUnique_eqOn_sum_smul_of_linearIndependent (E := E)
+      hVc.isPreconnected
       (fun i => (hE _).2 ⟨(analyticOnNhd_hypergeometricLocalSolution (by simpa using h) i).mono hV,
         fun z hz => hypergeometricLocalSolution_equation h i (hV hz)⟩)
       (linearIndependent_hypergeometricLocalSolution (by simpa using h) hb hbb hVo hVc.nonempty hV)

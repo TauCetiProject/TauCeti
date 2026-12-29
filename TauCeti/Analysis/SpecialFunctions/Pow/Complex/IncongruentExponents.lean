@@ -11,7 +11,9 @@ import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Complex.HalfPlane
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
@@ -66,13 +68,8 @@ private theorem sum_exp_mul_comp_exp_eq_zero {ι : Type*} {s : Finset ι} {ρ : 
       (by simpa using Real.pi_pos)
   filter_upwards [him, (isOpen_re_lt (Real.log r)).mem_nhds hx] with u hu hur
   obtain ⟨hu₁, hu₂⟩ := abs_lt.1 hu
-  have hlog : log (exp u) = u := log_exp hu₁ hu₂.le
-  have hslit : exp u ∈ slitPlane := by
-    rw [mem_slitPlane_iff_arg, ← log_im, hlog]
-    exact ⟨hu₂.ne, exp_ne_zero u⟩
-  rw [Pi.zero_apply, ← h0 _ hslit (hnorm hur)]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [cpow_def_of_ne_zero (exp_ne_zero u), hlog, mul_comm (ρ i)]
+  rw [Pi.zero_apply, ← h0 _ (exp_mem_slitPlane_of_abs_im_lt hu) (hnorm hur)]
+  exact Finset.sum_congr rfl fun i _ => by rw [TauCeti.exp_cpow hu₁ hu₂.le]
 
 /-- **Independence of powers with exponents distinct modulo `ℤ`.** Let `hᵢ`, `i ∈ s`, be holomorphic
 on a punctured neighbourhood of `0`, and let no two of the exponents `ρᵢ` differ by an integer. If

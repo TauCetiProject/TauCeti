@@ -72,8 +72,9 @@ has determinant `W`.
 * `TauCeti.LinearEquation.existsUnique_eqOn_sum_smul_of_derivWronskian_ne_zero`: the span
   criterion for an equation of order `n + 1`.
 * `TauCeti.LinearEquation.derivWronskian_ne_zero_of_linearIndependent`,
-  `TauCeti.LinearEquation.existsUnique_eqOn_sum_smul_of_linearIndependent`: on a connected domain,
-  `n + 1` linearly independent solutions have a Wronskian without zeros and span all solutions.
+  `TauCeti.LinearEquation.existsUnique_eqOn_sum_smul_of_linearIndependent`: on a preconnected
+  domain, `n + 1` linearly independent solutions have a Wronskian without zeros and span all
+  solutions.
 
 ## References
 
@@ -271,26 +272,27 @@ theorem existsUnique_eqOn_sum_smul_of_derivWronskian_ne_zero (hU : IsPreconnecte
   simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hx'
   simp [sub_smul, Finset.sum_sub_distrib, hx']
 
-/-- On a connected domain, the Wronskian of linearly independent solutions `w₀, …, w_n` of a linear
-equation of order `n + 1` has no zero. -/
-theorem derivWronskian_ne_zero_of_linearIndependent (hU : IsConnected (U : Set ℂ))
+/-- On a preconnected domain, the Wronskian of linearly independent solutions `w₀, …, w_n` of a
+linear equation of order `n + 1` has no zero. -/
+theorem derivWronskian_ne_zero_of_linearIndependent (hU : IsPreconnected (U : Set ℂ))
     (hw : ∀ i, E.IsSolution (w i))
     (hli : LinearIndependent ℂ fun i ↦ (U : Set ℂ).domRestrict (w i)) (hz : z ∈ U) :
     derivWronskian w z ≠ 0 := by
-  obtain ⟨a, ha, h⟩ := exists_derivWronskian_ne_zero U.isOpen hU
+  obtain ⟨a, ha, h⟩ := exists_derivWronskian_ne_zero U.isOpen ⟨⟨z, hz⟩, hU⟩
     (fun i ↦ (hw i).analyticOnNhd) hli
-  exact derivWronskian_ne_zero hU.isPreconnected hw ha h hz
+  exact derivWronskian_ne_zero hU hw ha h hz
 
-/-- **The spanning criterion for linearly independent solutions.** On a connected domain, if the
+/-- **The spanning criterion for linearly independent solutions.** On a preconnected domain, if the
 solutions `w₀, …, w_n` of a linear equation of order `n + 1` are linearly independent, then every
 solution is, on the domain, a linear combination of `w₀, …, w_n` with unique constant
 coefficients. -/
-theorem existsUnique_eqOn_sum_smul_of_linearIndependent (hU : IsConnected (U : Set ℂ))
+theorem existsUnique_eqOn_sum_smul_of_linearIndependent (hU : IsPreconnected (U : Set ℂ))
     (hw : ∀ i, E.IsSolution (w i))
     (hli : LinearIndependent ℂ fun i ↦ (U : Set ℂ).domRestrict (w i)) (hy : E.IsSolution y) :
     ∃! c : Fin (n + 1) → ℂ, EqOn y (∑ i, c i • w i) U := by
-  obtain ⟨a, ha⟩ := hU.nonempty
-  exact existsUnique_eqOn_sum_smul_of_derivWronskian_ne_zero hU.isPreconnected hw ha
+  -- A linearly independent family of `n + 1` functions on the domain forces it to be nonempty.
+  obtain ⟨⟨a, ha⟩, -⟩ := Function.ne_iff.1 (hli.ne_zero 0)
+  exact existsUnique_eqOn_sum_smul_of_derivWronskian_ne_zero hU hw ha
     (derivWronskian_ne_zero_of_linearIndependent hU hw hli ha) hy
 
 end LinearEquation

@@ -240,6 +240,7 @@ theorem regularizedGeneralizedHypergeometric_apply_zero (a b : Multiset ℂ) :
   simp [regularizedHGFunCoeff, Multiset.prod_map_inv]
 
 /-- The value at `0`: `F(𝐚; 𝐛; 0) = 1` when no lower parameter lies in `{0, −1, −2, …}`. -/
+@[simp]
 theorem generalizedHypergeometric_apply_zero (a : Multiset ℂ) {b : Multiset ℂ}
     (hb : ∀ x ∈ b, ∀ k : ℕ, x ≠ -k) : generalizedHypergeometric a b 0 = 1 := by
   rw [generalizedHypergeometric_def, regularizedGeneralizedHypergeometric_apply_zero,
