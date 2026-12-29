@@ -20,7 +20,9 @@ Frobenius `Frob_T × id_X`. This endomorphism does not lie over `S`, but it is n
 * `TauCeti.AlgebraicGeometry.fiberProductFrobenius`: the endomorphisms `Frob_T × id_X` of
   `T ×_S (S ×_k X)`, natural in `T` over `S`;
 * `TauCeti.AlgebraicGeometry.partialFrobenius_comp_pullbackFstBaseChangeIso_inv`: their
-  compatibility with the identification of `T ×_S (S ×_k X)` with `T ×_k X`.
+  compatibility with the identification of `T ×_S (S ×_k X)` with `T ×_k X`;
+* `TauCeti.AlgebraicGeometry.fiberProductFrobenius_comp_map`: their compatibility with a morphism
+  `N ⟶ X`.
 -/
 
 public section
@@ -73,6 +75,29 @@ theorem partialFrobenius_comp_pullbackFstBaseChangeIso_inv {T : Over (Spec (.of 
   rw [fiberProductFrobenius_app]
   exact partialFrobenius_naturality (isPullback_fiberProduct_fst f S.hom (Over.mk t.left)) ha _
     (u := 𝟙 X) (v := 𝟙 T.left) (by simp) (by simp)
+
+section Map
+
+variable {f} {N : Over (Spec (.of k))} (i : N ⟶ Over.mk f)
+
+/-- The morphism `id_S × i : S ×_k N ⟶ S ×_k X` of a morphism `i : N ⟶ X` over `k`, as a morphism
+over `S`. -/
+abbrev pullbackFstMap : Over.mk (pullback.fst S.hom N.hom) ⟶ Over.mk (pullback.fst S.hom f) :=
+  Over.homMk (pullback.mapSnd S.hom f N.hom i.left (Over.w i)) (pullback.mapSnd_fst _ _ _ _ _)
+
+/-- The endomorphisms `Frob_T × id_N` and `Frob_T × id_X` commute with `id_T × i`, for a morphism
+`i : N ⟶ X` over `k`. -/
+@[reassoc]
+theorem fiberProductFrobenius_comp_map :
+    fiberProductFrobenius N.hom S ha ≫ (Over.fiberProduct S.left).map (pullbackFstMap S i) =
+      (Over.fiberProduct S.left).map (pullbackFstMap S i) ≫ fiberProductFrobenius f S ha := by
+  ext1; ext1 T
+  rw [NatTrans.comp_app, NatTrans.comp_app, fiberProductFrobenius_app, fiberProductFrobenius_app]
+  exact partialFrobenius_naturality (isPullback_fiberProduct_fst f S.hom T) ha
+    (isPullback_fiberProduct_fst N.hom S.hom T) (u := i.left) (v := 𝟙 T.left)
+    (by simp) (by simp)
+
+end Map
 
 end
 

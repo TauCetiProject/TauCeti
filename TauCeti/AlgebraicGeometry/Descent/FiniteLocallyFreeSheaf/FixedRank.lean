@@ -28,7 +28,8 @@ The fibre over a scheme `X` is the category `FiniteLocallyFreeSheaf.FixedRank X 
 (`TauCeti.AlgebraicGeometry.Descent.vectorBundlePseudofunctorEquiv`), and the pullback functors are
 those of `FiniteLocallyFreeSheaf.FixedRank`
 (`TauCeti.AlgebraicGeometry.Descent.vectorBundlePseudofunctorEquivPullbackIso`). The same holds on
-cores (`TauCeti.AlgebraicGeometry.Descent.vectorBundlePseudofunctorCoreEquivPullbackIso`). In rank
+cores (`TauCeti.AlgebraicGeometry.Descent.vectorBundlePseudofunctorCoreEquivPullbackIso`),
+compatibly with composites and commutative squares. In rank
 one this is the stack of invertible modules
 (`TauCeti.AlgebraicGeometry.Descent.vectorBundlePseudofunctor_one`).
 
@@ -469,6 +470,104 @@ theorem vectorBundlePseudofunctorCoreEquivPullbackIso_comp' (f : X ⟶ Y) (g : Y
     Pseudofunctor.mapComp'_eq_mapComp _ _ _
   rw [hc, eqToHom_refl, Category.id_comp]
   exact vectorBundlePseudofunctorCoreEquivPullbackIso_comp n f g M
+
+section Sheaves
+
+open FiniteLocallyFreeSheaf
+
+/-- **Pullback along a composite, on sheaves.** Through the fibre equivalences, the composition
+comparison `h^* E ≅ f^* g^* E` of the stack of vector bundles, for `f ≫ g = h`, is that of
+`FiniteLocallyFreeSheaf.pullbackCompIsoOfEq`. -/
+lemma vectorBundlePseudofunctorCoreEquivPullbackIso_comp'_iso_hom_hom (f : X ⟶ Y) (g : Y ⟶ Z)
+    (h : X ⟶ Z) (hh : f ≫ g = h)
+    (E : (vectorBundlePseudofunctor n).core.obj (.mk (op Z))) :
+    ((vectorBundlePseudofunctorCoreEquivPullbackIso n h).inv.app E ≫
+      (vectorBundlePseudofunctorEquiv n X).functor.core.map
+        (((vectorBundlePseudofunctor n).core.mapComp' g.op.toLoc f.op.toLoc h.op.toLoc
+          (by rw [← hh]; rfl)).hom.toNatTrans.app E) ≫
+      (vectorBundlePseudofunctorCoreEquivPullbackIso n f).hom.app
+        (((vectorBundlePseudofunctor n).core.map g.op.toLoc).toFunctor.obj E) ≫
+      (FixedRank.pullback f).core.map
+        ((vectorBundlePseudofunctorCoreEquivPullbackIso n g).hom.app E)).iso.hom.hom =
+      (pullbackCompIsoOfEq hh).inv.app
+        ((vectorBundlePseudofunctorEquiv n Z).functor.obj E.of).obj := by
+  subst hh
+  rw [vectorBundlePseudofunctorCoreEquivPullbackIso_comp' n f g _ rfl E,
+    Iso.inv_hom_id_app_assoc, eqToHom_refl, Category.id_comp, pullbackCompIsoOfEq_rfl]
+  have hc : (((Functor.coreComp _ _).symm ≪≫ (FixedRank.pullbackComp f g).core).inv.app
+      ((vectorBundlePseudofunctorEquiv n Z).functor.core.obj E)).iso.hom =
+        (FixedRank.pullbackComp f g).inv.app
+          ((vectorBundlePseudofunctorEquiv n Z).functor.obj E.of) := by simp
+  -- The `eqToHom`s of `FixedRank.pullbackComp_inv_app_hom` are identities by definition.
+  exact (congrArg (fun q ↦ q.hom) hc).trans ((FixedRank.pullbackComp_inv_app_hom f g _).trans
+    ((Category.id_comp _).trans (Category.comp_id _)))
+
+/-- **Pullback around a commutative square, on sheaves.** Through the fibre equivalences, the
+comparison `f^* g^* E ≅ f'^* g'^* E` of the stack of vector bundles, for `f ≫ g = f' ≫ g'`, is
+that of `FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq`. -/
+lemma vectorBundlePseudofunctorCoreEquivPullbackIso_commSq_iso_hom_hom {Y' : Scheme.{u}}
+    (f : X ⟶ Y) (g : Y ⟶ Z) (f' : X ⟶ Y') (g' : Y' ⟶ Z)
+    (sq : CommSq f f' g g') (E : (vectorBundlePseudofunctor n).core.obj (.mk (op Z))) :
+    ((vectorBundlePseudofunctorCoreEquivPullbackIso n f).inv.app
+        (((vectorBundlePseudofunctor n).core.map g.op.toLoc).toFunctor.obj E) ≫
+      (vectorBundlePseudofunctorEquiv n X).functor.core.map
+        (((vectorBundlePseudofunctor n).core.isoMapOfCommSq
+          sq.op.flip.toLoc).hom.toNatTrans.app E) ≫
+      (vectorBundlePseudofunctorCoreEquivPullbackIso n f').hom.app
+        (((vectorBundlePseudofunctor n).core.map g'.op.toLoc).toFunctor.obj E) ≫
+      (FixedRank.pullback f').core.map
+        ((vectorBundlePseudofunctorCoreEquivPullbackIso n g').hom.app E)).iso.hom.hom =
+    (FiniteLocallyFreeSheaf.pullback f).map
+        ((vectorBundlePseudofunctorCoreEquivPullbackIso n g).hom.app E).iso.hom.hom ≫
+      (pullbackCompIsoOfCommSq sq).hom.app
+        ((vectorBundlePseudofunctorEquiv n Z).functor.obj E.of).obj := by
+  -- `e u v h` is the isomorphism of the previous lemma for `u ≫ v = f' ≫ g'`.
+  let e {W : Scheme.{u}} (u : X ⟶ W) (v : W ⟶ Z) (h : u ≫ v = f' ≫ g') :=
+    ((vectorBundlePseudofunctorCoreEquivPullbackIso n (f' ≫ g')).app E).symm ≪≫
+      (vectorBundlePseudofunctorEquiv n X).functor.core.mapIso
+        ((Cat.Hom.toNatIso ((vectorBundlePseudofunctor n).core.mapComp' v.op.toLoc u.op.toLoc
+          (f' ≫ g').op.toLoc (by rw [← h]; rfl))).app E) ≪≫
+      (vectorBundlePseudofunctorCoreEquivPullbackIso n u).app
+        (((vectorBundlePseudofunctor n).core.map v.op.toLoc).toFunctor.obj E) ≪≫
+      (FixedRank.pullback u).core.mapIso
+        ((vectorBundlePseudofunctorCoreEquivPullbackIso n v).app E)
+  let G := Core.inclusion (FixedRank X n) ⋙ FixedRank.toFiniteLocallyFree X n
+  have h₁ : G.map (e f g sq.w).inv = (pullbackCompIsoOfEq sq.w).hom.app
+      ((vectorBundlePseudofunctorEquiv n Z).functor.obj E.of).obj :=
+    congrArg Iso.inv (Iso.ext (α := G.mapIso (e f g sq.w))
+      (β := (pullbackCompIsoOfEq sq.w).symm.app _)
+      (vectorBundlePseudofunctorCoreEquivPullbackIso_comp'_iso_hom_hom n f g (f' ≫ g') sq.w E))
+  have h₂ : G.map (e f' g' rfl).hom = (pullbackCompIsoOfEq rfl).inv.app
+      ((vectorBundlePseudofunctorEquiv n Z).functor.obj E.of).obj :=
+    vectorBundlePseudofunctorCoreEquivPullbackIso_comp'_iso_hom_hom n f' g' (f' ≫ g') rfl E
+  have key {a₀ a₁ a₂ a₃ a₄ a₅ a₆ a₇ : Core (FixedRank X n)} (D : a₂ ≅ a₀) (A : a₁ ≅ a₂)
+      (m₁ : a₃ ≅ a₁) (P : a₃ ≅ a₇) (m₂ : a₃ ≅ a₄) (B : a₄ ≅ a₅) (C' : a₅ ≅ a₆) :
+      A.inv ≫ (m₁.inv ≫ m₂.hom) ≫ B.hom ≫ C'.hom =
+        D.hom ≫ (P.symm ≪≫ m₁ ≪≫ A ≪≫ D).inv ≫ (P.symm ≪≫ m₂ ≪≫ B ≪≫ C').hom := by
+    simp
+  rw [Pseudofunctor.isoMapOfCommSq_eq _ _ (f' ≫ g').op.toLoc (by rw [← sq.w]; rfl), Iso.trans_hom,
+    Iso.symm_hom, Cat.Hom₂.comp_app, Functor.map_comp, pullbackCompIsoOfCommSq_eq, Iso.trans_hom,
+    NatTrans.comp_app, Iso.symm_hom, ← h₁, ← h₂]
+  have h₃ := key ((FixedRank.pullback f).core.mapIso
+      ((vectorBundlePseudofunctorCoreEquivPullbackIso n g).app E))
+    ((vectorBundlePseudofunctorCoreEquivPullbackIso n f).app
+      (((vectorBundlePseudofunctor n).core.map g.op.toLoc).toFunctor.obj E))
+    ((vectorBundlePseudofunctorEquiv n X).functor.core.mapIso
+      ((Cat.Hom.toNatIso ((vectorBundlePseudofunctor n).core.mapComp' g.op.toLoc f.op.toLoc
+        (f' ≫ g').op.toLoc (by rw [← sq.w]; rfl))).app E))
+    ((vectorBundlePseudofunctorCoreEquivPullbackIso n (f' ≫ g')).app E)
+    ((vectorBundlePseudofunctorEquiv n X).functor.core.mapIso
+      ((Cat.Hom.toNatIso ((vectorBundlePseudofunctor n).core.mapComp' g'.op.toLoc f'.op.toLoc
+        (f' ≫ g').op.toLoc rfl)).app E))
+    ((vectorBundlePseudofunctorCoreEquivPullbackIso n f').app
+      (((vectorBundlePseudofunctor n).core.map g'.op.toLoc).toFunctor.obj E))
+    ((FixedRank.pullback f').core.mapIso
+      ((vectorBundlePseudofunctorCoreEquivPullbackIso n g').app E))
+  -- The components of `e` are the morphisms of the claim, by definition.
+  exact (congrArg G.map h₃).trans
+    ((G.map_comp _ _).trans (congrArg (_ ≫ ·) (G.map_comp _ _)))
+
+end Sheaves
 
 end Core
 

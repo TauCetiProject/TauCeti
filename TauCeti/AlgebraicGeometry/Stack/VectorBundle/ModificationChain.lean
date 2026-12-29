@@ -35,6 +35,9 @@ If `Y` is the product of `S` with a curve and `U_j` is the complement of the gra
 * `TauCeti.AlgebraicGeometry.modificationChainStack.objEquiv`: the fibre over `T` is the groupoid of
   chains of modifications on `T ×_S Y`;
 * `TauCeti.AlgebraicGeometry.modificationChainStack.ofChain`: the point over `T` given by a chain;
+* `TauCeti.AlgebraicGeometry.modificationChainStack.restrict`: restriction of chains along a
+  morphism `Y' ⟶ Y`, which on points is `TauCeti.AlgebraicGeometry.ModificationChain.pullback`
+  (`TauCeti.AlgebraicGeometry.modificationChainStack.restrictObjEquivIso`);
 * `TauCeti.AlgebraicGeometry.modificationChainStack.isEquivalence_bundle_app`: a chain of length
   zero is a vector bundle.
 
@@ -95,6 +98,23 @@ theorem isStack_fppfTopology :
 bundle. -/
 abbrev bundle (j : Fin (k + 1)) : modificationChainStack n U ⟶ vectorBundleStack n Y :=
   Stack.isoChain.proj.{u + 1, u} _ j
+
+section Restrict
+
+variable {Y' : Over S} (g : Y' ⟶ Y) {U} {U' : Fin k → Y'.left.Opens}
+
+-- The body is exposed for the same reason as that of `Stack.isoChain.map`.
+/-- **Restriction of chains of modifications.** For a morphism `g : Y' ⟶ Y` over `S` and opens
+`U'_j ⊆ g⁻¹ U_j`, the morphism of stacks that pulls back the bundles of a chain on `Y` along `g` and
+restricts the modifications to the `U'_j`. -/
+@[expose]
+def restrict (h : ∀ j, U' j ≤ g.left ⁻¹ᵁ U j) :
+    modificationChainStack n U ⟶ modificationChainStack n U' :=
+  Stack.isoChain.map.{u + 1, u} (Pseudofunctor.mappingRestrict _ g)
+    (fun j ↦ Pseudofunctor.mappingRestrict _ (Scheme.overOpensMap g (h j))) fun j ↦
+      Pseudofunctor.mappingRestrictIsoOfCommSq _ ⟨Scheme.overOpensMap_comp_overOpensι g (h j)⟩
+
+end Restrict
 
 section Fibre
 
@@ -410,6 +430,81 @@ lemma objEquiv_functor_map_iso_hom_app {x y : (modificationChainStack n U).obj (
   ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 end Fibre
+
+section RestrictFibre
+
+variable {Y' : Over S} (g : Y' ⟶ Y) {U} {U' : Fin k → Y'.left.Opens}
+  (h : ∀ j, U' j ≤ g.left ⁻¹ᵁ U j) (T : Over S)
+
+/-- The comparison of the bundles of the restriction of a chain along `g` with the pullbacks of its
+bundles along `T ×_S Y' ⟶ T ×_S Y` commutes with the modifications. -/
+private lemma pointModification_restrict_comp (x : (modificationChainStack n U).obj (.mk (op T)))
+    (j : Fin k) :
+    (pointModification (((restrict n g h).app (.mk (op T))).toFunctor.obj x) j).iso.hom.hom ≫
+        (FiniteLocallyFreeSheaf.pullback (pullback.snd T.hom Y'.hom ⁻¹ᵁ U' j).ι).map
+          ((mappingRestrictObjEquivIso n g T).hom.app
+            (((bundle n U j.succ).app (.mk (op T))).toFunctor.obj x)).iso.hom.hom =
+      (FiniteLocallyFreeSheaf.pullback (pullback.snd T.hom Y'.hom ⁻¹ᵁ U' j).ι).map
+          ((mappingRestrictObjEquivIso n g T).hom.app
+            (((bundle n U j.castSucc).app (.mk (op T))).toFunctor.obj x)).iso.hom.hom ≫
+        Scheme.Hom.pullbackOpenHom (((Over.fiberProduct S).map g).app T) (preimage_snd_le T g (h j))
+          (pointModification x j).iso.hom.hom :=
+  -- The isomorphisms of the restricted chain are those of `Stack.isoChain.stepIso_map_app_obj_hom`.
+  (congrArg (fun q ↦ (restrictOpensHomEquiv (U' j) _ _ q).iso.hom.hom ≫ _)
+    (Stack.isoChain.stepIso_map_app_obj_hom.{u + 1, u} _ _ _ x j)).trans
+      (restrictOpensHomEquiv_mappingRestrict_iso_hom_hom g (h j) (Stack.isoChain.stepIso x j).hom)
+
+/-- **Restriction of chains is pullback of chains.** On points over `T`, the morphism of stacks
+`modificationChainStack.restrict n g h` is the pullback of chains of modifications along
+`T ×_S Y' ⟶ T ×_S Y`. -/
+def restrictObjEquivIso :
+    ((restrict n g h).app (.mk (op T))).toFunctor ⋙
+        (modificationChainStack.objEquiv n U' T).functor ≅
+      (modificationChainStack.objEquiv n U T).functor ⋙
+        (ModificationChain.pullback (U := fun j ↦ pullback.snd T.hom Y.hom ⁻¹ᵁ U j)
+          (W := fun j ↦ pullback.snd T.hom Y'.hom ⁻¹ᵁ U' j)
+          (((Over.fiberProduct S).map g).app T) fun j ↦ preimage_snd_le T g (h j)).core :=
+  NatIso.ofComponents
+    (fun x ↦ Core.isoMk <| ModificationChain.isoMk
+      (fun j ↦ (Core.inclusion _ ⋙ FixedRank.toFiniteLocallyFree _ n).mapIso
+        ((mappingRestrictObjEquivIso n g T).app
+          (((bundle n U j).app (.mk (op T))).toFunctor.obj x)))
+      (pointModification_restrict_comp n g h T x))
+    -- The `j`-th component of the naturality square is that of `mappingRestrictObjEquivIso` at the
+    -- `j`-th component of `f`, by definition.
+    fun f ↦ Core.hom_ext <| ModificationChain.hom_ext fun j ↦
+      congrArg (fun q ↦ q.iso.hom.hom) ((mappingRestrictObjEquivIso n g T).hom.naturality
+        (((bundle n U j).app (.mk (op T))).toFunctor.map f))
+
+/-- On the `j`-th bundle, `restrictObjEquivIso` is the comparison
+`vectorBundleStack.mappingRestrictObjEquivIso` for vector bundles. -/
+lemma restrictObjEquivIso_hom_app_iso_hom_app (x : (modificationChainStack n U).obj (.mk (op T)))
+    (j : Fin (k + 1)) :
+    ((restrictObjEquivIso n g h T).hom.app x).iso.hom.app j =
+      eqToHom (by rw [Functor.comp_obj, objEquiv_functor_obj_bundle]; rfl) ≫
+        ((mappingRestrictObjEquivIso n g T).hom.app
+          (((bundle n U j).app (.mk (op T))).toFunctor.obj x)).iso.hom.hom ≫
+        eqToHom (by
+          exact (congrArg (fun E ↦ ((FixedRank.pullback _).obj E).obj)
+            (objEquiv_functor_obj_bundle x j)).symm) :=
+  -- By `objEquiv_functor_obj_bundle`, which holds by definition, both `eqToHom` are identities.
+  ((Category.id_comp _).trans (Category.comp_id _)).symm
+
+/-- On the `j`-th bundle, the inverse of `restrictObjEquivIso` is the inverse comparison
+`vectorBundleStack.mappingRestrictObjEquivIso` for vector bundles. -/
+lemma restrictObjEquivIso_inv_app_iso_hom_app (x : (modificationChainStack n U).obj (.mk (op T)))
+    (j : Fin (k + 1)) :
+    ((restrictObjEquivIso n g h T).inv.app x).iso.hom.app j =
+      eqToHom (by
+          exact congrArg (fun E ↦ ((FixedRank.pullback _).obj E).obj)
+            (objEquiv_functor_obj_bundle x j)) ≫
+        ((mappingRestrictObjEquivIso n g T).inv.app
+          (((bundle n U j).app (.mk (op T))).toFunctor.obj x)).iso.hom.hom ≫
+        eqToHom (by symm; rw [Functor.comp_obj, objEquiv_functor_obj_bundle]; rfl) :=
+  -- As for `restrictObjEquivIso_hom_app_iso_hom_app`.
+  ((Category.id_comp _).trans (Category.comp_id _)).symm
+
+end RestrictFibre
 
 /-- **A chain of length zero is a vector bundle.** -/
 theorem isEquivalence_bundle_app (U : Fin 0 → Y.left.Opens) (j : Fin 1)

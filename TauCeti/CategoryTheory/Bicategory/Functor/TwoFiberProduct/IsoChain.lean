@@ -29,6 +29,8 @@ It is the iso-inserter of two morphisms `M^{k + 1} ⟶ ∏ j, R j`, so it is a s
   of chains.
 * `TauCeti.Stack.isoChain.lift`: the morphism into the pseudofunctor of chains given by morphisms
   `a j : K ⟶ M` and `e j : a j ≫ r j ≅ a (j + 1) ≫ r j`.
+* `TauCeti.Stack.isoChain.map`: the morphism between two pseudofunctors of chains given by morphisms
+  `M ⟶ M'` and `R j ⟶ R' j` that commute with the `r j` up to invertible `2`-cells.
 * `TauCeti.Stack.isoChain.homMk`, `TauCeti.Stack.isoChain.isoMk`, `TauCeti.Stack.isoChain.hom_ext`:
   modifications between morphisms into the pseudofunctor of chains.
 * `TauCeti.Stack.isoChain.isEquivalence_proj_app`: chains of length zero are objects of `M`.
@@ -289,6 +291,85 @@ lemma whiskerLeft_lift_step_hom (j : Fin k) :
   exact ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 end lift
+
+section map
+
+variable {M' : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', max u' v'}}
+  {R' : Fin k → Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', max u' v'}} {r' : ∀ j, M' ⟶ R' j}
+  (a : M ⟶ M') (b : ∀ j, R j ⟶ R' j) (κ : ∀ j, r j ≫ b j ≅ a ≫ r' j)
+
+-- The body is exposed for the same reason as that of `lift`.
+/-- The morphism between pseudofunctors of chains given by morphisms `a : M ⟶ M'` and
+`b j : R j ⟶ R' j` that commute with `r` and `r'` up to invertible `2`-cells. It sends a chain with
+objects `x_j` to the chain with objects `a (x_j)` and isomorphisms
+`r' j (a (x_j)) ≅ b j (r j (x_j)) ≅ b j (r j (x_{j + 1})) ≅ r' j (a (x_{j + 1}))`. -/
+@[expose]
+def map : isoChain.{u', v'} r ⟶ isoChain.{u', v'} r' :=
+  lift r' (fun j ↦ proj.{u', v'} r j ≫ a) fun j ↦
+    pasteIso (isoChain.step.{u', v'} r j) (κ j) (κ j)
+
+/-- The `j`-th object of the image of a chain `x` under `map a b κ` is the image under `a` of the
+`j`-th object of `x`. -/
+@[simp]
+lemma proj_app_obj_map_app_obj (j : Fin (k + 1)) (x : (isoChain.{u', v'} r).obj X) :
+    ((proj.{u', v'} r' j).app X).toFunctor.obj (((map a b κ).app X).toFunctor.obj x) =
+      (a.app X).toFunctor.obj (((proj.{u', v'} r j).app X).toFunctor.obj x) := (rfl)
+
+/-- The `j`-th component of the image of a morphism `f` of chains under `map a b κ` is the image
+under `a` of the `j`-th component of `f`. -/
+@[simp]
+lemma proj_app_map_map_app_map (j : Fin (k + 1)) {x y : (isoChain.{u', v'} r).obj X} (f : x ⟶ y) :
+    ((proj.{u', v'} r' j).app X).toFunctor.map (((map a b κ).app X).toFunctor.map f) =
+      (a.app X).toFunctor.map (((proj.{u', v'} r j).app X).toFunctor.map f) := (rfl)
+
+/-- The isomorphisms of the image of a chain `x` under `map a b κ` are the images under the `b j` of
+those of `x`, conjugated by the components of the `κ j`. -/
+@[simp]
+lemma stepIso_map_app_obj_hom (x : (isoChain.{u', v'} r).obj X) (j : Fin k) :
+    (stepIso (((map a b κ).app X).toFunctor.obj x) j).hom =
+      ((κ j).inv.as.app X).toNatTrans.app
+          (((proj.{u', v'} r j.castSucc).app X).toFunctor.obj x) ≫
+        ((b j).app X).toFunctor.map (stepIso x j).hom ≫
+          ((κ j).hom.as.app X).toNatTrans.app
+            (((proj.{u', v'} r j.succ).app X).toFunctor.obj x) := by
+  rw [← step_hom_as_app_toNatTrans_app x]
+  exact (stepIso_lift_app_obj_hom r' (fun j ↦ proj.{u', v'} r j ≫ a)
+    (fun j ↦ pasteIso (isoChain.step.{u', v'} r j) (κ j) (κ j)) X x j).trans
+      (pasteIso_hom_as_app_toNatTrans_app _ _ _ X x)
+
+/-- The inverses of the isomorphisms of the image of a chain `x` under `map a b κ`, as in
+`stepIso_map_app_obj_hom`. -/
+@[simp]
+lemma stepIso_map_app_obj_inv (x : (isoChain.{u', v'} r).obj X) (j : Fin k) :
+    (stepIso (((map a b κ).app X).toFunctor.obj x) j).inv =
+      ((κ j).inv.as.app X).toNatTrans.app
+          (((proj.{u', v'} r j.succ).app X).toFunctor.obj x) ≫
+        ((b j).app X).toFunctor.map (stepIso x j).inv ≫
+          ((κ j).hom.as.app X).toNatTrans.app
+            (((proj.{u', v'} r j.castSucc).app X).toFunctor.obj x) := by
+  rw [← step_inv_as_app_toNatTrans_app x]
+  exact (stepIso_lift_app_obj_inv r' (fun j ↦ proj.{u', v'} r j ≫ a)
+    (fun j ↦ pasteIso (isoChain.step.{u', v'} r j) (κ j) (κ j)) X x j).trans
+      (pasteIso_inv_as_app_toNatTrans_app _ _ _ X x)
+
+/-- The `j`-th object of `map a b κ` is the `j`-th object followed by `a`. -/
+def mapCompProj (j : Fin (k + 1)) :
+    map a b κ ≫ proj.{u', v'} r' j ≅ proj.{u', v'} r j ≫ a :=
+  liftCompProj _ _ _ j
+
+/-- The components of `mapCompProj` are identities. -/
+@[simp]
+lemma mapCompProj_hom_as_app (j : Fin (k + 1)) (X : LocallyDiscrete Cᵒᵖ) :
+    (mapCompProj a b κ j).hom.as.app X = 𝟙 _ :=
+  liftCompProj_hom_as_app _ _ _ j X
+
+/-- The components of the inverse of `mapCompProj` are identities. -/
+@[simp]
+lemma mapCompProj_inv_as_app (j : Fin (k + 1)) (X : LocallyDiscrete Cᵒᵖ) :
+    (mapCompProj a b κ j).inv.as.app X = 𝟙 _ :=
+  liftCompProj_inv_as_app _ _ _ j X
+
+end map
 
 section homMk
 
