@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Shimura.ShimuraData.ConjugacyClass
-public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
-import TauCeti.Data.Setoid.Basic
 import TauCeti.Topology.Algebra.Group.Connected
 
 /-!

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Center.Quotient
-public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.SpecialLinear
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Semisimple.Basic
 public import TauCeti.Geometry.Shimura.ShimuraData.Cocharacter
 public import TauCeti.Geometry.Shimura.ShimuraData.Connected.Pure

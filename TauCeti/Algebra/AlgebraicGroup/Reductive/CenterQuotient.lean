@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Derived.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Image
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.Adjoint
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.ReductiveQuotient

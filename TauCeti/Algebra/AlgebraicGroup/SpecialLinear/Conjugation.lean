@@ -169,6 +169,7 @@ theorem pointsHom_conjugationMap_two_comp_neg_one {R : Type u} [CommRing R] {B :
       MonoidHom.comp_apply, ← Cocharacter.pointsHom_apply]
     apply mapDomain_conjugationMap_two_eq_one_of_mul_self_eq_one h2
     rw [← map_mul, neg_mul_neg, one_mul, map_one]
+
 /-- The scheme-theoretic kernel on any commutative value algebra consists precisely of the
 central special-linear matrices. -/
 theorem mem_quotientPointsSubgroup_kernelHopfIdeal_conjugationMap_iff
