@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
+public import Mathlib.Algebra.Category.ModuleCat.Ulift
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.Data.ZMod.Basic
+public import TauCeti.Data.ZMod.MulCastHom
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 
 /-!
@@ -20,6 +22,11 @@ for homology constructions in arbitrary universes.
 
 * `TauCeti.zmodCoefficientSequence` packages the multiplication and reduction maps.
 * `TauCeti.zmodCoefficientSequence_shortExact` proves its short exactness for `n ≠ 0`.
+* `TauCeti.zmodMulCastCoefficientSequence` is the sequence `ℤ/m → ℤ/n → ℤ/k`, for `m * k = n`,
+  of multiplication by `k` and reduction modulo `k`, lifted along `ModuleCat.uliftFunctor`;
+  `TauCeti.zmodMulCastCoefficientSequence_shortExact` proves its short exactness for `k ≠ 0`.
+* `TauCeti.zmodCoefficientSequenceToMulCast` is the morphism from `ℤ → ℤ → ℤ/k` to this sequence
+  given by reduction modulo `m` and modulo `n`.
 -/
 
 public noncomputable section
@@ -74,5 +81,83 @@ theorem zmodCoefficientSequence_shortExact (n : ℕ) [NeZero n] :
   · intro a
     obtain ⟨b, hb⟩ := ZMod.intCast_surjective a.down
     exact ⟨ULift.up b, ULift.down_injective hb⟩
+
+section MulCast
+
+variable {m n : ℕ} (k : ℕ) (h : m * k = n)
+
+/-- For `m * k = n`, the universe-lifted coefficient sequence `ℤ/m → ℤ/n → ℤ/k`, whose first map
+is multiplication by `k` (`ZMod.mulCastHom`) and whose second map is reduction modulo `k`
+(`ZMod.castHom`). Its maps are those of `ModuleCat.uliftFunctor`, written out so that the objects
+are the prescribed module carriers in importing modules. -/
+abbrev zmodMulCastCoefficientSequence : ShortComplex (ModuleCat.{u} ℤ) :=
+  ShortComplex.mk
+    (ModuleCat.ofHom (ULift.moduleEquiv.symm.toLinearMap ∘ₗ (ZMod.mulCastHom k h).toIntLinearMap ∘ₗ
+      ULift.moduleEquiv.toLinearMap) :
+        ModuleCat.of ℤ (ULift.{u} (ZMod m)) ⟶ ModuleCat.of ℤ (ULift.{u} (ZMod n)))
+    (ModuleCat.ofHom (ULift.moduleEquiv.symm.toLinearMap ∘ₗ
+      (ZMod.castHom (Dvd.intro_left m h) (ZMod k)).toIntLinearMap ∘ₗ
+        ULift.moduleEquiv.toLinearMap) :
+        ModuleCat.of ℤ (ULift.{u} (ZMod n)) ⟶ ModuleCat.of ℤ (ULift.{u} (ZMod k))) (by
+      ext ⟨a⟩
+      exact (ZMod.exact_mulCastHom_castHom k h).apply_apply_eq_zero a)
+
+/-- The first map of `ℤ/m → ℤ/n → ℤ/k` is multiplication by `k`. -/
+@[simp↓]
+theorem zmodMulCastCoefficientSequence_f_apply (a : ZMod m) :
+    (zmodMulCastCoefficientSequence.{u} k h).f (ULift.up a) = ULift.up (ZMod.mulCastHom k h a) :=
+  rfl
+
+/-- The second map of `ℤ/m → ℤ/n → ℤ/k` is reduction modulo `k`. -/
+@[simp↓]
+theorem zmodMulCastCoefficientSequence_g_apply (a : ZMod n) :
+    (zmodMulCastCoefficientSequence.{u} k h).g (ULift.up a) =
+      ULift.up (ZMod.castHom (Dvd.intro_left m h) (ZMod k) a) :=
+  rfl
+
+/-- For `k ≠ 0` and `m * k = n`, multiplication by `k` and reduction modulo `k` form a short exact
+coefficient sequence `0 → ℤ/m → ℤ/n → ℤ/k → 0`, including after universe lifting. -/
+theorem zmodMulCastCoefficientSequence_shortExact (hk : k ≠ 0) :
+    (zmodMulCastCoefficientSequence.{u} k h).ShortExact :=
+  (ModuleCat.shortComplex_shortExact (ShortComplex.mk (ModuleCat.ofHom
+      (ZMod.mulCastHom k h).toIntLinearMap) (ModuleCat.ofHom
+        (ZMod.castHom (Dvd.intro_left m h) (ZMod k)).toIntLinearMap)
+      (by ext a; exact (ZMod.exact_mulCastHom_castHom k h).apply_apply_eq_zero a))
+    (ZMod.exact_mulCastHom_castHom k h) (ZMod.mulCastHom_injective k h hk)
+    (ZMod.castHom_surjective (Dvd.intro_left m h))).map_of_exact (ModuleCat.uliftFunctor.{u} ℤ)
+
+/-- The morphism from the integral coefficient sequence `ℤ → ℤ → ℤ/k` to `ℤ/m → ℤ/n → ℤ/k`,
+for `m * k = n`, given by reduction modulo `m` and modulo `n` and the identity of `ℤ/k`. -/
+def zmodCoefficientSequenceToMulCast :
+    zmodCoefficientSequence.{u} k ⟶ zmodMulCastCoefficientSequence.{u} k h where
+  τ₁ := (zmodCoefficientSequence m).g
+  τ₂ := (zmodCoefficientSequence n).g
+  τ₃ := 𝟙 _
+  comm₁₂ := by
+    ext ⟨a⟩
+    exact (ZMod.intCast_natCast_mul_eq_mulCastHom k h a).symm
+  comm₂₃ := by
+    ext ⟨a⟩
+    exact map_intCast (ZMod.castHom (Dvd.intro_left m h) (ZMod k)) a
+
+/-- The first component of `zmodCoefficientSequenceToMulCast` is reduction modulo `m`. -/
+@[simp]
+theorem zmodCoefficientSequenceToMulCast_τ₁ :
+    (zmodCoefficientSequenceToMulCast.{u} k h).τ₁ = (zmodCoefficientSequence m).g :=
+  (rfl)
+
+/-- The second component of `zmodCoefficientSequenceToMulCast` is reduction modulo `n`. -/
+@[simp]
+theorem zmodCoefficientSequenceToMulCast_τ₂ :
+    (zmodCoefficientSequenceToMulCast.{u} k h).τ₂ = (zmodCoefficientSequence n).g :=
+  (rfl)
+
+/-- The third component of `zmodCoefficientSequenceToMulCast` is the identity of `ℤ/k`. -/
+@[simp]
+theorem zmodCoefficientSequenceToMulCast_τ₃ :
+    (zmodCoefficientSequenceToMulCast.{u} k h).τ₃ = 𝟙 _ :=
+  (rfl)
+
+end MulCast
 
 end TauCeti
