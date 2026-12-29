@@ -38,8 +38,6 @@ is smaller than the multiplicity of the Frobenius weight `i₀`.
   dimensions of the graded pieces are the multiplicities of the Frobenius weights.
 * `TauCeti.WeilDeligneParameter.forall_gradedPiece_N_eq_zero_or_exists_finrank_lt`: the comparison
   of the two margins otherwise.
-* `TauCeti.WeilDeligneParameter.HasPureGradedPieces.isGradedPure_of_forall_N_eq_zero`: if the
-  monodromy of every graded piece vanishes, a geometric Frobenius lift is pure on the graded pieces.
 
 The file closes with an example showing that the second alternative occurs: the special parameter
 `Sp(2)`, which is pure of weight `-1`, with the filtration that jumps from `0` to everything in
@@ -114,16 +112,6 @@ theorem forall_gradedPiece_N_eq_zero_or_exists_finrank_lt (hFil : Monotone Fil)
   exact forall_gradedPiece_map_eq_zero_or_exists_finrank_lt hFil
     (GradedPiece.isNilpotent_map D.isNilpotent_N hN)
     (fun i ↦ (h i).isGradedPure_gradedPiece_map hΦ)
-
-/-- If the monodromy of every graded piece of a filtration with pure graded pieces is zero, then a
-geometric Frobenius lift is itself pure of weight `i` on the graded piece of degree `i`. -/
-theorem HasPureGradedPieces.isGradedPure_of_forall_N_eq_zero (h : D.HasPureGradedPieces Fil)
-    (hN₀ : ∀ i, (D.gradedPiece Fil h.le_comap_r h.le_comap_N i).N = 0) {Φ : W}
-    (hΦ : deg Φ = Multiplicative.ofAdd (-1)) : IsGradedPure q 0 Fil (D.r Φ) where
-  le_comap := h.le_comap_r Φ
-  isPure i := by
-    rw [zero_add, ← gradedPiece_r_apply D Fil h.le_comap_r h.le_comap_N i Φ]
-    exact (isPure_iff_of_N_eq_zero (hN₀ i)).1 (h.isPure_gradedPiece i) Φ hΦ
 
 /-- The special parameter `Sp(2)`, with the filtration that jumps from `0` to everything in degree
 `-1`, satisfies the hypotheses above: its graded pieces are pure of weight equal to their degree.
