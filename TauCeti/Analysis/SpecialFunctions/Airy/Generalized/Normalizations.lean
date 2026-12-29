@@ -7,14 +7,11 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Generalized.Basic
 public import Mathlib.Analysis.SpecialFunctions.Bessel
-import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.Complex.RootsOfUnity.TwistedRoot
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Airy.Generalized.Connection
-import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
-import TauCeti.Analysis.SpecialFunctions.Bessel.Rotation
-import TauCeti.Analysis.SpecialFunctions.Bessel.Transformed
+import TauCeti.Analysis.SpecialFunctions.Bessel.J.Transformed
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
@@ -83,7 +80,7 @@ public section
 
 noncomputable section
 
-open Complex Filter Topology
+open Complex
 open scoped Real
 
 namespace TauCeti
@@ -352,6 +349,18 @@ theorem smirnovAiryU2_def (α x : ℝ) :
         besselJ (((α + 2)⁻¹ : ℝ) : ℂ) ((2 / (α + 2) * x ^ ((α + 2) / 2) : ℝ) : ℂ) :=
   (rfl)
 
+private theorem smirnov_normalized_besselJ {m x : ℝ} (hm : 0 < m) (hx : 0 < x) (ν K : ℝ) :
+    ((m ^ ν * K * √x : ℝ) : ℂ) * besselJ ν ((2 / m * x ^ (m / 2) : ℝ) : ℂ) =
+      (K : ℂ) * ((x : ℂ) ^ ((1 + (m : ℂ) * ν) / 2) *
+        regularizedHGFun 0 {(ν : ℂ) + 1} (-((x ^ m / m ^ 2 : ℝ) : ℂ))) := by
+  rw [ofReal_mul _ √x, mul_assoc, sqrt_mul_besselJ_two_div_mul_rpow hx, ofReal_mul,
+    ofReal_cpow hm.le]
+  calc
+    _ = ((m : ℂ) ^ (ν : ℂ) * ((m⁻¹ : ℝ) : ℂ) ^ (ν : ℂ)) *
+        (K * ((x : ℂ) ^ ((1 + (m : ℂ) * ν) / 2) *
+          regularizedHGFun 0 {(ν : ℂ) + 1} (-((x ^ m / m ^ 2 : ℝ) : ℂ)))) := by ring
+    _ = _ := by rw [ofReal_cpow_mul_ofReal_inv_cpow hm, one_mul]
+
 /-- **Series form of Smirnov's `U₁`**: for `α > −2` and `x > 0`,
 `U₁(x, α) = Γ(1 − 1/(α + 2)) 𝐅(1 − 1/(α + 2); −x^{α+2}/(α + 2)²)`. -/
 theorem smirnovAiryU1_eq_regularizedHGFun {α x : ℝ} (hα : -2 < α) (hx : 0 < x) :
@@ -359,15 +368,13 @@ theorem smirnovAiryU1_eq_regularizedHGFun {α x : ℝ} (hα : -2 < α) (hx : 0 <
       regularizedHGFun 0 {1 - (((α + 2)⁻¹ : ℝ) : ℂ)}
         (-((x ^ (α + 2) / (α + 2) ^ 2 : ℝ) : ℂ)) := by
   have hm : 0 < α + 2 := by linarith
-  rw [smirnovAiryU1_def, ofReal_mul _ √x, mul_assoc, sqrt_mul_besselJ_two_div_mul_rpow hx,
+  rw [smirnovAiryU1_def, smirnov_normalized_besselJ hm hx,
     show (1 + ((α + 2 : ℝ) : ℂ) * ((-(α + 2)⁻¹ : ℝ) : ℂ)) / 2 = 0 by
       norm_cast
       field_simp
       ring, cpow_zero,
     show ((-(α + 2)⁻¹ : ℝ) : ℂ) + 1 = 1 - (((α + 2)⁻¹ : ℝ) : ℂ) by push_cast; ring,
-    mul_one, ofReal_mul, ofReal_cpow hm.le, ← mul_assoc,
-    mul_right_comm (_ ^ (_ : ℂ)),
-    ofReal_cpow_mul_ofReal_inv_cpow hm, one_mul,
+    one_mul,
     show (α + 1) / (α + 2) = 1 - (α + 2)⁻¹ by field_simp; ring]
 
 /-- **Series form of Smirnov's `U₂`**: for `α > −2` and `x ≥ 0`,
@@ -379,83 +386,19 @@ theorem smirnovAiryU2_eq_regularizedHGFun {α x : ℝ} (hα : -2 < α) (hx : 0 �
   have hm : 0 < α + 2 := by linarith
   rcases hx.eq_or_lt with rfl | hx
   · simp [smirnovAiryU2_def]
-  rw [smirnovAiryU2_def, ofReal_mul _ √x, mul_assoc, sqrt_mul_besselJ_two_div_mul_rpow hx,
+  rw [smirnovAiryU2_def, smirnov_normalized_besselJ hm hx,
     show (1 + ((α + 2 : ℝ) : ℂ) * (((α + 2)⁻¹ : ℝ) : ℂ)) / 2 = 1 by
       norm_cast
       field_simp
       ring, cpow_one,
     add_comm (((α + 2)⁻¹ : ℝ) : ℂ),
-    mul_assoc (_ ^ (_ : ℂ)), ofReal_mul, ofReal_cpow hm.le, ← mul_assoc,
-    mul_right_comm (_ ^ (_ : ℂ)),
-    ofReal_cpow_mul_ofReal_inv_cpow hm, one_mul,
     show (α + 3) / (α + 2) = 1 + (α + 2)⁻¹ by field_simp; ring]
-
-/-- Choose the sign of the Bessel argument so it stays on the positive real axis.
-For negative `m`, absorb the rotation into the constant factor. -/
-private theorem smirnov_bessel_factor {m : ℝ} (hm : m ≠ 0) (ν : ℂ) :
-    ∃ (l : ℝ) (c : ℂ), l ^ 2 = 1 ∧ 0 < 2 * l / m ∧ ∀ u : ℝ, 0 < u →
-      besselJ ν ((2 / m * u : ℝ) : ℂ) = c * besselJ ν ((2 * l / m * u : ℝ) : ℂ) := by
-  rcases hm.lt_or_gt with h | h
-  · have hp : 0 < 2 * (-1) / m := div_pos_of_neg_of_neg (by norm_num) h
-    refine ⟨-1, exp (ν * π * I), by norm_num, hp, fun u hu => ?_⟩
-    rw [← besselJ_neg_of_arg_nonpos ν (arg_ofReal_of_nonneg (mul_pos hp hu).le).le,
-      ← ofReal_neg]
-    ring_nf
-  · exact ⟨1, 1, one_pow _, by positivity, fun u _ => by simp⟩
-
-/-- Restrict the transformed Bessel equation (DLMF 10.13.3) to the positive axis
-for either of Smirnov's orders. -/
-private theorem smirnov_derivatives {f : ℝ → ℂ} {α x : ℝ} (hx : 0 < x) (K ν : ℝ)
-    (hν : ν ^ 2 = ((α + 2)⁻¹) ^ 2) (hK : α + 2 = 0 → K = 0)
-    (hf : ∀ t, f t = ((K * √t : ℝ) : ℂ) *
-      besselJ ν ((2 / (α + 2) * t ^ ((α + 2) / 2) : ℝ) : ℂ)) :
-    DifferentiableAt ℝ f x ∧ HasDerivAt (deriv f) (-((x ^ α : ℝ) : ℂ) * f x) x := by
-  rcases eq_or_ne (α + 2) 0 with hm | hm
-  · have h0 : f = 0 := funext fun t => by simp [hf, hK hm]
-    rw [h0, deriv_zero, Pi.zero_apply, mul_zero]
-    exact ⟨differentiableAt_const _, hasDerivAt_const _ _⟩
-  obtain ⟨l, c, hl, hp, hc⟩ := smirnov_bessel_factor hm ν
-  let p : ℂ := ↑(α + 2 : ℝ)
-  let g (z : ℂ) := 2 * l / p * z ^ (p / 2)
-  let F (z : ℂ) := z ^ (1 / 2 : ℂ) * besselJ ν (g z)
-  have hg (t : ℝ) (ht : 0 < t) :
-      g t = ((2 * l / (α + 2) * t ^ ((α + 2) / 2) : ℝ) : ℂ) := by
-    simp only [g, p, ofReal_mul, ofReal_div, ofReal_ofNat, ofReal_cpow ht.le]
-  -- Identify the real solution locally so both derivatives transfer.
-  have he : f =ᶠ[𝓝 x] fun t : ℝ => (K * c) * F t := by
-    filter_upwards [Ioi_mem_nhds hx] with t ht
-    rw [hf, hc _ (Real.rpow_pos_of_pos ht _), ofReal_mul, ofReal_sqrt_eq_cpow (le_of_lt ht)]
-    simp only [F, hg t ht]
-    ring
-  have hz := ofReal_mem_slitPlane.mpr hx
-  have harg : g x ∈ slitPlane := by
-    rw [hg x hx]
-    exact ofReal_mem_slitPlane.mpr (mul_pos hp (Real.rpow_pos_of_pos hx _))
-  have hF : AnalyticAt ℂ F x :=
-    (analyticAt_id.cpow analyticAt_const hz).mul
-      ((analyticAt_besselJ ν harg).comp
-        (analyticAt_const.mul (analyticAt_id.cpow analyticAt_const hz)))
-  -- Both signs of the order give the same squared coefficient in Bessel’s equation.
-  have hode : deriv (deriv F) x + (l : ℂ) ^ 2 * (x : ℂ) ^ (p - 2) * F x = 0 := by
-    refine cpow_one_half_mul_comp_mul_cpow_div_two_ode_of_bessel_ode isOpen_slitPlane
-      (C := besselJ ν)
-      (fun u hu => (analyticAt_besselJ ν hu).differentiableAt.differentiableWithinAt)
-      (ofReal_ne_zero.mpr hm) ?_ l hz harg
-    intro u hu
-    rw [one_div, ← ofReal_inv, ← ofReal_pow, ← hν, ofReal_pow]
-    simpa only [Function.iterate_succ_apply', Function.iterate_zero_apply] using besselJ_ode ν hu
-  rw [← ofReal_pow, hl, ofReal_one, one_mul, show p - 2 = α by simp [p],
-    ← ofReal_cpow hx.le] at hode
-  obtain ⟨h₁, h₂⟩ := hF.hasDerivAt_and_hasDerivAt_deriv_comp_ofReal
-  refine ⟨((h₁.const_mul _).congr_of_eventuallyEq he).differentiableAt, ?_⟩
-  rw [he.eq_of_nhds, ← mul_left_comm, ← neg_mul_eq_neg_mul, ← eq_neg_of_add_eq_zero_left hode]
-  apply (h₂.const_mul _).congr_of_eventuallyEq
-  exact he.deriv.trans (Filter.EventuallyEq.of_eq (deriv_const_mul_field' _))
 
 private theorem smirnovAiryU1_derivatives (α : ℝ) {x : ℝ} (hx : 0 < x) :
     DifferentiableAt ℝ (smirnovAiryU1 α) x ∧
       HasDerivAt (deriv (smirnovAiryU1 α)) (-((x ^ α : ℝ) : ℂ) * smirnovAiryU1 α x) x := by
-  refine smirnov_derivatives hx _ _ (neg_sq _) ?_ (smirnovAiryU1_def α)
+  refine differentiableAt_and_hasDerivAt_deriv_sqrt_mul_besselJ_two_div_mul_rpow
+    hx _ _ (neg_sq _) ?_ (smirnovAiryU1_def α)
   intro h
   simp [h]
 
@@ -478,7 +421,8 @@ theorem smirnovAiryU1_ode (α : ℝ) {x : ℝ} (hx : 0 < x) :
 private theorem smirnovAiryU2_derivatives (α : ℝ) {x : ℝ} (hx : 0 < x) :
     DifferentiableAt ℝ (smirnovAiryU2 α) x ∧
       HasDerivAt (deriv (smirnovAiryU2 α)) (-((x ^ α : ℝ) : ℂ) * smirnovAiryU2 α x) x := by
-  refine smirnov_derivatives hx _ _ rfl ?_ (smirnovAiryU2_def α)
+  refine differentiableAt_and_hasDerivAt_deriv_sqrt_mul_besselJ_two_div_mul_rpow
+    hx _ _ rfl ?_ (smirnovAiryU2_def α)
   intro h
   simp [h]
 
