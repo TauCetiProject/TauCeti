@@ -14,6 +14,8 @@ import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.Prod
 import TauCeti.Analysis.Sobolev.WeakDeriv.MeasurePreserving
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Truncation
 
 /-!
 # Obstruction to weak differentiation across a hyperplane
@@ -37,6 +39,8 @@ function (`TestFunction.prodSMulCLM`), evaluating the half-line integral with Ma
 
 * `TauCeti.not_hasWeakFDerivOn_indicator_pos`: the indicator of `{x | 0 < ℓ x}` (`ℓ ≠ 0`) has no
   weak Fréchet derivative on any open set meeting `{x | ℓ x = 0}`.
+* `TauCeti.not_hasWeakFDerivOn_sign_smul`: a nonzero vector multiplied by the sign of a
+  nonconstant affine functional has the same obstruction across its zero set.
 
 ## References
 
@@ -163,5 +167,28 @@ theorem not_hasWeakFDerivOn_indicator_pos {E : Type*} [NormedAddCommGroup E] [No
     simp [Set.indicator, hℓe q]
   rw [hcomp] at hpull
   exact not_hasWeakFDerivOn_indicator_fst_pos h0Ω' _ hpull
+
+/-- A jump from `-a` to `a` across the affine hyperplane `ℓ x = c` has no weak Fréchet
+derivative on any open set meeting the hyperplane, provided `a` and `ℓ` are nonzero. -/
+theorem not_hasWeakFDerivOn_sign_smul {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure E} [μ.IsAddHaarMeasure]
+    {ℓ : StrongDual ℝ E} (hℓ : ℓ ≠ 0) {Ω : Opens E} {x₀ : E} (hx₀ : x₀ ∈ Ω)
+    {c : ℝ} (hc : ℓ x₀ = c) {a : F} (ha : a ≠ 0) (Du : E → E →L[ℝ] F) :
+    ¬ HasWeakFDerivOn μ Ω (fun x ↦ (SignType.sign (ℓ x - c) : ℝ) • a) Du := by
+  intro h
+  -- Translate the jump to the origin and take a scalar component with unit amplitude.
+  let U : Opens E := ⟨(· + x₀) ⁻¹' (Ω : Set E), Ω.isOpen.preimage (continuous_add_const x₀)⟩
+  have hU : (0 : E) ∈ U := Set.mem_preimage.mpr (by simpa using hx₀)
+  obtain ⟨L, hL⟩ := SeparatingDual.exists_eq_one (R := ℝ) ha
+  have hs := ((h.comp_add_right (V := U) (mapsTo_preimage (· + x₀) (Ω : Set E))).clm_comp L).posPart
+  -- The positive part of the sign is exactly the open half-space indicator.
+  refine not_hasWeakFDerivOn_indicator_pos hℓ hU (map_zero ℓ) _ (hs.congr_ae (.of_forall ?_))
+  intro x
+  simp only [map_smul, hL, smul_eq_mul, mul_one, map_add, hc, add_sub_cancel_right]
+  rcases lt_trichotomy (ℓ x) 0 with hx | hx | hx
+  · simp [hx, hx.not_gt]
+  · simp [hx]
+  · simp [hx]
 
 end TauCeti
