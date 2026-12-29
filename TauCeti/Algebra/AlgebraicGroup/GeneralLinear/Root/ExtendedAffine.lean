@@ -18,8 +18,10 @@ public import TauCeti.RingTheory.Valuation.Discrete.Order
 
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Dominance
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.FundamentalGroup
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.GroupTheory.Perm.PermCongr
+import TauCeti.LinearAlgebra.Matrix.Determinant.OffsetSign
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
 import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Classes
 
@@ -573,10 +575,10 @@ theorem iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori {ι O L : Type*} [Fintyp
       (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd) :
     iwahoriWeylLift u w * GeneralLinearGroup.map (algebraMap O L) g * (iwahoriWeylLift u w)⁻¹ ∈
       (iwahori ι O).map (GeneralLinearGroup.map (algebraMap O L)) := by
-  let e (i j : ι) : ℤ := (w.left j).toAdd - (w.left i).toAdd
+  let e (i j : ι) : ℤ := -(w.left i).toAdd + (w.left j).toAdd
   have he {i j : ι} (h : g (w.right⁻¹ i) (w.right⁻¹ j) ≠ 0) :
       (if j < i then 1 else 0) ≤ e i j := by
-    simpa [e] using hg _ _ h
+    simpa [e, neg_add_eq_sub] using hg _ _ h
   have he0 {i j : ι} (h : g (w.right⁻¹ i) (w.right⁻¹ j) ≠ 0) : 0 ≤ e i j :=
     le_trans (by split_ifs <;> simp) (he h)
   -- the conjugate has entries in `O`
@@ -587,23 +589,17 @@ theorem iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori {ι O L : Type*} [Fintyp
       GeneralLinearGroup.map (algebraMap O L) g * (iwahoriWeylLift u w)⁻¹).val := by
     ext i j
     rw [Units.val_mul, Units.val_mul, coe_iwahoriWeylLift_mul_mul_inv_apply, map_apply, hCe,
-      GeneralLinearGroup.map_apply, map_mul, map_pow, ← hu]
+      GeneralLinearGroup.map_apply, map_mul]
     by_cases h : g (w.right⁻¹ i) (w.right⁻¹ j) = 0
     · rw [h, map_zero, mul_zero, mul_zero]
-    · rw [← Units.val_pow_eq_pow_val, ← zpow_natCast, Int.toNat_of_nonneg (he0 h)]
-  -- the exponents in a nonzero term of the determinant are nonnegative with sum `0`
+    · rw [map_pow_toNat_eq_val_zpow (algebraMap O L) hu.symm (he0 h)]
+      simp only [e, neg_add_eq_sub]
+  -- the offsets of the exponents add up to `0`, so the determinant does not change
   have hdet : C.det = g.val.det := by
-    rw [← det_submatrix_equiv_self w.right⁻¹ g.val, det_apply, det_apply]
-    refine Finset.sum_congr rfl fun τ _ ↦ congrArg _ ?_
-    simp only [hCe, Finset.prod_mul_distrib, submatrix_apply]
-    by_cases h : ∃ i, g (w.right⁻¹ (τ i)) (w.right⁻¹ i) = 0
-    · obtain ⟨i, hi⟩ := h
-      have : ∏ i, g (w.right⁻¹ (τ i)) (w.right⁻¹ i) = 0 :=
-        Finset.prod_eq_zero (Finset.mem_univ i) hi
-      rw [this, mul_zero]
-    · have hs : ∑ i, e (τ i) i = 0 := by simp [e, Equiv.sum_comp τ fun i ↦ (w.left i).toAdd]
-      have := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ he0 (not_exists.1 h i)).1 hs
-      simp [this]
+    rw [← det_submatrix_equiv_self w.right⁻¹ g.val]
+    simpa [C, e] using (g.val.submatrix ⇑w.right⁻¹ ⇑w.right⁻¹).det_pow_toNat_mul
+      (fun i ↦ -(w.left i).toAdd) (fun j ↦ (w.left j).toAdd)
+      (fun i j h ↦ by_contra fun h' ↦ (he0 h').not_gt h) π
   refine ⟨.mk'' C (hdet ▸ g.isUnit.map detMonoidHom),
     mem_upperTriangularCongruenceSubgroup_iff.2 fun i j hij ↦ ?_, Units.ext hC⟩
   rw [GeneralLinearGroup.val_mk'', hCe]

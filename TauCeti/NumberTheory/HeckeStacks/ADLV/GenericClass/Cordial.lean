@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.VirtualDimension
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.GenericClass.DominantTranslation
 import TauCeti.Dynamics.PeriodicPts.Basic
-import TauCeti.NumberTheory.HeckeStacks.ADLV.Straight
+import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.IwahoriWeyl
 
 /-!
 # Cordial elements for `GL_n`
@@ -24,11 +24,12 @@ finite factor of `w = x t_λ y` with `t_λ y` of minimal length in its coset
 factor. The Newton point and the defect of a class are those of a straight element of the
 Iwahori–Weyl group whose lift lies in the class. They do not depend on this element, because
 straight elements whose lifts have the same Newton slopes are conjugate
-(`TauCeti.ADLV.dominantNewtonPoint_eq_of_hasNewtonSlopes` and
+(`TauCeti.GeneralLinear.dominantNewtonPoint_eq_of_hasNewtonSlopes` and
 `TauCeti.GeneralLinear.twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight`).
 
-Equivalently the virtual dimension of `w` and `[b_w]` is `ℓ(w) - ⟨ν, 2ρ⟩`, which is the expected
-dimension of the affine Deligne–Lusztig variety of the generic class.
+Equivalently the virtual dimension of `w` and `[b_w]` is `ℓ(w) - ⟨ν, 2ρ⟩`. By He's work this number
+is the dimension of the affine Deligne–Lusztig variety `X_w(b_w)` for every `w`, so `w` is cordial
+when that dimension equals the virtual dimension. This dimension formula is not proved here.
 
 Let `λ` be a decreasing vector. Then the elements `x t_λ` are cordial for all permutations `x`, and
 so are the elements `w₀ t_λ y` of the dominant chamber, where `w₀` is the longest permutation and

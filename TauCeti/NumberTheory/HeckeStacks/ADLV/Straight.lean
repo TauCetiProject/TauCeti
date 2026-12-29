@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Group.Hom.TwistedNorm.Straight
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Framing
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
-public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.Slopes
 public import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Lang
@@ -40,23 +39,12 @@ Newton point (`TauCeti.GeneralLinear.isStraight_diagonalExtendedAffineWeylGroupM
 the result follows from
 `TauCeti.ADLV.exists_twistedConjugate_eq_iwahoriWeylLift_of_forall_ite_le`.
 
-The lifts of two straight elements are `σ`-conjugate in `GL_n(L)` exactly when the elements are
-conjugate in the Iwahori–Weyl group. This holds over every field `L` with an endomorphism `σ` which
-fixes `π` and preserves a valuation with `v π ≠ 1`. The Newton slopes of the lift of `w` are read
-off from a power of `w` which is a translation, and they determine the dominant Newton point of `w`.
-
 The statement about `I m I` and the nonemptiness criterion are also stated for the fraction field of
 the Witt vectors of an algebraically closed field, and for the completion `Breve E` of the maximal
 unramified extension of a nonarchimedean local field `E` of any characteristic.
 
 ## Main results
 
-* `TauCeti.ADLV.hasNewtonSlopes_mk_iwahoriWeylLift`: the Newton slopes of the lift of any element of
-  the Iwahori–Weyl group.
-* `TauCeti.ADLV.dominantNewtonPoint_eq_of_hasNewtonSlopes`: elements whose lifts have the same
-  Newton slopes have the same dominant Newton point.
-* `TauCeti.ADLV.mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_of_isStraight`: the lifts of straight
-  elements are `σ`-conjugate if and only if the elements are conjugate.
 * `TauCeti.ADLV.exists_twistedConjugate_eq_iwahoriWeylLift_of_isStraight`: every element of `I m I`
   is `σ`-conjugate to `m` by an element of `I`.
 * `TauCeti.ADLV.exists_twistedConjugate_eq_of_mem_affineDeligneLusztigPoints_of_isStraight`: every
@@ -75,7 +63,7 @@ unramified extension of a nonarchimedean local field `E` of any characteristic.
 ## References
 
 * X. He, *Geometric and homological properties of affine Deligne–Lusztig varieties*, Ann. of Math.
-  179 (2014), 367–404, §3, in particular Theorem 3.3, and Theorem 4.8.
+  179 (2014), 367–404, §3 and Theorem 4.8.
 * X. He, *Cordial elements and dimensions of affine Deligne–Lusztig varieties*, Forum Math. Pi 9
   (2021), e9, Theorem 3.2.
 * U. Görtz, T. J. Haines, R. E. Kottwitz and D. C. Reuman, *Affine Deligne–Lusztig varieties in
@@ -87,118 +75,16 @@ unramified extension of a nonarchimedean local field `E` of any characteristic.
 public section
 
 open Equiv Function IsLocalRing Matrix MonoidHom TauCeti.GeneralLinear
-open scoped Isocrystal MatrixGroups TensorProduct
+open scoped Isocrystal MatrixGroups
 
 namespace TauCeti.ADLV
 
 universe v
 
-/-! ### The classes of the lifts -/
-
-section Lift
-
-variable {n : ℕ} {L : Type*} [Field L] {σ : L →+* L} {u : Lˣ} (hu : σ u = u)
-  {w w' : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)}
-
-include hu
-
-/-- **The Newton slopes of the lift of `w`**: if `w ^ m` is the translation by `x`, for some
-`m ≠ 0`, then the slopes are the numbers `-x i / m`. Here `σ` fixes the element `u` which defines
-the lift. -/
-theorem hasNewtonSlopes_mk_iwahoriWeylLift {m : ℕ} {x : ULift.{v} (Fin n) → ℤ}
-    (h : (diagonalRootDatum.{v} n).extendedAffineWeylGroup.subtype.IsNormTranslation
-      (.id _) (diagonalExtendedAffineWeylGroupMulEquiv n w) m x) :
-    (TwistedConjClasses.mk (GeneralLinearGroup.map σ) (iwahoriWeylLift u w)).HasNewtonSlopes
-      (u : L) fun i ↦ ((-x (.up i) : ℤ) / m : ℚ) := by
-  -- the `m`-th power of `w` is the translation by `x`
-  have hw : (MonoidHom.id _).twistedNorm m w = .inl fun i ↦ .ofAdd (x (.up i)) := by
-    refine (diagonalExtendedAffineWeylGroupMulEquiv.{v} n).injective ?_
-    rw [diagonalExtendedAffineWeylGroupMulEquiv_inl]
-    exact (map_twistedNorm (diagonalExtendedAffineWeylGroupMulEquiv.{v} n).toMonoidHom
-      (τ' := .id _) (fun _ ↦ by simp) m w).trans
-        (RootPairing.twistedNorm_eq_cocharacterTranslation h)
-  refine TwistedConjClasses.hasNewtonSlopes_mk.2
-    (LinearMap.hasNewtonSlopes_of_twistedNorm_toMatrix_eq_diagonal (Pi.basisFun L _) h.ne_zero ?_)
-  rw [toMatrix_basisFun_mulVecSemilinear, ← Units.coeHom_apply,
-    ← map_twistedNorm (Units.coeHom _) (τ := GeneralLinearGroup.map σ) (fun g ↦ by ext; simp),
-    ← map_twistedNorm (iwahoriWeylLift u) (τ := .id _)
-      (fun g ↦ by rw [map_iwahoriWeylLift_of_apply_eq hu, id_apply]), hw]
-  simp [iwahoriWeylLift_inl]
-
-/-- **Elements whose lifts have the same Newton slopes have the same dominant Newton point.** Here
-`σ` fixes the element `u` which defines the lifts and preserves a valuation `v` with `v u ≠ 1`. -/
-theorem dominantNewtonPoint_eq_of_hasNewtonSlopes {Γ₀ : Type*}
-    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x)
-    (hvu : v u ≠ 1) (b : (diagonalRootDatum.{v} n).Base) {s : Fin n → ℚ}
-    (hs : (TwistedConjClasses.mk (GeneralLinearGroup.map σ) (iwahoriWeylLift u w)).HasNewtonSlopes
-      (u : L) s)
-    (hs' : (TwistedConjClasses.mk (GeneralLinearGroup.map σ) (iwahoriWeylLift u w')).HasNewtonSlopes
-      (u : L) s) :
-    b.dominantNewtonPoint (.id _) (diagonalExtendedAffineWeylGroupMulEquiv n w) =
-      b.dominantNewtonPoint (.id _) (diagonalExtendedAffineWeylGroupMulEquiv n w') := by
-  have := (diagonalRootDatum.{v} n).finite_weylGroup_of_base b
-  let e := diagonalExtendedAffineWeylGroupMulEquiv.{v} n
-  obtain ⟨m, x, hx⟩ := RootPairing.exists_isNormTranslation (σ := .id _) (w := e w) (by simp)
-  obtain ⟨m', x', hx'⟩ := RootPairing.exists_isNormTranslation (σ := .id _) (w := e w') (by simp)
-  replace hx := hx.mul_right hx'.ne_zero
-  replace hx' := mul_comm m m' ▸ hx'.mul_right (left_ne_zero_of_mul hx.ne_zero)
-  -- the translation vectors for a common exponent agree up to a permutation `τ`
-  obtain ⟨ε, rfl⟩ := hs.exists_equiv hv hvu (hasNewtonSlopes_mk_iwahoriWeylLift hu hx)
-  obtain ⟨τ, hτ⟩ := ((TwistedConjClasses.hasNewtonSlopes_comp_equiv_iff ε).1 hs').exists_equiv
-    hv hvu (hasNewtonSlopes_mk_iwahoriWeylLift hu hx')
-  replace hτ (i) : (m • x') (.up (τ i)) = (m' • x) (.up i) := by
-    have := congrFun hτ i
-    rw [Function.comp_apply, div_left_inj₀ (Nat.cast_ne_zero.2 hx.ne_zero)] at this
-    exact neg_injective (by exact_mod_cast this)
-  -- so the conjugate of `w'` by `τ⁻¹` has the same norm as `w`
-  have hinl (y : ULift.{v} (Fin n) → ℤ) : (diagonalRootDatum n).cocharacterTranslation (.ofAdd y) =
-      e (.inl fun i ↦ .ofAdd (y (.up i))) := by simp [e]
-  have ht : (diagonalRootDatum.{v} n).extendedAffineWeylGroup.subtype.IsNormTranslation (.id _)
-      (e (.inr τ⁻¹) * e w' * (MonoidHom.id _ (e (.inr τ⁻¹)))⁻¹) (m * m') (m' • x) := by
-    have : e (.inr τ⁻¹) * (diagonalRootDatum n).cocharacterTranslation (.ofAdd (m • x')) *
-        (e (.inr τ⁻¹))⁻¹ = (diagonalRootDatum n).cocharacterTranslation (.ofAdd (m' • x)) := by
-      rw [hinl, hinl, ← map_inv, ← map_mul, ← map_mul]
-      congr 1
-      ext i <;> simp [← hτ]
-    refine ⟨hx.ne_zero, by simp [IsPeriodicPt, IsFixedPt], ?_⟩
-    rw [id_apply, twistedNorm_mul_mul_inv_of_apply_eq_self _ (id_apply _ _),
-      RootPairing.twistedNorm_eq_cocharacterTranslation hx', this]
-    simp
-  rw [← b.dominantNewtonPoint_mul_mul_inv (e w') (g := e (.inr τ⁻¹)) (by simp),
-    b.dominantNewtonPoint_eq_tmul hx, b.dominantNewtonPoint_eq_tmul ht]
-
-end Lift
-
 variable {n : ℕ} [DecidableEq (diagonalRootDatum.{v} (n + 1)).rationalRootSystem.Component]
   {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
   (hw : (MonoidHom.id _).IsStraight (diagonalRootBase n).iwahoriWeylLength
     (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w))
-
-include hw in
-/-- **The straight conjugacy classes embed into the `σ`-conjugacy classes of `GL_n(L)`**: the lifts
-of two straight elements are `σ`-conjugate if and only if the elements are conjugate in the
-Iwahori–Weyl group. Here `σ` fixes the element `u` which defines the lifts and preserves a valuation
-`v` with `v u ≠ 1`. -/
-theorem mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_of_isStraight {L : Type*} [Field L]
-    {σ : L →+* L} {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀}
-    (hv : ∀ x, v (σ x) = v x) {u : Lˣ} (hu : σ u = u) (hvu : v u ≠ 1)
-    {w' : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
-    (hw' : (MonoidHom.id _).IsStraight (diagonalRootBase n).iwahoriWeylLength
-      (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w')) :
-    TwistedConjClasses.mk (GeneralLinearGroup.map σ) (iwahoriWeylLift u w) =
-        .mk _ (iwahoriWeylLift u w') ↔
-      TwistedConjClasses.mk (.id _) (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w) =
-        .mk _ (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w') := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have := (diagonalRootDatum.{v} (n + 1)).finite_weylGroup_of_base (diagonalRootBase n)
-    obtain ⟨m, x, hx⟩ := RootPairing.exists_isNormTranslation (σ := .id _)
-      (w := diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w) (by simp)
-    have hs := hasNewtonSlopes_mk_iwahoriWeylLift hu hx
-    exact (twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight hw hw').2
-      (dominantNewtonPoint_eq_of_hasNewtonSlopes hu hv hvu _ hs (h ▸ hs))
-  · simpa using congrArg (TwistedConjClasses.map ((iwahoriWeylLift u).comp
-      (diagonalExtendedAffineWeylGroupMulEquiv.{v} (n + 1)).symm.toMonoidHom) (by
-        ext1 g; simp [-map_iwahoriWeylLift, map_iwahoriWeylLift_of_apply_eq hu])) h
 
 section DiscreteValuationRing
 
