@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Manifold.Complex.Ball.Projective
 public import TauCeti.Geometry.Manifold.Complex.KahlerMetric.Descent
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
-import Mathlib.MeasureTheory.Constructions.Polish.Basic
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.OrbitQuotient
 import TauCeti.Geometry.Manifold.Complex.Ball.Curvature
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.HopfRinow
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Completeness
@@ -358,14 +358,6 @@ theorem ricciTensor_ofComplexManifold (y : BallQuotient Γ)
     ContMDiffRiemannianMetric.eval₂_fundamentalForm, inner_eq_riemannianMetric_inner]
 
 /-! ### Volume -/
-
-omit [IsMulTorsionFree Γ] in
-/-- The quotient σ-algebra of the ball quotient of a discrete subgroup is the Borel σ-algebra. -/
-instance instBorelSpace : BorelSpace (BallQuotient Γ) :=
-  have : PolishSpace (Metric.ball (0 : EuclideanSpace ℂ q) 1) := Metric.isOpen_ball.polishSpace
-  have : PolishSpace (ComplexUnitBall (EuclideanSpace ℂ q)) :=
-    (ComplexUnitBall.homeomorphBall (EuclideanSpace ℂ q)).isClosedEmbedding.polishSpace
-  Quotient.borelSpace
 
 /-- **The volume of a torsion-free ball quotient** is the covolume of `Γ` for the action on the ball
 with its invariant volume, that is, the volume of any fundamental domain. -/
