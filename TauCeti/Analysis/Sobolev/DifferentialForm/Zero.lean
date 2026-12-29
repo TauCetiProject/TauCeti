@@ -218,7 +218,8 @@ private theorem extend_testJet {ν : Measure V} [IsFiniteMeasureOnCompacts ν]
       ambientToLp ℝ p (ν.restrict Ω') (WpForm.testJet (monoCLM ℝ φ : 𝓓(Ω', Covector V k))) := by
   refine extendByZeroLpₗᵢ_eq_of_ae_eq ℝ Ω.isOpen.nullMeasurableSet
     (SetLike.coe_subset_coe.mpr h)
-    ((subset_tsupport _).trans (WpForm.testJet φ).tsupport_subset) (coeFn_ambientToLp _) ?_
+    (ae_of_all _ (Function.support_subset_iff'.1
+      ((subset_tsupport _).trans (WpForm.testJet φ).tsupport_subset))) (coeFn_ambientToLp _) ?_
   refine (coeFn_ambientToLp _).trans (.of_eq ?_)
   funext x
   simp [WpForm.testJet_apply, covectorExtDerivCLM_monoCLM, monoCLM_apply, h]

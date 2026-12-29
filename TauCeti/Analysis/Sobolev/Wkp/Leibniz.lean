@@ -353,11 +353,11 @@ theorem exists_mem_wkp0Submodule_iteratedGradient_ae_eq {q : ENNReal} [Fact (1 �
   have hz : ∀ x ∉ (V : Set E), x ∉ tsupport zeta := fun x hx h => hx (hts h)
   refine ⟨Wkp0.extendByZeroₗᵢ hVU 2 ⟨w, hw0⟩, SetLike.coe_mem _, ?_, ?_⟩
   · rw [Wkp0.value_extendByZeroₗᵢ]
-    refine coeFn_extendByZeroLpₗᵢ_of_ae_eq ℝ _ _ (Function.support_subset_iff'.2 fun x hx => ?_)
+    exact coeFn_extendByZeroLpₗᵢ_of_ae_eq ℝ _ _ (ae_of_all _ (Function.support_subset_iff'.1
+        ((Function.support_mul_subset_left zeta _).trans ((subset_tsupport zeta).trans hts))))
       (hwv.trans (hVv.mono fun x hx => congrArg (zeta x * ·) hx))
-    rw [image_eq_zero_of_notMem_tsupport (hz x hx), zero_mul]
   · rw [Wkp0.iteratedGradient_extendByZeroₗᵢ]
-    refine coeFn_extendByZeroLpₗᵢ_of_ae_eq ℝ _ _ (Function.support_subset_iff'.2 fun x hx => ?_) ?_
+    refine coeFn_extendByZeroLpₗᵢ_of_ae_eq ℝ _ _ (ae_of_all _ fun x hx => ?_) ?_
     · rw [image_eq_zero_of_notMem_tsupport (hz x hx), zero_smul, zero_add,
         leibnizRemainder_eq_zero_of_notMem_tsupport (hz x hx)]
     · filter_upwards [iteratedGradient_one_ae_eq_of_value_ae_eq_mul hzeta hwv, hHv, hGv, hVv]
@@ -381,15 +381,14 @@ theorem exists_value_ae_eq_indicator_mul (hp_top : p ≠ ⊤) {K : Set E}
         (mu.restrict (Omega : Set E)) := by
   obtain ⟨w, -, hwv, hwD⟩ := exists_mem_wkp0Submodule_iteratedGradient_ae_eq (U := ⊤) le_rfl hp_top
     hzeta hcpt (hts.trans hKΩ) (Set.subset_univ _) u
-  obtain ⟨w0, -, hw0⟩ :=
-    exists_mem_wkp0Submodule_value_ae_eq_mul hp_top hzeta hcpt (hts.trans hKΩ) 2 u
+  obtain ⟨w0, hw0⟩ := exists_value_ae_eq_of_le (le_top : Omega ≤ ⊤) ⟨w, hwv⟩
   rw [Filter.EventuallyEq, Measure.ae_restrict_coe_opens_top] at hwv
   rw [Measure.ae_restrict_coe_opens_top] at hwD
   -- Off `K`, and so off `Ω`, both `ζ` and the remainder vanish.
   have hz : ∀ x ∉ K, x ∉ tsupport zeta := fun x hx h => hx (hts h)
   refine ⟨w, ?_, ?_, aestronglyMeasurable_leibnizRemainder_of_value_ae_eq_mul hzeta hw0⟩
-  · rwa [Set.indicator_eq_self.2 (Function.support_subset_iff'.2 fun x hx => ?_)]
-    rw [image_eq_zero_of_notMem_tsupport (hz x hx), zero_mul]
+  · rwa [Set.indicator_eq_self.2
+      ((Function.support_mul_subset_left zeta _).trans ((subset_tsupport zeta).trans hts))]
   · rwa [Set.indicator_eq_self.2 (Function.support_subset_iff'.2 fun x hx => ?_)]
     have hxz := hz x fun h => hx (hKΩ h)
     rw [image_eq_zero_of_notMem_tsupport hxz, zero_smul, zero_add,

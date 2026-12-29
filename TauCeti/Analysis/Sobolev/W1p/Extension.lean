@@ -156,7 +156,8 @@ private theorem extendByZeroLpₗᵢ_testFunctionLp (hsub : Omega ≤ Omega') (p
         (testFunctionLp p phi) =
       testFunctionLp (mu := mu) (Omega := Omega') p (TestFunction.monoCLM ℝ phi) :=
   extendByZeroLpₗᵢ_eq_of_ae_eq ℝ Omega.isOpen.nullMeasurableSet (SetLike.coe_subset_coe.mpr hsub)
-    ((subset_tsupport _).trans phi.tsupport_subset) (testFunctionLp_apply_ae (mu := mu) p phi) <| by
+    (ae_of_all _ (Function.support_subset_iff'.1 ((subset_tsupport _).trans phi.tsupport_subset)))
+    (testFunctionLp_apply_ae (mu := mu) p phi) <| by
       filter_upwards [testFunctionLp_apply_ae (mu := mu) (Omega := Omega') p
         (TestFunction.monoCLM ℝ phi)] with x hx
       rw [hx, TestFunction.coe_monoCLM_of_le le_rfl hsub phi]
@@ -169,7 +170,7 @@ private theorem extendByZeroLpₗᵢ_gradientTestFunctionLp (hsub : Omega ≤ Om
         (gradientTestFunctionLp p phi) =
       gradientTestFunctionLp (mu := mu) (Omega := Omega') p (TestFunction.monoCLM ℝ phi) :=
   extendByZeroLpₗᵢ_eq_of_ae_eq ℝ Omega.isOpen.nullMeasurableSet (SetLike.coe_subset_coe.mpr hsub)
-    (support_gradient_testFunction_subset phi)
+    (ae_of_all _ (Function.support_subset_iff'.1 (support_gradient_testFunction_subset phi)))
     (gradientTestFunctionLp_apply_ae (mu := mu) p phi) <| by
       filter_upwards [gradientTestFunctionLp_apply_ae (mu := mu) (Omega := Omega') p
         (TestFunction.monoCLM ℝ phi)] with x hx

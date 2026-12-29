@@ -266,10 +266,12 @@ private theorem exists_lpNorm_iteratedGradient_le_of_mem_wkp0Submodule (hp : 1 <
   rw [← toReal_eLpNorm, ← toReal_eLpNorm, ← ENNReal.coe_toReal, ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hF.eLpNorm_ne_top) hkey
 
-/-- **The localized estimate for coefficients of small mean oscillation.** For `1 < p < ∞`, a
-coefficient field `a` of small mean oscillation at every scale, an open set `U ⊆ Ω`, a
-smooth cutoff `ζ` with compact support in `U` and `‖∇ζ‖ ≤ M₁`, `‖D²ζ‖ ≤ M₂`, every
-`u ∈ W^{2,p}(Ω)` with `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` on `U` satisfies
+/-- **The localized estimate for coefficients of small mean oscillation.** For `1 < p < ∞` and
+constants `λ, Λ` there are `C` and `δ > 0` as follows. Let the coefficient field `a` be measurable
+and uniformly elliptic with constants `λ, Λ` on the whole space, and on every ball within mean
+oscillation `δ` of a constant matrix that is uniformly elliptic with the same constants. Let
+`U ⊆ Ω` be open and `ζ` a smooth cutoff with compact support in `U` and `‖∇ζ‖ ≤ M₁`,
+`‖D²ζ‖ ≤ M₂`. Then every `u ∈ W^{2,p}(Ω)` with `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` on `U` satisfies
 `‖ζ D²u‖ ≤ C ‖ζ f‖ + (C (n + 1)² Λ + 1) (2 M₁ ‖∇u‖ + M₂ ‖u‖)` in `Lᵖ(U)`. -/
 private theorem exists_lpNorm_smul_iteratedGradient_le (hp : 1 < p) (hp_top : p ≠ ⊤)
     (lam Lam : ℝ) :

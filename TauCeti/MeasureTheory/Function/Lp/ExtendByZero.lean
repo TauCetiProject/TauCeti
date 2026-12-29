@@ -38,8 +38,8 @@ against `μ`, hence against every restriction of `μ`.
   the extension, on `t` and back on `s`.
 * `TauCeti.ae_extendByZeroLpₗᵢ_eq_of_mem` and `TauCeti.ae_extendByZeroLpₗᵢ_eq_zero_of_notMem`:
   the same values, split pointwise into the cases `x ∈ s` and `x ∉ s`.
-* `TauCeti.coeFn_extendByZeroLpₗᵢ_of_ae_eq`: a function supported in `s` that represents `f` on `s`
-  represents the extension on `t`.
+* `TauCeti.coeFn_extendByZeroLpₗᵢ_of_ae_eq`: a function vanishing almost everywhere on `t` off `s`
+  that represents `f` on `s` represents the extension on `t`.
 * `TauCeti.extendByZeroLpₗᵢ_self` and `TauCeti.extendByZeroLpₗᵢ_extendByZeroLpₗᵢ`: extending
   along `s ⊆ s` is the identity, and extending twice is extending once.
 * `TauCeti.extendByZeroLpₗᵢ_eq_of_ae_eq` and `TauCeti.coeFn_extendByZeroLpₗᵢ_comp`: the two ways
@@ -170,20 +170,22 @@ theorem extendByZeroLpₗᵢ_extendByZeroLpₗᵢ [Fact (1 ≤ p)] {u : Set α} 
     coeFn_extendByZeroLpₗᵢ 𝕜 hs (hst.trans htu) f] with x h1 h2 h3
   rw [h1, h2, h3, indicator_indicator, inter_eq_self_of_subset_right hst]
 
-/-- **The values of an extension by zero, from a representative supported in `s`.** If `h` is
-supported in `s` and represents `f` on `s`, then it represents the zero-extension of `f` on `t`. -/
+/-- **The values of an extension by zero, from a representative vanishing off `s`.** If `h` vanishes
+almost everywhere on `t` off `s` and represents `f` on `s`, then it represents the zero-extension of
+`f` on `t`. -/
 theorem coeFn_extendByZeroLpₗᵢ_of_ae_eq [Fact (1 ≤ p)] (hs : NullMeasurableSet s μ) (hst : s ⊆ t)
-    {h : α → F} (hsupp : Function.support h ⊆ s) {f : Lp F p (μ.restrict s)}
+    {h : α → F} (hsupp : ∀ᵐ x ∂μ.restrict t, x ∉ s → h x = 0) {f : Lp F p (μ.restrict s)}
     (hf : ∀ᵐ x ∂μ.restrict s, f x = h x) :
     (extendByZeroLpₗᵢ 𝕜 μ hs hst f : α → F) =ᵐ[μ.restrict t] h :=
-  (coeFn_extendByZeroLpₗᵢ 𝕜 hs hst f).trans <| ae_restrict_of_ae <|
-    ((ae_eq_restrict_iff_indicator_ae_eq₀ hs).1 hf).trans (.of_eq (indicator_eq_self.2 hsupp))
+  (coeFn_extendByZeroLpₗᵢ 𝕜 hs hst f).trans <|
+    Filter.EventuallyEq.trans (ae_restrict_of_ae ((ae_eq_restrict_iff_indicator_ae_eq₀ hs).1 hf)) <|
+      hsupp.mono fun _ hx => indicator_apply_eq_self.2 hx
 
-/-- **Recognising an extension by zero from a common representative.**  A function `h` supported
-in `s` that represents `f` on `s` and `g` on `t` exhibits `g` as the zero-extension of `f`; this
-is how a function already known to vanish off `s` is transported from `Lᵖ(s)` to `Lᵖ(t)`. -/
+/-- **Recognising an extension by zero from a common representative.**  A function `h` vanishing
+almost everywhere on `t` off `s` that represents `f` on `s` and `g` on `t` exhibits `g` as the
+zero-extension of `f`; this is how a function already known to vanish off `s` is transported from `Lᵖ(s)` to `Lᵖ(t)`. -/
 theorem extendByZeroLpₗᵢ_eq_of_ae_eq [Fact (1 ≤ p)] (hs : NullMeasurableSet s μ) (hst : s ⊆ t)
-    {h : α → F} (hsupp : Function.support h ⊆ s) {f : Lp F p (μ.restrict s)}
+    {h : α → F} (hsupp : ∀ᵐ x ∂μ.restrict t, x ∉ s → h x = 0) {f : Lp F p (μ.restrict s)}
     {g : Lp F p (μ.restrict t)} (hf : ∀ᵐ x ∂μ.restrict s, f x = h x)
     (hg : ∀ᵐ x ∂μ.restrict t, g x = h x) : extendByZeroLpₗᵢ 𝕜 μ hs hst f = g :=
   Lp.ext <| (coeFn_extendByZeroLpₗᵢ_of_ae_eq 𝕜 hs hst hsupp hf).trans
