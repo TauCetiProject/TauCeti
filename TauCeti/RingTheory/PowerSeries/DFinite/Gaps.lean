@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.PowerSeries.DFinite.PRecursive
 public import TauCeti.RingTheory.PowerSeries.DFinite.Subalgebra
 import Mathlib.Algebra.Field.ZMod
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
@@ -20,9 +21,10 @@ zeros of `a` beyond that point force all later terms to vanish: a P-recursive se
 arbitrarily long runs of zeros is eventually zero, and a D-finite series with arbitrarily long gaps
 is a polynomial.
 
-This is a way to prove that a series is *not* D-finite. It applies to `∑ⱼ X^(b ^ j)` for `b ≥ 2`,
-so in characteristic `0` not every series is D-finite. In positive characteristic every series is
-D-finite, so the hypothesis on the characteristic cannot be dropped.
+This is a way to prove that a series is *not* D-finite. If `K` is nonzero, it applies to
+`∑ⱼ X^(b ^ j)` for `b ≥ 2`, so in characteristic `0` not every series over such a `K` is D-finite.
+In positive characteristic every series is D-finite, so the hypothesis on the characteristic cannot
+be dropped.
 
 ## Main results
 
@@ -32,9 +34,10 @@ D-finite, so the hypothesis on the characteristic cannot be dropped.
   has arbitrarily long runs of zeros.
 * `PowerSeries.IsDFinite.exists_coe_eq_iff`: a D-finite series is a polynomial iff its
   coefficients have arbitrarily long runs of zeros.
-* `TauCeti.not_isPRecursive_indicator_range_pow`: the indicator of the powers of `b ≥ 2` is not
-  P-recursive.
-* `PowerSeries.not_isDFinite_mk_indicator_range_pow`: `∑ⱼ X^(b ^ j)` is not D-finite for `b ≥ 2`.
+* `TauCeti.not_isPRecursive_indicator_range_pow`: the indicator of the powers of `b ≥ 2`, with
+  values in `K ≠ 0`, is not P-recursive.
+* `PowerSeries.not_isDFinite_mk_indicator_range_pow`: for `b ≥ 2` and `K ≠ 0`, the series
+  `∑ⱼ X^(b ^ j)` over `K` is not D-finite.
 * `PowerSeries.dfiniteSubalgebra_eq_top_iff`: every series over `K ≠ 0` is D-finite over a field `k`
   iff `k` has positive characteristic.
 
@@ -58,22 +61,19 @@ force `a m = 0` for every `m ≥ n`. -/
 theorem IsPRecursive.exists_forall_eq_zero [CharZero k] {a : ℕ → K} (ha : IsPRecursive k a) :
     ∃ r N : ℕ, ∀ n, N ≤ n → (∀ i < r, a (n + i) = 0) → ∀ m, n ≤ m → a m = 0 := by
   obtain ⟨r, q, hq, h⟩ := isPRecursive_iff.1 ha
-  obtain ⟨N, hN⟩ := eventually_atTop.1 <|
-    (Nat.cofinite_eq_atTop ▸ (Nat.cast_injective (R := k)).tendsto_cofinite).eventually
-      (eventually_eval_ne_zero_cofinite hq)
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (Polynomial.eventually_atTop_not_isRoot_natCast hq)
   refine ⟨r, N, fun n hn hrun m hm ↦ ?_⟩
-  induction m using Nat.strong_induction_on with
-  | ind m ih =>
-    by_cases hmr : m < n + r
-    · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hm
-      exact hrun i (by omega)
-    · -- The recurrence at `m - r` expresses `a m` through the `r` terms before it.
-      obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le' (show r ≤ m by omega)
-      have hl := h l
-      rw [Fin.sum_univ_castSucc, Finset.sum_eq_zero, zero_add, Fin.val_last] at hl
-      · exact (smul_eq_zero_iff_right (hN l (by omega))).1 hl
-      · intro i _
-        rw [Fin.val_castSucc, ih (l + i) (by omega) (by omega), smul_zero]
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hm
+  clear hm
+  induction d using Nat.stepInduction r with
+  | base i hi => exact hrun i hi
+  | step d ih =>
+    -- The recurrence at `n + d` expresses `a (n + (d + r))` through the `r` terms before it.
+    have hd := h (n + d)
+    rw [Fin.sum_univ_castSucc, Finset.sum_eq_zero, zero_add, Fin.val_last, Nat.add_assoc] at hd
+    · exact (smul_eq_zero_iff_right (hN (n + d) (by omega))).1 hd
+    · intro i _
+      rw [Fin.val_castSucc, Nat.add_assoc, ih i i.isLt, smul_zero]
 
 /-- Over a field of characteristic `0`, a P-recursive sequence is eventually zero exactly when it
 has arbitrarily long runs of zeros. -/
@@ -97,8 +97,8 @@ theorem not_isPRecursive_of_infinite_support [CharZero k] {a : ℕ → K}
   hinf <| eventually_cofinite.1 <| Nat.cofinite_eq_atTop ▸ ha.eventuallyEq_zero_iff.2 hgap
 
 variable (k K) in
-/-- Over a field of characteristic `0`, the indicator sequence of the powers of an integer `b ≥ 2`
-is not P-recursive. -/
+/-- Over a field `k` of characteristic `0`, the indicator sequence of the powers of an integer
+`b ≥ 2`, with values in a nonzero `k`-algebra `K`, is not P-recursive. -/
 theorem not_isPRecursive_indicator_range_pow [CharZero k] [Nontrivial K] {b : ℕ} (hb : 1 < b) :
     ¬ IsPRecursive k ((Set.range (b ^ ·)).indicator (1 : ℕ → K)) := by
   refine not_isPRecursive_of_infinite_support ?_ fun L ↦ ⟨b ^ L + 1, fun i hi ↦ ?_⟩
@@ -128,8 +128,8 @@ theorem IsDFinite.exists_coe_eq_iff [CharZero k] {f : K⟦X⟧} (hf : IsDFinite 
   exact eventually_atTop.symm
 
 variable (k K) in
-/-- Over a field of characteristic `0`, the series `∑ⱼ X^(b ^ j)` is not D-finite for any integer
-`b ≥ 2`. -/
+/-- Over a field `k` of characteristic `0`, the series `∑ⱼ X^(b ^ j)` with coefficients in a
+nonzero `k`-algebra `K` is not D-finite for any integer `b ≥ 2`. -/
 theorem not_isDFinite_mk_indicator_range_pow [CharZero k] [Nontrivial K] {b : ℕ} (hb : 1 < b) :
     ¬ IsDFinite k (mk ((Set.range (b ^ ·)).indicator (1 : ℕ → K))) :=
   isDFinite_mk_iff_isPRecursive.not.2 (TauCeti.not_isPRecursive_indicator_range_pow k K hb)
