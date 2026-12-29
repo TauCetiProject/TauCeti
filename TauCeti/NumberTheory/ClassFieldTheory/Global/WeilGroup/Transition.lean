@@ -70,7 +70,8 @@ private theorem exists_isTransferHom_relativeGlobalWeilExtension :
     (inducesAction_relativeGlobalWeilExtension K L) (AlgEquiv.restrictNormalHom_surjective M)
     (ideleClassExtension_injective L M)
     (fun g a ↦ (smul_ideleClassExtension_eq_ideleClassExtension_smul g a).symm) (fun c hc ↦ ?_)
-    (funext (ideleClassInfl_apply K L M 2) ▸ ideleClassInfl_two_injective K L M)
+    (ideleClassInflHom_def K L M ▸ funext (ideleClassInfl_apply K L M 2) ▸
+      ideleClassInfl_two_injective K L M)
     σ (normalizeSection_one _) τ (normalizeSection_one _) ?_
   · refine (mem_range_ideleClassExtension_iff L M).2 fun g ↦ ?_
     rw [← ideleClass_restrictScalars_smul K]
@@ -79,6 +80,7 @@ private theorem exists_isTransferHom_relativeGlobalWeilExtension :
     exact ⟨g, rfl⟩
   · rw [cohomologyClass_factorSet_relativeGlobalWeilExtension,
       cohomologyClass_factorSet_relativeGlobalWeilExtension,
+      ← ideleClassInflHom_def,
       ← (AlgEquiv.restrictNormalHom L).finrank_eq_natCard_ker_of_restrictNormalHom (L := L) (M := M)
         (MulEquiv.refl Gal(M/K)) (MonoidHom.id _) Function.injective_id fun _ ↦ rfl]
     exact (ideleClassInfl_apply K L M 2 _).symm.trans

@@ -55,10 +55,23 @@ variable (K L M : Type) [Field K] [Field L] [Field M] [NumberField L] [NumberFie
 /-- **The idele classes along a tower of Galois extensions**: for `K ⊆ L ⊆ M`, extension of idele
 classes `C_L → C_M` as a morphism of representations of `Gal(M/K)`, which acts on `C_L` through its
 restriction to `L`. It is the coefficient map of inflation. -/
-abbrev ideleClassInflHom :
+def ideleClassInflHom :
     Rep.res (AlgEquiv.restrictNormalHom (K₁ := M) L) (ideleClassRep K L) ⟶ ideleClassRep K M :=
   Rep.mapOfMulDistribMulAction _ (ideleClassExtension L M) fun σ c ↦
     (smul_ideleClassExtension_eq_ideleClassExtension_smul σ c).symm
+
+/-- `ideleClassInflHom` is the morphism of representations given by `ideleClassExtension L M`, which
+is equivariant along the restriction `Gal(M/K) → Gal(L/K)`. -/
+theorem ideleClassInflHom_def :
+    ideleClassInflHom K L M =
+      Rep.mapOfMulDistribMulAction (AlgEquiv.restrictNormalHom L) (ideleClassExtension L M)
+        fun σ c ↦ (smul_ideleClassExtension_eq_ideleClassExtension_smul σ c).symm :=
+  (rfl)
+
+@[simp]
+theorem ideleClassInflHom_hom_apply (c : Additive (IdeleClassGroup (𝓞 L) L)) :
+    (ideleClassInflHom K L M).hom c = Additive.ofMul (ideleClassExtension L M c.toMul) :=
+  Rep.mapOfMulDistribMulAction_hom_apply _ _ _ c
 
 /-- **Inflation of the cohomology of the idele classes**
 `Hⁿ(Gal(L/K), C_L) → Hⁿ(Gal(M/K), C_M)` for `K ⊆ L ⊆ M`. -/
@@ -129,16 +142,11 @@ private theorem ideleClassCohomologyEquiv_symm_ideleClassInfl
     induction c using Additive.rec with | ofMul c => ?_
     have h := ideleClassEquiv_ideleClassExtension L M (e := (φ : L ≃+* E)) (f := (φ' : M ≃+* E'))
       (K' := E) (L' := E') (fun x ↦ Subtype.ext (hφ x)) c
-    have hc : Additive.toMul (α := IdeleClassGroup (𝓞 M) M)
-        ((ideleClassInflHom K L M).hom (Additive.ofMul c)) = ideleClassExtension L M c :=
-      congrArg Additive.toMul (Rep.mapOfMulDistribMulAction_hom_apply _ _ _ _)
-    -- Evaluate the composites of coefficient maps at the idele class `c`.
-    change (ideleClassLevelEquiv hE' (.ofMul (ideleClassEquiv (φ' : M ≃+* E')
-        (Additive.toMul (α := IdeleClassGroup (𝓞 M) M)
-          ((ideleClassInflHom K L M).hom (Additive.ofMul c))))) : (globalFormation K).toRep.V) =
-      (T.repHom (globalFormation K)).hom
-        (ideleClassLevelEquiv hE (.ofMul (ideleClassEquiv (φ : L ≃+* E) c)))
-    rw [hc, h, coe_ideleClassLevelEquiv_ideleClassExtension hE hE']
+    -- Evaluate the composite of coefficient maps on the left at the idele class `c`.
+    refine (congrArg (fun y : Additive (IdeleClassGroup (𝓞 M) M) ↦
+      (ideleClassLevelEquiv hE' (.ofMul (ideleClassEquiv (φ' : M ≃+* E') y.toMul)) :
+        (globalFormation K).toRep.V)) (ideleClassInflHom_hom_apply K L M (.ofMul c))).trans ?_
+    rw [toMul_ofMul, toMul_ofMul, h, coe_ideleClassLevelEquiv_ideleClassExtension hE hE']
     exact (T.repHom_hom_apply_coe _ _).symm
 
 /-- **Inflation of idele classes is inflation in the idele-class formation**: for `K ⊆ L ⊆ M`, read

@@ -108,36 +108,45 @@ theorem transfer_restrict_ker_comp {Q R : Type*} [Group Q] [Group R] (q : G →*
     (hσ : ∀ k, q (S.rightHom (σ k)) = k) (x : (r.comp q).ker.comap S.rightHom) (y : r.ker)
     (z : r.ker → q.ker.comap S.rightHom) (hz : ∀ k, (z k : E) * σ (k * y) = σ k * x) :
     (S.restrict (r.comp q).ker).transfer x = ∏ k, (S.restrict q.ker).transfer (z k) := by
-  have := Fintype.ofFinite q.ker
-  let ρ := (S.restrict q.ker).surjInvRightHom
-  choose m hm using fun (k : r.ker) (n : q.ker) ↦
-    (S.restrict q.ker).exists_eq_inl_mul_of_rightHom_eq
-      (e := ρ n * z k) (e' := ρ (n * (S.restrict q.ker).rightHom (z k))) (by simp)
-  simp only [ρ.transfer_eq_prod (hm _)]
-  rw [← Fintype.prod_prod_type']
-  -- The products `ρ n * σ k` represent the elements of `ker (r ∘ q)`.
-  let f (p : r.ker × q.ker) : (r.comp q).ker.comap S.rightHom := ⟨ρ p.2 * σ p.1, by
-    rw [Subgroup.mem_comap, MonoidHom.mem_ker, map_mul, MonoidHom.comp_apply, map_mul,
-      (ρ p.2).property, one_mul, hσ]
-    exact p.1.property⟩
-  have hf (p) : ((S.restrict (r.comp q).ker).rightHom (f p) : G) = p.2 * S.rightHom (σ p.1) := by
-    rw [restrict_rightHom, map_mul, ← restrict_rightHom, ρ.rightHom_section]
-  refine transfer_eq_prod_of_bijective (S := S.restrict (r.comp q).ker) f
-    ⟨fun p p' hpp ↦ ?_, fun g ↦ ?_⟩
-    (fun p ↦ (p.1 * y, p.2 * (S.restrict q.ker).rightHom (z p.1))) fun p ↦ Subtype.ext ?_
-  · have hpp := (hf p).symm.trans ((congrArg Subtype.val hpp).trans (hf p'))
-    have h₁ : p.1 = p'.1 := Subtype.ext <| by
-      simpa only [map_mul, MonoidHom.mem_ker.1 (Subtype.prop _), one_mul, hσ] using congrArg q hpp
-    rw [h₁, mul_left_inj] at hpp
-    exact Prod.ext h₁ (Subtype.ext hpp)
-  · let k : r.ker := ⟨q g, g.property⟩
-    refine ⟨(k, ⟨g * (S.rightHom (σ k))⁻¹, ?_⟩), Subtype.ext ?_⟩
-    · rw [MonoidHom.mem_ker, map_mul, map_inv, hσ, mul_inv_cancel]
-    · rw [hf, inv_mul_cancel_right]
-  · have := congrArg Subtype.val (hm p.1 p.2)
-    rw [Subgroup.coe_mul, Subgroup.coe_mul, restrict_inl] at this ⊢
-    simp only [f, mul_assoc, ← hz]
-    rw [← mul_assoc, this, mul_assoc]
+  let T := S.restrict (r.comp q).ker
+  let H := (q.ker.comap S.rightHom).subgroupOf ((r.comp q).ker.comap S.rightHom)
+  have hle : q.ker.comap S.rightHom ≤ (r.comp q).ker.comap S.rightHom :=
+    Subgroup.comap_mono fun g hg ↦ by simp [MonoidHom.mem_ker.1 hg]
+  have hKH : T.inl.range ≤ H := by
+    rintro _ ⟨m, rfl⟩
+    simp [T, H, Subgroup.mem_subgroupOf]
+  have := T.finiteIndex_range_inl
+  have := (S.restrict q.ker).finiteIndex_range_inl
+  have := Subgroup.finiteIndex_of_le hKH
+  -- The transfer from `H`, the inverse image of `ker q`, to `M` is that of `S.restrict q.ker`.
+  have hinner := MonoidHom.transfer_apply_of_mulEquiv
+    ((MonoidHom.ofInjective T.inl_injective).symm.toMonoidHom.comp
+      (Subgroup.subgroupOfEquivOfLe hKH).toMonoidHom)
+    (Subgroup.subgroupOfEquivOfLe hle) (H' := (S.restrict q.ker).inl.range) (by
+      ext a
+      simp [T, H, Subgroup.mem_map, Subgroup.mem_subgroupOf, Subtype.ext_iff])
+    (MonoidHom.ofInjective (S.restrict q.ker).inl_injective).symm.toMonoidHom fun h ↦
+      S.inl_injective <| by
+        rw [← S.restrict_inl q.ker, ← S.restrict_inl (r.comp q).ker]
+        simp [T, MonoidHom.apply_ofInjective_symm, Subgroup.subgroupOfEquivOfLe_apply_coe hle h]
+  -- The elements `σ k` represent the cosets of `H`.
+  let f (k : r.ker) : (r.comp q).ker.comap S.rightHom := ⟨σ k, by
+    rw [Subgroup.mem_comap, MonoidHom.mem_ker, MonoidHom.comp_apply, hσ]
+    exact k.property⟩
+  have hcoe (a b : (r.comp q).ker.comap S.rightHom) :
+      (a : _ ⧸ H) = b ↔ q (S.rightHom a) = q (S.rightHom b) := by
+    rw [QuotientGroup.eq_iff_div_mem, Subgroup.mem_subgroupOf, Subgroup.mem_comap,
+      MonoidHom.mem_ker, Subgroup.coe_div, map_div, map_div, div_eq_one]
+  rw [T.transfer_def, ← MonoidHom.transfer_transfer hKH,
+    MonoidHom.transfer_eq_prod_mul_of_bijective _ f ⟨fun k l h ↦ ?_, fun a ↦ ?_⟩ x (· * y)
+      fun k ↦ (hcoe _ _).2 ?_]
+  · refine Fintype.prod_congr _ _ fun k ↦ (hinner _).symm.trans ?_
+    rw [← transfer_def]
+    exact congrArg _ (Subtype.ext (mul_inv_eq_of_eq_mul (hz k).symm))
+  · simpa [f, hσ] using (hcoe _ _).1 h
+  · induction a using QuotientGroup.induction_on with | H a => ?_
+    exact ⟨⟨q (S.rightHom a), a.property⟩, (hcoe _ _).2 (hσ _)⟩
+  · rw [Subgroup.coe_mul, ← hz, map_mul, map_mul, MonoidHom.mem_ker.1 (z k).property, one_mul]
 
 variable [MulDistribMulAction G M]
 

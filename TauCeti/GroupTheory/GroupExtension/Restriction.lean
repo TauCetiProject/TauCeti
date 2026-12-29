@@ -18,10 +18,11 @@ factor set are preserved.
 
 These comparisons allow crossed systems presented by sections to be restricted
 without choosing new lifts or replacing a noncentral kernel by an abelian one.
-For a normal subgroup `H`, conjugation by an element of the middle group preserves the
-restricted extension, and is compatible with its inclusion and its projection.
 In particular they apply to Clifford extensions with kernel `End_N(A)ˣ`, the unit
 group of the equivariant endomorphism algebra (the commutant).
+
+For a normal subgroup `H`, conjugation by an element of the middle group preserves the
+restricted extension, and is compatible with its inclusion and its projection.
 -/
 
 public section
