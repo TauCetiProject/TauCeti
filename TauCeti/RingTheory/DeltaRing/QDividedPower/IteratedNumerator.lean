@@ -115,7 +115,7 @@ theorem map_iteratedDenominator {E G : Type*} [CommRing E] [FunLike G D E] [Ring
     (f : G) (n : ℕ) : f (iteratedDenominator p q n) = iteratedDenominator p (f q) n := by
   simp only [iteratedDenominator_def, map_prod, map_pow]
   refine prod_congr rfl fun i _ ↦ ?_
-  rw [← map_cyclotomic _ (f : D →+* E), ← RingHom.coe_coe f, eval_map_apply]
+  rw [← RingHom.coe_coe f, cyclotomic.eval_apply]
 
 @[simp]
 theorem iteratedDenominator_at_one [Fact p.Prime] (n : ℕ) :
@@ -182,7 +182,7 @@ theorem map_iteratedNumerator {E : Type*} [CommRing E] [DeltaRing p E] {f : D �
   | zero => simp
   | succ n ih =>
     rw [iteratedNumerator_succ, iteratedNumerator_succ, map_sub, map_mul, map_mul, hf.map_delta,
-      hf.map_frobenius, ih, ← map_cyclotomic _ f, eval_map_apply, Function.comp_apply]
+      hf.map_frobenius, ih, cyclotomic.eval_apply, Function.comp_apply]
 
 section Relation
 
@@ -251,7 +251,7 @@ theorem eval_cyclotomic_prime_pow_succ_dvd_frobenius (hq : delta p q = 0)
   rw [Nat.gcd_eq_right (dvd_pow_self p i.succ_ne_zero), hdiv] at h
   have h' := map_dvd (evalRingHom q) h
   rwa [coe_evalRingHom, expand_eval, ← frobenius_apply_of_delta_eq_zero hq,
-    ← map_cyclotomic (p ^ i) (frobenius p D), eval_map_apply] at h'
+    cyclotomic.eval_apply] at h'
 
 /-- If `δ q = 0` and `[p]_q` divides `φ x`, then `Φ_{p ^ (i + 1)}(q)` divides `φ^{i + 1} x`. -/
 theorem eval_cyclotomic_prime_pow_dvd_iterate_frobenius (hq : delta p q = 0)
@@ -391,7 +391,7 @@ theorem iteratedDenominator_dvd_iteratedNumerator_pow (hq : delta p q = 0) {α :
     · have h := (IsLocalization.Away.algebraMap_dvd_algebraMap_iff (S := Localization.Away (p : D))
         (p : D)).2 (exists_pow_dvd_natCast_pow_mul_iteratedNumerator_pow (x := x) hab hq hα hx
           (mem_range.1 hi))
-      rwa [map_pow, ← eval_map_apply, map_cyclotomic] at h
+      rwa [map_pow, ← cyclotomic.eval_apply] at h
   obtain ⟨k, hk⟩ := (IsLocalization.Away.algebraMap_dvd_algebraMap_iff (p : D)).1 hdvd
   exact dvd_of_dvd_mul_left_of_isSMulRegular_quotient (hreg.pow k) hk
 
