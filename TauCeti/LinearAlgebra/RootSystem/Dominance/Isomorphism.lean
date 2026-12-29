@@ -76,9 +76,11 @@ structure IsHighestWeightFamily {ι R M N : Type*} [CommRing R] [Preorder R] [Ad
     (wt : M → Set M) : Prop where
   /-- The weights lie below the highest weight. -/
   rootLE_of_mem {μ ν : M} (hμ : μ ∈ dominantChamber P b) (hν : ν ∈ wt μ) : P.rootLE b ν μ
-  /-- A simple root not orthogonal to the highest weight can be subtracted from it. -/
-  sub_root_mem {μ : M} (hμ : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i μ = n) {i : ι}
-    (hi : i ∈ b.support) (hne : P.coroot' i μ ≠ 0) : μ - P.root i ∈ wt μ
+  /-- A simple root not orthogonal to a dominant integral highest weight can be subtracted from
+  it. -/
+  sub_root_mem {μ : M} (hμ : μ ∈ dominantChamber P b)
+    (hint : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i μ = n) {i : ι} (hi : i ∈ b.support)
+    (hne : P.coroot' i μ ≠ 0) : μ - P.root i ∈ wt μ
 
 variable {ι ι₂ R M N M₂ N₂ : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
@@ -118,11 +120,11 @@ variable (b) in
 /-- **Saturated sets form a highest weight family.** -/
 theorem isHighestWeightFamily_saturatedSet : IsHighestWeightFamily b (P.saturatedSet b) where
   rootLE_of_mem _ hν := rootLE_of_mem_saturatedSet hν
-  sub_root_mem {μ} hμ i hi hne := by
+  sub_root_mem {μ} _ hint i hi hne := by
     have := b.isCrystallographic
     have := b.isReduced
-    obtain ⟨n, hn⟩ := hμ i hi
-    have hself := self_mem_saturatedSet hμ
+    obtain ⟨n, hn⟩ := hint i hi
+    have hself := self_mem_saturatedSet hint
     have hrefl := reflection_mem_saturatedSet_iff (i := i).mpr hself
     rw [reflection_apply, hn, Nat.cast_smul_eq_nsmul] at hrefl
     simpa using sub_nsmul_root_mem_saturatedSet_of_le
@@ -178,7 +180,7 @@ private theorem apply_root_mem_posRootCone {f : M ≃ₗ[R] M₂} {wt : M → Se
   have := b.isReduced
   have h2ρ := openDominantChamber_subset_dominantChamber P b
     (twoWeylVector_mem_openDominantChamber P b)
-  have hmem := hP.sub_root_mem (μ := twoWeylVector P b)
+  have hmem := hP.sub_root_mem h2ρ
     (fun j hj ↦ ⟨2, by simp [coroot'_twoWeylVector P b hj]⟩) hi
     (by simp [coroot'_twoWeylVector P b hi])
   have hle := hQ.rootLE_of_mem ((hdom _).mpr h2ρ)
