@@ -28,6 +28,11 @@ the cylinder is also stated for a map into a manifold with a smooth two-form.
 
 ## Main results
 
+* `TauCeti.Floer.PSSPlane.comp_realChart_negative_cylindricalEndLift` and
+  `TauCeti.Floer.PSSPlane.tendstoUniformly_comp_realChart_negative_iff`: a map read along the end
+  lift of the negative plane is the reflection `z ↦ -z` of the map read along that of the positive
+  plane, so its end loops converge uniformly exactly when those on the positive plane converge to
+  the reversed limit.
 * `TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_realChart_cylindricalEndLift`:
   in a manifold with a smooth two-form, a solution of the Floer equation for `𝔎` read along `ψ`
   solves the Floer equation of a cylinder for `H(t) dt` there.
@@ -65,11 +70,38 @@ the cylinder is also stated for a map into a manifold with a smooth two-form.
 
 public section
 
-open Set Function MeasureTheory
+open Set Filter Function MeasureTheory
 open TauCeti.Complex (realChart contDiff_realChart)
 open scoped Manifold
 
 namespace TauCeti
+
+namespace Floer.PSSPlane
+
+/-! ### The end of the negative plane -/
+
+/-- A map read in the end lift of the negative plane is the reflection of the map read in the end
+lift of the positive plane. -/
+theorem comp_realChart_negative_cylindricalEndLift {X : Type*} (f : ℝ × ℝ → X) :
+    f ∘ realChart negative.cylindricalEndLift =
+      fun z ↦ (f ∘ realChart positive.cylindricalEndLift) (-z) := funext fun z ↦ by
+  rw [comp_apply, comp_apply, ← realChart_negative_cylindricalEndLift_neg (-z).1 (-z).2]
+  simp
+
+/-- **The end loops of the negative plane, read on the positive plane.** The loops of `f` along the
+end of the negative plane converge uniformly to `g` as `s → -∞` exactly when its loops along the end
+of the positive plane converge uniformly to `t ↦ g(-t)` as `s → ∞`. -/
+theorem tendstoUniformly_comp_realChart_negative_iff {X : Type*} [UniformSpace X] {f : ℝ × ℝ → X}
+    {g : ℝ → X} :
+    TendstoUniformly (fun s t ↦ (f ∘ realChart negative.cylindricalEndLift) (s, t)) g atBot ↔
+      TendstoUniformly (fun s t ↦ (f ∘ realChart positive.cylindricalEndLift) (s, t))
+        (fun t ↦ g (-t)) atTop := by
+  simp only [comp_apply, ← realChart_negative_cylindricalEndLift_neg]
+  refine ⟨fun h U hU ↦ (tendsto_neg_atTop_atBot.eventually (h U hU)).mono fun s hs t ↦ hs (-t),
+    fun h U hU ↦ (tendsto_neg_atBot_atTop.eventually (h U hU)).mono fun s hs t ↦ ?_⟩
+  simpa only [neg_neg] using hs (-t)
+
+end Floer.PSSPlane
 
 namespace SmoothTwoForm
 
