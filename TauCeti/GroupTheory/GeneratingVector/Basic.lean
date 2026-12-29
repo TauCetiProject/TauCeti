@@ -280,6 +280,18 @@ theorem mulAut_smul_b (α : MulAut G) (v : GenVector G σ) (i : Fin σ.h) :
 theorem mulAut_smul_c (α : MulAut G) (v : GenVector G σ) (j : Fin σ.r) :
     (α • v).c j = α (v.c j) := (rfl)
 
+/-- The handle entries of `α • v` are the images under `α` of those of `v`. -/
+theorem mulAut_smul_a_eq_smul (α : MulAut G) (v : GenVector G σ) : (α • v).a = α • v.a :=
+  funext fun _ ↦ by simp
+
+/-- The handle entries of `α • v` are the images under `α` of those of `v`. -/
+theorem mulAut_smul_b_eq_smul (α : MulAut G) (v : GenVector G σ) : (α • v).b = α • v.b :=
+  funext fun _ ↦ by simp
+
+/-- The branch entries of `α • v` are the images under `α` of those of `v`. -/
+theorem mulAut_smul_c_eq_smul (α : MulAut G) (v : GenVector G σ) : (α • v).c = α • v.c :=
+  funext fun _ ↦ by simp
+
 /-! ### Simultaneous conjugation -/
 
 /-- `G` acts on its generating vectors by simultaneous conjugation, through the inner
@@ -300,6 +312,18 @@ theorem smul_b (g : G) (v : GenVector G σ) (i : Fin σ.h) : (g • v).b i = g *
 @[simp]
 theorem smul_c (g : G) (v : GenVector G σ) (j : Fin σ.r) : (g • v).c j = g * v.c j * g⁻¹ :=
   (rfl)
+
+/-- The handle entries of `g • v` are those of `v` conjugated by `g`. -/
+theorem smul_a_eq_conj_smul (g : G) (v : GenVector G σ) : (g • v).a = MulAut.conj g • v.a :=
+  funext fun _ ↦ by simp [MulAut.conj_apply]
+
+/-- The handle entries of `g • v` are those of `v` conjugated by `g`. -/
+theorem smul_b_eq_conj_smul (g : G) (v : GenVector G σ) : (g • v).b = MulAut.conj g • v.b :=
+  funext fun _ ↦ by simp [MulAut.conj_apply]
+
+/-- The branch entries of `g • v` are those of `v` conjugated by `g`. -/
+theorem smul_c_eq_conj_smul (g : G) (v : GenVector G σ) : (g • v).c = MulAut.conj g • v.c :=
+  funext fun _ ↦ by simp [MulAut.conj_apply]
 
 /-- Simultaneous conjugation does not change the conjugacy class of a branch entry. -/
 theorem conjClassesMk_smul_c (g : G) (v : GenVector G σ) (j : Fin σ.r) :

@@ -34,10 +34,10 @@ signature `σ` exactly when the periods are constant along the strand permutatio
 generating vectors of `σ`, and only reaches a vector of a reordered signature.
 
 Simultaneously conjugate vectors are braid equivalent, so every braid class is a union of classes
-up to simultaneous conjugation. Without branch points the two relations agree. In quotient genus
-zero with at most three branch points of distinct periods they agree too: such a braid equivalence
-must be realized by a pure braid, and on at most three strands pure braids act on product-one
-tuples by simultaneous conjugation
+up to simultaneous conjugation. With at most one branch point the two relations agree. In quotient
+genus zero with at most three branch points of distinct periods they agree too: such a braid
+equivalence must be realized by a pure braid, and on at most three strands pure braids act on
+product-one tuples by simultaneous conjugation
 (`TauCeti.BranchTuple.exists_hurwitzAction_eq_conj_smul_of_mem_pureSubgroup`). With repeated
 periods the half-twist exchanging two entries of the same period can identify distinct classes.
 
@@ -64,9 +64,10 @@ For finite `G` there are finitely many braid classes, as `GenVector G σ` is fin
 * `TauCeti.GenVector.braidClass_eq_braidClass_iff`, `TauCeti.GenVector.braidClass_smul`,
   `TauCeti.GenVector.braidClass_hurwitz`, `TauCeti.GenVector.orbitRel_le_braidSetoid`: braid
   classes, and their invariance under simultaneous conjugation and braids.
-* `TauCeti.GenVector.braidEquiv_mulAut_smul_iff`: automorphisms of `G` preserve braid equivalence.
-* `TauCeti.GenVector.braidEquiv_iff_innClass_eq_of_r_eq_zero`: without branch points, braid
-  equivalence is simultaneous conjugation.
+* `TauCeti.GenVector.braidEquiv_map_iff`, `TauCeti.GenVector.braidEquiv_mulAut_smul_iff`: group
+  isomorphisms and automorphisms of `G` preserve braid equivalence.
+* `TauCeti.GenVector.braidEquiv_iff_innClass_eq_of_r_le_one`: with at most one branch point,
+  braid equivalence is simultaneous conjugation.
 * `TauCeti.GenVector.braidEquiv_iff_innClass_eq_of_injective`: in quotient genus zero with at most
   three branch points of distinct periods, braid equivalence is simultaneous conjugation.
 
@@ -89,32 +90,6 @@ open BraidGroup BranchTuple
 
 variable {G : Type*} [Group G] {σ : Signature}
 
-/-! ### The two actions on the tuples of entries -/
-
-/-- The handle entries of `g • v` are those of `v` conjugated by `g`. -/
-theorem smul_a_eq_conj_smul (g : G) (v : GenVector G σ) : (g • v).a = MulAut.conj g • v.a :=
-  funext fun _ ↦ by simp [MulAut.conj_apply]
-
-/-- The handle entries of `g • v` are those of `v` conjugated by `g`. -/
-theorem smul_b_eq_conj_smul (g : G) (v : GenVector G σ) : (g • v).b = MulAut.conj g • v.b :=
-  funext fun _ ↦ by simp [MulAut.conj_apply]
-
-/-- The branch entries of `g • v` are those of `v` conjugated by `g`. -/
-theorem smul_c_eq_conj_smul (g : G) (v : GenVector G σ) : (g • v).c = MulAut.conj g • v.c :=
-  funext fun _ ↦ by simp [MulAut.conj_apply]
-
-/-- The handle entries of `α • v` are the images under `α` of those of `v`. -/
-theorem mulAut_smul_a_eq_smul (α : MulAut G) (v : GenVector G σ) : (α • v).a = α • v.a :=
-  funext fun _ ↦ by simp
-
-/-- The handle entries of `α • v` are the images under `α` of those of `v`. -/
-theorem mulAut_smul_b_eq_smul (α : MulAut G) (v : GenVector G σ) : (α • v).b = α • v.b :=
-  funext fun _ ↦ by simp
-
-/-- The branch entries of `α • v` are the images under `α` of those of `v`. -/
-theorem mulAut_smul_c_eq_smul (α : MulAut G) (v : GenVector G σ) : (α • v).c = α • v.c :=
-  funext fun _ ↦ by simp
-
 /-! ### Moving the branch entries by a braid -/
 
 /-- **A braid permutes the orders of the branch entries along its strands**: the entry of `β • v.c`
@@ -132,7 +107,7 @@ theorem closure_range_hurwitzAction_c (v : GenVector G σ) (β : BraidGroup σ.r
 /-- The generating vector obtained from `v` by letting the braid `β` act on its branch entries by
 Hurwitz moves, with the same handle entries. It is a generating vector of the same signature
 because the periods are constant along the strand permutation of `β`, the hypothesis `hβ`; this
-holds for every pure braid. -/
+holds for every pure braid (`TauCeti.GenVector.m_permHom_inv_apply_eq_of_mem_pureSubgroup`). -/
 def hurwitz (β : BraidGroup σ.r) (v : GenVector G σ)
     (hβ : ∀ j, σ.m ((permHom σ.r β)⁻¹ j) = σ.m j) : GenVector G σ where
   a := v.a
@@ -157,7 +132,54 @@ theorem hurwitz_b : (v.hurwitz β hβ).b = v.b := (rfl)
 @[simp]
 theorem hurwitz_c : (v.hurwitz β hβ).c = hurwitzAction β v.c := (rfl)
 
+/-- Moving the branch entries commutes with transport along a group isomorphism. -/
+@[simp]
+theorem hurwitz_map {H : Type*} [Group H] (e : G ≃* H) :
+    (v.map e).hurwitz β hβ = (v.hurwitz β hβ).map e := by
+  have hc (u : GenVector G σ) : (u.map e).c = (e : G →* H) ∘ u.c := funext (map_c e u)
+  ext1
+  · exact funext fun i ↦ by simp
+  · exact funext fun i ↦ by simp
+  · rw [hurwitz_c, hc, hc, hurwitz_c, hurwitzAction_comp]
+
+/-- Moving the branch entries commutes with automorphisms of `G`. -/
+@[simp]
+theorem hurwitz_mulAut_smul (α : MulAut G) : (α • v).hurwitz β hβ = α • v.hurwitz β hβ :=
+  hurwitz_map β v hβ α
+
+/-- Moving the branch entries commutes with simultaneous conjugation. -/
+@[simp]
+theorem hurwitz_smul (g : G) : (g • v).hurwitz β hβ = g • v.hurwitz β hβ :=
+  hurwitz_mulAut_smul β v hβ (MulAut.conj g)
+
 end hurwitz
+
+/-- The trivial braid does not move a generating vector. -/
+@[simp]
+theorem hurwitz_one (v : GenVector G σ) (h : ∀ j, σ.m ((permHom σ.r 1)⁻¹ j) = σ.m j) :
+    v.hurwitz 1 h = v := by
+  ext1
+  · rfl
+  · rfl
+  · rw [hurwitz_c, map_one, Equiv.Perm.one_apply]
+
+/-- Moving a generating vector by `β` and then by `β'` is moving it by `β' * β`. -/
+@[simp]
+theorem hurwitz_hurwitz (β β' : BraidGroup σ.r) (v : GenVector G σ)
+    (hβ : ∀ j, σ.m ((permHom σ.r β)⁻¹ j) = σ.m j)
+    (hβ' : ∀ j, σ.m ((permHom σ.r β')⁻¹ j) = σ.m j) :
+    (v.hurwitz β hβ).hurwitz β' hβ' =
+      v.hurwitz (β' * β) fun j ↦ by rw [map_mul, mul_inv_rev, Equiv.Perm.mul_apply, hβ, hβ'] := by
+  ext1
+  · rfl
+  · rfl
+  · rw [hurwitz_c, hurwitz_c, hurwitz_c, map_mul, Equiv.Perm.mul_apply]
+
+/-- A pure braid keeps the periods in place, so it moves every generating vector of `σ` to a
+generating vector of `σ`. -/
+theorem m_permHom_inv_apply_eq_of_mem_pureSubgroup {β : BraidGroup σ.r}
+    (hβ : β ∈ pureSubgroup σ.r) (j : Fin σ.r) : σ.m ((permHom σ.r β)⁻¹ j) = σ.m j := by
+  rw [mem_pureSubgroup.1 hβ, inv_one, Equiv.Perm.one_apply]
 
 /-- **The moved branch entries form a generating vector exactly when the periods allow it.** The
 handle entries of `v` and the branch entries `β • v.c` form a generating vector of signature `σ`
@@ -177,6 +199,12 @@ theorem exists_eq_hurwitzAction_iff (v : GenVector G σ) (β : BraidGroup σ.r) 
 def BraidEquiv (v w : GenVector G σ) : Prop :=
   ∃ (β : BraidGroup σ.r) (g : G), hurwitzAction β v.c = MulAut.conj g • w.c ∧
     v.a = MulAut.conj g • w.a ∧ v.b = MulAut.conj g • w.b
+
+/-- The defining condition of braid equivalence. -/
+theorem braidEquiv_iff {v w : GenVector G σ} :
+    BraidEquiv v w ↔ ∃ (β : BraidGroup σ.r) (g : G), hurwitzAction β v.c = MulAut.conj g • w.c ∧
+      v.a = MulAut.conj g • w.a ∧ v.b = MulAut.conj g • w.b :=
+  Iff.rfl
 
 /-- If the branch entries of `v` moved by `β` are simultaneously conjugate to those of `w`, then
 the periods are constant along the strand permutation of `β`. -/
@@ -207,7 +235,7 @@ namespace BraidEquiv
 protected theorem refl (v : GenVector G σ) : BraidEquiv v v :=
   ⟨1, 1, by simp⟩
 
-/-- Braid equivalence is symmetric: invert the braid and the conjugating element. -/
+/-- Braid equivalence is symmetric. -/
 @[symm]
 protected theorem symm {v w : GenVector G σ} (h : BraidEquiv v w) : BraidEquiv w v := by
   obtain ⟨β, g, hc, ha, hb⟩ := h
@@ -217,7 +245,7 @@ protected theorem symm {v w : GenVector G σ} (h : BraidEquiv v w) : BraidEquiv 
   · rw [map_inv MulAut.conj g, eq_inv_smul_iff, ha]
   · rw [map_inv MulAut.conj g, eq_inv_smul_iff, hb]
 
-/-- Braid equivalence is transitive: compose the braids and the conjugating elements. -/
+/-- Braid equivalence is transitive. -/
 @[trans]
 protected theorem trans {u v w : GenVector G σ} (h : BraidEquiv u v) (h' : BraidEquiv v w) :
     BraidEquiv u w := by
@@ -241,24 +269,39 @@ theorem hurwitz_left (β : BraidGroup σ.r) (v : GenVector G σ)
     (hβ : ∀ j, σ.m ((permHom σ.r β)⁻¹ j) = σ.m j) : BraidEquiv (v.hurwitz β hβ) v :=
   BraidEquiv.symm ⟨β, 1, by simp⟩
 
+/-- Transport along a group isomorphism preserves braid equivalence. -/
+theorem map {H : Type*} [Group H] {v w : GenVector G σ} (h : BraidEquiv v w) (e : G ≃* H) :
+    BraidEquiv (v.map e) (w.map e) := by
+  obtain ⟨β, g, hc, ha, hb⟩ := h
+  have hmap {n : ℕ} (x : Fin n → G) :
+      (e : G →* H) ∘ (MulAut.conj g • x) = MulAut.conj (e g) • ((e : G →* H) ∘ x) :=
+    funext fun _ ↦ by simp [MulAut.conj_apply]
+  have ma (u : GenVector G σ) : (u.map e).a = (e : G →* H) ∘ u.a := funext (map_a e u)
+  have mb (u : GenVector G σ) : (u.map e).b = (e : G →* H) ∘ u.b := funext (map_b e u)
+  have mc (u : GenVector G σ) : (u.map e).c = (e : G →* H) ∘ u.c := funext (map_c e u)
+  refine ⟨β, e g, ?_, ?_, ?_⟩
+  · rw [mc, mc, hurwitzAction_comp, hc, hmap]
+  · rw [ma, ma, ha, hmap]
+  · rw [mb, mb, hb, hmap]
+
 /-- Applying an automorphism of `G` to both vectors preserves braid equivalence. -/
 theorem mulAut_smul {v w : GenVector G σ} (h : BraidEquiv v w) (α : MulAut G) :
-    BraidEquiv (α • v) (α • w) := by
-  obtain ⟨β, g, hc, ha, hb⟩ := h
-  have hsmul {n : ℕ} (x : Fin n → G) : α • MulAut.conj g • x = MulAut.conj (α g) • α • x :=
-    funext fun _ ↦ by simp [MulAut.conj_apply]
-  refine ⟨β, α g, ?_, ?_, ?_⟩
-  · rw [mulAut_smul_c_eq_smul, mulAut_smul_c_eq_smul, hurwitzAction_smul, hc, hsmul]
-  · rw [mulAut_smul_a_eq_smul, mulAut_smul_a_eq_smul, ha, hsmul]
-  · rw [mulAut_smul_b_eq_smul, mulAut_smul_b_eq_smul, hb, hsmul]
+    BraidEquiv (α • v) (α • w) :=
+  h.map α
 
 end BraidEquiv
+
+/-- Transport along a group isomorphism preserves and reflects braid equivalence. -/
+@[simp]
+theorem braidEquiv_map_iff {H : Type*} [Group H] {v w : GenVector G σ} (e : G ≃* H) :
+    BraidEquiv (v.map e) (w.map e) ↔ BraidEquiv v w :=
+  ⟨fun h ↦ by simpa using h.map e.symm, fun h ↦ h.map e⟩
 
 /-- Automorphisms of `G` preserve and reflect braid equivalence. -/
 @[simp]
 theorem braidEquiv_mulAut_smul_iff {v w : GenVector G σ} (α : MulAut G) :
     BraidEquiv (α • v) (α • w) ↔ BraidEquiv v w :=
-  ⟨fun h ↦ by simpa using h.mulAut_smul α⁻¹, fun h ↦ h.mulAut_smul α⟩
+  braidEquiv_map_iff α
 
 /-! ### Braid classes -/
 
@@ -310,28 +353,28 @@ theorem orbitRel_le_braidSetoid : MulAction.orbitRel G (GenVector G σ) ≤ brai
 
 /-! ### Comparison with simultaneous conjugation -/
 
-/-- **Without branch points, braid equivalence is simultaneous conjugation** of the handle
-entries. -/
-theorem braidEquiv_iff_innClass_eq_of_r_eq_zero (hr : σ.r = 0) {v w : GenVector G σ} :
+/-- **With at most one branch point, braid equivalence is simultaneous conjugation.** -/
+theorem braidEquiv_iff_innClass_eq_of_r_le_one (hr : σ.r ≤ 1) {v w : GenVector G σ} :
     BraidEquiv v w ↔ v.innClass = w.innClass := by
-  refine ⟨fun ⟨_, g, _, ha, hb⟩ ↦ innClass_eq_innClass_iff.2 ⟨g⁻¹, ?_⟩,
+  refine ⟨fun ⟨β, g, hc, ha, hb⟩ ↦ innClass_eq_innClass_iff.2 ⟨g⁻¹, ?_⟩,
     BraidEquiv.of_innClass_eq⟩
+  rw [eq_one_of_le_one hr β, map_one, Equiv.Perm.one_apply] at hc
   have hv : v = g • w := by
     ext1
     · rw [smul_a_eq_conj_smul, ha]
     · rw [smul_b_eq_conj_smul, hb]
-    · exact funext fun j ↦ absurd j.isLt (by omega)
+    · rw [smul_c_eq_conj_smul, hc]
   rw [hv, inv_smul_smul]
 
 /-- **Braid classes are inner classes for three distinct periods.** In quotient genus zero with at
 most three branch points of pairwise distinct periods, two generating vectors are braid equivalent
-exactly when they are simultaneously conjugate: a braid relating them must fix every strand, and a
-pure braid on at most three strands acts on the product-one tuple of branch entries by
-simultaneous conjugation. -/
+exactly when they are simultaneously conjugate. -/
 theorem braidEquiv_iff_innClass_eq_of_injective (hh : σ.h = 0) (hr : σ.r ≤ 3)
     (hm : Function.Injective σ.m) {v w : GenVector G σ} :
     BraidEquiv v w ↔ v.innClass = w.innClass := by
   refine ⟨fun ⟨β, g, hc, _, _⟩ ↦ ?_, BraidEquiv.of_innClass_eq⟩
+  -- A braid relating the two vectors fixes every strand, so it is pure, and on at most three
+  -- strands a pure braid acts on the product-one tuple of branch entries by conjugation.
   have hβ : β ∈ pureSubgroup σ.r :=
     mem_pureSubgroup.2 (inv_eq_one.1 (Equiv.ext fun j ↦ hm (m_permHom_inv_apply_eq hc j)))
   obtain ⟨g', hg'⟩ :=
@@ -359,24 +402,24 @@ private def vec33 (x : ZMod 3) (hx : x ≠ 0) : GenVector (Multiplicative (ZMod 
   c := ![.ofAdd x, .ofAdd (-x)]
   rel := by simp [List.ofFn_succ]
   orderOf_c j := by
+    have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
     have h3 : ∀ y : ZMod 3, y ≠ 0 → orderOf (Multiplicative.ofAdd y) = 3 := by
       intro y hy
-      have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
       refine orderOf_eq_prime ?_ (by simpa using hy)
       revert y; decide
     fin_cases j
     · exact h3 x hx
     · exact h3 (-x) (neg_ne_zero.2 hx)
   closure_eq_top := by
+    have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
     rw [eq_top_iff]
     rintro y -
-    obtain ⟨k, rfl⟩ : ∃ k : Fin 3, y = Multiplicative.ofAdd x ^ (k : ℕ) := by
-      revert x y; decide
     have hmem : Multiplicative.ofAdd x ∈ Subgroup.closure
         (Set.range (Fin.elim0 : Fin 0 → Multiplicative (ZMod 3)) ∪ Set.range Fin.elim0 ∪
           Set.range ![Multiplicative.ofAdd x, .ofAdd (-x)]) :=
       Subgroup.subset_closure (Or.inr ⟨0, rfl⟩)
-    exact pow_mem hmem _
+    exact Subgroup.zpowers_le.2 hmem
+      (mem_zpowers_of_prime_card (p := 3) (by simp) (by simpa using hx))
 
 /-- **Braid classes are coarser than inner classes.** In the cyclic group of order `3` with
 signature `(0; 3, 3)`, the generating vectors with branch entries `(1, 2)` and `(2, 1)` are braid

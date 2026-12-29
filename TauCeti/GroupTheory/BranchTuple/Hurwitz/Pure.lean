@@ -18,12 +18,12 @@ three strands, a branch tuple with ordered product one has at most one other ent
 inverse of `a * b` (on either side), so it commutes with `a * b`: the square acts on the whole tuple
 by the inner automorphism of `a * b`.
 
-The braids acting on every product-one tuple by some inner automorphism form a normal subgroup of
-the braid group, and the pure braid group is the normal closure of the squares `σ i ^ 2`
-(`TauCeti.BraidGroup.pureSubgroup_eq_normalClosure`). Hence on at most three strands every pure
-braid acts on product-one tuples by simultaneous conjugation. This is what makes the braid classes
-of generating vectors with three branch points of distinct periods coincide with their classes up
-to simultaneous conjugation.
+So on at most three strands the squares `σ i ^ 2` fix every inner Nielsen class of product-one
+tuples, and the Hurwitz action `TauCeti.NielsenClass.hurwitzAction` on these classes factors
+through the strand permutation (`TauCeti.BraidGroup.pureSubgroup_le_ker_iff`). Hence on at most
+three strands every pure braid acts on product-one tuples by simultaneous conjugation. This is
+what makes the braid classes of generating vectors with three branch points of distinct periods
+coincide with their classes up to simultaneous conjugation.
 
 From four strands on this fails: `σ 0 ^ 2` conjugates the first two entries of
 `((1 2), (2 3), (2 3), (1 2))` in `S₃` by a three-cycle and fixes the last two, whose common
@@ -91,44 +91,38 @@ theorem hurwitzMove_hurwitzMove_of_le_three (hr : r ≤ 3) (i : Fin (r - 1)) {t 
       eq_inv_of_mul_eq_one_left ht]
     group
 
-/-- The braids that act on every branch tuple with ordered product one by some inner automorphism.
-They form a normal subgroup, as the Hurwitz action commutes with automorphisms and preserves the
-ordered product. -/
-private def innerActingSubgroup (G : Type*) [Group G] (r : ℕ) : Subgroup (BraidGroup r) where
-  carrier := {b | ∀ t : BranchTuple r G, product t = 1 → ∃ g : G,
-    hurwitzAction b t = MulAut.conj g • t}
-  one_mem' t _ := ⟨1, by simp⟩
-  mul_mem' {b b'} hb hb' t ht := by
-    obtain ⟨g', hg'⟩ := hb' t ht
-    obtain ⟨g, hg⟩ := hb t ht
-    exact ⟨g' * g, by rw [map_mul, Equiv.Perm.mul_apply, hg', hurwitzAction_smul, hg, smul_smul,
-      ← map_mul]⟩
-  inv_mem' {b} hb t ht := by
-    obtain ⟨g, hg⟩ := hb (hurwitzAction b⁻¹ t) (by rwa [product_hurwitzAction])
-    refine ⟨g⁻¹, ?_⟩
-    rw [← Equiv.Perm.mul_apply, ← map_mul, mul_inv_cancel, map_one, Equiv.Perm.one_apply] at hg
-    rw [map_inv MulAut.conj g, eq_inv_smul_iff]
-    exact hg.symm
-
-private instance (G : Type*) [Group G] (r : ℕ) : (innerActingSubgroup G r).Normal where
-  conj_mem b hb c t ht := by
-    obtain ⟨g, hg⟩ := hb (hurwitzAction c⁻¹ t) (by rwa [product_hurwitzAction])
-    refine ⟨g, ?_⟩
-    rw [map_mul, map_mul, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, hg, hurwitzAction_smul,
-      ← Equiv.Perm.mul_apply, ← map_mul, mul_inv_cancel, map_one, Equiv.Perm.one_apply]
-
 /-- **On at most three strands, pure braids act on product-one tuples by conjugation.** A pure
 braid acts on a branch tuple of length at most three with ordered product one by simultaneous
 conjugation by some element of `G`. -/
 theorem exists_hurwitzAction_eq_conj_smul_of_mem_pureSubgroup (hr : r ≤ 3) {b : BraidGroup r}
     (hb : b ∈ pureSubgroup r) {t : BranchTuple r G} (ht : product t = 1) :
     ∃ g : G, hurwitzAction b t = MulAut.conj g • t := by
-  refine (?_ : pureSubgroup r ≤ innerActingSubgroup G r) hb t ht
-  rw [pureSubgroup_eq_normalClosure]
-  refine Subgroup.normalClosure_le_normal ?_
-  rintro _ ⟨i, rfl⟩ t ht
-  exact ⟨_, by dsimp only; rw [pow_two, map_mul, Equiv.Perm.mul_apply, hurwitzAction_sigma,
-    hurwitzMove_hurwitzMove_of_le_three hr i ht]⟩
+  -- The Hurwitz action on the inner Nielsen classes of product-one tuples.
+  let p (q : InnerNielsenClass r G) : Prop := ∃ t, Quotient.mk'' t = q ∧ product t = 1
+  have hp (t : BranchTuple r G) : p (Quotient.mk'' t) ↔ product t = 1 :=
+    ⟨fun ⟨_, h, h1⟩ ↦ (NielsenClass.product_eq_one_iff_of_mk_eq_mk h).1 h1, fun h ↦ ⟨t, rfl, h⟩⟩
+  have hc (c : BraidGroup r) (q : InnerNielsenClass r G) :
+      p (NielsenClass.hurwitzAction c q) ↔ p q := by
+    induction q using Quotient.inductionOn with | h t => ?_
+    rw [NielsenClass.hurwitzAction_mk, hp, hp, product_hurwitzAction]
+  let f : BraidGroup r →* Equiv.Perm {q // p q} :=
+    MonoidHom.mk' (fun c ↦ (NielsenClass.hurwitzAction c).subtypePerm (hc c)) fun c c' ↦
+      Equiv.ext fun x ↦ Subtype.ext (DFunLike.congr_fun (map_mul _ c c') x.val)
+  -- Pure braids act trivially on these classes, as the squares of the elementary braids do.
+  have hf : pureSubgroup r ≤ f.ker := by
+    refine pureSubgroup_le_ker_iff.2 fun i ↦ Equiv.ext ?_
+    rintro ⟨_, t, rfl, ht⟩
+    refine Subtype.ext ?_
+    simp only [f, MonoidHom.mk'_apply, Equiv.Perm.subtypePerm_apply, Equiv.Perm.one_apply,
+      NielsenClass.hurwitzAction_mk, pow_two, map_mul, Equiv.Perm.mul_apply, hurwitzAction_sigma,
+      hurwitzMove_hurwitzMove_of_le_three hr i ht]
+    exact (NielsenClass.mk_eq_mk_iff_smul.2
+      ⟨_, MonoidHom.mem_range.2 ⟨t (strand i) * t (strandSucc i), map_mul _ _ _⟩, rfl⟩).symm
+  have := congrArg Subtype.val (Equiv.ext_iff.1 (hf hb) ⟨_, t, rfl, ht⟩)
+  simp only [f, MonoidHom.mk'_apply, Equiv.Perm.subtypePerm_apply, Equiv.Perm.one_apply,
+    NielsenClass.hurwitzAction_mk] at this
+  obtain ⟨g, hg⟩ := InnerNielsenClass.mk_eq_mk_iff.1 this.symm
+  exact ⟨g, funext fun i ↦ by simpa using hg i⟩
 
 end BranchTuple
 
