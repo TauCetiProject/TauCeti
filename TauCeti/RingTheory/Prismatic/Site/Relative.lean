@@ -43,6 +43,8 @@ site of a formal scheme that is not affine is not treated here.
 * `TauCeti.RelativePrismCat.structurePresheaf A R`,
   `TauCeti.RelativePrismCat.reducedStructurePresheaf A R`: the presheaves `O(B) = B` of
   `A`-algebras and `Ō(B) = B ⧸ I B` of `R`-algebras.
+* `TauCeti.RelativePrismCat.structurePresheafToReduced A R`: the quotient maps `B → B ⧸ I B`, as a
+  map `O → Ō` of presheaves of rings.
 
 ## Main results
 
@@ -140,10 +142,36 @@ theorem reductionMap_point_apply (f : X ⟶ Y) (r : R) :
 
 /-- The ring homomorphism underlying a morphism is compatible with the structure maps `A → B` and
 `A → C`. -/
+@[simp]
 theorem toRingHom_comp_structureMap (f : X ⟶ Y) :
     (Prism.Hom.toRingHom f.hom.hom).comp (Prism.Hom.toRingHom X.structureMap.hom) =
       Prism.Hom.toRingHom Y.structureMap.hom := by
   rw [← PrismCat.comp_toRingHom, ← ObjectProperty.FullSubcategory.comp_hom, f.structureMap_comp]
+
+/-- A morphism carries the value of the structure map `A → B` at `a` to the value of `A → C` at
+`a`. -/
+@[simp]
+theorem hom_structureMap_apply (f : X ⟶ Y) (a : A.obj) :
+    DFunLike.coe (F := Prism.Hom X.prism.obj.prism Y.prism.obj.prism) f.hom.hom
+        (DFunLike.coe (F := Prism.Hom A.obj.prism X.prism.obj.prism) X.structureMap.hom a) =
+      DFunLike.coe (F := Prism.Hom A.obj.prism Y.prism.obj.prism) Y.structureMap.hom a :=
+  congr($(toRingHom_comp_structureMap f) a)
+
+/-- The reduction of a morphism is compatible with the reduced structure maps `A ⧸ I → B ⧸ J` and
+`A ⧸ I → C ⧸ K`. -/
+@[simp]
+theorem reductionMap_comp_structureMap (f : X ⟶ Y) :
+    (Prism.Hom.reductionMap f.hom.hom).comp (Prism.Hom.reductionMap X.structureMap.hom) =
+      Prism.Hom.reductionMap Y.structureMap.hom := by
+  rw [← PrismCat.reductionMap_comp, ← ObjectProperty.FullSubcategory.comp_hom, f.structureMap_comp]
+
+/-- The reduction of a morphism carries the value of `A ⧸ I → B ⧸ J` at `a` to the value of
+`A ⧸ I → C ⧸ K` at `a`. -/
+@[simp]
+theorem reductionMap_structureMap_apply (f : X ⟶ Y) (a : A.obj ⧸ A.obj.prism.ideal) :
+    Prism.Hom.reductionMap f.hom.hom (Prism.Hom.reductionMap X.structureMap.hom a) =
+      Prism.Hom.reductionMap Y.structureMap.hom a :=
+  congr($(reductionMap_comp_structureMap f) a)
 
 /-- The map `R → B ⧸ J` is compatible with the maps from `A ⧸ I`. -/
 @[simp]
@@ -512,7 +540,26 @@ theorem reducedStructurePresheaf_comp_forget₂ :
       (forget A R).op.op ⋙ BoundedPrismCat.reducedStructurePresheaf p :=
   rfl
 
+/-- The quotient maps `B → B ⧸ J`, as a map `O → Ō` of presheaves of rings on `(R/A)_Δ`: the
+restriction of `TauCeti.BoundedPrismCat.structurePresheafToReduced`. -/
+def structurePresheafToReduced :
+    structurePresheaf A R ⋙ forget₂ (CommAlgCat.{u} A.obj) CommRingCat ⟶
+      reducedStructurePresheaf A R ⋙ forget₂ (CommAlgCat.{u} R) CommRingCat :=
+  eqToHom (structurePresheaf_comp_forget₂ A R) ≫
+    Functor.whiskerLeft (forget A R).op.op (BoundedPrismCat.structurePresheafToReduced p) ≫
+      eqToHom (reducedStructurePresheaf_comp_forget₂ A R).symm
+
 variable {A R}
+
+/-- The component of `O → Ō` at `(B, J)` is the quotient map `B → B ⧸ J`. -/
+@[simp]
+theorem structurePresheafToReduced_app (X : ((RelativePrismCat A R)ᵒᵖ)ᵒᵖ) :
+    (structurePresheafToReduced A R).app X =
+      CommRingCat.ofHom (Ideal.Quotient.mk X.unop.unop.prism.obj.prism.ideal) := by
+  simp only [structurePresheafToReduced, NatTrans.comp_app, eqToHom_app, Functor.whiskerLeft_app,
+    BoundedPrismCat.structurePresheafToReduced_app]
+  -- the composites with `forget₂` have the values of `O` and `Ō` as objects by definition
+  exact (Category.id_comp _).trans (Category.comp_id _)
 
 /-- The ring underlying `O(B, J)` is `B`. -/
 @[simp]
