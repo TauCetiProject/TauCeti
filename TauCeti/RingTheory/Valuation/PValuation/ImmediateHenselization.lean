@@ -29,11 +29,9 @@ henselian of the same p-rank as `V`, such a value is the value of some `t ∈ K�
 * If `c` has the value of some `b ^ ℓ` in the coarse value group, that of `V[1/p]`, then `t / b` is
   a unit of `Vʰ[1/p]`, so its value is a value of `K`
   (`TauCeti.IsPValuation.exists_valuation_eq_algebraMap_of_valuation_away_eq_one`).
-* Otherwise let `π ∈ K` have the largest value below `1`. Then `π c` is not an `ℓ`-th power in the
-  coarse value group either, so some p-adic closure `M` of `K` contains an `ℓ`-th root `β` of `π c`
-  (`TauCeti.IsPValuation.exists_isPadicallyClosed_mem_of_pow_eq`). By the universal property `Kʰ`
-  embeds into `M`, and `β / t` is an `ℓ`-th root of `π` in `M`, which is impossible
-  (`TauCeti.IsPValuation.pow_ne_algebraMap_of_forall_valuation_le`).
+* Otherwise some p-adic closure `M` of `K` contains no `ℓ`-th root of `c`
+  (`TauCeti.IsPValuation.exists_isPadicallyClosed_forall_pow_ne`). This is impossible: by the
+  universal property `Kʰ` embeds into `M`, and the image of `t` is an `ℓ`-th root of `c`.
 
 ## Main results
 
@@ -59,27 +57,12 @@ coarse value group is an `ℓ`-th power. -/
 private theorem exists_valuation_away_pow_eq_of_pow_eq_algebraMap (hV : IsPValuation p d V) {ℓ : ℕ}
     (hℓ : ℓ.Prime) {t : V.HenselizationField} {c : K} (ht : t ^ ℓ = algebraMap K _ c) :
     ∃ b : K, (V.away p).valuation b ^ ℓ = (V.away p).valuation c := by
-  have := hV.charZero
   by_contra! hc
-  have hc0 : c ≠ 0 := by
-    rintro rfl
-    exact hc 0 (by simp [hℓ.ne_zero])
-  obtain ⟨π, hπ0, hπ1, hπmax⟩ := hV.exists_valuation_lt_one_forall_le
-  have hπaway : (V.away p).valuation π = 1 :=
-    V.valuation_away_eq_one (by exact_mod_cast hV.prime.ne_zero) hπ1.le
-      (by simpa using hπmax p hV.valuation_natCast_lt_one)
-  -- A p-adic closure `M` of `K` containing an `ℓ`-th root `β` of `π c`.
-  obtain ⟨β, hβ⟩ :=
-    IsAlgClosed.exists_pow_nat_eq (algebraMap K (AlgebraicClosure K) (π * c)) hℓ.pos
-  obtain ⟨M, W, -, hWV, hW, hβM⟩ := hV.exists_isPadicallyClosed_mem_of_pow_eq hℓ (x := π * c)
-    (fun a ↦ by rw [map_mul, hπaway, one_mul]; exact hc a) hβ
+  -- Otherwise some p-adic closure `M` of `K` contains no `ℓ`-th root of `c`; but `Kʰ` embeds in it.
+  obtain ⟨M, W, -, hWV, hW, hM⟩ :=
+    hV.exists_isPadicallyClosed_forall_pow_ne hℓ hc (AlgebraicClosure K)
   have := hW.henselianLocalRing
-  have hβ' : (⟨β, hβM⟩ : M) ^ ℓ = algebraMap K M (π * c) := Subtype.ext (by simp [hβ])
-  -- Its quotient by the image of `t` is an `ℓ`-th root of `π`.
-  refine hV.pow_ne_algebraMap_of_forall_valuation_le hW.isPValuation hWV hπ0 hπ1 hπmax hℓ.one_lt
-    (⟨β, hβM⟩ / henselizationLiftAlgHom hWV t) ?_
-  rw [div_pow, ← map_pow, ht, AlgHom.commutes, hβ', map_mul,
-    mul_div_cancel_right₀ _ (by simpa using hc0)]
+  exact hM (henselizationLiftAlgHom hWV t) (by rw [← map_pow, ht, AlgHom.commutes])
 
 /-- An element of `Kʰ` whose value has an `ℓ`-th power in the value group of `K`, for a prime `ℓ`,
 has the value of an element of `K`. -/

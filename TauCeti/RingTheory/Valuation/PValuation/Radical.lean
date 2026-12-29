@@ -299,7 +299,8 @@ theorem existsUnique_algHom_radicalSubgroup (hV : IsPValuation p d V)
     obtain ⟨a, q, rfl⟩ := hr r
     have h : (((⟨Units.map (algebraMap K L) a, range_unitsMap_le_radicalSubgroup ⟨a, rfl⟩⟩ * t q :
         radicalSubgroup K L) : Lˣ) : L) = (a : K) • b q := by
-      rw [ht, Algebra.smul_def]; rfl
+      rw [ht, Algebra.smul_def, Subgroup.coe_mul, Units.val_mul, Units.coe_map,
+        MonoidHom.coe_ofClass]
     rw [h, map_smul, b.constr_basis, map_mul, hf, Algebra.smul_def]
   have hmul : (LinearMap.mul K L).compr₂ φ = (LinearMap.mul K R).compl₁₂ φ φ :=
     b.ext fun q ↦ b.ext fun q' ↦ by

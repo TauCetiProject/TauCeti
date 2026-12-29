@@ -246,14 +246,21 @@ theorem valuation_le_valuation_algebraMap_of_comap_eq (hV : IsPValuation p d V)
   exact ((hlt_iff _ _).mp hlt).not_ge (hπ a hz)
 
 /-- **The largest value below `1` is not a proper power in an extension of the same p-rank.** Let
-`W` prolong `V` along `K → L`, both p-valuations of p-rank `d`, and let `π ∈ K` be nonzero with
-the largest value below `1`. Then `π` is not an `n`-th power in `L`, for any `n > 1`. -/
+`W` prolong `V` along `K → L`, both p-valuations of p-rank `d`, and let `π ∈ K` have the largest
+value below `1`. Then `π` is not an `n`-th power in `L`, for any `n > 1`. -/
 theorem pow_ne_algebraMap_of_forall_valuation_le (hV : IsPValuation p d V)
-    (hW : IsPValuation p d W) (hVW : W.comap (algebraMap K L) = V) {π : K} (hπ0 : π ≠ 0)
+    (hW : IsPValuation p d W) (hVW : W.comap (algebraMap K L) = V) {π : K}
     (hπ1 : V.valuation π < 1) (hπ : ∀ a : K, V.valuation a < 1 → V.valuation a ≤ V.valuation π)
     {n : ℕ} (hn : 1 < n) (z : L) : z ^ n ≠ algebraMap K L π := by
   intro hz
   have hn0 : n ≠ 0 := by omega
+  -- `π` is nonzero, as its value is at least `|p|`.
+  have hπ0 : π ≠ 0 := by
+    rintro rfl
+    have := hV.charZero
+    have hp := hπ p hV.valuation_natCast_lt_one
+    rw [Valuation.map_zero, nonpos_iff_eq_zero, Valuation.zero_iff] at hp
+    exact hV.prime.ne_zero (Nat.cast_eq_zero.mp hp)
   have hπW : W.valuation z ^ n < 1 := by
     rw [← map_pow, hz]
     simpa only [not_le, map_one, Valuation.map_one] using

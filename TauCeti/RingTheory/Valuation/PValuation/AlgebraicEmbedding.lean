@@ -83,9 +83,12 @@ private theorem nonempty_algHom_of_finiteDimensional [FiniteDimensional K L]
     ((MonoidHom.ofInjective hinj).symm.toMonoidHom.comp
       (Subgroup.subgroupOfEquivOfLe range_unitsMap_le_radicalSubgroup).toMonoidHom)
   have hφ (a : Kˣ) (x : H) (hx : Units.map (algebraMap K L : K →* L) a = x.val.val) :
-      φ x = Units.map (algebraMap K F : K →* F) a :=
-    congrArg (Units.map (algebraMap K F : K →* F)) <|
-      (MonoidHom.ofInjective hinj).symm_apply_eq.mpr (Subtype.ext hx.symm)
+      φ x = Units.map (algebraMap K F : K →* F) a := by
+    have h : (MonoidHom.ofInjective hinj).symm
+        (Subgroup.subgroupOfEquivOfLe range_unitsMap_le_radicalSubgroup x) = a := by
+      rw [MulEquiv.symm_apply_eq, Subtype.ext_iff, Subgroup.subgroupOfEquivOfLe_apply_coe,
+        MonoidHom.ofInjective_apply, hx]
+    simp only [φ, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, h]
   obtain ⟨ψ, hψ⟩ := (MonoidHom.exists_domRestrict_eq_iff φ).mpr fun n g hg ↦ by
     have ⟨a, ha⟩ := hg
     rw [hφ a _ ha]
@@ -103,8 +106,8 @@ private theorem nonempty_algHom_of_finiteDimensional [FiniteDimensional K L]
     fun a ↦ by
       have hm : (⟨Units.map (algebraMap K L) a, range_unitsMap_le_radicalSubgroup ⟨a, rfl⟩⟩ :
         radicalSubgroup K L) ∈ H := ⟨a, rfl⟩
-      have := (DFunLike.congr_fun hψ ⟨_, hm⟩).trans (hφ a _ rfl)
-      exact congrArg Units.val this).exists
+      rw [MonoidHom.comp_apply, Units.coeHom_apply, ← MonoidHom.domRestrict_apply ψ H ⟨_, hm⟩, hψ,
+        hφ a _ rfl, Units.coe_map, MonoidHom.coe_ofClass]).exists
   exact ⟨σ⟩
 
 /-- **Embeddings over a henselian field.** Let `L / K` be an algebraic extension of p-valued fields

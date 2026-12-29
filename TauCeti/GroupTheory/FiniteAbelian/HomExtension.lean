@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Basic.Finite.Defs
 public import Mathlib.GroupTheory.QuotientGroup.Defs
-import Mathlib.GroupTheory.FiniteAbelian.Basic
+import TauCeti.GroupTheory.FiniteAbelian.Generators
 
 /-!
 # Extending homomorphisms from a subgroup of finite index of a commutative group
@@ -17,9 +17,9 @@ to a commutative group. If `φ` extends to `G`, then `φ (g ^ n)` is an `n`-th p
 `g ∈ G` satisfies `g ^ n ∈ H`. This necessary condition is also sufficient.
 
 By the structure theorem, `G ⧸ H` is a product of cyclic groups of orders `n i`. Lift generators of
-the factors to elements `b i` of `G`, and choose `m i ∈ M` with `m i ^ n i = φ (b i ^ n i)`. The
-group `G` is a quotient of `H × ℤ ^ ι` through the `b i`, and the homomorphism `H × ℤ ^ ι →* M`
-given by `φ` and the `m i` is trivial on the kernel.
+the factors to elements `b i` of `G` (`Subgroup.exists_lifts_basis_quotient`), and choose `m i ∈ M`
+with `m i ^ n i = φ (b i ^ n i)`. The group `G` is a quotient of `H × ℤ ^ ι` through the `b i`, and
+the homomorphism `H × ℤ ^ ι →* M` given by `φ` and the `m i` is trivial on the kernel.
 
 ## Main results
 
@@ -34,39 +34,6 @@ namespace MonoidHom
 
 variable {G M : Type*} [CommGroup G] [CommGroup M] {H : Subgroup G}
 
-/-- Lifts to `G` of a basis of the finite commutative group `G ⧸ H`: elements `b i` of `G` that
-generate `G` together with `H`, with `b i ^ n i ∈ H`, such that a product of powers of the `b i`
-lies in `H` only if the `i`-th exponent is a multiple of `n i`, for all `i`. -/
-private theorem exists_lifts_basis_quotient (H : Subgroup G) [Finite (G ⧸ H)] :
-    ∃ (ι : Type) (_ : Fintype ι) (n : ι → ℕ) (b : ι → G), (∀ i, b i ^ n i ∈ H) ∧
-      (∀ g : G, ∃ (x : H) (k : ι → ℤ), x * ∏ i, b i ^ k i = g) ∧
-      ∀ k : ι → ℤ, ∏ i, b i ^ k i ∈ H → ∀ i, (n i : ℤ) ∣ k i := by
-  classical
-  obtain ⟨ι, _, n, -, ⟨e⟩⟩ := CommGroup.equiv_prod_multiplicative_zmod_of_finite (G ⧸ H)
-  choose b hb using fun i ↦
-    QuotientGroup.mk_surjective (e.symm (Pi.mulSingle i (Multiplicative.ofAdd 1)))
-  -- The `i`-th coordinate of the class of a product of powers of the `b i` is the `i`-th exponent.
-  have he (k : ι → ℤ) (i : ι) : e (QuotientGroup.mk (∏ i, b i ^ k i)) i =
-      .ofAdd (k i : ZMod (n i)) := by
-    rw [QuotientGroup.mk_prod, map_prod, Finset.prod_apply, Finset.prod_eq_single i]
-    · rw [QuotientGroup.mk_zpow, map_zpow, hb, e.apply_symm_apply, Pi.pow_apply,
-        Pi.mulSingle_eq_same, ← ofAdd_zsmul, zsmul_one]
-    · intro j _ hj
-      rw [QuotientGroup.mk_zpow, map_zpow, hb, e.apply_symm_apply, Pi.pow_apply,
-        Pi.mulSingle_eq_of_ne hj.symm, one_zpow]
-    · simp
-  refine ⟨ι, inferInstance, n, b, fun i ↦ ?_, fun g ↦ ?_, fun k hk i ↦ ?_⟩
-  · rw [← QuotientGroup.eq_one_iff, QuotientGroup.mk_pow, hb, ← map_pow, ← Pi.mulSingle_pow,
-      ← ofAdd_nsmul]
-    simp
-  · choose k hk using fun i ↦ ZMod.intCast_surjective (e (QuotientGroup.mk g) i).toAdd
-    have hg : (QuotientGroup.mk (∏ i, b i ^ k i) : G ⧸ H) = QuotientGroup.mk g :=
-      e.injective <| funext fun i ↦ by rw [he, hk, ofAdd_toAdd]
-    exact ⟨⟨_, QuotientGroup.eq.mp hg⟩, k, inv_mul_cancel_comm _ _⟩
-  · have := he k i
-    rw [(QuotientGroup.eq_one_iff _).mpr hk, map_one, Pi.one_apply, eq_comm, ofAdd_eq_one] at this
-    exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp this
-
 /-- **Extension of homomorphisms from a subgroup of finite index.** Let `H` be a subgroup of finite
 index of a commutative group `G`. A homomorphism `φ` from `H` to a commutative group `M` extends to
 `G` if and only if `φ (g ^ n)` is an `n`-th power in `M` for all `g ∈ G` and `n` with
@@ -75,7 +42,7 @@ theorem exists_domRestrict_eq_iff [Finite (G ⧸ H)] (φ : H →* M) :
     (∃ ψ : G →* M, ψ.domRestrict H = φ) ↔
       ∀ (n : ℕ) (g : G) (hg : g ^ n ∈ H), ∃ m : M, m ^ n = φ ⟨g ^ n, hg⟩ := by
   refine ⟨fun ⟨ψ, hψ⟩ n g hg ↦ ⟨ψ g, by rw [← hψ, domRestrict_apply, map_pow]⟩, fun h ↦ ?_⟩
-  obtain ⟨ι, _, n, b, hbH, hgen, hdvd⟩ := exists_lifts_basis_quotient H
+  obtain ⟨ι, _, n, b, hbH, hgen, hdvd⟩ := H.exists_lifts_basis_quotient
   choose m hm using fun i ↦ h (n i) (b i) (hbH i)
   -- The homomorphisms from `H × ℤ ^ ι` to `G` and to `M` given by the `b i` and by the `m i`.
   let π : H × (ι → Multiplicative ℤ) →* G := H.subtype.coprod
