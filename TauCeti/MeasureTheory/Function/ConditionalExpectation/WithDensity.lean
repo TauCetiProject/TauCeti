@@ -18,7 +18,9 @@ import TauCeti.MeasureTheory.Measure.WithDensity.Trim.Bochner
 For a finite measure `Q = μ.withDensity w`, conditional expectation under `Q` is
 conditional expectation of the density-weighted variable under `μ`, divided by the
 conditional density. The multiplication identity holds `μ`-almost everywhere, even
-where the density vanishes. The division identity holds `Q`-almost everywhere; no
+where the density vanishes, and for every version of the conditional expectation under `Q`
+(`MeasureTheory.condExp_toReal_smul_of_ae_eq_condExp_withDensity`), although such a version is
+determined only up to `Q`-null sets. The division identity holds `Q`-almost everywhere; no
 strict positivity or equivalence assumption is needed.
 
 The observable may take values in any real Banach space and need only be integrable
@@ -50,40 +52,61 @@ variable {Ω E : Type*} {m mΩ : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {w : Ω → ℝ≥0∞} {f : Ω → E}
 
-/-- **Bayes' formula, multiplication form.** The conditional density times the
-new-measure conditional expectation is the old-measure conditional expectation of
-the weighted variable. The observable need not be integrable under the old measure. -/
-theorem condExp_toReal_smul_condExp_withDensity (hm : m ≤ mΩ)
-    [SigmaFinite (μ.trim hm)] (hw : AEMeasurable w μ)
-    [IsFiniteMeasure (μ.withDensity w)] (hf : Integrable f (μ.withDensity w)) :
-    (fun x ↦ μ[fun y ↦ (w y).toReal | m] x • (μ.withDensity w)[f | m] x) =ᵐ[μ]
+/-- **Bayes' formula, multiplication form, for a version.** The conditional density times any
+`m`-measurable version `F` of the new-measure conditional expectation is the old-measure
+conditional expectation of the weighted variable. The version `F` is only determined up to
+null sets of the new measure, but the identity holds almost everywhere for the old one. The
+observable need not be integrable under the old measure. -/
+theorem condExp_toReal_smul_of_ae_eq_condExp_withDensity (hw : AEMeasurable w μ)
+    [IsFiniteMeasure (μ.withDensity w)] (hf : Integrable f (μ.withDensity w)) {F : Ω → E}
+    (hF : AEStronglyMeasurable[m] F μ) (hFf : F =ᵐ[μ.withDensity w] (μ.withDensity w)[f | m]) :
+    (fun x ↦ μ[fun y ↦ (w y).toReal | m] x • F x) =ᵐ[μ]
       μ[fun x ↦ (w x).toReal • f x | m] := by
+  by_cases hm : m ≤ mΩ
+  swap
+  · simp only [condExp_of_not_le hm, Pi.zero_apply, zero_smul]
+    rfl
+  by_cases hσ : SigmaFinite (μ.trim hm)
+  swap
+  · simp only [condExp_of_not_sigmaFinite hm hσ, Pi.zero_apply, zero_smul]
+    rfl
   have hmass := isFiniteMeasure_withDensity_iff.mp
     (inferInstance : IsFiniteMeasure (μ.withDensity w))
   have htop := ae_lt_top' hw hmass
   have hwint := integrable_toReal_of_lintegral_ne_top hw hmass
   have hweighted := (integrable_withDensity_iff_integrable_smul₀' hw htop).mp hf
-  have hweightedCE := (integrable_withDensity_iff_integrable_smul₀' hw htop).mp
-    (integrable_condExp (μ := μ.withDensity w) (f := f) (m := m))
-  have hpull := condExp_smul_of_aestronglyMeasurable_right hwint hweightedCE
-    (stronglyMeasurable_condExp.aestronglyMeasurable (μ := μ))
+  have hweightedF := (integrable_withDensity_iff_integrable_smul₀' hw htop).mp
+    (integrable_condExp.congr hFf.symm)
+  have hpull := condExp_smul_of_aestronglyMeasurable_right hwint hweightedF hF
   refine ae_eq_condExp_of_forall_setIntegral_eq hm hweighted
     (fun _ _ _ ↦ integrable_condExp.congr hpull |>.integrableOn) ?_
-    ((stronglyMeasurable_condExp.smul stronglyMeasurable_condExp).aestronglyMeasurable)
+    (stronglyMeasurable_condExp.aestronglyMeasurable.smul hF)
   intro s hs _
   calc
-    ∫ x in s, μ[fun y ↦ (w y).toReal | m] x • (μ.withDensity w)[f | m] x ∂μ =
-        ∫ x in s, μ[fun y ↦ (w y).toReal • (μ.withDensity w)[f | m] y | m] x ∂μ :=
+    ∫ x in s, μ[fun y ↦ (w y).toReal | m] x • F x ∂μ =
+        ∫ x in s, μ[fun y ↦ (w y).toReal • F y | m] x ∂μ :=
       setIntegral_congr_ae (hm s hs) (hpull.symm.mono fun _ hx _ ↦ hx)
-    _ = ∫ x in s, (w x).toReal • (μ.withDensity w)[f | m] x ∂μ :=
-      setIntegral_condExp hm hweightedCE hs
-    _ = ∫ x in s, (μ.withDensity w)[f | m] x ∂μ.withDensity w :=
+    _ = ∫ x in s, (w x).toReal • F x ∂μ :=
+      setIntegral_condExp hm hweightedF hs
+    _ = ∫ x in s, F x ∂μ.withDensity w :=
       (setIntegral_withDensity_eq_setIntegral_toReal_smul₀ hw.restrict
         (ae_restrict_of_ae htop) _ (hm s hs)).symm
+    _ = ∫ x in s, (μ.withDensity w)[f | m] x ∂μ.withDensity w :=
+      setIntegral_congr_ae (hm s hs) (hFf.mono fun _ hx _ ↦ hx)
     _ = ∫ x in s, f x ∂μ.withDensity w := setIntegral_condExp hm hf hs
     _ = ∫ x in s, (w x).toReal • f x ∂μ :=
       setIntegral_withDensity_eq_setIntegral_toReal_smul₀ hw.restrict
         (ae_restrict_of_ae htop) _ (hm s hs)
+
+/-- **Bayes' formula, multiplication form.** The conditional density times the
+new-measure conditional expectation is the old-measure conditional expectation of
+the weighted variable. The observable need not be integrable under the old measure. -/
+theorem condExp_toReal_smul_condExp_withDensity (hw : AEMeasurable w μ)
+    [IsFiniteMeasure (μ.withDensity w)] (hf : Integrable f (μ.withDensity w)) :
+    (fun x ↦ μ[fun y ↦ (w y).toReal | m] x • (μ.withDensity w)[f | m] x) =ᵐ[μ]
+      μ[fun x ↦ (w x).toReal • f x | m] :=
+  condExp_toReal_smul_of_ae_eq_condExp_withDensity hw hf
+    stronglyMeasurable_condExp.aestronglyMeasurable .rfl
 
 /-- The conditional density is strictly positive almost everywhere under the new
 measure, even when the original density vanishes on a set of positive old measure. -/
@@ -109,7 +132,7 @@ theorem condExp_withDensity (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)]
       fun x ↦ (μ[fun y ↦ (w y).toReal | m] x)⁻¹ •
         μ[fun y ↦ (w y).toReal • f y | m] x := by
   have hmul := (withDensity_absolutelyContinuous μ w).ae_le
-    (condExp_toReal_smul_condExp_withDensity hm hw hf)
+    (condExp_toReal_smul_condExp_withDensity (m := m) hw hf)
   filter_upwards [hmul, condExp_toReal_pos_withDensity hm hw] with x hx hpos
   rw [← hx, smul_smul, inv_mul_cancel₀ hpos.ne', one_smul]
 

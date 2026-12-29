@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Indicator
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Topology.Algebra.Order.QuadraticDiscriminant
 
 /-!
@@ -17,6 +18,12 @@ For square-integrable real functions `u` and `v`, almost everywhere
 `E[u v | m]² ≤ E[u² | m] E[v² | m]`. The version for a real function `u` and a function `f` with
 values in a Banach space is `‖E[u • f | m]‖² ≤ E[u² | m] E[‖f‖² | m]`. The measure is arbitrary and
 `m` need not be a sub-σ-algebra: in the degenerate cases the conditional expectations vanish.
+
+The conditional second moments define a conditional `L²` seminorm `√E[u² | m]`, which satisfies
+the triangle inequality almost everywhere: `|√E[u² | m] - √E[w² | m]| ≤ √E[(u - w)² | m]`. It is
+square integrable, and when `m` is a sub-σ-algebra on which the measure is σ-finite it has the
+same `L²` seminorm as `u`; by the triangle inequality, `u ↦ √E[u² | m]` is `1`-Lipschitz in
+`L²`.
 
 They bound the conditional mean of `f` on a null-measurable set `A` of finite measure by the
 conditional probability of `A` and the conditional second moment of `f` on `A`:
@@ -28,6 +35,13 @@ For a finite measure and a globally square-integrable, conditionally centered `f
 ## Main results
 
 * `MeasureTheory.MemLp.condExp_mul_sq_le`: the inequality for real functions.
+* `MeasureTheory.MemLp.abs_sqrt_condExp_sq_sub_le`: the conditional Minkowski inequality
+  for real functions.
+* `MeasureTheory.memLp_sqrt_condExp_sq`, `MeasureTheory.MemLp.eLpNorm_sqrt_condExp_sq`: the
+  conditional `L²` seminorm `√E[u² | m]` of `u` is square integrable, with the `L²` seminorm of
+  `u`.
+* `MeasureTheory.MemLp.eLpNorm_sqrt_condExp_sq_sub_le`: the conditional `L²` seminorm is
+  `1`-Lipschitz in `L²`.
 * `MeasureTheory.MemLp.norm_condExp_smul_sq_le`: the inequality for the product of a real function
   and a Banach-valued function.
 * `MeasureTheory.MemLp.norm_condExp_indicator_sq_le`: the inequality on a set.
@@ -78,6 +92,97 @@ theorem condExp_mul_sq_le {u v : Ω → ℝ} (hu : MemLp u 2 P) (hv : MemLp v 2 
     linarith
   filter_upwards [ae_all_iff.2 hq] with ω hω
   simpa using TauCeti.sq_le_mul_of_forall_rat_nonneg hω
+
+/-- **Conditional Minkowski inequality** for real functions: for square-integrable `u` and `w`,
+`|√E[u² | m] - √E[w² | m]| ≤ √E[(u - w)² | m]` almost everywhere. -/
+theorem abs_sqrt_condExp_sq_sub_le {u w : Ω → ℝ} (hu : MemLp u 2 P) (hw : MemLp w 2 P) :
+    ∀ᵐ ω ∂P, |√(P[u ^ 2 | m] ω) - √(P[w ^ 2 | m] ω)| ≤ √(P[(u - w) ^ 2 | m] ω) := by
+  have hv : MemLp (u - w) 2 P := hu.sub hw
+  have hw2 : Integrable (w ^ 2) P := hw.integrable_sq
+  have hv2 : Integrable ((u - w) ^ 2) P := hv.integrable_sq
+  have hwv : Integrable (w * (u - w)) P := hw.integrable_mul hv
+  -- `u² = w² + 2 w (u - w) + (u - w)²`, and the cross term is controlled by Cauchy–Schwarz
+  have h_eq : u ^ 2 = w ^ 2 + (2 : ℝ) • (w * (u - w)) + (u - w) ^ 2 := by
+    ext ω
+    simp only [Pi.add_apply, Pi.pow_apply, Pi.mul_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
+    ring
+  rw [h_eq]
+  filter_upwards [condExp_mul_sq_le (m := m) hw hv,
+    condExp_add (hw2.add (hwv.smul (2 : ℝ))) hv2 m, condExp_add hw2 (hwv.smul (2 : ℝ)) m,
+    condExp_smul (μ := P) (2 : ℝ) (w * (u - w)) m,
+    condExp_nonneg (μ := P) (m := m) (f := w ^ 2) (ae_of_all _ fun ω ↦ sq_nonneg (w ω)),
+    condExp_nonneg (μ := P) (m := m) (f := (u - w) ^ 2)
+      (ae_of_all _ fun ω ↦ sq_nonneg ((u - w) ω))]
+    with ω hcs h1 h2 h3 hw0 hv0
+  simp only [Pi.zero_apply] at hw0 hv0
+  rw [h1, Pi.add_apply, h2, Pi.add_apply, h3, Pi.smul_apply, smul_eq_mul]
+  -- with `a = E[w²]`, `b = E[w (u - w)]`, `c = E[(u - w)²]` and `b² ≤ a c`, the quadratic
+  -- `a + 2 b + c` lies between `(√a - √c)²` and `(√a + √c)²`
+  set a := P[w ^ 2 | m] ω
+  set b := P[w * (u - w) | m] ω
+  set c := P[(u - w) ^ 2 | m] ω
+  have hab : |b| ≤ √a * √c := by
+    rw [← Real.sqrt_mul hw0]
+    exact Real.abs_le_sqrt hcs
+  have hsa := Real.sq_sqrt hw0
+  have hsc := Real.sq_sqrt hv0
+  have hle : √(a + 2 * b + c) ≤ √a + √c := by
+    simpa [Real.sqrt_sq (by positivity : 0 ≤ √a + √c)] using
+      Real.sqrt_le_sqrt (by nlinarith [le_abs_self b] : a + 2 * b + c ≤ (√a + √c) ^ 2)
+  have hge : |√a - √c| ≤ √(a + 2 * b + c) := by
+    simpa [Real.sqrt_sq_eq_abs] using
+      Real.sqrt_le_sqrt (by nlinarith [neg_abs_le b] : (√a - √c) ^ 2 ≤ a + 2 * b + c)
+  rw [abs_sub_le_iff]
+  constructor
+  · linarith
+  · linarith [le_abs_self (√a - √c)]
+
+/-- The conditional `L²` seminorm `√E[u² | m]` is square integrable, for every real function `u`
+and every sub-σ-algebra `m`. -/
+theorem _root_.MeasureTheory.memLp_sqrt_condExp_sq (u : Ω → ℝ) :
+    MemLp (fun ω ↦ √(P[u ^ 2 | m] ω)) 2 P := by
+  by_cases hm : m ≤ mΩ
+  swap
+  · simp [condExp_of_not_le hm]
+  have hmeas : AEStronglyMeasurable (fun ω ↦ √(P[u ^ 2 | m] ω)) P :=
+    (Real.continuous_sqrt.comp_stronglyMeasurable
+      (stronglyMeasurable_condExp.mono hm)).aestronglyMeasurable
+  refine (memLp_two_iff_integrable_sq hmeas).2
+    ((integrable_condExp (m := m) (f := u ^ 2)).congr ?_)
+  filter_upwards [condExp_nonneg (μ := P) (m := m) (f := u ^ 2)
+    (ae_of_all _ fun ω ↦ sq_nonneg (u ω))] with ω hω
+  exact (Real.sq_sqrt hω).symm
+
+/-- The conditional `L²` seminorm `√E[u² | m]` of a square-integrable `u` has the `L²` seminorm
+of `u`, for a sub-σ-algebra `m` on which the measure is σ-finite. -/
+theorem eLpNorm_sqrt_condExp_sq (hm : m ≤ mΩ) [SigmaFinite (P.trim hm)] {u : Ω → ℝ}
+    (hu : MemLp u 2 P) : eLpNorm (fun ω ↦ √(P[u ^ 2 | m] ω)) 2 P = eLpNorm u 2 P := by
+  rw [(memLp_sqrt_condExp_sq (m := m) u).eLpNorm_two_eq_ofReal_sqrt_integral,
+    hu.eLpNorm_two_eq_ofReal_sqrt_integral]
+  congr 2
+  calc ∫ ω, ‖√(P[u ^ 2 | m] ω)‖ ^ 2 ∂P = ∫ ω, P[u ^ 2 | m] ω ∂P := by
+        refine integral_congr_ae ?_
+        filter_upwards [condExp_nonneg (μ := P) (m := m) (f := u ^ 2)
+          (ae_of_all _ fun ω ↦ sq_nonneg (u ω))] with ω hω
+        simp only [Real.norm_eq_abs, sq_abs, Real.sq_sqrt (by simpa using hω)]
+    _ = ∫ ω, (u ^ 2) ω ∂P := integral_condExp hm
+    _ = ∫ ω, ‖u ω‖ ^ 2 ∂P := by simp
+
+/-- The conditional `L²` seminorm is `1`-Lipschitz in `L²`: for square-integrable `u` and `w`, the
+`L²` seminorm of `√E[u² | m] - √E[w² | m]` is at most that of `u - w`. -/
+theorem eLpNorm_sqrt_condExp_sq_sub_le {u w : Ω → ℝ} (hu : MemLp u 2 P) (hw : MemLp w 2 P) :
+    eLpNorm (fun ω ↦ √(P[u ^ 2 | m] ω) - √(P[w ^ 2 | m] ω)) 2 P ≤ eLpNorm (u - w) 2 P := by
+  by_cases hm : m ≤ mΩ
+  swap
+  · simp [condExp_of_not_le hm]
+  by_cases hσ : SigmaFinite (P.trim hm)
+  swap
+  · simp [condExp_of_not_sigmaFinite hm hσ]
+  rw [← (hu.sub hw).eLpNorm_sqrt_condExp_sq hm]
+  refine eLpNorm_mono_ae ((memLp_sqrt_condExp_sq u).aestronglyMeasurable.sub
+    (memLp_sqrt_condExp_sq w).aestronglyMeasurable) ?_
+  filter_upwards [hu.abs_sqrt_condExp_sq_sub_le (m := m) hw] with ω hω
+  simpa [Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _)] using hω
 
 variable [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {f : Ω → F} {A : Set Ω}
 
