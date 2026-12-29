@@ -13,7 +13,6 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Complex.Sector.RealPart
 import TauCeti.Analysis.Complex.Sqrt.Sector
 import TauCeti.Analysis.LaplaceTransform.Elementary
-import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 import TauCeti.Analysis.SpecialFunctions.Erf.NormBounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
@@ -298,30 +297,16 @@ private theorem hasDerivAt_erfc_add_div_sqrt (γ κ : ℂ) {t : ℝ} (ht : 0 < t
   field_simp
   ring
 
-/-- `erfc (γ √t + κ / √t) → 0` as `t → 0+`, if `κ ≠ 0` and `|ph κ| ≤ π/4`. -/
-private theorem tendsto_erfc_add_div_sqrt_nhdsGT (γ : ℂ) (hκ : |κ.im| ≤ κ.re) (hκ0 : κ ≠ 0) :
-    Tendsto (fun t : ℝ ↦ Complex.erfc (γ * √t + κ / √t)) (𝓝[>] 0) (𝓝 0) := by
-  have hr := Real.tendsto_sqrt_nhdsGT_zero
-  refine Complex.tendsto_erfc_nhds_zero_of_tendsto_re_atTop
-    (C := -|(γ ^ 2).re| + 2 * (γ * κ).re) ?_ ?_
-  · simp only [add_re, re_mul_ofReal, div_ofReal_re]
-    refine Tendsto.add_atTop ((hr.mono_right nhdsWithin_le_nhds).const_mul γ.re) ?_
-    simp only [div_eq_mul_inv]
-    exact (tendsto_inv_nhdsGT_zero.comp hr).const_mul_atTop (re_pos_of_abs_im_le_re hκ hκ0)
-  · filter_upwards [Ioo_mem_nhdsGT (zero_lt_one' ℝ)] with t ⟨ht, ht1⟩
-    rw [re_add_div_sqrt_sq γ κ ht]
-    have h1 := div_nonneg (sq_re_nonneg hκ) ht.le
-    have h2 : -|(γ ^ 2).re| ≤ (γ ^ 2).re * t := by
-      refine neg_le_of_abs_le ?_
-      rw [abs_mul, abs_of_pos ht]
-      exact mul_le_of_le_one_right (abs_nonneg _) ht1.le
-    linarith
-
 /-- `erfc (γ √t + κ / √t) → 0` as `t → ∞`, if `γ ≠ 0` and `|ph γ| ≤ π/4`. -/
 private theorem tendsto_erfc_add_div_sqrt_atTop {γ : ℂ} (κ : ℂ) (hγ : |γ.im| ≤ γ.re)
     (hγ0 : γ ≠ 0) :
-    Tendsto (fun t : ℝ ↦ Complex.erfc (γ * √t + κ / √t)) atTop (𝓝 0) := by
-  refine ((tendsto_erfc_add_div_sqrt_nhdsGT κ hγ hγ0).comp tendsto_inv_atTop_nhdsGT_zero).congr
+    Tendsto (fun t : ℝ ↦ Complex.erfc (γ * √t + κ / √t)) atTop (𝓝 0) :=
+  (Complex.tendsto_erfc_mul_add_div_atTop hγ hγ0 κ).comp Real.tendsto_sqrt_atTop
+
+/-- `erfc (γ √t + κ / √t) → 0` as `t → 0+`, if `κ ≠ 0` and `|ph κ| ≤ π/4`. -/
+private theorem tendsto_erfc_add_div_sqrt_nhdsGT (γ : ℂ) (hκ : |κ.im| ≤ κ.re) (hκ0 : κ ≠ 0) :
+    Tendsto (fun t : ℝ ↦ Complex.erfc (γ * √t + κ / √t)) (𝓝[>] 0) (𝓝 0) := by
+  refine ((tendsto_erfc_add_div_sqrt_atTop γ hκ hκ0).comp tendsto_inv_nhdsGT_zero).congr
     fun t ↦ ?_
   simp only [Function.comp_apply, Real.sqrt_inv, ofReal_inv, div_inv_eq_mul]
   rw [add_comm, div_eq_mul_inv κ]
