@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.CharPoly
 public import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Basic
 public import TauCeti.Combinatorics.Matroid.Flat.Mobius
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
+import TauCeti.Combinatorics.Matroid.Flat.Geometric
 import TauCeti.Combinatorics.Matroid.Flat.Interval
 
 /-!
@@ -59,18 +60,19 @@ theorem characteristicPolynomial_eq_sum_flats [M.Loopless] [DecidableEq M.Flat] 
   -- Replacing F by the closure of A leaves the rank of A unchanged.
   simp [← (mem_filter.mp hA).2]
 
+omit [M.Finite] in
+/-- A matroid of nonzero rank has a nonempty ground set. -/
+theorem ground_nonempty_of_eRank_ne_zero (h : M.eRank ≠ 0) : M.E.Nonempty :=
+  Set.ne_empty_iff_nonempty.1 fun hE ↦ h (by simp [ground_eq_empty_iff.1 hE])
+
 /-- The reduced characteristic polynomial of a finite loopless matroid of rank one is `1`. -/
 theorem reducedCharacteristicPolynomial_of_eRank_eq_one [M.Loopless] (h : M.eRank = 1) :
     M.reducedCharacteristicPolynomial = 1 := by
   classical
-  have hcov : (⊥ : M.Flat) ⋖ ⊤ :=
-    (Flat.covBy_iff_le_and_eRk_eq (M.isRkFinite_set _)).2 ⟨bot_le, by simp [h]⟩
+  have hcov : (⊥ : M.Flat) ⋖ ⊤ := Flat.bot_covBy_top_iff_eRank_eq_one.2 h
   have hIcc : Icc (⊥ : M.Flat) ⊤ = {⊥, ⊤} := by
     rw [← coe_inj, coe_Icc, hcov.Icc_eq, coe_pair]
-  have hE : M.E.Nonempty := by
-    rw [← Set.ne_empty_iff_nonempty]
-    intro hE
-    simp [ground_eq_empty_iff.1 hE] at h
+  have hE : M.E.Nonempty := M.ground_nonempty_of_eRank_ne_zero (by simp [h])
   refine mul_left_cancel₀ (X_sub_C_ne_zero (1 : ℤ)) ?_
   rw [C_1, M.X_sub_one_mul_reducedCharacteristicPolynomial hE,
     characteristicPolynomial_eq_sum_flats, hIcc, sum_pair hcov.ne,

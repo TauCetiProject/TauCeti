@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.PowerSeries.TopologicalSpecialization
 import Mathlib.Algebra.BigOperators.Field
 import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Flats
 import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Tutte
+import TauCeti.Combinatorics.Matroid.Flat.Geometric
 import TauCeti.Combinatorics.Matroid.Initial.CharacteristicPolynomial
 
 /-!
@@ -254,14 +255,10 @@ theorem topologicalZeta_eq_sum_Ioo_div (hE : M.E.Nonempty) :
 theorem topologicalZeta_of_eRank_eq_one [M.Loopless] (h : M.eRank = 1) :
     M.topologicalZeta = 1 / ((M.E.ncard : RatFunc ℚ) * RatFunc.X + 1) := by
   classical
-  have hcov : (⊥ : M.Flat) ⋖ ⊤ :=
-    (Flat.covBy_iff_le_and_eRk_eq (M.isRkFinite_set _)).2 ⟨bot_le, by simp [h]⟩
+  have hcov : (⊥ : M.Flat) ⋖ ⊤ := Flat.bot_covBy_top_iff_eRank_eq_one.2 h
   have hIoo : Ioo (⊥ : M.Flat) ⊤ = ∅ := by
     rw [← coe_eq_empty, coe_Ioo, hcov.Ioo_eq]
-  have hE : M.E.Nonempty := by
-    rw [← Set.ne_empty_iff_nonempty]
-    intro hE
-    simp [ground_eq_empty_iff.1 hE] at h
+  have hE : M.E.Nonempty := M.ground_nonempty_of_eRank_ne_zero (by simp [h])
   rw [topologicalZeta_eq_sum_Ioo_div M hE, hIoo,
     M.reducedCharacteristicPolynomial_of_eRank_eq_one h, h]
   simp

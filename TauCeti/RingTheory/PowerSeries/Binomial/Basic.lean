@@ -54,6 +54,8 @@ together with modulo-`X ^ m` congruence lifting and a differential reversion ide
 * `PowerSeries.derivative_binomialSeries`, `PowerSeries.one_add_X_mul_derivative_binomialSeries`,
   `PowerSeries.subst_binomialSeries_sub_one`, and `PowerSeries.binomialSeries_algebraMap`:
   derivative, logarithmic ODE, composition law, and scalar-tower compatibility of `binomialSeries`.
+* `PowerSeries.binomialSeries_pow`, `PowerSeries.val_unit_binomialSeries_zpow`: natural and integer
+  powers of a binomial series multiply its exponent.
 * `PowerSeries.val_inv_invOneSubPow`, `PowerSeries.constantCoeff_invOneSubPow_zpow`, and
   `PowerSeries.coeff_one_invOneSubPow_zpow`: the inverse of `invOneSubPow R d` is `(1 - X) ^ d`,
   and the integer power `(1 - X) ^ (-k)` has constant coefficient `1` and coefficient `k` at `X`.
@@ -181,6 +183,25 @@ theorem binomialSeries_mul_neg (r : R) :
 /-- Every binomial series is a unit in `A⟦X⟧`. -/
 theorem isUnit_binomialSeries (r : R) : IsUnit (binomialSeries A r) :=
   isUnit_iff_exists.mpr ⟨binomialSeries A (-r), binomialSeries_mul_neg r, binomialSeries_neg_mul r⟩
+
+/-- The `n`-th power of the binomial series at exponent `r` is the one at exponent `n * r`. -/
+theorem binomialSeries_pow (r : R) (n : ℕ) :
+    binomialSeries A r ^ n = binomialSeries A (n * r) := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ, ih, ← binomialSeries_add, Nat.cast_succ, add_one_mul]
+
+/-- The `k`-th power, `k : ℤ`, of the binomial series at exponent `r`, as a unit of `A⟦X⟧`, is the
+binomial series at exponent `k * r`. -/
+theorem val_unit_binomialSeries_zpow (r : R) (k : ℤ) :
+    (((isUnit_binomialSeries r).unit ^ k : A⟦X⟧ˣ) : A⟦X⟧) = binomialSeries A (k * r) := by
+  cases k with
+  | ofNat n => simp [binomialSeries_pow]
+  | negSucc n =>
+    rw [zpow_negSucc]
+    refine Units.inv_eq_of_mul_eq_one_right ?_
+    rw [Units.val_pow_eq_pow_val, IsUnit.unit_spec, binomialSeries_pow, ← binomialSeries_add,
+      Int.cast_negSucc, neg_mul, add_neg_cancel, binomialSeries_zero]
 
 /-- At exponent `-1`, the binomial series is the formal inverse of `1 + X`. -/
 theorem binomialSeries_neg_one : binomialSeries A (-1 : R) = invOfUnit (1 + X) 1 := by

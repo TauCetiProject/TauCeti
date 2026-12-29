@@ -18,9 +18,9 @@ import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 /-!
 # The topological specialization of rational series
 
-Motivic zeta functions of polynomials and matroids are rational series in `T` over `ℤ[q, q⁻¹]`,
-with denominators the products of factors `1 - q ^ b T ^ a`, `a ≠ 0`. The topological zeta function
-is their specialization at `q = 1`, `T = q ^ (-s)`, under which
+Motivic zeta functions of matroids are rational series in `T` over `ℤ[q, q⁻¹]`, with denominators
+the products of factors `1 - q ^ b T ^ a`, `a ≠ 0`. The topological zeta function is their
+specialization at `q = 1`, `T = q ^ (-s)`, under which
 
 `(q - 1) q ^ b T ^ a / (1 - q ^ b T ^ a) ↦ 1 / (a s - b)`.
 
@@ -66,23 +66,11 @@ open PowerSeries (binomialSeries)
 
 namespace TauCeti
 
-/-- The unit `1 + h` of `ℚ(s)⟦h⟧`, as a binomial series. -/
-private noncomputable def oneAddUnit : (PowerSeries (RatFunc ℚ))ˣ where
-  val := binomialSeries (RatFunc ℚ) (1 : RatFunc ℚ)
-  inv := binomialSeries (RatFunc ℚ) (-1 : RatFunc ℚ)
-  val_inv := PowerSeries.binomialSeries_mul_neg 1
-  inv_val := PowerSeries.binomialSeries_neg_mul 1
-
-private theorem oneAddUnit_zpow (b : ℤ) :
-    ((oneAddUnit ^ b : (PowerSeries (RatFunc ℚ))ˣ) : PowerSeries (RatFunc ℚ)) =
-      binomialSeries (RatFunc ℚ) (b : RatFunc ℚ) := by
-  rw [← PowerSeries.binomialPow_intCast (R := RatFunc ℚ) (by simp [oneAddUnit]) b, oneAddUnit,
-    Units.val_mk, PowerSeries.binomialSeries_one, PowerSeries.binomialPow_one_add_X]
-
 /-- The expansion at `q = 1` of a polynomial in `T` over `ℤ[q, q⁻¹]` along `T = q ^ (-s)`: the
 ring homomorphism to `ℚ(s)⟦h⟧` substituting `q = 1 + h` and `T = (1 + h) ^ (-s)`. -/
 noncomputable def expansionAtOne : ℤ[T;T⁻¹][X] →+* (RatFunc ℚ)⟦X⟧ :=
-  Polynomial.eval₂RingHom (LaurentPolynomial.eval₂ (Int.castRingHom _) oneAddUnit)
+  Polynomial.eval₂RingHom (LaurentPolynomial.eval₂ (Int.castRingHom _)
+      (PowerSeries.isUnit_binomialSeries (1 : RatFunc ℚ)).unit)
     (binomialSeries (RatFunc ℚ) (-RatFunc.X : RatFunc ℚ))
 
 /-- The expansion at `q = 1` of `T` is `(1 + h) ^ (-s)`. -/
@@ -95,19 +83,14 @@ noncomputable def expansionAtOne : ℤ[T;T⁻¹][X] →+* (RatFunc ℚ)⟦X⟧ :
     expansionAtOne (Polynomial.C (LaurentPolynomial.T b)) =
       binomialSeries (RatFunc ℚ) (b : RatFunc ℚ) := by
   rw [expansionAtOne, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C, LaurentPolynomial.eval₂_T,
-    oneAddUnit_zpow]
+    PowerSeries.val_unit_binomialSeries_zpow, mul_one]
 
 /-- The expansion at `q = 1` of the monomial `q ^ b T ^ a` is `(1 + h) ^ (b - a s)`. -/
 theorem expansionAtOne_C_T_mul_X_pow (b : ℤ) (a : ℕ) :
     expansionAtOne (Polynomial.C (LaurentPolynomial.T b) * Polynomial.X ^ a) =
       binomialSeries (RatFunc ℚ) ((b : RatFunc ℚ) - (a : RatFunc ℚ) * RatFunc.X) := by
-  have h (a : ℕ) : binomialSeries (RatFunc ℚ) (-RatFunc.X : RatFunc ℚ) ^ a =
-      binomialSeries (RatFunc ℚ) (-((a : RatFunc ℚ) * RatFunc.X)) := by
-    induction a with
-    | zero => simp
-    | succ a ih => rw [pow_succ, ih, ← PowerSeries.binomialSeries_add]; congr 1; push_cast; ring
-  rw [map_mul, map_pow, expansionAtOne_C_T, expansionAtOne_X, h, sub_eq_add_neg,
-    PowerSeries.binomialSeries_add]
+  rw [map_mul, map_pow, expansionAtOne_C_T, expansionAtOne_X, PowerSeries.binomialSeries_pow,
+    ← PowerSeries.binomialSeries_add, mul_neg, sub_eq_add_neg]
 
 /-- The constant term of the expansion of a Laurent polynomial in `q` is its value at `q = 1`. -/
 theorem constantCoeff_expansionAtOne_C (c : ℤ[T;T⁻¹]) :
@@ -118,7 +101,7 @@ theorem constantCoeff_expansionAtOne_C (c : ℤ[T;T⁻¹]) :
   have hf : PowerSeries.constantCoeff.comp (Int.castRingHom (RatFunc ℚ)⟦X⟧) =
       Int.castRingHom (RatFunc ℚ) := RingHom.ext_int _ _
   have hx : Units.map ((PowerSeries.constantCoeff : (RatFunc ℚ)⟦X⟧ →+* RatFunc ℚ) :
-      (RatFunc ℚ)⟦X⟧ →* RatFunc ℚ) oneAddUnit = 1 :=
+      (RatFunc ℚ)⟦X⟧ →* RatFunc ℚ) (PowerSeries.isUnit_binomialSeries (1 : RatFunc ℚ)).unit = 1 :=
     Units.ext (PowerSeries.binomialSeries_constantCoeff (A := RatFunc ℚ) (1 : RatFunc ℚ))
   rw [hf, hx]
 

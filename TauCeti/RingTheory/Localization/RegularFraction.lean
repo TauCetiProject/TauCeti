@@ -35,6 +35,7 @@ the singularities may cancel in particular fractions. The motivating case is the
 * `RingHom.regularFractionsMap_eq_iff`: the value of the extension, from any presentation as a
   fraction.
 * `RingHom.regularFractionsMap_map`: the extension restricts to `f`.
+* `RingHom.regularFractionsMap_unique`: it is the only ring homomorphism restricting to `f`.
 -/
 
 public section
@@ -136,5 +137,17 @@ theorem regularFractionsMap_eq_iff (hi : Function.Injective i) (hS : S ≤ B⁰.
     regularFractionsMap hi hS ⟨i a, f.map_mem_regularFractions i S a⟩ = f a := by
   simpa using map_mul_regularFractionsMap hi hS
     (c := ⟨i a, f.map_mem_regularFractions i S a⟩) (s := 1) (a := a) (by simp)
+
+/-- The extension to the regular fractions is the only ring homomorphism that restricts to `f` on
+`A`. -/
+theorem regularFractionsMap_unique (hi : Function.Injective i) (hS : S ≤ B⁰.comap f)
+    {g : f.regularFractions i S →+* B}
+    (hg : ∀ a, g ⟨i a, f.map_mem_regularFractions i S a⟩ = f a) :
+    g = regularFractionsMap hi hS := by
+  ext c
+  obtain ⟨s, hs, a, hc, -⟩ := mem_regularFractions.1 c.property
+  refine ((regularFractionsMap_eq_iff hi hS hs hc).2 ?_).symm
+  rw [← hg s, ← hg a, ← map_mul]
+  exact congrArg g (Subtype.ext hc)
 
 end RingHom
