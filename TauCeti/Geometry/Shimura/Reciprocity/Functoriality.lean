@@ -212,6 +212,7 @@ special pair `(T, h)` with reflex field `E`, the group `G_E^ab` acts on the set 
 `[h, r_h(s) a]_K`, where `r_h : Res_{E/ℚ} 𝔾ₘ → G` is the reflex norm followed by `T → G`. -/
 def galoisAction : Field.absoluteGaloisGroupAbelianization P.datum.reflexField →*
     Equiv.Perm (heckeOrbit K P.point) :=
+  -- In `Function.End`, `1` is the identity function and `*` is composition, by definition.
   MonoidHom.toHomPerm
     { toFun σ z := ⟨P.galoisConj hK σ (mem_heckeOrbit.1 z.property).choose,
         P.galoisConj_mem_heckeOrbit hK σ _⟩
@@ -224,8 +225,10 @@ def galoisAction : Field.absoluteGaloisGroupAbelianization P.datum.reflexField �
 @[simp]
 theorem coe_galoisAction_mk (σ : Field.absoluteGaloisGroupAbelianization P.datum.reflexField)
     (a : D.FiniteAdelicPoints) (ha : AnalyticPoints.mk K P.point a ∈ heckeOrbit K P.point) :
-    (P.galoisAction hK σ ⟨.mk K P.point a, ha⟩ : AnalyticPoints D K) = P.galoisConj hK σ a :=
-  P.galoisConj_congr hK (mem_heckeOrbit.1 ha).choose_spec σ
+    (P.galoisAction hK σ ⟨.mk K P.point a, ha⟩ : AnalyticPoints D K) = P.galoisConj hK σ a := by
+  rw [galoisAction, MonoidHom.toHomPerm_apply_apply]
+  -- An element of `Function.End` is applied as a function, here the one given in `galoisAction`.
+  exact P.galoisConj_congr hK (mem_heckeOrbit.1 ha).choose_spec σ
 
 /-- The reciprocity action on the Hecke orbit of `h` commutes with change of level. -/
 theorem levelMap_galoisAction {K' : Subgroup D.FiniteAdelicPoints}

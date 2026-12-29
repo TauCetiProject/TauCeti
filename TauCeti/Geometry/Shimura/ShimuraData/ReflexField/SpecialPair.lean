@@ -14,10 +14,9 @@ public import TauCeti.Geometry.Shimura.ShimuraData.SpecialPair
 The reflex field `E(T, h)` of a special pair of a pure Shimura datum `(G, X)` contains the reflex
 field `E(G, X)`. It is the field over which the reciprocity law at the special point is stated.
 
-The field `E(T, h)` is the field of definition of the individual cocharacter `μ_h` of `G_ℂ`, so it
-depends only on `h` and not on the torus `T` through which `h` factors. If a morphism of data
-`(G, X) → (G', X')` sends `h` to `h'`, then `E(T', h') ⊆ E(T, h)` for all special pairs `(T, h)` and
-`(T', h')` over the two points.
+The field `E(T, h)` is the field of definition of the individual cocharacter `μ_h` of `G_ℂ`. If a
+morphism of data `(G, X) → (G', X')` sends `h` to `h'`, then `E(T', h') ⊆ E(T, h)` for all special
+pairs `(T, h)` and `(T', h')` over the two points.
 
 See J. S. Milne, *Introduction to Shimura varieties*, §12, Definition 12.5 and Remark 12.3.
 -/
@@ -64,11 +63,5 @@ theorem SpecialPair.reflexField_le_of_mapPoint_eq {P : D.SpecialPair} {Q : D'.Sp
   intro σ hσ
   rw [mem_fixingSubgroup_reflexField_iff] at hσ ⊢
   rw [← hf, cocharacter_mapPoint, CocharacterClass.scalarConjCocharacter_baseChangeMap_comp, hσ]
-
-/-- **The reflex field `E(T, h)` depends only on `h`**, and not on the torus `T`. -/
-theorem SpecialPair.reflexField_eq_of_point_eq {P Q : D.SpecialPair} (h : P.point = Q.point) :
-    P.datum.reflexField = Q.datum.reflexField :=
-  le_antisymm (reflexField_le_of_mapPoint_eq (𝟙 D) (by simp [h]))
-    (reflexField_le_of_mapPoint_eq (𝟙 D) (by simp [h]))
 
 end TauCeti.Shimura.PureDatum
