@@ -265,10 +265,12 @@ theorem coeff_zero_phiA : (D.phiA R).coeff 0 = (-1) ^ D.multOneA := by
 theorem coeff_zero_phiB : (D.phiB R).coeff 0 = (-1) ^ D.multOneB :=
   D.swap.coeff_zero_phiA R
 
+/-- The constant coefficient of `Φ_A` is a unit, namely `±1`. -/
 theorem isUnit_coeff_zero_phiA : IsUnit ((D.phiA R).coeff 0) := by
   rw [coeff_zero_phiA]
   exact isUnit_one.neg.pow _
 
+/-- The constant coefficient of `Φ_B` is a unit, namely `±1`. -/
 theorem isUnit_coeff_zero_phiB : IsUnit ((D.phiB R).coeff 0) :=
   D.phiA_swap R ▸ D.swap.isUnit_coeff_zero_phiA R
 

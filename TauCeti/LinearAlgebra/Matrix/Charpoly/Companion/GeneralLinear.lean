@@ -31,8 +31,8 @@ arise from pairs of companion matrices in Levelt's description of hypergeometric
   `Polynomial.Monic.charpoly_inv_companionGL`: its determinant, its characteristic polynomial and
   that of its inverse.
 * `Polynomial.Monic.map_companionGL`: compatibility with ring homomorphisms.
-* `Polynomial.Monic.rank_inv_companionGL_mul_companionGL_sub_one`: `C(p)⁻¹ C(q) - 1` has rank one
-  if `p ≠ q`.
+* `Polynomial.Monic.rank_inv_companionGL_mul_companionGL_sub_one_eq_one`: `C(p)⁻¹ C(q) - 1` has
+  rank one if `p ≠ q`.
 
 ## References
 
@@ -83,15 +83,16 @@ theorem map_companionGL {S : Type*} [CommRing S] [Nontrivial S] (φ : R →+* S)
         (by rw [coeff_map]; exact h0.map φ) := by
   subst hd
   refine Units.ext ?_
-  change p.companion.map φ = _
-  rw [map_companion hp]
-  rfl
+  rw [GeneralLinearGroup.val_map_apply, coe_companionGL, coe_companionGL, finCongr_refl,
+    reindex_refl_refl, map_companion hp]
 
+/-- The determinant of the companion matrix of `p` is `(-1) ^ d * p(0)`. -/
 @[simp]
 theorem det_companionGL :
     (hp.companionGL hd h0 : Matrix (Fin d) (Fin d) R).det = (-1) ^ d * p.coeff 0 := by
   rw [coe_companionGL, det_reindex_self, det_companion hp, hd]
 
+/-- The characteristic polynomial of the companion matrix of `p` is `p`. -/
 @[simp]
 theorem charpoly_companionGL : (hp.companionGL hd h0 : Matrix (Fin d) (Fin d) R).charpoly = p := by
   rw [coe_companionGL, charpoly_reindex, charpoly_companion hp]
@@ -101,14 +102,15 @@ theorem charpoly_companionGL : (hp.companionGL hd h0 : Matrix (Fin d) (Fin d) R)
 theorem charpoly_inv_companionGL :
     (hp.companionGL hd h0 : Matrix (Fin d) (Fin d) R)⁻¹.charpoly =
       C (Ring.inverse (p.coeff 0)) * p.reverse := by
-  have hsq : ((-1 : R) ^ d) * (-1) ^ d = 1 := by simp [← mul_pow]
+  -- The determinant is `(-1) ^ d * p(0)`, and its sign cancels that of `charpoly_inv`.
   have hinv : Ring.inverse ((-1 : R) ^ d) = (-1) ^ d := by
-    simpa using (Ring.inverse_mul_eq_iff_eq_mul _ 1 ((-1 : R) ^ d)
-      (isUnit_one.neg.pow d)).2 hsq.symm
-  have hC : (-1 : R[X]) ^ d = C ((-1) ^ d) := by simp
-  rw [charpoly_inv _ (Units.isUnit _), ← reverse_charpoly,
-    charpoly_companionGL, det_companionGL, Ring.mul_inverse_rev' (Commute.all _ _), hinv,
-    Fintype.card_fin, hC, ← C_mul, mul_left_comm, hsq, mul_one]
+    simpa using Ring.inverse_unit ((-1 : Rˣ) ^ d)
+  have hcoeff : (-1) ^ d * Ring.inverse ((-1) ^ d * p.coeff 0) = Ring.inverse (p.coeff 0) := by
+    rw [Ring.mul_inverse_rev, hinv, mul_left_comm, ← mul_pow]
+    simp
+  rw [charpoly_inv _ (Units.isUnit _), ← reverse_charpoly, charpoly_companionGL, det_companionGL,
+    Fintype.card_fin, ← hcoeff]
+  simp
 
 /-- For two monic polynomials of the same degree, `C(p)⁻¹ C(q)` differs from the identity by a
 matrix of rank at most one. -/
@@ -122,7 +124,7 @@ theorem rank_inv_companionGL_mul_companionGL_sub_one_le_one (hq : q.Monic) (hqd 
 
 /-- For distinct monic polynomials of the same degree over a domain, `C(p)⁻¹ C(q)` differs from the
 identity by a matrix of rank one. -/
-theorem rank_inv_companionGL_mul_companionGL_sub_one [IsDomain R] (hq : q.Monic)
+theorem rank_inv_companionGL_mul_companionGL_sub_one_eq_one [IsDomain R] (hq : q.Monic)
     (hqd : q.natDegree = d) (hq0 : IsUnit (q.coeff 0)) (hne : p ≠ q) :
     (((hp.companionGL hd h0)⁻¹ * hq.companionGL hqd hq0 : GL (Fin d) R) - 1 :
       Matrix (Fin d) (Fin d) R).rank = 1 := by

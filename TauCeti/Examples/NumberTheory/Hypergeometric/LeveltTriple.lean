@@ -86,7 +86,7 @@ example : (GeneralLinearGroup.reindex ℤ (finCongr degree_legendre) legendre.hI
   fin_cases i <;> fin_cases j <;> simp [coeff_one, coeff_X]
 
 example : (legendre.hOneInt.val - 1).rank = 1 ∧ legendre.hOneInt.val.det = 1 :=
-  ⟨legendre.rank_hOneInt_sub_one (by simp [degree_legendre]), by
+  ⟨legendre.rank_hOneInt_sub_one_eq_one (by simp [degree_legendre]), by
     rw [CyclotomicData.det_hOneInt, ← CyclotomicData.count_one_A, ← CyclotomicData.count_one_B]
     decide⟩
 

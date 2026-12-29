@@ -49,7 +49,7 @@ definition, so the comparison relabels the indices.
   roots and `isCoprime_qInf_qZero`.
 * `TauCeti.Hypergeometric.Parameters.hInf`, `hOne`, `hZero`: the Levelt triple, with
   `hInf_mul_hOne_mul_hZero`, the spectra `roots_charpoly_hInf` and `roots_charpoly_hZero`, the
-  determinants `det_hInf`, `det_hOne` and `det_hZero`, and `rank_hOne_sub_one`.
+  determinants `det_hInf`, `det_hOne` and `det_hZero`, and `rank_hOne_sub_one_eq_one`.
 * `TauCeti.Hypergeometric.Parameters.hypergeometricGroup`: the group `Γ(α, β)`, with
   `isAbsolutelyIrreducible_hypergeometricGroup`.
 * `TauCeti.Hypergeometric.Parameters.exists_conj_eq`: Levelt's characterisation of the triple.
@@ -133,10 +133,12 @@ theorem coeff_zero_qInf : P.qInf.coeff 0 = (-1) ^ P.degree * expCircle P.α.sum 
 theorem coeff_zero_qZero : P.qZero.coeff 0 = (-1) ^ P.degree * expCircle P.β.sum := by
   rw [← qInf_swap, coeff_zero_qInf, degree_swap, swap_α]
 
+/-- The constant coefficient of `q_∞` is a unit: it is `±e(∑ α)`. -/
 theorem isUnit_coeff_zero_qInf : IsUnit (P.qInf.coeff 0) := by
   rw [coeff_zero_qInf]
   exact (isUnit_one.neg.pow _).mul (expCircle.val_isUnit _)
 
+/-- The constant coefficient of `q_0` is a unit: it is `±e(∑ β)`. -/
 theorem isUnit_coeff_zero_qZero : IsUnit (P.qZero.coeff 0) :=
   P.qInf_swap ▸ P.swap.isUnit_coeff_zero_qInf
 
@@ -152,6 +154,7 @@ theorem isCoprime_qInf_qZero : IsCoprime P.qInf P.qZero := by
     exact h0
   exact P.notMem_β_of_mem_α ha ((Multiset.mem_map_of_injective expCircle_injective).1 hmem)
 
+/-- In positive degree the polynomials `q_∞` and `q_0` are distinct. -/
 theorem qInf_ne_qZero (hd : 0 < P.degree) : P.qInf ≠ P.qZero := fun h ↦ by
   have hu : IsUnit P.qInf := P.isCoprime_qInf_qZero.isUnit_of_dvd' dvd_rfl h.dvd
   exact hd.ne' (P.natDegree_qInf ▸ natDegree_eq_zero_of_isUnit hu)
@@ -182,9 +185,11 @@ theorem hOne_def : P.hOne = P.hInf⁻¹ * P.hZero⁻¹ := (rfl)
 theorem hInf_mul_hOne_mul_hZero : P.hInf * P.hOne * P.hZero = 1 := by
   simp [hOne]
 
+/-- The characteristic polynomial of `h_∞` is `q_∞`. -/
 @[simp]
 theorem charpoly_hInf : P.hInf.val.charpoly = P.qInf := Monic.charpoly_companionGL ..
 
+/-- The characteristic polynomial of `h_0⁻¹` is `q_0`. -/
 @[simp]
 theorem charpoly_inv_hZero : P.hZero.val⁻¹.charpoly = P.qZero := by
   rw [← coe_units_inv, hZero, inv_inv]
@@ -213,17 +218,20 @@ theorem roots_charpoly_hZero :
     P.hZero.val.charpoly.roots = P.β.map fun b ↦ expCircle (-b) := by
   simp [Multiset.map_map]
 
+/-- The determinant of `h_∞` is `e(∑ α)`. -/
 @[simp]
 theorem det_hInf : P.hInf.val.det = expCircle P.α.sum := by
   rw [hInf, Monic.det_companionGL, coeff_zero_qInf, ← mul_assoc, ← mul_pow]
   simp
 
+/-- The determinant of `h_0` is `e(-∑ β)`. -/
 @[simp]
 theorem det_hZero : P.hZero.val.det = expCircle (-P.β.sum) := by
   rw [det_eq_sign_charpoly_coeff, charpoly_hZero, coeff_zero_qZero, degree_neg, neg_β,
     Multiset.sum_map_neg, Fintype.card_fin, ← mul_assoc, ← mul_pow]
   simp
 
+/-- The determinant of `h_1` is `e(∑ β - ∑ α)`. -/
 @[simp]
 theorem det_hOne : P.hOne.val.det = expCircle (P.β.sum - P.α.sum) := by
   have h := congrArg (fun g : GL (Fin P.degree) ℂ ↦ g.val.det) P.hInf_mul_hOne_mul_hZero
@@ -232,18 +240,20 @@ theorem det_hOne : P.hOne.val.det = expCircle (P.β.sum - P.α.sum) := by
   rw [AddChar.map_sub_eq_div, ← h, mul_div_cancel_left₀ _ (expCircle.val_isUnit _).ne_zero]
 
 /-- In positive degree `h_1` is a pseudoreflection: `h_1 - 1` has rank one. -/
-theorem rank_hOne_sub_one (hd : 0 < P.degree) : (P.hOne.val - 1).rank = 1 := by
+theorem rank_hOne_sub_one_eq_one (hd : 0 < P.degree) : (P.hOne.val - 1).rank = 1 := by
   rw [hOne, hZero, inv_inv]
-  exact Monic.rank_inv_companionGL_mul_companionGL_sub_one _ _ _ _ _ _ (P.qInf_ne_qZero hd)
+  exact Monic.rank_inv_companionGL_mul_companionGL_sub_one_eq_one _ _ _ _ _ _ (P.qInf_ne_qZero hd)
 
-theorem rank_hOne_sub_one_of_degree_eq_zero (hd : P.degree = 0) : (P.hOne.val - 1).rank = 0 := by
+/-- In degree zero `h_1 - 1` is the empty matrix, of rank zero. -/
+theorem rank_hOne_sub_one_eq_zero_of_degree_eq_zero (hd : P.degree = 0) :
+    (P.hOne.val - 1).rank = 0 := by
   have : IsEmpty (Fin P.degree) := hd ▸ Fin.isEmpty
   simp [Subsingleton.elim (P.hOne.val - 1) 0]
 
+/-- In every degree `h_1 - 1` has rank at most one. -/
 theorem rank_hOne_sub_one_le_one : (P.hOne.val - 1).rank ≤ 1 := by
-  rcases P.degree.eq_zero_or_pos with hd | hd
-  · simp [P.rank_hOne_sub_one_of_degree_eq_zero hd]
-  · exact (P.rank_hOne_sub_one hd).le
+  rw [hOne, hZero, inv_inv]
+  exact Monic.rank_inv_companionGL_mul_companionGL_sub_one_le_one ..
 
 /-! ### Interchanging `α` and `β` -/
 
@@ -308,7 +318,7 @@ theorem isAbsolutelyIrreducible_hypergeometricGroup (hd : 0 < P.degree) :
   apply
     isAbsolutelyIrreducible_ofGL_closure_of_isCoprime_charpoly_of_rank_sub_one_le_one
     P.hZero P.hInf (by simpa using P.isCoprime_qInf_qZero)
-  rw [Units.val_mul, rank_mul_sub_one_comm]
+  rw [Units.val_mul, rank_mul_sub_one_comm, ← Units.val_mul, ← hOne_def]
   exact P.rank_hOne_sub_one_le_one
 
 /-- **Levelt's theorem** (Beukers–Heckman, Theorem 3.5). Every triple `g_∞ g_1 g_0 = 1` in
@@ -325,7 +335,9 @@ theorem exists_conj_eq (gInf gOne gZero : GL (Fin P.degree) ℂ) (hprod : gInf *
     GeneralLinearGroup.exists_conj_eq_of_isCoprime_charpoly_of_rank_sub_one_le_one
     P.hZero P.hInf gZero gInf (by simpa using hInf) (by simpa using hZero)
     (by simpa using P.isCoprime_qInf_qZero)
-    (by rw [Units.val_mul, rank_mul_sub_one_comm]; exact P.rank_hOne_sub_one_le_one)
+    (by
+      rw [Units.val_mul, rank_mul_sub_one_comm, ← Units.val_mul, ← hOne_def]
+      exact P.rank_hOne_sub_one_le_one)
     (by rw [Units.val_mul, rank_mul_sub_one_comm, ← Units.val_mul, ← hg]; exact hrank)
   refine ⟨c, hI, ?_, h0⟩
   rw [hg, ← h0, ← hI, hOne]
@@ -374,6 +386,7 @@ theorem hOneInt_def : D.hOneInt = D.hInfInt⁻¹ * D.hZeroInt⁻¹ := (rfl)
 theorem hInfInt_mul_hOneInt_mul_hZeroInt : D.hInfInt * D.hOneInt * D.hZeroInt = 1 := by
   simp [hOneInt]
 
+/-- The characteristic polynomial of the integral `h_∞` is `Φ_A`. -/
 @[simp]
 theorem charpoly_hInfInt : D.hInfInt.val.charpoly = D.phiA ℤ := Monic.charpoly_companionGL ..
 
@@ -385,14 +398,20 @@ theorem charpoly_hZeroInt : D.hZeroInt.val.charpoly = D.phiB ℤ := by
     smul_eq_C_mul, ← mul_assoc, ← C_mul, Ring.inverse_mul_cancel _ (isUnit_one.neg.pow _), C_1,
     one_mul]
 
+/-- The determinant of the integral `h_∞` is `(-1) ^ (d + m_A)`, where `m_A` is the multiplicity of
+`1` in `A`. -/
 @[simp]
 theorem det_hInfInt : D.hInfInt.val.det = (-1) ^ (D.degree + D.multOneA) := by
   rw [hInfInt, Monic.det_companionGL, coeff_zero_phiA, pow_add]
 
+/-- The determinant of the integral `h_0` is `(-1) ^ (d + m_B)`, where `m_B` is the multiplicity of
+`1` in `B`. -/
 @[simp]
 theorem det_hZeroInt : D.hZeroInt.val.det = (-1) ^ (D.degree + D.multOneB) := by
   rw [det_eq_sign_charpoly_coeff, charpoly_hZeroInt, coeff_zero_phiB, Fintype.card_fin, pow_add]
 
+/-- The determinant of the integral `h_1` is `(-1) ^ (m_A + m_B)`, where `m_A` and `m_B` are the
+multiplicities of `1` in `A` and `B`. -/
 @[simp]
 theorem det_hOneInt : D.hOneInt.val.det = (-1) ^ (D.multOneA + D.multOneB) := by
   have h := congrArg (fun g : GL (Fin D.degree) ℤ ↦ g.val.det) D.hInfInt_mul_hOneInt_mul_hZeroInt
@@ -404,11 +423,12 @@ theorem det_hOneInt : D.hOneInt.val.det = (-1) ^ (D.multOneA + D.multOneB) := by
   linear_combination (-1) ^ (D.multOneA + D.multOneB) * h - D.hOneInt.val.det * hsq
 
 /-- In positive degree the integral `h_1 - 1` has rank one. -/
-theorem rank_hOneInt_sub_one (hd : 0 < D.degree) : (D.hOneInt.val - 1).rank = 1 := by
+theorem rank_hOneInt_sub_one_eq_one (hd : 0 < D.degree) : (D.hOneInt.val - 1).rank = 1 := by
   rw [hOneInt, hZeroInt, inv_inv]
-  exact Monic.rank_inv_companionGL_mul_companionGL_sub_one _ _ _ _ _ _ (D.phiA_ne_phiB ℤ hd)
+  exact Monic.rank_inv_companionGL_mul_companionGL_sub_one_eq_one _ _ _ _ _ _ (D.phiA_ne_phiB ℤ hd)
 
-theorem rank_hOneInt_sub_one_of_degree_eq_zero (hd : D.degree = 0) :
+/-- In degree zero the integral `h_1 - 1` is the empty matrix, of rank zero. -/
+theorem rank_hOneInt_sub_one_eq_zero_of_degree_eq_zero (hd : D.degree = 0) :
     (D.hOneInt.val - 1).rank = 0 := by
   have : IsEmpty (Fin D.degree) := hd ▸ Fin.isEmpty
   simp [Subsingleton.elim (D.hOneInt.val - 1) 0]
@@ -439,6 +459,19 @@ noncomputable def hypergeometricGroupInt : Subgroup (GL (Fin D.degree) ℤ) :=
 theorem hypergeometricGroupInt_def :
     D.hypergeometricGroupInt = Subgroup.closure {D.hInfInt, D.hZeroInt} := (rfl)
 
+@[simp]
+theorem hInfInt_mem_hypergeometricGroupInt : D.hInfInt ∈ D.hypergeometricGroupInt :=
+  Subgroup.subset_closure (by simp)
+
+@[simp]
+theorem hZeroInt_mem_hypergeometricGroupInt : D.hZeroInt ∈ D.hypergeometricGroupInt :=
+  Subgroup.subset_closure (by simp)
+
+@[simp]
+theorem hOneInt_mem_hypergeometricGroupInt : D.hOneInt ∈ D.hypergeometricGroupInt :=
+  mul_mem (inv_mem D.hInfInt_mem_hypergeometricGroupInt)
+    (inv_mem D.hZeroInt_mem_hypergeometricGroupInt)
+
 /-- The hypergeometric group of a cyclotomic datum lies in `GL_d(ℤ)`: it is the scalar extension
 of the group generated by the integral triple. -/
 theorem map_hypergeometricGroupInt :
@@ -446,8 +479,8 @@ theorem map_hypergeometricGroupInt :
       D.toParameters.hypergeometricGroup.map
         (GeneralLinearGroup.reindex ℂ (finCongr D.degree_toParameters)).toMonoidHom := by
   rw [hypergeometricGroupInt, Parameters.hypergeometricGroup_def, MonoidHom.map_closure,
-    MonoidHom.map_closure, Set.image_pair, Set.image_pair, map_hInfInt, map_hZeroInt]
-  rfl
+    MonoidHom.map_closure, Set.image_pair, Set.image_pair, map_hInfInt, map_hZeroInt,
+    MulEquiv.coe_toMonoidHom]
 
 end CyclotomicData
 
