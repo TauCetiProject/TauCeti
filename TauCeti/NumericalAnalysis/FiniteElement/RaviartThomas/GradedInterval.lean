@@ -30,9 +30,10 @@ on the two long cells forces the projected field to rise by almost one across th
 cell. Commutation with a uniformly bounded pressure operator would instead force this
 difference to tend to zero.
 
-This distinguishes shape regularity from control of adjacent lengths in dimension one
-when applying bounded cochain projection results such as Ern and Guermond,
-*Finite Elements I*, Theorem 23.12.
+The meshes have shape constant one, but the ratio of the left cell's length to the
+middle cell's length is $2/h$, which tends to infinity. In dimension one, shape regularity
+alone cannot guarantee the uniform bounds in cochain projection results such as
+Ern and Guermond, *Finite Elements I*, Theorem 23.12.
 -/
 
 public section
@@ -205,9 +206,10 @@ private theorem exists_outer_bound (k : ℕ) :
     (f := ev (v i 0)) (by
       simpa only [u, (gradedMesh hh).piLpEquiv_brokenPolyFieldToL2 v 0] using
         ((gradedMesh hh).coeFn_brokenPolyToLp 2 (fun j ↦ v j 0) i).symm)
-  refine mul_le_mul (mul_le_of_le_one_right hA
-    (Real.rpow_le_one_of_one_le_of_nonpos hK.1 (by simp))) (hc.trans ?_) lpNorm_nonneg hA
-  exact (PiLp.norm_apply_le _ _).trans_eq ((Lp.piLpEquiv 2 ℝ _ _).norm_map u)
+  gcongr ?_ * ?_
+  · exact lpNorm_nonneg
+  · exact mul_le_of_le_one_right hA (Real.rpow_le_one_of_one_le_of_nonpos hK.1 (by simp))
+  · exact hc.trans ((PiLp.norm_apply_le _ _).trans_eq ((Lp.piLpEquiv 2 ℝ _ _).norm_map u))
 
 private theorem abs_integral_div_le {k : ℕ} {v : Fin 3 → Fin 1 → P}
     (hv : v ∈ (M).rtFamilies k) {A : ℝ}
@@ -302,11 +304,12 @@ private theorem one_le_of_projection {k : ℕ} {A C t : ℝ} (hle : h ≤ t)
   -- The projection fixes the narrow ramp, so only the difference of the ramps enters.
   have hj := J.le_opNorm (u - (M).brokenPolyFieldToL2 (rampField h))
   rw [map_sub, hJ.map_id _ ((M).brokenPolyFieldToL2_mem_rtFamiliesL2.mpr (ramp_mem hh k))] at hj
-  have hc := (norm_nonneg J).trans hC
-  exact (one_le_of_mem_graph hh hr hb).trans (add_le_add
-    (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (hj.trans
-      (mul_le_mul hC (norm_sub_ramp_le hh hle u hu) (norm_nonneg _) hc)) hA) two_pos.le)
-    (mul_le_mul_of_nonneg_left hr' (Real.sqrt_nonneg _)))
+  refine (one_le_of_mem_graph hh hr hb).trans ?_
+  gcongr
+  refine hj.trans ?_
+  gcongr
+  · exact (norm_nonneg J).trans hC
+  · exact norm_sub_ramp_le hh hle u hu
 
 omit hh in
 /-- Shape regularity alone does not give uniformly L²-bounded commuting projections.
