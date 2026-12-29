@@ -26,8 +26,8 @@ every `h`. For distinct nodes, the coefficients of `u'` are recovered from its v
 nodes `cⱼ h` when `h ≠ 0`. With the unique solvability of the stage equations for `f` Lipschitz in
 the state and `|h|` small, for `0 < |h| < h₀` the collocation polynomial exists and is unique, its
 slopes at the nodes are the stages of the collocation tableau, and its value at `t₀ + h` is the
-Runge–Kutta step. At `h = 0` uniqueness fails for `s ≥ 2`, since the `s` collocation conditions
-coincide.
+Runge–Kutta step. At `h = 0` uniqueness fails for `s ≥ 2` and nonzero `E`, since the `s` collocation
+conditions coincide.
 
 ## Main definitions
 

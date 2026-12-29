@@ -14,7 +14,7 @@ public import Mathlib.Analysis.Normed.Lp.lpHolder
 import Mathlib.Analysis.Real.Cardinality
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.Analysis.Normed.Lp.Holder
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Summable
 import TauCeti.LinearAlgebra.LinearIndependent.Sequence
 

@@ -158,9 +158,7 @@ theorem polynomialGraph_fin_two (h : MvPolynomial (Fin 2) R) :
 theorem polynomialGraph_map {S : Type*} [CommSemiring S] (f : R →+* S)
     (h : MvPolynomial (Fin m) R) :
     polynomialGraph S m B (map f h) = Polynomial.map f (polynomialGraph R m B h) := by
-  induction h using MvPolynomial.induction_on' with
-  | monomial d a => simp
-  | add p q hp hq => simp [hp, hq, Polynomial.map_add]
+  rw [polynomialGraph_apply, polynomialGraph_apply, map_aeval_X_pow]
 
 /-- For `m ≥ 2` the substitution is not injective over a nontrivial ring: `X_1` and `X_0 ^ B` both
 map to `T ^ B`. -/

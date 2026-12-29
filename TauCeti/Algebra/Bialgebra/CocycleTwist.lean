@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Bialgebra.Equiv
+public import TauCeti.Algebra.Bialgebra.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Convolution.Conjugation
+import Mathlib.RingTheory.Bialgebra.GroupLike
 
 /-!
 # The cocycle twist of a bialgebra
@@ -66,11 +67,16 @@ structure TwoCocycle where
 
 namespace TwoCocycle
 
+attribute [simp] one_tmul tmul_one
+
 variable (σ τ : TwoCocycle R H)
 
 /-- The twisted product `x ⊗ y ↦ Σ σ(x₁, y₁) x₂ y₂ σ⁻¹(x₃, y₃)`, as a coalgebra homomorphism. -/
 noncomputable def mulCoalgHom : H ⊗[R] H →ₗc[R] H :=
   (Bialgebra.mulCoalgHom R H).scalarConj σ.toUnits
+
+theorem mulCoalgHom_def :
+    σ.mulCoalgHom = (Bialgebra.mulCoalgHom R H).scalarConj σ.toUnits := (rfl)
 
 /-- The formula `Σ σ(x₁, y₁) σ⁻¹(x₃, y₃) x₂ y₂` for the twisted product. -/
 theorem mulCoalgHom_tmul_eq_sum {x y : H} {ι κ : Type*} (r : Repr R x ι) (s : Repr R y κ)
@@ -81,7 +87,7 @@ theorem mulCoalgHom_tmul_eq_sum {x y : H} {ι κ : Type*} (r : Repr R x ι) (s :
         ((σ.toUnits : WithConv (H ⊗[R] H →ₗ[R] R)) (r.left i ⊗ₜ s.left j) *
           (↑σ.toUnits⁻¹ : WithConv (H ⊗[R] H →ₗ[R] R)) ((r' i).right k ⊗ₜ (s' j).right l)) •
             ((r' i).left k * (s' j).left l) := by
-  have h := scalarConj_apply_eq_sum σ.toUnits (toConv (LinearMap.mul' R H)) (r.tmul s)
+  have h := WithConv.scalarConj_apply_eq_sum σ.toUnits (toConv (LinearMap.mul' R H)) (r.tmul s)
     fun p ↦ (r' p.1).tmul (s' p.2)
   rw [mulCoalgHom, CoalgHom.scalarConj_apply]
   simpa [Coalgebra.Repr.tmul, Finset.sum_product] using h
@@ -99,16 +105,12 @@ private theorem mulCoalgHom_comp_eq_id (j : H →ₗc[R] H ⊗[R] H)
 @[simp]
 theorem mulCoalgHom_one_tmul (x : H) : σ.mulCoalgHom (1 ⊗ₜ x) = x := by
   simpa using DFunLike.congr_fun (σ.mulCoalgHom_comp_eq_id
-    ((Coalgebra.TensorProduct.map (Bialgebra.unitBialgHom R H).toCoalgHom (.id R H)).comp
-      (Coalgebra.TensorProduct.lid R H).symm.toCoalgHom)
-    (by simp [σ.one_tmul]) (by simp)) x
+    TensorProduct.includeRight.toCoalgHom (by simp) (by simp)) x
 
 @[simp]
 theorem mulCoalgHom_tmul_one (x : H) : σ.mulCoalgHom (x ⊗ₜ 1) = x := by
   simpa using DFunLike.congr_fun (σ.mulCoalgHom_comp_eq_id
-    ((Coalgebra.TensorProduct.map (.id R H) (Bialgebra.unitBialgHom R H).toCoalgHom).comp
-      (Coalgebra.TensorProduct.rid R R H).symm.toCoalgHom)
-    (by simp [σ.tmul_one]) (by simp)) x
+    TensorProduct.includeLeft.toCoalgHom (by simp) (by simp)) x
 
 /-- The twisted product is associative. -/
 theorem mulCoalgHom_assoc (x y z : H) :
@@ -196,7 +198,7 @@ noncomputable instance : Bialgebra R σ.Twist :=
 
 section Ring
 
-variable {R H : Type*} [CommRing R] [Ring H] [Bialgebra R H] (σ : TwoCocycle R H)
+variable {R H : Type*} [CommSemiring R] [Ring H] [Bialgebra R H] (σ : TwoCocycle R H)
 
 noncomputable instance : AddCommGroup σ.Twist := inferInstanceAs (AddCommGroup H)
 
@@ -221,6 +223,18 @@ theorem isGauge_iff : IsGauge σ τ v ↔ (τ.toUnits : WithConv (H ⊗[R] H →
     mulTensor (v : WithConv (H →ₗ[R] R)) (v : WithConv (H →ₗ[R] R)) * σ.toUnits *
       (Bialgebra.mulCoalgHom R H).convPrecomp (↑v⁻¹ : WithConv (H →ₗ[R] R)) := Iff.rfl
 
+/-- The gauge equation forces the functional to be normalized at the unit. -/
+theorem IsGauge.apply_one (h : IsGauge σ τ v) : (v : WithConv (H →ₗ[R] R)) 1 = 1 := by
+  have ho : IsGroupLikeElem R (1 : H) := .one
+  have ht : IsGroupLikeElem R ((1 : H) ⊗ₜ[R] (1 : H)) := by
+    rw [← Algebra.TensorProduct.one_def]
+    exact .one
+  have hv : (v : WithConv (H →ₗ[R] R)) 1 * (↑v⁻¹ : WithConv (H →ₗ[R] R)) 1 = 1 := by
+    rw [← ho.ofConv_convMul_apply, Units.mul_inv]
+    simp
+  have he := congrArg (fun w : WithConv (H ⊗[R] H →ₗ[R] R) ↦ w (1 ⊗ₜ 1)) (isGauge_iff.1 h)
+  simpa [ht.ofConv_convMul_apply, mulTensor_apply_tmul, mul_assoc, hv] using he.symm
+
 /-- Conjugation by `v` carries the product twisted by `τ` to the product twisted by `σ`. -/
 theorem IsGauge.scalarConj_mulCoalgHom (h : IsGauge σ τ v) (x y : H) :
     (CoalgHom.id R H).scalarConj v (τ.mulCoalgHom (x ⊗ₜ y)) =
@@ -229,16 +243,11 @@ theorem IsGauge.scalarConj_mulCoalgHom (h : IsGauge σ τ v) (x y : H) :
       (Coalgebra.TensorProduct.map ((CoalgHom.id R H).scalarConj v)
         ((CoalgHom.id R H).scalarConj v)) := by
     have hid : Coalgebra.TensorProduct.map (CoalgHom.id R H) (CoalgHom.id R H) = .id R _ :=
-      CoalgHom.linearMapOfClass_injective (TensorProduct.ext' fun _ _ ↦ by simp)
-    simp only [mulCoalgHom, CoalgHom.map_scalarConj_left, CoalgHom.map_scalarConj_right,
-      CoalgHom.scalarConj_scalarConj, CoalgHom.scalarConj_comp_scalarConj, hid]
+      congrArg BialgHom.toCoalgHom (TensorProduct.map_id R R H H)
+    simp only [mulCoalgHom, CoalgHom.map_scalarConj, CoalgHom.scalarConj_comp_scalarConj, hid]
     congr 1
     ext1
-    suffices mulTensor (v : WithConv (H →ₗ[R] R)) (v : WithConv (H →ₗ[R] R)) * σ.toUnits =
-        mulTensor (1 : WithConv (H →ₗ[R] R)) (v : WithConv (H →ₗ[R] R)) *
-          (mulTensor (v : WithConv (H →ₗ[R] R)) (1 : WithConv (H →ₗ[R] R)) * σ.toUnits) by
-      simpa [isGauge_iff.1 h, mul_assoc, ← map_mul]
-    rw [← mul_assoc, mulTensor_convMul, one_mul, mul_one]
+    simp [isGauge_iff.1 h, mul_assoc, ← map_mul]
   simpa using DFunLike.congr_fun hc (x ⊗ₜ y)
 
 /-- Gauge equivalent 2-cocycles have isomorphic twists: if `τ` is the gauge transform of `σ` by
@@ -254,12 +263,14 @@ noncomputable def IsGauge.twistEquiv (h : IsGauge σ τ v) : τ.Twist ≃ₐc[R]
 
 @[simp]
 theorem IsGauge.equiv_twistEquiv (h : IsGauge σ τ v) (x : τ.Twist) :
-    Twist.equiv σ (h.twistEquiv x) = (CoalgHom.id R H).scalarConj v (Twist.equiv τ x) := (rfl)
+    Twist.equiv σ (h.twistEquiv x) = (CoalgHom.id R H).scalarConj v (Twist.equiv τ x) :=
+  (Twist.equiv σ).apply_symm_apply _
 
 @[simp]
 theorem IsGauge.equiv_twistEquiv_symm (h : IsGauge σ τ v) (x : σ.Twist) :
     Twist.equiv τ (h.twistEquiv.symm x) =
-      (CoalgHom.id R H).scalarConj v⁻¹ (Twist.equiv σ x) := (rfl)
+      (CoalgHom.id R H).scalarConj v⁻¹ (Twist.equiv σ x) :=
+  (Twist.equiv τ).apply_symm_apply _
 
 end TwoCocycle
 

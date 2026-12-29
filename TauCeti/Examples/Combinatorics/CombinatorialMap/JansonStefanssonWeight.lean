@@ -133,10 +133,15 @@ theorem jsPartition_digon (a : ℝ≥0∞) : jsPartition (Pi.single 1 a) = (1 - 
   · rw [tsub_eq_zero_of_le ha, ENNReal.inv_zero]
     exact totalWeight_eq_top_of_one_le_apply_one (by simp) (by simpa [jsWeight_of_ne_zero] using ha)
 
+/-- When only the faces of degree `2` have nonzero weight `a`, the face weights are admissible
+exactly when `a < 1`. -/
+theorem isAdmissible_digon_iff {a : ℝ≥0∞} : IsAdmissible (Pi.single 1 a) ↔ a < 1 := by
+  rw [isAdmissible_iff, jsPartition_digon, ENNReal.inv_ne_top, Ne, tsub_eq_zero_iff_le, not_le]
+
 /-! ### Degenerate weights -/
 
--- When all face weights vanish, only the tree with one vertex has nonzero weight.
-example : jsPartition 0 = 1 :=
+/-- When all face weights vanish, only the tree with one vertex has nonzero weight. -/
+theorem jsPartition_zero : jsPartition 0 = 1 :=
   ((one_le_jsPartition 0).eq_or_lt.resolve_right (by simp [one_lt_jsPartition_iff])).symm
 
 -- When all face weights are `1`, the total weight is infinite.

@@ -94,6 +94,9 @@ a finset `I` strictly below `j` to the unconstrained coefficient
 Repeating each index `i` of `ι` as often as `Fintype.card (κ i)` via an equivalence
 `e : (Σ i, κ i) ≃ α`, the elements whose index satisfies `P` number
 `∑ i with P i, Fintype.card (κ i)` (`Fintype.card_filter_equiv_sigma`).
+
+A product over `ι ⊕ ι` of powers of the doubled family `Sum.elim f f` collects the two exponents of
+each `f i` (`Fintype.prod_sumElim_pow`, `Fintype.sum_sumElim_nsmul`).
 -/
 
 public section
@@ -688,5 +691,16 @@ theorem sum_mul_ite_eq {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
     split_ifs <;> ring
   simp only [h, mul_add, mul_ite, mul_zero, sum_add_distrib, ← sum_mul, sum_ite_eq']
   ring
+
+/-! ### Products over a doubled index type -/
+
+/-- A product over `ι ⊕ ι` of powers of the doubled family `Sum.elim f f` is the product over `ι`
+of `f i` raised to the sum of the two exponents at `Sum.inl i` and `Sum.inr i`. -/
+@[to_additive /-- A sum over `ι ⊕ ι` of multiples of the doubled family `Sum.elim f f` is the sum
+over `ι` of `f i` multiplied by the sum of the two coefficients at `Sum.inl i` and `Sum.inr i`. -/]
+theorem prod_sumElim_pow {ι M : Type*} [Fintype ι] [CommMonoid M] (f : ι → M)
+    (γ : ι ⊕ ι → ℕ) :
+    ∏ k, Sum.elim f f k ^ γ k = ∏ i, f i ^ (γ ∘ Sum.inl + γ ∘ Sum.inr) i := by
+  simp [Fintype.prod_sum_type, ← prod_mul_distrib, pow_add]
 
 end Fintype

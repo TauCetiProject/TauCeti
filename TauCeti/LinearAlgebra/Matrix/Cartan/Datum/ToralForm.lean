@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import TauCeti.Algebra.Group.AddChar.Basic
 public import TauCeti.Algebra.Group.AddChar.Bilinear
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.DegreeWeight
 
@@ -109,11 +110,7 @@ variable {β : AddChar Y (AddChar Y M)}
 theorem bichar_degreeTorus_left {y : Y}
     (hβ : ∀ i, β (D.simpleTorus i) y = ↑(u ^ D.pairing (D.root i) y)) (ν : ι →₀ ℕ) :
     β (D.degreeTorus ν) y = ↑(u ^ D.pairing (D.degreeWeight ν) y) := by
-  -- The character `x ↦ β(x, y)`.
-  let ev := FunLike.evalMonoidHom (AddChar Y M) y
-  have hev (x : Y) : ev.compAddChar β x = β x y := congrFun (MonoidHom.coe_compAddChar ev β) x
-  rw [← hev]
-  exact addChar_degreeTorus (fun i => (hev _).trans (hβ i)) ν
+  rw [D.degreeTorus_def, AddChar.map_linearCombination_apply_eq_zpow hβ, D.pairing_degreeWeight]
 
 /-- If `β(y, dᵢhᵢ) = u^⟨αᵢ, y⟩` for every `i`, then `β(y, κ(ν)) = u^⟨Σ νᵢ αᵢ, y⟩`. -/
 theorem bichar_degreeTorus_right {y : Y}
@@ -197,6 +194,12 @@ theorem bichar_apply (t : Mˣ) (y z : Y) : T.bichar t y z = ↑(t ^ T.form y z) 
 /-- The toral bicharacter is symmetric. -/
 theorem bichar_comm (t : Mˣ) (y z : Y) : T.bichar t y z = T.bichar t z y :=
   AddChar.zpowBichar_comm t (fun _ _ => T.isSymm.eq _ _) y z
+
+/-- Exchanging the arguments of a toral bicharacter leaves it unchanged. -/
+@[simp]
+theorem flip_bichar (t : Mˣ) : (T.bichar t).flip = T.bichar t := by
+  ext y z
+  rw [AddChar.flip_apply, T.bichar_comm]
 
 /-- `β(dᵢhᵢ, y) = u^⟨αᵢ, y⟩` when `tᴺ = u`. -/
 theorem bichar_simpleTorus_left {t u : Mˣ} (ht : t ^ T.scale = u) (i : ι) (y : Y) :

@@ -46,34 +46,35 @@ namespace RootPairing
 open Representation
 
 variable {ι M N Γ : Type*} [AddCommGroup M] [AddCommGroup N]
-  (P : RootPairing ι ℤ M N)
 
 section Monoid
 
-variable [Monoid Γ] (ρ : Representation ℤ Γ N)
+variable {R : Type*} [CommRing R] [Module R M] [Module R N] (P : RootPairing ι R M N)
+  [Monoid Γ] (ρ : Representation R Γ N)
   (hρ : ∀ g, Set.MapsTo (ρ g) (Set.range P.coroot) (Set.range P.coroot))
 
-/-- The integral coroot lattice as a subrepresentation of a cocharacter action
-preserving the coroot set. Its quotient carries the induced action on the fundamental group. -/
+/-- The span of the coroots, for an integral root datum the coroot lattice, as a subrepresentation
+of a cocharacter action preserving the coroot set. Its quotient carries the induced action on the
+fundamental group. -/
 abbrev corootSubrepresentation : Subrepresentation ρ where
-  toSubmodule := P.corootSpan ℤ
+  toSubmodule := P.corootSpan R
   apply_mem_toSubmodule g := Submodule.mapsTo_span (f := ρ g) (hρ g)
 
-/-- The underlying submodule is the integral coroot lattice. -/
+/-- The underlying submodule is the span of the coroots. -/
 @[simp]
 theorem toSubmodule_corootSubrepresentation :
-    (P.corootSubrepresentation ρ hρ).toSubmodule = P.corootSpan ℤ :=
+    (P.corootSubrepresentation ρ hρ).toSubmodule = P.corootSpan R :=
   (rfl)
 
-/-- Membership in the coroot subrepresentation is integral span membership. -/
+/-- Membership in the coroot subrepresentation is membership in the span of the coroots. -/
 @[simp]
 theorem mem_corootSubrepresentation {x : N} :
-    x ∈ P.corootSubrepresentation ρ hρ ↔ x ∈ P.corootSpan ℤ :=
+    x ∈ P.corootSubrepresentation ρ hρ ↔ x ∈ P.corootSpan R :=
   Iff.rfl
 
 end Monoid
 
-variable [Group Γ] (ρ : Representation ℤ Γ N)
+variable (P : RootPairing ι ℤ M N) [Group Γ] (ρ : Representation ℤ Γ N)
   (hρ : ∀ g, Set.MapsTo (ρ g) (Set.range P.coroot) (Set.range P.coroot)) [Finite ι]
 
 /-- If every invariant cocharacter is central, the coroot lattice has no nonzero

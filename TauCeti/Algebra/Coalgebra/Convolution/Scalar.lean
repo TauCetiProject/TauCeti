@@ -95,6 +95,28 @@ theorem tensorCounitLeft_apply (f : WithConv (N →ₗ[R] C)) :
   ext m n
   simp [tensorCounitLeft, Algebra.smul_def]
 
+variable {A B : Type*} [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
+
+/-- Scalar extension commutes with tensoring with the counit on the right. -/
+theorem convPostcomp_tensorCounitRight (s : WithConv (M →ₗ[R] R)) :
+    (Algebra.ofId R (A ⊗[R] B)).convPostcomp (tensorCounitRight R R M N s) =
+      toConv (map ((Algebra.ofId R A).convPostcomp s).ofConv
+        (1 : WithConv (N →ₗ[R] B)).ofConv) := by
+  apply ofConv_injective
+  ext c d
+  simp [Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.one_def,
+    ← smul_tmul', smul_smul, mul_comm]
+
+/-- Scalar extension commutes with tensoring with the counit on the left. -/
+theorem convPostcomp_tensorCounitLeft (s : WithConv (N →ₗ[R] R)) :
+    (Algebra.ofId R (A ⊗[R] B)).convPostcomp (tensorCounitLeft R R M N s) =
+      toConv (map (1 : WithConv (M →ₗ[R] A)).ofConv
+        ((Algebra.ofId R B).convPostcomp s).ofConv) := by
+  apply ofConv_injective
+  ext c d
+  simp [Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.one_def,
+    ← smul_tmul', smul_smul, mul_comm]
+
 end WithConv
 
 namespace TauCeti

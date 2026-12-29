@@ -27,21 +27,22 @@ is a homeomorphism of `ℝ × E` preserving the time coordinate, with inverse
 It is the flow box of the suspension of `v`: it carries the lines `t ↦ (t, z)`, the integral curves
 of the constant field `(1, 0)`, to the integral curves of `(1, v)`.
 
-More generally, `Ψ` carries the suspension `(1, w)` of any time-dependent field `w` to the
+More generally, for a jointly `C¹` field `v`, the map `Ψ` carries the suspension `(1, w)` of any
+time-dependent field `w` to the
 suspension `(1, Ψ_* w)` of the field
 
 `(Ψ_* w) τ y = v τ y + Dφ(τ₀, τ)(z) (w τ z)`, where `z = φ(τ, τ₀) y`
 
-(`TauCeti.timeDependentFlowBoxPushforward`), which agrees with `v` wherever `w` vanishes. For a
-jointly `C¹` field `v` the differential of `Ψ` sends `(1, w τ z)` at `(τ, z)` to
+(`TauCeti.timeDependentFlowBoxPushforward`), which agrees with `v` at the points `Ψ (τ, z)` with
+`w τ z = 0`. For a jointly `C¹` field `v` the differential of `Ψ` sends `(1, w τ z)` at `(τ, z)` to
 `(1, (Ψ_* w) τ y)` at `Ψ (τ, z) = (τ, y)`
 (`TauCeti.fderiv_timeDependentFlowBox_timeDependentSuspension`), so that `(1, Ψ_* w)` is Mathlib's
 `VectorField.pullback` of `(1, w)` along `Ψ⁻¹`
-(`TauCeti.timeDependentSuspension_timeDependentFlowBoxPushforward`), and the integral
-curves of the suspension of `Ψ_* w` are exactly the images under `Ψ` of those of the suspension of
-`w` (`TauCeti.isIntegralCurveOn_timeDependentFlowBox_comp_iff`). So a modification `w` of the
-straightened field `(1, 0)` in flow-box coordinates is carried back to a modification `Ψ_* w - v`
-of `v`, with the same transit behaviour, and it is `C^n` when `v` is `C^(n+1)` and `w` is `C^n`
+(`TauCeti.timeDependentSuspension_timeDependentFlowBoxPushforward`), and the integral curves of the
+suspension of `Ψ_* w` are exactly the images under `Ψ` of those of the suspension of `w`
+(`TauCeti.isIntegralCurveOn_timeDependentFlowBox_comp_iff`). So a modification `w` of the
+straightened field `(1, 0)` in flow-box coordinates is carried back to a modification `Ψ_* w - v` of
+`v`, with the same transit behaviour, and it is `C^n` when `v` is `C^(n+1)` and `w` is `C^n`
 (`TauCeti.contDiff_timeDependentFlowBoxPushforward`).
 
 The size of that modification is controlled by the size of `w`. Jointly in `(τ, y)`, for a jointly
@@ -60,9 +61,12 @@ are bounded by continuity and compactness, and Leibniz' rule for `G` and the cha
 * `TauCeti.timeDependentFlowBoxDiffeomorph`: the flow box of a jointly `C^r` field, as a `C^r`
   diffeomorphism.
 * `TauCeti.timeDependentFlowBoxPushforward`: the time-dependent field `Ψ_* w` whose suspension is
-  the image of the suspension of `w` under the flow box.
+  the image of the suspension of `w` under the flow box, for a jointly `C¹` field `v`.
 
 ## Main results
+
+The field `v` is jointly `C¹` in the three results on the differential, the pullback and the
+integral curves.
 
 * `TauCeti.contDiff_timeDependentFlowBox`, `TauCeti.contDiff_timeDependentFlowBox_symm`: the flow
   box and its inverse are `C^r` for a jointly `C^r` field, for every `r : ℕ∞`.
@@ -73,17 +77,18 @@ are bounded by continuity and compactness, and Leibniz' rule for `G` and the cha
 * `TauCeti.isIntegralCurveOn_timeDependentFlowBox_comp_iff`: a curve is an integral curve of the
   suspension of `w` exactly when its image under the flow box is an integral curve of the
   suspension of `Ψ_* w`.
-* `TauCeti.timeDependentFlowBoxPushforward_apply_of_eq_zero`: `Ψ_* w` agrees with `v` where `w`
-  vanishes.
+* `TauCeti.timeDependentFlowBoxPushforward_apply_of_eq_zero`: `Ψ_* w` agrees with `v` at the points
+  whose flow-box coordinates are a zero of `w`.
 * `TauCeti.contDiff_timeDependentFlowBoxPushforward`: `Ψ_* w` is `C^n` for a `C^(n+1)` field `v`
   and a `C^n` field `w`.
 * `TauCeti.norm_timeDependentFlowBoxPushforward_sub_le`,
   `TauCeti.norm_fderiv_timeDependentFlowBoxPushforward_sub_le`: `Ψ_* w τ - v τ` and its derivative
   are bounded in terms of `w τ` and its derivative at the flow-box coordinate, the bound
   `exp (K |τ - τ₀|)` on the derivatives of the time maps, and the second derivative of `φ(τ₀, τ)`.
+  The bound on the derivative is for a jointly `C²` field `v` and a differentiable slice `w τ`.
 * `TauCeti.exists_norm_iteratedFDeriv_timeDependentFlowBoxPushforward_sub_le`: the joint `C^n`
-  size of `Ψ_* w - v` is at most a constant times that of a field `w` with slices supported in a
-  fixed compact set.
+  size of `Ψ_* w - v` at the times of a compact set is at most a constant times that of a jointly
+  `C^n` field `w` with slices supported in a fixed compact set, for a jointly `C^(n+1)` field `v`.
 
 ## References
 
@@ -179,7 +184,8 @@ theorem coe_timeDependentFlowBoxDiffeomorph_symm {r : ℕ∞}
 
 `(Ψ_* w) τ y = v τ y + Dφ(τ₀, τ)(z) (w τ z)`, where `z = φ(τ, τ₀) y`.
 
-Its suspension `(1, Ψ_* w)` is the image of the suspension `(1, w)` under the flow box `Ψ`. -/
+For a jointly `C¹` field `v`, its suspension `(1, Ψ_* w)` is the image of the suspension `(1, w)`
+under the flow box `Ψ`. -/
 def timeDependentFlowBoxPushforward (hv : LipschitzWith K (timeDependentSuspension v)) (τ₀ : ℝ)
     (w : ℝ → E → E) : ℝ → E → E := fun τ y ↦
   v τ y + fderiv ℝ (timeDependentFlow v hv τ₀ τ) (timeDependentFlow v hv τ τ₀ y)
@@ -307,8 +313,8 @@ theorem isIntegralCurveOn_timeDependentFlowBox_comp_iff
   exact isMIntegralCurveOn_iff_isIntegralCurveOn.symm.trans <|
     (D.isMIntegralCurveOn_comp_iff (by simp) hXY).trans isMIntegralCurveOn_iff_isIntegralCurveOn
 
-/-- The image under the flow box of an integral curve of the suspension of `w` is an integral
-curve of the suspension of its pushforward. -/
+/-- For a jointly `C¹` field `v`, the image under the flow box of an integral curve of the
+suspension of `w` is an integral curve of the suspension of its pushforward. -/
 theorem _root_.IsIntegralCurveOn.timeDependentFlowBox_comp
     (hvs : ContDiff ℝ 1 fun p : ℝ × E ↦ v p.1 p.2)
     {w : ℝ → E → E} {γ : ℝ → ℝ × E} {s : Set ℝ}
@@ -317,8 +323,8 @@ theorem _root_.IsIntegralCurveOn.timeDependentFlowBox_comp
       (fun _ ↦ timeDependentSuspension (timeDependentFlowBoxPushforward hv τ₀ w)) s :=
   (isIntegralCurveOn_timeDependentFlowBox_comp_iff hvs).2 hγ
 
-/-- The image under the inverse flow box of an integral curve of the suspension of the pushforward
-of `w` is an integral curve of the suspension of `w`. -/
+/-- For a jointly `C¹` field `v`, the image under the inverse flow box of an integral curve of the
+suspension of the pushforward of `w` is an integral curve of the suspension of `w`. -/
 theorem _root_.IsIntegralCurveOn.timeDependentFlowBox_symm_comp
     (hvs : ContDiff ℝ 1 fun p : ℝ × E ↦ v p.1 p.2) {w : ℝ → E → E} {η : ℝ → ℝ × E} {s : Set ℝ}
     (hη : IsIntegralCurveOn η
