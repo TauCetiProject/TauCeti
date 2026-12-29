@@ -29,7 +29,7 @@ a closure operator. It is compatible with homomorphisms of extensions of `F`.
 
 * `IntermediateField.coe_algebraicClosureAdjoin`: it is the closure of `S` in the matroid of the
   algebraically independent sets.
-* `IntermediateField.trdeg_algebraicClosure_adjoin_le`: the elements algebraic over `F(S)` form a
+* `IntermediateField.trdeg_algebraicClosureAdjoin_le`: the elements algebraic over `F(S)` form a
   field of transcendence degree at most `#S` over `F`.
 * `IntermediateField.algebraicClosureAdjoin_le_iff`,
   `IntermediateField.algebraicClosureAdjoin_mono`,
@@ -107,8 +107,11 @@ theorem algebraicClosureAdjoin_empty :
 
 /-- The field of the elements of `E` algebraic over `F(S)` has transcendence degree at most `#S`
 over `F`, since it is algebraic over `F(S)`. -/
-theorem trdeg_algebraicClosure_adjoin_le (S : Set E) :
-    Algebra.trdeg F (algebraicClosure (adjoin F S) E) ≤ Cardinal.mk S := by
+theorem trdeg_algebraicClosureAdjoin_le (S : Set E) :
+    Algebra.trdeg F (algebraicClosureAdjoin F S) ≤ Cardinal.mk S := by
+  -- by definition, `algebraicClosureAdjoin F S` is this algebraic closure with scalars restricted
+  -- to `F`, so it has the same elements and the same `F`-algebra structure
+  change Algebra.trdeg F (algebraicClosure (adjoin F S) E) ≤ Cardinal.mk S
   rw [← trdeg_add_eq F (adjoin F S), trdeg_eq_zero (R := adjoin F S), add_zero]
   exact TauCeti.trdeg_adjoin_le S
 
