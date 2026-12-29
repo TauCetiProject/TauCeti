@@ -18,14 +18,15 @@ Let `K` be a perturbation and `J` almost complex structures on the plane which, 
 of the end lift `φ(s, t) = exp (2π (s + i t))` of the positive PSS plane, are `H(t) dt` and `J_e(t)`
 for a period-one Hamiltonian `H`. This file derives the properties of the end data `(H, J_e)` from
 those of `K` and `J`: they are as smooth, `J_e` has period one in `t`, and `J_e` is compatible with
-a symplectic form where `J` is. Since `J_e` is periodic, `J` is also bounded along a map of the
-plane which stays in a compact set on the end.
+a symplectic form, or tamed by it, where `J` is. Since `J_e` is periodic, `J` is also bounded along
+a map of the plane which stays in a compact set on the end.
 
 ## Main results
 
 * `TauCeti.Floer.PSSPlane.periodic_endStructure_of_eq`: the end structures have period one.
-* `TauCeti.SymplecticForm.compatible_endStructure_of_eq`: the end structures are compatible with a
-  symplectic form at the points where the structures on the plane are.
+* `TauCeti.SymplecticForm.compatible_endStructure_of_eq` and
+  `TauCeti.SymplecticForm.tames_endStructure_of_eq`: the end structures are compatible with a
+  symplectic form, or tamed by it, at the points where the structures on the plane are.
 * `TauCeti.Floer.PSSPlane.contDiff_and_periodic_endData`: the regularity and the periodicity of the
   end data.
 * `TauCeti.Floer.PSSPlane.exists_forall_norm_almostComplexStructure_le_of_periodic_end`: structures
@@ -125,6 +126,17 @@ theorem compatible_endStructure_of_eq {W : Type*} [AddCommGroup W] [Module ℝ W
     (t : ℝ) : ω.Compatible (Je t x) := by
   rw [← hJeq (T₀, t) le_rfl]
   exact hJc _
+
+/-- Let `J` be almost complex structures which beyond the height `T₀` of the end lift are a family
+`J_e(t)` of the end coordinate. If at the target point `x` they are tamed by `ω`, then so are the
+end structures `J_e(t)` at `x`. -/
+theorem tames_endStructure_of_eq {W : Type*} [AddCommGroup W] [Module ℝ W]
+    {ω : SymplecticForm W} {J : ℝ × ℝ → W → AlmostComplexStructure W}
+    {Je : ℝ → W → AlmostComplexStructure W} {T₀ : ℝ} {x : W} (hJt : ∀ z, ω.Tames (J z x))
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    (t : ℝ) : ω.Tames (Je t x) := by
+  rw [← hJeq (T₀, t) le_rfl]
+  exact hJt _
 
 end SymplecticForm
 
