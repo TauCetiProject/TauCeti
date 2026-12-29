@@ -12,8 +12,8 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Polygon.SidePairing.Identi
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Polygon.SidePairing.Side.Presentation
 public import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
 import TauCeti.Topology.CWComplex.Classical.OneFacePolygon
+import TauCeti.Topology.MetricSpace.PartialEquiv
 import TauCeti.Topology.MetricSpace.Pseudo.Pi
-import TauCeti.Topology.Separation.InvFunOn
 
 /-!
 # The Euler characteristic of the quotient by a compact fundamental polygon
@@ -560,17 +560,17 @@ private theorem continuousOn_cellMap_symm [T2Space (orbitRel.Quotient Γ ℍ)] :
     exact continuousOn_const
   | 1, i => by
     rw [cellMap, OneFacePolygon.cellMap_one]
-    refine (σ.continuous_edgeMap i).continuousOn.continuousOn_invFunOn_image_of_isCompact
-      (isCompact_closedBall 0 1) ball_subset_closedBall (σ.injOn_edgeMap hmap hdisj i) ?_
-    rw [closedBall_sdiff_ball, σ.image_edgeMap_ball, disjoint_left]
+    refine (σ.injOn_edgeMap hmap hdisj i).continuousOn_toPartialEquiv_ball_symm
+      (σ.continuous_edgeMap i).continuousOn (isCompact_closedBall 0 1) ?_
+    rw [σ.image_edgeMap_ball, disjoint_left]
     rintro _ ⟨x, hx, rfl⟩ ⟨t, ht, h⟩
     dsimp only at h
     exact σ.mk_sideLine_notMem_zeroCells hmap hdisj ht (h ▸ σ.edgeMap_mem_zeroCells i hx)
   | 2, _ => by
     rw [cellMap, OneFacePolygon.cellMap_two]
-    refine (continuousOn_faceMap (P := P)).continuousOn_invFunOn_image_of_isCompact
-      (isCompact_closedBall 0 1) ball_subset_closedBall (injOn_faceMap (P := P) hdisj) ?_
-    rw [closedBall_sdiff_ball, image_faceMap_ball, disjoint_left]
+    refine (injOn_faceMap (P := P) hdisj).continuousOn_toPartialEquiv_ball_symm
+      continuousOn_faceMap (isCompact_closedBall 0 1) ?_
+    rw [image_faceMap_ball, disjoint_left]
     rintro _ ⟨x, hx, rfl⟩
     obtain ⟨j, hj⟩ := exists_faceHomeomorph_mem_side (P := P) ⟨x, sphere_subset_closedBall hx⟩ hx
     rw [faceMap_of_mem ⟨x, sphere_subset_closedBall hx⟩]

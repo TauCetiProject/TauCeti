@@ -15,9 +15,9 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Polygon.SidePairing.Identificatio
 import TauCeti.Analysis.Complex.UpperHalfPlane.Polygon.SidePairing.Side.EdgeArc
 import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
 import TauCeti.Topology.CWComplex.Classical.OneFacePolygon
+import TauCeti.Topology.MetricSpace.PartialEquiv
 import TauCeti.Topology.MetricSpace.Pseudo.Pi
 import TauCeti.Topology.Path.Extend.Ioo
-import TauCeti.Topology.Separation.InvFunOn
 
 /-!
 # The CW structure and Euler characteristic of a cuspidal fundamental polygon
@@ -524,17 +524,17 @@ private theorem continuousOn_cellMap_symm :
     exact continuousOn_const
   | 1, i => by
     rw [cellMap, OneFacePolygon.cellMap_one]
-    refine (σ.continuousOn_edgeMap hmap hlf i).continuousOn_invFunOn_image_of_isCompact
-      (isCompact_closedBall 0 1) ball_subset_closedBall (σ.injOn_edgeMap hmap hlf hdisj i) ?_
-    rw [closedBall_sdiff_ball, σ.image_edgeMap_ball, disjoint_left]
+    refine (σ.injOn_edgeMap hmap hlf hdisj i).continuousOn_toPartialEquiv_ball_symm
+      (σ.continuousOn_edgeMap hmap hlf i) (isCompact_closedBall 0 1) ?_
+    rw [σ.image_edgeMap_ball, disjoint_left]
     rintro _ ⟨x, hx, rfl⟩ ⟨u, hu, h⟩
     exact σ.ofQuotient_mk_edgeArc_notMem_zeroCells hmap hdisj hu
       (h ▸ σ.edgeMap_mem_zeroCells hmap hlf i hx)
   | 2, _ => by
     rw [cellMap, OneFacePolygon.cellMap_two]
-    refine (σ.continuousOn_faceMap hmap hlf).continuousOn_invFunOn_image_of_isCompact
-      (isCompact_closedBall 0 1) ball_subset_closedBall (σ.injOn_faceMap hmap hlf hdisj) ?_
-    rw [closedBall_sdiff_ball, disjoint_left]
+    refine (σ.injOn_faceMap hmap hlf hdisj).continuousOn_toPartialEquiv_ball_symm
+      (σ.continuousOn_faceMap hmap hlf) (isCompact_closedBall 0 1) ?_
+    rw [disjoint_left]
     rintro _ ⟨x, hx, rfl⟩ hmem
     rcases σ.faceMap_mem_zeroCells_or_edgeMap_of_mem_sphere hmap hlf hx with hz0 | ⟨i, hi⟩
     · exact σ.zeroCell_notMem_image_faceMap_ball hmap hlf hdisj hz0 hmem
