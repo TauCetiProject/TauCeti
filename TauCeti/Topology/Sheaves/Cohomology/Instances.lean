@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.AB
-public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
+public import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import Mathlib.CategoryTheory.Sites.LeftExact
 public import Mathlib.Topology.Sheaves.Abelian
@@ -33,7 +33,7 @@ public section
 
 open CategoryTheory TopologicalSpace
 
-universe u
+universe u r
 
 /-- Sheafification of presheaves of abelian groups on a space, as a single named instance, so that
 every declaration elaborates it to the same term. -/
@@ -51,9 +51,12 @@ instance TopCat.Sheaf.hasExt_addCommGrpCat (X : TopCat.{u}) :
 
 /-- Sheafification of presheaves of `R`-modules on a space, as a single named instance, so that
 every declaration elaborates it to the same term. -/
-instance TopCat.hasSheafify_moduleCat (R : Type u) [Ring R] (X : TopCat.{u}) :
-    HasSheafify (Opens.grothendieckTopology X) (ModuleCat.{u} R) :=
-  inferInstance
+instance TopCat.hasSheafify_moduleCat (R : Type r) [Ring R] (X : TopCat.{u}) :
+    HasSheafify (Opens.grothendieckTopology X) (ModuleCat.{u} R) := by
+  -- Fix the size of the limits independently of the ring universe.
+  let : CategoryTheory.Limits.HasLimitsOfSize.{u, u} (ModuleCat.{u} R) :=
+    ModuleCat.hasLimitsOfSize.{u, u, u, r}
+  exact inferInstance
 
 /-- Sheaves of `R`-modules on a space have small `Ext` groups, as a single named instance, for the
 reason given at `TopCat.Sheaf.hasExt_addCommGrpCat`. -/

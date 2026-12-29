@@ -13,11 +13,11 @@ public import Mathlib.Topology.Connected.LocallyPathConnected
 public import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Universe
 public import TauCeti.CategoryTheory.Sites.Limits
+public import TauCeti.Topology.Sheaves.Cohomology.Instances
 public import TauCeti.AlgebraicTopology.Cohomology.Sheaf
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Zero
 import TauCeti.AlgebraicTopology.Cohomology.Point
 import Mathlib.CategoryTheory.Sites.LocallyBijective
-import TauCeti.Algebra.Homology.Single.Kernel
 import Mathlib.Topology.Homotopy.TopCat.ZerothHomotopy
 import TauCeti.Topology.Sheaves.Exact
 import TauCeti.Topology.Homotopy.LocallyContractible
@@ -49,7 +49,6 @@ namespace TopCat
 
 variable {C : Type v} [Category.{u} C] [HasCoproducts.{u} C] [Abelian C]
   (X : TopCat.{u}) (R : C) (k : Type r) [Ring k] [Linear k C] (M : C)
-  [HasSheafify (Opens.grothendieckTopology X) (ModuleCat.{u} k)]
 
 /-- Sheafified singular cochains have zero positive-degree homology on a locally contractible
 space. -/
@@ -190,8 +189,6 @@ private theorem augmentedSingularZeroCochains_stalk_exact [LocallyPathConnectedS
   intro U hxU φ hφ
   exact X.exists_locally_singularCochainPresheafAugmentation_eq R k M x U hxU φ hφ
 
-variable [HasSheafify (Opens.grothendieckTopology X) (ModuleCat.{u} k)]
-
 private theorem augmentedSingularZeroCochains_sheaf_exact [LocallyPathConnectedSpace X] :
     ((augmentedSingularZeroCochains X R k M).map
       (presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} k))).Exact := by
@@ -232,7 +229,6 @@ namespace TopCat
 
 variable {C : Type v} [Category.{u} C] [HasCoproducts.{u} C] [Abelian C]
   (X : TopCat.{u}) (R : C) (k : Type r) [Ring k] [Linear k C] (M : C)
-  [HasSheafify (Opens.grothendieckTopology X) (ModuleCat.{u} k)]
 
 /-- On a locally contractible space the constant-sheaf augmentation of singular cochains is a
 quasi-isomorphism. -/
