@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Analysis.LocallyConvex.FinalTopology
 public import TauCeti.Geometry.Lie.SchwartzFunction.Basic
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
@@ -57,6 +58,8 @@ it is not the subspace topology.
 * `TauCeti.AdelicSchwartzFunction.topology_eq_of_cofinal`: every cofinal family of supports and
   levels gives the same topology.
 * `TauCeti.AdelicSchwartzFunction.instT2Space`: the space is Hausdorff.
+* `TauCeti.AdelicSchwartzFunction.eq_zero_of_coe_eq_const`: if the height is unbounded, the only
+  constant adelic Schwartz function is zero.
 
 ## References
 
@@ -423,6 +426,16 @@ theorem continuous_slices : Continuous (slices I H Gf) :=
 /-- **The space of adelic Schwartz functions is Hausdorff**, since the slices separate points. -/
 instance instT2Space : T2Space (AdelicSchwartzFunction I H Gf) :=
   .of_injective_continuous slices_injective continuous_slices
+
+/-! ### Constants -/
+
+/-- **Constants are not adelic Schwartz functions** relative to an unbounded height, except zero. -/
+theorem eq_zero_of_coe_eq_const (hH : ¬ BddAbove (range H)) {Φ : AdelicSchwartzFunction I H Gf}
+    {c : ℂ} (hΦ : ∀ p, Φ p = c) : c = 0 := by
+  refine (LieSchwartzFunction.const_mem_schwartzSubmodule_iff (I := I) hH c).1 ?_
+  have h : LieSchwartzFunction.toContMDiffMap I H (slice I H 1 Φ) = ContMDiffMap.const c :=
+    ContMDiffMap.ext fun g ↦ by simp [hΦ]
+  exact h ▸ LieSchwartzFunction.toContMDiffMap_mem (slice I H 1 Φ)
 
 /-! ### Construction of continuous maps -/
 

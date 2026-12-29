@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.Operations
 public import TauCeti.Geometry.Lie.SchwartzFunction.TestFunction
 public import TauCeti.Geometry.Lie.TestFunction.Adelic.Involution
-import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 
 /-!
 # Pure tensors and test functions as adelic Schwartz functions
@@ -38,8 +37,6 @@ functions (`TauCeti.AdelicSchwartzFunction.testFunctionEquiv`).
 
 * `TauCeti.AdelicSchwartzFunction.mem_range_ofTestFunction_iff`: the adelic test functions are the
   adelic Schwartz functions with compact support.
-* `TauCeti.AdelicSchwartzFunction.eq_zero_of_coe_eq_const`: if the height is unbounded, the only
-  constant adelic Schwartz function is zero.
 
 ## References
 
@@ -53,7 +50,7 @@ public section
 
 noncomputable section
 
-open Function LocallyConstant Set
+open Function LocallyConstant
 open scoped ContDiff Manifold TensorProduct
 
 namespace TauCeti.AdelicSchwartzFunction
@@ -62,16 +59,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] {I : ModelWithCorners ℝ E M}
   {G : Type*} [TopologicalSpace G] [ChartedSpace M G] [Group G] [LieGroup I ∞ G]
   {H : GroupHeight G} {Gf : Type*} [Group Gf] [TopologicalSpace Gf]
-
-/-! ### Constants -/
-
-/-- **Constants are not adelic Schwartz functions** relative to an unbounded height, except zero. -/
-theorem eq_zero_of_coe_eq_const (hH : ¬ BddAbove (range H)) {Φ : AdelicSchwartzFunction I H Gf}
-    {c : ℂ} (hΦ : ∀ p, Φ p = c) : c = 0 := by
-  refine (LieSchwartzFunction.const_mem_schwartzSubmodule_iff (I := I) hH c).1 ?_
-  have h : LieSchwartzFunction.toContMDiffMap I H (slice I H 1 Φ) = ContMDiffMap.const c :=
-    ContMDiffMap.ext fun g ↦ by simp [hΦ]
-  exact h ▸ LieSchwartzFunction.toContMDiffMap_mem (slice I H 1 Φ)
 
 /-! ### Locally constant functions and tensor products -/
 
