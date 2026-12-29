@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.AdPairing
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.OneFormHodgeStar
 public import TauCeti.Geometry.Symplectic.AtiyahBott.DeformationCohomology
 import TauCeti.Geometry.Lie.Tangent.Bracket
-import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 
 /-!
 # The Atiyah–Bott form in the Coulomb slice
@@ -18,7 +17,7 @@ Let `P` be a principal `G`-bundle over a closed oriented Riemannian surface `Σ`
 form on `P`. The Coulomb slice at `Θ` consists of the connections `Θ + b` with `d_Θ^* b = 0`. This
 file studies the Atiyah–Bott form `Ω(a, b) = ∫_Σ κ(a ∧ b)` on it, through the Hodge star of
 tensorial one-forms (`TauCeti.PrincipalBundle.adOneFormHodgeStar`), which satisfies
-`Ω(★ a, ★ b) = Ω(a, b)`, and `Ω(a, ★ b) = ⟪a, b⟫` if `κ` is an inner product on the Lie algebra.
+`Ω(★ a, ★ b) = Ω(a, b)`.
 
 The star exchanges the Coulomb condition `d_Θ^* b = 0` with the condition `d_Θ (★ b) = 0`
 (`TauCeti.PrincipalBundle.adCovariantExtDeriv_adOneFormHodgeStar_eq_zero_iff`), and it sends a
@@ -34,8 +33,6 @@ coexact one-forms are also `Ω`-orthogonal to each other.
 
 * `TauCeti.PrincipalBundle.atiyahBottForm_adOneFormHodgeStar_adOneFormHodgeStar`:
   `Ω(★ a, ★ b) = Ω(a, b)`.
-* `TauCeti.PrincipalBundle.atiyahBottForm_innerSL_adOneFormHodgeStar`: `Ω(a, ★ b)` is the `L²` inner
-  product of `a` and `b`, if `κ` is an inner product on the Lie algebra.
 * `TauCeti.PrincipalBundle.atiyahBottForm_eq_zero_of_eq_smoothExteriorCodifferential`:
   `Ω(d_Θ^* ζ, b) = 0` whenever `d_Θ^* b = 0`.
 * `TauCeti.PrincipalBundle.atiyahBottForm_add_add_of_eq_smoothExteriorCodifferential`:
@@ -55,8 +52,8 @@ public section
 
 noncomputable section
 
-open Bundle MeasureTheory Module TauCeti
-open scoped Manifold ContDiff RealInnerProductSpace
+open Bundle Module TauCeti
+open scoped Manifold ContDiff
 open TauCeti.Lie (AdjointModule)
 open CovariantDerivative (leviCivitaConnection)
 
@@ -92,9 +89,9 @@ unit volume, where `α` and `β` are the `ad(P)`-valued one-forms of `a` and `b`
 private theorem adPairing_val_eq_smul_riemannianVolumeForm {x : M} {u v : TangentSpace IB x}
     (huv : riemannianVolumeForm o x ![u, v] = 1) (a b : adTensorialForms G P IB IG 1) :
     (adPairing κ hκ a b).val x =
-      (adPairingSection IB P κ hκ x (adTensorialOneFormsEquivSection a x u)
+      (adPairingSection P IB κ hκ x (adTensorialOneFormsEquivSection a x u)
           (adTensorialOneFormsEquivSection b x v) -
-        adPairingSection IB P κ hκ x (adTensorialOneFormsEquivSection a x v)
+        adPairingSection P IB κ hκ x (adTensorialOneFormsEquivSection a x v)
           (adTensorialOneFormsEquivSection b x u)) • riemannianVolumeForm o x :=
   ContinuousAlternatingMap.ext fun w ↦ by
     rw [apply_eq_smul_riemannianVolumeForm_of_apply_eq_one o _ huv w,
@@ -102,37 +99,6 @@ private theorem adPairing_val_eq_smul_riemannianVolumeForm {x : M} {u v : Tangen
       smul_eq_mul, mul_comm]
 
 end Pairing
-
-section Inner
-
-variable {EG : Type*} [NormedAddCommGroup EG] [InnerProductSpace ℝ EG] [FiniteDimensional ℝ EG]
-  {IG : ModelWithCorners ℝ EG HG} [IG.Boundaryless] [LieGroup IG ∞ G]
-  [ContMDiffFiberBundle ∞ G P IB IG] [IsIsometricSMul G (AdjointModule IG G)] [CompactSpace M]
-
-/-- For the inner product of the Lie algebra, `Ω(a, ★ b)` is the `L²` inner product of the
-`ad(P)`-valued one-forms of `a` and `b`. -/
-theorem atiyahBottForm_innerSL_adOneFormHodgeStar [MeasurableSpace M] [BorelSpace M]
-    (a b : adTensorialForms G P IB IG 1) :
-    atiyahBottForm
-        (AdjointModule.innerSL_adjointContinuousLinearMap_adjointContinuousLinearMap G IG) o a
-        (adOneFormHodgeStar o b) =
-      ∫ x, (adTensorialOneFormsEquivSection a x).hilbertSchmidtInner
-        (adTensorialOneFormsEquivSection b x) ∂riemannianVolume IB M := by
-  have hc : Continuous fun x ↦ (adTensorialOneFormsEquivSection a x).hilbertSchmidtInner
-      (adTensorialOneFormsEquivSection b x) :=
-    ((adTensorialOneFormsEquivSection a).contMDiff.hilbertSchmidtInner_bundle
-      (adTensorialOneFormsEquivSection b).contMDiff).continuous
-  rw [← integralTopForm_smul_riemannianVolumeForm o hc (.of_compactSpace _), atiyahBottForm_apply]
-  refine congrArg _ (funext fun x ↦ ?_)
-  obtain ⟨e, he, hstar⟩ := o.exists_orthonormalBasis_oneFormHodgeStar (F := AdjointModule IG G)
-    (V := AdjointBundle IG G P) x
-  refine (adPairing_val_eq_smul_riemannianVolumeForm o _ he a _).trans
-    (congrArg (· • riemannianVolumeForm o x) ?_)
-  rw [ContinuousLinearMap.hilbertSchmidtInner_eq_sum _ _ e, Fin.sum_univ_two,
-    adTensorialOneFormsEquivSection_adOneFormHodgeStar, (hstar _).1, (hstar _).2, map_neg,
-    adPairingSection_innerSL, adPairingSection_innerSL, sub_neg_eq_add]
-
-end Inner
 
 variable {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
   {IG : ModelWithCorners ℝ EG HG} [IG.Boundaryless] [LieGroup IG ∞ G]
@@ -218,10 +184,10 @@ theorem atiyahBottForm_add_add_of_eq_smoothExteriorCodifferential
     rw [← atiyahBottForm_adOneFormHodgeStar_adOneFormHodgeStar o hκ, ← hξ, ← hξ']
     exact atiyahBottForm_adCovariantDeriv_eq_zero_of_mem_ker hκ o hβ hκs hΘ
       (adCovariantDeriv_mem_ker_adCovariantExtDeriv hβ hΘ hcentral ξ') ξ
-  rw [LinearMap.map_add₂, map_add, map_add, hrr',
-    atiyahBottForm_eq_zero_of_eq_smoothExteriorCodifferential o hκ hΘ hκs hr hb,
-    atiyahBottForm_swap hκ o hκs r' a,
-    atiyahBottForm_eq_zero_of_eq_smoothExteriorCodifferential o hκ hΘ hκs hr' ha,
-    neg_zero, add_zero, add_zero, add_zero]
+  have hrb := atiyahBottForm_eq_zero_of_eq_smoothExteriorCodifferential o hκ hΘ hκs hr hb
+  have har' : atiyahBottForm hκ o a r' = 0 := by
+    simpa [atiyahBottForm_swap hκ o hκs r' a] using
+      atiyahBottForm_eq_zero_of_eq_smoothExteriorCodifferential o hκ hΘ hκs hr' ha
+  simp only [map_add, LinearMap.add_apply, hrr', hrb, har', add_zero]
 
 end TauCeti.PrincipalBundle

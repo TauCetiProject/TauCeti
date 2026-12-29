@@ -17,8 +17,7 @@ Top-degree scalar-valued continuous alternating forms over a commutative ring ar
 by their basis coefficient, which vanishes only for the zero form. On a finite free module of
 rank the degree, every top-degree form `φ`, with values in any module, satisfies
 `φ v = ω v • φ b` for any scalar form `ω` with `ω b = 1`
-(`ContinuousAlternatingMap.apply_eq_smul_of_apply_eq_one`), so a scalar form is a multiple of `ω`
-(`ContinuousAlternatingMap.eq_smul_of_apply_eq_one`). Pullback by a continuous
+(`ContinuousAlternatingMap.apply_eq_smul_of_apply_eq_one`). Pullback by a continuous
 linear endomorphism multiplies that coefficient, and so the form itself, by its determinant.
 Pullback along a continuous linear map `A : E → F` multiplies the coefficient by the determinant
 of `C⁻¹ ∘ A` for any continuous linear equivalence `C : E ≃ F`, the target coefficient being taken
@@ -130,16 +129,6 @@ theorem apply_eq_smul_of_apply_eq_one {N : Type*} [AddCommGroup N] [Module R N]
     simpa using congr($(AlternatingMap.eq_basis_det_smulRight e φ.toAlternatingMap) w)
   rw [ω.apply_eq_det_mul e] at hb
   rw [hφ v, hφ b, ω.apply_eq_det_mul e v, smul_smul, mul_assoc, mul_comm (ω e), hb, mul_one]
-
-omit [DecidableEq ι] in
-/-- **A top-degree form is a multiple of any form taking the value `1`**: on a finite free module
-of rank the number of variables, `φ = φ b • ω` whenever `ω b = 1`. -/
-theorem eq_smul_of_apply_eq_one [StrongRankCondition R] [Module.Free R E] [Module.Finite R E]
-    [ContinuousConstSMul R R] (h : Module.finrank R E = Fintype.card ι) (φ ω : E [⋀^ι]→L[R] R)
-    {b : ι → E} (hb : ω b = 1) : φ = φ b • ω := by
-  ext v
-  rw [smul_apply, smul_eq_mul, mul_comm, ← smul_eq_mul]
-  exact apply_eq_smul_of_apply_eq_one h φ ω hb v
 
 /-- A top-degree form on `ι → R` with values in any module, which is the determinant form times
 a fixed vector `c`, vanishes exactly when `c` does. -/

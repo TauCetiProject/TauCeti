@@ -76,6 +76,6 @@ theorem adOneFormHodgeStar_adOneFormHodgeStar (a : adTensorialForms G P IB IG 1)
   adTensorialOneFormsEquivSection.injective <| by
     rw [adTensorialOneFormsEquivSection_adOneFormHodgeStar,
       adTensorialOneFormsEquivSection_adOneFormHodgeStar, o.oneFormHodgeStar_oneFormHodgeStar]
-    exact (LinearMap.map_neg (adTensorialOneFormsEquivSection (P := P)).toLinearMap a).symm
+    exact (adTensorialOneFormsEquivSection.map_neg a).symm
 
 end TauCeti.PrincipalBundle

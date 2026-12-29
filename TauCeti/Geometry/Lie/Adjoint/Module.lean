@@ -8,9 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.Smooth
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.Algebra.Lie.InvariantForm
-public import Mathlib.Analysis.InnerProductSpace.LinearMap
-public import Mathlib.Topology.MetricSpace.IsometricSMul
-import TauCeti.Analysis.InnerProductSpace.IsometricSMul
+public import Mathlib.Analysis.InnerProductSpace.Defs
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 
 /-!
@@ -32,8 +30,6 @@ with `𝔤`. The action is a smooth linear action by Lie algebra automorphisms:
 * `g • ⁅X, Y⁆ = ⁅g • X, g • Y⁆` (`TauCeti.Lie.AdjointModule.smul_lie`), and a bilinear form
   invariant under the action is invariant under the bracket
   (`TauCeti.Lie.AdjointModule.lieInvariant_of_smul_invariant`);
-* if the action is isometric, the inner product of `𝔤` is `Ad`-invariant
-  (`TauCeti.Lie.AdjointModule.innerSL_adjointContinuousLinearMap_adjointContinuousLinearMap`);
 * a commutative Lie group acts trivially (`TauCeti.Lie.AdjointModule.smul_eq_self`).
 
 ## References
@@ -164,24 +160,6 @@ instance instSMulCommClass : SMulCommClass G ℝ (AdjointModule I G) where
   smul_comm g c X := by
     obtain ⟨X, rfl⟩ := of.surjective X
     rw [← map_smul, smul_of, smul_of, map_smul, map_smul]
-
-variable (G) in
-/-- If `G` acts on the adjoint module by isometries, then the inner product of the Lie algebra is
-invariant under the adjoint action. -/
-theorem innerSL_adjointContinuousLinearMap_adjointContinuousLinearMap
-    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (I : ModelWithCorners ℝ E H)
-    [LieGroup I ∞ G] [IsIsometricSMul G (AdjointModule I G)] (g : G) (u v : E) :
-    innerSL ℝ (E := E) (adjointContinuousLinearMap (I := I) g u)
-      (adjointContinuousLinearMap (I := I) g v) = innerSL ℝ (E := E) u v := by
-  have h := inner_smul_smul_of_isIsometricSMul (𝕜 := ℝ) g (of (I := I) (G := G) u)
-    (of (I := I) (G := G) v)
-  have hu := smul_of (I := I) g u
-  have hv := smul_of (I := I) g v
-  rw [hu, hv] at h
-  -- `adjointContinuousLinearMap g` acts on the type synonym `GroupLieAlgebra I G` of `E`, so
-  -- `innerSL_apply_apply` does not rewrite in the goal; it is used as the outer links instead.
-  exact (innerSL_apply_apply ℝ _ _).trans <| (inner_of (I := I) (G := G) _ _).symm.trans
-    (h.trans ((inner_of u v).trans (innerSL_apply_apply ℝ u v).symm))
 
 /-- The adjoint module is the model space of `G`, as a normed space. -/
 private def modelEquiv : E ≃L[ℝ] AdjointModule I G :=

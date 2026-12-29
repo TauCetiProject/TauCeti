@@ -29,7 +29,8 @@ Both are pointwise identities. The connection `∇` need not be flat or preserve
 
 * `CovariantDerivative.hom_oneFormHodgeStar_apply`: `∇_w (★ α) = -(∇_w α) ∘ J`, that is, `★` is
   parallel.
-* `CovariantDerivative.hom_hom_toBilinearSection_apply`: `∇_w (ξ vol) = (∇_w ξ) vol`.
+* `CovariantDerivative.hom_hom_toBilinearSection_apply_of_eq_riemannianVolumeForm_smul`:
+  `∇_w (ξ vol) = (∇_w ξ) vol`.
 * `CovariantDerivative.smoothExteriorCovDeriv_oneFormHodgeStar_apply`: `d_∇ (★ α) = -(∇* α) vol`.
 * `CovariantDerivative.smoothExteriorCovDeriv_oneFormHodgeStar_apply_basis`: the value of
   `d_∇ (★ α)` on a positive orthonormal basis is `-∇* α`.
@@ -90,7 +91,7 @@ theorem hom_oneFormHodgeStar_apply
 
 /-- The covariant derivative of `ξ vol`, as a section of bilinear maps, is `∇ξ ⊗ vol`:
 `∇_w (ξ vol) (u, v) = ⟪J u, v⟫ ∇_w ξ`, for any metric connection on the tangent bundle. -/
-theorem hom_hom_toBilinearSection_apply
+theorem hom_hom_toBilinearSection_apply_of_eq_riemannianVolumeForm_smul
     {covT : _root_.CovariantDerivative I E (TangentSpace I : M → Type _)}
     (hT : IsMetricCompatible (V := fun x : M ↦ TangentSpace I x) covT)
     {ζ : Cₛ^∞⟮I; E [⋀^Fin 2]→L[ℝ] F, fun x : M ↦ TangentSpace I x [⋀^Fin 2]→L[ℝ] V x⟯}
@@ -112,7 +113,7 @@ theorem hom_hom_toBilinearSection_apply
   have hξ := ξ.contMDiff.mdifferentiableAt (x := x) (by simp)
   -- As `J` is parallel, `w ⟪J X, Y⟫ = ⟪J (∇_w X), Y⟫ + ⟪J X, ∇_w Y⟫`.
   have hcovJ : covT (fun y ↦ J y (X y)) x w = J x (covT X x w) :=
-    covT.covariantDerivative_clm_apply_of_hom_eq_zero covT hJ hX' 
+    covT.covariantDerivative_clm_apply_of_hom_eq_zero covT hJ hX'
       (hT.hom_rightAngleAlmostComplexStructure_eq_zero o x) w
   have hd : mvfderiv I (fun y ↦ ⟪J y (X y), Y y⟫) x w =
       ⟪J x (covT X x w), Y x⟫ + ⟪J x (X x), covT Y x w⟫ := by
@@ -145,8 +146,8 @@ theorem smoothExteriorCovDeriv_oneFormHodgeStar_apply_basis
     o.rightAngleAlmostComplexStructure_apply, o.rightAngleAlmostComplexStructure_apply,
     (o.orientationAt x).rightAngleRotation_basis_zero hb,
     (o.orientationAt x).rightAngleRotation_basis_one hb, smoothFormalAdjoint_apply,
-    formalAdjoint_eq_sum _ _ _ _ b, Fin.sum_univ_two, map_neg]
-  abel
+    formalAdjoint_eq_sum _ _ _ _ b]
+  simp [Fin.sum_univ_two]
 
 /-- **The exterior derivative of the Hodge star is the formal adjoint**: `d_∇ (★ α) = -(∇* α) vol`,
 for any connection `∇` on a bundle over an oriented Riemannian surface. -/
@@ -199,7 +200,8 @@ theorem oneFormHodgeStar_smoothExteriorCodifferential_eq
   rw [Manifold.Orientation.oneFormHodgeStar_apply_apply, smoothExteriorCodifferential_apply,
     smoothFormalAdjoint_apply, formalAdjoint_eq_sum _ _ _ _ b, neg_apply, neg_neg,
     sum_apply, smoothCovariantDerivative_apply]
-  simp only [hom_hom_toBilinearSection_apply o cov hT hζ, o.inner_rightAngleAlmostComplexStructure]
+  simp only [hom_hom_toBilinearSection_apply_of_eq_riemannianVolumeForm_smul o cov hT hζ,
+    o.inner_rightAngleAlmostComplexStructure]
   conv_rhs => rw [← b.sum_repr' v]
   simp only [map_sum, map_smul]
 

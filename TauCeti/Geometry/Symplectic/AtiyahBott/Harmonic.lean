@@ -119,11 +119,13 @@ theorem AssociatedBundle.nondegenerate_restrict_atiyahBottForm_adHarmonicOneForm
       LinearMap.comp_apply]
   have hc : atiyahBottForm hκ o a c = 0 :=
     h ⟨c, (adTensorialOneFormsEquivSection_mem_harmonicOneForms_iff hΘ _).1 hγ⟩
-  rw [hb, map_add, map_add, hc, add_zero, atiyahBottForm_swap hκ o hκs r a,
-    atiyahBottForm_swap hκ o hκs (adCovariantDeriv hβ hΘ ξ) a,
-    atiyahBottForm_eq_zero_of_eq_smoothExteriorCodifferential o hκ hΘ hκs hr ha₁,
-    atiyahBottForm_adCovariantDeriv_eq_zero_of_mem_ker hκ o hβ hκs hΘ
-      (LinearMap.mem_ker.2 ha₂) ξ, neg_zero, add_zero]
+  have hr0 : atiyahBottForm hκ o a r = 0 := by
+    simpa [atiyahBottForm_swap hκ o hκs r a] using
+      atiyahBottForm_eq_zero_of_eq_smoothExteriorCodifferential o hκ hΘ hκs hr ha₁
+  have hξ0 : atiyahBottForm hκ o a (adCovariantDeriv hβ hΘ ξ) = 0 := by
+    simpa [atiyahBottForm_swap hκ o hκs (adCovariantDeriv hβ hΘ ξ) a] using
+      atiyahBottForm_adCovariantDeriv_eq_zero_of_mem_ker hκ o hβ hκs hΘ (LinearMap.mem_ker.2 ha₂) ξ
+  simp only [hb, map_add, hr0, hξ0, hc, add_zero]
 
 /-- **The Atiyah–Bott form on harmonic one-forms is the pairing on `H¹_Θ`.** Under the isomorphism
 `ℋ¹_Θ ≃ H¹_Θ(Σ; ad P)` of Hodge theory, the pairing `([a], [b]) ↦ ∫_Σ κ(a ∧ b)` on `H¹_Θ` is the

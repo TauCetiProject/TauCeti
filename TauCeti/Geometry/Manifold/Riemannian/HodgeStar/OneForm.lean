@@ -87,8 +87,8 @@ theorem oneFormHodgeStar_oneFormHodgeStar (o : Manifold.Orientation I M (Fin 2))
     o.oneFormHodgeStar (o.oneFormHodgeStar α) = -α := by
   ext x v
   rw [oneFormHodgeStar_apply_apply, oneFormHodgeStar_apply_apply, neg_neg,
-    SmoothAlmostComplexStructure.apply_apply, map_neg, ContMDiffSection.coe_neg, Pi.neg_apply,
-    neg_apply]
+    SmoothAlmostComplexStructure.apply_apply]
+  simp
 
 /-- At each point there is a positive orthonormal basis `(e₁, e₂)`, on which the volume form is `1`,
 with `(★ α) e₁ = -α e₂` and `(★ α) e₂ = α e₁` for every one-form `α`. -/
