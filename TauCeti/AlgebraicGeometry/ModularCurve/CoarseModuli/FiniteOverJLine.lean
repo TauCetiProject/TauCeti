@@ -89,10 +89,9 @@ private theorem exists_epi_comp_toJLine_mem {W : MorphismProperty Scheme.{u}}
     ∃ (V : Scheme.{u}) (q : V ⟶ C.M), Epi q ∧ W (q ≫ C.toJLine) := by
   let V := U.baseChangeFunctor.obj (D.rep U)
   let t := D.tensorRepresentableBy r
-  have hf : E.HasProperty @Flat :=
-    E.hasProperty_iff.mpr fun X ↦ have := E.hasProperty_iff.mp he X; inferInstance
+  have hf : E.HasProperty @Flat := he.mono fun _ _ f (_ : Etale f) ↦ inferInstance
   have hl : E.HasProperty @LocallyOfFinitePresentation :=
-    E.hasProperty_iff.mpr fun X ↦ have := E.hasProperty_iff.mp he X; inferInstance
+    he.mono fun _ _ f (_ : Etale f) ↦ inferInstance
   refine ⟨V.base, C.classify V (t.homEquiv (𝟙 V)).1,
     C.epi_classify fun _ ↦ E.isFppfLocallyPullback_fst_homEquiv_id t hf hl hs, ?_⟩
   let f := U.baseChangeFunctorHom (D.rep U)
