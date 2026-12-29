@@ -15,9 +15,11 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Matrix.MeasurableSpace
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Matrix.Determinant.Sqrt
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.Polish
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Gram
 import TauCeti.MeasureTheory.Covering.DisjointCover
@@ -73,6 +75,8 @@ orientation is used, and `M` may have boundary or corners.
 * `Module.Basis.riemannianJacobian_postcomp_le`: for `f` differentiable at `x` and `g`
   differentiable at `f x`, an outer differential of norm at most `C` bounds the Jacobian of
   `g ∘ f` at `x` by `C ^ dim V` times the Jacobian of `f` at `x`.
+* `TauCeti.riemannianJacobian_comp_of_inner_mfderiv`: composition with a map whose differential
+  preserves inner products does not change the Jacobian.
 * `TauCeti.riemannianJacobian_eq_normDet`: for an orthonormal basis, the Jacobian is the norm
   determinant of the differential.
 * `TauCeti.riemannianJacobian_eq_sqrt_pow_of_inner_mfderiv`: for an orthonormal basis, the
@@ -81,6 +85,8 @@ orientation is used, and `M` may have boundary or corners.
   does not depend on the basis.
 * `Module.Basis.setLIntegral_riemannianVolume_image_of_injOn`: nonnegative change of variables
   on a measurable injective carrier, without measurability assumptions on the weight.
+* `TauCeti.exists_euclidean_parametrization_of_subset_chart`: a measurable subset of a chart source,
+  parametrized by a subset of a Euclidean space, with its volume as an integral of the Jacobian.
 * `Module.Basis.map_withDensity_riemannianJacobian_of_injOn` and
   `Module.Basis.restrict_map_withDensity_riemannianJacobian_of_injOn`: the corresponding
   pushforward identities for the map and its subtype restriction.
@@ -376,6 +382,22 @@ theorem _root_.Module.Basis.riemannianJacobian_postcomp_le {V E' H' N : Type*}
   rw [riemannianJacobian_changeBasis u.toBasis b, riemannianJacobian_changeBasis u.toBasis b,
     mul_left_comm (C ^ Module.finrank ℝ V)]
   exact mul_le_mul_of_nonneg_left hu (abs_nonneg _)
+
+/-- Composition with a map `f` whose tangent map preserves the inner products does not change the
+Riemannian Jacobian. -/
+theorem riemannianJacobian_comp_of_inner_mfderiv {E' H' N : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+    (b : Module.Basis ι ℝ F) {f : M → N} {g : F → M} {y : F}
+    (hf : MDifferentiableAt I J f (g y)) (hg : MDifferentiableAt 𝓘(ℝ, F) I g y)
+    (hinner : ∀ v w : TangentSpace I (g y),
+      ⟪mfderiv I J f (g y) v, mfderiv I J f (g y) w⟫_ℝ = ⟪v, w⟫_ℝ) :
+    riemannianJacobian (I := J) b (f ∘ g) y = riemannianJacobian (I := I) b g y := by
+  simp only [riemannianJacobian_eq_sqrt_det_gram]
+  congr 2
+  ext i j
+  rw [Matrix.gram_apply, Matrix.gram_apply, mfderiv_comp y hf hg]
+  exact hinner _ _
 
 /-- **The Riemannian Jacobian of a conformal map.** If the differential of `f` at `x` multiplies
 the inner product of an inner product space by a factor `c`, then the Riemannian Jacobian of `f`
@@ -757,6 +779,50 @@ theorem _root_.Module.Basis.setLIntegral_riemannianVolume_image_of_injOn
         (himage (ha n) (has n)) (hinj.mono (has n)) (hmap n)
         (fun x hx ↦ hf x (has n hx)) φ
     _ = _ := by rw [← lintegral_iUnion ha hdisj, hUnion]
+
+omit [BorelSpace F] [MeasurableSpace F] in
+/-- **Parametrization of a chart domain by a Euclidean space.** A measurable subset `u` of a chart
+source of a manifold without boundary is the image of a measurable set `s ⊆ ℝ^m`, `m = dim M`, under
+a map `g` that is injective on `s`, and `C¹` with invertible differential on an open set `O ⊇ s`.
+The Riemannian volume of `u` is the integral over `s` of the Jacobian of `g`. -/
+theorem exists_euclidean_parametrization_of_subset_chart [I.Boundaryless] {α : M} {u : Set M}
+    (hu : MeasurableSet u) (huα : u ⊆ (chartAt H α).source) :
+    ∃ (O s : Set (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))))
+      (g : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) → M), IsOpen O ∧ MeasurableSet s ∧ s ⊆ O ∧
+      ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) I 1 g O ∧
+      (∀ y ∈ O, (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) I g y).IsInvertible) ∧
+      InjOn g s ∧ g '' s = u ∧
+      riemannianVolume I M u = ∫⁻ y in s, ENNReal.ofReal (riemannianJacobian (I := I)
+        (EuclideanSpace.basisFun (Fin (Module.finrank ℝ E)) ℝ).toBasis g y) := by
+  -- `g = e⁻¹ ∘ L` and `s = L⁻¹ (e '' u)`, where `e` is the chart at `α` and `L` is a linear
+  -- isomorphism from the Euclidean space.
+  let P := EuclideanSpace ℝ (Fin (Module.finrank ℝ E))
+  let L : P ≃L[ℝ] E := ContinuousLinearEquiv.ofFinrankEq finrank_euclideanSpace_fin
+  let e := extChartAt I α
+  let g : P → M := e.symm ∘ L
+  let O : Set P := L ⁻¹' e.target
+  let s : Set P := L ⁻¹' (e '' u)
+  have hue : u ⊆ e.source := by rwa [extChartAt_source]
+  have hsO : s ⊆ O := by
+    rintro y ⟨z, hz, hzy⟩
+    exact mem_preimage.2 (hzy ▸ e.map_source (hue hz))
+  have hs : MeasurableSet s := (hu.image_extChartAt α hue).preimage L.continuous.measurable
+  have hgs : g '' s = u := by
+    rw [image_comp, image_preimage_eq _ L.surjective]
+    exact e.symm_image_image_of_subset_source hue
+  have hginj : InjOn g s := fun y hy y' hy' h ↦
+    L.injective (e.symm.injOn (hsO hy) (hsO hy') h)
+  have hgD (y : P) (hy : y ∈ O) : (mfderiv 𝓘(ℝ, P) I g y).IsInvertible := by
+    refine isInvertible_mfderiv_comp (isInvertible_mfderiv_extChartAt_symm hy) ?_
+    rw [L.hasFDerivAt.hasMFDerivAt.mfderiv]
+    exact ⟨L, rfl⟩
+  let b := EuclideanSpace.basisFun (Fin (Module.finrank ℝ E)) ℝ
+  have hvol := b.toBasis.setLIntegral_riemannianVolume_image_of_injOn (I := I) (by simp) hs hginj
+    (fun y hy ↦ mdifferentiableAt_of_isInvertible_mfderiv (hgD y (hsO hy))) (fun _ ↦ 1)
+  simp only [lintegral_one, Measure.restrict_apply_univ, mul_one, b.addHaar_eq_volume, hgs] at hvol
+  exact ⟨O, s, g, (isOpen_extChartAt_target α).preimage L.continuous, hs, hsO,
+    (contMDiffOn_extChartAt_symm α).comp L.contDiff.contMDiff.contMDiffOn fun y hy ↦ hy, hgD, hginj,
+    hgs, hvol⟩
 
 /-- An injective map differentiable at every point of a measurable carrier pushes its
 Jacobian-weighted coordinate measure to Riemannian volume restricted to its image. -/
