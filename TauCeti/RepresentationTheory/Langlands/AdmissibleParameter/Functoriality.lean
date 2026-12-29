@@ -1,0 +1,208 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.Langlands.AdmissibleParameter.Tempered
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
+import TauCeti.GroupTheory.OrderOfElement.Cauchy
+import TauCeti.Topology.Algebra.PointTopology.Separation
+import TauCeti.Topology.Separation.Hausdorff
+
+/-!
+# Functoriality of admissible parameters
+
+Let a group `W` act on affine groups `G = Spec H` and `G' = Spec H'` over a field `k`, and let
+`G → G'` be a `W`-equivariant homomorphism. It induces a homomorphism of L-groups
+`G(k) ⋊ W → G'(k) ⋊ W` over `W`. The composite of an admissible parameter of `G` with this
+homomorphism is an admissible parameter of `G'`, and this construction descends to conjugacy
+classes.
+
+If `G` is a closed subgroup of `G'` and `k` is algebraically closed, then the parameters of `G'`
+that arise are those with values in the L-group of `G`.
+
+## Main definitions
+
+* `TauCeti.Langlands.AdmissibleParameter.map`: the composite of an admissible parameter with the
+  homomorphism of L-groups.
+* `TauCeti.Langlands.AdmissibleParameterClass.map`: the induced map on conjugacy classes.
+
+## Main results
+
+* `TauCeti.Langlands.AdmissibleParameter.mem_range_map_iff_of_surjective`: for a closed immersion,
+  the image consists of the parameters with values in the closed subgroup.
+* `TauCeti.Langlands.AdmissibleParameter.IsTempered.map`: temperedness is preserved.
+
+## References
+
+* A. Borel, *Automorphic L-functions*, §8.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory SemidirectProduct TauCeti.CommHopfAlgCat Topology
+open scoped MatrixGroups SemidirectProduct
+
+namespace TauCeti.Langlands
+
+universe u v
+
+variable {k : Type u} [Field k] [PerfectField k] [TopologicalSpace k]
+  {H H' : _root_.CommHopfAlgCat.{u} k} {W : Type v} [Group W] [TopologicalSpace W]
+  {σ : W →* Aut H} [Finite σ.range] [NeZero (Nat.card σ.range : k)]
+  {σ' : W →* Aut H'} [Finite σ'.range] [NeZero (Nat.card σ'.range : k)] {I : Subgroup W}
+  {φ : H' ⟶ H} (h : ∀ w, (σ' w).asIso.hom ≫ φ = φ ≫ (σ w).asIso.hom)
+
+namespace AdmissibleParameter
+
+/-- **Functoriality of admissible parameters.** The composite of an admissible parameter of `G` with
+the homomorphism of L-groups induced by an equivariant homomorphism `G → G'`, given by `φ` on
+coordinate rings. The orders of the finite groups through which `W` acts are assumed to be nonzero
+in `k`, so that semisimple elements are preserved. -/
+def map (ρ : AdmissibleParameter σ I) : AdmissibleParameter σ' I where
+  toMonoidHom := (LGroup.map φ (.id W) h k).comp ρ.toMonoidHom
+  rightHom_comp_toMonoidHom := MonoidHom.ext fun x ↦ by simp
+  continuous_toMonoidHom :=
+    (LGroup.continuous_map φ (.id W) h k continuous_id).comp ρ.continuous_toMonoidHom
+  finite_image_left := by
+    simpa [Set.image_image, -BialgHom.mapDomain_apply] using
+      ρ.finite_image_left.image (BialgHom.mapDomain φ.hom)
+  isSemisimple_toMonoidHom w := (ρ.isSemisimple_toMonoidHom w).map (f := .id W) h
+    (σ.range.natCast_orderOf_ne_zero ⟨_, rfl⟩ (NeZero.ne _))
+    (σ'.range.natCast_orderOf_ne_zero ⟨_, rfl⟩ (NeZero.ne _))
+  isAlgebraic_comp_inr := ρ.isAlgebraic_comp_inr.map (f := .id W) h
+
+@[simp]
+theorem map_apply (ρ : AdmissibleParameter σ I) (x : W × SL(2, k)) :
+    ρ.map h x = LGroup.map φ (.id W) h k (ρ x) :=
+  (rfl)
+
+@[simp]
+theorem toMonoidHom_map (ρ : AdmissibleParameter σ I) :
+    (ρ.map h).toMonoidHom = (LGroup.map φ (.id W) h k).comp ρ.toMonoidHom :=
+  (rfl)
+
+/-- The identity of `G` induces the identity on admissible parameters. -/
+@[simp]
+theorem map_id (ρ : AdmissibleParameter σ I) : ρ.map (φ := 𝟙 H) (fun _ ↦ by simp) = ρ :=
+  ext fun x ↦ by simp
+
+/-- The map induced by a composite is the composite of the induced maps. -/
+theorem map_map {H'' : _root_.CommHopfAlgCat.{u} k} {σ'' : W →* Aut H''} [Finite σ''.range]
+    [NeZero (Nat.card σ''.range : k)] {φ' : H'' ⟶ H'}
+    (h' : ∀ w, (σ'' w).asIso.hom ≫ φ' = φ' ≫ (σ' w).asIso.hom) (ρ : AdmissibleParameter σ I) :
+    (ρ.map h).map h' = ρ.map (φ := φ' ≫ φ) (fun w ↦ by simp [reassoc_of% (h' w), h w]) :=
+  ext fun x ↦ by simpa using DFunLike.congr_fun (LGroup.map_comp_map φ (.id W) h k φ' (.id W) h') _
+
+/-- For a closed immersion `G → G'` an admissible parameter of `G` is determined by its image. -/
+theorem map_injective_of_surjective (hφ : Function.Surjective φ.hom) :
+    Function.Injective (map (I := I) h) := fun ρ ρ' hρ ↦
+  ext fun x ↦ LGroup.map_injective φ (.id W) h k hφ Function.injective_id <| by
+    simpa using DFunLike.congr_fun hρ x
+
+/-- **Parameters with values in a closed subgroup.** Let `G` be a closed subgroup of `G'`, stable
+under `W`, over an algebraically closed field. An admissible parameter of `G'` comes from one of `G`
+if and only if its `G'(k)`-coordinates lie in `G(k)`. -/
+theorem mem_range_map_iff_of_surjective [IsAlgClosed k] (hφ : Function.Surjective φ.hom)
+    {ρ' : AdmissibleParameter σ' I} :
+    ρ' ∈ Set.range (map (I := I) h) ↔
+      ∀ x, (ρ' x).left ∈ (BialgHom.mapDomain (A := k) φ.hom).range := by
+  refine ⟨?_, fun hρ' ↦ ?_⟩
+  · rintro ⟨ρ, rfl⟩ x
+    exact ⟨(ρ x).left, by simp⟩
+  · obtain ⟨θ, hθ⟩ := (LGroup.exists_map_comp_eq_iff φ (.id W) h k hφ Function.bijective_id
+      (ρ := ρ'.toMonoidHom)).mpr hρ'
+    have hθ' (x : W × SL(2, k)) : LGroup.map φ (.id W) h k (θ x) = ρ' x := DFunLike.congr_fun hθ x
+    have hr (x : W × SL(2, k)) : (θ x).right = x.1 := by
+      simpa using congrArg SemidirectProduct.right (hθ' x)
+    have halg : LGroup.IsAlgebraic
+        ((LGroup.map φ (.id W) h k).comp (θ.comp (MonoidHom.inr W SL(2, k)))) := by
+      simpa only [← MonoidHom.comp_assoc, hθ] using ρ'.isAlgebraic_comp_inr
+    have hss (w : W) : LGroup.IsSemisimple (LGroup.map φ (.id W) h k (θ (w, 1))) := by
+      rw [hθ']
+      exact ρ'.isSemisimple_toMonoidHom w
+    have hcont : Continuous θ := (LGroup.isEmbedding_map φ (.id W) h k hφ .id).continuous_iff.mpr
+      ((map_continuous ρ').congr fun x ↦ (hθ' x).symm)
+    have hfin : ((fun w ↦ (θ (w, 1)).left) '' (I : Set W)).Finite := by
+      refine Set.Finite.of_finite_image (f := BialgHom.mapDomain (A := k) φ.hom) ?_
+        (BialgHom.mapDomain_injective_of_surjective φ.hom hφ).injOn
+      simpa [Set.image_image, ← hθ', -BialgHom.mapDomain_apply] using ρ'.finite_image_left
+    have hss' (w : W) : LGroup.IsSemisimple (θ (w, 1)) :=
+      (LGroup.isSemisimple_map_iff_of_surjective (f := .id W) h hφ
+        (σ'.range.natCast_orderOf_ne_zero ⟨_, rfl⟩ (NeZero.ne _))).mp (hss w)
+    have halg' := (LGroup.isAlgebraic_map_comp_iff_of_surjective (f := .id W) h hφ
+      (θ := θ.comp (MonoidHom.inr W SL(2, k))) fun s ↦ hr (1, s)).mp halg
+    exact ⟨⟨θ, MonoidHom.ext hr, hcont, hfin, hss', halg'⟩, ext hθ'⟩
+
+/-- **Functoriality preserves tempered parameters.** -/
+theorem IsTempered.map [T2Space k] {ρ : AdmissibleParameter σ I} (hρ : ρ.IsTempered) :
+    (ρ.map h).IsTempered := by
+  rw [isTempered_iff] at hρ ⊢
+  simpa [Function.comp_def, -BialgHom.mapDomain_apply] using
+    IsCompact.closure_range_comp hρ (BialgHom.continuous_mapDomain φ.hom)
+
+/-- For a closed immersion `G → G'` an admissible parameter of `G` is tempered exactly when its
+image is. -/
+theorem isTempered_map_iff_of_surjective [T2Space k] (hφ : Function.Surjective φ.hom)
+    {ρ : AdmissibleParameter σ I} :
+    (ρ.map h).IsTempered ↔ ρ.IsTempered := by
+  have he := BialgHom.isClosedEmbedding_mapDomain_of_surjective (R := k) hφ
+  rw [isTempered_iff, isTempered_iff, he.isCompact_iff, ← he.closure_image_eq, ← Set.range_comp]
+  simp [Function.comp_def, -BialgHom.mapDomain_apply]
+
+section Conj
+
+variable [SeparatelyContinuousMul (LGroup σ k)] [SeparatelyContinuousMul (LGroup σ' k)]
+
+/-- Functoriality commutes with conjugation. -/
+@[simp]
+theorem map_smul (x : (rightHom : LGroup σ k →* W).ker) (ρ : AdmissibleParameter σ I) :
+    (x • ρ).map h = LGroup.mapKer φ (.id W) h k x • ρ.map h :=
+  ext fun y ↦ by simp
+
+end Conj
+
+end AdmissibleParameter
+
+namespace AdmissibleParameterClass
+
+variable [SeparatelyContinuousMul (LGroup σ k)] [SeparatelyContinuousMul (LGroup σ' k)]
+
+/-- **Functoriality on conjugacy classes**: the map from conjugacy classes of admissible parameters
+of `G` to those of `G'` induced by an equivariant homomorphism `G → G'`. -/
+def map : AdmissibleParameterClass σ I → AdmissibleParameterClass σ' I :=
+  MulActionHom.orbitRelQuotientMap (σ := LGroup.mapKer φ (.id W) h k)
+    ⟨AdmissibleParameter.map h, fun x ρ ↦ ρ.map_smul h x⟩
+
+@[simp]
+theorem map_mk (ρ : AdmissibleParameter σ I) :
+    map h (Quotient.mk _ ρ) = Quotient.mk _ (ρ.map h) :=
+  MulActionHom.orbitRelQuotientMap_mk _ ρ
+
+/-- The identity of `G` induces the identity on conjugacy classes. -/
+@[simp]
+theorem map_id (c : AdmissibleParameterClass σ I) : c.map (φ := 𝟙 H) (fun _ ↦ by simp) = c := by
+  induction c using Quotient.inductionOn with
+  | h ρ => simp
+
+/-- The map on conjugacy classes induced by a composite is the composite of the induced maps. -/
+theorem map_map {H'' : _root_.CommHopfAlgCat.{u} k} {σ'' : W →* Aut H''} [Finite σ''.range]
+    [NeZero (Nat.card σ''.range : k)] [SeparatelyContinuousMul (LGroup σ'' k)] {φ' : H'' ⟶ H'}
+    (h' : ∀ w, (σ'' w).asIso.hom ≫ φ' = φ' ≫ (σ' w).asIso.hom) (c : AdmissibleParameterClass σ I) :
+    (c.map h).map h' = c.map (φ := φ' ≫ φ) (fun w ↦ by simp [reassoc_of% (h' w), h w]) := by
+  induction c using Quotient.inductionOn with
+  | h ρ => simp [AdmissibleParameter.map_map]
+
+/-- Functoriality preserves tempered conjugacy classes. -/
+theorem IsTempered.map [T2Space k] {c : AdmissibleParameterClass σ I} (hc : c.IsTempered) :
+    (c.map h).IsTempered := by
+  induction c using Quotient.inductionOn with
+  | h ρ => simpa using ((isTempered_mk ρ).mp hc).map h
+
+end AdmissibleParameterClass
+
+end TauCeti.Langlands

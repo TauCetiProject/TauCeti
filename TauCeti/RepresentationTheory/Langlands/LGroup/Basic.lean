@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Poi
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Topology.Algebra.Group.Semidirect.Product
 public import TauCeti.Topology.Algebra.PointTopology.Group
+import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.GroupTheory.SemidirectProduct
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
@@ -40,7 +41,8 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
 
 * `TauCeti.Langlands.LGroup`: the semidirect product `G(K) ⋊ W`.
 * `TauCeti.Langlands.LGroup.map`: the homomorphism of L-groups induced by an equivariant
-  homomorphism of affine groups.
+  homomorphism of affine groups, and `TauCeti.Langlands.LGroup.mapKer`, its restriction to the
+  kernels `G(K)` of the projections.
 * `TauCeti.Langlands.LGroup.toFiniteForm`: the homomorphism from `G(K) ⋊ W` to the `K`-points of
   the affine group `G ⋊ Q`.
 * `TauCeti.Langlands.LGroup.representation`: the representation of the group `G(K) ⋊ Q` attached to
@@ -50,7 +52,11 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
 
 * `TauCeti.Langlands.LGroup.isTopologicalGroup`: the L-group is a topological group if an open
   subgroup of `W` acts trivially.
-* `TauCeti.Langlands.LGroup.map_injective`: functoriality preserves injectivity.
+* `TauCeti.Langlands.LGroup.map_injective` and `TauCeti.Langlands.LGroup.isEmbedding_map`: a closed
+  immersion of affine groups gives an injective homomorphism of L-groups, and an embedding of
+  topological spaces.
+* `TauCeti.Langlands.LGroup.exists_map_comp_eq_iff`: the homomorphisms to the L-group of `G'` which
+  factor through the L-group of a closed subgroup.
 * `TauCeti.Langlands.LGroup.ker_toFiniteForm`: the kernel of the comparison with a finite form is
   the kernel of `W → Q`.
 * `TauCeti.Langlands.LGroup.finite_image_toFiniteForm_iff`: a set of elements has finite image in
@@ -68,7 +74,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Opposite WithConv SemidirectProduct TauCeti.CommHopfAlgCat
+open CategoryTheory Opposite WithConv SemidirectProduct TauCeti.CommHopfAlgCat Topology
 
 namespace TauCeti.Langlands
 
@@ -169,6 +175,47 @@ theorem map_comp_map {H'' : _root_.CommHopfAlgCat.{u} k} {W'' : Type*} [Group W'
 theorem continuous_map [TopologicalSpace K] [TopologicalSpace W] [TopologicalSpace W']
     (hf : Continuous f) : Continuous (map φ f h K) :=
   SemidirectProduct.continuous_map (BialgHom.continuous_mapDomain _) hf
+
+/-- If the homomorphism of affine groups is a closed immersion and `f` is an embedding, then the
+homomorphism of L-groups is an embedding. -/
+theorem isEmbedding_map [TopologicalSpace K] [TopologicalSpace W] [TopologicalSpace W']
+    (hφ : Function.Surjective φ.hom) (hf : IsEmbedding f) : IsEmbedding (map φ f h K) :=
+  SemidirectProduct.isEmbedding_map (BialgHom.isEmbedding_mapDomain_of_surjective _ hφ) hf
+
+/-- If `f` is surjective, then an element of the L-group of `G'` comes from the L-group of `G`
+exactly when its `G'(K)`-coordinate comes from `G(K)`. -/
+theorem mem_range_map_iff (hf : Function.Surjective f) {y : LGroup σ' K} :
+    y ∈ (map φ f h K).range ↔ y.left ∈ (BialgHom.mapDomain (A := K) φ.hom).range := by
+  constructor
+  · rintro ⟨x, rfl⟩
+    exact ⟨x.left, (map_left φ f h K x).symm⟩
+  · rintro ⟨g, hg⟩
+    obtain ⟨w, hw⟩ := hf y.right
+    exact ⟨⟨g, w⟩, SemidirectProduct.ext (by simp [← hg]) (by simp [hw])⟩
+
+/-- Let `G` be a closed subgroup of `G'`, stable under `W`. A homomorphism to the L-group of `G'`
+factors through the L-group of `G`, for the same group `W`, exactly when its `G'(K)`-coordinates lie
+in `G(K)`. -/
+theorem exists_map_comp_eq_iff {M : Type*} [Monoid M] (hφ : Function.Surjective φ.hom)
+    (hf : Function.Bijective f) {ρ : M →* LGroup σ' K} :
+    (∃ θ : M →* LGroup σ K, (map φ f h K).comp θ = ρ) ↔
+      ∀ x, (ρ x).left ∈ (BialgHom.mapDomain (A := K) φ.hom).range := by
+  simp_rw [← mem_range_map_iff φ f h K hf.surjective]
+  exact ⟨by rintro ⟨θ, rfl⟩ x; exact ⟨θ x, rfl⟩, fun hρ ↦
+    ((ρ.existsUnique_comp_eq_iff_of_injective _ (map_injective φ f h K hφ hf.injective)).mpr
+      hρ).exists⟩
+
+/-- The homomorphism of L-groups sends the kernel `G(K)` of the projection to `W` to the kernel
+`G'(K)` of the projection to `W'`. This is its restriction to these subgroups. -/
+def mapKer : (rightHom : LGroup σ K →* W).ker →* (rightHom : LGroup σ' K →* W').ker :=
+  ((map φ f h K).comp (Subgroup.subtype _)).codRestrict _ fun x ↦ by
+    have hx : (x : LGroup σ K).right = 1 := x.property
+    simp [MonoidHom.mem_ker, hx]
+
+@[simp]
+theorem coe_mapKer (x : (rightHom : LGroup σ K →* W).ker) :
+    (mapKer φ f h K x : LGroup σ' K) = map φ f h K x :=
+  (rfl)
 
 end Map
 
