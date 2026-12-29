@@ -10,6 +10,7 @@ public import TauCeti.Statistics.Spatial.Infill.QuadraticVariation
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Analysis.PositiveDefinite.RealValued
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Measure.MutuallySingular
 
 /-!
 # Different slopes give orthogonal Gaussian laws on `[0, 1]`
@@ -28,6 +29,9 @@ The statistic only reads the path on `[0, 1]`, and constant shifts cancel in eac
   constant mean and covariance `K (s - t)`.
 * `Matrix.PosSemidef.gaussianFieldLaw_mutuallySingular_of_slope_ne_of_contDiffOn` shows
   that two such laws with different slopes are mutually singular, even for different means.
+* `Matrix.PosSemidef.gaussianFieldLaw_mutuallySingular_of_deriv_ne` treats covariances `f |t|`
+  with `f` of class C² on `ℝ`, for any index set that contains an interval of positive length:
+  the laws are mutually singular if the derivatives of the two functions `f` at `0` differ.
 
 No explicit positivity hypothesis is needed. The slopes are automatically nonnegative,
 and zero is allowed.
@@ -121,5 +125,70 @@ theorem _root_.Matrix.PosSemidef.gaussianFieldLaw_mutuallySingular_of_slope_ne_o
   (hK₀.tendstoInMeasure_halfQuadraticVariation_gaussianFieldLaw m₀ h₀ h₀2 h₀b).mutuallySingular
     (hK₁.tendstoInMeasure_halfQuadraticVariation_gaussianFieldLaw m₁ h₁ h₁2 h₁b)
     (.of_forall fun _ ↦ hne)
+
+/-- If `f` is of class C² on `ℝ`, then `t ↦ f |t|` has the expansion at `0`, with slope `-f' 0`, and
+the regularity on `(0, 1]` which the results on quadratic variations ask of a covariance. -/
+private theorem isLittleO_contDiffOn_bounded_comp_abs {f : ℝ → ℝ} (hf : ContDiff ℝ 2 f) :
+    (fun t ↦ f |t| - (f 0 - -deriv f 0 * |t|)) =o[𝓝 0] (fun t ↦ t) ∧
+      ContDiffOn ℝ 2 (fun t ↦ f |t|) (Ioc 0 1) ∧
+      ∃ M, ∀ t ∈ Ioc (0 : ℝ) 1, |iteratedDerivWithin 2 (fun t ↦ f |t|) (Ioc 0 1) t| ≤ M := by
+  have heq : Set.EqOn (fun t ↦ f |t|) f (Ioc 0 1) := fun t ht ↦ congrArg f (abs_of_pos ht.1)
+  refine ⟨?_, hf.contDiffOn.congr heq, ?_⟩
+  · have h := (hf.differentiable two_ne_zero 0).hasDerivAt.isLittleO
+    have habs : Tendsto (fun t : ℝ ↦ |t|) (𝓝 0) (𝓝 0) := by
+      simpa using (continuous_abs (G := ℝ)).tendsto 0
+    refine ((h.comp_tendsto habs).congr (fun t ↦ ?_) fun t ↦ ?_).of_abs_right
+    · simp only [Function.comp_apply, sub_zero, smul_eq_mul]
+      ring
+    · simp
+  · obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
+      (hf.continuous_iteratedDeriv' 2).continuousOn
+    refine ⟨M, fun t ht ↦ ?_⟩
+    rw [iteratedDerivWithin_congr heq ht,
+      iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Ioc 0 1) hf.contDiffAt ht]
+    exact hM t (Set.Ioc_subset_Icc_self ht)
+
+/-- **Different one-sided derivatives at lag zero give orthogonal laws.** Let `f₀` and `f₁` be of
+class C² on `ℝ`, with `f₀ |s - t|` and `f₁ |s - t|` positive semidefinite kernels on `ℝ`. If
+`f₀' 0 ≠ f₁' 0`, the Gaussian laws with constant means `m₀`, `m₁` and these covariances are mutually
+singular on every index set `S` that contains an interval of positive length. -/
+theorem _root_.Matrix.PosSemidef.gaussianFieldLaw_mutuallySingular_of_deriv_ne {f₀ f₁ : ℝ → ℝ}
+    (hK₀ : (Matrix.of fun s t : ℝ ↦ f₀ |s - t|).PosSemidef)
+    (hK₁ : (Matrix.of fun s t : ℝ ↦ f₁ |s - t|).PosSemidef) (m₀ m₁ : ℝ)
+    (hf₀ : ContDiff ℝ 2 f₀) (hf₁ : ContDiff ℝ 2 f₁) (hne : deriv f₀ 0 ≠ deriv f₁ 0)
+    {S : Set ℝ} {a b : ℝ} (hab : a < b) (hS : Icc a b ⊆ S) :
+    gaussianFieldLaw (D := S) (fun _ ↦ m₀) (fun s t ↦ f₀ |(s : ℝ) - t|) ⟂ₘ
+      gaussianFieldLaw (D := S) (fun _ ↦ m₁) (fun s t ↦ f₁ |(s : ℝ) - t|) := by
+  -- Read the paths on `[a, b]`, rescaled to `[0, 1]`: this multiplies both derivatives by `b - a`.
+  have hL : 0 < b - a := sub_pos.2 hab
+  let e (t : Icc (0 : ℝ) 1) : S := ⟨a + (b - a) * t, hS
+    ⟨by nlinarith [unitInterval.nonneg t], by nlinarith [unitInterval.le_one t]⟩⟩
+  have he (s t : Icc (0 : ℝ) 1) : |(e s : ℝ) - e t| = (b - a) * |(s : ℝ) - t| := by
+    simp only [e, add_sub_add_left_eq_sub, ← mul_sub, abs_mul, abs_of_pos hL]
+  have hr : Measurable fun (x : S → ℝ) t ↦ x (e t) := by fun_prop
+  have hmap (f : ℝ → ℝ) (hK : (Matrix.of fun s t : ℝ ↦ f |s - t|).PosSemidef) (m : ℝ) :
+      (gaussianFieldLaw (D := S) (fun _ ↦ m) (fun s t ↦ f |(s : ℝ) - t|)).map (fun x t ↦ x (e t)) =
+        gaussianFieldLaw (D := Icc (0 : ℝ) 1) (fun _ ↦ m)
+          fun s t ↦ f ((b - a) * |(s : ℝ) - t|) := by
+    have h : IsGaussianFieldLaw (fun _ : S ↦ m) (fun s t ↦ f |(s : ℝ) - t|) _ :=
+      isGaussianFieldLaw_gaussianFieldLaw _ (hK.submatrix ((↑) : S → ℝ))
+    have h' := (h.isGaussianProcess.comp_right e).isGaussianFieldLaw_map hr.aemeasurable
+    simp only [Function.comp_apply, h.integral_eval, h.covariance_eval, he] at h'
+    exact h'.eq_gaussianFieldLaw
+  have hpos (f : ℝ → ℝ) (hK : (Matrix.of fun s t : ℝ ↦ f |s - t|).PosSemidef) :
+      (Matrix.of fun s t : ℝ ↦ f ((b - a) * |s - t|)).PosSemidef := by
+    convert hK.submatrix fun t ↦ (b - a) * t using 1
+    ext s t
+    simp [← mul_sub, abs_mul, abs_of_pos hL]
+  have hder (f : ℝ → ℝ) : deriv (fun t ↦ f ((b - a) * t)) 0 = (b - a) * deriv f 0 := by
+    simp [deriv_comp_mul_left]
+  have hmul : ContDiff ℝ 2 fun t ↦ (b - a) * t := by fun_prop
+  have hg₀ := isLittleO_contDiffOn_bounded_comp_abs (hf₀.comp hmul)
+  have hg₁ := isLittleO_contDiffOn_bounded_comp_abs (hf₁.comp hmul)
+  refine .of_map hr.aemeasurable hr.aemeasurable ?_
+  rw [hmap f₀ hK₀, hmap f₁ hK₁]
+  refine (hpos f₀ hK₀).gaussianFieldLaw_mutuallySingular_of_slope_ne_of_contDiffOn (hpos f₁ hK₁)
+    m₀ m₁ ?_ hg₀.1 hg₁.1 hg₀.2.1 hg₀.2.2 hg₁.2.1 hg₁.2.2
+  simpa [hder, Function.comp_def, hL.ne'] using hne
 
 end TauCeti
