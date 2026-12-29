@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Decomposition
+public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import Mathlib.RepresentationTheory.Induced
-import Mathlib.Tactic.Group
+import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.RepresentationTheory.Induction.Basic
 
 /-!
@@ -65,25 +66,20 @@ theorem ind_mem_indGrading (g h : H) {z : IndV φ ρ} (hz : z ∈ indGrading φ 
   refine (indGrading_le_iff φ ρ a (W := (indGrading φ ρ a _).comap (ind φ ρ g))).2
     (fun x hx v ↦ ?_) hz
   rw [Submodule.mem_comap, ind_mk]
-  exact indV_mk_mem_indGrading φ ρ a (by rw [← hx]; group) v
-
-omit [Module k A] in
-private theorem conj_map_mul (ha : ∀ g, Commute (φ g) a) (g : G) (x : H) :
-    (φ g * x)⁻¹ * a * (φ g * x) = x⁻¹ * a * x := by
-  have h : (φ g)⁻¹ * a * φ g = a := by rw [mul_assoc, ← (ha g).eq, inv_mul_cancel_left]
-  calc (φ g * x)⁻¹ * a * (φ g * x) = x⁻¹ * ((φ g)⁻¹ * a * φ g) * x := by group
-    _ = x⁻¹ * a * x := by rw [h]
+  exact indV_mk_mem_indGrading φ ρ a (by simp [← hx, mul_assoc]) v
 
 /-- If `a` commutes with the image of `φ`, the parts decompose the induced representation. -/
 @[instance_reducible]
-noncomputable def indGradingDecomposition [DecidableEq H] (ha : ∀ g, Commute (φ g) a) :
+noncomputable def indGradingDecomposition [DecidableEq H]
+    (ha : φ.range ≤ Subgroup.centralizer {a}) :
     DirectSum.Decomposition (indGrading φ ρ a) :=
   let D : IndV φ ρ →ₗ[k] ⨁ h, indGrading φ ρ a h := IndV.liftOfFamily φ
     (fun x ↦ DirectSum.lof k H (fun h ↦ indGrading φ ρ a h) (x⁻¹ * a * x) ∘ₗ
       (IndV.mk φ ρ x).codRestrict _ (indV_mk_mem_indGrading φ ρ a rfl))
     fun g x ↦ LinearMap.ext fun v ↦
       -- The two sides have equal degrees and equal vectors.
-      DFinsupp.single_eq_of_sigma_eq <| Sigma.subtype_ext (conj_map_mul φ a ha g x) <|
+      DFinsupp.single_eq_of_sigma_eq <| Sigma.subtype_ext
+        (Subgroup.conj_smul_eq_of_le_centralizer ha ⟨φ g, g, rfl⟩ x) <|
         (IndV.mk_map_mul φ ρ g x (ρ g v)).trans (congrArg _ (ρ.inv_self_apply g v))
   have hD (x : H) (v : A) : D (IndV.mk φ ρ x v) =
       DirectSum.lof k H (fun h ↦ indGrading φ ρ a h) (x⁻¹ * a * x)
@@ -104,23 +100,15 @@ noncomputable def indGradingDecomposition [DecidableEq H] (ha : ∀ g, Commute (
 
 /-- If the image of `φ` contains the centralizer of `a`, the part of degree `x⁻¹ * a * x` consists
 of the generators `⟦x ⊗ v⟧`. -/
-theorem indGrading_conj (h : ∀ y : H, Commute y a → y ∈ φ.range) (x : H) :
+theorem indGrading_conj (h : Subgroup.centralizer {a} ≤ φ.range) (x : H) :
     indGrading φ ρ a (x⁻¹ * a * x) = LinearMap.range (IndV.mk φ ρ x) := by
   refine le_antisymm ((indGrading_le_iff φ ρ a).2 fun y hy v ↦ ?_) ?_
-  · obtain ⟨g, hg⟩ := h (y * x⁻¹) (by
-      calc y * x⁻¹ * a = y * (x⁻¹ * a * x) * x⁻¹ := by group
-        _ = y * (y⁻¹ * a * y) * x⁻¹ := by rw [hy]
-        _ = a * (y * x⁻¹) := by group)
+  · obtain ⟨g, hg⟩ : y * x⁻¹ ∈ φ.range :=
+      h (Subgroup.mul_mem_centralizer_singleton_iff.2 (by rwa [inv_inv]))
     obtain rfl : φ g * x = y := by rw [hg, inv_mul_cancel_right]
     exact ⟨ρ g⁻¹ v, (IndV.mk_map_mul φ ρ g x v).symm⟩
   · rintro _ ⟨v, rfl⟩
     exact indV_mk_mem_indGrading φ ρ a rfl v
-
-/-- If the image of `φ` contains the centralizer of `a`, the part of degree `a` consists of the
-generators `⟦1 ⊗ v⟧`. -/
-theorem indGrading_self (h : ∀ y : H, Commute y a → y ∈ φ.range) :
-    indGrading φ ρ a a = LinearMap.range (IndV.mk φ ρ 1) := by
-  simpa using indGrading_conj φ ρ a h 1
 
 /-- If `a` and `b` are not conjugate, the part of degree `b` is zero. -/
 theorem indGrading_eq_bot {b : H} (hb : ¬IsConj a b) : indGrading φ ρ a b = ⊥ :=
