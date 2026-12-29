@@ -234,21 +234,23 @@ end Group
 
 section Reduction
 
-variable {O O' F F' : Type u} [CommRing O] [CommRing O'] [Field F] [Field F']
+variable {O : Type*} {O' F F' : Type u} [CommRing O] [CommRing O'] [Field F] [Field F']
   [Algebra O O'] [Algebra O F] [Algebra O F'] [Algebra O' F'] [Algebra F F']
   [IsScalarTower O F F'] [IsScalarTower O O' F'] {G : Type u} [Monoid G] [Finite G]
 
 /-- Along compatible scalar towers, extending the reduction class over `F` to `F'` gives
 the reduction class over `F'` of the representation extended to `O'`. -/
 theorem _root_.Representation.groupAlgebraBaseChangeK0_reductionK0
-    {W : Type u} [AddCommGroup W] [Module O W]
-    [Module.Finite F (F ⊗[O] W)] [Module.Finite F' (F' ⊗[O'] (O' ⊗[O] W))]
+    {W : Type u} [AddCommGroup W] [Module O W] [Module.Finite F (F ⊗[O] W)]
     (ρ : Representation O G W) :
+    let e := (ρ.baseChangeTowerEquiv (A := F) (B := F')).trans
+      (ρ.baseChangeTowerEquiv (A := O') (B := F')).symm
+    letI : Module.Finite F' (F' ⊗[O'] (O' ⊗[O] W)) := Module.Finite.equiv e.toLinearEquiv
     groupAlgebraBaseChangeK0 F' (reductionK0 F ρ) =
       reductionK0 F' (ρ.baseChange O') := by
+  intro e
+  let : Module.Finite F' (F' ⊗[O'] (O' ⊗[O] W)) := Module.Finite.equiv e.toLinearEquiv
   rw [reductionK0_def F ρ, groupAlgebraBaseChangeK0_of_asModule, reductionK0_def]
-  let e := (ρ.baseChangeTowerEquiv (A := F) (B := F')).trans
-    (ρ.baseChangeTowerEquiv (A := O') (B := F')).symm
   exact ExactK0.of_congr (Representation.asModuleLinearEquivOfEquiv e).toFGModuleCatIso
 
 end Reduction
