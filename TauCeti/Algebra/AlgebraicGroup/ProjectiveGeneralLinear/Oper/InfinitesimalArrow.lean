@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.LieAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Hamiltonian
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Isomonodromy
+import TauCeti.RingTheory.LaurentSeries.DualNumber
 
 /-!
 # Infinitesimal arrows between `PGL₂`-opers
@@ -162,6 +163,12 @@ theorem infinitesimalOperLoop_add (q v w : R⸨X⸩) :
   simp only [infinitesimalOperLoop_def, operGaugeGenerator_add, neg_add, map_add, ofAdd_add,
     map_mul]
 
+/-- The loop with label `-v` is the inverse of the loop with label `v`. -/
+theorem infinitesimalOperLoop_neg (q v : R⸨X⸩) :
+    infinitesimalOperLoop k q (-v) = (infinitesimalOperLoop k q v)⁻¹ := by
+  rw [eq_inv_iff_mul_eq_one, ← infinitesimalOperLoop_add, neg_add_cancel,
+    infinitesimalOperLoop_zero]
+
 /-- The loop `1 - ε x_v` determines its label `v`. -/
 theorem infinitesimalOperLoop_injective (q : R⸨X⸩) :
     Function.Injective (infinitesimalOperLoop k q) := fun v w h ↦ by
@@ -185,24 +192,24 @@ theorem pointGauge_loopTangentKer_operTangent_eq_iff
   -- read everything in `R⸨X⸩[ε]`, by the isomorphism `e`
   let e := HahnSeries.dualNumberEquiv (Γ := ℤ) (A := R) k
   let ψ : R⸨X⸩[ε] →ₐ[k] R[ε]⸨X⸩ := e.symm.toAlgHom
+  have hψe (b : R⸨X⸩[ε]) : ψ b = e.symm b := AlgEquiv.toAlgHom_apply _ _
   have hop (p : R[ε]⸨X⸩) : operTangent k p = Derivation.mapValue ψ (operTangent k (e p)) := by
-    rw [mapValue_operTangent (R := k) (B := R⸨X⸩[ε]) (C := R[ε]⸨X⸩) ψ]
-    exact congrArg _ (e.symm_apply_apply p).symm
+    rw [mapValue_operTangent (R := k) (B := R⸨X⸩[ε]) (C := R[ε]⸨X⸩) ψ, hψe, e.symm_apply_apply]
   have hD (b : R⸨X⸩[ε]) : relativeLaurentSeriesDerivation k R[ε] (ψ b) =
       ψ ((relativeLaurentSeriesDerivation k R).mapCoeffsToDualNumber b) := by
     obtain ⟨f, rfl⟩ := e.surjective b
-    rw [HahnSeries.mapCoeffsToDualNumber_dualNumberEquiv]
-    exact (congrArg _ (e.symm_apply_apply f)).trans (e.symm_apply_apply _).symm
+    rw [HahnSeries.mapCoeffsToDualNumber_dualNumberEquiv, hψe, hψe, e.symm_apply_apply,
+      e.symm_apply_apply]
   have hψ : Function.Injective (Derivation.mapValue (A := coordinateHopfAlgebra 2 k) ψ) :=
     fun _ _ h ↦ eq_of_forall_mapValue_eq (fun _ : Unit ↦ ψ)
-      (fun _ _ h ↦ e.symm.injective (h ())) fun _ ↦ h
+      (fun _ _ h ↦ e.symm.injective (by simpa only [hψe] using h ())) fun _ ↦ h
   rw [coe_derivationMulEquivLoopTangentKer_apply, hop p, hop p',
     ← mapValue_pointGauge (relativeLaurentSeriesDerivation k R).mapCoeffsToDualNumber ψ
       (relativeLaurentSeriesDerivation k R[ε]) hD, hψ.eq_iff,
     pointGauge_dualNumberPoint_operTangent_eq_iff]
   refine exists_congr fun v ↦ and_congr ?_ ?_
   · rw [HahnSeries.fst_dualNumberEquiv, infinitesimalOperLoop_def, EmbeddingLike.apply_eq_iff_eq]
-    exact Multiplicative.ofAdd.symm_apply_eq
+    rw [← Multiplicative.ofAdd_symm_eq, Equiv.symm_apply_eq]
   · rw [← e.injective.eq_iff, map_add e, AlgEquiv.apply_symm_apply, HahnSeries.fst_dualNumberEquiv,
       operLieDeriv_eq]
     simp only [relativeLaurentSeriesDerivation_apply, laurentSeriesAlgebraDerivation_apply]
@@ -220,6 +227,7 @@ noncomputable def infinitesimalOperArrow (p : R[ε]⸨X⸩) (v : R⸨X⸩) :
     (pointGauge_loopTangentKer_operTangent_eq_iff.2 ⟨v, rfl, rfl⟩)
 
 /-- The gauge transformation of the infinitesimal arrow with label `v` is the loop `1 - ε x_v`. -/
+@[simp]
 theorem gauge_infinitesimalOperArrow (p : R[ε]⸨X⸩) (v : R⸨X⸩) :
     IsomonodromyGroupoid.gauge (infinitesimalOperArrow k p v) =
       infinitesimalOperLoop k (HahnSeries.mapAlgHom (fstHom k R R) p) v :=
@@ -288,6 +296,7 @@ noncomputable def infinitesimalOperArrowEquiv (p : R[ε]⸨X⸩) :
       rw [gauge_infinitesimalOperArrow, hv]
 
 /-- The arrow with label `v` is `TauCeti.ProjectiveGeneralLinear.infinitesimalOperArrow`. -/
+@[simp]
 theorem infinitesimalOperArrowEquiv_apply (p : R[ε]⸨X⸩) (v : R⸨X⸩) :
     infinitesimalOperArrowEquiv k p v =
       ⟨_, infinitesimalOperArrow k p v, gauge_infinitesimalOperArrow_mem p v⟩ :=

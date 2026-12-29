@@ -362,6 +362,42 @@ private theorem firstOrderAlgEquiv_baseChange_smul_congr {M : ModuleCat.{w} (S �
     rw [h, h, hDE]
   | add x y hx hy => rw [map_add, map_add, add_smul, add_smul, hx, hy]
 
+omit [TopologicalSpace Λ] in
+/-- If `e ⊗ D l` and `e ⊗ E l` act in the same way on a module, its restrictions of scalars along
+`1 + e D` and `1 + e E` are isomorphic, by the identity. -/
+private noncomputable def firstOrderRestrictionIsoOfSMulEq {M : ModuleCat.{w} (S ⊗[k] Λ)}
+    (hDE : ∀ (l : Λ) (m : M),
+      (e ⊗ₜ[k] (D : Module.End k Λ) l) • m = (e ⊗ₜ[k] (E : Module.End k Λ) l) • m) :
+    (ModuleCat.restrictScalars (firstOrderAlgEquiv e he (baseChange S D)).toRingHom).obj M ≅
+      (ModuleCat.restrictScalars (firstOrderAlgEquiv e he (baseChange S E)).toRingHom).obj M :=
+  (firstOrderAlgEquiv e he (baseChange S D)).toRingHom.restrictScalarsIsoOfAddEquiv
+    (W := (ModuleCat.restrictScalars (firstOrderAlgEquiv e he (baseChange S E)).toRingHom).obj M)
+    (AddEquiv.refl M)
+    -- `x` acts on the restriction along `1 + e E` as `(1 + e E) x` acts on `M`, by definition.
+    (firstOrderAlgEquiv_baseChange_smul_congr e he hDE)
+
+omit [TopologicalSpace Λ] in
+private theorem firstOrderRestrictionIsoOfSMulEq_hom_apply
+    {M : ModuleCat.{w} (S ⊗[k] Λ)}
+    (hDE : ∀ (l : Λ) (m : M),
+      (e ⊗ₜ[k] (D : Module.End k Λ) l) • m = (e ⊗ₜ[k] (E : Module.End k Λ) l) • m) (m : M) :
+    (firstOrderRestrictionIsoOfSMulEq e he hDE).hom m = m :=
+  (firstOrderAlgEquiv e he (baseChange S D)).toRingHom.restrictScalarsIsoOfAddEquiv_hom_apply
+    (W := (ModuleCat.restrictScalars (firstOrderAlgEquiv e he (baseChange S E)).toRingHom).obj M)
+    (AddEquiv.refl M)
+    (firstOrderAlgEquiv_baseChange_smul_congr e he hDE) m
+
+omit [TopologicalSpace Λ] in
+private theorem firstOrderRestrictionIsoOfSMulEq_inv_apply
+    {M : ModuleCat.{w} (S ⊗[k] Λ)}
+    (hDE : ∀ (l : Λ) (m : M),
+      (e ⊗ₜ[k] (D : Module.End k Λ) l) • m = (e ⊗ₜ[k] (E : Module.End k Λ) l) • m) (m : M) :
+    (firstOrderRestrictionIsoOfSMulEq e he hDE).inv m = m :=
+  (firstOrderAlgEquiv e he (baseChange S D)).toRingHom.restrictScalarsIsoOfAddEquiv_inv_apply
+    (W := (ModuleCat.restrictScalars (firstOrderAlgEquiv e he (baseChange S E)).toRingHom).obj M)
+    (AddEquiv.refl M)
+    (firstOrderAlgEquiv_baseChange_smul_congr e he hDE) m
+
 /-- **Transport depends on `D` only through the operators `e ⊗ D l` on the modules in `C(χ)`.** If
 `D` and `E` give the same operators, the transports along `D` and `E` are isomorphic, by the
 identity of the underlying modules. -/
@@ -374,17 +410,13 @@ noncomputable def firstOrderTransportIsoOfSMulEq (hD : Continuous (D : Module.En
         (e ⊗ₜ[k] (D : Module.End k Λ) l) • m = (e ⊗ₜ[k] (E : Module.End k Λ) l) • m) :
     (firstOrderTransport.{w} e he hD h).functor ≅ (firstOrderTransport e he hE h').functor :=
   NatIso.ofComponents (fun M => (relativeDiscreteCentralCharacterModules χ').isoMk <|
-    LinearEquiv.toModuleIso
-      (X₁ := (ModuleCat.restrictScalars
-        (firstOrderAlgEquiv e he (baseChange S D)).toRingHom).obj M.obj)
-      (X₂ := (ModuleCat.restrictScalars
-        (firstOrderAlgEquiv e he (baseChange S E)).toRingHom).obj M.obj)
-      (g₁ := inferInstance) (g₂ := inferInstance) (m₁ := inferInstance) (m₂ := inferInstance)
-      { AddEquiv.refl M.obj with
-        -- `x` acts on the two restrictions as its images act on `M`, by definition.
-        map_smul' := firstOrderAlgEquiv_baseChange_smul_congr e he (hDE M.obj M.property) })
-    -- Both composites are the map underlying the morphism.
-    fun _ => rfl
+    firstOrderRestrictionIsoOfSMulEq e he (hDE M.obj M.property))
+    fun {M N} φ => ObjectProperty.hom_ext _ <| ConcreteCategory.hom_ext _ _ fun m =>
+      -- Transport does not change the maps underlying morphisms
+      -- (`firstOrderTransport_functor_map_hom`), so both composites send `m` to `φ m`.
+      (firstOrderRestrictionIsoOfSMulEq_hom_apply e he (hDE N.obj N.property) (φ.hom m)).trans
+        (congrArg φ.hom
+          (firstOrderRestrictionIsoOfSMulEq_hom_apply e he (hDE M.obj M.property) m)).symm
 
 section SMulEq
 
@@ -399,12 +431,12 @@ variable (hD : Continuous (D : Module.End k Λ)) (hE : Continuous (E : Module.En
 /-- The comparison for derivations with the same operators is the identity on elements. -/
 theorem firstOrderTransportIsoOfSMulEq_hom_app_hom_hom_apply :
     ((firstOrderTransportIsoOfSMulEq e he hD hE h h' hDE).hom.app M).hom.hom m = m :=
-  (rfl)
+  firstOrderRestrictionIsoOfSMulEq_hom_apply e he (hDE M.obj M.property) m
 
 /-- The inverse comparison for derivations with the same operators is the identity on elements. -/
 theorem firstOrderTransportIsoOfSMulEq_inv_app_hom_hom_apply :
     ((firstOrderTransportIsoOfSMulEq e he hD hE h h' hDE).inv.app M).hom.hom m = m :=
-  (rfl)
+  firstOrderRestrictionIsoOfSMulEq_inv_apply e he (hDE M.obj M.property) m
 
 end SMulEq
 
@@ -475,6 +507,25 @@ theorem firstOrderTransportInnerIso_inv_app_hom_hom_apply (b : Λ)
   -- The module underlying the transport of `M` is the restriction of scalars of `M.obj`, by
   -- definition (`firstOrderTransport_functor_obj_obj`), so `h₁` is the goal up to unfolding.
   exact h₁
+
+/-- The comparison for derivations with the same operators, followed by an inner comparison, is
+multiplication by `1 + e ⊗ b`. -/
+theorem firstOrderTransportIsoOfSMulEq_trans_innerIso_hom_app_hom_hom_apply
+    (h' : (restrictCenter k Λ E).firstOrderCharacter e he χ = χ')
+    (hDE : ∀ M : ModuleCat.{w} (S ⊗[k] Λ), relativeDiscreteCentralCharacterModules χ M →
+      ∀ (l : Λ) (m : M),
+        (e ⊗ₜ[k] (D : Module.End k Λ) l) • m = (e ⊗ₜ[k] (E : Module.End k Λ) l) • m)
+    (b : Λ) (hb : F = E + innerDerivation k b)
+    (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj) :
+    ((firstOrderTransportIsoOfSMulEq e he hD hE h h' hDE ≪≫
+      firstOrderTransportInnerIso e he hE hF h' b hb).hom.app M).hom.hom m =
+        (1 + e ⊗ₜ[k] b : S ⊗[k] Λ) • m := by
+  rw [Iso.trans_hom, NatTrans.comp_app, ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp]
+  -- The module underlying the transport of `M` is the restriction of scalars of `M.obj`, by
+  -- definition (`firstOrderTransport_functor_obj_obj`), so the terms match up to unfolding.
+  exact (LinearMap.comp_apply _ _ m).trans <|
+    (firstOrderTransportInnerIso_hom_app_hom_hom_apply e he b hb M _).trans
+      (congrArg _ (firstOrderTransportIsoOfSMulEq_hom_app_hom_hom_apply ..))
 
 /-- Reversing the inner comparison negates the witness. -/
 theorem firstOrderTransportInnerIso_symm (b : Λ) (hb : E = D + innerDerivation k b) :

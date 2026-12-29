@@ -188,6 +188,7 @@ theorem mapValue_tangentDeriv {C : Type*} [CommRing C] [Algebra R C] (f : B →�
 
 /-- **Naturality of the derivative of tangent vectors** in the group: the differential of a
 homomorphism of affine monoids commutes with the derivative along `D`. -/
+@[simp]
 theorem derivationComp_tangentDeriv {H' : Type*} [CommRing H'] [Bialgebra R H'] (φ : H' →ₐc[R] H)
     (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
     derivationComp φ (D.tangentDeriv x) = D.tangentDeriv (derivationComp φ x) := by
@@ -345,6 +346,7 @@ theorem adConnection_smul (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) (
 
 /-- **Naturality of the adjoint connection** in the group: the differential of a homomorphism of
 affine monoids intertwines the adjoint connections of `D + A` and of its image. -/
+@[simp]
 theorem derivationComp_adConnection {H' : Type*} [CommRing H'] [Bialgebra R H'] (φ : H' →ₐc[R] H)
     (A x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
     derivationComp φ (D.adConnection A x) =

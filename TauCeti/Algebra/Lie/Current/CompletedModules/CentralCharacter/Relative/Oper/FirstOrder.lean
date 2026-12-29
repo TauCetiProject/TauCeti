@@ -33,8 +33,9 @@ which is the identity modulo `ε`. It is `1 - ε x_v` for a unique `v`, and `p' 
 (`TauCeti.ProjectiveGeneralLinear.infinitesimalOperArrowEquiv`). Since every `v` is a multiple of
 the value of some `ξ`, there are derivations `D` over `f`, and the resulting `K[ε]`-linear
 equivalence `C(p) ≌ C(p')` depends only on `f`, up to isomorphisms `1 + ε ⊗ b`. The zero derivation
-lies over the identity and `D + E` over a composite. The elements `b` are not chosen here, so this
-is not an action of the groupoid of infinitesimal arrows on the categories `C(p)`.
+lies over the identity, `D + E` over a composite and `-D` over the inverse of `f`. The elements `b`
+are not chosen here, so this is not an action of the groupoid of infinitesimal arrows on the
+categories `C(p)`.
 
 ## Main definitions
 
@@ -202,11 +203,7 @@ theorem exists_firstOrderTransport_iso_of_smul_valueAt_eq {q : S⸨X⸩}
       (by rw [map_sub, Pi.sub_apply, smul_sub, hξη, sub_self]) hM y m
     rw [AddMemClass.coe_add, AddMemClass.coe_add, LinearMap.add_apply, TensorProduct.tmul_add,
       add_smul, hNm, add_zero]
-  · rw [Iso.trans_hom, NatTrans.comp_app, ObjectProperty.FullSubcategory.comp_hom,
-      ModuleCat.hom_comp]
-    exact (LinearMap.comp_apply _ _ m).trans <|
-      (firstOrderTransportInnerIso_hom_app_hom_hom_apply e he b hb' M _).trans
-        (congrArg _ (firstOrderTransportIsoOfSMulEq_hom_app_hom_hom_apply ..))
+  · exact firstOrderTransportIsoOfSMulEq_trans_innerIso_hom_app_hom_hom_apply ..
 
 end Character
 
@@ -337,6 +334,15 @@ theorem exists_transport_iso {D E : continuousDerivationLieAlgebra K Û}
     HahnSeries.C_eps_mul K, mapAlgHom_fstHom_valueAt, mapAlgHom_fstHom_valueAt, hv]
 
 omit [CharZero K] [Nontrivial L] in
+/-- If there is a derivation over `f : p ⟶ p'`, then `p` and `p'` have the same reduction modulo
+`ε`. -/
+theorem mapAlgHom_fstHom_eq {D : continuousDerivationLieAlgebra K Û}
+    (hD : IsInfinitesimalArrowLift hΦ hΦs h f D) :
+    HahnSeries.mapAlgHom (fstHom K K K) p' = HahnSeries.mapAlgHom (fstHom K K K) p := by
+  obtain ⟨ξ, -, hf⟩ := hD
+  simp [eq_add_of_gauge_eq_infinitesimalOperLoop hf]
+
+omit [CharZero K] [Nontrivial L] in
 /-- The zero derivation lies over the identity arrow. -/
 theorem id_zero :
     IsInfinitesimalArrowLift hΦ hΦs h
@@ -350,16 +356,26 @@ by `TauCeti.derivationLieAlgebra.firstOrderTransportAdd`. -/
 theorem comp_add {D E : continuousDerivationLieAlgebra K Û}
     (hD : IsInfinitesimalArrowLift hΦ hΦs h f D) (hE : IsInfinitesimalArrowLift hΦ hΦs h f' E) :
     IsInfinitesimalArrowLift hΦ hΦs h (f ≫ f') (D + E) := by
+  have hp := hD.mapAlgHom_fstHom_eq
   obtain ⟨ξ, hD, hf⟩ := hD
   obtain ⟨η, hE, hf'⟩ := hE
-  have hp : HahnSeries.mapAlgHom (fstHom K K K) p' = HahnSeries.mapAlgHom (fstHom K K K) p := by
-    rw [eq_add_of_gauge_eq_infinitesimalOperLoop hf]
-    simp
   refine ⟨ξ + η, by rw [map_add, hD, hE, ← map_add, ← map_add], ?_⟩
   rw [CompletedDifferential.valueAt_congr _ _ (exists_isPoleBound _) (funext fun _ ↦ hp),
     hp] at hf'
   rw [IsomonodromyGroupoid.gauge_comp, hf, hf', map_add, Pi.add_apply, smul_add, add_comm,
     infinitesimalOperLoop_add, Subgroup.coe_mul]
+
+omit [CharZero K] [Nontrivial L] in
+/-- **The negative of a derivation over `f` lies over the inverse arrow.** -/
+theorem inv_neg {D : continuousDerivationLieAlgebra K Û}
+    (hD : IsInfinitesimalArrowLift hΦ hΦs h f D) :
+    IsInfinitesimalArrowLift hΦ hΦs h (inv f) (-D) := by
+  have hp := hD.mapAlgHom_fstHom_eq
+  obtain ⟨ξ, hD, hf⟩ := hD
+  refine ⟨-ξ, by rw [map_neg, hD, ← map_neg, ← map_neg], ?_⟩
+  rw [CompletedDifferential.valueAt_congr _ _ (exists_isPoleBound _) (funext fun _ ↦ hp), hp,
+    IsomonodromyGroupoid.gauge_inv, hf, map_neg, Pi.neg_apply, smul_neg,
+    infinitesimalOperLoop_neg, InvMemClass.coe_inv]
 
 end IsInfinitesimalArrowLift
 

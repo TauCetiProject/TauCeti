@@ -141,6 +141,11 @@ theorem operGaugeGenerator_add (q a b : B) :
   ext i j
   fin_cases i <;> fin_cases j <;> simp <;> ring
 
+@[simp]
+theorem operGaugeGenerator_neg (q a : B) :
+    operGaugeGenerator D q (-a) = -operGaugeGenerator D q a := by
+  rw [eq_neg_iff_add_eq_zero, ← operGaugeGenerator_add, neg_add_cancel, operGaugeGenerator_zero]
+
 /-- **The Hamiltonian operator**: `∇x_a = D x_a + [A_q, x_a]` has only the upper right entry
 `P_q(a) = 2 q a' + q' a - (1/2) a'''`. -/
 theorem matrixAdConnection_operMatrix_operGaugeGenerator (q a : B) :

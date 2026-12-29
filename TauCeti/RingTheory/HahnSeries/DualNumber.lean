@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.DualNumber.Map
-public import TauCeti.RingTheory.Derivation.DualNumber
 public import TauCeti.RingTheory.HahnSeries.Map
-public import TauCeti.RingTheory.LaurentSeries.Derivative
 
 /-!
 # Hahn series with dual-number coefficients
@@ -43,8 +41,6 @@ coefficients in an arbitrary `A`-algebra `B` are in general not `B ⊗ A⸨t⸩`
   compatible with the reductions `ε ↦ 0`.
 * `HahnSeries.mapAlgHom_dualNumberMap_dualNumberEquiv_symm`: the isomorphism is natural in the
   coefficient algebra.
-* `HahnSeries.mapCoeffsToDualNumber_dualNumberEquiv`: for Laurent series the isomorphism is
-  compatible with `d/dt`.
 -/
 
 public section
@@ -161,26 +157,8 @@ theorem mapAlgHom_dualNumberMap_dualNumberEquiv_symm {B : Type*} [Semiring B] [A
 
 /-- Multiplication by the constant `ε` only sees the classical part of a series: it is `ε` times
 that part. -/
-theorem C_eps_mul {A : Type*} [CommRing A] [Algebra R A] (x : A[ε]⟦Γ⟧) :
+theorem C_eps_mul (x : A[ε]⟦Γ⟧) :
     C (ε : A[ε]) * x = (dualNumberEquiv R).symm (inr (mapAlgHom (fstHom R A A) x)) := by
   ext g <;> simp [C_apply]
-
-section LaurentSeries
-
-open TauCeti
-open scoped LaurentSeries
-
--- The coefficientwise `k`-algebra structure on Laurent series, as in `dualNumberEquiv`.
-attribute [local instance 1100] HahnSeries.instAlgebra
-
-/-- The isomorphism `A[ε]⸨t⸩ ≃ A⸨t⸩[ε]` intertwines the derivative `d/dt` of Laurent series over
-`A[ε]` with the derivative of Laurent series over `A`, applied to both parts of a dual number. -/
-theorem mapCoeffsToDualNumber_dualNumberEquiv (k : Type*) {A : Type*} [CommRing k] [CommRing A]
-    [Algebra k A] (f : A[ε]⸨X⸩) :
-    (relativeLaurentSeriesDerivation k A).mapCoeffsToDualNumber (dualNumberEquiv k f) =
-      dualNumberEquiv k (relativeLaurentSeriesDerivation k A[ε] f) := by
-  ext n <;> simp
-
-end LaurentSeries
 
 end HahnSeries

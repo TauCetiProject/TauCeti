@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Antipode
 public import TauCeti.Algebra.AlgebraicGroup.ConstantMultiplication.Tangent
 public import TauCeti.LinearAlgebra.Matrix.Derivation
+import TauCeti.Algebra.Lie.GeneralLinear.Basic
 
 /-!
 # The Lie algebra of the projective general linear group
@@ -257,9 +258,9 @@ theorem exists_trace_eq_zero_tangentOfMatrix_eq (hn : IsUnit (n : B))
       (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra n R) B)) :
     ∃ A : Matrix (Fin n) (Fin n) B, A.trace = 0 ∧ tangentOfMatrix n A = d := by
   obtain ⟨A, rfl⟩ := tangentOfMatrix_surjective (R := R) n d
-  obtain ⟨c, hc⟩ := hn.dvd (a := A.trace)
-  exact ⟨A - scalar (Fin n) c, by simp [trace_sub, hc],
-    (tangentOfMatrix_eq_iff n).2 ⟨-c, by rw [map_neg, sub_eq_add_neg]⟩⟩
+  obtain ⟨X, c, rfl⟩ := exists_sl_add_smul_one_eq (fun _ ↦ by rwa [Fintype.card_fin]) A
+  exact ⟨X, LieAlgebra.SpecialLinear.mem_sl_iff.1 X.property,
+    ((tangentOfMatrix_eq_iff n).2 ⟨c, by rw [scalar_apply, smul_one_eq_diagonal]⟩).symm⟩
 
 /-- If `n` is not a zero divisor, two matrices with the same trace give the same tangent vector of
 `PGLₙ` only if they are equal. -/
