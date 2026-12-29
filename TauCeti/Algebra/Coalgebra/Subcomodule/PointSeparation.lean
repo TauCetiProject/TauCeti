@@ -185,14 +185,12 @@ theorem _root_.Submodule.endOfPoint_one_tmul_mem_span_image (W : Submodule R M)
 commutative `A`-algebra `L`, whose values on `C` lie in an `R`-subalgebra `B` of `L`. If `N` is a
 `C`-subcomodule of `M`, the action of `y` on `L ⊗[A] M` preserves the `B`-span of the elements
 `1 ⊗ n` with `n ∈ N`. -/
-theorem mapsTo_endOfPoint_span_image (B : Subalgebra R L) {y : A ⊗[R] C →ₐ[A] L}
-    (hy : ∀ c : C, y (1 ⊗ₜ[R] c) ∈ B) :
-    letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
-    ∀ N : Subcomodule R C M, Set.MapsTo (Comodule.endOfPoint M y)
-      (Submodule.span B (TensorProduct.mk A L M 1 '' N))
+theorem mapsTo_endOfPoint_span_image
+    (N : letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M); Subcomodule R C M)
+    (B : Subalgebra R L) {y : A ⊗[R] C →ₐ[A] L} (hy : ∀ c : C, y (1 ⊗ₜ[R] c) ∈ B) :
+    Set.MapsTo (Comodule.endOfPoint M y) (Submodule.span B (TensorProduct.mk A L M 1 '' N))
       (Submodule.span B (TensorProduct.mk A L M 1 '' N)) := by
   let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
-  intro N
   suffices h : Submodule.span B (TensorProduct.mk A L M 1 '' N) ≤
       (Submodule.span B (TensorProduct.mk A L M 1 '' N)).comap
         ((Comodule.endOfPoint M y).restrictScalars B) from h

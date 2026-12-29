@@ -75,7 +75,7 @@ and `M` a finitely generated comodule over `A ⊗[R] C`, such that every element
 generated over `R`, whose scalar extension to `A` is isomorphic to `M`. The assumption on elements
 holds if `C` is projective over `R` (`TauCeti.Subcomodule.exists_finite_subcomodule_mem`). -/
 theorem exists_subcomodule_nonempty_baseChange_iso_of_exists_mem [Module.Flat R C]
-    (S : Submonoid R) [IsLocalization S A] (M : FGComoduleCat.{x, max x v, max x w} A (A ⊗[R] C))
+    (M : FGComoduleCat.{x, max x v, max x w} A (A ⊗[R] C)) (S : Submonoid R) [IsLocalization S A]
     (hM : ∀ m : (ComoduleCat.restrictScalars R A C).obj M.obj,
       ∃ N : Subcomodule R C ((ComoduleCat.restrictScalars R A C).obj M.obj),
         Module.Finite R N.toSubmodule ∧ m ∈ N) :
@@ -93,15 +93,16 @@ theorem exists_subcomodule_nonempty_baseChange_iso_of_exists_mem [Module.Flat R 
   let := Comodule.baseChange (R := R) (H := C) (M := L) A
   -- The object `(baseChange R C A).obj (of L)` is `A ⊗[R] L` by definition.
   exact ⟨L, hL, ⟨isoOfBijective (M := (baseChange R C A).obj (of L)) _
-    (Subcomodule.bijective_liftBaseChangeEquiv_subtype S hspan)⟩⟩
+    (L.bijective_liftBaseChangeEquiv_subtype S hspan)⟩⟩
 
+variable (C) in
 /-- **Scalar extension of finitely generated comodules to a localization is essentially
 surjective**, for a projective coalgebra. -/
 theorem essSurj_baseChange_of_isLocalization_of_projective [Module.Projective R C]
     (S : Submonoid R) [IsLocalization S A] :
     (baseChange.{u, v, max x w, x} R C A).EssSurj where
   mem_essImage M :=
-    have ⟨L, _, hL⟩ := exists_subcomodule_nonempty_baseChange_iso_of_exists_mem.{u, v, w, x} S M
+    have ⟨L, _, hL⟩ := exists_subcomodule_nonempty_baseChange_iso_of_exists_mem.{u, v, w, x} M S
       Subcomodule.exists_finite_subcomodule_mem
     ⟨of L, hL⟩
 
@@ -115,20 +116,21 @@ flat coalgebra over a noetherian ring `R`, let `A` be the localization of `R` at
 finitely generated comodule over `A ⊗[R] C`. There is a `C`-subcomodule `L` of `M`, finitely
 generated over `R`, whose scalar extension to `A` is isomorphic to `M`. -/
 theorem exists_subcomodule_nonempty_baseChange_iso [IsNoetherianRing R] {A : Type x}
-    [CommSemiring A] [Algebra R A] (S : Submonoid R) [IsLocalization S A]
-    (M : FGComoduleCat.{x, max x v, max x w} A (A ⊗[R] C)) :
+    [CommSemiring A] [Algebra R A] (M : FGComoduleCat.{x, max x v, max x w} A (A ⊗[R] C))
+    (S : Submonoid R) [IsLocalization S A] :
     ∃ (L : Subcomodule R C ((ComoduleCat.restrictScalars R A C).obj M.obj))
       (_ : Module.Finite R L), Nonempty ((baseChange.{u, v, max x w, x} R C A).obj (of L) ≅ M) :=
-  exists_subcomodule_nonempty_baseChange_iso_of_exists_mem S M
+  exists_subcomodule_nonempty_baseChange_iso_of_exists_mem M S
     Subcomodule.exists_finite_subcomodule_mem_of_flat
 
+variable (C) in
 /-- **Scalar extension of finitely generated comodules to a localization is essentially
 surjective**, for a flat coalgebra over a noetherian ring. -/
 theorem essSurj_baseChange_of_isLocalization [IsNoetherianRing R] {A : Type x} [CommSemiring A]
     [Algebra R A] (S : Submonoid R) [IsLocalization S A] :
     (baseChange.{u, v, max x w, x} R C A).EssSurj where
   mem_essImage M :=
-    have ⟨L, _, hL⟩ := exists_subcomodule_nonempty_baseChange_iso.{u, v, w, x} S M
+    have ⟨L, _, hL⟩ := exists_subcomodule_nonempty_baseChange_iso.{u, v, w, x} M S
     ⟨of L, hL⟩
 
 /-- **Scalar extension of finite projective comodules to the fraction field of a Dedekind domain is
@@ -139,7 +141,7 @@ instance essSurj_isProjective_ι_comp_baseChange [IsDedekindDomain R] {K : Type 
     ((isProjective.{u, v, max x w} R C).ι ⋙ baseChange.{u, v, max x w, x} R C K).EssSurj where
   mem_essImage M := by
     obtain ⟨L, _, hL⟩ := exists_subcomodule_nonempty_baseChange_iso.{u, v, w, x}
-      (nonZeroDivisors R) M
+      M (nonZeroDivisors R)
     have : Module.IsTorsionFree R ((ComoduleCat.restrictScalars R K C).obj M.obj) := by
       let : Module R M := Module.compHom M (algebraMap R K)
       have : IsScalarTower R K M := .of_compHom R K M

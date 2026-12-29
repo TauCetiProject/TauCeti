@@ -101,13 +101,13 @@ variable {R A C M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
 over `R`, let `A` be the localization of `R` at `S`, and `M` a comodule over `A ⊗[R] C`. If a
 `C`-subcomodule `L` spans `M` over `A`, the morphism of comodules `A ⊗[R] L → M` given by
 `a ⊗ v ↦ a • v` is bijective. -/
-theorem bijective_liftBaseChangeEquiv_subtype (S : Submonoid R) [IsLocalization S A] :
+theorem bijective_liftBaseChangeEquiv_subtype
+    (L : letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M); Subcomodule R C M)
+    (S : Submonoid R) [IsLocalization S A] (hL : Submodule.span A (L : Set M) = ⊤) :
     letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
-    ∀ {L : Subcomodule R C M}, Submodule.span A (L : Set M) = ⊤ →
-      letI := Comodule.baseChange (R := R) (H := C) (M := L) A
-      Function.Bijective (Comodule.Hom.liftBaseChangeEquiv (A := A) L.subtype) := by
+    letI := Comodule.baseChange (R := R) (H := C) (M := L) A
+    Function.Bijective (Comodule.Hom.liftBaseChangeEquiv (A := A) L.subtype) := by
   let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := M)
-  intro L hL
   let := Comodule.baseChange (R := R) (H := C) (M := L) A
   rw [← Comodule.Hom.coe_toLinearMap, Comodule.Hom.liftBaseChangeEquiv_toLinearMap,
     subtype_toLinearMap]
