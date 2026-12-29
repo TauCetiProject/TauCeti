@@ -78,10 +78,17 @@ theorem isTempered_iff {φ : AdmissibleParameter σ I} :
     φ.IsTempered ↔ IsCompact (closure (Set.range fun w ↦ (φ (w, 1)).left)) := by
   rw [← isTempered_weilCocycle_iff, CrossedCocycle.isTempered_iff, funext φ.weilCocycle_apply]
 
+/-- The crossed cocycle of the standard parameter `(w, s) ↦ (1, w)` is trivial. -/
+@[simp]
+theorem weilCocycle_standard [NeZero (Nat.card σ.range : k)] : (standard σ I).weilCocycle = 1 := by
+  ext1 w
+  simp
+
 /-- The standard parameter `(w, s) ↦ (1, w)` is tempered. -/
 @[simp]
 theorem isTempered_standard [NeZero (Nat.card σ.range : k)] : (standard σ I).IsTempered := by
-  simpa [isTempered_iff] using isCompact_closure_singleton
+  rw [← isTempered_weilCocycle_iff, weilCocycle_standard]
+  exact CrossedCocycle.isTempered_one
 
 section Conj
 

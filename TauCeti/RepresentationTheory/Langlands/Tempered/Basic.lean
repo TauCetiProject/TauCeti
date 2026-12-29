@@ -100,9 +100,9 @@ theorem isEssentiallyTempered_iff : c.IsEssentiallyTempered ↔
 
 /-- The trivial crossed cocycle is tempered. -/
 @[simp]
-theorem isTempered_one [R1Space H] : (1 : CrossedCocycle α).IsTempered := by
-  rw [isTempered_iff, funext one_apply]
-  exact isCompact_singleton.closure_of_subset (range_subset_iff.2 fun _ ↦ rfl)
+theorem isTempered_one [R0Space H] : (1 : CrossedCocycle α).IsTempered := by
+  rw [isTempered_iff, funext one_apply, range_const]
+  exact isCompact_closure_singleton
 
 section CommGroup
 
