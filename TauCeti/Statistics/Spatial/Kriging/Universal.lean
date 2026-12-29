@@ -42,8 +42,9 @@ covariances with `ε(x₀)`.
 * `TauCeti.isUnbiasedPredictor_iff` treats centred second-order residuals. The predictor
   `c + wᵀ𝐙` is unbiased if and only if `c = 0` and `𝐅ᵀw = f(x₀)`.
   `TauCeti.isUnbiasedPredictor_iff_of_integrable_of_integral_eq_zero` gives the same criterion
-  for integrable centred residuals. `TauCeti.exists_isUnbiasedPredictor_iff` says that an
-  unbiased predictor exists if and only if `f(x₀)` lies in the column space of `𝐅ᵀ`.
+  for integrable centred residuals.
+* `TauCeti.exists_isUnbiasedPredictor_iff` applies to integrable residuals without centring.
+  An unbiased affine predictor exists if and only if `f(x₀)` lies in the column space of `𝐅ᵀ`.
 * `TauCeti.transpose_designMatrix_mulVec`: `𝐅ᵀw = ∑ wᵢ f(xᵢ)`.
 * `TauCeti.ukMSE_eq_affineMSE_of_transpose_designMatrix_mulVec_eq`: for weights with
   `𝐅ᵀw = f(x₀)` the mean squared error does not depend on `β`.
@@ -299,13 +300,18 @@ theorem isUnbiasedPredictor_iff [IsFiniteMeasure P] [NeZero P] (hε : IsSecondOr
   isUnbiasedPredictor_iff_of_integrable_of_integral_eq_zero x x₀
     (fun t ↦ (hε.memLp t).integrable one_le_two) hc c w
 
-/-- An unbiased affine predictor exists if and only if `f(x₀)` lies in the column space of
-`𝐅ᵀ`. -/
+/-- For integrable residuals, an unbiased affine predictor exists if and only if `f(x₀)`
+lies in the column space of `𝐅ᵀ`. The intercept can compensate for nonzero residual means. -/
 theorem exists_isUnbiasedPredictor_iff [IsFiniteMeasure P] [NeZero P]
-    (hε : ∀ t, Integrable (ε t) P) (hc : ∀ t, P[ε t] = 0) :
+    (hε : ∀ t, Integrable (ε t) P) :
     (∃ c w, IsUnbiasedPredictor P ε f x x₀ c w) ↔ ∃ w, (designMatrix f x)ᵀ *ᵥ w = f x₀ := by
-  simp only [isUnbiasedPredictor_iff_of_integrable_of_integral_eq_zero x x₀ hε hc]
-  exact ⟨fun ⟨_, w, _, hw⟩ ↦ ⟨w, hw⟩, fun ⟨w, hw⟩ ↦ ⟨0, w, rfl, hw⟩⟩
+  simp only [isUnbiasedPredictor_iff_of_integrable x x₀ hε]
+  constructor
+  · rintro ⟨_, w, hw, _⟩
+    exact ⟨w, hw⟩
+  · rintro ⟨w, hw⟩
+    exact ⟨(P[ε x₀] - w ⬝ᵥ (fun i ↦ P[ε (x i)])) / P.real Set.univ, w, hw,
+      mul_div_cancel₀ _ measureReal_univ_ne_zero⟩
 
 /-! ### The mean squared error of unbiased weights -/
 
