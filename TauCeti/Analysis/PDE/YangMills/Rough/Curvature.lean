@@ -23,6 +23,7 @@ import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.Lp.Translation
+import TauCeti.MeasureTheory.Function.LpSeminorm.Flip
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.MeasureTheory.Function.MemLpLoc
 
@@ -196,20 +197,6 @@ private theorem curvatureOfFDeriv_sub (a a' : E →L[ℝ] S.NormedLieAlgebra)
 
 variable {S} [MeasurableSpace E] {μ : Measure E}
 
-/-- Antisymmetrization at most doubles the `Lʳ` norm. No measurability is needed, since the norm of
-a function that is not almost everywhere strongly measurable is infinite. -/
-private theorem eLpNorm_sub_flip_le {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    (r : ℝ≥0∞) (T : E → E →L[ℝ] E →L[ℝ] V) :
-    eLpNorm (fun x => T x - (T x).flip) r μ ≤ 2 * eLpNorm T r μ := by
-  by_cases hT : AEStronglyMeasurable T μ
-  · have hflip : AEStronglyMeasurable (fun x => (T x).flip) μ :=
-      (ContinuousLinearMap.flipₗᵢ ℝ E E V).continuous.comp_aestronglyMeasurable hT
-    simpa only [ENNReal.ofReal_ofNat, Pi.sub_def] using eLpNorm_le_mul_eLpNorm_of_ae_le_mul
-      (F := E →L[ℝ] E →L[ℝ] V) (G := E →L[ℝ] E →L[ℝ] V) (c := 2) (g := T)
-      (hT.sub hflip) (.of_forall fun x => (T x).norm_sub_flip_le) r
-  · rw [eLpNorm_of_not_aestronglyMeasurable hT, ENNReal.mul_top two_ne_zero]
-    exact le_top
-
 /-- The curvature of a measurable potential with a measurable derivative is measurable. -/
 theorem aestronglyMeasurable_curvatureOfFDeriv {a : E → E →L[ℝ] S.NormedLieAlgebra}
     {D : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} (ha : AEStronglyMeasurable a μ)
@@ -296,7 +283,7 @@ theorem tendsto_eLpNorm_curvatureOfFDeriv_sub {ι : Type*} {l : Filter ι}
   have hlinear : Tendsto (fun i => eLpNorm (fun x => (G i - D) x - ((G i - D) x).flip) r μ) l
       (𝓝 0) := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ => zero_le)
-      fun i => eLpNorm_sub_flip_le r (G i - D)
+      fun i => ContinuousLinearMap.eLpNorm_sub_flip_le (G i - D) r
     simpa only [mul_zero] using ENNReal.Tendsto.const_mul hGD (.inr ENNReal.ofNat_ne_top)
   simp only [curvatureOfFDeriv_sub]
   exact tendsto_eLpNorm_add_of_tendsto (E := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) hlinear hbracket

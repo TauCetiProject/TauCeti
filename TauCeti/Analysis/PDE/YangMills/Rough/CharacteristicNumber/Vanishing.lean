@@ -117,7 +117,7 @@ private theorem characteristicNumber_eq_zero_of_contDiff_infty (hk : k ≠ 0)
   rw [← characteristicNumber_symmetrize]
   obtain ⟨T, hT, hTc, hdT⟩ := exists_extDeriv_eq_bilinearWedgePow (S := S)
     (f := symmetrize ℝ (Fin (k + 1)) S.NormedLieAlgebra ℝ f)
-    (ContinuousMultilinearMap.mem_symmetric.2 f.symmetrize_apply_comp_perm) (fun g X => by
+    f.symmetrize_mem_symmetric (fun g X => by
       simp only [ContinuousMultilinearMap.symmetrize_apply]
       exact congrArg _ (Finset.sum_congr rfl fun σ _ => hf g (X ∘ σ))) hA hc
   have hcurv : S.HasCurvatureOn ⊤ A (fun x => S.curvatureOfFDeriv (A x) (fderiv ℝ A x)) μ :=
