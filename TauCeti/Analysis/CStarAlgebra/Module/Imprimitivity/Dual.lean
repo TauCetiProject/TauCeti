@@ -83,6 +83,7 @@ theorem toDual_symm_smul (c : ℂ) (z : X.Dual) :
 
 /-- The right action `(conj x) a = conj (a⋆ x)` of `A` on the conjugate of an `A`–`B` imprimitivity
 bimodule. -/
+@[no_expose]
 noncomputable instance instSMulDual : SMul Aᵐᵒᵖ X.Dual :=
   ⟨fun a z ↦ X.toDual (X.action (star (unop a)) (X.toDual.symm z))⟩
 
@@ -98,6 +99,7 @@ variable [PartialOrder A] [StarOrderedRing A]
 
 /-- The conjugate of an `A`–`B` imprimitivity bimodule is a right Hilbert `A`-module with inner
 product `⟨conj x, conj y⟩_A = _A⟨x, y⟩`. -/
+@[no_expose]
 noncomputable instance instCStarModuleDual : CStarModule Aᵐᵒᵖ X.Dual where
   inner z w := op (X.leftInner (X.toDual.symm z) (X.toDual.symm w))
   inner_add_right := by simp
