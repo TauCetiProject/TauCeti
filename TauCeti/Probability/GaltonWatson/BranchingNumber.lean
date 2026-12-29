@@ -71,22 +71,6 @@ variable (ν : Measure ℕ)
 
 /-! ### The lower bound for the branching number -/
 
-/-- If `br T < 1 / p`, then the tree of open edges at the root of `T` is almost surely finite, for a
-Bernoulli random set of all words. -/
-private theorem setBernoulli_compl_setOf_isFinite_keptTree_eq_zero {p : I} {T : LocallyFiniteTree}
-    (hT : T.branchingNumber < (ENNReal.ofReal p)⁻¹) :
-    setBer((Set.univ : Set (List ℕ)), p) {ω | (T.keptTree ω).IsFinite}ᶜ = 0 := by
-  have hp : ENNReal.ofReal p * T.branchingNumber < 1 := by
-    rw [mul_comm]
-    exact ENNReal.mul_lt_of_lt_div (by rwa [one_div])
-  have hθ := percolationProb_eq_zero_of_mul_branchingNumber_lt_one hp
-  have hinter : Measurable fun ω : Set (List ℕ) ↦ ω ∩ {x | T.IsVertex x ∧ x ≠ []} :=
-    measurable_id'.inter measurable_const
-  rw [percolationProb_def, percolationLaw_def, ← Set.univ_inter {x | T.IsVertex x ∧ x ≠ []},
-    ← map_inter_setBernoulli, measureReal_eq_zero_iff,
-    map_apply hinter T.measurableSet_setOf_infinite_rootCluster] at hθ
-  simpa [Set.compl_ofPred, isFinite_keptTree_iff_finite_rootCluster] using hθ
-
 /-- If `p m > 1`, then almost surely on survival `br T ≥ 1 / p`. -/
 private theorem ae_inv_le_branchingNumber [IsProbabilityMeasure ν] {p : I}
     (hp : 1 < ENNReal.ofReal p * ν.offspringMean) :
@@ -97,15 +81,10 @@ private theorem ae_inv_le_branchingNumber [IsProbabilityMeasure ν] {p : I}
       fun T hT j _ ↦ (T.branchingNumber_child_le j).trans_lt hT⟩
   rcases bgwLaw_eq_extinctionProb_or_eq_one ν hA with h | h
   · -- `A` is almost surely the set of finite trees
-    have hae := ae_eq_of_subset_of_measure_ge (μ := bgwLaw ν) hA.setOf_isFinite_subset
-      (by rw [h, ← bgwLaw_isFinite, ofReal_measureReal])
-      measurableSet_setOf_isFinite.nullMeasurableSet (measure_ne_top _ _)
-    filter_upwards [hae.mem_iff] with T hT hinf
-    exact not_lt.1 fun hlt ↦ hinf (hT.2 hlt)
+    filter_upwards [(ae_eq_setOf_isFinite_of_isInherited ν hA h).mem_iff] with T hT hinf
+    exact not_lt.1 fun hlt ↦ hinf (hT.1 hlt)
   · -- otherwise almost no tree percolates at `p`, but the thinned process survives
     exfalso
-    have hq : (thinLaw p ν).extinctionProb < 1 :=
-      extinctionProb_lt_one_iff.2 (.inl (by rwa [offspringMean_thinLaw]))
     have hinf : MeasurableSet {T : LocallyFiniteTree | T.IsFinite}ᶜ :=
       measurableSet_setOf_isFinite.compl
     have hpre := measurable_keptTree hinf
@@ -113,14 +92,16 @@ private theorem ae_inv_le_branchingNumber [IsProbabilityMeasure ν] {p : I}
         {ω | (T.keptTree ω).IsFinite}ᶜ = 0 := by
       refine (prob_compl_eq_zero_iff (measurable_measure_prodMk_left hpre
         (measurableSet_singleton 0))).2 (le_antisymm prob_le_one (h.symm.trans_le ?_))
-      exact measure_mono fun T hT ↦ setBernoulli_compl_setOf_isFinite_keptTree_eq_zero hT
+      refine measure_mono fun T hT ↦ ae_iff.1 <|
+        ae_isFinite_keptTree_of_mul_branchingNumber_lt_one (Set.subset_univ _) ?_
+      rw [mul_comm]
+      exact ENNReal.mul_lt_of_lt_div (by rwa [one_div])
     have hzero : bgwLaw (thinLaw p ν) {T : LocallyFiniteTree | T.IsFinite}ᶜ = 0 := by
       rw [← map_keptTree_prod_setBernoulli ν p (Set.subset_univ _),
         map_apply measurable_keptTree hinf]
       exact (measure_prod_null hpre).2 hae
-    rw [← bgwLaw_isFinite, measureReal_def,
-      (prob_compl_eq_zero_iff measurableSet_setOf_isFinite).1 hzero] at hq
-    simp at hq
+    exact absurd ((ae_isFinite_bgwLaw_iff (thinLaw p ν)).1 (ae_iff.2 hzero)).1
+      (by rwa [offspringMean_thinLaw, not_le])
 
 /-- Almost surely on survival, `br T ≥ m`. -/
 private theorem ae_offspringMean_le_branchingNumber [IsProbabilityMeasure ν] :
