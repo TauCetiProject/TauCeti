@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+public import Mathlib.CategoryTheory.Localization.Bousfield
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
@@ -17,10 +18,12 @@ back to `Y` gives a relative version of the unit for each `X ⟶ Y`.
 
 * `CategoryTheory.Over.bijective_precomp_of_isPullback` gives unique extension into any
   object with cartesian unit square along any map over the base inverted by `L`.
-* `CategoryTheory.Over.isPullback_and_bijective_precomp_of_preservesLimit` shows that the
-  new projection has cartesian unit square and the relative unit has this extension property
-  when `L` preserves this pullback, `L η` is invertible at the source and base, and
-  `L η = η L` at the source.
+* `CategoryTheory.Over.isIso_map_lift_of_preservesLimit` shows that `L` inverts the
+  relative unit when it preserves this pullback and `L η` is invertible at `X` and `Y`.
+* Under the same assumptions, `CategoryTheory.Over.isLocal_homMk_of_preservesLimit`
+  gives unique extension along the relative unit into objects with cartesian unit square.
+* If moreover `L η = η L` at `X`, `CategoryTheory.Over.isPullback_unit_of_preservesLimit`
+  shows that the new projection has cartesian unit square.
 
 ## References
 
@@ -66,33 +69,46 @@ theorem bijective_precomp_of_isPullback (j : X ⟶ P) (η : 𝟭 C ⟶ L)
     rw [reassoc_of% hj, IsIso.hom_inv_id_assoc]
     exact (η.naturality h.left).symm
 
-/-- Suppose `P` is the pullback of `L X ⟶ L Y` along `η.app Y` and `L` preserves this
-pullback. If `L η` is invertible at `X` and `Y` and agrees with `η L` at `X`, the unit
-square of `P` is cartesian. Restriction along the induced map from `X` is bijective
-for every target over `Y` with cartesian unit square. -/
-theorem isPullback_and_bijective_precomp_of_preservesLimit (η : 𝟭 C ⟶ L)
-    {a : P.left ⟶ L.obj X.left} (h : IsPullback a P.hom (L.map X.hom) (η.app Y))
-    [PreservesLimit (cospan (L.map X.hom) (η.app Y)) L]
-    [IsIso (L.map (η.app X.left))] [IsIso (L.map (η.app Y))]
-    (he : L.map (η.app X.left) = η.app (L.obj X.left)) :
-    IsPullback (η.app P.left) P.hom (L.map P.hom) (η.app Y) ∧
-      ∀ Z : Over Y, IsPullback (η.app Z.left) Z.hom (L.map Z.hom) (η.app Y) →
-        Function.Bijective (fun k : P ⟶ Z =>
-          homMk (U := X) (h.lift _ _ (η.naturality X.hom).symm) (h.lift_snd ..) ≫ k) := by
-  let j : X ⟶ P := homMk (h.lift _ _ (η.naturality X.hom).symm) (h.lift_snd ..)
+variable (η : 𝟭 C ⟶ L) {a : P.left ⟶ L.obj X.left}
+  (h : IsPullback a P.hom (L.map X.hom) (η.app Y))
+  [PreservesLimit (cospan (L.map X.hom) (η.app Y)) L]
+  [IsIso (L.map (η.app X.left))] [IsIso (L.map (η.app Y))]
+
+/-- If `L` preserves the pullback `h` and inverts the unit at `X` and `Y`, then it
+also inverts the induced map from `X` to the pullback. -/
+theorem isIso_map_lift_of_preservesLimit :
+    IsIso (L.map (h.lift _ _ (η.naturality X.hom).symm)) := by
   have ha : IsIso (L.map a) := (L.map_isPullback h).isIso_fst_of_isIso
-  have hj : L.map j.left ≫ L.map a = L.map (η.app X.left) := by
-    rw [← L.map_comp]
-    simp [j]
+  have hj : L.map (h.lift _ _ (η.naturality X.hom).symm) ≫ L.map a =
+      L.map (η.app X.left) := by rw [← L.map_comp, h.lift_fst]
+  exact IsIso.of_isIso_fac_right hj
+
+/-- If `L` preserves the pullback `h` and inverts the unit at `X` and `Y`, the relative
+unit is local for the property of having cartesian unit square. -/
+theorem isLocal_homMk_of_preservesLimit :
+    ObjectProperty.isLocal
+      (fun Z : Over Y => IsPullback (η.app Z.left) Z.hom (L.map Z.hom) (η.app Y))
+      (homMk (U := X) (V := P) (h.lift _ _ (η.naturality X.hom).symm) (h.lift_snd ..)) := by
+  intro Z hZ
+  let j : X ⟶ P := homMk (h.lift _ _ (η.naturality X.hom).symm) (h.lift_snd ..)
   have hi : IsIso (L.map j.left) := by
-    rw [(IsIso.eq_comp_inv _).mpr hj]
-    infer_instance
-  refine ⟨?_, fun Z hZ => bijective_precomp_of_isPullback j η hZ⟩
-  have sq : IsPullback (L.map j.left) (L.map X.hom) (L.map P.hom) (𝟙 _) :=
-    .of_horiz_isIso ⟨by rw [← L.map_comp, w, Category.comp_id]⟩
-  have e : a ≫ L.map j.left = η.app P.left := by
+    simpa only [j, homMk_left] using isIso_map_lift_of_preservesLimit η h
+  exact bijective_precomp_of_isPullback j η hZ
+
+include h in
+/-- If `L` preserves the pullback `h`, inverts the unit at `X` and `Y`, and `L η = η L`
+at `X`, the unit square at the projection of `P` is cartesian. -/
+theorem isPullback_unit_of_preservesLimit
+    (he : L.map (η.app X.left) = η.app (L.obj X.left)) :
+    IsPullback (η.app P.left) P.hom (L.map P.hom) (η.app Y) := by
+  let j := h.lift _ _ (η.naturality X.hom).symm
+  have hi : IsIso (L.map j) := isIso_map_lift_of_preservesLimit η h
+  have sq : IsPullback (L.map j) (L.map X.hom) (L.map P.hom) (𝟙 _) :=
+    .of_horiz_isIso ⟨by rw [← L.map_comp, h.lift_snd, Functor.id_map, Category.comp_id]⟩
+  have ha : IsIso (L.map a) := (L.map_isPullback h).isIso_fst_of_isIso
+  have e : a ≫ L.map j = η.app P.left := by
     apply (cancel_mono (L.map a)).mp
-    rw [Category.assoc, hj, he]
+    rw [Category.assoc, ← L.map_comp, h.lift_fst, he]
     exact η.naturality a
   simpa only [e, Category.comp_id] using h.paste_horiz sq
 
