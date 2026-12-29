@@ -35,6 +35,9 @@ also requires local +weak finite type. We prove no comparison between the two pr
 * `isFieldPairPartiallyProper_comapOfPair_of_mem_closure_isIntegral` gives the test for maps of
   complete Hausdorff sheafy pairs when the target plus ring lies in the closure of the
   elements integral over the image of the source plus ring.
+* `isFieldPairPartiallyProper_comapOfPair_iff` characterizes the test by this inclusion
+  for maps from the spectrum of a pair on a complete nontrivially normed ultrametric field
+  to a complete Hausdorff sheafy affinoid.
 * `not_isFieldPairPartiallyProper_fieldPairRestriction` rules out restriction to a strictly
   smaller plus ring.
 
@@ -171,14 +174,76 @@ theorem isFieldPairPartiallyProper_comapOfPair_of_mem_closure_isIntegral
     IsFieldPairPartiallyProper (comapOfPair hS hT φ) := by
   apply isFieldPairPartiallyProper_comapOfPair_of_le_plusClosure
   let U := plusClosure (φ.toRingHom '' (S.plus : Set A))
-  have hU : IsRingOfIntegralElements U := by
-    apply isRingOfIntegralElements_plusClosure
-    rintro _ ⟨x, hx, rfl⟩
-    exact T.isRingOfIntegralElements.le_powerBoundedSubring (φ.map_mem_plus x hx)
+  have hU : IsRingOfIntegralElements U :=
+    isRingOfIntegralElements_plusClosure
+      ((Set.image_subset_iff.mpr φ.map_mem_plus).trans
+        T.isRingOfIntegralElements.le_powerBoundedSubring)
   let ψ : Pair.Hom S ⟨U, hU⟩ :=
     ⟨φ.toRingHom, φ.continuous_toRingHom, fun a ha ↦ subset_plusClosure _ ⟨a, ha, rfl⟩⟩
   exact fun x hx ↦ closure_minimal (fun _ hy ↦ ψ.mem_plus_of_isIntegral hy)
     (U.toAddSubgroup.isClosed_of_isOpen hU.isOpen) (hint x hx)
+
+/-- For a map from the spectrum of a complete nontrivially normed ultrametric field
+pair to a complete Hausdorff sheafy affinoid, the field-pair test is equivalent to
+containment of the field pair's plus ring in the plus closure of the image of the
+other plus ring. -/
+theorem isFieldPairPartiallyProper_comapOfPair_iff
+    {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
+    [IsTopologicalRing A] [CompleteSpace A] [T0Space A] [IsHuberRing A]
+    {S : Pair A} {T : Pair K}
+    (hS : IsSheafyForEveryPresentation S.plus) (hT : IsSheafyForEveryPresentation T.plus)
+    (φ : Pair.Hom S T) :
+    IsFieldPairPartiallyProper (comapOfPair hS hT φ) ↔
+      T.plus ≤ plusClosure (φ.toRingHom '' (S.plus : Set A)) := by
+  refine ⟨fun h ↦ ?_, isFieldPairPartiallyProper_comapOfPair_of_le_plusClosure hS hT φ⟩
+  let U := plusClosure (φ.toRingHom '' (S.plus : Set A))
+  have hU : IsRingOfIntegralElements U :=
+    isRingOfIntegralElements_plusClosure
+      ((Set.image_subset_iff.mpr φ.map_mem_plus).trans
+        T.isRingOfIntegralElements.le_powerBoundedSubring)
+  -- The separating valuation supplies a single test square for each excluded element.
+  by_contra hnot
+  obtain ⟨x, hx, hxU⟩ := Set.not_subset.mp hnot
+  have := hU.isIntegrallyClosedIn
+  obtain ⟨V, hV, hxV⟩ := Subring.exists_le_valuationSubring_of_isIntegrallyClosedIn hxU
+  have htop : V ≠ ⊤ := by
+    rintro rfl
+    exact hxV (by simp)
+  have hb : V.toSubring ≤ powerBoundedSubring K := by
+    have hspa := (ValuationSpectrum.ofValuation_valuation_mem_spa_iff
+      hU V).mpr ⟨hV, htop⟩
+    have hc := ValuationSpectrum.isContinuous_iff_valuationSubring_le.mp
+      ((ValuationSpectrum.mem_spa_iff _ _).mp hspa).1
+    rw [ValuationSubring.valuationSubring_valuation_ofValuation] at hc
+    rw [powerBoundedSubring_eq_integer]
+    exact hc
+  have hI : IsIntegrallyClosedIn V.toSubring K := inferInstanceAs (IsIntegrallyClosedIn V K)
+  let R : Pair K := ⟨V.toSubring,
+    ⟨AddSubgroup.isOpen_mono (H₁ := U.toAddSubgroup) (H₂ := V.toSubring.toAddSubgroup)
+      hV hU.isOpen, hI, hb⟩⟩
+  let ψ : Pair.Hom S R :=
+    ⟨φ.toRingHom, φ.continuous_toRingHom, fun a ha ↦
+      hV (subset_plusClosure _ ⟨a, ha, rfl⟩)⟩
+  let hR := isSheafyForEveryPresentation_of_isStronglyNoetherian R.isRingOfIntegralElements
+  -- The source ring A need not be a field, so compare the two maps by their ring maps.
+  have heq : fieldPairRestriction T ≫ comapOfPair hS hT φ =
+      fieldPairRestriction R ≫ comapOfPair hS hR ψ := by
+    apply (ofPairHomEquiv hS _).injective
+    apply Pair.Hom.ext
+    simp only [ofPairHomEquiv_comp, ofPairHomEquiv_comapOfPair, Pair.Hom.toRingHom_comp,
+      ofPairHomEquiv_fieldPairRestriction, RingHom.id_comp, ψ]
+  obtain ⟨c, hc, _⟩ := (isFieldPairPartiallyProper_iff _).mp h K R V.mem_or_inv_mem
+    (fieldPairRestriction T) (comapOfPair hS hR ψ) heq
+  let hK := isSheafyForEveryPresentation_of_isStronglyNoetherian
+    (Pair.powerBounded K).isRingOfIntegralElements
+  have he : (ofPairHomEquiv hT hR c).toRingHom = RingHom.id K := by
+    simpa only [ofPairHomEquiv_comp, Pair.Hom.toRingHom_comp,
+      ofPairHomEquiv_fieldPairRestriction, RingHom.id_comp] using
+      congrArg (fun f ↦ (ofPairHomEquiv hT hK f).toRingHom) hc.1
+  apply hxV
+  apply (V.mem_toSubring x).mp
+  simpa only [← Pair.Hom.coe_toRingHom, he, RingHom.id_apply] using
+    (ofPairHomEquiv hT hR c).map_mem_plus x hx
 
 /-- Restriction to any strictly smaller plus ring fails the field-pair test. -/
 theorem not_isFieldPairPartiallyProper_fieldPairRestriction (S : Pair K)
@@ -188,43 +253,13 @@ theorem not_isFieldPairPartiallyProper_fieldPairRestriction (S : Pair K)
   have hle : S.plus ≤ (Pair.powerBounded K).plus := by
     rw [Pair.powerBounded_plus]
     exact S.isRingOfIntegralElements.le_powerBoundedSubring
-  have hnot : ¬ (Pair.powerBounded K).plus ≤ S.plus := fun hl ↦ hne (le_antisymm hle hl)
-  obtain ⟨x, hx, hxS⟩ := Set.not_subset.mp hnot
+  rw [fieldPairRestriction_eq_comapOfPair] at h
+  have hcl := (isFieldPairPartiallyProper_comapOfPair_iff _ _ S.toPowerBounded).mp h
   have := S.isRingOfIntegralElements.isIntegrallyClosedIn
-  obtain ⟨V, hV, hxV⟩ := Subring.exists_le_valuationSubring_of_isIntegrallyClosedIn hxS
-  have htop : V ≠ ⊤ := by
-    rintro rfl
-    exact hxV (by simp)
-  have hb : V.toSubring ≤ powerBoundedSubring K := by
-    have hspa := (ValuationSpectrum.ofValuation_valuation_mem_spa_iff
-      S.isRingOfIntegralElements V).mpr ⟨hV, htop⟩
-    have hc := ValuationSpectrum.isContinuous_iff_valuationSubring_le.mp
-      ((ValuationSpectrum.mem_spa_iff _ _).mp hspa).1
-    rw [ValuationSubring.valuationSubring_valuation_ofValuation] at hc
-    rw [powerBoundedSubring_eq_integer]
-    exact hc
-  have hI : IsIntegrallyClosedIn V.toSubring K := inferInstanceAs (IsIntegrallyClosedIn V K)
-  let R : Pair K := ⟨V.toSubring,
-    ⟨AddSubgroup.isOpen_mono (H₁ := S.plus.toAddSubgroup) (H₂ := V.toSubring.toAddSubgroup)
-      hV S.isRingOfIntegralElements.isOpen, hI, hb⟩⟩
-  let b := comapOfPair (isSheafyForEveryPresentation_of_isStronglyNoetherian
-    S.isRingOfIntegralElements) (isSheafyForEveryPresentation_of_isStronglyNoetherian
-      R.isRingOfIntegralElements) (Pair.Hom.ofLE (S := S) (T := R) hV)
-  let hK := isSheafyForEveryPresentation_of_isStronglyNoetherian
-    (Pair.powerBounded K).isRingOfIntegralElements
-  have heq : 𝟙 _ ≫ fieldPairRestriction S = fieldPairRestriction R ≫ b := by
-    apply (ofPairHomEquiv _ hK).injective
-    apply Pair.Hom.ext
-    simp [b, ofPairHomEquiv_comp]
-  obtain ⟨c, hc, _⟩ := (isFieldPairPartiallyProper_iff _).mp h K R V.mem_or_inv_mem (𝟙 _) b heq
-  have he : (ofPairHomEquiv hK _ c).toRingHom = RingHom.id K := by
-    simpa only [ofPairHomEquiv_comp, ofPairHomEquiv_id, Pair.Hom.toRingHom_comp,
-      ofPairHomEquiv_fieldPairRestriction, RingHom.id_comp, Pair.Hom.toRingHom_id] using
-      congrArg (fun f ↦ (ofPairHomEquiv hK hK f).toRingHom) hc.1
-  apply hxV
-  apply (V.mem_toSubring x).mp
-  simpa only [← Pair.Hom.coe_toRingHom, he, RingHom.id_apply] using
-    (ofPairHomEquiv hK _ c).map_mem_plus x hx
+  apply hne (le_antisymm hle (hcl.trans ?_))
+  apply plusClosure_le S.isRingOfIntegralElements.isOpen
+  rintro _ ⟨x, hx, rfl⟩
+  simpa using hx
 
 /-- Identities and composites of field-pair partially proper morphisms satisfy the test. -/
 instance IsFieldPairPartiallyProper.isMultiplicative :
