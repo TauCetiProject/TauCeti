@@ -10,6 +10,9 @@ public import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
 public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Tower
 public import TauCeti.NumberTheory.NumberField.PlacesOver.Ramification
+public import TauCeti.Order.Filter.TendstoCofinite
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
+import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 
 /-!
 # Restriction and local degrees of places
@@ -17,6 +20,8 @@ public import TauCeti.NumberTheory.NumberField.PlacesOver.Ramification
 For the weighted pullback of a divisor, each place upstairs contributes its local degree
 to the coefficient above the place below it. Restriction commutes with the Galois action
 and the weight is constant on orbits, including at the infinite places.
+The fibres of restriction are finite and the local degrees above each place sum to the
+extension degree (`mapDomain_localDegree`).
 
 In a tower of fields, restriction is transitive (`under_under`). For number fields at the
 top and middle, local degrees multiply (`localDegree_tower`). At an infinite place,
@@ -48,6 +53,13 @@ variable (K) in
 @[simp] theorem under_inr (w : InfinitePlace L) :
     under K (.inr w) = .inr (w.comap (algebraMap K L)) := (rfl)
 
+variable (L) in
+/-- The fibre over an infinite place consists of the infinite places lying over it. -/
+theorem preimage_under_inr (v : InfinitePlace K) :
+    (under K : Place L → Place K) ⁻¹' {Sum.inr v} = Sum.inr '' v.placesOver L := by
+  ext w
+  cases w <;> simp [InfinitePlace.liesOver_iff_comap_eq]
+
 variable [NumberField L]
 
 variable (K) in
@@ -73,6 +85,66 @@ theorem mult_mul_localDegree_inr (w : InfinitePlace L) :
     (w.comap (algebraMap K L)).mult * localDegree K (.inr w) = w.mult := by
   let := AbsoluteValue.Completion.algebraOfLiesOver (w.comap (algebraMap K L)).val w.val
   rw [localDegree_inr, InfinitePlace.inertiaDeg_eq_finrank, InfinitePlace.mult_mul_finrank]
+
+section Fibres
+
+open Filter Filter.TendstoCofinite
+
+variable (L) in
+/-- The fibre over a finite place consists of the primes of the finite places over it. -/
+theorem preimage_under_inl [NumberField K] (p : HeightOneSpectrum (𝓞 K)) :
+    (under K : Place L → Place K) ⁻¹' {Sum.inl p} =
+      (fun w : FinitePlace L ↦ Sum.inl w.maximalIdeal) '' (FinitePlace.mk p).placesOver L := by
+  rw [← Set.image_image Sum.inl FinitePlace.maximalIdeal,
+    Set.image_eq_preimage_of_inverse FinitePlace.mk_maximalIdeal FinitePlace.maximalIdeal_mk]
+  ext w
+  cases w <;> simp [FinitePlace.mem_placesOver, FinitePlace.mk_liesOver_mk_iff,
+    HeightOneSpectrum.under_eq_iff_liesOver]
+
+/-- Only finitely many places of a number field lie over any place of a subfield. -/
+instance : TendstoCofinite (under K : Place L → Place K) := by
+  apply (tendstoCofinite_iff_finite_preimage_singleton _).mpr
+  rintro (p | v)
+  · have : CharZero K := (algebraMap K L).charZero
+    have : NumberField K := NumberField.of_tower ℚ L K
+    rw [preimage_under_inl]
+    exact (FinitePlace.finite_placesOver (F := L) _).image _
+  · rw [preimage_under_inr]
+    exact (Set.toFinite _).image _
+
+variable (K L)
+
+open scoped Classical in
+attribute [local instance] Fintype.ofFinite in
+/-- At each place of the subfield, the sum of local degrees equals the global degree. -/
+theorem mapDomain_localDegree (v : Place K) :
+    mapDomain (under K : Place L → Place K) (localDegree K) v = Module.finrank K L := by
+  have : CharZero K := (algebraMap K L).charZero
+  have : NumberField K := NumberField.of_tower ℚ L K
+  rw [mapDomain_apply]
+  cases v with
+  | inl p =>
+    have h : (finite_preimage_singleton (under K : Place L → Place K) (.inl p)).toFinset =
+        ((FinitePlace.mk p).placesOver L).toFinset.image (fun w ↦ Sum.inl w.maximalIdeal) := by
+      apply Finset.coe_injective
+      rw [Set.Finite.coe_toFinset, Finset.coe_image, Set.coe_toFinset, preimage_under_inl]
+    have hinj : Function.Injective (fun w : FinitePlace L ↦ (Sum.inl w.maximalIdeal : Place L)) :=
+      Sum.inl_injective.comp FinitePlace.maximalIdeal_injective
+    rw [h, Finset.sum_image hinj.injOn]
+    simpa only [localDegree_inl, FinitePlace.mk_maximalIdeal] using
+      FinitePlace.sum_localDegree (F := L) (FinitePlace.mk p)
+  | inr v =>
+    have h : (finite_preimage_singleton (under K : Place L → Place K) (.inr v)).toFinset =
+        (v.placesOver L).toFinset.image Sum.inr := by
+      apply Finset.coe_injective
+      rw [Set.Finite.coe_toFinset, Finset.coe_image, Set.coe_toFinset, preimage_under_inr]
+    rw [h, Finset.sum_image Sum.inr_injective.injOn,
+      ← InfinitePlace.sum_inertiaDeg_eq_finrank K L v]
+    refine Finset.sum_congr rfl fun w hw ↦ ?_
+    have hw' := InfinitePlace.mem_placesOver.mp (Set.mem_toFinset.mp hw)
+    rw [localDegree_inr, InfinitePlace.liesOver_iff_comap_eq.mp hw']
+
+end Fibres
 
 section Tower
 
