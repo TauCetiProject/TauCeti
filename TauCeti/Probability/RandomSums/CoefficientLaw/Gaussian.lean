@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 
 /-!
-# Linear combinations of standard Gaussian coefficients
+# Standard Gaussian coefficients as Gaussian measures, and their linear combinations
 
 Over either real or complex scalars, a linear combination of independent standard Gaussian
 coefficients has the law of a single coefficient scaled by the Euclidean norm of its weights.
@@ -16,6 +16,10 @@ This law identity allows Gaussian arrays to be summed along either coordinate be
 random norms. The proof uses the real Gaussian linear-form law
 `TauCeti.Probability.map_dotProduct_pi_gaussianReal` and the real-projection characterization
 of `MeasureTheory.Measure.IsStandardGaussianLaw`.
+
+A standard Gaussian law on either scalar field is also a Gaussian measure on that field regarded as
+a real Banach space (`MeasureTheory.Measure.IsStandardGaussianLaw.isGaussian`), so results on
+Gaussian measures apply to real and circular coefficients alike.
 
 ## References
 
@@ -70,5 +74,18 @@ theorem IsStandardGaussianLaw.map_sum_mul_pi {κ : Type*} [Fintype κ]
     push_cast
     rw [norm_mul, mul_pow, hc, EuclideanSpace.norm_sq_eq]
     simp [norm_mul, mul_pow, Finset.mul_sum]
+
+/-- A standard Gaussian law is a Gaussian measure on the scalar field, regarded as a real Banach
+space. -/
+theorem IsStandardGaussianLaw.isGaussian {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν) :
+    IsGaussian ν := by
+  refine isGaussian_of_map_eq_gaussianReal fun L ↦ ?_
+  -- Every real functional on `𝕜` is `z ↦ re (a * z)` for some scalar `a`.
+  have hL : ⇑L = fun z ↦ RCLike.re (StrongDual.extendRCLike (𝕜 := 𝕜) L 1 * z) := by
+    funext z
+    rw [mul_comm, ← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one,
+      StrongDual.re_extendRCLike_apply]
+  rw [hL]
+  exact ⟨0, _, isStandardGaussianLaw_iff.1 hν _⟩
 
 end MeasureTheory.Measure

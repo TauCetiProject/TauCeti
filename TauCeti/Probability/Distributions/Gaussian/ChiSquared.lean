@@ -55,6 +55,8 @@ This also supplies the exponential moments used to identify noncentral Gaussian-
   independent standard Gaussian coordinates, with the product of the one-dimensional values.
 * `ProbabilityTheory.HasLaw.integrable_exp_mul_sq_gaussianReal_iff` — for a centred Gaussian
   variable `Y` of variance `v`, `exp (t * Y ^ 2)` is integrable exactly when `2 * t * v < 1`;
+* `ProbabilityTheory.HasLaw.integral_exp_mul_sq_gaussianReal` — its expectation, the inverse
+  square root of `1 - 2 * t * v`;
 * `TauCeti.Probability.mem_integrableExpSet_sq_sum_mul_pi_gaussianReal_iff` — the exponential
   moments of the square of a linear form `∑ j, b j * c j` are finite exactly when
   `2 * t * ∑ j, b j ^ 2 < 1`.
@@ -209,6 +211,25 @@ theorem _root_.ProbabilityTheory.HasLaw.integrable_exp_mul_sq_gaussianReal_iff
     ← Function.comp_def (fun y ↦ exp (t * y ^ 2)), hY.integrable_comp_iff hc.aestronglyMeasurable,
     ← hZ.integrable_comp_iff hc.aestronglyMeasurable]
   simp [Function.comp_def, mul_pow]
+
+/-- **Exponential square moment of a centred Gaussian variable.** If `Y` has law
+`gaussianReal 0 v`, then `𝔼 exp (t * Y ^ 2) = (1 - 2 * t * v) ^ (-1 / 2)`, written with a square
+root. When `1 ≤ 2 * t * v` the integrand is not integrable and both sides are `0`. -/
+theorem _root_.ProbabilityTheory.HasLaw.integral_exp_mul_sq_gaussianReal
+    (hY : HasLaw Y (gaussianReal 0 v) P) (t : ℝ) :
+    ∫ ω, exp (t * Y ω ^ 2) ∂P = (√(1 - 2 * t * v))⁻¹ := by
+  rcases lt_or_ge (2 * t * v) 1 with h | h
+  · have hc : Continuous fun y : ℝ ↦ exp (t * y ^ 2) := by fun_prop
+    -- `Y` has the law of `√v` times a standard Gaussian variable.
+    have hZ : HasLaw (√(v : ℝ) * ·) (gaussianReal 0 v) (gaussianReal 0 1) :=
+      ⟨by fun_prop, gaussianReal_zero_one_map_const_mul _ (Real.sq_sqrt v.coe_nonneg)⟩
+    have hmgf := mgf_mul_sq_gaussianReal h
+    rw [neg_div, rpow_neg (sub_pos.2 h).le, ← sqrt_eq_rpow] at hmgf
+    rw [← hmgf, ← Function.comp_def (fun y ↦ exp (t * y ^ 2)),
+      hY.integral_comp hc.aestronglyMeasurable, ← hZ.integral_comp hc.aestronglyMeasurable]
+    simp [mgf, mul_pow]
+  · rw [integral_undef (mt (hY.integrable_exp_mul_sq_gaussianReal_iff t).1 h.not_gt),
+      sqrt_eq_zero'.2 (sub_nonpos.2 h), inv_zero]
 
 end HasLaw
 

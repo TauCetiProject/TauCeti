@@ -39,6 +39,8 @@ all exponential square moments. This applies to convergent Rademacher and phase 
 
 ## Main results
 
+* `AEMeasurable.lintegral_ofReal_exp_mul_norm_sq_mono`: exponential square moments are monotone in
+  the sequence of even moments.
 * `AEMeasurable.lintegral_ofReal_exp_mul_norm_sq_le_of_lintegral_pow_le`: factorial growth of the
   even moments bounds the exponential square moment.
 * `MeasureTheory.AEStronglyMeasurable.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt_mul`,
@@ -78,6 +80,26 @@ private theorem ofReal_exp_mul_norm_sq_eq_tsum {δ : ℝ} (hδ : 0 ≤ δ) (z : 
   ring
 
 namespace AEMeasurable
+
+/-- **Exponential square moments are monotone in the even moments.** If each even moment of `Z` is
+at most the corresponding even moment of `W`, `𝔼 ‖Z‖ ^ (2k) ≤ 𝔼 ‖W‖ ^ (2k)` for every `k`
+including `k = 0`, then `𝔼 exp (δ ‖Z‖²) ≤ 𝔼 exp (δ ‖W‖²)` for every `0 ≤ δ`. The two vectors may
+live on different measure spaces and in different seminormed groups, and both sides may be
+infinite. -/
+theorem lintegral_ofReal_exp_mul_norm_sq_mono {Ω' F : Type*} [MeasurableSpace Ω']
+    {ν : Measure Ω'} [SeminormedAddCommGroup F] {W : Ω' → F}
+    (hZ : AEMeasurable (fun ω ↦ ‖Z ω‖ₑ) μ) (hW : AEMeasurable (fun ω ↦ ‖W ω‖ₑ) ν)
+    {δ : ℝ} (hδ : 0 ≤ δ)
+    (hmom : ∀ k : ℕ, ∫⁻ ω, ‖Z ω‖ₑ ^ (2 * k) ∂μ ≤ ∫⁻ ω, ‖W ω‖ₑ ^ (2 * k) ∂ν) :
+    ∫⁻ ω, ENNReal.ofReal (exp (δ * ‖Z ω‖ ^ 2)) ∂μ ≤
+      ∫⁻ ω, ENNReal.ofReal (exp (δ * ‖W ω‖ ^ 2)) ∂ν := by
+  simp_rw [ofReal_exp_mul_norm_sq_eq_tsum hδ]
+  rw [lintegral_tsum fun k ↦ (hZ.pow_const _).const_mul _,
+    lintegral_tsum fun k ↦ (hW.pow_const _).const_mul _]
+  refine tsum_le_tsum fun k ↦ ?_
+  rw [lintegral_const_mul'' _ (hZ.pow_const _), lintegral_const_mul'' _ (hW.pow_const _)]
+  gcongr
+  exact hmom k
 
 /-- **Exponential square moments from factorial growth of the even moments.** If `0 ≤ c` and
 `𝔼 ‖Z‖ ^ (2k) ≤ k! c ^ k` for every `k`, then `𝔼 exp (δ ‖Z‖²) ≤ (1 - δ c)⁻¹` for every
