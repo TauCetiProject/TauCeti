@@ -334,13 +334,14 @@ private theorem rootIntMatrix_mul_crossProductMatrix (k : Fin 6 ⊕ Fin 6) (c : 
       ∑ d, rootIntMatrix k d c • crossProductMatrix d + crossProductMatrix c * rootIntMatrix k := by
   ext a b
   rw [Matrix.add_apply,
-    Matrix.mul_apply_of_apply_eq_ite_weight_left (rootReflection_involutive k)
-      (rootIntMatrix_apply_eq_ite k),
-    Matrix.sum_smul_apply_of_apply_eq_ite_weight (rootIntMatrix_apply_eq_ite k),
-    Matrix.mul_apply_of_apply_eq_ite_weight_right (rootIntMatrix_apply_eq_ite k)]
+    Matrix.mul_apply_of_apply_eq_ite_weight_left (rootIntMatrix_apply_eq_ite k)
+      (fun _ => (rootReflection_involutive k).eq_iff),
+    Matrix.sum_smul_of_apply_eq_ite_weight (rootIntMatrix_apply_eq_ite k),
+    Matrix.mul_apply_of_apply_eq_ite_weight_right (rootIntMatrix_apply_eq_ite k),
+    apply_ite (fun M : Matrix _ _ _ => M a b), Matrix.smul_apply, smul_eq_mul, Matrix.zero_apply]
   -- Read the three matrix coordinates as block indices.
-  simpa [rootReflection] using crossProductCoefficient_derivation k (matrixIndexEquiv.symm c)
-    (matrixIndexEquiv.symm a) (matrixIndexEquiv.symm b)
+  simpa [rootReflection] using crossProductCoefficient_derivation k
+    (matrixIndexEquiv.symm c) (matrixIndexEquiv.symm a) (matrixIndexEquiv.symm b)
 
 /-- The second-order terms of a numbered root-operator matrix on the cross product vanish: two
 moves by the same simple root would raise a weight coordinate to `±2`. -/
@@ -348,10 +349,11 @@ private theorem sum_smul_crossProductMatrix_mul_rootIntMatrix (k : Fin 6 ⊕ Fin
     (∑ d, rootIntMatrix k d c • crossProductMatrix d) * rootIntMatrix k = 0 := by
   ext a b
   rw [Matrix.mul_apply_of_apply_eq_ite_weight_right (rootIntMatrix_apply_eq_ite k),
-    Matrix.sum_smul_apply_of_apply_eq_ite_weight (rootIntMatrix_apply_eq_ite k),
+    Matrix.sum_smul_of_apply_eq_ite_weight (rootIntMatrix_apply_eq_ite k),
     Matrix.zero_apply]
   split_ifs with hb hc
-  · rw [crossProductMatrix_apply_eq_zero_of_weight_ne, mul_zero, zero_mul]
+  · rw [Matrix.smul_apply, smul_eq_mul, crossProductMatrix_apply_eq_zero_of_weight_ne, mul_zero,
+      zero_mul]
     intro h
     have hr := congrFun h (Sum.elim id id k)
     simp only [rootReflection, matrixWeight_apply, Equiv.symm_apply_apply, Pi.add_apply,
@@ -359,7 +361,7 @@ private theorem sum_smul_crossProductMatrix_mul_rootIntMatrix (k : Fin 6 ⊕ Fin
     rcases e6DoubledMinusculeWeight_apply_eq_neg_one_or_eq_zero_or_eq_one
       (matrixIndexEquiv.symm a) (Sum.elim id id k) with ha | ha | ha <;>
       rcases k with r | r <;> simp_all
-  · rw [zero_mul]
+  · rw [Matrix.zero_apply, zero_mul]
   · rfl
 
 /-! ## Invariance under the generators -/

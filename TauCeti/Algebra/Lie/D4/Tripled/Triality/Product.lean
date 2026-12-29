@@ -282,7 +282,7 @@ variable {X : Matrix (Fin 24) (Fin 24) ℤ} {p : Fin 24 → Prop} [DecidablePred
   {σ : Fin 24 → Fin 24}
 
 /-- Entrywise form of the derivation equation for such a matrix. -/
-private theorem edge_derivation (hσ : ∀ a, σ (σ a) = a)
+private theorem edge_derivation (hσ : Function.Involutive σ)
     (hX : ∀ a b, X a b = if p b ∧ a = σ b then 1 else 0)
     (h : ∀ c a b : Fin 24,
       (if p (σ a) then trialityProductMatrix c (σ a) b else 0) =
@@ -292,9 +292,9 @@ private theorem edge_derivation (hσ : ∀ a, σ (σ a) = a)
     X * trialityProductMatrix c =
       ∑ d, X d c • trialityProductMatrix d + trialityProductMatrix c * X := by
   ext a b
-  rw [Matrix.add_apply, Matrix.mul_apply_of_apply_eq_ite_left hσ hX,
-    Matrix.sum_smul_apply_of_apply_eq_ite hX, Matrix.mul_apply_of_apply_eq_ite_right hX, h,
-    add_comm]
+  rw [Matrix.add_apply, Matrix.mul_apply_of_apply_eq_ite_left hX (fun _ => hσ.eq_iff),
+    Matrix.sum_smul_of_apply_eq_ite hX, Matrix.mul_apply_of_apply_eq_ite_right hX,
+    apply_ite (fun M : Matrix _ _ _ => M a b), Matrix.zero_apply, h, add_comm]
 
 /-- Entrywise form of the vanishing of the second-order terms for such a matrix. -/
 private theorem edge_secondOrder
@@ -302,11 +302,11 @@ private theorem edge_secondOrder
     (h : ∀ c a b : Fin 24, p b → p c → trialityProductMatrix (σ c) a (σ b) = 0) (c : Fin 24) :
     (∑ d, X d c • trialityProductMatrix d) * X = 0 := by
   ext a b
-  rw [Matrix.mul_apply_of_apply_eq_ite_right hX, Matrix.sum_smul_apply_of_apply_eq_ite hX,
+  rw [Matrix.mul_apply_of_apply_eq_ite_right hX, Matrix.sum_smul_of_apply_eq_ite hX,
     Matrix.zero_apply]
   split_ifs with hb hc
   · exact h c a b hb hc
-  · rfl
+  · rw [Matrix.zero_apply]
   · rfl
 
 end Edge
