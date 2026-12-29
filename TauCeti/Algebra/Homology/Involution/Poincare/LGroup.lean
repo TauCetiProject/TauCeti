@@ -174,12 +174,9 @@ theorem isIsometric_zero_orthogonalSum (X : J.SymmetricPoincareComplex n) :
   simp
 
 /-- The setoid of `n`-dimensional symmetric Poincaré complexes up to isometry. -/
-abbrev isometrySetoid : Setoid (J.SymmetricPoincareComplex n) where
+instance isometrySetoid : Setoid (J.SymmetricPoincareComplex n) where
   r := IsIsometric
   iseqv := ⟨.refl, .symm, .trans⟩
-
--- For the notation `⟦X⟧` in this file.
-attribute [local instance] isometrySetoid
 
 variable (J n) in
 /-- The commutative monoid of **isometry classes** of `n`-dimensional symmetric Poincaré complexes

@@ -283,12 +283,9 @@ theorem isMetabolic_orthogonalSum_neg_self (X : J.NonsingularSymmetricForm) :
 /-! ### Isometry classes -/
 
 /-- The setoid of forms up to isometry. -/
-abbrev isometrySetoid : Setoid J.NonsingularSymmetricForm where
+instance isometrySetoid : Setoid J.NonsingularSymmetricForm where
   r := IsIsometric
   iseqv := ⟨.refl, .symm, .trans⟩
-
--- For the notation `⟦X⟧` in this file.
-attribute [local instance] isometrySetoid
 
 variable (J) in
 /-- The commutative monoid of **isometry classes** of nonsingular symmetric forms with coefficients

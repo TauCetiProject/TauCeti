@@ -146,11 +146,10 @@ theorem IsNonsingularPairing.exists_d_eq {z : (J.pairingComplex K L).cycles n}
   have hd (b c : ℤ) (f : J.FormDual (L.X (-(-(b + -n))))) (v : L.X (-(-(c + -n)))) :
       (show J.FormDual (L.X (-(-(c + -n)))) from (D.d b c).hom f) v =
         (b + 1).negOnePow • f ((L.d _ _).hom v) := by
-    rw [show D.d b c = _ from CochainComplex.shiftFunctor_obj_d' _ _ _ _, Units.smul_def,
-      ModuleCat.hom_zsmul, LinearMap.smul_apply, _root_.smul_apply, ← Units.smul_def,
-      restriction_d, J.formDualComplex_d_apply, smul_smul, ← Int.negOnePow_add]
-    congr 1
-    exact (Int.negOnePow_eq_iff _ _).2 ⟨-b, by rw [embeddingUpIntDownInt_f]; ring⟩
+    have hs : (b + 1).negOnePow = (-n).negOnePow * (-(b + -n) + 1).negOnePow := by
+      rw [← Int.negOnePow_add, Int.negOnePow_eq_iff]
+      exact ⟨b, by ring⟩
+    simp [D, CochainComplex.shiftFunctor_obj_d', Units.smul_def, hs, smul_smul]
   have hx' : ((K.restriction embeddingUpIntDownInt).d a (a + 1)).hom x = 0 := by
     rw [show -a - 1 = -(a + 1) by ring] at hx
     exact hx -- the differential of the restriction is that of `K`, by definition
@@ -171,10 +170,9 @@ theorem IsNonsingularPairing.exists_d_eq {z : (J.pairingComplex K L).cycles n}
       (a - 1 - 1 + 1).negOnePow • w ((L.d _ _).hom v) = (a.negOnePow : ℤ) • y v := by
     rw [← hF', ← hd]
     exact congr((show J.FormDual (L.X (-(-(a - 1 + -n)))) from $hw) v)
-  have hy' : y v = (a.negOnePow : ℤ) • (a.negOnePow : ℤ) • y v := by
-    simp [smul_smul, ← Units.val_mul]
-  rw [hy', ← hv, smul_add, Int.negOnePow_neg, _root_.smul_apply, _root_.smul_apply]
-  simp only [Units.smul_def]
+  have hs : ((a.negOnePow : ℤ) * a.negOnePow : ℤ) = 1 := by simp [← Units.val_mul]
+  simp only [Int.negOnePow_neg, Units.smul_def, _root_.smul_apply] at hv ⊢
+  linear_combination (norm := module) -(a.negOnePow : ℤ) • hv - hs • y v
 
 /-- A class of pairings is nonsingular if and only if its negative is. -/
 @[simp]

@@ -83,9 +83,6 @@ namespace TauCeti.ModuleWithInvolution
 variable {R : Type u} [Ring R] {M : Type v} [AddCommGroup M] [Module R M]
   {J : ModuleWithInvolution R M} {n : ℕ}
 
--- For the notation `⟦X⟧` in this file.
-attribute [local instance] SymmetricPoincareComplex.isometrySetoid
-
 /-! ### Even Poincaré complexes -/
 
 namespace SymmetricPoincareComplex
