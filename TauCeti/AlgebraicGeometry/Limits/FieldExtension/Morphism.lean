@@ -135,9 +135,8 @@ private theorem exists_fg_forall_le_of_le_sup (P : MorphismProperty Scheme.{u})
   -- The structure morphisms of `Spec E ⟶ Spec E₂ ⟶ Spec E₀` and of `Spec L` compose.
   have hab : Spec.map (CommRingCat.ofHom (IntermediateField.inclusion hle).toRingHom) ≫
       Spec.map (CommRingCat.ofHom (IntermediateField.inclusion h₂).toRingHom) =
-        Spec.map (CommRingCat.ofHom (IntermediateField.inclusion h).toRingHom) := by
-    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
-    rfl
+        Spec.map (CommRingCat.ofHom (IntermediateField.inclusion h).toRingHom) :=
+    Spec.map_inclusion_comp_map_inclusion h₂ hle
   refine ⟨(Over.pullbackCompIsoOfEq hab).inv.app A ≫
       (Over.pullback (Spec.map (CommRingCat.ofHom (IntermediateField.inclusion hle).toRingHom))).map
         v ≫ (Over.pullbackCompIsoOfEq hab).hom.app B, ?_,

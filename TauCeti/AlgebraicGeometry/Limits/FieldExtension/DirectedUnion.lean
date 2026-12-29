@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import TauCeti.Algebra.Category.Ring.DirectedUnion
 public import TauCeti.AlgebraicGeometry.Limits.Descent
 import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.FieldTheory.IntermediateField.Inclusion
 
 /-!
 # Field extensions as directed unions of intermediate fields
@@ -153,6 +154,17 @@ theorem Spec.algebraMap_comp_map_inclusion {E₁ E₂ : IntermediateField K L} (
       Spec.algebraMap E₁ L := by
   rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
   rfl
+
+/-- For intermediate fields `E₁ ≤ E₂ ≤ E₃` of `L / K`, the morphism `Spec E₃ ⟶ Spec E₂` followed by
+`Spec E₂ ⟶ Spec E₁` is `Spec E₃ ⟶ Spec E₁`. -/
+@[reassoc]
+theorem Spec.map_inclusion_comp_map_inclusion {E₁ E₂ E₃ : IntermediateField K L} (h₁ : E₁ ≤ E₂)
+    (h₂ : E₂ ≤ E₃) :
+    Spec.map (CommRingCat.ofHom (IntermediateField.inclusion h₂).toRingHom) ≫
+        Spec.map (CommRingCat.ofHom (IntermediateField.inclusion h₁).toRingHom) =
+      Spec.map (CommRingCat.ofHom (IntermediateField.inclusion (h₁.trans h₂)).toRingHom) := by
+  simp only [← Spec.map_comp, ← CommRingCat.ofHom_comp, AlgHom.toRingHom_eq_coe,
+    ← AlgHom.comp_toRingHom, IntermediateField.inclusion_comp_inclusion]
 
 /-- A model over an intermediate field `E₁` of `L / K` of a scheme over `L` gives a model
 over every intermediate field `E₂` containing `E₁`, by base change along `Spec E₂ ⟶ Spec E₁`. -/
