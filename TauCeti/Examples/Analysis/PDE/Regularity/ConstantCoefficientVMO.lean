@@ -90,7 +90,7 @@ example (hp : 1 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
     exists_mul_lpNorm_iteratedGradient_ball_le_of_vmoModulus_le (n := n) hp hp_top lam Lam
   refine ⟨4 * C, fun {A} hell {x₀ r} hr {Omega} hR u f heq => ?_⟩
   -- The threshold `η_A(16 · 2r) ≤ δ` holds because the VMO modulus of `A` vanishes.
-  have hmain := h (a := fun _ => A) (locallyIntegrable_const _) (hell.mono_set (subset_univ _))
+  have hmain := h (a := fun _ => A) (locallyIntegrable_const _) hell.ae
     (by simp) hR u f heq (show r < 2 * r by linarith)
   rw [show 2 * r - r = r by ring] at hmain
   have hU := lpNorm_nonneg (f := Wkp.value 2 u) (p := p)
@@ -131,7 +131,7 @@ example (hp : 1 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
   obtain ⟨C, δ, -, h⟩ :=
     exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_vmoModulus_le (n := n) hp hp_top lam Lam
   exact ⟨C, fun {A} hell {r₀} hr₀ u f heq =>
-    h (a := fun _ => A) (locallyIntegrable_const _) hell hr₀ (by simp) u f heq⟩
+    h (a := fun _ => A) (locallyIntegrable_const _) hell.ae hr₀ (by simp) u f heq⟩
 
 /-- **The constant-coefficient estimate as the limit `r₀ → ∞`.** The constant of the whole-space
 VMO estimate does not depend on `r₀`, so for constant coefficients the term `r₀⁻² ‖u‖_{Lᵖ}` can be
@@ -155,7 +155,7 @@ example (hp : 1 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
       tendsto_inv_atTop_zero.comp (tendsto_pow_atTop two_ne_zero)
     simpa using tendsto_const_nhds.mul (tendsto_const_nhds.add (h0.mul_const ‖Wkp.value 2 u‖))
   exact ge_of_tendsto hlim ((eventually_gt_atTop 0).mono fun r₀ hr₀ =>
-    h (a := fun _ => A) (locallyIntegrable_const _) hell hr₀ (by simp) u f heq)
+    h (a := fun _ => A) (locallyIntegrable_const _) hell.ae hr₀ (by simp) u f heq)
 
 /-! ### The Laplacian -/
 

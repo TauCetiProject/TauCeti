@@ -36,14 +36,19 @@ leaving the underlying rings of its product ring `A = c.ProdRing`, tilt `A♭`, 
   restricted `S`-algebra functor `algFunctor ⋙ CommAlgCat.restrictScalars φ` and with the functor
   of points `c ↦ Y(c.ProdRing)` (that is, `algFunctor ⋙ CommAlgCat.restrictScalars φ ⋙ Y`) are
   naturally isomorphic to the untwisted functors.
+* `TauCeti.PadicTest.genericStructureMap_twist`: the structure map `R[1/p] → T` of the twist.
+* `TauCeti.PadicTest.twistGenericAddCommGrpIso` and `TauCeti.PadicTest.twistGenericAlgFunctorIso`:
+  the additive group of `T = S[1/p]` does not change under twisting, nor does its structure of
+  `E`-algebra when `g[1/p]` fixes the image of `E` in `R[1/p]`.
 
 ## Provenance
 
 Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), files
-`src/Lib/PadicComparison/Descent/TestCategory.lean` (`New.Variety.PadicTest.twist`) and
+`src/Lib/PadicComparison/Descent/TestCategory.lean` (`New.Variety.PadicTest.twist`),
 `src/Lib/PadicComparison/HodgeTate/PeriodMap.lean` (`New.Variety.toTwistAlg`,
-`New.Variety.toTwistPoints`).
+`New.Variety.toTwistPoints`) and `src/Lib/PadicComparison/HodgeTate/GaloisWeight.lean`
+(`New.Variety.PadicTest.genericStructureMap_twist`).
 -/
 
 public section
@@ -300,6 +305,38 @@ theorem twistGenericRingIso_inv_app {p : ℕ} [Fact p.Prime] {R : Type u} [CommR
       𝟙 ((genericFunctor ⋙ forget₂ (CommAlgCat.{u} R) CommRingCat.{u}).obj c) :=
   (rfl)
 
+/-- The map `R[1/p] → T` of `c.twist g` is that of `c` precomposed with `g[1/p]`. -/
+@[simp]
+theorem genericStructureMap_twist {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] (g : R →+* R)
+    (c : PadicTest p R) :
+    (c.twist g).genericStructureMap =
+      c.genericStructureMap.comp (Localization.awayNatCastMap p g) := by
+  rw [genericStructureMap_eq_awayNatCastMap, genericStructureMap_eq_awayNatCastMap,
+    twist_structureMap]
+  exact Localization.awayNatCastMap_comp p c.structureMap g
+
+/-- The composite `twistFunctor g ⋙ genericAddCommGrp p R` is naturally isomorphic to
+`genericAddCommGrp p R`: twisting does not change the abelian group `T = S[1/p]`. -/
+noncomputable def twistGenericAddCommGrpIso {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
+    (g : R →+* R) :
+    twistFunctor (p := p) g ⋙ genericAddCommGrp p R ≅ genericAddCommGrp p R :=
+  Functor.isoWhiskerRight (twistGenericRingIso g)
+    (forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat.{u} AddCommGrpCat.{u})
+
+@[simp]
+theorem twistGenericAddCommGrpIso_hom_app_apply {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
+    (g : R →+* R) (c : PadicTest p R) (x : c.GenericRing) :
+    ConcreteCategory.hom (X := (genericAddCommGrp p R).obj (c.twist g))
+        ((twistGenericAddCommGrpIso (p := p) g).hom.app c) x = x :=
+  (rfl)
+
+@[simp]
+theorem twistGenericAddCommGrpIso_inv_app_apply {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
+    (g : R →+* R) (c : PadicTest p R) (x : c.GenericRing) :
+    ConcreteCategory.hom (Y := (genericAddCommGrp p R).obj (c.twist g))
+        ((twistGenericAddCommGrpIso (p := p) g).inv.app c) x = x :=
+  (rfl)
+
 /-- If `g : R →+* R` fixes `φ : S →+* R` (`g.comp φ = φ`), the composite
 `twistFunctor g ⋙ algFunctor ⋙ CommAlgCat.restrictScalars φ` is naturally isomorphic to
 `algFunctor ⋙ CommAlgCat.restrictScalars φ`. -/
@@ -345,6 +382,49 @@ theorem twistAlgFunctorIso_inv_app_apply {p : ℕ} [Fact p.Prime] {S : Type v} {
       (F := (CommAlgCat.restrictScalarsObj φ (algFunctor.obj c)) →ₐ[S]
         (CommAlgCat.restrictScalarsObj φ (algFunctor.obj (c.twist g))))
       ((twistAlgFunctorIso (p := p) φ g hg).inv.app c).hom x = x :=
+  (rfl)
+
+/-- If `g[1/p]` fixes the image of `f : E →+* k` under `ψ : k →+* R[1/p]`, the composite
+`twistFunctor g ⋙ genericAlgFunctor ψ ⋙ CommAlgCat.restrictScalars f` is naturally isomorphic to
+`genericAlgFunctor ψ ⋙ CommAlgCat.restrictScalars f`: the identity of `T = S[1/p]` is a map of
+`E`-algebras between the generic rings of `S` and of its twist. -/
+noncomputable def twistGenericAlgFunctorIso {p : ℕ} [Fact p.Prime] {R k : Type u} {E : Type v}
+    [CommRing R] [CommRing k] [CommRing E] (ψ : k →+* Localization.Away (p : R)) (f : E →+* k)
+    (g : R →+* R) (hg : ((Localization.awayNatCastMap p g).comp ψ).comp f = ψ.comp f) :
+    twistFunctor (p := p) g ⋙ genericAlgFunctor ψ ⋙ CommAlgCat.restrictScalars.{u} f ≅
+      genericAlgFunctor ψ ⋙ CommAlgCat.restrictScalars.{u} f :=
+  NatIso.ofComponents
+    (fun c ↦ CommAlgCat.isoMk <| AlgEquiv.ofCommutes (R := E)
+      (A₁ := CommAlgCat.restrictScalarsObj f ((genericAlgFunctor ψ).obj (c.twist g)))
+      (A₂ := CommAlgCat.restrictScalarsObj f ((genericAlgFunctor ψ).obj c))
+      (RingEquiv.refl c.GenericRing) fun e ↦
+        (RingHom.congr_fun (genericStructureMap_twist g c) (ψ (f e))).trans <|
+          congrArg c.genericStructureMap (RingHom.congr_fun hg e))
+    (fun {_ _} h ↦ CommAlgCat.hom_ext <| AlgHom.ext fun x ↦
+      RingHom.congr_fun (genericRingMap_twistHom g h) x)
+
+@[simp]
+theorem twistGenericAlgFunctorIso_hom_app_apply {p : ℕ} [Fact p.Prime] {R k : Type u}
+    {E : Type v} [CommRing R] [CommRing k] [CommRing E] (ψ : k →+* Localization.Away (p : R))
+    (f : E →+* k) (g : R →+* R)
+    (hg : ((Localization.awayNatCastMap p g).comp ψ).comp f = ψ.comp f)
+    (c : PadicTest p R) (x : c.GenericRing) :
+    DFunLike.coe
+      (F := (CommAlgCat.restrictScalarsObj f ((genericAlgFunctor ψ).obj (c.twist g))) →ₐ[E]
+        (CommAlgCat.restrictScalarsObj f ((genericAlgFunctor ψ).obj c)))
+      ((twistGenericAlgFunctorIso (p := p) ψ f g hg).hom.app c).hom x = x :=
+  (rfl)
+
+@[simp]
+theorem twistGenericAlgFunctorIso_inv_app_apply {p : ℕ} [Fact p.Prime] {R k : Type u}
+    {E : Type v} [CommRing R] [CommRing k] [CommRing E] (ψ : k →+* Localization.Away (p : R))
+    (f : E →+* k) (g : R →+* R)
+    (hg : ((Localization.awayNatCastMap p g).comp ψ).comp f = ψ.comp f)
+    (c : PadicTest p R) (x : c.GenericRing) :
+    DFunLike.coe
+      (F := (CommAlgCat.restrictScalarsObj f ((genericAlgFunctor ψ).obj c)) →ₐ[E]
+        (CommAlgCat.restrictScalarsObj f ((genericAlgFunctor ψ).obj (c.twist g))))
+      ((twistGenericAlgFunctorIso (p := p) ψ f g hg).inv.app c).hom x = x :=
   (rfl)
 
 /-- For any functor `Y : CommAlgCat S ⥤ Type w` (such as the functor of `S`-points of an
