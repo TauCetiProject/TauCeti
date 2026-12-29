@@ -11,14 +11,13 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Tactic.Linarith
 
 /-!
-# From the two sieve estimates to Chen's Goldbach bound
+# Chen's switching inequality for Goldbach representations
 
-We prove the switching inequality (28) including the error term. Given
-the lower estimate of Lemma 9 and the upper estimate of Lemma 8, we then
-obtain at least `0.6705 C_N N / log² N` representations for all sufficiently
-large even `N`, and in particular at least `0.44 N / log² N`. The two
-analytic estimates themselves remain hypotheses. The threshold `10^100` applies
-only to the conversion from these estimates, not to the estimates themselves.
+For every even `N`, the weighted sieve count less half the switched count is at most
+the number of representations plus `6 N^(9/10)`. For `N ≥ 6^100` this gives (28) with
+an error at most `N^0.91`. For `N ≥ 10^100` the explicit error costs at most one
+ten-thousandth of the Goldbach main term. These estimates do not require either sieve
+estimate from Lemmas 8 and 9.
 
 ## References
 
@@ -29,7 +28,7 @@ only to the conversion from these estimates, not to the estimates themselves.
 
 public section
 
-open Finset Filter Real
+open Finset Real
 
 noncomputable section
 
@@ -119,24 +118,5 @@ theorem error_le {N : ℕ} (h : 10 ^ 100 ≤ N) :
   unfold mainTerm
   rw [← mul_div_assoc, ← mul_div_assoc, le_div_iff₀ (pow_pos (log_pos hN') 2)]
   linarith only [he, hc, Nat.cast_nonneg (α := ℝ) N]
-
-/-- The singular-factor refinement from the original and switched estimates.
-Only bounds at this particular even `N` are needed. -/
-theorem lower_bound_of_sieve_estimates {N : ℕ} (hN : Even N) (h : 10 ^ 100 ≤ N)
-    (h₁ : 2.6408 * mainTerm N ≤ weighted N) (h₂ : (#(triples N) : ℝ) ≤ 3.9404 * mainTerm N) :
-    0.6705 * mainTerm N ≤ #(representations N) := by
-  linarith only [h₁, h₂, error_le h, weighted_sub_le hN]
-
-/-- Chen's Goldbach lower bound with an absolute numerical coefficient, assuming
-only the two analytic estimates of Lemmas 9 and 8. -/
-theorem chen_goldbach_of_sieve_estimates
-    (h₁ : ∀ᶠ N : ℕ in atTop, Even N → 2.6408 * mainTerm N ≤ weighted N)
-    (h₂ : ∀ᶠ N : ℕ in atTop, Even N → (#(triples N) : ℝ) ≤ 3.9404 * mainTerm N) :
-    ∀ᶠ N : ℕ in atTop, Even N → 0.44 * (N / log N ^ 2) ≤ (#(representations N) : ℝ) := by
-  filter_upwards [h₁, h₂, eventually_ge_atTop (10 ^ 100)] with N hlo hup h hev
-  have hN : 0 < N := lt_of_lt_of_le (by decide) h
-  refine le_trans ?_ (lower_bound_of_sieve_estimates hev h (hlo hev) (hup hev))
-  rw [mainTerm, ← mul_assoc]
-  exact mul_le_mul_of_nonneg_right (by linarith [lt_goldbachFactor hN.ne']) (by positivity)
 
 end TauCeti.SieveWeighted.Chen

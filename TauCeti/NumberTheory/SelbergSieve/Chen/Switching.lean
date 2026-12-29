@@ -76,7 +76,7 @@ private theorem split_minFac {m k : ℕ} (h : k + 2 ≤ Ω m) :
 /-- Split off the two smallest prime factors with multiplicities. If the
 second one exceeds the cube root of the original number, the cofactor is prime. -/
 theorem exists_mul_mul_of_three_le_cardFactors {m : ℕ} (hm : 3 ≤ Ω m) :
-    ∃ r s t : ℕ, r.Prime ∧ s.Prime ∧ 1 < t ∧ r ≤ s ∧ s ≤ t ∧
+    ∃ r s t : ℕ, r.Prime ∧ s.Prime ∧ 1 < t ∧ r ≤ s ∧ s ≤ t.minFac ∧
       m = r * s * t ∧ (m < s ^ 3 → t.Prime) := by
   obtain ⟨a, ha, hΩ, hr⟩ := split_minFac (k := 1) hm
   obtain ⟨t, ht, htΩ, hs⟩ := split_minFac (k := 0) hΩ
@@ -86,7 +86,7 @@ theorem exists_mul_mul_of_three_le_cardFactors {m : ℕ} (hm : 3 ≤ Ω m) :
   have hprod : m = m.minFac * a.minFac * t := by rw [mul_assoc, ← ht]; exact ha
   have hp := Nat.minFac_prime hm'.ne'
   refine ⟨m.minFac, a.minFac, t, hp, Nat.minFac_prime ha'.ne', ht', hr,
-    hs.trans (Nat.minFac_le (by omega)), hprod, fun h ↦ ?_⟩
+    hs, hprod, fun h ↦ ?_⟩
   by_contra hn
   have hsq : a.minFac ^ 2 ≤ t :=
     (Nat.pow_le_pow_left hs 2).trans (Nat.minFac_sq_le_self (by omega) hn)
@@ -171,7 +171,8 @@ private theorem alternatives {N p : ℕ} (hN : Even N) (hp : p ∈ sifted N)
     have := cardFactors_pos_iff_one_lt.mpr hm
     by_contra! h
     exact hrp (mem_filter.mpr ⟨(mem_filter.mp hp).1, by omega, by omega⟩)
-  obtain ⟨r, s, t, hr, hs, _, hrs, hst, he, htp⟩ := exists_mul_mul_of_three_le_cardFactors hΩ
+  obtain ⟨r, s, t, hr, hs, ht, hrs, hmin, he, htp⟩ := exists_mul_mul_of_three_le_cardFactors hΩ
+  have hst := hmin.trans (Nat.minFac_le (by omega))
   have hr₃ : r ^ 3 ≤ N := calc
     r ^ 3 = r * r * r := by ring
     _ ≤ r * s * t := by gcongr; exact hrs.trans hst
