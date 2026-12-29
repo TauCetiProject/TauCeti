@@ -48,7 +48,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `measure_setOf_not_isMorseSmalePair_mpullback_inter_ball_eq_zero`: for ordered flows moving
   every point in all directions for `‖t‖ < ε`, almost every such time gives a Morse–Smale pair.
 * `frequently_isMorseSmaleMap_orderedFlowOf_comp`: for such flows, a smooth map followed by the
-  flow for times arbitrarily close to zero is Morse–Smale.
+  flow for times arbitrarily close to zero is Morse–Smale;
+  `frequently_forall_isMorseSmaleMap_orderedFlowOf_comp` is the version for countably many pairs of
+  pseudo-gradients at once.
 * `frequently_isMorseSmalePair_mpullback_orderedFlowDiffeomorph`: for such flows, times arbitrarily
   close to zero give Morse–Smale pairs.
 * `exists_frequently_isMorseSmalePair_mpullback_orderedFlowDiffeomorph`: on a compact manifold,
@@ -82,6 +84,36 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimens
   {f₁ : M' → ℝ} {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x}
   {V : Fin k → (x : M') → TangentSpace 𝓘(ℝ, E') x}
 
+/-- **A smooth map followed by ordered flows arbitrarily close to the identity is Morse–Smale for
+countably many pairs of pseudo-gradients at once.** Let `F₀ i` and `F₁ i` be countably many Morse
+functions on compact boundaryless manifolds `M` and `M'`, with adapted pseudo-gradients `Z₀ i` and
+`Z₁ i`, let `g : M → M'` be smooth, and let `V` be finitely many smooth vector fields on `M'` whose
+ordered flows `t ↦ orderedFlowOf V t x` have onto derivatives for all times near `0` and all points
+`x`. Then, for times `t` arbitrarily close to `0`, the map `ψ_t ∘ g`, `ψ_t` the ordered flow, is
+Morse–Smale for all the pairs `(Z₀ i, Z₁ i)`. -/
+theorem frequently_forall_isMorseSmaleMap_orderedFlowOf_comp {ι : Sort*} [Countable ι]
+    {F₀ : ι → M → ℝ} {F₁ : ι → M' → ℝ} {Z₀ : ι → (x : M) → TangentSpace 𝓘(ℝ, E) x}
+    {Z₁ : ι → (x : M') → TangentSpace 𝓘(ℝ, E') x}
+    (hZ₀ : ∀ i, IsAdaptedPseudoGradient (F₀ i) (Z₀ i))
+    (hZ₁ : ∀ i, IsAdaptedPseudoGradient (F₁ i) (Z₁ i))
+    (hF₀ : ∀ i, IsMorse 𝓘(ℝ, E) (F₀ i)) (hF₁ : ∀ i, IsMorse 𝓘(ℝ, E') (F₁ i)) {g : M → M'}
+    (hg : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ g)
+    (hV : ∀ i, ContMDiff 𝓘(ℝ, E') 𝓘(ℝ, E').tangent ∞
+      fun x ↦ (⟨x, V i x⟩ : TangentBundle 𝓘(ℝ, E') M'))
+    (hsurj : ∀ᶠ t in 𝓝 (0 : Fin k → ℝ), ∀ x,
+      Surjective (mfderiv 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E') (fun t ↦ orderedFlowOf V t x) t)) :
+    ∃ᶠ t in 𝓝 0, ∀ i, IsMorseSmaleMap (hZ₀ i) (hZ₁ i) fun x ↦ orderedFlowOf V t (g x) :=
+  have hc (i : Fin k) : IsCompleteVectorField (V i) :=
+    isCompleteVectorField_of_compactSpace ((hV i).of_le (by simp))
+  ContMDiff.frequently_nhds_zero_of_forall_isNullSet (U := univ)
+    (P := fun φ : M → M' ↦ ∀ i, IsMorseSmaleMap (hZ₀ i) (hZ₁ i) φ)
+    (Φ := fun p : M × (Fin k → ℝ) ↦ orderedFlowOf V p.2 (g p.1))
+    ((contMDiff_orderedFlowOf_uncurry le_top hV hc).comp
+      (contMDiff_snd.prodMk (hg.comp contMDiff_fst)))
+    (hsurj.mono fun _ ht x _ ↦ ht (g x)) fun _ hΨ hs ↦
+      (IsNullSet.iUnion fun i ↦ isNullSet_setOf_not_isMorseSmaleMap (hZ₀ i) (hZ₁ i) (hF₀ i) (hF₁ i)
+        (n := ⊤) hΨ le_top fun x ↦ hs x trivial).mono fun s hs ↦ by simpa using hs
+
 /-- **A smooth map followed by ordered flows arbitrarily close to the identity is Morse–Smale.**
 Let `f₀` and `f₁` be Morse functions on compact boundaryless manifolds `M` and `M'`, with adapted
 pseudo-gradients `X₀` and `X₁`, let `g : M → M'` be smooth, and let `V` be finitely many smooth
@@ -97,14 +129,8 @@ theorem frequently_isMorseSmaleMap_orderedFlowOf_comp
     (hsurj : ∀ᶠ t in 𝓝 (0 : Fin k → ℝ), ∀ x,
       Surjective (mfderiv 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E') (fun t ↦ orderedFlowOf V t x) t)) :
     ∃ᶠ t in 𝓝 0, IsMorseSmaleMap hX₀ hX₁ fun x ↦ orderedFlowOf V t (g x) :=
-  have hc (i : Fin k) : IsCompleteVectorField (V i) :=
-    isCompleteVectorField_of_compactSpace ((hV i).of_le (by simp))
-  ContMDiff.frequently_nhds_zero_of_forall_isNullSet (U := univ)
-    (Φ := fun p : M × (Fin k → ℝ) ↦ orderedFlowOf V p.2 (g p.1))
-    ((contMDiff_orderedFlowOf_uncurry le_top hV hc).comp
-      (contMDiff_snd.prodMk (hg.comp contMDiff_fst)))
-    (hsurj.mono fun _ ht x _ ↦ ht (g x)) fun _ hΨ hs ↦
-      isNullSet_setOf_not_isMorseSmaleMap hX₀ hX₁ hf₀ hf₁ (n := ⊤) hΨ le_top fun x ↦ hs x trivial
+  (frequently_forall_isMorseSmaleMap_orderedFlowOf_comp (ι := Unit) (fun _ ↦ hX₀) (fun _ ↦ hX₁)
+    (fun _ ↦ hf₀) (fun _ ↦ hf₁) hg hV hsurj).mono fun _ h ↦ h ()
 
 end Map
 

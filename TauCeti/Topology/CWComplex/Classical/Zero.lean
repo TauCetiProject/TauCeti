@@ -56,6 +56,13 @@ theorem coe_zeroCellCenter_notMem_base (i : cell C 0) : (zeroCellCenter C i : X)
   simpa [skeletonLT_zero_eq_base] using map_zero_notMem_skeletonLT i
 
 variable {C} in
+/-- The zero-skeleton of a relative CW complex consists of the points of the base and the images of
+the zero-cells. -/
+lemma _root_.Topology.RelCWComplex.mem_skeletonLT_one_iff {x : X} :
+    x ∈ skeletonLT C 1 ↔ x ∈ D ∨ ∃ i : cell C 0, map 0 i 0 = x := by
+  simp [mem_skeletonLT_iff, openCell_zero_eq_singleton, Matrix.empty_eq, eq_comm]
+
+variable {C} in
 /-- **A map from a preconnected space into the zero-skeleton of a relative CW complex** stays in
 the base, or is constant at the centre of a single zero-cell: the zero-skeleton is the base together
 with the centres of the zero-cells, and the base and each of these points are open and closed in
@@ -69,10 +76,8 @@ theorem forall_mem_base_or_exists_forall_eq_zeroCellCenter {Z : Type*} [Topologi
   · exact .inl (forall_mem_of_subset_skeletonLT_one (skeletonLT C 1).base_subset
       (by rw [Set.inter_self]; exact isClosedBase C) (by simp) g (by exact_mod_cast hg) hz₀)
   -- Otherwise `g z₀` is the centre of a zero-cell.
-  obtain ⟨m, hm, i, hi⟩ := (mem_skeletonLT_iff.1 (by exact_mod_cast hg z₀)).resolve_left hz₀
-  obtain rfl : m = 0 := by simpa using hm
-  rw [openCell_zero_eq_singleton, Set.mem_singleton_iff, ← coe_zeroCellCenter_eq_map_vecEmpty]
-    at hi
+  obtain ⟨i, hi⟩ := (mem_skeletonLT_one_iff.1 (by exact_mod_cast hg z₀)).resolve_left hz₀
+  replace hi := hi.symm.trans (coe_zeroCellCenter i).symm
   have hiD := coe_zeroCellCenter_notMem_base C i
   -- The complement of this point in the zero-skeleton meets the base in the whole base.
   have hc : ((skeletonLT C 1 : Set X) \ {(zeroCellCenter C i : X)}) ∩ D = D :=
@@ -106,14 +111,18 @@ theorem nonempty_cell_zero {Y : Type*} [TopologicalSpace Y] {K : Set Y}
 
 variable {X : Type w} [TopologicalSpace X] [T2Space X] (C : Set X) [CWComplex C]
 
+variable {C} in
+/-- The points of the zero-skeleton of a CW complex are the images of the zero-cells. -/
+lemma _root_.Topology.CWComplex.mem_skeletonLT_one_iff {x : X} :
+    x ∈ skeletonLT C 1 ↔ ∃ i : cell C 0, map 0 i 0 = x := by
+  simp [RelCWComplex.mem_skeletonLT_one_iff]
+
 /-- The zero-cells are in bijection with the points of the zero-skeleton. -/
 def zeroCellEquiv : cell C 0 ≃ ↑(skeletonLT C ((1 : ℕ) : ℕ∞)) :=
   Equiv.ofBijective (zeroCellCenter C) ⟨zeroCellCenter_injective C,
     fun ⟨x, hx⟩ ↦ by
-      obtain ⟨m, hm, i, hi⟩ := CWComplex.mem_skeletonLT_iff.mp hx
-      obtain rfl : m = 0 := by simpa using hm
-      rw [openCell_zero_eq_singleton] at hi
-      exact ⟨i, Subtype.ext ((coe_zeroCellCenter_eq_map_vecEmpty C i).trans hi.symm)⟩⟩
+      obtain ⟨i, hi⟩ := CWComplex.mem_skeletonLT_one_iff.1 (by exact_mod_cast hx)
+      exact ⟨i, Subtype.ext ((coe_zeroCellCenter i).trans hi)⟩⟩
 
 @[simp]
 lemma zeroCellEquiv_apply (i : cell C 0) :

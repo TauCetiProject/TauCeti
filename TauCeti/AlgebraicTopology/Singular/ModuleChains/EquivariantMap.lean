@@ -32,7 +32,9 @@ chains.
 For a map equivariant for a single monoid `G`, the pushforward is a chain map
 `TauCeti.singularChainsRepMap` between the equivariant singular chains themselves. It respects
 identities and composition, and forgetting the action it is the singular chain map
-(`TauCeti.map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom`).
+(`TauCeti.map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom`). So it is a
+quasi-isomorphism exactly when the singular chain map is
+(`TauCeti.quasiIso_singularChainsRepMap_iff`).
 
 ## Main definitions
 
@@ -165,6 +167,15 @@ theorem map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom :
   simp only [HomologicalComplex.comp_f, singularChainsRepForget₂Iso_hom_f,
     Functor.mapHomologicalComplex_map_f]
   exact singularChainsRepMap_f_hom_apply k f hf n c
+
+/-- The equivariant chain map of `f` is a quasi-isomorphism of complexes of representations exactly
+when the singular chain map of `f` is a quasi-isomorphism. -/
+theorem quasiIso_singularChainsRepMap_iff :
+    QuasiIso (singularChainsRepMap k G f hf) ↔ QuasiIso ((singularChains k).map f) := by
+  rw [← HomologicalComplex.quasiIso_map_iff_of_preservesHomology _ (forget₂ _ (ModuleCat k))]
+  exact quasiIso_iff_of_arrow_mk_iso _ _ (Arrow.isoMk (singularChainsRepForget₂Iso k E G)
+    (singularChainsRepForget₂Iso k F G)
+    (map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom ..).symm)
 
 /-- The equivariant chain map of the identity is the identity. -/
 @[simp]
