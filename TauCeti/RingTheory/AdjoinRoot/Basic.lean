@@ -90,6 +90,8 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
   `1, root, …, root ^ (n - 1)` of `AdjoinRoot g` indexed by `Fin n`, Mathlib's
   `AdjoinRoot.powerBasis'` reindexed along `natDegree g = n`; `AdjoinRoot.rootPowBasis_apply`
   evaluates it.
+* `AdjoinRoot.root_X_pow_sub_one_pow_eq_pow_iff`: two powers of the class of `X` in
+  `R[X]/(X ^ n - 1)` agree if and only if their exponents are congruent modulo `n`.
 * `AdjoinRoot.basisXPowSubC`: for `n ≠ 0`, the basis `1, root, …, root ^ (n - 1)` of
   `R[X]/(X ^ n - C a)` indexed by `Fin n`, over any nontrivial commutative ring. It is Mathlib's
   `AdjoinRoot.powerBasis'` reindexed along `natDegree (X ^ n - C a) = n`.
@@ -550,6 +552,23 @@ theorem rootPowBasis_apply {g : R[X]} (hg : g.Monic) {n : ℕ} (hn : g.natDegree
     rootPowBasis hg hn i = root g ^ (i : ℕ) := by
   rw [rootPowBasis, Module.Basis.reindex_apply, PowerBasis.coe_basis, powerBasis'_gen]
   exact congrArg (root g ^ ·) (finCongr_symm_apply_coe hn i)
+
+/-- The powers `ξ ^ k` and `ξ ^ j` of the class `ξ` of `X` in `R[X]/(X ^ n - 1)` agree exactly when
+`k ≡ j` modulo `n`: the class of `X` has order `n`, and infinite order for `n = 0`. -/
+theorem root_X_pow_sub_one_pow_eq_pow_iff [Nontrivial R] {n k j : ℕ} :
+    root (X ^ n - 1 : R[X]) ^ k = root (X ^ n - 1 : R[X]) ^ j ↔ k ≡ j [MOD n] := by
+  refine ⟨fun h ↦ ?_, fun h ↦ pow_eq_pow_of_modEq h (root_X_pow_sub_one_pow n)⟩
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- The relator is zero, so the powers of `X` themselves agree.
+    rw [← mk_X, ← map_pow, ← map_pow, mk_eq_mk, pow_zero, sub_self, zero_dvd_iff, sub_eq_zero] at h
+    exact Nat.modEq_zero_iff.2 (by simpa using congrArg natDegree h)
+  · rw [pow_eq_pow_mod k (root_X_pow_sub_one_pow n),
+      pow_eq_pow_mod j (root_X_pow_sub_one_pow n)] at h
+    have hdeg : (X ^ n - 1 : R[X]).natDegree = n := by rw [← C_1, natDegree_X_pow_sub_C]
+    have hb := (rootPowBasis (monic_X_pow_sub_one (R := R) hn) hdeg).injective
+      (a₁ := ⟨k % n, Nat.mod_lt _ (Nat.pos_of_ne_zero hn)⟩)
+      (a₂ := ⟨j % n, Nat.mod_lt _ (Nat.pos_of_ne_zero hn)⟩) (by simpa using h)
+    exact congrArg Fin.val hb
 
 /-- The power `root ^ k` with `k < n` has the single coordinate `1` at `k` in
 `AdjoinRoot.rootPowBasis`. -/

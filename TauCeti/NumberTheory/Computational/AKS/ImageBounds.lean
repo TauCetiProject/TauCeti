@@ -11,9 +11,10 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.NumberTheory.Computational.AKS.Parameter
 public import TauCeti.NumberTheory.Computational.AKS.Substitution
 import Mathlib.Algebra.Field.ZMod
-import Mathlib.Data.Nat.Factorization.PrimePow
+import Mathlib.Data.Finset.Interval
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.RingTheory.Finiteness.Cardinality
+import TauCeti.Data.Nat.Factorization.PrimePow
 
 /-!
 # Two bounds on the image of the power-compatible elements
@@ -61,24 +62,6 @@ variable {n p r : ℕ}
 
 /-! ### The upper bound -/
 
-/-- If `n` has a prime divisor `p` and is not a power of `p`, the integers `n ^ u * p ^ v` are
-pairwise distinct. -/
-private theorem eq_and_eq_of_pow_mul_pow_eq (hp : p.Prime) (hn : n ≠ 0) (hpn : p ∣ n)
-    (hnp : ¬ IsPrimePow n) {u v u' v' : ℕ} (h : n ^ u * p ^ v = n ^ u' * p ^ v') :
-    u = u' ∧ v = v' := by
-  obtain ⟨q, hq, hqn, hqp⟩ : ∃ q : ℕ, q.Prime ∧ q ∣ n ∧ q ≠ p := by
-    by_contra! hall
-    exact hnp (isPrimePow_iff_unique_prime_dvd.2 ⟨p, ⟨hp, hpn⟩, fun q hq ↦ hall q hq.1 hq.2⟩)
-  have hu : u = u' := by
-    have h1 := congrArg (·.factorization q) h
-    simp only [Nat.factorization_mul (pow_ne_zero _ hn) (pow_ne_zero _ hp.ne_zero),
-      Nat.factorization_pow, add_apply, smul_apply, smul_eq_mul,
-      Nat.factorization_eq_zero_of_not_dvd ((Nat.prime_dvd_prime_iff_eq hq hp).not.2 hqp),
-      mul_zero, add_zero] at h1
-    exact Nat.eq_of_mul_eq_mul_right (hq.factorization_pos_of_dvd hn hqn) h1
-  subst hu
-  exact ⟨rfl, Nat.pow_right_injective hp.two_le (Nat.eq_of_mul_eq_mul_left (by positivity) h)⟩
-
 /-- Among the integers `n ^ u * p ^ v` with `u, v ≤ ⌊√t⌋`, two different ones are congruent modulo
 `r`, where `t` is the number of residues of all the `n ^ u * p ^ v`. -/
 private theorem exists_pow_mul_pow_lt_and_modEq [NeZero r] (hp : p.Prime) (hn : n ≠ 0)
@@ -93,13 +76,16 @@ private theorem exists_pow_mul_pow_lt_and_modEq [NeZero r] (hp : p.Prime) (hn : 
       (Submonoid.mem_closure_pair _ _ _).2 ⟨_, _, rfl⟩⟩
   have hcard : Nat.card C < Nat.card (Fin (m + 1) × Fin (m + 1)) := by
     simpa using Nat.lt_succ_sqrt (Nat.card C)
-  obtain ⟨x, y, hf, hxy⟩ : ∃ x y, f x = f y ∧ x ≠ y := by
-    by_contra! h
-    exact hcard.not_ge (Nat.card_le_card_of_injective f fun x y ↦ h x y)
+  have := Fintype.ofFinite C
+  obtain ⟨x, y, hxy, hf⟩ := Fintype.exists_ne_map_eq_of_card_lt f
+    (by simpa only [Nat.card_eq_fintype_card] using hcard)
   have hmod : n ^ (x.1 : ℕ) * p ^ (x.2 : ℕ) ≡ n ^ (y.1 : ℕ) * p ^ (y.2 : ℕ) [MOD r] :=
     (ZMod.natCast_eq_natCast_iff _ _ _).1 (by simpa [f] using hf)
+  have hnp' (k : ℕ) : n ≠ p ^ k := by
+    rintro rfl
+    exact hnp (hp.isPrimePow.pow fun hk ↦ hp.one_lt.ne' (by simpa [hk] using hpn))
   have hne : n ^ (x.1 : ℕ) * p ^ (x.2 : ℕ) ≠ n ^ (y.1 : ℕ) * p ^ (y.2 : ℕ) := fun h ↦ by
-    have := eq_and_eq_of_pow_mul_pow_eq hp hn hpn hnp h
+    have := (Nat.pow_mul_prime_pow_eq_iff hp hn hnp').1 h
     exact hxy (Prod.ext (Fin.ext this.1) (Fin.ext this.2))
   have hle (z : Fin (m + 1) × Fin (m + 1)) : n ^ (z.1 : ℕ) * p ^ (z.2 : ℕ) ≤ n ^ (2 * m) := by
     have hpn' : p ≤ n := Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hpn
@@ -268,9 +254,8 @@ theorem two_pow_min_sub_one_le_card_map_aksPowerCompatible [Fact p.Prime] [NeZer
     exact Subtype.ext ((subset_of_linearProd_eq (hsubp A) (hsubp B) this).antisymm
       (subset_of_linearProd_eq (hsubp B) (hsubp A) this.symm))
   have hcard : Nat.card (Finset.range m).ssubsets = 2 ^ m - 1 := by
-    rw [Nat.card_eq_fintype_card, Fintype.card_coe, Finset.ssubsets,
-      Finset.card_erase_of_mem (Finset.mem_powerset_self _), Finset.card_powerset,
-      Finset.card_range]
+    rw [Nat.card_eq_fintype_card, Fintype.card_coe, ← Finset.Iio_eq_ssubsets,
+      Finset.card_Iio_finset, Finset.card_range]
   exact hcard ▸ Nat.card_le_card_of_injective φ hφ
 
 /-! ### Comparison of the two bounds -/
@@ -286,13 +271,10 @@ theorem pow_two_mul_sqrt_lt_two_pow_min_sub_one [NeZero r] {ℓ : ℕ}
   have htr : Nat.card C ≤ r := (Finite.card_subtype_le _).trans_eq (Nat.card_zmod r)
   have ht : 4 * aksLen n ^ 2 < Nat.card C := by
     refine ho.trans_le ?_
-    -- The powers of `n` with exponents below its order are distinct elements of `C`.
-    let φ : Fin (aksOrder n r) → C := fun i ↦
-      ⟨(n : ZMod r) ^ (i : ℕ), pow_mem (Submonoid.subset_closure (Set.mem_insert _ _)) _⟩
-    have hφ : Function.Injective φ := fun i j hij ↦ Fin.ext <|
-      pow_injOn_Iio_orderOf (by simp [← aksOrder_def]) (by simp [← aksOrder_def])
-        (congrArg Subtype.val hij)
-    simpa using Nat.card_le_card_of_injective φ hφ
+    -- The order of `n` is at most the cardinality of a finite monoid containing it.
+    rw [aksOrder_def]
+    exact (orderOf_submonoid
+      (⟨(n : ZMod r), Submonoid.subset_closure (Set.mem_insert _ _)⟩ : C)).trans_le orderOf_le_card
   generalize Nat.card C = t at *
   set L := aksLen n with hL
   have hLpos : 0 < L := by simp [hL, aksLen_def]

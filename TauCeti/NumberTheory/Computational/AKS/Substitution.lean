@@ -8,7 +8,6 @@ module
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.FieldTheory.Finite.Basic
-import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.AdjoinRoot
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
@@ -72,6 +71,7 @@ theorem aksSubstitution_root :
   AdjoinRoot.liftAlgHom_root ..
 
 /-- The substitution `σ_k` takes `g(ξ)` to `g(ξ ^ k)`. -/
+@[simp]
 theorem aksSubstitution_mk (g : R[X]) :
     aksSubstitution R r k (AdjoinRoot.mk _ g) = aeval (AdjoinRoot.root _ ^ k) g :=
   AdjoinRoot.liftAlgHom_mk ..
@@ -95,7 +95,7 @@ theorem aksSubstitution_congr (h : k ≡ j [MOD r]) :
     simpa using pow_eq_pow_of_modEq h (AdjoinRoot.root_X_pow_sub_one_pow r)
 
 /-- Two substitutions agree exactly when their exponents are congruent modulo `r`. -/
-theorem aksSubstitution_eq_iff [Nontrivial R] [NeZero r] :
+theorem aksSubstitution_eq_iff [Nontrivial R] :
     aksSubstitution R r k = aksSubstitution R r j ↔ k ≡ j [MOD r] := by
   rw [← AdjoinRoot.root_X_pow_sub_one_pow_eq_pow_iff (R := R)]
   exact ⟨fun h ↦ by simpa using DFunLike.congr_fun h (AdjoinRoot.root _),
@@ -136,6 +136,14 @@ theorem aksSubstitutionEquiv_apply (h : k.Coprime r) (a : AdjoinRoot (X ^ r - 1 
     aksSubstitutionEquiv R h a = aksSubstitution R r k a :=
   (rfl)
 
+/-- The inverse of the automorphism `σ_k` is the substitution `σ_m`, for any inverse `m` of `k`
+modulo `r`. -/
+theorem aksSubstitutionEquiv_symm_apply {m : ℕ} (h : k.Coprime r) (hm : k * m ≡ 1 [MOD r])
+    (a : AdjoinRoot (X ^ r - 1 : R[X])) :
+    (aksSubstitutionEquiv R h).symm a = aksSubstitution R r m a := by
+  rw [AlgEquiv.symm_apply_eq, aksSubstitutionEquiv_apply, ← AlgHom.comp_apply,
+    aksSubstitution_comp, aksSubstitution_congr hm, aksSubstitution_one, AlgHom.id_apply]
+
 /-- Over `ZMod p`, with `p` prime, the substitution `σ_p` is the Frobenius map `a ↦ a ^ p`. -/
 theorem aksSubstitution_frobenius {p : ℕ} [Fact p.Prime]
     (a : AdjoinRoot (X ^ r - 1 : (ZMod p)[X])) :
@@ -172,7 +180,7 @@ theorem mem_aksPowerCompatible_pow {a : AdjoinRoot (X ^ r - 1 : R[X])}
 /-- Over `ZMod p`, with `p` prime, every element of `(ZMod p)[X] ⧸ (X ^ r - 1)` lies in `D(p)`. -/
 theorem mem_aksPowerCompatible_frobenius {p : ℕ} [Fact p.Prime]
     (a : AdjoinRoot (X ^ r - 1 : (ZMod p)[X])) : a ∈ aksPowerCompatible (ZMod p) r p :=
-  aksSubstitution_frobenius a
+  mem_aksPowerCompatible.2 (aksSubstitution_frobenius a)
 
 /-- For a natural number `c`, the element `ξ + c` lies in `D(k)` exactly when
 `(ξ + c) ^ k = ξ ^ k + c`. -/
