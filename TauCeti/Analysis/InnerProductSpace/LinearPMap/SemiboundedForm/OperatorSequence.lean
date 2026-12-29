@@ -46,53 +46,12 @@ namespace SemiboundedForm
 variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
   {q : SemiboundedForm 𝕜 H}
 
-/-- For a sequence of the operator domain that converges in `H`, the Cauchy condition for the form
-of the operator, with any real shift, is the Cauchy condition in a form space. -/
-private theorem tendsto_add_mul_iff_cauchySeq (hd : Dense (q.domain : Set H)) {β : ℝ}
-    (hβ : q.IsAdmissibleShift β) {s : ℕ → (q.operator hd).domain} {x : H}
-    (hsx : Tendsto (fun n ↦ (s n : H)) atTop (𝓝 x)) (α : ℝ) :
-    Tendsto (fun p : ℕ × ℕ ↦
-      re ⟪q.operator hd (s p.1 - s p.2), ((s p.1 - s p.2 : (q.operator hd).domain) : H)⟫_𝕜 +
-        α * ‖((s p.1 - s p.2 : (q.operator hd).domain) : H)‖ ^ 2) atTop (𝓝 0) ↔
-      CauchySeq fun n ↦ q.toFormSpace hβ ⟨s n, q.domain_operator_le hd (s n).property⟩ := by
-  set u : ℕ → q.domain := fun n ↦ ⟨s n, q.domain_operator_le hd (s n).property⟩
-  have hH (c : ℝ) : Tendsto (fun p : ℕ × ℕ ↦
-      c * ‖((s p.1 - s p.2 : (q.operator hd).domain) : H)‖ ^ 2) atTop (𝓝 0) := by
-    simpa [dist_eq_norm] using
-      ((cauchySeq_iff_tendsto_dist_atTop_0.1 hsx.cauchySeq).pow 2).const_mul c
-  -- The squared distance in the form space is the condition with `β` in place of `α`.
-  have hsq (p : ℕ × ℕ) : dist (q.toFormSpace hβ (u p.1)) (q.toFormSpace hβ (u p.2)) ^ 2 =
-      re ⟪q.operator hd (s p.1 - s p.2), ((s p.1 - s p.2 : (q.operator hd).domain) : H)⟫_𝕜 +
-        β * ‖((s p.1 - s p.2 : (q.operator hd).domain) : H)‖ ^ 2 := by
-    rw [dist_eq_norm, ← map_sub, norm_toFormSpace_sq]
-    exact congrArg (fun z ↦ re z + _) (q.form_eq_inner_operator hd (s p.1 - s p.2) _)
-  rw [cauchySeq_iff_tendsto_dist_atTop_0]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have h' := (Real.continuous_sqrt.tendsto 0).comp
-      (add_zero (0 : ℝ) ▸ h.add (hH (β - α)))
-    rw [Real.sqrt_zero] at h'
-    refine h'.congr fun p ↦ ?_
-    rw [Function.comp_apply, ← Real.sqrt_sq dist_nonneg, hsq]
-    congr 1
-    ring
-  · have h' := (h.pow 2).add (hH (α - β))
-    rw [zero_pow two_ne_zero, add_zero] at h'
-    refine h'.congr fun p ↦ ?_
-    rw [hsq]
-    ring
-
-/-- In a closed form, a sequence that is Cauchy in a form space and converges in `H` converges in
-the form space, to the same vector. -/
-private theorem exists_tendsto_toFormSpace_of_cauchySeq (hq : q.IsClosed) {β : ℝ}
-    (hβ : q.IsAdmissibleShift β) {f : ℕ → q.domain} {x : H}
-    (hf : CauchySeq fun n ↦ q.toFormSpace hβ (f n))
-    (hfx : Tendsto (fun n ↦ (f n : H)) atTop (𝓝 x)) :
-    ∃ u : q.domain, (u : H) = x ∧
-      Tendsto (fun n ↦ q.toFormSpace hβ (f n)) atTop (𝓝 (q.toFormSpace hβ u)) := by
-  let : CompleteSpace (q.FormSpace β hβ) := (q.isClosed_iff_completeSpace hβ).1 hq
-  obtain ⟨w, hw⟩ := cauchySeq_tendsto_of_complete hf
-  obtain ⟨u, rfl⟩ := (q.toFormSpace hβ).surjective w
-  exact ⟨u, tendsto_nhds_unique (tendsto_coe_of_tendsto_toFormSpace hβ hw) hfx, hw⟩
+/-- `TauCeti.SemiboundedForm.form_eq_inner_operator`, with the vector of the operator domain
+included in the form domain by `Submodule.inclusion`. -/
+private theorem form_inclusion_eq_inner_operator (hd : Dense (q.domain : Set H))
+    (x : (q.operator hd).domain) (v : q.domain) :
+    q.form (Submodule.inclusion (q.domain_operator_le hd) x) v = ⟪q.operator hd x, (v : H)⟫_𝕜 :=
+  q.form_eq_inner_operator hd x v
 
 /-- **The form domain through the operator.** Let a closed form `q` represent `A`, and let `α` be
 real. A vector `x` lies in the domain of `q` exactly when it is the limit in `H` of a sequence `xₙ`
@@ -104,15 +63,9 @@ theorem mem_domain_iff_exists_tendsto_operator (hq : q.IsClosed) (hd : Dense (q.
         re ⟪q.operator hd (s p.1 - s p.2), ((s p.1 - s p.2 : (q.operator hd).domain) : H)⟫_𝕜 +
           α * ‖((s p.1 - s p.2 : (q.operator hd).domain) : H)‖ ^ 2) atTop (𝓝 0) := by
   obtain ⟨β, hβ⟩ := q.exists_isAdmissibleShift
-  refine ⟨fun hx ↦ ?_, fun ⟨s, hsx, hs⟩ ↦ ?_⟩
-  · -- The operator domain is dense in the form space.
-    obtain ⟨s, hs'⟩ := exists_seq_tendsto_toFormSpace_operator hq hd hβ ⟨x, hx⟩
-    have hsx : Tendsto (fun n ↦ (s n : H)) atTop (𝓝 x) :=
-      tendsto_coe_of_tendsto_toFormSpace hβ hs'
-    exact ⟨s, hsx, (tendsto_add_mul_iff_cauchySeq hd hβ hsx α).2 hs'.cauchySeq⟩
-  · obtain ⟨u, rfl, -⟩ := exists_tendsto_toFormSpace_of_cauchySeq hq hβ
-      ((tendsto_add_mul_iff_cauchySeq hd hβ hsx α).1 hs) hsx
-    exact u.property
+  rw [hq.mem_domain_iff_exists_tendsto hβ (q.domain_operator_le hd)
+    (denseRange_toFormSpace_domain_operator hq hd hβ) α]
+  simp only [form_inclusion_eq_inner_operator, Submodule.coe_inclusion]
 
 /-- **The values of the form through the operator.** Let a closed form `q` represent `A`, and let
 `α` be real. If sequences `sₙ` and `tₙ` of the domain of `A` converge in `H` to vectors `x` and `y`
@@ -128,18 +81,10 @@ theorem tendsto_inner_operator (hq : q.IsClosed) (hd : Dense (q.domain : Set H))
       re ⟪q.operator hd (t p.1 - t p.2), ((t p.1 - t p.2 : (q.operator hd).domain) : H)⟫_𝕜 +
         α * ‖((t p.1 - t p.2 : (q.operator hd).domain) : H)‖ ^ 2) atTop (𝓝 0)) :
     Tendsto (fun n ↦ ⟪q.operator hd (s n), (t n : H)⟫_𝕜) atTop (𝓝 (q.form x y)) := by
-  obtain ⟨β, hβ⟩ := q.exists_isAdmissibleShift
-  obtain ⟨x', hx', hs'⟩ := exists_tendsto_toFormSpace_of_cauchySeq hq hβ
-    ((tendsto_add_mul_iff_cauchySeq hd hβ hsx α).1 hs) hsx
-  obtain ⟨y', hy', ht'⟩ := exists_tendsto_toFormSpace_of_cauchySeq hq hβ
-    ((tendsto_add_mul_iff_cauchySeq hd hβ hty α).1 ht) hty
-  obtain rfl : x' = x := Subtype.ext hx'
-  obtain rfl : y' = y := Subtype.ext hy'
-  have hB : Continuous fun z : q.FormSpace β hβ × q.FormSpace β hβ ↦ q.formCLM hβ z.1 z.2 :=
-    ((q.formCLM hβ).continuous.comp continuous_fst).clm_apply continuous_snd
-  have h := (hB.tendsto (_, _)).comp (hs'.prodMk_nhds ht')
-  simp only [Function.comp_def, formCLM_toFormSpace] at h
-  exact h.congr fun n ↦ q.form_eq_inner_operator hd (s n) _
+  have h := hq.tendsto_form α (f := fun n ↦ Submodule.inclusion (q.domain_operator_le hd) (s n))
+    (g := fun n ↦ Submodule.inclusion (q.domain_operator_le hd) (t n)) (x := x) (y := y)
+  simp only [← map_sub, form_inclusion_eq_inner_operator, Submodule.coe_inclusion] at h
+  exact h hsx hs hty ht
 
 end SemiboundedForm
 

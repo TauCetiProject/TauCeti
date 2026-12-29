@@ -26,8 +26,9 @@ domain of `A` is in general smaller than the range of `j`.
   with limits `j u` and `j v`. This holds for every real `α`.
 * If a closed subspace `K` reduces `A`, the infimum of `re (p u u) / ‖j u‖ ^ 2` over the nonzero `u`
   with `j u ∈ K` is the infimum of `re ⟪A x, x⟫ / ‖x‖ ^ 2` over the nonzero `x` of `dom A ∩ K`.
-* Over `ℂ`, for `K ≠ 0`, this infimum is the least point of the spectrum of the reduced part `A_K`,
-  and it is at least `t` exactly when the spectral measure of `A_K` vanishes on `(-∞, t)`.
+* Over `ℂ`, for complete `H` and `K ≠ 0`, this infimum is the least point of the spectrum of the
+  reduced part `A_K`, and it is at least `t` exactly when the spectral measure of `A_K` vanishes on
+  `(-∞, t)`.
 
 These are the statements for closed forms on subspaces of `H` (`TauCeti.SemiboundedForm`), read
 through the form `TauCeti.SemiboundedForm.ofModel` on the range of `j`.
@@ -37,6 +38,8 @@ through the form `TauCeti.SemiboundedForm.ofModel` on the range of `j`.
 * `ContinuousLinearMap.mem_range_iff_exists_tendsto_closedFormOperator`,
   `ContinuousLinearMap.tendsto_inner_closedFormOperator`: the form through sequences of `dom A`.
 * `ContinuousLinearMap.formRayleighQuotients`: the values `re (p u u) / ‖j u‖ ^ 2` for `j u ∈ K`.
+* `ContinuousLinearMap.mem_lowerBounds_formRayleighQuotients_iff`,
+  `ContinuousLinearMap.bddBelow_formRayleighQuotients`: their lower bounds.
 * `ContinuousLinearMap.sInf_formRayleighQuotients_eq_rayleighBottom`: the two infima agree on a
   reducing subspace.
 * `ContinuousLinearMap.isGLB_formRayleighQuotients_top`,
@@ -75,6 +78,45 @@ theorem formRayleighQuotients_def (j : V →L[𝕜] H) (p : V →L⋆[𝕜] V �
     formRayleighQuotients j p K = (fun u ↦ re (p u u) / ‖j u‖ ^ 2) '' {u | j u ∈ K ∧ j u ≠ 0} :=
   (rfl)
 
+section Basic
+
+variable {j : V →L[𝕜] H} {p : V →L⋆[𝕜] V →L[𝕜] 𝕜} {K : Submodule 𝕜 H}
+
+/-- A vector `u` with `j u ∈ K` and `j u ≠ 0` gives a Rayleigh quotient of `p` along `j` on `K`. -/
+theorem div_mem_formRayleighQuotients {u : V} (hu : j u ∈ K) (h0 : j u ≠ 0) :
+    re (p u u) / ‖j u‖ ^ 2 ∈ formRayleighQuotients j p K :=
+  ⟨u, ⟨hu, h0⟩, rfl⟩
+
+/-- The set of Rayleigh quotients of `p` along `j` grows with the subspace. -/
+@[gcongr]
+theorem formRayleighQuotients_mono {K' : Submodule 𝕜 H} (h : K ≤ K') :
+    formRayleighQuotients j p K ⊆ formRayleighQuotients j p K' :=
+  Set.image_mono fun _ hu ↦ ⟨h hu.1, hu.2⟩
+
+/-- There are no Rayleigh quotients on the zero subspace. -/
+@[simp]
+theorem formRayleighQuotients_bot : formRayleighQuotients j p ⊥ = ∅ := by
+  rw [formRayleighQuotients_def, Set.image_eq_empty, Set.eq_empty_iff_forall_notMem]
+  exact fun u hu ↦ hu.2 ((Submodule.mem_bot 𝕜).1 hu.1)
+
+/-- A number `t` is a lower bound of the Rayleigh quotients of `p` along `j` on `K` exactly when
+`t * ‖j u‖ ^ 2 ≤ re (p u u)` for every `u` with `j u ∈ K`. -/
+theorem mem_lowerBounds_formRayleighQuotients_iff (hj : Function.Injective j) {t : ℝ} :
+    t ∈ lowerBounds (formRayleighQuotients j p K) ↔
+      ∀ u, j u ∈ K → t * ‖j u‖ ^ 2 ≤ re (p u u) :=
+  mem_lowerBounds_div_norm_sq_iff (S := (K : Set H)) fun u hu ↦ by
+    obtain rfl : u = 0 := (map_eq_zero_iff j hj).1 hu
+    simp
+
+/-- If `p` has a lower bound along `j`, its Rayleigh quotients on every subspace are bounded
+below. -/
+theorem bddBelow_formRayleighQuotients (hj : Function.Injective j)
+    (hb : ∃ γ : ℝ, ∀ u, γ * ‖j u‖ ^ 2 ≤ re (p u u)) (K : Submodule 𝕜 H) :
+    BddBelow (formRayleighQuotients j p K) :=
+  hb.imp fun _ hγ ↦ (mem_lowerBounds_formRayleighQuotients_iff hj).2 fun u _ ↦ hγ u
+
+end Basic
+
 /-- The Rayleigh quotients of `p` along `j` are those of the form transported to the range of
 `j`. -/
 theorem _root_.TauCeti.SemiboundedForm.rayleighQuotients_ofModel (j : V →L[𝕜] H)
@@ -99,7 +141,7 @@ omit [CompleteSpace V] in
 include hc hcoercive in
 /-- A shifted coercivity bound gives a lower bound. -/
 private theorem exists_lowerBound : ∃ γ : ℝ, ∀ u, γ * ‖j u‖ ^ 2 ≤ re (p u u) :=
-  ⟨-ω, fun u ↦ by nlinarith [hcoercive u, mul_nonneg hc.le (sq_nonneg ‖u‖)]⟩
+  ⟨-ω, neg_mul_norm_sq_le_re_of_coercive j p hc.le hcoercive⟩
 
 /-! ### The form through sequences of the operator domain -/
 
@@ -150,17 +192,6 @@ theorem tendsto_inner_closedFormOperator (α : ℝ)
 
 /-! ### Rayleigh quotients on a reducing subspace -/
 
-omit [CompleteSpace V] in
-include hj in
-/-- A number `t` is a lower bound of the Rayleigh quotients of `p` along `j` on `K` exactly when
-`t * ‖j u‖ ^ 2 ≤ re (p u u)` for every `u` with `j u ∈ K`. -/
-theorem mem_lowerBounds_formRayleighQuotients_iff {K : Submodule 𝕜 H} {t : ℝ} :
-    t ∈ lowerBounds (formRayleighQuotients j p K) ↔
-      ∀ u, j u ∈ K → t * ‖j u‖ ^ 2 ≤ re (p u u) :=
-  mem_lowerBounds_div_norm_sq_iff (S := (K : Set H)) fun u hu ↦ by
-    obtain rfl : u = 0 := (map_eq_zero_iff j hj).1 hu
-    simp
-
 variable {K : Submodule 𝕜 H} [K.HasOrthogonalProjection]
   (hK : (closedFormOperator j hj hdense p).IsReducing K)
 
@@ -209,7 +240,7 @@ end RCLike
 
 section Complex
 
-variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
+variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] (j : V →L[ℂ] H)
   (hj : Function.Injective j) (hdense : DenseRange j) {p : V →L⋆[ℂ] V →L[ℂ] ℂ}
   (hp : ∀ u v, p u v = star (p v u)) {c ω : ℝ} (hc : 0 < c)
@@ -217,15 +248,11 @@ variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [Complet
 
 include hp hc hcoercive
 
-/-- The operator of a closed form is self-adjoint. -/
-private theorem isSelfAdjoint_of_coercive : IsSelfAdjoint (closedFormOperator j hj hdense p) :=
-  isSelfAdjoint_closedFormOperator j hj hdense p hp
-    (isUnit_continuousLinearMapOfBilin_shiftedForm j hc le_rfl hcoercive)
-
 /-- The spectrum of the operator of a closed form is bounded below. -/
 theorem bddBelow_realSpectrum_closedFormOperator :
-    BddBelow (LinearPMap.realSpectrum (closedFormOperator j hj hdense p)) :=
-  (isSelfAdjoint_of_coercive j hj hdense hp hc hcoercive).bddBelow_realSpectrum_iff.2
+    BddBelow (LinearPMap.realSpectrum (closedFormOperator j hj hdense p)) := by
+  have hA := isSelfAdjoint_closedFormOperator_of_coercive j hj p hp hdense hc hcoercive
+  exact hA.bddBelow_realSpectrum_iff.2
     ⟨-ω, neg_mul_norm_sq_le_re_inner_closedFormOperator j hj hdense p hc.le hcoercive⟩
 
 /-- The bottom of the spectrum of the operator of a closed form `p` is the greatest lower bound of
@@ -234,7 +261,8 @@ theorem isGLB_formRayleighQuotients_top [Nontrivial H] :
     IsGLB (formRayleighQuotients j p ⊤) (closedFormOperator j hj hdense p).spectralBottom := by
   rw [IsGLB, lowerBounds_formRayleighQuotients_eq j hj hdense hp hc hcoercive
     (LinearPMap.isReducing_top _)]
-  exact (isSelfAdjoint_of_coercive j hj hdense hp hc hcoercive).isGLB_rayleighQuotients_top
+  have hA := isSelfAdjoint_closedFormOperator_of_coercive j hj p hp hdense hc hcoercive
+  exact hA.isGLB_rayleighQuotients_top
     (bddBelow_realSpectrum_closedFormOperator j hj hdense hp hc hcoercive)
 
 variable {K : Submodule ℂ H} [CompleteSpace K] [Nontrivial K]
@@ -248,7 +276,7 @@ theorem isGLB_formRayleighQuotients_spectralBottom :
       ((closedFormOperator j hj hdense p).restrict hK.isInvariant.apply_mem).spectralBottom := by
   rw [IsGLB, lowerBounds_formRayleighQuotients_eq j hj hdense hp hc hcoercive hK]
   exact hK.isGLB_rayleighQuotients_spectralBottom
-    (isSelfAdjoint_of_coercive j hj hdense hp hc hcoercive)
+    (isSelfAdjoint_closedFormOperator_of_coercive j hj p hp hdense hc hcoercive)
     (bddBelow_realSpectrum_closedFormOperator j hj hdense hp hc hcoercive)
 
 /-- The infimum of the Rayleigh quotients of a closed form on a nonzero subspace that reduces its
@@ -259,19 +287,21 @@ theorem isLeast_sInf_formRayleighQuotients :
       (sInf (formRayleighQuotients j p K)) := by
   rw [sInf_formRayleighQuotients_eq_rayleighBottom j hj hdense hp hc hcoercive hK]
   exact hK.isLeast_rayleighBottom
-    (isSelfAdjoint_of_coercive j hj hdense hp hc hcoercive)
+    (isSelfAdjoint_closedFormOperator_of_coercive j hj p hp hdense hc hcoercive)
     (bddBelow_realSpectrum_closedFormOperator j hj hdense hp hc hcoercive)
 
 /-- The infimum of the Rayleigh quotients of a closed form on a nonzero subspace that reduces its
 operator is at least `t` exactly when the spectral measure of the reduced part vanishes on
 `(-∞, t)`. -/
-theorem le_sInf_formRayleighQuotients_iff
-    (hA : IsSelfAdjoint (closedFormOperator j hj hdense p)) {t : ℝ} :
+theorem le_sInf_formRayleighQuotients_iff {t : ℝ} :
     t ≤ sInf (formRayleighQuotients j p K) ↔
       (((closedFormOperator j hj hdense p).restrict hK.isInvariant.apply_mem).spectralPVM
-        (hK.isSelfAdjoint_restrict hA)).proj (Set.Iio t) measurableSet_Iio = 0 := by
+        (hK.isSelfAdjoint_restrict
+          (isSelfAdjoint_closedFormOperator_of_coercive j hj p hp hdense hc hcoercive))).proj
+            (Set.Iio t) measurableSet_Iio = 0 := by
   rw [sInf_formRayleighQuotients_eq_rayleighBottom j hj hdense hp hc hcoercive hK]
-  exact hK.le_rayleighBottom_iff_spectralPVM_proj_Iio_eq_zero hA
+  exact hK.le_rayleighBottom_iff_spectralPVM_proj_Iio_eq_zero
+    (isSelfAdjoint_closedFormOperator_of_coercive j hj p hp hdense hc hcoercive)
     (bddBelow_realSpectrum_closedFormOperator j hj hdense hp hc hcoercive)
 
 end Complex

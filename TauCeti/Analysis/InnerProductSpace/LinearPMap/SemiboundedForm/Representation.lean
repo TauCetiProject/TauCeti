@@ -121,15 +121,6 @@ theorem exists_seq_tendsto_toFormSpace_operator (hq : q.IsClosed)
   choose s hs using hy
   exact ⟨s, hyu.congr fun n ↦ (hs n).symm⟩
 
-/-- Convergence in a form space implies convergence of the underlying vectors. -/
-theorem tendsto_coe_of_tendsto_toFormSpace {ι : Type*} {l : Filter ι} {α : ℝ}
-    (hα : q.IsAdmissibleShift α) {f : ι → q.domain} {u : q.domain}
-    (hf : Tendsto (fun n ↦ q.toFormSpace hα (f n)) l (𝓝 (q.toFormSpace hα u))) :
-    Tendsto (fun n ↦ (f n : H)) l (𝓝 (u : H)) := by
-  have hi := ((q.inclusion hα).continuous.tendsto _).comp hf
-  rw [inclusion_toFormSpace] at hi
-  exact hi.congr fun n ↦ q.inclusion_toFormSpace hα _
-
 /-! ### Approximation by the operator domain -/
 
 /-- Vectors of the operator domain converging in a form space converge in `H`, and so do their
@@ -140,12 +131,8 @@ private theorem tendsto_inner_operator_of_tendsto_toFormSpace (hd : Dense (q.dom
       (𝓝 (q.toFormSpace hα x))) :
     Tendsto (fun n ↦ (s n : H)) atTop (𝓝 x) ∧
       Tendsto (fun n ↦ ⟪q.operator hd (s n), (s n : H)⟫_𝕜) atTop (𝓝 (q.form x x)) := by
-  have hc : Continuous fun z : q.FormSpace α hα ↦ q.formCLM hα z z :=
-    (q.formCLM hα).continuous.clm_apply continuous_id
-  refine ⟨tendsto_coe_of_tendsto_toFormSpace hα hs, ?_⟩
-  rw [← q.formCLM_toFormSpace hα]
-  refine ((hc.tendsto _).comp hs).congr fun n ↦ ?_
-  rw [Function.comp_apply, formCLM_toFormSpace, form_eq_inner_operator]
+  exact ⟨tendsto_coe_of_tendsto_toFormSpace hα hs,
+    (tendsto_form_of_tendsto_toFormSpace hα hs hs).congr fun n ↦ q.form_eq_inner_operator hd _ _⟩
 
 /-- **The operator domain approximates the form domain together with the form.** For a closed form
 `q` with operator `A`, every vector `x` of the form domain is the limit in `H` of vectors `xₙ` of
@@ -158,16 +145,23 @@ theorem exists_seq_tendsto_inner_operator (hq : q.IsClosed) (hd : Dense (q.domai
   obtain ⟨s, hs⟩ := exists_seq_tendsto_toFormSpace_operator hq hd hα x
   exact ⟨s, tendsto_inner_operator_of_tendsto_toFormSpace hd hα hs⟩
 
+/-- **Bounds of a closed form from its operator.** A continuous function of the vector that bounds
+the form of the operator from below bounds the closed form from below. -/
+theorem le_re_form_of_forall_operator (hq : q.IsClosed) (hd : Dense (q.domain : Set H))
+    {f : H → ℝ} (hf : Continuous f)
+    (h : ∀ x : (q.operator hd).domain, f x ≤ re ⟪q.operator hd x, (x : H)⟫_𝕜) (u : q.domain) :
+    f u ≤ re (q.form u u) := by
+  obtain ⟨s, hs, hAs⟩ := exists_seq_tendsto_inner_operator hq hd u
+  exact le_of_tendsto_of_tendsto' ((hf.tendsto _).comp hs)
+    ((RCLike.continuous_re.tendsto _).comp hAs) fun n ↦ h (s n)
+
 /-- **Lower bounds of a closed form are those of its operator.** -/
 theorem isLowerBound_iff_forall_operator (hq : q.IsClosed)
     (hd : Dense (q.domain : Set H)) {γ : ℝ} :
     q.IsLowerBound γ ↔ ∀ x : (q.operator hd).domain,
-      γ * ‖(x : H)‖ ^ 2 ≤ re ⟪q.operator hd x, (x : H)⟫_𝕜 := by
-  refine ⟨fun h ↦ q.mul_norm_sq_le_re_inner_operator hd h,
-    fun h ↦ (q.isLowerBound_iff).2 fun x ↦ ?_⟩
-  obtain ⟨s, hs, hAs⟩ := exists_seq_tendsto_inner_operator hq hd x
-  exact le_of_tendsto_of_tendsto' ((hs.norm.pow 2).const_mul γ)
-    ((RCLike.continuous_re.tendsto _).comp hAs) fun n ↦ h (s n)
+      γ * ‖(x : H)‖ ^ 2 ≤ re ⟪q.operator hd x, (x : H)⟫_𝕜 :=
+  ⟨fun h ↦ q.mul_norm_sq_le_re_inner_operator hd h, fun h ↦ (q.isLowerBound_iff).2 <|
+    le_re_form_of_forall_operator hq hd (f := fun x ↦ γ * ‖x‖ ^ 2) (by fun_prop) h⟩
 
 /-- **Projecting onto a reducing subspace does not increase the form norm.** If `U` reduces the
 operator `A` of `q` and `x` lies in the domain of `A`, then the form norm of `P x` is at most that
@@ -208,7 +202,6 @@ theorem exists_seq_mem_tendsto_inner_operator (hq : q.IsClosed) (hd : Dense (q.d
       Tendsto (fun n ↦ (y n : H)) atTop (𝓝 x) ∧
       Tendsto (fun n ↦ ⟪q.operator hd (y n), (y n : H)⟫_𝕜) atTop (𝓝 (q.form x x)) := by
   obtain ⟨α, hα⟩ := q.exists_isAdmissibleShift
-  let : CompleteSpace (q.FormSpace α hα) := (q.isClosed_iff_completeSpace hα).1 hq
   obtain ⟨s, hs⟩ := exists_seq_tendsto_toFormSpace_operator hq hd hα x
   let y (n : ℕ) : (q.operator hd).domain := ⟨_, hU.starProjection_mem_domain (s n).property⟩
   let f (n : ℕ) : q.FormSpace α hα := q.toFormSpace hα ⟨y n, q.domain_operator_le hd (y n).property⟩
@@ -225,11 +218,8 @@ theorem exists_seq_mem_tendsto_inner_operator (hq : q.IsClosed) (hd : Dense (q.d
     have hP := (U.starProjection.continuous.tendsto _).comp
       (tendsto_coe_of_tendsto_toFormSpace hα hs)
     rwa [Submodule.starProjection_eq_self_iff.2 hx] at hP
-  obtain ⟨z, hz⟩ := cauchySeq_tendsto_of_complete hf
-  obtain rfl : z = q.toFormSpace hα x := q.inclusion_injective hα <|
-    (tendsto_nhds_unique (((q.inclusion hα).continuous.tendsto z).comp hz)
-      (hy.congr fun n ↦ (q.inclusion_toFormSpace hα _).symm)).trans
-      (q.inclusion_toFormSpace hα x).symm
+  obtain ⟨z, hzx, hz⟩ := hq.exists_tendsto_toFormSpace_of_cauchySeq hα hf hy
+  obtain rfl : z = x := Subtype.ext hzx
   exact ⟨y, fun n ↦ U.starProjection_apply_mem _,
     tendsto_inner_operator_of_tendsto_toFormSpace hd hα hz⟩
 
@@ -272,8 +262,6 @@ private theorem exists_tendsto_toFormSpace {α : ℝ} (hα : q.IsAdmissibleShift
       Tendsto (fun n ↦ q'.toFormSpace hα'
         ⟨s n, q'.domain_operator_le hd' (h ▸ (s n).property)⟩) atTop
         (𝓝 (q'.toFormSpace hα' u')) := by
-  let : CompleteSpace (q'.FormSpace α hα') :=
-    (q'.isClosed_iff_completeSpace hα').1 hq'
   have hle : (q.operator hd).domain ≤ q'.domain := h ▸ q'.domain_operator_le hd'
   let J := toFormSpaceOfLE (q.domain_operator_le hd) hα
   let J' := toFormSpaceOfLE hle hα'
@@ -289,15 +277,10 @@ private theorem exists_tendsto_toFormSpace {α : ℝ} (hα : q.IsAdmissibleShift
     have := cauchySeq_iff_tendsto_dist_atTop_0.1 hs'.cauchySeq
     refine cauchySeq_iff_tendsto_dist_atTop_0.2 (this.congr fun p ↦ ?_)
     rw [dist_eq_norm, dist_eq_norm, ← map_sub, ← map_sub, hnorm]
-  obtain ⟨w, hw⟩ := cauchySeq_tendsto_of_complete hc
-  obtain ⟨u', rfl⟩ := (q'.toFormSpace hα').surjective w
-  have hw' : Tendsto (fun n ↦ q'.toFormSpace hα' ⟨s n, hle (s n).property⟩) atTop
-      (𝓝 (q'.toFormSpace hα' u')) :=
-    hw.congr fun n ↦ toFormSpaceOfLE_apply hle hα' (s n)
-  refine ⟨s, u', ?_, hs₀, hw'⟩
-  -- Both limits are the limit of `s n` in `H`.
-  exact tendsto_nhds_unique (tendsto_coe_of_tendsto_toFormSpace hα' hw')
+  simp only [J', toFormSpaceOfLE_apply] at hc
+  obtain ⟨u', hu', hw⟩ := hq'.exists_tendsto_toFormSpace_of_cauchySeq hα' hc
     (tendsto_coe_of_tendsto_toFormSpace hα hs₀)
+  exact ⟨s, u', hu', hs₀, hw⟩
 
 include hq hq' h in
 /-- If `q` and `q'` represent the same operator, then the domain of `q` lies in that of `q'`. -/
@@ -317,14 +300,9 @@ theorem eq_of_operator_eq : q = q' := by
   obtain ⟨t, v₁, hv₁, ht, ht'⟩ := exists_tendsto_toFormSpace hq hq' hd hd' h hα hα' v
   obtain rfl : u₁ = u' := Subtype.ext (hu₁.trans hu)
   obtain rfl : v₁ = v' := Subtype.ext (hv₁.trans hv)
-  have hB (p : SemiboundedForm 𝕜 H) (hp : p.IsAdmissibleShift α) :
-      Continuous fun z : p.FormSpace α hp × p.FormSpace α hp ↦ p.formCLM hp z.1 z.2 :=
-    ((p.formCLM hp).continuous.comp continuous_fst).clm_apply continuous_snd
-  rw [← q.formCLM_toFormSpace hα, ← q'.formCLM_toFormSpace hα']
-  refine tendsto_nhds_unique (((hB q hα).tendsto (_, _)).comp (hs.prodMk_nhds ht))
-    ((((hB q' hα').tendsto (_, _)).comp (hs'.prodMk_nhds ht')).congr fun n ↦ ?_)
-  simp only [Function.comp_apply, formCLM_toFormSpace]
-  exact (form_eq_form_of_operator_eq hd hd' h (s n) _ rfl).symm
+  exact tendsto_nhds_unique (tendsto_form_of_tendsto_toFormSpace hα hs ht)
+    ((tendsto_form_of_tendsto_toFormSpace hα' hs' ht').congr fun n ↦
+      (form_eq_form_of_operator_eq hd hd' h (s n) _ rfl).symm)
 
 include hq hq' in
 /-- **A closed form is determined by its operator** (uniqueness in the representation theorem; Kato,

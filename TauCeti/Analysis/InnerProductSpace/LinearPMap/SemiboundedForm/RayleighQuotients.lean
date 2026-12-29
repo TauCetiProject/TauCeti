@@ -131,24 +131,12 @@ theorem mul_norm_starProjection_sq_add_le_re_form (hq : q.IsClosed)
       t * ‖(x : H)‖ ^ 2 ≤ re ⟪q.operator hd x, (x : H)⟫_𝕜) (u : q.domain) :
     t * ‖K.starProjection (u : H)‖ ^ 2 + γ * ‖(u : H) - K.starProjection (u : H)‖ ^ 2 ≤
       re (q.form u u) := by
-  obtain ⟨α, hα⟩ := q.exists_isAdmissibleShift
-  let p (z : q.FormSpace α hα) : Prop :=
-    t * ‖K.starProjection (q.inclusion hα z)‖ ^ 2 +
-      γ * ‖q.inclusion hα z - K.starProjection (q.inclusion hα z)‖ ^ 2 ≤ re (q.formCLM hα z z)
-  have hc : Continuous fun z : q.FormSpace α hα ↦ q.formCLM hα z z :=
-    (q.formCLM hα).continuous.clm_apply continuous_id
-  -- The inequality is closed in the form space and holds on the dense operator domain.
-  have hcl : _root_.IsClosed {z | p z} :=
-    isClosed_le (by fun_prop) (RCLike.continuous_re.comp hc)
-  have hu := (denseRange_toFormSpace_domain_operator hq hd hα).induction_on (p := p)
-    (q.toFormSpace hα u) hcl fun x ↦ by
-      simp only [p, formCLM_toFormSpace, inclusion_toFormSpace]
-      rw [form_eq_inner_operator, hK.inner_apply_self x, _root_.map_add]
-      exact add_le_add (ht ⟨_, hK.starProjection_mem_domain x.property⟩
-          (K.starProjection_apply_mem _))
-        (q.mul_norm_sq_le_re_inner_operator hd hγ
-          ⟨_, hK.sub_starProjection_mem_domain x.property⟩)
-  simpa only [p, formCLM_toFormSpace, inclusion_toFormSpace] using hu
+  refine le_re_form_of_forall_operator hq hd (f := fun x ↦ t * ‖K.starProjection x‖ ^ 2 +
+    γ * ‖x - K.starProjection x‖ ^ 2) (by fun_prop) (fun x ↦ ?_) u
+  rw [hK.inner_apply x x, _root_.map_add]
+  exact add_le_add
+    (ht ⟨_, hK.starProjection_mem_domain x.property⟩ (K.starProjection_apply_mem _))
+    (q.mul_norm_sq_le_re_inner_operator hd hγ ⟨_, hK.sub_starProjection_mem_domain x.property⟩)
 
 /-- On a reducing subspace, the Rayleigh quotients of a closed form and of its operator have the
 same lower bounds. -/
