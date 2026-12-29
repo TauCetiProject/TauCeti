@@ -37,7 +37,6 @@ As for the regular locus, a map into it is smooth exactly when its evaluations a
 
 ## Main definitions
 
-* `TauCeti.Lie.homGoodLocusInclusion`: the inclusion of the good locus in the regular locus.
 * `TauCeti.Lie.homGoodLocusChartedSpace`: the smooth atlas of the good locus.
 * `TauCeti.Lie.homGoodLocusTangentEquiv`: the tangent spaces as spaces of one-cocycles.
 
@@ -99,16 +98,6 @@ theorem homGoodLocus_subset_homRegularLocus :
     forall_mem_range] at h
   exact (h t).symm
 
-variable (I G Γ) in
-/-- The inclusion of the good locus in the regular locus. -/
-def homGoodLocusInclusion (ρ : homGoodLocus G Γ) : homRegularLocus I G Γ :=
-  ⟨ρ, homGoodLocus_subset_homRegularLocus I G Γ ρ.property⟩
-
-@[simp]
-theorem coe_homGoodLocusInclusion (ρ : homGoodLocus G Γ) :
-    (homGoodLocusInclusion I G Γ ρ : Γ →* G) = ρ :=
-  (rfl)
-
 /-! ### The good locus is open -/
 
 section Surface
@@ -147,9 +136,9 @@ theorem isOpen_homGoodLocus : IsOpen (homGoodLocus G Γ : Set (Γ →* G)) := by
 include hB hB' e in
 /-- The good locus is an open subset of the regular locus. -/
 theorem isOpenEmbedding_homGoodLocusInclusion :
-    IsOpenEmbedding (homGoodLocusInclusion I G Γ) := by
+    IsOpenEmbedding (Set.inclusion (homGoodLocus_subset_homRegularLocus I G Γ)) := by
   refine ⟨(IsEmbedding.of_comp_iff .subtypeVal).1 .subtypeVal, ?_⟩
-  have h : range (homGoodLocusInclusion I G Γ) =
+  have h : range (Set.inclusion (homGoodLocus_subset_homRegularLocus I G Γ)) =
       Subtype.val ⁻¹' (homGoodLocus G Γ : Set (Γ →* G)) :=
     range_inclusion (homGoodLocus_subset_homRegularLocus I G Γ)
   rw [h]
@@ -179,7 +168,8 @@ theorem isManifold_homGoodLocus :
 theorem isLocalDiffeomorph_homGoodLocusInclusion :
     letI := homRegularLocusChartedSpace hB hB' e
     letI := homGoodLocusChartedSpace hB hB' e
-    IsLocalDiffeomorph 𝓚 𝓚 ∞ (homGoodLocusInclusion I G Γ) :=
+    IsLocalDiffeomorph 𝓚 𝓚 ∞
+      (Set.inclusion (homGoodLocus_subset_homRegularLocus I G Γ)) :=
   letI := homRegularLocusChartedSpace hB hB' e
   (isOpenEmbedding_homGoodLocusInclusion hB hB' e).isLocalHomeomorph
     |>.isLocalDiffeomorph_chartedSpaceComap
@@ -198,7 +188,7 @@ theorem contMDiff_homGoodLocus_iff {f : M → homGoodLocus G Γ} :
   let := homGoodLocusChartedSpace hB hB' e
   have h := isOpenEmbedding_homGoodLocusInclusion hB hB' e
   have hiff := contMDiff_homRegularLocus_iff hB hB' e (J := J)
-    (f := homGoodLocusInclusion I G Γ ∘ f)
+    (f := Set.inclusion (homGoodLocus_subset_homRegularLocus I G Γ) ∘ f)
   -- A map is continuous as soon as its composite with the open embedding `h` is.
   exact h.isLocalHomeomorph.contMDiff_chartedSpaceComap_iff.trans
     ⟨fun hf ↦ hiff.1 hf.2, fun hf ↦
@@ -240,7 +230,8 @@ def homGoodLocusTangentEquiv :
   letI := homRegularLocusChartedSpace hB hB' e
   letI := homGoodLocusChartedSpace hB hB' e
   ((isLocalDiffeomorph_homGoodLocusInclusion hB hB' e).mfderivToContinuousLinearEquiv (by simp)
-    ρ).toLinearEquiv.trans (homRegularLocusTangentEquiv hB hB' e (homGoodLocusInclusion I G Γ ρ))
+    ρ).toLinearEquiv.trans (homRegularLocusTangentEquiv hB hB' e
+      (Set.inclusion (homGoodLocus_subset_homRegularLocus I G Γ) ρ))
 
 /-- The cocycle of a tangent vector `v` at `ρ` takes at `γ` the value `d(ev_γ)_ρ(v) · ρ(γ)⁻¹`. -/
 theorem homGoodLocusTangentEquiv_apply (γ : Γ) :
@@ -256,12 +247,13 @@ theorem homGoodLocusTangentEquiv_apply (γ : Γ) :
     ((contMDiff_eval_homRegularLocus hB hB' e γ).mdifferentiableAt (by simp))
     (hd.contMDiff.mdifferentiableAt (x := ρ) (by simp)) v
   have hv : hd.mfderivToContinuousLinearEquiv (by simp) ρ v =
-      mfderiv 𝓚 𝓚 (homGoodLocusInclusion I G Γ) ρ v :=
+      mfderiv 𝓚 𝓚 (Set.inclusion (homGoodLocus_subset_homRegularLocus I G Γ)) ρ v :=
     DFunLike.congr_fun (hd.mfderivToContinuousLinearEquiv_coe (by simp) ρ) v
   rw [← hv] at h
   -- By definition the composite equivalence applies its two factors in turn, and the inclusion
   -- does not change the representation `ρ`.
-  exact (homRegularLocusTangentEquiv_apply hB hB' e (homGoodLocusInclusion I G Γ ρ) γ
+  exact (homRegularLocusTangentEquiv_apply hB hB' e
+    (Set.inclusion (homGoodLocus_subset_homRegularLocus I G Γ) ρ) γ
     (hd.mfderivToContinuousLinearEquiv (by simp) ρ v)).trans
       (congrArg (mulRightInvariantVectorFieldEquiv I (ρ.val γ)).symm h.symm)
 
