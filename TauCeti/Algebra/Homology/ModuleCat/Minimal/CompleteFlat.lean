@@ -9,8 +9,9 @@ public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.Minimal.Basic
+import Mathlib.Algebra.Category.ModuleCat.Abelian
 import TauCeti.Algebra.Homology.Embedding.CochainComplex
-import TauCeti.Algebra.Homology.ModuleCat.Minimal.Retract
+import TauCeti.Algebra.Homology.Homotopy.Cancellation
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Orthonormalizable
 
@@ -18,8 +19,9 @@ import TauCeti.RingTheory.AdicCompletion.Orthonormalizable
 # Minimal deformation retracts of complete flat complexes
 
 Let `(R, 𝔪)` be a local ring and `C` a complex of flat `𝔪`-adically complete `R`-modules with only
-finitely many nonzero terms. The terms may have infinite rank: they are the completions of free
-modules on lifted residue bases (`TauCeti.IsOrthonormalizable.of_flat`), not free modules. Then `C`
+finitely many nonzero terms. The terms may have infinite rank, and are then not free in general:
+they are orthonormalizable (`TauCeti.IsOrthonormalizable.of_flat`), hence the completions of free
+modules on lifted residue bases (`TauCeti.IsOrthonormalizable.adicCompletionEquivOfBasis`). Then `C`
 has a *minimal* deformation retract `N`: a complex of flat complete modules whose differentials
 land in `𝔪` times their targets, with chain maps `N ⟶ C` and `C ⟶ N` whose composite `N ⟶ C ⟶ N`
 is `𝟙 N` on the nose and whose composite `C ⟶ N ⟶ C` is homotopic to `𝟙 C`. The terms of `N` are
@@ -31,11 +33,12 @@ retract reduces questions about them to their residual cohomology.
 Unlike the finite free case (`HomologicalComplex.exists_isMinimal_homotopyEquiv`), where disks are
 cancelled one rank at a time, a differential `d : Cⁱ ⟶ Cʲ` is cancelled at once. A generalized
 inverse `σ : Cʲ ⟶ Cⁱ` with `σ ∘ d ∘ σ = σ` and `d ∘ σ ∘ d = d` modulo `𝔪`
-(`TauCeti.IsOrthonormalizable.exists_comp_comp_eq_self_and_sub_mem`) splits off the contractible
-summand on which `d` is invertible (`HomologicalComplex.exists_homotopyEquiv_of_comp_d_comp_eq`),
-and the restriction of `d` to the remaining summand vanishes modulo `𝔪`. A retract keeps every
-differential which already vanishes modulo `𝔪`, so cancelling each of the finitely many nonzero
-differentials in turn ends at a minimal complex.
+(`LinearMap.exists_comp_comp_eq_self_and_sub_mem_of_isOrthonormalizable`) splits off the
+contractible summand on which `d` is invertible
+(`HomologicalComplex.exists_homotopyEquiv_of_comp_d_comp_eq`), and the restriction of `d` to the
+remaining summand vanishes modulo `𝔪`. A retract keeps every differential which already vanishes
+modulo `𝔪`, so cancelling each of the finitely many nonzero differentials in turn ends at a minimal
+complex.
 
 ## Main results
 
@@ -63,27 +66,13 @@ namespace HomologicalComplex
 
 variable {R : Type u} [CommRing R] {ι : Type*} {c : ComplexShape ι}
 
-/-- A retract by chain maps keeps every differential that lands in `I` times its target. -/
-private theorem range_d_le_smul_top_of_retract {N C : HomologicalComplex (ModuleCat.{v} R) c}
-    (i : N ⟶ C) (s : C ⟶ N) (h : i ≫ s = 𝟙 N) (I : Ideal R) {k l : ι}
-    (hkl : LinearMap.range (C.d k l).hom ≤ I • (⊤ : Submodule R (C.X l))) :
-    LinearMap.range (N.d k l).hom ≤ I • (⊤ : Submodule R (N.X l)) := by
-  rintro _ ⟨x, rfl⟩
-  have hd : N.d k l = i.f k ≫ C.d k l ≫ s.f l := by
-    rw [← Category.assoc, i.comm, Category.assoc, ← comp_f, h, id_f, Category.comp_id]
-  rw [hd]
-  exact Submodule.smul_top_le_comap_smul_top I (s.f l).hom (hkl ⟨(i.f k).hom x, rfl⟩)
-
 /-- The terms of a retract of a complex of flat complete modules are flat and complete. -/
 private theorem flat_and_isAdicComplete_of_retract {N C : HomologicalComplex (ModuleCat.{v} R) c}
     (i : N ⟶ C) (s : C ⟶ N) (h : i ≫ s = 𝟙 N) (I : Ideal R) (k : ι) [Module.Flat R (C.X k)]
     [IsAdicComplete I (C.X k)] : Module.Flat R (N.X k) ∧ IsAdicComplete I (N.X k) := by
   have hsi : (s.f k).hom ∘ₗ (i.f k).hom = LinearMap.id := by
     rw [← ModuleCat.hom_comp, ← comp_f, h, id_f, ModuleCat.hom_id]
-  have hleft : Function.LeftInverse (s.f k).hom (i.f k).hom := fun x ↦ congr($hsi x)
-  have : IsHausdorff I (N.X k) := .of_injective I _ hleft.injective
-  have : IsPrecomplete I (N.X k) := .of_surjective I _ hleft.surjective
-  exact ⟨.of_retract _ _ hsi, {}⟩
+  exact ⟨.of_retract _ _ hsi, .of_retract I _ _ hsi⟩
 
 variable [IsLocalRing R]
 
@@ -97,22 +86,18 @@ private theorem exists_homotopyEquiv_range_d_le (C : HomologicalComplex (ModuleC
     ∃ (N : HomologicalComplex (ModuleCat.{v} R) c) (e : HomotopyEquiv N C),
       e.hom ≫ e.inv = 𝟙 N ∧
         LinearMap.range (N.d i j).hom ≤ maximalIdeal R • (⊤ : Submodule R (N.X j)) := by
-  have := TauCeti.IsOrthonormalizable.of_flat (R := R) (V := C.X j)
-  obtain ⟨σ, hσ, hσd⟩ := TauCeti.IsOrthonormalizable.exists_comp_comp_eq_self_and_sub_mem
-    (I := maximalIdeal R) (C.d i j).hom
-  obtain ⟨N, e, he, hker, -⟩ := C.exists_homotopyEquiv_of_comp_d_comp_eq (ModuleCat.ofHom σ) hne
+  have := TauCeti.IsOrthonormalizable.of_flat (I := maximalIdeal R) (V := C.X j)
+  obtain ⟨σ, hσ, hσd⟩ :=
+    (C.d i j).hom.exists_comp_comp_eq_self_and_sub_mem_of_isOrthonormalizable (I := maximalIdeal R)
+  obtain ⟨N, e, he, hi, -⟩ := C.exists_homotopyEquiv_of_comp_d_comp_eq (ModuleCat.ofHom σ) hne
     (by ext x; exact congr($hσ x))
-  refine ⟨N, e, he, ?_⟩
+  refine ⟨N, e, he, range_d_le_smul_top_of_retract e.hom e.inv he _ fun x ↦ ?_⟩
   -- On the image `y` of `Nⁱ`, `σ ∘ d` vanishes, so `d y = d y - d (σ (d y))` lies in `𝔪 Cʲ`.
-  rintro _ ⟨x, rfl⟩
+  have hker : e.hom.f i ≫ C.d i j ≫ ModuleCat.ofHom σ = 0 := by
+    have h : e.hom.f i ≫ (e.inv ≫ e.hom).f i = e.hom.f i := by rw [← comp_f, reassoc_of% he]
+    rwa [hi, Preadditive.comp_sub, Category.comp_id, sub_eq_self] at h
   have hy : σ ((C.d i j).hom ((e.hom.f i).hom x)) = 0 := congr($hker x)
-  have hd : (N.d i j).hom x = (e.inv.f j).hom ((C.d i j).hom ((e.hom.f i).hom x)) := by
-    rw [← ModuleCat.comp_apply, ← ModuleCat.comp_apply, ← Category.assoc, e.hom.comm,
-      Category.assoc, ← comp_f, he, id_f, Category.comp_id]
-  have hmem := hσd ((e.hom.f i).hom x)
-  rw [hy, map_zero, sub_zero] at hmem
-  rw [hd]
-  exact Submodule.smul_top_le_comap_smul_top _ (e.inv.f j).hom hmem
+  simpa [hy] using hσd ((e.hom.f i).hom x)
 
 /-- A complex vanishing outside a finite set `S` of degrees is minimal as soon as its
 differentials between degrees in `S` are. -/
@@ -184,7 +169,7 @@ theorem exists_isMinimal_homotopyEquiv_of_flat (hc : ∀ k, ¬ c.Rel k k)
     refine Finset.card_lt_card ⟨fun kl hkl ↦ ?_, fun hsub ↦ ?_⟩
     · obtain ⟨hklS, hkl⟩ := Finset.mem_filter.1 hkl
       exact Finset.mem_filter.2 ⟨hklS, fun h ↦ hkl
-        (range_d_le_smul_top_of_retract e.hom e.inv he _ h)⟩
+        (range_d_le_smul_top_of_retract e.hom e.inv he _ fun _ ↦ h ⟨_, rfl⟩)⟩
     · exact (Finset.mem_filter.1 (hsub (Finset.mem_filter.2 ⟨hijS, hij⟩))).2 hNij
   obtain ⟨N', e', hN', he', hN'N, hflat⟩ :=
     ih _ (lt_of_lt_of_le hlt hn) N (fun k hk ↦ hND k (hDS k hk)) le_rfl

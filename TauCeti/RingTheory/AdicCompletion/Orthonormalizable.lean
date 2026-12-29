@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.Flat.Basic
-public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import TauCeti.RingTheory.AdicCompletion.Bijective
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.RingTheory.TensorProduct.Free
@@ -25,6 +24,7 @@ import TauCeti.RingTheory.Flat.Hom
 import TauCeti.RingTheory.Flat.LocalCriterion
 import TauCeti.RingTheory.Flat.ResidueBasis
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Ideal.Quotient.Totient
 
 /-!
 # Orthonormalizable modules
@@ -57,11 +57,11 @@ modules (`TauCeti.isOrthonormalizable_iff_exists_linearEquiv`).
   finite free module over a complete ring (`TauCeti.IsOrthonormalizable.of_finite_free`).
 * `TauCeti.IsOrthonormalizable.adicCompletion`: for `I` finitely generated, the completion of a
   module whose reductions are free, such as a free module, is orthonormalizable.
-* `TauCeti.IsOrthonormalizable.of_flat`: over a local ring, a flat module complete for the maximal
-  ideal is orthonormalizable.
+* `TauCeti.IsOrthonormalizable.of_flat`: a flat module complete for a maximal ideal is
+  orthonormalizable.
 * `TauCeti.IsOrthonormalizable.bijective_map_linearCombination`: lifted bases induce a
   bijection on completions.
-* `TauCeti.IsOrthonormalizable.exists_comp_comp_eq_self_and_sub_mem`: for a maximal ideal `I`,
+* `LinearMap.exists_comp_comp_eq_self_and_sub_mem_of_isOrthonormalizable`: for a maximal ideal `I`,
   every map from a complete module to an orthonormalizable one has a generalized inverse `σ`, with
   `σ ∘ f ∘ σ = σ` exactly and `f ∘ σ ∘ f = f` modulo `I`.
 * `TauCeti.isOrthonormalizable_iff_exists_linearEquiv`: for `I` finitely generated, `V` is
@@ -133,31 +133,26 @@ theorem of_linearEquiv [IsOrthonormalizable I V] (e : V ≃ₗ[R] W) : IsOrthono
   free_quotientSMulTop _ := .of_equiv <|
     (e.quotientSMulTopCongr _).extendScalarsOfSurjective Ideal.Quotient.mk_surjective
 
-/-- **Complete flat modules over a local ring are orthonormalizable.** Over a local ring with
-maximal ideal `𝔪`, a flat `𝔪`-adically complete module `V` has reductions `V ⧸ 𝔪ⁿ V` flat over the
-local ring `R ⧸ 𝔪ⁿ`, whose maximal ideal is nilpotent, so they are free of arbitrary rank. Neither
-`V` nor `R` need be noetherian or finitely generated. -/
-theorem of_flat [IsLocalRing R] [Module.Flat R V] [IsAdicComplete (IsLocalRing.maximalIdeal R) V] :
-    IsOrthonormalizable (IsLocalRing.maximalIdeal R) V where
+/-- **Complete flat modules are orthonormalizable.** Let `I` be a maximal ideal of `R`, for instance
+the maximal ideal of a local ring. A flat `I`-adically complete module `V` is orthonormalizable for
+`I`: each reduction `V ⧸ Iⁿ V` is free over `R ⧸ Iⁿ`, possibly of infinite rank. The ring `R` need
+not be noetherian or complete, and `V` need not be finitely generated. -/
+theorem of_flat [I.IsMaximal] [Module.Flat R V] [IsAdicComplete I V] : IsOrthonormalizable I V where
   isAdicComplete := ‹_›
   free_quotientSMulTop n := by
-    set 𝔪 := IsLocalRing.maximalIdeal R
     rcases eq_or_ne n 0 with rfl | hn
-    · have : Subsingleton (V ⧸ (𝔪 ^ 0 • ⊤ : Submodule R V)) := by
+    · have : Subsingleton (V ⧸ (I ^ 0 • ⊤ : Submodule R V)) := by
         simp [Submodule.Quotient.subsingleton_iff]
       exact Module.Free.of_subsingleton _ _
-    have hle : 𝔪 ^ n ≤ 𝔪 := Ideal.pow_le_self hn
-    have : Nontrivial (R ⧸ 𝔪 ^ n) := Ideal.Quotient.nontrivial_iff.mpr
-      (ne_top_of_le_ne_top (IsLocalRing.maximalIdeal.isMaximal R).ne_top hle)
-    have : IsLocalRing (R ⧸ 𝔪 ^ n) := .of_surjective' _ Ideal.Quotient.mk_surjective
+    -- `V ⧸ Iⁿ V` is flat over the local ring `R ⧸ Iⁿ`, whose maximal ideal, the image of `I`, is
+    -- nilpotent.
+    have := Ideal.isLocalRing_quotient_pow I hn
+    have hmax : (I.map (Ideal.Quotient.mk (I ^ n))).IsMaximal :=
+      .map_of_surjective_of_ker_le Ideal.Quotient.mk_surjective
+        (by simpa using Ideal.pow_le_self hn)
     refine free_of_flat_of_isNilpotent_maximalIdeal ⟨n, ?_⟩
-    -- The maximal ideal of `R ⧸ 𝔪ⁿ` is the image of `𝔪`, whose `n`-th power is `0`.
-    have hmax : IsLocalRing.maximalIdeal (R ⧸ 𝔪 ^ n) ≤ 𝔪.map (Ideal.Quotient.mk _) := by
-      intro x hx
-      obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective x
-      exact Ideal.mem_map_of_mem _ fun hr ↦ hx (hr.map _)
-    refine le_bot_iff.mp ((Ideal.pow_right_mono hmax n).trans ?_)
-    rw [← Ideal.map_pow, Ideal.map_quotient_self]
+    rw [← IsLocalRing.eq_maximalIdeal hmax, ← Ideal.map_pow, Ideal.map_quotient_self,
+      Ideal.zero_eq_bot]
 
 /-- For a finitely generated ideal `I`, the `I`-adic completion of a module all of whose
 reductions `M ⧸ Iⁿ M` are free over `R ⧸ Iⁿ`, such as a free module, is orthonormalizable: its
@@ -285,8 +280,7 @@ private theorem sub_comp_comp_mem_smul_top {M : Type*} [AddCommGroup M] [Module 
     simp only [y, map_sum, map_smul, ← hr]
     rw [← Submodule.mkQ_apply, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [map_smul, Submodule.mkQ_apply, hv]
-    rfl
+    rw [Submodule.mkQ_apply, ← hv, Module.Quotient.mk_smul_mk]
   have : f x - f (σ (f x)) = (f x - f y) - f (σ (f x - f y)) := by
     rw [map_sub σ, map_sub f, hy]
     abel
@@ -298,8 +292,9 @@ orthonormalizable module for `I` and `f : M →ₗ[R] V` a linear map from an `I
 module. There is `σ : V →ₗ[R] M` with `σ ∘ f ∘ σ = σ` on the nose and `f ∘ σ ∘ f = f` modulo `I V`.
 So `σ ∘ f` and `f ∘ σ` are idempotents of `M` and `V`, between whose ranges `f` and `σ` are mutually
 inverse isomorphisms, and `f` vanishes modulo `I` on the complementary summand `ker (σ ∘ f)`. -/
-theorem exists_comp_comp_eq_self_and_sub_mem [I.IsMaximal] [IsOrthonormalizable I V] {M : Type*}
-    [AddCommGroup M] [Module R M] [IsAdicComplete I M] (f : M →ₗ[R] V) :
+theorem _root_.LinearMap.exists_comp_comp_eq_self_and_sub_mem_of_isOrthonormalizable
+    [I.IsMaximal] [IsOrthonormalizable I V] {M : Type*} [AddCommGroup M] [Module R M]
+    [IsAdicComplete I M] (f : M →ₗ[R] V) :
     ∃ σ : V →ₗ[R] M, σ ∘ₗ f ∘ₗ σ = σ ∧ ∀ x, f x - f (σ (f x)) ∈ I • (⊤ : Submodule R V) := by
   classical
   let := Ideal.Quotient.field I
