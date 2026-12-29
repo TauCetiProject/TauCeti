@@ -246,9 +246,6 @@ section Congr
 
 variable {F F' : Type*} [Field F] [Field F'] [NumberField F] [NumberField F'] [IsGalois ℚ F]
 
-/-- Two elements of `𝔽₂` that vanish simultaneously are equal. -/
-private theorem zmodTwo_ext : ∀ {x y : ZMod 2}, (x = 0 ↔ y = 0) → x = y := by decide
-
 /-- The split defect at a prime is an isomorphism invariant of Galois number fields. -/
 theorem splitDefect_congr (e : F ≃ₐ[ℚ] F') {p : ℕ} (hp : p.Prime) :
     splitDefect F p = splitDefect F' p := by
@@ -261,17 +258,19 @@ theorem splitDefect_congr (e : F ≃ₐ[ℚ] F') {p : ℕ} (hp : p.Prime) :
     Ideal.map_isPrime_of_equiv (e' : 𝓞 F ≃+* 𝓞 F')
   have hQp : (P.map (e' : 𝓞 F →+* 𝓞 F')).LiesOver (Ideal.span {(p : ℤ)}) :=
     Ideal.map_equiv_liesOver P _ e'
-  refine zmodTwo_ext ?_
-  rw [splitDefect_eq_zero_iff_inertiaDeg_eq_one P,
-    splitDefect_eq_zero_iff_inertiaDeg_eq_one (P.map (e' : 𝓞 F →+* 𝓞 F')),
-    Ideal.inertiaDeg_map_algEquiv]
+  have key : splitDefect F p = 0 ↔ splitDefect F' p = 0 := by
+    rw [splitDefect_eq_zero_iff_inertiaDeg_eq_one P,
+      splitDefect_eq_zero_iff_inertiaDeg_eq_one (P.map (e' : 𝓞 F →+* 𝓞 F')),
+      Ideal.inertiaDeg_map_algEquiv]
+  exact Fin.fin_two_eq_of_eq_zero_iff key
 
 omit [NumberField F] [NumberField F'] [IsGalois ℚ F] in
 /-- The archimedean defect is an isomorphism invariant. -/
 theorem archDefect_congr (e : F ≃+* F') (c : ℤ) :
     archDefect F c = archDefect F' c := by
-  refine zmodTwo_ext ?_
-  rw [archDefect_eq_zero_iff, archDefect_eq_zero_iff, isTotallyReal_iff_ofRingEquiv e]
+  have key : archDefect F c = 0 ↔ archDefect F' c = 0 := by
+    rw [archDefect_eq_zero_iff, archDefect_eq_zero_iff, isTotallyReal_iff_ofRingEquiv e]
+  exact Fin.fin_two_eq_of_eq_zero_iff key
 
 /-- **The Rédei value is an isomorphism invariant** of Galois number fields. -/
 theorem redeiValue_congr (e : F ≃ₐ[ℚ] F') (c : ℤ) : redeiValue F c = redeiValue F' c := by

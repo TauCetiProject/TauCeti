@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.LegendreSymbol.Basic
 public import TauCeti.NumberTheory.Redei.Cyclotomic
 public import TauCeti.NumberTheory.Redei.MinimalRamification
 public import TauCeti.NumberTheory.Redei.Symbol
+import Mathlib.Algebra.BigOperators.ModEq
 import Mathlib.NumberTheory.LSeries.PrimesInAP
 import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
 import Mathlib.Tactic.IntervalCases
@@ -146,18 +147,12 @@ theorem coe_neg_one_uzpow_quarticSymbol {a c : ℤ} (ha : Squarefree a) (ha0 : 0
   · by_cases h2 : 2 ∣ a
     · have h2' : (2 : ℤ) ∣ a := by exact_mod_cast h2
       have hf : a.primeFactors.filter (¬ · ≠ 2) = {2} := by
-        ext p
-        simp only [not_not, Finset.mem_filter, Finset.mem_singleton]
-        exact ⟨And.right, by rintro rfl; exact ⟨Nat.mem_primeFactors.mpr
-          ⟨Nat.prime_two, h2, hsf.ne_zero⟩, rfl⟩⟩
+        simp [Finset.filter_eq', Nat.prime_two, h2, hsf.ne_zero]
       rw [hf, Finset.prod_singleton]
       simpa [h2'] using (legendreSym_two_eq_uzpow hℓ (hc2 h2')).symm
     · have h2' : ¬(2 : ℤ) ∣ a := by exact_mod_cast h2
       have hf : a.primeFactors.filter (¬ · ≠ 2) = ∅ := by
-        refine Finset.filter_eq_empty_iff.mpr fun p hp ↦ ?_
-        rw [not_not]
-        rintro rfl
-        exact h2 (Nat.dvd_of_mem_primeFactors hp)
+        simp [Finset.filter_eq', h2]
       rw [hf]
       simp [h2']
 
@@ -203,17 +198,12 @@ modulo `4`. -/
 private theorem two_dvd_or_emod_four_eq_one {a : ℤ} (ha0 : 0 < a)
     (h : ∀ p : ℕ, p.Prime → p ≠ 2 → (p : ℤ) ∣ a → p % 4 = 1) : 2 ∣ a ∨ a % 4 = 1 := by
   lift a to ℕ using ha0.le
-  obtain ⟨x, y, hxy⟩ := Nat.eq_sq_add_sq_iff.mpr fun {q} hq hq4 ↦ by
-    have := h q (Nat.prime_of_mem_primeFactors hq) (by omega)
-      (Int.natCast_dvd_natCast.mpr (Nat.dvd_of_mem_primeFactors hq))
-    omega
-  have hsq (n : ℕ) : n ^ 2 % 4 = 0 ∨ n ^ 2 % 4 = 1 := by
-    have : n % 4 < 4 := Nat.mod_lt _ (by decide)
-    rw [Nat.pow_mod]
-    interval_cases n % 4 <;> decide
-  have := hsq x
-  have := hsq y
-  omega
+  refine or_iff_not_imp_left.mpr fun h2 ↦ ?_
+  have hprod : a.primeFactorsList.prod ≡ 1 [MOD 4] := Nat.ModEq.listProd_one fun p hp ↦ by
+    have hpa := Int.natCast_dvd_natCast.mpr (Nat.dvd_of_mem_primeFactorsList hp)
+    exact h p (Nat.prime_of_mem_primeFactorsList hp) (by rintro rfl; exact h2 hpa) hpa
+  rw [Nat.prod_primeFactorsList (by omega)] at hprod
+  exact_mod_cast hprod
 
 namespace IsRedeiAdmissible
 
@@ -327,9 +317,7 @@ private theorem redeiValue_eq_quarticSymbol {c : ℤ} (h : IsRedeiAdmissible a a
         (emod_eight_eq_one_of_conicSymbol_eq_one h.squarefree₃ hpc (h4 rfl) hca)
     · exact (cyclotomicArtin_sq_eq_one_iff hE ha hpN hp2 hpa).mpr
         (legendreSym_eq_one_of_conicSymbol_eq_one hp2 h.squarefree₃ hpc hpa hca)
-  generalize redeiValue E c = u, quarticSymbol c a = v at key
-  revert u v
-  decide
+  exact Fin.fin_two_eq_of_eq_zero_iff key
 
 end Frobenius
 

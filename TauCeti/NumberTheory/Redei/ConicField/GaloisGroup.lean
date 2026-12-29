@@ -206,36 +206,17 @@ theorem sq_eq_one_iff_apply_eq_self [NeZero (2 : K)] (h : IsConicFieldOf a b x y
   have := h.finiteDimensional
   have := h.isGalois
   have := h.isCyclic_algEquiv_of_isSquare_mul ha hb hab
-  have : NeZero (2 : F) := NeZero.nat_of_injective (n := 2) (algebraMap K F).injective
-  have hsa0 : sa ≠ 0 := fun h0 ↦ ha <| by
-    have ha0 : a = 0 := (algebraMap K F).injective (by simp [← hsa, h0])
-    exact ha0 ▸ IsSquare.zero
-  obtain ⟨g, hg⟩ := IsCyclic.exists_monoid_generator (α := F ≃ₐ[K] F)
-  have hgord : orderOf g = 4 := by
-    rw [orderOf_eq_card_of_forall_mem_powers hg, IsGalois.card_aut_eq_finrank,
-      h.finrank_eq ha hb, ite_eq_left hab]
-  have hpow (k : ℕ) (hgsa : g sa = -sa) : (g ^ k) sa = (-1) ^ k * sa := by
-    induction k with
-    | zero => simp
-    | succ k ih => rw [pow_succ', AlgEquiv.mul_apply, ih]; simp [hgsa, pow_succ]
-  have hgsa : g sa = -sa := by
-    refine (g.apply_eq_or_eq_neg_of_sq_eq hsa).resolve_left fun hfix ↦ ha ?_
-    have hall (τ : F ≃ₐ[K] F) : τ sa = sa := by
-      obtain ⟨k, rfl⟩ := hg τ
-      induction k with
-      | zero => simp
-      | succ k ih => simpa [pow_succ', hfix] using congrArg g ih
-    obtain ⟨m, hm⟩ := mem_range_algebraMap_of_sq_eq_of_forall_apply_eq hsa two_ne_zero hall
-    exact ⟨m, (algebraMap K F).injective (by rw [map_mul, hm, ← hsa, sq])⟩
-  obtain ⟨k, rfl⟩ := hg σ
-  change (g ^ k) ^ 2 = 1 ↔ (g ^ k) sa = sa
-  rw [← pow_mul, ← orderOf_dvd_iff_pow_eq_one, hgord, hpow k hgsa,
-    show 4 = 2 * 2 from rfl, Nat.mul_dvd_mul_iff_right two_pos, ← even_iff_two_dvd,
-    mul_eq_right₀ hsa0]
-  refine ⟨Even.neg_one_pow, fun hk ↦ ?_⟩
-  by_contra hodd
-  rw [(Nat.not_even_iff_odd.mp hodd).neg_one_pow] at hk
-  exact two_ne_zero (α := F) (by linear_combination -hk)
+  -- The automorphisms fixing `√a` form the subgroup of order two of a cyclic group of order four.
+  have hcard : Nat.card K⟮sa⟯.fixingSubgroup = 2 := by
+    have hmul := Module.finrank_mul_finrank K K⟮sa⟯ F
+    rw [TauCeti.IntermediateField.finrank_adjoin_simple_eq_two_of_not_isSquare hsa ha,
+      h.finrank_eq ha hb, ite_eq_left hab] at hmul
+    rw [IsGalois.card_fixingSubgroup_eq_finrank]
+    omega
+  have hmem : σ ∈ K⟮sa⟯.fixingSubgroup ↔ σ sa = sa := by
+    simpa using forall_mem_adjoin_smul_eq_self_iff K (S := {sa}) σ
+  rw [← hmem, ← Subgroup.zpowers_le, IsCyclic.subgroup_le_iff_card_dvd, Nat.card_zpowers, hcard,
+    orderOf_dvd_iff_pow_eq_one]
 
 /-- An automorphism of a conic field of `(a, b)` that fixes `√a` has square `1`. -/
 private theorem mul_self_eq_one_of_apply_eq (h : IsConicFieldOf a b x y z F) (ha : ¬IsSquare a)

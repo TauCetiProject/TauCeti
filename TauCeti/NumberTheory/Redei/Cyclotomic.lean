@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Subfield
 public import TauCeti.NumberTheory.Redei.Symbol
 import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
+import TauCeti.Algebra.CharP.Two
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Real.Subfield
 
 /-!
@@ -62,9 +63,6 @@ private theorem mul_eq_one_iff_of_sq_eq_one {G : Type*} [Group G] [Finite G] [Is
   have := Finset.card_le_card hsub
   omega
 
-/-- A sum in `𝔽₂` vanishes exactly when both or neither summands vanish. -/
-private theorem add_eq_zero_iff_zmodTwo : ∀ x y : ZMod 2, x + y = 0 ↔ (x = 0 ↔ y = 0) := by decide
-
 variable {N : ℕ} [NeZero N] {L : Type*} [Field L] [NumberField L]
   [IsCyclotomicExtension {N} ℚ L] (E : IntermediateField ℚ L)
 
@@ -104,7 +102,8 @@ private theorem redeiValue_natCast_eq_zero_iff [IsCyclic (E ≃ₐ[ℚ] E)] {n :
     refine ⟨by rw [← map_pow, mul_pow, map_mul, map_pow, map_pow, hv2, hw2, one_mul], ?_⟩
     rw [map_mul, mul_eq_one_iff_of_sq_eq_one hv2 hw2, Nat.cast_mul,
       redeiValue_mul (Nat.isCoprime_iff_coprime.mpr hmn) (by omega) (by omega),
-      add_eq_zero_iff_zmodTwo, hv0, hw0]
+      add_eq_zero_iff_eq_of_charTwo (ZMod 2), ← hv0, ← hw0]
+    exact Fin.eq_iff_eq_zero_iff _ _
 
 /-- **The Rédei value as an Artin symbol.** Let `E` be a subfield of a cyclotomic field of level `N`
 that is cyclic over `ℚ`, and let `c` be a squarefree integer prime to `N` such that the Frobenius
@@ -124,8 +123,10 @@ theorem redeiValue_eq_zero_iff_cyclotomicArtin_eq_one [IsCyclic (E ≃ₐ[ℚ] E
     obtain ⟨h2, h0⟩ := redeiValue_natCast_eq_zero_iff E hn (-u) (by simp [hu]) fun p hp hpp hpc ↦
       h p hp hpp (Int.natCast_dvd.mpr hpc)
     have hneg : E.cyclotomicArtin N (-1) ^ 2 = 1 := by rw [← map_pow]; simp
-    rw [redeiValue_neg (by exact_mod_cast hn.ne_zero), add_eq_zero_iff_zmodTwo, h0,
-      redeiValue_neg_one_eq_zero_iff, ← E.cyclotomicArtin_neg_one_eq_one_iff (N := N),
-      ← mul_eq_one_iff_of_sq_eq_one h2 hneg, ← map_mul, neg_mul_neg, mul_one]
+    have key : (redeiValue E c.natAbs = 0 ↔ redeiValue E (-1) = 0) ↔ E.cyclotomicArtin N u = 1 := by
+      rw [h0, redeiValue_neg_one_eq_zero_iff, ← E.cyclotomicArtin_neg_one_eq_one_iff (N := N),
+        ← mul_eq_one_iff_of_sq_eq_one h2 hneg, ← map_mul, neg_mul_neg, mul_one]
+    rw [redeiValue_neg (by exact_mod_cast hn.ne_zero), add_eq_zero_iff_eq_of_charTwo (ZMod 2)]
+    exact (Fin.eq_iff_eq_zero_iff _ _).trans key
 
 end TauCeti
