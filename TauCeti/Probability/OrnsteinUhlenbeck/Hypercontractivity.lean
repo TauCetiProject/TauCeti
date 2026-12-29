@@ -20,6 +20,7 @@ import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Pow.PolynomialGrowth
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.L1Space.Rpow
 import TauCeti.Probability.Concentration.Poincare.CompactSupport
 import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Multivariate
@@ -46,7 +47,7 @@ the backward equation, a combination of the entropy of `(P_s f)^(q (s))` and of
 `∫ (P_s f)^(q (s) - 1) L P_s f dγ`. The logarithmic Sobolev inequality makes it nonpositive. A
 smooth function `g` with compact support satisfies `|P_t g| ≤ P_t √(g² + ε²)`, and `√(g² + ε²)` is
 such a function `f`; let `ε → 0`. Smooth functions with compact support are dense in `L^p(γ)`, and
-Fatou's lemma gives the general case.
+bounds of `L^q` norms pass to limits in measure, which gives the general case.
 
 ## Main statements
 
@@ -532,7 +533,7 @@ private theorem eLpNorm_ouSemigroup_le_of_hasCompactSupport {g : EuclideanSpace 
         simp
 
 /-- Nelson's inequality for the exponent `1 + e^(2t) (p - 1)` and `f ∈ L^p(γ)`, by density of the
-smooth functions with compact support and Fatou's lemma. -/
+smooth functions with compact support, as bounds of norms pass to limits in measure. -/
 private theorem eLpNorm_ouSemigroup_le_of_memLp {f : EuclideanSpace ℝ ι → ℝ} {p : ℝ} (hp : 1 ≤ p)
     (hf : MemLp f (ENNReal.ofReal p) γ) {t : ℝ} (ht : 0 ≤ t) :
     eLpNorm (ouSemigroup t f) (ENNReal.ofReal (nelsonExponent p t)) γ ≤
@@ -549,7 +550,7 @@ private theorem eLpNorm_ouSemigroup_le_of_memLp {f : EuclideanSpace ℝ ι → �
     Measure.ae_integrable_of_integrable_comp (κ := ouKernel t) <| by
       rw [Kernel.Invariant.def (invariant_ouKernel ht)]
       exact hh.integrable hp1
-  -- `P_t gₙ → P_t f` in `L^p`, so almost everywhere along a subsequence.
+  -- `P_t gₙ → P_t f` in `L^p`, so in measure.
   have hlim : Tendsto (fun n ↦ eLpNorm (ouSemigroup t (g n) - ouSemigroup t f)
       (ENNReal.ofReal p) γ) atTop (𝓝 0) := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hε (fun _ ↦ zero_le)
@@ -560,20 +561,17 @@ private theorem eLpNorm_ouSemigroup_le_of_memLp {f : EuclideanSpace ℝ ι → �
           filter_upwards [hae hf, hae (hgL n)] with x h1 h2
           exact (ouSemigroup_sub h1 h2).symm
       _ ≤ _ := (eLpNorm_ouSemigroup_le_eLpNorm ht _ hp1).trans (hgf n)
-  obtain ⟨φ, hφ, hφlim⟩ := (tendstoInMeasure_of_tendsto_eLpNorm
-    (zero_lt_one.trans_le hp1).ne' hlim).exists_seq_tendsto_ae
-  refine (Lp.eLpNorm_lim_le_liminf_eLpNorm
-    (fun n ↦ (memLp_ouSemigroup ht hp1 (hgL (φ n))).aestronglyMeasurable) _
-    (memLp_ouSemigroup ht hp1 hf).aestronglyMeasurable hφlim).trans ?_
-  have hbound (n) : eLpNorm (ouSemigroup t (g (φ n))) (ENNReal.ofReal (nelsonExponent p t)) γ ≤
-      eLpNorm f (ENNReal.ofReal p) γ + ENNReal.ofReal (1 / ((φ n : ℝ) + 1)) := by
+  have hbound (n) : eLpNorm (ouSemigroup t (g n)) (ENNReal.ofReal (nelsonExponent p t)) γ ≤
+      eLpNorm f (ENNReal.ofReal p) γ + ENNReal.ofReal (1 / ((n : ℝ) + 1)) := by
     refine (eLpNorm_ouSemigroup_le_of_hasCompactSupport ((hg _).of_le (by simp)) (hgc _) hp
       ht).trans ?_
-    calc eLpNorm (g (φ n)) (ENNReal.ofReal p) γ
-        = eLpNorm (f - (f - g (φ n))) (ENNReal.ofReal p) γ := by rw [sub_sub_cancel]
+    calc eLpNorm (g n) (ENNReal.ofReal p) γ
+        = eLpNorm (f - (f - g n)) (ENNReal.ofReal p) γ := by rw [sub_sub_cancel]
       _ ≤ _ := (eLpNorm_sub_le hp1).trans (by gcongr; exact hgf _)
-  refine (liminf_le_liminf (.of_forall hbound)).trans (Tendsto.liminf_eq ?_).le
-  simpa using tendsto_const_nhds.add (hε.comp hφ.tendsto_atTop)
+  exact (tendstoInMeasure_of_tendsto_eLpNorm (zero_lt_one.trans_le hp1).ne' hlim)
+    |>.eLpNorm_le_of_tendsto
+      (.of_forall fun n ↦ (memLp_ouSemigroup ht hp1 (hgL n)).aestronglyMeasurable)
+      (.of_forall hbound) (by simpa using tendsto_const_nhds.add hε)
 
 /-- **Nelson's hypercontractivity.** Let `γ` be the standard Gaussian law and `P_t` the
 Ornstein–Uhlenbeck semigroup. If `t ≥ 0`, `p ≥ 1` and `q - 1 ≤ e^(2t) (p - 1)`, then

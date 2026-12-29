@@ -51,6 +51,8 @@ a persistence module counts the bars crossing a rectangle.
   that meet, and of a finite sequence of them each meeting the next, is order-connected.
 * `Set.OrdConnected.forall_lt_or_forall_gt_of_disjoint`: of two disjoint order-connected sets, one
   lies entirely below the other.
+* `Set.OrdConnected.subset_Icc_of_notMem`: an order-connected set which contains a point of `[a, b]`
+  but neither endpoint lies in `[a, b]`.
 * `OrderEmbedding.ordConnected_image`: images under an order embedding with order-connected range.
 * `Set.OrdConnected.coe_covBy_coe`: elements of an order-connected set cover each other in the
   set exactly when they do in the ambient order.
@@ -138,6 +140,13 @@ theorem OrdConnected.forall_lt_or_forall_gt_of_disjoint (hs : s.OrdConnected)
   rcases le_or_gt b x with hbx | hxb
   · exact disjoint_left.1 hst hx (ht.out hb hy ⟨hbx, hxy⟩)
   · exact disjoint_left.1 hst (hs.out hx ha ⟨hxb.le, hba⟩) hb
+
+/-- In a linear order, an order-connected set which contains a point of `[a, b]` but neither `a` nor
+`b` lies in `[a, b]`. -/
+theorem OrdConnected.subset_Icc_of_notMem (hs : s.OrdConnected) {a b x : α} (ha : a ∉ s)
+    (hb : b ∉ s) (hx : x ∈ s) (hxab : x ∈ Icc a b) : s ⊆ Icc a b := fun _ hy ↦
+  ⟨le_of_not_gt fun h ↦ ha (hs.out hy hx ⟨h.le, hxab.1⟩),
+    le_of_not_gt fun h ↦ hb (hs.out hx hy ⟨hxab.2, h.le⟩)⟩
 
 /-- An order-connected set contains the interval from any member up to, but excluding,
 its least upper bound. -/

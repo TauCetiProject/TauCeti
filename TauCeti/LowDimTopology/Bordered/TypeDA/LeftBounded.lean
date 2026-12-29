@@ -42,7 +42,8 @@ of the operations of `P` from some arity on does not make `P` left bounded.
   operations are left bounded.
 * `TauCeti.TypeDAStructure.isLeftBounded_identity`: the identity bimodule is left bounded.
 * `TauCeti.TypeDAHom.isLeftBounded_cone_iff`: the mapping cone of a homomorphism is left bounded
-  exactly when its source and target are.
+  exactly when its source and target are; `TauCeti.TypeDAHom.isLeftBounded_cone_or` is the form for
+  one-sided boundedness conditions.
 
 ## References
 
@@ -157,6 +158,15 @@ theorem isLeftBounded_cone_iff (f : TypeDAHom P P') :
     TypeDStructure.ext (by simp) (by simp)
   rw [TypeDAStructure.isLeftBounded_iff, h, TypeDStructure.isBounded_cone_iff,
     TypeDAStructure.isLeftBounded_iff, TypeDAStructure.isLeftBounded_iff]
+
+/-- **One-sided boundedness passes to mapping cones.** If each of the source and the target of a
+homomorphism `f` is left bounded unless a condition `p` holds, then so is the mapping cone of `f`.
+In a box tensor product with these bimodules as second factor, `p` says that the operations of the
+first factor vanish from some arity on. -/
+theorem isLeftBounded_cone_or {p : Prop} (f : TypeDAHom P P') (h : P.IsLeftBounded ∨ p)
+    (h' : P'.IsLeftBounded ∨ p) : f.cone.IsLeftBounded ∨ p := by
+  rw [isLeftBounded_cone_iff, and_or_right]
+  exact ⟨h, h'⟩
 
 end TypeDAHom
 

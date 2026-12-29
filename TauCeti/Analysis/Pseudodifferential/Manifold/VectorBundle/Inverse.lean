@@ -20,7 +20,11 @@ classical pseudodifferential operator of order `-m`**
 (`mem_sectionClassicalPseudodifferentialOperators_of_comp_eq_id` in the namespace
 `TauCeti.IsSectionClassicalElliptic`), whose principal symbol is the fibrewise inverse of that of
 `P` (`sectionClassicalPrincipalSymbol_comp_eq_id_and_comp_eq_id_of_comp_eq_id`, in the same
-namespace). No continuity of the left inverse is assumed. In particular every integer power
+namespace). No continuity of the left inverse is assumed. The same holds for every linear map `Q`
+which is a left inverse only modulo operators of order `-∞`
+(`mem_sectionClassicalPseudodifferentialOperators_of_comp_sub_id_mem` in the same namespace). For
+instance, a linear map `G` with `P ∘ G ∘ P = P` is such a `Q` when the projection `1 - G ∘ P` onto
+the kernel of `P` has order `-∞`. In particular every integer power
 `A^k`, `k ∈ ℤ`, of an invertible elliptic operator `A : Γ(E) → Γ(E)` of order `m` is classical of
 order `k m`
 (`TauCeti.IsSectionClassicalElliptic.coe_zpow_mem_sectionClassicalPseudodifferentialOperators`).
@@ -36,13 +40,14 @@ the namespace `TauCeti`). The equal rank is needed: the inclusion `u ↦ (u, 0)`
 
 ## The argument
 
-Let `Q₀` be a parametrix of `P`, so that `R = 1 - P Q₀` has order `-∞`, and let `Q` be a left
-inverse of `P`. Then `Q (1 - R) = Q P Q₀ = Q₀`. As `Q` is a mere linear map, `Q R` cannot be
+Let `Q₀` be a parametrix of `P`, so that `R = 1 - P Q₀` has order `-∞`, and let `Q` be a linear map
+for which `Q P - 1` has order `-∞`. Then `Q (1 - R) = Q P Q₀ = Q₀ + (Q P - 1) Q₀` is classical of
+order `-m`. As `Q` is a mere linear map, `Q R` cannot be
 handled through the calculus. Instead, `1 - R` is inverted on the right modulo finite rank, by an
 operator `1 + S` with `S` of order `-∞`
 (`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_forall_sub_comp_comp_mem`), so that
 
-`Q = Q (1 - R) (1 + S) + (Q - Q (1 - R) (1 + S)) = Q₀ + Q₀ S + (Q - Q (1 - R) (1 + S))`,
+`Q = Q (1 - R) (1 + S) + (Q - Q (1 - R) (1 + S)) = Q P Q₀ + Q P Q₀ S + (Q - Q (1 - R) (1 + S))`,
 
 where the last term is `Q` applied to an operator of finite rank with smooth kernel, and so has
 order `-∞` whatever `Q` is.
@@ -67,11 +72,16 @@ coefficients and tensored with the smooth section `Q (f sₖ)`, so it has order 
 * `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_forall_sub_comp_comp_mem`: for
   an operator `R : Γ(F) → Γ(F)` of order `-∞`, there is an operator `S` of order `-∞` such that
   `Q - Q (1 - R) (1 + S)` has order `-∞` for every linear map `Q` out of `Γ(F)`.
-* `mem_sectionClassicalPseudodifferentialOperators_of_comp_eq_id`, in the namespace
-  `TauCeti.IsSectionClassicalElliptic`: a left inverse of an elliptic operator of order `m` is
-  classical of order `-m`.
+* `mem_sectionClassicalPseudodifferentialOperators_of_comp_sub_id_mem`, in the namespace
+  `TauCeti.IsSectionClassicalElliptic`: a linear map which is a left inverse, modulo order `-∞`, of
+  an elliptic operator of order `m` is classical of order `-m`. The case of an exact left inverse is
+  `mem_sectionClassicalPseudodifferentialOperators_of_comp_eq_id`. Such a linear map is also a
+  right inverse modulo order `-∞`
+  (`comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators_of_comp_sub_id_mem`).
 * `sectionClassicalPrincipalSymbol_comp_eq_id_and_comp_eq_id_of_comp_eq_id`, in the namespace
   `TauCeti.IsSectionClassicalElliptic`: its principal symbol is the two-sided inverse of `σ_m(P)`.
+  This too holds for left inverses modulo order `-∞`
+  (`sectionClassicalPrincipalSymbol_comp_eq_id_and_comp_eq_id_of_comp_sub_id_mem`).
 * `mem_sectionClassicalPseudodifferentialOperators_neg_iff_isSectionClassicalElliptic`: between
   bundles of equal rank, an operator with a left inverse has a left inverse of order `-m` exactly
   when it is elliptic.
@@ -275,6 +285,39 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_forall_sub_comp_c
 
 /-! ### Left inverses of elliptic operators -/
 
+/-- **Left inverses modulo order `-∞` are pseudodifferential.** On a compact manifold of positive
+dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`
+between bundles of finite rank. Every linear map `Q : Γ(F) → Γ(E)` for which `Q ∘ P - 1` has order
+`-∞` is a classical pseudodifferential operator of order `-m`. No continuity of `Q` is assumed. -/
+theorem
+    IsSectionClassicalElliptic.mem_sectionClassicalPseudodifferentialOperators_of_comp_sub_id_mem
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hQP : Q ∘ₗ P - LinearMap.id ∈ sectionSmoothingPseudodifferentialOperators) :
+    Q ∈ sectionClassicalPseudodifferentialOperators (-m) := by
+  -- A parametrix `Q₀`, with `R = 1 - P Q₀` of order `-∞`, so that
+  -- `Q (1 - R) = Q P Q₀ = Q₀ + (Q P - 1) Q₀`.
+  obtain ⟨Q₀, hQ₀, hPQ₀, -⟩ :=
+    hPe.exists_comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators hP
+  obtain ⟨S, hS, hQS⟩ :=
+    exists_mem_sectionSmoothingPseudodifferentialOperators_forall_sub_comp_comp_mem (V := V)
+      (E := E) (R := LinearMap.id - P ∘ₗ Q₀) (by simpa using neg_mem hPQ₀)
+  have hQ₁ : Q ∘ₗ P ∘ₗ Q₀ ∈ sectionClassicalPseudodifferentialOperators (-m) := by
+    rw [show Q ∘ₗ P ∘ₗ Q₀ = Q₀ + (Q ∘ₗ P - LinearMap.id) ∘ₗ Q₀ by ext u : 1; simp]
+    exact add_mem hQ₀
+      (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators _
+        (comp_mem_sectionSmoothingPseudodifferentialOperators_of_left hQP hQ₀))
+  -- Then `Q = Q P Q₀ + Q P Q₀ S + (Q - Q (1 - R) (1 + S))`.
+  have hQ : Q = Q ∘ₗ P ∘ₗ Q₀ + (Q ∘ₗ P ∘ₗ Q₀) ∘ₗ S +
+      (Q - Q ∘ₗ (LinearMap.id - (LinearMap.id - P ∘ₗ Q₀)) ∘ₗ (LinearMap.id + S)) := by
+    ext u : 1
+    simp
+  rw [hQ]
+  exact add_mem (add_mem hQ₁
+    (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators _
+      (comp_mem_sectionSmoothingPseudodifferentialOperators_of_right hQ₁ hS)))
+    (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators _
+      (hQS Q))
+
 /-- **Left inverses of elliptic operators between bundles are pseudodifferential.** On a compact
 manifold of positive dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential
 operator of order `m` between bundles of finite rank. Every left inverse `Q` of `P`,
@@ -283,27 +326,47 @@ assumed. -/
 theorem IsSectionClassicalElliptic.mem_sectionClassicalPseudodifferentialOperators_of_comp_eq_id
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hPe : IsSectionClassicalElliptic m P) (hQP : Q ∘ₗ P = LinearMap.id) :
-    Q ∈ sectionClassicalPseudodifferentialOperators (-m) := by
-  -- A parametrix `Q₀`, with `R = 1 - P Q₀` of order `-∞`, so that `Q (1 - R) = Q P Q₀ = Q₀`.
-  obtain ⟨Q₀, hQ₀, hPQ₀, -⟩ :=
-    hPe.exists_comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators hP
-  obtain ⟨S, hS, hQS⟩ :=
-    exists_mem_sectionSmoothingPseudodifferentialOperators_forall_sub_comp_comp_mem (V := V)
-      (E := E) (R := LinearMap.id - P ∘ₗ Q₀) (by simpa using neg_mem hPQ₀)
-  -- Then `Q = Q₀ + Q₀ S + (Q - Q (1 - R) (1 + S))`.
-  have hQ : Q = Q₀ + Q₀ ∘ₗ S +
-      (Q - Q ∘ₗ (LinearMap.id - (LinearMap.id - P ∘ₗ Q₀)) ∘ₗ (LinearMap.id + S)) := by
-    rw [sub_sub_cancel, ← LinearMap.comp_assoc, ← LinearMap.comp_assoc, hQP, LinearMap.id_comp,
-      LinearMap.comp_add, LinearMap.comp_id]
-    abel
-  rw [hQ]
-  exact add_mem (add_mem hQ₀
-    (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators _
-      (comp_mem_sectionSmoothingPseudodifferentialOperators_of_right hQ₀ hS)))
-    (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators _
-      (hQS Q))
+    Q ∈ sectionClassicalPseudodifferentialOperators (-m) :=
+  hPe.mem_sectionClassicalPseudodifferentialOperators_of_comp_sub_id_mem hP (by simp [hQP])
 
 namespace IsSectionClassicalElliptic
+
+/-- **A left inverse modulo order `-∞` is a right inverse modulo order `-∞`.** On a compact manifold
+of positive dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator.
+If `Q ∘ P - 1` has order `-∞` for a linear map `Q : Γ(F) → Γ(E)`, continuous or not, then so has
+`P ∘ Q - 1`. -/
+theorem comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators_of_comp_sub_id_mem
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hQP : Q ∘ₗ P - LinearMap.id ∈ sectionSmoothingPseudodifferentialOperators) :
+    P ∘ₗ Q - LinearMap.id ∈ sectionSmoothingPseudodifferentialOperators := by
+  obtain ⟨R, hR, hPR, -⟩ :=
+    hPe.exists_comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators hP
+  exact comp_left_sub_id_mem_sectionSmoothingPseudodifferentialOperators
+    (hPe.mem_sectionClassicalPseudodifferentialOperators_of_comp_sub_id_mem hP hQP) hR hQP hPR hP
+
+/-- **The principal symbol of a left inverse modulo order `-∞`.** Under the hypotheses of
+`mem_sectionClassicalPseudodifferentialOperators_of_comp_sub_id_mem`, in the same namespace,
+the principal symbol `σ_{-m}(Q)(x, ξ) : F_x → E_x` is the inverse of `σ_m(P)(x, ξ)` at every
+nonzero covector `ξ`: their composites in both orders are the identity. -/
+theorem sectionClassicalPrincipalSymbol_comp_eq_id_and_comp_eq_id_of_comp_sub_id_mem
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hQP : Q ∘ₗ P - LinearMap.id ∈ sectionSmoothingPseudodifferentialOperators) (x : M)
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
+    sectionClassicalPrincipalSymbol (-m) Q x ξ ∘ₗ sectionClassicalPrincipalSymbol m P x ξ =
+        LinearMap.id ∧
+      sectionClassicalPrincipalSymbol m P x ξ ∘ₗ sectionClassicalPrincipalSymbol (-m) Q x ξ =
+        LinearMap.id := by
+  have hl := sectionClassicalPrincipalSymbol_comp_eq_id_of_comp_sub_id_mem
+    (hPe.mem_sectionClassicalPseudodifferentialOperators_of_comp_sub_id_mem hP hQP) hP
+    (neg_add_cancel m)
+    (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators _
+      hQP) x hξ
+  -- `σ_m(P)(x, ξ)` is bijective, so its left inverse is also a right inverse.
+  refine ⟨hl, LinearMap.ext fun v ↦ ?_⟩
+  obtain ⟨u, rfl⟩ := (isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1 hPe x)
+    ξ hξ).2 v
+  rw [LinearMap.comp_apply, ← LinearMap.comp_apply (sectionClassicalPrincipalSymbol (-m) Q x ξ),
+    hl, LinearMap.id_apply, LinearMap.id_apply]
 
 /-- **The principal symbol of a left inverse.** Under the hypotheses of
 `TauCeti.IsSectionClassicalElliptic.mem_sectionClassicalPseudodifferentialOperators_of_comp_eq_id`,
@@ -316,16 +379,9 @@ theorem sectionClassicalPrincipalSymbol_comp_eq_id_and_comp_eq_id_of_comp_eq_id
     sectionClassicalPrincipalSymbol (-m) Q x ξ ∘ₗ sectionClassicalPrincipalSymbol m P x ξ =
         LinearMap.id ∧
       sectionClassicalPrincipalSymbol m P x ξ ∘ₗ sectionClassicalPrincipalSymbol (-m) Q x ξ =
-        LinearMap.id := by
-  have hl := sectionClassicalPrincipalSymbol_comp_eq_id_of_comp_sub_id_mem
-    (hPe.mem_sectionClassicalPseudodifferentialOperators_of_comp_eq_id hP hQP) hP
-    (neg_add_cancel m) (by simp [hQP]) x hξ
-  -- `σ_m(P)(x, ξ)` is bijective, so its left inverse is also a right inverse.
-  refine ⟨hl, LinearMap.ext fun v ↦ ?_⟩
-  obtain ⟨u, rfl⟩ := (isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1 hPe x)
-    ξ hξ).2 v
-  rw [LinearMap.comp_apply, ← LinearMap.comp_apply (sectionClassicalPrincipalSymbol (-m) Q x ξ),
-    hl, LinearMap.id_apply, LinearMap.id_apply]
+        LinearMap.id :=
+  hPe.sectionClassicalPrincipalSymbol_comp_eq_id_and_comp_eq_id_of_comp_sub_id_mem hP
+    (by simp [hQP]) x hξ
 
 end IsSectionClassicalElliptic
 

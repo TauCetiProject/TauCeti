@@ -302,11 +302,6 @@ private theorem integral_bind_ouKernel {f : EuclideanSpace ℝ ι → ℝ} (hf :
   exact Measure.integral_bind (ouKernel t).measurable.aemeasurable
     (.of_bound hf.aestronglyMeasurable C (ae_of_all _ hC))
 
-private theorem measurable_exp_mul_ouSemigroup {f : EuclideanSpace ℝ ι → ℝ} (hf : Measurable f)
-    (t : ℝ) : Measurable fun x ↦ Real.exp (2 * t) * ouSemigroup t f x := by
-  simp only [ouSemigroup_def]
-  exact hf.stronglyMeasurable.integral_kernel.measurable.const_mul _
-
 /-- **Decay of relative entropy along the Ornstein–Uhlenbeck semigroup.** For every probability law
 `μ` and `t ≥ 0`, the relative entropy with respect to the standard Gaussian law of the law at time
 `t` is at most `e^(-2t)` times that of `μ`. -/
@@ -317,7 +312,7 @@ theorem klDiv_bind_ouKernel_le {t : ℝ} (ht : 0 ≤ t) (μ : Measure (Euclidean
   refine iSup₂_le fun f hf ↦ iSup_le fun hfc ↦ ?_
   obtain ⟨C, hC⟩ := hfc.exists_bound_of_continuous hf.continuous
   have hfm := hf.continuous.measurable
-  have hG := measurable_exp_mul_ouSemigroup hfm t
+  have hG := (hfm.stronglyMeasurable.ouSemigroup t).measurable.const_mul (Real.exp (2 * t))
   have he : Real.exp (-2 * t) * Real.exp (2 * t) = 1 := by
     rw [← Real.exp_add]; simp
   calc ENNReal.ofReal (∫ x, f x ∂μ.bind (ouKernel t) - Real.log (∫ x, Real.exp (f x) ∂γ))
@@ -345,7 +340,7 @@ theorem exp_mul_log_integral_exp_ouSemigroup_le {f : EuclideanSpace ℝ ι → �
     Real.exp (-2 * t) *
         Real.log (∫ x, Real.exp (Real.exp (2 * t) * ouSemigroup t f x) ∂γ) ≤
       Real.log (∫ x, Real.exp (f x) ∂γ) := by
-  have hGm := measurable_exp_mul_ouSemigroup hf t
+  have hGm := (hf.stronglyMeasurable.ouSemigroup t).measurable.const_mul (Real.exp (2 * t))
   have hGC := abs_growingFlow_le hC (le_refl t)
   set G := fun x ↦ Real.exp (2 * t) * ouSemigroup t f x with hGdef
   have hexp : Integrable (fun x ↦ Real.exp (G x)) γ :=

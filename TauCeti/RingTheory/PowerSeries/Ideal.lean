@@ -76,6 +76,8 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
 * `PowerSeries.quotSMulTopXPiEquiv`: the constant coefficients identify the reduction
   `R⟦X⟧ ^ ι ⧸ X R⟦X⟧ ^ ι` with `R ^ ι`.
 * `PowerSeries.height_span_X`: over a nontrivial noetherian ring, `(X)` has height one.
+* `PowerSeries.comap_map_span_X`: along an injective change of coefficients, `(X)` pulls back to
+  `(X)`.
 * `PowerSeries.isLocalHom_constantCoeff` and `PowerSeries.isLocalHom_algebraMap`: the constant
   coefficient and the inclusion of the constant series are local homomorphisms.
 * `AlgHom.isLocalHom_powerSeries`: an `R`-algebra homomorphism from a local `R`-algebra to `R⟦X⟧`
@@ -309,6 +311,14 @@ theorem height_span_X [CommRing R] [Nontrivial R] [IsNoetherianRing R] :
   Ideal.height_span_singleton_eq_one_of_mem_nonZeroDivisors
     (mem_nonZeroDivisors_iff_left.mpr fun _ h ↦ X_mul_cancel (h.trans (mul_zero X).symm))
     fun h ↦ by simpa using isUnit_constantCoeff _ h
+
+/-- Along an injective change of coefficients `f : R → S`, the ideal `(X)` of `S⟦X⟧` pulls back to
+the ideal `(X)` of `R⟦X⟧`. -/
+theorem comap_map_span_X {R S : Type*} [CommSemiring R] [CommSemiring S] {f : R →+* S}
+    (hf : Function.Injective f) :
+    (Ideal.span {(X : S⟦X⟧)}).comap (map f) = Ideal.span {X} := by
+  ext g
+  simp [Ideal.mem_span_singleton, X_dvd_iff, map_eq_zero_iff f hf]
 
 /-- Reduction modulo `X` makes the power series ring finite over its coefficients. -/
 instance finite_quotient_span_X (R : Type*) [CommRing R] :

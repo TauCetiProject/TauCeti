@@ -21,7 +21,9 @@ The scheme-theoretic image of a residue-field point is its reduced closure. For 
 this gives the ideal of a reduced point, and its pullback along a closed subscheme containing
 the point is the corresponding residue-field ideal on that subscheme. For a closed point,
 containment in a power of its ideal can be checked at its stalk
-(`IdealSheafData.le_vanishingIdeal_closure_singleton_pow_iff`).
+(`IdealSheafData.le_vanishingIdeal_closure_singleton_pow_iff`). Along any morphism, the
+residue-field ideal of a point pushes forward to that of its image
+(`Hom.map_ker_fromSpecResidueField`).
 
 Adapted from [QPainleve, IdealSheaf/ResidueField](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/ResidueField.lean)
 (Apache-2.0).
@@ -49,6 +51,16 @@ theorem support_ker_fromSpecResidueField_of_isClosed {p : X} (hp : IsClosed ({p}
     ((X.fromSpecResidueField p).ker.support : Set X) = {p} := by
   rw [ker_fromSpecResidueField_eq_vanishingIdeal, IdealSheafData.coe_support_vanishingIdeal,
     Closeds.coe_mk, hp.closure_eq]
+
+/-- The pushforward of the ideal of the reduced closure of a point is the ideal of the reduced
+closure of its image. The point may be nonclosed. -/
+@[simp]
+theorem Hom.map_ker_fromSpecResidueField (f : X ⟶ Y) (p : X) :
+    (X.fromSpecResidueField p).ker.map f = (Y.fromSpecResidueField (f p)).ker := by
+  rw [ker_fromSpecResidueField_eq_vanishingIdeal, ker_fromSpecResidueField_eq_vanishingIdeal,
+    IdealSheafData.map_vanishingIdeal]
+  exact congrArg _ (Closeds.ext (by rw [Closeds.coe_closure, Closeds.coe_mk, Closeds.coe_mk,
+    closure_image_closure f.continuous, Set.image_singleton]))
 
 /-- Pulling a point ideal back along a morphism missing the closed point gives the unit ideal,
 and conversely. -/

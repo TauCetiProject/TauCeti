@@ -17,6 +17,9 @@ the normalized gauge `R(z) = I - z⁻¹ B` (`Matrix.rightFactorGauge` pointwise,
 `Matrix.rightFactorGaugeRatFunc` and `Matrix.rightFactorGaugeGL` over `K(X)`) satisfies
 `R(q X) A(X) R(X)⁻¹ = (X I - q⁻¹ B) M(X)` over `K(X)` for `q ∈ Kˣ`.
 Pointwise, for `z ≠ 0`, we have `R(q z) A(z) = (z I - q⁻¹ B) M(z) R(z)` without cancellation.
+Since `R(X) = X⁻¹ (X I - B)`, products of two gauges agree exactly when the corresponding products
+of characteristic matrices agree
+(`Matrix.rightFactorGaugeRatFunc_mul_rightFactorGaugeRatFunc_eq_iff`).
 
 The companion module `TauCeti.LinearAlgebra.Matrix.Polynomial.GaugeShift.EvalZero`
 handles evaluation at zero.
@@ -115,6 +118,20 @@ theorem rightFactorGaugeRatFunc_eq_inv_X_smul_charmatrix [Fintype n] (B : Matrix
   · simp only [rightFactorGaugeRatFunc_def, Matrix.sub_apply, Matrix.one_apply_ne hij,
       Matrix.smul_apply, smul_eq_mul, Matrix.map_apply, charmatrix_apply_ne B i j hij, map_neg,
       RatFunc.algebraMap_C, zero_sub, mul_neg]
+
+/-- Two products of two right-factor gauges `I - X⁻¹ B` agree exactly when the corresponding
+products of characteristic matrices `X I - B` agree. -/
+theorem rightFactorGaugeRatFunc_mul_rightFactorGaugeRatFunc_eq_iff [Fintype n]
+    {B₁ B₂ B₃ B₄ : Matrix n n K} :
+    rightFactorGaugeRatFunc B₁ * rightFactorGaugeRatFunc B₂ =
+        rightFactorGaugeRatFunc B₃ * rightFactorGaugeRatFunc B₄ ↔
+      charmatrix B₁ * charmatrix B₂ = charmatrix B₃ * charmatrix B₄ := by
+  have hX : (RatFunc.X : RatFunc K)⁻¹ * (RatFunc.X : RatFunc K)⁻¹ ≠ 0 :=
+    mul_self_ne_zero.mpr (inv_ne_zero (RatFunc.algebraMap_ne_zero Polynomial.X_ne_zero))
+  simp only [rightFactorGaugeRatFunc_eq_inv_X_smul_charmatrix, smul_mul_smul_comm,
+    ← Matrix.map_mul]
+  rw [(smul_right_injective _ hX).eq_iff,
+    (Matrix.map_injective (IsFractionRing.injective K[X] (RatFunc K))).eq_iff]
 
 /-- The determinant of `I - X⁻¹ B` is `X^(-n) * B.charpoly`. -/
 theorem det_rightFactorGaugeRatFunc [Fintype n] (B : Matrix n n K) :
