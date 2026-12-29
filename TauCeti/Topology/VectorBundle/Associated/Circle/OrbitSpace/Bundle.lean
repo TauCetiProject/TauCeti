@@ -97,10 +97,11 @@ instance instMulAction : MulAction G (CharacterCircle χ) where
   one_smul w := (toCircle χ).injective (by simp)
   mul_smul g h w := (toCircle χ).injective (by simp [mul_assoc])
 
-instance instContinuousConstSMul : ContinuousConstSMul G (CharacterCircle χ) where
-  continuous_const_smul g := (toCircle χ).isInducing.continuous_iff.2 <| by
+instance instContinuousSMul : ContinuousSMul G (CharacterCircle χ) where
+  continuous_smul := (toCircle χ).isInducing.continuous_iff.2 <| by
     simp only [Function.comp_def, toCircle_smul]
-    fun_prop
+    exact (map_continuous χ).comp continuous_fst |>.mul <|
+      (toCircle χ).continuous.comp continuous_snd
 
 end CharacterCircle
 
@@ -144,6 +145,7 @@ theorem mk_smul (g : G) (x : X) (w : Circle) : mk χ (g • x) (χ g * w) = mk �
   exact orbitRel.Quotient.quotient_smul_eq
 
 /-- Moving the group element to the other factor, `[g • x, w] = [x, χ(g)⁻¹ w]`. -/
+@[simp]
 theorem mk_smul_left (g : G) (x : X) (w : Circle) : mk χ (g • x) w = mk χ x ((χ g)⁻¹ * w) := by
   rw [← mk_smul g x, mul_inv_cancel_left]
 

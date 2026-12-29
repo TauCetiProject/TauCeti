@@ -36,7 +36,8 @@ integral first Chern class of the honest line bundle `P ×_χ ℂ`
 ## Main definitions and results
 
 * `TauCeti.OrbitCircle.rationalFirstChernClass`: the rational first Chern class.
-* `TauCeti.OrbitCircle.natCast_smul_rationalFirstChernClass`: `n c₁^ℚ(X, χ) = c₁(X, χⁿ)` for every
+* `TauCeti.OrbitCircle.natCast_smul_rationalFirstChernClass`,
+  `TauCeti.OrbitCircle.rationalFirstChernClass_eq_inv_smul`: `n c₁^ℚ(X, χ) = c₁(X, χⁿ)` for every
   `n` such that `χⁿ` is trivial on the stabilizers.
 * `TauCeti.OrbitCircle.rationalFirstChernClass_eq_of_forall_eq_one`: for `χ` trivial on the
   stabilizers it is the image of the integral class.
@@ -68,7 +69,8 @@ namespace OrbitCircle
 /-- **The rational first Chern class of a character over an orbit space.** If `χⁿ`, `n ≠ 0`, is
 trivial on the stabilizers of `X`, this is the class `(1/n) c₁(X, χⁿ) ∈ H²(X ⧸ G; ℚ)`, the rational
 first Chern class of the orbifold line bundle `X ×_χ ℂ` over `X ⧸ G`. It does not depend on `n`
-(`TauCeti.OrbitCircle.natCast_smul_rationalFirstChernClass`). -/
+(`TauCeti.OrbitCircle.natCast_smul_rationalFirstChernClass`,
+`TauCeti.OrbitCircle.rationalFirstChernClass_eq_inv_smul`). -/
 def rationalFirstChernClass (hχ : IsTorsionOnStabilizers X χ) :
     (TopCat.of (orbitRel.Quotient G X)).singularCohomology (𝟙_ (ModuleCat.{0} ℚ)) ℚ
       (𝟙_ (ModuleCat.{0} ℚ)) 2 :=
@@ -88,6 +90,15 @@ theorem natCast_smul_rationalFirstChernClass (hχ : IsTorsionOnStabilizers X χ)
     Nat.cast_smul_eq_nsmul]
   simp only [← map_nsmul]
   rw [nsmul_firstChernClass_pow_comm hχ.exists_pow.choose_spec.2 h]
+
+/-- **The defining formula** `c₁^ℚ(X, χ) = (1/n) c₁(X, χⁿ)`, for any `n ≠ 0` such that `χⁿ` is
+trivial on the stabilizers. -/
+theorem rationalFirstChernClass_eq_inv_smul (hχ : IsTorsionOnStabilizers X χ) {n : ℕ} (hn : n ≠ 0)
+    (h : ∀ x : X, ∀ s ∈ stabilizer G x, (χ ^ n) s = 1) :
+    rationalFirstChernClass hχ = (n : ℚ)⁻¹ •
+      (TopCat.of (orbitRel.Quotient G X)).singularCohomologyRingCoefficientMap
+        (Int.castRingHom ℚ) 2 (TopCat.uliftIntegralCohomologyEquiv _ 2 (firstChernClass h)) := by
+  rw [← natCast_smul_rationalFirstChernClass hχ h, inv_smul_smul₀ (Nat.cast_ne_zero.2 hn)]
 
 /-- For a character trivial on the stabilizers, the rational first Chern class is the image of the
 integral one. -/

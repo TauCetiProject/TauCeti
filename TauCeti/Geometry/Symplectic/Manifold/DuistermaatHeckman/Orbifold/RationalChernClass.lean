@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Subgroup.Stabilizer.Torsion
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Quotient.RationalChernClass
+public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree.Torsion
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Orbifold.ChernClass
 public import TauCeti.Topology.Maps.Proper.DualBasis
-import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 
 /-!
 # The Duistermaat–Heckman variation through rational orbifold Chern classes
@@ -42,10 +41,10 @@ variation over the whole of such a chamber.
 
 The results are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
-* `isTorsionOnStabilizers_of_differential_surjective`: every character is torsion on the
-  stabilizers of a regular level of a proper moment map.
 * `borelAreaHom_gaussManinTransport_basicClass_eq_sub_rationalFirstChernClass`: the variation
-  formula.
+  formula. Its rational Chern classes are defined because every character is torsion on the
+  stabilizers of a regular level of a proper moment map
+  (`TauCeti.SmoothTwoForm.IsMomentMap.isTorsionOnStabilizers_of_differential_surjective`).
 
 ## References
 
@@ -84,23 +83,6 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
   [ContMDiffSMul I I' ∞ G P₀]
 
 variable (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ)
-
-/-- **Characters are torsion on the stabilizers of a regular level.** Let `c₀` be a regular value of
-a moment map which is proper when read in a basis of `𝔤`, and let the equivariant smooth embedding
-`i₀ : P₀ → M` present the level `μ⁻¹(c₀)`. The action on the compact manifold `P₀` is locally free,
-so every continuous character of `G` has a nonzero power trivial on all stabilizers of `P₀`, and
-hence a rational first Chern class over the reduced orbifold `P₀ ⧸ G`. -/
-theorem isTorsionOnStabilizers_of_differential_surjective {κ : Type*}
-    (b : Module.Basis κ ℝ (GroupLieAlgebra I G)) (hμp : IsProperMap fun x i ↦ μ x (b i))
-    (hreg : ∀ x, μ x = c₀ → Surjective (h.differential x)) {i₀ : P₀ → M}
-    (hi₀ : Manifold.IsSmoothEmbedding I' J ∞ i₀) (hi₀G : ∀ (g : G) p, i₀ (g • p) = g • i₀ p)
-    (hi₀μ : range i₀ = μ ⁻¹' {c₀}) (χ : G →ₜ* Circle) : IsTorsionOnStabilizers P₀ χ := by
-  have := hi₀.isEmbedding.t2Space
-  have : CompactSpace P₀ :=
-    b.compactSpace_of_isInducing_of_range_eq hμp hi₀.isEmbedding.isInducing hi₀μ
-  exact .of_isotropy_eq_bot I I' (h.isotropy_fundamental_eq_bot_of_forall_differential_surjective
-    (hi₀.contMDiff.mdifferentiable (by simp)) hi₀G
-      fun p ↦ hreg _ (hi₀μ.subset (mem_range_self p))) χ
 
 variable [I.Boundaryless] [BoundarylessManifold J M] [I'.Boundaryless]
   {P₁ : Type} [TopologicalSpace P₁] [ChartedSpace H' P₁] [IsManifold I' ∞ P₁] [MulAction G P₁]

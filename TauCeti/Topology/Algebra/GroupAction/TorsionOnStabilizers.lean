@@ -28,11 +28,14 @@ these are finite.
 
 * `TauCeti.forall_mem_stabilizer_pow_apply_eq_one`,
   `TauCeti.forall_mem_stabilizer_mul_apply_eq_one`,
+  `TauCeti.forall_mem_stabilizer_inv_apply_eq_one`,
   `TauCeti.forall_mem_stabilizer_apply_eq_one_of_mulActionHom`: the characters trivial on the
-  stabilizers are closed under powers and products, and under pullback along equivariant maps.
+  stabilizers are closed under powers, products and inverses, and under pullback along equivariant
+  maps.
 * `TauCeti.IsTorsionOnStabilizers`: a common nonzero power of `χ` is trivial on all stabilizers.
-* `TauCeti.IsTorsionOnStabilizers.mul`, `TauCeti.IsTorsionOnStabilizers.pow`,
-  `TauCeti.IsTorsionOnStabilizers.inv`: these characters are closed under the group operations.
+* `TauCeti.IsTorsionOnStabilizers.one`, `TauCeti.IsTorsionOnStabilizers.mul`,
+  `TauCeti.IsTorsionOnStabilizers.pow`, `TauCeti.IsTorsionOnStabilizers.inv`: these characters form
+  a subgroup.
 * `TauCeti.IsTorsionOnStabilizers.of_forall_exists`: on a compact space the power may be chosen for
   each stabilizer separately.
 * `TauCeti.IsTorsionOnStabilizers.of_finite_stabilizer`: finite stabilizers.
@@ -70,6 +73,11 @@ theorem forall_mem_stabilizer_mul_apply_eq_one (hχ : ∀ x : X, ∀ s ∈ stabi
     ∀ x : X, ∀ s ∈ stabilizer G x, (χ * ψ) s = 1 := fun x s hs ↦ by
   rw [mul_apply, hχ x s hs, hψ x s hs, one_mul]
 
+/-- If `χ` is trivial on the stabilizers of `X`, so is `χ⁻¹`. -/
+theorem forall_mem_stabilizer_inv_apply_eq_one (h : ∀ x : X, ∀ s ∈ stabilizer G x, χ s = 1) :
+    ∀ x : X, ∀ s ∈ stabilizer G x, χ⁻¹ s = 1 := fun x s hs ↦ by
+  rw [inv_apply, h x s hs, inv_one]
+
 /-- An equivariant map `a : Y → X` enlarges stabilizers, so a character trivial on the stabilizers
 of `X` is trivial on those of `Y`. -/
 theorem forall_mem_stabilizer_apply_eq_one_of_mulActionHom {Y : Type*} [MulAction G Y]
@@ -106,6 +114,11 @@ theorem of_forall_eq_one (h : ∀ x : X, ∀ s ∈ stabilizer G x, χ s = 1) :
     IsTorsionOnStabilizers X χ :=
   of_pow one_ne_zero (by simpa only [pow_one] using h)
 
+variable (X) in
+/-- The trivial character is torsion on the stabilizers. -/
+theorem one : IsTorsionOnStabilizers X (1 : G →ₜ* Circle) :=
+  of_forall_eq_one fun _ _ _ ↦ rfl
+
 /-- The characters which are torsion on the stabilizers are closed under products. -/
 theorem mul (hχ : IsTorsionOnStabilizers X χ) (hψ : IsTorsionOnStabilizers X ψ) :
     IsTorsionOnStabilizers X (χ * ψ) := by
@@ -126,8 +139,7 @@ theorem pow (hχ : IsTorsionOnStabilizers X χ) (k : ℕ) : IsTorsionOnStabilize
 /-- The inverse of a character torsion on the stabilizers is torsion on them. -/
 theorem inv (hχ : IsTorsionOnStabilizers X χ) : IsTorsionOnStabilizers X χ⁻¹ := by
   obtain ⟨n, hn, h⟩ := hχ
-  refine of_pow hn fun x s hs ↦ ?_
-  rw [inv_pow, inv_apply, h x s hs, inv_one]
+  exact of_pow hn (by simpa only [inv_pow] using forall_mem_stabilizer_inv_apply_eq_one h)
 
 /-- An equivariant map `Y → X` enlarges stabilizers, so a character which is torsion on the
 stabilizers of `X` is torsion on those of `Y`. -/
