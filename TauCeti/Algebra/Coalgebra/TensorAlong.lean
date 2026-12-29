@@ -23,7 +23,7 @@ structure `f.toAlgebra` cannot be installed as an instance.
 ## Main results
 
 * `TauCeti.TensorAlong.instIsCocomm`: base change preserves cocommutativity.
-* `TauCeti.TensorAlong.counit_tmul`, `TauCeti.TensorAlong.comul_one_tmul`: the counit and the
+* `TauCeti.TensorAlong.counit_tmul`, `TauCeti.TensorAlong.comul_tmul`: the counit and the
   comultiplication.
 -/
 
@@ -57,18 +57,20 @@ theorem counit_tmul (b : B) (c : C) :
   rw [mul_comm, tmul_def]
   exact letI := f.toAlgebra; TensorProduct.counit_tmul b c
 
-/-- The comultiplication of `B ⊗[A, f] C` on `1 ⊗ c` is the image of the comultiplication of `c`
-under the two tautological maps. -/
-theorem comul_one_tmul (c : C) :
-    comul (R := B) (tmul 1 c : TensorAlong f C) =
-      TensorProduct.map (includeRight f C) (includeRight f C) (comul (R := A) c) := by
+/-- The comultiplication of `B ⊗[A, f] C` on `b ⊗ c` is `b` times the image of the comultiplication
+of `c` under the two tautological maps. -/
+@[simp]
+theorem comul_tmul (b : B) (c : C) :
+    comul (R := B) (tmul b c : TensorAlong f C) =
+      b • TensorProduct.map (includeRight f C) (includeRight f C) (comul (R := A) c) := by
   let := f.toAlgebra
   have key (z : C ⊗[A] C) : TensorProduct.AlgebraTensorModule.tensorTensorTensorComm A B A B B B C C
       ((1 ⊗ₜ[B] 1) ⊗ₜ[A] z) = TensorProduct.map (includeRight f C) (includeRight f C) z := by
     induction z using TensorProduct.inductionOn with
     | tmul x y => simp [tmul_def]
     | add x y hx hy => rw [TensorProduct.tmul_add, map_add, map_add, hx, hy]
-  rw [← key, tmul_def]
-  exact TensorProduct.comul_tmul (1 : B) c
+  have hb : (tmul b c : TensorAlong f C) = b • tmul 1 c := by simp
+  rw [hb, map_smul, ← key, tmul_def]
+  exact congr(b • $(TensorProduct.comul_tmul (1 : B) c))
 
 end TauCeti.TensorAlong

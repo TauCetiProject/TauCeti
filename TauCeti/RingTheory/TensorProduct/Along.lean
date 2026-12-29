@@ -15,10 +15,11 @@ import TauCeti.RingTheory.TensorProduct.Maps
 
 For a ring homomorphism `f : A →+* B` and an `A`-algebra `S`, the extension of scalars
 `TauCeti.TensorAlong f S = B ⊗[A, f] S` is a `B`-algebra through its left factor, commutative when
-`S` is. For commutative `S` it is the pushout of `f` and `A → S`: ring homomorphisms out of it are
-pairs of ring homomorphisms out of `B` and `S` that agree on `A`
-(`TauCeti.TensorAlong.liftRingHom`, `TauCeti.TensorAlong.ringHom_ext`), and `B`-algebra
-homomorphisms out of it are determined on `S` (`TauCeti.TensorAlong.algHom_ext`). As for modules,
+`S` is. Ring homomorphisms from it to a commutative semiring are pairs of ring homomorphisms out of
+`B` and `S` that agree on `A` (`TauCeti.TensorAlong.liftRingHom`,
+`TauCeti.TensorAlong.ringHom_ext`), so for commutative `S` it is the pushout of `f` and `A → S`.
+The `B`-algebra homomorphisms out of it are determined on `S`
+(`TauCeti.TensorAlong.algHom_ext`). As for modules,
 the `A`-algebra structure `f.toAlgebra` on `B` is not installed as an instance, so that `B = A` with
 `f` an endomorphism is allowed. In that case, for commutative `S`, `B ⊗[A, f] S` is the twist
 `TauCeti.AlgebraTwist f S` (`TauCeti.TensorAlong.algebraTwistEquiv`).
@@ -132,10 +133,10 @@ theorem algHom_ext [Semiring C] [Algebra B C] {φ ψ : TensorAlong f S →ₐ[B]
 
 end Semiring
 
-section CommSemiring
+section Lift
 
 variable {A B : Type*} [CommSemiring A] [CommSemiring B] {f : A →+* B}
-  {S : Type*} [CommSemiring S] [Algebra A S]
+  {S : Type*} [Semiring S] [Algebra A S]
   {C : Type*} [CommSemiring C] (g : B →+* C) (h : S →+* C)
   (H : ∀ a, h (algebraMap A S a) = g (f a))
 
@@ -167,6 +168,12 @@ theorem algebraMap_bijective (hS : Function.Bijective (algebraMap A S)) :
   letI := f.toAlgebra
   -- By definition, the algebra map of `B ⊗[A, f] S` is `includeLeft`.
   Algebra.TensorProduct.includeLeft_bijective (S := B) hS
+
+end Lift
+
+section Twist
+
+variable {A : Type*} [CommSemiring A] {S : Type*} [CommSemiring S] [Algebra A S]
 
 /-- The twist of an algebra along an endomorphism `φ` of its scalars is its base change along `φ`,
 the two tautological maps agreeing. On the underlying modules this is
@@ -203,7 +210,7 @@ theorem algebraTwistEquiv_toLinearEquiv (φ : A →+* A) :
   | tmul a s => simp [← AlgEquiv.toLinearEquiv_symm]
   | add x y hx hy => rw [map_add, map_add, hx, hy]
 
-end CommSemiring
+end Twist
 
 section Ring
 

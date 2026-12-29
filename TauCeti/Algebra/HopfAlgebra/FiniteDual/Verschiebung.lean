@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Bialgebra.RelativeFrobenius
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.BaseChange.Along
 import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.LinearAlgebra.Contraction
 
 /-!
 # The Verschiebung of a finite projective cocommutative bialgebra
@@ -36,8 +37,8 @@ the relative Frobenius of `A`. Both sides are additive in `g`, which reduces the
 
 * `TauCeti.map_verschiebungBialgHom`, `TauCeti.map_relativeFrobeniusBialgHom`: finite duality
   exchanges the relative Frobenius and the Verschiebung.
-* `TauCeti.toConv_pow_eq_relativeFrobeniusAlgHom_comp_verschiebungBialgHom`: the formula for the
-  convolution `p`-th power of a linear map.
+* `TauCeti.toConv_pow_eq_relativeFrobeniusAlgHom_comp_tensorAlongMap_comp_verschiebungBialgHom`:
+  the formula for the convolution `p`-th power of a linear map.
 * `TauCeti.relativeFrobeniusBialgHom_comp_verschiebungBialgHom`,
   `TauCeti.verschiebungBialgHom_comp_relativeFrobeniusBialgHom`: the two composites of `F` and `V`
   are multiplication by `p` on `G` and on `G^(p)`.
@@ -82,6 +83,7 @@ variable {H}
 
 /-- The Verschiebung is the transpose of the relative Frobenius of the finite dual, for the pairing
 of `(H*)^(p)` with `H^(p)`. -/
+@[simp]
 theorem tensorAlongConvolutionDualBialgEquiv_apply_verschiebungBialgHom
     (x : TensorAlong (powRingHom k p hk) (ConvolutionDual k H)) (h : H) :
     ((powRingHom k p hk).tensorAlongConvolutionDualBialgEquiv H x).ofConv
@@ -96,7 +98,7 @@ theorem map_verschiebungBialgHom :
         ((powRingHom k p hk).tensorAlongConvolutionDualBialgEquiv H).toBialgHom =
       relativeFrobeniusBialgHom hk (ConvolutionDual k H) := by
   ext φ h
-  simp [tensorAlongConvolutionDualBialgEquiv_apply_verschiebungBialgHom]
+  simp
 
 /-- **The dual of the relative Frobenius is the Verschiebung of the dual.** -/
 theorem map_relativeFrobeniusBialgHom (H : Type*) [CommSemiring H] [Bialgebra k H]
@@ -106,33 +108,31 @@ theorem map_relativeFrobeniusBialgHom (H : Type*) [CommSemiring H] [Bialgebra k 
         (verschiebungBialgHom hk (ConvolutionDual k H)) := by
   ext φ : 1
   refine WithConv.ofConv_injective (TensorAlong.ext fun h ↦ ?_)
-  simp [RingHom.tensorAlongConvolutionDualBialgEquiv_apply_tmul,
-    tensorAlongConvolutionDualBialgEquiv_apply_verschiebungBialgHom, ← map_pow]
+  simp [RingHom.tensorAlongConvolutionDualBialgEquiv_apply_tmul, ← map_pow]
 
 /-- **Convolution `p`-th powers factor through the Verschiebung.** For a commutative `k`-algebra
 `A`, the `p`-th convolution power of a linear map `g : H →ₗ[k] A` is the composite
 `H ⟶ H^(p) ⟶ A^(p) ⟶ A` of the Verschiebung of `H`, the twist of `g`, and the relative Frobenius
 of `A`. -/
-theorem toConv_pow_eq_relativeFrobeniusAlgHom_comp_verschiebungBialgHom {A : Type*}
-    [CommSemiring A] [Algebra k A] (g : H →ₗ[k] A) :
+theorem toConv_pow_eq_relativeFrobeniusAlgHom_comp_tensorAlongMap_comp_verschiebungBialgHom
+    {A : Type*} [CommSemiring A] [Algebra k A] (g : H →ₗ[k] A) :
     toConv g ^ p = toConv ((relativeFrobeniusAlgHom hk A).toLinearMap ∘ₗ
       TensorAlong.map _ g ∘ₗ (verschiebungBialgHom hk H : H →ₗ[k] _)) := by
-  obtain ⟨z, rfl⟩ := (dualTensorHomEquiv k H A).surjective g
-  induction z using TensorProduct.inductionOn with
-  | add x y hx hy =>
+  induction g using LinearMap.induction_on_smulRight with
+  | add g g' hg hg' =>
     have hadd := map_add (powRingHom (WithConv (H →ₗ[k] A)) p (natCast_eq_zero_of_algebra hk _))
-      (toConv (dualTensorHomEquiv k H A x)) (toConv (dualTensorHomEquiv k H A y))
+      (toConv g) (toConv g')
     simp only [powRingHom_apply] at hadd
-    rw [map_add, toConv_add, hadd, hx, hy]
+    rw [toConv_add, hadd, hg, hg']
     ext h
     simp
-  | tmul φ a =>
-    have hφ : toConv (dualTensorHomEquiv k H A (φ ⊗ₜ a)) =
+  | smulRight φ a =>
+    have hφ : toConv (φ.smulRight a) =
         a • (Algebra.ofId k A).convPostcomp (C := H) (toConv φ) := by
       ext h
       simp [Algebra.smul_def (φ h) a, mul_comm]
     have key (z : TensorAlong (powRingHom k p hk) H) :
-        relativeFrobeniusAlgHom hk A (TensorAlong.map _ (dualTensorHomEquiv k H A (φ ⊗ₜ a)) z) =
+        relativeFrobeniusAlgHom hk A (TensorAlong.map _ (φ.smulRight a) z) =
           a ^ p * algebraMap k A
             (((powRingHom k p hk).tensorAlongConvolutionDualBialgEquiv H
               (tmul 1 (toConv φ))).ofConv z) := by
@@ -141,7 +141,7 @@ theorem toConv_pow_eq_relativeFrobeniusAlgHom_comp_verschiebungBialgHom {A : Typ
       | add x y hx hy => simp only [map_add, hx, hy, mul_add]
     rw [hφ, smul_pow, ← map_pow]
     ext h
-    simp [-map_pow, key, tensorAlongConvolutionDualBialgEquiv_apply_verschiebungBialgHom]
+    simp [-map_pow, key]
 
 section Commutative
 
@@ -157,7 +157,8 @@ theorem relativeFrobeniusBialgHom_comp_verschiebungBialgHom :
   refine WithConv.ofConv_injective (BialgHom.coe_linearMap_injective (WithConv.toConv_injective ?_))
   refine .trans ?_ (BialgHom.toLinearMap_convPow (toConv (BialgHom.id k H)) p).symm
   refine .trans ?_
-    (toConv_pow_eq_relativeFrobeniusAlgHom_comp_verschiebungBialgHom hk LinearMap.id).symm
+    (toConv_pow_eq_relativeFrobeniusAlgHom_comp_tensorAlongMap_comp_verschiebungBialgHom
+      hk LinearMap.id).symm
   ext h
   simp [relativeFrobeniusBialgHom_apply]
 
@@ -184,8 +185,7 @@ theorem verschiebungBialgHom_naturality {K : Type*} [Semiring K] [Bialgebra k K]
       ((powRingHom k p hk).tensorAlongMapBialgHom g).comp (verschiebungBialgHom hk H) := by
   ext h
   refine tensorAlong_ext fun φ ↦ ?_
-  simp [BialgHom.tensorAlongConvolutionDualBialgEquiv_naturality,
-    tensorAlongConvolutionDualBialgEquiv_apply_verschiebungBialgHom, ← map_pow]
+  simp [BialgHom.tensorAlongConvolutionDualBialgEquiv_naturality, ← map_pow]
 
 /-- The Verschiebung sends a group-like element `g` to `1 ⊗ g`. -/
 theorem verschiebungBialgHom_of_isGroupLikeElem {g : H} (hg : IsGroupLikeElem k g) :
@@ -193,7 +193,7 @@ theorem verschiebungBialgHom_of_isGroupLikeElem {g : H} (hg : IsGroupLikeElem k 
   refine tensorAlong_ext fun φ ↦ ?_
   have h := map_pow hg.evalConv φ p
   rw [hg.evalConv_apply, hg.evalConv_apply] at h
-  simpa [tensorAlongConvolutionDualBialgEquiv_apply_verschiebungBialgHom] using h
+  simpa using h
 
 variable (H) in
 /-- **The Verschiebung commutes with base change.** For `f : k →+* B`, the Verschiebung of
@@ -228,8 +228,7 @@ theorem verschiebungBialgHom_baseChange {B : Type*} [CommSemiring B] (hB : (p : 
           (f.tensorAlongConvolutionDualBialgEquiv H (tmul 1 φ))
     simp only [hb, map_smul, ofConv_smul, LinearMap.smul_apply]
     congr 1
-    simp [key, tensorAlongConvolutionDualBialgEquiv_apply_verschiebungBialgHom, -map_pow,
-      ← map_pow, tmul_pow]
+    simp [key, -map_pow, ← map_pow, tmul_pow]
   | add x y hx hy => simp only [map_add, tmul_add, ofConv_add, LinearMap.add_apply, hx, hy]
 
 end TauCeti

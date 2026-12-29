@@ -68,7 +68,7 @@ def relativeFrobeniusBialgHom : TensorAlong (powRingHom k p hk) H →ₐc[k] H :
       | tmul x y => simp [Algebra.TensorProduct.tmul_pow]
       | add x y hx hy => rw [map_add, map_add, hx, hy, map_add]
     ext h
-    simp [comul_one_tmul, key]
+    simp [key]
 
 /-- The algebra homomorphism underlying the relative Frobenius of a bialgebra. -/
 @[simp]
