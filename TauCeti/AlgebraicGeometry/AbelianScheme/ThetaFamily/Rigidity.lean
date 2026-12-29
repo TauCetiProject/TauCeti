@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianScheme.ThetaFamily.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.ClassLawsRigidity
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.UnramifiedKernel
+import TauCeti.AlgebraicGeometry.AbelianScheme.GlobalSections
+import TauCeti.AlgebraicGeometry.LineBundle.SectionLift.BaseChange
 
 /-!
 # Rigidity of objects of theta families
@@ -30,6 +32,8 @@ spanning coordinates. For an object with spanning coordinates:
 
 ## Main results
 
+* `TauCeti.PELData.ThetaFamily.Object.isRigid_iff_span_range_coordinate_eq_top`: over a field,
+  rigidity is equivalent to spanning by the coordinates over that field.
 * `TauCeti.PELData.ThetaFamily.Object.HasSpanningCoords.eq_one_of_mem_pairingKernel`
 * `TauCeti.PELData.ThetaFamily.Object.HasSpanningCoords.eq_of_hom`
 * `TauCeti.PELData.ThetaFamily.Object.HasSpanningCoords.eq_id_of_hom`
@@ -45,7 +49,7 @@ spanning coordinates. For an object with spanning coordinates:
 
 public section
 
-open CategoryTheory MonoidalCategory AlgebraicGeometry NumberField TauCeti.AlgebraicGeometry
+open CategoryTheory Limits MonoidalCategory AlgebraicGeometry NumberField TauCeti.AlgebraicGeometry
 
 open scoped CategoryTheory.MonObj CategoryTheory.Obj
 
@@ -85,6 +89,47 @@ theorem IsRigid.hasSpanningCoords {R : Type u} [CommRing R] {x : X.Object (Spec 
     (hx : x.IsRigid) {B : Type u} [CommRing B] [IsLocalRing B] [IsNoetherianRing B]
     (b : Spec (.of B) ⟶ Spec (.of R)) : HasSpanningCoords (X := X) (b ≫ x) :=
   hx b
+
+/-- Spanning by the coordinates of a theta-family object is preserved by flat base change. -/
+private theorem span_range_coordinate_eq_top_pullback {R B : Type u} [CommRing R] [CommRing B]
+    [Algebra R B] [Module.Flat R B] (x : X.Object (Spec (.of R)))
+    (hx : Submodule.span R (Set.range x.datum.coordinate) = ⊤) :
+    Submodule.span B (Set.range
+      (Object.datum (X := X) (Spec.algebraMap R B ≫ x)).coordinate) = ⊤ := by
+  let b := Spec.algebraMap R B
+  let y : X.Object (Spec (.of B)) := b ≫ x
+  let f := X.toThetaDatum.toOver.hom
+  let e := pullbackLeftPullbackSndIso f x b
+  let g : y.datum.toOver.left ⟶ x.datum.toOver.left := e.inv ≫ pullback.fst _ _
+  have hcomm : g ≫ x.datum.toOver.hom = y.datum.toOver.hom ≫ b :=
+    (Category.assoc _ _ _).trans (pullbackLeftPullbackSndIso_inv_fst_snd f x b)
+  have hg : IsPullback g y.datum.toOver.hom x.datum.toOver.hom b :=
+    IsPullback.of_iso_pullback ⟨hcomm⟩ e.symm rfl (pullbackLeftPullbackSndIso_inv_snd_snd f x b)
+  obtain ⟨lift, hlift, hcoord⟩ := x.exists_isSectionLift_pullback (X := X) b
+  let : x.datum.toOver.left.Over (Spec (.of R)) := ⟨x.datum.toOver.hom⟩
+  let : y.datum.toOver.left.Over (Spec (.of B)) := ⟨y.datum.toOver.hom⟩
+  have := QuasiCompact.compactSpace_of_compactSpace x.datum.toOver.hom
+  have := quasiSeparatedSpace_of_quasiSeparated x.datum.toOver.hom
+  have he : lift ∘ x.datum.coordinate = y.datum.coordinate := funext hcoord
+  have hspan := hlift.span_range_comp_eq_top_of_isPullback (R := R) (B := B) hg hx
+  exact he ▸ hspan
+
+/-- A theta-family object over a field is rigid exactly when its coordinates span the global
+sections of its line bundle over that field. -/
+theorem isRigid_iff_span_range_coordinate_eq_top {K : Type u} [Field K]
+    (x : X.Object (Spec (.of K))) :
+    x.IsRigid ↔ Submodule.span K (Set.range x.datum.coordinate) = ⊤ := by
+  constructor
+  · intro hx
+    have h : x.HasSpanningCoords := Category.id_comp x ▸ hx (𝟙 (Spec (.of K)))
+    exact h.span_eq_top
+  · intro hx B _ _ _ b
+    let y : X.Object (Spec (.of B)) := b ≫ x
+    let : Algebra K B := (Spec.preimage b).hom.toAlgebra
+    have hb : Spec.map (CommRingCat.ofHom (algebraMap K B)) = b := by
+      rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, Spec.map_preimage]
+    exact ⟨y.datum.toAbelianScheme.baseRingToGlobalSections_bijective.surjective,
+      hb ▸ span_range_coordinate_eq_top_pullback (B := B) x hx⟩
 
 /-- The projective map of the coordinates of an object over `Spec B` is a monomorphism, as the
 coordinates separate points. -/
