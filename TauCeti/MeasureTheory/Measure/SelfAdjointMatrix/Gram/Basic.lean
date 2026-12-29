@@ -1,0 +1,350 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Matrix.Hermitian.Gram
+public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
+public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Gamma
+import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.Analysis.Matrix.Hermitian.Congruence
+import TauCeti.Analysis.Matrix.PosDef.Measurable
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
+import TauCeti.Analysis.Matrix.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
+import TauCeti.MeasureTheory.Measure.Haar.Matrix.Basic
+import TauCeti.MeasureTheory.Measure.Matrix.Basic
+
+/-!
+# Gram matrices and congruence-invariant measures
+
+Let `𝕜` be `ℝ` or `ℂ` and let `d = finrank ℝ 𝕜`. The invertible `m × m` matrices act on the cone of
+positive definite `m × m` matrices by the congruences `A ↦ C * A * Cᴴ`, and
+`TauCeti.SelfAdjointMatrix.invMeasure 𝕜 m`, written `d_* A` below, is a measure on the cone that is
+invariant under this action. This file proves that every congruence-invariant s-finite measure
+carried by the cone is a constant multiple of it.
+
+As an application we compute, up to a finite constant, the image of Lebesgue measure on the `m × n`
+matrices, `m ≤ n`, under the Gram map `X ↦ X * Xᴴ` (`Matrix.rowGram`). The image of
+`(det (X * Xᴴ)) ^ (-(d n) / 2) dX` is invariant under congruences, so the image of `dX` is a
+multiple of `(det A) ^ (d n / 2) d_* A`, and that of `exp (-θ tr (X * Xᴴ)) dX` is a multiple of the
+matrix Gamma measure `TauCeti.SelfAdjointMatrix.detExpMeasure 𝕜 m (d n / 2) θ`.
+
+## Main results
+
+* `TauCeti.SelfAdjointMatrix.exists_eq_smul_invMeasure`: a congruence-invariant s-finite measure on
+  the cone is a multiple of `invMeasure 𝕜 m`.
+* `MeasureTheory.Measure.ae_posDef_rowGram`: under an absolutely continuous measure, almost every
+  matrix with at least as many columns as rows has a positive definite Gram matrix.
+* `TauCeti.SelfAdjointMatrix.exists_lintegral_comp_rowGram_eq`: the image of Lebesgue measure under
+  the Gram map.
+* `TauCeti.SelfAdjointMatrix.exists_map_rowGram_withDensity_exp_eq_smul_detExpMeasure`: the image of
+  `exp (-θ tr (X * Xᴴ)) dX` under the Gram map.
+
+## References
+
+* R. J. Muirhead, *Aspects of Multivariate Statistical Theory*, Wiley (1982), Sections 2.1 and 3.2.
+* A. M. Mathai, S. B. Provost and H. J. Haubold, *Multivariate Statistical Analysis in the Real and
+  Complex Domains*, Springer (2022), Chapter 5.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Module Set
+open scoped ENNReal ComplexOrder Matrix MatrixOrder TauCeti.SelfAdjointMatrix
+
+/-- Let `μ` be a measure on the matrices with at least as many columns as rows which is absolutely
+continuous with respect to Lebesgue measure. Then `μ`-almost every matrix has a positive definite
+row Gram matrix. -/
+theorem MeasureTheory.Measure.ae_posDef_rowGram {𝕜 ι κ : Type*} [RCLike 𝕜] [MeasureSpace 𝕜]
+    [BorelSpace 𝕜] [SigmaFinite (volume : Measure 𝕜)] [NullSingletonClass (volume : Measure 𝕜)]
+    [Fintype ι] [Fintype κ] (μ : Measure (Matrix ι κ 𝕜)) (hμ : μ ≪ volume)
+    (h : Fintype.card ι ≤ Fintype.card κ) : ∀ᵐ X ∂μ, (Matrix.rowGram X : Matrix ι ι 𝕜).PosDef := by
+  filter_upwards [μ.ae_rank_eq_min_matrix hμ] with X hX
+  exact Matrix.posDef_rowGram (by rw [hX, min_eq_left h])
+
+namespace TauCeti.SelfAdjointMatrix
+
+open _root_.Matrix (coe_rowGram measurable_rowGram measurableSet_setOf_posDef_selfAdjoint
+  re_det_coe_rowGram rowGram rowGram_mul)
+
+variable {𝕜 κ : Type*} [RCLike 𝕜] [Fintype κ] {m : ℕ}
+
+/-! ### Uniqueness of the congruence-invariant measure -/
+
+section Volume
+
+variable [MeasureSpace 𝕜] [BorelSpace 𝕜] [(volume : Measure 𝕜).IsAddHaarMeasure]
+
+/-- Averaging `f` over the orbit of a positive definite matrix `A` under the general linear group
+does not depend on `A`. -/
+private theorem lintegral_inv_det_pow_mul_comp_selfAdjointConjugate
+    {A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)}
+    (hA : (A : Matrix (Fin m) (Fin m) 𝕜).PosDef)
+    (f : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞) :
+    ∫⁻ g : Matrix (Fin m) (Fin m) 𝕜, (‖g.det‖ₑ ^ (finrank ℝ 𝕜 * m))⁻¹ *
+        f (Matrix.selfAdjointConjugate ℝ g A) =
+      ∫⁻ g : Matrix (Fin m) (Fin m) 𝕜, (‖g.det‖ₑ ^ (finrank ℝ 𝕜 * m))⁻¹ * f (rowGram g) := by
+  have h := lintegral_inv_enorm_det_pow_mul_comp_matrix_mul_mul (P := 1) (by simp)
+    hA.isUnit_det_sqrt.ne_zero fun g ↦ f (rowGram g)
+  simpa only [Matrix.one_mul, rowGram_mul, hA.posSemidef.rowGram_sqrt, Fintype.card_fin] using h
+
+/-- Averaging `φ` over the orbit of a positive definite matrix `A` under the inverses of the general
+linear group does not depend on `A`. -/
+private theorem lintegral_inv_det_pow_mul_comp_selfAdjointConjugate_inv
+    {A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)}
+    (hA : (A : Matrix (Fin m) (Fin m) 𝕜).PosDef)
+    (φ : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞) :
+    ∫⁻ g : Matrix (Fin m) (Fin m) 𝕜, (‖g.det‖ₑ ^ (finrank ℝ 𝕜 * m))⁻¹ *
+        φ (Matrix.selfAdjointConjugate ℝ g⁻¹ A) =
+      ∫⁻ g : Matrix (Fin m) (Fin m) 𝕜, (‖g.det‖ₑ ^ (finrank ℝ 𝕜 * m))⁻¹ * φ (rowGram g⁻¹) := by
+  have ha := hA.isUnit_det_sqrt
+  -- For `a = A ^ (1/2)` substitute `g = a * k`, so that `g⁻¹ * a = k⁻¹`.
+  have h := lintegral_inv_enorm_det_pow_mul_comp_matrix_mul_mul
+    (Matrix.isUnit_nonsing_inv_det _ ha).ne_zero (Q := 1) (by simp) fun g ↦ φ (rowGram g⁻¹)
+  simpa only [Matrix.mul_one, Matrix.mul_inv_rev, Matrix.nonsing_inv_nonsing_inv _ ha, rowGram_mul,
+    hA.posSemidef.rowGram_sqrt, Fintype.card_fin] using h
+
+/-- Two integrals against a congruence-invariant measure `μ` on the cone: averaging `f` over the
+orbits and integrating `φ`, or the other way round, gives the same result. -/
+private theorem lintegral_rowGram_mul_lintegral_eq
+    {μ : Measure (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜))} [SFinite μ]
+    (hμ : ∀ᵐ A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ∂μ,
+      (A : Matrix (Fin m) (Fin m) 𝕜).PosDef)
+    (hinv : ∀ C : Matrix (Fin m) (Fin m) 𝕜, C.det ≠ 0 → μ.map (Matrix.selfAdjointConjugate ℝ C) = μ)
+    {f φ : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞} (hf : Measurable f)
+    (hφ : Measurable φ) :
+    (∫⁻ g : Matrix (Fin m) (Fin m) 𝕜, (‖g.det‖ₑ ^ (finrank ℝ 𝕜 * m))⁻¹ * f (rowGram g)) *
+        ∫⁻ A, φ A ∂μ =
+      (∫⁻ g : Matrix (Fin m) (Fin m) 𝕜, (‖g.det‖ₑ ^ (finrank ℝ 𝕜 * m))⁻¹ * φ (rowGram g⁻¹)) *
+        ∫⁻ A, f A ∂μ := by
+  set w : Matrix (Fin m) (Fin m) 𝕜 → ℝ≥0∞ := fun g ↦ (‖g.det‖ₑ ^ (finrank ℝ 𝕜 * m))⁻¹
+  have hw : Measurable w := by fun_prop
+  have hconj : Measurable fun p : Matrix (Fin m) (Fin m) 𝕜 ×
+      selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦ Matrix.selfAdjointConjugate ℝ p.1 p.2 :=
+    Matrix.continuous_selfAdjointConjugate_apply.measurable
+  have hconj' : Measurable fun p : Matrix (Fin m) (Fin m) 𝕜 ×
+      selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦
+      Matrix.selfAdjointConjugate ℝ p.1⁻¹ p.2 :=
+    hconj.comp ((measurable_matrix_inv.comp measurable_fst).prodMk measurable_snd)
+  calc
+    _ = ∫⁻ A, (∫⁻ g, w g * f (Matrix.selfAdjointConjugate ℝ g A) * φ A) ∂μ := by
+        rw [← lintegral_const_mul _ hφ]
+        refine lintegral_congr_ae (hμ.mono fun A hA ↦ ?_)
+        rw [← lintegral_inv_det_pow_mul_comp_selfAdjointConjugate hA f]
+        exact (lintegral_mul_const _ (hw.mul (hf.comp (hconj.comp measurable_prodMk_right)))).symm
+    _ = ∫⁻ g, ∫⁻ A, w g * f (Matrix.selfAdjointConjugate ℝ g A) * φ A ∂μ :=
+        lintegral_lintegral_swap (by fun_prop)
+    _ = ∫⁻ g, ∫⁻ A, w g * φ (Matrix.selfAdjointConjugate ℝ g⁻¹ A) * f A ∂μ := by
+        refine lintegral_congr_ae ?_
+        filter_upwards [Measure.ae_det_ne_zero (n := Fin m) (K := 𝕜) volume .rfl] with g hg
+        have hg' : Measurable (Matrix.selfAdjointConjugate ℝ g) := hconj.comp measurable_prodMk_left
+        have hF : Measurable fun A ↦ w g * φ (Matrix.selfAdjointConjugate ℝ g⁻¹ A) * f A := by
+          fun_prop
+        conv_rhs => rw [← hinv g hg, lintegral_map hF hg']
+        exact lintegral_congr fun A ↦ by
+          rw [Matrix.selfAdjointConjugate_inv_selfAdjointConjugate hg.isUnit, mul_right_comm]
+    _ = ∫⁻ A, (∫⁻ g, w g * φ (Matrix.selfAdjointConjugate ℝ g⁻¹ A) * f A) ∂μ :=
+        lintegral_lintegral_swap (by fun_prop)
+    _ = _ := by
+        rw [← lintegral_const_mul _ hf]
+        refine lintegral_congr_ae (hμ.mono fun A hA ↦ ?_)
+        rw [← lintegral_inv_det_pow_mul_comp_selfAdjointConjugate_inv hA φ]
+        exact lintegral_mul_const _ (hw.mul (hφ.comp (hconj'.comp measurable_prodMk_right)))
+
+/-- The set of rectangular matrices with `re (tr (X * Xᴴ)) < 1` is a nonempty open set and is
+bounded, so its volume is positive and finite. -/
+private theorem volume_setOf_re_trace_rowGram_lt_one_mem_Ioo : volume {X : Matrix (Fin m) κ 𝕜 |
+      RCLike.re (rowGram X : Matrix (Fin m) (Fin m) 𝕜).trace < 1} ∈ Ioo (0 : ℝ≥0∞) ∞ := by
+  refine ⟨IsOpen.measure_pos _ (isOpen_lt (by fun_prop) continuous_const) ⟨0, by simp⟩, ?_⟩
+  refine (measure_mono (t := (Metric.ball (0 : 𝕜) 1).matrix) fun X hX i j ↦ ?_).trans_lt ?_
+  · rw [mem_ofPred_eq, coe_rowGram, Matrix.re_trace_mul_conjTranspose_self,
+      ← Matrix.frobenius_norm_sq_eq_sum_norm_sq] at hX
+    rw [mem_ball_zero_iff, ← sq_lt_one_iff₀ (norm_nonneg _)]
+    exact (Matrix.norm_apply_sq_le_frobenius_norm_sq X i j).trans_lt hX
+  · rw [Set.volume_matrix]
+    exact ENNReal.pow_lt_top measure_ball_lt_top
+
+/-- There is a test function on the self-adjoint matrices whose integral over the general linear
+group, along the orbit of the identity matrix, is positive and finite. -/
+private theorem exists_measurable_lintegral_rowGram_mem_Ioo :
+    ∃ f : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞, Measurable f ∧
+      ∫⁻ g : Matrix (Fin m) (Fin m) 𝕜, (‖g.det‖ₑ ^ (finrank ℝ 𝕜 * m))⁻¹ * f (rowGram g) ∈
+        Ioo 0 ∞ := by
+  -- The test function is chosen so that its integral is the volume of a bounded open set.
+  refine ⟨{A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) |
+      RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).trace < 1}.indicator fun A ↦
+      ENNReal.ofReal (RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).det ^
+        (((finrank ℝ 𝕜 * m : ℕ) : ℝ) / 2)),
+    .indicator (by fun_prop) (isOpen_lt (by fun_prop) continuous_const).measurableSet, ?_⟩
+  refine (congrArg (· ∈ Ioo 0 ∞) ?_).mpr
+    (volume_setOf_re_trace_rowGram_lt_one_mem_Ioo (𝕜 := 𝕜) (κ := Fin m) (m := m))
+  rw [← lintegral_indicator_one (isOpen_lt (by fun_prop) continuous_const).measurableSet]
+  refine lintegral_congr_ae ?_
+  filter_upwards [Measure.ae_det_ne_zero (n := Fin m) (K := 𝕜) volume .rfl] with g hdet
+  by_cases hgU : RCLike.re (rowGram g : Matrix (Fin m) (Fin m) 𝕜).trace < 1
+  · rw [indicator_of_mem (by exact hgU), indicator_of_mem (by exact hgU), re_det_coe_rowGram,
+      ofReal_norm_sq_rpow_div_two _ (Nat.cast_nonneg _), ENNReal.rpow_natCast, Pi.one_apply]
+    exact ENNReal.inv_mul_cancel (pow_ne_zero _ (eNorm_ne_zero.2 hdet))
+      (ENNReal.pow_ne_top eNorm_ne_top)
+  · rw [indicator_of_notMem (by exact hgU), indicator_of_notMem (by exact hgU), mul_zero]
+
+end Volume
+
+/-- Left multiplication by `C` multiplies the power `(det (X * Xᴴ)) ^ (k / 2)` by `‖det C‖ ^ k`. -/
+private theorem ofReal_re_det_rowGram_mul_rpow (C : Matrix (Fin m) (Fin m) 𝕜)
+    (X : Matrix (Fin m) κ 𝕜) (k : ℕ) :
+    ENNReal.ofReal (RCLike.re (rowGram (C * X) : Matrix (Fin m) (Fin m) 𝕜).det ^ ((k : ℝ) / 2)) =
+      ‖C.det‖ₑ ^ k *
+        ENNReal.ofReal (RCLike.re (rowGram X : Matrix (Fin m) (Fin m) 𝕜).det ^ ((k : ℝ) / 2)) := by
+  have hX : 0 ≤ RCLike.re (rowGram X : Matrix (Fin m) (Fin m) 𝕜).det := by
+    rw [coe_rowGram]
+    exact (Matrix.posSemidef_self_mul_conjTranspose X).re_det_nonneg
+  rw [rowGram_mul, Matrix.re_det_coe_selfAdjointConjugate_apply, Real.mul_rpow (sq_nonneg _) hX,
+    ENNReal.ofReal_mul (by positivity), ofReal_norm_sq_rpow_div_two _ (Nat.cast_nonneg _),
+    ENNReal.rpow_natCast]
+
+/-- **Uniqueness of the congruence-invariant measure.** Every s-finite measure on the self-adjoint
+`m × m` matrices which is carried by the cone of positive definite matrices and is invariant under
+the congruences `A ↦ C * A * Cᴴ` by invertible `C` is a multiple of `invMeasure 𝕜 m`. -/
+theorem exists_eq_smul_invMeasure [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+    {μ : Measure (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜))} [SFinite μ]
+    (hμ : ∀ᵐ A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ∂μ,
+      (A : Matrix (Fin m) (Fin m) 𝕜).PosDef)
+    (hinv : ∀ C : Matrix (Fin m) (Fin m) 𝕜, C.det ≠ 0 →
+      μ.map (Matrix.selfAdjointConjugate ℝ C) = μ) : ∃ c : ℝ≥0∞, μ = c • invMeasure 𝕜 m := by
+  let : MeasureSpace 𝕜 := ⟨Measure.addHaar⟩
+  have : (volume : Measure 𝕜).IsAddHaarMeasure := inferInstanceAs Measure.addHaar.IsAddHaarMeasure
+  obtain ⟨f₀, hf₀, ha⟩ := exists_measurable_lintegral_rowGram_mem_Ioo (𝕜 := 𝕜) (m := m)
+  set a := ∫⁻ g : Matrix (Fin m) (Fin m) 𝕜, (‖g.det‖ₑ ^ (finrank ℝ 𝕜 * m))⁻¹ * f₀ (rowGram g)
+  set b := ∫⁻ A, f₀ A ∂invMeasure 𝕜 m
+  obtain ⟨S, hS, -, hS0, hStop⟩ := Measure.exists_subset_measure_lt_top (μ := invMeasure 𝕜 m)
+    MeasurableSet.univ (pos_iff_ne_zero.2 (Measure.measure_univ_ne_zero.2 (NeZero.ne _)))
+  -- The values `a * μ T` and `a * invMeasure 𝕜 m T` are multiples of the same integral `I T`.
+  let I (T : Set (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜))) : ℝ≥0∞ :=
+    ∫⁻ g : Matrix (Fin m) (Fin m) 𝕜, (‖g.det‖ₑ ^ (finrank ℝ 𝕜 * m))⁻¹ * T.indicator 1 (rowGram g⁻¹)
+  have hμT {T} (hT : MeasurableSet T) : a * μ T = I T * ∫⁻ A, f₀ A ∂μ := by
+    rw [← lintegral_indicator_one hT]
+    exact lintegral_rowGram_mul_lintegral_eq hμ hinv hf₀ (measurable_one.indicator hT)
+  have hν {T} (hT : MeasurableSet T) : a * invMeasure 𝕜 m T = I T * b := by
+    rw [← lintegral_indicator_one hT]
+    exact lintegral_rowGram_mul_lintegral_eq ae_posDef_invMeasure
+      (fun _ hC ↦ map_selfAdjointConjugate_invMeasure hC) hf₀ (measurable_one.indicator hT)
+  have hpos : I S * b ≠ 0 := (hν hS).symm.trans_ne (mul_ne_zero ha.1.ne' hS0.ne')
+  have htop : I S * b ≠ ∞ := (hν hS).symm.trans_ne (ENNReal.mul_ne_top ha.2.ne hStop.ne)
+  have hb0 : b ≠ 0 := right_ne_zero_of_mul hpos
+  have hbtop : b ≠ ∞ := (ENNReal.lt_top_of_mul_ne_top_right htop (left_ne_zero_of_mul hpos)).ne
+  refine ⟨(∫⁻ A, f₀ A ∂μ) / b, Measure.ext fun T hT ↦ ?_⟩
+  rw [← ENNReal.mul_right_inj ha.1.ne' ha.2.ne, hμT hT, smul_apply, smul_eq_mul,
+    mul_left_comm, hν hT, mul_left_comm, ENNReal.div_mul_cancel hb0 hbtop]
+
+/-! ### The image of Lebesgue measure under the Gram map -/
+
+section Pushforward
+
+variable [MeasureSpace 𝕜] [BorelSpace 𝕜] [(volume : Measure 𝕜).IsAddHaarMeasure]
+
+/-- If the image of Lebesgue measure under the Gram map is `c` times a measure, then `c` is positive
+and finite, because a bounded nonempty open set has positive and finite volume. -/
+private theorem mem_Ioo_of_forall_lintegral_comp_rowGram_eq {c : ℝ≥0∞}
+    {D : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞}
+    {ν : Measure (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜))}
+    (h : ∀ f : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞, Measurable f →
+      ∫⁻ X : Matrix (Fin m) κ 𝕜, f (rowGram X) = c * ∫⁻ A, D A * f A ∂ν) :
+    c ∈ Ioo (0 : ℝ≥0∞) ∞ := by
+  have hU : MeasurableSet {A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) |
+      RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).trace < 1} :=
+    (isOpen_lt (by fun_prop) continuous_const).measurableSet
+  have h' : c * ∫⁻ A, D A * indicator {A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) |
+      RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).trace < 1} 1 A ∂ν ∈ Ioo 0 ∞ := by
+    rw [← h _ (measurable_one.indicator hU),
+      ← lintegral_map (measurable_one.indicator hU) measurable_rowGram, lintegral_indicator_one hU,
+      Measure.map_apply measurable_rowGram hU, preimage_ofPred_eq]
+    exact volume_setOf_re_trace_rowGram_lt_one_mem_Ioo
+  exact ⟨pos_iff_ne_zero.2 (left_ne_zero_of_mul h'.1.ne'),
+    ENNReal.lt_top_of_mul_ne_top_left h'.2.ne (right_ne_zero_of_mul h'.1.ne')⟩
+
+/-- **The image of Lebesgue measure under the Gram map.** Let `n = |κ|`. For `m ≤ n` the image of
+Lebesgue measure on the matrices with `m` rows and columns indexed by `κ` under `X ↦ X * Xᴴ` is a
+positive multiple of `(det A) ^ (d n / 2) d_* A` on the cone of positive definite matrices, where
+`d = finrank ℝ 𝕜` and `d_* A` is the invariant measure `invMeasure 𝕜 m`. -/
+theorem exists_lintegral_comp_rowGram_eq (hκ : m ≤ Fintype.card κ) : ∃ c ∈ Ioo (0 : ℝ≥0∞) ∞,
+      ∀ f : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞, Measurable f →
+        ∫⁻ X : Matrix (Fin m) κ 𝕜, f (rowGram X) =
+          c * ∫⁻ A, ENNReal.ofReal (RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).det ^
+            (finrank ℝ 𝕜 * (Fintype.card κ : ℝ) / 2)) * f A ∂invMeasure 𝕜 m := by
+  classical
+  set k : ℕ := finrank ℝ 𝕜 * Fintype.card κ
+  have hk : finrank ℝ 𝕜 * (Fintype.card κ : ℝ) / 2 = (k : ℝ) / 2 := by rw [Nat.cast_mul]
+  set D : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞ := fun A ↦
+    ENNReal.ofReal (RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).det ^ ((k : ℝ) / 2))
+  have hD : Measurable D := by fun_prop
+  have hDconj (C : Matrix (Fin m) (Fin m) 𝕜) (X : Matrix (Fin m) κ 𝕜) :
+      D (rowGram (C * X)) = ‖C.det‖ₑ ^ k * D (rowGram X) := ofReal_re_det_rowGram_mul_rpow C X k
+  -- The image of `(det (X * Xᴴ)) ^ (-(d n) / 2) dX` is invariant under congruences.
+  set ρ := ((volume : Measure (Matrix (Fin m) κ 𝕜)).withDensity
+    fun X ↦ (D (rowGram X))⁻¹).map rowGram
+  have hρ {f : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞} (hf : Measurable f) :
+      ∫⁻ A, f A ∂ρ = ∫⁻ X : Matrix (Fin m) κ 𝕜, (D (rowGram X))⁻¹ * f (rowGram X) := by
+    rw [lintegral_map hf measurable_rowGram, lintegral_withDensity_eq_lintegral_mul _
+      (by fun_prop) (by fun_prop)]
+    simp only [Pi.mul_apply]
+  have hcone : ∀ᵐ A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ∂ρ,
+      (A : Matrix (Fin m) (Fin m) 𝕜).PosDef :=
+    (ae_map_iff measurable_rowGram.aemeasurable measurableSet_setOf_posDef_selfAdjoint).2
+      (Measure.ae_posDef_rowGram _ (withDensity_absolutelyContinuous _ _) (by simpa using hκ))
+  have hinv (C : Matrix (Fin m) (Fin m) 𝕜) (hC : C.det ≠ 0) :
+      ρ.map (Matrix.selfAdjointConjugate ℝ C) = ρ := by
+    have hCm : Measurable (Matrix.selfAdjointConjugate ℝ C) :=
+      (Matrix.selfAdjointConjugate ℝ C).continuous_of_finiteDimensional.measurable
+    refine Measure.ext_of_lintegral _ fun f hf ↦ ?_
+    rw [lintegral_map hf hCm, hρ (f := fun A ↦ f (Matrix.selfAdjointConjugate ℝ C A)) (hf.comp hCm),
+      hρ hf, lintegral_eq_enorm_det_pow_mul_enorm_det_pow_mul_lintegral_comp_matrix_mul_mul (Q := 1)
+        hC (by simp) fun X ↦ (D (rowGram X))⁻¹ * f (rowGram X), Matrix.det_one,
+      eNorm_one, one_pow, mul_one, ← lintegral_const_mul' _ _ (ENNReal.pow_ne_top eNorm_ne_top)]
+    refine lintegral_congr fun X ↦ ?_
+    have h0 : ‖C.det‖ₑ ^ k ≠ 0 := pow_ne_zero _ (eNorm_ne_zero.2 hC)
+    have ht : ‖C.det‖ₑ ^ k ≠ ∞ := ENNReal.pow_ne_top eNorm_ne_top
+    rw [Matrix.mul_one, hDconj, ENNReal.mul_inv (.inl h0) (.inl ht), ← mul_assoc, ← mul_assoc,
+      ENNReal.mul_inv_cancel h0 ht, one_mul, rowGram_mul]
+  obtain ⟨c, hc⟩ := exists_eq_smul_invMeasure hcone hinv
+  have key (f : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞) (hf : Measurable f) :
+      ∫⁻ X : Matrix (Fin m) κ 𝕜, f (rowGram X) = c * ∫⁻ A, D A * f A ∂invMeasure 𝕜 m := by
+    rw [← smul_eq_mul, ← lintegral_smul_measure, ← hc, hρ (f := fun A ↦ D A * f A) (hD.mul hf)]
+    refine lintegral_congr_ae ?_
+    filter_upwards [Measure.ae_posDef_rowGram (volume : Measure (Matrix (Fin m) κ 𝕜)) .rfl
+      (by simpa using hκ)] with X hX
+    rw [← mul_assoc, ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos
+      (RCLike.pos_iff.1 hX.det_pos).1 _)).ne' ENNReal.ofReal_ne_top, one_mul]
+  exact ⟨c, mem_Ioo_of_forall_lintegral_comp_rowGram_eq key, fun f hf ↦ by
+    simpa only [hk] using key f hf⟩
+
+/-- **The Gram matrix of a Gaussian matrix, up to normalization.** Let `n = |κ|`. For `m ≤ n` the
+image of the measure `exp (-θ tr (X * Xᴴ)) dX` on the matrices with `m` rows and columns indexed by
+`κ` under `X ↦ X * Xᴴ` is a finite multiple of `(det A) ^ (d n / 2) * exp (-θ tr A) d_* A`, where
+`d = finrank ℝ 𝕜`. -/
+theorem exists_map_rowGram_withDensity_exp_eq_smul_detExpMeasure (hκ : m ≤ Fintype.card κ)
+    (θ : ℝ) : ∃ c : ℝ≥0∞, c ≠ ∞ ∧ ((volume : Measure (Matrix (Fin m) κ 𝕜)).withDensity fun X ↦
+      ENNReal.ofReal (Real.exp (-(θ * RCLike.re (X * Xᴴ).trace)))).map rowGram =
+        c • detExpMeasure 𝕜 m (finrank ℝ 𝕜 * (Fintype.card κ : ℝ) / 2) θ := by
+  obtain ⟨c, hc, h⟩ := exists_lintegral_comp_rowGram_eq (𝕜 := 𝕜) hκ
+  refine ⟨c, hc.2.ne, Measure.ext_of_lintegral _ fun f hf ↦ ?_⟩
+  have key := h (fun A ↦ ENNReal.ofReal (Real.exp (-(θ * RCLike.re
+    (A : Matrix (Fin m) (Fin m) 𝕜).trace))) * f A) (by fun_prop)
+  simp only [coe_rowGram] at key
+  rw [lintegral_map hf measurable_rowGram, lintegral_smul_measure, smul_eq_mul, detExpMeasure_def,
+    lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) (by fun_prop),
+    lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) hf]
+  simp only [Pi.mul_apply]
+  rw [key]
+  congr 1
+  refine lintegral_congr_ae (ae_posDef_invMeasure.mono fun A hA ↦ ?_)
+  simp only [ENNReal.ofReal_mul (Real.rpow_nonneg hA.posSemidef.re_det_nonneg _), mul_assoc]
+
+end Pushforward
+
+end TauCeti.SelfAdjointMatrix

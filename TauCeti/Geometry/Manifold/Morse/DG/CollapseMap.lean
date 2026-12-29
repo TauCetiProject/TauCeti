@@ -131,6 +131,9 @@ theorem length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp
     (e := fun x y ↦ (hX.morseLevelPath hf
       (subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense x y))).comp
         (ContinuousMap.inclusion (morseBrokenTrajectorySpace_subset _ _)))
+    (p := fun x y ↦ (hX.morseLevelPath hf
+      (subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense x y))).comp
+        (ContinuousMap.inclusion (morseBrokenTrajectorySpace_subset _ _)))
     (fun _ _ _ ↦ hX.source_morseLevelPath ..) (fun _ _ _ ↦ hX.target_morseLevelPath ..)
     (hX.morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense hc) x z y u v
 

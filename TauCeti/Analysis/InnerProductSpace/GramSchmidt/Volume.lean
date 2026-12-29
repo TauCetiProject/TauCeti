@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
 import TauCeti.Analysis.InnerProductSpace.InfDist
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Extension
 import TauCeti.Analysis.MeanInequalities
@@ -106,10 +107,7 @@ private theorem exists_orthonormalBasis_prod_norm_gramSchmidt_sq_le {l m : ℕ}
         ∏ i, ‖gramSchmidt ℝ h i‖ ^ 2 ≤ ∏ x, ∑ i, ⟪(B x : E), h i⟫ ^ 2 := by
   -- The family is linearly independent, so its normalized Gram–Schmidt family is orthonormal,
   -- with the same span `Y` of dimension `l + m`.
-  have hli : LinearIndependent ℝ h := by
-    rw [linearIndependent_iff_card_eq_finrank_span, Set.finrank, ← span_gramSchmidt ℝ h,
-      finrank_span_eq_card (linearIndependent_of_ne_zero_of_inner_eq_zero h0
-        (gramSchmidt_pairwise_orthogonal ℝ h))]
+  have hli : LinearIndependent ℝ h := linearIndependent_iff_gramSchmidt_ne_zero.mpr h0
   have hu := gramSchmidtNormed_orthonormal hli
   have hYh : span ℝ (range (gramSchmidtNormed ℝ h)) = span ℝ (range h) := by
     rw [span_gramSchmidtNormed_range, span_gramSchmidt]

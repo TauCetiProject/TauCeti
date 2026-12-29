@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.FixedWeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 import TauCeti.LinearAlgebra.RootSystem.DualAction
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
-import TauCeti.LinearAlgebra.RootSystem.Inversions.Flip
+import TauCeti.LinearAlgebra.RootSystem.Inversions.Functional
 import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction
 import TauCeti.LinearAlgebra.RootSystem.Weyl.MinimalCosetRep
 
@@ -35,14 +35,22 @@ permutes these roots, so `g w g⁻¹` has the same inversions as `w` and is equa
 (`RootPairing.exists_forall_commute_and_smul_mem_dominantChamber`); no reducedness hypothesis
 on `P` is needed, because a root pairing with a base is reduced.
 
-The same statements for coweights follow by passing to the dual root pairing, whose fixed Weyl group
-is that of `P` (`RootPairing.weylGroupFlipEquiv_mem_fixedWeylGroup_iff`).
+The comparison of orbits for coweights follows by passing to the dual root pairing, whose fixed Weyl
+group is that of `P` (`RootPairing.weylGroupFlipEquiv_mem_fixedWeylGroup_iff`).
+
+The construction of the preferred element also applies to additive maps from the weights to a
+linearly ordered group, with the positive roots on which the map is negative
+(`RootPairing.existsUnique_inversions_eq_setOf_isPos_and_map_root_neg`). For a root datum over `ℤ`
+this covers the real coweights, which are the additive maps `M → ℝ`.
 
 ## Main results
 
-* `RootPairing.commute_of_inversions_eq_setOf_isPos_and_coroot'_neg` and
-  `RootPairing.commute_of_inversions_eq_setOf_isPos_and_root'_neg`: the preferred element for a
-  weight, or coweight, commutes with the based automorphisms fixing it.
+* `RootPairing.commute_of_inversions_eq_setOf_isPos_and`: an element whose set of inversions is cut
+  out by a property invariant under a based automorphism commutes with it. In particular the
+  preferred element for a weight or a coweight commutes with the based automorphisms fixing it.
+* `RootPairing.exists_forall_commute_and_map_smul_root_nonneg`: an additive map from the
+  weights to a linearly ordered group is made dominant by an element of the Weyl group commuting
+  with the based automorphisms that preserve the map.
 * `RootPairing.exists_forall_commute_and_smul_eq`: two weights in one Weyl orbit are conjugate by
   an element of the Weyl group commuting with every based automorphism fixing both.
 * `RootPairing.mem_orbit_fixedWeylGroup_iff`: weights fixed by a based automorphism `g` are
@@ -70,44 +78,68 @@ variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommG
 
 section Commute
 
-variable [LT R] [CharZero R] [IsDomain R]
+variable [CharZero R] [IsDomain R]
 
-/-- **The element whose inversions are the positive roots pairing negatively with `x`** commutes
-with every based automorphism fixing the weight `x`. -/
-theorem commute_of_inversions_eq_setOf_isPos_and_coroot'_neg {b : P.Base} {w : P.weylGroup} {x : M}
-    (hw : inversions P b w = {i | b.IsPos i ∧ P.coroot' i x < 0}) {g : P.Aut} (hg : g ∈ b.basedAut)
-    (hx : g • x = x) : Commute (w : P.Aut) g := by
-  -- `g` permutes the positive roots pairing negatively with `x`, so `g w g⁻¹` is `w`.
+/-- **An element with an invariant set of inversions commutes with `g`.** If the inversions of `w`
+are the positive roots with a property which the based automorphism `g` preserves, then `w` commutes
+with `g`. -/
+theorem commute_of_inversions_eq_setOf_isPos_and {b : P.Base} {w : P.weylGroup} {p : ι → Prop}
+    (hw : inversions P b w = {i | b.IsPos i ∧ p i}) {g : P.Aut} (hg : g ∈ b.basedAut)
+    (hp : ∀ i, p (g.indexEquiv i) ↔ p i) : Commute (w : P.Aut) g := by
+  -- `g` permutes the inversions of `w`, so `g w g⁻¹` has the same inversions and is `w`.
   have := b.isReduced
   have hconj : b.conjWeylGroup ⟨g, hg⟩ w = w := by
     refine inversionsFinset_injective P b (Finset.coe_injective ?_)
     ext i
     obtain ⟨i, rfl⟩ := g.indexEquiv.surjective i
-    have hcoroot : P.coroot' (g.indexEquiv i) x = P.coroot' i x := by
-      conv_lhs => rw [← hx, coroot'_smul, _root_.Equiv.symm_apply_apply]
     rw [coe_inversionsFinset, coe_inversionsFinset, Base.inversions_conjWeylGroup,
-      g.indexEquiv.injective.mem_set_image, hw, Set.mem_ofPred_eq, Set.mem_ofPred_eq, hcoroot,
+      g.indexEquiv.injective.mem_set_image, hw, Set.mem_ofPred_eq, Set.mem_ofPred_eq, hp,
       g.toHom.isPos_indexEquiv_iff (Base.mem_basedAut_iff_forall_mem_support.mp hg)]
   have h := congrArg Subtype.val hconj
   rw [Base.coe_conjWeylGroup_apply, mul_inv_eq_iff_eq_mul] at h
   exact h.symm
 
+variable [LT R]
+
+/-- **The element whose inversions are the positive roots pairing negatively with `x`** commutes
+with every based automorphism fixing the weight `x`. -/
+theorem commute_of_inversions_eq_setOf_isPos_and_coroot'_neg {b : P.Base} {w : P.weylGroup} {x : M}
+    (hw : inversions P b w = {i | b.IsPos i ∧ P.coroot' i x < 0}) {g : P.Aut} (hg : g ∈ b.basedAut)
+    (hx : g • x = x) : Commute (w : P.Aut) g :=
+  commute_of_inversions_eq_setOf_isPos_and hw hg fun i ↦ by
+    conv_lhs => rw [← hx, coroot'_smul, _root_.Equiv.symm_apply_apply]
+
 /-- **The element whose inversions are the positive roots pairing negatively with `x`** commutes
 with every based automorphism fixing the coweight `x`. -/
 theorem commute_of_inversions_eq_setOf_isPos_and_root'_neg {b : P.Base} {w : P.weylGroup} {x : N}
     (hw : inversions P b w = {i | b.IsPos i ∧ P.root' i x < 0}) {g : P.Aut} (hg : g ∈ b.basedAut)
-    (hx : g.coweightEquiv.symm x = x) : Commute (w : P.Aut) g := by
-  -- Pass to the dual root pairing.
-  have := b.isReduced
-  have := b.flip.isReduced
-  refine mem_fixedWeylGroup_iff.mp <| weylGroupFlipEquiv_mem_fixedWeylGroup_iff.mp <|
-    mem_fixedWeylGroup_iff.mpr <| commute_of_inversions_eq_setOf_isPos_and_coroot'_neg
-      (b := b.flip) (x := x) ?_ (Base.autFlip_mem_basedAut_flip_iff.mpr hg)
-      (by rw [Equiv.autFlip_smul_coweight, hx])
-  simpa only [inversions_weylGroupFlipEquiv, Base.isPos_flip_iff, ← P.flip.flip_root',
-    RootPairing.flip_flip] using hw
+    (hx : g.coweightEquiv.symm x = x) : Commute (w : P.Aut) g :=
+  commute_of_inversions_eq_setOf_isPos_and hw hg fun i ↦ by
+    conv_lhs => rw [← hx, g.root'_coweightEquiv]
 
 end Commute
+
+/-! ### Additive maps with values in an ordered group -/
+
+section Functional
+
+variable [CharZero R] [IsDomain R] {A : Type*} [AddCommGroup A] [LinearOrder A]
+  [IsOrderedAddMonoid A]
+
+/-- **Every additive map with values in a linearly ordered group is made dominant by an element of
+the Weyl group commuting with all based automorphisms that preserve the map.** Dominant means
+nonnegative on the simple roots. -/
+theorem exists_forall_commute_and_map_smul_root_nonneg (b : P.Base) (f : M →+ A) :
+    ∃ w : P.weylGroup, (∀ g ∈ b.basedAut, (∀ x, f (g • x) = f x) → Commute (w : P.Aut) g) ∧
+      ∀ i ∈ b.support, 0 ≤ f (w • P.root i) := by
+  obtain ⟨w, hw⟩ := (existsUnique_inversions_eq_setOf_isPos_and_map_root_neg b f).exists
+  refine ⟨w⁻¹, fun g hg hgf ↦ ?_, fun i hi ↦
+    map_inv_smul_root_nonneg_of_inversions_eq hw (b.isPos_of_mem_support hi)⟩
+  rw [Subgroup.coe_inv]
+  refine (commute_of_inversions_eq_setOf_isPos_and hw hg fun i ↦ ?_).inv_left
+  rw [Equiv.root_indexEquiv_eq_smul, hgf]
+
+end Functional
 
 variable [LinearOrder R] [IsStrictOrderedRing R]
 

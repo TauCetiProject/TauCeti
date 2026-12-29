@@ -63,7 +63,8 @@ which `Φ` is read off.
 * `Derivation.finite_nontrivialAdjointWeights`: **the set of nontrivial adjoint weights is
   finite.**
 * `Derivation.endOfPoint_tmul_of_mem_adjointWeightSpace`: a point of `D(M)` acts on the
-  `α`-weight submodule by the value of `α` at that point.
+  `α`-weight submodule by the value of `α` at that point; for the adjoint action on derivations this
+  is `Derivation.adDerivation_tmul_of_mem_adjointWeightSpace`.
 * `Derivation.basePointsRepresentation_mapDomain_of_mem_adjointWeightSpace`: a rational point `t` of
   `D(M)` acts on `𝔤_α` itself by the unit `α(t)`.
 * `BialgHom.mem_adjointWeightSpace_iff_adDerivation`: weight-space membership can be tested
@@ -408,6 +409,17 @@ theorem endOfPoint_tmul_of_mem_adjointWeightSpace {A : Type*} [CommSemiring A] [
     adjointComodule (R := R) (H := H)
   DiagonalizableGroup.endOfPoint_tmul_of_mem_weightSpace
     (Module.Dual R (Bialgebra.CotangentSpace R H)) π f a hx
+
+/-- **A point `p` of `D(M)` acts on the tangent vectors `a ⊗ x` with `x ∈ 𝔤_α` by the value `p(α)`
+of the character `α`**, for the adjoint action on derivations. -/
+theorem adDerivation_tmul_of_mem_adjointWeightSpace {A : Type*} [CommRing A] [Algebra R A]
+    (π : H →ₐc[R] MonoidAlgebra R M) (p : WithConv (MonoidAlgebra R M →ₐ[R] A)) (a : A) {α : M}
+    {x : Module.Dual R (Bialgebra.CotangentSpace R H)} (hx : x ∈ adjointWeightSpace π α) :
+    adDerivation A ((Bialgebra.CounitAlgebra.pointsMulEquiv R H A).symm (BialgHom.mapDomain π p))
+        (tangentScalarExtensionEquiv (a ⊗ₜ[R] x)) =
+      tangentScalarExtensionEquiv ((a * p.ofConv (MonoidAlgebra.single α (1 : R))) ⊗ₜ[R] x) := by
+  rw [adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv, BialgHom.mapDomain_apply,
+    WithConv.ofConv_toConv, endOfPoint_tmul_of_mem_adjointWeightSpace π p.ofConv a hx]
 
 /-- **A rational point `t` of `D(M)` acts on `𝔤_α` by the unit `α(t)`**, for the adjoint action on
 the Lie algebra itself, without scalar extension. -/

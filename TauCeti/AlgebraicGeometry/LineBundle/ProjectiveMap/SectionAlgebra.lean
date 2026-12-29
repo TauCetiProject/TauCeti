@@ -133,6 +133,14 @@ def sectionAlgebraCounit :
       (gradedSymmetricAlgebra X).obj ((toQuasicoherent X).obj L) :=
   (GradedQuasicoherentAlgebra.pullbackPushforwardAdjunction f).counit.app _
 
+/-- The counit `f^* (⨁ₙ f_* Symⁿ L) ⟶ Sym L` is the counit of the pullback–pushforward
+adjunction of graded quasicoherent algebras at `Sym L`. -/
+theorem sectionAlgebraCounit_def :
+    sectionAlgebraCounit L f =
+      (GradedQuasicoherentAlgebra.pullbackPushforwardAdjunction f).counit.app
+        ((gradedSymmetricAlgebra X).obj ((toQuasicoherent X).obj L)) :=
+  (rfl)
+
 /-- In degree `n`, the counit `f^* (⨁ₙ f_* Symⁿ L) ⟶ Sym L` is the counit `f^* f_* Symⁿ L ⟶ Symⁿ L`
 of the pullback–pushforward adjunction of modules, up to the identification of the degree-`n`
 component of `f^* f_* Sym L`. -/

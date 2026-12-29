@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.Modules.SectionEvaluation
-public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
+public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 
 /-!
 # Coordinates and matrices for finite free sheaves of modules
@@ -323,6 +323,39 @@ lemma generalLinearGroupMulEquivAutFree_symm_apply_val [DecidableEq I] (a : Aut 
     (generalLinearGroupMulEquivAutFree.symm a).val = freeMatrixHomEquiv.symm a.asIso.hom :=
   (rfl)
 
+variable (X) in
+/-- The automorphism group of the free sheaf of rank `n`, as a sheaf of fixed rank, is
+`GL_n(Γ(X, 𝒪_X))`, acting by `freeMatrixHom`. -/
+def FixedRank.generalLinearGroupMulEquivAutFree (n : ℕ) :
+    GL (Fin n) Γ(X, ⊤) ≃* Aut (FixedRank.free X n) :=
+  (GeneralLinearGroup.reindex _ Equiv.ulift.symm).trans <|
+    FiniteLocallyFreeSheaf.generalLinearGroupMulEquivAutFree.trans
+      ((ObjectProperty.fullyFaithfulι _).autMulEquivOfFullyFaithful (FixedRank.free X n)).symm
+
+/-- The automorphism of the free sheaf of rank `n` given by an invertible matrix `A` is the morphism
+with matrix `A`. -/
+@[simp]
+lemma FixedRank.generalLinearGroupMulEquivAutFree_apply_asIso_hom_hom {n : ℕ}
+    (A : GL (Fin n) Γ(X, ⊤)) :
+    (FixedRank.generalLinearGroupMulEquivAutFree X n A).asIso.hom.hom =
+      freeMatrixHom (A.val.submatrix ULift.down ULift.down) :=
+  -- An automorphism of a sheaf of fixed rank has the same underlying morphism as one of finite
+  -- locally free sheaves, and reindexing `A` along `ULift.up` is taking this submatrix, both by
+  -- definition.
+  FiniteLocallyFreeSheaf.generalLinearGroupMulEquivAutFree_apply_asIso_hom
+    (A.reindex _ Equiv.ulift.{u}.symm)
+
+/-- The inverse of the automorphism of the free sheaf of rank `n` given by an invertible matrix `A`
+is the morphism with matrix `A⁻¹`. -/
+@[simp]
+lemma FixedRank.generalLinearGroupMulEquivAutFree_apply_asIso_inv_hom {n : ℕ}
+    (A : GL (Fin n) Γ(X, ⊤)) :
+    (FixedRank.generalLinearGroupMulEquivAutFree X n A).asIso.inv.hom =
+      freeMatrixHom ((A⁻¹).val.submatrix ULift.down ULift.down) :=
+  -- As in `FixedRank.generalLinearGroupMulEquivAutFree_apply_asIso_hom_hom`.
+  FiniteLocallyFreeSheaf.generalLinearGroupMulEquivAutFree_apply_asIso_inv
+    (A.reindex _ Equiv.ulift.{u}.symm)
+
 /-- Evaluating a family `s` of global sections of `M` on the global section of `𝒪_X^I` with
 coordinates `v` gives the linear combination `∑ i, v i • s i`. -/
 lemma unitHomFreeEquiv_symm_comp_sectionEvaluation (M : X.Modules) (v : I → Γ(X, ⊤))
@@ -385,6 +418,29 @@ lemma pullback_map_freeMatrixHom_comp_pullbackObjFreeIso_hom [Fintype I] [Fintyp
   exact (congrArg (u.inv ≫ ·)
     (pullback_map_globalSectionsSmul_comp_ιFree_comp_pullbackObjFreeIso_hom f (A j i) j)).trans
       (Iso.inv_hom_id_assoc u _)
+
+/-- Pulling back the morphism of finite free sheaves with matrix `A` along `f` pulls back the
+entries of `A`: the form of `pullback_map_freeMatrixHom_comp_pullbackObjFreeIso_hom` for finite
+locally free sheaves. -/
+@[reassoc]
+lemma pullback_map_freeMatrixHom_comp_pullbackFreeIso_hom [Fintype I] [Fintype J]
+    (A : Matrix J I Γ(X, ⊤)) :
+    (pullback f).map (freeMatrixHom A) ≫ (pullbackFreeIso f J).hom =
+      (pullbackFreeIso f I).hom ≫ freeMatrixHom (A.map f.appTop) := by
+  -- The module underlying `free Y K` is Mathlib's free module by definition. The identifications
+  -- of modules are read as morphisms `e` of `Y.Modules`, so that they compose with the others.
+  let e (K : Type u) [Finite K] :
+      (Scheme.Modules.pullback f).obj (free X K).obj ⟶ (free Y K).obj :=
+    (SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom K).hom
+  have he (K : Type u) [Finite K] :
+      (pullbackFreeIso f K).hom.hom = eqToHom (pullback_obj_obj f _) ≫ e K :=
+    pullbackFreeIso_hom_hom f K
+  have h : (Scheme.Modules.pullback f).map (freeMatrixHom A).hom ≫ e J =
+      e I ≫ (freeMatrixHom (A.map f.appTop)).hom :=
+    pullback_map_freeMatrixHom_comp_pullbackObjFreeIso_hom f A
+  refine ObjectProperty.hom_ext _ ?_
+  simp only [ObjectProperty.FullSubcategory.comp_hom, pullback_map_hom, he]
+  simp [h]
 
 end Pullback
 
