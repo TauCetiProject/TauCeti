@@ -47,6 +47,8 @@ the transgression injective, the second makes it zero.
 
 ## Main results
 
+* `TauCeti.IsProP.denseRange_iff_injective_cohomFpMap_one`: a continuous homomorphism to a
+  pro-`p` group has dense range exactly when it is injective on `H¹(-, 𝔽_p)`.
 * `TauCeti.IsProP.surjective_iff_injective_cohomFpMap_one`: a continuous homomorphism from a
   compact group to a pro-`p` group is surjective exactly when it is injective on `H¹(-, 𝔽_p)`.
 * `TauCeti.IsProP.bijective_iff_bijective_cohomFpMap_one_and_injective_cohomFpMap_two`: the
@@ -76,19 +78,28 @@ variable {p : ℕ} [Fact p.Prime]
 
 section Surjective
 
-variable {G H : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+variable {G H : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [Group H] [TopologicalSpace H] [IsTopologicalGroup H] [CompactSpace H]
   [TotallyDisconnectedSpace H]
+
+/-- **`H¹` detects density in a pro-`p` group.** A continuous homomorphism `φ` into a profinite
+pro-`p` group has dense range exactly when the induced map `H¹(H, 𝔽_p) → H¹(G, 𝔽_p)` is
+injective. -/
+theorem IsProP.denseRange_iff_injective_cohomFpMap_one (hH : IsProP p H) (φ : G →ₜ* H) :
+    DenseRange φ ↔ Function.Injective (cohomFpMap p φ 1) := by
+  -- Read through the identifications of `H¹` with continuous characters, the map is the
+  -- transpose of `φ`.
+  rw [hH.denseRange_iff_injective_continuousZModDualMap φ, coe_cohomFpMap_one,
+    EquivLike.comp_injective, EquivLike.injective_comp]
 
 /-- **`H¹` detects surjectivity onto a pro-`p` group.** A continuous homomorphism `φ` from a compact
 group to a profinite pro-`p` group is surjective exactly when the induced map
 `H¹(H, 𝔽_p) → H¹(G, 𝔽_p)` is injective. -/
-theorem IsProP.surjective_iff_injective_cohomFpMap_one (hH : IsProP p H) (φ : G →ₜ* H) :
+theorem IsProP.surjective_iff_injective_cohomFpMap_one [CompactSpace G] (hH : IsProP p H)
+    (φ : G →ₜ* H) :
     Function.Surjective φ ↔ Function.Injective (cohomFpMap p φ 1) := by
-  -- Read through the identifications of `H¹` with continuous characters, the map is the
-  -- transpose of `φ`.
-  rw [hH.surjective_iff_injective_continuousZModDualMap φ, coe_cohomFpMap_one,
-    EquivLike.comp_injective, EquivLike.injective_comp]
+  rw [← hH.denseRange_iff_injective_cohomFpMap_one φ, denseRange_iff_closure_range,
+    (map_continuous φ).isClosedMap.isClosed_range.closure_eq, Set.range_eq_univ]
 
 end Surjective
 

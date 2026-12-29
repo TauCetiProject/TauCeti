@@ -15,12 +15,13 @@ import Mathlib.Topology.Separation.Connected
 
 A homomorphism into a profinite pro-`p` group has dense range exactly when its composites
 with all index-`p` quotient maps are surjective. Equivalently, its composite with the
-Frattini quotient map has dense range. For continuous homomorphisms from compact groups,
-the images are closed, so these criteria detect surjectivity itself. Since every open normal
-subgroup of index `p` is the kernel of a continuous `𝔽_p`-valued character, surjectivity is also
-detected by the transpose on continuous `𝔽_p`-duals: a continuous homomorphism from a compact group
-to a pro-`p` group is surjective exactly when every nonzero character of the target stays nonzero
-on the source (`IsProP.surjective_iff_injective_continuousZModDualMap`).
+Frattini quotient map has dense range. Since every open normal subgroup of index `p` is the kernel
+of a continuous `𝔽_p`-valued character, density is also detected by the transpose on continuous
+`𝔽_p`-duals: a continuous homomorphism to a pro-`p` group has dense range exactly when every
+nonzero character of the target stays nonzero on the source
+(`IsProP.denseRange_iff_injective_continuousZModDualMap`). For continuous homomorphisms from
+compact groups, the images are closed, so these criteria detect surjectivity itself
+(`IsProP.surjective_iff_injective_continuousZModDualMap`).
 
 These are the homomorphism forms of Burnside's basis theorem: they check surjectivity of a
 map given on generators by checking its values modulo the Frattini subgroup. The source
@@ -86,6 +87,35 @@ theorem denseRange_iff_denseRange_frattiniQuotient (hH : IsProP p H) (f : G →*
   simpa only [← SetLike.coe_set_eq, Subgroup.topologicalClosure_coe,
     Subgroup.coe_top, MonoidHom.coe_range, ← denseRange_iff_closure_range] using h
 
+/-- **Density detected by continuous `𝔽_p`-valued characters.** A continuous homomorphism `f`
+into a profinite pro-`p` group `H` has dense range exactly when its transpose on continuous
+`𝔽_p`-duals is injective, that is, when no nonzero continuous character `H → 𝔽_p` vanishes on the
+image of `f`. No compactness of the source is needed. -/
+theorem denseRange_iff_injective_continuousZModDualMap [TopologicalSpace G] (hH : IsProP p H)
+    (f : G →ₜ* H) :
+    DenseRange f ↔ Function.Injective (f.continuousZModDualMap (n := p)) := by
+  -- Two continuous characters agreeing on a dense subset agree.
+  refine ⟨fun hd χ ψ h ↦ Additive.toMul.injective <| DFunLike.coe_injective <|
+    hd.equalizer χ.toMul.continuous ψ.toMul.continuous <|
+      funext fun g ↦ by simpa using DFunLike.congr_fun (congrArg Additive.toMul h) g,
+    fun hf ↦ ?_⟩
+  have htop : f.toMonoidHom.range.topologicalClosure = ⊤ :=
+    hH.eq_top_of_forall_not_le_openNormalSubgroup_index_eq
+      (Subgroup.isClosed_topologicalClosure _) fun U hU hle ↦ hp.out.ne_one ?_
+  · simpa only [denseRange_iff_closure_range, ← SetLike.coe_set_eq, Subgroup.topologicalClosure_coe,
+      Subgroup.coe_top, MonoidHom.coe_range, MonoidHom.coe_ofClass,
+      ContinuousMonoidHom.coe_toMonoidHom] using htop
+  -- `U` is the kernel of a character `χ`; if the image of `f` lies in `U`, then `χ ∘ f` is trivial,
+  -- so injectivity of the transpose makes `χ` trivial and `U` everything.
+  obtain ⟨χ, hχ⟩ := exists_continuousMonoidHom_ker_eq hU
+  have hχ1 : χ = 1 := Additive.ofMul.injective <| hf <| Additive.toMul.injective <|
+    ContinuousMonoidHom.ext fun g ↦ by
+      rw [ContinuousMonoidHom.toMul_continuousZModDualMap_apply,
+        ContinuousMonoidHom.toMul_continuousZModDualMap_apply, toMul_ofMul, toMul_ofMul]
+      simpa using (hχ ▸ hle (Subgroup.le_topologicalClosure _ ⟨g, rfl⟩) : f g ∈ χ.ker)
+  rw [← hU, ← hχ, hχ1]
+  exact Subgroup.index_eq_one.2 (MonoidHom.ker_one)
+
 variable [TopologicalSpace G] [CompactSpace G]
 
 /-- **Burnside's surjectivity criterion.** A continuous homomorphism from a compact group
@@ -117,20 +147,8 @@ on continuous `𝔽_p`-duals is injective, that is, when no nonzero continuous c
 `H → 𝔽_p` vanishes on the image of `f`. -/
 theorem surjective_iff_injective_continuousZModDualMap (hH : IsProP p H) (f : G →ₜ* H) :
     Function.Surjective f ↔ Function.Injective (f.continuousZModDualMap (n := p)) := by
-  refine ⟨ContinuousMonoidHom.continuousZModDualMap_injective_of_surjective, fun hf ↦ ?_⟩
-  refine (MonoidHom.range_eq_top (f := f.toMonoidHom)).1 <|
-    hH.eq_top_of_forall_not_le_openNormalSubgroup_index_eq
-      f.continuous.isClosedMap.isClosed_range fun U hU hle ↦ hp.out.ne_one ?_
-  -- `U` is the kernel of a character `χ`; if the image of `f` lies in `U`, then `χ ∘ f` is trivial,
-  -- so injectivity of the transpose makes `χ` trivial and `U` everything.
-  obtain ⟨χ, hχ⟩ := exists_continuousMonoidHom_ker_eq hU
-  have hχ1 : χ = 1 := Additive.ofMul.injective <| hf <| Additive.toMul.injective <|
-    ContinuousMonoidHom.ext fun g ↦ by
-      rw [ContinuousMonoidHom.toMul_continuousZModDualMap_apply,
-        ContinuousMonoidHom.toMul_continuousZModDualMap_apply, toMul_ofMul, toMul_ofMul]
-      simpa using (hχ ▸ hle ⟨g, rfl⟩ : f g ∈ χ.ker)
-  rw [← hU, ← hχ, hχ1]
-  exact Subgroup.index_eq_one.2 (MonoidHom.ker_one)
+  rw [← hH.denseRange_iff_injective_continuousZModDualMap f, denseRange_iff_closure_range,
+    (map_continuous f).isClosedMap.isClosed_range.closure_eq, Set.range_eq_univ]
 
 /-- **Conjugates of unit powers of topological generators generate.** If `x` topologically
 generates a profinite pro-`p` group `H` and each `y i` is conjugate to the `p`-adic power of `x i`
