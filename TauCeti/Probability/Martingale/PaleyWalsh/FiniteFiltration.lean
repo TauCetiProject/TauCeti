@@ -43,12 +43,12 @@ horizons. Each level through the horizon is a dyadic level
 The levels up to time zero are trivial up to null sets: conditioning on them is integration
 (`TauCeti.BinaryFiltrationThrough.condExp_ae_eq_integral`), functions measurable for them are
 almost everywhere constant (`TauCeti.BinaryFiltrationThrough.ae_eq_integral_of_stronglyMeasurable`),
-and a martingale on a cover does not move up to time zero
+and a martingale on a cover does not move up to time zero, up to null sets
 (`TauCeti.BinaryFiltrationThrough.ae_eq_of_nonpos`).
 
-A martingale on a cover for a Paley–Walsh filtration has integrable levels, so it is a Paley–Walsh
-process: its increments are signs times functions of the earlier signs
-(`TauCeti.MartingaleOnCover.exists_ae_eq_paleyWalshProcess`).
+A martingale on a cover for a Paley–Walsh filtration has integrable levels, so it agrees with a
+Paley–Walsh process up to null sets: its increments are almost everywhere signs times functions of
+the earlier signs (`TauCeti.MartingaleOnCover.exists_ae_eq_paleyWalshProcess`).
 
 ## References
 

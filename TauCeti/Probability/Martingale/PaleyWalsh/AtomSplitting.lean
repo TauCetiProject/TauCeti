@@ -197,9 +197,7 @@ theorem exists_isPaleyWalshFiltration_iff :
     -- There is only one empty word, so a set determined by no bits is empty or everything.
     obtain ⟨_, ⟨S, -, rfl⟩, hS⟩ := h
     rw [measure_congr hS]
-    rcases S.eq_empty_or_nonempty with rfl | hne
-    · simp
-    · simp [Subsingleton.eq_univ_of_nonempty hne]
+    cases S using Subsingleton.set_cases <;> simp
   · rintro ⟨h0, hsplit⟩
     choose! c hc using hsplit
     have hcell := isAtom_trim_bitPrefix_splitBit h0 hc
@@ -216,15 +214,14 @@ theorem exists_isPaleyWalshFiltration_iff :
       obtain ⟨S, hS⟩ := MeasureTheory.exists_ae_eq_preimage_of_forall_isAtom
         (μ := μ.trim (F.le j.toNat)) (X := bitPrefix (splitBit c) j.toNat)
         (fun e _ ↦ (hcell j.toNat e).1) hs'.nullMeasurableSet
-      exact ⟨_, ⟨S, .of_discrete, rfl⟩, Filter.eventuallyEqSet_iff.2 <|
-        ae_of_ae_trim (F.le _) (Filter.eventuallyEqSet_iff.1 hS)⟩
+      exact ⟨_, ⟨S, .of_discrete, rfl⟩, ae_of_ae_trim (F.le _) hS⟩
     · rintro j _ ⟨S, hS, rfl⟩
       have hj : Measurable[F j] (bitPrefix (splitBit c) j.toNat) := by
         rcases le_total 0 j with hj | hj
         · have h := hbits j.toNat
           rwa [Int.toNat_of_nonneg hj] at h
         · rw [Int.toNat_of_nonpos hj]
-          exact @measurable_const' _ _ _ (F j) _ fun _ _ ↦ Subsingleton.elim _ _
+          exact @measurable_of_subsingleton_codomain _ _ (F j) _ _ _
       exact ⟨_, hj hS, .rfl⟩
 
 end SplitBit

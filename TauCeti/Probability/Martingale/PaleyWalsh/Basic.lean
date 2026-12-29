@@ -140,6 +140,7 @@ theorem bitPrefix_finiteWordBits_self (n : ℕ) : bitPrefix (finiteWordBits n) n
 
 /-- For `j ≤ n`, the first `j` letters of the word formed by the first `n` bits are the first `j`
 bits. -/
+@[simp]
 theorem bitPrefix_finiteWordBits_bitPrefix (r : ℕ → Ω → Bool) {j n : ℕ} (hj : j ≤ n) (ω : Ω) :
     bitPrefix (finiteWordBits n) j (bitPrefix r n ω) = bitPrefix r j ω :=
   congrArg (fun w ↦ w ∘ Fin.castLE hj) (bitPrefix_finiteWordBits n (bitPrefix r n ω))
