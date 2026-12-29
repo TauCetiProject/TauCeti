@@ -7,6 +7,7 @@ module
 
 -- `Complex.isAlgClosed`, which `Representation.extendToGL` needs over `ℂ`.
 public import Mathlib.Analysis.Complex.Polynomial.Basic
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.PolynomialFunctions
 public import TauCeti.RepresentationTheory.ClassicalGroups.Rational
 public import TauCeti.RepresentationTheory.ClassicalGroups.SpecialLinear
 -- `MvPolynomial.eval_eq_sum_homogeneousComponent_of_eval_smul`, the averaging over roots of unity.
@@ -45,8 +46,9 @@ polynomials in the entries of `g`, a rational function.
 
 ## Main results
 
-* `TauCeti.isRationalSLRep_iff_exists_toMatrix_eq_eval`: rationality can be checked against any
-  finite basis.
+* `TauCeti.isRationalSLRep_iff_exists_toMatrix_eq_eval` and
+  `TauCeti.isRationalSLRep_iff_forall_mem_polynomialFunctions`: rationality can be checked against
+  any finite basis, on polynomials or as membership in the algebra of polynomial functions.
 * `TauCeti.IsRationalRep.comp_toGL`: a rational representation of `GL n ℂ` restricts to a rational
   representation of `SL n ℂ`.
 * `TauCeti.IsRationalSLRep.of_surjective`, `TauCeti.IsRationalSLRep.of_injective` and
@@ -98,46 +100,26 @@ theorem IsRationalSLRep.finite {ρ : Representation ℂ (SpecialLinearGroup (Fin
   obtain ⟨b, -⟩ := h
   exact Module.Finite.of_basis b
 
-/-- The polynomial functions on `SL n ℂ`, as a subalgebra of all functions. This is an
-implementation detail of the closure properties of `TauCeti.IsRationalSLRep` below. -/
-private noncomputable def slPolynomialFunctions (n : ℕ) :
-    Subalgebra ℂ (SpecialLinearGroup (Fin n) ℂ → ℂ) :=
-  (aeval fun p : Fin n × Fin n => fun s : SpecialLinearGroup (Fin n) ℂ =>
-    (s : Matrix (Fin n) (Fin n) ℂ) p.1 p.2).range
-
-private theorem mem_slPolynomialFunctions {f : SpecialLinearGroup (Fin n) ℂ → ℂ} :
-    f ∈ slPolynomialFunctions n ↔ ∃ P : MvPolynomial (Fin n × Fin n) ℂ,
-      ∀ s, f s = eval (fun p => (s : Matrix (Fin n) (Fin n) ℂ) p.1 p.2) P := by
-  have happ : ∀ (P : MvPolynomial (Fin n × Fin n) ℂ) (s : SpecialLinearGroup (Fin n) ℂ),
-      (aeval fun p : Fin n × Fin n => fun s : SpecialLinearGroup (Fin n) ℂ =>
-        (s : Matrix (Fin n) (Fin n) ℂ) p.1 p.2) P s
-        = eval (fun p => (s : Matrix (Fin n) (Fin n) ℂ) p.1 p.2) P := fun P s => by
-    simpa [aeval_eq_eval] using comp_aeval_apply
-      (fun p : Fin n × Fin n => fun s : SpecialLinearGroup (Fin n) ℂ =>
-        (s : Matrix (Fin n) (Fin n) ℂ) p.1 p.2)
-      (Pi.evalAlgHom ℂ (fun _ : SpecialLinearGroup (Fin n) ℂ => ℂ) s) P
-  constructor
-  · rintro ⟨P, rfl⟩
-    exact ⟨P, happ P⟩
-  · rintro ⟨P, hP⟩
-    exact ⟨P, funext fun s => (happ P s).trans (hP s).symm⟩
-
-/-- Rationality, against any finite basis, as membership of the matrix entries in the algebra of
-polynomial functions on `SL n ℂ`. -/
-private theorem isRationalSLRep_iff_forall_mem_slPolynomialFunctions
+/-- **Rationality on `SL n ℂ` through the algebra of polynomial functions.** A representation of
+`SL n ℂ` is rational exactly when, against *any* chosen finite basis, each matrix entry is a
+polynomial function on `SL n ℂ`. -/
+theorem isRationalSLRep_iff_forall_mem_polynomialFunctions
     {ρ : Representation ℂ (SpecialLinearGroup (Fin n) ℂ) W} {ι : Type*} [Fintype ι] [DecidableEq ι]
     (b : Module.Basis ι ℂ W) :
     IsRationalSLRep ρ ↔
-      ∀ i j, (fun s => LinearMap.toMatrix b b (ρ s) i j) ∈ slPolynomialFunctions n := by
+      ∀ i j, (fun s => LinearMap.toMatrix b b (ρ s) i j) ∈
+        Matrix.SpecialLinearGroup.polynomialFunctions ℂ n := by
   constructor
   · rintro ⟨b₀, P, hP⟩
-    exact Representation.toMatrix_mem_of_toMatrix_mem _ b₀ b ρ
-      fun p l => mem_slPolynomialFunctions.mpr ⟨P p l, fun s => hP s p l⟩
+    exact ρ.toMatrix_mem_of_toMatrix_mem
+      (Matrix.SpecialLinearGroup.polynomialFunctions ℂ n).toSubmodule b₀ b
+      fun p l => Matrix.SpecialLinearGroup.mem_polynomialFunctions.mpr ⟨P p l, fun s => hP s p l⟩
   · intro h
     let e : ι ≃ Fin (Module.finrank ℂ W) :=
       Fintype.equivFinOfCardEq (Module.finrank_eq_card_basis b).symm
-    choose Q hQ using fun i j => mem_slPolynomialFunctions.mp
-      (Representation.toMatrix_mem_of_toMatrix_mem _ b (b.reindex e) ρ h i j)
+    choose Q hQ using fun i j => Matrix.SpecialLinearGroup.mem_polynomialFunctions.mp
+      (ρ.toMatrix_mem_of_toMatrix_mem
+        (Matrix.SpecialLinearGroup.polynomialFunctions ℂ n).toSubmodule b (b.reindex e) h i j)
     exact ⟨b.reindex e, Q, fun s i j => hQ i j s⟩
 
 /-- **Rationality on `SL n ℂ` is basis independent.** A representation of `SL n ℂ` is rational
@@ -150,7 +132,8 @@ theorem isRationalSLRep_iff_exists_toMatrix_eq_eval
       ∀ (s : SpecialLinearGroup (Fin n) ℂ) (i j : ι),
         LinearMap.toMatrix b b (ρ s) i j
           = MvPolynomial.eval (fun p => (s : Matrix (Fin n) (Fin n) ℂ) p.1 p.2) (P i j) := by
-  simp only [isRationalSLRep_iff_forall_mem_slPolynomialFunctions b, mem_slPolynomialFunctions]
+  simp only [isRationalSLRep_iff_forall_mem_polynomialFunctions b,
+    Matrix.SpecialLinearGroup.mem_polynomialFunctions]
   constructor
   · intro h
     choose P hP using h
@@ -178,9 +161,10 @@ theorem IsRationalSLRep.of_surjective {V : Type*} [AddCommMonoid V] [Module ℂ 
   have := h.finite
   have : Module.Finite ℂ V := Module.Finite.of_surjective f.toLinearMap hf
   obtain ⟨b, -⟩ := id h
-  rw [isRationalSLRep_iff_forall_mem_slPolynomialFunctions b] at h
-  exact (isRationalSLRep_iff_forall_mem_slPolynomialFunctions (Module.finBasis ℂ V)).mpr
-    (Representation.toMatrix_mem_of_toMatrix_mem_of_surjective _ b _ f hf h)
+  rw [isRationalSLRep_iff_forall_mem_polynomialFunctions b] at h
+  exact (isRationalSLRep_iff_forall_mem_polynomialFunctions (Module.finBasis ℂ V)).mpr
+    (ρ.toMatrix_mem_of_toMatrix_mem_of_surjective
+      (Matrix.SpecialLinearGroup.polynomialFunctions ℂ n).toSubmodule b _ f hf h)
 
 /-- **A subrepresentation of a rational representation of `SL n ℂ` is rational**, stated for an
 injective intertwining map into a rational representation. -/
@@ -196,9 +180,10 @@ theorem IsRationalSLRep.of_injective {V : Type*} [AddCommMonoid V] [Module ℂ V
   have : Module.Finite ℂ V := Module.Finite.of_injective f.toLinearMap hf
   obtain ⟨q, hq⟩ := f.toLinearMap.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr hf)
   obtain ⟨b, -⟩ := id h
-  rw [isRationalSLRep_iff_forall_mem_slPolynomialFunctions b] at h
-  exact (isRationalSLRep_iff_forall_mem_slPolynomialFunctions (Module.finBasis ℂ V)).mpr
-    (Representation.toMatrix_mem_of_toMatrix_mem_of_leftInverse _ b _ f
+  rw [isRationalSLRep_iff_forall_mem_polynomialFunctions b] at h
+  exact (isRationalSLRep_iff_forall_mem_polynomialFunctions (Module.finBasis ℂ V)).mpr
+    (ρ.toMatrix_mem_of_toMatrix_mem_of_leftInverse
+      (Matrix.SpecialLinearGroup.polynomialFunctions ℂ n).toSubmodule b _ f
       (fun v => LinearMap.congr_fun hq v) h)
 
 /-- **Rationality of a representation of `SL n ℂ` is invariant under equivalence.** -/

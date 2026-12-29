@@ -185,13 +185,13 @@ theorem isPolynomialRep_iff_forall_mem_polynomialFunctions {ι : Type w} [Fintyp
   have hcard : Module.finrank ℂ W = Fintype.card ι := Module.finrank_eq_card_basis b
   constructor
   · rintro ⟨b₀, P, hP⟩
-    exact fun i j => Representation.toMatrix_mem_of_toMatrix_mem (polynomialFunctions ℂ n) b₀ b ρ
+    exact fun i j => ρ.toMatrix_mem_of_toMatrix_mem (polynomialFunctions ℂ n).toSubmodule b₀ b
       (fun p l => mem_polynomialFunctions.mpr ⟨P p l, fun g => hP g p l⟩) i j
   · intro h
     let e : ι ≃ Fin (Module.finrank ℂ W) := Fintype.equivFinOfCardEq hcard.symm
     have hb : ∀ i j, (fun g => LinearMap.toMatrix (b.reindex e) (b.reindex e) (ρ g) i j)
         ∈ polynomialFunctions ℂ n :=
-      fun i j => Representation.toMatrix_mem_of_toMatrix_mem _ b (b.reindex e) ρ h i j
+      ρ.toMatrix_mem_of_toMatrix_mem (polynomialFunctions ℂ n).toSubmodule b (b.reindex e) h
     choose P hP using fun q : Fin (Module.finrank ℂ W) × Fin (Module.finrank ℂ W) =>
       mem_polynomialFunctions.mp (hb q.1 q.2)
     exact ⟨b.reindex e, fun i j => P (i, j), fun g i j => hP (i, j) g⟩
@@ -205,13 +205,13 @@ theorem isRationalRep_iff_forall_mem_rationalFunctions {ι : Type w} [Fintype ι
   have hcard : Module.finrank ℂ W = Fintype.card ι := Module.finrank_eq_card_basis b
   constructor
   · rintro ⟨b₀, P, m, hP⟩
-    refine fun i j => Representation.toMatrix_mem_of_toMatrix_mem _ b₀ b ρ (fun p l => ?_) i j
+    refine ρ.toMatrix_mem_of_toMatrix_mem (rationalFunctions ℂ n).toSubmodule b₀ b fun p l => ?_
     exact mem_rationalFunctions_iff_inv.mpr ⟨P p l, m, fun g => hP g p l⟩
   · intro h
     let e : ι ≃ Fin (Module.finrank ℂ W) := Fintype.equivFinOfCardEq hcard.symm
     have hb : ∀ i j, (fun g => LinearMap.toMatrix (b.reindex e) (b.reindex e) (ρ g) i j)
         ∈ rationalFunctions ℂ n :=
-      fun i j => Representation.toMatrix_mem_of_toMatrix_mem _ b (b.reindex e) ρ h i j
+      ρ.toMatrix_mem_of_toMatrix_mem (rationalFunctions ℂ n).toSubmodule b (b.reindex e) h
     obtain ⟨P, m, hPm⟩ := exists_forall_eq_inv_mul_of_forall_mem_rationalFunctions
       (f := fun q : Fin (Module.finrank ℂ W) × Fin (Module.finrank ℂ W) => fun g =>
         LinearMap.toMatrix (b.reindex e) (b.reindex e) (ρ g) q.1 q.2)
@@ -237,7 +237,7 @@ theorem IsPolynomialRep.of_surjective {V : Type y} [AddCommMonoid V] [Module ℂ
   have : Module.Finite ℂ W := Module.Finite.of_basis b
   have : Module.Finite ℂ V := Module.Finite.of_surjective f.toLinearMap hf
   exact (isPolynomialRep_iff_forall_mem_polynomialFunctions (Module.finBasis ℂ V)).mpr fun i j =>
-    Representation.toMatrix_mem_of_toMatrix_mem_of_surjective (polynomialFunctions ℂ n) b
+    ρ.toMatrix_mem_of_toMatrix_mem_of_surjective (polynomialFunctions ℂ n).toSubmodule b
       (Module.finBasis ℂ V) f hf
       (fun p l => mem_polynomialFunctions.mpr ⟨P p l, fun g => hP g p l⟩) i j
 
@@ -252,7 +252,7 @@ theorem IsRationalRep.of_surjective {V : Type y} [AddCommMonoid V] [Module ℂ V
   have : Module.Finite ℂ W := Module.Finite.of_basis b
   have : Module.Finite ℂ V := Module.Finite.of_surjective f.toLinearMap hf
   exact (isRationalRep_iff_forall_mem_rationalFunctions (Module.finBasis ℂ V)).mpr fun i j =>
-    Representation.toMatrix_mem_of_toMatrix_mem_of_surjective (rationalFunctions ℂ n) b
+    ρ.toMatrix_mem_of_toMatrix_mem_of_surjective (rationalFunctions ℂ n).toSubmodule b
       (Module.finBasis ℂ V) f hf
       (fun p l => mem_rationalFunctions_iff_inv.mpr ⟨P p l, m, fun g => hP g p l⟩) i j
 
@@ -273,20 +273,8 @@ theorem IsRationalRep.dual_apply_mem_rationalFunctions (h : IsRationalRep ρ)
   have := h.finite
   let b := Module.finBasis ℂ W
   have hb := (isRationalRep_iff_forall_mem_rationalFunctions b).mp h
-  have heq : (fun g => f (ρ g w)) = ∑ i, ∑ j, (b.repr w j * f (b i)) •
-      fun g => LinearMap.toMatrix b b (ρ g) i j := by
-    funext g
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, LinearMap.toMatrix_apply]
-    conv_lhs => rw [← b.sum_repr w]
-    simp only [map_sum, map_smul, smul_eq_mul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    conv_lhs => rw [← b.sum_repr (ρ g (b j))]
-    simp only [map_sum, map_smul, smul_eq_mul, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ => by ring
-  rw [heq]
-  exact Subalgebra.sum_mem _ fun i _ => Subalgebra.sum_mem _ fun j _ =>
-    Subalgebra.smul_mem _ (hb i j) _
+  rw [← Subalgebra.mem_toSubmodule, ← funext (ρ.matrixCoefficient_apply f w)]
+  exact ρ.matrixCoefficient_mem_of_toMatrix_mem _ b hb f w
 
 /-- **Rationality from matrix coefficients.** A finite-dimensional representation is rational
 exactly when all its matrix coefficients `g ↦ f (ρ g w)` are rational functions. -/

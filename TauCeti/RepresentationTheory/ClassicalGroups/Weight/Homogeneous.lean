@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.CentralCharacter
+public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Decomposition
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.TensorPower
 import TauCeti.Algebra.Polynomial.Laurent.Detection
 
@@ -23,8 +23,9 @@ conversely every vector on which each scalar matrix `z` acts by `z ^ d` is homog
 components are then subrepresentations (`Representation.homogeneousSubrepresentation`), and the
 representation is their internal direct sum. This applies to every rational representation of
 `GL n ℂ` (`TauCeti.IsRationalRep.isInternal_homogeneousComponent`), whose weight spaces span it by
-`TauCeti.IsRationalRep.iSup_weightSpace_eq_top`. In particular an irreducible rational
-representation is homogeneous.
+`TauCeti.IsRationalRep.iSup_weightSpace_eq_top`. In particular an irreducible representation over
+an infinite field that is spanned by its weight spaces, such as an irreducible rational one, is
+homogeneous.
 
 The decomposition is coarser than the weight-space decomposition, but, unlike the weight spaces, its
 summands are stable under the whole group.
@@ -47,6 +48,9 @@ summands are stable under the whole group.
   degree `d`.
 * `Representation.iSupIndep_homogeneousComponent`: the homogeneous components of a torsion-free
   representation over a domain with infinitely many units are independent.
+* `Representation.existsUnique_homogeneousComponent_eq_top_of_iSup_eq_top`: an irreducible
+  representation spanned by its weight spaces, over an infinite field, is homogeneous of exactly one
+  degree.
 * `TauCeti.IsRationalRep.isInternal_homogeneousComponent`: **a rational representation of `GL n ℂ`
   is the internal direct sum of its homogeneous components.**
 * `TauCeti.IsRationalRep.existsUnique_homogeneousComponent_eq_top`: an irreducible rational
@@ -188,6 +192,32 @@ theorem mem_homogeneousSubrepresentation {h : ⨆ l, weightSpace ρ l = ⊤} {d 
 
 end IsDomain
 
+section Field
+
+variable {k W : Type*} [Field k] [Infinite kˣ] [AddCommGroup W] [Module k W] {n : ℕ}
+  {ρ : Representation k (GL (Fin n) k) W}
+
+/-- **An irreducible representation spanned by its weight spaces is homogeneous** of exactly one
+degree, over an infinite field. -/
+theorem existsUnique_homogeneousComponent_eq_top_of_iSup_eq_top [ρ.IsIrreducible]
+    (h : ⨆ l, weightSpace ρ l = ⊤) : ∃! d : ℤ, ρ.homogeneousComponent d = ⊤ := by
+  have hne : (⊥ : Submodule k W) ≠ ⊤ := fun hbot =>
+    bot_ne_top (α := Subrepresentation ρ) (Subrepresentation.toSubmodule_injective hbot)
+  -- Some homogeneous component is nonzero, hence everything.
+  obtain ⟨d, hd⟩ : ∃ d, ρ.homogeneousComponent d ≠ ⊥ := by
+    by_contra! hbot
+    exact hne (by simpa [hbot] using ρ.iSup_homogeneousComponent.trans h)
+  have htop : ρ.homogeneousSubrepresentation h d = ⊤ := (eq_bot_or_eq_top _).resolve_left
+    fun hbot => hd (by simpa using congrArg Subrepresentation.toSubmodule hbot)
+  have hd' : ρ.homogeneousComponent d = ⊤ := by
+    simpa using congrArg Subrepresentation.toSubmodule htop
+  refine ⟨d, hd', fun e he => by_contra fun hed => hne ?_⟩
+  have hdisj := ρ.iSupIndep_homogeneousComponent.pairwiseDisjoint hed
+  rw [Function.onFun, he, hd', disjoint_self] at hdisj
+  exact hdisj.symm
+
+end Field
+
 end Representation
 
 namespace TauCeti.IsRationalRep
@@ -203,9 +233,7 @@ theorem isInternal_homogeneousComponent (h : IsRationalRep ρ) :
 
 /-- **An irreducible rational representation of `GL n ℂ` is homogeneous** of exactly one degree. -/
 theorem existsUnique_homogeneousComponent_eq_top [ρ.IsIrreducible] (h : IsRationalRep ρ) :
-    ∃! d : ℤ, ρ.homogeneousComponent d = ⊤ := by
-  simpa only [Submodule.eq_top_iff', forall_comm (α := W),
-    Representation.mem_homogeneousComponent_iff h.iSup_weightSpace_eq_top] using
-    h.existsUnique_forall_apply_scalar_eq_zpow_smul
+    ∃! d : ℤ, ρ.homogeneousComponent d = ⊤ :=
+  Representation.existsUnique_homogeneousComponent_eq_top_of_iSup_eq_top h.iSup_weightSpace_eq_top
 
 end TauCeti.IsRationalRep
