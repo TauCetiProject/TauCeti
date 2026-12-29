@@ -153,7 +153,7 @@ a root of unity. Then `d` acts nilpotently on every finite-dimensional represent
 theorem isNilpotent_differential_of_adDerivation_eq_smul [Module.Finite k M] (hc : ¬IsOfFinOrder c)
     (h : adDerivation k ((Bialgebra.CounitAlgebra.pointsMulEquiv k H k).symm g) d = c • d) :
     IsNilpotent (Comodule.differential (R := k) (H := H) (M := M) d) := by
-  refine (Algebra.IsIntegral.isIntegral (R := k) _).isNilpotent_of_mul_eq_smul_mul
+  refine (Algebra.IsIntegral.isIntegral (R := k) _).isAlgebraic.isNilpotent_of_mul_eq_smul_mul
     ((Group.isUnit g).map (Comodule.basePointsRepresentation (H := H) M)) hc ?_
   rw [Comodule.basePointsRepresentation_mul_differential, h, _root_.map_smul, smul_mul_assoc]
 

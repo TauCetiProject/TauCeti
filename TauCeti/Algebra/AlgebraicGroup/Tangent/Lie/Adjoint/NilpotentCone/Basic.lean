@@ -864,7 +864,7 @@ theorem isNilpotent_ad_of_basePointsRepresentation_eq_smul {g : WithConv (H →�
     {x : Module.Dual k (Bialgebra.CotangentSpace k H)} {c : k} (hc : ¬IsOfFinOrder c)
     (h : Comodule.basePointsRepresentation _ g x = c • x) :
     IsNilpotent (LieAlgebra.ad k _ x) := by
-  refine (Algebra.IsIntegral.isIntegral (R := k) _).isNilpotent_of_mul_eq_smul_mul
+  refine (Algebra.IsIntegral.isIntegral (R := k) _).isAlgebraic.isNilpotent_of_mul_eq_smul_mul
     ((Group.isUnit g).map (Comodule.basePointsRepresentation (H := H) _)) hc ?_
   ext y
   simp [h]
