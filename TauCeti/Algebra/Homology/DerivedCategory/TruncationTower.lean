@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DerivedCategory.Ext.Coyoneda
+public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
+public import Mathlib.CategoryTheory.Triangulated.Yoneda
 public import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 public import TauCeti.CategoryTheory.Limits.Constructions.EventuallyConstant
+import Mathlib.Algebra.Category.Grp.Zero
 
 /-!
 # Cohomology of compatible truncation towers
@@ -18,7 +20,7 @@ at `-n`. Then the cohomology tower in degree `m` is eventually constant at `(-m)
 
 For a family of objects satisfying the Ext vanishing hypothesis of
 `DerivedCategory.isIso_shift_map_natTransTruncGEOfLE_app_of_cohomologyBound`,
-`DerivedCategory.truncationCohomologyBound` gives a uniform stage for two adjacent degrees.
+`TauCeti.DerivedCategory.truncationCohomologyBound` gives a uniform stage for two adjacent degrees.
 
 ## References
 
@@ -33,7 +35,7 @@ open CategoryTheory Opposite
 
 namespace CategoryTheory.Functor
 
-universe w v u
+universe w w' v u
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{w} C]
 
@@ -56,9 +58,7 @@ theorem isEventuallyConstantTo_comp_homologyFunctor_of_isIso_descTruncGE
 
 end CategoryTheory.Functor
 
-namespace DerivedCategory
-
-open CategoryTheory Limits TStructure
+namespace TauCeti.DerivedCategory
 
 /-- A common stage for stabilization in degrees `m - 1` and `m`. The bound `b t`
 controls the vanishing of the groups of total degree `t`. -/
@@ -85,10 +85,17 @@ example : truncationCohomologyBound (fun _ ↦ 0) 0 = 1 := by decide
 
 example : truncationCohomologyBound (fun _ ↦ 0) (-3) = 4 := by decide
 
-variable {A : Type u} [Category.{v} A] [Abelian A] [HasDerivedCategory.{w} A] [HasExt.{w} A]
+end TauCeti.DerivedCategory
+
+namespace DerivedCategory
+
+open CategoryTheory Limits TStructure TauCeti.DerivedCategory
+
+variable {A : Type u} [Category.{v} A] [Abelian A] [HasDerivedCategory.{w'} A] [HasExt.{w} A]
 
 /-- Suppose Ext from each `Z i` to each `Hʲ(E)` vanishes in degrees `p > b (p + j)`.
-For every `n ≥ truncationCohomologyBound b m`, the canonical truncation transition
+For every `n ≥ TauCeti.DerivedCategory.truncationCohomologyBound b m`, the canonical
+truncation transition
 induces isomorphisms in degrees `m - 1` and `m` after applying coyoneda at `Z i`
 placed in degree zero. The same bound works for every `i`. -/
 theorem isIso_shift_map_natTransTruncGEOfLE_app_of_cohomologyBound
@@ -109,12 +116,13 @@ theorem isIso_shift_map_natTransTruncGEOfLE_app_of_cohomologyBound
     have hp : (n : ℤ) + 1 + k = p := by omega
     -- The total degree in the bound is k since p + q = k.
     have hv := hvan i p q (by
-      rw [show (p : ℤ) + q = k by omega, ← hp]
+      have htotal : (p : ℤ) + q = k := by omega
+      rw [htotal, ← hp]
       exact ht)
     let e := ((singleFunctors _).shiftIso ((n : ℤ) + 1) q 0 (by omega)).symm.app H
-    exact hv.of_iso ((F.shift k).mapIso e ≪≫ (F.shiftIso _ _ _ hp).app _ ≪≫
-      (Abelian.extFunctorObjIsoPreadditiveCoyoneda (Z i)
-        p).symm.app H)
+    refine IsZero.of_iso ?_ ((F.shift k).mapIso e ≪≫ (F.shiftIso _ _ _ hp).app _)
+    rw [AddCommGrpCat.isZero_iff_subsingleton] at hv ⊢
+    exact (Abelian.Ext.homEquiv (X := Z i) (Y := H) (n := p)).subsingleton_congr.mp hv
   have step (k : ℤ) (h₀ : m - 1 ≤ k) (h₁ : b k < (n : ℤ) + 1 + k)
       (h₂ : b (k + 1) < (n : ℤ) + 1 + (k + 1)) : IsIso ((F.shift k).map f) := by
     exact isIso_shift_map_natTransTruncGEOfLE_app_of_isZero E F q k

@@ -21,19 +21,21 @@ the cohomology of canonical truncations stabilizes uniformly over a family of si
 
 public section
 
-universe u v w
+universe u v w w'
 
 namespace TauCeti.CategoryTheory
 
-open _root_.CategoryTheory Limits DerivedCategory DerivedCategory.TStructure
+open _root_.CategoryTheory Limits _root_.DerivedCategory _root_.DerivedCategory.TStructure
+open TauCeti.DerivedCategory
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
-  [HasSheafify J AddCommGrpCat.{v}] [HasDerivedCategory.{w} (Sheaf J AddCommGrpCat.{v})]
+  [HasSheafify J AddCommGrpCat.{v}] [HasDerivedCategory.{w'} (Sheaf J AddCommGrpCat.{v})]
   [HasExt.{w} (Sheaf J AddCommGrpCat.{v})]
 
 /-- For a complex `E` of abelian sheaves, suppose that over every member `V i` the
 cohomology of the sheaf `Hʲ(E)` vanishes in degrees `p > b (p + j)`. Then for every
-`n ≥ truncationCohomologyBound b m`, the canonical transition from `-n-1` to `-n`
+`n ≥ TauCeti.DerivedCategory.truncationCohomologyBound b m`, the canonical
+transition from `-n-1` to `-n`
 induces isomorphisms on cohomology over `V i` in degrees `m - 1` and `m`, uniformly in `i`.
 The family need not cover, since the argument applies separately to each member. -/
 theorem isIso_shift_map_natTransTruncGEOfLE_app_of_cohomologyBound
@@ -46,7 +48,7 @@ theorem isIso_shift_map_natTransTruncGEOfLE_app_of_cohomologyBound
       ((freeYonedaSheafFunctor J).obj (V i))))
     let f := (t.natTransTruncGEOfLE (-(n : ℤ) - 1) (-(n : ℤ) - 1 + 1) (by omega)).app E
     IsIso ((F.shift (m - 1)).map f) ∧ IsIso ((F.shift m).map f) := by
-  refine DerivedCategory.isIso_shift_map_natTransTruncGEOfLE_app_of_cohomologyBound
+  refine _root_.DerivedCategory.isIso_shift_map_natTransTruncGEOfLE_app_of_cohomologyBound
     (fun j ↦ (freeYonedaSheafFunctor J).obj (V j)) E b m ?_ n hn i
   intro j p k h
   have hv := hvan j p k h
