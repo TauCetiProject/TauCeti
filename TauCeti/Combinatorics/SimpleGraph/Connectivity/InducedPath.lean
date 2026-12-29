@@ -12,9 +12,9 @@ import TauCeti.Combinatorics.SimpleGraph.Walk.Maps
 /-!
 # Connectivity and longest induced paths
 
-Inside a finite connected vertex set we can choose a longest induced path. Deleting either
-end preserves connectivity. For simultaneous deletion the only possible
-obstruction comes from common neighbours of the ends avoiding the interior.
+Inside a finite connected vertex set we can choose a longest induced path. If its length
+is at least two, deleting either end preserves preconnectedness. For simultaneous deletion
+the only possible obstruction comes from common neighbours of the ends avoiding the interior.
 These deletions are used in the induction of the Roussel–Rubio lemma.
 -/
 

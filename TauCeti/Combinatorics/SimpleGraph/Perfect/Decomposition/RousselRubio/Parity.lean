@@ -53,12 +53,12 @@ private theorem Exception.reverse (h : Exception p X) : Exception p.reverse X :=
     exact ⟨hl, q.reverse, hq.reverse, by simpa, by simpa⟩
 
 /-- In either exceptional case of the Roussel–Rubio parity lemma, every vertex
-outside the induced path that is complete to the set has a neighbour in the interior. -/
+complete to the set has a neighbour in the interior. -/
 theorem exists_mem_interior_adj_of_leap_or_antipath (hG : G.IsBerge) (hp : p.IsInducedPath)
     (h : (Odd p.length ∧ 3 ≤ p.length ∧ ∃ a ∈ X, ∃ b ∈ X, p.IsLeap a b) ∨
       (p.length = 3 ∧ ∃ q : Gᶜ.Walk p.snd p.penultimate,
         q.IsInducedPath ∧ Odd q.length ∧ q.interior ⊆ X))
-    (hx : x ∉ p.support) (hxX : ∀ w ∈ X, G.Adj x w) :
+    (hxX : ∀ w ∈ X, G.Adj x w) :
     ∃ w ∈ p.interior, G.Adj w x := by
   have hl : 3 ≤ p.length := h.elim (·.2.1) fun h ↦ h.1.ge
   obtain ⟨r, hsub, hlen, hr⟩ := hp.isPath.exists_isSubwalk_interior (by omega)
@@ -69,9 +69,7 @@ theorem exists_mem_interior_adj_of_leap_or_antipath (hG : G.IsBerge) (hp : p.IsI
   · have left := hab.adj_left _ (mem_interior.mp hs).1
     have right := hab.adj_right _ (mem_interior.mp ht).1
     obtain ⟨_, w, hw, h⟩ := hG.exists_mem_support_adj_of_odd_interval
-      (hp.of_isSubwalk hsub) (by simpa [hlen, Nat.odd_add] using ho)
-      (fun h ↦ hab.left_notMem (hsub.support_subset h))
-      (fun h ↦ hab.right_notMem (hsub.support_subset h)) hab.compl_adj
+      (hp.of_isSubwalk hsub) (by simpa [hlen, Nat.odd_add] using ho) hab.compl_adj
       (left.mpr (.inr (.inl rfl))) (right.mpr (.inr (.inl rfl)))
       (fun w hw h ↦ by
         have := (hab.adj_left w (hsub.support_subset hw)).mp h
@@ -84,10 +82,8 @@ theorem exists_mem_interior_adj_of_leap_or_antipath (hG : G.IsBerge) (hp : p.IsI
       (hxX a ha) (hxX b hb)
     exact ⟨w, hi w hw, h⟩
   · have hst : G.Adj p.snd p.penultimate := adj_of_length_eq_one (p := r) (by omega)
-    have hne {w} (hw : w ∈ p.interior) : x ≠ w :=
-      (ne_of_mem_of_not_mem (mem_interior.mp hw).1 hx).symm
     have hn : q.length ≠ 1 := fun h ↦ ((G.compl_adj _ _).mp (adj_of_length_eq_one h)).2 hst
-    exact (hG.adj_or_adj_of_odd_antipath hq ho hn (hne hs) (hne ht) fun w hw ↦
+    exact (hG.adj_or_adj_of_odd_antipath hq ho hn fun w hw ↦
       hxX w (hqX hw)).elim
       (fun h ↦ ⟨_, hs, h⟩) fun h ↦ ⟨_, ht, h⟩
 
@@ -98,7 +94,7 @@ private theorem not_exception_append_left {s : V} {l : G.Walk u s} {r : G.Walk s
   have hn : v ∉ l.support := fun h ↦ hp.isPath.ne_of_mem_support_of_append hne
     h r.end_mem_support rfl
   obtain ⟨w, hw, h⟩ := hG.exists_mem_interior_adj_of_leap_or_antipath
-    (hp.of_isSubwalk (isSubwalk_of_append_left rfl)) he hn hv
+    (hp.of_isSubwalk (isSubwalk_of_append_left rfl)) he hv
   obtain ⟨hm, _, hws⟩ := mem_interior.mp hw
   have hm' := hp.isChordless.mem_edges (support_subset_support_append_left _ _ hm)
     (l.append r).end_mem_support h
@@ -203,13 +199,12 @@ private theorem exception_of_antipath (hG : G.IsBerge) (hp : p.IsInducedPath)
     (h₁ : u ∉ hxy.toWalk.support) (h₂ : v ∉ hxy.toWalk.support)
     {r : Gᶜ.Walk x y} (hr : r.IsInducedPath) (ho : Odd r.length) (hs : r.interior ⊆ X) :
     Exception p X := by
-  have sees {z} (hz : ∀ w ∈ X, G.Adj z w) (hz' : z ∉ hxy.toWalk.support) :
+  have sees {z} (hz : ∀ w ∈ X, G.Adj z w) :
       ∃ w ∈ hxy.toWalk.support, G.Adj w z := by
-    simp only [Adj.support_toWalk, List.mem_cons, List.not_mem_nil, or_false, not_or] at hz'
     have hn : r.length ≠ 1 := fun h ↦ ((G.compl_adj _ _).mp (adj_of_length_eq_one h)).2 hxy
-    exact (hG.adj_or_adj_of_odd_antipath hr ho hn hz'.1 hz'.2 fun w hw ↦ hz w (hs hw)).elim
+    exact (hG.adj_or_adj_of_odd_antipath hr ho hn fun w hw ↦ hz w (hs hw)).elim
       (fun h ↦ ⟨_, hxy.toWalk.start_mem_support, h⟩) fun h ↦ ⟨_, hxy.toWalk.end_mem_support, h⟩
-  obtain ⟨hl, hx, hy, _⟩ := hp.interior_eq_of_isSubwalk he h₁ h₂ (sees hu h₁) (sees hv h₂)
+  obtain ⟨hl, hx, hy, _⟩ := hp.interior_eq_of_isSubwalk he h₁ h₂ (sees hu) (sees hv)
   subst x y
   exact .inr ⟨by simpa using hl, r, hr, ho, hs⟩
 
@@ -231,10 +226,9 @@ private theorem missing_of_not_complete (hG : G.IsBerge)
   refine ⟨x, hx, hxX, hxw, fun z hz hza ↦ ?_⟩
   by_cases hzb : z = b
   · subst z
-    have hadj := hG.adj_or_adj_of_odd_antipath hq ho (by omega)
-      (ne_of_mem_of_not_mem hw hxX).symm (ne_of_mem_of_not_mem hz hxX).symm fun t ht ↦ by
-        obtain ⟨hm, hta, htb⟩ := mem_interior.mp ht
-        exact hall x hx t ⟨hs t hm, by simp [hta, htb]⟩
+    have hadj := hG.adj_or_adj_of_odd_antipath hq ho (by omega) fun t ht ↦ by
+      obtain ⟨hm, hta, htb⟩ := mem_interior.mp ht
+      exact hall x hx t ⟨hs t hm, by simp [hta, htb]⟩
     exact (hadj.resolve_left fun h ↦ hxw h.symm).symm
   exact hall x hx z ⟨hz, by simp [hza, hzb]⟩
 

@@ -232,13 +232,15 @@ theorem interior_cons_concat {a b : V} (ha : G.Adj a s) (hb : G.Adj t b)
     List.not_mem_nil, Set.mem_ofPred_eq]
   grind
 
-/-- A vertex at a valid path index is internal exactly when the index is strictly
+/-- The vertex at a path index is internal exactly when the index is strictly
 between zero and the path length. -/
-theorem IsPath.getVert_mem_interior_iff (hp : p.IsPath) {i : ℕ} (hi : i ≤ p.length) :
+theorem IsPath.getVert_mem_interior_iff (hp : p.IsPath) {i : ℕ} :
     p.getVert i ∈ p.interior ↔ 0 < i ∧ i < p.length := by
-  rw [mem_interior, and_iff_right (p.getVert_mem_support _), Ne, Ne,
-    hp.getVert_eq_start_iff hi, hp.getVert_eq_end_iff hi]
-  omega
+  by_cases hi : i ≤ p.length
+  · rw [mem_interior, and_iff_right (p.getVert_mem_support _), Ne, Ne,
+      hp.getVert_eq_start_iff hi, hp.getVert_eq_end_iff hi]
+    omega
+  simp [mem_interior, p.getVert_of_length_le (le_of_not_ge hi), not_lt_of_ge (le_of_not_ge hi)]
 
 /-- The interior of a path of length at least two is the support of the subpath
 from its second vertex to its penultimate vertex. -/
