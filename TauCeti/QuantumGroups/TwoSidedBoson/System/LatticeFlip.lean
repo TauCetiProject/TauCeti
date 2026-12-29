@@ -8,7 +8,7 @@ module
 public import TauCeti.QuantumGroups.TwoSidedBoson.System.Stable
 import Mathlib.Data.Finsupp.WellFounded
 import Mathlib.RingTheory.Nakayama
-import TauCeti.Data.Finsupp.AddSingle
+import TauCeti.Data.Finsupp.Single
 import TauCeti.RingTheory.Ideal.Operations.LinearMap
 
 /-!

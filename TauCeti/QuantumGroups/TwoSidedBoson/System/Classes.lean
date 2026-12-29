@@ -7,7 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.TwoSidedBoson.System.LatticeFlip
 import Mathlib.Data.Finsupp.WellFounded
-import TauCeti.Data.Finsupp.AddSingle
+import TauCeti.Data.Finsupp.Single
 import TauCeti.RingTheory.LocalRing.Module
 
 /-!
