@@ -57,7 +57,8 @@ the characters of `T`.
   action of Frobenius.
 * `TauCeti.DiagonalizableGroup.HasConjRealPart.exists_iotaWeight_eq` and
   `TauCeti.DiagonalizableGroup.HasConjRealPart.forall_isIotaPure_zero_iff_eq_zero`: the weights of
-  the eigenvalues of `γ` are values of `2 ν`, and `ν = 0` means that all of them are `0`.
+  the eigenvalues of `γ` are values of `2 ν`, and if the weights of the torus on the representation
+  generate the character group, then all of them are `0` exactly when `ν = 0`.
 
 ## References
 
@@ -96,7 +97,7 @@ theorem hasConjRealPart_iff {γ : WithConv (H →ₐ[k] k)} {ν : Additive X →
 
 variable {γ : WithConv (H →ₐ[k] k)} {ν : Additive X →+ ℝ}
 
-/-- The semisimple part of a point `γ` has the same real parts as the class of `γ`. -/
+/-- The conjugacy classes of `γ` and of its semisimple part have the same real parts. -/
 @[simp]
 theorem hasConjRealPart_semisimplePart_iff :
     HasConjRealPart ι q f π (Point.semisimplePart k H k γ) ν ↔ HasConjRealPart ι q f π γ ν := by
@@ -105,7 +106,7 @@ theorem hasConjRealPart_semisimplePart_iff :
       (isSemisimplePoint_semisimplePart γ)]
 
 /-- **Invariance under conjugation.** Conjugating `γ` by a point of `N` does not change the real
-parts. -/
+parts of its conjugacy class. -/
 theorem hasConjRealPart_conj_iff (y : WithConv (K →ₐ[k] k)) :
     HasConjRealPart ι q f π (mapDomain f y * γ * (mapDomain f y)⁻¹) ν ↔
       HasConjRealPart ι q f π γ ν := by
@@ -114,8 +115,8 @@ theorem hasConjRealPart_conj_iff (y : WithConv (K →ₐ[k] k)) :
   rw [Equiv.coe_mulRight, map_mul, mul_inv_rev]
   simp only [mul_assoc]
 
-/-- Replacing `q` and `γ` by their `d`-th powers does not change the real parts. This is the effect
-of passing to a place of residue degree `d`. -/
+/-- Replacing `q` and `γ` by their `d`-th powers does not change the real parts of the conjugacy
+class. This is the effect of passing to a place of residue degree `d`. -/
 theorem hasConjRealPart_pow_pow_iff {d : ℕ} (hd : d ≠ 0) :
     HasConjRealPart ι (q ^ d) f π (γ ^ d) ν ↔ HasConjRealPart ι q f π γ ν := by
   simp only [hasConjRealPart_iff, Point.semisimplePart_pow, ← conj_pow,
@@ -132,7 +133,7 @@ theorem HasRealPart.hasConjRealPart (h : HasRealPart ι q (π.comp f) γ ν) :
   exact (isSemisimplePoint_iff_semisimplePart_eq_self _).mp ((isSemisimplePoint t).mapDomain _)
 
 /-- Let `z` be a point of `J` of finite order commuting with `γ` and with the points of `N`. Then
-every real part of `γ` is one of `γ * z`. -/
+every real part of the conjugacy class of `γ` is one of the class of `γ * z`. -/
 theorem HasConjRealPart.mul_of_pow_eq_one (h : HasConjRealPart ι q f π γ ν)
     {z : WithConv (H →ₐ[k] k)} (hz : ∀ x : WithConv (K →ₐ[k] k), Commute (mapDomain f x) z)
     (hγz : Commute γ z) {m : ℕ} (hm : m ≠ 0) (hzm : z ^ m = 1) :
@@ -152,7 +153,7 @@ theorem HasConjRealPart.mul_of_pow_eq_one (h : HasConjRealPart ι q f π γ ν)
 
 /-- **Central factors of finite order do not change the real parts.** Let `z` be a point of `J` of
 finite order commuting with `γ` and with the points of `N`, such as a central point of finite order.
-Then `γ * z` and `γ` have the same real parts. -/
+Then the conjugacy classes of `γ * z` and `γ` have the same real parts. -/
 theorem hasConjRealPart_mul_iff_of_pow_eq_one {z : WithConv (H →ₐ[k] k)}
     (hz : ∀ x : WithConv (K →ₐ[k] k), Commute (mapDomain f x) z) (hγz : Commute γ z) {m : ℕ}
     (hm : m ≠ 0) (hzm : z ^ m = 1) :
@@ -208,9 +209,11 @@ theorem HasConjRealPart.exists_iotaWeight_eq (h : HasConjRealPart ι q f π γ �
   exact hx.exists_iotaWeight_eq
     ((hasEigenvalue_basePointsRepresentation_conj_semisimplePart_iff _ _ _ _).mpr hμ)
 
-/-- **Temperedness.** When the weights of the torus on a representation of `J` generate the
-character group, as for a faithful representation, all eigenvalues of `γ` are `ι`-pure of weight `0`
-exactly when the real part of its conjugacy class is `0`. -/
+/-- **Temperedness.** Let `ν` be a real part of the conjugacy class of `γ`, and suppose that the
+weights of the torus on a representation of `J` generate the character group. This holds for a
+faithful representation of `J` if the torus is a closed subgroup of `J`, that is, if `π.comp f` is
+surjective. Then all eigenvalues of `γ` on the representation are `ι`-pure of weight `0` exactly
+when `ν` is `0`. -/
 theorem HasConjRealPart.forall_isIotaPure_zero_iff_eq_zero [IsAlgClosed k] [FiniteDimensional k V]
     (h : HasConjRealPart ι q f π γ ν)
     (hV : Subgroup.closure {x | weightSpace V (π.comp f).toCoalgHom x ≠ ⊥} = ⊤) :

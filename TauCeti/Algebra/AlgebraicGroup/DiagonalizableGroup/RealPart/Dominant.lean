@@ -150,10 +150,11 @@ theorem dominantRealPart_mul_of_pow_eq_one {γ z : WithConv (H →ₐ[k] k)}
 variable {ι q f π} {hπ : Function.Surjective π} {γ : WithConv (H →ₐ[k] k)}
   {ν : Additive (Multiplicative M) →+ ℝ}
 
-/-- **Every real part is made dominant by the Weyl group.** For every real part `ν` of the class of
-`γ` there is an element `w` of the Weyl group of the root datum, commuting with all based
-automorphisms that preserve `ν`, such that `ν ∘ w` is a real part of the class and is nonnegative on
-the simple roots. -/
+/-- **Every real part is made dominant by the Weyl group.** Let the reflections of the root datum be
+induced by points of `N` normalizing the torus. Then for every real part `ν` of the class of `γ`
+there is an element `w` of the Weyl group of the root datum, commuting with all based automorphisms
+that preserve `ν`, such that `ν ∘ w` is a real part of the class and is nonnegative on the simple
+roots. -/
 theorem HasConjRealPart.exists_forall_commute_and_comp_root_nonneg [Finite I]
     (h : HasConjRealPart ι q f π γ ν)
     (hrefl : ∀ i, MulDistribMulAction.toMulAut P.Aut (Multiplicative M)
@@ -173,8 +174,8 @@ theorem HasConjRealPart.exists_forall_commute_and_comp_root_nonneg [Finite I]
   rw [hcomp]
   simpa using hν i hi
 
-/-- If the conjugacy class of `γ` has a real part, then its dominant real part is one of its real
-parts. -/
+/-- Let the reflections of the root datum be induced by points of `N` normalizing the torus. If the
+conjugacy class of `γ` has a real part, then its dominant real part is one of its real parts. -/
 theorem hasConjRealPart_dominantRealPart [Finite I] (h : HasConjRealPart ι q f π γ ν)
     (hrefl : ∀ i, MulDistribMulAction.toMulAut P.Aut (Multiplicative M)
       (RootPairing.Equiv.reflection P i) ∈ weylGroup π hπ) :
@@ -185,10 +186,11 @@ theorem hasConjRealPart_dominantRealPart [Finite I] (h : HasConjRealPart ι q f 
   rw [dominantRealPart, dite_eq_left hex]
   exact hex.choose_spec.1
 
-/-- **Temperedness.** Suppose that the conjugacy class of `γ` has a real part. On a faithful
-representation of `J`, all eigenvalues of `γ` are `ι`-pure of weight `0` exactly when the dominant
-real part of `γ` is `0`. For a class without a real part, the default value `0` carries no
-information about the eigenvalues. -/
+/-- **Temperedness.** Let `N` be a closed subgroup of `J`, let the reflections of the root datum be
+induced by points of `N` normalizing the torus, and suppose that the conjugacy class of `γ` has a
+real part. On a faithful representation of `J`, all eigenvalues of `γ` are `ι`-pure of weight `0`
+exactly when the dominant real part of `γ` is `0`. For a class without a real part, the default
+value `0` carries no information about the eigenvalues. -/
 theorem dominantRealPart_eq_zero_iff [IsAlgClosed k] [Finite I] {V : Type u} [AddCommGroup V]
     [Module k V] [Comodule k H V] (hV : Comodule.IsFaithful (k := k) (H := H) (V := V))
     (hf : Function.Surjective f) (h : HasConjRealPart ι q f π γ ν)
@@ -219,8 +221,8 @@ variable {k M : Type u} {I : Type v} {N : Type w} [Field k] [IsAlgClosed k]
     (RootPairing.Equiv.reflection P i) ∈ weylGroup π hπ)
 include hT hf hroots hrefl
 
-/-- **The real parts of a class are the conjugates of its dominant real part** under the Weyl group
-of the root datum. -/
+/-- **Every real part of a class is conjugate to its dominant real part** under the Weyl group of
+the root datum. -/
 theorem HasConjRealPart.exists_weylGroup_dominantRealPart_smul (h : HasConjRealPart ι q f π γ ν) :
     ∃ w : P.weylGroup, ∀ m,
       dominantRealPart ι q f π b γ (.ofMul (.ofAdd (w • m))) = ν (.ofMul (.ofAdd m)) := by
