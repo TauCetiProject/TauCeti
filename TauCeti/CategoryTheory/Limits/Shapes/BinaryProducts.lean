@@ -28,7 +28,7 @@ preserve epimorphisms whenever epimorphisms in `C` are stable under base change.
   isomorphism `(T ⨯ -) ≅ 𝟭 C`.
 * `CategoryTheory.Limits.IsTerminal.restrictionIso`: restriction of a presheaf by a terminal
   factor is isomorphic to the original presheaf in a category with binary products.
-* `CategoryTheory.Limits.prod.restrictionIso`: in a category with binary products, two
+* `TauCeti.CategoryTheory.Limits.prod.restrictionIso`: in a category with binary products, two
   successive restrictions of a presheaf agree with restriction by the product.
 * `CategoryTheory.IsPullback.of_prod_snd_with_id`: `prod.map (𝟙 X) f` is the base change of `f`
   along `prod.snd : X ⨯ B ⟶ B`.
@@ -110,7 +110,9 @@ lemma restrictionIso_inv_app (X : Cᵒᵖ) :
 
 end CategoryTheory.Limits.IsTerminal
 
-namespace CategoryTheory.Limits.prod
+namespace TauCeti.CategoryTheory.Limits.prod
+
+open _root_.CategoryTheory _root_.CategoryTheory.Limits
 
 variable {C : Type u} [Category.{v} C] [HasBinaryProducts C] {A : Type*} [Category* A]
   (Y Z : C) (P : Cᵒᵖ ⥤ A)
@@ -133,7 +135,7 @@ lemma restrictionIso_inv_app (X : Cᵒᵖ) :
     (restrictionIso Y Z P).inv.app X = P.map (prod.associator Y Z X.unop).inv.op := by
   rfl
 
-end CategoryTheory.Limits.prod
+end TauCeti.CategoryTheory.Limits.prod
 
 namespace CategoryTheory
 

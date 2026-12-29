@@ -70,6 +70,7 @@ induction on the number of members.
 public section
 
 open CategoryTheory Limits TauCeti.CategoryTheory
+open TauCeti.CategoryTheory.Limits
 
 universe u
 

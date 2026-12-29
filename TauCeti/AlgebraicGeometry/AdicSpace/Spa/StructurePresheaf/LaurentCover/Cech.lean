@@ -90,6 +90,7 @@ above, Lemma 8.33 supplies the two-piece hypothesis in this comparison, giving
 public section
 
 open CategoryTheory Limits TopologicalSpace Opposite TauCeti.Huber TauCeti.CategoryTheory
+open TauCeti.CategoryTheory.Limits
 
 universe v
 

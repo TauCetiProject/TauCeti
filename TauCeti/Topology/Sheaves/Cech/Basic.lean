@@ -86,6 +86,7 @@ public section
 noncomputable section
 
 open CategoryTheory Limits TopologicalSpace Opposite TauCeti.CategoryTheory
+open TauCeti.CategoryTheory.Limits
 
 universe w u
 
