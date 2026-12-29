@@ -14,7 +14,9 @@ import TauCeti.Data.Int.SumSquares
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.BilinearMap.Sum
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.LinearAlgebra.Matrix.BilinearForm.Rank
 import TauCeti.LinearAlgebra.Matrix.Determinant.Valuation
+import TauCeti.LinearAlgebra.Matrix.Valuation.Dominant
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.FormallyReal
 import TauCeti.RingTheory.Valuation.ResidueCharacteristic
@@ -96,25 +98,18 @@ theorem exists_mem_support_valuation_le_valuation_apply [DecidableEq ι]
     (hb : ∀ i j, v (B (b i) (b j) - if i = j then 1 else 0) < 1) {l : ι →₀ R} {i : ι}
     (hi : i ∈ l.support) :
     ∃ m ∈ l.support, v (l i) ≤ v (B (b m) (Finsupp.linearCombination R b l)) := by
-  -- Take a coefficient `l m` of largest value.
+  -- Take a coefficient `l m` of largest value, and compare the entries of the Gram matrix.
   obtain ⟨m, hm, hmax⟩ := l.support.exists_max_image (fun i ↦ v (l i)) ⟨i, hi⟩
-  refine ⟨m, hm, ?_⟩
-  rcases eq_or_ne (v (l m)) 0 with h0 | h0
-  · exact (hmax i hi).trans (h0 ▸ zero_le)
-  -- In `B (b m) x = ∑ k, l k * B (b m) (b k)` the summand for `k = m` has the largest value.
-  have hdiag : v (l m * B (b m) (b m)) = v (l m) := by
-    rw [map_mul, v.map_eq_one_of_sub_one_lt_one (x := B (b m) (b m)) (by simpa using hb m m),
-      mul_one]
-  have hsum : B (b m) (Finsupp.linearCombination R b l) =
-      ∑ k ∈ l.support, l k * B (b m) (b k) := by
-    simp [Finsupp.linearCombination_apply, Finsupp.sum]
-  rw [hsum, v.map_sum_eq_of_lt hm fun k hk ↦ ?_, hdiag]
-  · exact hmax i hi
-  · obtain ⟨hk, hkm⟩ := Finset.mem_sdiff.1 hk
-    rw [hdiag, map_mul]
-    refine (mul_le_mul_left (hmax k hk) _).trans_lt
-      (mul_lt_of_lt_one_right (pos_iff_ne_zero.2 h0) ?_)
-    simpa [Ne.symm (Finset.notMem_singleton.1 hkm)] using hb m k
+  have hdiag : v (B (b m) (b m)) = 1 := v.map_eq_one_of_sub_one_lt_one (by simpa using hb m m)
+  have h := v.map_mulVec_of_forall_lt_diag (p := (⟨m, hm⟩ : l.support))
+    (A := BilinForm.toMatrixAux (fun k : l.support ↦ b k) B) (x := fun k ↦ l k)
+    (fun k hk ↦ by
+      have hmk : m ≠ k := fun h ↦ hk (Subtype.ext h.symm)
+      simpa [BilinForm.toMatrixAux_apply, hdiag, hmk] using hb m k)
+    fun k ↦ hmax k k.property
+  rw [toMatrixAux_mulVec_apply, Fintype.linearCombination_apply, BilinForm.toMatrixAux_apply,
+    hdiag, one_mul, ← Finsupp.linearCombination_eq_sum_coe_of_support_subset subset_rfl] at h
+  exact ⟨m, hm, (hmax i hi).trans_eq h.symm⟩
 
 /-- **Small changes of an almost orthonormal family.** If to distinct vectors `b (f k)` of an almost
 orthonormal family one adds combinations of the family with coefficients of value less than `1`,

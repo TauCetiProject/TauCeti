@@ -19,9 +19,12 @@ an `A`-linear map from an `A`-module to a `K`-module with a bilinear form `B`. L
 over `A` whose images in `V` are almost orthonormal: `B (j (b i)) (j (b k))` is congruent to `1` for
 `i = k` and to `0` for `i ≠ k`, modulo elements of value less than `1`.
 
-**Existence.** If `b` is such a basis and `β` is unitriangular in `b`, then the basis
-`Module.Basis.barInvariant` of vectors fixed by `β` is almost orthonormal too, provided that the
-coefficients allowed in its construction have value less than `1`.
+**Invariant bases.** Let `b` be such a basis, and assume the hypotheses of
+`Module.Basis.barInvariant`: the indices are ranked by a well-founded preorder, `β (b i) - b i` is
+a combination of the `b k` of smaller rank, `β (β (b i)) = b i`, and `N` is a non-unital subring of
+`A` such that every `s` with `σ s = -s` is `p - σ p` for some `p` in `N`. If moreover the elements
+of `N` have value less than `1` in `K`, then the basis `b.barInvariant` of vectors fixed by `β` is
+almost orthonormal too.
 
 **Uniqueness up to signs.** Let `K` be a field, let the residue field of `v` be formally real, let
 `j` be injective, and suppose that every `a` in `A` with `σ a = a` and `v a ≤ 1` has an integer as
@@ -34,9 +37,9 @@ For Lusztig's canonical bases of quantum groups, `A = ℤ[q, q⁻¹]`, `σ` is `
 
 ## Main results
 
-* `Module.Basis.valuation_apply_barInvariant_sub_lt_one`: the basis fixed by `β` is almost
-  orthonormal.
-* `Module.Basis.eq_or_eq_neg_of_map_eq_self`: uniqueness up to signs.
+* `Module.Basis.valuation_apply_barInvariant_sub_lt_one`: the basis `b.barInvariant` is almost
+  orthonormal, under the hypotheses above.
+* `Module.Basis.exists_eq_or_eq_neg_of_map_eq_self`: uniqueness up to signs.
 * `Module.Basis.span_image_eq_span_range_of_map_eq_self`: the span of a family of vectors `x` as
   above is spanned by the vectors of `b` that it contains.
 
@@ -85,7 +88,7 @@ variable {K V : Type*} [Field K] [Algebra A K] {v : Valuation K Γ₀}
 and suppose that every `a` in `A` with `σ a = a` and `v a ≤ 1` has an integer as image in `K`. Let
 `b` be a basis of vectors fixed by `β`, with almost orthonormal image under `j`. If `x` is fixed by
 `β` and `B (j x) (j x)` is congruent to `1`, then `x` is `b i` or `-b i` for some `i`. -/
-theorem eq_or_eq_neg_of_map_eq_self (hj : Function.Injective j)
+theorem exists_eq_or_eq_neg_of_map_eq_self (hj : Function.Injective j)
     (hσ : ∀ a, σ a = a → v (algebraMap A K a) ≤ 1 → ∃ n : ℤ, algebraMap A K a = n)
     (hb : ∀ i, β (b i) = b i)
     (hB : ∀ i k, v (B (j (b i)) (j (b k)) - if i = k then 1 else 0) < 1) {x : E} (hx : β x = x)
@@ -122,7 +125,7 @@ theorem span_image_eq_span_range_of_map_eq_self (hj : Function.Injective j)
   refine le_antisymm (span_le.2 (Set.image_subset_iff.2 fun i hi ↦ hi)) (span_le.2 ?_)
   rintro _ ⟨k, rfl⟩
   have hk : c k ∈ span A (Set.range c) := subset_span ⟨k, rfl⟩
-  obtain ⟨i, hi | hi⟩ := b.eq_or_eq_neg_of_map_eq_self hj hσ hb hB (hc k) (hcc k)
+  obtain ⟨i, hi | hi⟩ := b.exists_eq_or_eq_neg_of_map_eq_self hj hσ hb hB (hc k) (hcc k)
   · rw [hi] at hk ⊢
     exact subset_span ⟨i, hk, rfl⟩
   · rw [hi, neg_mem_iff] at hk
