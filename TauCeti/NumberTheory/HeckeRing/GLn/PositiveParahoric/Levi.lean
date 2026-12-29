@@ -301,8 +301,13 @@ private noncomputable def leviHeckeLinearEquiv :
 private theorem leviHeckeLinearEquiv_single_mk
     (g : (positiveParahoricMonoid b K ϖ).comap (leviSubgroup b L).subtype) (c : R) :
     leviHeckeLinearEquiv b K hK hπ hϖ R (single R (HeckeCoset.mk _ _ g) c) =
-      single R (HeckeCoset.mk _ _ ⟨((g : leviSubgroup b L) : GL I L), g.property⟩) c :=
-  (mapDomain_single R _ _ c).trans (congrArg (single R · c) (leviHeckeCosetMap_mk g))
+      single R (HeckeCoset.mk _ _ ⟨((g : leviSubgroup b L) : GL I L), g.property⟩) c := by
+  rw [← leviHeckeCosetMap_mk, ← mapDomain_single, leviHeckeLinearEquiv]
+  -- `HeckeCosetModule` is a type synonym of `Finsupp`, so `Finsupp.mapDomain.coe_linearEquiv` does
+  -- not rewrite here. By definition, the equivalence acts as `Finsupp.mapDomain` along the
+  -- underlying function `leviHeckeCosetMap b K ϖ` of `Equiv.ofBijective`.
+  exact congrFun (Finsupp.mapDomain.coe_linearEquiv R R (Equiv.ofBijective _
+    (leviHeckeCosetMap_bijective hK hπ hϖ))) _
 
 private theorem leviHeckeLinearEquiv_positiveParahoricLeviHeckeElem {a : β → ℤ}
     (ha : Antitone a) :

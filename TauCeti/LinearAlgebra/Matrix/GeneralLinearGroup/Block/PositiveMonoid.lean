@@ -348,6 +348,27 @@ theorem inv_blockCocharacter_mul_map_mul_mem {π : O} {ϖ : Lˣ} (hπ : algebraM
         fun i j h ↦ hN.blockTriangular
           (toDual_lt_toDual.mpr (ha.reflect_lt (neg_lt_neg_iff.mp h)))
 
+/-- The Iwahori decomposition `TauCeti.BlockCongruenceSubgroup.exists_blockUDL` in `GL_I(O)`: if `K`
+lies in the Jacobson radical, every `q ∈ 𝒬` is `u d n` with `u` block upper unitriangular, `d` in
+the block diagonal Levi subgroup and `n ∈ 𝒬` block lower unitriangular. -/
+private theorem exists_eq_mul_mul_of_mem_blockCongruenceSubgroup (hK : K ≤ Ring.jacobson O)
+    {q : GL I O} (hq : q ∈ blockCongruenceSubgroup b ⊤ K) :
+    ∃ u ∈ unitriangularSubgroup b O, ∃ d ∈ leviSubgroup b O,
+      ∃ n ∈ unitriangularSubgroup (toDual ∘ b) O ⊓ blockCongruenceSubgroup b ⊤ K,
+        q = u * d * n := by
+  obtain ⟨U, D, N, hU, hD, hD', hN, hNK, hDdet, hUDN⟩ :=
+    BlockCongruenceSubgroup.exists_blockUDL hK hq
+  refine ⟨GeneralLinearGroup.mk'' U hU.isUnit_det, by
+    rwa [mem_unitriangularSubgroup, GeneralLinearGroup.val_mk''],
+    GeneralLinearGroup.mk'' D hDdet, (mem_leviSubgroup b).mpr fun i j hij ↦ ?_,
+    GeneralLinearGroup.mk'' N hN.isUnit_det, Subgroup.mem_inf.mpr ⟨by
+      rwa [mem_unitriangularSubgroup, GeneralLinearGroup.val_mk''],
+      (mem_blockCongruenceSubgroup_iff_of_le le_top).mpr
+        ⟨fun _ _ h ↦ hNK h, fun _ _ _ ↦ Submodule.mem_top⟩⟩, Units.ext ?_⟩
+  · rw [GeneralLinearGroup.val_mk'']
+    exact hij.lt_or_gt.elim (fun h ↦ hD' (toDual_lt_toDual.mpr h)) fun h ↦ hD h
+  · simpa only [Units.val_mul, GeneralLinearGroup.val_mk''] using hUDN
+
 /-- **The left cosets in a double coset.** If `K` lies in the Jacobson radical, `ϖ` is the image of
 `π ∈ O` and `a` is antitone, every element `q₁ ν_a(ϖ) q₂` of `𝒬 ν_a(ϖ) 𝒬` is `u ν_a(ϖ) q` with `u`
 integral block upper unitriangular and `q ∈ 𝒬`. So `𝒬 ν_a(ϖ) 𝒬 = N_Q(O) ν_a(ϖ) 𝒬`. -/
@@ -360,30 +381,15 @@ theorem exists_map_mul_blockCocharacter_mul_map_eq (hK : K ≤ Ring.jacobson O) 
           GeneralLinearGroup.map (algebraMap O L) q₂ =
         GeneralLinearGroup.map (algebraMap O L) u * blockCocharacter b ϖ a *
           GeneralLinearGroup.map (algebraMap O L) q := by
-  -- Write `q₁ = U D N` and move `N` to the right through `ν_a(ϖ)`, and `D` past it.
-  obtain ⟨U, D, N, hU, hD, hD', hN, hNK, hDdet, hUDN⟩ :=
-    BlockCongruenceSubgroup.exists_blockUDL hK hq₁
-  set d := GeneralLinearGroup.mk'' D hDdet
-  set n := GeneralLinearGroup.mk'' N hN.isUnit_det
-  have hn : n ∈ unitriangularSubgroup (toDual ∘ b) O ⊓ blockCongruenceSubgroup b ⊤ K :=
-    Subgroup.mem_inf.mpr ⟨by rwa [mem_unitriangularSubgroup, GeneralLinearGroup.val_mk''],
-      (mem_blockCongruenceSubgroup_iff_of_le le_top).mpr
-      ⟨fun _ _ h ↦ hNK h, fun _ _ _ ↦ Submodule.mem_top⟩⟩
+  -- Write `q₁ = u d n` and move `n` to the right through `ν_a(ϖ)`, and `d` past it.
+  obtain ⟨u, hu, d, hd, n, hn, rfl⟩ := exists_eq_mul_mul_of_mem_blockCongruenceSubgroup hK hq₁
   obtain ⟨n', hn', hn'eq⟩ := inv_blockCocharacter_mul_map_mul_mem hπ ha hn
   set f := GeneralLinearGroup.map (n := I) (algebraMap O L)
-  have hd : d ∈ blockCongruenceSubgroup b ⊤ K :=
-    blockTriangularGroup_le_blockCongruenceSubgroup (mem_blockTriangularGroup_iff.mpr hD)
   have hdν : Commute (blockCocharacter b ϖ a) (f d) :=
-    commute_blockCocharacter ((mem_leviSubgroup b).mpr fun i j hij ↦ by
-      rcases hij.lt_or_gt with h | h
-      · simp [f, d, hD' (toDual_lt_toDual.mpr h)]
-      · simp [f, d, hD h]) ϖ a
-  refine ⟨GeneralLinearGroup.mk'' U hU.isUnit_det, by
-    rwa [mem_unitriangularSubgroup, GeneralLinearGroup.val_mk''], d * n' * q₂,
-    mul_mem (mul_mem hd (Subgroup.mem_inf.mp hn').2) hq₂, ?_⟩
-  have hq : q₁ = GeneralLinearGroup.mk'' U hU.isUnit_det * d * n := Units.ext <| by
-    simpa only [d, n, Units.val_mul, GeneralLinearGroup.val_mk''] using hUDN
-  rw [hq, map_mul, map_mul, map_mul, map_mul, hn'eq]
+    commute_blockCocharacter (map_mem_leviSubgroup _ hd) ϖ a
+  refine ⟨u, hu, d * n' * q₂, mul_mem (mul_mem (blockTriangularGroup_le_blockCongruenceSubgroup
+    (leviSubgroup_le_blockTriangularGroup hd)) (Subgroup.mem_inf.mp hn').2) hq₂, ?_⟩
+  rw [map_mul, map_mul, map_mul, map_mul, hn'eq]
   simp only [mul_assoc]
   rw [← mul_assoc (blockCocharacter b ϖ a) (f d), hdν.eq]
   group
@@ -521,44 +527,34 @@ theorem mem_positiveParahoricMonoid_and_mem_leviSubgroup_iff (hK : K ≤ Ring.ja
   obtain ⟨q₁, hq₁, q₂, hq₂, a, ha, hg'⟩ := (mem_positiveParahoricMonoid_iff hK hπ).mp hg
   obtain ⟨u, hu, q, hq, h⟩ := exists_map_mul_blockCocharacter_mul_map_eq hK hπ hq₁ hq₂ ha
   rw [h] at hg'
-  -- Write `g = u ν q` with `u` integral block upper unitriangular and `q = U D N` by the Iwahori
-  -- decomposition. Moving `U` to the left through `ν` gives `g = u' ν D N` with `u'` block upper
-  -- unitriangular. As `g` and `ν D` are block diagonal, taking block diagonal parts of
-  -- `u'⁻¹ g = ν D N` shows `g = ν D`.
-  obtain ⟨U, D, N, hU, hD, hD', hN, -, hDdet, hUDN⟩ := BlockCongruenceSubgroup.exists_blockUDL hK hq
+  -- Write `g = u ν q` with `u` integral block upper unitriangular and `q = u₀ d n` by the Iwahori
+  -- decomposition. Moving `u₀` to the left through `ν` gives `g = u u₁ (ν d) n` with `u u₁` block
+  -- upper unitriangular. So `g⁻¹ (u u₁) = n⁻¹ (ν d)⁻¹` are two block `LDU` factorizations of one
+  -- matrix, and their middle factors `g⁻¹` and `(ν d)⁻¹` agree.
+  obtain ⟨u₀, hu₀, d, hd, n, hn, rfl⟩ := exists_eq_mul_mul_of_mem_blockCongruenceSubgroup hK hq
+  obtain ⟨u₁, hu₁, hu₁eq⟩ := blockCocharacter_mul_map_mul_inv_mem hπ ha hu₀
   set f := GeneralLinearGroup.map (n := I) (algebraMap O L)
   set ν := blockCocharacter b ϖ a
-  set d := GeneralLinearGroup.mk'' D hDdet
-  obtain ⟨u₁, hu₁, hu₁eq⟩ := blockCocharacter_mul_map_mul_inv_mem hπ ha
-    (u := GeneralLinearGroup.mk'' U hU.isUnit_det)
-    (by rwa [mem_unitriangularSubgroup, GeneralLinearGroup.val_mk''])
-  replace hu₁eq : f u₁ = ν * f (GeneralLinearGroup.mk'' U hU.isUnit_det) * ν⁻¹ := hu₁eq
-  have hdM : d ∈ leviSubgroup b O := (mem_leviSubgroup b).mpr fun i j hij ↦ by
-    rcases hij.lt_or_gt with h | h
-    · simp [d, hD' (toDual_lt_toDual.mpr h)]
-    · simp [d, hD h]
-  have hνdM : ν * f d ∈ leviSubgroup b L :=
-    mul_mem (blockCocharacter_mem_leviSubgroup ϖ a) (map_mem_leviSubgroup _ hdM)
-  set n := GeneralLinearGroup.mk'' N hN.isUnit_det
-  have hw : ((f (u * u₁))⁻¹ : GL I L).val.blockDiagonalPart b = 1 := by
-    rw [← map_inv, GeneralLinearGroup.val_map_apply]
-    exact (((mem_unitriangularSubgroup b).mp (inv_mem (mul_mem hu hu₁))).map
-      _).blockDiagonalPart_eq_one
-  have hn : (f n).val.blockDiagonalPart b = 1 := by
-    rw [GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_mk'']
-    exact (hN.map _).blockDiagonalPart_eq_one
-  have hq' : q = GeneralLinearGroup.mk'' U hU.isUnit_det * d * n :=
-    Units.ext (by rw [Units.val_mul, Units.val_mul]; exact hUDN)
-  have e := congrArg (fun M : GL I L ↦ M.val.blockDiagonalPart b)
-    (show (f (u * u₁))⁻¹ * g = ν * f d * f n by
-      rw [← hg', hq', map_mul, map_mul, map_mul, hu₁eq]
-      group)
-  simp only [Units.val_mul (ν * f d)] at e
-  rw [Units.val_mul, blockDiagonalPart_mul_of_blockDiagonalPart_eq_right
-      (blockDiagonalPart_eq_of_mem_leviSubgroup b hgM), hw, one_mul,
-    blockDiagonalPart_mul_of_blockDiagonalPart_eq_left
-      (blockDiagonalPart_eq_of_mem_leviSubgroup b hνdM), hn, mul_one] at e
-  exact ⟨a, ha, d, hdM, Units.ext e.symm⟩
+  have hνd : (ν * f d)⁻¹ ∈ leviSubgroup b L :=
+    inv_mem (mul_mem (blockCocharacter_mem_leviSubgroup ϖ a) (map_mem_leviSubgroup _ hd))
+  have hn' := (mem_unitriangularSubgroup _).mp (inv_mem (Subgroup.mem_inf.mp hn).1)
+  have hu' := (mem_unitriangularSubgroup b).mp (mul_mem hu hu₁)
+  have e : g⁻¹ * f (u * u₁) = f n⁻¹ * (ν * f d)⁻¹ := by
+    rw [← hg', map_mul, map_mul, map_mul, map_inv, hu₁eq]
+    group
+  -- A block diagonal matrix is block triangular for both orders of the blocks.
+  have hdiag {x : GL I L} (hx : x ∈ leviSubgroup b L) :
+      x.val.BlockTriangular b ∧ x.val.BlockTriangular (toDual ∘ b) :=
+    ⟨blockTriangular_val_of_mem_leviSubgroup hx,
+      blockTriangular_val_of_mem_leviSubgroup ((leviSubgroup_toDual b L).symm ▸ hx)⟩
+  have hmid := (eq_of_blockLDU_eq blockUnitriangular_one (hdiag (inv_mem hgM)).1
+    (hdiag (inv_mem hgM)).2 (hu'.map (algebraMap O L)) (hn'.map (algebraMap O L)) (hdiag hνd).1
+    (hdiag hνd).2 blockUnitriangular_one
+    (isUnits_det_units g⁻¹) (by
+      rw [Matrix.one_mul, Matrix.mul_one]
+      simpa only [Units.val_mul, f, GeneralLinearGroup.val_map_apply] using
+        congrArg Units.val e)).2.1
+  exact ⟨a, ha, d, hd, (inv_injective (Units.ext hmid)).symm⟩
 
 end Monoid
 
