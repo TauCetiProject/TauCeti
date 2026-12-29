@@ -5,12 +5,10 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Defs
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Map
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.HomEquiv
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
-import TauCeti.RingTheory.TensorProduct.LiftEquiv
 
 /-!
 # Points of a descended group algebra
@@ -109,14 +107,12 @@ theorem AlgHom.groupAlgebraInvariantsPointsMulEquiv_mapValue_apply
     ρ.groupAlgebraInvariantsPointsMulEquiv B (AlgHom.mapValue q b) m =
       Units.map (q : A →* B) (ρ.groupAlgebraInvariantsPointsMulEquiv A b
         (.ofAdd (ρ σ⁻¹ m.toAdd))) := by
-  apply Units.ext
-  have h := AlgHom.liftEquiv_rTensor_apply b.ofConv (σ : L →ₐ[k] L) q hq
-    (σ⁻¹ • (groupAlgebraInvariantsCharacterEquiv ρ).symm m).val
-  rw [TauCeti.ScalarAut.algebraTensorProductMap_eq_smul, ← TauCeti.ScalarAut.val_smul,
-    smul_inv_smul, smul_groupAlgebraInvariantsCharacterEquiv_symm_apply] at h
-  simpa only [Representation.val_groupAlgebraInvariantsPointsMulEquiv_apply,
-    groupAlgebraInvariantsCharacterEquiv_symm_apply_val, Units.coe_map, MonoidHom.coe_ofClass,
-    AlgHom.mapValue_apply, ofConv_toConv] using h
+  simp only [Representation.groupAlgebraInvariantsPointsMulEquiv, MulEquiv.trans_apply,
+    MulEquiv.monoidHomCongrLeft_apply, MonoidHom.comp_apply]
+  rw [splitPointsMulEquiv_mapValue_apply _ q σ hq]
+  exact congrArg (fun χ ↦ Units.map (q : A →* B)
+    (splitPointsMulEquiv A ρ.groupAlgebraInvariants_splitsOver b χ))
+    (smul_groupAlgebraInvariantsCharacterEquiv_symm_apply ρ σ⁻¹ m)
 
 /-- An `L`-algebra map acts by postcomposition on characters. -/
 @[simp↓]
