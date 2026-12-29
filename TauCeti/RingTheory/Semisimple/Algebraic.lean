@@ -26,7 +26,8 @@ radical of the trace pairing of `T` is a finite product of matrix algebras.
 
 ## Main results
 
-* `Algebra.IsAlgebraic.isSemisimpleRing_of_jacobson_eq_bot`: the criterion for semisimplicity.
+* `Algebra.IsAlgebraic.isSemisimpleRing_of_jacobson_eq_bot_of_orthogonalIdempotents_le`: the
+  criterion for semisimplicity.
 * `Algebra.IsAlgebraic.finite_of_isSemisimpleRing`: a semisimple algebraic algebra over an
   algebraically closed field is finite-dimensional.
 
@@ -46,7 +47,8 @@ include K in
 /-- **A criterion for semisimplicity.** Let `B` be an algebraic algebra over a field with zero
 Jacobson radical. If each family of nonzero orthogonal idempotents of `B` has at most `d` members,
 then `B` is a semisimple ring. -/
-theorem isSemisimpleRing_of_jacobson_eq_bot (hB : Ring.jacobson B = ⊥) {d : ℕ}
+theorem isSemisimpleRing_of_jacobson_eq_bot_of_orthogonalIdempotents_le
+    (hB : Ring.jacobson B = ⊥) {d : ℕ}
     (hd : ∀ (n : ℕ) (e : Fin n → B), OrthogonalIdempotents e → (∀ i, e i ≠ 0) → n ≤ d) :
     IsSemisimpleRing B := by
   classical

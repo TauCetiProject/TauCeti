@@ -130,7 +130,7 @@ finiteness of the algebra is assumed. -/
 theorem isSemisimpleRing_quotient_traceRadical (hT : IsPseudocharacter T d)
     (hd : (d.factorial : k) ≠ 0) : IsSemisimpleRing (R ⧸ T.traceRadical hT.map_mul_comm) :=
   have := hT.isAlgebraic_quotient_traceRadical hd
-  Algebra.IsAlgebraic.isSemisimpleRing_of_jacobson_eq_bot k
+  Algebra.IsAlgebraic.isSemisimpleRing_of_jacobson_eq_bot_of_orthogonalIdempotents_le k
     (hT.jacobson_quotient_traceRadical_eq_bot hd)
     fun _ _ he he0 ↦ hT.card_le_of_orthogonalIdempotents hd he he0
 
