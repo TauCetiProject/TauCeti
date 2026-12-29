@@ -336,13 +336,10 @@ private theorem isoModSerre_singularHomologyMap_of_commSq_of_cwComplex
   have h := isoModSerre_singularHomologyMap_preimage_of_commSq (C := univ) hp hp' R P Q hQP sq k
     (fun b _ ↦ hfib b)
   -- The parts of the total spaces over the whole base are the total spaces.
-  let ι (X : _root_.TopCat.{u}) (q : X ⟶ B) : _root_.TopCat.of (q ⁻¹' univ) ≅ X :=
-    _root_.TopCat.isoOfHomeo (Homeomorph.Set.univ X)
-  have hcomm : f.preimageMap hf univ ≫ (ι E' p').hom = (ι E p).hom ≫ f := by
-    ext x
-    exact f.coe_preimageMap_apply hf univ x
-  refine P.isoModSerre.of_precomp (H.map (ι E p).hom) _ (P.isoModSerre_of_isIso _) ?_
-  rw [← H.map_comp, ← hcomm, H.map_comp]
+  refine P.isoModSerre.of_precomp (H.map (p.preimageIsoOfEqUniv preimage_univ).hom) _
+    (P.isoModSerre_of_isIso _) ?_
+  rw [← H.map_comp, ← f.preimageMap_comp_preimageIsoOfEqUniv_hom hf preimage_univ preimage_univ,
+    H.map_comp]
   exact P.isoModSerre.comp_mem _ _ h (P.isoModSerre_of_isIso _)
 
 end Base
@@ -422,12 +419,9 @@ theorem isoModSerre_singularHomologyMap_of_commSq {B' : _root_.TopCat.{u}} {p' :
     P.isoModSerre (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) k).obj
       (ModuleCat.of R R)).map f) := by
   -- `f` factors through the base change `B ×_{B'} E'` of `p'` along `g`, by a map over `B`.
-  let l : E ⟶ _root_.TopCat.of { x : B × E' // g x.1 = p' x.2 } :=
-    PullbackCone.IsLimit.lift (_root_.TopCat.pullbackConeIsLimit g p') p f sq.w.symm
-  have hl₁ : l ≫ _root_.TopCat.pullbackFst g p' = p :=
-    PullbackCone.IsLimit.lift_fst _ _ _ _
-  have hl₂ : l ≫ _root_.TopCat.pullbackSnd g p' = f :=
-    PullbackCone.IsLimit.lift_snd _ _ _ _
+  let l := sq.pullbackLift
+  have hl₁ := sq.pullbackLift_comp_pullbackFst
+  have hl₂ := sq.pullbackLift_comp_pullbackSnd
   let sqL : CommSq l p (_root_.TopCat.pullbackFst g p') (𝟙 B) :=
     ⟨hl₁.trans (Category.comp_id p).symm⟩
   have hL := isoModSerre_singularHomologyMap_of_commSq_id hp
@@ -442,13 +436,8 @@ theorem isoModSerre_singularHomologyMap_of_commSq {B' : _root_.TopCat.{u}} {p' :
     -- base change with those of `p'`.
     let H := (AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)
     have hcomm : sqL.fiberMap b ≫ (p'.fiberPullbackFstIso g b).hom = 𝟙 _ ≫ sq.fiberMap b := by
-      ext x
-      rw [Category.id_comp]
-      -- The composite is typed over `(𝟙 B) b` rather than `b`, so `rw` cannot match it.
-      erw [ConcreteCategory.comp_apply, TopCat.Hom.fiberPullbackFstIso_hom_apply_coe]
-      rw [sq.fiberMap_apply_coe]
-      exact (congrArg (fun y : _root_.TopCat.of { x : B × E' // g x.1 = p' x.2 } ↦ y.val.2)
-        (sqL.fiberMap_apply_coe b x)).trans (ConcreteCategory.congr_hom hl₂ x.val)
+      rw [Category.id_comp, sqL.fiberMap_eq_preimageMap hl₁]
+      exact sq.preimageMap_pullbackLift_comp_fiberPullbackFstIso_hom b
     -- The fibre map of `sqL` lands over `(𝟙 B) b` rather than `b`, so compare the two maps as
     -- isomorphic arrows, as in `isoModSerre_singularHomologyMap_of_commSq_id`.
     have hc := (CommSq.mk hcomm).map H
@@ -522,7 +511,7 @@ theorem isoModSerre_singularHomologyMap_of_prop_fiber (hQP : Q ≤ P) (hp : serr
   have := hconn b
   rcases eq_or_ne q 0 with rfl | hq0
   · -- In degree zero the fibre and the point are path-connected, so the map is an isomorphism.
-    have := IsIso.of_isIso_fac_right (singularHomologyMap_singularHomology₀ε (ModuleCat.of R R) t)
+    have := isIso_singularHomologyMap_zero_of_pathConnectedSpace (ModuleCat.of R R) t
     exact ⟨Q.prop_of_isZero (isZero_kernel_of_mono _), Q.prop_of_isZero (isZero_cokernel_of_epi _)⟩
   · -- In positive degrees the homology of the point vanishes: the map is zero, its kernel is the
     -- homology of the fibre and its cokernel vanishes.
@@ -599,9 +588,8 @@ theorem isIso_singularHomologyMap_of_isZero_fiber (hp : serreFibrations p) (R : 
   refine isIso_singularHomologyMap_of_isIso_fiber_to_point hp R k fun b q hq ↦ ?_
   have := hconn b
   rcases eq_or_ne q 0 with rfl | hq0
-  · -- In degree zero both augmentations are isomorphisms, and the map commutes with them.
-    exact IsIso.of_isIso_fac_right
-      (singularHomologyMap_singularHomology₀ε (ModuleCat.of R R) _)
+  · -- In degree zero the fibre and the point are path-connected.
+    exact isIso_singularHomologyMap_zero_of_pathConnectedSpace (ModuleCat.of R R) _
   · -- In positive degrees both groups vanish; the point is contractible.
     exact (hfib b q hq0 hq).isIso
       (isZero_singularHomologyFunctor_of_contractibleSpace _ (_root_.TopCat.of PUnit) hq0) _

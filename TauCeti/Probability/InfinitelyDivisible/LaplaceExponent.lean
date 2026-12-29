@@ -14,8 +14,9 @@ public import TauCeti.Probability.InfinitelyDivisible.LevyTriplet
 We define `laplaceExponent` from a `LevyTriplet` and identify its formula with
 `bernsteinLevyKhintchineExponent` using
 `MeasureTheory.integral_map_toNNReal_of_ae_nonneg` to transport the jump integral. The formula is
-homogeneous in the triplet: for `c ≥ 0`, the Laplace exponent of `c • T` is `c` times that of `T`
-(`TauCeti.laplaceExponent_smul`).
+homogeneous in the triplet: for `c ≥ 0`, the compensated drift and the Laplace exponent of `c • T`
+are `c` times those of `T` (`TauCeti.LevyTriplet.smul_drift_sub_integral`,
+`TauCeti.laplaceExponent_smul`).
 -/
 
 public section
@@ -50,12 +51,20 @@ lemma laplaceExponent_apply (T : LevyTriplet) (s : ℝ) :
 theorem laplaceExponent_zero (T : LevyTriplet) : laplaceExponent T 0 = 0 := by
   simp [laplaceExponent_apply]
 
+/-- The compensated drift `T.drift - ∫ x in Ioc 0 1, x ∂T.levyMeasure` of `c • T` is `c` times
+that of `T`. -/
+theorem LevyTriplet.smul_drift_sub_integral (T : LevyTriplet) (c : ℝ≥0) :
+    (c • T).drift - ∫ x in Ioc 0 1, x ∂(c • T).levyMeasure =
+      c * (T.drift - ∫ x in Ioc 0 1, x ∂T.levyMeasure) := by
+  rw [smul_drift, smul_levyMeasure, Measure.restrict_smul, integral_smul_nnreal_measure,
+    NNReal.smul_def, smul_eq_mul, ← mul_sub]
+
 /-- The Laplace exponent of `c • T` is `c` times that of `T`. -/
 @[simp]
 theorem laplaceExponent_smul (c : ℝ≥0) (T : LevyTriplet) (s : ℝ) :
     laplaceExponent (c • T) s = c * laplaceExponent T s := by
-  simp only [laplaceExponent_apply, LevyTriplet.smul_drift, LevyTriplet.smul_levyMeasure,
-    Measure.restrict_smul, integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
+  rw [laplaceExponent_apply, laplaceExponent_apply, LevyTriplet.smul_drift_sub_integral,
+    LevyTriplet.smul_levyMeasure, integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
   ring
 
 /-- If the jump measure of `T` is carried by `Ici 0`, its Laplace exponent formula agrees

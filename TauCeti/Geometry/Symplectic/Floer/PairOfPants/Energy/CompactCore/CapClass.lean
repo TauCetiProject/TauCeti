@@ -50,7 +50,7 @@ it. In the namespace `TauCeti.SmoothTwoForm`, its curvature is integrable
 (`IsNondegenerate.integrableOn_hamiltonianCurvature_pairOfPantsPerturbation_add`), and its
 integrated curvature is bounded by `B₀ + B₁ + B_∞ + C` uniformly over the family, since `M` is
 compact
-(`IsNondegenerate.exists_lintegral_enorm_hamiltonianCurvature_pairOfPantsPerturbation_add_le`).
+(`IsNondegenerate.exists_abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_add_le`).
 
 ## References
 
@@ -182,7 +182,7 @@ theorem exists_setIntegral_le_action_add_action_sub_action_add_of_pairOfPantsPer
             -ᵥ κ) + ((∑ q, B q) + C) := by
   -- The curvature allowance of the family, on the compact target window `M`.
   obtain ⟨C, hC, hbound⟩ :=
-    hω.exists_lintegral_enorm_hamiltonianCurvature_pairOfPantsPerturbation_add_le hH hHs hB hδs hδt
+    hω.exists_abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_add_le hH hHs hB hδs hδt
       hA hD isCompact_univ hU hDU hcore hs ht
   refine ⟨C, hC, fun p hp u hu J hJ hfloer harea s₀ hs₀ Y hY huY Jq hJq hJt φ hYφ hφ H' hHH' hH'
     hH'per J' hJJ' W hW hJ' hJ'per hYW L hL hnd y₀ y₁ y γ₀ γ₁ γ hγ₀ hγ₁ hγ ha₀ ha₁ ha hc₀ hc₁ h₀₁ h₀
@@ -206,15 +206,7 @@ theorem exists_setIntegral_le_action_add_action_sub_action_add_of_pairOfPantsPer
   have hR := hω.integrableOn_hamiltonianCurvature_pairOfPantsPerturbation_add (δs := δs p)
     (δt := δt p) hH hHs (hδs.comp hι) (hδt.comp hι) hD hU hDU hcore (hs p hp) (ht p hp)
     hu.continuousOn
-  have hRC : -((∑ q, B q) + C) ≤ ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
-      (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs p z x)
-      (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I +
-        δt p z x) z (u z) := by
-    refine neg_le_of_abs_le ?_
-    rw [← ENNReal.ofReal_le_ofReal_iff (add_nonneg (Finset.sum_nonneg fun q _ ↦
-      (abs_nonneg _).trans (hB q 0 (u 0))) hC), ← Real.eNorm_eq_ofReal_abs]
-    exact (eNorm_integral_le_lintegral_eNorm _).trans
-      ((setLIntegral_le_lintegral _ _).trans (hbound p hp u fun _ _ ↦ mem_univ _))
+  have hRC := neg_le_of_abs_le (hbound p hp u fun _ _ ↦ mem_univ _)
   rw [← hKs, ← hKt] at hfloer hR hRC ⊢
   -- `K` and `H` are given explicitly: otherwise they are unified with the unfolded datum through
   -- its smoothness, before `hH` fixes `H`, and the hypotheses stated with `K` no longer match.

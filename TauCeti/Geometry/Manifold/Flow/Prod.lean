@@ -7,7 +7,11 @@ module
 
 public import TauCeti.Dynamics.Flow.Basic
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
+public import TauCeti.Geometry.Manifold.VectorField.Constant
 public import TauCeti.Geometry.Manifold.VectorField.Prod
+import TauCeti.Geometry.Manifold.Flow.NormedSpace
+import TauCeti.Geometry.Manifold.Flow.Related
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.IntegralCurve.Prod
 
 /-!
@@ -19,6 +23,9 @@ with the same time (`TauCeti.Manifold.maximalIntegralCurveInterval_prodVectorFie
 `TauCeti.Manifold.maximalIntegralCurve_prodVectorField`). So a product of complete fields is
 complete, and conversely when neither factor is empty. For complete `C¹` fields the global flow of
 the product field is the product `Flow.prod` of the global flows.
+
+For a constant field on a normed space paired with the zero field on a manifold,
+`TauCeti.flowOf_prodVectorField_constVectorField_zero` computes the flow by translation.
 
 ## Main results
 
@@ -51,6 +58,15 @@ theorem IsCompleteVectorField.prodVectorField (hX : IsCompleteVectorField X)
 
 namespace Manifold
 
+/-- Translation by a constant velocity is an integral curve of the product of a constant
+field with the zero field. -/
+theorem isMIntegralCurve_prodVectorField_constVectorField_zero (v : F) (p : F × M) :
+    IsMIntegralCurve (fun t : ℝ ↦ (p.1 + t • v, p.2))
+      (prodVectorField (constVectorField v) (0 : (x : M) → TangentSpace I x)) := by
+  refine isMIntegralCurve_prodVectorField_iff.2 ⟨?_, isMIntegralCurve_const rfl⟩
+  rw [constVectorField_eq]
+  exact isMIntegralCurve_translation v p.1
+
 /-- On a product of nonempty manifolds, a product field is complete exactly when both factors
 are. -/
 @[simp]
@@ -61,6 +77,43 @@ theorem isCompleteVectorField_prodVectorField_iff [Nonempty M] [Nonempty N] :
     maximalIntegralCurveInterval_prodVectorField, inf_eq_top_iff, forall_and, forall_const]
 
 end Manifold
+
+private theorem mem_translation_flowDomain (v : F) (t : ℝ) (p : F × M) :
+    (t, p) ∈ flowDomain (Manifold.prodVectorField (constVectorField v)
+      (0 : (x : M) → TangentSpace I x)) := by
+  have h := Manifold.isMIntegralCurve_prodVectorField_constVectorField_zero (I := I) v p
+  rw [mem_flowDomain, h.maximalIntegralCurveInterval_eq_univ (x := p) (by simp)]
+  exact mem_univ _
+
+/-- The first coordinate translates at constant velocity even without smoothness
+assumptions on the second factor. -/
+@[simp↓]
+theorem fst_flowOf_prodVectorField_constVectorField_zero (v : F) (t : ℝ) (p : F × M) :
+    (flowOf (Manifold.prodVectorField (constVectorField v)
+      (0 : (x : M) → TangentSpace I x)) t p).1 = p.1 + t • v := by
+  have he := mdifferentiable_fst.apply_flowOf (contMDiff_constVectorField v)
+    (fun x ↦ by
+      rw [mfderiv_fst]
+      exact Manifold.prodVectorField_fst (constVectorField v)
+        (0 : (y : M) → TangentSpace I y) x)
+    (mem_translation_flowDomain (I := I) v t p)
+  rw [he, constVectorField_eq, flowOf_const]
+
+/-- The product of a constant and a zero field translates only the first factor. -/
+@[simp high]
+theorem flowOf_prodVectorField_constVectorField_zero [IsManifold I 1 M]
+    (v : F) (t : ℝ) (p : F × M) :
+    flowOf (Manifold.prodVectorField (constVectorField v)
+      (0 : (x : M) → TangentSpace I x)) t p = (p.1 + t • v, p.2) := by
+  refine Prod.ext (fst_flowOf_prodVectorField_constVectorField_zero v t p) ?_
+  obtain ⟨γ, a, b, hγ, hp, h0, ht, he⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq
+      (mem_flowDomain.mp (mem_translation_flowDomain (I := I) v t p))
+  rw [flowOf_apply, he]
+  change (γ t).2 = p.2
+  exact ((Manifold.isMIntegralCurveOn_prodVectorField_iff.mp hγ).2.apply_eq_of_eq_zero
+    isPreconnected_Ioo h0 (Bundle.contMDiff_zeroSection ℝ (TangentSpace I) _) rfl ht).trans
+    (congrArg Prod.snd hp)
 
 variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
   [T2Space N] [IsManifold J 1 N] [BoundarylessManifold J N]

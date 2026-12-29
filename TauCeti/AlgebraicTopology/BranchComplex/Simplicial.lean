@@ -31,7 +31,7 @@ abstract simplicial complex `K : AbstractSimplicialComplex ι`, the canonical ma
 geometric realization `K.Realization`.
 
 * `dualDim_branchComplex` identifies `K.branchComplex.dualDim` with `K.dimension`.
-* A simplicial map that is injective on each face induces `SimplicialMap.branchComplexMap`,
+* A non-degenerate simplicial map induces `SimplicialMap.branchComplexMap`,
   which preserves identities and composition (`branchComplexMap_id`, `branchComplexMap_comp`).
   The homeomorphism `dualComplexHomeomorphRealization` intertwines the induced map of dual
   complexes with `realizationMap` (`dualComplexToRealization_map`).
@@ -184,18 +184,19 @@ open _root_.PreAbstractSimplicialComplex (SimplicialMap)
 
 variable {ι : Type u} (K : _root_.PreAbstractSimplicialComplex ι)
 
-/-- The action on cells of a simplicial map that is injective on each face. -/
+/-- The action on cells of a non-degenerate simplicial map. -/
 private def branchComplexMapObj {κ : Type u} [DecidableEq κ]
     {K : _root_.PreAbstractSimplicialComplex ι} {L : _root_.PreAbstractSimplicialComplex κ}
-    (f : SimplicialMap K L) (hf : ∀ σ ∈ K, Set.InjOn f σ) :
+    (f : SimplicialMap K L) (hf : f.IsNondegenerate) :
     ∀ n : ℕ, K.branchComplexObj n → L.branchComplexObj n
   | 0, _ => PUnit.unit
   | _ + 1, c =>
     let a := c.val
     let b := Finset.univ.map a
-    let e : Fin _ ↪ κ := ⟨f ∘ a, fun i j h ↦ a.injective (hf b c.property
-      (Finset.mem_map_of_mem a (Finset.mem_univ i))
-      (Finset.mem_map_of_mem a (Finset.mem_univ j)) h)⟩
+    let e : Fin _ ↪ κ := ⟨f ∘ a, fun i j h ↦ a.injective
+      (SimplicialMap.isNondegenerate_iff.1 hf b c.property
+        (Finset.mem_map_of_mem a (Finset.mem_univ i))
+        (Finset.mem_map_of_mem a (Finset.mem_univ j)) h)⟩
     ⟨e, by
       have hb : Finset.univ.map e = b.image f := by
         classical
@@ -206,10 +207,10 @@ private def branchComplexMapObj {κ : Type u} [DecidableEq κ]
       rw [hb]
       exact f.map_face c.property⟩
 
-/-- A simplicial map that is injective on each face induces a morphism of branch complexes. -/
+/-- A non-degenerate simplicial map induces a morphism of branch complexes. -/
 def branchComplexMap {κ : Type u} [DecidableEq κ]
     {K : _root_.PreAbstractSimplicialComplex ι} {L : _root_.PreAbstractSimplicialComplex κ}
-    (f : SimplicialMap K L) (hf : ∀ σ ∈ K, Set.InjOn f σ) :
+    (f : SimplicialMap K L) (hf : f.IsNondegenerate) :
     K.branchComplex ⟶ L.branchComplex where
   app n := TypeCat.ofHom (branchComplexMapObj f hf n.unop.len)
   naturality {X Y} g := by
@@ -229,7 +230,7 @@ def branchComplexMap {κ : Type u} [DecidableEq κ]
 @[simp]
 theorem branchComplexMap_app_succ_val {κ : Type u} {K : _root_.PreAbstractSimplicialComplex ι}
     [DecidableEq κ] {L : _root_.PreAbstractSimplicialComplex κ} (f : SimplicialMap K L)
-    (hf : ∀ σ ∈ K, Set.InjOn f σ) (n : ℕ) (c : K.branchComplex.cell (n + 1))
+    (hf : f.IsNondegenerate) (n : ℕ) (c : K.branchComplex.cell (n + 1))
     (i : Fin (n + 1)) :
     (L.branchComplexCellSuccEquiv n ((branchComplexMap f hf).app (op ⟨n + 1⟩) c)).val i =
       f ((K.branchComplexCellSuccEquiv n c).val i) := (rfl)
@@ -237,8 +238,8 @@ theorem branchComplexMap_app_succ_val {κ : Type u} {K : _root_.PreAbstractSimpl
 /-- The identity simplicial map induces the identity on the associated branch complex. -/
 @[simp]
 theorem branchComplexMap_id [DecidableEq ι] :
-    branchComplexMap (SimplicialMap.id K) (fun σ _ ↦ by
-      simpa only [SimplicialMap.coe_id] using Set.injOn_id (σ : Set ι)) = 𝟙 K.branchComplex := by
+    branchComplexMap (SimplicialMap.id K) (SimplicialMap.isNondegenerate_id K) =
+      𝟙 K.branchComplex := by
   ext X c
   cases X with | op X => cases X with | mk n =>
     cases n with
@@ -254,11 +255,8 @@ theorem branchComplexMap_id [DecidableEq ι] :
 theorem branchComplexMap_comp {κ υ : Type u} [DecidableEq κ] [DecidableEq υ]
     {K : _root_.PreAbstractSimplicialComplex ι} {L : _root_.PreAbstractSimplicialComplex κ}
     {M : _root_.PreAbstractSimplicialComplex υ} (f : SimplicialMap K L) (g : SimplicialMap L M)
-    (hf : ∀ σ ∈ K, Set.InjOn f σ) (hg : ∀ σ ∈ L, Set.InjOn g σ) :
-    branchComplexMap (g.comp f) (fun σ hσ ↦ by
-      rw [SimplicialMap.coe_comp]
-      exact (hg _ (f.map_face hσ)).comp (hf _ hσ)
-        (fun _ hx ↦ Finset.mem_image_of_mem f hx)) =
+    (hf : f.IsNondegenerate) (hg : g.IsNondegenerate) :
+    branchComplexMap (g.comp f) (hg.comp hf) =
       branchComplexMap f hf ≫ branchComplexMap g hg := by
   ext X c
   cases X with | op X => cases X with | mk n =>
@@ -346,13 +344,12 @@ theorem dualComplexToRealization_mk_val {n : ℕ}
       (w.map (K.toPreAbstractSimplicialComplex.branchComplexCellSuccEquiv n c).val).weights := by
   rw [dualComplexToRealization, DualComplex.lift_mk, dualComplexToRealizationAux_succ_val]
 
-/-- A simplicial map injective on each face acts on the dual complex by pushing forward
+/-- A non-degenerate simplicial map acts on the dual complex by pushing forward
 barycentric coordinates under the realization comparison. -/
 theorem dualComplexToRealization_map {κ : Type u} [DecidableEq κ] {L : AbstractSimplicialComplex κ}
     (f : PreAbstractSimplicialComplex.SimplicialMap K.toPreAbstractSimplicialComplex
       L.toPreAbstractSimplicialComplex)
-    (hf : ∀ σ ∈ K.toPreAbstractSimplicialComplex, Set.InjOn f σ)
-    (x : DualComplex K.toPreAbstractSimplicialComplex.branchComplex) :
+    (hf : f.IsNondegenerate) (x : DualComplex K.toPreAbstractSimplicialComplex.branchComplex) :
     L.dualComplexToRealization (DualComplex.map (f.branchComplexMap hf) x) =
       f.realizationMap (K.dualComplexToRealization x) := by
   refine DualComplex.induction (fun {n} c w ↦ ?_) x

@@ -65,6 +65,17 @@ theorem map_braiding {K : Type*} [Field K] (f : 𝓡 →+* K) (i j : I) :
     f (braiding D i j) = cartanBraiding D (f parameter) i j := by
   rw [braiding_apply, map_units_zpow, cartanBraiding_apply, zpow_mul, zpow_natCast]
 
+/-- The image `qᵢ` of `v^(dᵢ)` in any nontrivial algebra over the coefficient ring is a generic
+parameter. -/
+theorem isGenericQuantumParameter_algebraMap_parameter_pow_symmetrizer (K : Type*) [Semiring K]
+    [Nontrivial K] [Algebra 𝓡 K] (i : I) :
+    IsGenericQuantumParameter (algebraMap 𝓡 K (parameter : 𝓡) ^ D.symmetrizer i) := by
+  refine isGenericQuantumParameter_iff.mpr ⟨?_, fun n hn => ?_⟩
+  · exact ((parameter.isUnit.map (algebraMap 𝓡 K)).pow _).ne_zero
+  · rw [← pow_mul]
+    exact (isGenericQuantumParameter_iff.mp (isGenericQuantumParameter_apply_parameter
+      (algebraMap 𝓡 K))).2 _ (Nat.mul_pos (D.symmetrizer_pos i) hn)
+
 variable [DecidableEq I]
 
 local notation "χ₀" => braiding D

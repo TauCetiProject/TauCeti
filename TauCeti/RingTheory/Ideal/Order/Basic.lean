@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Filtration
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Defs
 public import TauCeti.RingTheory.Ideal.AssociatedGraded
+public import TauCeti.RingTheory.Ideal.Order.Adic
 import Mathlib.RingTheory.Nakayama
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
 
@@ -21,6 +22,9 @@ it is contained in the `n`-th power of the maximal ideal. Its value lies in `ℕ
 The threshold characterization gives formulas for sums and generating families, including
 empty families. No Noetherian hypothesis is needed for these formulas; Krull intersection
 is needed to characterize infinite order by vanishing.
+
+The local order of a principal ideal `(x)` is the `𝔪`-adic order of `x`
+(`Ideal.localOrder_span_singleton`).
 
 `Ideal.orderAt` applies this construction after localization at a prime. It is the local
 algebraic order used in order-threshold loci of marked ideals, rather than the order of their
@@ -111,6 +115,11 @@ theorem localOrder_span_singleton_eq_one_iff (x : R) :
     (span {x}).localOrder = 1 ↔ x ∈ maximalIdeal R ∧ x ∉ maximalIdeal R ^ 2 := by
   simpa only [Nat.cast_one, pow_one, span_singleton_le_iff_mem] using
     localOrder_eq_natCast_iff (span {x}) 1
+
+/-- The local order of a principal ideal `(x)` is the `𝔪`-adic order of `x`. -/
+theorem localOrder_span_singleton (x : R) :
+    (span {x}).localOrder = (maximalIdeal R).adicOrder x :=
+  ENat.eq_of_forall_natCast_le_iff fun n ↦ by simp
 
 /-- Inclusion of ideals reverses their local orders. -/
 theorem localOrder_anti {I J : Ideal R} (h : I ≤ J) : J.localOrder ≤ I.localOrder := by

@@ -10,6 +10,10 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.Completed.Level
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Module
+import Mathlib.Data.Fintype.Order
+import Mathlib.RingTheory.Ideal.Quotient.Index
+import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.AdicCompletion.Nilpotent
 import TauCeti.Topology.InverseSystem
 
 /-!
@@ -35,7 +39,11 @@ levels: it is a Hausdorff topological `R`-module, compact when all levels are fi
 image of `of` is dense, and the class `[g] ⊗ m` is a continuous function of `g` and `m` for the
 `I`-adic topology of `M`.
 
-If `Γ` is discrete and a power of `I` kills `M`, there is nothing to complete: `of` is bijective.
+The inverse limit topology is coarser than the `I`-adic one. If the rings `R ⧸ Iⁿ` are finite, the
+two are equal as soon as the completed homology is a finitely generated module.
+
+If `Γ` is discrete and `H₁(Γ, H; M)` is `I`-adically complete, there is nothing to complete: `of` is
+bijective.
 
 ## Main definitions
 
@@ -56,6 +64,8 @@ If `Γ` is discrete and a power of `I` kills `M`, there is nothing to complete: 
 * `TauCeti.CompletedRelativeBarH1.continuousLinearMap_ext`: continuous linear maps out of the
   completed homology are determined by their values on the classes `[g] ⊗ m`.
 * `TauCeti.CompletedRelativeBarH1.continuous_of_mk`: `[g] ⊗ m` is jointly continuous.
+* `TauCeti.CompletedRelativeBarH1.topology_eq_adicModuleTopology`: the topology of a finitely
+  generated completed homology is `I`-adic.
 * `TauCeti.CompletedRelativeBarH1.of_bijective`: the discrete case.
 
 ## References
@@ -317,23 +327,122 @@ theorem continuous_of_mk [SeparatelyContinuousMul Γ] [TopologicalSpace M.V]
   rw [map_sub, sub_eq_zero] at hq'
   rw [proj_of, proj_of, toLevel_mk, toLevel_mk, hq.1, hq']
 
-/-- **The discrete case**: if `Γ` is discrete and a power of `I` kills `M`, then the completed
-relative homology is `H₁(Γ, H; M)`. -/
-theorem of_bijective [DiscreteTopology Γ] {n : ℕ} (hn : I ^ n • (⊤ : Submodule R M.V) = ⊥) :
-    Function.Bijective (of I H M) := by
-  let U : OpenNormalSubgroup Γ := ⊥
-  have hinj {m : ℕ} (hm : n ≤ m) : Function.Injective (toLevel (I ^ m) U.toSubgroup H M) :=
-    toLevel_bot_injective H M <| eq_bot_mono
-      (Submodule.smul_mono_left (Ideal.pow_le_pow_right hm)) hn
-  refine ⟨fun x y h ↦ hinj le_rfl ?_, fun x ↦ ?_⟩
-  · rw [← proj_of, h, proj_of]
-  · obtain ⟨y, hy⟩ := exists_proj_of_eq x U n
-    refine ⟨y, ext fun V m ↦ ?_⟩
-    obtain ⟨z, hz⟩ := exists_proj_of_eq x U (max m n)
-    have hzy : z = y := hinj le_rfl <| by
-      rw [← proj_of, ← proj_of, hy]
-      exact proj_eq_proj_of_le le_rfl (le_max_right m n) hz
-    exact hzy ▸ proj_eq_proj_of_le (bot_le : U ≤ V) (le_max_left m n) hz
+/-! ### Comparison with the `I`-adic topology -/
+
+/-- The projection to the level at `U` and `n` kills `Iⁿ` times the completed relative homology. -/
+lemma pow_smul_top_le_ker_proj (U : OpenNormalSubgroup Γ) (n : ℕ) :
+    I ^ n • ⊤ ≤ (proj I H M U n).ker := by
+  refine Submodule.smul_le.2 fun r hr x _ ↦ ?_
+  obtain ⟨y, hy⟩ := exists_proj_of_eq x U n
+  rw [LinearMap.mem_ker, map_smul, ← hy, proj_of, ← map_smul]
+  exact smul_top_le_ker_toLevel _ _ _ _ (Submodule.smul_mem_smul hr Submodule.mem_top)
+
+/-- The completed relative homology is `I`-adically Hausdorff. -/
+instance : IsHausdorff I (CompletedRelativeBarH1 I H M) where
+  haus' x hx := ext fun U n ↦ by
+    rw [map_zero]
+    exact pow_smul_top_le_ker_proj U n (SModEq.zero.1 (hx n))
+
+variable (I H M) in
+/-- The inverse limit topology of the completed relative homology is coarser than its `I`-adic
+topology. -/
+theorem adicModuleTopology_le :
+    I.adicModuleTopology (CompletedRelativeBarH1 I H M) ≤
+      (inferInstance : TopologicalSpace (CompletedRelativeBarH1 I H M)) := by
+  let := I.adicModuleTopology (CompletedRelativeBarH1 I H M)
+  refine continuous_id_iff_le.1 <| continuous_iff.2 fun U n ↦
+    (IsLocallyConstant.iff_eventually_eq _).2 fun x ↦ ?_
+  filter_upwards [(I.hasBasis_nhds_adicModule x).mem_of_mem (i := n) trivial]
+  rintro _ ⟨y, hy, rfl⟩
+  simp [LinearMap.mem_ker.1 (pow_smul_top_le_ker_proj U n hy)]
+
+variable (H M) in
+/-- **The topology of a finitely generated completed homology is `I`-adic.** Suppose that the
+rings `R ⧸ Iⁿ` are finite, for instance that `I` is finitely generated and `R ⧸ I` is finite
+(`Ideal.finite_quotient_pow`). If the completed relative homology is a finitely generated
+`R`-module, its inverse limit topology is its `I`-adic topology. -/
+theorem topology_eq_adicModuleTopology [∀ n : ℕ, Finite (R ⧸ I ^ n)]
+    [Module.Finite R (CompletedRelativeBarH1 I H M)] :
+    (inferInstance : TopologicalSpace (CompletedRelativeBarH1 I H M)) =
+      I.adicModuleTopology (CompletedRelativeBarH1 I H M) := by
+  have (n : ℕ) : Finite (CompletedRelativeBarH1 I H M ⧸
+      (I ^ n • ⊤ : Submodule R (CompletedRelativeBarH1 I H M))) :=
+    Submodule.finite_quotient_smul _ Module.Finite.fg_top
+  -- The levels are quotients of these reductions, so they are finite and the limit is compact.
+  have (U : OpenNormalSubgroup Γ) (n : ℕ) : Finite (Level (I ^ n) U.toSubgroup H M) :=
+    .of_surjective ((I ^ n • ⊤ : Submodule R (CompletedRelativeBarH1 I H M)).liftQ _
+      (pow_smul_top_le_ker_proj U n)) <| by
+        rw [← LinearMap.range_eq_top, Submodule.range_liftQ, LinearMap.range_eq_top]
+        exact proj_surjective U n
+  exact Ideal.eq_adicModuleTopology_of_compactSpace (adicModuleTopology_le I H M)
+
+/-- In the situation of `topology_eq_adicModuleTopology`, every linear map from the completed
+relative homology to a module with its `I`-adic topology is continuous. -/
+lemma continuous_adicModuleTopology {T : Type*} [AddCommGroup T] [Module R T]
+    (f : CompletedRelativeBarH1 I H M →ₗ[R] T) [∀ n : ℕ, Finite (R ⧸ I ^ n)]
+    [Module.Finite R (CompletedRelativeBarH1 I H M)] :
+    letI := I.adicModuleTopology T; Continuous f := by
+  have h := f.continuous_adicModuleTopology I
+  rwa [← topology_eq_adicModuleTopology H M] at h
+
+/-! ### Discrete and finite groups -/
+
+/-- If `Γ` has a smallest open normal subgroup and `H₁(Γ, H; M)` is `I`-adically precomplete, the
+map from `H₁(Γ, H; M)` to the completed relative homology is surjective. -/
+theorem of_surjective [IsPrecomplete I (RelativeBarH1 H M)] {U : OpenNormalSubgroup Γ}
+    (hU : ∀ V, U ≤ V) : Function.Surjective (of I H M) := fun x ↦ by
+  -- Modulo the classes `[u] ⊗ m` with `u ∈ U`, the approximations of `x` form a Cauchy sequence.
+  let S : Submodule R (RelativeBarH1 H M) := ⨆ u ∈ U.toSubgroup, (RelativeBarH1.mk H M u).range
+  have hS (n : ℕ) (y : RelativeBarH1 H M) :
+      S.mkQ y ∈ (I ^ n • ⊤ : Submodule R (RelativeBarH1 H M ⧸ S)) ↔
+        toLevel (I ^ n) U.toSubgroup H M y = 0 := by
+    rw [← Submodule.mem_comap, Submodule.comap_smul_top_of_surjective _ _ S.mkQ_surjective,
+      Submodule.ker_mkQ, ← ker_toLevel, LinearMap.mem_ker]
+  have := IsPrecomplete.of_surjective I S.mkQ S.mkQ_surjective
+  choose y hy using exists_proj_of_eq x U
+  obtain ⟨z, hz⟩ := IsPrecomplete.prec ‹IsPrecomplete I (RelativeBarH1 H M ⧸ S)›
+    (f := fun n ↦ S.mkQ (y n)) fun {m n} hmn ↦ by
+      rw [SModEq.sub_mem, ← map_sub, hS, map_sub, sub_eq_zero, ← proj_of, ← proj_of, hy]
+      exact (proj_eq_proj_of_le le_rfl hmn (hy n)).symm
+  obtain ⟨z, rfl⟩ := S.mkQ_surjective z
+  refine ⟨z, ext fun V n ↦ proj_eq_proj_of_le (hU V) le_rfl <| Eq.trans ?_ (hy n)⟩
+  rw [proj_of, proj_of, eq_comm, ← sub_eq_zero, ← map_sub, ← hS, map_sub]
+  exact SModEq.sub_mem.1 (hz n)
+
+/-- For a finite group `Γ` and a finitely generated `M` over an `I`-adically precomplete ring, the
+completed relative homology is finitely generated. -/
+instance [Finite Γ] [IsPrecomplete I R] [Module.Finite R M.V] :
+    Module.Finite R (CompletedRelativeBarH1 I H M) := by
+  have : Finite (OpenNormalSubgroup Γ) := .of_injective
+    ((↑) : OpenNormalSubgroup Γ → Set Γ) SetLike.coe_injective
+  obtain ⟨U, hU⟩ := Finite.exists_ge (id : OpenNormalSubgroup Γ → OpenNormalSubgroup Γ)
+  have := IsPrecomplete.of_finite I (RelativeBarH1 H M)
+  exact .of_surjective _ (of_surjective hU)
+
+section Discrete
+
+variable [DiscreteTopology Γ]
+
+/-- For discrete `Γ`, the map from `H₁(Γ, H; M)` to the completed relative homology is injective if
+`H₁(Γ, H; M)` is `I`-adically Hausdorff. -/
+theorem of_injective [IsHausdorff I (RelativeBarH1 H M)] : Function.Injective (of I H M) := by
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ IsHausdorff.haus ‹_› x fun n ↦ SModEq.zero.2 ?_
+  rw [← ker_toLevel_bot, LinearMap.mem_ker]
+  exact (proj_of ⊥ n x).symm.trans (by rw [hx, map_zero])
+
+/-- **The discrete case**: if `Γ` is discrete and `H₁(Γ, H; M)` is `I`-adically complete, then the
+completed relative homology is `H₁(Γ, H; M)`. -/
+theorem of_bijective [IsAdicComplete I (RelativeBarH1 H M)] : Function.Bijective (of I H M) :=
+  ⟨of_injective, of_surjective fun _ ↦ bot_le⟩
+
+/-- If `Γ` is discrete and a power of `I` kills `M`, then the completed relative homology is
+`H₁(Γ, H; M)`. -/
+theorem of_bijective_of_pow_smul_top_eq_bot {n : ℕ} (hn : I ^ n • (⊤ : Submodule R M.V) = ⊥) :
+    Function.Bijective (of I H M) :=
+  have := isAdicComplete_of_pow_smul_eq_bot (RelativeBarH1.smul_top_eq_bot (H := H) hn)
+  of_bijective
+
+end Discrete
 
 /-! ### Functoriality -/
 

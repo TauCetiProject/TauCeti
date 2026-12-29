@@ -28,6 +28,8 @@ sheaves only; torsors under abelian sheaves are in
   `CategoryTheory.abelianSheafToGrpSheafObjEquiv` identifying its sections, and
   `CategoryTheory.abelianSheafToGrpSheafPushforwardIso` and
   `CategoryTheory.abelianSheafToGrpSheafUliftIso` commuting it with pushforward and universe lifts.
+* `CategoryTheory.abelianSheafToGrpSheafPushforwardMap`: presents a morphism out of a pushed-forward
+  abelian sheaf multiplicatively, with a section formula `abelianSheafToGrpSheafPushforwardMap_app`.
 * `CategoryTheory.Sheaf.constIntHomMulEquivSections F`: morphisms from the constant integer
   presheaf to `F` are its global sections.
 * `CategoryTheory.ShortComplex.Exact.abelianSheafToGrpSheaf_range_eq_ker`: a monic exact
@@ -150,6 +152,47 @@ lemma abelianSheafToGrpSheafPushforwardIso_inv_app_hom_app (G : Sheaf K AddCommG
         (abelianSheafToGrpSheafObjEquiv G (F.op.obj U) a) =
       abelianSheafToGrpSheafObjEquiv ((F.sheafPushforwardContinuous _ J K).obj G) U a :=
   (rfl)
+
+/-- A morphism out of a pushed-forward abelian sheaf, expressed in multiplicative notation. -/
+def abelianSheafToGrpSheafPushforwardMap
+    {G : Sheaf K AddCommGrpCat.{w}} {H : Sheaf J AddCommGrpCat.{w}}
+    (φ : (F.sheafPushforwardContinuous _ J K).obj G ⟶ H) :
+    (F.sheafPushforwardContinuous _ J K).obj ((abelianSheafToGrpSheaf K).obj G) ⟶
+      (abelianSheafToGrpSheaf J).obj H :=
+  (abelianSheafToGrpSheafPushforwardIso J K F).inv.app G ≫ (abelianSheafToGrpSheaf J).map φ
+
+/-- The multiplicative map is transport by the inverse pushforward comparison followed by the
+original map in multiplicative notation. -/
+theorem abelianSheafToGrpSheafPushforwardMap_def
+    {G : Sheaf K AddCommGrpCat.{w}} {H : Sheaf J AddCommGrpCat.{w}}
+    (φ : (F.sheafPushforwardContinuous _ J K).obj G ⟶ H) :
+    abelianSheafToGrpSheafPushforwardMap J K F φ =
+      (abelianSheafToGrpSheafPushforwardIso J K F).inv.app G ≫ (abelianSheafToGrpSheaf J).map φ :=
+  (rfl)
+
+/-- A map out of a pushed-forward abelian sheaf, written multiplicatively, applies the original
+map to the underlying additive section. -/
+@[simp]
+theorem abelianSheafToGrpSheafPushforwardMap_app
+    {G : Sheaf K AddCommGrpCat.{w}} {H : Sheaf J AddCommGrpCat.{w}}
+    (φ : (F.sheafPushforwardContinuous _ J K).obj G ⟶ H)
+    (U : Cᵒᵖ) (a : G.obj.obj (F.op.obj U)) :
+    dsimp% only [sheafCompose_obj_obj, Functor.comp_obj]
+      ((abelianSheafToGrpSheafPushforwardMap J K F φ).hom.app U).hom
+        (abelianSheafToGrpSheafObjEquiv G (Opposite.op (F.obj U.unop)) (.ofAdd a)) =
+      abelianSheafToGrpSheafObjEquiv H U (.ofAdd (φ.hom.app U a)) := by
+  rw [abelianSheafToGrpSheafPushforwardMap, ObjectProperty.FullSubcategory.comp_hom,
+    NatTrans.comp_app]
+  let E := (abelianSheafToGrpSheafPushforwardIso J K F).app G
+  let m := ((abelianSheafToGrpSheaf J).map φ).hom.app U
+  let c := abelianSheafToGrpSheafObjEquiv G (F.op.obj U) (.ofAdd a)
+  -- The pushforward section type unfolds at default transparency in the composite.
+  calc
+    (E.inv.hom.app U ≫ m) c = m (E.inv.hom.app U c) := GrpCat.comp_apply _ _ _
+    _ = m (abelianSheafToGrpSheafObjEquiv ((F.sheafPushforwardContinuous _ J K).obj G)
+        U (.ofAdd a)) :=
+      congrArg m (abelianSheafToGrpSheafPushforwardIso_inv_app_hom_app J K F G U (.ofAdd a))
+    _ = _ := abelianSheafToGrpSheaf_map_hom_app_abelianSheafToGrpSheafObjEquiv φ U (.ofAdd a)
 
 end Pushforward
 

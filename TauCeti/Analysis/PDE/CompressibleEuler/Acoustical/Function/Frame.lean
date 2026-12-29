@@ -49,6 +49,14 @@ def mu : ℝ := (F p).1 * frontSpacing W u p
 
 theorem mu_def : mu F W u p = (F p).1 * frontSpacing W u p := (rfl)
 
+variable {F W u} in
+/-- On a set of unique differentiability, the density `μ = c κ` is `C^n` for a `C^n` field and a
+`C^(n+1)` function without critical points in space. -/
+theorem contDiffOn_mu [CompleteSpace E] {n : WithTop ℕ∞} (hW : UniqueDiffOn ℝ W)
+    (hF : ContDiffOn ℝ n F W) (hu : ContDiffOn ℝ (n + 1) u W)
+    (hd : ∀ p ∈ W, (fderivWithin ℝ u W p).comp (.inr ℝ ℝ E) ≠ 0) : ContDiffOn ℝ n (mu F W u) W :=
+  (hF.fst.mul (contDiffOn_frontSpacing hW hu hd)).congr fun p _ ↦ mu_def F W u p
+
 section Complete
 
 variable [CompleteSpace E]
@@ -95,6 +103,12 @@ include hd
 theorem mu_pos (hc : 0 < (F p).1) : 0 < mu F W u p := by
   rw [mu_def]
   exact mul_pos hc (frontSpacing_pos hd)
+
+/-- The density `μ = c κ` vanishes only with the sound speed, at a point where the spatial
+differential is nonzero. -/
+theorem mu_ne_zero (hc : (F p).1 ≠ 0) : mu F W u p ≠ 0 := by
+  rw [mu_def]
+  exact mul_ne_zero hc (frontSpacing_pos hd).ne'
 
 section Complete
 
@@ -245,9 +259,7 @@ theorem neg_toDual_symm_fderivWithin (hc : (F p).1 ≠ 0) :
       (nondegenerate_acousticalForm TauCeti.nondegenerate_inner hc)).symm
         (fderivWithin ℝ u W p).toLinearMap =
       (mu F W u p)⁻¹ • nullGenerator F W u p := by
-  have hm : mu F W u p ≠ 0 := by
-    rw [mu_def]
-    exact mul_ne_zero hc (frontSpacing_pos (hu.fderivWithin_comp_inr_ne_zero p hp)).ne'
+  have hm := mu_ne_zero (hu.fderivWithin_comp_inr_ne_zero p hp) hc
   apply ((acousticalForm (innerₗ E) (F p).1 (F p).2).toDual
     (nondegenerate_acousticalForm TauCeti.nondegenerate_inner hc)).injective
   rw [map_neg, LinearEquiv.apply_symm_apply, map_smul]

@@ -77,6 +77,8 @@ do, for instance over a σ-compact Hausdorff base. No dimension or orientation h
   almost-Kähler data with Kähler form a prescribed nondegenerate two-form on a four-manifold.
 * `TauCeti.SmoothAlmostComplexStructure.exists_contMDiffRiemannianMetric_compatible`: metrics for
   which `J` is an isometry exist over a σ-compact Hausdorff manifold.
+* `TauCeti.SmoothAlmostComplexStructure.exists_compatible`: over such a manifold every smooth
+  almost complex structure has a compatible two-form, not necessarily closed.
 
 ## References
 
@@ -299,6 +301,20 @@ theorem metric_compatible_kahlerTwoForm
   refine (((compatible_kahlerTwoForm hJ).eq_metric_iff _).2 fun x u w ↦ ?_).symm
   rw [ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner]
   exact inner_eq_eval₂_kahlerTwoForm hJ x u w
+
+omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+variable (J) in
+/-- **Every smooth almost complex structure has a compatible two-form** on a σ-compact Hausdorff
+manifold: the Kähler two-form `⟪J ·, ·⟫` of a smooth metric for which `J` is an isometry. The form
+need not be closed. In particular `J` is tamed by a smooth two-form. -/
+theorem exists_compatible [T2Space M] [SigmaCompactSpace M] :
+    ∃ σ : SmoothTwoForm I M, σ.Compatible J := by
+  obtain ⟨g, hg⟩ := J.exists_contMDiffRiemannianMetric_compatible (n := ⊤)
+  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  have : IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x) :=
+    Bundle.instIsContMDiffRiemannianBundle g
+  exact ⟨_, compatible_kahlerTwoForm hg⟩
 
 end SmoothAlmostComplexStructure
 

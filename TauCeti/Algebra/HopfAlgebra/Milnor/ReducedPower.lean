@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.HopfAlgebra.Milnor.FiniteChain
+public import TauCeti.Algebra.HopfAlgebra.Milnor.GradedDual
 public import TauCeti.Algebra.SteenrodAlgebra.AdemFamily
 public import TauCeti.Algebra.SteenrodAlgebra.Admissible.Sequence
 public import Mathlib.Algebra.Polynomial.AlgebraMap
@@ -464,10 +464,9 @@ private theorem toConv_coord_mem_span (hp : 1 < p) (c : ℕ →₀ ℕ) :
     rw [Nat.eq_of_mul_eq_mul_left (by lia) h, hm.2]
 
 /-- For `p ≠ 1`, the reduced powers belong to the graded dual. -/
-theorem reducedPower_mem_iSup_dualAnnihilatorSubalgebra (hp : p ≠ 1) (i : ℕ) :
-    reducedPower R p i ∈
-      ⨆ N, ((chainHopfIdeal R p N).toIdeal.restrictScalars R).dualAnnihilatorSubalgebra := by
-  rw [mem_iSup_dualAnnihilatorSubalgebra_chainHopfIdeal_iff hp]
+theorem reducedPower_mem_gradedDual (hp : p ≠ 1) (i : ℕ) :
+    reducedPower R p i ∈ gradedDual R p := by
+  rw [mem_gradedDual_iff_exists_forall_le_weight hp]
   refine ⟨i * (p - 1) + 1, fun c hc ↦ ?_⟩
   rw [ofConv_reducedPower_prod, ite_eq_right]
   rintro rfl
@@ -478,19 +477,17 @@ variable (R p) in
 for `p ≠ 1`. The graded dual is the union of the finite subalgebras dual to the quotients by the
 ideals `chainHopfIdeal R p N`. For `p ≠ 1` it consists of the functionals which vanish on all
 monomials of large degree, by
-`TauCeti.MilnorHopfAlgebra.mem_iSup_dualAnnihilatorSubalgebra_chainHopfIdeal_iff`. -/
+`TauCeti.MilnorHopfAlgebra.mem_gradedDual_iff_exists_forall_le_weight`. -/
 theorem span_prod_reducedPower (hp : p ≠ 1) :
     Submodule.span R (Set.range fun l : {l // IsAdmissibleSequence p l} ↦
       ((l : List ℕ).map (reducedPower R p)).prod) =
-      Subalgebra.toSubmodule
-        (⨆ N, ((chainHopfIdeal R p N).toIdeal.restrictScalars R).dualAnnihilatorSubalgebra) := by
+      Subalgebra.toSubmodule (gradedDual R p) := by
   refine le_antisymm (Submodule.span_le.2 ?_) fun φ hφ ↦ ?_
   · rintro _ ⟨l, rfl⟩
     refine Subalgebra.list_prod_mem _ fun x hx ↦ ?_
     obtain ⟨i, -, rfl⟩ := List.mem_map.1 hx
-    exact reducedPower_mem_iSup_dualAnnihilatorSubalgebra hp i
-  · rw [Subalgebra.mem_toSubmodule,
-      mem_iSup_dualAnnihilatorSubalgebra_chainHopfIdeal_iff hp] at hφ
+    exact reducedPower_mem_gradedDual hp i
+  · rw [Subalgebra.mem_toSubmodule, mem_gradedDual_iff_exists_forall_le_weight hp] at hφ
     obtain ⟨d, hd⟩ := hφ
     have hp : 1 < p := lt_of_le_of_ne (expChar_pos R p) hp.symm
     have h := (monomialBasis R p).sum_dual_apply_smul_coord_of_forall_notMem φ.ofConv

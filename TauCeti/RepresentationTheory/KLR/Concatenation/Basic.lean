@@ -193,6 +193,19 @@ theorem blockMap_e (i : Fin n → I) :
       ∑ j : Fin m → I with (fun r : Fin n ↦ j ⟨a + r, by omega⟩) = i, e j :=
   (lift_e _ i).trans (blockE_eq_sum i)
 
+/-- A placed sequence idempotent is the diagonal indicator of that sequence on the block. -/
+theorem blockMap_e_eq_diagonal (i : Fin n → I) :
+    blockMap P a n m h (e i) =
+      diagonal (fun j ↦ if (fun r : Fin n ↦ j ⟨a + r, by omega⟩) = i then 1 else 0) :=
+  lift_e blockRelations i
+
+/-- A placed one-strand idempotent selects the colour at its strand. -/
+theorem blockMap_e_const_eq_diagonal {N : ℕ} (r : Fin N) (i : I) :
+    blockMap P r 1 N (Nat.succ_le_iff.mpr r.isLt) (e fun _ ↦ i) =
+      diagonal (fun j ↦ if j r = i then 1 else 0) := by
+  rw [blockMap_e_eq_diagonal]
+  simp [funext_iff]
+
 /-- A block map shifts dot indices by the initial position of the block. -/
 @[simp]
 theorem blockMap_y (r : Fin n) : blockMap P a n m h (y r) = y ⟨a + r, by omega⟩ :=
@@ -297,6 +310,11 @@ def lastColorIdempotent (P : Parameters A k) (n : ℕ) (i : I) :
 theorem lastColorIdempotent_def (P : Parameters A k) (n : ℕ) (i : I) :
     lastColorIdempotent P n i = blockMap P n 1 (n + 1) (by omega) (e fun _ ↦ i) := (rfl)
 
+/-- The last-colour idempotent is the diagonal indicator of the final strand's colour. -/
+theorem lastColorIdempotent_eq_diagonal (P : Parameters A k) (n : ℕ) (i : I) :
+    lastColorIdempotent P n i = diagonal (fun j ↦ if j (Fin.last n) = i then 1 else 0) :=
+  (lastColorIdempotent_def P n i).trans (blockMap_e_const_eq_diagonal (Fin.last n) i)
+
 omit [Fintype I] [DecidableEq I] in
 private theorem lastBlock_eq_const_iff {n : ℕ} (s : Fin (n + 1) → I) (i : I) :
     (fun r : Fin 1 ↦ s ⟨n + r, by omega⟩) = (fun _ ↦ i) ↔ s (Fin.last n) = i := by
@@ -321,12 +339,8 @@ theorem lastColorIdempotent_mul_e {n : ℕ} (s : Fin (n + 1) → I) (i : I) :
 theorem lastColorIdempotent_mul_lastColorIdempotent {n : ℕ} (i j : I) :
     lastColorIdempotent P n i * lastColorIdempotent P n j =
       if i = j then lastColorIdempotent P n i else 0 := by
-  simp only [lastColorIdempotent, ← map_mul, e_mul_e]
-  by_cases hij : i = j
-  · subst j
-    simp
-  · have h : (fun _ : Fin 1 ↦ i) ≠ fun _ ↦ j := fun he ↦ hij (congrFun he 0)
-    simp [hij, h]
+  rw [lastColorIdempotent_def P n i, lastColorIdempotent_def P n j, ← map_mul, e_const_mul_e_const]
+  split_ifs <;> simp only [map_zero]
 
 /-- A last-colour idempotent squares to itself. -/
 theorem isIdempotentElem_lastColorIdempotent (P : Parameters A k) (n : ℕ) (i : I) :
@@ -336,10 +350,7 @@ theorem isIdempotentElem_lastColorIdempotent (P : Parameters A k) (n : ℕ) (i :
 /-- The last-colour idempotents sum to the unit. -/
 theorem sum_lastColorIdempotent (P : Parameters A k) (n : ℕ) :
     ∑ i, lastColorIdempotent P n i = 1 := by
-  apply eq_of_forall_e_mul_eq
-  intro s
-  simp only [Finset.mul_sum, e_mul_lastColorIdempotent, Finset.sum_ite_eq, Finset.mem_univ,
-    ite_true, mul_one]
+  simp only [lastColorIdempotent_def, ← map_sum, sum_e_const, map_one]
 
 /-- A last-colour idempotent commutes with elements placed on the initial strands. -/
 theorem commute_lastColorIdempotent_blockMap {n : ℕ} (i : I) (z : QuiverHeckeAlgebra P n) :

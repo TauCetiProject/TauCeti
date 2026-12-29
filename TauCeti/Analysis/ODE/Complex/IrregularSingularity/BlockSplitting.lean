@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.Derivation.Matrix.Basic
 import TauCeti.Data.Nat.Recursion
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Sylvester
+import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Matrix.Gauge
 
 /-!
@@ -122,6 +123,19 @@ theorem IsFormalGauge.mul (hT : IsFormalGauge r A B T) (hU : IsFormalGauge r B C
       rw [isFormalGauge_iff.1 hT, isFormalGauge_iff.1 hU]
       simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_assoc]
       abel
+
+/-- Applying a ring homomorphism to every coefficient preserves the formal gauge equation. -/
+theorem IsFormalGauge.map {S : Type*} [CommRing S]
+    (h : IsFormalGauge r A B T) (f : R →+* S) :
+    IsFormalGauge r (A.map (PowerSeries.map f)) (B.map (PowerSeries.map f))
+      (T.map (PowerSeries.map f)) := by
+  have he := congrArg (Matrix.map · (PowerSeries.map f)) (isFormalGauge_iff.mp h)
+  rw [Matrix.map_smul' _ _ _ (map_mul _), map_pow, map_X,
+    Matrix.map_sub _ (map_sub _), Matrix.map_mul, Matrix.map_mul] at he
+  rw [isFormalGauge_iff, ← he]
+  congr 1
+  ext i j
+  simp only [Matrix.map_apply, derivative_map]
 
 /-- For an invertible `g`, the homological equation `X^(r+1) g′ = A g - g B` says that the gauge
 action `Derivation.matrixGauge` of `g` along the derivation `X^(r+1) d⁄dX` carries `-B` to `-A`. -/

@@ -63,6 +63,8 @@ instance the Barraud–Cornea cocycle of a composite collapse map.
   `TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfMapEq_inv_f` and
   `TauCeti.TwistingCocycle.twistedCochainComplexIsoOfMapEq_hom_naturality`: the same for the
   isomorphism through a given image cocycle.
+* `TauCeti.ContinuationCocycle.continuationHom_comp_twistedCochainComplexIsoOfMapEq_hom`: these
+  isomorphisms intertwine the continuation maps of a continuation cocycle and of its image.
 * `continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv_naturality`
   (in `TauCeti.ContinuationCocycle`): a continuation map into a pushed-forward cocycle followed by
   the inverse identification is natural in the coefficient module.
@@ -311,6 +313,27 @@ theorem continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv
         ν.continuationHom ((DGRightModuleCat.restrictScalars f).obj M).isDGRightModule := by
   rw [Iso.comp_inv_eq, Category.assoc,
     continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_hom, Iso.inv_hom_id_assoc]
+
+/-- **Continuation maps commute with restricted coefficients, through given image cocycles.** Let
+`mP'` and `mQ'` be the images of `mP` and `mQ` under `f`, and let `ν'` be a continuation cocycle
+between them whose entries are the images of those of `ν`. Through the identifications
+`TwistingCocycle.twistedCochainComplexIsoOfMapEq`, the continuation map of `ν` with coefficients
+`f^* M` is the continuation map of `ν'` with coefficients `M`. -/
+@[reassoc]
+theorem continuationHom_comp_twistedCochainComplexIsoOfMapEq_hom
+    {mP' : TwistingCocycle ℬ dB P ind} {mQ' : TwistingCocycle ℬ dB Q indQ}
+    (ν : ContinuationCocycle mP mQ) (ν' : ContinuationCocycle mP' mQ') (eP : mP.map f = mP')
+    (eQ : mQ.map f = mQ') (hν : ∀ x y, ν'.ν x y = f (ν.ν x y))
+    (M : DGRightModuleCat.{uR, uB, uM} hB) :
+    ν.continuationHom ((DGRightModuleCat.restrictScalars f).obj M).isDGRightModule ≫
+        (TwistingCocycle.twistedCochainComplexIsoOfMapEq f eQ M).hom =
+      (TwistingCocycle.twistedCochainComplexIsoOfMapEq f eP M).hom ≫
+        ν'.continuationHom M.isDGRightModule := by
+  subst eP eQ
+  obtain rfl : ν' = ν.map f := ext fun x y ↦ (hν x y).trans (map_ν f ν x y).symm
+  rw [TwistingCocycle.twistedCochainComplexIsoOfMapEq_rfl,
+    TwistingCocycle.twistedCochainComplexIsoOfMapEq_rfl]
+  exact continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_hom f ν M
 
 /-- **Continuation maps into a pushed-forward cocycle, followed by restricted coefficients, are
 natural in the module.** For a continuation cocycle `μ` from a twisting cocycle `m` over `B` to the

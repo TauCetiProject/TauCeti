@@ -77,7 +77,7 @@ theorem exists_isRightContinuous_martingale_of_cauchySeq_Lp {p : ℝ≥0∞} [hp
   -- First construct the fixed-time limit, then extract summably small path increments.
   obtain ⟨Z, hZ, hZlim⟩ := exists_martingale_of_cauchySeq_Lp hM hmem hcau
   have hL1 (t : ι) : Tendsto (fun n ↦ eLpNorm (M n t - Z t) 1 μ) atTop (𝓝 0) :=
-    TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm hp.out (hZlim t).2
+    MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le hp.out (hZlim t).2
   have hcau₁ (t : ι) : CauchySeq (fun n ↦ ((hM n).integrable t).toL1 (M n t)) := by
     apply Tendsto.cauchySeq (x := (hZ.integrable t).toL1 (Z t))
     exact (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _

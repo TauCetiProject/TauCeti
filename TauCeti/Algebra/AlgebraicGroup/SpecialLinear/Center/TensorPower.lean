@@ -66,17 +66,14 @@ theorem tensorPow_hom_eq_zero {n a b : ℕ} (hab : ¬ a ≡ b [MOD n])
   have hne : RootsOfUnityGroup.generator n ^ b ≠ RootsOfUnityGroup.generator n ^ a := fun h ↦ by
     rw [RootsOfUnityGroup.generator, ← ofAdd_nsmul, ← ofAdd_nsmul, nsmul_one, nsmul_one] at h
     exact hab ((ZMod.natCast_eq_natCast_iff _ _ _).mp (Multiplicative.ofAdd.injective h)).symm
-  refine ConcreteCategory.hom_ext _ _ fun v ↦ ?_
-  have h := f.hom.tmul_apply_eq_tmul_apply (FGComoduleCat.endOfPoint_tensorPow_eq_smul_id _ hg a)
-    (FGComoduleCat.endOfPoint_tensorPow_eq_smul_id _ hg b) v
-  rw [MonoidAlgebra.single_pow, MonoidAlgebra.single_pow, one_pow, one_pow] at h
   -- Compare the coefficients at the `a`-th power of the generator.
-  have h' := congrArg (fun t ↦ TensorProduct.lid R _
-    ((Comodule.monoidCoeff R _ (RootsOfUnityGroup.generator n ^ a)).rTensor _ t)) h
-  simp only [LinearMap.rTensor_tmul, TensorProduct.lid_tmul, Comodule.monoidCoeff_apply,
-    MonoidAlgebra.coeff_single, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hne.symm, one_smul,
-    zero_smul] at h'
-  rw [FGComoduleCat.zero_apply]
-  exact h'
+  refine FGComoduleCat.hom_eq_zero_of_endOfPoint_eq_smul_id
+    (FGComoduleCat.endOfPoint_tensorPow_eq_smul_id _ hg a)
+    (FGComoduleCat.endOfPoint_tensorPow_eq_smul_id _ hg b)
+    (Comodule.monoidCoeff R _ (RootsOfUnityGroup.generator n ^ a)) ?_ ?_ f
+  · rw [MonoidAlgebra.single_pow, one_pow, Comodule.monoidCoeff_apply, MonoidAlgebra.coeff_single,
+      Finsupp.single_eq_same]
+  · rw [MonoidAlgebra.single_pow, one_pow, Comodule.monoidCoeff_apply, MonoidAlgebra.coeff_single,
+      Finsupp.single_eq_of_ne hne.symm]
 
 end TauCeti.SpecialLinear

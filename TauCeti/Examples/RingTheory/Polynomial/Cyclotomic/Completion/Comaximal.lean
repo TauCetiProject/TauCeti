@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Examples.RingTheory.Polynomial.Cyclotomic.Comaximal
-import TauCeti.Examples.RingTheory.Polynomial.Cyclotomic.Completion.FiniteSubset
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Comaximal
 
 /-!
@@ -18,7 +17,8 @@ Over `ℤ` the cyclotomic polynomials `Φ₁` and `Φ₆` are coprime, so the re
 element restricting to `1` at order one and to `0` at order six is an idempotent other than `0` and
 `1`, and a zero divisor, so `ℤ[q]^{1, 6}` is not a domain. For the orders `1` and `2` the
 restrictions do not give the product: no element of `ℤ[q]^{1, 2}` restricts to `1` at order one and
-to `0` at order two. Finally, for an indexed union of parts with coprime cyclotomic polynomials
+to `0` at order two. The same holds over `ℤ × ℚ`, although the orders `1` and `2` are not adjacent
+there. Finally, for an indexed union of parts with coprime cyclotomic polynomials
 across parts, which may overlap, the restrictions to the parts decompose the completion.
 
 The decomposition of `ℤ[q]^{1, 6}` along the comaximal classes `{1}` and `{6}` keeps every
@@ -88,19 +88,24 @@ example :
       (n := 6) (by simp) (by norm_num)
 
 /-- For the orders `1` and `2` over `ℤ`, no element restricts to `1` at order one and to `0` at
-order two: a polynomial `p` congruent to `1` modulo `q - 1` and to `0` modulo `q + 1` has
-`p(1) = 1` and `p(-1) = 0`, yet `2` divides `p(1) - p(-1)`. -/
-example : ¬∃ x : CycloCompletion ℤ {1, 2},
-    restrict ℤ (by simp : ({1} : Set ℕ) ⊆ {1, 2}) x = 1 ∧
-      restrict ℤ (by simp : ({2} : Set ℕ) ⊆ {1, 2}) x = 0 := by
-  rintro ⟨x, h1, h2⟩
-  obtain ⟨p, ⟨u, hu⟩, ⟨v, hv⟩⟩ := exists_poly_of_restrict_one_two x 1 0 1
-    (h1.trans (map_one _).symm) (h2.trans (map_zero _).symm)
-  have hp1 : p.eval 1 = 1 := by simpa [sub_eq_zero] using congrArg (eval 1) hu
-  have hp2 : p.eval (-1) = 0 := by simpa using congrArg (eval (-1)) hv
-  have h := sub_dvd_eval_sub 1 (-1) p
-  rw [hp1, hp2] at h
-  norm_num at h
+order two, as `Φ₁` and `Φ₂` are not coprime over `ℤ`. The same holds over `ℤ × ℚ`, although `1` and
+`2` are not adjacent there: the restrictions to the adjacency components `{1}` and `{2}` do not
+decompose `(ℤ × ℚ)[q]^{1, 2}`. -/
+example :
+    (¬∃ x : CycloCompletion ℤ {1, 2}, restrict ℤ (Set.singleton_subset_iff.2 (by simp)) x =
+        (1 : CycloCompletion ℤ {1}) ∧
+      restrict ℤ (Set.singleton_subset_iff.2 (by simp)) x = (0 : CycloCompletion ℤ {2})) ∧
+    ¬∃ x : CycloCompletion (ℤ × ℚ) {1, 2},
+      restrict (ℤ × ℚ) (Set.singleton_subset_iff.2 (by simp)) x =
+        (1 : CycloCompletion (ℤ × ℚ) {1}) ∧
+      restrict (ℤ × ℚ) (Set.singleton_subset_iff.2 (by simp)) x =
+        (0 : CycloCompletion (ℤ × ℚ) {2}) :=
+  ⟨fun ⟨_, h1, h2⟩ ↦ not_isCoprime_cyclotomic_one_two
+      (isCoprime_cyclotomic_of_restrict_eq_one_of_restrict_eq_zero (by simp) (by simp)
+        h1 h2),
+    fun ⟨_, h1, h2⟩ ↦ not_isCoprime_cyclotomic_one_two_int_prod_rat
+      (isCoprime_cyclotomic_of_restrict_eq_one_of_restrict_eq_zero (by simp) (by simp)
+        h1 h2)⟩
 
 /-- The decomposition for an indexed union of parts with coprime cyclotomic polynomials across
 parts, which may overlap. -/

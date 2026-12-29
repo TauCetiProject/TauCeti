@@ -8,8 +8,8 @@ module
 public import TauCeti.LinearAlgebra.Orientation.LinearMapSign
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
-import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Normed.Module.Orientation
+import TauCeti.Analysis.Normed.Operator.BoundedLinearMaps
 
 /-!
 # The sign of an isomorphism is locally constant, and its limits along products
@@ -150,8 +150,7 @@ theorem eventually_bijective_and_linearMapSign_prod_eq_mul_right (o : Orientatio
     (by rw [Fintype.card_fin, hV]) o
     (reindex ℝ _ (finCongr ((congrArg (m + ·) hn).trans hk)) (o₁.prod o' hF hG')) hb
     (a := fun _ ↦ 1) (fun _ ↦ one_pos) hc
-    (((ContinuousLinearMap.prodₗᵢ ℝ).continuous.tendsto _).comp
-      (Tendsto.prodMk_nhds (by simpa only [one_smul] using hAₙ) hBₙ))] with i ⟨hi, hsign⟩
+    (Tendsto.clm_prod (by simpa only [one_smul] using hAₙ) hBₙ)] with i ⟨hi, hsign⟩
   refine ⟨hi, hsign.trans ?_⟩
   simp only [ContinuousLinearMap.coe_prod, ContinuousLinearMap.toLinearMap_comp]
   exact linearMapSign_prod_comp_right o o₁ oₑ o' hF hG hG' hk hn A.toLinearMap A'.toLinearMap hB
@@ -184,8 +183,7 @@ theorem eventually_bijective_and_linearMapSign_prod_eq_mul_left (o : Orientation
     (by rw [Fintype.card_fin, hV]) o
     (reindex ℝ _ (finCongr ((congrArg (· + n) hm).trans hk)) (o'.prod o₃ hF' hG)) hb
     (b := fun _ ↦ 1) hc (fun _ ↦ one_pos)
-    (((ContinuousLinearMap.prodₗᵢ ℝ).continuous.tendsto _).comp
-      (Tendsto.prodMk_nhds hBₙ (by simpa only [one_smul] using hAₙ)))] with i ⟨hi, hsign⟩
+    (Tendsto.clm_prod hBₙ (by simpa only [one_smul] using hAₙ))] with i ⟨hi, hsign⟩
   refine ⟨hi, hsign.trans ?_⟩
   simp only [ContinuousLinearMap.coe_prod, ContinuousLinearMap.toLinearMap_comp]
   exact linearMapSign_prod_comp_left o oₑ o' o₃ hF hF' hG hk hm A.toLinearMap A'.toLinearMap hB
