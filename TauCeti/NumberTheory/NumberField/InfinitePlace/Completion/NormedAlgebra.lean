@@ -48,7 +48,8 @@ theorem algebraMap_real_eq_ofReal : algebraMap ℝ w.Completion = ofReal w :=
 @[simp]
 theorem extensionEmbedding_real_smul (r : ℝ) (x : w.Completion) :
     extensionEmbedding w (r • x) = r • extensionEmbedding w x := by
-  rw [Algebra.smul_def, algebraMap_real_eq_ofReal, map_mul, extensionEmbedding_ofReal, Complex.real_smul]
+  rw [Algebra.smul_def, algebraMap_real_eq_ofReal, map_mul, extensionEmbedding_ofReal,
+    Complex.real_smul]
 
 /-- The completion at an infinite place is finite-dimensional over `ℝ`. -/
 scoped instance instFiniteDimensionalReal : FiniteDimensional ℝ w.Completion :=
