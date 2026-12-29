@@ -17,8 +17,9 @@ epimorphism `Sigma.desc s` from the coproduct of copies of a separator `P` index
 (`CategoryTheory.IsSeparator.epi_sigmaDesc_of_span_eq_top`); only that coproduct is assumed. When
 `X` is projective, the same epimorphism is the projection of a retract
 (`CategoryTheory.IsSeparator.retractSigmaOfSpanEqTop`). If `P ⟶ X` is a finitely generated
-module, a finite spanning family exists, so with finite coproducts `X` admits an epimorphism
-from, and when projective is a retract of, a finite coproduct of copies of `P`.
+module, a finite spanning family exists, so when the finite copowers of `P` exist `X` admits an
+epimorphism from, and when projective is a retract of, a finite coproduct of copies of `P`. Only
+these copowers are assumed, not arbitrary finite coproducts.
 
 These are the spanning-family counterparts of `CategoryTheory.IsSeparator.retractSigma` and of
 Mathlib's `CategoryTheory.isSeparator_iff_epi`, whose coproducts are indexed by every morphism
@@ -68,7 +69,7 @@ lemma epi_sigmaDesc_of_span_eq_top (hP : IsSeparator P) {ι : Type*} (s : ι →
 
 /-- If `P` is a separator and `P ⟶ X` is a finitely generated `R`-module, a finite coproduct of
 copies of `P` admits an epimorphism onto `X`. The displayed family is the family of components. -/
-theorem exists_fin_copower_epi [HasFiniteCoproducts C] (hP : IsSeparator P)
+theorem exists_fin_copower_epi [∀ n : ℕ, HasCoproduct fun _ : Fin n ↦ P] (hP : IsSeparator P)
     [Module.Finite R (P ⟶ X)] :
     ∃ (n : ℕ) (s : Fin n → (P ⟶ X)), Epi (Sigma.desc s) := by
   obtain ⟨n, s, hs⟩ := Module.Finite.exists_fin (R := R) (M := P ⟶ X)
@@ -93,8 +94,8 @@ lemma retractSigmaOfSpanEqTop_r (hP : IsSeparator P) {ι : Type*} (s : ι → (P
 /-- A projective target with finitely generated `R`-module `P ⟶ X` is a retract of a finite
 coproduct of copies of the separator `P`. The witness retains the spanning family used by the
 projection. -/
-theorem exists_fin_copower_retract [HasFiniteCoproducts C] (hP : IsSeparator P) [Projective X]
-    [Module.Finite R (P ⟶ X)] :
+theorem exists_fin_copower_retract [∀ n : ℕ, HasCoproduct fun _ : Fin n ↦ P]
+    (hP : IsSeparator P) [Projective X] [Module.Finite R (P ⟶ X)] :
     ∃ (n : ℕ) (s : Fin n → (P ⟶ X)),
       Submodule.span R (Set.range s) = ⊤ ∧
         ∃ r : Retract X (∐ fun _ : Fin n ↦ P), r.r = Sigma.desc s := by
@@ -110,13 +111,13 @@ namespace TauCeti
 open CategoryTheory.IsSeparator
 
 variable {R C : Type*} [Semiring R] [Category* C] [Preadditive C] [Linear R C]
-  [HasFiniteCoproducts C]
 
 /-- If every `R`-module `P ⟶ X` is finitely generated, `P` is a separator if and only if every
-object `X` receives an epimorphism from a finite coproduct of copies of `P`. This is the
-finite-coproduct counterpart of Mathlib's `CategoryTheory.isSeparator_iff_epi`, which uses the
-coproduct indexed by all of `P ⟶ X`. -/
-theorem isSeparator_iff_exists_fin_copower_epi (P : C) [∀ X : C, Module.Finite R (P ⟶ X)] :
+object `X` receives an epimorphism from a finite coproduct of copies of `P`; only these finite
+copowers of `P` are assumed to exist. This is the finite-coproduct counterpart of Mathlib's
+`CategoryTheory.isSeparator_iff_epi`, which uses the coproduct indexed by all of `P ⟶ X`. -/
+theorem isSeparator_iff_exists_fin_copower_epi (P : C) [∀ n : ℕ, HasCoproduct fun _ : Fin n ↦ P]
+    [∀ X : C, Module.Finite R (P ⟶ X)] :
     IsSeparator P ↔ ∀ X : C, ∃ (n : ℕ) (s : Fin n → (P ⟶ X)), Epi (Sigma.desc s) := by
   refine ⟨fun hP X ↦ hP.exists_fin_copower_epi (R := R), fun h ↦ ?_⟩
   refine ObjectProperty.IsSeparating.mk_of_exists_epi.{0} fun X ↦ ?_
