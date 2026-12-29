@@ -41,7 +41,8 @@ The compatibilities of the fundamental class have three different shapes, and ea
 separately:
 
 * restriction to an intermediate ground field carries `u_{K/F}` to `u_{K/E}`
-  (`ClassFormation.fundamentalClass_restrict`);
+  (`ClassFormation.fundamentalClass_restrict`), including under the identification with the
+  image subgroup (`ClassFormation.cohomologyRangeIso_hom_fundamentalClass`);
 * inflation to a larger top field `L` is scaled: `inf u_{K/F} = [L : K] • u_{L/F}`
   (`ClassFormation.fundamentalClass_infl`);
 * corestriction preserves invariants (`ClassFormation.inv_cor`, a theorem, not an axiom) and is
@@ -303,6 +304,19 @@ theorem fundamentalClass_restrict_generates (cf : ClassFormation F)
   exact cf.fundamentalClass_generates _ x
 
 open CategoryTheory in
+/-- Under the canonical identification with ordinary cohomology of the image subgroup,
+the fundamental class of the smaller layer is the restriction of the larger layer's
+fundamental class. This is the ordinary cohomology analogue of
+`ClassFormation.tateRangeIso_hom_fundamentalClass` and follows its proof pattern. -/
+theorem cohomologyRangeIso_hom_fundamentalClass (cf : ClassFormation F)
+    {small big : NormalLayer G} (T : LayerRestriction small big) :
+    (T.cohomologyRangeIso F 2).hom (cf.fundamentalClass small) =
+      groupCohomology.map T.galHom.range.subtype
+        (𝟙 (Rep.res T.galHom.range.subtype (big.rep F))) 2 (cf.fundamentalClass big) := by
+  rw [← cf.fundamentalClass_restrict T, ← T.map_subtype_comp_cohomologyRangeIso_inv,
+    ModuleCat.comp_apply, Iso.inv_hom_id_apply]
+
+open CategoryTheory in
 /-- Restriction of the fundamental class generates `H²` of every subgroup of the layer's Galois
 group, with coefficients in the restricted representation. -/
 theorem fundamentalClass_res_generates (cf : ClassFormation F) (L : NormalLayer G)
@@ -310,15 +324,12 @@ theorem fundamentalClass_res_generates (cf : ClassFormation F) (L : NormalLayer 
     ∃ m : ℤ, m • groupCohomology.map H.subtype (𝟙 (Rep.res H.subtype (L.rep F))) 2
       (cf.fundamentalClass L) = x := by
   revert x
-  rw [← L.range_galHom_subgroupRestriction H]
+  rw [← L.range_galHom_subgroupRestriction H, ← cf.cohomologyRangeIso_hom_fundamentalClass]
   intro x
   let e := (L.subgroupRestriction H).cohomologyRangeIso F 2
-  obtain ⟨m, hm⟩ := cf.fundamentalClass_restrict_generates L H (e.inv x)
-  refine ⟨m, (ConcreteCategory.bijective_of_isIso e.inv).injective ?_⟩
-  have hr := ConcreteCategory.congr_hom
-    ((L.subgroupRestriction H).map_subtype_comp_cohomologyRangeIso_inv F 2) (cf.fundamentalClass L)
-  simp only [ModuleCat.comp_apply] at hr
-  rw [map_zsmul, hr, ← hm]
+  obtain ⟨m, hm⟩ := cf.fundamentalClass_generates _ (e.inv x)
+  refine ⟨m, ?_⟩
+  rw [← map_zsmul, ← hm, Iso.inv_hom_id_apply]
 
 /-! ### The norm quotient of a cyclic layer -/
 
