@@ -644,7 +644,8 @@ theorem holomorphicFormsSheafD_comp_holomorphicFormsSheafD (p : ℕ) :
 def holomorphicDeRhamSheafComplex :
     CochainComplex (TopCat.Sheaf (ModuleCat.{max u v} ℂ) (TopCat.of M)) ℕ :=
   CochainComplex.of (holomorphicFormsSheaf (E := E) (M := M))
-    (holomorphicFormsSheafD (E := E) (M := M)) (holomorphicFormsSheafD_comp_holomorphicFormsSheafD (E := E) (M := M))
+    (holomorphicFormsSheafD (E := E) (M := M))
+    (holomorphicFormsSheafD_comp_holomorphicFormsSheafD (E := E) (M := M))
 
 /-- The terms of the holomorphic de Rham sheaf complex are the sheaves of holomorphic forms. -/
 def holomorphicDeRhamSheafComplexXIso (p : ℕ) :
@@ -865,7 +866,8 @@ theorem holomorphicFormsSheaf_pullback_app (p : ℕ) (U : Opens M₂)
 omit [IsManifold 𝓘(ℂ, E₁) ∞ M₁] [IsManifold 𝓘(ℂ, E₂) ∞ M₂] in
 /-- Pushforward of these module sheaves preserves zero morphisms. -/
 theorem holomorphicFormsBaseMap_pushforward_preservesZero :
-    (TopCat.Sheaf.pushforward (ModuleCat.{max u v} ℂ) (holomorphicFormsBaseMap hf)).PreservesZeroMorphisms := by
+    (TopCat.Sheaf.pushforward (ModuleCat.{max u v} ℂ)
+      (holomorphicFormsBaseMap hf)).PreservesZeroMorphisms := by
   constructor
   intro X Y
   apply Sheaf.hom_ext
@@ -876,8 +878,9 @@ attribute [local instance] holomorphicFormsBaseMap_pushforward_preservesZero
 /-- Pullback of the holomorphic de Rham sheaf complex to its pushforward. -/
 def holomorphicDeRhamSheafComplex.pullback :
     holomorphicDeRhamSheafComplex (E := E₂) (M := M₂) ⟶
-      ((TopCat.Sheaf.pushforward (ModuleCat.{max u v} ℂ) (holomorphicFormsBaseMap hf)).mapHomologicalComplex
-        (ComplexShape.up ℕ)).obj (holomorphicDeRhamSheafComplex (E := E₁) (M := M₁)) := by
+      ((TopCat.Sheaf.pushforward (ModuleCat.{max u v} ℂ)
+        (holomorphicFormsBaseMap hf)).mapHomologicalComplex (ComplexShape.up ℕ)).obj
+          (holomorphicDeRhamSheafComplex (E := E₁) (M := M₁)) := by
   refine CochainComplex.ofHom (fun p ↦ holomorphicFormsSheaf.pullback hf p) ?_
   intro p
   change (holomorphicDeRhamSheafComplex (E := E₂) (M := M₂)).d p (p + 1) ≫
