@@ -27,8 +27,8 @@ bounded homomorphism need not preserve multiplicative units in general.
 
 The comparison of given prepared factorizations uses only uniqueness and needs no completeness.
 Completeness of the target suffices to show that a mapped factorization has the preparation
-normalizations. A series which is restricted and distinguished at a radius `r ≥ 0` also has a prepared
-factorization over any complete ultrametric normed field extension of its coefficient field
+normalizations. A series which is restricted and distinguished at a radius `r ≥ 0` also has a
+prepared factorization over any complete ultrametric normed field extension of its coefficient field
 (`TauCeti.PowerSeries.IsDistinguished.exists_isUnit_isMonicOfDegree_mul_eq_map`). These results
 apply in particular to isometric extensions of complete ultrametric fields:
 `IsMulDistinguished.map` supplies the image distinguishedness.

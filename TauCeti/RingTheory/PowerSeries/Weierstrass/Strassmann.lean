@@ -57,8 +57,8 @@ extensions of `K`: each `φⱼ` turns such a series into a restricted series ove
 * `TauCeti.PowerSeries.IsDistinguished.norm_le_of_mem_roots_of_isUnit_mul`: the prepared
   polynomial has its roots in the closed disc.
 * `TauCeti.PowerSeries.IsDistinguished.exists_card_eq_isGoodZero`: over a complete algebraically
-  closed field, a series restricted at `c ≥ 0` and distinguished of degree `s` there has exactly `s` zeros in the closed
-  disc, counted with multiplicity.
+  closed field, a series restricted at `c ≥ 0` and distinguished of degree `s` there has exactly
+  `s` zeros in the closed disc, counted with multiplicity.
 * `PowerSeries.IsRestricted.finite_setOf_norm_le_and_evalAt_eq_zero`: a nonzero restricted
   series has finitely many zeros in the closed disc.
 * `PowerSeries.IsRestricted.eq_zero_of_infinite_of_evalAt_eq_zero`: the identity principle for

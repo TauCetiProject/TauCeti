@@ -198,8 +198,9 @@ theorem _root_.PowerSeries.zeroMultiset_eq_of_order_taylor_eq [DecidableEq L] {Z
 
 /-- A nonempty zero multiset records the multiplicities of `f`: at every point `x` of the closed
 disc, the order of the Taylor translate of `f` at `x` is the multiplicity of `x` in the multiset.
-No restrictedness of `f` is assumed; see `PowerSeries.IsRestricted.order_taylor_eq_count_zeroMultiset`
-for a criterion which gives the same without nonemptiness. -/
+No restrictedness of `f` is assumed; see
+`PowerSeries.IsRestricted.order_taylor_eq_count_zeroMultiset` for a criterion which gives the same
+without nonemptiness. -/
 theorem _root_.PowerSeries.order_taylor_eq_count_zeroMultiset_of_ne_zero [DecidableEq L]
     (h : f.zeroMultiset r L ≠ 0) {x : L} (hx : ‖x‖ ≤ r) :
     (_root_.PowerSeries.taylor x (_root_.PowerSeries.map (algebraMap K L) f)).order =
