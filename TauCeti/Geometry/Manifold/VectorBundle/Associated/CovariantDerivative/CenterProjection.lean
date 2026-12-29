@@ -268,9 +268,11 @@ theorem smoothFormalAdjoint_eq_zero_and_gaugeCurvature_add_add_eq_iff
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
   obtain ⟨hζ₁, hζ₂⟩ := (mem_adHarmonicOneForms_iff hΘ covT hβ).1 hζ
   have hΘη := hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)
+  -- On forms with central values the covariant derivative does not depend on the connection.
+  have hd : adCovariantExtDeriv hβ hΘη ζ = adCovariantExtDeriv hβ hΘ ζ := by
+    simpa only [hζ'] using adCovariantExtDeriv_adCenterProjection_eq hβ hΘη hΘ ζ
   have h := congrArg Subtype.val (adCurvature_add_of_adCenterProjection_eq_self hβ hΘη hζ')
-  rw [← hζ', adCovariantExtDeriv_adCenterProjection_eq hβ hΘη hΘ, hζ', hζ₂, add_zero,
-    coe_adCurvature, coe_adCurvature] at h
+  rw [hd, hζ₂, add_zero, coe_adCurvature, coe_adCurvature] at h
   -- The forms in Coulomb gauge are the kernel of a linear map, which contains `ζ`.
   exact and_congr ((LinearMap.ker ((covariantDerivative (F := AdjointModule IG G)
       Θ).smoothFormalAdjoint covT ∘ₗ adTensorialOneFormsEquivSection.toLinearMap)).add_mem_iff_left

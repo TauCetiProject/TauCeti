@@ -130,7 +130,7 @@ theorem pushforwardForm_detCircle_eq_iff_adCenterProjection_sub_eq_zero
       adCenterProjection (Matrix.unitaryGroup n ℂ) P IB IU 1
         ⟨_, mem_adTensorialForms.2 (hA.isAdTensorialForm_sub hA')⟩ = 0 :=
   pushforwardForm_eq_iff_adCenterProjection_sub_eq_zero hA
-    Matrix.UnitaryGroup.contMDiff_detCircle_of_lieGroup hfφ
+    Matrix.UnitaryGroup.contMDiff_detCircle hfφ
     (fun _ ↦ centerProjection_unitaryGroup_eq_zero_iff_groupLieAlgebraMap.symm) hA'
 
 omit [IB.Boundaryless] [IU.Boundaryless] in
@@ -146,7 +146,7 @@ theorem pushforwardForm_detCircle_add_eq_iff_adCenterProjection_eq
         pushforwardForm IU (𝓡 1) f hf detCircle (A + (c : SmoothForm _ _ EU 1)) ↔
       adCenterProjection (Matrix.unitaryGroup n ℂ) P IB IU 1 η = c :=
   pushforwardForm_add_eq_iff_adCenterProjection_eq hA
-    Matrix.UnitaryGroup.contMDiff_detCircle_of_lieGroup hfφ
+    Matrix.UnitaryGroup.contMDiff_detCircle hfφ
     (fun _ ↦ centerProjection_unitaryGroup_eq_zero_iff_groupLieAlgebraMap.symm) hc η
 
 end General

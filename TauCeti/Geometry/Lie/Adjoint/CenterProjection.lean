@@ -246,8 +246,11 @@ theorem finrank_centerSubmodule_eq_of_lieEquiv
     {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
     {G' : Type*} [Group G'] [TopologicalSpace G'] [ChartedSpace H' G'] [LieGroup I' ∞ G']
     (e : GroupLieAlgebra I G ≃ₗ⁅ℝ⁆ GroupLieAlgebra I' G') :
-    finrank ℝ (centerSubmodule I G) = finrank ℝ (centerSubmodule I' G') :=
-  e.centerCongr.toLinearEquiv.finrank_eq
+    finrank ℝ (centerSubmodule I G) = finrank ℝ (centerSubmodule I' G') := by
+  rw [centerSubmodule_def, centerSubmodule_def]
+  -- The Lie algebras `GroupLieAlgebra I G` and `GroupLieAlgebra I' G'` are by definition the model
+  -- spaces `E` and `E'`, of which the two centres are here subspaces.
+  exact e.centerCongr.toLinearEquiv.finrank_eq
 
 variable (I G) in
 /-- The projection `p_𝔷` onto the centre of the Lie algebra of a compact Lie group, as a continuous
