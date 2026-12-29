@@ -46,7 +46,7 @@ section Bounds
 variable {Ω 𝕜 H K : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedField 𝕜] [NormedAddCommGroup H] [InnerProductSpace ℝ H] [NormedSpace 𝕜 H]
   [NormedAddCommGroup K] [InnerProductSpace ℝ K] [NormedSpace 𝕜 K]
-  [LinearMap.CompatibleSMul H K ℝ 𝕜] [CompleteSpace H] [CompleteSpace K]
+  [CompleteSpace H] [CompleteSpace K]
   {ℱ : Filtration ℤ m} {f : ℤ → Ω → H} {a b : ℤ}
   {z : Ω → H →L[𝕜] K} {v : ℤ → Ω → H →L[𝕜] K}
 
@@ -114,12 +114,18 @@ theorem exists_martingaleOnCover_isTransformPath_of_contractions (hp : 1 < p)
   have hp1 := ENNReal.one_le_ofReal.mpr hp.le
   obtain ⟨F, hF, hFu, hfF⟩ := hu.exists_martingaleOnCover_ae_eq hp1 hfu
   -- The path existence theorem uses the underlying real operators.
+  let R (A : H →L[𝕜] K) := (A : H →+ K).toRealLinearMap A.continuous
+  have hR (a b : ℤ) (G : ℤ → Ω → H) :
+      martingaleTransform (fun ω ↦ R (z ω)) (fun j ω ↦ R (v j ω)) a G b =
+        martingaleTransform z v a G b := by
+    ext ω
+    simp [martingaleTransform_apply, R]
   obtain ⟨g, t, h⟩ := exists_isTransformPath_of_finiteTest_weak_hardy
-    (z := fun ω ↦ (z ω).restrictScalars ℝ) (v := fun j ω ↦ (v j ω).restrictScalars ℝ)
+    (z := fun ω ↦ R (z ω)) (v := fun j ω ↦ R (v j ω))
     hz hv hp1 ENNReal.ofReal_ne_top (K := (max p (Real.conjExponent p) - 1).toNNReal)
     (by
       intro a b hab G hG _ _ hGp
-      rw [martingaleTransform_restrictScalars]
+      rw [hR]
       exact eLorentzNorm_top_le_eLpNorm.trans
         ((hG.eLpNorm_martingaleTransform_le_of_contractions hab hp
           (fun x ↦ (hz x).mono (iInf_le _ a)) hzB (fun k _ ↦ hv k) (fun k _ ↦ hvB k)).trans
