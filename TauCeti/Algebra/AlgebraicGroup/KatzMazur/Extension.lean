@@ -257,9 +257,7 @@ theorem isShortExact :
     · -- An element vanishing on the component of index `0` is a multiple of the image of the
       -- function `1 - δ₀` on `ℤ/n`.
       have hx : component n ε 0 x = 0 := by
-        rwa [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, BialgHom.coe_toAlgHom,
-          _root_.CommHopfAlgCat.hom_ofHom, inclusion_apply_eq_componentZeroEquiv,
-          map_eq_zero_iff _ (componentZeroEquiv n ε).injective] at hx
+        simpa [inclusion_apply_eq_componentZeroEquiv] using hx
       classical
       have h : x = x * projection n ε (1 - ConstantGroup.delta R _ 1) := by
         ext i

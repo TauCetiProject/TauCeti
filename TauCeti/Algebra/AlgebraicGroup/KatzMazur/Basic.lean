@@ -235,7 +235,7 @@ theorem coordinateRing.algHom_ext {f g : D →ₐ[R] coordinateRing n ε}
 
 section Point
 
-variable [NeZero n] {A B : Type*} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
+variable {A B : Type*} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
 
 /-- The `R`-algebra homomorphism `R[X]/(X ^ n - ε ^ i) → A` taking the class of `X` to a unit `t`
 with `t ^ n = ε ^ i`. -/
@@ -245,7 +245,6 @@ private def liftUnit (i : ZMod n) (t : Aˣ)
   AdjoinRoot.liftAlgHom _ (Algebra.ofId R A) t <| by
     simpa [sub_eq_zero] using congrArg Units.val ht
 
-omit [NeZero n] in
 private theorem liftUnit_comp_component_congr {i j : ZMod n} {t t' : Aˣ} {ht ht'} (hij : i = j)
     (h : t = t') : (liftUnit (ε := ε) i t ht).comp (component n ε i) =
       (liftUnit j t' ht').comp (component n ε j) := by
@@ -255,6 +254,11 @@ private theorem liftUnit_comp_component_congr {i j : ZMod n} {t t' : Aˣ} {ht ht
 private theorem unit_pow_eq (x : pairSubgroup n ε A) :
     (Units.map (algebraMap R A : R →* A) ε ^ (-(x.val.1.toAdd / n)) * x.val.2) ^ n =
       Units.map (algebraMap R A : R →* A) ε ^ (x.val.1.toAdd : ZMod n).val := by
+  obtain rfl | hn := eq_or_ne n 0
+  · have h := (mem_pairSubgroup 0 ε).1 x.property
+    rw [pow_zero] at h ⊢
+    exact (pow_natAbs_eq_one.2 h.symm).symm
+  have : NeZero n := ⟨hn⟩
   rw [mul_pow, (mem_pairSubgroup n ε).1 x.property, ← zpow_natCast, ← zpow_natCast, ← zpow_mul,
     ← zpow_add, ZMod.val_intCast, Int.emod_def]
   congr 1
@@ -272,19 +276,6 @@ theorem point_root (x : pairSubgroup n ε A) :
       ↑(Units.map (algebraMap R A : R →* A) ε ^ (-(x.val.1.toAdd / n : ℤ)) * x.val.2) := by
   rw [point, AlgHom.comp_apply, component_root, liftUnit, AdjoinRoot.liftAlgHom_root]
 
-/-- The point attached to a pair only depends on the pair up to powers of `shift`. -/
-@[simp]
-theorem point_mul_shift_zpow (x : pairSubgroup n ε A) (k : ℤ) :
-    point (x * shift n ε A ^ k) = point x := by
-  refine liftUnit_comp_component_congr (by simp) ?_
-  simp only [Subgroup.coe_mul, Subgroup.coe_zpow, coe_shift, Prod.fst_mul, Prod.pow_fst, toAdd_mul,
-    toAdd_zpow, toAdd_ofAdd, smul_eq_mul, Prod.snd_mul, Prod.pow_snd]
-  rw [mul_comm k, Int.add_mul_ediv_left _ _ (by simpa using NeZero.ne n), ← mul_assoc,
-    mul_right_comm, ← zpow_add]
-  congr 2
-  ring
-
-omit [NeZero n] in
 private theorem comp_liftUnit (φ : A →ₐ[R] B) (i : ZMod n) (t : Aˣ) (ht)
     (ht') : φ.comp (liftUnit (ε := ε) i t ht) =
       liftUnit i (Units.map ((φ : A →+* B) : A →* B) t) ht' :=
@@ -301,14 +292,26 @@ theorem comp_point (φ : A →ₐ[R] B) (x : pairSubgroup n ε A) :
   rw [point, ← AlgHom.comp_assoc, comp_liftUnit _ _ _ _ (h ▸ unit_pow_eq (pairMap n ε φ x))]
   exact liftUnit_comp_component_congr rfl h
 
+variable [NeZero n]
+
+/-- The point attached to a pair only depends on the pair up to powers of `shift`. -/
+@[simp]
+theorem point_mul_shift_zpow (x : pairSubgroup n ε A) (k : ℤ) :
+    point (x * shift n ε A ^ k) = point x := by
+  refine liftUnit_comp_component_congr (by simp) ?_
+  simp only [Subgroup.coe_mul, Subgroup.coe_zpow, coe_shift, Prod.fst_mul, Prod.pow_fst, toAdd_mul,
+    toAdd_zpow, toAdd_ofAdd, smul_eq_mul, Prod.snd_mul, Prod.pow_snd]
+  rw [mul_comm k, Int.add_mul_ediv_left _ _ (by simpa using NeZero.ne n), ← mul_assoc,
+    mul_right_comm, ← zpow_add]
+  congr 2
+  ring
+
 variable (ε) in
 /-- The universal pair `(i, X)` on the component of `T_ε` over `i : ℤ/n`. -/
 def rootPair (i : ZMod n) : pairSubgroup n ε (AdjoinRoot (relation n ε i)) :=
   ⟨(.ofAdd (i.val : ℤ), (AdjoinRoot.isUnit_root_X_pow_sub_C (ε ^ i.val).isUnit (NeZero.ne n)).unit),
     (mem_pairSubgroup n ε).2 <| Units.ext <| by
-      rw [toAdd_ofAdd, zpow_natCast, ← map_pow, Units.val_pow_eq_pow_val, IsUnit.unit_spec,
-        Units.coe_map, MonoidHom.coe_ofClass, AdjoinRoot.algebraMap_eq,
-        AdjoinRoot.root_X_pow_sub_C_pow]⟩
+      simp [relation, -ZMod.natCast_val]⟩
 
 @[simp]
 theorem fst_rootPair (i : ZMod n) : (rootPair ε i).val.1 = .ofAdd (i.val : ℤ) := (rfl)
@@ -468,9 +471,11 @@ variable (n ε) in
 /-- The counit of the coordinate ring of `T_ε`: the point given by the pair `(0, 1)`. -/
 def counit : coordinateRing n ε →ₐ[R] R := point 1
 
+omit [NeZero n] in
 theorem counit_eq_point_one : counit n ε = point 1 :=
   (rfl)
 
+omit [NeZero n] in
 /-- The unit element of `T_ε(A)` is the point given by the pair `(0, 1)`. -/
 theorem ofId_comp_counit :
     (Algebra.ofId R A).comp (counit n ε) = point 1 := by
