@@ -9,6 +9,7 @@ public import Mathlib.Dynamics.HittingTime
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Topology.Semicontinuity.Defs
+public import TauCeti.Probability.Process.SkorokhodSpace.Concat
 public import TauCeti.Probability.Process.SkorokhodSpace.Filtration
 public import TauCeti.Probability.Process.SkorokhodSpace.RunningSup
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
@@ -49,12 +50,16 @@ paths that reach the level, or approach it from below at a jump, and only exceed
 or never: raising such a path by an arbitrarily small positive constant makes it pass the level at a
 time that stays away from the original passage time. For instance, `x t = min t 1` never exceeds the
 level `1`, while `x + t / n` passes it at time `n / (n + 1)`. By the mapping theorem, convergence in
-law of random paths along a countably generated filter gives convergence in law of their
-first-passage times when the limit almost surely satisfies the condition. With `≥` in place of
+law of random paths gives convergence in law of their first-passage times when the limit almost
+surely satisfies the condition. With `≥` in place of
 `>` in the definition, the paths `x - 1 / n` would instead never reach a level that `x` reaches at
 time `1`; the strict inequality is the one for which upper semicontinuity holds at every path.
 
-As a function of the level, the passage time is nondecreasing and right-continuous.
+As a function of the level, the passage time is nondecreasing and right-continuous. It is continuous
+in the level at `a` exactly when the first-passage time above `a` is J1-continuous at the path. For
+a random path, this holds almost surely at each level outside a countable set. So the first-passage
+times of random paths which converge in law converge in law at all but countably many levels,
+without any condition on the limit.
 
 ## Main declarations
 
@@ -70,8 +75,8 @@ As a function of the level, the passage time is nondecreasing and right-continuo
   times.
 * `TauCeti.Cadlag.monotone_firstPassage`, `TauCeti.Cadlag.isRightContinuous_firstPassage`:
   monotonicity and right continuity in the level.
-* `TauCeti.Cadlag.firstPassage_add_le_add`: a bound for the passage time above `b + a` by the
-  passage time above `a` of the path restarted at a time where it is at least `b`.
+* `TauCeti.Cadlag.firstPassage_le_add_firstPassage_restart`: a bound for the passage time by that of
+  the path restarted at a given time.
 * `TauCeti.Cadlag.measurable_firstPassage`: Borel measurability on the Skorokhod space.
 * `MeasureTheory.Adapted.isStoppingTime_cadlag_firstPassage`: the stopping-time property, for random
   càdlàg paths.
@@ -82,9 +87,21 @@ As a function of the level, the passage time is nondecreasing and right-continuo
 * `TauCeti.Cadlag.continuousAt_firstPassage_iff`: the paths at which it is J1-continuous.
 * `TauCeti.Cadlag.continuousAt_firstPassage_apply_zero_iff`: the first-passage time above the
   starting point of a path is J1-continuous there exactly when it is zero.
+* `TauCeti.Cadlag.ae_continuousAt_firstPassage_iff`: the same for a random path which almost surely
+  starts at a given level.
 * `TauCeti.Cadlag.continuousAt_firstPassage_iff_eq_hittingAfter_Ici`: the paths without negative
   jumps among them are those that pass strictly above the level as soon as they reach it.
-* `MeasureTheory.TendstoInDistribution.firstPassage`: convergence in law of first-passage times.
+* `TauCeti.Cadlag.continuousAt_firstPassage_iff_continuousAt_level`: continuity in the path is
+  equivalent to continuity in the level.
+* `AEMeasurable.countable_setOf_not_ae_continuousAt_firstPassage`: for a random path, almost sure
+  J1-continuity can fail at countably many levels only.
+* `MeasureTheory.TendstoInDistribution.firstPassage_pi`,
+  `MeasureTheory.TendstoInDistribution.firstPassage`: convergence in law of first-passage times,
+  jointly above countably many levels and above one level, if the first-passage time above each of
+  these levels is almost surely J1-continuous at the limit.
+* `MeasureTheory.TendstoInDistribution.countable_setOf_not_tendstoInDistribution_firstPassage`:
+  convergence in law of the first-passage times above all but countably many levels, for every
+  limit.
 
 ## References
 
@@ -186,14 +203,14 @@ theorem runningSup_le_of_lt_firstPassage (h : (t : ℝ≥0∞) < firstPassage a 
   (x.runningSup_le_iff).2 fun _ hs ↦
     apply_le_of_lt_firstPassage ((ENNReal.coe_le_coe.2 hs).trans_lt h)
 
-/-- Let `s` be a time at which the path `x` is at least `b`, and let `z t = x (s + t) - x s` be the
-path restarted at time `s`. Then `x` passes above `b + a` at most `firstPassage a z` after time `s`.
-The path can also pass above `b + a` before time `s`, and `z` need not pass above `a`. -/
-theorem firstPassage_add_le_add {b : ℝ} {s : ℝ≥0} {z : Cadlag ℝ} (hb : b ≤ x s)
-    (hz : ∀ t, z t = x (s + t) - x s) : firstPassage (b + a) x ≤ s + firstPassage a z := by
+/-- **Passage after a restart.** The path `x` passes above `a` at the latest when the path restarted
+at time `s` passes above `a - x s`, the distance left at time `s`. The inequality is strict if `x`
+passes above `a` before time `s`. -/
+theorem firstPassage_le_add_firstPassage_restart (a : ℝ) (x : Cadlag ℝ) (s : ℝ≥0) :
+    firstPassage a x ≤ s + firstPassage (a - x s) (restart s x) := by
   refine tsub_le_iff_left.1 <| le_firstPassage_iff.2 fun t ht ↦ tsub_le_iff_left.2 ?_
-  rw [hz] at ht
-  exact (firstPassage_le_of_lt_apply (by linarith)).trans_eq (ENNReal.coe_add s t)
+  rw [restart_apply, sub_lt_sub_iff_right] at ht
+  exact (firstPassage_le_of_lt_apply ht).trans_eq (ENNReal.coe_add s t)
 
 /-- At its first-passage time above a level, every path equals its running supremum. If the passage
 time is infinite, this is the equality of the two at time `0`, the junk value of
@@ -350,6 +367,14 @@ when it is zero, that is, when `x` exceeds `x 0` at arbitrarily small times. -/
   by_contra hne
   simpa using h 0 (by simpa [pos_iff_ne_zero] using hne)
 
+/-- Let the random càdlàg path `Y` almost surely start at `a`. The first-passage time above `a` is
+almost surely J1-continuous at `Y` if and only if it is almost surely zero, that is, if almost
+surely `Y` exceeds `a` at arbitrarily small times. -/
+theorem ae_continuousAt_firstPassage_iff {Ω : Type*} {_ : MeasurableSpace Ω} {μ : Measure Ω}
+    {Y : Ω → Cadlag ℝ} (h0 : ∀ᵐ ω ∂μ, Y ω 0 = a) :
+    (∀ᵐ ω ∂μ, ContinuousAt (firstPassage a) (Y ω)) ↔ ∀ᵐ ω ∂μ, (Y ω).firstPassage a = 0 :=
+  eventually_congr <| h0.mono fun _ hω ↦ hω ▸ continuousAt_firstPassage_apply_zero_iff
+
 /-- At a path without negative jumps, for instance a continuous path, the first-passage time above
 `a` is J1-continuous exactly when the hitting times of `(a, ∞)` and `[a, ∞)` agree: the path exceeds
 `a` at the time it first reaches `a`, or immediately after. Both times are infinite when the path
@@ -366,27 +391,92 @@ theorem continuousAt_firstPassage_iff_eq_hittingAfter_Ici
   · exact not_le.1 (Function.notMem_of_lt_hittingAfter (A := Ici a) zero_le
       ((ENNReal.coe_le_coe.2 hu).trans_lt (hs.trans_eq h)))
 
+/-- The first-passage time above `a` is J1-continuous at a path exactly when the first-passage time
+of this path is continuous as a function of the level at `a`. -/
+theorem continuousAt_firstPassage_iff_continuousAt_level :
+    ContinuousAt (firstPassage a) x ↔ ContinuousAt (fun b ↦ firstPassage b x) a := by
+  rw [continuousAt_firstPassage_iff]
+  refine ⟨fun h ↦ continuousAt_iff_continuous_left'_right'.2
+    ⟨tendsto_order.2 ⟨fun τ hτ ↦ ?_, fun τ hτ ↦ ?_⟩, isRightContinuous_firstPassage x a⟩,
+    fun h s hs ↦ (runningSup_le_of_lt_firstPassage hs).lt_of_ne fun heq ↦ ?_⟩
+  · -- The levels between the supremum of the path up to `s` and `a` are not passed before `s`.
+    obtain ⟨s, hτs, hs⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hτ
+    filter_upwards [Ioo_mem_nhdsLT (h s hs)] with b hb
+    exact hτs.trans_le (le_firstPassage_of_runningSup_le hb.1.le)
+  · filter_upwards [self_mem_nhdsWithin] with b hb
+    exact (monotone_firstPassage x hb.le).trans_lt hτ
+  · -- If the supremum up to `s` is `a`, then the levels below `a` are passed by time `s`.
+    obtain ⟨b, hb, hsb⟩ := (h.eventually (lt_mem_nhds hs)).exists_lt
+    exact hsb.not_ge (firstPassage_le_of_lt_runningSup (hb.trans_eq heq.symm))
+
+/-- Let `Z` be a random càdlàg path, on a probability space or, more generally, on a space with an
+s-finite measure. For all but countably many levels `a`, the first-passage time above `a` is
+J1-continuous at `Z` almost everywhere. -/
+theorem _root_.AEMeasurable.countable_setOf_not_ae_continuousAt_firstPassage {Ω : Type*}
+    {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [SFinite μ] {Z : Ω → Cadlag ℝ}
+    (hZ : AEMeasurable Z μ) :
+    {a | ¬∀ᵐ ω ∂μ, ContinuousAt (firstPassage a) (Z ω)}.Countable := by
+  -- Only the atoms of the running suprema at the times of a countable dense set can be exceptional.
+  let d := TopologicalSpace.denseSeq ℝ≥0
+  have hsup (k : ℕ) : AEMeasurable (fun ω ↦ (Z ω).runningSup (d k)) μ :=
+    ((measurable_eval (d k)).comp continuous_runningSup.measurable).comp_aemeasurable hZ
+  refine (countable_iUnion fun k ↦
+    Measure.countable_meas_level_set_pos₀ (hsup k).nullMeasurable).mono fun a ha ↦ ?_
+  by_contra hlevel
+  simp only [mem_iUnion, mem_ofPred_eq, not_exists, pos_iff_ne_zero, not_not] at hlevel
+  refine ha ?_
+  filter_upwards [ae_all_iff.2 fun k ↦ measure_eq_zero_iff_ae_notMem.1 (hlevel k)] with ω hω
+  refine continuousAt_firstPassage fun s hs ↦ ?_
+  obtain ⟨r, hsr, hr⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hs
+  obtain ⟨-, ⟨k, rfl⟩, hsk, hkr⟩ :=
+    (TopologicalSpace.denseRange_denseSeq ℝ≥0).exists_between (ENNReal.coe_lt_coe.1 hsr)
+  exact ((Z ω).monotone_runningSup hsk.le).trans_lt <|
+    (runningSup_le_of_lt_firstPassage ((ENNReal.coe_lt_coe.2 hkr).trans hr)).lt_of_ne (hω k)
+
 end TauCeti.Cadlag
 
 namespace MeasureTheory
 
 open TauCeti
 
+variable {ι Ω' : Type*} {Ω : ι → Type*} {m : ∀ i, MeasurableSpace (Ω i)} {μ : ∀ i, Measure (Ω i)}
+  [∀ i, IsProbabilityMeasure (μ i)] {m' : MeasurableSpace Ω'} {μ' : Measure Ω'}
+  [IsProbabilityMeasure μ'] {l : Filter ι} {X : ∀ i, Ω i → Cadlag ℝ} {Z : Ω' → Cadlag ℝ}
+
+/-- If random càdlàg paths converge in law for the J1 topology, their first-passage times above
+countably many levels `a k` converge jointly in law, provided that the first-passage time above each
+`a k` is almost surely J1-continuous at the limit. By
+`AEMeasurable.countable_setOf_not_ae_continuousAt_firstPassage`, all but countably many levels
+qualify. -/
+theorem TendstoInDistribution.firstPassage_pi {κ : Type*} [Countable κ]
+    (h : TendstoInDistribution X l Z μ μ') {a : κ → ℝ}
+    (hZ : ∀ k, ∀ᵐ ω ∂μ', ContinuousAt (Cadlag.firstPassage (a k)) (Z ω)) :
+    TendstoInDistribution (fun i ω k ↦ (X i ω).firstPassage (a k)) l
+      (fun ω k ↦ (Z ω).firstPassage (a k)) μ μ' := by
+  refine h.comp_of_ae_continuousAt (g := fun x k ↦ x.firstPassage (a k))
+    (fun _ ↦ (Measurable.of_eval fun k ↦ Cadlag.measurable_firstPassage (a k)).aemeasurable) ?_
+  let := TopologicalSpace.pseudoMetrizableSpacePseudoMetric ℝ≥0∞
+  simp only [continuousAt_pi]
+  exact ae_all_iff.2 fun k ↦
+    (ae_map_iff h.aemeasurable_limit (measurableSet_of_continuousAt _)).2 (hZ k)
+
 /-- If random càdlàg paths converge in law for the J1 topology, their first-passage times above `a`
 converge in law, provided that almost surely the limit stays strictly below `a`, in the sense of its
 running supremum, at every time before its passage. -/
-theorem TendstoInDistribution.firstPassage {ι Ω' : Type*} {Ω : ι → Type*}
-    {m : ∀ i, MeasurableSpace (Ω i)} {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)]
-    {m' : MeasurableSpace Ω'} {μ' : Measure Ω'} [IsProbabilityMeasure μ']
-    {l : Filter ι} {X : ∀ i, Ω i → Cadlag ℝ} {Z : Ω' → Cadlag ℝ}
-    (h : TendstoInDistribution X l Z μ μ') {a : ℝ}
+theorem TendstoInDistribution.firstPassage (h : TendstoInDistribution X l Z μ μ') {a : ℝ}
     (hZ : ∀ᵐ ω ∂μ', ∀ s : ℝ≥0, (s : ℝ≥0∞) < (Z ω).firstPassage a → (Z ω).runningSup s < a) :
     TendstoInDistribution (fun i ω ↦ (X i ω).firstPassage a) l (fun ω ↦ (Z ω).firstPassage a)
-      μ μ' := by
-  refine h.comp_of_ae_continuousAt
-    (fun _ ↦ (Cadlag.measurable_firstPassage a).aemeasurable) ?_
-  let := TopologicalSpace.pseudoMetrizableSpacePseudoMetric ℝ≥0∞
-  rw [ae_map_iff h.aemeasurable_limit (measurableSet_of_continuousAt _)]
-  exact hZ.mono fun ω hω ↦ Cadlag.continuousAt_firstPassage hω
+      μ μ' :=
+  (h.firstPassage_pi (a := fun _ : Unit ↦ a) fun _ ↦
+    hZ.mono fun _ ↦ Cadlag.continuousAt_firstPassage).continuous_comp (continuous_apply ())
+
+/-- If random càdlàg paths converge in law for the J1 topology, their first-passage times above `a`
+converge in law for all but countably many levels `a`. -/
+theorem TendstoInDistribution.countable_setOf_not_tendstoInDistribution_firstPassage
+    (h : TendstoInDistribution X l Z μ μ') :
+    {a : ℝ | ¬TendstoInDistribution (fun i ω ↦ (X i ω).firstPassage a) l
+      (fun ω ↦ (Z ω).firstPassage a) μ μ'}.Countable :=
+  h.aemeasurable_limit.countable_setOf_not_ae_continuousAt_firstPassage.mono fun _ ↦
+    mt fun ha ↦ h.firstPassage (ha.mono fun _ ↦ Cadlag.continuousAt_firstPassage_iff.1)
 
 end MeasureTheory

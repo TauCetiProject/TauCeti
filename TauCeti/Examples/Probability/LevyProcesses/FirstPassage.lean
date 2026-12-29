@@ -14,7 +14,7 @@ import TauCeti.Probability.Process.MonotoneAE
 # Examples: first-passage times of Lévy processes
 
 Worked instances of `TauCeti.IsLevyProcessInLaw.ae_continuousAt_firstPassage` and
-`TauCeti.IsLevyProcessInLaw.ae_continuousAt_firstPassage_zero_iff`.
+`TauCeti.Cadlag.ae_continuousAt_firstPassage_iff`.
 
 * The Cauchy process passes above `0` immediately, so at every given level its first-passage time is
   almost surely J1-continuous.
@@ -45,7 +45,7 @@ a Poisson process, whatever its rate `α ≥ 0` is. -/
 example {ℱ : Filtration ℝ≥0 mΩ} {α : ℝ≥0}
     (hY : IsFilteredPoissonProcess ℱ α (fun t ω ↦ Y ω t) P) :
     ¬∀ᵐ ω ∂P, ContinuousAt (Cadlag.firstPassage 0) (Y ω) := by
-  rw [hY.isLevyProcessInLaw.ae_continuousAt_firstPassage_zero_iff]
+  rw [Cadlag.ae_continuousAt_firstPassage_iff hY.isLevyProcessInLaw.ae_eval_zero]
   intro h
   have hmono := ae_monotone_of_ae_le_of_isRightContinuous (fun s t hst ↦ hY.ae_le hst)
     (.of_forall fun ω ↦ (Y ω).isCadlag.isRightContinuous)
