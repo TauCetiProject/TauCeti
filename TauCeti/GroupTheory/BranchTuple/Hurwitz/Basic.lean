@@ -39,6 +39,8 @@ relative to any group of automorphisms.
 ## Main results
 
 * `TauCeti.BranchTuple.hurwitzMove_eq_update`: a Hurwitz move as two updates of the tuple.
+* `TauCeti.BranchTuple.hurwitzMove_hurwitzMove_apply`: on any number of strands, the square of a
+  Hurwitz move conjugates the two moved entries by their product and fixes the others.
 * `TauCeti.BranchTuple.hurwitzMove_mul_hurwitzMove_comm` and
   `TauCeti.BranchTuple.hurwitzMove_braid`: the moves satisfy the braid relations.
 * `TauCeti.BranchTuple.hurwitzAction_sigma`: `σ i` acts by the `i`-th move.
@@ -149,6 +151,25 @@ theorem hurwitzMove_symm_apply_strandSucc (i : Fin (r - 1)) (t : BranchTuple r G
 theorem hurwitzMove_symm_apply_of_ne (i : Fin (r - 1)) (t : BranchTuple r G) {k : Fin r}
     (h₀ : k ≠ strand i) (h₁ : k ≠ strandSucc i) : (hurwitzMove i).symm t k = t k := by
   simp [hurwitzMove_symm_apply, h₀, h₁]
+
+/-- Applying the `i`-th Hurwitz move twice to a branch tuple conjugates the two entries at
+positions `strand i` and `strandSucc i` by their product and fixes the other entries. -/
+theorem hurwitzMove_hurwitzMove_apply (i : Fin (r - 1)) (t : BranchTuple r G) (k : Fin r) :
+    hurwitzMove i (hurwitzMove i t) k =
+      if k = strand i ∨ k = strandSucc i then
+        MulAut.conj (t (strand i) * t (strandSucc i)) (t k)
+      else t k := by
+  by_cases h₁ : k = strandSucc i
+  · subst h₁
+    simp only [hurwitzMove_apply_strandSucc, hurwitzMove_apply_strand, or_true, ↓reduceIte,
+      MulAut.conj_apply]
+    group
+  by_cases h₀ : k = strand i
+  · subst h₀
+    simp only [hurwitzMove_apply_strand, hurwitzMove_apply_strandSucc, true_or, ↓reduceIte,
+      MulAut.conj_apply]
+    group
+  simp only [hurwitzMove_apply_of_ne i _ h₀ h₁, h₀, h₁, or_self, ↓reduceIte]
 
 /-- Hurwitz moves at disjoint pairs of positions commute. -/
 theorem hurwitzMove_mul_hurwitzMove_comm {i j : Fin (r - 1)}

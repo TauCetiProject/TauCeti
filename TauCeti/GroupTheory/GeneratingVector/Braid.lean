@@ -248,12 +248,10 @@ protected theorem symm {v w : GenVector G σ} (h : BraidEquiv v w) : BraidEquiv 
 @[trans]
 protected theorem trans {u v w : GenVector G σ} (h : BraidEquiv u v) (h' : BraidEquiv v w) :
     BraidEquiv u w := by
-  obtain ⟨β, g, hc, ha, hb⟩ := h
-  obtain ⟨β', g', hc', ha', hb'⟩ := h'
-  refine ⟨β' * β, g * g', ?_, ?_, ?_⟩
-  · rw [map_mul, Equiv.Perm.mul_apply, hc, hurwitzAction_smul, hc', map_mul, mul_smul]
-  · rw [ha, ha', map_mul, mul_smul]
-  · rw [hb, hb', map_mul, mul_smul]
+  obtain ⟨β, hβ, g, h⟩ := braidEquiv_iff_exists_hurwitz.1 h
+  obtain ⟨β', hβ', g', h'⟩ := braidEquiv_iff_exists_hurwitz.1 h'
+  exact braidEquiv_iff_exists_hurwitz.2 ⟨β' * β, _, g * g', by
+    rw [← hurwitz_hurwitz β β' u hβ hβ', h, hurwitz_smul, h', mul_smul]⟩
 
 /-- Braid equivalence is an equivalence relation. -/
 theorem equivalence : Equivalence (BraidEquiv (G := G) (σ := σ)) :=
@@ -271,14 +269,8 @@ theorem hurwitz_left (β : BraidGroup σ.r) (v : GenVector G σ)
 /-- Transport along a group isomorphism preserves braid equivalence. -/
 theorem map {H : Type*} [Group H] {v w : GenVector G σ} (h : BraidEquiv v w) (e : G ≃* H) :
     BraidEquiv (v.map e) (w.map e) := by
-  obtain ⟨β, g, hc, ha, hb⟩ := h
-  have hmap {n : ℕ} (x : Fin n → G) :
-      (e : G →* H) ∘ (MulAut.conj g • x) = MulAut.conj (e g) • ((e : G →* H) ∘ x) :=
-    funext fun _ ↦ by simp [MulAut.conj_apply]
-  refine ⟨β, e g, ?_, ?_, ?_⟩
-  · rw [map_c_eq_comp, map_c_eq_comp, hurwitzAction_comp, hc, hmap]
-  · rw [map_a_eq_comp, map_a_eq_comp, ha, hmap]
-  · rw [map_b_eq_comp, map_b_eq_comp, hb, hmap]
+  obtain ⟨β, hβ, g, h⟩ := braidEquiv_iff_exists_hurwitz.1 h
+  exact braidEquiv_iff_exists_hurwitz.2 ⟨β, hβ, e g, by rw [hurwitz_map, h, GenVector.map_smul]⟩
 
 /-- Applying an automorphism of `G` to both vectors preserves braid equivalence. -/
 theorem mulAut_smul {v w : GenVector G σ} (h : BraidEquiv v w) (α : MulAut G) :
@@ -352,15 +344,11 @@ theorem orbitRel_le_braidSetoid : MulAction.orbitRel G (GenVector G σ) ≤ brai
 /-- **With at most one branch point, braid equivalence is simultaneous conjugation.** -/
 theorem braidEquiv_iff_innClass_eq_of_r_le_one (hr : σ.r ≤ 1) {v w : GenVector G σ} :
     BraidEquiv v w ↔ v.innClass = w.innClass := by
-  refine ⟨fun ⟨β, g, hc, ha, hb⟩ ↦ innClass_eq_innClass_iff.2 ⟨g⁻¹, ?_⟩,
-    BraidEquiv.of_innClass_eq⟩
-  rw [eq_one_of_le_one hr β, map_one, Equiv.Perm.one_apply] at hc
-  have hv : v = g • w := by
-    ext1
-    · rw [smul_a_eq_conj_smul, ha]
-    · rw [smul_b_eq_conj_smul, hb]
-    · rw [smul_c_eq_conj_smul, hc]
-  rw [hv, inv_smul_smul]
+  refine ⟨fun h ↦ ?_, BraidEquiv.of_innClass_eq⟩
+  obtain ⟨β, hβ, g, h⟩ := braidEquiv_iff_exists_hurwitz.1 h
+  obtain rfl := eq_one_of_le_one hr β
+  rw [hurwitz_one] at h
+  rw [h, innClass_smul]
 
 /-- **Braid classes are inner classes for three distinct periods.** In quotient genus zero with at
 most three branch points of pairwise distinct periods, two generating vectors are braid equivalent
