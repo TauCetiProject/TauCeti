@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NoAtoms
-public import TauCeti.Probability.Martingale.PaleyWalsh.FiniteFiltration
-import TauCeti.MeasureTheory.Function.ConditionalExpectation.DyadicLevel
+public import TauCeti.Probability.Martingale.PaleyWalsh.Basic
 import TauCeti.MeasureTheory.Measure.Atom.Partition
+import TauCeti.Probability.Martingale.PaleyWalsh.FiniteFiltration
 
 /-!
 # Paley–Walsh filtrations split every atom into two equal children
@@ -17,31 +17,27 @@ import TauCeti.MeasureTheory.Measure.Atom.Partition
 sequence `r` of independent fair bits that generates its levels up to null sets. This file
 describes the same filtrations by their atoms, without mentioning bits: `F` is a Paley–Walsh
 filtration for some sequence of bits exactly when `F 0` is trivial up to null sets and, for every
-`n`, each atom of `F n` is the disjoint union of two atoms of `F (n + 1)` of equal measure
-(`TauCeti.exists_isPaleyWalshFiltration_iff`). Atoms of a level `F j` are atoms
+`n : ℕ`, each atom of `F n` is the disjoint union of two atoms of `F (n + 1)` of equal measure
+(`TauCeti.exists_isPaleyWalshFiltration_iff`). The levels at negative times are contained in `F 0`,
+so they are trivial as well and nothing splits there. Atoms of a level `F j` are atoms
 (`MeasureTheory.Measure.IsAtom`) of the restriction `μ.trim (F.le j)` of the measure.
 
 In one direction, the atoms of `F j` are, up to null sets, the `2 ^ j.toNat` sets on which the
 first `j.toNat` bits take a prescribed value (`TauCeti.IsPaleyWalshFiltration.isAtom_trim_iff`).
-In the other direction the bits label the children: a first child is chosen for every atom of every
-level, and the bit `r n` is `true` on the first children of the atoms of `F n`. The sets where the
-first `n` bits take a prescribed value are then atoms of `F n` of measure `2⁻ⁿ`, which makes the
-bits independent and fair.
-
-A martingale on a cover for a Paley–Walsh filtration has integrable levels, so it is a Paley–Walsh
-process: its increments are signs times functions of the earlier signs
-(`TauCeti.MartingaleOnCover.exists_ae_eq_paleyWalshProcess`). By the characterization this applies
-to every filtration that starts trivially and splits each atom into two equal children.
+In the other direction the bits label the children, and they are constructed one after the other.
+The prefix cells of level `n` are the sets where the first `n` bits take a prescribed value. A first
+child is chosen for each of these cells, and the bit `r n` is `true` on the chosen first children.
+By induction the prefix cells of level `n` are atoms of `F n` of measure `2⁻ⁿ`, which makes the bits
+independent and fair.
 
 ## Main results
 
 * `TauCeti.IsPaleyWalshFiltration.isAtom_trim_iff`,
   `TauCeti.IsPaleyWalshFiltration.measure_eq_of_isAtom_trim`: the atoms of a level and their mass.
-* `TauCeti.IsPaleyWalshFiltration.exists_isAtom_trim_add_one`: each atom splits into two atoms of
-  the next level, of equal measure.
-* `TauCeti.exists_isPaleyWalshFiltration_iff`: the characterization by atom splitting.
-* `TauCeti.MartingaleOnCover.exists_ae_eq_paleyWalshProcess`: the Paley–Walsh representation of
-  martingales on a cover.
+* `TauCeti.IsPaleyWalshFiltration.exists_isAtom_trim_add_one`: for `n : ℕ`, each atom of `F n`
+  splits into two atoms of `F (n + 1)` of equal measure.
+* `TauCeti.exists_isPaleyWalshFiltration_iff`: the characterization by atom splitting at the levels
+  `F n`, `n : ℕ`.
 
 ## References
 
@@ -67,26 +63,26 @@ theorem isAtom_trim_iff (hF : IsPaleyWalshFiltration μ F r) {j : ℤ} {A : Set 
     (μ.trim (F.le j)).IsAtom A ↔
       MeasurableSet[F j] A ∧ ∃ e : Fin j.toNat → Bool, A =ᵐ[μ] bitPrefix r j.toNat ⁻¹' {e} := by
   have := hF.iIndepFun.isProbabilityMeasure
-  refine (Measure.isAtom_trim_iff_exists_ae_eq_preimage_singleton (F.le j)
+  refine (MeasureTheory.isAtom_trim_iff_exists_ae_eq_preimage_singleton (F.le j)
     (X := bitPrefix r j.toNat) (fun s hs ↦ ?_)
     fun e ↦ hF.exists_ae_eq_of_comap j _ ⟨{e}, measurableSet_singleton e, rfl⟩).trans
     (and_congr_right fun _ ↦ and_iff_right_of_imp ?_)
   · obtain ⟨_, ⟨S, -, rfl⟩, hS⟩ := hF.exists_ae_eq_comap j s hs
     exact ⟨S, hS⟩
   · rintro ⟨e, he⟩
-    rw [measure_congr he, (iIndepFun_and_measure_preimage_singleton_iff
-      hF.measurable).1 ⟨hF.iIndepFun, hF.measure_preimage_singleton⟩]
+    rw [measure_congr he, (iIndepFun_and_measure_preimage_singleton_iff fun i ↦
+      (hF.measurable i).aemeasurable).1 ⟨hF.iIndepFun, hF.measure_preimage_singleton⟩]
     exact pow_ne_zero _ (by simp)
 
 /-- Every atom of the level `F j` of a Paley–Walsh filtration has measure `2⁻¹ ^ j.toNat`. -/
 theorem measure_eq_of_isAtom_trim (hF : IsPaleyWalshFiltration μ F r) {j : ℤ} {A : Set Ω}
     (hA : (μ.trim (F.le j)).IsAtom A) : μ A = 2⁻¹ ^ j.toNat := by
   obtain ⟨-, e, he⟩ := hF.isAtom_trim_iff.1 hA
-  rw [measure_congr he, (iIndepFun_and_measure_preimage_singleton_iff
-    hF.measurable).1 ⟨hF.iIndepFun, hF.measure_preimage_singleton⟩]
+  rw [measure_congr he, (iIndepFun_and_measure_preimage_singleton_iff fun i ↦
+    (hF.measurable i).aemeasurable).1 ⟨hF.iIndepFun, hF.measure_preimage_singleton⟩]
 
-/-- Each atom of the level `F n` of a Paley–Walsh filtration is the disjoint union of two atoms of
-the level `F (n + 1)` of equal measure. -/
+/-- For `n : ℕ`, each atom of the level `F n` of a Paley–Walsh filtration is the disjoint union of
+two atoms of the level `F (n + 1)` of equal measure. -/
 theorem exists_isAtom_trim_add_one (hF : IsPaleyWalshFiltration μ F r) (n : ℕ) {A : Set Ω}
     (hA : (μ.trim (F.le n)).IsAtom A) :
     ∃ B ⊆ A, (μ.trim (F.le (n + 1))).IsAtom B ∧ (μ.trim (F.le (n + 1))).IsAtom (A \ B) ∧
@@ -164,7 +160,7 @@ private theorem isAtom_trim_bitPrefix_splitBit
   | zero =>
     have huniv : bitPrefix (splitBit c) 0 ⁻¹' {e} = univ :=
       eq_univ_of_forall fun _ ↦ Subsingleton.elim _ _
-    rw [huniv, Measure.isAtom_trim_iff, Nat.cast_zero, measure_univ]
+    rw [huniv, MeasureTheory.isAtom_trim_iff, Nat.cast_zero, measure_univ]
     exact ⟨⟨.univ, one_pos, fun t _ ht ↦ h0 t ht⟩, (pow_zero _).symm⟩
   | succ n ih =>
     obtain ⟨hA, hμ⟩ := ih (Fin.init e)
@@ -185,8 +181,8 @@ private theorem isAtom_trim_bitPrefix_splitBit
 
 /-- **Paley–Walsh filtrations split every atom into two equal children.** On a probability space, a
 filtration is a Paley–Walsh filtration, for some sequence of independent fair bits, exactly when
-its level at time zero is trivial up to null sets and, for every `n`, each atom of the level `F n`
-is the disjoint union of two atoms of the level `F (n + 1)` of equal measure. -/
+its level at time zero is trivial up to null sets and, for every `n : ℕ`, each atom of the level
+`F n` is the disjoint union of two atoms of the level `F (n + 1)` of equal measure. -/
 theorem exists_isPaleyWalshFiltration_iff :
     (∃ r, IsPaleyWalshFiltration μ F r) ↔
       (∀ s, MeasurableSet[F 0] s → μ s = 0 ∨ μ s = 1) ∧
@@ -212,13 +208,14 @@ theorem exists_isPaleyWalshFiltration_iff :
     have hr (i : ℕ) : Measurable (splitBit c i) := by
       simpa [Function.comp_def] using
         (measurable_pi_apply (Fin.last i)).comp ((hbits (i + 1)).mono (F.le _) le_rfl)
-    obtain ⟨hind, hfair⟩ := (iIndepFun_and_measure_preimage_singleton_iff hr).2
-      fun n e ↦ (hcell n e).2
+    obtain ⟨hind, hfair⟩ := (iIndepFun_and_measure_preimage_singleton_iff
+      fun i ↦ (hr i).aemeasurable).2 fun n e ↦ (hcell n e).2
     refine ⟨splitBit c, hr, hind, hfair, fun j s hs ↦ ?_, ?_⟩
     · -- The atoms of the level `F j.toNat` cover the space, so they determine its sets.
       have hs' : MeasurableSet[F j.toNat] s := F.mono (Int.self_le_toNat j) _ hs
-      obtain ⟨S, hS⟩ := exists_ae_eq_preimage_of_forall_isAtom (μ := μ.trim (F.le j.toNat))
-        (X := bitPrefix (splitBit c) j.toNat) (fun e _ ↦ (hcell j.toNat e).1) hs'.nullMeasurableSet
+      obtain ⟨S, hS⟩ := MeasureTheory.exists_ae_eq_preimage_of_forall_isAtom
+        (μ := μ.trim (F.le j.toNat)) (X := bitPrefix (splitBit c) j.toNat)
+        (fun e _ ↦ (hcell j.toNat e).1) hs'.nullMeasurableSet
       exact ⟨_, ⟨S, .of_discrete, rfl⟩, Filter.eventuallyEqSet_iff.2 <|
         ae_of_ae_trim (F.le _) (Filter.eventuallyEqSet_iff.1 hS)⟩
     · rintro j _ ⟨S, hS, rfl⟩
@@ -231,17 +228,5 @@ theorem exists_isPaleyWalshFiltration_iff :
       exact ⟨_, hj hS, .rfl⟩
 
 end SplitBit
-
-/-- **Paley–Walsh representation of martingales on a cover.** Every martingale on a cover for a
-Paley–Walsh filtration driven by the bits `r` is, up to null sets, a Paley–Walsh process. No
-integrability is assumed: each level of the filtration is generated by finitely many atoms up to
-null sets, so the levels of the martingale are integrable. -/
-theorem MartingaleOnCover.exists_ae_eq_paleyWalshProcess {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] {r : ℕ → Ω → Bool} {f : ℤ → Ω → E}
-    (hf : MartingaleOnCover f F μ) (hF : IsPaleyWalshFiltration μ F r) :
-    ∃ (x : E) (v : (n : ℕ) → (Fin n → Bool) → E), ∀ j, f j =ᵐ[μ] paleyWalshProcess r x v j :=
-  have := hF.iIndepFun.isProbabilityMeasure
-  hF.exists_ae_eq_paleyWalshProcess <| (martingaleOnCover_iff fun j ↦
-    (hf.sigmaIntegrable le_rfl).integrable_of_dyadicLevel (hF.dyadicLevel j)).1 hf
 
 end TauCeti
