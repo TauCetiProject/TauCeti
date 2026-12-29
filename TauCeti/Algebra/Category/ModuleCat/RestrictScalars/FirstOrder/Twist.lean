@@ -140,6 +140,11 @@ theorem isLeftLinear_firstOrderRestrictionInnerIso_hom (c : B) :
     congr 2
     abel
   rw [firstOrderRestrictionInnerIso_eq_restrictScalarsIsoOfUnit]
-  exact RingHom.isLeftLinear_restrictScalarsIsoOfUnit_hom _ _ _ _ _ _ _ hw
+  -- Both equivariant structures are by definition those of `leftLinearRestrictScalarsOfUnits`, for
+  -- the units `1 - e • b h` and `1 - e • (b h + (a h c - c))`.
+  exact RingHom.isLeftLinear_restrictScalarsIsoOfUnit_hom _ (oneAddSmulUnit_mul_apply he ha hb)
+    (val_oneAddSmulUnit_mul he ha hb)
+    (oneAddSmulUnit_mul_apply he ha (hb.add_innerDerivation c))
+    (val_oneAddSmulUnit_mul he ha (hb.add_innerDerivation c)) _ _ hw
 
 end TauCeti.derivationLieAlgebra

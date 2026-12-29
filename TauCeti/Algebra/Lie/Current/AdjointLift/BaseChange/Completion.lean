@@ -286,14 +286,12 @@ private theorem map_baseChangeLoopCompletedEnvelopingAut_toCompletedEnveloping {
     (z := φ.toLinearMap.rTensor _ (1 ⊗ₜ[R] u)) (w := φ.toLinearMap.rTensor _ w) (by
       rw [Derivation.coe_adjointFormStabilizerMap,
         baseChangeLoopAdjoint_mapValue_baseChangeHom_rTensor φ hw.symm])
-  have hr := residueProductPairing_baseChangeLoopLogDeriv_mapValue φ Φ g (1 ⊗ₜ[R] u)
-  rw [baseChangeLoopAdjoint_mapValue_baseChangeHom_rTensor φ hw.symm, ← hw] at hr
   simp only [LinearMap.baseChange_tmul, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one,
     LinearMap.comp_apply] at hS hT
   simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, AlgEquiv.coe_toAlgHom,
-    Algebra.TensorProduct.includeRight_apply, hS, hT, map_sub,
-    map_baseChange_envelopingι]
-  rw [Derivation.coe_adjointFormStabilizerMap, hr]
+    Algebra.TensorProduct.includeRight_apply, hS, hT, map_sub, map_baseChange_envelopingι]
+  rw [Derivation.coe_adjointFormStabilizerMap,
+    residueProductPairing_baseChangeLoopLogDeriv_mapValue]
   simp only [Algebra.TensorProduct.algebraMap_apply, Algebra.TensorProduct.map_tmul, map_mul,
     map_one, Algebra.algebraMap_self_apply, AlgHom.commutes]
 

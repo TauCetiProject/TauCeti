@@ -150,7 +150,8 @@ theorem hasSum_baseChangeLoopOperCorrection (ξ : CompletedDifferential Unit K)
     refine this.congr fun p ↦ ?_
     rw [← algebraMap_smul S λ₀, map_smul, Algebra.smul_def, Function.comp_apply]
   simpa only [map_mul] using
-    (summable_completedEnvelopingBaseChangeHom_sugawaraOperHom_mul S h hm ξ).hasSum
+    (summable_completedEnvelopingBaseChangeHom_coeff_mul S (continuous_sugawaraOperHom hΦ hΦs h) hm
+      ξ).hasSum
 
 variable {S} in
 /-- The correction `b (g, ξ)` is the only element `z` of `S ⊗[K] Û` whose image in the completed
@@ -210,19 +211,11 @@ theorem map_baseChangeLoopOperCorrection {T : Type*} [CommRing T] [Algebra K T] 
       baseChangeLoopOperCorrection T h ξ
         (Derivation.adjointFormStabilizerMap Φ (HahnSeries.mapAlgHom φ) g) := by
   refine (baseChangeLoopOperCorrection_eq_of_hasSum h ?_).symm
-  let F := (completedEnvelopingBaseChangeHom T Φ hΦ hΦs a).toRingHom.comp
-    ((Algebra.TensorProduct.map φ (.id K Û)).toRingHom.comp
-      (completedEnvelopingBaseChangeEquiv S Φ hΦ hΦs a).symm.toAlgHom.toRingHom)
-  have hF (z : S ⊗[K] Û) : F (E z) = completedEnvelopingBaseChangeHom T Φ hΦ hΦs a
-      (Algebra.TensorProduct.map φ (.id K Û) z) := by
-    simp [F]
-  have := (hasSum_baseChangeLoopOperCorrection S (hΦ := hΦ) (hΦs := hΦs) h ξ g).map F
-    (continuous_completedEnvelopingBaseChangeHom_map_symm φ)
-  rw [hF] at this
-  refine this.congr_fun fun p ↦ ?_
-  rw [Function.comp_apply, hF, map_mul (Algebra.TensorProduct.map φ (.id K Û)), map_smul,
+  have := Module.finitePresentation_of_projective K S
+  simpa only [map_mul (Algebra.TensorProduct.map φ (.id K Û)), map_smul,
     map_baseChangeLoopVectorFieldCorrection, Algebra.TensorProduct.map_tmul, map_one φ,
-    AlgHom.id_apply]
+    AlgHom.id_apply] using
+      hasSum_completedEnvelopingBaseChangeHom_map φ (hasSum_baseChangeLoopOperCorrection S h ξ g)
 
 /-- **The correction at a loop over `K`** is the extension `1 ⊗ β` of the correction
 `β = ∑ⱼ ψ (f_j) (6 / dim 𝔤) a⁻¹ c_j(g)` over `K`. For loops of `SLₙ` that series converges by
