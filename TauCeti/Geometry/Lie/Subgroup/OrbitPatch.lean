@@ -78,7 +78,8 @@ theorem _root_.Subgroup.IsTangentFrame.isCompact_expPatch
     (hρ : IsEmbedding ρ) (h : IsTangentFrame ρ H B P)
     {A : Set (Fin k → ℝ)} (ha : IsCompact A) : IsCompact (ρ.expPatch B x A) := by
   rw [expPatch_def]
-  exact ha.image ((TauCeti.continuous_linearExp hρ B.continuous h.mem).smul continuous_const)
+  exact ha.image
+    ((TauCeti.continuous_linearExp hρ.isInducing B.continuous h.mem).smul continuous_const)
 
 end
 
@@ -146,7 +147,7 @@ theorem _root_.Topology.IsClosedEmbedding.exists_isOrbitSeparationRadius
   have hm {z : Fin k → ℝ} (hz : z ∈ closedBall 0 r) {a} (ha : a ∈ U) :
       linearExp ρ (B z) * a ∈ W :=
     hmul _ (hs' (mem_closedBall_zero_iff.mpr ((hb' hz).trans (min_le_left ..))) _
-      (h.map_linearExp hρ.injective z)) _ ha
+      (h.map_linearExp z)) _ ha
   constructor
   · rintro b hb _ ⟨z, hz, rfl⟩ _ ⟨w, hw, rfl⟩ he
     exact mul_right_cancel (hi (hm hz hb) (hm hw hb)
@@ -166,7 +167,7 @@ theorem _root_.Topology.IsClosedEmbedding.exists_isOrbitSeparationRadius
     exact max_le (by simpa using (hb' hz).trans (min_le_right ..))
       ((hb' hw).trans (min_le_right ..))
   rw [hbc, ← h.linearExp_neg hρ.injective]
-  simp only [map_mul, h.map_linearExp hρ.injective, Units.val_mul, TauCeti.expUnit_coe]
+  simp only [map_mul, h.map_linearExp, Units.val_mul, TauCeti.expUnit_coe]
   apply mem_linearTangent_iff_mem_linearLieSubalgebra.mpr
   exact ht' ht'' _ (hρ.isClosedMap _ h.closed)
     (mem_linearTangent_iff_mem_linearLieSubalgebra.mp (h.mem _))

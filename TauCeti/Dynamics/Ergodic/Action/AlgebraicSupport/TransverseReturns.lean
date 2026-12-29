@@ -84,7 +84,7 @@ theorem exists_transverse_returns_tendsto_one_notMem
   have hμ (u) : MeasurePreserving (f u • ·) μ μ := measurePreserving_smul (f u) μ
   obtain ⟨r, hr, hcorr⟩ := h.exists_transverse_correction hρ
   have hcont : Continuous f :=
-    (continuous_linearExp hρ.isEmbedding B.continuous h.mem).subtype_mk hmem
+    (continuous_linearExp hρ.isInducing B.continuous h.mem).subtype_mk hmem
   obtain ⟨ε, hε, hpair⟩ :=
     exists_pos_measure_set_simultaneous_visits (R := 1)
       ((hcont.measurable.comp measurable_fst).smul measurable_snd) hμ 2 hr

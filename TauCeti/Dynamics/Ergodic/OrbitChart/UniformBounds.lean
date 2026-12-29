@@ -84,18 +84,18 @@ theorem exists_uniform_chart_bounds {V : Set G} (hv : V ∈ 𝓝 1) {N : ℝ≥0
           (mem_linearTangent_iff_mem_linearLieSubalgebra.mp (h.mem v))
           (mem_linearTangent_iff_mem_linearLieSubalgebra.mp (h.mem w)))
     apply hρ.injective
-    rw [map_mul, h.map_linearExp hρ.injective, h.map_linearExp hρ.injective,
-      h.map_linearExp hρ.injective, h.right_inv hlog]
+    rw [map_mul, h.map_linearExp, h.map_linearExp,
+      h.map_linearExp, h.right_inv hlog]
     apply Units.ext
     simp only [Units.val_mul, TauCeti.expUnit_coe]
     exact hf
   · intro z hz
     exact ht' (mem_closedBall_zero_iff.mpr
       ((hb' (mem_closedBall_zero_iff.mp hz)).trans (min_le_right ..))) _
-      (h.map_linearExp hρ.injective z)
+      (h.map_linearExp z)
   intro v hv w hw h'
   have hh := congrArg (fun g ↦ log (ρ g).val) h'
-  simp only [h.map_linearExp hρ.injective, TauCeti.expUnit_coe] at hh
+  simp only [h.map_linearExp, TauCeti.expUnit_coe] at hh
   apply h.left_inv.injective
   rwa [he _ ((hb' (mem_closedBall_zero_iff.mp hv)).trans (min_le_left ..)),
     he _ ((hb' (mem_closedBall_zero_iff.mp hw)).trans (min_le_left ..))] at hh

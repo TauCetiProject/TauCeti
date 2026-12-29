@@ -58,7 +58,7 @@ theorem ae_linearExp_mul_notMem_of_isAlgebraicSet
   have hentry (u : E) (i j : ι) : F u (i, j) =
       (Matrix.entryLinearMap ℝ ℝ i j) (exp (B u) * (ρ g).val) := by
     unfold F
-    rw [matrixCoordinates_apply, map_mul, TauCeti.map_linearExp hρ (hB u),
+    rw [matrixCoordinates_apply, map_mul, TauCeti.map_linearExp (hB u),
       Units.val_mul, TauCeti.expUnit_coe, Matrix.entryLinearMap_apply]
     rfl
   have hc : Continuous F := by
