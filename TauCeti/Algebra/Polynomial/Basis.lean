@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Basis
-import Mathlib.LinearAlgebra.Basis.Basic
 import Mathlib.Logic.Equiv.Fin.Basic
 
 /-!

@@ -146,15 +146,12 @@ theorem mem_filtration_iff_forall_mem_filtrationPart [Module.IsTorsionFree ℤ W
       ∀ j, (basis W n).repr x j • divMonomial W n j ∈ filtrationPart W n p i j := by
   refine mem_filtration_iff.trans (forall_congr' fun j ↦ ?_)
   rw [mem_filtrationPart_iff, and_iff_left (mem_span_singleton.2 ⟨_, rfl⟩), mem_filtration_iff]
-  refine ⟨fun h l ↦ ?_, fun h ↦ ?_⟩
-  · rw [LinearEquiv.map_smul, basis_repr_divMonomial, Finsupp.smul_single, smul_eq_mul, mul_one,
-      Finsupp.single_apply]
-    split_ifs with hl
-    · exact hl ▸ h
-    · exact dvd_zero _
-  · have h' := h j
-    rwa [LinearEquiv.map_smul, basis_repr_divMonomial, Finsupp.smul_single, smul_eq_mul, mul_one,
-      Finsupp.single_eq_same] at h'
+  simp only [LinearEquiv.map_smul, basis_repr_divMonomial, Finsupp.smul_single, smul_eq_mul,
+    mul_one, Finsupp.single_apply]
+  refine ⟨fun h l ↦ ?_, fun h ↦ by simpa using h j⟩
+  split_ifs with hl
+  · exact hl ▸ h
+  · exact dvd_zero _
 
 /-- `d/dz` maps the degree `j + 1` part of step `i` to the degree `j` part of step `i - 1`. -/
 theorem derivation_mem_filtrationPart {i j : ℕ} {x : truncatedPDPreEnvelope W n}
@@ -286,7 +283,8 @@ theorem coe_filtrationPartEquiv (i j : ℕ) (c : W) :
     LinearEquiv.ofInjective_apply, LinearMap.toSpanSingleton_apply]
 
 /-- In terms of the generators, the inclusion of step `i` in step `i' ≤ i` is multiplication by the
-quotient of the powers of `p`. -/
+quotient of the powers of `p`. This is not a `simp` lemma, because its left hand side does not
+determine the hypothesis `i' ≤ i`. -/
 theorem inclusion_filtrationPartEquiv {i i' : ℕ} (h : i' ≤ i) (j : ℕ) (c : W) :
     Submodule.inclusion (filtrationPart_antitone j h) (filtrationPartEquiv W n p i j c) =
       filtrationPartEquiv W n p i' j ((p : W) ^ ((i - j / n) - (i' - j / n)) * c) := by
@@ -296,6 +294,7 @@ theorem inclusion_filtrationPartEquiv {i i' : ℕ} (h : i' ≤ i) (j : ℕ) (c :
 
 /-- In terms of the generators, the differential is multiplication by
 `p ^ ε(i, j + 1) {j + 1, n}`. -/
+@[simp]
 theorem gradedDifferential_filtrationPartEquiv (i j : ℕ) (c : W) :
     gradedDifferential W n p i j (filtrationPartEquiv W n p i (j + 1) c) =
       filtrationPartEquiv W n p (i - 1) j

@@ -133,11 +133,16 @@ theorem divMonomial_mul_divMonomial (i j : ℕ) :
       (((i + j) / n)! / ((i / n)! * (j / n)!) : ℕ) • divMonomial W n (i + j) := by
   refine isSMulRegular_natCast
     (mul_ne_zero (i / n).factorial_ne_zero (j / n).factorial_ne_zero) ?_
-  simp only [smul_eq_mul]
-  rw [nsmul_eq_mul, ← mul_assoc _ _ (divMonomial W n (i + j)), ← Nat.cast_mul,
-    Nat.mul_div_cancel' (Nat.factorial_div_mul_factorial_div_dvd n i j),
-    factorial_mul_divMonomial, Nat.cast_mul, mul_mul_mul_comm, factorial_mul_divMonomial,
-    factorial_mul_divMonomial, ← map_mul, pow_add]
+  have hdvd := Nat.mul_div_cancel' (Nat.factorial_div_mul_factorial_div_dvd n i j)
+  -- multiplied by `⌊i / n⌋! ⌊j / n⌋!`, both sides are `z ^ (i + j)`
+  calc (((i / n)! * (j / n)! : ℕ) : truncatedPDPreEnvelope W n) *
+        (divMonomial W n i * divMonomial W n j)
+      = ((i / n)! * divMonomial W n i) * ((j / n)! * divMonomial W n j) := by push_cast; ring
+    _ = ((i + j) / n)! * divMonomial W n (i + j) := by
+      simp only [factorial_mul_divMonomial, pow_add, map_mul]
+    _ = ((i / n)! * (j / n)! : ℕ) *
+          ((((i + j) / n)! / ((i / n)! * (j / n)!) : ℕ) • divMonomial W n (i + j)) := by
+      rw [nsmul_eq_mul, ← mul_assoc, ← Nat.cast_mul, hdvd]
 
 section Basis
 

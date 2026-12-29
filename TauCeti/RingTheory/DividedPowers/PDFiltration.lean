@@ -381,8 +381,11 @@ theorem pdFiltration_eq_span_of_eq_span_dpow {a : R} (haI : a ∈ I)
       obtain ⟨m, hm, hp⟩ := hl p List.mem_cons_self
       refine ⟨p.1 * m + M, p.1.uniformBell m * c * (p.1 * m + M).choose (p.1 * m), ?_, ?_⟩
       · simpa using add_le_add (Nat.le_mul_of_pos_right p.1 hm) hM
-      · rw [List.map_cons, List.prod_cons, h, ← hp, hI.dpow_comp (Nat.ne_of_gt hm) haI,
-          mul_mul_mul_comm, hI.mul_dpow haI, mul_assoc _ _ (hI.dpow _ a)]
+      · rw [List.map_cons, List.prod_cons, h, ← hp, hI.dpow_comp (Nat.ne_of_gt hm) haI]
+        calc p.1.uniformBell m * hI.dpow (p.1 * m) a * (c * hI.dpow M a)
+            = p.1.uniformBell m * c * (hI.dpow (p.1 * m) a * hI.dpow M a) := by ring
+          _ = p.1.uniformBell m * c * (p.1 * m + M).choose (p.1 * m) *
+                hI.dpow (p.1 * m + M) a := by rw [hI.mul_dpow haI]; ring
   · rintro _ ⟨m, hm, rfl⟩
     exact hI.dpow_mem_pdFiltration_of_le hm haI
 
