@@ -70,10 +70,28 @@ theorem pair_mem_joinOn : Nat.pair x j ∈ joinOn A S ↔ j ∈ S ∧ x ∈ A j 
 
 /-- For the sequence of columns `{x | ⟨x, j⟩ ∈ G}` of a set `G`, the join of the members with index
 in `S` is the part of `G` in the columns with index in `S`. -/
+@[simp]
 theorem joinOn_preimage_pair (G S : Set ℕ) :
     joinOn (fun j => (Nat.pair · j) ⁻¹' G) S = G ∩ (fun n => n.unpair.2) ⁻¹' S := by
   ext n
   simp [mem_joinOn, and_comm]
+
+/-- The join of all columns `{x | ⟨x, j⟩ ∈ G}` of a set `G` is `G`. -/
+theorem joinOn_univ_preimage_pair (G : Set ℕ) :
+    joinOn (fun j => (Nat.pair · j) ⁻¹' G) Set.univ = G := by
+  rw [joinOn_preimage_pair, Set.preimage_univ, Set.inter_univ]
+
+/-- The join along a larger set of indices is larger. -/
+@[gcongr]
+theorem joinOn_mono (hST : S ⊆ T) : joinOn A S ⊆ joinOn A T := fun _ hn =>
+  mem_joinOn.2 ⟨hST (mem_joinOn.1 hn).1, (mem_joinOn.1 hn).2⟩
+
+/-- The part of the join along `T` in the columns with index in `S` is the join along `T ∩ S`. -/
+@[simp]
+theorem joinOn_inter_preimage (A : ℕ → Set ℕ) (S T : Set ℕ) :
+    joinOn A T ∩ (fun n => n.unpair.2) ⁻¹' S = joinOn A (T ∩ S) := by
+  ext n
+  simp only [mem_joinOn, Set.mem_inter_iff, Set.mem_preimage, and_right_comm]
 
 /-- For `j ∈ S`, the `j`-th member of a sequence is computable from the join of the members with
 index in `S`. -/
@@ -87,11 +105,7 @@ theorem oracle_turingReducible_joinOn (hj : j ∈ S) :
 the join of the members with index in `T`. -/
 theorem joinOn_turingReducible_joinOn (hS : ComputablePred (· ∈ S)) (hST : S ⊆ T) :
     TuringReducible (joinOn A S).oracle (joinOn A T).oracle := by
-  have h : joinOn A S = joinOn A T ∩ (fun n => n.unpair.2) ⁻¹' S := by
-    ext n
-    simp only [mem_joinOn, Set.mem_inter_iff, Set.mem_preimage]
-    grind
-  rw [h]
+  rw [← Set.inter_eq_right.2 hST, ← joinOn_inter_preimage]
   exact .inter_oracle (.refl _) <| (S.oracle_preimage_turingReducible
     (Primrec.snd.comp Primrec.unpair).to_comp).trans (hS.oracle_turingReducible _)
 
@@ -104,8 +118,8 @@ theorem joinExcept_eq_joinOn (A : ℕ → Set ℕ) (i : ℕ) : joinExcept A i = 
   (rfl)
 
 /-- Membership in the join of all members but the `i`-th, in terms of the coordinates. -/
-theorem mem_joinExcept : n ∈ joinExcept A i ↔ n.unpair.2 ≠ i ∧ n.unpair.1 ∈ A n.unpair.2 :=
-  Iff.rfl
+theorem mem_joinExcept : n ∈ joinExcept A i ↔ n.unpair.2 ≠ i ∧ n.unpair.1 ∈ A n.unpair.2 := by
+  rw [joinExcept_eq_joinOn, mem_joinOn, Set.mem_compl_singleton_iff]
 
 /-- `⟨x, j⟩` lies in the join of all members but the `i`-th when `j ≠ i` and `x ∈ A j`. -/
 @[simp]
@@ -124,7 +138,7 @@ theorem joinExcept_preimage_pair (G : Set ℕ) (i : ℕ) :
 `i`-th. -/
 theorem oracle_turingReducible_joinExcept (hij : j ≠ i) :
     TuringReducible (A j).oracle (joinExcept A i).oracle :=
-  joinExcept_eq_joinOn A i ▸ oracle_turingReducible_joinOn hij
+  joinExcept_eq_joinOn A i ▸ oracle_turingReducible_joinOn (Set.mem_compl_singleton_iff.2 hij)
 
 /-- A sequence of sets is **very independent** when no member is Turing reducible to the join of all
 the others. -/

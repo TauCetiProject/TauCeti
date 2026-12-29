@@ -19,8 +19,8 @@ countable partial order embeds into the set degrees below the degree of `G`. As 
 
 * `Set.IsOneGeneric.exists_orderEmbedding_le`: every countable partial order embeds into the set
   degrees below the degree of a `1`-generic set.
-* `TauCeti.exists_isVeryIndependent_joinOn_univ_turingReducible`: there is a very independent
-  sequence of sets, uniformly computable from `∅′`.
+* `TauCeti.exists_isVeryIndependent_joinOn_univ_turingReducible_jump_empty`: there is a very
+  independent sequence of sets, uniformly computable from `∅′`.
 * `TauCeti.SetDegree.exists_orderEmbedding_le_zeroJump`: every countable partial order embeds into
   the set degrees below `0′`.
 
@@ -38,24 +38,24 @@ open TauCeti
 set. -/
 theorem Set.IsOneGeneric.exists_orderEmbedding_le {G : Set ℕ} (hG : G.IsOneGeneric) (P : Type*)
     [PartialOrder P] [Countable P] : ∃ f : P ↪o SetDegree, ∀ p, f p ≤ .of G := by
-  simpa only [joinOn_preimage_pair, Set.preimage_univ, Set.inter_univ] using
+  simpa only [joinOn_univ_preimage_pair] using
     hG.isVeryIndependent_preimage_pair.exists_orderEmbedding_le P
 
 namespace TauCeti
 
 /-- There is a very independent sequence of sets that is uniformly computable from `∅′`: the join of
 all its members is computable from `∅′`. -/
-theorem exists_isVeryIndependent_joinOn_univ_turingReducible :
+theorem exists_isVeryIndependent_joinOn_univ_turingReducible_jump_empty :
     ∃ A : ℕ → Set ℕ, IsVeryIndependent A ∧
       TuringReducible (joinOn A Set.univ).oracle (∅ : Set ℕ).jump.oracle := by
   obtain ⟨G, hG, hGj⟩ := Set.exists_isOneGeneric_turingReducible_jump_empty
   exact ⟨_, hG.isVeryIndependent_preimage_pair, by
-    simpa only [joinOn_preimage_pair, Set.preimage_univ, Set.inter_univ] using hGj⟩
+    simpa only [joinOn_univ_preimage_pair] using hGj⟩
 
 /-- **Every countable partial order embeds into the set degrees below `0′`.** -/
 theorem SetDegree.exists_orderEmbedding_le_zeroJump (P : Type*) [PartialOrder P] [Countable P] :
     ∃ f : P ↪o SetDegree, ∀ p, f p ≤ zeroJump := by
-  obtain ⟨A, hA, hAj⟩ := exists_isVeryIndependent_joinOn_univ_turingReducible
+  obtain ⟨A, hA, hAj⟩ := exists_isVeryIndependent_joinOn_univ_turingReducible_jump_empty
   obtain ⟨f, hf⟩ := hA.exists_orderEmbedding_le P
   exact ⟨f, fun p => (hf p).trans (of_jump_empty ▸ of_le_of.2 hAj)⟩
 
