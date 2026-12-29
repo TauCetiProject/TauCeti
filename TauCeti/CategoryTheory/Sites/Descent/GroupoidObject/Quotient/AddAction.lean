@@ -30,11 +30,12 @@ It also says when an equivariant pair `(τ, f)` induces an equivalence `[X/E] �
 stack, this holds exactly when the square of `τ ⊗ₘ f : E ⊗ X ⟶ E' ⊗ X'` over
 `f ⊗ₘ f : X ⊗ X ⟶ X' ⊗ X'`, along `(e, x) ↦ (x, e +ᵥ x)`, is cartesian and the action morphism
 `E' ⊗ X ⟶ X'`, `(g, x) ↦ g +ᵥ f x`, generates a covering sieve. For a vector bundle `E` acting on
-a cone `X` this is the equivalence criterion of Behrend and Fantechi for presentations of cone
-stacks (*The intrinsic normal cone*, Proposition 1.7), with the cartesian condition asked of the
-whole square rather than only of the square of `e ↦ e +ᵥ 0` over `g ↦ g +ᵥ 0`. For translation
-actions along homomorphisms the two conditions agree
-(`actionGroupoid.isRestriction_hom_iff_isPullback_of_vadd_eq_add`).
+a cone `X` this is a form of the equivalence criterion of Behrend and Fantechi for presentations of
+cone stacks (*The intrinsic normal cone*, Proposition 1.7), with two changes. The cartesian
+condition is asked of the whole square rather than only of the square of `e ↦ e +ᵥ 0` over
+`g ↦ g +ᵥ 0`; for translation actions along homomorphisms these two cartesian conditions agree
+(`actionGroupoid.isRestriction_hom_iff_isPullback_of_vadd_eq_add`). Their condition that the action
+morphism is surjective is replaced by the condition that it generates a covering sieve.
 
 ## Main declarations
 
@@ -125,8 +126,9 @@ variable {E X} {E' X' : C} [AddGrpObj E'] [AddModObj E' X'] (τ : E ⟶ E') [IsA
 /-- **The equivalence criterion for quotients by additive actions.** If `[X/E]` is a stack, then
 the morphism `[X/E] ⟶ [X'/E']` induced by `(τ, f)` is an equivalence on every fibre if and only if
 the square of `τ ⊗ₘ f` over `f ⊗ₘ f`, along `(e, x) ↦ (x, e +ᵥ x)`, is cartesian and the action
-morphism `E' ⊗ X ⟶ X'`, `(g, x) ↦ g +ᵥ f x`, generates a covering sieve of `X'` (Behrend and
-Fantechi, Proposition 1.7, with the cartesian condition on the whole square). -/
+morphism `E' ⊗ X ⟶ X'`, `(g, x) ↦ g +ᵥ f x`, generates a covering sieve of `X'`. This is a form of
+Behrend and Fantechi, Proposition 1.7, with the cartesian condition on the whole square and with
+surjectivity of the action morphism replaced by the condition that it generates a covering sieve. -/
 theorem isEquivalence_map_hom_app_iff [(Stack.quotient J (actionGroupoid E X)).IsStack J] :
     (∀ T : C, ((Stack.quotient.map J (hom τ f h)).app (.mk (op T))).toFunctor.IsEquivalence) ↔
       IsPullback (τ ⊗ₘ f) (lift (snd E X) δ[E,X]) (lift (snd E' X') δ[E',X']) (f ⊗ₘ f) ∧
