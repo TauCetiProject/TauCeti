@@ -10,7 +10,7 @@ public import TauCeti.Topology.VectorBundle.Complex.EulerClass
 public import TauCeti.Topology.VectorBundle.Complex.Pullback
 public import TauCeti.Topology.VectorBundle.Orientation.OrientedFrame
 public import TauCeti.Topology.VectorBundle.Riemannian.Existence
-public import TauCeti.Topology.VectorBundle.Riemannian.WithFiberMetric
+public import TauCeti.Topology.VectorBundle.Riemannian.Pullback
 
 /-!
 # Complex structures on oriented Euclidean plane bundles
@@ -45,29 +45,44 @@ variable [∀ b, NormedAddCommGroup (E b)] [∀ b, InnerProductSpace ℝ (E b)]
 variable (hF : finrank ℝ F = 2) (o : VectorBundleOrientation F E (Fin 2))
 
 /-- The positive quarter turn of a fibre of an oriented Euclidean plane bundle. -/
-def fibreQuarterTurn (b : B) : E b ≃ₗᵢ[ℝ] E b :=
+def fiberQuarterTurn (b : B) : E b ≃ₗᵢ[ℝ] E b :=
   let : Fact (finrank ℝ (E b) = 2) := ⟨(VectorBundle.finrank_eq ℝ F E b).trans hF⟩
   (o b).rightAngleRotation
+
+/-- The fibrewise quarter turn is the right-angle rotation of the chosen orientation. -/
+theorem fiberQuarterTurn_eq_rightAngleRotation (b : B) :
+    let : Fact (finrank ℝ (E b) = 2) := ⟨(VectorBundle.finrank_eq ℝ F E b).trans hF⟩
+    fiberQuarterTurn hF o b = (o b).rightAngleRotation :=
+  (rfl)
+
+/-- Two positive quarter turns negate a vector in a fibre. -/
+@[simp]
+theorem fiberQuarterTurn_fiberQuarterTurn (b : B) (v : E b) :
+    fiberQuarterTurn hF o b (fiberQuarterTurn hF o b v) = -v := by
+  simp only [fiberQuarterTurn_eq_rightAngleRotation,
+    Orientation.rightAngleRotation_rightAngleRotation]
 
 private theorem totalSpaceMk_quarterTurn_in_frame
     (p : OrthonormalFrameBundle ℝ F E ℂ) (hp : p ∈ OrthonormalFrameBundle.orientedFrames o
       Complex.orientation) (v : TotalSpace F E) (h : p.proj = v.proj) :
-    (⟨p.proj, p.frame (Complex.I * p.frame.symm (h.symm ▸ v.snd))⟩ : TotalSpace F E) =
-      ⟨v.proj, fibreQuarterTurn hF o v.proj v.snd⟩ := by
+    (⟨p.proj, p.frame (Complex.I *
+      p.frame.symm (cast (congrArg E h.symm) v.snd))⟩ : TotalSpace F E) =
+      ⟨v.proj, fiberQuarterTurn hF o v.proj v.snd⟩ := by
   obtain ⟨b, x⟩ := v
-  change p.proj = b at h
+  dsimp only at h
   subst b
   let : Fact (finrank ℝ (E p.proj) = 2) := ⟨(VectorBundle.finrank_eq ℝ F E p.proj).trans hF⟩
   let : Fact (finrank ℝ ℂ = 2) := Complex.finrank_real_complex_fact
   have hor := OrthonormalFrameBundle.mem_orientedFrames_iff.mp hp
+  simp only [fiberQuarterTurn_eq_rightAngleRotation, cast_eq]
   congr 1
   exact ((hor ▸ Complex.orientation.rightAngleRotation_map p.frame x).trans
     (by rw [Complex.rightAngleRotation])).symm
 
 /-- The fibrewise quarter turn is continuous on the original total space. -/
-theorem continuous_fibreQuarterTurn [ContinuousFiberNorm F E] :
+theorem continuous_fiberQuarterTurn [ContinuousFiberNorm F E] :
     Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F v.proj
-      (fibreQuarterTurn hF o v.proj v.snd) := by
+      (fiberQuarterTurn hF o v.proj v.snd) := by
   refine continuous_iff_continuousAt.2 fun v₀ ↦ ?_
   let : Fact (Fintype.card (Fin 2) = finrank ℝ ℂ) := ⟨by simp [Complex.finrank_real_complex]⟩
   obtain ⟨t, hv₀, _⟩ := OrthonormalFrameBundle.exists_trivialization_orientedFrames
@@ -84,14 +99,9 @@ theorem continuous_fibreQuarterTurn [ContinuousFiberNorm F E] :
   let q : U → OrthonormalFrameBundle ℝ F E ℂ := fun v ↦ (p v).val
   have hq : Continuous q := continuous_subtypeVal.comp hp
   have hproj (v : U) : (q v).proj = v.val.proj := t.proj_symm_apply' v.property
-  let w (v : U) : E (q v).proj := (hproj v).symm ▸ v.val.snd
+  let w (v : U) : E (q v).proj := cast (congrArg E (hproj v).symm) v.val.snd
   have hw : Continuous fun v : U ↦ (⟨(q v).proj, w v⟩ : TotalSpace F E) :=
-    continuous_subtypeVal.congr fun v ↦ by
-      have hcast (b : B) (h : b = v.val.proj) :
-          v.val = (⟨b, h.symm ▸ v.val.snd⟩ : TotalSpace F E) := by
-        subst b
-        rfl
-      exact hcast _ (hproj v)
+    continuous_subtypeVal.congr fun v ↦ (TotalSpace.mk_cast (hproj v).symm v.val.snd).symm
   have hcoords : Continuous fun v : U ↦ (q v).frame.symm (w v) :=
     continuousOn_univ.1 (OrthonormalFrameBundle.continuousOn_frame_symm_apply
       hq.continuousOn hw.continuousOn)
@@ -102,43 +112,41 @@ theorem continuous_fibreQuarterTurn [ContinuousFiberNorm F E] :
 /-- The complex structure of a continuously metrized oriented real plane bundle. -/
 def ofOrientedEuclideanPlane [ContinuousFiberNorm F E] : ContinuousComplexStructure F E :=
   let : FiniteDimensional ℝ F := Module.finite_of_finrank_pos (by rw [hF]; decide)
-  ofContinuous (fun b ↦ (fibreQuarterTurn hF o b).toContinuousLinearEquiv.toContinuousLinearMap)
-    (continuous_fibreQuarterTurn hF o) fun b v ↦ by
-      let : Fact (finrank ℝ (E b) = 2) := ⟨(VectorBundle.finrank_eq ℝ F E b).trans hF⟩
-      exact (o b).rightAngleRotation_rightAngleRotation v
+  ofContinuous (fun b ↦ (fiberQuarterTurn hF o b).toContinuousLinearEquiv.toContinuousLinearMap)
+    (continuous_fiberQuarterTurn hF o) (fiberQuarterTurn_fiberQuarterTurn hF o)
 
 @[simp]
 theorem ofOrientedEuclideanPlane_apply [ContinuousFiberNorm F E] (b : B) (v : E b) :
-    ofOrientedEuclideanPlane hF o b v = fibreQuarterTurn hF o b v := by
+    ofOrientedEuclideanPlane hF o b v = fiberQuarterTurn hF o b v := by
   let : FiniteDimensional ℝ F := Module.finite_of_finrank_pos (by rw [hF]; decide)
   unfold ofOrientedEuclideanPlane
   exact ofContinuous_apply _ _ _ b v
 
 /-- In any positive orthonormal basis, the quarter turn sends the first vector to the second. -/
-theorem fibreQuarterTurn_basis_zero {b : B} {e : OrthonormalBasis (Fin 2) ℝ (E b)}
-    (he : e.toBasis.orientation = o b) : fibreQuarterTurn hF o b (e 0) = e 1 :=
+theorem fiberQuarterTurn_basis_zero {b : B} {e : OrthonormalBasis (Fin 2) ℝ (E b)}
+    (he : e.toBasis.orientation = o b) : fiberQuarterTurn hF o b (e 0) = e 1 :=
   let : Fact (finrank ℝ (E b) = 2) := ⟨(VectorBundle.finrank_eq ℝ F E b).trans hF⟩
   (o b).rightAngleRotation_basis_zero he
 
 /-- In any positive orthonormal basis, the quarter turn sends the second vector to the negative of
 the first. -/
-theorem fibreQuarterTurn_basis_one {b : B} {e : OrthonormalBasis (Fin 2) ℝ (E b)}
-    (he : e.toBasis.orientation = o b) : fibreQuarterTurn hF o b (e 1) = -e 0 :=
+theorem fiberQuarterTurn_basis_one {b : B} {e : OrthonormalBasis (Fin 2) ℝ (E b)}
+    (he : e.toBasis.orientation = o b) : fiberQuarterTurn hF o b (e 1) = -e 0 :=
   let : Fact (finrank ℝ (E b) = 2) := ⟨(VectorBundle.finrank_eq ℝ F E b).trans hF⟩
   (o b).rightAngleRotation_basis_one he
 
 /-- The fibre rotations are intertwined by an orientation-preserving isometry. -/
-theorem fibreQuarterTurn_intertwines {B' F' : Type*} [TopologicalSpace B']
+theorem fiberQuarterTurn_intertwines {B' F' : Type*} [TopologicalSpace B']
     [NormedAddCommGroup F'] [NormedSpace ℝ F'] {E' : B' → Type*}
     [∀ b, NormedAddCommGroup (E' b)] [∀ b, InnerProductSpace ℝ (E' b)]
     [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E'] [VectorBundle ℝ F' E']
     (hF' : finrank ℝ F' = 2) (o' : VectorBundleOrientation F' E' (Fin 2))
     {b : B} {b' : B'} (e : E b ≃ₗᵢ[ℝ] E' b')
     (he : Orientation.map (Fin 2) e.toLinearEquiv (o b) = o' b') (v : E b) :
-    e (fibreQuarterTurn hF o b v) = fibreQuarterTurn hF' o' b' (e v) := by
+    e (fiberQuarterTurn hF o b v) = fiberQuarterTurn hF' o' b' (e v) := by
   let : Fact (finrank ℝ (E b) = 2) := ⟨(VectorBundle.finrank_eq ℝ F E b).trans hF⟩
   let : Fact (finrank ℝ (E' b') = 2) := ⟨(VectorBundle.finrank_eq ℝ F' E' b').trans hF'⟩
-  change e ((o b).rightAngleRotation v) = (o' b').rightAngleRotation (e v)
+  simp only [fiberQuarterTurn_eq_rightAngleRotation]
   rw [← he, Orientation.rightAngleRotation_map, e.symm_apply_apply]
 
 /-- Reversing the given orientation negates the complex structure. -/
@@ -158,11 +166,14 @@ theorem ofOrientedEuclideanPlane_pullback [ContinuousFiberNorm F E]
   apply ContinuousComplexStructure.ext
   intro x v
   rw [pullback_apply, ofOrientedEuclideanPlane_apply]
-  change fibreQuarterTurn hF (o.pullback f) x v = ofOrientedEuclideanPlane hF o (f x) v
-  simp only [fibreQuarterTurn, VectorBundleOrientation.pullback_apply]
-  exact (ofOrientedEuclideanPlane_apply hF o (f x) (show E (f x) from v)).symm
+  -- The pullback fibre at `x` is the original fibre at `f x`.
+  let u : E (f x) := v
+  refine Eq.trans ?_ (ofOrientedEuclideanPlane_apply hF o (f x) u).symm
+  simp only [fiberQuarterTurn, VectorBundleOrientation.pullback_apply, u]
+  rfl
 
 /-- The complex orientation of the positive quarter turn is the original bundle orientation. -/
+@[simp]
 theorem ofOrientedEuclideanPlane_orientation
     [ContinuousFiberNorm F E] [FiniteDimensional ℝ F] :
     (ofOrientedEuclideanPlane hF o).orientation hF = o := by
@@ -180,27 +191,9 @@ theorem ofOrientedEuclideanPlane_orientation
     have hi : i = 0 := Subsingleton.elim _ _
     subst i
     rw [almostComplexStructureAt_apply, ofOrientedEuclideanPlane_apply]
-    exact (fibreQuarterTurn_basis_zero hF o he).symm
+    exact (fiberQuarterTurn_basis_zero hF o he).symm
   let J := (ofOrientedEuclideanPlane hF o).almostComplexStructureAt b
   exact (J.orientation_eq_basis_orientation h hd).trans he
-
-/-- For every nonzero vector, the ordered basis consisting of it and its quarter turn is
-positive. -/
-theorem basis_quarterTurn_orientation {b : B} (v : E b) (hv : v ≠ 0) :
-    let : Fact (finrank ℝ (E b) = 2) := ⟨(VectorBundle.finrank_eq ℝ F E b).trans hF⟩
-    ((o b).basisRightAngleRotation v hv).orientation = o b := by
-  have hd := (VectorBundle.finrank_eq ℝ F E b).trans hF
-  let : Fact (finrank ℝ (E b) = 2) := ⟨hd⟩
-  let e := (o b).finOrthonormalBasis (by decide) hd
-  have he : e.toBasis.orientation = o b := Orientation.finOrthonormalBasis_orientation _ _ _
-  let a := (o b).basisRightAngleRotation v hv
-  change a.orientation = o b
-  symm
-  rw [← he, Basis.orientation_eq_iff_det_pos, ← (o b).volumeForm_robust e he]
-  change 0 < (o b).volumeForm ⇑((o b).basisRightAngleRotation v hv)
-  rw [Orientation.coe_basisRightAngleRotation, ← Orientation.areaForm_to_volumeForm,
-    Orientation.areaForm_rightAngleRotation_right]
-  exact real_inner_self_pos.2 hv
 
 end Euclidean
 
@@ -210,7 +203,7 @@ theorem ofOrientedEuclideanPlane_trivial_complex (b : B) (v : ℂ) :
     ofOrientedEuclideanPlane Complex.finrank_real_complex
       (VectorBundleOrientation.trivial B Complex.orientation) b v = Complex.I * v := by
   rw [ofOrientedEuclideanPlane_apply]
-  simp only [fibreQuarterTurn, VectorBundleOrientation.trivial_apply, Complex.rightAngleRotation]
+  simp only [fiberQuarterTurn, VectorBundleOrientation.trivial_apply, Complex.rightAngleRotation]
 
 section Metric
 
@@ -234,40 +227,12 @@ def ofOrientedPlane : ContinuousComplexStructure F E := by
 by the real-linear identity. -/
 theorem ofOrientedPlane_apply (b : B) (v : E b) :
     ofOrientedPlane hF o g b v =
-      @fibreQuarterTurn B F _ _ _ (WithFiberMetric g) _ _
+      @fiberQuarterTurn B F _ _ _ (WithFiberMetric g) _ _
         (WithFiberMetric.instTopologicalSpaceTotalSpace g) (WithFiberMetric.instFiberBundle g)
         (WithFiberMetric.instVectorBundleReal g) hF o b v :=
   @ofOrientedEuclideanPlane_apply B F _ _ _ (WithFiberMetric g) _ _
     (WithFiberMetric.instTopologicalSpaceTotalSpace g) (WithFiberMetric.instFiberBundle g)
     (WithFiberMetric.instVectorBundleReal g) hF o _ b v
-
-/-- Pull back a chosen metric on an ordinary real bundle by evaluating it at the image point. -/
-def _root_.Bundle.ContinuousRiemannianMetric.pullback
-    {X : Type*} [TopologicalSpace X] (f : C(X, B)) :
-    ContinuousRiemannianMetric F ((⇑f) *ᵖ E) where
-  inner x := g.inner (f x)
-  symm x := g.symm (f x)
-  pos x := g.pos (f x)
-  isVonNBounded x := g.isVonNBounded (f x)
-  continuous := by
-    refine continuous_iff_continuousAt.2 fun x₀ ↦ ?_
-    have hc := (g.continuous.continuousAt (x := f x₀)).comp f.continuous.continuousAt
-    rw [continuousAt_hom_bundle] at hc ⊢
-    refine ⟨continuousAt_id, hc.2.congr ?_⟩
-    have hmem := (trivializationAt F E (f x₀)).open_baseSet.mem_nhds
-      (FiberBundle.mem_baseSet_trivializationAt' (f x₀))
-    filter_upwards [f.continuous.continuousAt.preimage_mem_nhds hmem] with x hx
-    exact (ContinuousLinearMap.inCoordinates_pullback_of_mem₂ f x₀ x (g.inner (f x)) hx hx).symm
-
-private def pullbackMetricIsometry {X : Type*} [TopologicalSpace X] (f : C(X, B)) (x : X) :
-    WithFiberMetric (g.pullback f) x ≃ₗᵢ[ℝ] WithFiberMetric g (f x) where
-  toLinearEquiv := LinearEquiv.refl ℝ (E (f x))
-  norm_map' v := by
-    let w : WithFiberMetric g (f x) := v
-    have h := WithFiberMetric.inner_eq g (f x) w w
-    have h' := WithFiberMetric.inner_eq (g.pullback f) x v v
-    exact (norm_eq_sqrt_real_inner w).trans
-      ((congrArg Real.sqrt (h.trans h'.symm)).trans (norm_eq_sqrt_real_inner v).symm)
 
 /-- The complex structure built from a chosen metric commutes with pullback of the
 orientation and the metric. -/
@@ -275,29 +240,38 @@ theorem ofOrientedPlane_pullback {X : Type*} [TopologicalSpace X] (f : C(X, B)) 
     ofOrientedPlane hF (o.pullback f) (g.pullback f) = (ofOrientedPlane hF o g).pullback f := by
   apply ContinuousComplexStructure.ext
   intro x v
-  rw [pullback_apply]
-  change ofOrientedPlane hF (o.pullback f) (g.pullback f) x v =
-    ofOrientedPlane hF o g (f x) v
-  let v' : E (f x) := v
-  have h := ofOrientedPlane_apply hF o g (f x) v'
-  rw [ofOrientedPlane_apply]
-  refine Eq.trans ?_ h.symm
-  simp only [fibreQuarterTurn]
-  let e := pullbackMetricIsometry g f x
+  rw [pullback_apply, ofOrientedPlane_apply]
+  -- Both copies of the fibre have `E (f x)` as their underlying real vector space.
+  let vB : E (f x) := v
+  refine Eq.trans ?_ (ofOrientedPlane_apply hF o g (f x) vB).symm
+  let u : WithFiberMetric (g.pullback f) x := v
+  let e := g.pullbackIsometry f x
   let oX : Orientation ℝ (WithFiberMetric (g.pullback f) x) (Fin 2) := (o.pullback f) x
   let oB : Orientation ℝ (WithFiberMetric g (f x)) (Fin 2) := o (f x)
   have ho : Orientation.map (Fin 2) e.toLinearEquiv oX = oB := by
-    change Orientation.map (Fin 2) (LinearEquiv.refl ℝ (E (f x))) ((o.pullback f) x) = o (f x)
-    rw [Orientation.map_refl]
-    exact VectorBundleOrientation.pullback_apply f o x
-  let : Fact (finrank ℝ (WithFiberMetric g (f x)) = 2) :=
-    ⟨(VectorBundle.finrank_eq ℝ F E (f x)).trans hF⟩
-  let : Fact (finrank ℝ (WithFiberMetric (g.pullback f) x) = 2) :=
-    ⟨(VectorBundle.finrank_eq ℝ F E (f x)).trans hF⟩
-  let u : WithFiberMetric (g.pullback f) x := v
-  have hrot := oX.rightAngleRotation_map e (e u)
-  rw [ho, e.symm_apply_apply] at hrot
-  exact hrot.symm
+    let V := E (f x)
+    let a : Orientation ℝ V (Fin 2) := oX
+    have hm : Orientation.map (Fin 2) (LinearEquiv.refl ℝ V) = Equiv.refl _ :=
+      Orientation.map_refl (Fin 2)
+    calc
+      _ = Orientation.map (Fin 2) (LinearEquiv.refl ℝ V) a :=
+        congrArg (fun l : V ≃ₗ[ℝ] V ↦ Orientation.map (Fin 2) l a)
+          (g.pullbackIsometry_toLinearEquiv f x)
+      _ = _ := (DFunLike.congr_fun hm a).trans (VectorBundleOrientation.pullback_apply f o x)
+  -- Specify the structures of the two metric copies while applying the rotation lemma.
+  have h := @fiberQuarterTurn_intertwines X F _ _ _ (WithFiberMetric (g.pullback f)) _ _
+    (WithFiberMetric.instTopologicalSpaceTotalSpace (g.pullback f))
+    (WithFiberMetric.instFiberBundle (g.pullback f))
+    (WithFiberMetric.instVectorBundleReal (g.pullback f)) hF (o.pullback f)
+    B F _ _ _ (WithFiberMetric g) _ _ (WithFiberMetric.instTopologicalSpaceTotalSpace g)
+    (WithFiberMetric.instFiberBundle g) (WithFiberMetric.instVectorBundleReal g) hF o x (f x) e ho u
+  let JB : WithFiberMetric g (f x) → WithFiberMetric g (f x) :=
+    @fiberQuarterTurn B F _ _ _ (WithFiberMetric g) _ _
+      (WithFiberMetric.instTopologicalSpaceTotalSpace g) (WithFiberMetric.instFiberBundle g)
+      (WithFiberMetric.instVectorBundleReal g) hF o (f x)
+  have h' : e _ = JB (e u) := h
+  exact ((g.pullbackIsometry_apply f x _).symm.trans h').trans
+    (congrArg JB (g.pullbackIsometry_apply f x u))
 
 include hF o in
 /-- The native construction of metrics gives a complex structure on an oriented plane bundle
@@ -322,34 +296,6 @@ theorem ofOrientedPlane_orientation [FiniteDimensional ℝ F] :
   @ofOrientedEuclideanPlane_orientation B F _ _ _ (WithFiberMetric g) _ _
     (WithFiberMetric.instTopologicalSpaceTotalSpace g) (WithFiberMetric.instFiberBundle g)
     (WithFiberMetric.instVectorBundleReal g) hF o _ _
-
-variable [FiniteDimensional ℝ F]
-
-/-- The identity on the underlying real fibres induces the comparison homeomorphism
-from the complex line's total space to the original real total space. -/
-def orientedPlaneTotalSpaceHomeomorph :
-    let : Fact (finrank ℝ F = 2 * finrank ℂ ℂ) := ⟨by simp [hF]⟩
-    TotalSpace ℂ (ofOrientedPlane hF o g).Fiber ≃ₜ TotalSpace F E := by
-  let : Fact (finrank ℝ F = 2 * finrank ℂ ℂ) := ⟨by simp [hF]⟩
-  exact (ofOrientedPlane hF o g).totalSpaceHomeomorph ℂ
-
-@[simp]
-theorem orientedPlaneTotalSpaceHomeomorph_apply :
-    let : Fact (finrank ℝ F = 2 * finrank ℂ ℂ) := ⟨by simp [hF]⟩
-    ∀ p : TotalSpace ℂ (ofOrientedPlane hF o g).Fiber,
-      orientedPlaneTotalSpaceHomeomorph hF o g p =
-        ⟨p.proj, (ofOrientedPlane hF o g).fiberEquiv p.proj p.snd⟩ := by
-  let : Fact (finrank ℝ F = 2 * finrank ℂ ℂ) := ⟨by simp [hF]⟩
-  exact (ofOrientedPlane hF o g).totalSpaceHomeomorph_apply ℂ
-
-@[simp]
-theorem orientedPlaneTotalSpaceHomeomorph_symm_apply :
-    let : Fact (finrank ℝ F = 2 * finrank ℂ ℂ) := ⟨by simp [hF]⟩
-    ∀ p : TotalSpace F E,
-      (orientedPlaneTotalSpaceHomeomorph hF o g).symm p =
-        ⟨p.proj, ((ofOrientedPlane hF o g).fiberEquiv p.proj).symm p.snd⟩ := by
-  let : Fact (finrank ℝ F = 2 * finrank ℂ ℂ) := ⟨by simp [hF]⟩
-  exact (ofOrientedPlane hF o g).totalSpaceHomeomorph_symm_apply ℂ
 
 end Metric
 
