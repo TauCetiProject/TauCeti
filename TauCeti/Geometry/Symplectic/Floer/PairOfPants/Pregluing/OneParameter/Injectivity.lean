@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Constraint
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Dynamics.Flow.Translation
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.UniformLimit
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.Basic
@@ -22,9 +23,11 @@ Let `u` be a Floer pair of pants on `S = ℂ ∖ {0, 1}` whose end `q` converges
 `g_R(z) = w_R(z) + ξ'_R(z)`, with `w_R = TauCeti.Floer.preglueEnd q x u v R` and
 `ξ'_R = TauCeti.ConformalSobolev.continuousValue p _ (ξ_R)`. For `2 < p < ∞` the bounded continuous
 map `ξ'_R` represents the Sobolev section `ξ_R`; outside this range, where sections need not have
-continuous representatives, the statements are about `ξ'_R` only. This file shows that if the `ξ_R`
-satisfy the end constraint `TauCeti.Floer.endConstraint` for a hyperplane transverse to `v`,
-then `R ↦ g_R` is injective for large `R`
+continuous representatives, the statements are about `ξ'_R` only. Suppose that for large `R` the
+maps `g_R` are smooth solutions of the Floer equation on `S`, that `v(s, t)` converges as
+`s → +∞`, for every `t`, and that the `ξ_R` satisfy the end constraint
+`TauCeti.Floer.endConstraint` for a hyperplane transverse to `v`. This file shows that `R ↦ g_R` is
+then injective for large `R`
 (`TauCeti.SymplecticForm.exists_forall_eq_of_eqOn_preglueEnd_add_continuousValue`).
 
 Let `g_R = g_{R'}` on `S` with `R` and `R'` large. Translated by `2R` along the end `q`, this map is
@@ -208,12 +211,7 @@ theorem exists_forall_eq_of_eqOn_preglueEnd_add_continuousValue (ω : Symplectic
     (w := fun k ↦ g (R k)) (hR.const_mul_atTop two_pos) ((hR.eventually hG).mono fun _ h ↦ h.1)
     ((hR.eventually hG).mono fun _ h ↦ h.2) (hlim.comp_tendsto hR)
   have hvn : ¬ ∀ ζ, v ζ = xp ζ.2 := fun h ↦ hm <| by
-    have h1 : HasFDerivAt v (fderiv ℝ v z₀) z₀ :=
-      (hvs.differentiable one_ne_zero z₀).hasFDerivAt
-    have h2 := h1.comp_hasDerivAt z₀.1 ((hasDerivAt_id z₀.1).prodMk (hasDerivAt_const z₀.1 z₀.2))
-    have h3 : (v ∘ fun s ↦ (id s, z₀.2)) = fun _ ↦ xp z₀.2 := funext fun s ↦ h _
-    rw [h3] at h2
-    rw [h2.unique (hasDerivAt_const _ _), map_zero]
+    rw [funext h, fderiv_comp_snd_apply_mk_zero, map_zero]
   have hshift := tendsto_two_mul_sub_two_mul hx hv hvs.continuous hvp hvn hξ hR hR' heq
   -- Both constraints put the same translate on the level of `v z₀`, at nearby points.
   have hlevel : ∀ᶠ S in atTop, m (g S (positiveEndChart q (z₀ + (2 * S, 0)))) = m (v z₀) := by

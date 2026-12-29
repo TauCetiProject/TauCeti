@@ -416,13 +416,10 @@ theorem hamiltonianAction_lt (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
     (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
     (hns : ∃ s t, u (s, t) ≠ u (0, t)) :
     ω.hamiltonianAction H x₀ < ω.hamiltonianAction H x₁ := by
-  by_contra! hle
-  -- Otherwise the energy vanishes, which a nonstationary trajectory does not allow.
-  exact ω.lintegral_floerEnergyDensity_ne_zero (J := fun z ↦ J z.2 (u z)) (hH.of_le one_le_two)
-    isOpen_univ (h.contDiff_nat 1).contDiffOn (subset_univ _) (fun z _ ↦ hJt _ _ (h.mem z))
-    (fun z _ ↦ h.isComplexLinearMap z) h.periodic hns
-    ((h.lintegral_floerEnergyDensity_eq hH hHper hJ hK hJt hx₀ hx₁).trans
-      (ENNReal.ofReal_eq_zero.2 (sub_nonpos.2 hle)))
+  obtain ⟨B, hB⟩ := h.exists_forall_norm_fderiv_le hH hHper hJ hK hJt
+  exact hamiltonianAction_lt_of_tendstoUniformly (J := fun z ↦ J z.2 (u z)) (hH.of_le one_le_two)
+    (h.contDiff_nat 2) h.periodic hB (fun z ↦ hJt _ _ (h.mem z)) h.isComplexLinearMap hx₀ hx₁
+    h.tendstoUniformly_atBot h.tendstoUniformly_atTop hns
 
 end IsConnectingTrajectory
 

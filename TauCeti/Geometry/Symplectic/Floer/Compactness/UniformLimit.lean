@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Limit
 import TauCeti.Geometry.Symplectic.Floer.Rescaling.Bubble
+import TauCeti.Topology.Order.Compact
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -137,14 +138,11 @@ theorem tendstoLocallyUniformlyOn_fderiv_of_tendstoLocallyUniformlyOn (ω : Symp
       exact tendsto_atTop_mono (fun k ↦ (hz (ψ k)).le)
         (tendsto_natCast_atTop_atTop.comp hψ.tendsto_atTop)
     obtain ⟨m, hm⟩ := htail
-    choose B hB using fun n ↦ hD.exists_bound_of_continuousOn
-      (((hu' n).continuousOn_fderiv_of_isOpen hU (by simp)).mono hDU)
-    obtain ⟨M, hM⟩ := ((Finset.range m).image B).exists_le
-    refine ⟨max m M, fun n z hz ↦ ?_⟩
-    rcases le_or_gt m n with hmn | hmn
-    · exact (hm n hmn z hz).trans (le_max_left _ _)
-    · exact (hB n z hz).trans ((hM _ (Finset.mem_image_of_mem B (Finset.mem_range.2 hmn))).trans
-        (le_max_right _ _))
+    obtain ⟨M, hM⟩ := hD.exists_forall_le_of_eventually subset_rfl (finite_singleton ())
+      (g := fun n _ z ↦ ‖fderiv ℝ (u (n + N)) z‖)
+      (fun n _ _ ↦ (((hu' n).continuousOn_fderiv_of_isOpen hU (by simp)).mono hDU).norm)
+      ⟨m, (eventually_ge_atTop m).mono fun n hn _ _ ↦ hm n hn⟩
+    exact ⟨M, fun n ↦ hM n () rfl⟩
   obtain ⟨hv, hd, hvfl⟩ := ω.tendstoLocallyUniformlyOn_fderiv_of_floer (hU.prod isOpen_univ) hKs hKt
     hJ hU (fun z hz ↦ ⟨hz, mem_univ _⟩) hu' hfl' hbd fun z hz ↦ hlim'.tendsto_at hz
   refine ⟨hv, ?_, hvfl⟩
