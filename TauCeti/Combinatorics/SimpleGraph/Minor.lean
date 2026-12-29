@@ -8,7 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Data.Fin.VecNotation
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
-import TauCeti.Combinatorics.SimpleGraph.Walk.Maps
+import TauCeti.Combinatorics.SimpleGraph.Degree
 
 /-!
 # Graph minors
@@ -279,63 +279,6 @@ theorem isMinor_top_fin_three_iff_not_isAcyclic :
 
 /-! ### `K_{1,3}` minors and vertices with at least three neighbours -/
 
-/-- Let `p` be a path from `u` to `v`, with a neighbour `a` of `u` and a neighbour `b ≠ a` of `v`
-off the path. A vertex `s` of the path with a further neighbour `n` off the path, other than `a`
-and `b`, has three distinct neighbours. -/
-private theorem Walk.IsPath.exists_three_adj {u v a b s n : V} {p : G.Walk u v} (hp : p.IsPath)
-    (hua : G.Adj u a) (hvb : G.Adj v b) (hab : a ≠ b) (ha : a ∉ p.support) (hb : b ∉ p.support)
-    (hs : s ∈ p.support) (hsn : G.Adj s n) (hn : n ∉ p.support) (hna : n ≠ a) (hnb : n ≠ b) :
-    ∃ x y z, x ≠ y ∧ x ≠ z ∧ y ≠ z ∧ G.Adj s x ∧ G.Adj s y ∧ G.Adj s z := by
-  induction p generalizing a with
-  | nil =>
-    rw [Walk.support_nil, List.mem_singleton] at hs
-    subst hs
-    exact ⟨a, b, n, hab, hna.symm, hnb.symm, hua, hvb, hsn⟩
-  | @cons u u' v huu' p ih =>
-    rw [Walk.cons_isPath_iff] at hp
-    simp only [Walk.support_cons, List.mem_cons, not_or] at ha hb hs hn
-    rcases hs with rfl | hs
-    · exact ⟨a, u', n, fun h ↦ ha.2 (h ▸ p.start_mem_support),
-        hna.symm, fun h ↦ hn.2 (h ▸ p.start_mem_support), hua, huu', hsn⟩
-    · exact ih hp.1 huu'.symm hvb (fun h ↦ hb.1 h.symm) hp.2 hb.2 hs hn.2 hn.1
-
-/-- With `p` as in `Walk.IsPath.exists_three_adj`, a walk avoiding `a` and `b` from a vertex `s`
-to the path, where `s` has a neighbour `n` off the path other than `a` and `b`, leads to a vertex
-with three distinct neighbours. -/
-private theorem Walk.IsPath.exists_three_adj_of_walk {u v a b s t n : V} {p : G.Walk u v}
-    (hp : p.IsPath) (hua : G.Adj u a) (hvb : G.Adj v b) (hab : a ≠ b) (ha : a ∉ p.support)
-    (hb : b ∉ p.support) (q : G.Walk s t) (ht : t ∈ p.support) (hqa : a ∉ q.support)
-    (hqb : b ∉ q.support) (hsn : G.Adj s n) (hn : n ∉ p.support) (hna : n ≠ a) (hnb : n ≠ b) :
-    ∃ w x y z, x ≠ y ∧ x ≠ z ∧ y ≠ z ∧ G.Adj w x ∧ G.Adj w y ∧ G.Adj w z := by
-  induction q generalizing n with
-  | nil => exact ⟨_, hp.exists_three_adj hua hvb hab ha hb ht hsn hn hna hnb⟩
-  | @cons s s' t hss' q ih =>
-    simp only [Walk.support_cons, List.mem_cons, not_or] at hqa hqb
-    by_cases hs : s ∈ p.support
-    · exact ⟨s, hp.exists_three_adj hua hvb hab ha hb hs hsn hn hna hnb⟩
-    · exact ih ht hqa.2 hqb.2 hss'.symm hs (Ne.symm hqa.1) (Ne.symm hqb.1)
-
-/-- If a connected vertex set `B` has three distinct outside neighbours `l₁`, `l₂`, `l₃`, adjacent
-to `b₁`, `b₂`, `b₃ ∈ B`, then some vertex of `G` has three distinct neighbours. -/
-private theorem exists_three_adj_of_connected {B : Set V} (hB : (G.induce B).Connected)
-    {b₁ b₂ b₃ l₁ l₂ l₃ : V} (hb₁ : b₁ ∈ B) (hb₂ : b₂ ∈ B) (hb₃ : b₃ ∈ B) (hl₁ : l₁ ∉ B)
-    (hl₂ : l₂ ∉ B) (hl₃ : l₃ ∉ B) (h₁ : G.Adj b₁ l₁) (h₂ : G.Adj b₂ l₂) (h₃ : G.Adj b₃ l₃)
-    (h₁₂ : l₁ ≠ l₂) (h₁₃ : l₁ ≠ l₃) (h₂₃ : l₂ ≠ l₃) :
-    ∃ w x y z, x ≠ y ∧ x ≠ z ∧ y ≠ z ∧ G.Adj w x ∧ G.Adj w y ∧ G.Adj w z := by
-  classical
-  let f : G.induce B →g G := (Embedding.induce B).toHom
-  -- walks of `G.induce B`, mapped to `G`, stay in `B`
-  have hsupp : ∀ {x y : B} (r : (G.induce B).Walk x y), ∀ z ∈ (r.map f).support, z ∈ B :=
-    fun r ↦ r.forall_mem_support_map_induce
-  let p := (hB.preconnected ⟨b₁, hb₁⟩ ⟨b₂, hb₂⟩).some.toPath
-  let q := (hB.preconnected ⟨b₃, hb₃⟩ ⟨b₁, hb₁⟩).some
-  have hp : (p.val.map f).IsPath := Walk.IsPath.map Subtype.val_injective p.isPath
-  -- the mapped walks run between `f ⟨bᵢ, _⟩`, which is `bᵢ` by the definition of `f`
-  exact hp.exists_three_adj_of_walk h₁ h₂ h₁₂ (fun h ↦ hl₁ (hsupp _ _ h))
-    (fun h ↦ hl₂ (hsupp _ _ h)) (q.map f) (Walk.start_mem_support _)
-    (fun h ↦ hl₁ (hsupp _ _ h)) (fun h ↦ hl₂ (hsupp _ _ h)) h₃ (fun h ↦ hl₃ (hsupp _ _ h))
-    h₁₃.symm h₂₃.symm
-
 /-- **`K_{1,3}` minors**: `K_{1,3}` is a minor of `G` if and only if some vertex of `G` has at
 least three neighbours. -/
 theorem isMinor_completeBipartiteGraph_fin_one_fin_three_iff :
@@ -347,12 +290,10 @@ theorem isMinor_completeBipartiteGraph_fin_one_fin_three_iff :
       Sum.inr_ne_inl (M.eq_of_mem_branch (hl i) h)
     have hll : ∀ {i j}, i ≠ j → l i ≠ l j := fun hij h ↦
       hij (Sum.inr_injective (M.eq_of_mem_branch (hl _) (h ▸ hl _)))
-    obtain ⟨w, x, y, z, hxy, hxz, hyz, hx, hy, hz⟩ := exists_three_adj_of_connected
-      (M.connected _) (hb 0) (hb 1) (hb 2) (hlB 0) (hlB 1) (hlB 2) (hbl 0) (hbl 1) (hbl 2)
+    obtain ⟨w, _, hw⟩ := (M.connected _).exists_three_le_encard_neighborSet
+      (hb 0) (hb 1) (hb 2) (hlB 0) (hlB 1) (hlB 2) (hbl 0) (hbl 1) (hbl 2)
       (hll (by decide)) (hll (by decide)) (hll (by decide))
-    refine ⟨w, ?_⟩
-    rw [← Set.encard_eq_three.2 ⟨x, y, z, hxy, hxz, hyz, rfl⟩]
-    exact Set.encard_le_encard (by simp [Set.insert_subset_iff, hx, hy, hz])
+    exact ⟨w, hw⟩
   · rintro ⟨v, hv⟩
     obtain ⟨f, hf, hfi⟩ := (Set.le_encard_iff_exists_fin_injective (G.neighborSet v) 3).1 hv
     have hadj : ∀ i, G.Adj v (f i) := hf
