@@ -25,9 +25,11 @@ In particular, `g⁻¹ - 1` has shifts in `S` whenever `g - 1` does.
 
 * For linearly ordered weights with right invariant order, nonnegative shifts characterize block
   triangularity for the reversed weights. Positive shifts of the difference from the identity
-  characterize block unitriangularity.
+  characterize block unitriangularity in
+  `Matrix.hasWeightShift_Ioi_zero_sub_one_iff_blockUnitriangular`.
 * `Matrix.HasWeightShift.isNilpotent` and `Matrix.HasWeightShift.isNilpotent_of_addLeftStrictMono`:
-  a matrix with positive shifts is nilpotent under right strict or left order invariance.
+  strict monotonicity of either right or left translation makes positive shifts closed under
+  addition, so the order-free nilpotency criterion applies.
 * `Matrix.HasWeightShift.isNilpotent_of_zero_notMem`: nilpotency without an order on the weights.
 * `Matrix.HasWeightShift.units_inv_sub_one`: passage to the inverse.
 * `Matrix.HasWeightShift.commutator_sub_one`: the weight shifts of a commutator.
@@ -56,7 +58,7 @@ theorem hasWeightShift_Ici_zero_iff_blockTriangular [Zero R] [AddGroup M] [Linea
 
 /-- The difference from the identity has positive weight shifts exactly when the matrix is block
 unitriangular for the reversed weights. -/
-theorem hasWeightShift_Ioi_zero_iff_blockUnitriangular [AddGroupWithOne R] [DecidableEq n]
+theorem hasWeightShift_Ioi_zero_sub_one_iff_blockUnitriangular [AddGroupWithOne R] [DecidableEq n]
     [AddGroup M] [LinearOrder M] [AddRightStrictMono M] {X : Matrix n n R} :
     HasWeightShift w (Set.Ioi 0) (X - 1) ↔ X.BlockUnitriangular (OrderDual.toDual ∘ w) := by
   rw [blockUnitriangular_iff_forall_le]
@@ -83,28 +85,6 @@ theorem HasWeightShift.mul_sub_one [Ring R] {X Y : Matrix n n R}
   rw [TauCeti.mul_sub_one_eq_add_add_mul]
   exact (hX.add hY).add ((hX.mul hY).mono hS)
 
-section Ordered
-
-variable [Preorder M]
-
-/-- A matrix with positive weight shifts is nilpotent for a right-invariant strict order. -/
-theorem HasWeightShift.isNilpotent [AddRightStrictMono M] [Semiring R] {X : Matrix n n R}
-    (hX : HasWeightShift w S X) (hS : S ⊆ Set.Ioi 0) : IsNilpotent X :=
-  isNilpotent_of_weight_lt (OrderDual.toDual ∘ w) fun i j h ↦
-    OrderDual.toDual_lt_toDual.mpr (sub_pos.mp (hS (hasWeightShift_iff.mp hX i j h)))
-
-/-- A matrix with positive weight shifts is nilpotent when left translation preserves
-strict order. -/
-theorem HasWeightShift.isNilpotent_of_addLeftStrictMono [AddLeftStrictMono M] [Semiring R]
-    {X : Matrix n n R}
-    (hX : HasWeightShift w S X) (hS : S ⊆ Set.Ioi 0) : IsNilpotent X := by
-  -- The negated weights increase along every nonzero entry.
-  refine isNilpotent_of_weight_lt (fun i ↦ -w i) fun i j h ↦ ?_
-  rw [neg_lt_iff_pos_add', ← sub_eq_add_neg]
-  exact hS (hasWeightShift_iff.mp hX i j h)
-
-end Ordered
-
 end AddGroup
 
 variable [AddGroup M] [Fintype n]
@@ -124,6 +104,26 @@ theorem HasWeightShift.isNilpotent_of_zero_notMem [Semiring R] {X : Matrix n n R
   · intro hji
     have hi := hji (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hij⟩)
     exact h0 (sub_self (w i) ▸ (Finset.mem_filter.mp hi).2)
+
+section Ordered
+
+variable [Preorder M]
+
+/-- A matrix with positive weight shifts is nilpotent for a right-invariant strict order. -/
+theorem HasWeightShift.isNilpotent [AddRightStrictMono M] [Semiring R] {X : Matrix n n R}
+    (hX : HasWeightShift w S X) (hS : S ⊆ Set.Ioi 0) : IsNilpotent X :=
+  (hX.mono hS).isNilpotent_of_zero_notMem
+    (Set.add_subset_iff.mpr fun _ hx _ hy ↦ Right.add_pos hx hy) (lt_irrefl 0)
+
+/-- A matrix with positive weight shifts is nilpotent when left translation preserves
+strict order. -/
+theorem HasWeightShift.isNilpotent_of_addLeftStrictMono [AddLeftStrictMono M] [Semiring R]
+    {X : Matrix n n R}
+    (hX : HasWeightShift w S X) (hS : S ⊆ Set.Ioi 0) : IsNilpotent X :=
+  (hX.mono hS).isNilpotent_of_zero_notMem
+    (Set.add_subset_iff.mpr fun _ hx _ hy ↦ Left.add_pos hx hy) (lt_irrefl 0)
+
+end Ordered
 
 variable [Ring R]
 

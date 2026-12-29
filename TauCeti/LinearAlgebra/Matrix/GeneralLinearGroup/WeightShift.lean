@@ -124,8 +124,8 @@ theorem weightShiftSubgroup_Ioi_zero_eq_unitriangularSubgroup [AddRightStrictMon
       unitriangularSubgroup (OrderDual.toDual ∘ w) R := by
   apply Subgroup.ext
   intro g
-  rw [mem_weightShiftSubgroup, hasWeightShift_Ioi_zero_iff_blockUnitriangular,
-    hasWeightShift_Ioi_zero_iff_blockUnitriangular, mem_unitriangularSubgroup]
+  rw [mem_weightShiftSubgroup, hasWeightShift_Ioi_zero_sub_one_iff_blockUnitriangular,
+    hasWeightShift_Ioi_zero_sub_one_iff_blockUnitriangular, mem_unitriangularSubgroup]
   have hmem {x : GL n R} := mem_unitriangularSubgroup (R := R) (OrderDual.toDual ∘ w) (g := x)
   exact and_iff_left_of_imp fun hg ↦ hmem.mp
     ((unitriangularSubgroup (OrderDual.toDual ∘ w) R).inv_mem (hmem.mpr hg))

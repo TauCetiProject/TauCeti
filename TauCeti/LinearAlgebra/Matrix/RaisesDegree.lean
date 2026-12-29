@@ -425,7 +425,7 @@ theorem blockUnitriangular_iff_raisesDegree_sub_one [AddGroupWithOne A] [Decidab
     M.BlockUnitriangular μ ↔ RaisesDegree (fun i ↦ -μ i) 1 (M - 1) := by
   have h : Set.Ici (1 : ℤ) = Set.Ioi 0 := by
     simpa using Set.Ici_add_one_eq_Ioi (0 : ℤ)
-  rw [raisesDegree_iff_hasWeightShift, h, hasWeightShift_Ioi_zero_iff_blockUnitriangular]
+  rw [raisesDegree_iff_hasWeightShift, h, hasWeightShift_Ioi_zero_sub_one_iff_blockUnitriangular]
   simp only [blockUnitriangular_iff_forall_le, Function.comp_apply, OrderDual.toDual_le_toDual,
     neg_le_neg_iff]
 
