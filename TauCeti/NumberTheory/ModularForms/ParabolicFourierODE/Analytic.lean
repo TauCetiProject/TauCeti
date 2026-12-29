@@ -43,37 +43,6 @@ private theorem continuous_gaugeAcceleration_mulVec {u : ℝ → ι → ℂ}
   exact ((continuous_const : Continuous (fun _ : ℝ ↦ B ^ 2)).matrix_mulVec hg).const_smul
     ((-2 * (Real.pi : ℂ) * I) ^ 2)
 
-/-- At positive height, the first gauged vertical derivative is jointly continuously
-differentiable in height and horizontal coordinate. -/
-theorem IsRealAnalytic.gaugeVerticalDerivative_contDiffAt {F : ℍ → ι → ℂ}
-    (hF : IsRealAnalytic F) (B : Matrix ι ι ℂ) {p : ℝ × ℝ} (hp : 0 < p.1) :
-    ContDiffAt ℝ 1 (fun q : ℝ × ℝ ↦ gaugeVerticalDerivative B F q.1 q.2) p := by
-  let z : ℂ := (p.2 : ℂ) + (p.1 : ℂ) * I
-  have hz : z ∈ UpperHalfPlane.upperHalfPlaneSet := by
-    simpa [z, UpperHalfPlane.upperHalfPlaneSet] using hp
-  have hFz : ContDiffAt ℝ ∞ (F ∘ UpperHalfPlane.ofComplex) z :=
-    (isRealAnalytic_iff.mp hF).contDiffOn_of_completeSpace.contDiffAt
-      (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz)
-  have hmap : ContDiffAt ℝ ∞ (fun q : ℝ × ℝ ↦ (q.2 : ℂ) + (q.1 : ℂ) * I) p :=
-    ((Complex.ofRealCLM.contDiff.comp contDiff_snd).add
-      ((Complex.ofRealCLM.contDiff.comp contDiff_fst).mul contDiff_const)).contDiffAt
-  have hv : ContDiffAt ℝ 1 (fun q : ℝ × ℝ ↦ verticalDerivative F q.2 q.1) p := by
-    have hD : ContDiffAt ℝ 1
-        (fun u : ℂ ↦ fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) u I) z :=
-      (hFz.fderiv_right (m := 1) (by norm_num)).clm_apply
-        (contDiffAt_const : ContDiffAt ℝ 1 (fun _u : ℂ ↦ (I : ℂ)) z)
-    rw [show (fun q : ℝ × ℝ ↦ verticalDerivative F q.2 q.1) =
-        (fun u : ℂ ↦ fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) u I) ∘
-          (fun q : ℝ × ℝ ↦ (q.2 : ℂ) + (q.1 : ℂ) * I) by
-      funext q
-      rw [verticalDerivative_def]
-      rfl]
-    exact hD.comp p (hmap.of_le (by norm_num))
-  have hk : ContDiffAt ℝ 1 (fun q : ℝ × ℝ ↦ gaugeKernel B q.2) p :=
-    ((gaugeKernel_contDiff B).comp contDiff_snd).contDiffAt.of_le (by norm_num)
-  simpa only [gaugeVerticalDerivative_def, contDiffWithinAt_univ] using
-    (hk.contDiffWithinAt (s := Set.univ)).matrix_mulVec hv.contDiffWithinAt
-
 /-- Real analyticity supplies joint smoothness of the gauged integrand at every horizontal
 coordinate and positive height. -/
 theorem IsRealAnalytic.gaugeIntegrand_contDiffOn_global {F : ℍ → ι → ℂ}
@@ -87,6 +56,21 @@ theorem IsRealAnalytic.gaugeIntegrand_contDiffOn_global {F : ℍ → ι → ℂ}
       (fun p : ℝ × ℝ ↦ F (UpperHalfPlane.ofComplex ((p.2 : ℂ) + (p.1 : ℂ) * I)))
       (Ioi 0 ×ˢ (Set.univ : Set ℝ)) := hF.contDiffOn_sample
   simpa only [gaugeIntegrand_def] using hk.matrix_mulVec hsample
+
+/-- At positive height, the first gauged vertical derivative is jointly continuously
+differentiable in height and horizontal coordinate. -/
+theorem IsRealAnalytic.gaugeVerticalDerivative_contDiffAt {F : ℍ → ι → ℂ}
+    (hF : IsRealAnalytic F) (B : Matrix ι ι ℂ) {p : ℝ × ℝ} (hp : 0 < p.1) :
+    ContDiffAt ℝ 1 (fun q : ℝ × ℝ ↦ gaugeVerticalDerivative B F q.1 q.2) p := by
+  have hmem : p ∈ Ioi (0 : ℝ) ×ˢ (Set.univ : Set ℝ) := ⟨hp, Set.mem_univ _⟩
+  have hnhds := (isOpen_Ioi.prod isOpen_univ).mem_nhds hmem
+  have hD := ((hF.gaugeIntegrand_contDiffOn_global B).contDiffAt hnhds).contDiffAt_deriv_fst
+    (m := 1) (by simp)
+  have heq : (fun q : ℝ × ℝ ↦ deriv (fun r ↦ gaugeIntegrand B F r q.2) q.1) =ᶠ[nhds p]
+      fun q : ℝ × ℝ ↦ gaugeVerticalDerivative B F q.1 q.2 := by
+    filter_upwards [hnhds] with q hq
+    rw [(hF.hasDerivAt_gaugeIntegrand_vertical B q.2 hq.1).deriv, gaugeVerticalDerivative_def]
+  exact hD.congr_of_eventuallyEq heq.symm
 
 omit [DecidableEq ι] in
 private theorem contDiffOn_horizontalDerivative {g g' : ℝ × ℝ → ι → ℂ}
@@ -262,10 +246,8 @@ theorem IsRealAnalytic.integral_gaugeKernel_mulVec_horizontalDerivative {F : ℍ
     simpa only [gaugeHorizontalDerivative_def, v, r] using
       hF.integral_gaugeHorizontalDerivative_eq_zero hw hcov n hy
   rw [intervalIntegral.integral_add hv hr, hvIntegral] at hzero
-  -- The public target is the integral of the locally named remainder `r`.
-  change (∫ x in (0 : ℝ)..w, r x) = _
   calc
-    _ = -(c • (B *ᵥ ∫ x in (0 : ℝ)..w, gaugeIntegrand B F y x)) :=
+    (∫ x in (0 : ℝ)..w, r x) = -(c • (B *ᵥ ∫ x in (0 : ℝ)..w, gaugeIntegrand B F y x)) :=
       eq_neg_of_add_eq_zero_right hzero
     _ = (2 * (Real.pi : ℂ) * I) •
         (B *ᵥ ∫ x in (0 : ℝ)..w, gaugeIntegrand B F y x) := by
@@ -343,9 +325,8 @@ theorem IsRealAnalytic.integral_gaugeKernel_mulVec_horizontalSecondDerivative
     intervalIntegral.integral_add (hq.intervalIntegrable 0 w)
       (hs.intervalIntegrable 0 w),
     haIntegral, hqIntegral] at hzero
-  change (∫ x in (0 : ℝ)..w, s x) = _
   calc
-    _ = c ^ 2 • (B ^ 2 *ᵥ ∫ x in (0 : ℝ)..w, g x) := by
+    (∫ x in (0 : ℝ)..w, s x) = c ^ 2 • (B ^ 2 *ᵥ ∫ x in (0 : ℝ)..w, g x) := by
       simp only [add_neg_cancel, zero_add] at hzero
       simpa using eq_neg_of_add_eq_zero_right hzero
     _ = (-(4 * (Real.pi : ℂ) ^ 2)) •

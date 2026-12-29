@@ -214,41 +214,24 @@ private theorem IsWeightHarmonic.coordinate_eq_mul_sq {F : ℍ → ι → ℂ}
         (horizontalDerivative F y x i + I * verticalDerivative F x y i) = 0 := by
   let z : ℂ := (x : ℂ) + (y : ℂ) * I
   have him : 0 < z.im := by simpa [z] using hy
-  have hz : z ∈ UpperHalfPlane.upperHalfPlaneSet := by
-    simpa [UpperHalfPlane.upperHalfPlaneSet] using him
   have hcont : ContDiffAt ℝ 2 (F ∘ UpperHalfPlane.ofComplex) z :=
-    ((isRealAnalytic_iff.mp hF).contDiffOn_of_completeSpace.contDiffAt
-      (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz)).of_le
-        (show (2 : ℕ∞ω) ≤ ∞ by simp)
+    (hF.contDiffAt him).of_le (by simp)
   have hΔ := hF.laplacian_apply_eq i x hy
+  have hzim : z.im = y := by simp [z]
+  have hfd (v : ℂ) :
+      fderiv ℝ ((fun τ : ℍ ↦ F τ i) ∘ UpperHalfPlane.ofComplex) z v =
+        fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) z v i := by
+    have hcomp : ((fun τ : ℍ ↦ F τ i) ∘ UpperHalfPlane.ofComplex) =
+        fun u : ℂ ↦ (F ∘ UpperHalfPlane.ofComplex) u i := rfl
+    rw [hcomp, fderiv_apply (hcont.differentiableAt (by norm_num)) i,
+      ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply]
   have hzero := hH i (UpperHalfPlane.ofComplex z)
   rw [UpperHalfPlane.weightLaplacian_eq_fderiv,
     UpperHalfPlane.hyperbolicLaplacian_apply] at hzero
-  simp only [UpperHalfPlane.ofComplex_apply_of_im_pos him] at hzero
-  have hzim : z.im = y := by simp [z]
-  -- Expose the native weight-Laplacian coordinates before substituting `z.im = y`.
-  change -((z.im : ℂ) ^ 2) *
-      Δ ((fun τ : ℍ ↦ F τ i) ∘ UpperHalfPlane.ofComplex) z +
-    I * (k : ℂ) * (z.im : ℂ) *
-      (fderiv ℝ ((fun τ : ℍ ↦ F τ i) ∘ UpperHalfPlane.ofComplex) z 1 +
-        I * fderiv ℝ ((fun τ : ℍ ↦ F τ i) ∘ UpperHalfPlane.ofComplex) z I) = 0 at hzero
-  rw [hzim] at hzero
-  rw [hΔ] at hzero
-  -- Normalize the coordinate projection of the composed ambient function for `fderiv_apply`.
-  change -((y : ℂ) ^ 2) *
-      (horizontalSecondDerivative F y x i + verticalSecondDerivative F x y i) +
-    I * (k : ℂ) * (y : ℂ) *
-      (fderiv ℝ (fun u : ℂ ↦ (F ∘ UpperHalfPlane.ofComplex) u i) z 1 +
-        I * fderiv ℝ (fun u : ℂ ↦ (F ∘ UpperHalfPlane.ofComplex) u i) z I) = 0 at hzero
-  rw [fderiv_apply (hcont.differentiableAt (by norm_num))] at hzero
-  -- Evaluate the projection map and replace the local coordinate abbreviation.
-  change -((y : ℂ) ^ 2) *
-      (horizontalSecondDerivative F y x i + verticalSecondDerivative F x y i) +
-    I * (k : ℂ) * (y : ℂ) *
-      ((fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) ((x : ℂ) + (y : ℂ) * I) 1) i +
-        I * (fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) ((x : ℂ) + (y : ℂ) * I) I) i) =
-      0 at hzero
-  rw [← horizontalDerivative_def F y x, ← verticalDerivative_def F x y] at hzero
+  simp only [UpperHalfPlane.ofComplex_apply_of_im_pos him, UpperHalfPlane.mk_im,
+    UpperHalfPlane.coe_mk] at hzero
+  rw [hzim, hΔ, hfd 1, hfd I, ← horizontalDerivative_def F y x,
+    ← verticalDerivative_def F x y] at hzero
   exact hzero
 
 /-- The native weight-Laplacian equation in horizontal and vertical directional derivatives.

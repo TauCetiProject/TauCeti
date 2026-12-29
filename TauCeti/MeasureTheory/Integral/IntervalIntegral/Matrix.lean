@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import Mathlib.Topology.Algebra.Module.FiniteDimension
-public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import TauCeti.Topology.Algebra.Module.Matrix
 
 /-!
 # Interval integrals of matrix-vector products
@@ -30,8 +29,6 @@ variable {ι : Type*} [Fintype ι]
 theorem intervalIntegral_const_mulVec (M : Matrix ι ι ℂ) {u : ℝ → ι → ℂ}
     {a b : ℝ} (hu : IntervalIntegrable u volume a b) :
     (∫ x in a..b, M *ᵥ u x) = M *ᵥ ∫ x in a..b, u x := by
-  let L : (ι → ℂ) →L[ℂ] (ι → ℂ) := LinearMap.toContinuousLinearMap M.mulVecLin
-  simpa only [L, LinearMap.coe_toContinuousLinearMap', mulVecLin_apply] using
-    L.intervalIntegral_comp_comm hu
+  simpa only [mulVecCLM_apply] using M.mulVecCLM.intervalIntegral_comp_comm hu
 
 end Matrix

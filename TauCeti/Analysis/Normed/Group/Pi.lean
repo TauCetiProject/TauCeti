@@ -23,7 +23,7 @@ preserves the norm (`Pi.norm_mul_of_forall_norm_eq_one`). Replacing a coordinate
 closed ball of radius `R` about `0` by an element of norm at most `R` stays in that ball
 (`Pi.norm_update_le`).
 
-A positive coordinatewise divisor bounds the sup norm of a finite seminormed family
+If `r * ‖u i‖ ≤ C` for every coordinate `i`, with `0 < r` and `0 ≤ C`, then `‖u‖ ≤ C / r`
 (`TauCeti.pi_norm_le_div_of_forall_mul_norm_le`).
 
 Over an arbitrary index type, every coordinate of `Pi.single i c` has norm at most `‖c‖`
@@ -49,7 +49,8 @@ satisfies `x i ^ 2 ≤ x ⬝ᵥ x`, so `x ⬝ᵥ x ≤ B ^ 2` with `0 ≤ B` giv
 
 public section
 
-/-- A positive coordinatewise divisor bound controls the sup norm of a finite family. -/
+/-- If `r * ‖u i‖ ≤ C` for all `i`, where `0 < r` and `0 ≤ C`, then the sup norm satisfies
+`‖u‖ ≤ C / r`. -/
 theorem TauCeti.pi_norm_le_div_of_forall_mul_norm_le {ι E : Type*} [Fintype ι]
     [SeminormedAddGroup E] {u : ι → E} {C r : ℝ} (hC0 : 0 ≤ C) (hr : 0 < r)
     (h : ∀ i, r * ‖u i‖ ≤ C) :
