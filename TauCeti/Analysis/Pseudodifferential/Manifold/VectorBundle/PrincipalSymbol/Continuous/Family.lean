@@ -86,7 +86,7 @@ theorem eventually_forall_bijective_smul_add_smul_of_continuousOn_chartFrameRead
     (trivializationAt V E (x i)) (trivializationAt W F (x i)) (hθT i)
     (isCompact_singleton (x := y₀)) (H := fun y ↦ (a y).val)
     ((ha _ (hc i) _ _).mono (prod_mono (subset_univ _) (hK i)))
-    fun y hy ↦ hy ▸ h₀
+    fun y hy _ _ ↦ hy ▸ h₀ _
   -- By compactness the readings of `a y` there are within `δᵢ` of those of `a y₀` for `y` near
   -- `y₀`.
   have hnear (i : Fin N) : ∀ᶠ y in 𝓝 y₀, ∀ z ∈ tsupport (θ i) ×ˢ sphere (0 : CoordinateSpace n) 1,

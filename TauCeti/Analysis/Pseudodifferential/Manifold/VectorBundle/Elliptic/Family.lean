@@ -372,23 +372,23 @@ section Margin
 open Metric
 open Bundle.Trivialization (chartFrameReading chartFrameReading_apply frameReading_apply)
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [VectorBundle ℂ V E]
+  [VectorBundle ℂ W F] in
 /-- **A uniform margin of invertibility.** Let `p ↦ H p` be a family of linear maps
 `H p (x, ξ) : E_x → F_x`, indexed by a compact set `K` of parameters, that is bijective at every
-nonzero covector, and whose readings in a chart `c` and frames `t`, `t'` are continuous in the
-parameter, the position and the unit frequency over the support of a cutoff `θ`. Then every map
-within some fixed distance `δ > 0` of such a reading is invertible. -/
+nonzero covector over the support of a cutoff `θ` in a chart `c`, and whose readings in `c` and
+frames `t`, `t'` are continuous in the parameter, the position and the unit frequency over that
+support. Then every map within some fixed distance `δ > 0` of such a reading is invertible. -/
 theorem exists_forall_isInvertible_of_dist_chartFrameReading_lt
     {c : OpenPartialHomeomorph M (CoordinateSpace n)}
     (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
-    (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+    (t : Trivialization V (π V E)) [t.IsLinear ℂ] (t' : Trivialization W (π W F)) [t'.IsLinear ℂ]
     {θ : 𝓓(⟨c.target, c.open_target⟩, ℝ)} (hθT : c.symm '' tsupport θ ⊆ t.baseSet ∩ t'.baseSet)
     {Y : Type*} [TopologicalSpace Y] {K : Set Y} (hK : IsCompact K)
     {H : Y → (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
     (hHc : ContinuousOn (fun q : Y × CoordinateSpace n × CoordinateSpace n ↦
       chartFrameReading t t' c (H q.1) q.2) (K ×ˢ (tsupport θ ×ˢ sphere 0 1)))
-    (hHb : ∀ p ∈ K, ∀ x ξ, ξ ≠ 0 → Function.Bijective (H p x ξ)) :
+    (hHb : ∀ p ∈ K, ∀ y ∈ tsupport θ, ∀ ξ, ξ ≠ 0 → Function.Bijective (H p (c.symm y) ξ)) :
     ∃ δ > 0, ∀ p ∈ K, ∀ y ∈ tsupport θ, ∀ u : CoordinateSpace n, ‖u‖ = 1 →
       ∀ B : V →L[ℂ] W, dist B (chartFrameReading t t' c (H p) (y, u)) < δ → B.IsInvertible := by
   have hc₁ : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M :=
@@ -403,7 +403,7 @@ theorem exists_forall_isInvertible_of_dist_chartFrameReading_lt
     have hb := hθT (mem_image_of_mem _ hy)
     have hx : c.symm y ∈ c.source := c.map_target (θ.tsupport_subset hy)
     refine t.isInvertible_of_bijective_conj hb.1 hb.2
-      (hHb p hp _ ((innerSL ℝ u).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c (c.symm y))) ?_)
+      (hHb p hp y hy ((innerSL ℝ u).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c (c.symm y))) ?_)
       fun v ↦ by simp only [chartFrameReading_apply, frameReading_apply, t.symmL_apply hb.1]
     rw [Ne, innerSL_comp_mvfderiv_eq_zero_iff hc₁ hx]
     exact ne_zero_of_mem_unit_sphere ⟨u, hu⟩

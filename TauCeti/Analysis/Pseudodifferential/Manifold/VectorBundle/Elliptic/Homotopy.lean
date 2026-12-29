@@ -285,7 +285,7 @@ private theorem exists_bijective_smul_add_smul_chain {N : ℕ}
   -- less than `εᵢ' / 2` for `εᵢ' = min δᵢ εᵢ`, and symbols `a k` within `εᵢ' / 2` of
   -- `H (k / (L + 1))`.
   choose δ hδ hδinv using fun i ↦ exists_forall_isInvertible_of_dist_chartFrameReading_lt (hc i)
-    (T i) (T' i) (hθT i) isCompact_Icc (hHc i) hHb
+    (T i) (T' i) (hθT i) isCompact_Icc (hHc i) fun p hp _ _ ↦ hHb p hp _
   have hε' (i : Fin N) : 0 < min (δ i) (ε i) := lt_min (hδ i) (hε i)
   choose η hη hηH using fun i ↦ exists_forall_dist_chartFrameReading_lt (T i) (T' i) (hHc i)
     (half_pos (hε' i))
