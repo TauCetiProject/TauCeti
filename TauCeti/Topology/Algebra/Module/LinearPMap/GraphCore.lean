@@ -21,7 +21,8 @@ and their images both converge along a nontrivial filter. On first-countable spa
 sequences suffice, and this sequential condition characterises closed partial maps,
 `LinearPMap.isClosed_iff_forall_tendsto`. Dually, a closed set
 containing the graph of a partial map contains the graph of its closure,
-`LinearPMap.closure_graph_subset_of_isClosed`, so a closed set containing the graph of the
+`LinearPMap.closure_graph_subset_of_isClosed` (pointwise,
+`LinearPMap.closure_apply_mem_of_isClosed`), so a closed set containing the graph of the
 restriction of a partial map to a core contains its whole graph,
 `LinearPMap.HasCore.graph_subset_of_isClosed`. In particular a closed submodule of
 the graph that has a pair over every vector of a core is the whole graph,
@@ -122,6 +123,16 @@ theorem closure_graph_subset_of_isClosed {A : E →ₗ.[R] F} {s : Set (E × F)}
   · rw [← hA.graph_closure_eq_closure_graph, Submodule.topologicalClosure_coe]
     exact closure_minimal h hs
   · rwa [closure_def' hA]
+
+/-- Pointwise form of `LinearPMap.closure_graph_subset_of_isClosed`: if a closed set contains
+`(x, A x)` for every `x` in the domain of `A`, then it contains `(x, closure A x)` for every `x` in
+the domain of the closure. -/
+theorem closure_apply_mem_of_isClosed {A : E →ₗ.[R] F} {s : Set (E × F)}
+    (hs : _root_.IsClosed s) (h : ∀ x : A.domain, ((x : E), A x) ∈ s) (x : A.closure.domain) :
+    ((x : E), A.closure x) ∈ s := by
+  refine closure_graph_subset_of_isClosed hs (fun ⟨_, _⟩ hp ↦ ?_) (A.closure.mem_graph x)
+  obtain ⟨x', rfl, rfl⟩ := (mem_graph_iff _).1 hp
+  exact h x'
 
 /-- A closed set containing the graph of the restriction of `A` to a core `S` contains the whole
 graph of `A`, since that graph is the closure of the graph of the restriction. -/

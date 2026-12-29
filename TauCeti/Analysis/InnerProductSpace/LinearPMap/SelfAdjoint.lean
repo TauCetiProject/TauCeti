@@ -760,14 +760,11 @@ theorem deficiencySubspace_closure :
   ext y
   simp only [mem_deficiencySubspace_iff]
   refine ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
-  · rw [S.le_closure.2 (y := ⟨x, S.le_closure.1 x.property⟩) rfl]
-    exact h ⟨x, S.le_closure.1 x.property⟩
+  · rw [apply_comp_inclusion S.le_closure x]
+    exact h (Submodule.inclusion S.le_closure.1 x)
   · have hs : _root_.IsClosed {p : E × E | inner 𝕜 y (starRingEnd 𝕜 z • p.1 - p.2) = 0} :=
       isClosed_eq (by fun_prop) continuous_const
-    refine closure_graph_subset_of_isClosed hs (fun p hp ↦ ?_) (S.closure.mem_graph x)
-    obtain ⟨x', h₁, h₂⟩ := (mem_graph_iff _).1 hp
-    rw [Set.mem_ofPred_eq, ← h₁, ← h₂]
-    exact h x'
+    exact closure_apply_mem_of_isClosed hs h x
 
 /-- On a Hilbert space, the deficiency subspace `N_z(S)` vanishes exactly when the shift
 `x ↦ conj z • x - S x` has dense range. -/

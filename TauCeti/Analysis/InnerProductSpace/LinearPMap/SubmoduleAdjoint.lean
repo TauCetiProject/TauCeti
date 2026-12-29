@@ -198,10 +198,7 @@ theorem IsFormalAdjoint.closure_left {T : E →ₗ.[𝕜] F} {S : F →ₗ.[𝕜
   intro x y
   have hs : _root_.IsClosed {p : E × F | inner 𝕜 p.2 (y : F) = inner 𝕜 p.1 (S y)} :=
     isClosed_eq (by fun_prop) (by fun_prop)
-  refine closure_graph_subset_of_isClosed hs (fun p hp ↦ ?_) (T.closure.mem_graph x)
-  obtain ⟨x', h₁, h₂⟩ := (mem_graph_iff _).1 hp
-  rw [Set.mem_ofPred_eq, ← h₁, ← h₂]
-  exact h x' y
+  exact closure_apply_mem_of_isClosed hs (fun x' ↦ h x' y) x
 
 omit [CompleteSpace E] [CompleteSpace F] in
 /-- **The closure preserves formal adjointness.** If `S` is a formal adjoint of `T`, then the
@@ -220,7 +217,7 @@ theorem adjoint_closure {T : E →ₗ.[𝕜] F} (hd : Dense (T.domain : Set E)) 
   refine le_antisymm (IsFormalAdjoint.le_adjoint hd fun x y ↦ ?_)
     ((adjoint_isFormalAdjoint hd).symm.closure_left.le_adjoint hd')
   -- `T ≤ closure T`, so `(closure T)†` is also a formal adjoint of `T`.
-  rw [T.le_closure.2 (y := ⟨x, T.le_closure.1 x.property⟩) rfl]
+  rw [apply_comp_inclusion T.le_closure x]
   exact (adjoint_isFormalAdjoint hd').symm _ y
 
 /-- For a closable `A` and a family `uᵢ → 0` of `dom A` with `‖A uᵢ‖` eventually bounded, the
