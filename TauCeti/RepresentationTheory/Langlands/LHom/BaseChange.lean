@@ -24,8 +24,8 @@ L-homomorphisms if the target group is of finite type and `E` and `E'` are perfe
 
 ## Main results
 
-* `TauCeti.Langlands.LHom.pointHom_baseChange`: the point homomorphism of the base change extends
-  the point homomorphism.
+* `TauCeti.Langlands.LHom.pointHom_baseChange_apply`: the point homomorphism of the base change
+  extends the point homomorphism.
 * `TauCeti.Langlands.LHom.baseChange_comp`, `TauCeti.Langlands.LHom.baseChange_smul` and
   `TauCeti.Langlands.LHom.baseChange_comap`: compatibility with composition, conjugation and
   pull-back.
@@ -57,15 +57,15 @@ variable {E : Type u} [CommRing E] [TopologicalSpace E] {A B C : _root_.CommHopf
 /-- **The base change** `(f_{E'}, a_{E'})` of an L-homomorphism `(f, a)` to a topological algebra
 `E'` over `E`. -/
 def baseChange (φ : LHom σ τ) :
-    LHom (baseChangeAction σ E') (baseChangeAction τ E') where
+    LHom (baseChangeAction E' σ) (baseChangeAction E' τ) where
   hom := baseChangeMap (K := E') φ.hom
-  cocycle := φ.cocycle.map (AlgHom.pointsBaseChange E') (pointsBaseChange_pointsAction τ E')
+  cocycle := φ.cocycle.map (AlgHom.pointsBaseChange E') (pointsBaseChange_pointsAction τ)
   continuous_cocycle :=
     CrossedCocycle.continuous_map _ φ.continuous_cocycle AlgHom.continuous_pointsBaseChange
   cocycle_smul w := by
-    rw [CrossedCocycle.map_apply, baseChangeAction_inv_hom, baseChangeAction_inv_hom,
-      ← baseChangeMap_comp, ← baseChangeMap_comp, ← φ.cocycle_smul, baseChangeMap_smul,
-      CommHopfAlgCat.smul_hom_def]
+    rw [CrossedCocycle.map_apply, ← map_inv, ← map_inv, baseChangeAction_asIso_hom,
+      baseChangeAction_asIso_hom, map_inv, map_inv, ← baseChangeMap_comp, ← baseChangeMap_comp,
+      ← φ.cocycle_smul, baseChangeMap_smul, CommHopfAlgCat.smul_hom_def]
 
 @[simp]
 theorem baseChange_hom (φ : LHom σ τ) :
@@ -75,10 +75,10 @@ theorem baseChange_hom (φ : LHom σ τ) :
 @[simp]
 theorem baseChange_cocycle_apply (φ : LHom σ τ) (w : W) :
     (φ.baseChange E').cocycle w = AlgHom.pointsBaseChange E' (φ.cocycle w) :=
-  CrossedCocycle.map_apply _ (pointsBaseChange_pointsAction τ E') φ.cocycle w
+  CrossedCocycle.map_apply _ (pointsBaseChange_pointsAction τ) φ.cocycle w
 
 /-- The point homomorphism of the base change extends the point homomorphism. -/
-theorem pointHom_baseChange [IsTopologicalSemiring E] (φ : LHom σ τ) (x : LGroup σ E) :
+theorem pointHom_baseChange_apply [IsTopologicalSemiring E] (φ : LHom σ τ) (x : LGroup σ E) :
     (φ.baseChange E').pointHom (LGroup.baseChange σ E' x) =
       LGroup.baseChange τ E' (φ.pointHom x) :=
   SemidirectProduct.ext (by
@@ -88,7 +88,7 @@ theorem pointHom_baseChange [IsTopologicalSemiring E] (φ : LHom σ τ) (x : LGr
 
 /-- The base change of the identity is the identity. -/
 @[simp]
-theorem baseChange_id : (LHom.id σ).baseChange E' = LHom.id (baseChangeAction σ E') := by
+theorem baseChange_id : (LHom.id σ).baseChange E' = LHom.id (baseChangeAction E' σ) := by
   refine LHom.ext ?_ (CrossedCocycle.ext fun w ↦ ?_)
   · rw [baseChange_hom, id_hom, id_hom, baseChangeMap_id]
   · rw [baseChange_cocycle_apply, id_cocycle, id_cocycle, CrossedCocycle.one_apply,
@@ -107,7 +107,7 @@ theorem baseChange_comp [IsTopologicalSemiring E] (ψ : LHom τ υ) (φ : LHom �
 /-- The base change of the conjugate by `g` is the conjugate by the base change of `g`. -/
 @[simp]
 theorem baseChange_smul [IsTopologicalSemiring E] [SeparatelyContinuousMul (LGroup τ E)]
-    [SeparatelyContinuousMul (LGroup (baseChangeAction τ E') E')] (g : WithConv (B →ₐ[E] E))
+    [SeparatelyContinuousMul (LGroup (baseChangeAction E' τ) E')] (g : WithConv (B →ₐ[E] E))
     (φ : LHom σ τ) :
     (g • φ).baseChange E' = AlgHom.pointsBaseChange E' g • φ.baseChange E' :=
   LHom.ext (by
@@ -142,7 +142,7 @@ variable {E : Type u} [Field E] [TopologicalSpace E] [IsTopologicalSemiring E] [
 the fields `E` and `E'` are perfect. -/
 theorem IsAdmissible.baseChange {φ : LHom σ τ} (hφ : φ.IsAdmissible) :
     (φ.baseChange E').IsAdmissible := isAdmissible_def.mpr fun w ↦ by
-  have h := φ.pointHom_baseChange E' (inr w)
+  have h := φ.pointHom_baseChange_apply E' (inr w)
   rw [LGroup.baseChange_inr] at h
   rw [h]
   exact (isAdmissible_def.mp hφ w).baseChange

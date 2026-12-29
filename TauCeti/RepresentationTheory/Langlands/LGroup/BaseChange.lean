@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Action
-public import TauCeti.Algebra.Group.Subgroup.FiniteRange
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.BaseChange
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.BaseChange
 
@@ -56,9 +55,9 @@ variable (R : Type*) [CommRing R] [Algebra k R] [Algebra K R] [IsScalarTower k K
 
 /-- **The L-group does not change under base change**: the isomorphism of `G(R) ⋊ W` with the
 L-group `G_K(R) ⋊ W` of the base change of `G` to `K`, for every `K`-algebra `R`. -/
-def baseChangeMulEquiv : LGroup σ R ≃* LGroup (baseChangeAction σ K) R :=
+def baseChangeMulEquiv : LGroup σ R ≃* LGroup (baseChangeAction K σ) R :=
   SemidirectProduct.congr (AlgHom.baseChangePointsMulEquiv (K := K)) (MulEquiv.refl W)
-    fun w ↦ MulEquiv.ext fun g ↦ baseChangePointsMulEquiv_pointsAction σ K w g
+    fun w ↦ MulEquiv.ext fun g ↦ algHomBaseChangePointsMulEquiv_pointsAction (K := K) σ w g
 
 @[simp]
 theorem baseChangeMulEquiv_left (x : LGroup σ R) :
@@ -80,13 +79,13 @@ theorem baseChangeMulEquiv_inr (w : W) : baseChangeMulEquiv σ K R (inr w) = inr
   SemidirectProduct.ext (by simp) (by simp)
 
 @[simp]
-theorem baseChangeMulEquiv_symm_left (y : LGroup (baseChangeAction σ K) R) :
+theorem baseChangeMulEquiv_symm_left (y : LGroup (baseChangeAction K σ) R) :
     ((baseChangeMulEquiv σ K R).symm y).left =
       (AlgHom.baseChangePointsMulEquiv (K := K)).symm y.left := by
   rw [MulEquiv.eq_symm_apply, ← baseChangeMulEquiv_left, MulEquiv.apply_symm_apply]
 
 @[simp]
-theorem baseChangeMulEquiv_symm_right (y : LGroup (baseChangeAction σ K) R) :
+theorem baseChangeMulEquiv_symm_right (y : LGroup (baseChangeAction K σ) R) :
     ((baseChangeMulEquiv σ K R).symm y).right = y.right := by
   rw [← baseChangeMulEquiv_right σ K R, MulEquiv.apply_symm_apply]
 
@@ -123,7 +122,7 @@ end Topology
 end Coefficients
 
 /-- **Base change of the L-group**: the homomorphism from `G(k) ⋊ W` to `G_K(K) ⋊ W`. -/
-def baseChange : LGroup σ k →* LGroup (baseChangeAction σ K) K :=
+def baseChange : LGroup σ k →* LGroup (baseChangeAction K σ) K :=
   (baseChangeMulEquiv σ K K).toMonoidHom.comp (mapValue (A := k) σ (Algebra.ofId k K))
 
 theorem baseChange_apply (x : LGroup σ k) :
@@ -169,18 +168,19 @@ theorem isSemisimple_baseChangeMulEquiv_iff {x : LGroup σ K} :
     IsSemisimple (baseChangeMulEquiv σ K K x) ↔ IsSemisimple x := by
   wlog hσ : (orderOf (σ x.right) : K) ≠ 0
   · refine iff_of_false (fun h ↦ hσ ?_) fun h ↦ hσ h.natCast_orderOf_apply_right_ne_zero
-    rw [← orderOf_baseChangeAction σ K (algebraMap k K).injective]
+    rw [← orderOf_baseChangeAction (algebraMap k K).injective]
     simpa only [baseChangeMulEquiv_right] using h.natCast_orderOf_apply_right_ne_zero
   have hw := pow_orderOf_eq_one (σ x.right)
   rw [isSemisimple_iff_twistedNorm hσ hw, isSemisimple_iff_twistedNorm hσ (by
-      rw [baseChangeMulEquiv_right, baseChangeAction_apply, ← map_pow, hw, map_one]),
+      rw [baseChangeMulEquiv_right, ← orderOf_dvd_iff_pow_eq_one,
+        orderOf_baseChangeAction (algebraMap k K).injective]),
     baseChangeMulEquiv_left, baseChangeMulEquiv_right]
   refine .trans (iff_of_eq <| congrArg _ ?_) (isSemisimplePoint_baseChangePointsMulEquiv_iff _)
   exact (MonoidHom.map_twistedNorm
     (AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H)).toMonoidHom
     (τ := (pointsAction σ K x.right).toMonoidHom)
-    (τ' := (pointsAction (baseChangeAction σ K) K x.right).toMonoidHom)
-    (fun g ↦ baseChangePointsMulEquiv_pointsAction σ K x.right g) _ _).symm
+    (τ' := (pointsAction (baseChangeAction K σ) K x.right).toMonoidHom)
+    (fun g ↦ algHomBaseChangePointsMulEquiv_pointsAction (K := K) σ x.right g) _ _).symm
 
 /-- **Base change preserves semisimple elements** of the L-group, if `G` is of finite type and the
 fields `k` and `K` are perfect. -/

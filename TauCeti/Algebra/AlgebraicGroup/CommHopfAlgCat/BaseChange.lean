@@ -18,6 +18,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Product
 public import TauCeti.Algebra.Bialgebra.BaseChange
 public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
+public import TauCeti.Algebra.Group.Subgroup.FiniteRange
 
 /-!
 # Base change of commutative Hopf algebras
@@ -49,6 +50,8 @@ evaluated on `K`-algebras.
 * `CommHopfAlgCat.baseChangeFunctor`: functorial base change on commutative Hopf algebras.
 * `CommHopfAlgCat.baseChangeAction`: the action of a monoid on the base change that extends an
   action on the Hopf algebra.
+* `CommHopfAlgCat.orderOf_baseChangeAction`: along an injective algebra map, the base change of an
+  action on a flat Hopf algebra acts by automorphisms of the same orders.
 * `CommHopfAlgCat.baseChangeTowerIso` and `CommHopfAlgCat.baseChangeSelfIso`: base change
   composes in stages and is trivial along the identity. The tower comparison is natural by
   `CommHopfAlgCat.Hom.baseChangeTowerIso_hom_naturality`.
@@ -215,7 +218,13 @@ section Action
 variable {H : _root_.CommHopfAlgCat.{v} k} {Θ : Type*} [Monoid Θ]
 
 variable (K) in
-/-- The action of `Θ` on the base change of `H` to `K` that extends an action on `H`. -/
+/-- The action of `Θ` on the base change of `H` to `K` that extends an action on `H`.
+
+It unfolds in implicit arguments, because the base change of the restriction of `ρ` along `Θ' → Θ`
+has to agree there with the restriction of the base change. Otherwise a statement that compares
+objects over the two actions, such as `TauCeti.Langlands.LHom.baseChange_comap`, is not type-correct
+for `rw` and `simp`. -/
+@[expose, implicit_reducible]
 noncomputable def baseChangeAction (ρ : Θ →* Aut H) : Θ →* Aut (baseChange (K := K) H) :=
   ((baseChangeFunctor (K := K)).mapAut H).comp ρ
 
@@ -231,6 +240,21 @@ the inverse of `ρ θ`. -/
 theorem baseChangeAction_asIso_inv (ρ : Θ →* Aut H) (θ : Θ) :
     (baseChangeAction K ρ θ).asIso.inv = baseChangeMap (ρ θ).asIso.inv :=
   (rfl)
+
+/-- If `H` is flat over `k` and `k` embeds into `K`, then `θ` acts on `H` and on its base change by
+automorphisms of the same order. -/
+theorem orderOf_baseChangeAction [Module.Flat k H] (hK : Function.Injective (algebraMap k K))
+    (ρ : Θ →* Aut H) (θ : Θ) : orderOf (baseChangeAction K ρ θ) = orderOf (ρ θ) := by
+  refine orderOf_injective ((baseChangeFunctor (K := K)).mapAut H) (fun g g' h ↦ ?_) (ρ θ)
+  have h' := congrArg (fun a ↦ a.asIso.hom) h
+  rw [Functor.mapAut_apply_asIso, Functor.mapAut_apply_asIso, Functor.mapIso_hom,
+    Functor.mapIso_hom, baseChangeFunctor_map, baseChangeFunctor_map] at h'
+  exact Aut.ext <| Iso.ext <| baseChangeMap_injective_hom hK h'
+
+/-- If `Θ` acts on `H` through a finite quotient, then it does so on the base change. -/
+instance finite_range_baseChangeAction {Θ : Type*} [Group Θ] (ρ : Θ →* Aut H) [Finite ρ.range] :
+    Finite (baseChangeAction K ρ).range :=
+  MonoidHom.finite_range_comp_of_right _ ρ
 
 end Action
 

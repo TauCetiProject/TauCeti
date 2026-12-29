@@ -191,7 +191,7 @@ theorem ofEquivariant_cocycle (f : B ⟶ A)
 
 /-- The point homomorphism of an equivariant homomorphism is the induced map of L-groups. -/
 @[simp]
-theorem pointHom_ofEquivariant [IsTopologicalSemiring E] (f : B ⟶ A)
+theorem pointHom_ofEquivariant_apply [IsTopologicalSemiring E] (f : B ⟶ A)
     (hf : ∀ w, (τ w).asIso.hom ≫ f = f ≫ (σ w).asIso.hom) (x : LGroup σ E) :
     (ofEquivariant f hf).pointHom x = LGroup.map f (.id W) hf E x :=
   SemidirectProduct.ext (by simp) (by simp)
@@ -224,7 +224,7 @@ theorem ofCocycle_cocycle (a : CrossedCocycle (pointsAction τ E)) (ha : Continu
 
 /-- The point homomorphism of `(1, a)` is `(g, w) ↦ (a(w), w)`. -/
 @[simp]
-theorem pointHom_ofCocycle [IsTopologicalSemiring E] (a : CrossedCocycle (pointsAction τ E))
+theorem pointHom_ofCocycle_apply [IsTopologicalSemiring E] (a : CrossedCocycle (pointsAction τ E))
     (ha : Continuous a) (x : LGroup σ E) :
     (ofCocycle σ a ha).pointHom x = ⟨a x.right, x.right⟩ := by
   rw [pointHom_apply, ofCocycle_hom, ofCocycle_cocycle, _root_.CommHopfAlgCat.hom_ofHom,
@@ -403,7 +403,7 @@ theorem comap_cocycle_apply (φ : LHom σ τ) (ι : W' →ₜ* W) (w : W') :
 
 /-- The point homomorphism of the pull-back of `(f, a)` is the restriction of the point
 homomorphism of `(f, a)`. -/
-theorem map_pointHom_comap [IsTopologicalSemiring E] (φ : LHom σ τ) (ι : W' →ₜ* W)
+theorem map_pointHom_comap_apply [IsTopologicalSemiring E] (φ : LHom σ τ) (ι : W' →ₜ* W)
     (x : LGroup (σ.comp (ι : W' →* W)) E) :
     LGroup.map (σ' := τ) (𝟙 B) (ι : W' →* W) (fun _ ↦ by simp) E ((φ.comap ι).pointHom x) =
       φ.pointHom (LGroup.map (σ' := σ) (𝟙 A) (ι : W' →* W) (fun _ ↦ by simp) E x) :=
@@ -428,7 +428,7 @@ theorem id_comap (σ : W →* Aut A) (ι : W' →ₜ* W) :
 
 /-- Pull-back is compatible with composition. -/
 @[simp]
-theorem comap_comp [IsTopologicalSemiring E] (ψ : LHom τ υ) (φ : LHom σ τ) (ι : W' →ₜ* W) :
+theorem comp_comap [IsTopologicalSemiring E] (ψ : LHom τ υ) (φ : LHom σ τ) (ι : W' →ₜ* W) :
     (ψ.comp φ).comap ι = (ψ.comap ι).comp (φ.comap ι) :=
   LHom.ext rfl <| CrossedCocycle.ext fun _ ↦ by simp
 

@@ -122,7 +122,7 @@ of `τ(W)` is nonzero in `E`. -/
 theorem isAdmissible_ofEquivariant [Finite τ.range] [NeZero (Nat.card τ.range : E)] (f : B ⟶ A)
     (hf : ∀ w, (τ w).asIso.hom ≫ f = f ≫ (σ w).asIso.hom) :
     (ofEquivariant f hf).IsAdmissible := fun w ↦ by
-  rw [pointHom_ofEquivariant, LGroup.map_inr]
+  rw [pointHom_ofEquivariant_apply, LGroup.map_inr]
   exact LGroup.isSemisimple_inr _
 
 /-- **The identity is admissible**, if the order of `σ(W)` is nonzero in `E`. -/
@@ -154,7 +154,7 @@ theorem IsAdmissible.comap [PerfectField E] [Finite τ.range] {φ : LHom σ τ}
     (hφ : φ.IsAdmissible) : (φ.comap ι).IsAdmissible := fun w ↦ by
   have hτ : (orderOf (τ (ι w)) : E) ≠ 0 := by
     simpa only [pointHom_right, right_inr] using (hφ (ι w)).natCast_orderOf_apply_right_ne_zero
-  have h := map_pointHom_comap φ ι (inr w)
+  have h := map_pointHom_comap_apply φ ι (inr w)
   rw [LGroup.map_inr] at h
   refine (LGroup.isSemisimple_map_iff_of_surjective (σ' := τ) (φ := 𝟙 B) (f := (ι : W' →* W))
     (x := (φ.comap ι).pointHom (inr w)) (fun _ ↦ by simp) Function.surjective_id ?_).mp ?_
