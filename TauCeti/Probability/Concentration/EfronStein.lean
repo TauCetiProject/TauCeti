@@ -29,6 +29,11 @@ followed by transport along an equivalence `Fin n ≃ ι`.
 * `TauCeti.Probability.efronStein`: the Efron–Stein inequality on `Measure.pi` over a finite index
   type, with arbitrary (dependent) coordinate spaces.
 * `TauCeti.Probability.variance_pi_le_sum_integral_variance`: its real-valued form.
+* `TauCeti.Probability.variance_pi_le_sum_integral_sub_update_sq`: the variance is at most the sum
+  over `i` of the mean squared change of `f` when its `i`-th coordinate is replaced by a constant,
+  if `f` and the functions obtained from it by such a replacement are square integrable.
+* `ProbabilityTheory.iIndepFun.integral_norm_sub_integral_sq_le_sum_update`: the same bound for a
+  real or complex function of finitely many independent random variables.
 
 ## References
 
@@ -211,4 +216,79 @@ theorem variance_pi_le_sum_integral_variance {ι : Type*} [Fintype ι] [Decidabl
       exact Finset.sum_congr rfl fun i _ =>
         (integral_toReal (hG i).aemeasurable (ae_lt_top (hG i) (hfin i))).symm
 
+/-- **The Efron–Stein inequality with frozen coordinates.** Let `f` be a square integrable
+measurable function of independent coordinates and let `c i` be constants, such that each function
+obtained from `f` by replacing its coordinate `i` by `c i` is also square integrable. Then the
+variance of `f` is at most the sum over `i` of the mean square of the change of `f` when its
+coordinate `i` is replaced by `c i`. -/
+theorem variance_pi_le_sum_integral_sub_update_sq {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {α : ι → Type u} [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i))
+    [∀ i, IsProbabilityMeasure (μ i)] {f : (∀ i, α i) → ℝ} (hf : Measurable f)
+    (hL : MemLp f 2 (Measure.pi μ)) (c : ∀ i, α i)
+    (hc : ∀ i, MemLp (fun x ↦ f (Function.update x i (c i))) 2 (Measure.pi μ)) :
+    Var[f; Measure.pi μ] ≤
+      ∑ i, ∫ x, (f x - f (Function.update x i (c i))) ^ 2 ∂Measure.pi μ := by
+  refine (variance_pi_le_sum_integral_variance μ hf hL).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+  have hint : Integrable (fun x ↦ (f x - f (Function.update x i (c i))) ^ 2) (Measure.pi μ) :=
+    (hL.sub (hc i)).integrable_sq
+  rw [← integral_integral_update_pi μ i hint]
+  refine integral_mono_of_nonneg (.of_forall fun x ↦ variance_nonneg _ _)
+    (integrable_comp_update_prod μ i hint).integral_prod_left (.of_forall fun x ↦ ?_)
+  have hx : Measurable fun y ↦ f (Function.update x i y) := hf.comp (measurable_update x)
+  have h := variance_le_expectation_sq (μ := μ i)
+    (hx.sub_const (f (Function.update x i (c i)))).aestronglyMeasurable
+  rw [variance_sub_const hx.aestronglyMeasurable] at h
+  simpa only [Function.update_idem, Pi.pow_apply] using h
+
 end TauCeti.Probability
+
+/-- **The Efron–Stein inequality for independent random variables, with frozen coordinates.** Let
+`X i` be finitely many independent random variables, `F` a real or complex measurable function of
+them and `c i` constants, such that `F(X)` and each function obtained from it by replacing `X i` by
+`c i` are square integrable. Then the mean squared deviation of `F(X)` from its expectation is at
+most the sum over `i` of the mean squared change of `F(X)` when `X i` is replaced by `c i`. -/
+theorem ProbabilityTheory.iIndepFun.integral_norm_sub_integral_sq_le_sum_update
+    {𝕜 Ω ι : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι] {α : ι → Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} [∀ i, MeasurableSpace (α i)] {X : ∀ i, Ω → α i} (hX : iIndepFun X P)
+    (hm : ∀ i, AEMeasurable (X i) P) {F : (∀ i, α i) → 𝕜} (hF : Measurable F)
+    (hL : MemLp (fun ω ↦ F fun i ↦ X i ω) 2 P) (c : ∀ i, α i)
+    (hc : ∀ i, MemLp (fun ω ↦ F (Function.update (fun j ↦ X j ω) i (c i))) 2 P) :
+    ∫ ω, ‖F (fun i ↦ X i ω) - ∫ ω', F (fun i ↦ X i ω') ∂P‖ ^ 2 ∂P ≤
+      ∑ i, ∫ ω, ‖F (fun j ↦ X j ω) - F (Function.update (fun j ↦ X j ω) i (c i))‖ ^ 2 ∂P := by
+  have := hX.isProbabilityMeasure
+  have (i : ι) : IsProbabilityMeasure (P.map (X i)) :=
+    (Measure.isProbabilityMeasure_map_iff (hm i)).2 inferInstance
+  have hXm : AEMeasurable (fun ω i ↦ X i ω) P := aemeasurable_pi_iff.2 hm
+  have hmap := (iIndepFun_iff_map_fun_eq_pi_map hm).1 hX
+  have hupd (i : ι) : Measurable fun x : ∀ i, α i ↦ Function.update x i (c i) :=
+    measurable_update_left
+  -- The bound for a real function, transported to the product of the laws.
+  have key (g : (∀ i, α i) → ℝ) (hg : Measurable g) (hgL : MemLp (fun ω ↦ g fun i ↦ X i ω) 2 P)
+      (hgc : ∀ i, MemLp (fun ω ↦ g (Function.update (fun j ↦ X j ω) i (c i))) 2 P) :
+      ∫ ω, (g (fun i ↦ X i ω) - ∫ ω', g (fun i ↦ X i ω') ∂P) ^ 2 ∂P ≤
+        ∑ i, ∫ ω, (g (fun j ↦ X j ω) - g (Function.update (fun j ↦ X j ω) i (c i))) ^ 2 ∂P := by
+    have h := TauCeti.Probability.variance_pi_le_sum_integral_sub_update_sq
+      (fun i ↦ P.map (X i)) hg
+      (by rw [← hmap]; exact (memLp_map_measure_iff hg.aestronglyMeasurable hXm).2 hgL) c
+      fun i ↦ by
+        rw [← hmap]
+        exact (memLp_map_measure_iff (hg.comp (hupd i)).aestronglyMeasurable hXm).2 (hgc i)
+    rw [← hmap, variance_eq_integral hg.aemeasurable,
+      integral_map hXm hg.aestronglyMeasurable, integral_map hXm (by fun_prop)] at h
+    refine h.trans_eq (Finset.sum_congr rfl fun i _ ↦ ?_)
+    exact integral_map hXm ((hg.sub (hg.comp (hupd i))).pow_const 2).aestronglyMeasurable
+  have hre := key (fun x ↦ RCLike.re (F x)) (RCLike.continuous_re.measurable.comp hF) hL.re
+    fun i ↦ (hc i).re
+  have him := key (fun x ↦ RCLike.im (F x)) (RCLike.continuous_im.measurable.comp hF) hL.im
+    fun i ↦ (hc i).im
+  have hsplit {Y : Ω → 𝕜} (hY : MemLp Y 2 P) :
+      ∫ ω, ‖Y ω‖ ^ 2 ∂P = ∫ ω, RCLike.re (Y ω) ^ 2 ∂P + ∫ ω, RCLike.im (Y ω) ^ 2 ∂P := by
+    rw [← integral_add hY.re.integrable_sq hY.im.integrable_sq]
+    exact integral_congr_ae (.of_forall fun ω ↦ RCLike.norm_sq_eq_def.trans (by ring))
+  have hi := hL.integrable one_le_two
+  have h₀ := hsplit (hL.sub (memLp_const (∫ ω, F (fun i ↦ X i ω) ∂P)))
+  have h₁ (i : ι) := hsplit (hL.sub (hc i))
+  simp only [Pi.sub_apply, map_sub] at h₀ h₁
+  rw [h₀, Finset.sum_congr rfl fun i _ ↦ h₁ i, Finset.sum_add_distrib, ← integral_re hi,
+    ← integral_im hi]
+  exact add_le_add hre him

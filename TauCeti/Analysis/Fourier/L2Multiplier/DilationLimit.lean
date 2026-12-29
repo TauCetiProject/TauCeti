@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.Lp.DyadicLayer
 
 /-!
 # `Lᵠ` bounds of Fourier multipliers pass to limits and dilation limits of their symbols
@@ -21,7 +22,9 @@ multiplies every `Lᵠ` seminorm by the same factor. So a bound `‖T_m f‖_q �
 If uniformly bounded symbols converge almost everywhere, the multipliers converge strongly on `L²`
 (`MeasureTheory.Lp.tendsto_fourierMultiplierCLM_apply`), and Fatou's lemma along an almost
 everywhere convergent subsequence passes a common `Lᵠ` bound to the limit
-(`MeasureTheory.Lp.eLpNorm_fourierMultiplierCLM_le_of_tendsto`). In particular, if the dilated
+(`MeasureTheory.Lp.eLpNorm_fourierMultiplierCLM_le_of_tendsto`). A common bound on the superlevel
+sets, such as a weak type `(1, 1)` bound, also passes to the limit
+(`MeasureTheory.Lp.mul_volume_lt_enorm_fourierMultiplierCLM_le_of_tendsto`). If the dilated
 symbols `m (c n • ·)` converge almost everywhere to a symbol `m₀`, the bound for `m` holds for `m₀`
 (`MeasureTheory.Lp.eLpNorm_fourierMultiplierCLM_le_of_tendsto_comp_smul`). As `c → ∞` the limit
 symbol records the behaviour of `m` at high frequencies, and as `c → 0` at low frequencies. So an
@@ -35,6 +38,8 @@ unbounded operator is unbounded itself, whatever its symbol does on bounded sets
   dilating the symbol.
 * `MeasureTheory.Lp.eLpNorm_fourierMultiplierCLM_le_of_tendsto`: `Lᵠ` bounds pass to almost
   everywhere limits of uniformly bounded symbols.
+* `MeasureTheory.Lp.mul_volume_lt_enorm_fourierMultiplierCLM_le_of_tendsto`: weak type bounds pass
+  to almost everywhere limits of uniformly bounded symbols.
 * `MeasureTheory.Lp.eLpNorm_fourierMultiplierCLM_le_of_tendsto_comp_smul`: `Lᵠ` bounds pass to
   almost everywhere limits of dilated symbols.
 
@@ -89,6 +94,28 @@ theorem eLpNorm_fourierMultiplierCLM_le_of_tendsto {M : ℕ → Lp ℂ ∞ (volu
   refine (Lp.eLpNorm_lim_le_liminf_eLpNorm (fun _ ↦ Lp.aestronglyMeasurable _) _
     (Lp.aestronglyMeasurable _) hae).trans ?_
   exact liminf_le_of_frequently_le' (.of_forall fun n ↦ hC (ns n))
+
+/-- **Weak type bounds pass to almost everywhere limits of symbols.** Let the symbols `M i` be
+eventually bounded in `L^∞` and converge almost everywhere to `m₀` along a countably generated
+filter. If the superlevel sets of the multipliers with symbols `M i` eventually satisfy
+`s * |{s < ‖T_{M i} f‖}| ≤ C`, then so do those of the multiplier with symbol `m₀`, with the same
+constant. -/
+theorem mul_volume_lt_enorm_fourierMultiplierCLM_le_of_tendsto {ι : Type*} {l : Filter ι}
+    [l.NeBot] [l.IsCountablyGenerated] {M : ι → Lp ℂ ∞ (volume : Measure E)}
+    {m₀ : Lp ℂ ∞ (volume : Measure E)} {B : ℝ} (hB : ∀ᶠ i in l, ‖M i‖ ≤ B)
+    (hlim : ∀ᵐ ξ ∂volume, Tendsto (fun i ↦ M i ξ) l (𝓝 (m₀ ξ)))
+    (f : Lp F 2 (volume : Measure E)) {s C : ℝ≥0∞}
+    (hC : ∀ᶠ i in l, s * volume {x | s < ‖fourierMultiplierCLM F (M i) f x‖ₑ} ≤ C) :
+    s * volume {x | s < ‖fourierMultiplierCLM F m₀ f x‖ₑ} ≤ C := by
+  rcases eq_or_ne s 0 with rfl | hs0
+  · simp
+  rcases eq_or_ne s ∞ with rfl | hs
+  · simp
+  -- The multipliers converge strongly on `L²`, and the measure of a superlevel set is lower
+  -- semicontinuous on `L²`.
+  simp only [mul_comm s, ← ENNReal.le_div_iff_mul_le (.inl hs0) (.inl hs)] at hC ⊢
+  exact ((lowerSemicontinuous_measure_setOf_lt_enorm s).isClosed_preimage (C / s)).mem_of_tendsto
+    (tendsto_fourierMultiplierCLM_apply hB hlim f) hC
 
 /-- **`Lᵠ` bounds pass to dilation limits of the symbol.** Let `m = ψ` almost everywhere, and let
 the dilated symbols `ψ (c n • ·)`, `c n > 0`, converge almost everywhere to `m₀`. If the

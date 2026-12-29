@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.AInfinity.Basic
 public import TauCeti.CategoryTheory.Graded.AdditiveEnlargement
 public import TauCeti.LinearAlgebra.LinearMap.Comp
-import TauCeti.Algebra.DirectSum.End
+import TauCeti.Algebra.DirectSum.End.Basic
 import TauCeti.Algebra.Homology.AInfinity.Algebra.Map
 import TauCeti.Algebra.Homology.AInfinity.Algebra.TensorProduct
 import TauCeti.LinearAlgebra.Multilinear.Span

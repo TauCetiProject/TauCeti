@@ -14,7 +14,8 @@ For σ-finite measures `μ i` on `T`, `i : Fin (m + k)`, concatenation of tuples
 `(s, u) ↦ Fin.append s u` carries the product of `Measure.pi` over the first `m` factors and
 `Measure.pi` over the last `k` factors to `Measure.pi μ` on `Fin (m + k) → T`. It lets an integral
 over `Fin (m + k) → T` be computed by Fubini's theorem over the first `m` and the last `k`
-coordinates.
+coordinates. Appending a single coordinate, `(s, t) ↦ Fin.snoc s t`, likewise carries the product of
+`Measure.pi` over the first `k` factors and the last factor to `Measure.pi μ` on `Fin (k + 1) → T`.
 -/
 
 public section
@@ -39,5 +40,20 @@ theorem measurePreserving_finAppend {m k : ℕ} (μ : Fin (m + k) → Measure T)
   refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) i <;>
     simp [MeasurableEquiv.coe_piCongrLeft, MeasurableEquiv.coe_sumPiEquivProdPi_symm,
       Equiv.piCongrLeft_apply_eq_cast]
+
+/-- Appending a coordinate to a tuple carries the product of the product measure over the first
+`k` coordinates and the last measure to the product measure over all `k + 1` coordinates. -/
+theorem measurePreserving_finSnoc {k : ℕ} (μ : Fin (k + 1) → Measure T)
+    [∀ i, SigmaFinite (μ i)] :
+    MeasurePreserving (fun z : (Fin k → T) × T ↦ (Fin.snoc z.1 z.2 : Fin (k + 1) → T))
+      ((Measure.pi fun i : Fin k ↦ μ i.castSucc).prod (μ (Fin.last k))) (Measure.pi μ) := by
+  -- This is `MeasurableEquiv.piFinSuccAbove` at the last index, read backwards.
+  have h := (measurePreserving_piFinSuccAbove μ (Fin.last k)).symm.comp
+    (Measure.measurePreserving_swap (μ := Measure.pi fun i ↦ μ ((Fin.last k).succAbove i))
+      (ν := μ (Fin.last k)))
+  simp only [Fin.succAbove_last] at h
+  convert h using 1
+  funext z
+  simp [MeasurableEquiv.piFinSuccAbove_symm_apply]
 
 end MeasureTheory

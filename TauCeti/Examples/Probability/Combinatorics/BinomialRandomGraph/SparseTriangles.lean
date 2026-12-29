@@ -1,0 +1,39 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+import TauCeti.Probability.Combinatorics.BinomialRandomGraph.EdgeProb
+import TauCeti.Probability.Combinatorics.BinomialRandomGraph.SparseTriangles
+
+/-!
+# Triangles of `G(n, c / n)`
+
+The limits of `SimpleGraph.tendsto_integral_triangleCount_nhds` and
+`SimpleGraph.tendsto_variance_triangleCount_nhds`, at the edge probability
+`TauCeti.RandomGraph.edgeProb c n`, which is `c / n` clipped to `[0, 1]`: the mean and the variance
+of the number of triangles tend to `c³ / 6`.
+-/
+
+open Filter MeasureTheory ProbabilityTheory SimpleGraph TauCeti.RandomGraph
+open scoped Topology
+
+variable {c : ℝ}
+
+/-- The mean number of triangles of `G(n, c / n)` tends to `c³ / 6`. -/
+example (hc : 0 ≤ c) :
+    Tendsto (fun n : ℕ ↦ ∫ G, (G.triangleCount : ℝ) ∂G(Fin n, edgeProb c n)) atTop
+      (𝓝 (c ^ 3 / 6)) :=
+  tendsto_integral_triangleCount_nhds (V := fun n ↦ Fin n)
+    (by simp only [Fintype.card_fin]; exact tendsto_id)
+    (by simpa using tendsto_natCast_mul_edgeProb hc)
+
+/-- The variance of the number of triangles of `G(n, c / n)` tends to `c³ / 6`. -/
+example (hc : 0 ≤ c) :
+    Tendsto (fun n : ℕ ↦ Var[fun G ↦ (G.triangleCount : ℝ); G(Fin n, edgeProb c n)]) atTop
+      (𝓝 (c ^ 3 / 6)) :=
+  tendsto_variance_triangleCount_nhds (V := fun n ↦ Fin n)
+    (by simp only [Fintype.card_fin]; exact tendsto_id)
+    (by simpa using tendsto_natCast_mul_edgeProb hc)
