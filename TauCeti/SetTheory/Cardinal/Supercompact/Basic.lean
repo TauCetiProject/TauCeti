@@ -76,10 +76,18 @@ theorem IsStronglyCompactAt.aleph0_lt (h : κ.IsStronglyCompactAt μ) : ℵ₀ <
 theorem IsStronglyCompactAt.le (h : κ.IsStronglyCompactAt μ) : κ ≤ μ :=
   h.2.1
 
+/-- A `μ`-supercompact cardinal is uncountable. -/
+theorem IsSupercompactAt.aleph0_lt (h : κ.IsSupercompactAt μ) : ℵ₀ < κ :=
+  h.1
+
+/-- A `μ`-supercompact cardinal is at most `μ`. -/
+theorem IsSupercompactAt.le (h : κ.IsSupercompactAt μ) : κ ≤ μ :=
+  h.2.1
+
 /-- A `μ`-supercompact cardinal is `μ`-strongly compact. -/
 theorem IsSupercompactAt.isStronglyCompactAt (h : κ.IsSupercompactAt μ) :
     κ.IsStronglyCompactAt μ :=
-  ⟨h.1, h.2.1, h.2.2.imp fun _ hU ↦ ⟨hU.1, hU.2.toIsFine⟩⟩
+  ⟨h.aleph0_lt, h.le, h.2.2.imp fun _ hU ↦ ⟨hU.1, hU.2.toIsFine⟩⟩
 
 /-- Fine `κ`-complete ultrafilters on small subsets pass to types of smaller cardinality. -/
 private theorem exists_isFine_of_mk_le (h : #A ≤ #B)
@@ -121,12 +129,12 @@ theorem isSupercompactAt_iff_of_mk_eq (hA : #A = μ) :
 `μ`. -/
 theorem IsStronglyCompactAt.of_le (h : κ.IsStronglyCompactAt μ) (hκ : κ ≤ ν) (hν : ν ≤ μ) :
     κ.IsStronglyCompactAt ν :=
-  ⟨h.1, hκ, exists_isFine_of_mk_le (by simpa) h.2.2⟩
+  ⟨h.aleph0_lt, hκ, exists_isFine_of_mk_le (by simpa) h.2.2⟩
 
 /-- A `μ`-supercompact cardinal `κ` is `ν`-supercompact for every `ν` between `κ` and `μ`. -/
 theorem IsSupercompactAt.of_le (h : κ.IsSupercompactAt μ) (hκ : κ ≤ ν) (hν : ν ≤ μ) :
     κ.IsSupercompactAt ν :=
-  ⟨h.1, hκ, exists_isNormalFine_of_mk_le (by simpa) h.2.2⟩
+  ⟨h.aleph0_lt, hκ, exists_isNormalFine_of_mk_le (by simpa) h.2.2⟩
 
 /-- A `μ`-strongly compact cardinal is measurable. -/
 theorem IsStronglyCompactAt.isMeasurable (h : κ.IsStronglyCompactAt μ) : κ.IsMeasurable := by
@@ -185,7 +193,8 @@ theorem isStronglyCompact_iff_forall_exists_isFine :
     κ.IsStronglyCompact ↔ ℵ₀ < κ ∧ ∀ A : Type u, κ ≤ #A →
       ∃ U : Ultrafilter {s : Set A // #s < κ},
         CardinalInterFilter (U : Filter {s : Set A // #s < κ}) κ ∧ U.IsFine :=
-  ⟨fun h ↦ ⟨(h κ le_rfl).1, fun A hA ↦ ((isStronglyCompactAt_iff_of_mk_eq rfl).mp (h #A hA)).2.2⟩,
+  ⟨fun h ↦ ⟨(h κ le_rfl).aleph0_lt,
+      fun A hA ↦ ((isStronglyCompactAt_iff_of_mk_eq rfl).mp (h #A hA)).2.2⟩,
     fun h μ hμ ↦ ⟨h.1, hμ, h.2 _ (by simpa)⟩⟩
 
 /-- An uncountable cardinal `κ` is supercompact exactly when, for every type `A` with at least `κ`
@@ -195,7 +204,8 @@ theorem isSupercompact_iff_forall_exists_isNormalFine :
     κ.IsSupercompact ↔ ℵ₀ < κ ∧ ∀ A : Type u, κ ≤ #A →
       ∃ U : Ultrafilter {s : Set A // #s < κ},
         CardinalInterFilter (U : Filter {s : Set A // #s < κ}) κ ∧ U.IsNormalFine :=
-  ⟨fun h ↦ ⟨(h κ le_rfl).1, fun A hA ↦ ((isSupercompactAt_iff_of_mk_eq rfl).mp (h #A hA)).2.2⟩,
+  ⟨fun h ↦ ⟨(h κ le_rfl).aleph0_lt,
+      fun A hA ↦ ((isSupercompactAt_iff_of_mk_eq rfl).mp (h #A hA)).2.2⟩,
     fun h μ hμ ↦ ⟨h.1, hμ, h.2 _ (by simpa)⟩⟩
 
 /-- A supercompact cardinal is strongly compact. -/
