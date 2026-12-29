@@ -18,8 +18,10 @@ import TauCeti.LinearAlgebra.Prod
 /-!
 # Index of linear maps
 
-This file extends Mathlib's algebraic `LinearMap.index` API with its invariance under composing with
-a linear equivalence or transporting along linear equivalences (`LinearMap.index_arrowCongr`), its
+This file extends Mathlib's algebraic `LinearMap.index` API with its computation from any
+complement of the range in place of the cokernel (`LinearMap.index_eq_finrank_sub_of_isCompl`),
+its invariance under composing with a linear equivalence or transporting along linear
+equivalences (`LinearMap.index_arrowCongr`), its
 additivity under binary products and finite coordinatewise maps (`LinearMap.index_prodMap`,
 `LinearMap.index_piMap`) with finite free kernels and cokernels, and its behaviour under
 restriction of scalars along a tower of division rings `K → L`: the index gets multiplied by
@@ -66,6 +68,12 @@ variable {R M N P : Type*} [Ring R]
 variable [AddCommGroup M] [Module R M]
 variable [AddCommGroup N] [Module R N]
 variable [AddCommGroup P] [Module R P]
+
+/-- The index of `f` is `dim ker f − dim Q` for any complement `Q` of the range of `f`. -/
+lemma index_eq_finrank_sub_of_isCompl (f : M →ₗ[R] N) {Q : Submodule R N}
+    (h : IsCompl (range f) Q) :
+    f.index = (Module.finrank R (ker f) : ℤ) - Module.finrank R Q := by
+  rw [index_eq_finrank_sub, (Submodule.quotientEquivOfIsCompl _ _ h).finrank_eq]
 
 /-- Postcomposition with a linear equivalence leaves the index unchanged. -/
 @[simp]

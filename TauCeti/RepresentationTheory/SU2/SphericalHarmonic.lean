@@ -28,6 +28,8 @@ sphere are written in the spherical coordinates `TauCeti.spherePoint θ φ`.
 
 * `TauCeti.SU2.matrixElement_euler_column`, `TauCeti.SU2.matrixElement_euler_row`:
   `D^l_{m0}(αβγ) = (-1)^m √(4π/(2l+1)) Y_l^m(β, α)` and `D^l_{0m}(αβγ) = √(4π/(2l+1)) Y_l^m(β, γ)`.
+* `TauCeti.SU2.sphericalHarmonic_spherePoint`: `Y_l^m` in spherical coordinates,
+  `Y_l^m(θ, φ) = (-1)^m √((2l+1)/(4π)) e^{imφ} d^l_{m0}(θ)` for all real `θ` and `φ`.
 * `TauCeti.SU2.sphericalHarmonic_orbitPoint`: `Y_l^m(R(g) e₃) = √((2l+1)/(4π)) conj D^l_{m0}(g)`.
 * `TauCeti.SU2.sphericalHarmonic_rotation`: the rotation law on the unit sphere.
 
@@ -77,6 +79,32 @@ theorem sphericalHarmonic_def (l i : ℕ) (x : EuclideanSpace ℝ (Fin 3)) :
         (if l ≤ i then (-(x 0 + I * x 1)) ^ (i - l) else (x 0 - I * x 1) ^ (l - i)) *
         ((((derivative^[Int.natAbs ((i : ℤ) - l)]) (jacobi (0 : ℝ) 0 l)).eval (x 2) : ℝ) : ℂ) :=
   (rfl)
+
+/-- For `m = i - l ≥ 0`, `Y_l^m(x) = N_{l,m} (-(x₁ + i x₂))^m P_l^{(m)}(x₃)`. -/
+theorem sphericalHarmonic_of_le {l i : ℕ} (h : l ≤ i) (x : EuclideanSpace ℝ (Fin 3)) :
+    sphericalHarmonic l i x =
+      (Real.sqrt ((2 * l + 1) / (4 * π) * ((2 * l - i).factorial / i.factorial)) : ℂ) *
+        (-(x 0 + I * x 1)) ^ (i - l) *
+          (((derivative^[i - l] (jacobi (0 : ℝ) 0 l)).eval (x 2) : ℝ) : ℂ) := by
+  rw [sphericalHarmonic_def, ite_eq_left h, show Int.natAbs ((i : ℤ) - l) = i - l by omega,
+    show l - (i - l) = 2 * l - i by omega, Nat.add_sub_cancel' h]
+
+/-- For `m = i - l < 0`, `Y_l^m(x) = N_{l,-m} (x₁ - i x₂)^{-m} P_l^{(-m)}(x₃)`. -/
+theorem sphericalHarmonic_of_lt {l i : ℕ} (h : i < l) (x : EuclideanSpace ℝ (Fin 3)) :
+    sphericalHarmonic l i x =
+      (Real.sqrt ((2 * l + 1) / (4 * π) * (i.factorial / (2 * l - i).factorial)) : ℂ) *
+        (x 0 - I * x 1) ^ (l - i) *
+          (((derivative^[l - i] (jacobi (0 : ℝ) 0 l)).eval (x 2) : ℝ) : ℂ) := by
+  rw [sphericalHarmonic_def, ite_eq_right (Nat.not_le.mpr h),
+    show Int.natAbs ((i : ℤ) - l) = l - i by omega, Nat.sub_sub_self h.le,
+    show l + (l - i) = 2 * l - i by omega]
+
+/-- `sphericalHarmonic l i` vanishes for `i > 2l`, where `|m| = i - l` exceeds `l`. -/
+theorem sphericalHarmonic_eq_zero_of_two_mul_lt {l i : ℕ} (h : 2 * l < i)
+    (x : EuclideanSpace ℝ (Fin 3)) : sphericalHarmonic l i x = 0 := by
+  rw [sphericalHarmonic_of_le (by omega),
+    iterate_derivative_eq_zero ((natDegree_jacobi_le _ _ _).trans_lt (by omega)), eval_zero,
+    ofReal_zero, mul_zero]
 
 private theorem sphericalHarmonic_normalization (l : ℕ) (r : ℝ) :
     (Real.sqrt (4 * π / (2 * l + 1)) : ℂ) * Real.sqrt ((2 * l + 1) / (4 * π) * r) =
@@ -134,6 +162,26 @@ theorem matrixElement_euler_column (l : ℕ) (i : Fin (2 * l + 1)) (α β γ : �
       ofReal_neg, ofReal_one]
     linear_combination (-(E * (-1) ^ n * (Real.sin β : ℂ) ^ n * P)) * hsq r -
       (Real.sqrt (4 * π / (2 * l + 1)) * Real.sqrt ((2 * l + 1) / (4 * π) * r) * P) * hsign
+
+/-- **Spherical harmonics in spherical coordinates**: at the point of polar angle `θ` and azimuth
+`φ`, `Y_l^m = (-1)^m √((2l+1)/(4π)) e^{imφ} d^l_{m0}(θ)` with `m = i - l`, for all real `θ`, `φ`
+and every `i` (both sides vanish for `i > 2l`). -/
+theorem sphericalHarmonic_spherePoint (l i : ℕ) (θ φ : ℝ) :
+    sphericalHarmonic l i (spherePoint θ φ) =
+      (-1) ^ (i + l) * Real.sqrt ((2 * l + 1) / (4 * π)) * exp (I * ((i - l) * φ)) *
+        wignerSmallD (2 * l) i l θ := by
+  rcases lt_or_ge (2 * l) i with hi | hi
+  · rw [sphericalHarmonic_eq_zero_of_two_mul_lt hi, wignerSmallD_eq_zero_of_lt_left hi,
+      ofReal_zero, mul_zero]
+  -- Solve the column formula at the Euler angles `(φ, θ, 0)` for the spherical harmonic.
+  have h := matrixElement_euler_column l ⟨i, by omega⟩ φ θ 0
+  have hc : (Real.sqrt (4 * π / (2 * l + 1)) : ℂ) * Real.sqrt ((2 * l + 1) / (4 * π)) = 1 := by
+    simpa using sphericalHarmonic_normalization l 1
+  have hs : ((-1 : ℂ) ^ (i + l)) * (-1) ^ (i + l) = 1 := neg_one_pow_mul_neg_one_pow _
+  simp only [matrixElement_euler, magneticWeight_two_mul, ofReal_sub, ofReal_natCast, ofReal_zero,
+    mul_zero, exp_zero, mul_one] at h
+  linear_combination -((-1) ^ (i + l) * Real.sqrt ((2 * l + 1) / (4 * π))) * h -
+    sphericalHarmonic l i (spherePoint θ φ) * ((-1) ^ (i + l) * (-1) ^ (i + l) * hc + hs)
 
 /-- **A row of `D^l` is a spherical harmonic** (cf. Edmonds (4.1.25)),
 in our phase convention with positive Euler exponents `e^{imα}` and `e^{imγ}`:
