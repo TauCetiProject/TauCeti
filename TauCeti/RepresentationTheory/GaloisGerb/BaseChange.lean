@@ -14,11 +14,11 @@ public import TauCeti.RepresentationTheory.GaloisGerb.Basic
 /-!
 # Scalar extension of a gerb module along the pullback group
 
-Let a group `G` act on the commutative `K`-algebra `L` compatibly with a homomorphism
+Let a group `G` act on a `K`-algebra `L` compatibly with a homomorphism
 `q : G →* (K ≃ₐ[F] K)`. For a gerb module `M` over `K`,
 `GroupExtension.GerbModule.baseChangePullback` gives the pullback group its diagonal
-action on `L ⊗[K] M`. The action is semilinear over `L`. For a gerb representation it transports the
-extended weight spaces along `q`.
+action on `L ⊗[K] M`. The action is semilinear over `L`. For commutative `L` and a gerb
+representation it transports the extended weight spaces along `q`.
 The original band acts on each piece by the image of its character.
 
 ## References
@@ -35,11 +35,12 @@ namespace GroupExtension
 
 variable {F K X E : Type*} [Field F] [Field K] [Algebra F K] [AddCommGroup X] [Group E]
     {S : GroupExtension (Multiplicative X →* Kˣ) E (K ≃ₐ[F] K)}
-    (M : GerbModule S)
-    {G L : Type*} [Group G] [CommSemiring L] [Algebra K L] [MulSemiringAction G L]
-    (q : G →* (K ≃ₐ[F] K)) (hq : ∀ g c, g • algebraMap K L c = algebraMap K L (q g c))
+    {G L : Type*} [Group G]
 
 namespace GerbModule
+
+variable (M : GerbModule S) [Semiring L] [Algebra K L] [MulSemiringAction G L]
+    (q : G →* (K ≃ₐ[F] K)) (hq : ∀ g c, g • algebraMap K L c = algebraMap K L (q g c))
 
 include hq in
 /-- The two projections of the pullback induce compatible scalar actions. -/
@@ -116,7 +117,9 @@ end GerbModule
 
 namespace GerbRep
 
-variable [DecidableEq X] {ρ : Representation ℤ (K ≃ₐ[F] K) X} (V : GerbRep S ρ)
+variable [CommSemiring L] [Algebra K L] [MulSemiringAction G L]
+    (q : G →* (K ≃ₐ[F] K)) (hq : ∀ g c, g • algebraMap K L c = algebraMap K L (q g c))
+    [DecidableEq X] {ρ : Representation ℤ (K ≃ₐ[F] K) X} (V : GerbRep S ρ)
 
 /-- The pullback transports the scalar extension of weight `x` to the translated weight. -/
 theorem baseChangePullback_smul_mem (g : S.pullbackSubgroup q) (x : X)
