@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
 import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 import Mathlib.CategoryTheory.Abelian.Projective.Extend
+import Mathlib.CategoryTheory.Localization.Bousfield
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.ChangeOfRings
 import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Map
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.Basic
@@ -147,14 +148,10 @@ theorem isIso_derivedExtendScalarsSingleHom_app_iff :
     | zero => lia
     | succ n => exact h n
   obtain ⟨N, ⟨e⟩⟩ := X.exists_iso_singleFunctor_obj_of_isGE_of_isLE 0
-  obtain ⟨g, hg⟩ := (f.bijective_precomp_derivedExtendScalarsSingleHom_app M 0 N).surjective e.hom
-  dsimp only at hg
-  have hi : φ ≫ g ≫ e.inv = 𝟙 _ := by
-    rw [← Category.assoc, hg]
-    exact e.hom_inv_id
-  refine ⟨g ≫ e.inv, hi, ?_⟩
-  apply (f.bijective_precomp_derivedExtendScalarsSingleHom_app M 0 _).injective
-  dsimp only
-  rw [← Category.assoc, hi, Category.id_comp, Category.comp_id]
+  refine (ObjectProperty.isLocal_iff_isIso (singleFunctor (ModuleCat.{u} S) 0).essImage φ
+    ⟨N, ⟨e.symm⟩⟩ ((singleFunctor _ 0).obj_mem_essImage _)).mp ?_
+  rw [← Functor.isoClosure_eq_essImage, ObjectProperty.isoClosure_isLocal]
+  rintro _ ⟨L, rfl⟩
+  exact f.bijective_precomp_derivedExtendScalarsSingleHom_app M 0 L
 
 end RingHom
