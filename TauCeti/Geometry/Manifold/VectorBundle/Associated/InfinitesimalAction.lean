@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Adjo
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Bilinear
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative
 public import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.HomExtension
+import TauCeti.Geometry.Lie.FundamentalVectorField.Adjoint
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Smooth
 
 /-!
@@ -37,6 +38,8 @@ where the tensorial form `A' - A` is read as a one-form with values in `ad P`
 ## Main results
 
 * `TauCeti.AssociatedBundle.infinitesimalAction_mk`: the action in a principal frame.
+* `TauCeti.AssociatedBundle.infinitesimalAction_adjointModule_apply`: the infinitesimal action of
+  `ad P` on itself is the bracket.
 * `TauCeti.AssociatedBundle.covariantDerivative_apply_eq_add_infinitesimalAction`: the difference of
   the covariant derivatives induced by two connection forms.
 
@@ -87,6 +90,15 @@ theorem infinitesimalAction_mk {b : B} (p : P b) (ξ : GroupLieAlgebra IG G) (v 
     infinitesimalAction IB IG P F b (mk G p (AdjointModule.of ξ)) (mk G p v) =
       mk G p (fundamentalLinearMap IG G F ξ v) := by
   rw [infinitesimalAction, bilinearSection_apply, bilinearMap_mk, AdjointModule.actionL_of_apply]
+
+/-- The infinitesimal action of the adjoint bundle on itself is the bracket. -/
+@[simp]
+theorem infinitesimalAction_adjointModule_apply {x : B} (y z : AdjointBundle IG G P x) :
+    infinitesimalAction IB IG P (AdjointModule IG G) x y z = ⁅y, z⁆ := by
+  obtain ⟨p, X, rfl⟩ := exists_mk y
+  obtain ⟨Z, rfl⟩ := (mk_bijective (G := G) (F := AdjointModule IG G) p).2 z
+  obtain ⟨X, rfl⟩ := AdjointModule.of.surjective X
+  rw [infinitesimalAction_mk, AdjointModule.fundamentalLinearMap_eq_lie, AdjointBundle.lie_mk]
 
 variable [IsManifold IB ∞ B]
 

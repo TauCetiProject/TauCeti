@@ -7,7 +7,9 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homology.MapHomologicalComplex
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
+public import TauCeti.Algebra.Homology.Monoidal.Tensor.Coefficients
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.MapCoefficients
 public import TauCeti.CategoryTheory.Monoidal.Limits
 
 /-!
@@ -34,12 +36,12 @@ out of tensor products of simplicial chains, such as the shuffle map.
 
 ## Main definitions and results
 
-* `SSet.ιChainComplex_chainComplexFunctorObjCompMapIso_inv_app_f`: the inverse of Mathlib's
-  identification `F(C(X; R)) ≅ C(X; F(R))` on the summand of a simplex.
 * `SSet.chainComplexPairing`: the chain map `M ⊗ C(X; S) ⟶ C(X; P)` induced by `μ`.
 * `SSet.whiskerLeft_ιChainComplex_chainComplexPairing_f`: its value on the summand of a simplex.
 * `SSet.isIso_chainComplexPairing`: an invertible pairing induces an isomorphism of chains.
 * `SSet.chainComplexPairing_leftUnitor_hom_f`: the tensor unit acts on chains by the left unitor.
+* `SSet.chainComplexPairing_leftUnitor_hom`: the same statement for the whole chain map, which is
+  `HomologicalComplex.unitAction`.
 * `SSet.chainComplexPairing_naturality`: it is natural in the simplicial set.
 * `SSet.chainComplexPairing_comp_chainComplexFunctor_map_app`,
   `SSet.whiskerLeft_chainComplexFunctor_map_app_comp_chainComplexPairing` and
@@ -55,46 +57,9 @@ noncomputable section
 
 open CategoryTheory Limits MonoidalCategory Simplicial
 
-universe w v v' u u'
+universe w v u
 
 namespace SSet
-
-section FunctorObjCompMapIso
-
-variable {C : Type u} {D : Type u'} [Category.{v} C] [Category.{v'} D] [Preadditive C]
-  [Preadditive D] [HasCoproducts.{w} C] [HasCoproducts.{w} D]
-
-/-- The inverse of the identification `F(C(X; R)) ≅ C(X; F(R))` of
-`SSet.chainComplexFunctorObjCompMapIso`, for a coproduct-preserving functor `F`, sends the summand
-`F(R)` of a simplex `x` to the image under `F` of the summand `R` of `x`.  Morphisms out of
-`F(Cₙ(X; R))` are therefore determined on these images. -/
-@[reassoc (attr := simp)]
-lemma ιChainComplex_chainComplexFunctorObjCompMapIso_inv_app_f (X : SSet.{w}) (F : C ⥤ D)
-    [F.Additive] [∀ T : Type w, PreservesColimitsOfShape (Discrete T) F] (R : C) {n : ℕ}
-    (x : X _⦋n⦌) :
-    X.ιChainComplex x ≫ ((chainComplexFunctorObjCompMapIso F R).inv.app X).f n =
-      F.map (X.ιChainComplex x) := by
-  rw [← map_ιChainComplex_chainComplexFunctorObjCompMapIso_hom_app_f X F, Category.assoc,
-    ← HomologicalComplex.comp_f, Iso.hom_inv_id_app, HomologicalComplex.id_f]
-  exact Category.comp_id _
-
-/-- Changing coefficients on simplicial chains commutes with a natural transformation
-between additive functors preserving the relevant coproducts. -/
-@[reassoc]
-lemma chainComplexFunctorObjCompMapIso_naturality (R : C) {F G : C ⥤ D}
-    [F.Additive] [G.Additive] [∀ T : Type w, PreservesColimitsOfShape (Discrete T) F]
-    [∀ T : Type w, PreservesColimitsOfShape (Discrete T) G] (τ : F ⟶ G) (X : SSet.{w}) :
-    (chainComplexFunctorObjCompMapIso F R).hom.app X ≫
-        ((chainComplexFunctor D).map (τ.app R)).app X =
-      (NatTrans.mapHomologicalComplex τ (.down ℕ)).app (X.chainComplex R) ≫
-        (chainComplexFunctorObjCompMapIso G R).hom.app X := by
-  ext n : 1
-  rw [← cancel_epi (((chainComplexFunctorObjCompMapIso F R).inv.app X).f n)]
-  ext x
-  simp [ιChainComplex_chainComplexFunctorObjCompMapIso_inv_app_f_assoc X F,
-    τ.naturality_assoc]
-
-end FunctorObjCompMapIso
 
 section Tensor
 
@@ -183,6 +148,13 @@ lemma chainComplexPairing_leftUnitor_hom_f (X : SSet.{w}) (S : C) (n : ℕ) :
   ext x
   rw [leftUnitor_inv_naturality_assoc, whiskerLeft_ιChainComplex_chainComplexPairing_f,
     Iso.inv_hom_id_assoc, Category.comp_id]
+
+/-- The chain map `𝟙 ⊗ C(X; S) ⟶ C(X; S)` induced by the left unitor of `S` is the action of the
+unit object on the complex of chains. -/
+lemma chainComplexPairing_leftUnitor_hom (X : SSet.{w}) (S : C) :
+    X.chainComplexPairing (λ_ S).hom = (X.chainComplex S).unitAction := by
+  ext i : 1
+  rw [chainComplexPairing_leftUnitor_hom_f, HomologicalComplex.unitAction_f]
 
 /-- The chain map induced by a coefficient pairing is natural in the simplicial set. -/
 @[reassoc]

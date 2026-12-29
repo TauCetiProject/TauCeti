@@ -26,8 +26,8 @@ suprema converge in norm (`TauCeti.BoundedFn.tendsto_iSupAbs_finset_of_totallyBo
 
 For a process indexed by the integers this applies to the coordinatewise running maximum
 `ω ↦ (i ↦ sup_{j ≤ n} |f j ω i|)` whenever the past of almost every path converges in `ℓ^∞(ι)`.
-The norm of this running maximum is the scalar running maximum `sup_{j ≤ n} ‖f j ω‖`
-(`TauCeti.BoundedFn.norm_iSupAbs`), so its `Lᵖ` seminorm is that of the scalar maximal function
+The extended norm of this running maximum is the scalar running maximum `sup_{j ≤ n} ‖f j ω‖ₑ`
+(`TauCeti.BoundedFn.eNorm_iSupAbs`), so its `Lᵖ` seminorm is that of the scalar maximal function
 (`TauCeti.BoundedFn.eLpNorm_iSupAbs_eq_of_totallyBounded`), and Doob-type bounds for the scalar
 maximal function bound it in the Bochner spaces `Lᵖ(Ω; ℓ^∞(ι))`.
 
@@ -54,8 +54,9 @@ coordinates.
   almost everywhere strongly measurable functions with almost surely totally bounded values, the
   coordinatewise supremum of absolute values is almost everywhere strongly measurable.
 * `TauCeti.BoundedFn.eLpNorm_iSupAbs_eq_of_totallyBounded`: for such a family the `Lᵖ` seminorm
-  of the coordinatewise supremum is that of the scalar supremum of the norms, so the former lies
-  in the Bochner space `Lᵖ(Ω; ℓ^∞(ι))` exactly when the latter lies in `Lᵖ(Ω)`.
+  of the coordinatewise supremum is that of the scalar supremum of the extended norms, so the
+  former lies in the Bochner space `Lᵖ(Ω; ℓ^∞(ι))` exactly when the latter has finite `Lᵖ`
+  seminorm.
 * `TauCeti.BoundedFn.aestronglyMeasurable_iSupAbs_Iic_of_tendsto_atBot`: the coordinatewise
   running maximum of an integer-indexed process whose paths converge at `-∞` is almost everywhere
   strongly measurable.
@@ -113,18 +114,16 @@ theorem aestronglyMeasurable_iSupAbs_of_totallyBounded [Countable κ]
   exact lipschitzWith_iSupAbs.continuous.comp_aestronglyMeasurable hpi
 
 /-- The `Lᵖ` seminorm of the coordinatewise supremum of absolute values of a countable family
-with almost surely totally bounded values is that of the scalar supremum of the norms. Hence the
-coordinatewise supremum lies in the Bochner space `Lᵖ(Ω; ℓ^∞(ι))` exactly when the scalar
-supremum `ω ↦ ⨆ k, ‖x k ω‖` lies in `Lᵖ(Ω)`. -/
+with almost surely totally bounded values is that of the scalar supremum of the extended norms.
+Hence the coordinatewise supremum lies in the Bochner space `Lᵖ(Ω; ℓ^∞(ι))` exactly when the scalar
+supremum `ω ↦ ⨆ k, ‖x k ω‖ₑ` has finite `Lᵖ` seminorm. -/
 theorem eLpNorm_iSupAbs_eq_of_totallyBounded [Countable κ] {x : κ → Ω → BoundedFn ι}
     (hx : ∀ k, AEStronglyMeasurable (x k) μ)
     (htb : ∀ᵐ ω ∂μ, TotallyBounded (range fun k ↦ x k ω)) (p : ℝ≥0∞) :
-    eLpNorm (fun ω ↦ iSupAbs fun k ↦ x k ω) p μ = eLpNorm (fun ω ↦ ⨆ k, ‖x k ω‖) p μ := by
-  refine eLpNorm_congr_norm_ae (aestronglyMeasurable_iSupAbs_of_totallyBounded hx htb)
-    (AEMeasurable.iSup fun k ↦ (hx k).norm.aemeasurable).aestronglyMeasurable ?_
-  filter_upwards [htb] with ω hω
-  rw [norm_iSupAbs (bddAbove_range_norm_of_totallyBounded hω),
-    Real.norm_of_nonneg (Real.iSup_nonneg fun k ↦ norm_nonneg _)]
+    eLpNorm (fun ω ↦ iSupAbs fun k ↦ x k ω) p μ = eLpNorm (fun ω ↦ ⨆ k, ‖x k ω‖ₑ) p μ := by
+  rw [← eLpNorm_eNorm _ (aestronglyMeasurable_iSupAbs_of_totallyBounded hx htb)]
+  exact eLpNorm_congr_ae
+    (htb.mono fun ω hω ↦ eNorm_iSupAbs (bddAbove_range_norm_of_totallyBounded hω))
 
 /-- **Coordinatewise running maxima with a backward limit are strongly measurable.** Let `f` be
 an integer-indexed process of almost everywhere strongly measurable functions with values in
