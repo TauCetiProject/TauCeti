@@ -51,8 +51,8 @@ variable {R S : Type*} [CommRing R] [IsLocalRing R] [CommRing S] [IsDomain S]
 
 /-- Let `R` be a local ring and `S` a discrete valuation ring that is finite over `R`. Let `ϖ` be a
 uniformizer of `S` and `e` the ramification index of `S` over `R`. If the residue classes of
-elements `y j` of `S` span the residue field of `S` over that of `R`, then
-the products `ϖ ^ i * y j` with `i < e` span `S` over `R`. -/
+elements `y j` of `S` span the residue field of `S` over that of `R`, then the products
+`ϖ ^ i * y j` with `i < e` span `S` over `R`. -/
 theorem span_range_pow_mul_eq_top {ι : Type*} {ϖ : S} (hϖ : Irreducible ϖ) {y : ι → S}
     (hy : Submodule.span (ResidueField R) (Set.range (residue S ∘ y)) = ⊤) :
     Submodule.span R (Set.range fun p : Fin ((maximalIdeal S).ramificationIdx R) × ι ↦

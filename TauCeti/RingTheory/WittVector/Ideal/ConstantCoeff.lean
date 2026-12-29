@@ -17,17 +17,17 @@ import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 Let `k` be a commutative ring, of any characteristic. The kernel of the zeroth coordinate
 `W(k) → k` is the ideal `V(W(k))`, and `V x * V y = p V(x y)`, so its powers are contained in powers
-of `(p)`. Hence every radical ideal of `W(k)` containing `p` contains this kernel. In particular every
-prime of `W(k)` containing `p` comes from a prime of `k`, and for a field `k`, the integral elements
-of a domain over `W(k)` in which `p = 0` are integral over `k`.
+of `(p)`. Hence every radical ideal of `W(k)` containing `p` contains this kernel. In particular
+every prime of `W(k)` containing `p` comes from a prime of `k`, and for a field `k`, the integral
+elements of a domain over `W(k)` in which `p = 0` are integral over `k`.
 
 ## Main results
 
 * `TauCeti.WittVector.ker_constantCoeff_pow_succ_le`: `V(W(k)) ^ (n + 1) ⊆ (p ^ n)`.
 * `TauCeti.WittVector.ker_constantCoeff_le_of_natCast_mem`: a radical ideal of `W(k)` containing `p`
   contains `V(W(k))`.
-* `TauCeti.WittVector.isUnit_of_isIntegral_of_natCast_eq_zero`: for a field `k`, the nonzero elements
-  that are integral over `W(k)` in a domain over `W(k)` with `p = 0` are units.
+* `TauCeti.WittVector.isUnit_of_isIntegral_of_natCast_eq_zero`: for a field `k`, the nonzero
+  elements that are integral over `W(k)` in a domain over `W(k)` with `p = 0` are units.
 * `TauCeti.WittVector.zeroLocus_p_subset_range_comap_constantCoeff`: the primes of `W(k)` containing
   `p` come from primes of `k`.
 * `TauCeti.WittVector.zeroLocus_p_subset_iUnion_range_comap_map`: if a family of ring maps `k → S x`

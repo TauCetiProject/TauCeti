@@ -122,7 +122,8 @@ theorem annihilator_logKaehlerDifferential :
       Ideal.span
         {(b : A) * aeval (b : A) (derivative (minpoly (WittVector p k) (b : A)))} := by
   by_cases hp : (p : A) = 0
-  · rw [minpoly.eq_zero fun h ↦ hb.not_isUnit (isUnit_of_isIntegral_of_natCast_eq_zero hp hb.ne_zero h),
+  · rw [minpoly.eq_zero fun h ↦
+        hb.not_isUnit (isUnit_of_isIntegral_of_natCast_eq_zero hp hb.ne_zero h),
       eq_bot_iff.mpr ((annihilator_logKaehlerDifferential_le hres).trans (by simp [hp]))]
     simp
   · rw [(logKaehlerDifferentialEquiv hres hp hb).annihilator_eq, Ideal.annihilator_quotient]
