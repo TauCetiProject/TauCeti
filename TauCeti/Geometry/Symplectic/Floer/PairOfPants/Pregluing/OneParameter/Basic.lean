@@ -66,6 +66,10 @@ their far ends in a compact set in which every one-periodic orbit is nondegenera
 in this family after a change `R'_k - R_k → 0` of the gluing parameter, under further conditions on
 the Floer data and the other ends
 (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.Surjectivity`).
+Different large `R` give different maps `w_R + ξ_R`
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.Injectivity`), and the family
+is exactly one end of the space of Floer pairs of pants near the broken one
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.End`).
 
 ## References
 
