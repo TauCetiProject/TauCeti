@@ -73,13 +73,9 @@ section Coeff
 private noncomputable def quotCoeff (c : ℕ → ℕ → Polynomial K) (I m j : ℕ) : Polynomial K :=
   ∑ i ∈ Ioc m I, c i j
 
-private theorem sum_Icc_eq_add_quotCoeff (c : ℕ → ℕ → Polynomial K) {I m : ℕ} (hm : m ≤ I)
-    (j : ℕ) : ∑ i ∈ Icc m I, c i j = c m j + quotCoeff c I m j := by
-  rw [Icc_eq_cons_Ioc hm, sum_cons, quotCoeff]
-
 private theorem quotCoeff_eq_add (c : ℕ → ℕ → Polynomial K) {I m : ℕ} (hm : m + 1 ≤ I)
     (j : ℕ) : quotCoeff c I m j = c (m + 1) j + quotCoeff c I (m + 1) j := by
-  rw [quotCoeff, ← Icc_add_one_left_eq_Ioc, sum_Icc_eq_add_quotCoeff c hm]
+  rw [quotCoeff, quotCoeff, ← Icc_add_one_left_eq_Ioc, ← add_sum_Ioc_eq_sum_Icc hm]
 
 private theorem lt_of_quotCoeff_ne_zero {c : ℕ → ℕ → Polynomial K} {I m j : ℕ}
     (h : quotCoeff c I m j ≠ 0) : m < I := by
@@ -97,7 +93,8 @@ private theorem exists_quotCoeff_ne_zero {c : ℕ → ℕ → Polynomial K} {I J
   by_contra! h
   rcases i with _ | m
   · have hA := hA j hj
-    rw [Nat.range_succ_eq_Icc_zero, sum_Icc_eq_add_quotCoeff c (Nat.zero_le I), h, add_zero] at hA
+    rw [Nat.range_succ_eq_Icc_zero, ← add_sum_Ioc_eq_sum_Icc (Nat.zero_le I)] at hA
+    rw [← quotCoeff, h, add_zero] at hA
     exact hcij hA
   · have := quotCoeff_eq_add c hi j
     rw [h, h, add_zero] at this
