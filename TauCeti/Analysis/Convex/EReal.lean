@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
-public import Mathlib.Analysis.Convex.Basic
-public import Mathlib.Data.EReal.Basic
+public import Mathlib.Analysis.Convex.Function
+public import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Convex.Combination
 import Mathlib.Data.EReal.BigOperators
+import TauCeti.Analysis.Convex.Deriv
+import TauCeti.Topology.Instances.EReal.Affine
 
 /-!
 # Convexity and Jensen's inequality for extended-real functions
@@ -22,9 +24,16 @@ Mathlib's module-valued Jensen inequality does not apply to `EReal`.
 
 `Convex.setOf_exists_le` shows that real vectors majorizing a family of convex extended-real
 functions at a common point of a convex set form a convex set.
+
+`ConcaveOn.exists_le_coe_add_coe_mul` gives an affine majorant of a continuous function
+`[0, ∞] → [-∞, ∞]` which is real and concave on `(0, ∞)`. The majorant is valid at `0` and `∞` too,
+where the function may be infinite.
 -/
 
 public section
+
+open Set
+open scoped ENNReal
 
 /-- The real vectors lying above the values of a family of convex functions at a common point
 of a convex set form a convex set. -/
@@ -41,6 +50,33 @@ theorem Convex.setOf_exists_le {W ι : Type*} [AddCommMonoid W] [SMul ℝ W] {K 
         gcongr
         exacts [hv i, hv' i]
     _ = ((a • v + b • v') i : ℝ) := by simp
+
+/-- **An affine majorant of a concave function on `[0, ∞]`.** Let `U : [0, ∞] → [-∞, ∞]` be a
+continuous function given by a concave real function `g` on `(0, ∞)`. For every `t > 0` there is an
+affine function `x ↦ a + c x` which is equal to `U` at `t` and is at least `U` on all of `[0, ∞]`,
+including at `0` and at `∞`. -/
+theorem ConcaveOn.exists_le_coe_add_coe_mul {U : ℝ≥0∞ → EReal} {g : ℝ → ℝ}
+    (hg : ConcaveOn ℝ (Ioi 0) g) (hU : Continuous U)
+    (hUg : ∀ x : ℝ, 0 < x → U (ENNReal.ofReal x) = g x) {t : ℝ} (ht : 0 < t) :
+    ∃ a c : ℝ, g t = a + c * t ∧ ∀ x : ℝ≥0∞, U x ≤ a + c * x := by
+  set c := -derivWithin (-g) (Ioi t) t
+  refine ⟨g t - c * t, c, by ring, fun x ↦ ?_⟩
+  -- The inequality is a closed condition on `x`, so it is enough to prove it on `(0, ∞)`.
+  have hclosed : IsClosed {x : ℝ≥0∞ | U x ≤ ((g t - c * t : ℝ) : EReal) + c * x} := by
+    refine isClosed_le hU ?_
+    simp_rw [add_comm ((g t - c * t : ℝ) : EReal)]
+    exact (EReal.continuous_add_coe _).comp
+      ((EReal.continuous_coe_mul c).comp continuous_coe_ennreal_ereal)
+  refine closure_minimal (s := Ioo 0 ∞) (fun y hy ↦ ?_) hclosed ?_
+  · have hy0 := ENNReal.toReal_pos hy.1.ne' hy.2.ne
+    have h := hg.neg.add_rightDeriv_mul_sub_le (x := t) (by rwa [interior_Ioi]) (mem_Ioi.2 hy0)
+    simp only [Pi.neg_apply] at h
+    rw [mem_ofPred_eq, ← ENNReal.ofReal_toReal hy.2.ne, hUg _ hy0, EReal.coe_ennreal_ofReal,
+      max_eq_left hy0.le]
+    norm_cast
+    nlinarith
+  · rw [closure_Ioo ENNReal.zero_ne_top]
+    exact ⟨zero_le, le_top⟩
 
 namespace TauCeti
 
