@@ -249,6 +249,15 @@ theorem robinsonSchensted_snd_prefix_append (u v : List α) :
     rw [← append_assoc, robinsonSchensted_append_singleton]
     exact ih.trans (prefix_append _ _)
 
+/-- The recording word of the first `i` letters of a word consists of the first `i` letters of its
+recording word. -/
+theorem _root_.List.robinsonSchensted_take_snd (w : List α) (i : ℕ) :
+    (robinsonSchensted (w.take i)).2 = (robinsonSchensted w).2.take i := by
+  have h := robinsonSchensted_snd_prefix_append (w.take i) (w.drop i)
+  rw [take_append_drop, prefix_iff_eq_take] at h
+  rwa [length_robinsonSchensted_snd, length_take, ← take_take,
+    take_of_length_le (length_robinsonSchensted_snd _).le] at h
+
 /-- The `i`-th letter of the recording word is the row of the new cell when the `i`-th letter
 is inserted into the insertion tableau of the preceding letters. -/
 theorem getElem_robinsonSchensted_snd (w : List α) (i : ℕ)
