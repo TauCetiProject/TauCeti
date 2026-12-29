@@ -38,14 +38,13 @@ activation approximate those with the Heaviside activation in `L^p`.
 
 * `TauCeti.isSigmoidal_sigmoid`, `TauCeti.isSigmoidal_indicator_Ici`: the logistic function and
   the Heaviside step are sigmoidal.
-* `TauCeti.IsSigmoidal.memLp_comp`: `x ↦ σ (g x)` is in `L^p` of a finite measure.
+* `TauCeti.ShallowNet.memLp_eval`: a one-hidden-layer network with a bounded measurable activation,
+  for instance a sigmoidal one, is in `L^p` of a finite measure.
 * `TauCeti.IsSigmoidal.tendsto_comp_mul_add_sqrt`: pointwise convergence to the step.
 * `TauCeti.IsSigmoidal.tendsto_lintegral_enorm_rpow_sub_indicator`,
   `TauCeti.IsSigmoidal.tendsto_eLpNorm_sub_indicator`: convergence in `L^p` of a finite measure.
 * `TauCeti.IsSigmoidal.tendsto_eLpNorm_unit_sub_step`: the hidden units
   `x ↦ σ (l * (⟪w, x⟫ + b) + √l)` converge in `L^p` to the step `x ↦ 1[⟪w, x⟫ + b ≥ 0]`.
-* `TauCeti.IsSigmoidal.memLp_eval`: a one-hidden-layer network with a sigmoidal activation is in
-  `L^p` of a finite measure.
 * `TauCeti.IsSigmoidal.exists_eLpNorm_eval_sub_eval_step_lt`: networks with the Heaviside activation
   are approximated in `L^p` by networks of the same width with a sigmoidal activation.
 
@@ -95,6 +94,20 @@ theorem isSigmoidal_indicator_Ici : IsSigmoidal ((Ici (0 : ℝ)).indicator 1) :=
   · filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
     exact (indicator_of_mem (mem_Ici.2 ht) (1 : ℝ → ℝ)).symm
 
+/-- A network with a bounded measurable activation realizes a function in `L^p(μ)`, for every finite
+measure `μ` and every `p`. -/
+theorem ShallowNet.memLp_eval {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} [IsFiniteMeasure μ] {m : ℕ}
+    {p : ℝ≥0∞} (N : ShallowNet E m) (hσ : Measurable σ) (hb : ∃ M, ∀ t, |σ t| ≤ M) :
+    MemLp (N.eval σ) p μ := by
+  obtain ⟨M, hM⟩ := hb
+  have h : N.eval σ = fun x ↦ (∑ i, N.coeff i * σ (⟪N.weight i, x⟫ + N.bias i)) + N.outBias :=
+    funext (N.eval_apply σ)
+  rw [h]
+  exact (memLp_finsetSum _ fun i _ ↦ (MemLp.of_bound
+    (hσ.comp_aemeasurable (by fun_prop)).aestronglyMeasurable M
+    (.of_forall fun _ ↦ hM _)).const_mul _).add (memLp_const _)
+
 namespace IsSigmoidal
 
 /-- A sigmoidal activation is measurable. -/
@@ -128,13 +141,6 @@ theorem tendsto_comp_mul_add_sqrt (hσ : IsSigmoidal σ) (s : ℝ) :
     rw [mul_add, ← mul_assoc, Real.mul_self_sqrt hl, mul_one]
 
 variable {α : Type*} {m : MeasurableSpace α}
-
-/-- For a sigmoidal activation `σ` and an almost everywhere measurable real function `g` on a finite
-measure space, `x ↦ σ (g x)` is in `L^p` for every `p`. -/
-theorem memLp_comp (hσ : IsSigmoidal σ) {μ : Measure α} [IsFiniteMeasure μ] {g : α → ℝ}
-    (hg : AEMeasurable g μ) {p : ℝ≥0∞} : MemLp (fun x => σ (g x)) p μ :=
-  have ⟨M, hM⟩ := hσ.exists_abs_le
-  .of_bound (hσ.measurable.comp_aemeasurable hg).aestronglyMeasurable M (.of_forall fun _ => hM _)
 
 /-- For a sigmoidal activation `σ`, a finite measure `μ`, a real function `g` and an exponent
 `q > 0`, the integrals of `|σ (l * g x + √l) - 1[g x ≥ 0]| ^ q` tend to `0` as `l → ∞`. No
@@ -207,16 +213,6 @@ section Network
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   [OpensMeasurableSpace E] {μ : Measure E} [IsFiniteMeasure μ] {m : ℕ} {p : ℝ≥0∞}
-
-/-- A network with a sigmoidal activation realizes a function in `L^p(μ)`, for every finite measure
-`μ` and every `p`. -/
-theorem memLp_eval (hσ : IsSigmoidal σ) (N : ShallowNet E m) :
-    MemLp (N.eval σ) p μ := by
-  have h : N.eval σ = fun x ↦ (∑ i, N.coeff i * σ (⟪N.weight i, x⟫ + N.bias i)) + N.outBias :=
-    funext (N.eval_apply σ)
-  rw [h]
-  exact (memLp_finsetSum _ fun i _ ↦ (hσ.memLp_comp (by fun_prop)).const_mul _).add
-    (memLp_const _)
 
 /-- For a sigmoidal activation `σ`, a finite measure `μ` and an exponent `1 ≤ p < ∞`, every network
 with the Heaviside activation is approximated in `L^p(μ)` by networks of the same width with

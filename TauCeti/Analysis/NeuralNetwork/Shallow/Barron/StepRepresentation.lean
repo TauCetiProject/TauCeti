@@ -14,7 +14,6 @@ import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.IntervalIntegral.Step
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.FirstMoment
-import TauCeti.Analysis.NeuralNetwork.Shallow.Sigmoidal
 
 /-!
 # Functions of finite Barron norm as superpositions of steps
@@ -38,7 +37,9 @@ membership in the closed convex hull.
 ## Main results
 
 * `TauCeti.abs_integral_mul_sub_apply_zero_le_mul_barronNorm_mul`: the dual form, for an
-  integrable function `h`.
+  integrable function `h` and an s-finite measure `μ`.
+* `TauCeti.memLp_sub_apply_zero_of_integrable_norm_mul_fourier`: `f - f 0` is in `L^p(μ)` for every
+  `p`, so that it has a class in `L²(μ)`.
 * `TauCeti.mem_closure_convexHull_step_of_ae_eq`: the class of `f - f 0` in `L²(μ)` lies in the
   closed convex hull of the steps multiplied by constants of absolute value `2 * r * barronNorm f`.
 
@@ -76,7 +77,7 @@ private theorem abs_phase_le (c : ℂ) (z : ℝ) : |phase c z| ≤ ‖c‖ := by
   exact (Complex.abs_re_le_norm _).trans_eq (by simp)
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {f : E → ℝ} {μ : Measure E} [IsFiniteMeasure μ] {r : ℝ}
+  [MeasurableSpace E] [BorelSpace E] {f : E → ℝ} {μ : Measure E} {r : ℝ}
 
 /-- Fourier inversion, in real form. -/
 private theorem integral_phase_eq (hf : Continuous f) (hfi : Integrable f)
@@ -91,11 +92,11 @@ private theorem integral_phase_eq (hf : Continuous f) (hfi : Integrable f)
   simpa [phase_apply, Circle.smul_def] using hre
 
 /-- **The step representation, in dual form.** Let `f` be a continuous integrable real function
-whose Fourier transform has an integrable first moment, and let `μ` be a finite measure carried by
-the closed ball of radius `r` about `0`. If the integrals of an integrable function `h` over all
+whose Fourier transform has an integrable first moment, and let `μ` be an s-finite measure carried
+by the closed ball of radius `r` about `0`. If the integrals of an integrable function `h` over all
 closed half-spaces `{x | 0 ≤ ⟪u, x⟫ + t}` are at most `S` in absolute value, then
 `|∫ x, h x * (f x - f 0) ∂μ| ≤ 2 * r * barronNorm f * S`. -/
-theorem abs_integral_mul_sub_apply_zero_le_mul_barronNorm_mul (hf : Continuous f)
+theorem abs_integral_mul_sub_apply_zero_le_mul_barronNorm_mul [SFinite μ] (hf : Continuous f)
     (hfi : Integrable f) (hB : Integrable fun ξ ↦ ‖ξ‖ * ‖𝓕 (fun x => (f x : ℂ)) ξ‖) (hr : 0 ≤ r)
     (hμ : μ (Metric.closedBall 0 r)ᶜ = 0) {h : E → ℝ} (hh : Integrable h μ) {S : ℝ}
     (hS : ∀ (u : E) (t : ℝ), |∫ x in {x | 0 ≤ ⟪u, x⟫ + t}, h x ∂μ| ≤ S) :
@@ -143,13 +144,26 @@ theorem abs_integral_mul_sub_apply_zero_le_mul_barronNorm_mul (hf : Continuous f
   simp_rw [mul_assoc, integral_const_mul]
   ring
 
+/-- Let `f` be a continuous integrable real function whose Fourier transform has an integrable first
+moment, and let `μ` be a finite measure carried by a closed ball about `0`. Then `f - f 0` is
+bounded on the ball, so it is in `L^p(μ)` for every `p`. -/
+theorem memLp_sub_apply_zero_of_integrable_norm_mul_fourier [IsFiniteMeasure μ] {p : ℝ≥0∞}
+    (hf : Continuous f) (hfi : Integrable f)
+    (hB : Integrable fun ξ ↦ ‖ξ‖ * ‖𝓕 (fun x => (f x : ℂ)) ξ‖)
+    (hμ : μ (Metric.closedBall 0 r)ᶜ = 0) : MemLp (fun x ↦ f x - f 0) p μ := by
+  refine .of_bound (by fun_prop) (r * barronNorm f) ?_
+  filter_upwards [compl_mem_ae_iff.2 hμ] with x hx
+  rw [compl_compl, mem_closedBall_zero_iff] at hx
+  exact (abs_sub_apply_zero_le_norm_mul_barronNorm hf hfi hB x).trans
+    (mul_le_mul_of_nonneg_right hx (barronNorm_nonneg f))
+
 /-- **The step representation of a function of finite Barron norm.** Let `f` be a continuous
 integrable real function whose Fourier transform has an integrable first moment, and let `μ` be a
 finite measure carried by the closed ball of radius `r` about `0`. The class of `x ↦ f x - f 0` in
 `L²(μ)` lies in the closed convex hull of the steps `x ↦ 1[⟪u, x⟫ + t ≥ 0]` multiplied by constants
 of absolute value `2 * r * barronNorm f`. -/
-theorem mem_closure_convexHull_step_of_ae_eq (hf : Continuous f) (hfi : Integrable f)
-    (hB : Integrable fun ξ ↦ ‖ξ‖ * ‖𝓕 (fun x => (f x : ℂ)) ξ‖) (hr : 0 ≤ r)
+theorem mem_closure_convexHull_step_of_ae_eq [IsFiniteMeasure μ] (hf : Continuous f)
+    (hfi : Integrable f) (hB : Integrable fun ξ ↦ ‖ξ‖ * ‖𝓕 (fun x => (f x : ℂ)) ξ‖) (hr : 0 ≤ r)
     (hμ : μ (Metric.closedBall 0 r)ᶜ = 0) {F : Lp ℝ 2 μ} (hF : F =ᵐ[μ] fun x ↦ f x - f 0) :
     F ∈ closure (convexHull ℝ {G : Lp ℝ 2 μ | ∃ (c : ℝ) (u : E) (t : ℝ),
       |c| = 2 * r * barronNorm f ∧
@@ -171,7 +185,9 @@ theorem mem_closure_convexHull_step_of_ae_eq (hf : Continuous f) (hfi : Integrab
     have hmeas : MeasurableSet {x | 0 ≤ ⟪u, x⟫ + t} :=
       measurableSet_le measurable_const (by fun_prop)
     have hmem : MemLp (fun x ↦ c * (Ici (0 : ℝ)).indicator 1 (⟪u, x⟫ + t)) 2 μ :=
-      (isSigmoidal_indicator_Ici.memLp_comp (by fun_prop)).const_mul c
+      (MemLp.of_bound (((measurable_one.indicator measurableSet_Ici).comp
+        (by fun_prop : Measurable fun x ↦ ⟪u, x⟫ + t)).aestronglyMeasurable) 1
+        (.of_forall fun _ ↦ (norm_indicator_le_norm_self _ _).trans (by simp))).const_mul c
     have hlt := hl _ (subset_closure (subset_convexHull ℝ _ ⟨c, u, t, hc, hmem.coeFn_toLp⟩))
     rw [hlh, integral_congr_ae (hmem.coeFn_toLp.mono fun x hx ↦ congrArg (h x * ·) hx)] at hlt
     rw [← integral_indicator hmeas, ← integral_const_mul]

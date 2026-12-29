@@ -30,7 +30,8 @@ total mass at most `2 * R * L`.
 
 ## Main results
 
-* `TauCeti.integral_indicator_sub_indicator_neg_eq_sub`: the superposition of steps.
+* `TauCeti.intervalIntegral.integral_indicator_sub_indicator_neg_eq_sub`: the superposition of
+  steps.
 * `TauCeti.abs_integral_mul_comp_sub_apply_zero_le`: the bound of `∫ x, h x * (φ (Z x) - φ 0)` by
   the integrals of `h` over superlevel and sublevel sets of `Z`.
 -/
@@ -41,7 +42,7 @@ open MeasureTheory Set
 
 namespace TauCeti
 
-section Superposition
+namespace intervalIntegral
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
   {φ φ' : ℝ → F} {R z : ℝ}
@@ -105,7 +106,7 @@ theorem integral_indicator_sub_indicator_neg_eq_sub (hz : |z| ≤ R)
     rw [indicator_neg, intervalIntegral.integral_neg] at h
     rw [integral_indicator_Iic_eq_zero h0 hR, zero_sub, h, neg_neg, neg_zero]
 
-end Superposition
+end intervalIntegral
 
 /-- Integrating the pair of steps with threshold `t` against `h`, along `Z`, gives a combination of
 the integrals of `h` over a superlevel set and a sublevel set of `Z`. -/
@@ -146,7 +147,8 @@ theorem abs_integral_mul_comp_sub_apply_zero_le {X : Type*} [MeasurableSpace X] 
   have hK : ∫ x, h x * (φ (Z x) - φ 0) ∂μ = ∫ x, (∫ t in (0 : ℝ)..R, h x * K t x) ∂μ := by
     refine integral_congr_ae (hZR.mono fun x hx ↦ ?_)
     simp only [K, intervalIntegral.integral_const_mul]
-    rw [integral_indicator_sub_indicator_neg_eq_sub hx hc (fun t ht ↦ (hφ t ht).hasDerivAt) hInt]
+    rw [intervalIntegral.integral_indicator_sub_indicator_neg_eq_sub hx hc
+      (fun t ht ↦ (hφ t ht).hasDerivAt) hInt]
   have : IsFiniteMeasure (volume.restrict (uIoc 0 R)) := by
     rw [uIoc_of_le hR]
     infer_instance

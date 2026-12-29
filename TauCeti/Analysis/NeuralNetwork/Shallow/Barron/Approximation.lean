@@ -67,16 +67,6 @@ private theorem norm_le_of_ae_eq_step {b c t : ℝ} {u : E} {G : Lp ℝ 2 μ} (h
 
 variable [FiniteDimensional ℝ E] [BorelSpace E] {f : E → ℝ} {r : ℝ} {m : ℕ} {σ : ℝ → ℝ}
 
-/-- A function of finite Barron norm is bounded on balls, so `f - f 0` is in `L²(μ)`. -/
-private theorem memLp_sub_apply_zero (hf : Continuous f) (hfi : Integrable f)
-    (hB : Integrable fun ξ ↦ ‖ξ‖ * ‖𝓕 (fun x => (f x : ℂ)) ξ‖)
-    (hμ : μ (Metric.closedBall 0 r)ᶜ = 0) : MemLp (fun x ↦ f x - f 0) 2 μ := by
-  refine .of_bound (by fun_prop) (r * barronNorm f) ?_
-  filter_upwards [compl_mem_ae_iff.2 hμ] with x hx
-  rw [compl_compl, mem_closedBall_zero_iff] at hx
-  exact (abs_sub_apply_zero_le_norm_mul_barronNorm hf hfi hB x).trans
-    (mul_le_mul_of_nonneg_right hx (barronNorm_nonneg f))
-
 /-- Barron's theorem for the Heaviside activation, with a strict inequality: the average given by
 Maurey's lemma is a network of width `m`. -/
 private theorem exists_eLpNorm_sub_eval_step_lt (hf : Continuous f) (hfi : Integrable f)
@@ -85,7 +75,8 @@ private theorem exists_eLpNorm_sub_eval_step_lt (hf : Continuous f) (hfi : Integ
     ∃ N : ShallowNet E m, eLpNorm (fun x ↦ f x - N.eval ((Ici (0 : ℝ)).indicator 1) x) 2 μ <
       ENNReal.ofReal √((2 * r * barronNorm f) ^ 2 / m) := by
   set b := 2 * r * barronNorm f
-  have hmem : MemLp (fun x ↦ f x - f 0) 2 μ := memLp_sub_apply_zero hf hfi hB hμ
+  have hmem : MemLp (fun x ↦ f x - f 0) 2 μ :=
+    memLp_sub_apply_zero_of_integrable_norm_mul_fourier hf hfi hB hμ
   set F : Lp ℝ 2 μ := hmem.toLp with hFdef
   have hF : 0 < ‖F‖ := by
     refine norm_pos_iff.2 fun h ↦ hne ?_
@@ -137,7 +128,8 @@ theorem exists_shallowNet_lintegral_sq_le (hf : Continuous f) (hfi : Integrable 
     ENNReal.ofNat_ne_top (tsub_pos_of_lt hN).ne'
   refine ⟨M, ?_⟩
   have hsm : AEStronglyMeasurable (fun x ↦ f x - M.eval σ x) μ :=
-    hf.aestronglyMeasurable.sub (hσ.memLp_eval (p := 2) M).aestronglyMeasurable
+    hf.aestronglyMeasurable.sub
+      (M.memLp_eval (p := 2) hσ.measurable hσ.exists_abs_le).aestronglyMeasurable
   have hle : eLpNorm (fun x ↦ f x - M.eval σ x) 2 μ ≤
       ENNReal.ofReal √((2 * r * barronNorm f) ^ 2 / m) := by
     have h := eLpNorm_sub_le (μ := μ) (p := 2)
