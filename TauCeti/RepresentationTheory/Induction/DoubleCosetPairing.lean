@@ -74,6 +74,8 @@ is zero.
 * `Subgroup.characterPairing_ofMulAction_quotient_eq_inv_card_mul_sum` and
   `Subgroup.characterPairing_ofMulAction_quotient_eq_finrank_invariants`: the same two statements on
   a coset space `G ⧸ H`, where the value is the average over `H` and `dim V^H`.
+* `Representation.natCard_mul_finrank_invariants_of_character_eq`: the second of these for a
+  representation with an integer-valued character, as an identity between integers.
 * `Subgroup.characterPairing_ofMulAction_ofMulAction_quotient_eq_card_orbits`: the pairing of the
   permutation characters of `Y` and `G ⧸ H` is the `Nat.card` of the `H`-orbit space of `Y`.
 
@@ -81,8 +83,10 @@ is zero.
 
 The unnormalized orbit formula holds over any commutative ring `k`. The normalized orbit formulas
 use a field `k` and assume `IsUnit (Nat.card G : k)` so that the `|G|⁻¹` in
-`TauCeti.ClassFunction.characterPairing` is meaningful. All counts are cast into `k`. Neither
-algebraic closure nor a decomposition into irreducible representations is needed.
+`TauCeti.ClassFunction.characterPairing` is meaningful. In all of these the counts are cast into
+`k`. The exception is `Representation.natCard_mul_finrank_invariants_of_character_eq`, which is an
+identity between integers and assumes that the field `k` has characteristic zero. Neither algebraic
+closure nor a decomposition into irreducible representations is needed.
 
 The pairing `⟨χ, ψ⟩ = |G|⁻¹ ∑ g, χ g * ψ g⁻¹` is bilinear rather than Hermitian, and the inversion
 in its second argument is exactly what `MulAction.fixedBy_inv` absorbs for finite sets.
@@ -342,3 +346,26 @@ theorem characterPairing_ofMulAction_quotient_eq_finrank_invariants (H : Subgrou
   exact Representation.card_inv_mul_sum_char_eq_finrank (ρ := ρ.comp H.subtype)
 
 end Subgroup
+
+namespace Representation
+
+open TauCeti
+
+/-- **Frobenius reciprocity for an integer-valued character.** Let `ρ` be a representation of a
+finite group `G` over a field of characteristic zero whose character takes the integer values `χ`.
+Then the order of `G` times the dimension of the `H`-invariants of `ρ` is the sum over `G` of the
+products of `χ` with the permutation character of `G ⧸ H`. In particular, among fields of
+characteristic zero, the dimension depends only on `χ` and `H`, and not on the field or on the model
+of the representation. -/
+theorem natCard_mul_finrank_invariants_of_character_eq {k G V : Type*} [Field k] [CharZero k]
+    [Group G] [Fintype G] [AddCommGroup V] [Module k V] [FiniteDimensional k V]
+    (ρ : Representation k G V) {χ : G → ℤ} (hρ : ∀ g, ρ.character g = χ g) (H : Subgroup G) :
+    (Nat.card G : ℤ) * Module.finrank k (invariants (ρ.comp H.subtype)) =
+      ∑ g, Nat.card (fixedBy (G ⧸ H) g) * χ g := by
+  have hG : (Nat.card G : k) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
+  have h := H.characterPairing_ofMulAction_quotient_eq_finrank_invariants hG.isUnit ρ
+  rw [characterPairing_ofMulAction_eq_inv_card_mul_sum, inv_mul_eq_iff_eq_mul₀ hG] at h
+  simp only [nsmul_eq_mul, ClassFunction.ofCharacter_apply, hρ] at h
+  exact_mod_cast h.symm
+
+end Representation
