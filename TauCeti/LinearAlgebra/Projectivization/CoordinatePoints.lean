@@ -32,8 +32,6 @@ of distinct points, and the stabilizer of every nonempty word is the diagonal to
   transitively on the words of any length in the coordinate points without repetition.
 * `TauCeti.Projectivization.stabilizer_eq_range_torusMonomialGL`: the stabilizer of a nonempty word
   in the coordinate points is the diagonal torus.
-* `TauCeti.coe_torusMonomialGL`: the diagonal torus of the monomial matrices is the split torus of
-  the upper triangular matrices.
 -/
 
 public section
@@ -41,15 +39,7 @@ public section
 open Function MulAction Projectivization
 open scoped LinearAlgebra.Projectivization MatrixGroups
 
-namespace TauCeti
-
-/-- The underlying matrix is that of the split torus `TauCeti.GL2Borel.torusHom`. -/
-@[simp]
-theorem coe_torusMonomialGL {k : Type*} [CommRing k] (t : kˣ × kˣ) :
-    (torusMonomialGL k t : GL (Fin 2) k) = (GL2Borel.torusHom t : GL2Borel k) := by
-  rw [torusMonomialGL_apply, coe_diagonalMonomialGL, GL2Borel.coe_torusHom_eq_diagonal]
-
-namespace Projectivization
+namespace TauCeti.Projectivization
 
 variable {K : Type*} [Field K]
 
@@ -161,6 +151,4 @@ theorem stabilizer_eq_range_torusMonomialGL {n : ℕ} [NeZero n] (w : Fin n ↪ 
   · obtain ⟨c, hc⟩ := mem_coordinatePoints_iff.1 (w a).property
     rw [← hc, mem_diagonalTorus_iff_forall_smul_inftyZeroEmbedding_eq.1 h c]
 
-end Projectivization
-
-end TauCeti
+end TauCeti.Projectivization

@@ -27,8 +27,9 @@ degrees `0` and `1`. Indeed, by Shapiro's lemma both are the homology of stabili
 pair `(∞, 0)` is the diagonal torus `Fˣ × Fˣ` for both groups. That of the point `0` is the torus in
 the monomial matrices and the group of upper triangular matrices in `GL₂(F)`, which has the homology
 of the torus as `F` is infinite. This gives the conditions on the degrees `0` and `1` in the
-criterion `TauCeti.configurationComplex.mem_range_map_of_groupHomologyToCoinvariants_eq_zero`. The
-remaining condition, that `H₁(GL₂(F), C₃) → H₁(GL₂(F), C₂) → H₁(GL₂(F), C₁)` is exact, is
+criterion
+`TauCeti.configurationComplex.mem_range_groupHomologyMap_of_groupHomologyToCoinvariants_eq_zero`.
+The remaining condition, that `H₁(GL₂(F), C₃) → H₁(GL₂(F), C₂) → H₁(GL₂(F), C₁)` is exact, is
 `TauCeti.exact_homologyDifferential_three_two_projectiveLine`.
 
 ## Main results
@@ -100,7 +101,8 @@ private theorem isIso_map_configurationMap_one [Infinite F] (q : ℕ) :
       stabilizer (GL (Fin 2) F) (zeroEmbedding F) := by
     rw [stabilizer_zeroEmbedding]
     rintro _ ⟨t, rfl⟩
-    rw [MonoidHom.comp_apply, Subgroup.subtype_apply, coe_torusMonomialGL]
+    rw [MonoidHom.comp_apply, Subgroup.subtype_apply, coe_torusMonomialGL,
+      ← GL2Borel.coe_torusHom_eq_diagonal]
     exact (GL2Borel.torusHom t).property
   have : IsIso (fixedPointMap k _ _ hx q) := by
     have := isIso_map_GL2Borel_torusHom (R := F) (k := k) k q
@@ -112,7 +114,7 @@ private theorem isIso_map_configurationMap_one [Infinite F] (q : ℕ) :
       infer_instance
     refine isIso_fixedPointMap_of_isIso_map _ _ hx φ (fun t ↦ ?_) q
     rw [MonoidHom.comp_apply, MonoidHom.comp_apply, Subgroup.subtype_apply, coe_torusMonomialGL,
-      MonoidHom.coe_ofClass]
+      ← GL2Borel.coe_torusHom_eq_diagonal, MonoidHom.coe_ofClass]
     exact MulEquiv.subgroupCongr_symm_apply (stabilizer_zeroEmbedding F) _
   exact isIso_map_configurationMap k F
     ⟨fun _ ↦ equivCoordinatePoints F 1, Function.injective_of_subsingleton _⟩ q (zeroEmbedding F)
@@ -125,14 +127,15 @@ private theorem isIso_map_configurationMap_two (q : ℕ) :
   have hx : ((monomialGL F 2).subtype.comp (torusMonomialGL F)).range ≤
       stabilizer (GL (Fin 2) F) (inftyZeroEmbedding F) := by
     rintro _ ⟨t, rfl⟩
-    rw [mem_stabilizer_iff, MonoidHom.comp_apply, Subgroup.subtype_apply, coe_torusMonomialGL]
+    rw [mem_stabilizer_iff, MonoidHom.comp_apply, Subgroup.subtype_apply, coe_torusMonomialGL,
+      ← GL2Borel.coe_torusHom_eq_diagonal]
     exact torusHom_smul_inftyZeroEmbedding t
   have : IsIso (fixedPointMap k _ _ hx q) := by
     have := (stabilizerInftyZeroEquiv F).symm.isIso_groupHomology_map k (k := k) q
     refine isIso_fixedPointMap_of_isIso_map _ _ hx
       ((stabilizerInftyZeroEquiv F).symm : Fˣ × Fˣ →* _) (fun t ↦ ?_) q
     rw [MonoidHom.comp_apply, Subgroup.subtype_apply, coe_torusMonomialGL,
-      ← coe_stabilizerInftyZeroEquiv_symm_apply_eq_torusHom, MonoidHom.coe_ofClass]
+      ← coe_stabilizerInftyZeroEquiv_symm_apply, MonoidHom.coe_ofClass]
   exact isIso_map_configurationMap k F (equivCoordinatePoints F).toEmbedding q
     (inftyZeroEmbedding F) (by simp) hx
 
@@ -153,8 +156,8 @@ theorem ker_rankTwoGroupHomologyToBlochGroup_le_range {F : Type} [Field F] [Infi
   have := isIso_map_configurationMap_one ℤ F 2
   have := isIso_map_configurationMap_one ℤ F 3
   have := isIso_map_configurationMap_two ℤ F 2
-  exact mem_range_map_of_groupHomologyToCoinvariants_eq_zero (n := 2) (coordinatePointsHom F)
-    coordinatePointsHom_injective
+  exact mem_range_groupHomologyMap_of_groupHomologyToCoinvariants_eq_zero (n := 2)
+    (coordinatePointsHom F) coordinatePointsHom_injective
     (fun p q h ↦ by
       obtain ⟨rfl, rfl⟩ : p = 0 ∧ q = 0 := by omega
       exact exact_homologyDifferential_three_two_projectiveLine ℤ F 1)

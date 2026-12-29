@@ -28,8 +28,8 @@ augmentation suffices to pass from its hyperhomology to `H_n(G, k)`.
 
 * `MonoidHom.mem_range_groupHyperhomologyMap_of_groupHyperhomologyToCoinvariants_eq_zero`: the
   statement for the hyperhomology of arbitrary complexes of representations.
-* `TauCeti.configurationComplex.mem_range_map_of_groupHomologyToCoinvariants_eq_zero`: the statement
-  for the homology of the groups, through complexes of ordered configurations.
+* `TauCeti.configurationComplex.mem_range_groupHomologyMap_of_groupHomologyToCoinvariants_eq_zero`: the
+  statement for the homology of the groups, through complexes of ordered configurations.
 
 ## References
 
@@ -120,7 +120,7 @@ private lemma exact_map_d {n q : ℕ}
   have hd (r : ℕ) : (e (r + 1)).hom ≫
       groupHomology.map (MonoidHom.id H) ((configurationComplex k H X).d (r + 1) r) q =
         homologyDifferential k H X (r + 1) q ≫ (e r).hom := by
-    rw [map_configurationComplex_d]
+    rw [groupHomologyMap_configurationComplex_d]
     simp [e]
   exact (Function.Exact.iff_of_ladder_linearEquiv (e₁ := (e (n + 2)).toLinearEquiv)
     (e₂ := (e (n + 1)).toLinearEquiv) (e₃ := (e n).toLinearEquiv)
@@ -140,8 +140,8 @@ injective words of length `p + 1`,
   `p ≥ 2` and `q ≥ 1`;
 * `H_n(G, C_1(P)) ⟶ H_n(H, C_1(X))` and `H_(n+1)(G, C_0(P)) ⟶ H_(n+1)(H, C_0(X))` are epimorphisms,
   and `H_n(G, C_0(P)) ⟶ H_n(H, C_0(X))` is a monomorphism. -/
-theorem mem_range_map_of_groupHomologyToCoinvariants_eq_zero [Infinite X] (i : P →ₑ[φ] X)
-    (hi : Function.Injective i) {n : ℕ} (hrow : ∀ p q, p + q + 2 = n → Function.Exact
+theorem mem_range_groupHomologyMap_of_groupHomologyToCoinvariants_eq_zero [Infinite X]
+    (i : P →ₑ[φ] X) (hi : Function.Injective i) {n : ℕ} (hrow : ∀ p q, p + q + 2 = n → Function.Exact
       (homologyDifferential k H X (p + 3) (q + 1)).hom
       (homologyDifferential k H X (p + 2) (q + 1)).hom)
     (h₁ : Epi (groupHomology.map φ (configurationMap k 2 i hi) n))
@@ -156,9 +156,9 @@ theorem mem_range_map_of_groupHomologyToCoinvariants_eq_zero [Infinite X] (i : P
   obtain ⟨z, rfl⟩ :=
     φ.mem_range_groupHyperhomologyMap_of_groupHyperhomologyToCoinvariants_eq_zero
       (configurationComplex.map k i hi) (fun p q h ↦ exact_map_d k H (hrow p q h))
-      (by rw [map_configurationComplex_map_f]; infer_instance)
-      (by rw [map_configurationComplex_map_f]; infer_instance)
-      (by rw [map_configurationComplex_map_f]; infer_instance) hy
+      (by rw [groupHomologyMap_configurationComplex_map_f]; infer_instance)
+      (by rw [groupHomologyMap_configurationComplex_map_f]; infer_instance)
+      (by rw [groupHomologyMap_configurationComplex_map_f]; infer_instance) hy
   exact ⟨_, (ConcreteCategory.congr_hom
     (groupHyperhomologyMap_comp_groupHyperhomologyAugmentation i hi (n + 1)) z).symm⟩
 

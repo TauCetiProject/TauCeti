@@ -78,9 +78,9 @@ criterion for complexes of representations, which has the same name in the names
 
 * `TauCeti.configurationComplex.isIso_groupHyperhomologyAugmentation`: for infinite `X`,
   `H_n(G; C_*(X)) ≅ H_n(G, k)`.
-* `TauCeti.configurationComplex.map_configurationComplex_d` and
-  `TauCeti.configurationComplex.map_configurationComplex_map_f`: the maps induced on group homology
-  by the differential and by the chain map of an equivariant injection, on words.
+* `TauCeti.configurationComplex.groupHomologyMap_configurationComplex_d` and
+  `TauCeti.configurationComplex.groupHomologyMap_configurationComplex_map_f`: the maps induced on
+  group homology by the differential and by the chain map of an equivariant injection, on words.
 * `TauCeti.configurationComplex.groupHyperhomologyMap_comp_groupHyperhomologyAugmentation` and
   `TauCeti.configurationComplex.groupHomologyMap_comp_groupHomologyToCoinvariants`: naturality.
 * `groupHomologyToCoinvariants_zero_comp_homologyZeroCoinvariantsAugmentation` and
@@ -129,7 +129,7 @@ abbrev homologyDifferential (n q : ℕ) :
 /-- The map induced on group homology by the differential of the complex of ordered configurations
 is `homologyDifferential`, up to the identifications of the terms. -/
 @[reassoc]
-lemma map_configurationComplex_d (n q : ℕ) :
+lemma groupHomologyMap_configurationComplex_d (n q : ℕ) :
     groupHomology.map (MonoidHom.id G) ((configurationComplex k G X).d (n + 1) n) q =
       eqToHom (congrArg (groupHomology · q) (configurationComplex_X k G X (n + 1))) ≫
         homologyDifferential k G X (n + 1) q ≫
@@ -436,7 +436,8 @@ variable {k G X} {H : Type u} [Group H] {Y : Type u} [MulAction H Y] {φ : G →
 
 /-- The map induced on homology by a term of the chain map of an equivariant injection `f` is the
 map induced by `f` on words, up to the identifications of the terms. -/
-lemma map_configurationComplex_map_f (f : X →ₑ[φ] Y) (hf : Function.Injective f) (p n : ℕ) :
+lemma groupHomologyMap_configurationComplex_map_f (f : X →ₑ[φ] Y) (hf : Function.Injective f)
+    (p n : ℕ) :
     groupHomology.map φ ((configurationComplex.map k f hf).f p) n =
       eqToHom (congrArg (groupHomology · n) (configurationComplex_X k G X p)) ≫
         groupHomology.map φ (configurationMap k (p + 1) f hf) n ≫

@@ -274,6 +274,12 @@ theorem torusMonomialGL_apply (t : kˣ × kˣ) :
     torusMonomialGL k t = diagonalMonomialGL k 2 ![t.1, t.2] :=
   (rfl)
 
+/-- The underlying matrix of `torusMonomialGL k (a, d)` is the diagonal matrix of `a` and `d`. -/
+@[simp]
+theorem coe_torusMonomialGL (t : kˣ × kˣ) :
+    (torusMonomialGL k t : GL (Fin 2) k) = GeneralLinearGroup.diagonal ![t.1, t.2] := by
+  rw [torusMonomialGL_apply, coe_diagonalMonomialGL]
+
 private theorem coe_torusMonomialGL_eq_comp :
     ⇑(torusMonomialGL k) = diagonalMonomialGL k 2 ∘ (finTwoArrowEquiv kˣ).symm :=
   funext fun t ↦ by rw [torusMonomialGL_apply, Function.comp_apply, finTwoArrowEquiv_symm_apply]
