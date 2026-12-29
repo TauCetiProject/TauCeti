@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.CategoryTheory.Preadditive.OfBiproducts
+import TauCeti.CategoryTheory.Comma.Over.Forget
 
 /-!
 # Preadditive structures from additions on objects and their opposites
@@ -34,10 +35,10 @@ Additions on objects arise from functors `F : E ⥤ H` and objects `e : E`, wher
 the objects over `e`. Then `F.obj e` is zero, and for every morphism `x : X ⟶ e` the morphisms
 `F.obj X ⟶ F.obj (e ⨯ e)` are the images of the pairs `(x, y)`, for unique `y : X ⟶ e`. The sum of
 the images of `(x, y)` and `(y, z)` is the image of `(x, z)`
-(`CategoryTheory.Functor.nonempty_naturalAddition_obj_prod_self`). Dually, if `E` has the coproduct
+(`CategoryTheory.Functor.exists_naturalAddition_obj_prod_self`). Dually, if `E` has the coproduct
 `e ⨿ e` and `H` has zero morphisms, then `F.obj (e ⨿ e)` has an addition in the opposite category if
 `F` lifts morphisms out of `F.obj e` and is fully faithful on the objects under `e`
-(`CategoryTheory.Functor.nonempty_naturalAddition_op_obj_coprod_self`).
+(`CategoryTheory.Functor.exists_naturalAddition_op_obj_coprod_self`).
 
 ## References
 
@@ -191,53 +192,18 @@ section Square
 
 variable {E : Type u} [Category.{v} E] {H : Type u'} [Category.{v'} H]
 
-/-- If morphisms into `F.obj e` lift to `E`, up to an isomorphism of the source, and `F` is full on
-the objects over `e`, then `F.obj e` is zero. -/
-private lemma isZero_obj [HasZeroMorphisms H] (F : E ⥤ H) (e : E)
-    [(Over.post (X := e) F).EssSurj] [(Over.forget e ⋙ F).Full] : IsZero (F.obj e) := by
-  -- Lift the zero morphism of `F.obj e` to `X.hom`, and the isomorphism on its source to a morphism
-  -- over `e` from `X` to the identity. This morphism is `X.hom`, so the isomorphism is zero.
-  let X := (Over.post F).objPreimage (Over.mk (0 : F.obj e ⟶ F.obj e))
-  let i := (Over.post F).objObjPreimageIso (Over.mk (0 : F.obj e ⟶ F.obj e))
-  obtain ⟨g, hg⟩ := (Over.forget e ⋙ F).map_surjective (X := X) (Y := Over.mk (𝟙 e)) i.hom.left
-  have hi : i.hom.left = 0 := by
-    have hgX : g.left = X.hom := by simpa using Over.w g
-    have hX : F.map X.hom = i.hom.left ≫ (0 : F.obj e ⟶ F.obj e) := (Over.w i.hom).symm
-    rw [← hg, Functor.comp_map, Over.forget_map, hgX, hX, comp_zero]
-  have hid : i.inv.left ≫ i.hom.left = 𝟙 (F.obj e) := Over.inv_left_hom_left i
-  rw [IsZero.iff_id_eq_zero, ← hid, hi, comp_zero]
-
-/-- If `F` is full on the objects over `e`, then for a fixed `x : T ⟶ e` every morphism into the
-image of `e ⨯ e` is the image of a pair `(x, y)`. -/
-private lemma exists_map_prod_lift_eq (F : E ⥤ H) {e T : E} [HasBinaryProduct e e]
-    [(Over.forget e ⋙ F).Full] (x : T ⟶ e) (f : F.obj T ⟶ F.obj (e ⨯ e)) :
-    ∃ y : T ⟶ e, F.map (prod.lift x y) = f := by
-  obtain ⟨g, rfl⟩ := (Over.forget e ⋙ F).map_surjective (X := Over.mk x)
-    (Y := Over.mk (prod.fst : e ⨯ e ⟶ e)) f
-  refine ⟨g.left ≫ prod.snd, congrArg F.map ?_⟩
-  ext
-  · simpa using (Over.w g).symm
-  · simp
-
-/-- If `F` is faithful on the objects over `e`, then a pair `(x, y)` of morphisms into `e` is
-determined by `x` and its image. -/
-private lemma eq_of_map_prod_lift_eq (F : E ⥤ H) {e T : E} [HasBinaryProduct e e]
-    [(Over.forget e ⋙ F).Faithful] {x y y' : T ⟶ e}
-    (h : F.map (prod.lift x y) = F.map (prod.lift x y')) : y = y' := by
-  have := congrArg Over.Hom.left ((Over.forget e ⋙ F).map_injective
-    (a₁ := (Over.homMk (prod.lift x y) : Over.mk x ⟶ Over.mk (prod.fst : e ⨯ e ⟶ e)))
-    (a₂ := Over.homMk (prod.lift x y')) h)
-  simpa using this =≫ prod.snd
-
 /-- Let `F : E ⥤ H` be a functor and `e : E` an object. Suppose that morphisms into `F.obj e` lift
 to `E`, up to an isomorphism of the source, and that `F` is fully faithful on the objects over `e`.
-Then the image of `e ⨯ e` has an addition. It is the composition in the groupoid
-with object of objects `e` and object of morphisms `e ⨯ e`. -/
-theorem _root_.CategoryTheory.Functor.nonempty_naturalAddition_obj_prod_self
+Then the image of `e ⨯ e` has an addition for which the sum of the images of two composable pairs
+`(a, b)` and `(b, c)` is the image of `(a, c)`. It is the composition in the groupoid with object of
+objects `e` and object of morphisms `e ⨯ e`. -/
+theorem _root_.CategoryTheory.Functor.exists_naturalAddition_obj_prod_self
     [HasZeroMorphisms H] (F : E ⥤ H) (e : E) [HasBinaryProduct e e]
     [(Over.post (X := e) F).EssSurj] [(Over.forget e ⋙ F).Full]
-    [(Over.forget e ⋙ F).Faithful] : Nonempty (NaturalAddition (F.obj (e ⨯ e))) := by
-  have he := isZero_obj F e
+    [(Over.forget e ⋙ F).Faithful] :
+    ∃ A : NaturalAddition (F.obj (e ⨯ e)), ∀ {T : E} (a b c : T ⟶ e),
+      A.add (F.map (prod.lift a b)) (F.map (prod.lift b c)) = F.map (prod.lift a c) := by
+  have he := F.isZero_obj_of_full_overForget e
   have hdiag {T : E} (x : T ⟶ e) : F.map (prod.lift x x) = 0 := by
     rw [← prod.comp_diag x, F.map_comp, he.eq_of_tgt (F.map x) 0, zero_comp]
   -- Every object `W` of `H` is the image of the source of an object `X W` over `e`.
@@ -245,9 +211,9 @@ theorem _root_.CategoryTheory.Functor.nonempty_naturalAddition_obj_prod_self
   let i (W : H) : F.obj (X W).left ≅ W :=
     (Over.forget _).mapIso ((Over.post F).objObjPreimageIso (Over.mk (0 : W ⟶ F.obj e)))
   choose y hy using fun {W : H} (f : W ⟶ F.obj (e ⨯ e)) ↦
-    exists_map_prod_lift_eq F (X W).hom ((i W).hom ≫ f)
+    F.exists_map_prod_lift_eq_of_full_overForget (X W).hom ((i W).hom ≫ f)
   choose z hz using fun {W : H} (f g : W ⟶ F.obj (e ⨯ e)) ↦
-    exists_map_prod_lift_eq F (y f) ((i W).hom ≫ g)
+    F.exists_map_prod_lift_eq_of_full_overForget (y f) ((i W).hom ≫ g)
   let add {W : H} (f g : W ⟶ F.obj (e ⨯ e)) : W ⟶ F.obj (e ⨯ e) :=
     (i W).inv ≫ F.map (prod.lift (X W).hom (z f g))
   -- The sum of the images of `(a, b)` and `(b, c)` is the image of `(a, c)`.
@@ -258,16 +224,16 @@ theorem _root_.CategoryTheory.Functor.nonempty_naturalAddition_obj_prod_self
       obtain ⟨t, ht⟩ := (Over.forget e ⋙ F).map_surjective (X := Over.mk a) (Y := X W)
         (h ≫ (i W).inv)
       exact ⟨t.left, Over.w t, ht⟩
-    obtain rfl : t ≫ y f = b := eq_of_map_prod_lift_eq F <| by
+    obtain rfl : t ≫ y f = b := F.eq_of_map_prod_lift_eq_of_faithful_overForget <| by
       rw [← hf, ← prod.comp_lift, F.map_comp, hy, ht, Category.assoc, Iso.inv_hom_id_assoc]
-    obtain rfl : t ≫ z f g = c := eq_of_map_prod_lift_eq F <| by
+    obtain rfl : t ≫ z f g = c := F.eq_of_map_prod_lift_eq_of_faithful_overForget <| by
       rw [← hg, ← prod.comp_lift, F.map_comp, hz, ht, Category.assoc, Iso.inv_hom_id_assoc]
     rw [← prod.comp_lift, F.map_comp, ht, Category.assoc]
-  exact ⟨{
+  refine ⟨{
     add := add
     comp_add {V W} h f g := by
-      obtain ⟨b, hb⟩ := exists_map_prod_lift_eq F (X V).hom ((i V).hom ≫ h ≫ f)
-      obtain ⟨c, hc⟩ := exists_map_prod_lift_eq F b ((i V).hom ≫ h ≫ g)
+      have hb := hy (h ≫ f)
+      have hc := hz (h ≫ f) (h ≫ g)
       rw [← cancel_epi (i V).hom, hadd _ hb.symm hc.symm, ← Category.assoc]
       exact hadd _ ((Category.assoc _ _ _).trans hb.symm) ((Category.assoc _ _ _).trans hc.symm)
     add_zero {W} f := by
@@ -277,15 +243,22 @@ theorem _root_.CategoryTheory.Functor.nonempty_naturalAddition_obj_prod_self
     exists_add_eq_zero {W} f := by
       refine ⟨(i W).inv ≫ F.map (prod.lift (y f) (X W).hom), ?_⟩
       rw [← cancel_epi (i W).hom, hadd _ (hy f).symm (Iso.hom_inv_id_assoc _ _), hdiag,
-        comp_zero] }⟩
+        comp_zero] }, fun a b c ↦ ?_⟩
+  simpa using hadd (𝟙 _) (Category.id_comp (F.map (prod.lift a b)))
+    (Category.id_comp (F.map (prod.lift b c)))
 
 /-- Let `F : E ⥤ H` be a functor and `e : E` an object. Suppose that morphisms out of
 `F.obj e` lift to `E`, up to an isomorphism of the target, and that `F` is fully faithful on the
-objects under `e`. Then the image of `e ⨿ e` has an addition in the opposite category. -/
-theorem _root_.CategoryTheory.Functor.nonempty_naturalAddition_op_obj_coprod_self
+objects under `e`. Then the image of `e ⨿ e` has an addition in the opposite category for which the
+sum of the images of the morphisms given by `(a, b)` and `(b, c)` is the image of the one given by
+`(a, c)`. -/
+theorem _root_.CategoryTheory.Functor.exists_naturalAddition_op_obj_coprod_self
     [HasZeroMorphisms H] (F : E ⥤ H) (e : E) [HasBinaryCoproduct e e]
     [(Under.post (X := e) F).EssSurj] [(Under.forget e ⋙ F).Full]
-    [(Under.forget e ⋙ F).Faithful] : Nonempty (NaturalAddition (op (F.obj (e ⨿ e)))) := by
+    [(Under.forget e ⋙ F).Faithful] :
+    ∃ A : NaturalAddition (op (F.obj (e ⨿ e))), ∀ {T : E} (a b c : e ⟶ T),
+      A.add (F.map (coprod.desc a b)).op (F.map (coprod.desc b c)).op =
+        (F.map (coprod.desc a c)).op := by
   -- The opposite of the square of `e` is the square of `op e`.
   have : HasBinaryProduct (op e) (op e) :=
     ⟨⟨⟨_, BinaryCofan.IsColimit.op (coprodIsCoprod e e)⟩⟩⟩
@@ -299,8 +272,22 @@ theorem _root_.CategoryTheory.Functor.nonempty_naturalAddition_op_obj_coprod_sel
   let β : Over.post (X := op e) F.op ≅ (Over.opEquivOpUnder e).functor ⋙
       (Under.post (X := e) F).op ⋙ (Over.opEquivOpUnder (F.obj e)).inverse := Iso.refl _
   have : (Over.post (X := op e) F.op).EssSurj := Functor.essSurj_of_iso β.symm
-  exact (F.op.nonempty_naturalAddition_obj_prod_self (op e)).map
-    fun A ↦ A.ofIso (F.op.mapIso i.symm)
+  obtain ⟨A, hA⟩ := F.op.exists_naturalAddition_obj_prod_self (op e)
+  -- The isomorphism `i` identifies the morphism given by `(a, b)` with the pair `(a.op, b.op)`.
+  have hi₁ : i.hom ≫ prod.fst = coprod.inl.op :=
+    IsLimit.conePointUniqueUpToIso_hom_comp _ (limit.isLimit _) (Discrete.mk WalkingPair.left)
+  have hi₂ : i.hom ≫ prod.snd = coprod.inr.op :=
+    IsLimit.conePointUniqueUpToIso_hom_comp _ (limit.isLimit _) (Discrete.mk WalkingPair.right)
+  have hi {T : E} (a b : e ⟶ T) : (coprod.desc a b).op ≫ i.hom = prod.lift a.op b.op := by
+    ext
+    · rw [Category.assoc, hi₁, prod.lift_fst, ← op_comp, coprod.inl_desc]
+    · rw [Category.assoc, hi₂, prod.lift_snd, ← op_comp, coprod.inr_desc]
+  have hFi {T : E} (a b : e ⟶ T) :
+      (F.map (coprod.desc a b)).op ≫ F.op.map i.hom = F.op.map (prod.lift a.op b.op) :=
+    (F.op.map_comp _ _).symm.trans (congrArg F.op.map (hi a b))
+  refine ⟨A.ofIso (F.op.mapIso i.symm), fun a b c ↦ ?_⟩
+  rw [ofIso_add, ← Iso.eq_comp_inv]
+  exact (congrArg₂ A.add (hFi a b) (hFi b c)).trans ((hA _ _ _).trans (hFi a c).symm)
 
 end Square
 

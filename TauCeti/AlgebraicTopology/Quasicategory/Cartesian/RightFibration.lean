@@ -16,6 +16,11 @@ edge is Cartesian. In dimension one, a last horn prescribes the target of an edg
 In higher dimensions, the last edge of the horn is already present, so the Cartesian
 horn criterion applies. Reversing simplices gives the criterion for left fibrations.
 
+In particular a Cartesian fibration lifts edges with prescribed target, that is, it has the right
+lifting property against `Λ[1, 1] ⟶ Δ[1]`, and a coCartesian fibration lifts edges with prescribed
+source (`SSet.CartesianFibration.hasLiftingProperty_horn₁₁`,
+`SSet.CoCartesianFibration.hasLiftingProperty_horn₁₀`).
+
 This is the all-edges criterion of Higher Topos Theory, Proposition 2.4.2.4.
 -/
 
@@ -28,6 +33,22 @@ universe u
 namespace SSet
 
 variable {X S : SSet.{u}} (p : X ⟶ S)
+
+/-- A Cartesian fibration lifts edges with prescribed target. -/
+instance CartesianFibration.hasLiftingProperty_horn₁₁ [CartesianFibration p] :
+    HasLiftingProperty Λ[1, 1].ι p :=
+  Edge.hasLiftingProperty_horn_one_of_exists_edge p (j := 0) (by decide) fun y e he ↦ by
+    obtain ⟨_, f, -, hf⟩ := CartesianFibration.exists_isCartesian_lift (p := p) (y := y)
+      (Edge.mk e rfl he)
+    exact ⟨f.edge, f.tgt_eq, hf⟩
+
+/-- A coCartesian fibration lifts edges with prescribed source. -/
+instance CoCartesianFibration.hasLiftingProperty_horn₁₀ [CoCartesianFibration p] :
+    HasLiftingProperty Λ[1, 0].ι p :=
+  Edge.hasLiftingProperty_horn_one_of_exists_edge p (j := 1) (by decide) fun x e he ↦ by
+    obtain ⟨_, f, -, hf⟩ := CoCartesianFibration.exists_isCoCartesian_lift (p := p) (x := x)
+      (Edge.mk e he rfl)
+    exact ⟨f.edge, f.src_eq, hf⟩
 
 /-- Every edge of a right fibration is Cartesian. -/
 theorem Edge.isCartesian_of_rightFibration [RightFibration p] {x y : X _⦋0⦌}
@@ -42,7 +63,8 @@ theorem Edge.isCartesian_of_rightFibration [RightFibration p] {x y : X _⦋0⦌}
 instance RightFibration.cartesianFibration [RightFibration p] : CartesianFibration p where
   exists_isCartesian_lift {y s} e := by
     have := (rightFibration_iff_hasLiftingProperty p).1 inferInstance (1 : Fin 2) (by decide)
-    obtain ⟨g, hg, hpg⟩ := Edge.exists_edge_of_hasLiftingProperty_horn₁₁ p y e.edge e.tgt_eq
+    obtain ⟨g, hg, hpg⟩ := Edge.exists_edge_of_hasLiftingProperty_horn_one p (i := 1) (j := 0)
+      (by decide) y e.edge e.tgt_eq
     exact ⟨_, Edge.mk g rfl hg, Edge.isCartesian_of_rightFibration p _, hpg⟩
 
 /-- A right fibration is exactly a Cartesian fibration for which every edge is Cartesian. -/
@@ -56,10 +78,7 @@ theorem rightFibration_iff_cartesianFibration_and_forall_isCartesian :
   rcases (Fin.le_last i).eq_or_lt with rfl | hlast
   · rcases n with _ | _ | n
     · simp at hi
-    · refine Edge.hasLiftingProperty_horn₁₁_of_exists_edge p fun y e he ↦ ?_
-      obtain ⟨_, f, _, hf⟩ := CartesianFibration.exists_isCartesian_lift (p := p) (y := y)
-        (Edge.mk e rfl he)
-      exact ⟨f.edge, f.tgt_eq, hf⟩
+    · exact CartesianFibration.hasLiftingProperty_horn₁₁ p
     · refine ⟨fun {a b} sq ↦ ?_⟩
       let e := horn.edge (n + 2) (Fin.last (n + 2)) (Fin.last (n + 1)).castSucc
         (Fin.last (n + 2)) (Fin.le_last _) (by simp)

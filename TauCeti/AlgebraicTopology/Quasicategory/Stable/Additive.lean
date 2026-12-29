@@ -25,7 +25,7 @@ a vertex `e` of the slice `C_{/z}`, and the product of `e` with itself in `C_{/z
 over the cospan `o ⟶ z ⟵ o`, that is, the loop object of `z`. The projection `C_{/z} ⟶ C` is a right
 fibration which sends `e` to a terminal vertex. Hence morphisms into the image of an object of
 `C_{/z}` lift, uniquely over `e`, and the loop object has an addition, natural in the source and
-with inverses (`CategoryTheory.Functor.nonempty_naturalAddition_obj_prod_self`): it corresponds to
+with inverses (`CategoryTheory.Functor.exists_naturalAddition_obj_prod_self`): it corresponds to
 the concatenation of loops. Dually, a suspension has an addition in the opposite category. Since
 every object is both a loop object and a suspension, products are coproducts and the homotopy
 category is preadditive (`CategoryTheory.NaturalAddition.preadditive`). The addition of the
@@ -79,7 +79,7 @@ private lemma nonempty_naturalAddition_loop (z : C _⦋0⦌) :
     he'.isTerminalVertex
   have := RightFibration.faithful_overForget_comp_mapHomotopyCategory (q := slice.π p)
     he'.isTerminalVertex
-  obtain ⟨A⟩ := (mapHomotopyCategory (slice.π p)).nonempty_naturalAddition_obj_prod_self (mk e)
+  obtain ⟨A, -⟩ := (mapHomotopyCategory (slice.π p)).exists_naturalAddition_obj_prod_self (mk e)
   -- The product of `e` with itself is a limit cone over the cospan `o ⟶ z ⟵ o` of `C`.
   obtain ⟨c, hc⟩ := exists_isLimit_slice p (boundary.descOne e e)
   have hc' : slice.IsLimit _ ((slice.iteratedIso _).hom.app _ c) := (slice.isLimit_iff _).2
@@ -126,7 +126,7 @@ private lemma nonempty_naturalAddition_op_suspension (x : C _⦋0⦌) :
     he'.isInitialVertex
   have := LeftFibration.faithful_underForget_comp_mapHomotopyCategory (q := coslice.π p)
     he'.isInitialVertex
-  obtain ⟨A⟩ := (mapHomotopyCategory (coslice.π p)).nonempty_naturalAddition_op_obj_coprod_self
+  obtain ⟨A, -⟩ := (mapHomotopyCategory (coslice.π p)).exists_naturalAddition_op_obj_coprod_self
     (mk e)
   -- The coproduct of `e` with itself is a colimit cocone under the span `o ⟵ x ⟶ o` of `C`.
   obtain ⟨c, hc⟩ := exists_isColimit_coslice p (boundary.descOne e e)
