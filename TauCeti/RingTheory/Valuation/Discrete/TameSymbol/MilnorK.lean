@@ -33,12 +33,8 @@ residue of any unit `a` of `R` whose image in `K` is the tame unit
   valuation.
 * `TauCeti.IsDiscreteValuationRing.tameHom_degreeMap`: the ramification formula along a local
   homomorphism of discrete valuation rings.
-* `TauCeti.IsDiscreteValuationRing.isOfFinAddOrder_tameHom_degreeMap`: tame symbols of finite order
-  stay of finite order along a local homomorphism.
-* `TauCeti.IsDiscreteValuationRing.isOfFinAddOrder_tameHom_degreeMap_ringEquiv_iff`: finite order
-  can be tested in any fraction field.
-* `TauCeti.IsDiscreteValuationRing.exists_isFractionRing_isOfFinAddOrder_tameHom_degreeMap_iff`: a
-  field isomorphic to the fraction field is a fraction field in which finite order can be tested.
+* `TauCeti.IsDiscreteValuationRing.isOfFinAddOrder_tameHom_degreeMap_iff`: finite order of a tame
+  symbol can be tested after a local homomorphism, and so in any fraction field.
 
 ## References
 
@@ -183,42 +179,20 @@ theorem tameHom_degreeMap {R' K' : Type*} [CommRing R'] [IsDomain R'] [IsDiscret
       hres, MonoidHom.toAdditive_apply_apply, toMul_ofMul]
 
 /-- Along a local homomorphism of discrete valuation rings and a compatible map `τ` of fraction
-fields, a class with a tame symbol of finite order has an image with a tame symbol of finite
-order. -/
-theorem isOfFinAddOrder_tameHom_degreeMap {R' K' : Type*} [CommRing R'] [IsDomain R']
+fields, a class has a tame symbol of finite order exactly when its image has. In particular, for the
+identity of `R`, finite order can be tested in any fraction field of `R`. -/
+theorem isOfFinAddOrder_tameHom_degreeMap_iff {R' K' : Type*} [CommRing R'] [IsDomain R']
     [IsDiscreteValuationRing R'] [Field K'] [Algebra R' K'] [IsFractionRing R' K'] (φ : R →+* R')
     [IsLocalHom φ] (τ : K →+* K') (h : ∀ a, τ (algebraMap R K a) = algebraMap R' K' (φ a))
-    {x : degree K 2} (hx : IsOfFinAddOrder (tameHom R K x)) :
-    IsOfFinAddOrder (tameHom R' K' (degreeMap τ 2 x)) := by
-  obtain ⟨e, he⟩ := exists_ord_map_eq_mul φ τ h
-  rw [tameHom_degreeMap φ τ h he]
-  exact (AddMonoidHom.isOfFinAddOrder _ hx).zsmul
-
-/-- Whether a tame symbol of `R` has finite order does not depend on the fraction field: it can be
-tested after an isomorphism `e` of fraction fields of `R`. -/
-theorem isOfFinAddOrder_tameHom_degreeMap_ringEquiv_iff {K' : Type*} [Field K'] [Algebra R K']
-    [IsFractionRing R K'] (e : K ≃+* K') (h : ∀ a, e (algebraMap R K a) = algebraMap R K' a)
     {x : degree K 2} :
-    IsOfFinAddOrder (tameHom R K' (degreeMap (e : K →+* K') 2 x)) ↔
-      IsOfFinAddOrder (tameHom R K x) := by
-  refine ⟨fun hx ↦ ?_, isOfFinAddOrder_tameHom_degreeMap (RingHom.id R) (e : K →+* K') h⟩
-  have hx' := isOfFinAddOrder_tameHom_degreeMap (RingHom.id R) (e.symm : K' →+* K)
-    (fun a ↦ e.symm_apply_eq.2 (h a).symm) hx
-  rwa [degreeMap_degreeMap_of_comp_eq_id (RingEquiv.symm_comp e)] at hx'
-
-/-- An isomorphism `e` from the fraction field `K` of `R` to a field `K'` makes `K'` a fraction field
-of `R`, and whether a tame symbol of `R` has finite order can be tested after `e`. -/
-theorem exists_isFractionRing_isOfFinAddOrder_tameHom_degreeMap_iff {K' : Type*} [Field K']
-    (e : K ≃+* K') :
-    ∃ (_ : Algebra R K') (_ : IsFractionRing R K'),
-      algebraMap R K' = (e : K →+* K').comp (algebraMap R K) ∧
-      ∀ x : degree K 2, IsOfFinAddOrder (tameHom R K' (degreeMap (e : K →+* K') 2 x)) ↔
-        IsOfFinAddOrder (tameHom R K x) := by
-  let _ : Algebra R K' := ((e : K →+* K').comp (algebraMap R K)).toAlgebra
-  have h : algebraMap R K' = (e : K →+* K').comp (algebraMap R K) := RingHom.algebraMap_toAlgebra _
-  have he (a : R) : e (algebraMap R K a) = algebraMap R K' a := by
-    rw [h, RingHom.comp_apply, RingHom.coe_coe]
-  have : IsFractionRing R K' := (IsLocalization.isLocalization_iff_of_ringEquiv _ e).1 inferInstance
-  exact ⟨_, this, h, fun _ ↦ isOfFinAddOrder_tameHom_degreeMap_ringEquiv_iff e he⟩
+    IsOfFinAddOrder (tameHom R' K' (degreeMap τ 2 x)) ↔ IsOfFinAddOrder (tameHom R K x) := by
+  obtain ⟨e, he0, he⟩ := exists_ord_map_eq_mul φ τ h
+  have hinj : Function.Injective (Units.map ((IsLocalRing.ResidueField.map φ :
+      IsLocalRing.ResidueField R →+* IsLocalRing.ResidueField R') :
+        IsLocalRing.ResidueField R →* IsLocalRing.ResidueField R')) :=
+    Units.map_injective (RingHom.injective _)
+  rw [tameHom_degreeMap φ τ h he, natCast_zsmul, isOfFinAddOrder_nsmul, or_iff_left he0.ne',
+    MonoidHom.toAdditive_apply_apply, isOfFinAddOrder_ofMul_iff, hinj.isOfFinOrder_iff,
+    ← isOfFinAddOrder_ofMul_iff, ofMul_toMul]
 
 end TauCeti.IsDiscreteValuationRing

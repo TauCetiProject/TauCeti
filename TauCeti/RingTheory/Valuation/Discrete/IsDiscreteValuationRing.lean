@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Valuation.Discrete.Order
 public import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.RingTheory.Valuation.Discrete.Basic
+import TauCeti.RingTheory.Valuation.Discrete.Normalize
 
 /-!
 # The valuation of a discrete valuation ring on its own elements
@@ -43,8 +44,8 @@ nontrivial cyclic group, as for a normalized `ℤᵐ⁰`-valuation.
   when `ϖ ∣ r`, and `v r = 1` exactly when `ϖ ∤ r`.
 * `TauCeti.IsDiscreteValuationRing.maximalIdeal_valuation_isEquiv_of_eq_integer`: the valuation of
   a discrete valuation ring that is the valuation ring of `v` is equivalent to `v`.
-* `TauCeti.IsDiscreteValuationRing.exists_ord_map_eq_mul`: a homomorphism of discrete valuation
-  rings multiplies orders by a constant, the ramification index if it is local.
+* `TauCeti.IsDiscreteValuationRing.exists_ord_map_eq_mul`: a local homomorphism of discrete
+  valuation rings multiplies orders by a positive integer, the ramification index.
 * `TauCeti.isEquiv_comap_valuation_maximalIdeal_of_isLocalHom`: a discrete valuation ring
   dominating the valuation ring of `K` restricts to the valuation class of `K`.
 * `Valuation.valuationSubring_isDiscreteValuationRing_of_surjective`: for a surjective valuation
@@ -110,39 +111,31 @@ theorem maximalIdeal_valuation_isEquiv_of_eq_integer {Γ₀ : Type*}
     exact r.property
 
 variable {K} in
-/-- Along a homomorphism `φ : R → R'` of discrete valuation rings, a compatible map `τ` of fraction
-fields multiplies orders by a constant: the ramification index if `φ` is local, and zero if not. -/
+/-- Along a local homomorphism `φ : R → R'` of discrete valuation rings, a compatible map `τ` of
+fraction fields multiplies orders by a positive integer, the ramification index. -/
 theorem exists_ord_map_eq_mul {R' K' : Type*} [CommRing R'] [IsDomain R']
     [IsDiscreteValuationRing R'] [Field K'] [Algebra R' K'] [IsFractionRing R' K'] (φ : R →+* R')
-    (τ : K →+* K') (h : ∀ a, τ (algebraMap R K a) = algebraMap R' K' (φ a)) :
-    ∃ e : ℤ, ∀ f, (valuation K' (_root_.IsDiscreteValuationRing.maximalIdeal R')).ord (τ f) =
-      e * (valuation K (_root_.IsDiscreteValuationRing.maximalIdeal R)).ord f := by
-  let v := valuation K (_root_.IsDiscreteValuationRing.maximalIdeal R)
-  let w := (valuation K' (_root_.IsDiscreteValuationRing.maximalIdeal R')).comap τ
-  have hle {g : K} (hg : v g ≤ 1) : w g ≤ 1 := by
-    obtain ⟨a, rfl⟩ := _root_.IsDiscreteValuationRing.exists_lift_of_le_one hg
-    rw [Valuation.comap_apply, h]
-    exact valuation_le_one _ _
-  obtain ⟨t, ht⟩ := v.ord_surjective (valuation_surjective _ _) 1
-  have ht0 : t ≠ 0 := by rintro rfl; simp at ht
-  refine ⟨w.ord t, fun f ↦ ?_⟩
-  rcases eq_or_ne f 0 with rfl | hf
-  · simp
-  -- The quotient `g` of `f` by a power of `t` is a unit of `R`, so `τ g` is a unit of `R'`.
-  have hg0 : f / t ^ v.ord f ≠ 0 := div_ne_zero hf (zpow_ne_zero _ ht0)
-  have hg : v (f / t ^ v.ord f) = 1 := by
-    have := (v.ord_eq_iff_valuation_eq_exp_neg (v.ne_zero_iff.2 hg0) (n := 0)).1
-      (by rw [v.ord_div_zpow hf ht0, ht, mul_one, sub_self])
-    simpa using this
-  have hwg : w (f / t ^ v.ord f) = 1 := (hle hg.le).antisymm <|
-    (inv_le_one₀ (pos_iff_ne_zero.2 (w.ne_zero_iff.2 hg0))).1 <| by
-      rw [← map_inv₀]
-      exact hle (by rw [map_inv₀, hg, inv_one])
-  have hw := w.ord_div_zpow hf ht0 (v.ord f)
-  rw [show w.ord (f / t ^ v.ord f) = 0 by rw [Valuation.ord_def, hwg, WithZero.log_one, neg_zero]]
-    at hw
+    [IsLocalHom φ] (τ : K →+* K') (h : ∀ a, τ (algebraMap R K a) = algebraMap R' K' (φ a)) :
+    ∃ e : ℕ, 0 < e ∧
+      ∀ f, (valuation K' (_root_.IsDiscreteValuationRing.maximalIdeal R')).ord (τ f) =
+        e * (valuation K (_root_.IsDiscreteValuationRing.maximalIdeal R)).ord f := by
+  let := φ.toAlgebra
+  let := τ.toAlgebra
+  have : IsLocalHom (algebraMap R R') := ‹IsLocalHom φ›
+  -- The restricted valuation has the same valuation ring, because `R'` dominates `R`.
+  have hw : ((valuation K' (_root_.IsDiscreteValuationRing.maximalIdeal R')).comap τ).IsEquiv
+      (valuation K (_root_.IsDiscreteValuationRing.maximalIdeal R)) := by
+    refine Valuation.isEquiv_of_val_le_one fun {x} ↦ ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
+    · obtain ⟨a, rfl⟩ := ValuationRing.isInteger_of_isInteger_algebraMap (S := R') (L := K')
+        (IsFractionRing.injective R' K') (RingHom.ext fun a ↦ (h a).symm)
+        (_root_.IsDiscreteValuationRing.exists_lift_of_le_one hx)
+      exact valuation_le_one _ a
+    · obtain ⟨a, rfl⟩ := _root_.IsDiscreteValuationRing.exists_lift_of_le_one hx
+      rw [Valuation.comap_apply, h]
+      exact valuation_le_one _ _
+  refine ⟨_, hw.ordIndex_pos (valuation_surjective _ _), fun f ↦ ?_⟩
   rw [← Valuation.ord_comap]
-  linarith
+  exact hw.ord_eq_ordIndex_mul (valuation_surjective _ _) f
 
 end TauCeti.IsDiscreteValuationRing
 

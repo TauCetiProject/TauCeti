@@ -222,8 +222,8 @@ theorem exists_coe_toMul_tameHom_eq_residue_stalkSpecializes [IsLocallyNoetheria
 morphism from a normal locally Noetherian integral scheme, and let `i : E ⟶ X` be a closed immersion
 of an integral scheme of dimension at most one whose local rings at points of codimension one are
 discrete valuation rings, such that the image of `E` has codimension one and consists of points of
-codimension at most two. If the tame symbols of a class at the points of codimension one other than
-the generic point `w` of `E` have finite order, then its tame symbol at `w` is integral, that is
+codimension at most two. If the tame symbols of a class at the points of codimension one which
+specialize to a point of `E`, other than the generic point `w` of `E`, have finite order, then its tame symbol at `w` is integral, that is
 algebraic, over the residue field of `f w`. -/
 theorem Hom.isIntegralElem_coe_toMul_tameHom_genericPoint [IsLocallyNoetherian X] [IsNormalScheme X]
     {S E : Scheme.{u}} (f : X ⟶ S) [UniversallyClosed f] [IsIntegral E]
@@ -233,7 +233,8 @@ theorem Hom.isIntegralElem_coe_toMul_tameHom_genericPoint [IsLocallyNoetherian X
     [IsDiscreteValuationRing (X.presheaf.stalk (i (genericPoint E)))]
     (c : MilnorK.degree X.functionField 2)
     (hc : ∀ (y : X) [IsDiscreteValuationRing (X.presheaf.stalk y)],
-      Order.coheight y = 1 → y ≠ i (genericPoint E) → IsOfFinAddOrder (X.tameHom y c)) :
+      Order.coheight y = 1 → (∃ e, y ⤳ i e) → y ≠ i (genericPoint E) →
+        IsOfFinAddOrder (X.tameHom y c)) :
     (f.residueFieldMap (i (genericPoint E))).hom.IsIntegralElem
       ((X.tameHom (i (genericPoint E)) c).toMul : X.residueField (i (genericPoint E))) := by
   refine f.isIntegralElem_of_forall_specializes _ _ fun z hz _ ↦ ?_
@@ -248,7 +249,7 @@ theorem Hom.isIntegralElem_coe_toMul_tameHom_genericPoint [IsLocallyNoetherian X
       hDVR ⟨e, (Scheme.coheight_eq_one_iff_ne_genericPoint hE).2 he⟩
     obtain ⟨a, ha⟩ := exists_coe_toMul_tameHom_eq_residue_stalkSpecializes hz hi (hX e)
       (i.stalkMap_surjective e) (i.ker_stalkMap_eq_comap_maximalIdeal e) c
-      fun y _ hy _ hne ↦ hc y hy hne
+      fun y _ hy he hne ↦ hc y hy ⟨e, he⟩ hne
     exact ⟨a, ha.symm⟩
 
 end Reciprocity

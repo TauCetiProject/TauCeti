@@ -105,6 +105,24 @@ theorem mem_divisionHull_tameKernel_iff_functionField_and_forall_isOfFinAddOrder
 
 /-! ### Independence of the model -/
 
+/-- An isomorphism `e` from the fraction field `K` of a discrete valuation ring `V` to a field `K'`
+makes `K'` a fraction field of `V`, and whether a tame symbol of `V` has finite order can be tested
+after `e`. -/
+private theorem exists_isFractionRing_isOfFinAddOrder_tameHom_degreeMap_iff {V K K' : Type*}
+    [CommRing V] [IsDomain V] [IsDiscreteValuationRing V] [Field K] [Algebra V K]
+    [IsFractionRing V K] [Field K'] (e : K ≃+* K') :
+    ∃ (_ : Algebra V K') (_ : IsFractionRing V K'),
+      algebraMap V K' = (e : K →+* K').comp (algebraMap V K) ∧
+      ∀ c : MilnorK.degree K 2,
+        IsOfFinAddOrder (IsDiscreteValuationRing.tameHom V K'
+          (MilnorK.degreeMap (e : K →+* K') 2 c)) ↔
+            IsOfFinAddOrder (IsDiscreteValuationRing.tameHom V K c) := by
+  let _ : Algebra V K' := ((e : K →+* K').comp (algebraMap V K)).toAlgebra
+  have h : algebraMap V K' = (e : K →+* K').comp (algebraMap V K) := RingHom.algebraMap_toAlgebra _
+  have : IsFractionRing V K' := (IsLocalization.isLocalization_iff_of_ringEquiv _ e).1 inferInstance
+  exact ⟨_, this, h, fun _ ↦ IsDiscreteValuationRing.isOfFinAddOrder_tameHom_degreeMap_iff
+    (RingHom.id V) (e : K →+* K') fun a ↦ (RingHom.congr_fun h a).symm⟩
+
 variable [IsDedekindDomain O] [IsIntegral C]
 
 /-- **Tame symbols of finite order at all discrete valuation rings over the base.** Let `M` be a
@@ -124,7 +142,7 @@ theorem isOfFinAddOrder_tameHom_of_specMap_comp_eq (M : RegularProperModel O F C
     IsOfFinAddOrder (IsDiscreteValuationRing.tameHom V C.functionField c) := by
   let e := M.functionFieldEquiv
   obtain ⟨_, _, h, hiff⟩ :=
-    IsDiscreteValuationRing.exists_isFractionRing_isOfFinAddOrder_tameHom_degreeMap_iff (R := V) e
+    exists_isFractionRing_isOfFinAddOrder_tameHom_degreeMap_iff (V := V) e
   have hsq : Spec.map (CommRingCat.ofHom (algebraMap V M.X.functionField)) ≫ b =
       fromSpecFunctionField M.X ≫ M.toBase := by
     rw [h, CommRingCat.ofHom_comp, Spec.map_comp_assoc, hb, ← M.genericFibreInclusion_toBase,
@@ -150,8 +168,7 @@ theorem isOfFinAddOrder_tameHom_of_forall (M N : RegularProperModel O F C toFiel
   let e := N.functionFieldEquiv
   let V := N.X.presheaf.stalk (y : N.X)
   obtain ⟨_, _, h, hiff⟩ :=
-    IsDiscreteValuationRing.exists_isFractionRing_isOfFinAddOrder_tameHom_degreeMap_iff (R := V)
-      e.symm
+    exists_isFractionRing_isOfFinAddOrder_tameHom_degreeMap_iff (V := V) e.symm
   have hgen : Spec.map (CommRingCat.ofHom (algebraMap V N.X.functionField)) ≫
       N.X.fromSpecStalk y = fromSpecFunctionField N.X := by
     rw [fromSpecFunctionField_def]

@@ -124,7 +124,7 @@ private theorem isOfFinAddOrder_tameHom_blowupToBase [IsLocallyNoetherian X] {p 
   have hint := π.isIntegralElem_coe_toMul_tameHom_genericPoint
     (projectiveLine.isCurveOver (X.residueField p)).topologicalKrullDim_eq_one.le i hy
     (fun _ ↦ IdealSheafData.coheight_blowup_ker_fromSpecResidueField_le_two hp hdim hX _)
-    (TauCeti.MilnorK.degreeMap π.functionFieldMap.hom 2 c) fun z _ hz hne ↦
+    (TauCeti.MilnorK.degreeMap π.functionFieldMap.hom 2 c) fun z _ hz _ hne ↦
       isOfFinAddOrder_tameHom_blowupToBase_of_ne hp hc hz fun hzp ↦ hne <| congrArg Subtype.val <|
         (IdealSheafData.existsUnique_codimensionOnePoint_blowupToBase_ker_fromSpecResidueField_eq
           hp hdim).unique (y₁ := ⟨z, hz⟩) (y₂ := ⟨_, hy⟩) hzp hyp
@@ -235,9 +235,9 @@ private theorem isOfFinAddOrder_tameHom_of_coheight_le_one {Y : Scheme.{u}} [IsI
   · have h1 := hco.antisymm (Order.one_le_iff_ne_zero.2 h0)
     have : IsDiscreteValuationRing (Y.presheaf.stalk y) :=
       CodimensionOnePoint.isDiscreteValuationRing_stalk ⟨y, h1⟩
-    have h := TauCeti.IsDiscreteValuationRing.isOfFinAddOrder_tameHom_degreeMap
+    have h := (TauCeti.IsDiscreteValuationRing.isOfFinAddOrder_tameHom_degreeMap_iff
       (K := Y.functionField) (K' := X.functionField)
-      (stalkClosedPointTo t).hom (inv π.functionFieldMap).hom (fun a ↦ (hφ a).symm)
+      (stalkClosedPointTo t).hom (inv π.functionFieldMap).hom (fun a ↦ (hφ a).symm)).2
       (by rw [← Scheme.tameHom_def]; exact hc y h1)
     have hid : (inv π.functionFieldMap).hom.comp π.functionFieldMap.hom = RingHom.id _ := by
       rw [← CommRingCat.hom_comp, IsIso.hom_inv_id, CommRingCat.hom_id]
