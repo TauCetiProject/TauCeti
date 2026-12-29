@@ -52,9 +52,9 @@ theorem IsSMulRegular.quotSMulTop_adicCompletion (h : IsSMulRegular (QuotSMulTop
   rw [isSMulRegular_quotient_iff_mem_of_smul_mem] at h ⊢
   simp only [← Submodule.ideal_span_singleton_smul] at h ⊢
   intro x hx
-  -- Write `x = m + y` with `m ∈ M` and `y ∈ a M̂`.
-  obtain ⟨_, ⟨m, rfl⟩, y, hy, rfl⟩ := Submodule.mem_sup.mp
-    ((range_of_sup_smul_top_eq_top hfg M).ge (Submodule.mem_top (x := x)))
+  obtain ⟨m, w, rfl⟩ := exists_eq_of_add_smul x
+  have hy : a • w ∈ (Ideal.span {a} • ⊤ : Submodule R (AdicCompletion (Ideal.span {a}) M)) :=
+    Submodule.smul_mem_smul (Ideal.mem_span_singleton_self a) Submodule.mem_top
   refine add_mem (?_ : _ ∈ (Ideal.span {a} • ⊤ : Submodule R (AdicCompletion _ M))) hy
   rw [smul_add, Submodule.add_mem_iff_left _ (Submodule.smul_mem _ b hy), ← map_smul] at hx
   have hm := h m (comap_of_smul_top_le hfg M hx)
