@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Prod
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
+import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.Probability.Process.StoppedValue
 
 /-!
@@ -45,6 +46,8 @@ the class. They are the main tool for constructing compensators.
   `MeasureTheory.IsProjection.clm_comp`: linearity, for every projection setting. Sums and
   continuous linear maps require the values of the projected processes at the times of `S` to be
   integrable.
+* `MeasureTheory.IsProjection.exists_norm_le`: for every projection setting, a process bounded by
+  `C` which has a projection has a projection bounded by `C`.
 * `MeasureTheory.IsProjection.limUnder`, `MeasureTheory.IsProjection.limUnder_of_norm_le`:
   projections pass to limits, for every projection setting, if at every `τ ∈ S.times` the values of
   the processes converge almost surely and are almost everywhere strongly measurable and dominated
@@ -62,7 +65,9 @@ the class. They are the main tool for constructing compensators.
 * `MeasureTheory.ProjectionSetting.IsCompatible.exists_isProjection`: let `ι` be a linear order with
   a second-countable order topology and its Borel σ-algebra. For a finite measure and a compatible
   setting with measurable times, if the indicators of the rectangles `[a, b] × G` have projections,
-  then every bounded strongly measurable process with values in a Banach space has a projection.
+  then every bounded strongly measurable process with values in a Banach space has a projection. By
+  `MeasureTheory.ProjectionSetting.IsCompatible.exists_isProjection_of_integrable`, it is enough
+  that the values of the process at the times of `S` are integrable.
 
 ## Implementation notes
 
@@ -217,6 +222,27 @@ theorem clm_comp [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
 end IsProjection
 
 end Linear
+
+/-! ### Bounded projections -/
+
+/-- If a process bounded by a constant has a projection, then it has a projection which is bounded
+by the same constant. -/
+theorem IsProjection.exists_norm_le [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {X Y : ι → Ω → E} (hY : IsProjection S P X Y) {C : ℝ} (hC : ∀ t ω, ‖X t ω‖ ≤ C) :
+    ∃ Z, IsProjection S P X Z ∧ ∀ t ω, ‖Z t ω‖ ≤ C := by
+  -- set `Y` to zero where it exceeds the bound: almost surely this does not change its value at a
+  -- given time of `S`, which is a conditional expectation of a variable bounded by `C`
+  let T : E → E := fun y ↦ if ‖y‖ ≤ C then y else 0
+  refine ⟨fun t ω ↦ T (Y t ω), ⟨hY.stronglyMeasurable.ite_norm_le C, fun τ hτ ↦ ?_⟩, fun t ω ↦ ?_⟩
+  · have hbdd : ∀ᵐ ω ∂P, ‖{ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ) ω‖ ≤ C :=
+      ae_of_all _ fun ω ↦ (norm_indicator_le_norm_self _ ω).trans (hC _ ω)
+    filter_upwards [hY.indicator_stoppedValue_ae_eq τ hτ,
+      ae_bdd_norm_condExp_of_ae_bdd_norm hbdd] with ω h₁ h₂
+    rw [← h₁] at h₂ ⊢
+    rw [stoppedValue_comp]
+    exact (congrFun (indicator_comp_of_zero (g := T) (by simp [T])) ω).trans (ite_eq_left h₂)
+  · simpa only [indicator_apply, mem_ofPred_eq] using
+      TauCeti.norm_indicator_setOf_norm_le_le (Y t) ((norm_nonneg _).trans (hC t ω)) ω
 
 /-! ### Dominated limits -/
 
@@ -512,6 +538,32 @@ theorem exists_isProjection [CompleteSpace E] (hS : S.IsCompatible)
     (fun n ↦ (hX.approxBounded (max C 0) n).stronglyMeasurable)
     (fun n t ω ↦ hX.norm_approxBounded_le (le_max_right _ _) n (t, ω))
     fun t ω ↦ hX.tendsto_approxBounded_of_norm_le ((hC t ω).trans (le_max_left _ _))⟩
+
+/-- *Existence of the projection, for processes integrable at the times of the setting.* Let `ι` be
+a linear order with a second-countable order topology and its Borel σ-algebra. For a compatible
+setting with measurable times and a finite measure, if the indicators of the rectangles `[a, b] × G`
+have projections, then every strongly measurable process with values in a Banach space has a
+projection, provided that its values at the times of `S`, set to `0` where the time is infinite, are
+integrable. -/
+theorem exists_isProjection_of_integrable [CompleteSpace E] (hS : S.IsCompatible)
+    (hτ : ∀ τ ∈ S.times, Measurable τ)
+    (h_Icc : ∀ (a b : ι) {G : Set Ω}, a ≤ b → MeasurableSet G →
+      ∃ Y, IsProjection S P (curry ((Icc a b ×ˢ G).indicator fun _ ↦ (1 : ℝ))) Y)
+    (hX : StronglyMeasurable (uncurry X))
+    (hXi : ∀ τ ∈ S.times, Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) P) :
+    ∃ Y, IsProjection S P X Y := by
+  -- the truncations `X 1_{‖X‖ ≤ n}` are bounded, and dominated by `X` at the times of `S`
+  obtain ⟨Z, hZ, -, hZn, hZX, hlim⟩ := hX.exists_seq_tendsto_norm_le
+  have hZn' (n : ℕ) (t : ι) (ω : Ω) : ‖curry (Z n) t ω‖ ≤ n := hZn n (t, ω)
+  choose Y hY using fun n ↦ hS.exists_isProjection (X := curry (Z n)) hτ h_Icc (hZ n) (hZn' n)
+  refine ⟨_, .limUnder hY (fun n τ h ↦ (integrable_indicator_stoppedValue_of_norm_le
+    (X := curry (Z n)) (hZ n) (hZn' n) (hτ τ h)).aestronglyMeasurable)
+    (fun τ h ↦ ⟨_, (hXi τ h).norm, fun n ↦ ae_of_all _ fun ω ↦ ?_⟩)
+    fun τ _ ↦ ae_of_all _ fun ω ↦ ?_⟩
+  · simpa only [norm_indicator_eq_indicator_norm] using indicator_le_indicator (hZX n (_, ω))
+  · by_cases hω : τ ω = ⊤
+    · simp [hω]
+    · simpa [hω, stoppedValue] using hlim (_, ω)
 
 end ProjectionSetting.IsCompatible
 
