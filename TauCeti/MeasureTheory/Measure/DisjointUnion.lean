@@ -8,8 +8,8 @@ module
 public import Mathlib.MeasureTheory.Measure.Basic
 public import Mathlib.MeasureTheory.Measure.NullMeasurable
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
-import Mathlib.Analysis.Real.Sqrt
 import Mathlib.MeasureTheory.Measure.Restrict
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Partial sums of the measures of a disjoint family
@@ -86,18 +86,16 @@ theorem tendsto_zero_of_sq_eq_measure_iUnion_sub_sum_range {f : ℕ → Set α}
     {a : ℕ → ℝ}
     (hsq : ∀ n, a n ^ 2 = (μ (⋃ k, f k)).toReal - ∑ k ∈ Finset.range n, (μ (f k)).toReal) :
     Tendsto a atTop (𝓝 0) := by
-  rw [tendsto_zero_iff_abs_tendsto_zero]
+  refine Real.tendsto_sq_nhds_zero_iff.1 ?_
   have hmass := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
     (tendsto_measure_iUnion_sub_sum_range hf hdisj hfin)
-  have hsqrt := hmass.sqrt
-  rw [ENNReal.toReal_zero, Real.sqrt_zero] at hsqrt
-  refine hsqrt.congr fun n => ?_
+  rw [ENNReal.toReal_zero] at hmass
+  refine hmass.congr fun n => ?_
   have hfk_ne_top (k : ℕ) : μ (f k) ≠ ∞ :=
     ne_top_of_le_ne_top hfin (measure_mono (subset_iUnion f k))
   have hle := sum_measure_le_measure_iUnion hf hdisj (Finset.range n)
   simp only [Function.comp_apply]
-  rw [ENNReal.toReal_sub_of_le hle hfin, ENNReal.toReal_sum fun k _ => hfk_ne_top k,
-    ← hsq n, Real.sqrt_sq_eq_abs]
+  rw [ENNReal.toReal_sub_of_le hle hfin, ENNReal.toReal_sum fun k _ => hfk_ne_top k, ← hsq n]
 
 /-- If almost all of `A` is covered by a countable pairwise a.e. disjoint family of null-measurable
 sets `f i`, `i ∈ s`, each meeting `A` in at most a `δ` fraction of its measure, then the measure of

@@ -106,22 +106,23 @@ variable [MeasurableSpace Ω]
 noncomputable def toPosOpValMeasure (M : FinitePOVM ι Ω) :
     PosOpValMeasure Ω (EuclideanSpace ℂ ι) where
   effect B _ :=
-    (∑ i : Ω, B.indicator M.effect i).toEuclideanLin.toContinuousLinearMap
+    Matrix.toEuclideanCLM (n := ι) (𝕜 := ℂ) (∑ i : Ω, B.indicator M.effect i)
   diag ξ := Measure.sum fun i : Ω =>
-    ENNReal.ofReal (⟪ξ, (M.effect i).toEuclideanLin ξ⟫_ℂ).re • Measure.dirac i
+    ENNReal.ofReal (⟪ξ, Matrix.toEuclideanCLM (n := ι) (𝕜 := ℂ) (M.effect i) ξ⟫_ℂ).re •
+      Measure.dirac i
   diag_finite ξ := ⟨by
     rw [Measure.sum_apply _ MeasurableSet.univ, tsum_fintype]
     exact ENNReal.sum_lt_top.mpr fun i _ => by simp⟩
   inner_effect B hB ξ := by
     classical
-    have hnn (i : Ω) :=
+    have hnn (i : Ω) : 0 ≤ ⟪ξ, Matrix.toEuclideanCLM (n := ι) (𝕜 := ℂ) (M.effect i) ξ⟫_ℂ :=
       (Matrix.isPositive_toEuclideanLin_iff.mpr (M.positive i)).inner_nonneg_right ξ
     rw [Measure.sum_apply _ hB, tsum_fintype]
     simp only [smul_apply, smul_eq_mul, Measure.dirac_apply' _ hB,
       Set.indicator_apply, Pi.one_apply, mul_ite, mul_one, mul_zero]
     rw [ENNReal.toReal_sum fun i _ => by split_ifs <;> simp]
     push_cast
-    rw [LinearMap.coe_toContinuousLinearMap', map_sum, LinearMap.sum_apply, inner_sum]
+    rw [map_sum, sum_apply, inner_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
     by_cases hi : i ∈ B
     · simp only [hi, ↓reduceIte]
@@ -130,15 +131,14 @@ noncomputable def toPosOpValMeasure (M : FinitePOVM ι Ω) :
       exact Complex.ext rfl him.symm
     · simp [hi]
   effect_univ := by
-    ext ξ i
-    simp [M.complete]
+    simp [M.complete, ContinuousLinearMap.one_def]
 
 /-- The effect of `M.toPosOpValMeasure` on a measurable set `B` is the operator of the sum of
 indicators `∑ i, B.indicator M.effect i`. -/
 theorem toPosOpValMeasure_effect_eq_sum_indicator (M : FinitePOVM ι Ω) (B : Set Ω)
     (hB : MeasurableSet B) :
     M.toPosOpValMeasure.effect B hB =
-      (∑ i : Ω, B.indicator M.effect i).toEuclideanLin.toContinuousLinearMap :=
+      Matrix.toEuclideanCLM (n := ι) (𝕜 := ℂ) (∑ i : Ω, B.indicator M.effect i) :=
   (rfl)
 
 /-- The effect of `M.toPosOpValMeasure` on a finite set of outcomes `s` is the operator of
@@ -146,7 +146,7 @@ theorem toPosOpValMeasure_effect_eq_sum_indicator (M : FinitePOVM ι Ω) (B : Se
 theorem toPosOpValMeasure_effect (M : FinitePOVM ι Ω) (s : Finset Ω)
     (h : MeasurableSet (s : Set Ω)) :
     M.toPosOpValMeasure.effect s h =
-      (∑ i ∈ s, M.effect i).toEuclideanLin.toContinuousLinearMap := by
+      Matrix.toEuclideanCLM (n := ι) (𝕜 := ℂ) (∑ i ∈ s, M.effect i) := by
   classical
   rw [M.toPosOpValMeasure_effect_eq_sum_indicator]
   have hsum : ∑ i : Ω, (s : Set Ω).indicator M.effect i = ∑ i ∈ s, M.effect i := by
@@ -157,7 +157,7 @@ theorem toPosOpValMeasure_effect (M : FinitePOVM ι Ω) (s : Finset Ω)
 @[simp]
 theorem toPosOpValMeasure_effect_singleton (M : FinitePOVM ι Ω) (i : Ω)
     (h : MeasurableSet ({i} : Set Ω)) :
-    M.toPosOpValMeasure.effect {i} h = (M.effect i).toEuclideanLin.toContinuousLinearMap := by
+    M.toPosOpValMeasure.effect {i} h = Matrix.toEuclideanCLM (n := ι) (𝕜 := ℂ) (M.effect i) := by
   simpa using M.toPosOpValMeasure_effect {i} (by simpa only [Finset.coe_singleton] using h)
 
 /-- The diagonal measure of `M.toPosOpValMeasure` at `ξ` is the weighted sum of Dirac measures
@@ -165,7 +165,8 @@ at the outcomes. -/
 theorem toPosOpValMeasure_diag (M : FinitePOVM ι Ω) (ξ : EuclideanSpace ℂ ι) :
     M.toPosOpValMeasure.diag ξ =
       Measure.sum fun i : Ω =>
-        ENNReal.ofReal (⟪ξ, (M.effect i).toEuclideanLin ξ⟫_ℂ).re • Measure.dirac i :=
+        ENNReal.ofReal (⟪ξ, Matrix.toEuclideanCLM (n := ι) (𝕜 := ℂ) (M.effect i) ξ⟫_ℂ).re •
+          Measure.dirac i :=
   (rfl)
 
 /-- The diagonal measure of `M.toPosOpValMeasure` on a singleton `{i}` is the real part of
@@ -174,7 +175,7 @@ theorem toPosOpValMeasure_diag (M : FinitePOVM ι Ω) (ξ : EuclideanSpace ℂ �
 theorem toPosOpValMeasure_diag_singleton [MeasurableSingletonClass Ω]
     (M : FinitePOVM ι Ω) (ξ : EuclideanSpace ℂ ι) (i : Ω) :
     M.toPosOpValMeasure.diag ξ {i} =
-      ENNReal.ofReal (⟪ξ, (M.effect i).toEuclideanLin ξ⟫_ℂ).re := by
+      ENNReal.ofReal (⟪ξ, Matrix.toEuclideanCLM (n := ι) (𝕜 := ℂ) (M.effect i) ξ⟫_ℂ).re := by
   rw [toPosOpValMeasure_diag, Measure.sum_smul_dirac_singleton]
 
 end Measurable
@@ -187,27 +188,24 @@ variable {ι Ω : Type*} [Fintype ι] [DecidableEq ι] [Fintype Ω]
   [MeasurableSpace Ω] [DiscreteMeasurableSpace Ω]
 
 /-- Recover a `FinitePOVM ι Ω` from a `PosOpValMeasure Ω (EuclideanSpace ℂ ι)` by evaluating on
-singletons and applying `Matrix.toEuclideanLin.symm`. -/
+singletons and applying `Matrix.toEuclideanCLM.symm`. -/
 noncomputable def toFinitePOVM (E : PosOpValMeasure Ω (EuclideanSpace ℂ ι)) : FinitePOVM ι Ω where
-  effect i := Matrix.toEuclideanLin.symm (E.effect {i} (MeasurableSet.singleton i)).toLinearMap
+  effect i :=
+    (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℂ)).symm (E.effect {i} (MeasurableSet.singleton i))
   positive i := by
-    rw [← Matrix.isPositive_toEuclideanLin_iff, LinearEquiv.apply_symm_apply]
-    exact (E.isPositive_effect {i} (MeasurableSet.singleton i)).toLinearMap
+    rw [← Matrix.isPositive_toEuclideanLin_iff, ← Matrix.coe_toEuclideanCLM_eq_toEuclideanLin,
+      StarAlgEquiv.apply_symm_apply, ContinuousLinearMap.isPositive_toLinearMap_iff]
+    exact E.isPositive_effect {i} (MeasurableSet.singleton i)
   complete := by
-    apply Matrix.toEuclideanLin.injective
-    rw [map_sum]
-    simp_rw [LinearEquiv.apply_symm_apply]
-    have hsum : ∑ i : Ω, E.effect {i} (MeasurableSet.singleton i) =
-        ContinuousLinearMap.id ℂ (EuclideanSpace ℂ ι) := by
-      rw [E.sum_effect_singleton Finset.univ (by simp),
-        E.effect_congr Finset.coe_univ _ MeasurableSet.univ, E.effect_univ]
-    simpa [map_sum] using congrArg ContinuousLinearMap.toLinearMap hsum
+    rw [← map_sum, E.sum_effect_singleton Finset.univ (by simp),
+      E.effect_congr Finset.coe_univ _ MeasurableSet.univ, E.effect_univ,
+      ← ContinuousLinearMap.one_def, map_one]
 
 /-- The effect matrix of `E.toFinitePOVM` at `i` corresponds to `E.effect {i}`. -/
 @[simp]
 theorem toFinitePOVM_effect (E : PosOpValMeasure Ω (EuclideanSpace ℂ ι)) (i : Ω) :
     E.toFinitePOVM.effect i =
-      Matrix.toEuclideanLin.symm (E.effect {i} (MeasurableSet.singleton i)).toLinearMap :=
+      (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℂ)).symm (E.effect {i} (MeasurableSet.singleton i)) :=
   (rfl)
 
 /-- Converting a finite POVM to a `PosOpValMeasure` and back recovers the original `FinitePOVM`. -/
@@ -215,9 +213,7 @@ theorem toFinitePOVM_effect (E : PosOpValMeasure Ω (EuclideanSpace ℂ ι)) (i 
 theorem toFinitePOVM_toPosOpValMeasure (M : FinitePOVM ι Ω) :
     M.toPosOpValMeasure.toFinitePOVM = M := by
   refine FinitePOVM.ext fun i => ?_
-  rw [toFinitePOVM_effect, M.toPosOpValMeasure_effect_singleton,
-    LinearMap.coe_toContinuousLinearMap]
-  exact Matrix.toEuclideanLin.symm_apply_apply (M.effect i)
+  rw [toFinitePOVM_effect, M.toPosOpValMeasure_effect_singleton, StarAlgEquiv.symm_apply_apply]
 
 /-- Converting a `PosOpValMeasure` on a finite discrete outcome space to a `FinitePOVM` and back
 recovers the original `PosOpValMeasure`. -/
@@ -230,10 +226,8 @@ theorem toPosOpValMeasure_toFinitePOVM (E : PosOpValMeasure Ω (EuclideanSpace �
   have hs : (s : Set Ω) = B := by ext x; simp [s]
   rw [PosOpValMeasure.effect_congr _ hs.symm hB (hs.symm ▸ hB),
     E.toFinitePOVM.toPosOpValMeasure_effect s,
-    E.effect_congr hs.symm hB (hs.symm ▸ hB), ← E.sum_effect_singleton s]
-  ext ξ k
-  simp only [LinearMap.coe_toContinuousLinearMap', map_sum, toFinitePOVM_effect,
-    LinearEquiv.apply_symm_apply, sum_apply, ContinuousLinearMap.coe_coe]
+    E.effect_congr hs.symm hB (hs.symm ▸ hB), ← E.sum_effect_singleton s, map_sum]
+  simp only [toFinitePOVM_effect, StarAlgEquiv.apply_symm_apply]
 
 end PosOpValMeasure
 

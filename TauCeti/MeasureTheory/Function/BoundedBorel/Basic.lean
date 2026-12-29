@@ -582,7 +582,7 @@ theorem denseRange_ofSimpleFunc : DenseRange (ofSimpleFunc (X := X)) := fun f �
 /-- If a family of continuous complex-linear maps `T i : BoundedBorelFunction X →ₗ[ℂ] E` has
 values whose linear span is dense in `E`, then the images of indicators of measurable sets already
 have dense linear span in `E`. -/
-theorem topologicalClosure_span_indicator_apply_eq_top
+theorem topologicalClosure_span_apply_indicator_eq_top
     {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     (T : ι → BoundedBorelFunction X →ₗ[ℂ] E) (hT : ∀ i, Continuous (T i))
     (hmin : (Submodule.span ℂ

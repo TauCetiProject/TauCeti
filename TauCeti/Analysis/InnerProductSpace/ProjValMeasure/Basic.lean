@@ -49,8 +49,9 @@ from the structure's laws.
   `P(B)` is the orthogonal projection onto it.
 * `hasSum_proj_of_pairwise_disjoint`: unconditional strong countable additivity
   (`HasSum`) on a pairwise-disjoint measurable family; `tendsto_sum_proj_of_pairwise_disjoint`
-  gives convergence of the natural-order partial sums (via `mul_iUnion_eq_left_of_inter`,
-  `pairwise_isStarOrtho_of_disjoint`, and `tendsto_sum_apply_of_isStarProjection_of_inter`).
+  gives convergence of the natural-order partial sums (via
+  `map_mul_map_iUnion_eq_left_of_map_inter`, `pairwise_isStarOrtho_of_disjoint`, and
+  `tendsto_sum_apply_of_isStarProjection_of_inter`).
 * `diag`, `enorm_sq_proj_apply`, `diag_real_univ`, `diag_univ`, `diag_zero`, `diag_smul`,
   `diag_neg`, `diag_add_add_diag_sub`, `diag_add_le`, `diag_proj`: the finite diagonal scalar
   measures carried by the structure, their real/extended-real total masses, and
@@ -479,7 +480,7 @@ end ProjValMeasure
 omit [CompleteSpace H] in
 /-- In a multiplicative measurable-set-indexed operator family, each term of a countable family
 is absorbed on the right by the union. -/
-theorem mul_iUnion_eq_left_of_inter {q : ∀ B : Set X, MeasurableSet B → (H →L[ℂ] H)}
+theorem map_mul_map_iUnion_eq_left_of_map_inter {q : ∀ B : Set X, MeasurableSet B → (H →L[ℂ] H)}
     (hinter : ∀ B₁ B₂ hB₁ hB₂, q B₁ hB₁ * q B₂ hB₂ = q (B₁ ∩ B₂) (hB₁.inter hB₂))
     {ι : Sort*} [Countable ι] {f : ι → Set X} (hf : ∀ i, MeasurableSet (f i)) (k : ι) :
     q (f k) (hf k) * q (⋃ i, f i) (MeasurableSet.iUnion hf) = q (f k) (hf k) := by
@@ -514,7 +515,7 @@ theorem tendsto_sum_apply_of_isStarProjection_of_inter
     Tendsto (fun n => (∑ k ∈ Finset.range n, q (f k) (hf k)) x) atTop
       (𝓝 (q (⋃ k, f k) (MeasurableSet.iUnion hf) x)) := by
   have hPo := pairwise_isStarOrtho_of_disjoint hstar hempty hinter hf hdisj
-  have hPQ := mul_iUnion_eq_left_of_inter hinter hf
+  have hPQ := map_mul_map_iUnion_eq_left_of_map_inter hinter hf
   refine tendsto_iff_norm_sub_tendsto_zero.2 <|
     tendsto_zero_of_sq_eq_measure_iUnion_sub_sum_range (μ := μ)
       (fun k => (hf k).nullMeasurableSet) hdisj.aedisjoint hfin fun n => ?_

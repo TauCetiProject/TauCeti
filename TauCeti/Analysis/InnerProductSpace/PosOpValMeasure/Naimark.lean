@@ -133,7 +133,7 @@ private lemma tendsto_sum_proj_apply_of_dense
       atTop (𝓝 (q (⋃ n, f n) (MeasurableSet.iUnion hf) x)) := by
   let R (N : ℕ) := q (⋃ n, f n) (MeasurableSet.iUnion hf) - ∑ k ∈ Finset.range N, q (f k) (hf k)
   have hPo := pairwise_isStarOrtho_of_disjoint hstar hempty hinter hf hdisj
-  have hPQ := mul_iUnion_eq_left_of_inter hinter hf
+  have hPQ := map_mul_map_iUnion_eq_left_of_map_inter hinter hf
   have hR_star (N : ℕ) : IsStarProjection (R N) :=
     (hstar _ _).sub_sum_of_mul_eq_left (fun k _ => hstar _ _) (hPo.set_pairwise _)
       (fun k _ => hPQ k)
@@ -208,7 +208,7 @@ private lemma topologicalClosure_span_starAlgHom_indicator
     convert hmin using 3
     ext x
     exact exists_comm
-  have h := BoundedBorelFunction.topologicalClosure_span_indicator_apply_eq_top
+  have h := BoundedBorelFunction.topologicalClosure_span_apply_indicator_eq_top
     (fun ξ : H => (ContinuousLinearMap.apply ℂ K (V ξ)).toLinearMap.comp π.toLinearMap)
     (fun ξ => (ContinuousLinearMap.apply ℂ K (V ξ)).continuous.comp (map_continuous π))
     hmin'
