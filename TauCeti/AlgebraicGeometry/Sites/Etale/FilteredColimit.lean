@@ -29,15 +29,13 @@ public section
 
 open CategoryTheory CategoryTheory.Limits Opposite TauCeti.CategoryTheory
 
-namespace AlgebraicGeometry.Scheme.Etale
+namespace AlgebraicGeometry.Scheme
 
 universe w w' u
 
-variable {S : Scheme.{u}}
-
 /-- The quasi-compact quasi-separated objects and their finite affine-source
 covers give a finite Čech basis for small étale cohomology. -/
-theorem isFiniteCechBasis (S : Scheme.{u}) :
+theorem isFiniteCechBasis_smallEtaleTopology (S : Scheme.{u}) :
     IsFiniteCechBasis (smallEtaleTopology S)
       (fun (U : S.Etale) ↦ CompactSpace U.left ∧ QuasiSeparatedSpace U.left)
       (fun U ↦ {E | Finite E.I₀ ∧ (∀ i, IsAffine (E.X i).left) ∧
@@ -45,29 +43,30 @@ theorem isFiniteCechBasis (S : Scheme.{u}) :
   finite {_} _ {_} hE := hE.1
   sieve₀_mem {_} _ {_} hE := hE.2.2
   hasWidePullback _ _ _ _ _ := inferInstance
-  widePullback_mem {_} hU {_} hE _ a _ := by
+  widePullback_mem {_} hU {E} hE _ a _ := by
     have := hU.1
     have := hU.2
-    exact qcqs_widePullback _ (fun i ↦ hE.2.1 (a i))
+    refine Etale.qcqs_widePullback _ fun i ↦ ?_
+    have : IsAffine (E.X (a i)).left := hE.2.1 (a i)
+    exact ⟨inferInstance, inferInstance⟩
   exists_sieve₀_le {_} hU {_} hR := by
     have := hU.1
     obtain ⟨E, hfin, haff, hcover, hle⟩ :=
       exists_finite_preZeroHypercover_le_of_mem_smallEtaleTopology hR
     exact ⟨E, ⟨hfin, haff, hcover⟩, hle⟩
 
+variable {S : Scheme.{u}}
+
 /-- Cohomology on a quasi-compact quasi-separated object of the small étale
 site commutes with essentially small filtered colimits of abelian sheaves. -/
-theorem preservesColimitsOfShape_cohomologyPresheafFunctor_comp_evaluation
+theorem Etale.preservesColimitsOfShape_cohomologyPresheafFunctor_comp_evaluation
     (U : S.Etale) [CompactSpace U.left] [QuasiSeparatedSpace U.left] (n : ℕ)
     (I : Type w) [Category.{w'} I] [EssentiallySmall.{u} I] [IsFiltered I] :
     PreservesColimitsOfShape I (Sheaf.cohomologyPresheafFunctor (smallEtaleTopology S) n ⋙
-      (CategoryTheory.evaluation _ AddCommGrpCat.{u}).obj (op U)) :=
-  (isFiniteCechBasis S).preservesColimitsOfShape_cohomologyPresheafFunctor_comp_evaluation
+      (CategoryTheory.evaluation _ AddCommGrpCat.{u}).obj (op U)) := by
+  have h := S.isFiniteCechBasis_smallEtaleTopology
+  exact h.preservesColimitsOfShape_cohomologyPresheafFunctor_comp_evaluation
     ⟨inferInstance, inferInstance⟩ n I
-
-end AlgebraicGeometry.Scheme.Etale
-
-namespace AlgebraicGeometry.Scheme
 
 /-- Étale cohomology of a quasi-compact quasi-separated scheme commutes with
 essentially small filtered colimits of abelian sheaves. -/
@@ -75,7 +74,7 @@ theorem preservesColimitsOfShape_smallEtale_functorH (S : Scheme.{u}) [CompactSp
     [QuasiSeparatedSpace S] (n : ℕ) (I : Type w) [Category.{w'} I]
     [EssentiallySmall.{u} I] [IsFiltered I] :
     PreservesColimitsOfShape I (Sheaf.functorH (smallEtaleTopology S) n) :=
-  (Etale.isFiniteCechBasis S).preservesColimitsOfShape_functorH
+  S.isFiniteCechBasis_smallEtaleTopology.preservesColimitsOfShape_functorH
     (Etale.mkIdTerminal S) ⟨inferInstanceAs (CompactSpace S),
       inferInstanceAs (QuasiSeparatedSpace S)⟩ n I
 

@@ -17,8 +17,8 @@ import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 Over an affine scheme `X`, finite products in `X.Etale` preserve affineness of the
 underlying schemes. In particular, for a surjective étale map `U ⟶ X` with `U` affine,
-every term of its Čech nerve is affine. More generally, finite wide pullbacks of affine étale
-objects over a quasi-compact quasi-separated étale object are quasi-compact and quasi-separated.
+every term of its Čech nerve is affine. Quasi-compact quasi-separated étale objects are closed
+under finite wide pullbacks over a quasi-compact quasi-separated étale object.
 -/
 
 public section
@@ -39,12 +39,12 @@ instance Etale.isAffine_pi_left {X : Scheme.{u}} [IsAffine X] {ι : Type v} [Fin
     IsAffine.of_isIso (X := ((Etale.forget X).obj (∏ᶜ V)).left)
       (PreservesProduct.iso (Etale.forget X) V).hom.left
 
-/-- A finite wide pullback of affine étale objects over a quasi-compact quasi-separated
-étale object has quasi-compact quasi-separated underlying scheme. -/
+/-- A finite wide pullback of quasi-compact quasi-separated étale objects over a quasi-compact
+quasi-separated étale object has quasi-compact quasi-separated underlying scheme. -/
 theorem Etale.qcqs_widePullback {S : Scheme.{u}} {U : S.Etale} [CompactSpace U.left]
     [QuasiSeparatedSpace U.left] {ι : Type} [Finite ι] {V : ι → S.Etale}
-    (f : ∀ i, V i ⟶ U) (hV : ∀ i, IsAffine (V i).left)
-    [HasWidePullback U V f] :
+    (f : ∀ i, V i ⟶ U)
+    (hV : ∀ i, CompactSpace (V i).left ∧ QuasiSeparatedSpace (V i).left) :
     CompactSpace (widePullback U V f).left ∧ QuasiSeparatedSpace (widePullback U V f).left := by
   let L := Etale.forget S ⋙ CategoryTheory.Over.forget S
   let Q : MorphismProperty Scheme.{u} := @QuasiCompact ⊓ @QuasiSeparated
@@ -58,7 +58,8 @@ theorem Etale.qcqs_widePullback {S : Scheme.{u}} {U : S.Etale} [CompactSpace U.l
     (limit.isLimit (WidePullbackShape.wideCospan U V f))
   have hP : P (WidePullback.base f) := by
     refine P.overObj.prop_of_isLimit_fan hF fun i ↦ ?_
-    have : IsAffine (V i).left := hV i
+    have := (hV i).1
+    have := (hV i).2
     exact ⟨inferInstanceAs (QuasiCompact (f i).left),
       (quasiSeparated_iff_quasiSeparatedSpace (f i).left).mpr inferInstance⟩
   have : QuasiCompact (WidePullback.base f).left := hP.1
