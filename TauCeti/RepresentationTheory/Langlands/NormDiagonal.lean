@@ -42,10 +42,6 @@ open scoped MatrixGroups
 
 open _root_.Matrix _root_.Matrix.SpecialLinearGroup
 
-/-- An element of the positive units is positive. -/
-private theorem pos (r : Units.posSubgroup ℝ) : 0 < (r.val : ℝ) :=
-  (Units.mem_posSubgroup _).mp r.property
-
 /-- The determinant-one diagonal of the positive square root of a norm value. -/
 def normDiagonal : Units.posSubgroup ℝ →ₜ* SL(2, ℂ) where
   toFun r := diag2nUnit zero_ne_one (Complex.ofRealSqrtHom r)
@@ -74,8 +70,8 @@ theorem normDiagonal_injective : Function.Injective normDiagonal := by
   have h := congrArg (fun A : SL(2, ℂ) ↦ A.val 0 0) hrs
   simp only [normDiagonal_val, Matrix.of_apply, Matrix.cons_val_zero,
     Complex.ofReal_inj] at h
-  exact Subtype.ext (Units.ext
-    ((Real.sqrt_inj (pos r).le (pos s).le).mp h))
+  exact Subtype.ext (Units.ext ((Real.sqrt_inj ((Units.mem_posSubgroup _).mp r.property).le
+    ((Units.mem_posSubgroup _).mp s.property).le).mp h))
 
 /-- The norm diagonal is the identity precisely at the positive unit one. -/
 @[simp]
@@ -99,7 +95,7 @@ theorem normDiagonal_conj_upper (r : Units.posSubgroup ℝ) :
     fin_cases i <;> fin_cases j <;> simp
   rw [hE, normDiagonal_apply, diag2nUnit_inv, diag2nUnit_coe, diag2nUnit_coe,
     diagonal_mul_single_mul_diagonal, Matrix.smul_single]
-  simp [Complex.mul_self_ofReal_sqrt (pos r).le]
+  simp [Complex.mul_self_ofReal_sqrt ((Units.mem_posSubgroup _).mp r.property).le]
 
 /-- Conjugation by the norm diagonal scales the parameter of an upper transvection by the norm. -/
 theorem normDiagonal_conj_transvection (r : Units.posSubgroup ℝ) (z : ℂ) :
