@@ -44,8 +44,10 @@ operator (`TauCeti.SpinCStructure.gaugeFixedLinearizationHomotopy`).
   linearization has a constant proportional to `r`.
 
 The two properties of the path are what compares the orientation of the determinant line of the
-linearization with the complex orientation at the end of the path. The determinant line itself, and
-the surjectivity of `L_t` on Sobolev completions, are not treated here.
+linearization with the complex orientation at the end of the path. The operators `L_t` on smooth
+sections are `TauCeti.SpinCStructure.gaugeFixedLinearizationHomotopySection`, and the orientation of
+the determinant line on Sobolev completions is
+`TauCeti.SpinCStructure.gaugeFixedLinearizationDetLineOrientation`.
 
 ## References
 
