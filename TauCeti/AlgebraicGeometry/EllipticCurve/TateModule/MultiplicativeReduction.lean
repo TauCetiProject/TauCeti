@@ -35,7 +35,7 @@ the split case `E` is a Tate curve. In the nonsplit case a twist of `E` by an un
 character is a Tate curve, and the twist does not change the action of inertia. No assumption is
 made on the characteristic of `K` or of its residue field.
 
-Now let `E` be defined over a subfield `F` of `K`, and fix an embedding of algebraic closures,
+Now let `E` be defined over a subfield `F` of `K`, and fix an `F`-embedding of algebraic closures,
 through which `I_K` acts on `T_ℓ E = lim E[ℓ ^ n](Fᵃˡᵍ)`. If moreover the image of `I_K` moves some
 point of `E[ℓ]`, that is if `E[ℓ]` is ramified over `K`, then some `σ` in the image of `I_K` acts on
 `T_ℓ E` by a unipotent that is nontrivial modulo `ℓ`, so that its coinvariants
@@ -122,6 +122,7 @@ private theorem sub_one_sq_eq_zero_of_split [E.IsElliptic]
   generalize ℓ ^ n = m at h P ⊢
   simpa [pow_two] using congrArg Subtype.val (LinearMap.congr_fun h P)
 
+variable (E) in
 /-- **Inertia acts unipotently at multiplicative reduction.** Let `E` be an elliptic curve over a
 nonarchimedean local field `K` whose minimal equation has multiplicative reduction, split or not,
 and let `ℓ` be a prime different from the residue characteristic. Then every `σ` in the inertia
@@ -162,14 +163,15 @@ section Global
 
 variable {F K : Type*} [Field F] [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [Algebra F K] [DecidableEq (AlgebraicClosure F)]
-  {E : WeierstrassCurve F} [E.IsElliptic] {ℓ : ℕ} [Fact ℓ.Prime]
+  (E : WeierstrassCurve F) [E.IsElliptic] {ℓ : ℕ} [Fact ℓ.Prime]
   (e : AlgebraicClosure F →ₐ[F] AlgebraicClosure K)
 
 /-- **Multiplicative inertia acts unipotently on the Tate module of a curve over a subfield.** Let
 `E` be an elliptic curve over a subfield `F` of a nonarchimedean local field `K`, with
 multiplicative reduction over `K`, and let `ℓ` be a prime different from the residue
-characteristic of `K`. Then the restriction to `Fᵃˡᵍ`, along any embedding `e : Fᵃˡᵍ → Kᵃˡᵍ`, of an
-element `σ` of the inertia group of `K` satisfies `(σ - 1) ^ 2 = 0` on `T_ℓ E`. -/
+characteristic of `K`. Then the restriction to `Fᵃˡᵍ`, along any `F`-embedding
+`e : Fᵃˡᵍ → Kᵃˡᵍ`, of an element `σ` of the inertia group of `K` satisfies `(σ - 1) ^ 2 = 0` on
+`T_ℓ E`. -/
 theorem tateModuleGaloisRepresentation_mapOfProlongation_sub_one_sq_eq_zero
     (hE : ((E⁄K).minimal 𝒪[K]).HasMultiplicativeReduction 𝒪[K])
     (hℓ : ℓ.Coprime (ringChar 𝓀[K])) {σ : Field.absoluteGaloisGroup K}
@@ -181,7 +183,7 @@ theorem tateModuleGaloisRepresentation_mapOfProlongation_sub_one_sq_eq_zero
   let e' := E.tateModuleBaseChangeEquiv K e hℓF
   have he' (x) : e' x = E.tateModuleBaseChange K e ℓ x := tateModuleBaseChangeEquiv_apply ..
   refine (e'.sub_one_sq_eq_zero_congr_iff (LinearMap.ext fun x ↦ ?_)).mpr
-    (tateModuleGaloisRepresentation_sub_one_sq_eq_zero_of_hasMultiplicativeReduction hE hℓ hσ)
+    ((E⁄K).tateModuleGaloisRepresentation_sub_one_sq_eq_zero_of_hasMultiplicativeReduction hE hℓ hσ)
   rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he', he']
   exact E.tateModuleBaseChange_tateModuleGaloisRepresentation K ℓ (mapOfProlongation_commutes e σ) x
 
@@ -203,7 +205,7 @@ theorem hasRankOneImage_map_inertiaSubgroup_of_hasMultiplicativeReduction
   obtain ⟨σ, hσ, P, hP, hne⟩ := hram
   refine Representation.hasRankOneImage_of_unipotent (Subgroup.mem_map_of_mem _ hσ)
     ((E⁄(AlgebraicClosure F)).finrank_tateModule hℓF)
-    (tateModuleGaloisRepresentation_mapOfProlongation_sub_one_sq_eq_zero e hE hℓ hσ)
+    (E.tateModuleGaloisRepresentation_mapOfProlongation_sub_one_sq_eq_zero e hE hℓ hσ)
     fun hle ↦ hne ?_
   exact (range_tateModuleGaloisRepresentation_sub_one_le_iff hℓF 1).mp (by rwa [pow_one]) P
     (by rwa [pow_one])
@@ -219,7 +221,7 @@ theorem hasRankOneImage_ker_localCyclotomicCharacter_of_hasMultiplicativeReducti
     (hram : ∃ σ ∈ inertiaSubgroup K, ∃ P : (E⁄(AlgebraicClosure F)).toAffine.Point, ℓ • P = 0 ∧
       Affine.Point.map (toAlgEquiv (mapOfProlongation e σ)).toAlgHom P ≠ P) :
     (E.tateModuleGaloisRepresentation ℓ).HasRankOneImage (localCyclotomicCharacter ℓ F).ker := by
-  refine (hasRankOneImage_map_inertiaSubgroup_of_hasMultiplicativeReduction e hE hℓ hram).mono ?_
+  refine (E.hasRankOneImage_map_inertiaSubgroup_of_hasMultiplicativeReduction e hE hℓ hram).mono ?_
   rintro _ ⟨σ, hσ, rfl⟩
   exact MonoidHom.mem_ker.mpr <| (localCyclotomicCharacter_mapOfProlongation ℓ F e σ).trans
     (localCyclotomicCharacter_eq_one_of_mem_inertiaSubgroup ℓ hℓ hσ)
@@ -239,7 +241,7 @@ theorem hasRankOneImage_rat_of_hasMultiplicativeReduction
     (hram : ∃ σ ∈ inertiaSubgroup ℚ_[q], ∃ P : (E⁄(AlgebraicClosure ℚ)).toAffine.Point,
       p • P = 0 ∧ Affine.Point.map (toAlgEquiv (mapOfProlongation e σ)).toAlgHom P ≠ P) :
     (E.tateModuleGaloisRepresentation p).HasRankOneImage (localCyclotomicCharacter p ℚ).ker := by
-  refine hasRankOneImage_ker_localCyclotomicCharacter_of_hasMultiplicativeReduction e ?_ ?_ hram
+  refine E.hasRankOneImage_ker_localCyclotomicCharacter_of_hasMultiplicativeReduction e ?_ ?_ hram
   · exact (hasMultiplicativeReduction_minimal_congr (Padic.integerRingEquiv q).symm
       (fun x ↦ Padic.coe_integerRingEquiv_symm_apply q x) (E⁄ℚ_[q])).mp hE
   · rw [Padic.ringChar_residueField]
