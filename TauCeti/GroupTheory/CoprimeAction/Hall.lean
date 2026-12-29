@@ -21,11 +21,11 @@ import TauCeti.GroupTheory.NormalSubgroup.MinimalNormal
 /-!
 # Hall's theorem for a coprime action
 
-Let a group `A` act by automorphisms on a solvable group `G`, with `|A|` and `|G|` coprime, and let
-`π` be a set of primes. Hall's theorem on the Hall `π`-subgroups of `G` holds `A`-equivariantly:
-the `A`-invariant Hall `π`-subgroups of `G` exist, contain all `A`-invariant `π`-subgroups of `G`,
-and are permuted transitively by the fixed points `C_G(A)`. For `A = 1` this is Hall's theorem
-itself. No solvability is asked of `A`.
+Let a group `A` act by automorphisms on a finite solvable group `G`, with `|A|` and `|G|` coprime,
+and let `π` be a set of primes. Hall's theorem on the Hall `π`-subgroups of `G` holds
+`A`-equivariantly: `A`-invariant Hall `π`-subgroups of `G` exist, every `A`-invariant `π`-subgroup
+of `G` lies in one of them, and the fixed points `C_G(A)` permute them transitively by conjugation.
+For `A = 1` this is Hall's theorem itself. No solvability is asked of `A`.
 
 A subgroup `H` is `A`-invariant if `a • H = H` for all `a : A`, for the pointwise action.
 
