@@ -29,6 +29,8 @@ All names are in the namespace `TauCeti.QuantizedEnvelopingAlgebra`.
 * `rank_linearMap_irreducibleIntegrable_eq_mk_fiber`,
   `finrank_linearMap_irreducibleIntegrable_eq_natCard_fiber`: `dim Hom_U(V(ν), M) = #{k | λₖ = ν}`,
   as cardinals and as natural numbers.
+* `finiteDimensional_linearMap_irreducibleIntegrable`: `Hom_U(V(ν), M)` is finite-dimensional if the
+  weight space `M_ν` is, for every module `M`, weight `ν` and parameter `q`.
 
 ## References
 
@@ -78,5 +80,17 @@ theorem finrank_linearMap_irreducibleIntegrable_eq_natCard_fiber (hq : IsGeneric
       Nat.card {k // wt k = nu} := by
   simpa [finrank] using congrArg Cardinal.toNat
     (rank_linearMap_irreducibleIntegrable_eq_mk_fiber hq g hnu)
+
+variable (D q M) in
+/-- If the weight space `M_ν` is finite-dimensional, then so is `Hom_U(V(ν), M)`: a homomorphism is
+determined by the image of the highest vector. The parameter `q` and the weight `ν` are arbitrary.
+-/
+theorem finiteDimensional_linearMap_irreducibleIntegrable (nu : X)
+    [FiniteDimensional K (weightSpace D q M nu)] :
+    FiniteDimensional K
+      (IrreducibleIntegrable D q nu →ₗ[QuantizedEnvelopingAlgebra D q] M) :=
+  .of_injective ((LinearMap.applyₗ' K (highestVector D q nu)).codRestrict (weightSpace D q M nu)
+    fun g => map_mem_weightSpace g highestVector_mem_weightSpace) fun _ _ h =>
+      IrreducibleIntegrable.hom_ext (congrArg Subtype.val h)
 
 end TauCeti.QuantizedEnvelopingAlgebra
