@@ -325,17 +325,21 @@ theorem exists_mem_centralizer_inv_mul_mem_of_coprime {K H : Subgroup Γ}
     (hsolv : Group.IsSolvable K ∨ Group.IsSolvable H)
     {g : Γ} (hg : ∀ k ∈ K, g⁻¹ * (k * g * k⁻¹) ∈ H) :
     ∃ c ∈ Subgroup.centralizer (K : Set Γ), g⁻¹ * c ∈ H := by
-  let S : Subgroup (ConjAct Γ) := K.map (ConjAct.toConjAct : Γ ≃* ConjAct Γ).toMonoidHom
+  let S : Subgroup (ConjAct Γ) := K.map ((ConjAct.toConjAct : Γ ≃* ConjAct Γ) : Γ →* ConjAct Γ)
   let e : K ≃* S := (ConjAct.toConjAct : Γ ≃* ConjAct Γ).subgroupMap K
+  have he (k : K) (x : Γ) : e k • x = k * x * (k : Γ)⁻¹ := by
+    rw [Subgroup.smul_def, MulEquiv.coe_subgroupMap_apply, ConjAct.toConjAct_smul]
   obtain ⟨c, hc, hgc⟩ := exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime (S := S) (g := g)
     (Nat.card_congr e.toEquiv ▸ hcop)
     (hsolv.imp_left fun (_ : Group.IsSolvable K) ↦
       Group.isSolvable_of_isSolvable_injective (f := e.symm.toMonoidHom) e.symm.injective)
     fun s ↦ by
       obtain ⟨k, rfl⟩ := e.surjective s
+      rw [he]
       exact hg k k.property
   refine ⟨c, Subgroup.mem_centralizer_iff.mpr fun k hk ↦ mul_inv_eq_iff_eq_mul.mp ?_, hgc⟩
-  exact (FixedPoints.mem_subgroup S Γ c).mp hc (e ⟨k, hk⟩)
+  rw [← he ⟨k, hk⟩]
+  exact (FixedPoints.mem_subgroup S Γ c).mp hc _
 
 end Translation
 

@@ -92,12 +92,12 @@ theorem natCard_eq_prime_of_le_centralizer (hN : N.IsMinimalNormal) [Finite N]
         rw [MulEquiv.coe_toMonoidHom, h2, ← Nat.sub_add_cancel hp.out.one_le, pow_succ, map_mul, h1,
           one_mul]
     have hyN : y ∈ N := zpowers_le.mpr hx hy
-    have hz' : g * z * g⁻¹ = (z : G) ^ m :=
-      (MulAut.conjNormal_apply g z).symm.trans congr(($hz : G))
+    have hz' : g * z * g⁻¹ = (z : G) ^ m := by
+      rw [← MulAut.conjNormal_apply, ← coe_pow, ← hz, MulEquiv.coe_toMonoidHom]
     rw [hN.conj_eq_pow hcomm z.property (fun h ↦ hz1 (Subtype.ext h)) hz' hyN]
     exact pow_mem hy m
   have hNx := (hN.eq_bot_or_eq hnormal (zpowers_le.mpr hx)).resolve_left (zpowers_ne_bot.mpr hx1')
   rw [← hNx, Nat.card_zpowers]
-  exact orderOf_eq_prime congr(($(hexp ⟨x, hx⟩) : G)) hx1'
+  exact orderOf_eq_prime (by simpa using congr(($(hexp ⟨x, hx⟩) : G))) hx1'
 
 end Subgroup.IsMinimalNormal

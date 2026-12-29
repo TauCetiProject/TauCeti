@@ -207,9 +207,9 @@ theorem exists_comap_eq_sup_zpowers {H : Type*} [Group H] (f : G →* H) {A B : 
     (QuotientGroup.mk' (A.subgroupOf B)).comp (f.subgroupComap B)
   have hφ : φ.ker = (A.comap f).subgroupOf (B.comap f) := by
     ext x
+    have hx : (f.subgroupComap B x : H) = f x := MonoidHom.subgroupComap_apply_coe f B x
     rw [MonoidHom.mem_ker, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
-      QuotientGroup.eq_one_iff, mem_subgroupOf, mem_subgroupOf, mem_comap]
-    rfl
+      QuotientGroup.eq_one_iff, mem_subgroupOf, mem_subgroupOf, mem_comap, hx]
   have := isCyclic_of_injective (QuotientGroup.kerLift φ) (QuotientGroup.kerLift_injective φ)
   exact (QuotientGroup.quotientMulEquivOfEq hφ).isCyclic.mp this
 

@@ -77,7 +77,8 @@ theorem not_isSupersolvable_alternatingGroup_fin_four :
   exact pow_eq_pow_mod k (hg 0 (by simp)).1
 
 /-- Supersolvable groups are not closed under extensions: the alternating group on four letters has
-a supersolvable normal subgroup with supersolvable quotient, the Klein four-group. -/
+the Klein four-group as a supersolvable normal subgroup, with cyclic quotient of order three, yet it
+is not supersolvable. -/
 example : ∃ N : Subgroup (alternatingGroup (Fin 4)), ∃ _ : N.Normal, IsSupersolvable N ∧
     IsSupersolvable (alternatingGroup (Fin 4) ⧸ N) ∧
       ¬ IsSupersolvable (alternatingGroup (Fin 4)) := by

@@ -266,7 +266,7 @@ theorem le_centralizer_of_isNilpotent {K : Subgroup G} [K.Normal] [Group.IsNilpo
       (mem_map_of_mem K.subtype (mem_inf.mp hz).2))
   refine fun x hx ↦ mem_centralizer_iff.mpr fun y hy ↦ ?_
   obtain ⟨z, hz, rfl⟩ := mem_map.mp (hle hy)
-  exact congr(($(mem_center_iff.mp hz ⟨x, hx⟩) : G)).symm
+  simpa using congr(($(mem_center_iff.mp hz ⟨x, hx⟩) : G)).symm
 
 /-- A maximal subgroup complements every nilpotent minimal normal subgroup that it does not contain,
 so its index is the order of that subgroup. -/

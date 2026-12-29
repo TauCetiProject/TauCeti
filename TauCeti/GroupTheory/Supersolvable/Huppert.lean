@@ -29,8 +29,8 @@ One direction holds for every supersolvable group, finite or not. The other is a
   have prime index. The group may be infinite.
 * `TauCeti.isSupersolvable_iff_forall_isCoatom_index_prime`: **Huppert's criterion**, a finite group
   is supersolvable if and only if all of its maximal subgroups have prime index.
-* `TauCeti.IsSupersolvable.normal_sylow`: the Sylow subgroup of a finite supersolvable group for the
-  largest prime divisor of the order is normal.
+* `TauCeti.IsSupersolvable.normal_sylow_of_forall_prime_dvd_card_le`: the Sylow subgroup of a finite
+  supersolvable group for the largest prime divisor of the order is normal.
 
 ## Proof of the criterion
 
@@ -119,8 +119,9 @@ private theorem normal_sylow_of_forall_isCoatom [Finite G]
 
 /-- The Sylow subgroup of a finite supersolvable group for the largest prime divisor of the order
 is normal. -/
-theorem IsSupersolvable.normal_sylow [Finite G] [IsSupersolvable G] {p : ℕ} [Fact p.Prime]
-    (hp : ∀ q, q.Prime → q ∣ Nat.card G → q ≤ p) (P : Sylow p G) : (P : Subgroup G).Normal :=
+theorem IsSupersolvable.normal_sylow_of_forall_prime_dvd_card_le [Finite G] [IsSupersolvable G]
+    {p : ℕ} [Fact p.Prime] (hp : ∀ q, q.Prime → q ∣ Nat.card G → q ≤ p) (P : Sylow p G) :
+    (P : Subgroup G).Normal :=
   normal_sylow_of_forall_isCoatom (fun _ hM ↦ prime_index_of_isCoatom hM) hp P
 
 /-! ### Huppert's criterion -/
