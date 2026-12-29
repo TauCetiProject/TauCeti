@@ -7,11 +7,12 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.CourantFischer
 public import TauCeti.Analysis.PDE.DirichletProblem.LaplacianForm
+public import TauCeti.Analysis.PDE.Ellipticity.InverseCoercive
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
 public import TauCeti.NumericalAnalysis.Galerkin.DirichletProblem
-import TauCeti.Analysis.InnerProductSpace.Variational.Form.Kernel
-import TauCeti.Analysis.PDE.EnergyForm.Garding
-import TauCeti.Analysis.PDE.EnergyForm.Poincare
+import TauCeti.Algebra.Module.Projective.Schanuel
+import TauCeti.Algebra.Order.Field.Power
+import TauCeti.Analysis.PDE.DirichletProblem.EllipticForm
 import TauCeti.NumericalAnalysis.Eigenvalue.EigenvectorError
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Duality
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Rate
@@ -25,25 +26,29 @@ variational eigenvectors are the eigenfunctions of the operator with zero bounda
 conforming Lagrange method of degree `k` computes discrete eigenfunctions in the space `V_h` of
 continuous piecewise polynomials of degree `k` that vanish on the boundary.
 
-Suppose that the eigenfunctions of an eigenvalue `λ` lie in `H^{s+1}(Ω)`, `s ≤ k`, and that the
-source problem has `H²` regularity. Then every eigenfunction `u` of `λ` has a combination `v` of the
-discrete eigenfunctions at the positions of `λ` with
+Suppose that the source problem has `H²` regularity and that the eigenfunctions of an eigenvalue `λ`
+lie in `H^{s+1}(Ω)`, where `s ≤ k` and `1 ≤ k`; for `s ≤ 1` this follows from the `H²` regularity.
+Then every eigenfunction `u` of `λ` has a combination `v` of discrete eigenfunctions with
 
 `‖u - v‖_{L²} ≤ C h^{s+1} ‖u‖_{L²}` and `‖∇(u - v)‖_{L²} ≤ C h^s ‖u‖_{L²}`.
 
-The error in `L²(Ω)` is thus one power of the mesh size `h` smaller than the error of the gradient,
-as for the source problem. One function `v` satisfies both bounds, and `C` is the same for all
-meshes with a given shape bound.
+The combination uses the discrete eigenfunctions with the indices `j < dim V_h` at which `λ` stands
+in the nondecreasing list `λ₀ ≤ λ₁ ≤ ⋯` of the eigenvalues of the operator on `H¹₀(Ω)`, counted with
+multiplicity and numbered from zero. One function `v` satisfies both bounds, and the bound in
+`L²(Ω)` contains one more power of the mesh size `h`, as for the source problem. The constant `C` is
+the same for all meshes of `Ω` with connected stars and a given shape bound.
 
 ## Proof
 
-By `TauCeti.CompactFormPair.exists_eventually_exists_mem_span_norm_sub_le`, `v` can be chosen so
-that `u - v` is bounded by the error `u - u_h` of the Galerkin approximation `u_h` of `u`, both in
-`L²(Ω)` and in `H¹(Ω)`. Here `u_h` solves the discrete source problem with right-hand side `λ u`, so
-its error has the rates `h^s` in the gradient (`TauCeti.exists_galerkin_rate`) and, by duality,
-`h^{s+1}` in `L²(Ω)` (`TauCeti.exists_aubinNitsche`). The hypothesis of the abstract theorem, that
-the discrete solution operators converge in norm, follows from the same duality bound: they differ
-from the exact one by `O(h)`.
+On sufficiently fine meshes, `TauCeti.CompactFormPair.exists_eventually_exists_mem_span_norm_sub_le`
+gives a `v` for which `u - v` is bounded by the error `u - u_h` of the Galerkin approximation `u_h`
+of `u`, both in `L²(Ω)` and in `H¹(Ω)`. Here `u_h` solves the discrete source problem with
+right-hand side `λ u`, so its error has the rates `h^s` in the gradient
+(`TauCeti.exists_galerkin_rate`) and, by duality, `h^{s+1}` in `L²(Ω)`
+(`TauCeti.exists_galerkin_L2_rate`). The hypothesis of the abstract theorem, that the discrete
+solution operators converge in norm, is `TauCeti.exists_norm_solutionOperator_sub_le`: they differ
+from the exact one by `O(h)`. On the remaining meshes `h` is bounded below, and `v = 0` satisfies
+both bounds.
 
 ## Main results
 
@@ -76,81 +81,52 @@ variable {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))}
     (Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))}
   {A : EuclideanSpace ℝ (Fin d) → Matrix (Fin d) (Fin d) ℝ} {lam Lam σ Creg mu : ℝ} {k s : ℕ}
 
-/-- The energy of an elliptic pair is coercive. -/
-private theorem exists_pos_mul_norm_sq_le_energy_of_elliptic [NeZero d]
+/-- Eigenfunctions of an elliptic pair have the regularity `H^{s+1}(Ω)` if they are assumed to have
+it for `s > 1`: for `s = 0` there is nothing to prove, and for `s = 1` it is the `H²` regularity of
+the source problem, which is its own adjoint because the form is symmetric. -/
+private theorem exists_firstOrder_eq_of_mem_formEigenspace (hval : P.inclusion = W1p0.valueL)
     (hform : ∀ u v, P.form u v = energyFormH1 A 0 0 (u : W1p volume Ω 2) (v : W1p volume Ω 2))
-    (hA : UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ (Fin d))) A lam Lam)
-    (hAm : AEStronglyMeasurable A (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))) :
-    ∃ α > 0, ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u := by
-  have hq (u : W1p0 volume Ω 2) : 0 ≤ P.energy u := by
-    rw [CompactFormPair.energy_def, RCLike.re_to_real, hform]
-    exact (mul_nonneg hA.pos.le (sq_nonneg _)).trans
-      (hA.mul_norm_gradient_sq_le_energyFormH1_self_of_zero_drift (gamma := 0) hAm
-        aestronglyMeasurable_const (fun _ _ ↦ rfl) (fun _ _ ↦ by simp) (fun _ _ ↦ le_rfl) _)
-  have hker : P.formKernel = ⊥ := (Submodule.eq_bot_iff _).2 fun u hu ↦
-    hA.eq_zero_of_energyFormH1_self_eq_zero (gamma := 0) hAm aestronglyMeasurable_const
-      (fun _ _ ↦ rfl) (fun _ _ ↦ by simp) (fun _ _ ↦ le_rfl)
-      ((hform u u).symm.trans (CompactFormPair.mem_formKernel.1 hu u))
-  obtain ⟨α, hα, h⟩ := P.exists_pos_mul_norm_sq_le_energy hq
-  have htop : P.kernelOrthogonal = ⊤ := by
-    simpa [hker] using P.isCompl_formKernel.sup_eq_top
-  exact ⟨α, hα, fun u ↦ h u (htop ▸ mem_top)⟩
-
-/-- A solution map of an elliptic pair on a trial space `L` sends `f` to the Galerkin solution in
-`L` of `-div(A ∇u) = f`. -/
-private theorem isGalerkinSolution_solutionMap (hval : P.inclusion = W1p0.valueL)
-    (hform : ∀ u v, P.form u v = energyFormH1 A 0 0 (u : W1p volume Ω 2) (v : W1p volume Ω 2))
-    {L : Submodule ℝ (W1p0 volume Ω 2)}
-    {S : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) →L[ℝ] W1p0 volume Ω 2}
-    (hS : P.IsSolutionMap L S) (f : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))) :
-    IsGalerkinSolution A 0 0 f L (S f) :=
-  isGalerkinSolution_iff.2 ⟨hS.apply_mem f, fun v hv ↦ by
-    rw [← hform, hS.form_apply f hv, hval, W1p0.valueL_apply, dirichletForcing_apply]⟩
-
-/-- A mesh satisfying the shape bound `σ` is shape regular as a constant sequence of meshes. -/
-private theorem isShapeRegular_const [NeZero d] {M : SimplicialMesh d}
-    (hσ : ∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) :
-    IsShapeRegular (fun _ ↦ M) σ :=
-  isShapeRegular_iff.2 fun _ i ↦ by
-    rw [← Affine.Simplex.cellDiam_def, ← Affine.Simplex.cellInball_def]
-    exact hσ i
-
-/-- Under `H²` regularity the solution operators of the Lagrange method converge in the operator
-norm of `L²(Ω)`, with an error of order `h`. -/
-private theorem exists_norm_solutionOperator_sub_le [NeZero d] (σ : ℝ) (hk : 1 ≤ k)
-    (hval : P.inclusion = W1p0.valueL)
-    (hform : ∀ u v, P.form u v = energyFormH1 A 0 0 (u : W1p volume Ω 2) (v : W1p volume Ω 2))
-    (hA : UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ (Fin d))) A lam Lam)
-    (hAm : AEStronglyMeasurable A (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))
     (hreg2 : HasAdjointH2Regularity volume Ω A Creg)
-    {S₀ : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) →L[ℝ] W1p0 volume Ω 2}
-    (hS₀ : P.IsSolutionMap ⊤ S₀) :
-    ∃ K : ℝ, ∀ M : SimplicialMesh d, M.domainOpens = Ω →
-      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
-      ∀ S, P.IsSolutionMap (M.lagrangeSubmoduleW1p0 k Ω 2) S →
-        ‖P.inclusion ∘L S₀ - P.inclusion ∘L S‖ ≤ K * M.meshSize := by
-  have hL : 0 ≤ Lam / lam := div_nonneg hA.upper_nonneg hA.pos.le
-  obtain ⟨C, hC, hAN⟩ := exists_aubinNitsche (σ := σ) hk hA.upper_nonneg
-    (fun _ hx ↦ hA.upper_bound hx) hAm hreg2
-  refine ⟨C * (Lam / lam * ‖S₀‖), fun M hM hσ hstar S hS ↦ ?_⟩
-  have hh := M.meshSize_nonneg
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun f ↦ ?_
-  have hu := isGalerkinSolution_top_iff.1 (isGalerkinSolution_solutionMap hval hform hS₀ f)
-  have huh := isGalerkinSolution_solutionMap hval hform hS f
-  have hσ' := isShapeRegular_const hσ
-  have hcea := norm_gradient_sub_le_div_mul_norm_gradient_sub hA hAm hu huh (zero_mem _)
-  rw [ZeroMemClass.coe_zero, sub_zero] at hcea
-  calc ‖(P.inclusion ∘L S₀ - P.inclusion ∘L S) f‖
-      = ‖W1p.value ((S₀ f : W1p volume Ω 2) - (S f : W1p volume Ω 2))‖ := by
-        simp [hval, sub_apply]
-    _ ≤ C * M.meshSize * ‖W1p.gradient ((S₀ f : W1p volume Ω 2) - (S f : W1p volume Ω 2))‖ :=
-        hAN _ (fun _ ↦ hM) hσ' (fun _ ↦ hstar) hu 0 _ huh
-    _ ≤ C * M.meshSize * (Lam / lam * (‖S₀‖ * ‖f‖)) := by
-        gcongr
-        refine hcea.trans ?_
-        gcongr
-        exact (W1p.norm_gradient_le _).trans (S₀.le_opNorm f)
-    _ = C * (Lam / lam * ‖S₀‖) * M.meshSize * ‖f‖ := by ring
+    (hreg : 1 < s → ∀ u ∈ P.formEigenspace mu, ∃ w : Wkp volume Ω 2 (s + 1),
+      Wkp.firstOrder s w = (u : W1p volume Ω 2))
+    {u : W1p0 volume Ω 2} (hu : u ∈ P.formEigenspace mu) :
+    ∃ w : Wkp volume Ω 2 (s + 1), Wkp.firstOrder s w = (u : W1p volume Ω 2) := by
+  match s, hreg with
+  | 0, _ => exact ⟨(u : W1p volume Ω 2), Wkp.firstOrder_zero _⟩
+  | 1, _ =>
+    choose z hz w hw _ using hasAdjointH2Regularity_iff.1 hreg2
+    have hzform (g) (v : W1p0 volume Ω 2) : P.form v (z g) = ⟪g, P.inclusion v⟫_ℝ := by
+      rw [hform, ← energyFormH1_zero_drift_transpose_apply,
+        (isWeakSolutionDirichlet_iff_inner _ _).1 (hz g) v, hval, W1p0.valueL_apply]
+    -- `z (mu • u)` and `u` solve the same source problem. Solutions are unique because the problem
+    -- is solvable for every right-hand side `g`.
+    have hzu : z (mu • P.inclusion u) = u := by
+      refine P.injective (ext_inner_left ℝ fun g ↦ ?_)
+      rw [← hzform, ← hzform, P.hermitian, star_trivial, hzform,
+        CompactFormPair.mem_formEigenspace.1 hu, real_inner_smul_left, RCLike.ofReal_real_eq_id,
+        id_eq]
+    exact ⟨w _, (hw _).trans (congrArg Subtype.val hzu)⟩
+  | s + 2, hreg => exact hreg (by omega) u hu
+
+/-- If the eigenfunctions for `mu` lie in `H^{s+1}(Ω)`, they have a bounded linear lift to
+`H^{s+1}(Ω)`, because the eigenspace is finite dimensional. -/
+private theorem exists_continuousLinearMap_firstOrder_eq
+    (hreg : ∀ u ∈ P.formEigenspace mu, ∃ w : Wkp volume Ω 2 (s + 1),
+      Wkp.firstOrder s w = (u : W1p volume Ω 2)) :
+    ∃ R : P.formEigenspace mu →L[ℝ] Wkp volume Ω 2 (s + 1), ∀ u : P.formEigenspace mu,
+      Wkp.firstOrder s (R u) = ((u : W1p0 volume Ω 2) : W1p volume Ω 2) := by
+  obtain ⟨R, hR⟩ := exists_comp_eq_of_range_le
+    (a := (W1p0 volume Ω 2).subtype ∘ₗ (P.formEigenspace mu).subtype)
+    (b := (Wkp.firstOrderL (mu := volume) (Omega := Ω) (p := 2) s).toLinearMap) (by
+      rintro _ ⟨u, rfl⟩
+      obtain ⟨w, hw⟩ := hreg u u.property
+      refine ⟨w, ?_⟩
+      rw [ContinuousLinearMap.coe_coe, Wkp.firstOrderL_apply, hw, LinearMap.comp_apply,
+        Submodule.subtype_apply, Submodule.subtype_apply])
+  refine ⟨R.toContinuousLinearMap, fun u ↦ ?_⟩
+  have h := LinearMap.congr_fun hR u
+  rwa [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, Wkp.firstOrderL_apply,
+    LinearMap.comp_apply, Submodule.subtype_apply, Submodule.subtype_apply] at h
 
 /-- The Galerkin approximation of an eigenfunction `u` in `H^{s+1}(Ω)`, that is the discrete
 solution with right-hand side `mu u`, has the error `h^s` in the gradient and `h^{s+1}` in
@@ -158,10 +134,10 @@ solution with right-hand side `mu u`, has the error `h^s` in the gradient and `h
 private theorem exists_eigenfunction_galerkin_error_le [NeZero d] (σ : ℝ) (hk : 1 ≤ k) (hsk : s ≤ k)
     (hval : P.inclusion = W1p0.valueL)
     (hform : ∀ u v, P.form u v = energyFormH1 A 0 0 (u : W1p volume Ω 2) (v : W1p volume Ω 2))
-    (hA : UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ (Fin d))) A lam Lam)
+    (hA : IsUniformlyEllipticAE volume (Ω : Set (EuclideanSpace ℝ (Fin d))) A lam Lam)
     (hAm : AEStronglyMeasurable A (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))
     (hreg2 : HasAdjointH2Regularity volume Ω A Creg)
-    (hreg : ∀ u ∈ P.formEigenspace mu, ∃ w : Wkp volume Ω 2 (s + 1),
+    (hreg : 1 < s → ∀ u ∈ P.formEigenspace mu, ∃ w : Wkp volume Ω 2 (s + 1),
       Wkp.firstOrder s w = (u : W1p volume Ω 2)) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh d, M.domainOpens = Ω →
       (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
@@ -170,57 +146,47 @@ private theorem exists_eigenfunction_galerkin_error_le [NeZero d] (σ : ℝ) (hk
           C * M.meshSize ^ (s + 1) * ‖W1p.value (u : W1p volume Ω 2)‖ ∧
         ‖W1p.gradient ((u : W1p volume Ω 2) - (S (mu • P.inclusion u) : W1p volume Ω 2))‖ ≤
           C * M.meshSize ^ s * ‖W1p.value (u : W1p volume Ω 2)‖ := by
-  obtain ⟨C₁, -, hAN⟩ := exists_aubinNitsche (σ := σ) hk hA.upper_nonneg
-    (fun _ hx ↦ hA.upper_bound hx) hAm hreg2
-  obtain ⟨C₂, hC₂, hrate⟩ := exists_galerkin_rate (σ := σ) hsk hA hAm
+  obtain ⟨R, hR⟩ := exists_continuousLinearMap_firstOrder_eq fun u hu ↦
+    exists_firstOrder_eq_of_mem_formEigenspace hval hform hreg2 hreg hu
+  -- Replace `A` by an almost everywhere equal field that is elliptic at every point.
+  obtain ⟨B, hAB, hB⟩ := hA.exists_ae_eq_uniformlyEllipticOn
+  replace hB := hB.mono_set (Set.subset_univ (Ω : Set (EuclideanSpace ℝ (Fin d))))
+  replace hAm := hAm.congr hAB
+  replace hform (u v) := (hform u v).trans (energyFormH1_congr_ae hAB .rfl .rfl _ _)
+  obtain ⟨C₁, hC₁, hL2⟩ := exists_galerkin_L2_rate (σ := σ) hk hsk hB hAm (hreg2.congr_ae hAB)
+  obtain ⟨C₂, -, hrate⟩ := exists_galerkin_rate (σ := σ) hsk hB hAm
   obtain ⟨K, hK, hKu⟩ := P.exists_norm_le_mul_norm_inclusion_of_mem_formEigenspace mu
-  -- The eigenspace is finite dimensional, so its lift to `H^{s+1}(Ω)` can be chosen linear and is
-  -- then bounded.
-  obtain ⟨R, hR⟩ := projective_lifting_property
-    (Wkp.firstOrderL (mu := volume) (Omega := Ω) (p := 2) s).toLinearMap.rangeRestrict
-    (((W1p0 volume Ω 2).subtype ∘ₗ (P.formEigenspace mu).subtype).codRestrict _
-      fun u ↦ (hreg u u.property).imp fun w hw ↦ (Wkp.firstOrderL_apply s w).trans hw)
-    (LinearMap.surjective_rangeRestrict _)
-  let R' : P.formEigenspace mu →L[ℝ] Wkp volume Ω 2 (s + 1) := R.toContinuousLinearMap
-  have hG : 0 ≤ C₂ * (‖R'‖ * K) := by positivity
-  refine ⟨max 1 C₁ * (C₂ * (‖R'‖ * K)), by positivity, fun M hM hσ hstar S hS u hu ↦ ?_⟩
+  refine ⟨max C₁ C₂ * (‖R‖ * K), by positivity, fun M hM hσ hstar S hS u hu ↦ ?_⟩
   have hh := M.meshSize_nonneg
-  have hσ' := isShapeRegular_const hσ
-  have hweak : IsWeakSolutionDirichlet A 0 0 (mu • P.inclusion u) u :=
+  have hσ' := isShapeRegular_const_iff.2 hσ
+  have hweak : IsWeakSolutionDirichlet B 0 0 (mu • P.inclusion u) u :=
     (isWeakSolutionDirichlet_iff_inner _ _).2 fun v ↦ by
-      rw [← hform, CompactFormPair.mem_formEigenspace.1 hu v, real_inner_smul_left, hval,
-        W1p0.valueL_apply, W1p0.valueL_apply]
-      rfl
-  have huh := isGalerkinSolution_solutionMap hval hform hS (mu • P.inclusion u)
-  have hw : Wkp.firstOrder s (R' ⟨u, hu⟩) = (u : W1p volume Ω 2) :=
-    (Wkp.firstOrderL_apply s _).symm.trans
-      (congrArg Subtype.val (LinearMap.congr_fun hR ⟨u, hu⟩))
-  have hKu' : ‖u‖ ≤ K * ‖W1p.value (u : W1p volume Ω 2)‖ := by
+      simpa only [hform, hval, W1p0.valueL_apply, real_inner_smul_left, RCLike.ofReal_real_eq_id,
+        id_eq] using CompactFormPair.mem_formEigenspace.1 hu v
+  have huh := hS.isGalerkinSolution hval hform (mu • P.inclusion u)
+  have hsemi : Wkp.seminorm (s + 1) (s + 1) le_rfl (R ⟨u, hu⟩) ≤
+      ‖R‖ * (K * ‖W1p.value (u : W1p volume Ω 2)‖) := by
+    refine ((Wkp.seminorm_le_norm _ _).trans (R.le_opNorm _)).trans ?_
+    gcongr
+    rw [← Submodule.norm_coe]
     simpa only [hval, W1p0.valueL_apply] using hKu mu le_rfl u hu
-  have hgrad : ‖W1p.gradient ((u : W1p volume Ω 2) - (S (mu • P.inclusion u) : W1p volume Ω 2))‖ ≤
-      C₂ * (‖R'‖ * K) * M.meshSize ^ s * ‖W1p.value (u : W1p volume Ω 2)‖ :=
-    calc _ ≤ C₂ * M.meshSize ^ s * Wkp.seminorm (s + 1) (s + 1) le_rfl (R' ⟨u, hu⟩) :=
-          hrate _ (fun _ ↦ hM) hσ' (fun _ ↦ hstar) _ hw hweak 0 _ huh
-      _ ≤ C₂ * M.meshSize ^ s * (‖R'‖ * (K * ‖W1p.value (u : W1p volume Ω 2)‖)) := by
-          gcongr
-          exact ((Wkp.seminorm_le_norm _ _).trans (R'.le_opNorm _)).trans (by gcongr; exact hKu')
+  -- Both rates have the form `c h^n |R u|` with `c ≤ max C₁ C₂`.
+  have key {c x : ℝ} {n : ℕ} (hc : c ≤ max C₁ C₂)
+      (hx : x ≤ c * M.meshSize ^ n * Wkp.seminorm (s + 1) (s + 1) le_rfl (R ⟨u, hu⟩)) :
+      x ≤ max C₁ C₂ * (‖R‖ * K) * M.meshSize ^ n * ‖W1p.value (u : W1p volume Ω 2)‖ :=
+    calc x ≤ max C₁ C₂ * M.meshSize ^ n * (‖R‖ * (K * ‖W1p.value (u : W1p volume Ω 2)‖)) :=
+          hx.trans (by gcongr)
       _ = _ := by ring
-  constructor
-  · calc _ ≤ C₁ * M.meshSize * _ := hAN _ (fun _ ↦ hM) hσ' (fun _ ↦ hstar) hweak 0 _ huh
-      _ ≤ max 1 C₁ * M.meshSize *
-          (C₂ * (‖R'‖ * K) * M.meshSize ^ s * ‖W1p.value (u : W1p volume Ω 2)‖) := by
-          gcongr
-          exact le_max_right _ _
-      _ = _ := by ring
-  · refine hgrad.trans ?_
-    gcongr ?_ * _ * _
-    exact le_mul_of_one_le_left hG (le_max_left _ _)
+  exact ⟨key (le_max_left _ _)
+      (hL2 _ (fun _ ↦ hM) hσ' (fun _ ↦ hstar) _ (hR ⟨u, hu⟩) hweak 0 _ huh),
+    key (le_max_right _ _)
+      (hrate _ (fun _ ↦ hM) hσ' (fun _ ↦ hstar) _ (hR ⟨u, hu⟩) hweak 0 _ huh)⟩
 
 variable (P σ k) in
 /-- `M` is a mesh of `Ω` with connected stars and shape bound `σ`, and `w j`, `j < dim V`, are
 discrete eigenvectors of `P` in its Lagrange space `V` of degree `k` with zero boundary values, for
 the Ritz values of `V` and with orthonormal images. -/
-private structure IsLagrangeEigenbasis [NeZero d] (M : SimplicialMesh d)
+private structure IsLagrangeEigenbasisOnAdmissibleMesh [NeZero d] (M : SimplicialMesh d)
     (w : ℕ → W1p0 volume Ω 2) : Prop where
   domainOpens_eq : M.domainOpens = Ω
   cellDiam_le : ∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball
@@ -237,13 +203,13 @@ tend to zero. -/
 private theorem exists_eventually_ellipticEigenfunction_L2_rate [NeZero d] (hk : 1 ≤ k)
     (hsk : s ≤ k) (hval : P.inclusion = W1p0.valueL)
     (hform : ∀ u v, P.form u v = energyFormH1 A 0 0 (u : W1p volume Ω 2) (v : W1p volume Ω 2))
-    (hA : UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ (Fin d))) A lam Lam)
+    (hA : IsUniformlyEllipticAE volume (Ω : Set (EuclideanSpace ℝ (Fin d))) A lam Lam)
     (hAm : AEStronglyMeasurable A (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))
     (hreg2 : HasAdjointH2Regularity volume Ω A Creg)
-    (hreg : ∀ u ∈ P.formEigenspace mu, ∃ w : Wkp volume Ω 2 (s + 1),
+    (hreg : 1 < s → ∀ u ∈ P.formEigenspace mu, ∃ w : Wkp volume Ω 2 (s + 1),
       Wkp.firstOrder s w = (u : W1p volume Ω 2))
     {ι : Type*} {l : Filter ι} {M : ι → SimplicialMesh d} {w : ι → ℕ → W1p0 volume Ω 2}
-    (hw : ∀ i, IsLagrangeEigenbasis P σ k (M i) (w i))
+    (hw : ∀ i, IsLagrangeEigenbasisOnAdmissibleMesh P σ k (M i) (w i))
     (hh : Tendsto (fun i ↦ (M i).meshSize) l (𝓝 0)) :
     ∃ C : ℝ, ∀ᶠ i in l, ∀ u ∈ P.formEigenspace mu,
       ∃ v ∈ span ℝ (w i '' {j | j < finrank ℝ ((M i).lagrangeSubmoduleW1p0 k Ω 2) ∧
@@ -252,7 +218,8 @@ private theorem exists_eventually_ellipticEigenfunction_L2_rate [NeZero d] (hk :
           C * (M i).meshSize ^ (s + 1) * ‖W1p.value (u : W1p volume Ω 2)‖ ∧
         ‖W1p.gradient ((u : W1p volume Ω 2) - (v : W1p volume Ω 2))‖ ≤
           C * (M i).meshSize ^ s * ‖W1p.value (u : W1p volume Ω 2)‖ := by
-  obtain ⟨α, hα, hcoer⟩ := exists_pos_mul_norm_sq_le_energy_of_elliptic hform hA hAm
+  obtain ⟨α, hα, hcoer⟩ :=
+    CompactFormPair.exists_pos_mul_norm_sq_le_energy_of_isUniformlyEllipticAE hform hA hAm
   obtain ⟨S₀, hS₀, -⟩ :=
     P.existsUnique_isSolutionMap hα (L := ⊤) (fun u _ ↦ hcoer u) isClosed_univ
   choose S hS _ using fun i ↦ P.existsUnique_isSolutionMap hα
@@ -272,66 +239,51 @@ private theorem exists_eventually_ellipticEigenfunction_L2_rate [NeZero d] (hk :
   obtain ⟨h₀, h₁⟩ := hCu _ (hw i).domainOpens_eq (hw i).cellDiam_le (hw i).hasConnectedStars _
     (hS i) u hu
   have hh₀ := (M i).meshSize_nonneg
-  rw [hval, W1p0.valueL_apply, W1p0.valueL_apply, ← hval] at hvH
-  refine ⟨v, hv, ?_, ?_⟩
-  · calc _ ≤ B * _ := hvH
-      _ ≤ |B| * (C * (M i).meshSize ^ (s + 1) * ‖W1p.value (u : W1p volume Ω 2)‖) := by
-          gcongr
-          · exact le_abs_self B
-          · exact h₀
-      _ ≤ |B| * (2 * C * (M i).meshSize ^ (s + 1) * ‖W1p.value (u : W1p volume Ω 2)‖) := by
-          gcongr
-          linarith only [hC]
+  have hincl (x y : W1p0 volume Ω 2) :
+      P.inclusion (x - y) = W1p.value ((x : W1p volume Ω 2) - (y : W1p volume Ω 2)) := by
+    rw [hval, W1p0.valueL_apply, Submodule.coe_sub]
+  rw [hincl u v, hincl u] at hvH
+  have key {x y h c : ℝ} (hx : x ≤ B * y) (hy₀ : 0 ≤ y) (hy : y ≤ 2 * C * h * c) :
+      x ≤ |B| * (2 * C) * h * c :=
+    calc x ≤ |B| * (2 * C * h * c) :=
+          hx.trans (mul_le_mul (le_abs_self B) hy hy₀ (abs_nonneg B))
       _ = _ := by ring
-  · have h₂ : ‖u - S i (mu • P.inclusion u)‖ ≤
-        2 * C * (M i).meshSize ^ s * ‖W1p.value (u : W1p volume Ω 2)‖ := by
-      refine (W1p.norm_le_norm_value_add_norm_gradient _).trans ((add_le_add h₀ h₁).trans ?_)
-      have h₃ : C * (M i).meshSize ^ (s + 1) ≤ C * (M i).meshSize ^ s := by
-        gcongr C * ?_
-        exact pow_le_pow_of_le_one hh₀ hi.2 s.le_succ
-      rw [← add_mul]
-      gcongr
-      linarith only [h₃]
-    calc _ ≤ ‖u - v‖ := W1p.norm_gradient_le _
-      _ ≤ B * _ := hvV
-      _ ≤ |B| * (2 * C * (M i).meshSize ^ s * ‖W1p.value (u : W1p volume Ω 2)‖) := by
-          gcongr
-          exact le_abs_self B
-      _ = _ := by ring
-
-/-- For mesh sizes `h` bounded below by `δ > 0`, a constant is at most a multiple of `h ^ n`, with
-one factor for all `n ≤ m`. -/
-private theorem le_mul_pow_mul_pow_of_le {K δ h : ℝ} (hK : 0 ≤ K) (hδ : 0 < δ) (hh : δ ≤ h)
-    {n m : ℕ} (hn : n ≤ m) : K ≤ K * (1 + δ⁻¹) ^ m * h ^ n := by
-  have h₀ : 0 ≤ h := hδ.le.trans hh
-  have h₁ : 1 ≤ (1 + δ⁻¹) * h := by
-    rw [add_mul, one_mul]
-    exact le_add_of_nonneg_of_le h₀ ((one_le_inv_mul₀ hδ).2 hh)
-  calc K ≤ K * ((1 + δ⁻¹) * h) ^ n := le_mul_of_one_le_right hK (one_le_pow₀ h₁)
-    _ = K * (1 + δ⁻¹) ^ n * h ^ n := by rw [mul_pow, mul_assoc]
-    _ ≤ K * (1 + δ⁻¹) ^ m * h ^ n := by
-        gcongr
-        exact le_add_of_nonneg_right (by positivity)
+  refine ⟨v, hv, key hvH (norm_nonneg _) (h₀.trans (by gcongr; linarith only [hC])), ?_⟩
+  have h₂ : ‖u - S i (mu • P.inclusion u)‖ ≤
+      2 * C * (M i).meshSize ^ s * ‖W1p.value (u : W1p volume Ω 2)‖ := by
+    rw [← Submodule.norm_coe, Submodule.coe_sub]
+    refine (W1p.norm_le_norm_value_add_norm_gradient _).trans ((add_le_add h₀ h₁).trans ?_)
+    have h₃ : C * (M i).meshSize ^ (s + 1) ≤ C * (M i).meshSize ^ s := by
+      gcongr C * ?_
+      exact pow_le_pow_of_le_one hh₀ hi.2 s.le_succ
+    rw [← add_mul]
+    gcongr
+    linarith only [h₃]
+  refine le_trans ?_ (key hvV (norm_nonneg _) h₂)
+  rw [← Submodule.norm_coe, Submodule.coe_sub]
+  exact W1p.norm_gradient_le _
 
 variable (σ) in
 /-- **The `L²` rate for eigenfunctions of an elliptic operator.** In positive dimension, let `P` be
 the compact form pair of the value map `H¹₀(Ω) → L²(Ω)` and the energy form of `-div(A ∇u)`, with
-`A` uniformly elliptic, and let the adjoint source problem have `H²` regularity. If every
-eigenfunction for the eigenvalue `mu` lies in `H^{s+1}(Ω)`, `s ≤ k` and `1 ≤ k`, then there is one
-constant `C` such that the following holds for every mesh `M` of `Ω` with connected stars and
-`h_K ≤ σ ρ_K` on each cell.
+`A` almost everywhere uniformly elliptic, and let the adjoint source problem have `H²` regularity.
+Let `s ≤ k` and `1 ≤ k`, and if `s > 1` let every eigenfunction for the eigenvalue `mu` lie in
+`H^{s+1}(Ω)`; for `s ≤ 1` this follows from the `H²` regularity. Then there is one constant `C` such
+that the following holds for every mesh `M` of `Ω` with connected stars and `h_K ≤ σ ρ_K` on each
+cell.
 
 Let `V` be the Lagrange space of degree `k` with zero boundary values, and let `w j`, `j < dim V`,
-be discrete eigenfunctions for its Ritz values, orthonormal in `L²(Ω)`. Every eigenfunction `u` for
-`mu` has a combination `v` of the `w j` at the positions `j < dim V` of `mu` in the list of
-eigenvalues with `‖u - v‖ ≤ C h^{s+1} ‖u‖` and `‖∇(u - v)‖ ≤ C h^s ‖u‖` in `L²(Ω)`. -/
+be discrete eigenfunctions for its Ritz values, orthonormal in `L²(Ω)`. Let `λ₀ ≤ λ₁ ≤ ⋯` be the
+eigenvalues of the operator on `H¹₀(Ω)`, counted with multiplicity. Every eigenfunction `u` for `mu`
+has a combination `v` of the `w j` with `j < dim V` and `λ_j = mu` such that
+`‖u - v‖ ≤ C h^{s+1} ‖u‖` and `‖∇(u - v)‖ ≤ C h^s ‖u‖` in `L²(Ω)`. -/
 theorem exists_ellipticEigenfunction_L2_rate [NeZero d] (hk : 1 ≤ k) (hsk : s ≤ k)
     (hval : P.inclusion = W1p0.valueL)
     (hform : ∀ u v, P.form u v = energyFormH1 A 0 0 (u : W1p volume Ω 2) (v : W1p volume Ω 2))
-    (hA : UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ (Fin d))) A lam Lam)
+    (hA : IsUniformlyEllipticAE volume (Ω : Set (EuclideanSpace ℝ (Fin d))) A lam Lam)
     (hAm : AEStronglyMeasurable A (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))
     (hreg2 : HasAdjointH2Regularity volume Ω A Creg)
-    (hreg : ∀ u ∈ P.formEigenspace mu, ∃ w : Wkp volume Ω 2 (s + 1),
+    (hreg : 1 < s → ∀ u ∈ P.formEigenspace mu, ∃ w : Wkp volume Ω 2 (s + 1),
       Wkp.firstOrder s w = (u : W1p volume Ω 2)) :
     ∃ C : ℝ, ∀ M : SimplicialMesh d, M.domainOpens = Ω →
       (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
@@ -352,7 +304,8 @@ theorem exists_ellipticEigenfunction_L2_rate [NeZero d] (hk : 1 ≤ k) (hsk : s 
   obtain ⟨K, hK, hKu⟩ := P.exists_norm_le_mul_norm_inclusion_of_mem_formEigenspace mu
   -- Apply the rate along the family of all admissible meshes and discrete eigenfunctions, as the
   -- mesh size tends to zero. This gives a constant for all meshes of size less than some `δ`.
-  let ι := {x : SimplicialMesh d × (ℕ → W1p0 volume Ω 2) // IsLagrangeEigenbasis P σ k x.1 x.2}
+  let ι := {x : SimplicialMesh d × (ℕ → W1p0 volume Ω 2) //
+    IsLagrangeEigenbasisOnAdmissibleMesh P σ k x.1 x.2}
   obtain ⟨C, hC⟩ := exists_eventually_ellipticEigenfunction_L2_rate (ι := ι) hk hsk hval hform hA
     hAm hreg2 hreg (fun x ↦ x.property) tendsto_comap
   obtain ⟨δ, hδ, hCδ⟩ := Metric.eventually_nhds_iff.1 (eventually_comap.1 hC)
@@ -374,27 +327,31 @@ theorem exists_ellipticEigenfunction_L2_rate [NeZero d] (hk : 1 ≤ k) (hsk : s 
   · refine (le_mul_of_one_le_left (norm_nonneg _) ?_).trans
       (mul_le_mul_of_nonneg_right (key le_rfl) (norm_nonneg _))
     exact le_add_of_nonneg_right hK
-  · refine ((W1p.norm_gradient_le _).trans hKu').trans
+  · have hgrad := W1p.norm_gradient_le (u : W1p volume Ω 2)
+    rw [Submodule.norm_coe] at hgrad
+    refine (hgrad.trans hKu').trans
       (mul_le_mul_of_nonneg_right (le_trans ?_ (key s.le_succ)) (norm_nonneg _))
     exact le_add_of_nonneg_left zero_le_one
 
 variable (σ) in
 /-- **The `L²` rate for eigenfunctions of the Dirichlet Laplacian** (Boffi, Theorem 10.5). Let `Ω`
 be a bounded open set of positive dimension on which Poisson's equation with zero boundary values
-has `H²` regularity. If every eigenfunction of the Dirichlet Laplacian for the eigenvalue `mu` lies
-in `H^{s+1}(Ω)`, `s ≤ k` and `1 ≤ k`, then there is one constant `C` such that the following holds
-for every mesh `M` of `Ω` with connected stars and `h_K ≤ σ ρ_K` on each cell.
+has `H²` regularity. Let `s ≤ k` and `1 ≤ k`, and if `s > 1` let every eigenfunction of the
+Dirichlet Laplacian for the eigenvalue `mu` lie in `H^{s+1}(Ω)`; for `s ≤ 1` this follows from the
+`H²` regularity. Then there is one constant `C` such that the following holds for every mesh `M` of
+`Ω` with connected stars and `h_K ≤ σ ρ_K` on each cell.
 
 Let `V` be the Lagrange space of degree `k` with zero boundary values, and let `w j`, `j < dim V`,
-be discrete eigenfunctions for its Ritz values, orthonormal in `L²(Ω)`. Every eigenfunction `u` for
-`mu` has a combination `v` of the `w j` at the positions `j < dim V` of `mu` in the list of
-eigenvalues with `‖u - v‖ ≤ C h^{s+1} ‖u‖` and `‖∇(u - v)‖ ≤ C h^s ‖u‖` in `L²(Ω)`. If `mu` is the
-`l`-th eigenvalue and has multiplicity `m`, starting at the position `l`, these are the `w j` with
+be discrete eigenfunctions for its Ritz values, orthonormal in `L²(Ω)`. Let `λ₀ ≤ λ₁ ≤ ⋯` be the
+eigenvalues of the operator on `H¹₀(Ω)`, counted with multiplicity. Every eigenfunction `u` for `mu`
+has a combination `v` of the `w j` with `j < dim V` and `λ_j = mu` such that
+`‖u - v‖ ≤ C h^{s+1} ‖u‖` and `‖∇(u - v)‖ ≤ C h^s ‖u‖` in `L²(Ω)`. If `mu` has
+multiplicity `m ≥ 1` and `l` is the least index with `λ_l = mu`, these are the `w j` with
 `l ≤ j < l + m` and `j < dim V`. -/
 theorem exists_dirichletEigenfunction_L2_rate [NeZero d]
     (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) (hk : 1 ≤ k) (hsk : s ≤ k)
     (hreg2 : HasAdjointH2Regularity volume Ω (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg)
-    (hreg : ∀ u ∈ (dirichletLaplacianFormPair hΩ).formEigenspace mu,
+    (hreg : 1 < s → ∀ u ∈ (dirichletLaplacianFormPair hΩ).formEigenspace mu,
       ∃ w : Wkp volume Ω 2 (s + 1), Wkp.firstOrder s w = (u : W1p volume Ω 2)) :
     ∃ C : ℝ, ∀ M : SimplicialMesh d, M.domainOpens = Ω →
       (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
@@ -416,7 +373,8 @@ theorem exists_dirichletEigenfunction_L2_rate [NeZero d]
   obtain ⟨C, hC⟩ := exists_ellipticEigenfunction_L2_rate σ hk hsk
     (dirichletLaplacianFormPair_inclusion hΩ)
     (fun u v ↦ by rw [dirichletLaplacianFormPair_form, dirichletFormH1L0_apply])
-    (uniformlyEllipticOn_const_one_one _) aestronglyMeasurable_const hreg2 hreg
+    ((uniformlyEllipticOn_const_one_one _).isUniformlyEllipticAE
+      Ω.isOpen.measurableSet.nullMeasurableSet) aestronglyMeasurable_const hreg2 hreg
   refine ⟨C, fun M hM hσ hstar w hwL hw heq ↦ hC M hM hσ hstar w hwL
     (by simpa only [dirichletLaplacianFormPair_inclusion, W1p0.valueL_apply] using hw)
     fun j hj v hv ↦ ?_⟩
