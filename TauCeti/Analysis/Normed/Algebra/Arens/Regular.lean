@@ -162,9 +162,10 @@ end TauCeti
 
 namespace ContinuousLinearMap
 
-variable {𝕜 A B : Type*} [RCLike 𝕜]
+section DoubleLimit
+
+variable {𝕜 A : Type*} [RCLike 𝕜]
   [NonUnitalSeminormedRing A] [NormedSpace 𝕜 A] [IsScalarTower 𝕜 A A] [SMulCommClass 𝕜 A A]
-  [NonUnitalSeminormedRing B] [NormedSpace 𝕜 B] [IsScalarTower 𝕜 B B] [SMulCommClass 𝕜 B B]
 
 /-- An obstruction to Arens regularity: if for some functional `f` and bounded sequences `a` and `b`
 the value `f (a m * b n)` is `α` for `m < n` and `β ≠ α` for `n < m`, then `A` is not Arens
@@ -175,6 +176,12 @@ theorem not_isArensRegular_mul_of_forall_lt (f : StrongDual 𝕜 A) {a b : ℕ �
     ¬ (mul 𝕜 A).IsArensRegular :=
   not_isArensRegular_of_forall_lt f ha hb hαβ (by simpa only [mul_apply'] using hα)
     (by simpa only [mul_apply'] using hβ)
+
+end DoubleLimit
+
+variable {𝕜 A B : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+  [NonUnitalSeminormedRing A] [NormedSpace 𝕜 A] [IsScalarTower 𝕜 A A] [SMulCommClass 𝕜 A A]
+  [NonUnitalSeminormedRing B] [NormedSpace 𝕜 B] [IsScalarTower 𝕜 B B] [SMulCommClass 𝕜 B B]
 
 /-- Arens regularity passes to subalgebras: an algebra with a continuous homomorphism, bounded
 below, into an Arens regular algebra is Arens regular. -/
@@ -210,7 +217,8 @@ theorem IsArensRegular.quotient {R : Type*} [SeminormedRing R] [NormedAlgebra �
 end ContinuousLinearMap
 
 /-- Every subalgebra of an Arens regular normed algebra is Arens regular. -/
-theorem NonUnitalSubalgebra.isArensRegular_mul {𝕜 A : Type*} [RCLike 𝕜]
+theorem NonUnitalSubalgebra.isArensRegular_mul {𝕜 A : Type*}
+    [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
     [NonUnitalSeminormedRing A] [NormedSpace 𝕜 A] [IsScalarTower 𝕜 A A] [SMulCommClass 𝕜 A A]
     (S : NonUnitalSubalgebra 𝕜 A)
     (hA : (ContinuousLinearMap.mul 𝕜 A).IsArensRegular) :

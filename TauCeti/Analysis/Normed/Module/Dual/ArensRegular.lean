@@ -147,6 +147,46 @@ theorem arensTopologicalCenter_eq_top_iff {B : E →L[𝕜] F →L[𝕜] G} :
     B.arensTopologicalCenter = ⊤ ↔ B.IsArensRegular := by
   simp only [Submodule.eq_top_iff', mem_arensTopologicalCenter_iff, isArensRegular_iff]
 
+/-! ### Inheritance -/
+
+section Inheritance
+
+variable [IsRCLikeNormedField 𝕜] {E' F' G' : Type*}
+  [SeminormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  [SeminormedAddCommGroup F'] [NormedSpace 𝕜 F']
+  [SeminormedAddCommGroup G'] [NormedSpace 𝕜 G']
+  {B : E →L[𝕜] F →L[𝕜] G} {B' : E' →L[𝕜] F' →L[𝕜] G'}
+
+/-- Arens regularity passes to restrictions: if `U (B x y) = B' (S x) (T y)` with `U` bounded below
+and `B'` is Arens regular, then so is `B`. -/
+theorem IsArensRegular.of_norm_le_mul_norm (hB' : B'.IsArensRegular) (S : E →L[𝕜] E')
+    (T : F →L[𝕜] F') (U : G →L[𝕜] G') (h : ∀ x y, U (B x y) = B' (S x) (T y)) {K : ℝ≥0}
+    (hU : ∀ z, ‖z‖ ≤ K * ‖U z‖) : B.IsArensRegular := by
+  rw [isArensRegular_iff] at hB' ⊢
+  have h' b a : U (B.flip b a) = B'.flip (T b) (S a) := by simpa only [flip_apply] using h a b
+  intro x y
+  ext f
+  -- `f` extends along `U`, so it is enough to compare after applying the second adjoint of `U`.
+  obtain ⟨g, rfl⟩ := U.surjective_precomp_of_norm_le_mul_norm hU f
+  have h₁ := congr($(precomp_precomp_arensExtension B B' S T U h x y) g)
+  have h₂ := congr($(precomp_precomp_arensExtension B.flip B'.flip T S U h' y x) g)
+  simpa using h₁.trans (congr($(hB' _ _) g).trans h₂.symm)
+
+/-- Arens regularity passes to quotients: if `U (B x y) = B' (S x) (T y)` with `S` and `T` open and
+`B` is Arens regular, then so is `B'`. -/
+theorem IsArensRegular.of_isOpenMap (hB : B.IsArensRegular) (S : E →L[𝕜] E') (T : F →L[𝕜] F')
+    (U : G →L[𝕜] G') (h : ∀ x y, U (B x y) = B' (S x) (T y)) (hS : IsOpenMap S)
+    (hT : IsOpenMap T) : B'.IsArensRegular := by
+  rw [isArensRegular_iff] at hB ⊢
+  intro x y
+  obtain ⟨x, rfl⟩ := S.surjective_precomp_precomp_of_isOpenMap hS x
+  obtain ⟨y, rfl⟩ := T.surjective_precomp_precomp_of_isOpenMap hT y
+  rw [← precomp_precomp_arensExtension B B' S T U h, hB,
+    precomp_precomp_arensExtension B.flip B'.flip T S U fun b a ↦ by
+      simpa only [flip_apply] using h a b]
+
+end Inheritance
+
 /-! ### Interchange of the two evaluations -/
 
 /-- The two extensions of `B` agree at `f` for all bidual arguments iff the two extensions of the
@@ -205,46 +245,6 @@ theorem not_isArensRegular_of_forall_lt {B : E →L[𝕜] F →L[𝕜] G} (f : S
     tendsto_const_nhds
     (fun n ↦ tendsto_const_nhds.congr' <| (eventually_gt_atTop n).mono fun m hm ↦ (hβ m n hm).symm)
     tendsto_const_nhds
-
-/-! ### Inheritance -/
-
-section Inheritance
-
-variable {E' F' G' : Type*}
-  [SeminormedAddCommGroup E'] [NormedSpace 𝕜 E']
-  [SeminormedAddCommGroup F'] [NormedSpace 𝕜 F']
-  [SeminormedAddCommGroup G'] [NormedSpace 𝕜 G']
-  {B : E →L[𝕜] F →L[𝕜] G} {B' : E' →L[𝕜] F' →L[𝕜] G'}
-
-/-- Arens regularity passes to restrictions: if `U (B x y) = B' (S x) (T y)` with `U` bounded below
-and `B'` is Arens regular, then so is `B`. -/
-theorem IsArensRegular.of_norm_le_mul_norm (hB' : B'.IsArensRegular) (S : E →L[𝕜] E')
-    (T : F →L[𝕜] F') (U : G →L[𝕜] G') (h : ∀ x y, U (B x y) = B' (S x) (T y)) {K : ℝ≥0}
-    (hU : ∀ z, ‖z‖ ≤ K * ‖U z‖) : B.IsArensRegular := by
-  rw [isArensRegular_iff] at hB' ⊢
-  have h' b a : U (B.flip b a) = B'.flip (T b) (S a) := by simpa only [flip_apply] using h a b
-  intro x y
-  ext f
-  -- `f` extends along `U`, so it is enough to compare after applying the second adjoint of `U`.
-  obtain ⟨g, rfl⟩ := U.surjective_precomp_of_norm_le_mul_norm hU f
-  have h₁ := congr($(precomp_precomp_arensExtension B B' S T U h x y) g)
-  have h₂ := congr($(precomp_precomp_arensExtension B.flip B'.flip T S U h' y x) g)
-  simpa using h₁.trans (congr($(hB' _ _) g).trans h₂.symm)
-
-/-- Arens regularity passes to quotients: if `U (B x y) = B' (S x) (T y)` with `S` and `T` open and
-`B` is Arens regular, then so is `B'`. -/
-theorem IsArensRegular.of_isOpenMap (hB : B.IsArensRegular) (S : E →L[𝕜] E') (T : F →L[𝕜] F')
-    (U : G →L[𝕜] G') (h : ∀ x y, U (B x y) = B' (S x) (T y)) (hS : IsOpenMap S)
-    (hT : IsOpenMap T) : B'.IsArensRegular := by
-  rw [isArensRegular_iff] at hB ⊢
-  intro x y
-  obtain ⟨x, rfl⟩ := S.surjective_precomp_precomp_of_isOpenMap hS x
-  obtain ⟨y, rfl⟩ := T.surjective_precomp_precomp_of_isOpenMap hT y
-  rw [← precomp_precomp_arensExtension B B' S T U h, hB,
-    precomp_precomp_arensExtension B.flip B'.flip T S U fun b a ↦ by
-      simpa only [flip_apply] using h a b]
-
-end Inheritance
 
 /-! ### Weakly almost periodic functionals -/
 
