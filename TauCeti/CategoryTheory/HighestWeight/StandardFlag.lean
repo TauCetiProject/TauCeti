@@ -19,8 +19,10 @@ Let `Δ(λ)`, `∇(λ)` be the standard and costandard objects of a highest weig
 be an object of finite length with composition factors `L(ν)`. If `Ext²(Δ(λ), ∇(μ)) = 0` for all
 `λ` and `μ`, then `M` has a finite filtration with factors `Δ(λ)` as soon as `Ext¹(M, ∇(μ)) = 0`
 for all `μ` (`TauCeti.HighestWeightSystem.hasStandardFlag_of_ext_eq_zero`). If also
-`Ext¹(Δ(λ), ∇(μ)) = 0`, this is an equivalence, and the kernel of an epimorphism between objects
-with such filtrations has such a filtration.
+`Ext¹(Δ(λ), ∇(μ)) = 0`, this is an equivalence
+(`TauCeti.HighestWeightSystem.hasStandardFlag_iff_ext_eq_zero`), and the kernel of an epimorphism
+between objects with such filtrations has such a filtration
+(`TauCeti.HighestWeightSystem.HasStandardFlag.kernel`).
 
 The hypothesis on `Ext²` does not follow from the one on `Ext¹`. Consider representations of the
 quiver with vertices `1`, `2` and arrows `1 → 2`, `2 → 1`, in which all paths of length two are

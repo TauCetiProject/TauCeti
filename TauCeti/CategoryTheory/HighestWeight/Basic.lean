@@ -188,20 +188,16 @@ theorem hasLabelsIn_costandard : H.HasLabelsIn (Set.Iic lam) (H.costandard lam) 
     (H.hasLabelsIn_simple Set.self_mem_Iic)
     (H.hasLabelsIn_mono Set.Iio_subset_Iic_self _ (H.hasFiniteFlag_cokernel_socle lam))
 
-/-- The factors `L(ν)` allowed in `HasLabelsIn` are simple. -/
-private theorem simple_of_ofObjOn (X : C) (hX : ObjectProperty.ofObjOn H.simple S X) :
-    Simple X := by
-  obtain ⟨nu, -, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff _).mp hX
-  exact Simple.of_iso e
-
 /-- The objects with composition factors `L(ν)`, `ν ∈ S`, are closed under subobjects. -/
 theorem hasLabelsIn_of_mono (hM : H.HasLabelsIn S M) (i : N ⟶ M) [Mono i] :
     H.HasLabelsIn S N :=
-  (ExactStructure.isSerreClass_hasFiniteFlag_of_simple H.simple_of_ofObjOn).prop_of_mono i hM
+  (ExactStructure.filteredBy H.simple S).prop_of_mono i hM
 
 /-- An object with composition factors `L(ν)`, `ν ∈ S`, has finite length. -/
 theorem HasLabelsIn.length_ne_top (hM : H.HasLabelsIn S M) : length M ≠ ⊤ :=
-  hM.length_ne_top_of_simple H.simple_of_ofObjOn
+  hM.length_ne_top_of_simple fun _ hX => by
+    obtain ⟨_, -, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff _).mp hX
+    exact Simple.of_iso e
 
 /-- An object with composition factors `L(ν)`, `ν ∈ S`, has labels in a finite subset of `S`. -/
 theorem exists_finite_labels (hM : H.HasLabelsIn S M) :
