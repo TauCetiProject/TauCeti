@@ -9,9 +9,9 @@ public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import Mathlib.LinearAlgebra.Projection
 public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
-import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.FiberBundle.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
 import TauCeti.Topology.VectorBundle.Coordinates.Apply
 import TauCeti.Topology.VectorBundle.Trivialization
 
@@ -457,14 +457,9 @@ theorem mdifferentiableAt_bilinearField_of_apply₂
     (contMDiffAt_totalSpaceMk_trivializationAt_symm (n := 1) x c).mdifferentiableAt one_ne_zero
   rw [mdifferentiableAt_hom_bundle]
   refine ⟨mdifferentiableAt_id, ?_⟩
-  have key (u w : F) : MDiffAt (fun y ↦ ContinuousLinearMap.inCoordinates F V (F →L[𝕜] G)
-      (fun z ↦ V z →L[𝕜] G) x y x y (β y) u w) x :=
+  exact mdifferentiableAt_clm_apply.2 fun u ↦ mdifferentiableAt_clm_apply.2 fun w ↦
     (hβ (hsec u) (hsec w)).congr_of_eventuallyEq
       (ContinuousLinearMap.inCoordinates_apply_apply_eventuallyEq β x u w)
-  -- Continuity and differentiability in the chart may be tested on pairs of model vectors.
-  rw [mdifferentiableAt_iff]
-  exact ⟨continuousAt_clm_apply.2 fun u ↦ continuousAt_clm_apply.2 fun w ↦ (key u w).continuousAt,
-    differentiableWithinAt_clm_apply₂.2 fun u w ↦ ((mdifferentiableAt_iff _ _).1 (key u w)).2⟩
 
 end TauCeti.Manifold
 
