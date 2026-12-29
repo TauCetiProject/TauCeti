@@ -101,9 +101,12 @@ theorem exists_isOfFinOrder_smul_eq_exists_smul_ne_of_mem_isotropy [CompactSpace
   have : T1Space M := I'.t1Space M
   have hclosed := isClosed_ker_toPermHom G M fun y ↦
     (ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞) y).continuous
-  have hsub : closedOneParameterSubgroup ξ ≤ (toPermHom G M).ker :=
-    ((isTorus_closedOneParameterSubgroup ξ).subset_closure_setOf_isOfFinOrder I).trans
-      (closure_minimal (fun g hg ↦ mem_ker_toPermHom_iff.2 (h g hg.2 (hle hg.1))) hclosed)
+  have hsub : closedOneParameterSubgroup ξ ≤ (toPermHom G M).ker := by
+    rw [← SetLike.coe_subset_coe]
+    refine ((isTorus_closedOneParameterSubgroup ξ).subset_closure_setOf_isOfFinOrder I).trans
+      (closure_minimal (fun g hg ↦ ?_) hclosed)
+    rw [SetLike.mem_coe, mem_ker_toPermHom_iff]
+    exact h g hg.2 (mem_stabilizer_iff.1 (hle hg.1))
   refine hξ0 ?_
   exact (InfinitesimalAction.mem_ker_toLinearMap_iff _).1
     (InfinitesimalAction.mem_ker_toLinearMap_fundamental_iff.2 fun t ↦
@@ -125,6 +128,7 @@ theorem exists_isOpen_dense_forall_isotropy_eq_bot [CompactSpace G] [IsMulCommut
     ((finite_setOf_pow_eq_one I two_ne_zero).subset fun g (hg : g ∈ S) ↦ hg.1).to_subtype
   have hsmooth (g : G) : ContMDiff I' I' 1 fun x : M ↦ g • x :=
     (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') (n := ∞) g).of_le ENat.LEInfty.out
+  -- `fixedBy M g` is the fixed point set of the map `x ↦ g • x` by definition.
   have hclosed (g : S) : IsClosed (fixedBy M (g : G)) :=
     isClosed_fixedPoints (hsmooth g).continuous
   -- The fixed set of an involution `g ≠ 1` has empty interior, by the identity principle.
@@ -132,14 +136,15 @@ theorem exists_isOpen_dense_forall_isotropy_eq_bot [CompactSpace G] [IsMulCommut
     rw [(hclosed g).isNowhereDense_iff]
     refine interior_fixedBy_eq_empty (isOfFinOrder_iff_pow_eq_one.2 ⟨2, two_pos, g.property.1⟩)
       ?_ (hsmooth g)
-    simpa [Set.eq_univ_iff_forall] using mt fixedBy_eq_univ_iff_eq_one.1 g.property.2
+    simpa only [Set.eq_univ_iff_forall, mem_fixedBy, not_forall] using
+      mt fixedBy_eq_univ_iff_eq_one.1 g.property.2
   refine ⟨(⋃ g : S, fixedBy M (g : G))ᶜ, (isClosed_iUnion_of_finite hclosed).isOpen_compl, ?_,
     fun x hx ↦ ?_⟩
   · rw [← interior_eq_empty_iff_dense_compl]
     exact (isClosed_iUnion_of_finite hclosed).isNowhereDense_iff.1 (IsNowhereDense.iUnion hnd)
   · by_contra h
     obtain ⟨g, hg2, hg1, hgx⟩ := exists_sq_eq_one_ne_one_smul_eq_of_isotropy_ne_bot h
-    exact hx (mem_iUnion.2 ⟨⟨g, hg2, hg1⟩, hgx⟩)
+    exact hx (mem_iUnion.2 ⟨⟨g, hg2, hg1⟩, mem_fixedBy.2 hgx⟩)
 
 /-- **The locally free points of an effective action of a compact commutative Lie group are
 dense.** -/

@@ -120,9 +120,10 @@ theorem isNullSet_setOf_isotropy_ne_ker [CompactSpace G] [IsMulCommutative G]
   -- acting nontrivially.
   obtain ⟨ξ, hξ, hξk⟩ := not_le_iff_exists_mem_notMem.1 fun hle ↦
     hx (le_antisymm hle (InfinitesimalAction.ker_toLinearMap_le_isotropy _ x))
-  obtain ⟨g, hg, hgx, hgy⟩ := exists_isOfFinOrder_smul_eq_exists_smul_ne_of_mem_isotropy hξ
+  obtain ⟨g, hg, hgx, hgy⟩ := exists_isOfFinOrder_smul_eq_exists_smul_ne_of_mem_isotropy
+    ((LieSubalgebra.mem_toSubmodule _).1 hξ)
     (mt (InfinitesimalAction.mem_ker_toLinearMap_iff _).2 hξk)
-  exact mem_iUnion₂.2 ⟨g, ⟨hg, hgy⟩, hgx⟩
+  exact mem_iUnion₂.2 ⟨g, ⟨hg, hgy⟩, mem_fixedBy.2 hgx⟩
 
 variable [CompleteSpace E] in
 /-- **Effective actions of compact commutative Lie groups are locally free almost everywhere.**
@@ -152,7 +153,8 @@ theorem isNullSet_setOf_stabilizer_ne_bot [CompactSpace G] [IsMulCommutative G] 
   -- point since the action is effective.
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
   obtain ⟨g, hg, hg1, hgx⟩ := I.exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot hx
-  refine mem_iUnion₂.2 ⟨g, ⟨hg, ?_⟩, hgx⟩
-  simpa [Set.eq_univ_iff_forall] using mt fixedBy_eq_univ_iff_eq_one.1 hg1
+  refine mem_iUnion₂.2 ⟨g, ⟨hg, ?_⟩, mem_fixedBy.2 hgx⟩
+  simpa only [Set.eq_univ_iff_forall, mem_fixedBy, not_forall] using
+    mt fixedBy_eq_univ_iff_eq_one.1 hg1
 
 end TauCeti.Lie

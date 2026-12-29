@@ -66,14 +66,14 @@ theorem finite_setOf_pow_eq_one {n : ℕ} (hn : n ≠ 0) :
     let e := leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
       BoundarylessManifold.isInteriorPoint
     have hexp (t : ℝ) : mulInvariantExp (I := I) (t • e X) = 1 := by
-      have h : lieExp (I := I) (((n : ℝ)⁻¹ * t) • X) ^ n = 1 :=
-        (Set.ext_iff.1 hKset _).1 (hX ((n : ℝ)⁻¹ * t))
+      have h := hX ((n : ℝ)⁻¹ * t)
+      rw [← SetLike.mem_coe, hKset, Set.mem_ofPred_eq] at h
       rw [mul_smul, lieExp_inv_natCast_smul_pow _ hn, lieExp_eq_mulInvariantExp, map_smul] at h
       exact h
     exact e.injective ((forall_mulInvariantExp_smul_eq_one_iff.1 hexp).trans (map_zero e).symm)
   have : DiscreteTopology K := (discreteTopology_iff_lieSubalgebraOfSubgroup_eq_bot hK).2 hbot
   rw [← hKset]
-  exact hK.isCompact.finite (isDiscrete_iff_discreteTopology.2 this)
+  exact hK.isCompact.finite (SetLike.isDiscrete_iff_discreteTopology.2 this)
 
 /-- **A compact commutative Lie group has countably many elements of finite order**, finitely many
 of each order. -/

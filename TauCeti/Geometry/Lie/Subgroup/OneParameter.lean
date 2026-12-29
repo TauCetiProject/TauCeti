@@ -165,7 +165,7 @@ theorem closedOneParameterSubgroup_zero :
 theorem closedOneParameterSubgroup_eq_bot_iff {ξ : GroupLieAlgebra I G} :
     closedOneParameterSubgroup ξ = ⊥ ↔ ξ = 0 := by
   rw [← le_bot_iff, closedOneParameterSubgroup_le (by simp)]
-  exact forall_mulInvariantExp_smul_eq_one_iff
+  simpa only [Subgroup.mem_bot] using (forall_mulInvariantExp_smul_eq_one_iff (X := ξ))
 
 /-- The closed one-parameter subgroup is connected, as the closure of the image of `ℝ`. -/
 theorem isConnected_closedOneParameterSubgroup (ξ : GroupLieAlgebra I G) :
@@ -290,12 +290,12 @@ theorem exists_mem_sq_eq_one_ne_one_of_not_discreteTopology
     BoundarylessManifold.isInteriorPoint
   have hle : closedOneParameterSubgroup (e X) ≤ K := by
     rw [closedOneParameterSubgroup_le hc.isClosed]
-    simpa only [lieExp_eq_mulInvariantExp, map_smul] using
+    simpa only [e, lieExp_eq_mulInvariantExp, map_smul] using
       (mem_lieSubalgebraOfSubgroup hc.isClosed).1 hX
   have hne : closedOneParameterSubgroup (e X) ≠ ⊥ := by
     rwa [Ne, closedOneParameterSubgroup_eq_bot_iff, map_eq_zero_iff e e.injective]
   have hT : IsTorus (closedOneParameterSubgroup (e X)) :=
-    ⟨hc.of_isClosed_subset (isClosed_closedOneParameterSubgroup _) hle,
+    ⟨hc.of_isClosed_subset (isClosed_closedOneParameterSubgroup _) (SetLike.coe_subset_coe.2 hle),
       isConnected_closedOneParameterSubgroup _, inferInstance⟩
   obtain ⟨g, hg, hg2, hg1⟩ := hT.exists_sq_eq_one_ne_one I hne
   exact ⟨g, hle hg, hg2, hg1⟩
@@ -305,10 +305,12 @@ element of finite order. In particular this holds for closed subgroups of compac
 theorem exists_mem_isOfFinOrder_ne_one_of_isCompact
     (hc : IsCompact (K : Set G)) (hne : K ≠ ⊥) : ∃ g ∈ K, IsOfFinOrder g ∧ g ≠ 1 := by
   by_cases hd : DiscreteTopology K
-  · have : Finite K := (hc.finite (SetLike.isDiscrete_iff_discreteTopology.2 hd)).to_subtype
+  · have : Finite K := by
+      rw [← SetLike.coe_sort_coe, Set.finite_coe_iff]
+      exact hc.finite (SetLike.isDiscrete_iff_discreteTopology.2 hd)
     obtain ⟨g, hg⟩ := Subgroup.ne_bot_iff_exists_ne_one.1 hne
-    exact ⟨g, g.property, K.subtype.isOfFinOrder (isOfFinOrder_of_finite g),
-      fun h ↦ hg (Subtype.ext h)⟩
+    refine ⟨g, g.property, ?_, OneMemClass.coe_eq_one.not.2 hg⟩
+    simpa only [Subgroup.subtype_apply] using K.subtype.isOfFinOrder (isOfFinOrder_of_finite g)
   obtain ⟨g, hg, hg2, hg1⟩ := K.exists_mem_sq_eq_one_ne_one_of_not_discreteTopology I hc hd
   exact ⟨g, hg, isOfFinOrder_iff_pow_eq_one.2 ⟨2, two_pos, hg2⟩, hg1⟩
 
