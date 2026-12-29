@@ -47,6 +47,8 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
 
 * `AlgebraicGeometry.Scheme.Hom.sectionsAlgebra`: the algebra of sections over an arbitrary
   open induced by an explicit morphism to `Spec R`.
+* `CategoryTheory.Over.sectionsAlgebra`: the same algebra for an object of the category of schemes
+  over `Spec R`, for use as a local instance.
 * `AlgebraicGeometry.Scheme.Hom.algebraMap_sections`: the ring map underlying that algebra.
 * `AlgebraicGeometry.Scheme.Hom.fromSpec_toSpec`: an affine open chart respects its induced
   algebra structure over `R`.
@@ -122,6 +124,14 @@ Install this structure locally when using the associated restriction algebra hom
 @[instance_reducible]
 noncomputable def sectionsAlgebra (U : X.Opens) : Algebra R Γ(X, U) :=
   ((Scheme.ΓSpecIso (.of R)).inv ≫ π.appLE ⊤ U fun _ _ ↦ trivial).hom.toAlgebra
+
+/-- The ring of functions on an open of a scheme `X` over `R`, as an `R`-algebra. This is
+`AlgebraicGeometry.Scheme.Hom.sectionsAlgebra` for an object `X` of the category of schemes over
+`Spec R`, which unlike a morphism to `Spec R` is determined by the type `Γ(X, U)`. So it can be used
+as a local instance. -/
+noncomputable abbrev _root_.CategoryTheory.Over.sectionsAlgebra (X : Over (Spec (.of R)))
+    (U : X.left.Opens) : Algebra R Γ(X.left, U) :=
+  X.hom.sectionsAlgebra U
 
 /-- The algebra map on sections is the pullback from the global sections of `Spec R`. -/
 theorem algebraMap_sections (U : X.Opens) :
