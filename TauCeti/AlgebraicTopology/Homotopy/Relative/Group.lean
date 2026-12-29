@@ -54,6 +54,8 @@ distinguished direction, and in the order of Mathlib's `HomotopyGroup.mul_spec`.
 * `TauCeti.RelHomotopyGroup.mapHom`, `TauCeti.RelHomotopyGroup.boundaryHom`,
   `TauCeti.RelHomotopyGroup.ofHomotopyGroupHom`: the maps of the long exact sequence as
   homomorphisms.
+* `TauCeti.RelHomotopyGroup.range_boundaryHom`: the image of the boundary homomorphism is the kernel
+  of `π_n(A, a₀) → π_n(X, a₀)`.
 * `TauCeti.RelHomotopyGroup.mul_comm_of_subsingleton`: `π_{n+1}(X, A, a₀)` is commutative when
   `π_n(A, a₀)` is trivial; in particular `π_2(X, A, a₀)` is commutative when `A` is simply
   connected.
@@ -394,6 +396,15 @@ theorem boundary_mul [Nonempty N] (a b : RelHomotopyGroup N X) :
 theorem boundary_one [Nonempty N] :
     boundary (1 : RelHomotopyGroup N X) = 1 :=
   boundaryHom.map_one
+
+/-- **Exactness at `π_n(A, a₀)`**, for `n ≥ 1`: the image of the boundary homomorphism is the kernel
+of the map induced by the inclusion. -/
+theorem range_boundaryHom [Nonempty N] :
+    (boundaryHom (N := N) (X := X)).range =
+      (HomotopyGroup.mapHom (N := N) (x := X.basepoint) X.pair.map.hom rfl).ker := by
+  ext b
+  rw [MonoidHom.mem_ker, HomotopyGroup.mapHom_apply, HomotopyGroup.one_def]
+  exact (exists_congr fun a => by rw [boundaryHom_apply]).trans mem_range_boundary_iff
 
 /-- The boundary homomorphism `π_{n+1}(X, A, a₀) →* π_n(A, a₀)` is natural in the based pair. -/
 theorem boundaryHom_comp_mapHom [Nonempty N] (f : X ⟶ Y) :
