@@ -65,23 +65,26 @@ variable {S : Type*} [MeasurableSpace S]
 
 /-- A sequence of transition kernels is *strongly ergodic* with limit `π` if `π` is a probability
 measure and, from every starting time `m`, the worst-case normalized total variation distance
-between the law at time `m + n` and `π` tends to `0` as `n → ∞`. -/
+between the law at time `m + n` and `π` tends to `0` as `n → ∞`. It is the distance
+`ProbabilityTheory.Kernel.tvToStationary` after one step of the kernel `inhomProd P m n`. -/
 def IsStronglyErgodic (P : ℕ → Kernel S S) (π : Measure S) : Prop :=
   IsProbabilityMeasure π ∧
-    ∀ m, Tendsto (fun n ↦ ⨆ x, tvDist (inhomProd P m n x) π / 2) atTop (𝓝 0)
+    ∀ m, Tendsto (fun n ↦ (inhomProd P m n).tvToStationary π 1) atTop (𝓝 0)
 
 /-- Unfolding lemma for `IsStronglyErgodic`. -/
 theorem isStronglyErgodic_iff {P : ℕ → Kernel S S} {π : Measure S} :
     IsStronglyErgodic P π ↔ IsProbabilityMeasure π ∧
-      ∀ m, Tendsto (fun n ↦ ⨆ x, tvDist (inhomProd P m n x) π / 2) atTop (𝓝 0) :=
+      ∀ m, Tendsto (fun n ↦ (inhomProd P m n).tvToStationary π 1) atTop (𝓝 0) :=
   Iff.rfl
 
 /-- A homogeneous chain is strongly ergodic with limit the probability measure `π` exactly when its
 worst-case distance to `π` tends to `0`. -/
 theorem isStronglyErgodic_const_iff (κ : Kernel S S) (π : Measure S) [hπ : IsProbabilityMeasure π] :
     IsStronglyErgodic (fun _ ↦ κ) π ↔ Tendsto (κ.tvToStationary π) atTop (𝓝 0) := by
-  simp only [IsStronglyErgodic, inhomProd_const, ← Kernel.tvToStationary_def, hπ, forall_const,
-    true_and]
+  have h : (fun n ↦ (κ ^ n).tvToStationary π 1) = κ.tvToStationary π := by
+    ext n
+    simp only [Kernel.tvToStationary_def, pow_one]
+  simp only [IsStronglyErgodic, inhomProd_const, h, hπ, forall_const, true_and]
 
 /-- The limit of a strongly ergodic chain is a probability measure. -/
 theorem IsStronglyErgodic.isProbabilityMeasure {P : ℕ → Kernel S S} {π : Measure S}
@@ -120,7 +123,7 @@ theorem IsStronglyErgodic.tendsto_tvDist [∀ k, IsFiniteKernel (P k)]
   refine squeeze_zero (fun _ ↦ tvDist_nonneg) (fun n ↦ ?_) h₂
   have := (inhomProd P m n).tvDist_pow_apply_div_two_le_tvToStationary_of_isFiniteKernel (t := 1)
     (π := π) x
-  rw [Kernel.tvToStationary_def, pow_one] at this
+  rw [pow_one] at this
   linarith
 
 /-- The limit of a strongly ergodic chain of finite kernels is unique. -/
@@ -138,8 +141,7 @@ theorem IsStronglyErgodic.isWeaklyErgodic (h : IsStronglyErgodic P π) : IsWeakl
   have := h.1
   refine isWeaklyErgodic_iff.2 fun m ↦ squeeze_zero (fun _ ↦ Kernel.tvBetweenStarts_nonneg)
     (fun n ↦ ?_) (by simpa using (h.2 m).const_mul 2)
-  simpa only [Kernel.tvToStationary_def, pow_one] using
-    (inhomProd P m n).tvBetweenStarts_le_two_mul_tvToStationary (t := 1) (π := π)
+  exact (inhomProd P m n).tvBetweenStarts_le_two_mul_tvToStationary
 
 variable [MeasurableSingletonClass S]
 
@@ -150,7 +152,7 @@ theorem IsStronglyErgodic.tendsto_tvDist_comp [∀ k, IsFiniteKernel (P k)]
     Tendsto (fun n ↦ tvDist (inhomProd P m n ∘ₘ μ) π) atTop (𝓝 0) := by
   refine squeeze_zero (fun _ ↦ tvDist_nonneg) (fun n ↦ ?_) (by simpa using (h.2 m).const_mul 2)
   have h' := (inhomProd P m n).tvDist_pow_comp_div_two_le_tvToStationary (t := 1) (π := π) μ
-  rw [Kernel.tvToStationary_def, pow_one] at h'
+  rw [pow_one] at h'
   linarith
 
 /-- In a strongly ergodic chain on a finite set the probability of every set converges to its mass
@@ -172,10 +174,11 @@ theorem IsWeaklyErgodic.isStronglyErgodic [∀ k, IsMarkovKernel (P k)] (hP : Is
     {π : ℕ → Measure S} [∀ k, IsProbabilityMeasure (π k)] (hinv : ∀ k, (P k).Invariant (π k))
     (hsum : Summable fun k ↦ tvDist (π k) (π (k + 1))) {π' : Measure S} [IsFiniteMeasure π']
     (hlim : Tendsto (fun k ↦ tvDist (π k) π') atTop (𝓝 0)) : IsStronglyErgodic P π' := by
+  have : Nonempty S := nonempty_of_isProbabilityMeasure (π 0)
   refine ⟨isProbabilityMeasure_of_tendsto_tvDist hlim, fun m ↦ ?_⟩
   -- The distance at time `m + j + n` is at most the coefficient of the last `n` steps, plus the
   -- tail of the series from `m + j` on, plus the distance of the stationary law to the limit.
-  have hle (j n : ℕ) : ⨆ x, tvDist (inhomProd P m (j + n) x) π' / 2 ≤
+  have hle (j n : ℕ) : (inhomProd P m (j + n)).tvToStationary π' 1 ≤
       (inhomProd P (m + j) n).dobrushinCoeff +
         (∑' i, tvDist (π (i + (m + j))) (π (i + (m + j) + 1))) / 2 +
         tvDist (π (m + j + n)) π' / 2 := by
@@ -184,10 +187,8 @@ theorem IsWeaklyErgodic.isStronglyErgodic [∀ k, IsMarkovKernel (P k)] (hP : Is
       rw [sum_Ico_eq_sum_range]
       simp_rw [add_comm (m + j)]
       exact ((summable_nat_add_iff (m + j)).2 hsum).sum_le_tsum _ fun _ _ ↦ tvDist_nonneg
-    refine Real.iSup_le (fun x ↦ ?_) (add_nonneg (add_nonneg Kernel.tvBetweenStarts_nonneg
-      (div_nonneg (tsum_nonneg fun _ ↦ tvDist_nonneg) zero_le_two))
-      (div_nonneg tvDist_nonneg zero_le_two))
-    rw [inhomProd_add, Kernel.comp_apply]
+    refine Kernel.tvToStationary_le_iff.2 fun x ↦ ?_
+    rw [pow_one, inhomProd_add, Kernel.comp_apply]
     set Q := inhomProd P (m + j) n
     have h₁ : tvDist (Q ∘ₘ inhomProd P m j x) (Q ∘ₘ π (m + j)) / 2 ≤ Q.dobrushinCoeff := by
       simpa only [pow_one] using
@@ -212,8 +213,7 @@ theorem IsWeaklyErgodic.isStronglyErgodic [∀ k, IsMarkovKernel (P k)] (hP : Is
   refine ⟨j + N, fun n hn ↦ ?_⟩
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le (le_of_add_le_left hn)
   obtain ⟨h₁, h₂⟩ := hN n (Nat.le_of_add_le_add_left hn)
-  rw [Real.dist_0_eq_abs,
-    abs_of_nonneg (Real.iSup_nonneg fun _ ↦ div_nonneg tvDist_nonneg zero_le_two)]
+  rw [Real.dist_0_eq_abs, abs_of_nonneg Kernel.tvToStationary_nonneg]
   linarith [hle j n]
 
 /-- **The Isaacson–Madsen theorem, with the existence of the limit.** Let the Markov kernels `P k`

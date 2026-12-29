@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Continuation.AlmostComplex
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
-import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Data.Set.Infinite
 import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Chain
@@ -106,17 +105,8 @@ theorem exists_pos_forall_eq_of_mem_floerCylinderSet
   obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcyl (hKs.of_le (by simp))
     (hKt.of_le (by simp)) (hJ.of_le (by simp)) hKsper hKtper hB hJt E
   -- The data factor through the compact rectangle `[-|R|, |R|] × [0, 1]`.
-  set φ : ℝ × ℝ → ℝ × ℝ := fun z ↦
-    (projIcc (-|R|) |R| (neg_le_self (abs_nonneg R)) z.1, Int.fract z.2)
   set Q : Set (ℝ × ℝ) := Icc (-|R|) |R| ×ˢ Icc 0 1
-  have hφQ (z : ℝ × ℝ) : φ z ∈ Q :=
-    ⟨Subtype.coe_prop _, Int.fract_nonneg _, (Int.fract_lt_one _).le⟩
-  have hdata (z : ℝ × ℝ) : J (φ z) = J z ∧ Ks (φ z) = Ks z ∧ Kt (φ z) = Kt z := by
-    obtain ⟨h₁, h₂, h₃⟩ := hcyl.eq_projIcc z.1 z.2
-    refine ⟨.trans ?_ h₁.symm, .trans ?_ h₂.symm, .trans ?_ h₃.symm⟩
-    · exact (Function.Periodic.apply_fract (f := fun t ↦ J (_, t)) (hJper _) z.2)
-    · exact (Function.Periodic.apply_fract (f := fun t ↦ Ks (_, t)) (hKsper _) z.2)
-    · exact (Function.Periodic.apply_fract (f := fun t ↦ Kt (_, t)) (hKtper _) z.2)
+  choose φ hφQ hdata using hcyl.exists_mem_Icc_prod_Icc_eq hJper hKsper hKtper
   have hQB : IsCompact (Q ×ˢ B) := (isCompact_Icc.prod isCompact_Icc).prod hB
   -- The slice defect of `v` is bounded.
   obtain ⟨M', hM'⟩ := hQB.exists_bound_of_continuousOn (f := fun q : (ℝ × ℝ) × V ↦

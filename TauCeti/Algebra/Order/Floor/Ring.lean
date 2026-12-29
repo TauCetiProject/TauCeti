@@ -28,12 +28,15 @@ natural number are exactly the positive ones, and in both cases the two summands
 their sum. In the same way, a `1`-periodic
 function is determined by its values on `[0, 1)`: it takes the same value at `t` and at the
 fractional part of `t`, and a function constant on each interval `[i - 1, i]` with `i : ℤ` is
-constant. The integers in `[a, y)` number `max (y - a) 0` up to one, a closed interval `[a, b]`
+constant. For integers `m < n`, every point of `[m, n]` lies in one of the unit intervals
+`[x, x + 1]`, `x : ℤ`, contained in `[m, n]`.
+The integers in `[a, y)` number `max (y - a) 0` up to one, a closed interval `[a, b]`
 with `a ≤ b + 1` contains at most `b - a + 1` integers, and for `N ≠ 0` only finitely many points
 `q` of a closed interval have `N q` an integer.
 
 Strict cuts of the fractional part are differences of floors: for `t ∈ [0, 1]`,
-`⌊x⌋ - ⌊x - t⌋` is `1` when `Int.fract x < t` and `0` otherwise.
+`⌊x⌋ - ⌊x - t⌋` is `1` when `Int.fract x < t` and `0` otherwise. Likewise, for `t ∈ [0, 1)`,
+`⌊x + t⌋` is `⌈x⌉` when `Int.fract (-x) ≤ t` and `⌈x⌉ - 1` otherwise.
 
 For a step `δ > 0` in a linearly ordered field with an integer floor, the multiples of `δ` cut
 the line into the closed intervals `[δ m, δ (m + 1)]` with `m ∈ ℤ`. Every point `x` lies in the
@@ -51,10 +54,14 @@ interval of size `2 * ⌈R / δ⌉₊ + 1` by `Int.card_Icc_neg_natCast_natCast`
 
 * `Int.floor_sub_floor_sub_eq_ite`: for `t ∈ [0, 1]`, `⌊x⌋ - ⌊x - t⌋` is `1` if
   `Int.fract x < t` and `0` otherwise.
+* `Int.floor_add_eq_ceil_sub_ite`: for `t ∈ [0, 1)`, `⌊x + t⌋` is `⌈x⌉` if
+  `Int.fract (-x) ≤ t` and `⌈x⌉ - 1` otherwise.
 * `TauCeti.add_mul_intCast_ne`: if `c ∉ p ℤ`, then the shift `c + p d` with `d : ℤ` is again
   off the multiples of `p`.
 * `TauCeti.exists_eq_natCast_add_of_mem_Ico`: a point of `[0, n)` is an index in `Fin n` plus
   a remainder in `[0, 1)`.
+* `TauCeti.exists_int_le_le_add_one`: for integers `m < n`, a point of `[m, n]` lies in
+  `[x, x + 1]` for an integer `x` with `m ≤ x < n`.
 * `TauCeti.exists_fin_mem_Ioo_of_mem_Ico`: a point of `[0, n)` that is not a natural number
   lies strictly between `j` and `j + 1` for an index `j : Fin n`.
 * `TauCeti.image_add_natCast_Ico_prod_univ`, `TauCeti.image_add_natCast_Ioc_prod_univ`: the sums
@@ -130,6 +137,21 @@ theorem floor_sub_floor_sub_eq_ite {R : Type*} [Ring R] [LinearOrder R]
       · exact (sub_le_self x ht.1).trans_lt (lt_floor_add_one x)
     omega
 
+/-- For `t ∈ [0, 1)`, the integer part of `x + t` is `⌈x⌉` or `⌈x⌉ - 1`, according to whether `t`
+has reached the point `{-x}` or not. -/
+theorem floor_add_eq_ceil_sub_ite {R : Type*} [Ring R] [LinearOrder R]
+    [IsOrderedAddMonoid R] [FloorRing R] (x : R) {t : R} (ht : t ∈ Set.Ico 0 1) :
+    ⌊x + t⌋ = ⌈x⌉ - if fract (-x) ≤ t then 0 else 1 := by
+  have h : fract (-x) = ⌈x⌉ - x := by rw [fract, floor_neg]; push_cast; abel
+  rw [h, floor_eq_iff]
+  split_ifs with hc
+  · rw [sub_zero]
+    exact ⟨sub_le_iff_le_add'.mp hc, add_lt_add_of_le_of_lt (le_ceil x) ht.2⟩
+  · push_cast
+    rw [sub_add_cancel]
+    exact ⟨(sub_le_iff_le_add.mpr (ceil_lt_add_one x).le).trans (le_add_of_nonneg_right ht.1),
+      lt_sub_iff_add_lt'.mp (lt_of_not_ge hc)⟩
+
 end Int
 
 namespace TauCeti
@@ -147,6 +169,18 @@ theorem exists_eq_natCast_add_of_mem_Ico {R : Type*} [Ring R] [LinearOrder R]
   ⟨⟨⌊t⌋₊, (Nat.floor_lt ht.1).2 ht.2⟩, t - ⌊t⌋₊,
     ⟨sub_nonneg.2 (Nat.floor_le ht.1),
       (sub_lt_iff_lt_add).2 (by simpa only [add_comm] using Nat.lt_floor_add_one t)⟩, by simp⟩
+
+/-- For integers `m < n`, a point `t` of `[m, n]` lies in a unit interval `[x, x + 1] ⊆ [m, n]`
+with integer endpoints, and `t` is its right endpoint only if `x + 1 = n`. -/
+theorem exists_int_le_le_add_one {R : Type*} [Ring R] [LinearOrder R] [FloorRing R]
+    {m n : ℤ} {t : R} (hmn : m < n) (hm : m ≤ t) (hn : t ≤ n) :
+    ∃ x : ℤ, (m ≤ x ∧ x < n) ∧ (x ≤ t ∧ t ≤ x + 1) ∧ (t = x + 1 → x + 1 = n) := by
+  obtain rfl | h := hn.eq_or_lt
+  · -- the cast is monotone as the lower adjoint of `⌊·⌋`, with no order axioms on the ring
+    exact ⟨n - 1, by omega, ⟨Int.gc_coe_floor.monotone_l (by omega), by simp⟩, by simp⟩
+  · have hlt := Int.lt_floor_add_one t
+    exact ⟨⌊t⌋, ⟨Int.le_floor.2 hm, Int.floor_lt.2 h⟩, ⟨Int.floor_le t, hlt.le⟩,
+      fun ht => absurd ht hlt.ne⟩
 
 /-- A point of `[0, n)` that is not a natural number lies strictly between `j` and `j + 1` for an
 index `j : Fin n`. -/

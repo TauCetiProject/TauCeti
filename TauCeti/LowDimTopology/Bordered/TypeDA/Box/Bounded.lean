@@ -31,8 +31,9 @@ product of `P` with the one underlying `Q`
 structures.
 
 If the operations `δ¹₁` of `P` and the coefficients of `N` strictly increase heights on the
-generators, boundedness also follows from a height on the pairs of generators
-(`TauCeti.TypeDAStructure.isBounded_boxTypeD_of_lt`).
+generators, then `P` is left bounded and `N` is bounded
+(`TauCeti.TypeDAStructure.isLeftBounded_of_lt`, `TauCeti.TypeDStructure.isBounded_of_lt`), so the
+statements apply.
 
 ## Main results
 
@@ -97,19 +98,17 @@ variable {C : Type*} [Ring C] [Algebra R C] {dC : C →ₗ[R] C} {Z : Type*} [Fi
 
 /-- **`P ⊠ Q` is left bounded** when `P` and `Q` are. -/
 theorem IsLeftBounded.boxTypeDA (hP : P.IsLeftBounded) (hQ : Q.IsLeftBounded)
-    (hdB : IsUngradedDGAlgebra dB) (hK : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
-    (P.boxTypeDA Q hdB hK).IsLeftBounded := by
+    (hdB : IsUngradedDGAlgebra dB) : (P.boxTypeDA Q hdB (.inl hQ)).IsLeftBounded := by
   rw [isLeftBounded_iff, toTypeD_boxTypeDA]
   exact hP.isBounded_boxTypeD (Q.isLeftBounded_iff.mp hQ) hdB
 
 /-- **`P ⊠_I Q` is left bounded** when `P` and `Q` are. -/
 theorem IsLeftBounded.boxTensorTypeDA [DecidableEq T] {idemA : Y → T} (hP : P.IsLeftBounded)
     (hQ : Q.IsLeftBounded) (hPi : P.IsRightIdemCompatible ιA idemA)
-    (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (hdB : IsUngradedDGAlgebra dB)
-    (hK : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
-    (P.boxTensorTypeDA Q hPi hιA hdB hK).IsLeftBounded := by
+    (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (hdB : IsUngradedDGAlgebra dB) :
+    (P.boxTensorTypeDA Q hPi hιA hdB (.inl hQ)).IsLeftBounded := by
   rw [boxTensorTypeDA_eq_restrict]
-  exact (hP.boxTypeDA hQ hdB hK).restrict _
+  exact (hP.boxTypeDA hQ hdB).restrict _
 
 end TypeDA
 

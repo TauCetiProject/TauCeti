@@ -53,7 +53,7 @@ theorem card_sub_one_mul_neg_eigenmatrix_apply_le_valency {rel : X → X → Fin
     rw [← add_sum_erase _ _ (mem_univ x), sum_eq_card_nsmul hoff]
     simp only [h.rel_self, dualEigenmatrix_apply_zero_left h, card_erase_of_mem (mem_univ x),
       card_univ, Fintype.card_coe, nsmul_eq_mul, Nat.cast_sub hne.card_pos, Nat.cast_one]
-  simp_rw [hE.apply_eq_dualEigenmatrix h j, ← Finset.mul_sum, hrow] at hsum
+  simp_rw [hE.apply_eq_dualEigenmatrix j, ← Finset.mul_sum, hrow] at hsum
   have hX : 0 < (Fintype.card X : ℝ) := Nat.cast_pos.mpr (Fintype.card_pos_iff.mpr h.nonempty)
   have hcard : 0 < (#C : ℝ) := Nat.cast_pos.mpr hne.card_pos
   simp only [sum_const, card_univ, Fintype.card_coe, nsmul_eq_mul] at hsum

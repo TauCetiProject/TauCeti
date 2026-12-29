@@ -13,7 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Basic.Complex.Basic
 import TauCeti.Basic.Complex.OfRealSub
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Erfc
-import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Integrals
+import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.StieltjesTypeIntegrals
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 
 /-!

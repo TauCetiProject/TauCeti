@@ -46,6 +46,8 @@ closures commute.
   `CategoryTheory.Iso.leftUnitor_hom_whiskerRight_comp_hom` and
   `CategoryTheory.Iso.rightUnitor_hom_whiskerRight_comp_hom`: absorbing factors is compatible with
   the associator and the unitors.
+* `CategoryTheory.MonoidalCategory.comp_rightUnitor_inv_comp_whiskerLeft`: the morphisms
+  `X ≅ X ⊗ 𝟙_ C ⟶ X ⊗ U` given by a morphism `𝟙_ C ⟶ U` are natural in `X`.
 * `CategoryTheory.MonoidalCategory.partialClosure_comm`: closing on the left commutes with closing
   on the right.
 -/
@@ -105,6 +107,13 @@ theorem _root_.Quiver.Hom.tensorHom_whiskerRight_associator_hom_whiskerLeft_tens
       (α_ A B Z).hom ≫ (a ⊗ₘ ((b ≫ c) ⊗ₘ d)) := by
   rw [← tensorHom_id, associator_naturality_assoc, ← id_tensorHom, tensorHom_comp_tensorHom,
     tensorHom_comp_tensorHom, Category.id_comp, Category.comp_id]
+
+/-- The action of a morphism `s : 𝟙_ C ⟶ U` from the unit on the objects is natural: it is
+`X ≅ X ⊗ 𝟙_ C ⟶ X ⊗ U` on `X`. -/
+@[reassoc]
+theorem _root_.CategoryTheory.MonoidalCategory.comp_rightUnitor_inv_comp_whiskerLeft {X Y U : C}
+    (f : X ⟶ Y) (s : 𝟙_ C ⟶ U) : f ≫ (ρ_ Y).inv ≫ Y ◁ s = (ρ_ X).inv ≫ X ◁ s ≫ f ▷ U := by
+  rw [rightUnitor_inv_naturality_assoc, whisker_exchange]
 
 /-- Closing a morphism `f : X₁ ⊗ X₂ ⟶ X₁' ⊗ X₂'` on the left, with the cup `a` and the cap `b`,
 commutes with closing it on the right, with the cup `c` and the cap `d`. -/

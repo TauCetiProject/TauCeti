@@ -59,6 +59,8 @@ finite type.
   finite order, inverses, powers and conjugates.
 * `TauCeti.HopfAlgebra.isMixedPoint_pow_iff`: `g ^ n` is mixed relative to `q ^ n` exactly when `g`
   is mixed relative to `q`.
+* `TauCeti.HopfAlgebra.IsMixedPoint.of_pow_left`: a point that is mixed relative to `q ^ n`, for
+  `n ≠ 0` and `0 ≤ q`, is mixed relative to `q`.
 * `TauCeti.HopfAlgebra.isMixedPoint_iff_isMixed_endOfPoint_of_isFaithful`: the condition can be
   tested in one faithful representation.
 * `TauCeti.IsGradedPure.isMixedPoint_of_isFaithful`,
@@ -359,6 +361,12 @@ of the residue field. -/
 theorem isMixedPoint_pow_iff {n : ℕ} (hn : n ≠ 0) (hq : 0 ≤ q) :
     IsMixedPoint (q ^ n) (g ^ n) ↔ IsMixedPoint q g := by
   simp only [isMixedPoint_def, Comodule.endOfPoint_pow, isMixed_pow_iff hn hq]
+
+/-- A point that is mixed relative to a power `q ^ n`, with `n ≠ 0` and `0 ≤ q`, is mixed relative
+to `q`. -/
+theorem IsMixedPoint.of_pow_left {n : ℕ} (hn : n ≠ 0) (hq : 0 ≤ q) (h : IsMixedPoint (q ^ n) g) :
+    IsMixedPoint q g := fun M _ _ _ _ ↦
+  (h M).of_pow_left hn hq
 
 /-- Conjugation preserves and reflects mixed points. -/
 @[simp]
