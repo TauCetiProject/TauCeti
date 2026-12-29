@@ -49,7 +49,8 @@ private theorem isIntegral_of_mem_stable_pair [IsGaloisGroup (L ≃ₐ[K] L) K L
   obtain ⟨q, hq, -, hm⟩ := lifts_and_natDegree_eq_and_monic hl
     (monic_prod_X_sub_C id (s ∪ t))
   exact ⟨q, hm, Polynomial.aeval_root_of_mapAlg_eq_multiset_prod_X_sub_C
-    (s ∪ t).val (mem_union_left t hx) hq⟩
+    (s ∪ t).val (mem_union_left t hx)
+    (by simpa only [Polynomial.mapAlg_eq_map, Finset.prod_map_val] using hq)⟩
 
 /-- **A Galois-stable pair of finite sets.** Let `K` be the fixed field of `Gal(L/K)`,
 and let `s` and `t` be finite subsets of `L` such that each automorphism either maps `s` to `s`
