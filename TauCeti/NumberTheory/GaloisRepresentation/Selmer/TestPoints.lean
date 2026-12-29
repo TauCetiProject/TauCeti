@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.EvenOddCocycles
 public import TauCeti.NumberTheory.NumberField.PrimeIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units.LocalPowers
 import Mathlib.FieldTheory.Galois.Profinite
-import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Embeddings
 import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.NumberTheory.ClassFieldTheory.Global.DetectingPoints
