@@ -131,7 +131,9 @@ theorem topologicalClosure_adjoin_fundamentalMatrix :
   have hgen : ι '' Set.range (OqSL2.generator q) ⊆ s := by
     rintro _ ⟨_, ⟨g, rfl⟩, rfl⟩
     exact ⟨(g.row, g.col), by simp [fundamentalMatrix_apply]⟩
-  exact UniversalCompletion.topologicalClosure_adjoin_eq_top _ (OqSL2.adjoin_range_generator q) hgen
+  refine UniversalCompletion.topologicalClosure_adjoin_eq_top _ ?_ hgen
+  rw [← StarSubalgebra.toSubalgebra_eq_top, StarAlgebra.adjoin_eq_starClosure_adjoin,
+    OqSL2.adjoin_range_generator, Subalgebra.starClosure_toSubalgebra, top_sup_eq]
 
 /-- Star homomorphisms from SU_q(2) are determined by their values on the two generators. -/
 @[ext high]

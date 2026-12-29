@@ -137,8 +137,10 @@ theorem topologicalClosure_adjoin_fundamentalMatrix :
     simp only [fundamentalMatrix_apply, ← Set.range_comp]
     rfl
   rw [hrange]
-  exact UniversalCompletion.topologicalClosure_adjoin_eq_top _
-    (FreeOrthogonalAlgebra.adjoin_range_fundamentalMatrix F) subset_rfl
+  refine UniversalCompletion.topologicalClosure_adjoin_eq_top _ ?_ subset_rfl
+  rw [← StarSubalgebra.toSubalgebra_eq_top, StarAlgebra.adjoin_eq_starClosure_adjoin,
+    FreeOrthogonalAlgebra.adjoin_range_fundamentalMatrix, Subalgebra.starClosure_toSubalgebra,
+    top_sup_eq]
 
 open MinTensorProduct CStarTensorProduct
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.HopfAlgebra.Integral.CompactType
+public import TauCeti.QuantumGroups.FreeOrthogonal.FundamentalComodule
 public import TauCeti.QuantumGroups.FreeOrthogonal.Star
 import TauCeti.Algebra.Coalgebra.Comodule.Unitary.Coefficients
 
@@ -30,6 +31,13 @@ variable {n : Type*} [Fintype n] [DecidableEq n] (F : Matrix n n ℂ)
 variable [Invertible F]
 
 variable [Fact (F * F.map star ∈ Set.range (Matrix.scalar n))]
+
+/-- In the coordinate basis, the fundamental comodule has a unitary coefficient matrix. -/
+theorem coefficientMatrix_fundamentalComodule_mem_unitary :
+    letI := fundamentalComodule F
+    Comodule.coefficientMatrix (C := FreeOrthogonalAlgebra F) (Pi.basisFun ℂ n) ∈ unitary _ := by
+  rw [coefficientMatrix_fundamentalComodule F]
+  exact fundamentalMatrix_mem_unitary
 
 /-- Finite unitary comodule coefficients linearly span the core. -/
 theorem span_unitaryCoefficientSet_eq_top :
