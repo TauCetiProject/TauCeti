@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.ChainSystem
-public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.FundamentalClasses
+public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Representing
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Homotopy
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Levels
 import TauCeti.Geometry.Manifold.Morse.Stable.Existence
+import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.IntegralRepresenting
 
 /-!
 # DG Morse data on a region of a closed manifold

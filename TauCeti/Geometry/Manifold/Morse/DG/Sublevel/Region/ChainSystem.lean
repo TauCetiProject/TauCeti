@@ -32,7 +32,7 @@ depend on these choices. Both choices exist, by results proved elsewhere and rec
   isomorphic complexes. Such chain systems exist over every commutative ring
   (`exists_representsFundamentalClasses_and_hasRepresentingCellChains`, in the namespace
   `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`, in
-  `TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.FundamentalClasses`).
+  `TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.IntegralRepresenting`).
 * **The evaluation map.** Usually a map `φ : W → Y` is given which does not collapse the critical
   points. If `W` is open and the images of its critical points can be joined to `y₀`, then `φ` is
   homotopic to a map `θ` sending all of them to `y₀`

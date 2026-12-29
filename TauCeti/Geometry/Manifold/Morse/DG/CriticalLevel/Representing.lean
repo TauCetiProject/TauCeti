@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.CriticalLevel.Basic
-public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.FundamentalClasses
+public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Representing
 import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.FiberHomotopy.MoorePath
 import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.Kunneth
 import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.CriticalLevel
@@ -33,9 +33,9 @@ condition left on the critical levels
 `TauCeti.IsAdaptedPseudoGradient`). So it holds over every twisting chain system `S` which has such
 cell chains (`TauCeti.IsAdaptedPseudoGradient.HasRepresentingCellChains`,
 `IsMorseSmale.exists_cellChainSystem_forall_exists_coefficientDifferential_eq` in the same
-namespace), and `TauCeti.Geometry.Manifold.Morse.DG.Fibration.Homology` states it in homology over a
-path-connected base. Such an `S` exists over every commutative ring. Some condition on the chains is
-needed: for chains which are all zero the comparison is zero.
+namespace), and `TauCeti.Geometry.Manifold.Morse.DG.Fibration.Homology` states it in homology, with
+no CW structure on the base. Such an `S` exists over every commutative ring. Some condition on the
+chains is needed: for chains which are all zero the comparison is zero.
 
 ## Outline of the proof
 

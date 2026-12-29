@@ -282,8 +282,8 @@ theorem nonempty_homotopy_of_subsingleton_units [Fintype (criticalPoints 𝓘(�
       (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S' μ :=
     (TwistingChainSystem.isRepresenting_iff _ _).2 fun x y hyx ↦ by
       have hyx' := Nat.cast_lt.1 hyx
-      rw [(h.existsUnique_isFundamentalClassRel hf hc hdense k hyx').unique (hμ x y hyx')
-        (hμ' x y hyx')]
+      rw [(h.existsUnique_isFundamentalClassRel hf hc hdense k (x := x) (y := y)).unique
+        (hμ x y hyx') (hμ' x y hyx')]
       exact (TwistingChainSystem.isRepresenting_iff _ _).1 hS' x y hyx
   exact h.nonempty_homotopy_of_isRepresenting hf hc hdense hS hS'
 

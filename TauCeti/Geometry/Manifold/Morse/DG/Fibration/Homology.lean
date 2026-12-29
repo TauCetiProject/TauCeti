@@ -8,10 +8,12 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.BaseChange
 public import TauCeti.Geometry.Manifold.Morse.DG.Coefficients
 public import TauCeti.Geometry.Manifold.Morse.DG.Fibration
-public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.FundamentalClasses
+public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Representing
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Homotopy
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Levels
 import TauCeti.Geometry.Manifold.Morse.DG.CriticalLevel.Representing
 import TauCeti.Geometry.Manifold.Morse.Stable.Existence
+import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.IntegralRepresenting
 import TauCeti.Topology.Homotopy.Extension.Finite
 
 /-!
@@ -19,7 +21,8 @@ import TauCeti.Topology.Homotopy.Extension.Finite
 
 Let `f` be a Morse function on a compact boundaryless manifold `M` with a Morse–Smale adapted
 pseudo-gradient `X`, `θ : M → Y` a weak homotopy equivalence sending every critical point to one
-point `y₀`, and `S` a twisting chain system on the spaces of broken trajectories. The DG Morse
+point `y₀`, and `S` a twisting chain system on the spaces of broken trajectories, recorded on
+countably many levels which avoid the critical values and are dense between them. The DG Morse
 complex (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplex`) has coefficients in any DG local system
 on `(Y, y₀)`. For a map `p : Z → Y` there is the DG local system `C_*(F')` of the chains on the
 fibre at `y₀` of its Moore-path replacement (`TauCeti.fibrationLocalSystem`). The **fibration
@@ -28,18 +31,21 @@ homology with these coefficients is the homology of the total space,
 
 `H_n(M; C_*(F')) ≅ H_n(Z)`.
 
-This file proves it over a path-connected `Y`, for coefficients in any commutative ring, such as
-`ℤ`, and for every chain system `S` with representing cell chains
+This file proves it for coefficients in any commutative ring, such as `ℤ`, and for every chain
+system `S` with representing cell chains
 (`TauCeti.IsAdaptedPseudoGradient.HasRepresentingCellChains`), with no CW structure on the base
 (`exists_dgMorseFibrationHomologyIso_naturality` in `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`).
-The isomorphisms are natural in maps over `Y`. For a closed connected manifold `M`, the case `Y = M`
+The space `Y` is then path connected, since every path component of `M` contains a critical point
+(`ContinuousMap.IsWeakHomotopyEquivalence.pathConnectedSpace_of_criticalPoints_eq`). The
+isomorphisms are natural in maps over `Y`. For a closed connected manifold `M`, the case `Y = M`
 and `θ` homotopic to the identity, all the data exist for every Morse function and every commutative
 ring, and `M` need not be orientable
 (`TauCeti.IsMorse.exists_dgMorseFibrationHomologyIso_naturality`).
 
 The condition on `S` says that some chains of the Latour cells, the compactified unstable manifolds,
-represent their fundamental classes and have boundaries given by `S`. When `1` is the only unit, as
-in `ZMod 2`, every `S` representing the fundamental classes of the trajectory spaces satisfies it
+represent their fundamental classes and have boundaries given by `S`. For a Morse–Smale
+pseudo-gradient and levels as above, when `1` is the only unit, as in `ZMod 2`, every `S`
+representing the fundamental classes of the trajectory spaces satisfies it
 (`TauCeti.IsAdaptedPseudoGradient.RepresentsFundamentalClasses.hasRepresentingCellChains`). Over `ℤ`
 fundamental classes of the trajectory spaces are not enough, since their signs need not fit
 together: on the circle, with one maximum and one minimum, both trajectories can be given the sign
@@ -227,16 +233,20 @@ end BrownModel
 
 namespace IsMorseSmale
 
+universe u
+
+section ExistsBrownModel
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
-  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type} [Countable ι]
+  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type u} [Countable ι]
   {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) {c : ι → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
   (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-  {Y : Type} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
+  {Y : Type u} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
   (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
   (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-  {k : Type} [CommRing k] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+  {k : Type u} [CommRing k] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
   {S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
     (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) k}
 
@@ -256,14 +266,32 @@ theorem exists_brownModel_cocycle_eq (hS : hX.HasRepresentingCellChains hc S)
     hX.exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_isRepresenting h hf
       hc hdense hθ K Γ (fun _ ↦ rfl) hν hΓ hθw u w hu hw, hX.morseBrownModel_cocycle ..⟩
 
+end ExistsBrownModel
+
+section HomologyIso
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  [CompactSpace M] [T2Space M]
+  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type} [Countable ι]
+  {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) {c : ι → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
+  (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
+  {Y : Type} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
+  (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
+  (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
+  {k : Type} [CommRing k] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+  {S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+    (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) k}
+
 include h in
 /-- **The fibration theorem for DG Morse homology** (Barraud–Damian–Humilière–Oancea, Theorem
-7.2.1), over every commutative ring. Let `θ : M → Y` be a weak homotopy equivalence to a
-path-connected space sending the critical points of the Morse function `f` to `y₀`, and `S` a chain
-system with representing cell chains. For every map `p : Z → Y`, the DG Morse homology in degree
-`-n` with coefficients in the chains on the fibre of the Moore-path replacement of `p` is isomorphic
-to `H_n(Z)`, naturally in maps over `Y`. -/
-theorem exists_dgMorseFibrationHomologyIso_naturality [PathConnectedSpace Y]
+7.2.1), over every commutative ring. Let `θ : M → Y` be a weak homotopy equivalence sending the
+critical points of the Morse function `f` to `y₀`, and `S` a chain system with representing cell
+chains. For every map `p : Z → Y`, the DG Morse homology in degree `-n` with coefficients in the
+chains on the fibre of the Moore-path replacement of `p` is isomorphic to `H_n(Z)`, naturally in
+maps over `Y`. The spaces and the ring are in `Type`, as in Brown's theorem over a path-connected
+base (`TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap_of_pathConnectedSpace`). -/
+theorem exists_dgMorseFibrationHomologyIso_naturality
     (hS : hX.HasRepresentingCellChains hc S) (hθw : θ.IsWeakHomotopyEquivalence) :
     ∃ Ψ : ∀ (Z : Type) [TopologicalSpace Z] (p : C(Z, Y)) (n : ℕ),
         (hX.dgMorseComplex hf hdense hθ hc S (fibrationLocalSystem k p y₀)).homology (-n) ≅
@@ -274,11 +302,14 @@ theorem exists_dgMorseFibrationHomologyIso_naturality [PathConnectedSpace Y]
             (fibrationLocalSystemMap k l hl)) (-n) ≫ (Ψ W q n).hom =
           (Ψ Z p n).hom ≫
             homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom l)) n := by
+  have := hθw.pathConnectedSpace_of_criticalPoints_eq hf.contMDiff.continuous hθ
   obtain ⟨N, hN⟩ := h.exists_brownModel_cocycle_eq hf hdense hθ hc hS hθw Unit
   exact ⟨fun _ _ p n ↦ hX.dgMorseFibrationHomologyIso hf hdense hθ hc hN p n,
     fun _ _ _ _ _ _ l hl n ↦
       hX.homologyMap_dgMorseComplexFunctor_map_dgMorseFibrationHomologyIso_hom hf hdense hθ hc hN
         l hl n⟩
+
+end HomologyIso
 
 end IsMorseSmale
 

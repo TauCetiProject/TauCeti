@@ -11,6 +11,7 @@ import TauCeti.Algebra.Category.ModuleCat.AB
 import TauCeti.Algebra.Homology.ShortComplex.Colimit
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Levels
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Approximation
+import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.IntegralRepresenting
 
 /-!
 # DG Morse homology of the free loop space

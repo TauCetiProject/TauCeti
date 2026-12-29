@@ -10,13 +10,14 @@ public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence
 public import TauCeti.Geometry.Manifold.Morse.DG.Fibration.Homology
 import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.RowFinite
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence.PathConnected
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Homotopy
 
 /-!
 # The index spectral sequence of the DG Morse complex is the Serre spectral sequence
 
 Let `f` be a Morse function on a compact boundaryless manifold `M` with a Morse–Smale adapted
 pseudo-gradient `X`, `θ : M → Y` a weak homotopy equivalence sending every critical point to one
-point `y₀` of a path-connected space `Y`, and `S` a chain system with representing cell chains
+point `y₀` of `Y`, and `S` a chain system with representing cell chains
 (`TauCeti.IsAdaptedPseudoGradient.HasRepresentingCellChains`). For a Serre fibration `p : Z → Y`,
 the DG Morse complex with coefficients in the chains `C_*(F')` on the fibre at `y₀` of the
 Moore-path replacement of `p` computes the homology of `Z`
@@ -71,32 +72,35 @@ namespace TauCeti
 
 namespace IsAdaptedPseudoGradient.IsMorseSmale
 
+universe u
+
 /-- **The index spectral sequence of the DG Morse complex is the Serre spectral sequence from `E²`
-on.** Let `θ : M → Y` be a weak homotopy equivalence to a path-connected space sending the critical
-points of the Morse function `f` to `y₀`, and `S` a chain system with representing cell chains, over
-any commutative ring. For every Serre fibration `p : Z → Y`, there is a morphism from the index
+on.** Let `θ : M → Y` be a weak homotopy equivalence sending the critical points of the Morse
+function `f` to `y₀`, and `S` a chain system with representing cell chains, over any commutative
+ring. For every Serre fibration `p : Z → Y`, there is a morphism from the index
 spectral sequence of the DG Morse complex with coefficients in the chains on the fibre of the
 Moore-path replacement of `p` to the Serre spectral sequence of `p`, which is an isomorphism on
 every page `r ≥ 3`, that is from `E²` on. -/
 theorem exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
-    [CompactSpace M] [T2Space M] {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type}
+    {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+    [CompactSpace M] [T2Space M] {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type u}
     [Countable ι] {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) {c : ι → ℝ}
     (hf : IsMorse 𝓘(ℝ, E) f)
     (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-    {Y : Type} [TopologicalSpace Y] [PathConnectedSpace Y] {θ : C(M, Y)} {y₀ : Y}
+    {Y : Type u} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
     (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
     (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-    {k : Type} [CommRing k] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+    {k : Type u} [CommRing k] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
     {S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
       (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) k}
     (hS : hX.HasRepresentingCellChains hc S) (hθw : θ.IsWeakHomotopyEquivalence)
-    {Z : Type} [TopologicalSpace Z] {p : C(Z, Y)} (hp : TopCat.serreFibrations (TopCat.ofHom p)) :
+    {Z : Type u} [TopologicalSpace Z] {p : C(Z, Y)} (hp : TopCat.serreFibrations (TopCat.ofHom p)) :
     ∃ φ : (hX.barraudCorneaCocycle hf hdense hθ hc S).indexSpectralSequence
         (fibrationLocalSystem k p y₀).differential (fibrationLocalSystem k p y₀).isDGRightModule ⟶
       (TopCat.ofHom p).arbitraryBaseSerreSpectralSequence k,
       ∀ (r : ℤ) (hr : 3 ≤ r), IsIso (φ.hom r) := by
+  have := hθw.pathConnectedSpace_of_criticalPoints_eq hf.contMDiff.continuous hθ
   obtain ⟨N, hN⟩ := h.exists_brownModel_cocycle_eq hf hdense hθ hc hS hθw Unit
   -- The cocycle of `N` is the row-finite form of the Barraud–Cornea cocycle.
   have key : ∀ m, N.cocycle = m → ∀ hm, ∃ φ : m.indexSpectralSequence

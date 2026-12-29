@@ -39,8 +39,9 @@ homotopy.
 Consequently, when `c` is a regular value of the energy, this part of the carrier has a DG Morse
 datum (`TauCeti.DGMorseRegionDatum`) whose Morse function has the energy carrier as strict sublevel
 at `c` (`TauCeti.Manifold.exists_dgMorseRegionDatum_freeLoopRegion`), with coefficients in any
-commutative ring. By Sard's theorem every interval below `r² / 2` contains one level `t` at which
-this holds for all numbers of vertices
+commutative ring, and whose chain system has representing cell chains
+(`TauCeti.IsAdaptedPseudoGradient.HasRepresentingCellChains`). By Sard's theorem every interval
+below `r² / 2` contains one level `t` at which this holds for all numbers of vertices
 (`TauCeti.Manifold.exists_forall_exists_dgMorseRegionDatum_freeLoopRegion`).
 
 Repeating the base vertex, `ιⁿ(q₀, …, qₙ) = (q₀, q₀, q₁, …, qₙ)`, preserves the energy and the
@@ -490,14 +491,16 @@ variable
 manifold, `c` a cut-off with `√(2c) < r` which is a regular value of the energy on `Mⁿ⁺¹`, and `γ₀`
 a free loop. With coefficients in any commutative ring, the region of the energy carrier over the
 path component of `γ₀` has a DG Morse datum for the closed broken geodesic map to `(𝓛M, γ₀)`, whose
-Morse function has `c` as a regular value and the energy carrier as strict sublevel at `c`. -/
+Morse function has `c` as a regular value and the energy carrier as strict sublevel at `c`, and
+whose chain system has representing cell chains. -/
 theorem exists_dgMorseRegionDatum_freeLoopRegion {c : ℝ} (hc : √(2 * c) < r) {n : ℕ}
     (hreg : IsRegularValue (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) 𝓘(ℝ)
       (cyclicDiscreteEnergy (X := M) (1 : Fin (n + 1) → ℝ)) c) :
     ∃ D : DGMorseRegionDatum (Fin (n + 1) → E) (freeLoopRegionMap hr hc n (pathComponent γ₀)) γ₀ k,
       IsRegularValue 𝓘(ℝ, Fin (n + 1) → E) 𝓘(ℝ) D.morseFunction c ∧
       {q | D.morseFunction q < c} =
-        (BoundarylessModel.homeomorph _ _).symm ⁻¹' cyclicDiscreteEnergyStrictSublevel 1 c := by
+        (BoundarylessModel.homeomorph _ _).symm ⁻¹' cyclicDiscreteEnergyStrictSublevel 1 c ∧
+      D.isAdapted.HasRepresentingCellChains D.level_ne D.chainSystem := by
   have hcr : c < r ^ 2 / 2 := by
     have := (Real.sqrt_lt' ((Real.sqrt_nonneg _).trans_lt hc)).1 hc
     linarith
@@ -513,19 +516,19 @@ theorem exists_dgMorseRegionDatum_freeLoopRegion {c : ℝ} (hc : √(2 * c) < r)
   have hjoined (q : freeLoopRegion hr hc n (pathComponent γ₀)) :
       Joined (freeLoopRegionMap hr hc n (pathComponent γ₀) q) γ₀ :=
     Joined.symm (freeLoopRegionMap_mem hr hc q)
-  obtain ⟨D, hD, -⟩ := DGMorseRegionDatum.exists_morseFunction_eq (k := k) (y₀ := γ₀)
+  obtain ⟨D, hD, hDc⟩ := DGMorseRegionDatum.exists_morseFunction_eq (k := k) (y₀ := γ₀)
     (φ := freeLoopRegionMap hr hc n (pathComponent γ₀)) ((BoundarylessModel.isMorse_iff _ f).2 hf)
     (isOpen_freeLoopRegion hr hc hS) (isSublevelSaturated_freeLoopRegion hr hc hS hf')
     fun x ↦ hjoined ⟨_, x.property⟩
   rw [← BoundarylessModel.isRegularValue_comp_homeomorph_symm_iff f c] at hfc
-  exact ⟨D, by rw [hD]; exact ⟨hfc, hf'⟩⟩
+  exact ⟨D, by rwa [hD], by rwa [hD], hDc⟩
 
 /-- **DG Morse data on all finite approximations of the free loop space, at one level.** On a closed
 Riemannian manifold, with coefficients in any commutative ring, every interval `(a, b)` with
 `2 b ≤ r²` contains a level `t` such that, for every number `n + 1` of vertices, the region of the
 energy carrier `{E < t} ⊆ Mⁿ⁺¹` over the path component of `γ₀` has a DG Morse datum for the closed
 broken geodesic map to `(𝓛M, γ₀)`, whose Morse function has `t` as a regular value and the energy
-carrier as strict sublevel at `t`. -/
+carrier as strict sublevel at `t`, and whose chain system has representing cell chains. -/
 theorem exists_forall_exists_dgMorseRegionDatum_freeLoopRegion {a b : ℝ}
     (hab : a < b) (hb : 2 * b ≤ r ^ 2) :
     ∃ t ∈ Ioo a b, ∃ ht : √(2 * t) < r, ∀ n : ℕ,
@@ -533,7 +536,8 @@ theorem exists_forall_exists_dgMorseRegionDatum_freeLoopRegion {a b : ℝ}
         (freeLoopRegionMap hr ht n (pathComponent γ₀)) γ₀ k,
         IsRegularValue 𝓘(ℝ, Fin (n + 1) → E) 𝓘(ℝ) D.morseFunction t ∧
         {q | D.morseFunction q < t} =
-          (BoundarylessModel.homeomorph _ _).symm ⁻¹' cyclicDiscreteEnergyStrictSublevel 1 t := by
+          (BoundarylessModel.homeomorph _ _).symm ⁻¹' cyclicDiscreteEnergyStrictSublevel 1 t ∧
+        D.isAdapted.HasRepresentingCellChains D.level_ne D.chainSystem := by
   have hr₀ : 0 < r := by simpa using (hr γ₀.basepoint).zero_mem
   obtain ⟨t, ht, _, h⟩ :=
     exists_forall_isMorse_sublevel_eq_cyclicDiscreteEnergy_one hr hab hb one_pos

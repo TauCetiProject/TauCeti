@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.DG.Fibration.Homology
 public import TauCeti.Geometry.Manifold.Morse.DG.Opposite
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.DirectMap.Independence
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Homotopy
 import TauCeti.Geometry.Manifold.Morse.DG.CriticalLevel.Representing
 
 /-!
@@ -38,8 +39,10 @@ Poincaré duality and the Umkehr maps are stated for the former.
 
 When `p` is a weak homotopy equivalence and the chain system of the datum has representing cell
 chains (`TauCeti.IsAdaptedPseudoGradient.HasRepresentingCellChains`), the Barraud–Cornea cocycle of
-the datum is the cocycle of a Brown model. For every Morse function and every commutative ring there
-is a datum with representing cell chains (`TauCeti.DGMorseDatum.exists_morseFunction_eq`). Then the
+the datum is the cocycle of a Brown model. For every commutative ring and every Morse function whose
+critical points are sent by `p` into the path component of `y₀`, in particular for every Morse
+function when `Y` is path connected, there is a datum with representing cell chains
+(`TauCeti.DGMorseDatum.exists_morseFunction_eq`). For a datum with representing cell chains the
 DG Morse homology with coefficients in the chains `C_*(F'_q)` on the fibre of the Moore-path
 replacement of a map `q : Z → Y` is the homology of `Z`, by the isomorphism
 `TauCeti.IsAdaptedPseudoGradient.dgMorseFibrationHomologyIso` of the Brown model.
@@ -66,7 +69,8 @@ isomorphism (`TauCeti.DGMorseDatum.fibrationHomologyIso`) depends on the datum o
 
 * `TauCeti.DGMorseDatum.pathConnectedSpace`: when `p` is a weak homotopy equivalence, `Y` is path
   connected.
-* `TauCeti.DGMorseDatum.exists_morseFunction_eq`: existence for a given Morse function.
+* `TauCeti.DGMorseDatum.exists_morseFunction_eq`: existence for a given Morse function whose
+  critical points are sent by `p` into the path component of `y₀`.
 * `TauCeti.DGMorseDatum.exists_brownModel_cocycle_eq`: when `p` is a weak homotopy equivalence and
   the chain system has representing cell chains, the Barraud–Cornea cocycle is the cocycle of a
   Brown model.
@@ -156,20 +160,9 @@ include D in
 /-- **The target of a weak homotopy equivalence with a DG Morse datum is path connected**: if a
 closed manifold `M` has a DG Morse datum for a weak homotopy equivalence `p : M → Y`, then `Y` is
 path connected. So statements about such data need not assume it. -/
-theorem pathConnectedSpace (hp : p.IsWeakHomotopyEquivalence) : PathConnectedSpace Y := by
-  have := ChartedSpace.locallyPathConnectedSpace E M
-  -- The evaluation map is homotopic to `p`, so it meets every path component of `Y`. Every path
-  -- component of `M` contains a minimum of the Morse function, a critical point, which the
-  -- evaluation map sends to `y₀`.
-  have hy₀ (y : Y) : Joined y₀ y := by
-    obtain ⟨m, hm⟩ := (hp.of_homotopic ⟨D.evalMapHomotopy⟩).exists_joined y
-    obtain ⟨x, hx, hmin⟩ := (IsClosed.pathComponent m).isCompact.exists_isMinOn
-      ⟨m, mem_pathComponent_self m⟩ D.isMorse.contMDiff.continuous.continuousOn
-    have hcrit := (hmin.isLocalMin ((IsOpen.pathComponent m).mem_nhds hx)).mem_criticalPoints
-      (I := 𝓘(ℝ, E)) BoundarylessManifold.isInteriorPoint
-    rw [← D.evalMap_eq ⟨x, hcrit⟩]
-    exact ((mem_pathComponent_iff.1 hx).symm.map D.evalMap.continuous).trans hm
-  exact ⟨⟨y₀⟩, fun y y' ↦ (hy₀ y).symm.trans (hy₀ y')⟩
+theorem pathConnectedSpace (hp : p.IsWeakHomotopyEquivalence) : PathConnectedSpace Y :=
+  (hp.of_homotopic ⟨D.evalMapHomotopy⟩).pathConnectedSpace_of_criticalPoints_eq
+    D.isMorse.contMDiff.continuous D.evalMap_eq
 
 instance : Fintype (criticalPoints 𝓘(ℝ, E) (-D.morseFunction)) :=
   Fintype.ofEquiv _ (Set.equivOfEq criticalPoints_neg).symm
