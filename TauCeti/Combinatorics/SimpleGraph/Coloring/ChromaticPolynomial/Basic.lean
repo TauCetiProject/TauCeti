@@ -188,6 +188,7 @@ theorem chromaticPolynomial_bot [Fintype (⊥ : SimpleGraph V).edgeSet] :
 /-- The value of the chromatic polynomial at `1` is `1` if the graph has no edges and `0` otherwise.
 On a finite vertex type this counts the colourings with a single colour; the vertex type may also
 be infinite, as long as there are finitely many edges. -/
+@[simp]
 theorem eval_one_chromaticPolynomial (G : SimpleGraph V) [Fintype G.edgeSet]
     [Decidable (G = ⊥)] : G.chromaticPolynomial.eval 1 = if G = ⊥ then 1 else 0 := by
   classical

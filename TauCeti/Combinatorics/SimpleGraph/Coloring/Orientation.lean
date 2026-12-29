@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Quiver.Vertices
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Orientation
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 import TauCeti.Combinatorics.Quiver.GallaiRoy
+import TauCeti.Combinatorics.SimpleGraph.Coloring.Constructions
 import TauCeti.RepresentationTheory.Quiver.Acyclic.FinitePaths
 
 /-!
@@ -146,7 +147,6 @@ theorem IsIndepSet.bijOn_orientation_comap_induce_compl {S : Set V} (hS : G.IsIn
       {o : Orientation G | TauCeti.Quiver.IsAcyclic (OrientedQuiver G o) ∧
         ∀ d : G.Dart, d.fst ∈ S → d ∈ o}
       {o | TauCeti.Quiver.IsAcyclic (OrientedQuiver (G.induce Sᶜ) o)} := by
-  classical
   refine ⟨fun o ho ↦ ?_, fun o₁ h₁ o₂ h₂ h ↦ ?_, fun o ho ↦ ?_⟩
   · exact (OrientedQuiver.map (Embedding.induce Sᶜ).toHom
       fun d hd ↦ by simpa using hd).isAcyclic_of_codomain ho.1
@@ -160,19 +160,16 @@ theorem IsIndepSet.bijOn_orientation_comap_induce_compl {S : Set V} (hS : G.IsIn
   · -- Put the vertices of `S` below all others in a linear order that induces `o`.
     obtain ⟨_, rfl⟩ := (OrientedQuiver.isAcyclic_iff_exists_ofLinearOrder_eq _ o).1 ho
     let C : G.Coloring (WithBot ↥Sᶜ) :=
-      Coloring.mk (fun v ↦ if h : v ∈ S then ⊥ else ((⟨v, h⟩ : ↥Sᶜ) : WithBot ↥Sᶜ)) <| by
-        intro v w hvw
-        by_cases hv : v ∈ S <;> by_cases hw : w ∈ S
-        · exact absurd hvw (hS hv hw hvw.ne)
-        all_goals simp [hv, hw, hvw.ne]
-    have hC (v : V) : C v = if h : v ∈ S then ⊥ else ((⟨v, h⟩ : ↥Sᶜ) : WithBot ↥Sᶜ) := rfl
+      hS.extendColoring (recolorOfEmbedding _ Function.Embedding.coeWithBot (selfColoring _)) ⊥
+        fun _ _ _ _ _ ↦ WithBot.coe_ne_bot
+    have hbot {v : V} (hv : v ∈ S) : C v = ⊥ := hS.extendColoring_of_mem _ _ _ hv
+    have hcoe {v : V} (hv : v ∉ S) : C v = ((⟨v, hv⟩ : ↥Sᶜ) : WithBot ↥Sᶜ) :=
+      hS.extendColoring_of_notMem _ _ _ hv
     refine ⟨C.orientation, ⟨C.isAcyclic_orientation, fun d hd ↦ ?_⟩, ?_⟩
     · have hs : d.snd ∉ S := fun hs ↦ hS hd hs d.fst_ne_snd d.adj
-      simp [hC, hd, hs]
+      simp [hbot hd, hcoe hs]
     · ext d
-      have hf : (d.fst : V) ∉ S := d.fst.property
-      have hs : (d.snd : V) ∉ S := d.snd.property
-      simp [hC, hf, hs]
+      simp [hcoe d.fst.property, hcoe d.snd.property]
 
 /-- **The theorem of Gallai, Roy and Vitaver.** If every directed path without repeated vertices in
 an orientation of `G` has fewer than `k` arcs, then `G` is `k`-colourable. No finiteness of `V` is

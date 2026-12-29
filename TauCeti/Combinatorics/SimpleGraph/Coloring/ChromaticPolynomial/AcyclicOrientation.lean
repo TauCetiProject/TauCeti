@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Coloring.ChromaticPolynomial.Tutte
 public import TauCeti.Combinatorics.SimpleGraph.Coloring.Orientation
+import Mathlib.Data.SetLike.Fintype
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Coloring.ChromaticPolynomial.Add
 
@@ -100,8 +101,6 @@ open Classical in
 private lemma sum_ncard_isAcyclic_orientation_induce_compl [Fintype V] [Nonempty V] :
     ∑ S ∈ {S : Finset V | G.IsIndepSet S}, (-1 : ℤ) ^ #S *
       {o | TauCeti.Quiver.IsAcyclic (OrientedQuiver (G.induce (S : Set V)ᶜ) o)}.ncard = 0 := by
-  have : Finite (Orientation G) := Finite.of_injective _ SetLike.coe_injective
-  have := Fintype.ofFinite (Orientation G)
   calc
     _ = ∑ S ∈ {S : Finset V | G.IsIndepSet S},
           ∑ o : Orientation G with TauCeti.Quiver.IsAcyclic (OrientedQuiver G o),
