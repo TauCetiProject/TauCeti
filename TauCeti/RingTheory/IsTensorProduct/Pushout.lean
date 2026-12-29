@@ -66,6 +66,8 @@ A subalgebra `A` of `R'` gives a homomorphism `S ⊗[R] A → S'`. It is injecti
   `S ⊗[R] A` for a finitely generated subalgebra `A` of `R'`.
 * `Algebra.IsPushout.cancelBaseChangeAlg_symm_lTensor`: the isomorphism
   `S ⊗[R] T ≃ₐ[S] S' ⊗[R'] T` is natural in the `R'`-algebra `T`.
+* `Algebra.IsPushout.equiv_smul`: under `S ⊗[R] R' ≃ₐ[S] S'`, an action on the scalar factor `S`
+  corresponds to the endomorphism of `S'` which is this action on `S` and the identity on `R'`.
 -/
 
 public section
@@ -216,6 +218,18 @@ theorem adjoin_zero_union_one_eq_top {σ τ : Type*} [SetLike σ S] [SetLike τ 
   rintro _ ⟨y, hy, rfl⟩
   rw [← hφ]
   exact hy.imp φ.map_mem φ.map_mem
+
+variable (R S R' S') in
+/-- Let `S'` be the pushout of `S` and `R'` over `R`, and let `g` act on `S` over `R`. Under the
+identification of `S'` with `S ⊗[R] R'`, the action of `g` on the scalar factor is the endomorphism
+of `S'` which is the identity on `R'` and `g` on `S`. -/
+theorem equiv_smul {G : Type*} [Monoid G] [DistribMulAction G S] [SMulCommClass R G S] {g : G}
+    {φ : S' →+* S'} (hR' : ∀ r, φ (algebraMap R' S' r) = algebraMap R' S' r)
+    (hS : ∀ s, φ (algebraMap S S' s) = algebraMap S S' (g • s)) (x : S ⊗[R] R') :
+    equiv R S R' S' (g • x) = φ (equiv R S R' S' x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul s r => simp [TensorProduct.smul_tmul', equiv_tmul, hR', hS]
+  | add x y hx hy => simp only [smul_add, map_add, hx, hy]
 
 section Subalgebra
 

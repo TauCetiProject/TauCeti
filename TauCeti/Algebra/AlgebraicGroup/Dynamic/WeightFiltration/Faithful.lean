@@ -7,11 +7,14 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Unipotent
+import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.RingTheory.OrzechProperty
@@ -69,6 +72,8 @@ separates points.
   and
   `TauCeti.Comodule.IsFaithful.mem_levi_iff_mapsTo_basePointsRepresentation_cocharacterWeightSpace`:
   the criteria for a base-valued point, on the representation itself.
+* `TauCeti.Comodule.IsFaithful.mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff`: over a field, the
+  Lie algebra of `P(l)` consists of the tangent vectors that preserve the filtration.
 * `TauCeti.Comodule.IsFaithful.eq_of_forall_cocharacterWeightSpace_le` and
   `TauCeti.Comodule.IsFaithful.parabolicDefiningHopfIdeal_eq_of_forall_weightFiltration_eq`: in a
   faithful representation, the weight spaces determine the cocharacter, and the weight filtration
@@ -283,6 +288,27 @@ theorem mem_parabolic_iff_mapsTo_basePointsRepresentation_weightFiltration
       (l.weightFiltration V a) (l.weightFiltration V a) := by
   rw [hV.mem_parabolic_iff_mapsTo_baseChange_weightFiltration l]
   exact forall_congr' fun a ↦ mapsTo_endOfPoint_baseChange_iff_basePointsRepresentation g _
+
+/-- **The Lie algebra of the dynamic parabolic in a faithful representation.** A tangent vector `d`
+at the identity is tangent to `P(l)` exactly when its differentiated action maps every step of the
+weight filtration of a faithful representation into itself. -/
+theorem mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff {k H V : Type u} [Field k] [CommRing H]
+    [HopfAlgebra k H] [AddCommGroup V] [Module k V] [Comodule k H V]
+    (hV : IsFaithful (k := k) (H := H) (V := V)) (l : H →ₐc[k] LaurentPolynomial k)
+    {d : Derivation k H (Bialgebra.CounitAlgebra k H k)} :
+    d ∈ (parabolicDefiningHopfIdeal l).lieSubalgebra (B := k) ↔
+      ∀ a, ∀ v ∈ l.weightFiltration V a,
+        differential (R := k) (H := H) (M := V) d v ∈ l.weightFiltration V a := by
+  -- The dual-number point of `d` lies in `P(l)` exactly when it stabilizes every filtration step.
+  simp_rw [← Submodule.mem_lieSubalgebra_stabilizerHopfIdeal_iff (H := H),
+    ← HopfIdeal.mem_quotientPointsSubgroup_derivationMulEquivTangentKer_iff]
+  rw [quotientPointsSubgroup_parabolicDefiningHopfIdeal,
+    BialgHom.mem_parabolic_iff_map_baseChange_weightFiltration_eq l
+      hV.matrixCoefficientSubalgebra_sup_antipode_eq_top]
+  exact forall_congr' fun a ↦ (Submodule.stabilizerHopfIdeal_le_ker_iff _ _).symm.trans
+    (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker (.of k H)
+      ((l.weightFiltration V a).stabilizerHopfIdeal H)
+      (.of k (DualNumber (Bialgebra.CounitAlgebra k H k))) _).symm
 
 /-- **The dynamic Levi in a faithful representation.** A point lies in `Z(l)` exactly when it maps
 the scalar extension of every weight space of a faithful representation into itself. -/

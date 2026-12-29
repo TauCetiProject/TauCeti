@@ -68,6 +68,8 @@ embeddings sending some increasing `m`-tuple into a prescribed set `T` of `m`-tu
 
 * `Fintype.card_subtype_injective`: there are `(card β).descFactorial (card α)` injective maps
   `α → β`.
+* `Fintype.card_eq_card_add_one_of_range_eq_compl_singleton`: if an injective map `α → β` misses
+  exactly one point, then `card β = card α + 1`.
 * `Nat.card_embedding_eq`: a finite type `ι` embeds into `V` in
   `(Nat.card V).descFactorial (Nat.card ι)` ways, also when `V` is infinite.
 * `Fintype.card_subtype_apply_eq_apply`: there are `card β ^ (card α - 1)` maps `α → β`
@@ -205,6 +207,15 @@ theorem sum_prod_mul_apply_eq {ι R : Type*} [Fintype ι] [CommSemiring R] (f : 
       (∑ i, f i * if p = q then f i else 1) = ∑ i, f i := by simp [ne_of_mem_erase hp]
   rw [Finset.prod_congr rfl hne]
   simp [sq]
+
+/-- If an injective map `f : α → β` between finite types misses exactly one point, then `β` has one
+more element than `α`. -/
+theorem card_eq_card_add_one_of_range_eq_compl_singleton {α β : Type*} [Fintype α] [Fintype β]
+    {f : α → β} (hf : Function.Injective f) {b : β} (hb : Set.range f = {b}ᶜ) :
+    card β = card α + 1 := by
+  classical
+  rw [← Set.card_range_of_injective hf]
+  simp [hb, Finset.filter_ne', Nat.sub_add_cancel (card_pos_iff.2 ⟨b⟩)]
 
 end Fintype
 

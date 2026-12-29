@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Filter.TendstoCofinite
 
 /-!
@@ -15,8 +16,9 @@ A product `Prod.map f g` of maps with finite fibers has finite fibers: its fiber
 the product of the fiber of `f` over `x` and the fiber of `g` over `y`. In particular
 `Prod.map e id` has finite fibers when `e` does, so renaming along `e` extends to pairs.
 The fiber sum `Filter.TendstoCofinite.mapDomain` from Mathlib preserves identities
-and composition. On finite types, `sum_mul_mapDomain` expresses its adjunction with pullback
-for the finite-sum pairing.
+and composition. Removing a point from its fiber lowers the cardinality of the fiber by one
+(`card_erase_finite_preimage_singleton_toFinset`). On finite types, `sum_mul_mapDomain`
+expresses its adjunction with pullback for the finite-sum pairing.
 -/
 
 public section
@@ -28,6 +30,14 @@ namespace Filter.TendstoCofinite
     (f : α → β) [TendstoCofinite f] (v : α → R) (b : β) :
     mapDomain f v b = ∑ a ∈ (finite_preimage_singleton f b).toFinset, v a :=
   rfl
+
+/-- If the fiber of `f` through `a` has `q + 1` elements, then removing `a` from it leaves `q`
+elements. -/
+theorem card_erase_finite_preimage_singleton_toFinset {α β : Type*} [DecidableEq α] (f : α → β)
+    [TendstoCofinite f] {q : ℕ} (a : α) (ha : (f ⁻¹' {f a}).ncard = q + 1) :
+    ((finite_preimage_singleton f (f a)).toFinset.erase a).card = q := by
+  rw [Finset.card_erase_of_mem (by simp),
+    ← Set.ncard_eq_toFinset_card _ (finite_preimage_singleton f (f a)), ha, Nat.add_sub_cancel]
 
 /-- On a finite source, `mapDomain` sums over the elements satisfying `f a = b`. -/
 theorem mapDomain_eq_sum_filter {α β R : Type*} [Fintype α] [AddCommMonoid R]

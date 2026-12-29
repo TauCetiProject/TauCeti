@@ -53,8 +53,8 @@ computes from the stabiliser of one frame.
 * `TauCeti.isPretransitive_frameSystem`: over a commutative semilocal ring, `GL n R` acts
   transitively on the frames of `Rⁿ` with `p` columns.
 * `TauCeti.exists_forall_of_vecCons_mem_unimodularFrames`: over a commutative semilocal ring with
-  infinite residue fields, finitely many frames of `Rⁿ` with fewer than `n` columns admit a common
-  vector prepending to each of them as a frame.
+  infinite residue fields, finitely many frames of `Rⁿ`, each with fewer than `n` columns, admit a
+  common vector prepending to each of them as a frame.
 * `TauCeti.frameSystem_chainComplex_exactAt_of_lt`: over a semilocal ring, the augmented complex of
   unimodular frames of `Rⁿ` is exact in every degree `p < n`.
 
@@ -92,13 +92,15 @@ instance isPretransitive_frameSystem [Finite (MaximalSpectrum R)] [DecidableEq n
     exact ⟨g, Subtype.ext (by simpa using hg)⟩
 
 /-- **Vectors in general position.** Over a semilocal ring whose residue fields are all infinite,
-finitely many unimodular frames `Aᵢ` of `Rⁿ` with fewer than `n` columns admit a common vector `v`
-which prepends to each of them as a frame `(v, Aᵢ)`. -/
+finitely many unimodular frames `Aᵢ` of `Rⁿ`, each with fewer than `n` columns, admit a common
+vector `v` which prepends to each of them as a frame `(v, Aᵢ)`. The frames may have different
+numbers of columns. -/
 theorem exists_forall_of_vecCons_mem_unimodularFrames [Finite (MaximalSpectrum R)]
-    [∀ 𝔪 : MaximalSpectrum R, Infinite (R ⧸ 𝔪.asIdeal)] {ι : Type*} [Finite ι] {p : ℕ}
-    (hp : p < Fintype.card n) {A : ι → Matrix n (Fin p) R}
-    (hA : ∀ i, A i ∈ unimodularFrames R n (Fin p)) :
-    ∃ v : n → R, ∀ i, (of fun r ↦ vecCons (v r) (A i r)) ∈ unimodularFrames R n (Fin (p + 1)) := by
+    [∀ 𝔪 : MaximalSpectrum R, Infinite (R ⧸ 𝔪.asIdeal)] {ι : Type*} [Finite ι]
+    {p : ι → ℕ} (hp : ∀ i, p i < Fintype.card n) {A : ∀ i, Matrix n (Fin (p i)) R}
+    (hA : ∀ i, A i ∈ unimodularFrames R n (Fin (p i))) :
+    ∃ v : n → R, ∀ i,
+      (of fun r ↦ vecCons (v r) (A i r)) ∈ unimodularFrames R n (Fin (p i + 1)) := by
   classical
   choose B hB using hA
   -- `v` prepends to `Aᵢ` as soon as `(1 - Aᵢ Bᵢ) v` lies outside `𝔪 Rⁿ` for every `𝔪`
@@ -121,7 +123,7 @@ theorem exists_forall_of_vecCons_mem_unimodularFrames [Finite (MaximalSpectrum R
     rw [← hP', rank_one] at hrank
     have := hrank.trans ((A i).map f).rank_le_card_width
     rw [Fintype.card_fin] at this
-    omega
+    exact this.not_gt (hp i)
   obtain ⟨v, hv⟩ := Submodule.exists_forall_notMem_of_smul_top_le N (fun x ↦ x.1.asIdeal)
     (fun x ↦ Submodule.smul_top_le_comap_smul_top _ _) hN
   refine ⟨v, fun i ↦ ?_⟩

@@ -26,7 +26,8 @@ If `A` is a `k`-module with trivial action, then `C(G; A)` is the complex `C(G; 
 (`groupHomology.trivialChainsTensorIso`), naturally in `A`
 (`groupHomology.trivialChainsTensorIso_hom_naturality`).
 
-If `f : A ⟶ B` and `g : B ⟶ C` compose to zero and the differential of a chain `u` of `B` is the
+If `f : A ⟶ B` and `g : B ⟶ C` compose to zero, so do the maps they induce on chains
+(`groupHomology.chainsMap_chainsMap_eq_zero`), and if the differential of a chain `u` of `B` is the
 image of a chain of `A`, then the image of `u` in the chains of `C` is a cycle
 (`groupHomology.d_chainsMap_eq_zero`). This is one step of a zigzag through the chains of a complex
 of representations.
@@ -49,18 +50,23 @@ variable {k G : Type u} [CommRing k] [Group G]
 
 namespace groupHomology
 
+/-- If `f : A ⟶ B` and `g : B ⟶ C` compose to zero, so do the maps they induce on chains. -/
+theorem chainsMap_chainsMap_eq_zero {A B C : Rep.{u} k G} {f : A ⟶ B} {g : B ⟶ C} (hfg : f ≫ g = 0)
+    {n : ℕ} (y : (inhomogeneousChains A).X n) :
+    (chainsMap (MonoidHom.id G) g).f n ((chainsMap (MonoidHom.id G) f).f n y) = 0 := by
+  rw [← ConcreteCategory.comp_apply, ← HomologicalComplex.comp_f, ← chainsMap_id_comp, hfg,
+    chainsMap_zero, HomologicalComplex.zero_f]
+  simp
+
 /-- Let `f : A ⟶ B` and `g : B ⟶ C` compose to zero. If the differential of a chain `u` of `B` is
 the image of a chain `y` of `A`, then the image of `u` in the chains of `C` is a cycle. -/
 theorem d_chainsMap_eq_zero {A B C : Rep.{u} k G} {f : A ⟶ B} {g : B ⟶ C} (hfg : f ≫ g = 0)
     {m n : ℕ} {u : (inhomogeneousChains B).X m} {y : (inhomogeneousChains A).X n}
     (h : (inhomogeneousChains B).d m n u = (chainsMap (MonoidHom.id G) f).f n y) :
     (inhomogeneousChains C).d m n ((chainsMap (MonoidHom.id G) g).f m u) = 0 := by
-  have h₀ : (chainsMap (MonoidHom.id G) g).f n ((chainsMap (MonoidHom.id G) f).f n y) = 0 := by
-    rw [← ConcreteCategory.comp_apply, ← HomologicalComplex.comp_f, ← chainsMap_id_comp, hfg,
-      chainsMap_zero, HomologicalComplex.zero_f]
-    simp
   have h₁ := ConcreteCategory.congr_hom ((chainsMap (MonoidHom.id G) g).comm m n) u
-  rwa [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, h, h₀] at h₁
+  rwa [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, h,
+    chainsMap_chainsMap_eq_zero hfg] at h₁
 
 /-- The inhomogeneous chains with coefficients in a representation that is projective over `k` are
 projective `k`-modules. -/

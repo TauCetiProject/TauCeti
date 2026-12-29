@@ -475,12 +475,10 @@ theorem ae_forall_tendsto_coe_Iio_atTop_stochasticIntegralL2 :
   · have : IsEmpty (Iio (⊥ : ι)) := by simp
     simp [filter_eq_bot_of_isEmpty]
   -- exchange the limits in `n` and in time
-  refine (h₁.comp ((↑) : Iio s → ι)).tendsto_of_eventually_tendsto (.of_forall fun n ↦ ?_)
+  exact (h₁.comp ((↑) : Iio s → ι)).tendsto_of_eventually_tendsto (.of_forall fun n ↦
+    (W n).tendsto_integral_of_forall_lt (h₃ s hs.bot_lt) (.of_forall Subtype.property)
+      fun u hu ↦ eventually_ge_atTop (⟨u, hu⟩ : Iio s))
     ((h₁.tendsto_at s).sub (h₂ s hs.bot_lt))
-  refine Tendsto.congr' ?_ ((tendsto_const_nhds (x := (W n ●[B] M) s ω)).sub
-    (((B (W n s ω)).continuous.tendsto _).comp (tendsto_const_nhds.sub (h₃ s hs.bot_lt))))
-  filter_upwards [(W n).eventually_integral_apply_sub_eq (B := B) M s ω] with x hx
-  simp [← hx]
 
 end Jumps
 

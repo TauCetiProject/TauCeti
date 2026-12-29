@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
 import TauCeti.Algebra.Order.Interval.Increment
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.Probability.Process.Predictable.Basic
+import TauCeti.Topology.Order.LeftRightLim
 
 /-!
 # Simple processes and the elementary integral
@@ -76,8 +77,8 @@ semimartingales extend.
 * `TauCeti.SimpleProcess.aemeasurable_iSup_lt_eNorm_integral_sq`: against a right-continuous
   process, the supremum of the squared norm of the elementary integral strictly before a stopping
   time is almost everywhere measurable.
-* `TauCeti.SimpleProcess.eventually_integral_apply_sub_eq`: for `x < t` close to `t`, the increment
-  of the path of `V ●[B] X` over `(x, t]` is `B (V t ω) (X t ω - X x ω)`.
+* `TauCeti.SimpleProcess.tendsto_integral_of_forall_lt`: the limit of the elementary integral along
+  times `< t` which eventually pass every `u < t`.
 * `TauCeti.SimpleProcess.tendsto_nhdsLT_integral`: if the path of `X` tends to `l` from the left of
   `t`, the path of `V ●[B] X` tends to `(V ●[B] X) t ω - B (V t ω) (X t ω - l)`.
 * `TauCeti.SimpleProcess.isCadlag_integral`, `TauCeti.SimpleProcess.continuous_integral`: the
@@ -367,6 +368,20 @@ theorem exists_norm_coe_le (V : SimpleProcess E 𝓕) : ∃ C, ∀ t ω, ‖V t 
     rw [← nsmul_eq_mul]
     exact Finset.sum_le_card_nsmul _ _ _ fun p _ ↦
       (norm_indicator_le_norm_self _ _).trans (h p ω)
+
+/-- A simple process vanishes after the right endpoints of its intervals. -/
+theorem apply_eq_zero_of_forall_snd_lt (V : SimpleProcess E 𝓕) {t : ι} (ht : t ≠ ⊥)
+    (h : ∀ p ∈ V.value.support, p.2 < t) : V t = 0 := by
+  ext ω
+  rw [apply_of_ne_bot _ ht]
+  exact Finset.sum_eq_zero fun p hp ↦ Set.indicator_of_notMem
+    (fun hpt : t ∈ Set.Ioc p.1 p.2 ↦ (h p hp).not_ge hpt.2) _
+
+/-- The process of a simple process vanishes after some time, which does not depend on `ω`. -/
+theorem exists_forall_lt_apply_eq_zero {ι : Type*} [LinearOrder ι] [OrderBot ι]
+    {𝓕 : Filtration ι mΩ} (V : SimpleProcess E 𝓕) : ∃ T, ∀ t ω, T < t → V t ω = 0 :=
+  ⟨V.value.support.sup Prod.snd, fun _ ω ht ↦ congrFun (V.apply_eq_zero_of_forall_snd_lt
+    (bot_le.trans_lt ht).ne' fun _ hp ↦ (Finset.le_sup (f := Prod.snd) hp).trans_lt ht) ω⟩
 
 /-! ### The simple process of a finite family of intervals -/
 
@@ -796,52 +811,57 @@ theorem aemeasurable_iSup_lt_eNorm_integral_sq [TopologicalSpace ι] [OrderTopol
   exact (V.isRightContinuous_integral hω).continuous_comp
     ((ENNReal.continuous_pow 2).comp continuous_eNorm) t
 
-/-- **The last increment of the elementary integral.** For every `x < t` close enough to `t`, the
-increment of the path of `V ●[B] X` over `(x, t]` is the height of `V` at `t` paired with the
-increment of the path of `X`. The filter is `atTop` on the times strictly before `t`: when `t` has a
-predecessor, the identity holds at that predecessor. -/
-theorem eventually_integral_apply_sub_eq (V : SimpleProcess E 𝓕) (X : ι → Ω → F) (t : ι) (ω : Ω) :
-    ∀ᶠ x : Set.Iio t in atTop,
-      (V ●[B] X) t ω - (V ●[B] X) x ω = B (V t ω) (X t ω - X x ω) := by
+/-- **Left values of the elementary integral.** Let `g a < t` be times which eventually pass every
+`u < t`. If the path of `X` at `ω` tends to `l` along these times, then the path of `V ●[B] X` at
+`ω` tends to `(V ●[B] X) t ω - B (V t ω) (X t ω - l)`: the jump of the integral at `t` is the
+height of `V` at `t` paired with the jump of `X`. The times may stay at the predecessor of `t`, when
+there is one, so that this statement applies to discrete time. -/
+theorem tendsto_integral_of_forall_lt {α : Type*} {k : Filter α} {g : α → ι}
+    (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {t : ι} {ω : Ω} {l : F}
+    (hX : Tendsto (fun a ↦ X (g a) ω) k (𝓝 l)) (hgt : ∀ᶠ a in k, g a < t)
+    (hg : ∀ u < t, ∀ᶠ a in k, u ≤ g a) :
+    Tendsto (fun a ↦ (V ●[B] X) (g a) ω) k
+      (𝓝 ((V ●[B] X) t ω - B (V t ω) (X t ω - l))) := by
   rcases eq_or_ne t ⊥ with rfl | ht
-  · exact .of_forall fun x ↦ (not_lt_bot x.property).elim
-  -- the times `x` after all the end points of the intervals of `V` which are strictly before `t`
-  have hev (a : ι) : ∀ᶠ x : Set.Iio t in atTop, a < t → a ≤ x := by
-    by_cases ha : a < t
-    · filter_upwards [eventually_ge_atTop (⟨a, ha⟩ : Set.Iio t)] with x hx _ using hx
-    · exact .of_forall fun _ h ↦ (ha h).elim
-  filter_upwards [(eventually_all_finset V.value.support).2 fun p _ ↦ (hev p.1).and (hev p.2)]
-    with x hx
-  have hxt : (x : ι) < t := x.property
-  rw [V.integral_apply_sub_integral_apply_eq_sum X hxt.le, V.apply_of_ne_bot ht, map_sum, sum_apply]
+  · have hk : k = ⊥ := by simpa using hgt
+    simp [hk]
+  -- the limit of each term is computed by `Filter.Tendsto.comp_min_const_of_forall_lt`
+  have hterm (p : ι × ι) :
+      Tendsto (fun a ↦ B (V.value p ω) (X (min p.2 (g a)) ω - X (min p.1 (g a)) ω)) k
+        (𝓝 (B (V.value p ω)
+          ((if t ≤ p.2 then l else X p.2 ω) - if t ≤ p.1 then l else X p.1 ω))) := by
+    simp only [min_comm p.2, min_comm p.1]
+    exact ((B (V.value p ω)).continuous.tendsto _).comp
+      ((hX.comp_min_const_of_forall_lt (f := (X · ω)) hgt hg p.2).sub
+        (hX.comp_min_const_of_forall_lt (f := (X · ω)) hgt hg p.1))
+  suffices hlim : (V ●[B] X) t ω - B (V t ω) (X t ω - l) = ∑ p ∈ V.value.support,
+      B (V.value p ω) ((if t ≤ p.2 then l else X p.2 ω) - if t ≤ p.1 then l else X p.1 ω) by
+    rw [hlim]
+    simp only [integral_apply]
+    exact tendsto_finsetSum _ fun p _ ↦ hterm p
+  rw [integral_apply, V.apply_of_ne_bot ht, map_sum, sum_apply,
+    ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun p hp ↦ ?_
-  obtain ⟨h1, h2⟩ := hx p hp
   have hp12 := V.le_of_mem_support_value p hp
   -- the three positions of `t` with respect to the interval `(p.1, p.2]`
-  rcases le_or_gt t p.1 with h | h
-  · simp [h, h.trans hp12]
-  rcases le_or_gt t p.2 with h' | h'
-  · simp [h, h', h.le, h1 h, hxt.le]
-  · simp [h.le, h'.le, h1 h, h2 h', h'.not_ge]
+  rcases le_or_gt t p.1 with h1 | h1
+  · simp [h1, h1.trans hp12]
+  rcases le_or_gt t p.2 with h2 | h2
+  · simp only [min_eq_right h2, min_eq_left h1.le, ite_eq_left h2, ite_eq_right (not_le.mpr h1),
+      Set.indicator_of_mem (Set.mem_Ioc.mpr ⟨h1, h2⟩), ← map_sub]
+    abel_nf
+  · simp [min_eq_left h1.le, min_eq_left h2.le, not_le.mpr h1, not_le.mpr h2]
 
 /-- **Left limits of the elementary integral.** If the path of `X` at `ω` tends to `l` from the
 left of `t`, then the path of `V ●[B] X` at `ω` tends to `(V ●[B] X) t ω - B (V t ω) (X t ω - l)`
-from the left of `t`: the jump of the integral at `t` is the height of `V` at `t` paired with the
-jump of `X`. These are topological left limits, so on a discrete index such as `ℕ` the statement
-is vacuous. -/
+from the left of `t`. These are topological left limits, so on a discrete index such as `ℕ` the
+statement is vacuous; see `TauCeti.SimpleProcess.tendsto_integral_of_forall_lt`. -/
 theorem tendsto_nhdsLT_integral [TopologicalSpace ι] [ClosedIicTopology ι]
     (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {t : ι} {ω : Ω} {l : F}
     (hX : Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) :
-    Tendsto ((V ●[B] X) · ω) (𝓝[<] t) (𝓝 ((V ●[B] X) t ω - B (V t ω) (X t ω - l))) := by
-  rcases eq_or_ne t ⊥ with rfl | ht
-  · simp
-  have : Nonempty (Set.Iio t) := ⟨⟨⊥, ht.bot_lt⟩⟩
-  obtain ⟨a, ha⟩ := eventually_atTop.1 (V.eventually_integral_apply_sub_eq (B := B) X t ω)
-  refine Tendsto.congr' ?_ (tendsto_const_nhds.sub
-    (((B (V t ω)).continuous.tendsto _).comp (tendsto_const_nhds.sub hX)))
-  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds a.property)]
-    with x hxt hax
-  simp [← ha ⟨x, hxt⟩ (le_of_lt hax)]
+    Tendsto ((V ●[B] X) · ω) (𝓝[<] t) (𝓝 ((V ●[B] X) t ω - B (V t ω) (X t ω - l))) :=
+  V.tendsto_integral_of_forall_lt hX self_mem_nhdsWithin
+    fun _ hu ↦ mem_of_superset (Ioo_mem_nhdsLT hu) fun _ hs ↦ hs.1.le
 
 /-- If the path of `X` at `ω` has a left limit at `t`, so does the path of `V ●[B] X`. -/
 theorem exists_tendsto_nhdsLT_integral [TopologicalSpace ι] [ClosedIicTopology ι]

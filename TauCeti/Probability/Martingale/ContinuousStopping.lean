@@ -31,7 +31,8 @@ gives the following, with no progressivity assumption:
 
 * `MeasureTheory.Martingale.memLp_stoppedValue`: `M_τ ∈ Lᵖ` when `M_t ∈ Lᵖ`, for `1 ≤ p ≤ ∞`;
 * `MeasureTheory.Martingale.setIntegral_stoppedValue_eq`: `∫_A M_τ = ∫_A M_t` for every event `A` of
-  the past of `τ`;
+  the past of `τ`, and `MeasureTheory.Martingale.setIntegral_indicator_stoppedValue_eq` is the same
+  statement on the event `{τ ≤ t}` for an unbounded `τ`;
 * `MeasureTheory.Martingale.integral_sq_norm_sub_norm_stoppedValue_le`:
   `E (‖M_τ‖ - ‖M_σ‖)² ≤ E[‖M_τ‖² - ‖M_σ‖²]` for `σ ≤ τ ≤ t` when `M_t ∈ L²`;
 * `MeasureTheory.Martingale.integral_stoppedValue_sub_eq`: if `X - A` is such a martingale, then
@@ -74,6 +75,14 @@ inequalities for real submartingales.
   Springer, 1991, Chapter 1, §3.
 * S. He, J. Wang and J. Yan, *Semimartingale Theory and Stochastic Calculus*, Science Press and CRC
   Press, 1992, Chapter II.
+
+## Provenance
+
+`integrable_indicator_stoppedValue` and `setIntegral_indicator_stoppedValue_eq` are adapted from
+brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/GeneralTheory/MartingalePredictable.lean` by Rémy Degenne, declaration
+`Martingale.setIntegral_indicator_stoppedValue_eq`.
 -/
 
 public section
@@ -98,7 +107,7 @@ variable [Nonempty ι]
 countable-range stopping times which almost surely converge to `τ` and are eventually above it. If
 `M t` belongs to `Lᵖ`, for finite `p ≥ 1`, then the values of `M` at the times `ρ n` converge in
 `Lᵖ` to its value at `τ`. Neither progressivity of `M` nor measurability of `τ` is needed. -/
-theorem tendsto_eLpNorm_stoppedValue_of_countable_range [FirstCountableTopology ι]
+theorem tendsto_eLpNorm_stoppedValue_of_countable_range
     (hM : Martingale M ℱ μ) (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω))
     {ρ : ℕ → Ω → WithTop ι} (hρ : ∀ n, IsStoppingTime ℱ (ρ n))
     (hc : ∀ n, (range (ρ n)).Countable) (hb : ∀ n ω, ρ n ω ≤ t)
@@ -123,8 +132,8 @@ theorem memLp_stoppedValue (hM : Martingale M ℱ μ) (hcont : ∀ᵐ ω ∂μ, 
     MemLp (stoppedValue M τ) p μ := by
   obtain ⟨ρ, hρ, hfin, -, hle, hρt, hlim⟩ :=
     hτ.exists_seq_antitone_finite_range_tendsto_of_le_const hb
-  have hsamp (n : ℕ) := hM.stoppedValue_ae_eq_condExp_of_le_const_of_countable_range (hρ n) (hρt n)
-    (hfin n).countable
+  have hsamp (n : ℕ) := hM.stoppedValue_ae_eq_condExp_of_countable_range (hρ n)
+    (hfin n).countable (hρt n)
   have hmeas (n : ℕ) : AEStronglyMeasurable (stoppedValue M (ρ n)) μ :=
     (integrable_condExp.congr (hsamp n).symm).aestronglyMeasurable
   have hae := TauCeti.ae_tendsto_stoppedValue_of_tendsto_of_le (μ := μ)
@@ -158,7 +167,7 @@ theorem setIntegral_stoppedValue_eq (hM : Martingale M ℱ μ)
     (memLp_one_iff_integrable.2 (hM.integrable t))
   have hsamp (n : ℕ) : ∫ ω in A, stoppedValue M (ρ n) ω ∂μ = ∫ ω in A, M t ω ∂μ :=
     (setIntegral_congr_ae (hτ.measurableSpace_le A hA)
-      ((hM.stoppedValue_ae_eq_condExp_of_le_const_of_countable_range (hρ n) (hρt n) (hc n)).mono
+      ((hM.stoppedValue_ae_eq_condExp_of_countable_range (hρ n) (hc n) (hρt n)).mono
         fun _ h _ ↦ h)).trans
       (setIntegral_condExp (hρ n).measurableSpace_le (hM.integrable t)
         (hτ.measurableSpace_mono (hρ n) (hle n) A hA))
@@ -166,6 +175,36 @@ theorem setIntegral_stoppedValue_eq (hM : Martingale M ℱ μ)
     (.of_forall fun n ↦ hM.integrable_stoppedValue_of_countable_range (hρ n) (hc n) (hρt n))
     hL1 A) ?_
   simpa only [hsamp] using tendsto_const_nhds
+
+/-- For a martingale with almost surely right-continuous paths, a stopping time `τ` and a time `t`,
+the value at `τ` on the event `{τ ≤ t}` is integrable. The time `τ` may be unbounded. -/
+theorem integrable_indicator_stoppedValue (hM : Martingale M ℱ μ)
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) (hτ : IsStoppingTime ℱ τ) (t : ι) :
+    Integrable ({ω | τ ω ≤ t}.indicator (stoppedValue M τ)) μ := by
+  have he : {ω | τ ω ≤ t}.indicator (stoppedValue M τ) =
+      {ω | τ ω ≤ t}.indicator (stoppedValue M fun ω ↦ min (τ ω) t) :=
+    indicator_congr fun ω hω ↦ by simp only [stoppedValue, min_eq_left (mem_ofPred_eq ▸ hω)]
+  rw [he]
+  exact (hM.integrable_stoppedValue hcont (hτ.min (isStoppingTime_const ℱ t))
+    fun _ ↦ min_le_right _ _).indicator (ℱ.le t _ (hτ.measurableSet_le t))
+
+/-- For a martingale with almost surely right-continuous paths, a stopping time `τ` and a time `t`,
+the values at `τ` and at `t` have the same integral over `A ∩ {τ ≤ t}`, for every event `A` of the
+past of `τ`. The time `τ` may be unbounded, and no progressivity is needed. -/
+theorem setIntegral_indicator_stoppedValue_eq (hM : Martingale M ℱ μ)
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) (hτ : IsStoppingTime ℱ τ) (t : ι) {A : Set Ω}
+    (hA : MeasurableSet[hτ.measurableSpace] A) :
+    ∫ ω in A, {ω | τ ω ≤ t}.indicator (stoppedValue M τ) ω ∂μ =
+      ∫ ω in A, {ω | τ ω ≤ t}.indicator (M t) ω ∂μ := by
+  have ht := isStoppingTime_const ℱ t
+  have hle : MeasurableSet {ω | τ ω ≤ t} := ℱ.le t _ (hτ.measurableSet_le t)
+  have hAt : MeasurableSet (A ∩ {ω | τ ω ≤ t}) := (hτ.measurableSpace_le _ hA).inter hle
+  rw [setIntegral_indicator hle, setIntegral_indicator hle,
+    ← hM.setIntegral_stoppedValue_eq hcont (hτ.min ht) (fun _ ↦ min_le_right _ _)
+      (hτ.measurableSet_inter_le ht A hA)]
+  refine setIntegral_congr_fun hAt fun ω hω ↦ ?_
+  have hω' : τ ω ≤ t := hω.2
+  simp only [stoppedValue, min_eq_left hω']
 
 /-- **The norms of a martingale at two stopping times.** For a martingale with values in a Banach
 space and almost surely right-continuous paths, which is square integrable at time `t`, and stopping
@@ -345,7 +384,7 @@ variable [Nonempty ι]
 /-- **Optional sampling** at a stopping time `τ ≤ t`: the value at `τ` of a strongly progressive
 martingale with almost surely right-continuous paths is the conditional expectation of its value at
 `t` given the past of `τ`. The range of `τ` is arbitrary; for a countable range no regularity is
-needed (`MeasureTheory.Martingale.stoppedValue_ae_eq_condExp_of_le_const_of_countable_range`). -/
+needed (`MeasureTheory.Martingale.stoppedValue_ae_eq_condExp_of_countable_range`). -/
 theorem stoppedValue_ae_eq_condExp_of_le_const' (hM : Martingale M ℱ μ)
     (hprog : IsStronglyProgressive ℱ M) (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω))
     (hτ : IsStoppingTime ℱ τ) (hb : ∀ ω, τ ω ≤ t) :
