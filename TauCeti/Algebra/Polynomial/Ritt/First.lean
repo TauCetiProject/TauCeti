@@ -240,11 +240,6 @@ theorem ritt_first {f : F[X]} (hf : (f.natDegree : F) ≠ 0) {gs hs : List F[X]}
     gs.length = hs.length ∧ (gs.map natDegree).Perm (hs.map natDegree) ∧
       ReflTransGen RittMove gs hs := by
   have h := hg.reflTransGen_rittMove hf hh
-  have hperm : (gs.map natDegree).Perm (hs.map natDegree) := by
-    clear hg hh
-    induction h with
-    | refl => rfl
-    | tail _ h ih => exact ih.trans h.map_natDegree_perm
-  exact ⟨by simpa using hperm.length_eq, hperm, h⟩
+  exact ⟨RittMove.reflTransGen_length_eq h, RittMove.reflTransGen_map_natDegree_perm h, h⟩
 
 end Polynomial

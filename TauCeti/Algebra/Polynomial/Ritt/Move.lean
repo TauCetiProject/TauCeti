@@ -23,9 +23,14 @@ are the moves by which Ritt's first theorem relates any two complete decompositi
 
 ## Main results
 
+* `Polynomial.rittMove_iff`, `Polynomial.rittMove_pair_iff`: characterizations of the moves between
+  two lists, and between two lists of length two.
 * `Polynomial.RittMove.compList_eq`, `Polynomial.RittMove.map_natDegree_perm`,
   `Polynomial.RittMove.length_eq`: a move keeps the composite, the degrees of the entries up to
   order, and the length.
+* `Polynomial.RittMove.reflTransGen_compList_eq`,
+  `Polynomial.RittMove.reflTransGen_map_natDegree_perm`,
+  `Polynomial.RittMove.reflTransGen_length_eq`: so does a finite sequence of moves.
 * `Polynomial.RittMove.reflTransGen_append_left`, `Polynomial.RittMove.reflTransGen_append_right`:
   lists connected by Ritt moves stay connected after adding the same entries at one end.
 * `Polynomial.RittMove.symm`: over a field the inverse of a move is a move.
@@ -60,6 +65,40 @@ inductive RittMove : List R[X] → List R[X] → Prop
       (had : a.natDegree = d.natDegree) (hbc : b.natDegree = c.natDegree)
       (hcop : Nat.Coprime a.natDegree b.natDegree) :
       RittMove (l₁ ++ a :: b :: l₂) (l₁ ++ c :: d :: l₂)
+
+/-- There is a Ritt move from `l` to `l'` exactly when they differ in two adjacent entries `a`, `b`
+of `l` and `c`, `d` of `l'`, such that either `b = e ∘ d` and `c = a ∘ e` with `e` of degree one, or
+`a ∘ b = c ∘ d` with `deg a = deg d` and `deg b = deg c` coprime. -/
+theorem rittMove_iff {l l' : List R[X]} :
+    RittMove l l' ↔ ∃ (l₁ l₂ : List R[X]) (a b c d : R[X]),
+      l = l₁ ++ a :: b :: l₂ ∧ l' = l₁ ++ c :: d :: l₂ ∧
+        ((∃ e : R[X], e.natDegree = 1 ∧ e.comp d = b ∧ c = a.comp e) ∨
+          (a.comp b = c.comp d ∧ a.natDegree = d.natDegree ∧ b.natDegree = c.natDegree ∧
+            a.natDegree.Coprime b.natDegree)) := by
+  constructor
+  · rintro (⟨l₁, l₂, a, b, e, d, he, hd⟩ | ⟨l₁, l₂, a, b, c, d, h⟩)
+    · exact ⟨l₁, l₂, a, b, _, d, rfl, rfl, .inl ⟨e, he, hd, rfl⟩⟩
+    · exact ⟨l₁, l₂, a, b, c, d, rfl, rfl, .inr ⟨h, ‹_›, ‹_›, ‹_›⟩⟩
+  · rintro ⟨l₁, l₂, a, b, c, d, rfl, rfl, ⟨e, he, hd, rfl⟩ | ⟨h, had, hbc, hcop⟩⟩
+    · exact .linear l₁ l₂ a b e d he hd
+    · exact .swap l₁ l₂ a b c d h had hbc hcop
+
+/-- The Ritt moves between lists of length two. -/
+theorem rittMove_pair_iff {a b c d : R[X]} :
+    RittMove [a, b] [c, d] ↔
+      (∃ e : R[X], e.natDegree = 1 ∧ e.comp d = b ∧ c = a.comp e) ∨
+        (a.comp b = c.comp d ∧ a.natDegree = d.natDegree ∧ b.natDegree = c.natDegree ∧
+          a.natDegree.Coprime b.natDegree) := by
+  refine rittMove_iff.trans ⟨?_, fun h ↦ ⟨[], [], a, b, c, d, rfl, rfl, h⟩⟩
+  rintro ⟨l₁, l₂, a', b', c', d', hl, hl', h⟩
+  obtain rfl : l₁ = [] := by
+    have := congrArg List.length hl
+    simp only [List.length_append, List.length_cons, List.length_nil] at this
+    exact List.length_eq_zero_iff.mp (by omega)
+  simp only [List.nil_append, List.cons.injEq] at hl hl'
+  obtain ⟨rfl, rfl, -⟩ := hl
+  obtain ⟨rfl, rfl, -⟩ := hl'
+  exact h
 
 namespace RittMove
 
@@ -104,6 +143,28 @@ theorem map_natDegree_perm [NoZeroDivisors R] (h : RittMove l l') :
   | linear l₁ l₂ a b c d hc hd => simp [← hd, natDegree_comp, hc]
   | swap l₁ l₂ a b c d _ had hbc =>
     simpa [had, hbc] using (List.Perm.swap _ _ _).append_left (l₁.map natDegree)
+
+/-- Lists connected by Ritt moves have the same composite. -/
+theorem reflTransGen_compList_eq (h : Relation.ReflTransGen RittMove l l') :
+    compList l = compList l' := by
+  induction h with
+  | refl => rfl
+  | tail _ h ih => exact ih.trans h.compList_eq
+
+/-- Lists connected by Ritt moves have the same length. -/
+theorem reflTransGen_length_eq (h : Relation.ReflTransGen RittMove l l') :
+    l.length = l'.length := by
+  induction h with
+  | refl => rfl
+  | tail _ h ih => exact ih.trans h.length_eq
+
+/-- Over a domain, lists connected by Ritt moves have the same degrees of the entries up to
+order. -/
+theorem reflTransGen_map_natDegree_perm [NoZeroDivisors R]
+    (h : Relation.ReflTransGen RittMove l l') : (l.map natDegree).Perm (l'.map natDegree) := by
+  induction h with
+  | refl => rfl
+  | tail _ h ih => exact ih.trans h.map_natDegree_perm
 
 end RittMove
 

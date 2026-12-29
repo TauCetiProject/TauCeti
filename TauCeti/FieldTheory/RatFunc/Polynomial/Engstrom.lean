@@ -63,19 +63,6 @@ variable {F : Type*} [Field F]
 
 /-! ### Two composites of least common degree -/
 
-/-- Every nonzero leading coefficient and every multiple of `deg G` as degree occur among the
-composites `W ∘ G`. -/
-private theorem exists_natDegree_comp_eq_leadingCoeff_comp_eq {G : F[X]} (hG : G.natDegree ≠ 0)
-    {k : ℕ} (hk : G.natDegree ∣ k) {a : F} (ha : a ≠ 0) :
-    ∃ W : F[X], (W.comp G).natDegree = k ∧ (W.comp G).leadingCoeff = a := by
-  obtain ⟨j, rfl⟩ := hk
-  have hlc : G.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr fun h ↦ hG (by simp [h])
-  have hc : a / G.leadingCoeff ^ j ≠ 0 := div_ne_zero ha (pow_ne_zero _ hlc)
-  refine ⟨Polynomial.C (a / G.leadingCoeff ^ j) * Polynomial.X ^ j, ?_, ?_⟩
-  · rw [natDegree_comp, natDegree_C_mul_X_pow _ _ hc, mul_comm]
-  · rw [leadingCoeff_comp hG, leadingCoeff_C_mul_X_pow, natDegree_C_mul_X_pow _ _ hc,
-      div_mul_cancel₀ _ (pow_ne_zero _ hlc)]
-
 /-- If `C ∘ G` is as close as possible to `d` among the monic composites of degree `L`, then the
 degree of `C ∘ G - d` is not a multiple of the degree of `G`. -/
 private theorem not_natDegree_dvd_natDegree_comp_sub {G C d : F[X]} {L : ℕ} (hG : G.natDegree ≠ 0)
@@ -163,14 +150,10 @@ private theorem exists_comp_eq_comp_natDegree_eq_lcm {G H U V : F[X]} (hUV : U.c
     (hdeg : ((U.comp G).natDegree : F) ≠ 0) :
     ∃ C D : F[X], C.comp G = D.comp H ∧ (C.comp G).natDegree = G.natDegree.lcm H.natDegree := by
   wlog hU : (U.comp G).Monic generalizing U V
-  · have h0 : (U.comp G).leadingCoeff ≠ 0 :=
-      leadingCoeff_ne_zero.mpr fun h ↦ hdeg (by simp [h])
-    refine this (U := Polynomial.C (U.comp G).leadingCoeff⁻¹ * U)
-      (V := Polynomial.C (U.comp G).leadingCoeff⁻¹ * V) ?_ ?_ ?_
-    · rw [mul_comp, mul_comp, C_comp, C_comp, hUV]
-    · rwa [mul_comp, C_comp, natDegree_C_mul (inv_ne_zero h0)]
-    · rw [mul_comp, C_comp]
-      exact monic_C_mul_of_mul_leadingCoeff_eq_one (inv_mul_cancel₀ h0)
+  · obtain ⟨l, hl, hlm, -⟩ :=
+      exists_natDegree_eq_one_monic_comp (h := U.comp G) fun h ↦ hdeg (by simp [h])
+    exact this (U := l.comp U) (V := l.comp V) (by rw [comp_assoc, comp_assoc, hUV])
+      (by rwa [comp_assoc, natDegree_comp, hl, one_mul]) (by rwa [comp_assoc])
   have hG : G.natDegree ≠ 0 := fun h ↦ hdeg (by simp [natDegree_comp, h])
   have hH : H.natDegree ≠ 0 := fun h ↦ hdeg (by simp [hUV, natDegree_comp, h])
   have hL : G.natDegree.lcm H.natDegree ≠ 0 := Nat.lcm_ne_zero hG hH

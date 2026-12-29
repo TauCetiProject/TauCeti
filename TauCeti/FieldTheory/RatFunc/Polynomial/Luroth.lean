@@ -85,6 +85,7 @@ theorem finrank_adjoin_algebraMap (f : F[X]) :
   simp [finrank_eq_max_natDegree]
 
 /-- A polynomial `f` generates `F(X)` exactly when it has degree one. -/
+@[simp]
 theorem adjoin_algebraMap_eq_top_iff {f : F[X]} :
     F⟮algebraMap F[X] (RatFunc F) f⟯ = ⊤ ↔ f.natDegree = 1 := by
   rw [← finrank_adjoin_algebraMap, IntermediateField.finrank_eq_one_iff_eq_top]
