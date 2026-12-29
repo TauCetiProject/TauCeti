@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.DimensionOne
 import TauCeti.AlgebraicGeometry.Curves.Genus.One.SectionPowers
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.EtaleImage.Fiber
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Genus
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Integral
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.PositiveDegree
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible

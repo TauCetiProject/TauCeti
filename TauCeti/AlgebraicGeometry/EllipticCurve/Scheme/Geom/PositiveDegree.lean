@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Degree
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Fpqc
 import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Pushforward
 import TauCeti.AlgebraicGeometry.Curves.Degree.LocallyConstant
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.EtaleImage.Fiber
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Genus
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Integral
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.OfWeierstrass
 import TauCeti.AlgebraicGeometry.EllipticCurve.Universal
@@ -210,7 +210,7 @@ private theorem positiveDegreeCohomology_pullback_map {T Y : Over S₀} [IsLocal
     ((InvertibleSheaf.pullback ((Over.pullback E₀.structureMap).map κ).left).obj N) fun v ↦ by
       have hv : V.ι v ∈ V := v.property
       simp only [V, TopologicalSpace.Opens.mem_mk, Set.mem_preimage, Set.mem_Ioi] at hv
-      rw [hκ.eulerDegree_fiber_of_iso (Iso.refl _) v]
+      rw [hκ.eulerDegree_fiber_pullback N v]
       exact hv
   -- The pullback of `N` to `Y` is the base change of its restriction to `V` along `j`.
   have hN : ((InvertibleSheaf.pullback ((Over.pullback E₀.structureMap).map ι').left).obj
@@ -288,7 +288,7 @@ private theorem positiveDegreeCohomology
       ((Scheme.Modules.pullback ((c i).modelIso.inv ≫ (c i).toTotal)).obj M.obj) :=
     positiveDegreeCohomology_projModelOver (c i).equation
       ((InvertibleSheaf.pullback ((c i).modelIso.inv ≫ (c i).toTotal)).obj M) fun s ↦ by
-        rw [(H i).eulerDegree_fiber_of_iso (Iso.refl _) s]
+        rw [(H i).eulerDegree_fiber_pullback M s]
         exact hM _
   let π := E.structureMap
   refine ⟨fun q hq ↦ ?_, fun q ↦ ?_, ?_⟩
