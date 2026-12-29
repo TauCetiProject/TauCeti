@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Plane.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Energy
 import TauCeti.Geometry.Manifold.SmoothSingular.Sphere
 import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Topology.Path.Extend.Basic
