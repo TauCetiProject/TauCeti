@@ -21,7 +21,7 @@ import TauCeti.LinearAlgebra.Prod
 The norm of a product `E × F` of seminormed groups is the maximum of the coordinate norms, whose
 balls are boxes. Coordinates `z = (q, p)` of `ℂⁿ = ℝⁿ × ℝⁿ`, as in symplectic normal forms, call
 instead for the round balls `‖q‖² + ‖p‖² < r²`. This file records that these sets are convex, so
-in particular preconnected. That they form a basis of neighbourhoods of the origin is
+in particular preconnected. That every neighbourhood of the origin contains one is
 `TauCeti.exists_setOf_norm_fst_sq_add_norm_snd_sq_lt_subset` in
 `TauCeti.Analysis.Normed.Group.Prod`, as it needs no module structure.
 

@@ -31,9 +31,9 @@ with `z`, reindexed along `1 + q = q + 1` (`TauCeti.MoorePathFrom.sweepChain`,
 `TauCeti.MoorePathFrom.map_endpoint_cone_map_eq_sweepChain`). The cone puts the new coordinate
 first, as the cross product with a factor of dimension one on the left does, so no sign appears.
 
-So the suspension of the class of a cycle of loops pushed forward from `A` is minus the class of
+So the suspension of the class of a cycle of loops pushed forward from `A` is the class of
 its swept cross product, a chain of `X` built from `A` and the interval alone
-(`TauCeti.MoorePathFrom.isCubicalRepresentative_sweepChain_neg_cubicalHomologySuspension`). This
+(`TauCeti.MoorePathFrom.isCubicalRepresentative_sweepChain_cubicalHomologySuspension`). This
 is how the suspension of the evaluated chain of a space of trajectories is compared with the
 fundamental class of the space the trajectories sweep out.
 
@@ -49,8 +49,8 @@ fundamental class of the space the trajectories sweep out.
 
 * `TauCeti.MoorePathFrom.map_endpoint_cone_map_eq_sweepChain`: the end points of the cone on a
   pushed-forward chain are its swept cross product.
-* `TauCeti.MoorePathFrom.isCubicalRepresentative_sweepChain_neg_cubicalHomologySuspension`: the
-  swept cross product of a pushed-forward cycle of loops represents minus its suspension.
+* `TauCeti.MoorePathFrom.isCubicalRepresentative_sweepChain_cubicalHomologySuspension`: the
+  swept cross product of a pushed-forward cycle of loops represents its suspension.
 
 ## References
 
@@ -175,28 +175,25 @@ theorem map_endpoint_cone_map_eq_sweepChain (f : C(A, MoorePathFrom X b)) {q : �
     rw [sweepChain_ofCube, NormalizedCubicalChain.map_ofCube, NormalizedCubicalChain.cone_ofCube,
       NormalizedCubicalChain.map_ofCube]
 
-/-- **The swept cross product of a pushed-forward cycle of loops represents minus its suspension.**
+/-- **The swept cross product of a pushed-forward cycle of loops represents its suspension.**
 For a family `g : A → Ω_b X` of Moore loops and a chain `z` of `A` of dimension `q + 1` whose
 push-forward is a cycle `w` of the loops, the swept cross product of `z` for the corresponding
-family of paths represents minus the homology suspension of the class of `w` in
+family of paths represents the homology suspension of the class of `w` in
 `H_{q+2}(X, {b})`. -/
-theorem isCubicalRepresentative_sweepChain_neg_cubicalHomologySuspension
+theorem isCubicalRepresentative_sweepChain_cubicalHomologySuspension
     (g : C(A, MooreLoopSpace X b)) {q : ℕ} (z : NormalizedCubicalChain A k (q + 1))
     (w : ((normalizedCubicalChainComplex k).obj (TopCat.of (MooreLoopSpace X b))).cycles (q + 1))
     (hw : (((normalizedCubicalChainComplex k).obj (TopCat.of (MooreLoopSpace X b))).iCycles
       (q + 1)).hom w = NormalizedCubicalChain.map k g (q + 1) z) :
     (TopPair.ofSubset ({b} : Set (TopCat.of X))).IsCubicalRepresentative k
       (sweepChain k (MooreLoopSpace.toMoorePathFrom.comp g) (q + 1) z)
-      (-(cubicalHomologySuspension X b k q).hom
+      ((cubicalHomologySuspension X b k q).hom
         ((((normalizedCubicalChainComplex k).obj (TopCat.of (MooreLoopSpace X b))).homologyπ
           (q + 1)).hom w)) := by
   have h := isCubicalRepresentative_cubicalHomologySuspension w
   rw [hw, ← LinearMap.comp_apply (NormalizedCubicalChain.map k _ (q + 1)),
     ← NormalizedCubicalChain.map_comp, map_endpoint_cone_map_eq_sweepChain] at h
-  -- The two negations live on the chains and on the term of the chain complex.
-  refine (Iff.of_eq (congrArg
-    (TopPair.IsCubicalRepresentative k (TopPair.ofSubset ({b} : Set (TopCat.of X))) · _)
-    (neg_neg (sweepChain k (MooreLoopSpace.toMoorePathFrom.comp g) (q + 1) z)))).1 h.neg
+  exact h
 
 end MoorePathFrom
 

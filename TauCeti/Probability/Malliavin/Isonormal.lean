@@ -48,6 +48,8 @@ of measurable random variables on a probability space `(Ω, P)` that is jointly 
 * `TauCeti.measurable_isonormalSigma`, `TauCeti.isClosed_gaussianL2`: each `W t` is measurable for
   `isonormalSigma W`, and `gaussianL2 W P` is closed when `isonormalSigma W` lies below the
   ambient σ-algebra.
+* `TauCeti.blockSigma_le_isonormalSigma`: the σ-algebra of a block of indices lies below
+  `isonormalSigma W`.
 * `TauCeti.IsIsonormal.hasLaw`: `W h` has law `N(0, ‖h‖²)`.
 * `TauCeti.IsIsonormal.covariance_eq`: the covariance of `W h` and `W g` is `⟪h, g⟫`.
 * `TauCeti.IsIsonormal.isLinearRandomField`: `W` is a linear random field indexed by `H`
@@ -63,6 +65,7 @@ of measurable random variables on a probability space `(Ω, P)` that is jointly 
   of vectors.
 * `TauCeti.IsIsonormal.comp_linearIsometry`: the pullback of an isonormal process along a linear
   isometry is isonormal.
+* `TauCeti.IsIsonormal.neg`: the negative of an isonormal process is isonormal.
 * `TauCeti.IsIsonormal.hasLaw_pi`: along a finite orthonormal family `e`, the vector
   `(W (e i))ᵢ` has independent standard Gaussian coordinates.
 * `TauCeti.IsIsonormal.hasLaw_gaussianLaw_gram`: along any finite family `ψ`, the vector
@@ -151,6 +154,17 @@ theorem isonormalSigma_eq_comap (W : T → Ω → ℝ) :
 theorem isonormalSigma_restrict (W : T → Ω → ℝ) (S : Set T) :
     isonormalSigma (fun s : S ↦ W s) = Probability.blockSigma W S := by
   rw [isonormalSigma_eq_comap, Probability.blockSigma_eq_comap_restrict]
+
+/-- The members of `W` with indices in `S` generate a smaller σ-algebra than all of `W`. -/
+theorem blockSigma_le_isonormalSigma (W : T → Ω → ℝ) (S : Set T) :
+    Probability.blockSigma W S ≤ isonormalSigma W := by
+  rw [isonormalSigma_def]
+  exact Probability.blockSigma_mono (Set.subset_univ S)
+
+/-- Restricting `W` to a set of indices makes the generated σ-algebra smaller. -/
+theorem isonormalSigma_restrict_le (W : T → Ω → ℝ) (S : Set T) :
+    isonormalSigma (fun s : S ↦ W s) ≤ isonormalSigma W :=
+  (isonormalSigma_restrict W S).trans_le (blockSigma_le_isonormalSigma W S)
 
 end Sigma
 
@@ -337,6 +351,13 @@ theorem comp_linearIsometry (hW : IsIsonormal W P) {K : Type*} [NormedAddCommGro
   isGaussianProcess := hW.isGaussianProcess.comp_right T
   integral_eq_zero k := hW.integral_eq_zero (T k)
   integral_mul k l := by rw [hW.integral_mul, T.inner_map_map]
+
+/-- The negative of an isonormal process is isonormal. -/
+protected theorem neg (hW : IsIsonormal W P) : IsIsonormal (-W) P where
+  measurable h := (hW.measurable h).neg
+  isGaussianProcess := by simpa [Pi.neg_def] using hW.isGaussianProcess.smul (-1)
+  integral_eq_zero h := by simp [integral_neg, hW.integral_eq_zero]
+  integral_mul h g := by simpa using hW.integral_mul h g
 
 end IsIsonormal
 

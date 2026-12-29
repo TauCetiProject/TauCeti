@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
 public import TauCeti.Probability.Distributions.Gamma.Pi
 public import TauCeti.Probability.Distributions.Chi.Gaussian
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Probability.Distributions.Chi.Moments
 import TauCeti.Probability.Distributions.Exponential.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
@@ -25,7 +26,8 @@ identity.
 
 For a standard complex coordinate, the real variances are `1 / 2`, the squared modulus has
 rate-one exponential law, and the Rayleigh scale is `Real.sqrt (1 / 2)`; its absolute moment of
-order `r > -2` is `Γ (1 + r / 2)` (`integral_norm_rpow_properComplexGaussianScalar`).
+order `r > -2` is `Γ (1 + r / 2)` (`integral_norm_rpow_properComplexGaussianScalar`), and its
+mean modulus is `√π / 2` (`integral_norm_properComplexGaussianScalar`).
 `map_re_im_properComplexGaussianScalar` gives the joint law of the real and imaginary parts
 of the standard scalar law. After scaling both coordinates by `Real.sqrt 2`,
 `map_finTwo_sqrt_two_re_im_properComplexGaussianScalar` gives independent standard real Gaussians.
@@ -221,6 +223,14 @@ theorem integral_norm_rpow_properComplexGaussianScalar {r : ℝ} (hr : -2 < r) :
   rw [← h, h2, one_mul, div_self two_ne_zero, Real.Gamma_one, div_one]
   congr 1
   ring
+
+/-- The mean modulus of a standard proper complex Gaussian is `√π / 2`. -/
+@[simp]
+theorem integral_norm_properComplexGaussianScalar :
+    ∫ z, ‖z‖ ∂properComplexGaussianScalar = √Real.pi / 2 := by
+  have h := integral_norm_rpow_properComplexGaussianScalar (r := 1) (by norm_num)
+  simp only [Real.rpow_one] at h
+  rw [h, show (1 : ℝ) + 1 / 2 = 3 / 2 by norm_num, Real.Gamma_three_halves]
 
 omit [DecidableEq ι] in
 /-- The sum of squared moduli of a nonempty family of independent standard proper complex

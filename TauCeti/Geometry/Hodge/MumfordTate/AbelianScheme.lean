@@ -235,7 +235,7 @@ theorem isHodgeGeneric_iff_of_isIsogeny {f : A ⟶ B} (hf : IsIsogeny f) :
     A.IsHodgeGeneric ↔ B.IsHodgeGeneric :=
   let ⟨g, hgf, hfg⟩ := hf.exists_periodLatticeMap_comp_eq_deg_zsmul
   have hm := Int.natCast_ne_zero.2
-    (AbelianVariety.deg_pos ((isIsogeny_toAbelianVarietyFunctor_map_iff f).2 hf)).ne'
+    (AbelianVariety.deg_pos ((isIsogeny_toAbelianVarietyHom_iff f).2 hf)).ne'
   ⟨fun h ↦ h.of_comp_eq_zsmul f g hm hgf hfg, fun h ↦ h.of_comp_eq_zsmul g f hm hfg hgf⟩
 
 /-- **Hodge genericity is invariant under isomorphisms** of complex abelian schemes. -/

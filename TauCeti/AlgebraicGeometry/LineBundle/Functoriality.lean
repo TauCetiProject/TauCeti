@@ -771,6 +771,19 @@ lemma pullback_mk (f : X ⟶ Y) (L : InvertibleSheaf Y) :
     pullback f (mk L) = mk ((InvertibleSheaf.pullback f).obj L) :=
   lift_mk L
 
+/-- The class of `K` is the pullback of the class of `L` exactly when the vector bundle `K` is
+isomorphic to the pullback of the vector bundle `L`. -/
+lemma mk_eq_pullback_mk_iff (f : X ⟶ Y) {K : InvertibleSheaf X} {L : InvertibleSheaf Y} :
+    mk K = pullback f (mk L) ↔
+      Nonempty ((InvertibleSheaf.toFiniteLocallyFree X).obj K ≅
+        (FiniteLocallyFreeSheaf.pullback f).obj
+          ((InvertibleSheaf.toFiniteLocallyFree Y).obj L)) := by
+  rw [pullback_mk, mk_eq_mk_iff]
+  exact ⟨fun ⟨e⟩ ↦ ⟨(InvertibleSheaf.toFiniteLocallyFree X).mapIso (ObjectProperty.isoMk _ e) ≪≫
+      (InvertibleSheaf.pullbackToFiniteLocallyFreeIso f L).symm⟩,
+    fun ⟨e⟩ ↦ ⟨(Scheme.Modules.isFiniteLocallyFree X).ι.mapIso
+      (e ≪≫ InvertibleSheaf.pullbackToFiniteLocallyFreeIso f L)⟩⟩
+
 /-- Line bundles with the same class have isomorphic underlying sheaves after pullback. -/
 lemma nonempty_iso_pullback_obj_of_mk_eq (f : X ⟶ Y) {L L' : InvertibleSheaf Y}
     (h : mk L = mk L') :
