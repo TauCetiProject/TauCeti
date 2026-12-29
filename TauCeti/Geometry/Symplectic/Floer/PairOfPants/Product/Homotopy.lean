@@ -240,7 +240,13 @@ these ends for the data at `p = 0` and at `p = 1`, and of the number of once-bro
 path: pairs of a solution `(p, u)` with `p ∈ [0, 1]` and a connecting trajectory modulo translation,
 at one of the three ends, between different orbits (`TauCeti.SymplecticForm.onceBrokenCount`). If
 `deg x + deg y = deg z + n`, these are the boundary points that the compactified one-dimensional
-space of solutions `(p, u)` with ends `x`, `y` and `z` is expected to have. -/
+space of solutions `(p, u)` with ends `x`, `y` and `z` is expected to have.
+
+The numbers of solutions are `Set.ncard` and those of trajectories are `Nat.card`, which are zero
+for infinite sets. For `deg x + deg y = deg z + n`, the numbers at `p = 0` and `p = 1` are shown to
+be finite only if the data `(K_0, J_0)` and `(K_1, J_1)` are themselves regular, by
+`TauCeti.SymplecticForm.finite_image_domRestrict_floerPairsOfPantsWithEnds`. This is not part of the
+regularity of the path. -/
 def pairOfPantsHomotopyBoundaryCount (x : ω.periodicOrbitsIn (H zero) B)
     (y : ω.periodicOrbitsIn (H one) B) (z : ω.periodicOrbitsIn (H inf) B) : ℕ :=
   ω.pairOfPantsCount (K 0) (J 0) x y z + ω.pairOfPantsCount (K 1) (J 1) x y z +
@@ -543,7 +549,10 @@ and let `M_q` be that of the Floer differential of `(H_q, J_q)`. If
 (`TauCeti.SymplecticForm.pairOfPantsHomotopyBoundaryCount`). The numbers of solutions in the path
 are `Set.ncard`, which is zero for an infinite set; they are shown to be finite by
 `TauCeti.SymplecticForm.finite_image_domRestrict_floerPairsOfPantsFamilyWithEnds` if the path
-extends to a smooth family of such data over an open interval containing `[0, 1]`. -/
+extends to a smooth family of such data over an open interval containing `[0, 1]`. The numbers of
+pairs of pants at `p = 0` and `p = 1` are `Set.ncard` as well. The assumptions here do not make them
+finite: `TauCeti.SymplecticForm.finite_image_domRestrict_floerPairsOfPantsWithEnds` shows this if
+the data at `p = 0` and `p = 1` are themselves regular. -/
 theorem pairOfPantsMatrix_add_add_floerMatrix_mul_add_apply
     {x : ω.periodicOrbitsIn (H zero) B} {y : ω.periodicOrbitsIn (H one) B}
     {z : ω.periodicOrbitsIn (H inf) B}
@@ -570,8 +579,11 @@ the products for the data at `p = 0` and `p = 1`, and let `T(a, b)` be the chain
 applying the matrix of the path to `a ⊗ b`. The equation
 `m_0(a, b) + m_1(a, b) = ∂ T(a, b) + T(∂a, b) + T(a, ∂b)` holds for all chains `a` and `b` on the
 orbits in `B` exactly when, for all orbits with `deg x + deg y = deg z + dim_ℂ F`, the number of
-boundary points of the path with inputs `x` and `y` and output `z` is even. For an arbitrary compact
-set `B` these numbers need not be even, since solutions may leave `B`. -/
+boundary points of the path with inputs `x` and `y` and output `z` is even. In these numbers
+(`TauCeti.SymplecticForm.pairOfPantsHomotopyBoundaryCount`) infinite sets count as zero, and the
+sets are shown to be finite only under the further conditions given in
+`TauCeti.SymplecticForm.pairOfPantsMatrix_add_add_floerMatrix_mul_add_apply`. For an arbitrary
+compact set `B` the numbers need not be even, since solutions may leave `B`. -/
 theorem forall_pairOfPantsProduct_add_eq_iff :
     (∀ a b, ω.pairOfPantsProduct (K 0) (J 0) B hHs a b +
         ω.pairOfPantsProduct (K 1) (J 1) B hHs a b =
@@ -613,9 +625,10 @@ theorem forall_pairOfPantsProduct_add_eq_iff :
 /-- **Two products joined by a path of data agree on homology if boundary points are even in
 number.** For a regular path of data as in
 `TauCeti.SymplecticForm.forall_pairOfPantsProduct_add_eq_iff`, suppose that for all orbits with
-`deg x + deg y = deg z + dim_ℂ F` the number of boundary points of the path is even. Then, for
-cycles `a` and `b`, the products of `a` and `b` for the data at `p = 0` and `p = 1` differ by the
-boundary of the chain obtained by applying the matrix of the path to `a ⊗ b`. -/
+`deg x + deg y = deg z + dim_ℂ F` the number of boundary points of the path is even, where infinite
+sets count as zero as described there. Then, for cycles `a` and `b`, the products of `a` and `b` for
+the data at `p = 0` and `p = 1` differ by the boundary of the chain obtained by applying the matrix
+of the path to `a ⊗ b`. -/
 theorem pairOfPantsProduct_add_eq_floerMatrix_mulVec_of_even
     (heven : ∀ (x : ω.periodicOrbitsIn (H zero) B) (y : ω.periodicOrbitsIn (H one) B)
       (z : ω.periodicOrbitsIn (H inf) B), floerDegree (hHs zero) x + floerDegree (hHs one) y =

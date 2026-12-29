@@ -260,7 +260,9 @@ trajectories modulo translation, at one of the three ends, between different orb
 * at the second input, `c x y' z` and the trajectories of `H_1` from `y'` to `y`.
 
 Trajectories go from the orbit at `s = -∞` to the orbit at `s = +∞`. Trajectories from an orbit to
-itself are excluded, since the stationary cylinder is one. -/
+itself are excluded, since the stationary cylinder is one. The numbers of trajectories are
+`Nat.card`, which is zero for an infinite moduli space, as in
+`TauCeti.SymplecticForm.floerMatrix`. -/
 def onceBrokenCount (c : ω.periodicOrbitsIn (H zero) B → ω.periodicOrbitsIn (H one) B →
       ω.periodicOrbitsIn (H inf) B → ℕ) (x : ω.periodicOrbitsIn (H zero) B)
     (y : ω.periodicOrbitsIn (H one) B) (z : ω.periodicOrbitsIn (H inf) B) : ℕ :=
