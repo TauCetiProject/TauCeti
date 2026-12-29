@@ -187,6 +187,7 @@ namespace MulAction
 open scoped Pointwise
 
 /-- Each group element preserves the finset of points in a finite orbit. -/
+@[simp]
 theorem smul_orbit_toFinset {G α : Type*} [Group G] [MulAction G α] [DecidableEq α]
     {x : α} (hx : (orbit G x).Finite) (g : G) : g • hx.toFinset = hx.toFinset := by
   apply Finset.coe_injective
