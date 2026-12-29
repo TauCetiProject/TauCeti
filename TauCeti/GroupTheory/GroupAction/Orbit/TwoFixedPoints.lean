@@ -8,17 +8,21 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Field.Rat
 public import Mathlib.GroupTheory.GroupAction.Quotient
+public import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Data.Fin.Tuple.Sort
+import Mathlib.Data.Set.Card
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.GroupTheory.DoubleCoset.Mass
+import TauCeti.GroupTheory.GroupAction.FixedPoints
 import TauCeti.NumberTheory.ADEInequality
 
 /-!
@@ -61,6 +65,8 @@ All declarations are in the namespace `TauCeti`. The hypothesis that each nonide
 fixes exactly two points is `∀ g : G, g ≠ 1 → Nat.card (fixedBy X g) = 2`, and the hypothesis that
 each point is fixed by a nonidentity element is `∀ x : X, ∃ g : G, g ≠ 1 ∧ g • x = x`.
 
+* `stabilizer_eq_top_of_isCyclic`: a cyclic group, even an infinite one, fixes any point fixed
+  by a nonidentity element.
 * `finite_of_forall_natCard_fixedBy_eq_two`, `nonempty_of_forall_natCard_fixedBy_eq_two`: under
   these hypotheses `X` is finite when `G` is, and nonempty when `G` is nontrivial.
 * `one_lt_cardStabilizerOnOrbit`: every orbit has a stabilizer of order at least `2`.
@@ -93,6 +99,23 @@ open MulAction
 namespace TauCeti
 
 variable {G X : Type*} [Group G] [MulAction G X]
+
+/-- If every nonidentity element of a cyclic group fixes exactly two points, then any point
+fixed by a nonidentity element is fixed by the whole group. -/
+theorem stabilizer_eq_top_of_isCyclic [IsCyclic G]
+    (hfix : ∀ g : G, g ≠ 1 → Nat.card (fixedBy X g) = 2)
+    (x : X) (hpole : ∃ g : G, g ≠ 1 ∧ g • x = x) : stabilizer G x = ⊤ := by
+  obtain ⟨g, hg⟩ := isCyclic_iff_exists_zpowers_eq_top.mp (inferInstance : IsCyclic G)
+  obtain ⟨h, hh, hx⟩ := hpole
+  have hg1 : g ≠ 1 := Subgroup.ne_one_of_mem_zpowers hh (by rw [hg]; exact Subgroup.mem_top _)
+  have hcard : (fixedPoints G X).ncard = 2 := by
+    rw [← fixedPoints_top, ← hg, fixedPoints_zpowers, ← Nat.card_coe_set_eq, hfix g hg1]
+  have hhcard : (fixedBy X h).ncard = 2 := by rw [← Nat.card_coe_set_eq, hfix h hh]
+  have heq : fixedPoints G X = fixedBy X h :=
+    Set.eq_of_subset_of_ncard_le (fun _ hy ↦ mem_fixedBy.mpr (mem_fixedPoints.mp hy h))
+      (hhcard.trans hcard.symm).le (Set.finite_of_ncard_ne_zero (by simp [hhcard]))
+  have hfixed : x ∈ fixedPoints G X := heq.symm ▸ mem_fixedBy.mpr hx
+  exact top_unique fun k _ ↦ mem_stabilizer_iff.mpr (mem_fixedPoints.mp hfixed k)
 
 /-- **The points are finite in number.** If a finite group `G` acts on `X` so that every
 nonidentity element fixes exactly two points and every point is fixed by a nonidentity element,
