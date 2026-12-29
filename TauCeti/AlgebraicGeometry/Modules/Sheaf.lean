@@ -27,6 +27,10 @@ using sections over the members of a basis.
 
 ## Main declarations
 
+* `AlgebraicGeometry.Scheme.Modules.evalAtSectionAddHom`: evaluation of morphisms at a fixed
+  section, as a homomorphism of groups;
+* `AlgebraicGeometry.Scheme.Modules.Hom.app_app_eq_of_comp_eq`: the two composites of a commutative
+  square of morphisms agree on every section;
 * `AlgebraicGeometry.Scheme.Modules.Hom.exists_comp_eq_iff_range_subset`: a morphism factors through
   a monomorphism exactly when its range on each open lies in the range of the monomorphism.
 * `TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf`, the functor sending an `𝒪_X`-module to its
@@ -62,11 +66,61 @@ public section
 
 open CategoryTheory Limits AlgebraicGeometry
 
+universe u
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+section
+
+variable {X : Scheme.{u}} (M : X.Modules) {N : X.Modules} (U : X.Opens) (x : Γ(M, U))
+
+/-- Evaluation of morphisms of modules at a section `x`, as a homomorphism of groups. -/
+noncomputable def evalAtSectionAddHom : (M ⟶ N) →+ Γ(N, U) :=
+  AddMonoidHom.mk' (fun φ ↦ φ.app U x) fun φ ψ ↦ by rw [Hom.add_app, AddCommGrpCat.hom_add_apply]
+
+@[simp]
+lemma evalAtSectionAddHom_apply (φ : M ⟶ N) : evalAtSectionAddHom M U x φ = φ.app U x := by
+  rfl
+
+end
+
+namespace Hom
+
+/-- A composite of morphisms of scheme modules acts on a local section by applying its factors in
+turn. -/
+theorem comp_app_apply
+    {X : Scheme.{u}} {M N P : X.Modules} (f : M ⟶ N) (g : N ⟶ P) {U : X.Opens} (s : Γ(M, U)) :
+    (f ≫ g).app U s = g.app U (f.app U s) := by
+  rw [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
+
+variable {X : Scheme.{u}} {M M' N K : X.Modules}
+
+variable (U : X.Opens) (x : Γ(M, U))
+
+variable {U} in
+/-- The values of the two composites of a commutative square on a section agree. -/
+lemma app_app_eq_of_comp_eq {φ : M ⟶ N} {ψ : N ⟶ K} {φ' : M ⟶ M'} {ψ' : M' ⟶ K}
+    (h : φ ≫ ψ = φ' ≫ ψ') (x : Γ(M, U)) : ψ.app U (φ.app U x) = ψ'.app U (φ'.app U x) := by
+  rw [← comp_app_apply, h, comp_app_apply]
+
+/-- The value of an integral multiple of a morphism on a section. -/
+@[simp]
+lemma zsmul_app_apply (n : ℤ) (φ : M ⟶ N) : (n • φ).app U x = n • φ.app U x := by
+  simp only [← evalAtSectionAddHom_apply, map_zsmul]
+
+/-- The value of a finite sum of morphisms on a section. -/
+@[simp]
+lemma sum_app_apply {ι : Type*} (s : Finset ι) (φ : ι → (M ⟶ N)) :
+    (∑ i ∈ s, φ i).app U x = ∑ i ∈ s, (φ i).app U x := by
+  simp only [← evalAtSectionAddHom_apply, map_sum]
+
+end Hom
+
+end AlgebraicGeometry.Scheme.Modules
+
 namespace TauCeti
 
 namespace AlgebraicGeometry
-
-universe u
 
 noncomputable section
 
@@ -76,13 +130,6 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.comp_val_app_apply
     (f : M ⟶ N) (g : N ⟶ P) (U : X.Opens) (m : M.val.obj (.op U)) :
     dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
     ((f ≫ g).val.app (.op U) m = g.val.app (.op U) (f.val.app (.op U) m)) := rfl
-
-/-- A composite of morphisms of scheme modules acts on a local section by applying its factors in
-turn. -/
-theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.comp_app_apply
-    {X : Scheme.{u}} {M N P : X.Modules} (f : M ⟶ N) (g : N ⟶ P) {U : X.Opens} (s : Γ(M, U)) :
-    (f ≫ g).app U s = g.app U (f.app U s) := by
-  rw [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
 
 /-- Two sectionwise evaluations give the evaluation of the composite. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.comp_val_app_apply_of_eq
