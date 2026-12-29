@@ -33,6 +33,8 @@ autoequivalence of `SmoothRep A G` (`SmoothRep.twistEquiv`).
 
 * `TauCeti.SmoothRep.twist_obj_obj_ρ_apply`, `TauCeti.SmoothRep.twist_map_hom_hom_apply`: the action
   on a twist, and the twist of a morphism.
+* `TauCeti.SmoothRep.twistEquiv_symm_toAdjunction_homEquiv_apply_hom_hom_apply`: the bijection
+  `Hom(V ⊗ χ⁻¹, W) ≃ Hom(V, W ⊗ χ)` keeps the underlying linear maps.
 * `TauCeti.SmoothRep.additive_twist`, `TauCeti.SmoothRep.linear_twist`: over a commutative ring the
   twist is additive and linear.
 
@@ -178,5 +180,24 @@ theorem twistInvCompTwistIso_hom_app_hom_hom_apply :
 /-- The inverse of `twistInvCompTwistIso` is the identity on vectors. -/
 theorem twistInvCompTwistIso_inv_app_hom_hom_apply :
     ((twistInvCompTwistIso hχ).inv.app V).hom.hom v = v := (rfl)
+
+variable {V} {W : SmoothRep.{w} A G}
+
+/-- The bijection `Hom(V ⊗ χ, W) ≃ Hom(V, W ⊗ χ⁻¹)` keeps the underlying linear maps. -/
+theorem twistEquiv_toAdjunction_homEquiv_apply_hom_hom_apply (f : (twist χ hχ).obj V ⟶ W) :
+    ((twistEquiv χ hχ).toAdjunction.homEquiv V W f).hom.hom v = f.hom.hom v :=
+  -- The bijection is the unit, an identity on vectors, followed by the twist of `f`.
+  (congrArg (fun k : V ⟶ (twist χ⁻¹ hχ.inv).obj W ↦ k.hom.hom v)
+    ((twistEquiv χ hχ).toAdjunction.homEquiv_unit (f := f))).trans
+      (twist_map_hom_hom_apply χ⁻¹ hχ.inv f v)
+
+/-- The bijection `Hom(V ⊗ χ⁻¹, W) ≃ Hom(V, W ⊗ χ)` keeps the underlying linear maps. -/
+theorem twistEquiv_symm_toAdjunction_homEquiv_apply_hom_hom_apply
+    (f : (twist χ⁻¹ hχ.inv).obj V ⟶ W) :
+    ((twistEquiv χ hχ).symm.toAdjunction.homEquiv V W f).hom.hom v = f.hom.hom v :=
+  -- The bijection is the unit, an identity on vectors, followed by the twist of `f`.
+  (congrArg (fun k : V ⟶ (twist χ hχ).obj W ↦ k.hom.hom v)
+    ((twistEquiv χ hχ).symm.toAdjunction.homEquiv_unit (f := f))).trans
+      (twist_map_hom_hom_apply χ hχ f v)
 
 end TauCeti.SmoothRep

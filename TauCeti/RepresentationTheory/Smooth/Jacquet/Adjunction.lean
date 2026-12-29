@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.Induction.Parabolic
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.Basic
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 
 /-!
 # First adjointness: the Jacquet functor is left adjoint to parabolic induction
@@ -53,26 +53,15 @@ variable (A : Type u) [CommRing A] {P : Type v} [Group P] [TopologicalSpace P]
   [SeparatelyContinuousMul P] {M : Type v'} [Group M] [TopologicalSpace M] {N : Subgroup P}
   [N.Normal]
 
-/-- If `φ : P →ₜ* M` has kernel `N` and a continuous section `ι`, then `M` is isomorphic to `P ⧸ N`
-as a topological group, by the class of `ι m`. -/
-private def quotientEquivOfSection (φ : P →ₜ* M) (ι : M →ₜ* P) (hι : ∀ m, φ (ι m) = m)
-    (hN : N = (φ : P →* M).ker) : M ≃ₜ* P ⧸ N where
-  __ := (QuotientTopGroup.mk N).comp ι
-  invFun := φ.quotientLift N hN.le
-  left_inv m := (φ.quotientLift_mk N hN.le (ι m)).trans (hι m)
-  right_inv := QuotientGroup.mk_surjective.forall.2 fun p ↦
-    (congrArg (fun m ↦ (ι m : P ⧸ N)) (φ.quotientLift_mk N hN.le p)).trans <|
-      QuotientGroup.eq.2 <| hN.ge <| MonoidHom.mem_ker.2 <| by simp [hι]
-  continuous_toFun := ((QuotientTopGroup.mk N).comp ι).continuous
-  continuous_invFun := (φ.quotientLift N hN.le).continuous
-
 /-- Restriction from `M` to `P ⧸ N` and then to `P` is inflation along `φ`. -/
 private noncomputable def resQuotientIso (φ : P →ₜ* M) (ι : M →ₜ* P) (hι : ∀ m, φ (ι m) = m)
     (hN : N = (φ : P →* M).ker) :
-    (resEquiv.{w} A (quotientEquivOfSection φ ι hι hN)).inverse ⋙
+    (resEquiv.{w} A
+      (ContinuousMulEquiv.quotientKerEquivOfRightInverse φ ι ι.continuous hι hN).symm).inverse ⋙
       resFunctor A (QuotientTopGroup.mk N) ≅ resFunctor A φ :=
   NatIso.ofComponents (fun W ↦ mkIso (LinearEquiv.refl A W.obj.V) fun p ↦
-    congrArg W.obj.ρ (φ.quotientLift_mk N hN.le p)) fun _ ↦ rfl
+    congrArg W.obj.ρ (ContinuousMulEquiv.quotientKerEquivOfRightInverse_apply_mk φ ι ι.continuous
+      hι hN p)) fun _ ↦ rfl
 
 /-- **The Jacquet functor is left adjoint to inflation.** Let `φ : P →ₜ* M` have kernel `N` and a
 continuous section `ι : M →ₜ* P`. Morphisms `V_N ⟶ W` of smooth representations of `M`
@@ -82,9 +71,9 @@ projection `V → V_N`. This is the adjunction between `N`-coinvariants and rest
 noncomputable def jacquetResAdjunction (φ : P →ₜ* M) (ι : M →ₜ* P) (hι : ∀ m, φ (ι m) = m)
     (hN : N = (φ : P →* M).ker) :
     jacquetFunctor.{w} A N ι ⊣ resFunctor A φ :=
-  ((quotientToCoinvariantsAdjunction A N).comp
-    (resEquiv A (quotientEquivOfSection φ ι hι hN)).toAdjunction).ofNatIsoRight
-      (resQuotientIso A φ ι hι hN)
+  let e := ContinuousMulEquiv.quotientKerEquivOfRightInverse φ ι ι.continuous hι hN
+  ((quotientToCoinvariantsAdjunction A N).comp (resEquiv A e.symm).toAdjunction).ofNatIsoRight
+    (resQuotientIso A φ ι hι hN)
 
 variable {A} (φ : P →ₜ* M) (ι : M →ₜ* P) (hι : ∀ m, φ (ι m) = m) (hN : N = (φ : P →* M).ker)
 
@@ -95,7 +84,8 @@ theorem jacquetResAdjunction_homEquiv_apply_hom_hom_apply {V : SmoothRep.{w} A P
     ((jacquetResAdjunction A φ ι hι hN).homEquiv V W f).hom.hom v =
       f.hom.hom (Coinvariants.mk (V.obj.ρ.comp N.subtype) v) := by
   let a₁ := quotientToCoinvariantsAdjunction.{w} A N
-  let a₂ := (resEquiv.{w} A (quotientEquivOfSection φ ι hι hN)).toAdjunction
+  let e := ContinuousMulEquiv.quotientKerEquivOfRightInverse φ ι ι.continuous hι hN
+  let a₂ := (resEquiv.{w} A e.symm).toAdjunction
   let i := resQuotientIso.{u, v, v', w} A φ ι hι hN
   let f' := a₂.homEquiv ((quotientToCoinvariantsFunctor A N).obj V) W f
   -- The bijection on morphisms is that of `a₂`, then that of `a₁`, then composition with `i`.

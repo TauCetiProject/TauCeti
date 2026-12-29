@@ -14,12 +14,24 @@ public import Mathlib.GroupTheory.NoncommCoprod
 A group homomorphism with a homomorphic section whose image centralizes the kernel identifies
 its domain with the direct product of the kernel and the codomain. The second projection is
 the given homomorphism, and the chosen section supplies the second factor of the inverse.
+
+For any section `s` of `f`, a homomorphism `g` that is trivial on the kernel of `f` is determined by
+its values on the section: `g x = g (s (f x))` (`MonoidHom.apply_eq_apply_section_of_ker_le`).
 -/
 
 public section
 
 namespace MonoidHom
 
+/-- If `f : G → H` has a section `s` and `g` is trivial on the kernel of `f`, then
+`g x = g (s (f x))`. The section is not assumed to be a homomorphism. -/
+@[to_additive /-- If `f : G → H` has a section `s` and `g` is trivial on the kernel of `f`, then
+`g x = g (s (f x))`. The section is not assumed to be a homomorphism. -/]
+theorem apply_eq_apply_section_of_ker_le {G H B : Type*} [Group G] [MulOneClass H] [MulOneClass B]
+    {f : G →* H} {s : H → G} (hs : Function.RightInverse s f) {g : G →* B} (h : f.ker ≤ g.ker)
+    (x : G) : g x = g (s (f x)) := by
+  have hx : x / s (f x) ∈ f.ker := f.div_mem_ker_iff.2 (hs (f x)).symm
+  conv_lhs => rw [← div_mul_cancel x (s (f x)), map_mul, mem_ker.1 (h hx), one_mul]
 
 variable {G H : Type*} [Group G] [Group H] (f : G →* H) (s : H →* G)
   (hs : Function.RightInverse s f) (hc : ∀ (x : f.ker) y, Commute (s y) (x : G))

@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart.Triangular
+import TauCeti.Order.Compare
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.Subgroup.LocallyCompact
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical

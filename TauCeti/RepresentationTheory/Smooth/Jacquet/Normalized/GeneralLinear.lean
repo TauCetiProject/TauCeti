@@ -38,7 +38,7 @@ induction, and that it is transitive.
 public section
 
 open CategoryTheory Matrix Representation ValuativeRel
-open TauCeti.ContinuousMonoidHom (subgroupInclusion)
+open TauCeti.ContinuousMonoidHom (subgroupInclusion subgroupSubtype)
 
 namespace TauCeti.SmoothRep
 
@@ -74,9 +74,7 @@ normalized Jacquet functor for this parabolic subgroup. -/
 noncomputable abbrev normalizedJacquetFunctorLevi {b : m → α} {b' : m → β}
     (h : ∀ i j, b i < b j → b' i < b' j) (r : Aˣ) :
     SmoothRep.{w} A (leviSubgroup b F) ⥤ SmoothRep.{w} A (leviSubgroup b' F) :=
-  resFunctor A (⟨((blockTriangularGroup F b').subgroupOf (leviSubgroup b F)).subtype,
-      continuous_subtypeVal⟩ :
-      (blockTriangularGroup F b').subgroupOf (leviSubgroup b F) →ₜ* leviSubgroup b F) ⋙
+  resFunctor A (subgroupSubtype ((blockTriangularGroup F b').subgroupOf (leviSubgroup b F))) ⋙
     normalizedJacquetFunctor A (leviSubgroupLeviInclusion F h)
       (blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer F b b')
       (one_lt_natCard_residueField (K := F) (R := ℕ))
@@ -185,31 +183,6 @@ private noncomputable def blockJacquetTransIso :
     (fun p ↦ ⟨_, conjModulus_unitriangularSubgroup_eq_zpow p⟩)
     (exists_conjModulus_unitriangularSubgroup_subgroupOf_leviSubgroup_eq_zpow h) r
 
-private theorem blockJacquetTransIso_hom_app_apply (V : SmoothRep.{w} A (blockTriangularGroup F b))
-    (v : V.obj) :
-    ((blockJacquetTransIso A r h).hom.app V).hom.hom
-        (Coinvariants.mk (((normalizedJacquetFunctor.{u, max v v', max v v', w} A
-          (subgroupInclusion leviSubgroup_le_blockTriangularGroup :
-            leviSubgroup b F →ₜ* blockTriangularGroup F b)
-          (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b)
-          (one_lt_natCard_residueField (K := F) (R := ℕ))
-          (fun p ↦ ⟨_, conjModulus_unitriangularSubgroup_eq_zpow p⟩) r ⋙
-          resFunctor A (⟨((blockTriangularGroup F b').subgroupOf (leviSubgroup b F)).subtype,
-            continuous_subtypeVal⟩ : (blockTriangularGroup F b').subgroupOf (leviSubgroup b F) →ₜ*
-              leviSubgroup b F)).obj V).obj.ρ.comp
-            (((unitriangularSubgroup b' F).subgroupOf (leviSubgroup b F)).subgroupOf
-              ((blockTriangularGroup F b').subgroupOf (leviSubgroup b F))).subtype)
-          (Coinvariants.mk (V.obj.ρ.comp
-            ((unitriangularSubgroup b F).subgroupOf (blockTriangularGroup F b)).subtype) v)) =
-      Coinvariants.mk (((resFunctor A (subgroupInclusion
-        (blockTriangularGroup_le_of_lt_imp_lt h))).obj V).obj.ρ.comp
-          ((unitriangularSubgroup b' F).subgroupOf (blockTriangularGroup F b')).subtype) v :=
-  normalizedJacquetFunctorTransIso_hom_app_hom_hom_apply_mk_mk A _ _ _ _
-    (continuousLeviProjection b F) (subgroupInclusion leviSubgroup_le_blockTriangularGroup) _ _ _
-    (leviSubgroupLeviInclusion F h) (subgroupInclusion leviSubgroup_le_blockTriangularGroup) _ _ _
-    (blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer F b b') _ _ _ _
-    (exists_conjModulus_unitriangularSubgroup_subgroupOf_leviSubgroup_eq_zpow h) r V v
-
 variable (A) in
 /-- Restriction in stages, from `GL m F` to the parabolic subgroups of `b` and `b'`. -/
 private noncomputable def resBlockTriangularCompIso :
@@ -238,9 +211,8 @@ theorem normalizedJacquetFunctorGLTransIso_hom_app_hom_hom_apply_mk_mk
     (V : SmoothRep.{w} A (GL m F)) (v : V.obj) :
     ((normalizedJacquetFunctorGLTransIso A r h).hom.app V).hom.hom
         (Coinvariants.mk (((normalizedJacquetFunctorGL.{u, v, v', w} A b r ⋙
-          resFunctor A (⟨((blockTriangularGroup F b').subgroupOf (leviSubgroup b F)).subtype,
-            continuous_subtypeVal⟩ : (blockTriangularGroup F b').subgroupOf (leviSubgroup b F) →ₜ*
-              leviSubgroup b F)).obj V).obj.ρ.comp
+          resFunctor A (subgroupSubtype
+            ((blockTriangularGroup F b').subgroupOf (leviSubgroup b F)))).obj V).obj.ρ.comp
             (((unitriangularSubgroup b' F).subgroupOf (leviSubgroup b F)).subgroupOf
               ((blockTriangularGroup F b').subgroupOf (leviSubgroup b F))).subtype)
           (Coinvariants.mk (((resBlockTriangular A b).obj V).obj.ρ.comp
@@ -248,7 +220,12 @@ theorem normalizedJacquetFunctorGLTransIso_hom_app_hom_hom_apply_mk_mk
       Coinvariants.mk (((resBlockTriangular A b').obj V).obj.ρ.comp
           ((unitriangularSubgroup b' F).subgroupOf (blockTriangularGroup F b')).subtype) v := by
   -- The first factor sends `[[v]]` to `[v]`, and the second is an identity on `V`.
-  have h₁ := blockJacquetTransIso_hom_app_apply r h ((resBlockTriangular A b).obj V) v
+  have h₁ : ((blockJacquetTransIso A r h).hom.app ((resBlockTriangular A b).obj V)).hom.hom _ = _ :=
+    normalizedJacquetFunctorTransIso_hom_app_hom_hom_apply_mk_mk A _ _ _ _
+      (continuousLeviProjection b F) (subgroupInclusion leviSubgroup_le_blockTriangularGroup) _ _ _
+      (leviSubgroupLeviInclusion F h) (subgroupInclusion leviSubgroup_le_blockTriangularGroup) _ _ _
+      (blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer F b b') _ _ _ _
+      (exists_conjModulus_unitriangularSubgroup_subgroupOf_leviSubgroup_eq_zpow h) r _ v
   have h₂ := normalizedJacquetFunctor_map_hom_hom_apply_mk
     (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b')
     (one_lt_natCard_residueField (K := F) (R := ℕ))
@@ -267,9 +244,8 @@ theorem normalizedJacquetFunctorGLTransIso_inv_app_hom_hom_apply_mk
         (Coinvariants.mk (((resBlockTriangular A b').obj V).obj.ρ.comp
           ((unitriangularSubgroup b' F).subgroupOf (blockTriangularGroup F b')).subtype) v) =
       Coinvariants.mk (((normalizedJacquetFunctorGL.{u, v, v', w} A b r ⋙
-          resFunctor A (⟨((blockTriangularGroup F b').subgroupOf (leviSubgroup b F)).subtype,
-            continuous_subtypeVal⟩ : (blockTriangularGroup F b').subgroupOf (leviSubgroup b F) →ₜ*
-              leviSubgroup b F)).obj V).obj.ρ.comp
+          resFunctor A (subgroupSubtype
+            ((blockTriangularGroup F b').subgroupOf (leviSubgroup b F)))).obj V).obj.ρ.comp
             (((unitriangularSubgroup b' F).subgroupOf (leviSubgroup b F)).subgroupOf
               ((blockTriangularGroup F b').subgroupOf (leviSubgroup b F))).subtype)
           (Coinvariants.mk (((resBlockTriangular A b).obj V).obj.ρ.comp

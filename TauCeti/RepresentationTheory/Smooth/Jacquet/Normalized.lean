@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.Basic
 public import TauCeti.RepresentationTheory.Smooth.UnitProOrder
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
-import TauCeti.Algebra.Group.Hom.Section
+import TauCeti.Algebra.Group.Subgroup.SplitKernel
 import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
 import TauCeti.RepresentationTheory.Smooth.Jacquet.Adjunction
 import TauCeti.RepresentationTheory.Smooth.Jacquet.Exact
@@ -71,18 +71,6 @@ universe u v v' w
 section Twisted
 
 variable {A : Type u} [CommRing A]
-
-/-- The bijection on morphisms of the adjunction between the twists by `χ⁻¹` and `χ` keeps the
-underlying linear maps. -/
-private theorem twistEquiv_symm_toAdjunction_homEquiv_apply {M : Type v'} [Group M]
-    [TopologicalSpace M] [SeparatelyContinuousMul M] {χ : M →* Aˣ} (hχ : IsSmoothCharacter χ)
-    {V W : SmoothRep.{w} A M} (f : (twist χ⁻¹ hχ.inv).obj V ⟶ W) (v : V.obj) :
-    ((twistEquiv χ hχ).symm.toAdjunction.homEquiv V W f).hom.hom v = f.hom.hom v := by
-  have h₁ := congrArg (fun k : V ⟶ (twist χ hχ).obj W ↦ k.hom.hom v)
-    ((twistEquiv χ hχ).symm.toAdjunction.homEquiv_unit (X := V) (Y := W) (f := f))
-  -- The unit is the inverse of the isomorphism `twist χ⁻¹ ⋙ twist χ ≅ 𝟭`.
-  exact (h₁.trans (twist_map_hom_hom_apply χ hχ f _)).trans
-    (congrArg f.hom.hom (twistInvCompTwistIso_inv_app_hom_hom_apply hχ V v))
 
 variable {G : Type v} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] {P : Subgroup G}
   {M : Type v'} [Group M] [TopologicalSpace M] [SeparatelyContinuousMul M] {N : Subgroup P}
@@ -155,7 +143,8 @@ theorem twistedJacquetAdjunction_homEquiv_apply_hom_hom_apply_val_val (φ : P �
         (F.hom.hom v) g)
   have h₂ := jacquetParabolicIndAdjunction_homEquiv_apply_hom_hom_apply_val_val.{u, v, v', w} φ ι hι
     hN f' v g
-  exact (h₁.trans h₂).trans (twistEquiv_symm_toAdjunction_homEquiv_apply hχ f _)
+  exact (h₁.trans h₂).trans
+    (twistEquiv_symm_toAdjunction_homEquiv_apply_hom_hom_apply hχ _ f)
 
 /-- The inverse of twisted Frobenius reciprocity sends `F : V ⟶ Ind_P^G(δ ⊗ W)` to
 `[v] ↦ F(v)(1)`. -/
