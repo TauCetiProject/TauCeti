@@ -94,4 +94,11 @@ theorem conjClassesFiberEquiv_mk (a : N) (g : E) :
   have hg := (S.exists_mk_conjAct_eq a ⟨_, S.map_inl_mk_conjAct a g⟩).choose_spec
   exact (S.isConj_conjAct_iff a _ _).1 (ConjClasses.mk_eq_mk_iff_isConj.1 hg)
 
+/-- The inverse sends the coset of the image of `g` to the class of `g a g⁻¹`. -/
+@[simp]
+theorem conjClassesFiberEquiv_symm_mk (a : N) (g : E) :
+    (S.conjClassesFiberEquiv a).symm (QuotientGroup.mk (S.rightHom g)) =
+      ⟨ConjClasses.mk (S.conjAct g a), S.map_inl_mk_conjAct a g⟩ :=
+  (Equiv.symm_apply_eq _).2 (S.conjClassesFiberEquiv_mk a g).symm
+
 end GroupExtension
