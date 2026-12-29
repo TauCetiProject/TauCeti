@@ -13,6 +13,7 @@ public import Mathlib.Topology.LocallyFinite
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Convex.KnasterKuratowskiMazurkiewicz
 import TauCeti.Analysis.Convex.StdSimplex.Faces
+import TauCeti.LinearAlgebra.AffineSpace.Basis
 import TauCeti.Topology.LocallyFinite.Basic
 
 /-!
@@ -123,12 +124,8 @@ theorem TauCeti.exists_affineBasis_forall_exists_disjoint {E : Type*} [NormedAdd
   by_contra! h
   choose y hys hy using fun i ↦ not_disjoint_iff.1 (h i)
   have hcoord (i) : b₀.coord i (R⁻¹ • y i) = 0 := by
-    let f : E →ᵃ[ℝ] ℝ := (b₀.coord i).comp (LinearMap.lsmul ℝ E R⁻¹).toAffineMap
-    have hf : y i ∈ f ⁻¹' {0} := by
-      refine convexHull_min ?_ ((convex_singleton 0).affine_preimage f) (hy i)
-      rintro _ ⟨k, hk, rfl⟩
-      simp [f, Units.smul_def, smul_smul, hR₀.ne', b₀.coord_apply_ne (Ne.symm hk)]
-    simpa [f] using hf
+    simpa [Units.smul_def] using (AffineBasis.mem_affineSpan_image_iff _).1
+      (convexHull_subset_affineSpan _ (hy i)) i (by simp)
   -- The barycentric coordinates of a point of `s` are too small to have sum `1`.
   have hsum := b₀.sum_coord_apply_eq_one (R⁻¹ • y 0)
   have hle (i) : b₀.coord i (R⁻¹ • y 0) ≤ R⁻¹ * (K i * D) := by
