@@ -122,11 +122,12 @@ theorem _root_.AlgHom.mem_coinvariants_of_map_mem_coinvariants {i : ι} (hi : Se
   have haN : a ∈ N := Subcomodule.mem_ofSubmodule.2 ha
   let g := (φ.toComoduleHom hφ).comp N.subtype
   have hg (x : N) : g x = φ x := by simp [g]
-  have hinj : Function.Injective g := fun x y h ↦ Subtype.ext <|
-    hi (Subcomodule.mem_ofSubmodule.1 x.property) (Subcomodule.mem_ofSubmodule.1 y.property)
-      (by rwa [hg, hg] at h)
-  simpa using N.subtype.mem_fixedSubcomodule
-    ((g.mem_fixedSubcomodule_iff_of_injective hinj ⟨a, haN⟩).1 (by rwa [hg]))
+  have h : Function.FactorsThrough N.subtype g := fun x y h ↦ by
+    rw [hg, hg] at h
+    simpa only [Subcomodule.subtype_apply] using
+      hi (Subcomodule.mem_ofSubmodule.1 x.property) (Subcomodule.mem_ofSubmodule.1 y.property) h
+  simpa only [Subcomodule.subtype_apply] using
+    g.mem_fixedSubcomodule_of_factorsThrough N.subtype h (m := ⟨a, haN⟩) (by rwa [hg])
 
 /-- **Homogenizing invariants.** Let `H` be flat, let the coaction of `A` preserve a grading `𝒜` by
 degrees in `ℕ`, and let `φ : A → B` be a surjective equivariant algebra map that is injective on

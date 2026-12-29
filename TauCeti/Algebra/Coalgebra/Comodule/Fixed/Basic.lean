@@ -18,7 +18,9 @@ vectors `v` with `coact v = v ⊗ 1` form a submodule, and it is a subcomodule b
 coaction already lands in it. For the comodule attached to a representation of an affine group
 this is the submodule of vectors the group fixes. Comodule morphisms induce linear maps on these
 invariant vectors; these maps preserve identities, composition, and injectivity. An injective
-morphism also reflects invariant vectors when the coalgebra is flat.
+morphism also reflects invariant vectors when the coalgebra is flat. More generally, let `f` and `g`
+be morphisms out of `M` such that `f x = f y` implies `g x = g y`. If `f m` is invariant, then so is
+`g m`.
 
 The consequences of complete reducibility for this subcomodule are proved in
 `TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive`. They show that a linearly reductive
@@ -39,6 +41,8 @@ is proved in `TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Fixed`.
 * `TauCeti.Comodule.Hom.fixedMap`: the induced linear map on invariant vectors.
 * `TauCeti.Comodule.Hom.ofFixed`: conversely, a linear map from a comodule with trivial coaction
   into the invariant vectors of another comodule, as a comodule morphism.
+* `TauCeti.Comodule.Hom.mem_fixedSubcomodule_of_factorsThrough`: over a flat coalgebra, `g m` is
+  invariant if `f m` is and the values of `g` are determined by those of `f`.
 * `TauCeti.Comodule.Hom.mem_fixedSubcomodule_iff_of_injective`: reflection of invariance along
   injective comodule morphisms over a flat coalgebra.
 * `TauCeti.Comodule.decompose_mem_fixedSubcomodule`: for a decomposition into pieces preserved by
@@ -252,13 +256,40 @@ variable [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C] [One C]
 variable [AddCommMonoid M] [Module R M] [Comodule R C M]
 variable [AddCommMonoid N] [Module R N] [Comodule R C N] [Module.Flat R C]
 
+/-- Let `f : M → N` and `g : M → P` be comodule morphisms over a flat coalgebra such that
+`f x = f y` implies `g x = g y`. If `f m` is invariant, then so is `g m`. The map `f` need not be
+surjective, so `g` need not factor through `f` as a comodule morphism. -/
+theorem mem_fixedSubcomodule_of_factorsThrough {P : Type*} [AddCommMonoid P] [Module R P]
+    [Comodule R C P] (f : Hom R C M N) (g : Hom R C M P) (h : Function.FactorsThrough g f) {m : M}
+    (hm : f m ∈ fixedSubcomodule R C N) : g m ∈ fixedSubcomodule R C P := by
+  rw [Comodule.mem_fixedSubcomodule] at hm ⊢
+  -- Let `r` be the map from `M` onto the range of `(f, g)`. The projection from this range to `N`
+  -- is injective, and by flatness it stays injective after tensoring with `C`.
+  let r := (f.toLinearMap.prod g.toLinearMap).rangeRestrict
+  let p := LinearMap.fst R N P ∘ₗ (f.toLinearMap.prod g.toLinearMap).range.subtype
+  let q := LinearMap.snd R N P ∘ₗ (f.toLinearMap.prod g.toLinearMap).range.subtype
+  have hpr : p ∘ₗ r = f.toLinearMap := LinearMap.ext fun _ ↦ by simp [p, r]
+  have hqr : q ∘ₗ r = g.toLinearMap := LinearMap.ext fun _ ↦ by simp [q, r]
+  have hp : Function.Injective p := by
+    rintro ⟨_, x, rfl⟩ ⟨_, y, rfl⟩ hxy
+    have hxy : f x = f y := by simpa [p] using hxy
+    exact Subtype.ext (Prod.ext (by simpa using hxy) (by simpa using h hxy))
+  have hr : r.rTensor C (coact m) = r m ⊗ₜ[R] 1 := by
+    apply Module.Flat.rTensor_preserves_injective_linearMap p hp
+    rw [← LinearMap.rTensor_comp_apply, LinearMap.rTensor_tmul, hpr, ← LinearMap.comp_apply p,
+      hpr]
+    simpa [LinearMap.rTensor_def] using hm
+  have hq := congrArg (q.rTensor C) hr
+  rw [← LinearMap.rTensor_comp_apply, LinearMap.rTensor_tmul, hqr, ← LinearMap.comp_apply q,
+    hqr] at hq
+  simpa [LinearMap.rTensor_def] using hq
+
 /-- An injective comodule morphism reflects invariant vectors when the coalgebra is flat. -/
 theorem mem_fixedSubcomodule_iff_of_injective (f : Hom R C M N)
     (hf : Function.Injective f) (m : M) :
-    f m ∈ fixedSubcomodule R C N ↔ m ∈ fixedSubcomodule R C M := by
-  refine ⟨fun hm ↦ ?_, f.mem_fixedSubcomodule⟩
-  rw [Comodule.mem_fixedSubcomodule] at hm ⊢
-  apply Module.Flat.rTensor_preserves_injective_linearMap f.toLinearMap hf
-  simpa [LinearMap.rTensor_def] using hm
+    f m ∈ fixedSubcomodule R C N ↔ m ∈ fixedSubcomodule R C M :=
+  ⟨fun hm ↦ by simpa only [id_apply] using
+    f.mem_fixedSubcomodule_of_factorsThrough (.id R C M) (hf.factorsThrough _) hm,
+    f.mem_fixedSubcomodule⟩
 
 end TauCeti.Comodule.Hom

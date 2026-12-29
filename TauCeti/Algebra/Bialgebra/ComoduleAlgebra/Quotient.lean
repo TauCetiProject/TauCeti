@@ -13,7 +13,6 @@ public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Quotient
 import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 import TauCeti.Algebra.TensorProduct.MapLinear
-import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Quotients of comodule algebras
@@ -149,25 +148,17 @@ theorem map_mem_coinvariants_iff_mul_mem_coinvariants {C : Type*} [Semiring C] [
     q a ∈ coinvariants R H C ↔ a * f ∈ coinvariants R H A := by
   let : Ring A := Algebra.semiringToRing R
   let : Ring C := Algebra.semiringToRing R
-  let : AddCommGroup H := Module.addCommMonoidToAddCommGroup R
+  have h (a b : A) : q a = q b ↔ a * f = b * f := by
+    rw [← sub_eq_zero, ← map_sub, hker, sub_mul, sub_eq_zero]
+  let q' := q.toComoduleHom hq
   let m := mulRightHom f hf
-  -- By flatness, `q ⊗ H` and `(· * f) ⊗ H` have the same kernel.
-  have h : LinearMap.ker q.toLinearMap = LinearMap.ker m.toLinearMap := by
-    ext b
-    simpa [m] using hker b
-  have hH : LinearMap.ker (q.toLinearMap.rTensor H) =
-      LinearMap.ker (m.toLinearMap.rTensor H) := by
-    rw [(Module.Flat.rTensor_exact H (LinearMap.exact_subtype_ker_map _)).linearMap_ker_eq,
-      (Module.Flat.rTensor_exact H (LinearMap.exact_subtype_ker_map _)).linearMap_ker_eq, h]
-  have key := SetLike.ext_iff.1 hH (Comodule.coact (R := R) (C := H) a - a ⊗ₜ[R] 1)
-  -- They send `coact a` to `coact (q a)` and to `coact (a * f)`, since both maps are equivariant.
-  have hqa : q.toLinearMap.rTensor H (Comodule.coact a) = Comodule.coact (q a) :=
-    (q.rTensor_toLinearMap_apply H _).trans (hq a).symm
-  have hma : m.toLinearMap.rTensor H (Comodule.coact a) = Comodule.coact (a * f) := by
-    rw [LinearMap.rTensor_def, m.map_coact_apply, mulRightHom_apply]
-  simpa only [LinearMap.mem_ker, map_sub, sub_eq_zero, hqa, hma, LinearMap.rTensor_tmul,
-    AlgHom.toLinearMap_apply, Comodule.Hom.coe_toLinearMap, m, mulRightHom_apply,
-    mem_coinvariants] using key
+  have hqm : Function.FactorsThrough m q' := fun a b ↦ by simpa [q', m] using (h a b).1
+  have hmq : Function.FactorsThrough q' m := fun a b ↦ by simpa [q', m] using (h a b).2
+  rw [mem_coinvariants_iff_mem_fixedSubcomodule, mem_coinvariants_iff_mem_fixedSubcomodule]
+  exact ⟨fun ha ↦ by simpa [m] using
+      q'.mem_fixedSubcomodule_of_factorsThrough m hqm (m := a) (by simpa [q'] using ha),
+    fun ha ↦ by simpa [q'] using
+      m.mem_fixedSubcomodule_of_factorsThrough q' hmq (m := a) (by simpa [m] using ha)⟩
 
 end LeftAnnihilator
 
