@@ -189,7 +189,7 @@ section Commutative
 variable {H : Type*} [CommSemiring H] [HopfAlgebra E H] [Coalgebra.IsCocomm E H]
   {x : KottwitzSet E H}
 
-open Bialgebra.TensorProduct in
+open _root_.TauCeti.Bialgebra.TensorProduct in
 /-- For a commutative group, the Newton kernel is closed under products. -/
 theorem mul_mem_newtonKernel {y : KottwitzSet E H} (hx : x ∈ newtonKernel E H)
     (hy : y ∈ newtonKernel E H) : x * y ∈ newtonKernel E H := by
