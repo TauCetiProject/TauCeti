@@ -376,7 +376,10 @@ theorem mem_range_mapValue_iff {M : Type*} [Field M] [Algebra k M] (τ : L →�
     x ∈ Set.range (mapValue A τ) ↔ ∀ g ∈ τ.fieldRange.fixingSubgroup, g • x = x := by
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨x, rfl⟩ g hg
-    exact (mapValue_smul (σ := 1) (fun y ↦ (hg ⟨τ y, y, rfl⟩).symm) x).symm.trans (by rw [one_smul])
+    have h (y : L) : τ ((1 : L ≃ₐ[k] L) y) = g (τ y) := by
+      rw [AlgEquiv.one_apply]
+      exact ((IntermediateField.mem_fixingSubgroup_iff _ _).1 hg _ (τ.mem_fieldRange_self y)).symm
+    rw [← mapValue_smul h, one_smul]
   obtain ⟨y, hy⟩ : (equiv k A M).symm x ∈ MonoidHom.mrange (AlgHom.mapValue (H := A) τ) := by
     refine (AlgHom.mem_mrange_mapValue_iff τ.injective).2 fun a ↦ ?_
     rw [← AlgHom.fieldRange_toSubalgebra, IntermediateField.mem_toSubalgebra]

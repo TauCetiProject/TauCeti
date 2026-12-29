@@ -117,9 +117,8 @@ theorem ext_restrictionS {S : Set (HeightOneSpectrum (𝓞 K))}
 /-- **Functoriality of `G_{K,S}` in `S`.** For `S ⊆ T`, restricting from `K_T` to `K_S` gives a
 continuous group homomorphism `G_{K,T} →ₜ* G_{K,S}`. -/
 def galoisGroupSMap {S T : Set (HeightOneSpectrum (𝓞 K))} (h : S ⊆ T) :
-    galoisGroupS K Ω T →ₜ* galoisGroupS K Ω S where
-  toMonoidHom := (IntermediateField.inclusion (maxUnramifiedOutside_mono h)).restrictNormalHom
-  continuous_toFun := AlgHom.continuous_restrictNormalHom _
+    galoisGroupS K Ω T →ₜ* galoisGroupS K Ω S :=
+  (IntermediateField.inclusion (maxUnramifiedOutside_mono h)).restrictNormalContinuousMonoidHom
 
 /-- Restricting from `Gal(Ω / K)` to `G_{K,T}` and then to `G_{K,S}` equals restricting directly
 to `G_{K,S}`. -/
@@ -127,22 +126,26 @@ to `G_{K,S}`. -/
 theorem galoisGroupSMap_comp_restrictionS {S T : Set (HeightOneSpectrum (𝓞 K))}
     (h : S ⊆ T) :
     (galoisGroupSMap K Ω h).comp (restrictionS K Ω T) = restrictionS K Ω S :=
-  ContinuousMonoidHom.ext fun σ ↦
-    restrictNormalHom_inclusion (maxUnramifiedOutside_mono h) σ
+  ContinuousMonoidHom.ext fun σ ↦ by
+    rw [ContinuousMonoidHom.comp_toFun, galoisGroupSMap,
+      AlgHom.coe_restrictNormalContinuousMonoidHom]
+    exact restrictNormalHom_inclusion (maxUnramifiedOutside_mono h) σ
 
 /-- The transition map `G_{K,T} → G_{K,S}` acts on `K_S` by applying the element of `G_{K,T}`. -/
 @[simp]
 theorem galoisGroupSMap_apply {S T : Set (HeightOneSpectrum (𝓞 K))} (h : S ⊆ T)
     (σ : galoisGroupS K Ω T) (x : maxUnramifiedOutside K Ω S) :
     (galoisGroupSMap K Ω h σ x : Ω) =
-      (σ (IntermediateField.inclusion (maxUnramifiedOutside_mono h) x) : Ω) :=
-  congrArg Subtype.val
+      (σ (IntermediateField.inclusion (maxUnramifiedOutside_mono h) x) : Ω) := by
+  rw [galoisGroupSMap, AlgHom.coe_restrictNormalContinuousMonoidHom]
+  exact congrArg Subtype.val
     ((IntermediateField.inclusion (maxUnramifiedOutside_mono h)).restrictNormalHom_commutes σ x)
 
 /-- The transition map `G_{K,T} → G_{K,S}` is surjective. -/
 theorem galoisGroupSMap_surjective {S T : Set (HeightOneSpectrum (𝓞 K))} (h : S ⊆ T) :
-    Function.Surjective (galoisGroupSMap K Ω h) :=
-  AlgHom.restrictNormalHom_surjective _
+    Function.Surjective (galoisGroupSMap K Ω h) := by
+  rw [galoisGroupSMap, AlgHom.coe_restrictNormalContinuousMonoidHom]
+  exact AlgHom.restrictNormalHom_surjective _
 
 /-- The transition map for `S ⊆ S` is the identity homomorphism. -/
 @[simp]
