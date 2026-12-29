@@ -27,9 +27,9 @@ sense. Intervals are described as order-connected subsets of `ℝ`.
   law `ν`, the family of all interval projections on `Lᵖ(ℝ; X)` has bound at most `C`. For uniform
   phases this is an `R`-bound, and for standard complex Gaussians a `γ`-bound.
 * `TauCeti.familyBound_multiplierOperators_indicator_const_le`: let `D` be a family of operators
-  `X → Y` and let `ν` moreover have finite nonzero scalar moment of order `p`. If the Hilbert
-  transform is bounded by `C` on `Lᵖ(ℝ; X)` or on `Lᵖ(ℝ; Y)`, then the operators whose symbols equal
-  some `A ∈ D` on some interval and zero elsewhere have bound at most `C` times that of `D`.
+  `X → Y`. If the Hilbert transform is bounded by `C` on `Lᵖ(ℝ; X)` or on `Lᵖ(ℝ; Y)`, then for every
+  field-symmetric probability law the operators whose symbols equal some `A ∈ D` on some interval
+  and zero elsewhere have bound at most `C` times that of `D`.
 
 Bounded open intervals and uniform phases are the case of
 `TauCeti.FourierMultiplierBound.randomized_intervalProjection_le`. The other intervals follow by
@@ -60,7 +60,7 @@ private theorem familyBound_phaseLaw_intervalProjection_le
       (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C) (hp : p ≠ ∞) :
     familyBound phaseLaw p p
       (multiplierOperators p {m | ∃ a b, m = intervalProjectionSymbol X a b}) ≤ C := by
-  refine familyBound_le_of_dense (isUnitLaw_phaseLaw.memLp_id p) Fact.out
+  refine (isUnitLaw_phaseLaw.memLp_id p).familyBound_le_of_dense Fact.out
     (fourierInvLpDomain.denseRange_toLp (V := ℝ) (X := X) hp) fun k T hT x hx ↦ ?_
   choose m hm hTm using fun i ↦ mem_multiplierOperators.1 (hT i)
   have hm' (i : Fin k) : ∃ a b, m i = intervalProjectionSymbol X a b := hm i
@@ -100,12 +100,11 @@ theorem familyBound_multiplierOperators_indicator_id_le (hν : SymmetricLaw ℂ 
   exact ⟨T, mem_multiplierOperators.2 ⟨_, ⟨a n, b n, rfl⟩, hT⟩, hT⟩
 
 /-- **Constant operators on intervals.** Let `1 ≤ p < ∞`, and let `ν` be a field-symmetric
-probability law with finite nonzero scalar moment of order `p`. Suppose that the Hilbert transform
-is bounded by `C` on `Lᵖ(ℝ; X)` or on `Lᵖ(ℝ; Y)`. For a family `D` of operators `X → Y`, the
-operators whose symbols equal some `A ∈ D` on some order-connected subset of `ℝ` and zero elsewhere
-have equal-moment bound at most `C` times that of `D`. -/
+probability law. Suppose that the Hilbert transform is bounded by `C` on `Lᵖ(ℝ; X)` or on
+`Lᵖ(ℝ; Y)`. For a family `D` of operators `X → Y`, the operators whose symbols equal some `A ∈ D` on
+some order-connected subset of `ℝ` and zero elsewhere have equal-moment bound at most `C` times that
+of `D`. No scalar moment of `ν` is assumed to be finite or nonzero. -/
 theorem familyBound_multiplierOperators_indicator_const_le (hν : SymmetricLaw ℂ id ν)
-    (hνp : MemLp id p ν) (h0 : eLpNorm id p ν ≠ 0)
     (hH : FourierMultiplierBound p
         (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C ∨
       FourierMultiplierBound p
@@ -116,6 +115,15 @@ theorem familyBound_multiplierOperators_indicator_const_le (hν : SymmetricLaw �
       C * familyBound ν p p D := by
   have hp1 : 1 ≤ p := Fact.out
   have := hν.isNegInvariant
+  -- If the scalar moment vanishes or is infinite, then every family has bound zero.
+  rcases eq_or_ne (eLpNorm id p ν) 0 with h0 | h0
+  · rw [familyBound_eq_zero_of_eLpNorm_eq_zero h0]
+    exact zero_le
+  rcases eq_or_ne (eLpNorm id p ν) ∞ with htop | htop
+  · rw [familyBound_eq_zero_of_eLpNorm_eq_top hν hp1 htop]
+    exact zero_le
+  have hνp : MemLp id p ν :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp1).ne').2 htop.lt_top
   -- The operators in `D` act pointwise on `Lᵖ` with the same bound.
   have hE : familyBound ν p p ((fun A : X →L[ℂ] Y ↦ A.compLpL p (volume : Measure ℝ)) '' D) ≤
       familyBound ν p p D := by

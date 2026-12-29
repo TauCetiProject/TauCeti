@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomSums.CoefficientLaw
-import TauCeti.Analysis.Normed.Module.SteinhausSum.Lp
+import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.Probability.Distributions.Steinhaus.Comparison
 import TauCeti.Probability.RandomSums.Bochner
-import TauCeti.Probability.RandomSums.Norm.Index
 
 /-!
 # Random norms of Bochner functions with phase coefficients
@@ -43,17 +43,16 @@ theorem lawNorm_phaseLaw_Lp_eq_eLpNorm_prod {S ι E : Type*} [MeasurableSpace S]
     {f : ι → S → E} (h : ∀ i, F i =ᵐ[μ] f i) :
     phaseLaw.lawNorm p F = eLpNorm (fun z : S × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) • f i z.1) p
       (μ.prod (Measure.pi fun _ ↦ σ)) := by
-  let e := Fintype.equivFin ι
-  have key := eLpNorm_sum_circle_smul_prod_eq_eLpNorm_steinhausMoment (ν := σ) e
-    (fun i ↦ (Lp.aestronglyMeasurable (F i)).congr (h i)) p.toReal
-  rw [ENNReal.ofReal_toReal hp] at key
-  rw [key, lawNorm_Lp_eq_eLpNorm_lawNorm hp,
-    ← eLpNorm_ofReal _ (.of_forall fun _ ↦ steinhausMoment_nonneg _)]
+  have hf (i : ι) : AEStronglyMeasurable (f i) μ := (Lp.aestronglyMeasurable (F i)).congr (h i)
+  have hm : AEStronglyMeasurable (fun z : S × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) • f i z.1)
+      (μ.prod (Measure.pi fun _ ↦ σ)) :=
+    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
+      (by fun_prop : Continuous fun ω : ι → Circle ↦ (ω i : ℂ)).aestronglyMeasurable.comp_snd.smul
+        (hf i).comp_fst
+  rw [lawNorm_Lp_eq_eLpNorm_lawNorm hp, eLpNorm_prod_eq_eLpNorm_eLpNorm hm]
   refine eLpNorm_congr_ae ?_
   filter_upwards [ae_all_iff.2 h] with t ht
-  have hphase := lawNorm_phaseLaw p.toReal fun j ↦ f (e.symm j) t
-  rw [ENNReal.ofReal_toReal hp] at hphase
-  rw [Function.comp_apply, ← hphase, funext ht]
-  exact (lawNorm_comp_equiv e.symm fun i ↦ f i t).symm
+  simp only [ht]
+  exact ((independentPhases_pi σ).eLpNorm_sum_smul_eq_lawNorm p fun i ↦ f i t).symm
 
 end MeasureTheory.Measure

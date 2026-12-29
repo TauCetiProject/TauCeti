@@ -116,6 +116,72 @@ theorem lawNorm_add_le' (s : ℝ≥0∞) (x y : ι → E) :
 theorem lawNorm_of_isEmpty [IsEmpty ι] (x : ι → E) : lawNorm ν s x = 0 := by
   simp [lawNorm_def]
 
+/-- For an a.e. strongly measurable scalar law, every finite random sum is a.e. strongly measurable
+for the product law. The scalar law need not be σ-finite. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.sum_smul_pi (hν : AEStronglyMeasurable id ν)
+    (x : ι → E) :
+    AEStronglyMeasurable (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) (Measure.pi fun _ : ι ↦ ν) := by
+  refine ⟨fun z ↦ ∑ i, hν.mk id (z i) • x i, ?_, ?_⟩
+  · exact Finset.stronglyMeasurable_fun_sum _ fun i _ ↦
+      (hν.stronglyMeasurable_mk.comp_measurable (measurable_pi_apply i)).smul_const (x i)
+  · filter_upwards [Measure.ae_pi_of_ae fun _ : ι ↦ hν.ae_eq_mk] with z hz
+    exact Finset.sum_congr rfl fun i _ ↦ congrArg (· • x i) (hz i)
+
+/-- A tuple supported at a coordinate whose evaluation map preserves the coefficient law has random
+norm equal to the scalar moment times the norm of its vector. -/
+private theorem lawNorm_eq_of_measurePreserving_eval (hν : AEStronglyMeasurable id ν) {i : ι}
+    (hi : MeasurePreserving (Function.eval i) (Measure.pi fun _ : ι ↦ ν) ν) {x : ι → E}
+    (hx : ∀ j ≠ i, x j = 0) : lawNorm ν s x = eLpNorm id s ν * ‖x i‖ₑ := by
+  have hm : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ z i) (Measure.pi fun _ : ι ↦ ν) :=
+    hν.comp_quasiMeasurePreserving hi.quasiMeasurePreserving
+  have hsum (z : ι → 𝕜) : ∑ j, z j • x j = z i • x i :=
+    Fintype.sum_eq_single i fun j hj ↦ by rw [hx j hj, smul_zero]
+  calc lawNorm ν s x = eLpNorm (‖x i‖ • fun z : ι → 𝕜 ↦ ‖z i‖) s (Measure.pi fun _ : ι ↦ ν) := by
+        simp only [lawNorm_def, hsum]
+        exact eLpNorm_congr_eNorm_ae (hm.smul_const _) (hm.norm.const_smul _)
+          (.of_forall fun z ↦ by simp [eNorm_smul, mul_comm])
+    _ = eLpNorm (fun z : ι → 𝕜 ↦ z i) s (Measure.pi fun _ : ι ↦ ν) * ‖x i‖ₑ := by
+        rw [eLpNorm_const_smul, eNorm_norm, eLpNorm_norm _ hm, mul_comm]
+    _ = eLpNorm id s ν * ‖x i‖ₑ := by
+        congr 1
+        exact eLpNorm_comp_measurePreserving hν hi
+
+/-- For an a.e. strongly measurable scalar law, a tuple supported at one coordinate has random
+norm equal to the scalar moment times the norm of its vector. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.lawNorm_single [DecidableEq ι]
+    [IsProbabilityMeasure ν] (hν : AEStronglyMeasurable id ν) (i : ι) (x : E) :
+    lawNorm ν s (Pi.single i x) = eLpNorm id s ν * ‖x‖ₑ := by
+  rw [lawNorm_eq_of_measurePreserving_eval hν (measurePreserving_eval (fun _ : ι ↦ ν) i)
+    fun j hj ↦ Pi.single_eq_of_ne (M := fun _ ↦ E) hj x, Pi.single_eq_same]
+
+/-- Over an index type with at most one element, the random norm is the scalar moment
+times the norm of the vector at any coordinate, for every a.e. strongly measurable scalar law. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.lawNorm_of_subsingleton [Subsingleton ι]
+    (hν : AEStronglyMeasurable id ν) (i : ι) (x : ι → E) :
+    lawNorm ν s x = eLpNorm id s ν * ‖x i‖ₑ := by
+  let : Unique ι := uniqueOfSubsingleton i
+  -- `measurePreserving_funUnique` builds the product over the `Fintype ι` coming from `Unique ι`;
+  -- `convert` identifies it with the ambient `Fintype ι` instance.
+  have hi : MeasurePreserving (Function.eval i) (Measure.pi fun _ : ι ↦ ν) ν := by
+    convert measurePreserving_funUnique ν ι
+    funext z
+    simp [Subsingleton.elim default i]
+  exact lawNorm_eq_of_measurePreserving_eval hν hi fun j hj ↦ (hj (Subsingleton.elim j i)).elim
+
+/-- At every moment at least one, including infinity, the random norm of a tuple is at most the
+scalar moment of the coefficient law times the sum of the norms of the vectors. The law is an
+a.e. strongly measurable probability law; neither symmetry nor finiteness of the scalar moment is
+assumed. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.lawNorm_le_eLpNorm_mul_sum_eNorm
+    [IsProbabilityMeasure ν] (hν : AEStronglyMeasurable id ν) (hs : 1 ≤ s) (x : ι → E) :
+    lawNorm ν s x ≤ eLpNorm id s ν * ∑ i, ‖x i‖ₑ := by
+  classical
+  calc
+    lawNorm ν s x = lawNorm ν s (∑ i, Pi.single i (x i)) := by rw [Finset.univ_sum_single]
+    _ ≤ ∑ i, lawNorm ν s (Pi.single i (x i)) :=
+      Finset.le_sum_of_subadditive _ lawNorm_zero.le (lawNorm_add_le hs) _ _
+    _ = _ := by simp_rw [hν.lawNorm_single, Finset.mul_sum]
+
 end
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -142,56 +208,7 @@ theorem _root_.MeasureTheory.MemLp.lawNorm_ne_top [IsProbabilityMeasure ν]
     lawNorm ν s x ≠ ∞ :=
   (hν.sum_smul_pi x).eLpNorm_ne_top
 
-/-- For an a.e. strongly measurable scalar law, a tuple supported at one coordinate has random
-norm equal to the scalar moment times the norm of its vector. -/
-theorem _root_.MeasureTheory.AEStronglyMeasurable.lawNorm_single [DecidableEq ι]
-    [IsProbabilityMeasure ν] (hν : AEStronglyMeasurable id ν) (i : ι) (x : E) :
-    lawNorm ν s (Pi.single i x) = eLpNorm id s ν * ‖x‖ₑ := by
-  rw [lawNorm_def]
-  have heq : (fun z : ι → 𝕜 ↦ ∑ j, z j • Pi.single i x j) =
-      fun z ↦ z i • x := by
-    funext z
-    simp [Pi.single_apply]
-  rw [heq]
-  have hm : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ z i) (Measure.pi fun _ : ι ↦ ν) :=
-    hν.comp_quasiMeasurePreserving (measurePreserving_eval (fun _ : ι ↦ ν) i).quasiMeasurePreserving
-  rw [hm.eLpNorm_smul_const x s]
-  congr 1
-  exact eLpNorm_comp_measurePreserving hν (measurePreserving_eval (fun _ : ι ↦ ν) i)
-
-/-- At every moment at least one, including infinity, the random norm of a tuple is at most the
-scalar moment of the coefficient law times the sum of the norms of the vectors. The law is an
-a.e. strongly measurable probability law; neither symmetry nor finiteness of the scalar moment is
-assumed. -/
-theorem _root_.MeasureTheory.AEStronglyMeasurable.lawNorm_le_eLpNorm_mul_sum_eNorm
-    [IsProbabilityMeasure ν] (hν : AEStronglyMeasurable id ν) (hs : 1 ≤ s) (x : ι → E) :
-    lawNorm ν s x ≤ eLpNorm id s ν * ∑ i, ‖x i‖ₑ := by
-  classical
-  calc
-    lawNorm ν s x = lawNorm ν s (∑ i, Pi.single i (x i)) := by rw [Finset.univ_sum_single]
-    _ ≤ ∑ i, lawNorm ν s (Pi.single i (x i)) :=
-      Finset.le_sum_of_subadditive _ lawNorm_zero.le (lawNorm_add_le hs) _ _
-    _ = _ := by simp_rw [hν.lawNorm_single, Finset.mul_sum]
-
 variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
-
-/-- Over an index type with at most one element, the random norm is the scalar moment
-times the norm of the vector at any coordinate, for every coefficient law. -/
-theorem lawNorm_of_subsingleton [Subsingleton ι] (i : ι) (x : ι → E) :
-    lawNorm ν s x = eLpNorm id s ν * ‖x i‖ₑ := by
-  let : Unique ι := uniqueOfSubsingleton i
-  have hsum : (fun z : ι → 𝕜 ↦ ∑ j, z j • x j) =
-      (fun c : 𝕜 ↦ c • x i) ∘ MeasurableEquiv.funUnique ι 𝕜 := by
-    funext z
-    simp [Subsingleton.elim default i]
-  have hm : AEStronglyMeasurable (fun c : 𝕜 ↦ c • x i) ν :=
-    measurable_id.aestronglyMeasurable.smul_const (x i)
-  -- `measurePreserving_funUnique` builds the product over the `Fintype ι` coming from `Unique ι`;
-  -- `convert` identifies it with the ambient `Fintype ι` instance.
-  have hmp : MeasurePreserving (MeasurableEquiv.funUnique ι 𝕜) (Measure.pi fun _ : ι ↦ ν) ν := by
-    convert measurePreserving_funUnique ν ι
-  rw [lawNorm_def, hsum, eLpNorm_comp_measurePreserving hm hmp]
-  exact measurable_id.aestronglyMeasurable.eLpNorm_smul_const (x i) s
 
 /-- Random sums of multiples of a single vector: the random norm of `(aᵢ • v)ᵢ` is the random
 norm of the scalar tuple `a` times the norm of `v`, for every coefficient law and moment. -/

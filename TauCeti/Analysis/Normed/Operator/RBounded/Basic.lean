@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Rademacher.Realization
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.Norm.Index
 public import TauCeti.Probability.RandomSums.UnitRandomization
+import TauCeti.Probability.RandomSums.Norm.Symmetric
 
 /-!
 # Finite tests for R-bounds of operator families
@@ -45,6 +46,10 @@ The main statements are:
 * `TauCeti.RBounded.isBounded_of_familyBound_ne_top`: at different moments, a family with finite
   `familyBound` is still bounded in operator norm, provided the scalar `p`-moment is nonzero and
   the scalar `q`-moment is finite.
+* `TauCeti.RBounded.familyBound_eq_zero_of_eLpNorm_eq_zero` and
+  `TauCeti.RBounded.familyBound_eq_zero_of_eLpNorm_eq_top`: every family has `familyBound` zero if
+  the scalar `p`-moment vanishes, or if the law is field-symmetric and the scalar `q`-moment is
+  infinite for some `q ≥ 1`.
 * `TauCeti.RBounded.familyBound_le_of_forall_injective`: for a field-symmetric law `g` (such as
   a standard Gaussian law) and an almost surely unimodular law `u` (such as signs or phases), a
   constant passing the equal-moment `u`-tests with pairwise distinct operators bounds the
@@ -219,12 +224,10 @@ theorem familyBound_singleton_le (T : X →L[𝕜] Y) : familyBound ν p p {T} �
   · rw [eLpNorm_of_not_aestronglyMeasurable hm, ENNReal.mul_top hT]
     exact le_top
 
-variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
-
 /-- Every finite test indexed by an arbitrary finite type, such as the entries of an array, has
 ratio bounded by `familyBound`. -/
-theorem div_le_familyBound_of_fintype {ι : Type*} [Fintype ι] {T : ι → X →L[𝕜] Y}
-    (hT : ∀ i, T i ∈ S) (x : ι → X) :
+theorem div_le_familyBound_of_fintype [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
+    {ι : Type*} [Fintype ι] {T : ι → X →L[𝕜] Y} (hT : ∀ i, T i ∈ S) (x : ι → X) :
     lawNorm ν p (fun i ↦ T i (x i)) / lawNorm ν q x ≤ familyBound ν p q S := by
   let e := (Fintype.equivFin ι).symm
   rw [← lawNorm_comp_equiv e (fun i ↦ T i (x i)), ← lawNorm_comp_equiv e x]
@@ -237,8 +240,9 @@ theorem familyBound_eq_zero_of_eLpNorm_eq_zero (h : eLpNorm id p ν = 0) :
   refine le_antisymm (familyBound_le_of_forall fun k T _ x ↦ ?_) bot_le
   rw [zero_mul, nonpos_iff_eq_zero]
   rcases eq_or_ne p 0 with rfl | hp
-  · have hc : Continuous fun z : Fin k → 𝕜 ↦ ∑ i, z i • T i (x i) := by fun_prop
-    rw [lawNorm_def, eLpNorm_exponent_zero hc.aestronglyMeasurable]
+  · have hν : AEStronglyMeasurable id ν :=
+      aestronglyMeasurable_of_eLpNorm_ne_top (h.trans_ne ENNReal.zero_ne_top)
+    rw [lawNorm_def, eLpNorm_exponent_zero (hν.sum_smul_pi _)]
   · exact lawNorm_eq_zero_of_eLpNorm_eq_zero hp h _
 
 /-- Testing a single coefficient bounds the operator norm of each member of a family with finite
@@ -247,10 +251,11 @@ nonzero and the input moment is finite. The output moment may be infinite. -/
 theorem eNorm_le_familyBound_mul_div (hp : eLpNorm id p ν ≠ 0) (hq : eLpNorm id q ν ≠ ∞)
     (hS : familyBound ν p q S ≠ ∞) {T : X →L[𝕜] Y} (hT : T ∈ S) :
     ‖T‖ₑ ≤ familyBound ν p q S * eLpNorm id q ν / eLpNorm id p ν := by
+  have hν : AEStronglyMeasurable id ν := aestronglyMeasurable_of_eLpNorm_ne_top hq
   refine T.opENorm_le_bound fun x ↦ ?_
   have h := lawNorm_le_familyBound_mul hS (T := fun _ : Fin 1 ↦ T) (fun _ ↦ hT) (x := fun _ ↦ x)
-    (by rw [lawNorm_of_subsingleton 0]; exact ENNReal.mul_ne_top hq eNorm_ne_top)
-  rw [lawNorm_of_subsingleton 0, lawNorm_of_subsingleton 0, ← mul_assoc, mul_comm] at h
+    (by rw [hν.lawNorm_of_subsingleton 0]; exact ENNReal.mul_ne_top hq eNorm_ne_top)
+  rw [hν.lawNorm_of_subsingleton 0, hν.lawNorm_of_subsingleton 0, ← mul_assoc, mul_comm] at h
   rw [← ENNReal.mul_div_right_comm]
   exact (ENNReal.le_div_iff_mul_le (.inl hp)
     (.inr (ENNReal.mul_ne_top (ENNReal.mul_ne_top hS hq) eNorm_ne_top))).2 h
@@ -293,6 +298,16 @@ variable {𝕜 : Type*} [RCLike 𝕜]
   {X Y : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
   {g u : Measure 𝕜} [IsProbabilityMeasure g] [IsProbabilityMeasure u] {p : ℝ≥0∞}
+
+/-- If a field-symmetric law has infinite scalar input moment of order `q ≥ 1`, then every family
+has `familyBound` zero: every nonzero tuple has infinite random norm, so its test ratio is zero. -/
+theorem familyBound_eq_zero_of_eLpNorm_eq_top {S : Set (X →L[𝕜] Y)} (hg : SymmetricLaw 𝕜 id g)
+    {q : ℝ≥0∞} (hq : 1 ≤ q) (h : eLpNorm id q g = ∞) : familyBound g p q S = 0 := by
+  refine le_antisymm (familyBound_le_of_forall_of_ne_top fun k T _ x hx ↦ ?_) bot_le
+  obtain rfl : x = 0 := by_contra fun hx0 ↦ hx (lawNorm_eq_top hg hq h hx0)
+  have hT : (fun i ↦ T i ((0 : Fin k → X) i)) = 0 := funext fun i ↦ map_zero (T i)
+  rw [hT, lawNorm_zero]
+  exact zero_le
 
 /-- Tests with pairwise distinct operators control the bound for a field-symmetric law. Fix a
 moment `p`, possibly `p = ∞`, and an almost surely unimodular law `u`, such as signs or phases. If

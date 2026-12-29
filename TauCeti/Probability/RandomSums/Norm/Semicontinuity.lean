@@ -83,13 +83,10 @@ theorem measurable_lawNorm_apply {T : Type*} [MeasurableSpace T] {ν : Measure �
   exact (lowerSemicontinuous_lawNorm ν s).measurable.comp
     (StronglyMeasurable.of_eval hf).measurable
 
-end NormedField
-
 /-- For a probability law with a finite scalar moment of order `s ≥ 1`, the random norm of order
 `s` of a finite sum is continuous in its vector coefficients. -/
-theorem _root_.MeasureTheory.MemLp.continuous_lawNorm {𝕜 E : Type*} [NormedField 𝕜]
-    [MeasurableSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] {ν : Measure 𝕜}
-    [IsProbabilityMeasure ν] {s : ℝ≥0∞} (hν : MemLp id s ν) (hs : 1 ≤ s) :
+theorem _root_.MeasureTheory.MemLp.continuous_lawNorm {ν : Measure 𝕜} [IsProbabilityMeasure ν]
+    {s : ℝ≥0∞} (hν : MemLp id s ν) (hs : 1 ≤ s) :
     Continuous (fun x : ι → E ↦ ν.lawNorm s x) := by
   refine continuous_of_le_add_edist (eLpNorm id s ν * Fintype.card ι)
     (ENNReal.mul_ne_top hν.eLpNorm_ne_top (ENNReal.natCast_ne_top _)) fun x y ↦ ?_
@@ -103,6 +100,8 @@ theorem _root_.MeasureTheory.MemLp.continuous_lawNorm {𝕜 E : Type*} [NormedFi
       gcongr
       exact (hν.aestronglyMeasurable.lawNorm_le_eLpNorm_mul_sum_eNorm hs _).trans (by gcongr)
     _ = _ := by rw [mul_assoc]
+
+end NormedField
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] {ν : Measure 𝕜} {s : ℝ≥0∞}

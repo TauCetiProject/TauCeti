@@ -14,12 +14,12 @@ import TauCeti.Probability.RandomSums.Norm.Semicontinuity
 
 The finite tests for the bound `TauCeti.RBounded.familyBound ν p q S` of an operator family need
 only be carried out for input vectors in a dense set
-(`TauCeti.RBounded.familyBound_le_of_dense`). Here the coefficient law `ν` is a probability law
+(`MeasureTheory.MemLp.familyBound_le_of_dense`). Here the coefficient law `ν` is a probability law
 with a finite scalar moment of order `q ≥ 1`, and the output moment `p` is arbitrary.
 
 For operators with values in a Bochner space `Lˢ(μ; Y)`, `1 ≤ s ≤ ∞`, this gives a criterion
 that uses only almost everywhere convergence
-(`TauCeti.RBounded.familyBound_Lp_le_of_ae_tendsto`): suppose that for every operator `G` of a
+(`MeasureTheory.MemLp.familyBound_Lp_le_of_ae_tendsto`): suppose that for every operator `G` of a
 family `T` and every `x` in a dense set there are operators `F n ∈ S`, which may depend on `x`, with
 `F n x → G x` almost everywhere. Then `T` has bound at most that of `S`. The moments `p` and `q` of
 the random sums are unrelated to the exponent `s`, no scalar moment of order `p` is needed, and
@@ -46,8 +46,8 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace 𝕜]
 /-- A constant that passes every finite test with input vectors in a dense set bounds
 `familyBound`, for a probability law with a finite scalar moment of order `q ≥ 1`. The output
 moment is arbitrary. -/
-theorem familyBound_le_of_dense (hν : MemLp id q ν) (hq : 1 ≤ q) {S : Set (X →L[𝕜] Y)}
-    {D : Set X} (hD : Dense D) {C : ℝ≥0∞}
+theorem _root_.MeasureTheory.MemLp.familyBound_le_of_dense (hν : MemLp id q ν) (hq : 1 ≤ q)
+    {S : Set (X →L[𝕜] Y)} {D : Set X} (hD : Dense D) {C : ℝ≥0∞}
     (h : ∀ (k : ℕ) (T : Fin k → X →L[𝕜] Y), (∀ i, T i ∈ S) → ∀ x : Fin k → X, (∀ i, x i ∈ D) →
       lawNorm ν p (fun i ↦ T i (x i)) ≤ C * lawNorm ν q x) :
     familyBound ν p q S ≤ C := by
@@ -68,15 +68,15 @@ theorem familyBound_le_of_dense (hν : MemLp id q ν) (hq : 1 ≤ q) {S : Set (X
 dense in `X`. If for every `G ∈ T` and every `x ∈ D` there are operators `F n ∈ S`, which may depend
 on `x`, with `F n x → G x` almost everywhere, then the bound of `T` is at most that of `S`, for a
 probability law with a finite scalar moment of order `q ≥ 1` and every output moment `p`. -/
-theorem familyBound_Lp_le_of_ae_tendsto {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    {s : ℝ≥0∞} [Fact (1 ≤ s)] (hν : MemLp id q ν) (hq : 1 ≤ q)
+theorem _root_.MeasureTheory.MemLp.familyBound_Lp_le_of_ae_tendsto {Ω : Type*}
+    [MeasurableSpace Ω] {μ : Measure Ω} {s : ℝ≥0∞} [Fact (1 ≤ s)] (hν : MemLp id q ν) (hq : 1 ≤ q)
     {S T : Set (X →L[𝕜] Lp Y s μ)} {D : Set X} (hD : Dense D)
     (h : ∀ G ∈ T, ∀ x ∈ D, ∃ F : ℕ → X →L[𝕜] Lp Y s μ, (∀ n, F n ∈ S) ∧
       ∀ᵐ t ∂μ, Tendsto (fun n ↦ F n x t) atTop (𝓝 (G x t))) :
     familyBound ν p q T ≤ familyBound ν p q S := by
   rcases eq_or_ne (familyBound ν p q S) ∞ with hS | hS
   · exact hS ▸ le_top
-  refine familyBound_le_of_dense hν hq hD fun k G hG x hx ↦ ?_
+  refine hν.familyBound_le_of_dense hq hD fun k G hG x hx ↦ ?_
   choose F hF hlim using fun i ↦ h (G i) (hG i) (x i) (hx i)
   have hfatou : lawNorm ν p (fun i ↦ G i (x i)) ≤
       liminf (fun n ↦ lawNorm ν p fun i ↦ F i n (x i)) atTop := by

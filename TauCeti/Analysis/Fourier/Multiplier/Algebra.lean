@@ -20,7 +20,8 @@ import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 A bounded operator on Bochner spaces has Fourier symbol `m` if it acts by `m` on the full
 inverse Fourier core. Composition acts by pointwise composition of symbols. This only
 requires strong measurability on each vector. A bounded operator between the fibres, acting
-pointwise, has constant symbol.
+pointwise, has constant symbol. For a set `M` of symbols, `TauCeti.multiplierOperators p M` is the
+set of all bounded operators on `Lᵖ` with symbol in `M`.
 
 For symbols Bochner measurable in operator norm, the operator determines the symbol up to
 a single null set, even on nonseparable fibres. The corresponding operators form the closed
@@ -142,6 +143,7 @@ variable [CompleteSpace X] [CompleteSpace Y]
 
 /-- The pointwise action of a bounded operator `A` between the fibres realizes the constant
 symbol `A`. -/
+@[simp]
 theorem hasFourierSymbol_compLpL (A : X →L[ℂ] Y) :
     (A.compLpL p (volume : Measure V)).HasFourierSymbol fun _ ↦ A := by
   refine ⟨A.isFourierSymbol_const volume, fun a ha hap ↦ ?_⟩
@@ -193,6 +195,28 @@ end ContinuousLinearMap
 namespace TauCeti
 
 open ContinuousLinearMap
+
+variable (p) in
+/-- The bounded operators on `Lᵖ` that realize some symbol in the set `M`. -/
+def multiplierOperators (M : Set (V → X →L[ℂ] Y)) :
+    Set (Lp X p (volume : Measure V) →L[ℂ] Lp Y p (volume : Measure V)) :=
+  SetRel.preimage {q | q.1.HasFourierSymbol q.2} M
+
+/-- The family of operators realizing symbols in `M`, as a set. -/
+theorem multiplierOperators_def (M : Set (V → X →L[ℂ] Y)) :
+    multiplierOperators p M = {T | ∃ m ∈ M, T.HasFourierSymbol m} := (rfl)
+
+/-- Membership in the family of operators realizing symbols in `M`. -/
+@[simp]
+theorem mem_multiplierOperators {M : Set (V → X →L[ℂ] Y)}
+    {T : Lp X p (volume : Measure V) →L[ℂ] Lp Y p (volume : Measure V)} :
+    T ∈ multiplierOperators p M ↔ ∃ m ∈ M, T.HasFourierSymbol m := (Iff.rfl)
+
+/-- Enlarging the set of symbols enlarges the family of operators. -/
+@[gcongr]
+theorem multiplierOperators_mono {M N : Set (V → X →L[ℂ] Y)} (h : M ⊆ N) :
+    multiplierOperators p M ⊆ multiplierOperators p N :=
+  SetRel.preimage_subset_preimage h
 
 variable (V X Y p) in
 /-- Operators on Bochner spaces admitting an operator-norm Bochner measurable Fourier symbol.

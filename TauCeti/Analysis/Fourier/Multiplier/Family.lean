@@ -14,10 +14,12 @@ import TauCeti.Analysis.Normed.Operator.RBounded.Dense
 # Families of Fourier multiplier operators
 
 A bounded operator `T` on `Lᵖ`, `1 ≤ p`, realizes an operator-valued symbol `m` if
-`T.HasFourierSymbol m`, that is, `T (𝓕⁻ a) = 𝓕⁻ (m a)` for every integrable frequency datum `a`
-with `𝓕⁻ a ∈ Lᵖ`. For a set `M` of symbols, `TauCeti.multiplierOperators p M` is the set of all
-operators on `Lᵖ` realizing some symbol in `M`. Bounds for such families, for example `R`-bounds,
-are statements about `TauCeti.RBounded.familyBound ν r q (multiplierOperators p M)`.
+`T.HasFourierSymbol m`. This means that `m` is essentially bounded in operator norm, that
+`ξ ↦ m ξ x` is almost everywhere strongly measurable for every vector `x`, and that
+`T (𝓕⁻ a) = 𝓕⁻ (m a)` almost everywhere for every integrable frequency datum `a` with
+`𝓕⁻ a ∈ Lᵖ`. For a set `M` of symbols, `TauCeti.multiplierOperators p M` is the set of all operators
+on `Lᵖ` realizing some symbol in `M`. Bounds for such families, for example `R`-bounds, are
+statements about `TauCeti.RBounded.familyBound ν r q (multiplierOperators p M)`.
 
 The main result is that such bounds pass to limits of symbols
 (`TauCeti.familyBound_multiplierOperators_le`). Let `F` be a family of operators on `Lᵖ`,
@@ -26,9 +28,12 @@ everywhere limit of a sequence of norm measurable symbols realized by operators 
 `multiplierOperators p M` has bound at most that of `F`, for every output moment and every
 probability law with finite scalar input moment of order at least one.
 
-No uniform bound on the approximating symbols is assumed: it follows from the bound of `F`. The
-passage to the limit uses dominated convergence in the inverse Fourier integrals and Fatou's lemma
-for finite random sums, on the dense set of inverse Fourier transforms of integrable data.
+No uniform bound on the approximating symbols is assumed. If the bound of `F` is finite and the
+scalar output moment of the law is nonzero, then `F` is bounded in operator norm, and hence the
+approximating symbols are uniformly essentially bounded. If the bound of `F` is infinite or the
+scalar output moment vanishes, then the comparison is trivial. The passage to the limit uses
+dominated convergence in the inverse Fourier integrals and Fatou's lemma for finite random sums, on
+the dense set of inverse Fourier transforms of integrable data.
 
 ## References
 
@@ -48,25 +53,6 @@ variable {V X Y : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [NormedAddCommGroup X] [NormedSpace ℂ X]
   [NormedAddCommGroup Y] [NormedSpace ℂ Y]
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-variable (p) in
-/-- The bounded operators on `Lᵖ` that realize some symbol in the set `M`. -/
-def multiplierOperators (M : Set (V → X →L[ℂ] Y)) :
-    Set (Lp X p (volume : Measure V) →L[ℂ] Lp Y p (volume : Measure V)) :=
-  {T | ∃ m ∈ M, T.HasFourierSymbol m}
-
-/-- Membership in the family of operators realizing symbols in `M`. -/
-@[simp]
-theorem mem_multiplierOperators {M : Set (V → X →L[ℂ] Y)}
-    {T : Lp X p (volume : Measure V) →L[ℂ] Lp Y p (volume : Measure V)} :
-    T ∈ multiplierOperators p M ↔ ∃ m ∈ M, T.HasFourierSymbol m := (Iff.rfl)
-
-/-- Enlarging the set of symbols enlarges the family of operators. -/
-@[gcongr]
-theorem multiplierOperators_mono {M N : Set (V → X →L[ℂ] Y)} (h : M ⊆ N) :
-    multiplierOperators p M ⊆ multiplierOperators p N := fun _ hT ↦ by
-  obtain ⟨m, hm, hT⟩ := mem_multiplierOperators.1 hT
-  exact mem_multiplierOperators.2 ⟨m, h hm, hT⟩
 
 /-- **Limits of symbols preserve family bounds.** Let `1 ≤ p < ∞`, let `X` and `Y` be complete, and
 let `ν` be a probability law with finite scalar moment of order `q ≥ 1`. Suppose that every symbol
@@ -88,7 +74,7 @@ theorem familyBound_multiplierOperators_le [CompleteSpace X] [CompleteSpace Y] {
   · exact hF ▸ le_top
   obtain ⟨B, hB⟩ :=
     (RBounded.isBounded_of_familyBound_ne_top h0 hν.eLpNorm_ne_top hF).exists_norm_le
-  refine RBounded.familyBound_Lp_le_of_ae_tendsto hν hq
+  refine hν.familyBound_Lp_le_of_ae_tendsto hq
     (fourierInvLpDomain.denseRange_toLp (V := V) (X := X) hp) fun G hG ↦ ?_
   obtain ⟨m, hm, hG⟩ := mem_multiplierOperators.1 hG
   obtain ⟨m', hmeas, hreal, hlim⟩ := hM m hm
