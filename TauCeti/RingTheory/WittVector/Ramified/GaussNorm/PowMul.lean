@@ -38,8 +38,8 @@ the claim to `u`. In general the supremum need not be attained, but it is after 
 * `TauCeti.RamifiedWittVector.gaussMulRingSeminorm`: for multiplicative `f`, the Gauss norm as a
   multiplicative ring seminorm.
 * `TauCeti.RamifiedWittVector.gaussTerm_mul_gaussNorm_le`: if `f` is only power-multiplicative, but
-  multiplicative on the products of `xₘ` with the coordinates of `y`, then `cᵐ f(xₘ) ^ (ρ / qᵐ) |y|_ρ ≤ |x y|_ρ` for `x` of
-  finite Gauss norm.
+  multiplicative on the products of `xₘ` with the coordinates of `y`, then
+  `cᵐ f(xₘ) ^ (ρ / qᵐ) |y|_ρ ≤ |x y|_ρ` for `x` of finite Gauss norm.
 
 ## References
 
