@@ -116,7 +116,7 @@ theorem exists_retraction_completionLocMap (P : PairOfDefinition A)
   have _ : IsLocalization (Algebra.algebraMapSubmonoid B (.powers s)) S' := by
     rw [Algebra.algebraMapSubmonoid_powers]
     infer_instance
-  obtain ⟨r, hrB, hmul⟩ := LinearMap.exists_localizationMap_mul_eq (.powers s) S S' σ
+  obtain ⟨r, hrB, hmul⟩ := LinearMap.exists_localized_map_mul_eq (.powers s) S S' σ
   have hrF (x : S) (y : S') :
       r (IsLocalization.Away.map S S' (algebraMap A B) s x * y) = x * r y := by
     rw [IsLocalization.Away.map_eq_map]

@@ -57,7 +57,7 @@ submonoid `S`:
   map `M → M**` becomes bijective after localizing at `S` exactly when the localization `Mₛ` is
   reflexive over `Rₛ`. Taking duals commutes with localization for finitely presented modules,
   so `(M**)ₛ` is the double dual of `Mₛ` over `Rₛ`.
-* `LinearMap.exists_localizationMap_mul_eq`: a linear map from an algebra to its base ring induces
+* `LinearMap.exists_localized_map_mul_eq`: a linear map from an algebra to its base ring induces
   an additive map on localizations at a submonoid and its image with the projection formula.
 * `AlgHom.bijective_localizedModule_map_iff_bijective_awayMap`: for an `R`-algebra map `φ` and
   `r : R`, localizing `φ` at the powers of `r` as a map of `R`-modules gives a bijection exactly
@@ -364,7 +364,7 @@ end LocalizedModule
 
 /-- An `A`-linear map `B → A` induces an additive map on localizations at `M` and its image
 that agrees with it on coefficients and satisfies the projection formula. -/
-theorem LinearMap.exists_localizationMap_mul_eq {A B : Type*} [CommSemiring A] [CommSemiring B]
+theorem LinearMap.exists_localized_map_mul_eq {A B : Type*} [CommSemiring A] [CommSemiring B]
     [Algebra A B] (M : Submonoid A) (S : Type*) [CommSemiring S] [Algebra A S]
     [IsLocalization M S]
     (S' : Type*) [CommSemiring S'] [Algebra B S']
@@ -383,7 +383,7 @@ theorem LinearMap.exists_localizationMap_mul_eq {A B : Type*} [CommSemiring A] [
   have _ : IsScalarTower A B S' := .of_algebraMap_eq fun _ ↦ rfl
   have _ : IsScalarTower A S S' :=
     .of_algebraMap_eq fun a ↦ by
-      change algebraMap B S' (algebraMap A B a) = F (algebraMap A S a)
+      rw [RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra, RingHom.comp_apply]
       unfold F
       rw [IsLocalization.map_eq]
   set r : S' →ₗ[S] S := IsLocalizedModule.mapExtendScalars M
