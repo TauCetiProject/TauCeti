@@ -415,17 +415,6 @@ public theorem exteriorEntryWeight_covariantTerm (k : ℤ) (b : Fin s → R)
       omega
   · exact (hterm rfl).elim
 
-/-- Exterior indicial exponent attached to a subset.  Equal sums are intentionally retained at
-distinct subset indices, so this family records algebraic multiplicity rather than a set. -/
-@[expose] public def exteriorIndicialExponent (alpha : Fin s → ℂ)
-    (I : Set.powersetCard (Fin s) r) : ℂ :=
-  ∑ i ∈ I.val, alpha i
-
-/-- Diagonal exterior indicial matrix for a diagonal original indicial system. -/
-@[expose] public def exteriorDiagonalIndicialMatrix (alpha : Fin s → ℂ) :
-    Matrix (Set.powersetCard (Fin s) r) (Set.powersetCard (Fin s) r) ℂ :=
-  diagonal (exteriorIndicialExponent alpha)
-
 /-- In a diagonal ambient system, the sum over possible replacement columns keeps only the
 self-replacement, and only on the same exterior coordinate. -/
 public theorem sum_exteriorReplacementTerm_diagonal [CommRing R]
@@ -460,14 +449,6 @@ public theorem exteriorSystemMatrix_diagonal [CommRing R] (d : Fin s → R) (r :
     simp
   · simp [hIJ]
 
-/-- For a diagonal constant indicial system, the induced exterior system is exactly diagonal
-with the subset-indexed sums of the original exponents. -/
-public theorem exteriorSystemMatrix_diagonal_indicial (alpha : Fin s → ℂ) (r : ℕ) :
-    exteriorSystemMatrix (r := r) (diagonal alpha) =
-      exteriorDiagonalIndicialMatrix (r := r) alpha := by
-  rw [exteriorSystemMatrix_diagonal]
-  rfl
-
 /-- The infinitesimal exterior-system construction is additive. -/
 public theorem exteriorSystemMatrix_add [CommRing R]
     (A B : Matrix (Fin s) (Fin s) R) :
@@ -480,28 +461,6 @@ public theorem exteriorSystemMatrix_add [CommRing R]
     unfold exteriorReplacementTerm
     split <;> simp [mul_add, *]
   simp only [exteriorSystemMatrix, hterm, sum_add_distrib, Matrix.add_apply]
-
-/-- The diagonal cusp spectrum is the product indexed by all exterior coordinates.  Since the
-product ranges over `Set.powersetCard (Fin s) r`, repeated exponent sums retain their
-multiplicities. -/
-public theorem charpoly_exteriorSystemMatrix_diagonal_indicial
-    (alpha : Fin s → ℂ) (r : ℕ) :
-    (exteriorSystemMatrix (r := r) (diagonal alpha)).charpoly =
-      ∏ I : Set.powersetCard (Fin s) r,
-        (Polynomial.X - Polynomial.C (exteriorIndicialExponent alpha I)) := by
-  rw [exteriorSystemMatrix_diagonal_indicial]
-  exact Matrix.charpoly_diagonal _
-
-@[simp]
-theorem exteriorDiagonalIndicialMatrix_apply (alpha : Fin s → ℂ)
-    (I : Set.powersetCard (Fin s) r) :
-    exteriorDiagonalIndicialMatrix alpha I I = exteriorIndicialExponent alpha I := by
-  simp [exteriorDiagonalIndicialMatrix]
-
-@[simp]
-theorem exteriorIndicialExponent_zero (alpha : Fin s → ℂ) (I : Set.powersetCard (Fin s) 0) :
-    exteriorIndicialExponent alpha I = 0 := by
-  simp [exteriorIndicialExponent]
 
 /-! ### Rank-three, second-exterior-power regression interface -/
 
@@ -529,29 +488,6 @@ public theorem exteriorSystemMatrixThreeTwo_apply [CommRing R]
       exteriorSystemMatrix, exteriorReplacementTerm, exteriorReplacement,
       exteriorReplacementSign, exteriorPosition, Fin.sum_univ_succ]
 
-/-- The trace of the second additive compound in rank three is twice the original trace. -/
-public theorem trace_exteriorSystemMatrixThreeTwo [CommRing R]
-    (A : Matrix (Fin 3) (Fin 3) R) :
-    (exteriorSystemMatrixThreeTwo A).trace = 2 * A.trace := by
-  rw [exteriorSystemMatrixThreeTwo_apply]
-  simp [Matrix.trace, Fin.sum_univ_succ]
-  ring
-
-/-- The quadratic characteristic coefficient of the rank-three second additive compound. -/
-public theorem charpoly_coeff_two_exteriorSystemMatrixThreeTwo [CommRing R]
-    (A : Matrix (Fin 3) (Fin 3) R) :
-    (exteriorSystemMatrixThreeTwo A).charpoly.coeff 2 = 2 * A.charpoly.coeff 2 := by
-  have hA : A.trace = -A.charpoly.coeff 2 := by
-    simpa only [Fintype.card_fin, Nat.reduceSub] using Matrix.trace_eq_neg_charpoly_coeff A
-  have hB : (exteriorSystemMatrixThreeTwo A).trace =
-      -(exteriorSystemMatrixThreeTwo A).charpoly.coeff 2 := by
-    simpa only [Fintype.card_fin, Nat.reduceSub] using
-      Matrix.trace_eq_neg_charpoly_coeff (exteriorSystemMatrixThreeTwo A)
-  calc
-    _ = -(exteriorSystemMatrixThreeTwo A).trace := by rw [hB]; simp
-    _ = -(2 * A.trace) := by rw [trace_exteriorSystemMatrixThreeTwo]
-    _ = _ := by rw [hA]; ring
-
 /-- The characteristic polynomial of a three-by-three matrix, with its middle coefficient
 written as the sum of the three principal two-by-two minors. -/
 public theorem charpoly_fin_three_explicit [CommRing R] (A : Matrix (Fin 3) (Fin 3) R) :
@@ -577,30 +513,6 @@ private theorem coeff_cubic_two [CommRing R] (t q d : R) :
     (Polynomial.X ^ 3 - Polynomial.C t * Polynomial.X ^ 2 +
         Polynomial.C q * Polynomial.X - Polynomial.C d).coeff 2 = -t := by
   simp [Polynomial.coeff_C_mul]
-
-/-- The linear characteristic coefficient of the rank-three second additive compound. -/
-public theorem charpoly_coeff_one_exteriorSystemMatrixThreeTwo [CommRing R]
-    (A : Matrix (Fin 3) (Fin 3) R) :
-    (exteriorSystemMatrixThreeTwo A).charpoly.coeff 1 =
-      A.charpoly.coeff 2 ^ 2 + A.charpoly.coeff 1 := by
-  rw [charpoly_fin_three_explicit (exteriorSystemMatrixThreeTwo A),
-    charpoly_fin_three_explicit A]
-  rw [coeff_cubic_one, coeff_cubic_two, coeff_cubic_one]
-  rw [exteriorSystemMatrixThreeTwo_apply]
-  simp [Matrix.trace, Fin.sum_univ_succ]
-  ring
-
-/-- The constant characteristic coefficient of the rank-three second additive compound. -/
-public theorem charpoly_coeff_zero_exteriorSystemMatrixThreeTwo [CommRing R]
-    (A : Matrix (Fin 3) (Fin 3) R) :
-    (exteriorSystemMatrixThreeTwo A).charpoly.coeff 0 =
-      A.charpoly.coeff 2 * A.charpoly.coeff 1 - A.charpoly.coeff 0 := by
-  rw [charpoly_fin_three_explicit (exteriorSystemMatrixThreeTwo A),
-    charpoly_fin_three_explicit A]
-  rw [coeff_cubic_zero, coeff_cubic_two, coeff_cubic_one, coeff_cubic_zero]
-  rw [exteriorSystemMatrixThreeTwo_apply]
-  simp [Matrix.trace, Matrix.det_fin_three, Fin.sum_univ_succ]
-  ring
 
 /-- The full characteristic polynomial of the rank-three second additive compound.  The
 coefficient formulation does not require the original matrix to be diagonalizable. -/
@@ -759,24 +671,6 @@ public theorem exteriorCovariantJetMatrix_three_top [CommRing R] (b : Fin 3 → 
   rw [exteriorCovariantJetMatrix, exteriorSystemMatrix_apply_self,
     I.val.eq_univ_of_card (by simp)]
   simp +decide [covariantCompanionMatrix, Fin.sum_univ_succ]
-
-/-- The `01` exterior indicial exponent is `α₀+α₁`. -/
-@[simp]
-public theorem exteriorIndicialExponent_three01 (alpha : Fin 3 → ℂ) :
-    exteriorIndicialExponent alpha (Matrix.exteriorSquareIndexFinThree 0) = alpha 0 + alpha 1 := by
-  simp [exteriorIndicialExponent, Matrix.val_exteriorSquareIndexFinThree]
-
-/-- The `02` exterior indicial exponent is `α₀+α₂`. -/
-@[simp]
-public theorem exteriorIndicialExponent_three02 (alpha : Fin 3 → ℂ) :
-    exteriorIndicialExponent alpha (Matrix.exteriorSquareIndexFinThree 1) = alpha 0 + alpha 2 := by
-  simp [exteriorIndicialExponent, Matrix.val_exteriorSquareIndexFinThree]
-
-/-- The `12` exterior indicial exponent is `α₁+α₂`. -/
-@[simp]
-public theorem exteriorIndicialExponent_three12 (alpha : Fin 3 → ℂ) :
-    exteriorIndicialExponent alpha (Matrix.exteriorSquareIndexFinThree 2) = alpha 1 + alpha 2 := by
-  simp [exteriorIndicialExponent, Matrix.val_exteriorSquareIndexFinThree]
 
 end TauCeti
 
