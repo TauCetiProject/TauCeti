@@ -410,19 +410,9 @@ theorem degeneracyConjHom_eq_iff_map_eq_conj [NeZero p] (hpN : p.Coprime N) (h�
 
 /-- For `p ≠ 0`, the homomorphism `TauCeti.degeneracyConjHom` is injective. -/
 theorem degeneracyConjHom_injective [NeZero p] (hpN : p.Coprime N) (h₁ : Gamma1 N ≤ Γ)
-    (h₀ : Γ ≤ Gamma0 N) : Function.Injective (degeneracyConjHom hpN h₁ h₀) := fun g g' h ↦ by
-  rw [Subtype.ext_iff, coe_degeneracyConjHom, coe_degeneracyConjHom,
-    (conjScaleGamma0_injective dvd_rfl).eq_iff, Subtype.mk.injEq] at h
-  exact Subtype.ext h
-
-/-- The image of `g` under `TauCeti.degeneracyConjHom` lies in `Γ₁(N)` exactly when `g` does. -/
-theorem degeneracyConjHom_mem_Gamma1_iff (hpN : p.Coprime N) (h₁ : Gamma1 N ≤ Γ)
-    (h₀ : Γ ≤ Gamma0 N) {g : ↥(Γ ⊓ Gamma0 p)} :
-    (degeneracyConjHom hpN h₁ h₀ g : SL(2, ℤ)) ∈ Gamma1 N ↔ (g : SL(2, ℤ)) ∈ Gamma1 N := by
-  have h := conjScaleGamma0_mul_inv_mem_Gamma1 hpN (h₀ g.property.1) g.property.2
-  rw [coe_degeneracyConjHom]
-  exact ⟨fun hg ↦ inv_mem_iff.1 ((Subgroup.mul_mem_cancel_left _ hg).1 h),
-    fun hg ↦ (Subgroup.mul_mem_cancel_right _ (inv_mem hg)).1 h⟩
+    (h₀ : Γ ≤ Gamma0 N) : Function.Injective (degeneracyConjHom hpN h₁ h₀) :=
+  (MonoidHom.injective_codRestrict _ _ _).2
+    ((conjScaleGamma0_injective dvd_rfl).comp (Subgroup.inclusion_injective _))
 
 /-- For `p ≠ 0`, the image of `TauCeti.degeneracyConjHom` consists of the matrices of `Γ` whose
 upper right entry is divisible by `p`. The preimage of `(a, p b; c, d)` is `(a, b; p c, d)`. -/
