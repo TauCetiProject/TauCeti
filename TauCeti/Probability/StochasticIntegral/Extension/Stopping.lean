@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.StochasticIntegral.Extension.Basic
+import TauCeti.Order.Interval.Set.Piecewise
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.SimpleProcess.ElementaryPredictableSet
 import TauCeti.Probability.Process.StochasticInterval
@@ -221,14 +222,9 @@ theorem indist_ite_le (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
   filter_upwards [hφ_lim, hI.ae_isRightContinuous hX hV hVS, ae_all_iff.2 fun n ↦
     hI.indist_ite_le_of_finite_range hV hVS (hσ n) (hfin n)] with ω hω h_right h_eq t
   refine tendsto_nhds_unique ((hω t).tendsto_at self_mem_Iic) ?_
-  simp only [h_eq _ t, stoppedProcess_eq_stoppedValue_apply]
-  have h_min : Tendsto (fun n ↦ min (t : WithTop ι) (σ (φ n) ω)) atTop
-      (𝓝 (min (t : WithTop ι) (τ ω))) :=
-    tendsto_const_nhds.min ((hlim ω).comp hφ.tendsto_atTop)
-  exact tendsto_stoppedValue_of_tendsto_of_le (I V) (σ := fun n ω ↦ min (t : WithTop ι) (σ (φ n) ω))
-    (τ := fun ω ↦ min (t : WithTop ι) (τ ω))
-    (ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_left _ _)) h_min
-    (.of_forall fun n ↦ min_le_min_left _ (hle _ ω)) (continuousWithinAt_Ioi_iff_Ici.1 (h_right _))
+  simp only [h_eq _ t]
+  exact tendsto_stoppedProcess_of_tendsto_of_le (I V) t ((hlim ω).comp hφ.tendsto_atTop)
+    (.of_forall fun n ↦ hle _ ω) (continuousWithinAt_Ioi_iff_Ici.1 (h_right _))
 
 /-- **Integral over a stochastic interval.** For stopping times `σ ≤ τ`, the integral of the
 restriction of `V` to `⟧σ, τ⟧` is the difference of the integrals of `V` stopped at `τ` and at `σ`.
@@ -242,9 +238,7 @@ theorem indist_ite_Ioc (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
       (fun (t : ι) ω ↦ if (t : WithTop ι) ≤ τ ω then V t ω else 0) -
         fun (t : ι) ω ↦ if (t : WithTop ι) ≤ σ ω then V t ω else 0 := by
     ext t ω
-    rcases lt_or_ge (σ ω) t with h | h
-    · simp [h, h.not_ge]
-    · simp [h, h.not_gt, h.trans (hστ ω)]
+    exact ite_Ioc_eq_sub_ite_le (hστ ω) (V t ω)
   rw [h_eq]
   exact (hI.sub (hI.ite_le_mem hV hVS hτ) (hI.ite_le_mem hV hVS hσ)).trans
     ((hI.indist_ite_le hX hV hVS hτ).sub (hI.indist_ite_le hX hV hVS hσ))
