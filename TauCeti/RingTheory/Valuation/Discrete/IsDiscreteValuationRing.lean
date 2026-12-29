@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 public import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 import TauCeti.Algebra.GroupWithZero.Range
+import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Valuation.Discrete.Basic
 import TauCeti.RingTheory.Valuation.Discrete.Normalize
 
@@ -149,13 +150,16 @@ namespace TauCeti
 valuation ring `S` with fraction field `M`, dominating `R`, restricts to the valuation class of `w`:
 an element of `K` is integral at `S` exactly when it lies in `R`. -/
 theorem isEquiv_comap_valuation_maximalIdeal_of_isLocalHom {R K S M Γ₀ : Type*} [CommRing R]
-    [IsDomain R] [_root_.ValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K]
-    [LinearOrderedCommGroupWithZero Γ₀] {w : Valuation K Γ₀} (hw : w.Integers R)
+    [Field K] [Algebra R K] [LinearOrderedCommGroupWithZero Γ₀] {w : Valuation K Γ₀}
+    (hw : w.Integers R)
     [Field M] [Algebra K M] [CommRing S] [IsDomain S] [_root_.IsDiscreteValuationRing S]
     [Algebra S M] [IsFractionRing S M] [Algebra R S] [IsLocalHom (algebraMap R S)]
     (h : (algebraMap S M).comp (algebraMap R S) = (algebraMap K M).comp (algebraMap R K)) :
     ((valuation M (_root_.IsDiscreteValuationRing.maximalIdeal S)).comap
       (algebraMap K M)).IsEquiv w := by
+  have := hw.hom_inj.isDomain
+  have := _root_.ValuationRing.of_integers w hw
+  have := hw.isFractionRing
   refine Valuation.isEquiv_iff_val_le_one.2 fun {x} ↦ ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
   · -- The valuation ring of `K` is integrally closed against `S`, which dominates it.
     obtain ⟨y, rfl⟩ := ValuationRing.isInteger_of_isInteger_algebraMap
@@ -178,11 +182,8 @@ theorem IsDiscreteValuationRing.exists_ord_map_eq_mul {R K R' K' : Type*} [CommR
   let := φ.toAlgebra
   let := τ.toAlgebra
   have : IsLocalHom (algebraMap R R') := ‹IsLocalHom φ›
-  have hv : (valuation K (_root_.IsDiscreteValuationRing.maximalIdeal R)).Integers R :=
-    ⟨IsFractionRing.injective R K, valuation_le_one _,
-      fun _ ↦ _root_.IsDiscreteValuationRing.exists_lift_of_le_one⟩
-  have hw := isEquiv_comap_valuation_maximalIdeal_of_isLocalHom (S := R') (M := K') hv
-    (RingHom.ext fun a ↦ (h a).symm)
+  have hw := isEquiv_comap_valuation_maximalIdeal_of_isLocalHom (S := R') (M := K')
+    (integers_valuation_maximalIdeal K) (RingHom.ext fun a ↦ (h a).symm)
   refine ⟨_, hw.ordIndex_pos (valuation_surjective _ _), fun f ↦ ?_⟩
   exact (Valuation.ord_comap _ _ _).symm.trans (hw.ord_eq_ordIndex_mul (valuation_surjective _ _) f)
 
