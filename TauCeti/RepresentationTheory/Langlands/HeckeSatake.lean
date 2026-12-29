@@ -49,7 +49,8 @@ def heckeSatake (v : HeightOneSpectrum (𝓞 K)) (s : Multiset (HeckeCharacter K
   evalIsobaricTwists (fun μ => (μ (primeIdeleClass K v) : ℂ))
     (Real.sqrt (Ideal.absNorm v.asIdeal)) s
 
-/-- Specialize twist evaluation to the chosen prime idele and the square root of its norm. -/
+/-- Specialize twist evaluation to the chosen prime idele and the square root of
+the residue field cardinality at `v`. -/
 theorem heckeSatake_def (v : HeightOneSpectrum (𝓞 K)) (s : Multiset (HeckeCharacter K × ℕ)) :
     heckeSatake v s = evalIsobaricTwists (fun μ => (μ (primeIdeleClass K v) : ℂ))
       (Real.sqrt (Ideal.absNorm v.asIdeal)) s := by
