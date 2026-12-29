@@ -136,7 +136,8 @@ theorem mapsTo_ne_zero_of_injective {K K' M M' F : Type*} [Semiring K] [Semiring
 /-- A map that acts on a submodule `L` of a torsion-free module by a nonzero scalar sends the
 nonzero elements of `L` to nonzero elements of `L`. -/
 theorem mapsTo_ne_zero_of_eq_smul {K V : Type*} [Semiring K] [IsCancelMulZero K] [AddCommMonoid V]
-    [Module K V] [Module.IsTorsionFree K V] {L : Submodule K V} {f : V → V} {c : K} (hc : c ≠ 0) (h : ∀ x ∈ L, f x = c • x) :
+    [Module K V] [Module.IsTorsionFree K V] {L : Submodule K V} {f : V → V} {c : K}
+    (hc : c ≠ 0) (h : ∀ x ∈ L, f x = c • x) :
     Set.MapsTo f {x | x ∈ L ∧ x ≠ 0} {x | x ∈ L ∧ x ≠ 0} := fun x hx ↦ by
   rw [Set.mem_ofPred_eq, h x hx.1]
   exact ⟨L.smul_mem c hx.1, smul_ne_zero hc hx.2⟩
@@ -304,7 +305,8 @@ theorem nonzeroClosureMap_apply_eq {f : A →ₐ[K] B} {g : B →ₐ[K] C} {k : 
     (h : ∀ a, g (f a) = k a) (x : Localization L.nonzeroClosure) :
     nonzeroClosureMap g hg (nonzeroClosureMap f hf x) = nonzeroClosureMap k hk x := by
   obtain rfl : g.comp f = k := AlgHom.ext h
-  exact IsLocalization.map_map (Submodule.nonzeroClosure_le_comap f hf) (l := (g : B →+* C)) (Submodule.nonzeroClosure_le_comap g hg) x
+  exact IsLocalization.map_map (Submodule.nonzeroClosure_le_comap f hf) (l := (g : B →+* C))
+    (Submodule.nonzeroClosure_le_comap g hg) x
 
 /-- The extension to the localizations is compatible with composition. -/
 theorem nonzeroClosureMap_comp (g : B →ₐ[K] C) (f : A →ₐ[K] B)

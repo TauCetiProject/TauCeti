@@ -74,13 +74,13 @@ theorem BCrisPlus.toBDeRhamPlus_rationalTateLogarithm_tmul (a : ℚ_[p])
   rw [rationalTateLogarithm_tmul, map_smul, toBDeRhamPlus_algebraMap,
     ACris.toBDeRhamPlus_tateLogarithm]
 
-/-- For a domain `R`, the map `B⁺_cris → B_dR⁺` sends the rational crystalline logarithm to the
+/-- The map `B⁺_cris → B_dR⁺` sends the rational crystalline logarithm to the
 rational de Rham logarithm, on all of `ℚ_p(1)`. -/
-theorem BCrisPlus.toBDeRhamPlus_rationalTateLogarithm [IsDomain R]
-    (hprin : (RingHom.ker (fontaineTheta R p)).IsPrincipal)
+theorem BCrisPlus.toBDeRhamPlus_rationalTateLogarithm
     (x : ℚ_[p] ⊗[ℤ_[p]] TateModule p (Additive Rˣ)) :
     toBDeRhamPlus p h (rationalTateLogarithm p R x) =
-      PreTilt.bDeRhamRationalTateLogarithm hprin x := by
+      PreTilt.bDeRhamRationalTateLogarithm
+        (PreTilt.bDeRhamTateLogarithm_smul_of_isWeaklyRegular h) x := by
   induction x using TensorProduct.inductionOn with
   | tmul a x =>
     rw [toBDeRhamPlus_rationalTateLogarithm_tmul, PreTilt.bDeRhamRationalTateLogarithm_tmul]

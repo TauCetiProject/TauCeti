@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Perfectoid.PeriodRing.BDeRhamPlus.PeriodLine
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.LocalizedComparison
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.MuUnit
 
+import TauCeti.RingTheory.Localization.Defs
 import TauCeti.RingTheory.Perfectoid.PeriodRing.MaximalLogarithm
 
 /-!
@@ -128,9 +129,8 @@ theorem BMaxPlus.ker_fontaineThetaBDeRhamPlus_eq_span_toBDeRhamPlus :
 theorem BMaxPlus.toBDeRhamPlus_mem_nonZeroDivisors :
     toBDeRhamPlus p h t ∈ nonZeroDivisors (BDeRhamPlus R p) := by
   have hprin := isPrincipal_ker_fontaineTheta p h
-  obtain ⟨ε, hε⟩ := exists_isPrimitiveRootSystem_of_mem_periodLine ht h0
   have := isAdicComplete_bDeRhamPlus_of_isPrincipal R p hprin
-  exact hε.nonzeroClosure_bDeRhamPeriodLine_le_nonZeroDivisors hprin <|
+  exact nonzeroClosure_bDeRhamPeriodLine_le_nonZeroDivisors hprin <|
     Submodule.mem_nonzeroClosure_of_mem (toBDeRhamPlus_mem_bDeRhamPeriodLine p h ht)
       ((map_ne_zero_iff _ (toBDeRhamPlus_injective p h)).mpr h0)
 
@@ -200,13 +200,9 @@ theorem eq_toBDeRham {g : BMax p R →+* BDeRham R p}
 /-- The map `B_max → B_dR` is injective. -/
 theorem toBDeRham_injective : Function.Injective (toBDeRham p h) := by
   obtain ⟨ξ, hξ, hreg⟩ := id h
-  refine IsLocalization.injective_of_map_algebraMap_zero
-    (M := (BMaxPlus.periodLine p R).nonzeroClosure) _
-    (toBDeRham p h : BMax p R →+* BDeRham R p) fun y hy ↦ ?_
-  rw [RingHom.coe_coe, toBDeRham_algebraMap,
-    map_eq_zero_iff _ (algebraMap_bDeRhamPlus_injective_of_isWeaklyRegular R p hξ hreg),
-    map_eq_zero_iff _ (BMaxPlus.toBDeRhamPlus_injective p h)] at hy
-  rw [hy, map_zero]
+  exact IsLocalization.lift_injective_of_injective _
+    ((algebraMap_bDeRhamPlus_injective_of_isWeaklyRegular R p hξ hreg).comp
+      (BMaxPlus.toBDeRhamPlus_injective p h))
 
 omit [IsDomain R] in
 include h in
