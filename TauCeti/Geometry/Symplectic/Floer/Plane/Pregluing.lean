@@ -162,6 +162,13 @@ theorem preglueEnd_of_le_two_mul {T₀ : ℝ} (hT₀ : 0 ≤ T₀)
   rw [preglueEnd_eq_preglueEndChart]
   exact preglueEndChart_of_le_two_mul isEndChart_realChart_positive hT₀ hux hvx hR h
 
+/-- **On the unit disc the pre-glued plane is `u`.** For `R ≥ 1` the pre-glued plane is `u` at
+every point of the closed unit disc, whose height `log ‖w‖ / 2π` is at most `0`. -/
+theorem preglueEnd_of_norm_le_one (hR : 1 ≤ R) (hz : ‖Complex.equivRealProdCLM.symm z‖ ≤ 1) :
+    preglueEnd x u v R z = u z :=
+  preglueEnd_of_le ((re_endCoord_positive_le_of_norm_le le_rfl (by simpa using hz)).trans
+    (by linarith))
+
 /-- **Near the pole the pre-glued plane is `u`.** For `R ≥ 1` the pre-glued plane agrees with `u`
 near the pole `0`, since the height `log ‖w‖ / 2π` is at most `0` on the unit disc; so it satisfies
 whatever incidence condition `u` satisfies at the pole. -/
@@ -169,11 +176,7 @@ theorem preglueEnd_eventuallyEq_nhds_zero (hR : 1 ≤ R) : preglueEnd x u v R =�
   have hc : ContinuousAt (fun w : ℝ × ℝ ↦ ‖Complex.equivRealProdCLM.symm w‖) 0 := by fun_prop
   have h₁ : ‖Complex.equivRealProdCLM.symm (0 : ℝ × ℝ)‖ < 1 := by simp
   filter_upwards [hc.eventually_lt continuousAt_const h₁] with w hw
-  refine preglueEnd_of_le ?_
-  rw [re_endCoord, endSign_positive]
-  have := mul_nonpos_of_nonneg_of_nonpos (by positivity : (0 : ℝ) ≤ 1 / (2 * π))
-    (Real.log_nonpos (norm_nonneg (Complex.equivRealProdCLM.symm w)) hw.le)
-  linarith
+  exact preglueEnd_of_norm_le_one hR hw.le
 
 /-- Near a point of height less than `R - 1` in the end lift, the pre-glued plane agrees with `u`.
 At the pole `0`, whose height is `0`, this needs `R > 1`. -/
@@ -281,11 +284,7 @@ theorem contDiffOn_uncurry_preglueEnd {n : ℕ∞} (hx : ContDiff ℝ n x) (hxpe
     refine (hu.comp contDiff_snd).contDiffAt.congr_of_eventuallyEq ?_
     filter_upwards [continuousAt_fst.eventually_const_lt (show 1 < R from hR),
       hc.eventually_lt continuousAt_const (by simp : _ < (1 : ℝ))] with q hq₁ hq₂
-    refine preglueEnd_of_le ?_
-    have := mul_nonpos_of_nonneg_of_nonpos (by positivity : (0 : ℝ) ≤ 1 / (2 * π))
-      (Real.log_nonpos (norm_nonneg (Complex.equivRealProdCLM.symm q.2)) hq₂.le)
-    rw [re_endCoord, endSign_positive]
-    linarith
+    exact preglueEnd_of_norm_le_one hq₁.le hq₂.le
   -- Away from the pole, every point is the image under the end lift of its end coordinates.
   obtain ⟨y, rfl⟩ : ∃ y, realChart positive.cylindricalEndLift y = z :=
     ⟨_, realChart_positive_endCoord hz⟩
