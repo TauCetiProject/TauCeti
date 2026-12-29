@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Smooth.Basic
 import Mathlib.RingTheory.LocalProperties.Exactness
 import Mathlib.RingTheory.RingHom.LocallyStandardSmooth
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
+import TauCeti.LinearAlgebra.LinearMap.RegularRestriction
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.Extension.Basic
 import TauCeti.RingTheory.Extension.Cotangent.Basic
@@ -265,24 +266,31 @@ theorem map_bijective_of_isBaseChange (f : P.Hom P') (h₁ : IsBaseChange S' (Co
     simp
   have hb := (h₁.cancelBaseChange T N).symm.bijective
   rw [← LinearEquiv.coe_toLinearMap, h] at hb
-  -- By definition, `coeffH1Cotangent.map` is the restriction of the map in `h`.
-  refine ⟨fun x y hxy ↦ Subtype.ext (hb.1 congr($(hxy).val)), fun ⟨y, hy⟩ ↦ ?_⟩
-  obtain ⟨x, rfl⟩ := hb.2 y
-  refine ⟨⟨x, mem_coeffH1Cotangent.mpr (h₂ ?_)⟩, rfl⟩
-  rw [map_zero]
-  -- As functions, the maps in `h₂` are those of `lTensor_cotangentComplex_map`.
-  exact (lTensor_cotangentComplex_map N f x).symm.trans (mem_coeffH1Cotangent.mp hy)
+  -- As functions, the maps of `AlgebraTensorModule` are those of `lTensor_cotangentComplex_map`.
+  have hcomm : (mapOfCompatibleSMul S' S T N P'.CotangentSpace ∘ₗ
+      AlgebraTensorModule.lTensor T N (CotangentSpace.map f)) ∘ₗ
+        AlgebraTensorModule.lTensor T N P.cotangentComplex =
+      AlgebraTensorModule.lTensor T N P'.cotangentComplex ∘ₗ
+        mapOfCompatibleSMul S' S T N P'.Cotangent ∘ₗ
+          AlgebraTensorModule.lTensor T N (Cotangent.map f) :=
+    LinearMap.ext fun x ↦ (lTensor_cotangentComplex_map N f x).symm
+  let e := LinearMap.kerEquivOfRegular hcomm hb.1 h₂ fun x _ ↦ hb.2 x
+  have he : ⇑e = coeffH1Cotangent.map T N f :=
+    funext fun x ↦ Subtype.ext (LinearMap.coe_kerEquivOfRegular_apply ..)
+  exact he ▸ e.bijective
 
 variable {R'' S'' : Type*} [CommRing R''] [CommRing S''] [Algebra R'' S''] [Algebra R R'']
   [Algebra S S''] [Algebra R S''] [IsScalarTower R R'' S''] [Algebra R' R''] [Algebra S' S'']
   [Algebra R' S''] [IsScalarTower R' R'' S''] [IsScalarTower R R' R''] [IsScalarTower S S' S'']
   [Algebra S'' T] {P'' : Extension.{w''} R'' S''} [Module S'' N] [IsScalarTower S'' T N]
-  [IsScalarTower S S'' N] [IsScalarTower S' S'' N]
+  [IsScalarTower S' S'' N]
 
 /-- The map induced by a composite homomorphism of presentations is the composite. -/
 theorem map_comp_apply (f : P.Hom P') (g : P'.Hom P'') (x : P.coeffH1Cotangent T N) :
+    haveI : IsScalarTower S S'' N := .to₁₃₄ S S' S'' N
     coeffH1Cotangent.map T N (g.comp f) x =
       coeffH1Cotangent.map T N g (coeffH1Cotangent.map T N f x) := by
+  have : IsScalarTower S S'' N := .to₁₃₄ S S' S'' N
   have h : mapOfCompatibleSMul S'' S T N P''.Cotangent ∘ₗ
       AlgebraTensorModule.lTensor T N (Cotangent.map (g.comp f)) =
       (mapOfCompatibleSMul S'' S' T N P''.Cotangent ∘ₗ

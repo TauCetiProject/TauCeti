@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Extension.Basic
 public import TauCeti.RingTheory.Extension.Cotangent.Dual
 public import TauCeti.RingTheory.Extension.Cotangent.Projective
 public import TauCeti.RingTheory.Extension.Smooth
@@ -255,6 +256,7 @@ private theorem toHom_map_selfHom (x : (Generators.self R S).toExtension.coeffH1
     coeffH1Cotangent.toHom_mapCoeff, LinearMap.restrictScalars_self,
     Algebra.H1DualCotangentComplex.toBaseChange]
 
+omit [IsScalarTower R S T] in
 /-- **The characterization of `toBaseChange`.** Let `f` be a homomorphism of formally smooth
 presentations over `S → T`, and let `N` be a module over a `T`-algebra `A`. The pairing with the
 image under `f` of an element `x` of `H⁻¹(N ⊗ L)` for `S` is the composite of
@@ -262,10 +264,12 @@ image under `f` of an element `x` of `H⁻¹(N ⊗ L)` for `S` is the composite 
 theorem _root_.Algebra.Extension.coeffH1Cotangent.toHom_map_eq_comp_toBaseChange
     {P : Extension.{w} R S} {Q : Extension.{w'} R T} [FormallySmooth R P.Ring]
     [FormallySmooth R Q.Ring] (f : P.Hom Q) (x : P.coeffH1Cotangent A N) :
+    haveI := f.isScalarTower
     coeffH1Cotangent.toHom A N Q (coeffH1Cotangent.map A N f x) =
       (P.coeffH1CotangentEquivHom A N x).liftBaseChange T ∘ₗ
         Algebra.H1DualCotangentComplex.toBaseChange R S T ∘ₗ
           Q.equivH1DualCotangentComplex.toLinearMap := by
+  have := f.isScalarTower
   -- Both sides are compatible with homomorphisms of presentations, so `f` may be taken to be the
   -- homomorphism of standard presentations.
   obtain ⟨x, rfl⟩ :=
@@ -277,6 +281,7 @@ theorem _root_.Algebra.Extension.coeffH1Cotangent.toHom_map_eq_comp_toBaseChange
   rw [hf, coeffH1Cotangent.toHom_map, toHom_map_selfHom, coeffH1CotangentEquivHom_map]
   exact LinearMap.ext fun φ ↦ by simp [Q.equivH1DualCotangentComplex_apply Q.defaultHom]
 
+omit [IsScalarTower R S T] in
 /-- For a homomorphism `f` of formally smooth presentations over `S → T`, the map induced by `f`
 from `H⁻¹(N ⊗ L)` for `S` to `H⁻¹(N ⊗ L)` for `T` is composition with
 `TauCeti.Algebra.H1DualCotangentComplex.toBaseChange`. -/
@@ -284,9 +289,11 @@ theorem _root_.Algebra.Extension.coeffH1CotangentEquivHom_map_eq_comp_toBaseChan
     [HasFiniteProjectiveConormal R T] {P : Extension.{w} R S} {Q : Extension.{w'} R T}
     [FormallySmooth R P.Ring] [FormallySmooth R Q.Ring] (f : P.Hom Q)
     (x : P.coeffH1Cotangent A N) :
+    haveI := f.isScalarTower
     Q.coeffH1CotangentEquivHom A N (coeffH1Cotangent.map A N f x) =
       (P.coeffH1CotangentEquivHom A N x).liftBaseChange T ∘ₗ
         Algebra.H1DualCotangentComplex.toBaseChange R S T := by
+  have := f.isScalarTower
   refine LinearMap.ext fun φ ↦ ?_
   obtain ⟨φ, rfl⟩ := Q.equivH1DualCotangentComplex.surjective φ
   simp [coeffH1Cotangent.toHom_map_eq_comp_toBaseChange]
@@ -308,10 +315,12 @@ theorem toBaseChange_self (x : Algebra.H1DualCotangentComplex R S) :
 
 /-- The maps `toBaseChange` are transitive for a tower `S → T → U`. -/
 theorem toBaseChange_trans (U : Type*) [CommRing U] [Algebra R U] [Algebra S U] [Algebra T U]
-    [IsScalarTower R S U] [IsScalarTower R T U] [IsScalarTower S T U]
+    [IsScalarTower R T U] [IsScalarTower S T U]
     [HasFiniteProjectiveConormal R T] (x : Algebra.H1DualCotangentComplex R U) :
+    haveI : IsScalarTower R S U := .to₁₂₄ R S T U
     toBaseChange R S U x = AlgebraTensorModule.cancelBaseChange S T U U _
       ((toBaseChange R S T).baseChange U (toBaseChange R T U x)) := by
+  have : IsScalarTower R S U := .to₁₂₄ R S T U
   let h := TensorProduct.mk S U (Algebra.H1DualCotangentComplex R S) 1
   obtain ⟨y, hy⟩ :=
     ((Generators.self R S).toExtension.coeffH1CotangentEquivHom U _).surjective h

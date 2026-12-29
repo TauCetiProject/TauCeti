@@ -169,6 +169,7 @@ theorem baseChangeEquiv_symm_ι (φ : Algebra.H1DualCotangentComplex R T) :
     LinearEquiv.apply_symm_apply]
   exact (LinearMap.congr_fun h x).symm
 
+omit [IsScalarTower R S T] in
 /-- **Smooth base change on points.** Let `T` be smooth over `S`, and let `A` be a `T`-algebra. A
 point `F` in `A` of the singularity algebra of `S` extends to a point of that of `T`. The
 corresponding elements of `H⁻¹(A ⊗ L)` for `S` and for `T` are related by the map induced by any
@@ -177,9 +178,11 @@ theorem pointsEquiv_lift_comp_baseChangeEquiv_symm {P : Extension.{w} R S}
     {Q : Extension.{w'} R T} [FormallySmooth R P.Ring] [FormallySmooth R Q.Ring] (f : P.Hom Q)
     {A : Type*} [CommRing A] [Algebra S A] [Algebra T A] [IsScalarTower S T A]
     (F : SingularityAlgebra R S →ₐ[S] A) :
+    haveI := f.isScalarTower
     haveI := HasFiniteProjectiveConormal.of_smooth R S T
     pointsEquiv Q A ((Algebra.TensorProduct.lift (Algebra.ofId T A) F fun _ _ ↦ .all _ _).comp
       (baseChangeEquiv R S T).symm.toAlgHom) = coeffH1Cotangent.map A A f (pointsEquiv P A F) := by
+  have := f.isScalarTower
   have := HasFiniteProjectiveConormal.of_smooth R S T
   have h : (Algebra.TensorProduct.lift (Algebra.ofId T A) F fun _ _ ↦ .all _ _).toLinearMap ∘ₗ
       (SymmetricAlgebra.ι S (Algebra.H1DualCotangentComplex R S)).baseChange T =
