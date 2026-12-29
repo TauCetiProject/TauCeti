@@ -196,8 +196,8 @@ lemma mapAlong_def : mapAlong J K P F = desc K (toPrecompQuotient J P F) :=
 lemma unitCompMapAlongIso_def : unitCompMapAlongIso J K P F =
     whiskerLeftIso (unit K G') (eqToIso (mapAlong_def J K P F)) ≪≫
       unitCompDescIso K (toPrecompQuotient J P F) :=
-  Iso.ext ((congrArg (· ≫ _) (Bicategory.whiskerLeft_id (unit K G') _)).trans
-    (Category.id_comp _)).symm
+  -- `mapAlong` unfolds to the morphism given by the universal property
+  (whiskerLeftIso_eqToIso_trans (unit K G') (mapAlong_def J K P F) (HEq.refl _)).symm
 
 /-- **Compatibility with the projections.** The composite of `mapAlong` with the projection
 `X' ⟶ [X'/R']` is the morphism `X' ⟶ P^*X` given by `F` followed by the restriction of the
@@ -207,14 +207,16 @@ def πCompMapAlongIso :
       P.op.toPseudofunctor.whiskerLeft (π J G) :=
   α_ _ _ _ ≪≫ whiskerLeftIso (ofObjects G') (unitCompMapAlongIso J K P F) ≪≫ (α_ _ _ _).symm ≪≫
     whiskerRightIso (ofObjectsCompToPrecompIso P F) (P.op.toPseudofunctor.whiskerLeft (unit J G)) ≪≫
-    α_ _ _ _ ≪≫ whiskerLeftIso _ (α_ _ _ _)
+    α_ _ _ _ ≪≫ whiskerLeftIso _ (α_ _ _ _ ≪≫ whiskerLeftIso _
+      (P.op.toPseudofunctor.whiskerLeftComp (ofObjects G) (unit J G)).symm)
 
 /-- The isomorphism `πCompMapAlongIso` as the composite of its factors. -/
 lemma πCompMapAlongIso_def : πCompMapAlongIso J K P F =
     α_ _ _ _ ≪≫ whiskerLeftIso (ofObjects G') (unitCompMapAlongIso J K P F) ≪≫ (α_ _ _ _).symm ≪≫
       whiskerRightIso (ofObjectsCompToPrecompIso P F)
         (P.op.toPseudofunctor.whiskerLeft (unit J G)) ≪≫
-      α_ _ _ _ ≪≫ whiskerLeftIso _ (α_ _ _ _) :=
+      α_ _ _ _ ≪≫ whiskerLeftIso _ (α_ _ _ _ ≪≫ whiskerLeftIso _
+        (P.op.toPseudofunctor.whiskerLeftComp (ofObjects G) (unit J G)).symm) :=
   (rfl)
 
 /-- The component of `πCompMapAlongIso` at a section `x` of `X'` is that of `unitCompMapAlongIso` at
@@ -230,8 +232,12 @@ lemma πCompMapAlongIso_hom_as_app_toNatTrans_app {a : LocallyDiscrete Dᵒᵖ}
   rw [πCompMapAlongIso_def]
   -- composites, whiskerings and associators of modifications are computed componentwise by
   -- definition, so the component on the left is the left-hand side of the lemma in `Cat`
-  exact Cat.whiskerLeft_comp_whiskerRight_app ((unitCompMapAlongIso J K P F).hom.as.app a)
-    ((ofObjectsCompToPrecompIso P F).hom.as.app a) x
+  refine (Cat.whiskerLeft_comp_whiskerRight_app ((unitCompMapAlongIso J K P F).hom.as.app a)
+    ((ofObjectsCompToPrecompIso P F).hom.as.app a)
+    ((P.op.toPseudofunctor.whiskerLeftComp (ofObjects G) (unit J G)).inv.as.app a) x).trans
+      (congrArg (_ ≫ ·) ?_)
+  rw [whiskerLeftComp_inv_as_app]
+  exact Category.comp_id _
 
 /-- The morphism `mapAlong` sends the image of a section `x` of `X'` over `T` to the image of the
 section `F x` of `X` over `P.obj T`. This is the component at `x` of `πCompMapAlongIso`. -/

@@ -27,7 +27,7 @@ isomorphisms `e`: the component formulas
 conditions (`Cat.rightUnitor_trans_leftUnitor_symm_naturality_id`,
 `Cat.rightUnitor_trans_leftUnitor_symm_naturality_comp`), pasting a modification square with
 equality-transport cells (`Cat.pasting_rightUnitor_trans_leftUnitor_symm_eqToIso`), the pasting of
-three squares (`Cat.pasteThreeSquares_app`) and of two whiskered 2-cells
+three squares (`Cat.pasteThreeSquares_app`) and of whiskered 2-cells
 (`Cat.whiskerLeft_comp_whiskerRight_app`, `Cat.whiskerRight_comp_cancel_app`), and the
 condition on an invertible modification with unitor components from a composite of two such
 transformations to the identity
@@ -195,14 +195,16 @@ lemma pasteThreeSquares_app {A B' C' D' E' F' G' H' : Cat.{v, u}} {v' : A ⟶ B'
           j.toNatTrans.app (u.toFunctor.obj x)) := by
   simp
 
-/-- The components in `Cat` of the pasting of a 2-cell `i : η ≫ m ⟶ t ≫ n`, whiskered by `o`, and a
-2-cell `j : o ≫ t ⟶ c ≫ d ≫ k`, whiskered by `n`. -/
+/-- The components in `Cat` of the pasting of a 2-cell `i : η ≫ m ⟶ t ≫ n`, whiskered by `o`, a
+2-cell `j : o ≫ t ⟶ c ≫ d ≫ k`, whiskered by `n`, and a 2-cell `l : k ≫ n ⟶ m'`, whiskered by `d`
+and `c`. -/
 lemma whiskerLeft_comp_whiskerRight_app {A B C D E₀ E H : Cat.{v, w}} {o : A ⟶ B} {η : B ⟶ C}
     {m : C ⟶ H} {t : B ⟶ E} {n : E ⟶ H} {c : A ⟶ D} {d : D ⟶ E₀} {k : E₀ ⟶ E}
-    (i : η ≫ m ⟶ t ≫ n) (j : o ≫ t ⟶ c ≫ d ≫ k) (x : A) :
+    {m' : E₀ ⟶ H} (i : η ≫ m ⟶ t ≫ n) (j : o ≫ t ⟶ c ≫ d ≫ k) (l : k ≫ n ⟶ m') (x : A) :
     ((α_ _ _ _).hom ≫ o ◁ i ≫ (α_ _ _ _).inv ≫ j ▷ n ≫ (α_ _ _ _).hom ≫
-      c ◁ (α_ _ _ _).hom).toNatTrans.app x =
-      i.toNatTrans.app (o.toFunctor.obj x) ≫ n.toFunctor.map (j.toNatTrans.app x) := by
+      c ◁ ((α_ _ _ _).hom ≫ d ◁ l)).toNatTrans.app x =
+      i.toNatTrans.app (o.toFunctor.obj x) ≫ n.toFunctor.map (j.toNatTrans.app x) ≫
+        l.toNatTrans.app (d.toFunctor.obj (c.toFunctor.obj x)) := by
   simp
 
 /-- The components in `Cat` of the 2-cell `o ≫ f ≫ i ⟶ c ≫ d ≫ k` obtained from 2-cells

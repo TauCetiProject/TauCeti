@@ -434,6 +434,16 @@ theorem whiskerLeft_comp_comp_whiskerRight_eq {a b c d : B} {f : a ⟶ b} {g : c
   subst h₁ h₂
   simp
 
+/-- An isomorphism `e : f ≫ g' ≅ k`, composed with an equality `g = g'` whiskered by `f`, is `e`
+regarded as an isomorphism `f ≫ g ≅ k`. -/
+lemma whiskerLeftIso_eqToIso_trans {a b c : B} (f : a ⟶ b) {g g' : b ⟶ c} (h : g = g') {k : a ⟶ c}
+    {e : f ≫ g' ≅ k} {e' : f ≫ g ≅ k} (he : HEq e e') :
+    whiskerLeftIso f (eqToIso h) ≪≫ e = e' := by
+  subst h
+  obtain rfl := eq_of_heq he
+  ext
+  simp
+
 /-- The pasting of three squares which commute up to isomorphism: the squares `i : v' ≫ q ≅ u ≫ v₁`
 and `j : v₁ ≫ r ≅ r' ≫ v₂` are pasted along `v₁`, and the result with
 `e : π' ≫ b ≅ q ≫ r ≫ w` along `q ≫ r`. -/

@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Stack.ActionQuotient
-public import TauCeti.CategoryTheory.Comma.Over.Pullback
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Precomposition
 public import TauCeti.CategoryTheory.Sites.Descent.Over
 public import TauCeti.CategoryTheory.Sites.GroupoidObject.AddAction.Precomposition
+import TauCeti.CategoryTheory.Comma.Over.IsPullback
 
 /-!
 # Base change of the quotient stack of an action
@@ -92,8 +92,8 @@ lemma πCompBaseChangeIso_def (h : IsCompatibleAlong p q) : πCompBaseChangeIso 
     whiskerLeftIso (π E' C') (eqToIso (baseChange_def g h)) ≪≫
       TauCeti.Stack.quotient.πCompMapAlongIso (Scheme.fppfTopology.over S)
         (Scheme.fppfTopology.over S') (Over.map g) (actionGroupoid.homPrecomp h) :=
-  Iso.ext ((congrArg (· ≫ _) (Bicategory.whiskerLeft_id (π E' C') _)).trans
-    (Category.id_comp _)).symm
+  -- `baseChange` unfolds to `TauCeti.Stack.quotient.mapAlong`
+  (whiskerLeftIso_eqToIso_trans (π E' C') (baseChange_def g h) (HEq.refl _)).symm
 
 /-- The component of `πCompBaseChangeIso` at a point: the morphism `baseChange` sends the image in
 `[C'/E']` of a point `t` of `C'` over `T` to the image in `[C/E]` of the point `T ⟶ C' ⟶ C`. -/
@@ -107,6 +107,8 @@ lemma baseChangePointIso_def (h : IsCompatibleAlong p q) {T : Over S'} (t : T �
     baseChangePointIso g h t =
       (Cat.Hom.toNatIso (StrongTrans.isoApp (πCompBaseChangeIso g h) (.mk (op T)))).app
         ((ofPresheaf.objEquiv (op T)).symm t) :=
+  -- `baseChange`, `baseChangePointIso` and `πCompBaseChangeIso` unfold to `mapAlong`,
+  -- `mapAlongToObjFunctorIso` and `πCompMapAlongIso`
   TauCeti.Stack.quotient.mapAlongToObjFunctorIso_def (Scheme.fppfTopology.over S)
     (Scheme.fppfTopology.over S') (Over.map g) (actionGroupoid.homPrecomp h) t
 
@@ -119,10 +121,10 @@ theorem isEquivalence_baseChange_app (h : IsCompatibleAlong p q)
   TauCeti.Stack.quotient.isEquivalence_mapAlong_app _ _ _ _
     (GroupoidObject.Hom.isLocalEquivalence_of_bijective _ _
       (actionGroupoid.bijective_homPrecomp_homX_app h
-        (Over.bijective_map_comp_of_isPullback q hq))
+        (Over.bijective_map_comp_of_isPullback hq))
       (actionGroupoid.bijective_homPrecomp_homR_app h
-        (Over.bijective_map_comp_of_isPullback p hp)
-        (Over.bijective_map_comp_of_isPullback q hq))) T
+        (Over.bijective_map_comp_of_isPullback hp)
+        (Over.bijective_map_comp_of_isPullback hq))) T
 
 /-- The equivalence between the quotient stack `[C'/E']` of the base changes and the base change of
 the quotient stack `[C/E]`. -/

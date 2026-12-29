@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.RelativeSpec.BaseChange
-public import TauCeti.CategoryTheory.Comma.Over.Pullback
+import TauCeti.CategoryTheory.Comma.Over.IsPullback
 
 /-!
 # Points of a base change of a relative spectrum
@@ -101,7 +101,7 @@ lemma bijective_map_comp_relativeSpecOverMap [IsIso b] (T : Over Y) :
     Function.Bijective
       fun t : T ⟶ (MorphismProperty.Over.forget _ _ Y).obj ((relativeSpec Y).obj (op B)) ↦
         (Over.map g).map t ≫ relativeSpecOverMap b :=
-  Over.bijective_map_comp_of_isPullback _ (isPullback_relativeSpecOverMap g b) T
+  Over.bijective_map_comp_of_isPullback (isPullback_relativeSpecOverMap g b) T
 
 /-- The algebra map of the composite of a morphism `s : T ⟶ Spec_Y B` with the two factors of
 `relativeSpecOverMap b`, by naturality of the universal property of relative Spec in the algebra and
