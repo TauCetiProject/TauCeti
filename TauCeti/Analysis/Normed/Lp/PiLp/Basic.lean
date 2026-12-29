@@ -78,9 +78,9 @@ the scaled comparison
 `ℓʳₙ` isometrically (`PiLp.ofReal_norm_toLp_eq_of_norm_sum_smul_eq`), the coordinatewise mask
 `PiLp.coordIndicator`, the coordinate isometry `PiLp.singleLI` (and the continuous coordinate
 inclusion `PiLp.singleCLM`), the power identity `PiLp.norm_rpow_eq_sum`, coordinatewise
-decomposition `ContinuousLinearMap.sum_comp_piLpSingleCLM`, the scaling of a map's values on
-coordinate vectors `ContinuousLinearMap.apply_piLpSingle`, and coordinatewise submodule restriction
-`LinearIsometryEquiv.submodulePiLp`.
+decomposition `ContinuousLinearMap.sum_comp_piLpSingleCLM`, and coordinatewise submodule restriction
+`LinearIsometryEquiv.submodulePiLp`. A continuous linear map scales its value on a unit coordinate
+vector (`ContinuousLinearMap.apply_piLpSingle`).
 
 For a family of operators `T i : E i →L[𝕜] F i`, the block-diagonal operator
 `PiLp.piMap p T : PiLp p E →L[𝕜] PiLp p F` acts coordinatewise; it is
