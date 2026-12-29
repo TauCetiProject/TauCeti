@@ -22,7 +22,8 @@ characteristic zero, it has `deg φ` elements.
 
 ## Main results
 
-* `AbelianVariety.IsIsogeny.natCard_kerCoeff`: for `φ` étale, `A(Lˢ)[φ]` has `deg φ` elements.
+* `AbelianVariety.IsIsogeny.natCard_kerCoeff_eq_deg`: for `φ` étale, `A(Lˢ)[φ]` has `deg φ`
+  elements.
 * `AbelianVariety.IsIsogeny.finite_kerCoeff`: `A(Lˢ)[φ]` is finite.
 * `AbelianVariety.finite_kerCoeff_of_comp_eq_mulBy`: `A(Lˢ)[φ]` is finite for every `φ` that divides
   some `[n]` with `n ≠ 0`.
@@ -45,7 +46,7 @@ variable {K : Type u} [Field K] {A B : AbelianVariety K} {φ : A ⟶ B} (L : Typ
   [Algebra K L]
 
 /-- **The kernel of an étale isogeny on `A(Lˢ)` has as many elements as the degree.** -/
-theorem IsIsogeny.natCard_kerCoeff (hφ : IsIsogeny φ) [Etale (Hom.toSchemeHom φ)] :
+theorem IsIsogeny.natCard_kerCoeff_eq_deg (hφ : IsIsogeny φ) [Etale (Hom.toSchemeHom φ)] :
     Nat.card (KerCoeff L φ) = deg φ := by
   rw [← hφ.natCard_ker_eq_deg (SeparableClosure L)]
   refine Nat.card_congr <| ((A.pointCoeffEquiv L).symm.toEquiv.trans Additive.toMul).subtypeEquiv
