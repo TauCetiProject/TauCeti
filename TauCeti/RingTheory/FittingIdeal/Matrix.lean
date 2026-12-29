@@ -31,7 +31,12 @@ In particular the Fitting ideals of a finitely presented module are finitely gen
 relations (`Function.Exact.fittingIdeal_eq_minorsIdeal_range_mulVecLin`).
 
 A ring homomorphism kills a minor ideal of a matrix range exactly when it kills every submatrix
-determinant of that size (`Matrix.minorsIdeal_range_le_ker_iff`).
+determinant of that size (`Matrix.minorsIdeal_range_le_ker_iff`), that is, when the minor ideal of
+the mapped matrix vanishes (`Matrix.minorsIdeal_range_map_mulVecLin_eq_bot_iff`). The minor ideals
+of a product `A * B` are contained in those of each factor
+(`Matrix.minorsIdeal_range_mul_mulVecLin_le_left`,
+`Matrix.minorsIdeal_range_mul_mulVecLin_le_right`), so conjugating a square matrix by an
+invertible one does not change them.
 
 ## References
 
@@ -186,6 +191,24 @@ theorem minorsIdeal_range_transpose_mulVecLin [Fintype m] (A : Matrix m n R) (p 
   · rwa [← det_transpose, transpose_submatrix]
   · rwa [← transpose_submatrix, det_transpose]
 
+omit [Finite m] in
+/-- The column space of `A * B` lies in that of `A`, so its minor ideals are contained in those of
+`A`. -/
+theorem minorsIdeal_range_mul_mulVecLin_le_left {l : Type*} [Fintype m] (A : Matrix l m R)
+    (B : Matrix m n R) (p : ℕ) :
+    (range (A * B).mulVecLin).minorsIdeal p ≤ (range A.mulVecLin).minorsIdeal p := by
+  rw [mulVecLin_mul]
+  exact Submodule.minorsIdeal_mono (range_comp_le_range _ _) p
+
+omit [Finite m] in
+/-- The column space of `A * B` is the image under `A` of that of `B`, so its minor ideals are
+contained in those of `B`. -/
+theorem minorsIdeal_range_mul_mulVecLin_le_right {l : Type*} [Fintype m] (A : Matrix l m R)
+    (B : Matrix m n R) (p : ℕ) :
+    (range (A * B).mulVecLin).minorsIdeal p ≤ (range B.mulVecLin).minorsIdeal p := by
+  rw [mulVecLin_mul, range_comp]
+  exact Submodule.minorsIdeal_map_le _ _ p
+
 /-- Mapping the entries of a matrix along a ring homomorphism commutes with taking the minor ideals
 of its column space. -/
 theorem minorsIdeal_range_map_mulVecLin {S : Type*} [CommRing S] (φ : R →+* S)
@@ -195,6 +218,15 @@ theorem minorsIdeal_range_map_mulVecLin {S : Type*} [CommRing S] (φ : R →+* S
     Ideal.map_span, ← Set.range_comp]
   refine congrArg Ideal.span (congrArg Set.range (funext fun rc ↦ ?_))
   exact (φ.map_det_submatrix A rc.1 rc.2).symm
+
+/-- The minor ideal of the column space of `A.map φ` vanishes exactly when `φ` kills the minor ideal
+of the column space of `A`. -/
+theorem minorsIdeal_range_map_mulVecLin_eq_bot_iff {S : Type*} [CommRing S] (φ : R →+* S)
+    (A : Matrix m n R) (p : ℕ) :
+    (range (A.map φ).mulVecLin).minorsIdeal p = ⊥ ↔
+      ∀ x ∈ (range A.mulVecLin).minorsIdeal p, φ x = 0 := by
+  simp only [minorsIdeal_range_map_mulVecLin, Ideal.map_eq_bot_iff_le_ker, le_iff_mem_imp_mem,
+    RingHom.mem_ker]
 
 end Matrix
 

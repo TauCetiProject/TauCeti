@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import Mathlib.Analysis.Normed.Group.Tannery
+import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
@@ -27,8 +28,14 @@ from the Gauss series at `R/T`. Every fixed disk eventually lies in the domain o
 holomorphy of the rescaled functions, so all argument derivatives converge locally uniformly
 as well. Scaling the argument by a further factor of `1/t` gives the constant limit `1/Γ(c)`.
 
+Under the same dilation, the three terms of Gauss's differential equation for the
+regularized function converge locally uniformly to the corresponding terms of Kummer's
+equation, even at a pole of `Γ(c)`.
+
 ## References
 
+* G. Kristensson, *Second Order Differential Equations*, §7.1, p. 124.
+* NIST Digital Library of Mathematical Functions, equations 15.10.1 and 13.2.1.
 * N. N. Lebedev, *Special Functions and Their Applications*, §9.9, (9.9.3).
 -/
 
@@ -138,5 +145,60 @@ theorem tendstoLocallyUniformly_iteratedDeriv_regularizedGaussHGFun_div_atTop (a
     exact (mem_ball_zero_iff.mp hz).trans ht
   exact ((analyticAt_regularizedGaussHGFun a t c hzt).differentiableAt.comp z
     (differentiableAt_id.div_const _)).differentiableWithinAt
+
+/-- Under the dilation `z ↦ z/t`, Gauss's differential operator with second parameter
+`t ≠ 0` becomes `t` times the operator of the confluent family. -/
+theorem hypergeometricEquation_residual_comp_div (a c : ℂ) {t : ℂ} (ht : t ≠ 0) (f : ℂ → ℂ)
+    (z : ℂ) :
+    let w := fun u ↦ f (u / t)
+    z * (1 - t⁻¹ * z) * deriv^[2] w z + (c - (1 + (a + 1) * t⁻¹) * z) * deriv w z -
+      a * w z =
+    ((z / t) * (1 - z / t) * deriv^[2] f (z / t) +
+      (c - (a + t + 1) * (z / t)) * deriv f (z / t) - a * t * f (z / t)) / t := by
+  dsimp only
+  simp only [div_eq_inv_mul, Function.iterate_succ_apply', Function.iterate_zero_apply,
+    TauCeti.deriv_deriv_comp_mul_left, deriv_comp_mul_left, smul_eq_mul]
+  field_simp
+  ring
+
+/-- The rescaled regularized Gauss function solves the confluent family on the disk
+of radius `‖t‖`, for every complex lower parameter. -/
+theorem regularizedGaussHGFun_div_ode (a c : ℂ) {t z : ℂ} (hz : ‖z‖ < ‖t‖) :
+    let w := fun u ↦ regularizedGaussHGFun a t c (u / t)
+    z * (1 - t⁻¹ * z) * deriv^[2] w z + (c - (1 + (a + 1) * t⁻¹) * z) * deriv w z -
+      a * w z = 0 := by
+  have ht := (norm_nonneg z).trans_lt hz
+  have h : ‖z / t‖ < 1 := by rwa [norm_div, div_lt_one ht]
+  dsimp only
+  rw [hypergeometricEquation_residual_comp_div a c (norm_pos_iff.mp ht),
+    regularizedGaussHGFun_ode a t c h, zero_div]
+
+/-- **Confluence of the equations.** The three terms of the rescaled Gauss equation
+converge locally uniformly to the corresponding terms of Kummer's equation as the
+real upper parameter tends to positive infinity. -/
+theorem tendstoLocallyUniformly_regularizedGaussHGFun_div_ode_terms_atTop (a c : ℂ) :
+    TendstoLocallyUniformly (fun (t : ℝ) (z : ℂ) ↦
+      let w := fun u ↦ regularizedGaussHGFun a t c (u / t)
+      (z * (1 - (t : ℂ)⁻¹ * z) * deriv^[2] w z,
+        (c - (1 + (a + 1) * (t : ℂ)⁻¹) * z) * deriv w z, a * w z))
+      (fun z ↦ (z * deriv^[2] (regularizedHGFun {a} {c}) z,
+        (c - z) * deriv (regularizedHGFun {a} {c}) z, a * regularizedHGFun {a} {c} z))
+      atTop := by
+  have ht : Tendsto (fun t : ℝ ↦ (t : ℂ)⁻¹) atTop (𝓝 0) := by
+    simpa using (tendsto_inv_atTop_zero (𝕜 := ℝ)).ofReal
+  have hA := Continuous.tendstoLocallyUniformly_of_tendsto
+    (Φ := fun ε z : ℂ ↦ z * (1 - ε * z)) (by unfold Function.uncurry; fun_prop) ht
+  have hB := Continuous.tendstoLocallyUniformly_of_tendsto
+    (Φ := fun ε z : ℂ ↦ c - (1 + (a + 1) * ε) * z) (by unfold Function.uncurry; fun_prop) ht
+  simp only [mul_zero, zero_mul, sub_zero, add_zero, mul_one, one_mul] at hA hB
+  have hM := differentiable_regularizedHGFun_of_card_le (a := {a}) (b := {c}) (by simp)
+  have h₁ := tendstoLocallyUniformly_iteratedDeriv_regularizedGaussHGFun_div_atTop a c 1
+  have h₂ := tendstoLocallyUniformly_iteratedDeriv_regularizedGaussHGFun_div_atTop a c 2
+  simp only [iteratedDeriv_eq_iterate, Function.iterate_one] at h₁ h₂
+  exact (hA.mul₀ h₂ continuous_id hM.deriv.deriv.continuous).prodMk
+    ((hB.mul₀ h₁ (by fun_prop) hM.deriv.continuous).prodMk
+      ((TauCeti.tendstoLocallyUniformly_const (fun _ : ℂ ↦ a)).mul₀
+        (tendstoLocallyUniformly_regularizedGaussHGFun_div_atTop a c)
+        continuous_const hM.continuous))
 
 end Complex

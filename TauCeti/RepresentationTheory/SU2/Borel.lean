@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.MeasureTheory.Group.Circle
+public import TauCeti.RepresentationTheory.Compact.Haar
 public import TauCeti.RepresentationTheory.SU2.Basic
 
 /-!
@@ -19,6 +21,12 @@ measure of a compact group -- and with it the `L²` theory of
 
 The σ-algebra is taken to be `borel SU(2)` by definition, so the `MeasurableSpace` and
 `BorelSpace` instances agree by construction and no compatibility lemma is needed.
+
+## Main results
+
+* `TauCeti.SU2.measurePreserving_torusContinuousMulEquiv`: the circle parametrization
+  `Circle ≃ₜ* T` of the maximal torus carries the normalized Haar measure of the circle to that of
+  the torus.
 -/
 
 public section
@@ -31,6 +39,15 @@ namespace SU2
 noncomputable instance : MeasurableSpace SU2 := borel SU2
 
 instance : BorelSpace SU2 := ⟨rfl⟩
+
+open MeasureTheory in
+/-- **Haar measure of the maximal torus.** The isomorphism `torusContinuousMulEquiv : Circle ≃ₜ* T`
+carries the normalized Haar measure of the circle to the normalized Haar measure of the maximal
+torus `T`. -/
+theorem measurePreserving_torusContinuousMulEquiv :
+    MeasurePreserving torusContinuousMulEquiv (haarProb Circle) (haarProb torus) :=
+  MonoidHom.measurePreserving (f := torusContinuousMulEquiv.toMulEquiv.toMonoidHom)
+    torusContinuousMulEquiv.continuous torusContinuousMulEquiv.surjective (by simp)
 
 end SU2
 

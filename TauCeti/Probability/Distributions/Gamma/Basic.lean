@@ -17,6 +17,7 @@ import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.IntegrableExpMul
 import TauCeti.Probability.Moments.LaplaceDeterminacy.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
@@ -121,6 +122,15 @@ theorem ae_pos_gammaMeasure (a r : ℝ) :
   filter_upwards [(volume : Measure ℝ).ae_ne 0] with x hx hpdf
   by_contra hxpos
   exact hpdf (gammaPDF_of_neg (lt_of_le_of_ne (le_of_not_gt hxpos) hx))
+
+/-- The negative exponential of a nonnegative multiple of the reciprocal is integrable
+against a gamma law with positive shape and rate. -/
+theorem integrable_exp_neg_div_gammaMeasure (ha : 0 < a) (hr : 0 < r) {c : ℝ} (hc : 0 ≤ c) :
+    Integrable (fun u ↦ exp (-(c / u))) (gammaMeasure a r) := by
+  have := isProbabilityMeasure_gammaMeasure ha hr
+  refine TauCeti.MeasureTheory.integrable_exp_neg_of_ae_nonneg (by fun_prop) ?_
+  filter_upwards [ae_pos_gammaMeasure a r] with u hu
+  exact div_nonneg hc hu.le
 
 /-- The gamma law is its density against Lebesgue measure on the open positive half-line: the
 density vanishes below the origin, and the origin itself is null. -/

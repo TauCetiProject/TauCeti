@@ -479,6 +479,48 @@ theorem finrank_lagrangeSubmoduleW1p (hk : 0 < k) :
     Module.finrank ℝ (M.lagrangeSubmoduleW1p k M.domainOpens p) = Nat.card (M.globalNodes k) :=
   (M.lagrangeEquivW1p k p).finrank_eq.symm.trans (M.finrank_lagrangeSpace k hk)
 
+/-- On a single simplex, the space of mean-zero affine functions has dimension `d`. -/
+theorem finrank_ker_integralL_lagrangeSubmoduleW1p_one_of_numCells_eq_one (hM : M.numCells = 1)
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    Module.finrank ℝ (LinearMap.ker (W1p.integralL.toLinearMap.domRestrict
+      (M.lagrangeSubmoduleW1p 1 M.domainOpens p))) = d := by
+  let : Unique (Fin M.numCells) := by rw [hM]; infer_instance
+  let i : Fin M.numCells := default
+  have hnodes : M.globalNodes 1 = range (M.cell i).points := by
+    rw [← (M.cell i).range_node_one]
+    calc
+      M.globalNodes 1 = ⋃ j, range ((M.cell j).node 1) := by
+        ext x
+        rw [mem_iUnion]
+        exact M.mem_globalNodes 1
+      _ = _ := iSup_unique (fun j ↦ range ((M.cell j).node 1))
+  have hdim : Module.finrank ℝ (M.lagrangeSubmoduleW1p 1 M.domainOpens p) = d + 1 := by
+    rw [M.finrank_lagrangeSubmoduleW1p one_pos, hnodes,
+      Nat.card_range_of_injective (M.cell i).independent.injective, Nat.card_fin]
+  let L : Module.Dual ℝ (M.lagrangeSubmoduleW1p 1 M.domainOpens p) :=
+    W1p.integralL.toLinearMap.domRestrict _
+  have hu : (W1p.const 1 : W1p volume M.domainOpens p) ∈
+      M.lagrangeSubmoduleW1p 1 M.domainOpens p := by
+    let c : polynomialsDegLE (Fin d) 1 := ⟨_, const_mem_polynomialsDegLE _ 1 1⟩
+    refine M.mem_lagrangeSubmoduleW1p_iff.mpr ⟨_, (M.lagrangeOfPolynomial 1 c).property,
+      (W1p.value_const_ae _).trans ?_⟩
+    exact ((M.eqOn_lagrangeOfPolynomial 1 c).mono M.domainOpens_subset_domain).symm.aeEq_restrict
+      M.domainOpens.isOpen.measurableSet
+  have hL : L ≠ 0 := by
+    intro h
+    unfold L at h
+    have hz := LinearMap.congr_fun h ⟨_, hu⟩
+    have hne : (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))).Nonempty :=
+      ((M.cell i).cellOpen_nonempty (M.affineSpan_cell_eq_top i)).mono (M.cellOpen_le_domainOpens i)
+    have hpos := M.domainOpens.isOpen.measure_pos volume hne
+    simp only [LinearMap.domRestrict_apply, ContinuousLinearMap.coe_coe, W1p.integralL_const,
+      mul_one, LinearMap.zero_apply] at hz
+    exact (ENNReal.toReal_pos hpos.ne' (isFiniteMeasure_restrict.mp inferInstance)).ne' hz
+  have hker := Module.Dual.finrank_ker_add_one_of_ne_zero
+    (V₁ := M.lagrangeSubmoduleW1p 1 M.domainOpens p) (f := L) hL
+  rw [hdim] at hker
+  exact Nat.add_right_cancel hker
+
 end SimplicialMesh
 
 end TauCeti
