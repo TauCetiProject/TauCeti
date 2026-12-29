@@ -7,10 +7,14 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Algebra.Lie.GeneralLinear.Borel
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.SmoothConnected
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
+import TauCeti.LinearAlgebra.Matrix.Block.StrictlyTriangular
 
 /-!
-# Solvability of the upper triangular tangent Lie algebra
+# The tangent Lie algebra of the upper triangular subgroup
 
 The Lie algebra of the upper triangular general linear group is solvable over every
 commutative coefficient ring. The tangent-image criterion identifies its image inside the
@@ -21,6 +25,9 @@ algebra of a group embedded in the upper triangular group, as in the Lie--Kolchi
 
 The identification uses `GeneralLinear.weightParabolicTangentLieEquiv` with the standard
 strictly decreasing weights, and solvability is `TauCeti.isSolvable_upperTriangular`.
+As a module, the Lie algebra is that of the upper triangular matrices
+(`GeneralLinear.UpperTriangular.tangentLinearEquiv`). It follows that the cotangent space at the
+identity is free (`GeneralLinear.UpperTriangular.free_cotangentSpace`).
 -/
 
 public section
@@ -70,5 +77,67 @@ instance isSolvable_tangentLieAlgebra (n : ℕ) :
     exact congrArg (fun x : TauCeti.upperTriangular B (Fin n) ↦
       (x : Matrix (Fin n) (Fin n) B)) h
   exact Function.Injective.lieAlgebra_isSolvable (R := B) (f := g) hg
+
+section TangentLinearEquiv
+
+variable (n : ℕ)
+
+/-- The block triangular matrices for the weights that define the upper triangular subgroup are the
+upper triangular matrices. -/
+private theorem toSubmodule_blockTriangular_weights :
+    (lieSubalgebraOfSubalgebra B (Matrix (Fin n) (Fin n) B)
+        (Matrix.blockTriangularSubalgebra B B (OrderDual.toDual ∘ weights n))).toSubmodule =
+      (Matrix.blockTriangularSubalgebra B B (id : Fin n → Fin n)).toSubmodule := by
+  ext X
+  simp only [lieSubalgebraOfSubalgebra, Subalgebra.mem_toSubmodule,
+    Matrix.mem_blockTriangularSubalgebra, Matrix.BlockTriangular, Function.comp_apply,
+    OrderDual.toDual_lt_toDual, weights_lt_weights_iff, id]
+
+/-- The Lie algebra of the upper triangular subgroup is the module of upper triangular matrices. -/
+noncomputable def tangentLinearEquiv :
+    Derivation R (coordinateHopfAlgebra R n)
+        (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra R n) B) ≃ₗ[B]
+      (Matrix.blockTriangularSubalgebra B B (id : Fin n → Fin n)).toSubmodule :=
+  -- The elements of a Lie subalgebra are by definition those of its underlying submodule.
+  (weightParabolicTangentLieEquiv (R := R) (B := B) (weights n)).toLinearEquiv.trans <|
+    LinearEquiv.ofEq _ _ (toSubmodule_blockTriangular_weights n)
+
+/-- The matrix of a tangent vector of the upper triangular subgroup is its matrix as a tangent
+vector of `GL_n`. The rule runs before simplification of the quotient-indexed coefficient
+algebra. -/
+@[simp↓]
+theorem coe_tangentLinearEquiv_apply (d : Derivation R (coordinateHopfAlgebra R n)
+    (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra R n) B)) :
+    (tangentLinearEquiv n d : Matrix (Fin n) (Fin n) B) =
+      tangentMatrix n (HopfIdeal.quotientLieHom (definingHopfIdeal R n) d) := by
+  rw [tangentLinearEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    LieEquiv.coe_toLinearEquiv]
+  -- An element of a Lie subalgebra and the same element of its underlying submodule have
+  -- definitionally the same matrix.
+  exact weightParabolicTangentLieEquiv_apply_coe (weights n) d
+
+/-- The tangent vector of the upper triangular subgroup with matrix `X` has matrix `X` as a tangent
+vector of `GL_n`. The rule runs before simplification of the quotient-indexed coefficient
+algebra. -/
+@[simp↓]
+theorem tangentMatrix_quotientLieHom_tangentLinearEquiv_symm
+    (X : (Matrix.blockTriangularSubalgebra B B (id : Fin n → Fin n)).toSubmodule) :
+    tangentMatrix n (HopfIdeal.quotientLieHom (definingHopfIdeal R n)
+      ((tangentLinearEquiv (R := R) n).symm X)) = X := by
+  rw [← coe_tangentLinearEquiv_apply, LinearEquiv.apply_symm_apply]
+
+variable (R) in
+/-- The cotangent space at the identity of the upper triangular subgroup is free. -/
+instance free_cotangentSpace :
+    Module.Free R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R n)) := by
+  -- It is projective, as the group is smooth, and its dual is the module of upper triangular
+  -- matrices, which is free.
+  let e := (Derivation.cotangentLinearEquiv (R := R) (A := coordinateHopfAlgebra R n)
+    (B := R)).trans ((tangentLinearEquiv n).trans (upperTriangularEquivProd (Fin n) R))
+  have : Module.Free R (Module.Dual R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R n))) :=
+    .of_equiv e.symm
+  exact .of_equiv (Module.evalEquiv R _).symm
+
+end TangentLinearEquiv
 
 end TauCeti.GeneralLinear.UpperTriangular
