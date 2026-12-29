@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Matrix.Action
 public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Axis
 public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Stabilizer
 
-import TauCeti.GroupTheory.GroupAction.FixedPoints
 import TauCeti.GroupTheory.GroupAction.Orbit.TwoFixedPoints
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 
@@ -241,23 +240,12 @@ instance [Finite K] (p : poles K) : IsCyclic (stabilizer K p) := by
   exact isCyclic_stabilizer_of_ne_zero K (poles.coe_ne_zero p)
 
 /-- A cyclic group of rotations fixes each of its poles, even for an infinite cyclic group. -/
+@[simp]
 theorem poles.smul_eq_self_of_isCyclic [IsCyclic K] (k : K) (p : poles K) : k • p = p := by
-  obtain ⟨g, hg⟩ := isCyclic_iff_exists_zpowers_eq_top.mp (inferInstance : IsCyclic K)
-  obtain ⟨h, hh, hp⟩ := poles.exists_ne_one_smul_eq p
-  have hg1 : g ≠ 1 := by
-    rintro rfl
-    have : h ∈ Subgroup.zpowers (1 : K) := by rw [hg]; exact Subgroup.mem_top _
-    exact hh (by simpa using this)
-  obtain ⟨q, hq⟩ := exists_fixedBy_poles_eq_pair hg1
-  have hfix : q ∈ fixedPoints K (poles K) := by
-    rw [← TauCeti.fixedPoints_top, ← hg, TauCeti.fixedPoints_zpowers, hq]
-    exact Set.mem_insert _ _
-  -- The axis of the generator is also the axis of the rotation fixing p.
-  have hmem : p ∈ fixedBy (poles K) h := mem_fixedBy.mpr hp
-  rw [fixedBy_poles_eq_pair hh (mem_fixedPoints.mp hfix h)] at hmem
-  rcases hmem with rfl | rfl
-  · exact mem_fixedPoints.mp hfix k
-  · rw [poles.smul_neg, mem_fixedPoints.mp hfix k]
+  apply mem_stabilizer_iff.mp
+  rw [TauCeti.stabilizer_eq_top_of_isCyclic (fun _ ↦ card_fixedBy_poles)
+    poles.exists_ne_one_smul_eq p]
+  exact Subgroup.mem_top _
 
 /-- **In the two-orbit case, `K` is cyclic.** If a finite group `K` of rotations has exactly two
 orbits of poles, then `K` fixes every pole
