@@ -17,6 +17,7 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.Probability.Martingale.MaximalInequality.Weighted
+import TauCeti.Probability.Martingale.OnCover.Submartingale
 
 /-!
 # Doob's maximal inequality over finite and countable sets and in continuous time
@@ -510,7 +511,7 @@ theorem Submartingale.tsum_setLIntegral_ofReal_le {ι κ : Type*} [Preorder ι] 
     ∑' k, ∫⁻ ω in C k, ENNReal.ofReal (f (τ k) ω) ∂μ ≤ ∫⁻ ω, ENNReal.ofReal (f n ω) ∂μ :=
   calc ∑' k, ∫⁻ ω in C k, ENNReal.ofReal (f (τ k) ω) ∂μ
       ≤ ∑' k, ∫⁻ ω in C k, ENNReal.ofReal (f n ω) ∂μ :=
-        tsum_le_tsum fun k ↦ hf.setLIntegral_ofReal_le (hτ k) (hC k)
+        tsum_le_tsum fun k ↦ hf.submartingaleOnCover.setLIntegral_ofReal_le (hτ k) (hC k)
     _ = ∫⁻ ω in ⋃ k, C k, ENNReal.ofReal (f n ω) ∂μ :=
         (lintegral_iUnion (fun k ↦ ℱ.le _ _ (hC k)) hdisj _).symm
     _ ≤ ∫⁻ ω, ENNReal.ofReal (f n ω) ∂μ := setLIntegral_le_lintegral _ _
