@@ -14,18 +14,19 @@ import TauCeti.Topology.Algebra.MvPolynomial.LinearSubst
 /-!
 # Matrix coefficients of the symmetric powers of the standard representation
 
-Let `b = (Pi.basisFun R (Fin n)).symmetricPower d` be the basis of `Symᵈ(Rⁿ)` by the pure
-symmetric tensors of standard basis vectors, indexed by the unordered `d`-tuples `s` of indices.
+Let `R` be a commutative semiring. The basis `b = (Pi.basisFun R (Fin n)).symmetricPower d` of
+`Symᵈ(Rⁿ)` consists of pure symmetric tensors of standard basis vectors, indexed by unordered
+`d`-tuples `s` of indices.
 Multiplying out (`TauCeti.symPowerRepEquivPolynomialRep`) sends the basis vector at `s` to the
 monomial `Xˢ` with exponent vector `Multiset.toFinsupp s`, so the coordinates of a symmetric tensor
 are coefficients of a form, and the matrix coefficients of `g ∈ GL_n(R)` acting on `Symᵈ(Rⁿ)` are
-the coefficients of the substituted monomials `Xᵗ(g)`: polynomials with integer coefficients in
-the entries of `g`.
+the coefficients of the substituted monomials `Xᵗ(g)`. These are polynomials with natural number
+coefficients in the entries of `g`.
 
-Two consequences make the symmetric powers *integral* and *continuous*. A ring homomorphism
-`f : R → S` maps the matrix of `g` on `Symᵈ(Rⁿ)` to the matrix of `f(g)` on `Symᵈ(Sⁿ)`; for
-`ℤ_p → K` this says that `GL_n(ℤ_p)` preserves the lattice `Symᵈ(ℤ_pⁿ)` of `Symᵈ(Kⁿ)`. And over a
-topological ring the matrix of `g` depends continuously on `g`.
+Over a topological semiring the matrix depends continuously on `g`. For commutative rings, a
+homomorphism `f : R → S` maps the matrix of `g` on `Symᵈ(Rⁿ)` to the matrix of `f(g)` on
+`Symᵈ(Sⁿ)`; for `ℤ_p → K` this says that `GL_n(ℤ_p)` preserves the lattice `Symᵈ(ℤ_pⁿ)` of
+`Symᵈ(Kⁿ)`.
 
 ## Main results
 
@@ -37,7 +38,7 @@ topological ring the matrix of `g` depends continuously on `g`.
   substituted monomials.
 * `TauCeti.toMatrix_symPowerRep_map`: the matrix of `g` on the symmetric power commutes with
   changing the coefficient ring.
-* `TauCeti.continuous_toMatrix_symPowerRep`: over a topological ring the matrix of `g` is
+* `TauCeti.continuous_toMatrix_symPowerRep`: over a topological semiring the matrix of `g` is
   continuous in `g`.
 -/
 
@@ -48,7 +49,7 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-variable {R : Type} [CommRing R] {n d : ℕ}
+variable {R : Type*} [CommSemiring R] {n d : ℕ}
 
 /-- The basis vector of `Symᵈ(Rⁿ)` indexed by an unordered `d`-tuple `s` of indices multiplies out
 to the monomial with exponent vector `Multiset.toFinsupp s`, the product of the variables listed
@@ -100,9 +101,9 @@ theorem toMatrix_symPowerRep_apply (g : GL (Fin n) R) (s t : Sym (Fin n) d) :
 /-- **Symmetric powers commute with changing the coefficient ring.** For a ring homomorphism
 `f : R →+* S` and `g ∈ GL_n(R)`, the matrix of `f(g)` acting on `Symᵈ(Sⁿ)` is the image under `f`
 of the matrix of `g` acting on `Symᵈ(Rⁿ)`, in the bases of pure symmetric tensors of standard
-basis vectors. In particular `GL_n(R)` preserves the `R`-lattice of `Symᵈ(Sⁿ)` spanned by these
-basis vectors. -/
-theorem toMatrix_symPowerRep_map {S : Type} [CommRing S] (f : R →+* S) (g : GL (Fin n) R) :
+basis vectors. The ring hypotheses are those of `Matrix.GeneralLinearGroup.map`. -/
+theorem toMatrix_symPowerRep_map {R : Type*} [CommRing R] {S : Type*} [CommRing S]
+    (f : R →+* S) (g : GL (Fin n) R) :
     LinearMap.toMatrix ((Pi.basisFun S (Fin n)).symmetricPower d)
         ((Pi.basisFun S (Fin n)).symmetricPower d)
         (symPowerRep S n d (GeneralLinearGroup.map f g)) =
@@ -110,11 +111,9 @@ theorem toMatrix_symPowerRep_map {S : Type} [CommRing S] (f : R →+* S) (g : GL
         ((Pi.basisFun R (Fin n)).symmetricPower d) (symPowerRep R n d g)).map f := by
   ext s t
   rw [map_apply, toMatrix_symPowerRep_apply, toMatrix_symPowerRep_apply, ← coeff_map,
-    polynomialAction_eq_linearSubst_transpose, polynomialAction_eq_linearSubst_transpose,
-    map_linearSubst, map_monomial, f.map_one, GeneralLinearGroup.val_map_apply,
-    transpose_map]
+    map_polynomialAction, map_monomial, f.map_one, GeneralLinearGroup.val_map_apply]
 
-/-- **The matrix of a symmetric power is continuous.** Over a topological ring, the matrix of
+/-- **The matrix of a symmetric power is continuous.** Over a topological semiring, the matrix of
 `g ∈ GL_n(R)` acting on `Symᵈ(Rⁿ)`, in the basis of pure symmetric tensors of standard basis
 vectors, depends continuously on `g`: its entries are polynomials in the entries of `g`. -/
 theorem continuous_toMatrix_symPowerRep [TopologicalSpace R] [IsTopologicalSemiring R] :
