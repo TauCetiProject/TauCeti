@@ -75,8 +75,8 @@ theorem exists_stronglyMeasurable_forall_ae_eq_restrict_of_forall_setIntegral_eq
 sets and `g i` functions integrable on `R i` and bounded by `C` almost everywhere on `R i`, such
 that `g i` and `g j` have the same integral over every measurable subset of `R i ∩ R j` of finite
 measure. There is one strongly measurable function, bounded by `C` everywhere, which has the
-integrals of `g i` over all the measurable subsets of `R i`, of finite measure or not, for every
-`i`. The sets `R i` may have infinite measure, and the space `E` need not be complete. -/
+integrals of `g i` over all the subsets of `R i`, measurable or not and of finite measure or not,
+for every `i`. The sets `R i` may have infinite measure, and the space `E` need not be complete. -/
 theorem exists_forall_setIntegral_eq_of_norm_le {ι : Type*} [Countable ι] {R : ι → Set α}
     (hR : ∀ i, MeasurableSet (R i)) {g : ι → α → E}
     (hg : ∀ i, IntegrableOn (g i) (R i) μ) {C : ℝ} (hC : 0 ≤ C)
@@ -84,7 +84,7 @@ theorem exists_forall_setIntegral_eq_of_norm_le {ι : Type*} [Countable ι] {R :
     (h : ∀ i j t, MeasurableSet t → t ⊆ R i ∩ R j → μ t < ∞ →
       ∫ x in t, g i x ∂μ = ∫ x in t, g j x ∂μ) :
     ∃ g' : α → E, StronglyMeasurable g' ∧ (∀ x, ‖g' x‖ ≤ C) ∧
-      ∀ i t, MeasurableSet t → t ⊆ R i → ∫ x in t, g' x ∂μ = ∫ x in t, g i x ∂μ := by
+      ∀ i t, t ⊆ R i → ∫ x in t, g' x ∂μ = ∫ x in t, g i x ∂μ := by
   by_cases hE : CompleteSpace E
   swap
   · exact ⟨0, stronglyMeasurable_zero, by simp [hC], by simp [integral_of_not_completeSpace hE]⟩
@@ -98,22 +98,22 @@ theorem exists_forall_setIntegral_eq_of_norm_le {ι : Type*} [Countable ι] {R :
   have hg'g (i : ι) : g' =ᵐ[μ.restrict (R i)] g i := by
     filter_upwards [ae_restrict_of_ae_restrict_of_subset (subset_iUnion R i) hfg', hf i]
       with x hx hxi using hx.symm.trans hxi
-  exact ⟨g', hg'm, by simpa only [max_eq_left hC] using hg'C, fun i t _ hti ↦
+  exact ⟨g', hg'm, by simpa only [max_eq_left hC] using hg'C, fun i t hti ↦
     integral_congr_ae (ae_restrict_of_ae_restrict_of_subset hti (hg'g i))⟩
 
 /-- **Gluing of densities along an increasing sequence.** Let `R n` be an increasing sequence of
 measurable sets of finite measure and `g n` functions almost everywhere strongly measurable on
 `R n` and bounded by `C` almost everywhere on `R n`, such that `g n` and `g (n + 1)` have the same
 integral over every measurable subset of `R n`. There is one strongly measurable function, bounded
-by `C` everywhere, which has the integrals of `g n` over the measurable subsets of `R n` for every
-`n`. -/
+by `C` everywhere, which has the integrals of `g n` over all the subsets of `R n`, measurable or
+not, for every `n`. -/
 theorem exists_forall_setIntegral_eq_of_monotone {R : ℕ → Set α} (hR : ∀ n, MeasurableSet (R n))
     (hRmono : Monotone R) (hRfin : ∀ n, μ (R n) ≠ ⊤) {g : ℕ → α → E}
     (hg : ∀ n, AEStronglyMeasurable (g n) (μ.restrict (R n))) {C : ℝ} (hC : 0 ≤ C)
     (hgC : ∀ n, ∀ᵐ x ∂μ.restrict (R n), ‖g n x‖ ≤ C)
     (h : ∀ n t, MeasurableSet t → t ⊆ R n → ∫ x in t, g n x ∂μ = ∫ x in t, g (n + 1) x ∂μ) :
     ∃ g' : α → E, StronglyMeasurable g' ∧ (∀ x, ‖g' x‖ ≤ C) ∧
-      ∀ n t, MeasurableSet t → t ⊆ R n → ∫ x in t, g' x ∂μ = ∫ x in t, g n x ∂μ := by
+      ∀ n t, t ⊆ R n → ∫ x in t, g' x ∂μ = ∫ x in t, g n x ∂μ := by
   have hle (j n : ℕ) (hjn : j ≤ n) (t : Set α) (ht : MeasurableSet t) (htj : t ⊆ R j) :
       ∫ x in t, g j x ∂μ = ∫ x in t, g n x ∂μ := by
     induction n, hjn using Nat.le_induction with

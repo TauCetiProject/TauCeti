@@ -139,7 +139,7 @@ theorem HasRNP.exists_forall_setIntegral_eq_of_forall_eNorm_le (hX : HasRNP X)
   -- Gluing the constant family `f` replaces it by a function bounded everywhere.
   obtain ⟨g, hg, hgC, hgf⟩ := exists_forall_setIntegral_eq_of_norm_le hR hf C.coe_nonneg hfC
     fun _ _ _ _ _ _ ↦ rfl
-  exact ⟨g, hg, hgC, fun i t ht hti ↦ (hgf i t ht hti).trans (hfν i t ht hti)⟩
+  exact ⟨g, hg, hgC, fun i t ht hti ↦ (hgf i t hti).trans (hfν i t ht hti)⟩
 
 end Measure
 
