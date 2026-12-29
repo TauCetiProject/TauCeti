@@ -570,8 +570,8 @@ theorem isIrreducible_whittakerModel [hρ : ρ.IsIrreducible] {ℓ : ρ.whittake
       (whittakerModel ℓ).toRepresentation :=
   (whittakerModelEquiv ℓ hℓ).isIrreducible hρ
 
-/-- **Uniqueness of the Whittaker model.** If the Whittaker functionals of `ρ` form a space of
-dimension at most one, all nonzero functionals have the same Whittaker model. -/
+/-- **The Whittaker model under multiplicity one.** If the Whittaker functionals of `ρ` form a space
+of dimension at most one, all nonzero functionals have the same Whittaker model. -/
 theorem whittakerModel_eq_of_rank_le_one
     (h : Module.rank k (ρ.whittakerFunctionals ψ) ≤ 1) {ℓ ℓ' : ρ.whittakerFunctionals ψ}
     (hℓ : ℓ ≠ 0) (hℓ' : ℓ' ≠ 0) : whittakerModel ℓ = whittakerModel ℓ' := by
