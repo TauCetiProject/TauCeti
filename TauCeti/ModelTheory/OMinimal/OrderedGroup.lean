@@ -112,9 +112,8 @@ theorem exists_nsmul_eq_of_definable_add (hadd : S.Definable 3 {x | x 2 = x 0 + 
 /-- An ordered abelian group carrying an o-minimal structure in which addition is definable is
 densely ordered. -/
 theorem denselyOrdered_of_definable_add (hadd : S.Definable 3 {x | x 2 = x 0 + x 1}) :
-    DenselyOrdered R := by
-  refine ⟨fun a b hab => ?_⟩
-  obtain ⟨m, hm⟩ := exists_nsmul_eq_of_definable_add hadd two_ne_zero (a + b)
-  exact ⟨m, mem_Ioo_of_two_nsmul_eq_add hab hm⟩
+    DenselyOrdered R :=
+  denselyOrdered_of_forall_even fun x => (even_iff_exists_two_nsmul x).2 <|
+    (exists_nsmul_eq_of_definable_add hadd two_ne_zero x).imp fun _ h => h.symm
 
 end TauCeti.OMinimalStructure
