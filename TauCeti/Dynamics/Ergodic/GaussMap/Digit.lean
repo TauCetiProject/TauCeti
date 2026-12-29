@@ -35,6 +35,8 @@ If `Int.fract v` is fixed by `y ↦ (a + y)⁻¹` for a natural number `a`, the 
 * `Real.gaussDigit_gaussMap`: digit `n` of `T x` is digit `n + 1` of `x`.
 * `Real.gaussDigit_iterate_gaussMap`: digit `n` of `T^[k] x` is digit `n + k` of `x`.
 * `Real.inv_eq_gaussDigit_zero_add_gaussMap`: for `0 ≤ x`, `x⁻¹` is digit `0` of `x` plus `T x`.
+* `Real.inv_iterate_gaussMap_eq_gaussDigit_add`: for `0 ≤ x`, `(T^[n] x)⁻¹` is digit `n` of `x`
+  plus `T^[n + 1] x`.
 * `Real.gaussDigit_inv_natCast_add_zero`: for `a : ℕ` and `y ∈ [0, 1)`, digit `0` of
   `(a + y)⁻¹` is `a`.
 * `Real.measurable_gaussDigit`: each digit is a measurable function of `x`.
@@ -50,6 +52,11 @@ If `Int.fract v` is fixed by `y ↦ (a + y)⁻¹` for a natural number `a`, the 
   `Real.partDens_get?_eq_some_gaussDigit_of_not_terminatedAt`: before the continued fraction
   of `v` terminates, its partial denominator `n` is `some` of the digit `n` of `Int.fract v`,
   and of `v` itself for `v ∈ [0, 1)`.
+* `Real.terminatedAt_iff_iterate_gaussMap_fract_eq_zero`: the continued fraction of `v` has
+  terminated at `n` if and only if `T^[n] (Int.fract v) = 0`.
+* `Real.intFractPair_stream_succ_eq_some`: before termination, the entry `n + 1` of the stream
+  computing the continued fraction of `v` consists of the digit `n` of `Int.fract v` and the
+  iterate `T^[n + 1] (Int.fract v)`.
 * `Irrational.partDens_get?_eq_some_gaussDigit_fract`: for each irrational `v`, the partial
   denominator `n` of `GenContFract.of v` is `some` of the digit `n` of `Int.fract v`.
 * `Irrational.partDens_get?_eq_some_gaussDigit`: for an irrational `x ∈ [0, 1]`, the partial
@@ -64,7 +71,7 @@ If `Int.fract v` is fixed by `y ↦ (a + y)⁻¹` for a natural number `a`, the 
 
 public section
 
-open GenContFract (of)
+open GenContFract (of IntFractPair)
 open TauCeti
 
 namespace Real
@@ -103,6 +110,16 @@ theorem inv_eq_gaussDigit_zero_add_gaussMap {x : ℝ} (hx : 0 ≤ x) :
     x⁻¹ = gaussDigit x 0 + gaussMap x := by
   rw [gaussDigit_zero, gaussMap_apply, natCast_floor_eq_intCast_floor (inv_nonneg.2 hx),
     Int.floor_add_fract]
+
+/-- For `0 ≤ x`, the inverse of `gaussMap^[n] x` is digit `n` of `x` plus `gaussMap^[n + 1] x`. -/
+theorem inv_iterate_gaussMap_eq_gaussDigit_add {x : ℝ} (hx : 0 ≤ x) (n : ℕ) :
+    ((gaussMap^[n]) x)⁻¹ = gaussDigit x n + (gaussMap^[n + 1]) x := by
+  have hn : 0 ≤ (gaussMap^[n]) x := by
+    cases n with
+    | zero => rwa [Function.iterate_zero_apply]
+    | succ n => rw [Function.iterate_succ_apply']; exact (gaussMap_mem_Ico _).1
+  rw [inv_eq_gaussDigit_zero_add_gaussMap hn, gaussDigit_iterate_gaussMap, Nat.zero_add,
+    Function.iterate_succ_apply']
 
 /-- For a natural number `a` and `y ∈ [0, 1)`, digit `0` of `(a + y)⁻¹` is `a`. For `a ≥ 1` the
 maps `y ↦ (a + y)⁻¹` are the inverse branches of the Gauss map, see
@@ -176,6 +193,38 @@ theorem partDens_get?_eq_some_gaussDigit_of_not_terminatedAt {x : ℝ} {n : ℕ}
     (hx : x ∈ Set.Ico (0 : ℝ) 1) (h : ¬ (of x).TerminatedAt n) :
     (of x).partDens.get? n = some (gaussDigit x n : ℝ) := by
   rw [partDens_get?_eq_some_gaussDigit_fract_of_not_terminatedAt h, Int.fract_eq_self.2 hx]
+
+/-- The continued fraction of `v` has terminated at `n` if and only if the orbit of `Int.fract v`
+under the Gauss map has reached `0` at time `n`. -/
+theorem terminatedAt_iff_iterate_gaussMap_fract_eq_zero (v : ℝ) (n : ℕ) :
+    (of v).TerminatedAt n ↔ (gaussMap^[n]) (Int.fract v) = 0 := by
+  have ht := iterate_gaussMap_mem_Ico ⟨Int.fract_nonneg v, Int.fract_lt_one v⟩ n
+  rw [← partQuot_eq_zero_iff, partQuot_eq_gaussDigit_fract, ← not_iff_not, ← ne_eq,
+    ← Nat.pos_iff_ne_zero, gaussDigit_pos_iff]
+  exact ⟨fun h => h.1.ne', fun h => ⟨ht.1.lt_of_ne' h, ht.2.le⟩⟩
+
+/-- **The Gauss orbit in the continued fraction algorithm.** If the continued fraction of `v` has
+not terminated at `n`, the entry `n + 1` of the stream computing it consists of the digit `n` of
+`Int.fract v` and the iterate `n + 1` of the Gauss map at `Int.fract v`. The entry `0` is
+`(⌊v⌋, Int.fract v)`. -/
+theorem intFractPair_stream_succ_eq_some {v : ℝ} {n : ℕ} (h : ¬ (of v).TerminatedAt n) :
+    IntFractPair.stream v (n + 1) =
+      some ⟨gaussDigit (Int.fract v) n, (gaussMap^[n + 1]) (Int.fract v)⟩ := by
+  have key (y : ℝ) (hy : 0 ≤ y) :
+      IntFractPair.of y⁻¹ = ⟨(⌊y⁻¹⌋₊ : ℤ), gaussMap y⟩ := by
+    rw [IntFractPair.of, gaussMap_apply, Int.natCast_floor_eq_floor (inv_nonneg.2 hy)]
+  have h0 := mt (terminatedAt_iff_iterate_gaussMap_fract_eq_zero v n).2 h
+  induction n with
+  | zero =>
+    rw [IntFractPair.stream_succ_of_some (IntFractPair.stream_zero v)
+      (by simpa only [IntFractPair.of, Function.iterate_zero_apply] using h0)]
+    simpa [IntFractPair.of] using key _ (Int.fract_nonneg v)
+  | succ n ih =>
+    have hn : ¬(of v).TerminatedAt n := mt (GenContFract.terminated_stable n.le_succ) h
+    rw [IntFractPair.stream_succ_of_some
+      (ih hn (mt (terminatedAt_iff_iterate_gaussMap_fract_eq_zero v n).2 hn)) h0,
+      key _ (iterate_gaussMap_mem_Ico ⟨Int.fract_nonneg v, Int.fract_lt_one v⟩ _).1,
+      ← gaussDigit_def, ← Function.iterate_succ_apply' gaussMap]
 
 end Real
 

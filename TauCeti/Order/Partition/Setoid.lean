@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Set.Card
+public import TauCeti.Data.Setoid.Pair
 public import TauCeti.Order.Partition.Finpartition
 
 /-!
@@ -34,6 +35,8 @@ part.
 * `Setoid.blocks`: the partition of a finite type into the classes of an equivalence relation.
 * `Finpartition.equivSetoid`: the order isomorphism `Finpartition (univ : Finset α) ≃o Setoid α`,
   whose inverse is `Setoid.blocks` (`Finpartition.equivSetoid_symm_apply`).
+* `Finpartition.equivSetoid_pairPartition`: the relation of the partition whose only part with more
+  than one point is `{i, j}` is `TauCeti.pairSetoid i j`.
 * `Finpartition.card_quotient_equivSetoid`: the relation of a partition has as many classes as
   the partition has parts.
 * `Setoid.card_parts_blocks`: the partition into classes has as many parts as there are classes.
@@ -211,6 +214,19 @@ theorem equivSetoid_rel {P : Finpartition (univ : Finset α)} {a b : α} :
     equivSetoid P a b ↔ b ∈ P.part a := by
   rw [equivSetoid_apply, Setoid.ker_def, eq_comm,
     ← P.mem_part_iff_part_eq_part (mem_univ b) (mem_univ a)]
+
+/-- The equivalence relation of the partition of a finite type with the part `{i, j}` and all other
+parts singletons is `TauCeti.pairSetoid i j`. -/
+@[simp]
+theorem equivSetoid_pairPartition {i j : α} {hij : {i, j} ⊆ (univ : Finset α)} :
+    equivSetoid (pairPartition univ i j hij) = TauCeti.pairSetoid i j := by
+  refine Setoid.ext fun a b => ?_
+  rw [equivSetoid_rel, TauCeti.pairSetoid_rel]
+  by_cases ha : a ∈ ({i, j} : Finset α)
+  · rw [part_pairPartition_of_mem ha]
+    grind
+  · rw [part_pairPartition_of_notMem (mem_univ a) ha]
+    grind
 
 /-- The equivalence relation of a partition of a finite type has as many classes as the partition
 has parts. -/

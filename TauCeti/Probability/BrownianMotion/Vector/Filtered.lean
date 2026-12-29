@@ -9,6 +9,7 @@ public import TauCeti.Probability.BrownianMotion.Filtered
 public import TauCeti.Probability.BrownianMotion.Vector.InnerProduct
 public import TauCeti.Probability.Process.Filtration.AmbientNullAugmentation
 import TauCeti.Probability.Independence.Completion
+import TauCeti.Probability.Independence.Process.HasIndepIncrements
 
 /-!
 # Vector pre-Brownian motion relative to a filtration
@@ -39,6 +40,9 @@ the coordinates along an orthonormal basis turns the coordinate predicate into t
 * `TauCeti.Probability.IsFilteredPreBrownian.ambientNullAugmentation`: the ambient-measurable null
   events can be adjoined to `ℱ`.
 * `TauCeti.Probability.IsFilteredPreBrownianVector`: the coordinate predicate.
+* `TauCeti.Probability.IsFilteredPreBrownian.isFilteredPreBrownianVector_of_orthonormal`: in a
+  separable space, the inner products with an orthonormal family form a vector pre-Brownian motion
+  relative to `ℱ`.
 * `TauCeti.Probability.IsFilteredPreBrownianVector.isFilteredPreBrownianReal`: each coordinate
   is a pre-Brownian motion relative to `ℱ`.
 * `TauCeti.Probability.IsFilteredPreBrownianVector.precomp`: restricting to a subfamily of
@@ -51,6 +55,9 @@ the coordinates along an orthonormal basis turns the coordinate predicate into t
 * `TauCeti.Probability.IsPreBrownianVector.isFilteredPreBrownianVector_natural`: a vector
   pre-Brownian motion with countably many coordinates is a vector pre-Brownian motion relative to
   its natural filtration.
+* `TauCeti.Probability.IsPreBrownian.isFilteredPreBrownian_natural`: a pre-Brownian motion in a
+  separable Hilbert space with strongly measurable values is a pre-Brownian motion relative to its
+  natural filtration.
 
 ## References
 
@@ -126,6 +133,22 @@ structure IsFilteredPreBrownianVector (ℱ : Filtration ℝ≥0 mΩ) (B : ι →
   /-- The vector increment `(B i t - B i s)ᵢ` is independent of `ℱ s`. -/
   indep_sub ⦃s t : ℝ≥0⦄ : s ≤ t →
     Indep (.comap (fun ω i ↦ B i t ω - B i s ω) inferInstance) (ℱ s) P
+
+/-- In a separable space, the inner products of a pre-Brownian motion relative to `ℱ` with an
+orthonormal family, finite or infinite, form a vector pre-Brownian motion relative to `ℱ`. -/
+theorem IsFilteredPreBrownian.isFilteredPreBrownianVector_of_orthonormal
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [SecondCountableTopology E] [MeasurableSpace E]
+    [BorelSpace E] {W : ℝ≥0 → Ω → E} (hW : IsFilteredPreBrownian ℱ W P) {v : ι → E}
+    (hv : Orthonormal ℝ v) : IsFilteredPreBrownianVector ℱ (fun i t ω ↦ ⟪v i, W t ω⟫) P where
+  toIsPreBrownianVector := hW.toIsPreBrownian.isPreBrownianVector_of_orthonormal hv
+  adapted i t := (by fun_prop : Measurable fun x : E ↦ ⟪v i, x⟫).comp (hW.adapted t)
+  indep_sub s t hst := by
+    refine indep_of_indep_of_le_left (hW.indep_sub hst) ?_
+    have hfun : (fun ω i ↦ ⟪v i, W t ω⟫ - ⟪v i, W s ω⟫) =
+        (fun x i ↦ ⟪v i, x⟫) ∘ (W t - W s) := by
+      ext ω i
+      simp [inner_sub_right]
+    exact MeasurableSpace.comap_le_comap_of_eq_comp (fun (x : E) i ↦ ⟪v i, x⟫) (by fun_prop) hfun
 
 namespace IsFilteredPreBrownianVector
 
@@ -219,5 +242,18 @@ theorem IsPreBrownianVector.isFilteredPreBrownianVector_natural [Countable ι]
     rw [hswap, ← MeasurableSpace.comap_comp]
     exact MeasurableSpace.comap_mono (by fun_prop : Measurable
       fun (x : ι → Set.Iic s → ℝ) (u : Set.Iic s) i ↦ x i u).comap_le
+
+/-- A pre-Brownian motion in a separable real Hilbert space, all of whose values are strongly
+measurable, is a pre-Brownian motion relative to its natural filtration. This extends the scalar
+theorem `ProbabilityTheory.IsPreBrownianReal.isFilteredPreBrownianReal_natural` to Hilbert spaces.
+-/
+theorem IsPreBrownian.isFilteredPreBrownian_natural [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [CompleteSpace E] [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E]
+    {W : ℝ≥0 → Ω → E} (hW : IsPreBrownian W P) (hmeas : ∀ t, StronglyMeasurable (W t)) :
+    IsFilteredPreBrownian (Filtration.natural W hmeas) W P where
+  toIsPreBrownian := hW
+  adapted := (Filtration.stronglyAdapted_natural hmeas).adapted
+  indep_sub _ _ hst :=
+    hW.hasIndepIncrements.indep_comap_sub_natural hmeas hW.eval_zero_ae_eq_zero hst
 
 end TauCeti.Probability

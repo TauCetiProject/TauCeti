@@ -405,13 +405,10 @@ theorem _root_.StrongConvexOn.exists_isGeodesicSegment_interactionEnergy_le
   -- The mean displacement of `π` is the difference of the means of its marginals.
   have hmean : ∫ z, z.1 - z.2 ∂π =
       ∫ x, x ∂((μ₀ : ProbabilityMeasure E) : Measure E) -
-        ∫ x, x ∂((μ₁ : ProbabilityMeasure E) : Measure E) := by
-    have h₀ : Integrable (fun z : E × E ↦ z.1) π := hπ.integrable_comp_fst
+        ∫ x, x ∂((μ₁ : ProbabilityMeasure E) : Measure E) :=
+    (hπ.integral_sub_integral_eq
       ((WassersteinSpace.hasFiniteMoment μ₀).memLp_id.integrable one_le_two)
-    have h₁ : Integrable (fun z : E × E ↦ z.2) π := hπ.integrable_comp_snd
-      ((WassersteinSpace.hasFiniteMoment μ₁).memLp_id.integrable one_le_two)
-    rw [integral_sub h₀ h₁, hπ.integral_comp_fst (f := fun x ↦ x) aestronglyMeasurable_id,
-      hπ.integral_comp_snd (f := fun x ↦ x) aestronglyMeasurable_id]
+      ((WassersteinSpace.hasFiniteMoment μ₁).memLp_id.integrable one_le_two)).symm
   -- The double integral of the remainder is twice the variance of the displacement.
   have hvar : ∫ z, ‖(z.1.1 - z.1.2) - (z.2.1 - z.2.2)‖ ^ 2 ∂π.prod π =
       2 * (dist μ₀ μ₁ ^ 2 -

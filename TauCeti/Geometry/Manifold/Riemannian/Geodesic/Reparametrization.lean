@@ -37,6 +37,9 @@ geodesic on an open interval acquires initial data once an interior parameter `�
 * `TauCeti.Manifold.IsGeodesicCurveOnFrom.mono` and
   `TauCeti.Manifold.IsGeodesicCurveOnFrom.comp_mul_left`: the two operations on a geodesic with
   prescribed initial data.
+* `TauCeti.Manifold.IsGeodesicCurveOn.isGeodesicCurveOnFrom_comp_affine`: reparametrizing a
+  geodesic on any parameter set by `t ↦ a * t + b` gives a geodesic with initial data
+  `(γ b, a • γ'(b))`, the velocity at `b` taken within the original parameter set.
 * `TauCeti.Manifold.IsGeodesicCurveOn.isGeodesicCurveOnFrom_comp_add_const`: translating a
   geodesic on an open interval so that an interior parameter `τ` becomes `0` gives a geodesic with
   initial data `(γ τ, γ'(τ))`.
@@ -109,21 +112,33 @@ theorem IsGeodesicCurveOnFrom.mono (h : IsGeodesicCurveOnFrom I γ s p v) (hu : 
       (h.isGeodesicCurveOn.mdifferentiableOn 0 (hus h0))]
     exact h.initial_eq
 
+/-- **Restarting a geodesic at any parameter.** If `γ` is a geodesic on `s` and the affine map
+`t ↦ a * t + b` carries a parameter set `u ∋ 0` into `s`, then `γ (a * t + b)` is a geodesic on `u`
+with initial data `(γ b, a • γ'(b))`, the velocity at `b` being taken within `s`. The parameter
+`b` may be an endpoint of `s`, where the velocity is one-sided. -/
+theorem IsGeodesicCurveOn.isGeodesicCurveOnFrom_comp_affine (h : IsGeodesicCurveOn I γ s)
+    (a b : ℝ) (hu : UniqueDiffOn ℝ u) (hmaps : MapsTo (fun t : ℝ ↦ a * t + b) u s)
+    (h0 : (0 : ℝ) ∈ u) :
+    IsGeodesicCurveOnFrom I (γ ∘ fun t : ℝ ↦ a * t + b) u (γ b)
+      (a • curveVelocityWithin I γ s b) where
+  isGeodesicCurveOn := h.comp_affine a b hu hmaps
+  zero_mem := h0
+  initial_eq := by
+    rw [curveVelocityWithin_comp ((hasDerivAt_const_mul a).add_const b).hasDerivWithinAt hmaps
+      (h.mdifferentiableOn _ (hmaps h0)) (hu 0 h0), Function.comp_apply, mul_zero, zero_add]
+
 /-- The reparametrization `t ↦ a * t` fixes the initial parameter `0`, so a geodesic with
 prescribed initial data keeps its initial point and has its initial velocity multiplied by `a`. -/
 theorem IsGeodesicCurveOnFrom.comp_mul_left (h : IsGeodesicCurveOnFrom I γ s p v) (a : ℝ)
     (hu : UniqueDiffOn ℝ u) (hmaps : MapsTo (fun t : ℝ ↦ a * t) u s) (h0 : (0 : ℝ) ∈ u) :
-    IsGeodesicCurveOnFrom I (γ ∘ fun t : ℝ ↦ a * t) u p (a • v) where
-  isGeodesicCurveOn := by
-    simpa using h.isGeodesicCurveOn.comp_affine a 0 hu (fun t ht ↦ by simpa using hmaps ht)
-  zero_mem := h0
-  initial_eq := by
-    rw [curveVelocityWithin_comp (hasDerivAt_const_mul a).hasDerivWithinAt hmaps
-      (h.isGeodesicCurveOn.mdifferentiableOn _ (hmaps h0)) (hu 0 h0)]
-    rw [Function.comp_apply, mul_zero]
-    -- Scaling the fibre component by `a` is a map of the tangent bundle, so it can be applied
-    -- to the bundled initial data of `h`.
-    exact congrArg (fun z : TangentBundle I M ↦ TotalSpace.mk' E z.proj (a • z.snd)) h.initial_eq
+    IsGeodesicCurveOnFrom I (γ ∘ fun t : ℝ ↦ a * t) u p (a • v) := by
+  have h' := h.isGeodesicCurveOn.isGeodesicCurveOnFrom_comp_affine a 0 hu
+    (fun t ht ↦ by simpa using hmaps ht) h0
+  simp only [add_zero] at h'
+  -- Scaling the fibre component by `a` is a map of the tangent bundle, so it can be applied
+  -- to the bundled initial data of `h`.
+  exact ⟨h'.isGeodesicCurveOn, h0, h'.initial_eq.trans
+    (congrArg (fun z : TangentBundle I M ↦ TotalSpace.mk' E z.proj (a • z.snd)) h.initial_eq)⟩
 
 /-- **Restarting a geodesic.** Translating a geodesic `γ` on an open interval `(a, b)` in time,
 so that a parameter `τ ∈ (a, b)` becomes `0`, gives a geodesic on `(a - τ, b - τ)` with initial
@@ -133,16 +148,10 @@ theorem IsGeodesicCurveOn.isGeodesicCurveOnFrom_comp_add_const {a b τ : ℝ}
     IsGeodesicCurveOnFrom I (γ ∘ fun u : ℝ ↦ u + τ) (Ioo (a - τ) (b - τ)) (γ τ)
       (curveVelocity I γ τ) := by
   have h0 : (0 : ℝ) ∈ Ioo (a - τ) (b - τ) := ⟨sub_neg.mpr hτ.1, sub_pos.mpr hτ.2⟩
-  refine ⟨?_, h0, ?_⟩
-  · simpa only [one_mul] using hγ.comp_affine 1 τ (uniqueDiffOn_Ioo _ _)
-      fun u hu ↦ ⟨by linarith [hu.1], by linarith [hu.2]⟩
-  · have hd : HasDerivAt (fun u : ℝ ↦ u + τ) 1 0 := (hasDerivAt_id (0 : ℝ)).add_const τ
-    have hγτ : MDifferentiableAt 𝓘(ℝ, ℝ) I γ (0 + τ) := by
-      simpa only [zero_add] using
-        (hγ.contMDiffOn.contMDiffAt (isOpen_Ioo.mem_nhds hτ)).mdifferentiableAt two_ne_zero
-    rw [curveVelocityWithin_of_mem_nhds (isOpen_Ioo.mem_nhds h0), curveVelocity_comp hd hγτ,
-      one_smul, Function.comp_apply]
-    exact congrArg (fun u : ℝ ↦ TotalSpace.mk' E (γ u) (curveVelocity I γ u)) (zero_add τ)
+  have h := hγ.isGeodesicCurveOnFrom_comp_affine 1 τ (uniqueDiffOn_Ioo (a - τ) (b - τ))
+    (fun u hu ↦ ⟨by linarith [hu.1], by linarith [hu.2]⟩) h0
+  rw [one_smul, curveVelocityWithin_of_mem_nhds (isOpen_Ioo.mem_nhds hτ)] at h
+  simpa only [one_mul] using h
 
 end TauCeti.Manifold
 

@@ -6,20 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
+public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.EssentiallyTempered
 public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Restriction
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Etale
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Sl2Triple
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Representation.IntegralEigenvalue
 import TauCeti.Algebra.AlgebraicGroup.Representation.Tangent
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Intertwining
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Pure
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
+import TauCeti.RepresentationTheory.Intertwining
+import TauCeti.RepresentationTheory.Langlands.ArthurHom.Isogeny
 import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Sl2Triple
 
 /-!
-# Pure Weil–Deligne parameters and isogenies
+# Pure and essentially tempered Weil–Deligne parameters under isogenies
 
 Let `f : G₂ → G₁` be an isogeny of affine groups of finite type over a field `E` of characteristic
 zero, for instance `SL₂ → PGL₂`. The group `G₂` has more representations than `G₁`, and a point of
@@ -45,10 +49,17 @@ the groups need not be of finite type. So if
 `G₂`, defined on `W` or on the Weil group of a finite extension, is geometric: on every
 representation of `G₂` its eigenvalues are Weil numbers of integer weight.
 
+Essential temperedness at an embedding `ι : E → ℂ` is likewise preserved and reflected by isogenies
+(`TauCeti.GroupWeilDeligneParameter.isEssentiallyTempered_map_iff_of_isIsogeny`): the homomorphism
+from `W × SL₂` with which a parameter is associated lifts to `G₂`, and the adjoint representations
+of `G₂` and `G₁` agree.
+
 ## Main results
 
 * `TauCeti.GroupWeilDeligneParameter.isPure_map_iff_of_isIsogeny`: isogenies preserve and reflect
   purity.
+* `TauCeti.GroupWeilDeligneParameter.isEssentiallyTempered_map_iff_of_isIsogeny`: isogenies
+  preserve and reflect essential temperedness at `ι`.
 * `TauCeti.GroupWeilDeligneParameter.existsUnique_map_eq_of_isIsogeny`: for `q ≠ 1` and a
   nontrivial degree map, a lift of the homomorphism `φ` with open kernel through an isogeny extends
   uniquely to a lift of the parameter.
@@ -65,7 +76,7 @@ representation of `G₂` its eigenvalues are Weil numbers of integer weight.
 
 public section
 
-open CategoryTheory TauCeti TauCeti.Cocharacter WithConv
+open CategoryTheory Module TauCeti TauCeti.Cocharacter TauCeti.Langlands WithConv
 
 namespace TauCeti
 
@@ -146,6 +157,51 @@ theorem isPure_map_iff_of_isIsogeny [Algebra.FiniteType E H₁] (hf : CommHopfAl
       fun Φ hΦ ↦ isGradedPure_of_isPure_map hf hD hN hΦ M
 
 end Purity
+
+/-! ### Essential temperedness -/
+
+section EssentiallyTempered
+
+attribute [local instance] Derivation.adjointComodule
+
+omit [Algebra ℚ E] in
+/-- **Isogenies preserve and reflect essential temperedness.** Let `f : G₂ → G₁` be an isogeny of
+affine groups of finite type. A Weil–Deligne parameter with values in `G₂` is essentially tempered
+at `ι` exactly when its image in `G₁` is. The kernel of `f` need not be central. -/
+theorem isEssentiallyTempered_map_iff_of_isIsogeny [SeparatelyContinuousMul W]
+    [Algebra.FiniteType E H₁] [Module.Finite E (Bialgebra.CotangentSpace E H₂)] {ι : E →+* ℂ}
+    {D : GroupWeilDeligneParameter E W H₂ deg q} (hf : CommHopfAlgCat.IsIsogeny f) :
+    (D.map f.hom).IsEssentiallyTempered ι ↔ D.IsEssentiallyTempered ι := by
+  have := ι.charZero
+  have hbij := hf.dualCotangentMap_bijective_of_charZero
+  -- The isogeny identifies the adjoint representations.
+  have hAd (ψ : ArthurHom W H₂) :
+      Representation.IsIotaBounded ι ((Comodule.basePointsRepresentation (H := H₂)
+        (Dual E (Bialgebra.CotangentSpace E H₂))).comp ψ.weil) ↔
+      Representation.IsIotaBounded ι ((Comodule.basePointsRepresentation (H := H₁)
+        (Dual E (Bialgebra.CotangentSpace E H₁))).comp (ψ.map f).weil) := by
+    have hu : ⇑(f.hom.dualCotangentIntertwiner.res ψ.weil) = Derivation.dualCotangentMap f.hom :=
+      (Representation.IntertwiningMap.coe_res _ _).trans
+        (funext f.hom.dualCotangentIntertwiner_apply)
+    rw [ArthurHom.weil_map, ← MonoidHom.comp_assoc]
+    exact ⟨fun h ↦ h.of_surjective _ (hu ▸ hbij.surjective),
+      fun h ↦ h.of_injective _ (hu ▸ hbij.injective)⟩
+  simp only [isEssentiallyTempered_iff_exists]
+  constructor
+  · rintro ⟨ψ, χ, hχ, hψ, hD, hb⟩
+    obtain ⟨ψ', ⟨rfl, hφ⟩, -⟩ := ψ.existsUnique_map_eq_of_isIsogeny hf χ D.φ <| by
+      rw [← ofArthurHom_φ ψ χ hχ hψ, ← hD]
+      exact (MonoidHom.ext fun w ↦ map_φ f.hom D w).symm
+    refine ⟨ψ', χ, hχ, hφ ▸ D.isOpen_ker, GroupWeilDeligneParameter.ext
+      (hφ.symm.trans (ofArthurHom_φ ..).symm) ?_, (hAd ψ').2 hb⟩
+    refine (hf.derivationCompLieHom_bijective_of_etaleKernel (B := E)
+      hf.algebraEtale_quotient_kernelHopfIdeal_of_charZero).injective ?_
+    rw [derivationCompLieHom_apply, derivationCompLieHom_apply, ← map_N, hD, ofArthurHom_N,
+      ofArthurHom_N, ArthurHom.nilpotent_map]
+  · rintro ⟨ψ, χ, hχ, hψ, rfl, hb⟩
+    exact ⟨ψ.map f, χ, hχ, _, map_ofArthurHom ψ χ hχ hψ f, (hAd ψ).1 hb⟩
+
+end EssentiallyTempered
 
 /-! ### Lifts of parameters -/
 
