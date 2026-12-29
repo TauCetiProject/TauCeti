@@ -96,13 +96,6 @@ theorem circlePowIso_hom_naturality {B B' : FiniteRankAtlas ℂ (X × Circle)} (
     f ≫ (circlePowIso B' k).hom = (circlePowIso B k).hom ≫ f := by
   simp
 
-/-- Multiplication by `zᵏ` commutes with pullback along maps of `X`. -/
-theorem pullbackMap_circlePowIso_hom {X' : Type w} [TopologicalSpace X'] (h : C(X', X))
-    (B : FiniteRankAtlas ℂ (X × Circle)) (k : ℤ) :
-    pullbackMap (h.prodMap (.id Circle)) (circlePowIso B k).hom =
-      (circlePowIso (B.pullback (h.prodMap (.id Circle))) k).hom := by
-  simp
-
 /-- Exponents add in composites of multiplications by powers of the circle coordinate. -/
 @[simp] theorem circlePowIso_trans (B : FiniteRankAtlas ℂ (X × Circle)) (k l : ℤ) :
     circlePowIso B k ≪≫ circlePowIso B l = circlePowIso B (k + l) := by

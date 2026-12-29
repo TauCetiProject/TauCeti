@@ -228,20 +228,11 @@ theorem FiniteRankAtlasHomotopic.refl_of_isNilpotent_sub_one [NormedAlgebra ℝ 
   let N := FiniteRankAtlas.pullbackEnd A (ContinuousMap.fst : C(X × unitInterval, X))
     (.of σ.hom - 1)
   have hN : IsNilpotent N := h.map _
-  have hcN : IsNilpotent (c • N) := by
-    rw [Algebra.smul_def]
-    exact Commute.isNilpotent_mul_left (Algebra.commutes c N) hN
-  have hu := (isUnit_iff_isIso _).1 hcN.isUnit_one_add
-  convert hu using 1
-  refine FiniteRankAtlas.hom_ext fun ⟨x, t⟩ ↦ ?_
-  refine (FiniteRankAtlas.fiberMap_lineMapHom _ _ x t).trans ?_
-  rw [AffineMap.lineMap_apply_module', add_comm]
-  simp only [End.add_asHom, End.one_asHom, End.smul_asHom, FiniteRankAtlas.fiberMap_add,
-    FiniteRankAtlas.fiberMap_smul, FiniteRankAtlas.asHom_pullbackEnd,
-    FiniteRankAtlas.fiberMap_pullbackMap, N, End.sub_asHom, FiniteRankAtlas.fiberMap_sub,
-    FiniteRankAtlas.fiberMap_id, refl_hom]
-  -- The fibres over `(x, t)` are those over `x` by unfolding `pullback`.
-  rfl
+  -- Instance search does not find this inside `IsNilpotent.smul`.
+  have := IsScalarTower.right (R := C(X × unitInterval, 𝕜))
+    (A := End (A.pullback (ContinuousMap.fst : C(X × unitInterval, X))))
+  convert (isUnit_iff_isIso _).1 (hN.smul c).isUnit_one_add using 1
+  simp [FiniteRankAtlas.lineMapHom, AffineMap.lineMap_apply_module', add_comm, N, c]
 
 end CategoryTheory.Iso
 
