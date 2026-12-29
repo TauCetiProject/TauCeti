@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 public import TauCeti.Geometry.Euclidean.Altitude
 public import TauCeti.Geometry.Euclidean.Volume.Simplex
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Locality
+import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq
 
 /-!
 # Sobolev traces on simplex facets
@@ -129,6 +130,23 @@ theorem facetTrace_ae_eq_of_continuousOn (K : Simplex ℝ F (n + 1))
     hf hu
   exact (K.coeFn_facetTrace hF hp i u).trans
     (ae_mono (K.restrict_euclideanHausdorffMeasure_faceOpposite_le_frontier hF i) htrace)
+
+/-- The squared L² error between a facet trace and a continuous representative of
+another Sobolev function equals the squared trace norm of the difference. -/
+theorem integral_facetTrace_sub_sq (K : Simplex ℝ F (n + 1)) (hF : finrank ℝ F = n + 1)
+    (i : Fin (n + 2)) {u v : W1p μ K.cellOpen 2} {f : F → ℝ}
+    (hf : ContinuousOn f (closure (K.cellOpen : Set F)))
+    (hv : W1p.value v =ᵐ[μ.restrict (K.cellOpen : Set F)] f) :
+    (∫ x in (K.faceOpposite i).closedInterior,
+      (K.facetTrace hF ENNReal.ofNat_ne_top i u x - f x) ^ 2 ∂μHE[n]) =
+      ‖K.facetTrace hF ENNReal.ofNat_ne_top i (u - v)‖ ^ 2 := by
+  rw [map_sub]
+  symm
+  apply L2.norm_sq_eq_integral_sq_of_ae_eq
+  filter_upwards [Lp.coeFn_sub (K.facetTrace hF ENNReal.ofNat_ne_top i u)
+    (K.facetTrace hF ENNReal.ofNat_ne_top i v),
+    K.facetTrace_ae_eq_of_continuousOn hF ENNReal.ofNat_ne_top i hf hv] with x h₁ h₂
+  rw [h₁, Pi.sub_apply, h₂]
 
 variable [FiniteDimensional ℝ F]
 
