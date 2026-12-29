@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Group.WordMetric.Quasiconvex
 public import TauCeti.Geometry.Group.WordMetric.Space
 public import TauCeti.Topology.MetricSpace.Coarse.QuasiIsometry
 import Mathlib.Data.Fintype.Order
+import Mathlib.Data.Set.List
 import TauCeti.Analysis.Polynomial.Exp.Growth
 import TauCeti.Geometry.Group.WordMetric.Coarse
 
@@ -27,6 +29,9 @@ Finiteness of the kernel alone is not enough. If conjugation by an element `t` r
 
 * `Group.Generators.quasiIsometryWith_toWithWordMetric_symm_trans_toWithWordMetric`: change of
   finite generating families is a quasi-isometry, with explicit constants.
+* `Group.Generators.wordLength_le_mul_wordLength_map_add_one`: if the image of a homomorphism is
+  quasiconvex and only short elements have short images, then the length of an element is bounded by
+  an affine function of the length of its image.
 * `Group.Generators.exists_quasiIsometryWith_map`: homomorphisms with finite kernel and image of
   finite index are quasi-isometries.
 * `Group.Generators.not_quasiIsometricEmbeddingWith_zpow`: if `a` is conjugate to `a ^ m` with
@@ -71,6 +76,33 @@ theorem quasiIsometric_withWordMetric [Finite ι] [Finite κ] (Q : Generators G 
     Metric.QuasiIsometric P.WithWordMetric Q.WithWordMetric :=
   (P.quasiIsometryWith_toWithWordMetric_symm_trans_toWithWordMetric Q).quasiIsometric
 
+/-- **Lower bound for the lengths of images.** Suppose that the image of `f` is `K`-quasiconvex, and
+that the elements whose images have length at most `2 * K + 1` have length at most `M`. Then
+`P.wordLength g ≤ M * (Q.wordLength (f g) + 1)` for every `g`. The generating families may be
+infinite. -/
+@[to_additive /-- **Lower bound for the lengths of images.** Suppose that the image of `f` is
+`K`-quasiconvex, and that the elements whose images have length at most `2 * K + 1` have length at
+most `M`. Then `P.wordLength g ≤ M * (Q.wordLength (f g) + 1)` for every `g`. The generating
+families may be infinite. -/]
+theorem wordLength_le_mul_wordLength_map_add_one (Q : Generators H κ) (f : G →* H) {K : ℝ} {M : ℕ}
+    (hf : Q.IsQuasiconvex f.range K)
+    (hM : ∀ g, (Q.wordLength (f g) : ℝ) ≤ 2 * K + 1 → P.wordLength g ≤ M) (g : G) :
+    P.wordLength g ≤ M * (Q.wordLength (f g) + 1) := by
+  -- Write `f g` as a short product of images of short elements.
+  obtain ⟨l, hl, hprod, hlen⟩ := hf.exists_prod_eq (f.mem_range.2 ⟨g, rfl⟩)
+  obtain ⟨l, rfl⟩ : l ∈ Set.range (List.map f) := by
+    rw [Set.range_list_map]
+    exact fun x hx ↦ f.mem_range.1 (hl x hx).1
+  rw [← map_list_prod] at hprod
+  rw [List.length_map] at hlen
+  have h₁ := P.wordLength_prod_le fun x hx ↦ hM x (hl _ (List.mem_map_of_mem hx)).2
+  have h₂ : P.wordLength (l.prod⁻¹ * g) ≤ M := hM _ (by
+    rw [map_mul, map_inv, hprod, inv_mul_cancel, wordLength_one, Nat.cast_zero]
+    linarith [hf.nonneg])
+  calc P.wordLength g = P.wordLength (l.prod * (l.prod⁻¹ * g)) := by rw [mul_inv_cancel_left]
+    _ ≤ M * l.length + M := (P.wordLength_mul_le _ _).trans (add_le_add h₁ h₂)
+    _ ≤ M * (Q.wordLength (f g) + 1) := by rw [mul_add_one]; gcongr
+
 /-- **Homomorphisms with finite kernel and image of finite index are quasi-isometries** of the word
 metrics of finite generating families. -/
 @[to_additive /-- **Additive homomorphisms with finite kernel and image of finite index are
@@ -78,30 +110,27 @@ quasi-isometries** of the word metrics of finite generating families. -/]
 theorem exists_quasiIsometryWith_map [Finite ι] [Finite κ] (Q : Generators H κ) (f : G →* H)
     [Finite f.ker] [f.range.FiniteIndex] :
     ∃ L C, QuasiIsometryWith L C (Q.toWithWordMetric ∘ f ∘ P.toWithWordMetric.symm) := by
-  -- Every element of `H` lies within `K` of the image.
+  -- The image is quasiconvex, and elements with short images are short.
   let K := ⨆ q : H ⧸ f.range, Q.wordLength q.out
-  have hK (h : H) : ∃ g, Q.wordLength ((f g)⁻¹ * h) ≤ K := by
-    obtain ⟨_, ⟨g, rfl⟩, hg⟩ := Q.exists_wordLength_le_of_finiteIndex f.range h
-    exact ⟨g, by rwa [← Q.wordLength_inv, mul_inv_rev, inv_inv]⟩
-  -- The elements whose images have length at most `2 * K + 1` have bounded length.
-  obtain ⟨M, hM⟩ : ∃ M, ∀ g, Q.wordLength (f g) ≤ 2 * K + 1 → P.wordLength g ≤ M := by
-    obtain ⟨R, hR⟩ := ((P.isCoarseEmbedding_map_iff Q f).1 (P.isCoarseEmbedding_map Q ‹_›)).2
-      (2 * K + 1)
-    exact ⟨⌊R⌋₊, fun g hg ↦ Nat.le_floor (hR g (by exact_mod_cast hg))⟩
+  have hf : Q.IsQuasiconvex f.range K := isQuasiconvex_of_finiteIndex
+  obtain ⟨R, hR⟩ := ((P.isCoarseEmbedding_map_iff Q f).1 (P.isCoarseEmbedding_map Q ‹_›)).2
+    (2 * K + 1)
   have hlip := (P.lipschitzWith_map Q f
     (Finite.le_ciSup fun i ↦ Q.wordLength (f (P.val i)))).coarseLipschitzWith
-  have hemb := (hlip.weaken (le_max_left _ (M : ℝ)) zero_le_one).quasiIsometricEmbeddingWith
+  have hemb := (hlip.weaken (le_max_left _ (⌊R⌋₊ : ℝ)) zero_le_one).quasiIsometricEmbeddingWith
     fun x y ↦ by
-      have h := P.wordLength_le_mul_wordLength_map_add_one Q f hK hM
+      have h := P.wordLength_le_mul_wordLength_map_add_one Q f hf (fun g hg ↦ Nat.le_floor (hR g hg))
         ((P.toWithWordMetric.symm x)⁻¹ * P.toWithWordMetric.symm y)
       rw [map_mul, map_inv] at h
       simp only [Function.comp_apply, P.dist_eq_wordLength x y, Q.dist_toWithWordMetric]
-      calc _ ≤ (M : ℝ) * (Q.wordLength ((f (P.toWithWordMetric.symm x))⁻¹ *
+      calc _ ≤ (⌊R⌋₊ : ℝ) * (Q.wordLength ((f (P.toWithWordMetric.symm x))⁻¹ *
             f (P.toWithWordMetric.symm y)) + 1) := by exact_mod_cast h
         _ ≤ _ := by gcongr; exact le_max_right _ _
+  -- Every element of `H` lies near the image.
   refine ⟨_, _, hemb.quasiIsometryWith (Nat.cast_nonneg K) fun y ↦ ?_⟩
-  obtain ⟨g, hg⟩ := hK (Q.toWithWordMetric.symm y)
-  exact ⟨P.toWithWordMetric g, by simpa [Q.dist_eq_wordLength] using hg⟩
+  obtain ⟨_, ⟨g, rfl⟩, hg⟩ :=
+    Q.exists_wordLength_le_of_finiteIndex f.range (Q.toWithWordMetric.symm y)
+  exact ⟨P.toWithWordMetric g, by simpa [dist_comm _ y, Q.dist_eq_wordLength] using hg⟩
 
 /-- If `t * a * t⁻¹ = a ^ m` with `m ≠ ±1`, then `n ↦ a ^ n` is not a quasi-isometric embedding of
 `ℤ` into any word metric of the group. The generating family may be infinite, and `a` may have

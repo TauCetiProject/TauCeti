@@ -36,17 +36,22 @@ variable {G ι : Type*} [Group G] {P : Group.Generators G ι} {H : Subgroup G} {
 
 /-- A subgroup is `K`-quasiconvex if every prefix of a geodesic word representing one of its
 elements is within word distance `K` of the subgroup. -/
+@[to_additive /-- An additive subgroup is `K`-quasiconvex if every prefix of a geodesic word
+representing one of its elements is within word distance `K` of the subgroup. -/]
 def IsQuasiconvex (P : Group.Generators G ι) (H : Subgroup G) (K : ℝ) : Prop :=
   ∀ l : List (ι × Bool), P.IsGeodesic l → P.wordProd l ∈ H →
     ∀ k : ℕ, ∃ h ∈ H, (P.wordLength ((P.wordProd (l.take k))⁻¹ * h) : ℝ) ≤ K
 
 /-- The defining criterion for quasiconvexity. -/
+@[to_additive /-- The defining criterion for quasiconvexity of additive subgroups. -/]
 theorem isQuasiconvex_def : P.IsQuasiconvex H K ↔
     ∀ l : List (ι × Bool), P.IsGeodesic l → P.wordProd l ∈ H →
       ∀ k : ℕ, ∃ h ∈ H, (P.wordLength ((P.wordProd (l.take k))⁻¹ * h) : ℝ) ≤ K :=
   Iff.rfl
 
 /-- A geodesic prefix of an element of a quasiconvex subgroup is close to a subgroup element. -/
+@[to_additive /-- A geodesic prefix of an element of a quasiconvex additive subgroup is close to a
+subgroup element. -/]
 theorem IsQuasiconvex.exists_wordLength_le (hH : P.IsQuasiconvex H K)
     {l : List (ι × Bool)} (hl : P.IsGeodesic l) (hm : P.wordProd l ∈ H) (k : ℕ) :
     ∃ h ∈ H, (P.wordLength ((P.wordProd (l.take k))⁻¹ * h) : ℝ) ≤ K :=
@@ -60,6 +65,7 @@ theorem IsQuasiconvex.mono (hH : P.IsQuasiconvex H K) (hKL : K ≤ L) :
   exact ⟨h, hh, hd.trans hKL⟩
 
 /-- A quasiconvexity constant of a subgroup is nonnegative. -/
+@[to_additive /-- A quasiconvexity constant of an additive subgroup is nonnegative. -/]
 theorem IsQuasiconvex.nonneg (hH : P.IsQuasiconvex H K) : 0 ≤ K := by
   have he : P.IsGeodesic [] := by simp [IsGeodesic]
   obtain ⟨h, _, hd⟩ := hH.exists_wordLength_le he (by simp) 0
@@ -88,6 +94,8 @@ theorem isQuasiconvex_of_finite [Finite H] :
 
 /-- A uniform bound on the distance of all group elements to a subgroup implies
 quasiconvexity with that bound. -/
+@[to_additive /-- A uniform bound on the distance of all group elements to an additive subgroup
+implies quasiconvexity with that bound. -/]
 theorem isQuasiconvex_of_exists_wordLength_le
     (h : ∀ g : G, ∃ x ∈ H, (P.wordLength (g⁻¹ * x) : ℝ) ≤ K) :
     P.IsQuasiconvex H K :=
@@ -105,6 +113,8 @@ theorem isQuasiconvex_bot : P.IsQuasiconvex ⊥ 0 :=
 
 /-- Every finite-index subgroup is quasiconvex, with no finiteness assumption on the
 generating family. -/
+@[to_additive /-- Every additive subgroup of finite index is quasiconvex, with no finiteness
+assumption on the generating family. -/]
 theorem isQuasiconvex_of_finiteIndex [H.FiniteIndex] :
     P.IsQuasiconvex H (↑(⨆ q : G ⧸ H, P.wordLength q.out) : ℝ) := by
   apply isQuasiconvex_of_exists_wordLength_le
@@ -115,6 +125,9 @@ theorem isQuasiconvex_of_finiteIndex [H.FiniteIndex] :
 /-- A quasiconvex subgroup has a short factorization of each element into subgroup elements
 of bounded length. In particular the bound on the number of factors is the original word
 length of the element. -/
+@[to_additive /-- A quasiconvex additive subgroup has a short
+decomposition of each element into a sum of subgroup elements of bounded length. In particular the
+bound on the number of summands is the original word length of the element. -/]
 theorem IsQuasiconvex.exists_prod_eq (hH : P.IsQuasiconvex H K) {h : G} (hh : h ∈ H) :
     ∃ l : List G, (∀ t ∈ l, t ∈ H ∧ (P.wordLength t : ℝ) ≤ 2 * K + 1) ∧
       l.prod = h ∧ l.length ≤ P.wordLength h := by
