@@ -81,10 +81,10 @@ def wedge (x y : G) : CPExteriorSquare G :=
 
 /-- The wedge satisfies the defining relations of a commutativity-preserving pairing. -/
 theorem isCPPairing_wedge : IsCPPairing (wedge (G := G)) where
-  mul_left x y z := PresentedGroup.mk_eq_mk_of_mul_inv_mem
-    (rels := {r | Relator G r}) (Relator.left x y z)
-  mul_right x y z := PresentedGroup.mk_eq_mk_of_mul_inv_mem
-    (rels := {r | Relator G r}) (Relator.right x y z)
+  mul_left x y z := (PresentedGroup.mk_eq_mk_of_mul_inv_mem
+    (rels := {r | Relator G r}) (Relator.left x y z)).trans (map_mul _ _ _)
+  mul_right x y z := (PresentedGroup.mk_eq_mk_of_mul_inv_mem
+    (rels := {r | Relator G r}) (Relator.right x y z)).trans (map_mul _ _ _)
   eq_one_of_commute h := PresentedGroup.one_of_mem
     (rels := {r | Relator G r}) (Relator.commute h)
 
@@ -299,7 +299,10 @@ theorem ker_kappa_le_center : (kappa (G := G)).ker ≤ Subgroup.center _ := by
     simp only [MulEquiv.coe_toMonoidHom, conj_wedge, MonoidHom.mem_ker.mp hw, Subgroup.coe_one,
       map_one, MulAut.one_apply, MonoidHom.id_apply]
   refine Subgroup.mem_center_iff.mpr fun z => ?_
-  exact (mul_inv_eq_iff_eq_mul.mp (DFunLike.congr_fun h z)).symm
+  have hz := DFunLike.congr_fun h z
+  simp only [MulEquiv.coe_toMonoidHom, MonoidHom.id_apply, MulAut.conj_apply,
+    mul_inv_eq_iff_eq_mul] at hz
+  exact hz.symm
 
 /-! ## Groups with an abelian subgroup of index two -/
 
