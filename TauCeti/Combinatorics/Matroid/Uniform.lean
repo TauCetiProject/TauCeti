@@ -11,7 +11,6 @@ public import Mathlib.Combinatorics.Matroid.Minor.Contract
 public import Mathlib.Combinatorics.Matroid.Rank.ENat
 public import TauCeti.Combinatorics.Matroid.Flat.Lattice
 import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
-import TauCeti.Combinatorics.Matroid.Minor.Rank
 
 /-!
 # Uniform matroids
@@ -33,10 +32,11 @@ for its Kazhdan–Lusztig polynomial, become sums over the subsets of a set.
 ## Main results
 
 * `Matroid.eRk_uniformOn`, `Matroid.eRank_uniformOn`: ranks.
+* `Matroid.spanning_uniformOn`: a subset of `E` with at least `k` elements spans.
 * `Matroid.isFlat_uniformOn_iff`: the flats are `E` and its subsets with fewer than `k` elements.
 * `Matroid.uniformOn_restrict`, `Matroid.uniformOn_restrict_of_encard_le`,
   `Matroid.uniformOn_contract`: the minors of a uniform matroid.
-* `Matroid.uniformOn_map`: relabelling the ground set of a uniform matroid.
+* `Matroid.map_uniformOn`: relabelling the ground set of a uniform matroid.
 
 ## References
 
@@ -75,16 +75,15 @@ instance uniformOn_rankFinite (E : Set α) (k : ℕ) : (uniformOn E k).RankFinit
 instance uniformOn_finite (E : Set α) [Finite E] (k : ℕ) : (uniformOn E k).Finite :=
   ⟨toFinite E⟩
 
-instance freeOn_finite (E : Set α) [Finite E] : (freeOn E).Finite :=
-  ⟨toFinite E⟩
-
 /-- If `E` has at most `k` elements, then every subset of `E` is independent in
 `uniformOn E k`. -/
 lemma uniformOn_eq_freeOn (h : E.encard ≤ k) : uniformOn E k = freeOn E :=
-  eq_freeOn_iff.2 ⟨uniformOn_ground E k, Subset.rfl, h⟩
+  eq_freeOn_iff.2 ⟨uniformOn_ground E k, uniformOn_indep_iff.2 ⟨Subset.rfl, h⟩⟩
 
 @[simp] lemma uniformOn_zero (E : Set α) : uniformOn E 0 = loopyOn E :=
-  ext_indep rfl fun I hI ↦ by simp [show I ⊆ E from hI]
+  ext_indep (by simp) fun I hI ↦ by
+    rw [uniformOn_ground] at hI
+    simp [hI]
 
 @[simp] lemma uniformOn_empty (α : Type*) (k : ℕ) : uniformOn (∅ : Set α) k = emptyOn α := by
   rw [uniformOn_eq_freeOn (by simp), freeOn_empty]
@@ -95,10 +94,11 @@ lemma uniformOn_eq_freeOn (h : E.encard ≤ k) : uniformOn E k = freeOn E :=
 lemma eRk_uniformOn (E X : Set α) (k : ℕ) :
     (uniformOn E k).eRk X = min (X ∩ E).encard k := by
   refine le_antisymm (eRk_le_iff.2 fun I hIX hI ↦ ?_) ?_
-  · exact le_min (encard_le_encard (subset_inter hIX hI.1)) hI.2
+  · rw [uniformOn_indep_iff] at hI
+    exact le_min (encard_le_encard (subset_inter hIX hI.1)) hI.2
   · obtain ⟨I, hI, hIc⟩ := exists_subset_encard_eq (min_le_left (X ∩ E).encard k)
     exact le_eRk_iff.2 ⟨I, hI.trans inter_subset_left,
-      ⟨hI.trans inter_subset_right, hIc.trans_le (min_le_right _ _)⟩, hIc⟩
+      uniformOn_indep_iff.2 ⟨hI.trans inter_subset_right, hIc.trans_le (min_le_right _ _)⟩, hIc⟩
 
 @[simp] lemma eRank_uniformOn (E : Set α) (k : ℕ) :
     (uniformOn E k).eRank = min E.encard k := by
@@ -108,16 +108,24 @@ lemma eRk_uniformOn (E X : Set α) (k : ℕ) :
 exactly `k` elements. -/
 lemma uniformOn_isBase_iff (hk : k ≤ E.encard) :
     (uniformOn E k).IsBase X ↔ X ⊆ E ∧ X.encard = k := by
-  refine ⟨fun h ↦ ⟨h.subset_ground, ?_⟩, fun h ↦ ?_⟩
+  refine ⟨fun h ↦ ⟨by simpa using h.subset_ground, ?_⟩, fun h ↦ ?_⟩
   · rw [h.encard_eq_eRank, eRank_uniformOn, min_eq_right hk]
-  · have hX : (uniformOn E k).Indep X := ⟨h.1, h.2.le⟩
+  · have hX : (uniformOn E k).Indep X := uniformOn_indep_iff.2 ⟨h.1, h.2.le⟩
     refine hX.isBase_of_eRk_ge hX.finite ?_
     rw [hX.eRk_eq_encard, h.2, eRank_uniformOn, min_eq_right hk]
 
 /-- A uniform matroid of positive rank has no loops. -/
-lemma uniformOn_loopless (E : Set α) (hk : k ≠ 0) : (uniformOn E k).Loopless :=
-  loopless_iff_forall_isNonloop.2 fun e he ↦ indep_singleton.1
-    ⟨singleton_subset_iff.2 he, by simpa [Nat.one_le_iff_ne_zero]⟩
+instance uniformOn_loopless (E : Set α) (k : ℕ) [NeZero k] : (uniformOn E k).Loopless :=
+  loopless_iff_forall_isNonloop.2 fun e he ↦ by
+    rw [uniformOn_ground] at he
+    rw [← indep_singleton, uniformOn_indep_iff, singleton_subset_iff, encard_singleton]
+    exact ⟨he, by exact_mod_cast NeZero.one_le⟩
+
+/-- In `uniformOn E k`, a subset of `E` with at least `k` elements spans. -/
+lemma spanning_uniformOn (hX : X ⊆ E) (hk : k ≤ X.encard) : (uniformOn E k).Spanning X := by
+  rw [spanning_iff_eRk_le (by simpa using hX), eRk_uniformOn, eRank_uniformOn, inter_eq_left.2 hX,
+    min_eq_right hk]
+  exact min_le_right _ _
 
 /-! ### Flats -/
 
@@ -126,21 +134,18 @@ elements. -/
 lemma isFlat_uniformOn_iff :
     (uniformOn E k).IsFlat X ↔ X = E ∨ X ⊆ E ∧ X.encard < k := by
   refine ⟨fun h ↦ or_iff_not_imp_right.2 fun hX ↦ ?_, ?_⟩
-  · have hXE : X ⊆ E := h.subset_ground
+  · have hXE : X ⊆ E := by simpa using h.subset_ground
     have hkX : (k : ℕ∞) ≤ X.encard := not_lt.1 fun hlt ↦ hX ⟨hXE, hlt⟩
-    -- A set with at least `k` elements spans.
-    have hs : (uniformOn E k).Spanning X := by
-      rw [spanning_iff_eRk_le hXE, eRk_uniformOn, eRank_uniformOn, inter_eq_left.2 hXE,
-        min_eq_right hkX]
-      exact min_le_right _ _
-    rw [← h.closure, hs.closure_eq, uniformOn_ground]
+    rw [← h.closure, (spanning_uniformOn hXE hkX).closure_eq, uniformOn_ground]
   · rintro (rfl | ⟨hXE, hXk⟩)
-    · exact (uniformOn X k).ground_isFlat
-    · have hX : (uniformOn E k).Indep X := ⟨hXE, hXk.le⟩
-      refine isFlat_iff_closure_eq.2 ((subset_closure _ X hXE).antisymm' fun e he ↦ ?_)
+    · simpa using (uniformOn X k).ground_isFlat
+    · have hX : (uniformOn E k).Indep X := uniformOn_indep_iff.2 ⟨hXE, hXk.le⟩
+      refine isFlat_iff_closure_eq.2
+        ((subset_closure _ X (by simpa using hXE)).antisymm' fun e he ↦ ?_)
       by_contra heX
-      refine ((hX.mem_closure_iff_of_notMem heX).1 he).not_indep ⟨insert_subset
-        ((uniformOn E k).mem_ground_of_mem_closure he) hXE, ?_⟩
+      have heE : e ∈ E := by simpa using (uniformOn E k).mem_ground_of_mem_closure he
+      refine ((hX.mem_closure_iff_of_notMem heX).1 he).not_indep
+        (uniformOn_indep_iff.2 ⟨insert_subset heE hXE, ?_⟩)
       rw [encard_insert_of_notMem heX]
       exact Order.add_one_le_of_lt hXk
 
@@ -176,9 +181,9 @@ lemma sum_flat_uniformOn {N : Type*} [AddCommMonoid N] [Finite E] (hk : k ≤ E.
 
 /-- A restriction of a uniform matroid is uniform. -/
 lemma uniformOn_restrict (hR : R ⊆ E) (k : ℕ) : uniformOn E k ↾ R = uniformOn R k :=
-  ext_indep rfl fun I hI ↦ by
-    have hIR : I ⊆ R := hI
-    simp [hIR, hIR.trans hR]
+  ext_indep (by simp) fun I hI ↦ by
+    rw [restrict_ground_eq] at hI
+    simp [hI, hI.trans hR]
 
 /-- A uniform matroid restricts to a free matroid on a set with at most `k` elements. In
 particular, its restriction to a proper flat is free. -/
@@ -193,8 +198,9 @@ lemma uniformOn_contract (hC : C ⊆ E) (hCfin : C.Finite) (k : ℕ) :
   obtain hk | hk := le_total C.ncard k
   · obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le hk
     have hind : (uniformOn E (C.ncard + r)).Indep C :=
-      ⟨hC, by rw [← hCfin.cast_ncard_eq]; exact_mod_cast hk⟩
-    refine ext_indep rfl fun I hI ↦ ?_
+      uniformOn_indep_iff.2 ⟨hC, by rw [← hCfin.cast_ncard_eq]; exact_mod_cast hk⟩
+    refine ext_indep (by simp) fun I hI ↦ ?_
+    rw [contract_ground, uniformOn_ground] at hI
     have hIC : Disjoint I C := (subset_sdiff.1 hI).2
     rw [hind.contract_indep_iff, uniformOn_indep_iff, uniformOn_indep_iff, encard_union_eq hIC,
       Nat.add_sub_cancel_left, Nat.cast_add, hCfin.cast_ncard_eq, add_comm I.encard,
@@ -202,19 +208,16 @@ lemma uniformOn_contract (hC : C ⊆ E) (hCfin : C.Finite) (k : ℕ) :
     simp [hIC, hC, subset_sdiff]
   · -- Here `C` spans, so the contraction consists of loops.
     have hkC : (k : ℕ∞) ≤ C.encard := by rw [← hCfin.cast_ncard_eq]; exact_mod_cast hk
-    rw [Nat.sub_eq_zero_of_le hk, uniformOn_zero]
-    refine eRank_eq_zero_iff.1 ?_
-    have h := eRank_contract_add_eRk (uniformOn E k) C
-    rw [eRk_uniformOn, inter_eq_left.2 hC, eRank_uniformOn, min_eq_right hkC,
-      min_eq_right (hkC.trans (encard_le_encard hC))] at h
-    exact ENat.add_left_injective_of_ne_top (ENat.natCast_ne_top k) (h.trans (zero_add _).symm)
+    rw [Nat.sub_eq_zero_of_le hk, uniformOn_zero, (spanning_uniformOn hC hkC).contract_eq_loopyOn,
+      uniformOn_ground]
 
 /-! ### Relabelling -/
 
 /-- Relabelling the ground set of a uniform matroid gives the uniform matroid on the image. -/
-lemma uniformOn_map {β : Type*} {f : α → β} (hf : InjOn f (uniformOn E k).E) :
+@[simp] lemma map_uniformOn {β : Type*} {f : α → β} (hf : InjOn f (uniformOn E k).E) :
     (uniformOn E k).map f hf = uniformOn (f '' E) k := by
-  refine ext_indep rfl fun I hI ↦ ?_
+  refine ext_indep (by simp) fun I hI ↦ ?_
+  rw [map_ground] at hI
   obtain ⟨J, hJE, rfl⟩ := subset_image_iff.1 hI
   rw [map_image_indep_iff hJE, uniformOn_indep_iff, uniformOn_indep_iff,
     (hf.mono hJE).encard_image]

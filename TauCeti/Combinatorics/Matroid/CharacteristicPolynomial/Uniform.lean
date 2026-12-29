@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Basic
+public import TauCeti.Combinatorics.Matroid.Loop
 public import TauCeti.Combinatorics.Matroid.Uniform
 
 /-!
@@ -38,14 +39,10 @@ variable {α : Type*} {E : Set α} {k : ℕ}
 `(X - 1) ^ n`. -/
 @[simp] theorem characteristicPolynomial_freeOn (E : Set α) [Finite E] :
     (freeOn E).characteristicPolynomial = (X - 1) ^ E.ncard := by
-  have hrk {A : Set α} (hA : A ⊆ E) : ((freeOn E).eRk A).toNat = A.ncard := by
-    rw [(freeOn_indep hA).eRk_eq_encard, Set.ncard_def]
-  have hr : (freeOn E).eRank.toNat = E.ncard := by
-    rw [← eRk_ground, freeOn_ground, hrk subset_rfl]
-  rw [characteristicPolynomial_eq_sum, hr, sub_eq_neg_add,
+  rw [characteristicPolynomial_eq_sum, eRank_freeOn, ← Set.ncard_def, sub_eq_neg_add,
     Set.ncard_eq_toFinset_card E E.toFinite, ← sum_pow_mul_eq_add_pow]
   refine sum_congr rfl fun A hA ↦ ?_
-  rw [hrk (by simpa using hA), Set.ncard_coe_finset]
+  rw [eRk_freeOn (by simpa using hA), ← Set.ncard_def, Set.ncard_coe_finset]
 
 /-- The characteristic polynomial of a uniform matroid whose ground set is nonempty and has at least
 as many elements as the rank. -/
