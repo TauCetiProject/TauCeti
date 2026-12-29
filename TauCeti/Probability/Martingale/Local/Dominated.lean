@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.Process.LocalProperty
-public import Mathlib.Topology.Order.Cadlag
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
 import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Process.LocalProperty
 
@@ -18,9 +16,7 @@ import TauCeti.Probability.Process.LocalProperty
 
 A strongly adapted native local martingale is a martingale if its paths on each finite
 initial interval are dominated by an integrable random variable. In particular, deterministic
-bounds on finite initial intervals give a martingale under a finite measure. If the paths are almost
-surely right-continuous, it is enough that the running suprema `⨆ s ≤ t, ‖X s‖ₑ` have finite
-integral.
+bounds on finite initial intervals give a martingale under a finite measure.
 For a local martingale with right-continuous paths which are dominated up to an almost surely finite
 stopping time `τ`, optional sampling holds at `τ` and every earlier stopping time.
 These criteria justify removing localization in bounded conditional-expectation arguments.
@@ -28,15 +24,13 @@ These criteria justify removing localization in bounded conditional-expectation 
 We retain Mathlib's native convention: the localized stages stop the process multiplied by
 `1_{0 < τ_n}`. In the criteria for martingales, strong adaptation of the original process is a
 separate hypothesis: native locality alone can hide nonmeasurable changes on null sets. These
-criteria use path regularity only for the measurability of the running suprema. Optional sampling
-needs right-continuous paths, but not adaptedness. No usual conditions on the filtration are needed.
+criteria need no path regularity. Optional sampling needs right-continuous paths, but not
+adaptedness. No usual conditions on the filtration are needed.
 
 ## Main results
 
 * `MeasureTheory.StronglyAdapted.martingale_of_locally_martingale_of_dominated`: a local martingale
   dominated on initial intervals is a martingale.
-* `MeasureTheory.StronglyAdapted.martingale_of_locally_martingale_of_lintegral_biSup_eNorm_lt_top`:
-  a right-continuous local martingale with integrable running suprema is a martingale.
 * `ProbabilityTheory.Locally.setIntegral_stoppedValue_eq_of_dominated`: optional sampling for a
   local martingale dominated up to a stopping time.
 
@@ -48,7 +42,7 @@ needs right-continuous paths, but not adaptedness. No usual conditions on the fi
 public section
 
 open Filter ProbabilityTheory
-open scoped ENNReal Topology
+open scoped Topology
 
 namespace MeasureTheory
 
@@ -107,24 +101,6 @@ theorem StronglyAdapted.martingale_of_locally_martingale_of_bounded [IsFiniteMea
   intro t
   obtain ⟨C, hC⟩ := hbound t
   exact ⟨fun _ ↦ C, integrable_const C, hC⟩
-
-/-- **Removing localization.** A strongly adapted process with almost surely right-continuous
-paths which is locally a martingale, and for which `⨆ s ≤ t, ‖X s‖ₑ` has finite integral for every
-`t`, is a martingale. -/
-theorem StronglyAdapted.martingale_of_locally_martingale_of_lintegral_biSup_eNorm_lt_top
-    [SecondCountableTopology ι] [SigmaFiniteFiltration P F]
-    (hX : StronglyAdapted F X) (hc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω))
-    (hlocal : Locally (fun Y ↦ Martingale Y F P) F X P)
-    (hsup : ∀ t, ∫⁻ ω, ⨆ s ≤ t, ‖X s ω‖ₑ ∂P < ∞) : Martingale X F P := by
-  have hmeas (t : ι) : AEMeasurable (fun ω ↦ ⨆ s ≤ t, ‖X s ω‖ₑ) P :=
-    aemeasurable_iSup_le_eNorm (fun s _ ↦ ((hX s).mono (F.le s)).aestronglyMeasurable.eNorm)
-      (hc.mono fun ω hω s _ ↦ hω s)
-  refine hX.martingale_of_locally_martingale_of_dominated hlocal fun t ↦
-    ⟨fun ω ↦ (⨆ s ≤ t, ‖X s ω‖ₑ).toReal,
-      integrable_toReal_of_lintegral_ne_top (hmeas t) (hsup t).ne, ?_⟩
-  filter_upwards [ae_lt_top' (hmeas t) (hsup t).ne] with ω hω s hs
-  rw [← toReal_eNorm]
-  exact ENNReal.toReal_mono hω.ne (le_iSup₂_of_le s hs le_rfl)
 
 end MeasureTheory
 

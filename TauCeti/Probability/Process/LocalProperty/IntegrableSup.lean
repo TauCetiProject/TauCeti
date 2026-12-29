@@ -11,7 +11,6 @@ import TauCeti.Probability.Process.HittingTime.LevelCrossing
 import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.StopIndicator
 import TauCeti.Probability.Process.StoppedValue
-import TauCeti.Probability.Process.StoppingApproximation
 import TauCeti.Probability.Process.SupremumProcess
 
 /-!
@@ -28,15 +27,10 @@ Let `ρ` be the infimum of the times at which `‖X‖` is at least `n`. Before 
 being càdlàg, these times form a localizing sequence as `n` runs through `ℕ`. The running supremum
 of a strongly progressive process is jointly measurable, so the bound gives its integrability.
 
-By right continuity and Fatou's lemma, a bound on `E‖X_ρ‖` over the stopping times `ρ ≤ t` with
-finitely many values holds for all stopping times `ρ ≤ t`, so it is enough to have such a bound.
-
 ## Main statements
 
 * `MeasureTheory.IsStronglyProgressive.hasLocallyIntegrableSup_of_integrable_stoppedValue`: the
-  criterion, with a hypothesis on all bounded stopping times.
-* `MeasureTheory.IsStronglyProgressive.hasLocallyIntegrableSup_of_forall_finite_range`: the
-  criterion, with a uniform bound over the bounded stopping times with finitely many values.
+  criterion.
 
 ## References
 
@@ -55,8 +49,7 @@ copied; the statements and proofs here are written from the mathematics.
 
 public section
 
-open Filter ProbabilityTheory Set TauCeti
-open scoped ENNReal
+open ProbabilityTheory TauCeti
 
 namespace MeasureTheory.IsStronglyProgressive
 
@@ -92,23 +85,5 @@ theorem hasLocallyIntegrableSup_of_integrable_stoppedValue
     rw [lintegral_add_left measurable_const, lintegral_const]
     exact ENNReal.add_lt_top.2 ⟨ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top P _),
       (hint t _ ((hρ.isStoppingTime n).min_const t) fun _ ↦ min_le_right _ _).hasFiniteIntegral⟩
-
-/-- On a right-continuous filtration with complete trims of a finite measure, let `X` be a strongly
-progressive process with almost surely càdlàg paths such that, for every `t`, the expectations
-`E‖X_ρ‖` are bounded uniformly over the stopping times `ρ ≤ t` with finitely many values. Then `X`
-has locally integrable supremum. -/
-theorem hasLocallyIntegrableSup_of_forall_finite_range
-    (hX : IsStronglyProgressive ℱ X) (hc : ∀ᵐ ω ∂P, IsCadlag (X · ω))
-    (hbdd : ∀ t : ι, ∃ C < ∞, ∀ ρ, IsStoppingTime ℱ ρ → (range ρ).Finite → (∀ ω, ρ ω ≤ t) →
-      ∫⁻ ω, ‖stoppedValue X ρ ω‖ₑ ∂P ≤ C) :
-    HasLocallyIntegrableSup X ℱ P := by
-  refine hX.hasLocallyIntegrableSup_of_integrable_stoppedValue hc fun t τ hτ hτt ↦ ?_
-  obtain ⟨C, hC, hbound⟩ := hbdd t
-  refine memLp_one_iff_integrable.1 <| (memLp_iff_eLpNorm_of_pos zero_lt_one).2 <|
-    (hτ.eLpNorm_stoppedValue_le_of_forall_finite_range (.of_forall hτt)
-      (hc.mono fun ω hω ↦ continuousWithinAt_Ioi_iff_Ici.1 (hω.isRightContinuous _))
-      fun ρ hρ hfin hρt ↦ ?_).trans_lt hC
-  exact (eLpNorm_one_eq_lintegral_eNorm ((hX.stronglyMeasurable_stoppedValue hρ).mono
-    hρ.measurableSpace_le).aestronglyMeasurable).trans_le (hbound ρ hρ hfin hρt)
 
 end MeasureTheory.IsStronglyProgressive
