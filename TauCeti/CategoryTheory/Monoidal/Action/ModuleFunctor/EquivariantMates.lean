@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Action.ModuleFunctor
+public import TauCeti.CategoryTheory.Monoidal.Action.ModuleFunctor.Basic
 
 /-!
 # Equivariant mates of module functors
