@@ -18,6 +18,9 @@ Let `U` be nonincreasing and regularly varying with index `ρ < 0`, for instance
 for a tail, `a n` is the order of magnitude of the largest of `n` independent samples. This file
 proves that normings exist, tend to `∞`, and are regularly varying with index `-1/ρ`.
 
+It also records the asymptotics of the *cutoff index* `⌊1 / U y⌋` as `y → ∞`, which inverts a
+norming: `a ⌊1 / U y⌋` is asymptotic to `y`.
+
 ## Main results
 
 * `TauCeti.IsRegularlyVarying.exists_tendsto_mul_comp`: there is a positive function `a` with
@@ -29,6 +32,12 @@ proves that normings exist, tend to `∞`, and are regularly varying with index 
   generally every `a` with `n U (a n) → c ≠ 0`, is regularly varying with index `-1/ρ`.
   By `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`, `a (m i) / a (n i) → r ^ (-1/ρ)` whenever
   `n i → ∞` and `m i / n i → r > 0`.
+* `TauCeti.tendsto_natFloor_inv_atTop`, `TauCeti.tendsto_natFloor_inv_mul_self`: if `f → 0` through
+  positive values, then `⌊1 / f⌋ → ∞` and `⌊1 / f⌋ f → 1`.
+* `TauCeti.IsRegularlyVarying.tendsto_natFloor_inv_comp_const_mul_mul`: if `U → 0` at `∞`, then
+  `⌊1 / U (δ x)⌋ U x → δ ^ (-ρ)` for every `δ > 0`.
+* `TauCeti.IsRegularlyVarying.tendsto_comp_natFloor_inv_div`: if `a` is a norming, then
+  `a ⌊1 / U y⌋ / y → 1`.
 
 ## References
 
@@ -189,5 +198,50 @@ theorem IsRegularlyVarying.isRegularlyVarying_natCeil_of_tendsto_mul
     field_simp
   rw [Real.rpow_neg hx.le, ← Real.inv_rpow hx.le]
   exact h.tendsto_div_of_tendsto_comp_div hU hρ (inv_pos.2 hx) (hatop.comp hn) hU'
+
+/-! ### The cutoff index -/
+
+/-- If `f` tends to `0` through positive values, then `⌊1 / f⌋` tends to `∞`. -/
+theorem tendsto_natFloor_inv_atTop {f : ι → ℝ} (hf : Tendsto f l (𝓝[>] 0)) :
+    Tendsto (fun i ↦ ⌊(f i)⁻¹⌋₊) l atTop :=
+  tendsto_nat_floor_atTop.comp hf.inv_tendsto_nhdsGT_zero
+
+/-- If `f` tends to `0` through positive values, then `⌊1 / f⌋ * f` tends to `1`. -/
+theorem tendsto_natFloor_inv_mul_self {f : ι → ℝ} (hf : Tendsto f l (𝓝[>] 0)) :
+    Tendsto (fun i ↦ ⌊(f i)⁻¹⌋₊ * f i) l (𝓝 1) :=
+  ((tendsto_nat_floor_div_atTop (R := ℝ)).comp hf.inv_tendsto_nhdsGT_zero).congr fun i ↦ by
+    simp only [Function.comp_apply, Pi.inv_apply, div_inv_eq_mul]
+
+/-- **The cutoff index at a proportional argument.** If `U` is regularly varying with index `ρ` and
+tends to `0` at `∞`, then `⌊1 / U (δ x)⌋ * U x → δ ^ (-ρ)` as `x → ∞`, for every `δ > 0`. -/
+theorem IsRegularlyVarying.tendsto_natFloor_inv_comp_const_mul_mul (h : IsRegularlyVarying ρ U)
+    (hU₀ : Tendsto U atTop (𝓝 0)) {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (fun x ↦ ⌊(U (δ * x))⁻¹⌋₊ * U x) atTop (𝓝 (δ ^ (-ρ))) := by
+  have hδx : Tendsto (fun x : ℝ ↦ δ * x) atTop atTop := tendsto_id.const_mul_atTop hδ
+  have hlim := (tendsto_natFloor_inv_mul_self
+    ((tendsto_nhdsWithin_iff.2 ⟨hU₀, h.eventually_pos⟩).comp hδx)).div (h.tendsto_div δ hδ)
+      (Real.rpow_pos_of_pos hδ _).ne'
+  rw [one_div, ← Real.rpow_neg hδ.le] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [h.eventually_pos, hδx.eventually h.eventually_pos] with x hx hx'
+  simp only [Pi.div_apply, Function.comp_apply, mul_comm x δ]
+  field_simp
+
+/-- **A norming at the cutoff index.** Let `U` be nonincreasing and regularly varying with index
+`ρ < 0`, and let `n * U (a n) → 1`. Then `a ⌊1 / U y⌋ / y → 1` as `y → ∞`. -/
+theorem IsRegularlyVarying.tendsto_comp_natFloor_inv_div (h : IsRegularlyVarying ρ U)
+    (hU : Antitone U) (hρ : ρ < 0) {a : ℕ → ℝ}
+    (ha : Tendsto (fun n : ℕ ↦ n * U (a n)) atTop (𝓝 1)) :
+    Tendsto (fun y ↦ a ⌊(U y)⁻¹⌋₊ / y) atTop (𝓝 1) := by
+  have hU₀ : Tendsto U atTop (𝓝[>] 0) :=
+    tendsto_nhdsWithin_iff.2 ⟨h.tendsto_nhds_zero hU.measurable hρ, h.eventually_pos⟩
+  have hN := tendsto_natFloor_inv_atTop hU₀
+  -- The values of `U` at `a N` and at `y` are both asymptotic to `1 / N`.
+  have hlim := (ha.comp hN).div (tendsto_natFloor_inv_mul_self hU₀) one_ne_zero
+  rw [div_one] at hlim
+  simpa only [Real.one_rpow, id_eq] using h.tendsto_div_of_tendsto_comp_div hU hρ one_pos
+    tendsto_id (hlim.congr' (by
+      filter_upwards [hN.eventually_ne_atTop 0] with y hy
+      exact mul_div_mul_left _ _ (Nat.cast_ne_zero.2 hy)))
 
 end TauCeti

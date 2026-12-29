@@ -22,18 +22,19 @@ import TauCeti.Probability.Renewal.StableLimit
 # The local large deviation bound for a regularly varying tail
 
 Let `F` be a probability measure on `ℝ≥0` whose tail `G(x) = F((x, ∞))` is regularly varying with
-index `-α`, `0 < α < 1`, and let `a` be a quantile norming, that is `n G(a n) → 1`. The `n`-th
-convolution power `F^{∗n}` is the law of the `n`-th arrival time `S n` of the renewal process with
-gaps of law `F`, and `S n` is of the order of `a n`. The local large deviation bound says that there
-is `C` with
+index `-α`, `0 < α < 1`, and let `a` be a positive quantile norming, that is `a n > 0` for every `n`
+and `n G(a n) → 1`. The `n`-th convolution power `F^{∗n}` is the law of the `n`-th arrival time
+`S n` of the renewal process with gaps of law `F`, and `S n` is of the order of `a n`. The local
+large deviation bound says that there is `C` with
 
   `F^{∗n}([x, x + h]) ≤ C (1 + h) n G(x) / a n`      for every `n`, `x > 0` and `h ≥ 0`.
 
-For `x` of the order of `a n` the right side is of the order `1 / a n`, the uniform bound of the
-local limit theorem; far beyond `a n` it is `n G(x)`, the probability that one of the `n` gaps
-exceeds `x`, times the uniform bound. This is the estimate that controls the contribution of the
-small indices `n` to the renewal measure `∑ n, F^{∗n}` near `x`, which is what strong renewal
-theorems with infinite mean need. The bound fails at `x = 0`, where `F^{∗0} = δ₀` charges `[0, h]`.
+For `x` of the order of `a n` the right side is of the order `(1 + h) / a n`, the uniform bound of
+the local limit theorem for a window of length `h`; far beyond `a n` it is of the order of this
+uniform bound times `n G(x)`, which is asymptotic to the probability that one of the `n` gaps
+exceeds `x`. This is the estimate that controls the contribution of the small indices `n` to the
+renewal measure `∑ n, F^{∗n}` near `x`, which is what strong renewal theorems with infinite mean
+need. The bound fails at `x = 0`, where `F^{∗0} = δ₀` charges `[0, h]`.
 
 ## Main results
 

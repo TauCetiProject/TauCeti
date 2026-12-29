@@ -12,7 +12,6 @@ import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Asymptotics.RegularVariation.Karamata
 import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
 import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
-import TauCeti.Analysis.Asymptotics.RegularVariation.TailFunction
 import TauCeti.Probability.Renewal.LargeDeviation
 
 /-!
@@ -21,9 +20,9 @@ import TauCeti.Probability.Renewal.LargeDeviation
 Let `F` be a probability measure on `ℝ≥0` whose tail `F((x, ∞))` is regularly varying with index
 `-α`, `1/2 < α < 1`. The renewal measure of `F` gives the window `[x, x + h]` the mass
 `∑ n, F^{∗n}([x, x + h])`. Strong renewal theorems describe this mass on the scale
-`1 / (x F((x, ∞)))`. This file shows that, for small `δ`, the indices `n ≤ 1 / F((δ x, ∞))`, for
-which the `n`-th arrival time is typically small compared with `x`, contribute at most a small
-multiple of `1 / (x F((x, ∞)))` for all large `x`.
+`1 / (x F((x, ∞)))`. This file shows that, for windows of bounded length `h` and small `δ`, the
+indices `n ≤ 1 / F((δ x, ∞))`, for which the `n`-th arrival time is typically small compared with
+`x`, contribute at most a small multiple of `1 / (x F((x, ∞)))` for all large `x`.
 
 This is the estimate that turns a local limit theorem into a strong renewal theorem. No assumption
 is made on the local behaviour of `F`, which may be lattice or have atoms; for `α ≤ 1/2` the
@@ -96,25 +95,28 @@ private theorem tendsto_mul_tailFn_sq_mul_div {F : Measure ℝ≥0} [IsFiniteMea
     Tendsto (fun x : ℝ ↦ x * tailFn F x ^ 2 *
       (⌊(tailFn F (δ * x))⁻¹⌋₊ * (⌊(tailFn F (δ * x))⁻¹⌋₊ / a ⌊(tailFn F (δ * x))⁻¹⌋₊))) atTop
       (𝓝 (δ ^ (2 * α - 1))) := by
-  have h := (((tendsto_natFloor_inv_tailFn_mul_tailFn hF hδ).pow 2).mul
-    ((tendsto_comp_natFloor_inv_tailFn_div hα hF ha hδ).inv₀ one_ne_zero)).mul_const δ⁻¹
+  have hN := hF.tendsto_natFloor_inv_comp_const_mul_mul (tendsto_tailFn_atTop F) hδ
+  have haN := (hF.tendsto_comp_natFloor_inv_div (antitone_tailFn F) (neg_neg_of_pos hα) ha).comp
+    (tendsto_id.const_mul_atTop hδ)
+  rw [neg_neg] at hN
+  have h := ((hN.pow 2).mul (haN.inv₀ one_ne_zero)).mul_const δ⁻¹
   have hval : (δ ^ α) ^ 2 * 1⁻¹ * δ⁻¹ = δ ^ (2 * α - 1) := by
     rw [Real.rpow_sub_one hδ.ne', mul_comm 2 α, Real.rpow_mul hδ.le, Real.rpow_two]
     ring
   rw [hval] at h
   refine h.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with x hx
-  rw [inv_div]
+  simp only [Function.comp_apply, id_eq, inv_div]
   field_simp
 
-/-- **Small indices are negligible for `α > 1/2`.** Let `F` be a probability measure on `ℝ≥0` whose
-tail is regularly varying with index `-α`, `1/2 < α < 1`. There is `C` such that, for every
-`δ > 0`, all large `x` and all `h`,
+/-- **Small indices are negligible for `α > 1/2`**, in quantitative form. Let `F` be a probability
+measure on `ℝ≥0` whose tail is regularly varying with index `-α`, `1/2 < α < 1`. There is `C` such
+that, for every `δ > 0`, all large `x` and all `h`,
 
 `x F((x, ∞)) ∑_{n ≤ 1 / F((δ x, ∞))} F^{∗n}([x, x + h]) ≤ C (1 + h) δ ^ (2 α - 1)`.
 
-The exponent `2 α - 1` is positive, so the left side is small for small `δ`, uniformly in
-large `x`. -/
+The exponent `2 α - 1` is positive, so for `h` in a bounded range the right side tends to `0` as
+`δ ↓ 0`, uniformly in `h`. -/
 theorem exists_eventually_sum_convolutionPower_Icc_le_rpow (F : Measure ℝ≥0)
     [IsProbabilityMeasure F] (hα : α ∈ Ioo (1 / 2) 1) (hF : IsRegularlyVarying (-α) (tailFn F)) :
     ∃ C, ∀ δ > (0 : ℝ), ∀ᶠ x : ℝ≥0 in atTop, ∀ h : ℝ≥0,
@@ -129,7 +131,9 @@ theorem exists_eventually_sum_convolutionPower_Icc_le_rpow (F : Measure ℝ≥0)
   obtain ⟨C, hC⟩ := F.exists_measureReal_convolutionPower_Icc_le ⟨hα0, hα.2⟩ hF hapos ha
   obtain ⟨K, hK0, hK⟩ := exists_eventually_sum_natCast_div_le hα.1 hF hapos ha
   refine ⟨|C| * K * 2, fun δ hδ ↦ ?_⟩
-  have hN := tendsto_natFloor_inv_tailFn_atTop (hF.pos_of_antitone (antitone_tailFn F)) hδ
+  have hN : Tendsto (fun x ↦ ⌊(tailFn F (δ * x))⁻¹⌋₊) atTop atTop :=
+    tendsto_natFloor_inv_atTop ((tendsto_nhdsWithin_iff.2
+      ⟨tendsto_tailFn_atTop F, hF.eventually_pos⟩).comp (tendsto_id.const_mul_atTop hδ))
   have hlim := tendsto_mul_tailFn_sq_mul_div hα0 hF ha hδ
   have hcoe : Tendsto (fun x : ℝ≥0 ↦ (x : ℝ)) atTop atTop := NNReal.tendsto_coe_atTop.2 tendsto_id
   have hδα : 0 < δ ^ (2 * α - 1) := by positivity
