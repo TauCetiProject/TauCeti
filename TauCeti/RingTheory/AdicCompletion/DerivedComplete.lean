@@ -71,7 +71,8 @@ closed under all limits that exist in `D(A)`, in particular products, and under 
 * `TauCeti.derivedCompleteIdeal M`: the radical ideal of `f` with `RHom_A(A[1/f], M) = 0`.
 * `TauCeti.derivedComplete_iff_le`: `M` is derived `I`-complete iff `I ≤ derivedCompleteIdeal M`.
 * `TauCeti.derivedComplete_span_iff`: derived completeness can be tested on generators.
-* `TauCeti.derivedComplete_radical_iff`: derived completeness depends only on the radical.
+* `TauCeti.derivedComplete_radical_iff`, `TauCeti.isDerivedComplete_radical_iff`: derived
+  completeness depends only on the radical.
 * `TauCeti.derivedComplete_sup`: completeness for `I ⊔ J` is completeness for `I` and for `J`.
 * `TauCeti.derivedComplete_singleFunctor_iff`: a module placed in one degree is derived
   `I`-complete iff it is a derived `I`-complete module.
@@ -505,6 +506,14 @@ theorem derivedComplete_iff_isDerivedComplete_homology {I : Ideal A} :
   simp only [derivedComplete_iff_le, isDerivedComplete_iff]
   exact ⟨fun h n f hf ↦ mem_derivedCompleteIdeal_iff_bijective_telescope.1 (h hf) n,
     fun h f hf ↦ mem_derivedCompleteIdeal_iff_bijective_telescope.2 fun n ↦ h n f hf⟩
+
+omit [HasDerivedCategory.{w} (ModuleCat.{u} A)] in
+/-- Derived `I`-completeness of a module only depends on the radical of `I`. -/
+theorem isDerivedComplete_radical_iff {I : Ideal A} {N : Type u} [AddCommGroup N] [Module A N] :
+    IsDerivedComplete I.radical N ↔ IsDerivedComplete I N := by
+  have := HasDerivedCategory.standard (ModuleCat.{u} A)
+  rw [← derivedComplete_singleFunctor_iff (N := ModuleCat.of A N) (m := 0),
+    derivedComplete_radical_iff, derivedComplete_singleFunctor_iff]
 
 /-- An `I`-adically complete `A`-module, placed in any degree, is derived `I`-complete. -/
 theorem derivedComplete_singleFunctor_of_isAdicComplete {I : Ideal A} {N : ModuleCat.{u} A}

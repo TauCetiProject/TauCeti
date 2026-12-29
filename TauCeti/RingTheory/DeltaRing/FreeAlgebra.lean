@@ -83,6 +83,14 @@ instance instAlgebra : Algebra B (FreeDeltaAlgebra p B S) :=
 def equivTensorProduct : FreeDeltaAlgebra p B S ≃ₐ[B] B ⊗[ℤ] FreeDeltaRing p S :=
   AlgEquiv.refl
 
+/-- The free `δ`-algebra over `B` is a free `B`-module, as the free `δ`-ring is one over `ℤ`. -/
+instance instFree : Module.Free B (FreeDeltaAlgebra p B S) :=
+  .of_equiv (equivTensorProduct p B S).symm.toLinearEquiv
+
+/-- The free `δ`-algebra over `B` is faithfully flat, even if `B` is the zero ring. -/
+instance instFaithfullyFlat : Module.FaithfullyFlat B (FreeDeltaAlgebra p B S) :=
+  .of_linearEquiv _ _ (equivTensorProduct p B S).toLinearEquiv
+
 variable {p B S}
 
 /-- The generator `x_{s,n}` of the free `δ`-algebra, the image of the generator of the free
