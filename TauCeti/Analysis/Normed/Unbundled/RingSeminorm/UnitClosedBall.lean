@@ -20,6 +20,10 @@ Then `{f ≤ 1}` is a subalgebra of `A`. If `f` is power-multiplicative, this su
 surjective if that of `A` is, and the closed unit ball of a perfect algebra is perfect.
 Multiplication by a unit of the closed unit ball, or of a smaller submonoid, preserves `f`.
 
+The other laws of a ring seminorm are not needed: `f` can be any nonnegative submultiplicative
+nonarchimedean function on a semiring, and for the last statement any nonnegative submultiplicative
+function on a monoid.
+
 ## Main definitions
 
 * `RingSeminorm.unitClosedBall`: the subalgebra `{f ≤ 1}`.
@@ -35,11 +39,26 @@ Multiplication by a unit of the closed unit ball, or of a smaller submonoid, pre
 
 public section
 
-variable {O A F : Type*} [CommSemiring O] [Ring A] [Algebra O A] [FunLike F A ℝ]
-  [RingSeminormClass F A ℝ] {f : F}
+/-- Let `f` be a nonnegative submultiplicative function on a monoid, for instance a ring seminorm.
+If `f ≤ 1` on a submonoid `M`, for instance on a subring or a subalgebra, then multiplication by a
+unit of `M` preserves `f`. -/
+theorem RingSeminorm.apply_mul_eq_of_isUnit {A F S : Type*} [Monoid A] [FunLike F A ℝ]
+    [NonnegHomClass F A ℝ] [SubmultiplicativeHomClass F A ℝ] {f : F} [SetLike S A]
+    [SubmonoidClass S A] {M : S} (hM : ∀ a ∈ M, f a ≤ 1) {u : M} (hu : IsUnit u) (a : A) :
+    f ((u : A) * a) = f a := by
+  have hle (v : M) (a : A) : f ((v : A) * a) ≤ f a :=
+    (map_mul_le_mul f _ _).trans (mul_le_of_le_one_left (apply_nonneg f a) (hM _ v.property))
+  obtain ⟨v, hv⟩ := hu.exists_left_inv
+  refine (hle u a).antisymm ?_
+  simpa only [← mul_assoc, ← MulMemClass.coe_mul, hv, OneMemClass.coe_one, one_mul] using
+    hle v ((u : A) * a)
+
+variable {O A F : Type*} [CommSemiring O] [Semiring A] [Algebra O A] [FunLike F A ℝ]
+  [NonnegHomClass F A ℝ] [SubmultiplicativeHomClass F A ℝ] {f : F}
 
 /-- **The closed unit ball `{f ≤ 1}`** of a nonarchimedean ring seminorm `f` on an `O`-algebra, as a
-subalgebra. It is assumed that `f ≤ 1` on the image of `O`. -/
+subalgebra. It is assumed that `f ≤ 1` on the image of `O`. Any nonnegative submultiplicative
+nonarchimedean function `f` is allowed. -/
 def RingSeminorm.unitClosedBall (hf : IsNonarchimedean f) (hO : ∀ a : O, f (algebraMap O A a) ≤ 1) :
     Subalgebra O A where
   carrier := {a | f a ≤ 1}
@@ -53,17 +72,6 @@ variable {hf : IsNonarchimedean f} {hO : ∀ a : O, f (algebraMap O A a) ≤ 1}
 @[simp]
 theorem RingSeminorm.mem_unitClosedBall {a : A} : a ∈ RingSeminorm.unitClosedBall hf hO ↔ f a ≤ 1 :=
   .rfl
-
-/-- If `f ≤ 1` on a submonoid `M`, for instance on a subring or a subalgebra, then multiplication by
-a unit of `M` preserves `f`. -/
-theorem RingSeminorm.apply_mul_eq_of_isUnit {S : Type*} [SetLike S A] [SubmonoidClass S A] {M : S}
-    (hM : ∀ a ∈ M, f a ≤ 1) {u : M} (hu : IsUnit u) (a : A) : f ((u : A) * a) = f a := by
-  have hle (v : M) (a : A) : f ((v : A) * a) ≤ f a :=
-    (map_mul_le_mul f _ _).trans (mul_le_of_le_one_left (apply_nonneg f a) (hM _ v.property))
-  obtain ⟨v, hv⟩ := hu.exists_left_inv
-  refine (hle u a).antisymm ?_
-  simpa only [← mul_assoc, ← MulMemClass.coe_mul, hv, OneMemClass.coe_one, one_mul] using
-    hle v ((u : A) * a)
 
 namespace IsPowMul
 
@@ -81,8 +89,7 @@ theorem pow_surjective_unitClosedBall (hpow : IsPowMul f) {n : ℕ}
   exact ⟨⟨b, RingSeminorm.mem_unitClosedBall.2 <|
     (pow_le_one_iff_of_nonneg (apply_nonneg f b) hn).1 hfb⟩, Subtype.ext hb⟩
 
-/-- **The closed unit ball of a perfect algebra is perfect**, for a power-multiplicative
-seminorm. -/
+/-- **The closed unit ball of a perfect algebra is perfect** if `f` is power-multiplicative. -/
 theorem perfectRing_unitClosedBall (hpow : IsPowMul f) {n : ℕ} [PerfectRing A n] :
     PerfectRing (RingSeminorm.unitClosedBall hf hO) n where
   bijective_frobenius :=

@@ -178,15 +178,14 @@ theorem IsDistinguishedAt.frobenius (hπ : algebraMap O A π = 0) {f : A → ℝ
   · rw [h₀, hq, ← Real.rpow_natCast_mul hf,
       mul_div_cancel₀ _ (Nat.cast_ne_zero.2 Nat.card_pos.ne'), h.map_coeff_zero_rpow]
 
-variable {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {c r s ρ : ℝ}
-  {ξ : RamifiedWittVector π A'}
-
-/-- **Multiplication by a unit does not change the exponent.** Let `f ≤ 1` on `A'`. If `ξ` has
-exponent `ρ` and `ξ₀` lies in the Jacobson radical of `A'`, then `y ξ` has exponent `ρ` for every
-unit `y` of `W(A')`. -/
-theorem IsDistinguishedAt.mul_left (hA' : ∀ a ∈ A', f a ≤ 1) (h : IsDistinguishedAt f c ρ ξ)
-    (hξ₀ : ξ.coeff 0 ∈ Ring.jacobson A') {y : W A'} (hy : IsUnit y) :
-    IsDistinguishedAt f c ρ (y * ξ) := by
+/-- **Multiplication by a unit does not change the exponent.** Let `f` be nonnegative and
+submultiplicative, for instance a ring seminorm, with `f ≤ 1` on `A'`. If `ξ` has exponent `ρ` and
+`ξ₀` lies in the Jacobson radical of `A'`, then `y ξ` has exponent `ρ` for every unit `y` of
+`W(A')`. -/
+theorem IsDistinguishedAt.mul_left {F : Type*} [FunLike F A ℝ] [NonnegHomClass F A ℝ]
+    [SubmultiplicativeHomClass F A ℝ] {f : F} {c ρ : ℝ} {ξ : W A'} (hA' : ∀ a ∈ A', f a ≤ 1)
+    (h : IsDistinguishedAt f c ρ ξ) (hξ₀ : ξ.coeff 0 ∈ Ring.jacobson A') {y : W A'}
+    (hy : IsUnit y) : IsDistinguishedAt f c ρ (y * ξ) := by
   have hy₀ : IsUnit (y.coeff 0) := ghostComponent_zero y ▸ hy.map (ghostComponent 0)
   have hmul := RingSeminorm.apply_mul_eq_of_isUnit hA' hy₀
   have h₀ : ((y * ξ).coeff 0 : A) = (y.coeff 0 : A) * (ξ.coeff 0 : A) := by
@@ -198,7 +197,9 @@ theorem IsDistinguishedAt.mul_left (hA' : ∀ a ∈ A', f a ≤ 1) (h : IsDistin
     map_coeff_zero_mul a := by rw [h₀, mul_assoc, hmul, hmul, h.map_coeff_zero_mul]
     map_coeff_zero_rpow := by rw [h₀, hmul, h.map_coeff_zero_rpow] }
 
-variable (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : c ∈ Set.Ioo 0 1) (hr : 0 < r)
+variable {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {c r s ρ : ℝ}
+  {ξ : RamifiedWittVector π A'}
+  (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : c ∈ Set.Ioo 0 1) (hr : 0 < r)
   (hs : 0 < s) (hA' : ∀ a ∈ A', f a ≤ 1)
 
 /-- The bounded ramified Witt vectors. -/
