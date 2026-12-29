@@ -120,24 +120,8 @@ theorem mem_range_mapValue_ofPowerSeriesAlg_iff
     {x : Derivation k H (Bialgebra.CounitAlgebra k H R⸨X⸩)} :
     x ∈ LinearMap.range (mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)) ↔
       ∀ h : H, ∀ n < 0, (Bialgebra.CounitAlgebra.algEquivSelf k H R⸨X⸩ (x h)).coeff n = 0 := by
-  constructor
-  · rintro ⟨y, rfl⟩ h
-    rw [mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map, HahnSeries.coe_ofPowerSeriesAlg]
-    exact TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff.mp ⟨_, rfl⟩
-  · intro hx
-    -- Taking the part of nonnegative degree is linear, so it acts on tangent vectors.
-    let ρ : R⸨X⸩ →ₗ[k] R⟦X⟧ :=
-      { toFun f := PowerSeries.mk fun n ↦ f.coeff n
-        map_add' _ _ := by ext; simp
-        map_smul' _ _ := by ext; simp }
-    refine ⟨mapValueLinear ρ x, ext fun h ↦
-      (Bialgebra.CounitAlgebra.algEquivSelf k H R⸨X⸩).injective ?_⟩
-    rw [mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map, algEquivSelf_mapValueLinear_apply,
-      HahnSeries.coe_ofPowerSeriesAlg]
-    obtain ⟨p, hp⟩ := TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff.mpr (hx h)
-    rw [← hp]
-    refine congrArg (HahnSeries.ofPowerSeries ℤ R) (PowerSeries.ext fun n ↦ ?_)
-    simp [ρ]
+  rw [mem_range_mapValue_iff HahnSeries.ofPowerSeries_injective]
+  exact forall_congr' fun h ↦ TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff
 
 /-- Restriction of tangent vectors from `R⟦t⟧` to `R⸨t⸩` commutes with change of coefficients along
 a `k`-algebra map `φ : R → S`. -/

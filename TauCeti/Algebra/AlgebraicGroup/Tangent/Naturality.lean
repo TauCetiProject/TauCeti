@@ -41,6 +41,8 @@ Together, these statements make the valuewise representations in
 * `Derivation.mapValue_smul`: postcomposition with `φ` is semilinear over `φ`.
 * `Derivation.mapValueLinear_injective`, `Derivation.mapValue_injective`: postcomposition with an
   injective linear map or algebra homomorphism is injective.
+* `Derivation.mem_range_mapValueLinear_iff`, `Derivation.mem_range_mapValue_iff`: the image consists
+  of the derivations whose values lie in the image of the map of coefficients.
 * `Derivation.mapValue_adDerivation`: the adjoint action commutes with
   change of coefficient algebra.
 
@@ -225,6 +227,47 @@ derivations. -/
 theorem mapValue_injective {phi : B →ₐ[R] C} (hphi : Function.Injective phi) :
     Function.Injective (mapValue (A := A) phi) :=
   mapValueLinear_toLinearMap (A := A) phi ▸ mapValueLinear_injective (f := phi.toLinearMap) hphi
+
+/-- For an injective linear map `f : B → C`, a `C`-valued tangent vector comes from a `B`-valued one
+exactly when all its values lie in the image of `f`. -/
+theorem mem_range_mapValueLinear_iff {f : B →ₗ[R] C} (hf : Function.Injective f)
+    {d : Derivation R A (Bialgebra.CounitAlgebra R A C)} :
+    d ∈ LinearMap.range (mapValueLinear (A := A) f) ↔
+      ∀ a, Bialgebra.CounitAlgebra.algEquivSelf R A C (d a) ∈ LinearMap.range f := by
+  constructor
+  · rintro ⟨d, rfl⟩ a
+    exact ⟨_, (algEquivSelf_mapValueLinear_apply f d a).symm⟩
+  · intro hd
+    -- `f` is linear over `A` on the counit coefficients, so its inverse on the image is too.
+    let g := Bialgebra.CounitAlgebra.mapLinear (A := A) f
+    have hg : Function.Injective g := fun x y h ↦
+      (Bialgebra.CounitAlgebra.algEquivSelf R A B).injective <| hf <| by
+        rw [← Bialgebra.CounitAlgebra.algEquivSelf_mapLinear, h,
+          Bialgebra.CounitAlgebra.algEquivSelf_mapLinear]
+    have hdg (a : A) : d a ∈ LinearMap.range g := by
+      obtain ⟨b, hb⟩ := hd a
+      refine ⟨(Bialgebra.CounitAlgebra.algEquivSelf R A B).symm b,
+        (Bialgebra.CounitAlgebra.algEquivSelf R A C).injective ?_⟩
+      rw [Bialgebra.CounitAlgebra.algEquivSelf_mapLinear, AlgEquiv.apply_symm_apply, hb]
+    let T : A →ₗ[R] Bialgebra.CounitAlgebra R A B :=
+      (LinearEquiv.ofInjective g hg).symm.toLinearMap.restrictScalars R ∘ₗ
+        d.toLinearMap.codRestrict ((LinearMap.range g).restrictScalars R) hdg
+    have hT (a : A) : g (T a) = d a :=
+      LinearEquiv.ofInjective_symm_apply g (h := hg) ⟨d a, hdg a⟩
+    refine ⟨⟨T, hg ?_, fun a b ↦ hg ?_⟩, ext fun a ↦ ?_⟩
+    · rw [hT, map_one_eq_zero, map_zero]
+    · rw [hT, leibniz, map_add, LinearMap.map_smul, LinearMap.map_smul, hT, hT]
+    · exact (mapValueLinear_apply f _ a).trans <|
+        (Bialgebra.CounitAlgebra.mapLinear_apply f (T a)).symm.trans (hT a)
+
+/-- For an injective algebra homomorphism `φ : B → C`, a `C`-valued tangent vector comes from a
+`B`-valued one exactly when all its values lie in the image of `φ`. -/
+theorem mem_range_mapValue_iff {phi : B →ₐ[R] C} (hphi : Function.Injective phi)
+    {d : Derivation R A (Bialgebra.CounitAlgebra R A C)} :
+    d ∈ LinearMap.range (mapValue (A := A) phi) ↔
+      ∀ a, Bialgebra.CounitAlgebra.algEquivSelf R A C (d a) ∈ phi.range :=
+  mapValueLinear_toLinearMap (A := A) phi ▸
+    mem_range_mapValueLinear_iff (f := phi.toLinearMap) hphi
 
 open TrivSqZeroExt in
 /-- The counit coefficient of the constant dual-number lift of `e` is `e`. -/
