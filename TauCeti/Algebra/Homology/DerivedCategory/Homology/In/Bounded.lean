@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Triangulated.Generators
 public import TauCeti.Algebra.Homology.DerivedCategory.Homology.In
+import TauCeti.CategoryTheory.ObjectProperty.Kernels
 import TauCeti.CategoryTheory.Triangulated.TStructure.Bounds
 
 /-!
@@ -28,9 +29,7 @@ role: in a given degree only finitely many summands contribute.
 ## Main results
 
 * `DerivedCategory.triangEnvelope_map_singleFunctor_le_bounded_inf_homologyIn`: the thick
-  envelope of generators in a weak Serre class stable under retracts has bounded cohomology
-  in that class.
-
+  envelope of generators in a weak Serre class has bounded cohomology in that class.
 * `DerivedCategory.bounded_inf_homologyIn_singleFunctor_obj_iff`: an object placed in one degree
   lies in `Dᵇ_P(C)` exactly when it satisfies `P`.
 * `DerivedCategory.homologyIn_sigma_shift_singleFunctor` and
@@ -63,12 +62,11 @@ theorem bounded_inf_homologyIn_singleFunctor_obj_iff (A : C) (n : ℤ) :
   ⟨fun h ↦ (homologyIn_singleFunctor_obj_iff A n).1 h.2, fun h ↦
     ⟨⟨⟨n, inferInstance⟩, ⟨n, inferInstance⟩⟩, (homologyIn_singleFunctor_obj_iff A n).2 h⟩⟩
 
-/-- If a weak Serre class stable under retracts contains the generators, then their thick
-envelope in any single degree consists of bounded objects with cohomology in that class. -/
+/-- If a weak Serre class contains the generators, then their thick envelope in any single
+degree consists of bounded objects with cohomology in that class. -/
 theorem triangEnvelope_map_singleFunctor_le_bounded_inf_homologyIn
-    {S Q : ObjectProperty C} [Q.IsClosedUnderIsomorphisms] [Q.ContainsZero]
-    [Q.IsClosedUnderKernels] [Q.IsClosedUnderCokernels] [Q.IsClosedUnderExtensions]
-    [Q.IsStableUnderRetracts] (h : S ≤ Q) (n : ℤ) :
+    {S Q : ObjectProperty C} [Q.ContainsZero] [Q.IsClosedUnderKernels]
+    [Q.IsClosedUnderCokernels] [Q.IsClosedUnderExtensions] (h : S ≤ Q) (n : ℤ) :
     (S.map (singleFunctor C n)).triangEnvelope ≤ t.bounded ⊓ homologyIn Q := by
   refine (ObjectProperty.triangEnvelope_le_iff _).2 ((ObjectProperty.map_le_iff _ _ _).2 ?_)
   exact fun X hX ↦ (bounded_inf_homologyIn_singleFunctor_obj_iff X n).2 (h X hX)
