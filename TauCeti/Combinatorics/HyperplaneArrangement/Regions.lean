@@ -11,11 +11,11 @@ public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Combinatorics.HyperplaneArrangement.Basic
 import Mathlib.Analysis.Convex.PathConnected
-import Mathlib.Topology.Algebra.Module.FiniteDimension
-import Mathlib.Topology.Connected.LocallyConnected
+import Mathlib.Topology.Algebra.Module.LocallyConvex
 import Mathlib.Topology.Instances.Matrix
 import Mathlib.Topology.Instances.Sign
 import TauCeti.Analysis.Convex.Polyhedron.SignCell.Basic
+import TauCeti.Topology.Algebra.Module.Matrix
 
 /-!
 # Regions of a real hyperplane arrangement
@@ -130,8 +130,7 @@ theorem exists_mem_regions_delete_subset (i₀ : ι) {R : Set (d → ℝ)} (hR :
 variable (A) in
 /-- The affine form `x ↦ a i ⬝ᵥ x - c i` of the `i`-th hyperplane. -/
 private noncomputable def affineForm (i : ι) : (d → ℝ) →ᴬ[ℝ] ℝ :=
-  (dotProductBilin ℝ ℝ (A.normal i)).toContinuousLinearMap.toContinuousAffineMap -
-    ContinuousAffineMap.const ℝ _ (A.offset i)
+  (dotProductCLM (A.normal i)).toContinuousAffineMap - ContinuousAffineMap.const ℝ _ (A.offset i)
 
 private theorem affineForm_apply (i : ι) (x : d → ℝ) :
     A.affineForm i x = A.normal i ⬝ᵥ x - A.offset i := by
