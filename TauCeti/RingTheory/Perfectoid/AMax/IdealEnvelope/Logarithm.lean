@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.DividedPowers.Logarithm
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Completion
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.DividedPowers.Padic.Basic
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Comparison
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Mu
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Factorial
@@ -23,8 +24,8 @@ Its image in the completion `Â` of `A[I/p]` is `x` times
 in the Jacobson radical of `Â`, the second factor is a unit.
 
 This applies to `A = W(S)`, for a perfect ring `S` of characteristic `p`, and `x = μ = [ε] - 1`, if
-`I` contains `ξ = μ / φ⁻¹(μ)`. Hence `log [ε]` is `μ` times a unit of `Â`. No other hypothesis on
-`ε` or on `I` is needed, and `p = 2` is included.
+`I` contains the element `ξ = xi p ε`, for which `μ = ξ φ⁻¹(μ)`. Hence `log [ε]` is `μ` times a unit
+of `Â`. No other hypothesis on `ε` or on `I` is needed, and `p = 2` is included.
 
 ## Main results
 
@@ -55,19 +56,6 @@ open periodMaxEnvelopeOfIdeal.Completion (divP)
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- The divided powers of `p` in `ℤ_p` are multiples of `p`: `γ_(n + 1)(p) = p g n` with
-`g 0 = 1`. -/
-private theorem exists_dpow_succ_natCast_eq_natCast_mul : ∃ g : ℕ → ℤ_[p], g 0 = 1 ∧
-    ∀ n, (PadicInt.dividedPowers p).dpow (n + 1) (p : ℤ_[p]) = p * g n := by
-  have hg (n : ℕ) : ∃ c : ℤ_[p], (PadicInt.dividedPowers p).dpow (n + 1) (p : ℤ_[p]) = p * c :=
-    Ideal.mem_span_singleton.mp ((PadicInt.dividedPowers p).dpow_mem (Nat.succ_ne_zero n)
-      (Ideal.mem_span_singleton_self _))
-  choose g hg using hg
-  refine ⟨g, ?_, hg⟩
-  have h := hg 0
-  rw [zero_add, (PadicInt.dividedPowers p).dpow_one (Ideal.mem_span_singleton_self _)] at h
-  exact (mul_eq_left₀ (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)).mp h.symm
-
 section General
 
 variable {A : Type*} [CommRing A] [Algebra ℤ_[p] A] {I : Ideal A}
@@ -84,14 +72,14 @@ theorem exists_completionToMax_logOneAdd_eq_mul (x : I) :
   set L := (Completion.dividedPowers p I).logOneAdd (RingHom.id _)
     ⟨algebraMap A _ (x : A), Completion.algebraMap_mem_pdIdeal p I x.property⟩ with hL
   set y := divP p I x
-  obtain ⟨g, hg0, hg⟩ := exists_dpow_succ_natCast_eq_natCast_mul (p := p)
+  obtain ⟨g, hg0, hg⟩ := PadicInt.exists_dpow_succ_natCast_eq_natCast_mul p
   -- the partial sums of the series are `x (1 + (x / p) ∑ n! c n)`
   let c (n : ℕ) : Â := (n + 1) * (-1) ^ (n + 1) * algebraMap ℤ_[p] Â (g (n + 1)) * y ^ n
   have hterm (n : ℕ) : completionToMax p I ((-1) ^ n * (n.factorial : Completion p I) *
       (Completion.dividedPowers p I).dpow (n + 1) (algebraMap A _ (x : A))) =
         algebraMap A Â (x : A) * ((-1) ^ n * n.factorial * algebraMap ℤ_[p] Â (g n) * y ^ n) := by
-    rw [map_mul, map_mul, map_pow, map_neg, map_one, map_natCast, completionToMax_dpow, hg, map_mul,
-      map_natCast, ← periodMaxEnvelopeOfIdeal.Completion.natCast_mul_divP p I x]
+    simp only [map_mul, map_pow, map_neg, map_one, map_natCast, completionToMax_dpow, hg]
+    rw [← periodMaxEnvelopeOfIdeal.Completion.natCast_mul_divP p I x]
     ring
   have hpartial (N : ℕ) : completionToMax p I (∑ n ∈ Finset.range (N + 1),
       (-1) ^ n * (n.factorial : Completion p I) *
@@ -143,14 +131,25 @@ theorem associated_completionToMax_logOneAdd {x : I} (hx : divP p I x ∈ Ring.j
 
 end General
 
+section Perfect
+
+variable {S : Type*} [CommRing S] [CharP S p] [PerfectRing S p] [Algebra ℤ_[p] (WittVector p S)]
+  {I : Ideal (WittVector p S)} {ε : S} (hξ : xi p ε ∈ I)
+
+include hξ in
+/-- If `I` contains `ξ = xi p ε`, then `μ = ξ φ⁻¹(μ)` lies in the divided-power ideal of the
+completed envelope of `I`. -/
+theorem Completion.algebraMap_mu_mem_pdIdeal :
+    algebraMap _ (Completion p I) (mu p ε) ∈ Completion.pdIdeal p I :=
+  Completion.algebraMap_mem_pdIdeal p I
+    (mu_eq_xi_mul_frobeniusEquiv_symm p ε ▸ I.mul_mem_right _ hξ)
+
 /-- Let `S` be a perfect ring of characteristic `p`, `ε : S` and `μ = [ε] - 1`, and let `I` be an
-ideal of `W(S)` which contains `ξ = μ / φ⁻¹(μ)`. In the completion of `W(S)[I/p]`, the image of
+ideal of `W(S)` which contains `ξ = xi p ε`. In the completion of `W(S)[I/p]`, the image of
 `log [ε]` is associated to `μ`. -/
-theorem associated_completionToMax_logOneAdd_mu {S : Type*} [CommRing S] [CharP S p]
-    [PerfectRing S p] [Algebra ℤ_[p] (WittVector p S)] {I : Ideal (WittVector p S)} {ε : S}
-    (hξ : xi p ε ∈ I) (hμ : algebraMap _ (Completion p I) (mu p ε) ∈ Completion.pdIdeal p I) :
+theorem associated_completionToMax_logOneAdd_mu :
     Associated (completionToMax p I ((Completion.dividedPowers p I).logOneAdd (RingHom.id _)
-        ⟨_, hμ⟩))
+        ⟨_, Completion.algebraMap_mu_mem_pdIdeal hξ⟩))
       (algebraMap (WittVector p S) (periodMaxEnvelopeOfIdeal.Completion p I) (mu p ε)) := by
   have hI : mu p ε ∈ I := by
     rw [mu_eq_xi_mul_frobeniusEquiv_symm]
@@ -162,5 +161,7 @@ theorem associated_completionToMax_logOneAdd_mu {S : Type*} [CommRing S] [CharP 
       (periodMaxEnvelopeOfIdeal.Completion.algebraMap_mu_eq_natCast_mul hξ).symm |>.symm
   rw [hdiv]
   exact periodMaxEnvelopeOfIdeal.Completion.frobeniusEquiv_symm_mu_mul_divP_mem_jacobson hξ
+
+end Perfect
 
 end TauCeti.periodPDEnvelopeOfIdeal

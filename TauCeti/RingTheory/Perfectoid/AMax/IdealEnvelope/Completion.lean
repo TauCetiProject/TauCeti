@@ -37,7 +37,9 @@ homomorphisms which agree on `A` agree after multiplication by `p`, hence after 
   `p`-torsion.
 * `TauCeti.periodMaxEnvelopeOfIdeal.Completion.eq_divP_iff`: `x / p` is the unique `y` with
   `p * y = x`.
-* `TauCeti.periodMaxEnvelopeOfIdeal.Completion.eq_lift`: uniqueness of the lift.
+* `TauCeti.periodMaxEnvelopeOfIdeal.Completion.lift_divP_eq_iff`,
+  `TauCeti.periodMaxEnvelopeOfIdeal.Completion.eq_lift`: the values of the lift on the fractions
+  `x / p`, and its uniqueness.
 * `TauCeti.periodMaxEnvelopeOfIdeal.Completion.ringHom_ext`: a homomorphism to any `p`-adically
   separated ring is determined by its values on `A` and on the fractions `x / p`.
 * `TauCeti.periodMaxEnvelopeOfIdeal.Completion.awayNatCastMap_eq_of_eq_on_algebraMap`:
@@ -216,6 +218,11 @@ theorem lift_algebraMap (a : A) : lift hp f hf (algebraMap A (Completion p I) a)
   rw [IsScalarTower.algebraMap_apply A (periodMaxEnvelopeOfIdeal p I) (Completion p I), lift,
     AdicCompletion.liftOfComplete_algebraMap]
   exact AlgHom.commutes _ a
+
+/-- The lift sends `x / p` to the unique element `y` with `f x = p * y`. -/
+theorem lift_divP_eq_iff {x : I} {y : T} : lift hp f hf (divP p I x) = y ↔ f x = p * y := by
+  rw [← hp.eq_iff, smul_eq_mul, smul_eq_mul, ← map_natCast (lift hp f hf), ← map_mul,
+    natCast_mul_divP, lift_algebraMap, map_natCast]
 
 /-- The lift is the only ring homomorphism which extends `f`. -/
 theorem eq_lift {g : Completion p I →+* T} (hg : ∀ a, g (algebraMap A (Completion p I) a) = f a) :

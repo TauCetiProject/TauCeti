@@ -56,8 +56,8 @@ namespace TauCeti.periodPDEnvelopeOfIdeal.Completion
 variable (p : ℕ) [Fact p.Prime] {S : Type*} [CommRing S] [CharP S p] [PerfectRing S p]
   [Algebra ℤ_[p] (WittVector p S)] {I : Ideal (WittVector p S)} {ε : S}
 
-/-- Let `ξ = μ / φ⁻¹(μ)` lie in `I`, where `μ = [ε] - 1`. In the completed divided-power envelope of
-`I`, the divided powers of `μ` are `φ⁻¹(μ) ^ n` times those of `ξ`. -/
+/-- Let `ξ = xi p ε` lie in `I`, and let `μ = [ε] - 1`, so that `μ = ξ φ⁻¹(μ)`. In the completed
+divided-power envelope of `I`, the divided powers of `μ` are `φ⁻¹(μ) ^ n` times those of `ξ`. -/
 theorem dividedPowers_dpow_algebraMap_mu (hξ : Perfectoid.xi p ε ∈ I) (n : ℕ) :
     (dividedPowers p I).dpow n (algebraMap _ (Completion p I) (Perfectoid.mu p ε)) =
       algebraMap _ (Completion p I)
@@ -82,19 +82,6 @@ local notation "W" => _root_.WittVector p (PreTilt R p)
 local notation "kerθ" => RingHom.ker (fontaineTheta R p)
 local notation "T" => TateModule p (Additive Rˣ)
 local notation "γ" => dividedPowers p kerθ
-
-private theorem evalₐ_eq_mk_of_sub_mem {D : Type*} [CommRing D] {n k : ℕ}
-    {y : AdicCompletion (Ideal.span {(n : D)}) D} {s : D}
-    (h : y - algebraMap D _ s ∈ Ideal.span {(n : AdicCompletion (Ideal.span {(n : D)}) D)} ^ k) :
-    AdicCompletion.evalₐ (Ideal.span {(n : D)}) k y = Ideal.Quotient.mk _ s := by
-  have hker : RingHom.ker (AdicCompletion.evalₐ (Ideal.span {(n : D)}) k :
-      AdicCompletion (Ideal.span {(n : D)}) D →+* D ⧸ Ideal.span {(n : D)} ^ k) =
-        Ideal.span {(n : AdicCompletion (Ideal.span {(n : D)}) D)} ^ k := by
-    simpa only [Ideal.map_pow, Ideal.map_span_natCast] using
-      AdicCompletion.ker_evalₐ_eq_map_pow (I := Ideal.span {(n : D)})
-        (Submodule.fg_span_singleton _) k
-  rw [← hker, RingHom.mem_ker, map_sub, sub_eq_zero] at h
-  simpa only [RingHom.coe_coe, AlgHom.commutes, Ideal.Quotient.algebraMap_eq] using h
 
 private theorem mu_mem_ker (x : Additive (tateSubgroup R p)) : mu p x.toMul.val.val ∈ kerθ :=
   RingHom.mem_ker.mpr (x.toMul.val.val.fontaineTheta_mu_eq_zero
@@ -130,7 +117,7 @@ theorem hasSum_logTeichmuller (x : Additive (tateSubgroup R p)) :
   (γ).hasSum_logOneAdd (RingHom.id _) (isAdic p kerθ) (Fact.out : p.Prime).ne_zero
     (Ideal.mem_span_singleton_self _) (muPD p x)
 
-/-- If `ξ = μ / φ⁻¹(μ)` lies in `ker θ`, where `μ = [x] - 1`, the logarithm of `[x]` is
+/-- If `ξ = xi p x` lies in `ker θ`, and `μ = [x] - 1`, then the logarithm of `[x]` is
 `∑ (-1) ^ n n! φ⁻¹(μ) ^ (n + 1) γ_(n + 1)(ξ)`. -/
 theorem hasSum_logTeichmuller_of_xi_mem {x : Additive (tateSubgroup R p)}
     (hξ : xi p x.toMul.val.val ∈ kerθ) :
@@ -171,17 +158,19 @@ theorem evalₐ_logTeichmuller (x : Additive (tateSubgroup R p)) {k N : ℕ} (hN
         (periodPDEnvelopeOfIdeal.algebraMap_mem_pdIdeal p kerθ (mu_mem_ker p x))]
   have h := logTeichmuller_sub_sum_mem p x hN
   rw [hsum] at h
-  exact evalₐ_eq_mk_of_sub_mem h
+  rwa [AdicCompletion.evalₐ_eq_mk_iff (Submodule.fg_span_singleton _), Ideal.map_pow,
+    Ideal.map_span_natCast]
 
 /-- For a generator `ξ` of `ker θ`, the presentation of `A_cris(R)` as the completed divided-power
 envelope of `ξ` sends the logarithm of `[x]` to the logarithm of `1 + ([x] - 1)` in that
 envelope. -/
 theorem presentation_logTeichmuller {ξ : _root_.WittVector p (PreTilt R p)}
-    (hξ : kerθ = Ideal.span {ξ}) (x : Additive (tateSubgroup R p))
-    (hx : algebraMap W (periodPDEnvelope p W ξ) (mu p x.toMul.val.val) ∈
-      periodPDEnvelope.pdIdeal p W ξ) :
+    (hξ : kerθ = Ideal.span {ξ}) (x : Additive (tateSubgroup R p)) :
     presentation p hξ (logTeichmuller p x) =
-      periodPDEnvelopeCompletion.logOneAdd p W ξ ⟨_, hx⟩ := by
+      periodPDEnvelopeCompletion.logOneAdd p W ξ ⟨algebraMap W _ (mu p x.toMul.val.val),
+        periodPDEnvelope.algebraMap_mem_pdIdeal_of_mem_span p W ξ (hξ ▸
+          RingHom.mem_ker.mpr (x.toMul.val.val.fontaineTheta_mu_eq_zero
+            (mem_tateSubgroup.mp x.toMul.property)))⟩ := by
   rw [periodPDEnvelopeCompletion.logOneAdd_eq_dividedPowers_logOneAdd]
   refine ((γ).map_logOneAdd (RingHom.id _) (isAdic p kerθ) (Fact.out : p.Prime).ne_zero
     (Ideal.mem_span_singleton_self _)
@@ -192,7 +181,7 @@ theorem presentation_logTeichmuller {ξ : _root_.WittVector p (PreTilt R p)}
     (periodPDEnvelopeCompletion.isAdic p W ξ) (Fact.out : p.Prime).ne_zero
     (Ideal.mem_span_singleton_self _) (RingHom.id (periodPDEnvelopeCompletion p W ξ))
     (periodPDEnvelopeCompletion.isDPMorphism_algebraMap_completion p W ξ)
-    (RingHom.id _) continuous_id rfl ⟨_, hx⟩).symm
+    (RingHom.id _) continuous_id rfl _).symm
   congr 1
   apply Subtype.ext
   simp only [muPD, RingHom.coe_coe, AlgEquiv.commutes, ← IsScalarTower.algebraMap_apply W
@@ -203,9 +192,7 @@ variable (R) in
 compatible system of `p`-power roots of unity to `log [x]`, for the corresponding element `x` of the
 tilt.
 
-This realises TauCetiRoadmap, `PadicPeriodRings/README.md`, §4.3 at `ece7efb69`: "Construct the
-canonical logarithmic map `ℤ_p(1)=lim μ_(p^n)(C)→ACris` on the whole Tate module, without choosing a
-basis". -/
+Roadmap section: PadicPeriodRings §4.3. -/
 def tateLogarithm : T →ₗ[ℤ_[p]] ACris p R :=
   let f := (logTeichmuller p).comp (tateModuleEquiv R p).symm.toAddMonoidHom
   have : IsHausdorff (IsLocalRing.maximalIdeal ℤ_[p]) (ACris p R) :=
@@ -233,6 +220,15 @@ theorem logTeichmuller_eq_smul {x y : Additive (tateSubgroup R p)} {c : ℤ_[p]}
   have hxy : tateModuleEquiv R p y = c • tateModuleEquiv R p x :=
     eq_smul_iff_untilt_iterate.mpr (by simpa only [AddEquiv.symm_apply_apply] using h)
   rw [← tateLogarithm_tateModuleEquiv, hxy, map_smul, tateLogarithm_tateModuleEquiv]
+
+/-- The integral periods `log [ε]` and `log [η]` of two primitive root systems differ by a unit of
+`ℤ_p`. -/
+theorem exists_units_smul_tateLogarithm_eq [IsDomain R] {ε η : PreTilt R p}
+    (hε : _root_.PreTilt.IsPrimitiveRootSystem ε) (hη : _root_.PreTilt.IsPrimitiveRootSystem η) :
+    ∃ u : ℤ_[p]ˣ, (u : ℤ_[p]) • tateLogarithm p R (tateModuleEquiv R p hε.toTateSubgroup) =
+      tateLogarithm p R (tateModuleEquiv R p hη.toTateSubgroup) := by
+  obtain ⟨u, hu⟩ := hε.exists_units_smul_eq hη
+  exact ⟨u, by rw [← hu, map_smul]⟩
 
 section Map
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope.Functoriality
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Functoriality
 import TauCeti.RingTheory.AdicCompletion.Localization.Subalgebra
+import TauCeti.RingTheory.DividedPowers.Padic.Basic
 
 /-!
 # Comparison of the completed divided-power and maximal envelopes of an ideal
@@ -35,7 +36,7 @@ All these maps are determined by their values on `A`, because both completions h
 * `TauCeti.periodPDEnvelopeOfIdeal.completionToMax_dpow`: the value of the comparison map on divided
   powers.
 * `TauCeti.periodPDEnvelopeOfIdeal.eq_completionToMax`: uniqueness of the comparison map.
-* `TauCeti.periodPDEnvelopeOfIdeal.completionToMax_map`: naturality of the comparison map.
+* `TauCeti.periodPDEnvelopeOfIdeal.completionToMax_mapOfMem`: naturality of the comparison map.
 * `TauCeti.periodPDEnvelopeOfIdeal.completionToMax_frobeniusLiftToPD`,
   `TauCeti.periodMaxEnvelopeOfIdeal.Completion.frobeniusLiftToPD_completionToMax`: both composites
   are the extensions of the Frobenius lift.
@@ -58,10 +59,6 @@ variable (p : ℕ) [Fact p.Prime] {A B : Type*} [CommRing A] [CommRing B] [Algeb
 
 namespace periodPDEnvelopeOfIdeal
 
-/-- The inclusion of the divided-power envelope of `I` in `A[I/p]` is injective. -/
-theorem toMax_injective : Function.Injective (toMax p I) :=
-  fun x y h ↦ Subtype.ext (by simpa only [coe_toMax] using congrArg Subtype.val h)
-
 /-- The inclusion of the divided-power envelope of `I` in `A[I/p]` sends `x ^ n / n!` to
 `(p ^ n / n!) (x / p) ^ n`. -/
 @[simp]
@@ -70,7 +67,7 @@ theorem toMax_inclusion_dp (x : I) (n : ℕ) :
       algebraMap ℤ_[p] _ ((PadicInt.dividedPowers p).dpow n (p : ℤ_[p])) *
         periodMaxEnvelopeOfIdeal.divP p I x ^ n := by
   apply Subtype.ext
-  rw [coe_toMax, coe_inclusion, periodPDEnvelope.coe_dp, inverse_factorial_mul_pow_eq]
+  rw [coe_toMax, coe_inclusion, periodPDEnvelope.coe_dp, PadicInt.inverse_factorial_mul_pow_eq]
   simp [IsScalarTower.algebraMap_apply ℤ_[p] A (periodMaxEnvelopeOfIdeal p I),
     IsScalarTower.algebraMap_apply ℤ_[p] A (Localization.Away (p : A))]
 
@@ -91,15 +88,18 @@ theorem eq_completionToMax {g : Completion p I →+* periodMaxEnvelopeOfIdeal.Co
     fun a ↦ (hg a).trans ((completionToMax p I).commutes a).symm
 
 variable {I} in
-/-- The comparison map is natural in the pair `(A, I)`. -/
-theorem completionToMax_map (f : A →+* B) (hf : I ≤ J.comap f) (x : Completion p I) :
-    completionToMax p J (Completion.map p f hf x) =
-      periodMaxEnvelopeOfIdeal.Completion.map p f
-        ((Ideal.map_le_iff_le_comap.mpr hf).trans le_sup_left) (completionToMax p I x) := by
+/-- The comparison map is natural for ring homomorphisms `f : A →+* B` with `f(I) ⊆ J + (p)`. For
+a map of pairs `(A, I) → (B, J)`, the map `Completion.mapOfMem` is `Completion.map`, by
+`Completion.mapOfMem_eq_map`. -/
+theorem completionToMax_mapOfMem (f : A →+* B) (hf : I.map f ≤ J ⊔ span {(p : B)})
+    (x : Completion p I) :
+    completionToMax p J (Completion.mapOfMem p f (fun _ hx ↦
+        algebraMap_mem_pdIdeal_of_mem_sup p J (hf (Ideal.mem_map_of_mem f hx))) x) =
+      periodMaxEnvelopeOfIdeal.Completion.map p f hf (completionToMax p I x) := by
   refine RingHom.congr_fun
-    (f := (completionToMax p J : _ →+* periodMaxEnvelopeOfIdeal.Completion p J).comp
-      (Completion.map p f hf))
-    (g := (periodMaxEnvelopeOfIdeal.Completion.map p f _).comp
+    (f := (completionToMax p J : Completion p J →+* periodMaxEnvelopeOfIdeal.Completion p J).comp
+      (Completion.mapOfMem p f _))
+    (g := (periodMaxEnvelopeOfIdeal.Completion.map p f hf).comp
       (completionToMax p I : _ →+* periodMaxEnvelopeOfIdeal.Completion p I)) ?_ x
   exact Completion.ringHom_ext p (periodMaxEnvelopeOfIdeal.Completion.isSMulRegular_natCast p J)
     fun a ↦ by simp
@@ -148,12 +148,14 @@ variable {I} in
 /-- If `f` commutes with Frobenius lifts on `A` and `B`, then the maps which it induces on the
 completed envelopes commute with `frobeniusLiftToPD`. -/
 theorem frobeniusLiftToPD_map (ψ : B →+* B) (hψ : DeltaRing.IsFrobeniusLift p ψ) (f : A →+* B)
-    (hf : I ≤ J.comap f) (hcomm : ψ.comp f = f.comp φ) (x : Completion p I) :
-    frobeniusLiftToPD p J ψ hψ
-        (map p f ((Ideal.map_le_iff_le_comap.mpr hf).trans le_sup_left) x) =
-      periodPDEnvelopeOfIdeal.Completion.map p f hf (frobeniusLiftToPD p I φ hφ x) := by
-  refine RingHom.congr_fun (f := (frobeniusLiftToPD p J ψ hψ).comp (map p f _))
-    (g := (periodPDEnvelopeOfIdeal.Completion.map p f hf).comp (frobeniusLiftToPD p I φ hφ)) ?_ x
+    (hf : I.map f ≤ J ⊔ span {(p : B)}) (hcomm : ψ.comp f = f.comp φ) (x : Completion p I) :
+    frobeniusLiftToPD p J ψ hψ (map p f hf x) =
+      periodPDEnvelopeOfIdeal.Completion.mapOfMem p f (fun _ hx ↦
+        periodPDEnvelopeOfIdeal.algebraMap_mem_pdIdeal_of_mem_sup p J
+          (hf (Ideal.mem_map_of_mem f hx))) (frobeniusLiftToPD p I φ hφ x) := by
+  refine RingHom.congr_fun (f := (frobeniusLiftToPD p J ψ hψ).comp (map p f hf))
+    (g := (periodPDEnvelopeOfIdeal.Completion.mapOfMem p f _).comp
+      (frobeniusLiftToPD p I φ hφ)) ?_ x
   refine Subalgebra.ringHom_ext_adicCompletion_of_isLocalizationAway _ p
     (periodPDEnvelopeOfIdeal.Completion.isSMulRegular_natCast p J) fun a ↦ ?_
   simpa using congrArg (algebraMap B (periodPDEnvelopeOfIdeal.Completion p J))

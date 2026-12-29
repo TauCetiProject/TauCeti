@@ -8,7 +8,10 @@ module
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Principal
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Multiplicity
+import TauCeti.RingTheory.AdicCompletion.Principal
+import TauCeti.RingTheory.Ideal.Quotient.EquivOfEqKer
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Approximation
+import TauCeti.RingTheory.Regular.PrimePair
 
 /-!
 # Reduction modulo `p` of the completed maximal period envelope
@@ -74,9 +77,9 @@ theorem natCast_polynomial_quotient_eq_zero : (p : (A ⧸ (I ⊔ span {(p : A)})
     (mem_sup_right (mem_span_singleton_self _)), map_zero]
 
 /-- The polynomial ring over `A ⧸ (I + (p))` is `p`-adically complete, because `p` vanishes. -/
-private theorem isAdicComplete_polynomial_quotient :
-    IsAdicComplete (span {(p : (A ⧸ (I ⊔ span {(p : A)}))[X])}) (A ⧸ (I ⊔ span {(p : A)}))[X] := by
-  rw [natCast_polynomial_quotient_eq_zero, span_singleton_zero]
+instance : IsAdicComplete (span {(p : (A ⧸ (I ⊔ span {(p : A)}))[X])})
+    (A ⧸ (I ⊔ span {(p : A)}))[X] := by
+  rw [natCast_polynomial_quotient_eq_zero]
   infer_instance
 
 variable {ξ : I} (hI : I = span {(ξ : A)}) (hreg : IsWeaklyRegular A [(p : A), (ξ : A)])
@@ -84,7 +87,6 @@ variable {ξ : I} (hI : I = span {(ξ : A)}) (hreg : IsWeaklyRegular A [(p : A),
 /-- Let `ξ` generate `I`, with `p, ξ` weakly regular. The reduction modulo `p` of the completion of
 `A[I/p]` is the homomorphism to `(A ⧸ (I + (p)))[X]` which reduces `A` and sends `ξ / p` to `X`. -/
 def reductionModP : Completion p I →+* (A ⧸ (I ⊔ span {(p : A)}))[X] :=
-  haveI := isAdicComplete_polynomial_quotient (p := p) (I := I)
   liftOfSpanSingleton hI hreg (C.comp (Ideal.Quotient.mk _)) X (by
     rw [natCast_polynomial_quotient_eq_zero, zero_mul, RingHom.comp_apply,
       Ideal.Quotient.eq_zero_iff_mem.mpr (mem_sup_left ξ.property), map_zero])
@@ -92,12 +94,10 @@ def reductionModP : Completion p I →+* (A ⧸ (I ⊔ span {(p : A)}))[X] :=
 @[simp]
 theorem reductionModP_algebraMap (a : A) :
     reductionModP hI hreg (algebraMap A (Completion p I) a) = C (Ideal.Quotient.mk _ a) :=
-  haveI := isAdicComplete_polynomial_quotient (p := p) (I := I)
   liftOfSpanSingleton_algebraMap ..
 
 @[simp]
 theorem reductionModP_divP : reductionModP hI hreg (divP p I ξ) = X :=
-  haveI := isAdicComplete_polynomial_quotient (p := p) (I := I)
   liftOfSpanSingleton_divP ..
 
 /-- The reduction modulo `p` sends `P(ξ / p)` to the reduction of `P`. -/
@@ -132,6 +132,7 @@ theorem ker_reductionModP : RingHom.ker (reductionModP hI hreg) = span {(p : Com
   ext y
   rw [RingHom.mem_ker, mem_span_singleton, natCast_dvd_iff_reductionModP_eq_zero]
 
+/-- The reduction modulo `p` is surjective: polynomials over `A ⧸ (I + (p))` lift to `A`. -/
 theorem reductionModP_surjective : Function.Surjective (reductionModP hI hreg) := fun f ↦ by
   obtain ⟨P, rfl⟩ := Polynomial.map_surjective _ Ideal.Quotient.mk_surjective f
   exact ⟨_, reductionModP_aeval hI hreg P⟩
@@ -140,14 +141,12 @@ theorem reductionModP_surjective : Function.Surjective (reductionModP hI hreg) :
 `A[I/p]` is the polynomial ring over `A ⧸ (I + (p))` in the variable `ξ / p`. -/
 def quotientSpanNatCastEquiv :
     Completion p I ⧸ span {(p : Completion p I)} ≃+* (A ⧸ (I ⊔ span {(p : A)}))[X] :=
-  (quotEquivOfEq (ker_reductionModP hI hreg).symm).trans
-    (RingHom.quotientKerEquivOfSurjective (reductionModP_surjective hI hreg))
+  RingHom.quotientEquivOfEqKer (reductionModP_surjective hI hreg) (ker_reductionModP hI hreg).symm
 
 @[simp]
 theorem quotientSpanNatCastEquiv_mk (y : Completion p I) :
-    quotientSpanNatCastEquiv hI hreg (Ideal.Quotient.mk _ y) = reductionModP hI hreg y := by
-  rw [quotientSpanNatCastEquiv, RingEquiv.trans_apply, quotEquivOfEq_mk,
-    RingHom.quotientKerEquivOfSurjective_apply_mk]
+    quotientSpanNatCastEquiv hI hreg (Ideal.Quotient.mk _ y) = reductionModP hI hreg y :=
+  RingHom.quotientEquivOfEqKer_mk _ _ y
 
 include hI hreg
 
@@ -155,18 +154,11 @@ include hI hreg
 `p ^ m ∣ F(ξ / p) y` implies `p ^ m ∣ y` in the completion of `A[I/p]`. -/
 theorem natCast_pow_dvd_of_dvd_aeval_mul {F : A[X]} (hF : F.Monic) {m : ℕ} {y : Completion p I}
     (h : (p : Completion p I) ^ m ∣ aeval (divP p I ξ) F * y) : (p : Completion p I) ^ m ∣ y := by
-  induction m generalizing y with
-  | zero => exact one_dvd y
-  | succ m ih =>
-    have hy : (p : Completion p I) ∣ y := by
-      have h₁ := (dvd_pow_self (p : Completion p I) m.succ_ne_zero).trans h
-      rw [natCast_dvd_iff_reductionModP_eq_zero hI hreg] at h₁ ⊢
-      rwa [map_mul, reductionModP_aeval, (hF.map _).mul_right_eq_zero_iff] at h₁
-    obtain ⟨z, rfl⟩ := hy
-    rw [mul_left_comm, pow_succ',
-      dvd_cancel_left_mem_nonZeroDivisors (natCast_mem_nonZeroDivisors p I)] at h
-    rw [pow_succ']
-    exact mul_dvd_mul_left _ (ih h)
+  refine pow_dvd_of_pow_dvd_mul_left_of_isSMulRegular_quotient
+    (isLeftRegular_iff_mem_nonZeroDivisorsLeft.mpr (natCast_mem_nonZeroDivisors p I).1) ?_ h
+  refine (isSMulRegular_quotient_iff_mem_of_smul_mem _ _).mpr fun z hz ↦ ?_
+  rw [mem_span_singleton, natCast_dvd_iff_reductionModP_eq_zero hI hreg] at hz ⊢
+  rwa [smul_eq_mul, map_mul, reductionModP_aeval, (hF.map _).mul_right_eq_zero_iff] at hz
 
 /-- If `ξ` generates `I` and `p, ξ` is weakly regular, then `F(ξ / p)` is a nonzerodivisor of the
 completion of `A[I/p]` for every monic polynomial `F` over `A`. -/

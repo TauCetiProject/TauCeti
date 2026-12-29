@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope.Completion
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Basic
-import TauCeti.NumberTheory.Padics.FractionField
 import TauCeti.RingTheory.AdicCompletion.AlgHom
+import TauCeti.RingTheory.DividedPowers.Padic.Basic
 
 /-!
 # The maximal period envelope of an ideal
@@ -66,27 +66,11 @@ abbrev periodMaxEnvelopeOfIdeal.Completion (p : ℕ) {A : Type*} [CommRing A] (I
 
 variable (p : ℕ) [Fact p.Prime] {A : Type*} [CommRing A] [Algebra ℤ_[p] A] (I : Ideal A)
 
-/-- In `A[1/p]`, the fraction `x ^ n / n!` is `(p ^ n / n!) (x / p) ^ n`, with `p ^ n / n!` a
-`p`-adic integer. -/
-theorem inverse_factorial_mul_pow_eq (x : A) (n : ℕ) :
-    Ring.inverse (n ! : Localization.Away (p : A)) * algebraMap A _ x ^ n =
-      algebraMap ℤ_[p] _ ((PadicInt.dividedPowers p).dpow n (p : ℤ_[p])) *
-        Localization.divBy x (p : A) ^ n := by
-  have hu := PadicInt.isUnit_factorial_localizationAway p A n
-  have hc := congrArg (algebraMap ℤ_[p] (Localization.Away (p : A)))
-    ((PadicInt.dividedPowers p).factorial_mul_dpow_eq_pow (mem_span_singleton_self (p : ℤ_[p]))
-      (n := n))
-  simp only [map_mul, map_pow, map_natCast] at hc
-  have hx := Localization.algebraMap_mul_divBy (S := Localization.Away (p : A)) x (p : A)
-  rw [map_natCast] at hx
-  apply hu.mul_left_cancel
-  rw [Ring.mul_inverse_cancel_left _ _ hu, ← mul_assoc, hc, ← mul_pow, hx]
-
 /-- The divided-power envelope of `I` is contained in `A[I/p]`. -/
 theorem periodPDEnvelopeOfIdeal_le_periodMaxEnvelopeOfIdeal :
     periodPDEnvelopeOfIdeal p I ≤ periodMaxEnvelopeOfIdeal p I := by
   refine (periodPDEnvelopeOfIdeal_le_iff p I).mpr fun x hx n ↦ ?_
-  rw [inverse_factorial_mul_pow_eq,
+  rw [PadicInt.inverse_factorial_mul_pow_eq,
     IsScalarTower.algebraMap_apply ℤ_[p] A (Localization.Away (p : A))]
   exact mul_mem (algebraMap_mem _ _) (pow_mem (divBy_mem_affineBlowup hx) n)
 

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Jacobson.Ideal
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Completion
-public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
+public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Divisibility
 
@@ -15,8 +15,8 @@ import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Divisibility
 # The element `μ` in the completed maximal period envelope
 
 Let `S` be a perfect ring of characteristic `p`, let `ε : S`, and put `μ = [ε] - 1` and
-`ξ = μ / φ⁻¹(μ)` in `W(S)`. Let `I` be any ideal of `W(S)` which contains `ξ`. This file computes
-with `μ = φ⁻¹(μ) ξ` in the completion of `W(S)[I/p]`, where `ξ = p (ξ / p)`.
+`ξ = xi p ε` in `W(S)`, so that `μ = ξ φ⁻¹(μ)`. Let `I` be any ideal of `W(S)` which contains `ξ`.
+This file computes with `μ = φ⁻¹(μ) ξ` in the completion of `W(S)[I/p]`, where `ξ = p (ξ / p)`.
 
 ## Main results
 

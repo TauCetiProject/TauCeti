@@ -128,13 +128,15 @@ theorem frobeniusLift_map (ψ : B →+* B) (hψ : DeltaRing.IsFrobeniusLift p ψ
 /-- Let `φ` be a Frobenius lift with `φ(a) = a ^ p`, for example the Witt vector Frobenius and a
 Teichmüller representative `a`. If `y` is the fraction `a / p`, that is, `p * y = a`, then
 `φ(y) = p ^ (p - 1) * y ^ p`. -/
-theorem frobeniusLift_eq_of_natCast_mul_eq [Fact p.Prime] {a : A} (ha : φ a = a ^ p)
+theorem frobeniusLift_eq_of_natCast_mul_eq [NeZero p] {a : A} (ha : φ a = a ^ p)
     {y : Completion p I} (hy : (p : Completion p I) * y = algebraMap A (Completion p I) a) :
     frobeniusLift p I φ hφ y = (p : Completion p I) ^ (p - 1) * y ^ p := by
   apply isSMulRegular_natCast p I
-  simp only [smul_eq_mul]
-  rw [← map_natCast (frobeniusLift p I φ hφ), ← map_mul, hy, frobeniusLift_algebraMap, ha, map_pow,
-    ← hy, mul_pow, map_natCast, ← mul_assoc, mul_pow_sub_one (Fact.out : p.Prime).ne_zero]
+  calc (p : Completion p I) * frobeniusLift p I φ hφ y
+      = frobeniusLift p I φ hφ (p * y) := by simp only [map_mul, map_natCast]
+    _ = (p * y) ^ p := by rw [hy, frobeniusLift_algebraMap, ha, map_pow]
+    _ = p * (p ^ (p - 1) * y ^ p) := by
+      rw [mul_pow, ← mul_assoc, mul_pow_sub_one (NeZero.ne p)]
 
 end Frobenius
 

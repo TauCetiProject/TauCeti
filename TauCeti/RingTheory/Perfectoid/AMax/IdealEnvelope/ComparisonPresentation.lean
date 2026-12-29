@@ -14,19 +14,17 @@ public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Presentation
 
 Let `ξ` generate the ideal `I` of a `ℤ_[p]`-algebra `A`. The divided-power envelope `D(I)` is then
 presented as the principal envelope `A[ξ ^ n / n!]`, and `A[I/p]` is presented by a ring `P`, for
-example `P = A[ξ/p]` or `P = A[X] ⧸ (p X - ξ)`. This file shows that these presentations, their
-`p`-adic completions, and the localizations of the completions at `p` are compatible with the
-comparison map `D(I) → A[I/p]` and with the factorization of a Frobenius lift through it.
+example `P = A[ξ/p]` or, if the sequence `p, ξ` is weakly regular, `P = A[X] ⧸ (p X - ξ)`. This file
+shows that these presentations, their `p`-adic completions, and the localizations of the completions
+at `p` are compatible with the comparison map `D(I) → A[I/p]` and with the factorization of a
+Frobenius lift through it.
 
 In the presentations the comparison map is any map which is the identity on `A`. For `P = A[ξ/p]` it
 is the completion of the inclusion `A[ξ ^ n / n!] ⊆ A[ξ/p]`. It sends `ξ ^ n / n!` to
 `(p ^ n / n!) (ξ / p) ^ n`.
 
 For Fontaine's kernel `I = ker θ` this describes the maps `A_cris → A_max`, `A_max → A_cris`,
-`B⁺_cris → B⁺_max` and `B⁺_max → B⁺_cris` through a generator. It realises the following part of
-TauCetiRoadmap, `PadicPeriodRings/README.md`, §5.2 at `ece7efb69`: "Prove that the presentation
-equivalences fix `A`, commute with Frobenius, theta, Galois actions and comparison maps, and are
-compatible with changes of generator."
+`B⁺_cris → B⁺_max` and `B⁺_max → B⁺_cris` through a generator.
 
 ## Main results
 
@@ -36,7 +34,7 @@ compatible with changes of generator."
   of the completions.
 * `TauCeti.periodMaxEnvelopeOfIdeal.Completion.equivOfPresentation_symm_completionToMax_dp`: the
   value of the comparison map on `ξ ^ n / n!`, in the presentations.
-* `TauCeti.periodMaxEnvelopeOfIdeal.Completion.localizationAwayEquivOfPresentation_comparison`,
+* `periodMaxEnvelopeOfIdeal.Completion.localizationAwayEquivOfPresentation_eq_completionToMax`,
   `TauCeti.periodMaxEnvelopeOfIdeal.Completion.localizationAwayPresentation_frobeniusLiftToPD`: the
   same with `p` inverted.
 
@@ -123,10 +121,9 @@ theorem equivOfPresentation_symm_completionToMax_dp {ξ : I} (hξ : I = span {(�
     Subtype.ext (by simp)
   rw [periodPDEnvelopeOfIdeal.Completion.presentation_symm_algebraMap, h,
     periodPDEnvelopeOfIdeal.completionToMax_algebraMap,
-    periodPDEnvelopeOfIdeal.toMax_inclusion_dp, equivOfPresentation_symm_algebraMap, map_mul,
-    map_mul, map_pow, map_pow,
-    IsScalarTower.algebraMap_apply ℤ_[p] A (periodMaxEnvelopeOfIdeal p I), AlgEquiv.commutes,
-    ← IsScalarTower.algebraMap_apply A P]
+    periodPDEnvelopeOfIdeal.toMax_inclusion_dp, equivOfPresentation_symm_algebraMap,
+    IsScalarTower.algebraMap_apply ℤ_[p] A (periodMaxEnvelopeOfIdeal p I)]
+  simp only [map_mul, map_pow, AlgEquiv.commutes, ← IsScalarTower.algebraMap_apply A P]
 
 variable {ξ : A} (hξ : I = span {ξ})
 
@@ -134,21 +131,22 @@ variable {ξ : A} (hξ : I = span {ξ})
 let `e` be a presentation of `A[I/p]`. If a ring homomorphism `g` from the completed envelope of `ξ`
 to the completion of `P` is the identity on `A`, then its localization at `p` corresponds to that of
 the comparison map. -/
-theorem localizationAwayEquivOfPresentation_comparison
+theorem localizationAwayEquivOfPresentation_eq_completionToMax
     {g : periodPDEnvelopeCompletion p A ξ →+* AdicCompletion (span {(p : P)}) P}
     (hg : ∀ a, g (algebraMap A _ a) = algebraMap A _ a)
     (x : Localization.Away (p : periodPDEnvelopeOfIdeal.Completion p I)) :
     localizationAwayEquivOfPresentation e
         (Localization.awayNatCastMap p g (localizationAwayPresentation p hξ x)) =
       Localization.awayNatCastMap p (completionToMax p I : _ →+* Completion p I) x := by
-  refine RingHom.congr_fun
-    (f := (localizationAwayEquivOfPresentation e : _ →+* _).comp
-      ((Localization.awayNatCastMap p g).comp (localizationAwayPresentation p hξ : _ →+* _)))
-    (g := Localization.awayNatCastMap p (completionToMax p I : _ →+* Completion p I)) ?_ x
-  refine IsLocalization.ringHom_ext
-    (Submonoid.powers (p : periodPDEnvelopeOfIdeal.Completion p I)) (RingHom.ext fun y ↦ ?_)
-  simp [Localization.awayNatCastMap_algebraMap,
-    algEquiv_apply_eq_completionToMax p (presentation p hξ).symm (equivOfPresentation e) hg]
+  have he : ((equivOfPresentation e : AdicCompletion (span {(p : P)}) P →+* Completion p I).comp
+      g).comp (presentation p hξ : periodPDEnvelopeOfIdeal.Completion p I →+* _) =
+        (completionToMax p I : _ →+* Completion p I) := RingHom.ext fun y ↦ by
+    simpa using algEquiv_apply_eq_completionToMax p (presentation p hξ).symm
+      (equivOfPresentation e) hg (presentation p hξ y)
+  rw [localizationAwayEquivOfPresentation_apply,
+    periodPDEnvelopeOfIdeal.Completion.localizationAwayPresentation_apply, ← RingHom.comp_apply,
+    ← RingHom.comp_apply, ← Localization.awayNatCastMap_comp, ← Localization.awayNatCastMap_comp,
+    he]
 
 /-- **Localized presentations are compatible with the factorization of a Frobenius lift.** Let `ξ`
 generate `I`, and let `e` be a presentation of `A[I/p]`. If a ring homomorphism `g` from the
@@ -162,16 +160,16 @@ theorem localizationAwayPresentation_frobeniusLiftToPD (φ : A →+* A)
     localizationAwayPresentation p hξ (Localization.awayNatCastMap p (frobeniusLiftToPD p I φ hφ)
         (localizationAwayEquivOfPresentation e y)) =
       Localization.awayNatCastMap p g y := by
-  refine RingHom.congr_fun
-    (f := (localizationAwayPresentation p hξ : _ →+* _).comp
-      ((Localization.awayNatCastMap p (frobeniusLiftToPD p I φ hφ)).comp
-        (localizationAwayEquivOfPresentation e : _ →+* _)))
-    (g := Localization.awayNatCastMap p g) ?_ y
-  refine IsLocalization.ringHom_ext (Submonoid.powers (p : AdicCompletion (span {(p : P)}) P))
-    (RingHom.ext fun z ↦ ?_)
-  simp [Localization.awayNatCastMap_algebraMap,
-    ← algEquiv_apply_eq_frobeniusLiftToPD p (presentation p hξ).symm (equivOfPresentation e) φ hφ
-      hg]
+  have he : ((presentation p hξ : periodPDEnvelopeOfIdeal.Completion p I →+* _).comp
+      (frobeniusLiftToPD p I φ hφ)).comp
+        (equivOfPresentation e : AdicCompletion (span {(p : P)}) P →+* Completion p I) = g :=
+    RingHom.ext fun z ↦ by
+      simp [← algEquiv_apply_eq_frobeniusLiftToPD p (presentation p hξ).symm
+        (equivOfPresentation e) φ hφ hg]
+  rw [localizationAwayEquivOfPresentation_apply,
+    periodPDEnvelopeOfIdeal.Completion.localizationAwayPresentation_apply, ← RingHom.comp_apply,
+    ← RingHom.comp_apply, ← Localization.awayNatCastMap_comp, ← Localization.awayNatCastMap_comp,
+    he]
 
 end Presentation
 

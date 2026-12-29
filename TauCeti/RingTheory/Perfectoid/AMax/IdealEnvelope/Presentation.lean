@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Functoriality
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Principal
+public import TauCeti.RingTheory.Regular.Pair
 
 /-!
 # Presentations of the completed maximal period envelope
@@ -21,7 +22,7 @@ An isomorphism of `A`-algebras between a ring and the completion of `A[I/p]` is 
 compatible with every structure which is determined by its values on `A`: with the Frobenius, with
 the action of a monoid, with the maps induced by ring homomorphisms, with `θ`, and with the change
 of the generator. This is the content of `Completion.algEquiv_apply_eq_map` and
-`Completion.algEquiv_apply_eq_lift`.
+`Completion.ringHom_apply_eq_lift_algEquiv_apply`.
 
 ## Main definitions
 
@@ -77,9 +78,10 @@ theorem coe_adjoinEquiv_symm (x : periodMaxEnvelopeOfIdeal p I) :
 /-- Change of the generator: if `ξ = a η`, then the class of `X` in `A[X] ⧸ (p X - ξ)` corresponds
 to `a` times the class of `X` in `A[X] ⧸ (p X - η)`. -/
 theorem adjoinRootEquiv_symm_adjoinRootEquiv_root
-    (hregξ : IsWeaklyRegular A [(p : A), (ξ : A)]) {η : I} (hη : I = span {(η : A)})
-    (hregη : IsWeaklyRegular A [(p : A), (η : A)]) {a : A} (h : (ξ : A) = a * η) :
-    (adjoinRootEquiv hη hregη).symm (adjoinRootEquiv hξ hregξ (AdjoinRoot.root _)) =
+    (hreg : IsWeaklyRegular A [(p : A), (ξ : A)]) {η : I} (hη : I = span {(η : A)}) {a : A}
+    (h : (ξ : A) = a * η) :
+    (adjoinRootEquiv hη (hreg.of_dvd_right (h ▸ dvd_mul_left _ _))).symm
+        (adjoinRootEquiv hξ hreg (AdjoinRoot.root _)) =
       a • AdjoinRoot.root (C (p : A) * X - C (η : A)) := by
   obtain rfl : ξ = a • η := Subtype.ext h
   rw [adjoinRootEquiv_root, map_smul, map_smul, adjoinRootEquiv_symm_divP]
@@ -108,7 +110,7 @@ theorem algEquiv_apply_eq_map {M N : Type*} [CommRing M] [Algebra A M] [CommRing
 /-- **Presentations are compatible with homomorphisms to `p`-torsion-free rings**, for example with
 `θ`: if `e` identifies an `A`-algebra `M` with the completion of `A[I/p]`, then a ring homomorphism
 `g : M →+* T` which extends `f : A →+* T` corresponds to `lift hp f hf`. -/
-theorem algEquiv_apply_eq_lift {M T : Type*} [CommRing M] [Algebra A M] [CommRing T]
+theorem ringHom_apply_eq_lift_algEquiv_apply {M T : Type*} [CommRing M] [Algebra A M] [CommRing T]
     [IsAdicComplete (span {(p : T)}) T] (e : M ≃ₐ[A] Completion p I)
     (hp : IsSMulRegular T (p : T)) (f : A →+* T) (hf : I.map f ≤ span {(p : T)}) {g : M →+* T}
     (hg : ∀ a, g (algebraMap A M a) = f a) (x : M) : g x = lift hp f hf (e x) := by
@@ -124,9 +126,7 @@ variable {P : Type*} [CommRing P] [Algebra A P] (e : P ≃ₐ[A] periodMaxEnvelo
 /-- The isomorphism from the `p`-adic completion of `P` to that of `A[I/p]` induced by a
 presentation `e : P ≃ₐ[A] A[I/p]`, for example by `adjoinEquiv` or `adjoinRootEquiv`.
 
-This realises TauCetiRoadmap, `PadicPeriodRings/README.md`, §5.2 at `ece7efb69`: "For every
-generator `ξ` of `I`, prove `A[I/p]=A[ξ/p]` as subalgebras and the induced completion and
-localization presentation equivalences." -/
+Roadmap section: PadicPeriodRings §5.2. -/
 def equivOfPresentation : AdicCompletion (span {(p : P)}) P ≃ₐ[A] Completion p I :=
   AdicCompletion.congrₐ e (Ideal.map_span_natCast (e : P →+* periodMaxEnvelopeOfIdeal p I) p)
 
@@ -143,7 +143,8 @@ theorem equivOfPresentation_symm_algebraMap (x : periodMaxEnvelopeOfIdeal p I) :
       algebraMap P (AdicCompletion (span {(p : P)}) P) (e.symm x) := by
   rw [AlgEquiv.symm_apply_eq, equivOfPresentation_algebraMap, AlgEquiv.apply_symm_apply]
 
-/-- The completed presentation sends the fraction `x / p` to its image under `e`. -/
+/-- The inverse of the completed presentation sends the fraction `x / p` to the image in the
+completion of `P` of the element of `P` which `e` sends to `x / p`. -/
 theorem equivOfPresentation_symm_divP (x : I) :
     (equivOfPresentation e).symm (divP p I x) =
       algebraMap P (AdicCompletion (span {(p : P)}) P)
@@ -152,9 +153,7 @@ theorem equivOfPresentation_symm_divP (x : I) :
 
 /-- The isomorphism obtained from `equivOfPresentation e` by inverting `p`.
 
-This realises TauCetiRoadmap, `PadicPeriodRings/README.md`, §5.2 at `ece7efb69`: "For every
-generator `ξ` of `I`, prove `A[I/p]=A[ξ/p]` as subalgebras and the induced completion and
-localization presentation equivalences." -/
+Roadmap section: PadicPeriodRings §5.2. -/
 def localizationAwayEquivOfPresentation :
     Localization.Away (p : AdicCompletion (span {(p : P)}) P) ≃ₐ[A]
       Localization.Away (p : Completion p I) :=
@@ -177,6 +176,18 @@ theorem localizationAwayEquivOfPresentation_symm_algebraMap (x : Completion p I)
   rw [AlgEquiv.symm_apply_eq, localizationAwayEquivOfPresentation_algebraMap,
     AlgEquiv.apply_symm_apply]
 
+/-- The localized presentation is the localization of the completed one. -/
+theorem localizationAwayEquivOfPresentation_apply
+    (x : Localization.Away (p : AdicCompletion (span {(p : P)}) P)) :
+    localizationAwayEquivOfPresentation e x =
+      Localization.awayNatCastMap p (equivOfPresentation e : _ →+* Completion p I) x := by
+  refine RingHom.congr_fun (f := (localizationAwayEquivOfPresentation e :
+      Localization.Away (p : AdicCompletion (span {(p : P)}) P) →+*
+        Localization.Away (p : Completion p I)))
+    (IsLocalization.ringHom_ext (Submonoid.powers (p : AdicCompletion (span {(p : P)}) P))
+      (RingHom.ext fun y ↦ ?_)) x
+  simp
+
 /-- **Localized presentations are compatible with functoriality.** Let `e` and `e'` be presentations
 of `A[I/p]` and `B[J/p]`. If a ring homomorphism `ψ` between the completions extends `f : A →+* B`,
 then its localization at `p` corresponds to that of `map p f hf`. -/
@@ -188,14 +199,9 @@ theorem localizationAwayEquivOfPresentation_awayNatCastMap {Q : Type*} [CommRing
     (x : Localization.Away (p : AdicCompletion (span {(p : P)}) P)) :
     localizationAwayEquivOfPresentation e' (Localization.awayNatCastMap p ψ x) =
       Localization.awayNatCastMap p (map p f hf) (localizationAwayEquivOfPresentation e x) := by
-  refine RingHom.congr_fun
-    (f := (localizationAwayEquivOfPresentation e' : _ →+* _).comp (Localization.awayNatCastMap p ψ))
-    (g := (Localization.awayNatCastMap p (map p f hf)).comp
-      (localizationAwayEquivOfPresentation e : _ →+* _)) ?_ x
-  refine IsLocalization.ringHom_ext (Submonoid.powers (p : AdicCompletion (span {(p : P)}) P))
-    (RingHom.ext fun y ↦ ?_)
-  simp [Localization.awayNatCastMap_algebraMap,
-    algEquiv_apply_eq_map (equivOfPresentation e) (equivOfPresentation e') f hf hψ]
+  simp only [localizationAwayEquivOfPresentation_apply]
+  exact Localization.awayNatCastMap_apply_eq_of_comp_eq p (RingHom.ext
+    (algEquiv_apply_eq_map (equivOfPresentation e) (equivOfPresentation e') f hf hψ)) x
 
 end Presentation
 
