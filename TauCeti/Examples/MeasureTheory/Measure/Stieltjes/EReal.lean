@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 public import TauCeti.MeasureTheory.Measure.Stieltjes.EReal.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-public import Mathlib.MeasureTheory.Measure.WithDensity
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Measure.Stieltjes.EReal.Linear
 
 /-!
@@ -17,8 +15,8 @@ import TauCeti.MeasureTheory.Measure.Stieltjes.EReal.Linear
 
 Three functions with infinite values, and their measures.
 
-* The logarithm, extended by `⊥` to `(-∞, 0]`, has measure `dx / x` on `(0, ∞)`. The mass of every
-  interval `(0, ε)` is infinite, and `0` is not an atom.
+* The logarithm, extended by `⊥` to `(-∞, 0]`, has measure `dx / x` on `(0, ∞)`, which is
+  `TauCeti.multHaar`. The mass of every interval `(0, ε)` is infinite, and `0` is not an atom.
 * The function equal to `⊥` on `(-∞, 0)`, to `0` on `[0, 1)` and to `⊤` on `[1, ∞)` has measure
   `∞ • δ₀ + ∞ • δ₁`.
 * The function equal to `-1 / x` on `(-∞, 0)` and to `⊤` on `[0, ∞)` is continuous, but its measure
@@ -56,32 +54,16 @@ theorem log_of_nonpos {x : ℝ} (hx : x ≤ 0) : log x = ⊥ := by
 theorem log_ne_top (x : ℝ) : log x ≠ ⊤ := by
   simp [log_apply, ENNReal.log_ofReal, ite_eq_iff]
 
-/-- The mass of `(a, b]` for `0 < a` is the integral of `1 / x`. -/
-theorem measure_log_Ioc {a b : ℝ} (ha : 0 < a) :
-    log.measure (Ioc a b) = ∫⁻ x in Ioc a b, ENNReal.ofReal x⁻¹ := by
+/-- The mass of `(a, b]` for `0 < a` is its mass for the measure `dx / x`. -/
+theorem measure_log_Ioc {a b : ℝ} (ha : 0 < a) : log.measure (Ioc a b) = multHaar (Ioc a b) := by
   rcases le_total b a with hba | hab
   · simp [Ioc_eq_empty_of_le hba]
-  have hb : 0 < b := ha.trans_le hab
-  have h0 : (0 : ℝ) ∉ uIcc a b := by simp [uIcc_of_le hab, ha]
-  have h_int : IntegrableOn (fun x : ℝ ↦ x⁻¹) (Ioc a b) :=
-    (intervalIntegrable_iff_integrableOn_Ioc_of_le hab).1
-      (intervalIntegral.intervalIntegrable_inv (fun x hx h ↦ h0 (h ▸ hx)) continuousOn_id)
-  have h_nonneg : 0 ≤ᵐ[volume.restrict (Ioc a b)] fun x : ℝ ↦ x⁻¹ := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
-    exact inv_nonneg.2 (ha.trans hx.1).le
-  calc log.measure (Ioc a b)
-      = ENNReal.ofReal (Real.log b - Real.log a) := by
-        simp only [ERealStieltjes.measure_Ioc, log_of_pos ha, log_of_pos hb, ← EReal.coe_sub,
-          EReal.real_coe_toENNReal]
-    _ = ENNReal.ofReal (∫ x in a..b, x⁻¹) := by
-        rw [integral_inv h0, Real.log_div hb.ne' ha.ne']
-    _ = ∫⁻ x in Ioc a b, ENNReal.ofReal x⁻¹ := by
-        rw [intervalIntegral.integral_of_le hab,
-          ofReal_integral_eq_lintegral_ofReal h_int h_nonneg]
+  rw [measure_congr (μ := multHaar) Ioc_ae_eq_Icc, multHaar_Icc ha hab]
+  simp only [ERealStieltjes.measure_Ioc, log_of_pos ha, log_of_pos (ha.trans_le hab),
+    ← EReal.coe_sub, EReal.real_coe_toENNReal]
 
-/-- The measure of the logarithm is `dx / x` on `(0, ∞)`. -/
-theorem measure_log :
-    log.measure = (volume.restrict (Ioi 0)).withDensity fun x ↦ ENNReal.ofReal x⁻¹ := by
+/-- The measure of the logarithm is the multiplicative Haar measure `dx / x` on `(0, ∞)`. -/
+theorem measure_log : log.measure = multHaar := by
   have h_Ioi : {x | log x ≠ ⊥ ∧ ∀ y < x, log y ≠ ⊤} = Ioi 0 := by
     ext x
     have hx : log x ≠ ⊥ ↔ 0 < x := by simp [log_apply]
@@ -93,7 +75,7 @@ theorem measure_log :
       obtain ⟨h1, h2⟩ := max_lt_iff.1 hn
       exact mem_iUnion.2 ⟨n, inv_lt_of_inv_lt₀ hx (by linarith), by linarith⟩
     · exact (by positivity : (0 : ℝ) < (n + 1 : ℝ)⁻¹).trans hx.1
-  rw [← log.restrict_measure_eq_self, h_Ioi, ← restrict_withDensity measurableSet_Ioi, h_iUnion,
+  rw [← log.restrict_measure_eq_self, h_Ioi, ← multHaar_restrict_Ioi_of_nonpos le_rfl, h_iUnion,
     Measure.restrict_iUnion_congr]
   intro n
   have hn : (0 : ℝ) < (n + 1 : ℝ)⁻¹ := by positivity
@@ -102,14 +84,12 @@ theorem measure_log :
       (log.measure_Ioc_lt_top (by simp [log_of_pos hn]) (log_ne_top _)).ne
   refine Measure.ext_of_Ioc _ _ fun a b _ ↦ ?_
   rw [Measure.restrict_apply measurableSet_Ioc, Measure.restrict_apply measurableSet_Ioc,
-    Ioc_inter_Ioc, withDensity_apply _ measurableSet_Ioc]
+    Ioc_inter_Ioc]
   exact measure_log_Ioc (hn.trans_le le_sup_right)
 
 /-- The measure of the logarithm gives infinite mass to every interval `(0, ε)`. -/
 example {ε : ℝ} (hε : 0 < ε) : log.measure (Ioo 0 ε) = ∞ := by
-  have h : leftLim log ε ≠ ⊥ := ne_bot_of_le_ne_bot
-    (by simp [log_of_pos (half_pos hε)]) (log.mono.le_leftLim (half_lt_self hε))
-  simp [log_of_nonpos le_rfl, EReal.sub_bot h]
+  rw [measure_log, multHaar_Ioo_zero hε]
 
 /-- The measure of the logarithm has no atom at `0`. -/
 example : log.measure {0} = 0 := by

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Stieltjes.EReal.Basic
 import TauCeti.Data.EReal.Sub
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 import Mathlib.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -154,11 +155,10 @@ theorem measure_Ioc_lt_top {a b : ℝ} (ha : F a ≠ ⊥) (hb : F b ≠ ⊤) :
 instance : SFinite F.measure := by
   have h1 : SFinite (F.measure.restrict
       (⋃ p ∈ {p : ℚ × ℚ | F p.1 ≠ ⊥ ∧ F p.2 ≠ ⊤}, Ioc (p.1 : ℝ) p.2)) := by
-    have (p : {p : ℚ × ℚ | F p.1 ≠ ⊥ ∧ F p.2 ≠ ⊤}) :
-        IsFiniteMeasure (F.measure.restrict (Ioc (p.val.1 : ℝ) p.val.2)) :=
-      isFiniteMeasure_restrict.2 (F.measure_Ioc_lt_top p.property.1 p.property.2).ne
-    exact sfinite_of_absolutelyContinuous
-      (Measure.restrict_biUnion_le (to_countable _)).absolutelyContinuous
+    rw [biUnion_eq_iUnion]
+    have := F.measure.sigmaFinite_restrict_iUnion _ fun p : {p : ℚ × ℚ | F p.1 ≠ ⊥ ∧ F p.2 ≠ ⊤} ↦
+      F.measure_Ioc_lt_top p.property.1 p.property.2
+    infer_instance
   have h2 : SFinite (F.measure.restrict (⋃ x ∈ {x | F.measure {x} = ∞}, {x})) := by
     have := F.countable_setOf_measure_singleton_eq_top.to_subtype
     have (x : {x | F.measure {x} = ∞}) : SFinite (F.measure.restrict {x.val}) := by

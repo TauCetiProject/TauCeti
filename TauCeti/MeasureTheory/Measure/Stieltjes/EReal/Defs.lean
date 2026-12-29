@@ -14,13 +14,14 @@ import TauCeti.Topology.Instances.EReal.Affine
 
 An extended-real Stieltjes function is a function `F : ℝ → EReal` which is monotone and
 right-continuous. The motivating example is the right derivative of a divergence function, that is,
-of a convex function `φ : [0, ∞) → [0, ∞]` which is continuous, also at the end points of its
-effective domain `{φ ≠ ∞}`, and finite near `1`. The right derivative is extended by `⊥` to the left
-of the effective domain and by `⊤` to its right. Convexity without continuity is not enough: if `φ`
-jumps at the left end point of its domain, then its right derivative is `⊥` there and need not be
-right-continuous. For instance, if `φ 0 = 1` and `φ = 0` on `(0, ∞)`, it is `⊥` at `0` and `0` on
-`(0, ∞)`. For a divergence function `φ`, the measure attached to the right derivative in
-`TauCeti.MeasureTheory.Measure.Stieltjes.EReal.Basic` is the second derivative of `φ`.
+of a convex continuous function `φ : [0, ∞) → [0, ∞]` with `φ 1 = 0`. The right derivative is
+extended by `⊥` to the left of the effective domain `{φ ≠ ∞}` and by `⊤` to its right. Convexity
+without continuity is not enough: if `φ` jumps at the left end point of its domain, then its right
+derivative is `⊥` there and need not be right-continuous. For instance, if `φ 0 = 1` and `φ = 0` on
+`(0, ∞)`, it is `⊥` at `0` and `0` on `(0, ∞)`. For a divergence function `φ`, consider the measure
+attached to the right derivative in `TauCeti.MeasureTheory.Measure.Stieltjes.EReal.Basic`. On the
+interior of the effective domain, it is the second derivative of `φ` in the sense of distributions.
+The infinite values can add an atom of infinite mass at each end point of the effective domain.
 
 The sum `F + G` is defined as `-(-F - G)`. It is the pointwise sum in `EReal`, except that it is `⊤`
 wherever one of the two functions is `⊤`, even if the other one is `⊥` there. The pointwise sum,
