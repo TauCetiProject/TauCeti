@@ -10,7 +10,6 @@ public import TauCeti.Topology.MetricSpace.CATZero
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Matrix.AffineInvariantDistance.NonpositiveCurvature
 import TauCeti.Analysis.Matrix.Exponential.Log
-import TauCeti.Analysis.Matrix.Sqrt
 
 /-!
 # The positive definite cone is a complete CAT(0) space
@@ -34,8 +33,6 @@ for the subtype.
 
 ## Main results
 
-* `Matrix.PosDef.continuousOn_riemDist`: `B ↦ δ(A, B)` is continuous on the positive definite
-  matrices.
 * `Matrix.PosDefCone.isEmbedding_toMatrix`: the metric topology of the cone is the topology of the
   entries.
 * `Matrix.PosDefCone.isGeodesicSegment_wgm`: `t ↦ A #ₜ B` is a geodesic segment from `A` to `B`.
@@ -48,9 +45,10 @@ for the subtype.
 
 The exponential metric increasing property `‖log A - log B‖_F ≤ δ(A, B)` says that the logarithm is
 `1`-Lipschitz from the cone to the Hermitian matrices, so the entries of `A = exp (log A)` depend
-continuously on `A`; conversely `δ(A, ·)` is continuous in the entries. Since `δ(1, A) = ‖log A‖_F`,
-the closed ball of radius `r` about `1` is the image under `exp` of the Hermitian matrices of norm
-at most `r`, which is compact. The CN inequality at a midpoint is the semiparallelogram law
+continuously on `A`; conversely `δ(A, ·)` is continuous in the entries
+(`Matrix.PosDef.continuousOn_riemDist`). Since `δ(1, A) = ‖log A‖_F`, the closed ball of radius
+`r` about `1` is the image under `exp` of the Hermitian matrices of norm at most `r`, which is
+compact. The CN inequality at a midpoint is the semiparallelogram law
 `Matrix.PosDef.riemDist_wgm_sq_le` at `t = 1 / 2`, because the midpoint of `A` and `B` is
 `A #_(1/2) B` (`Matrix.eq_wgm_of_riemDist_eq_mul_of_riemDist_eq_mul`).
 
@@ -88,21 +86,6 @@ instance : Nonempty (PosDefCone n 𝕜) := by
   classical exact ⟨⟨1, PosDef.one⟩⟩
 
 variable [Fintype n] [DecidableEq n]
-
-/-- For a positive definite `A`, the affine-invariant distance `B ↦ δ(A, B)` is continuous on the
-positive definite matrices. -/
-theorem PosDef.continuousOn_riemDist {A : Matrix n n 𝕜} (hA : A.PosDef) :
-    ContinuousOn (riemDist A) {B | B.PosDef} := by
-  -- Smoothness of the logarithm is stated for the operator norm, which has the same topology.
-  have hlog : ContinuousOn (cfc Real.log : Matrix n n 𝕜 → Matrix n n 𝕜) {P | P.PosDef} := by
-    open scoped Matrix.Norms.L2Operator in
-    exact (contDiffOn_cfc_log (k := 0)).continuousOn
-  have hconj : Continuous fun B : Matrix n n 𝕜 ↦ (CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹ := by
-    fun_prop
-  have hmaps : MapsTo (fun B ↦ (CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) {B | B.PosDef}
-      {P : Matrix n n 𝕜 | P.PosDef} :=
-    fun _ hB ↦ hA.posDef_inv_sqrt_mul_mul_inv_sqrt hB
-  exact (hlog.comp hconj.continuousOn hmaps).norm.congr fun B _ ↦ riemDist_def A B
 
 namespace PosDefCone
 
@@ -182,14 +165,27 @@ def wgm (t : ℝ) (A B : PosDefCone n 𝕜) : PosDefCone n 𝕜 where
 theorem toMatrix_wgm (t : ℝ) (A B : PosDefCone n 𝕜) :
     (wgm t A B).toMatrix = TauCeti.wgm t A.toMatrix B.toMatrix := (rfl)
 
+/-- The curve `t ↦ A #ₜ B` starts at `A`. -/
+@[simp]
+theorem wgm_zero (A B : PosDefCone n 𝕜) : wgm 0 A B = A :=
+  PosDefCone.ext <| TauCeti.wgm_zero A.posDef.posSemidef.nonneg B.posDef.isHermitian
+
+/-- The curve `t ↦ A #ₜ B` is at `B` for `t = 1`. -/
+@[simp]
+theorem wgm_one (A B : PosDefCone n 𝕜) : wgm 1 A B = B :=
+  PosDefCone.ext <| TauCeti.wgm_one A.posDef.isStrictlyPositive B.posDef.isHermitian
+
+/-- The curve `t ↦ A #ₜ B` has constant speed `δ(A, B)`, for all real parameters. -/
+theorem dist_wgm_wgm (A B : PosDefCone n 𝕜) (s t : ℝ) :
+    dist (wgm s A B) (wgm t A B) = |s - t| * dist A B :=
+  riemDist_wgm_wgm A.posDef B.posDef s t
+
 /-- The weighted geometric means `t ↦ A #ₜ B` form a geodesic segment from `A` to `B`. -/
 theorem isGeodesicSegment_wgm (A B : PosDefCone n 𝕜) :
     TauCeti.IsGeodesicSegment (fun t ↦ wgm t A B) A B where
-  source := PosDefCone.ext <| by
-    rw [toMatrix_wgm, TauCeti.wgm_zero A.posDef.posSemidef.nonneg B.posDef.isHermitian]
-  target := PosDefCone.ext <| by
-    rw [toMatrix_wgm, TauCeti.wgm_one A.posDef.isStrictlyPositive B.posDef.isHermitian]
-  dist_eq s _ t _ := by simp only [dist_def, toMatrix_wgm, riemDist_wgm_wgm A.posDef B.posDef]
+  source := wgm_zero A B
+  target := wgm_one A B
+  dist_eq s _ t _ := dist_wgm_wgm A B s t
 
 /-- **The positive definite cone is CAT(0)** for the affine-invariant distance. -/
 instance : TauCeti.IsCATZeroSpace (PosDefCone n 𝕜) where
