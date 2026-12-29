@@ -553,8 +553,6 @@ noncomputable abbrev coneShortComplex : ShortComplex (HomologicalComplex C c) :=
 
 /-- The splitting of the sequence `G ⟶ homotopyCofiber φ ⟶ homotopyCofiber (F ⟶ 0)` in a degree
 `i` with a successor, given by the two summands of the mapping cone. -/
--- Exposed so that the `simps` lemmas are definitional.
-@[expose, simps]
 noncomputable def coneShortComplexSplitting (i : ι) (hi : c.Rel i (c.next i)) :
     ((coneShortComplex φ hc).map (eval C c i)).Splitting where
   r := sndX φ i
@@ -564,10 +562,20 @@ noncomputable def coneShortComplexSplitting (i : ι) (hi : c.Rel i (c.next i)) :
     (((eval C c i).map_isZero (Limits.isZero_zero _)).eq_of_src _ _)
   id := ext_from_X φ _ i hi (by simp) (by simp)
 
+/-- The retraction of `coneShortComplexSplitting` is the projection onto the summand `G`. -/
+@[simp]
+theorem coneShortComplexSplitting_r (i : ι) (hi : c.Rel i (c.next i)) :
+    (coneShortComplexSplitting φ hc i hi).r = sndX φ i :=
+  (rfl)
+
+/-- The section of `coneShortComplexSplitting` is the inclusion of the summand `F`. -/
+@[simp]
+theorem coneShortComplexSplitting_s (i : ι) (hi : c.Rel i (c.next i)) :
+    (coneShortComplexSplitting φ hc i hi).s = fstX (0 : F ⟶ 0) i _ hi ≫ inlX φ _ i hi :=
+  (rfl)
+
 /-- A morphism of arrows `α` from `φ : F ⟶ G` to `φ' : F' ⟶ G'` induces a morphism from the
 sequence `G ⟶ homotopyCofiber φ ⟶ homotopyCofiber (F ⟶ 0)` to that of `φ'`. -/
--- Exposed so that the `simps` lemmas are definitional.
-@[expose, simps]
 noncomputable def coneShortComplexMap (α : Arrow.mk φ ⟶ Arrow.mk φ') :
     coneShortComplex φ hc ⟶ coneShortComplex φ' hc where
   τ₁ := α.right
@@ -578,6 +586,29 @@ noncomputable def coneShortComplexMap (α : Arrow.mk φ ⟶ Arrow.mk φ') :
     simp only [← mapArrowHom_comp]
     congr 1
     ext <;> simp
+
+section
+
+variable (α : Arrow.mk φ ⟶ Arrow.mk φ')
+
+/-- On the first terms, `coneShortComplexMap` is the component of `α` on the targets. -/
+@[simp]
+theorem coneShortComplexMap_τ₁ : (coneShortComplexMap φ φ' hc α).τ₁ = α.right :=
+  (rfl)
+
+/-- On the middle terms, `coneShortComplexMap` is the induced map of mapping cones. -/
+@[simp]
+theorem coneShortComplexMap_τ₂ : (coneShortComplexMap φ φ' hc α).τ₂ = mapArrowHom φ φ' hc α :=
+  (rfl)
+
+/-- On the third terms, `coneShortComplexMap` is the map of the mapping cones of `F ⟶ 0` and
+`F' ⟶ 0` induced by the component of `α` on the sources. -/
+@[simp]
+theorem coneShortComplexMap_τ₃ : (coneShortComplexMap φ φ' hc α).τ₃ =
+    mapArrowHom (0 : F ⟶ 0) (0 : F' ⟶ 0) hc (Arrow.homMk α.left 0) :=
+  (rfl)
+
+end
 
 end ConeShortComplex
 

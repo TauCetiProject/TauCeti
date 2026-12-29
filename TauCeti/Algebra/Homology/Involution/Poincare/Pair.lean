@@ -363,14 +363,14 @@ theorem orthogonalSum_form :
   rfl
 
 /-- **Changing a Poincaré pair by quasi-isomorphisms.** Let `f : C ⟶ C'` be the chain map of a
-Poincaré pair, `Y` a Poincaré complex and `D` a complex of projective modules in nonnegative
-degrees. Let `φ : Y ⟶ C` and `e : D ⟶ C'` be quasi-isomorphisms and `g : Y ⟶ D` a chain map with
+Poincaré pair, `Y` a Poincaré complex and `D` a bounded below complex of projective
+modules. Let `φ : Y ⟶ C` and `e : D ⟶ C'` be quasi-isomorphisms and `g : Y ⟶ D` a chain map with
 `g ≫ e = φ ≫ f`, such that `φ` carries the symmetric structure of `Y` to that of `C`. Then there is
 a relative symmetric structure on `g` which satisfies the relative Poincaré condition and whose
 boundary is the symmetric structure of `Y`. -/
 theorem exists_isRelativePoincare_of_quasiIso (P : J.SymmetricPoincarePair n)
     {Y : J.SymmetricPoincareComplex n} {D : ChainComplex (ModuleCat.{v} R) ℤ}
-    (hD : ∀ i < 0, IsZero (D.X i)) [∀ i, Module.Projective R (D.X i)]
+    {b : ℤ} (hD : ∀ i < b, IsZero (D.X i)) [∀ i, Module.Projective R (D.X i)]
     (φ : Y.complex ⟶ P.boundary.complex) [QuasiIso φ]
     (hφ : (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap φ)) n).hom Y.form =
       P.boundary.form)

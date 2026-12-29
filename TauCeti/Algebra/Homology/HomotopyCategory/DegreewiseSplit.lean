@@ -181,15 +181,18 @@ theorem homotopyEquivalences_mapArrowHom (α : Arrow.mk φ ⟶ Arrow.mk φ')
   -- As for quasi-isomorphisms (`quasiIso_mapArrowHom`), the third terms of the sequences
   -- `G ⟶ cone φ ⟶ cone (F ⟶ 0)` are compared through the contractible cones of `𝟙 F` and `𝟙 F'`.
   have h₃ : homotopyEquivalences _ _ (coneShortComplexMap φ φ' hc α).τ₃ := by
-    refine ChainComplex.homotopyEquivalences_τ₃_of_splitting
+    have h := ChainComplex.homotopyEquivalences_τ₃_of_splitting
       (coneShortComplexMap (𝟙 F) (𝟙 F') hc (Arrow.homMk α.left α.left))
       (fun i ↦ coneShortComplexSplitting (𝟙 F) hc i (hc' i))
-      (fun i ↦ coneShortComplexSplitting (𝟙 F') hc i (hc' i)) hl ?_
+      (fun i ↦ coneShortComplexSplitting (𝟙 F') hc i (hc' i)) (by simpa using hl)
+    rw [coneShortComplexMap_τ₂, coneShortComplexMap_τ₃] at h
+    rw [coneShortComplexMap_τ₃]
+    refine h ?_
     rw [← isIso_quotient_map_iff_homotopyEquivalences]
     exact ((HomotopyCategory.isZero_quotient_obj_iff _).2 ⟨homotopyToZeroOfId F hc⟩).isIso
       ((HomotopyCategory.isZero_quotient_obj_iff _).2 ⟨homotopyToZeroOfId F' hc⟩) _
-  exact ChainComplex.homotopyEquivalences_τ₂_of_splitting (coneShortComplexMap φ φ' hc α)
+  simpa using ChainComplex.homotopyEquivalences_τ₂_of_splitting (coneShortComplexMap φ φ' hc α)
     (fun i ↦ coneShortComplexSplitting φ hc i (hc' i))
-    (fun i ↦ coneShortComplexSplitting φ' hc i (hc' i)) hr h₃
+    (fun i ↦ coneShortComplexSplitting φ' hc i (hc' i)) (by simpa using hr) h₃
 
 end HomologicalComplex.homotopyCofiber
