@@ -144,14 +144,6 @@ theorem tendsto_integral_Ici_smul_cexp_neg_mul_cocompact {f : ℝ → E}
 
 /-! ### Decay in a translated half-plane -/
 
-omit [CompleteSpace E] in
-/-- The Laplace integrand at `s` is the integrand at `s - s₀` of the damped function
-`t ↦ e^{-s₀t} f(t)`. -/
-private theorem cexp_neg_sub_mul_smul_cexp_neg_mul_smul (f : ℝ → E) (s s₀ : ℂ) (t : ℝ) :
-    exp (-(s - s₀) * t) • exp (-s₀ * t) • f t = exp (-s * t) • f t := by
-  rw [smul_smul, ← Complex.exp_add]
-  ring_nf
-
 /-- **Decay of an absolutely convergent Laplace transform** (Doetsch, Theorems 23.6 and 23.7). If
 the Laplace integral of `f` converges absolutely at `s₀`, then `∫₀^∞ e^{-st} f(t) dt` tends to `0`
 as `|s| → ∞` in the closed half-plane `Re s₀ ≤ Re s`. -/
@@ -164,8 +156,8 @@ theorem HasLaplace.tendsto_integral_Ioi_cocompact {f : ℝ → E} {s₀ : ℂ} {
   refine ((tendsto_integral_Ici_smul_cexp_neg_mul_cocompact
     ((integrableOn_Ici_iff_integrableOn_Ioi).mpr h.integrable)).comp
     hshift).congr fun s ↦ ?_
-  simp only [Function.comp_apply, cexp_neg_sub_mul_smul_cexp_neg_mul_smul,
-    integral_Ici_eq_integral_Ioi]
+  simp only [Function.comp_apply, integral_Ici_eq_integral_Ioi, smul_smul, ← Complex.exp_add]
+  ring_nf
 
 /-- The case `x = 0` of `TauCeti.tendsto_intervalIntegral_smul_cexp_neg_mul_cocompact`. -/
 private theorem tendsto_intervalIntegral_smul_cexp_neg_mul_cocompact_zero {f : ℝ → E} {t : ℝ}
@@ -202,6 +194,7 @@ theorem tendsto_intervalIntegral_smul_cexp_neg_mul_cocompact {f : ℝ → E} {T 
   rw [zero_add, ofReal_re] at hshift
   refine ((tendsto_intervalIntegral_smul_cexp_neg_mul_cocompact_zero hT hi).comp hshift).congr
     fun s ↦ ?_
-  simp only [Function.comp_apply, cexp_neg_sub_mul_smul_cexp_neg_mul_smul]
+  simp only [Function.comp_apply, smul_smul, ← Complex.exp_add]
+  ring_nf
 
 end TauCeti

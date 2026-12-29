@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.Analysis.LaplaceTransform.Improper.Abscissa
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Analysis.Complex.HalfPlane.Cocompact
 import TauCeti.Analysis.LaplaceTransform.Decay
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -78,24 +79,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E
 
 /-! ### Decay in sectors -/
 
-private theorem tendsto_mul_norm_sub_cocompact_atTop (s₀ : ℂ) {c : ℝ} (hc : 0 < c) :
-    Tendsto (fun s : ℂ ↦ c * ‖s - s₀‖) (cocompact ℂ) atTop := by
-  simpa only [dist_eq_norm] using (tendsto_dist_right_cocompact_atTop s₀).const_mul_atTop hc
-
-/-- Far from the origin, the sector `δ |s - z₀| ≤ Re (s - z₀)` lies in the sector with vertex `s₀`
-and constant `δ / 2`. -/
-private theorem eventually_half_mul_norm_sub_le_re_sub (z₀ s₀ : ℂ) {δ : ℝ} (hδ : 0 < δ) :
-    ∀ᶠ s in cocompact ℂ ⊓ 𝓟 {s : ℂ | δ * ‖s - z₀‖ ≤ (s - z₀).re},
-      δ / 2 * ‖s - s₀‖ ≤ (s - s₀).re := by
-  refine eventually_inf_principal.mpr ?_
-  filter_upwards [(tendsto_mul_norm_sub_cocompact_atTop s₀ (half_pos hδ)).eventually_ge_atTop
-    ((δ + 1) * ‖z₀ - s₀‖)]
-    with s hs (hmem : δ * ‖s - z₀‖ ≤ (s - z₀).re)
-  have htri : ‖s - s₀‖ ≤ ‖s - z₀‖ + ‖z₀ - s₀‖ := norm_sub_le_norm_sub_add_norm_sub s z₀ s₀
-  have hre : -‖z₀ - s₀‖ ≤ (z₀ - s₀).re := neg_le_of_abs_le (abs_re_le_norm _)
-  have hsum : (s - s₀).re = (s - z₀).re + (z₀ - s₀).re := by simp
-  nlinarith only [mul_le_mul_of_nonneg_left htri hδ.le, hs, hmem, hre, hsum]
-
 /-- **Decay in sectors** (Doetsch, Theorem 23.2 and its Supplement). If the improper Laplace
 integral of `f` converges at some point, then `improperLaplace f s → 0` as `|s| → ∞` in every
 sector `δ |s - z₀| ≤ Re (s - z₀)` with `δ > 0` and arbitrary vertex `z₀`. -/
@@ -106,10 +89,13 @@ theorem ImproperLaplaceConvergent.tendsto_improperLaplace_sector
   have h := hf.hasImproperLaplace
   obtain ⟨C, hC⟩ := h.exists_norm_primitive_le
   set l := cocompact ℂ ⊓ 𝓟 {s : ℂ | δ * ‖s - z₀‖ ≤ (s - z₀).re}
-  have hsector := eventually_half_mul_norm_sub_le_re_sub z₀ s₀ hδ
-  have hre : Tendsto (fun s : ℂ ↦ (s - s₀).re) l atTop :=
-    tendsto_atTop_mono' l hsector
-      ((tendsto_mul_norm_sub_cocompact_atTop s₀ (half_pos hδ)).mono_left inf_le_left)
+  -- far out, the sector lies in the sector with vertex `s₀` and constant `δ / 2`
+  have hsector := eventually_mul_norm_sub_le_re_sub z₀ s₀ (half_lt_self hδ)
+  have hre : Tendsto (fun s : ℂ ↦ (s - s₀).re) l atTop := by
+    simp only [← dist_eq_norm _ s₀] at hsector
+    exact tendsto_atTop_mono' l hsector
+      (((tendsto_dist_right_cocompact_atTop s₀).const_mul_atTop (half_pos hδ)).mono_left
+        inf_le_left)
   have hpos := hre.eventually_gt_atTop 0
   -- the truncated transform at `T = 1` tends to `0`
   have htrunc : Tendsto (fun s : ℂ ↦ ∫ t in (0 : ℝ)..1, cexp (-s * t) • f t) l (𝓝 0) := by
