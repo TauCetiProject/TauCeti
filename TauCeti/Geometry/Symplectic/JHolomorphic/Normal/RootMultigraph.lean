@@ -207,7 +207,7 @@ theorem exists_eq_sum_map_nthRoots_isJHolomorphicOn_of_isPreconnected {U : Set �
   -- the forms are continuous, hence locally bounded, on `U`
   have hbdd {f : ℂ → ℂ →L⋆[ℂ] ℂ} (hf : ∀ K ⊆ U, IsCompact K → ∃ C, HolderOnWith C α f K)
       (z : ℂ) (hz : z ∈ U) : ∃ M, ∀ᶠ w in 𝓝 z, ‖f w‖ ≤ M :=
-    ⟨‖f z‖ + 1, (((continuousOn_of_forall_isCompact_holderOnWith hU hα hf).continuousAt
+    ⟨‖f z‖ + 1, (((continuousOn_of_forall_isCompact_holderOnWith hα hf).continuousAt
       (hU.mem_nhds hz)).norm.eventually (eventually_le_nhds (lt_add_one _)))⟩
   -- the largest number `d` of distinct roots over `U`, attained at some `y₀ ∈ U`
   have hbddR : BddAbove ((fun y ↦ (R y).toFinset.card) '' U) :=

@@ -740,7 +740,7 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_of_holderOnWith {Z M : Type*}
   have hequi : EquicontinuousOn u U := equicontinuousOn_of_forall_holderOnWith hr fun x hx ↦ by
     obtain ⟨K, hK, hxK, hKU⟩ := exists_compact_subset hU hx
     obtain ⟨C, hC⟩ := hholder K hKU hK
-    exact ⟨C, K, mem_interior_iff_mem_nhds.1 hxK, hC⟩
+    exact ⟨C, K, nhdsWithin_le_nhds (mem_interior_iff_mem_nhds.1 hxK), hC⟩
   obtain ⟨φ, hφ, v, hv, hconv⟩ :=
     exists_strictMono_tendstoLocallyUniformlyOn_of_equicontinuousOn hU hequi hpt
   -- A common Hölder bound passes to the limit.

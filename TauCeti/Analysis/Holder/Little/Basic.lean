@@ -456,10 +456,10 @@ variable {α : ℝ≥0} {E Y : Type*} [NormedAddCommGroup E] [NormedAddCommGroup
 `x ↦ min (‖x‖ ^ α) 1 • v`, for `0 < α ≤ 1`. -/
 def truncatedCusp (hα0 : 0 < α) (hα1 : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) : HolderSpace α E Y :=
   ofBoundedContinuousFunction (.ofNormedAddCommGroup _
-      ((holderWith_min_norm_rpow_smul hα1 hv).continuous hα0) 1 fun x ↦ by
+      ((holderWith_min_norm_rpow_smul hα1 hv.le).continuous hα0) 1 fun x ↦ by
         rw [norm_smul, hv, mul_one, Real.norm_of_nonneg (le_min (by positivity) zero_le_one)]
         exact min_le_right _ _)
-    (holderWith_min_norm_rpow_smul hα1 hv).memHolder
+    (holderWith_min_norm_rpow_smul hα1 hv.le).memHolder
 
 @[simp]
 theorem truncatedCusp_apply (hα0 : 0 < α) (hα1 : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) (x : E) :
@@ -481,7 +481,7 @@ theorem eqOn_norm_truncatedCusp (hα0 : 0 < α) (hα1 : α ≤ 1) {v : Y} (hv : 
 /-- The truncated cusp is `α`-Hölder with constant `1`. -/
 theorem holderWith_truncatedCusp (hα0 : 0 < α) (hα1 : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) :
     HolderWith 1 α (truncatedCusp hα0 hα1 hv : E → Y) :=
-  funext (truncatedCusp_apply (E := E) hα0 hα1 hv) ▸ holderWith_min_norm_rpow_smul hα1 hv
+  funext (truncatedCusp_apply (E := E) hα0 hα1 hv) ▸ holderWith_min_norm_rpow_smul hα1 hv.le
 
 end TruncatedCusp
 

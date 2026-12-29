@@ -156,8 +156,8 @@ theorem exists_eq_sum_map_nthRoots_contDiffOn (hr : 0 < r)
           (volume.restrict ((fun t ↦ x + t ^ k a) '' s)) := by
   obtain ⟨ι, _, k, N, v, ε, hε, δ, hδ, hk, hN, hksum, hsum, hroots, hnth, hinj, hdisj, hmaps, hvc,
     -, hweak⟩ := exists_eq_sum_map_nthRoots_hasWeakConjWirtingerDerivOn hr hb hR hcard
-      (continuousOn_of_forall_isCompact_holderOnWith isOpen_ball hα hν)
-      (continuousOn_of_forall_isCompact_holderOnWith isOpen_ball hα hμ) heq
+      (continuousOn_of_forall_isCompact_holderOnWith hα hν)
+      (continuousOn_of_forall_isCompact_holderOnWith hα hμ) heq
   -- each branch is a classical solution across the centre
   have hreg (a : ι) := (hweak a).contDiffOn_and_conjWirtingerDeriv_add_smul_eq_zero hα (hvc a)
     (hmaps a) hν hμ

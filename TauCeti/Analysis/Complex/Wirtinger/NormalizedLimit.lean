@@ -166,7 +166,7 @@ theorem exists_strictMono_tendstoLocallyUniformly_mul_of_isLittleO {α : ℝ≥0
       TendstoLocallyUniformly (fun n z ↦ (c n : ℂ) * v (φ n) z) u atTop ∧ u ≠ 0 ∧
       ContDiff ℝ 1 u ∧ ∀ z, conjWirtingerDeriv u z 1 + a z * u z + b z * conj (u z) = 0 := by
   have hcont {f : ℂ → ℂ} (hf : ∀ L, IsCompact L → ∃ C, HolderOnWith C α f L) : Continuous f :=
-    continuousOn_univ.1 (continuousOn_of_forall_isCompact_holderOnWith isOpen_univ hα
+    continuousOn_univ.1 (continuousOn_of_forall_isCompact_holderOnWith hα
       fun L _ hL ↦ hf L hL)
   obtain ⟨c, hc, hy⟩ := exists_forall_norm_mul_le_one (fun n ↦ (hv n).continuous) hv0 hK hper
   obtain ⟨C, hC⟩ := exists_eventually_norm_conjWirtingerDeriv_le (hcont ha) (hcont hb) hK

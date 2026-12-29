@@ -120,7 +120,8 @@ theorem equicontinuousOn_of_convexOn {E ι : Type*} [NormedAddCommGroup E] [Norm
       LipschitzOnWith (2 * M / (r / 2)).toNNReal (F i) (Metric.ball x (r - r / 2)) :=
     ((hF i).subset (fun y hy ↦ (h y hy).2) (convex_ball x r)).lipschitzOnWith_of_abs_le
       (half_pos hr) fun y hy ↦ (h y hy).1 i
-  exact ⟨_, _, Metric.ball_mem_nhds x (by linarith), fun i ↦ (hL i).holderOnWith⟩
+  exact ⟨_, _, nhdsWithin_le_nhds (Metric.ball_mem_nhds x (by linarith)),
+    fun i ↦ (hL i).holderOnWith⟩
 
 section Continuity
 
