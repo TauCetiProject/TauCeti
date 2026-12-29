@@ -8,11 +8,14 @@ module
 public import Mathlib.RingTheory.Algebraic.Defs
 public import TauCeti.RingTheory.PowerSeries.Hadamard
 import Mathlib.RingTheory.AdicCompletion.Completeness
+import Mathlib.RingTheory.PowerSeries.WellKnown
 import TauCeti.Data.Fin.Sum
+import TauCeti.RingTheory.Algebraic.Closure
 import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.Equiv
 import TauCeti.RingTheory.MvPowerSeries.MonomialChart
 import TauCeti.RingTheory.MvPowerSeries.Rename
+import TauCeti.RingTheory.Polynomial.DegreeLT
 import TauCeti.RingTheory.Polynomial.IsIntegral
 import TauCeti.RingTheory.Polynomial.Resultant.Basic
 import TauCeti.RingTheory.PowerSeries.Algebraic.Basic
@@ -55,7 +58,8 @@ The theorem is also formalized, over a field and by another proof, through serie
 variables, in `EnumerativeCombinatorics/AlgebraicSeries/Diagonal.lean` of
 AxiomMath/EnumerativeCombinatorics (<https://github.com/AxiomMath/EnumerativeCombinatorics>, commit
 `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, Apache 2.0, by Colin Defant). The example of the central
-binomial coefficients, with its proof by Pascal's rule, is adapted from that file.
+binomial coefficients is taken from that file, where it is proved by Pascal's rule; here it follows
+from Mathlib's formula for the coefficients of `f(x + y)`.
 -/
 
 public section
@@ -218,10 +222,6 @@ variable (K) in
 /-- The ring of algebraic power series over `K`. -/
 private abbrev AlgSeries : Subalgebra K[X] K⟦X⟧ := Subalgebra.algebraicClosure K[X] K⟦X⟧
 
-private instance : IsLocalHom (algebraMap (AlgSeries K) K⟦X⟧) where
-  map_nonunit a ha := .of_mul_eq_one ⟨(a : K⟦X⟧)⁻¹, PowerSeries.isAlgebraic_inv a.property⟩ <|
-    Subtype.ext <| PowerSeries.mul_inv_cancel _ (ha.map PowerSeries.constantCoeff).ne_zero
-
 /-- **Weierstrass preparation over the algebraic series.** A polynomial `Q ∈ K[t][s]` with
 `Q(s, 0) ≠ 0` is a product `g h` of coprime polynomials in `s` whose coefficients are algebraic
 series in `t`, such that `g` is distinguished at `(t)` and `h` is a unit of `K⟦t⟧⟦s⟧`. -/
@@ -267,7 +267,7 @@ private theorem exists_isDistinguishedAt_mul_eq {Q : K[X][X]} (hQ : ∃ i, (Q.co
   have hu := hg.isUnit_resultant_of_isUnit_coeff_zero (Q := h₀.map ι)
     (IsAdicComplete.le_jacobson _) (by simpa using H.isUnit.map PowerSeries.constantCoeff)
   rw [← Polynomial.isUnit_resultant_iff_isCoprime hg₀]
-  refine IsUnit.of_map ι _ ?_
+  refine IsUnit.of_map (AlgSeries K).val _ ?_
   rwa [Polynomial.natDegree_map_eq_of_injective hι, Polynomial.natDegree_map_eq_of_injective hι,
     Polynomial.resultant_map_map] at hu
 
@@ -289,10 +289,9 @@ private theorem isAlgebraic_diagonal_of_polyChart_mul_eq {F : MvPowerSeries (Fin
   have hι : Function.Injective ι := Subtype.val_injective
   have hg₀ : g.Monic := Polynomial.monic_of_injective hι hg.monic
   obtain ⟨b, c, hb, hP⟩ : ∃ b c : (AlgSeries K)[X],
-      b.degree < g.degree ∧ c * g + b * h = P.map (algebraMap K[X] (AlgSeries K)) := by
-    set P₀ := P.map (algebraMap K[X] (AlgSeries K))
-    exact ⟨(P₀ * v) %ₘ g, P₀ * u + (P₀ * v) /ₘ g * h, Polynomial.degree_modByMonic_lt _ hg₀,
-      by linear_combination P₀ * huv + h * (P₀ * v).modByMonic_add_div g⟩
+      b.degree < g.degree ∧ g * c + h * b = P.map (algebraMap K[X] (AlgSeries K)) :=
+    ⟨_, _, Polynomial.degree_modByMonic_lt _ hg₀,
+      (hg₀.mul_add_mul_eq_iff huv (Polynomial.modByMonic_mem_degreeLT hg₀ _)).mpr ⟨rfl, rfl⟩⟩
   obtain ⟨w, hw⟩ := hh.exists_right_inv
   have hw' : polyChart h * chart w = 1 := by rw [polyChart_apply, ← map_mul, hw, map_one]
   rw [← polyChart_map (B := AlgSeries K) Q, ← polyChart_map (B := AlgSeries K) P, ← hgh, ← hP,
@@ -365,46 +364,22 @@ theorem isAlgebraic_diagonal_of_mul_eq {R : Type*} [CommRing R] [IsDomain R]
 
 /-! ### Example: central binomial coefficients -/
 
-section Example
-
-variable (R : Type*) [CommRing R]
-
-/-- The series `∑ (i + j).choose i xⁱ yʲ`. -/
-private def chooseSeries : MvPowerSeries (Fin 2) R := fun e ↦ ((e 0 + e 1).choose (e 0) : R)
-
-private theorem coeff_chooseSeries (e : Fin 2 →₀ ℕ) :
-    coeff e (chooseSeries R) = ((e 0 + e 1).choose (e 0) : R) := (rfl)
-
-/-- Pascal's rule says that `(1 - x - y) ∑ (i + j).choose i xⁱ yʲ = 1`. -/
-private theorem one_sub_X_sub_X_mul_chooseSeries : (1 - X 0 - X 1) * chooseSeries R = 1 := by
-  classical
-  ext e
-  have he : e = 0 ↔ e 0 = 0 ∧ e 1 = 0 := by simp [Finsupp.ext_iff, Fin.forall_fin_two]
-  simp only [sub_mul, one_mul, map_sub, X, coeff_monomial_mul, coeff_chooseSeries, coeff_one,
-    Finsupp.single_le_iff, Finsupp.coe_tsub, Pi.sub_apply, Finsupp.single_apply, he]
-  rcases e 0 with _ | a <;> rcases e 1 with _ | b
-  · simp
-  · simp
-  · simp
-  simp only [le_add_iff_nonneg_left, zero_le, ↓reduceIte, add_tsub_cancel_right, one_ne_zero,
-    tsub_zero, zero_ne_one, Nat.add_eq_zero_iff, and_false]
-  rw [show a + 1 + (b + 1) = (a + (b + 1)) + 1 by lia, Nat.choose_succ_succ',
-    show a + 1 + b = a + (b + 1) by lia]
-  push_cast
-  ring
-
 /-- The generating series of the central binomial coefficients is the diagonal of
-`1 / (1 - x - y)`, so it is algebraic over every domain. -/
-example [IsDomain R] : IsAlgebraic R[X] (PowerSeries.mk fun n ↦ (n.centralBinom : R)) := by
-  have h : diagonal (chooseSeries R) = PowerSeries.mk fun n ↦ (n.centralBinom : R) := by
+`1 / (1 - x - y)`, the geometric series at `x + y`, so it is algebraic over every domain. -/
+example (R : Type*) [CommRing R] [IsDomain R] :
+    IsAlgebraic R[X] (PowerSeries.mk fun n ↦ (n.centralBinom : R)) := by
+  have hs : PowerSeries.HasSubst (X 0 + X 1 : MvPowerSeries (Fin 2) R) :=
+    .of_constantCoeff_zero (by simp)
+  have h : diagonal ((PowerSeries.mk 1 : R⟦X⟧).subst (X 0 + X 1 : MvPowerSeries (Fin 2) R)) =
+      PowerSeries.mk fun n ↦ (n.centralBinom : R) := by
     ext n
-    simp [coeff_chooseSeries, Fin.sum_univ_two, Nat.centralBinom, two_mul]
+    simp [PowerSeries.coeff_subst_X_zero_add_X_one, Fin.sum_univ_two, Nat.centralBinom, two_mul]
   rw [← h]
-  refine isAlgebraic_diagonal_of_mul_eq (P := 1) (Q := 1 - .X 0 - .X 1) (fun h0 ↦ ?_) ?_
+  refine isAlgebraic_diagonal_of_mul_eq (P := 1) (Q := 1 - (.X 0 + .X 1)) (fun h0 ↦ ?_) ?_
   · simpa using congrArg MvPolynomial.constantCoeff h0
-  · rw [← MvPolynomial.coeToMvPowerSeries.ringHom_apply, map_sub, map_sub]
-    simpa using one_sub_X_sub_X_mul_chooseSeries R
-
-end Example
+  · have := congrArg (PowerSeries.substAlgHom hs) (PowerSeries.mk_one_mul_one_sub_eq_one R)
+    rw [map_mul, map_sub, map_one, PowerSeries.substAlgHom_X, PowerSeries.coe_substAlgHom] at this
+    rw [← MvPolynomial.coeToMvPowerSeries.ringHom_apply, map_sub, map_add, mul_comm]
+    simpa using this
 
 end MvPowerSeries
