@@ -164,7 +164,7 @@ theorem integrable_mul_cpow_of_re_mem_Icc {X : Type*} [MeasurableSpace X] {ν : 
     Integrable (fun x ↦ F x * (a x : ℂ) ^ s) ν := by
   have h_norm (σ : ℝ) (x : X) : ‖F x * (a x ^ σ : ℝ)‖ = ‖F x‖ * a x ^ σ := by
     rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg (ha x).le σ)]
-  obtain ⟨b, hb, hba⟩ := exists_aemeasurable_eq_of_mul_rpow (ae_of_all _ fun x ↦ (ha x).le) hσ.ne
+  obtain ⟨b, hb, hba⟩ := exists_aemeasurable_eq_of_mul_rpow (ae_of_all _ fun x _ ↦ (ha x).le) hσ.ne
     (h₁.norm.aemeasurable.congr (ae_of_all _ (h_norm σ₁)))
     (h₂.norm.aemeasurable.congr (ae_of_all _ (h_norm σ₂)))
   refine (h₁.norm.add h₂.norm).mono' (aestronglyMeasurable_mul_cpow ha hb hba (s := σ₁) ?_ s)
@@ -245,7 +245,7 @@ theorem differentiableOn_integral_mul_cpow {X : Type*} [MeasurableSpace X] (ν :
     {F : X → ℂ} {a : X → ℝ} (ha : ∀ x, 0 < a x) {α : ℝ}
     (hint : ∀ σ : ℝ, α < σ → Integrable (fun x ↦ ‖F x‖ * a x ^ σ) ν) :
     DifferentiableOn ℂ (fun s : ℂ ↦ ∫ x, F x * (a x : ℂ) ^ s ∂ν) {s | α < s.re} := by
-  obtain ⟨b, hb, hba⟩ := exists_aemeasurable_eq_of_mul_rpow (ae_of_all _ fun x ↦ (ha x).le)
+  obtain ⟨b, hb, hba⟩ := exists_aemeasurable_eq_of_mul_rpow (ae_of_all _ fun x _ ↦ (ha x).le)
     (by linarith : α + 1 < α + 2).ne
     (hint _ (by linarith)).aemeasurable (hint _ (by linarith)).aemeasurable
   by_cases hF : AEStronglyMeasurable F ν; swap
