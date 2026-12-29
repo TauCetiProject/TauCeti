@@ -318,9 +318,8 @@ private theorem comm_comul_mul_reverse (r : RMatrix k H) (h : H) :
         Algebra.TensorProduct.comm k H H ↑r.R⁻¹ =
       Algebra.TensorProduct.comm k H H ↑r.R⁻¹ * Bialgebra.comulAlgHom k H h := by
   have h₁ : Bialgebra.comulAlgHom k H h * ↑r.R⁻¹ =
-      ↑r.R⁻¹ * Algebra.TensorProduct.comm k H H (Bialgebra.comulAlgHom k H h) := by
-    rw [Units.eq_inv_mul_iff_mul_eq, ← mul_assoc, ← r.comm_comul_mul, mul_assoc, Units.mul_inv,
-      mul_one]
+      ↑r.R⁻¹ * Algebra.TensorProduct.comm k H H (Bialgebra.comulAlgHom k H h) :=
+    (SemiconjBy.units_inv_symm_left (a := r.R) (r.comm_comul_mul h).symm).eq.symm
   rw [← map_mul, h₁, map_mul, comm_comm]
 
 /-- `(Δ ⊗ id) R₂₁⁻¹ = (R₂₁⁻¹)₁₃ (R₂₁⁻¹)₂₃`, the flip of `(id ⊗ Δ) R⁻¹ = R₁₂⁻¹ R₁₃⁻¹`. -/
@@ -406,8 +405,14 @@ theorem monodromy_ofIsCocomm [Coalgebra.IsCocomm k H] : (ofIsCocomm k H).monodro
   simp [monodromy]
 
 /-- The R-matrix `1` of a cocommutative bialgebra is triangular. -/
+@[simp]
 theorem isTriangular_ofIsCocomm [Coalgebra.IsCocomm k H] : (ofIsCocomm k H).IsTriangular :=
   (isTriangular_iff_monodromy_eq_one _).2 monodromy_ofIsCocomm
+
+/-- The R-matrix `1` of a cocommutative bialgebra is its own reverse. -/
+@[simp]
+theorem reverse_ofIsCocomm [Coalgebra.IsCocomm k H] : (ofIsCocomm k H).reverse = ofIsCocomm k H :=
+  (reverse_eq_self_iff _).2 isTriangular_ofIsCocomm
 
 section Map
 
@@ -465,6 +470,19 @@ theorem coe_map_monodromy (hf : Function.Surjective f) :
     ((r.map f hf).monodromy : H' ⊗[k] H') =
       Algebra.TensorProduct.map (f : H →ₐ[k] H') (f : H →ₐ[k] H') r.monodromy := by
   rw [coe_monodromy, coe_monodromy, coe_map_R, map_mul, comm_comp_map_apply]
+
+/-- The image of a triangular R-matrix under a surjective bialgebra morphism is triangular. -/
+theorem IsTriangular.map {r : RMatrix k H} (hr : r.IsTriangular) (hf : Function.Surjective f) :
+    (r.map f hf).IsTriangular := by
+  rw [isTriangular_iff_monodromy_eq_one, Units.ext_iff, coe_map_monodromy, hr, Units.val_one,
+    map_one, Units.val_one]
+
+/-- The image of the reverse of `R` under a surjective bialgebra morphism is the reverse of the
+image of `R`. -/
+@[simp]
+theorem reverse_map (hf : Function.Surjective f) : (r.map f hf).reverse = r.reverse.map f hf := by
+  ext1
+  rw [Units.ext_iff, coe_reverse_R, coe_map_R_inv, coe_map_R, coe_reverse_R, comm_comp_map_apply]
 
 end Map
 

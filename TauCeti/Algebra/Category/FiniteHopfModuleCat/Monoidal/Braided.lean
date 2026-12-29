@@ -56,7 +56,9 @@ variable {k : Type u} [Field k] {H : Type v} [Ring H] [Bialgebra k H] (r : RMatr
 `R = Σ aᵢ ⊗ bᵢ`, `c_{M,N}(m ⊗ n) = Σ bᵢ • n ⊗ aᵢ • m`: the restriction of
 `HopfModuleCat.braidedCategory r` to the full monoidal subcategory of finite-dimensional modules.
 Not an instance, as it depends on the choice of `r`. -/
-@[instance_reducible]
+-- `@[expose]`: `FiniteHopfModuleCat.symmetricCategory_toBraidedCategory` compares this restriction
+-- with the restriction of a symmetric structure, which needs this body to unfold.
+@[expose, instance_reducible]
 def braidedCategory : BraidedCategory (FiniteHopfModuleCat k H) :=
   letI := HopfModuleCat.braidedCategory r
   ObjectProperty.fullBraidedSubcategory (HopfModuleCat.isFinite k H)
