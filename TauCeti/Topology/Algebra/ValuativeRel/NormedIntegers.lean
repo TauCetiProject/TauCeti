@@ -10,7 +10,7 @@ public import TauCeti.Topology.Algebra.Valued.Integer
 public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 import Mathlib.RingTheory.Valuation.Integral
-import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
+import TauCeti.Topology.Algebra.ValuativeRel.Norm
 
 /-!
 # The integers of a normed extension of a valued field
@@ -33,7 +33,6 @@ subalgebra here refers only to the norm.
 
 ## Main results
 
-* `TauCeti.mem_integer_iff_norm_le_one`: `𝒪[K]` is the closed unit ball of `K`.
 * `TauCeti.mem_normedIntegers_of_isIntegral`: elements integral over `𝒪[K]` have norm at most `1`.
 -/
 
@@ -49,19 +48,6 @@ namespace TauCeti
 variable {K : Type*} [NormedField K] [ValuativeRel K] [IsValuativeTopology K]
   [MulArchimedean (ValueGroupWithZero K)]
 
-/-- If the topology of a normed field is that of a valuation with archimedean value group, then the
-valuation ring is the closed unit ball. -/
-theorem mem_integer_iff_norm_le_one {x : K} : x ∈ 𝒪[K] ↔ ‖x‖ ≤ 1 := by
-  obtain rfl | hx := eq_or_ne x 0
-  · simp
-  -- Both conditions fail exactly when `x⁻¹` is topologically nilpotent.
-  have h₀ : 0 < valuation K x := pos_iff_ne_zero.2 ((valuation K).ne_zero_iff.2 hx)
-  have h : valuation K x⁻¹ < 1 ↔ ‖x⁻¹‖ < 1 :=
-    isTopologicallyNilpotent_iff_valuation_lt_one.symm.trans
-      tendsto_pow_atTop_nhds_zero_iff_norm_lt_one
-  rw [Valuation.mem_integer_iff, ← not_iff_not, not_le, not_le]
-  rwa [map_inv₀, inv_lt_one₀ h₀, norm_inv, inv_lt_one₀ (norm_pos_iff.2 hx)] at h
-
 variable {L : Type*} [NormedField L] [NormedAlgebra K L] [IsUltrametricDist L]
 
 variable (K L) in
@@ -72,7 +58,7 @@ def normedIntegers : Subalgebra 𝒪[K] L where
   algebraMap_mem' x := Subsemiring.mem_carrier.2 <| Subring.mem_toSubsemiring.2 <|
     Valued.integer.mem_iff_norm_le_one.2 <| by
       rw [IsScalarTower.algebraMap_apply 𝒪[K] K L, norm_algebraMap']
-      exact mem_integer_iff_norm_le_one.1 x.property
+      exact valuation_le_one_iff_norm_le_one.1 x.property
 
 /-- The ring of integers of `L` is the closed unit ball. -/
 @[simp]

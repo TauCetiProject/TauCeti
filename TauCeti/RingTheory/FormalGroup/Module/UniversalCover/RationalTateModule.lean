@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.FormalGroup.Module.UniversalCover.Basic
+import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.Algebra.Module.LocalizedModule.Submodule
 
 /-!
 # The rational Tate module of a formal module
@@ -54,7 +56,8 @@ variable (S : Type*) [CommRing S] [Algebra R S] [UniformSpace S] [IsUniformAddGr
 variable (E : Type*) [CommRing E] [Algebra A E] [IsLocalization.Away a E]
 
 /-- The **rational Tate module** of a formal module `ρ` along `a`: the points of the universal cover
-whose zeroth coordinate is killed by a power of `a`. It is a submodule over `E = A[1/a]`. -/
+whose zeroth coordinate is killed by a power of `a`. It is the localization of the Tate module, the
+submodule of points with zeroth coordinate `0`, as a submodule over `E = A[1/a]`. -/
 def rationalTateModule :
     letI := ρ.isComm
     letI := ρ.topNilpotentPointModule S
@@ -63,26 +66,27 @@ def rationalTateModule :
   letI := ρ.isComm
   letI := ρ.topNilpotentPointModule S
   letI := ρ.universalCoverModule a S E
-  { carrier := {x | ∃ k : ℕ, a ^ k • (x : ℕ → F.TopNilpotentPoint S) 0 = 0}
-    zero_mem' := ⟨0, by simp⟩
-    add_mem' := by
-      rintro x y ⟨k, hk⟩ ⟨l, hl⟩
-      refine ⟨k + l, ?_⟩
-      rw [Submodule.coe_add, Pi.add_apply, smul_add, pow_add, mul_smul, mul_smul,
-        smul_comm (a ^ k) (a ^ l) ((x : ℕ → F.TopNilpotentPoint S) 0), hk, hl, smul_zero, smul_zero,
-        _root_.add_zero]
-    smul_mem' := by
-      rintro e x ⟨k, hk⟩
-      have := ρ.isScalarTower_universalCoverModule a S E
-      -- Write `aⁿ e = b` with `b ∈ A`.
-      obtain ⟨n, b, hb⟩ := IsLocalization.Away.surj a e
-      refine ⟨k + n, ?_⟩
-      have h : a ^ n • (e • x) = b • x := by
-        rw [← algebraMap_smul E (a ^ n), smul_smul, map_pow, mul_comm, hb, algebraMap_smul]
-      rw [← Pi.smul_apply, ← Submodule.coe_smul, pow_add, mul_smul, h, Submodule.coe_smul,
-        Submodule.coe_smul, Pi.smul_apply, Pi.smul_apply, smul_comm, hk, smul_zero] }
+  have := ρ.isScalarTower_universalCoverModule a S E
+  have := isLocalizedModule_id (Submonoid.powers a) (ρ.universalCover a S) E
+  (LinearMap.ker (ρ.universalCoverProj a S 0).toLinearMap).localized' E (Submonoid.powers a) .id
 
 variable {ρ a S E}
+
+/-- A point of the universal cover lies in the rational Tate module exactly when some power of `a`
+carries it to a point of the Tate module, that is, to a point with zeroth coordinate `0`. -/
+theorem mem_rationalTateModule_iff_exists_pow_smul {x : ρ.universalCover a S} :
+    letI := ρ.isComm
+    letI := ρ.topNilpotentPointModule S
+    letI := ρ.universalCoverModule a S E
+    x ∈ ρ.rationalTateModule a S E ↔
+      ∃ k : ℕ, ((a ^ k • x : ρ.universalCover a S) : ℕ → F.TopNilpotentPoint S) 0 = 0 := by
+  let _ := ρ.isComm
+  let _ := ρ.topNilpotentPointModule S
+  let _ := ρ.universalCoverModule a S E
+  have := ρ.isScalarTower_universalCoverModule a S E
+  have := isLocalizedModule_id (Submonoid.powers a) (ρ.universalCover a S) E
+  refine (Submodule.map_mem_localized'_iff E _ (Submonoid.powers a) .id x).trans ?_
+  simp [Submonoid.mem_powers_iff]
 
 /-- A point of the universal cover lies in the rational Tate module exactly when its zeroth
 coordinate is killed by a power of `a`. -/
@@ -91,8 +95,8 @@ theorem mem_rationalTateModule {x : ρ.universalCover a S} :
     letI := ρ.topNilpotentPointModule S
     letI := ρ.universalCoverModule a S E
     x ∈ ρ.rationalTateModule a S E ↔
-      ∃ k : ℕ, a ^ k • (x : ℕ → F.TopNilpotentPoint S) 0 = 0 :=
-  Iff.rfl
+      ∃ k : ℕ, a ^ k • (x : ℕ → F.TopNilpotentPoint S) 0 = 0 := by
+  simp only [mem_rationalTateModule_iff_exists_pow_smul, Submodule.coe_smul, Pi.smul_apply]
 
 /-- A point of the universal cover lies in the rational Tate module exactly when its coordinate of
 any given index `n` is killed by a power of `a`. -/
@@ -111,16 +115,6 @@ theorem mem_rationalTateModule_iff_coe (n : ℕ) {x : ρ.universalCover a S} :
   · rw [pow_add, mul_smul, h, hk]
   · rw [← h, smul_comm, hk, smul_zero]
 
-/-- A point of the universal cover lies in the rational Tate module exactly when some power of `a`
-carries it to a point of the Tate module, that is, to a point with zeroth coordinate `0`. -/
-theorem mem_rationalTateModule_iff_exists_pow_smul {x : ρ.universalCover a S} :
-    letI := ρ.isComm
-    letI := ρ.topNilpotentPointModule S
-    letI := ρ.universalCoverModule a S E
-    x ∈ ρ.rationalTateModule a S E ↔
-      ∃ k : ℕ, ((a ^ k • x : ρ.universalCover a S) : ℕ → F.TopNilpotentPoint S) 0 = 0 :=
-  Iff.rfl
-
 /-- If multiplication by `a` is surjective on the points killed by a power of `a`, then each such
 point is the zeroth coordinate of an element of the rational Tate module. -/
 theorem exists_mem_rationalTateModule_coe_zero_eq
@@ -137,16 +131,22 @@ theorem exists_mem_rationalTateModule_coe_zero_eq
     ∃ x ∈ ρ.rationalTateModule a S E, (x : ℕ → F.TopNilpotentPoint S) 0 = y := by
   let _ := ρ.isComm
   let _ := ρ.topNilpotentPointModule S
-  -- Divide by `a` repeatedly inside the type of points killed by a power of `a`.
-  have h' (z : {y : F.TopNilpotentPoint S // ∃ k : ℕ, a ^ k • y = 0}) :
-      ∃ x : {y : F.TopNilpotentPoint S // ∃ k : ℕ, a ^ k • y = 0}, a • x.val = z.val := by
-    obtain ⟨z, l, hl⟩ := z
+  -- Divide by `a` repeatedly inside the submodule of points killed by a power of `a`.
+  have hmem {z : F.TopNilpotentPoint S} :
+      z ∈ Submodule.torsion' A (F.TopNilpotentPoint S) (Submonoid.powers a) ↔
+        ∃ l : ℕ, a ^ l • z = 0 := by
+    simp [Submodule.mem_torsion'_iff, Submonoid.mem_powers_iff, Submonoid.smul_def]
+  have h' : Function.Surjective fun z : Submodule.torsion' A (F.TopNilpotentPoint S)
+      (Submonoid.powers a) ↦ a • z := by
+    rintro ⟨z, hz⟩
+    obtain ⟨l, hl⟩ := hmem.1 hz
     obtain ⟨x, hx⟩ := h l z hl
-    exact ⟨⟨x, l + 1, by rw [pow_succ, mul_smul, hx, hl]⟩, hx⟩
-  choose g hg using h'
-  refine ⟨⟨fun n ↦ (g^[n] ⟨y, k, hy⟩).val, ρ.mem_universalCover.2 fun n ↦ ?_⟩,
-    mem_rationalTateModule.2 ⟨k, hy⟩, rfl⟩
-  rw [Function.iterate_succ_apply', hg]
+    exact ⟨⟨x, hmem.2 ⟨l + 1, by rw [pow_succ, mul_smul, hx, hl]⟩⟩, Subtype.ext hx⟩
+  obtain ⟨x, hx₀, hx⟩ := exists_forall_smul_succ_eq h' ⟨y, hmem.2 ⟨k, hy⟩⟩
+  obtain ⟨z, hz⟩ : ∃ z : ρ.universalCover a S, (z : ℕ → F.TopNilpotentPoint S) 0 = y :=
+    ⟨⟨fun n ↦ x n, ρ.mem_universalCover.2 fun n ↦ congrArg Subtype.val (hx n)⟩,
+      congrArg Subtype.val hx₀⟩
+  exact ⟨z, mem_rationalTateModule.2 ⟨k, by rw [hz, hy]⟩, hz⟩
 
 section Map
 

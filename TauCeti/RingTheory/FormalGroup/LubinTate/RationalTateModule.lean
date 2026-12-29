@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Character.Basic
 public import TauCeti.RingTheory.FormalGroup.Module.UniversalCover.RationalTateModule
 public import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
+import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
@@ -143,24 +144,19 @@ theorem exists_smul_topNilpotentPoint_eq [IsDomain S] {m : ℕ}
       π ^ m • y = 0) :
     letI := (hf.isLubinTateSeries.formalModule hπ).topNilpotentPointModule S
     ∃ a : O, a • x = y := by
-  classical
   let _ := (hf.isLubinTateSeries.formalModule hπ).topNilpotentPointModule S
   -- The points killed by `π ^ m` are roots of a polynomial of degree `q ^ m`.
-  let R := ((f.comp^[m] X).map (algebraMap O S)).roots.toFinset
+  let R := (f.comp^[m] X).rootSet S
   let T := {z : (hf.isLubinTateSeries.formalGroup hπ).TopNilpotentPoint S // π ^ m • z = 0}
-  let ι (z : T) : R := ⟨z.val.val, by
-    rw [Multiset.mem_toFinset, mem_roots ((hf.isMonicOfDegree_iterate m).monic.map _).ne_zero,
-      IsRoot.def, eval_map_algebraMap]
-    exact (hf.pow_smul_topNilpotentPoint_eq_zero_iff hπ).1 z.property⟩
+  let ι (z : T) : R := ⟨z.val.val, (hf.isMonicOfDegree_iterate m).monic.mem_rootSet.2 <|
+    (hf.pow_smul_topNilpotentPoint_eq_zero_iff hπ).1 z.property⟩
   have hι : Function.Injective ι := fun z z' h ↦
     Subtype.ext (TopNilpotentPoint.ext (congrArg Subtype.val h))
   have : Finite T := .of_injective ι hι
   have hR : Nat.card T ≤ Nat.card (ResidueField O) ^ m :=
     calc Nat.card T ≤ Nat.card R := Nat.card_le_card_of_injective ι hι
-      _ = R.card := Nat.card_eq_finsetCard R
-      _ ≤ _ := Multiset.toFinset_card_le _
-      _ ≤ _ := card_roots' _
-      _ ≤ (f.comp^[m] X).natDegree := natDegree_map_le
+      _ = R.ncard := Nat.card_coe_set_eq R
+      _ ≤ (f.comp^[m] X).natDegree := ncard_rootSet_le _ S
       _ = _ := (hf.isMonicOfDegree_iterate m).natDegree_eq
   -- The `q ^ m` classes of scalars modulo `π ^ m` give different multiples of `x`.
   let g (c : O ⧸ Ideal.span {π ^ m}) : T :=
@@ -187,11 +183,9 @@ theorem exists_pow_succ_smul_topNilpotentPoint_eq_zero [FaithfulSMul O S]
   -- in `S`.
   obtain ⟨P, hP, hPO⟩ := Ideal.exists_comap_eq_of_mem_minimalPrimes_of_injective
     (FaithfulSMul.algebraMap_injective O S) ⊥ (by simp [IsDomain.minimalPrimes_eq_singleton_bot])
-  have : FaithfulSMul O (S ⧸ P) := (faithfulSMul_iff_algebraMap_injective _ _).2 <|
-    (injective_iff_map_eq_zero _).2 fun a ha ↦ by
-      rw [IsScalarTower.algebraMap_apply O S, Ideal.Quotient.algebraMap_eq,
-        Ideal.Quotient.eq_zero_iff_mem, ← Ideal.mem_comap, hPO] at ha
-      exact ha
+  have : FaithfulSMul O (S ⧸ P) := (faithfulSMul_iff_algebraMap_injective _ _).2 <| by
+    rw [RingHom.injective_iff_ker_eq_bot, IsScalarTower.algebraMap_eq O S, ← RingHom.comap_ker,
+      Ideal.Quotient.algebraMap_eq, Ideal.mk_ker, hPO]
   have hquot : ((f.comp^[m + 1] X).map (algebraMap O (S ⧸ P))) =
       ((f.comp^[m + 1] X).map (algebraMap O S)).map (Ideal.Quotient.mk P) := by
     rw [Polynomial.map_map, ← Ideal.Quotient.algebraMap_eq, ← IsScalarTower.algebraMap_eq]
@@ -200,14 +194,12 @@ theorem exists_pow_succ_smul_topNilpotentPoint_eq_zero [FaithfulSMul O S]
   obtain ⟨r, hr⟩ := splits_iff_exists_multiset.1 hsplit
   rw [((hf.isMonicOfDegree_iterate _).monic.map _).leadingCoeff, C_1, one_mul] at hr
   obtain ⟨s, hs, rfl⟩ : ∃ s ∈ r, Ideal.Quotient.mk P s = t := by
-    rw [← eval_map_algebraMap, hquot, hr, Polynomial.map_multiset_prod, eval_multiset_prod,
+    rw [← eval_map_algebraMap, hquot, hr, map_multiset_prod_X_sub_C, eval_multiset_prod_X_sub_C,
       Multiset.prod_eq_zero_iff] at ht
-    simp only [Multiset.map_map, Multiset.mem_map, Function.comp_apply, Polynomial.map_sub, map_X,
-      map_C, eval_sub, eval_X, eval_C, sub_eq_zero] at ht
-    exact ht.imp fun _ h ↦ ⟨h.1, h.2.symm⟩
+    simpa only [Multiset.mem_map, sub_eq_zero, exists_eq_right'] using ht
   have hs₀ : aeval s (f.comp^[m + 1] X) = 0 := by
-    rw [← eval_map_algebraMap, hr, eval_multiset_prod, Multiset.map_map]
-    exact Multiset.prod_eq_zero (Multiset.mem_map.2 ⟨s, hs, by simp⟩)
+    rw [← eval_map_algebraMap, hr]
+    exact isRoot_multiset_prod_X_sub_C_of_mem hs
   refine ⟨⟨s, hf.isTopologicallyNilpotent_of_aeval_iterate_eq_zero hπ hS hs₀⟩, ?_⟩
   rw [ne_eq, hf.pow_smul_topNilpotentPoint_eq_zero_iff hπ,
     hf.pow_smul_topNilpotentPoint_eq_zero_iff hπ]

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Field.CompletedAlgClosure.Galois
-public import TauCeti.Topology.Algebra.Valued.NormedIntegers
+public import TauCeti.Topology.Algebra.ValuativeRel.NormedIntegers
 
 /-!
 # The integers of the completed algebraic closure as an algebra over a valuation ring
