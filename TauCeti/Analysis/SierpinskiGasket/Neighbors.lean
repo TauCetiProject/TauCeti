@@ -42,7 +42,8 @@ which turns sums over the corners of all the cells into sums over the vertices
 (`sum_wordMap_corner`). The explicit neighbours of the corners are the points entering the
 normal derivatives at the boundary, and the degrees are the diagonal of the level graph
 Laplacians; `levelNetwork_laplacian_mulVec_eq_sum_neighbors` writes the Laplacian of a level network
-as a sum over neighbours.
+as a sum over neighbours, and `levelNetwork_weight` the weight of a vertex as a multiple of the
+number of its neighbours.
 
 The neighbours at level `m + 1` of a new vertex, the midpoint of a side of a cell of level `m`, are
 the two ends of that side and the midpoints of the two other sides of the cell
@@ -364,6 +365,32 @@ theorem neighbors_succ_wordMap_midpoint {m : ℕ} (w : Fin m → Fin 3) (i : Fin
     · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
       exact ⟨fun h ↦ ne.2.2 (corner_injective (wordMap_injective _ h)),
         fun h ↦ hq₁ (h ▸ hV _), fun h ↦ hq₂ (h ▸ hV _)⟩
+
+/-- A sum over the neighbours of a new vertex has four terms: the points listed in
+`neighbors_succ_wordMap_midpoint` are different. -/
+theorem sum_neighbors_succ_wordMap_midpoint {M : Type*} [AddCommMonoid M] {m : ℕ}
+    (w : Fin m → Fin 3) (i : Fin 3) (g : Plane → M) :
+    ∑ y ∈ neighbors (m + 1) (sierpinskiIFS.wordMap (List.ofFn w)
+        (midpoint ℝ (corner (i + 1)) (corner (i + 2)))), g y =
+      g (sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 1))) +
+        (g (sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 2))) +
+        (g (sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner (i + 2)) (corner i))) +
+        g (sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner i) (corner (i + 1)))))) := by
+  classical
+  -- The set of the four points has four elements, so no point is repeated.
+  have hcard := card_neighbors_of_notMem_vertices_zero (wordMap_midpoint_mem_vertices_succ w i)
+    fun h ↦ wordMap_midpoint_notMem_vertices w i (monotone_vertices (Nat.zero_le m) h)
+  rw [neighbors_succ_wordMap_midpoint] at hcard ⊢
+  rw [Finset.sum_insert, Finset.sum_insert, Finset.sum_pair]
+  · intro h
+    rw [h, Finset.pair_eq_singleton] at hcard
+    exact absurd (hcard.symm.trans_le Finset.card_le_three) (by norm_num)
+  · intro h
+    rw [Finset.insert_eq_of_mem h] at hcard
+    exact absurd (hcard.symm.trans_le Finset.card_le_three) (by norm_num)
+  · intro h
+    rw [Finset.insert_eq_of_mem h] at hcard
+    exact absurd (hcard.symm.trans_le Finset.card_le_three) (by norm_num)
 
 /-- No two vertices of level `m` are neighbours at level `m + 1`: every edge of level `m + 1` has
 the midpoint of a side of a cell of level `m` as an end. -/

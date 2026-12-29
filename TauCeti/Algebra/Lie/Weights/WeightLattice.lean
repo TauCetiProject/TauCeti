@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Lie.Weights.RootSystem
 public import TauCeti.Algebra.Lie.Weights.Integrality
+public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
+import TauCeti.LinearAlgebra.RootSystem.Flip
 
 /-!
 # The integral weight lattice and the coroot pairings of a weight
@@ -54,6 +56,8 @@ vector `ρ` of a base does too is proved with the rest of the dominance theory, 
 * `TauCeti.coweightPairing_root_eq_pairingIn`: at a root the pairing is the Cartan integer, in
   Mathlib's crystallographic root-pairing spelling.
 * `TauCeti.root_mem_integralWeightLattice`: the roots are integral weights.
+* `TauCeti.integralWeightLattice_eq_coweightLattice_flip`: the integral weight lattice is the
+  coweight lattice of the dual root system, so the lattice theory of root pairings applies to it.
 
 ## Implementation notes
 
@@ -204,5 +208,18 @@ theorem root_mem_integralWeightLattice (j : H.root) :
     (IsKilling.rootSystem H).root j ∈ integralWeightLattice H := by
   rw [mem_integralWeightLattice_iff, IsKilling.rootSystem_root_apply]
   exact isIntegralWeight_of_weight (j : Weight K H L)
+
+/-- **The integral weight lattice is the coweight lattice of the dual root system.** Both consist of
+the linear forms taking integer values on the coroots. -/
+theorem integralWeightLattice_eq_coweightLattice_flip :
+    integralWeightLattice H = (IsKilling.rootSystem H).flip.coweightLattice := by
+  ext lam
+  rw [mem_integralWeightLattice_iff, RootPairing.mem_coweightLattice]
+  refine ⟨fun h i ↦ by simpa using h.exists_int_apply_coroot i,
+    fun h ↦ isIntegralWeight_of_forall_exists_int_apply_coroot fun α ↦ ?_⟩
+  by_cases hα : α.IsZero
+  · -- `IsIntegralWeight` admits the zero weight, whose coroot is `0`, so this is no condition.
+    exact ⟨0, by simp [IsKilling.coroot_eq_zero_iff.mpr hα]⟩
+  · simpa using h ⟨α, by simpa using hα⟩
 
 end TauCeti
