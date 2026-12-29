@@ -21,6 +21,7 @@ public import TauCeti.RingTheory.Kaehler.DualDerivation
 -- unit conjugation; `Leibniz` supplies the Leibniz rule for the `p`-th iterate.
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.LinearAlgebra.Prod.Shear
 import TauCeti.RingTheory.Derivation.FirstOrder
 import TauCeti.RingTheory.Derivation.Leibniz
 import TauCeti.RingTheory.Derivation.MapCoeffs
@@ -98,6 +99,8 @@ section `u` has vanishing `p`-curvature). Finally, over commutative rings in pri
 * `Derivation.pow_expChar_apply_smul_of_leibniz`: if an operator `X` on an `A`-module satisfies the
   Leibniz rule along `D`, then `X ^ p` satisfies it along `D.pPow p` (for a commutative ring `R`
   and a commutative semiring `A`), as for the `p`-th power of a covariant or Lie derivative.
+* `Derivation.sum_antidiagonal_smul_of_leibniz`: the off-diagonal block of the power of a
+  triangular Leibniz operator commutes with scalars in exponential characteristic.
 * `Derivation.pPow_add`: Jacobson's formula `(D + E)^[p] = D^[p] + E^[p] + Λ_p(D, E)` (for
   commutative rings `R` and `A`).
 * `Derivation.instRestrictedLieAlgebra`: `Derivation R A A` is a restricted Lie algebra under
@@ -110,6 +113,8 @@ section `u` has vanishing `p`-curvature). Finally, over commutative rings in pri
 * `Derivation.pPow_dualDerivation_eq_zero`: over commutative rings in prime characteristic `p`, the
   `p`-th powers of the derivations dual to a basis `b` of `Ω[A⁄R]` of exact differentials
   `KaehlerDifferential.D R A (s i) = b i` vanish.
+* `Derivation.pPow_smul_dualDerivation`: for such a basis, `s i` times the derivation dual to `b i`
+  is its own `p`-th power in exponential characteristic `p`.
 * `Derivation.sub_mulLeft_inv_mul_pow_expChar`: `(D - u⁻¹ D(u)) ^ p = D^[p] - u⁻¹ D^[p](u)` in
   `Module.End R A`, for a unit `u` (for a commutative ring `A`).
 * `Derivation.Compatible.pPow`: `p`-th power of a compatible derivation pair in a ring tower.
@@ -353,6 +358,35 @@ theorem pow_expChar_apply_smul_of_leibniz (p : ℕ) [ExpChar A p] [SMulCommClass
     rw [pPow_apply, h, add_sub_cancel]
   · simpa using hX a m
 
+/-- Two additive operators satisfying Leibniz for the same derivation can be
+joined by any linear map. The antidiagonal sum with a single insertion of
+that map commutes with scalars in exponential characteristic n + 1. -/
+theorem sum_antidiagonal_smul_of_leibniz {N : Type*} [AddCommGroup N] [Module A N]
+    [Module R N] [IsScalarTower R A M] [IsScalarTower R A N]
+    (D : Derivation R A A) (X : Module.End R M) (Y : Module.End R N)
+    (hX : ∀ a x, X (a • x) = a • X x + D a • x)
+    (hY : ∀ a y, Y (a • y) = a • Y y + D a • y)
+    (H : M →ₗ[A] N) (n : ℕ) [ExpChar A (n + 1)] (a : A) (x : M) :
+    (∑ i ∈ Finset.antidiagonal n, (Y ^ i.1) (H ((X ^ i.2) (a • x)))) =
+      a • ∑ i ∈ Finset.antidiagonal n, (Y ^ i.1) (H ((X ^ i.2) x)) := by
+  let T := Y.blockTriangular X (H.restrictScalars R)
+  have hl (b : A) (z : N × M) : T (b • z) = b • T z + D b • z := by
+    cases z
+    simp only [T, Module.End.blockTriangular_apply, LinearMap.coe_restrictScalars,
+      Prod.smul_mk, Prod.mk_add_mk, hX, hY, _root_.map_smul, smul_add, add_right_comm]
+  have hp (m : ℕ) (u : M) : (T ^ (m + 1)) (0, u) =
+      (∑ i ∈ Finset.antidiagonal m, (Y ^ i.1) (H ((X ^ i.2) u)), (X ^ (m + 1)) u) := by
+    induction m with
+    | zero => simp [T, Module.End.blockTriangular_apply]
+    | succ m ih =>
+      rw [pow_succ' T, mul_apply_eq_comp, ih, Finset.Nat.sum_antidiagonal_succ]
+      simp only [T, Module.End.blockTriangular_apply, LinearMap.coe_restrictScalars, pow_zero,
+        one_apply_eq_self, pow_succ', mul_apply_eq_comp, map_sum]
+      rw [add_comm]
+  have h := D.pow_expChar_apply_smul_of_leibniz (n + 1) hl a (0, x)
+  rw [Prod.smul_mk, smul_zero, hp, hp] at h
+  simpa only [Prod.fst_add, Prod.smul_fst, smul_zero, add_zero] using congrArg Prod.fst h
+
 end LeibnizCommutator
 
 section CommRing
@@ -469,6 +503,19 @@ theorem pPow_dualDerivation_eq_zero {b : Module.Basis ι A Ω[A⁄R]} {s : ι �
   ext_of_kaehlerD_eq_basis hs fun k ↦ pPow_apply_eq_zero_of_apply_apply_eq_zero p
     (Fact.out : p.Prime).ne_one _
     (Module.Basis.dualDerivation_apply_dualDerivation_apply_of_kaehlerD_eq hs i i k)
+
+/-- **Logarithmic coordinate derivations are their own `p`-th power.** If `b` is the basis `ds_i` of
+exact differentials of `Ω[A⁄R]`, the derivation `s_i ∂_i` satisfies `(s_i ∂_i)^[p] = s_i ∂_i` in
+exponential characteristic `p`, since it fixes `s_i` and kills the other `s_j`. -/
+theorem pPow_smul_dualDerivation {b : Module.Basis ι A Ω[A⁄R]} {s : ι → A}
+    (hs : ∀ i, KaehlerDifferential.D R A (s i) = b i) (p : ℕ) [ExpChar A p] (i : ι) :
+    (s i • b.dualDerivation i).pPow p = s i • b.dualDerivation i := by
+  refine ext_of_kaehlerD_eq_basis hs fun j ↦ ?_
+  rcases eq_or_ne i j with rfl | hij
+  · have h : (s i • b.dualDerivation i) (s i) = s i := by simp [hs]
+    rw [pPow_apply, Function.iterate_fixed h, h]
+  · have h : (s i • b.dualDerivation i) (s j) = 0 := by simp [hs, hij.symm]
+    rw [h, pPow_apply_eq_zero_of_apply_eq_zero _ _ h]
 
 end Basis
 

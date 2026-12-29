@@ -23,7 +23,7 @@ every `k`. This file proves the corresponding statement for the Witt vectors `W_
 `n`: a family `(y_i)_(i < n)` is the family of ghost components of an element of `W_n(R)` exactly
 when the congruences hold for `k + 1 < n`. As at infinite length no torsion hypothesis is needed,
 and when `p` is a nonzerodivisor of `R` the element of `W_n(R)` is unique
-(`TruncatedWittVector.ghostComponents_injective`). The proof extends the family by iterating `σ`,
+(`TruncatedWittVector.ghostMap_injective`). The proof extends the family by iterating `σ`,
 which preserves the congruences, and truncates a preimage of the extension.
 
 When `p` is a nonzerodivisor of `R`, divisibility by `p` in `W(R)` can be read off the ghost
@@ -179,7 +179,7 @@ theorem natCast_dvd_iff_exists_ghostComponent_eq (hp : (p : R) ∈ R⁰)
     (p : TruncatedWittVector p n R) ∣ x ↔
       ∃ z : TruncatedWittVector p n R, ∀ i, ghostComponent i x = p * ghostComponent i z := by
   refine ⟨fun ⟨z, hz⟩ ↦ ⟨z, fun i ↦ by rw [hz, map_mul, map_natCast]⟩, fun ⟨z, hz⟩ ↦ ⟨z, ?_⟩⟩
-  exact ghostComponents_injective hp (funext fun i ↦ by simp [hz])
+  exact ghostMap_injective hp (funext fun i ↦ by simp [hz])
 
 /-- **The ghost components of a multiple of `p` in `W_(n+1)(R)`.** Let `σ` be a ring endomorphism of
 `R` lifting the `p`-th power map modulo `p`. If `x ∈ W_(n+1)(R)` is divisible by `p`, then `p`

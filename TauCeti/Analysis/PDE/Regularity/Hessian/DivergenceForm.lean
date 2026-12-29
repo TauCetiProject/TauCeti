@@ -57,7 +57,7 @@ of the solution. This is the linear step of the regularity bootstrap for quasili
 * **The datum is Hölder.** Since `f` is continuous, the Schauder estimate for `C¹` coefficients
   (`exists_holderOnWith_preciseRepresentative_gradient_of_contDiffOn`) makes the precise
   representative of `∇u` `α`-Hölder on compact sets. Products of bounded Hölder functions
-  are Hölder (`ContinuousLinearMap.exists_holderOnWith_comp₂_of_isCompact`), so `G`, written with
+  are Hölder (`ContinuousLinearMap.exists_holderOnWith_comp₂_of_isBounded`), so `G`, written with
   this representative, is `α`-Hölder near the compact set.
 * **Schauder for `d`.** The Schauder estimate for a divergence datum
   (`exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWith_matrixBilinearForm`)
@@ -105,7 +105,7 @@ local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 compact set `S ⊆ Ω`. Then the field `G = -f e - (∂ₑa) P`, the divergence datum of the equation
 differentiated along `e` when `P` is the gradient of the solution, is `α`-Hölder on `S`. -/
 theorem exists_holderOnWith_smul_neg_sub_toDual_symm_matrixBilinearForm {Omega : Set E}
-    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {α : ℝ≥0} (hα : 0 < α)
+    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {α : ℝ≥0}
     (hda : ∀ x ∈ Omega, ∃ r > 0, ∃ L : ℝ≥0, ∀ i j,
       HolderOnWith L α (fderiv ℝ (fun y => a y i j)) (ball x r))
     {f : E → ℝ} (hfH : ∀ x ∈ Omega, ∃ r > 0, ∃ L : ℝ≥0, HolderOnWith L α f (ball x r))
@@ -125,9 +125,9 @@ theorem exists_holderOnWith_smul_neg_sub_toDual_symm_matrixBilinearForm {Omega :
       (ContinuousLinearMap.apply ℝ ℝ e).lipschitzWith.comp_holderOnWith
         ((hL j i).mono (self_subset_thickening (hδ j i) S))
   -- Its product with `P` is Hölder on the compact set `S`, and so is `f e`.
-  obtain ⟨KT, hT⟩ := ContinuousLinearMap.exists_holderOnWith_comp₂_of_isCompact (𝕜 := ℝ) (𝕜₂ := ℝ)
+  obtain ⟨KT, hT⟩ := ContinuousLinearMap.exists_holderOnWith_comp₂_of_isBounded (𝕜 := ℝ) (𝕜₂ := ℝ)
     (𝕜₃ := ℝ) (σ₁₃ := RingHom.id ℝ) (σ₂₃ := RingHom.id ℝ)
-    (ContinuousLinearMap.id ℝ (E →L[ℝ] E →L[ℝ] ℝ)) hS hα hKd hP
+    (ContinuousLinearMap.id ℝ (E →L[ℝ] E →L[ℝ] ℝ)) hS.isBounded hKd hP
   obtain ⟨δf, hδf, Lf, -, hLf, -⟩ :=
     hS.exists_holderOnWith_thickening_and_norm_le fun x hx => hfH x (hSΩ hx)
   have hF : HolderOnWith (‖e‖₊ * Lf) α (fun x => f x • (-e)) S := by
@@ -250,8 +250,8 @@ theorem exists_hasWeakLineDerivOn_and_holderOnWith_preciseRepresentative_gradien
   obtain ⟨Ka, hKa⟩ :=
     exists_holderOnWith_matrixBilinearForm_of_contDiffOn Omega.isOpen ha hC hCΩ hα1.le
   -- Hence so is the divergence datum `G = -f e - (∂ₑa) ∇u` of the equation for `∂ₑu`.
-  obtain ⟨KG, hG⟩ := exists_holderOnWith_smul_neg_sub_toDual_symm_matrixBilinearForm hα hda hfH hC
-    hCΩ hP e
+  obtain ⟨KG, hG⟩ := exists_holderOnWith_smul_neg_sub_toDual_symm_matrixBilinearForm hda hfH hC hCΩ
+    hP e
   obtain ⟨C, -, h⟩ :=
     exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWith_matrixBilinearForm
       (n := n) hα hα1 (lam := lam) (Lam := Lam) (M := Ka * δ ^ (α : ℝ))

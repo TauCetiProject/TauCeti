@@ -391,6 +391,12 @@ theorem map_surjective {φ : A →ₐ[R] A'} (hφ : Function.Surjective φ) :
   obtain ⟨a, rfl⟩ := hφ a'
   exact ⟨jetCoord R n a k, map_jetCoord φ a k⟩
 
+/-- Composing with a surjective algebra map `ψ : A → A'` does not change the range of the induced
+map of algebras of Hasse–Schmidt derivations. -/
+theorem range_map_comp_of_surjective {ψ : A →ₐ[R] A'} (hψ : Function.Surjective ψ)
+    (φ : A' →ₐ[R] A'') : (map (n := n) (φ.comp ψ)).range = (map (n := n) φ).range := by
+  rw [map_comp, AlgHom.range_comp, (AlgHom.range_eq_top _).2 (map_surjective hψ), Algebra.map_top]
+
 /-- An algebra map `φ` with a left inverse `s`, that is, the inclusion of a retract, induces an
 injective map of algebras of Hasse–Schmidt derivations. -/
 theorem map_injective_of_leftInverse {φ : A →ₐ[R] A'} {s : A' →ₐ[R] A}

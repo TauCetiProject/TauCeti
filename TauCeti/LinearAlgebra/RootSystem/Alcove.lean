@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Basic
+import Mathlib.Algebra.Group.Submonoid.Finsupp
 import Mathlib.Data.Int.Interval
 public import TauCeti.LinearAlgebra.RootSystem.Affine.CartanMatrix
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
@@ -79,6 +80,10 @@ open dominant chamber of the flipped pairing `P.flip`, which contains `A`.
   the part of the closed fundamental alcove lying on no affine root hyperplane.
 * `RootPairing.separatingAffineRoots_eq_empty_of_mem_closedFundamentalAlcove`: no affine root
   separates two points of the closed fundamental alcove.
+* `RootPairing.separatingAffineRoots_eq_of_mem_fundamentalAlcove`: the affine roots separating a
+  point of the fundamental alcove from `z` do not depend on the point of the alcove.
+* `RootPairing.ncard_separatingAffineRoots_eq_add`: the number of separating affine roots is
+  additive along `x`, `y`, `z` when no affine root is negative at `y` and positive at `x` and `z`.
 * `RootPairing.convex_fundamentalAlcove`: the fundamental alcove is convex.
 * `RootPairing.mem_fundamentalAlcove_iff_forall_affineSimpleRoot_pos`: the fundamental alcove is
   the set of points at which every affine simple root is positive.
@@ -91,6 +96,9 @@ open dominant chamber of the flipped pairing `P.flip`, which contains `A`.
   where the marks `mₖ` are the coefficients of `θ` and `m₀ = 1`.
 * `RootPairing.Base.root'_sub_eq_affineSimpleRoot_or_eq_neg`: a point of the open facet of a wall of
   the fundamental alcove lies on no other affine root hyperplane.
+* `RootPairing.Base.root'_add_pos_iff_exists_eq_sum_affineSimpleRoot`: **the affine roots which are
+  positive on the fundamental alcove are combinations of the affine simple roots with coefficients
+  in `ℕ`.**
 * `RootPairing.Base.exists_affineSimpleRoot_eq_of_height_eq_one`: an affine root `α + n` of height
   `ht(α) + n (ht(θ) + 1) = 1` is an affine simple root.
 * `RootPairing.Base.affineSimpleRoot_fundamentalCoweightBasis_of_mem_specialNodes` and
@@ -331,6 +339,32 @@ theorem finite_separatingAffineRoots {R M N : Type*} [CommRing R] [PartialOrder 
   exact Set.mem_iUnion.mpr ⟨j, Set.mem_prod.mpr ⟨rfl, (Int.cast_lt.mp ((hn j).trans hk')).le,
     (Int.cast_lt.mp (hk.trans (hm j))).le⟩⟩
 
+/-- **The number of separating affine roots is additive along `x`, `y`, `z`** when no affine root is
+negative at `y` and positive at both `x` and `z`, for points lying on no affine root hyperplane. In
+terms of galleries, no wall is crossed twice on the way from `x` through `y` to `z`. -/
+theorem ncard_separatingAffineRoots_eq_add [LinearOrder R] [IsOrderedAddMonoid R] {x y z : N}
+    (hx : ∀ j (k : ℤ), P.root' j x ≠ k) (hy : ∀ j (k : ℤ), P.root' j y ≠ k)
+    (hz : ∀ j (k : ℤ), P.root' j z ≠ k) (hxy : (P.separatingAffineRoots x y).Finite)
+    (hyz : (P.separatingAffineRoots y z).Finite)
+    (h : Disjoint (P.separatingAffineRoots x y) (P.separatingAffineRoots z y)) :
+    (P.separatingAffineRoots x z).ncard =
+      (P.separatingAffineRoots x y).ncard + (P.separatingAffineRoots y z).ncard := by
+  rw [← Set.ncard_union_eq (Set.disjoint_left.mpr fun _ h₁ h₂ ↦
+    (P.mem_separatingAffineRoots.mp h₁).2.not_gt (P.mem_separatingAffineRoots.mp h₂).1) hxy hyz]
+  congr 1
+  ext ⟨j, k⟩
+  have hdisj (q : ι × ℤ) : ¬(q ∈ P.separatingAffineRoots x y ∧ q ∈ P.separatingAffineRoots z y) :=
+    fun hq ↦ Set.disjoint_left.mp h hq.1 hq.2
+  -- Apply the hypothesis to `αⱼ - k` and to its negative.
+  have h₁ := hdisj (j, k)
+  have h₂ := hdisj (P.reflectionPerm j j, -k)
+  have := hx j k
+  have := hy j k
+  have := hz j k
+  simp only [mem_separatingAffineRoots, mem_union, root'_reflectionPerm_self, LinearMap.neg_apply,
+    Int.cast_neg, neg_lt_neg_iff] at h₁ h₂ ⊢
+  grind
+
 section SeparatingAffineRootsAlcove
 
 variable [LinearOrder R] [IsStrictOrderedRing R] [Finite ι] [Nonempty ι] [P.IsCrystallographic]
@@ -367,6 +401,15 @@ theorem separatingAffineRoots_eq_empty_of_mem_closedFundamentalAlcove {x y : N}
           ((TauCeti.mem_posRoots P b (-j)).mpr ((Base.IsPos.neg_iff_not b j).mpr hj)))
       simp only [root', root_neg_index, map_neg, LinearMap.neg_apply, Int.cast_zero] at h hxk
       linarith
+
+/-- The affine roots separating a point of the fundamental alcove from `z` do not depend on the
+point of the alcove. -/
+theorem separatingAffineRoots_eq_of_mem_fundamentalAlcove {x y : N}
+    (hx : x ∈ fundamentalAlcove P b) (hy : y ∈ fundamentalAlcove P b) (z : N) :
+    P.separatingAffineRoots x z = P.separatingAffineRoots y z := by
+  ext q
+  rw [mem_separatingAffineRoots, mem_separatingAffineRoots,
+    ((mem_fundamentalAlcove_iff_of_mem hx).mp hy q.1 q.2).1]
 
 end SeparatingAffineRootsAlcove
 
@@ -609,6 +652,78 @@ theorem root'_sub_eq_affineSimpleRoot_or_eq_neg {k : Option b.support} {z : N}
 end Base
 
 end Facet
+
+/-! ### The positive affine roots -/
+
+section PositiveAffineRoot
+
+variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup M]
+  [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} (b : P.Base) [Finite ι]
+  [Nonempty ι] [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible]
+
+/-- An affine root which is positive on the fundamental alcove lies in the additive monoid generated
+by the affine simple roots. -/
+private lemma root'_add_mem_closure_range_affineSimpleRoot {x : N} (hx : x ∈ fundamentalAlcove P b)
+    {j : ι} {n : ℤ} (h : 0 < P.root' j x + n) :
+    (fun y ↦ P.root' j y + n) ∈ AddSubmonoid.closure (range b.affineSimpleRoot) := by
+  set S := AddSubmonoid.closure (range b.affineSimpleRoot)
+  have hcone {v : M} (hv : v ∈ posRootCone P b) : (fun y ↦ P.toLinearMap v y) ∈ S := by
+    rw [posRootCone_def] at hv
+    induction hv using AddSubmonoid.closure_induction with
+    | mem v hv =>
+      obtain ⟨i, hi, rfl⟩ := hv
+      exact AddSubmonoid.subset_closure ⟨some ⟨i, hi⟩, funext fun y ↦ by simp [root']⟩
+    | zero => simpa [Pi.zero_def] using S.zero_mem
+    | add v w _ _ hv hw => simpa [Pi.add_def] using S.add_mem hv hw
+  have hroot {i : ι} (hi : b.IsPos i) : P.root i ∈ posRootCone P b :=
+    root_mem_posRootCone_of_mem_posRoots P b ((mem_posRoots P b i).mpr hi)
+  have hnone : (fun y ↦ 1 - P.root' b.highestRoot y) ∈ S :=
+    AddSubmonoid.subset_closure ⟨none, funext fun y ↦ by simp⟩
+  -- The constant function `1` is the sum of `1 - θ` and `θ`.
+  have hone : (1 : N → R) ∈ S := by
+    simpa [root', Pi.add_def, Pi.one_def] using
+      S.add_mem hnone (hcone (hroot b.isPos_highestRoot))
+  by_cases hj : b.IsPos j
+  · -- A positive root is less than `1` on the alcove, so `0 ≤ n`.
+    have hn : -1 < n := by
+      have := root'_lt_one_of_mem_fundamentalAlcove hx j
+      exact_mod_cast (by linarith : (-1 : R) < n)
+    lift n to ℕ using by omega
+    simpa [Pi.add_def, Pi.one_def] using S.add_mem (hcone (hroot hj)) (S.nsmul_mem hone n)
+  · -- A negative root `-α` is negative on the alcove, so `n = m + 1` with `m` a natural number, and
+    -- `-α + n = (1 - θ) + (θ - α) + m`.
+    have hn : 0 < n := by
+      have := root'_neg_of_not_isPos hx.1 hj
+      exact_mod_cast (by linarith : (0 : R) < n)
+    obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = m + 1 := ⟨(n - 1).toNat, by omega⟩
+    let := P.indexNeg
+    convert S.add_mem (S.add_mem hnone (hcone (b.root_highestRoot_sub_mem_posRootCone (-j))))
+      (S.nsmul_mem hone m) using 1
+    ext y
+    simp [root', add_assoc, add_comm]
+
+/-- **The affine roots which are positive on the fundamental alcove are the affine roots which are
+combinations of the affine simple roots with coefficients in `ℕ`.** Here an affine root is a
+function `αⱼ + n` with `n` an integer, and its sign on the alcove is tested at one point `x`. -/
+theorem Base.root'_add_pos_iff_exists_eq_sum_affineSimpleRoot {x : N}
+    (hx : x ∈ fundamentalAlcove P b) {j : ι} {n : ℤ} :
+    0 < P.root' j x + n ↔
+      ∃ c : Option b.support → ℕ, ∀ y,
+        P.root' j y + n = ∑ k, (c k : R) * b.affineSimpleRoot k y := by
+  refine ⟨fun h ↦ ?_, fun ⟨c, hc⟩ ↦ ?_⟩
+  · obtain ⟨c, hc⟩ := AddSubmonoid.mem_closure_range_iff_of_fintype.mp
+      (root'_add_mem_closure_range_affineSimpleRoot b hx h)
+    exact ⟨c, fun y ↦ by simpa only [Finset.sum_apply, Pi.smul_apply, Pi.mul_apply, nsmul_eq_mul,
+      Pi.natCast_apply] using congrFun hc y⟩
+  · -- The sum is nonnegative at `x`, and no affine root vanishes there.
+    refine lt_of_le_of_ne ?_ fun h ↦ root'_ne_intCast_of_mem_fundamentalAlcove hx j (-n) ?_
+    · rw [hc]
+      exact Finset.sum_nonneg fun k _ ↦ mul_nonneg (c k).cast_nonneg
+        ((mem_fundamentalAlcove_iff_forall_affineSimpleRoot_pos b).mp hx k).le
+    · rw [Int.cast_neg]
+      exact eq_neg_of_add_eq_zero_left h.symm
+
+end PositiveAffineRoot
 
 /-! ### Nonemptiness -/
 

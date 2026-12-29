@@ -26,11 +26,23 @@ classes up to sign: for `x ∈ Hᵗ(K₁^{s,•})` and `y ∈ H^{t'}(K₂^{s',�
 `x * y = (-1)^{t s'} μ(x, y)`
 (`HomologicalComplex₂.Pairing.pageProduct_columnHomologyEquivPageOne`).
 
+The product of vertical cohomology classes obeys the Leibniz rule for the horizontal differential
+(`HomologicalComplex₂.Pairing.d_columnHomologyProduct`), so it induces a product of the horizontal
+cohomology of the vertical cohomology
+(`HomologicalComplex₂.Pairing.iteratedHomologyProduct`). The product on the second page, identified
+with this iterated cohomology by `HomologicalComplex₂.columnHomologyEquivPageTwo`, is this product
+up to the same sign `(-1)^{t s'}`
+(`HomologicalComplex₂.Pairing.pageProduct_columnHomologyEquivPageTwo`).
+
 ## Main definitions and results
 
 * `HomologicalComplex₂.Pairing.pageProduct`: the product on page `r`.
 * `HomologicalComplex₂.Pairing.pageD_pageProduct`: `d_r` is a derivation.
 * `HomologicalComplex₂.Pairing.pageProduct_columnHomologyEquivPageOne`: the product on the first
+  page.
+* `HomologicalComplex₂.Pairing.iteratedHomologyProduct`: the product of the horizontal cohomology of
+  the vertical cohomology.
+* `HomologicalComplex₂.Pairing.pageProduct_columnHomologyEquivPageTwo`: the product on the second
   page.
 
 ## References
@@ -110,18 +122,8 @@ theorem pageProduct_columnHomologyEquivPageOne {s t s' t' s'' t'' p q n : ℕ} (
         (P.columnHomologyProduct s s' s'' hs t t' t'' ht x y) := by
   obtain ⟨x, rfl⟩ := (K₁.X s).moduleCatKerHomologyClass_surjective (CochainComplex.next ℕ t) x
   obtain ⟨y, rfl⟩ := (K₂.X s').moduleCatKerHomologyClass_surjective (CochainComplex.next ℕ t') y
-  have hxy : ((K₀.X s'').d t'' (t'' + 1)).hom (P.μ s t s' t' s'' t'' hs ht x y) = 0 := by
-    rw [P.X_d_μ, LinearMap.mem_ker.1 x.property, LinearMap.mem_ker.1 y.property]
-    simp
-  have e : P.columnHomologyProduct s s' s'' hs t t' t'' ht
-      ((K₁.X s).moduleCatKerHomologyClass (CochainComplex.next ℕ t) x)
-      ((K₂.X s').moduleCatKerHomologyClass (CochainComplex.next ℕ t') y) =
-      (K₀.X s'').moduleCatKerHomologyClass (CochainComplex.next ℕ t'')
-        ⟨P.μ s t s' t' s'' t'' hs ht x y, hxy⟩ := by
-    simp only [HomologicalComplex.moduleCatKerHomologyClass_apply]
-    exact TauCeti.CochainComplex.moduleCatHomologyMap₂_homologyπ_moduleCatCyclesMk
-      _ _ ht _ _ _ _ _ _ _ _
-  rw [e, columnHomologyEquivPageOne_moduleCatKerHomologyClass,
+  rw [TauCeti.CochainComplex.moduleCatHomologyMap₂_moduleCatKerHomologyClass,
+    columnHomologyEquivPageOne_moduleCatKerHomologyClass,
     columnHomologyEquivPageOne_moduleCatKerHomologyClass,
     columnHomologyEquivPageOne_moduleCatKerHomologyClass, pageProduct_mk,
     ← Submodule.Quotient.mk_smul]
@@ -129,6 +131,61 @@ theorem pageProduct_columnHomologyEquivPageOne {s t s' t' s'' t'' p q n : ℕ} (
   ext1
   rw [coe_almostCyclesProduct_apply]
   exact P.total_ιTotal_ιTotal h hp hq hs ht x y
+
+/-- **The Leibniz rule for the product of vertical cohomology classes**, for the differential
+induced by the horizontal differential: `d (x y) = (d x) y + (-1)ˢ x (d y)` for
+`x ∈ Hᵗ(K₁^{s,•})`. -/
+theorem d_columnHomologyProduct {t t' t'' : ℕ} (ht : t + t' = t'') (s s' s'' : ℕ)
+    (hs : s + s' = s'') (x : (K₁.columnHomologyComplex t).X s)
+    (y : (K₂.columnHomologyComplex t').X s') :
+    ((K₀.columnHomologyComplex t'').d s'' (s'' + 1)).hom
+        (P.columnHomologyProduct s s' s'' hs t t' t'' ht x y) =
+      P.columnHomologyProduct (s + 1) s' (s'' + 1) (by omega) t t' t'' ht
+          (((K₁.columnHomologyComplex t).d s (s + 1)).hom x) y +
+        (-1 : ℤ) ^ s • P.columnHomologyProduct s (s' + 1) (s'' + 1) (by omega) t t' t'' ht x
+          (((K₂.columnHomologyComplex t').d s' (s' + 1)).hom y) := by
+  obtain ⟨x, rfl⟩ := (K₁.X s).moduleCatKerHomologyClass_surjective (CochainComplex.next ℕ t) x
+  obtain ⟨y, rfl⟩ := (K₂.X s').moduleCatKerHomologyClass_surjective (CochainComplex.next ℕ t') y
+  rw [columnHomologyComplex_d_moduleCatKerHomologyClass,
+    columnHomologyComplex_d_moduleCatKerHomologyClass]
+  simp only [TauCeti.CochainComplex.moduleCatHomologyMap₂_moduleCatKerHomologyClass]
+  rw [columnHomologyComplex_d_moduleCatKerHomologyClass, ← map_zsmul, ← map_add]
+  exact congrArg _ (Subtype.ext (P.d_μ s t s' t' s'' t'' hs ht x y))
+
+/-- **The product on the horizontal cohomology of the vertical cohomology** induced by a pairing of
+bicomplexes, `Hˢ(Hᵗ(K₁)) × H^{s'}(H^{t'}(K₂)) → H^{s+s'}(H^{t+t'}(K₀))`, without sign. -/
+abbrev iteratedHomologyProduct (s s' s'' : ℕ) (hs : s + s' = s'') (t t' t'' : ℕ)
+    (ht : t + t' = t'') :
+    (K₁.columnHomologyComplex t).homology s →ₗ[R] (K₂.columnHomologyComplex t').homology s' →ₗ[R]
+      (K₀.columnHomologyComplex t'').homology s'' :=
+  TauCeti.CochainComplex.moduleCatHomologyMap₂
+    (fun s s' s'' hs ↦ P.columnHomologyProduct s s' s'' hs t t' t'' ht)
+    (P.d_columnHomologyProduct ht) s s' s'' hs
+
+/-- **The product on the second page** is the product on the horizontal cohomology of the vertical
+cohomology, up to the sign `(-1)^{t s'}`, for `x ∈ Hˢ(Hᵗ(K₁))` and `y ∈ H^{s'}(H^{t'}(K₂))`. -/
+theorem pageProduct_columnHomologyEquivPageTwo {s t s' t' s'' t'' p q n : ℕ} (h : p + q = n)
+    (hp : s + t = p) (hq : s' + t' = q) (hs : s + s' = s'') (ht : t + t' = t'')
+    (x : (K₁.columnHomologyComplex t).homology s)
+    (y : (K₂.columnHomologyComplex t').homology s') :
+    P.pageProduct 2 s s' s'' (by omega) p q n h (K₁.columnHomologyEquivPageTwo s t p hp x)
+        (K₂.columnHomologyEquivPageTwo s' t' q hq y) =
+      (-1 : ℤ) ^ (t * s') • K₀.columnHomologyEquivPageTwo s'' t'' n (by omega)
+        (P.iteratedHomologyProduct s s' s'' hs t t' t'' ht x y) := by
+  obtain ⟨x, rfl⟩ := (K₁.columnHomologyComplex t).moduleCatKerHomologyClass_surjective
+    (CochainComplex.next ℕ s) x
+  obtain ⟨y, rfl⟩ := (K₂.columnHomologyComplex t').moduleCatKerHomologyClass_surjective
+    (CochainComplex.next ℕ s') y
+  refine (K₀.totalColumnFiltration.pageSuccEquiv 1 s'' n).injective ?_
+  rw [map_zsmul, TauCeti.CochainComplex.moduleCatHomologyMap₂_moduleCatKerHomologyClass,
+    pageSuccEquiv_columnHomologyEquivPageTwo]
+  refine (pageSuccEquiv_pageProduct P.total P.d_total (fun _ _ _ _ _ h _ _ ↦ P.total_mem h)
+    1 s s' s'' (by omega) p q n h _ _).trans ?_
+  rw [pageSuccEquiv_columnHomologyEquivPageTwo, pageSuccEquiv_columnHomologyEquivPageTwo,
+    TauCeti.BigradedDifferential.homologyProduct_mk, ← Submodule.Quotient.mk_smul]
+  refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
+  rw [TauCeti.BigradedDifferential.coe_cyclesProduct_apply]
+  exact P.pageProduct_columnHomologyEquivPageOne h hp hq hs ht x.val y.val
 
 end Pairing
 

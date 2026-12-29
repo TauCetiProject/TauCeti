@@ -117,6 +117,12 @@ theorem unitarySlash_add (k : ℤ) (g : GL (Fin 2) ℝ) (f₁ f₂ : ℍ → ℂ
     unitarySlash k g (f₁ + f₂) = unitarySlash k g f₁ + unitarySlash k g f₂ := by
   simp [unitarySlash_def]
 
+/-- The unitary slash commutes with finite sums. -/
+@[simp]
+theorem unitarySlash_sum {ι : Type*} (k : ℤ) (g : GL (Fin 2) ℝ) (s : Finset ι) (f : ι → ℍ → ℂ) :
+    unitarySlash k g (∑ i ∈ s, f i) = ∑ i ∈ s, unitarySlash k g (f i) :=
+  map_sum (AddMonoidHom.mk' (unitarySlash k g) (unitarySlash_add k g)) f s
+
 /-- For `det g > 0` the unitary slash commutes with complex scalars. -/
 theorem unitarySlash_smul (k : ℤ) {g : GL (Fin 2) ℝ} (hg : 0 < g.det.val) (c : ℂ) (f : ℍ → ℂ) :
     unitarySlash k g (c • f) = c • unitarySlash k g f := by

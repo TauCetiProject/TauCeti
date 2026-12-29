@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.RicciFlow.ReducedAction.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.ReducedPhase.SquareTime
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import TauCeti.Geometry.Manifold.Riemannian.FirstVariation.ChartAction
 
 /-!
 # The regularized action density in a fixed chart
@@ -247,6 +248,24 @@ theorem intervalIntegrable_regularizedReducedActionDensity_of_chart
   rw [Real.norm_eq_abs, regularizedReducedActionDensity_eq_regularizedReducedActionChartDensity
     (mem_of_superset (Ioo_mem_nhds hs.1 hs.2) hpos) (hgerm s hs)]
   exact hbound s hs
+
+/-- Interval integrability of the chart density implies that of the intrinsic reduced-action
+density along a curve in the chart if the coordinate velocity lifts almost everywhere. -/
+theorem intervalIntegrable_regularizedReducedActionDensity_of_chart_density {a b : ℝ}
+    (hab : a ≤ b) (x : M) {γ : ℝ → M} (hγ : MapsTo γ (Icc a b) (extChartAt I x).source)
+    {v : ℝ → E}
+    (hv : ∀ᵐ s ∂volume.restrict (Icc a b),
+      (trivializationAt E (TangentSpace I) x).symm (γ s) (v s) = curveVelocity I γ s)
+    (hd : IntervalIntegrable
+      (fun s ↦ regularizedReducedActionChartDensity g T x (s, extChartAt I x (γ s), v s))
+      volume a b) : IntervalIntegrable (regularizedReducedActionDensity g T γ) volume a b := by
+  have heq := ae_chartMetricDensity_eq_movingMetricDensity_of_ae_lift
+    (g := fun s ↦ g (T - s ^ 2)) hab x (fun s y ↦ 2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature y)
+    hγ v hv
+  apply hd.congr_ae
+  filter_upwards [heq] with s hs
+  simpa only [regularizedReducedActionChartDensity_def, squareTimeChartMetric_apply,
+    squareTimeChartScalar_apply, regularizedReducedActionDensity_def] using hs
 
 /-- The chart energy and interval length control the absolute action under a pointwise
 quadratic upper bound on the density along the coordinate representative. The coordinate
