@@ -211,9 +211,8 @@ theorem diagonalExternalTensorIso_hom_naturality {V V' : PowerRep R H I} {W W' :
 theorem diagonalExternalTensorIso_inv_naturality {V V' : PowerRep R H I} {W W' : PowerRep R H J}
     (f : V ⟶ V') (g : W ⟶ W') :
     ((diagonal R H I).map f ⊗ₘ (diagonal R H J).map g) ≫ (diagonalExternalTensorIso V' W').inv =
-      (diagonalExternalTensorIso V W).inv ≫ (diagonal R H (I ⊕ J)).map (externalTensorMap f g) := by
-  rw [Iso.eq_inv_comp, ← diagonalExternalTensorIso_hom_naturality_assoc, Iso.hom_inv_id,
-    Category.comp_id]
+      (diagonalExternalTensorIso V W).inv ≫ (diagonal R H (I ⊕ J)).map (externalTensorMap f g) :=
+  (CommSq.vert_inv ⟨diagonalExternalTensorIso_hom_naturality f g⟩).w
 
 /-- The comparison `diagonalExternalTensorIso` is the identity on the tensor product of the
 modules. -/
@@ -710,23 +709,6 @@ theorem map_diagonalExternalTensorIso_hom_comp_δ (V : PowerRep R H I) (W : Powe
   -- The two sides differ only in the target, which `Action.res_obj_V` identifies.
   rfl
 
-/-- The underlying isomorphism of `externalTensorIso`, with the tensor product of the two values as
-target. By `Action.externalProduct_V` this is the object of the external product, but `rw` does not
-see this inside the types. -/
-private noncomputable def externalTensorUnderlyingIso (V : PowerRep R H I) (W : PowerRep R H J) :
-    ((T.functor (I ⊕ J)).obj (PowerRep.externalTensor V W)).V ≅
-      ((T.functor I).obj V).V ⊗ ((T.functor J).obj W).V :=
-  (Action.forget E _).mapIso (T.externalTensorIso V W)
-
-/-- `map_diagonalExternalTensorIso_hom_comp_δ` for `externalTensorUnderlyingIso`. -/
-private theorem diagonalIso_hom_comp_externalTensorUnderlyingIso_hom (V : PowerRep R H I)
-    (W : PowerRep R H J) :
-    (T.diagonalIso (PowerRep.externalTensor V W)).hom ≫ (T.externalTensorUnderlyingIso V W).hom =
-      ((T.functor Unit).map (PowerRep.diagonalExternalTensorIso V W).hom).hom ≫
-        (δ (T.functor Unit) _ _).hom ≫ ((T.diagonalIso V).hom ⊗ₘ (T.diagonalIso W).hom) :=
-  -- `Action.externalProduct_V` identifies the targets of the two sides.
-  (T.map_diagonalExternalTensorIso_hom_comp_δ V W).symm
-
 /-- The value of the functor of one leg at `toDiagonalExternalTensor a` is the image of `a`
 under the functor for `I`, up to the comparisons with the value at `V ⊠ W`. -/
 @[reassoc]
@@ -745,10 +727,13 @@ theorem map_toDiagonalExternalTensor_comp_diagonalIso_hom {V W : PowerRep R H I}
   have h2 := Action.inv_hom_hom
     ((T.functor Unit).mapIso (PowerRep.diagonalExternalTensorIso V W))
   rw [Functor.mapIso_inv, Functor.mapIso_hom] at h2
-  -- The last map is `(T.externalTensorUnderlyingIso V W).inv`, by definition.
-  refine (T.externalTensorUnderlyingIso V W).eq_comp_inv.mpr ?_
-  rw [Category.assoc, diagonalIso_hom_comp_externalTensorUnderlyingIso_hom,
-    PowerRep.toDiagonalExternalTensor_def]
+  -- `rw` does not apply: `Action.externalProduct_V` identifies the object of the external product
+  -- with the tensor product `Z` of the two values.
+  refine ((Action.forget E _).mapIso (T.externalTensorIso V W)).eq_comp_inv.mpr
+    ((Category.assoc _ _ _).trans ((congrArg
+      (CategoryStruct.comp (Z := ((T.functor I).obj V).V ⊗ ((T.functor I).obj W).V) _)
+      (T.map_diagonalExternalTensorIso_hom_comp_δ V W).symm).trans ?_))
+  rw [PowerRep.toDiagonalExternalTensor_def]
   simp only [Functor.map_comp, Action.comp_hom, Category.assoc, reassoc_of% h2]
   -- `Functor.comp_obj` and `Action.res_obj_V` identify the objects of `h1` with those of the goal.
   exact h1
@@ -771,9 +756,10 @@ theorem diagonalIso_inv_comp_map_ofDiagonalExternalTensor {V W : PowerRep R H I}
     ((PowerRep.diagonal R H I).obj V) ((PowerRep.diagonal R H I).obj W))
   rw [Functor.Monoidal.μIso_inv, Functor.Monoidal.μIso_hom] at h2
   rw [Iso.inv_comp_eq, PowerRep.ofDiagonalExternalTensor_def]
-  -- The second map on the right is `(T.externalTensorUnderlyingIso V W).hom`, by definition.
-  refine Eq.trans ?_ (Category.assoc _ (T.externalTensorUnderlyingIso V W).hom _)
-  rw [diagonalIso_hom_comp_externalTensorUnderlyingIso_hom]
+  -- `rw` does not apply: `Action.externalProduct_V` identifies the object of the external product
+  -- with the tensor product of the two values.
+  refine Eq.trans ?_ ((T.map_diagonalExternalTensorIso_hom_comp_δ_assoc V W _).trans
+    (Category.assoc _ _ _))
   simp only [Functor.map_comp, Action.comp_hom, Category.assoc]
   -- `Functor.comp_obj` and `Action.res_obj_V` identify the objects of `h1` with those of the goal.
   refine Eq.trans ?_ (congrArg (_ ≫ _ ≫ ·) h1.symm)
