@@ -367,15 +367,15 @@ theorem constPt_loopGrassmannianBasePoint (A : CommAlgCat.{u} k) :
 
 /-- The extension of the class of a loop `x` is the class of the image of `x`. -/
 theorem constPt_loopGrassmannianClass (A : CommAlgCat.{u} k) (x : WithConv (H →ₐ[k] k⸨X⸩)) :
-    constPt (loopGrassmannianClass x) A = (loopGrassmannianProjection k H).app (op (op A))
-      (ULift.up (AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A)) x)) := by
+    constPt (loopGrassmannianClass x) A =
+      loopGrassmannianClass (AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A)) x) := by
   -- Terms, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
   -- unfolding.
   have h : (loopGroup k H).map (CommAlgCat.ofHom (Algebra.ofId k A)) x =
       AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A)) x :=
     (loopGroup_map_apply k H (CommAlgCat.ofHom (Algebra.ofId k A)) x).trans
       (by rw [CommAlgCat.hom_ofHom])
-  rw [constPt_def, loopGrassmannianClass_def, ← h]
+  rw [constPt_def, loopGrassmannianClass_def, loopGrassmannianClass_def, ← h]
   exact loopGrassmannian_map_projection_app k H (CommAlgCat.ofHom (Algebra.ofId k A)).op.op x
 
 end PositiveLoops

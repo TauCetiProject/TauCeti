@@ -39,7 +39,7 @@ of `GL_ι` are those complementary to `P_0(R)^ι`.
 * `TauCeti.LaurentSeries.isCompl_lattice_principalPartSubmodule`: `U_a(V)` and `P_a(V)` are
   complements.
 * `TauCeti.LaurentSeries.mul_mem_principalPartSubmodule`: `P_a P_b ⊆ P_{a + b - 1}`.
-* `TauCeti.LaurentSeries.mul_single_one_mem_principalPartSubmodule_iff`: multiplication by `Xⁿ`
+* `TauCeti.LaurentSeries.map_mulRight_single_one_principalPartSubmodule`: multiplication by `Xⁿ`
   carries `P_a` onto `P_{a + n}`.
 * `TauCeti.LaurentSeries.truncLT_mul_of_truncLT_mul_truncLT_eq_zero`: `f g` and `f g₋ + f₋ g` have
   the same part below `a + b` when the truncations `f₋` below `a` and `g₋` below `b` have product
@@ -153,6 +153,16 @@ theorem mul_single_one_mem_principalPartSubmodule_iff {a n : ℤ} {f : R⸨X⸩}
   rw [mem_principalPartSubmodule_iff, mem_principalPartSubmodule_iff,
     ← (Equiv.addRight n).forall_congr_right]
   simp [coeff_mul_single_add]
+
+/-- Multiplication by `Xⁿ` carries `P_a` onto `P_{a + n}`. -/
+@[simp]
+theorem map_mulRight_single_one_principalPartSubmodule {k R : Type*} [CommSemiring k] [Semiring R]
+    [Algebra k R] (a n : ℤ) :
+    (principalPartSubmodule k R a).map (LinearMap.mulRight k (single n (1 : R))) =
+      principalPartSubmodule k R (a + n) := by
+  refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun f hf ↦ ?_) fun f hf ↦
+    ⟨f * single (-n) 1, by simpa using hf, by simp [mul_assoc]⟩
+  simpa using hf
 
 /-- A ring homomorphism of coefficients preserves the series with terms below `a`. -/
 theorem mapRingHom_mem_principalPartSubmodule {l S : Type*} [Semiring l] [Semiring S] [Module l S]

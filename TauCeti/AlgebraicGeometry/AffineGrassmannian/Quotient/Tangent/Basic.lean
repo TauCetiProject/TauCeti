@@ -96,9 +96,9 @@ private theorem exists_mem_negativeLoopSubgroup_loopGrassmannianClass_eq_loopGra
   have hJ : J * J = ⊥ := by rw [← Ideal.map_mul, hI, Ideal.map_bot]
   have hh' : loopGrassmannianMapValue (Ideal.Quotient.mkₐ k J) (loopGrassmannianClass h) =
       loopGrassmannianBasePoint k H (op (op (CommAlgCat.of k (S ⧸ J)))) := by
-    rw [hh, loopGrassmannianMapValue_mapValue,
-      ← Ideal.quotient_map_comp_mkₐ J f Ideal.le_comap_map, ← loopGrassmannianMapValue_mapValue, hy,
-      loopGrassmannianMapValue_basePoint]
+    rw [hh, loopGrassmannianMapValue_loopGrassmannianMapValue,
+      ← Ideal.quotient_map_comp_mkₐ J f Ideal.le_comap_map,
+      ← loopGrassmannianMapValue_loopGrassmannianMapValue, hy, loopGrassmannianMapValue_basePoint]
   rw [loopGrassmannianMapValue_loopGrassmannianClass, loopGrassmannianClass_eq_basePoint_iff] at hh'
   obtain ⟨g, hg, hgh⟩ := exists_mem_negativeLoopSubgroup_inv_mul_mem_range
     (R := CommAlgCat.of k S) hJ hh'
@@ -141,7 +141,7 @@ theorem exists_mem_negativeLoopSubgroup_loopGrassmannianClass_eq {R : Type u} [C
       (negativeLoopSubgroup_le_comap_mapValue e.unop.hom (hx f hf)) ?_
     refine (hxy _ _).trans (Eq.trans ?_
       (loopGrassmannianMapValue_loopGrassmannianClass e.unop.hom (x' f hf)))
-    rw [hxy f hf, loopGrassmannianMapValue_mapValue, unop_comp, CommAlgCat.hom_comp]
+    rw [hxy f hf, loopGrassmannianMapValue_loopGrassmannianMapValue, unop_comp, CommAlgCat.hom_comp]
   obtain ⟨g, hg, -⟩ := (isSheaf_iff_isSheaf_of_type _ _).1 (isSheaf_loopGroup_fpqcTopology k H)
     S hS x ((Presieve.compatible_iff_sieveCompatible x).2 hcompat)
   -- Below, the restriction of `g` along `f` in `hg` is the loop `AlgHom.mapValue _ g`, and `x` is
@@ -222,8 +222,8 @@ theorem loopGrassmannianMapValue_fstHom_loopGrassmannianDeformation :
     loopGrassmannianMapValue (fstHom k R R) (loopGrassmannianDeformation z x) = z := by
   rw [loopGrassmannianDeformation_def, loopGrassmannianMapValue_smul,
     mem_loopTangentKer_iff.1 (derivationMulEquivLoopTangentKer k H R (.ofAdd x)).property,
-    loopGrassmannianMapValue_mapValue, fstHom_comp_inlAlgHom, loopGrassmannianMapValue_id,
-    one_smul]
+    loopGrassmannianMapValue_loopGrassmannianMapValue, fstHom_comp_inlAlgHom,
+    loopGrassmannianMapValue_id, one_smul]
 
 /-- Deformations are natural in the coefficients. -/
 theorem loopGrassmannianMapValue_dualNumberMap_loopGrassmannianDeformation {S : Type u} [CommRing S]
@@ -232,8 +232,8 @@ theorem loopGrassmannianMapValue_dualNumberMap_loopGrassmannianDeformation {S : 
       loopGrassmannianDeformation (loopGrassmannianMapValue f z)
         (Derivation.mapValue (HahnSeries.mapAlgHom f) x) := by
   rw [loopGrassmannianDeformation_def, loopGrassmannianDeformation_def,
-    loopGrassmannianMapValue_smul, loopGrassmannianMapValue_mapValue,
-    loopGrassmannianMapValue_mapValue, AlgHom.dualNumberMap_comp_inlAlgHom,
+    loopGrassmannianMapValue_smul, loopGrassmannianMapValue_loopGrassmannianMapValue,
+    loopGrassmannianMapValue_loopGrassmannianMapValue, AlgHom.dualNumberMap_comp_inlAlgHom,
     mapValue_mapAlgHom_dualNumberMap_derivationMulEquivLoopTangentKer, toAdd_ofAdd]
 
 /-- **Translation acts on deformations by the adjoint action**: `g ((1 + ε x) z)` is
@@ -297,7 +297,8 @@ private theorem exists_loopGrassmannianDeformation_basePoint_eq
     refine AlgHom.ext fun a ↦ Ideal.Quotient.eq.2 ?_
     simp [I, kerIdeal, RingHom.mem_ker]
   obtain ⟨g, hg, rfl⟩ := exists_mem_negativeLoopSubgroup_loopGrassmannianClass_eq hI y <| by
-    rw [hmk, ← loopGrassmannianMapValue_mapValue, hy, loopGrassmannianMapValue_basePoint]
+    rw [hmk, ← loopGrassmannianMapValue_loopGrassmannianMapValue, hy,
+      loopGrassmannianMapValue_basePoint]
   -- The strictly negative loop `g` is positive modulo `ε`, so it is `1` modulo `ε`.
   have hg' : g ∈ loopTangentKer k H R := by
     rw [loopGrassmannianMapValue_loopGrassmannianClass,

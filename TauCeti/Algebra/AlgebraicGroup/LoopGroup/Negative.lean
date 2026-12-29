@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.LieAlgebra
 public import TauCeti.RingTheory.LaurentSeries.PrincipalPart
+import TauCeti.Algebra.Coalgebra.Convolution.Ideal
 
 /-!
 # The strictly negative loop group
@@ -204,10 +205,9 @@ private theorem negativePartMulInv_mul_sub_mem (hI : I * I = ⊥) {g : WithConv 
   let Ψ : H ⊗[k] H →ₗ[k] R⸨X⸩ :=
     LinearMap.mul' k _ ∘ₗ TensorProduct.map g.ofConv.toLinearMap g⁻¹.ofConv.toLinearMap
   have hΨ (h : H) : Ψ (comul h) = algebraMap k R⸨X⸩ (counit h) := by
-    have h1 : toConv g.ofConv.toLinearMap * toConv g⁻¹.ofConv.toLinearMap = 1 := by
-      rw [← AlgHom.toLinearMap_convMul, mul_inv_cancel, AlgHom.toLinearMap_convOne]
     simpa only [LinearMap.convMul_apply, LinearMap.convOne_apply, Ψ, LinearMap.comp_apply,
-      ofConv_toConv] using congrArg (fun f : WithConv (H →ₗ[k] R⸨X⸩) ↦ f.ofConv h) h1
+      ofConv_toConv] using congrArg (fun f : WithConv (H →ₗ[k] R⸨X⸩) ↦ f.ofConv h)
+        (algHom_toConv_mul_toConv_inv g)
   have hΦ (h : H) : (negativePartMulInv g).ofConv h = Φ (comul h) := by
     simp only [negativePartMulInv, LinearMap.convMul_apply, Φ, N, LinearMap.comp_apply]
   have key (s t : H ⊗[k] H) :
@@ -240,18 +240,15 @@ private theorem negativePartMulInv_mul_sub_mem (hI : I * I = ⊥) {g : WithConv 
 /-- The product of the negative part of `g` with `g⁻¹` has values in `I⸨t⸩`. -/
 private theorem negativePartMulInv_mem {g : WithConv (H →ₐ[k] R⸨X⸩)}
     (hg : ∀ h, HahnSeries.truncLT 0 (g.ofConv h) ∈ HahnSeries.coeffIdeal I) (h : H) :
-    (negativePartMulInv g).ofConv h ∈ HahnSeries.coeffIdeal I :=
-  have hle : (HahnSeries.coeffIdeal I).restrictScalars k * ⊤ ≤
-      (HahnSeries.coeffIdeal (Γ := ℤ) I).restrictScalars k :=
-    Submodule.mul_le.2 fun _ ha b _ ↦ by
-      rw [Submodule.restrictScalars_mem] at ha ⊢
-      exact Ideal.mul_mem_right b _ ha
+    (negativePartMulInv g).ofConv h ∈ HahnSeries.coeffIdeal I := by
   have hg' (h : H) : (toConv (HahnSeries.truncLTLinearMap k (0 : ℤ) ∘ₗ
-      g.ofConv.toLinearMap)).ofConv h ∈ (HahnSeries.coeffIdeal I).restrictScalars k := by
+      g.ofConv.toLinearMap)).ofConv h ∈ HahnSeries.coeffIdeal I := by
     simpa only [ofConv_toConv, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-      HahnSeries.coe_truncLTLinearMap, Submodule.restrictScalars_mem] using hg h
-  (Submodule.restrictScalars_mem k _ _).1
-    (hle (LinearMap.convMul_apply_mem_mul hg' (fun _ ↦ Submodule.mem_top) h))
+      HahnSeries.coe_truncLTLinearMap] using hg h
+  rw [negativePartMulInv]
+  simpa only [Ideal.mul_top] using LinearMap.convMul_apply_mem_ideal_mul
+    (I := HahnSeries.coeffIdeal I) (J := ⊤) (g := toConv g⁻¹.ofConv.toLinearMap) hg'
+    (fun _ ↦ Submodule.mem_top) h
 
 /-- The negative part of the product of the negative part of `g` with `g⁻¹`, the tangent vector `δ`
 of the module docstring. -/
@@ -289,9 +286,7 @@ private theorem mul_mem_lattice_of_toLinearMap_eq (hI : I * I = ⊥) {g s : With
   let E : WithConv (H →ₗ[k] R⸨X⸩) := negativePartMulInv g - toConv (negativeTangent g)
   let G : WithConv (H →ₗ[k] R⸨X⸩) := toConv g.ofConv.toLinearMap
   have hDG : negativePartMulInv g * G = toConv (T ∘ₗ g.ofConv.toLinearMap) := by
-    have h1 : toConv g⁻¹.ofConv.toLinearMap * G = 1 := by
-      rw [← AlgHom.toLinearMap_convMul, inv_mul_cancel, AlgHom.toLinearMap_convOne]
-    simp only [negativePartMulInv, mul_assoc, h1, mul_one, T]
+    rw [negativePartMulInv, mul_assoc, algHom_toConv_inv_mul_toConv, mul_one]
   have hsg : toConv (s * g).ofConv.toLinearMap =
       G - toConv (T ∘ₗ g.ofConv.toLinearMap) + E * G := by
     rw [AlgHom.toLinearMap_convMul, hs, sub_mul, sub_mul, one_mul, hDG]

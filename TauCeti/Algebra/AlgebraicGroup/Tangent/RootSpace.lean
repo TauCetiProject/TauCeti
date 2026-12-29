@@ -418,10 +418,8 @@ theorem adDerivation_tmul_of_mem_adjointWeightSpace {A : Type*} [CommRing A] [Al
     adDerivation A ((Bialgebra.CounitAlgebra.pointsMulEquiv R H A).symm (BialgHom.mapDomain π p))
         (tangentScalarExtensionEquiv (a ⊗ₜ[R] x)) =
       tangentScalarExtensionEquiv ((a * p.ofConv (MonoidAlgebra.single α (1 : R))) ⊗ₜ[R] x) := by
-  have h : (BialgHom.mapDomain π p).ofConv = p.ofConv.comp (π : H →ₐ[R] MonoidAlgebra R M) :=
-    AlgHom.ext fun c ↦ BialgHom.mapDomain_apply_apply π p c
-  rw [adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv, h,
-    endOfPoint_tmul_of_mem_adjointWeightSpace π p.ofConv a hx]
+  rw [adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv, BialgHom.mapDomain_apply,
+    WithConv.ofConv_toConv, endOfPoint_tmul_of_mem_adjointWeightSpace π p.ofConv a hx]
 
 /-- **A rational point `t` of `D(M)` acts on `𝔤_α` by the unit `α(t)`**, for the adjoint action on
 the Lie algebra itself, without scalar extension. -/

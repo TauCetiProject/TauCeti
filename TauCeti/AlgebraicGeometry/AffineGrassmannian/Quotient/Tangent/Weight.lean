@@ -6,26 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Tangent.Basic
-public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Coweight.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Values
+public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Coweight.Tangent
 
 /-!
 # Weights of the tangent space of the loop Grassmannian at `t^λ`
 
 Let `D(M) → G` be a homomorphism from a diagonalizable group, presented by
 `π : H →ₐc[k] MonoidAlgebra k M`, for instance the inclusion of a split maximal torus, and let `λ`
-be a cocharacter of `D(M)`, given by `ψ : M →* Multiplicative ℤ`. The Lie algebra `𝔤` of `G`,
-assumed finite projective, is the direct sum of the weight spaces `𝔤_α` of `D(M)`. The tangent space
-of `Gr_G` at the class of the loop `t^λ`, which
-`TauCeti.HopfAlgebra.loopGrassmannianTangentEquiv` identifies with `Ad(t^λ) Lie(G)(t⁻¹R[t⁻¹])`, is
-the sum over the characters `α` of the submodules
-`t^(⟨α, λ⟩ - 1) R[t⁻¹] ⊗ 𝔤_α`. The sum is direct by `TauCeti.Bialgebra.iSupIndep_tangentTensor`. The
-group `D(M)` fixes the class of `t^λ` and acts on the summand of `α` through `α`.
+be a cocharacter of `D(M)`, given by `ψ : M →* Multiplicative ℤ`. Assume that the cotangent space of
+`H` at the counit is finite projective, so that the Lie algebra `𝔤` of `G`, its dual, is the direct
+sum of the weight spaces `𝔤_α` of `D(M)`.
+
+`TauCeti.HopfAlgebra.loopGrassmannianTangentEquiv` identifies the tangent space of `Gr_G` at the
+class of the loop `t^λ` with `Ad(t^λ) Lie(G)(t⁻¹R[t⁻¹])`. By
+`TauCeti.Bialgebra.adTangentValuedIn_loopPoint_principalPartSubmodule_eq_iSup` this is the direct
+sum over the characters `α` of the submodules `t^(⟨α, λ⟩ - 1) R[t⁻¹] ⊗ 𝔤_α`. The group `D(M)` fixes
+the class of `t^λ` and acts on the summand of `α` through `α`.
 
 ## Main results
 
-* `TauCeti.Bialgebra.adTangentValuedIn_loopPoint_principalPartSubmodule_eq_iSup`: the weight
-  decomposition.
 * `TauCeti.HopfAlgebra.smul_loopGrassmannianClass_loopPoint`: `D(M)` fixes the class of `t^λ`.
 * `TauCeti.HopfAlgebra.smul_loopGrassmannianDeformation_loopPoint`: the action of `D(M)` on the
   deformations of the class of `t^λ`.
@@ -47,9 +46,9 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 namespace TauCeti
 
-open Derivation _root_.TauCeti.LaurentSeries
+open Derivation
 
-universe u v w x
+universe u v w
 
 variable {k : Type u} [CommRing k] {H : Type v} [CommRing H] [_root_.HopfAlgebra k H]
   {M : Type w} [CommGroup M] (π : H →ₐc[k] MonoidAlgebra k M) (ψ : M →* Multiplicative ℤ)
@@ -71,26 +70,6 @@ section Weight
 
 variable [Module.Finite k (Bialgebra.CotangentSpace k H)]
   [Module.Projective k (Bialgebra.CotangentSpace k H)]
-
-/-- **Weights of the tangent space at `t^λ`.** The submodule `Ad(t^λ) Lie(G)(t⁻¹R[t⁻¹])` is
-the sum of the submodules `t^(⟨α, λ⟩ - 1) R[t⁻¹] ⊗ 𝔤_α` over the characters `α`. -/
-theorem Bialgebra.adTangentValuedIn_loopPoint_principalPartSubmodule_eq_iSup (R : Type x)
-    [CommRing R] [Algebra k R] :
-    Bialgebra.adTangentValuedIn (Cocharacter.loopPoint R (π.cocharacter ψ))
-        (principalPartSubmodule k R 0) =
-      ⨆ α, Bialgebra.tangentTensor (principalPartSubmodule k R (DiagonalizableGroup.pairing α ψ))
-        (adjointWeightSpace π α) := by
-  rw [← BialgHom.mapDomain_loopPoint_cocharacter_id, Bialgebra.adTangentValuedIn_mapDomain_eq_iSup]
-  refine iSup_congr fun α ↦ congrArg (Bialgebra.tangentTensor · _) ?_
-  have h := congrArg Units.val (DiagonalizableGroup.pointsMulEquiv_loopPoint (k := k) R ψ α)
-  rw [DiagonalizableGroup.pointsMulEquiv_apply, DiagonalizableGroup.charOfPoint_apply_coe,
-    val_unitX_zpow] at h
-  rw [h]
-  -- Multiplication by `t^n` carries `P_0` onto `P_n`.
-  refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun f hf ↦ ?_) fun f hf ↦ ?_
-  · simpa using hf
-  · refine ⟨f * HahnSeries.single (-DiagonalizableGroup.pairing α ψ) 1, by simpa using hf, ?_⟩
-    simp [mul_assoc]
 
 /-- **The group `D(M)` acts on the `α`-part of the tangent space at `t^λ` through `α`.** For
 `ξ ∈ 𝔤_α`, a point `s` of `D(M)` over `R` sends the deformation of the class of `t^λ` by `f ⊗ ξ` to

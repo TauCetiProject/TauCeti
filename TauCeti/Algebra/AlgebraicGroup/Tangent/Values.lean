@@ -178,6 +178,17 @@ theorem mem_adTangentValuedIn_iff {d : Derivation k H (CounitAlgebra k H B)} :
   rw [adRepresentation_apply, adRepresentation_apply, ← map_inv] at h
   rw [← adDerivation_mem_adTangentValuedIn_iff (g := g), h]
 
+/-- **Conjugates by products.** The tangent vector `Ad(g) d` lies in `Ad(g * h) Lie(G)(V)` exactly
+when `d` lies in `Ad(h) Lie(G)(V)`. -/
+@[simp]
+theorem adDerivation_mem_adTangentValuedIn_mul_iff {h : WithConv (H →ₐ[k] B)}
+    {d : Derivation k H (CounitAlgebra k H B)} :
+    adDerivation B ((CounitAlgebra.pointsMulEquiv k H B).symm g) d ∈ adTangentValuedIn (g * h) V ↔
+      d ∈ adTangentValuedIn h V := by
+  rw [mem_adTangentValuedIn_iff, mem_adTangentValuedIn_iff, ← adRepresentation_apply,
+    ← adRepresentation_apply, ← adRepresentation_apply, ← mul_apply_eq_comp, ← map_mul,
+    ← map_mul, mul_inv_rev, inv_mul_cancel_right]
+
 /-- Conjugation by the identity does nothing. -/
 @[simp]
 theorem adTangentValuedIn_one (V : Submodule k B) :
@@ -232,6 +243,7 @@ theorem tangentTensor_iSup {ι : Sort*} (V : Submodule k B)
   Submodule.map₂_iSup_right _ _ _
 
 /-- **The tangent vectors with values in `V` are `V ⊗ 𝔤`.** -/
+@[simp]
 theorem tangentTensor_top (V : Submodule k B) : tangentTensor V ⊤ = tangentValuedIn k H V := by
   refine le_antisymm (tangentTensor_le_iff.2 fun b hb ξ _ h ↦ ?_) fun d hd ↦ ?_
   · rw [algEquivSelf_tangentScalarExtensionEquiv_tmul_apply, mul_comm, ← Algebra.smul_def]

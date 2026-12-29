@@ -32,7 +32,7 @@ coefficients as algebra homomorphisms `R → S`.
 
 public section
 
-open CategoryTheory Opposite
+open CategoryTheory Opposite TauCeti.FunctorOfPoints
 open scoped LaurentSeries
 
 -- The coefficientwise `k`-algebra structure on Laurent series, as in `loopGroup`.
@@ -92,11 +92,17 @@ theorem loopGrassmannianMapValue_id (z : LoopGrassmannianPoints k H R) :
 
 /-- The maps of homomorphisms of `k`-algebras compose. -/
 @[simp]
-theorem loopGrassmannianMapValue_mapValue (f' : S →ₐ[k] T) (f : R →ₐ[k] S)
+theorem loopGrassmannianMapValue_loopGrassmannianMapValue (f' : S →ₐ[k] T) (f : R →ₐ[k] S)
     (z : LoopGrassmannianPoints k H R) : loopGrassmannianMapValue f'
       (loopGrassmannianMapValue f z) = loopGrassmannianMapValue (f'.comp f) z := by
   rw [loopGrassmannianMapValue_def, loopGrassmannianMapValue_def, loopGrassmannianMapValue_def,
     CommAlgCat.ofHom_comp, op_comp, op_comp, CategoryTheory.Functor.map_comp_apply]
+
+/-- The map `Gr_G(k) → Gr_G(R)` of the structure homomorphism of `R` sends `z` to the constant point
+with value `z`. -/
+theorem loopGrassmannianMapValue_ofId (z : LoopGrassmannianPoints k H k) :
+    loopGrassmannianMapValue (Algebra.ofId k R) z = constPt z (.of k R) := by
+  rw [loopGrassmannianMapValue_def, constPt_def]
 
 variable (f : R →ₐ[k] S)
 
