@@ -38,8 +38,8 @@ noncomputable def integralWeight :
   ((mapRange.addMonoidHom (Int.castAddHom ℚ)).comp
     (degree : (Place K →₀ ℤ) →+ ℤ).ker.subtype).codRestrict (globalWeight K) fun x ↦ by
       refine (mem_globalWeight K _).mpr ⟨?_, fun w ↦ ?_⟩
-      · exact (degree_mapRange (Int.castAddHom ℚ) x.val).trans
-          (by rw [AddMonoidHom.mem_ker.mp x.property, map_zero])
+      · rw [AddMonoidHom.comp_apply, AddSubgroup.subtype_apply, mapRange.addMonoidHom_apply]
+        rw [degree_mapRange, AddMonoidHom.mem_ker.mp x.property, map_zero]
       · refine ⟨x.val (.inr w) + x.val (.inr w), ?_, fun _ ↦ ⟨_, rfl⟩⟩
         simp only [AddMonoidHom.comp_apply, AddSubgroup.subtype_apply,
           mapRange.addMonoidHom_apply, mapRange_apply, Int.coe_castAddHom, Int.cast_add,
@@ -63,15 +63,17 @@ noncomputable def weightResidue : globalWeight K →+ (Place K →₀ AddCircle 
 
 /-- The sum of the residues is zero, as required by the global invariant sequence. -/
 @[simp] theorem degree_weightResidue (x : globalWeight K) : (weightResidue K x).degree = 0 := by
-  let f := QuotientAddGroup.mk' (AddSubgroup.zmultiples (1 : ℚ))
-  exact (degree_mapRange f x.val).trans (by rw [((mem_globalWeight K _).mp x.property).1, map_zero])
+  rw [weightResidue, AddMonoidHom.comp_apply, AddSubgroup.subtype_apply,
+    mapRange.addMonoidHom_apply]
+  rw [degree_mapRange, ((mem_globalWeight K _).mp x.property).1, map_zero]
 
 /-- Inclusion of the integral families loses no information. -/
 theorem integralWeight_injective : Function.Injective (integralWeight K) := by
   intro x y h
   apply Subtype.ext
-  exact mapRange_injective (Int.castAddHom ℚ) (map_zero _) Int.cast_injective
-    (congrArg Subtype.val h)
+  ext v
+  apply Int.cast_injective (α := ℚ)
+  rw [← integralWeight_apply K x v, ← integralWeight_apply K y v, h]
 
 /-- The weights with zero residues are exactly the integral families of degree zero. -/
 theorem exact_integralWeight_weightResidue :
