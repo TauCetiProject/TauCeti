@@ -8,11 +8,13 @@ module
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Sobolev.Conformal.JetComparison
 import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
 import TauCeti.Geometry.Symplectic.Floer.Linearization.Quadratic
 import TauCeti.Geometry.Symplectic.Floer.OrbitDegree.Quadratic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.SobolevConvergence.SameEnds
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModelKernel
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Quadratic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Exhaustion
@@ -93,14 +95,6 @@ private theorem zero_mem_floerPairsOfPants (h0 : (0 : F) ∈ B) :
   simp only [floerEnergyDensity_def, perturbedFDeriv_pairOfPants_div_two_mul_norm_sq]
   simp
 
-omit [FiniteDimensional ℂ F] in
-/-- The perturbation of the quadratic Hamiltonians `(c_q / 2) ‖y‖²` is smooth over `S`. -/
-private theorem contDiffOn_perturbation (v : ℂ) :
-    ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z (x : F) ↦
-      pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x v)
-      (thricePuncturedSphereReal ×ˢ univ) := fun p hp ↦
-  (contDiffAt_uncurry_pairOfPantsPerturbation_div_two_mul_norm_sq c v hp.1 p.2).contDiffWithinAt
-
 /-- A Floer pair of pants of the quadratic Hamiltonians `(c_q / 2) ‖y‖²`, `c_q ∉ 2πℤ`, which
 converges to the origin along the ends has square integrable jet: it differs from the constant
 solution `0` by an element of `W^{1,2}`. -/
@@ -112,16 +106,18 @@ private theorem memLp_orthonormalJet_of_mem_floerPairsOfPants (hB : IsCompact B)
     (hlim : ∀ r, TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart r) (s, t)) (fun _ ↦ 0) atTop) :
     MemLp (orthonormalJet cylindricalWeight u) 2
       (areaMeasure thricePuncturedSphereReal cylindricalWeight) := by
+  have hK (v : ℂ) := contDiffOn_uncurry_pairOfPantsPerturbation (n := ⊤) (fun _ _ ↦ rfl)
+    (fun q ↦ contDiff_uncurry_mul_norm_sq (G := F) ℂ (c q / 2)) v
   have hj := memLp_orthonormalJet_sub_of_mem_floerPairsOfPants (T₀ := 2) (p := 2)
     (H := fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
     (fun q w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw x) (fun _ _ ↦ rfl) hB
     (fun _ _ _ _ ↦ imInnerSymplecticForm_compatible.tames)
     (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ _ _ ↦ rfl)
     (lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian_div_two_mul_norm_sq
-      c) (fun r y hy hy' _ ↦ ?_) (contDiffOn_perturbation 1) (contDiffOn_perturbation I)
-    contDiffOn_const ENNReal.ofNat_ne_top hu (zero_mem_floerPairsOfPants hB₀)
+      c) (fun r y hy hy' _ ↦ ?_) (hK 1) (hK I) contDiffOn_const
+    ENNReal.ofNat_ne_top hu (zero_mem_floerPairsOfPants hB₀)
     (y := fun _ _ ↦ 0) hlim fun r v hv ↦ .of_forall fun _ _ ↦ refl_mem_uniformity hv
-  · rwa [show u - (fun _ ↦ 0) = u from sub_zero u] at hj
+  · rwa [← Pi.zero_def, sub_zero] at hj
   · -- The end orbits are the origin, which is nondegenerate.
     have hy₀ : y = 0 := by
       rw [positiveEndHamiltonian_div_two_mul_norm_sq] at hy'
@@ -165,12 +161,8 @@ private theorem eqOn_zero_of_floerOperator_eq_zero (h₀ : -(2 * π) ≤ c zero)
           (pairOfPantsPerturbation_div_two_mul_norm_sq c _ 1)
           (pairOfPantsPerturbation_div_two_mul_norm_sq c _ I), hF z hzS, Pi.zero_apply]
   have hae := hjet.coeFn_toLp
-  rw [show hjet.toLp (jet cylindricalWeight u) = 0 from congrArg Subtype.val hker] at hae
-  refine eqOn_zero_of_ae_orthonormalJet_eq_zero hρ hu.continuousOn
-    (areaMeasure_absolutelyContinuous.ae_le ?_)
-  filter_upwards [hae.symm.trans (Lp.coeFn_zero _ _ _),
-    ae_restrict_mem hρ.isOpen.measurableSet] with z hz hzS
-  rw [orthonormalJet_eq_inv_sqrt_smul_jet (hρ.pos z hzS), hz, Pi.zero_apply, smul_zero]
+  rw [(Submodule.mk_eq_zero _ _).1 hker] at hae
+  exact eqOn_zero_of_ae_jet_eq_zero hρ hu.continuousOn (hae.symm.trans (Lp.coeFn_zero _ _ _))
 
 /-- **Uniqueness of the pair of pants of quadratic Hamiltonians.** Let `c_q ∉ 2πℤ` for the three
 ends `q`, with `c_q ≥ -2π` on the two input ends and `c_q ≤ 0` on the output end, and let `B` be
@@ -189,12 +181,13 @@ theorem mem_floerPairsOfPantsWithEnds_div_two_mul_norm_sq_iff (hB : IsCompact B)
     (periodicOrbitsIn_mul_norm_sq (fun k hk ↦ hc r k (by linarith)) (mem_univ 0)).subset
       (periodicOrbitsIn_mono (subset_univ B) (x r).property)
   have hB₀ : (0 : F) ∈ B := by simpa [hx] using periodicOrbitsIn.apply_mem (x zero) 0
+  have hK (v : ℂ) := contDiffOn_uncurry_pairOfPantsPerturbation (n := 2 + 1)
+    (fun _ _ ↦ rfl) (fun q ↦ contDiff_uncurry_mul_norm_sq (G := F) ℂ (c q / 2)) v
   simp only [mem_floerPairsOfPantsWithEnds, hx, Pi.zero_apply]
   refine ⟨fun ⟨⟨E, hE⟩, hlim⟩ ↦ ?_, fun hu ↦
     ⟨⟨0, (mem_floerPairsOfPants_congr hu).2 (zero_mem_floerPairsOfPants hB₀)⟩, fun r ↦ ?_⟩⟩
-  · refine eqOn_zero_of_floerOperator_eq_zero h₀ h₁ h (contDiffOn_infty.1
-      (contDiffOn_of_mem_floerPairsOfPants ((contDiffOn_perturbation 1).of_le (by simp))
-        ((contDiffOn_perturbation I).of_le (by simp)) contDiffOn_const hE) 2)
+  · refine eqOn_zero_of_floerOperator_eq_zero h₀ h₁ h
+      (contDiffOn_of_mem_floerPairsOfPants (ℓ := 2) (hK 1) (hK I) contDiffOn_const hE)
       (memLp_orthonormalJet_of_mem_floerPairsOfPants hB hc hB₀ hE hlim) fun z hz ↦
         (floerOperator_eq_zero_iff _ (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) _ _ u z).2
           (isComplexLinearMap_of_mem_floerPairsOfPants hE hz)
