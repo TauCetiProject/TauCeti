@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadrat
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PicZero
 import TauCeti.AlgebraicGeometry.Curves.Genus.One.Weierstrass
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Translation
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Basic
 
 /-!
 # The auxiliary elliptic curve of the cubic cover
@@ -124,17 +123,10 @@ theorem exists_variableChange_smul_eq_auxiliaryEllipticCurve (A' : WeierstrassCu
     (e : (coverReflectionQuotient hgen hy hS hR hnegR).toScheme ≅ A'.projModel)
     (he : e.hom ≫ A'.projModelOver =
       (coverReflectionQuotient hgen hy hS hR hnegR).toScheme ↘ Spec (.of F)) :
-    ∃ C : VariableChange F, C • A' = auxiliaryEllipticCurve hgen hy hS hR hnegR hn := by
-  -- Translate `A` so that the rational point of the quotient below the origin of `A'` becomes the
-  -- origin of `A`.
-  obtain ⟨e', he', h0⟩ :=
-    (auxiliaryEllipticCurve hgen hy hS hR hnegR hn).exists_pointed_iso_projModel_of_iso _
-      (A'.projModelZero ≫ e.inv) (by simp [← he])
-      (coverReflectionQuotientIso hgen hy hS hR hnegR hn)
-      (coverReflectionQuotientIso_hom_projModelOver hgen hy hS hR hnegR hn)
-  obtain ⟨C, ⟨hC, -⟩, -⟩ := existsUnique_eq_eqToHom_comp_projModelVariableChangeIso_hom
-    (e'.symm ≪≫ e) (by simp [he, Iso.inv_comp_eq, he']) (by simp [← h0])
-  exact ⟨C, hC⟩
+    ∃ C : VariableChange F, C • A' = auxiliaryEllipticCurve hgen hy hS hR hnegR hn :=
+  exists_variableChange_smul_eq_of_iso_projModel
+    ((coverReflectionQuotientIso hgen hy hS hR hnegR hn).symm ≪≫ e)
+    (by simp [he, Iso.inv_comp_eq])
 
 /-- The isomorphism of `C₃ / ⟨w⟩` with the auxiliary elliptic curve is a morphism over `F`. -/
 instance : (coverReflectionQuotientIso hgen hy hS hR hnegR hn).hom.IsOver (Spec (.of F)) :=
