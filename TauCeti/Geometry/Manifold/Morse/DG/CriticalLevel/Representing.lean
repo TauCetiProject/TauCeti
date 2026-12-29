@@ -569,10 +569,12 @@ theorem exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_of
     τ hW hpW u w hu hw
 
 include h in
-/-- **The fibration theorem for the DG Morse complex, with no hypothesis on cell chains**
-(Barraud–Damian–Humilière–Oancea, Theorem 7.2.1). Let `θ : M → Y` be a weak homotopy equivalence
-sending the critical points to `y₀`, and `S` a twisting chain system representing cell-oriented
-fundamental classes of the trajectory spaces, which exists over every commutative ring by
+/-- **The fibration theorem for the DG Morse complex, for a twisting chain system representing
+cell-oriented fundamental classes** (Barraud–Damian–Humilière–Oancea, Theorem 7.2.1). Let
+`θ : M → Y` be a weak homotopy equivalence sending the critical points to `y₀`, and `S` a twisting
+chain system representing cell-oriented fundamental classes of the trajectory spaces: it represents
+fundamental classes of them, and some cell chain system over `S` represents fundamental classes of
+the Latour cells. Such an `S` exists over every commutative ring by
 `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_representsCellOrientedFundamentalClasses`. Then
 some cell chain system `Γ` over `S` on the Latour cells makes the Morse fibration comparison a
 quasi-isomorphism for every map `p : Z → Y` whose Moore-path replacement has its end points in a CW
