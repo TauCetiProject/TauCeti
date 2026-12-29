@@ -41,6 +41,9 @@ and records its basic properties:
   a function of a real variable are Mathlib's `taylorWithinEval`;
 * the second-order remainder of a `C²` function, written in terms of `fderiv`, is jointly continuous
   in the centre and in the evaluation point;
+* on a space of finite dimension `d`, the Taylor polynomials of degree `m` centred at `y` of all
+  functions with values in `F` are combinations, with coefficients in `F`, of the same
+  `(m + d).choose d` real functions;
 * on `EuclideanSpace ℝ ι`, `T^m_y u` is a polynomial function of total degree at most `m`, for
   every real-valued `u : EuclideanSpace ℝ ι → ℝ` and every `y`;
 * a polynomial function of total degree at most `m` is its own Taylor polynomial of degree `m` at
@@ -69,6 +72,7 @@ integral remainder is the starting point of the Sobolev representation formula f
 * `TauCeti.taylorPolynomial_two`: the Taylor polynomial of degree two in terms of `fderiv`.
 * `TauCeti.taylorPolynomial_eq_taylorWithinEval`: the comparison with Mathlib's Taylor polynomials
   of a function of a real variable.
+* `TauCeti.exists_taylorPolynomial_eq_sum_smul`: separability of the Taylor polynomials.
 * `TauCeti.taylorPolynomial_mem_polynomialsDegLE`: on Euclidean space the Taylor polynomial of
   degree `m` lies in `polynomialsDegLE ι m`.
 * `TauCeti.taylorPolynomial_eq_of_mem_polynomialsDegLE`: polynomial functions of degree at most `m`
@@ -349,6 +353,52 @@ theorem eNorm_sub_taylorPolynomial_le_lintegral [CompleteSpace F] {m : ℕ} {u :
         (‖iteratedFDeriv ℝ (m + 1) u (x + t • (y - x))‖ₑ * (‖x - y‖ₑ ^ m * ‖x - y‖ₑ)) :=
       mul_le_mul_right (by simpa only [pow_succ] using hnorm) _
     _ = _ := by ac_rfl
+
+/-- **Separability of Taylor polynomials.** On a space `E` of finite dimension `d`, the Taylor
+polynomials of degree `n` centred at `x₀` of all functions `u : E → F` are combinations, with
+coefficients in `F`, of the same `(n + d).choose d` real functions `p i`. -/
+theorem exists_taylorPolynomial_eq_sum_smul [FiniteDimensional ℝ E] (n : ℕ) (x₀ : E) :
+    ∃ p : Fin ((n + Module.finrank ℝ E).choose (Module.finrank ℝ E)) → E → ℝ,
+      ∀ u : E → F, ∃ c : Fin ((n + Module.finrank ℝ E).choose (Module.finrank ℝ E)) → F,
+        ∀ x, taylorPolynomial n u x₀ x = ∑ i, p i x • c i := by
+  classical
+  let B := Module.finBasis ℝ E
+  let b := Module.finBasisOfFinrankEq ℝ
+    (MvPolynomial.restrictTotalDegree (Fin (Module.finrank ℝ E)) ℝ n)
+    (by rw [finrank_restrictTotalDegree, Fintype.card_fin])
+  -- The monomial `∏ j, X (σ j)` has degree at most `n`.
+  have hmem (k : Fin (n + 1)) (σ : Fin k → Fin (Module.finrank ℝ E)) :
+      ∏ j, (MvPolynomial.X (σ j) : MvPolynomial _ ℝ) ∈
+        MvPolynomial.restrictTotalDegree (Fin (Module.finrank ℝ E)) ℝ n := by
+    refine (MvPolynomial.mem_restrictTotalDegree _ _ _).2
+      ((MvPolynomial.totalDegree_finsetProd _ _).trans ?_)
+    simpa [MvPolynomial.totalDegree_X] using Nat.lt_succ_iff.1 k.isLt
+  refine ⟨fun i x ↦ MvPolynomial.eval (B.repr (x - x₀)) (b i), fun u ↦
+    ⟨fun i ↦ ∑ k : Fin (n + 1), ∑ σ : Fin k → Fin (Module.finrank ℝ E),
+      b.repr ⟨_, hmem k σ⟩ i • ((k : ℕ)! : ℝ)⁻¹ •
+        iteratedFDeriv ℝ k u x₀ fun j ↦ B (σ j), fun x ↦ ?_⟩⟩
+  have hmon (k : Fin (n + 1)) (σ : Fin k → Fin (Module.finrank ℝ E)) :
+      ∏ j, B.repr (x - x₀) (σ j) =
+        ∑ i, b.repr ⟨_, hmem k σ⟩ i * MvPolynomial.eval (B.repr (x - x₀)) (b i) := by
+    have h := congrFun (congrArg ((MvPolynomial.evalₗ ℝ _).comp (Submodule.subtype _))
+      (b.sum_repr ⟨_, hmem k σ⟩)) (B.repr (x - x₀))
+    simp only [map_sum, map_smul, Finset.sum_apply, Pi.smul_apply, LinearMap.comp_apply,
+      Submodule.subtype_apply, MvPolynomial.evalₗ_apply, smul_eq_mul, map_prod,
+      MvPolynomial.eval_X] at h
+    exact h.symm
+  -- Expand `x - x₀` in the basis `B` in every argument, and every monomial in the basis `b`.
+  have hterm (k : Fin (n + 1)) : iteratedFDeriv ℝ k u x₀ (fun _ ↦ x - x₀) =
+      ∑ σ : Fin k → Fin (Module.finrank ℝ E),
+        (∏ j, B.repr (x - x₀) (σ j)) • iteratedFDeriv ℝ k u x₀ fun j ↦ B (σ j) := by
+    conv_lhs => rw [← B.sum_repr (x - x₀)]
+    rw [ContinuousMultilinearMap.map_sum]
+    simp only [ContinuousMultilinearMap.map_smul_univ]
+  simp only [taylorPolynomial_apply, Finset.sum_range, hterm, hmon, Finset.smul_sum,
+    Finset.sum_smul, smul_smul]
+  rw [Finset.sum_comm (γ := Fin _)]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun σ _ ↦ by congr 1; ring
 
 end Normed
 
