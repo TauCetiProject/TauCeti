@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Statistics.Semiparametric.MeanFunctional
+public import TauCeti.Statistics.Semiparametric.InfluenceFunction
 public import TauCeti.Probability.Quantile
-import Mathlib.Analysis.Calculus.DSlope
-import TauCeti.Analysis.Calculus.Deriv.Crossing
+import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.Statistics.Asymptotic.QuantileFunctional
 import TauCeti.Probability.Cdf.Density
 
 /-!
@@ -17,11 +17,10 @@ import TauCeti.Probability.Cdf.Density
 Let `P` be a probability measure on `ℝ` with distribution function `F`, `0 < p < 1`, and
 `q = P.quantile p`. Along the bounded tilt `dP_t = (1 + t g) dP` in a bounded mean-zero direction
 `g`, the distribution function is `F_t(x) = F(x) + t ∫_{x' ≤ x} g dP` for small `t`. Suppose that
-`F` has a positive derivative `d` at `q`; atoms of `P` away from `q` are allowed. Then the quantile
-`q_t` of `P_t` tends to `q`, and `F_t` is at least `p` at `q_t` and below `p` left of `q_t`. Writing
-`F(y) - p = (y - q) · slope F q y`, with the slope tending to `d`, this squeezes `(q_t - q) / t`
-towards `-∫_{x ≤ q} g dP / d = ∫ (p - 1{x ≤ q}) / d · g dP`, the derivative of `q_t` at `t = 0`.
-Hence the
+`F` has a positive derivative `d` at `q`; atoms of `P` away from `q` are allowed. The perturbation
+`G(y) = ∫_{x ≤ y} g dP` is bounded and continuous at `q`. Applying
+`TauCeti.hasHadamardDerivWithinAt_quantileFunctional` along the line `F + t G` gives the
+derivative `-G(q) / d = ∫ (p - 1{x ≤ q}) / d · g dP` at zero. Hence the
 `p`-quantile is pathwise differentiable in the nonparametric model, relative to the bounded tilts,
 with canonical gradient `(p - 1{x ≤ q}) / d`, whose squared norm is `p (1 - p) / d²`.
 
@@ -42,7 +41,8 @@ the value of the density at `q`.
 
 ## References
 
-* A. W. van der Vaart, *Asymptotic Statistics*, Cambridge University Press, 1998, §25.3 and
+* A. W. van der Vaart, *Asymptotic Statistics*, Cambridge University Press, 1998, Lemma 21.3
+  (p. 306), for the quantile derivative underlying the influence function, and §25.3 and
   Example 25.24 (p. 368), for the nonparametric model and its bounded tilts.
 -/
 
@@ -81,25 +81,10 @@ theorem eventually_cdf_tiltPath [IsProbabilityMeasure P] (hg : AEStronglyMeasura
       (gt_mem_nhds zero_lt_one)
   filter_upwards [hsmall] with t ht using ⟨ht, cdf_tiltPath_of_lt hg hC hmean ht⟩
 
-/-- **The tilted distribution function crosses `p` at the tilted quantile.** Near `t = 0`, the
-distribution function `F_t = F + t ∫_{x ≤ ·} g dP` of the bounded tilt `P_t` is at least `p` at the
-quantile `q_t = P_t.quantile p`, `0 < p < 1`, and below `p` at every point left of `q_t`. -/
-theorem eventually_cdf_bounds_quantile_tiltPath [IsProbabilityMeasure P] (hp : p ∈ Ioo 0 1)
-    (hg : AEStronglyMeasurable g P) (hC : ∀ᵐ x ∂P, |g x| ≤ C) (hmean : ∫ x, g x ∂P = 0) :
-    ∀ᶠ t in 𝓝 (0 : ℝ),
-      p ≤ cdf P ((tiltPath P g C t).quantile p) +
-          t * ∫ x in Iic ((tiltPath P g C t).quantile p), g x ∂P ∧
-        ∀ y < (tiltPath P g C t).quantile p, cdf P y + t * ∫ x in Iic y, g x ∂P < p := by
-  filter_upwards [eventually_cdf_tiltPath hg hC hmean] with t ⟨_, hcdf⟩
-  refine ⟨?_, fun y hy ↦ ?_⟩
-  · rw [← hcdf]
-    exact le_cdf_quantile _ hp.2
-  · rw [← hcdf]
-    exact ((tiltPath P g C t).lt_quantile_iff hp.1 hp.2).1 hy
-
 /-- For an integrable `g` with `∫ g dP = 0`, the integral `∫ (p - 1{x ≤ q}) / d · g dP` equals
 `-∫_{x ≤ q} g dP / d`. -/
-theorem integral_sub_indicator_div_mul_eq (hgi : Integrable g P)
+private theorem _root_.MeasureTheory.Integrable.integral_sub_indicator_div_mul_eq
+    (hgi : Integrable g P)
     (hmean : ∫ x, g x ∂P = 0) (q d : ℝ) :
     ∫ x, (p - (Iic q).indicator 1 x) / d * g x ∂P = -(∫ x in Iic q, g x ∂P) / d := by
   have h (x : ℝ) : (p - (Iic q).indicator 1 x) / d * g x =
@@ -123,30 +108,8 @@ theorem hasDerivAt_quantile_tiltPath_of_hasDerivAt_cdf [IsProbabilityMeasure P]
     HasDerivAt (fun t ↦ (tiltPath P g C t).quantile p)
       (∫ x, (p - (Iic (P.quantile p)).indicator 1 x) / d * g x ∂P) 0 := by
   set q := P.quantile p
-  set Q := fun t ↦ (tiltPath P g C t).quantile p
   set G := fun y ↦ ∫ x in Iic y, g x ∂P
   have hq0 : P {q} = 0 := (continuousAt_cdf_iff P q).1 hF.continuousAt
-  -- the tilted quantiles tend to `q`: the tilted cdfs converge pointwise and `cdf P` crosses `p`
-  have hQ : Tendsto Q (𝓝 0) (𝓝 q) := by
-    have hlim (y : ℝ) : Tendsto (fun t ↦ cdf (tiltPath P g C t) y) (𝓝 0) (𝓝 (cdf P y)) := by
-      have h : Tendsto (fun t : ℝ ↦ cdf P y + t * ∫ x in Iic y, g x ∂P) (𝓝 0) (𝓝 (cdf P y)) := by
-        simpa using ((tendsto_id (x := 𝓝 (0 : ℝ))).mul_const _).const_add (cdf P y)
-      exact h.congr' ((eventually_cdf_tiltPath hg hC hmean).mono fun t ht ↦ (ht.2 y).symm)
-    refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
-    · filter_upwards [(hlim a).eventually (gt_mem_nhds ((P.lt_quantile_iff hp.1 hp.2).1 ha))]
-        with t ht using ((tiltPath P g C t).lt_quantile_iff hp.1 hp.2).2 ht
-    -- Just right of `q` the slope of `cdf P` is positive, so `cdf P` exceeds `p` somewhere in
-    -- `(q, b)`.
-    have hslope : ∀ᶠ y in 𝓝[>] q, 0 < dslope (cdf P) q y :=
-      nhdsWithin_le_nhds <| (continuousAt_dslope_same.2 hF.differentiableAt).eventually
-        (lt_mem_nhds (by rwa [dslope_same, hF.deriv]))
-    obtain ⟨c, hcpos, hc⟩ := (hslope.and (Ioo_mem_nhdsGT hb)).exists
-    have hpc : p < cdf P c := by
-      have h := sub_smul_dslope (cdf P) q c
-      rw [smul_eq_mul] at h
-      linarith [mul_pos (sub_pos.2 hc.1) hcpos, le_cdf_quantile P hp.2]
-    filter_upwards [(hlim c).eventually (lt_mem_nhds hpc)] with t ht
-    exact (((tiltPath P g C t).quantile_le_iff hp.1 hp.2).2 ht.le).trans_lt hc.2
   -- `G = (F_{t₀} - F) / t₀` for a small `t₀ ≠ 0`, and `P_{t₀}` has no atom at `q`
   have hGc : ContinuousAt G q := by
     obtain ⟨t₀, ⟨ht₀, hcdf⟩, h0 : t₀ ≠ 0⟩ := (((eventually_cdf_tiltPath hg hC hmean).filter_mono
@@ -157,11 +120,29 @@ theorem hasDerivAt_quantile_tiltPath_of_hasDerivAt_cdf [IsProbabilityMeasure P]
     refine ((hc.sub hF.continuousAt).div_const t₀).congr (.of_forall fun y ↦ ?_)
     simp only [Pi.sub_apply, hcdf, add_sub_cancel_left, mul_div_cancel_left₀ _ h0, G]
   have hFq : cdf P q = p := cdf_quantile' P hp.1 hp.2 hq0
-  rw [integral_sub_indicator_div_mul_eq (Integrable.of_bound hg C (by simpa using hC)) hmean]
-  refine hF.hasDerivAt_crossing hd hGc hQ ?_ ?_ <;>
-    filter_upwards [eventually_cdf_bounds_quantile_tiltPath hp hg hC hmean] with t ht <;>
-    rw [hFq]
-  exacts [ht.1, ht.2]
+  have hgi : Integrable g P := Integrable.of_bound hg C (by simpa using hC)
+  let θ : BoundedFn ℝ := ⟨cdf P, memℓp_infty ⟨1, by
+    rintro _ ⟨x, rfl⟩
+    simpa [Real.norm_eq_abs, abs_of_nonneg (cdf_nonneg P x)] using cdf_le_one P x⟩⟩
+  let v : BoundedFn ℝ := ⟨G, memℓp_infty ⟨∫ x, ‖g x‖ ∂P, by
+    rintro _ ⟨y, rfl⟩
+    exact (norm_integral_le_integral_norm g).trans
+      (setIntegral_le_integral hgi.norm (ae_of_all _ fun _ ↦ norm_nonneg _))⟩⟩
+  have heq : ∀ᶠ t : ℝ in 𝓝 0, ⇑(θ + t • v) = cdf (tiltPath P g C t) := by
+    filter_upwards [eventually_cdf_tiltPath hg hC hmean] with t ht
+    funext y
+    exact (ht.2 y).symm
+  have hD := hasHadamardDerivWithinAt_quantileFunctional P (θ := θ) rfl hFq hF hd
+  have hline := hD.hasDerivAt (v := v) hGc hGc.neg (by
+    filter_upwards [heq] with t ht
+    exact show Monotone ⇑(θ + t • v) from ht.symm ▸ monotone_cdf _)
+  rw [hgi.integral_sub_indicator_div_mul_eq hmean]
+  refine HasDerivAt.congr_of_eventuallyEq ?_ (f := fun t ↦ quantileFunctional p (θ + t • v)) ?_
+  · have hv : v q = ∫ x in Iic q, g x ∂P := rfl
+    simpa only [smul_apply, lp.evalCLM_apply, smul_eq_mul, neg_mul,
+      div_eq_inv_mul, mul_neg, hv] using hline
+  · filter_upwards [heq] with t ht
+    rw [quantile_def, quantileFunctional_def, ht]
 
 /-- **The derivative of the quantile along a bounded tilt, for a law with a density.** Let `P` be
 a probability measure on `ℝ` with a density `dens` that is continuous and positive at
@@ -176,7 +157,8 @@ theorem hasDerivAt_quantile_tiltPath (P : Measure ℝ) [IsProbabilityMeasure P] 
     HasDerivAt (fun t ↦ (tiltPath P g C t).quantile p)
       (∫ x, (p - (Iic (P.quantile p)).indicator 1 x) / dens (P.quantile p) * g x ∂P) 0 :=
   hasDerivAt_quantile_tiltPath_of_hasDerivAt_cdf hp
-    (Probability.hasDerivAt_cdf_of_eq_withDensity_of_pos hP hdens hcont hpos) hpos hg hC hmean
+    (Probability.hasDerivAt_cdf_of_eq_withDensity_of_nonneg hP hdens hcont hpos.le)
+    hpos hg hC hmean
 
 /-- **The canonical gradient of the quantile.** Let `P` be a probability measure on `ℝ`,
 `0 < p < 1`, and suppose that the distribution function of `P` has a positive derivative `d`
@@ -206,13 +188,13 @@ theorem efficientInfluence_quantile_tiltPath_of_hasDerivAt_cdf (P : Measure ℝ)
     (((memLp_const p).sub ((memLp_const (1 : ℝ)).indicator
       (measurableSet_Iic (a := q)).nullMeasurableSet)).const_mul d⁻¹).ae_eq
       (ae_of_all _ fun x ↦ by simp only [h, div_eq_inv_mul, Pi.one_def, Pi.sub_apply])
-  have hcdf : P.real (Iic q) = p := by
-    rw [← cdf_eq_real, cdf_quantile' P hp.1 hp.2 ((continuousAt_cdf_iff P q).1 hF.continuousAt)]
+  have hI : ∫ x, (Iic q).indicator 1 x ∂P = p := by
+    rw [integral_indicator_one measurableSet_Iic, ← cdf_eq_real]
+    exact cdf_quantile' P hp.1 hp.2 ((continuousAt_cdf_iff P q).1 hF.continuousAt)
   have hφ : hmem.toLp h ∈ P.meanZeroL2 ℝ := by
     refine mem_meanZeroL2_iff.2 ((integral_congr_ae hmem.coeFn_toLp).trans ?_)
-    rw [integral_div, integral_sub (integrable_const p) hind,
-      integral_indicator_one measurableSet_Iic, hcdf, integral_const, probReal_univ, one_smul,
-      sub_self, zero_div]
+    rw [integral_div, integral_sub (integrable_const p) hind, hI]
+    simp
   obtain ⟨F, hpath, hder, heff⟩ := efficientInfluence_eq_of_hasDerivWithinAt_tiltPath P
     (fun Q ↦ Q.quantile p) hφ fun g C hg hC hmean ↦ by
       have hD : ∫ x, hmem.toLp h x * g x ∂P = ∫ x, h x * g x ∂P :=
@@ -227,9 +209,9 @@ theorem efficientInfluence_quantile_tiltPath_of_hasDerivAt_cdf (P : Measure ℝ)
       simp only [h, indicator_of_mem, indicator_of_notMem, hx, not_false_eq_true, Pi.one_apply] <;>
       ring
   rw [heff ψ' hψ', ← real_inner_self_eq_norm_sq, L2.inner_def,
-    integral_congr_ae (hmem.coeFn_toLp.mono fun x hx ↦ by rw [hx, Real.inner_apply, hsq]),
-    integral_div, integral_add (integrable_const _) (hind.const_mul _), integral_const_mul,
-    integral_indicator_one measurableSet_Iic, hcdf, integral_const, probReal_univ, one_smul]
+    integral_congr_ae (hmem.coeFn_toLp.mono fun x hx ↦ by rw [hx, Real.inner_apply, hsq])]
+  rw [integral_div, integral_add (integrable_const _) (hind.const_mul _), integral_const_mul, hI]
+  simp
   ring
 
 /-- **The canonical gradient of the quantile, for a law with a density.** Let `P` be a
@@ -252,6 +234,6 @@ theorem efficientInfluence_quantile_tiltPath (P : Measure ℝ) [IsProbabilityMea
             (fun x ↦ (p - (Iic (P.quantile p)).indicator 1 x) / dens (P.quantile p)) ∧
           ‖efficientInfluence F ψ' 0‖ ^ 2 = p * (1 - p) / dens (P.quantile p) ^ 2 :=
   efficientInfluence_quantile_tiltPath_of_hasDerivAt_cdf P p hp
-    (Probability.hasDerivAt_cdf_of_eq_withDensity_of_pos hP hdens hcont hpos) hpos
+    (Probability.hasDerivAt_cdf_of_eq_withDensity_of_nonneg hP hdens hcont hpos.le) hpos
 
 end MeasureTheory.Measure
