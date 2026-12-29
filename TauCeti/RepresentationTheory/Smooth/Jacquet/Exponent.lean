@@ -148,8 +148,7 @@ theorem isJacquetExponent_baseChange_iff_charEigenspace_ne_bot {χ : A →* Lˣ}
 /-- **Free extension of scalars preserves and reflects Jacquet exponents**: a character `χ` with
 values in the base ring is a Jacquet exponent of `ρ` exactly when it is one of `L ⊗ ρ`. -/
 @[simp]
-theorem isJacquetExponent_baseChange_comp_iff {A : Type*} [Group A] {φ : A →* P} {χ : A →* kˣ}
-    [Module.Free k L] [Nontrivial L] :
+theorem isJacquetExponent_baseChange_comp_iff [Module.Free k L] [Nontrivial L] :
     IsJacquetExponent (ρ.baseChange L) N φ ((Units.map (algebraMap k L : k →* L)).comp χ) ↔
       IsJacquetExponent ρ N φ χ :=
   isJacquetExponent_baseChange_iff_charEigenspace_ne_bot.trans
@@ -186,6 +185,16 @@ theorem IsJacquetExponent.apply_eq_apply (h : IsJacquetExponent ρ N φ χ) {a a
   refine Units.ext (smul_left_injective k hx0 ?_)
   simp only [← hx, MonoidHom.comp_apply, ha]
 
+/-- **Jacquet exponents after an extension of scalars.** Let `ρ` be a representation over an
+algebraically closed field `k` and let `L` be a domain over `k`. The Jacquet exponents of `L ⊗ ρ`
+are the Jacquet exponents of `ρ`, with their values mapped to `L`. -/
+theorem isJacquetExponent_baseChange_iff [IsAlgClosed k] {L : Type*} [CommRing L] [IsDomain L]
+    [Algebra k L] {χ : A →* Lˣ} : IsJacquetExponent (ρ.baseChange L) N φ χ ↔
+      ∃ χ₀ : A →* kˣ, (Units.map (algebraMap k L : k →* L)).comp χ₀ = χ ∧
+        IsJacquetExponent ρ N φ χ₀ :=
+  isJacquetExponent_baseChange_iff_charEigenspace_ne_bot.trans
+    (charEigenspace_baseChange_ne_bot_iff _ χ)
+
 end Monoid
 
 variable [Group A] {φ : A →* P}
@@ -202,17 +211,6 @@ theorem IsJacquetExponent.isSmoothCharacter [TopologicalSpace P]
     ((IsSmooth.isOpen_stabilizer x).preimage hφ)
   rw [Subgroup.mem_comap, mem_stabilizer, ← MonoidHom.comp_apply, hx] at ha
   exact Units.ext (smul_left_injective k hx0 (by simpa using ha))
-
-/-- **Jacquet exponents after an extension of scalars.** Let `ρ` be a representation over an
-algebraically closed field `k` and let `L` be a domain over `k`. The Jacquet exponents of `L ⊗ ρ`
-are the Jacquet exponents of `ρ`, with their values mapped to `L`. -/
-theorem isJacquetExponent_baseChange_iff [IsAlgClosed k] {L : Type*} [CommRing L] [IsDomain L]
-    [Algebra k L]
-    {χ : A →* Lˣ} : IsJacquetExponent (ρ.baseChange L) N φ χ ↔
-      ∃ χ₀ : A →* kˣ, (Units.map (algebraMap k L : k →* L)).comp χ₀ = χ ∧
-        IsJacquetExponent ρ N φ χ₀ :=
-  isJacquetExponent_baseChange_iff_charEigenspace_ne_bot.trans
-    (charEigenspace_baseChange_ne_bot_iff _ χ)
 
 end Field
 

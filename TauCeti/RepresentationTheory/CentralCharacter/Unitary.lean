@@ -65,6 +65,11 @@ theorem hasIotaUnitaryCentralCharacter_iff : HasIotaUnitaryCentralCharacter ι �
 
 variable {ι ρ ζ}
 
+/-- The central character of the zero representation is `ι`-unitary. -/
+theorem hasIotaUnitaryCentralCharacter_of_subsingleton [Subsingleton V] :
+    HasIotaUnitaryCentralCharacter ι ρ ζ :=
+  ⟨1, fun _ _ ↦ Subsingleton.elim _ _, by simp⟩
+
 /-- If `Z` acts on a nonzero representation through `ω`, then the central character is `ι`-unitary
 exactly when `|ι (ω z)| = 1` for all `z`. -/
 theorem hasIotaUnitaryCentralCharacter_iff_of_forall_apply_eq_smul [Nontrivial V] {ω : Z →* Eˣ}
@@ -104,11 +109,10 @@ theorem hasIotaUnitaryCentralCharacter_baseChangeAlong_iff {E' : Type*} [Field E
   have hφ : algebraMap E E' = φ := RingHom.algebraMap_toAlgebra φ
   refine (ρ.baseChangeEquivBaseChangeAlongAlgebraMap
     (B := E')).hasIotaUnitaryCentralCharacter_iff.symm.trans ?_
-  rw [hasIotaUnitaryCentralCharacter_iff, hasIotaUnitaryCentralCharacter_iff]
   constructor
   · rintro ⟨ω, hω, hω1⟩
     cases subsingleton_or_nontrivial V with
-    | inl _ => exact ⟨1, fun _ _ ↦ Subsingleton.elim _ _, by simp⟩
+    | inl _ => exact hasIotaUnitaryCentralCharacter_of_subsingleton
     | inr _ =>
       have hinj := Module.FaithfullyFlat.tensorProduct_mk_injective (A := E) (B := E') V
       -- For `v₀ ≠ 0` the vector `1 ⊗ v₀` has the eigenvalue `ω z`, which therefore lies in `E`.

@@ -147,10 +147,8 @@ theorem HasWeilExponents.hasIotaUnitaryCentralCharacter_iff (h : HasWeilExponent
       HasIotaUnitaryCentralCharacter ι' ρ (GeneralLinearGroup.scalar m) := by
   cases subsingleton_or_nontrivial V with
   | inl _ =>
-    have hι (ι : E →+* ℂ) : HasIotaUnitaryCentralCharacter ι ρ (GeneralLinearGroup.scalar m) :=
-      (Representation.hasIotaUnitaryCentralCharacter_iff ι ρ _).2
-        ⟨1, fun _ _ ↦ Subsingleton.elim _ _, by simp⟩
-    exact iff_of_true (hι ι) (hι ι')
+    exact iff_of_true hasIotaUnitaryCentralCharacter_of_subsingleton
+      hasIotaUnitaryCentralCharacter_of_subsingleton
   | inr _ =>
     simp only [Representation.hasIotaUnitaryCentralCharacter_iff]
     refine exists_congr fun ω ↦ and_congr_right fun hω ↦ forall_congr' fun z ↦ ?_

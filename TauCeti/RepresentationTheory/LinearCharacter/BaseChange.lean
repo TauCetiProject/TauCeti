@@ -36,7 +36,7 @@ under scalar extension apply to eigenspaces: for a finitely generated group `G`,
 eigenspace is unchanged by an injective extension of domains, and, for a finite group `G` and a
 lattice over a local ring in which `#G` is invertible, by any extension at all, in particular by
 reduction to the residue field. If `A` is free over `R`, for instance for an extension of fields,
-the `χ_A`-eigenspace is the scalar extension of the `χ`-eigenspace for every group `G` and every
+the `χ_A`-eigenspace is the scalar extension of the `χ`-eigenspace for every monoid `G` and every
 module; over an algebraically closed field every character with a nonzero eigenspace after an
 extension to a domain comes from one with values in the ground field.
 
@@ -117,26 +117,21 @@ theorem baseChange_charTwist (A : Type*) [CommRing A] [Algebra R A] [Monoid G] (
     simp only [baseChange_apply, charTwist_apply, LinearMap.baseChange_smul, MonoidHom.comp_apply,
       Units.coe_map, MonoidHom.coe_ofClass, algebraMap_smul]
 
-variable [Group G] {A : Type*} [CommRing A] [Algebra R A]
+section Monoid
 
-/-- The eigenspace, for the extension of a character `χ`, of an extension of scalars of `ρ` is the
-space of invariants of the extension of scalars of the twist of `ρ` by `χ⁻¹`. -/
-theorem charEigenspace_baseChange_eq_invariants_charTwist (ρ : Representation R G V) (χ : G →* Rˣ) :
-    (ρ.baseChange A).charEigenspace ((Units.map (algebraMap R A : R →* A)).comp χ) =
-      ((charTwist χ⁻¹ ρ).baseChange A).invariants := by
-  rw [charEigenspace_eq_invariants_charTwist, baseChange_charTwist, MonoidHom.comp_inv]
+variable [Monoid G] {A : Type*} [CommRing A] [Algebra R A]
 
-/-- **Eigenspaces commute with free extension of scalars.** The group and the module are
+/-- **Eigenspaces commute with free extension of scalars.** The monoid and the module are
 arbitrary. -/
 theorem charEigenspace_baseChange_of_free [Module.Free R A] (ρ : Representation R G V)
     (χ : G →* Rˣ) :
     (ρ.baseChange A).charEigenspace ((Units.map (algebraMap R A : R →* A)).comp χ) =
       (ρ.charEigenspace χ).baseChange A := by
   ext w
-  rw [charEigenspace_baseChange_eq_invariants_charTwist, mem_invariants,
-    mem_baseChange_iff_fixed_of_free (charTwist χ⁻¹ ρ)]
-  intro v
-  rw [charEigenspace_eq_invariants_charTwist, mem_invariants]
+  rw [mem_baseChange_iff_fixed_of_free (charTwist χ⁻¹ ρ) _ fun v ↦ by
+    rw [mem_charEigenspace_iff_inv_smul]; simp]
+  rw [mem_charEigenspace_iff_inv_smul, baseChange_charTwist]
+  simp
 
 /-- The eigenspace of a character `χ` vanishes after a free extension of scalars to a nontrivial
 ring exactly when it vanishes before. -/
@@ -173,6 +168,17 @@ theorem charEigenspace_baseChange_ne_bot_iff {k L W : Type*} [Field k] [IsAlgClo
     exact ⟨χ₀, rfl, (charEigenspace_baseChange_comp_eq_bot_iff ρ χ₀).not.1 h⟩
   · rintro ⟨χ₀, rfl, h⟩
     exact (charEigenspace_baseChange_comp_eq_bot_iff ρ χ₀).not.2 h
+
+end Monoid
+
+variable [Group G] {A : Type*} [CommRing A] [Algebra R A]
+
+/-- The eigenspace, for the extension of a character `χ`, of an extension of scalars of `ρ` is the
+space of invariants of the extension of scalars of the twist of `ρ` by `χ⁻¹`. -/
+theorem charEigenspace_baseChange_eq_invariants_charTwist (ρ : Representation R G V) (χ : G →* Rˣ) :
+    (ρ.baseChange A).charEigenspace ((Units.map (algebraMap R A : R →* A)).comp χ) =
+      ((charTwist χ⁻¹ ρ).baseChange A).invariants := by
+  rw [charEigenspace_eq_invariants_charTwist, baseChange_charTwist, MonoidHom.comp_inv]
 
 /-- **The rank of an eigenspace does not depend on the domain of scalars.** For an injective
 extension `R → A` of domains and a representation `ρ` of a finitely generated group over `R`, the

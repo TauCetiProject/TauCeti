@@ -67,10 +67,9 @@ example : ∃ (χ : GL (Fin 1) F →* (AlgebraicClosure ℚ)ˣ) (ι ι' : Algebr
     have hmin : X ^ 4 - X ^ 3 - X ^ 2 - X + 1 = minpoly ℚ ζ :=
       minpoly.eq_of_irreducible_of_monic
         irreducible_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one hζ (by monicity!)
-    have hz' : z ∈ (minpoly ℚ ζ).rootSet ℂ :=
-      mem_rootSet.2 ⟨minpoly.ne_zero (Algebra.IsIntegral.isIntegral ζ), hmin ▸ hz⟩
-    rw [← Algebra.IsAlgebraic.range_eval_eq_rootSet_minpoly] at hz'
-    obtain ⟨ψ, hψ⟩ := hz'
+    obtain ⟨ψ, hψ⟩ := IntermediateField.exists_algHom_of_splits_of_aeval
+      (fun y : AlgebraicClosure ℚ ↦ ⟨Algebra.IsIntegral.isIntegral y, IsAlgClosed.splits _⟩)
+      (hmin ▸ hz : aeval z (minpoly ℚ ζ) = 0)
     exact ⟨ψ, hψ⟩
   obtain ⟨z, hz, hz1⟩ :=
     exists_aeval_X_pow_four_sub_X_pow_three_sub_X_sq_sub_X_add_one_eq_zero_and_norm_eq_one
