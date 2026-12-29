@@ -30,7 +30,8 @@ multiplication by the pull-back of `s`, a map `g^* N ⟶ g^* K`, whenever `g ⁻
 
 Push-forward of sections along `f : X ⟶ S` is multiplicative as well: the tensor comparison
 `f_* F ⊗ f_* L ⟶ f_* (F ⊗ L)` sends the product `t ⊗ e` over an open `U` of `S` to the product
-`t ⊗ e` over `f ⁻¹ᵁ U`.
+`t ⊗ e` over `f ⁻¹ᵁ U`. Consequently the projection morphism `M ⊗ g_* N ⟶ g_* (g^* M ⊗ N)` sends
+`m ⊗ n` to `g^* m ⊗ n`.
 
 ## Main results
 
@@ -57,6 +58,8 @@ Push-forward of sections along `f : X ⟶ S` is multiplicative as well: the tens
   sends these products and powers of pull-backs back.
 * `AlgebraicGeometry.Scheme.Modules.pushforward_μ_app_tmulRight`: the tensor comparison
   `f_* F ⊗ f_* L ⟶ f_* (F ⊗ L)` sends `t ⊗ e` over `U` to `t ⊗ e` over `f ⁻¹ᵁ U`.
+* `AlgebraicGeometry.Scheme.Hom.tensorPushforwardHom_app_tmulRight`: on sections, the projection
+  morphism `M ⊗ g_* N ⟶ g_* (g^* M ⊗ N)` sends `m ⊗ n` to `g^* m ⊗ n`.
 
 The pairing formula, multiplication by a local section and its pullback laws are adapted
 from Richard Eager's unpublished Lean formalization of Grassmannians.
@@ -329,3 +332,24 @@ theorem pushforward_μ_app_tmulRight (f : X ⟶ S) (F L : X.Modules) {U : S.Open
     (tmulRight_apply F (L := L) (U := f ⁻¹ᵁ U) e t).symm
 
 end AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open Scheme.Modules
+
+universe u
+
+variable {X Y : Scheme.{u}}
+
+/-- On sections over `U`, the projection morphism `M ⊗ g_* N ⟶ g_* (g^* M ⊗ N)` sends `m ⊗ n` to
+`g^* m ⊗ n`. -/
+theorem tensorPushforwardHom_app_tmulRight (g : Y ⟶ X) (M : X.Modules) (N : Y.Modules)
+    {U : X.Opens} (n : Γ((pushforward g).obj N, U)) (m : Γ(M, U)) :
+    (g.tensorPushforwardHom M N).app U (tmulRight M n m) =
+      tmulRight ((pullback g).obj M) (L := N) (U := g ⁻¹ᵁ U) n (g.pullbackSections M U m) := by
+  rw [tensorPushforwardHom_def, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
+    pullbackSections_apply]
+  exact (congrArg _ (whiskerRight_app_tmulRight _ _ _ _)).trans
+    (pushforward_μ_app_tmulRight g ((pullback g).obj M) N n _)
+
+end AlgebraicGeometry.Scheme.Hom
