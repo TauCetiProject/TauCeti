@@ -12,10 +12,11 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.UnitaryFrame.Orbit
 # Unitary exponential charts along a pair of pants with bounded coefficients
 
 Let `(M, σ)` be a closed symplectic manifold and `u : S → M` a map of the pair of pants
-`S = ℂ ∖ {0, 1}` which converges with its first derivatives along every end `q` to a one-periodic
-orbit of a one-periodic Hamiltonian `H_q`. This file shows that `u` has a unitary frame in whose
-exponential charts the coefficients of the Floer equation are bounded on all of `S`, with their
-derivatives in the fibre
+`S = ℂ ∖ {0, 1}` which converges with its first derivatives along every end `q` to a contractible
+one-periodic orbit of a one-periodic Hamiltonian `H_q`. This file shows that `u` has a unitary frame
+in whose exponential charts the coefficients of the Floer equation, the structure `A` in the chart
+and the Floer operator `G` in the chart rescaled to `ρ^{-1/2} G` by the cylindrical weight `ρ`, are
+`C^m` in the fibre with derivatives in the fibre of order at most `m` bounded on all of `S`
 (`TauCeti.SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_forall_norm_iteratedFDeriv_le`).
 In such a frame both the linearized operator, which it makes a complex linear operator plus a term
 of order zero, and the nonlinear operator on the Sobolev spaces with cylindrical ends can be
@@ -63,18 +64,22 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 /-- **Unitary exponential charts with bounded coefficients along a pair of pants.** Let `(M, σ)` be
 a closed symplectic manifold with a Riemannian metric, `F` a complex inner product space of the
 real dimension of `M`, and `m < n` with `4 ≤ n`. Let `H_q` be one-periodic Hamiltonians of class
-`Cⁿ⁺²` with one-periodic orbits `x_q`, for the three ends `q` of the pair of pants `S`. Let `J` be
-a `Cⁿ` family of almost complex structures on `S × M`, compatible with `σ` along a `Cⁿ` map
-`u : S → M`, and `K` a one-form of class `C^{m+1}` on `S` with values in functions on `M`, which
-beyond the height `T₀` of every end are `J_q(t)`, compatible with `σ`, and `H_q(t) dt`. Suppose
-that along every end `u` converges with its first derivatives, `u` to the orbit `x_q(±t)`.
+`Cⁿ⁺²` with contractible one-periodic orbits `x_q`, for the three ends `q` of the pair of pants
+`S`. Let `J` be a `Cⁿ` family of almost complex structures on `S × M`, compatible with `σ` along a
+`Cⁿ` map `u : S → M`, and `K` a one-form of class `C^{m+1}` on `S` with values in functions on
+`M`. Suppose that beyond the height `T₀` of every end `q`, `J` is `J_q(t)` in the positive end
+chart `φ'_q(s, t)`, for structures `J_q` compatible with `σ`, and `K` is `H_q(t) dt` in the end
+coordinates `ζ_q = s + i t` of `q`, so `ε_q H_q(ε_q t) dt` in the positive end chart, for the sign
+`ε_q = ±1` of the end. Suppose that along every end `u` converges with its first derivatives in
+the positive end chart, `u` to the orbit `x_q(ε_q t)`.
 
 Then there is a `Cⁿ` frame `χ` along `u`, unitary for `J` and `σ` and with asymptotic frames along
 the orbits, a radius `r > 0`, an open neighbourhood `D` of the diagonal of `M` and a constant `C`
 such that for every `z ∈ S` the exponential chart `Φ z y = exp_{u z} (χ z y)` is injective on the
 ball of radius `r`, takes every value `y` with `(u z, y) ∈ D`, has invertible derivatives there,
 and the structure `J` and the Floer operator read in it, the latter rescaled by the cylindrical
-weight, have derivatives in the fibre of order at most `m` bounded by `C`. -/
+weight, are `C^m` in the fibre there with derivatives in the fibre of order at most `m` bounded by
+`C`. -/
 theorem SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_forall_norm_iteratedFDeriv_le
     (hσ : σ.IsSymplectic) (hF : finrank ℝ F = finrank ℝ E) (hn : 4 ≤ n) (hm : m < n)
     (hH : ∀ q, Periodic (H q) 1)
@@ -82,10 +87,6 @@ theorem SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_forall_norm_iterate
     (hKH : ∀ q w y, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w y = H q (q.endCoord w).im y • q.endAngularForm w)
     (hJe : ∀ q s t y, T₀ ≤ s → J (positiveEndChart q (s, t)) y = Jq q t y)
-    (hJq : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
-      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) p.2
-          (Jq q p.1 p.2).toLinearMap.toContinuousLinearMap))
     (hJqω : ∀ q t y, (hσ.isNondegenerate.symplecticFormAt y).Compatible (Jq q t y))
     (hJ : ∀ z ∈ thricePuncturedSphereReal, ∀ y,
       ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
@@ -115,7 +116,16 @@ theorem SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_forall_norm_iterate
         ∀ z ∈ thricePuncturedSphereReal, InjOn (Φ z) (Metric.ball 0 r) ∧
           (∀ y, (u z, y) ∈ D → ∃ v ∈ Metric.ball 0 r, Φ z v = y) ∧
           ∀ v ∈ Metric.ball 0 r, χ z v ∈ expDomain I M (u z) ∧
-            (mfderiv 𝓘(ℝ, F) I (Φ z) v).IsInvertible ∧ ∀ k : ℕ, k ≤ m →
+            (mfderiv 𝓘(ℝ, F) I (Φ z) v).IsInvertible ∧
+            ContDiffAt ℝ m (fun v ↦ ((mfderiv 𝓘(ℝ, F) I (Φ z) v).inverse ∘L
+              (J z (Φ z v)).toLinearMap.toContinuousLinearMap ∘L
+                mfderiv 𝓘(ℝ, F) I (Φ z) v : F →L[ℝ] F)) v ∧
+            ContDiffAt ℝ m (fun v ↦ (√(cylindricalWeight z))⁻¹ •
+              (mfderiv 𝓘(ℝ, F) I (Φ z) v).inverse
+                (σ.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+                  (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+                  (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I)
+                  (fun w ↦ Φ w v) z)) v ∧ ∀ k : ℕ, k ≤ m →
               ‖iteratedFDeriv ℝ k (fun v ↦ (mfderiv 𝓘(ℝ, F) I (Φ z) v).inverse ∘L
                 (J z (Φ z v)).toLinearMap.toContinuousLinearMap ∘L
                   mfderiv 𝓘(ℝ, F) I (Φ z) v) v‖ ≤ C ∧
@@ -137,6 +147,14 @@ theorem SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_forall_norm_iterate
         (𝓝 ((x q).val (q.endSign * t))) := by
     obtain ⟨η, hη⟩ := hu q t ht 0
     exact ((FiberBundle.continuous_proj E (TangentSpace I : M → Type _)).tendsto _).comp hη
+  -- The end structures `J_q` are read off `J` at a fixed height of the end.
+  have hJq (q : Puncture) : ContMDiff (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) p.2
+          (Jq q p.1 p.2).toLinearMap.toContinuousLinearMap) :=
+    (contMDiff_comp_positiveEndChart (fun z hz y ↦ hJ z hz y) q
+      (zero_lt_one.trans_le (le_max_right T₀ 1))).congr fun p ↦ by
+        rw [hJe q _ p.1 p.2 (le_max_left _ _)]
   obtain ⟨T, χ, ρ, Θ, -, hT, hχs, hχ, hχJ, -, hΘ, hχe⟩ :=
     hσ.exists_isPairOfPantsFrame_isUnitaryOrbitFrame (n := n) hF (mod_cast hn) hH hHs
       hJe hJq hJqω hJu hJω hul
@@ -150,9 +168,8 @@ theorem SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_forall_norm_iterate
     (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (K := K) (Θ := Θ)
     (Jq := fun q t y ↦ (Jq q t y).toLinearMap.toContinuousLinearMap)
     (x := fun q t ↦ (x q).val (q.endSign * t)) hσ.isNondegenerate hχm
-    (fun z hz y ↦ (hJ z hz y).of_le hmn') hK hH
-    (fun q ↦ (hHs q).of_le (hmn.trans le_self_add)) (fun q w y h ↦ hKH q w y (hT.trans h))
-    (fun q s t y h ↦ by rw [hJe q s t y (hT.trans h)]) (fun q ↦ (hJq q).of_le hmn') hu
+    (fun z hz y ↦ (hJ z hz y).of_le hmn') hK hH (fun q w y h ↦ hKH q w y (hT.trans h))
+    (fun q s t y h ↦ by rw [hJe q s t y (hT.trans h)]) hu
     (fun q t _ v ↦ (hΘ q t v).of_le hmn) hχe
 
 end TauCeti

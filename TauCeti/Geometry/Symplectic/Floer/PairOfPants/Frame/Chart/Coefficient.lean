@@ -9,10 +9,10 @@ public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Frame.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
 import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.ParametrizedChart
+import TauCeti.Geometry.Symplectic.Floer.Cylinder.Coefficient
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.LinearFamily
-import TauCeti.Geometry.Manifold.VectorBundle.Trivial
-import TauCeti.Topology.VectorBundle.DiscSphere
+import TauCeti.Topology.VectorBundle.Riemannian.Basic
 
 /-!
 # The coefficients of the Floer equation in exponential charts along a pair of pants
@@ -31,9 +31,9 @@ For the nonlinear Floer operator to be differentiable on Sobolev spaces with cyl
 derivatives of these coefficients in `y` must be bounded uniformly in `z`, although `S` is not
 compact. This file proves the bounds
 (`TauCeti.Floer.IsPairOfPantsFrame.exists_forall_norm_iteratedFDeriv_riemannianExpChart_le`): for
-data of class `C^m` in `J` and `C^{m+1}` in `K` and `F`, which on each end are the end data of a
-Hamiltonian `H_q` and structures `J_q(t)`, and a frame which on each end is `Θ_q(t)(u)`, there are
-one radius `r` and one constant `C` with
+data of class `C^m` in `J` and `C^{m+1}` in `K` and `F`, where on each end `K` is `H_q(t) dt` for a
+Hamiltonian `H_q`, and `J` and the frame are `J_q(t)` and `Θ_q(t)(u)` in the positive end chart,
+there are one radius `r` and one constant `C` such that `A` and `ρ^{-1/2} G` are `C^m` in `y` and
 
 `‖D_y^k A(z, y)‖ ≤ C` and `‖ρ(z)^{-1/2} D_y^k G(z, y)‖ ≤ C` for all `z ∈ S`, `‖y‖ < r`, `k ≤ m`,
 
@@ -44,11 +44,12 @@ where `ρ` is the cylindrical weight, whose metric `ρ |dz|²` has cylindrical e
 
 Over a truncation of `S`, which is compact, the bounds are those of continuous functions on a
 compact set. On an end the points `z` leave every compact set, but the chart does not: near
-`z = φ_q(s, t)` it is `Φ w = Ψ (t(w), u(w))` for the family `Ψ (t, x) y = exp_x (Θ_q(t)(x) y)` over
+`z = φ'_q(s, t)` it is `Φ w = Ψ (t(w), u(w))` for the family `Ψ (t, x) y = exp_x (Θ_q(t)(x) y)` over
 `ℝ × M`. As `u` converges with its first derivatives, the points `(t, u)` and the rescaled
-derivatives of `w ↦ (t(w), u(w))` stay in a compact set of the tangent bundle of `ℝ × M`, and
-`TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_iteratedFDeriv_chart_le` bounds the
-coefficients over it.
+derivatives of `w ↦ (t(w), u(w))` stay in a compact set of the tangent bundle of `ℝ × M`
+(`TauCeti.Floer.exists_isCompact_eventually_mem_and_norm_mfderiv_le`), and the bounds over
+cylindrical ends of `TauCeti.Geometry.Symplectic.Floer.Cylinder.Coefficient` apply. The regularity
+of the end data `H_q` and `J_q` follows from that of `K` and `J` on `S`.
 
 ## References
 
@@ -74,225 +75,6 @@ open SmoothTwoForm
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-
-/-! ### Coefficients in frames over a cylinder -/
-
-section Cylinder
-
-/-- The perturbation `h(t) dt` of a cylinder, over the parameters `(t, x)` in `ℝ × M`. -/
-private def endForm (h : ℝ → M → ℝ) (p : ℝ × M) (x : M) :
-    TangentSpace (𝓘(ℝ, ℝ).prod I) p →L[ℝ] ℝ :=
-  h p.1 x • ContinuousLinearMap.fst ℝ ℝ E
-
-private theorem contMDiff_endForm [IsManifold I 1 M] {h : ℝ → M → ℝ} {n : ℕ∞}
-    (hh : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) n (uncurry h)) :
-    ContMDiff ((𝓘(ℝ, ℝ).prod I).tangent.prod I) 𝓘(ℝ) n
-      (fun p : TangentBundle (𝓘(ℝ, ℝ).prod I) (ℝ × M) × M ↦
-        endForm (I := I) h p.1.proj p.2 p.1.snd) := by
-  have h1 : ContMDiff (𝓘(ℝ, ℝ).prod I).tangent 𝓘(ℝ, ℝ).tangent n
-      fun p : TangentBundle (𝓘(ℝ, ℝ).prod I) (ℝ × M) ↦
-        (⟨p.proj.1, p.snd.1⟩ : TangentBundle 𝓘(ℝ, ℝ) ℝ) :=
-    contMDiff_fst.comp contMDiff_equivTangentBundleProd
-  have h2 : ContMDiff (𝓘(ℝ, ℝ).prod I).tangent 𝓘(ℝ, ℝ) n
-      fun p : TangentBundle (𝓘(ℝ, ℝ).prod I) (ℝ × M) ↦ p.snd.1 :=
-    (contMDiff_snd_tangentBundle_modelSpace ℝ 𝓘(ℝ, ℝ)).comp h1
-  have h3 : ContMDiff (𝓘(ℝ, ℝ).prod I).tangent 𝓘(ℝ, ℝ) n
-      fun p : TangentBundle (𝓘(ℝ, ℝ).prod I) (ℝ × M) ↦ p.proj.1 :=
-    contMDiff_fst.comp (contMDiff_proj (TangentSpace (𝓘(ℝ, ℝ).prod I)))
-  exact (hh.comp ((h3.comp contMDiff_fst).prodMk contMDiff_snd)).mul (h2.comp contMDiff_fst)
-
-variable [IsManifold I ∞ M] [FiniteDimensional ℝ E]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [CompactSpace M] [T2Space M]
-
-/-- Bounded velocities `(α, v)` over a compact set of points `(t, x)` of `ℝ × M` form a relatively
-compact set of the tangent bundle of `ℝ × M`. -/
-private theorem isCompact_velocities {𝒦 : Set (ℝ × M)} (h𝒦 : IsCompact 𝒦) (B : ℝ) :
-    IsCompact {ζ : TangentBundle (𝓘(ℝ, ℝ).prod I) (ℝ × M) | ζ.proj ∈ 𝒦 ∧ |ζ.snd.1| ≤ 1 ∧
-      ‖(⟨ζ.proj.2, ζ.snd.2⟩ : TangentBundle I M).snd‖ ≤ B} := by
-  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
-  let g (q : (ℝ × ℝ) × TangentBundle I M) : TangentBundle (𝓘(ℝ, ℝ).prod I) (ℝ × M) :=
-    (equivTangentBundleProd 𝓘(ℝ, ℝ) ℝ I M).symm (⟨q.1.1, q.1.2⟩, q.2)
-  have hg : Continuous g :=
-    (contMDiff_equivTangentBundleProd_symm (n := 0)).continuous.comp
-      (((tangentBundleModelSpaceHomeomorph 𝓘(ℝ, ℝ)).symm.continuous.comp continuous_fst).prodMk
-        continuous_snd)
-  have hc := ((((h𝒦.image continuous_fst).prod (isCompact_Icc (a := (-1 : ℝ)) (b := 1))).prod
-    (isCompact_setOf_norm_le_bundle (F := E) (V := fun x : M ↦ TangentSpace I x)
-      (r := fun _ ↦ B) continuous_const)).inter_right
-    (h𝒦.isClosed.preimage ((continuous_fst.comp continuous_fst).prodMk
-      ((FiberBundle.continuous_proj E (TangentSpace I : M → Type _)).comp
-        continuous_snd)))).image hg
-  convert hc using 1
-  ext ζ
-  constructor
-  · rintro ⟨h1, h2, h3⟩
-    exact ⟨((ζ.proj.1, ζ.snd.1), ⟨ζ.proj.2, ζ.snd.2⟩),
-      ⟨⟨⟨mem_image_of_mem _ h1, abs_le.1 h2⟩, h3⟩, h1⟩, rfl⟩
-  · rintro ⟨q, ⟨⟨⟨-, h2⟩, h3⟩, h1⟩, rfl⟩
-    exact ⟨h1, abs_le.2 h2, h3⟩
-
-variable [FiniteDimensional ℝ W] [I.Boundaryless] {σ : SmoothTwoForm I M} {m : ℕ}
-
-/-- **Uniform coefficients in frames read off a cylinder.** Let `Θ t x : W → T_x M` be frames
-which are regular over a compact set `𝒦` of points `(t, x)`. The coefficients of the Floer equation
-in the exponential chart along `u` in the frame `Θ (ψ₂ w) (u w)`, for a coordinate `ψ` and for data
-which are `j_t` and `h_t dt` in this coordinate, are bounded in terms of `𝒦` and of a bound on the
-rescaled derivatives of `ψ₂` and `u`. -/
-private theorem exists_forall_cylinder_coeff_le (hσ : σ.IsNondegenerate) {R B : ℝ}
-    {Θ : ℝ → ∀ x : M, W →L[ℝ] TangentSpace I x} {𝒦 : Set (ℝ × M)} (h𝒦 : IsCompact 𝒦)
-    (hΘ : ∀ p ∈ 𝒦, ∀ v, ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent (m + 1)
-      (fun q : ℝ × M ↦ (⟨q.2, Θ q.1 q.2 v⟩ : TangentBundle I M)) p)
-    (hR : ∀ p ∈ 𝒦, ∀ y ∈ Metric.closedBall (0 : W) R, Θ p.1 p.2 y ∈ expDomain I M p.2 ∧
-      (mfderiv 𝓘(ℝ, W) I (fun y ↦ riemannianExp I M p.2 (Θ p.1 p.2 y)) y).IsInvertible)
-    {j : ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x}
-    (hj : ContMDiff (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) m
-      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) p.2 (j p.1 p.2)))
-    {h : ℝ → M → ℝ} (hh : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) (m + 1) (uncurry h)) :
-    ∃ C, ∀ (J : ℝ × ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x) (Ks Kt : ℝ × ℝ → M → ℝ)
-      (u : ℝ × ℝ → M) (F : ∀ z, W →L[ℝ] TangentSpace I (u z)) (ψ : ℝ × ℝ → ℝ × ℝ)
-      (L : ℝ × ℝ →L[ℝ] ℝ × ℝ) (z : ℝ × ℝ) (r : ℝ) (y : W),
-      HasFDerivAt ψ L z → MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z →
-      (∀ᶠ w in 𝓝 z, ∀ v, F w v = Θ (ψ w).2 (u w) v) → J z = j (ψ z).2 →
-      (∀ x, Ks z x = h (ψ z).2 x * (L stdComplexLineReal).2) →
-      (∀ x, Kt z x = h (ψ z).2 x * (L stdComplexLineImag).2) → ((ψ z).2, u z) ∈ 𝒦 →
-      (∀ v ∈ ({stdComplexLineReal, stdComplexLineImag} : Set (ℝ × ℝ)),
-        |r * (L v).2| ≤ 1 ∧ ‖r • mfderiv 𝓘(ℝ, ℝ × ℝ) I u z v‖ ≤ B) →
-      y ∈ Metric.closedBall 0 R → let Φ := riemannianExpChart I u F
-      ∀ k : ℕ, k ≤ m →
-        ‖iteratedFDeriv ℝ k (fun y ↦ (mfderiv 𝓘(ℝ, W) I (Φ z) y).inverse ∘L
-          J z (Φ z y) ∘L mfderiv 𝓘(ℝ, W) I (Φ z) y) y‖ ≤ C ∧
-        ‖iteratedFDeriv ℝ k (fun y ↦ r • (mfderiv 𝓘(ℝ, W) I (Φ z) y).inverse
-          (σ.floerOperator J Ks Kt (fun w ↦ Φ w y) z)) y‖ ≤ C := by
-  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  have : IsManifold I 2 M := .of_le (n := ∞) (by simp)
-  let Ψ : ℝ × M → W → M := riemannianExpChart I Prod.snd fun p ↦ Θ p.1 p.2
-  have hΨ (p : ℝ × M) : Ψ p = fun y ↦ riemannianExp I M p.2 (Θ p.1 p.2 y) :=
-    funext (riemannianExpChart_def p)
-  obtain ⟨C, hC⟩ := hσ.exists_forall_norm_iteratedFDeriv_chart_le (IN := 𝓘(ℝ, ℝ).prod I) (m := m)
-    (Ψ := Ψ) (j := fun p ↦ j p.1) (κ := endForm h)
-    ((isCompact_velocities h𝒦 B).prod (isCompact_closedBall (0 : W) R))
-    (fun q hq ↦ contMDiffAt_riemannianExpChart (n := (m + 1 : ℕ))
-      (contMDiffAt_uncurry_of_forall_apply (mod_cast hΘ _ hq.1.1) _) (hR _ hq.1.1 _ hq.2).1)
-    (fun q hq ↦ by rw [hΨ]; exact (hR _ hq.1.1 _ hq.2).2)
-    (fun _ _ ↦ hj.contMDiffAt.comp _
-      ((contMDiffAt_fst.comp _ contMDiffAt_fst).prodMk contMDiffAt_snd))
-    fun _ _ ↦ (contMDiff_endForm (n := (m + 1 : ℕ)) (mod_cast hh)).contMDiffAt
-  refine ⟨C, fun J Ks Kt u F ψ L z r y hψ hu hF hJ hKs hKt hz hv hy ↦ ?_⟩
-  intro Φ
-  have hc := (hψ.snd.hasMFDerivAt).prodMk hu.hasMFDerivAt
-  have hd (v : ℝ × ℝ) : mfderiv 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ, ℝ).prod I) (fun w ↦ ((ψ w).2, u w)) z v =
-      ((L v).2, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z v) := congr($(hc.mfderiv) v)
-  refine hC J Ks Kt Φ z (fun w ↦ ((ψ w).2, u w)) r y hc.mdifferentiableAt ?_ hJ (fun x ↦ ?_)
-    (fun x ↦ ?_) fun v hve ↦ ⟨⟨hz, ?_⟩, hy⟩
-  · filter_upwards [hF] with w hw
-    funext y
-    rw [hΨ]
-    exact (riemannianExpChart_def w y).trans (congrArg _ (hw y))
-  · rw [hd]; exact hKs x
-  · rw [hd]; exact hKt x
-  · dsimp only
-    rw [hd]
-    exact hv v hve
-
-end Cylinder
-
-/-! ### Compactness of the ends -/
-
-section End
-
-variable [IsManifold I ∞ M] [FiniteDimensional ℝ W] [CompactSpace M] [T2Space M]
-
-omit [CompactSpace M] [T2Space M] in
-/-- The points near which a family of frames is regular form a neighbourhood. -/
-private theorem eventually_contMDiffAt_frame {m : ℕ} {Θ : ℝ → ∀ x : M, W →L[ℝ] TangentSpace I x}
-    {p : ℝ × M} (hΘ : ∀ v, ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent (m + 1)
-      (fun q : ℝ × M ↦ (⟨q.2, Θ q.1 q.2 v⟩ : TangentBundle I M)) p) :
-    ∀ᶠ p' in 𝓝 p, ∀ v, ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent (m + 1)
-      (fun q : ℝ × M ↦ (⟨q.2, Θ q.1 q.2 v⟩ : TangentBundle I M)) p' := by
-  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  have : IsManifold I (m + 1) M := .of_le (n := ∞) (mod_cast le_top)
-  have h := contMDiffAt_hom_trivial_of_forall_apply (IB := I) (F := E)
-    (E := fun x : M ↦ TangentSpace I x) (f := Prod.snd) (φ := fun q : ℝ × M ↦ Θ q.1 q.2) hΘ
-  filter_upwards [(contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 h] with p' hp' v
-  exact hp'.clm_bundle_apply (E₁ := Trivial M W)
-    (Bundle.Trivial.contMDiffAt_mk_iff.2 ⟨contMDiffAt_snd, contMDiffAt_const (c := v)⟩)
-
-variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-
-/-- Along an end on which `u` converges with its first derivatives, the points `(t, u)` lie in a
-compact set of points at which the frame `Θ` is regular, and the derivatives of `u` are bounded. -/
-private theorem exists_isCompact_eventually_mem {m : ℕ}
-    {Θ : ℝ → ∀ x : M, W →L[ℝ] TangentSpace I x} {x : ℝ → M} {w : ℝ × ℝ → M}
-    (hΘ : ∀ t ∈ Icc (0 : ℝ) 1, ∀ v, ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent (m + 1)
-      (fun q : ℝ × M ↦ (⟨q.2, Θ q.1 q.2 v⟩ : TangentBundle I M)) (t, x t))
-    (hw : ∀ t ∈ Icc (0 : ℝ) 1, ∀ v : ℝ × ℝ, ∃ η : TangentSpace I (x t), Tendsto
-      (fun ζ ↦ (⟨w ζ, mfderiv 𝓘(ℝ, ℝ × ℝ) I w ζ v⟩ : TangentBundle I M))
-      (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x t, η⟩)) :
-    ∃ 𝒞 : Set (ℝ × M), IsCompact 𝒞 ∧ (∀ p ∈ 𝒞, ∀ v, ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent (m + 1)
-      (fun q : ℝ × M ↦ (⟨q.2, Θ q.1 q.2 v⟩ : TangentBundle I M)) p) ∧
-      ∃ B, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, (t, w (s, t)) ∈ 𝒞 ∧
-        ∀ v ∈ ({stdComplexLineReal, stdComplexLineImag} : Set (ℝ × ℝ)),
-          ‖mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s, t) v‖ ≤ B := by
-  refine isCompact_Icc.induction_on (p := fun A ↦ ∃ 𝒞 : Set (ℝ × M), IsCompact 𝒞 ∧
-    (∀ p ∈ 𝒞, ∀ v, ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent (m + 1)
-      (fun q : ℝ × M ↦ (⟨q.2, Θ q.1 q.2 v⟩ : TangentBundle I M)) p) ∧
-      ∃ B, ∀ᶠ s in atTop, ∀ t ∈ A, (t, w (s, t)) ∈ 𝒞 ∧
-        ∀ v ∈ ({stdComplexLineReal, stdComplexLineImag} : Set (ℝ × ℝ)),
-          ‖mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s, t) v‖ ≤ B) ?_ ?_ ?_ ?_
-  · exact ⟨∅, isCompact_empty, by simp, 0, by simp⟩
-  · rintro A A' hA ⟨𝒞, h𝒞, hr, B, hB⟩
-    exact ⟨𝒞, h𝒞, hr, B, hB.mono fun s hs t ht ↦ hs t (hA ht)⟩
-  · rintro A A' ⟨𝒞, h𝒞, hr, B, hB⟩ ⟨𝒞', h𝒞', hr', B', hB'⟩
-    refine ⟨𝒞 ∪ 𝒞', h𝒞.union h𝒞', fun p hp ↦ hp.elim (hr p) (hr' p), max B B', ?_⟩
-    filter_upwards [hB, hB'] with s hs hs' t ht
-    rcases ht with ht | ht
-    · exact ⟨Or.inl (hs t ht).1, fun v hv ↦ ((hs t ht).2 v hv).trans (le_max_left _ _)⟩
-    · exact ⟨Or.inr (hs' t ht).1, fun v hv ↦ ((hs' t ht).2 v hv).trans (le_max_right _ _)⟩
-  · intro t ht
-    obtain ⟨𝒞, h𝒞t, hsub, h𝒞⟩ :=
-      LocallyCompactSpace.local_compact_nhds _ _ (eventually_contMDiffAt_frame (hΘ t ht))
-    choose η hη using hw t ht
-    have hpos : Tendsto (fun ζ : ℝ × ℝ ↦ (ζ.2, w ζ)) (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 (t, x t)) :=
-      ((tendsto_snd.mono_right nhdsWithin_le_nhds)).prodMk_nhds
-        (((FiberBundle.continuous_proj E (TangentSpace I : M → Type _)).tendsto _).comp (hη 0))
-    have hn (v : ℝ × ℝ) : ∀ᶠ ζ in atTop ×ˢ 𝓝[Icc 0 1] t,
-        ‖mfderiv 𝓘(ℝ, ℝ × ℝ) I w ζ v‖ < ‖η v‖ + 1 :=
-      (((TauCeti.continuous_norm_bundle E (TangentSpace I : M → Type _)).tendsto _).comp
-        (hη v)).eventually_lt_const (lt_add_one _)
-    obtain ⟨P, hP, Q, hQ, hPQ⟩ := eventually_prod_iff.1 ((hpos.eventually h𝒞t).and
-      ((hn stdComplexLineReal).and (hn stdComplexLineImag)))
-    refine ⟨{t | Q t}, hQ, 𝒞, h𝒞, hsub,
-      max (‖η stdComplexLineReal‖ + 1) (‖η stdComplexLineImag‖ + 1), hP.mono fun s hs t' ht' ↦ ?_⟩
-    obtain ⟨h1, h2, h3⟩ := hPQ hs ht'
-    refine ⟨h1, ?_⟩
-    rintro v (rfl | rfl)
-    · exact h2.le.trans (le_max_left _ _)
-    · exact h3.le.trans (le_max_right _ _)
-
-omit [CompactSpace M] [FiniteDimensional ℝ W] in
-/-- The points of a compact set at which a regular family of maps satisfies norm bounds form a
-compact set. -/
-private theorem isCompact_inter_norm_bounds {Θ : ℝ → ∀ x : M, W →L[ℝ] TangentSpace I x}
-    {𝒞 : Set (ℝ × M)} (h𝒞 : IsCompact 𝒞) (hΘ : ∀ p ∈ 𝒞, ∀ v, ContinuousAt
-      (fun q : ℝ × M ↦ (⟨q.2, Θ q.1 q.2 v⟩ : TangentBundle I M)) p) (a b : ℝ) :
-    IsCompact {p ∈ 𝒞 | ∀ v, a * ‖v‖ ≤ ‖Θ p.1 p.2 v‖ ∧ ‖Θ p.1 p.2 v‖ ≤ b * ‖v‖} := by
-  have hc (v : W) : ContinuousOn (fun p : ℝ × M ↦ ‖Θ p.1 p.2 v‖) 𝒞 := fun p hp ↦
-    ((TauCeti.continuous_norm_bundle E (TangentSpace I : M → Type _)).continuousAt.comp
-      (hΘ p hp v)).continuousWithinAt
-  have hcl (v : W) := (hc v).preimage_isClosed_of_isClosed h𝒞.isClosed
-    (isClosed_Icc (a := a * ‖v‖) (b := b * ‖v‖))
-  refine h𝒞.of_isClosed_subset (s := 𝒞) ?_ (sep_subset _ _)
-  convert isClosed_iInter hcl using 1
-  ext p
-  simp only [mem_ofPred_eq, mem_iInter, mem_inter_iff, mem_preimage, mem_Icc]
-  exact ⟨fun h v ↦ ⟨h.1, h.2 v⟩, fun h ↦ ⟨(h 0).1, fun v ↦ (h v).2⟩⟩
-
-end End
 
 /-! ### Velocities rescaled by the cylindrical weight -/
 
@@ -402,6 +184,11 @@ variable (σ F J K m) in
 /-- The bound of the main theorem at a point `z` and a vector `y`. -/
 private def CoeffLE (C : ℝ) (z : ℝ × ℝ) (y : W) : Prop :=
   let Φ := riemannianExpChart I u fun z ↦ (F z : W →L[ℝ] TangentSpace I (u z))
+  ContDiffAt ℝ m (fun y ↦ ((mfderiv 𝓘(ℝ, W) I (Φ z) y).inverse ∘L
+      J z (Φ z y) ∘L mfderiv 𝓘(ℝ, W) I (Φ z) y : W →L[ℝ] W)) y ∧
+    ContDiffAt ℝ m (fun y ↦ (√(cylindricalWeight z))⁻¹ • (mfderiv 𝓘(ℝ, W) I (Φ z) y).inverse
+      (σ.floerOperator J (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) (fun w ↦ Φ w y) z)) y ∧
   ∀ k : ℕ, k ≤ m →
     ‖iteratedFDeriv ℝ k (fun y ↦ (mfderiv 𝓘(ℝ, W) I (Φ z) y).inverse ∘L
       J z (Φ z y) ∘L mfderiv 𝓘(ℝ, W) I (Φ z) y) y‖ ≤ C ∧
@@ -411,8 +198,8 @@ private def CoeffLE (C : ℝ) (z : ℝ × ℝ) (y : W) : Prop :=
 
 omit [I.Boundaryless] [T2Space M] [CompactSpace M] [FiniteDimensional ℝ W] in
 private theorem CoeffLE.mono {C C' : ℝ} {z : ℝ × ℝ} {y : W} (h : CoeffLE σ F J K m C z y)
-    (hC : C ≤ C') : CoeffLE σ F J K m C' z y := fun k hk ↦
-  ⟨(h k hk).1.trans hC, (h k hk).2.trans hC⟩
+    (hC : C ≤ C') : CoeffLE σ F J K m C' z y :=
+  ⟨h.1, h.2.1, fun k hk ↦ ⟨(h.2.2 k hk).1.trans hC, (h.2.2 k hk).2.trans hC⟩⟩
 
 /-- The bounds far out on an end. -/
 private theorem exists_forall_end_coeffLE (hσ : σ.IsNondegenerate) (ha : 0 < a)
@@ -422,7 +209,7 @@ private theorem exists_forall_end_coeffLE (hσ : σ.IsNondegenerate) (ha : 0 < a
         (mfderiv 𝓘(ℝ, W) I (fun y ↦ riemannianExp I M x (T y)) y).IsInvertible)
     (hus : ∀ z ∈ thricePuncturedSphereReal, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z)
     {T₀ : ℝ} {q : Puncture} {H : Puncture → ℝ → M → ℝ} (hH : Periodic (H q) 1)
-    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) (m + 1) (uncurry (H q)))
+    (hh : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) (m + 1) (uncurry (positiveEndHamiltonian H q)))
     (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
     {j : ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x}
@@ -443,23 +230,32 @@ private theorem exists_forall_end_coeffLE (hσ : σ.IsNondegenerate) (ha : 0 < a
       CoeffLE σ F J K m C (positiveEndChart q ζ) y := by
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
-  obtain ⟨𝒞, h𝒞, hΘ𝒞, B, hB⟩ := exists_isCompact_eventually_mem (w := u ∘ positiveEndChart q) hΘ hu
+  obtain ⟨𝒞, h𝒞, hΘ𝒞, B, hB⟩ :=
+    exists_isCompact_eventually_mem_and_norm_mfderiv_le (w := u ∘ positiveEndChart q) hΘ hu
   -- The points of `𝒞` at which `Θ` satisfies the bounds of the frame.
-  have h𝒦 := isCompact_inter_norm_bounds h𝒞 (fun p hp v ↦ (hΘ𝒞 p hp v).continuousAt) a b
+  have h𝒦 := h𝒞.sep_forall_mul_norm_le_norm_le_mul_norm (f := Prod.snd)
+    (φ := fun p v ↦ Θ p.1 p.2 v) (fun p hp v ↦ (hΘ𝒞 p hp v).continuousAt) a b
   have hinj (p : ℝ × M) (h : ∀ v, a * ‖v‖ ≤ ‖Θ p.1 p.2 v‖ ∧ ‖Θ p.1 p.2 v‖ ≤ b * ‖v‖) :
       ∃ T : W ≃L[ℝ] TangentSpace I p.2, ∀ v, T v = Θ p.1 p.2 v := by
     have : FiniteDimensional ℝ (TangentSpace I p.2) := inferInstanceAs (FiniteDimensional ℝ E)
-    obtain ⟨T, hT⟩ := (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq
-      (F 0).toLinearEquiv.finrank_eq).2 ((injective_iff_map_eq_zero (Θ p.1 p.2)).2 fun v hv ↦
+    -- The fibres at `u 0` and at `p.2` are identified with `E` by the tangent trivializations.
+    let e (x : M) : TangentSpace I x ≃L[ℝ] E :=
+      (trivializationAt E (TangentSpace I) x).continuousLinearEquivAt ℝ x
+        (FiberBundle.mem_baseSet_trivializationAt' x)
+    have hd : Module.finrank ℝ W = Module.finrank ℝ (TangentSpace I p.2) :=
+      (((F 0).trans (e (u 0))).trans (e p.2).symm).toLinearEquiv.finrank_eq
+    obtain ⟨T, hT⟩ := (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq hd).2
+      ((injective_iff_map_eq_zero (Θ p.1 p.2)).2 fun v hv ↦
         norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right (by simpa [hv] using (h v).1) ha))
     exact ⟨T, fun v ↦ congr($hT v)⟩
-  obtain ⟨C, hC⟩ := exists_forall_cylinder_coeff_le (B := B + B) (R := R) hσ h𝒦
+  obtain ⟨C, hC⟩ := hσ.exists_forall_norm_iteratedFDeriv_riemannianExpChart_cylinder_le
+    (B := B + B) (R := R) h𝒦
     (fun p hp ↦ hΘ𝒞 p hp.1) (fun p hp y hy ↦ by
       obtain ⟨T, hT⟩ := hinj p hp.2
       have he : (fun y ↦ riemannianExp I M p.2 (T y)) =
         fun y ↦ riemannianExp I M p.2 (Θ p.1 p.2 y) := funext fun y ↦ congrArg _ (hT y)
       have h := hR p.2 T (fun v ↦ by simpa only [hT] using hp.2 v) y hy
-      rwa [he, hT] at h) hj (contMDiff_uncurry_positiveEndHamiltonian hHs)
+      rwa [he, hT] at h) hj hh
   obtain ⟨T, hT⟩ := eventually_atTop.1 (hB.and (eventually_ge_atTop (max T₀ 0)))
   refine ⟨T, C, fun ζ hζ hζt y hy ↦ ?_⟩
   obtain ⟨hmem, hder⟩ := (hT ζ.1 hζ.le).1 ζ.2 hζt
@@ -516,8 +312,8 @@ private theorem exists_forall_truncation_coeffLE (hσ : σ.IsNondegenerate)
     (fun q hq ↦ by rw [hΦ]; exact (hR _ (hmem _ hq.1) _ hq.2).2)
     (fun q hq ↦ hJ _ (hmem _ hq.1) _) fun q hq ↦
       contMDiffAt_planeForm fun v ↦ hK v _ (hmem _ hq.1) _
-  · refine ⟨C, fun z hz y hy k hk ↦ hC J _ _ Φ z id _ y mdifferentiableAt_id
-      (.of_forall fun _ ↦ rfl) rfl (fun x ↦ ?_) (fun x ↦ ?_) (fun v hv ↦ ⟨?_, hy⟩) k hk⟩
+  · refine ⟨C, fun z hz y hy ↦ hC J _ _ Φ z id _ y mdifferentiableAt_id
+      (.of_forall fun _ ↦ rfl) rfl (fun x ↦ ?_) (fun x ↦ ?_) (fun v hv ↦ ⟨?_, hy⟩)⟩
     · rw [mfderiv_id]
       exact congrArg (K (Complex.equivRealProdCLM.symm z) x)
         (by simp : (1 : ℂ) = Complex.equivRealProdCLM.symm stdComplexLineReal)
@@ -546,17 +342,19 @@ at every point of `S`. Let `J` be a `C^m` family of endomorphisms of `TM` over `
 `C^{m+1}` one-form on `S` with values in functions on `M`. Suppose that beyond a height `T₀` of
 every end `q`
 
-* `K = H_q(t) dt` for a one-periodic Hamiltonian `H_q` of class `C^{m+1}`, and `J = J_q(t)` for a
-  `C^m` family `J_q`;
-* `F = Θ_q(t)(u)`, for a family of linear maps `Θ_q(t)(x) : W → T_x M` which is `C^{m+1}` at the
-  points `(t, x_q(t))`, `t ∈ [0, 1]`;
+* in the end coordinates `ζ_q = s + i t` of `q` (`TauCeti.ThricePuncturedSphere.Puncture.endCoord`),
+  `K = H_q(t) dt` for a one-periodic Hamiltonian `H_q`;
+* in the positive end chart `φ'_q(s, t)`, `J = J_q(t)` for a family `J_q`, and `F = Θ_q(t)(u)` for
+  a family of linear maps `Θ_q(t)(x) : W → T_x M` which is `C^{m+1}` at the points `(t, x_q(t))`,
+  `t ∈ [0, 1]`;
 
-and that `u` and its first derivatives converge along the end, `u` to `x_q(t)`. Then there are a
-radius `r > 0`, an open neighbourhood `D` of the diagonal of `M` and a constant `C` such that, for
-every `z ∈ S`, the exponential chart `Φ z y = exp_{u z} (F z y)` is injective on the ball of radius
-`r`, takes every value `x` with `(u z, x) ∈ D`, has invertible derivatives there, and the structure
-`J` and the Floer operator read in it, the latter rescaled by the cylindrical weight, have
-derivatives in `y` of order at most `m` bounded by `C`. -/
+and that, in the positive end chart, `u` and its first derivatives converge along the end, `u` to
+`x_q(t)`. The end data `H_q` and `J_q` are then as regular as `K` and `J`. There are a radius
+`r > 0`, an open neighbourhood `D` of the diagonal of `M` and a constant `C` such that, for every
+`z ∈ S`, the exponential chart `Φ z y = exp_{u z} (F z y)` is injective on the ball of radius `r`,
+takes every value `x` with `(u z, x) ∈ D`, and has invertible derivatives there, and the structure
+`J` and the Floer operator read in it, the latter rescaled by the cylindrical weight, are `C^m` in
+`y` there with derivatives in `y` of order at most `m` bounded by `C`. -/
 theorem IsPairOfPantsFrame.exists_forall_norm_iteratedFDeriv_riemannianExpChart_le
     (hF : IsPairOfPantsFrame σ ω₀ u γ F ρ) (hσ : σ.IsNondegenerate)
     (hFm : ∀ z ∈ thricePuncturedSphereReal, ∀ v, ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I.tangent (m + 1)
@@ -569,13 +367,9 @@ theorem IsPairOfPantsFrame.exists_forall_norm_iteratedFDeriv_riemannianExpChart_
       ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (m + 1)
         (fun p : (ℝ × ℝ) × M ↦ K (Complex.equivRealProdCLM.symm p.1) p.2 v) (z, x))
     (hH : ∀ q, Periodic (H' q) 1)
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) (m + 1) (uncurry (H' q)))
     (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H' q (q.endCoord w).im x • q.endAngularForm w)
     (hJe : ∀ q s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x)
-    (hJq : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) m
-      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) p.2 (Jq q p.1 p.2)))
     (hu : ∀ q, ∀ t ∈ Icc (0 : ℝ) 1, ∀ v : ℝ × ℝ, ∃ η : TangentSpace I (x q t), Tendsto
       (fun ζ ↦ (⟨u (positiveEndChart q ζ),
         mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ positiveEndChart q) ζ v⟩ : TangentBundle I M))
@@ -589,7 +383,14 @@ theorem IsPairOfPantsFrame.exists_forall_norm_iteratedFDeriv_riemannianExpChart_
       ∀ z ∈ thricePuncturedSphereReal, InjOn (Φ z) (Metric.ball 0 r) ∧
         (∀ x, (u z, x) ∈ D → ∃ y ∈ Metric.ball 0 r, Φ z y = x) ∧
         ∀ y ∈ Metric.ball 0 r, F z y ∈ expDomain I M (u z) ∧
-          (mfderiv 𝓘(ℝ, W) I (Φ z) y).IsInvertible ∧ ∀ k : ℕ, k ≤ m →
+          (mfderiv 𝓘(ℝ, W) I (Φ z) y).IsInvertible ∧
+          ContDiffAt ℝ m (fun y ↦ ((mfderiv 𝓘(ℝ, W) I (Φ z) y).inverse ∘L
+            J z (Φ z y) ∘L mfderiv 𝓘(ℝ, W) I (Φ z) y : W →L[ℝ] W)) y ∧
+          ContDiffAt ℝ m (fun y ↦ (√(cylindricalWeight z))⁻¹ •
+            (mfderiv 𝓘(ℝ, W) I (Φ z) y).inverse
+              (σ.floerOperator J (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+                (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+                (fun w ↦ Φ w y) z)) y ∧ ∀ k : ℕ, k ≤ m →
             ‖iteratedFDeriv ℝ k (fun y ↦ (mfderiv 𝓘(ℝ, W) I (Φ z) y).inverse ∘L
               J z (Φ z y) ∘L mfderiv 𝓘(ℝ, W) I (Φ z) y) y‖ ≤ C ∧
             ‖iteratedFDeriv ℝ k (fun y ↦ (√(cylindricalWeight z))⁻¹ •
@@ -607,8 +408,16 @@ theorem IsPairOfPantsFrame.exists_forall_norm_iteratedFDeriv_riemannianExpChart_
     (isCompact_univ (X := M)).exists_pos_forall_injOn_riemannianExp_frame (I := I) W ha b
   have hus (z) (hz : z ∈ thricePuncturedSphereReal) : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z :=
     (contMDiffAt_totalSpace_iff.1 (hFm z hz 0)).1.mdifferentiableAt (by simp)
+  -- The end data are read off `K` and `J` at a fixed height of the end.
+  have hs : 0 < max T₀ 1 := zero_lt_one.trans_le (le_max_right _ _)
+  have hJq (q : Puncture) : ContMDiff (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) m
+      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) p.2 (Jq q p.1 p.2)) :=
+    (contMDiff_comp_positiveEndChart (fun z hz x ↦ hJ z hz x) q hs).congr fun p ↦ by
+      rw [hJe q _ p.1 p.2 (le_max_left _ _)]
   choose T C hC using fun q ↦ exists_forall_end_coeffLE (m := m) hσ ha hab
-    (fun x T hT y hy ↦ ((h x (mem_univ x) T hT).2.1 y hy).imp_right And.left) hus (hH q) (hHs q)
+    (fun x T hT y hy ↦ ((h x (mem_univ x) T hT).2.1 y hy).imp_right And.left) hus (hH q)
+    (contMDiff_uncurry_positiveEndHamiltonian_of_contMDiffAt (hKH q) (hH q) hK)
     (hKH q) (hJq q) (hJe q) (hΘ q) (hFΘ q) (hu q)
   obtain ⟨T', hT'⟩ := (finite_range T).bddAbove
   obtain ⟨C', hC'⟩ := (finite_range C).bddAbove

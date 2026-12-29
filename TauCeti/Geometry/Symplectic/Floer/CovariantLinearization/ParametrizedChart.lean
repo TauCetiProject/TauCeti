@@ -36,15 +36,17 @@ on these linearly, as
 
 `G(z, y) = (dΨ(y))⁻¹ (B(∂_s c, y) + j B(∂_t c, y))` with `B(ζ, y) = dΨ(ζ) - X_{κ(ζ)}`.
 
-So the bounds hold with one constant for all maps `c` whose tangent vectors, possibly rescaled by a
-number `r`, lie in a given compact subset of `TN`
+So the bounds hold with one constant for all maps `c` and points `y` such that the pairs
+`(r ∂_s c, y)` and `(r ∂_t c, y)`, of the tangent vectors rescaled by a number `r` and the point of
+`W`, lie in a fixed compact subset of `TN × W`. The bounds concern `A` and `r G`, the Floer operator
+rescaled by `r`, and both are `C^m` in `y`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_iteratedFDeriv_chart_le`). On a
 cylindrical end this applies to the maps `c = (t, u)` into `ℝ × M`.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_iteratedFDeriv_chart_le`: the uniform
-  bounds.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_iteratedFDeriv_chart_le`: the
+  regularity and the uniform bounds.
 
 ## References
 
@@ -205,8 +207,8 @@ There is a constant `C` with the following property. Let `Φ z : W → M` be a f
 with data `J`, `K_s`, `K_t`, and suppose that near `z` the family is `Ψ ∘ c` for a map `c` into `N`,
 that `J z = j (c z)`, and that `K_s`, `K_t` at `z` are the values of `κ (c z)` on `∂_s c` and
 `∂_t c`. If the vectors `r ∂_s c`, `r ∂_t c` with `y` lie in `S`, then the endomorphisms `J` and
-the Floer operator multiplied by `r`, both read in the chart `Φ z`, have derivatives at `y` of
-order at most `m` bounded by `C`. -/
+the Floer operator multiplied by `r`, both read in the chart `Φ z`, are `C^m` at `y` and have
+derivatives at `y` of order at most `m` bounded by `C`. -/
 theorem IsNondegenerate.exists_forall_norm_iteratedFDeriv_chart_le (hσ : σ.IsNondegenerate)
     {S : Set (TangentBundle IN N × W)} (hS : IsCompact S)
     (hΨ : ∀ q ∈ S, ContMDiffAt (IN.prod 𝓘(ℝ, W)) I (m + 1) (uncurry Ψ) (q.1.proj, q.2))
@@ -224,6 +226,10 @@ theorem IsNondegenerate.exists_forall_norm_iteratedFDeriv_chart_le (hσ : σ.IsN
       (∀ x, Kt z x = κ (c z) x (mfderiv 𝓘(ℝ, ℝ × ℝ) IN c z stdComplexLineImag)) →
       (∀ v ∈ ({stdComplexLineReal, stdComplexLineImag} : Set (ℝ × ℝ)),
         ((⟨c z, r • mfderiv 𝓘(ℝ, ℝ × ℝ) IN c z v⟩ : TangentBundle IN N), y) ∈ S) →
+      ContDiffAt ℝ m (fun y ↦ (mfderiv 𝓘(ℝ, W) I (Φ z) y).inverse ∘L
+          J z (Φ z y) ∘L mfderiv 𝓘(ℝ, W) I (Φ z) y) y ∧
+        ContDiffAt ℝ m (fun y ↦ r • (mfderiv 𝓘(ℝ, W) I (Φ z) y).inverse
+          (σ.floerOperator J Ks Kt (fun w ↦ Φ w y) z)) y ∧
       ∀ k : ℕ, k ≤ m →
         ‖iteratedFDeriv ℝ k (fun y ↦ (mfderiv 𝓘(ℝ, W) I (Φ z) y).inverse ∘L
           J z (Φ z y) ∘L mfderiv 𝓘(ℝ, W) I (Φ z) y) y‖ ≤ C ∧
@@ -242,32 +248,44 @@ theorem IsNondegenerate.exists_forall_norm_iteratedFDeriv_chart_le (hσ : σ.IsN
   obtain ⟨CA, hCA⟩ := hS.exists_forall_norm_iteratedFDeriv_right_le fun q hq ↦ (hreg q hq).1
   obtain ⟨C₁, hC₁⟩ := hS.exists_forall_norm_iteratedFDeriv_right_le hg₁
   obtain ⟨C₂, hC₂⟩ := hS.exists_forall_norm_iteratedFDeriv_right_le hg₂
-  refine ⟨max CA (C₁ + C₂), fun J Ks Kt Φ z c r y hc hΦ hJ hKs hKt hv k hk ↦ ?_⟩
+  refine ⟨max CA (C₁ + C₂), fun J Ks Kt Φ z c r y hc hΦ hJ hKs hKt hv ↦ ?_⟩
   have h₁ := hv _ (Or.inl rfl)
   have h₂ := hv _ (Or.inr rfl)
   have hz : Φ z = Ψ (c z) := hΦ.self_of_nhds
-  constructor
+  have hslice {V : Type _} [NormedAddCommGroup V] [NormedSpace ℝ V]
+      {g : TangentBundle IN N → W → V} {q : TangentBundle IN N × W}
+      (hg : ContMDiffAt (IN.tangent.prod 𝓘(ℝ, W)) 𝓘(ℝ, V) m (uncurry g) q) :
+      ContDiffAt ℝ m (g q.1) q.2 :=
+    (hg.comp q.2 (contMDiffAt_const.prodMk contMDiffAt_id)).contDiffAt
+  have hev : (fun y ↦ r • (mfderiv 𝓘(ℝ, W) I (Φ z) y).inverse
+      (σ.floerOperator J Ks Kt (fun w ↦ Φ w y) z)) =ᶠ[𝓝 y]
+      g₁ ⟨c z, r • mfderiv 𝓘(ℝ, ℝ × ℝ) IN c z stdComplexLineReal⟩ +
+        g₂ ⟨c z, r • mfderiv 𝓘(ℝ, ℝ × ℝ) IN c z stdComplexLineImag⟩ := by
+    have hcy : ∀ᶠ y' in 𝓝 y, MDifferentiableAt IN I (fun p ↦ Ψ p y') (c z) := by
+      filter_upwards [(Continuous.prodMk_right (c z)).continuousAt.eventually
+        ((hΨ _ h₁).eventually_mdifferentiableAt (by simp))] with y' hy'
+      exact hy'.comp (c z) (mdifferentiableAt_id.prodMk mdifferentiableAt_const)
+    -- The inverse differential of a chart `f = g` at `y'`, after transporting a vector from the
+    -- tangent space at `g y'` to the one at `f y'`, is the inverse differential of `g`.
+    have htr {f g : W → M} (hfg : g = f) {y' : W} (v : TangentSpace I (g y')) :
+        (mfderiv 𝓘(ℝ, W) I f y').inverse (tangentSpaceCast I (g y') (f y') v) =
+          (mfderiv 𝓘(ℝ, W) I g y').inverse v := by
+      subst hfg
+      rfl
+    filter_upwards [hcy] with y' hy'
+    rw [Pi.add_apply, ← σ.floerOperator_congr_of_eventuallyEq J Ks Kt
+      (u := fun w ↦ Ψ (c w) y') (hΦ.mono fun w hw ↦ (congrFun hw y').symm), htr hz.symm]
+    exact smul_inverse_floerOperator_eq r hc hy' hJ hKs hKt
+  have hd₁ := hslice (hg₁ _ h₁)
+  have hd₂ := hslice (hg₂ _ h₂)
+  refine ⟨?_, (hd₁.add hd₂).congr_of_eventuallyEq hev, fun k hk ↦ ⟨?_, ?_⟩⟩
+  · rw [hz, hJ]
+    exact hslice (hreg _ h₁).1
   · rw [hz, hJ]
     exact (hCA _ h₁ k hk).trans (le_max_left _ _)
-  · have hslice {g : TangentBundle IN N → W → W} {q : TangentBundle IN N × W}
-        (hg : ContMDiffAt (IN.tangent.prod 𝓘(ℝ, W)) 𝓘(ℝ, W) m (uncurry g) q) :
-        ContDiffAt ℝ k (g q.1) q.2 :=
-      ((hg.comp q.2 (contMDiffAt_const.prodMk contMDiffAt_id)).contDiffAt).of_le (mod_cast hk)
-    have hev : (fun y ↦ r • (mfderiv 𝓘(ℝ, W) I (Φ z) y).inverse
-        (σ.floerOperator J Ks Kt (fun w ↦ Φ w y) z)) =ᶠ[𝓝 y]
-        g₁ ⟨c z, r • mfderiv 𝓘(ℝ, ℝ × ℝ) IN c z stdComplexLineReal⟩ +
-          g₂ ⟨c z, r • mfderiv 𝓘(ℝ, ℝ × ℝ) IN c z stdComplexLineImag⟩ := by
-      have hcy : ∀ᶠ y' in 𝓝 y, MDifferentiableAt IN I (fun p ↦ Ψ p y') (c z) := by
-        filter_upwards [(Continuous.prodMk_right (c z)).continuousAt.eventually
-          ((hΨ _ h₁).eventually_mdifferentiableAt (by simp))] with y' hy'
-        exact hy'.comp (c z) (mdifferentiableAt_id.prodMk mdifferentiableAt_const)
-      filter_upwards [hcy] with y' hy'
-      rw [hz]
-      exact (congrArg (fun v : E ↦ r • (mfderiv 𝓘(ℝ, W) I (Ψ (c z)) y').inverse v)
-        (σ.floerOperator_congr_of_eventuallyEq J Ks Kt (hΦ.mono fun w hw ↦ congrFun hw y'))).trans
-        (smul_inverse_floerOperator_eq r hc hy' hJ hKs hKt)
-    have hd₂ := hslice (hg₂ _ h₂)
-    rw [(hev.iteratedFDeriv ℝ k).eq_of_nhds, iteratedFDeriv_add_apply (hslice (hg₁ _ h₁)) hd₂]
+  · have hk' : (k : WithTop ℕ∞) ≤ m := mod_cast hk
+    rw [(hev.iteratedFDeriv ℝ k).eq_of_nhds,
+      iteratedFDeriv_add_apply (hd₁.of_le hk') (hd₂.of_le hk')]
     exact ((norm_add_le _ _).trans (add_le_add (hC₁ _ h₁ k hk) (hC₂ _ h₂ k hk))).trans
       (le_max_right _ _)
 

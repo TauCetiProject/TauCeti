@@ -15,10 +15,10 @@ import TauCeti.Topology.Instances.Real.Periodic
 # Unitary frames along a pair of pants which are unitary orbit frames on the ends
 
 Let `(M, σ)` be a closed symplectic manifold and `u : S → M` a map of the pair of pants
-`S = ℂ ∖ {0, 1}` which converges along every end `q`, uniformly in the angle, to a one-periodic
-orbit `x_q` of a one-periodic Hamiltonian `H_q`. Let `J` be compatible almost complex structures
-on `S × M` which far out on the end `q` are `J_q(t)` in the positive end chart. The index theorem
-for the linearized Floer operator along `u`
+`S = ℂ ∖ {0, 1}` which converges along every end `q`, uniformly in the angle, to a contractible
+one-periodic orbit `x_q` of a one-periodic Hamiltonian `H_q`. Let `J` be compatible almost complex
+structures on `S × M` which far out on the end `q` are `J_q(t)` in the positive end chart. The index
+theorem for the linearized Floer operator along `u`
 (`TauCeti.Floer.IsPairOfPantsFrame.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq`)
 reads the operator in a unitary frame `χ` along `u` which far out on each end is `Θ_q(t)(u)` for a
 unitary frame `Θ_q` near the orbit `x_q` (`TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame`). This file
@@ -338,22 +338,6 @@ private theorem exists_isPairOfPantsFrame_eq_orbitFrame (hσ : σ.IsSymplectic)
   · rw [hχψ q hq z hz, hψ q z ((lt_add_one T).trans_le hz)]
   · rw [hχg z hz, hψ _ z ((lt_add_one T).trans_le hz)]
 
-omit [FiniteDimensional ℂ F] [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
-  [CompactSpace M] in
-/-- A family `Θ` of frames, `Cⁿ` on an open subset `W` of `S¹ × M`, sends a `Cⁿ` family of vectors
-`g(t)` to a map which is `Cⁿ` in `(t, y)` at the points over `W`. -/
-private theorem contMDiffAt_orbitFrame_apply {W : Set (AddCircle (1 : ℝ) × M)} (hW : IsOpen W)
-    {Θ : AddCircle (1 : ℝ) → ∀ y : M, F →L[ℝ] TangentSpace I y}
-    (hΘ : ContMDiffOn ((𝓘(ℝ, ℝ).prod I).prod 𝓘(ℝ, F)) I.tangent n
-      (fun p : (AddCircle (1 : ℝ) × M) × F ↦ (⟨p.1.2, Θ p.1.1 p.1.2 p.2⟩ : TangentBundle I M))
-      (W ×ˢ univ)) {g : ℝ → F} (hg : ContDiff ℝ n g) {t : ℝ} {y : M}
-    (h : ((t : AddCircle (1 : ℝ)), y) ∈ W) :
-    ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent n
-      (fun p : ℝ × M ↦ (⟨p.2, Θ p.1 p.2 (g p.1)⟩ : TangentBundle I M)) (t, y) :=
-  (hΘ.contMDiffAt (prod_mem_nhds (hW.mem_nhds h) univ_mem)).comp (t, y)
-    ((((AddCircle.contMDiff_coe 1 n).comp contMDiff_fst).prodMk contMDiff_snd).prodMk
-      (hg.contMDiff.comp contMDiff_fst)).contMDiffAt
-
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpace M]
   [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] in
 /-- Structures `J` which beyond the height `T₀` of the end `q` are `J_q(t)` in the positive end
@@ -387,11 +371,11 @@ private theorem apply_positiveEndChart_eq {q : Puncture} {T : ℝ}
 /-- **Unitary frames along a pair of pants which are unitary orbit frames on the ends.** Let
 `(M, σ)` be a closed symplectic manifold and `F` a complex inner product space of the real
 dimension of `M`, and let `n ≥ 4`. Let `H_q` be one-periodic Hamiltonians of class `Cⁿ⁺²` and
-`x_q` one-periodic orbits of `H_q`, for the three ends `q` of the pair of pants `S`. Let `J` be
-almost complex structures, compatible with `σ` along a map `u : S → M` and forming a `Cⁿ` map
-`z ↦ J z (u z)` on `S`, which beyond the height `T₀` of every end are a one-periodic `Cⁿ` family
-`J_q(t)` of compatible structures in the positive end chart. Suppose that along every end `u`
-converges to the orbit `x_q(±t)` as `s → ∞`, at every angle `t ∈ [0, 1]` within `[0, 1]`.
+`x_q` contractible one-periodic orbits of `H_q`, for the three ends `q` of the pair of pants `S`.
+Let `J` be almost complex structures, compatible with `σ` along a map `u : S → M` and forming a
+`Cⁿ` map `z ↦ J z (u z)` on `S`, which beyond the height `T₀` of every end are a one-periodic `Cⁿ`
+family `J_q(t)` of compatible structures in the positive end chart. Suppose that along every end
+`u` converges to the orbit `x_q(±t)` as `s → ∞`, at every angle `t ∈ [0, 1]` within `[0, 1]`.
 
 Then there are a height `T ≥ T₀` and a `Cⁿ` frame `χ` along `u`, complex linear for `J`, which is
 a symplectic frame with asymptotic frames along the loops of the orbits
@@ -471,12 +455,20 @@ theorem SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_isUnitaryOrbitFrame
       simpa only [Θ, Ψ, ↓reduceIte] using
         (hΘ' .inf).comp_unitary_loop (fun v ↦ (hg v).of_le hn') hg1
     · simpa only [Θ, Ψ, hq, ↓reduceIte] using hΘ' q
-  · by_cases hq : q = .inf
+  · -- `Θ'_q` is `Cⁿ` on `W_q × F`, pulled back along `(t, y) ↦ ((t mod 1, y), g t)`.
+    have hc {g : ℝ → F} (hg : ContDiff ℝ n g) :
+        ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent n
+          (fun p : ℝ × M ↦ (⟨p.2, Θ' q p.1 p.2 (g p.1)⟩ : TangentBundle I M))
+          (t, (x q).val (q.endSign * t)) :=
+      ((hΘs q).contMDiffAt (prod_mem_nhds ((hW q).mem_nhds (hWx q t)) univ_mem)).comp
+        (t, (x q).val (q.endSign * t))
+        ((((AddCircle.contMDiff_coe 1 n).comp contMDiff_fst).prodMk contMDiff_snd).prodMk
+          (hg.contMDiff.comp contMDiff_fst)).contMDiffAt
+    by_cases hq : q = .inf
     · subst hq
       simp only [Θ, ↓reduceIte]
-      exact contMDiffAt_orbitFrame_apply (hW .inf) (hΘs .inf) (hg v) (hWx .inf t)
-    · simpa only [Θ, hq, ↓reduceIte] using
-        contMDiffAt_orbitFrame_apply (hW q) (hΘs q) (contDiff_const (c := v)) (hWx q t)
+      exact hc (hg v)
+    · simpa only [Θ, hq, ↓reduceIte] using hc (contDiff_const (c := v))
   · by_cases hq : q = .inf
     · subst hq
       simp only [Θ, ↓reduceIte]

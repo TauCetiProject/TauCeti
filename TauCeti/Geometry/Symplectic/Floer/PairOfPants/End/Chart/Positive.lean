@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.Shift
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
+import Mathlib.Geometry.Manifold.Algebra.Structures
 import Mathlib.MeasureTheory.Function.Floor
 
 /-!
@@ -102,6 +103,10 @@ apply to all three ends.
   `TauCeti.Floer.perturbationPullback_positiveEndChart_of_le`: where a
   perturbation is `H_q(t) dt` on the end `q`, its pullback along the positive end chart is
   `H'_q(t) dt`.
+* `TauCeti.Floer.contMDiff_comp_positiveEndChart`: a map `Cⁿ` on `S × M` is `Cⁿ` read in the
+  positive end chart at a fixed height.
+* `TauCeti.Floer.contMDiff_uncurry_positiveEndHamiltonian_of_contMDiffAt`: where a perturbation
+  `Cⁿ` on `S × M` is `H_q(t) dt` on the end `q`, the end Hamiltonian `H'_q` is `Cⁿ`.
 * `TauCeti.Floer.perturbation_positiveEndChart_eq_mul_of_le`,
   `TauCeti.Floer.differentiableAt_perturbation_positiveEndChart`: there, at a point of the end,
   each component of the perturbation is a constant multiple of `H_q(t₀)`, so it is differentiable
@@ -941,6 +946,46 @@ theorem perturbationPullback_positiveEndChart_stdComplexLineImag_of_le {X : Type
   rw [perturbationPullback_positiveEndChart,
     perturbationPullback_endChart_stdComplexLineImag_of_le hKH hH
       (by simpa [← mul_assoc] using hζ), positiveEndHamiltonian_apply, Prod.smul_snd, smul_eq_mul]
+
+/-- A map `Cⁿ` at the points of `S × M` is `Cⁿ` read in the positive end chart at a fixed positive
+height `s`: `(t, x) ↦ f(φ'_q(s, t), x)` is `Cⁿ` on `ℝ × M`. -/
+theorem contMDiff_comp_positiveEndChart {E G M EN GN N : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M]
+    [ChartedSpace G M] [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace GN]
+    {IN : ModelWithCorners ℝ EN GN} [TopologicalSpace N] [ChartedSpace GN N] {n : WithTop ℕ∞}
+    {f : (ℝ × ℝ) × M → N}
+    (hf : ∀ z ∈ thricePuncturedSphereReal, ∀ x, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) IN n f (z, x))
+    (q : Puncture) {s : ℝ} (hs : 0 < s) :
+    ContMDiff (𝓘(ℝ, ℝ).prod I) IN n fun p : ℝ × M ↦ f (positiveEndChart q (s, p.1), p.2) :=
+  fun p ↦ (hf _ (positiveEndChart_mem_thricePuncturedSphereReal (z := (s, p.1)) hs) p.2).comp p
+    (((((contDiff_positiveEndChart q n).comp (contDiff_const.prodMk contDiff_id)).contMDiff.comp
+      contMDiff_fst).prodMk contMDiff_snd) p)
+
+/-- **The end Hamiltonian is as regular as the perturbation.** Where `K = H_q(t) dt` on the end `q`
+and the components of `K` are `Cⁿ` on `S × M`, the end Hamiltonian `H'_q(t, x)` of the positive
+end is `Cⁿ` on `ℝ × M`: it is the pullback of `K` to `∂_t` at a fixed height of the end. -/
+theorem contMDiff_uncurry_positiveEndHamiltonian_of_contMDiffAt {E G M : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G] {I : ModelWithCorners ℝ E G}
+    [TopologicalSpace M] [ChartedSpace G M] {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ}
+    {T₀ : ℝ} {q : Puncture} {n : WithTop ℕ∞}
+    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : Periodic (H q) 1)
+    (hK : ∀ v : ℂ, ∀ z ∈ thricePuncturedSphereReal, ∀ x,
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n
+        (fun p : (ℝ × ℝ) × M ↦ K (Complex.equivRealProdCLM.symm p.1) p.2 v) (z, x)) :
+    ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) n (uncurry (positiveEndHamiltonian H q)) := by
+  have hs : 0 < max T₀ 1 := zero_lt_one.trans_le (le_max_right _ _)
+  have hv : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ × ℝ) n
+      fun p : ℝ × M ↦ fderiv ℝ (positiveEndChart q) (max T₀ 1, p.1) stdComplexLineImag :=
+    ((((contDiff_positiveEndChart q (n + 1)).fderiv_right le_rfl).comp
+      (contDiff_const.prodMk contDiff_id)).clm_apply contDiff_const).contMDiff.comp contMDiff_fst
+  refine (((contDiff_fst.contMDiff.comp hv).mul (contMDiff_comp_positiveEndChart (hK 1) q hs)).add
+    ((contDiff_snd.contMDiff.comp hv).mul
+      (contMDiff_comp_positiveEndChart (hK Complex.I) q hs))).congr fun p ↦ ?_
+  rw [uncurry_apply_pair, ← perturbationPullback_positiveEndChart_stdComplexLineImag_of_le hKH hH
+    (ζ := (max T₀ 1, p.1)) (le_max_left _ _), perturbationPullback_apply]
+  simp only [Pi.add_apply, Pi.mul_apply, comp_apply]
 
 /-- Where `K = H_q(t) dt` on the end `q`, its pullback along the positive end chart is
 `H'_q(t) dt`: it sends a vector `w` to the multiple of the end Hamiltonian `H'_q(t)` of the positive
