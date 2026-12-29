@@ -20,6 +20,7 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Dominance
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.FundamentalGroup
 import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.GroupTheory.Perm.PermCongr
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
 import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Classes
 
 /-!
@@ -57,7 +58,10 @@ The coordinates also give:
   of the determinants of its diagonal blocks
   (`TauCeti.GeneralLinear.ord_det_toBlock_iwahoriWeylLift`), and a sufficient condition on the
   entries of an integral matrix for conjugation by a lift to map it into the Iwahori subgroup
-  (`TauCeti.GeneralLinear.iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori`).
+  (`TauCeti.GeneralLinear.iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori`);
+* the Iwahori–Bruhat decomposition: over a discretely valued field, the values of this lift
+  represent all double cosets of the Iwahori subgroup
+  (`TauCeti.GeneralLinear.exists_mem_doubleCoset_iwahoriWeylLift`).
 
 See I. G. Macdonald, *Affine Hecke Algebras and Orthogonal Polynomials* (2003), Chapters 1–2,
 for the affine root hyperplanes and the extended affine Weyl group.
@@ -601,5 +605,52 @@ theorem iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori {ι O L : Type*} [Fintyp
   · have := he h
     rw [ite_eq_left hij] at this
     exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_of_mem _ hπ _ (by omega))
+
+/-! ### The Iwahori–Bruhat decomposition -/
+
+section IwahoriBruhat
+
+open _root_.Matrix DoubleCoset
+
+variable {R K ι : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Field K]
+  [Algebra R K] [IsFractionRing R K] [Fintype ι] [LinearOrder ι]
+
+/-- **The Iwahori–Bruhat decomposition over a discretely valued field.** If `u ∈ Kˣ` is the image of
+a uniformizer of the discrete valuation ring `R`, every element of `GL_ι(K)` lies in the double
+coset `I m_w I` of the lift `m_w` of some element `w` of the Iwahori–Weyl group, where `I` is the
+Iwahori subgroup of `GL_ι(R)`. -/
+theorem exists_mem_doubleCoset_iwahoriWeylLift {ϖ : R} (hϖ : Irreducible ϖ) {u : Kˣ}
+    (hu : (u : K) = algebraMap R K ϖ) (g : GL ι K) :
+    ∃ w : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι,
+      g ∈ doubleCoset (iwahoriWeylLift u w)
+        ((iwahori ι R).map (GeneralLinearGroup.map (algebraMap R K)))
+        ((iwahori ι R).map (GeneralLinearGroup.map (algebraMap R K))) := by
+  -- Pass to the valuation subring of `K` isomorphic to `R`.
+  let A : ValuationSubring K := (ValuationRing.valuation R K).valuationSubring
+  have hA : (iwahori ι A).map (GeneralLinearGroup.map (algebraMap A K)) =
+      (iwahori ι R).map (GeneralLinearGroup.map (algebraMap R K)) := by
+    simpa using (map_map_algebraMap_iwahori_of_surjective (m := ι) (K := K) (L := K)
+      (f := ((ValuationRing.equivInteger R K : R ≃+* A) : R →+* A)) (g := RingHom.id K)
+      (fun x ↦ (ValuationRing.coe_equivInteger_apply R K x).symm)
+      (ValuationRing.equivInteger R K).surjective).symm
+  have hle : (iwahoriOne ι A).map (GeneralLinearGroup.map (algebraMap A K)) ≤
+      (iwahori ι R).map (GeneralLinearGroup.map (algebraMap R K)) :=
+    hA ▸ Subgroup.map_mono iwahoriOne_le_iwahori
+  obtain ⟨x, hx, t, σ, y, hy, rfl⟩ :=
+    exists_eq_mul_diagGL_mul_permutationGL_mul_mem_map_iwahoriOne A g
+  -- Split the entries of `t` into units of `R` and powers of `ϖ`.
+  have ht (i : ι) : ∃ (e : ℤ) (v : Rˣ), t i = Units.map (algebraMap R K) v * u ^ e := by
+    obtain ⟨e, v, h⟩ := IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible hϖ
+      (t i).ne_zero
+    exact ⟨e, v, Units.ext (by simp [h, hu, Units.smul_def, Algebra.smul_def])⟩
+  choose e v hv using ht
+  refine ⟨⟨fun i ↦ .ofAdd (-e i), σ⟩, mem_doubleCoset.mpr
+    ⟨x * GeneralLinearGroup.map (algebraMap R K) (GeneralLinearGroup.diagonal v),
+      mul_mem (hle hx) (Subgroup.mem_map_of_mem _ (diagGL_mem_upperTriangularCongruenceSubgroup v)),
+      y, hle hy, ?_⟩⟩
+  have : t = (fun i ↦ Units.map (algebraMap R K : R →* K) (v i)) * fun i ↦ u ^ e i := funext hv
+  simp [iwahoriWeylLift_apply, this, map_diagGL, mul_assoc]
+
+end IwahoriBruhat
 
 end TauCeti.GeneralLinear
