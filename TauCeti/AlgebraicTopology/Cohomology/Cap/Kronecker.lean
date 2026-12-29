@@ -68,7 +68,8 @@ singular chains is the left unitor.
 Capping into degree zero is the Kronecker pairing up to the augmentation: for a class
 `α ∈ Hⁿ(X; R, M)` and a class `x ∈ Hₙ(X; R)`, the cap product `x ⌢ α ∈ H₀(X; M)` taken along the
 right unitors `R ⟶ R ⊗ 𝟙` and `M ⊗ 𝟙 ⟶ M` has augmentation `ε (x ⌢ α) = ⟨α, x⟩`
-(`TopCat.singularCap_comp_singularHomology₀ε`), and likewise for a relative class
+(`TopCat.singularCap_comp_singularHomology₀ε`, and `TopCat.singularHomology₀ε_singularCapLinearMap`
+for the cap product over a commutative ring), and likewise for a relative class
 `α ∈ Hⁿ(X, A; R, M)` and a relative class `x ∈ Hₙ(X, A; R)` of a topological pair `(X, A)`
 (`TopPair.singularCap_comp_singularHomology₀ε`).  On chains,
 the back `0`-face of each singular `n`-simplex is a vertex, whose augmentation is the identity.
@@ -439,6 +440,19 @@ theorem singularCap_comp_singularHomology₀ε (X : TopCat.{w}) (k : Type*) [Rin
   -- In degree zero every chain is a cycle.
   simp only [HomologicalComplex.iCyclesIso_hom_inv_id_assoc]
   exact Category.assoc _ _ _
+
+/-- **The augmentation of a cap product into degree zero**, `ε (b ⌢ α) = ⟨α, b⟩`, with
+coefficients in a commutative ring. -/
+theorem singularHomology₀ε_singularCapLinearMap (k : Type w) [CommRing k] (X : TopCat.{w}) {p : ℕ}
+    (b : ((singularHomologyFunctor (ModuleCat.{w} k) p).obj (𝟙_ (ModuleCat.{w} k))).obj X)
+    (α : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) p) :
+    X.singularHomology₀ε (𝟙_ (ModuleCat.{w} k)) (X.singularCapLinearMap k (add_zero p) b α) =
+      (X.singularKronecker k p α).hom b := by
+  have h := singularCap_comp_singularHomology₀ε (R := 𝟙_ (ModuleCat.{w} k))
+    (M := 𝟙_ (ModuleCat.{w} k)) X k p (add_zero p) α
+  rw [← unitors_equal, ← unitors_inv_equal] at h
+  rw [singularCapLinearMap_apply]
+  exact ConcreteCategory.congr_hom h b
 
 end TopCat
 

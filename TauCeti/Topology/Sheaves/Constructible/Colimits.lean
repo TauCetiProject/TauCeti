@@ -7,13 +7,13 @@ module
 
 public import Mathlib.CategoryTheory.ObjectProperty.Kernels
 public import TauCeti.Topology.Sheaves.Constructible.Basic
-import Mathlib.Algebra.Category.ModuleCat.Biproducts
-import Mathlib.RingTheory.Finiteness.Basic
-import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.Algebra.Category.FGModuleCat.Basic
+import TauCeti.Algebra.Category.ModuleCat.Colimits
+import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 import TauCeti.CategoryTheory.ObjectProperty.Kernels
-import TauCeti.CategoryTheory.Sites.ConstantSheaf
 import TauCeti.CategoryTheory.Sites.Limits
 import TauCeti.Topology.Constructible.Partition
+import TauCeti.Topology.Sheaves.LocallyConstant.ConstantSheaf
 
 /-!
 # Finite colimits of constructible sheaves
@@ -93,19 +93,6 @@ theorem isFiniteConstantMapOn_iff {F G : X.Sheaf (ModuleCat.{u} Λ)} {f : F ⟶ 
             (ModuleCat.{u} Λ)).map φ)) :=
   Iff.rfl
 
-/-- The inverse image of a constant sheaf is the constant sheaf with the same value. -/
--- `TopCat.Sheaf.pullback _ ι` is by definition the sheaf pullback along `Opens.map ι`.
-private noncomputable abbrev pullbackCst (ι : Y ⟶ T) (M : ModuleCat.{u} Λ) :
-    (TopCat.Sheaf.pullback (ModuleCat.{u} Λ) ι).obj ((cst T).obj M) ≅ (cst Y).obj M :=
-  (Opens.map ι).sheafPullbackConstantSheafIso (ModuleCat.{u} Λ) _ _ M
-
-private lemma pullbackCst_naturality (ι : Y ⟶ T) {M N : ModuleCat.{u} Λ} (φ : M ⟶ N) :
-    (TopCat.Sheaf.pullback (ModuleCat.{u} Λ) ι).map ((cst T).map φ) ≫ (pullbackCst ι N).hom =
-      (pullbackCst ι M).hom ≫ (cst Y).map φ := by
-  simp only [pullbackCst, Functor.sheafPullbackConstantSheafIso_hom]
-  exact (Opens.map ι).sheafPullbackConstantSheafHom_naturality (ModuleCat.{u} Λ)
-    (Opens.grothendieckTopology T) (Opens.grothendieckTopology Y) φ
-
 private lemma preservesZeroMorphisms_pullback (ι : Y ⟶ T) :
     (TopCat.Sheaf.pullback (ModuleCat.{u} Λ) ι).PreservesZeroMorphisms :=
   Functor.preservesZeroMorphisms_of_isLeftAdjoint _
@@ -131,13 +118,16 @@ private lemma isFiniteConstantMapOn_of_pullback_iso {F G : X.Sheaf (ModuleCat.{u
           TopCat.of A ⟶ TopCat.of Z) ≅
       TopCat.Sheaf.pullback (ModuleCat.{u} Λ) (incl A) :=
     pullbackCompIsoOfEq (ModuleCat.{u} Λ) rfl
-  have e' : Arrow.mk ((TopCat.Sheaf.pullback (ModuleCat.{u} Λ) (incl A)).map f) ≅
-      Arrow.mk ((TopCat.Sheaf.pullback (ModuleCat.{u} Λ)
-        (TopCat.ofHom ⟨Set.inclusion hA, continuous_inclusion hA⟩ :
-          TopCat.of A ⟶ TopCat.of Z)).map
-        ((TopCat.Sheaf.pullback (ModuleCat.{u} Λ) (incl Z)).map f)) :=
-    Arrow.isoMk (comp.app F).symm (comp.app G).symm (comp.inv.naturality f).symm
-  exact ⟨M, N, φ, inferInstance, inferInstance, ⟨e' ≪≫ e⟩⟩
+  exact ⟨M, N, φ, inferInstance, inferInstance,
+    ⟨Arrow.isoOfNatIso comp.symm (Arrow.mk f) ≪≫ e⟩⟩
+
+/-- The arrow comparison for the inverse image of a constant map of modules. -/
+private noncomputable def pullbackConstantArrowIso (ι : Y ⟶ T) {M N : ModuleCat.{u} Λ}
+    (φ : M ⟶ N) :
+    Arrow.mk ((TopCat.Sheaf.pullback (ModuleCat.{u} Λ) ι).map ((cst T).map φ)) ≅
+      Arrow.mk ((cst Y).map φ) :=
+  Arrow.isoOfNatIso ((Opens.map ι).constantSheafCompSheafPullbackIso (ModuleCat.{u} Λ)
+    (Opens.grothendieckTopology T) (Opens.grothendieckTopology Y)) (Arrow.mk φ)
 
 /-- A morphism finite constant on `A` is finite constant on every subset of `A`. -/
 theorem IsFiniteConstantMapOn.mono {F G : X.Sheaf (ModuleCat.{u} Λ)} {f : F ⟶ G} {A A' : Set X}
@@ -145,9 +135,9 @@ theorem IsFiniteConstantMapOn.mono {F G : X.Sheaf (ModuleCat.{u} Λ)} {f : F ⟶
   obtain ⟨M, N, φ, _, _, ⟨e⟩⟩ := h
   let ι : TopCat.of A' ⟶ TopCat.of A :=
     TopCat.ofHom ⟨Set.inclusion hA, continuous_inclusion hA⟩
-  exact isFiniteConstantMapOn_of_pullback_iso hA
+  exact isFiniteConstantMapOn_of_pullback_iso hA (φ := φ)
     ((TopCat.Sheaf.pullback (ModuleCat.{u} Λ) ι).mapArrow.mapIso e ≪≫
-      Arrow.isoMk (pullbackCst ι M) (pullbackCst ι N) (pullbackCst_naturality ι φ).symm)
+      pullbackConstantArrowIso ι φ)
 
 /-- Finite constancy of a morphism on a subset is invariant under isomorphism of arrows. -/
 theorem IsFiniteConstantMapOn.of_iso {F G F' G' : X.Sheaf (ModuleCat.{u} Λ)} {f : F ⟶ G}
@@ -176,8 +166,7 @@ theorem IsFiniteConstantMapOn.cokernel {F G : X.Sheaf (ModuleCat.{u} Λ)} {f : F
   have := preservesFiniteColimits_pullback (Λ := Λ) (incl A)
   have := isLeftAdjoint_cst (Λ := Λ) (TopCat.of A)
   obtain ⟨M, N, φ, _, _, ⟨e⟩⟩ := h
-  refine isFiniteConstantOn_iff.2 ⟨Limits.cokernel φ, Module.Finite.of_surjective
-    (Limits.cokernel.π φ).hom ((ModuleCat.epi_iff_surjective _).1 inferInstance), ⟨?_⟩⟩
+  refine isFiniteConstantOn_iff.2 ⟨Limits.cokernel φ, ModuleCat.finite_cokernel φ, ⟨?_⟩⟩
   exact PreservesCokernel.iso _ f ≪≫ cokernel.mapIso _ _ (Arrow.leftFunc.mapIso e)
     (Arrow.rightFunc.mapIso e) (Arrow.w e.hom).symm ≪≫ (PreservesCokernel.iso (cst _) φ).symm
 
@@ -194,9 +183,9 @@ theorem IsFiniteConstantOn.biprod {F G : X.Sheaf (ModuleCat.{u} Λ)} {Z : Set X}
   obtain ⟨N, hN, ⟨eN⟩⟩ := isFiniteConstantOn_iff.1 hG
   have := preservesBinaryBiproduct_of_preservesBinaryCoproduct (X := M) (Y := N)
     (cst (Λ := Λ) (TopCat.of Z))
-  have : Module.Finite Λ (ModuleCat.of Λ (M × N)) := inferInstanceAs (Module.Finite Λ (M × N))
   exact isFiniteConstantOn_iff.2 ⟨M ⊞ N,
-    Module.Finite.equiv (ModuleCat.biprodIsoProd M N).toLinearEquiv.symm,
+    (ModuleCat.isFG_iff _).mp ((ModuleCat.isFG Λ).prop_biprod_of_isClosedUnderBinaryProducts
+      ((ModuleCat.isFG_iff M).mpr hM) ((ModuleCat.isFG_iff N).mpr hN)),
     ⟨(TopCat.Sheaf.pullback (ModuleCat.{u} Λ) (incl Z)).mapBiprod F G ≪≫
       biprod.mapIso eM eN ≪≫ ((cst _).mapBiprod M N).symm⟩⟩
 
@@ -223,14 +212,14 @@ private lemma exists_isFiniteConstantMapOn {F G : X.Sheaf (ModuleCat.{u} Λ)} (f
     exact hAV y.property
   have hg := pullback_map_eq_of_forall_app_eq ι W hι hW
   let P := TopCat.Sheaf.pullback (ModuleCat.{u} Λ) ι
-  have h1 : P.map g ≫ (pullbackCst ι N).hom = (pullbackCst ι M).hom ≫ (cst _).map φ := by
-    rw [hg]
-    exact pullbackCst_naturality ι φ
+  let e : Arrow.mk ((TopCat.Sheaf.pullback (ModuleCat.{u} Λ) (incl Z)).map f) ≅
+      Arrow.mk g := Arrow.isoMk eM eN (by simp [g])
   refine isFiniteConstantMapOn_of_pullback_iso hA (φ := φ)
-    (Arrow.isoMk (P.mapIso eM ≪≫ pullbackCst ι M) (P.mapIso eN ≪≫ pullbackCst ι N) ?_)
-  simp only [Iso.trans_hom, Functor.mapIso_hom, Category.assoc, Arrow.mk_hom]
-  rw [← h1]
-  simp only [g, P, ι, Functor.map_comp, Category.assoc, Iso.hom_inv_id_map_assoc]
+    (P.mapArrow.mapIso e ≪≫ ?_)
+  -- The arrow functor applies the inverse image to the underlying morphism.
+  change Arrow.mk (P.map g) ≅ Arrow.mk ((cst (TopCat.of A)).map φ)
+  rw [hg]
+  exact pullbackConstantArrowIso ι φ
 
 section Cokernel
 

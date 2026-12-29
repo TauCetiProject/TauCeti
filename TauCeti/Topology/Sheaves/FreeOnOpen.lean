@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Adjunctions
 public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 public import Mathlib.CategoryTheory.Presentable.Finite
 public import Mathlib.CategoryTheory.Presentable.StrongGenerator
 public import Mathlib.Topology.Spectral.Prespectral
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module
 public import TauCeti.Topology.Sheaves.Functors
-import TauCeti.CategoryTheory.Yoneda
 import TauCeti.Topology.Sheaves.Cohomology.FilteredColimit
 
 /-!
@@ -116,26 +114,12 @@ lemma sectionsEquiv_homEquiv_pullbackFreeOnOpenIso_hom_comp (f : Y ⟶ X) {U : O
   exact (pullbackCorepresentableBy Λ f U).homEquiv_uniqueUpToIso_hom_comp _ g
 
 variable (X) in
-/-- The constant sheaf with value `Λ` corepresents the global sections. -/
-private noncomputable def constantSheafCorepresentableBy :
-    ((sheafSections (site X) (ModuleCat.{u} Λ)).obj (op ⊤) ⋙
-      CategoryTheory.forget (ModuleCat.{u} Λ)).CorepresentableBy
-        ((constantSheaf (site X) (ModuleCat.{u} Λ)).obj
-          (ModuleCat.of Λ Λ)) where
-  homEquiv := ((constantSheafAdj (site X) (ModuleCat.{u} Λ)
-      (isTerminalTop (α := Opens X))).homEquiv _ _).trans
-    (ModuleCat.homEquiv.trans (LinearMap.ringLmapEquivSelf Λ ℕ _).toEquiv)
-  homEquiv_comp g h := by
-    rw [Equiv.trans_apply, Adjunction.homEquiv_naturality_right]
-    -- both sides are the value at `1` of the same composite of linear maps
-    rfl
-
-variable (X) in
 /-- The free sheaf on the whole space is the constant sheaf with value `Λ`. -/
 noncomputable def freeOnOpenTopIso :
     (freeModuleYonedaSheafFunctor (site X) Λ).obj ⊤ ≅
       (constantSheaf (site X) (ModuleCat.{u} Λ)).obj (ModuleCat.of Λ Λ) :=
-  (freeOnOpenCorepresentableBy Λ ⊤).uniqueUpToIso (constantSheafCorepresentableBy Λ X)
+  (freeOnOpenCorepresentableBy Λ ⊤).uniqueUpToIso
+    ((isTerminalTop (α := Opens X)).constantModuleCorepresentableBy (site X) Λ)
 
 /-- Under `freeOnOpenTopIso`, a morphism from the constant sheaf `Λ` corresponds to the image of
 `1` in the global sections.
@@ -147,10 +131,9 @@ lemma sectionsEquiv_freeOnOpenTopIso_hom_comp {F : X.Sheaf (ModuleCat.{u} Λ)}
     freeModuleYonedaSheafSectionsEquivOfRing (site X) Λ ⊤ F ((freeOnOpenTopIso Λ X).hom ≫ g) =
       ((constantSheafAdj (site X) (ModuleCat.{u} Λ)
         (isTerminalTop (α := Opens X))).homEquiv _ _ g).hom (1 : Λ) := by
-  rw [← freeOnOpenCorepresentableBy_homEquiv]
-  -- the right side is by definition the bijection of the private `constantSheafCorepresentableBy`
+  rw [← freeOnOpenCorepresentableBy_homEquiv, ← IsTerminal.constantModuleCorepresentableBy_homEquiv]
   exact (freeOnOpenCorepresentableBy Λ ⊤).homEquiv_uniqueUpToIso_hom_comp
-    (constantSheafCorepresentableBy Λ X) g
+    ((isTerminalTop (α := Opens X)).constantModuleCorepresentableBy (site X) Λ) g
 
 variable (X) in
 /-- The free sheaf on the empty set is zero. -/

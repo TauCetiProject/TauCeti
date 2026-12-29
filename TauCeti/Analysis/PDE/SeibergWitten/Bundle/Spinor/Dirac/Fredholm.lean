@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.MonopoleMap.Basic
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Adjoint
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic
-import TauCeti.Analysis.Fredholm.CompactPerturbation
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
 
@@ -50,8 +49,9 @@ realizations `D_A : H^r(W^ε) → H^t(W^{ε'})`, `t + 1 ≤ r`
 * `TauCeti.SpinCStructure.isCompactOperator_sobolevDiracL_sub`: the Dirac operators of different
   connections differ by a compact operator.
 * `TauCeti.SpinCStructure.index_sobolevDiracL_eq`: the index does not depend on the connections.
-* `TauCeti.SpinCStructure.index_sobolevDiracL`: its real index is
-  `dim_ℝ ker D_A^ε - dim_ℝ ker D_A^{ε'}`.
+* `TauCeti.SpinCStructure.index_halfSpinorDiracSection`,
+  `TauCeti.SpinCStructure.index_sobolevDiracL`: its real index, on smooth sections and on Sobolev
+  spaces, is `dim_ℝ ker D_A^ε - dim_ℝ ker D_A^{ε'}`.
 
 ## References
 
@@ -217,10 +217,13 @@ connections on `TX` and two connections on the determinant circle bundle, the tw
 theorem index_sobolevDiracL_eq (ht : t + 1 = r) :
     (sobolevDiracL hs ht.le cov' hcov' hA'' hε P₂ P₄).index =
       (sobolevDiracL hs ht.le cov hcov hA' hε P₂ P₄).index := by
-  have h := ContinuousLinearMap.index_add_of_isCompactOperator
-    (isFredholm_sobolevDiracL hs hε P₂ P₄ cov hcov hA' ht)
-    (isCompactOperator_sobolevDiracL_sub hs hε P₂ P₄ cov hcov hA' cov' hcov' hA'' ht.le)
-  rwa [add_sub_cancel] at h
+  have h : t + ((1 : ℕ) : ℝ) = r := by exact_mod_cast ht
+  rw [sobolevDiracL_def hs ht.le cov hcov hA' hε P₂ P₄ h.le,
+    sobolevDiracL_def hs ht.le cov' hcov' hA'' hε P₂ P₄ h.le]
+  exact (s.isSectionElliptic_halfSpinorDiracSection hs cov hε hcov hA'
+    ).index_sobolevDifferentialOperatorCLM_eq_of_sub_mem P₂ P₄ _
+    (s.halfSpinorDiracSection_sub_mem_differentialOperators_zero hs cov hε hcov hA' cov' hcov' hA'')
+    one_pos h
 
 end Change
 
@@ -228,13 +231,12 @@ end Connection
 
 /-! ### The index -/
 
-/-- **The index of the Dirac operator on Sobolev spaces.** For the Levi-Civita connection, the
-real index of `D_A : H^(t + 1)(W^ε) → H^t(W^{ε'})` is `dim_ℝ ker D_A^ε - dim_ℝ ker D_A^{ε'}`, for
-the kernels on smooth sections. In particular it does not depend on `t`. Since `D_A` is complex
-linear, this real index is twice its complex index `ind_ℂ D_A^ε`. -/
-theorem index_sobolevDiracL (hA' : IsConnectionForm A') (ht : t + 1 = r) :
-    (sobolevDiracL hs ht.le (leviCivitaConnection I₀ X) (isMetricCompatible_leviCivitaConnection I₀)
-        hA' hε P₂ P₄).index =
+/-- **The index of the Dirac operator on smooth sections.** For the Levi-Civita connection, the
+real index of `D_A : Γ(W^ε) → Γ(W^{ε'})` on smooth sections (`LinearMap.index`) is
+`dim_ℝ ker D_A^ε - dim_ℝ ker D_A^{ε'}`, since `D_A^{ε'}` is a formal `L²` adjoint of `D_A^ε`. -/
+theorem index_halfSpinorDiracSection (hA' : IsConnectionForm A') :
+    (s.halfSpinorDiracSection o hQ b ρ hρ hs (leviCivitaConnection I₀ X) hε
+        (isMetricCompatible_leviCivitaConnection I₀) hA').index =
       (finrank ℝ (LinearMap.ker (s.halfSpinorDiracSection o hQ b ρ hρ hs
           (leviCivitaConnection I₀ X) hε (isMetricCompatible_leviCivitaConnection I₀) hA')) : ℤ) -
         finrank ℝ (LinearMap.ker (s.halfSpinorDiracSection o hQ b ρ hρ hs
@@ -258,8 +260,24 @@ theorem index_sobolevDiracL (hA' : IsConnectionForm A') (ht : t + 1 = r) :
     simp only [halfSpinorDiracSection_apply, hre]
     exact integral_re_inner_halfSpinorDiracOperator_left_eq_right_of_isCompact_left s hs A' hε hA'
       ψ.contMDiff φ.contMDiff isClosed_closure.isCompact
-  rw [sobolevDiracL_def hs ht.le _ _ hA' hε P₂ P₄ (by exact_mod_cast ht.le)]
-  exact (s.isSectionElliptic_halfSpinorDiracSection hs _ hε _ hA'
-    ).index_sobolevDifferentialOperatorCLM P₂ P₄ hμ hadj (by exact_mod_cast ht)
+  exact IsSectionElliptic.index_eq_finrank_sub_of_isFormalAdjoint hμ _
+    (s.isSectionElliptic_halfSpinorDiracSection hs _ hε _ hA') hadj
+
+/-- **The index of the Dirac operator on Sobolev spaces.** For the Levi-Civita connection, the
+real index of `D_A : H^(t + 1)(W^ε) → H^t(W^{ε'})` is `dim_ℝ ker D_A^ε - dim_ℝ ker D_A^{ε'}`, for
+the kernels on smooth sections. In particular it does not depend on `t`. Since `D_A` is complex
+linear, this real index is twice its complex index `ind_ℂ D_A^ε`. -/
+theorem index_sobolevDiracL (hA' : IsConnectionForm A') (ht : t + 1 = r) :
+    (sobolevDiracL hs ht.le (leviCivitaConnection I₀ X) (isMetricCompatible_leviCivitaConnection I₀)
+        hA' hε P₂ P₄).index =
+      (finrank ℝ (LinearMap.ker (s.halfSpinorDiracSection o hQ b ρ hρ hs
+          (leviCivitaConnection I₀ X) hε (isMetricCompatible_leviCivitaConnection I₀) hA')) : ℤ) -
+        finrank ℝ (LinearMap.ker (s.halfSpinorDiracSection o hQ b ρ hρ hs
+          (leviCivitaConnection I₀ X) (neg_eq_iff_eq_neg.mp hε.symm)
+          (isMetricCompatible_leviCivitaConnection I₀) hA')) := by
+  rw [sobolevDiracL_def hs ht.le _ _ hA' hε P₂ P₄ (by exact_mod_cast ht.le),
+    (s.isSectionElliptic_halfSpinorDiracSection hs _ hε _ hA'
+      ).index_sobolevDifferentialOperatorCLM_eq_index P₂ P₄ (by exact_mod_cast ht)]
+  exact index_halfSpinorDiracSection hs hε hA'
 
 end TauCeti.SpinCStructure
