@@ -106,33 +106,6 @@ private theorem setLIntegral_sqrt_two_mul_log_le :
       (.of_forall fun ε hε ↦ (sqrt_nonneg _).trans (hle ε hε)))]
   exact ENNReal.ofReal_le_ofReal hval
 
-private theorem indicator_one_mem_Icc (t : T) (w : Z) :
-    (s t).indicator (1 : Z → ℝ) w ∈ Set.Icc 0 1 :=
-  ⟨Set.indicator_one_nonneg _ w, Set.indicator_one_le_one _ w⟩
-
-private theorem abs_indicator_one_le (z : Fin n → Z) (t : T) (i : Fin n) :
-    |(s t).indicator (1 : Z → ℝ) (z i)| ≤ 1 := by
-  rw [abs_of_nonneg (Set.indicator_one_nonneg _ _)]
-  exact Set.indicator_one_le_one _ _
-
-/-- The canonical distance of the Rademacher process of a class of indicators is the square root of
-the proportion of sample points in the symmetric difference. -/
-private theorem canonicalDist_rademacherProcess_indicator (s : T → Set Z)
-    (z : Fin n → Z) (t t' : T) :
-    canonicalDist (rademacherProcess (fun t ↦ (s t).indicator 1) z) (uniformOn Set.univ) t t' =
-      √((uniformOn (Set.univ : Set (Fin n))).real (z ⁻¹' (s t ∆ s t'))) := by
-  classical
-  refine (canonicalDist_rademacherProcess (fun t ↦ (s t).indicator 1) z t t').trans ?_
-  have h (i : Fin n) : ((s t).indicator (1 : Z → ℝ) (z i) - (s t').indicator 1 (z i)) ^ 2 =
-      if i ∈ z ⁻¹' (s t ∆ s t') then 1 else 0 := by
-    by_cases h₁ : z i ∈ s t <;> by_cases h₂ : z i ∈ s t' <;> simp [h₁, h₂, Set.mem_symmDiff]
-  simp_rw [h]
-  rw [sum_boole, Probability.uniformOn_univ_real, Set.ncard_eq_toFinset_card', Nat.card_fin]
-  congr 4
-  ext i
-  rw [mem_filter, Set.mem_toFinset]
-  exact and_iff_right (mem_univ i)
-
 /-- The entropy of a family of sets of VC dimension at most `d` for the canonical distance of the
 Rademacher process on a sample, from the covering bound for the empirical measure of the sample. -/
 private theorem sqrtEntropy_indicator_le [NeZero n] [Nonempty T] (hd : (Set.range s).vcDimSet ≤ d)
@@ -147,7 +120,7 @@ private theorem sqrtEntropy_indicator_le [NeZero n] [Nonempty T] (hd : (Set.rang
   obtain ⟨G, hG, hcard, hcov⟩ :=
     Measure.exists_finset_measureReal_symmDiff_lt_of_vcDimSet_le
       ((uniformOn (Set.univ : Set (Fin n))).map z) hd
-      (fun A _ ↦ (MeasurableSpace.measurableSet_top (s := A)).nullMeasurableSet)
+      (fun A _ B _ _ ↦ (MeasurableSpace.measurableSet_top (s := A ∆ B)).nullMeasurableSet)
       (pow_pos hε 2) hε6
   -- choose a member of the class for each set of the cover
   choose! r hr using fun A (hA : A ∈ G) ↦ hG hA
@@ -203,7 +176,7 @@ private theorem toReal_empiricalRademacherComplexity_indicator_le
         rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
         exact mul_le_mul_right setLIntegral_sqrt_two_mul_log_le _
   have hR : empiricalRademacherComplexity (fun t ↦ (s t).indicator 1) z ≠ ⊤ := by
-    rw [empiricalRademacherComplexity_eq_coe _ z (abs_indicator_one_le z)]
+    rw [empiricalRademacherComplexity_eq_coe _ z fun t i ↦ (s t).abs_indicator_one_le_one (z i)]
     exact EReal.coe_ne_top _
   have h : √n * (empiricalRademacherComplexity (fun t ↦ (s t).indicator 1) z).toReal ≤
       12 * (√d * (5 / 3)) := by
@@ -228,7 +201,8 @@ theorem empiricalRademacherComplexity_indicator_le_of_vcDimSet_le
   rcases isEmpty_or_nonempty T with hT | hT
   · simp
   have h := toReal_empiricalRademacherComplexity_indicator_le hd z
-  rw [empiricalRademacherComplexity_eq_coe _ z (abs_indicator_one_le z)] at h ⊢
+  rw [empiricalRademacherComplexity_eq_coe _ z fun t i ↦ (s t).abs_indicator_one_le_one (z i)]
+    at h ⊢
   exact EReal.coe_le_coe h
 
 variable [MeasurableSpace Z]
@@ -255,7 +229,8 @@ private theorem exists_measurableSet_integral_toReal_empiricalRademacherComplexi
       (fun t ↦ (toMeasurable P (s t)).indicator 1) z).toReal) (Measure.pi fun _ : Fin n ↦ P) :=
     .of_bound (measurable_toReal_empiricalRademacherComplexity fun t ↦
       measurable_one.indicator (measurableSet_toMeasurable P (s t))).aestronglyMeasurable |1|
-      (.of_forall fun z ↦ abs_toReal_empiricalRademacherComplexity_le _ z (abs_indicator_one_le z))
+      (.of_forall fun z ↦ abs_toReal_empiricalRademacherComplexity_le _ z fun _ i ↦
+        Set.abs_indicator_one_le_one _ (z i))
   refine (integral_mono_ae hi (integrable_const (20 * √(d / n))) ?_).trans_eq (by simp)
   filter_upwards [hae] with z hz
   have h := toReal_empiricalRademacherComplexity_indicator_le hd z
@@ -277,7 +252,7 @@ theorem _root_.MeasureTheory.Measure.integral_iSup_empiricalMean_indicator_sub_m
   obtain ⟨s', hs', hP, hae, hR⟩ :=
     exists_measurableSet_integral_toReal_empiricalRademacherComplexity_le P hs hd n
   have h := P.integral_iSup_empiricalMean_sub_le (f := fun t ↦ (s' t).indicator 1)
-    (fun t ↦ measurable_one.indicator (hs' t)) (indicator_one_mem_Icc (s := s')) hn
+    (fun t ↦ measurable_one.indicator (hs' t)) (fun t ↦ Set.indicator_one_mem_Icc (s' t)) hn
   simp only [integral_indicator_one (hs' _), hP] at h
   refine (integral_congr_ae ?_).trans_le (h.trans (by linarith only [hR]))
   filter_upwards [hae] with z hz
@@ -295,7 +270,7 @@ theorem _root_.MeasureTheory.Measure.integral_iSup_measureReal_sub_empiricalMean
   obtain ⟨s', hs', hP, hae, hR⟩ :=
     exists_measurableSet_integral_toReal_empiricalRademacherComplexity_le P hs hd n
   have h := P.integral_iSup_integral_sub_empiricalMean_le (f := fun t ↦ (s' t).indicator 1)
-    (fun t ↦ measurable_one.indicator (hs' t)) (indicator_one_mem_Icc (s := s')) hn
+    (fun t ↦ measurable_one.indicator (hs' t)) (fun t ↦ Set.indicator_one_mem_Icc (s' t)) hn
   simp only [integral_indicator_one (hs' _), hP] at h
   refine (integral_congr_ae ?_).trans_le (h.trans (by linarith only [hR]))
   filter_upwards [hae] with z hz

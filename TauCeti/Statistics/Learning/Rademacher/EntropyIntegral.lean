@@ -30,6 +30,7 @@ for that distance and `D` is its diameter.
 ## Main results
 
 * `TauCeti.canonicalDist_rademacherProcess`: the canonical distance of the Rademacher process.
+* `TauCeti.canonicalDist_rademacherProcess_indicator`: the same for a class of indicators of sets.
 * `TauCeti.hasSubgaussianMGF_sum_labelSign_mul`: for uniform random signs `σ`, the sum
   `∑ i, σ_i x i` is sub-Gaussian with variance proxy `∑ i, x i ^ 2`.
 * `TauCeti.hasSubgaussianMGF_rademacherProcess_sub`: the increments of the Rademacher process are
@@ -50,7 +51,7 @@ public section
 noncomputable section
 
 open Finset MeasureTheory ProbabilityTheory
-open scoped BigOperators ENNReal NNReal
+open scoped BigOperators ENNReal NNReal symmDiff
 
 namespace TauCeti
 
@@ -83,6 +84,24 @@ theorem canonicalDist_rademacherProcess (f : T → Z → ℝ) (z : Fin n → Z) 
     (fun ε : Fin n → ℤˣ ↦ ‖∑ i, ε i • (f s (z i) - f t (z i))‖ ^ 2),
     expect_norm_sum_units_smul_sq ℝ, inv_mul_eq_div]
   simp only [Real.norm_eq_abs, sq_abs]
+
+/-- For uniform random signs, the canonical distance of the Rademacher process of a class of
+indicators of sets `s t` is the square root of the proportion of sample points in `s t ∆ s t'`. -/
+theorem canonicalDist_rademacherProcess_indicator (s : T → Set Z)
+    (z : Fin n → Z) (t t' : T) :
+    canonicalDist (rademacherProcess (fun t ↦ (s t).indicator 1) z) (uniformOn Set.univ) t t' =
+      √((uniformOn (Set.univ : Set (Fin n))).real (z ⁻¹' (s t ∆ s t'))) := by
+  classical
+  refine (canonicalDist_rademacherProcess (fun t ↦ (s t).indicator 1) z t t').trans ?_
+  have h (i : Fin n) : ((s t).indicator (1 : Z → ℝ) (z i) - (s t').indicator 1 (z i)) ^ 2 =
+      if i ∈ z ⁻¹' (s t ∆ s t') then 1 else 0 := by
+    by_cases h₁ : z i ∈ s t <;> by_cases h₂ : z i ∈ s t' <;> simp [h₁, h₂, Set.mem_symmDiff]
+  simp_rw [h]
+  rw [sum_boole, Probability.uniformOn_univ_real, Set.ncard_eq_toFinset_card', Nat.card_fin]
+  congr 4
+  ext i
+  rw [mem_filter, Set.mem_toFinset]
+  exact and_iff_right (mem_univ i)
 
 /-- For uniform random signs `σ`, the sum `∑ i, σ_i x i` is sub-Gaussian with variance proxy
 `∑ i, x i ^ 2`. -/
