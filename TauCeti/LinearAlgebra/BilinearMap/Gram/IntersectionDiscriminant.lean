@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.LinearAlgebra.BilinearMap.Gram.Determinant
 import TauCeti.LinearAlgebra.FreeModule.Int.Relation
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
 # Discriminants of lattice intersections
@@ -23,7 +24,7 @@ This applies to independent columns in a positive definite matrix pairing.
 * `LinearMap.BilinForm.exists_int_eq_gramDet_mul_relIndex_sq`: integrality of the product.
 * `LinearMap.BilinForm.one_le_gramDet_mul_relIndex_sq_of_gramDet_pos`: the lower bound
   for a positive Gram determinant and finite index.
-* `Submodule.one_le_det_mul_relIndex_sq`: the bound for independent columns in a
+* `Submodule.one_le_det_transpose_mul_mul_mul_relIndex_sq`: the bound for independent columns in a
   positive definite pairing.
 -/
 
@@ -96,8 +97,8 @@ variable {C n : Type*} [Fintype C] [Fintype n] [DecidableEq n]
 /-- The discriminant of `L ∩ ℤ·Y` is at least one for independent columns in a positive
 definite matrix pairing that is integral on the intersection, when the intersection has
 finite index in `ℤ·Y`. -/
-theorem one_le_det_mul_relIndex_sq {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
-    [StarRing R] [TrivialStar R] (L : Submodule ℤ (C → R)) {G : Matrix C C R}
+theorem one_le_det_transpose_mul_mul_mul_relIndex_sq {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] [StarRing R] (L : Submodule ℤ (C → R)) {G : Matrix C C R}
     (hG : G.PosDef) {Y : Matrix C n R} (hY : LinearIndependent R Y.col)
     (hL : ∀ v ∈ L ⊓ span ℤ (Set.range Y.col), ∀ w ∈ L ⊓ span ℤ (Set.range Y.col),
       ∃ d : ℤ, v ⬝ᵥ (G *ᵥ w) = d)
@@ -112,9 +113,14 @@ theorem one_le_det_mul_relIndex_sq {R : Type*} [CommRing R] [LinearOrder R] [IsS
     rw [Matrix.of_apply, Matrix.toBilin'_apply', ← Matrix.col_mul_eq_mulVec_col,
       Matrix.mul_assoc, Matrix.mul_apply]
     simp only [dotProduct, Matrix.col_apply, Matrix.transpose_apply]
+  have htranspose : Yᴴ = Yᵀ := by
+    ext i j
+    have : Nonempty C := ⟨j⟩
+    have : TrivialStar R := hG.trivialStar
+    simp only [conjTranspose_eq_transpose_of_trivial]
   have hdet : 0 < (Yᵀ * G * Y).det := by
-    simpa only [conjTranspose_eq_transpose_of_trivial] using
-      (hG.conjTranspose_mul_mul_same (mulVec_injective_iff.mpr hY)).det_pos
+    rw [← htranspose]
+    exact (hG.conjTranspose_mul_mul_same (mulVec_injective_iff.mpr hY)).det_pos
   rw [← hgram] at hdet ⊢
   exact (Matrix.toBilin' G).one_le_gramDet_mul_relIndex_sq_of_gramDet_pos L hdet
     (by simpa only [Matrix.toBilin'_apply'] using hL) hfin
