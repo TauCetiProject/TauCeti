@@ -50,6 +50,10 @@ enlarge the kernel (`LinearMap.IsHomogeneous.finrank_ker_add_le`). So `x` is reg
 
 ## Main results
 
+* `TauCeti.mem_rootSpaceSpan_posRoots_sdiff_singleton_iff`: the span of the root spaces of the
+  positive roots other than a simple root `α` consists of the elements of `n⁺` with zero component
+  at `α`; `TauCeti.rootSpace_add_le_rootSpaceSpan_posRoots_sdiff` says that this span is stable
+  under the parabolic subalgebra `H ⊕ L_{-α} ⊕ n⁺`.
 * `TauCeti.rank_add_two_le_finrank_ker_ad_of_mem_rootSpaceSpan`: an element of `n⁺` with zero
   component at a simple root has a centralizer of dimension at least `rank L + 2`.
 * `TauCeti.isCentralizerRegular_sum_add`: a sum of nonzero simple root vectors plus root vectors
@@ -80,11 +84,27 @@ namespace TauCeti
 
 variable (b : (rootSystem H).Base)
 
+/-- **Elements of `n⁺` with zero component at a simple root.** An element of `L` lies in the span
+of the root spaces of the positive roots other than `αᵢ` exactly when it lies in the positive
+nilradical `n⁺` and its component at `αᵢ` vanishes. -/
+theorem mem_rootSpaceSpan_posRoots_sdiff_singleton_iff {i : H.root} {x : L} :
+    x ∈ rootSpaceSpan H (posRoots (rootSystem H) b \ {i}) ↔
+      x ∈ positiveNilradical H b ∧ genWeightSpaceProjection K H L (i : Weight K H L) x = 0 := by
+  rw [mem_positiveNilradical, mem_rootSpaceSpan_iff, mem_rootSpaceSpan_iff]
+  refine ⟨fun h ↦ ⟨fun χ hχ ↦ ?_, ?_⟩, fun ⟨h, hi⟩ χ hχ ↦ ?_⟩
+  · obtain ⟨k, hk, hkχ⟩ := h χ hχ
+    exact ⟨k, hk.1, hkχ⟩
+  · by_contra hi
+    obtain ⟨k, hk, hki⟩ := h _ hi
+    exact hk.2 (Subtype.val_injective hki)
+  · obtain ⟨k, hk, rfl⟩ := h χ hχ
+    exact ⟨k, ⟨hk, by rintro rfl; exact hχ hi⟩, rfl⟩
+
 /-- Adding a positive root, or subtracting a simple root `αᵢ`, keeps a positive root other than
 `αᵢ` positive and different from `αᵢ`: the root spaces of the parabolic subalgebra
 `H ⊕ L_{-αᵢ} ⊕ n⁺` move the span of the root spaces of the positive roots other than `αᵢ` into
 itself, weight space by weight space. -/
-private theorem rootSpace_add_le_rootSpaceSpan_posRoots_sdiff {i : H.root} (hi : i ∈ b.support)
+theorem rootSpace_add_le_rootSpaceSpan_posRoots_sdiff {i : H.root} (hi : i ∈ b.support)
     {χ : H → K}
     (hχ : χ ∈ insert 0 ((fun k : H.root ↦ (k : H → K)) '' insert (-i) (posRoots (rootSystem H) b)))
     {δ : H.root} (hδ : δ ∈ posRoots (rootSystem H) b \ {i}) :
@@ -251,17 +271,14 @@ theorem isCentralizerRegular_iff_forall_genWeightSpaceProjection_ne_zero {x : L}
     IsCentralizerRegular K x ↔
       ∀ i ∈ b.support, genWeightSpaceProjection K H L (i : Weight K H L) x ≠ 0 := by
   classical
-  rw [mem_positiveNilradical, mem_rootSpaceSpan_iff] at hx
   refine ⟨fun hreg i hi hxi ↦ ?_, fun hx0 ↦ ?_⟩
   · -- a zero simple component puts `x` in `u`, whose elements have too large a centralizer
-    have hu : x ∈ rootSpaceSpan H (posRoots (rootSystem H) b \ {i}) := by
-      refine mem_rootSpaceSpan_iff.mpr fun χ hχ ↦ ?_
-      obtain ⟨k, hk, rfl⟩ := hx χ hχ
-      exact ⟨k, ⟨hk, by rintro rfl; exact hχ hxi⟩, rfl⟩
+    have hu := (mem_rootSpaceSpan_posRoots_sdiff_singleton_iff b).mpr ⟨hx, hxi⟩
     have := rank_add_two_le_finrank_ker_ad_of_mem_rootSpaceSpan b hi hu
     rw [isCentralizerRegular_iff_finrank_ker_ad_eq_rank] at hreg
     omega
   · -- split `x` into its simple components and the rest
+    rw [mem_positiveNilradical, mem_rootSpaceSpan_iff] at hx
     set e : b.support → L := fun i ↦ genWeightSpaceProjection K H L ((i : H.root) : Weight K H L) x
     have hy : x - ∑ i, e i ∈ rootSpaceSpan H (posRoots (rootSystem H) b \ b.support) := by
       refine mem_rootSpaceSpan_iff.mpr fun χ hχ ↦ ?_
