@@ -83,14 +83,6 @@ instance initialBlockTensorRightModule : Module middleᵐᵒᵖ (initialBlockTen
 instance : SMulCommClass middle middleᵐᵒᵖ (initialBlockTensor P Λ n) :=
   BalancedTensorProduct.outerSMulCommClass middle middleᵐᵒᵖ
 
-/-- The outer left action commutes with ground-ring scalars. -/
-instance : SMulCommClass middle k (initialBlockTensor P Λ n) :=
-  BalancedTensorProduct.leftSMulCommClass middle
-
-/-- The outer right action commutes with ground-ring scalars. -/
-instance : SMulCommClass middleᵐᵒᵖ k (initialBlockTensor P Λ n) :=
-  BalancedTensorProduct.rightSMulCommClass middleᵐᵒᵖ
-
 /-- The outer left action restricts to the ground-ring action. -/
 instance : IsScalarTower k middle (initialBlockTensor P Λ n) :=
   BalancedTensorProduct.leftIsScalarTower middle
