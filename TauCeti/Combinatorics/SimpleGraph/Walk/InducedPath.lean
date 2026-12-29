@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Paths
 public import TauCeti.Combinatorics.SimpleGraph.Walk.Chord
+import Mathlib.Combinatorics.SimpleGraph.Hasse
+import Mathlib.SetTheory.Cardinal.NatCard
 
 /-!
 # Induced paths and holes
@@ -143,17 +145,13 @@ theorem IsInducedPath.adj_iff_length_eq_one {p : G.Walk u v} (hp : p.IsInducedPa
 theorem IsInducedPath.adj_getVert_iff_succ {p : G.Walk u v} (hp : p.IsInducedPath)
     {i j : ℕ} (hi : i ≤ p.length) (hj : j ≤ p.length) :
     G.Adj (p.getVert i) (p.getVert j) ↔ i + 1 = j ∨ j + 1 = i := by
-  constructor
-  · intro h
-    obtain ⟨k, hk, he⟩ := p.mk_mem_edges_iff_exists.mp
-      (hp.isChordless.mem_edges (p.getVert_mem_support _) (p.getVert_mem_support _) h)
-    have hinj := hp.isPath.getVert_injOn
-    rcases Sym2.eq_iff.mp he with h | h
-    · exact Or.inl ((congrArg Nat.succ (hinj hk.le hi h.1)).symm.trans (hinj hk hj h.2))
-    · exact Or.inr ((congrArg Nat.succ (hinj hk.le hj h.1)).symm.trans (hinj hk hi h.2))
-  · rintro (rfl | rfl)
-    · exact p.adj_getVert_succ hj
-    · exact (p.adj_getVert_succ hi).symm
+  classical
+  let e := hp.isPath.pathGraphIsoToSubgraph
+  have h := e.map_rel_iff (a := ⟨i, Nat.lt_succ_of_le hi⟩) (b := ⟨j, Nat.lt_succ_of_le hj⟩)
+  rw [Subgraph.coe_adj, (isInducedPath_iff_isInduced.mp hp).2.adj, pathGraph_adj] at h
+  rw [← p.support_getElem_eq_getVert (n := i) (by simp; omega),
+    ← p.support_getElem_eq_getVert (n := j) (by simp; omega)]
+  exact h
 
 /-- **Extension of induced paths.** Appending to an induced path from `u` to `v` an edge from `v`
 to a new vertex `w` with no other neighbour on the path gives an induced path. -/
@@ -341,5 +339,26 @@ theorem IsInducedPath.isHole_concat_concat {p : G.Walk u v} (hp : p.IsInducedPat
     exact hqi z hz ▸ hn y hy
 
 end Walk
+
+/-- Every nonempty finite vertex set contains a longest induced path. -/
+theorem exists_longest_isInducedPath (G : SimpleGraph V) {X : Set V}
+    (hf : X.Finite) (hne : X.Nonempty) :
+    ∃ (a b : V) (q : G.Walk a b), q.IsInducedPath ∧
+      (∀ w ∈ q.support, w ∈ X) ∧
+      ∀ {s t : V} (r : G.Walk s t), r.IsInducedPath → (∀ w ∈ r.support, w ∈ X) →
+        r.length ≤ q.length := by
+  let L := {n | ∃ (a b : V) (q : G.Walk a b), q.IsInducedPath ∧
+    (∀ w ∈ q.support, w ∈ X) ∧ q.length = n}
+  have hb : L ⊆ Set.Iic X.ncard := by
+    rintro _ ⟨a, b, q, hq, hs, rfl⟩
+    have h := List.Nodup.length_le_ncard hq.isPath.support_nodup hf hs
+    rw [Walk.length_support] at h
+    exact (Nat.le_succ _).trans h
+  obtain ⟨u, hu⟩ := hne
+  have hm : 0 ∈ L := ⟨u, u, .nil, .nil, by simpa, rfl⟩
+  have hbd : BddAbove L := ⟨_, hb⟩
+  obtain ⟨a, b, q, hq, hsub, he⟩ := Nat.sSup_mem (s := L) ⟨_, hm⟩ hbd
+  have hmax : ∀ {n}, n ∈ L → n ≤ q.length := fun h ↦ (le_csSup hbd h).trans_eq he.symm
+  exact ⟨a, b, q, hq, hsub, fun r hr hs ↦ hmax ⟨_, _, r, hr, hs, rfl⟩⟩
 
 end SimpleGraph

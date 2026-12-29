@@ -185,6 +185,72 @@ theorem IsLeap.exists_isInducedPath_compl (h : p.IsLeap a b) (hp : p.IsPath)
     List.mem_cons, List.not_mem_nil, Set.mem_insert_iff, Set.mem_singleton_iff]
   grind
 
+/-- An indexed edge is complete exactly when both vertices see all of `X`. -/
+theorem mk_getVert_mem_completeEdges_iff {i : ℕ} (hi : i < p.length) :
+    s(p.getVert i, p.getVert (i + 1)) ∈ p.completeEdges X ↔
+      (∀ w ∈ X, G.Adj (p.getVert i) w) ∧ ∀ w ∈ X, G.Adj (p.getVert (i + 1)) w := by
+  rw [mem_completeEdges, and_iff_right (p.mk_mem_edges_iff_exists.mpr ⟨i, hi, rfl⟩)]
+  simp
+
+/-- A path with a complete edge has consecutive positions whose internal vertices
+belong to the interior and see all of `X`. -/
+theorem IsPath.exists_complete_positions (hp : p.IsPath)
+    (he : (p.completeEdges X).Nonempty) :
+    ∃ i < p.length, ∀ j, i ≤ j → j ≤ i + 1 → 0 < j → j < p.length →
+      p.getVert j ∈ p.interior ∧ ∀ w ∈ X, G.Adj (p.getVert j) w := by
+  obtain ⟨⟨x, y⟩, he⟩ := he
+  obtain ⟨i, hil, hei⟩ := p.mk_mem_edges_iff_exists.mp (mem_completeEdges.mp he).1
+  change s(x, y) ∈ p.completeEdges X at he
+  rw [← hei, mk_getVert_mem_completeEdges_iff hil] at he
+  refine ⟨i, hil, fun j hij hji hj hjl ↦
+    ⟨(hp.getVert_mem_interior_iff hjl.le).mpr ⟨hj, hjl⟩, ?_⟩⟩
+  rcases (by omega : j = i ∨ j = i + 1) with rfl | rfl
+  · exact he.1
+  · exact he.2
+
+/-- If no internal vertex sees all of `X`, a complete edge forces the length and
+the number of complete edges to have the same parity. -/
+theorem IsPath.parity_of_complete_edge (hp : p.IsPath)
+    (hi : ∀ w ∈ p.interior, ¬∀ z ∈ X, G.Adj w z)
+    (he : (p.completeEdges X).Nonempty) :
+    Even (p.completeEdges X).card ↔ Even p.length := by
+  obtain ⟨i, hil, hall⟩ := hp.exists_complete_positions he
+  have hl : p.length = 1 := by
+    by_contra hn
+    obtain ⟨hm, ha⟩ := hall (max i 1) (by omega) (by omega) (by omega) (by omega)
+    exact hi _ hm ha
+  have hle := Finset.card_le_card (p.completeEdges_anti (Set.empty_subset X))
+  classical
+  rw [completeEdges_empty, List.toFinset_card_of_nodup hp.isTrail.edges_nodup,
+    length_edges] at hle
+  have hpos := Finset.card_pos.mpr he
+  rw [show (p.completeEdges X).card = p.length by omega]
+
+/-- If there are no complete edges and the three deletion counts are odd,
+deleting both vertices makes some edge complete that neither deletion alone does. -/
+theorem exists_extra_completeEdge (p : G.Walk u v) (hab : a ≠ b)
+    (hem : p.completeEdges X = ∅)
+    (ha : Odd (p.completeEdges (X \ {a})).card)
+    (hb : Odd (p.completeEdges (X \ {b})).card)
+    (hab' : Odd (p.completeEdges (X \ {a, b})).card) :
+    ∃ e ∈ p.completeEdges (X \ {a, b}), e ∉ p.completeEdges (X \ {a}) ∧
+      e ∉ p.completeEdges (X \ {b}) := by
+  classical
+  let A := p.completeEdges (X \ {a})
+  let B := p.completeEdges (X \ {b})
+  have hi : A ∩ B = ∅ := by
+    have he : (X \ {a}) ∪ (X \ {b}) = X := by grind
+    rw [← completeEdges_union, he, hem]
+  have heven : Even (A ∪ B).card := by
+    rw [Finset.card_union_of_disjoint (Finset.disjoint_iff_inter_eq_empty.mpr hi)]
+    exact ha.add_odd hb
+  have hsub : A ∪ B ⊆ p.completeEdges (X \ {a, b}) :=
+    Finset.union_subset (p.completeEdges_anti (by grind)) (p.completeEdges_anti (by grind))
+  have hlt := lt_of_le_of_ne (Finset.card_le_card hsub) fun h ↦
+    Nat.not_even_iff_odd.mpr hab' (h ▸ heven)
+  obtain ⟨e, he, hn⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
+  exact ⟨e, he, by simpa only [Finset.mem_union, not_or] using hn⟩
+
 end Walk
 
 open Walk

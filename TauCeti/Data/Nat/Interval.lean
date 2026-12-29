@@ -242,4 +242,28 @@ theorem card_Icc_filter_isSquare (N : ℕ) :
   rw [Finset.card_eq_sum_ones, sum_Icc_filter_isSquare_eq (fun _ ↦ 1), ← Finset.card_eq_sum_ones,
     Nat.card_Icc, add_tsub_cancel_right]
 
+/-- If every internal index in one unit interval is consecutive to every internal
+index in another, the intervals must lie at opposite ends of $[0,3]$. -/
+theorem eq_three_of_consecutive_internal_pairs {n i j : ℕ}
+    (hl : 3 ≤ n) (hi : i < n) (hj : j < n)
+    (hc : ∀ k, i ≤ k → k ≤ i + 1 → 0 < k → k < n →
+      ∀ l, j ≤ l → l ≤ j + 1 → 0 < l → l < n → k + 1 = l ∨ l + 1 = k) :
+    n = 3 ∧ (i = 0 ∧ j = 2 ∨ i = 2 ∧ j = 0) := by
+  have single {a b : ℕ} (ha : a < n) (hb : b < n)
+      (h : ∀ k, a ≤ k → k ≤ a + 1 → 0 < k → k < n →
+        ∀ l, b ≤ l → l ≤ b + 1 → 0 < l → l < n → k + 1 = l ∨ l + 1 = k) :
+      a = 0 ∨ a + 1 = n := by
+    by_contra! hn
+    have h₁ := h a le_rfl (by omega) (by omega) ha
+    have h₂ := h (a + 1) (by omega) le_rfl (by omega) (by omega)
+    specialize h₁ (max b 1) (by omega) (by omega) (by omega) (by omega)
+    specialize h₂ (max b 1) (by omega) (by omega) (by omega) (by omega)
+    omega
+  have := single hi hj hc
+  have := single hj hi fun l l₁ l₂ l₃ l₄ k k₁ k₂ k₃ k₄ ↦
+    (hc k k₁ k₂ k₃ k₄ l l₁ l₂ l₃ l₄).symm
+  specialize hc (max i 1) (by omega) (by omega) (by omega) (by omega)
+    (max j 1) (by omega) (by omega) (by omega) (by omega)
+  omega
+
 end Nat

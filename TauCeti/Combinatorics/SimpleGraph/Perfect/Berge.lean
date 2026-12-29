@@ -165,8 +165,9 @@ theorem IsBerge.adj_or_adj_of_odd_antipath (hG : G.IsBerge) {a b x : V}
     (Walk.mem_support_iff_eq_or_mem_interior.mp h).elim hxa fun h ↦
       h.elim hxb fun h ↦ (hx _ h).ne rfl
   obtain ⟨w, hw, h⟩ := hG.compl.exists_mem_interior_adj hr ho
-    (by have := Nat.odd_iff.mp ho; omega) hxr ⟨hxa.symm, hn.1⟩ ⟨hxb.symm, hn.2⟩
-  exact h.2 (hx w hw).symm
+    (by have := Nat.odd_iff.mp ho; omega) hxr
+    ((G.compl_adj _ _).mpr ⟨hxa.symm, hn.1⟩) ((G.compl_adj _ _).mpr ⟨hxb.symm, hn.2⟩)
+  exact ((G.compl_adj _ _).mp h).2 (hx w hw).symm
 
 /-- A graph is Berge exactly when every hole in it and in its complement has even length. -/
 theorem isBerge_iff_forall_isHole :
