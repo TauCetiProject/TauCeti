@@ -27,7 +27,7 @@ under the second homotopy group.
 
 * `CategoryTheory.End.torsorRight` gives the torsor on a nonempty hom type in a groupoid.
 * `Subgroup.precompMulActionHom` restricts equivariant precomposition to a subgroup.
-* `Subgroup.precompMulActionHom_orbitRelQuotientMap_bijective`
+* `Subgroup.orbitRelQuotientMap_precompMulActionHom_bijective`
   identifies the orbits of morphisms into `Y` under a subgroup of `End Y` when the
   source changes along an arrow of a groupoid.
 
@@ -84,7 +84,7 @@ theorem precompMulActionHom_apply (K : Subgroup (End Y)) (a : Z ⟶ X) (f : X �
 theorem precompMulActionHom_id (K : Subgroup (End Y)) :
     precompMulActionHom K (𝟙 X) = MulActionHom.id K := by
   ext f
-  simp only [precompMulActionHom_apply, MulActionHom.id_apply, Category.id_comp]
+  exact MulActionHom.congr_fun (End.precompMulActionHom_id (X := X) Y) f
 
 /-- Precomposition reverses the order of composition. -/
 @[simp]
@@ -92,18 +92,16 @@ theorem precompMulActionHom_comp (K : Subgroup (End Y)) (b : W ⟶ Z) (a : Z ⟶
     precompMulActionHom K (b ≫ a) =
       (precompMulActionHom K b).comp (precompMulActionHom K a) := by
   ext f
-  simp only [precompMulActionHom_apply, MulActionHom.comp_apply, Category.assoc]
+  exact MulActionHom.congr_fun (End.precompMulActionHom_comp Y b a) f
 
 /-- Precomposition by the inverse arrow inverts the map on morphisms. -/
 theorem precompMulActionHom_bijective (K : Subgroup (End Y)) (a : Z ⟶ X) :
-    Function.Bijective (precompMulActionHom K a) := by
-  rw [show ⇑(precompMulActionHom K a) = fun f ↦ a ≫ f from
-    funext (precompMulActionHom_apply K a)]
-  exact ((asIso a).symm.homFromEquiv (Z := Y)).bijective
+    Function.Bijective (precompMulActionHom K a) :=
+  End.precompMulActionHom_bijective Y a
 
 /-- An arrow `a : Z ⟶ X` in a groupoid identifies the `K`-orbits of morphisms
 `X ⟶ Y` with those of morphisms `Z ⟶ Y`, even when both hom types are empty. -/
-theorem precompMulActionHom_orbitRelQuotientMap_bijective
+theorem orbitRelQuotientMap_precompMulActionHom_bijective
     (K : Subgroup (End Y)) (a : Z ⟶ X) :
     Function.Bijective (precompMulActionHom K a).orbitRelQuotientMap := by
   have h := precompMulActionHom_bijective K a

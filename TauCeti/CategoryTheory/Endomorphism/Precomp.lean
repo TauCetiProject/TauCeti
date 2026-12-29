@@ -13,7 +13,8 @@ public import Mathlib.GroupTheory.GroupAction.Hom
 
 Precomposition commutes with the action of the target endomorphisms by postcomposition.
 `CategoryTheory.End.precompMulActionHom` bundles this map and respects identities
-and composition in the source.
+and composition in the source. For an isomorphism of sources,
+`CategoryTheory.End.precompMulActionHom_bijective` gives a bijection on morphisms.
 -/
 
 public section
@@ -47,5 +48,13 @@ theorem precompMulActionHom_comp (Y : C) (b : W ⟶ Z) (a : Z ⟶ X) :
       (precompMulActionHom Y b).comp (precompMulActionHom Y a) := by
   ext f
   simp only [precompMulActionHom_apply, MulActionHom.comp_apply, Category.assoc]
+
+/-- Precomposition by an invertible arrow is bijective on morphisms into `Y`. -/
+theorem precompMulActionHom_bijective (Y : C) (a : Z ⟶ X) [IsIso a] :
+    Function.Bijective (precompMulActionHom Y a) := by
+  have h : ⇑(precompMulActionHom Y a) = fun f ↦ a ≫ f :=
+    funext (precompMulActionHom_apply a)
+  rw [h]
+  exact ((asIso a).symm.homFromEquiv (Z := Y)).bijective
 
 end CategoryTheory.End
