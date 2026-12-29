@@ -69,8 +69,9 @@ theorem isAttached_ofCharacter_galoisCharacter
     obtain ⟨ϖ', hϖ', hpoly⟩ := hy
     have heq := χ.finiteComponent_eq_of_valued_eq hcond ((hϖ y.place).trans hϖ'.symm)
     intro g hg
-    rw [show g = y.frob from hg, ContinuousRep.charpoly_ofCharacter_apply, hχ, heq, hpoly,
-      Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C]
+    rw [id_eq] at hg
+    rw [hg, ContinuousRep.charpoly_ofCharacter_apply, hχ, heq, hpoly, Polynomial.map_sub,
+      Polynomial.map_X, Polynomial.map_C]
 
 end TauCeti.GlobalNumberFields.HeckeCharacter
 
