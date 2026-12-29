@@ -10,26 +10,22 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 public import Mathlib.Topology.Defs.Sequences
 public import Mathlib.Topology.GDelta.Basic
 public import TauCeti.Topology.Algebra.ZeroSequenceOfUnits
+import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
+import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Restrict
 import Mathlib.Topology.Sequences
 import TauCeti.Topology.Algebra.Group.Baire
 import TauCeti.Topology.Algebra.Group.FirstCountable
 import TauCeti.Topology.Algebra.IsUniformGroup.Submodule
-import TauCeti.Topology.Algebra.OpenMapping.Converse
-import TauCeti.Topology.Algebra.OpenMapping.Henkel
+import TauCeti.Topology.Algebra.OpenMapping.NonMeagre
 
 /-!
-# Banach's theorem for non-meagre ranges and Grothendieck's factorization theorem
+# Grothendieck's factorization theorem
 
 An *F-space* over `ℝ` or `ℂ` is a complete metrizable topological vector space, not necessarily
 locally convex. As in `TauCeti.Topology.Algebra.OpenMapping.FSpace`, this is expressed by a complete
 uniform additive group with countably generated neighbourhoods of zero, a continuous scalar
 multiplication and a `T₀` topology, and the scalars are any topological ring with a sequence of
 units tending to zero (`TauCeti.HasZeroSequenceOfUnits`), for instance a nontrivially normed field.
-
-**Banach's theorem** says that a continuous linear map `f` from an F-space into a Hausdorff
-topological vector space is surjective and open as soon as its range is not meagre, and that the
-target is then an F-space too. So the range of a continuous linear map between F-spaces is
-either meagre or everything: the range of the inclusion of `ℓ¹` into `ℓ²` is meagre in `ℓ²`.
 
 **Grothendieck's factorization theorem** concerns a linear map `u` with sequentially closed graph
 from an F-space `E` into a space `F`, whose range is covered by the ranges of countably many
@@ -42,18 +38,14 @@ rest on. The source has to be an F-space: the identity of the space of finitely 
 
 For the proof, the pairs `(x, y)` with `u x = v i y` form a closed subspace of `E × G i`, hence an
 F-space. The ranges of the projections of these spaces to `E` cover `E`, which is a Baire space, so
-one of these ranges is not meagre, and Banach's theorem makes that projection surjective and
-open.
+one of these ranges is not meagre, and Banach's theorem
+(`TauCeti.Topology.Algebra.OpenMapping.NonMeagre`) makes that projection surjective and open.
 
 Nothing is asked of the topology of `F` beyond the graph condition: neither the Hausdorff property
 nor the continuity of the operations of `F` is used.
 
 ## Main results
 
-* `ContinuousLinearMap.isOpenMap_of_not_isMeagre_range`,
-  `ContinuousLinearMap.surjective_of_not_isMeagre_range`,
-  `ContinuousLinearMap.completeSpace_of_not_isMeagre_range` and
-  `ContinuousLinearMap.isCountablyGenerated_nhds_zero_of_not_isMeagre_range`: Banach's theorem.
 * `LinearMap.exists_range_subset_of_isSeqClosed_graph`: Grothendieck's factorization theorem.
 * `LinearMap.existsUnique_factorization_quotient_ker_of_isSeqClosed_graph` and
   `LinearMap.existsUnique_factorization_of_isSeqClosed_graph_of_injective`: the continuous
@@ -64,8 +56,6 @@ nor the continuity of the operations of `F` is used.
 
 ## References
 
-* W. Rudin, *Functional Analysis*, 2nd ed., McGraw–Hill, 1991, Theorem 2.11.
-* N. Bourbaki, *Topological Vector Spaces*, Chapter I, §3.
 * A. Grothendieck, *Produits tensoriels topologiques et espaces nucléaires*, Mem. Amer. Math.
   Soc. **16** (1955), Introduction, IV, Théorème A.
 * R. Meise, D. Vogt, *Introduction to Functional Analysis*, Oxford University Press, 1997,
@@ -75,62 +65,6 @@ nor the continuity of the operations of `F` is used.
 public section
 
 open Filter Function Topology
-
-namespace ContinuousLinearMap
-
-section IsOpenMap
-
-variable {R E F : Type*} [Semiring R] [TopologicalSpace R] [TauCeti.HasZeroSequenceOfUnits R]
-  [AddCommGroup E] [Module R E] [UniformSpace E] [IsUniformAddGroup E] [CompleteSpace E]
-  [(𝓝 (0 : E)).IsCountablyGenerated] [ContinuousSMul R E]
-  [AddCommGroup F] [Module R F] [TopologicalSpace F] [IsTopologicalAddGroup F] [T0Space F]
-  [ContinuousConstSMul R F]
-
-/-- **Banach's theorem**: a continuous linear map from an F-space into a Hausdorff topological
-vector space is open if its range is not meagre. For surjections onto an F-space this is
-`ContinuousLinearMap.isOpenMap_of_hasZeroSequenceOfUnits`.
-See Rudin, *Functional Analysis*, Theorem 2.11. -/
-theorem isOpenMap_of_not_isMeagre_range (f : E →L[R] F) (hf : ¬ IsMeagre (Set.range f)) :
-    IsOpenMap f :=
-  TauCeti.HasZeroSequenceOfUnits.isOpenMap_of_not_isMeagre_range f hf f.continuous.continuousAt
-    fun _ ↦ (continuous_id.smul continuous_const).continuousAt
-
-/-- **Banach's theorem**: if a continuous linear map from an F-space into a Hausdorff topological
-vector space has a range that is not meagre, then the target is first countable at zero. Together
-with `ContinuousLinearMap.completeSpace_of_not_isMeagre_range` this says that the target is an
-F-space. -/
-theorem isCountablyGenerated_nhds_zero_of_not_isMeagre_range (f : E →L[R] F)
-    (hf : ¬ IsMeagre (Set.range f)) : (𝓝 (0 : F)).IsCountablyGenerated := by
-  rw [← map_zero f,
-    ← (f.isOpenMap_of_not_isMeagre_range hf).map_nhds_eq f.continuous.continuousAt]
-  infer_instance
-
-end IsOpenMap
-
-section Ring
-
-variable {R E F : Type*} [Ring R] [TopologicalSpace R] [TauCeti.HasZeroSequenceOfUnits R]
-  [AddCommGroup E] [Module R E] [UniformSpace E] [IsUniformAddGroup E] [CompleteSpace E]
-  [(𝓝 (0 : E)).IsCountablyGenerated] [ContinuousSMul R E] [AddCommGroup F] [Module R F]
-
-/-- **Banach's theorem**: a continuous linear map from an F-space into a Hausdorff topological
-vector space is surjective if its range is not meagre.
-See Rudin, *Functional Analysis*, Theorem 2.11. -/
-theorem surjective_of_not_isMeagre_range [TopologicalSpace F] [IsTopologicalAddGroup F] [T0Space F]
-    [ContinuousSMul R F] (f : E →L[R] F) (hf : ¬ IsMeagre (Set.range f)) : Surjective f :=
-  f.toLinearMap.surjective_of_isOpenMap (f.isOpenMap_of_not_isMeagre_range hf)
-
-/-- **Banach's theorem**: if a continuous linear map from an F-space into a Hausdorff topological
-vector space has a range that is not meagre, then the target is complete.
-See Rudin, *Functional Analysis*, Theorem 2.11. -/
-theorem completeSpace_of_not_isMeagre_range [UniformSpace F] [IsUniformAddGroup F] [T0Space F]
-    [ContinuousSMul R F] (f : E →L[R] F) (hf : ¬ IsMeagre (Set.range f)) : CompleteSpace F :=
-  have := IsUniformAddGroup.uniformity_countably_generated (α := E)
-  f.toLinearMap.completeSpace_of_isOpenMap f.continuous (f.isOpenMap_of_not_isMeagre_range hf)
-
-end Ring
-
-end ContinuousLinearMap
 
 namespace LinearMap
 
@@ -167,7 +101,12 @@ private theorem exists_isOpenQuotientMap_fst (u : E →ₗ[R] F)
     refine fun hm ↦ h (hm.mono ?_)
     rintro x ⟨y, hy⟩
     exact ⟨⟨(x, y), (hS _).2 hy⟩, by simp [π]⟩
-  exact ⟨S, hS, π.surjective_of_not_isMeagre_range hπ, π.continuous,
+  have hcoe : ⇑π = fun p : S ↦ (p : E × G).1 := by
+    ext p
+    simp [π]
+  refine ⟨S, hS, ?_⟩
+  rw [← hcoe]
+  exact ⟨π.surjective_of_not_isMeagre_range hπ, π.continuous,
     π.isOpenMap_of_not_isMeagre_range hπ⟩
 
 /-- If the range of `u` is contained in the range of `v`, then the pairs `(x, y)` with `v y = u x`
@@ -205,8 +144,9 @@ private theorem existsUnique_forall_apply_eq_of_injective {Z : Type*} [AddCommGr
     exact ⟨q y, (hjq y).trans hy⟩
   -- Mathlib's `LinearMap.codRestrictOfInjective` is this map over a commutative ring.
   let w : E →ₗ[R] Z := (LinearEquiv.ofInjective j hj).symm ∘ₗ u.codRestrict j.range hmem
-  have hw (x : E) : j (w x) = u x :=
-    congrArg Subtype.val ((LinearEquiv.ofInjective j hj).apply_symm_apply ⟨u x, hmem x⟩)
+  have hw (x : E) : j (w x) = u x := by
+    rw [← LinearEquiv.ofInjective_apply (h := hj)]
+    simp [w]
   have hwc : Continuous w := u.continuous_of_forall_apply_eq hu v h q.continuous fun x y hxy ↦
     hj (by rw [hw, hjq, hxy])
   exact ⟨⟨w, hwc⟩, hw, fun w' hw' ↦ ContinuousLinearMap.ext fun x ↦

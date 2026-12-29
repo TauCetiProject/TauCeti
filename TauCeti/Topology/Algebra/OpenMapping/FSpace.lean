@@ -9,10 +9,10 @@ public import TauCeti.Topology.Algebra.OpenMapping.Henkel
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 import Mathlib.Topology.Sequences
-import TauCeti.Topology.Algebra.Group.FirstCountable
 import TauCeti.Topology.Algebra.Group.Baire
 import TauCeti.Topology.Algebra.IsUniformGroup.Submodule
 import TauCeti.Topology.Algebra.OpenMapping.Factorization
+import TauCeti.Topology.Algebra.OpenMapping.NonMeagre
 
 /-!
 # The open mapping and closed graph theorems for F-spaces
@@ -39,10 +39,13 @@ and `TauCeti.NormedRing.IsTate.hasZeroSequenceOfUnits` of
 The range equivalence and the closed graph theorem ask for a ring rather than a semiring, so that
 the range and the graph are additive groups.
 
-The open mapping theorem is Henkel's theorem `TauCeti.HasZeroSequenceOfUnits.isOpenMap`, whose
-target is only required to be a Baire space. A complete uniform additive group with countably
-generated neighbourhoods of zero is completely pseudometrizable and hence a Baire space
-(`TauCeti.baireSpace_of_complete_isUniformAddGroup`), so for F-spaces that hypothesis is automatic.
+The open mapping theorem is the surjective case of Banach's theorem
+`ContinuousLinearMap.isOpenMap_of_not_isMeagre_range`, which rests on the results of
+`TauCeti.Topology.Algebra.OpenMapping.Henkel` and only requires that the range is not meagre in the
+target. A complete uniform additive group with countably generated neighbourhoods of
+zero is completely pseudometrizable and hence a Baire space
+(`TauCeti.baireSpace_of_complete_isUniformAddGroup`), so for a surjection between F-spaces that
+hypothesis is automatic.
 Mathlib's own theorems do not cover F-spaces: `ContinuousLinearMap.isOpenMap` is for Banach spaces,
 and `MonoidHom.isOpenMap_of_sigmaCompact` needs a σ-compact source, which an infinite-dimensional
 F-space is not. The closed graph theorem is the case of the identity in Grothendieck's theorem
@@ -107,8 +110,8 @@ See Rudin, *Functional Analysis*, Theorem 2.11. -/
 theorem isOpenMap_of_hasZeroSequenceOfUnits (f : E →L[R] F) (hf : Surjective f) :
     IsOpenMap f := by
   have : BaireSpace F := TauCeti.baireSpace_of_complete_isUniformAddGroup
-  exact TauCeti.HasZeroSequenceOfUnits.isOpenMap f hf f.continuous.continuousAt
-    fun _ ↦ (continuous_id.smul continuous_const).continuousAt
+  exact f.isOpenMap_of_not_isMeagre_range
+    (hf.range_eq ▸ not_isMeagre_of_isOpen isOpen_univ Set.univ_nonempty)
 
 /-- **Open mapping theorem for F-spaces, quotient form.** Under the hypotheses of
 `ContinuousLinearMap.isOpenMap_of_hasZeroSequenceOfUnits`, a continuous surjective linear map is a
@@ -297,7 +300,7 @@ theorem LinearMap.continuous_of_seq_closed_graph_of_hasZeroSequenceOfUnits (f : 
     (hg : ∀ (u : ℕ → E) (x : E) (y : F),
       Tendsto u atTop (𝓝 x) → Tendsto (f ∘ u) atTop (𝓝 y) → y = f x) :
     Continuous f := by
-  refine f.continuous_of_isClosed_graph_of_hasZeroSequenceOfUnits (IsSeqClosed.isClosed ?_)
+  refine f.continuous_of_isSeqClosed_graph_of_range_subset ?_ (.id R F) (by simp)
   rintro φ ⟨x, y⟩ hφg hφ
   refine hg (Prod.fst ∘ φ) x y ((continuous_fst.tendsto _).comp hφ) ?_
   have hcomp : f ∘ Prod.fst ∘ φ = Prod.snd ∘ φ := by
