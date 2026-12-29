@@ -10,6 +10,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Notation
 -- The line `K ∙ v` killed by a nonzero `2 × 2` matrix occurs in the statements below.
 public import Mathlib.LinearAlgebra.Span.Defs
+-- The discriminant of a `2 × 2` matrix occurs in the statements below.
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Disc
 -- Non-public: a proper subspace of `Fin 2 → K` has dimension at most one, in the proofs only.
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.ToLin
@@ -34,6 +36,12 @@ Being scalar is recorded over a semiring. Computing the commutant divides by an 
 needs a field, but that the commutant is commutative only cancels one, so it holds over any
 commutative ring without zero divisors.
 
+When the discriminant `(tr M) ^ 2 - 4 det M` is a unit, over any commutative ring, the trace-zero
+matrices commuting with `M` are the multiples of `2 • M - tr M`, whose square is the scalar
+`disc M`. Over a field this says that a matrix with distinct characteristic roots has a
+one-dimensional trace-zero commutant, in every characteristic; it computes the invariants of the
+trace-zero adjoint representation under such a matrix.
+
 Over a field, a nonzero `2 × 2` matrix `N` kills at most a line, so a square-zero matrix `M`
 commuting with `N` maps that line into itself, by a scalar whose square is zero: `M` kills the
 line too.
@@ -53,6 +61,9 @@ The commutant computation is what determines the centralizers of elements of `GL
 * `TauCeti.eq_scalar_add_smul_of_commute_fin_two`: over any commutative ring, when the lower-left
   entry of `M` is invertible, the coefficients `a` and `b` are explicit linear functions of the
   first column of the commuting matrix.
+* `TauCeti.two_smul_sub_scalar_trace_sq_eq_scalar_discr`: `(2 • M - tr M) ^ 2 = disc M`, and
+  `TauCeti.commute_fin_two_iff_exists_eq_smul_of_trace_eq_zero`: when `disc M` is a unit, a
+  trace-zero matrix commutes with `M` exactly when it is a multiple of `2 • M - tr M`.
 * `TauCeti.commute_of_commute_fin_two`: over a commutative ring without zero divisors, two matrices
   commuting with a common non-scalar `2 × 2` matrix commute with each other.
 * `Matrix.mem_span_singleton_of_mulVec_eq_zero_fin_two`: a nonzero `2 × 2` matrix over a field
@@ -140,6 +151,55 @@ theorem eq_scalar_add_smul_of_commute_fin_two {u : R} (hu : u * M 1 0 = 1) (h : 
   obtain ⟨h1, -, h3⟩ := commute_fin_two_iff_entries.mp h
   exact eq_scalar_add_smul_fin_two (u * N 1 0) (by linear_combination (-N 0 1) * hu - u * h1)
     (by linear_combination (-N 1 0) * hu) (by linear_combination (N 1 1 - N 0 0) * hu + u * h3)
+
+/-- The trace-zero matrix `2 • M - tr M` squares to the scalar matrix of the discriminant
+`(tr M) ^ 2 - 4 det M` of `M`, over any commutative ring. Unlike `Matrix.sub_scalar_sq_eq_discr`,
+which is the same identity divided by `4`, it does not need `2` to be invertible. -/
+theorem two_smul_sub_scalar_trace_sq_eq_scalar_discr :
+    ((2 : R) • M - Matrix.scalar (Fin 2) M.trace) ^ 2 = Matrix.scalar (Fin 2) M.discr := by
+  rw [discr_fin_two, trace_fin_two, det_fin_two]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [sq, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
+
+/-- **The trace-zero commutant of a `2 × 2` matrix with invertible discriminant** is the line
+spanned by `2 • M - tr M`, over any commutative ring. Over a field the hypothesis says that the
+characteristic roots of `M` are distinct; then the commutant of `M` is the plane `R[M]`, which
+meets the trace-zero matrices in a line even in characteristic `2`, where `2 • M - tr M` is the
+nonzero scalar `tr M`.
+
+The hypothesis is necessary: for `M = 1` the discriminant is `0` and every trace-zero matrix
+commutes with `M`, while `2 • M - tr M = 0`. -/
+theorem commute_fin_two_iff_exists_eq_smul_of_trace_eq_zero (hM : IsUnit M.discr)
+    (hN : N.trace = 0) :
+    Commute M N ↔ ∃ c : R, N = c • ((2 : R) • M - Matrix.scalar (Fin 2) M.trace) := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨u, hu⟩ := hM.exists_left_inv
+    obtain ⟨h1, h2, h3⟩ := commute_fin_two_iff_entries.mp h
+    rw [discr_fin_two, trace_fin_two, det_fin_two] at hu
+    rw [trace_fin_two] at hN
+    -- The coefficient is `((M 0 0 - M 1 1) * N 0 0 + 2 * M 0 1 * N 1 0) / disc M`.
+    refine ⟨u * ((M 0 0 - M 1 1) * N 0 0 + 2 * M 0 1 * N 1 0), ?_⟩
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [trace_fin_two]
+    · linear_combination (-N 0 0) * hu + 2 * u * M 0 1 * h3 + 2 * u * M 0 1 * M 1 0 * hN
+    · linear_combination (-N 0 1) * hu - u * (M 0 0 - M 1 1) * h2 -
+        u * (M 0 0 - M 1 1) * M 0 1 * hN - 4 * u * M 0 1 * h1
+    · linear_combination (-N 1 0) * hu - u * (M 0 0 - M 1 1) * h3 -
+        u * (M 0 0 - M 1 1) * M 1 0 * hN
+    · linear_combination N 0 0 * hu - 2 * u * M 0 1 * h3 + (1 - 2 * u * M 0 1 * M 1 0) * hN
+  · rintro ⟨c, rfl⟩
+    exact ((((Commute.refl M).smul_right 2).sub_right
+      (Matrix.scalar_commute _ (Commute.all _) M).symm)).smul_right c
+
+/-- The multiples of `2 • M - tr M` are distinct when the discriminant of `M` is invertible. -/
+theorem smul_two_smul_sub_scalar_trace_injective (hM : IsUnit M.discr) :
+    Function.Injective fun c : R ↦ c • ((2 : R) • M - Matrix.scalar (Fin 2) M.trace) := by
+  intro c c' h
+  -- Multiply by `2 • M - tr M`, whose square is the invertible scalar `disc M`.
+  have h' := congrArg (fun X ↦ X * ((2 : R) • M - Matrix.scalar (Fin 2) M.trace)) h
+  simp only [smul_mul_assoc, ← sq, two_smul_sub_scalar_trace_sq_eq_scalar_discr] at h'
+  have h00 : c * M.discr = c' * M.discr := by simpa using congrFun (congrFun h' 0) 0
+  exact hM.mul_left_injective h00
 
 end CommRing
 
