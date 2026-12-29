@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.SignedCheckedR.L2
 public import TauCeti.Data.Finset.Inversions
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.Normed.Lp.Diagonal.Positive
 
 /-!
@@ -44,7 +45,7 @@ noncomputable def inversionGauge (𝕜 ι : Type*) [NontriviallyNormedField 𝕜
     simp [norm_pow]⟩⟩
 
 @[simp]
-theorem inversionGauge_apply (x : ℓ²(Fin n → ι, 𝕜)) (w : Fin n → ι) :
+theorem _root_.lp.inversionGauge_apply (x : ℓ²(Fin n → ι, 𝕜)) (w : Fin n → ι) :
     inversionGauge 𝕜 ι n x w = (-1 : 𝕜) ^ #(univ.inversions w) * x w := by
   simp [inversionGauge, lp.diagonalCLM_apply]
 
@@ -58,11 +59,11 @@ theorem inversionGauge_single [DecidableEq (Fin n → ι)] (w : Fin n → ι) (a
 theorem inversionGauge_mul_self :
     inversionGauge 𝕜 ι n * inversionGauge 𝕜 ι n = 1 := by
   ext x w
-  simp [← mul_assoc, ← pow_add, ← two_mul, pow_mul]
+  simp [neg_one_pow_mul_neg_one_pow_mul]
 
 /-- The inversion gauge commutes with every bounded diagonal operator on the word space.
 In particular, conjugation fixes bounded product densities and site colour projections. -/
-theorem commute_inversionGauge_diagonalCLM (d : ℓ^∞(Fin n → ι, 𝕜)) :
+theorem _root_.lp.commute_inversionGauge_diagonalCLM (d : ℓ^∞(Fin n → ι, 𝕜)) :
     Commute (inversionGauge 𝕜 ι n) (lp.diagonalCLM d) := by
   unfold inversionGauge
   exact lp.commute_diagonalCLM _ d
@@ -73,7 +74,8 @@ variable [DecidableEq (Fin n → ι)]
   (X : ℓ²(Fin n → ι, 𝕜) →L[𝕜] ℓ²(Fin n → ι, 𝕜))
 
 /-- Conjugation acts on a matrix coefficient by the product of the two inversion signs. -/
-theorem inversionGauge_mul_mul_inversionGauge_single_apply (u v : Fin n → ι) :
+theorem _root_.ContinuousLinearMap.inversionGauge_mul_mul_inversionGauge_single_apply
+    (u v : Fin n → ι) :
     (inversionGauge 𝕜 ι n * X * inversionGauge 𝕜 ι n) (lp.single 2 v 1) u =
       (-1 : 𝕜) ^ (#(univ.inversions u) + #(univ.inversions v)) * X (lp.single 2 v 1) u := by
   unfold inversionGauge
@@ -81,18 +83,19 @@ theorem inversionGauge_mul_mul_inversionGauge_single_apply (u v : Fin n → ι) 
 
 /-- Every diagonal matrix coefficient is preserved, hence so is any diagonal state. -/
 @[simp↓]
-theorem inversionGauge_mul_mul_inversionGauge_single_apply_self (u : Fin n → ι) :
+theorem _root_.ContinuousLinearMap.inversionGauge_mul_mul_inversionGauge_single_apply_self
+    (u : Fin n → ι) :
     (inversionGauge 𝕜 ι n * X * inversionGauge 𝕜 ι n) (lp.single 2 u 1) u =
       X (lp.single 2 u 1) u := by
-  rw [inversionGauge_mul_mul_inversionGauge_single_apply]
-  simp [← two_mul, pow_mul]
+  rw [ContinuousLinearMap.inversionGauge_mul_mul_inversionGauge_single_apply, pow_add,
+    neg_one_pow_mul_neg_one_pow, one_mul]
 
 variable [DecidableEq (Fin (n + m) → ι)]
   (Y : ℓ²(Fin (n + m) → ι, 𝕜) →L[𝕜] ℓ²(Fin (n + m) → ι, 𝕜))
 
 /-- At a coefficient supported on equal colour multiplicities, conjugation preserves
 the coefficient identity for adjoining an arbitrary number of identity sites. -/
-theorem inversionGauge_mul_mul_inversionGauge_single_apply_append
+theorem _root_.ContinuousLinearMap.inversionGauge_mul_mul_inversionGauge_single_apply_append
     (u v : Fin n → ι) (a b : Fin m → ι)
     (hX : X (lp.single 2 v 1) u ≠ 0 → univ.val.map u = univ.val.map v)
     (hY : Y (lp.single 2 (Fin.append v b) 1) (Fin.append u a) =
@@ -101,19 +104,18 @@ theorem inversionGauge_mul_mul_inversionGauge_single_apply_append
         (lp.single 2 (Fin.append v b) 1) (Fin.append u a) =
       if a = b then (inversionGauge 𝕜 ι n * X * inversionGauge 𝕜 ι n) (lp.single 2 v 1) u
       else 0 := by
-  rw [inversionGauge_mul_mul_inversionGauge_single_apply, hY,
-    inversionGauge_mul_mul_inversionGauge_single_apply]
+  rw [ContinuousLinearMap.inversionGauge_mul_mul_inversionGauge_single_apply, hY,
+    ContinuousLinearMap.inversionGauge_mul_mul_inversionGauge_single_apply]
   by_cases hab : a = b
   · subst b
     by_cases h : X (lp.single 2 v 1) u = 0
     · simp [h]
     have diff := card_univ_inversions_append_add_eq_of_map_eq a (hX h)
-    have exponents : #(univ.inversions (Fin.append u a)) + #(univ.inversions (Fin.append v a)) +
-        2 * #(univ.inversions v) = #(univ.inversions u) + #(univ.inversions v) +
-        2 * #(univ.inversions (Fin.append v a)) := by omega
-    have signs := congrArg (fun k : ℕ ↦ (-1 : 𝕜) ^ k) exponents
-    simp only [pow_add, pow_mul, neg_one_sq, one_pow, mul_one] at signs
-    simp only [↓reduceIte, pow_add, signs]
+    simp only [↓reduceIte]
+    congr 1
+    apply neg_one_pow_congr
+    simp only [Nat.even_iff]
+    omega
   · simp [hab]
 
 end Coefficients
@@ -129,9 +131,13 @@ theorem isSelfAdjoint_inversionGauge : IsSelfAdjoint (inversionGauge 𝕜 ι n) 
   intro w
   simp [star_pow]
 
+@[simp]
+theorem star_inversionGauge : star (inversionGauge 𝕜 ι n) = inversionGauge 𝕜 ι n :=
+  isSelfAdjoint_inversionGauge.star_eq
+
 /-- The inversion gauge is unitary on the entire Hilbert word space. -/
 theorem inversionGauge_mem_unitary : inversionGauge 𝕜 ι n ∈ unitary _ := by
-  simp [Unitary.mem_iff, isSelfAdjoint_inversionGauge.star_eq]
+  exact isSelfAdjoint_inversionGauge.mem_unitary_of_mul_self inversionGauge_mul_self
 
 variable (pos : ι → Prop) [DecidablePred pos] (s : 𝕜) {j k : Fin n}
 
@@ -144,7 +150,7 @@ theorem inversionGauge_mul_l2SignedCheckedR_mul_inversionGauge (h : j ⋖ k) :
       l2SignedCheckedR pos (-s) j k * inversionGauge 𝕜 ι n by
     rw [he, mul_assoc, inversionGauge_mul_self, mul_one]
   ext x w
-  simp only [mul_apply_eq_comp, inversionGauge_apply, l2SignedCheckedR_apply]
+  simp only [mul_apply_eq_comp, lp.inversionGauge_apply, l2SignedCheckedR_apply]
   by_cases hw : w j = w k
   · simp [hw, mul_left_comm]
   · rw [ite_eq_right hw, ite_eq_right hw,
@@ -157,7 +163,7 @@ the same underlying word space. -/
 theorem inversionGauge_mul_sub_l2SignedCheckedR_mul_inversionGauge (h : j ⋖ k) :
     inversionGauge 𝕜 ι n * ((s ^ 2 - 1) • (1 : ℓ²(Fin n → ι, 𝕜) →L[𝕜] _) -
       l2SignedCheckedR pos s j k) * inversionGauge 𝕜 ι n =
-      @l2SignedCheckedR 𝕜 _ ι (inferInstanceAs (LinearOrder ιᵒᵈ))
+      @l2SignedCheckedR 𝕜 _ ι (signedCheckedRReverseOrder ι)
         (fun a ↦ ¬ pos a) _ n s j k := by
   rw [mul_sub, sub_mul, mul_smul_comm, mul_one, smul_mul_assoc, inversionGauge_mul_self,
     inversionGauge_mul_l2SignedCheckedR_mul_inversionGauge pos s h]

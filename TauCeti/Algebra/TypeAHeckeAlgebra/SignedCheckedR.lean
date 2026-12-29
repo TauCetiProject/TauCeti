@@ -51,6 +51,7 @@ alphabets of this kind arise from the vector representation of the quantum super
 ## Main definitions
 
 * `TauCeti.signedCheckedR`: the signed checked R-matrix acting on two strands of the word space.
+* `TauCeti.signedCheckedRReverseOrder`: the reversed order on the original alphabet.
 * `TauCeti.signedCheckedRUnit`: for a unit `s`, the operator on two adjacent strands, as a unit.
 * `TauCeti.signedCheckedRep`: the braid group representation on the word space.
 
@@ -265,11 +266,16 @@ theorem signedCheckedR_apply (s : R) (j k : Fin n) (v : (Fin n → ι) →₀ R)
     split_ifs <;> simp only [sub_apply, smul_apply, neg_apply, single_apply,
       smul_eq_mul, eq_comm (a := w)] <;> split_ifs <;> ring
 
+/-- The reversed alphabet order on the original letter type, so that complementing a
+generator preserves the word space. -/
+abbrev signedCheckedRReverseOrder (ι : Type*) [LinearOrder ι] : LinearOrder ι :=
+  inferInstanceAs (LinearOrder ιᵒᵈ)
+
 /-- Complementing the generator reverses the order, exchanges the signs of the letters
 and negates the scale. -/
 theorem sub_signedCheckedR (s : R) (j k : Fin n) :
     (s ^ 2 - 1) • (1 : Module.End R ((Fin n → ι) →₀ R)) - signedCheckedR pos s j k =
-      @signedCheckedR R _ ι (inferInstanceAs (LinearOrder ιᵒᵈ))
+      @signedCheckedR R _ ι (signedCheckedRReverseOrder ι)
         (fun a ↦ ¬ pos a) _ n (-s) j k := by
   apply LinearMap.ext
   intro x
@@ -289,7 +295,7 @@ theorem neg_inv_sq_smul_signedCheckedR (s : Rˣ) (j k : Fin n) :
     (-((↑s⁻¹ : R) ^ 2)) • signedCheckedR pos (s : R) j k =
       signedCheckedR (fun a ↦ ¬ pos a) (-(↑s⁻¹ : R)) j k := by
   have h : (↑s⁻¹ : R) ^ 2 * (s : R) = ↑s⁻¹ := by
-    rw [sq, mul_assoc, Units.inv_mul, mul_one]
+    rw [sq, Units.inv_mul_cancel_right]
   apply LinearMap.ext
   intro x
   ext w
