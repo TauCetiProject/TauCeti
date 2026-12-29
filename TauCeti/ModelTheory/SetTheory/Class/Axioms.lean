@@ -33,10 +33,11 @@ Transitivity is assumed only where it is needed. The Empty Set Axiom, Pairing an
 the same criterion in every class, and the two sufficient conditions imply Separation and
 Replacement in every class, transitive or not.
 
+The criterion for Infinity shows that Infinity is upward absolute: a substructure of the universe
+that contains every member of a transitive class satisfying Infinity satisfies it too.
+
 A set and the class of its members satisfy the same sentences, so the criteria for Separation,
-Infinity and Choice also describe the transitive sets satisfying these axioms. The one for Infinity
-shows that Infinity is upward absolute: a substructure of the universe that contains every element
-of a transitive set satisfying Infinity satisfies it too.
+Infinity and Choice, and the upward absoluteness of Infinity, also apply to transitive sets.
 
 ## Main declarations
 
@@ -44,6 +45,8 @@ of a transitive set satisfying Infinity satisfies it too.
   `ZFClass.IsTransitive.realize_union_iff`, `ZFClass.IsTransitive.realize_powerSet_iff`,
   `ZFClass.IsTransitive.realize_infinity_iff`, `ZFClass.IsTransitive.realize_separation_iff`,
   `ZFClass.realize_replacement_iff`, `ZFClass.IsTransitive.realize_choice_iff`: the criteria.
+* `ZFClass.IsTransitive.realize_infinity_substructure`: a substructure of the universe of sets
+  containing every member of a transitive class that satisfies Infinity satisfies Infinity.
 * `ZFClass.realize_separation_of_forall_subset_mem`,
   `ZFClass.realize_replacement_of_forall_exists_range_subset`: the sufficient conditions for
   Separation and Replacement that do not mention formulas.
@@ -58,8 +61,8 @@ of a transitive set satisfying Infinity satisfies it too.
 * `ZFSet.IsTransitive.sep_mem_of_realize_separation`,
   `ZFSet.IsTransitive.exists_mem_of_realize_infinity`, `ZFSet.IsTransitive.exists_selector_mem`: the
   consequences of the criteria for Separation, Infinity and Choice in a transitive set.
-* `ZFSet.IsTransitive.realize_infinity_substructure`: a substructure of the universe of sets
-  containing every element of a transitive set that satisfies Infinity satisfies Infinity.
+* `ZFSet.IsTransitive.realize_infinity_substructure`: the upward absoluteness of Infinity from a
+  transitive set.
 
 Extensionality and Foundation, which hold in every transitive class and in every class, are
 `ZFClass.IsTransitive.realize_extensionality` and `ZFClass.realize_foundation` respectively.
@@ -207,6 +210,21 @@ theorem IsTransitive.realize_choice_iff (hC : C.IsTransitive) :
     refine ⟨⟨S, hSC⟩, fun x hx ↦ ?_⟩
     obtain ⟨z, hz, huniq⟩ := hS x hx
     exact ⟨⟨z, hC.mem_trans hz.1 hSC⟩, hz, fun w hw ↦ Subtype.ext (huniq w hw)⟩
+
+/-! ### Upward absoluteness of Infinity -/
+
+/-- **Infinity is upward absolute.** If a transitive class `C` satisfies Infinity, so does every
+substructure of the universe of sets containing all members of `C`. -/
+theorem IsTransitive.realize_infinity_substructure {S : Language.set.Substructure ZFSet.{u}}
+    (hC : C.IsTransitive) (h : C ⊨ set.infinity) (hCS : ∀ x ∈ C, x ∈ S) : S ⊨ set.infinity := by
+  -- A member of `C` containing `∅` and closed under successors is a witness for `S`.
+  obtain ⟨I, hIC, h0, hs⟩ := hC.realize_infinity_iff.1 h
+  simp only [set.realize_infinity, relMap_mem_substructure, Matrix.cons_val_zero,
+    Matrix.cons_val_one]
+  refine ⟨⟨I, hCS _ hIC⟩, ⟨⟨∅, hCS _ (hC.mem_trans h0 hIC)⟩, h0, fun z ↦ notMem_empty _⟩,
+    fun y hy ↦ ⟨⟨insert (y : ZFSet.{u}) y, hCS _ (hC.mem_trans (hs _ hy) hIC)⟩, hs _ hy,
+      fun z ↦ ?_⟩⟩
+  rw [mem_insert_iff, or_comm, Subtype.ext_iff]
 
 /-! ### Sufficient conditions without formulas -/
 
@@ -366,17 +384,12 @@ theorem IsTransitive.exists_mem_of_realize_infinity (hM : M.IsTransitive) (h : M
   (ZFClass.isTransitive_coe.2 hM).realize_infinity_iff.1 ((M.realize_sentence_coe_iff _).2 h)
 
 /-- **Infinity is upward absolute.** If a transitive set `M` satisfies Infinity, so does every
-substructure of the universe of sets containing all elements of `M`. -/
+substructure of the universe of sets containing all elements of `M`. This is
+`ZFClass.IsTransitive.realize_infinity_substructure` for the class of the members of `M`. -/
 theorem IsTransitive.realize_infinity_substructure {S : Language.set.Substructure ZFSet.{u}}
-    (hM : M.IsTransitive) (h : M ⊨ set.infinity) (hMS : ∀ x ∈ M, x ∈ S) : S ⊨ set.infinity := by
-  -- An element of `M` containing `∅` and closed under successors is a witness for `S`.
-  obtain ⟨I, hIM, h0, hs⟩ := hM.exists_mem_of_realize_infinity h
-  simp only [set.realize_infinity, relMap_mem_substructure, Matrix.cons_val_zero,
-    Matrix.cons_val_one]
-  refine ⟨⟨I, hMS _ hIM⟩, ⟨⟨∅, hMS _ (hM.mem_trans h0 hIM)⟩, h0, fun z ↦ notMem_empty _⟩,
-    fun y hy ↦ ⟨⟨insert (y : ZFSet.{u}) y, hMS _ (hM.mem_trans (hs _ hy) hIM)⟩, hs _ hy,
-      fun z ↦ ?_⟩⟩
-  rw [mem_insert_iff, or_comm, Subtype.ext_iff]
+    (hM : M.IsTransitive) (h : M ⊨ set.infinity) (hMS : ∀ x ∈ M, x ∈ S) : S ⊨ set.infinity :=
+  (ZFClass.isTransitive_coe.2 hM).realize_infinity_substructure
+    ((M.realize_sentence_coe_iff _).2 h) hMS
 
 /-- **Choice in a transitive set.** A transitive set `M` satisfying the Axiom of Choice contains a
 selector for each of its elements `F` whose members are nonempty and pairwise disjoint: an element
