@@ -121,6 +121,52 @@ theorem exists_pos_forall_selfDualPart_curvaturePairing_ne
 
 end Neighbourhood
 
+section SelfDualWall
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
+  [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  {G EG HG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
+  [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [IG.Boundaryless]
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG ∞ G]
+  {P : M → Type*} [TopologicalSpace (TotalSpace G P)] [∀ x, TopologicalSpace (P x)]
+  [FiberBundle G P] [∀ x, MulAction Gᵐᵒᵖ (P x)] [PrincipalBundle G P]
+  [ContMDiffFiberBundle ∞ G P I IG]
+  {A : SmoothForm (I.prod IG) (ManifoldTotalSpace G P) EG 1}
+  {β : EG →L[ℝ] EG →L[ℝ] EG} {L : EG →L[ℝ] ℝ}
+  (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+  (hL : ∀ (g : G) (X : EG), L (Lie.adjointContinuousLinearMap (I := IG) g X) = L X)
+  {ξ : EG} (hξ : ∀ g : G, Lie.adjointContinuousLinearMap (I := IG) g ξ = ξ) (hLξ : L ξ = 1)
+  (o : Manifold.Orientation I M (Fin (2 + 2)))
+
+include hξ hLξ in
+/-- **The self-dual curvatures of the connections on `P` are the self-dual parts of a wall.** Let
+`P` be a principal bundle over an oriented Riemannian four-manifold, and `L` an `Ad`-invariant
+real-valued linear map on the Lie algebra with `L ξ = 1` for some `ξ` fixed by the adjoint action.
+For a two-form `η`, some connection on `P` has a real curvature form `F` with `F⁺ = η⁺` if and only
+if `η` lies on the wall of the class of the real curvature form of a reference connection `A`. -/
+theorem exists_selfDualPart_curvaturePairing_eq_selfDualPart_iff (hA : IsConnectionForm A)
+    {η : SmoothForm I M ℝ 2} :
+    (∃ (A' : SmoothForm (I.prod IG) (ManifoldTotalSpace G P) EG 1)
+        (hA' : IsConnectionForm A'),
+        SmoothForm.selfDualPart o (hA'.curvaturePairing hβ hL) = SmoothForm.selfDualPart o η) ↔
+      η ∈ deRhamCohomology.selfDualWall (k := 1) o (deRhamCohomology.mk _ 2
+        ⟨hA.curvaturePairing hβ hL, hA.isClosed_curvaturePairing.mem_closedForms⟩) := by
+  rw [deRhamCohomology.mem_selfDualWall]
+  constructor
+  · rintro ⟨A', hA', h⟩
+    exact ⟨⟨_, hA'.isClosed_curvaturePairing.mem_closedForms⟩,
+      IsConnectionForm.deRhamCohomology_mk_curvaturePairing_eq hA' hA, h⟩
+  · rintro ⟨ψ, hψ, h⟩
+    rw [deRhamCohomology.mk_eq_mk_iff] at hψ
+    obtain ⟨A', hA', h'⟩ :=
+      (IsConnectionForm.exists_curvaturePairing_eq_add_iff (hβ := hβ) (hL := hL) hξ hLξ hA).2 hψ
+    exact ⟨A', hA', by rw [h', ← h]; congr 1; exact add_sub_cancel _ _⟩
+
+end SelfDualWall
+
 section Wall
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
@@ -143,30 +189,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin (2 + 2)))
 
 include hξ hLξ
-
-omit [T2Space M] [CompactSpace M] in
-/-- **The self-dual curvatures of the connections on `P` are the self-dual parts of a wall.** Let
-`P` be a principal bundle over an oriented Riemannian four-manifold, and `L` an `Ad`-invariant
-real-valued linear map on the Lie algebra with `L ξ = 1` for some `ξ` fixed by the adjoint action.
-For a two-form `η`, some connection on `P` has a real curvature form `F` with `F⁺ = η⁺` if and only
-if `η` lies on the wall of the class of the real curvature form of a reference connection `A`. -/
-theorem exists_selfDualPart_curvaturePairing_eq_selfDualPart_iff (hA : IsConnectionForm A)
-    {η : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 2} :
-    (∃ (A' : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod IG) (ManifoldTotalSpace G P) EG 1)
-        (hA' : IsConnectionForm A'),
-        SmoothForm.selfDualPart o (hA'.curvaturePairing hβ hL) = SmoothForm.selfDualPart o η) ↔
-      η ∈ deRhamCohomology.selfDualWall (k := 1) o (deRhamCohomology.mk _ 2
-        ⟨hA.curvaturePairing hβ hL, hA.isClosed_curvaturePairing.mem_closedForms⟩) := by
-  rw [deRhamCohomology.mem_selfDualWall]
-  constructor
-  · rintro ⟨A', hA', h⟩
-    exact ⟨⟨_, hA'.isClosed_curvaturePairing.mem_closedForms⟩,
-      IsConnectionForm.deRhamCohomology_mk_curvaturePairing_eq hA' hA, h⟩
-  · rintro ⟨ψ, hψ, h⟩
-    rw [deRhamCohomology.mk_eq_mk_iff] at hψ
-    obtain ⟨A', hA', h'⟩ :=
-      (IsConnectionForm.exists_curvaturePairing_eq_add_iff (hβ := hβ) (hL := hL) hξ hLξ hA).2 hψ
-    exact ⟨A', hA', by rw [h', ← h]; congr 1; exact add_sub_cancel _ _⟩
 
 /-- **Reducible solutions exist exactly on the wall.** Let `P` be a principal bundle over a closed
 oriented Riemannian four-manifold, and `L` an `Ad`-invariant real-valued linear map on the Lie

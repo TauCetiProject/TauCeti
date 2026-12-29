@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DeRham.Harmonic.Projection
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.Signature
 import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Geometry.Manifold.DeRham.Harmonic.PrescribedSelfDualPart
-import TauCeti.Geometry.Manifold.DeRham.Harmonic.SelfDual.Basic
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 import TauCeti.Topology.Algebra.Affine.Span
@@ -27,9 +25,10 @@ dimension is `b⁺`. It vanishes on `φ` exactly when `φ` is `L²`-orthogonal t
 forms, and exactly when `φ⁺ = (da)⁺` for some `(p - 1)`-form `a`.
 
 The *wall* of a class `c` in `Hᵖ(M; ℝ)` is the set of `p`-forms `η` with `η⁺ = ψ⁺` for some closed
-form `ψ` in `c`. For every closed `φ` in `c` it is the set where `H⁺ (φ - η) = 0`. So it is an
-affine subspace with direction the kernel of `H⁺`, and has codimension `b⁺`. If `b⁺ > 0` its
-complement is dense, and if `b⁺ > 1` its complement is path-connected, for every topology on the
+form `ψ` in `c`. It is an affine subspace for any oriented Riemannian manifold of dimension `2p`, on
+any model. On a closed manifold modelled on `ℝⁿ`, for every closed `φ` in `c` it is the set where
+`H⁺ (φ - η) = 0`. So its direction is the kernel of `H⁺`, and it has codimension `b⁺`. If `b⁺ > 0`
+its complement is dense, and if `b⁺ > 1` its complement is path-connected, for every topology on the
 smooth forms that makes them a topological vector space.
 
 In dimension four, for the curvature class of a line bundle, this is the wall of the Seiberg–Witten
@@ -67,6 +66,56 @@ open Bundle MeasureTheory Module
 open scoped Manifold ContDiff
 
 namespace TauCeti
+
+/-! ### The wall of a class -/
+
+section Wall
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] {k : ℕ}
+  (o : Manifold.Orientation I M (Fin ((k + 1) + (k + 1))))
+
+namespace deRhamCohomology
+
+variable (c : deRhamCohomology I M (k + 1))
+
+/-- The **wall of a class** `c` in middle degree: the forms `η` whose self-dual part is that of
+some closed form in the class `c`. -/
+def selfDualWall : AffineSubspace ℝ (SmoothForm I M ℝ (k + 1)) where
+  carrier := {η | ∃ ψ : closedForms I M (k + 1),
+    mk I (k + 1) ψ = c ∧ SmoothForm.selfDualPart o ψ.val = SmoothForm.selfDualPart o η}
+  smul_vsub_vadd_mem' t := by
+    rintro _ _ _ ⟨ψ₁, h₁, e₁⟩ ⟨ψ₂, h₂, e₂⟩ ⟨ψ₃, h₃, e₃⟩
+    refine ⟨t • ψ₁ + (-t) • ψ₂ + ψ₃, ?_, ?_⟩
+    · rw [map_add, map_add, map_smul, map_smul, h₁, h₂, h₃]
+      module
+    · simp only [Submodule.coe_add, Submodule.coe_smul, vsub_eq_sub, vadd_eq_add, map_add,
+        map_smul, map_sub, e₁, e₂, e₃]
+      module
+
+variable {o c} in
+/-- Membership in the wall of `c`. -/
+theorem mem_selfDualWall {η : SmoothForm I M ℝ (k + 1)} :
+    η ∈ selfDualWall o c ↔ ∃ ψ : closedForms I M (k + 1),
+      mk I (k + 1) ψ = c ∧ SmoothForm.selfDualPart o ψ.val = SmoothForm.selfDualPart o η :=
+  Iff.rfl
+
+/-- The wall of `c` contains the closed forms in the class `c`. -/
+@[simp]
+theorem coe_mem_selfDualWall_mk (φ : closedForms I M (k + 1)) :
+    φ.val ∈ selfDualWall o (mk I (k + 1) φ) :=
+  mem_selfDualWall.2 ⟨φ, rfl, rfl⟩
+
+/-- The wall of a class is nonempty. -/
+theorem selfDualWall_nonempty : (selfDualWall o c : Set (SmoothForm I M ℝ (k + 1))).Nonempty := by
+  obtain ⟨φ, rfl⟩ := mk_surjective I (k + 1) c
+  exact ⟨_, coe_mem_selfDualWall_mk o φ⟩
+
+end deRhamCohomology
+
+end Wall
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
@@ -208,43 +257,6 @@ end Projection
 namespace deRhamCohomology
 
 variable (hk : Even (k + 1)) (c : deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M (k + 1))
-
-/-- The **wall of a class** `c` in middle degree: the forms `η` whose self-dual part is that of
-some closed form in the class `c`. -/
-def selfDualWall : AffineSubspace ℝ (SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) where
-  carrier := {η | ∃ ψ : closedForms 𝓘(ℝ, CoordinateSpace n) M (k + 1),
-    mk 𝓘(ℝ, CoordinateSpace n) (k + 1) ψ = c ∧
-      SmoothForm.selfDualPart o ψ.val = SmoothForm.selfDualPart o η}
-  smul_vsub_vadd_mem' t := by
-    rintro _ _ _ ⟨ψ₁, h₁, e₁⟩ ⟨ψ₂, h₂, e₂⟩ ⟨ψ₃, h₃, e₃⟩
-    refine ⟨t • ψ₁ + (-t) • ψ₂ + ψ₃, ?_, ?_⟩
-    · rw [map_add, map_add, map_smul, map_smul, h₁, h₂, h₃]
-      module
-    · simp only [Submodule.coe_add, Submodule.coe_smul, vsub_eq_sub, vadd_eq_add, map_add,
-        map_smul, map_sub, e₁, e₂, e₃]
-      module
-
-omit [T2Space M] [CompactSpace M] in
-variable {o c} in
-/-- Membership in the wall of `c`. -/
-theorem mem_selfDualWall {η : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)} :
-    η ∈ selfDualWall o c ↔ ∃ ψ : closedForms 𝓘(ℝ, CoordinateSpace n) M (k + 1),
-      mk 𝓘(ℝ, CoordinateSpace n) (k + 1) ψ = c ∧
-        SmoothForm.selfDualPart o ψ.val = SmoothForm.selfDualPart o η :=
-  Iff.rfl
-
-omit [T2Space M] [CompactSpace M] in
-/-- The wall of `c` contains the closed forms in the class `c`. -/
-theorem coe_mem_selfDualWall_mk (φ : closedForms 𝓘(ℝ, CoordinateSpace n) M (k + 1)) :
-    φ.val ∈ selfDualWall o (mk 𝓘(ℝ, CoordinateSpace n) (k + 1) φ) :=
-  mem_selfDualWall.2 ⟨φ, rfl, rfl⟩
-
-omit [T2Space M] [CompactSpace M] in
-/-- The wall of a class is nonempty. -/
-theorem selfDualWall_nonempty :
-    (selfDualWall o c : Set (SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1))).Nonempty := by
-  obtain ⟨φ, rfl⟩ := mk_surjective 𝓘(ℝ, CoordinateSpace n) (k + 1) c
-  exact ⟨_, coe_mem_selfDualWall_mk o φ⟩
 
 section Projection
 

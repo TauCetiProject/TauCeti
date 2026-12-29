@@ -10,9 +10,9 @@ public import Mathlib.Analysis.Normed.Module.Ball.Homeomorph
 public import Mathlib.Analysis.Normed.Module.Connected
 public import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Analysis.Convex.Gauge
-import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.LinearAlgebra.AffineSpace.Span
 import TauCeti.Topology.ConnectedComponents
 
 /-!
@@ -236,16 +236,6 @@ theorem _root_.Convex.isPreconnected_sdiff_of_one_lt_codim {W : Set E} (hWc : Co
 end ConvexSdiff
 
 section AffineSubspace
-
-/-- The complement of an affine subspace through `p` is the image under `v ↦ v +ᵥ p` of the
-complement of its direction. -/
-theorem _root_.AffineSubspace.image_vaddConst_compl_direction {k V P : Type*} [Ring k]
-    [AddCommGroup V] [Module k V] [AddTorsor V P] {S : AffineSubspace k P} {p : P} (hp : p ∈ S) :
-    Equiv.vaddConst p '' (S.direction : Set V)ᶜ = (S : Set P)ᶜ := by
-  ext x
-  rw [Equiv.image_eq_preimage_symm, mem_preimage, Equiv.coe_vaddConst_symm, mem_compl_iff,
-    mem_compl_iff, SetLike.mem_coe, SetLike.mem_coe, ← S.vadd_mem_iff_mem_direction _ hp,
-    vsub_vadd]
 
 /-- The complement of an affine subspace of codimension at least two of a real topological affine
 space is path-connected. The subspace need not be closed. -/
