@@ -41,7 +41,7 @@ open Module.End (PositiveEigenbasis)
 attribute [local instance 100] LieRing.ofAssociativeRing
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
 
-private theorem nilpotent_of_weight {A ι : Type*} [Ring A] [Algebra ℝ A]
+private theorem isNilpotent_of_mem_eigenspace_conjLinear {A ι : Type*} [Ring A] [Algebra ℝ A]
     {s : Aˣ} {X : A} {r : ℝ} (hi : IsIntegral ℝ X)
     (C : PositiveEigenbasis (Units.conjLinear ℝ s) ι)
     (hX : X ∈ Module.End.eigenspace (Units.conjLinear ℝ s) r) (hr : r ≠ 1) :
@@ -59,9 +59,10 @@ private theorem nilpotent_of_weight {A ι : Type*} [Ring A] [Algebra ℝ A]
 variable {A ι : Type*} [NormedRing A] [NormedAlgebra ℝ A] [FiniteDimensional ℝ A]
   {H L : Subgroup Aˣ}
 
-/-- The unipotent elements of `H` and the centralizer of `s` in `H` generate `H`
-if `s` normalizes `H` and conjugation has a positive eigenbasis. -/
-theorem Subgroup.le_of_positive_conj_eigenbasis {s : Aˣ}
+/-- Let `H` be a closed connected subgroup normalized by `s`. Suppose conjugation by `s` has
+an eigenbasis with positive eigenvalues. If `L` contains every unipotent element of `H` and
+every element of `H` that commutes with `s`, then `H ≤ L`. -/
+theorem Subgroup.le_of_positiveEigenbasis_conjLinear {s : Aˣ}
     (hH : IsClosed (H : Set Aˣ)) (hconn : IsPreconnected (H : Set Aˣ))
     (hs : s ∈ Subgroup.normalizer (H : Set Aˣ))
     (C : PositiveEigenbasis (Units.conjLinear ℝ s) ι)
@@ -84,14 +85,17 @@ theorem Subgroup.le_of_positive_conj_eigenbasis {s : Aˣ}
     apply hz _ (hm t)
     apply mul_inv_eq_iff_eq_mul.mp
     rw [← TauCeti.expUnit_conjLinear, map_smul, hx]
-  · have hn := (nilpotent_of_weight (IsIntegral.of_finite ℝ X) C hweight hr).smul t
+  · have hn :=
+      (isNilpotent_of_mem_eigenspace_conjLinear (IsIntegral.of_finite ℝ X) C hweight hr).smul t
     apply hu _ (hm t)
     rw [TauCeti.expUnit_coe, hn.normedSpace_exp_eq_exp]
     exact hn.isNilpotent_exp_sub_one
 
-/-- For a positive eigenbasis of conjugation by `s`, it suffices to check that `π s`
-commutes with the images of the unipotent elements in the identity component. -/
-theorem MonoidHom.commute_map_of_positive_conj_eigenbasis {D : Type*} [Monoid D]
+/-- Let `π` be a homomorphism on a subgroup `H` with closed identity component.
+Suppose `s ∈ H` and conjugation by `s` has an eigenbasis with positive eigenvalues.
+If `π s` commutes with `π x` for every unipotent `x` in the identity component of `H`,
+then `π s` commutes with `π g` for every `g` in that component. -/
+theorem MonoidHom.commute_map_of_positiveEigenbasis_conjLinear {D : Type*} [Monoid D]
     (π : H →* D) {s g : H} (hH : IsClosed (H.ambientConnectedComponentOfOne : Set Aˣ))
     (C : PositiveEigenbasis (Units.conjLinear ℝ s.val) ι)
     (hu : ∀ x : H, x.val ∈ H.ambientConnectedComponentOfOne →
@@ -105,7 +109,8 @@ theorem MonoidHom.commute_map_of_positive_conj_eigenbasis {D : Type*} [Monoid D]
       ← Commute.units_val_iff, φ, MonoidHom.coe_toHomUnits]
     exact Commute.symm_iff
   apply (mem g).mp
-  refine Subgroup.le_of_positive_conj_eigenbasis hH H.isPreconnected_ambientConnectedComponentOfOne
+  refine Subgroup.le_of_positiveEigenbasis_conjLinear hH
+    H.isPreconnected_ambientConnectedComponentOfOne
     (H.normalizer_le_normalizer_ambientConnectedComponentOfOne
       (Subgroup.le_normalizer s.property)) C ?_ ?_ hg
   · intro x hx h
