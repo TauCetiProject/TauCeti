@@ -199,30 +199,23 @@ theorem trW_tensorHom {U V : C} [IsInvertible U] [IsInvertible V] {f : 𝟙_ C �
   let k : 𝟙_ C ⟶ U ⊗ V := (λ_ (𝟙_ C)).inv ≫ (f ⊗ₘ g)
   refine (P.trW.cancel_left_of_respectsIso (λ_ (𝟙_ C)).inv _).1 (show P.trW k from ?_)
   obtain ⟨Z, a, b, hT⟩ := distinguished_cocone_triangle k
-  -- Modulo `P`, right factors with cone in `P` can be cancelled, so `f` and `g` can.
-  have cancel {A A' B : C} {a : A ⟶ A'} {s : 𝟙_ C ⟶ B} (hs : P.trW s)
-      (h : P.FactorsThrough (Z ◁ (a ⊗ₘ s))) : P.FactorsThrough (Z ◁ a) := by
-    refine .of_comp_of_trW (f := (ρ_ (Z ⊗ A')).inv ≫ (Z ⊗ A') ◁ s) ?_
-      ((P.trW.cancel_left_of_respectsIso _ _).2 (P.trW_whiskerLeft _ hs))
-    have : Z ◁ a ≫ (ρ_ (Z ⊗ A')).inv ≫ (Z ⊗ A') ◁ s =
-        Z ◁ (ρ_ A).inv ≫ Z ◁ (a ⊗ₘ s) ≫ (α_ Z A' B).inv := by
-      simp [tensorHom_def]
-    exact this ▸ (h.comp_right _).comp_left _
-  have cancel_k {A A' : C} {a : A ⟶ A'} (h : P.FactorsThrough (Z ◁ (a ⊗ₘ k))) :
+  -- Modulo `P`, the morphisms `f` and `g` can be cancelled, hence `k` as well.
+  have cancel {A A' : C} {a : A ⟶ A'} (h : P.FactorsThrough (Z ◁ (a ⊗ₘ k))) :
       P.FactorsThrough (Z ◁ a) := by
-    refine cancel hf (cancel hg ?_)
+    refine .of_whiskerLeft_tensorHom_of_trW (.of_whiskerLeft_tensorHom_of_trW ?_
+      (P.trW_whiskerLeft Z (P.trW_whiskerLeft _ hg))) (P.trW_whiskerLeft Z (P.trW_whiskerLeft _ hf))
     have : (a ⊗ₘ f) ⊗ₘ g = ((α_ _ _ _).hom ≫ _ ◁ (λ_ (𝟙_ C)).hom) ≫ (a ⊗ₘ k) ≫
         (α_ _ _ _).inv := by
       simp [k, ← id_tensorHom]
     exact this ▸ h.whiskerLeft_comp_comp _ _
   -- The third tensor power of `k` acts as zero on `Z`, so `k` acts as zero on `Z` modulo `P`.
   have hk : P.FactorsThrough (Z ◁ k) :=
-    cancel_k (cancel_k (whiskerLeft_tensorHom_self_tensorHom_eq_zero_of_distTriang hT ▸
+    cancel (cancel (whiskerLeft_tensorHom_self_tensorHom_eq_zero_of_distTriang hT ▸
       .zero P _ _))
   -- The cone of `k` is not known to lie in `P`, but `f` and `g` can be cancelled once more.
   refine .mk P hT (P.prop_of_iso (ρ_ Z) ((P.factorsThrough_id_iff _).1 ?_))
   have : 𝟙 (𝟙_ C) ⊗ₘ k = (λ_ _).hom ≫ k ≫ (λ_ _).inv := by simp
-  simpa using cancel_k (a := 𝟙 (𝟙_ C)) (this ▸ hk.whiskerLeft_comp_comp _ _)
+  simpa using cancel (a := 𝟙 (𝟙_ C)) (this ▸ hk.whiskerLeft_comp_comp _ _)
 
 /-- **The cone of a product.** Let `f` and `g` be morphisms from the unit to invertible objects. A
 thick tensor ideal contains the cone of `f ⊗ g` exactly when it contains the cones of `f` and `g`.
