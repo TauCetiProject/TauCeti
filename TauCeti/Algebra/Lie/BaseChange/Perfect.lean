@@ -25,6 +25,9 @@ modes or currents of lower order.
   converse.
 * `TauCeti.LieAlgebra.ExtendScalars.mul_tmul_mem_span_lie`: for perfect `L`, `(a * b) ⊗ x` lies in
   the `R`-span of the brackets `⁅a ⊗ y, b ⊗ z⁆`.
+* `TauCeti.LieAlgebra.ExtendScalars.derivedSeries_one_eq_top_of_span_eq_top`: `A ⊗[R] L` is
+  perfect if `L` is spanned by vectors with a multiple in the derived algebra, by a scalar that is
+  a unit in `A`.
 -/
 
 public section
@@ -67,6 +70,29 @@ theorem mul_tmul_mem_span_lie (hL : derivedSeries R L 1 = ⊤) (a b : A) (x : L)
   | zero => simp
   | add u v _ _ hu hv => simpa only [TensorProduct.tmul_add] using Submodule.add_mem _ hu hv
   | smul r u _ hu => simpa only [TensorProduct.tmul_smul] using Submodule.smul_mem _ r hu
+
+/-- **Perfectness of an extension of scalars, up to denominators.** Let `S` span the Lie algebra `L`
+over `R`. If every `x ∈ S` has a multiple `r • x` in the derived algebra of `L` with `r` a unit in
+`A`, then `A ⊗[R] L` is perfect. -/
+theorem derivedSeries_one_eq_top_of_span_eq_top {S : Set L} (hS : Submodule.span R S = ⊤)
+    (h : ∀ x ∈ S, ∃ r : R, IsUnit (algebraMap R A r) ∧ r • x ∈ derivedSeries R L 1) :
+    derivedSeries A (A ⊗[R] L) 1 = ⊤ := by
+  rw [derivedSeries_baseChange]
+  set N := derivedSeries R L 1
+  -- The vectors `x` for which `1 ⊗ x` lies in the extension of the derived algebra contain `S`.
+  have hle : ⊤ ≤ ((N.baseChange A).toSubmodule.restrictScalars R).comap
+      (TensorProduct.mk R A L 1) := by
+    rw [← hS, Submodule.span_le]
+    intro x hx
+    obtain ⟨r, hr, hrx⟩ := h x hx
+    have hmem := LieSubmodule.tmul_mem_baseChange_of_mem (↑hr.unit⁻¹ : A) hrx
+    rwa [← TensorProduct.smul_tmul, Algebra.smul_def, hr.mul_val_inv] at hmem
+  refine top_unique fun z _ ↦ ?_
+  induction z using TensorProduct.inductionOn with
+  | add y z hy hz => exact add_mem (hy trivial) (hz trivial)
+  | tmul a x =>
+    have h := (N.baseChange A).smul_mem a (hle (Submodule.mem_top (x := x)))
+    rwa [TensorProduct.mk_apply, TensorProduct.smul_tmul', smul_eq_mul, mul_one] at h
 
 end ExtendScalars
 

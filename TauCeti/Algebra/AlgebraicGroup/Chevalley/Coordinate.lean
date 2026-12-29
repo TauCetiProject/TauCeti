@@ -112,6 +112,13 @@ theorem map_coordinateMatrix {A : Type*} [CommRing A] [Algebra ℤ A]
   exact (CommHopfAlgCat.quotientPointsHom_apply_apply _ _ (CommAlgCat.of ℤ A)
     (toConv f) _).symm
 
+/-- Evaluation of the universal matrix at the algebra map of a matrix point recovers the matrix. -/
+theorem map_ofConv_symm_coordinateMatrix {A : Type*} [CommRing A] [Algebra ℤ A] (g : D.points A) :
+    D.coordinateMatrix.map
+        (((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).symm g).ofConv =
+      ((g : Matrix.GeneralLinearGroup (Fin D.dim) A) : Matrix (Fin D.dim) (Fin D.dim) A) := by
+  rw [D.map_coordinateMatrix, toConv_ofConv, MulEquiv.apply_symm_apply]
+
 end
 
 end TauCeti.DynkinType.ChevalleyDatum

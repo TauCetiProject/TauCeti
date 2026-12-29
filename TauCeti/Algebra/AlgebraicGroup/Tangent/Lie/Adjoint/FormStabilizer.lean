@@ -21,8 +21,9 @@ the `B`-bilinear extension of `Φ` form a subgroup of `G(B)`
 (`Derivation.adjointFormStabilizer`), the preimage of the isometry group
 `LinearMap.isometryGroup` of that form. It is functorial in `B`
 (`Derivation.adjointFormStabilizerMap`, `Derivation.adjointFormStabilizerFunctor`), and membership
-can be checked over the localizations of `B` at its maximal ideals
-(`Derivation.mem_adjointFormStabilizer_of_localization_maximal`).
+can be checked over a larger ring
+(`Derivation.mapValue_mem_adjointFormStabilizer_iff_of_injective`) and over the localizations of `B`
+at its maximal ideals (`Derivation.mem_adjointFormStabilizer_of_localization_maximal`).
 
 The condition is not implied by invariance of `Φ` under the Lie algebra: that says nothing about
 a disconnected group.
@@ -89,6 +90,19 @@ theorem mapValue_mem_adjointFormStabilizer {C : Type*} [CommRing C] [Algebra R C
       LinearMap.BilinForm.baseChange_one_tmul_one_tmul, AlgHom.commutes]
   intro u v
   simpa only [hf] using Φ.liftBaseChange (Φ.baseChange C) key u v
+
+/-- **Preserving a form descends along injective maps of coefficients**: a point over `B` preserves
+`Φ` exactly when its image over a larger ring does. -/
+theorem mapValue_mem_adjointFormStabilizer_iff_of_injective {C : Type*} [CommRing C] [Algebra R C]
+    {φ : B →ₐ[R] C} (hφ : Function.Injective φ) {g : WithConv (H →ₐ[R] B)} :
+    AlgHom.mapValue φ g ∈ adjointFormStabilizer C Φ ↔ g ∈ adjointFormStabilizer B Φ := by
+  refine ⟨fun hg ↦ mem_adjointFormStabilizer_iff.2 fun u v ↦ hφ ?_,
+    mapValue_mem_adjointFormStabilizer φ⟩
+  have h := mem_adjointFormStabilizer_iff.1 hg (φ.toLinearMap.rTensor _ u)
+    (φ.toLinearMap.rTensor _ v)
+  rwa [← rTensor_adjointLieAut, ← rTensor_adjointLieAut,
+    LinearMap.BilinForm.baseChange_rTensor_rTensor,
+    LinearMap.BilinForm.baseChange_rTensor_rTensor] at h
 
 /-- **Preserving a form is a local condition on the coefficients**: a point over `B` preserves `Φ`
 if its images over the localizations of `B` at all maximal ideals do. -/
