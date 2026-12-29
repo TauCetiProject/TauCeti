@@ -170,6 +170,15 @@ theorem card_filter_ne_eq_card_filter_lt_add_card_filter_lt {α β : Type*} [Lin
   rw [← card_union_of_disjoint (disjoint_filter.2 fun _ _ h ↦ (lt_asymm h).elim), ← filter_or]
   exact congrArg card (filter_congr fun _ _ ↦ ne_iff_gt_or_lt)
 
+/-- The elements of `s` at which `f` lies below, at and above `x` partition `s`. -/
+theorem card_filter_lt_add_card_filter_eq_add_card_filter_lt {α β : Type*} [LinearOrder β]
+    (s : Finset α) (f : α → β) (x : β) :
+    #{i ∈ s | f i < x} + #{i ∈ s | f i = x} + #{i ∈ s | x < f i} = #s := by
+  have hne := card_filter_ne_eq_card_filter_lt_add_card_filter_lt s f x
+  have hsplit := card_filter_add_card_filter_not (s := s) fun i ↦ f i = x
+  simp only [← ne_eq] at hsplit
+  omega
+
 /-- A finset with at least two more elements than `s` has two distinct elements outside `s`.
 Mathlib's `Finset.exists_mem_notMem_of_card_lt_card` gives one such element when `#s < #t`. -/
 theorem exists_mem_notMem_ne_of_card_add_one_lt_card {α : Type*} {s t : Finset α}

@@ -107,7 +107,7 @@ theorem wedgeMultiplicity_add (w : Fin m → ℤ) (k : ℕ) (t b : ℤ) :
   simp [Finset.sum_add_distrib, (Finset.mem_powersetCard.mp hs).2]
 
 /-- Negating every weight negates each degree-`k` sum. -/
-theorem wedgeMultiplicity_neg (w : Fin m → ℤ) (k : ℕ) (t : ℤ) :
+@[simp] theorem wedgeMultiplicity_neg (w : Fin m → ℤ) (k : ℕ) (t : ℤ) :
     wedgeMultiplicity (fun i => -w i) k (-t) = wedgeMultiplicity w k t := by
   unfold wedgeMultiplicity
   congr 1
@@ -144,6 +144,18 @@ theorem wedgeWeightSupport_add (w : Fin m → ℤ) (k : ℕ) (b : ℤ) :
     rwa [← wedgeMultiplicity_add w k _ b, sub_add_cancel]
   · rintro ⟨s, hs, rfl⟩
     rwa [wedgeMultiplicity_add]
+
+/-- Negating the weights negates the entire degree-`k` support. -/
+theorem wedgeWeightSupport_neg (w : Fin m → ℤ) (k : ℕ) :
+    wedgeWeightSupport (fun i ↦ -w i) k = (wedgeWeightSupport w k).image (fun t ↦ -t) := by
+  ext t
+  simp only [Finset.mem_image, mem_wedgeWeightSupport]
+  constructor
+  · intro ht
+    refine ⟨-t, ?_, neg_neg t⟩
+    rwa [← wedgeMultiplicity_neg, neg_neg]
+  · rintro ⟨s, hs, rfl⟩
+    rwa [wedgeMultiplicity_neg]
 
 /-- Reflection about half the total weight sends the degree-`k` support to the complementary
 degree support. -/

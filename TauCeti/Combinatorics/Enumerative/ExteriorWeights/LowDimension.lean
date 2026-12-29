@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.ExteriorWeights.Extremal
 public import TauCeti.NumberTheory.LawrenceSawin.Exceptional.Degree
-import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Finset.Card
 import TauCeti.Data.Nat.Choose.Basic
 
 /-!
@@ -19,10 +19,10 @@ Let `w` be a list of `m` integer weights and `1 < k`. Suppose that the multiplic
 (`TauCeti.hasEulerianExteriorWeights`). For a smooth ample hypersurface in an abelian variety
 of dimension `n`, this is the constraint that the Hodge–Tate weights impose on a convolution
 group acting through an exterior power. This file derives the shape that every solution must
-have for `n = 2` and, after the normalization `2 k ≤ m`, for `n = 3`.
+have for `n = 2` when `k + 1 < m` and, after the normalization `2 k ≤ m`, for `n = 3`.
 
-* For `n = 2` the row is `d, d`. Then `m = 2 k`, `d = (2 k - 1).choose k`, and all weights but
-  one are equal, the remaining one being adjacent to them.
+* For `n = 2` and `k + 1 < m` the row is `d, d`. Then `m = 2 k`, `d = (2 k - 1).choose k`, and
+  all weights but one are equal, the remaining one being adjacent to them.
 * For `n = 3` the row is `d, 4 d, d`. Either `m = 4`, `k = 2` and `d = 1`, as for the exterior
   square of the weights `0, 0, 1, 1` (`TauCeti.hasEulerianExteriorWeights_threefold`), or
   `(k, m - k)` is one of the Pell pairs
@@ -37,7 +37,7 @@ bounds how far the weights spread, and compare the two endpoint multiplicities c
 
 ## Main results
 
-* `TauCeti.surface_exterior_classification`: the case `n = 2`.
+* `TauCeti.surface_exterior_classification`: the case `n = 2`, assuming `k + 1 < m`.
 * `TauCeti.threefold_exterior_classification`: the case `n = 3`.
 
 ## References
@@ -53,14 +53,6 @@ open scoped Finset
 namespace TauCeti
 
 variable {m k d : ℕ} {w : Fin m → ℤ} {s : ℤ}
-
-/-- The weights below, at and above `v` partition the indices. -/
-private theorem card_filter_lt_add_card_filter_eq_add_card_filter_lt (w : Fin m → ℤ) (v : ℤ) :
-    #{a | w a < v} + #{a | w a = v} + #{a | v < w a} = m := by
-  simp only [Finset.card_filter, ← Finset.sum_add_distrib]
-  rw [Finset.sum_congr rfl fun a _ => show (if w a < v then 1 else 0) + (if w a = v then 1 else 0)
-    + (if v < w a then 1 else 0) = 1 by split_ifs <;> omega]
-  simp
 
 /-- The number of indices lighter than `v` is at most their total deficit from `v`. -/
 private theorem card_filter_lt_le_sum (w : Fin m → ℤ) (v : ℤ) :
@@ -80,16 +72,15 @@ of them has weight `v - 1`. -/
 private theorem eq_sub_one_of_sum_le_card {v : ℤ}
     (hL : ∑ a with w a < v, (v - w a) ≤ #{a | w a < v}) {a : Fin m} (ha : w a < v) :
     w a = v - 1 := by
-  -- Every other index lighter than `v` contributes at least one to the deficit.
-  have ha' : a ∈ ({a | w a < v} : Finset (Fin m)) := by simpa using ha
-  have hsum := Finset.add_sum_erase _ (fun a => v - w a) ha'
-  have hle := Finset.card_nsmul_le_sum (({a | w a < v} : Finset (Fin m)).erase a)
-    (fun a => v - w a) 1 fun b hb => by
-      simp only [Finset.mem_erase, Finset.mem_filter] at hb
-      omega
-  rw [Finset.card_erase_of_mem ha', nsmul_eq_mul, mul_one,
-    Nat.cast_sub (Finset.card_pos.mpr ⟨a, ha'⟩)] at hle
-  push_cast at hle
+  -- Every index lighter than `v` contributes at least one to the deficit, so each contributes
+  -- exactly one.
+  have hle : ∀ b ∈ ({b | w b < v} : Finset (Fin m)), (1 : ℤ) ≤ v - w b := fun b hb => by
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb
+    omega
+  have hsum : ∑ b with w b < v, (1 : ℤ) = ∑ b with w b < v, (v - w b) := by
+    rw [Finset.sum_const, nsmul_eq_mul, mul_one]
+    exact le_antisymm (card_filter_lt_le_sum w v) hL
+  have := (Finset.sum_eq_sum_iff_of_le hle).1 hsum a (by simpa using ha)
   omega
 
 /-- If the total excess over `v` of the indices heavier than `v` is at most their number, each
@@ -119,42 +110,6 @@ private theorem shape_of_sum_le_card {v : ℤ}
   · congr 1
     exact Finset.filter_congr fun a _ => ⟨by omega, eq_add_one_of_sum_le_card hU⟩
 
-/-- A filtered sum over an empty filter vanishes. -/
-private theorem sum_filter_eq_zero_of_card {p : Fin m → Prop} [DecidablePred p]
-    {g : Fin m → ℤ} (h : #{a | p a} = 0) : ∑ a with p a, g a = 0 := by
-  rw [Finset.card_eq_zero.mp h, Finset.sum_empty]
-
-/-- The extremal data of an Eulerian row with `0 < k` and `2 k ≤ m`: the scale `d` is positive,
-and there are weights `v ≤ v'` satisfying the width equation for which `d` counts both the
-lightest and the heaviest `k`-subsets. -/
-private theorem exists_extremal {n : ℕ} (h : hasEulerianExteriorWeights w k n d s) (hk : 0 < k)
-    (hkm : 2 * k ≤ m) :
-    0 < d ∧ ∃ v v' : ℤ, v ≤ v' ∧
-      ∑ a with w a < v, (v - w a) + ∑ a with v' < w a, (w a - v') + k * (v' - v) = n - 1 ∧
-      d = (#{a | w a = v}).choose (k - #{a | w a < v}) ∧
-      d = (#{a | w a = v'}).choose (k - #{a | v' < w a}) := by
-  -- Some `k`-subset exists, so the row is nonempty and `m.choose k = n! d` is positive.
-  obtain ⟨U, -, hU⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset (Fin m)))
-    (n := k) (by simp only [Finset.card_univ, Fintype.card_fin]; omega)
-  have hn : 0 < n := by
-    have := h.sum_mem_Ico hU
-    rw [Set.mem_Ico] at this
-    omega
-  have hd : 0 < d := Nat.pos_of_ne_zero fun hd => by
-    have := h.choose_eq hn
-    rw [hd, Nat.mul_zero] at this
-    exact (Nat.choose_pos (by omega : k ≤ m)).ne' this
-  obtain ⟨S, hS, hSs⟩ := h.exists_card_eq_sum_eq hn hd
-  obtain ⟨T, hT, hTs⟩ := h.exists_card_eq_sum_eq' hn hd
-  obtain ⟨j, hj, hjS⟩ := S.exists_max_image w (Finset.card_pos.mp (hS ▸ hk))
-  obtain ⟨j', hj', hjT⟩ := T.exists_min_image w (Finset.card_pos.mp (hT ▸ hk))
-  have hv : IsGreatest (w '' S) (w j) :=
-    ⟨Set.mem_image_of_mem w hj, by rintro _ ⟨a, ha, rfl⟩; exact hjS a ha⟩
-  have hv' : IsLeast (w '' T) (w j') :=
-    ⟨Set.mem_image_of_mem w hj', by rintro _ ⟨a, ha, rfl⟩; exact hjT a ha⟩
-  exact ⟨hd, w j, w j', h.le_of_mem_image_of_sum_eq hkm hS hSs hT hTs hv.1 hv'.1,
-    h.width_eq hS hSs hT hTs hv hv', h.eq_choose hS hSs hv, h.eq_choose' hT hTs hv'⟩
-
 /-! ### Rows of length two -/
 
 /-- The counting step for rows of length two. Let `c`, `e` and `c'` be the numbers of weights
@@ -183,7 +138,7 @@ private theorem surface_exterior_classification_of_two_mul_le (hk : 1 < k) (hkm 
     m = 2 * k ∧ d = (2 * k - 1).choose k ∧
       ∃ v : ℤ, (∀ i, w i = v ∨ w i = v + 1) ∧
         (#{i | w i = v} = 1 ∨ #{i | w i = v + 1} = 1) := by
-  obtain ⟨hd, v, v', hvv', hwidth, hdl, hdu⟩ := exists_extremal h (by omega) hkm
+  obtain ⟨hd, v, v', hvv', hwidth, hdl, hdu⟩ := h.exists_extremal hkm
   have hL := card_filter_lt_le_sum w v
   have hU := card_filter_gt_le_sum w v'
   push_cast at hwidth
@@ -194,15 +149,15 @@ private theorem surface_exterior_classification_of_two_mul_le (hk : 1 < k) (hkm 
     omega
   simp only [sub_self, mul_zero, add_zero] at hwidth
   -- Exactly one index is not of weight `v`, and it is adjacent to `v`.
-  have hc : #{a | w a < v} + #{a | v < w a} = 1 := by
-    have := sum_filter_eq_zero_of_card (g := fun a => v - w a) (p := fun a => w a < v)
-    have := sum_filter_eq_zero_of_card (g := fun a => w a - v) (p := fun a => v < w a)
-    omega
-  obtain ⟨hshape, hlow, hhigh⟩ := shape_of_sum_le_card (w := w) (v := v)
-    (by have := sum_filter_eq_zero_of_card (g := fun a => w a - v) (p := fun a => v < w a); omega)
-    (by have := sum_filter_eq_zero_of_card (g := fun a => v - w a) (p := fun a => w a < v); omega)
+  have hLs : #{a | w a < v} = 0 → ∑ a with w a < v, (v - w a) = 0 := fun h0 => by
+    rw [Finset.card_eq_zero.mp h0, Finset.sum_empty]
+  have hUs : #{a | v < w a} = 0 → ∑ a with v < w a, (w a - v) = 0 := fun h0 => by
+    rw [Finset.card_eq_zero.mp h0, Finset.sum_empty]
+  have hc : #{a | w a < v} + #{a | v < w a} = 1 := by omega
+  obtain ⟨hshape, hlow, hhigh⟩ := shape_of_sum_le_card (w := w) (v := v) (by omega) (by omega)
   obtain ⟨hm, hdm⟩ := surface_counts hd (by omega)
-    (card_filter_lt_add_card_filter_eq_add_card_filter_lt w v) hdl hdu hc
+    (by simpa only [Finset.card_univ, Fintype.card_fin] using
+      Finset.card_filter_lt_add_card_filter_eq_add_card_filter_lt Finset.univ w v) hdl hdu hc
   refine ⟨hm, hdm, ?_⟩
   -- A weight class that is empty cannot be taken by any index.
   have hempty (u : ℤ) (hu : #{a | w a = u} = 0) (i : Fin m) : w i ≠ u := fun hi =>
@@ -331,7 +286,7 @@ theorem threefold_exterior_classification (hk : 1 < k) (hkm : 2 * k ≤ m)
         k = (exceptionalPair j).1 ∧ d = exceptionalDegree j ∧
         ∃ v : ℤ, (∀ i, w i = v - 1 ∨ w i = v ∨ w i = v + 1) ∧
           #{i | w i = v - 1} = 1 ∧ #{i | w i = v + 1} = 1 := by
-  obtain ⟨hd, v, v', hvv', hwidth, hdl, hdu⟩ := exists_extremal h (by omega) hkm
+  obtain ⟨hd, v, v', hvv', hwidth, hdl, hdu⟩ := h.exists_extremal hkm
   have htotal : m.choose k = 6 * d := h.choose_eq three_pos
   have hL := card_filter_lt_le_sum w v
   have hU := card_filter_gt_le_sum w v'
@@ -356,16 +311,19 @@ theorem threefold_exterior_classification (hk : 1 < k) (hkm : 2 * k ≤ m)
     have := threefold_counts_two_valued hd hdl.symm hdu.symm htotal
     omega
   · simp only [sub_self, mul_zero, add_zero] at hwidth
-    have hLs := sum_filter_eq_zero_of_card (g := fun a => v - w a) (p := fun a => w a < v)
-    have hUs := sum_filter_eq_zero_of_card (g := fun a => w a - v) (p := fun a => v < w a)
-    rcases threefold_counts hk hkm htotal
-      (card_filter_lt_add_card_filter_eq_add_card_filter_lt w v) hdl hdu (by omega) (by omega)
+    have hLs : #{a | w a < v} = 0 → ∑ a with w a < v, (v - w a) = 0 := fun h0 => by
+      rw [Finset.card_eq_zero.mp h0, Finset.sum_empty]
+    have hUs : #{a | v < w a} = 0 → ∑ a with v < w a, (w a - v) = 0 := fun h0 => by
+      rw [Finset.card_eq_zero.mp h0, Finset.sum_empty]
+    have hpart : #{a | w a < v} + #{a | w a = v} + #{a | v < w a} = m := by
+      simpa only [Finset.card_univ, Fintype.card_fin] using
+        Finset.card_filter_lt_add_card_filter_eq_add_card_filter_lt Finset.univ w v
+    rcases threefold_counts hk hkm htotal hpart hdl hdu (by omega) (by omega)
       with hm | ⟨hc, hc'⟩
     · exact Or.inl hm
     · -- One weight on each side of `v`: the Pell case.
       right
-      rw [hc, show #{a | w a = v} = m - 2 by
-        have := card_filter_lt_add_card_filter_eq_add_card_filter_lt w v; omega] at hdl
+      rw [hc, show #{a | w a = v} = m - 2 by omega] at hdl
       obtain ⟨j, hj, hm, hkj, hdj⟩ := threefold_pell hk hkm htotal hdl
       obtain ⟨hshape, hlow, hhigh⟩ := shape_of_sum_le_card (w := w) (v := v) (by omega) (by omega)
       exact ⟨j, hj, hm, hkj, hdj, v, hshape, hlow.trans hc, hhigh.trans hc'⟩
