@@ -97,13 +97,8 @@ namespace AbelianK0
 
 /-- An object of the bounded derived category has cohomology in only finitely many degrees. -/
 private lemma exists_finset_isZero_homology (X : DerivedCategory.Bounded A) :
-    ∃ s : Finset ℤ, ∀ n ∉ s, IsZero ((homologyFunctor A n).obj X.obj) := by
-  obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := X.property
-  refine ⟨Finset.Icc a b, fun n hn ↦ ?_⟩
-  rw [Finset.mem_Icc, not_and_or, not_le, not_le] at hn
-  rcases hn with hn | hn
-  · exact (X.obj.isGE_iff a).1 ha n hn
-  · exact (X.obj.isLE_iff b).1 hb n hn
+    ∃ s : Finset ℤ, ∀ n ∉ s, IsZero ((homologyFunctor A n).obj X.obj) :=
+  _root_.DerivedCategory.bounded_iff_exists_finset_isZero_homology.1 X.property
 
 end AbelianK0
 

@@ -44,7 +44,7 @@ in `Y`.
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits MonoidalCategory
 
 universe u
 
@@ -74,6 +74,18 @@ theorem cohSupported_anti (h : 𝒦 ≤ 𝒥) : 𝒥.cohSupported ≤ 𝒦.cohSu
 theorem cohSupported_bot :
     (⊥ : X.IdealSheafData).cohSupported = SheafOfModules.isFinitePresentation X.ringCatSheaf := by
   rw [cohSupported, formallySupported_bot, inf_top_eq]
+
+/-- The structure sheaf lies in `Coh_X(X)`. -/
+theorem cohSupported_unit :
+    (⊥ : X.IdealSheafData).cohSupported (SheafOfModules.unit X.ringCatSheaf) :=
+  cohSupported_iff.mpr ⟨inferInstance, by simp⟩
+
+/-- The tensor product of a module in `Coh_Y(X)` and one in `Coh_Z(X)` lies in `Coh_{Y ∩ Z}(X)`,
+where `Y ∩ Z = V(𝒥 ⊔ 𝒦)`. -/
+theorem cohSupported_sup_tensorObj {F G : X.Modules} (hF : 𝒥.cohSupported F)
+    (hG : 𝒦.cohSupported G) : (𝒥 ⊔ 𝒦).cohSupported (F ⊗ G) :=
+  cohSupported_iff.mpr ⟨((⟨F, hF.1⟩ : X.Coh) ⊗ (⟨G, hG.1⟩ : X.Coh)).property,
+    formallySupported_sup_tensorObj hF.2 hG.2⟩
 
 instance : 𝒥.cohSupported.ContainsZero := by
   rw [cohSupported]; infer_instance

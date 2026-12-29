@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import Mathlib.CategoryTheory.Triangulated.HomologicalFunctor
 public import TauCeti.CategoryTheory.GrothendieckGroup.EulerCharacteristic
+import TauCeti.Algebra.Homology.EulerCharacteristic.HomologySequence
 
 /-!
 # Alternating classes of a homological functor
@@ -28,6 +30,8 @@ t-structure (`CategoryTheory.Triangulated.TStructure.heartK0Equiv`).
   beyond the support of the cohomology does not change the alternating class.
 * `TauCeti.AbelianK0.sum_negOnePow_of_shift_obj_of_distTriang`: the alternating class of the
   cohomology is additive on distinguished triangles.
+* `TauCeti.AbelianK0.sum_negOnePow_of_shift_obj_of_distTriang_of_prop`: the same in abelian `K₀` of
+  the full subcategory of a class of objects which contains the cohomology.
 -/
 
 public section
@@ -38,7 +42,7 @@ open CategoryTheory CategoryTheory.Limits CategoryTheory.Pretriangulated
 
 universe w
 
-variable {C A : Type*} [Category* C] [Category* A] [Abelian A] [EssentiallySmall.{w} A]
+variable {C A : Type*} [Category* C] [Category* A] [Abelian A]
 
 namespace AbelianK0
 
@@ -46,7 +50,7 @@ variable [HasShift C ℤ] (F : C ⥤ A) [F.ShiftSequence ℤ]
 
 /-- Enlarging a finite range of degrees beyond the support of the cohomology `F.shift n` of an
 object does not change the alternating class of its cohomology. -/
-theorem sum_negOnePow_of_shift_obj_eq_of_isZero (X : C) {s t : Finset ℤ}
+theorem sum_negOnePow_of_shift_obj_eq_of_isZero [EssentiallySmall.{w} A] (X : C) {s t : Finset ℤ}
     (hs : ∀ n ∉ s, IsZero ((F.shift n).obj X)) (ht : ∀ n ∉ t, IsZero ((F.shift n).obj X)) :
     ∑ n ∈ s, (n.negOnePow : ℤ) • of ((F.shift n).obj X) =
       ∑ n ∈ t, (n.negOnePow : ℤ) • of ((F.shift n).obj X) := by
@@ -57,18 +61,31 @@ theorem sum_negOnePow_of_shift_obj_eq_of_isZero (X : C) {s t : Finset ℤ}
 variable [HasZeroObject C] [Preadditive C] [∀ n : ℤ, (shiftFunctor C n).Additive]
   [Pretriangulated C] [F.IsHomological]
 
-/-- The degree-`n` relation behind additivity on a distinguished triangle: cutting the long exact
-cohomology sequence at the kernels of `Fⁿ(T.mor₁)` and `Fⁿ⁺¹(T.mor₁)`. -/
-private lemma of_shift_obj₁_add_of_shift_obj₃ {T : Triangle C} (hT : T ∈ distTriang C) (n : ℤ) :
-    of ((F.shift n).obj T.obj₁) + of ((F.shift n).obj T.obj₃) =
-      of ((F.shift n).obj T.obj₂) +
-        (of (kernel ((F.shift n).map T.mor₁)) + of (kernel ((F.shift (n + 1)).map T.mor₁))) := by
-  have h₁ := of_kernel_add_of_kernel_of_exact (F.homologySequence_exact₂ T hT n)
-  have h₂ := of_kernel_add_of_kernel_of_exact (F.homologySequence_exact₃ T hT n (n + 1) rfl)
-  have h₃ := of_kernel_add_of_kernel_of_exact (F.homologySequence_exact₁ T hT n (n + 1) rfl)
-  dsimp only at h₁ h₂ h₃
-  rw [← h₁, ← h₂, ← h₃]
-  abel
+/-- **The alternating class of the cohomology in `K₀` of a subcategory is additive on distinguished
+triangles.** Let `F` be a homological functor with a shift sequence, and let
+`X ⟶ Y ⟶ Z ⟶ X⟦1⟧` be a distinguished triangle whose vertices have cohomology in a class `P` which
+contains zero and is closed under kernels, cokernels and finite products. For finite sets `s₁`,
+`s₂`, `s₃` of degrees outside which the cohomology of `X`, `Y` and `Z` vanishes,
+`∑ n ∈ s₂, (-1)ⁿ [Fⁿ Y] = ∑ n ∈ s₁, (-1)ⁿ [Fⁿ X] + ∑ n ∈ s₃, (-1)ⁿ [Fⁿ Z]` in abelian `K₀` of the
+full subcategory of `P`. -/
+theorem sum_negOnePow_of_shift_obj_of_distTriang_of_prop {P : ObjectProperty A} [P.ContainsZero]
+    [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels] [P.IsClosedUnderFiniteProducts]
+    [EssentiallySmall.{w} P.FullSubcategory] {T : Triangle C} (hT : T ∈ distTriang C)
+    (hP₁ : ∀ n, P ((F.shift n).obj T.obj₁)) (hP₂ : ∀ n, P ((F.shift n).obj T.obj₂))
+    (hP₃ : ∀ n, P ((F.shift n).obj T.obj₃)) {s₁ s₂ s₃ : Finset ℤ}
+    (h₁ : ∀ n ∉ s₁, IsZero ((F.shift n).obj T.obj₁))
+    (h₂ : ∀ n ∉ s₂, IsZero ((F.shift n).obj T.obj₂))
+    (h₃ : ∀ n ∉ s₃, IsZero ((F.shift n).obj T.obj₃)) :
+    ∑ n ∈ s₂, (n.negOnePow : ℤ) • (of ⟨_, hP₂ n⟩ : AbelianK0 P.FullSubcategory) =
+      ∑ n ∈ s₁, (n.negOnePow : ℤ) • of ⟨_, hP₁ n⟩ +
+        ∑ n ∈ s₃, (n.negOnePow : ℤ) • of ⟨_, hP₃ n⟩ := by
+  obtain ⟨v, hv, hvP⟩ := exists_isAdditiveOn_of.{w} P
+  simp only [← hvP]
+  exact hv.sum_negOnePow_smul_X₂_of_exact P (F.homologySequence_exact₂ T hT)
+    (fun n ↦ F.homologySequence_exact₃ T hT n (n + 1) rfl)
+    (fun n ↦ F.homologySequence_exact₁ T hT n (n + 1) rfl) hP₁ hP₂ hP₃ h₁ h₂ h₃
+
+variable [EssentiallySmall.{w} A]
 
 /-- **The alternating class of the cohomology is additive on distinguished triangles.** For a
 homological functor `F` with a shift sequence, a distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` and
@@ -81,31 +98,12 @@ theorem sum_negOnePow_of_shift_obj_of_distTriang {T : Triangle C} (hT : T ∈ di
     ∑ n ∈ s₂, (n.negOnePow : ℤ) • of ((F.shift n).obj T.obj₂) =
       ∑ n ∈ s₁, (n.negOnePow : ℤ) • of ((F.shift n).obj T.obj₁) +
         ∑ n ∈ s₃, (n.negOnePow : ℤ) • of ((F.shift n).obj T.obj₃) := by
-  -- Enclose `s₁ ∪ s₂ ∪ s₃` in an interval `[a, b]` whose end degrees `a` and `b + 1` lie outside
-  -- it, so that the two end terms of the telescoping sum vanish.
-  obtain ⟨M, hM⟩ := (s₁ ∪ s₂ ∪ s₃).bddBelow
-  obtain ⟨N, hN⟩ := (s₁ ∪ s₂ ∪ s₃).bddAbove
-  have hI : ∀ n ∉ Finset.Icc (M - 1) (max N (M - 1)), n ∉ s₁ ∪ s₂ ∪ s₃ := fun n hn h ↦ hn <|
-    Finset.mem_Icc.2 ⟨by have := hM h; omega, le_max_of_le_left (hN h)⟩
-  have hk : ∀ n ∉ s₁ ∪ s₂ ∪ s₃, IsZero (kernel ((F.shift n).map T.mor₁)) := fun n hn ↦
-    IsZero.of_mono (kernel.ι _) (h₁ n fun h ↦ hn (by simp [h]))
-  have ha : M - 1 ∉ s₁ ∪ s₂ ∪ s₃ := fun h ↦ by have := hM h; omega
-  have hb : max N (M - 1) + 1 ∉ s₁ ∪ s₂ ∪ s₃ := fun h ↦ by have := hN h; omega
-  rw [sum_negOnePow_of_shift_obj_eq_of_isZero F _ h₁ fun n hn ↦ h₁ n fun h ↦ hI n hn (by simp [h]),
-    sum_negOnePow_of_shift_obj_eq_of_isZero F _ h₂ fun n hn ↦ h₂ n fun h ↦ hI n hn (by simp [h]),
-    sum_negOnePow_of_shift_obj_eq_of_isZero F _ h₃ fun n hn ↦ h₃ n fun h ↦ hI n hn (by simp [h]),
-    ← Finset.sum_add_distrib]
-  have key : ∀ n : ℤ, (n.negOnePow : ℤ) • of ((F.shift n).obj T.obj₁) +
-      (n.negOnePow : ℤ) • of ((F.shift n).obj T.obj₃) =
-      (n.negOnePow : ℤ) • of ((F.shift n).obj T.obj₂) +
-        (n.negOnePow : ℤ) • (of (kernel ((F.shift n).map T.mor₁)) +
-          of (kernel ((F.shift (n + 1)).map T.mor₁))) := fun n ↦ by
-    rw [← smul_add, ← smul_add, of_shift_obj₁_add_of_shift_obj₃ F hT]
-  rw [Finset.sum_congr rfl fun n _ ↦ key n, Finset.sum_add_distrib]
-  simp_rw [smul_add]
-  rw [sum_Icc_negOnePow_smul_add (fun n ↦ of (kernel ((F.shift n).map T.mor₁))) _ _ (by omega),
-    of_eq_zero_of_isZero (hk _ ha), of_eq_zero_of_isZero (hk _ hb)]
-  simp
+  have hv : (⊤ : ObjectProperty A).IsAdditiveOn (of : A → AbelianK0 A) :=
+    (ObjectProperty.isAdditiveOn_iff _ _).2 fun _ hS _ _ _ ↦ of_shortExact hS
+  exact hv.sum_negOnePow_smul_X₂_of_exact ⊤ (F.homologySequence_exact₂ T hT)
+    (fun n ↦ F.homologySequence_exact₃ T hT n (n + 1) rfl)
+    (fun n ↦ F.homologySequence_exact₁ T hT n (n + 1) rfl) (fun _ ↦ trivial) (fun _ ↦ trivial)
+    (fun _ ↦ trivial) h₁ h₂ h₃
 
 end AbelianK0
 

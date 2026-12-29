@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.Homology.In
 
+import TauCeti.Algebra.Homology.DerivedCategory.Bounded.Generation
+
 /-!
 # Bounded objects of the derived category with homology in a given class
 
@@ -18,6 +20,10 @@ of `C` placed in one degree lies in `Dᵇ_P(C)` exactly when it satisfies `P`, s
 `Dᵇ_P(C)` is `P` by `CategoryTheory.ObjectProperty.tStructureHeart` applied to
 `DerivedCategory.instHeartT`.
 
+Every object of `Dᵇ_P(C)` is an iterated extension of its homology objects, placed in their degrees.
+So a triangulated functor on `D(C)` which sends the objects of `P`, placed in degree zero, to a
+triangulated subcategory `Q` sends all of `Dᵇ_P(C)` to `Q`.
+
 Boundedness is a genuine condition. When the coproduct `⨁_{n ≥ 0} A⟦n⟧` exists in `D(C)`, its
 homology is `A` in every degree `≤ 0` and zero in the others, so it lies in `homologyIn P` when `A`
 satisfies `P`, but it is not bounded unless `A` is zero. Exactness of coproducts in `C` plays no
@@ -27,6 +33,9 @@ role: in a given degree only finitely many summands contribute.
 
 * `DerivedCategory.bounded_inf_homologyIn_singleFunctor_obj_iff`: an object placed in one degree
   lies in `Dᵇ_P(C)` exactly when it satisfies `P`.
+* `DerivedCategory.prop_obj_of_bounded_inf_homologyIn`,
+  `DerivedCategory.prop_obj_obj_of_bounded_inf_homologyIn`: triangulated functors and bifunctors on
+  `Dᵇ_P(C)` are controlled by their values on the objects of `P`.
 * `DerivedCategory.homologyIn_sigma_shift_singleFunctor` and
   `DerivedCategory.not_bounded_sigma_shift_singleFunctor`: the example `⨁_{n ≥ 0} A⟦n⟧`.
 
@@ -40,7 +49,7 @@ public section
 
 open CategoryTheory Limits Pretriangulated Triangulated
 
-universe w v u
+universe w w' v v' v'' u u' u''
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{w} C]
 
@@ -56,6 +65,42 @@ theorem bounded_inf_homologyIn_singleFunctor_obj_iff (A : C) (n : ℤ) :
     (t.bounded ⊓ homologyIn P) ((singleFunctor C n).obj A) ↔ P A :=
   ⟨fun h ↦ (homologyIn_singleFunctor_obj_iff A n).1 h.2, fun h ↦
     ⟨⟨⟨n, inferInstance⟩, ⟨n, inferInstance⟩⟩, (homologyIn_singleFunctor_obj_iff A n).2 h⟩⟩
+
+section Functor
+
+variable {T : Type u''} [Category.{v''} T] [HasZeroObject T] [HasShift T ℤ] [Preadditive T]
+  [∀ n : ℤ, (shiftFunctor T n).Additive] [Pretriangulated T] {Q : ObjectProperty T}
+  [Q.IsTriangulated] [Q.IsClosedUnderIsomorphisms]
+
+omit [P.IsClosedUnderIsomorphisms] [P.ContainsZero] in
+/-- A triangulated functor which sends the objects of `P`, placed in degree zero, to a triangulated
+subcategory `Q` sends all bounded objects with homology in `P` to `Q`. -/
+theorem prop_obj_of_bounded_inf_homologyIn (F : DerivedCategory C ⥤ T) [F.CommShift ℤ]
+    [F.IsTriangulated] (h : ∀ X, P X → Q (F.obj ((singleFunctor C 0).obj X)))
+    {K : DerivedCategory C} (hK : (t.bounded ⊓ homologyIn P) K) : Q (F.obj K) :=
+  (Q.inverseImage F).prop_of_bounded_of_homology hK.1 fun i ↦
+    -- an object in degree `i` is a shift of the same object in degree zero
+    (Q.inverseImage F).prop_of_iso (((singleFunctors C).shiftIso (-i) i 0 (by simp)).app _)
+      ((Q.inverseImage F).le_shift (-i) _ (h _ ((homologyIn_iff K).1 hK.2 i)))
+
+omit [P.IsClosedUnderIsomorphisms] [P.ContainsZero] in
+/-- A bifunctor which is triangulated in each variable and sends the objects of `P` and `P'`, placed
+in degree zero, to a triangulated subcategory `Q` sends all bounded objects with homology in `P` and
+`P'` to `Q`. -/
+theorem prop_obj_obj_of_bounded_inf_homologyIn {D : Type u'} [Category.{v'} D] [Abelian D]
+    [HasDerivedCategory.{w'} D] {P' : ObjectProperty D}
+    (F : DerivedCategory C ⥤ DerivedCategory D ⥤ T)
+    [∀ K, (F.obj K).CommShift ℤ] [∀ K, (F.obj K).IsTriangulated]
+    [∀ L, (F.flip.obj L).CommShift ℤ] [∀ L, (F.flip.obj L).IsTriangulated]
+    (h : ∀ X Y, P X → P' Y →
+      Q ((F.obj ((singleFunctor C 0).obj X)).obj ((singleFunctor D 0).obj Y)))
+    {K : DerivedCategory C} {L : DerivedCategory D} (hK : (t.bounded ⊓ homologyIn P) K)
+    (hL : (t.bounded ⊓ homologyIn P') L) : Q ((F.obj K).obj L) :=
+  prop_obj_of_bounded_inf_homologyIn (F.obj K) (fun Y hY ↦
+    prop_obj_of_bounded_inf_homologyIn (F.flip.obj ((singleFunctor D 0).obj Y))
+      (fun X hX ↦ h X Y hX hY) hK) hL
+
+end Functor
 
 section Unbounded
 

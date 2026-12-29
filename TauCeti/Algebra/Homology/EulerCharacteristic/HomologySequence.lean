@@ -31,10 +31,12 @@ then
 complexes are not required to lie in `P`, only their homology: this is the form needed when the
 homology is supported on a closed subset while the terms are not.
 
-The identity follows from the long exact homology sequence, all of whose terms lie in `P`. At each
-of its terms, `CategoryTheory.ShortComplex.Exact.additive_X₂_eq_image_add_image` expresses the value
-of `v` as the sum of the values on the images of the incoming and of the outgoing map; summing with
-alternating signs, the images cancel in pairs.
+The identity follows from the long exact homology sequence, all of whose terms lie in `P`, and holds
+for every long exact sequence in `P`
+(`CategoryTheory.ObjectProperty.IsAdditiveOn.sum_negOnePow_smul_X₂_of_exact`). At each of its terms,
+`CategoryTheory.ShortComplex.Exact.additive_X₂_eq_image_add_image` expresses the value of `v` as the
+sum of the values on the images of the incoming and of the outgoing map; summing with alternating
+signs, the images cancel in pairs.
 
 In abelian `K₀` of the full subcategory of `P`, the identity reads
 `∑ n, (-1)ⁿ [Hⁿ K₂] = ∑ n, (-1)ⁿ [Hⁿ K₁] + ∑ n, (-1)ⁿ [Hⁿ K₃]`
@@ -43,8 +45,12 @@ identity in `K₀(C)`, since `K₀` of a subcategory need not inject into `K₀(
 
 ## Main results
 
+* `CategoryTheory.ObjectProperty.IsAdditiveOn.sum_negOnePow_smul_X₂_of_exact`: additivity along a
+  long exact sequence.
 * `CategoryTheory.ShortComplex.ShortExact.sum_negOnePow_smul_homology_X₂`: additivity for a
   function additive on short exact sequences in `P`.
+* `TauCeti.AbelianK0.exists_isAdditiveOn_of`: the class in abelian `K₀` of the full subcategory of
+  `P` is such a function.
 * `TauCeti.AbelianK0.sum_negOnePow_of_homology_of_shortExact`: additivity in abelian `K₀` of the
   full subcategory of `P`.
 
@@ -62,42 +68,41 @@ open CategoryTheory CategoryTheory.Limits TauCeti
 
 universe w v u
 
-namespace CategoryTheory.ShortComplex.ShortExact
+namespace CategoryTheory
 
 variable {C : Type u} [Category.{v} C] [Abelian C] (P : ObjectProperty C)
   [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels] {G : Type*} [AddCommGroup G] {v : C → G}
 
-variable {S : ShortComplex (CochainComplex C ℤ)}
-
-/-- **The alternating homology class is additive on short exact sequences of complexes.** For a
-short exact sequence `0 ⟶ K₁ ⟶ K₂ ⟶ K₃ ⟶ 0` of cochain complexes whose homology objects lie in a
-class `P` closed under kernels and cokernels, and for a function `v` additive on short exact
-sequences in `P`, the alternating sum of the values of `v` on the homology of `K₂` is the sum of
-those of `K₁` and `K₃`. Each sum runs over any finite set of degrees outside which the
-corresponding homology vanishes. -/
-theorem sum_negOnePow_smul_homology_X₂ (hS : S.ShortExact) (hv : P.IsAdditiveOn v)
-    (h₁ : ∀ n, P (S.X₁.homology n)) (h₂ : ∀ n, P (S.X₂.homology n))
-    (h₃ : ∀ n, P (S.X₃.homology n)) {s₁ s₂ s₃ : Finset ℤ}
-    (hs₁ : ∀ n ∉ s₁, IsZero (S.X₁.homology n)) (hs₂ : ∀ n ∉ s₂, IsZero (S.X₂.homology n))
-    (hs₃ : ∀ n ∉ s₃, IsZero (S.X₃.homology n)) :
-    ∑ n ∈ s₂, (n.negOnePow : ℤ) • v (S.X₂.homology n) =
-      ∑ n ∈ s₁, (n.negOnePow : ℤ) • v (S.X₁.homology n) +
-        ∑ n ∈ s₃, (n.negOnePow : ℤ) • v (S.X₃.homology n) := by
+/-- **Alternating sums of an additive function along a long exact sequence.** Let
+`⋯ ⟶ X₁ n ⟶ X₂ n ⟶ X₃ n ⟶ X₁ (n + 1) ⟶ ⋯` be a long exact sequence whose terms lie in a class `P`
+closed under kernels and cokernels, and let `v` be a function additive on short exact sequences in
+`P`. Then the alternating sum of the values of `v` on the objects `X₂ n` is the sum of those on the
+`X₁ n` and on the `X₃ n`. Each sum runs over any finite set of degrees outside which the
+corresponding objects vanish. -/
+theorem ObjectProperty.IsAdditiveOn.sum_negOnePow_smul_X₂_of_exact (hv : P.IsAdditiveOn v)
+    {X₁ X₂ X₃ : ℤ → C} {f : ∀ n, X₁ n ⟶ X₂ n} {g : ∀ n, X₂ n ⟶ X₃ n}
+    {δ : ∀ n, X₃ n ⟶ X₁ (n + 1)} {hfg : ∀ n, f n ≫ g n = 0} {hgδ : ∀ n, g n ≫ δ n = 0}
+    {hδf : ∀ n, δ n ≫ f (n + 1) = 0} (he₂ : ∀ n, (ShortComplex.mk _ _ (hfg n)).Exact)
+    (he₃ : ∀ n, (ShortComplex.mk _ _ (hgδ n)).Exact)
+    (he₁ : ∀ n, (ShortComplex.mk _ _ (hδf n)).Exact)
+    (h₁ : ∀ n, P (X₁ n)) (h₂ : ∀ n, P (X₂ n)) (h₃ : ∀ n, P (X₃ n)) {s₁ s₂ s₃ : Finset ℤ}
+    (hs₁ : ∀ n ∉ s₁, IsZero (X₁ n)) (hs₂ : ∀ n ∉ s₂, IsZero (X₂ n))
+    (hs₃ : ∀ n ∉ s₃, IsZero (X₃ n)) :
+    ∑ n ∈ s₂, (n.negOnePow : ℤ) • v (X₂ n) =
+      ∑ n ∈ s₁, (n.negOnePow : ℤ) • v (X₁ n) + ∑ n ∈ s₃, (n.negOnePow : ℤ) • v (X₃ n) := by
   -- `P` contains the kernel of an identity, a zero object
   have : P.ContainsZero :=
-    ⟨_, isZero_kernel_of_mono (𝟙 (S.X₁.homology 0)), P.prop_kernel _ (h₁ 0) (h₁ 0)⟩
+    ⟨_, isZero_kernel_of_mono (𝟙 (X₁ 0)), P.prop_kernel _ (h₁ 0) (h₁ 0)⟩
   -- the values of `v` on the images of the three kinds of maps in the long exact sequence
-  set a : ℤ → G := fun n ↦ v (Abelian.image (hS.δ n (n + 1) rfl))
-  set b : ℤ → G := fun n ↦ v (Abelian.image (HomologicalComplex.homologyMap S.f n))
-  set c : ℤ → G := fun n ↦ v (Abelian.image (HomologicalComplex.homologyMap S.g n))
-  have hA (n : ℤ) : v (S.X₂.homology n) = b n + c n :=
-    (hS.homology_exact₂ n).additive_X₂_eq_image_add_image hv (h₁ n) (h₂ n) (h₃ n)
-  have hB (n : ℤ) : v (S.X₃.homology n) = c n + a n :=
-    (hS.homology_exact₃ n (n + 1) rfl).additive_X₂_eq_image_add_image hv (h₂ n) (h₃ n)
-      (h₁ (n + 1))
-  have hC (n : ℤ) : v (S.X₁.homology (n + 1)) = a n + b (n + 1) :=
-    (hS.homology_exact₁ n (n + 1) rfl).additive_X₂_eq_image_add_image hv (h₃ n) (h₁ (n + 1))
-      (h₂ (n + 1))
+  set a : ℤ → G := fun n ↦ v (Abelian.image (δ n))
+  set b : ℤ → G := fun n ↦ v (Abelian.image (f n))
+  set c : ℤ → G := fun n ↦ v (Abelian.image (g n))
+  have hA (n : ℤ) : v (X₂ n) = b n + c n :=
+    (he₂ n).additive_X₂_eq_image_add_image hv (h₁ n) (h₂ n) (h₃ n)
+  have hB (n : ℤ) : v (X₃ n) = c n + a n :=
+    (he₃ n).additive_X₂_eq_image_add_image hv (h₂ n) (h₃ n) (h₁ (n + 1))
+  have hC (n : ℤ) : v (X₁ (n + 1)) = a n + b (n + 1) :=
+    (he₁ n).additive_X₂_eq_image_add_image hv (h₃ n) (h₁ (n + 1)) (h₂ (n + 1))
   -- each of these images vanishes outside a finite set of degrees
   have ha : ∀ n ∉ s₃, a n = 0 := fun n hn ↦
     hv.eq_zero_of_isZero (IsZero.of_epi (Abelian.factorThruImage _) (hs₃ n hn))
@@ -120,13 +125,37 @@ theorem sum_negOnePow_smul_homology_X₂ (hS : S.ShortExact) (hv : P.IsAdditiveO
   rw [finiteEulerSum_eq_finsum _ fun n hn ↦ hv.eq_zero_of_isZero (hs₁ n hn),
     finiteEulerSum_eq_finsum _ fun n hn ↦ hv.eq_zero_of_isZero (hs₂ n hn),
     finiteEulerSum_eq_finsum _ fun n hn ↦ hv.eq_zero_of_isZero (hs₃ n hn),
-    ← neg_eq_iff_eq_neg.2 (finsum_negOnePow_smul_add_one fun n ↦ v (S.X₁.homology n))]
+    ← neg_eq_iff_eq_neg.2 (finsum_negOnePow_smul_add_one fun n ↦ v (X₁ n))]
   simp only [hA, hB, hC, smul_add]
   rw [finsum_add_distrib hfb hfc, finsum_add_distrib hfc hfa, finsum_add_distrib hfa hfb₁,
     finsum_negOnePow_smul_add_one b]
   abel
 
-end CategoryTheory.ShortComplex.ShortExact
+namespace ShortComplex.ShortExact
+
+variable {S : ShortComplex (CochainComplex C ℤ)}
+
+/-- **The alternating homology class is additive on short exact sequences of complexes.** For a
+short exact sequence `0 ⟶ K₁ ⟶ K₂ ⟶ K₃ ⟶ 0` of cochain complexes whose homology objects lie in a
+class `P` closed under kernels and cokernels, and for a function `v` additive on short exact
+sequences in `P`, the alternating sum of the values of `v` on the homology of `K₂` is the sum of
+those of `K₁` and `K₃`. Each sum runs over any finite set of degrees outside which the
+corresponding homology vanishes. -/
+theorem sum_negOnePow_smul_homology_X₂ (hS : S.ShortExact) (hv : P.IsAdditiveOn v)
+    (h₁ : ∀ n, P (S.X₁.homology n)) (h₂ : ∀ n, P (S.X₂.homology n))
+    (h₃ : ∀ n, P (S.X₃.homology n)) {s₁ s₂ s₃ : Finset ℤ}
+    (hs₁ : ∀ n ∉ s₁, IsZero (S.X₁.homology n)) (hs₂ : ∀ n ∉ s₂, IsZero (S.X₂.homology n))
+    (hs₃ : ∀ n ∉ s₃, IsZero (S.X₃.homology n)) :
+    ∑ n ∈ s₂, (n.negOnePow : ℤ) • v (S.X₂.homology n) =
+      ∑ n ∈ s₁, (n.negOnePow : ℤ) • v (S.X₁.homology n) +
+        ∑ n ∈ s₃, (n.negOnePow : ℤ) • v (S.X₃.homology n) :=
+  hv.sum_negOnePow_smul_X₂_of_exact P hS.homology_exact₂
+    (fun n ↦ hS.homology_exact₃ n (n + 1) rfl) (fun n ↦ hS.homology_exact₁ n (n + 1) rfl)
+    h₁ h₂ h₃ hs₁ hs₂ hs₃
+
+end ShortComplex.ShortExact
+
+end CategoryTheory
 
 namespace TauCeti.AbelianK0
 
@@ -134,27 +163,23 @@ variable {C : Type u} [Category.{v} C] [Abelian C] {P : ObjectProperty C} [P.Con
   [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels] [P.IsClosedUnderFiniteProducts]
   [EssentiallySmall.{w} P.FullSubcategory]
 
-open Classical in
-/-- The class in `K₀` of the full subcategory of `P` of an object of `C`, extended by zero to the
-objects outside `P`. Only its values on objects of `P` are used. -/
-private noncomputable def extend (X : C) : AbelianK0 P.FullSubcategory :=
-  if h : P X then of ⟨X, h⟩ else 0
-
-private lemma extend_of {X : C} (h : P X) :
-    extend X = (of ⟨X, h⟩ : AbelianK0 P.FullSubcategory) := by
-  simp [extend, h]
-
-/-- The extended class is additive on the short exact sequences of `C` whose terms lie in `P`: they
-are short exact in the full subcategory, as its inclusion is faithful and preserves zero
-morphisms. -/
-private lemma isAdditiveOn_extend : P.IsAdditiveOn (extend (P := P)) :=
-  (P.isAdditiveOn_iff _).2 fun S hS h₁ h₂ h₃ ↦ by
-    rw [extend_of h₁, extend_of h₂, extend_of h₃]
-    let S' : ShortComplex P.FullSubcategory := ShortComplex.mk
-      (ObjectProperty.homMk S.f : (⟨S.X₁, h₁⟩ : P.FullSubcategory) ⟶ ⟨S.X₂, h₂⟩)
-      (ObjectProperty.homMk S.g : (⟨S.X₂, h₂⟩ : P.FullSubcategory) ⟶ ⟨S.X₃, h₃⟩)
-      (by ext; exact S.zero)
-    exact of_shortExact (S := S') (ShortExact.reflects_shortExact_of_faithful P.ι hS)
+variable (P) in
+/-- The class in `K₀` of the full subcategory of `P` of an object satisfying `P` extends to a
+function on all objects which is additive on the short exact sequences with terms in `P`. This makes
+the results on additive functions available for classes in `K₀` of the subcategory. -/
+theorem exists_isAdditiveOn_of :
+    ∃ v : C → AbelianK0 P.FullSubcategory,
+      P.IsAdditiveOn v ∧ ∀ (X : C) (h : P X), v X = of ⟨X, h⟩ := by
+  classical
+  refine ⟨fun X ↦ if h : P X then of ⟨X, h⟩ else 0, (P.isAdditiveOn_iff _).2 fun S hS h₁ h₂ h₃ ↦ ?_,
+    fun X h ↦ dite_eq_left h⟩
+  simp only [dite_eq_left h₁, dite_eq_left h₂, dite_eq_left h₃]
+  let S' : ShortComplex P.FullSubcategory := ShortComplex.mk
+    (ObjectProperty.homMk S.f : (⟨S.X₁, h₁⟩ : P.FullSubcategory) ⟶ ⟨S.X₂, h₂⟩)
+    (ObjectProperty.homMk S.g : (⟨S.X₂, h₂⟩ : P.FullSubcategory) ⟶ ⟨S.X₃, h₃⟩)
+    (by ext; exact S.zero)
+  -- the inclusion of the full subcategory is faithful and preserves zero morphisms
+  exact of_shortExact (S := S') (ShortExact.reflects_shortExact_of_faithful P.ι hS)
 
 variable {S : ShortComplex (CochainComplex C ℤ)}
 
@@ -173,7 +198,8 @@ theorem sum_negOnePow_of_homology_of_shortExact (hS : S.ShortExact)
     ∑ n ∈ s₂, (n.negOnePow : ℤ) • (of ⟨S.X₂.homology n, h₂ n⟩ : AbelianK0 P.FullSubcategory) =
       ∑ n ∈ s₁, (n.negOnePow : ℤ) • of ⟨S.X₁.homology n, h₁ n⟩ +
         ∑ n ∈ s₃, (n.negOnePow : ℤ) • of ⟨S.X₃.homology n, h₃ n⟩ := by
-  simp only [← extend_of]
-  exact hS.sum_negOnePow_smul_homology_X₂ P isAdditiveOn_extend h₁ h₂ h₃ hs₁ hs₂ hs₃
+  obtain ⟨v, hv, hvP⟩ := exists_isAdditiveOn_of.{w} P
+  simp only [← hvP]
+  exact hS.sum_negOnePow_smul_homology_X₂ P hv h₁ h₂ h₃ hs₁ hs₂ hs₃
 
 end TauCeti.AbelianK0

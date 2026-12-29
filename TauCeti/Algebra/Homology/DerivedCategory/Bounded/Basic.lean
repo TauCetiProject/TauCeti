@@ -12,13 +12,16 @@ public import Mathlib.CategoryTheory.Triangulated.TStructure.Induced
 public import Mathlib.CategoryTheory.Shift.SingleFunctorsLift
 public import TauCeti.Algebra.Homology.DerivedCategory.SingleTriangle.Lift
 
+import Mathlib.Data.Int.Interval
+
 /-!
 # Single objects and short exact triangles in the bounded derived category
 
 The single functors into the derived category lift to its bounded subcategory in every degree.
 In degree zero they take values in the heart of the t-structure `t.onBounded` that the canonical
 t-structure `t` induces on the bounded derived category. A short exact sequence gives a
-distinguished triangle of bounded single objects.
+distinguished triangle of bounded single objects. An object of the derived category is bounded
+exactly when it has only finitely many nonzero homology objects.
 
 ## References
 
@@ -103,5 +106,22 @@ lemma _root_.CategoryTheory.ShortComplex.ShortExact.boundedSingleTriangle_mor₃
       h₁.boundedSingleTriangle.mor₃ ≫
         ((DerivedCategory.Bounded.singleFunctor A 0).map φ.τ₁)⟦(1 : ℤ)⟧' :=
   ShortComplex.ShortExact.liftSingleTriangle_mor₃_naturality _ _ φ h₁ h₂
+
+open _root_.DerivedCategory in
+/-- An object of the derived category is bounded exactly when its homology vanishes outside a finite
+set of degrees. -/
+theorem _root_.DerivedCategory.bounded_iff_exists_finset_isZero_homology {K : DerivedCategory A} :
+    DerivedCategory.TStructure.t.bounded K ↔
+      ∃ s : Finset ℤ, ∀ n ∉ s, IsZero ((homologyFunctor A n).obj K) := by
+  constructor
+  · rintro ⟨⟨a, _⟩, ⟨b, _⟩⟩
+    refine ⟨Finset.Icc a b, fun n hn ↦ ?_⟩
+    rw [Finset.mem_Icc, not_and_or, not_le, not_le] at hn
+    exact hn.elim (K.isZero_of_isGE a n ·) (K.isZero_of_isLE b n ·)
+  · rintro ⟨s, hs⟩
+    obtain ⟨a, ha⟩ := s.bddBelow
+    obtain ⟨b, hb⟩ := s.bddAbove
+    exact ⟨⟨a, (K.isGE_iff a).2 fun n hn ↦ hs n fun h ↦ (ha h).not_gt hn⟩,
+      ⟨b, (K.isLE_iff b).2 fun n hn ↦ hs n fun h ↦ (hb h).not_gt hn⟩⟩
 
 end TauCeti
