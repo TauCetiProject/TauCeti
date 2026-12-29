@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 import TauCeti.LinearAlgebra.Basis.Semilinear
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # Semilinear functoriality of exterior powers
@@ -18,9 +19,11 @@ restriction to degree `n` of the ring homomorphism `ExteriorAlgebra.semilinearMa
 `a = id` it is Mathlib's `exteriorPower.map n f`. When `f` sends a basis to a basis, the induced map
 sends the basis of wedges to the basis of wedges.
 
-## Main definitions
+## Main declarations
 
 * `exteriorPower.semilinearMap n f`: the map `⋀ⁿ M → ⋀ⁿ M'` induced by `f`.
+* `exteriorPower.iterate_semilinearMap_ιMulti_family_eq_prod_smul` computes the action on
+  wedges when an iterate of a semilinear endomorphism scales each vector of a family.
 -/
 
 public section
@@ -77,6 +80,23 @@ theorem semilinearMap_basis {ι : Type*} [LinearOrder ι] (n : ℕ) (f : M →�
     (s : Set.powersetCard ι n) :
     semilinearMap n f (b.exteriorPower n s) = b'.exteriorPower n s := by
   simp [ιMulti_family, Function.comp_def, h]
+
+/-- If the `r`-th iterate of `Φ` scales each vector `v i` by `d i`, the same iterate of the
+induced map scales each wedge of this family by the product of the selected scalars. -/
+theorem iterate_semilinearMap_ιMulti_family_eq_prod_smul {ι : Type*} [LinearOrder ι]
+    {σ : R →+* R} {Φ : M →ₛₗ[σ] M}
+    {r : ℕ} {d : ι → R} {v : ι → M} (hv : ∀ i, Φ^[r] (v i) = d i • v i) {k : ℕ}
+    (s : Set.powersetCard ι k) :
+    (semilinearMap k Φ)^[r] (ιMulti_family R k v s) =
+      (∏ i ∈ s.val, d i) • ιMulti_family R k v s := by
+  have hw : Function.Semiconj (fun u : ι → M ↦ ιMulti_family R k u s)
+      (Pi.map fun _ ↦ ⇑Φ) (semilinearMap k Φ) := by
+    intro u
+    simp only [ιMulti_family, semilinearMap_ιMulti, Function.comp_def, Pi.map_apply]
+  have h : Pi.map (fun _ : ι ↦ (⇑Φ)^[r]) v = fun i ↦ d i • v i := by
+    funext i
+    rw [Pi.map_apply, hv]
+  rw [← (hw.iterate_right r).eq, Pi.map_iterate, h, ιMulti_family_smul]
 
 /-- If `f` sends the basis `b` to the basis `b'`, the induced map acts on coordinates in the bases
 of wedges by `a`. -/

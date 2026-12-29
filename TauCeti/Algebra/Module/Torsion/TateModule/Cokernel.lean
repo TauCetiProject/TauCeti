@@ -1,0 +1,114 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Module.Torsion.TateModule.Snake
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
+import TauCeti.NumberTheory.Padics.TensorPrimaryComponent
+
+/-!
+# The cokernel of the Tate map of a surjection with divisible source
+
+Let `0 → M₁ → M₂ → M₃ → 0` be a short exact sequence of abelian groups and `p` a natural number.
+Tate modules are left exact (`TauCeti.TateModule.exact_map`), and the connecting maps of the snake
+lemma assemble into a map `δ : T_p M₃ → M̂₁` to the `p`-adic completion of `M₁`
+(`TauCeti.tateModuleδ`). This file shows that when multiplication by `p` is surjective on `M₂`
+and the torsion levels `M₁[pⁿ]` are finite, the sequence
+
+`0 → T_p M₁ → T_p M₂ → T_p M₃ → M̂₁ → 0`
+
+is exact. So the cokernel of `T_p M₂ → T_p M₃` is the `p`-adic completion of `M₁`, and when `p`
+is prime and `M₁` is finite it has `p ^ v_p(#M₁)` elements: the cokernel only sees the
+`p`-primary part of `M₁`.
+
+This is the situation of an isogeny `β : A ⟶ B` of abelian varieties over a field and a prime `ℓ`
+different from the characteristic. On the `ℓ`-power torsion points over a separable closure, `β`
+is surjective with finite kernel and the source is `ℓ`-divisible, so the index of `T_ℓ β` is the
+order of the `ℓ`-primary part of the kernel. That is how the `ℓ`-adic absolute values of the
+degree of `β` and of the determinant of `T_ℓ β` are compared.
+
+The inputs are exactness at each level (`TauCeti.exact_levelMap_tateModuleLevelδ`, read off from
+`TauCeti.exact_torsionByMap_torsionByδ`) and the surjectivity of `δ`
+(`TauCeti.surjective_tateModuleδ`), which needs no finiteness: divisibility of `M₂` lets the
+representatives be divided by `p` one level at a time. Exactness at `T_p M₃` follows from
+exactness at each level by `TauCeti.TateModule.mem_range_map_iff`, which needs the kernels of the
+maps `M₂[pⁿ] → M₃[pⁿ]` to be finite: they are the images of the levels `M₁[pⁿ]`
+(`TauCeti.TateModule.exact_levelMap`).
+The size of the completion of a finite group is `TauCeti.natCard_adicCompletion_span_singleton`.
+
+## Main statements
+
+* `TauCeti.exact_map_tateModuleδ`: if the levels `M₁[pⁿ]` are finite, the kernel of
+  `δ : T_p M₃ → M̂₁` is the image of `T_p M₂`.
+* `TauCeti.tateModuleCokernelEquiv`: the cokernel of `T_p M₂ → T_p M₃` is the `p`-adic
+  completion of `M₁`.
+* `TauCeti.TateModule.index_range_map`: for prime `p` and finite `M₁`, the image of
+  `T_p M₂ → T_p M₃` has index `p ^ v_p(#M₁)`.
+
+## References
+
+* J. S. Milne, *Abelian Varieties*, version 2.00 (2008), proof of Proposition 10.20.
+-/
+
+public noncomputable section
+
+open Function
+
+namespace TauCeti
+
+section Level
+
+variable (p : ℕ) {M₁ M₂ M₃ : Type*} [AddCommGroup M₁] [AddCommGroup M₂] [AddCommGroup M₃]
+  {f : M₁ →ₗ[ℤ] M₂} {g : M₂ →ₗ[ℤ] M₃} (hfg : Exact f g) (hf : Injective f) (hg : Surjective g)
+
+/-- **Exactness at `T_p M₃`.** If the levels `M₁[pⁿ]` are finite, the kernel of `T_p M₃ → M̂₁` is
+the image of `T_p M₂`. -/
+theorem exact_map_tateModuleδ [∀ n, Finite (TateModuleLevel p M₁ n)] :
+    Exact (TateModule.map (p := p) g.toAddMonoidHom) (tateModuleδ p hfg hf hg) := by
+  have (n : ℕ) : Finite (TateModule.levelMap (p := p) g.toAddMonoidHom n).ker := by
+    rw [(TateModule.exact_levelMap (f := f.toAddMonoidHom) (g := g.toAddMonoidHom) hfg hf
+      n).addMonoidHom_ker_eq]
+    exact (Set.finite_range _).to_subtype
+  intro y
+  rw [← AddMonoidHom.coe_range, SetLike.mem_coe, TateModule.mem_range_map_iff,
+    AdicCompletion.ext_iff]
+  refine forall_congr' fun n ↦ ?_
+  rw [tateModuleδ_apply_val, AdicCompletion.val_zero_apply]
+  exact exact_levelMap_tateModuleLevelδ p hfg hf hg n _
+
+/-- **The cokernel of a Tate map.** If multiplication by `p` is surjective on `M₂` and the levels
+`M₁[pⁿ]` are finite, the cokernel of `T_p M₂ → T_p M₃` is the `p`-adic completion of `M₁`: by
+`TauCeti.exact_map_tateModuleδ` the image of `T_p M₂` is the kernel of the surjection
+`TauCeti.surjective_tateModuleδ`. -/
+def tateModuleCokernelEquiv [∀ n, Finite (TateModuleLevel p M₁ n)]
+    (hp : Surjective fun x : M₂ ↦ (p : ℤ) • x) :
+    TateModule p M₃ ⧸ (TateModule.map (p := p) g.toAddMonoidHom).range ≃+
+      AdicCompletion (Ideal.span {(p : ℤ)}) M₁ :=
+  (QuotientAddGroup.quotientAddEquivOfEq
+      (exact_map_tateModuleδ p hfg hf hg).addMonoidHom_ker_eq.symm).trans
+    (QuotientAddGroup.quotientKerEquivOfSurjective _ (surjective_tateModuleδ p hfg hf hg hp))
+
+/-- The cokernel equivalence sends the class of a Tate-module point to its image in the
+completion. -/
+@[simp]
+theorem tateModuleCokernelEquiv_mk [∀ n, Finite (TateModuleLevel p M₁ n)]
+    (hp : Surjective fun x : M₂ ↦ (p : ℤ) • x) (y : TateModule p M₃) :
+    tateModuleCokernelEquiv p hfg hf hg hp y = tateModuleδ p hfg hf hg y := by
+  rw [tateModuleCokernelEquiv, AddEquiv.trans_apply, QuotientAddGroup.quotientAddEquivOfEq_mk,
+    TauCeti.QuotientAddGroup.quotientKerEquivOfSurjective_apply_mk]
+
+include hfg hf hg in
+/-- **The index of a Tate map.** If `M₁` is finite and multiplication by the prime `p` is surjective
+on `M₂`, the image of `T_p M₂ → T_p M₃` has index `p ^ v_p(#M₁)`. -/
+theorem TateModule.index_range_map [Finite M₁] (hp' : p.Prime)
+    (hp : Surjective fun x : M₂ ↦ (p : ℤ) • x) :
+    (TateModule.map (p := p) g.toAddMonoidHom).range.index = p ^ (Nat.card M₁).factorization p := by
+  rw [AddSubgroup.index, Nat.card_congr (tateModuleCokernelEquiv p hfg hf hg hp).toEquiv,
+    natCard_adicCompletion_span_singleton M₁ hp']
+
+end Level
+
+end TauCeti

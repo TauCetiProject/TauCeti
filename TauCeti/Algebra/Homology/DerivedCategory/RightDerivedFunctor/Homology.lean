@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
-public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
+public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Basic
 public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Basic
 public import TauCeti.Algebra.Homology.HomotopyCategory.Functor
@@ -30,6 +30,10 @@ quasi-isomorphism `CategoryTheory.InjectiveResolution.ι'` from `X[0]`
 canonical map `F(X) ⟶ R⁰F(X)` is the map induced on `H⁰` by the comparison `F(X)[0] ⟶ RF(X[0])`
 (`toRightDerivedZero_app_eq_homologyFunctor_map_rightDerivedFunctorSingleUnit`).
 
+For a left exact functor, the degree-zero comparison is invertible. The natural comparisons
+also identify degree-zero cohomology with the ordinary composite when an exact functor is
+applied before or after the total right derived functor.
+
 ## References
 
 * [Stacks Project, Lemma 13.31.7 (Tag 070K)](https://stacks.math.columbia.edu/tag/070K): a right
@@ -42,7 +46,7 @@ noncomputable section
 
 open CategoryTheory DerivedCategory Functor
 
-universe w w' v v' u u'
+universe w w' w'' v v' u u'
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasInjectiveResolutions C]
 
@@ -368,5 +372,91 @@ theorem toRightDerivedZero_app_eq_homologyFunctor_map_rightDerivedFunctorSingleU
   -- Both sides now agree up to the identification of `(injectiveResolutions C).obj X` with the
   -- class of `I.cocomplex`, which holds by definition.
   rfl
+
+/-- For a left exact functor, the comparison from `F(X)[0]` to the total right derived
+functor on `X[0]` is an isomorphism on degree-zero cohomology. -/
+instance isIso_homologyFunctor_map_rightDerivedFunctorSingleUnit_app
+    [CategoryTheory.Limits.PreservesFiniteLimits F] (X : C) :
+    IsIso ((homologyFunctor D 0).map ((F.rightDerivedFunctorSingleUnit 0).app X)) := by
+  rw [← isIso_comp_left_iff ((singleFunctorCompHomologyFunctorIso D 0).inv.app (F.obj X)),
+    ← isIso_comp_right_iff _ ((F.rightDerivedFunctorHomologyIso 0).hom.app X), Category.assoc,
+    ← F.toRightDerivedZero_app_eq_homologyFunctor_map_rightDerivedFunctorSingleUnit X]
+  infer_instance
+
+end CategoryTheory.Functor
+
+namespace CategoryTheory.Functor
+
+open Limits
+
+variable {A B E : Type*} [Category* A] [Category* B] [Category* E]
+  [Abelian A] [Abelian B] [Abelian E]
+  [HasDerivedCategory.{w} A] [HasDerivedCategory.{w'} B] [HasDerivedCategory.{w''} E]
+
+/-- After an exact functor, the degree-zero cohomology of a total right derived functor on
+a single object identifies naturally with the composite of the ordinary functors. -/
+def rightDerivedFunctorCompMapDerivedCategoryHomologyZeroIso
+    (R : A ⥤ B) (G : B ⥤ E) [R.Additive] [PreservesFiniteLimits R]
+    [HasInjectiveResolutions A] [TauCeti.HasKInjectiveResolutions A]
+    [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G] :
+    R ⋙ G ≅ singleFunctor A 0 ⋙ R.rightDerivedFunctor ⋙
+      G.mapDerivedCategory ⋙ homologyFunctor E 0 := by
+  let t := whiskerRight (R.rightDerivedFunctorSingleUnit 0)
+    (G.mapDerivedCategory ⋙ homologyFunctor E 0)
+  have (X : A) : IsIso (t.app X) :=
+    (NatIso.isIso_map_iff (G.mapDerivedCategoryCompHomologyFunctorIso 0)
+      ((R.rightDerivedFunctorSingleUnit 0).app X)).mpr (by
+        dsimp only [Functor.comp_map]
+        infer_instance)
+  have := NatIso.isIso_of_isIso_app t
+  exact isoWhiskerLeft (R ⋙ G) (singleFunctorCompHomologyFunctorIso E 0).symm ≪≫
+    isoWhiskerLeft R (isoWhiskerRight (G.mapDerivedCategorySingleFunctor 0).symm
+      (homologyFunctor E 0)) ≪≫ asIso t
+
+/-- The degree-zero comparison for an exact functor after a total right derived functor
+uses the exact functor's single-complex comparison followed by the right derived unit. -/
+@[reassoc]
+theorem rightDerivedFunctorCompMapDerivedCategoryHomologyZeroIso_hom_app
+    (R : A ⥤ B) (G : B ⥤ E) [R.Additive] [PreservesFiniteLimits R]
+    [HasInjectiveResolutions A] [TauCeti.HasKInjectiveResolutions A]
+    [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G] (X : A) :
+    (R.rightDerivedFunctorCompMapDerivedCategoryHomologyZeroIso G).hom.app X =
+      (singleFunctorCompHomologyFunctorIso E 0).inv.app (G.obj (R.obj X)) ≫
+        (homologyFunctor E 0).map ((G.mapDerivedCategorySingleFunctor 0).inv.app (R.obj X)) ≫
+        (homologyFunctor E 0).map (G.mapDerivedCategory.map
+          ((R.rightDerivedFunctorSingleUnit 0).app X)) := by
+  simp [rightDerivedFunctorCompMapDerivedCategoryHomologyZeroIso]
+
+/-- Before a total right derived functor, the image of a single object under an exact functor
+can be replaced by the single complex of its ordinary image, and degree-zero cohomology
+then recovers the ordinary composite naturally. -/
+def mapDerivedCategoryCompRightDerivedFunctorHomologyZeroIso
+    (H : A ⥤ B) (R : B ⥤ E) [R.Additive] [PreservesFiniteLimits R]
+    [HasInjectiveResolutions B] [TauCeti.HasKInjectiveResolutions B]
+    [H.Additive] [PreservesFiniteLimits H] [PreservesFiniteColimits H] :
+    H ⋙ R ≅ singleFunctor A 0 ⋙ H.mapDerivedCategory ⋙
+      R.rightDerivedFunctor ⋙ homologyFunctor E 0 := by
+  let t := whiskerRight (R.rightDerivedFunctorSingleUnit 0) (homologyFunctor E 0)
+  have (X : B) : IsIso (t.app X) :=
+    inferInstanceAs (IsIso ((homologyFunctor E 0).map ((R.rightDerivedFunctorSingleUnit 0).app X)))
+  have := NatIso.isIso_of_isIso_app t
+  exact isoWhiskerLeft (H ⋙ R) (singleFunctorCompHomologyFunctorIso E 0).symm ≪≫
+    isoWhiskerLeft H (asIso t) ≪≫
+    isoWhiskerRight (H.mapDerivedCategorySingleFunctor 0).symm
+      (R.rightDerivedFunctor ⋙ homologyFunctor E 0)
+
+/-- The degree-zero comparison for a total right derived functor after an exact functor
+uses the right derived unit followed by the exact functor's single-complex comparison. -/
+@[reassoc]
+theorem mapDerivedCategoryCompRightDerivedFunctorHomologyZeroIso_hom_app
+    (H : A ⥤ B) (R : B ⥤ E) [R.Additive] [PreservesFiniteLimits R]
+    [HasInjectiveResolutions B] [TauCeti.HasKInjectiveResolutions B]
+    [H.Additive] [PreservesFiniteLimits H] [PreservesFiniteColimits H] (X : A) :
+    (H.mapDerivedCategoryCompRightDerivedFunctorHomologyZeroIso R).hom.app X =
+      (singleFunctorCompHomologyFunctorIso E 0).inv.app (R.obj (H.obj X)) ≫
+        (homologyFunctor E 0).map ((R.rightDerivedFunctorSingleUnit 0).app (H.obj X)) ≫
+        (homologyFunctor E 0).map (R.rightDerivedFunctor.map
+          ((H.mapDerivedCategorySingleFunctor 0).inv.app X)) := by
+  simp [mapDerivedCategoryCompRightDerivedFunctorHomologyZeroIso]
 
 end CategoryTheory.Functor

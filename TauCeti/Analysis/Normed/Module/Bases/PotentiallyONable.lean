@@ -161,6 +161,22 @@ theorem HasPr.prod (hM : HasPr R M) (hN : HasPr R N) : HasPr R (M × N) := by
     (r.prodMap s).comp (e : _ →L[R] _), ?_⟩
   ext x <;> simp [hri', hsj']
 
+/-- A finite power of a module with property (Pr) has property (Pr), by indexing the model
+space by pairs consisting of a factor and a coordinate in its model. -/
+theorem HasPr.pi {ι : Type*} [Fintype ι]
+    (h : HasPr R M) : HasPr R (ι → M) := by
+  let : TopologicalSpace ι := ⊥
+  have : DiscreteTopology ι := ⟨rfl⟩
+  obtain ⟨J, _, _, i, r, hri⟩ := (hasPr_def R M).mp h
+  let e : C₀(ι × J, R) ≃L[R] (ι → C₀(J, R)) :=
+    ((curryEquiv R R).trans (equivFunOnFintype R _)).toContinuousLinearEquiv
+  refine (hasPr_def R _).mpr ⟨ι × J, inferInstance, inferInstance,
+    e.symm.toContinuousLinearMap.comp (ContinuousLinearMap.piMap fun _ ↦ i),
+    (ContinuousLinearMap.piMap fun _ ↦ r).comp e.toContinuousLinearMap, ?_⟩
+  have hr (x : M) : r (i x) = x := by simpa using DFunLike.congr_fun hri x
+  ext x a
+  simp [hr]
+
 /-- Over a complete ring, a module with property (Pr) is complete: a Cauchy filter on `M` maps
 to a Cauchy filter on the complete model space `C₀(I, R)`, whose limit the retraction sends to a
 limit of the original filter. -/
