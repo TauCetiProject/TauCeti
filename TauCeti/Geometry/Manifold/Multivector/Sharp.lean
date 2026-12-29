@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.Multivector.Bivector
 import Mathlib.Data.Fin.Tuple.Reflection
 import TauCeti.Analysis.Normed.Module.Alternating.Curry
 import TauCeti.Data.Fin.VecNotation
+import TauCeti.LinearAlgebra.BilinearMap.Multilinear
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.VectorBundle.DoubleDual
 import TauCeti.Topology.VectorBundle.Dual
 
@@ -18,7 +20,7 @@ import TauCeti.Topology.VectorBundle.Dual
 A bivector field `π` on a finite-dimensional manifold `M` defines a smooth bundle map
 `π♯ : T*M → TM` with `β(π♯α) = π(α, β)`, the map `TauCeti.MultivectorField.sharpBundleMap`. On
 covector fields it is `TauCeti.MultivectorField.sharp`. It determines `π`
-(`TauCeti.MultivectorField.sharpBundleMap_eq_zero_iff`), and it is invertible at a point exactly
+(`TauCeti.MultivectorField.sharpBundleMap_injective`), and it is invertible at a point exactly
 when `π` is nondegenerate there (`TauCeti.MultivectorField.isInvertible_sharpBundleMap_iff`).
 
 ## References
@@ -45,38 +47,17 @@ local notation "Ω¹" => Cₛ^∞⟮I; E →L[ℝ] ℝ, fun x : M ↦ TangentSpa
 
 namespace MultivectorField
 
-/-- The sharp map of the zero bivector field vanishes. -/
-@[simp]
-theorem zero_sharp : (0 : MultivectorField I M 2).sharp = 0 := by
-  ext α x
-  have : SeparatingDual ℝ (TangentSpace I x) := inferInstanceAs (SeparatingDual ℝ E)
-  refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun β ↦ ?_
-  rw [apply_sharp_apply]
-  simp
-
 /-- The sharp map of a bivector field at a point `x`: the covector `α` goes to the vector on which
 every covector `β` takes the value `π(α, β)`. -/
 private def sharpAt (π : MultivectorField I M 2) (x : M) :
     (TangentSpace I x →L[ℝ] ℝ) →L[ℝ] TangentSpace I x :=
   have : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
-  LinearMap.toContinuousLinearMap
-    { toFun α := (bundleDoubleDualEquiv (𝕜 := ℝ) (F := E) (TangentSpace I : M → Type _) x).symm
-        ((ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x →L[ℝ] ℝ) ℝ (0 : Fin 1)).symm
-          ((π x).curryLeftTopological α))
-      map_add' α β := by
-        rw [← map_add]
-        congr 1
-        ext γ
-        simp
-      map_smul' c α := by
-        rw [RingHom.id_apply, ← map_smul]
-        congr 1
-        ext γ
-        simp }
+  (bundleDoubleDualEquiv (𝕜 := ℝ) (F := E) (TangentSpace I : M → Type _) x).symm ∘L
+    (π x).toAlternatingMap.toMultilinearMap.toBilinMap.toContinuousBilinearMap
 
 private theorem apply_sharpAt_apply (π : MultivectorField I M 2) (x : M)
     (α β : TangentSpace I x →L[ℝ] ℝ) : β (π.sharpAt x α) = π x ![α, β] := by
-  simp [sharpAt, Matrix.vec_single_eq_const]
+  simp [sharpAt]
 
 private theorem sharpAt_apply (π : MultivectorField I M 2) (α : Ω¹) (x : M) :
     π.sharpAt x (α x) = π.sharp α x := by
@@ -147,19 +128,28 @@ theorem apply_sharpBundleMap_apply (x : M) (α β : TangentSpace I x →L[ℝ] �
 theorem sharpBundleMap_apply (α : Ω¹) (x : M) : π.sharpBundleMap x (α x) = π.sharp α x :=
   π.sharpAt_apply α x
 
+/-- The sharp map of the zero bivector field vanishes. -/
+@[simp]
+theorem zero_sharpBundleMap : (0 : MultivectorField I M 2).sharpBundleMap = 0 := by
+  ext x α
+  have : SeparatingDual ℝ (TangentSpace I x) := inferInstanceAs (SeparatingDual ℝ E)
+  refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun β ↦ ?_
+  rw [apply_sharpBundleMap_apply]
+  simp
+
+/-- A bivector field is determined by its sharp map. -/
+theorem sharpBundleMap_injective :
+    Function.Injective (sharpBundleMap : MultivectorField I M 2 → _) := by
+  intro π σ h
+  ext x v
+  rw [← FinVec.etaExpand_eq v]
+  exact (π.apply_sharpBundleMap_apply x (v 0) (v 1)).symm.trans
+    (h ▸ σ.apply_sharpBundleMap_apply x (v 0) (v 1))
+
 /-- A bivector field is zero exactly when its sharp map is zero. -/
 @[simp]
 theorem sharpBundleMap_eq_zero_iff : π.sharpBundleMap = 0 ↔ π = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · ext x v
-    have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq _).symm
-    rw [hv, ← apply_sharpBundleMap_apply, h]
-    simp
-  · ext x α
-    have : SeparatingDual ℝ (TangentSpace I x) := inferInstanceAs (SeparatingDual ℝ E)
-    refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun β ↦ ?_
-    rw [apply_sharpBundleMap_apply, h]
-    simp
+  rw [← zero_sharpBundleMap, sharpBundleMap_injective.eq_iff]
 
 /-- The sharp map of a bivector field `π` is invertible at a point `x` exactly when `π` is
 nondegenerate there: only the zero covector pairs to zero with every covector. -/
@@ -172,11 +162,9 @@ theorem isInvertible_sharpBundleMap_iff (x : M) :
       π.sharpBundleMap x α = 0 ↔ ∀ β, π x ![α, β] = 0 := by
     rw [SeparatingDual.eq_zero_iff_forall_dual_eq_zero (R := ℝ)]
     simp only [apply_sharpBundleMap_apply]
-  simp only [← hker]
-  refine ⟨fun h α hα ↦ h.injective (hα.trans (map_zero _).symm), fun h ↦ ?_⟩
-  refine ⟨(LinearEquiv.ofInjectiveOfFinrankEq (π.sharpBundleMap x).toLinearMap
-    ((injective_iff_map_eq_zero _).2 h) ?_).toContinuousLinearEquiv, by ext; rfl⟩
-  rw [LinearMap.toContinuousLinearMap.symm.finrank_eq, Subspace.dual_finrank_eq]
+  rw [ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq
+    ContinuousLinearMap.dual_finrank_eq, injective_iff_map_eq_zero]
+  simp only [hker]
 
 end MultivectorField
 

@@ -15,8 +15,9 @@ A morphism `φ : A₁ → A₂` of Lie algebroids over the identity whose fibre 
 isomorphism: the fibrewise inverses form a smooth bundle map which is again a morphism of Lie
 algebroids (`TauCeti.LieAlgebroid.Hom.symm`), inverse to `φ` on both sides
 (`TauCeti.LieAlgebroid.Hom.symm_comp_self`, `TauCeti.LieAlgebroid.Hom.self_comp_symm`). In
-particular, a Lie algebroid whose anchor is fibrewise invertible is isomorphic to the tangent
-algebroid, by `TauCeti.LieAlgebroid.anchorHom`.
+particular, a Lie algebroid on a smooth vector bundle over a finite-dimensional Hausdorff manifold
+whose anchor is fibrewise invertible is isomorphic to the tangent algebroid, by
+`TauCeti.LieAlgebroid.anchorHom`.
 -/
 
 public section
@@ -43,23 +44,21 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 
 /-- The inverse of a morphism of Lie algebroids over the identity whose fibre maps are invertible:
 the bundle map of the fibrewise inverses. -/
-def symm (φ : A₁.Hom A₂) (hφ : ∀ x, (φ.toBundleMap x).IsInvertible) : A₂.Hom A₁ where
-  toBundleMap := ⟨fun x ↦ (φ.toBundleMap x).inverse,
+def symm (φ : A₁.Hom A₂) (hφ : ∀ x, (φ.toBundleMap x).IsInvertible) : A₂.Hom A₁ :=
+  let ψ : Cₛ^∞⟮I; F₂ →L[ℝ] F₁, fun x ↦ V₂ x →L[ℝ] V₁ x⟯ := ⟨fun x ↦ (φ.toBundleMap x).inverse,
     φ.toBundleMap.contMDiff.clm_bundle_inverse_of_forall_isInvertible hφ⟩
-  anchor_toBundleMap x v := by
-    rw [← φ.anchor_toBundleMap]
-    simp only [ContMDiffSection.coeFn_mk, (hφ x).self_apply_inverse]
-  clmApply_bracket a b := by
-    -- Both sides have the same image under `φ`, which is injective on sections.
-    refine φ.toBundleMap.clmApply_injective (fun x ↦ (hφ x).injective) ?_
-    rw [φ.clmApply_bracket]
-    trans A₂.bracket a b
-    · ext x
-      simp only [ContMDiffSection.clmApply_apply, ContMDiffSection.coeFn_mk,
-        (hφ x).self_apply_inverse]
-    · congr 2 <;> ext x <;>
-        simp only [ContMDiffSection.clmApply_apply, ContMDiffSection.coeFn_mk,
-          (hφ x).self_apply_inverse]
+  have h : φ.toBundleMap.clmComp ψ = ContMDiffSection.clmId I F₂ ∞ V₂ := by
+    ext x v
+    simp [ψ, (hφ x).self_apply_inverse]
+  { toBundleMap := ψ
+    anchor_toBundleMap x v := by
+      rw [← φ.anchor_toBundleMap]
+      simp [ψ, (hφ x).self_apply_inverse]
+    clmApply_bracket a b := by
+      -- Both sides have the same image under `φ`, which is injective on sections.
+      refine φ.toBundleMap.clmApply_injective (fun x ↦ (hφ x).injective) ?_
+      simp only [φ.clmApply_bracket, ← ContMDiffSection.clmComp_clmApply, h,
+        ContMDiffSection.clmId_clmApply] }
 
 variable (φ : A₁.Hom A₂) (hφ : ∀ x, (φ.toBundleMap x).IsInvertible)
 

@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.LieAlgebroid.ChevalleyEilenberg
+public import TauCeti.Geometry.Manifold.LieAlgebroid.Tangent.ChevalleyEilenberg
 public import TauCeti.Geometry.Manifold.Multivector.Schouten
+import Mathlib.Data.Fin.Tuple.Reflection
 import TauCeti.Data.Fin.VecNotation
-import TauCeti.Geometry.Manifold.Multivector.Sharp
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.LinearAlgebra.Alternating.Basic
+import TauCeti.LinearAlgebra.Alternating.RestrictScalars
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 
 /-!
@@ -72,13 +72,6 @@ local notation "toForm" =>
 local notation "toForm₀" =>
   ContMDiffSection.constOfIsEmptyEquiv I E ∞ (TangentSpace I : M → Type _) (Fin 0)
 
-/-- On the tangent Lie algebroid, the differential of a smooth function `f`, as a cochain of degree
-zero, is the covector field `df`, as a cochain of degree one. -/
-theorem LieAlgebroid.tangent_extDeriv_zero_constOfIsEmptyEquiv (f : C^∞⟮I, M; ℝ⟯) :
-    (LieAlgebroid.tangent I M).extDeriv 0 (toForm₀ f) = toForm (mvfderivDerivation I M f) := by
-  ext x v
-  simp
-
 namespace MultivectorField
 
 /-! ### The Koszul bracket of a bivector field -/
@@ -90,15 +83,8 @@ def koszulBracket (π : MultivectorField I M 2) : Ω¹ →ₗ[ℝ] Ω¹ →ₗ[�
     ((LieAlgebroid.tangent I M).lieDeriv 1).compl₁₂ (π.sharp.restrictScalars ℝ)
       ((toForm).restrictScalars ℝ).toLinearMap |>.compr₂
       ((toForm).symm.restrictScalars ℝ).toLinearMap
-  L - L.flip - LinearMap.mk₂ ℝ (fun α β ↦ mvfderivDerivation I M (π.evalAlternating ![α, β]))
-    (fun α α' β ↦ by rw [AlternatingMap.map_vecCons_add, map_add])
-    (fun c α β ↦ by
-      rw [← algebraMap_smul C^∞⟮I, M; ℝ⟯ c α, AlternatingMap.map_vecCons_smul, algebraMap_smul,
-        Derivation.map_smul])
-    (fun α β β' ↦ by rw [AlternatingMap.map_vecCons_add_right, map_add])
-    (fun c α β ↦ by
-      rw [← algebraMap_smul C^∞⟮I, M; ℝ⟯ c β, AlternatingMap.map_vecCons_smul_right,
-        algebraMap_smul, Derivation.map_smul])
+  L - L.flip - (π.evalAlternating.restrictScalars ℝ).toMultilinearMap.toBilinMap.compr₂
+    (mvfderivDerivation I M).toLinearMap
 
 variable (π : MultivectorField I M 2)
 
@@ -109,28 +95,29 @@ theorem koszulBracket_def (α β : Ω¹) :
     π.koszulBracket α β =
       (toForm).symm ((LieAlgebroid.tangent I M).lieDeriv 1 (π.sharp α) (toForm β)) -
         (toForm).symm ((LieAlgebroid.tangent I M).lieDeriv 1 (π.sharp β) (toForm α)) -
-        mvfderivDerivation I M (π.evalAlternating ![α, β]) :=
-  (rfl)
+        mvfderivDerivation I M (π.evalAlternating ![α, β]) := by
+  simp [koszulBracket]
 
 omit [T2Space M] in
-/-- Contracting a covector field `β` with `π♯α` gives `π(α, β)`. -/
-private theorem interior_sharp (α β : Ω¹) :
+/-- Contracting a covector field `β`, as a cochain of degree one, with `π♯α` gives `π(α, β)`. -/
+theorem interior_ofSubsingletonEquiv_sharp (α β : Ω¹) :
     (toForm β).interior (π.sharp α) = toForm₀ (π.evalAlternating ![α, β]) := by
   ext x v
-  simp only [ContMDiffSection.interior_apply, ContMDiffSection.ofSubsingletonEquiv_apply,
-    Matrix.cons_val_zero, apply_sharp_apply, ContMDiffSection.constOfIsEmptyEquiv_apply,
-    ContMDiffSection.evalAlternating_apply]
-  exact congrArg (π x) (Matrix.comp_vec2 (fun s : Ω¹ ↦ s x) α β).symm
+  simp [← contractSection_sharp]
 
-/-- By Cartan's formula, `[α, β]_π = L_{π♯α} β - ι_{π♯β} dα`. -/
-private theorem toForm_koszulBracket (α β : Ω¹) :
+/-- By Cartan's formula, `[α, β]_π = L_{π♯α} β - ι_{π♯β} dα`, as cochains of degree one. -/
+theorem ofSubsingletonEquiv_koszulBracket (α β : Ω¹) :
     toForm (π.koszulBracket α β) =
       (LieAlgebroid.tangent I M).lieDeriv 1 (π.sharp α) (toForm β) -
         ((LieAlgebroid.tangent I M).extDeriv 1 (toForm α)).interior (π.sharp β) := by
-  rw [koszulBracket_def, map_sub, map_sub, LinearEquiv.apply_symm_apply,
-    LinearEquiv.apply_symm_apply, ← LieAlgebroid.tangent_extDeriv_zero_constOfIsEmptyEquiv,
-    LieAlgebroid.interior_extDeriv_succ, interior_sharp, AlternatingMap.map_vecCons_swap _ β α,
-    map_neg, map_neg]
+  -- `d(π(α, β)) = -d(ι_{π♯β} α)`, and `L_{π♯β} α = ι_{π♯β} dα + d(ι_{π♯β} α)`.
+  have hd : toForm (mvfderivDerivation I M (π.evalAlternating ![α, β])) =
+      -(LieAlgebroid.tangent I M).extDeriv 0 ((toForm α).interior (π.sharp β)) := by
+    rw [interior_ofSubsingletonEquiv_sharp,
+      ← ContMDiffMap.tangent_extDeriv_zero_constOfIsEmptyEquiv,
+      AlternatingMap.map_vecCons_swap, map_neg, map_neg]
+  simp only [koszulBracket_def, map_sub, LinearEquiv.apply_symm_apply, hd,
+    LieAlgebroid.interior_extDeriv_succ]
   abel
 
 /-- **The Koszul bracket on vector fields.** The covector field `[α, β]_π` takes a vector field `X`
@@ -172,9 +159,8 @@ theorem koszulBracket_smul_right (α : Ω¹) (u : C^∞⟮I, M; ℝ⟯) (β : Ω
     π.koszulBracket α (u • β) =
       u • π.koszulBracket α β + (LieAlgebroid.tangent I M).anchorDeriv (π.sharp α) u • β := by
   refine (toForm).injective ?_
-  rw [toForm_koszulBracket, map_add, LinearEquiv.map_smul, LinearEquiv.map_smul,
-    LinearEquiv.map_smul, toForm_koszulBracket, π.sharp.map_smul, LieAlgebroid.lieDeriv_smul_right,
-    ContMDiffSection.interior_smul_right, smul_sub]
+  simp only [ofSubsingletonEquiv_koszulBracket, map_add, LinearEquiv.map_smul, LinearMap.map_smul,
+    LieAlgebroid.lieDeriv_smul_right, ContMDiffSection.interior_smul_right, smul_sub]
   abel
 
 /-- The Leibniz rule `[u α, β]_π = u [α, β]_π - ((π♯β) u) α` for the Koszul bracket. -/
@@ -190,13 +176,16 @@ theorem koszulBracket_smul_left (u : C^∞⟮I, M; ℝ⟯) (α β : Ω¹) :
 theorem koszulBracket_mvfderivDerivation (f g : C^∞⟮I, M; ℝ⟯) :
     π.koszulBracket (mvfderivDerivation I M f) (mvfderivDerivation I M g) =
       mvfderivDerivation I M (π.poissonBracket f g) := by
+  -- `L_{π♯df} dg = d(L_{π♯df} g)`, with `L_{π♯df} g = dg(π♯df) = {f, g}`, and `d(df) = 0`.
+  have hL : (LieAlgebroid.tangent I M).lieDeriv 0 (π.sharp (mvfderivDerivation I M f))
+      (toForm₀ g) = toForm₀ (π.poissonBracket f g) := by
+    rw [← LieAlgebroid.interior_extDeriv_zero,
+      ContMDiffMap.tangent_extDeriv_zero_constOfIsEmptyEquiv, interior_ofSubsingletonEquiv_sharp,
+      poissonBracket_def]
   refine (toForm).injective ?_
-  rw [toForm_koszulBracket, ← LieAlgebroid.tangent_extDeriv_zero_constOfIsEmptyEquiv,
-    ← LieAlgebroid.tangent_extDeriv_zero_constOfIsEmptyEquiv,
-    ← LieAlgebroid.tangent_extDeriv_zero_constOfIsEmptyEquiv, LieAlgebroid.extDeriv_extDeriv,
-    ContMDiffSection.interior_zero_left, sub_zero, LieAlgebroid.lieDeriv_extDeriv,
-    ← LieAlgebroid.interior_extDeriv_zero, LieAlgebroid.tangent_extDeriv_zero_constOfIsEmptyEquiv,
-    interior_sharp, poissonBracket_def]
+  simp only [ofSubsingletonEquiv_koszulBracket,
+    ← ContMDiffMap.tangent_extDeriv_zero_constOfIsEmptyEquiv, LieAlgebroid.extDeriv_extDeriv,
+    ContMDiffSection.interior_zero_left, sub_zero, LieAlgebroid.lieDeriv_extDeriv, hL]
 
 /-- **The Koszul bracket in coordinates.** For smooth functions `u`, `v`, `f`, `g`,
 `[u df, v dg]_π = u v d{f, g} + u {f, v} dg - v {g, u} df`. When `f` and `g` run through coordinate
@@ -207,9 +196,8 @@ theorem koszulBracket_smul_mvfderivDerivation (u v f g : C^∞⟮I, M; ℝ⟯) :
       (u * v) • mvfderivDerivation I M (π.poissonBracket f g) +
         (u * π.poissonBracket f v) • mvfderivDerivation I M g -
         (v * π.poissonBracket g u) • mvfderivDerivation I M f := by
-  rw [koszulBracket_smul_right, koszulBracket_smul_left, koszulBracket_mvfderivDerivation,
-    map_smul, LieAlgebroid.anchorDeriv_smul_left, anchorDeriv_sharp_mvfderivDerivation,
-    anchorDeriv_sharp_mvfderivDerivation]
+  simp only [koszulBracket_smul_right, koszulBracket_smul_left, koszulBracket_mvfderivDerivation,
+    map_smul, LieAlgebroid.anchorDeriv_smul_left, anchorDeriv_sharp_mvfderivDerivation]
   module
 
 /-- The Koszul bracket of the zero bivector field vanishes. -/
@@ -226,11 +214,6 @@ theorem schoutenBracket_self_apply (α β γ : Ω¹) (x : M) :
     π.schoutenBracket π x ![α x, β x, γ x] =
       2 * (γ x (mlieBracket I (π.sharp α) (π.sharp β) x) -
         γ x (π.sharp (π.koszulBracket α β) x)) := by
-  have hc (δ ε : Ω¹) :
-      contractSection ε.contMDiff (π.sharp δ) = π.evalAlternating ![δ, ε] := by
-    ext y
-    rw [contractSection_apply, apply_sharp_apply, ContMDiffSection.evalAlternating_apply]
-    exact congrArg (π y) (Matrix.comp_vec2 (fun s : Ω¹ ↦ s y) δ ε).symm
   -- `γ(π♯[α, β]) = -[α, β](π♯γ)`, which `koszulBracket_apply` expands.
   have hK : γ x (π.sharp (π.koszulBracket α β) x) = -π.koszulBracket α β x (π.sharp γ x) := by
     rw [apply_sharp_apply, apply_sharp_apply]
@@ -239,8 +222,8 @@ theorem schoutenBracket_self_apply (α β γ : Ω¹) (x : M) :
       -mvfderiv I (π.evalAlternating ![ε, δ]) x v := by
     rw [← mvfderivDerivation_apply, AlternatingMap.map_vecCons_swap, map_neg,
       ContMDiffSection.coe_neg, Pi.neg_apply, _root_.neg_apply, mvfderivDerivation_apply]
-  rw [schoutenBracket_apply, hK, koszulBracket_apply, hc, hc, hn γ β,
-    mlieBracket_swap_apply (V := π.sharp γ) (W := π.sharp α)]
+  rw [schoutenBracket_apply, hK, koszulBracket_apply, contractSection_sharp,
+    contractSection_sharp, hn γ β, mlieBracket_swap_apply (V := π.sharp γ) (W := π.sharp α)]
   simp only [map_add, map_neg]
   ring
 
@@ -251,23 +234,19 @@ theorem isPoisson_iff_sharp_koszulBracket :
       (LieAlgebroid.tangent I M).bracket (π.sharp α) (π.sharp β) := by
   rw [isPoisson_iff_schoutenBracket_self_eq_zero]
   refine ⟨fun hπ α β ↦ ContMDiffSection.ext fun x ↦ ?_, fun h ↦ ?_⟩
-  · have : SeparatingDual ℝ (TangentSpace I x) := inferInstanceAs (SeparatingDual ℝ E)
-    refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun φ ↦ ?_
-    obtain ⟨γ, rfl⟩ := ContMDiffSection.evalLinearMap_surjective (I := I) (F := E →L[ℝ] ℝ)
-      (V := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) ∞ x φ
+  · refine ContMDiffSection.eq_of_forall_oneForm_apply_eq (I := I) (n := ∞) (F := E) fun φ ↦ ?_
+    obtain ⟨γ, rfl⟩ := (toForm).surjective φ
     have hx := π.schoutenBracket_self_apply α β γ x
     rw [hπ, ContMDiffSection.coe_zero, Pi.zero_apply, _root_.zero_apply] at hx
-    rw [ContMDiffSection.evalLinearMap_apply, LieAlgebroid.tangent_bracket_apply]
+    simp only [ContMDiffSection.ofSubsingletonEquiv_apply, Matrix.cons_val_zero,
+      LieAlgebroid.tangent_bracket_apply]
     linarith
-  · ext x v
-    choose s hs using fun i ↦ ContMDiffSection.evalLinearMap_surjective (I := I)
-      (F := E →L[ℝ] ℝ) (V := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) ∞ x (v i)
-    have hv : v = ![s 0 x, s 1 x, s 2 x] := by
-      ext i : 1
-      fin_cases i <;> simp [← hs]
-    have hx := π.schoutenBracket_self_apply (s 0) (s 1) (s 2) x
-    rw [h, LieAlgebroid.tangent_bracket_apply, sub_self, mul_zero] at hx
-    rw [hv, hx, ContMDiffSection.coe_zero, Pi.zero_apply, _root_.zero_apply]
+  · refine ContMDiffSection.eq_of_evalAlternating_eq ?_
+    ext s x
+    have hs : (fun i ↦ s i x) = ![s 0 x, s 1 x, s 2 x] := (FinVec.etaExpand_eq _).symm
+    rw [ContMDiffSection.evalAlternating_apply, hs, schoutenBracket_self_apply, h,
+      LieAlgebroid.tangent_bracket_apply, sub_self, mul_zero, ContMDiffSection.evalAlternating_zero]
+    simp
 
 namespace IsPoisson
 
@@ -301,7 +280,7 @@ theorem koszulBracket_koszulBracket (hπ : π.IsPoisson) (α β γ : Ω¹) :
     rw [T.extDeriv_extDeriv, ContMDiffSection.interior_zero_left, zero_add] at h
     rw [← h, T.interior_lieDeriv]
   refine (toForm).injective ?_
-  simp only [map_add, toForm_koszulBracket, map_sub, hπ.sharp_koszulBracket,
+  simp only [map_add, ofSubsingletonEquiv_koszulBracket, map_sub, hπ.sharp_koszulBracket,
     LieAlgebroid.lieDeriv_bracket, ContMDiffSection.interior_sub_left]
   rw [h₁, h₂]
   abel

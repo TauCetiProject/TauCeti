@@ -77,7 +77,7 @@ local notation "𝔛" => Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯
 /-! ### Auxiliary operations on covector fields -/
 
 /-- `β(π♯α) = π(α, β)`. -/
-private theorem contractSection_sharp (π : MultivectorField I M 2) (α β : Ω¹) :
+theorem contractSection_sharp (π : MultivectorField I M 2) (α β : Ω¹) :
     contractSection β.contMDiff (π.sharp α) = π.evalAlternating ![α, β] := by
   ext x
   simp only [contractSection_apply, apply_sharp_apply, ContMDiffSection.evalAlternating_apply]

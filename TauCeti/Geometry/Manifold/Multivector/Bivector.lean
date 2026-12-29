@@ -272,6 +272,12 @@ theorem apply_sharp_apply (α : Ω¹) (x : M) (β : TangentSpace I x →L[ℝ] �
   rw [sharp, LinearMap.coe_mk, AddHom.coe_mk, apply_degreeOneEquiv_apply,
     ContMDiffSection.interior_apply]
 
+/-- The sharp map of the zero bivector field vanishes. -/
+@[simp]
+theorem zero_sharp : (0 : MultivectorField I M 2).sharp = 0 := by
+  refine LinearMap.ext fun α ↦ ?_
+  simp [sharp]
+
 /-- The bracket `{f, g}` is the derivative of `g` along the vector field `π♯df`. -/
 theorem poissonBracket_apply_eq_mvfderiv_sharp (x : M) :
     π.poissonBracket f g x = mvfderiv I g x (π.sharp (mvfderivDerivation I M f) x) := by

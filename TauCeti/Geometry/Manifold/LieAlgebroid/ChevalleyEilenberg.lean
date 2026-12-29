@@ -426,6 +426,25 @@ theorem evalAlternating_extDeriv_one (φ : Ω[1]) (a b : Cₛ^∞⟮I; F, V⟯) 
     Fin.castSucc_zero, zero_add]
   abel
 
+/-- The exterior derivative of a Lie algebroid with zero bracket vanishes. No condition on the
+anchor is needed: by the Leibniz rule, it is zero as well. -/
+theorem extDeriv_eq_zero (hbr : A.bracket = 0) (k : ℕ) : A.extDeriv k = 0 := by
+  have hd (a : Cₛ^∞⟮I; F, V⟯) (f : C^∞⟮I, M; ℝ⟯) : A.anchorDeriv a f = 0 := by
+    ext x
+    by_cases ha : a x = 0
+    · simp [anchorDeriv_apply, ha]
+    · -- The Leibniz rule for `[a, f a]` gives `(ρ(a) f) a = 0`.
+      have h := congr($(A.bracket_smul_right a a f) x).symm
+      simpa [hbr, ha] using h
+  refine LinearMap.ext fun φ ↦ ContMDiffSection.eq_of_evalAlternating_eq ?_
+  ext s : 1
+  cases k with
+  | zero => simp [hd]
+  | succ k =>
+    have h0 (t : Fin k → Cₛ^∞⟮I; F, V⟯) : φ.evalAlternating (Matrix.vecCons 0 t) = 0 :=
+      φ.evalAlternating.map_coord_zero 0 (Matrix.cons_val_zero _ _)
+    simp [evalAlternating_extDeriv_succ, hbr, hd, h0]
+
 /-- The exterior derivative of a Lie algebroid squares to zero. -/
 @[simp]
 theorem extDeriv_extDeriv (k : ℕ) (φ : Ω[k]) : A.extDeriv (k + 1) (A.extDeriv k φ) = 0 :=

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 public import TauCeti.Geometry.Manifold.Multivector.Poisson.Basic
+public import TauCeti.Geometry.Manifold.Multivector.Sharp
 public import TauCeti.Geometry.Manifold.VectorField.Constant
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -19,7 +20,8 @@ import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
   bivector fields `∑ₚ cₚ ∂_{uₚ} ∧ ∂_{vₚ}` are Poisson
   (`TauCeti.MultivectorField.isPoisson_sum_smul_constWedge`).
 * On the plane `ℝ × ℝ` with coordinates `(x, p)`, the bivector field `∂_x ∧ ∂_p` has `{x, p} = 1`,
-  and its sharp map takes `dx` to `∂_p`, so the derivation `{x, ·}` is `∂_p`. Like every bivector
+  and its sharp map takes `dx` to `∂_p`, so the derivation `{x, ·}` is `∂_p`. It is nondegenerate
+  (`TauCeti.MultivectorField.isInvertible_sharpBundleMap_planeBivector`). Like every bivector
   field on a surface, it is Poisson (`TauCeti.MultivectorField.isPoisson_planeBivector`), and in the
   Poisson algebra of smooth functions under its bracket `⁅x, p⁆ = 1`. So is `x ∂_x ∧ ∂_p`, with a
   non-constant coefficient.
@@ -130,6 +132,22 @@ theorem planeBivector_ne_zero : planeBivector ≠ 0 := by
   -- `zero_apply` does not rewrite here: `planeCovectors` are covectors of `ℝ × ℝ`, which is the
   -- tangent space at `0` only by definition.
   exact zero_ne_one ((_root_.zero_apply _).symm.trans h₁)
+
+/-- The canonical bivector field `∂_x ∧ ∂_p` on the plane is nondegenerate. -/
+theorem isInvertible_sharpBundleMap_planeBivector (z : ℝ × ℝ) :
+    (planeBivector.sharpBundleMap z).IsInvertible := by
+  refine (planeBivector.isInvertible_sharpBundleMap_iff z).2 fun α hα ↦ ?_
+  -- Pairing `α` with `dp` and `dx` gives its two components, up to sign.
+  let α' : ℝ × ℝ →L[ℝ] ℝ := α
+  have h (ℓ : ℝ × ℝ →L[ℝ] ℝ) : α' (1, 0) * ℓ (0, 1) - ℓ (1, 0) * α' (0, 1) = 0 :=
+    (constWedge_apply (1, 0) (0, 1) z ![α', ℓ]).symm.trans (hα ℓ)
+  have h₁ : α' (1, 0) = 0 := by simpa using h (ContinuousLinearMap.snd ℝ ℝ ℝ)
+  have h₂ : α' (0, 1) = 0 := by simpa using h (ContinuousLinearMap.fst ℝ ℝ ℝ)
+  have hα' : α' = 0 := by
+    ext
+    · simpa using h₁
+    · simpa using h₂
+  exact hα'
 
 /-- `{x, p} = 1` for the bivector field `∂_x ∧ ∂_p`. -/
 example : planeBivector.poissonBracket planeX planeP = 1 := by

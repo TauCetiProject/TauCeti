@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Examples.Geometry.Manifold.Multivector.Bivector
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Cotangent
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Example: the cotangent Lie algebroid of the canonical plane
@@ -15,8 +14,8 @@ import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 On the plane `ℝ × ℝ` with coordinates `(x, p)` and the canonical Poisson bivector field `∂_x ∧ ∂_p`,
 the anchor of the cotangent Lie algebroid takes `dx` to `∂_p` and `dp` to `-∂_x`, and
 `[dx, dp] = d{x, p} = 0`. The bivector field is nondegenerate
-(`TauCeti.LieAlgebroid.isInvertible_sharpBundleMap_planeBivector`), so the anchor is an isomorphism
-to the tangent Lie algebroid.
+(`TauCeti.MultivectorField.isInvertible_sharpBundleMap_planeBivector`), so the anchor is an
+isomorphism to the tangent Lie algebroid.
 -/
 
 public section
@@ -51,30 +50,7 @@ example : (cotangent isPoisson_planeBivector).bracket
     ext z
     rw [constWedge_poissonBracket_apply]
     simp
-  rw [cotangent_bracket_mvfderivDerivation, h, Derivation.map_one_eq_zero]
-
-/-- The canonical bivector field `∂_x ∧ ∂_p` on the plane is nondegenerate. -/
-theorem isInvertible_sharpBundleMap_planeBivector (z : ℝ × ℝ) :
-    (planeBivector.sharpBundleMap z).IsInvertible := by
-  refine (planeBivector.isInvertible_sharpBundleMap_iff z).2 fun α hα ↦ ?_
-  -- Every covector `ℓ` at `z` is the differential of a linear function, so the bracket of linear
-  -- functions computes the pairing of `α` with `dx` and `dp`, its two components up to sign.
-  let α' : ℝ × ℝ →L[ℝ] ℝ := α
-  have hd (ℓ : ℝ × ℝ →L[ℝ] ℝ) :
-      mvfderiv 𝓘(ℝ, ℝ × ℝ) (ContMDiffMap.ofContDiff (n := ∞) ℓ ℓ.contDiff) z = ℓ := by
-    ext v
-    rw [mvfderiv_eq_fderiv_apply, ContMDiffMap.coe_ofContDiff]
-    exact congr($(ℓ.fderiv) v)
-  have h (ℓ : ℝ × ℝ →L[ℝ] ℝ) : α' (1, 0) * ℓ (0, 1) - ℓ (1, 0) * α' (0, 1) = 0 := by
-    rw [← constWedge_poissonBracket_apply (1, 0) (0, 1) α' ℓ z, poissonBracket_apply, hd, hd]
-    exact hα ℓ
-  have h₁ : α' (1, 0) = 0 := by simpa using h (ContinuousLinearMap.snd ℝ ℝ ℝ)
-  have h₂ : α' (0, 1) = 0 := by simpa using h (ContinuousLinearMap.fst ℝ ℝ ℝ)
-  have hα' : α' = 0 := by
-    ext
-    · simpa using h₁
-    · simpa using h₂
-  exact hα'
+  rw [cotangent_bracket, koszulBracket_mvfderivDerivation, h, Derivation.map_one_eq_zero]
 
 /-- The cotangent Lie algebroid of `∂_x ∧ ∂_p` is isomorphic to the tangent Lie algebroid of the
 plane by its anchor. -/
@@ -83,7 +59,8 @@ example : ∃ φ : (tangent 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ)).Hom (cotangent i
         Hom.id (cotangent isPoisson_planeBivector) ∧
       (cotangent isPoisson_planeBivector).anchorHom.comp φ =
         Hom.id (tangent 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ)) :=
-  ⟨tangentToCotangent isPoisson_planeBivector isInvertible_sharpBundleMap_planeBivector,
-    tangentToCotangent_comp_anchorHom _ _, anchorHom_comp_tangentToCotangent _ _⟩
+  ⟨(cotangent isPoisson_planeBivector).anchorHom.symm
+    (by simpa using isInvertible_sharpBundleMap_planeBivector),
+    Hom.symm_comp_self _ _, Hom.self_comp_symm _ _⟩
 
 end TauCeti.LieAlgebroid
