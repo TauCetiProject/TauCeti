@@ -8,7 +8,6 @@ module
 public import Mathlib.Data.List.Forall2
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import TauCeti.Probability.GaltonWatson.Thinning
-public import TauCeti.Topology.UnitInterval.NNReal
 import TauCeti.MeasureTheory.Constructions.Pi.Filter
 import TauCeti.MeasureTheory.Measure.Restrict
 

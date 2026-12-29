@@ -15,6 +15,7 @@ import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.GaltonWatson.BranchingProperty
 import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.GaltonWatson.ThinnedFamily
+import TauCeti.Topology.UnitInterval.NNReal
 
 /-!
 # The surviving lines of descent of a Bienaymé–Galton–Watson tree
