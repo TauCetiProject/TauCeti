@@ -10,8 +10,9 @@ public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
+import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
+import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Compactness of the partial flag varieties of `GL m` over a nonarchimedean local field
@@ -34,62 +35,30 @@ open HeckeRing.GLn Matrix ValuativeRel
 
 namespace TauCeti
 
-variable {F : Type*} [Field F] [ValuativeRel F]
-
-/-- The image in `GL m F` of an invertible matrix over the valuation subring of `F` is integral. -/
-private theorem map_mem_integralGL {m : Type*} [Fintype m] [DecidableEq m]
-    (k : GL m (valuation F).valuationSubring) :
-    GeneralLinearGroup.map (algebraMap (valuation F).valuationSubring F) k ∈
-      integralGL 𝒪[F] F m :=
-  ⟨GeneralLinearGroup.map (Subring.inclusion (fun _ hx ↦ hx) :
-      (valuation F).valuationSubring.toSubring →+* 𝒪[F]) k, by
-    ext i j
-    rfl⟩
-
-/-- The Iwasawa decomposition for the upper triangular subgroup of a linearly ordered index type. -/
-private theorem exists_mem_integralGL_mul_mem_upperTriangularGroup {m : Type*} [Fintype m]
-    [LinearOrder m] (g : GL m F) :
-    ∃ k ∈ integralGL 𝒪[F] F m, ∃ p ∈ upperTriangularGroup m F, g = k * p := by
-  -- Invert the Iwasawa–Bruhat decomposition of `g⁻¹`.
-  obtain ⟨u, hu, t, σ, _, ⟨k, -, rfl⟩, hg⟩ :=
-    exists_eq_mul_diagGL_mul_permutationGL_mul (valuation F).valuationSubring g⁻¹
-  refine ⟨(permutationGL σ * GeneralLinearGroup.map (algebraMap _ F) k)⁻¹,
-    inv_mem (mul_mem ?_ (map_mem_integralGL k)), (u * GeneralLinearGroup.diagonal t)⁻¹,
-    inv_mem (mul_mem (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hu)
-      (diagGL_mem_upperTriangularGroup t)), ?_⟩
-  · rw [← map_permutationGL (algebraMap (valuation F).valuationSubring F) σ]
-    exact map_mem_integralGL _
-  · rw [← _root_.mul_inv_rev, ← mul_assoc, ← hg, inv_inv]
-
 /-- **The Iwasawa decomposition** for a standard parabolic subgroup of `GL m F`: every `g` is
 `k * p` with `k ∈ GL m 𝒪[F]` and `p` block upper triangular. -/
-theorem exists_mem_integralGL_mul_mem_blockTriangularGroup {m α : Type*} [Fintype m]
-    [inst : DecidableEq m] [LinearOrder α] (b : m → α) (g : GL m F) :
+theorem exists_mem_integralGL_mul_mem_blockTriangularGroup {F : Type*} [Field F] [ValuativeRel F]
+    {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] (b : m → α) (g : GL m F) :
     ∃ k ∈ integralGL 𝒪[F] F m, ∃ p ∈ blockTriangularGroup F b, g = k * p := by
-  -- Refine the ranking `b` to a linear order on `m`.
-  let e : m → α ×ₗ Fin (Fintype.card m) := fun i ↦ toLex (b i, Fintype.equivFin m i)
-  have he : Function.Injective e := fun i j h ↦
-    (Fintype.equivFin m).injective (congrArg (fun x ↦ (ofLex x).2) h)
-  let l : LinearOrder m := LinearOrder.lift' e he
-  have hinst : inst = l.toDecidableEq := Subsingleton.elim _ _
-  subst hinst
-  have hb : Monotone b := fun i j h ↦ by
-    have h' : e i ≤ e j := h
-    exact Prod.Lex.monotone_fst_ofLex h'
-  obtain ⟨k, hk, p, hp, h⟩ := exists_mem_integralGL_mul_mem_upperTriangularGroup g
-  exact ⟨k, hk, p, upperTriangularGroup_le_blockTriangularGroup hb hp, h⟩
+  -- Row reduction over the valuation subring makes `W * g` block triangular.
+  obtain ⟨W, hW⟩ := (valuation F).valuationSubring.isValuationPair_toSubring
+    |>.exists_blockTriangular_mul b g.val
+  let k : GL m F := GeneralLinearGroup.map (valuation F).valuationSubring.toSubring.subtype W
+  have hk : k ∈ integralGL 𝒪[F] F m := by
+    rw [(valuation F).integralGL_integer_eq]
+    exact ⟨W, rfl⟩
+  exact ⟨k⁻¹, inv_mem hk, k * g, mem_blockTriangularGroup_iff.2 hW, (inv_mul_cancel_left k g).symm⟩
 
 /-- **The partial flag varieties of `GL m F` are compact** for a nonarchimedean local field `F`:
 the quotient by a standard parabolic subgroup is compact. -/
-instance compactSpace_quotient_blockTriangularGroup [TopologicalSpace F]
+instance compactSpace_quotient_blockTriangularGroup {F : Type*} [Field F] [ValuativeRel F]
+    [TopologicalSpace F]
     [IsNonarchimedeanLocalField F] {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α]
     (b : m → α) : CompactSpace (GL m F ⧸ blockTriangularGroup F b) := by
-  let f : integralGL 𝒪[F] F m → GL m F ⧸ blockTriangularGroup F b := fun k ↦ (k : GL m F)
-  have hf : Continuous f := QuotientGroup.continuous_mk.comp continuous_subtypeVal
-  have hs : Function.Surjective f := fun x ↦ by
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-    obtain ⟨k, hk, p, hp, h⟩ := exists_mem_integralGL_mul_mem_blockTriangularGroup b g
-    exact ⟨⟨k, hk⟩, QuotientGroup.eq.2 (by rw [h, inv_mul_cancel_left]; exact hp)⟩
-  exact hs.compactSpace hf
+  refine QuotientGroup.compactSpace_of_isCompact_mul_eq_univ
+    (isCompact_iff_compactSpace.2 (compactSpace_integralGL_integer F m)) ?_
+  refine Set.eq_univ_of_forall fun g ↦ ?_
+  obtain ⟨k, hk, p, hp, rfl⟩ := exists_mem_integralGL_mul_mem_blockTriangularGroup b g
+  exact Set.mul_mem_mul hk hp
 
 end TauCeti

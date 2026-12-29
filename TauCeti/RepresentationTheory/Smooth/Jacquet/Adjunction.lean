@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.Induction.Parabolic
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.Basic
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # First adjointness: the Jacquet functor is left adjoint to parabolic induction
@@ -52,100 +53,38 @@ variable (A : Type u) [CommRing A] {P : Type v} [Group P] [TopologicalSpace P]
   [SeparatelyContinuousMul P] {M : Type v'} [Group M] [TopologicalSpace M] {N : Subgroup P}
   [N.Normal]
 
-omit [SeparatelyContinuousMul P] [N.Normal] in
-/-- The class in `V_N` of the translate `p v` is the translate by `ι (φ p)` of the class of `v`,
-because `p` and `ι (φ p)` differ by an element of `N`. -/
-private theorem coinvariantsMk_apply {φ : P →ₜ* M} {ι : M →ₜ* P} (hι : ∀ m, φ (ι m) = m)
-    (hN : (φ : P →* M).ker ≤ N) {V : Type*} [AddCommGroup V] [Module A V]
-    (ρ : Representation A P V) (p : P) (v : V) :
-    Coinvariants.mk (ρ.comp N.subtype) (ρ p v) =
-      Coinvariants.mk (ρ.comp N.subtype) (ρ (ι (φ p)) v) := by
-  have hn : p * (ι (φ p))⁻¹ ∈ N := hN <| MonoidHom.mem_ker.2 <| by
-    rw [map_mul, map_inv, mul_inv_eq_one]
-    exact (hι (φ p)).symm
-  have h := Coinvariants.mk_self_apply (ρ.comp N.subtype) ⟨_, hn⟩ (ρ (ι (φ p)) v)
-  rw [← h, MonoidHom.comp_apply, N.subtype_apply, ← mul_apply_eq_comp, ← map_mul,
-    inv_mul_cancel_right]
+/-- If `φ : P →ₜ* M` has kernel `N` and a continuous section `ι`, then `M` is isomorphic to `P ⧸ N`
+as a topological group, by the class of `ι m`. -/
+private def quotientEquivOfSection (φ : P →ₜ* M) (ι : M →ₜ* P) (hι : ∀ m, φ (ι m) = m)
+    (hN : N = (φ : P →* M).ker) : M ≃ₜ* P ⧸ N where
+  __ := (QuotientTopGroup.mk N).comp ι
+  invFun := φ.quotientLift N hN.le
+  left_inv m := (φ.quotientLift_mk N hN.le (ι m)).trans (hι m)
+  right_inv := QuotientGroup.mk_surjective.forall.2 fun p ↦
+    (congrArg (fun m ↦ (ι m : P ⧸ N)) (φ.quotientLift_mk N hN.le p)).trans <|
+      QuotientGroup.eq.2 <| hN.ge <| MonoidHom.mem_ker.2 <| by simp [hι]
+  continuous_toFun := ((QuotientTopGroup.mk N).comp ι).continuous
+  continuous_invFun := (φ.quotientLift N hN.le).continuous
 
-section
-
-variable {A} {φ : P →ₜ* M} {ι : M →ₜ* P} {V : SmoothRep.{w} A P} {W : SmoothRep.{w} A M}
-
-/-- A morphism out of the Jacquet module, composed with the projection `V → V_N`, as a morphism to
-the inflation. -/
-private noncomputable def toInflation (hι : ∀ m, φ (ι m) = m) (hN : (φ : P →* M).ker ≤ N)
-    (f : (jacquetFunctor A N ι).obj V ⟶ W) : V ⟶ (resFunctor A φ).obj W :=
-  ObjectProperty.homMk <| Rep.ofHom
-    ⟨f.hom.hom.toLinearMap ∘ₗ Coinvariants.mk (V.obj.ρ.comp N.subtype), fun p ↦
-      LinearMap.ext fun v ↦
-        (congrArg f.hom.hom (coinvariantsMk_apply A hι hN V.obj.ρ p v)).trans
-          (Rep.hom_comm_apply f.hom (φ p) (Coinvariants.mk (V.obj.ρ.comp N.subtype) v))⟩
-
-private theorem toInflation_apply (hι : ∀ m, φ (ι m) = m) (hN : (φ : P →* M).ker ≤ N)
-    (f : (jacquetFunctor A N ι).obj V ⟶ W) (v : V.obj) :
-    (toInflation hι hN f).hom.hom v = f.hom.hom (Coinvariants.mk (V.obj.ρ.comp N.subtype) v) :=
-  rfl
-
-/-- The morphism out of the Jacquet module induced by a morphism to an inflation. -/
-private noncomputable def ofInflation (hι : ∀ m, φ (ι m) = m) (hN : N ≤ (φ : P →* M).ker)
-    (g : V ⟶ (resFunctor A φ).obj W) : (jacquetFunctor A N ι).obj V ⟶ W :=
-  ObjectProperty.homMk <| Rep.ofHom
-    ⟨Coinvariants.lift (V.obj.ρ.comp N.subtype) g.hom.hom.toLinearMap fun n ↦
-        LinearMap.ext fun v ↦ by
-          -- `N` acts trivially on the inflation of `W`, because `φ` is trivial on `N`.
-          have hn : φ n = 1 := MonoidHom.mem_ker.1 (hN n.property)
-          exact (Rep.hom_comm_apply g.hom (n : P) v).trans
-            ((congrArg (W.obj.ρ · (g.hom.hom v)) hn).trans
-              (LinearMap.congr_fun (map_one W.obj.ρ) _)),
-      fun m ↦ LinearMap.ext fun x ↦ by
-        induction x using Coinvariants.induction_on with | h v => ?_
-        exact (Rep.hom_comm_apply g.hom (ι m) v).trans
-          (congrArg (W.obj.ρ · (g.hom.hom v)) (hι m))⟩
-
-private theorem ofInflation_apply_mk (hι : ∀ m, φ (ι m) = m) (hN : N ≤ (φ : P →* M).ker)
-    (g : V ⟶ (resFunctor A φ).obj W) (v : V.obj) :
-    (ofInflation hι hN g).hom.hom (Coinvariants.mk (V.obj.ρ.comp N.subtype) v) = g.hom.hom v :=
-  rfl
-
-end
-
-/-- Two morphisms of smooth representations are equal if they agree on vectors. -/
-private theorem hom_ext_apply {H : Type*} [Group H] [TopologicalSpace H] {V W : SmoothRep.{w} A H}
-    {f g : V ⟶ W} (h : ∀ v, f.hom.hom v = g.hom.hom v) : f = g :=
-  ObjectProperty.hom_ext _ <| Rep.hom_ext <| IntertwiningMap.ext <| LinearMap.ext h
-
-/-- Two morphisms out of a Jacquet module are equal if they agree on classes. -/
-private theorem jacquet_hom_ext_apply {ι : M →ₜ* P} {V : SmoothRep.{w} A P} {W : SmoothRep.{w} A M}
-    {f g : (jacquetFunctor A N ι).obj V ⟶ W}
-    (h : ∀ v, f.hom.hom (Coinvariants.mk (V.obj.ρ.comp N.subtype) v) =
-      g.hom.hom (Coinvariants.mk (V.obj.ρ.comp N.subtype) v)) : f = g :=
-  hom_ext_apply A fun x ↦ by
-    induction x using Coinvariants.induction_on with | h v => ?_
-    exact h v
+/-- Restriction from `M` to `P ⧸ N` and then to `P` is inflation along `φ`. -/
+private noncomputable def resQuotientIso (φ : P →ₜ* M) (ι : M →ₜ* P) (hι : ∀ m, φ (ι m) = m)
+    (hN : N = (φ : P →* M).ker) :
+    (resEquiv.{w} A (quotientEquivOfSection φ ι hι hN)).inverse ⋙
+      resFunctor A (QuotientTopGroup.mk N) ≅ resFunctor A φ :=
+  NatIso.ofComponents (fun W ↦ mkIso (LinearEquiv.refl A W.obj.V) fun p ↦
+    congrArg W.obj.ρ (φ.quotientLift_mk N hN.le p)) fun _ ↦ rfl
 
 /-- **The Jacquet functor is left adjoint to inflation.** Let `φ : P →ₜ* M` have kernel `N` and a
 continuous section `ι : M →ₜ* P`. Morphisms `V_N ⟶ W` of smooth representations of `M`
 correspond to morphisms from `V` to the inflation of `W` along `φ`, by composition with the
-projection `V → V_N`. -/
+projection `V → V_N`. This is the adjunction between `N`-coinvariants and restriction along
+`P → P ⧸ N`, transported along the isomorphism `M ≃ P ⧸ N` given by `ι`. -/
 noncomputable def jacquetResAdjunction (φ : P →ₜ* M) (ι : M →ₜ* P) (hι : ∀ m, φ (ι m) = m)
     (hN : N = (φ : P →* M).ker) :
     jacquetFunctor.{w} A N ι ⊣ resFunctor A φ :=
-  Adjunction.mkOfHomEquiv
-    { homEquiv _ _ :=
-        { toFun := toInflation hι hN.ge
-          invFun := ofInflation hι hN.le
-          left_inv f := jacquet_hom_ext_apply A fun v ↦
-            (ofInflation_apply_mk hι hN.le _ v).trans (toInflation_apply hι hN.ge f v)
-          right_inv g := hom_ext_apply A fun v ↦
-            (toInflation_apply hι hN.ge _ v).trans (ofInflation_apply_mk hι hN.le g v) }
-      homEquiv_naturality_left_symm f g := jacquet_hom_ext_apply A fun v ↦
-        (ofInflation_apply_mk hι hN.le (f ≫ g) v).trans <| .symm <|
-          (congrArg (ofInflation hι hN.le g).hom.hom
-            (jacquetFunctor_map_hom_hom_apply_mk N ι f v)).trans
-              (ofInflation_apply_mk hι hN.le g (f.hom.hom v))
-      homEquiv_naturality_right f g := hom_ext_apply A fun v ↦
-        (toInflation_apply hι hN.ge (f ≫ g) v).trans <|
-          congrArg g.hom.hom (toInflation_apply hι hN.ge f v).symm }
+  ((quotientToCoinvariantsAdjunction A N).comp
+    (resEquiv A (quotientEquivOfSection φ ι hι hN)).toAdjunction).ofNatIsoRight
+      (resQuotientIso A φ ι hι hN)
 
 variable {A} (φ : P →ₜ* M) (ι : M →ₜ* P) (hι : ∀ m, φ (ι m) = m) (hN : N = (φ : P →* M).ker)
 
@@ -155,8 +94,22 @@ theorem jacquetResAdjunction_homEquiv_apply_hom_hom_apply {V : SmoothRep.{w} A P
     {W : SmoothRep.{w} A M} (f : (jacquetFunctor A N ι).obj V ⟶ W) (v : V.obj) :
     ((jacquetResAdjunction A φ ι hι hN).homEquiv V W f).hom.hom v =
       f.hom.hom (Coinvariants.mk (V.obj.ρ.comp N.subtype) v) := by
-  rw [jacquetResAdjunction, Adjunction.mkOfHomEquiv_homEquiv]
-  exact toInflation_apply hι hN.ge f v
+  let a₁ := quotientToCoinvariantsAdjunction.{w} A N
+  let a₂ := (resEquiv.{w} A (quotientEquivOfSection φ ι hι hN)).toAdjunction
+  let i := resQuotientIso.{u, v, v', w} A φ ι hι hN
+  let f' := a₂.homEquiv ((quotientToCoinvariantsFunctor A N).obj V) W f
+  -- The bijection on morphisms is that of `a₂`, then that of `a₁`, then composition with `i`.
+  have h₁ : (jacquetResAdjunction A φ ι hι hN).homEquiv V W f = a₁.homEquiv V _ f' ≫ i.hom.app W :=
+    (Adjunction.homEquiv_ofNatIsoRight_apply (a₁.comp a₂) i f).trans <|
+      congrArg (· ≫ i.hom.app W) (congrArg (fun k ↦ k V W f) (Adjunction.comp_homEquiv a₁ a₂))
+  have h₂ : (a₁.homEquiv V _ f').hom.hom v =
+      f'.hom.hom (Coinvariants.mk (V.obj.ρ.comp N.subtype) v) :=
+    (congrArg (fun k ↦ k.hom.hom v) (quotientToCoinvariantsAdjunction_homEquiv_apply f')).trans
+      (congrArg f'.hom.hom (quotientToCoinvariantsMkQ_hom_hom_apply A N V v))
+  -- The unit of `a₂` and the isomorphism `i` are identities on the underlying modules.
+  have h₃ (x) : f'.hom.hom x = f.hom.hom x :=
+    congrArg (fun k ↦ k.hom.hom x) (a₂.homEquiv_unit (f := f))
+  exact (congrArg (fun k ↦ k.hom.hom v) h₁).trans (h₂.trans (h₃ _))
 
 /-- The adjunction between the Jacquet functor and inflation sends a morphism `g` from `V` to the
 inflation of `W` to `[v] ↦ g v`. -/
@@ -164,8 +117,8 @@ theorem jacquetResAdjunction_homEquiv_symm_apply_hom_hom_apply_mk {V : SmoothRep
     {W : SmoothRep.{w} A M} (g : V ⟶ (resFunctor A φ).obj W) (v : V.obj) :
     (((jacquetResAdjunction A φ ι hι hN).homEquiv V W).symm g).hom.hom
         (Coinvariants.mk (V.obj.ρ.comp N.subtype) v) = g.hom.hom v := by
-  rw [jacquetResAdjunction, Adjunction.mkOfHomEquiv_homEquiv]
-  exact ofInflation_apply_mk hι hN.le g v
+  obtain ⟨f, rfl⟩ := ((jacquetResAdjunction A φ ι hι hN).homEquiv V W).surjective g
+  rw [Equiv.symm_apply_apply, jacquetResAdjunction_homEquiv_apply_hom_hom_apply]
 
 end Inflation
 
@@ -199,7 +152,7 @@ theorem jacquetParabolicIndAdjunction_homEquiv_apply_hom_hom_apply_val_val
   have h₁ : (jacquetParabolicIndAdjunction.{u, v, v', w} A φ ι hι hN).homEquiv V W f =
       resIndHomEquiv V _ ((jacquetResAdjunction A φ ι hι hN).homEquiv _ W f).hom := by
     rw [← resIndAdjunction_homEquiv_apply, jacquetParabolicIndAdjunction, Adjunction.comp_homEquiv]
-    rfl
+    exact Equiv.trans_apply _ _ f
   rw [h₁]
   exact (resIndHomEquiv_apply_hom_hom_apply_val_val _ v g).trans
     (jacquetResAdjunction_homEquiv_apply_hom_hom_apply φ ι hι hN f (V.obj.ρ g v))
@@ -215,8 +168,8 @@ theorem jacquetParabolicIndAdjunction_homEquiv_symm_apply_hom_hom_apply_mk
   obtain ⟨f, rfl⟩ :=
     ((jacquetParabolicIndAdjunction.{u, v, v', w} A φ ι hι hN).homEquiv V W).surjective F
   rw [Equiv.symm_apply_apply,
-    jacquetParabolicIndAdjunction_homEquiv_apply_hom_hom_apply_val_val, map_one]
-  rfl
+    jacquetParabolicIndAdjunction_homEquiv_apply_hom_hom_apply_val_val, map_one,
+    one_apply_eq_self]
 
 end ParabolicInduction
 

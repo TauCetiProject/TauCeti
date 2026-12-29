@@ -47,7 +47,7 @@ def twistCompResIso {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ) (φ : H →�
       exact ((twist_obj_obj_ρ_apply χ hχ V (φ x) v).trans
         (congrArg (· • V.obj.ρ (φ x) v) (h x).symm)).trans
           (twist_obj_obj_ρ_apply ψ hψ ((resFunctor A φ).obj V) x v).symm)
-    fun f ↦ ObjectProperty.hom_ext _ <| Rep.hom_ext <| IntertwiningMap.ext <| LinearMap.ext fun v ↦
+    fun f ↦ hom_ext_apply fun v ↦
       -- Both composites are the linear map underlying `f`.
       (twist_map_hom_hom_apply χ hχ f v).trans
         (twist_map_hom_hom_apply ψ hψ ((resFunctor A φ).map f) v).symm

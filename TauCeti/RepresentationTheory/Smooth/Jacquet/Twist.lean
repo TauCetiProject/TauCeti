@@ -65,8 +65,7 @@ noncomputable def twistCompJacquetIso {χ : P →* Aˣ} (hχ : IsSmoothCharacter
         exact (h₁.trans ((Coinvariants.mk (V.obj.ρ.comp N.subtype)).map_smul (χ (φ m) : A)
           (V.obj.ρ (φ m) v))).trans <| (congrArg (· •
             Coinvariants.mk (V.obj.ρ.comp N.subtype) (V.obj.ρ (φ m) v)) (h m).symm).trans h₂.symm)
-    fun {V W} f ↦ ObjectProperty.hom_ext _ <| Rep.hom_ext <| IntertwiningMap.ext <|
-      LinearMap.ext fun x ↦ by
+    fun {V W} f ↦ hom_ext_apply fun x ↦ by
         induction x using Coinvariants.induction_on with | h v => ?_
         -- Both composites send the class of `v` to the class of `f v`.
         have h₁ := congrArg (Coinvariants.mk (W.obj.ρ.comp N.subtype))

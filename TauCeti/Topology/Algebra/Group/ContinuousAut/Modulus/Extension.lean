@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Character
 import Mathlib.Topology.LocalAtTarget
-import TauCeti.GroupTheory.Index.Map
+import TauCeti.GroupTheory.Index.Extension
 import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
@@ -26,9 +26,6 @@ characters of `P` and of `R`. This is what makes normalized parabolic induction 
 
 ## Main results
 
-* `Subgroup.relIndex_eq_relIndex_map_mul_relIndex_comap`,
-  `Subgroup.Commensurable.indexRatio_eq_mul`: the index and the index ratio of subgroups of an
-  extension are the products of those of the images in the quotient and the preimages in the kernel.
 * `TauCeti.ContinuousAut.modulus_eq_mul`: the modulus is multiplicative in short exact sequences.
 * `Subgroup.conjModulus_eq_mul`, `Subgroup.modulusChar_eq_mul`: the conjugation modulus and the
   modulus character of a preimage.
@@ -42,56 +39,6 @@ characters of `P` and of `R`. This is what makes normalized parabolic induction 
 public section
 
 open Topology TauCeti
-
-namespace Subgroup
-
-section Index
-
-variable {K N Q : Type*} [Group K] [Group N] [Group Q] {i : K →* N} {f : N →* Q}
-
-/-- **The index in an extension.** Let `i : K → N` be injective with range the kernel of
-`f : N → Q`. For subgroups `L ≤ H` of `N`, the index `[H : L]` is the product of the index of the
-images in `Q` and the index of the preimages in `K`. Infinite indices have the usual value zero. -/
-theorem relIndex_eq_relIndex_map_mul_relIndex_comap (hi : Function.Injective i)
-    (hif : i.range = f.ker) {L H : Subgroup N} (h : L ≤ H) :
-    L.relIndex H = (L.map f).relIndex (H.map f) * (L.comap i).relIndex (H.comap i) := by
-  have hker : (L.comap i).relIndex (H.comap i) = L.relIndex (H ⊓ f.ker) := by
-    have hL : L ⊓ f.ker = L ⊓ (H ⊓ f.ker) := by rw [← inf_assoc, inf_eq_left.2 h]
-    rw [← relIndex_map_map_of_injective _ _ hi, map_comap_eq, map_comap_eq, hif, inf_comm _ L,
-      inf_comm _ H, hL, inf_relIndex_right]
-  have key := index_map_mul_relIndex_ker (L.subgroupOf H) (f.subgroupMap H)
-    (f.subgroupMap_surjective H)
-  have hmap : (L.subgroupOf H).map (f.subgroupMap H) = (L.map f).subgroupOf (H.map f) := by
-    refine map_injective (H.map f).subtype_injective ?_
-    rw [map_map, map_subgroupOf_eq_of_le (map_mono h)]
-    exact (map_map _ f H.subtype).symm.trans (congrArg (map f) (map_subgroupOf_eq_of_le h))
-  have hker' : (f.subgroupMap H).ker = f.ker.subgroupOf H := by
-    ext x
-    simp [mem_subgroupOf, MonoidHom.mem_ker, Subtype.ext_iff]
-  rw [hker, relIndex, relIndex, ← key, hmap, hker', ← relIndex_map_map_of_injective
-    (L.subgroupOf H) _ H.subtype_injective, map_subgroupOf_eq_of_le h, subgroupOf_map_subtype,
-    inf_comm]
-
-/-- **The index ratio in an extension.** Let `i : K → N` be injective with range the kernel of
-`f : N → Q`. The index ratio of commensurable subgroups of `N` is the product of the index ratio of
-the images in `Q` and the index ratio of the preimages in `K`. -/
-theorem Commensurable.indexRatio_eq_mul (hi : Function.Injective i) (hif : i.range = f.ker)
-    {H H' : Subgroup N} (h : H.Commensurable H') :
-    H.indexRatio H' = (H.map f).indexRatio (H'.map f) * (H.comap i).indexRatio (H'.comap i) := by
-  have hL : (H ⊓ H').relIndex H ≠ 0 := by
-    rw [inf_relIndex_left]
-    exact h.2.relIndex_ne_zero
-  have e := relIndex_eq_relIndex_map_mul_relIndex_comap hi hif (inf_le_left : H ⊓ H' ≤ H)
-  have e' := relIndex_eq_relIndex_map_mul_relIndex_comap hi hif (inf_le_right : H ⊓ H' ≤ H')
-  rw [indexRatio_eq_div_of_le inf_le_left inf_le_right hL,
-    indexRatio_eq_div_of_le (map_mono inf_le_left) (map_mono inf_le_right)
-      (left_ne_zero_of_mul (e ▸ hL)),
-    indexRatio_eq_div_of_le (comap_mono inf_le_left) (comap_mono inf_le_right)
-      (right_ne_zero_of_mul (e ▸ hL)), e, e', Nat.cast_mul, Nat.cast_mul, mul_div_mul_comm]
-
-end Index
-
-end Subgroup
 
 namespace TauCeti.ContinuousAut
 
@@ -200,8 +147,7 @@ theorem conjModulus_eq_mul {φ : P →* M} (hφ : IsOpenQuotientMap φ) (hNP : N
     -- Both sides are the value of `φ` at the conjugate of `n` by `p`.
     have hc : inclusion hN'P (N'.normalizerConj ⟨p, hp'⟩ n) = p * inclusion hN'P n * p⁻¹ :=
       Subtype.ext (coe_normalizerConj_apply N' ⟨p, hp'⟩ n)
-    rw [hc, map_mul, map_mul, map_inv]
-    rfl
+    simp only [hc, map_mul, map_inv, Subgroup.coe_inv]
 
 /-- **The modulus character of a preimage.** Let `φ : P → M` be an open quotient map with kernel
 `N`, and let `N' ≤ P` be the preimage of a subgroup `S` of `M`. On an element of `P` that normalizes

@@ -8,7 +8,10 @@ module
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
+import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart.Triangular
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.Group.Subgroup.LocallyCompact
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
 
 /-!
 # Continuity of the projection of a parabolic subgroup of `GL m R` onto its Levi subgroup
@@ -32,6 +35,11 @@ subgroup is a continuous section.
 ## Main results
 
 * `TauCeti.isOpenQuotientMap_continuousLeviProjection`: the projection is an open quotient map.
+* `TauCeti.leviSubgroupLeviProjection_leviSubgroupLeviInclusion`,
+  `TauCeti.ker_leviSubgroupLeviProjection`: the inclusion of the Levi subgroup of `b'` is a section
+  of the projection onto it, and the kernel is the block upper unitriangular subgroup.
+* `TauCeti.locallyCompactSpace_unitriangularSubgroup_subgroupOf_leviSubgroup`: over a locally
+  compact Hausdorff ring, the unitriangular subgroup of a Levi subgroup is locally compact.
 * `TauCeti.leviSubgroupLeviProjection_leviProjectionRestrict`: the two projections for a finer
   ranking `b'` compose to the Levi projection of `b'`.
 -/
@@ -48,7 +56,7 @@ variable {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] {b : m → 
 variable (b R) in
 /-- **The projection of a standard parabolic subgroup of `GL m R` onto its Levi subgroup**, as a
 continuous homomorphism. -/
-@[expose] def continuousLeviProjection : blockTriangularGroup R b →ₜ* leviSubgroup b R where
+def continuousLeviProjection : blockTriangularGroup R b →ₜ* leviSubgroup b R where
   toMonoidHom := leviProjection b R
   continuous_toFun := by
     have h : Continuous fun p : blockTriangularGroup R b ↦
@@ -61,18 +69,31 @@ continuous homomorphism. -/
     have hv (p : blockTriangularGroup R b) :
         (leviProjection b R p : GL m R).val = (p : GL m R).val.blockDiagonalPart b :=
       coe_leviProjection p
-    refine continuous_induced_rng.2 (Units.continuous_iff.2 ⟨h.congr fun p ↦ (hv p).symm, ?_⟩)
-    -- The inverse of the projection of `p` is the projection of `p⁻¹`.
     have hi : Continuous fun p : blockTriangularGroup R b ↦ p⁻¹ :=
       continuous_induced_rng.2 (continuous_inv.comp continuous_subtypeVal)
-    refine (h.comp hi).congr fun p ↦ (hv p⁻¹).symm.trans ?_
-    rw [map_inv]
-    rfl
+    -- The inverse of the projection of `p` is the projection of `p⁻¹`.
+    have h' : Continuous fun p : blockTriangularGroup R b ↦
+        ((leviProjection b R p : GL m R)⁻¹).val := by
+      simpa only [Function.comp_def, ← hv, map_inv, Subgroup.coe_inv] using h.comp hi
+    exact continuous_induced_rng.2 (Units.continuous_iff.2 ⟨h.congr fun p ↦ (hv p).symm, h'⟩)
 
 /-- The continuous Levi projection is the Levi projection. -/
 @[simp]
 theorem continuousLeviProjection_apply (p : blockTriangularGroup R b) :
     continuousLeviProjection b R p = leviProjection b R p :=
+  (rfl)
+
+/-- The function underlying the continuous Levi projection is the Levi projection. -/
+@[simp]
+theorem coe_continuousLeviProjection :
+    ⇑(continuousLeviProjection b R) = leviProjection b R :=
+  (rfl)
+
+/-- The homomorphism underlying the continuous Levi projection is the Levi projection. -/
+@[simp]
+theorem toMonoidHom_continuousLeviProjection :
+    (continuousLeviProjection b R : blockTriangularGroup R b →* leviSubgroup b R) =
+      leviProjection b R :=
   (rfl)
 
 /-- The Levi projection is an open quotient map. -/
@@ -92,6 +113,14 @@ theorem isClosed_leviSubgroup [T1Space R] : IsClosed (leviSubgroup b R : Set (GL
   rw [h]
   exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦
     isClosed_singleton.preimage (Units.continuous_val.matrix_elem i j)
+
+omit [LinearOrder α] in
+/-- The block upper unitriangular matrices for `b'` in the Levi subgroup of `b` form a locally
+compact group if `R` is a locally compact Hausdorff ring. -/
+instance locallyCompactSpace_unitriangularSubgroup_subgroupOf_leviSubgroup [IsTopologicalRing R]
+    [T1Space R] [LocallyCompactSpace R] {β : Type*} [LinearOrder β] {b' : m → β} :
+    LocallyCompactSpace ((unitriangularSubgroup b' R).subgroupOf (leviSubgroup b R)) :=
+  Subgroup.locallyCompactSpace_subgroupOf_of_isClosed isClosed_leviSubgroup
 
 section Refinement
 
@@ -117,12 +146,31 @@ theorem coe_leviSubgroupLeviProjection
       (g : GL m R).val.blockDiagonalPart b' :=
   coe_leviProjection (b := b') (R := R) ⟨g, g.property⟩
 
+omit [LinearOrder α] in
+/-- The projection onto the Levi subgroup of `b'` sends exactly the block upper unitriangular
+matrices to `1`. -/
+@[simp]
+theorem leviSubgroupLeviProjection_eq_one_iff
+    (g : (blockTriangularGroup R b').subgroupOf (leviSubgroup b R)) :
+    leviSubgroupLeviProjection R b' b g = 1 ↔ (g : GL m R) ∈ unitriangularSubgroup b' R :=
+  leviProjection_eq_one_iff (b := b') (R := R) ⟨g, g.property⟩
+
+omit [LinearOrder α] in
+/-- **The kernel of the projection onto the Levi subgroup of `b'`** is the block upper unitriangular
+subgroup for `b'` of the Levi subgroup of `b`. -/
+theorem ker_leviSubgroupLeviProjection :
+    (leviSubgroupLeviProjection R b' b :
+        (blockTriangularGroup R b').subgroupOf (leviSubgroup b R) →* leviSubgroup b' R).ker =
+      ((unitriangularSubgroup b' R).subgroupOf (leviSubgroup b R)).subgroupOf
+        ((blockTriangularGroup R b').subgroupOf (leviSubgroup b R)) :=
+  Subgroup.ext leviSubgroupLeviProjection_eq_one_iff
+
 variable (R) in
 /-- For a ranking `b'` finer than `b`, the inclusion of the Levi subgroup of `b'` into the parabolic
 subgroup that `b'` defines in the Levi subgroup of `b`. -/
 def leviSubgroupLeviInclusion (h : ∀ i j, b i < b j → b' i < b' j) :
     leviSubgroup b' R →ₜ* (blockTriangularGroup R b').subgroupOf (leviSubgroup b R) where
-  toFun g := ⟨⟨g, leviSubgroup_le_of_lt_imp_lt h g.property⟩,
+  toFun g := ⟨⟨g, leviSubgroup_le_of_eq_imp_eq (rank_eq_of_rank_eq_of_lt_imp_lt h) g.property⟩,
     leviSubgroup_le_blockTriangularGroup g.property⟩
   map_one' := rfl
   map_mul' _ _ := rfl
@@ -133,6 +181,14 @@ def leviSubgroupLeviInclusion (h : ∀ i j, b i < b j → b' i < b' j) :
 theorem coe_leviSubgroupLeviInclusion (h : ∀ i j, b i < b j → b' i < b' j)
     (g : leviSubgroup b' R) : ((leviSubgroupLeviInclusion R h g : leviSubgroup b R) : GL m R) = g :=
   (rfl)
+
+/-- The inclusion of the Levi subgroup of `b'` is a section of the projection onto it. -/
+@[simp]
+theorem leviSubgroupLeviProjection_leviSubgroupLeviInclusion (h : ∀ i j, b i < b j → b' i < b' j)
+    (g : leviSubgroup b' R) :
+    leviSubgroupLeviProjection R b' b (leviSubgroupLeviInclusion R h g) = g :=
+  Subtype.ext <| Units.ext <| (coe_leviSubgroupLeviProjection _).trans <| by
+    rw [coe_leviSubgroupLeviInclusion, blockDiagonalPart_eq_of_mem_leviSubgroup b' g.property]
 
 variable (R) in
 /-- For a ranking `b'` finer than `b`, the Levi projection for `b` sends the parabolic subgroup of
@@ -156,12 +212,13 @@ theorem coe_leviProjectionRestrict (h : ∀ i j, b i < b j → b' i < b' j)
 
 /-- Projecting to the Levi subgroup of `b` and then to that of the finer ranking `b'` is projecting
 to the Levi subgroup of `b'`. -/
+@[simp]
 theorem leviSubgroupLeviProjection_leviProjectionRestrict (h : ∀ i j, b i < b j → b' i < b' j)
     (p : blockTriangularGroup R b') :
     leviSubgroupLeviProjection R b' b (leviProjectionRestrict R h p) = leviProjection b' R p := by
   refine Subtype.ext (Units.ext ?_)
-  rw [coe_leviSubgroupLeviProjection, coe_leviProjectionRestrict,
-    blockDiagonalPart_leviProjection h]
+  rw [coe_leviSubgroupLeviProjection, coe_leviProjectionRestrict, coe_leviProjection,
+    blockDiagonalPart_blockDiagonalPart (rank_eq_of_rank_eq_of_lt_imp_lt h)]
   exact (coe_leviProjection p).symm
 
 end Refinement

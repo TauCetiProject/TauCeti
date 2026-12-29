@@ -78,9 +78,9 @@ noncomputable abbrev normalizedJacquetFunctorLevi {b : m → α} {b' : m → β}
       continuous_subtypeVal⟩ :
       (blockTriangularGroup F b').subgroupOf (leviSubgroup b F) →ₜ* leviSubgroup b F) ⋙
     normalizedJacquetFunctor A (leviSubgroupLeviInclusion F h)
-      (subgroupOf_leviSubgroup_le_normalizer F b b')
+      (blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer F b b')
       (one_lt_natCard_residueField (K := F) (R := ℕ))
-      (exists_conjModulus_subgroupOf_leviSubgroup_eq_zpow h) r
+      (exists_conjModulus_unitriangularSubgroup_subgroupOf_leviSubgroup_eq_zpow h) r
 
 variable {A} {b : m → α} (r : Aˣ)
 
@@ -112,8 +112,10 @@ noncomputable def normalizedJacquetAdjunctionGL :
     normalizedJacquetFunctorGL.{u, v, v', max v v' w} A (F := F) b r ⊣
       normalizedParabolicIndGL.{u, v, v', w} A b r :=
   normalizedJacquetAdjunction.{u, max v v', max v v', w} A (continuousLeviProjection b F)
-    (subgroupInclusion leviSubgroup_le_blockTriangularGroup) leviProjection_inclusion
-    ker_leviProjection.symm _ (fun _ hp ↦ conjModulus_unitriangularSubgroup_eq_one_of_mem hp) _ _ r
+    (subgroupInclusion leviSubgroup_le_blockTriangularGroup)
+    (fun g ↦ (continuousLeviProjection_apply _).trans (leviProjection_inclusion g))
+    (by rw [toMonoidHom_continuousLeviProjection, ker_leviProjection]) _
+    (fun _ hp ↦ conjModulus_unitriangularSubgroup_eq_one_of_mem hp) _ _ r
 
 /-- Normalized Frobenius reciprocity for `GL m F` sends `f` to `v ↦ (g ↦ f [g v])`. -/
 theorem normalizedJacquetAdjunctionGL_homEquiv_apply_hom_hom_apply_val_val
@@ -168,19 +170,21 @@ private noncomputable def blockJacquetTransIso :
     (unitriangularSubgroup_le_blockTriangularGroup b')
     (fun _ hx ↦ unitriangularSubgroup_le_blockTriangularGroup b' hx) (continuousLeviProjection b F)
     isOpenQuotientMap_continuousLeviProjection
-    (subgroupInclusion leviSubgroup_le_blockTriangularGroup) leviProjection_inclusion
-    (fun p ↦ (leviProjection_eq_one_iff p).symm)
-    (fun p ↦ (leviProjection_mem_unitriangularSubgroup_iff h p).symm)
+    (subgroupInclusion leviSubgroup_le_blockTriangularGroup)
+    (fun g ↦ (continuousLeviProjection_apply _).trans (leviProjection_inclusion g))
+    (fun p ↦ by rw [continuousLeviProjection_apply, leviProjection_eq_one_iff])
+    (fun p ↦ by rw [continuousLeviProjection_apply, Subgroup.mem_subgroupOf,
+      leviProjection_mem_unitriangularSubgroup_iff h])
     (leviSubgroupLeviInclusion F h) (subgroupInclusion leviSubgroup_le_blockTriangularGroup)
     (fun g ↦ (coe_leviSubgroupLeviInclusion h g).symm)
     (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b)
     (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b')
-    (subgroupOf_leviSubgroup_le_normalizer F b b')
+    (blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer F b b')
     (fun _ hs ↦ conjModulus_unitriangularSubgroup_eq_one_of_mem (b' := b') hs)
     (one_lt_natCard_residueField (K := F) (R := ℕ))
     (fun p ↦ ⟨_, conjModulus_unitriangularSubgroup_eq_zpow p⟩)
     (fun p ↦ ⟨_, conjModulus_unitriangularSubgroup_eq_zpow p⟩)
-    (exists_conjModulus_subgroupOf_leviSubgroup_eq_zpow h) r
+    (exists_conjModulus_unitriangularSubgroup_subgroupOf_leviSubgroup_eq_zpow h) r
 
 private theorem blockJacquetTransIso_hom_app_apply (V : SmoothRep.{w} A (blockTriangularGroup F b))
     (v : V.obj) :
@@ -204,8 +208,8 @@ private theorem blockJacquetTransIso_hom_app_apply (V : SmoothRep.{w} A (blockTr
   normalizedJacquetFunctorTransIso_hom_app_hom_hom_apply_mk_mk A _ _ _ _
     (continuousLeviProjection b F) _ (subgroupInclusion leviSubgroup_le_blockTriangularGroup) _ _ _
     (leviSubgroupLeviInclusion F h) (subgroupInclusion leviSubgroup_le_blockTriangularGroup) _ _ _
-    (subgroupOf_leviSubgroup_le_normalizer F b b') _ _ _ _
-    (exists_conjModulus_subgroupOf_leviSubgroup_eq_zpow h) r V v
+    (blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer F b b') _ _ _ _
+    (exists_conjModulus_unitriangularSubgroup_subgroupOf_leviSubgroup_eq_zpow h) r V v
 
 variable (A) in
 /-- Restriction in stages, from `GL m F` to the parabolic subgroups of `b` and `b'`. -/
@@ -255,6 +259,27 @@ theorem normalizedJacquetFunctorGLTransIso_hom_app_hom_hom_apply_mk_mk
   exact (congrArg ((normalizedJacquetFunctor A
     (subgroupInclusion leviSubgroup_le_blockTriangularGroup) _ _ _ r).map
       ((resBlockTriangularCompIso A h).hom.app V)).hom.hom h₁).trans h₂
+
+/-- The inverse of the transitivity isomorphism of the normalized Jacquet functor for `GL m F` sends
+`[v]` to `[[v]]`. -/
+theorem normalizedJacquetFunctorGLTransIso_inv_app_hom_hom_apply_mk
+    (V : SmoothRep.{w} A (GL m F)) (v : V.obj) :
+    ((normalizedJacquetFunctorGLTransIso A r h).inv.app V).hom.hom
+        (Coinvariants.mk (((resBlockTriangular A b').obj V).obj.ρ.comp
+          ((unitriangularSubgroup b' F).subgroupOf (blockTriangularGroup F b')).subtype) v) =
+      Coinvariants.mk (((normalizedJacquetFunctorGL.{u, v, v', w} A b r ⋙
+          resFunctor A (⟨((blockTriangularGroup F b').subgroupOf (leviSubgroup b F)).subtype,
+            continuous_subtypeVal⟩ : (blockTriangularGroup F b').subgroupOf (leviSubgroup b F) →ₜ*
+              leviSubgroup b F)).obj V).obj.ρ.comp
+            (((unitriangularSubgroup b' F).subgroupOf (leviSubgroup b F)).subgroupOf
+              ((blockTriangularGroup F b').subgroupOf (leviSubgroup b F))).subtype)
+          (Coinvariants.mk (((resBlockTriangular A b).obj V).obj.ρ.comp
+              ((unitriangularSubgroup b F).subgroupOf (blockTriangularGroup F b)).subtype) v) :=
+  let I := normalizedJacquetFunctorGLTransIso.{u, v, v', w} A r h
+  (congrArg (I.inv.app V).hom.hom
+    (normalizedJacquetFunctorGLTransIso_hom_app_hom_hom_apply_mk_mk r h V v)).symm.trans
+      (congrArg (fun ξ ↦ ξ.hom.hom (Coinvariants.mk _ (Coinvariants.mk _ v)))
+        (I.hom_inv_id_app V))
 
 end Transitivity
 

@@ -77,8 +77,9 @@ noncomputable abbrev normalizedParabolicIndLevi {b : m → α} {b' : m → β}
     (h : ∀ i j, b i < b j → b' i < b' j) (r : Aˣ) :
     SmoothRep.{max v v' w} A (leviSubgroup b' F) ⥤ SmoothRep.{max v v' w} A (leviSubgroup b F) :=
   normalizedParabolicInd.{u, max v v', max v v', w} A (leviSubgroupLeviProjection F b' b)
-    (subgroupOf_leviSubgroup_le_normalizer F b b') (one_lt_natCard_residueField (K := F) (R := ℕ))
-    (exists_conjModulus_subgroupOf_leviSubgroup_eq_zpow h) r
+    (blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer F b b')
+    (one_lt_natCard_residueField (K := F) (R := ℕ))
+    (exists_conjModulus_unitriangularSubgroup_subgroupOf_leviSubgroup_eq_zpow h) r
 
 variable {A} {b : m → α} (r : Aˣ)
 
@@ -87,15 +88,18 @@ variable {A} {b : m → α} (r : Aˣ)
 theorem normalizedParabolicIndGL_obj_apply_mul (W : SmoothRep.{max v v' w} A (leviSubgroup b F))
     (f : ((normalizedParabolicIndGL.{u, v, v', w} A b r).obj W).obj) (p : blockTriangularGroup F b)
     (g : GL m F) :
-    f.val.val (p * g) = blockModulusChar F b r p • W.obj.ρ (leviProjection b F p) (f.val.val g) :=
-  (twistedParabolicInd_obj_apply_mul.{u, max v v', max v v', w} _ _ W f p g).trans <|
-    congrArg (· • W.obj.ρ (leviProjection b F p) (f.val.val g))
-      (DFunLike.congr_fun (Units.blockModulusChar_def r) p).symm
+    f.val.val (p * g) =
+      blockModulusChar F b r p • W.obj.ρ (leviProjection b F p) (f.val.val g) := by
+  rw [Units.blockModulusChar_def, ← continuousLeviProjection_apply]
+  exact twistedParabolicInd_obj_apply_mul.{u, max v v', max v v', w} _ _ W f p g
 
 /-- **Normalized parabolic induction for `GL m F` is exact**, over every commutative ring of
 coefficients with a chosen square root of `q`. -/
 instance preservesHomology_normalizedParabolicIndGL :
     (normalizedParabolicIndGL.{u, v, v', w} A (F := F) b r).PreservesHomology :=
+  -- Instance search does not unify the universe `max v v'`, so the instance is given here.
+  have := preservesHomology_indFunctor_of_compactSpace.{u, max v v', w} (A := A)
+    (H := blockTriangularGroup F b)
   preservesHomology_twistedParabolicInd.{u, max v v', max v v', w} _ _
 
 section Transitivity
@@ -117,12 +121,16 @@ noncomputable def normalizedParabolicIndGLCompIso :
     ((unitriangularSubgroup_le_blockTriangularGroup _).trans
       (blockTriangularGroup_le_of_lt_imp_lt h))
     (continuousLeviProjection b F) isOpenQuotientMap_continuousLeviProjection
-    (fun p ↦ (leviProjection_eq_one_iff p).symm)
-    (fun p ↦ (leviProjection_mem_unitriangularSubgroup_iff h p).symm) (leviProjectionRestrict F h)
-    (fun p ↦ coe_leviProjectionRestrict h p)
-    (fun p hp ↦ (leviProjection_mem_blockTriangularGroup_iff h p).1 hp)
+    (fun p ↦ by rw [continuousLeviProjection_apply, leviProjection_eq_one_iff])
+    (fun p ↦ by rw [continuousLeviProjection_apply, Subgroup.mem_subgroupOf,
+      leviProjection_mem_unitriangularSubgroup_iff h])
+    (leviProjectionRestrict F h)
+    (fun p ↦ by rw [continuousLeviProjection_apply, coe_leviProjectionRestrict])
+    (fun p hp ↦ by rwa [continuousLeviProjection_apply, Subgroup.mem_subgroupOf,
+      leviProjection_mem_blockTriangularGroup_iff h] at hp)
     (leviSubgroupLeviProjection F b' b)
-    (fun p ↦ (leviSubgroupLeviProjection_leviProjectionRestrict h p).symm) _ _ _ _ _ _ _ r
+    (fun p ↦ by rw [continuousLeviProjection_apply,
+      leviSubgroupLeviProjection_leviProjectionRestrict]) _ _ _ _ _ _ _ r
 
 /-- The transitivity isomorphism for `GL m F` sends `f` to `g ↦ f(g)(1)`. -/
 theorem normalizedParabolicIndGLCompIso_hom_app_hom_hom_apply_val_val
@@ -141,13 +149,13 @@ theorem normalizedParabolicIndGLCompIso_inv_app_hom_hom_apply_val_val_val_val
     (f : ((normalizedParabolicIndGL.{u, v, v', w} A b' r).obj W).obj) (g : GL m F)
     (p : blockTriangularGroup F b) :
     ((((normalizedParabolicIndGLCompIso.{u, v, v', w} A r h).inv.app W).hom.hom f).val.val
-      g).val.val (leviProjection b F p) = (blockModulusChar F b r p)⁻¹ • f.val.val (p * g) :=
-  (normalizedParabolicIndCompIso_inv_app_hom_hom_apply_val_val_val_val.{u, max v v', max v v', w} _
-    _ _ (continuousLeviProjection b F) _ _ _ (leviProjectionRestrict F h) _ _
-    (leviSubgroupLeviProjection F b' b) _ _ _ (subgroupOf_leviSubgroup_le_normalizer F b b') _ _ _
-    (exists_conjModulus_subgroupOf_leviSubgroup_eq_zpow h) r W f g p).trans <|
-      congrArg (fun a : Aˣ ↦ a⁻¹ • f.val.val (p * g))
-        (DFunLike.congr_fun (Units.blockModulusChar_def r) p).symm
+      g).val.val (leviProjection b F p) = (blockModulusChar F b r p)⁻¹ • f.val.val (p * g) := by
+  rw [Units.blockModulusChar_def, ← continuousLeviProjection_apply]
+  exact normalizedParabolicIndCompIso_inv_app_hom_hom_apply_val_val_val_val.{u, max v v', max v v',
+    w} _ _ _ (continuousLeviProjection b F) _ _ _ (leviProjectionRestrict F h) _ _
+    (leviSubgroupLeviProjection F b' b) _ _ _
+    (blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer F b b') _ _ _
+    (exists_conjModulus_unitriangularSubgroup_subgroupOf_leviSubgroup_eq_zpow h) r W f g p
 
 end Transitivity
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Smooth.Induction.Exact
 public import TauCeti.RepresentationTheory.Smooth.Induction.Parabolic
 public import TauCeti.RepresentationTheory.Smooth.Twist
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Character
@@ -50,8 +51,8 @@ Normalized induction is transitive for nested parabolic subgroups `Q ≤ P`, bec
 
 * `TauCeti.SmoothRep.twistedParabolicInd_obj_apply_mul`: the covariance
   `f (p * g) = δ p • σ (φ p) (f g)`.
-* `TauCeti.SmoothRep.preservesHomology_twistedParabolicInd`: the functor is exact when `G` is
-  locally profinite and `G ⧸ P` is compact.
+* `TauCeti.SmoothRep.preservesHomology_twistedParabolicInd`: the functor is exact if smooth
+  induction from `P` to `G` is, for instance when `G` is locally profinite and `G ⧸ P` is compact.
 * `TauCeti.SmoothRep.normalizedParabolicIndCompIso_hom_app_hom_hom_apply_val_val`,
   `TauCeti.SmoothRep.normalizedParabolicIndCompIso_inv_app_hom_hom_apply_val_val_val_val`: formulas
   for the transitivity isomorphism.
@@ -123,6 +124,15 @@ theorem twistCompParabolicIndIso_hom_app_hom_hom_apply_val_val [SeparatelyContin
   (indFunctor_map_hom_hom_apply_val_val.{u, v, w} ((twistCompResIso hχ φ hδ h).hom.app W) f g).trans
     (twistCompResIso_hom_app_hom_hom_apply A hχ φ hδ h W _)
 
+/-- The inverse of `twistCompParabolicIndIso` is the identity on functions. -/
+theorem twistCompParabolicIndIso_inv_app_hom_hom_apply_val_val [SeparatelyContinuousMul M]
+    {χ : M →* Aˣ} (hχ : IsSmoothCharacter χ) (h : ∀ p, δ p = χ (φ p)) (W : SmoothRep.{max v w} A M)
+    (f : ((twistedParabolicInd.{u, v, v', w} A P φ hδ).obj W).obj) (g : G) :
+    (((twistCompParabolicIndIso.{u, v, v', w} φ hδ hχ h).inv.app W).hom.hom f).val.val g =
+      f.val.val g :=
+  (indFunctor_map_hom_hom_apply_val_val.{u, v, w} ((twistCompResIso hχ φ hδ h).inv.app W) f g).trans
+    (twistCompResIso_inv_app_hom_hom_apply A hχ φ hδ h W _)
+
 /-- Twists of an inflated representation: the twists by `δ` and by `ψ ∘ φ` commute. -/
 private noncomputable def resTwistCommIso [SeparatelyContinuousMul M] {ψ : M →* Aˣ}
     (hψ : IsSmoothCharacter ψ) {ε : P →* Aˣ} (hε : IsSmoothCharacter ε) (h : ∀ p, ε p = ψ (φ p)) :
@@ -167,17 +177,33 @@ theorem twistedParabolicIndCompTwistIso_hom_app_hom_hom_apply_val_val [Separatel
   exact (h₁.trans (resTwistCommIso_hom_app_hom_hom_apply φ hδ hψ hP h W (f'.val.val g))).trans
     (indCompTwistIso_hom_app_hom_hom_apply_val_val.{u, v, w} hχ hP (fun _ ↦ rfl) X f g)
 
+/-- The inverse of the compatibility of parabolic induction with twists sends `f` to
+`g ↦ χ(g)⁻¹ f(g)`. -/
+theorem twistedParabolicIndCompTwistIso_inv_app_hom_hom_apply_val_val [SeparatelyContinuousMul M]
+    {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ) {ψ : M →* Aˣ} (hψ : IsSmoothCharacter ψ)
+    (h : ∀ p : P, χ p = ψ (φ p)) (W : SmoothRep.{max v w} A M)
+    (f : ((twistedParabolicInd.{u, v, v', w} A P φ hδ).obj ((twist ψ hψ).obj W)).obj) (g : G) :
+    (((twistedParabolicIndCompTwistIso.{u, v, v', w} φ hδ hχ hψ h).inv.app W).hom.hom f).val.val g =
+      (χ g)⁻¹ • f.val.val g := by
+  let I := twistedParabolicIndCompTwistIso.{u, v, v', w} φ hδ hχ hψ h
+  have h₁ := twistedParabolicIndCompTwistIso_hom_app_hom_hom_apply_val_val.{u, v, v', w} φ hδ hχ hψ
+    h W ((I.inv.app W).hom.hom f) g
+  have h₂ : (I.hom.app W).hom.hom ((I.inv.app W).hom.hom f) = f :=
+    congrArg (fun ξ ↦ ξ.hom.hom f) (I.inv_hom_id_app W)
+  exact eq_inv_smul_iff.2 (h₁.symm.trans (congrArg (fun x ↦ x.val.val g) h₂))
+
 end Functor
 
 section Exact
 
 variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
-  [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] {P : Subgroup G} [CompactSpace (G ⧸ P)]
+  [SeparatelyContinuousMul G] {P : Subgroup G} [(indFunctor.{u, v, w} A P).PreservesHomology]
   {M : Type v'} [Group M] [TopologicalSpace M] [SeparatelyContinuousMul M]
 
-/-- **Twisted parabolic induction is exact**, over every commutative coefficient ring, when `G` is
-locally profinite and `G ⧸ P` is compact: it preserves homology. In particular normalized parabolic
-induction is exact. -/
+/-- **Twisted parabolic induction is exact** if smooth induction from `P` to `G` is: it preserves
+homology. This holds over every commutative coefficient ring when `G` is locally profinite and
+`G ⧸ P` is compact (`TauCeti.SmoothRep.preservesHomology_indFunctor_of_compactSpace`). In particular
+normalized parabolic induction is then exact. -/
 instance preservesHomology_twistedParabolicInd (φ : P →ₜ* M) {δ : P →* Aˣ}
     (hδ : IsSmoothCharacter δ) :
     (twistedParabolicInd.{u, v, v', w} A P φ hδ).PreservesHomology :=
@@ -221,8 +247,7 @@ private noncomputable def resTwistIso (h : Q ≤ P) (π : Q →ₜ* R) (ψ : R �
       exact (h₁.trans (congrArg (δP (Subgroup.inclusion h q) • ·) h₂)).trans <|
         ((smul_smul (δP (Subgroup.inclusion h q)) (δR (π q)) (W.obj.ρ (ψ (π q)) x)).trans
           (congrArg₂ (fun a l ↦ a • W.obj.ρ l x) (hδ q).symm (hω q).symm)).trans h₃.symm)
-    fun {V W} f ↦ ObjectProperty.hom_ext _ <| Rep.hom_ext <|
-      IntertwiningMap.ext <| LinearMap.ext fun x ↦ by
+    fun {V W} f ↦ hom_ext_apply fun x ↦ by
         -- Both composites are the linear map `f`, since a twist does not change the linear map.
         have h₁ := twist_map_hom_hom_apply (δP.comp (Q.subgroupOf P).subtype)
           (hδP.comp continuous_subtypeVal)

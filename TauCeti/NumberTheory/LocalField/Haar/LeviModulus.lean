@@ -7,11 +7,10 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 public import TauCeti.NumberTheory.LocalField.Haar.ParabolicModulus
+public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.LeviProjection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.StrictlyTriangular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Extension
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.LeviProjection
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
 import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
 /-!
@@ -27,13 +26,10 @@ is defined over every ring with a chosen square root of `q`, as for `P` and `Q`.
 
 ## Main results
 
-* `TauCeti.locallyCompactSpace_subgroupOf_leviSubgroup`: the group `N_Q ∩ M` is locally compact.
-* `TauCeti.exists_conjModulus_subgroupOf_leviSubgroup_eq_zpow`: the modulus of conjugation on
-  `N_Q ∩ M` takes values in the powers of `q`.
+* `TauCeti.exists_conjModulus_unitriangularSubgroup_subgroupOf_leviSubgroup_eq_zpow`: the modulus
+  of conjugation on `N_Q ∩ M` takes values in the powers of `q`.
 * `TauCeti.conjModulus_unitriangularSubgroup_eq_one_of_mem`: conjugation by an element of `P` that
   is block upper unitriangular for some ranking has modulus `1` on the unipotent radical of `P`.
-* `Units.blockModulusChar_inclusion_leviProjection`: the modulus character of `P` depends only on
-  the block diagonal part of a matrix.
 -/
 
 public section
@@ -43,63 +39,24 @@ open Matrix Topology ValuativeRel
 namespace TauCeti
 
 variable {m α β : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] [LinearOrder β]
-
-omit [LinearOrder α] in
-/-- The block upper triangular matrices for `b'` in the Levi subgroup of `b` normalize the block
-upper unitriangular matrices for `b'` in that Levi subgroup. -/
-theorem subgroupOf_leviSubgroup_le_normalizer (R : Type*) [CommRing R] (b : m → α) (b' : m → β) :
-    (blockTriangularGroup R b').subgroupOf (leviSubgroup b R) ≤ Subgroup.normalizer
-      ((unitriangularSubgroup b' R).subgroupOf (leviSubgroup b R) : Set (leviSubgroup b R)) :=
-  Subgroup.le_normalizer_iff.2 fun p hp u hu ↦
-    Subgroup.le_normalizer_iff.1 (blockTriangularGroup_le_normalizer_unitriangularSubgroup R b')
-      p hp u hu
-
-omit [LinearOrder α] in
-/-- The block upper unitriangular matrices for `b'` in the Levi subgroup of `b` form a normal
-subgroup of the block upper triangular ones. -/
-instance normal_subgroupOf_leviSubgroup (R : Type*) [CommRing R] (b : m → α) (b' : m → β) :
-    (((unitriangularSubgroup b' R).subgroupOf (leviSubgroup b R)).subgroupOf
-      ((blockTriangularGroup R b').subgroupOf (leviSubgroup b R))).Normal :=
-  Subgroup.normal_subgroupOf_of_le_normalizer (subgroupOf_leviSubgroup_le_normalizer R b b')
-
-variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
+  {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
   {b : m → α} {b' : m → β}
-
-/-- The unipotent radical `N_Q ∩ M` of a parabolic subgroup of a standard Levi subgroup `M` of
-`GL m F` is locally compact. -/
-instance locallyCompactSpace_subgroupOf_leviSubgroup :
-    LocallyCompactSpace ((unitriangularSubgroup b' F).subgroupOf (leviSubgroup b F)) := by
-  -- It is a closed subgroup of the unipotent radical of the parabolic subgroup for `b'`.
-  let f : (unitriangularSubgroup b' F).subgroupOf (leviSubgroup b F) → unitriangularSubgroup b' F :=
-    fun u ↦ ⟨u, u.property⟩
-  have hf : IsClosedEmbedding f := by
-    refine ⟨⟨?_, fun _ _ h ↦ Subtype.ext (Subtype.ext ?_)⟩, ?_⟩
-    · exact IsInducing.subtypeVal.of_comp_iff.1
-        (IsInducing.subtypeVal.comp IsInducing.subtypeVal : IsInducing fun
-          u : (unitriangularSubgroup b' F).subgroupOf (leviSubgroup b F) ↦ (u : GL m F))
-    · exact congrArg (fun u : unitriangularSubgroup b' F ↦ (u : GL m F)) h
-    · have hr : Set.range f = Subtype.val ⁻¹' (leviSubgroup b F : Set (GL m F)) :=
-        Set.ext fun u ↦ ⟨fun ⟨v, hv⟩ ↦ hv ▸ v.val.property,
-          fun hu ↦ ⟨⟨⟨u, hu⟩, u.property⟩, rfl⟩⟩
-      rw [hr]
-      exact isClosed_leviSubgroup.preimage continuous_subtypeVal
-  exact hf.locallyCompactSpace
 
 /-- **The modulus of a parabolic subgroup `Q ∩ M` of a standard Levi subgroup** `M` of `GL m F`
 takes values in the powers of the order `q` of the residue field of `F`, for a ranking `b'` finer
 than `b`. -/
-theorem exists_conjModulus_subgroupOf_leviSubgroup_eq_zpow (h : ∀ i j, b i < b j → b' i < b' j)
+theorem exists_conjModulus_unitriangularSubgroup_subgroupOf_leviSubgroup_eq_zpow
+    (h : ∀ i j, b i < b j → b' i < b' j)
     (p : (blockTriangularGroup F b').subgroupOf (leviSubgroup b F)) :
     ∃ k : ℤ, ((unitriangularSubgroup b' F).subgroupOf (leviSubgroup b F)).conjModulus
-      (Subgroup.inclusion (subgroupOf_leviSubgroup_le_normalizer F b b') p) =
+      (Subgroup.inclusion (blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer F b b') p) =
         (Nat.card 𝓀[F] : ℚ≥0) ^ k := by
   have hQP := blockTriangularGroup_le_of_lt_imp_lt (R := F) h
   let x : blockTriangularGroup F b := ⟨p, hQP p.property⟩
   have hx : leviProjection b F x = p := leviProjection_inclusion p.val
-  have he : ⇑(continuousLeviProjection b F) = leviProjection b F :=
-    funext continuousLeviProjection_apply
   have hO : IsOpenQuotientMap (leviProjection b F) :=
-    he ▸ isOpenQuotientMap_continuousLeviProjection (b := b) (R := F)
+    coe_continuousLeviProjection (b := b) (R := F) ▸
+      isOpenQuotientMap_continuousLeviProjection (b := b) (R := F)
   -- The modulus of `Q` is the product of the moduli of `P` and `Q ∩ M`.
   have key := Subgroup.conjModulus_eq_mul (N := unitriangularSubgroup b F)
     (N' := unitriangularSubgroup b' F)
@@ -110,15 +67,17 @@ theorem exists_conjModulus_subgroupOf_leviSubgroup_eq_zpow (h : ∀ i j, b i < b
     (fun p ↦ (leviProjection_mem_unitriangularSubgroup_iff h p).symm) (p := x)
     (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b x.property)
     (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b' p.property)
-    (hx ▸ subgroupOf_leviSubgroup_le_normalizer F b b' p.property)
+    (hx ▸ blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer F b b' p.property)
   have h₁ := conjModulus_unitriangularSubgroup_eq_zpow x
   have h₂ := conjModulus_unitriangularSubgroup_eq_zpow (b := b') ⟨(p : GL m F), p.property⟩
   have hq : (Nat.card 𝓀[F] : ℚ≥0) ≠ 0 :=
     (zero_lt_one.trans (one_lt_natCard_residueField (K := F) (R := ℚ≥0))).ne'
-  have hp : (⟨leviProjection b F x, hx ▸ subgroupOf_leviSubgroup_le_normalizer F b b' p.property⟩ :
+  have hp : (⟨leviProjection b F x,
+        hx ▸ blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer F b b' p.property⟩ :
       Subgroup.normalizer ((unitriangularSubgroup b' F).subgroupOf (leviSubgroup b F) :
         Set (leviSubgroup b F))) =
-      Subgroup.inclusion (subgroupOf_leviSubgroup_le_normalizer F b b') p := Subtype.ext hx
+      Subgroup.inclusion (blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer F b b') p :=
+    Subtype.ext hx
   rw [hp] at key
   exact ⟨_, (eq_div_of_mul_eq (h₁ ▸ zpow_ne_zero _ hq) ((mul_comm _ _).trans key.symm)).trans
     ((congrArg₂ (· / ·) h₂ h₁).trans (zpow_sub₀ hq _ _).symm)⟩
@@ -144,20 +103,3 @@ theorem conjModulus_unitriangularSubgroup_eq_one_of_mem {p : blockTriangularGrou
   simp [hdet]
 
 end TauCeti
-
-open TauCeti in
-/-- The modulus character of a standard parabolic subgroup of `GL m F` depends only on the block
-diagonal part of a matrix. -/
-theorem Units.blockModulusChar_inclusion_leviProjection {m α F A : Type*} [Fintype m]
-    [DecidableEq m] [LinearOrder α] [Field F] [ValuativeRel F] [TopologicalSpace F]
-    [IsNonarchimedeanLocalField F] [Monoid A] {b : m → α} (u : Aˣ) (p : blockTriangularGroup F b) :
-    blockModulusChar F b u
-        (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup (leviProjection b F p)) =
-      blockModulusChar F b u p := by
-  -- `p` differs from its block diagonal part by an element of the unipotent radical.
-  let t := Subgroup.inclusion leviSubgroup_le_blockTriangularGroup (leviProjection b F p)
-  have h : leviProjection b F (t * p⁻¹) = 1 := by
-    rw [map_mul, map_inv, leviProjection_inclusion, mul_inv_cancel]
-  have h' := blockModulusChar_eq_one_of_mem_unitriangularSubgroup u
-    ((leviProjection_eq_one_iff _).1 h)
-  rwa [map_mul, map_inv, _root_.mul_inv_eq_one] at h'
