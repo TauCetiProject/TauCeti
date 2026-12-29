@@ -58,7 +58,8 @@ Reading the rows also describes containment: one diagram is contained in another
 each of its rows is shorter (`YoungDiagram.le_iff_forall_rowLen_le`), from which a diagram
 has only finitely many sub-diagrams (`YoungDiagram.finite_Iic`), so that Young diagrams form a
 locally finite order.  Columns are monotone in
-containment as well (`YoungDiagram.colLen_le_of_le`).  Every column of a diagram has
+containment as well (`YoungDiagram.colLen_le_of_le`), so the skew diagram `μ / ν` has
+`∑ⱼ (μ'ⱼ - ν'ⱼ)` cells (`YoungDiagram.sum_range_colLen_tsub_colLen`).  Every column of a diagram has
 positive height (`YoungDiagram.card_filter_colLen_eq_zero`), and its columns of height `m + 1`
 are the columns `j` with `μ.rowLen (m + 1) ≤ j < μ.rowLen m`
 (`YoungDiagram.card_filter_colLen_eq_rowLen_sub`); in particular its columns all have even length
@@ -417,6 +418,15 @@ theorem card_cells_sdiff {μ ν : YoungDiagram} (h : ν ≤ μ) :
 theorem colLen_le_of_le {μ ν : YoungDiagram} (h : ν ≤ μ) (j : ℕ) : ν.colLen j ≤ μ.colLen j := by
   rw [← rowLen_transpose, ← rowLen_transpose]
   exact rowLen_le_of_le (YoungDiagram.transpose_mono h) j
+
+/-- The cells of the skew diagram `μ / ν` number `∑ⱼ (μ'ⱼ - ν'ⱼ)`, summed over any range of
+columns covering `μ`. -/
+theorem sum_range_colLen_tsub_colLen {μ ν : YoungDiagram} (h : ν ≤ μ) {N : ℕ}
+    (hN : μ.rowLen 0 ≤ N) : ∑ j ∈ Finset.range N, (μ.colLen j - ν.colLen j) = μ.card - ν.card := by
+  have hμ := μ.sum_colLen_eq_card hN
+  have hν := ν.sum_colLen_eq_card ((rowLen_le_of_le h 0).trans hN)
+  rw [Fin.sum_univ_eq_sum_range] at hμ hν
+  rw [Finset.sum_tsub_distrib _ fun j _ ↦ colLen_le_of_le h j, hμ, hν]
 
 /-- A row of a Young diagram is at least `k` long exactly when it contains its first `k` cells. -/
 theorem le_rowLen_iff_forall_mem {ν : YoungDiagram} {i k : ℕ} :

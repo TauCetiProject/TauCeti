@@ -72,7 +72,7 @@ variable {S : Scheme.{u}} {E : EllipticCurveGeom S} {N : ℕ} [NeZero N]
 `P` of exact order `N`: the closed subscheme `E[N]/⟨P⟩` of `E/⟨P⟩`. -/
 noncomputable abbrev IsOfExactOrder.dualKernel {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap}
     (hP : E.IsOfExactOrder P N) : hP.quotient.toEllipticCurveGeom.carrier.IdealSheafData :=
-  hP.quotient.kerFactorMulBy hP.subschemeι_comp_mulBy
+  kernelIdeal (hP.quotient.factorMulByHom hP.subschemeι_comp_mulBy)
 
 variable (E N) in
 /-- **Balanced `Γ₁(N)`-structures** (Katz–Mazur, §3.3), for `N ≠ 0`. A balanced `Γ₁(N)`-structure on
@@ -98,7 +98,7 @@ namespace BalancedGammaOneStructure
 theorem isOfExactOrder_dualPoint (α : E.BalancedGammaOneStructure N) :
     α.isOfExactOrder.quotient.toEllipticCurveGeom.IsOfExactOrder α.dualPoint N :=
   (isOfExactOrder_iff_of_multiplesDivisor_eq α.multiplesDivisor_dualPoint).mpr
-    (SubgroupQuotient.exists_grpObj_isMonHom_kerFactorMulBy _ _)
+    (exists_grpObj_isMonHom_kernelIdeal _)
 
 /-! ### Base change -/
 
@@ -120,7 +120,7 @@ noncomputable def pullback (α : E.BalancedGammaOneStructure N) :
   multiplesDivisor_dualPoint := by
     refine (multiplesDivisor_pointsPullback _ _ α.dualPoint N).trans ?_
     rw [α.multiplesDivisor_dualPoint]
-    exact SubgroupQuotient.comap_baseChangeHom_kerFactorMulBy _ _ hg h₀ _ _ _
+    exact SubgroupQuotient.comap_baseChangeHom_kernelIdeal_factorMulByHom _ _ hg h₀ _ _ _
 
 /-- The first point of the base change is the base change of the first point. -/
 @[simp]
@@ -218,7 +218,7 @@ noncomputable def liftsEquiv :
       (multiplesDivisor_of_point_eq hg₁ h₁ α.property) _)
     (hP.quotient.zero_baseChangeHom hg₁ h₁ _ _)
     ⟨α.val.dualPoint, α.val.multiplesDivisor_dualPoint.trans
-      (SubgroupQuotient.comap_baseChangeHom_kerFactorMulBy _ _ hg₁ h₁ _ _ _).symm⟩
+      (SubgroupQuotient.comap_baseChangeHom_kernelIdeal_factorMulByHom _ _ hg₁ h₁ _ _ _).symm⟩
   invFun y :=
     let D := (generatorPointsEquivOfIsPullback (E := hP.quotient.toEllipticCurveGeom)
       (E' := (hP.pointsPullback hg₁ h₁).quotient.toEllipticCurveGeom) hP.dualKernel N
@@ -226,7 +226,7 @@ noncomputable def liftsEquiv :
         (multiplesDivisor_pointsPullback hg₁ h₁ P N) _)
       (hP.quotient.zero_baseChangeHom hg₁ h₁ _ _)).symm y
     ⟨⟨pointsPullback hg₁ h₁ P, hP.pointsPullback hg₁ h₁, D.val, D.property.trans
-      (SubgroupQuotient.comap_baseChangeHom_kerFactorMulBy _ _ hg₁ h₁ _ _ _)⟩, rfl⟩
+      (SubgroupQuotient.comap_baseChangeHom_kernelIdeal_factorMulByHom _ _ hg₁ h₁ _ _ _)⟩, rfl⟩
   left_inv := by
     rintro ⟨⟨P', hP', D', hD'⟩, hα⟩
     obtain rfl : P' = _ := hα
@@ -305,7 +305,7 @@ noncomputable instance : Unique (E.BalancedGammaOneStructure 1) where
       isOfExactOrder := isOfExactOrder_one_iff.mpr rfl
       dualPoint := 1
       multiplesDivisor_dualPoint :=
-        SubgroupQuotient.multiplesDivisor_one_one_eq_kerFactorMulBy _ _ }
+        SubgroupQuotient.multiplesDivisor_one_one_eq_kernelIdeal_factorMulByHom _ _ }
   uniq := by
     rintro ⟨P, hP, D, hD⟩
     obtain rfl := isOfExactOrder_one_iff.mp hP

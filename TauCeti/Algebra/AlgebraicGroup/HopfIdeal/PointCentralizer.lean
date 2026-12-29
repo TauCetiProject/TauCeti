@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.FixedPoint
-public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
-public import Mathlib.GroupTheory.Subgroup.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Conjugation
 import TauCeti.LinearAlgebra.TensorProduct.Separation
@@ -39,6 +39,7 @@ type.
 ## Main definitions
 
 * `TauCeti.HopfIdeal.pointCentralizer`: the Hopf ideal of the centralizer of `S`.
+* `TauCeti.HopfIdeal.mkPointCentralizer`: the map of coordinate rings of its inclusion.
 
 ## Main results
 
@@ -46,6 +47,14 @@ type.
   any algebra.
 * `TauCeti.HopfIdeal.quotientPointsSubgroup_pointCentralizer`: its `R`-points are the centralizer
   of `S`.
+* `TauCeti.HopfIdeal.range_mapDomain_mkPointCentralizer`: its points with values in any algebra as
+  the image of the points of the centralizer.
+* `TauCeti.HopfIdeal.pointCentralizer_le_of_isCocomm`: a commutative closed subgroup that contains
+  `S` is contained in the centralizer.
+* `TauCeti.HopfIdeal.baseChangeHopfIdeal_pointCentralizer`: the centralizer commutes with base
+  change.
+* `TauCeti.HopfIdeal.pointCentralizer_image_conj`: the centralizer of a conjugate of `S` is the
+  conjugate of the centralizer.
 * `TauCeti.HopfIdeal.baseChangePointsMulEquiv_mem_quotientPointsSubgroup_pointCentralizer_iff`: the
   points of the centralizer in `G_K` of an element of `G(K)`, described in `G`.
 * `TauCeti.HopfIdeal.quotientPointsSubgroup_sup_pointCentralizer`: the `R`-points of the centralizer
@@ -108,6 +117,67 @@ theorem quotientPointsSubgroup_pointCentralizer (S : Set (WithConv (H →ₐ[R] 
   refine forall₂_congr fun s _ ↦ ?_
   rw [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply, commute_iff_eq]
 
+/-- The restriction of functions from an affine group to the centralizer of `S`: the map of
+coordinate rings of the inclusion of the centralizer. -/
+noncomputable abbrev mkPointCentralizer (S : Set (WithConv (H →ₐ[R] R))) :
+    H →ₐc[R] CommHopfAlgCat.quotient (.of R H) (pointCentralizer S) :=
+  (CommHopfAlgCat.mkQuotient (.of R H) (pointCentralizer S)).hom
+
+/-- The inclusion of the centralizer of `S` into the ambient group identifies its `A`-points with
+the centralizer of the image of `S` in the group of `A`-points. -/
+theorem range_mapDomain_mkPointCentralizer (S : Set (WithConv (H →ₐ[R] R)))
+    (A : Type w) [CommRing A] [Algebra R A] :
+    (BialgHom.mapDomain (A := A) (mkPointCentralizer S)).range =
+      Subgroup.centralizer (AlgHom.mapValue (H := H) (Algebra.ofId R A) '' S) := by
+  ext x
+  rw [← SetLike.mem_coe, MonoidHom.coe_range, CommHopfAlgCat.range_mapDomain_mkQuotient,
+    SetLike.mem_coe, Subgroup.mem_centralizer_iff, Set.forall_mem_image]
+  exact mem_quotientPointsSubgroup_pointCentralizer_iff S (.of R A) x
+
+/-- The inclusion of the centralizer of `g` into the ambient group identifies its `A`-points with
+the centralizer of `g` in the group of `A`-points. -/
+theorem range_mapDomain_mkPointCentralizer_singleton (g : WithConv (H →ₐ[R] R))
+    (A : Type w) [CommRing A] [Algebra R A] :
+    (BialgHom.mapDomain (A := A) (mkPointCentralizer {g})).range =
+      Subgroup.centralizer {AlgHom.mapValue (H := H) (Algebra.ofId R A) g} := by
+  rw [range_mapDomain_mkPointCentralizer, Set.image_singleton]
+
+/-- The inclusion of the centralizer of `S` into the ambient group is injective on points. -/
+theorem mapDomain_mkPointCentralizer_injective (S : Set (WithConv (H →ₐ[R] R)))
+    (A : Type*) [CommRing A] [Algebra R A] :
+    Function.Injective (BialgHom.mapDomain (A := A) (mkPointCentralizer S)) :=
+  BialgHom.mapDomain_injective_of_surjective _
+    (CommHopfAlgCat.mkQuotient_surjective (.of R H) (pointCentralizer S))
+
+/-- A point lies in its own centralizer. -/
+theorem mem_quotientPointsSubgroup_pointCentralizer_self (g : WithConv (H →ₐ[R] R)) :
+    g ∈ CommHopfAlgCat.quotientPointsSubgroup (.of R H) (pointCentralizer {g})
+      (CommAlgCat.of R R) := by
+  rw [quotientPointsSubgroup_pointCentralizer]
+  exact Subgroup.mem_centralizer_singleton_iff.mpr rfl
+
+/-- **A commutative closed subgroup lies in the centralizer of its points.** If the closed subgroup
+defined by `J` is commutative and contains `S`, it is contained in the centralizer of `S`. -/
+theorem pointCentralizer_le_of_isCocomm {J : HopfIdeal R H}
+    [Coalgebra.IsCocomm R (CommHopfAlgCat.quotient (.of R H) J)] {S : Set (WithConv (H →ₐ[R] R))}
+    (hS : ∀ s ∈ S, s ∈ CommHopfAlgCat.quotientPointsSubgroup (.of R H) J (CommAlgCat.of R R)) :
+    pointCentralizer S ≤ J := by
+  refine (le_iff_forall_quotientPointsSubgroup_le (H := .of R H) _ _).mpr fun A x hx ↦ ?_
+  refine (mem_quotientPointsSubgroup_pointCentralizer_iff S A x).mpr fun s hs ↦ ?_
+  -- The instance is not found by unification through the coordinate ring `.of R H`.
+  have := CommHopfAlgCat.instIsMulCommutativeQuotientPointsSubgroup (.of R H) J A
+  exact setLike_mul_comm (s := CommHopfAlgCat.quotientPointsSubgroup (.of R H) J A)
+    (CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup (.of R H) J (Algebra.ofId R A) (hS s hs)) hx
+
+/-- In a commutative affine group every centralizer is the whole group. -/
+@[simp]
+theorem pointCentralizer_eq_bot [Coalgebra.IsCocomm R H] (S : Set (WithConv (H →ₐ[R] R))) :
+    pointCentralizer S = ⊥ :=
+  eq_of_forall_quotientPointsSubgroup_eq (H := .of R H) fun A ↦ by
+    rw [CommHopfAlgCat.quotientPointsSubgroup_bot, eq_top_iff]
+    exact fun x _ ↦ (mem_quotientPointsSubgroup_pointCentralizer_iff S A x).mpr fun _ _ ↦
+      .all _ _
+
 /-- **Points of the centralizer over an extension of the base.** Let `K` be a commutative
 `R`-algebra, `γ ∈ G(K)`, and let `A` be a `K`-algebra. An `A`-point of `G`, regarded as a point of
 `G_K`, lies in the centralizer of `γ` in `G_K` if and only if it commutes with the image of `γ` in
@@ -127,6 +197,46 @@ theorem baseChangePointsMulEquiv_mem_quotientPointsSubgroup_pointCentralizer_iff
   rw [mem_quotientPointsSubgroup_pointCentralizer_iff, Set.forall_mem_singleton,
     Subgroup.mem_centralizer_singleton_iff, h, Commute.symm_iff]
   exact commute_map_iff (AlgHom.baseChangePointsMulEquiv (k := R) (K := K)).injective
+
+/-- **The centralizer commutes with base change.** The base change to `K` of the centralizer of `S`
+is the centralizer of the image of `S` in the group of points of `G_K`. -/
+theorem baseChangeHopfIdeal_pointCentralizer {K : Type w} [CommRing K] [Algebra R K]
+    (S : Set (WithConv (H →ₐ[R] R))) :
+    CommHopfAlgCat.baseChangeHopfIdeal (K := K) (H := .of R H) (pointCentralizer S) =
+      pointCentralizer (H := K ⊗[R] H) (AlgHom.pointsBaseChange K '' S) := by
+  refine eq_of_forall_quotientPointsSubgroup_eq (H := .of K (K ⊗[R] H)) fun A ↦ ?_
+  let : Algebra R A := Algebra.compHom A (algebraMap R K)
+  have : IsScalarTower R K A := .of_algebraMap_eq' rfl
+  ext x
+  obtain ⟨x, rfl⟩ := (AlgHom.baseChangePointsMulEquiv (k := R) (K := K) (A := H)).surjective x
+  refine (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_baseChangePointsMulEquiv_mem (H := .of R H)
+    (pointCentralizer S) x).symm.trans ?_
+  rw [mem_quotientPointsSubgroup_pointCentralizer_iff]
+  refine Iff.trans ?_ (mem_quotientPointsSubgroup_pointCentralizer_iff (H := K ⊗[R] H) _ A _).symm
+  rw [Set.forall_mem_image]
+  refine forall₂_congr fun s _ ↦ ?_
+  have h : AlgHom.mapValue (Algebra.ofId K A) (AlgHom.pointsBaseChange K s) =
+      AlgHom.baseChangePointsMulEquiv (k := R) (K := K)
+        (AlgHom.mapValue (Algebra.ofId R A) s) := by
+    ext; simp
+  rw [h]
+  exact (commute_map_iff (AlgHom.baseChangePointsMulEquiv (k := R) (K := K)).injective).symm
+
+/-- **The centralizer of a conjugate.** The centralizer of `y * S * y⁻¹` is the conjugate by `y` of
+the centralizer of `S`. -/
+theorem pointCentralizer_image_conj (y : WithConv (H →ₐ[R] R)) (S : Set (WithConv (H →ₐ[R] R))) :
+    pointCentralizer (MulAut.conj y '' S) = (pointCentralizer S).conjugate y := by
+  refine eq_conjugate_of_forall_mem_iff y fun A x ↦ ?_
+  rw [mem_quotientPointsSubgroup_pointCentralizer_iff,
+    mem_quotientPointsSubgroup_pointCentralizer_iff, Set.forall_mem_image]
+  refine forall₂_congr fun s _ ↦ ?_
+  rw [MulAut.conj_apply, map_mul, map_mul, map_inv]
+  exact commute_map_iff (MulAut.conj (AlgHom.mapValue (Algebra.ofId R A) y)).injective
+
+/-- The centralizer of `y * g * y⁻¹` is the conjugate by `y` of the centralizer of `g`. -/
+theorem pointCentralizer_conj (y g : WithConv (H →ₐ[R] R)) :
+    pointCentralizer {y * g * y⁻¹} = (pointCentralizer {g}).conjugate y := by
+  rw [← pointCentralizer_image_conj, Set.image_singleton, MulAut.conj_apply]
 
 /-- Let `N` be the closed subgroup defined by `I`. The base-valued points of the centralizer of `S`
 in `N` are the elements of `N(R)` that centralize `S`. -/

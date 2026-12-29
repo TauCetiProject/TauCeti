@@ -7,8 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Frobenius.Isogeny
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Hom.Basic
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Hom.Kernel
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Hom.Kernel
 import TauCeti.AlgebraicGeometry.Frobenius.Thickening
 
 /-!
@@ -35,7 +34,7 @@ characteristic `p`. No hypothesis is made on the fibres of `E` or on the base.
   `F^n` followed by the relative Frobenius of `E^{(p^n)}`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isogenyOfDegree_iterateRelativeFrobenius`: it is an
   isogeny of degree `p ^ n`.
-* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.ker_kernel_ι_iterateRelativeFrobenius`: its kernel is
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.kernelIdeal_iterateRelativeFrobenius`: its kernel is
   the closed subscheme `p ^ n [0]` of `E`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isOfExactOrder_one_prime_pow` and
   `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isCyclicSubgroup_ker_zero_pow`: the zero section has
@@ -153,41 +152,28 @@ theorem isogenyOfDegree_iterateRelativeFrobenius :
 
 /-! ### The kernel -/
 
-/-- **The inverse image of the origin under `F^n` is `p ^ n [0]`**: the ideal sheaf of the zero
-section of `E^{(p^n)}` pulls back along the `n`-fold relative Frobenius to the `p ^ n`-th power of
+/-- **The kernel of the `n`-fold relative Frobenius is `p ^ n [0]`**, as a closed subscheme of `E`:
+the ideal sheaf of the zero section of `E^{(p^n)}` pulls back along `F^n` to the `p ^ n`-th power of
 that of the zero section of `E`. -/
 @[simp]
-theorem ker_zero_comap_iterateRelativeFrobenius :
-    (E.baseChange (S.iterateFrobenius p hS n)).zero.ker.comap
-        (E.iterateRelativeFrobenius p hS n).hom.hom.hom.left =
-      E.zero.ker ^ p ^ n := by
+theorem kernelIdeal_iterateRelativeFrobenius :
+    kernelIdeal (E.iterateRelativeFrobenius p hS n) = E.zero.ker ^ p ^ n := by
   -- the zero section of the twist is the pullback of the zero section of `E`
   have h := (E.isPullback_baseChange (S.iterateFrobenius p hS n)).ker_eq_comap_of_comp_eq_id
     E.zero_comp (E.baseChange (S.iterateFrobenius p hS n)).zero_comp (by simp)
-  rw [h, ← Scheme.IdealSheafData.comap_comp, iterateRelativeFrobenius_left_baseChangeIso_hom_assoc,
+  rw [kernelIdeal_def, h, ← Scheme.IdealSheafData.comap_comp,
+    iterateRelativeFrobenius_left_baseChangeIso_hom_assoc,
     Scheme.Hom.iterateRelativeFrobenius_fst]
   exact Scheme.IdealSheafData.comap_iterateFrobenius_eq_pow_of_locallyPrincipal _
     (Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension E.zero
       E.zero_comp).isEffectiveCartier.locallyPrincipal n
 
-/-- **The kernel of the `n`-fold relative Frobenius is `p ^ n [0]`**, as a closed subscheme of
-`E`. -/
-@[simp]
+/-- The kernel of the `n`-fold relative Frobenius in the category of group schemes over `S` is
+`p ^ n [0]`, as a closed subscheme of `E`. -/
 theorem ker_kernel_ι_iterateRelativeFrobenius :
     (kernel.ι ((CommGrp.forget₂Grp (Over S)).map
       (E.iterateRelativeFrobenius p hS n))).hom.hom.left.ker = E.zero.ker ^ p ^ n := by
-  rw [← ker_zero_comap_iterateRelativeFrobenius E p hS n]
-  -- the kernel is the fibre of `F^n` over the unit of the group law, which is the zero section
-  have h : IsPullback
-      (kernel.ι ((CommGrp.forget₂Grp (Over S)).map
-        (E.iterateRelativeFrobenius p hS n))).hom.hom.left
-      (kernel ((CommGrp.forget₂Grp (Over S)).map (E.iterateRelativeFrobenius p hS n))).X.hom
-      (E.iterateRelativeFrobenius p hS n).hom.hom.hom.left
-      (E.baseChange (S.iterateFrobenius p hS n)).zero := by
-    rw [← one_left]
-    -- `CommGrp.forget₂Grp` keeps the underlying morphism of schemes, by definition
-    exact GroupScheme.isPullback_kernel_left _
-  exact Scheme.IdealSheafData.ker_eq_comap_of_isPullback _ h
+  rw [ker_kernel_ι_left, kernelIdeal_iterateRelativeFrobenius]
 
 include hS in
 /-- **The zero section has exact order `p ^ n`** over every base of characteristic `p`: the divisor
@@ -195,13 +181,12 @@ include hS in
 theorem isOfExactOrder_one_prime_pow : E.IsOfExactOrder 1 (p ^ n) := by
   -- the divisor `p ^ n [0]` is the kernel of the `n`-fold relative Frobenius
   rw [isOfExactOrder_iff_of_multiplesDivisor_eq (multiplesDivisor_one_left (p ^ n)),
-    ← E.ker_zero_comap_iterateRelativeFrobenius p hS n]
-  exact exists_grpObj_isMonHom_comap_ker_zero (hom_hom_hom_left_comp_structureMap _)
-    (zero_comp_hom_hom_hom_left _)
+    ← E.kernelIdeal_iterateRelativeFrobenius p hS n]
+  exact exists_grpObj_isMonHom_kernelIdeal _
 
 include hS in
 /-- **The divisor `p ^ n [0]` is a cyclic subgroup of order `p ^ n`.** It is the kernel of the
-`n`-fold relative Frobenius by `ker_kernel_ι_iterateRelativeFrobenius`. -/
+`n`-fold relative Frobenius by `kernelIdeal_iterateRelativeFrobenius`. -/
 theorem isCyclicSubgroup_ker_zero_pow : E.IsCyclicSubgroup (E.zero.ker ^ p ^ n) (p ^ n) := by
   simpa using (E.isOfExactOrder_one_prime_pow p hS n).isCyclicSubgroup_multiplesDivisor
 

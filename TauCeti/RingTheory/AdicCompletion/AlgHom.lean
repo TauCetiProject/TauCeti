@@ -57,9 +57,10 @@ at a prime.
 (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
 * `AdicCompletion.congrₐ`: the isomorphism of completions induced by an algebra isomorphism,
-  with `AdicCompletion.toAlgHom_congrₐ` (it is `mapₐ` of the underlying homomorphism),
-  `AdicCompletion.evalₐ_congrₐ`, `AdicCompletion.congrₐ_of`, and the laws
-  `AdicCompletion.congrₐ_refl`, `AdicCompletion.congrₐ_symm` and `AdicCompletion.congrₐ_trans`.
+  with `AdicCompletion.toAlgHom_congrₐ` (it is `mapₐ` of the underlying homomorphism), its pointwise
+  form `AdicCompletion.congrₐ_apply`, `AdicCompletion.evalₐ_congrₐ`, `AdicCompletion.congrₐ_of`,
+  and the laws `AdicCompletion.congrₐ_refl`, `AdicCompletion.congrₐ_symm` and
+  `AdicCompletion.congrₐ_trans`.
 * `IsAdicComplete.liftAlgHomSucc`: the algebra map to an `I`-adically complete ring assembled from
   compatible algebra maps to the quotients `S ⧸ I ^ (n + 1)`, a reindexing of Mathlib's
   `IsAdicComplete.liftAlgHom` convenient when level `0` should be `S ⧸ I` rather than the zero
@@ -297,6 +298,11 @@ theorem toAlgHom_congrₐ (e : S ≃ₐ[R] S') (he : I.map e = I') :
     (congrₐ e he : AdicCompletion I S →ₐ[R] AdicCompletion I' S') =
       mapₐ (e : S →ₐ[R] S') (he ▸ Ideal.le_comap_map) :=
   AlgHom.ext fun _ ↦ rfl
+
+/-- Pointwise form of `AdicCompletion.toAlgHom_congrₐ`. -/
+theorem congrₐ_apply (e : S ≃ₐ[R] S') (he : I.map e = I') (x : AdicCompletion I S) :
+    congrₐ e he x = mapₐ (e : S →ₐ[R] S') (he ▸ Ideal.le_comap_map) x :=
+  DFunLike.congr_fun (toAlgHom_congrₐ e he) x
 
 /-- The identity isomorphism of `S` induces the identity isomorphism of `AdicCompletion I S`. -/
 @[simp]

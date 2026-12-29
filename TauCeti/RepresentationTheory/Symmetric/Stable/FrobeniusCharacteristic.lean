@@ -211,33 +211,12 @@ theorem stableFrobeniusCharacteristic_eq_sum_stablePsumPart (f : ClassFunction �
       ∑ ρ : n.Partition,
         (ClassFunction.toConjClasses f (partitionEquivConjClasses n ρ) / (zPart ρ : ℂ)) •
           stablePsumPart ℂ ρ := by
-  refine stableSymmetricSubmodule_ext fun d => Subtype.ext ?_
-  classical
-  -- the summand `π ↦ f(π) p_{ρ(π)}` is a class function, so the sum runs over conjugacy classes
-  let g : ClassFunction (MvPolynomial (Fin d) ℂ) (Perm (Fin n)) :=
-    ClassFunction.ofConjClasses fun C =>
-      ClassFunction.toConjClasses f C • psumPart (Fin d) ℂ ((partitionEquivConjClasses n).symm C)
-  have hg (π : Perm (Fin n)) :
-      g.val π = (f : Perm (Fin n) → ℂ) π • psumPart (Fin d) ℂ π.partition := by
-    simp only [g, ClassFunction.ofConjClasses_apply, ClassFunction.toConjClasses_mk,
-      psumPart_partitionEquivConjClasses_symm_mk]
-  rw [coe_stableSymmetricProj_stableFrobeniusCharacteristic_eq_sum_psumPart,
-    ← Finset.sum_congr rfl fun π _ => hg π, ClassFunction.sum_eq_sum_conjClasses,
-    ← (partitionEquivConjClasses n).sum_comp, Finset.smul_sum]
+  apply stableSymmetricProj_injective (d := n) le_rfl
+  apply Subtype.ext
+  rw [stableSymmetricProj_stableFrobeniusCharacteristic le_rfl,
+    frobeniusCharacteristic_eq_sum_div_zPart_smul_psumPart]
   simp only [map_sum, map_smul, Submodule.coe_sum, Submodule.coe_smul,
-    coe_stableSymmetricProj_stablePsumPart, g, ClassFunction.toConjClasses_ofConjClasses,
-    Equiv.symm_apply_apply]
-  -- the class of cycle type `ρ` has `n! / z_ρ` elements
-  refine Finset.sum_congr rfl fun ρ _ => ?_
-  have hcard : (Nat.card (partitionEquivConjClasses n ρ).carrier : ℂ) * zPart ρ =
-      n.factorial := by
-    exact_mod_cast card_carrier_partitionEquivConjClasses_mul_zPart ρ
-  have hz : (zPart ρ : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (zPart_pos ρ).ne'
-  have hc : (Nat.card (partitionEquivConjClasses n ρ).carrier : ℂ) ≠ 0 :=
-    left_ne_zero_of_mul (hcard ▸ Nat.cast_ne_zero.mpr n.factorial_ne_zero)
-  rw [← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul ℂ, smul_smul, smul_smul, ← hcard]
-  congr 1
-  field_simp
+    coe_stableSymmetricProj_stablePsumPart]
 
 /-- **The Frobenius characteristic of the trivial character is the complete homogeneous symmetric
 function**, `ch_n(1) = h_n`. -/

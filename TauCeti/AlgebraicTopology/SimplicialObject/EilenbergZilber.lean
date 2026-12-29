@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.QuasiIso
+public import TauCeti.Algebra.Homology.Bifunctor.Homotopy
 public import TauCeti.Algebra.Homology.Homotopy.JointlyEpi
 public import TauCeti.AlgebraicTopology.SimplicialObject.Shuffle
 public import TauCeti.AlgebraicTopology.SimplicialSet.EilenbergZilber
@@ -40,6 +41,10 @@ since they are natural in the simplicial sets and in the coefficients.
   `SimplicialObject.evalChains_tensorHom_evalChains_f_shuffleAlexanderWhitneyHomotopy_hom`.
 * `CategoryTheory.SimplicialObject.eilenbergZilberHomotopyEquiv`: the Eilenberg–Zilber theorem.
 * `CategoryTheory.SimplicialObject.quasiIso_shuffle`: the shuffle map is a quasi-isomorphism.
+* `CategoryTheory.SimplicialObject.quasiIso_whiskerLeft_alexanderWhitney`: so is the
+  Alexander–Whitney map tensored with a complex on the left.
+* `SimplicialObject.homologyMap_shuffle_comp_homologyMap_alexanderWhitney`: on homology, the shuffle
+  map followed by the Alexander–Whitney map is the identity.
 
 ## References
 
@@ -279,5 +284,19 @@ instance quasiIso_shuffle [CategoryWithHomology C] : QuasiIso (shuffle A B) := b
 instance quasiIso_alexanderWhitney [CategoryWithHomology C] : QuasiIso (alexanderWhitney A B) := by
   rw [← eilenbergZilberHomotopyEquiv_hom]
   infer_instance
+
+/-- The Alexander–Whitney map, tensored with a complex on the left, is a quasi-isomorphism. -/
+instance quasiIso_whiskerLeft_alexanderWhitney [CategoryWithHomology C] (K : ChainComplex C ℕ) :
+    QuasiIso (K ◁ alexanderWhitney A B) := by
+  rw [whiskerLeft_eq_mapBifunctorMap, ← eilenbergZilberHomotopyEquiv_hom]
+  exact ⟨fun n ↦ HomotopyEquiv.quasiIsoAt_mapBifunctorMap _ _ (HomotopyEquiv.refl K)
+    (eilenbergZilberHomotopyEquiv A B) n⟩
+
+/-- On homology, the shuffle map followed by the Alexander–Whitney map is the identity. -/
+@[reassoc (attr := simp)]
+lemma homologyMap_shuffle_comp_homologyMap_alexanderWhitney [CategoryWithHomology C] (n : ℕ) :
+    homologyMap (shuffle A B) n ≫ homologyMap (alexanderWhitney A B) n = 𝟙 _ := by
+  rw [← HomologicalComplex.homologyMap_comp, (shuffleAlexanderWhitneyHomotopy A B).homologyMap_eq,
+    HomologicalComplex.homologyMap_id]
 
 end CategoryTheory.SimplicialObject
