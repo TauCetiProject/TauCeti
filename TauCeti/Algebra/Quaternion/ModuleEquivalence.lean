@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Algebra.Tower
 public import TauCeti.Algebra.Category.ModuleCat.ConjLinearSpace
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Quaternion.ConjLinear
 public import TauCeti.Algebra.Quaternion.LinearMap
 
@@ -54,15 +56,9 @@ def restrictHamiltonObj (M : ModuleCat.{u} ℍ) : QuaternionicSpace.{u} :=
   letI := Module.compHom M ofComplex.toRingHom
   letI := Module.restrictScalars ℝ ℍ M
   letI := IsScalarTower.restrictScalars ℝ ℍ M
-  letI : IsScalarTower ℝ ℂ M := IsScalarTower.of_algebraMap_smul fun r x ↦ by
-    -- The restricted scalar actions hide both algebra maps from the commutes rewrite.
-    change ofComplex (algebraMap ℝ ℂ r) • x = (algebraMap ℝ ℍ r) • x
-    rw [ofComplex.commutes]
+  letI := ofComplex.isScalarTower_compHom (M := M)
   let ρ : ℍ →ₐ[ℝ] Module.End ℝ M := Algebra.lsmul ℝ ℝ M
-  have h : ρ.comp ofComplex = Algebra.lsmul ℝ ℝ M := by
-    refine AlgHom.ext fun z ↦ LinearMap.ext fun x ↦ ?_
-    rw [AlgHom.comp_apply, Algebra.lsmul_apply]
-    exact complex_smul M z x
+  have h : ρ.comp ofComplex = Algebra.lsmul ℝ ℝ M := (ρ.comp ofComplex).lsmul_compHom.symm
   have hj : (fun x : M ↦ 𝐣 • x) = ⇑(conjLinearOfAction ρ h) := by
     funext x
     rw [conjLinearOfAction_apply, Algebra.lsmul_apply]
@@ -209,12 +205,19 @@ private def restrictHamiltonLinearIso :
     (restrictHamilton.obj X.toHamiltonModule).space ≅ X.space := by
   let := Module.restrictScalars ℝ ℂ X.space
   let := IsScalarTower.restrictScalars ℝ ℂ X.space
-  have hc (z : ℂ) (x : X.space) :
-      (z : ℍ) • X.toHamilton x = X.toHamilton (z • x) :=
-    actionOfConjLinear_coeComplex X.j (square X) z x
-  let e : (restrictHamilton.obj X.toHamiltonModule).space ≃+ X.space := X.toHamilton.symm
-  exact (e.toLinearEquiv (R := ℂ) fun z x ↦
-    (complex_smul X.toHamiltonModule z x).symm.trans (hc z x)).toModuleIso
+  exact ofComplex.toRingHom.restrictScalarsIsoOfAddEquiv
+    (Z := X.toHamiltonModule) (W := X.space) X.toHamilton.symm fun z x ↦
+      actionOfConjLinear_coeComplex X.j (square X) z x
+
+/-- The comparison acts by the inverse of the identification of vectors. -/
+private theorem restrictHamiltonLinearIso_hom_apply
+    (x : (restrictHamilton.obj X.toHamiltonModule).space) :
+    X.restrictHamiltonLinearIso.hom x = X.toHamilton.symm x := by
+  let := Module.restrictScalars ℝ ℂ X.space
+  let := IsScalarTower.restrictScalars ℝ ℂ X.space
+  exact ofComplex.toRingHom.restrictScalarsIsoOfAddEquiv_hom_apply
+    (Z := X.toHamiltonModule) (W := X.space) X.toHamilton.symm
+    (fun z y ↦ actionOfConjLinear_coeComplex X.j (square X) z y) x
 
 /-- The comparison of complex modules intertwines the quaternionic operators. -/
 private theorem restrictHamiltonLinearIso_comm
@@ -225,6 +228,7 @@ private theorem restrictHamiltonLinearIso_comm
   let := IsScalarTower.restrictScalars ℝ ℂ X.space
   have hj (y : X.space) : 𝐣 • X.toHamilton y = X.toHamilton (X.j y) :=
     actionOfConjLinear_j X.j (square X) y
+  rw [restrictHamiltonLinearIso_hom_apply, restrictHamiltonLinearIso_hom_apply]
   exact (congrArg X.toHamilton.symm (X.toHamiltonModule.restrictHamiltonObj_j x)).trans
     (hj x)
 
@@ -240,7 +244,7 @@ def restrictHamiltonIso : restrictHamilton.obj X.toHamiltonModule ≅ X :=
     (Y := X) X.restrictHamiltonLinearIso X.restrictHamiltonLinearIso_comm
   exact (ConcreteCategory.congr_hom h
     (eqToHom X.toHamiltonModule.restrictHamilton_space.symm (X.toHamilton x))).trans
-      (X.toHamilton.symm_apply_apply x)
+      ((X.restrictHamiltonLinearIso_hom_apply _).trans (X.toHamilton.symm_apply_apply x))
 
 end TauCeti.QuaternionicSpace
 

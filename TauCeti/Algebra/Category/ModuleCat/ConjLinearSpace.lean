@@ -57,7 +57,7 @@ instance : Category.{u} (ConjLinearSpace.{u} c) :=
 def hom (f : X ⟶ Y) : X.space ⟶ Y.space := f.hom.f
 
 /-- A morphism intertwines the operators. -/
-theorem comm (f : X ⟶ Y) (x : X.space) : hom f (X.j x) = Y.j (hom f x) :=
+@[simp] theorem comm (f : X ⟶ Y) (x : X.space) : hom f (X.j x) = Y.j (hom f x) :=
   ConcreteCategory.congr_hom f.hom.h x
 
 /-- Lift a complex-linear map that intertwines the operators. -/
