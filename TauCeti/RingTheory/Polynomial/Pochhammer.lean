@@ -107,6 +107,8 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
 * `TauCeti.ascPochhammer_eval_eq_prod_range`: `(x)ₙ = x (x + 1) ⋯ (x + n - 1)` as a product over
   `Finset.range n`.
 * `TauCeti.ascPochhammer_eval_nonneg`: `0 ≤ (x)ₙ` for `x ≥ 0` in an ordered semiring.
+* `TauCeti.abs_descPochhammer_eval_neg`: `|(−x)^(n↓)| = x^(n↑)` for `x ≥ 0` in a linearly ordered
+  ring.
 * `TauCeti.descPochhammer_eval_neg`: `(−r)^(n↓) = (−1)ⁿ r^(n↑)`, with its value
   `TauCeti.descPochhammer_eval_neg_one`: `(−1)(−2)⋯(−n) = (−1)ⁿ n!`, and
   `TauCeti.abs_descPochhammer_eval_neg_one`: the absolute value `n!` in a linearly ordered ring.
@@ -830,6 +832,14 @@ theorem descPochhammer_eval_neg [Ring R] (r : R) (n : ℕ) :
   rw [neg_neg] at h
   rw [h, ← mul_assoc, ← pow_add, Even.neg_one_pow ⟨n, rfl⟩, one_mul]
 
+/-- The absolute value of the falling factorial of degree `n` at `-x`, for `x ≥ 0`, is the rising
+factorial of degree `n` at `x`. -/
+theorem abs_descPochhammer_eval_neg [Ring R] [LinearOrder R] [IsOrderedRing R] {x : R}
+    (hx : 0 ≤ x) (n : ℕ) :
+    |(descPochhammer R n).eval (-x)| = (ascPochhammer R n).eval x := by
+  rw [descPochhammer_eval_neg, abs_mul, abs_neg_one_pow, one_mul,
+    abs_of_nonneg (ascPochhammer_eval_nonneg hx n)]
+
 /-- The falling factorial at `-1`: `(−1)(−2)⋯(−n) = (−1)ⁿ n!`. -/
 @[simp]
 theorem descPochhammer_eval_neg_one [Ring R] (n : ℕ) :
@@ -839,7 +849,7 @@ theorem descPochhammer_eval_neg_one [Ring R] (n : ℕ) :
 /-- The absolute value of the falling factorial at `-1` is `n!`. -/
 theorem abs_descPochhammer_eval_neg_one [Ring R] [LinearOrder R] [IsOrderedRing R] (n : ℕ) :
     |(descPochhammer R n).eval (-1)| = n.factorial := by
-  rw [descPochhammer_eval_neg_one, abs_mul, abs_neg_one_pow, one_mul, Nat.abs_cast]
+  rw [abs_descPochhammer_eval_neg zero_le_one, ascPochhammer_eval_one]
 
 /-- Multiplying the rising factorial by its next factor gives
 `(n + k) (n)ₖ = n k! C(n + k, k)`, including at `n = 0`. -/
