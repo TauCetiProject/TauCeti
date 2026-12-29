@@ -26,8 +26,12 @@ are the places below the `(s u)⁻¹ • 𝔅`, each exactly once
 `ValuationSubring.LiesOver.mem_range_iff_comap_eq`). If `φ` is an arithmetic Frobenius at `𝔅`, then
 `(s u)⁻¹ φ (s u)` is one at `(s u)⁻¹ • 𝔅`, and `y ∈ ℚ(μ)` has there the order of `s u y` at `𝔅`.
 This turns the product formula on valuations over `ℚ(μ)`
-(`TauCeti.GaloisRep.unramifiedProductFormula`), for a character unramified above `q` and an element
-`y` that is a unit where needed away from `q`, into a sum over the units mod `M`.
+(`TauCeti.GaloisRep.unramifiedProductFormula`) into a sum over the units mod `M`.
+
+The formula is for a locally constant character `χ` of `Gal(Ω/ℚ(μ))` that is unramified at every
+finite place, and an element `y ∈ ℚ(μ)` that is a unit at every finite place not above `q` where
+`χ` is nontrivial on the decomposition group. Moreover `χ` has to be trivial at every element acting
+as complex conjugation for an embedding `σ : Ω → ℂ` with `σ y < 0`.
 
 ## Main results
 
@@ -51,9 +55,9 @@ arithmetic Frobenius element at a place `𝔅` of `Ω` above `q`, and `φ' u` au
 `ℚ(μ)` restricting to `(s u)⁻¹ φ (s u)`, with `s u` acting on `μ_M` by `u`. Let `χ` be a locally
 constant character of `Gal(Ω/ℚ(μ))` and `y ∈ ℚ(μ)`. Suppose that `χ` is trivial at every
 element acting as complex conjugation for an embedding `σ : Ω → ℂ` with `σ y < 0` and on the
-inertia groups above `q`, and at every other place of `Ω` trivial on the decomposition group, or on
-the inertia group with `y` a unit there. If `k u` is the order of `s u y` at `𝔅`, then
-`∑_u k u • χ (φ' u) = 0`. -/
+inertia groups above `q`, and at every place `B ≠ Ω` of `Ω` not above `q` trivial on the
+decomposition group, or on the inertia group with `y` a unit there. If `s u y` has the valuation of
+`q ^ k u` at `𝔅`, then `∑_u k u • χ (φ' u) = 0`. -/
 theorem unramifiedProductFormula_adjoin_of_modEq_one {M : ℕ} [NeZero M] {μ : Ω}
     (hμ : IsPrimitiveRoot μ M) {q : ℕ} (hq : q.Prime) (hqM : q ≡ 1 [MOD M])
     {𝔅 : ValuationSubring Ω} (h𝔅 : 𝔅.valuation (q : Ω) < 1) {φ : Gal(Ω/ℚ)}

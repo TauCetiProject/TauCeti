@@ -21,7 +21,7 @@ import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgr
 import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 
 /-!
-# Reciprocity at auxiliary primes for the odd components
+# Reciprocity at auxiliary primes
 
 Let `l` be a prime, `O` a `ℤ_l`-algebra, `ψ` an `O`-valued Dirichlet character mod `N` and
 `Υ = cycᵉ ψ` (`TauCeti.GaloisRep.cyclotomicPowDirichlet`), with `cyc` the `l`-adic cyclotomic
@@ -37,8 +37,8 @@ reciprocity law (`TauCeti.GaloisRep.sum_mul_smul_apply_eq_zero`) says that
 
 `(∑_u k_u uᵉ ψ(u)) · 2 (aᵉ - 1) · Z(φ) = 0`,
 
-the sum running over the units `u` mod `N m`, with `k_u = ord_𝔅 (s_u y)` for an element `s_u`
-acting on `μ_{N m}` by `u`.
+the sum running over the units `u` mod `N m`, with `k_u = ord_𝔅 (s_u y)`, normalised by
+`ord_𝔅 q = 1`, for an element `s_u` acting on `μ_{N m}` by `u`.
 
 The proof applies the product formula on valuations over `L = ℚ(μ_{N m})`, in which `q` splits
 completely (`TauCeti.GaloisRep.unramifiedProductFormula_adjoin_of_modEq_one`), to the character
@@ -295,7 +295,7 @@ fixing `μ_N` of the inertia groups at the places not above `l` and of the local
 prime, `φ` an arithmetic Frobenius element at a place `𝔅` of `Ω` above `q`, `a ≡ 1 mod N` prime
 to `l`, and `y ∈ Ω` fixed by `Gal(Ω/ℚ(μ_{N m}))` such that at every place `B` of `Ω` prime to
 `l q`, either `Z` vanishes on the decomposition group or `y` is a unit. For elements `s u` acting
-on `μ_{N m}` by the units `u` mod `N m` and `k u = ord_𝔅 (s u y)`,
+on `μ_{N m}` by the units `u` mod `N m` and `k u = ord_𝔅 (s u y)`, normalised by `ord_𝔅 q = 1`,
 `(∑_u k_u uᵉ ψ(u)) · 2 (aᵉ - 1) · Z(φ) = 0`. -/
 theorem sum_mul_smul_apply_eq_zero {R : Set (Gal(Ω/ℚ) →₀ O)} {Z : Gal(Ω/ℚ) → V}
     (hZ : Z ∈ cocycleSelmerModule O V

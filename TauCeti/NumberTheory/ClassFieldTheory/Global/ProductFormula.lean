@@ -11,17 +11,17 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.G
 /-!
 # The product formula for a character of the Galois group of a number field
 
-Let `K` be a number field, `Ω` an algebraic closure of `K`, `χ` a character of `Gal(Ω/K)` with
-values in an abelian group and `y ∈ Kˣ`. Suppose that `χ` is trivial at every element acting as
-complex conjugation for an embedding `σ : Ω → ℂ` with `σ y < 0` (there are none if `K` is totally
-complex or `y` is totally positive), and that at every finite place outside a finite set `χ` is
-trivial on the decomposition group, or on the inertia group with `y` a unit there. Then the product
-over that finite set of the local factors, the global Artin symbols of the ideles concentrated at
-one place with component `y`, read by `χ`, is trivial.
+Let `K` be a number field, `Ω` an algebraic closure of `K`, `χ` a continuous character of
+`Gal(Ω/K)` with values in a `T1` abelian group and `y ∈ Kˣ`. Suppose that `χ` is trivial at every
+element acting as complex conjugation for an embedding `σ : Ω → ℂ` with `σ y < 0` (there are none if
+`K` is totally complex or `y` is totally positive), and that at every finite place outside a finite
+set `χ` is trivial on the decomposition group, or on the inertia group with `y` a unit there. Then
+the product over that finite set of the local factors, the global Artin symbols of the ideles
+concentrated at one place with component `y`, read by `χ`, is trivial.
 
 The global Artin symbol of `y` is trivial, and it is the product of the local factors. Only the real
-places where `y` is negative contribute at infinity, and there the factors vanish: the Artin symbol
-of `-1` is a complex conjugation above the place
+places where `y` is negative contribute at infinity, and there the factors are trivial: the Artin
+symbol of `-1` is a complex conjugation above the place
 (`NumberField.InfinitePlace.IsReal.isComplexConjugation_mapOfAlgebra`).
 
 The tame product formula (`TauCeti.GaloisRep.tameProductFormula`) and the product formula on
@@ -30,7 +30,7 @@ valuations (`TauCeti.GaloisRep.unramifiedProductFormula`) follow by evaluating t
 ## Main results
 
 * `TauCeti.ClassFieldTheory.prod_lift_finiteIdeleArtinMap_eq_one`: the product of the local
-  factors at a finite set of places, outside which they vanish, is trivial.
+  factors at a finite set of places, outside which they are trivial, is trivial.
 * `TauCeti.ClassFieldTheory.prod_eq_one_of_lift_finiteIdeleArtinMap_eq`: the same for a locally
   constant character with no topology on its values, stated through the values of the local factors.
 -/
@@ -96,12 +96,13 @@ theorem prod_lift_finiteIdeleArtinMap_eq_one {G : Type*} [CommGroup G] [Topologi
       ⟨h.1, (v.valuedAdicCompletion_algebraMap (y : K)).trans h.2⟩)
 
 /-- **The product formula, from the values of the local factors.** Let `χ` be a locally constant
-character of `Gal(Ω/K)` with values in an abelian group, `w i` distinct places of `K` and `y ∈ Kˣ`,
-subject to the conditions of `TauCeti.ClassFieldTheory.prod_lift_finiteIdeleArtinMap_eq_one` at the
-real places and outside the `w i`. If the global Artin symbol of the idele concentrated at `w i`
-with component `y` is read by `χ` as `c i`, then `∏ i, c i = 1`. The reading is through any
-isomorphism `ψ` of `Ω` with `AlgebraicClosure K`, with `χ` bundled as the continuous character `χc`
-for the discrete topology on the values. -/
+character of `Gal(Ω/K)` with values in an abelian group, `w i` finitely many distinct finite places
+of `K` and `y ∈ Kˣ`, subject to the conditions of
+`TauCeti.ClassFieldTheory.prod_lift_finiteIdeleArtinMap_eq_one` at the real places and outside the
+`w i`. If the global Artin symbol of the idele concentrated at `w i` with component `y` is read by
+`χ` as `c i`, then `∏ i, c i = 1`. The reading is through any isomorphism `ψ` of `Ω` with
+`AlgebraicClosure K`, with `χ` bundled as the continuous character `χc` for the discrete topology on
+the values. -/
 theorem prod_eq_one_of_lift_finiteIdeleArtinMap_eq {M : Type*} [CommGroup M] {ι : Type*} [Fintype ι]
     (χ : (Ω ≃ₐ[K] Ω) →* M) (hχ : IsLocallyConstant χ) {w : ι → HeightOneSpectrum (𝓞 K)}
     (hw : Function.Injective w) (y : Kˣ)

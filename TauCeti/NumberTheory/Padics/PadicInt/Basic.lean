@@ -377,7 +377,7 @@ theorem isUnit_natCast_iff {n : ℕ} : IsUnit (n : ℤ_[p]) ↔ ¬p ∣ n := by
 
 variable (O : Type*) [Semiring O] [Algebra ℤ_[p] O] in
 /-- In a module over a `ℤ_[p]`-algebra `O`, an element is killed by `m ≠ 0` exactly when it is
-killed by the `p`-part `p ^ v_p(m)` of `m`: the other factor of `m` is a unit of `ℤ_[p]`. -/
+killed by the `p`-part `p ^ v_p(m)` of `m`. -/
 theorem pow_factorization_smul_eq_zero_iff {V : Type*} [AddCommMonoid V] [Module O V] {x : V}
     {m : ℕ} (hm : m ≠ 0) : p ^ m.factorization p • x = 0 ↔ m • x = 0 := by
   have hp : ¬p ∣ m / p ^ m.factorization p := Nat.not_dvd_ordCompl Fact.out hm

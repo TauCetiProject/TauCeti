@@ -25,8 +25,8 @@ every other finite place `χ` is trivial on the decomposition group, or on the i
 `y` a unit there. Then `∑ i, b i • χ (γ i) = 0`.
 
 The proof reads `χ` on the global Artin symbol of `y`, which is trivial, as a product of local
-factors (`TauCeti.ClassFieldTheory.prod_eq_one_of_lift_finiteIdeleArtinMap_eq`), which vanish
-outside the `w i`. At `w i` the local Artin symbol `g` of `y` lies in inertia
+factors (`TauCeti.ClassFieldTheory.prod_eq_one_of_lift_finiteIdeleArtinMap_eq`), which are
+trivial outside the `w i`. At `w i` the local Artin symbol `g` of `y` lies in inertia
 and moves an `m`-th root of a uniformizer by `ζ ^ b i`
 (`TauCeti.PadicAlgCl.apply_eq_mul_of_geometricArtinMap_eq`); since `χ` and the Kummer
 character of that root map inertia onto a cyclic group, `χ g = χ (γ i) ^ b i`.

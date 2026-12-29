@@ -284,7 +284,7 @@ variable {G : Type*} [Group G] [TopologicalSpace G] {O : Type*} {A : Type*} [Com
   [IsScalarTower O A V] {ρ : G → A} {X : Set G} {L : Set (G →₀ A)} {c : G → V}
 
 /-- **The value at `1`.** A member `c` of the Selmer module vanishes at `1` once some `ρ g` fixes
-`c 1`: `c g = c (g * 1) = c g + c 1`. -/
+`c 1`. -/
 theorem apply_one_eq_zero_of_mem_cocycleSelmerModule (hc : c ∈ cocycleSelmerModule O V ρ X L)
     {g : G} (hg : ρ g • c 1 = c 1) : c 1 = 0 := by
   have := apply_mul_of_mem_cocycleSelmerModule hc g 1

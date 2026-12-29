@@ -15,11 +15,12 @@ import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgr
 # The product formula on valuations
 
 Let `L` be a number field, `Ω` an algebraic closure of `L` and `χ` a locally constant character
-of `Gal(Ω/L)`. Let `w i` be distinct places of `L`, with places `A i` of `Ω` above them at which
-`χ` is unramified, and arithmetic Frobenius elements `φ i` at `A i`. Let `y ∈ Lˣ`. Suppose that
-`χ` is trivial at every element acting as complex conjugation for an embedding `σ : Ω → ℂ` with
-`σ y < 0`, and that at every other finite place `χ` is trivial on the decomposition group, or on
-the inertia group with `y` a unit there. Then `∑ i, ord_{w i}(y) • χ (φ i) = 0`.
+of `Gal(Ω/L)`. Let `w i` be finitely many distinct finite places of `L`, with places `A i` of `Ω`
+above them at which `χ` is unramified, and arithmetic Frobenius elements `φ i` at `A i`. Let
+`y ∈ L`. Suppose that `χ` is trivial at every element acting as complex conjugation for an
+embedding `σ : Ω → ℂ` with `σ y < 0`, and that at every other finite place `χ` is trivial on the
+decomposition group, or on the inertia group with `y` a unit there. In particular `χ` is unramified
+at every finite place. Then `∑ i, ord_{w i}(y) • χ (φ i) = 0`.
 
 The proof reads `χ` on the global Artin symbol of `y`, which is trivial, as a product of local
 factors (`TauCeti.ClassFieldTheory.prod_eq_one_of_lift_finiteIdeleArtinMap_eq`). At a place where
@@ -32,17 +33,20 @@ and two homomorphisms out of `K_vˣ` that agree at the uniformizers agree
 
 * `TauCeti.PadicAlgCl.lift_finiteIdeleArtinMap_eq_zpow`: the local factor at an unramified place.
 * `TauCeti.ClassFieldTheory.lift_finiteIdeleArtinMap_eq_zpow_of_liesOver`: the same at a place
-  `B` of `Ω` above `v`, for an element of `K`.
+  `B` of `Ω` above `v`, for an element of `Kˣ`.
 * `TauCeti.GaloisRep.unramifiedProductFormula`: the product formula on valuations.
 
 ## References
 
-* The statement of `TauCeti.GaloisRep.unramifiedProductFormula` is the case of the product formula
-  on valuations `∑_v ord_v(y) • χ(φ_v) = 0` in which `y` is a unit away from the `w i` at every
-  place where `χ` is ramified. Its counterpart in https://github.com/leanprover-community/riemann-hypothesis (Apache 2.0, Copyright
-  2026 Anthropic, PBC) is `New.sum_ord_smul_frob_eq_zero` in
-  `src/Lib/ClassField/Global/ExistenceTheorem.lean`. No code was adapted: the proof here goes
-  through the local Artin maps and the global Artin map on finite ideles.
+* `TauCeti.GaloisRep.unramifiedProductFormula` is the product formula on valuations
+  `∑_v ord_v(y) • χ(φ_v) = 0` for a character `χ` that is unramified at every finite place, and
+  trivial at the complex conjugations above the real places where `y` is negative. The sum is over
+  the `w i` alone: at each finite place outside them, `y` is a unit or `χ` is trivial on the
+  decomposition group. Its counterpart in
+  https://github.com/leanprover-community/riemann-hypothesis (Apache 2.0, Copyright 2026 Anthropic,
+  PBC) is `New.sum_ord_smul_frob_eq_zero` in `src/Lib/ClassField/Global/ExistenceTheorem.lean`. No
+  code was adapted: the proof here goes through the local Artin maps and the global Artin map on
+  finite ideles.
 -/
 
 public section
@@ -147,12 +151,12 @@ open ClassFieldTheory
 
 /-- **The product formula on valuations.** Let `L` be a number field, `Ω` an algebraic closure of
 `L` and `χ` a locally constant character of `Gal(Ω/L)` with values in an abelian group. Let `w i`
-be distinct places of `L`, with places `A i` of `Ω` above them, at which `χ` is unramified, and
-arithmetic Frobenius elements `φ i` at `A i`. Let `y ∈ L`. Suppose that `χ` is trivial at
-every element acting as complex conjugation for an embedding `σ : Ω → ℂ` with `σ y < 0` (automatic
-for `L` totally complex, `AlgEquiv.not_forall_apply_eq_conj_of_isTotallyComplex`, or `y` totally
-positive), and that at every other finite place `χ` is trivial on the decomposition group, or on
-the inertia group with `y` a unit there. Then `∑ i, ord_{w i}(y) • χ (φ i) = 0`. -/
+be finitely many distinct finite places of `L`, with places `A i` of `Ω` above them, at which `χ` is
+unramified, and arithmetic Frobenius elements `φ i` at `A i`. Let `y ∈ L`. Suppose that `χ` is
+trivial at every element acting as complex conjugation for an embedding `σ : Ω → ℂ` with `σ y < 0`
+(automatic for `L` totally complex, `AlgEquiv.not_forall_apply_eq_conj_of_isTotallyComplex`, or `y`
+totally positive), and that at every other finite place `χ` is trivial on the decomposition group,
+or on the inertia group with `y` a unit there. Then `∑ i, ord_{w i}(y) • χ (φ i) = 0`. -/
 theorem unramifiedProductFormula {L : Type} {Ω : Type*} [Field L] [NumberField L] [Field Ω]
     [Algebra L Ω] [Normal L Ω] [IsAlgClosed Ω] {ι : Type*} [Fintype ι]
     (w : ι → HeightOneSpectrum (𝓞 L)) (A : ι → ValuationSubring Ω) (φ : ι → Ω ≃ₐ[L] Ω)

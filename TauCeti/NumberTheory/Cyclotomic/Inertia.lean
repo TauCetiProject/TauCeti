@@ -39,8 +39,8 @@ number field, see `TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Inertia/
   of the algebraic closure of a field, an element of inertia with trivial cyclotomic character mod
   `m` has trivial cyclotomic character mod `m a` for every unit `a` at `A`.
 * `TauCeti.GaloisRep.localModularCyclotomicCharacter_eq_one_of_mem_inertiaGroup`: at a place above
-  the prime `l`, an element of inertia whose `l`-adic cyclotomic character is an integer
-  `a ≡ 1 mod N` has trivial cyclotomic character mod `N`.
+  the prime `l`, an element of inertia whose `l`-adic cyclotomic character is a natural
+  number `a ≡ 1 mod N` has trivial cyclotomic character mod `N`.
 
 ## Provenance
 
@@ -147,9 +147,9 @@ theorem localModularCyclotomicCharacter_mul_eq_one_of_mem_inertiaGroup
   rwa [hgm, Units.val_one, rootsOfUnity.coe_mkOfPowEq, pow_val_one hη] at h
 
 /-- **Inertia above `l` with cyclotomic character `a ≡ 1 mod N`.** Let `g` lie in the inertia group
-of a place `A` above the prime `l`, and let its `l`-adic cyclotomic character be an integer
-`a ≡ 1 mod N`. Then `g` fixes the `N`-th roots of unity: those of `l`-power order as `a ≡ 1`, those
-of order prime to `l` as `g` is inertial. -/
+of a place `A` above the prime `l`, and let its `l`-adic cyclotomic character be a natural number
+`a ≡ 1 mod N`. Then the cyclotomic character mod `N` of `g` is trivial, that is, `g` fixes the
+`N`-th roots of unity. -/
 theorem localModularCyclotomicCharacter_eq_one_of_mem_inertiaGroup {l : ℕ} [Fact l.Prime]
     (hA : A.valuation (l : AlgebraicClosure K) < 1)
     (hg : g ∈ A.inertiaGroup Gal(AlgebraicClosure K/K)) {N a : ℕ} [NeZero (N : K)]
