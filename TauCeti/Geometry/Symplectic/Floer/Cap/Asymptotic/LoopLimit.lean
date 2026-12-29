@@ -275,12 +275,12 @@ theorem comp_mul_of_mem_periodicSolutions [IsManifold I ∞ M] [BoundarylessMani
   have hwR : (fun z ↦ w (z.1, ε * z.2)) = w ∘ R := funext fun z ↦ congrArg w (hR z).symm
   rw [hwR]
   refine of_mem_periodicSolutions hX hx (a := a)
-    (hw.comp R.contDiff.contMDiff.contMDiffOn fun z hz ↦ hz) fun t ↦ ?_
+    (hw.comp R.contDiff.contMDiff.contMDiffOn fun z hz ↦ by rwa [mem_preimage, hR]) fun t ↦ ?_
   refine ((h t).comp (tendsto_id.prodMap ((continuous_const_mul ε).tendsto t))).congr' ?_
   filter_upwards [(eventually_gt_atTop a).prod_inl (𝓝 t)] with z hz
   have hd : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I w (R z) :=
     (hw.contMDiffAt ((isOpen_lt continuous_const continuous_fst).mem_nhds
-      (show a < (R z).1 from hz))).mdifferentiableAt one_ne_zero
+      (by rw [hR]; exact hz))).mdifferentiableAt one_ne_zero
   have hR₁ : R (0, 1) = (0, ε) := by simp [hR]
   rw [comp_apply, mfderiv_comp z hd R.differentiableAt.mdifferentiableAt, mfderiv_eq_fderiv,
     R.fderiv]
