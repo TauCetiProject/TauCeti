@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Paulo Duarte
 module
 
 public import Mathlib.Topology.Algebra.Monoid.Defs
+public import Mathlib.Topology.Connected.LocallyConnected
 public import Mathlib.Topology.Connected.TotallyDisconnected
 public import Mathlib.Topology.Homeomorph.Defs
 public import TauCeti.Topology.Connected.Basic
@@ -39,6 +40,8 @@ Jordan curve theorem.
   continuous `A`-valued function on the intersection of two open sets covering the space is a
   difference of continuous functions on the two sets. A left-cancellative addition on `A` with
   continuous translations is enough.
+* `TauCeti.UnicoherentSpace.of_forall_exists_continuousOn_eq_add_of_locallyConnectedSpace`: on a
+  locally connected space the criterion needs no continuity of the translations.
 
 ## Implementation notes
 
@@ -124,14 +127,12 @@ theorem of_forall_not_disjoint [ConnectedSpace X]
   isPreconnected_inter s t hsc htc hs ht h :=
     (hsc.inter htc).isPreconnected_iff_forall_disjoint.2 fun c d ↦ H s t c d hsc htc hs ht h
 
-/-- **Cocycle criterion.** Let `A` be a nontrivial totally disconnected space with a
-left-cancellative addition that is continuous in each variable, for example a discrete group or `ℚ`.
-A connected space is unicoherent if, for every two open sets `U` and `V` covering it, every function
-`g` to `A` that is continuous on `U ∩ V` satisfies `b = a + g` on `U ∩ V` for some `a` continuous on
-`U` and `b` continuous on `V`. -/
-theorem of_forall_exists_continuousOn_eq_add {A : Type*} [Add A] [IsLeftCancelAdd A]
-    [TopologicalSpace A] [SeparatelyContinuousAdd A] [TotallyDisconnectedSpace A] [Nontrivial A]
-    [ConnectedSpace X]
+/-- The cocycle criterion under the hypothesis its proof uses: right translations of `A` preserve
+continuity of functions on open subsets of `X`. -/
+private theorem of_forall_exists_continuousOn_eq_add_aux {A : Type*} [Add A] [IsLeftCancelAdd A]
+    [TopologicalSpace A] [TotallyDisconnectedSpace A] [Nontrivial A] [ConnectedSpace X]
+    (hA : ∀ U : Set X, IsOpen U → ∀ a : X → A, ContinuousOn a U → ∀ m : A,
+      ContinuousOn (a · + m) U)
     (H : ∀ U V : Set X, IsOpen U → IsOpen V → U ∪ V = univ → ∀ g : X → A,
       ContinuousOn g (U ∩ V) → ∃ a b : X → A, ContinuousOn a U ∧ ContinuousOn b V ∧
         ∀ x ∈ U ∩ V, b x = a x + g x) :
@@ -157,14 +158,42 @@ theorem of_forall_exists_continuousOn_eq_add {A : Type*} [Add A] [IsLeftCancelAd
       (h : ∀ x ∈ r, x ∈ dᶜ ∩ cᶜ → s.piecewise (fun _ ↦ k) (fun _ ↦ l) x = m) : a p + m = b q :=
     hr.eq_of_eqOn_inter (f := (a · + m)) hd.isOpen_compl hc.isOpen_compl
       ((subset_univ r).trans hcov.ge)
-      ((SeparatelyContinuousAdd.continuous_add_const (a := m)).comp_continuousOn
-        (ha.mono inter_subset_right))
+      ((hA _ hd.isOpen_compl a ha m).mono inter_subset_right)
       (hb.mono inter_subset_right) (fun x hx ↦ by simp only [hab x hx.2, h x hx.1 hx.2])
       ⟨hpr, hpd⟩ ⟨hqr, hqc⟩
   have hk : a p + k = b q := key hs k hpst.1 hqst.1 fun x hx _ ↦ piecewise_eq_of_mem _ _ _ hx
   have hl : a p + l = b q := key ht l hpst.2 hqst.2 fun x hx hxcd ↦
     piecewise_eq_of_notMem _ _ _ fun hxs ↦ (hu.ge ⟨hxs, hx⟩).elim hxcd.2 hxcd.1
   exact hkl (add_left_cancel (hk.trans hl.symm))
+
+/-- **Cocycle criterion.** Let `A` be a nontrivial totally disconnected space with a
+left-cancellative addition that is continuous in each variable, for example a discrete group or `ℚ`.
+A connected space is unicoherent if, for every two open sets `U` and `V` covering it, every function
+`g` to `A` that is continuous on `U ∩ V` satisfies `b = a + g` on `U ∩ V` for some `a` continuous on
+`U` and `b` continuous on `V`. -/
+theorem of_forall_exists_continuousOn_eq_add {A : Type*} [Add A] [IsLeftCancelAdd A]
+    [TopologicalSpace A] [SeparatelyContinuousAdd A] [TotallyDisconnectedSpace A] [Nontrivial A]
+    [ConnectedSpace X]
+    (H : ∀ U V : Set X, IsOpen U → IsOpen V → U ∪ V = univ → ∀ g : X → A,
+      ContinuousOn g (U ∩ V) → ∃ a b : X → A, ContinuousOn a U ∧ ContinuousOn b V ∧
+        ∀ x ∈ U ∩ V, b x = a x + g x) :
+    UnicoherentSpace X :=
+  of_forall_exists_continuousOn_eq_add_aux (fun _ _ _ ha _ ↦
+    SeparatelyContinuousAdd.continuous_add_const.comp_continuousOn ha) H
+
+/-- **Cocycle criterion for locally connected spaces.** For a locally connected space `X`, the
+criterion `UnicoherentSpace.of_forall_exists_continuousOn_eq_add` needs no continuity of the
+addition of `A`: continuous functions from open subsets of `X` to `A` are locally constant. -/
+theorem of_forall_exists_continuousOn_eq_add_of_locallyConnectedSpace {A : Type*} [Add A]
+    [IsLeftCancelAdd A] [TopologicalSpace A] [TotallyDisconnectedSpace A] [Nontrivial A]
+    [ConnectedSpace X] [LocallyConnectedSpace X]
+    (H : ∀ U V : Set X, IsOpen U → IsOpen V → U ∪ V = univ → ∀ g : X → A,
+      ContinuousOn g (U ∩ V) → ∃ a b : X → A, ContinuousOn a U ∧ ContinuousOn b V ∧
+        ∀ x ∈ U ∩ V, b x = a x + g x) :
+    UnicoherentSpace X :=
+  of_forall_exists_continuousOn_eq_add_aux (fun _ hU _ ha m _ hx ↦
+    (continuousAt_const.congr <| (ha.eventually_eq_of_locallyConnectedSpace (hU.mem_nhds hx)).mono
+      fun _ hy ↦ congrArg (· + m) hy.symm).continuousWithinAt) H
 
 end UnicoherentSpace
 

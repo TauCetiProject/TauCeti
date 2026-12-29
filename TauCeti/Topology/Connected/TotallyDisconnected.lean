@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.Faithful
+public import Mathlib.Topology.Connected.LocallyConnected
 public import Mathlib.Topology.Connected.TotallyDisconnected
 public import Mathlib.Topology.Separation.Basic
 
@@ -16,12 +17,14 @@ A discrete set is totally disconnected, since a preconnected discrete set has at
 In a `T₁` space every finite set is discrete (`Set.Finite.isDiscrete`), which is how a finite
 ω-limit set is shown to be a single point. Likewise a continuous map from a preconnected space to a
 discrete space is constant, so it is the constant map at its limit along any nontrivial filter
-(`Continuous.eq_const_of_tendsto`). Two functions to a totally disconnected space, each continuous
-on one of two open sets covering a preconnected set, take one and the same value there if they agree
-on the overlap (`IsPreconnected.eq_of_eqOn_inter`). In a totally disconnected space every connected
-component is a single point, so the projection to the connected components is injective
-(`ConnectedComponents.mk_injective`). A space that acts faithfully on a totally disconnected space
-with continuous orbit maps is totally disconnected
+(`Continuous.eq_const_of_tendsto`). On a locally connected space, a function that is continuous near
+a point with values in a totally disconnected space is constant near that point
+(`ContinuousOn.eventually_eq_of_locallyConnectedSpace`). Two functions to a totally disconnected
+space, each continuous on one of two open sets covering a preconnected set, take one and the same
+value there if they agree on the overlap (`IsPreconnected.eq_of_eqOn_inter`). In a totally
+disconnected space every connected component is a single point, so the projection to the connected
+components is injective (`ConnectedComponents.mk_injective`). A space that acts faithfully on a
+totally disconnected space with continuous orbit maps is totally disconnected
 (`TotallyDisconnectedSpace.of_continuous_smul`).
 
 The universe lift `ULift X` of a topological space embeds into `X` via `ULift.down`
@@ -48,6 +51,17 @@ theorem Continuous.eq_const_of_tendsto {X Y : Type*} [TopologicalSpace X] [Preco
     [l.NeBot] {y : Y} (h : Tendsto f l (𝓝 y)) : f = Function.const X y :=
   funext fun x => tendsto_const_nhds_iff.1 <|
     h.congr fun x' => hf.isConst_of_preconnectedSpace x' x
+
+open Topology in
+/-- On a locally connected space, a function to a totally disconnected space that is continuous on a
+neighbourhood of a point is constant near that point. -/
+theorem ContinuousOn.eventually_eq_of_locallyConnectedSpace {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [LocallyConnectedSpace X] [TotallyDisconnectedSpace Y] {f : X → Y}
+    {s : Set X} {x : X} (hf : ContinuousOn f s) (hs : s ∈ 𝓝 x) : ∀ᶠ y in 𝓝 x, f y = f x := by
+  filter_upwards [connectedComponentIn_mem_nhds hs] with y hy
+  exact (isPreconnected_connectedComponentIn.image f
+    (hf.mono (connectedComponentIn_subset s x))).subsingleton (Set.mem_image_of_mem f hy)
+      (Set.mem_image_of_mem f (mem_connectedComponentIn (mem_of_mem_nhds hs)))
 
 open Set in
 /-- Let two open sets `U` and `V` cover a preconnected set `s`, and let `f` and `g` be functions to
