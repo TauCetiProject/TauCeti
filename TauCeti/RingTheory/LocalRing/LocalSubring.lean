@@ -26,6 +26,8 @@ turn dominated by a localization `A_𝔭` of `A` is equal to it.
   `a s : A` and `s ∉ P`.
 * `LocalSubring.ofPrime_comap_maximalIdeal_le`: a local subring dominates the localization of `A` at
   its centre on `A`.
+* `LocalSubring.comap_maximalIdeal_eq_of_le`: a local subring containing `A` and any local subring
+  dominating it have the same centre on `A`.
 * `LocalSubring.eq_ofPrime_of_le`: a local subring containing `A` and dominated by a localization of
   `A` is that localization.
 -/
@@ -82,6 +84,14 @@ theorem ofPrime_comap_maximalIdeal_le (h : A ≤ R.toSubring) :
     refine Submonoid.isUnit_iff_and.2 ⟨ha, ?_⟩
     have := mul_mem hxR (hinv hs).2
     rwa [inv_div, div_mul_eq_mul_div, mul_inv_cancel₀ (hinv hs).1, one_div] at this
+
+/-- If `R` dominates `S` and `S` contains `A`, then `R` and `S` have the same centre on `A`. -/
+theorem comap_maximalIdeal_eq_of_le (hle : S ≤ R) (h : A ≤ S.toSubring) :
+    (maximalIdeal R.toSubring).comap (Subring.inclusion (h.trans hle.1)) =
+      (maximalIdeal S.toSubring).comap (Subring.inclusion h) := by
+  have := hle.2
+  rw [← maximalIdeal_comap (Subring.inclusion hle.1), Ideal.comap_comap]
+  rfl
 
 /-- A local subring of a field that contains `A` and is dominated by the localization of `A` at a
 prime is equal to that localization. -/

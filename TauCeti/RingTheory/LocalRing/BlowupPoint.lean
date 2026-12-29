@@ -36,8 +36,8 @@ description of the local rings of the blowup which is visibly independent of the
 
 ## Main results
 
-* `Subring.fractionSubalgebra_le_iff_span_eq`: a subring `S ⊇ A` contains the chart `A[M/g]` exactly
-  when `g` generates `S·M`.
+* `LocalSubring.span_eq_span_singleton_of_le`: if `R` dominates `S` and `S·M` is principal, then a
+  nonzero `g ∈ M` which generates `R·M` generates `S·M`.
 * `LocalSubring.IsBlowupPoint.exists_eq_ofPrime`: a blowup point `R` has `R·M = R·g` for some
   nonzero `g ∈ M`, and is the localization of `A[M/g]` at `m_R ∩ A[M/g]`.
 * `LocalSubring.isBlowupPoint_ofPrime_fractionSubalgebra`: every localization of a chart at a prime
@@ -56,6 +56,13 @@ description of the local rings of the blowup which is visibly independent of the
 
 * [The Stacks Project, Section *Blowing up*](https://stacks.math.columbia.edu/tag/01OF), in
   particular [Lemma 0804](https://stacks.math.columbia.edu/tag/0804) for the affine charts.
+* OpenAI, [openai/math](https://github.com/openai/math) (Apache-2.0, commit
+  25d68c071b4859f800ddbe07a3d51f37830104d2), `lean/OAI/AlgebraicGeometry/Blowup/LocalRings.lean`: an
+  earlier formalization, for subalgebras of a field over a base field. The definition by minimality
+  is `IsPoint` there, and the main results correspond to `IsPoint.exists_localizationOf_chart`,
+  `IsPoint.of_localization`, `IsPoint.pow`, `IsPoint.of_pow`, `IsPoint.essFiniteType`,
+  `exists_point_dominatedBy` and `IsPoint.localizationOf_of_unit`. The statements and proofs here
+  are written for Mathlib's `LocalSubring`, and no code is copied from that file.
 -/
 
 public section
@@ -64,47 +71,6 @@ open IsLocalRing Submodule
 open TauCeti.AlgebraicGeometry.submoduleBlowup
 
 variable {K : Type*} [Field K]
-
-section Chart
-
-variable {A S : Subring K} {M : Set K} {g : K}
-
-variable (A) in
-/-- A subset of `K` has a nonzero element exactly when it spans a nonzero submodule. -/
-private theorem exists_mem_ne_zero_iff : (∃ g ∈ M, g ≠ 0) ↔ span A M ≠ ⊥ := by
-  simp [span_eq_bot]
-
-/-- The span over a larger subring `S` of the `A`-span of a set is its span over `S`. -/
-private theorem span_span_of_le (h : A ≤ S) : span S (span A M : Set K) = span S M := by
-  let := (Subring.inclusion h).toAlgebra
-  have : IsScalarTower A S K := .of_algebraMap_eq fun _ ↦ rfl
-  exact span_span_of_tower A S M
-
-/-- A nonzero element `g ∈ M` generates `S·M` exactly when `S` contains the quotients `f / g` with
-`f ∈ M`. -/
-theorem Subring.span_eq_span_singleton_iff (hgM : g ∈ M) (hg : g ≠ 0) :
-    span S M = span S {g} ↔ ∀ f ∈ M, f / g ∈ S := by
-  have h (f : K) : f ∈ span S {g} ↔ f / g ∈ S := by
-    simp [mem_span_singleton, Subring.smul_def, ← eq_div_iff hg]
-  rw [← span_le.2 (Set.singleton_subset_iff.2 (subset_span hgM)) |>.ge_iff_eq', span_le]
-  exact forall₂_congr fun f _ ↦ h f
-
-/-- **Universal property of the chart `A[M/g]`**, for `g ∈ M` nonzero: a subring `S ⊇ A` contains
-`A[M/g]` exactly when `g` generates the `S`-submodule `S·M`. -/
-theorem Subring.fractionSubalgebra_le_iff_span_eq (hA : A ≤ S) (hgM : g ∈ M) (hg : g ≠ 0) :
-    (fractionSubalgebra A M {g} K).toSubring ≤ S ↔ span S M = span S {g} := by
-  rw [Subring.span_eq_span_singleton_iff hgM hg]
-  let S' : Subalgebra A K := { S with algebraMap_mem' := fun a ↦ hA a.property }
-  change fractionSubalgebra A M {g} K ≤ S' ↔ ∀ f ∈ M, f / g ∈ S'
-  rw [fractionSubalgebra_singleton hg, Algebra.adjoin_le_iff, Set.image_subset_iff]
-  rfl
-
-/-- The base ring `A` lies in the chart `A[M/g]`. -/
-theorem Subring.le_toSubring_fractionSubalgebra :
-    A ≤ (fractionSubalgebra A M {g} K).toSubring :=
-  fun a ha ↦ (fractionSubalgebra A M {g} K).algebraMap_mem ⟨a, ha⟩
-
-end Chart
 
 namespace LocalSubring
 
@@ -117,7 +83,9 @@ def IsBlowupPoint (R : LocalSubring K) (A : Subring K) (M : Set K) : Prop :=
   (∃ g ∈ M, g ≠ 0) ∧
     Minimal (fun S : LocalSubring K ↦ A ≤ S.toSubring ∧ (span S.toSubring M).IsPrincipal) R
 
-/-- The definition of a blowup point, with minimality stated for the inclusion of subrings. -/
+/-- A local subring `R` is a blowup point of `M` over `A` exactly when `M` has a nonzero element,
+`A ⊆ R`, the `R`-submodule `R·M` is principal, and `R` is contained in every local subring `S ⊇ A`
+dominated by `R` for which `S·M` is principal. -/
 theorem isBlowupPoint_iff :
     R.IsBlowupPoint A M ↔ (∃ g ∈ M, g ≠ 0) ∧ A ≤ R.toSubring ∧ (span R.toSubring M).IsPrincipal ∧
       ∀ S : LocalSubring K, A ≤ S.toSubring → (span S.toSubring M).IsPrincipal → S ≤ R →
@@ -146,11 +114,13 @@ end IsBlowupPoint
 /-- The blowup points of `M` over `A` only depend on the `A`-submodule spanned by `M`. -/
 @[simp]
 theorem isBlowupPoint_span_iff : R.IsBlowupPoint A (span A M) ↔ R.IsBlowupPoint A M := by
+  have h0 : (∃ g ∈ (span A M : Set K), g ≠ 0) ↔ ∃ g ∈ M, g ≠ 0 := by
+    simpa [span_eq_bot] using (span A M).ne_bot_iff.symm
   have hP : (fun S : LocalSubring K ↦ A ≤ S.toSubring ∧
       (span S.toSubring (span A M : Set K)).IsPrincipal) =
       fun S ↦ A ≤ S.toSubring ∧ (span S.toSubring M).IsPrincipal :=
-    funext fun S ↦ propext <| and_congr_right fun h ↦ by rw [span_span_of_le h]
-  rw [IsBlowupPoint, IsBlowupPoint, exists_mem_ne_zero_iff A, exists_mem_ne_zero_iff A, span_eq, hP]
+    funext fun S ↦ propext <| and_congr_right fun h ↦ by rw [Subring.span_span_of_le h]
+  rw [IsBlowupPoint, IsBlowupPoint, h0, hP]
 
 /-- If `M` is principal over a local subring `S`, then `S·M` is generated by a nonzero element
 of `M`. -/
@@ -164,6 +134,22 @@ theorem exists_mem_span_eq_span_singleton (hM : ∃ g ∈ M, g ≠ 0)
   rintro rfl
   exact h0 (by simpa using h)
 
+/-- If `R` dominates `S` and `M` is principal over `S`, then a nonzero `g ∈ M` which generates `R·M`
+also generates `S·M`. -/
+theorem span_eq_span_singleton_of_le (hle : S ≤ R) (hS : (span S.toSubring M).IsPrincipal)
+    (hgM : g ∈ M) (hg : g ≠ 0) (h : span R.toSubring M = span R.toSubring {g}) :
+    span S.toSubring M = span S.toSubring {g} := by
+  obtain ⟨f, hfM, hf, hspan⟩ := exists_mem_span_eq_span_singleton ⟨g, hgM, hg⟩ hS
+  have hdiv := (Subring.span_eq_span_singleton_iff hfM hf).1 hspan
+  -- `g / f` lies in `S` and its inverse in `R`, so its inverse lies in `S`.
+  have hinv : f / g ∈ S.toSubring := by
+    rw [← inv_div]
+    refine (le_iff_forall_inv_mem.1 hle).2 _ (hdiv g hgM) (inv_div g f ▸ ?_)
+    exact (Subring.span_eq_span_singleton_iff hgM hg).1 h f hfM
+  rw [Subring.span_eq_span_singleton_iff hgM hg]
+  intro e he
+  simpa [div_mul_div_cancel₀ hf] using mul_mem (hdiv e he) hinv
+
 /-- Every localization of a chart `A[M/g]` at a prime, for `g ∈ M` nonzero, is a blowup point of `M`
 over `A`. -/
 theorem isBlowupPoint_ofPrime_fractionSubalgebra (hgM : g ∈ M) (hg : g ≠ 0)
@@ -171,20 +157,10 @@ theorem isBlowupPoint_ofPrime_fractionSubalgebra (hgM : g ∈ M) (hg : g ≠ 0)
     (ofPrime (fractionSubalgebra A M {g} K).toSubring P).IsBlowupPoint A M := by
   have hle := le_ofPrime (fractionSubalgebra A M {g} K).toSubring P
   have hA := Subring.le_toSubring_fractionSubalgebra.trans hle
-  refine ⟨⟨g, hgM, hg⟩, ⟨hA, ⟨⟨g, ?_⟩⟩⟩, fun S ⟨hAS, hS⟩ hSR ↦ ?_⟩
-  · exact (Subring.fractionSubalgebra_le_iff_span_eq hA hgM hg).1 hle
-  obtain ⟨h, hhM, hh, hspan⟩ := exists_mem_span_eq_span_singleton ⟨g, hgM, hg⟩ hS
-  have hdiv := (Subring.span_eq_span_singleton_iff hhM hh).1 hspan
-  -- `g / h` lies in `S` and its inverse in the chart, so `S` contains the chart.
-  have hinv : h / g ∈ S.toSubring := by
-    rw [← inv_div]
-    refine (le_iff_forall_inv_mem.1 hSR).2 _ (hdiv g hgM) (inv_div g h ▸ hle ?_)
-    exact mem_fractionSubalgebra_of_mul_eq hhM (Finset.mem_singleton_self g) (mul_div_cancel₀ h hg)
-  refine (eq_ofPrime_of_le ?_ hSR).ge
-  rw [Subring.fractionSubalgebra_le_iff_span_eq hAS hgM hg,
-    Subring.span_eq_span_singleton_iff hgM hg]
-  intro f hf
-  simpa [div_mul_div_cancel₀ hh] using mul_mem (hdiv f hf) hinv
+  have hspan := (Subring.fractionSubalgebra_le_iff_span_eq hA hgM hg).1 hle
+  refine ⟨⟨g, hgM, hg⟩, ⟨hA, ⟨⟨g, hspan⟩⟩⟩, fun S ⟨hAS, hS⟩ hSR ↦ (eq_ofPrime_of_le ?_ hSR).ge⟩
+  rw [Subring.fractionSubalgebra_le_iff_span_eq hAS hgM hg]
+  exact span_eq_span_singleton_of_le hSR hS hgM hg hspan
 
 /-- If a local subring `S ⊇ A` is such that `S·M = S·g`, with `g ∈ M` nonzero, then the localization
 of the chart `A[M/g]` at the centre of `S` is a blowup point of `M` dominated by `S`. -/
@@ -232,25 +208,10 @@ theorem existsUnique_isBlowupPoint_le (hM : ∃ g ∈ M, g ≠ 0) (hA : A ≤ S.
   obtain ⟨g, hgM, hg, hspan⟩ := exists_mem_span_eq_span_singleton hM hS
   obtain ⟨hle, hP, hPS⟩ := isBlowupPoint_ofPrime_comap_and_le hA hgM hg hspan
   refine ⟨_, ⟨hP, hPS⟩, fun R ⟨hR, hRS⟩ ↦ ?_⟩
-  have hinv := (le_iff_forall_inv_mem.1 hRS).2
-  -- The element `g` also generates `R·M`, so `R` contains the chart `A[M/g]`.
-  have hgR : (fractionSubalgebra A M {g} K).toSubring ≤ R.toSubring := by
-    obtain ⟨f, hfM, hf, hfspan⟩ := exists_mem_span_eq_span_singleton hM hR.isPrincipal
-    have hdiv := (Subring.span_eq_span_singleton_iff hfM hf).1 hfspan
-    have hfg : f / g ∈ R.toSubring := by
-      rw [← inv_div]
-      refine hinv _ (hdiv g hgM) (inv_div g f ▸ ?_)
-      exact (Subring.span_eq_span_singleton_iff hgM hg).1 hspan f hfM
-    rw [Subring.fractionSubalgebra_le_iff_span_eq hR.le hgM hg,
-      Subring.span_eq_span_singleton_iff hgM hg]
-    intro e he
-    simpa [div_mul_div_cancel₀ hf] using mul_mem (hdiv e he) hfg
-  refine (hR.eq_of_le hP.le hP.isPrincipal (le_iff_forall_inv_mem.2 ⟨fun x hx ↦ ?_, ?_⟩)).symm
-  · obtain ⟨a, s, hs, rfl⟩ := mem_ofPrime_iff.1 hx
-    rw [Ideal.mem_comap, notMem_maximalIdeal] at hs
-    exact div_eq_mul_inv (a : K) s ▸ mul_mem (hgR a.property)
-      (hinv _ (hgR s.property) (Submonoid.inv_mem_of_isUnit hs))
-  · exact fun x hx hxR ↦ (le_iff_forall_inv_mem.1 hPS).2 x hx (toSubring_mono hRS hxR)
+  -- The element `g` also generates `R·M`, and `R` and `S` have the same centre on `A[M/g]`.
+  obtain ⟨hle', hR'⟩ :=
+    hR.eq_ofPrime hgM hg (span_eq_span_singleton_of_le hRS hR.isPrincipal hgM hg hspan)
+  simpa only [comap_maximalIdeal_eq_of_le hRS hle'] using hR'
 
 section Pow
 
@@ -260,7 +221,8 @@ open scoped Pointwise
 @[simp]
 theorem isBlowupPoint_pow_iff {n : ℕ} (hn : n ≠ 0) :
     R.IsBlowupPoint A (M ^ n) ↔ R.IsBlowupPoint A M := by
-  simp only [IsBlowupPoint, exists_mem_ne_zero_iff A, ← span_pow, isPrincipal_pow_iff hn, ne_eq,
+  have h0 (N : Set K) : (∃ g ∈ N, g ≠ 0) ↔ span A N ≠ ⊥ := by simp [span_eq_bot]
+  simp only [IsBlowupPoint, h0, ← span_pow, isPrincipal_pow_iff hn, ne_eq,
     pow_eq_bot, hn, not_false_eq_true]
 
 /-- An `A`-submodule `N` of `K` and its power `N ^ n`, for `n ≠ 0`, have the same blowup points
@@ -289,11 +251,17 @@ theorem IsBlowupPoint.essFiniteType [Algebra.EssFiniteType k A] (h : R.IsBlowupP
   have h₁ : (algebraMap k A).EssFiniteType :=
     RingHom.essFiniteType_algebraMap.2 inferInstance
   have h₂ : (algebraMap A (fractionSubalgebra A M {g} K)).EssFiniteType :=
-    have := finiteType_fractionSubalgebra_singleton (K := K) A hM hg
+    have := finiteType_fractionSubalgebra (S := {g}) (L := K) A hM (by simpa using hg)
     RingHom.essFiniteType_algebraMap.2 inferInstance
   have h₃ : (algebraMap (fractionSubalgebra A M {g} K).toSubring
       (ofPrime _ P).toSubring).EssFiniteType :=
     RingHom.essFiniteType_algebraMap.2 (.of_isLocalization _ P.primeCompl)
+  -- The inclusion of `A` into the localization factors through the chart `A[M/g]`.
+  have hcomp : (Subring.inclusion hle).comp (algebraMap k A) =
+      ((algebraMap (fractionSubalgebra A M {g} K).toSubring (ofPrime _ P).toSubring).comp
+        (algebraMap A (fractionSubalgebra A M {g} K))).comp (algebraMap k A) :=
+    RingHom.ext fun _ ↦ Subtype.ext rfl
+  rw [hcomp]
   exact (h₁.comp h₂).comp h₃
 
 end FiniteType
@@ -323,9 +291,8 @@ theorem IsBlowupPoint.eq_ofPrime_of_span_eq_one (h : R.IsBlowupPoint A M) (hM : 
     R = ofPrime A ((maximalIdeal R.toSubring).comap (Subring.inclusion h.le)) := by
   obtain ⟨g, hgM, hg, hspan⟩ := exists_mem_span_eq_span_singleton h.exists_ne_zero h.isPrincipal
   have hginv : g⁻¹ ∈ R.toSubring := by
-    obtain ⟨r, hr⟩ := mem_span_singleton.1 (hspan ▸ h1 ▸ one_le.1 le_rfl :
-      (1 : K) ∈ span R.toSubring {g})
-    exact eq_inv_of_mul_eq_one_left hr ▸ r.property
+    rw [← one_div, ← Subring.mem_span_singleton_iff_div_mem hg, ← hspan, h1]
+    exact one_le.1 le_rfl
   have hgP : (⟨g, hM hgM⟩ : A) ∉ (maximalIdeal R.toSubring).comap (Subring.inclusion h.le) := by
     rw [Ideal.mem_comap, notMem_maximalIdeal]
     exact Submonoid.isUnit_iff_and.2 ⟨hg, hginv⟩

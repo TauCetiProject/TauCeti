@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
+public import TauCeti.Algebra.Ring.Subring.Span
 public import TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Away
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.GradedMap
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
@@ -70,8 +71,15 @@ description `mem_fractionSubalgebra_iff` of the elements of `C[F/S]` parallels
   in `J`.
 * `TauCeti.AlgebraicGeometry.submoduleBlowup.mem_fractionSubalgebra_iff`: the elements of
   `C[F/S]` are the fractions `y/tⁿ` with `y ∈ J^{n #S}`.
-* `TauCeti.AlgebraicGeometry.submoduleBlowup.fractionSubalgebra_pow_singleton`: in a field, the
-  chart ring `C[F/g]` of a nonzero `g ∈ F` is also the chart ring of `F ^ n` at `g ^ n`.
+* `TauCeti.AlgebraicGeometry.submoduleBlowup.fractionSubalgebra_pow_singleton`: if `g ∈ F` is a
+  unit of `L` and `n ≠ 0`, then `C[F/g]` is also the chart ring of `F ^ n` at `g ^ n`.
+* `TauCeti.AlgebraicGeometry.submoduleBlowup.fractionSubalgebra_span`: if the elements of `S` are
+  units of `L`, then `C[F/S]` depends only on `span C F`.
+* `TauCeti.AlgebraicGeometry.submoduleBlowup.finiteType_fractionSubalgebra`: if moreover `span C F`
+  is finitely generated, then `C[F/S]` is of finite type over `C`, and over any ring over which `C`
+  is of finite type.
+* `Subring.fractionSubalgebra_le_iff_span_eq`: in a field, a subring `S ⊇ A` contains the chart
+  `A[M/g]`, for `g ∈ M` nonzero, exactly when `g` generates `S·M`.
 * `TauCeti.AlgebraicGeometry.submoduleBlowup.awayEquivFractionSubalgebra_symm_apply_of_mul_eq`:
   the generator `f/f'` of `C[F/S]` corresponds to the homogeneous fraction `(f T)/(f' T)`.
 
@@ -278,59 +286,113 @@ theorem fractionSubalgebra_le_iff {A : Subalgebra C L} :
   exact ⟨fun h f hf f' hf' z hz ↦ h ⟨f, hf, f', hf', hz⟩,
     fun h z ⟨f, hf, f', hf', hz⟩ ↦ h f hf f' hf' z hz⟩
 
+/-- The base ring `A`, a subring of `L`, lies in the chart ring `A[F/S]`. -/
+theorem _root_.Subring.le_toSubring_fractionSubalgebra {A : Subring L} :
+    A ≤ (fractionSubalgebra A F S L).toSubring :=
+  fun a ha ↦ (fractionSubalgebra A F S L).algebraMap_mem ⟨a, ha⟩
+
+open scoped Pointwise in
+/-- If `g ∈ F` is a unit of `L`, then `g` and its power `g ^ n`, for `n ≠ 0`, give the same chart of
+the blowups of `F` and of `F ^ n`. -/
+theorem fractionSubalgebra_pow_singleton {g : B} (hgF : g ∈ F) (hg : IsUnit (algebraMap B L g))
+    {n : ℕ} (hn : n ≠ 0) :
+    fractionSubalgebra C (F ^ n) {g ^ n} L = fractionSubalgebra C F {g} L := by
+  refine le_antisymm (fractionSubalgebra_le_iff.2 ?_) (fractionSubalgebra_le_iff.2 ?_)
+  · simp only [Finset.mem_singleton, forall_eq]
+    clear hn
+    induction n with
+    | zero =>
+      intro x hx z hz
+      obtain rfl : z = 1 := by simpa [Set.mem_one.1 (pow_zero F ▸ hx)] using hz
+      exact one_mem _
+    | succ n ih =>
+      intro x hx z hz
+      obtain ⟨a, ha, b, hb, rfl⟩ := pow_succ F n ▸ hx
+      obtain ⟨u, hu⟩ := hg.exists_right_inv
+      -- The fraction `ab / g ^ (n + 1)` is the product of `a / g ^ n` and `b / g`.
+      have hz' : z = u ^ n * algebraMap B L a * (u * algebraMap B L b) := by
+        refine (hg.pow (n + 1)).mul_left_cancel ?_
+        have hpow : algebraMap B L g ^ (n + 1) * u ^ (n + 1) = 1 := by rw [← mul_pow, hu, one_pow]
+        rw [← map_pow, hz, map_mul, map_pow]
+        linear_combination -(algebraMap B L a * algebraMap B L b) * hpow
+      rw [hz']
+      refine mul_mem (ih a ha _ ?_)
+        (mem_fractionSubalgebra_of_mul_eq hb (Finset.mem_singleton_self g) ?_)
+      · rw [map_pow, ← mul_assoc, ← mul_pow, hu, one_pow, one_mul]
+      · rw [← mul_assoc, hu, one_mul]
+  · simp only [Finset.mem_singleton, forall_eq]
+    intro x hx z hz
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+    refine mem_fractionSubalgebra_of_mul_eq (f := g ^ n * x) ?_ (Finset.mem_singleton_self _) ?_
+    · exact pow_succ F n ▸ Set.mul_mem_mul (Set.pow_mem_pow hgF) hx
+    · rw [Nat.succ_eq_add_one, pow_succ, map_mul, map_mul, mul_assoc, hz]
+
+section Tower
+
+variable [Algebra C B] [IsScalarTower C B L]
+
+/-- If the elements of `S` are units of `L`, then the chart ring `C[F/S]` depends only on the
+`C`-submodule spanned by `F`. -/
+@[simp]
+theorem fractionSubalgebra_span (hS : ∀ f' ∈ S, IsUnit (algebraMap B L f')) :
+    fractionSubalgebra C (Submodule.span C F : Set B) S L = fractionSubalgebra C F S L := by
+  refine le_antisymm (fractionSubalgebra_le_iff.2 fun f hf f' hf' z hz ↦ ?_)
+    (fractionSubalgebra_le_iff.2 fun f hf f' hf' z hz ↦
+      mem_fractionSubalgebra_of_mul_eq (Submodule.subset_span hf) hf' hz)
+  obtain ⟨u, hu⟩ := (hS f' hf').exists_left_inv
+  -- The elements `b` of `B` with `b / f'` in `C[F/S]` form a `C`-submodule containing `F`.
+  have h : Submodule.span C F ≤ (Subalgebra.toSubmodule (fractionSubalgebra C F S L)).comap
+      (LinearMap.mulLeft C u ∘ₗ (IsScalarTower.toAlgHom C B L).toLinearMap) :=
+    Submodule.span_le.2 fun b hb ↦ mem_fractionSubalgebra_of_mul_eq hb hf' (by
+      simp [← mul_assoc, mul_comm _ u, hu])
+  have hz' : z = u * algebraMap B L f := by rw [← hz, ← mul_assoc, hu, one_mul]
+  simpa [hz'] using h hf
+
+/-- If `C` is a `k`-algebra of finite type, `F` spans a finitely generated `C`-submodule of `B` and
+the elements of `S` are units of `L`, then the chart ring `C[F/S]` is of finite type over `k`. -/
+theorem finiteType_fractionSubalgebra (k : Type*) [CommRing k] [Algebra k C] [Algebra k L]
+    [IsScalarTower k C L] [Algebra.FiniteType k C] (hF : (Submodule.span C F).FG)
+    (hS : ∀ f' ∈ S, IsUnit (algebraMap B L f')) :
+    Algebra.FiniteType k (fractionSubalgebra C F S L) := by
+  obtain ⟨s, hs⟩ := hF
+  rw [← fractionSubalgebra_span hS, ← hs, fractionSubalgebra_span hS, fractionSubalgebra_def]
+  have hfin : {z | ∃ f ∈ (s : Set B), ∃ f' ∈ S,
+      algebraMap B L f' * z = algebraMap B L f}.Finite := by
+    refine (s.finite_toSet.image2 (fun f f' ↦ Ring.inverse (algebraMap B L f') * algebraMap B L f)
+      S.finite_toSet).subset ?_
+    rintro z ⟨f, hf, f', hf', hz⟩
+    exact ⟨f, hf, f', hf', by simp only [← hz, Ring.inverse_mul_cancel_left _ _ (hS f' hf')]⟩
+  have := Algebra.FiniteType.adjoin_of_finite (R := C) hfin
+  exact .trans (S := C) inferInstance this
+
+end Tower
+
 section Field
 
-variable {K : Type*} [Field K] [Algebra C K] {F : Set K} {g : K}
+variable {K : Type*} [Field K] {g : K}
 
 /-- In a field `K`, the chart ring `C[F/g]` of a nonzero element `g` is generated over `C` by the
 quotients `f / g` with `f ∈ F`. -/
-theorem fractionSubalgebra_singleton (hg : g ≠ 0) :
+theorem fractionSubalgebra_singleton [Algebra C K] {F : Set K} (hg : g ≠ 0) :
     fractionSubalgebra C F {g} K = Algebra.adjoin C ((· / g) '' F) := by
   rw [fractionSubalgebra_def]
   congr 1
   ext z
   simp [eq_div_iff hg, mul_comm, eq_comm]
 
-/-- In a field, the chart ring `C[F/g]` depends only on the `C`-submodule spanned by `F`. -/
-theorem fractionSubalgebra_span_singleton (hg : g ≠ 0) :
-    fractionSubalgebra C (Submodule.span C F : Set K) {g} K = fractionSubalgebra C F {g} K := by
-  have h : (· / g) '' (Submodule.span C F : Set K) = Submodule.span C ((· / g) '' F) := by
-    simp only [div_eq_mul_inv]
-    exact congrArg SetLike.coe (Submodule.map_span (LinearMap.mulRight C g⁻¹) F)
-  rw [fractionSubalgebra_singleton hg, h, Algebra.adjoin_span, fractionSubalgebra_singleton hg]
-
-/-- If `C` is a `k`-algebra of finite type and `F` spans a finitely generated `C`-submodule of a
-field, then the chart ring `C[F/g]` is of finite type over `k`. -/
-theorem finiteType_fractionSubalgebra_singleton (k : Type*) [CommRing k] [Algebra k C] [Algebra k K]
-    [IsScalarTower k C K] [Algebra.FiniteType k C] (hF : (Submodule.span C F).FG) (hg : g ≠ 0) :
-    Algebra.FiniteType k (fractionSubalgebra C F {g} K) := by
-  obtain ⟨s, hs⟩ := hF
-  rw [← fractionSubalgebra_span_singleton hg, ← hs, fractionSubalgebra_span_singleton hg,
-    fractionSubalgebra_singleton hg]
-  have := Algebra.FiniteType.adjoin_of_finite (R := C) (s.finite_toSet.image (· / g))
-  exact .trans (S := C) inferInstance this
-
-open scoped Pointwise in
-/-- In a field, a nonzero element `g` of `F` and its power `g ^ n`, for `n ≠ 0`, give the same chart
-of the blowups of `F` and of `F ^ n`. -/
-theorem fractionSubalgebra_pow_singleton (hgF : g ∈ F) (hg : g ≠ 0) {n : ℕ} (hn : n ≠ 0) :
-    fractionSubalgebra C (F ^ n) {g ^ n} K = fractionSubalgebra C F {g} K := by
-  rw [fractionSubalgebra_singleton hg, fractionSubalgebra_singleton (pow_ne_zero n hg)]
-  refine le_antisymm (Algebra.adjoin_le ?_) (Algebra.adjoin_le ?_)
-  · rintro _ ⟨x, hx, rfl⟩
-    clear hn
-    induction n generalizing x with
-    | zero => simp [Set.mem_one.1 (pow_zero F ▸ hx)]
-    | succ n ih =>
-      obtain ⟨a, ha, b, hb, rfl⟩ := pow_succ F n ▸ hx
-      change a * b / g ^ (n + 1) ∈ _
-      rw [pow_succ, mul_div_mul_comm]
-      exact mul_mem (ih a ha) (Algebra.subset_adjoin (Set.mem_image_of_mem _ hb))
-  · rintro _ ⟨x, hx, rfl⟩
-    obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-    refine Algebra.subset_adjoin ⟨g ^ n * x, ?_, ?_⟩
-    · exact pow_succ F n ▸ Set.mul_mem_mul (Set.pow_mem_pow hgF) hx
-    · simp only [Nat.succ_eq_add_one, pow_succ, mul_div_mul_left _ _ (pow_ne_zero n hg)]
+/-- **Universal property of the chart `A[M/g]`**, for `g ∈ M` nonzero: a subring `S ⊇ A` contains
+`A[M/g]` exactly when `g` generates the `S`-submodule `S·M`. -/
+theorem _root_.Subring.fractionSubalgebra_le_iff_span_eq {A S : Subring K} {M : Set K} (hA : A ≤ S)
+    (hgM : g ∈ M) (hg : g ≠ 0) :
+    (fractionSubalgebra A M {g} K).toSubring ≤ S ↔
+      Submodule.span S M = Submodule.span S {g} := by
+  have hrange : Set.range (algebraMap A K) ⊆ S := by
+    rintro _ ⟨a, rfl⟩
+    exact hA a.property
+  rw [Subring.span_eq_span_singleton_iff hgM hg, fractionSubalgebra_singleton hg,
+    Algebra.adjoin_eq_ring_closure, Subring.closure_le, Set.union_subset_iff,
+    and_iff_right hrange, Set.image_subset_iff]
+  exact Iff.rfl
 
 end Field
 

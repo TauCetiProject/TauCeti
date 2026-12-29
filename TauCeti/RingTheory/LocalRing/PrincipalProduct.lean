@@ -55,6 +55,7 @@ theorem IsPrincipal.of_mul_right (h : (M * N).IsPrincipal) (h0 : M * N ≠ ⊥) 
 
 /-- Over a local ring, a submodule of an algebra without zero divisors is principal exactly when
 one of its positive powers is. -/
+@[simp]
 theorem isPrincipal_pow_iff {n : ℕ} (hn : n ≠ 0) : (M ^ n).IsPrincipal ↔ M.IsPrincipal := by
   refine ⟨fun h ↦ ?_, fun ⟨⟨a, ha⟩⟩ ↦ ⟨a ^ n, by rw [ha, span_pow, Set.singleton_pow]⟩⟩
   rcases eq_or_ne M ⊥ with rfl | hM

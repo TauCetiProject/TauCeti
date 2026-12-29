@@ -25,8 +25,8 @@ Suppose now that `x` and `v = y/x` are algebraically independent, and let `R₀`
 of `k[x, v]` at the origin `x = v = 0`.
 
 * `R₀` is a blowup point of `M` with `R₀·M ≠ R₀`, and it is not a localization of `A`.
-* Minimality is needed in the definition of a blowup point: a valuation ring `V` of `K` dominating
-  `R₀` is a local ring containing `A` over which `M` is principal, but it is not a blowup point.
+* Minimality is needed in the definition of a blowup point: some local subring `V` of `K` strictly
+  dominating `R₀` contains `A` and has `V·M` principal, but it is not a blowup point.
 * The hypothesis `M ⊆ A` is needed in `LocalSubring.IsBlowupPoint.eq_ofPrime_of_span_eq_one`: the
   ring `R₀` is also a blowup point of `N = A + A·v`, and `R₀·N = R₀`.
 -/
@@ -57,8 +57,8 @@ private theorem fractionSubalgebra_pair_mul {g : K} (hg : g ≠ 0) :
     rintro z (rfl | rfl)
     · simp [hg]
     · simpa [hg] using hv
-  · have hA := Subring.le_toSubring_fractionSubalgebra
-      (A := (Algebra.adjoin k {x, x * v}).toSubring) (M := {g, g * v}) (g := g)
+  · have hA := Subring.le_toSubring_fractionSubalgebra (L := K)
+      (A := (Algebra.adjoin k {x, x * v}).toSubring) (F := {g, g * v}) (S := {g})
     intro z hz
     induction hz using Algebra.adjoin_induction with
     | mem z hz =>
@@ -81,7 +81,8 @@ theorem fractionSubalgebra_pair (hx : x ≠ 0) :
 theorem fractionSubalgebra_pair_sq (hx : x ≠ 0) :
     (fractionSubalgebra (Algebra.adjoin k {x, y}).toSubring ({x, y} ^ 2) {x ^ 2} K).toSubring =
       (Algebra.adjoin k {x, y / x}).toSubring := by
-  rw [fractionSubalgebra_pow_singleton (by simp) hx two_ne_zero, fractionSubalgebra_pair k hx]
+  rw [fractionSubalgebra_pow_singleton (by simp) (by simpa using hx) two_ne_zero,
+    fractionSubalgebra_pair k hx]
 
 variable {k}
 
@@ -178,12 +179,11 @@ theorem span_originLocalRing_ne_one (h : AlgebraicIndependent k ![x, v]) :
     span (originLocalRing h).toSubring {x, x * v} ≠ 1 := by
   rw [span_originLocalRing]
   intro h1
-  obtain ⟨r, hr⟩ := mem_span_singleton.1 (h1 ▸ one_le.1 le_rfl :
-    (1 : K) ∈ span (originLocalRing h).toSubring ({x} : Set K))
-  have hr : (r : K) = aeval ![x, v] (1 : MvPolynomial (Fin 2) k) /
-      aeval ![x, v] (X 0 : MvPolynomial (Fin 2) k) := by
-    simpa using eq_inv_of_mul_eq_one_left (show (r : K) * x = 1 from hr)
-  obtain ⟨a, s, hs, h⟩ := exists_mul_eq h (X_ne_zero 0) (hr ▸ r.property)
+  have hx0 : x ≠ 0 := h.ne_zero 0
+  have hx : 1 / x ∈ (originLocalRing h).toSubring := by
+    rw [← Subring.mem_span_singleton_iff_div_mem hx0, h1]
+    exact one_le.1 le_rfl
+  obtain ⟨a, s, hs, h⟩ := exists_mul_eq h (p := 1) (X_ne_zero 0) (by simpa using hx)
   exact hs (by simpa using congrArg constantCoeff h)
 
 /-- For `A = k[x, xv]` and `N = A + A·v`, the local ring `R₀` at the origin of the `(x, v)`-plane
