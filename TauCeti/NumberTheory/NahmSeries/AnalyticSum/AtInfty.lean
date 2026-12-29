@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.Northcott
 public import TauCeti.NumberTheory.ModularForms.Order.LeadingCoefficient
+public import TauCeti.NumberTheory.NahmSeries.AnalyticSum.Minimum
 public import TauCeti.NumberTheory.NahmSeries.AnalyticSum.ResidueMajorant
+public import TauCeti.NumberTheory.NahmSeries.AnalyticSum.UpperHalfPlane
 import Mathlib.Analysis.Normed.Group.Tannery
-import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.Analysis.SpecialFunctions.QPochhammer.Bounds
@@ -41,85 +41,11 @@ coordinate of a modular Nahm sum.
 public section
 
 open Complex Filter UpperHalfPlane Topology
-open scoped Real Manifold
+open scoped Real
 
 namespace TauCeti
 
 variable {ι : Type*} [Fintype ι]
-
-namespace NahmDatum
-
-variable (D : NahmDatum ℝ ι)
-
-/-- Every sublevel set of the quadratic exponent on the nonnegative lattice is finite. -/
-theorem northcott_quadraticExponent :
-    Northcott fun n : ι → ℕ ↦ quadraticExponent D.A D.B D.C fun i ↦ (n i : ℝ) := by
-  constructor
-  intro b
-  have h := (summable_exp_neg_quadraticExponent D.posDef D.B D.C).tendsto_cofinite_zero
-  simpa only [eventually_cofinite, Real.exp_lt_exp, neg_lt_neg_iff, not_lt] using
-    h.eventually (gt_mem_nhds (Real.exp_pos (-b)))
-
-/-- The least exponent in the numerators of the analytic Nahm sum. -/
-noncomputable def minExponent : ℝ :=
-  ⨅ n : ι → ℕ, quadraticExponent D.A D.B D.C fun i ↦ (n i : ℝ)
-
-theorem minExponent_def :
-    D.minExponent = ⨅ n : ι → ℕ, quadraticExponent D.A D.B D.C fun i ↦ (n i : ℝ) :=
-  (rfl)
-
-/-- The minimum is attained, including for empty coordinate sets. -/
-theorem isLeast_minExponent :
-    IsLeast (Set.range fun n : ι → ℕ ↦ quadraticExponent D.A D.B D.C fun i ↦ (n i : ℝ))
-      D.minExponent := by
-  let Q := fun n : ι → ℕ ↦ quadraticExponent D.A D.B D.C fun i ↦ (n i : ℝ)
-  have : Northcott Q := D.northcott_quadraticExponent
-  obtain ⟨n, -, hn⟩ := Northcott.exists_min_image Q Set.univ Set.univ_nonempty
-  have h : IsLeast (Set.range Q) (Q n) := by
-    refine ⟨Set.mem_range_self n, ?_⟩
-    rintro _ ⟨m, rfl⟩
-    exact hn m (Set.mem_univ m)
-  rw [minExponent_def, iInf, h.csInf_eq]
-  exact h
-
-/-- Every term of the sum has exponent at least the minimum. -/
-theorem minExponent_le (n : ι → ℕ) :
-    D.minExponent ≤ quadraticExponent D.A D.B D.C (fun i ↦ (n i : ℝ)) :=
-  D.isLeast_minExponent.2 (Set.mem_range_self n)
-
-/-- A lower bound on the quadratic exponent is a lower bound on the minimum,
-and conversely. -/
-theorem le_minExponent_iff {v : ℝ} :
-    v ≤ D.minExponent ↔ ∀ n : ι → ℕ, v ≤ quadraticExponent D.A D.B D.C (fun i ↦ (n i : ℝ)) := by
-  obtain ⟨n, hn⟩ := D.isLeast_minExponent.1
-  exact ⟨fun h m ↦ h.trans (D.minExponent_le m), fun h ↦ (h n).trans_eq hn⟩
-
-/-- The zero tuple bounds the order at infinity from above by the constant shift. -/
-theorem minExponent_le_const : D.minExponent ≤ D.C := by
-  simpa [← Pi.zero_def] using D.minExponent_le 0
-
-/-- The constant shift is the least exponent precisely when the zero tuple minimizes `Q`. -/
-theorem minExponent_eq_const_iff :
-    D.minExponent = D.C ↔
-      ∀ n : ι → ℕ, D.C ≤ quadraticExponent D.A D.B D.C (fun i ↦ (n i : ℝ)) := by
-  rw [← D.le_minExponent_iff, le_antisymm_iff, and_iff_right D.minExponent_le_const]
-
-/-- In rank zero the only exponent is the constant shift. -/
-@[simp]
-theorem minExponent_of_isEmpty [IsEmpty ι] : D.minExponent = D.C := by
-  simp [D.minExponent_eq_const_iff]
-
-/-- The minimizers form a finite set. -/
-theorem finite_minimizers :
-    {n : ι → ℕ | quadraticExponent D.A D.B D.C (fun i ↦ (n i : ℝ)) = D.minExponent}.Finite :=
-  (D.northcott_quadraticExponent.finite_le D.minExponent).subset fun _ h ↦ le_of_eq h
-
-/-- The multiplicity of the least exponent is positive. -/
-theorem ncard_minimizers_pos :
-    0 < {n : ι → ℕ | quadraticExponent D.A D.B D.C (fun i ↦ (n i : ℝ)) = D.minExponent}.ncard :=
-  (Set.ncard_pos D.finite_minimizers).mpr D.isLeast_minExponent.1
-
-end NahmDatum
 
 /-! ### The leading term for real data -/
 
@@ -212,11 +138,6 @@ theorem leadingCoeffAtInfty_analyticNahmSum :
 
 /-! ### The cusp of a periodic Nahm sum -/
 
-/-- Holomorphy of the Nahm sum in the upper half-plane manifold. -/
-theorem mdifferentiable_analyticNahmSum : MDiff (fun τ : ℍ ↦ analyticNahmSum D τ) :=
-  fun τ ↦ ((differentiableOn_analyticNahmSum D).differentiableAt
-    (isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos)).mdifferentiableAt.comp τ τ.mdifferentiable_coe
-
 /-- Whenever a real Nahm sum has a positive period, it is meromorphic in that
 cusp coordinate at zero. -/
 theorem meromorphicAt_cuspFunction_analyticNahmSum {h : ℝ} (hh : 0 < h)
@@ -249,32 +170,6 @@ theorem order_laurentQExpansion_analyticNahmSum {h : ℝ} (hh : 0 < h)
 /-! ### The finite cover for rational data -/
 
 variable (R : NahmDatum ℚ ι) {d : ℕ}
-
-/-- Any denominator of the full quadratic exponent is a period of each summand.
-The translation acts on the constant term as well as on the other terms of the exponent. -/
-theorem periodic_nahmSummand (hd : IsQuadraticDenominator R.A R.B R.C d) (n : ι → ℕ) :
-    Function.Periodic (nahmSummand R.toReal n) d := by
-  obtain ⟨k, hk⟩ := hd.exists_intCast_eq fun i ↦ (n i : ℤ)
-  have hQ := R.quadraticExponent_toReal fun i ↦ (n i : ℚ)
-  simp only [Function.comp_def, Int.cast_natCast, Rat.cast_natCast] at hQ hk
-  have hk' : ((quadraticExponent R.toReal.A R.toReal.B R.toReal.C
-      (fun i ↦ (n i : ℝ)) : ℝ) : ℂ) * d = k := by
-    rw [hQ, mul_comm]
-    exact_mod_cast congrArg (Rat.cast : ℚ → ℂ) hk.symm
-  intro τ
-  have hq : cexp (2 * π * I * (τ + d)) = cexp (2 * π * I * τ) := by
-    simpa only [Int.cast_natCast] using exp_two_pi_mul_I_mul_add_intCast τ (d : ℤ)
-  simp only [nahmSummand_def, hq, mul_assoc (2 * π * I)]
-  rw [mul_add _ τ, hk', exp_two_pi_mul_I_mul_add_intCast]
-
-/-- Periodicity in the upper half-plane coordinate of width `d`. -/
-theorem periodic_analyticNahmSum_comp_ofComplex
-    (hd : IsQuadraticDenominator R.A R.B R.C d) :
-    Function.Periodic ((fun τ : ℍ ↦ analyticNahmSum R.toReal τ) ∘ ofComplex) d := by
-  apply UpperHalfPlane.periodic_comp_ofComplex
-  intro τ
-  rw [coe_vadd, add_comm, ofReal_natCast, analyticNahmSum_def, analyticNahmSum_def]
-  exact tsum_congr fun n ↦ periodic_nahmSummand R hd n τ
 
 /-- **Laurent–Puiseux expansion of a rational Nahm sum.** For every denominator
 `d` of `Q`, the Laurent expansion in `q_d = exp(2πiτ/d)` converges to the analytic sum

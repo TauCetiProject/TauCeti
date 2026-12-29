@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
-import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # Convergence of Laurent expansions throughout the upper half-plane
@@ -14,7 +13,9 @@ import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 The Laurent expansion of a periodic function meromorphic at infinity converges
 sufficiently high in the upper half-plane. If the function is holomorphic on all
 of the upper half-plane, the expansion converges there too. This extends
-`UpperHalfPlane.hasSum_qExpansion` to allow a pole at the cusp.
+`UpperHalfPlane.hasSum_qExpansion` to allow a pole at the cusp. We reuse the
+reindexing argument of `TauCeti.UpperHalfPlane.hasSum_laurentQExpansion` via
+`TauCeti.UpperHalfPlane.hasSum_laurentQExpansion_of_hasSum_natCast_sub`.
 -/
 
 public section
@@ -39,10 +40,8 @@ theorem hasSum_laurentQExpansion_of_mdifferentiable {h : ℝ} {f : ℍ → ℂ}
   have hgb : IsBoundedAtImInfty g :=
     ((isBoundedAtImInfty_iff_orderTop_laurentQExpansion_nonneg hh hgp hga.meromorphicAt).mpr
       ((analyticAt_cuspFunction_iff_orderTop_laurentQExpansion_nonneg hga.meromorphicAt).mp hga))
-  apply (TauCeti.hasSum_int_iff_natCast_sub fun j hj ↦ by
-    rw [laurentQExpansion_coeff_eq_zero_of_lt_neg hk hj, zero_mul]).mpr
-  apply (TauCeti.hasSum_mul_zpow_natCast_sub_iff (Periodic.qParam_ne_zero _) (k : ℤ)).mpr
-  simpa only [laurentQExpansion_coeff_natCast_sub hh hmer hk, zpow_natCast, smul_eq_mul,
-    mul_comm (Periodic.qParam h τ ^ k), g] using hasSum_qExpansion hh hgp hgh hgb τ
+  apply hasSum_laurentQExpansion_of_hasSum_natCast_sub hk
+  simpa only [laurentQExpansion_coeff_natCast_sub hh hmer hk, smul_eq_mul, g] using
+    hasSum_qExpansion hh hgp hgh hgb τ
 
 end TauCeti.UpperHalfPlane
