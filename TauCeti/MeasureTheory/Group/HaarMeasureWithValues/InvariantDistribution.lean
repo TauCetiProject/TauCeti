@@ -59,10 +59,9 @@ translation.
 
 * `TauCeti.HaarMeasureWithValues.integral_mem_invariants_dual`: integration against a Haar measure
   is an invariant distribution.
-* `TauCeti.HaarMeasureWithValues.apply_mul_apply_toCompactOpens_comm`,
-  `TauCeti.HaarMeasureWithValues.apply_mul_apply_toCompactOpens_eq_apply_mul_integral`:
-  **uniqueness of invariant distributions** over a commutative semiring, in the form that Haar
-  measures are proportional and invariant functionals are proportional to the integral.
+* `TauCeti.HaarMeasureWithValues.apply_mul_apply_toCompactOpens_eq_apply_mul_integral`:
+  **uniqueness of invariant distributions** over a commutative semiring, in the form that invariant
+  functionals are proportional to the integral.
 * `TauCeti.HaarMeasureWithValues.coe_equivDualInvariants_rightTranslation`: the identification
   intertwines right translation of Haar measures with right translation of test functions.
 * `TauCeti.HaarMeasureWithValues.eq_smul_integral_normalized_of_mem_invariants_dual`: the
@@ -128,23 +127,7 @@ end Invariants
 
 section Unique
 
-variable [CommSemiring A] [IsTopologicalGroup G] {U₀ : OpenSubgroup G}
-
-/-- The volumes of compact open sets for two Haar measures with values in a commutative semiring are
-proportional: `ν(K) μ(U₀) = ν(U₀) μ(K)` for a compact open subgroup `U₀`. -/
-theorem apply_mul_apply_toCompactOpens_comm (hU₀ : IsCompact (U₀ : Set G))
-    (μ ν : HaarMeasureWithValues A G) (K : CompactOpens G) :
-    ν K * μ (U₀.toCompactOpens hU₀) = ν (U₀.toCompactOpens hU₀) * μ K := by
-  -- Both `K` and `U₀` are finite unions of left cosets of a small subgroup `W`.
-  obtain ⟨W, hW, hKW⟩ := K.exists_openSubgroup_le_forall_mul_mem U₀
-  have hWc := hU₀.of_isClosed_subset W.isClosed hW
-  rw [μ.apply_eq_ncard_smul K W hWc hKW, ν.apply_eq_ncard_smul K W hWc hKW,
-    μ.apply_toCompactOpens_eq_relIndex_smul hU₀ hWc hW,
-    ν.apply_toCompactOpens_eq_relIndex_smul hU₀ hWc hW]
-  simp only [nsmul_eq_mul]
-  ring
-
-variable [T2Space G]
+variable [CommSemiring A] [IsTopologicalGroup G] [T2Space G] {U₀ : OpenSubgroup G}
 
 open scoped Pointwise in
 /-- **Uniqueness of invariant functionals, over a commutative semiring.** For a compact
@@ -166,10 +149,18 @@ theorem apply_mul_apply_toCompactOpens_eq_apply_mul_integral (hU₀ : IsCompact 
     refine ⟨⟨_, hinv⟩, ?_⟩
     rw [← CompactOpensAddContent.equivDual_apply]
     exact (CompactOpensAddContent.equivDual A G).apply_symm_apply L
-  have key : μ (U₀.toCompactOpens hU₀) • ν = ν (U₀.toCompactOpens hU₀) • μ :=
-    ext fun K ↦ by simpa [mul_comm] using apply_mul_apply_toCompactOpens_comm hU₀ μ ν K
-  have := congr_arg (fun m : HaarMeasureWithValues A G ↦ m.integral f) key
-  simpa [CompactOpensAddContent.integral_compactOpenIndicator, mul_comm] using this
+  have key : μ (U₀.toCompactOpens hU₀) • ν.toCompactOpensAddContent =
+      ν (U₀.toCompactOpens hU₀) • μ.toCompactOpensAddContent :=
+    CompactOpensAddContent.ext fun K ↦ by
+      rw [CompactOpensAddContent.smul_apply, CompactOpensAddContent.smul_apply, smul_eq_mul,
+        smul_eq_mul, mul_comm, apply_mul_apply_toCompactOpens_comm hU₀ μ ν K]
+  calc ν.integral f * μ (U₀.toCompactOpens hU₀)
+      = (μ (U₀.toCompactOpens hU₀) • ν.toCompactOpensAddContent).integral f := by
+        rw [CompactOpensAddContent.integral_smul_measure, smul_eq_mul, mul_comm]
+    _ = (ν (U₀.toCompactOpens hU₀) • μ.toCompactOpensAddContent).integral f := by rw [key]
+    _ = _ := by
+        rw [CompactOpensAddContent.integral_smul_measure,
+          CompactOpensAddContent.integral_compactOpenIndicator, smul_eq_mul, smul_eq_mul, mul_one]
 
 end Unique
 

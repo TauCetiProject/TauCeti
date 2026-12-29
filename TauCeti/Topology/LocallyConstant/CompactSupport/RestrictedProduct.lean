@@ -7,7 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.PiTensorProduct.Restricted
 public import TauCeti.Topology.LocallyConstant.CompactSupport.Kunneth
-public import Mathlib.Topology.Algebra.RestrictedProduct.TopologicalSpace
+public import TauCeti.Topology.Algebra.Group.CompactOpens
+public import TauCeti.Topology.Algebra.RestrictedProduct.Basic
 import TauCeti.Topology.Algebra.RestrictedProduct.Finprod
 import TauCeti.Topology.Algebra.RestrictedProduct.UpdateFinset
 
@@ -35,6 +36,13 @@ with respect to the `U i`, and `C i` is `(U i).toCompactOpens`.
 * `LocallyConstant.compactlySupported.restrictedTensorHom`: the map from the restricted tensor
   product of the `C_c^∞(X i, R)` to `C_c^∞(Πʳ i, [X i, K i], R)`.
 * `LocallyConstant.compactlySupported.restrictedTensorEquiv`: the resulting equivalence.
+
+## Main results
+
+* `LocallyConstant.compactlySupported.restrictedTensorHom_bijective`: the map is bijective.
+* `LocallyConstant.compactlySupported.restrictedTensorHom_tprod_compactOpenIndicator`: for compact
+  open subgroups `U i`, the reference pure tensor `⨂ₜ i, 1_{U i}` is sent to the indicator of
+  `∏ i, U i`.
 
 ## References
 
@@ -314,5 +322,36 @@ theorem restrictedTensorEquiv_apply (t : RestrictedTensor R (fun i ↦ compactly
   (rfl)
 
 end Stage
+
+section Group
+
+variable {R} {ι : Type*} [DecidableEq ι] {G : ι → Type*} [∀ i, Group (G i)]
+  [∀ i, TopologicalSpace (G i)] [∀ i, T2Space (G i)] {U : ∀ i, OpenSubgroup (G i)}
+  (hU : ∀ i, IsCompact (U i : Set (G i)))
+
+/-- The restricted pure tensor of the indicators `1_{U i}` is the indicator of `∏ i, U i`. -/
+theorem restrictedTensorHom_tprod_compactOpenIndicator :
+    restrictedTensorHom R (fun i ↦ (U i).coe_toCompactOpens (hU i)) (RestrictedTensor.tprod R _
+        (fun i ↦ ⟨compactOpenIndicator ((U i).toCompactOpens (hU i)) 1,
+          compactOpenIndicator_mem_compactlySupported _ 1⟩) (by simp)) =
+      ⟨compactOpenIndicator
+          ((integralOpenSubgroup U).toCompactOpens (isCompact_integralOpenSubgroup hU)) 1,
+        compactOpenIndicator_mem_compactlySupported _ 1⟩ := by
+  ext x
+  rw [restrictedTensorHom_tprod_apply]
+  by_cases hx : x ∈ integralOpenSubgroup U
+  · rw [compactOpenIndicator_of_mem (OpenSubgroup.mem_toCompactOpens.2 hx)]
+    exact finprod_eq_one_of_forall_eq_one fun i ↦
+      compactOpenIndicator_of_mem (OpenSubgroup.mem_toCompactOpens.2
+        (mem_integralOpenSubgroup.1 hx i)) 1
+  · rw [compactOpenIndicator_of_notMem (mt OpenSubgroup.mem_toCompactOpens.1 hx)]
+    obtain ⟨i, hi⟩ := not_forall.1 (mt mem_integralOpenSubgroup.2 hx)
+    exact finprod_eq_zero _ i
+      (compactOpenIndicator_of_notMem (mt OpenSubgroup.mem_toCompactOpens.1 hi) 1)
+      (RestrictedProduct.hasFiniteMulSupport_apply_of_eventually_eq_indicator
+        (.of_forall fun i ↦ by
+          rw [coe_compactOpenIndicator, OpenSubgroup.coe_toCompactOpens, Pi.one_def]) x)
+
+end Group
 
 end LocallyConstant.compactlySupported

@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution.NormalizedIndicator
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.RestrictedProduct
 public import TauCeti.RingTheory.PiTensorProduct.Restricted
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Topology.Algebra.RestrictedProduct.Finprod
 
 /-!
@@ -129,8 +130,8 @@ private noncomputable def rescaleEquiv (i : ι) :
 omit [DecidableEq ι] [∀ i, T2Space (G i)] in
 private theorem rescaleEquiv_apply (i : ι) (f : HeckeAlgebra (ν i)) :
     rescaleEquiv hν i f = ν i ((U i).toCompactOpens (hU i)) • f.toCompactlySupported := by
-  rw [rescaleEquiv, LinearEquiv.trans_apply, linearEquiv_apply]
-  exact Units.smul_def (hν i).unit f.toCompactlySupported
+  rw [rescaleEquiv, LinearEquiv.trans_apply, linearEquiv_apply, LinearEquiv.smulOfUnit_apply,
+    IsUnit.unit_spec]
 
 omit [DecidableEq ι] in
 private theorem rescaleEquiv_normalizedIndicator (i : ι) :
@@ -163,11 +164,11 @@ private theorem toCompactlySupported_restrictedTensorLinearEquiv_tprod (f : ∀ 
       (RestrictedTensorAlgebra.tprod A _ f hf)).toCompactlySupported =
       (↑hμ.unit⁻¹ : A) • restrictedTensorHom A (fun i ↦ (U i).coe_toCompactOpens (hU i))
         (RestrictedTensor.tprod A _ _ (finite_setOf_rescaleEquiv_ne hν hf)) := by
-  rw [restrictedTensorLinearEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    LinearEquiv.trans_apply, LinearEquiv.trans_apply, RestrictedTensorAlgebra.linearEquiv_tprod,
-    RestrictedTensor.congr_tprod, restrictedTensorEquiv_apply, linearEquiv_symm_apply]
-  exact Units.smul_def hμ.unit⁻¹
-    (restrictedTensorHom A (fun i ↦ (U i).coe_toCompactOpens (hU i)) _)
+  rw [← linearEquiv_apply, restrictedTensorLinearEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.trans_apply, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    LinearEquiv.apply_symm_apply, LinearEquiv.smulOfUnit_apply,
+    RestrictedTensorAlgebra.linearEquiv_tprod, RestrictedTensor.congr_tprod,
+    restrictedTensorEquiv_apply]
 
 private theorem restrictedTensorLinearEquiv_tprod_apply (f : ∀ i, HeckeAlgebra (ν i))
     (hf : {i | f i ≠ normalizedIndicator (ν i) (U i) (hU i) (hν i)}.Finite) (x : Πʳ i, [G i, U i]) :
@@ -218,6 +219,13 @@ noncomputable def restrictedTensorEquiv :
         RestrictedTensorAlgebra.linearMap_ext_tprod fun g hg ↦
           restrictedTensorLinearEquiv_tprod_mul_tprod hν hμ f g hf hg }
 
+private theorem restrictedTensorEquiv_eq_restrictedTensorLinearEquiv
+    (t : RestrictedTensorAlgebra A (fun i ↦ HeckeAlgebra (ν i))
+      (fun i ↦ normalizedIndicator (ν i) (U i) (hU i) (hν i))
+      (fun i ↦ isIdempotentElem_normalizedIndicator (hν i))) :
+    restrictedTensorEquiv hν hμ t = restrictedTensorLinearEquiv hν hμ t :=
+  (rfl)
+
 /-- The function on `Πʳ i, [G i, U i]` of a restricted pure tensor `⨂ₜ i, f i` is
 `x ↦ μ(∏ i, U i)⁻¹ ∏ᶠ i, ν i (U i) f i (x i)`. -/
 @[simp]
@@ -226,8 +234,8 @@ theorem restrictedTensorEquiv_tprod_apply (f : ∀ i, HeckeAlgebra (ν i))
     (restrictedTensorEquiv hν hμ
       (RestrictedTensorAlgebra.tprod A _ f hf)).toCompactlySupported.val x =
       ↑hμ.unit⁻¹ * ∏ᶠ i, ν i ((U i).toCompactOpens (hU i)) *
-        (f i).toCompactlySupported.val (x i) :=
-  restrictedTensorLinearEquiv_tprod_apply hν hμ f hf x
+        (f i).toCompactlySupported.val (x i) := by
+  rw [restrictedTensorEquiv_eq_restrictedTensorLinearEquiv, restrictedTensorLinearEquiv_tprod_apply]
 
 /-- The reference pure tensor `⨂ₜ i, e_{U i}` corresponds to the idempotent `e_{∏ i, U i}`. -/
 @[simp]
@@ -236,7 +244,8 @@ theorem restrictedTensorEquiv_tprod_normalizedIndicator :
       (fun i ↦ normalizedIndicator (ν i) (U i) (hU i) (hν i)) (by simp)) =
       normalizedIndicator μ (integralOpenSubgroup U) (isCompact_integralOpenSubgroup hU) hμ := by
   refine toCompactlySupported_injective μ ?_
-  refine (toCompactlySupported_restrictedTensorLinearEquiv_tprod hν hμ _ _).trans ?_
+  rw [restrictedTensorEquiv_eq_restrictedTensorLinearEquiv,
+    toCompactlySupported_restrictedTensorLinearEquiv_tprod]
   simp only [rescaleEquiv_normalizedIndicator]
   rw [restrictedTensorHom_tprod_compactOpenIndicator, normalizedIndicator_eq_smul,
     toCompactlySupported_smul]

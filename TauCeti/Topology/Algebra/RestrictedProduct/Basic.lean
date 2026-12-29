@@ -39,6 +39,10 @@ retains a point on a finite set and takes value one elsewhere. Its empty-set and
 formulas describe the finite multiplicative indicators, which are the products of the components in
 the finite set (`RestrictedProduct.mulIndicator_eq_noncommProd`).
 
+For open subgroups `U i`, the everywhere-integral subgroup is also available as an open subgroup
+(`integralOpenSubgroup`), the reference level at which test functions and Haar measures on the
+restricted product are normalized.
+
 Every construction and theorem here is also stated for additive groups (`integralAddSubgroup`,
 `RestrictedProductAddGroup`, `CompactOpenAddSubgroups`, …).
 
@@ -71,6 +75,15 @@ theorem coeMonoidHom_apply {ι : Type*} {R : ι → Type*} {S : ι → Type*}
   rfl
 
 end RestrictedProduct
+
+/-- A family of open subgroups satisfies the openness condition which makes `Πʳ i, [G i, U i]` a
+topological group. -/
+@[to_additive /-- A family of open additive subgroups satisfies the openness condition which makes
+`Πʳ i, [G i, U i]` a topological additive group. -/]
+instance OpenSubgroup.fact_forall_isOpen {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)]
+    [∀ i, TopologicalSpace (G i)] (U : ∀ i, OpenSubgroup (G i)) :
+    Fact (∀ i, IsOpen (U i : Set (G i))) :=
+  ⟨fun i ↦ (U i).isOpen⟩
 
 namespace TauCeti
 
@@ -227,6 +240,52 @@ theorem isCompact_integralSubgroup (U : ∀ i, Subgroup (G i))
     IsCompact (integralSubgroup U : Set (Πʳ i, [G i, (U i : Set (G i))])) := by
   rw [← integralSubgroupOf_self]
   exact isCompact_integralSubgroupOf_of_eventually_le U U hK (.of_forall fun _ ↦ le_rfl)
+
+/-- The open subgroup `∏ i, U i` of the restricted product `Πʳ i, [G i, U i]`, consisting of the
+points all of whose coordinates are integral: `integralSubgroup` as an open subgroup. -/
+@[to_additive /-- The open additive subgroup `∏ i, U i` of the restricted product
+`Πʳ i, [G i, U i]`, consisting of the points all of whose coordinates are integral:
+`integralAddSubgroup` as an open additive subgroup. -/]
+def integralOpenSubgroup (U : ∀ i, OpenSubgroup (G i)) :
+    OpenSubgroup (Πʳ i, [G i, (U i : Set (G i))]) where
+  toSubgroup := integralSubgroup fun i ↦ (U i).toSubgroup
+  isOpen' := isOpen_integralSubgroup _ fun i ↦ (U i).isOpen
+
+section IntegralOpenSubgroup
+
+variable {U : ∀ i, OpenSubgroup (G i)}
+
+/-- The subgroup underlying `integralOpenSubgroup U` is `integralSubgroup`. -/
+@[to_additive (attr := simp)
+  /-- The additive subgroup underlying `integralOpenAddSubgroup U` is `integralAddSubgroup`. -/]
+theorem toSubgroup_integralOpenSubgroup :
+    (integralOpenSubgroup U).toSubgroup = integralSubgroup fun i ↦ (U i).toSubgroup :=
+  (rfl)
+
+/-- Membership means that every coordinate belongs to the reference subgroup `U i`. -/
+@[to_additive (attr := simp)]
+theorem mem_integralOpenSubgroup {x : Πʳ i, [G i, (U i : Set (G i))]} :
+    x ∈ integralOpenSubgroup U ↔ ∀ i, x i ∈ U i :=
+  mem_integralSubgroup (fun i ↦ (U i).toSubgroup) x
+
+/-- As a subset of `Πʳ i, [G i, U i]`, `integralOpenSubgroup U` is the coordinate box of `U`. -/
+@[to_additive
+  /-- As a subset of `Πʳ i, [G i, U i]`, `integralOpenAddSubgroup U` is the coordinate box of
+  `U`. -/]
+theorem coe_integralOpenSubgroup_eq_box :
+    (integralOpenSubgroup U : Set (Πʳ i, [G i, (U i : Set (G i))])) =
+      RestrictedProduct.box (fun i ↦ (U i : Set (G i))) := by
+  ext x
+  simp
+
+/-- The open subgroup `∏ i, U i` is compact when every `U i` is. -/
+@[to_additive /-- The open additive subgroup `∏ i, U i` is compact when every `U i` is. -/]
+theorem isCompact_integralOpenSubgroup (hU : ∀ i, IsCompact (U i : Set (G i))) :
+    IsCompact (integralOpenSubgroup U : Set (Πʳ i, [G i, (U i : Set (G i))])) := by
+  rw [coe_integralOpenSubgroup_eq_box]
+  exact RestrictedProduct.isCompact_box hU (.of_forall fun _ ↦ subset_rfl)
+
+end IntegralOpenSubgroup
 
 /-- A family of compact open additive subgroups, one in each factor. -/
 structure CompactOpenAddSubgroups (G : ι → Type v) [∀ i, AddGroup (G i)]

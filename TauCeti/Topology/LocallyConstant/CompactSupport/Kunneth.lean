@@ -75,7 +75,8 @@ theorem tensorEquiv_tmul_apply (f : compactlySupported R X R) (g : compactlySupp
     (p : X × Y) :
     (tensorEquiv R X Y (f ⊗ₜ g) : LocallyConstant (X × Y) R) p =
       (f : LocallyConstant X R) p.1 * (g : LocallyConstant Y R) p.2 := by
-  simp [tensorEquiv, mul_comm]
+  rw [mul_comm]
+  simp [tensorEquiv]
 
 end Prod
 
@@ -173,7 +174,8 @@ theorem piTensorHom_bijective {ι : Type u} [Fintype ι] (X : ι → Type v)
       congrLeftₗ R R ((Homeomorph.prodComm _ _).trans (piOptionEquivProdHomeomorph X).symm)
     suffices h : piTensorHom R X = E from h ▸ E.bijective
     refine PiTensorProduct.ext <| MultilinearMap.ext fun f ↦ compactlySupported.ext fun x ↦ ?_
-    simp [E, mul_comm, Fintype.prod_option]
+    rw [LinearMap.compMultilinearMap_apply, piTensorHom_tprod_apply, Fintype.prod_option, mul_comm]
+    simp [E]
 
 /-- **The Künneth formula for test functions on a finite product**: for Hausdorff spaces, the
 functions `x ↦ ∏ i, f i (x i)` identify `⨂ i, C_c^∞(X i, R)` with `C_c^∞(∏ i, X i, R)`. -/

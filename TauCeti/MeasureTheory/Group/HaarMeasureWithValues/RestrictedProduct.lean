@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.RCLike
 public import TauCeti.MeasureTheory.Measure.Haar.RestrictedProduct.Basic
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport
-public import TauCeti.Topology.Algebra.RestrictedProduct.IntegralOpenSubgroup
+public import TauCeti.Topology.Algebra.RestrictedProduct.Basic
 public import TauCeti.Topology.LocallyConstant.CompactSupport.RestrictedProduct
 import TauCeti.LinearAlgebra.PiTensorProduct.Restricted.Update
 import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.InvariantDistribution
@@ -31,8 +31,6 @@ test functions of a factor which is invariant under translation is a multiple of
 
 ## Main results
 
-* `LocallyConstant.compactlySupported.restrictedTensorHom_tprod_compactOpenIndicator`: the reference
-  pure tensor is the indicator of `∏ i, U i`.
 * `LocallyConstant.compactlySupported.compactlySupportedRep_restrictedTensorHom_tprod`: translation
   of a factorizable function is translation of its factors.
 * `TauCeti.HaarMeasureWithValues.integral_restrictedTensorHom_tprod`: the integral of a factorizable
@@ -57,29 +55,6 @@ variable {ι : Type*} [DecidableEq ι] {A : Type*} [CommSemiring A] {G : ι → 
   {U : ∀ i, OpenSubgroup (G i)} (hU : ∀ i, IsCompact (U i : Set (G i)))
 
 namespace LocallyConstant.compactlySupported
-
-/-- The restricted pure tensor of the indicators `1_{U i}` is the indicator of `∏ i, U i`. -/
-theorem restrictedTensorHom_tprod_compactOpenIndicator :
-    restrictedTensorHom A (fun i ↦ (U i).coe_toCompactOpens (hU i)) (RestrictedTensor.tprod A _
-        (fun i ↦ ⟨compactOpenIndicator ((U i).toCompactOpens (hU i)) 1,
-          compactOpenIndicator_mem_compactlySupported _ 1⟩) (by simp)) =
-      ⟨compactOpenIndicator
-          ((integralOpenSubgroup U).toCompactOpens (isCompact_integralOpenSubgroup hU)) 1,
-        compactOpenIndicator_mem_compactlySupported _ 1⟩ := by
-  ext x
-  rw [restrictedTensorHom_tprod_apply]
-  by_cases hx : x ∈ integralOpenSubgroup U
-  · rw [compactOpenIndicator_of_mem (OpenSubgroup.mem_toCompactOpens.2 hx)]
-    exact finprod_eq_one_of_forall_eq_one fun i ↦
-      compactOpenIndicator_of_mem (OpenSubgroup.mem_toCompactOpens.2
-        (mem_integralOpenSubgroup.1 hx i)) 1
-  · rw [compactOpenIndicator_of_notMem (mt OpenSubgroup.mem_toCompactOpens.1 hx)]
-    obtain ⟨i, hi⟩ := not_forall.1 (mt mem_integralOpenSubgroup.2 hx)
-    exact finprod_eq_zero _ i
-      (compactOpenIndicator_of_notMem (mt OpenSubgroup.mem_toCompactOpens.1 hi) 1)
-      (RestrictedProduct.hasFiniteMulSupport_apply_of_eventually_eq_indicator
-        (.of_forall fun i ↦ by
-          rw [coe_compactOpenIndicator, OpenSubgroup.coe_toCompactOpens, Pi.one_def]) x)
 
 variable [∀ i, IsTopologicalGroup (G i)]
 
@@ -197,11 +172,8 @@ theorem ofMeasureRCLike_restrictedHaar_integralOpenSubgroup (𝕜 : Type*) [RCLi
     ofMeasureRCLike 𝕜 (restrictedHaar U m hm) ((integralOpenSubgroup U).toCompactOpens
       (isCompact_integralOpenSubgroup hU)) =
       ∏ᶠ i, ofMeasureRCLike 𝕜 (m i) ((U i).toCompactOpens (hU i)) := by
-  have hbox : (integralOpenSubgroup U : Set (Πʳ i, [G i, U i])) =
-      RestrictedProduct.box fun i ↦ (U i : Set (G i)) :=
-    Set.ext fun _ ↦ mem_integralOpenSubgroup.trans RestrictedProduct.mem_box.symm
-  simp only [ofMeasureRCLike_apply, OpenSubgroup.coe_toCompactOpens, hbox, Measure.real,
-    restrictedHaar_box_self]
+  simp only [ofMeasureRCLike_apply, OpenSubgroup.coe_toCompactOpens,
+    coe_integralOpenSubgroup_eq_box, Measure.real, restrictedHaar_box_self]
   exact MonoidHom.map_finprod ((algebraMap ℝ 𝕜 : ℝ →* 𝕜).comp ENNReal.toRealHom.toMonoidHom) hm
 
 end Measure

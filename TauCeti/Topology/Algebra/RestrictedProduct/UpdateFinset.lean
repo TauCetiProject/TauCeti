@@ -8,7 +8,6 @@ module
 public import Mathlib.Data.Finset.Update
 public import Mathlib.Topology.Algebra.RestrictedProduct.TopologicalSpace
 import TauCeti.Data.Finset.Update
-import TauCeti.Topology.Algebra.RestrictedProduct.Box
 import TauCeti.Topology.Algebra.RestrictedProduct.ContinuousRng
 
 /-!
@@ -17,8 +16,7 @@ import TauCeti.Topology.Algebra.RestrictedProduct.ContinuousRng
 Overwriting the coordinates of a point of `Πʳ i, [R i, A i]` at a finite set `S` of indices by
 arbitrary elements of the factors gives another point of the restricted product. For a fixed point
 this is a continuous section of the restriction of coordinates to `S`, for arbitrary reference sets
-`A i`. It preserves the set of points whose coordinates outside `S` lie in the reference sets, which
-is clopen when the reference sets outside `S` are.
+`A i`.
 
 ## Main definitions
 
@@ -29,20 +27,16 @@ is clopen when the reference sets outside `S` are.
 
 * `RestrictedProduct.continuous_updateFinset`: the point `updateFinset x S y` depends continuously
   on `y`.
-* `RestrictedProduct.isClopen_forall_imp_mem`: the points whose coordinates at a given set of
-  indices lie in the reference sets form a clopen set, if these reference sets are clopen.
 -/
 
 public section
 
-open Filter Set
+open Filter
 open scoped RestrictedProduct
 
 namespace RestrictedProduct
 
 variable {ι : Type*} {R : ι → Type*} {A : ∀ i, Set (R i)}
-
-section Update
 
 variable [DecidableEq ι]
 
@@ -94,26 +88,5 @@ theorem continuous_updateFinset [∀ i, TopologicalSpace (R i)] (x : Πʳ i, [R 
   by_cases hi : i ∈ S
   · simpa only [updateFinset_apply_of_mem x _ hi] using continuous_apply _
   · simpa only [updateFinset_apply_of_notMem x _ hi] using continuous_const
-
-end Update
-
-/-- If the reference sets `A i` are clopen for all `i` satisfying `p`, the points `x` with
-`x i ∈ A i` for all such `i` form a clopen subset of the restricted product. -/
-theorem isClopen_forall_imp_mem [∀ i, TopologicalSpace (R i)] {p : ι → Prop}
-    (hA : ∀ i, p i → IsClopen (A i)) :
-    IsClopen {x : Πʳ i, [R i, A i] | ∀ i, p i → x i ∈ A i} := by
-  classical
-  have h : {x : Πʳ i, [R i, A i] | ∀ i, p i → x i ∈ A i} =
-      box fun i ↦ if p i then A i else univ := by
-    ext x
-    rw [mem_box]
-    refine forall_congr' fun i ↦ ?_
-    by_cases hi : p i <;> simp [hi]
-  have hC (i) : IsClopen (if p i then A i else univ) := by
-    split_ifs with hi
-    exacts [hA i hi, isClopen_univ]
-  rw [h]
-  exact ⟨isClosed_box fun i ↦ (hC i).isClosed, isOpen_box (fun i ↦ (hC i).isOpen)
-    (.of_forall fun i ↦ by split_ifs <;> simp)⟩
 
 end RestrictedProduct
