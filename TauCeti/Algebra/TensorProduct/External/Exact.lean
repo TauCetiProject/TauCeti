@@ -78,10 +78,13 @@ theorem externalTensor_hom_restrictScalars (f : X →ₗ[A] X') (g : Y →ₗ[B]
       TensorProduct.map (f.restrictScalars k) (g.restrictScalars k) :=
   (rfl)
 
-/-- The external tensor map applies each map to its own pure tensor factor. -/
+/-- The external tensor map applies each map to its own pure tensor factor.
+
+The coercion is taken at the underlying tensor products, to which `simp` reduces the carriers of
+`moduleCat`, so that the lemma applies to `(externalTensor f g).hom (x ⊗ₜ y)` downstream. -/
 @[simp] theorem externalTensor_tmul (f : X →ₗ[A] X') (g : Y →ₗ[B] Y') (x : X) (y : Y) :
-    ((externalTensor (k := k) f g).hom : X ⊗[k] Y →ₗ[A ⊗[k] B] X' ⊗[k] Y') (x ⊗ₜ[k] y) =
-      f x ⊗ₜ[k] g y :=
+    DFunLike.coe (F := X ⊗[k] Y →ₗ[A ⊗[k] B] X' ⊗[k] Y') (externalTensor (k := k) f g).hom
+      (x ⊗ₜ[k] y) = f x ⊗ₜ[k] g y :=
   TensorProduct.map_tmul (f.restrictScalars k) (g.restrictScalars k) x y
 
 /-- External tensoring of maps respects composition. -/
