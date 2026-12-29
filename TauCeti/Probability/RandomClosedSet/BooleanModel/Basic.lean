@@ -41,6 +41,8 @@ nonempty compact sets carry the Borel σ-algebra of the Hausdorff metric,
   is hit by finitely many of the translated grains, the union set is closed.
 * `MeasureTheory.Measure.prod_smul_setOf_vadd_inter_nonempty` computes the intensity of
   germ-grain pairs whose translated grain hits a closed set `C` as `γ ∫⁻ λ_d(K - C) dQ`.
+* `TauCeti.IsBooleanModel.ae_forall_grain`: a property of almost every grain for the grain law
+  almost surely holds for every present grain.
 * `TauCeti.IsBooleanModel.hasLaw_hitCount`: the number of translated grains hitting a compact set
   `C` is Poisson with the finite mean `γ ∫⁻ λ_d(K - C) dQ`.
 * `TauCeti.IsBooleanModel.ae_isClosed_booleanSet`: the union set is almost surely closed.
@@ -232,6 +234,19 @@ variable {P : Measure Ω} [IsProbabilityMeasure P] {κ : Ω → ℕ∞}
   {Q : Measure (NonemptyCompacts (EuclideanSpace ℝ (Fin d)))}
 
 namespace IsBooleanModel
+
+/-- A property which holds for almost every grain under the grain law of a Boolean model almost
+surely holds for every present grain. -/
+theorem ae_forall_grain (h : IsBooleanModel P κ X G γ Q)
+    {p : NonemptyCompacts (EuclideanSpace ℝ (Fin d)) → Prop} (hp : ∀ᵐ K ∂Q, p K) :
+    ∀ᵐ ω ∂P, ∀ n : ℕ, (n : ℕ∞) < κ ω → p (G ω n) := by
+  have := h.isProbabilityMeasure_grain
+  obtain ⟨B, hpB, hB, hQB⟩ := exists_measurable_superset_of_null (ae_iff.1 hp)
+  filter_upwards [h.poisson.ae_eq_zero (A := univ ×ˢ B) (by rw [Measure.prod_prod, hQB, mul_zero])]
+    with ω hω n hn
+  by_contra hpn
+  exact (germGrainMeasure_apply_eq_zero_iff (MeasurableSet.univ.prod hB)).1 hω n hn
+    ⟨mem_univ _, hpB hpn⟩
 
 /-- For a Boolean model and a compact set `C`, the mean `γ ∫⁻ λ_d(K - C) dQ` is finite. -/
 theorem ofReal_mul_lintegral_volume_sub_lt_top (h : IsBooleanModel P κ X G γ Q)
