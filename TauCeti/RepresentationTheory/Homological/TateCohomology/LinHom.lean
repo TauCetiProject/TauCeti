@@ -140,6 +140,8 @@ theorem TateCohomology.isZero_linHom_ofDistribMulAction_of_forall_isPGroup [Fint
       ∀ f : S → M, IsCocycle₁ f → IsCoboundary₁ f) (n : ℤ) :
     IsZero (tateCohomology (of ((Representation.ofDistribMulAction k G X).linHom
       (Representation.ofDistribMulAction k G M))) n) := by
+  -- The module of `ofDistribMulAction k G X` is `X` by definition, but it does not unfold to `X`
+  -- reducibly, so the two instances are restated.
   have : Module.Finite k (ofDistribMulAction k G X).V := ‹Module.Finite k X›
   have : Module.Projective k (ofDistribMulAction k G X).V := ‹Module.Projective k X›
   -- The representation on linear maps from `ofDistribMulAction k G X` to `ofDistribMulAction k G M`
@@ -197,14 +199,12 @@ theorem exists_linearMap_eq_sum_smul_of_forall_isPGroup
       ((Representation.isIntertwiningMap_iff _ _ _).2 ?_)
     simpa only [Representation.ofDistribMulAction_apply_apply] using hb
   have h := TateCohomology.isZero_linHom_ofDistribMulAction_of_forall_isPGroup (X := X) hk h₀ h₁ 0
-  obtain ⟨c, hc⟩ :=
-    (TateCohomology.H0π_eq_zero_iff (M := of (conjRepresentation k G M X)) ⟨b, hinv⟩).1
-      ((ModuleCat.isZero_iff_subsingleton.1 h).elim _ _)
-  refine ⟨c, fun x ↦ ?_⟩
-  rw [Submodule.subtype_apply] at hc
-  rw [← conjRepresentation_norm_apply]
-  -- The representation of `Rep.of ρ` is `ρ`, by `Rep.of_ρ`.
-  exact (LinearMap.congr_fun hc x).symm
+  have hb' : b ∈ LinearMap.range (conjRepresentation k G M X).norm := by
+    simpa only [of_ρ] using Submodule.mem_submoduleOf.1 <|
+      (TateCohomology.H0π_eq_zero_iff (M := of (conjRepresentation k G M X)) ⟨b, hinv⟩).1
+        ((ModuleCat.isZero_iff_subsingleton.1 h).elim _ _)
+  obtain ⟨c, rfl⟩ := LinearMap.mem_range.1 hb'
+  exact ⟨c, conjRepresentation_norm_apply c⟩
 
 /-- **Linear maps from a lattice with vanishing norm.** Let `k` be a principal ideal domain of
 characteristic zero in which every prime number is a unit or generates a maximal ideal, and let a
@@ -224,9 +224,10 @@ theorem exists_linearMap_eq_sum_smul_sub_of_forall_isPGroup
     LinearMap.mem_ker.2 <| LinearMap.ext fun x ↦ (conjRepresentation_norm_apply b x).trans (hb x)
   have h := TateCohomology.isZero_linHom_ofDistribMulAction_of_forall_isPGroup (X := X) hk h₀ h₁
     (-1)
-  have hb' : b ∈ Representation.Coinvariants.ker (conjRepresentation k G M X) :=
-    (TateCohomology.HNegOneπ_eq_zero_iff (M := of (conjRepresentation k G M X)) ⟨b, hker⟩).1
-      ((ModuleCat.isZero_iff_subsingleton.1 h).elim _ _)
+  have hb' : b ∈ Representation.Coinvariants.ker (conjRepresentation k G M X) := by
+    simpa only [of_ρ] using Submodule.mem_submoduleOf.1 <|
+      (TateCohomology.HNegOneπ_eq_zero_iff (M := of (conjRepresentation k G M X)) ⟨b, hker⟩).1
+        ((ModuleCat.isZero_iff_subsingleton.1 h).elim _ _)
   obtain ⟨c, hc⟩ := Representation.mem_coinvariantsKer_iff_exists_sum.1 hb'
   refine ⟨c, fun x ↦ ?_⟩
   simp only [← hc, LinearMap.sum_apply, LinearMap.sub_apply, conjRepresentation_apply_apply]

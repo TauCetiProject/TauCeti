@@ -76,8 +76,9 @@ transcendence degree over both `E` and `E^{ur}`.
   `z / σⁿ z`. More generally,
   `TauCeti.MaxUnramifiedCompletion.ker_normalizedValuation_comp_normUnits_subset_range_commutatorMap_iterate`
   is the same statement for a finite extension of `Breve E` and an extension of `σ` to it.
-* `TauCeti.MaxUnramifiedCompletion.exists_isGalois_algEquiv_frobenius`: every finite Galois
-  extension of `E` lies in a finite Galois extension of `Breve E` to which `σ` extends.
+* `TauCeti.MaxUnramifiedCompletion.exists_isGalois_algEquiv_frobenius`: every Galois extension of
+  `E` lies in a Galois extension of `Breve E` to which `σ` extends, which is finite if the given one
+  is.
 * `TauCeti.MaxUnramifiedCompletion.fixedPoints_frobenius`,
   `TauCeti.MaxUnramifiedCompletion.fixedField_zpowers_frobenius`,
   `TauCeti.MaxUnramifiedCompletion.fixedPoints_integerFrobenius`,
@@ -346,14 +347,15 @@ theorem ker_normalizedValuation_comp_normUnits_subset_range_commutatorMap_iterat
   rw [MonoidHom.commutatorMap_apply, Units.val_div_eq_div_val, (hval.iterate_right n).eq,
     ← hz, RingHom.coe_pow, RingHom.coe_coe]
 
-/-- **Extension of Frobenius to a finite extension.** Every finite Galois extension `M` of `E` is
-contained in a finite Galois extension `L` of `Breve E` to which Frobenius extends. -/
+/-- **Extension of Frobenius to a Galois extension.** Every Galois extension `M` of `E` is contained
+in a Galois extension `L` of `Breve E` to which Frobenius extends. If `M / E` is finite, so is
+`L / Breve E`. -/
 theorem exists_isGalois_algEquiv_frobenius {E : Type u} [Field E] [ValuativeRel E]
     [TopologicalSpace E] [IsNonarchimedeanLocalField E] (M : Type v) [Field M]
-    [Algebra E M] [FiniteDimensional E M] [IsGalois E M] :
+    [Algebra E M] [IsGalois E M] :
     ∃ (L : Type max v u) (_ : Field L) (_ : Algebra E L) (_ : Algebra (Breve E) L)
       (_ : IsScalarTower E (Breve E) L) (_ : Algebra M L) (_ : IsScalarTower E M L),
-      FiniteDimensional (Breve E) L ∧ IsGalois (Breve E) L ∧
+      (FiniteDimensional E M → FiniteDimensional (Breve E) L) ∧ IsGalois (Breve E) L ∧
         ∃ φ : L ≃ₐ[E] L, ∀ x, φ (algebraMap (Breve E) L x) =
           algebraMap (Breve E) L (frobenius E x) := by
   obtain ⟨L, _, _, _, _, _, _, hfin, hgal, hs⟩ :=

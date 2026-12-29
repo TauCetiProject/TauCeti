@@ -320,6 +320,7 @@ theorem exists_eq_inv_mul_mapValue_of_tower {K H L M : Type*} [Field K] [Semirin
     have hγ : AlgEquiv.restrictNormalHom L (γ.restrictScalars K) = 1 :=
       (AlgEquiv.restrictNormal_eq_one_iff_algebraMap K L M _).2 γ.commutes
     rw [hγ, h₁, map_one, eq_comm, inv_mul_eq_one] at h
+    rw [← AlgEquiv.toAlgHom_restrictScalars]
     exact h.symm
   refine ⟨b, fun γ ↦ AlgHom.mapValue_injective hι ?_⟩
   obtain ⟨γ, rfl⟩ := AlgEquiv.restrictNormalHom_surjective (F := K) (K₁ := L) (E := M) γ

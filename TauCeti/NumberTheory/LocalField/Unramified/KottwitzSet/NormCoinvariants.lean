@@ -177,7 +177,8 @@ theorem TorusCommHopfAlgCat.nonempty_kottwitzSet_mulEquiv_coinvariants
       Multiplicative (cocharacterRepresentation E M T.obj).Coinvariants) := by
   have := T.obj.obj.isMulTorsionFree_characterGroup
     (T.property.geometricallyReduced E T.obj) (T.property.geometricallyConnected E T.obj) M
-  obtain ⟨L, _, _, _, _, _, _, _, _, hφ⟩ := exists_isGalois_algEquiv_frobenius (E := E) M
+  obtain ⟨L, _, _, _, _, _, _, hfin, _, hφ⟩ := exists_isGalois_algEquiv_frobenius (E := E) M
+  have := hfin inferInstance
   exact ⟨torusNormKottwitzMulEquiv (L := L) hsplit hφ⟩
 
 open MaxUnramifiedCompletion in
