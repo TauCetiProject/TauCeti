@@ -750,7 +750,7 @@ theorem eulerChar_deleteEdge (hr : M.faceOf r ≠ M.faceOf (M.α r))
     eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount]
   omega
 
-/-- Deleting an isolated loop removes one vertex, one edge and two faces. -/
+/-- Deleting an isolated loop lowers the Euler characteristic by two. -/
 theorem eulerChar_deleteEdge_add_two_of_σ_exchange (ha : M.σ r = M.α r)
     (hb : M.σ (M.α r) = r) : (M.deleteEdge r).eulerChar + 2 = M.eulerChar := by
   classical

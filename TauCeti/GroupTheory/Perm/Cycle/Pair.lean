@@ -62,11 +62,9 @@ theorem sameCycle_iff_mem_pair_of_exchange (ha : σ a = b) (hb : σ b = a) :
     σ.SameCycle x a ↔ x ∈ ({a, b} : Set α) := by
   constructor
   · intro h
-    have hinv (z : α) : (σ z ∈ ({a, b} : Set α)) = (z ∈ ({a, b} : Set α)) := by
-      rw [Set.mem_insert_iff, Set.mem_singleton_iff, σ.injective.eq_iff' hb,
-        σ.injective.eq_iff' ha, or_comm, Set.mem_insert_iff, Set.mem_singleton_iff]
-    rw [h.apply_eq_of_apply_eq hinv]
-    exact Set.mem_insert _ _
+    obtain ⟨i, rfl⟩ := h.symm
+    simpa only [Set.mem_insert_iff, Set.mem_singleton_iff, ha] using
+      zpow_apply_eq_of_apply_apply_eq_self (f := σ) (x := a) (by rw [ha, hb]) i
   · rintro (rfl | rfl)
     · exact SameCycle.refl _ _
     · rw [← ha]

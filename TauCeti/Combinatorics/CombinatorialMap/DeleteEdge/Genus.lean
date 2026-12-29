@@ -17,6 +17,9 @@ Euler's formula, including when a whole single-edge component is lost.
 
 * `totalGenus_deleteEdge_bounds` bounds the drop in total genus by one for every edge.
 * `totalGenus_deleteEdge` gives equality between different faces.
+* `isPlanar_component_deleteEdge` shows that deletion preserves componentwise planarity.
+* `IsPlanar.deleteEdge_of_σ_eq` gives planarity after deleting a pendant edge when another
+  edge remains.
 -/
 
 public section
@@ -39,24 +42,40 @@ theorem totalGenus_deleteEdge (hr : M.faceOf r ≠ M.faceOf (M.α r)) :
   have he := eulerChar_deleteEdge_add_two_of_σ_exchange ha hb
   omega
 
-/-- Deletion within a single face preserves total genus or lowers it by one. -/
-theorem totalGenus_deleteEdge_bounds_of_faceOf_eq (hr : M.faceOf r = M.faceOf (M.α r)) :
-    (M.deleteEdge r).totalGenus ≤ M.totalGenus ∧
-      M.totalGenus ≤ (M.deleteEdge r).totalGenus + 1 := by
-  classical
-  have hc := card_connectedComponent_deleteEdge_bounds hr
-  have he := eulerChar_deleteEdge_add hr
-  have := M.two_mul_totalGenus
-  have := (M.deleteEdge r).two_mul_totalGenus
-  split_ifs at hc he <;> omega
-
 /-- Deleting an edge lowers the total genus by at most one and never raises it. -/
 theorem totalGenus_deleteEdge_bounds (M : CombinatorialMap D) (r : D) :
     (M.deleteEdge r).totalGenus ≤ M.totalGenus ∧
       M.totalGenus ≤ (M.deleteEdge r).totalGenus + 1 := by
+  classical
   by_cases hr : M.faceOf r = M.faceOf (M.α r)
-  · exact totalGenus_deleteEdge_bounds_of_faceOf_eq hr
+  · have hc := card_connectedComponent_deleteEdge_bounds hr
+    have he := eulerChar_deleteEdge_add hr
+    have := M.two_mul_totalGenus
+    have := (M.deleteEdge r).two_mul_totalGenus
+    split_ifs at hc he <;> omega
   rw [totalGenus_deleteEdge hr]
   omega
+
+/-- If every component is planar, this remains true after deleting any edge. -/
+theorem isPlanar_component_deleteEdge (hM : ∀ c, (M.component c).IsPlanar) :
+    ∀ c, ((M.deleteEdge r).component c).IsPlanar := by
+  apply (M.deleteEdge r).totalGenus_eq_zero_iff.mp
+  exact Nat.eq_zero_of_le_zero ((M.totalGenus_deleteEdge_bounds r).1.trans_eq
+    (M.totalGenus_eq_zero_iff.mpr hM))
+
+/-- Every component left by deleting an edge of a planar map is planar. -/
+theorem IsPlanar.isPlanar_component_deleteEdge (hM : M.IsPlanar)
+    (c : (M.deleteEdge r).ConnectedComponent) : ((M.deleteEdge r).component c).IsPlanar :=
+  CombinatorialMap.isPlanar_component_deleteEdge
+    (M.totalGenus_eq_zero_iff.mp (hM.isConnected.totalGenus_eq_genus.trans hM.genus_eq_zero)) c
+
+/-- **Deleting a pendant edge of a planar map gives a planar map**, if the map has another edge. -/
+theorem IsPlanar.deleteEdge_of_σ_eq (hM : M.IsPlanar) {a : D} (ha : a = r ∨ a = M.α r)
+    (h : M.σ a = a) [Nonempty ({r, M.α r}ᶜ : Set D)] : (M.deleteEdge r).IsPlanar := by
+  have hN := hM.isConnected.deleteEdge_of_σ_eq ha h
+  refine (isPlanar_iff _).2 ⟨hN, ?_⟩
+  rw [(eulerChar_eq_two_mul_card_connectedComponent_iff _).2 hM.isPlanar_component_deleteEdge,
+    (isConnected_iff_card_connectedComponent_eq_one _).1 hN]
+  simp
 
 end TauCeti.CombinatorialMap

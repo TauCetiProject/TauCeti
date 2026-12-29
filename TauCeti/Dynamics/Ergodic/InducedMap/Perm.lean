@@ -141,18 +141,12 @@ theorem orbitCount_add_one_of_inducedMap_compl_pair_of_exchange
     [Finite (Quotient (SameCycle.setoid σ))] {a b : X}
     (hg : Semiconj e g (inducedMap σ {a, b}ᶜ)) (he : Injective e) (hA : range e = {a, b}ᶜ)
     (ha : σ a = b) (hb : σ b = a) : orbitCount g + 1 = orbitCount σ := by
-  have himage : (Quotient.mk (SameCycle.setoid σ) '' {a, b}ᶜ)ᶜ =
+  have hpair : {a, b} = Quotient.mk (SameCycle.setoid σ) ⁻¹'
       {Quotient.mk (SameCycle.setoid σ) a} := by
-    ext ⟨x⟩
-    constructor
-    · intro hx
-      apply Quotient.sound
-      exact (sameCycle_iff_mem_pair_of_exchange ha hb).mpr
-        (Classical.byContradiction fun h ↦ hx ⟨x, h, rfl⟩)
-    · rintro hx ⟨y, hy, heq⟩
-      exact hy ((sameCycle_iff_mem_pair_of_exchange ha hb).mp
-        (Quotient.exact (heq.trans (mem_singleton_iff.mp hx))))
-  rw [hg.orbitCount_eq_ncard_of_inducedMap he hA, ← ncard_singleton
-    (Quotient.mk (SameCycle.setoid σ) a), ← himage, ncard_add_ncard_compl, orbitCount_def]
+    ext x
+    rw [mem_preimage, mem_singleton_iff, Quotient.eq]
+    exact (sameCycle_iff_mem_pair_of_exchange ha hb).symm
+  rw [hg.orbitCount_eq_ncard_of_inducedMap he hA, hpair, image_compl_preimage,
+    range_quotient_mk, ncard_sdiff_singleton_add_one (mem_univ _), ncard_univ, orbitCount_def]
 
 end Function.Semiconj

@@ -29,14 +29,8 @@ components are represented by the next darts at the two ends of the edge, when p
 * `TauCeti.CombinatorialMap.IsPlanar.card_connectedComponent_deleteEdge_add`,
   `TauCeti.CombinatorialMap.IsPlanar.componentOf_deleteEdge_ne`: in a planar map deleting a bridge
   leaves the components of `σ r` and `σ (α r)`, or fewer if one of these darts is deleted.
-* `TauCeti.CombinatorialMap.IsConnected.deleteEdge_of_σ_eq`,
-  `TauCeti.CombinatorialMap.IsPlanar.deleteEdge_of_σ_eq`: when a pendant edge is deleted, a
-  connected map stays connected and a planar map stays planar, if another edge remains.
-
-For every edge of a planar map:
-
-* `TauCeti.CombinatorialMap.IsPlanar.isPlanar_component_deleteEdge`: the components that remain are
-  planar.
+* `TauCeti.CombinatorialMap.IsConnected.deleteEdge_of_σ_eq`: deleting a pendant edge keeps a
+  connected map connected if another edge remains.
 
 ## References
 
@@ -278,22 +272,6 @@ theorem IsPlanar.card_connectedComponent_deleteEdge_add [DecidableEq D] (hM : M.
   rw [hM.eulerChar_eq_two] at hχ
   split_ifs at hle hχ ⊢ <;> omega
 
-/-- **Every component left by deleting an edge of a planar map is planar.** -/
-theorem IsPlanar.isPlanar_component_deleteEdge (hM : M.IsPlanar)
-    (c : (M.deleteEdge r).ConnectedComponent) : ((M.deleteEdge r).component c).IsPlanar := by
-  classical
-  refine (eulerChar_eq_two_mul_card_connectedComponent_iff _).1 ?_ c
-  by_cases hr : M.faceOf r = M.faceOf (M.α r)
-  · have hχ := eulerChar_deleteEdge_add hr
-    have hc := hM.card_connectedComponent_deleteEdge_add hr
-    rw [hM.eulerChar_eq_two] at hχ
-    split_ifs at hc hχ <;> omega
-  · obtain ⟨d, -⟩ := (M.deleteEdge r).componentOf_surjective c
-    have : Nonempty ({r, M.α r}ᶜ : Set D) := ⟨d⟩
-    have hN := hM.deleteEdge hr
-    rw [hN.eulerChar_eq_two, (isConnected_iff_card_connectedComponent_eq_one _).1 hN.isConnected]
-    simp
-
 /-- **Deleting a pendant edge keeps a map connected**, if the map has another edge. -/
 theorem IsConnected.deleteEdge_of_σ_eq (hM : M.IsConnected) {a : D} (ha : a = r ∨ a = M.α r)
     (h : M.σ a = a) [Nonempty ({r, M.α r}ᶜ : Set D)] : (M.deleteEdge r).IsConnected := by
@@ -306,15 +284,6 @@ theorem IsConnected.deleteEdge_of_σ_eq (hM : M.IsConnected) {a : D} (ha : a = r
   have hpos := Nat.card_pos (α := (M.deleteEdge r).ConnectedComponent)
   rw [isConnected_iff_card_connectedComponent_eq_one]
   obtain rfl | rfl := ha <;> rw [ite_eq_left h] at hle <;> omega
-
-/-- **Deleting a pendant edge of a planar map gives a planar map**, if the map has another edge. -/
-theorem IsPlanar.deleteEdge_of_σ_eq (hM : M.IsPlanar) {a : D} (ha : a = r ∨ a = M.α r)
-    (h : M.σ a = a) [Nonempty ({r, M.α r}ᶜ : Set D)] : (M.deleteEdge r).IsPlanar := by
-  have hN := hM.isConnected.deleteEdge_of_σ_eq ha h
-  refine (isPlanar_iff _).2 ⟨hN, ?_⟩
-  rw [(eulerChar_eq_two_mul_card_connectedComponent_iff _).2 hM.isPlanar_component_deleteEdge,
-    (isConnected_iff_card_connectedComponent_eq_one _).1 hN]
-  simp
 
 section Separation
 
