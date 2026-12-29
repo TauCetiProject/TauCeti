@@ -452,8 +452,9 @@ theorem coact_translate (θ : S →ₐ[R] T) (g : WithConv (H →ₐ[R] T)) (x :
       Algebra.TensorProduct.map (translate θ g) (AlgHom.id R H) (coact (R := R) (C := H) x) :=
   coact_cofreeLift _ x
 
-/-- The point of `Spec S × G` given by `θ'` and `g'`, translated by `g`. -/
-private theorem lift_comp_translate (θ' : T →ₐ[R] U) (g' : WithConv (H →ₐ[R] U))
+/-- Translation by `g` over `θ` sends the `U`-point `(θ', g')` of `Spec T × G` to the point
+`(θ'.comp θ, AlgHom.mapValue θ' g * g')` of `Spec S × G`. -/
+theorem lift_comp_translate (θ' : T →ₐ[R] U) (g' : WithConv (H →ₐ[R] U))
     (θ : S →ₐ[R] T) (g : WithConv (H →ₐ[R] T)) :
     (Algebra.TensorProduct.lift θ' g'.ofConv fun _ _ ↦ .all _ _).comp (translate θ g) =
       Algebra.TensorProduct.lift (θ'.comp θ) (AlgHom.mapValue θ' g * g').ofConv
