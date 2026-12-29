@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+import Mathlib.Algebra.FiniteSupport.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.NormOneVectors
@@ -257,8 +258,7 @@ theorem hasFiniteSupport_gramMatrixSum_term {A : Type*} [Zero A] {Φ₀ : (n' ×
     have heq : Matrix.of (Function.curry fun ij : n' × p ↦ X ij.1 ij.2) = X :=
       Matrix.ext fun i j ↦ by simp only [Matrix.of_apply, Function.curry_apply]
     funext ij
-    simp only [act, heq, X, ← Matrix.mul_assoc, ← Units.val_mul, Units.mul_inv, Units.val_one,
-      Matrix.one_mul, Matrix.map_apply]
+    simp only [act, heq, X, ← Matrix.mul_assoc, Units.mul_inv, Matrix.one_mul, Matrix.map_apply]
   next => exact (hξ rfl).elim
 
 open Classical in
