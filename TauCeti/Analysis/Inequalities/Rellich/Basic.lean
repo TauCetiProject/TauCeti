@@ -24,6 +24,8 @@ and let `u` be a compactly supported real `C²` function on `E`. Rellich's inequ
 `(n (n - 4) / 4)² ∫ u² / ‖x‖⁴ ≤ ∫ (Δu)²`.
 
 For `n ≥ 5` both sides are finite. For `n = 4` the constant is zero and the inequality is trivial.
+The constant is best possible (`TauCeti.rellich_sharp`, in the file
+`TauCeti.Analysis.Inequalities.Rellich.Sharp`).
 
 ## Main results
 
