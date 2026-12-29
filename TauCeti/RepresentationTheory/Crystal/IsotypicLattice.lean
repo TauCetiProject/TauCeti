@@ -55,16 +55,28 @@ uniqueness of crystal bases.
 * `TauCeti.isotypicCoord_ext`: an element of `⨁ V_λ ⊗ H_λ` is determined by its coefficients.
 * `TauCeti.iSup_wordKer_isotypicMap_eq_top`: locally nilpotent operators on the `V_λ` give locally
   nilpotent operators on `⨁ V_λ ⊗ H_λ`.
-* `TauCeti.isotypicCoord_mem_of_forall_isotypicMap`: if the coefficients of all `Eₖ x` lie in a
-  submodule, so do those of `x` at members that the `Eₖ` detect modulo `𝔪`.
-* `TauCeti.IsRaisingBasis.isotypicCoord_mem_of_wt_ne`: if `x` has a weight other than that of `u_λ`
-  and the coefficients of all `Eₖ x` at `V_λ` lie in a submodule, so do those of `x`.
-* `TauCeti.isotypicCoord_isotypicMap_sub_mem`: a coefficient of `Eₖ x` that detects a member of
-  `β_λ` modulo `𝔪` is the coefficient of `x` at this member modulo `𝔪`.
-* `TauCeti.mem_of_forall_isotypicCoord_mem_multiplicityLattice`: an element whose coefficients lie
-  in the `T_λ` lies in `L`.
-* `TauCeti.IsRaisingBasis.raising_apply_eq_zero`: if `K` has no zero divisors, then the
-  raising operators kill `u_λ`.
+* `TauCeti.isotypicIncl_mem_isotypicWeightSpace`: the element `c ⊗ h` has the weight of `c`.
+* `TauCeti.isotypicIncl_mem`: if `L` is stable under the `Fₖ`, and the members of `β_λ` lie in the
+  `O`-span of the words in the `Fₖ` applied to `u_λ`, then `c ⊗ h` lies in `L` for all `h ∈ T_λ` and
+  all members `c` of `β_λ`.
+* `TauCeti.mem_of_forall_isotypicCoord_mem_multiplicityLattice`: under these assumptions for all
+  `λ`, an element whose coefficients lie in the `T_λ` lies in `L`.
+* `TauCeti.isotypicCoord_mem_of_forall_isotypicMap`: let `x` have weight `μ`, and let every member
+  of `β_λ` of weight `μ` be detected modulo `𝔪` by some `Eₖ`. If the coefficients of all `Eₖ x` at
+  `V_λ` lie in a submodule, so do those of `x`.
+* `TauCeti.IsRaisingBasis.isotypicCoord_mem_of_wt_ne`: let `β_λ` be a raising basis, and let `x`
+  have a weight other than that of `u_λ`. If the coefficients of all `Eₖ x` at `V_λ` lie in a
+  submodule, so do those of `x`.
+* `TauCeti.isotypicCoord_isotypicMap_sub_mem`: let `x` have weight `μ`, let its coefficients at
+  `V_λ` lie in a submodule `T`, and let `I` be an ideal of `O`. If, among the members of `β_λ` of
+  weight `μ`, a coefficient of an operator detects the member `c` modulo `I`, then this coefficient
+  of the image of `x` is the coefficient of `x` at `c` modulo `I T`.
+* `TauCeti.IsRaisingBasis.raising_apply_eq_zero`: if `K` has no zero divisors, then the raising
+  operators kill the distinguished member of a raising basis.
+
+In the following results the `β_λ` are raising bases, the weights of the `u_λ` are different, and
+`L` is stable under the operators and is the sum of its weight parts.
+
 * `TauCeti.mem_iff_forall_isotypicCoord_mem`: an element lies in `L` if and only if its
   coefficients lie in the `T_λ`.
 * `TauCeti.mem_smul_iff_forall_isotypicCoord_mem`: for an ideal `I` of `O`, an element lies in `I L`
@@ -178,25 +190,28 @@ theorem isotypicIncl_apply [DecidableEq Λ] (β : ∀ l, Basis (ι l) K (V l)) (
     (h : H l) : isotypicIncl β l j h = lof K Λ (fun l => V l ⊗[K] H l) l (β l j ⊗ₜ h) := by
   rw [isotypicIncl, LinearMap.comp_apply, TensorProduct.mk_apply]
 
+/-- The coefficient of `c ⊗ h` at the member `c` is `h`. -/
 @[simp]
 theorem isotypicCoord_isotypicIncl_self [DecidableEq Λ] (β : ∀ l, Basis (ι l) K (V l)) (l : Λ)
     (j : ι l) (h : H l) : isotypicCoord β l j (isotypicIncl β l j h) = h := by
   rw [isotypicIncl_apply, isotypicCoord_lof_tmul_self, Basis.repr_self, Finsupp.single_eq_same,
     one_smul]
 
+/-- The coefficients of `c ⊗ h` at the other members of the same basis vanish. -/
 @[simp]
 theorem isotypicCoord_isotypicIncl_of_ne [DecidableEq Λ] (β : ∀ l, Basis (ι l) K (V l)) {l : Λ}
     {j j' : ι l} (hj : j' ≠ j) (h : H l) : isotypicCoord β l j' (isotypicIncl β l j h) = 0 := by
   rw [isotypicIncl_apply, isotypicCoord_lof_tmul_self, Basis.repr_self,
     Finsupp.single_eq_of_ne hj, zero_smul]
 
+/-- The coefficients of `c ⊗ h` at the members of the bases of the other `V_ν` vanish. -/
 @[simp]
 theorem isotypicCoord_isotypicIncl_of_index_ne [DecidableEq Λ] (β : ∀ l, Basis (ι l) K (V l))
     {l l' : Λ} (hl : l ≠ l') (j : ι l) (j' : ι l') (h : H l) :
     isotypicCoord β l' j' (isotypicIncl β l j h) = 0 := by
   rw [isotypicIncl_apply, isotypicCoord_lof_of_ne β hl]
 
-/-- Operators act on `c ⊗ h` through the left factor. -/
+/-- Operators act on `c ⊗ h`, for a member `c` of a basis of `V_λ`, through the left factor. -/
 @[simp]
 theorem isotypicMap_isotypicIncl [DecidableEq Λ] (g : ∀ l, End K (V l))
     (β : ∀ l, Basis (ι l) K (V l)) (l : Λ) (j : ι l) (h : H l) :
@@ -318,6 +333,81 @@ theorem iSup_wordKer_isotypicMap_eq_top {g : ∀ l, κ → End K (V l)}
 
 end Definitions
 
+section MultiplicityLattice
+
+variable {Λ κ K O : Type*} [CommSemiring K] [CommSemiring O] [Algebra O K] {V H : Λ → Type*}
+  {ι : Λ → Type*}
+  [∀ l, AddCommMonoid (V l)] [∀ l, Module K (V l)] [∀ l, Module O (V l)]
+  [∀ l, IsScalarTower O K (V l)]
+  [∀ l, AddCommMonoid (H l)] [∀ l, Module K (H l)] [∀ l, Module O (H l)]
+  [∀ l, IsScalarTower O K (H l)]
+  {F : ∀ l, κ → End K (V l)} {β : ∀ l, Basis (ι l) K (V l)} {u : ∀ l, ι l}
+  {L : Submodule O (⨁ l, V l ⊗[K] H l)}
+
+/-- The submodule `T_λ` of the `h ∈ H_λ` with `u_λ ⊗ h ∈ L`. -/
+noncomputable def multiplicityLattice [DecidableEq Λ] (β : ∀ l, Basis (ι l) K (V l))
+    (u : ∀ l, ι l) (L : Submodule O (⨁ l, V l ⊗[K] H l)) (l : Λ) : Submodule O (H l) :=
+  L.comap ((isotypicIncl β l (u l)).restrictScalars O)
+
+@[simp]
+theorem mem_multiplicityLattice_iff [DecidableEq Λ] {l : Λ} {h : H l} :
+    h ∈ multiplicityLattice β u L l ↔
+      lof K Λ (fun l => V l ⊗[K] H l) l (β l (u l) ⊗ₜ h) ∈ L := by
+  rw [multiplicityLattice, Submodule.mem_comap, LinearMap.restrictScalars_apply, isotypicIncl_apply]
+
+/-- For the distinguished member `u_λ` of the basis of `V_λ`, the element `u_λ ⊗ h` lies in `L` if
+and only if `h` lies in `multiplicityLattice`. -/
+theorem isotypicIncl_mem_iff [DecidableEq Λ] {l : Λ} {h : H l} :
+    isotypicIncl β l (u l) h ∈ L ↔ h ∈ multiplicityLattice β u L l := by
+  rw [mem_multiplicityLattice_iff, isotypicIncl_apply]
+
+/-- Suppose that every member of `β_λ` lies in the `O`-span of the words in the `Fₖ` applied to
+`u_λ`, and that `L` is stable under the `Fₖ`. Then `c ⊗ h` lies in `L` for every member `c` of `β_λ`
+and every `h` in the submodule `T_λ = {h | u_λ ⊗ h ∈ L}`. -/
+theorem isotypicIncl_mem [DecidableEq Λ] {l : Λ}
+    (hβ : ∀ j, β l j ∈
+      Submodule.span O (Set.range fun w : List κ => (w.map (F l)).prod (β l (u l))))
+    (hF : ∀ k, ∀ x ∈ L, isotypicMap H (fun l => F l k) x ∈ L) (j : ι l) {h : H l}
+    (hh : h ∈ multiplicityLattice β u L l) : isotypicIncl β l j h ∈ L := by
+  -- It suffices to treat `Fₖ₁ ⋯ Fₖₙ u_λ ⊗ h`.
+  have hword (w : List κ) :
+      lof K Λ (fun l => V l ⊗[K] H l) l ((w.map (F l)).prod (β l (u l)) ⊗ₜ h) ∈ L := by
+    induction w with
+    | nil => simpa using hh
+    | cons k w ih => simpa [mul_apply_eq_comp] using hF k _ ih
+  let φ : V l →ₗ[O] ⨁ l, V l ⊗[K] H l := ((lof K Λ (fun l => V l ⊗[K] H l) l ∘ₗ
+    (TensorProduct.mk K (V l) (H l)).flip h)).restrictScalars O
+  have hle : (Submodule.span O (Set.range fun w : List κ => (w.map (F l)).prod (β l (u l)))).map φ ≤
+      L := (Submodule.map_span_le φ _ L).mpr (by
+        rintro _ ⟨w, rfl⟩
+        simpa [φ] using hword w)
+  rw [isotypicIncl_apply]
+  simpa [φ] using hle (Submodule.mem_map_of_mem (hβ j))
+
+/-- Suppose that every member of `β_λ` lies in the `O`-span of the words in the `Fₖ` applied to
+`u_λ`, and that `L` is stable under the `Fₖ`. Let `I` be an ideal of `O`. Then `c ⊗ h` lies in `I L`
+for every member `c` of `β_λ` and every `h ∈ I T_λ`, where `T_λ = {h | u_λ ⊗ h ∈ L}`. -/
+theorem isotypicIncl_mem_smul [DecidableEq Λ] {l : Λ}
+    (hβ : ∀ j, β l j ∈
+      Submodule.span O (Set.range fun w : List κ => (w.map (F l)).prod (β l (u l))))
+    (hF : ∀ k, ∀ x ∈ L, isotypicMap H (fun l => F l k) x ∈ L) (j : ι l) {I : Ideal O} {h : H l}
+    (hh : h ∈ I • multiplicityLattice β u L l) : isotypicIncl β l j h ∈ I • L :=
+  Submodule.map_mem_smul (fun _ ht => isotypicIncl_mem hβ hF j ht) hh
+
+/-- Suppose that every member of `β_λ` lies in the `O`-span of the words in the `Fₖ` applied to
+`u_λ`, and that `L` is stable under the `Fₖ`. If all coefficients of an element lie in the
+submodules `T_λ = {h | u_λ ⊗ h ∈ L}`, then it lies in `L`. -/
+theorem mem_of_forall_isotypicCoord_mem_multiplicityLattice [DecidableEq Λ]
+    (hβ : ∀ l j, β l j ∈
+      Submodule.span O (Set.range fun w : List κ => (w.map (F l)).prod (β l (u l))))
+    (hF : ∀ k, ∀ x ∈ L, isotypicMap H (fun l => F l k) x ∈ L) {x : ⨁ l, V l ⊗[K] H l}
+    (hx : ∀ l j, isotypicCoord β l j x ∈ multiplicityLattice β u L l) : x ∈ L := by
+  refine mem_of_forall_lof_tmul_isotypicCoord_mem β (A := L.toAddSubmonoid) fun l j => ?_
+  rw [← isotypicIncl_apply]
+  exact isotypicIncl_mem (hβ l) hF j (hx l j)
+
+end MultiplicityLattice
+
 section Lattice
 
 variable {κ X K O : Type*} [CommRing K] [CommRing O] [IsLocalRing O] [Algebra O K]
@@ -356,72 +446,6 @@ variable {Λ : Type*} {V H : Λ → Type*} {ι : Λ → Type*}
   {wt : ∀ l, ι l → X} {u : ∀ l, ι l}
   {L : Submodule O (⨁ l, V l ⊗[K] H l)}
 
-/-- The submodule `T_λ` of the `h ∈ H_λ` with `u_λ ⊗ h ∈ L`. -/
-noncomputable def multiplicityLattice [DecidableEq Λ] (β : ∀ l, Basis (ι l) K (V l))
-    (u : ∀ l, ι l) (L : Submodule O (⨁ l, V l ⊗[K] H l)) (l : Λ) : Submodule O (H l) :=
-  L.comap ((isotypicIncl β l (u l)).restrictScalars O)
-
-omit [IsLocalRing O] in
-@[simp]
-theorem mem_multiplicityLattice_iff [DecidableEq Λ] {l : Λ} {h : H l} :
-    h ∈ multiplicityLattice β u L l ↔
-      lof K Λ (fun l => V l ⊗[K] H l) l (β l (u l) ⊗ₜ h) ∈ L := by
-  rw [multiplicityLattice, Submodule.mem_comap, LinearMap.restrictScalars_apply, isotypicIncl_apply]
-
-omit [IsLocalRing O] in
-/-- The element `u_λ ⊗ h` lies in `L` if and only if `h` lies in `T_λ`. -/
-theorem isotypicIncl_mem_iff [DecidableEq Λ] {l : Λ} {h : H l} :
-    isotypicIncl β l (u l) h ∈ L ↔ h ∈ multiplicityLattice β u L l := by
-  rw [mem_multiplicityLattice_iff, isotypicIncl_apply]
-
-omit [IsLocalRing O] in
-/-- Suppose that every member of `β_λ` lies in the `O`-span of the words in the `Fₖ` applied to
-`u_λ`, and that `L` is stable under the `Fₖ`. Then `c ⊗ h` lies in `L` for every member `c` of `β_λ`
-and every `h` in the submodule `T_λ = {h | u_λ ⊗ h ∈ L}`. -/
-theorem isotypicIncl_mem [DecidableEq Λ] {l : Λ}
-    (hβ : ∀ j, β l j ∈
-      Submodule.span O (Set.range fun w : List κ => (w.map (F l)).prod (β l (u l))))
-    (hF : ∀ k, ∀ x ∈ L, isotypicMap H (fun l => F l k) x ∈ L) (j : ι l) {h : H l}
-    (hh : h ∈ multiplicityLattice β u L l) : isotypicIncl β l j h ∈ L := by
-  -- It suffices to treat `Fₖ₁ ⋯ Fₖₙ u_λ ⊗ h`.
-  have hword (w : List κ) :
-      lof K Λ (fun l => V l ⊗[K] H l) l ((w.map (F l)).prod (β l (u l)) ⊗ₜ h) ∈ L := by
-    induction w with
-    | nil => simpa using hh
-    | cons k w ih => simpa [mul_apply_eq_comp] using hF k _ ih
-  let φ : V l →ₗ[O] ⨁ l, V l ⊗[K] H l := ((lof K Λ (fun l => V l ⊗[K] H l) l ∘ₗ
-    (TensorProduct.mk K (V l) (H l)).flip h)).restrictScalars O
-  have hle : Submodule.span O (Set.range fun w : List κ => (w.map (F l)).prod (β l (u l))) ≤
-      L.comap φ := Submodule.span_le.mpr (by
-        rintro _ ⟨w, rfl⟩
-        simpa [φ] using hword w)
-  rw [isotypicIncl_apply]
-  simpa [φ] using hle (hβ j)
-
-omit [IsLocalRing O] in
-/-- Suppose that every member of `β_λ` lies in the `O`-span of the words in the `Fₖ` applied to
-`u_λ`, and that `L` is stable under the `Fₖ`. Let `I` be an ideal of `O`. Then `c ⊗ h` lies in `I L`
-for every member `c` of `β_λ` and every `h ∈ I T_λ`, where `T_λ = {h | u_λ ⊗ h ∈ L}`. -/
-theorem isotypicIncl_mem_smul [DecidableEq Λ] {l : Λ}
-    (hβ : ∀ j, β l j ∈
-      Submodule.span O (Set.range fun w : List κ => (w.map (F l)).prod (β l (u l))))
-    (hF : ∀ k, ∀ x ∈ L, isotypicMap H (fun l => F l k) x ∈ L) (j : ι l) {I : Ideal O} {h : H l}
-    (hh : h ∈ I • multiplicityLattice β u L l) : isotypicIncl β l j h ∈ I • L :=
-  Submodule.map_mem_smul (fun _ ht => isotypicIncl_mem hβ hF j ht) hh
-
-omit [IsLocalRing O] in
-/-- Suppose that every member of `β_λ` lies in the `O`-span of the words in the `Fₖ` applied to
-`u_λ`, and that `L` is stable under the `Fₖ`. If all coefficients of an element lie in the
-submodules `T_λ = {h | u_λ ⊗ h ∈ L}`, then it lies in `L`. -/
-theorem mem_of_forall_isotypicCoord_mem_multiplicityLattice [DecidableEq Λ]
-    (hβ : ∀ l j, β l j ∈
-      Submodule.span O (Set.range fun w : List κ => (w.map (F l)).prod (β l (u l))))
-    (hF : ∀ k, ∀ x ∈ L, isotypicMap H (fun l => F l k) x ∈ L) {x : ⨁ l, V l ⊗[K] H l}
-    (hx : ∀ l j, isotypicCoord β l j x ∈ multiplicityLattice β u L l) : x ∈ L := by
-  refine mem_of_forall_lof_tmul_isotypicCoord_mem β (A := L.toAddSubmonoid) fun l j => ?_
-  rw [← isotypicIncl_apply]
-  exact isotypicIncl_mem (hβ l) hF j (hx l j)
-
 omit [IsLocalRing O] [Algebra O K] [∀ l, Module O (V l)] [∀ l, IsScalarTower O K (V l)]
   [∀ l, IsScalarTower O K (H l)] in
 /-- Let `c` be the only member of its weight in `β_λ`, let `x` be an element of that weight, and let
@@ -443,19 +467,19 @@ theorem isotypicCoord_sub_isotypicIncl_mem [DecidableEq Λ] {T : ∀ l, Submodul
   · rw [isotypicCoord_isotypicIncl_of_index_ne β hl, sub_zero]
     exact hT l' hl j'
 
-omit [∀ l, Module O (V l)] [∀ l, IsScalarTower O K (V l)] in
-/-- Let `𝔪` be the maximal ideal of `O`, and let `x` be an element of weight `μ` whose coefficients
-at `V_λ` lie in an `O`-submodule `T` of `H_λ`. Suppose that, among the members of `β_λ` of weight
-`μ`, the coefficient at `c'` of the image under an operator is `1` modulo `𝔪` for the member `c` and
-`0` modulo `𝔪` for the others. Then the coefficient at `c'` of the image of `x` is the coefficient
-of `x` at `c`, modulo `𝔪 T`. -/
-theorem isotypicCoord_isotypicMap_sub_mem {l : Λ} {T : Submodule O (H l)} {μ : X}
+omit [IsLocalRing O] [∀ l, Module O (V l)] [∀ l, IsScalarTower O K (V l)] in
+/-- Let `I` be an ideal of `O`, and let `x` be an element of weight `μ` whose coefficients at `V_λ`
+lie in an `O`-submodule `T` of `H_λ`. Suppose that, among the members of `β_λ` of weight `μ`, the
+coefficient at `c'` of the image under an operator is `1` modulo `I` for the member `c` and `0`
+modulo `I` for the others. Then the coefficient at `c'` of the image of `x` is the coefficient of
+`x` at `c`, modulo `I T`. -/
+theorem isotypicCoord_isotypicMap_sub_mem {I : Ideal O} {l : Λ} {T : Submodule O (H l)} {μ : X}
     {g : ∀ l, End K (V l)} {i j' : ι l}
-    (hdet : ∀ m, wt l m = μ → ∃ a ∈ maximalIdeal O,
+    (hdet : ∀ m, wt l m = μ → ∃ a ∈ I,
       (β l).repr (g l (β l m)) j' = Finsupp.single i (1 : K) m + algebraMap O K a)
     {x : ⨁ l, V l ⊗[K] H l} (hx : x ∈ isotypicWeightSpace H β wt μ)
     (hT : ∀ j, isotypicCoord β l j x ∈ T) :
-    isotypicCoord β l j' (isotypicMap H g x) - isotypicCoord β l i x ∈ maximalIdeal O • T := by
+    isotypicCoord β l j' (isotypicMap H g x) - isotypicCoord β l i x ∈ I • T := by
   let s := (finite_setOf_isotypicCoord_ne_zero β l x).toFinset
   have hs (m) (hm : m ∉ s) : isotypicCoord β l m x = 0 := by simpa [s] using hm
   have hi : isotypicCoord β l i x =
@@ -642,14 +666,11 @@ theorem span_multiplicityLattice_eq_top [DecidableEq Λ]
     (hspan : Submodule.span K (L : Set (⨁ l, V l ⊗[K] H l)) = ⊤) (l : Λ) :
     Submodule.span K (multiplicityLattice β u L l : Set (H l)) = ⊤ := by
   refine Submodule.eq_top_iff'.mpr fun x => ?_
-  -- `u_λ ⊗ x` lies in the `K`-span of `L`, whose coefficients lie in the `K`-span of `T_λ`.
-  have hle : Submodule.span K (L : Set (⨁ l, V l ⊗[K] H l)) ≤
-      (Submodule.span K (multiplicityLattice β u L l : Set (H l))).comap
-        (isotypicCoord β l (u l)) :=
-    Submodule.span_le.mpr fun y hy => Submodule.mem_comap.mpr <| Submodule.subset_span
-      ((mem_iff_forall_isotypicCoord_mem hβ hwt hF hE hL).mp hy l (u l))
-  have hx := hle (x := isotypicIncl β l (u l) x) (hspan ▸ Submodule.mem_top)
-  rwa [Submodule.mem_comap, isotypicCoord_isotypicIncl_self] at hx
+  -- `u_λ ⊗ x` lies in the `K`-span of `L`, and the coefficients of the members of `L` lie in `T_λ`.
+  rw [← isotypicCoord_isotypicIncl_self β l (u l) x]
+  exact Submodule.mapsTo_span
+    (fun y hy => (mem_iff_forall_isotypicCoord_mem hβ hwt hF hE hL).mp hy l (u l))
+    (hspan ▸ Submodule.mem_top)
 
 end Raising
 

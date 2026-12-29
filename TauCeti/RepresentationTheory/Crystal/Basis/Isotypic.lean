@@ -50,6 +50,8 @@ at `c ⊗ t_b` is that at `c' ⊗ t_b` after `Eₖ`, on elements of the weight o
 
 ## Main results
 
+* `TauCeti.IsRaisingBasis.isotypicIncl_mem_isotypicHighest_iff`: an element `u_λ ⊗ h` lies in
+  `isotypicHighest` if and only if it lies in `B`. Here `K` can be a ring without zero divisors.
 * `TauCeti.IsCrystalBasis.isotypicCoord_mem_multiplicityLattice`: the coefficients of the members of
   `B` at the members of `β_λ` lie in `T_λ`.
 * `TauCeti.IsCrystalBasis.nonempty_basis_isotypicHighest`,
@@ -71,7 +73,11 @@ open _root_.Module IsLocalRing _root_.DirectSum TensorProduct
 
 namespace TauCeti
 
-variable {Λ κ X K O : Type*} [Field K] [CommRing O] [IsLocalRing O] [Algebra O K]
+/-! ### Highest members -/
+
+section Highest
+
+variable {Λ κ X K O : Type*} [CommRing K] [CommRing O] [IsLocalRing O] [Algebra O K]
   {V H : Λ → Type*} {ι : Λ → Type*}
   [∀ l, AddCommGroup (V l)] [∀ l, Module K (V l)] [∀ l, Module O (V l)]
   [∀ l, IsScalarTower O K (V l)]
@@ -80,8 +86,6 @@ variable {Λ κ X K O : Type*} [Field K] [CommRing O] [IsLocalRing O] [Algebra O
   {F E : ∀ l, κ → End K (V l)} {shift : κ → X → X} {β : ∀ l, Basis (ι l) K (V l)}
   {wt : ∀ l, ι l → X} {u : ∀ l, ι l}
   {L : Submodule O (⨁ l, V l ⊗[K] H l)} {B : Set (⨁ l, V l ⊗[K] H l)}
-
-/-! ### Highest members -/
 
 /-- The members of `B` of the weight of `u_λ`, the distinguished member of the basis `β_λ` of `V_λ`,
 that are killed by all raising operators `Eₖ` modulo `𝔪 L`, where `𝔪` is the maximal ideal of
@@ -102,18 +106,29 @@ theorem mem_isotypicHighest_iff {l : Λ} {b : ⨁ l, V l ⊗[K] H l} :
 theorem isotypicHighest_subset (l : Λ) : isotypicHighest E β wt u L B l ⊆ B :=
   fun _ hb => (mem_isotypicHighest_iff.mp hb).left
 
-variable [DecidableEq Λ]
-
-/-- Let `β_λ` be a raising basis of `V_λ` with distinguished member `u_λ`. Then `u_λ ⊗ h` lies in
-`isotypicHighest` if and only if it lies in `B`: it has the weight of `u_λ`, and the raising
-operators kill it. -/
-theorem IsRaisingBasis.isotypicIncl_mem_isotypicHighest_iff {l : Λ}
+/-- Suppose that `K` has no zero divisors, and let `β_λ` be a raising basis of `V_λ` with
+distinguished member `u_λ`. Then `u_λ ⊗ h` lies in `isotypicHighest` if and only if it lies in `B`:
+it has the weight of `u_λ`, and the raising operators kill it. -/
+theorem IsRaisingBasis.isotypicIncl_mem_isotypicHighest_iff [DecidableEq Λ] [NoZeroDivisors K]
+    {l : Λ}
     (hβ : IsRaisingBasis O (F l) (E l) shift (β l) (wt l) (u l)) {h : H l} :
     isotypicIncl β l (u l) h ∈ isotypicHighest E β wt u L B l ↔ isotypicIncl β l (u l) h ∈ B := by
   refine mem_isotypicHighest_iff.trans <| and_iff_left
     ⟨isotypicIncl_mem_isotypicWeightSpace β wt l (u l) h, fun k => ?_⟩
   rw [isotypicMap_isotypicIncl, hβ.raising_apply_eq_zero, TensorProduct.zero_tmul, map_zero]
   exact zero_mem _
+
+end Highest
+
+variable {Λ κ X K O : Type*} [Field K] [CommRing O] [IsLocalRing O] [Algebra O K]
+  {V H : Λ → Type*} {ι : Λ → Type*}
+  [∀ l, AddCommGroup (V l)] [∀ l, Module K (V l)] [∀ l, Module O (V l)]
+  [∀ l, IsScalarTower O K (V l)]
+  [∀ l, AddCommGroup (H l)] [∀ l, Module K (H l)] [∀ l, Module O (H l)]
+  [∀ l, IsScalarTower O K (H l)]
+  {F E : ∀ l, κ → End K (V l)} {shift : κ → X → X} {β : ∀ l, Basis (ι l) K (V l)}
+  {wt : ∀ l, ι l → X} {u : ∀ l, ι l}
+  {L : Submodule O (⨁ l, V l ⊗[K] H l)} {B : Set (⨁ l, V l ⊗[K] H l)} [DecidableEq Λ]
 
 /-- Two elements of `T_λ` have the same class in `T_λ / 𝔪 T_λ` if and only if their difference lies
 in `𝔪 T_λ`. -/
