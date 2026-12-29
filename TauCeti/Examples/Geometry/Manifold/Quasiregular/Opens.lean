@@ -19,7 +19,7 @@ import Mathlib.Analysis.Calculus.FDeriv.WithLp
 
 **The constant has to be uniform.** The shear `f(x, y) = (x, y + x³/3)` of the Euclidean plane has
 differential `[[1, 0], [x², 1]]`, whose oriented Jacobian is `1` and whose outer distortion is
-`((x² + √(x⁴ + 4)) / 2)²`. So
+`((x² + √(x⁴ + 4)) / 2)²`. So, for `R > 0`,
 
     K_O(f|_{|x| < R}) = ((R² + √(R⁴ + 4)) / 2)²,     K_O(f) = ∞
 
@@ -135,8 +135,8 @@ theorem outerDistortion_mfderiv_shear (p : 𝔼²) :
     ← LinearDistortionExamples.outerDistortion_shear o swappedBasis (p 0 ^ 2)]
   exact Manifold.Orientation.outerDistortion_orientationAt_model o o hn hn p (shear p) _
 
-/-- The outer distortion of the shear on an open set is the least bound of its pointwise outer
-distortion there. -/
+/-- The outer distortion of the shear on an open set is the least bound, at least one, of its
+pointwise outer distortion there. -/
 theorem outerDistortion_shear_restrict_le_iff (U : Opens 𝔼²) {C : ℝ≥0∞} :
     ((Manifold.Orientation.model (I := 𝓘(ℝ, 𝔼²)) o hn).restrict U).outerDistortion
         (Manifold.Orientation.model (I := 𝓘(ℝ, 𝔼²)) o hn) (shear ∘ ((↑) : U → 𝔼²)) ≤ C ↔
