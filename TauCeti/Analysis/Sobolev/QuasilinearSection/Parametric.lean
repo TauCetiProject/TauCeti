@@ -126,7 +126,7 @@ private theorem exists_contDiffAt_superposition {W : Type*} [NormedAddCommGroup 
   let E : X →L[ℝ] Lp V ∞ μ := toLpTop μ ℝ ∘L e
   have hE0 : ball 0 δ ∈ 𝓝 (E 0) := by simpa using ball_mem_nhds _ hδ
   refine ⟨fun x ↦ Lp.superpositionTop H (E x),
-    ((Lp.contDiffOn_superpositionTop hU hc hC hu hH).contDiffAt hE0).comp 0
+    ((Lp.contDiffOn_superpositionTop hU hc hu hH).contDiffAt hE0).comp 0
       E.contDiff.contDiffAt, ?_⟩
   filter_upwards [E.continuous.continuousAt.preimage_mem_nhds hE0] with x hx
   filter_upwards [Lp.coeFn_superpositionTop (Lp.memLp_top_superposition hU hc hC hx),
