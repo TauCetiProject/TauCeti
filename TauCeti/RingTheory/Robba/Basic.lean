@@ -73,6 +73,8 @@ not constructed here.
   of a Robba series with bounded coefficients.
 * `TauCeti.LaurentConvergesAt.addRingConvolution`: convergence at a radius is preserved by
   convolution.
+* `TauCeti.exists_mem_Ioo_forall_ne_norm_mul_zpow_lt`: a nonzero series converging on two circles
+  has a single strictly dominant term on some circle between them.
 * `TauCeti.mem_annularCoeff_of_pow_eq`: for a power-multiplicative norm, a sequence with
   `x i ^ Q = x (i - d)`, `Q > 1`, `d > 0`, converges on the punctured open unit disc if
   `x 0, …, x (d - 1)` have norm less than one.
@@ -375,6 +377,66 @@ theorem laurentGaussNorm_le_max_endpoints (har : BddAbove (Set.range fun n ↦ �
     (max_le_max (le_laurentGaussNorm har n) (le_laurentGaussNorm has n))
 
 end Interpolation
+
+/-! ### A circle on which one term dominates -/
+
+section Dominant
+
+variable {R : Type*} [NormedAddGroup R] {a : ℤ → R}
+
+/-- Two distinct terms `‖aᵢ‖ ρⁱ` and `‖aₖ‖ ρᵏ` with `aᵢ ≠ 0` have the same size on at most one
+circle. -/
+private theorem subsingleton_setOf_norm_mul_zpow_eq {i k : ℤ} (hik : i ≠ k) (hai : a i ≠ 0) :
+    {ρ : ℝ | 0 < ρ ∧ ‖a i‖ * ρ ^ i = ‖a k‖ * ρ ^ k}.Subsingleton := by
+  -- on such a circle `ρ ^ (i - k) = ‖aₖ‖ / ‖aᵢ‖`, which determines `ρ`
+  have key {τ : ℝ} (hτ : 0 < τ) (h : ‖a i‖ * τ ^ i = ‖a k‖ * τ ^ k) :
+      τ ^ (i - k) = ‖a k‖ / ‖a i‖ := by
+    rw [zpow_sub₀ hτ.ne', eq_div_iff (norm_pos_iff.2 hai).ne', div_mul_eq_mul_div,
+      div_eq_iff (zpow_pos hτ k).ne', mul_comm, h]
+  rintro ρ ⟨hρ, hρik⟩ σ ⟨hσ, hσik⟩
+  exact (zpow_left_inj₀ hρ.le hσ.le (sub_ne_zero.2 hik)).1 ((key hρ hρik).trans (key hσ hσik).symm)
+
+/-- **A circle with a strictly dominant term.** A nonzero Laurent series converging on the circles
+of radii `0 < α < β` has, on some circle of radius `ρ ∈ (α, β)`, a single term `aⱼ tʲ` of strictly
+largest size: `‖aᵢ‖ ρⁱ < ‖aⱼ‖ ρʲ` for every `i ≠ j`. Only finitely many terms can be largest
+somewhere between `α` and `β`, and two of them have the same size on at most one circle. -/
+theorem exists_mem_Ioo_forall_ne_norm_mul_zpow_lt (ha : a ≠ 0) {α β : ℝ} (hα : 0 < α)
+    (hαβ : α < β) (haα : LaurentConvergesAt α a) (haβ : LaurentConvergesAt β a) :
+    ∃ ρ ∈ Set.Ioo α β, ∃ j, ∀ i ≠ j, ‖a i‖ * ρ ^ i < ‖a j‖ * ρ ^ j := by
+  obtain ⟨i₀, hi₀⟩ := Function.ne_iff.1 ha
+  set ε := ‖a i₀‖ * min (α ^ i₀) (β ^ i₀)
+  have hε : 0 < ε :=
+    mul_pos (norm_pos_iff.2 hi₀) (lt_min (zpow_pos hα _) (zpow_pos (hα.trans hαβ) _))
+  -- the finitely many indices whose terms reach `ε` at one of the two endpoints
+  set S := {i | ε ≤ ‖a i‖ * α ^ i} ∪ {i | ε ≤ ‖a i‖ * β ^ i}
+  have hS : S.Finite := ((laurentConvergesAt_iff.1 haα).finite_setOf_le hε).union
+    ((laurentConvergesAt_iff.1 haβ).finite_setOf_le hε)
+  have hi₀S : i₀ ∈ hS.toFinset :=
+    hS.mem_toFinset.2 (Or.inl (mul_le_mul_of_nonneg_left (min_le_left _ _) (norm_nonneg _)))
+  -- the finitely many radii on which two of these terms have the same size
+  set B := ⋃ i ∈ S, ⋃ k ∈ S,
+    {ρ : ℝ | i ≠ k ∧ a i ≠ 0 ∧ 0 < ρ ∧ ‖a i‖ * ρ ^ i = ‖a k‖ * ρ ^ k}
+  have hB : B.Finite := hS.biUnion fun i _ ↦ hS.biUnion fun k _ ↦ by
+    by_cases h : i ≠ k ∧ a i ≠ 0
+    · exact (subsingleton_setOf_norm_mul_zpow_eq h.1 h.2).finite.subset fun ρ hρ ↦ hρ.2.2
+    · exact Set.finite_empty.subset fun ρ hρ ↦ h ⟨hρ.1, hρ.2.1⟩
+  obtain ⟨ρ, hρ, hρB⟩ := (Set.Ioo_infinite hαβ).exists_notMem_finite hB
+  obtain ⟨j, hjS, hj⟩ := hS.toFinset.exists_max_image (fun i ↦ ‖a i‖ * ρ ^ i) ⟨i₀, hi₀S⟩
+  have hεj : ε ≤ ‖a j‖ * ρ ^ j :=
+    (mul_le_mul_of_nonneg_left (min_endpoints_le_zpow hα hρ.1.le hρ.2.le i₀) (norm_nonneg _)).trans
+      (hj i₀ hi₀S)
+  refine ⟨ρ, hρ, j, fun i hij ↦ ?_⟩
+  by_cases hiS : i ∈ S
+  · rcases eq_or_ne (a i) 0 with hai | hai
+    · simpa [hai] using hε.trans_le hεj
+    · refine (hj i (hS.mem_toFinset.2 hiS)).lt_of_ne fun h ↦ hρB ?_
+      exact Set.mem_biUnion hiS (Set.mem_biUnion (hS.mem_toFinset.1 hjS)
+        ⟨hij, hai, hα.trans hρ.1, h⟩)
+  · simp only [S, Set.mem_union, Set.mem_ofPred_eq, not_or, not_le] at hiS
+    exact ((norm_mul_zpow_le_max_endpoints hα hρ.1.le hρ.2.le i).trans_lt
+      (max_lt hiS.1 hiS.2)).trans_le hεj
+
+end Dominant
 
 /-! ### Convolution at one radius -/
 

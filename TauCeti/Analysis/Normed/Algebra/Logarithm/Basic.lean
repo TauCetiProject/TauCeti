@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.Basic
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Normed.Algebra.Logarithm
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.RCLike.Basic
 
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Analysis.Analytic.Constructions
+import Mathlib.Analysis.Calculus.Deriv.Inverse
+import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import TauCeti.Analysis.Normed.Algebra.QuadraticRemainder
 import TauCeti.Analysis.Normed.Field.NatCast
@@ -47,6 +50,9 @@ the scalar norm is trivial.
   unit ball about one.
 * `NormedSpace.analyticOnNhd_log_ball_one`: `NormedSpace.log` is analytic on `Metric.ball 1 1`.
 * `NormedSpace.analyticAt_log_one`: `NormedSpace.log` is analytic at one.
+* `NormedSpace.hasDerivAt_log_one`, `NormedSpace.eventually_log_ne_zero`: over a complete
+  nontrivially normed field of characteristic zero, `log` has derivative `1` at one, so it does
+  not vanish on a punctured neighbourhood of one.
 * `NormedSpace.tendsto_log_of_tendsto_one`: the logarithms of a family tending to `1` tend to `0`.
 * `NormedSpace.norm_log_le_neg_log_one_sub`: `‖NormedSpace.log y‖ ≤ -Real.log (1 - ‖y - 1‖)`
   for `‖y - 1‖ < 1`.
@@ -174,6 +180,21 @@ theorem analyticAt_log_one : AnalyticAt 𝕂 (log : A → A) 1 := by
     ⟨fun _ ↦ hK (have := algebraRat.charZero A; (algebraMap 𝕂 A).charZero)⟩
   exact (analyticAt_const (v := (0 : A))).congr
     (.of_forall fun x ↦ (log_of_isEmpty_algebra_rat x).symm)
+
+omit [NormedRing A] [NormedAlgebra 𝕂 A] [CompleteSpace A] in
+variable [CompleteSpace 𝕂] in
+/-- Over a complete nontrivially normed field of characteristic zero, `log` has derivative `1` at
+one: the linear coefficient of the logarithm series. -/
+theorem hasDerivAt_log_one : HasDerivAt (log : 𝕂 → 𝕂) 1 1 := by
+  simpa [logSeries_eq_ofScalars, FormalMultilinearSeries.coeff_ofScalars] using
+    (log_hasFPowerSeriesOnBall 𝕂 𝕂).hasFPowerSeriesAt.hasDerivAt
+
+omit [NormedRing A] [NormedAlgebra 𝕂 A] [CompleteSpace A] in
+variable [CompleteSpace 𝕂] in
+/-- Over a complete nontrivially normed field of characteristic zero, `log x ≠ 0` for every `x ≠ 1`
+close enough to one. In particular some principal unit has a nonzero logarithm. -/
+theorem eventually_log_ne_zero : ∀ᶠ x in 𝓝[≠] (1 : 𝕂), log x ≠ 0 :=
+  (hasDerivAt_log_one 𝕂).eventually_ne one_ne_zero
 
 omit [CharZero 𝕂] in
 include 𝕂 in

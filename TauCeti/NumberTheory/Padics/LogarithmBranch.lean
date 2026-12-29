@@ -157,12 +157,8 @@ theorem map_eq_add_log (hL : IsLogBranch p a L) {x z : K} (hz : ‖z - x‖ < �
 zero, a branch of the logarithm has derivative `x⁻¹` at every nonzero `x`. -/
 theorem hasDerivAt {K : Type*} [NontriviallyNormedField K] [CompleteSpace K] [CharZero K] {a : K}
     {L : K → K} (hL : IsLogBranch p a L) {x : K} (hx : x ≠ 0) : HasDerivAt L x⁻¹ x := by
-  -- The logarithm series has derivative `1` at `1`: its linear coefficient.
-  have hlog : HasDerivAt (log : K → K) 1 1 := by
-    simpa [logSeries_eq_ofScalars, FormalMultilinearSeries.coeff_ofScalars] using
-      (log_hasFPowerSeriesOnBall K K).hasFPowerSeriesAt.hasDerivAt
   have hdiv : HasDerivAt (fun z ↦ L x + log (z / x)) x⁻¹ x := by
-    have h := hlog.comp_of_eq x ((hasDerivAt_id x).div_const x) (div_self hx).symm
+    have h := (hasDerivAt_log_one K).comp_of_eq x ((hasDerivAt_id x).div_const x) (div_self hx).symm
     simpa [Function.comp_def] using h.const_add (L x)
   refine hdiv.congr_of_eventuallyEq ?_
   filter_upwards [Metric.ball_mem_nhds x (norm_pos_iff.mpr hx)] with z hz
