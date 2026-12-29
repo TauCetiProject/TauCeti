@@ -34,7 +34,10 @@ as it kills a non-zero-divisor, for instance a horizontal unit `u` as for `d - d
 `(A, d)` (`pCurvature_moduleConnection`).
 
 For a horizontal subquotient, `IsHorizontal.pCurvature_eq_zero_iff_of_subquotient` tests
-vanishing on the quotient by a shift condition on the ambient module.
+vanishing on the quotient by a shift condition on the ambient module. Products of `p`-curvatures
+along lists of derivations are also intertwined by horizontal maps
+(`IsHorizontal.prod_pCurvature`, `IsHorizontal.prod_pCurvature_eq_zero_iff_of_surjective`,
+`IsHorizontal.prod_pCurvature_eq_zero_of_injective`).
 
 * N. M. Katz, *Nilpotent connections and the monodromy theorem*, (5.0.4)–(5.0.9) and
   Proposition 5.2.
@@ -195,5 +198,42 @@ theorem IsHorizontal.pCurvature_eq_zero_iff_of_subquotient
   · intro h m
     rw [← Submodule.comap_map_eq_self hker, Submodule.mem_comap, ← hi.pCurvature p D m]
     exact h (LinearMap.mem_range_self i m)
+
+/-- A horizontal linear map intertwines products of `p`-curvatures along any list of derivations. -/
+theorem IsHorizontal.prod_pCurvature
+    {c : ModuleConnection (KaehlerDifferential.D R A) M}
+    {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal c' f) (p : ℕ) [ExpChar A p] (L : List (Derivation R A A)) (m : M) :
+    (L.map (c'.pCurvature p)).prod (f m) = f ((L.map (c.pCurvature p)).prod m) := by
+  induction L generalizing m with
+  | nil => simp
+  | cons D Ds ih =>
+    simp only [List.map_cons, List.prod_cons, Module.End.mul_eq_comp, LinearMap.comp_apply, ih,
+      hf.pCurvature p D]
+
+/-- Along a surjective horizontal linear map `f : M →ₗ[A] N`, a product of `p`-curvatures on `N`
+vanishes iff the corresponding product on `M` maps `M` into `LinearMap.ker f`. -/
+theorem IsHorizontal.prod_pCurvature_eq_zero_iff_of_surjective
+    {c : ModuleConnection (KaehlerDifferential.D R A) M}
+    {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal c' f) (hs : Function.Surjective f)
+    (p : ℕ) [ExpChar A p] (L : List (Derivation R A A)) :
+    (L.map (c'.pCurvature p)).prod = 0 ↔
+      ∀ m : M, (L.map (c.pCurvature p)).prod m ∈ LinearMap.ker f := by
+  rw [LinearMap.ext_iff, hs.forall]
+  simp only [LinearMap.zero_apply, LinearMap.mem_ker, hf.prod_pCurvature p L]
+
+/-- Along an injective horizontal linear map `f : M →ₗ[A] N`, vanishing of a product of
+`p`-curvatures on `N` implies vanishing of the corresponding product on `M`. -/
+theorem IsHorizontal.prod_pCurvature_eq_zero_of_injective
+    {c : ModuleConnection (KaehlerDifferential.D R A) M}
+    {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal c' f) (hi : Function.Injective f)
+    (p : ℕ) [ExpChar A p] (L : List (Derivation R A A))
+    (h : (L.map (c'.pCurvature p)).prod = 0) :
+    (L.map (c.pCurvature p)).prod = 0 := by
+  ext m
+  apply hi
+  rw [← hf.prod_pCurvature p L m, h, LinearMap.zero_apply, LinearMap.zero_apply, map_zero]
 
 end TauCeti.ModuleConnection
