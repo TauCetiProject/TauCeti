@@ -726,6 +726,9 @@ theorem lift_presentationImage_toFreeGroup_eq_one :
   simp only [co2Presentation_transcribed, List.mem_cons, List.not_mem_nil, or_false,
     forall_eq_or_imp, forall_eq, Relator.lift_toFreeGroup, Relator.eval_mul, Relator.eval_pow,
     Relator.eval_inv, Relator.eval_comm, Relator.eval_gen, one_ne_zero, ↓reduceIte]
+  -- the first two relators are the orders of the images
+  refine ⟨orderOf_imageA ▸ pow_orderOf_eq_one imageA,
+    orderOf_imageB ▸ pow_orderOf_eq_one imageB, ?_⟩
   and_intros <;> exact Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 /-! ### Generation and the surjection -/

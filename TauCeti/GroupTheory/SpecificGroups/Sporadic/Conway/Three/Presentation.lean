@@ -402,7 +402,8 @@ are trivial. Separate closed checks keep each computation small. -/
 private theorem relators_sq :
     imageA ^ 2 = 1 ∧ imageB ^ 2 = 1 ∧ imageC ^ 2 = 1 ∧ imageD ^ 2 = 1 ∧ imageE ^ 2 = 1 ∧
       imageF ^ 2 = 1 ∧ imageG ^ 2 = 1 := by
-  and_intros <;> exact Equiv.Perm.eq_one_of_table (by decide +kernel)
+  -- each image is defined as an involution, so its inverse is the same function
+  and_intros <;> rw [pow_two, ← inv_eq_iff_mul_eq_one] <;> rfl
 
 private theorem relators_commute :
     (imageA * imageC) ^ 2 = 1 ∧ (imageA * imageD) ^ 2 = 1 ∧ (imageA * imageE) ^ 2 = 1 ∧

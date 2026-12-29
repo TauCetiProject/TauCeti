@@ -64,13 +64,13 @@ private theorem relator_zero :
     Relator.eval presentationImage (Sporadic.j1Presentation.transcribed[0]'(by simp)) = 1 := by
   simp only [Sporadic.j1Presentation_transcribed, List.getElem_cons_zero,
     Relator.eval_pow, Relator.eval_gen, presentationImage_zero]
-  exact Equiv.Perm.eq_one_of_table (by decide +kernel)
+  simpa only [orderOf_inv, orderOf_a] using pow_orderOf_eq_one a⁻¹
 
 private theorem relator_one :
     Relator.eval presentationImage (Sporadic.j1Presentation.transcribed[1]'(by simp)) = 1 := by
   simp only [Sporadic.j1Presentation_transcribed, List.getElem_cons_succ, List.getElem_cons_zero,
     Relator.eval_pow, Relator.eval_gen, presentationImage_one]
-  exact Equiv.Perm.eq_one_of_table (by decide +kernel)
+  simpa only [orderOf_inv, orderOf_b] using pow_orderOf_eq_one b⁻¹
 
 private theorem relator_two :
     Relator.eval presentationImage (Sporadic.j1Presentation.transcribed[2]'(by simp)) = 1 := by

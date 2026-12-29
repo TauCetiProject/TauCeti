@@ -173,11 +173,11 @@ private abbrev s2 := a⁻¹ * (b⁻¹) ^ 2
 private abbrev sn1 := a⁻¹ * (b⁻¹)⁻¹
 private abbrev sn2 := a⁻¹ * ((b⁻¹)⁻¹) ^ 2
 
-private theorem relator1 : (a⁻¹) ^ 2 = 1 :=
-  Equiv.Perm.eq_one_of_table (by decide +kernel)
+private theorem relator1 : (a⁻¹) ^ 2 = 1 := by
+  simpa only [orderOf_inv, orderOf_a] using pow_orderOf_eq_one a⁻¹
 
-private theorem relator2 : (b⁻¹) ^ 5 = 1 :=
-  Equiv.Perm.eq_one_of_table (by decide +kernel)
+private theorem relator2 : (b⁻¹) ^ 5 = 1 := by
+  simpa only [orderOf_inv, orderOf_b] using pow_orderOf_eq_one b⁻¹
 
 private theorem relator3 : s1 ^ 11 = 1 :=
   Equiv.Perm.eq_one_of_table (by decide +kernel)

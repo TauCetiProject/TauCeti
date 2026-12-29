@@ -766,9 +766,11 @@ private instance : Equiv.Perm.HasTable 13 76 81 a⁻¹ :=
 private instance : Equiv.Perm.HasTable 13 76 81 b⁻¹ :=
   .ofImage (fun i ↦ bImage (bImage i)) (by decide) fun x ↦ (b_inv_apply_val x).symm
 
-/- The eight relators are checked one at a time, each by the table of its word. -/
-private theorem relator0 : a ^ 2 = 1 :=
-  Equiv.Perm.eq_one_of_table (by decide +kernel)
+/- The eight relators, one at a time. All but the first are checked by the tables of their words. -/
+private theorem relator0 : a ^ 2 = 1 := by
+  -- `a` is defined as an involution, so its inverse is the same function
+  rw [pow_two, ← inv_eq_iff_mul_eq_one]
+  rfl
 
 private theorem relator1 : b ^ 3 = 1 :=
   Equiv.Perm.eq_one_of_table (by decide +kernel)

@@ -743,7 +743,8 @@ beginning with `c`, `d` or `e`), and the six further relations. -/
 private theorem relators_sq :
     imageA ^ 2 = 1 ∧ imageB ^ 2 = 1 ∧ imageC ^ 2 = 1 ∧ imageD ^ 2 = 1 ∧ imageE ^ 2 = 1 ∧
       imageF ^ 2 = 1 ∧ imageG ^ 2 = 1 := by
-  and_intros <;> exact Equiv.Perm.eq_one_of_table (by decide +kernel)
+  -- each image is defined as an involution, so its inverse is the same function
+  and_intros <;> rw [pow_two, ← inv_eq_iff_mul_eq_one] <;> rfl
 
 private theorem relators_edge :
     (imageA * imageB) ^ 5 = 1 ∧ (imageB * imageC) ^ 3 = 1 ∧ (imageC * imageD) ^ 8 = 1 ∧

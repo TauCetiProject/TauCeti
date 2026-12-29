@@ -304,6 +304,9 @@ theorem lift_presentationImage_toFreeGroup_eq_one :
     forall_eq_or_imp, forall_eq, Relator.lift_toFreeGroup, Relator.eval_mul, Relator.eval_pow,
     Relator.eval_inv, Relator.eval_comm, Relator.eval_gen, presentationImage_zero,
     presentationImage_one]
+  -- the first three relators are the orders of the generators and of their product
+  refine ⟨orderOf_a ▸ pow_orderOf_eq_one a, orderOf_b ▸ pow_orderOf_eq_one b,
+    orderOf_a_mul_b ▸ pow_orderOf_eq_one (a * b), ?_⟩
   and_intros <;> exact Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 /-- The images of the presentation generators generate exactly the model. -/

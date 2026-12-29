@@ -84,7 +84,8 @@ private instance : Equiv.Perm.HasTable 9 11 25 a⁻¹ := .ofPerm _ (by decide)
 
 private instance : Equiv.Perm.HasTable 9 11 25 b⁻¹ := .ofPerm _ (by decide)
 
-/- The relators, one kernel check for each. -/
+/- The relators. The first two are the orders of the generators; each of the others is one kernel
+check. -/
 private abbrev x := a⁻¹
 private abbrev y := b⁻¹
 private abbrev s₁ := x * y
@@ -92,11 +93,11 @@ private abbrev s₂ := x * y ^ 2
 private abbrev t₁ := x * y⁻¹
 private abbrev t₂ := x * y⁻¹ ^ 2
 
-private theorem relator0 : x ^ 2 = 1 :=
-  Equiv.Perm.eq_one_of_table (by decide +kernel)
+private theorem relator0 : x ^ 2 = 1 := by
+  simpa only [orderOf_inv, orderOf_a] using pow_orderOf_eq_one a⁻¹
 
-private theorem relator1 : y ^ 5 = 1 :=
-  Equiv.Perm.eq_one_of_table (by decide +kernel)
+private theorem relator1 : y ^ 5 = 1 := by
+  simpa only [orderOf_inv, orderOf_b] using pow_orderOf_eq_one b⁻¹
 
 private theorem relator2 : ⁅x⁻¹, y⁻¹⁆ ^ 5 = 1 :=
   Equiv.Perm.eq_one_of_table (by decide +kernel)
