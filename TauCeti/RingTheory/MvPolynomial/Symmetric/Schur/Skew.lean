@@ -44,6 +44,8 @@ and skew Schur functions.
 
 * `TauCeti.coeff_skewSchurPoly_eq_skewKostkaNumber`: the coefficient of `x^d` is the skew Kostka
   number of `d`, the number of semistandard tableaux of shape `outer / inner` and content `d`.
+* `TauCeti.aeval_pow_skewSchurPoly`: the principal specialization `xᵢ = qⁱ` is the generating
+  function of the tableaux by the sum of their entries.
 * `TauCeti.skewSchurPoly_add_eq_sum`: the skew Schur polynomial in the letters `Fin (d + e)` as a
   sum of products of skew Schur polynomials in the first `d` and the last `e` letters.
 * `TauCeti.rename_finSumFinEquiv_symm_skewSchurPoly`,
@@ -248,6 +250,20 @@ theorem eval_skewSchurPoly (x : Fin n → R) :
     rw [eval_monomial, one_mul]
     exact Finsupp.prod_fintype _ _ fun _ => pow_zero _
 
+/-- **The principal specialization of a skew Schur polynomial** is the generating function of its
+tableaux by the sum of their entries: at `xᵢ = qⁱ`, the skew Schur polynomial of `outer / inner` in
+`n` variables is the sum of `q ^ (∑_c T c)` over the semistandard tableaux `T` of shape
+`outer / inner` in the alphabet `{0, …, n - 1}`. -/
+theorem aeval_pow_skewSchurPoly {A : Type*} [CommSemiring A] [Algebra R A] (q : A) :
+    aeval (fun i : Fin n => q ^ (i : ℕ)) (skewSchurPoly n R inner outer) =
+      ∑ T : BoundedSkewSSYT n inner outer, q ^ ∑ c ∈ outer.cells \ inner.cells, T.val c.1 c.2 := by
+  rw [skewSchurPoly_eq_sum, map_sum]
+  refine Finset.sum_congr rfl fun T _ => ?_
+  rw [T.monomial_weight_eq_prod_X, map_prod]
+  simp only [aeval_X]
+  exact (prod_coe_sort (outer.cells \ inner.cells) fun c => q ^ T.val c.1 c.2).trans
+    (prod_pow_eq_pow_sum _ _ _)
+
 /-- Evaluation at one counts the bounded skew tableaux. -/
 @[simp]
 theorem eval_one_skewSchurPoly :
@@ -337,13 +353,7 @@ the letters `{0, …, n}` at its top letter `n`, the multiplicity of `n` is `|ou
 theorem card_splitShape_add_weight_last {inner outer : YoungDiagram}
     (T : BoundedSkewSSYT (n + 1) inner outer) :
     (T.val.splitShape n).card + T.weight (Fin.last n) = outer.card := by
-  have hV := (upperPart (d := n) (e := 1) T _ rfl).sum_weight
-  rw [Fin.sum_univ_one, weight_upperPart] at hV
-  have hle : (T.val.splitShape n).card ≤ outer.card :=
-    Finset.card_le_card (YoungDiagram.cells_subset_iff.mpr (T.val.splitShape_le n))
-  have hlast : Fin.natAdd n (0 : Fin 1) = Fin.last n := rfl
-  rw [hlast] at hV
-  omega
+  rw [weight_apply, Fin.val_last, ← T.val.card_splitShape_succ, T.splitShape_eq_outer le_rfl]
 
 /-- **The weight-refined branching rule for skew tableaux.** The skew tableaux of shape
 `outer / inner` in the letters `{0, …, n}` with weight `c` are counted by the skew tableaux of

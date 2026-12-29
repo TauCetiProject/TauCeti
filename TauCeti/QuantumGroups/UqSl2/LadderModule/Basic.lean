@@ -12,8 +12,8 @@ public import TauCeti.QuantumGroups.UqSl2.Commutator
 public import TauCeti.QuantumGroups.UqSl2.QuantumTrace
 public import TauCeti.QuantumGroups.UqSl2.Weights
 
-
 import Mathlib.Tactic
+import TauCeti.LinearAlgebra.Basis.MaxSupport
 
 /-!
 # The signed ladder modules of `U_q(sl₂)`
@@ -399,32 +399,22 @@ private theorem span_singleton_eq_top
     (hq : quantumFactorial q m ≠ 0)
     {x : LadderModule q m ε} (hx : x ≠ 0) : Submodule.span (UqSl2 q) {x} = ⊤ := by
   set N := Submodule.span (UqSl2 q) {x}
-  -- Let `j₀` be the largest index of a nonzero coordinate of `x`.
-  have hs : ((basis q m ε).repr x).support.Nonempty := by
-    rw [Finsupp.support_nonempty_iff, Ne, LinearEquiv.map_eq_zero_iff]
-    exact hx
-  set j₀ := ((basis q m ε).repr x).support.max' hs
-  have hj₀ : (j₀ : ℕ) ≤ m := Nat.le_of_lt_succ j₀.isLt
-  -- Then `E ^ j₀ • x` is a nonzero multiple of `v₀`.
+  -- Let `v_j` be the last basis vector occurring in `x`. Then `E ^ j • x` is a nonzero multiple
+  -- of `v₀`.
   have hv₀ : vec q m ε 0 ∈ N := by
-    have hmem : e q ^ (j₀ : ℕ) • x ∈ N := N.smul_mem _ (Submodule.mem_span_singleton_self x)
-    rw [← (basis q m ε).sum_repr x] at hmem
-    rw [Finset.smul_sum, Finset.sum_eq_single j₀] at hmem
-    · rw [smul_comm, ← vec_coe, e_pow_smul_vec, sub_self, smul_smul] at hmem
-      refine vec_mem_of_smul_mem (mul_ne_zero ?_ ?_) hmem
-      · exact Finsupp.mem_support_iff.mp (Finset.max'_mem _ hs)
-      · apply Finset.prod_ne_zero_iff.mpr
-        intro i hi
-        have hi := Finset.mem_range.mp hi
-        exact mul_ne_zero (Int.cast_ne_zero.mpr ε.ne_zero)
-          (quantumInteger_ne_zero_of_quantumFactorial_ne_zero hq (by omega) (by omega))
-    · intro i _ hi
-      by_cases his : i ∈ ((basis q m ε).repr x).support
-      · have hlt : i < j₀ := lt_of_le_of_ne (Finset.le_max' _ i his) hi
-        rw [smul_comm, ← vec_coe, e_pow_smul_vec, vec_eq_zero_of_neg (by omega), smul_zero,
-          smul_zero]
-      · rw [Finsupp.notMem_support_iff.mp his, zero_smul, smul_zero]
-    · simp
+    obtain ⟨j, hj, hxj⟩ := (basis q m ε).exists_repr_ne_zero_and_apply_eq_smul
+      (fun j => Algebra.lsmul ℂ ℂ (LadderModule q m ε) (e q ^ (j : ℕ)))
+      (fun j i hij => by
+        simp only [Algebra.lsmul_coe]
+        rw [← vec_coe, e_pow_smul_vec, vec_eq_zero_of_neg (by omega), smul_zero])
+      hx
+    have hmem : e q ^ (j : ℕ) • x ∈ N := N.smul_mem _ (Submodule.mem_span_singleton_self x)
+    simp only [Algebra.lsmul_coe] at hxj
+    rw [hxj, ← vec_coe, e_pow_smul_vec, sub_self, smul_smul] at hmem
+    refine vec_mem_of_smul_mem (mul_ne_zero hj (Finset.prod_ne_zero_iff.mpr fun i hi => ?_)) hmem
+    have hi := Finset.mem_range.mp hi
+    exact mul_ne_zero (Int.cast_ne_zero.mpr ε.ne_zero)
+      (quantumInteger_ne_zero_of_quantumFactorial_ne_zero hq (by omega) (by omega))
   -- The powers of `F` recover every basis vector from `v₀`.
   have hbasis (i : Fin (m + 1)) : basis q m ε i ∈ N := by
     have hmem : f q ^ (i : ℕ) • vec q m ε 0 ∈ N := N.smul_mem _ hv₀

@@ -12,10 +12,14 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# The full multigrid error and work recursions
+# Full multigrid and its error and work recursions
 
-Full multigrid computes approximations `ûₖ` on a sequence of nested grids with mesh sizes
-`hₖ = 2 hₖ₊₁`: the coarsest problem is solved exactly, and on each finer level `ûₖ₊₁` is
+`TauCeti.fullMultigrid` starts with a given vector on the coarsest level. At each finer level
+it prolongs the previous approximation and applies `r` steps of the level solver. The level
+types and prolongation maps are arbitrary.
+
+With an exact coarse solve, full multigrid computes approximations `ûₖ` on nested grids
+with mesh sizes `hₖ = 2 hₖ₊₁`. On each finer level `ûₖ₊₁` is
 obtained from the prolongation of `ûₖ` by `r` iterations of a level iteration contracting the
 error by `ζ`. With `ρ = ζ ^ r` and `c hₖ₊₁` a bound on the distance between the discrete
 solutions on consecutive levels, the errors `eₖ` satisfy `e₀ = 0` and
@@ -59,6 +63,29 @@ public section
 open Finset
 
 namespace TauCeti
+
+section
+
+variable {V : ℕ → Type*} (P : ∀ k, V k → V (k + 1))
+  (step : ∀ k, V (k + 1) → V (k + 1)) (r : ℕ) (x₀ : V 0)
+
+/-- Full multigrid with initial vector `x₀` and prolongation maps `P k`. The map `step k`
+performs one iteration on level `k + 1`, with the right-hand side built into the map. -/
+def fullMultigrid : ∀ k, V k
+  | 0 => x₀
+  | k + 1 => (step k)^[r] (P k (fullMultigrid k))
+
+/-- On level zero, full multigrid returns the initial vector `x₀`. -/
+@[simp]
+theorem fullMultigrid_zero : fullMultigrid P step r x₀ 0 = x₀ := by
+  rw [fullMultigrid]
+
+/-- Prolong the previous approximation and iterate `r` times on the new level. -/
+theorem fullMultigrid_succ (k : ℕ) :
+    fullMultigrid P step r x₀ (k + 1) = (step k)^[r] (P k (fullMultigrid P step r x₀ k)) := by
+  rw [fullMultigrid]
+
+end
 
 variable {α : Type*}
 

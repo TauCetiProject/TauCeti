@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
+public import Mathlib.CategoryTheory.Simple
 public import Mathlib.CategoryTheory.Subobject.Basic
 public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
+public import TauCeti.CategoryTheory.Subobject.Functor
+import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 
 /-!
 # Subobjects in a full subcategory closed under subobjects
@@ -19,7 +22,8 @@ is moreover closed under subobjects, for instance the finitely generated modules
 Noetherian ring, this embedding is an isomorphism
 (`CategoryTheory.ObjectProperty.subobjectOrderIso`). Lattice-theoretic invariants of subobject
 lattices, such as the length of an object, are therefore the same in the full subcategory and in
-`C`.
+`C`. In particular, the simple objects of the full subcategory are the simple objects of `C` in it
+(`CategoryTheory.ObjectProperty.simple_obj_iff`).
 
 ## Main definitions
 
@@ -37,14 +41,16 @@ lattices, such as the length of an object, are therefore the same in the full su
 * `CategoryTheory.ObjectProperty.subobjectOrderIso_symm_mk`: the inverse sends the subobject
   represented by a monomorphism `g : Y ⟶ X.obj` to the subobject represented by `g` seen in the
   full subcategory.
+* `CategoryTheory.ObjectProperty.simple_obj_iff`: when `P` is closed under subobjects, an object of
+  the full subcategory is simple exactly when it is simple in `C`.
 
 ## Implementation notes
 
-The embedding sends a subobject `S` of `X` to the subobject of `X.obj` represented by the
-inclusion of `S` into `C`; it reflects the order since the inclusion is full. When `P` is closed
-under subobjects, a subobject `T` of `X.obj` has underlying object satisfying `P`, so its arrow
-seen in the full subcategory, a monomorphism since the inclusion is faithful, represents a preimage
-of `T`.
+The embedding is `CategoryTheory.Functor.mapSubobject` for the inclusion `P.ι`: it sends a subobject
+`S` of `X` to the subobject of `X.obj` represented by the inclusion of `S` into `C`. It reflects the
+order since the inclusion is full. When `P` is closed under subobjects, a subobject `T` of `X.obj`
+has underlying object satisfying `P`, so its arrow seen in the full subcategory, a monomorphism
+since the inclusion is faithful, represents a preimage of `T`.
 
 ## References
 
@@ -68,17 +74,17 @@ of the full subcategory of `P` preserves monomorphisms, sending a subobject `S` 
 subobject of `X.obj` represented by the inclusion of `S` into `C` is an order embedding. -/
 noncomputable def subobjectOrderEmbedding (X : P.FullSubcategory) :
     Subobject X ↪o Subobject X.obj :=
-  OrderEmbedding.ofMapLEIff (fun S ↦ mk (P.ι.map S.arrow)) fun S T ↦
-    ⟨fun h ↦ le_of_comm (homMk (ofMkLEMk _ _ h)) (by ext; simp [ofMkLEMk_comp]),
-      fun h ↦ mk_le_mk_of_comm (P.ι.map (ofLE S T h)) (by rw [← Functor.map_comp, ofLE_arrow])⟩
+  OrderEmbedding.ofMapLEIff (P.ι.mapSubobject X) fun S T ↦ by
+    refine ⟨fun h ↦ ?_, fun h ↦ (P.ι.mapSubobject X).monotone h⟩
+    rw [Functor.mapSubobject_apply, Functor.mapSubobject_apply] at h
+    exact le_of_comm (homMk (ofMkLEMk _ _ h)) (by ext; simp [ofMkLEMk_comp])
 
 /-- The embedding `subobjectOrderEmbedding` sends the subobject represented by a monomorphism `f`
 to the subobject represented by `f` seen in `C`. -/
 @[simp]
 theorem subobjectOrderEmbedding_mk {X Y : P.FullSubcategory} (f : Y ⟶ X) [Mono f] :
-    P.subobjectOrderEmbedding X (mk f) = mk (P.ι.map f) :=
-  mk_eq_mk_of_comm _ _ (P.ι.mapIso (underlyingIso f))
-    (by rw [Functor.mapIso_hom, ← Functor.map_comp, underlyingIso_hom_comp_eq_mk])
+    P.subobjectOrderEmbedding X (mk f) = mk (P.ι.map f) := by
+  rw [subobjectOrderEmbedding, OrderEmbedding.coe_ofMapLEIff, Functor.mapSubobject_mk]
 
 variable [P.IsClosedUnderSubobjects]
 
@@ -105,5 +111,17 @@ theorem subobjectOrderIso_symm_mk {X : P.FullSubcategory} {Y : C} (g : Y ⟶ X.o
     (P.subobjectOrderIso X).symm (mk g) =
       mk (homMk g : (⟨Y, P.prop_of_mono g X.property⟩ : P.FullSubcategory) ⟶ X) :=
   (OrderIso.symm_apply_eq _).2 (by simp)
+
+variable {P} in
+/-- Let `C` have a zero object, let `P` be closed under subobjects, and let the inclusion of its
+full subcategory preserve monomorphisms. **An object of the full subcategory is simple exactly when
+it is simple in the ambient category.** -/
+theorem simple_obj_iff [Limits.HasZeroMorphisms C] [Limits.HasZeroObject C]
+    (X : P.FullSubcategory) : Simple X.obj ↔ Simple X := by
+  open ZeroObject in
+  have : P.ContainsZero :=
+    ⟨0, Limits.isZero_zero C, P.prop_of_mono (0 : 0 ⟶ X.obj) X.property⟩
+  rw [simple_iff_subobject_isSimpleOrder, simple_iff_subobject_isSimpleOrder,
+    (P.subobjectOrderIso X).isSimpleOrder_iff]
 
 end CategoryTheory.ObjectProperty

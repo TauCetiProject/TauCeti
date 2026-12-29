@@ -20,6 +20,8 @@ contains every primitive root of unity found in an algebraic closure of `K`, and
 field of characteristic zero (take `K = ℕ`) contains every primitive root of unity found in a domain
 of characteristic zero.
 
+A separably closed field contains every root of unity of a domain over it.
+
 The power maps between the groups of roots of unity in a separably closed field are surjective, also
 when the orders are divisible by the characteristic.
 
@@ -30,6 +32,8 @@ when the orders are divisible by the characteristic.
   `IsPrimitiveRoot.neZero_natCast_of_dvd`, so is every divisor of `n`.
 * `IsPrimitiveRoot.exists_isPrimitiveRoot_of_isSepClosed`: a separably closed field into which `K`
   embeds contains a primitive `n`-th root of unity as soon as some domain over `K` does.
+* `IsOfFinOrder.mem_range_algebraMap_of_isSepClosed`: an element of finite order of a domain over a
+  separably closed field lies in that field.
 * `TauCeti.rootsOfUnityPowOfDvd_surjective`: in a separably closed field, for `n ∣ m` and `m ≠ 0`,
   the power map from the `m`-th to the `n`-th roots of unity is surjective.
 -/
@@ -71,6 +75,17 @@ theorem exists_isPrimitiveRoot_of_isSepClosed (K : Type*) {E M : Type*}
 
 end IsPrimitiveRoot
 
+/-- **A separably closed field contains the roots of unity of every domain over it**: an element of
+finite order of a domain over a separably closed field `k` lies in the image of `k`. -/
+theorem IsOfFinOrder.mem_range_algebraMap_of_isSepClosed (k : Type*) {A : Type*} [Field k]
+    [IsSepClosed k] [CommRing A] [IsDomain A] [Algebra k A] {x : A} (hx : IsOfFinOrder x) :
+    x ∈ (algebraMap k A).range := by
+  have : NeZero (orderOf x) := ⟨hx.orderOf_pos.ne'⟩
+  obtain ⟨ξ, hξ⟩ := (IsPrimitiveRoot.orderOf x).exists_isPrimitiveRoot_of_isSepClosed k (E := k)
+  obtain ⟨i, -, hi⟩ := (hξ.map_of_injective (algebraMap k A).injective).eq_pow_of_pow_eq_one
+    (pow_orderOf_eq_one x)
+  exact ⟨ξ ^ i, by rw [map_pow, hi]⟩
+
 namespace TauCeti
 
 /-- **The power map between roots of unity in a separably closed field is surjective**: for
@@ -105,5 +120,27 @@ theorem rootsOfUnityPowOfDvd_surjective (k : Type*) [Field k] [IsSepClosed k] {n
   · have : CharZero k := CharP.charP_to_charZero k
     have : NeZero ((m / n : ℕ) : k) := ⟨Nat.cast_ne_zero.2 hd⟩
     exact IsSepClosed.exists_pow_nat_eq _ _
+
+variable {k : Type*} [Field k] [IsSepClosed k] {m n : ℕ} [NeZero n]
+
+/-- Over a separably closed field, for m dividing positive n, the kernel of the power
+transition consists of the m-th powers of n-th roots of unity. -/
+theorem ker_rootsOfUnityPowOfDvd (h : m ∣ n) :
+    (rootsOfUnityPowOfDvd (M := k) h).ker =
+      (powMonoidHom m : rootsOfUnity n k →* rootsOfUnity n k).range := by
+  ext ζ
+  rw [mem_ker_rootsOfUnityPowOfDvd_iff, MonoidHom.mem_range]
+  constructor
+  · intro hz
+    have hd := Nat.div_dvd_of_dvd h
+    obtain ⟨η, he⟩ := rootsOfUnityPowOfDvd_surjective k hd
+      ⟨ζ, (mem_rootsOfUnity _ _).mpr hz⟩
+    refine ⟨η, Subtype.ext ?_⟩
+    have he' := congrArg Subtype.val he
+    simpa only [coe_rootsOfUnityPowOfDvd_apply, Nat.div_div_self h (NeZero.ne n),
+      powMonoidHom_apply, SubmonoidClass.coe_pow] using he'
+  · rintro ⟨η, rfl⟩
+    rw [powMonoidHom_apply, SubmonoidClass.coe_pow, ← pow_mul, Nat.mul_div_cancel' h]
+    exact (mem_rootsOfUnity _ _).mp η.property
 
 end TauCeti

@@ -35,13 +35,16 @@ integral below `3 / 2`.
 This file also records the explicit decimal lower bounds `0.4054 < log (3 / 2)`,
 `1.9365 < log 7`, `2.302585 < log 10` and `5.3459 < log 210`, and the numerical enclosure
 `-0.366513 ≤ log (log 2) ≤ -0.366512` for the iterated logarithm at `2`, used in
-logarithmic-integral estimates.
+logarithmic-integral estimates. The enclosure `2.77 < 3 log₁₂ 10 < 2.78` locates the
+matrix multiplication exponent bound of Bini, Capovani, Lotti and Romani.
 
 Near `1` from below, `|log x| ≤ 2 (1 - x)` for `1 / 2 ≤ x ≤ 1`
 (`Real.abs_log_le_two_mul_one_sub`), which turns exponential decay of `1 - x` into exponential
 decay of `log x`, as for the modulus `|α|²` of a section tending to one. For every `x ≤ 1` the
 truncation `min (-log x) 1` obeys the same bound (`Real.min_neg_log_one_le_two_mul_one_sub`),
 which compares the truncated logarithm of `|α|²` with the defect `1 - |α|²`.
+A lower bound `κ` on a power `x ^ m` gives `1 - x ≤ -log κ / m` for `x ≥ 0`
+(`Real.one_sub_le_neg_log_div_of_le_pow`).
 
 `Real.neg_log_le_sqrt_two_div` bounds `-log x` by `sqrt (2 / x)` for every `x ≥ 0`,
 including the totalized value at zero. `Real.posLog_le_sqrt_two_mul_abs` bounds
@@ -91,13 +94,19 @@ polynomial rate `x² / 2 - x³ / 3`.
 * `TauCeti.lt_log_seven` and `TauCeti.lt_log_ten`: `1.9365 < log 7` and `2.302585 < log 10`.
 * `TauCeti.lt_log_two_hundred_ten`: `5.3459 < log 210`.
 * `TauCeti.le_log_log_two` and `TauCeti.log_log_two_le`: `-0.366513 ≤ log (log 2) ≤ -0.366512`.
+* `TauCeti.lt_three_mul_logb_twelve_ten` and `TauCeti.three_mul_logb_twelve_ten_lt`:
+  `2.77 < 3 log₁₂ 10 < 2.78`.
 * `Real.abs_log_le_two_mul_one_sub`: `|log x| ≤ 2 (1 - x)` for `1 / 2 ≤ x ≤ 1`.
+* `Real.abs_log_le_inv_mul_rpow_add_rpow`: `|log x| ≤ δ⁻¹ (x ^ (-δ) + x ^ δ)` for `x ≥ 0` and
+  `δ > 0`.
 * `Real.min_neg_log_one_le_two_mul_one_sub`: `min (-log x) 1 ≤ 2 (1 - x)` for `x ≤ 1`.
 * `Real.neg_log_le_sqrt_two_div`: `-log x ≤ sqrt (2 / x)` for every nonnegative real `x`.
 * `Real.posLog_le_sqrt_two_mul_abs`: `posLog x ≤ sqrt (2 * |x|)` for every real `x`.
 * `Real.sq_log_mul_exp_one_le_sixteen_mul_sqrt`: `(log x · e)² ≤ 16 √x` for `x ≥ 1`.
 * `Real.mul_log_natCast_div_le_log_of_pow_le_mul_pow`: a logarithmic bound from a
   cross-multiplied comparison of natural powers.
+* `Real.log_natCast_le_three_mul_log_div_two`: `log n ≤ 3 log ⌊n / 2⌋` for a natural number
+  `n ≥ 4`.
 * `TauCeti.pow_le_one_add_two_mul_of_log_le`: `z^n ≤ 1 + 2 ε` when `log z ≤ L`, `n L ≤ ε` and
   `0 ≤ ε ≤ 1 / 2`.
 * `Real.log_sub_one_div_le_log`: `log a - 1 / m ≤ log m` for `0 ≤ m` and `0 ≤ a ≤ m + 1`.
@@ -211,6 +220,18 @@ theorem abs_log_le_two_mul_one_sub {x : ℝ} (hx : 1 / 2 ≤ x) (hx₁ : x ≤ 1
   rw [abs_of_nonpos (log_nonpos hx₀.le hx₁)]
   nlinarith
 
+/-- Two-sided power bound for the logarithm: `|log x| ≤ δ⁻¹ (x ^ (-δ) + x ^ δ)` for `x ≥ 0` and
+`δ > 0`. -/
+theorem abs_log_le_inv_mul_rpow_add_rpow {x δ : ℝ} (hx : 0 ≤ x) (hδ : 0 < δ) :
+    |log x| ≤ δ⁻¹ * (x ^ (-δ) + x ^ δ) := by
+  have h₁ := log_le_rpow_div hx hδ
+  have h₂ := neg_rpow_div_le_log hx hδ
+  have h₃ : 0 ≤ x ^ (-δ) / δ := by positivity
+  have h₄ : 0 ≤ x ^ δ / δ := by positivity
+  rw [neg_div] at h₂
+  rw [← div_eq_inv_mul, add_div, abs_le]
+  constructor <;> linarith
+
 /-- For every `x ≤ 1`, the truncation of `-log x` at height one is controlled by the distance
 to `1`: `min (-log x) 1 ≤ 2 (1 - x)`. For `x ≤ 0` the right side is at least `2`. -/
 theorem min_neg_log_one_le_two_mul_one_sub {x : ℝ} (hx₁ : x ≤ 1) :
@@ -230,6 +251,15 @@ theorem min_neg_log_one_le_two_mul_one_sub {x : ℝ} (hx₁ : x ≤ 1) :
       (sub_nonneg.2 hx₁)]
   · rw [min_eq_right h]
     nlinarith
+
+/-- If a power `x ^ m`, `m ≠ 0`, of a nonnegative `x` is at least `κ > 0`, then `x` is not far below
+`1`: `1 - x ≤ -log κ / m`. There is no upper bound on `x` or `κ`. -/
+theorem one_sub_le_neg_log_div_of_le_pow {x κ : ℝ} {m : ℕ} (hx : 0 ≤ x) (hκ : 0 < κ) (hm : m ≠ 0)
+    (h : κ ≤ x ^ m) : 1 - x ≤ -log κ / m := by
+  have hx0 : 0 < x := hx.lt_of_ne fun h0 ↦ by simp [← h0, hm, hκ.not_ge] at h
+  have hlog : log κ ≤ m * log x := by simpa [log_pow] using log_le_log hκ h
+  rw [le_div_iff₀ (by positivity)]
+  nlinarith [log_le_sub_one_of_pos hx0, (Nat.cast_nonneg m : (0 : ℝ) ≤ m)]
 
 /-- The negative logarithm is bounded by an inverse-square-root majorant on the nonnegative
 half-line, including its totalized value at zero. -/
@@ -266,6 +296,18 @@ theorem sq_log_mul_exp_one_le_sixteen_mul_sqrt {x : ℝ} (hx : 1 ≤ x) :
     (exp_one_mul_le_exp (x := log x / 4)) 2
   rw [hsqrt]
   nlinarith
+
+/-- For a natural number `n ≥ 4`, halving `n` keeps at least a third of its logarithm:
+`log n ≤ 3 log ⌊n / 2⌋`. This fails for `n = 2` and `n = 3`, where the right side is `0`. -/
+theorem log_natCast_le_three_mul_log_div_two {n : ℕ} (hn : 4 ≤ n) :
+    log n ≤ 3 * log (n / 2 : ℕ) := by
+  have hm : 2 ≤ n / 2 := by omega
+  have h : n ≤ (n / 2) ^ 3 := by
+    have : n ≤ 2 * (n / 2) + 1 := by omega
+    nlinarith [Nat.mul_le_mul hm hm]
+  calc log n ≤ log (((n / 2 : ℕ) : ℝ) ^ 3) :=
+        log_le_log (by positivity) (mod_cast h)
+    _ = 3 * log (n / 2 : ℕ) := by simp [log_pow]
 
 /-- An upper bound on a power of a ratio of natural numbers gives a logarithmic bound
 with any nonnegative coefficient at most the exponent, including when the ratio is zero. -/
@@ -458,6 +500,37 @@ theorem log_log_two_le : log (log 2) ≤ -0.366512 := by
   have hb := exp_bound' (x := (0.366512 : ℝ)) (by norm_num) (by norm_num) (n := 8) (by decide)
   simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, Nat.factorial] at hb
   norm_num at hb
+  linarith
+
+/-- Calibrate a union bound for `k + 1` events. For `k ≥ 1` the exponential is `β / (2 k)`,
+and for `k = 0` it is `β / 2` since `log 0 = 0`. -/
+theorem add_one_mul_exp_neg_log_add_log_le {β : ℝ} (hβ : 0 < β) (k : ℕ) :
+    (k + 1) * exp (-(log k + log (2 / β))) ≤ β := by
+  rw [exp_neg, exp_add, exp_log (by positivity : 0 < 2 / β)]
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · simp [inv_div]
+    linarith
+  have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
+  rw [exp_log (by positivity)]
+  field_simp
+  nlinarith
+
+/-- The constant `3 log₁₂ 10` is greater than `2.77`. -/
+theorem lt_three_mul_logb_twelve_ten : (2.77 : ℝ) < 3 * logb 12 10 := by
+  have h := logb_lt_logb (b := (12 : ℝ)) (by norm_num)
+    (by positivity : (0 : ℝ) < 12 ^ 37)
+    (by norm_num : (12 : ℝ) ^ 37 < 10 ^ 40)
+  rw [logb_pow, logb_pow, logb_self_eq_one (by norm_num)] at h
+  norm_num at h
+  linarith
+
+/-- The constant `3 log₁₂ 10` is less than `2.78`. -/
+theorem three_mul_logb_twelve_ten_lt : 3 * logb 12 10 < (2.78 : ℝ) := by
+  have h := logb_lt_logb (b := (12 : ℝ)) (by norm_num)
+    (by positivity : (0 : ℝ) < 10 ^ 150)
+    (by norm_num : (10 : ℝ) ^ 150 < 12 ^ 139)
+  rw [logb_pow, logb_pow, logb_self_eq_one (by norm_num)] at h
+  norm_num at h
   linarith
 
 end TauCeti

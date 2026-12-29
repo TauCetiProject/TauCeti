@@ -48,12 +48,8 @@ example {p q : L.Formula ℕ} (hp : p.IsAtomic) (hq : q.IsAtomic) :
     (ax q hq (by simp) (by simp)), by simp, by simp⟩
 
 -- `p → q ⇒ p → q` is not an initial sequent: no derivation of it has height `0`.
-example (p q : L.Formula ℕ) (d : LKDerivation {p.imp q} {p.imp q}) : d.height ≠ 0 := by
-  intro hd
-  rcases d.exists_isAtomic_or_bot_mem_of_height_eq_zero hd with ⟨φ, hφ, hφΓ, -⟩ | h
-  · rw [Finset.mem_singleton.1 hφΓ] at hφ
-    cases hφ
-  · cases Finset.mem_singleton.1 h
+example (p q : L.Formula ℕ) (d : LKDerivation {p.imp q} {p.imp q}) : d.height ≠ 0 :=
+  d.height_ne_zero_of_singleton_imp
 
 /-! ### Equality -/
 

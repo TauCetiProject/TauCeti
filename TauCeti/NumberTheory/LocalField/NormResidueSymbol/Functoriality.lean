@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.FieldTheory.Kummer.Degree
 import TauCeti.NumberTheory.LocalField.IntegerRing.Basic
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Steinberg
+import TauCeti.RingTheory.Norm.Equiv
 import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
 /-!
@@ -37,6 +38,8 @@ extensions, and with continuous or base-preserving field isomorphisms:
   `F`-algebra homomorphism `f : E →ₐ[F] E'` restricting to `L ≃ₐ[F] f(L)`, including Galois
   transport `L ≃ₐ[F] σ(L)`, without assuming `μ_n ⊆ F`) transports the symbol without an explicit
   continuity hypothesis.
+* **Symbols of base elements** (`algEquiv_normResidueSymbol_unitsMap_algebraMap`): for `a, b ∈ Fˣ`,
+  every `F`-automorphism of `L` fixes `(a, b)_{L, n}`.
 
 ## References
 
@@ -176,11 +179,9 @@ theorem restrictRootsOfUnity_normResidueSymbol_of_vle_iff {K K' : Type} [Field K
   have : ValuativeExtension K' K := ⟨fun {x y} ↦ by
     rw [RingHom.algebraMap_toAlgebra, ← hvle]
     simp⟩
-  have hnorm : Algebra.normUnits K' a = Units.map e.toMonoidHom a := by
-    ext
-    rw [Algebra.coe_normUnits, ← eA.apply_symm_apply (a : K), Algebra.norm_eq_of_algEquiv,
-      Algebra.norm_self, MonoidHom.id_apply, Units.coe_map]
-    simp [eA]
+  -- `eA⁻¹` is `e` as a function.
+  have hnorm : Algebra.normUnits K' a = Units.map e.toMonoidHom a :=
+    eA.symm.normUnits_eq_map a
   have hb : Units.map (algebraMap K' K).toMonoidHom (Units.map e.toMonoidHom b) = b := by
     ext
     simp [RingHom.algebraMap_toAlgebra]
@@ -222,6 +223,24 @@ theorem restrictRootsOfUnity_normResidueSymbol_algEquiv {F : Type*} {L L' : Type
   have := finite_of_valuativeExtension F L
   exact restrictRootsOfUnity_normResidueSymbol_of_vle_iff e.toRingEquiv
     (e.toRingHom.map_vle_map_iff_of_vle_iff (RingHom.id F) (fun _ _ ↦ Iff.rfl) e.commutes) a b
+
+/-- **Symbols of elements of the base field are invariant.** Let `L / F` be an extension of
+nonarchimedean local fields with `μ_n ⊆ L`; the base field `F` need not contain `μ_n`. For
+`a, b ∈ Fˣ`, every `F`-automorphism of `L` fixes the root of unity `(a, b)_{L, n}`. -/
+theorem algEquiv_normResidueSymbol_unitsMap_algebraMap {F : Type*} {L : Type} [Field F]
+    [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] [Field L] [ValuativeRel L]
+    [TopologicalSpace L] [IsNonarchimedeanLocalField L] [Algebra F L] [ValuativeExtension F L]
+    {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity L n] (σ : L ≃ₐ[F] L) (a b : Fˣ) :
+    σ ((normResidueSymbol L n (Units.map (algebraMap F L).toMonoidHom a)
+        (Units.map (algebraMap F L).toMonoidHom b) : Lˣ) : L) =
+      ((normResidueSymbol L n (Units.map (algebraMap F L).toMonoidHom a)
+        (Units.map (algebraMap F L).toMonoidHom b) : Lˣ) : L) := by
+  have hσ (c : Fˣ) : Units.map σ.toMulEquiv.toMonoidHom (Units.map (algebraMap F L).toMonoidHom c) =
+      Units.map (algebraMap F L).toMonoidHom c := Units.ext (by simp)
+  have key := restrictRootsOfUnity_normResidueSymbol_algEquiv (F := F) (n := n) σ
+    (Units.map (algebraMap F L).toMonoidHom a) (Units.map (algebraMap F L).toMonoidHom b)
+  rw [hσ, hσ] at key
+  simpa using congrArg (fun ξ : rootsOfUnity n L ↦ ((ξ : Lˣ) : L)) key
 
 /-- **Transport of the norm-residue symbol under an `F`-algebra homomorphism** (in particular,
 Galois conjugation `σ : E ≃ₐ[F] E`; Fesenko–Vostokov, IV §5, Proposition (9)). For a

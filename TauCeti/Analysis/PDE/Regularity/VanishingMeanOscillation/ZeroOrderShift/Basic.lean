@@ -15,9 +15,10 @@ import TauCeti.Analysis.PDE.Ellipticity.Integral
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.FundamentalSolution.Divergence.Basic
 import TauCeti.Analysis.PDE.Regularity.SmallMeanOscillation.Normalized
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
-import TauCeti.MeasureTheory.Function.LpSeminorm.Ball
+import TauCeti.MeasureTheory.Function.LpSeminorm.Ball.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
@@ -88,7 +89,10 @@ namespace `TauCeti.PDE`, carry the suffix `_of_le_mul`:
 
 The duality step below the critical exponent is stated for arbitrary value and gradient fields
 (`TauCeti.PDE.eLpNorm_add_sqrt_mul_eLpNorm_le_of_forall_exists_integral_eq`), so that it also
-applies to solutions in `W^{1,p}(ℝ^{n+1})` that are not in `H¹(ℝ^{n+1})`.
+applies to solutions in `W^{1,p}(ℝ^{n+1})` that are not in `H¹(ℝ^{n+1})`. It combines the
+computation of the two norms by duality
+(`TauCeti.PDE.eLpNorm_add_sqrt_mul_eLpNorm_le_of_forall_enorm_integral_le`) with Hölder's inequality
+(`TauCeti.PDE.enorm_integral_mul_add_integral_inner_le_of_shift`).
 
 ## The argument
 
@@ -164,7 +168,6 @@ private def ballOpens (x₀ : EuclideanSpace ℝ (Fin (n + 1))) (r : ℝ) :
 theorem exists_field_forall_energyFormH1_restrictL_eq
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {x₀ : EuclideanSpace ℝ (Fin (n + 1))} {R : ℝ}
-    (hR : 0 < R)
     (hΩ : (⟨ball x₀ (2 * R), isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) ≤ Ω)
     (ha : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (volume.restrict (ball x₀ (2 * R))))
     {u : W1p volume Ω 2} {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
@@ -185,7 +188,7 @@ theorem exists_field_forall_energyFormH1_restrictL_eq
   have : IsFiniteMeasure (volume.restrict B) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
   obtain ⟨H, -, hHle, hHφ⟩ := exists_eLpNorm_restrict_ball_le_and_setIntegral_inner_gradient_eq
-    volume (by positivity : 0 ≤ 2 * R) (hf.integrable one_le_two)
+    volume (hf.integrable one_le_two)
   have hc : (finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) : ℝ) * (2 * (2 * R)) =
       4 * (n + 1) * R := by
     rw [finrank_euclideanSpace, Fintype.card_fin]
@@ -270,7 +273,7 @@ theorem exists_eLpNorm_gradient_ball_le_of_scalar_forcing_of_setAverage_le {p : 
   have hΩ : ballOpens x₀ (2 * R) ≤ Ω := hball
   have ha : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (volume.restrict (ball x₀ (2 * R))) :=
     hell.memLp_energyIntegrand_zero_zero (Omega := ballOpens x₀ (2 * R)) ham.restrict
-  obtain ⟨H, hHle, hHeq⟩ := exists_field_forall_energyFormH1_restrictL_eq hR hΩ ha hG hf hu
+  obtain ⟨H, hHle, hHeq⟩ := exists_field_forall_energyFormH1_restrictL_eq hΩ ha hG hf hu
   have hsub : ∀ {ρ : ℝ}, ρ ≤ 2 * R → ∀ {F : Type _} [NormedAddCommGroup F]
       {g g' : EuclideanSpace ℝ (Fin (n + 1)) → F},
       g =ᵐ[volume.restrict (ballOpens x₀ (2 * R) : Set (EuclideanSpace ℝ (Fin (n + 1))))] g' →
@@ -284,18 +287,6 @@ theorem exists_eLpNorm_gradient_ball_le_of_scalar_forcing_of_setAverage_le {p : 
   exact key.trans (mul_eLpNorm_add_le_of_eLpNorm_le hp1 C₁ (4 * (n + 1))
     (one_le_mul_of_one_le_of_one_le (by norm_num) le_add_self)
     ((hHle hp1).trans_eq (by push_cast; ring_nf)))
-
-/-- The radius `κ^{-1/2}` is admissible for the oscillation radius `r₀` once `κ ≥ 16 / r₀²`. -/
-private theorem four_mul_inv_sqrt_le {r₀ κ : ℝ} (hr₀ : 0 < r₀) (hκ : 16 / r₀ ^ 2 ≤ κ) :
-    4 * (√κ)⁻¹ ≤ r₀ := by
-  have hκ0 : 0 < κ := (by positivity : (0 : ℝ) < 16 / r₀ ^ 2).trans_le hκ
-  have h16 : (4 : ℝ) ^ 2 ≤ r₀ ^ 2 * κ := by
-    rw [div_le_iff₀ (by positivity)] at hκ
-    linarith
-  have h4 := (Real.le_sqrt (by norm_num) (by positivity)).2 h16
-  rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hr₀.le] at h4
-  rw [← div_eq_mul_inv, div_le_iff₀ (Real.sqrt_pos.2 hκ0)]
-  exact h4
 
 /-! ### The whole space with a zero-order shift -/
 
@@ -371,24 +362,6 @@ private theorem add_le_mul_add_of_le {A K : ℝ≥0} {X U Gn Fn gn : ℝ≥0∞}
         · push_cast
           exact le_add_self
     _ = _ := by rw [← mul_add]
-
-/-- The right side of the shifted estimate for the data `λ⁻¹ f`, `λ⁻¹ G` and the shift `λ⁻¹ κ` is
-`‖G‖_{Lᵖ} / λ + (κ λ)^{-1/2} ‖f‖_{Lᵖ}`: for `λ > 0`,
-
-`‖λ⁻¹ G‖_{Lᵖ} + (λ⁻¹ κ)^{-1/2} ‖λ⁻¹ f‖_{Lᵖ} = λ⁻¹ ‖G‖_{Lᵖ} + (κ λ)^{-1/2} ‖f‖_{Lᵖ}`.
-
-This is the arithmetic that turns the shifted estimates at ellipticity constants `1, Λ / λ` into
-their forms normalized by `λ`. -/
-theorem eLpNorm_inv_smul_add_mul_eLpNorm_inv_smul_eq {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {lam : ℝ} (hlam : 0 < lam)
-    (G : α → E) (f : α → F) :
-    eLpNorm (lam⁻¹ • G) p μ + ENNReal.ofReal (√(lam⁻¹ * κ))⁻¹ * eLpNorm (lam⁻¹ • f) p μ =
-      ENNReal.ofReal lam⁻¹ * eLpNorm G p μ + ENNReal.ofReal (√(κ * lam))⁻¹ * eLpNorm f p μ := by
-  rw [eLpNorm_const_smul, eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_pos.2 hlam).le,
-    ← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.2 (Real.sqrt_nonneg _))]
-  -- `(κ / λ)^{-1/2} λ⁻¹ = (κ λ)^{-1/2}`.
-  rw [← mul_inv, show κ * lam = lam⁻¹ * κ * lam ^ 2 by field_simp,
-    Real.sqrt_mul' _ (sq_nonneg lam), Real.sqrt_sq hlam.le]
 
 end Shift
 
@@ -500,7 +473,11 @@ theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le {
   have hsκ : 0 < √κ := Real.sqrt_pos.2 hκ0
   set R := (√κ)⁻¹
   have hR : 0 < R := inv_pos.2 hsκ
-  have h4R : 4 * R ≤ r₀ := four_mul_inv_sqrt_le hr₀ hκ
+  -- The radius `R = κ^{-1/2}` is admissible for the oscillation radius `r₀`.
+  have h4R : 4 * R ≤ r₀ := by
+    have h := Real.inv_sqrt_le_of_inv_sq_le (d := r₀ / 4) (by positivity)
+      ((by field_simp; norm_num : ((r₀ / 4) ^ 2)⁻¹ = 16 / r₀ ^ 2).trans_le hκ)
+    linarith
   have hcoeff := (hell.mono_set (subset_univ _)).memLp_energyIntegrand_zero_zero
     (Omega := (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))) ham.restrict
   have hu2 := W1p.memLp_value u
@@ -552,45 +529,40 @@ theorem exists_uniformlyEllipticOn_const_and_setAverage_le_of_vmoModulus_le {lam
     measurableSet_ball ham.restrict (measure_ball_pos volume c hr).ne' measure_ball_lt_top.ne hδ
     ((setLAverage_enorm_sub_setAverage_le_vmoModulus _ volume c hrr).trans hη)
 
-/-- **The VMO modulus controls the mean oscillation relative to a set.** Let `a` be measurable
-and uniformly elliptic with constants `λ, Λ` on `ℝ^{n+1}`, and let the VMO modulus of its operators
-at the scale `r₀` be at most `δ ≥ 0`. Then for every set `S` and every ball `B` of radius at most
-`r₀`, some constant matrix `A_B`, uniformly elliptic on `S` with the constants of `a`, has
-`⨍_B 1_S ‖a - A_B‖ ≤ δ`. This is the oscillation hypothesis of the estimates on Reifenberg-flat
-domains, such as `TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_mul_of_isReifenbergFlat`. -/
+/-- **The VMO modulus controls the mean oscillation relative to a set.** Let `a` be a
+coefficient matrix on `ℝ^{n+1}`, measurable and uniformly elliptic with constants `λ, Λ` on a
+measurable set `S`, with no ellipticity or bound off `S`, and let the VMO modulus of its operators
+at the scale `r₀` be at most `δ ≥ 0`. Then on every ball `B` of radius at most `r₀` some constant
+matrix `A_B`, uniformly elliptic on `S` with the constants of `a`, has `⨍_B 1_S ‖a - A_B‖ ≤ 2 δ`:
+the average of `a` over `B ∩ S`, which is elliptic although the average over `B` need not be. This
+is the oscillation hypothesis of the estimates on Reifenberg-flat domains, such as
+`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_mul_of_isReifenbergFlat`. -/
 theorem forall_exists_uniformlyEllipticOn_and_setAverage_le_of_vmoModulus_le {lam Lam : ℝ}
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (ham : AEStronglyMeasurable a volume)
-    (hell : UniformlyEllipticOn univ a lam Lam) {r₀ δ : ℝ} (hδ : 0 ≤ δ)
-    (hη : vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r₀ ≤ ENNReal.ofReal δ)
-    (S : Set (EuclideanSpace ℝ (Fin (n + 1)))) :
+    {S : Set (EuclideanSpace ℝ (Fin (n + 1)))} (hS : MeasurableSet S)
+    (ham : AEStronglyMeasurable a (volume.restrict S))
+    (hell : UniformlyEllipticOn S a lam Lam) {r₀ δ : ℝ} (hδ : 0 ≤ δ)
+    (hη : vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r₀ ≤ ENNReal.ofReal δ) :
     ∀ (z : EuclideanSpace ℝ (Fin (n + 1))) (ρ : ℝ), 0 < ρ → ρ ≤ r₀ →
       ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
         UniformlyEllipticOn S (fun _ => A) lam Lam ∧
           ⨍ w in ball z ρ, S.indicator
-            (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ δ := by
-  intro z ρ hρ hρr
+            (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ 2 * δ := by
+  intro z ρ _ hρr
   obtain ⟨A, hA, havg⟩ :=
-    exists_uniformlyEllipticOn_const_and_setAverage_le_of_vmoModulus_le ham hell hδ hη z ρ hρ hρr
-  refine ⟨A, hA.const_of_mem (mem_ball_self hρ) S, le_trans ?_ havg⟩
-  -- The deviation `‖a - A‖` is integrable on the ball, and its restriction to `S` is smaller.
-  set f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ := fun w =>
-    ‖matrixBilinearForm (a w) - matrixBilinearForm A‖
-  have hint : IntegrableOn f (ball z ρ) := by
-    have hop : IntegrableOn (fun w => toEuclideanCLM (𝕜 := ℝ) (a w)) (ball z ρ) :=
-      ((hell.locallyIntegrable_toEuclideanCLM ham).integrableOn_isCompact
-        (isCompact_closedBall z ρ)).mono_set ball_subset_closedBall
-    refine Integrable.congr
-      (hop.sub (integrableOn_const (C := toEuclideanCLM (𝕜 := ℝ) A) measure_ball_lt_top.ne)).norm
-      (ae_of_all _ fun w => ?_)
-    simp only [f, Pi.sub_apply, norm_matrixBilinearForm_sub_eq_norm_toEuclideanCLM_sub]
-  have hf0 (w : EuclideanSpace ℝ (Fin (n + 1))) : 0 ≤ f w :=
-    norm_nonneg (matrixBilinearForm (a w) - matrixBilinearForm A)
-  rw [setAverage_eq, setAverage_eq]
-  exact smul_le_smul_of_nonneg_left (integral_mono_of_nonneg
-    (ae_of_all _ fun w => indicator_nonneg (s := S) (fun x _ => hf0 x) w) hint
-    (ae_of_all _ fun w => indicator_le_self' (s := S) (fun x _ => hf0 x) w))
-    (inv_nonneg.2 ENNReal.toReal_nonneg)
+    hell.exists_uniformlyEllipticOn_const_and_forall_setAverage_indicator_le hS ham
+      (measure_ball_lt_top (x := z) (r := ρ)).ne
+  refine ⟨A, hA.mono_set (subset_univ S), (havg ((toEuclideanCLM (𝕜 := ℝ)).symm
+    (⨍ y in ball z ρ, toEuclideanCLM (𝕜 := ℝ) (a y)))).trans
+      (mul_le_mul_of_nonneg_left ?_ zero_le_two)⟩
+  -- The deviation from the average over the ball, restricted to `S`, is at most the VMO modulus.
+  rw [← ENNReal.ofReal_le_ofReal_iff hδ]
+  simp only [norm_matrixBilinearForm_sub_eq_norm_toEuclideanCLM_sub, StarAlgEquiv.apply_symm_apply,
+    ← norm_indicator_eq_indicator_norm]
+  refine (ofReal_setAverage_norm_le_setLAverage_enorm volume _ _).trans (le_trans ?_
+    ((setLAverage_enorm_sub_setAverage_le_vmoModulus _ volume z hρr).trans hη))
+  gcongr
+  exact .of_forall fun y => eNorm_le_iff_norm_le.2 (norm_indicator_le_norm_self _ y)
 
 /-- If a uniformly elliptic field `a` has vanishing mean oscillation, then for every `δ > 0` there
 is a radius `r₀ > 0` such that on every ball of radius at most `r₀` some constant matrix, uniformly
@@ -651,7 +623,7 @@ theorem exists_memLp_gradient_ball_of_scalar_forcing_of_vmoModulus_le {p : ℝ�
     (hell.mono_set (subset_univ _)).memLp_energyIntegrand_zero_zero
       (Omega := ballOpens x₀ (2 * R)) ham.restrict
   -- On `B(x₀, 2R)` the scalar datum is `-div H` for a field `H ∈ Lᵖ(B(x₀, 2R))`.
-  obtain ⟨H, hHle, hHeq⟩ := exists_field_forall_energyFormH1_restrictL_eq hR hΩ ha
+  obtain ⟨H, hHle, hHeq⟩ := exists_field_forall_energyFormH1_restrictL_eq hΩ ha
     (hG.mono_exponent hp.le) (hf.mono_exponent hp.le) hu
   have hH : MemLp H p (volume.restrict (ball x₀ (2 * R))) :=
     (memLp_iff_eLpNorm_of_ne_zero (zero_lt_two.trans hp).ne').2
@@ -793,7 +765,7 @@ private theorem exists_memLp_and_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_
 /-- **The duality bound.** Let `p` and `q` be Hölder conjugate, `κ > 0`, and let
 `w : ℝ^{n+1} → ℝ` and `η : ℝ^{n+1} → ℝ^{n+1}` be any fields with
 `‖η‖_{L^q} + √κ ‖w‖_{L^q} ≤ B`. Then `|∫ f w + ∫ ⟨G, η⟩| ≤ (‖G‖_{Lᵖ} + κ^{-1/2} ‖f‖_{Lᵖ}) B`. -/
-private theorem enorm_integral_mul_add_integral_inner_le_of_shift {p q : ℝ≥0∞}
+theorem enorm_integral_mul_add_integral_inner_le_of_shift {p q : ℝ≥0∞}
     [p.HolderConjugate q] {κ : ℝ} (hκ : 0 < κ) {w f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
     {η G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} {B : ℝ≥0∞}
     (hB : eLpNorm η q volume + ENNReal.ofReal √κ * eLpNorm w q volume ≤ B) :
@@ -813,6 +785,47 @@ private theorem enorm_integral_mul_add_integral_inner_le_of_shift {p q : ℝ≥0
         gcongr
         exact le_self_add.trans hB
     _ = _ := by ring
+
+/-- **Krylov's norms by duality.** Let `p` and `q` be Hölder conjugate and `κ > 0`, and let
+`v : ℝ^{n+1} → ℝ` and `γ : ℝ^{n+1} → ℝ^{n+1}` be almost everywhere strongly measurable fields. If
+
+`|∫ g v + ∫ ⟨H, γ⟩| ≤ N (‖H‖_{L^q} + κ^{-1/2} ‖g‖_{L^q})`
+
+for all `g` and `H` that lie in every `Lˢ`, then `‖γ‖_{Lᵖ} + √κ ‖v‖_{Lᵖ} ≤ 2 N`. Nothing is assumed
+about the integrability of `v` and `γ`, so for finite `N` it is part of the conclusion. -/
+theorem eLpNorm_add_sqrt_mul_eLpNorm_le_of_forall_enorm_integral_le {p q : ℝ≥0∞}
+    [p.HolderConjugate q] {κ : ℝ} (hκ : 0 < κ) {v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
+    {γ : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+    (hv : AEStronglyMeasurable v volume) (hγ : AEStronglyMeasurable γ volume) {N : ℝ≥0∞}
+    (h : ∀ (g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ)
+      (H : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))),
+      (∀ s : ℝ≥0∞, MemLp g s volume) → (∀ s : ℝ≥0∞, MemLp H s volume) →
+      ‖∫ x, g x * v x ∂volume + ∫ x, ⟪H x, γ x⟫_ℝ ∂volume‖ₑ ≤
+        N * (eLpNorm H q volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm g q volume)) :
+    eLpNorm γ p volume + ENNReal.ofReal √κ * eLpNorm v p volume ≤ 2 * N := by
+  -- The gradient: test with fields `H` and `g = 0`.
+  have hgrad : eLpNorm γ p volume ≤ N := by
+    refine hγ.eLpNorm_le_of_forall_enorm_integral_inner_le (𝕜 := ℝ) (q' := q)
+      fun H s hs hsupp hH => ?_
+    have h' := h 0 H (fun _ => MemLp.zero)
+      fun _ => hH.mono_exponent_of_measure_support_ne_top hsupp hs le_top
+    simp only [Pi.zero_apply, zero_mul, integral_zero, zero_add, eLpNorm_zero, mul_zero,
+      add_zero] at h'
+    simpa only [real_inner_comm _ (γ _)] using h'
+  -- The value: test with functions `g` and `H = 0`.
+  have hval : eLpNorm v p volume ≤ ENNReal.ofReal (√κ)⁻¹ * N := by
+    refine hv.eLpNorm_le_of_forall_enorm_integral_inner_le (𝕜 := ℝ) (q' := q)
+      fun g s hs hsupp hg => ?_
+    have h' := h g 0 (fun _ => hg.mono_exponent_of_measure_support_ne_top hsupp hs le_top)
+      fun _ => MemLp.zero
+    simp only [Pi.zero_apply, inner_zero_left, integral_zero, add_zero, eLpNorm_zero,
+      zero_add] at h'
+    simp_rw [fun x => (by simp : ⟪v x, g x⟫_ℝ = g x * v x)]
+    exact h'.trans_eq (by ring)
+  calc _ ≤ N + ENNReal.ofReal √κ * (ENNReal.ofReal (√κ)⁻¹ * N) := by gcongr
+    _ = 2 * N := by
+        rw [← mul_assoc, ← ENNReal.ofReal_mul (Real.sqrt_nonneg κ),
+          mul_inv_cancel₀ (Real.sqrt_pos.2 hκ).ne', ENNReal.ofReal_one, one_mul, two_mul]
 
 /-- **The duality step of Krylov's estimate.** Let `p` and `q` be Hölder conjugate, `κ > 0`, let
 `v : ℝ^{n+1} → ℝ` and `γ : ℝ^{n+1} → ℝ^{n+1}` be any almost everywhere strongly measurable fields,
@@ -845,43 +858,13 @@ theorem eLpNorm_add_sqrt_mul_eLpNorm_le_of_forall_exists_integral_eq {p q : ℝ�
     eLpNorm γ p volume + ENNReal.ofReal √κ * eLpNorm v p volume ≤
       ((2 * C : ℝ≥0) : ℝ≥0∞) *
         (eLpNorm G p volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm f p volume) := by
-  set N := eLpNorm G p volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm f p volume
-  -- Hölder's inequality bounds the pairings by `N` times the bound on the adjoint solution.
-  have key : ∀ (g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ)
-      (H : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))),
-      MemLp g 2 volume → MemLp H 2 volume → MemLp g q volume → MemLp H q volume →
-      ‖∫ x, g x * v x ∂volume + ∫ x, ⟪H x, γ x⟫_ℝ ∂volume‖ₑ ≤
-        N * (C * (eLpNorm H q volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm g q volume)) := by
-    intro g H hg2 hH2 hgq hHq
-    obtain ⟨w, η, heq, hB⟩ := h g H hg2 hH2 hgq hHq
-    rw [heq]
-    exact enorm_integral_mul_add_integral_inner_le_of_shift hκ hB
-  -- The gradient: test with fields `H` and `g = 0`.
-  have hgrad : eLpNorm γ p volume ≤ C * N := by
-    refine hγ.eLpNorm_le_of_forall_enorm_integral_inner_le (𝕜 := ℝ) (q' := q)
-      fun H s hs hsupp hH => ?_
-    have h' := key 0 H MemLp.zero (hH.mono_exponent_of_measure_support_ne_top hsupp hs le_top)
-      MemLp.zero (hH.mono_exponent_of_measure_support_ne_top hsupp hs le_top)
-    simp only [Pi.zero_apply, zero_mul, integral_zero, zero_add, eLpNorm_zero, mul_zero,
-      add_zero] at h'
-    simp_rw [real_inner_comm _ (γ _)]
-    exact h'.trans_eq (by ring)
-  -- The value: test with functions `g` and `H = 0`.
-  have hval : eLpNorm v p volume ≤ ENNReal.ofReal (√κ)⁻¹ * (C * N) := by
-    refine hv.eLpNorm_le_of_forall_enorm_integral_inner_le (𝕜 := ℝ) (q' := q)
-      fun g s hs hsupp hg => ?_
-    have h' := key g 0 (hg.mono_exponent_of_measure_support_ne_top hsupp hs le_top) MemLp.zero
-      (hg.mono_exponent_of_measure_support_ne_top hsupp hs le_top) MemLp.zero
-    simp only [Pi.zero_apply, inner_zero_left, integral_zero, add_zero, eLpNorm_zero,
-      zero_add] at h'
-    simp_rw [fun x => (by simp : ⟪v x, g x⟫_ℝ = g x * v x)]
-    exact h'.trans_eq (by ring)
-  calc _ ≤ C * N + ENNReal.ofReal √κ * (ENNReal.ofReal (√κ)⁻¹ * (C * N)) := by gcongr
-    _ = ((2 * C : ℝ≥0) : ℝ≥0∞) * N := by
-        rw [← mul_assoc, ← ENNReal.ofReal_mul (Real.sqrt_nonneg κ),
-          mul_inv_cancel₀ (Real.sqrt_pos.2 hκ).ne', ENNReal.ofReal_one, one_mul, ENNReal.coe_mul,
-          ENNReal.coe_ofNat]
-        ring
+  refine (eLpNorm_add_sqrt_mul_eLpNorm_le_of_forall_enorm_integral_le (q := q)
+    (N := C * (eLpNorm G p volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm f p volume)) hκ hv hγ
+    fun g H hg hH => ?_).trans_eq (by push_cast; ring)
+  obtain ⟨w, η, heq, hB⟩ := h g H (hg 2) (hH 2) (hg q) (hH q)
+  rw [heq]
+  -- Hölder's inequality bounds the pairing by the data times the bound on the adjoint solution.
+  exact (enorm_integral_mul_add_integral_inner_le_of_shift hκ hB).trans_eq (by ring)
 
 /-- **The range `1 < p < 2`, by duality.** For the conjugate exponent `q > 2`, Krylov's estimate
 for the transposed coefficients, whose VMO modulus is that of `a`, bounds in `W^{1,q}` the adjoint
@@ -1098,29 +1081,6 @@ theorem exists_eLpNorm_gradient_ball_le_of_scalar_forcing_of_setAverage_le_of_le
   rwa [eLpNorm_const_smul, eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_pos.2 hlam).le,
     ← mul_assoc (ENNReal.ofReal R), ← ENNReal.ofReal_mul' (inv_pos.2 hlam).le,
     ← div_eq_mul_inv] at key
-
-/-- Multiplying the whole-space shifted weak equation `-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G` by `t`
-gives the weak equation for the coefficients `t a`, the shift `t κ` and the data `t f`, `t G`.
-This is how the shifted estimates are divided by the ellipticity constant. -/
-private theorem energyFormH1_top_smul_shift_eq_of_eq
-    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {κ : ℝ}
-    {u : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2}
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (t : ℝ)
-    (hu : ∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))), ℝ),
-      energyFormH1 a 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
-        ∫ x, f x * φ x ∂volume +
-          ∫ x, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ ∂volume)
-    (φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))), ℝ)) :
-    energyFormH1 (t • a) 0 (fun _ => t * κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
-      ∫ x, (t • f) x * φ x ∂volume +
-        ∫ x, ⟪(t • G) x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ ∂volume := by
-  have h := energyFormH1_smul_coefficients_eq_of_eq (Omega := ⊤) (a := a) (c := fun _ => κ)
-    (G := G) (f := f) t (by simpa only [Opens.coe_top, Measure.restrict_univ, add_comm] using hu φ)
-  simp only [smul_zero, Opens.coe_top, Measure.restrict_univ] at h
-  rw [show (t • fun _ => κ) = fun _ : EuclideanSpace ℝ (Fin (n + 1)) => t * κ from
-      funext fun _ => smul_eq_mul _ _] at h
-  exact h.trans (add_comm _ _)
 
 /-- **Krylov's whole-space `W^{1,p}` estimate with a zero-order shift, for coefficients of small
 mean oscillation, normalized by the ellipticity constant.** Let `2 < p < ∞` and fix `ratio`.

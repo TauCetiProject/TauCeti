@@ -94,10 +94,7 @@ variable {D q}
 theorem halfSerreScale_halfSerreAd (c : I → K) (i : I) (x : HalfSerre D q) :
     halfSerreScale D q c (halfSerreAd D q i x) =
       c i • halfSerreAd D q i (halfSerreScale D q c x) := by
-  obtain ⟨x, rfl⟩ := halfSerreMk_surjective D q x
-  simp only [halfSerreAd_apply, map_sub, map_mul, halfSerreScale_generator, smul_sub,
-    halfSerreScale_halfSerreMk, diagScale_diagScale, mul_comm (cartanBraiding D q i) c,
-    smul_mul_assoc, mul_smul_comm]
+  simp only [halfSerreAd_eq_ad, halfSerreScale_def, HalfQuotient.scale_ad]
 
 /-- If `σᵢ x = s x`, then `σᵢ (ad θᵢ x) = χ i i s (ad θᵢ x)`. -/
 theorem halfSerreScale_halfSerreAd_of_eq_smul (i : I) {s : K} {x : HalfSerre D q}

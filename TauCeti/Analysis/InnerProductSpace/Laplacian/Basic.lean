@@ -17,6 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.Calculus.SmoothSeries
 import TauCeti.Analysis.InnerProductSpace.Calculus
 
 /-!
@@ -94,6 +95,9 @@ statement `tsupport_laplacian_subset` that `Δ f` vanishes wherever `f` vanishes
   of the second iterated Fréchet derivative.
 * `TauCeti.laplacian_fun_sum`, `TauCeti.laplacian_sum`: the Laplacian of a finite sum of `C²`
   functions is the sum of their Laplacians.
+* `TauCeti.laplacian_tsum_of_isPreconnected`: on an open preconnected set, the Laplacian of a
+  series of `C²` functions with summable bounds on their first and second derivatives over the
+  set is the sum of their Laplacians.
 * `ContinuousLinearMap.laplacian`: the Laplacian of a continuous linear map vanishes.
 * `TauCeti.norm_laplacian_le`, `TauCeti.norm_laplacian_sub_laplacian_le`: the Laplacian and its
   differences are bounded by `dim E` times the second derivative and its differences;
@@ -121,6 +125,7 @@ statement `tsupport_laplacian_subset` that `Δ f` vanishes wherever `f` vanishes
 * `ContDiffAt.laplacian_fun_mul_complex`: the planar product rule in directions `1` and `I`,
   for functions with values in a normed commutative `ℝ`-algebra such as `ℝ` or `ℂ`.
 * `ContDiffAt.laplacian_fun_mul`: the Leibniz rule `Δ (f g) = f Δg + 2 ⟪∇f, ∇g⟫ + g Δf`.
+* `ContDiffAt.norm_laplacian_fun_mul_le`: the resulting bound for `|Δ (f g)|`.
 * `ContDiffAt.laplacian_comp`: the chain rule `Δ (F ∘ q) = F''(q) ‖∇q‖² + F'(q) Δq` for a real
   function `F` of a scalar function `q`.
 * `ContDiffAt.laplacian_log`: `Δ (log s) = Δs / s - ‖∇s‖² / s²` for a nonvanishing scalar
@@ -174,6 +179,24 @@ theorem laplacian_sum {ι : Type*} {s : Finset ι} {f : ι → E → F} {x : E}
     Δ (∑ i ∈ s, f i) x = ∑ i ∈ s, Δ (f i) x := by
   rw [Finset.sum_fn]
   exact laplacian_fun_sum hf
+
+/-- **The Laplacian of a series on an open set.** Let `s` be an open preconnected set on which every
+term `f n` of a series is `C²`, with first and second derivatives bounded on `s` by `u n` and `v n`
+for summable `u` and `v`. If the series converges at one point of `s`, then at every point of `s`
+the Laplacian of its sum is the sum of the Laplacians. -/
+theorem laplacian_tsum_of_isPreconnected [CompleteSpace F] {ι : Type*} {f : ι → E → F}
+    {u v : ι → ℝ} {s : Set E} {x₀ x : E} (hu : Summable u) (hv : Summable v) (hs : IsOpen s)
+    (h's : IsPreconnected s) (hf : ∀ n, ContDiffOn ℝ 2 (f n) s)
+    (hf' : ∀ n x, x ∈ s → ‖fderiv ℝ (f n) x‖ ≤ u n)
+    (hf'' : ∀ n x, x ∈ s → ‖fderiv ℝ (fderiv ℝ (f n)) x‖ ≤ v n) (hx₀ : x₀ ∈ s)
+    (hf0 : Summable fun n ↦ f n x₀) (hx : x ∈ s) :
+    Δ (fun y ↦ ∑' n, f n y) x = ∑' n, Δ (f n) x := by
+  -- The ambient type is named so that the norm and the sum use the same instances.
+  have hsum : Summable fun n ↦ fderiv ℝ (fderiv ℝ (f n)) x :=
+    Summable.of_norm_bounded (E := E →L[ℝ] E →L[ℝ] F) hv fun n ↦ hf'' n x hx
+  simp only [laplacian_eq_traceL]
+  rw [fderiv_fderiv_tsum_of_isPreconnected hu hv hs h's hf hf' hf'' hx₀ hf0 hx,
+    ContinuousLinearMap.map_tsum traceL hsum]
 
 /-- The Laplacian of a continuous linear map vanishes: its derivative is constant. -/
 @[simp]
@@ -574,6 +597,17 @@ theorem _root_.ContDiffAt.laplacian_fun_mul {f g : E → ℝ} {x : E} (hf : Cont
     congrFun (laplacian_eq_iteratedFDeriv_orthonormalBasis f b) x,
     congrFun (laplacian_eq_iteratedFDeriv_orthonormalBasis g b) x, hgrad]
   simp_rw [hterm, Finset.sum_add_distrib, ← Finset.mul_sum]
+
+/-- **The Leibniz bound for the Laplacian.** For scalar functions twice differentiable at `x`,
+`|Δ (f g)| ≤ |f| |Δg| + 2 ‖Df‖ ‖Dg‖ + |g| |Δf|` at `x`. -/
+theorem _root_.ContDiffAt.norm_laplacian_fun_mul_le {f g : E → ℝ} {x : E}
+    (hf : ContDiffAt ℝ 2 f x) (hg : ContDiffAt ℝ 2 g x) :
+    ‖Δ (fun y ↦ f y * g y) x‖ ≤
+      ‖f x‖ * ‖Δ g x‖ + 2 * (‖fderiv ℝ f x‖ * ‖fderiv ℝ g x‖) + ‖g x‖ * ‖Δ f x‖ := by
+  rw [hf.laplacian_fun_mul hg, ← norm_gradient_eq_norm_fderiv, ← norm_gradient_eq_norm_fderiv]
+  refine (norm_add₃_le ..).trans (add_le_add_three (norm_mul_le _ _) ?_ (norm_mul_le _ _))
+  rw [norm_mul, Real.norm_two]
+  exact mul_le_mul_of_nonneg_left (norm_inner_le_norm _ _) zero_le_two
 
 open Complex in
 /-- The product rule on the complex plane, with the mixed gradient term expressed in the

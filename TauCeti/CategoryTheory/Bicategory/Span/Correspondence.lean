@@ -523,15 +523,12 @@ theorem isIso_homMk_iff {l : M ⟶ X} {hl : Wₗ l} {r : M ⟶ Y}
   · intro h
     exact isIso_legs (hl := hl) (hr := hr)
   · rintro ⟨_, _⟩
-    have sq : IsPullback (𝟙 M) (𝟙 M) l l := .of_horiz_isIso ⟨rfl⟩
-    have sq' : IsPullback (𝟙 M) (𝟙 M) r r := .of_horiz_isIso ⟨rfl⟩
-    have hr' : Wₗ r := IsStableUnderBaseChangeAgainst.of_isIso Wₗ Wᵣ r
-    have hl' : Wᵣ l := IsStableUnderBaseChangeAgainst.of_isIso Wᵣ Wₗ l
-    refine ⟨homMk r hr' l hl', ?_, ?_⟩
-    · rw [homMk_comp_homMk _ _ _ _ sq', ← homMk_id, homMk_eq_homMk_iff]
-      exact ⟨asIso l, by simp, by simp⟩
-    · rw [homMk_comp_homMk _ _ _ _ sq, ← homMk_id, homMk_eq_homMk_iff]
-      exact ⟨asIso r, by simp, by simp⟩
+    have h : homMk l hl r hr =
+        (ofIso (asIso l) : mk Wₗ Wᵣ M ≅ mk Wₗ Wᵣ X).inv ≫ (ofIso (asIso r)).hom := by
+      rw [← ofHomRev_hom, ofIso_hom, ofHomRev_comp_ofHom]
+      rfl
+    rw [h]
+    infer_instance
 
 @[simp]
 theorem isIso_ofHom_iff {f : X ⟶ Y} {hf : Wᵣ f} :

@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 public import TauCeti.Analysis.Sobolev.W1p.Restriction
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
 import Mathlib.Algebra.Order.Chebyshev
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
-import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.NumericalAnalysis.FiniteElement.SobolevSeminorm
 
 /-!
 # Cellwise sums of energies on a simplicial mesh
@@ -29,6 +30,11 @@ gradient on each cell, satisfies `‖∇ ∑_j u_j‖² ≤ N ∑_j ‖∇u_j‖
 (`TauCeti.SimplicialMesh.norm_gradient_sum_sq_le`). For functions supported in overlapping
 subdomains this is the colouring estimate of domain decomposition methods.
 
+If a coefficient matrix field `A` is the constant matrix `D_i` on each open cell `K_i`, the energy
+form `a(w, v) = ∫_Ω ⟪A ∇w, ∇v⟫` is the sum over the cells of `∫_{K_i} ⟪D_i ∇w, ∇v⟫`
+(`TauCeti.SimplicialMesh.energyFormH1_zero_zero_eq_sum_setIntegral`), and it is then subtractive
+in its left argument (`TauCeti.SimplicialMesh.energyFormH1_zero_zero_sub_left`).
+
 ## References
 
 * A. Toselli and O. Widlund, *Domain Decomposition Methods – Algorithms and Theory*, Springer,
@@ -38,6 +44,8 @@ subdomains this is the colouring estimate of domain decomposition methods.
 public section
 
 open Set MeasureTheory
+open scoped RealInnerProductSpace Matrix
+open TauCeti.PDE
 
 namespace TauCeti
 
@@ -53,15 +61,7 @@ theorem norm_sq_eq_sum_of_ae_eq [NeZero d] {F : Type*} [NormedAddCommGroup F]
     (g : ∀ i, Lp F 2 (volume.restrict ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin d)))))
     (hg : ∀ i, g i =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] f) :
     ‖f‖ ^ 2 = ∑ i, ‖g i‖ ^ 2 := by
-  have hμ := M.restrict_domainOpens.trans M.restrict_domain
-  have hi := (Lp.memLp f).integrable_norm_pow two_ne_zero
-  rw [← Lp.integral_norm_sq_eq_norm_sq]
-  simp only [hμ] at hi ⊢
-  rw [integral_sum_measure hi, tsum_fintype]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
-    ← (M.cell i).coe_cellOpen, ← Lp.integral_norm_sq_eq_norm_sq]
-  exact integral_congr_ae ((hg i).symm.fun_comp fun y ↦ ‖y‖ ^ 2)
+  simpa using M.norm_rpow_eq_sum_of_ae_eq two_ne_zero ENNReal.ofNat_ne_top f g hg
 
 /-- On a mesh of positive dimension, the squared `L²` norm of the value of a function in
 `W^{1,2}` of the open mesh domain is the sum of those of its restrictions to the open cells. -/
@@ -108,6 +108,76 @@ theorem norm_gradient_sum_sq_le {ι : Type*} [Fintype ι] {S : ι → Set (Fin M
     _ ≤ N * ∑ j, ‖g j‖ ^ 2 := by
         gcongr
         exact Finset.subset_univ _
+
+section ConstantCoefficients
+
+variable {A : EuclideanSpace ℝ (Fin d) → Matrix (Fin d) (Fin d) ℝ}
+  {D : Fin M.numCells → Matrix (Fin d) (Fin d) ℝ}
+
+/-- On a closed cell, the pairing of a constant matrix applied to one weak gradient with another
+weak gradient is integrable. -/
+private theorem integrable_inner_toEuclideanCLM_gradient (i : Fin M.numCells)
+    (B : Matrix (Fin d) (Fin d) ℝ) (w v : W1p volume M.domainOpens 2) :
+    Integrable (fun x ↦ ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) B (W1p.gradient w x),
+      W1p.gradient v x⟫) (volume.restrict (M.cell i).closedInterior) := by
+  have hmem (u : W1p volume M.domainOpens 2) :
+      MemLp (W1p.gradient u) 2 (volume.restrict ((M.cell i).cellOpen : Set _)) :=
+    (Lp.memLp _).ae_eq (W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) u)
+  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
+    ← Affine.Simplex.coe_cellOpen]
+  exact ((Matrix.toEuclideanCLM (𝕜 := ℝ) B).comp_memLp' (hmem w)).integrable_inner (hmem v)
+
+/-- **The energy form cell by cell.** If the coefficient field `A` is the constant matrix `D i`
+on each open cell `i` of a mesh, then the energy form `∫_Ω ⟪A ∇w, ∇v⟫` on the open mesh domain is
+the sum over the cells of `∫_{K_i} ⟪D_i ∇w, ∇v⟫`. In dimension zero, where a mesh may repeat a
+cell, both sides vanish. -/
+theorem energyFormH1_zero_zero_eq_sum_setIntegral
+    (hAD : ∀ i, ∀ x ∈ (M.cell i).cellOpen, A x = D i) (w v : W1p volume M.domainOpens 2) :
+    energyFormH1 A 0 0 w v = ∑ i, ∫ x in (M.cell i).closedInterior,
+      ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (D i) (W1p.gradient w x), W1p.gradient v x⟫ := by
+  rcases eq_zero_or_neZero d with rfl | _
+  · -- In dimension zero all inner products vanish.
+    have h0 (x y : EuclideanSpace ℝ (Fin 0)) : ⟪x, y⟫ = 0 := by simp [PiLp.inner_apply]
+    simp only [energyFormH1_zero_zero_eq_setIntegral_inner, h0, integral_zero,
+      Finset.sum_const_zero]
+  -- On each closed cell the integrand agrees almost everywhere with that of `D i`.
+  have hae (i : Fin M.numCells) :
+      (fun x ↦ ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (A x) (W1p.gradient w x), W1p.gradient v x⟫) =ᵐ[
+        volume.restrict (M.cell i).closedInterior]
+        fun x ↦ ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (D i) (W1p.gradient w x),
+          W1p.gradient v x⟫ := by
+    rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
+      ← Affine.Simplex.coe_cellOpen]
+    filter_upwards [ae_restrict_mem (M.cell i).cellOpen.isOpen.measurableSet] with x hx
+    rw [hAD i x hx]
+  have hint : IntegrableOn
+      (fun x ↦ ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (A x) (W1p.gradient w x), W1p.gradient v x⟫)
+      M.domain :=
+    M.integrableOn_domain_iff.2 fun i ↦
+      (M.integrable_inner_toEuclideanCLM_gradient i (D i) w v).congr (hae i).symm
+  rw [energyFormH1_zero_zero_eq_setIntegral_inner,
+    M.setIntegral_domainOpens_eq_sum (hint.mono_set M.domainOpens_subset_domain)]
+  exact Finset.sum_congr rfl fun i _ ↦ integral_congr_ae (hae i)
+
+/-- The energy form of a cellwise constant coefficient field is subtractive in its left
+argument. -/
+theorem energyFormH1_zero_zero_sub_left
+    (hAD : ∀ i, ∀ x ∈ (M.cell i).cellOpen, A x = D i) (u w v : W1p volume M.domainOpens 2) :
+    energyFormH1 A 0 0 (u - w) v = energyFormH1 A 0 0 u v - energyFormH1 A 0 0 w v := by
+  simp only [M.energyFormH1_zero_zero_eq_sum_setIntegral hAD, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← integral_sub (M.integrable_inner_toEuclideanCLM_gradient i (D i) u v)
+    (M.integrable_inner_toEuclideanCLM_gradient i (D i) w v)]
+  refine integral_congr_ae ?_
+  have hsub := Lp.coeFn_sub (W1p.gradient u) (W1p.gradient w)
+  rw [← map_sub] at hsub
+  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
+    ← Affine.Simplex.coe_cellOpen]
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset
+    (SetLike.coe_subset_coe.2 (M.cellOpen_le_domainOpens i)) hsub] with x hx
+  rw [hx, Pi.sub_apply, map_sub, inner_sub_left]
+
+end ConstantCoefficients
 
 end SimplicialMesh
 

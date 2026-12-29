@@ -12,14 +12,17 @@ public import Mathlib.Data.Finset.Interval
 public import Mathlib.Data.Set.Card
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Data.Set.Finite.Lattice
-import Mathlib.Data.Sym.Card
+import Mathlib.Data.Sym.NatCard
 import TauCeti.Combinatorics.SimpleGraph.Basic
+import TauCeti.Data.Finset.Sym
 import TauCeti.Data.Multiset.Fintype
+import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # Finite simple graphs
 
-A nonempty graph with finitely many edges has an edge minimizing any linearly ordered weight.
+A nonempty graph with finitely many edges has an edge minimizing any linearly ordered weight, and
+an oriented edge maximizing any linearly ordered weight on ordered pairs.
 
 On a finite vertex set, `G ↦ G.edgeFinset` maps the graphs between `F` and `H` bijectively onto
 the finsets of pairs between `F.edgeFinset` and `H.edgeFinset`. Consequently a product or sum over
@@ -35,6 +38,8 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
 * `SimpleGraph.card_commonNeighbors_eq_one_iff` — two vertices have exactly one common neighbour
   if and only if exactly one vertex is adjacent to both.
 * `SimpleGraph.exists_minimum_weight_edge` — a finite nonempty edge set has a minimum-weight edge.
+* `SimpleGraph.exists_adj_forall_adj_le` — a finite nonempty edge set has an oriented edge
+  maximizing a weight on ordered pairs.
 * `SimpleGraph.Iso.sum_neighborFinset_comp` — neighbour sums commute with graph isomorphisms.
 * `SimpleGraph.Iso.map_degree_univ` — graph isomorphisms preserve the multiset of degrees.
 * `SimpleGraph.sum_neighborFinset_comm` — swapping the order of summation in a double sum over
@@ -69,6 +74,9 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
 * `SimpleGraph.card_subtype_le_le` counts the graphs between comparable graphs when
   their edge sets differ by finitely many edges.
 * `SimpleGraph.card_simpleGraph` counts all simple graphs on a finite vertex type.
+* `SimpleGraph.card_ncard_edgeSet_eq` counts the graphs with a given number of edges.
+* `SimpleGraph.exists_perm_preimage_edgeSet_eq_of_ncard_eq` relates two graphs with the same
+  finite number of edges by a permutation of the pairs of distinct vertices.
 * `SimpleGraph.vertexBoundary` — the vertex boundary (open exterior neighbourhood) of a finset
   of vertices, with `SimpleGraph.mem_vertexBoundary`, `SimpleGraph.disjoint_vertexBoundary`,
   `SimpleGraph.mem_or_mem_vertexBoundary`, `SimpleGraph.Iso.vertexBoundary_image`,
@@ -128,6 +136,20 @@ theorem exists_minimum_weight_edge (G : SimpleGraph V) [Finite G.edgeSet] (hG : 
   induction e using Sym2.inductionOn with
   | _ u v =>
     exact ⟨u, v, G.mem_edgeSet.1 (mem_edgeFinset.1 he), fun e he' ↦ hmin e (mem_edgeFinset.2 he')⟩
+
+/-- A graph with a finite nonempty edge set has an edge `xy`, taken with an orientation, that
+maximizes a weight `f x y` on ordered pairs among all edges. -/
+theorem exists_adj_forall_adj_le (G : SimpleGraph V) [Finite G.edgeSet] (hG : G ≠ ⊥)
+    [LinearOrder K] (f : V → V → K) : ∃ x y, G.Adj x y ∧ ∀ a b, G.Adj a b → f a b ≤ f x y := by
+  -- Maximize the symmetric weight `max (f a b) (f b a)`, then orient the edge found.
+  obtain ⟨u, v, huv, hmax⟩ := G.exists_minimum_weight_edge hG (K := Kᵒᵈ)
+    (Sym2.lift ⟨fun a b ↦ OrderDual.toDual (max (f a b) (f b a)),
+      fun a b ↦ by simp only [max_comm]⟩)
+  have key (a b : V) (hab : G.Adj a b) : f a b ≤ max (f u v) (f v u) :=
+    (le_max_left _ _).trans (OrderDual.toDual_le_toDual.1 (hmax s(a, b) hab))
+  rcases le_total (f v u) (f u v) with h | h
+  · exact ⟨u, v, huv, fun a b hab ↦ (key a b hab).trans_eq (max_eq_left h)⟩
+  · exact ⟨v, u, huv.symm, fun a b hab ↦ (key a b hab).trans_eq (max_eq_right h)⟩
 
 /-- Summing a pulled-back function over neighbours commutes with a graph isomorphism. -/
 theorem Iso.sum_neighborFinset_comp {W R : Type*} [Fintype V] [Fintype W]
@@ -364,7 +386,7 @@ theorem degree_induce_compl_singleton (G : SimpleGraph V) [DecidableRel G.Adj] {
 vertices are the `(#s).choose 2` pairs of distinct elements of `s`. -/
 theorem card_edgeFinset_top_inter_sym2 (s : Finset V) :
     #((⊤ : SimpleGraph V).edgeFinset ∩ s.sym2) = (#s).choose 2 := by
-  rw [← Sym2.card_image_offDiag, ← Sym2.filter_image_mk_not_isDiag, ← sym2_eq_image]
+  rw [← card_sym2_filter_not_isDiag]
   congr 1
   ext e
   simp [and_comm]
@@ -435,6 +457,44 @@ theorem card_simpleGraph [Finite V] :
   rw [Nat.card_eq_fintype_card (α := V), ← card_edgeFinset_top_eq_card_choose_two]
   simpa [Nat.card_subtype_true, ← Set.ncard_coe_finset] using
     card_subtype_le_le (F := ⊥) (H := (⊤ : SimpleGraph V)) bot_le
+
+omit [Fintype V] [DecidableEq V] in
+/-- On a finite set of vertices, a graph with `m` edges is a choice of `m` of the pairs of distinct
+vertices. -/
+theorem card_ncard_edgeSet_eq [Finite V] (m : ℕ) :
+    Nat.card {G : SimpleGraph V // G.edgeSet.ncard = m} = ((Nat.card V).choose 2).choose m := by
+  classical
+  have := Fintype.ofFinite V
+  rw [← Sym2.ncard_diagSet_compl, Set.ncard_eq_toFinset_card', ← card_powersetCard,
+    ← Set.ncard_ofPred, ← Set.ncard_coe_finset]
+  refine Set.ncard_congr (fun G _ ↦ G.edgeSet.toFinset) (fun G hG ↦ ?_) (fun G H _ _ h ↦ ?_)
+    fun s hs ↦ ?_
+  · rw [mem_coe, mem_powersetCard, Set.toFinset_subset_toFinset, ← Set.ncard_eq_toFinset_card']
+    exact ⟨G.edgeSet_subset_compl_diagSet, hG⟩
+  · exact edgeSet_inj.1 (Set.toFinset_inj.1 h)
+  · rw [mem_coe, mem_powersetCard, ← coe_subset, Set.coe_toFinset] at hs
+    have hE : (fromEdgeSet (s : Set (Sym2 V))).edgeSet = s :=
+      edgeSet_fromEdgeSet_of_forall_not_isDiag fun e he ↦ hs.1 he
+    exact ⟨fromEdgeSet s, by rw [Set.mem_ofPred_eq, hE, Set.ncard_coe_finset, hs.2], by simp [hE]⟩
+
+omit [Fintype V] [DecidableEq V] in
+/-- Two graphs with the same finite number of edges are related by a permutation of the pairs of
+distinct vertices. The permutation need not come from one of the vertices. -/
+theorem exists_perm_preimage_edgeSet_eq_of_ncard_eq {G H : SimpleGraph V} [Finite G.edgeSet]
+    [Finite H.edgeSet] (h : G.edgeSet.ncard = H.edgeSet.ncard) :
+    ∃ τ : Equiv.Perm (Sym2 V), (∀ e, (τ e).IsDiag ↔ e.IsDiag) ∧
+      τ ⁻¹' H.edgeSet = G.edgeSet := by
+  obtain ⟨b⟩ : Nonempty (G.edgeSet ≃ H.edgeSet) := Finite.card_eq.1 h
+  obtain ⟨τ, hτ, hτb⟩ := TauCeti.exists_perm_apply_eq_of_eq_iff Sym2.IsDiag
+    (a := ((↑) : G.edgeSet → Sym2 V)) (b := fun e ↦ (b e : Sym2 V))
+    (fun _ _ ↦ by rw [Subtype.coe_inj, Subtype.coe_inj, b.injective.eq_iff])
+    fun e ↦ propext <| iff_of_false (G.not_isDiag_of_mem_edgeSet e.property)
+      (H.not_isDiag_of_mem_edgeSet (b e).property)
+  refine ⟨τ, fun e ↦ iff_of_eq (hτ e), (Set.eq_of_subset_of_ncard_le (fun e he ↦ ?_) ?_
+    (H.edgeSet.toFinite.preimage τ.injective.injOn)).symm⟩
+  · rw [Set.mem_preimage, hτb ⟨e, he⟩]
+    exact (b ⟨e, he⟩).property
+  · rw [Set.ncard_def, Set.encard_preimage_of_bijective τ.bijective, ← Set.ncard_def, h]
 
 /-- The vertex boundary of the exterior `(S ∪ G.vertexBoundary S)ᶜ` lies in
 `G.vertexBoundary S`. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.Topology.Homotopy.HomotopyClassGroup.Basic
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Elementary matrices of continuous functions are nullhomotopic
@@ -75,6 +76,18 @@ theorem continuous_transvectionUnit {i j : n} (hij : i ≠ j) :
     · simp only [h, ite_false, add_zero]
       fun_prop
 
+/-- A ring homomorphism with dense range approximates every elementary matrix by invertible
+matrices over its source ring. -/
+theorem _root_.DenseRange.elementarySubgroup_le_topologicalClosure_range_map {A : Type*} [Ring A]
+    {S : Type*} [Ring S] [TopologicalSpace S] [IsTopologicalRing S] {f : A →+* S}
+    (hf : DenseRange f) {ι : Type*} [Fintype ι] [DecidableEq ι] :
+    elementarySubgroup ι S ≤
+      (Units.map (f.mapMatrix (m := ι)).toMonoidHom).range.topologicalClosure := by
+  refine elementarySubgroup_le_iff.2 fun i j hij c ↦
+    map_mem_closure (continuous_transvectionUnit hij) (hf c) ?_
+  rintro _ ⟨a, rfl⟩
+  exact ⟨transvectionUnit hij a, f.unitsMap_mapMatrix_transvectionUnit hij a⟩
+
 end TauCeti
 
 namespace ContinuousMap
@@ -92,8 +105,8 @@ def evalGL : GL n C(X, R) →* C(X, GL n R) where
     { toFun x :=
         Units.map ((Pi.evalRingHom _ x).comp (FunLike.coeRingHom C(X, R))).mapMatrix.toMonoidHom g
       continuous_toFun := Units.continuous_iff.2
-        ⟨continuous_matrix fun i j ↦ by simpa using (g.val i j).continuous,
-          continuous_matrix fun i j ↦ by simpa using (g⁻¹.val i j).continuous⟩ }
+        ⟨g.val.continuous_map_evalRingHom.congr fun x ↦ by ext; simp,
+          g⁻¹.val.continuous_map_evalRingHom.congr fun x ↦ by ext; simp⟩ }
   map_one' := by ext; simp
   map_mul' g h := by ext; simp
 
@@ -110,6 +123,21 @@ theorem coe_inv_evalGL_apply (g : GL n C(X, R)) (x : X) (i j : n) :
     (((evalGL g x)⁻¹ : GL n R) : Matrix n n R) i j =
       ((g⁻¹ : GL n C(X, R)) : Matrix n n C(X, R)) i j x :=
   (rfl)
+
+/-- The evaluation of an invertible matrix of continuous functions at `x` is its image under
+evaluation of functions at `x`. This is not a simp lemma, because `ContinuousMap.coe_evalGL_apply`
+is. -/
+theorem coe_evalGL (g : GL n C(X, R)) (x : X) :
+    (evalGL g x : Matrix n n R) = g.val.map (FunLike.evalRingHom C(X, R) x) := by
+  ext
+  simp
+
+/-- The inverse of the evaluation at `x` is the image of the inverse matrix under evaluation of
+functions at `x`. -/
+theorem coe_inv_evalGL (g : GL n C(X, R)) (x : X) :
+    ((evalGL g x)⁻¹ : GL n R).val = g⁻¹.val.map (FunLike.evalRingHom C(X, R) x) := by
+  ext
+  simp
 
 /-- An elementary matrix of continuous functions evaluates to the elementary matrix of the value
 of its coefficient. -/

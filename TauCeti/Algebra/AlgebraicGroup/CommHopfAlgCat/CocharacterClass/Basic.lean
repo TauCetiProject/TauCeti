@@ -7,13 +7,14 @@ module
 
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 
 /-!
 # Cocharacter conjugacy classes
 
 The ground-ring points of an affine group act by conjugation on its homomorphisms from
-the multiplicative group. A homomorphism of target groups induces a map on cocharacter
-conjugacy classes.
+the multiplicative group. The values of a cocharacter fix it under this action. A homomorphism of
+target groups induces a map on cocharacter conjugacy classes.
 -/
 
 public section
@@ -23,6 +24,16 @@ open CategoryTheory
 namespace TauCeti
 
 universe u
+
+/-- The value `ν(u)` of a cocharacter `ν` at a unit `u` centralizes it: `Ad(ν(u)) ∘ ν = ν`. -/
+@[simp]
+theorem Cocharacter.innerConjugationIso_pointsHom_comp {R : Type u} [CommRing R]
+    {G : CommHopfAlgCat.{u} R} (ν : G ⟶ CommHopfAlgCat.of R (LaurentPolynomial R)) (u : Rˣ) :
+    (G.innerConjugationIso (pointsHom R ν.hom u)).hom ≫ ν = ν := by
+  have h := ν.innerConjugationIso_hom_comp (WithConv.toConv (laurentEval (R := R) u))
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at h
+  rw [pointsHom_apply, BialgHom.mapDomain_apply, h, ← Category.comp_id (Iso.hom _),
+    ← CommHopfAlgCat.smul_hom_def, CommHopfAlgCat.smul_hom_of_isCocomm, Category.comp_id]
 
 /-- Conjugacy classes of algebraic cocharacters under the ground-ring points of an
 affine group with coordinate Hopf algebra `G`. -/
@@ -126,6 +137,37 @@ theorem map_comp (f : K ⟶ H) (g : H ⟶ G) (C : CocharacterClass G) :
     map (f ≫ g) (ofHom μ) = ofHom ((f ≫ g) ≫ μ) := map_ofHom (f ≫ g) μ
     _ = ofHom (f ≫ g ≫ μ) := congrArg ofHom (Category.assoc f g μ)
     _ = map f (map g (ofHom μ)) := by simp only [map_ofHom]
+
+/-- Mapping a class along the inverse and then the forward coordinate map cancels. -/
+@[simp]
+theorem map_hom_map_inv (e : H ≅ G) (X : CocharacterClass H) :
+    map e.hom (map e.inv X) = X := by
+  rw [← map_comp, e.hom_inv_id, map_id]
+
+/-- Mapping a class along the forward and then the inverse coordinate map cancels. -/
+@[simp]
+theorem map_inv_map_hom (e : H ≅ G) (X : CocharacterClass G) :
+    map e.inv (map e.hom X) = X := by
+  rw [← map_comp, e.inv_hom_id, map_id]
+
+/-- An isomorphism of coordinate Hopf algebras identifies cocharacter conjugacy classes. -/
+noncomputable def mapEquiv (e : H ≅ G) : CocharacterClass H ≃ CocharacterClass G where
+  toFun := map e.inv
+  invFun := map e.hom
+  left_inv := map_hom_map_inv e
+  right_inv := map_inv_map_hom e
+
+/-- Transport of classes along an isomorphism uses its inverse on coordinates. -/
+@[simp]
+theorem mapEquiv_apply (e : H ≅ G) (X : CocharacterClass H) :
+    mapEquiv e X = map e.inv X :=
+  (rfl)
+
+/-- Inverse transport of classes uses the forward map on coordinates. -/
+@[simp]
+theorem mapEquiv_symm_apply (e : H ≅ G) (X : CocharacterClass G) :
+    (mapEquiv e).symm X = map e.hom X :=
+  (rfl)
 
 end CocharacterClass
 

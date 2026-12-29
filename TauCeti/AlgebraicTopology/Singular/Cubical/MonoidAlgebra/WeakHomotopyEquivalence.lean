@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ComplexShape.Basic
+public import TauCeti.Algebra.Homology.DG.Module.Right.QuasiIso
+public import TauCeti.Algebra.Homology.DG.Module.Right.Restriction.Functor
 public import TauCeti.Algebra.Homology.ModuleCat.QuasiIso
 public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Action
@@ -38,6 +40,9 @@ surjectivity in dimension `m + 1` together bound the relative cycles of dimensio
   equivalence is a quasi-isomorphism, on elements.
 * `exists_cubicalChainDifferential_eq_and_cubicalChainSumMap_add_eq`, in the same namespace: the
   same on the direct sums of chains.
+* `isQuasiIso_restrictScalars_of_apply_eq`, in the same namespace: a morphism of DG modules of
+  chains into a restriction of scalars, which pushes chains forward along a weak homotopy
+  equivalence, is a quasi-isomorphism.
 
 ## References
 
@@ -213,5 +218,31 @@ theorem exists_cubicalChainDifferential_eq_and_cubicalChainSumMap_add_eq
   · rw [← cubicalChainModuleEquiv_differential, hx', LinearEquiv.apply_symm_apply]
   · rw [← cubicalChainModuleEquiv_linearMap, ← cubicalChainModuleEquiv_differential, ← map_add, hw',
       LinearEquiv.apply_symm_apply]
+
+/-- **A morphism into a restriction of scalars which pushes chains forward along a weak homotopy
+equivalence is a quasi-isomorphism.** Let `φ : C_*(Y) → f^* C_*(Y')` be a morphism of DG right
+modules over `C_*(G)`, for a morphism `f : C_*(G) → C_*(G')` of DG algebras, whose underlying map
+is the push-forward of chains along a weak homotopy equivalence `g : Y → Y'`. Restriction of scalars
+does not change the underlying complex, so `φ` is a quasi-isomorphism. -/
+theorem isQuasiIso_restrictScalars_of_apply_eq [Monoid G] [TopologicalSpace G] [ContinuousMul G]
+    [Monoid G'] [TopologicalSpace G'] [ContinuousMul G'] [MulAction Gᵐᵒᵖ Y] [ContinuousSMul Gᵐᵒᵖ Y]
+    [MulAction G'ᵐᵒᵖ Y'] [ContinuousSMul G'ᵐᵒᵖ Y'] {g : C(Y, Y')}
+    (hg : g.IsWeakHomotopyEquivalence)
+    (f : DGAlgHom (cubicalChain_isDGAlgebra G R) (cubicalChain_isDGAlgebra G' R))
+    (φ : cubicalChainModuleDG Y G R ⟶
+      (DGRightModuleCat.restrictScalars f).obj (cubicalChainModuleDG Y' G' R))
+    (hφ : ∀ x, DGRightModuleCat.restrictScalarsEquiv f _ (φ x) =
+      cubicalChainModuleLinearMap R g x) :
+    DGRightModuleCat.IsQuasiIso φ := by
+  have := ((DGRightModuleCat.restrictScalars f).obj (cubicalChainModuleDG Y' G' R)).gradedSMul
+  refine (DGRightModuleHom.isQuasiIso_iff_forall_exists _).2 fun x y hx hxy ↦ ?_
+  set ε := DGRightModuleCat.restrictScalarsEquiv f (cubicalChainModuleDG Y' G' R)
+  have hd (z) : ε (((DGRightModuleCat.restrictScalars f).obj _).differential z) =
+      cubicalChainModuleDifferential Y' G' R (ε z) :=
+    DGRightModuleCat.restrictScalarsEquiv_differential f _ z
+  obtain ⟨u, v, hu, huv⟩ := hg.exists_cubicalChainModuleDifferential_eq_and_linearMap_add_eq
+    (G' := G') (w := ε y) hx (by rw [← hφ, ← hd]; exact congrArg ε hxy)
+  refine ⟨u, ε.symm v, hu, ε.injective ?_⟩
+  rw [map_add, hφ, hd, LinearEquiv.apply_symm_apply, huv]
 
 end ContinuousMap.IsWeakHomotopyEquivalence

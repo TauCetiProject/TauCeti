@@ -65,9 +65,13 @@ homomorphisms from `μ_N` to a monoid scheme `H` over `S` with the sections of `
 * `TauCeti.GroupScheme.exists_isPrimitiveSection`: if `N` is invertible on `S`, then `μ_N` has a
   primitive section over a finite étale surjective `S`-scheme.
 * `TauCeti.GroupScheme.isPrimitiveSection_iff_isPrimitiveRoot`: the comparison with
-  `IsPrimitiveRoot` over a field.
+  `IsPrimitiveRoot` over a field;
+  `TauCeti.GroupScheme.IsPrimitiveSection.isPrimitiveRoot`: one direction over a nontrivial ring.
+* `TauCeti.GroupScheme.IsPrimitiveSection.exists_eq_pow`: over a domain, primitive sections are
+  powers of each other.
 * `TauCeti.GroupScheme.IsPrimitiveSection.natCast_residueField_ne_zero`: `N` is invertible in every
-  residue field of a base carrying a primitive section.
+  residue field of a base carrying a primitive section;
+  `TauCeti.GroupScheme.IsPrimitiveSection.isUnit_natCast`: over `Spec R`, it is a unit in `R`.
 * `TauCeti.GroupScheme.IsPrimitiveSection.isSplitBy`: a primitive section splits `μ_N`.
 * `TauCeti.GroupScheme.isOpenImmersion_left_of_forall_pow_left_apply_ne`: a homomorphism `f` from
   `μ_N` to an unramified monoid scheme is an open immersion if none of `f(ζ), …, f(ζ)^(N - 1)` meets
@@ -101,6 +105,10 @@ def IsPrimitiveSection (ζ : 𝟙_ (Over S) ⟶ (mu S N).X) : Prop :=
 theorem isPrimitiveSection_iff {ζ : 𝟙_ (Over S) ⟶ (mu S N).X} :
     IsPrimitiveSection ζ ↔ ∀ k : ℕ, 0 < k → k < N → ∀ s : S,
       (ζ ^ k).left s ≠ (1 : 𝟙_ (Over S) ⟶ (mu S N).X).left s := Iff.rfl
+
+/-- Every section of `μ₁` is primitive. -/
+theorem isPrimitiveSection_mu_one (ζ : 𝟙_ (Over S) ⟶ (mu S 1).X) : IsPrimitiveSection ζ :=
+  isPrimitiveSection_iff.mpr fun _ _ _ ↦ by omega
 
 /-! ### The primitive locus of a section -/
 
@@ -188,6 +196,39 @@ theorem IsPrimitiveSection.pullback {ζ : 𝟙_ (Over S) ⟶ (mu S N).X} (hζ : 
     TopologicalSpace.Opens.coe_top]
   exact Set.subset_univ _
 
+section Ring
+
+variable {R : Type u} [CommRing R]
+
+private theorem pow_eq_one_iff_muPointsMulEquiv
+    (ζ : 𝟙_ (Over (Spec (.of R))) ⟶ (mu (Spec (.of R)) N).X) (k : ℕ) :
+    ζ ^ k = 1 ↔ (muPointsMulEquiv R N ζ : Rˣ) ^ k = 1 := by
+  rw [← map_eq_one_iff _ (muPointsMulEquiv R N).injective, map_pow, ← Subgroup.coe_pow,
+    OneMemClass.coe_eq_one]
+
+/-- A primitive section of `μ_N` over a nontrivial ring is a primitive `N`-th root of unity. -/
+theorem IsPrimitiveSection.isPrimitiveRoot [Nontrivial R]
+    {ζ : 𝟙_ (Over (Spec (.of R))) ⟶ (mu (Spec (.of R)) N).X} (hζ : IsPrimitiveSection ζ) :
+    IsPrimitiveRoot (muPointsMulEquiv R N ζ : Rˣ) N := by
+  obtain ⟨p⟩ : Nonempty (Spec (.of R)) := inferInstance
+  exact (IsPrimitiveRoot.iff (NeZero.pos N)).mpr
+    ⟨by rw [← pow_eq_one_iff_muPointsMulEquiv, mu_pow_eq_one], fun k h0 h1 h ↦
+      isPrimitiveSection_iff.mp hζ k h0 h1 p
+        (by rw [(pow_eq_one_iff_muPointsMulEquiv ζ k).mpr h])⟩
+
+/-- Over an integral domain, any two primitive sections of `μ_N` are powers of each other, with
+exponents prime to `N`. -/
+theorem IsPrimitiveSection.exists_eq_pow [IsDomain R]
+    {ζ ξ : 𝟙_ (Over (Spec (.of R))) ⟶ (mu (Spec (.of R)) N).X} (hζ : IsPrimitiveSection ζ)
+    (hξ : IsPrimitiveSection ξ) : ∃ j : ℕ, j.Coprime N ∧ ξ = ζ ^ j := by
+  obtain ⟨j, -, hj, h⟩ :=
+    (IsPrimitiveRoot.coe_units_iff.mpr hζ.isPrimitiveRoot).isPrimitiveRoot_iff.mp
+      (IsPrimitiveRoot.coe_units_iff.mpr hξ.isPrimitiveRoot)
+  exact ⟨j, hj, (muPointsMulEquiv R N).injective <| Subtype.ext <| Units.ext <| by
+    rw [map_pow, Subgroup.coe_pow, Units.val_pow_eq_pow_val, h]⟩
+
+end Ring
+
 section Field
 
 variable {K : Type u} [Field K]
@@ -196,14 +237,10 @@ variable {K : Type u} [Field K]
 theorem isPrimitiveSection_iff_isPrimitiveRoot
     {ζ : 𝟙_ (Over (Spec (.of K))) ⟶ (mu (Spec (.of K)) N).X} :
     IsPrimitiveSection ζ ↔ IsPrimitiveRoot (muPointsMulEquiv K N ζ : Kˣ) N := by
-  obtain ⟨p⟩ : Nonempty (Spec (.of K)) := inferInstance
-  have hk (k : ℕ) : ζ ^ k = 1 ↔ (muPointsMulEquiv K N ζ : Kˣ) ^ k = 1 := by
-    rw [← map_eq_one_iff _ (muPointsMulEquiv K N).injective, map_pow, ← Subgroup.coe_pow,
-      OneMemClass.coe_eq_one]
-  simp only [isPrimitiveSection_iff, ne_eq, AlgebraicGeometry.left_apply_eq_iff_eq, hk]
-  refine ⟨fun h ↦ (IsPrimitiveRoot.iff (NeZero.pos N)).mpr
-    ⟨by rw [← hk, mu_pow_eq_one], fun k h0 h1 ↦ h k h0 h1 p⟩,
-    fun h k h0 h1 _ ↦ h.pow_ne_one_of_pos_of_lt h0.ne' h1⟩
+  refine ⟨fun h ↦ h.isPrimitiveRoot, fun h ↦ ?_⟩
+  simp only [isPrimitiveSection_iff, ne_eq, AlgebraicGeometry.left_apply_eq_iff_eq,
+    pow_eq_one_iff_muPointsMulEquiv]
+  exact fun k h0 h1 _ ↦ h.pow_ne_one_of_pos_of_lt h0.ne' h1
 
 /-- The section of `μ_N` given by a primitive `N`-th root of unity in a field is primitive. -/
 theorem _root_.IsPrimitiveRoot.isPrimitiveSection {ζ : K} (hζ : IsPrimitiveRoot ζ N) :
@@ -241,6 +278,14 @@ include hζ
 theorem natCast_residueField_ne_zero (s : S) : (N : S.residueField s) ≠ 0 :=
   (IsPrimitiveRoot.coe_units_iff.mpr <| isPrimitiveSection_iff_isPrimitiveRoot.mp
     (hζ.pullback (S.fromSpecResidueField s))).neZero'.out
+
+omit hζ in
+/-- If `μ_N` has a primitive section over the spectrum of a ring `R`, then `N` is a unit in `R`. -/
+theorem isUnit_natCast {R : Type u} [CommRing R]
+    {ζ : 𝟙_ (Over (Spec (.of R))) ⟶ (mu (Spec (.of R)) N).X} (hζ : IsPrimitiveSection ζ) :
+    IsUnit (N : R) :=
+  (Scheme.isInvertibleOn_Spec_iff N (.of R)).mp <|
+    (Scheme.isInvertibleOn_iff_forall_residueField_ne_zero N _).mpr hζ.natCast_residueField_ne_zero
 
 /-- `μ_N` is étale over a scheme carrying a primitive section. -/
 theorem etale_mu_hom : Etale (mu S N).X.hom := by

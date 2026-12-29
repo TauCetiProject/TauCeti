@@ -91,6 +91,9 @@ manifolds.
   map.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.comp_monoidHom`: restriction along a homomorphism
   of commutative Lie groups.
+* `TauCeti.SmoothTwoForm.HamiltonianTorusData.of_comp_monoidHom`: conversely, a map whose
+  composition with the differential of a surjective homomorphism with surjective differential is a
+  moment map of Hamiltonian torus data is itself one.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.prod`,
   `TauCeti.SmoothTwoForm.HamiltonianTorusData.prodMap`: diagonal and external products.
 
@@ -220,13 +223,9 @@ since the moment map is invariant. -/
 theorem eval₂_fundamentalVectorField_fundamentalVectorField
     (h : σ.HamiltonianTorusData μ) (ξ η : GroupLieAlgebra I G) (z : M) :
     SmoothBundleForm.eval₂ σ z (fundamentalVectorField I' ξ z)
-      (fundamentalVectorField I' η z) = 0 := by
-  rw [← InfinitesimalAction.fundamental_apply (I := I) (G := G) (I' := I') (M := M) ξ]
-  refine ((isHamiltonianVectorField_iff.1 (h.isHamiltonianVectorField ξ)) z _).trans ?_
-  exact mvfderiv_fundamentalVectorField_eq_zero_of_smul_invariant
-    ((h.contMDiff ξ).mdifferentiableAt (by simp))
-    ((ContMDiffSMul.contMDiff_smul_const (I := I) (n := 1) z).mdifferentiableAt one_ne_zero)
-    (fun g ↦ by rw [h.apply_smul_eq]) η
+      (fundamentalVectorField I' η z) = 0 :=
+  h.toIsMomentMap.eval₂_fundamentalVectorField_eq_zero_of_apply_smul_eq
+    (fun g ↦ h.apply_smul_eq g z) ξ η
 
 /-- **Uniqueness of torus moment maps.** On a preconnected manifold, the moment maps of a
 Hamiltonian torus action are exactly the shifts `x ↦ μ x + ν` of any one of them `μ` by constants
@@ -274,6 +273,22 @@ theorem comp_monoidHom (h : σ.HamiltonianTorusData μ) (φ : K →* G)
     σ.HamiltonianTorusData fun x ↦ (μ x).comp (φ.groupLieAlgebraMap J I).toLinearMap where
   toIsEquivariantMomentMap := h.toIsEquivariantMomentMap.comp_monoidHom φ hφ hsmul
   mpullback_smul k := by simpa only [hsmul] using h.mpullback_smul (φ k)
+
+/-- **Hamiltonian torus data along a surjective homomorphism.** Let a commutative Lie group `K` act
+through a surjective homomorphism `φ : K →* G` that is differentiable at the identity, with
+surjective differential `dφ`. If `x ↦ μ x ∘ dφ` is a moment map of Hamiltonian torus data for `K`,
+then `μ` is a moment map of Hamiltonian torus data for `G`. This is the converse of
+`TauCeti.SmoothTwoForm.HamiltonianTorusData.comp_monoidHom`. -/
+theorem of_comp_monoidHom (φ : K →* G) (hφ : MDifferentiableAt J I φ 1)
+    (hsmul : ∀ (k : K) (x : M), k • x = φ k • x) (hφs : Function.Surjective φ)
+    (hdφ : Function.Surjective (φ.groupLieAlgebraMap J I))
+    (h : σ.HamiltonianTorusData fun x ↦ (μ x).comp (φ.groupLieAlgebraMap J I).toLinearMap) :
+    σ.HamiltonianTorusData μ where
+  toIsEquivariantMomentMap :=
+    IsEquivariantMomentMap.of_comp_monoidHom φ hφ hsmul hφs hdφ h.toIsEquivariantMomentMap
+  mpullback_smul g := by
+    obtain ⟨k, rfl⟩ := hφs g
+    simpa only [hsmul] using h.mpullback_smul k
 
 end Restrict
 

@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RankOne
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Rank.One
 import TauCeti.Algebra.Coalgebra.BaseChange
 import TauCeti.Algebra.Coalgebra.Cocommutative
 
@@ -155,6 +155,11 @@ Objects need not be split over the base field; they become split after extension
 closure. -/
 abbrev TorusCommHopfAlgCat (k : Type u) [Field k] : Type _ :=
   (torusCommHopfAlgProperty k).FullSubcategory
+
+/-- The coordinate coalgebra of a torus is cocommutative. -/
+instance TorusCommHopfAlgCat.instIsCocomm {k : Type u} [Field k] (T : TorusCommHopfAlgCat.{u} k) :
+    _root_.Coalgebra.IsCocomm k T.obj.obj :=
+  torusCommHopfAlgProperty.isCocomm k T.obj T.property
 
 /-- A split torus remains split after extending scalars. -/
 theorem splitTorusCommHopfAlgProperty.baseChange

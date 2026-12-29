@@ -22,9 +22,8 @@ import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.Algebra.Ring.GeomSum
 -- Non-public: the determinant surjection transfers vanishing cardinality for infinite fields.
 import Mathlib.SetTheory.Cardinal.NatCard
--- Non-public: the density identity reverses its product and clears denominators.
+-- Non-public: the density identity clears denominators.
 import Mathlib.Tactic.FieldSimp
-import TauCeti.Algebra.BigOperators.Field
 -- Non-public: the count along a local surjection is the unit count of the matrix rings.
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
@@ -81,6 +80,8 @@ unit, together with an arbitrary lower block, so such matrices number
 * `Matrix.natCard_GL_eq_natCard_ker_pow_mul`: `|GL n R| = |ker f| ^ (n²) · |GL n S|` for a
   surjective local homomorphism `f : R →+* S`.
 * `TauCeti.natCard_GL`: `|GL n 𝔽_q| = q ^ (|n|.choose 2) · ∏_{i = 1}^{|n|} (q ^ i - 1)`.
+* `TauCeti.natCard_GL_eq_ite`: over an infinite field, `Nat.card (GL n F)` is `1` if `n` is empty
+  and `0` otherwise.
 * `TauCeti.natCard_GL_eq_mul_qFactorial`:
   `|GL n 𝔽_q| = q ^ (|n|.choose 2) · (q - 1) ^ |n| · [|n|]_q!`, the number of bases adapted to one
   complete flag times the number of complete flags.
@@ -143,6 +144,11 @@ theorem natCard_GL {n : Type*} [Fintype n] [DecidableEq n] :
           (by simp [Nat.card_units])
       rw [hcard, Nat.card_eq_zero_of_infinite (α := F)]
       simp
+
+/-- Over an infinite field, `Nat.card (GL n F)` is `1` if `n` is empty and `0` otherwise. -/
+theorem natCard_GL_eq_ite [Infinite F] {n : Type*} [Fintype n] [DecidableEq n] :
+    Nat.card (GL n F) = if Fintype.card n = 0 then 1 else 0 := by
+  split_ifs with hn <;> simp [natCard_GL, hn]
 
 /-- **The order of the general linear group and complete flags.** For a finite index type `n` and a
 field with `q` elements, `|GL n F| = q ^ (|n|.choose 2) * (q - 1) ^ |n| * [|n|]_q!`: the number of
@@ -272,18 +278,12 @@ theorem sq_prod_range_pow_sub_one_div_natCard_GL (R K : Type*) [Field R] [CharZe
   have hq₀ : q ≠ 0 := Nat.cast_ne_zero.mpr (Nat.card_pos (α := K)).ne'
   have hcard : (Nat.card (GL n K) : R) =
       q ^ r.choose 2 * ∏ i ∈ Finset.range r, (q ^ (i + 1) - 1) := natCast_natCard_GL K
-  have hprod : (∏ i ∈ Finset.range r, (q ^ (i + 1) - 1)) =
-      q ^ (r.choose 2 + r) * qPochhammer q⁻¹ q⁻¹ r := by
-    have hsum : (∑ i ∈ Finset.range r, (i + 1)) = r.choose 2 + r := by
-      simp [Finset.sum_add_distrib, Finset.sum_range_id, Nat.choose_two_right]
-    rw [Finset.prod_pow_sub_one hq₀ (Finset.range r) (· + 1), hsum]
-    simp only [qPochhammer_self, inv_pow]
   have hcard₀ : (Nat.card (GL n K) : R) ≠ 0 :=
     Nat.cast_ne_zero.mpr (Nat.card_pos (α := GL n K)).ne'
   have hprod₀ := right_ne_zero_of_mul (hcard ▸ hcard₀)
   rw [hcard]
   field_simp [hq₀, hprod₀]
-  rw [hprod, pow_add]
+  rw [prod_pow_succ_sub_one_eq hq₀, pow_add]
   ring_nf
 
 /-- The order of a product of general linear groups is bounded by the number of tuples of

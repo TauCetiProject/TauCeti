@@ -64,6 +64,8 @@ range of degrees, for rings satisfying Bass's stable range condition, is in
 * `TauCeti.ColumnSystem.d`: the alternating sum of the faces, a morphism of permutation
   representations.
 * `TauCeti.ColumnSystem.chainComplex`: the augmented chain complex, in `Rep k G`.
+* `TauCeti.ColumnSystem.chainComplexInclusion`: the chain map induced by an inclusion of column
+  systems.
 * `TauCeti.ColumnSystem.Adjacent`: two members with one column are the faces of a member with two.
 * `TauCeti.frameSystem`, `TauCeti.affineFrameSystem`: the complexes `F_n^0` and `F_n^1`.
 * `TauCeti.standardUnimodularFrame`: the standard frame `(e₁, …, e_p)` of `Rⁿ`, and
@@ -78,11 +80,18 @@ range of degrees, for rings satisfying Bass's stable range condition, is in
   column.
 * `TauCeti.ColumnSystem.chainComplex_exactAt_one`: exactness in degree `1` when adjacency
   connects all members with one column.
+* `TauCeti.ColumnSystem.exact_map_sc'_chainComplex_iff`: exactness of the image of the complex
+  under a functor, in terms of the images of the differentials `d`.
 * `TauCeti.ColumnSystem.chainComplex_exactAt_of_isWordExactAt`: exactness from that of the complex
   of the words formed by the columns of the members.
 * `TauCeti.ColumnSystem.chainComplex_exactAt_of_exists_vecCons_mem`: exactness in degree `p` when
   every finite set of members with `p` columns has a vector prepending to each of them as a member,
   the cone on that vector contracting the cycles supported there.
+* `TauCeti.isZero_frameSystem_chainComplex_X_of_card_lt`: over a ring satisfying the
+  rank condition, for instance a nontrivial commutative ring, the complex of frames of `Rᵐ` vanishes
+  in the degrees above `card m`.
+* `TauCeti.face_standardUnimodularFrame`: the faces of a standard frame are translates of a
+  standard frame by permutation matrices.
 * `TauCeti.affineFrameSystem_chainComplex_exactAt_one`: the frames in `Rᵐ + e_*` form a connected
   complex once `1 < card m`.
 
@@ -97,7 +106,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Matrix
+open CategoryTheory Limits Matrix
 
 namespace TauCeti
 
@@ -194,6 +203,10 @@ theorem faceHom_comp_faceHom {p : ℕ} {i j : Fin (p + 1)} (hij : i ≤ j) :
 def d (p : ℕ) : Rep.ofMulAction k G (F.carrier (p + 1)) ⟶ Rep.ofMulAction k G (F.carrier p) :=
   ∑ i : Fin (p + 1), (-1 : ℤ) ^ (i : ℕ) • F.faceHom k i
 
+/-- Unfolding `TauCeti.ColumnSystem.d` as the alternating sum of the maps induced by the faces. -/
+theorem d_eq_sum (p : ℕ) : F.d k p = ∑ i : Fin (p + 1), (-1 : ℤ) ^ (i : ℕ) • F.faceHom k i :=
+  (rfl)
+
 /-- The alternating sum of the faces squares to zero. -/
 theorem d_comp_d (p : ℕ) : F.d k (p + 1) ≫ F.d k p = 0 := by
   rw [d, d, Preadditive.sum_comp]
@@ -241,6 +254,96 @@ theorem chainComplex_d (p : ℕ) :
   change _ = 𝟙 _ ≫ F.d k p ≫ 𝟙 _
   rw [Category.id_comp, Category.comp_id]
   exact ChainComplex.of_d (fun p => Rep.ofMulAction k G (F.carrier p)) (F.d k) p
+
+section Inclusion
+
+variable {F} {F' : ColumnSystem φ}
+
+/-- The morphism of permutation representations induced by an inclusion of column systems. -/
+def inclusionHom (h : ∀ p, F.carrier p ⊆ F'.carrier p) (p : ℕ) :
+    Rep.ofMulAction k G (F.carrier p) ⟶ Rep.ofMulAction k G (F'.carrier p) :=
+  (⟨Set.inclusion (h p), fun _ _ ↦ Subtype.ext (by simp)⟩ :
+    F.carrier p →ₑ[MonoidHom.id G] F'.carrier p).toRepRes
+
+/-- The inclusion of column systems sends a member to itself. -/
+@[simp]
+theorem inclusionHom_hom_single (h : ∀ p, F.carrier p ⊆ F'.carrier p) (p : ℕ) (A : F.carrier p)
+    (r : k) :
+    (dsimp% only ((inclusionHom k h p).hom (MonoidAlgebra.single A r))) =
+      MonoidAlgebra.single (Set.inclusion (h p) A) r :=
+  MulActionHom.toRepRes_hom_single _ A r
+
+/-- The inclusions of column systems commute with the differentials. -/
+@[reassoc (attr := simp)]
+theorem inclusionHom_comp_d (h : ∀ p, F.carrier p ⊆ F'.carrier p) (p : ℕ) :
+    inclusionHom k h (p + 1) ≫ F'.d k p = F.d k p ≫ inclusionHom k h p := by
+  have hf (i : Fin (p + 1)) (A : F.carrier (p + 1)) :
+      F'.face i (Set.inclusion (h _) A) = Set.inclusion (h _) (F.face i A) :=
+    Subtype.ext (by simp)
+  ext A
+  simp [hf]
+
+/-- The chain map between augmented chain complexes induced by an inclusion of column systems. -/
+def chainComplexInclusion (h : ∀ p, F.carrier p ⊆ F'.carrier p) :
+    F.chainComplex k ⟶ F'.chainComplex k where
+  f p := (F.chainComplexXIso k p).hom ≫ inclusionHom k h p ≫ (F'.chainComplexXIso k p).inv
+  comm' := by
+    rintro _ p rfl
+    simp
+
+/-- The chain map of an inclusion of column systems, through the identifications
+`chainComplexXIso`. -/
+@[simp]
+theorem chainComplexInclusion_f (h : ∀ p, F.carrier p ⊆ F'.carrier p) (p : ℕ) :
+    (chainComplexInclusion k h).f p =
+      (F.chainComplexXIso k p).hom ≫ inclusionHom k h p ≫ (F'.chainComplexXIso k p).inv :=
+  (rfl)
+
+/-- The chain map of an inclusion of column systems is a monomorphism in each degree. -/
+instance mono_chainComplexInclusion_f (h : ∀ p, F.carrier p ⊆ F'.carrier p) (p : ℕ) :
+    Mono ((chainComplexInclusion k h).f p) := by
+  have hinj : Function.Injective (inclusionHom k h p).hom.toLinearMap := by
+    have hcoe : ⇑(MonoidAlgebra.mapDomainLinearMap k k (Set.inclusion (h p))) =
+        MonoidAlgebra.mapDomain (Set.inclusion (h p)) := funext fun x ↦ by ext; simp
+    rw [inclusionHom, MulActionHom.toRepRes_hom_toLinearMap, hcoe]
+    exact MonoidAlgebra.mapDomain_injective (Set.inclusion_injective (h p))
+  have : Mono (inclusionHom k h p) := (Rep.mono_iff_injective _).2 hinj
+  rw [chainComplexInclusion_f]
+  infer_instance
+
+/-- Where the two column systems have the same members, the chain map of the inclusion is an
+isomorphism. -/
+theorem isIso_chainComplexInclusion_f (h : ∀ p, F.carrier p ⊆ F'.carrier p) {p : ℕ}
+    (hp : F.carrier p = F'.carrier p) : IsIso ((chainComplexInclusion k h).f p) := by
+  let e : F.carrier p ≃ F'.carrier p := Equiv.subtypeEquivRight fun A ↦ by rw [hp]
+  have he (A : F.carrier p) : e A = Set.inclusion (h p) A := Subtype.ext (by simp [e])
+  have : inclusionHom k h p =
+      (ofMulActionIsoCongr k (G := G) e fun g A ↦ Subtype.ext (by simp [e])).hom := by
+    ext A
+    rw [inclusionHom_hom_single, ofMulActionIsoCongr_hom_hom_single, he]
+  rw [chainComplexInclusion_f, this]
+  infer_instance
+
+end Inclusion
+
+/-- For a functor `Φ`, exactness of the image of the augmented chain complex in degree `p + 1` is
+exactness of `Φ (F.d k (p + 1))` followed by `Φ (F.d k p)`. -/
+theorem exact_map_sc'_chainComplex_iff {C : Type*} [Category* C] [HasZeroMorphisms C]
+    (Φ : Rep.{max w u u'} k G ⥤ C) [Φ.PreservesZeroMorphisms] (p : ℕ) :
+    (((F.chainComplex k).sc' (p + 2) (p + 1) p).map Φ).Exact ↔
+      (ShortComplex.mk (Φ.map (F.d k (p + 1))) (Φ.map (F.d k p))
+        (by rw [← Φ.map_comp, F.d_comp_d, Φ.map_zero])).Exact := by
+  refine ShortComplex.exact_iff_of_iso (ShortComplex.isoMk
+    (Φ.mapIso (F.chainComplexXIso k _)) (Φ.mapIso (F.chainComplexXIso k _))
+    (Φ.mapIso (F.chainComplexXIso k _)) ?_ ?_)
+  -- both squares are the images under `Φ` of the squares defining `F.chainComplex k`; the `change`s
+  -- unfold the components of `sc'`, `ShortComplex.map` and `Functor.mapIso`
+  · change Φ.map _ ≫ Φ.map _ = Φ.map ((F.chainComplex k).d _ _) ≫ Φ.map _
+    rw [← Φ.map_comp, ← Φ.map_comp, F.chainComplex_d]
+    simp
+  · change Φ.map _ ≫ Φ.map _ = Φ.map ((F.chainComplex k).d _ _) ≫ Φ.map _
+    rw [← Φ.map_comp, ← Φ.map_comp, F.chainComplex_d]
+    simp
 
 /-- Two members with one column are **adjacent** when they are the two faces of a member with two
 columns: `x` is its first column and `y` its second, `x = face 1 e` and `y = face 0 e`. -/
@@ -470,6 +573,16 @@ theorem frameSystem_carrier (p : ℕ) :
     (frameSystem R m).carrier p = unimodularFrames R m (Fin p) :=
   (rfl)
 
+/-- Over a ring satisfying the rank condition, for instance a nontrivial commutative ring, the
+augmented complex of frames of `Rᵐ` vanishes in the degrees above the rank `card m`, there being no
+frames with more than `card m` columns. -/
+theorem isZero_frameSystem_chainComplex_X_of_card_lt (k : Type w) [Ring k] [RankCondition R] {p : ℕ}
+    (h : Fintype.card m < p) : IsZero (((frameSystem R m).chainComplex k).X p) := by
+  have : IsEmpty ((frameSystem R m).carrier p) := by
+    rw [frameSystem_carrier]
+    exact isEmpty_unimodularFrames_of_card_lt (by simpa using h)
+  exact Rep.isZero_ofMulAction_of_isEmpty.of_iso ((frameSystem R m).chainComplexXIso k p)
+
 /-- The stabiliser of a frame in `GL m S` is that of its underlying matrix, on which `GL m S`
 acts by left multiplication. -/
 theorem stabilizer_frameSystem {S : Type*} [CommRing S] {p : ℕ}
@@ -515,6 +628,42 @@ theorem coe_stabilizerStandardUnimodularFrameEquivAffineGroup_symm_apply (S : Ty
     ((stabilizerStandardUnimodularFrameEquivAffineGroup S h).symm M : GL (Fin n) S) =
       (finSubSumEquiv h).symm.reindexGL S M :=
   coe_stabilizerCastLEEquivAffineGroup_symm_apply h M
+
+/-- Under the identification of the stabiliser of the standard frame `(e₁, …, e_p)` with the affine
+group, the block matrix `(g 0; 0 1)` corresponds to `diag(1, g)`: the extension of `g` by the
+identity along the embedding `i ↦ p + i` of `Fin (n - p)` in `Fin n`. -/
+theorem coe_stabilizerStandardUnimodularFrameEquivAffineGroup_symm_affineInclusion
+    {S : Type*} [CommRing S] {p n : ℕ} (h : p ≤ n) (g : GL (Fin (n - p)) S) :
+    ((stabilizerStandardUnimodularFrameEquivAffineGroup S h).symm (affineInclusion S _ _ g) :
+        GL (Fin n) S) =
+      (Function.Embedding.inl.trans (finSubSumEquiv h).symm.toEmbedding).extendGL S g := by
+  rw [coe_stabilizerStandardUnimodularFrameEquivAffineGroup_symm_apply,
+    affineInclusion_eq_fromBlocksGL, Function.Embedding.extendGL_trans,
+    Function.Embedding.extendGL_toEmbedding, MonoidHom.comp_apply,
+    Function.Embedding.extendGL_inl_apply, MulEquiv.coe_toMonoidHom]
+
+/-- **The faces of the standard frame are translates of a standard frame.** The `i`-th face of
+`(e₁, …, e_(p+1))` is the translate of `(e₁, …, e_p)` by the matrix of the cyclic permutation
+`i ↦ i + 1 ↦ ⋯ ↦ p ↦ i` of the indices, which fixes every index after the first `p + 1`. -/
+theorem face_standardUnimodularFrame (S : Type*) [CommRing S] {p n : ℕ} (h : p + 1 ≤ n)
+    (i : Fin (p + 1)) :
+    (frameSystem S (Fin n)).face i (standardUnimodularFrame S h) =
+      permutationGL (k := S) (Fin.cycleIcc (i.castLE h) ⟨p, h⟩) •
+        standardUnimodularFrame S (Nat.le_of_succ_le h) := by
+  ext a j
+  have hσ : Fin.cycleIcc (i.castLE h) ⟨p, h⟩ (j.castLE (Nat.le_of_succ_le h)) =
+      (i.succAbove j).castLE h := by
+    rcases lt_or_ge j.castSucc i with hij | hij
+    · rw [Fin.succAbove_of_castSucc_lt _ _ hij,
+        Fin.cycleIcc_of_lt (by simpa [Fin.lt_def] using hij)]
+      rfl
+    · have : NeZero n := ⟨by omega⟩
+      rw [Fin.succAbove_of_le_castSucc _ _ hij, Fin.cycleIcc_of_ge_of_lt
+        (by simpa [Fin.le_def] using hij) (by simp [Fin.lt_def])]
+      ext
+      simpa using Fin.val_add_one_of_lt' (i := j.castLE (Nat.le_of_succ_le h)) (by simp; omega)
+  simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_mul, Matrix.one_apply, ← hσ,
+    Equiv.symm_apply_eq, Equiv.Perm.inv_def]
 
 variable (R m) in
 /-- The unimodular frames of `Rᵐ ⊕ R` whose vectors lie in the affine hyperplane `Rᵐ + e_*`, the

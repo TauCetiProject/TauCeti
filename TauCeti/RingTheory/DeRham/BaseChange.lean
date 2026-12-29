@@ -10,6 +10,8 @@ public import TauCeti.RingTheory.Kaehler.BaseChange
 public import TauCeti.LinearAlgebra.ExteriorPower.Localization
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Homology.Additive
+import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # Base change of the ordinary de Rham complex
@@ -42,10 +44,15 @@ the base change of Kähler differentials `B' ⊗[B] Ω[B⁄A] ≃ Ω[B'⁄A']`
 * `TauCeti.DeRham.baseChangeEquiv_tmul`: the equivalence is the `A'`-linear extension of pullback
   along `B → B'` followed by the map induced by `Ω[B'⁄A] → Ω[B'⁄A']`.
 * `TauCeti.DeRham.baseChangeEquiv_d`: the equivalence commutes with the de Rham differentials.
+* `TauCeti.DeRham.pullback_baseChangeEquiv`: the equivalence is natural under pullback along a
+  homomorphism of `A`-algebras and its base change.
 * `TauCeti.DeRham.baseChangeEquiv_wedge`: the equivalence preserves wedge products.
 * `TauCeti.DeRham.zeroEquiv_baseChangeEquiv`, `TauCeti.DeRham.oneEquiv_baseChangeEquiv`: in degree
   zero it is the pushout identification `A' ⊗[A] B ≃ B'`, and in degree one it is Mathlib's
   `KaehlerDifferential.tensorKaehlerEquivBase`.
+
+Under flat base change, closed forms are spanned by pullbacks of closed forms
+(`TauCeti.DeRham.ker_d_eq_span_of_flat`).
 
 ## References
 
@@ -163,6 +170,23 @@ theorem baseChangeEquiv_d {n : ℕ} (x : A' ⊗[A] Forms A B n) :
       simp [Function.comp_def]
   exact LinearMap.congr_fun h x
 
+/-- **Base change of differential forms is natural** in the algebra. -/
+theorem pullback_baseChangeEquiv {C C' : Type*} [CommRing C] [CommRing C']
+    [Algebra A C] [Algebra A C'] [Algebra A' C'] [Algebra C C'] [IsScalarTower A A' C']
+    [IsScalarTower A C C'] [Algebra.IsPushout A A' C C'] (f : B →ₐ[A] C) (f' : B' →ₐ[A'] C')
+    (h : ∀ b, f' (algebraMap B B' b) = algebraMap C C' (f b)) {n : ℕ} (x : A' ⊗[A] Forms A B n) :
+    pullback f' n (baseChangeEquiv A A' B B' n x) =
+      baseChangeEquiv A A' C C' n ((pullbackLinear f n).baseChange A' x) := by
+  have H : pullbackLinear f' n ∘ₗ (baseChangeEquiv A A' B B' n).toLinearMap =
+      (baseChangeEquiv A A' C C' n).toLinearMap ∘ₗ (pullbackLinear f n).baseChange A' :=
+    baseChange_forms_hom_ext fun c v ↦ by
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul,
+        pullbackLinear_apply, baseChangeEquiv_tmul_elementary, pullback_elementary, map_one,
+        one_mul, h]
+      congr 1
+      exact funext fun i ↦ h (v i)
+  simpa using LinearMap.congr_fun H x
+
 /-- In degree zero, base change of forms is the pushout identification `A' ⊗[A] B ≃ B'`:
 under `Ω⁰ ≃ B` and `Ω⁰ ≃ B'`, it sends `a' ⊗ b` to `a' • b`. -/
 @[simp]
@@ -189,6 +213,22 @@ theorem oneEquiv_baseChangeEquiv (x : A' ⊗[A] Forms A B 1) :
     rw [baseChangeEquiv_tmul_ιMulti, ← algebraMap_smul B' a', map_smul, algebraMap_smul]
     simp [Function.comp_def]
 
+variable (A A' B B') in
+/-- After flat base change, closed forms are generated over the new base by
+pullbacks of closed forms, in every degree. -/
+theorem ker_d_eq_span_of_flat [Module.Flat A A'] (n : ℕ) :
+    LinearMap.ker (d A' B' n) = Submodule.span A'
+      ((fun ω ↦ exteriorPower.map n (map A A' B' B')
+        (pullback (IsScalarTower.toAlgHom A B B') n ω)) '' (LinearMap.ker (d A B n) : Set _)) := by
+  have h : LinearMap.ker (d A' B' n) =
+      (LinearMap.ker ((d A B n).baseChange A')).map (baseChangeEquiv A A' B B' n).toLinearMap :=
+    (LinearMap.map_ker_eq_ker_of_comp_eq _ (baseChangeEquiv A A' B B' n).surjective
+      (baseChangeEquiv A A' B B' (n + 1)).injective
+      (LinearMap.ext fun x => (baseChangeEquiv_d x).symm)).symm
+  rw [h, LinearMap.ker_baseChange, Submodule.baseChange_eq_span, Submodule.map_span,
+    Submodule.map_coe, Set.image_image]
+  simp only [LinearEquiv.coe_toLinearMap, TensorProduct.mk_apply,
+    baseChangeEquiv_tmul, one_smul]
 end
 
 end Forms

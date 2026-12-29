@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import TauCeti.Data.Finsupp.Weight
+import TauCeti.Data.Fintype.Card.Embedding
 import TauCeti.LinearAlgebra.Dimension.RankNullity
 
 /-!
@@ -26,7 +27,8 @@ Changing the coefficients along a ring homomorphism, `TauCeti.mapHomogeneousSubm
 semilinear and sends this basis to the monomial basis over the new ring.
 Summing over the degrees, there are `(m + d choose d)` exponent vectors of degree at most `m` in
 `d` variables, so the polynomials of total degree at most `m` have dimension `(m + d choose d)`,
-the number of rows of an interpolation matrix built from them.
+the number of rows of an interpolation matrix built from them. Splitting off one variable gives
+Pascal's rule for these dimensions (`MvPolynomial.finrank_restrictTotalDegree_succ`).
 
 For relatively prime `P` and `Q` of total degrees `D` and `E`, the intersection of the multiples
 `P V_{n + E}` and `Q V_{n + D}` of the spaces `V_m` of polynomials of total degree at most `m` is
@@ -214,6 +216,23 @@ end TauCeti
 namespace MvPolynomial
 
 open Module
+
+/-- **Pascal's rule for bounded-degree polynomials.** If `f : τ → σ` is injective with range
+`{a}ᶜ`, the polynomials of total degree at most `d + 1` in the variables `σ` have the dimension of
+those in the variables `τ` plus that of the polynomials of total degree at most `d` in the
+variables `σ`. -/
+theorem finrank_restrictTotalDegree_succ {σ τ R : Type*} [CommSemiring R]
+    [StrongRankCondition R] [Finite σ] {f : τ → σ} {a : σ} (hf : Function.Injective f)
+    (ha : Set.range f = {a}ᶜ) (d : ℕ) :
+    finrank R (restrictTotalDegree σ R (d + 1)) =
+      finrank R (restrictTotalDegree τ R (d + 1)) + finrank R (restrictTotalDegree σ R d) := by
+  have : Finite τ := Finite.of_injective f hf
+  cases nonempty_fintype σ
+  cases nonempty_fintype τ
+  rw [TauCeti.finrank_restrictTotalDegree, TauCeti.finrank_restrictTotalDegree,
+    TauCeti.finrank_restrictTotalDegree,
+    Fintype.card_eq_card_add_one_of_range_eq_compl_singleton hf ha, ← add_assoc (d + 1),
+    Nat.choose_succ_succ', add_right_comm d 1, add_assoc d]
 
 section HilbertFunction
 

@@ -45,6 +45,8 @@ the sum of the entries `N a (t a)`.
 * `Matrix.trace_two_mul_sub_one`: `trace (2 P - 1) = 2 trace P - n` for an `n × n` matrix `P`.
 * `Matrix.trace_reindex_self`: reindexing rows and columns along one equivalence preserves the
   trace.
+* `Matrix.sub_single_trace_eq_sum_sum`: a matrix minus the matrix with its trace as only entry, at a
+  diagonal position, as a sum of off-diagonal matrix units and differences of diagonal ones.
 * `Matrix.trace_sum_unique`: the trace of a matrix indexed by `m ⊕ n` with `m`, `n` singletons
   is the sum of its two diagonal entries.
 * `Matrix.sum_symmMinor_eq_two_mul_trace_sub`: double-sum identity for symmetrized `2 × 2` minors.
@@ -68,6 +70,10 @@ the sum of the entries `N a (t a)`.
   `tr ([Z, A] * B) = tr (Z * [A, B])`.
 * `Matrix.trace_mul_mul_one_sub_mul_eq_zero`: if `P` is idempotent and commutes with `D`, then
   `trace (P * X * (1 - P) * D) = 0`.
+* `Matrix.trace_conjTranspose_mul_conjTranspose`: `trace (Aᴴ * Bᴴ) = star (trace (A * B))` for
+  rectangular matrices, and
+  `Matrix.trace_conjTranspose_mul_mul_conjTranspose_mul_conjTranspose`: the same identity
+  `trace (Aᴴ * (M * Bᴴ * Mᴴ)) = star (trace (A * (M * B * Mᴴ)))` with `B` conjugated by `M`.
 * `Matrix.star_trace_mul_of_conjTranspose_eq_neg`: the trace of a product of two skew-Hermitian
   matrices is fixed by `star`.
 * `Matrix.sum_map_mul_comm`: the trace property for rectangular matrices over a possibly
@@ -75,6 +81,8 @@ the sum of the entries `N a (t a)`.
 * `Matrix.map_trace_mul_comm`: `f (trace (u * v)) = f (trace (v * u))` for such an `f`.
 * `Matrix.trace_submatrix_mul_mul_eq_sum`: if `Z * w = 1` and `Y * v = w * N`, then
   `trace (v.submatrix id t * Z * Y) = ∑ a, N a (t a)`.
+* `Matrix.nontrivial_ker_traceLinearMap_iff`: there is a nonzero trace-zero `n × n` matrix exactly
+  when `n` has two distinct elements.
 
 ## Attribution
 
@@ -109,6 +117,20 @@ theorem trace_commutator_mul {R n : Type*} [NonUnitalCommRing R] [Fintype n]
     ((Z * A - A * Z) * B).trace = (Z * (A * B - B * A)).trace := by
   rw [Matrix.sub_mul, Matrix.mul_sub, trace_sub, trace_sub, Matrix.mul_assoc, Matrix.mul_assoc,
     trace_mul_comm A, Matrix.mul_assoc]
+
+/-- A matrix minus the matrix with its trace as only entry, at the diagonal position `(r, r)`, is
+the sum of its matrix units, with the matrix unit at `(r, r)` with the same entry subtracted from
+each diagonal one. For `i ≠ j` the summand is an off-diagonal matrix unit, and for `i = j` it is a
+difference of two diagonal ones. -/
+theorem sub_single_trace_eq_sum_sum {R n : Type*} [AddCommGroup R] [Fintype n] [DecidableEq n]
+    (r : n) (A : Matrix n n R) :
+    A - single r r A.trace =
+      ∑ i, ∑ j, (single i j (A i j) - if i = j then single r r (A i j) else 0) := by
+  have h : single r r A.trace = ∑ i, single r r (A i i) := by
+    simpa only [trace, diag_apply, singleAddMonoidHom_apply] using
+      map_sum (singleAddMonoidHom (α := R) r r) (fun i ↦ A i i) Finset.univ
+  simp only [Finset.sum_sub_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true, h]
+  rw [← matrix_eq_sum_single A]
 
 variable {m n R : Type*} [Fintype m] [Fintype n] [CommSemiring R]
 
@@ -232,11 +254,27 @@ theorem sum_trace_prod_update_lie {A : Type*} [CommRing A] [DecidableEq n] {k : 
     _ = trace ⁅Y, (List.ofFn v).prod⁆ := congrArg trace h.symm
     _ = 0 := by rw [Ring.lie_def, trace_sub, trace_mul_comm, sub_self]
 
+/-- The trace of the product of the conjugate transposes of two rectangular matrices is the `star`
+of the trace of the product of the matrices, in the same order. -/
+theorem trace_conjTranspose_mul_conjTranspose {R : Type*} [NonUnitalNonAssocCommSemiring R]
+    [StarRing R] (A : Matrix m n R) (B : Matrix n m R) :
+    (Aᴴ * Bᴴ).trace = star (A * B).trace := by
+  rw [← conjTranspose_mul, trace_conjTranspose, trace_mul_comm]
+
+/-- Replacing `A` and `B` by their conjugate transposes replaces the trace of `A * (M * B * Mᴴ)` by
+its `star`. -/
+theorem trace_conjTranspose_mul_mul_conjTranspose_mul_conjTranspose {R : Type*}
+    [NonUnitalCommSemiring R] [StarRing R] (A : Matrix m m R) (M : Matrix m n R)
+    (B : Matrix n n R) :
+    (Aᴴ * (M * Bᴴ * Mᴴ)).trace = star (A * (M * B * Mᴴ)).trace := by
+  rw [← trace_conjTranspose_mul_conjTranspose, conjTranspose_mul, conjTranspose_mul,
+    conjTranspose_conjTranspose, Matrix.mul_assoc]
+
 /-- The trace of a product of two skew-Hermitian matrices is fixed by `star`. -/
 theorem star_trace_mul_of_conjTranspose_eq_neg {R : Type*} [NonUnitalNonAssocCommRing R]
     [StarRing R] {X Y : Matrix n n R} (hX : Xᴴ = -X) (hY : Yᴴ = -Y) :
     star (X * Y).trace = (X * Y).trace := by
-  rw [← trace_conjTranspose, conjTranspose_mul, hX, hY, neg_mul_neg, trace_mul_comm]
+  rw [← trace_conjTranspose_mul_conjTranspose, hX, hY, neg_mul_neg]
 
 /-- **Trace property for rectangular matrices.** If an additive map `f` satisfies
 `f (a * b) = f (b * a)`, then for `u : Matrix m n R` and `v : Matrix n m R` the sums of `f` over the
@@ -298,5 +336,23 @@ theorem trace_mul_mul_one_sub_mul_eq_zero {R : Type*} [CommRing R] [DecidableEq 
     rw [Matrix.mul_assoc, ← hD.eq, ← Matrix.mul_assoc, hP.one_sub_mul_self, Matrix.zero_mul]
   rw [Matrix.mul_assoc (P * X), trace_mul_cycle]
   simp only [hzero, Matrix.zero_mul, trace_zero]
+
+/-- **Nonzero trace-zero matrices.** Over a nontrivial semiring there is a nonzero trace-zero
+`n × n` matrix exactly when `n` has two distinct elements. -/
+theorem nontrivial_ker_traceLinearMap_iff {R : Type*} [Semiring R] [Nontrivial R] :
+    Nontrivial (LinearMap.ker (traceLinearMap n R R)) ↔ Nontrivial n := by
+  classical
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨Z, hZ⟩ := exists_ne (0 : LinearMap.ker (traceLinearMap n R R))
+    by_contra hn
+    rw [not_nontrivial_iff_subsingleton] at hn
+    refine hZ (Subtype.ext (ext fun i j ↦ ?_))
+    have hZ0 : trace Z.val = 0 := by
+      simpa only [LinearMap.mem_ker, traceLinearMap_apply] using Z.property
+    rw [Subsingleton.elim j i]
+    simpa [trace, Fintype.sum_subsingleton _ i] using hZ0
+  · obtain ⟨i, j, hij⟩ := h.exists_pair_ne
+    exact ⟨⟨single i j 1, by simp [hij]⟩, 0, fun h ↦ by
+      simpa [hij] using congrFun₂ (congrArg Subtype.val h) i j⟩
 
 end Matrix

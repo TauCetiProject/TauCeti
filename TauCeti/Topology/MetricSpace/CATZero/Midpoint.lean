@@ -31,6 +31,9 @@ but `ℚ` is not a geodesic space.
   satisfying the CN inequality.
 * `TauCeti.IsCATZeroSpace.of_exists_dist_sq_le`: a complete pseudometric space in which any two
   points have a point satisfying the CN inequality is CAT(0).
+* `TauCeti.dist_eq_half_of_forall_dist_sq_le`, `TauCeti.dist_eq_zero_of_forall_dist_sq_le`: a
+  point satisfying the CN inequality for `x, y` is a metric midpoint of `x, y`, and every metric
+  midpoint is at distance `0` from it.
 * `TauCeti.isCATZeroSpace_tfae`: on a complete pseudometric space, being CAT(0), having points
   satisfying the CN inequality, and having points satisfying it up to any `ε > 0` are
   equivalent.
@@ -75,7 +78,7 @@ private theorem dist_sq_right_le_of_forall_dist_sq_le {ε : ℝ}
   linarith
 
 /-- A point satisfying the CN inequality for `x, y` is a metric midpoint of `x` and `y`. -/
-private theorem dist_eq_half_of_forall_dist_sq_le
+theorem dist_eq_half_of_forall_dist_sq_le
     (hm : ∀ z, dist z m ^ 2 ≤ (dist z x ^ 2 + dist z y ^ 2) / 2 - dist x y ^ 2 / 4) :
     dist x m = dist x y / 2 ∧ dist m y = dist x y / 2 := by
   have hx := dist_sq_left_le_of_forall_dist_sq_le (ε := 0) (by simpa using hm)
@@ -87,17 +90,22 @@ private theorem dist_eq_half_of_forall_dist_sq_le
   have := dist_triangle x m y
   constructor <;> linarith
 
+/-- If `m` satisfies the CN inequality for `x, y`, every metric midpoint `m'` of `x, y` is at
+distance `0` from `m`. -/
+theorem dist_eq_zero_of_forall_dist_sq_le {m' : X}
+    (hm : ∀ z, dist z m ^ 2 ≤ (dist z x ^ 2 + dist z y ^ 2) / 2 - dist x y ^ 2 / 4)
+    (hx : dist x m' = dist x y / 2) (hy : dist m' y = dist x y / 2) : dist m' m = 0 := by
+  have h := hm m'
+  rw [dist_comm m' x, hx, hy] at h
+  exact pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm (by linarith) (sq_nonneg _))
+
 /-- Every metric midpoint `m'` of `x, y` satisfies the CN inequality for `x, y` as soon as some
 point `m` does: `m'` is at distance `0` from `m`. -/
 private theorem dist_sq_le_of_forall_dist_sq_le {m' : X}
     (hm : ∀ z, dist z m ^ 2 ≤ (dist z x ^ 2 + dist z y ^ 2) / 2 - dist x y ^ 2 / 4)
     (hx : dist x m' = dist x y / 2) (hy : dist m' y = dist x y / 2) (z : X) :
     dist z m' ^ 2 ≤ (dist z x ^ 2 + dist z y ^ 2) / 2 - dist x y ^ 2 / 4 := by
-  have h := hm m'
-  rw [dist_comm m' x, hx, hy] at h
-  have h0 : dist m' m = 0 :=
-    pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm (by linarith) (sq_nonneg _))
-  rw [dist_comm z m', dist_congr_right h0, dist_comm m z]
+  rw [dist_comm z m', dist_congr_right (dist_eq_zero_of_forall_dist_sq_le hm hx hy), dist_comm m z]
   exact hm z
 
 /-- Points satisfying the CN inequality for `x, y` up to errors `ε` and `δ` have squared distance

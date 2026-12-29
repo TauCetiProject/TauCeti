@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Unramifie
 public import TauCeti.NumberTheory.LocalField.Unramified.Cohomology
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Index.LocalField
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Separability
-import TauCeti.NumberTheory.LocalField.NatCastValuation
+import TauCeti.Algebra.CharP.LocalRing
 
 /-!
 # Unramified Galois cohomology and the unramified local condition of an isogeny
@@ -222,7 +222,7 @@ theorem kummerCocycle_eq_zero_of_mem_inertiaSubgroup [DecidableEq K]
 theorem kummerMap_mem_unramifiedKerCohomology [DecidableEq K]
     (hdeg : (φ.degree : 𝓀[K]) ≠ 0) (P : W₂.toAffine.Point) :
     let := (φ.isSeparable_dual_and_self_iff.2
-      (natCast_ne_zero_of_residueField_natCast_ne_zero hdeg)).2
+      (IsLocalRing.natCast_ne_zero_of_residueField_natCast_ne_zero hdeg)).2
     φ.kummerMap P ∈ φ.unramifiedKerCohomology := by
   intro _
   obtain ⟨Q, hQ⟩ := φ.pointCoeffMap_ofIsogeny_surjective (W₂.basePointCoeff P)
@@ -237,7 +237,7 @@ theorem kummerMap_mem_unramifiedKerCohomology [DecidableEq K]
 theorem range_kummerMap_le_unramifiedKerCohomology [DecidableEq K]
     (hdeg : (φ.degree : 𝓀[K]) ≠ 0) :
     let := (φ.isSeparable_dual_and_self_iff.2
-      (natCast_ne_zero_of_residueField_natCast_ne_zero hdeg)).2
+      (IsLocalRing.natCast_ne_zero_of_residueField_natCast_ne_zero hdeg)).2
     φ.kummerMap.range ≤ φ.unramifiedKerCohomology := by
   intro _
   rintro _ ⟨P, rfl⟩
@@ -253,7 +253,7 @@ theorem localKummerCondition_le_unramifiedKerCohomology
       φ.unramifiedKerCohomology := by
   classical
   have := (φ.isSeparable_dual_and_self_iff.2
-    (natCast_ne_zero_of_residueField_natCast_ne_zero hdeg)).2
+    (IsLocalRing.natCast_ne_zero_of_residueField_natCast_ne_zero hdeg)).2
   rw [← range_kummerMap]
   exact φ.range_kummerMap_le_unramifiedKerCohomology hdeg
 
@@ -278,7 +278,7 @@ theorem localKummerCondition_eq_unramifiedKerCohomology
     φ.localKummerCondition = φ.unramifiedKerCohomology := by
   classical
   have := (φ.isSeparable_dual_and_self_iff.2
-    (natCast_ne_zero_of_residueField_natCast_ne_zero hdeg)).2
+    (IsLocalRing.natCast_ne_zero_of_residueField_natCast_ne_zero hdeg)).2
   refine AddSubgroup.eq_of_le_of_card_ge
     (φ.localKummerCondition_le_unramifiedKerCohomology hdeg) ?_
   rw [φ.natCard_unramifiedKerCohomology_eq_natCard_ker, ← range_kummerMap, natCard_range_kummerMap,
@@ -291,7 +291,7 @@ the image of the local Kummer map equals `φ.unramifiedKerCohomology`. -/
 theorem range_kummerMap_eq_unramifiedKerCohomology [DecidableEq K]
     (hdeg : (φ.degree : 𝓀[K]) ≠ 0) :
     let := (φ.isSeparable_dual_and_self_iff.2
-      (natCast_ne_zero_of_residueField_natCast_ne_zero hdeg)).2
+      (IsLocalRing.natCast_ne_zero_of_residueField_natCast_ne_zero hdeg)).2
     φ.kummerMap.range = φ.unramifiedKerCohomology := by
   intro _
   rw [range_kummerMap]

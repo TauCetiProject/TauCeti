@@ -25,12 +25,18 @@ then two elements with the same value under `d` have values under `f` with a com
 For `f` a representation of the Weil group of a local field with finite inertia image and `d` the
 degree, this compares two lifts of Frobenius.
 
+If `f : G →* H` is injective, `H` is commutative and `H / f(G)` has exponent dividing `e`, then the
+`e`-th power map of `H` factors through `f`. So up to a multiple a homomorphism out of `G` extends
+to `H`.
+
 ## Main results
 
 * `MonoidHom.injective_pow_of_infinite_range`: the powers of a character with infinite range are
   pairwise distinct.
 * `MonoidHom.exists_pow_eq_pow_of_finite_image_ker`: values of `f` at elements with the same image
   under `d` have a common nonzero power.
+* `MonoidHom.exists_apply_eq_pow_of_injective`: the `e`-th power map factors through an injective
+  homomorphism whose range contains all `e`-th powers.
 -/
 
 public section
@@ -73,5 +79,15 @@ theorem exists_pow_eq_pow_of_finite_image_ker {G M N : Type*} [Group G] [Monoid 
         simp only [← map_pow, ← map_mul]
         congr 1
         group
+
+/-- **Quasi-inverses.** If the range of an injective homomorphism `f : G →* H` to a commutative
+group contains the `e`-th power of every element, then there is a homomorphism `g : H →* G` such
+that both composites of `f` and `g` are the `e`-th power map. -/
+theorem exists_apply_eq_pow_of_injective {G H : Type*} [Group G] [CommGroup H] {f : G →* H}
+    (hf : Function.Injective f) {e : ℕ} (he : ∀ y, y ^ e ∈ f.range) :
+    ∃ g : H →* G, (∀ y, f (g y) = y ^ e) ∧ ∀ x, g (f x) = x ^ e := by
+  let g : H →* G := (ofInjective hf).symm.toMonoidHom.comp ((powMonoidHom e).codRestrict f.range he)
+  have hg (y : H) : f (g y) = y ^ e := apply_ofInjective_symm hf ⟨y ^ e, he y⟩
+  exact ⟨g, hg, fun x ↦ hf <| by rw [hg, map_pow]⟩
 
 end MonoidHom

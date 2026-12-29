@@ -52,8 +52,11 @@ change of charts.
   transformation law and the smoothness of local representatives of smooth sections
   (`TauCeti.FirstJetBundle.localRep_eventuallyEq_coordChange_nhds`,
   `TauCeti.FirstJetBundle.contDiffAt_localRep`) hold for any fibre bundle with a normed model
-  fibre, not only for vector bundles. A section built from local coordinates and a cutoff
-  recovers the coordinates where the cutoff is one (`PartialEquiv.localRep_smul_symm_eq`).
+  fibre, not only for vector bundles. In the chart and trivialization at the point itself, the
+  local representative of a section `C^n` at that point is `C^n` with no smoothness assumption on
+  `M` or `V` (`TauCeti.FirstJetBundle.contDiffAt_localRep_self`). A section built from local
+  coordinates and a cutoff recovers the coordinates where the cutoff is one
+  (`PartialEquiv.localRep_smul_symm_eq`).
 * `TauCeti.FirstJetBundle.jet`: the first jet `j¹s(x)` of a section. For a section differentiable
   at the point, in every chart it is the value and the chart derivative of the local
   representative (`TauCeti.FirstJetBundle.trivializationAt_jet`), and it is a `C^n` section of
@@ -135,6 +138,19 @@ theorem mem_baseSet_iff {i y : M} :
     y ∈ baseSet (H := H) F V i ↔
       y ∈ (trivializationAt F V i).baseSet ∧ y ∈ (chartAt H i).source :=
   (Iff.rfl)
+
+variable {F V} in
+/-- A point `y` lies in the first-jet chart domain at `i` of a pullback `f*V` when the preferred
+trivialization of `V` at `f i` is defined at `f y` and the preferred chart at `i` is defined at
+`y`. -/
+theorem mem_baseSet_pullback_iff {H' : Type*} [TopologicalSpace H'] {N : Type*}
+    [TopologicalSpace N] [ChartedSpace H' N] [∀ y, Nonempty (V y)] {K : Type*} [FunLike K N M]
+    [ContinuousMapClass K N M] {f : K} {i y : N} :
+    y ∈ baseSet (H := H') F ((f : N → M) *ᵖ V) i ↔
+      f y ∈ (trivializationAt F V (f i)).baseSet ∧ y ∈ (chartAt H' i).source := by
+  rw [mem_baseSet_iff]
+  simp only [trivializationAt, FiberBundle.pullback_trivializationAt',
+    Trivialization.pullback_baseSet, mem_preimage]
 
 /-- The first-jet chart domains are open. -/
 theorem isOpen_baseSet (i : M) : IsOpen (baseSet (H := H) F V i) :=
@@ -625,6 +641,22 @@ theorem localRep_extChartAt (s : ∀ x, V x) {i y : M} (hy : y ∈ (chartAt H i)
     localRep I F s i (extChartAt I i y) = (trivializationAt F V i ⟨y, s y⟩).2 := by
   rw [localRep_apply, (extChartAt I i).left_inv (by rwa [extChartAt_source])]
 
+variable {I F} in
+/-- Near the image of `y`, the local representative of a pulled-back section `s ∘ f` is the local
+representative of `s` after `f` written in charts. -/
+theorem localRep_pullback_eventuallyEq {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'} {N : Type*}
+    [TopologicalSpace N] [ChartedSpace H' N] [∀ y, Nonempty (V y)] {K : Type*} [FunLike K N M]
+    [ContinuousMapClass K N M] (f : K) (s : ∀ y, V y) {i y : N}
+    (hy : y ∈ (chartAt H' i).source) (hfy : f y ∈ (chartAt H (f i)).source) :
+    localRep J F (V := (f : N → M) *ᵖ V) (fun y ↦ s (f y)) i =ᶠ[𝓝 (extChartAt J i y)]
+      fun z ↦ localRep I F s (f i) (writtenInExtChartAt J I i f z) := by
+  have hy' : y ∈ (extChartAt J i).source := by rwa [extChartAt_source]
+  filter_upwards [extChartAt_preimage_mem_nhds' hy' ((map_continuous f).continuousAt
+    ((chartAt H (f i)).open_source.mem_nhds hfy))] with z hz
+  rw [localRep_pullback]
+  exact (localRep_extChartAt I F s hz).symm
+
 /-- **Transformation law for local representatives** in an arbitrary fibre bundle. Near the image
 of a point `y` of the first-jet chart domains at `i` and `j`, the local representative at `j` is the
 coordinate change of `V` from `i` to `j`, a possibly nonlinear map of `F`, applied to the local
@@ -711,6 +743,18 @@ theorem contDiffAt_localRep [I.Boundaryless] {n : ℕ∞ω} [IsManifold I n M]
     ContDiffAt 𝕜 n (localRep I F s i) (extChartAt I i y) := by
   have h := contDiffWithinAt_localRep I F hs hi
   rwa [I.range_eq_univ, contDiffWithinAt_univ] at h
+
+/-- On a boundaryless manifold, the local representative in the chart and trivialization at `y` of
+a section that is `C^n` at `y` is `C^n` at the image of `y`. Unlike
+`TauCeti.FirstJetBundle.contDiffAt_localRep`, this needs no smoothness of `M` or `V`: the chart of
+the total space at the value of the section is built from the chart and trivialization at `y`. -/
+theorem contDiffAt_localRep_self [I.Boundaryless] {n : ℕ∞ω} {s : ∀ x, V x} {y : M}
+    (hs : ContMDiffAt I (I.prod 𝓘(𝕜, F)) n (fun x ↦ TotalSpace.mk' F x (s x)) y) :
+    ContDiffAt 𝕜 n (localRep I F s y) (extChartAt I y y) := by
+  have h := (contMDiffAt_iff.1 ((Bundle.contMDiffAt_section_iff y).1 hs)).2
+  rw [I.range_eq_univ, contDiffWithinAt_univ, extChartAt_model_space_eq_id,
+    PartialEquiv.refl_coe, Function.id_comp] at h
+  exact h.congr_of_eventuallyEq (.of_forall fun z ↦ localRep_apply I F s y z)
 
 end
 

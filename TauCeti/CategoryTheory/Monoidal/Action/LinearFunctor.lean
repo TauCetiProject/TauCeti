@@ -625,11 +625,22 @@ lemma inverseLeftLinear_μₗ (c : C) (d : D') :
       e.inverse.map (δₗ e.functor c (e.inverse.obj d) ≫ c ⊴ₗ e.counit.app d) := by
   rfl
 
-/-- The oplax lineators of `e.inverseLeftLinear C` are the inverses of its lax lineators. -/
+/-- The oplax lineator of `e.inverseLeftLinear C` is obtained by applying the inverse functor to
+the lax lineator of `e.functor` preceded by the inverse counit, and then composing with the
+inverse unit. -/
 lemma inverseLeftLinear_δₗ (c : C) (d : D') :
     letI := e.inverseLeftLinear C
-    δₗ e.inverse c d = CategoryTheory.inv (μₗ e.inverse c d) := by
-  rfl
+    δₗ e.inverse c d =
+      e.inverse.map (c ⊴ₗ e.counitInv.app d ≫ μₗ e.functor c (e.inverse.obj d)) ≫
+        e.unitInv.app (c ⊙ₗ e.inverse.obj d) := by
+  let _ := e.inverseLeftLinear C
+  rw [← Functor.LeftLinear.inv_μₗ e.inverse c d]
+  simp only [inverseLeftLinear_μₗ, IsIso.inv_comp]
+  rw [← Functor.map_inv]
+  simp only [IsIso.inv_comp, MonoidalLeftAction.inv_actionHomRight,
+    Functor.LeftLinear.inv_δₗ]
+  rw [IsIso.inv_eq_of_hom_inv_id (e.counitIso_hom_inv_id_app d),
+    IsIso.inv_eq_of_hom_inv_id (e.unitIso_hom_inv_id_app (c ⊙ₗ e.inverse.obj d))]
 
 variable (C)
 
@@ -791,3 +802,45 @@ lemma selfLeftAction_μₗ_comp_app {G : C ⥤ C} [F.LaxLeftLinear C] [G.LaxLeft
 end SelfAction
 
 end CategoryTheory.MonoidalCategory
+
+namespace CategoryTheory.MonoidalCategory.MonoidalLeftAction
+
+open Functor.LaxLeftLinear
+
+variable {C : Type*} [Category* C] [MonoidalCategory C]
+  {D : Type*} [Category* D] [MonoidalLeftAction C D]
+  {D' : Type*} [Category* D'] [MonoidalLeftAction C D']
+
+/-- Left-linearity of an equivariant transformation, acted on by `c`. -/
+@[reassoc]
+theorem actionHomRight_μₗ_comp_app (c c' : C) {F G : D ⥤ D'}
+    [F.LaxLeftLinear C] [G.LaxLeftLinear C] (τ : F ⟶ G) [NatTrans.IsLeftLinear τ C] (x : D) :
+    c ⊴ₗ μₗ F c' x ≫ c ⊴ₗ τ.app (c' ⊙ₗ x) =
+      c ⊴ₗ c' ⊴ₗ τ.app x ≫ c ⊴ₗ μₗ G c' x :=
+  (map_of% NatTrans.IsLeftLinear.μₗ_comp_app τ c' x) (actionLeft D' c)
+
+/-- Naturality of a lineator in the acting object, acted on by `c`. -/
+@[reassoc]
+theorem actionHomRight_μₗ_naturality_left (c : C) {c' c'' : C} (F : D ⥤ D') [F.LaxLeftLinear C]
+    (g : c' ⟶ c'') (x : D) :
+    c ⊴ₗ μₗ F c' x ≫ c ⊴ₗ F.map (g ⊵ₗ x) =
+      c ⊴ₗ g ⊵ₗ F.obj x ≫ c ⊴ₗ μₗ F c'' x :=
+  (map_of% (μₗ_naturality_left F g x).symm) (actionLeft D' c)
+
+/-- Naturality of a lineator in the acted-on object, acted on by `c`. -/
+@[reassoc]
+theorem actionHomRight_μₗ_naturality_right (c c' : C) (F : D ⥤ D') [F.LaxLeftLinear C] {x x' : D}
+    (h : x ⟶ x') :
+    c ⊴ₗ μₗ F c' x ≫ c ⊴ₗ F.map (c' ⊴ₗ h) =
+      c ⊴ₗ c' ⊴ₗ F.map h ≫ c ⊴ₗ μₗ F c' x' :=
+  (map_of% (μₗ_naturality_right F c' h).symm) (actionLeft D' c)
+
+/-- Associativity of a lineator, acted on by `c`. -/
+@[reassoc]
+theorem actionHomRight_μₗ_associativity (c c' c'' : C) (F : D ⥤ D') [F.LaxLeftLinear C] (x : D) :
+    c ⊴ₗ μₗ F (c' ⊗ c'') x ≫ c ⊴ₗ F.map (αₗ c' c'' x).hom =
+      c ⊴ₗ (αₗ c' c'' (F.obj x)).hom ≫ c ⊴ₗ c' ⊴ₗ μₗ F c'' x ≫
+        c ⊴ₗ μₗ F c' (c'' ⊙ₗ x) :=
+  (map_of% μₗ_associativity F c' c'' x) (actionLeft D' c)
+
+end CategoryTheory.MonoidalCategory.MonoidalLeftAction

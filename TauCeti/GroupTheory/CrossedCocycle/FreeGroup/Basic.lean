@@ -134,6 +134,13 @@ theorem comap_eq_ofFreeGroup (c : CrossedCocycle β) (v : FreeGroup J →* G) :
     c.comap v = ofFreeGroup fun j ↦ c (v (FreeGroup.of j)) :=
   ext_freeGroup fun j ↦ by simp
 
+/-- Two crossed cocycles have the same pullback to the free group of a family of elements if and
+only if they agree on this family. -/
+theorem comap_lift_eq_comap_lift_iff {c c' : CrossedCocycle β} {s : J → G} :
+    c.comap (FreeGroup.lift s) = c'.comap (FreeGroup.lift s) ↔ ∀ j, c (s j) = c' (s j) := by
+  refine ⟨fun h j ↦ ?_, fun h ↦ ext_freeGroup fun j ↦ by simpa using h j⟩
+  simpa using DFunLike.congr_fun h (FreeGroup.of j)
+
 end Comap
 
 /-! ### Gauge -/

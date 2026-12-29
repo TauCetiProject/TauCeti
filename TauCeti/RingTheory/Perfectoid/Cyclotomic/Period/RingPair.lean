@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
+import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # Period ring pairs
@@ -40,7 +42,11 @@ zero (`TauCeti.Perfectoid.constantCoeff_xi_smul_eq_zero_of_dvd`).
 * `TauCeti.Perfectoid.IsPeriodRingPair.map_algebraMap_xi_eq_zero`,
   `TauCeti.Perfectoid.IsPeriodRingPair.constantCoeff_xi_smul_eq_zero`: dot-notation corollaries
   for period ring pairs.
-* `TauCeti.Perfectoid.IsPeriodRingPair.of_fontaineTheta`: any `p`-adically complete domain `A`
+* `TauCeti.Perfectoid.IsPeriodRingPair.not_isUnit_sub_one`: `ε - 1` is not a unit, unless `Λ` is
+  zero.
+* `TauCeti.Perfectoid.IsPeriodRingPair.exists_mem_ideal_maximalIdeal_isUnit`: over a local ring
+  `B`, some element of `W(𝔪)`, for `𝔪` the maximal ideal of `B`, is a unit in `K`.
+* `TauCeti.Perfectoid.IsPeriodRingPair.of_fontaineTheta`: any `p`-adically complete ring `A`
   with `¬IsUnit (p : A)`, Fontaine's map `θ : W(A♭) → A`, and a field `K` receiving an injective
   map from `A` forms a period ring pair when `(ε^(1/p))♯` is a primitive `p`-th root of unity.
 
@@ -146,13 +152,40 @@ theorem constantCoeff_xi_smul_eq_zero (h : IsPeriodRingPair ε Λ K) [Algebra (W
     WittVector.constantCoeff (xi p ε) • x = 0 :=
   constantCoeff_xi_smul_eq_zero_of_dvd h.dvd_xi hcc x
 
+/-- For a period ring pair `(Λ, K)` with `Λ` nonzero, `ε - 1` is not a unit of `B`. -/
+theorem not_isUnit_sub_one [Nontrivial Λ] (h : IsPeriodRingPair ε Λ K) : ¬IsUnit (ε - 1) := by
+  -- If `ε - 1` is a unit, so is `φ⁻¹(μ)`. Since `ξ` is congruent to `φ⁻¹(μ) ^ (p - 1)` modulo `p`
+  -- and `p ∣ ξ` in `Λ`, `p` is then a unit of the `p`-adically separated ring `Λ`.
+  intro hε
+  have := h.isAdicComplete
+  have hτ : IsUnit ((WittVector.frobeniusEquiv p B).symm (mu p ε)) := by
+    refine IsUnit.map _ (WittVector.isUnit_iff_isUnit_coeff_zero.2 ?_)
+    rwa [coeff_zero_mu]
+  have hdvd := map_dvd (algebraMap (WittVector p B) Λ)
+    (natCast_dvd_xi_sub_frobeniusEquiv_symm_mu_pow p ε)
+  rw [map_natCast, map_sub, dvd_sub_right h.dvd_xi] at hdvd
+  exact (‹IsAdicComplete (Ideal.span {(p : Λ)}) Λ›.toIsHausdorff).not_isUnit_of_span_singleton
+    (isUnit_of_dvd_unit hdvd ((hτ.pow _).map _))
+
+/-- Over a local ring `B` with maximal ideal `𝔪`, some element of `W(𝔪)` becomes a unit in `K`: one
+can take `φ⁻¹(μ)`, unless `Λ` is zero. -/
+theorem exists_mem_ideal_maximalIdeal_isUnit [IsLocalRing B] (h : IsPeriodRingPair ε Λ K) :
+    ∃ t ∈ WittVector.ideal p (IsLocalRing.maximalIdeal B),
+      IsUnit (algebraMap Λ K (algebraMap (WittVector p B) Λ t)) := by
+  rcases subsingleton_or_nontrivial Λ with hΛ | hΛ
+  · have := (algebraMap Λ K).codomain_trivial
+    exact ⟨0, Ideal.zero_mem _, isUnit_of_subsingleton _⟩
+  · exact ⟨_, (frobeniusEquiv_symm_mu_mem_ideal_iff p
+      (IsLocalRing.maximalIdeal.isMaximal B).isPrime.isRadical).2 h.not_isUnit_sub_one,
+      h.isUnit_frobeniusEquiv_symm_mu⟩
+
 end General
 
-/-- Any `p`-adically complete domain `A` with `¬IsUnit (p : A)`, `W(A♭)`-algebra structure given by
+/-- Any `p`-adically complete ring `A` with `¬IsUnit (p : A)`, `W(A♭)`-algebra structure given by
 Fontaine's map `WittVector.fontaineTheta A p`, and a field `K` receiving an injective ring
 homomorphism from `A` (for example `(O_C, ℂ_p)`) forms a period ring pair whenever the sharp
 of `ε^(1/p)` is a primitive `p`-th root of unity. -/
-theorem of_fontaineTheta {p : ℕ} [hp : Fact p.Prime] {A : Type*} [CommRing A] [IsDomain A]
+theorem of_fontaineTheta {p : ℕ} [hp : Fact p.Prime] {A : Type*} [CommRing A]
     [Fact ¬IsUnit (p : A)] [IsAdicComplete (Ideal.span {(p : A)}) A]
     [Algebra (WittVector p (PreTilt A p)) A]
     (hθ : algebraMap (WittVector p (PreTilt A p)) A = WittVector.fontaineTheta A p)
@@ -160,14 +193,13 @@ theorem of_fontaineTheta {p : ℕ} [hp : Fact p.Prime] {A : Type*} [CommRing A] 
     (hε : IsPrimitiveRoot
       (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε)) p)
     (K : Type*) [Field K] [Algebra A K] (hinj : Function.Injective (algebraMap A K)) :
-    IsPeriodRingPair ε A K where
-  isRegular_natCast := IsRegular.of_ne_zero (have : NeZero p := ⟨hp.out.ne_zero⟩; hε.neZero').out
-  isAdicComplete := inferInstance
-  dvd_xi := by
-    rw [hθ, PreTilt.fontaineTheta_xi_eq_zero ε hε]
+    IsPeriodRingPair ε A K := by
+  have : IsDomain A := hinj.isDomain (algebraMap A K)
+  refine ⟨IsRegular.of_ne_zero (have : NeZero p := ⟨hp.out.ne_zero⟩; hε.neZero').out,
+    inferInstance, ?_, ?_⟩
+  · rw [hθ, PreTilt.fontaineTheta_xi_eq_zero ε hε]
     exact dvd_zero _
-  isUnit_frobeniusEquiv_symm_mu := by
-    rw [hθ, isUnit_iff_ne_zero]
+  · rw [hθ, isUnit_iff_ne_zero]
     intro h0
     have hne : WittVector.fontaineTheta A p
         ((WittVector.frobeniusEquiv p (PreTilt A p)).symm (mu p ε)) ≠ 0 :=

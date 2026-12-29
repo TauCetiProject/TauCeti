@@ -83,8 +83,9 @@ critical points multiplies its coefficients by the corresponding signs
 
 That these signed counts satisfy the associativity homotopy formula,
 `TauCeti.IsAdaptedPseudoGradient.signedMorseTreeDefect = 0`, is the oriented count of the ends of
-the one-dimensional tree slices; it needs the orientation of those slices and the gluing of trees
-with long internal edges, and is not treated here. The finiteness of the rigid tree slices is a
+the one-dimensional tree slices, and is proved in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.SignedEnds`
+(`IsMorseSmaleTree.signedMorseTreeDefect_eq_zero`). The finiteness of the rigid tree slices is a
 hypothesis here; when, in addition to the tree transversality
 `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTree` assumed here, the functions are Morse, the
 pseudo-gradients are Morse–Smale and the triples of both bracketings are Morse–Smale
@@ -364,6 +365,13 @@ theorem morseTreeSign_eq_one_or_eq_neg_one_of_bijective
     hX₀.morseTreeSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hind x = 1 ∨
       hX₀.morseTreeSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hind x = -1 :=
   Orientation.linearMapSign_eq_one_or_eq_neg_one_of_bijective h
+
+/-- **The sign of a tree is not `0`** wherever the comparison map is an isomorphism. -/
+theorem morseTreeSign_ne_zero_of_bijective
+    (h : Bijective (hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs x)) :
+    hX₀.morseTreeSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hind x ≠ 0 := by
+  rcases morseTreeSign_eq_one_or_eq_neg_one_of_bijective (o₀ := o₀) (o₁ := o₁) (o₂ := o₂)
+    (o₃ := o₃) (hind := hind) h with h | h <;> simp [h]
 
 /-- Where the comparison map is not an isomorphism, the sign is `0`. -/
 theorem morseTreeSign_of_not_bijective

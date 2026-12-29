@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Symplectic.Liouville.LinearAtInfinity
-import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 
 /-!
@@ -148,17 +148,9 @@ pulls `dα'` back to `dα`. For Liouville domains, where `dα = ω` and `dα' = 
 symplectic form `ω'` back to `ω`. -/
 theorem eventually_mpullback_mextDeriv_eq (hφ : IsExactLiouvilleEmbedding α W α' W' φ h) :
     ∀ᶠ x in 𝓝ˢ W, mpullback I I' φ (mextDeriv α'.val) x = mextDeriv α.val x := by
-  have hdh : IsSmoothForm I (⊤ : ℕ∞) (mextDeriv (RoughForm.ofFunction I h)) :=
-    isSmoothForm_mextDeriv (isSmoothForm_ofFunction_iff.mpr hφ.contMDiff_primitive) (by simp)
   filter_upwards [hφ.eventually_mpullback_eq.eventually_nhdsSet] with x hx
-  -- `φ^* dα' = d(φ^* α') = d(α + dh) = dα + d(dh) = dα` at `x`.
-  rw [mpullback_mextDeriv_at (hφ.contMDiff.contMDiffAt.of_le (by simp))
-      ((α'.contMDiff (φ x)).of_le (by simp)),
-    mextDeriv_congr_of_eventuallyEq (η := α.val + mextDeriv (RoughForm.ofFunction I h)) hx,
-    mextDeriv_add ((α.isSmoothForm.contDiffWithinAt_inChartAt_self x).differentiableWithinAt
-        (by simp)) ((hdh.contDiffWithinAt_inChartAt_self x).differentiableWithinAt (by simp)),
-    mextDeriv_mextDeriv_ofFunction (hφ.contMDiff_primitive.of_le (by simp)), Pi.zero_apply,
-    add_zero]
+  exact mpullback_mextDeriv_apply_of_eventuallyEq (hφ.contMDiff.contMDiffAt.of_le (by simp))
+    (isSmoothForm_ofFunction_iff.2 (hφ.contMDiff_primitive.of_le (by simp))) hx
 
 /-- **An exact embedding is an embedding of a neighbourhood.** An exact codimension-zero
 embedding of a compact domain `W` into a Hausdorff manifold is injective, and a local

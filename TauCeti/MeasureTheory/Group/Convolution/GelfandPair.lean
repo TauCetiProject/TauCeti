@@ -26,11 +26,10 @@ continuous involutive anti-automorphism of `G` that maps every `x` into its doub
 then `(G, K)` is a Gel'fand pair. Indeed, `σ` reverses convolutions,
 `(f ⋆ₘ[μ] h) (σ x) = ((h ∘ σ) ⋆ₘ[μ] (f ∘ σ)) x` (`MeasureTheory.mconvolution_comp_antiAut_apply`),
 while it fixes every bi-invariant function. The change of variables behind the first identity
-is through the automorphism `z ↦ σ z⁻¹` (`TauCeti.ContinuousMulEquiv.ofAntiInvolution`), which
-has order two and therefore preserves the
-integrals of continuous compactly supported functions
-(`MeasureTheory.integral_comp_mulEquiv_of_iterate_eq_id`). In particular neither unimodularity
-of `G`, nor compactness of `K`, nor regularity of `μ` is assumed. For **symmetric pairs**
+is through the automorphism `z ↦ σ z⁻¹` (`TauCeti.ContinuousMulEquiv.ofAntiInvolution`), which is
+its own inverse and therefore preserves the integrals of continuous compactly supported functions
+(`MeasureTheory.integral_comp_mulEquiv_of_iterate_eq_id`). In particular neither unimodularity of
+`G`, nor compactness of `K`, nor regularity of `μ` is assumed. For **symmetric pairs**
 (`MeasureTheory.Measure.isGelfandPair_of_involution`), `G = K P` for a continuous involutive
 automorphism `θ` fixing `K` pointwise and `P = {p | θ p = p⁻¹}`, and `σ x = θ x⁻¹` satisfies the
 criterion. For a commutative group `σ` can be the identity
@@ -45,6 +44,8 @@ criterion. For a commutative group `σ` can be the identity
 
 * `Subgroup.BiInvariant.mconvolution`: for a left invariant measure, convolution preserves
   bi-invariance.
+* `MeasureTheory.mconvolution_comm_of_forall_inv_mem_doubleCoset`: if `x⁻¹ ∈ K x K` for every
+  `x`, then bi-invariant functions commute under convolution, for every left invariant measure.
 * `MeasureTheory.mconvolution_comp_antiAut_apply`: a continuous involutive anti-automorphism
   reverses convolutions.
 * `MeasureTheory.mconvolution_comm_of_antiAut`: under Gel'fand's criterion, bi-invariant
@@ -78,6 +79,19 @@ theorem Subgroup.BiInvariant.mconvolution [MeasurableMul G] [μ.IsMulLeftInvaria
     funext (hf.mul_left · a.property)]
 
 namespace MeasureTheory
+
+/-- **Gel'fand's criterion for the inversion.** If every `x⁻¹` lies in the double coset `K x K`,
+then two `K`-bi-invariant functions commute under convolution, `f ⋆ₘ[μ] h = h ⋆ₘ[μ] f`, for every
+left invariant measure `μ`. The functions need not be continuous or integrable. -/
+theorem mconvolution_comm_of_forall_inv_mem_doubleCoset [MeasurableMul G] [μ.IsMulLeftInvariant]
+    (hK : ∀ x : G, ∃ k₁ ∈ K, ∃ k₂ ∈ K, x⁻¹ = k₁ * x * k₂) {f h : G → 𝕜} (hfK : K.BiInvariant f)
+    (hhK : K.BiInvariant h) : f ⋆ₘ[μ] h = h ⋆ₘ[μ] f := by
+  ext x
+  -- the inversion fixes the bi-invariant functions `f`, `h` and `f ⋆ₘ[μ] h`, and it reverses
+  -- the convolution
+  rw [← congrFun ((hfK.mconvolution (μ := μ) hhK).comp_eq_of_forall_mem_doubleCoset hK) x,
+    mconvolution_apply_inv, hfK.comp_eq_of_forall_mem_doubleCoset hK,
+    hhK.comp_eq_of_forall_mem_doubleCoset hK]
 
 variable [TopologicalSpace G] [IsTopologicalGroup G] [BorelSpace G]
 

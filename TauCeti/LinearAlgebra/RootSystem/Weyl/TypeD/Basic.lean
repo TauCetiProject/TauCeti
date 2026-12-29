@@ -96,7 +96,10 @@ hyperoctahedral group; for `n = 0` both groups are trivial. -/
 theorem card_typeDWeylSubgroup :
     Nat.card (typeDWeylSubgroup n) = 2 ^ (n - 1) * n.factorial := by
   rcases n.eq_zero_or_pos with rfl | hn
-  · simp
+  · simp only [mem_typeDWeylSubgroup_iff, Finset.univ_eq_empty, Finset.prod_empty,
+      Nat.card_subtype_true]
+    rw [WreathProduct.card]
+    simp
   have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   have h := WreathProduct.card_ker_baseProd_mul_card (C := ℤˣ) (κ := Fin n)
   rw [WreathProduct.card, Nat.card_eq_fintype_card (α := ℤˣ), Fintype.card_units_int,
