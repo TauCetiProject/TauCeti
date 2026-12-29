@@ -10,6 +10,8 @@ public import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 public import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
 
+import TauCeti.RingTheory.TensorProduct.Maps
+
 /-!
 # Degree-one exactness of the Amitsur complex
 
@@ -25,7 +27,9 @@ descent cocycle is a coboundary. This is the module-theoretic input for triviali
 vector-group torsors over affine schemes. The ambiguity of a primitive is exactly an
 element `1 ⊗ m`, by `TauCeti.Amitsur.d₀_eq_d₀_iff` and degree-zero exactness.
 The scalar version `TauCeti.Amitsur.exists_includeLeftSubRight_eq` removes the trailing
-tensor unit and writes the cocycle equation directly in the tensor cube.
+tensor unit and writes the cocycle equation directly in the tensor cube. In
+`TauCeti.Amitsur.exists_tmul_one_sub_one_tmul_eq` it is written as `c₁₂ + c₂₃ = c₁₃`, with the
+algebra maps out of `S ⊗[R] S` which also express the condition on unit cocycles.
 
 The contracting homotopy after tensoring with `S` multiplies the first two factors,
 as in the degree-zero proof originally in `TauCeti.RingTheory.Flat.EffectiveDescent`.
@@ -194,5 +198,18 @@ theorem exists_includeLeftSubRight_eq [Module.FaithfullyFlat R S] (c : S ⊗[R] 
     | add x y hx hy => simp only [map_add, hx, hy]
   obtain ⟨x, hx⟩ := (exact_d₀_d₁ S R (e c)).mp hcycle
   exact ⟨TensorProduct.rid R S x, e.injective ((key₀ x).trans hx)⟩
+
+/-- **Additive cocycles are coboundaries.** Let `S` be a faithfully flat `R`-algebra and `c` an
+element of `S ⊗[R] S` with `c₁₂ + c₂₃ = c₁₃` in `S ⊗[R] (S ⊗[R] S)`. Then `c = b ⊗ 1 - 1 ⊗ b` for
+some `b` in `S`. -/
+theorem exists_tmul_one_sub_one_tmul_eq [Module.FaithfullyFlat R S] {c : S ⊗[R] S}
+    (h : Algebra.TensorProduct.map (.id R S)
+          (Algebra.TensorProduct.includeLeft : S →ₐ[R] S ⊗[R] S) c + 1 ⊗ₜ c =
+      Algebra.TensorProduct.map (.id R S)
+        (Algebra.TensorProduct.includeRight : S →ₐ[R] S ⊗[R] S) c) :
+    ∃ b : S, b ⊗ₜ 1 - 1 ⊗ₜ b = c :=
+  exists_includeLeftSubRight_eq c (by
+    rw [AlgHom.lTensor_toLinearMap_apply, AlgHom.lTensor_toLinearMap_apply, ← h,
+      sub_add_cancel_left, neg_add_cancel])
 
 end TauCeti.Amitsur

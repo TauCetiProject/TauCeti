@@ -20,8 +20,9 @@ reflection functor `C⁺ᵢ` carries its representations to representations of t
 -- each entry a sink of the quiver its predecessors produce -- composes those functors, and along
 a sink-admissible **ordering**, a repetition-free list of *all* the vertices, the quiver comes
 back to itself (`TauCeti.Quiver.reflectList_eq_self`). The resulting endofunctor is the **Coxeter
-functor** of this file, `TauCeti.coxeterFunctor`, and on dimension vectors it realizes the Coxeter
-transformation `TauCeti.vertexPreReflectionList` of the ordering.
+functor** of this file, `TauCeti.coxeterFunctor`. On dimension vectors of finite-dimensional
+indecomposable representations that it does not annihilate, it realizes the Coxeter transformation
+`TauCeti.vertexPreReflectionList` of the ordering.
 
 The identity `dim (C⁺ M) = c · dim M` is proved here for an indecomposable representation with
 finite-dimensional vertex spaces, with the zero representation as its alternative. The proof
@@ -57,7 +58,8 @@ dichotomy for indecomposables is supplied by
   `TauCeti.indecomposable_and_dimVector_coxeterFunctor_or_isZero`: the dichotomy above, for a
   general sink-admissible list and for the Coxeter functor.
 * `TauCeti.titsForm_dimVector_coxeterFunctor_obj`: the Coxeter functor preserves the Tits form of
-  the dimension vector of an indecomposable representation it does not annihilate.
+  the dimension vector of a finite-dimensional indecomposable representation it does not
+  annihilate.
 
 ## Implementation notes
 
@@ -80,14 +82,16 @@ equality of `Quiver` structures; `TauCeti.coxeterFunctor_def` exposes this chara
 the auxiliary transport construction remains private.
 
 The sink-admissible ordering is an argument of `TauCeti.coxeterFunctor` rather than something
-chosen from `TauCeti.Quiver.IsAcyclic.exists_isSinkAdmissible`: the Coxeter transformation the
-functor realizes depends on the ordering, so a consumer that needs to name it must be able to name
-the ordering too.
+chosen from `TauCeti.Quiver.IsAcyclic.exists_isSinkAdmissible`, because the composite is written
+along it. The functor does not depend on the choice of the sink-admissible ordering, up to
+isomorphism (Wolf, Section 5); this is not proved here.
 
 ## References
 
 See Bernstein--Gelfand--Ponomarev, *Coxeter functors and Gabriel's theorem*, and
 Assem--Simson--Skowroński, *Elements of the Representation Theory of Associative Algebras* I, VII.5.
+For the independence of the ordering, see S. Wolf, *A geometric version of BGP reflection functors*,
+arXiv:0908.4244, Section 5.
 -/
 
 public section
@@ -350,9 +354,11 @@ every vertex restores the quiver structure (`TauCeti.Quiver.reflectList_eq_self`
 general composite of reflection functors this is an *endo*functor of the representations of `q`.
 
 Every finite acyclic quiver has such an ordering, by
-`TauCeti.Quiver.IsAcyclic.exists_isSinkAdmissible`; the ordering is an argument rather than a
-choice, since the Coxeter transformation it realizes on dimension vectors,
-`TauCeti.vertexPreReflectionList`, depends on it. -/
+`TauCeti.Quiver.IsAcyclic.exists_isSinkAdmissible`; the ordering is an argument because the
+composite is written along it. Up to isomorphism, the functor is the same for every sink-admissible
+ordering (Wolf, arXiv:0908.4244, Section 5), which is not proved here. On dimension vectors of
+finite-dimensional indecomposable representations that it does not annihilate, it realizes the
+Coxeter transformation `TauCeti.vertexPreReflectionList` of the ordering. -/
 noncomputable def coxeterFunctor (k : Type u) {V : Type v} [Field k] [Fintype V]
     (q : _root_.Quiver.{w} V) (hq : ∀ a b : V, Fintype (@_root_.Quiver.Hom V q a b))
     {l : List V} (hnd : l.Nodup) (hall : ∀ v : V, v ∈ l)
@@ -455,10 +461,11 @@ theorem isZero_coxeterFunctor_obj (q : _root_.Quiver.{w} V)
     Limits.IsZero ((coxeterFunctor.{u, v, w, x} k q hq hnd hall hl).obj M) :=
   (isZero_transportCodomain_obj _ _ M).mpr (isZero_reflectionFunctorList_obj l q hq hl M hM)
 
-/-- **The Coxeter functor on an indecomposable representation.** Either it is again indecomposable,
-with dimension vector the Coxeter transformation `TauCeti.vertexPreReflectionList` of the ordering
-applied to the dimension vector of `M`, or it is the zero representation. This is the statement
-`dim (C⁺ M) = c · dim M` for the Coxeter element `c`, with the boundary case named. -/
+/-- **The Coxeter functor on a finite-dimensional indecomposable representation.** Either its image
+is again indecomposable, with dimension vector the Coxeter transformation
+`TauCeti.vertexPreReflectionList` of the ordering applied to the dimension vector of `M`, or it is
+the zero representation. This is the statement `dim (C⁺ M) = c · dim M` for the Coxeter element `c`,
+with the boundary case named. -/
 theorem indecomposable_and_dimVector_coxeterFunctor_or_isZero [DecidableEq V]
     (q : _root_.Quiver.{w} V) (hq : ∀ a b : V, Fintype (@_root_.Quiver.Hom V q a b))
     {l : List V} (hnd : l.Nodup) (hall : ∀ v : V, v ∈ l) (hl : Quiver.IsSinkAdmissible q l)
@@ -479,11 +486,12 @@ theorem indecomposable_and_dimVector_coxeterFunctor_or_isZero [DecidableEq V]
 /-- **The Coxeter functor preserves the Tits form of the dimension vector.** The Tits form is
 unchanged by a simple reflection at a loopless vertex, hence by the whole Coxeter transformation
 (`TauCeti.titsForm_vertexPreReflectionList`), and no vertex of a sink-admissible
-list carries a loop (`TauCeti.Quiver.IsSinkAdmissible.isEmpty_hom_self`). So on an indecomposable
-representation the Coxeter functor either annihilates it or leaves the Tits form of its dimension
-vector alone. This preserved invariant feeds the finite-orbit descent theorem
-`TauCeti.exists_vertexPreReflectionList_pow_apply_neg`, which forces a nonzero dimension vector out
-of the nonnegative cone after finitely many Coxeter passes. -/
+list carries a loop (`TauCeti.Quiver.IsSinkAdmissible.isEmpty_hom_self`). So on a finite-dimensional
+indecomposable representation the Coxeter functor either annihilates it or leaves the Tits form of
+its dimension vector alone. This preserved invariant feeds the finite-orbit descent theorem
+`TauCeti.exists_vertexPreReflectionList_pow_apply_neg`, which, when the Tits form is positive
+definite, forces a nonzero dimension vector out of the nonnegative cone after finitely many Coxeter
+passes. -/
 theorem titsForm_dimVector_coxeterFunctor_obj (q : _root_.Quiver.{w} V)
     (hq : ∀ a b : V, Fintype (@_root_.Quiver.Hom V q a b)) {l : List V} (hnd : l.Nodup)
     (hall : ∀ v : V, v ∈ l) (hl : Quiver.IsSinkAdmissible q l)

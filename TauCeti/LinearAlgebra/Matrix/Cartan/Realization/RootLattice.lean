@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Group.Cone
+public import Mathlib.Geometry.Convex.Cone.Pointed
 public import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.LinearAlgebra.LinearIndependent.NatSpan
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Lattice
+import TauCeti.Geometry.Convex.Cone.Face.Simplicial
 
 /-!
 # The root lattice, the positive root cone and dominance
@@ -49,6 +51,9 @@ generated for a finite index set, and consists of the elements of `Q₊` that li
 * `TauCeti.CartanRealization.linearIndependent_nat_root`: the simple roots are independent over
   `ℕ`, so `Q₊` is the natural span of an independent family.
 * `TauCeti.CartanRealization.isPointed_posRootCone`: `Q₊ ∩ (-Q₊) = 0`.
+* `TauCeti.CartanRealization.posRootCone_le_root_hull`: over an ordered field `Q₊` lies in the cone
+  spanned by the simple roots.
+* `TauCeti.CartanRealization.eq_zero_of_mem_root_hull_of_neg_mem`: that cone is salient.
 * `TauCeti.CartanRealization.finite_setOf_mem_posRootCone_sub_mem`: only finitely many elements
   of `Q₊` lie below a given weight.
 * `TauCeti.CartanRealization.isAddFG_posRootCone`: for a finite index set `Q₊` is finitely
@@ -92,6 +97,13 @@ theorem rootLattice_def : R.rootLattice = Submodule.span ℤ (Set.range R.root) 
 theorem root_mem_rootLattice (i : I) : R.root i ∈ R.rootLattice :=
   Submodule.subset_span (Set.mem_range_self i)
 
+/-- A sum of simple roots lies in the root lattice. -/
+theorem sum_map_root_mem_rootLattice (l : List I) :
+    (l.map R.root).sum ∈ R.rootLattice :=
+  list_sum_mem fun x hx => by
+    obtain ⟨i, _, rfl⟩ := List.mem_map.1 hx
+    exact R.root_mem_rootLattice i
+
 /-- The elements of the root lattice are the integral combinations of the simple roots. -/
 theorem mem_rootLattice_iff [Fintype I] {φ : Dual K H} :
     φ ∈ R.rootLattice ↔ ∃ c : I → ℤ, ∑ i, c i • R.root i = φ :=
@@ -119,6 +131,11 @@ theorem exists_linearCombination_intCast_eq {φ : Dual K H} (hφ : φ ∈ R.root
       Finsupp.linearCombination K R.root (f.mapRange (Int.cast : ℤ → K) Int.cast_zero) = φ :=
   Finsupp.exists_linearCombination_mapRange_algebraMap_eq hφ
 
+/-- An element of the root lattice proportional to a simple root is an integral multiple of it. -/
+theorem exists_intCast_eq_of_smul_root_mem_rootLattice (i : I) {c : K}
+    (h : c • R.root i ∈ R.rootLattice) : ∃ k : ℤ, c = k := by
+  exact R.root_linearIndependent.exists_algebraMap_eq_of_smul_mem_span h
+
 /-- An element of the positive root cone is a nonnegative integral combination of the simple roots,
 written with coefficients in `K`. -/
 theorem exists_linearCombination_natCast_eq {φ : Dual K H} (hφ : φ ∈ R.posRootCone) :
@@ -145,6 +162,31 @@ weights supported in finitely many cones `λ - Q₊` is a character (`HahnSeries
 instance isAddFG_posRootCone [Finite I] : IsAddFG R.posRootCone.toAddSubmonoid := by
   rw [posRootCone_def, Submodule.span_nat_eq_addSubmonoidClosure]
   infer_instance
+
+section Hull
+
+variable [PartialOrder K] [IsOrderedRing K]
+
+local notation "Δ" => PointedCone.hull K (Set.range R.root)
+
+/-- The positive root monoid `Q₊` lies in the cone spanned by the simple roots. -/
+theorem posRootCone_le_root_hull :
+    R.posRootCone ≤ (Δ : Submodule (Nonneg K) (Dual K H)).restrictScalars ℕ :=
+  R.posRootCone_def ▸ Submodule.span_le.mpr (PointedCone.subset_hull (R := K))
+
+/-- The cone spanned by the simple roots is salient. -/
+theorem eq_zero_of_mem_root_hull_of_neg_mem {β : Dual K H}
+    (hβ : β ∈ Δ) (hneg : -β ∈ Δ) : β = 0 := by
+  by_contra hn
+  exact PointedCone.salient_hull_range R.root_linearIndependent β hβ hn hneg
+
+/-- If `c • β` and `-(c • β)` both lie in the cone spanned by the simple roots and `β ≠ 0`,
+then `c = 0`. -/
+theorem eq_zero_of_smul_mem_root_hull_of_neg_mem {β : Dual K H} (hβ : β ≠ 0) {c : K}
+    (hpos : c • β ∈ Δ) (hneg : -(c • β) ∈ Δ) : c = 0 :=
+  (smul_eq_zero.mp (R.eq_zero_of_mem_root_hull_of_neg_mem hpos hneg)).resolve_right hβ
+
+end Hull
 
 section Restrict
 

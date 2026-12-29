@@ -49,6 +49,9 @@ In that case two vacuum vectors differ by a factor of modulus one.
 * `TauCeti.HeisenbergDatum.Representation.inner_apply_eq_iff`: for `μ` invariant under
   translations, `⟪ξ, ϱ y ξ⟫ = e y` for every `y` if and only if `‖ξ‖ = 1` and
   `P ξ = ξ`.
+* `TauCeti.HeisenbergDatum.Representation.integral_inner_apply_mul_kernel`: for `μ` invariant under
+  translations, a vacuum vector `ξ` and any vector `φ`, the coefficient `y ↦ ⟪ϱ y ξ, φ⟫` is
+  reproduced by the kernel `β y x * e (x - y)` at every point `x`.
 * `TauCeti.HeisenbergDatum.Representation.exists_eq_smul_of_integrated_vacuum`: for `μ` invariant
   under translations, if the commutant of `ϱ` consists of scalars, every vector
   fixed by `P` is a multiple of any nonzero one.
@@ -179,6 +182,21 @@ theorem inner_apply_eq_iff :
   · exact ϱ.norm_eq_one_of_inner_apply μ h
   · rw [ϱ.inner_apply_eq_mul_inner hP hP, inner_self_eq_norm_sq_to_K, h1]
     simp
+
+/-- **The reproducing identity for coefficients of a vacuum vector**: for a measure `μ` invariant
+under translations, a vacuum vector `ξ` (`⟪ξ, ϱ y ξ⟫ = e y` for every `y`) and any vector `φ`, the
+coefficient `y ↦ ⟪ϱ y ξ, φ⟫` is reproduced by the kernel of the vacuum at every point:
+`∫ ⟪ϱ y ξ, φ⟫ * (β y x * e (x - y)) dμ(y) = ⟪ϱ x ξ, φ⟫`. -/
+theorem integral_inner_apply_mul_kernel (hξ : ∀ y, ⟪ξ, ϱ y ξ⟫_ℂ = e y) (φ : H) (x : W) :
+    ∫ y, ⟪ϱ y ξ, φ⟫_ℂ * (β y x * e (x - y)) ∂μ = ⟪ϱ x ξ, φ⟫_ℂ := by
+  -- The kernel is `conj ((ϱ x e) y)`, so the integral is `⟪∫ (ϱ x e) y • ϱ y ξ dμ(y), φ⟫`, and
+  -- `∫ (ϱ x e) y • ϱ y ξ dμ(y) = ϱ x (P ξ) = ϱ x ξ`.
+  have h_kernel (y : W) : β y x * e (x - y) =
+      conj (ReproducingModel.heisenbergRep x (vacuum : ReproducingModel β μ e) y) := by
+    rw [ReproducingModel.heisenbergRep_apply, vacuum_apply, map_mul, β.conj_apply, he.conj_apply,
+      ← neg_sub, he.apply_neg]
+  simp_rw [h_kernel, mul_comm _ (conj _), ← inner_integrated_left, integrated_heisenbergRep,
+    ϱ.integrated_vacuum_apply_of_inner_apply hξ]
 
 /-- For a measure `μ` invariant under translations: if every bounded operator that
 commutes with all `ϱ y` is a scalar, then any vector fixed by the integrated action

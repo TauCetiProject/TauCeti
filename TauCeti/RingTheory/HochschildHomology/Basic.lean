@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import Mathlib.Data.Matrix.Basis
 public import Mathlib.LinearAlgebra.TensorPower.Basic
+public import TauCeti.Algebra.Algebra.BimoduleCommutator
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.AlgebraicTopology.SimplexCategory.GeneratorsRelations
 public import TauCeti.LinearAlgebra.Multilinear.ContractNth
@@ -15,6 +16,7 @@ public import TauCeti.LinearAlgebra.Multilinear.Curry
 public import TauCeti.RingTheory.HochschildCohomology.Coboundary
 import TauCeti.Data.Fin.SuccAbove
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.LinearAlgebra.PiTensorProduct.Fin
 
 /-!
 # The Hochschild simplicial module and Hochschild homology
@@ -65,9 +67,16 @@ when their difference is the Hochschild boundary of a chain
   following the first one, which relate faces to degeneracies: the simplicial identities.
 * `TauCeti.hochschildChainComplex_d`: the differential of the chain complex is `b`.
 * `TauCeti.hochschildBoundary_tmul_tprod`: the explicit formula for `b` on pure tensors.
+* `TauCeti.hochschildBoundary_self_tmul_tprod`: the formula for `b` with coefficients in the algebra
+  itself, through the faces `TauCeti.hochschildFace` of the cyclic theory.
 * `TauCeti.hochschildChainsZeroEquiv_hochschildBoundary_zero`: `b(m ⊗ a) = m a - a m` in degree one.
+* `TauCeti.map_hochschildChainsZeroEquiv_range_hochschildBoundary_zero`,
+  `TauCeti.hochschildChainComplex_homologyπ_zero_eq_zero_iff`: the boundaries in degree zero are the
+  commutators `[A, M]`, so a class in `HH₀(A, M)` vanishes exactly when it is represented by one.
 * `TauCeti.hochschildBoundary_hochschildBoundary`,
   `TauCeti.hochschildBoundary_comp_hochschildBoundary`: `b ∘ b = 0`.
+* `TauCeti.isZero_hochschildHomology_succ_of_exact`: `HHₙ₊₁(A, M) = 0` if the cycles of degree
+  `n + 1` are boundaries.
 * `TauCeti.hochschildBoundary_zero_eq_zero`: for a symmetric bimodule, such as a commutative
   algebra with coefficients in itself, the boundary out of degree one vanishes.
 * `TauCeti.hochschildChainsZeroEquiv_hochschildBoundary_matrix`: for `A = M = Mat₂(k)`,
@@ -116,8 +125,7 @@ private theorem pureChain_apply {n : ℕ} (a : Fin n → A) (m : M) :
 unit at position `j`. -/
 noncomputable def hochschildChainDegeneracy (n : ℕ) (j : Fin (n + 1)) :
     hochschildChains k A M n →ₗ[k] hochschildChains k A M (n + 1) :=
-  LinearMap.lTensor M (PiTensorProduct.lift
-    ((tprod k : (Fin (n + 1) → A) →ₘₗ[k] ⨂[k]^(n + 1) A).compInsertNth j (1 : A)))
+  LinearMap.lTensor M (PiTensorProduct.insertNth k (fun _ ↦ A) j 1)
 
 variable {k A M}
 
@@ -128,9 +136,9 @@ theorem hochschildChainDegeneracy_tmul_tprod {n : ℕ} (j : Fin (n + 1)) (m : M)
       m ⊗ₜ tprod k (j.insertNth (α := fun _ ↦ A) 1 a) := by
   simp [hochschildChainDegeneracy]
 
-/-- Two linear maps out of the Hochschild chains agree once they agree on pure tensors. -/
-theorem hochschildChains_hom_ext {N : Type*} [AddCommGroup N] [Module k N] {n : ℕ}
-    {f g : hochschildChains k A M n →ₗ[k] N}
+/-- Two semilinear maps out of the Hochschild chains agree once they agree on pure tensors. -/
+theorem hochschildChains_hom_ext {k' N : Type*} [CommRing k'] {σ : k →+* k'} [AddCommGroup N]
+    [Module k' N] {n : ℕ} {f g : hochschildChains k A M n →ₛₗ[σ] N}
     (h : ∀ (m : M) (a : Fin n → A), f (m ⊗ₜ tprod k a) = g (m ⊗ₜ tprod k a)) : f = g :=
   TensorProduct.ext <| LinearMap.ext fun m ↦ PiTensorProduct.ext <| MultilinearMap.ext (h m)
 
@@ -236,6 +244,30 @@ theorem hochschildChainFace_castSucc_succ_tmul_tprod {n : ℕ} (j : Fin n) (m : 
     hochschildChainFace k A M n j.castSucc.succ (m ⊗ₜ tprod k a) =
       m ⊗ₜ tprod k (Fin.contractNth j.castSucc (· * ·) a) := by
   rw [hochschildChainFace_tmul_tprod, hochschildBimoduleCofaceFun_castSucc_succ]
+
+/-- A Hochschild face of a chain `a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ₊₁` with coefficients in the algebra itself is the
+corresponding Hochschild face of the tuple `(a₀, …, aₙ₊₁)`. -/
+theorem hochschildChainFace_self_tmul_tprod {n : ℕ} (i : Fin (n + 2)) (a₀ : A)
+    (a : Fin (n + 1) → A) :
+    hochschildChainFace k A A n i (a₀ ⊗ₜ tprod k a) =
+      hochschildFace i (Fin.cons a₀ a) 0 ⊗ₜ
+        tprod k (Fin.tail (hochschildFace i (Fin.cons a₀ a))) := by
+  induction i using Fin.lastCases with
+  | last =>
+    rw [hochschildChainFace_last_tmul_tprod, hochschildFace_last, Fin.cons_zero, Fin.tail_cons,
+      ← Fin.succ_last, Fin.cons_succ, smul_eq_mul]
+    -- The remaining tuples `(a₁, …, aₙ)` agree entry by entry.
+    exact congrArg (fun b ↦ (a (Fin.last n) * a₀) ⊗ₜ[k] tprod k b)
+      (funext fun j ↦ (Fin.cons_succ (α := fun _ ↦ A) a₀ a j.castSucc).symm)
+  | cast j =>
+    rw [hochschildFace_castSucc]
+    induction j using Fin.cases with
+    | zero =>
+      rw [Fin.castSucc_zero, hochschildChainFace_zero_tmul_tprod, Fin.contractNth_zero_cons,
+        Fin.cons_zero, Fin.tail_cons, op_smul_eq_mul]
+    | succ j =>
+      rw [← Fin.succ_castSucc, hochschildChainFace_castSucc_succ_tmul_tprod,
+        Fin.contractNth_succ_cons, Fin.cons_zero, Fin.tail_cons]
 
 /-- A map applied to a coface formula with values in functions of the coefficient is the coface
 formula of the composite. -/
@@ -445,6 +477,29 @@ theorem hochschildBoundary_tmul_tprod (n : ℕ) (m : M) (a : Fin (n + 1) → A) 
   rw [hochschildBoundary_apply, Fin.sum_univ_succ, Fin.sum_univ_castSucc]
   simp [add_assoc]
 
+/-- The Hochschild boundary out of degree two: `b(m ⊗ x ⊗ y) = m x ⊗ y - m ⊗ x y + y m ⊗ x`. -/
+theorem hochschildBoundary_one_tmul_tprod (m : M) (x y : A) :
+    hochschildBoundary k A M 1 (m ⊗ₜ tprod k ![x, y]) =
+      (op x • m) ⊗ₜ tprod k ![y] - m ⊗ₜ tprod k ![x * y] + (y • m) ⊗ₜ tprod k ![x] := by
+  have h₁ : Fin.contractNth (0 : Fin 1).castSucc (· * ·) ![x, y] = ![x * y] := by
+    ext j
+    fin_cases j
+    rfl
+  have h₂ : Fin.init ![x, y] = ![x] := by
+    ext j
+    fin_cases j
+    rfl
+  rw [hochschildBoundary_tmul_tprod, Fin.sum_univ_one, h₁, h₂]
+  simp [sub_eq_add_neg]
+
+/-- The Hochschild boundary of a chain `a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ₊₁` with coefficients in the algebra itself
+is the alternating sum of the Hochschild faces of the tuple `(a₀, …, aₙ₊₁)`. -/
+theorem hochschildBoundary_self_tmul_tprod (n : ℕ) (a₀ : A) (a : Fin (n + 1) → A) :
+    hochschildBoundary k A A n (a₀ ⊗ₜ tprod k a) =
+      ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • hochschildFace i (Fin.cons a₀ a) 0 ⊗ₜ[k]
+        tprod k (Fin.tail (hochschildFace i (Fin.cons a₀ a))) := by
+  simp only [hochschildBoundary_apply, hochschildChainFace_self_tmul_tprod]
+
 variable (k A M) [SMulCommClass A Aᵐᵒᵖ M]
 
 /-- The Hochschild chain complex `C•(A, M)` of a `k`-algebra `A` with coefficients in an
@@ -511,6 +566,16 @@ theorem hochschildChainComplex_homologyπ_eq_iff {n : ℕ}
     hochschildChainComplex_d]
   exact Iff.rfl
 
+/-- The Hochschild homology `HHₙ₊₁(A, M)` vanishes if every cycle of degree `n + 1` is a boundary:
+`Cₙ₊₂(A, M) → Cₙ₊₁(A, M) → Cₙ(A, M)` is exact. -/
+theorem isZero_hochschildHomology_succ_of_exact {n : ℕ}
+    (h : Function.Exact (hochschildBoundary k A M (n + 1)) (hochschildBoundary k A M n)) :
+    Limits.IsZero (hochschildHomology k A M (n + 1)) := by
+  refine (((hochschildChainComplex k A M).exactAt_iff_range_eq_ker (ChainComplex.prev ℕ (n + 1))
+    (ChainComplex.next_nat_succ n)).2 ?_).isZero_homology
+  rw [hochschildChainComplex_d, hochschildChainComplex_d]
+  exact (LinearMap.exact_iff.1 h).symm
+
 end Boundary
 
 /-! ### Low degrees -/
@@ -522,6 +587,39 @@ theorem hochschildChainsZeroEquiv_hochschildBoundary_zero (m : M) (x : A) :
     hochschildChainsZeroEquiv k A M (hochschildBoundary k A M 0 (m ⊗ₜ tprod k fun _ ↦ x)) =
       op x • m - x • m := by
   simp [hochschildBoundary_tmul_tprod, sub_eq_add_neg]
+
+/-- Under `C₀(A, M) ≃ M`, the boundaries in degree zero form the submodule `[A, M]` spanned by the
+commutators `m a - a m`. -/
+theorem map_hochschildChainsZeroEquiv_range_hochschildBoundary_zero :
+    (LinearMap.range (hochschildBoundary k A M 0)).map
+        (hochschildChainsZeroEquiv k A M).toLinearMap = bimoduleCommutator k A M := by
+  rw [← LinearMap.range_comp]
+  refine le_antisymm ?_ (bimoduleCommutator_le_iff.2 fun a m ↦ ⟨m ⊗ₜ tprod k fun _ ↦ a,
+    hochschildChainsZeroEquiv_hochschildBoundary_zero k A M m a⟩)
+  rw [← Submodule.ker_mkQ (bimoduleCommutator k A M), LinearMap.range_le_ker_iff]
+  refine hochschildChains_hom_ext fun m a ↦ ?_
+  rw [show a = fun _ ↦ a 0 from funext fun i ↦ congrArg a (Fin.fin_one_eq_zero i)]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.zero_apply,
+    hochschildChainsZeroEquiv_hochschildBoundary_zero, map_sub, Submodule.mkQ_apply]
+  rw [mk_op_smul_eq_mk_smul, sub_self]
+
+/-- The class in `HH₀(A, M)` of a cycle vanishes exactly when the cycle, as an element of `M`, lies
+in the submodule `[A, M]` spanned by the commutators: `HH₀(A, M)` is `M / [A, M]`. -/
+theorem hochschildChainComplex_homologyπ_zero_eq_zero_iff [SMulCommClass A Aᵐᵒᵖ M]
+    (z : (hochschildChainComplex k A M).cycles 0) :
+    (hochschildChainComplex k A M).homologyπ 0 z = 0 ↔
+      hochschildChainsZeroEquiv k A M ((hochschildChainComplex k A M).iCycles 0 z) ∈
+        bimoduleCommutator k A M := by
+  have h (x : hochschildChains k A M 0) : (∃ y, hochschildBoundary k A M 0 y = x) ↔
+      hochschildChainsZeroEquiv k A M x ∈ bimoduleCommutator k A M := by
+    rw [← map_hochschildChainsZeroEquiv_range_hochschildBoundary_zero, Submodule.mem_map_equiv,
+      LinearEquiv.symm_apply_apply, LinearMap.mem_range]
+  rw [← map_zero ((hochschildChainComplex k A M).homologyπ 0).hom]
+  refine (hochschildChainComplex_homologyπ_eq_iff z 0).trans ?_
+  rw [map_zero, sub_zero]
+  -- The term of degree zero of the complex is `C₀(A, M)` by definition
+  -- (`hochschildChainComplex_X`).
+  exact h _
 
 /-- For a symmetric bimodule, one whose right action agrees with its left action, the Hochschild
 boundary out of degree one vanishes: `b(m ⊗ a) = m a - a m = 0`. This applies to a commutative

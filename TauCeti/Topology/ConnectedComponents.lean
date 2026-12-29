@@ -47,7 +47,6 @@ space by them.
   disjoint closures, a sum over the frontier of the set bounds the sums over their frontiers.
 * `TauCeti.finite_connectedComponents_iff_finite_image_connectedComponentIn`: a subspace has
   finitely many components exactly when there are finitely many distinct ambient carriers.
-
 * `TauCeti.finite_connectedComponents_of_isPreconnected_of_iUnion_eq`: the union of finitely
   many preconnected sets has finitely many connected components.
 * `ConnectedComponents.instMulActionOfContinuousConstSMul`: an action by continuous maps descends
@@ -64,7 +63,8 @@ space by them.
 * `IsPreconnected.eq_connectedComponent_of_isClopen`: a preconnected clopen set is the connected
   component of each of its points.
 * `Homeomorph.image_connectedComponent`: a homeomorphism maps a connected component onto
-  the connected component of the image point.
+  the connected component of the image point, and `Homeomorph.connectedComponentsCongr`: so it
+  induces a homeomorphism of the spaces of connected components.
 * `TauCeti.frontier_connectedComponentIn_subset_compl_interior` and
   `TauCeti.frontier_connectedComponentIn_subset_compl`: in a locally connected space, a connected
   component of a set has its frontier outside the interior of that set (hence in the complement of
@@ -419,10 +419,11 @@ theorem isClopen_opens (C : ConnectedComponents X) : IsClopen (C.opens : Set X) 
 /-- A connected component of a locally connected space, as an open subspace, is connected. -/
 instance connectedSpace_opens (C : ConnectedComponents X) : ConnectedSpace C.opens := by
   obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe C
-  have h : IsConnected ((mk x : ConnectedComponents X).opens : Set X) := by
-    rw [coe_opens_mk]
-    exact isConnected_connectedComponent
-  exact isConnected_iff_connectedSpace.1 h
+  exact isConnected_iff_connectedSpace.1 (coe_opens_mk x ▸ isConnected_connectedComponent)
+
+/-- A connected component of a compact, locally connected space, as an open subspace, is compact. -/
+instance compactSpace_opens [CompactSpace X] (C : ConnectedComponents X) : CompactSpace C.opens :=
+  isCompact_iff_compactSpace.1 C.isClopen_opens.isClosed.isCompact
 
 /-- Distinct connected components are disjoint. -/
 theorem pairwise_disjoint_opens :
@@ -467,6 +468,28 @@ theorem image_connectedComponent {Y : Type*} [TopologicalSpace Y]
     (e : X ≃ₜ Y) (x : X) :
     e '' connectedComponent x = connectedComponent (e x) :=
   e.isQuotientMap.image_connectedComponent (fun y => by simpa using isConnected_singleton) x
+
+/-- A homeomorphism induces a homeomorphism of the spaces of connected components. -/
+noncomputable def connectedComponentsCongr {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y) :
+    ConnectedComponents X ≃ₜ ConnectedComponents Y :=
+  e.isQuotientMap.isCoinducing.connectedComponentsHomeomorph fun y ↦ by
+    rw [← e.image_symm, Set.image_singleton]
+    exact isConnected_singleton
+
+/-- The map underlying `Homeomorph.connectedComponentsCongr e` is the one induced by `e`. -/
+@[simp]
+theorem coe_connectedComponentsCongr {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y) :
+    ⇑e.connectedComponentsCongr = e.continuous.connectedComponentsMap := (rfl)
+
+/-- `Homeomorph.connectedComponentsCongr e` sends the component of `x` to that of `e x`. -/
+theorem connectedComponentsCongr_mk {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y) (x : X) :
+    e.connectedComponentsCongr (ConnectedComponents.mk x) = ConnectedComponents.mk (e x) := (rfl)
+
+/-- The inverse of `Homeomorph.connectedComponentsCongr e` is induced by `e.symm`. -/
+@[simp]
+theorem connectedComponentsCongr_symm {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y) :
+    e.connectedComponentsCongr.symm = e.symm.connectedComponentsCongr :=
+  Homeomorph.ext <| ConnectedComponents.surjective_coe.forall.2 fun y ↦ by simp [symm_apply_eq]
 
 end Homeomorph
 

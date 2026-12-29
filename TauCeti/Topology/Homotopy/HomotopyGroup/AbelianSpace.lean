@@ -7,6 +7,9 @@ module
 
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.Topology.Homotopy.HomotopyGroup.FundamentalGroupAction
+public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
+import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
+import TauCeti.Topology.Homotopy.HomotopyGroup.Basic
 
 /-!
 # Abelian spaces
@@ -49,6 +52,10 @@ Simply connected spaces are abelian (`TauCeti.IsAbelianSpace.of_simplyConnectedS
   abelian space is commutative, and an abelian space is a path-connected space whose fundamental
   groups are commutative and act trivially in dimensions at least two.
 * `TauCeti.IsAbelianSpace.of_simplyConnectedSpace`: simply connected spaces are abelian.
+* `TauCeti.IsAbelianSpace.homotopyGroupTransport_eq_self`: in an abelian space, transport along a
+  loop is the identity on the homotopy groups indexed by any finite type.
+* `ContinuousMap.IsWeakHomotopyEquivalence.isAbelianSpace_iff`: being abelian is invariant under
+  weak homotopy equivalence.
 
 ## References
 
@@ -125,7 +132,36 @@ instance (priority := 100) of_simplyConnectedSpace [SimplyConnectedSpace X] :
     IsAbelianSpace X where
   smul_eq_self _ _ γ a := fundamentalGroup_smul_eq_self γ a
 
+/-- In an abelian space, transport along a loop is the identity on the homotopy group indexed by any
+finite type of cube directions. -/
+@[simp]
+theorem homotopyGroupTransport_eq_self [IsAbelianSpace X] {N : Type*} [Fintype N]
+    (γ : Path x x) (a : HomotopyGroup N X x) : homotopyGroupTransport γ a = a := by
+  rcases isEmpty_or_nonempty N with _ | _
+  · -- In dimension zero there is a single class, as `X` is path-connected.
+    have := (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (N := N) x).1 inferInstance
+    exact Subsingleton.elim _ _
+  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (Fintype.card_ne_zero (α := N))
+  obtain ⟨a, rfl⟩ := (HomotopyGroup.congrEquiv (Fintype.equivFinOfCardEq hn).symm).surjective a
+  rw [homotopyGroupTransport_congrEquiv, ← fundamentalGroup_smul_mk, smul_eq_self]
+
 end IsAbelianSpace
+
+/-- **Being abelian is invariant under weak homotopy equivalence.** -/
+theorem _root_.ContinuousMap.IsWeakHomotopyEquivalence.isAbelianSpace_iff {Y : Type*}
+    [TopologicalSpace Y] {f : C(X, Y)} (hf : f.IsWeakHomotopyEquivalence) :
+    IsAbelianSpace X ↔ IsAbelianSpace Y := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · -- Loops and homotopy classes at `f x` come from `X`, where the action is trivial.
+    have := hf.pathConnectedSpace_iff.1 inferInstance
+    obtain ⟨x⟩ := (inferInstance : Nonempty X)
+    refine (isAbelianSpace_iff_forall_smul_eq_self (f x)).2 fun n γ a ↦ ?_
+    obtain ⟨γ, rfl⟩ := (hf.mapOfEq_bijective rfl).surjective γ
+    obtain ⟨a, rfl⟩ := (hf.bijective (n + 1) x).surjective a
+    rw [FundamentalGroup.mapOfEq_rfl, ← map_fundamentalGroup_smul, IsAbelianSpace.smul_eq_self]
+  · have := hf.pathConnectedSpace_iff.2 inferInstance
+    exact { smul_eq_self x n γ a := (hf.bijective (n + 1) x).injective <| by
+              rw [map_fundamentalGroup_smul, IsAbelianSpace.smul_eq_self] }
 
 /-- **Abelian spaces in terms of commutativity.** A space is abelian exactly when it is
 path-connected, its fundamental groups are commutative, and they act trivially on the homotopy

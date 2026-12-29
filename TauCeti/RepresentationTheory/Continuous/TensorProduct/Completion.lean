@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.ExternalProductBlock.Completion
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 public import TauCeti.RepresentationTheory.Continuous.WithLpProd
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # External tensor products of representations on completed tensor products

@@ -46,6 +46,12 @@ map `C_m^δ → B^δ`. The quotient of `C_m^δ` by its rotations is `B^δ`, the 
 induces `[-1]` on `B^δ`, and the quotient of `C_m^δ` by its reflection is the quotient of `C_m` by
 `w`. For `m = 1` the reflection twist is `B^δ` itself.
 
+The rotations by the `m`-th roots of unity of `M` are defined over `F` on `C_m^δ`, although they
+need not be on `C_m`. So `C_m^δ → B^δ` is a cyclic Galois cover of degree `m` over `F`, with the
+group of rotations as Galois group. This is stated for a field `E` with an isomorphism `e` to the
+twist: the rotations act on `E` through `e`, and `E` is an extension of the function field of `B^δ`
+through the projection.
+
 ## Main definitions
 
 * `WeierstrassCurve.Affine.coverReflectionTwist`: the function field of the reflection twist.
@@ -54,6 +60,9 @@ induces `[-1]` on `B^δ`, and the quotient of `C_m^δ` by its reflection is the 
 * `WeierstrassCurve.Affine.coverTwistBase`: the projection to the twisted curve.
 * `WeierstrassCurve.Affine.coverTwistBaseEquiv`: for `m = 1`, the reflection twist is the twisted
   curve.
+* `WeierstrassCurve.Affine.coverTwistRotationEquiv`: the rotations, as an isomorphism from the
+  group of `m`-th roots of unity of `M` onto the automorphism group of the reflection twist over
+  the twisted curve.
 
 ## Main results
 
@@ -67,6 +76,12 @@ induces `[-1]` on `B^δ`, and the quotient of `C_m^δ` by its reflection is the 
   `m ∣ n`.
 * `WeierstrassCurve.Affine.mem_range_coverTwistBase_iff`: the quotient by the rotations is the
   twisted curve.
+* `WeierstrassCurve.Affine.coverTwistRotation_coverTwistBase`: the rotations are automorphisms over
+  the twisted curve.
+* `WeierstrassCurve.Affine.coverTwistRotation_injective`: different roots of unity give different
+  rotations.
+* `WeierstrassCurve.Affine.coverTwistRotation_coverTwistQuotient`: the quotient maps intertwine the
+  rotations.
 * `WeierstrassCurve.Affine.coe_coverTwistBase_genericX` and
   `WeierstrassCurve.Affine.coe_coverTwistBase_genericY`: the coordinates of the twisted curve as
   functions on the cover over `M`.
@@ -74,6 +89,9 @@ induces `[-1]` on `B^δ`, and the quotient of `C_m^δ` by its reflection is the 
   on the twisted curve.
 * `WeierstrassCurve.Affine.quadraticTwistInvolution_coverReflectionTwist_eq_self_iff`: the quotient
   by the reflection is the quotient of the cover by `w`.
+* `WeierstrassCurve.Affine.isGalois_of_algebraMap_eq_coverTwistBase` and
+  `WeierstrassCurve.Affine.finrank_eq_of_algebraMap_eq_coverTwistBase`: the reflection twist is
+  Galois of degree `m` over the twisted curve.
 
 ## References
 
@@ -132,6 +150,11 @@ noncomputable abbrev coverTwistRotation (hmN : m ∣ N) :
   kummerTwistRotation hy hgen _ _ _ _ _
     fun g ζ ↦ hξ.restrictRootsOfUnity_eq_zpow_cyclotomicQuadraticCharacter hN htrace g hmN ζ
 
+/-- **Different roots of unity give different rotations of the reflection twist.** -/
+theorem coverTwistRotation_injective (hmN : m ∣ N) :
+    Function.Injective (coverTwistRotation hgen hy hS hR hnegR hξ hN htrace hmN) :=
+  kummerTwistRotation_injective _ _ _ _ _ _ _ _ (W.coverFunction_ne_neg_one n R hS hR hnegR)
+
 /-- **The quotient maps between reflection twists.** For `d ∣ m`, the quotient map
 `(P, Y) ↦ (P, Y ^ (m / d))` from the cover `Y ^ m = f` to the cover `Y ^ d = f` descends to the
 reflection twists. -/
@@ -142,6 +165,23 @@ noncomputable abbrev coverTwistQuotient {L' : Type*} [Field L'] [Algebra W.Funct
     coverReflectionTwist hgen' hz hS hR hnegR hξ hN htrace →ₐ[F]
       coverReflectionTwist hgen hy hS hR hnegR hξ hN htrace :=
   kummerTwistQuotient hy hgen _ _ _ hz hgen' _ hdm _ _
+
+/-- **The quotient maps between reflection twists intertwine the rotations**: the quotient map from
+`C_m^δ` to `C_d^δ` takes the rotation by `ζ` to the rotation by `η = ζ ^ (m / d)`. -/
+theorem coverTwistRotation_coverTwistQuotient {L' : Type*} [Field L'] [Algebra W.FunctionField L']
+    [Algebra F L'] [IsScalarTower F W.FunctionField L'] {d : ℕ} [NeZero d] {z : L'}
+    (hgen' : W.FunctionField⟮z⟯ = ⊤)
+    (hz : z ^ d = algebraMap W.FunctionField L' (W.coverFunction n R)) (hdm : d ∣ m) (hmN : m ∣ N)
+    (ζ : rootsOfUnity m M) (η : rootsOfUnity d M)
+    (hη : ((η : Mˣ) : M) = ((ζ : Mˣ) : M) ^ (m / d))
+    (x : coverReflectionTwist hgen' hz hS hR hnegR hξ hN htrace) :
+    coverTwistRotation hgen hy hS hR hnegR hξ hN htrace hmN ζ
+        (coverTwistQuotient hgen hy hS hR hnegR hξ hN htrace hgen' hz hdm x) =
+      coverTwistQuotient hgen hy hS hR hnegR hξ hN htrace hgen' hz hdm
+        (coverTwistRotation hgen' hz hS hR hnegR hξ hN htrace (hdm.trans hmN) η x) := by
+  simpa only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply] using
+    DFunLike.congr_fun (kummerTwistRotation_comp_kummerTwistQuotient hy hgen _ _ _ hz hgen' _ hdm
+      _ _ _ _ ζ η hη) x
 
 /-- **The reflection twist is a field.** When `M / F` is finite, it is the function field of a curve
 over `F`, by `isFunctionField_of_algEquiv_coverReflectionTwist`. -/
@@ -279,6 +319,16 @@ theorem mem_range_coverTwistBase_iff (hmN : m ∣ N) {ζ : rootsOfUnity m M}
   exact ⟨fun ⟨f, hf⟩ ↦ ⟨_, hf⟩,
     fun ⟨a, ha⟩ ↦ ⟨_, (congrArg _ (AlgEquiv.apply_symm_apply _ a)).trans ha⟩⟩
 
+/-- **The rotations of the reflection twist are automorphisms over the twisted curve.** -/
+@[simp]
+theorem coverTwistRotation_coverTwistBase (hmN : m ∣ N) (ζ : rootsOfUnity m M)
+    (f : (W.quadraticTwistOf t 1).toAffine.FunctionField) :
+    coverTwistRotation hgen hy hS hR hnegR hξ hN htrace hmN ζ
+        (coverTwistBase hgen hy hS hR hnegR hξ hN htrace ht f) =
+      coverTwistBase hgen hy hS hR hnegR hξ hN htrace ht f := by
+  rw [coverTwistBase, AlgHom.comp_apply]
+  exact kummerTwistRotation_kummerTwistBase ..
+
 /-- **The reflection of the twist induces `[-1]` on the twisted curve.** -/
 theorem quadraticTwistInvolution_coverTwistBase
     (f : (W.quadraticTwistOf t 1).toAffine.FunctionField) :
@@ -329,5 +379,62 @@ theorem coverTwistBaseEquiv_apply (hm : m = 1)
   simp [coverTwistBaseEquiv]
 
 end Quotients
+
+section Galois
+
+/-! ### The rotations as a Galois group -/
+
+variable [IsGalois F M] {E : Type*} [Field E] [Algebra F E]
+  (e : E ≃ₐ[F] coverReflectionTwist hgen hy hS hR hnegR hξ hN htrace)
+  {t : F} (ht : algebraMap F M t = ξ + ξ⁻¹)
+  [Algebra (W.quadraticTwistOf t 1).toAffine.FunctionField E]
+  (hB : ∀ f, e (algebraMap _ E f) = coverTwistBase hgen hy hS hR hnegR hξ hN htrace ht f)
+  (hmN : m ∣ N)
+
+/-- **The Galois group of the reflection twist over the twisted curve** is the group of `m`-th
+roots of unity of `M`, acting on `C_m^δ` by the rotations. -/
+noncomputable def coverTwistRotationEquiv :
+    rootsOfUnity m M ≃* (E ≃ₐ[(W.quadraticTwistOf t 1).toAffine.FunctionField] E) :=
+  kummerTwistRotationEquiv hy hgen _ _ _ _ _
+    (fun g ζ ↦ hξ.restrictRootsOfUnity_eq_zpow_cyclotomicQuadraticCharacter hN htrace g hmN ζ) _ e
+    (fun f ↦ (hB f).trans (by rw [coverTwistBase, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]))
+    (W.coverFunction_ne_neg_one n R hS hR hnegR)
+    (hξ.pow (by omega) (Nat.div_mul_cancel hmN).symm)
+
+/-- A root of unity acts on the reflection twist as the rotation. -/
+@[simp]
+theorem coverTwistRotationEquiv_apply (ζ : rootsOfUnity m M) (x : E) :
+    coverTwistRotationEquiv hgen hy hS hR hnegR hξ hN htrace e ht hB hmN ζ x =
+      e.symm (coverTwistRotation hgen hy hS hR hnegR hξ hN htrace hmN ζ (e x)) := by
+  rw [coverTwistRotationEquiv]
+  exact kummerTwistRotationEquiv_apply ..
+
+include hB hmN in
+/-- **The reflection twist is a Galois cover of the twisted curve.** Its Galois group is the group
+of rotations (`WeierstrassCurve.Affine.coverTwistRotationEquiv`). -/
+theorem isGalois_of_algebraMap_eq_coverTwistBase :
+    IsGalois (W.quadraticTwistOf t 1).toAffine.FunctionField E :=
+  isGalois_of_algebraMap_eq_kummerTwistBase hy hgen _ _ _ _ _
+    (fun g ζ ↦ hξ.restrictRootsOfUnity_eq_zpow_cyclotomicQuadraticCharacter hN htrace g hmN ζ) _ e
+    (fun f ↦ (hB f).trans (by rw [coverTwistBase, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]))
+    (hξ.pow (by omega) (Nat.div_mul_cancel hmN).symm)
+
+include hB hmN in
+/-- **The reflection twist has degree `m` over the twisted curve.** -/
+theorem finrank_eq_of_algebraMap_eq_coverTwistBase :
+    Module.finrank (W.quadraticTwistOf t 1).toAffine.FunctionField E = m :=
+  finrank_eq_of_algebraMap_eq_kummerTwistBase hy hgen _ _ _ _ _
+    (fun g ζ ↦ hξ.restrictRootsOfUnity_eq_zpow_cyclotomicQuadraticCharacter hN htrace g hmN ζ) _ e
+    (fun f ↦ (hB f).trans (by rw [coverTwistBase, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]))
+    (W.coverFunction_ne_neg_one n R hS hR hnegR) (hξ.pow (by omega) (Nat.div_mul_cancel hmN).symm)
+
+include hB hmN in
+/-- The reflection twist is a finite extension of the function field of the twisted curve. -/
+theorem finiteDimensional_of_algebraMap_eq_coverTwistBase :
+    FiniteDimensional (W.quadraticTwistOf t 1).toAffine.FunctionField E :=
+  .of_finrank_pos <| (finrank_eq_of_algebraMap_eq_coverTwistBase hgen hy hS hR hnegR hξ hN htrace e
+    ht hB hmN).symm ▸ NeZero.pos m
+
+end Galois
 
 end WeierstrassCurve.Affine

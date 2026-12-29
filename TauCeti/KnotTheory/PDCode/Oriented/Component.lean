@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.PDCode.Components
-public import TauCeti.Data.Fintype.Fiber
+public import TauCeti.Data.Fintype.Fiber.Basic
 public import TauCeti.GroupTheory.Perm.Basic
 
 /-! # Labelled components of oriented PD-codes
@@ -139,6 +139,13 @@ def crossingComponentOfHalfEdge (h : Fin (4 * n)) : D.CrossingComponent :=
     exact (by simp [crossingComponentOfHalfEdge, hh] :
       D.crossingComponentOfHalfEdge (D.crossingTurn h) =
         ⟦⟨D.edgePair.val (D.crossingTurn h), he⟩⟧).trans (Quotient.sound ht.symm)
+
+/-- The two half-edges on opposite slots of a crossing belong to the same component. -/
+theorem crossingComponentOfHalfEdge_halfEdge_add_two (i : Fin n) (s : Fin 4) :
+    D.crossingComponentOfHalfEdge (D.halfEdge (PDCode.crossingSlotEquiv n (i, s + 2))) =
+      D.crossingComponentOfHalfEdge (D.halfEdge (PDCode.crossingSlotEquiv n (i, s))) := by
+  rw [← PDCode.oppositeCrossingSlot_apply, ← PDCode.crossing_apply, ← PDCode.crossingTurn_crossing,
+    crossingComponentOfHalfEdge_crossingTurn]
 
 /-- A function on crossing-bearing components agrees with an arc-invariant half-edge function on
 every half-edge once it agrees on outgoing half-edges. -/
@@ -304,6 +311,16 @@ def relabelComponentEquiv (D : OrientedPDCode n)
       (D.relabel half cross).componentOfOutgoing (D.relabelOutgoingEquiv half cross h) := by
   exact D.componentEquiv_componentOfOutgoing _ _ _ _ h
 
+/-- Relabelling transports the crossing-bearing component of every half-edge to that of its
+image. -/
+@[simp] theorem relabelComponentEquiv_inl_crossingComponentOfHalfEdge (D : OrientedPDCode n)
+    (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m) (x : Fin (4 * n)) :
+    D.relabelComponentEquiv half cross (.inl (D.crossingComponentOfHalfEdge x)) =
+      .inl ((D.relabel half cross).crossingComponentOfHalfEdge (half x)) := by
+  exact D.componentEquiv_inl_crossingComponentOfHalfEdge _ (D.relabelOutgoingEquiv half cross)
+    (D.componentPermOutgoing_relabel half cross) (finCongr (by simp)) half
+    (fun _ ↦ by simp) (fun _ ↦ by simp) x
+
 /-- Relabelling fixes each crossing-free component label. -/
 @[simp] theorem relabelComponentEquiv_inr (D : OrientedPDCode n)
     (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m)
@@ -321,6 +338,15 @@ def mirrorComponentEquiv (D : OrientedPDCode n) : D.Component ≃ D.mirror.Compo
     D.mirrorComponentEquiv (D.componentOfOutgoing h) =
       D.mirror.componentOfOutgoing (D.mirrorOutgoingEquiv h) := by
   exact D.componentEquiv_componentOfOutgoing _ _ _ _ h
+
+/-- Mirroring keeps the crossing-bearing component of every half-edge. -/
+@[simp] theorem mirrorComponentEquiv_inl_crossingComponentOfHalfEdge (D : OrientedPDCode n)
+    (x : Fin (4 * n)) :
+    D.mirrorComponentEquiv (.inl (D.crossingComponentOfHalfEdge x)) =
+      .inl (D.mirror.crossingComponentOfHalfEdge x) := by
+  exact D.componentEquiv_inl_crossingComponentOfHalfEdge _ D.mirrorOutgoingEquiv
+    D.componentPermOutgoing_mirror (finCongr (by simp)) id
+    (fun _ ↦ by simp) (fun _ ↦ by simp) x
 
 /-- Mirroring fixes each crossing-free component label. -/
 @[simp] theorem mirrorComponentEquiv_inr (D : OrientedPDCode n)

@@ -58,7 +58,7 @@ conflations `Wₙ ↣ Kⁿ⁺¹ ⊞ Lⁿ ↠ Wₙ₊₁` of the cone.
 ## References
 
 * Theo Bühler, *Exact categories*, Expositiones Mathematicae **28** (2010), 1--69,
-  <https://arxiv.org/abs/0811.1480>, Definition 10.1 and Lemma 10.3.
+  <https://arxiv.org/abs/0811.1480v2>, Corollary 2.14, Definition 10.1 and Lemma 10.3.
 * Amnon Neeman, *The derived category of an exact category*, J. Algebra **135** (1990),
   388--394, Lemma 1.1.
 -/
@@ -404,7 +404,7 @@ theorem acyclic_mappingCone {K L : CochainComplex C ℤ} (φ : K ⟶ L) (hK : E.
           · rw [reassoc_of% (hue n), hpg, reassoc_of% (huv n)]
           · rw [reassoc_of% (hke n), reassoc_of% (hkv n), B.zero, zero_comp] }
     exact (E.isPullback_of_conflation_of_isIso₁ ψ (hke' n) (B.conflation n)).flip
-  -- Gluing the pullback at `m` with the pushout at `m + 1` (Bühler, Corollary 3.6).
+  -- Gluing the pullback at `m` with the pushout at `m + 1` (Bühler, Corollary 2.14).
   have hglue (m : ℤ) := E.conflation_shortComplex'_of_isPullback_of_isPushout (hl m) (sq (m + 1))
     (E.isDeflation_g (B.conflation m)) (E.isInflation_f (A.conflation (m + 1)))
   refine ⟨{

@@ -25,7 +25,7 @@ instance a single object in degree `0`, or in a negative degree, which a mixed c
 ## Main definitions
 
 * `TauCeti.MixedComplex C`: mixed complexes in `C`, with the category structure
-  `TauCeti.MixedComplex.instCategory`.
+  `TauCeti.MixedComplex.instCategory`, which is preadditive.
 * `TauCeti.MixedComplex.isoMk`: an isomorphism of mixed complexes from an isomorphism of the
   underlying `b`-complexes commuting with `B`.
 * `TauCeti.MixedComplex.forget`: the faithful functor to the underlying `b`-complex.
@@ -97,6 +97,52 @@ lemma id_hom (M : MixedComplex C) : Hom.hom (𝟙 M) = 𝟙 M.complex := rfl
 lemma comp_hom {M N P : MixedComplex C} (f : M ⟶ N) (g : N ⟶ P) :
     (f ≫ g).hom = f.hom ≫ g.hom := rfl
 
+section Preadditive
+
+variable {M N : MixedComplex C}
+
+instance : Zero (M ⟶ N) := ⟨{ hom := 0 }⟩
+
+instance : Add (M ⟶ N) := ⟨fun f g ↦ { hom := f.hom + g.hom }⟩
+
+instance : Neg (M ⟶ N) := ⟨fun f ↦ { hom := -f.hom }⟩
+
+instance : Sub (M ⟶ N) := ⟨fun f g ↦ { hom := f.hom - g.hom }⟩
+
+instance : SMul ℕ (M ⟶ N) :=
+  ⟨fun n f ↦ { hom := n • f.hom }⟩
+
+instance : SMul ℤ (M ⟶ N) :=
+  ⟨fun n f ↦ { hom := n • f.hom }⟩
+
+@[simp]
+lemma zero_hom : (0 : M ⟶ N).hom = 0 := rfl
+
+@[simp]
+lemma add_hom (f g : M ⟶ N) : (f + g).hom = f.hom + g.hom := rfl
+
+@[simp]
+lemma neg_hom (f : M ⟶ N) : (-f).hom = -f.hom := rfl
+
+@[simp]
+lemma sub_hom (f g : M ⟶ N) : (f - g).hom = f.hom - g.hom := rfl
+
+@[simp]
+lemma nsmul_hom (n : ℕ) (f : M ⟶ N) : (n • f).hom = n • f.hom := rfl
+
+@[simp]
+lemma zsmul_hom (n : ℤ) (f : M ⟶ N) : (n • f).hom = n • f.hom := rfl
+
+instance : AddCommGroup (M ⟶ N) :=
+  Function.Injective.addCommGroup Hom.hom (fun _ _ ↦ hom_ext) zero_hom add_hom neg_hom sub_hom
+    (fun f n ↦ nsmul_hom n f) (fun f n ↦ zsmul_hom n f)
+
+/-- Mixed complexes in a preadditive category form a preadditive category, with the addition of the
+underlying chain maps. -/
+instance : Preadditive (MixedComplex C) where
+
+end Preadditive
+
 /-- An isomorphism of mixed complexes from an isomorphism of the underlying `b`-complexes
 commuting with `B`. -/
 @[simps]
@@ -126,6 +172,8 @@ lemma forget_map {M N : MixedComplex C} (f : M ⟶ N) : (forget C).map f = f.hom
 instance : (forget C).Faithful where
   map_injective h := hom_ext h
 
+instance : (forget C).Additive where
+
 /-- `b B + B b = 0`, in the form `b ≫ B = -(B ≫ b)`. -/
 lemma d_B (M : MixedComplex C) (i : ℤ) :
     M.complex.d i (i - 1) ≫ M.B (i - 1) i = -(M.B i (i + 1) ≫ M.complex.d (i + 1) i) :=
@@ -139,6 +187,16 @@ lemma d_B_add_B_d_of_eq (M : MixedComplex C) {i j j' k : ℤ} (hj : j = i - 1)
     M.complex.d i j ≫ M.B j k + M.B i j' ≫ M.complex.d j' k = 0 := by
   subst hj hj' hk
   exact M.d_B_add_B_d _
+
+/-- `b B = -B b`, for all indices with `i' = i + 1` and `j' = j + 1`. -/
+lemma neg_B_comp_d (M : MixedComplex C) (i i' j j' : ℤ) (hi : i + 1 = i') (hj : j + 1 = j') :
+    (-M.B i' j') ≫ M.complex.d j' j = M.complex.d i' i ≫ M.B i j := by
+  by_cases h : i + 1 = j
+  · obtain rfl : i' = j := by omega
+    have := M.d_B_add_B_d_of_eq (i := i') (j := i) (j' := j') (k := i') (by omega) (by omega) rfl
+    rw [Preadditive.neg_comp, eq_comm]
+    exact eq_neg_of_add_eq_zero_left this
+  · rw [M.shape_B i j h, M.shape_B i' j' (by omega), neg_zero, zero_comp, comp_zero]
 
 /-- Transporting along an equality of indices commutes with `B`, on the source. -/
 @[reassoc (attr := simp)]
@@ -207,6 +265,11 @@ instance : (ofComplex C).Full where
 
 instance : (ofComplex C).Faithful where
   map_injective h := congrArg Hom.hom h
+
+instance : (ofComplex C).Additive where
+
+instance [HasZeroObject C] : HasZeroObject (MixedComplex C) :=
+  ((ofComplex C).map_isZero (isZero_zero _)).hasZeroObject
 
 end OfComplex
 

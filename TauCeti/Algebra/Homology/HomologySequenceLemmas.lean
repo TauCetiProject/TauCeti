@@ -75,15 +75,27 @@ variable, such as for the cup product in Tate cohomology.
   an isomorphism.
 * `CategoryTheory.ShortComplex.ShortExact.exists_cycles_lift_δ`: the connecting map of a short
   exact sequence of complexes, computed on all cycles at once through a pullback lift.
+* `CategoryTheory.ShortComplex.ShortExact.homologyMap_comp_δ_of_defect`: for maps between two short
+  exact sequences that commute with the differentials of the middle terms only up to a defect `h`,
+  the connecting maps satisfy `H(e) ≫ δ = δ ≫ H(a) + H(h)`; the case `h = 0` is naturality.
 * `CategoryTheory.ShortComplex.ShortExact.δ_eq_homologyMap_comp_shiftIso_hom_app`: the connecting
   map of a short exact sequence of cochain complexes is induced by a cochain map
   `ψ : S.X₃ ⟶ S.X₁⟦1⟧` once a section of `S.X₂ ⟶ S.X₃` in one degree has differential `σ' d + f ψ`.
+* `CategoryTheory.ShortComplex.ShortExact.δ_map_shiftFunctor_comp_shiftIso_hom_app`: the connecting
+  map of the shift by `n` of a short exact sequence of cochain complexes is `(-1)ⁿ` times the
+  connecting map of the sequence.
+* `CategoryTheory.ShortComplex.ShortExact.δ_comp_shiftMap_τ₁`: the maps of degree `n` induced on
+  cohomology by a morphism into the shift by `n` of a short exact sequence commute with the
+  connecting maps up to the sign `(-1)ⁿ`.
 * `CategoryTheory.ShortComplex.ShortExact.liftδIso`,
   `CategoryTheory.ShortComplex.ShortExact.liftδIso_hom_comp_homologyMap`: the connecting map of a
   short exact sequence `A ⟶ X ⟶ Q` lifts to an isomorphism `Hᵢ(Q) ≅ Hⱼ(K)` along the kernel
   `K ⟶ A` of an epimorphism `A ⟶ Y` factoring through a quasi-isomorphism `X ⟶ Y`.
 * `HomologicalComplex.HomologySequence.δ_comp_δ_eq_neg`: the connecting maps of a `3 × 3` diagram
   with short exact rows and short exact outer columns anticommute.
+* `HomologicalComplex.HomologySequence.homologyMap_δ_add_homologyMap_δ_eq_zero`: the connecting
+  maps of two sequences that receive a morphism from a common sequence `R` have sum zero, after maps
+  out of the first terms whose sum extends to the middle term of `R`.
 -/
 
 public section
@@ -357,6 +369,90 @@ lemma exists_cycles_lift_δ {i j : ι} (hij : c.Rel i j) :
 
 end CategoryTheory.ShortComplex.ShortExact
 
+/-! ### Maps that commute with the differential up to a defect
+
+Let `S` and `T` be short exact sequences of complexes, with morphisms of complexes
+`a : S.X₁ ⟶ T.X₁` and `e : S.X₃ ⟶ T.X₃`, and let `b` be compatible maps between the terms of `S.X₂`
+and `T.X₂` that commute with the differential only up to a map `h` from the quotient complex to the
+subcomplex, `b ≫ d = d ≫ b + g ≫ h ≫ f`. Then `H(e) ≫ δ = δ ≫ H(a) + H(h)`.
+
+For `X` over `T` over a base `k`, with `K` the Koszul filtration on the absolute forms
+`Ω^•_{X/k}`, an example is the multiplication by a function `r` on `T` on the sequence
+`K^1/K^2 ⟶ K^0/K^2 ⟶ K^0/K^1`: it commutes with the differentials of the outer terms, and its
+defect on the middle term is the exterior product with `dr`. The formula is then the Leibniz rule
+for `δ` (Katz–Oda, *On the differentiation of de Rham cohomology classes with respect to
+parameters*, §2). -/
+
+namespace CategoryTheory.ShortComplex.ShortExact
+
+open HomologicalComplex Limits
+
+variable {S T : ShortComplex (HomologicalComplex C c)} (hS : S.ShortExact) (hT : T.ShortExact)
+  {i j : ι} (hij : c.Rel i j) (a : S.X₁ ⟶ T.X₁) (e : S.X₃ ⟶ T.X₃)
+  {bi : S.X₂.X i ⟶ T.X₂.X i} {bj : S.X₂.X j ⟶ T.X₂.X j} {h : S.X₃.X i ⟶ T.X₁.X j}
+
+include hS hT in
+/-- The defect sends cycles to cycles. -/
+lemma iCycles_comp_defect_comp_d (hf : S.f.f j ≫ bj = a.f j ≫ T.f.f j)
+    (hd : bi ≫ T.X₂.d i j = S.X₂.d i j ≫ bj + S.g.f i ≫ h ≫ T.f.f j) (k : ι) :
+    (S.X₃.iCycles i ≫ h) ≫ T.X₁.d j k = 0 := by
+  have := hT.mono_f
+  by_cases hij : c.Rel i j; swap
+  · -- both differentials in `hd` vanish, so the defect is zero
+    have := hS.epi_g
+    have h0 : h = 0 := by
+      rw [← cancel_epi (S.g.f i), ← cancel_mono (T.f.f j)]
+      simpa [S.X₂.shape i j hij, T.X₂.shape i j hij] using hd.symm
+    simp [h0]
+  obtain ⟨P, p, x₂, x₁, h₂, h₁, _, _, _⟩ := hS.exists_cycles_lift_δ hij
+  have := hS.mono_f
+  have hx₁ : x₁ ≫ S.X₁.d j k = 0 := by
+    rw [← cancel_mono (S.f.f k), Category.assoc, ← S.f.comm, reassoc_of% h₁, d_comp_d, comp_zero,
+      zero_comp]
+  have key : x₂ ≫ S.g.f i ≫ h ≫ T.f.f j = x₂ ≫ bi ≫ T.X₂.d i j - x₁ ≫ a.f j ≫ T.f.f j := by
+    rw [hd, ← hf, reassoc_of% h₁, Preadditive.comp_add, add_sub_cancel_left]
+  rw [← cancel_epi p, ← cancel_mono (T.f.f k), comp_zero, zero_comp]
+  calc _ = (x₂ ≫ S.g.f i ≫ h ≫ T.f.f j) ≫ T.X₂.d j k := by simp [reassoc_of% h₂]
+    _ = 0 := by simp [key, reassoc_of% hx₁]
+
+/-- The formula `H(e) ≫ δ = δ ≫ H(a) + H(h)` on cycles. -/
+lemma homologyπ_homologyMap_comp_δ_of_defect (hf : S.f.f j ≫ bj = a.f j ≫ T.f.f j)
+    (hg : bi ≫ T.g.f i = S.g.f i ≫ e.f i)
+    (hd : bi ≫ T.X₂.d i j = S.X₂.d i j ≫ bj + S.g.f i ≫ h ≫ T.f.f j) (k : ι)
+    (hk : c.next j = k) :
+    S.X₃.homologyπ i ≫ HomologicalComplex.homologyMap e i ≫ hT.δ i j hij =
+      S.X₃.homologyπ i ≫ hS.δ i j hij ≫ HomologicalComplex.homologyMap a j +
+        T.X₁.liftCycles (S.X₃.iCycles i ≫ h) k hk
+          (hS.iCycles_comp_defect_comp_d hT a hf hd k) ≫ T.X₁.homologyπ j := by
+  subst hk
+  obtain ⟨P, p, x₂, x₁, h₂, h₁, hx₁, _, hδ⟩ := hS.exists_cycles_lift_δ hij
+  rw [← cancel_epi p]
+  have hT' := hT.δ_eq i j hij (p ≫ S.X₃.iCycles i ≫ e.f i) (by simp) (x₂ ≫ bi)
+    (by rw [Category.assoc, hg, reassoc_of% h₂]) (x₁ ≫ a.f j + p ≫ S.X₃.iCycles i ≫ h)
+    (by simp [hd, ← hf, reassoc_of% h₁, reassoc_of% h₂]) _ rfl
+  have e₂ : T.X₃.liftCycles (p ≫ S.X₃.iCycles i ≫ e.f i) j (c.next_eq' hij) (by simp) =
+      p ≫ HomologicalComplex.cyclesMap e i := by simp [← cancel_mono (T.X₃.iCycles i)]
+  rw [e₂] at hT'
+  rw [HomologicalComplex.homologyπ_naturality_assoc, ← Category.assoc, hT']
+  simp only [Preadditive.comp_add, reassoc_of% hδ, HomologicalComplex.homologyπ_naturality]
+  simp only [← Category.assoc, ← Preadditive.add_comp]
+  congr 1
+  simp [← cancel_mono (T.X₁.iCycles j)]
+
+/-- The formula `H(e) ≫ δ = δ ≫ H(a) + H(h)`, for a map `H` on homology induced by the defect. -/
+theorem homologyMap_comp_δ_of_defect (hf : S.f.f j ≫ bj = a.f j ≫ T.f.f j)
+    (hg : bi ≫ T.g.f i = S.g.f i ≫ e.f i)
+    (hd : bi ≫ T.X₂.d i j = S.X₂.d i j ≫ bj + S.g.f i ≫ h ≫ T.f.f j) (k : ι)
+    (hk : c.next j = k) (H : S.X₃.homology i ⟶ T.X₁.homology j)
+    (hH : S.X₃.homologyπ i ≫ H = T.X₁.liftCycles (S.X₃.iCycles i ≫ h) k hk
+      (hS.iCycles_comp_defect_comp_d hT a hf hd k) ≫ T.X₁.homologyπ j) :
+    HomologicalComplex.homologyMap e i ≫ hT.δ i j hij =
+      hS.δ i j hij ≫ HomologicalComplex.homologyMap a j + H := by
+  rw [← cancel_epi (S.X₃.homologyπ i), Preadditive.comp_add, hH,
+    hS.homologyπ_homologyMap_comp_δ_of_defect hT hij a e hf hg hd k hk]
+
+end CategoryTheory.ShortComplex.ShortExact
+
 /-! ### The connecting map from a section up to a cochain map -/
 
 namespace CategoryTheory.ShortComplex.ShortExact
@@ -391,6 +487,86 @@ lemma δ_eq_homologyMap_comp_shiftIso_hom_app (ψ : S.X₃ ⟶ S.X₁⟦(1 : ℤ
   refine (congrArg (· ≫ S.X₁.homologyπ n₁) ?_).trans (Category.assoc _ _ _)
   rw [← cancel_mono (S.X₁.iCycles n₁)]
   simp
+
+end CategoryTheory.ShortComplex.ShortExact
+
+/-! ### The connecting map of a shifted short exact sequence -/
+
+namespace CategoryTheory.ShortComplex.ShortExact
+
+variable {S : ShortComplex (CochainComplex C ℤ)} (hS : S.ShortExact)
+
+/-- **The connecting map of a shifted short exact sequence.** Let `S` be a short exact sequence of
+cochain complexes. Through the identifications `Hⁱ(K⟦n⟧) ≅ Hⁿ⁺ⁱ(K)`, the connecting map of the
+shifted sequence `S⟦n⟧` is `(-1)ⁿ` times the connecting map of `S`: the differential of `K⟦n⟧` is
+`(-1)ⁿ` times that of `K`. -/
+@[reassoc]
+lemma δ_map_shiftFunctor_comp_shiftIso_hom_app (n i j i' j' : ℤ) (hij : i + 1 = j)
+    (hi : n + i = i') (hj : n + j = j') :
+    (hS.map_of_exact (shiftFunctor (CochainComplex C ℤ) n)).δ i j (by simpa using hij) ≫
+        ((HomologicalComplex.homologyFunctor C (ComplexShape.up ℤ) 0).shiftIso n j j' hj).hom.app
+          S.X₁ =
+      n.negOnePow • (((HomologicalComplex.homologyFunctor C (ComplexShape.up ℤ) 0).shiftIso n i i'
+        hi).hom.app S.X₃ ≫ hS.δ i' j' (by simp; lia)) := by
+  obtain rfl : i' = i + n := by lia
+  obtain rfl : j' = j + n := by lia
+  obtain ⟨P, a₃, a₂, a₁, h₂, h₁, ha₁, _, hδ⟩ :=
+    hS.exists_cycles_lift_δ (i := i + n) (j := j + n) (by simp; lia)
+  have e₃ : (S.X₃.shiftCyclesIso n i (i + n) hi).inv ≫ (S.X₃⟦n⟧).iCycles i =
+      S.X₃.iCycles (i + n) := by
+    rw [Iso.inv_comp_eq, CochainComplex.shiftCyclesIso_hom_iCycles]
+    -- `(K⟦n⟧).X i` is `K.X (i + n)` by definition, and `shiftFunctorObjXIso` is the identity.
+    exact (Category.comp_id _).symm
+  have key := (hS.map_of_exact (shiftFunctor (CochainComplex C ℤ) n)).δ_eq i j
+    (by simpa using hij) (a₃ ≫ S.X₃.iCycles (i + n))
+    (by simp) a₂ h₂ (n.negOnePow • a₁)
+    (by
+      rw [Linear.units_smul_comp]
+      exact (congrArg _ h₁).trans (Linear.comp_units_smul ..).symm) (j + 1) (by simp)
+  have l₃ : (S.X₃⟦n⟧).liftCycles (a₃ ≫ S.X₃.iCycles (i + n)) j (by simpa using hij) (by simp) =
+      a₃ ≫ (S.X₃.shiftCyclesIso n i (i + n) hi).inv := by
+    rw [← cancel_mono ((S.X₃⟦n⟧).iCycles i), HomologicalComplex.liftCycles_i, Category.assoc, e₃]
+  rw [← cancel_epi ((S.X₃⟦n⟧).homologyπ i), ← cancel_epi (S.X₃.shiftCyclesIso n i (i + n) hi).inv,
+    ← cancel_epi a₃]
+  have h₀ : a₁ ≫ S.X₁.d (j + n) (j + 1 + n) = 0 := by
+    rwa [(ComplexShape.up ℤ).next_eq' (show (ComplexShape.up ℤ).Rel (j + n) (j + 1 + n) by
+      simp; lia)] at ha₁
+  have l₁ : (S.X₁⟦n⟧).liftCycles (n.negOnePow • a₁) (j + 1) (by simp)
+      (by simp [CochainComplex.shiftFunctor_obj_d', h₀]) ≫
+        (S.X₁.shiftCyclesIso n j (j + n) hj).hom =
+      n.negOnePow • S.X₁.liftCycles a₁ _ rfl ha₁ := by
+    rw [← cancel_mono (S.X₁.iCycles (j + n)), Category.assoc,
+      CochainComplex.shiftCyclesIso_hom_iCycles, HomologicalComplex.liftCycles_i_assoc,
+      Linear.units_smul_comp n.negOnePow (HomologicalComplex.liftCycles ..),
+      HomologicalComplex.liftCycles_i]
+    -- As above, `shiftFunctorObjXIso` is the identity.
+    exact Category.comp_id _
+  simp only [ShortComplex.map_X₁, ShortComplex.map_X₃] at key
+  rw [l₃, Category.assoc] at key
+  rw [reassoc_of% key, CochainComplex.homologyπ_homologyFunctor_shiftIso_hom_app, reassoc_of% l₁]
+  simp only [Linear.comp_units_smul, Linear.units_smul_comp,
+    CochainComplex.homologyπ_homologyFunctor_shiftIso_hom_app_assoc, Iso.inv_hom_id_assoc, hδ]
+
+/-- **Connecting maps commute with maps of degree `n` up to the sign `(-1)ⁿ`.** Let `S` and `T` be
+short exact sequences of cochain complexes and `φ : T ⟶ S⟦n⟧` a morphism of short complexes. The
+maps of degree `n` that `φ.τ₁` and `φ.τ₃` induce on cohomology commute with the connecting maps of
+`T` and `S` up to the sign `(-1)ⁿ`. -/
+@[reassoc]
+lemma δ_comp_shiftMap_τ₁ {T : ShortComplex (CochainComplex C ℤ)} (hT : T.ShortExact) (n : ℤ)
+    (φ : T ⟶ S.map (shiftFunctor (CochainComplex C ℤ) n)) (i j i' j' : ℤ) (hij : i + 1 = j)
+    (hi : n + i = i') (hj : n + j = j') :
+    hT.δ i j (by simpa using hij) ≫
+        (HomologicalComplex.homologyFunctor C (ComplexShape.up ℤ) 0).shiftMap φ.τ₁ j j' hj =
+      n.negOnePow • ((HomologicalComplex.homologyFunctor C (ComplexShape.up ℤ) 0).shiftMap φ.τ₃ i
+        i' hi ≫ hS.δ i' j' (by simp; lia)) := by
+  have h := HomologicalComplex.HomologySequence.δ_naturality φ hT
+    (hS.map_of_exact (shiftFunctor (CochainComplex C ℤ) n)) i j (by simpa using hij)
+  have h' := hS.δ_map_shiftFunctor_comp_shiftIso_hom_app n i j i' j' hij hi hj
+  -- `(homologyFunctor C (up ℤ) 0).shift i` is `homologyFunctor C (up ℤ) i` by definition, so
+  -- `shiftMap` is `homologyMap` followed by the identification `Hⁱ(K⟦n⟧) ≅ Hⁿ⁺ⁱ(K)`.
+  refine (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) h).trans
+    ((Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) h').trans ?_)))
+  exact (Linear.comp_units_smul ..).trans (congrArg _ (Category.assoc _ _ _).symm)
 
 end CategoryTheory.ShortComplex.ShortExact
 
@@ -642,6 +818,21 @@ private noncomputable def crossSequenceToCol₁ (h₃ : D.X₃.ShortExact) :
 end ThreeByThree
 
 namespace HomologicalComplex.HomologySequence
+
+/-- **Comparison of two connecting maps through a common sequence.** Let `a : R ⟶ T₁` and
+`b : R ⟶ T₂` be morphisms of short exact sequences of complexes, and let `u : T₁.X₁ ⟶ K` and
+`v : T₂.X₁ ⟶ K` be morphisms. If `a.τ₁ ≫ u + b.τ₁ ≫ v` factors as `R.f ≫ w`, then the maps
+`Hᵢ(R.X₃) ⟶ Hⱼ(K)` through the connecting maps of `T₁` and of `T₂` have sum zero. -/
+lemma homologyMap_δ_add_homologyMap_δ_eq_zero {R T₁ T₂ : ShortComplex (HomologicalComplex C c)}
+    (hR : R.ShortExact) (h₁ : T₁.ShortExact) (h₂ : T₂.ShortExact) (a : R ⟶ T₁) (b : R ⟶ T₂)
+    {K : HomologicalComplex C c} (u : T₁.X₁ ⟶ K) (v : T₂.X₁ ⟶ K) (w : R.X₂ ⟶ K)
+    (h : a.τ₁ ≫ u + b.τ₁ ≫ v = R.f ≫ w) (i j : ι) (hij : c.Rel i j) :
+    homologyMap a.τ₃ i ≫ h₁.δ i j hij ≫ homologyMap u j +
+      homologyMap b.τ₃ i ≫ h₂.δ i j hij ≫ homologyMap v j = 0 := by
+  -- By naturality, both composites factor through the connecting map of `R`.
+  rw [← δ_naturality_assoc a hR h₁ i j hij, ← δ_naturality_assoc b hR h₂ i j hij,
+    ← Preadditive.comp_add, ← homologyMap_comp, ← homologyMap_comp, ← homologyMap_add, h,
+    homologyMap_comp, hR.δ_comp_assoc i j hij, zero_comp]
 
 open ThreeByThree in
 /-- **The connecting maps of a `3 × 3` diagram anticommute.** Let `D` be a `3 × 3` diagram of

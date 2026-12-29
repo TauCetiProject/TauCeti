@@ -16,6 +16,7 @@ public import TauCeti.Topology.Algebra.ConstMulAction.ComponentStabilizer
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
 import TauCeti.Geometry.Lie.Exponential.Smoothness
 import TauCeti.Geometry.Lie.Subgroup.Center
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # The gauge group of a principal bundle
@@ -55,8 +56,11 @@ with the image of `evalGauge x₀` (`TauCeti.PrincipalBundle.quotientBasedGaugeG
 
 **Action on connections.** Since `Φ_u` is equivariant, the pullback `Φ_u^* A` of a connection form
 is a connection form (`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap`). The
-derivative of `Φ_u` is the right translate by `u(x)` plus the fundamental vector field of the left
-Maurer–Cartan form `θ (du)` (`TauCeti.PrincipalBundle.mfderiv_gaugeMap_apply`), so
+derivative of `Φ_u` at `x` in the direction `v` is that of the action `(y, h) ↦ y · h` at
+`(x, u x)` in the direction `(v, du_x v)`
+(`TauCeti.PrincipalBundle.mfderiv_gaugeMap_eq_mfderiv_op_smul`), which is the right translate by
+`u(x)` plus the fundamental vector field of the left Maurer–Cartan form `θ (du)`
+(`TauCeti.PrincipalBundle.mfderiv_gaugeMap_apply`), so
 
 `Φ_u^* A = Ad(u⁻¹) A + u^* θ`
 
@@ -137,6 +141,7 @@ this is the stabilizer of the connection of a reducible Seiberg–Witten configu
 ## Main results
 
 * `TauCeti.PrincipalBundle.gaugeMap_comp_gaugeMap`: `Φ_u ∘ Φ_v = Φ_{u v}`.
+* `TauCeti.PrincipalBundle.mfderiv_proj_mfderiv_gaugeMap`: `dπ (dΦ_u v) = dπ v`.
 * `TauCeti.PrincipalBundle.mulInvariantExp_mem_gaugeGroup`: exponentials of tensorial zero-forms
   are gauge functions.
 * `TauCeti.PrincipalBundle.basedGaugeGroup_op_smul`: the based gauge group only depends on the
@@ -284,6 +289,22 @@ theorem gaugeMap_injective [PrincipalBundle G P] :
   funext x
   have h' := congrFun h x
   rwa [gaugeMap_apply, gaugeMap_apply, op_smul_eq_op_smul_iff] at h'
+
+/-- The map `Φ_u : x ↦ x · u(x)` covers the identity of the base also on tangent vectors:
+`dπ (dΦ_u v) = dπ v`. -/
+theorem mfderiv_proj_mfderiv_gaugeMap {u : ManifoldTotalSpace G P → G} {x : ManifoldTotalSpace G P}
+    (hu : MDifferentiableAt (IB.prod IG) (IB.prod IG) (gaugeMap u) x)
+    (v : TangentSpace (IB.prod IG) x) :
+    mfderiv (IB.prod IG) IB (ManifoldTotalSpace.proj G P) (gaugeMap u x)
+        (mfderiv (IB.prod IG) (IB.prod IG) (gaugeMap u) x v) =
+      mfderiv (IB.prod IG) IB (ManifoldTotalSpace.proj G P) x v := by
+  -- `Φ_u` is the fibrewise map `p ↦ p · u(p)`.
+  have h : ManifoldTotalSpace.fiberwiseMap (F := G) (F' := G) (gaugeFiberMap u) = gaugeMap u := by
+    funext y
+    obtain ⟨p, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective y
+    rw [ManifoldTotalSpace.fiberwiseMap_homeomorph, homeomorph_gaugeFiberMap]
+  rw [← h] at hu ⊢
+  exact ManifoldTotalSpace.mfderiv_proj_mfderiv_fiberwiseMap hu v
 
 /-! ### The gauge group -/
 
@@ -670,6 +691,27 @@ section Connection
 variable [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
   [ContMDiffFiberBundle ∞ G P IB IG]
 
+omit [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] in
+/-- The derivative of `Φ_u(x) = x · u(x)` is the derivative of the action `(y, h) ↦ y · h` at
+`(x, u x)` in the direction `(v, du_x v)`. Only `C¹` multiplication on `G` is used. -/
+theorem mfderiv_gaugeMap_eq_mfderiv_op_smul [ContMDiffMul IG 1 G] {u : ManifoldTotalSpace G P → G}
+    {x : ManifoldTotalSpace G P} (hu : MDifferentiableAt (IB.prod IG) IG u x)
+    (v : TangentSpace (IB.prod IG) x) :
+    mfderiv (IB.prod IG) (IB.prod IG) (gaugeMap u) x v =
+      mfderiv ((IB.prod IG).prod IG) (IB.prod IG)
+        (fun p : ManifoldTotalSpace G P × G ↦ op p.2 • p.1) (x, u x)
+          (v, mfderiv (IB.prod IG) IG u x v) := by
+  have hact : MDifferentiableAt ((IB.prod IG).prod IG) (IB.prod IG)
+      (fun p : ManifoldTotalSpace G P × G ↦ op p.2 • p.1) (x, u x) :=
+    (contMDiff_op_smul (n := 1) _).mdifferentiableAt one_ne_zero
+  have hpair := MDifferentiableAt.mfderiv_prodMk_apply
+    (mdifferentiableAt_id (I := IB.prod IG) (x := x)) hu v
+  rw [mfderiv_id, ContinuousLinearMap.id_apply] at hpair
+  rw [gaugeMap_def]
+  exact (mfderiv_comp_apply_of_eq (f := fun y ↦ (y, u y))
+    (g := fun p : ManifoldTotalSpace G P × G ↦ op p.2 • p.1) x hact
+      (mdifferentiableAt_id.prodMk hu) rfl v).trans (congrArg _ hpair)
+
 omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
 /-- **The derivative of a gauge transformation.** The derivative of `x ↦ x · u(x)` is the right
 translate by `u(x)` of a tangent vector `v` plus the fundamental vector field of the left
@@ -853,12 +895,7 @@ theorem mpullback_gaugeMap (hη : IsAdTensorialForm η) {u : ManifoldTotalSpace 
   · -- `Φ_u` covers the identity, so it maps the vertical vector `ξ♯` to a vertical vector.
     rw [SmoothForm.mpullback_apply]
     refine hη.apply_eq_zero_of_mfderiv_proj_eq_zero _ (j := i) ?_
-    have hcomp := mfderiv_comp x
-      ((ManifoldTotalSpace.contMDiff_proj 1 G P IB IG).mdifferentiable one_ne_zero
-        (gaugeMap u x)) ((hΦ x).mdifferentiableAt (by simp))
-    rw [show ManifoldTotalSpace.proj G P ∘ gaugeMap u = ManifoldTotalSpace.proj G P from
-      funext (proj_gaugeMap u)] at hcomp
-    rw [update_self, ← ContinuousLinearMap.comp_apply, ← hcomp]
+    rw [update_self, mfderiv_proj_mfderiv_gaugeMap ((hΦ x).mdifferentiableAt (by simp))]
     exact mfderiv_proj_rightFundamentalVectorField x ξ
   · -- `Φ_u` commutes with right translations, which transform `η` by `Ad(g⁻¹)`.
     rw [SmoothForm.mpullback_mpullback,
@@ -942,12 +979,15 @@ end Connection
 
 section Stabilizer
 
-variable [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
-  [ContMDiffFiberBundle ∞ G P IB IG]
+variable [LieGroup IG ∞ G]
 
-omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
+section
+
+variable [∀ b, MulAction.IsPretransitive Gᵐᵒᵖ (P b)]
+
 /-- **A locally constant gauge function with central values over a preconnected base is
-constant.** Central values make it constant along the fibres, `u(x · g) = g⁻¹ u(x) g = u(x)`
+constant.** Since the action is transitive on each fibre, central values give
+`u(x · g) = g⁻¹ u(x) g = u(x)`
 (`TauCeti.ManifoldTotalSpace.apply_eq_of_isLocallyConstant_of_proj_eq`). For a commutative group
 every gauge function has central values. -/
 theorem exists_eq_const_of_mem_gaugeGroup_of_isLocallyConstant [PreconnectedSpace B]
@@ -959,14 +999,13 @@ theorem exists_eq_const_of_mem_gaugeGroup_of_isLocallyConstant [PreconnectedSpac
     ManifoldTotalSpace.apply_eq_of_isLocallyConstant_of_proj_eq hlc ?_ x x₀⟩
   -- Two points of a fibre differ by the right action, which does not change `u`.
   intro x y hxy
-  obtain ⟨g, rfl⟩ := exists_op_smul_eq_of_proj_eq hxy
+  obtain ⟨g, rfl⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G hxy
   rw [apply_op_smul_of_mem_gaugeGroup hu, mul_assoc, ← Subgroup.mem_center_iff.mp (hZ x),
     inv_mul_cancel_left]
 
-omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
 /-- **Locally constant gauge functions are determined by one value**, over a preconnected base.
-Two gauge functions agree at `x · g` exactly when they agree at `x`, since their values there are
-conjugate by `g` to their values at `x`
+Assume the action is transitive on each fibre. Two gauge functions agree at `x · g` exactly when
+they agree at `x`, since their values there are conjugate by `g` to their values at `x`
 (`TauCeti.ManifoldTotalSpace.apply_eq_of_isLocallyConstant_of_proj_eq`). -/
 theorem eq_of_isLocallyConstant_of_apply_eq [PreconnectedSpace B] {u v : gaugeGroup G P IB IG}
     (hu : IsLocallyConstant (u : ManifoldTotalSpace G P → G))
@@ -975,11 +1014,14 @@ theorem eq_of_isLocallyConstant_of_apply_eq [PreconnectedSpace B] {u v : gaugeGr
   refine Subtype.ext <| funext fun x ↦
     (ManifoldTotalSpace.apply_eq_of_isLocallyConstant_of_proj_eq (hu.comp₂ hv (· = ·))
       (fun x y hxy ↦ ?_) x x₀).mpr h
-  obtain ⟨g, rfl⟩ := exists_op_smul_eq_of_proj_eq hxy
+  obtain ⟨g, rfl⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G hxy
   simp only [apply_op_smul_of_mem_gaugeGroup u.property, apply_op_smul_of_mem_gaugeGroup v.property,
     mul_left_inj, mul_right_inj]
 
-omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
+end
+
+variable [PrincipalBundle G P]
+
 /-- **A locally constant gauge function takes values in the centralizer of the component
 stabilizer**: if `x · g` lies in the connected component of `x`, then
 `g⁻¹ u(x) g = u(x · g) = u(x)`. The component stabilizer is `TauCeti.componentStabilizer`, for the
@@ -994,7 +1036,6 @@ theorem apply_mem_centralizer_componentStabilizer_of_isLocallyConstant [Continuo
   calc g * u x = g * (g⁻¹ * u x * g) := by rw [h]
     _ = u x * g := by group
 
-omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
 /-- **A locally constant gauge function takes values in the centralizer of the identity
 component.** The component stabilizer of every point contains the identity component `G⁰`
 (`TauCeti.connectedComponent_one_subset_componentStabilizer`), so this follows from
@@ -1007,6 +1048,8 @@ theorem apply_mem_centralizer_connectedComponent_one_of_isLocallyConstant
   have := continuousMul_of_contMDiffMul IG ∞ (G := G)
   Subgroup.centralizer_le (connectedComponent_one_subset_componentStabilizer x)
     (apply_mem_centralizer_componentStabilizer_of_isLocallyConstant hu hlc x)
+
+variable [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG]
 
 namespace IsConnectionForm
 

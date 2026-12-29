@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Analysis.Fourier.ComplexMeasure.Basic
 public import TauCeti.Analysis.Fourier.Continuous
 public import TauCeti.Analysis.Fourier.Multiplier.ScalarL1
+import TauCeti.Analysis.Fourier.Convolution
 import TauCeti.Analysis.Fourier.Multiplier.Duality
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.ZeroAtInfty
@@ -27,6 +29,11 @@ as the bound. At exponent one this bound is sharp on every nonzero complex Banac
 fibre: the multiplier norm is exactly total variation. The lower bound tests the adjoint on
 Schwartz functions and uses their uniform density in C₀ and the Riesz representation norm.
 
+For a finite positive measure `μ`, averaging the translates `𝓕⁻ v (x + y)` over `y` multiplies the
+frequency datum by the characteristic function of `μ` at `2πξ`
+(`MeasureTheory.Integrable.integral_fourierInv_add_eq`). For the law `μ` of a random variable `Y`
+this is the formula for `x ↦ E f (x + Y)` in terms of `v`, for `f = 𝓕⁻ v` with `v` integrable.
+
 The Fourier character is `exp(-2πi⟪y, ξ⟫)`. No spatial integrability assumption is needed on the
 inverse Fourier input. The convolution identity uses Mathlib’s
 `VectorFourier.integral_fourierIntegral_smul_eq_flip`; the estimate uses Minkowski’s integral
@@ -45,7 +52,7 @@ open scoped ENNReal FourierTransform RealInnerProductSpace
 
 variable {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
-  [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+  [NormedAddCommGroup F] [NormedSpace ℂ F]
   {μ : Measure V} [SigmaFinite μ] {k : V → ℂ} {v : V → F}
 
 namespace TauCeti
@@ -54,30 +61,26 @@ namespace TauCeti
 on inverse transforms of integrable frequency data. -/
 theorem integral_smul_fourierInv_eq (hk : Integrable k μ) (hv : Integrable v) (x : V) :
     (∫ y, k y • 𝓕⁻ v (x - y) ∂μ) =
-      𝓕⁻ (fun ξ ↦ (∫ y, 𝐞 (-⟪y, ξ⟫) • k y ∂μ) • v ξ) x := by
-  let g : V → F := fun ξ ↦ 𝐞 ⟪ξ, x⟫ • v ξ
-  have hg : Integrable g := hv.fourierChar_smul (by fun_prop)
-  have hinner (y : V) :
-      VectorFourier.fourierIntegral 𝐞 volume (innerₗ V).flip g y = 𝓕⁻ v (x - y) := by
-    simp only [VectorFourier.fourierIntegral, LinearMap.flip_apply, innerₗ_apply_apply,
-      Real.fourierInv_eq, g]
-    apply MeasureTheory.integral_congr_ae
-    filter_upwards [] with ξ
-    rw [← mul_smul, ← Real.fourierChar.map_add_eq_mul]
-    rw [inner_sub_right]
-    simp only [sub_eq_neg_add, real_inner_comm]
-  calc
-    _ = ∫ y, k y • VectorFourier.fourierIntegral 𝐞 volume (innerₗ V).flip g y ∂μ := by
-      simp_rw [hinner]
-    _ = ∫ ξ, VectorFourier.fourierIntegral 𝐞 μ (innerₗ V) k ξ • g ξ :=
-      (VectorFourier.integral_fourierIntegral_smul_eq_flip Real.continuous_fourierChar
-        (innerSL ℝ).continuous₂ hk hg).symm
-    _ = _ := by
-      simp only [VectorFourier.fourierIntegral, innerₗ_apply_apply, Real.fourierInv_eq, g,
-        Circle.smul_def]
-      apply MeasureTheory.integral_congr_ae
-      filter_upwards [] with ξ
-      exact smul_comm _ _ _
+      𝓕⁻ (fun ξ ↦ (∫ y, 𝐞 (-⟪y, ξ⟫) • k y ∂μ) • v ξ) x :=
+  hk.integral_smul_fourierInv_sub_clm_eq hv (.id ℝ V) x
+
+/-- **Averaging over translates.** For a finite measure `μ`, the average over `y` of the translates
+`𝓕⁻ v (x + y)` of the inverse transform of integrable frequency data is the inverse transform of
+`ξ ↦ charFun μ (2πξ) • v ξ`. If the space of values is not complete, all these integrals are `0` by
+convention. -/
+theorem _root_.MeasureTheory.Integrable.integral_fourierInv_add_eq (hv : Integrable v)
+    (μ : Measure V) [IsFiniteMeasure μ] (x : V) :
+    ∫ y, 𝓕⁻ v (x + y) ∂μ = 𝓕⁻ (fun ξ ↦ charFun μ ((2 * Real.pi) • ξ) • v ξ) x := by
+  -- Reflecting the frequency reflects the inverse transform and turns `x + y` into `-x - y`.
+  have hneg (w : V → F) (z : V) : 𝓕⁻ w z = 𝓕⁻ (fun ξ ↦ w (-ξ)) (-z) := by
+    rw [Real.fourierInv_eq_fourier_neg (fun ξ ↦ w (-ξ)), neg_neg,
+      Real.fourierInv_eq_fourier_comp_neg]
+  have hsymbol (ξ : V) : ∫ y, 𝐞 (-⟪y, ξ⟫) • (1 : ℂ) ∂μ = charFun μ ((2 * Real.pi) • -ξ) := by
+    simp only [charFun_apply, Circle.smul_def, smul_eq_mul, mul_one, Real.fourierChar_apply,
+      inner_smul_right, inner_neg_right]
+  have h := integral_smul_fourierInv_eq (integrable_const (μ := μ) (1 : ℂ)) hv.comp_neg (-x)
+  simp only [hsymbol, one_smul] at h
+  simp only [hneg v, hneg (fun ξ ↦ charFun μ ((2 * Real.pi) • ξ) • v ξ), neg_add', h]
 
 /-- For integrable frequency data and `1 ≤ p ≤ ∞`, the `Lᵖ` seminorm of the inverse
 transform of the density's Fourier–Stieltjes symbol times the datum is bounded by
@@ -94,7 +97,7 @@ theorem eLpNorm_fourierInv_integral_smul_le (hk : Integrable k μ) (hv : Integra
       fun x ↦ ∫ y, k y • 𝓕⁻ v (x - y) ∂μ :=
     funext fun x ↦ (integral_smul_fourierInv_eq hk hv x).symm
   rw [heq]
-  refine (eLpNorm_integral_le_lintegral_eLpNorm hF
+  refine (eLpNorm_integral_le_lintegral_eLpNorm (by simp [Measure.support_eq_univ]) hF
     (fun y ↦ continuous_const.smul
       (hv.continuous_fourierInv.comp (continuous_sub_right y))) hp).trans (le_of_eq ?_)
   calc
@@ -109,7 +112,6 @@ end TauCeti
 
 namespace MeasureTheory.ComplexMeasure
 
-omit [CompleteSpace F] in
 /-- The translate of the inverse Fourier transform of integrable frequency data is
 integrable against every finite complex measure. -/
 theorem integrable_fourierInv_comp_sub (η : ComplexMeasure V) (hv : Integrable v) (x : V) :

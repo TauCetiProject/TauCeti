@@ -46,6 +46,11 @@ homomorphism to the group of self-diffeomorphisms. No topology on the acting gro
   of `f` consists of its iterates below the minimal period.
 * `Diffeomorph.apply_zpow_apply_of_invariant`: a function invariant under `f` is invariant under
   every integer power of `f`.
+* `Diffeomorph.exists_isCompact_superset_forall_apply_mem_iff`: if a compact group acts by
+  diffeomorphisms with continuous inverse action, every compact set lies in an invariant compact
+  set.
+* `Diffeomorph.contMDiff_apply_of_contMDiff_symm_apply`: a homomorphism `ρ` from a Lie group to a
+  diffeomorphism group is jointly smooth as `(g, x) ↦ ρ g x` once `(g, x) ↦ (ρ g)⁻¹ x` is.
 -/
 
 public section
@@ -132,12 +137,53 @@ abbrev applySubgroupContinuousConstSMul (G : Subgroup (M ≃ₘ^n⟮I, I⟯ M)) 
 
 end Evaluation
 
+section CompactGroup
+
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω}
+  {G : Type*} [Group G] [TopologicalSpace G] [CompactSpace G] {ρ : G →* (M ≃ₘ^n⟮I, I⟯ M)}
+
+/-- **Compact sets lie in invariant compact sets.** If a compact space `G` with a group structure
+acts on `M` by diffeomorphisms `ρ g` and the inverse action `(g, x) ↦ (ρ g)⁻¹ x` is continuous,
+then every compact set `K` is contained in a compact set `K'` invariant under the action. This is
+`IsCompact.exists_isCompact_superset_forall_smul_mem_iff` for the action of `G` through `ρ`. -/
+theorem exists_isCompact_superset_forall_apply_mem_iff
+    (hρ : Continuous fun p : G × M ↦ (ρ p.1).symm p.2) {K : Set M} (hK : IsCompact K) :
+    ∃ K' : Set M, IsCompact K' ∧ K ⊆ K' ∧ ∀ g x, ρ g x ∈ K' ↔ x ∈ K' := by
+  let := MulAction.compHom M ρ
+  have hsmul (g : G) (x : M) : g • x = ρ g x := by rw [MulAction.compHom_smul_def, smul_def]
+  simpa only [hsmul] using hK.exists_isCompact_superset_forall_smul_mem_iff (G := G)
+    (by simpa only [hsmul, map_inv, inv_apply] using hρ)
+
+end CompactGroup
+
+section LieGroup
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'} {m n : ℕ∞ω}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H' G] [Group G] [LieGroup J n G]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+
+/-- **Smoothness of an action from smoothness of its inverses.** For a homomorphism `ρ` from a
+`C^n` Lie group `G` to the diffeomorphism group of `M`, if `(g, x) ↦ (ρ g)⁻¹ x` is jointly `C^n`
+then so is `(g, x) ↦ ρ g x`, since `ρ g = (ρ g⁻¹)⁻¹` and inversion on `G` is `C^n`. -/
+theorem contMDiff_apply_of_contMDiff_symm_apply {ρ : G →* (M ≃ₘ^m⟮I, I⟯ M)}
+    (hρ : ContMDiff (J.prod I) I n fun p : G × M ↦ (ρ p.1).symm p.2) :
+    ContMDiff (J.prod I) I n fun p : G × M ↦ ρ p.1 p.2 :=
+  (hρ.comp (((contMDiff_inv J n).comp contMDiff_fst).prodMk contMDiff_snd)).congr fun p ↦ by
+    simp only [Function.comp_apply, map_inv]
+    rw [← inv_def, inv_inv]
+
+end LieGroup
+
 variable {n : ℕ∞ω} {G M : Type*} [Group G] [TopologicalSpace M] [ChartedSpace H M]
   [MulAction G M] [ContMDiffConstSMul I n G M]
 
 variable (I n G M) in
 /-- An action by `C^n` maps defines a homomorphism into the group of `C^n` self-diffeomorphisms.
 The individual maps are `Diffeomorph.constSmul`, with inverses given by the inverse elements. -/
+-- The body is exposed for the reason given at `Diffeomorph.constSmul`: fibres of bundles at the
+-- values of the action must reduce.
+@[expose]
 def smulMonoidHom : G →* (M ≃ₘ^n⟮I, I⟯ M) where
   toFun := constSmul I n
   map_one' := constSmul_one.trans one_def.symm
@@ -152,5 +198,11 @@ theorem smulMonoidHom_apply (g : G) :
 theorem smulMonoidHom_apply_apply (g : G) (x : M) :
     smulMonoidHom I n G M g x = g • x := by
   rw [smulMonoidHom_apply, constSmul_apply]
+
+/-- The inverse of the diffeomorphism attached to a group element acts by the inverse element. -/
+@[simp]
+theorem smulMonoidHom_symm_apply (g : G) (x : M) :
+    (smulMonoidHom I n G M g).symm x = g⁻¹ • x := by
+  rw [smulMonoidHom_apply, constSmul_symm_apply]
 
 end Diffeomorph

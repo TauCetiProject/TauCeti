@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Map
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Operator
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
+import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Map
 import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
 import TauCeti.Geometry.Symplectic.JHolomorphic.Naturality
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
@@ -47,6 +48,8 @@ along the reparametrization.
   coordinates is `TauCeti.normalCauchyRiemannLinearization_comp_right`).
 * Together these give the statement on the complex normal bundles
   (`TauCeti.SmoothEmbedding.normalMap_fiberEquiv_normalCauchyRiemannOperator_of_comp_right`).
+* When `φ` is a diffeomorphism, every smooth normal section of `f` corresponds to a smooth normal
+  section of `g` (`TauCeti.SmoothEmbedding.exists_contMDiff_normalMap_fiberEquiv_eq`).
 
 No integrability of `j`, `j'` or `J` is assumed.
 
@@ -56,6 +59,8 @@ No integrability of `j`, `j'` or `J` is assumed.
   naturality of the chart linearizations under reparametrization.
 * `TauCeti.SmoothEmbedding.normalMap_fiberEquiv_normalCauchyRiemannOperator_of_comp_right`:
   naturality of the normal Cauchy–Riemann operator under reparametrization.
+* `TauCeti.SmoothEmbedding.exists_contMDiff_normalMap_fiberEquiv_eq`: smooth sections of the complex
+  normal bundle pull back along a reparametrization by a diffeomorphism.
 
 ## References
 
@@ -297,5 +302,79 @@ theorem normalMap_fiberEquiv_normalCauchyRiemannOperator_of_comp_right (hn : n �
       (isPseudoholomorphicAt_id J _) (hJg x) (hJf (φ x)),
     normalMap_normalClass_normalChartLinearization_of_comp_right hn hn' h h2 h2' hdim hf hφ hνr
       hνr' hrel w]
+
+omit [I.Boundaryless] [I₀.Boundaryless] [I'.Boundaryless]
+  [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
+  [IsContMDiffRiemannianBundle I' 1 V (fun y : X ↦ TangentSpace I' y)] in
+/-- **Normal sections pull back along a reparametrization.** Let `f` and `g = f ∘ φ` be smooth
+embeddings with `J`-invariant tangent spaces, for a diffeomorphism `φ` of their sources. Every
+smooth section `ν` of the complex normal bundle of `f` corresponds to a smooth section `ν'` of the
+complex normal bundle of `g` under the normal maps `N` from `g` to `f`: `N (ν' y) = ν (φ y)`. -/
+theorem exists_contMDiff_normalMap_fiberEquiv_eq {f : SmoothEmbedding I I' ∞ M X}
+    {g : SmoothEmbedding I₀ I' ∞ M' X} (hn : (∞ : ℕ∞ω) ≠ 0) (φ : M' ≃ₘ⟮I₀, I⟯ M) (h : f ∘ φ = g)
+    (hdim : finrank ℝ P = finrank ℝ V - finrank ℝ E)
+    (hJf : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x hn)
+      (f.isImmersion.tangentRange x hn))
+    (hJg : ∀ x, MapsTo (J (g x)) (g.isImmersion.tangentRange x hn)
+      (g.isImmersion.tangentRange x hn))
+    {ν : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      Π x, (f.normalComplexStructure hn J hdim hJf).Fiber x}
+    (hν : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      ContMDiff I (I.prod 𝓘(ℝ, G)) ∞ (fun y ↦ TotalSpace.mk' G y (ν y))) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    letI := g.normalSpaceFiberBundle hn hdim
+    letI := g.normalSpaceVectorBundle hn hdim
+    ∃ ν' : Π x, (g.normalComplexStructure hn J hdim hJg).Fiber x,
+      ContMDiff I₀ (I₀.prod 𝓘(ℝ, G)) ∞ (fun y ↦ TotalSpace.mk' G y (ν' y)) ∧
+      ∀ y, g.normalMap f (u := φ) (v := _root_.id) hn hn (.of_eq h.symm)
+          ((g.normalComplexStructure hn J hdim hJg).fiberEquiv y (ν' y)) =
+        (f.normalComplexStructure hn J hdim hJf).fiberEquiv (φ y) (ν (φ y)) := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := g.normalSpaceFiberBundle hn hdim
+  let := g.normalSpaceVectorBundle hn hdim
+  have hsymm : _root_.id ∘ f = g ∘ φ.symm := by
+    funext x
+    simp [← h]
+  have hid (y : M') : (mfderiv I' I' (_root_.id : X → X) (g y)).IsInvertible := by
+    rw [mfderiv_id]
+    exact ⟨ContinuousLinearEquiv.refl ℝ _, rfl⟩
+  have hφ (y : M') : Function.Surjective (mfderiv I₀ I φ y) := by
+    rw [← φ.mfderivToContinuousLinearEquiv_coe (by simp)]
+    exact (φ.mfderivToContinuousLinearEquiv (by simp) y).surjective
+  set r : ∀ x, f.isImmersion.NormalSpace x hn := fun x ↦
+    (f.normalComplexStructure hn J hdim hJf).fiberEquiv x (ν x)
+  have hr : ContMDiff I (I.prod 𝓘(ℝ, P)) ∞ fun x ↦ TotalSpace.mk' P x (r x) :=
+    (f.normalComplexStructure hn J hdim hJf).contMDiff_section_fiberEquiv G
+      (f.contMDiff_normalComplexStructure (m := ∞) hn J (by simp) hdim hJf) hν
+  let N (y : M') := g.normalSpaceEquiv f (u := φ) (v := _root_.id) hn hn (hid y)
+    (hφ y) (.of_eq h.symm)
+  have hN (y : M') (w) : g.normalMap f (u := φ) (v := _root_.id) hn hn (.of_eq h.symm) w = N y w :=
+    (DFunLike.congr_fun (g.normalSpaceEquiv_toContinuousLinearMap f hn hn (hid y)
+      (hφ y) (.of_eq h.symm)) w).symm
+  have hr' : ContMDiff I₀ (I₀.prod 𝓘(ℝ, P)) ∞ fun y ↦
+      TotalSpace.mk' P (E := fun y ↦ g.isImmersion.NormalSpace y hn) y ((N y).symm (r (φ y))) := by
+    refine ((f.contMDiff_normalBundleMap (P := P) (P' := P) (r := ∞) g hn hn (by simp) (by simp)
+      hdim hdim contMDiff_id hsymm).comp (hr.comp φ.contMDiff)).congr fun y ↦ ?_
+    -- The square over `φ⁻¹` undoes the square over `φ`.
+    have hid' : ∀ {u : M' → M'} {v : X → X} (_ : u = _root_.id) (_ : v = _root_.id)
+        (h' : v ∘ g = g ∘ u), g.normalBundleMap (K := P) (K' := P) g hn hn h' = _root_.id := by
+      rintro _ _ rfl rfl _
+      exact g.normalBundleMap_id hn
+    obtain ⟨w, hw⟩ := (N y).surjective (r (φ y))
+    have hgf : g.normalBundleMap (K := P) (K' := P) f (u := φ) (v := _root_.id) hn hn h.symm
+        ⟨y, w⟩ = ⟨φ y, r (φ y)⟩ := by
+      rw [normalBundleMap_apply, ← hw, ← hN]
+    have hcomp := congrFun (g.normalBundleMap_comp (K := P) (K' := P) (K'' := P) f g hn hn hn
+      mdifferentiable_id mdifferentiable_id h.symm hsymm) ⟨y, w⟩
+    rw [hid' (funext φ.symm_apply_apply) rfl, Function.comp_apply, hgf] at hcomp
+    rw [← hw, ContinuousLinearEquiv.symm_apply_apply]
+    exact hcomp
+  exact ⟨_, (g.normalComplexStructure hn J hdim hJg).contMDiff_section_fiberEquiv_symm G
+      (g.contMDiff_normalComplexStructure (m := ∞) hn J (by simp) hdim hJg) hr', fun y ↦ by
+        rw [ContinuousLinearEquiv.apply_symm_apply, hN, ContinuousLinearEquiv.apply_symm_apply]⟩
 
 end TauCeti.SmoothEmbedding

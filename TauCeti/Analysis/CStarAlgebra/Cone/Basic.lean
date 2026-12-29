@@ -31,9 +31,10 @@ evaluation at `1`, and its kernel is the suspension.
   the `⋆`-isomorphism onto the kernel of evaluation at `0`.
 * `TauCeti.CStarCone.evalOne`, `TauCeti.CStarCone.linearCLM`,
   `TauCeti.CStarCone.quotientKerEvalOneEquiv`, `TauCeti.CStarSuspension.toCone`,
-  `TauCeti.CStarSuspension.equivKerEvalOne` and `TauCeti.CStarSuspension.mem_range_toCone_iff`:
-  the exact sequence `0 → CStarSuspension A → CStarCone A → A → 0`, with the isometric linear
-  section `a ↦ (t ↦ t • a)` of `evalOne`.
+  `TauCeti.CStarSuspension.equivKerEvalOne`, `TauCeti.CStarSuspension.mem_range_toCone_iff` and
+  `TauCeti.CStarSuspension.exact_toCone_evalOne`: the exact sequence
+  `0 → CStarSuspension A → CStarCone A → A → 0`, with the isometric linear section
+  `a ↦ (t ↦ t • a)` of `evalOne`.
 * `TauCeti.CStarSuspension.toUnitIntervalMap`: the isometric `⋆`-embedding of the suspension into
   `C(unitInterval, A)` as the loops vanishing at `0` and `1`.
 * `TauCeti.CStarCone.map` and `TauCeti.CStarSuspension.map`: functoriality for
@@ -41,6 +42,9 @@ evaluation at `1`, and its kernel is the suspension.
 * `TauCeti.CStarSuspension.symmEquiv` and `TauCeti.CStarSuspension.equivReal`: the orientation
   reversal `t ↦ 1 - t` and the `⋆`-isomorphism `CStarSuspension A ≃⋆ₐ[𝕜] C₀(ℝ, A)` through
   `t ↦ tan(π(t - 1/2))`.
+* `TauCeti.CStarSuspension.doubleEquivComplex`: the `⋆`-isomorphism
+  `CStarSuspension (CStarSuspension A) ≃⋆ₐ[𝕜] C₀(ℂ, A)` through
+  `(s, t) ↦ tan(π(s - 1/2)) + i tan(π(t - 1/2))`, with `s` the variable of the outer suspension.
 * `TauCeti.CStarSuspension.reparam`: the reparametrization `f ↦ f ∘ γ` along a continuous map
   `γ : unitInterval → unitInterval` sending `0` and `1` to endpoints, a `⋆`-endomorphism.
 
@@ -369,6 +373,37 @@ noncomputable def equivReal : CStarSuspension A ≃⋆ₐ[𝕜] C₀(ℝ, A) :=
 
 end EquivReal
 
+section DoubleEquivComplex
+
+variable {𝕜 A : Type*} [CommSemiring 𝕜] [NonUnitalNormedRing A] [StarRing A] [NormedStarGroup A]
+  [Module 𝕜 A] [ContinuousConstSMul 𝕜 A]
+
+variable (𝕜 A) in
+/-- **The double suspension as functions on the plane**: the `⋆`-isomorphism `S²A ≃ C₀(ℂ, A)`
+given by the coordinate `z = tan(π(s - 1/2)) + i tan(π(t - 1/2))`, where `s` is the variable of the
+outer suspension and `t` that of the inner one. The order of the two coordinates fixes the
+orientation of the plane. -/
+noncomputable def doubleEquivComplex : CStarSuspension (CStarSuspension A) ≃⋆ₐ[𝕜] C₀(ℂ, A) :=
+  (ZeroAtInftyContinuousMap.uncurryStarAlgEquiv 𝕜 (Ioo (0 : ℝ) 1) (Ioo (0 : ℝ) 1) A).trans
+    (ZeroAtInftyContinuousMap.congrLeftStarAlgEquiv 𝕜 A iooProdHomeomorphComplex)
+
+/-- The function on the plane attached to an element of the double suspension. -/
+@[simp]
+theorem doubleEquivComplex_apply (f : CStarSuspension (CStarSuspension A)) (z : ℂ) :
+    doubleEquivComplex 𝕜 A f z =
+      f (iooZeroOneHomeomorphReal.symm z.re) (iooZeroOneHomeomorphReal.symm z.im) := by
+  simp [doubleEquivComplex]
+
+/-- The element of the double suspension attached to a function on the plane. -/
+@[simp]
+theorem doubleEquivComplex_symm_apply (f : C₀(ℂ, A)) (s t : Ioo (0 : ℝ) 1) :
+    (doubleEquivComplex 𝕜 A).symm f s t =
+      f ⟨iooZeroOneHomeomorphReal s, iooZeroOneHomeomorphReal t⟩ := by
+  rw [← iooProdHomeomorphComplex_apply (s, t)]
+  simp [doubleEquivComplex, -iooProdHomeomorphComplex_apply]
+
+end DoubleEquivComplex
+
 section Basic
 
 variable {A B C : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
@@ -447,6 +482,10 @@ theorem mem_range_toCone_iff {f : CStarCone A} :
   ⟨fun ⟨g, hg⟩ => hg ▸ evalOne_toCone g, fun hf1 =>
     ⟨ofCone f (CStarCone.evalOne_apply f ▸ hf1), toCone_ofCone f _⟩⟩
 
+/-- The cone extension `0 → SA → CA → A → 0` is exact in the middle. -/
+theorem exact_toCone_evalOne : Function.Exact (toCone (A := A)) (CStarCone.evalOne (A := A)) :=
+  fun _ ↦ mem_range_toCone_iff.symm
+
 /-- The isometric `⋆`-homomorphism embedding `CStarSuspension A` into `C(unitInterval, A)` as the
 loops vanishing at `0` and `1`. -/
 noncomputable def toUnitIntervalMap : CStarSuspension A →⋆ₙₐ[ℂ] C(I, A) :=
@@ -479,6 +518,13 @@ theorem isometry_toUnitIntervalMap : Isometry (toUnitIntervalMap (A := A)) :=
     ofUnitIntervalMap (toUnitIntervalMap f) (toUnitIntervalMap_apply_zero f)
       (toUnitIntervalMap_apply_one f) = f :=
   toUnitIntervalMap_injective (toUnitIntervalMap_ofUnitIntervalMap _ _ _)
+
+/-- The path in `C(unitInterval, A)` of an element of the suspension is that of its image in the
+cone. -/
+@[simp]
+theorem _root_.TauCeti.CStarCone.toUnitIntervalMap_toCone (f : CStarSuspension A) :
+    CStarCone.toUnitIntervalMap (toCone f) = toUnitIntervalMap f :=
+  (rfl)
 
 /-- The range of `toUnitIntervalMap` is the set of loops vanishing at `0` and `1`. -/
 theorem mem_range_toUnitIntervalMap_iff {g : C(I, A)} :

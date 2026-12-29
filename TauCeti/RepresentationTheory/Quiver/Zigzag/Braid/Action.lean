@@ -46,10 +46,12 @@ faithfulness of the action is asserted.
 
 ## References
 
-* M. Khovanov and P. Seidel, *Quivers, Floer cohomology, and braid group actions*, J. Amer. Math.
-  Soc. 15 (2002), Section 2 and Theorem 2.5, for the type-`A` action.
 * R. S. Huerfano and M. Khovanov, *A category for the adjoint representation*, J. Algebra 246
-  (2001), Section 4.6, for the braid group action attached to an arbitrary graph.
+  (2001), Section 4.6, Proposition 7, for the braid group action attached to an arbitrary graph.
+* M. Khovanov and P. Seidel, *Quivers, Floer cohomology, and braid group actions*, J. Amer. Math.
+  Soc. 15 (2002), Proposition 2.4 and Theorem 2.5, for the corresponding action for their ring
+  `A_m`, the quotient of the zigzag algebra of the chain `0, …, m` by the relation `(0|1|0) = 0`,
+  with a different grading.
 -/
 
 public section

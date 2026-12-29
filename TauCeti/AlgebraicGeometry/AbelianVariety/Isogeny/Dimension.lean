@@ -69,4 +69,11 @@ theorem isIsogeny_of_isFinite {K : Type u} [Field K] {A B : AbelianVariety K} (f
   exact (isIsogeny_iff f).mpr ⟨inferInstance, surjective_of_isDominant_of_isClosed_range _
     (Hom.toSchemeHom f).isClosedMap.isClosed_range⟩
 
+/-- A finite homomorphism of abelian varieties is surjective exactly when source and target have the
+same dimension. -/
+theorem surjective_iff_dim_eq_of_isFinite {K : Type u} [Field K] {A B : AbelianVariety K}
+    (f : A ⟶ B) [IsFinite (Hom.toSchemeHom f)] : Surjective (Hom.toSchemeHom f) ↔ A.dim = B.dim :=
+  ⟨fun _ ↦ (isIsogeny_of_isFinite f (dim_le_of_surjective f)).dim_eq,
+    fun h ↦ (isIsogeny_of_isFinite f h.ge).surjective⟩
+
 end TauCeti.AlgebraicGeometry.AbelianVariety

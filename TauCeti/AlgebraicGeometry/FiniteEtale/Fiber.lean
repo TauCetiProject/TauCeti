@@ -73,7 +73,8 @@ These compatibilities make the étale fundamental group functorial in the scheme
 
 ## Main definitions
 
-* `TauCeti.FiniteEtaleScheme.pullback`: base change of finite étale schemes.
+* `TauCeti.FiniteEtaleScheme.pullback`: base change of finite étale schemes, with the projection
+  `TauCeti.FiniteEtaleScheme.pullbackFst` to the original scheme.
 * `TauCeti.FiniteEtaleScheme.fiber`: the geometric fibre functor at a geometric point.
 * `TauCeti.FiniteEtaleScheme.EtaleFundamentalGroup x`: the étale fundamental group `π₁(S, x)`.
 * `TauCeti.FiniteEtaleScheme.EtalePath x y`: étale paths from `x` to `y`.
@@ -122,6 +123,97 @@ theorem pullback_obj_obj (f : T ⟶ S) (X : FiniteEtaleScheme S) :
 theorem pullback_map_hom (f : T ⟶ S) {X Y : FiniteEtaleScheme S} (g : X ⟶ Y) :
     ((pullback f).map g).hom = (Over.pullback f).map g.hom :=
   (rfl)
+
+/-- The projection of the base change `X ×_S T` of a finite étale `S`-scheme `X` to `X`. -/
+-- The scheme underlying `(pullback f).obj X` is `Limits.pullback X.obj.hom f` only by unfolding
+-- `pullback` (see `pullback_obj_obj`). The projection is given a name, so that the unfolding is
+-- confined to this definition and the next three statements.
+noncomputable def pullbackFst (f : T ⟶ S) (X : FiniteEtaleScheme S) :
+    ((pullback f).obj X).obj.left ⟶ X.obj.left :=
+  Limits.pullback.fst X.obj.hom f
+
+/-- The projection `pullbackFst f X` is the first projection of the fibre product of schemes. -/
+theorem pullbackFst_def (f : T ⟶ S) (X : FiniteEtaleScheme S) :
+    pullbackFst f X = Limits.pullback.fst X.obj.hom f :=
+  (rfl)
+
+/-- The base change of a finite étale scheme is a fibre product of schemes. -/
+theorem isPullback_pullbackFst (f : T ⟶ S) (X : FiniteEtaleScheme S) :
+    IsPullback (pullbackFst f X) ((pullback f).obj X).obj.hom X.obj.hom f :=
+  .of_hasPullback X.obj.hom f
+
+/-- The projections of base changes are natural. -/
+@[reassoc]
+theorem pullback_map_fst (f : T ⟶ S) {X Y : FiniteEtaleScheme S} (α : X ⟶ Y) :
+    ((pullback f).map α).hom.left ≫ pullbackFst f Y = pullbackFst f X ≫ α.hom.left :=
+  -- By `pullback_map_hom` and `pullbackFst_def` this is the first component of `Over.pullback f`.
+  Limits.pullback.lift_fst ..
+
+/-- For a morphism `α : Z ⟶ X ×_S T` of finite étale `T`-schemes to a base change, the composite of
+`α` with the projection to `X` lies over `f : T ⟶ S`. -/
+@[reassoc]
+theorem hom_left_pullbackFst_hom (f : T ⟶ S) {Z : FiniteEtaleScheme T} {X : FiniteEtaleScheme S}
+    (α : Z ⟶ (pullback f).obj X) :
+    α.hom.left ≫ pullbackFst f X ≫ X.obj.hom = Z.obj.hom ≫ f := by
+  rw [(isPullback_pullbackFst f X).w, Over.w_assoc]
+
+/-- A morphism `α : X ⟶ Y` of finite étale `S`-schemes becomes an isomorphism after base change
+along `f : T ⟶ S` if some `T`-scheme `R` is the base change of `X`, and also that of `Y`, through
+`α`. -/
+theorem isIso_pullback_map_of_isPullback (f : T ⟶ S) {X Y : FiniteEtaleScheme S} (α : X ⟶ Y)
+    {R : Scheme.{u}} {j : R ⟶ X.obj.left} {r : R ⟶ T} (hX : IsPullback j r X.obj.hom f)
+    (hY : IsPullback (j ≫ α.hom.left) r Y.obj.hom f) : IsIso ((pullback f).map α) := by
+  have : IsIso ((Over.forget T).map ((Over.pullback f).map α.hom)) := by
+    refine IsIso.of_isIso_fac_left (f := hX.isoPullback.hom) (h := hY.isoPullback.hom) ?_
+    apply pullback.hom_ext <;> simp [Over.pullback_map_left]
+  -- By `pullback_map_hom` this is `(Over.pullback f).map α.hom`, and the types of the two morphisms
+  -- agree by unfolding `pullback`.
+  have : IsIso ((finiteEtaleSchemeProperty T).ι.map ((pullback f).map α)) :=
+    isIso_of_reflects_iso ((Over.pullback f).map α.hom) (Over.forget T)
+  exact isIso_of_reflects_iso _ (finiteEtaleSchemeProperty T).ι
+
+/-- A morphism `α : X ⟶ Y` of finite étale `S`-schemes which becomes an isomorphism after base
+change along `x : W ⟶ S` has rank one at the points of `Y` over the image of `x`. -/
+theorem finrank_hom_left_eq_one_of_isIso_pullback_map {X Y : FiniteEtaleScheme S} (α : X ⟶ Y)
+    {W : Scheme.{u}} (x : W ⟶ S) [IsIso ((pullback x).map α)] {t : Y.obj.left}
+    (ht : Y.obj.hom t ∈ Set.range x) : α.hom.left.finrank t = 1 := by
+  obtain ⟨w, hw⟩ := ht
+  obtain ⟨r, rfl, -⟩ := Scheme.Pullback.exists_preimage_pullback t w hw.symm
+  let β := (pullback x).map α
+  have hβ : IsIso β.hom.left := inferInstance
+  -- By definition `pullback x` is `Over.pullback x` on underlying schemes.
+  have hα : IsPullback β.hom.left (pullback.fst _ _) (pullback.fst _ _) α.hom.left :=
+    Over.isPullback_pullback_map_left x α.hom
+  exact (Scheme.Hom.finrank_of_isPullback _ _ _ _ hα.flip r).symm.trans
+    (congrFun ((Scheme.Hom.isIso_iff_finrank_eq β.hom.left).mp hβ) r)
+
+/-- A morphism of finite étale `S`-schemes is an isomorphism if and only if it has rank one at every
+point of the target. -/
+theorem isIso_iff_finrank_hom_left_eq_one {X Y : FiniteEtaleScheme S} (α : X ⟶ Y) :
+    IsIso α ↔ ∀ t, α.hom.left.finrank t = 1 := by
+  rw [← ObjectProperty.isIso_hom_iff, ← isIso_iff_of_reflects_iso _ (Over.forget S),
+    Over.forget_map, Scheme.Hom.isIso_iff_finrank_eq, funext_iff]
+  simp only [Over.forget_obj, Pi.one_apply]
+
+/-- The points of `S` over which a morphism of finite étale `S`-schemes is not an isomorphism form
+an open and closed subset. -/
+theorem isClopen_image_finrank_hom_left_ne_one {X Y : FiniteEtaleScheme S} (α : X ⟶ Y) :
+    IsClopen (Y.obj.hom '' {t | α.hom.left.finrank t ≠ 1}) :=
+  have hE : IsClopen {t | α.hom.left.finrank t ≠ 1} :=
+    (α.hom.left.isLocallyConstant_finrank.isClopen_fiber 1).compl
+  ⟨Y.obj.hom.isClosedMap _ hE.1, Y.obj.hom.isOpenMap _ hE.2⟩
+
+/-- **Isomorphisms of finite étale schemes are detected on a family of test schemes** `W i ⟶ S`
+which meets every nonempty open and closed subset of `S`: for instance on all geometric points, or
+on one geometric point if `S` is connected. -/
+theorem isIso_of_forall_isIso_pullback_map {X Y : FiniteEtaleScheme S} (α : X ⟶ Y) {ι : Type*}
+    {W : ι → Scheme.{u}} (x : ∀ i, W i ⟶ S)
+    (hx : ∀ C : Set S, IsClopen C → C.Nonempty → ∃ i w, x i w ∈ C)
+    (h : ∀ i, IsIso ((pullback (x i)).map α)) : IsIso α := by
+  refine (isIso_iff_finrank_hom_left_eq_one α).mpr fun t ↦ by_contra fun ht ↦ ?_
+  obtain ⟨i, w, t', ht', hw⟩ := hx _ (isClopen_image_finrank_hom_left_ne_one α) ⟨_, t, ht, rfl⟩
+  have := h i
+  exact ht' (finrank_hom_left_eq_one_of_isIso_pullback_map α (x i) ⟨w, hw.symm⟩)
 
 /-- Base change along the identity is the identity, with components those of
 `Over.pullbackId`. -/

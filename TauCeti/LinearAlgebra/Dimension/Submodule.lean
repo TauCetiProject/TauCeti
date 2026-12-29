@@ -58,9 +58,10 @@ does not enlarge the kernel. Conjugating an endomorphism by a linear equivalence
 dimension of its kernel, and a linear equivalence preserves a finite rank across universes
 (`LinearEquiv.rank_eq_natCast_iff`).
 The kernel of a surjection from a finite-dimensional space has dimension the difference of the
-dimensions, an endomorphism of a finite-dimensional space has kernel and cokernel of the same
-dimension, and the preimage of a submodule `p` inside another submodule `q` has the same
-`finrank` as the intersection `p ⊓ q` (`Submodule.finrank_comap_subtype`). The preimage of a
+dimensions, an endomorphism of a finite module over a ring with the rank–nullity property has
+kernel and cokernel of the same `finrank`, and the preimage of a submodule `p` inside another
+submodule `q` has the same `finrank` as the intersection `p ⊓ q`
+(`Submodule.finrank_comap_subtype`). The preimage of a
 finite-dimensional subspace `p` under a map `f` with finite-dimensional kernel has dimension
 `dim (range f ⊓ p) + dim (ker f)` (`LinearMap.finrank_comap`). An `R`-submodule of
 rank less than `ℵ₀` has finite-dimensional `K`-span over any division ring `K` receiving `R`
@@ -87,7 +88,8 @@ in dimension at least `j + 1` and each `W j` in dimension at least `k - j`
 (`TauCeti.exists_submodule_le_finrank_inf`); this is the dimension count behind Wielandt's
 lemma on flags of complementary dimensions. Its step adds one vector `u ∉ U` to a
 finite-dimensional `U`, which raises the dimension by one in any ambient space
-(`TauCeti.finrank_sup_span_singleton_eq_add_one`).
+(`TauCeti.finrank_sup_span_singleton_eq_add_one`); as a cardinal, the dimension of any subspace
+`U` goes up by one (`TauCeti.rank_sup_span_singleton_eq_add_one`).
 
 `TauCeti.finrank_biSup_range_le` is adapted from grh-lean (https://github.com/lsernau/grh-lean,
 Apache 2.0, Copyright 2026 Anthropic PBC), file `src/New/Spanning/SecondMoment/FewTranslates.lean`,
@@ -655,10 +657,11 @@ theorem finrank_ker_eq_sub_of_surjective {K : Type*} {M : Type v} {N : Type*} [R
   rw [(f.quotKerEquivOfSurjective hf).finrank_eq] at h
   omega
 
-/-- An endomorphism of a finite-dimensional vector space has kernel and cokernel of the same
-dimension. -/
-theorem finrank_quotient_range_eq_finrank_ker {K V : Type*} [DivisionRing K] [AddCommGroup V]
-    [Module K V] [FiniteDimensional K V] (T : V →ₗ[K] V) :
+/-- An endomorphism of a finite module over a ring with the rank–nullity property, such as a
+division ring or a commutative domain, has kernel and cokernel of the same `finrank`. -/
+theorem finrank_quotient_range_eq_finrank_ker {K : Type*} {V : Type v} [Ring K]
+    [HasRankNullity.{v} K] [StrongRankCondition K] [AddCommGroup V] [Module K V]
+    [Module.Finite K V] (T : V →ₗ[K] V) :
     Module.finrank K (V ⧸ range T) = Module.finrank K (ker T) := by
   have h₁ := Submodule.finrank_quotient_add_finrank (range T)
   have h₂ := T.finrank_range_add_finrank_ker
@@ -742,6 +745,21 @@ theorem finrank_sup_span_singleton_eq_add_one {U : Submodule K E} [FiniteDimensi
   rw [((Submodule.disjoint_span_singleton' hu0).2 hu).eq_bot, finrank_bot,
     finrank_span_singleton hu0] at h
   omega
+
+/-- Adding a vector `u ∉ U` to a subspace `U` raises its dimension, as a cardinal, by one. Neither
+`U` nor the ambient space need be finite-dimensional. -/
+theorem rank_sup_span_singleton_eq_add_one {U : Submodule K E} {u : E} (hu : u ∉ U) :
+    Module.rank K (U ⊔ K ∙ u : Submodule K E) = Module.rank K U + 1 := by
+  by_cases hU : FiniteDimensional K U
+  · rw [← Module.finrank_eq_rank, finrank_sup_span_singleton_eq_add_one hu, Nat.cast_add_one,
+      Module.finrank_eq_rank]
+  · have hU' : Cardinal.aleph0 ≤ Module.rank K U := by
+      rwa [← not_lt, Module.rank_lt_aleph0_iff]
+    refine le_antisymm ((Submodule.rank_add_le_rank_add_rank U (K ∙ u)).trans ?_) ?_
+    · gcongr
+      exact (rank_span_le _).trans (Cardinal.mk_singleton u).le
+    · rw [Cardinal.add_one_eq hU']
+      exact Submodule.rank_mono le_sup_left
 
 /-- If an increasing family `V` and a decreasing family `W` of `k` subspaces satisfy
 `dim (V l ⊓ W j) ≥ l - j + 1` for `j ≤ l`, then some `k`-dimensional subspace `U`, contained in

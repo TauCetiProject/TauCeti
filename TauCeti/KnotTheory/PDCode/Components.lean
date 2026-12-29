@@ -7,7 +7,7 @@ module
 
 public import TauCeti.KnotTheory.PDCode.Basic
 public import TauCeti.GroupTheory.Perm.OrbitCount.Basic
-import TauCeti.GroupTheory.Perm.Cycle.Reversal
+import TauCeti.Combinatorics.Enumerative.PerfectMatching.Transversal
 import TauCeti.GroupTheory.Perm.SumCongr
 
 /-! # Components of PD-codes
@@ -214,61 +214,13 @@ theorem crossingComponentCount_kink : kink.crossingComponentCount = 1 := by
 
 /-! ### Orienting an arbitrary PD-code -/
 
-/-- The undirected step relation joining each half-edge to its arc partner and to its opposite
-crossing-slot partner. -/
-private abbrev UndirectedComponentStep (P : PDCode n) (x y : Fin (4 * n)) : Prop :=
-  y = P.edgePair.val x ∨ y = P.crossingTurn x
-
-/-- A chosen representative half-edge in the undirected component of `x`. -/
-private noncomputable def undirectedComponentRep (P : PDCode n) (x : Fin (4 * n)) : Fin (4 * n) :=
-  (⟦x⟧ : Quotient (Relation.EqvGen.setoid P.UndirectedComponentStep)).out
-
-private theorem undirectedComponentRep_edgePair (P : PDCode n) (x : Fin (4 * n)) :
-    P.undirectedComponentRep (P.edgePair.val x) = P.undirectedComponentRep x :=
-  congrArg Quotient.out (Quotient.sound (.symm _ _ (.rel _ _ (Or.inl rfl))))
-
-private theorem undirectedComponentRep_crossingTurn (P : PDCode n) (x : Fin (4 * n)) :
-    P.undirectedComponentRep (P.crossingTurn x) = P.undirectedComponentRep x :=
-  congrArg Quotient.out (Quotient.sound (.symm _ _ (.rel _ _ (Or.inr rfl))))
-
-private theorem sameCycle_undirectedComponentRep_or (P : PDCode n) (x : Fin (4 * n)) :
-    P.componentPerm.SameCycle (P.undirectedComponentRep x) x ∨
-      P.componentPerm.SameCycle (P.edgePair.val (P.undirectedComponentRep x)) x := by
-  have hout : Relation.EqvGen P.UndirectedComponentStep (P.undirectedComponentRep x) x :=
-    Quotient.exact (Quotient.out_eq (⟦x⟧ : Quotient (Relation.EqvGen.setoid _)))
-  rw [P.componentPerm_def]
-  exact (P.isPerfectMatching_crossingTurn.involutive.eqvGen_iff_sameCycle
-    P.edgePair.prop.involutive).mp hout
-
-private theorem not_sameCycle_undirectedComponentRep_and (P : PDCode n) (x : Fin (4 * n)) :
-    ¬(P.componentPerm.SameCycle (P.undirectedComponentRep x) x ∧
-      P.componentPerm.SameCycle (P.edgePair.val (P.undirectedComponentRep x)) x) := by
-  rintro ⟨h₁, h₂⟩
-  have h := h₁.trans h₂.symm
-  rw [P.componentPerm_def] at h
-  exact P.isPerfectMatching_crossingTurn.not_sameCycle_self_apply P.edgePair.prop _ h
-
-private theorem sameCycle_undirectedComponentRep_edgePair_iff (P : PDCode n) (x : Fin (4 * n)) :
-    P.componentPerm.SameCycle (P.undirectedComponentRep x) (P.edgePair.val x) ↔
-      ¬P.componentPerm.SameCycle (P.undirectedComponentRep x) x := by
-  have hrev : P.componentPerm.SameCycle (P.undirectedComponentRep x) (P.edgePair.val x) ↔
-      P.componentPerm.SameCycle (P.edgePair.val (P.undirectedComponentRep x)) x := by
-    rw [P.componentPerm_def,
-      ← P.isPerfectMatching_crossingTurn.involutive.sameCycle_apply_apply_iff
-        P.edgePair.prop.involutive,
-      P.edgePair.apply_apply]
-  have hor := P.sameCycle_undirectedComponentRep_or x
-  have hand := P.not_sameCycle_undirectedComponentRep_and x
-  tauto
-
-private theorem sameCycle_undirectedComponentRep_crossingTurn_iff (P : PDCode n)
-    (x : Fin (4 * n)) :
-    P.componentPerm.SameCycle (P.undirectedComponentRep x) (P.crossingTurn x) ↔
-      ¬P.componentPerm.SameCycle (P.undirectedComponentRep x) x := by
-  have hturn : P.crossingTurn x = P.componentPerm (P.edgePair.val x) := by
-    simp [P.edgePair.apply_apply]
-  rw [hturn, sameCycle_apply_right]
-  exact P.sameCycle_undirectedComponentRep_edgePair_iff x
+/-- Some set of half-edges contains exactly one end of each arc and exactly one end of each local
+strand at a crossing. -/
+private theorem exists_isInvolutionTransversal_crossingTurn_edgePair (P : PDCode n) :
+    ∃ T : Finset (Fin (4 * n)), IsInvolutionTransversal P.crossingTurn Finset.univ T ∧
+      IsInvolutionTransversal P.edgePair.val Finset.univ T :=
+  PerfectMatching.exists_isInvolutionTransversal_pair
+    ⟨P.crossingTurn, P.isPerfectMatching_crossingTurn⟩ P.edgePair
 
 /-- Equip an arbitrary unoriented PD-code `P` with a consistent orientation on every component:
 each undirected crossing-bearing component splits into two opposite directed orbits of
@@ -277,28 +229,13 @@ each undirected crossing-bearing component splits into two opposite directed orb
 noncomputable def orient (P : PDCode n) (crossingless : Multiset Bool)
     (hcard : crossingless.card = P.crossinglessComponentCount) : OrientedPDCode n where
   toPDCode := P
-  orientation h :=
-    @decide (P.componentPerm.SameCycle (P.undirectedComponentRep h) h) (Classical.dec _)
+  orientation h := decide (h ∈ P.exists_isInvolutionTransversal_crossingTurn_edgePair.choose)
   orientation_edgePair h := by
-    classical
-    simp only [undirectedComponentRep_edgePair]
-    by_cases hc : P.componentPerm.SameCycle (P.undirectedComponentRep h) h
-    · have hnc := (P.sameCycle_undirectedComponentRep_edgePair_iff h).not.mpr (not_not.mpr hc)
-      simp [hc, hnc]
-    · have hc' := (P.sameCycle_undirectedComponentRep_edgePair_iff h).mpr hc
-      simp [hc, hc']
+    simp [P.exists_isInvolutionTransversal_crossingTurn_edgePair.choose_spec.2.mem_iff_notMem h]
   orientation_oppositeCrossingSlot i slot := by
-    classical
-    have hslot : P.halfEdge (crossingSlotEquiv n (i, oppositeCrossingSlot slot)) =
-        P.crossingTurn (P.halfEdge (crossingSlotEquiv n (i, slot))) := by
-      rw [P.crossingTurn_crossing, P.crossing_apply]
-    set h := P.halfEdge (crossingSlotEquiv n (i, slot))
-    rw [hslot, undirectedComponentRep_crossingTurn]
-    by_cases hc : P.componentPerm.SameCycle (P.undirectedComponentRep h) h
-    · have hnc := (P.sameCycle_undirectedComponentRep_crossingTurn_iff h).not.mpr (not_not.mpr hc)
-      simp [hc, hnc]
-    · have hc' := (P.sameCycle_undirectedComponentRep_crossingTurn_iff h).mpr hc
-      simp [hc, hc']
+    rw [← P.crossing_apply i (oppositeCrossingSlot slot), ← P.crossingTurn_crossing]
+    simp [P.exists_isInvolutionTransversal_crossingTurn_edgePair.choose_spec.1.mem_iff_notMem
+      (P.halfEdge (crossingSlotEquiv n (i, slot)))]
   crossinglessComponents := crossingless
   card_crossinglessComponents := hcard
 

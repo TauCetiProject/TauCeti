@@ -37,8 +37,6 @@ are the degrees of the group.
 
 ## Main results
 
-* `TauCeti.GradedAlgebra.map_aeval_weightedHomogeneousSubmodule`: the weighted homogeneous
-  polynomials of weight `n` map onto `𝒜 n` under a surjective evaluation at homogeneous elements.
 * `TauCeti.GradedAlgebra.finrank_eq_natCard_weight`: for a polynomial presentation,
   `Module.finrank (𝒜 n)` equals `Nat.card` of the exponent vectors of weight `n`; when there are
   infinitely many such vectors both sides are `0`.
@@ -65,17 +63,6 @@ namespace TauCeti.GradedAlgebra
 
 variable {R A ι : Type*} [CommRing R] [CommRing A] [Algebra R A] (𝒜 : ℕ → Submodule R A)
   [GradedAlgebra 𝒜] {f : ι → A} {d : ι → ℕ}
-
-/-- If evaluation at homogeneous elements `f i ∈ 𝒜 (d i)` is surjective, it maps the polynomials
-that are weighted homogeneous of weight `n` for the weights `d` onto `𝒜 n`. -/
-theorem map_aeval_weightedHomogeneousSubmodule (hf : ∀ i, f i ∈ 𝒜 (d i))
-    (hsurj : Function.Surjective (aeval (R := R) f)) (n : ℕ) :
-    (weightedHomogeneousSubmodule R d n).map (aeval f).toLinearMap = 𝒜 n := by
-  refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun φ hφ ↦ hφ.aeval_mem hf) fun x hx ↦ ?_
-  -- The weight-`n` component of a preimage of `x` maps to the degree-`n` component of `x`.
-  obtain ⟨φ, rfl⟩ := hsurj x
-  exact ⟨weightedHomogeneousComponent d n φ, weightedHomogeneousComponent_mem d φ n,
-    (aeval_weightedHomogeneousComponent 𝒜 hf φ n).trans (DirectSum.decompose_of_mem_same 𝒜 hx)⟩
 
 /-- **Dimensions of a graded polynomial algebra.** If evaluation at homogeneous elements
 `f i ∈ 𝒜 (d i)` is bijective, then `Module.finrank (𝒜 n)` equals `Nat.card` of the exponent

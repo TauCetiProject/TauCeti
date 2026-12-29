@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Dimension.DirectSum
-public import TauCeti.LinearAlgebra.TensorProduct.Submodule
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 public import TauCeti.LowDimTopology.Heegaard.AddBasepoint.Summand
 public import TauCeti.LowDimTopology.Heegaard.LensSpace.Summand
 public import TauCeti.LowDimTopology.Heegaard.Stabilization.Summand
@@ -232,7 +232,6 @@ direct sum of its summands over the `ε`-classes. -/
 theorem isInternal_hatHomologySummand : DirectSum.IsInternal (H.hatHomologySummand hd) := by
   have := Fintype.ofFinite H.EpsilonClass
   exact LinearMap.isInternal_range_homologyMap Finset.univ
-    (fun c => LinearMap.ext (epsilonProjection_epsilonProjection c))
     (fun _ _ h => LinearMap.ext (epsilonProjection_epsilonProjection_of_ne h))
     sum_epsilonProjection_eq_id
 

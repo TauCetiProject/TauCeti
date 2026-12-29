@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
+-- Proof-only: the map from the representation induced from a stable submodule.
+import TauCeti.RepresentationTheory.Induction.Imprimitivity
 
 /-!
 # Recognising a finite-dimensional induced representation
@@ -24,6 +26,10 @@ induced from `H` intrinsically, as data inside `V`: `ρ ≅ Ind_H^G σ` for some
 `[G : H] · dim W ≤ dim V`. The intrinsic form is what makes induction comparable across groups
 with the same image in `GL(V)`, where the induced representations themselves live on different
 spaces.
+
+The map `Ind_H^G W → V`, the criterion that `V` is the direct sum of the translates of `W` over
+`G ⧸ H`, for any subgroup and over any commutative ring, and its case of index two are in
+`TauCeti.RepresentationTheory.Induction.Imprimitivity`.
 
 ## Main statements
 
@@ -49,28 +55,6 @@ variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
 
 namespace Subrepresentation
 
-/-- The map `Ind_H^G W → V` adjoint to the inclusion of an `H`-stable subspace `W`, as an
-intertwining map; it sends `⟦g ⊗ w⟧` to `ρ g⁻¹ w`. -/
-private noncomputable def indLift (W : Subrepresentation (ρ.comp H.subtype)) :
-    IntertwiningMap (ind H.subtype W.toRepresentation) ρ where
-  toLinearMap := IndV.lift H.subtype W.toSubmodule.subtype fun _ ↦ LinearMap.ext fun _ ↦ rfl
-  isIntertwining' :=
-    IndV.lift_comp_ind H.subtype W.toSubmodule.subtype fun _ ↦ LinearMap.ext fun _ ↦ rfl
-
-private theorem indLift_mk_inv (W : Subrepresentation (ρ.comp H.subtype)) (g : G)
-    (w : W.toSubmodule) :
-    indLift W (IndV.mk H.subtype W.toRepresentation g⁻¹ w) = ρ g w := by
-  simpa only [indLift, IntertwiningMap.coe_mk, Submodule.subtype_apply, inv_inv] using
-    IndV.lift_mk (ρ := W.toRepresentation) (τ := ρ) H.subtype W.toSubmodule.subtype
-      (fun _ ↦ LinearMap.ext fun _ ↦ rfl) g⁻¹ w
-
-/-- The map `Ind_H^G W → V` is onto as soon as the translates of `W` span `V`. -/
-private theorem surjective_indLift (W : Subrepresentation (ρ.comp H.subtype))
-    (hW : ⨆ g, W.toSubmodule.map (ρ g) = ⊤) : Function.Surjective (indLift W) := by
-  refine LinearMap.range_eq_top.1 (eq_top_iff.2 (hW ▸ iSup_le fun g ↦ ?_))
-  rintro _ ⟨w, hw, rfl⟩
-  exact ⟨_, indLift_mk_inv W g ⟨w, hw⟩⟩
-
 /-- **Spanning translates bound the dimension.** If the translates `ρ g W` of an `H`-stable
 subspace `W` span `V`, then `dim V ≤ [G : H] · dim W`. -/
 theorem finrank_le_index_mul_finrank_of_iSup_map_eq_top [H.FiniteIndex]
@@ -79,7 +63,7 @@ theorem finrank_le_index_mul_finrank_of_iSup_map_eq_top [H.FiniteIndex]
   by_cases hV : FiniteDimensional k V
   · rw [← finrank_indV W.toRepresentation]
     exact LinearMap.finrank_le_finrank_of_surjective (f := (indLift W).toLinearMap)
-      (surjective_indLift W hW)
+      (indLift_surjective W hW)
   · rw [finrank_of_not_finite hV]
     exact Nat.zero_le _
 
@@ -89,7 +73,7 @@ theorem nonempty_equiv_ind_of_iSup_map_eq_top [H.FiniteIndex] [FiniteDimensional
     (W : Subrepresentation (ρ.comp H.subtype)) (hW : ⨆ g, W.toSubmodule.map (ρ g) = ⊤)
     (hdim : H.index * finrank k W.toSubmodule ≤ finrank k V) :
     Nonempty (ρ.Equiv (ind H.subtype W.toRepresentation)) := by
-  have hsurj := surjective_indLift W hW
+  have hsurj := indLift_surjective W hW
   have hfin : finrank k (IndV H.subtype W.toRepresentation) = finrank k V := by
     rw [finrank_indV]
     exact le_antisymm hdim (finrank_le_index_mul_finrank_of_iSup_map_eq_top W hW)
@@ -110,7 +94,7 @@ theorem Equiv.exists_iSup_map_eq_top [H.FiniteIndex] {U : Type*} [AddCommGroup U
   -- `W` is the image in `V` of the generators `⟦1 ⊗ u⟧` of the induced representation.
   let f : U →ₗ[k] V := e.symm.toLinearMap ∘ₗ IndV.mk H.subtype σ 1
   have hf : Function.Injective f :=
-    e.symm.injective.comp (IndV.mk_one_injective H.subtype_injective σ)
+    e.symm.injective.comp (IndV.mk_injective H.subtype_injective σ 1)
   -- The translate of `⟦1 ⊗ u⟧` by `g` is the generator `⟦g⁻¹ ⊗ u⟧`.
   have hρf (g : G) (u : U) : ρ g (f u) = e.symm (IndV.mk H.subtype σ g⁻¹ u) := by
     have := e.symm.toIntertwiningMap.isIntertwining (g := g) (v := IndV.mk H.subtype σ 1 u)

@@ -76,8 +76,8 @@ private theorem exists_padicInt_hom {ρ : Representation E I V} (hρ : ∀ v, Co
   · have hg : g y = s ⟨σ, hσ⟩ := Subtype.ext hy.symm
     rw [MonoidHom.comp_apply, hg, hh₀, hr]
 
-variable [TopologicalSpace E] [ContinuousMul E] [Algebra ℚ_[ℓ] E] [ContinuousSMul ℚ_[ℓ] E]
-  [Module ℚ V] [ContinuousAdd V] [ContinuousSMul E V] [T2Space V]
+variable [TopologicalSpace E] [Algebra ℚ_[ℓ] E] [ContinuousSMul ℚ_[ℓ] E] [Module ℚ V]
+  [ContinuousAdd V] [ContinuousSMul E V] [T2Space V]
 
 /-- **Existence of the exponential monodromy.** Let `t : I → ℤ_ℓ` be a continuous surjective
 character of a compact group and `ρ` a representation of `I` which is continuous in each vector.

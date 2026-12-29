@@ -74,6 +74,7 @@ self-adjoint for the scalar product with kernel `Π`. For alphabets of different
   fraction ring that permutes the variables along `σ` sends `xᵢ` to `x_{σ i}`, and carries the
   coefficient and the shift of `I` to those of `σ I`.
 * `TauCeti.Macdonald.difference_self`: `D_N^N = t^{N(N-1)/2} τ_{all}`.
+* `TauCeti.Macdonald.difference_t_one_eq_sum_shift`: at `t = 1`, `D_N^r = ∑_{|I| = r} τ_I`.
 * `TauCeti.Macdonald.algebraMap_rescale_alternant`: rescaling the variables in `I` by `t`
   multiplies `a_δ` by `t^{|I|(|I|-1)/2}` times the coefficient of `I`.
 * `TauCeti.Macdonald.algebraMap_alternant_mul_difference`: the alternant form
@@ -82,6 +83,7 @@ self-adjoint for the scalar product with kernel `Π`. For alphabets of different
   exponent vector `α`,
   `∑_{|I| = r} (τ_{t,I} a_α) (τ_{q,I} f) = ∑ᵢ cᵢ e_r(t^{α j} q^{dᵢ j}) a_{α + dᵢ}`, the counterpart
   of `TauCeti.sum_monomial_mul_alternant` for the rescalings.
+* `TauCeti.Macdonald.sum_rescale_alternant`: `∑_{|I| = r} τ_{q,I} a_α = e_r(q^{α j}) a_α`.
 * `TauCeti.Macdonald.algebraMap_alternant_mul_difference_sum_monomial`: for symmetric
   `f = ∑ᵢ cᵢ x^{dᵢ}`, `a_δ · D_N^r f = ∑ᵢ cᵢ e_r(t^j q^{dᵢ j} : j < N) a_{δ + dᵢ}`.
 * `TauCeti.Macdonald.pow_card_mul_one_add_sub_one_mul_sum_prod_div_comm`: the kernel identity for
@@ -313,6 +315,20 @@ theorem difference_eq_zero_of_lt (q t : R) {r : ℕ} (hr : N < r) (f : MvPolynom
 theorem coefficient_univ (t : R) :
     (coefficient t univ : FractionRing (MvPolynomial (Fin N) R)) = 1 := by
   simp [coefficient_def]
+
+/-- At `t = 1` every coefficient is one. -/
+@[simp]
+theorem coefficient_one (I : Finset (Fin N)) :
+    (coefficient 1 I : FractionRing (MvPolynomial (Fin N) R)) = 1 := by
+  rw [coefficient_def]
+  refine prod_eq_one fun i hi ↦ prod_eq_one fun j hj ↦ ?_
+  have hij : i ≠ j := fun h ↦ (mem_sdiff.1 hj).2 (h ▸ hi)
+  rw [map_one, one_mul, div_self (sub_ne_zero.2 (coordinate_injective.ne hij))]
+
+/-- At `t = 1` the operator `D_N^r` is the sum of the `q`-shifts of the sets of `r` variables. -/
+theorem difference_t_one_eq_sum_shift (q : R) (r : ℕ) (f : MvPolynomial (Fin N) R) :
+    difference q 1 r f = ∑ I ∈ (univ : Finset (Fin N)).powersetCard r, shift q I f := by
+  simp [difference_def]
 
 /-- The top difference operator `D_N^N` is `t^{N(N-1)/2}` times the shift of all variables. -/
 theorem difference_self (q t : R) (f : MvPolynomial (Fin N) R) :
@@ -766,6 +782,16 @@ theorem sum_rescale_alternant_mul_rescale (q t : R) (r : ℕ) (α : σ → ℕ) 
   simp only [← smul_sum, sum_rescale_rename_mul_rescale hf, ← Units.smul_def]
   rw [← antisymmetrization_apply, hH]
   simp only [map_sum, antisymmetrization_monomial, Finsupp.coe_equivFunOnFinite_symm, smul_eq_C_mul]
+
+omit [IsDomain R] in
+/-- The sum of the `q`-rescalings of the sets of `r` variables multiplies the alternant `a_α` by
+`e_r(q^{α j})`, the `r`-th elementary symmetric function of the family `q^{α j}` indexed by the
+variables `j`. -/
+theorem sum_rescale_alternant (q : R) (r : ℕ) (α : σ → ℕ) :
+    ∑ I ∈ (univ : Finset σ).powersetCard r,
+        rescale (fun k ↦ if k ∈ I then q else 1) (TauCeti.alternant σ R α) =
+      ((univ : Finset σ).val.map fun j ↦ q ^ α j).esymm r • TauCeti.alternant σ R α := by
+  simpa using sum_rescale_alternant_mul_rescale 1 q r α {()} (fun _ ↦ 0) (fun _ ↦ (1 : R)) (by simp)
 
 end AlternantForm
 

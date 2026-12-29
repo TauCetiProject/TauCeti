@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Log
+public import Mathlib.FieldTheory.Perfect
+public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.RingTheory.Derivation.PBasis
 public import TauCeti.RingTheory.Kaehler.DualDerivation
 public import TauCeti.RingTheory.Kaehler.Frobenius
+import Mathlib.Algebra.CharP.Algebra
+import TauCeti.Algebra.CharP.Lemmas
 
 /-!
 # `p`-bases and Kähler differentials
@@ -25,7 +29,9 @@ the existence of possibly infinite `p`-bases yields the equivalences between `p`
 `k`-linear independence of differentials, between `p`-bases and `k`-bases of `Ω[k⁄R]`, the kernel
 identification `ker (D R k) = k ^ p`, the finiteness criterion
 `FiniteDimensional k Ω[k⁄R] ↔ FiniteDimensional (frobenius k p).fieldRange k`, and the degree
-formula `[k : k ^ p] = p ^ dim_k Ω[k⁄R]` when `[k : k ^ p]` is finite.
+formula `[k : k ^ p] = p ^ dim_k Ω[k⁄R]` when `[k : k ^ p]` is finite. For an integrally closed
+domain `A` over a perfect ring of characteristic `p`, the kernel of `D R A` is again the set of
+`p`-th powers: a `p`-th root exists in the fraction field, and it is integral over `A`.
 
 ## Main definitions
 
@@ -54,10 +60,14 @@ formula `[k : k ^ p] = p ^ dim_k Ω[k⁄R]` when `[k : k ^ p]` is finite.
 * `TauCeti.isPBasis_iff_linearIndependent_and_span_D`: a family is a `p`-basis iff its
   differentials form a `k`-basis of `Ω[k⁄R]`.
 * `TauCeti.D_eq_zero_iff_mem_fieldRange_frobenius`: `D R k x = 0 ↔ x ∈ (frobenius k p).fieldRange`.
+* `TauCeti.exists_pow_eq_iff_D_eq_zero`: in an integrally closed domain `A` over a perfect ring `R`,
+  `x` is a `p`-th power if and only if `D R A x = 0`.
 * `TauCeti.finiteDimensional_kaehlerDifferential_iff`: `Ω[k⁄R]` is finite-dimensional over `k` iff
   `k` is finite-dimensional over `k ^ p`.
 * `TauCeti.finrank_fieldRange_frobenius_eq_pow_finrank_kaehlerDifferential`:
   `[k : k ^ p] = p ^ Module.finrank k Ω[k⁄R]` when `[k : k ^ p]` is finite.
+* `TauCeti.finrank_kaehlerDifferential_le_of_rank_le_pow`: `dim_k Ω[k⁄R] ≤ n` when
+  `[k : k ^ p] ≤ p ^ n`, for any base ring `R`.
 * `TauCeti.log_finrank_fieldRange_frobenius_eq_finrank_kaehlerDifferential`:
   the logarithmic degree formula with no finiteness assumption.
 * `TauCeti.subsingleton_kaehlerDifferential_iff_perfectRing`: `Ω[k⁄R]` vanishes iff `k` is perfect.
@@ -279,6 +289,24 @@ theorem finrank_fieldRange_frobenius_eq_pow_finrank_kaehlerDifferential (p : ℕ
   rw [ht.finrank_fieldRange_frobenius, Nat.card_eq_fintype_card,
     Module.finrank_eq_card_basis (ht.kaehlerBasis hR)]
 
+/-- If `k` has degree at most `p ^ n` over `k ^ p`, then `Ω[k⁄R]` has dimension at most `n`, for any
+base ring `R`. -/
+theorem finrank_kaehlerDifferential_le_of_rank_le_pow (p : ℕ) [hp : Fact p.Prime] (R : Type*)
+    {k : Type*} [CommRing R] [Field k] [ExpChar k p] [Algebra R k] {n : ℕ}
+    (hrank : Module.rank (frobenius k p).fieldRange k ≤ (p ^ n : ℕ)) :
+    Module.finrank k Ω[k⁄R] ≤ n := by
+  -- `Ω[k⁄R]` is a quotient of `Ω[k⁄ℤ]`, to which the degree formula applies.
+  have hZ (r : ℤ) : algebraMap ℤ k r ∈ (frobenius k p).fieldRange := by simp
+  have : FiniteDimensional (frobenius k p).fieldRange k :=
+    Module.rank_lt_aleph0_iff.mp (hrank.trans_lt Cardinal.natCast_lt_aleph0)
+  have : FiniteDimensional k Ω[k⁄ℤ] :=
+    (finiteDimensional_kaehlerDifferential_iff p ℤ k hZ).mpr this
+  rw [← Module.finrank_eq_rank, Nat.cast_le,
+    finrank_fieldRange_frobenius_eq_pow_finrank_kaehlerDifferential p ℤ k hZ] at hrank
+  exact (LinearMap.finrank_le_finrank_of_surjective
+    (KaehlerDifferential.map_surjective ℤ R k)).trans
+      ((Nat.pow_le_pow_iff_right hp.out.one_lt).mp hrank)
+
 /-- The base-`p` logarithm of the Frobenius degree equals the dimension of the field
 differentials over any base mapping into `k ^ p`. For infinite degree both sides are zero
 by the convention for `Module.finrank`. -/
@@ -329,6 +357,30 @@ theorem IsPBasis.coordDerivation_eq_dualDerivation {b : ι → k} (hb : IsPBasis
   · simp [hij]
 
 end DualDerivation
+
+/-- **The kernel of the universal derivation of a normal domain in characteristic `p`.** Over a
+perfect ring `R` of prime characteristic `p`, an element of an integrally closed domain `A` is a
+`p`-th power in `A` if and only if its differential in `Ω[A⁄R]` is zero. -/
+theorem exists_pow_eq_iff_D_eq_zero (p : ℕ) [Fact p.Prime] {R A : Type*} [CommRing R] [CharP R p]
+    [PerfectRing R p] [CommRing A] [IsDomain A] [IsIntegrallyClosed A] [Algebra R A] {x : A} :
+    (∃ z : A, z ^ p = x) ↔ D R A x = 0 := by
+  have : CharP A p := charP_of_ringHom_of_prime (algebraMap R A) p
+  constructor
+  · rintro ⟨z, rfl⟩
+    exact (D R A).map_pow_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero A p) z
+  · intro hx
+    let F := FractionRing A
+    have : CharP F p := charP_of_injective_algebraMap (IsFractionRing.injective A F) p
+    have hR (r : R) : algebraMap R F r ∈ (frobenius F p).fieldRange := by
+      obtain ⟨s, rfl⟩ := surjective_frobenius R p r
+      exact ⟨algebraMap R F s, by simp [frobenius_def]⟩
+    have hxF : D R F (algebraMap A F x) = 0 := by
+      rw [← KaehlerDifferential.map_D R R A F, hx, map_zero]
+    obtain ⟨z, hz⟩ := (D_eq_zero_iff_mem_fieldRange_frobenius hR _).mp hxF
+    rw [frobenius_def] at hz
+    obtain ⟨w, rfl⟩ := IsIntegrallyClosed.exists_algebraMap_eq_of_isIntegral_pow (R := A)
+      (Fact.out : p.Prime).pos (hz ▸ isIntegral_algebraMap : IsIntegral A (z ^ p))
+    exact ⟨w, IsFractionRing.injective A F (by rw [map_pow, hz])⟩
 
 end TauCeti
 

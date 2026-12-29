@@ -12,6 +12,14 @@ public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 For positive endpoints, the integral of a complex power with exponent `-s` is a
 difference of endpoint powers divided by `1 - s` when `s ≠ 1`.
+
+For a complex base `a ≠ 1`, the integral of `w ↦ a ^ w` in the exponent, along the segment from
+`c` to `z`, is `(a ^ z - a ^ c) / log a`.
+
+## Main results
+
+* `TauCeti.integral_cpow_neg_of_pos`: the integral of `t ^ (-s)` between positive endpoints.
+* `Complex.integral_segment_const_cpow`: the integral of `w ↦ a ^ w` along a segment.
 -/
 
 public section
@@ -26,3 +34,35 @@ theorem integral_cpow_neg_of_pos {a b : ℝ} {s : ℂ} (ha : 0 < a) (hb : 0 < b)
   rw [integral_cpow (Or.inr ⟨neg_injective.ne hs, h0⟩), neg_add_eq_sub]
 
 end TauCeti
+
+namespace Complex
+
+/-- For `a ≠ 1`, the integral of `w ↦ a ^ w` along the segment from `c` to `z` is
+`(a ^ z - a ^ c) / log a`. At `a = 0` both sides are `0`. -/
+theorem integral_segment_const_cpow (c z : ℂ) {a : ℂ} (ha : a ≠ 1) :
+    ∫ s in (0 : ℝ)..1, a ^ (c + s * (z - c)) * (z - c) = (a ^ z - a ^ c) / log a := by
+  rcases eq_or_ne z c with rfl | hzc
+  · simp
+  have hzc' : z - c ≠ 0 := sub_ne_zero.2 hzc
+  rcases eq_or_ne a 0 with rfl | ha0
+  · -- both sides vanish: `0 ^ w = 0` for `w ≠ 0`, and `log 0 = 0`
+    rw [log_zero, div_zero]
+    refine (intervalIntegral.integral_congr_ae ?_).trans intervalIntegral.integral_zero
+    have hsub : {s : ℝ | c + s * (z - c) = 0}.Subsingleton := fun s hs r hr ↦ by
+      rw [Set.mem_ofPred_eq] at hs hr
+      exact ofReal_injective (mul_right_cancel₀ hzc' (add_left_cancel (hs.trans hr.symm)))
+    filter_upwards [hsub.countable.ae_notMem MeasureTheory.volume] with s hs _
+    rw [zero_cpow hs, zero_mul]
+  have hlog : log a ≠ 0 := fun h ↦ ha (by rw [← exp_log ha0, h, exp_zero])
+  have h (s : ℝ) : a ^ (c + s * (z - c)) = a ^ c * exp (log a * (z - c) * s) := by
+    rw [cpow_add _ _ ha0, cpow_def_of_ne_zero ha0 (s * (z - c))]
+    congr 2
+    ring
+  have h1 : a ^ z = a ^ c * exp (log a * (z - c)) := by simpa using h 1
+  simp_rw [h]
+  rw [intervalIntegral.integral_mul_const, intervalIntegral.integral_const_mul,
+    integral_exp_mul_complex (mul_ne_zero hlog hzc'), h1, ofReal_one, ofReal_zero, mul_one,
+    mul_zero, exp_zero]
+  field_simp
+
+end Complex

@@ -19,7 +19,9 @@ of `n` of the copies of elements in `s`, so a sub-multiset may occur several tim
 the occurrences of a sub-multiset without repetition
 (`Multiset.count_powersetCard_of_nodup`): it is the number of ways to choose one copy in `s` of each
 of its elements. It also describes the sub-multisets of a sum `s + t`, and their products, through
-those of `s` and `t` (`Multiset.powersetCard_add`, `Multiset.map_prod_powersetCard_add`).
+those of `s` and `t` (`Multiset.powersetCard_add`, `Multiset.map_prod_powersetCard_add`). Since
+`Multiset.powersetCard n s` is nonempty for `n ≤ card s`, every multiset has sub-multisets of each
+smaller cardinality (`Multiset.exists_le_card_eq`).
 -/
 
 public section
@@ -61,6 +63,11 @@ theorem map_prod_powersetCard_add {M : Type*} [CommMonoid M] (n : ℕ) (s t : Mu
       ((s.powersetCard p.1).map prod ×ˢ (t.powersetCard p.2).map prod).map fun x ↦ x.1 * x.2 := by
   rw [powersetCard_add, ← coe_mapAddMonoidHom, map_sum]
   simp [← prodMap_map_product]
+
+/-- A multiset with at least `n` entries has a sub-multiset with exactly `n` entries. -/
+theorem exists_le_card_eq {s : Multiset α} {n : ℕ} (h : n ≤ card s) : ∃ t ≤ s, card t = n := by
+  obtain ⟨t, ht⟩ := card_pos_iff_exists_mem.mp ((card_powersetCard n s).symm ▸ Nat.choose_pos h)
+  exact ⟨t, (mem_powersetCard.mp ht).1, (mem_powersetCard.mp ht).2⟩
 
 variable [DecidableEq α]
 

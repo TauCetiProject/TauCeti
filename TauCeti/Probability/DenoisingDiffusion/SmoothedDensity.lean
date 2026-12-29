@@ -28,6 +28,7 @@ import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.MeasureTheory.Measure.Mixture.Basic
 import TauCeti.Probability.Distributions.Gaussian.Isotropic
 import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
+import TauCeti.Statistics.Bayes.LinearGaussian.Evidence
 
 /-!
 # The density and score of a law observed through Gaussian noise
@@ -306,7 +307,7 @@ theorem conv_multivariateGaussian_eq_withDensity_smoothedDensity [IsFiniteMeasur
   have htrans (x : EuclideanSpace ℝ ι) :
       (multivariateGaussian 0 (s ^ 2 • 1)).map (x + ·) =
         multivariateGaussian ((1 : ℝ) • x) (s ^ 2 • 1) := by
-    simpa using map_add_smul_multivariateGaussian 0 (Matrix.PosSemidef.one.smul (sq_nonneg s)) x 1
+    simpa using map_const_add_multivariateGaussian 0 (s ^ 2 • 1) x
   rw [← bind_multivariateGaussian_eq_withDensity_smoothedDensity hs, ← funext htrans,
     Measure.bind_map_add_eq_conv _ _ (f := fun x ↦ x) measurable_id', Measure.map_id']
 
@@ -387,8 +388,7 @@ theorem hasLaw_smoothedDensity [IsFiniteMeasure μ₀] {Ω : Type*} [MeasurableS
   have htrans (x : EuclideanSpace ℝ ι) :
       (multivariateGaussian 0 (s ^ 2 • 1)).map (c • x + ·) =
         multivariateGaussian (c • x) (s ^ 2 • 1) := by
-    simpa using map_add_smul_multivariateGaussian 0 (Matrix.PosSemidef.one.smul (sq_nonneg s))
-      (c • x) 1
+    simpa using map_const_add_multivariateGaussian 0 (s ^ 2 • 1) (c • x)
   have hlaw := hind.hasLaw_fun_add hcX hsZ
   rwa [← Measure.bind_map_add_eq_conv _ _ (measurable_const_smul c), funext htrans,
     bind_multivariateGaussian_eq_withDensity_smoothedDensity hs] at hlaw
@@ -878,28 +878,21 @@ theorem smoothedDensity_multivariateGaussian (m : EuclideanSpace ℝ ι) {S : Ma
     (hS : S.PosSemidef) (hs : s ≠ 0) :
     smoothedDensity (multivariateGaussian m S) c s =
       multivariateGaussianPDFReal (c • m) (c ^ 2 • S + s ^ 2 • 1) := by
-  -- Scaling the data by `c` reduces to the signal level `1`, for the law `N(c • m, c² S)`.
-  have hmap :
-      (multivariateGaussian m S).map (c • ·) = multivariateGaussian (c • m) (c ^ 2 • S) := by
-    simpa only [zero_add] using map_add_smul_multivariateGaussian m hS 0 c
-  have hcS : (c ^ 2 • S).PosSemidef := hS.smul (sq_nonneg c)
-  have hS' : (c ^ 2 • S + s ^ 2 • 1).PosDef := hcS.posDef_add_smul_one (by positivity)
-  rw [← one_mul c, ← smoothedDensity_map_smul, hmap, one_mul]
-  have hlaw : (volume.withDensity fun y ↦
-      ENNReal.ofReal (smoothedDensity (multivariateGaussian (c • m) (c ^ 2 • S)) 1 s y)) =
-        volume.withDensity fun y ↦
-          ENNReal.ofReal (multivariateGaussianPDFReal (c • m) (c ^ 2 • S + s ^ 2 • 1) y) := by
-    rw [← conv_multivariateGaussian_eq_withDensity_smoothedDensity hs,
-      multivariateGaussian_conv_multivariateGaussian _ _ hcS
-        (Matrix.PosSemidef.one.smul (sq_nonneg s)), add_zero,
-      multivariateGaussian_eq_withDensity hS', multivariateGaussianPDF_def]
-  -- Both densities are continuous, so their almost everywhere equality is equality.
-  refine ((contDiff_smoothedDensity hs).continuous.ae_eq_iff_eq volume
-    (continuous_multivariateGaussianPDFReal _ _)).1 ?_
-  filter_upwards [(withDensity_eq_iff_of_sigmaFinite (by fun_prop) (by fun_prop)).1 hlaw]
-    with y hy
+  funext y
+  -- This is the evidence formula for `y = c • x + η` with noise covariance `s² • 1`.
+  have h := Matrix.lintegral_multivariateGaussianPDF_linearGaussian (c • 1)
+    (Matrix.PosDef.one.smul (by positivity : 0 < s ^ 2)) hS m y
+  have hA (x : EuclideanSpace ℝ ι) : (c • (1 : Matrix ι ι ℝ)).toEuclideanLin x = c • x := by simp
+  have hcov : Matrix.innovationCov (c • 1) (s ^ 2 • 1) S = c ^ 2 • S + s ^ 2 • 1 := by
+    simp [Matrix.innovationCov_def, smul_smul, sq]
+  have hsub (x : EuclideanSpace ℝ ι) : multivariateGaussianPDFReal (c • x) (s ^ 2 • 1) y =
+      multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • x) := by
+    simp [multivariateGaussianPDFReal_def]
+  simp only [hA, hcov, multivariateGaussianPDF_def, hsub] at h
+  rw [← ofReal_integral_eq_lintegral_ofReal (integrable_multivariateGaussianPDFReal_sub_smul hs y)
+    (.of_forall fun _ ↦ multivariateGaussianPDFReal_nonneg _ _ _), ← smoothedDensity_apply] at h
   exact (ENNReal.ofReal_eq_ofReal_iff (smoothedDensity_nonneg _ _ _ _)
-    (multivariateGaussianPDFReal_nonneg _ _ _)).1 hy
+    (multivariateGaussianPDFReal_nonneg _ _ _)).1 h
 
 /-- For `X ∼ N(m, S)` the score of `c • X + s • Z` is that of `N(c • m, c² S + s² • 1)`:
 `-(c² S + s² • 1)⁻¹ (y - c • m)`. -/

@@ -89,7 +89,7 @@ private theorem summable_mesh {q : ℕ} (M : ℕ) {b r : ℝ}
     Summable fun p : ℕ × (Σ n : ℕ, Fin (q ^ n * M)) ↦ b ^ p.1 * r ^ p.2.1 := by
   have hs : Summable fun p : Σ n : ℕ, Fin (q ^ n * M) ↦ r ^ p.1 := by
     -- The total weight at level `n` is `M * (q * r) ^ n`.
-    rw [TauCeti.summable_sigma_fin_iff (fun n : ℕ ↦ pow_nonneg hr n)]
+    rw [TauCeti.summable_sigma_fin_iff]
     have hgeom := summable_geometric_of_lt_one (mul_nonneg (Nat.cast_nonneg _) hr) hqr
     refine (hgeom.mul_right (M : ℝ)).congr fun n ↦ ?_
     rw [mul_pow, Nat.cast_mul, Nat.cast_pow, mul_right_comm]

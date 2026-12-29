@@ -54,6 +54,18 @@ theorem pureNormalFormIterateCoeff_succ (k : ℕ) (j : ℤ) :
     ring
   simp only [pureNormalFormIterateCoeff_def, he, pow_succ', _root_.zpow_add, mul_assoc]
 
+/-- The ratio of return coefficients depends only on the ratio of the two
+parameters and the difference of the monomial degrees. -/
+theorem pureNormalFormIterateCoeff_div_pureNormalFormIterateCoeff
+    {S : Type*} [CommMonoid S] (q : Sˣ) (r : ℕ)
+    (p : Sˣ) (hp : p ^ r = q) (a : ℤ) (c d : Sˣ) (i j : ℤ) :
+    (pureNormalFormIterateCoeff p c a r j / pureNormalFormIterateCoeff p d a r i) =
+      d ^ r * (c ^ r)⁻¹ * q ^ (j - i) := by
+  rw [pureNormalFormIterateCoeff_def, pureNormalFormIterateCoeff_def, ← hp,
+    ← zpow_natCast p r, ← _root_.zpow_mul, mul_sub, _root_.zpow_sub, _root_.zpow_add,
+    _root_.zpow_add, inv_pow, inv_pow]
+  simp [div_eq_mul_inv, mul_comm, mul_assoc, mul_left_comm]
+
 end Coefficients
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]

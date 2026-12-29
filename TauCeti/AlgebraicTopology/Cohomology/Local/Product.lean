@@ -9,7 +9,7 @@ public import Mathlib.Topology.Compactification.OnePoint.Sphere
 public import TauCeti.AlgebraicTopology.Cohomology.Local.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Local.Cross
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Extension
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross.Basic
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Sphere
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
 
@@ -57,6 +57,8 @@ The proof compares relative with absolute classes on compact spaces.
   generator of the local homology at the image of `0`;
   `TauCeti.exists_isOpenEmbedding_span_singularHomologyπ_uliftInt_eq_top` reads the class with
   coefficients `ULift ℤ`.
+* `TauCeti.exists_isOpenEmbedding_localHomologyMap_eq_singularHomologyπ`: such an embedding carries
+  every local class at `0`, in the degree of the dimension, to the image of an absolute class.
 * `TauCeti.span_complZeroPairCross_eq_top`: the product of generators of the local cohomology of
   `V₁` and `V₂` at the origin is a generator.
 * `TauCeti.span_complZeroPairCross_eq_top_of_continuousLinearEquiv`: the same for topological
@@ -211,6 +213,26 @@ theorem exists_isOpenEmbedding_span_singularHomologyπ_uliftInt_eq_top (V : Type
   rw [← ((TopPair.ofSubset ({e 0}ᶜ : Set (TopCat.of M))).uliftIntSingularHomologyIso
       (finrank ℝ V)).toLinearEquiv.span_singleton_apply_eq_top_iff, Iso.toLinearEquiv_apply, hπ]
   exact hμ
+
+/-- A finite-dimensional real normed space `V` embeds openly into a Hausdorff space so that every
+local class of `V` at `0`, in degree `dim V` and with coefficients `ULift ℤ`, is carried to the
+image of an absolute class. -/
+theorem exists_isOpenEmbedding_localHomologyMap_eq_singularHomologyπ {V : Type}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] {p : ℕ}
+    (hV : finrank ℝ V = p) :
+    ∃ (Y : Type) (_ : TopologicalSpace Y) (_ : T2Space Y) (χ : C(V, Y)), IsOpenEmbedding χ ∧
+      ∃ hχ : χ ⁻¹' {χ 0} ⊆ {0}, ∀ w : localHomology (A := ModuleCat.{0} ℤ)
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) ({0} : Set V) p,
+        ∃ b, localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) χ hχ p w =
+          (TopPair.ofSubset ({χ 0}ᶜ : Set (TopCat.of Y))).singularHomologyπ
+            (ModuleCat.of ℤ (ULift.{0} ℤ)) p b := by
+  obtain ⟨Y, _, _, χ, hχ, μ, hμ⟩ := exists_isOpenEmbedding_span_singularHomologyπ_uliftInt_eq_top V
+  subst hV
+  refine ⟨Y, inferInstance, inferInstance, χ, hχ, fun v hv ↦ hχ.injective hv, fun w ↦ ?_⟩
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (hμ.ge (Submodule.mem_top
+    (x := localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) χ
+      (T := {χ 0}) (S := {0}) (fun v hv ↦ hχ.injective hv) _ w)))
+  exact ⟨c • μ, ((map_zsmul _ c μ).trans ((int_smul_eq_zsmul _ c _).symm.trans hc)).symm⟩
 
 variable {V₁ V₂ : Type w} [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [FiniteDimensional ℝ V₁]
   [NormedAddCommGroup V₂] [NormedSpace ℝ V₂] [FiniteDimensional ℝ V₂]

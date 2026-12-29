@@ -8,7 +8,8 @@ module
 public import Mathlib.RingTheory.GradedAlgebra.RingHom
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.RingTheory.PowerSeries.Substitution
-public import TauCeti.RingTheory.PowerSeries.Jet
+public import TauCeti.RingTheory.PowerSeries.Jet.Basic
+import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
 import TauCeti.RingTheory.PowerSeries.Substitution
@@ -62,6 +63,9 @@ has no term of degree `0`. Then the `N`-jet of `exp g` is that of the truncated 
 
 * `TauCeti.mem_gradedCompletion_iff`: a power series lies in the completion exactly when its
   `n`-th coefficient is homogeneous of degree `n`.
+* `TauCeti.gradedCompletion.isUnit_iff`, `TauCeti.gradedCompletion.isUnit_iff_isUnit_coeff_zero`:
+  over a commutative ring, an element of the completion is a unit exactly when its term of degree
+  `0` has an inverse of degree `0`; for a graded algebra, exactly when that term is a unit.
 * `TauCeti.coeff_gradedComponentSeries`: the `n`-th coefficient of the series of components is
   the degree-`n` component.
 * `TauCeti.gradedComponentSeries_injective` and `TauCeti.toGradedCompletion_injective`: the
@@ -136,6 +140,21 @@ degree `n`. -/
 theorem mem_gradedCompletion_iff {f : PowerSeries A} :
     f ∈ gradedCompletion 𝒜 ↔ ∀ n, coeff n f ∈ 𝒜 n :=
   Iff.rfl
+
+variable {𝒜} in
+/-- The monomial `a X ^ n` lies in the completion exactly when `a` is homogeneous of degree `n`.
+It has high priority so that `simp` tries it before the coefficientwise
+`mem_gradedCompletion_iff`. -/
+@[simp high]
+theorem monomial_mem_gradedCompletion_iff {n : ℕ} {a : A} :
+    monomial n a ∈ gradedCompletion 𝒜 ↔ a ∈ 𝒜 n := by
+  classical
+  refine ⟨fun h => by simpa using (mem_gradedCompletion_iff 𝒜).1 h n,
+    fun h => (mem_gradedCompletion_iff 𝒜).2 fun k => ?_⟩
+  rw [coeff_monomial]
+  split_ifs with hk
+  · exact hk ▸ h
+  · exact zero_mem _
 
 /-- The truncation `g₀ + ⋯ + g_(N-1)` of an element `g = Σₙ gₙ` of the completion to its terms of
 degree less than `N`, an element of `A`, as an `R`-linear map. -/
@@ -357,6 +376,54 @@ theorem jet_toGradedCompletion_trunc (N : ℕ) (g : gradedCompletion 𝒜) :
 end gradedCompletion
 
 end TauCeti
+
+/-! ### Units -/
+
+namespace TauCeti.gradedCompletion
+
+open _root_.DirectSum PowerSeries
+
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] {𝒜 : ℕ → Submodule R A}
+
+/-- **The unit criterion**: an element of the completion is a unit exactly when its term of degree
+`0` has an inverse which is homogeneous of degree `0`. -/
+theorem isUnit_iff [SetLike.GradedMonoid 𝒜] {f : gradedCompletion 𝒜} :
+    IsUnit f ↔ ∃ b ∈ 𝒜 0, coeff 0 (f : A⟦X⟧) * b = 1 := by
+  refine ⟨fun h => ?_, fun ⟨b, hb, hfb⟩ => ?_⟩
+  · obtain ⟨g, hg⟩ := h.exists_right_inv
+    refine ⟨coeff 0 (g : A⟦X⟧), (mem_gradedCompletion_iff 𝒜).1 g.property 0, ?_⟩
+    simpa using congr(constantCoeff ($hg : A⟦X⟧))
+  · let u : Aˣ := Units.mkOfMulEqOne _ b hfb
+    have hinv : invOfUnit (f : A⟦X⟧) u ∈ gradedCompletion 𝒜 := by
+      refine (mem_gradedCompletion_iff 𝒜).2 fun n => ?_
+      induction n using Nat.strong_induction_on with
+      | _ n ih =>
+        rw [coeff_invOfUnit]
+        split_ifs with hn
+        · exact hn ▸ hb
+        · rw [neg_mul, ← zero_add n]
+          refine neg_mem (SetLike.mul_mem_graded hb (Submodule.sum_mem _ fun ij hij => ?_))
+          rw [zero_add] at hij ⊢
+          split_ifs with hlt
+          · rw [← Finset.mem_antidiagonal.mp hij]
+            exact SetLike.mul_mem_graded ((mem_gradedCompletion_iff 𝒜).1 f.property _) (ih _ hlt)
+          · exact zero_mem _
+    exact IsUnit.of_mul_eq_one ⟨_, hinv⟩ (Subtype.ext (mul_invOfUnit _ u
+      (coeff_zero_eq_constantCoeff_apply _).symm))
+
+/-- **The unit criterion for a graded algebra**: an element of the completion is a unit exactly
+when its term of degree `0` is a unit of `A`, since the inverse of a homogeneous unit of degree `0`
+is homogeneous of degree `0`. -/
+theorem isUnit_iff_isUnit_coeff_zero [GradedAlgebra 𝒜] {f : gradedCompletion 𝒜} :
+    IsUnit f ↔ IsUnit (coeff 0 (f : A⟦X⟧)) := by
+  refine isUnit_iff.trans ⟨fun ⟨b, _, hb⟩ => IsUnit.of_mul_eq_one b hb, fun h => ?_⟩
+  obtain ⟨b, hb⟩ := h.exists_right_inv
+  refine ⟨decompose 𝒜 b 0, SetLike.coe_mem _, ?_⟩
+  have h0 := coe_decompose_mul_add_of_left_mem 𝒜 (j := 0) (b := b)
+    ((mem_gradedCompletion_iff 𝒜).1 f.property 0)
+  rw [← h0, hb, add_zero, decompose_of_mem_same 𝒜 (SetLike.one_mem_graded 𝒜)]
+
+end TauCeti.gradedCompletion
 
 /-! ### Substitution -/
 

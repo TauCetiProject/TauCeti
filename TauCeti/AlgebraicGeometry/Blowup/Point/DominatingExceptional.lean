@@ -24,6 +24,9 @@ import TauCeti.RingTheory.KrullDimension.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.LocalOrder
 import TauCeti.RingTheory.DiscreteValuationRing.MinimalPrime
 import TauCeti.RingTheory.Ideal.AffineBlowup.Presentation
+import TauCeti.RingTheory.Ideal.AffineBlowup.StrictTransform
+import TauCeti.RingTheory.Ideal.Order.RegularCentre
+import TauCeti.RingTheory.Regular.Cotangent
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
@@ -45,6 +48,15 @@ the unique codimension-one point of `Bl_I X` mapping to `ξ`. Moreover, at `η` 
 divisor has stalk order `1`. Over any base ring `R` the ramification ideal of `π` agrees with
 `E ^ (c - 1)` at `η`, where its stalk order is `c - 1`.
 
+The total transform of every ideal sheaf `J` on `X` has stalk order at `η` equal to the stalk
+order of `J` at `ξ`, that is, to the `𝔪_ξ`-adic order of the stalk of `J`. On the chart of `s₀`
+both orders are read off from `J(U)`: at `η` the order is the largest `n` such that the `n`th
+power of the exceptional parameter divides the image of `J(U)`, and at `ξ` it is the largest `n`
+with `J(U) ⊆ I(U) ^ n`, because the associated graded ring of `I(U)` is a polynomial ring over
+`R ⧸ I(U)`. These agree because `s₀ ∉ I(U) ^ 2`. With the ramification order, these are
+the local inputs of the blowup formula `a(E; X, ∑ dᵢ Dᵢ) = c - 1 - ∑ dᵢ ord_ξ(Dᵢ)` for
+discrepancies (Kollár–Mori, Lemma 2.29).
+
 ## Main declarations
 
 * `existsUnique_coheight_eq_one_blowupToBase_eq` and `dominatingExceptionalPoint`: the unique
@@ -57,6 +69,8 @@ divisor has stalk order `1`. Over any base ring `R` the ramification ideal of `�
   maximal ideal and has stalk order `1`.
 * `stalkOrder_ramificationIdealSheaf_dominatingExceptionalPoint`: the ramification ideal of `π`
   has stalk order `c - 1` at `η`.
+* `stalkOrder_comap_blowupToBase_dominatingExceptionalPoint`: the total transform of an ideal
+  sheaf has the same order at `η` as the ideal sheaf has at `ξ`.
 
 The stalk ideal agrees with `E ^ (c - 1)` by
 `stalkIdeal_ramificationIdealSheaf_of_blowupToBase_eq` from `Blowup/Point/Ramification.lean`.
@@ -407,5 +421,64 @@ theorem stalkOrder_ramificationIdealSheaf_dominatingExceptionalPoint
   exact Ideal.localOrder_maximalIdeal_pow _
 
 end ExceptionalAndRamification
+
+section TotalTransform
+
+variable {X : Scheme.{u}} [IsLocallyNoetherian X]
+  {ξ : X} [IsRegularLocalRing (X.presheaf.stalk ξ)]
+
+omit [IsLocallyNoetherian X] [IsRegularLocalRing (X.presheaf.stalk ξ)] in
+/-- On the chart of `s₀`, the total transform of `J` has order at least `n` at the exceptional
+point exactly when the sections of `J` over `U` lie in the `n`th power of the centre. -/
+private theorem ChartSetup.natCast_le_stalkOrder_comap_iff (c : ChartSetup ξ)
+    (J : X.IdealSheafData) (n : ℕ) :
+    (n : ℕ∞) ≤ (J.comap (vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩).blowupToBase
+        ).stalkOrder (c.j 0 (c.Q 0)) ↔
+      J.ideal c.U ≤ (vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩).ideal c.U ^ n := by
+  let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
+  have := c.isOpenImmersion_j 0
+  have hU : IsAffineOpen c.U.val := c.U.property
+  have := c.isPrime
+  have hreg := c.hreg 0
+  have : IsDomain (I.ideal c.U).AssociatedGraded := hreg.isDomain_associatedGraded (c.hI 0)
+  have ha₂ : c.s 0 ∉ I.ideal c.U ^ 2 := by
+    have h := hreg.getElem_notMem_ofList_sq ((c.hI 0).symm ▸ c.isPrime.ne_top) ⟨0, by simp⟩
+    rwa [c.hI 0, Fin.getElem_fin, List.getElem_cons_zero] at h
+  have haReg : IsLeftRegular (c.s 0) := ((isWeaklyRegular_cons_iff _ _ _).mp hreg).1
+  -- The exceptional parameter `e` of the chart generates the prime `Q₀`.
+  have he : IsWeaklyRegular (c.B 0) [algebraMap Γ(X, c.U) (c.B 0) (c.s 0)] :=
+    (isWeaklyRegular_singleton_iff _ _).mpr Ideal.isRegular_algebraMap_affineBlowup.left
+  -- Read the order at the exceptional point on `Spec B₀`, where it is the order at `Q₀`.
+  rw [← stalkOrder_comap_of_isIso_stalkMap, comap_affineBlowupι_blowupChart hU _ (c.hs 0),
+    stalkOrder_ofIdealTop_map_ΓSpecIso_inv, Ideal.natCast_le_orderAt_iff_of_isWeaklyRegular _ _ he
+      (by rw [Ideal.ofList_singleton, Q_asIdeal]),
+    Q_asIdeal, Ideal.span_singleton_pow, Ideal.map_le_iff_le_comap]
+  -- Divisibility by `e ^ n` on the chart is membership in the `n`th power of the centre.
+  refine iff_of_eq (congrArg (J.ideal c.U ≤ ·) (Ideal.ext fun f ↦ ?_))
+  rw [Ideal.mem_comap, Ideal.mem_span_singleton]
+  exact Ideal.pow_dvd_algebraMap_affineBlowup_iff (c.hs 0) ha₂ haReg n f
+
+/-- **Orders along the dominating exceptional divisor.** Let `ξ` be a point of a locally
+Noetherian scheme `X` whose local ring is regular and not a field, and let `η_Z` be the generic
+point of the component of the exceptional divisor of the blowup along `closure {ξ}` that
+dominates it. The total transform of any ideal sheaf `J` has the same order at `η_Z` as `J` has
+at `ξ`. In other words, the order at `η_Z` of the total transform of `J` equals the `𝔪_ξ`-adic
+order of the stalk of `J` at `ξ`. -/
+theorem stalkOrder_comap_blowupToBase_dominatingExceptionalPoint
+    (hξ : maximalIdeal (X.presheaf.stalk ξ) ≠ ⊥) (J : X.IdealSheafData) :
+    let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
+    (J.comap I.blowupToBase).stalkOrder (dominatingExceptionalPoint ξ hξ) = J.stalkOrder ξ := by
+  intro I
+  obtain ⟨c⟩ := exists_chartSetup hξ
+  have hgen : Ideal.ofList (c.s 0 :: List.ofFn (c.s ∘ (0 : Fin (c.m + 1)).succAbove)) =
+      (c.U.property.primeIdealOf ⟨ξ, c.hξU⟩).asIdeal :=
+    (c.hI 0).trans (vanishingIdeal_closure_singleton_ideal ξ c.U c.hξU)
+  rw [← c.j_Q_zero_eq hξ]
+  refine ENat.eq_of_forall_natCast_le_iff fun n ↦ ?_
+  rw [c.natCast_le_stalkOrder_comap_iff, stalkOrder_eq_orderAt J c.U ξ c.hξU,
+    Ideal.natCast_le_orderAt_iff_of_isWeaklyRegular _ _ (c.hreg 0) hgen,
+    vanishingIdeal_closure_singleton_ideal ξ c.U c.hξU]
+
+end TotalTransform
 
 end AlgebraicGeometry.Scheme.IdealSheafData
