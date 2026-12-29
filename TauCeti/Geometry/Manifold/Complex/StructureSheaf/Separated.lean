@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LocalRing
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Order
+import TauCeti.Analysis.Analytic.Constructions
 import TauCeti.Analysis.Analytic.Uniqueness
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Germ
@@ -27,7 +28,8 @@ Krull's intersection theorem is not needed). If a germ `s` lies in `𝔪_x ^ n`,
 representative of `s` read in a holomorphic chart `e` to any complex line `z ↦ e x + z • v`
 through `e x` produces a one-variable holomorphic function vanishing to order at least `n` at
 `0`. Lying in `𝔪_x ^ n` for every `n` therefore forces infinite analytic order at `0` along every
-complex line, hence vanishing near `e x` by one-variable analytic continuation along radial discs
+complex line, hence vanishing near `e x`, since an analytic function is determined near a point by
+its restrictions to lines
 (`AnalyticAt.eventuallyEq_zero_iff_forall_eventuallyEq_zero_comp_add_smul`). (For complex curves
 `E = ℂ`, `TauCeti.Geometry.Manifold.Complex.StructureSheaf.Order` obtains separatedness from local
 coordinate division instead.)
@@ -74,7 +76,7 @@ private theorem analyticAt_line_of_toFilterGerm_eq {x : X} (hx : x ∈ e.source)
   have hφe : AnalyticAt ℂ (φ ∘ e.symm) (e x) := by
     simpa using ((exists_toFilterGerm_nhds_eq_iff.1 ⟨s, hφ⟩).self_of_nhds
       |>.analyticAt_comp_extend_symm he hx)
-  exact hφe.comp_of_eq (by fun_prop) (by simp)
+  exact hφe.comp_add_smul v
 
 include he in
 /-- Every representative of a germ in `RingHom.ker (eval 𝓘(ℂ, E) X x) ^ n` vanishes to analytic
