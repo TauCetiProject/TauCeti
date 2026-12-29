@@ -10,10 +10,12 @@ public import Mathlib.MeasureTheory.Group.Convolution
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.Convex.Mul
 import TauCeti.Combinatorics.Additive.GowersNorm.Integrability
 import TauCeti.MeasureTheory.Constructions.Pi.Append
 import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Integral.Prod.CauchySchwarz
 import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
@@ -174,98 +176,6 @@ private theorem norm_crossFamily_le_one {f : G → ℂ} (hf : ∀ x, ‖f x‖ �
 
 variable [MeasurableSpace G]
 
-/-! ### An abstract Cauchy–Schwarz step -/
-
-section Abstract
-
-variable {X Ω ι : Type*} [MeasurableSpace X] [MeasurableSpace Ω]
-
-private theorem integrable_uncurry_mul {ρ : Measure (Ω × X)} [IsFiniteMeasure ρ] {F F' : Ω → X → ℂ}
-    (hF : Measurable (Function.uncurry F)) (hF_le : ∀ z x, ‖F z x‖ ≤ 1)
-    (hF' : Measurable (Function.uncurry F')) (hF'_le : ∀ z x, ‖F' z x‖ ≤ 1) :
-    Integrable (Function.uncurry fun z x ↦ F z x * F' z x) ρ :=
-  .of_bound (hF.mul hF').aestronglyMeasurable 1 <| ae_of_all _ fun p ↦
-    norm_mul_le_one (hF_le p.1 p.2) (hF'_le p.1 p.2)
-
-variable (μ : Measure X) [IsProbabilityMeasure μ] (P : ι → Measure Ω)
-  [∀ i, IsProbabilityMeasure (P i)] (w : ι → ℝ) {R : Ω → X → ℂ}
-
-/-- Moving a weighted sum of averages over `Ω` inside the integral over `X`. -/
-private theorem sum_mul_re_integral_eq [Fintype ι] {f : X → ℂ} (hfm : Measurable f)
-    (hf : ∀ x, ‖f x‖ ≤ 1) (hRm : Measurable (Function.uncurry R)) (hR : ∀ z x, ‖R z x‖ ≤ 1) :
-    ∑ i, w i * (∫ z, ∫ x, f x * R z x ∂μ ∂P i).re =
-      (∫ x, f x * ∑ i, (w i : ℂ) * ∫ z, R z x ∂P i ∂μ).re := by
-  have hint (i : ι) : Integrable (Function.uncurry fun z x ↦ f x * R z x) ((P i).prod μ) :=
-    integrable_uncurry_mul (hfm.comp measurable_snd) (fun _ ↦ hf) hRm hR
-  have h (i : ι) : ∫ z, ∫ x, f x * R z x ∂μ ∂P i = ∫ x, f x * ∫ z, R z x ∂P i ∂μ := by
-    rw [integral_integral_swap (hint i)]
-    simp only [integral_const_mul]
-  have hint' (i : ι) : Integrable (fun x ↦ f x * ∫ z, R z x ∂P i) μ := by
-    simpa only [Function.uncurry_apply_pair, integral_const_mul] using (hint i).integral_prod_right
-  simp_rw [mul_sum, mul_left_comm (f _)]
-  rw [integral_finsetSum _ fun i _ ↦ (hint' i).const_mul _]
-  simp only [Complex.re_sum, integral_const_mul, Complex.re_ofReal_mul, h]
-
-/-- The mean square of a weighted sum of averages `∫ z, R z x ∂P i`, as a sum over pairs. -/
-private theorem integral_norm_sq_sum_eq [Fintype ι] (hRm : Measurable (Function.uncurry R))
-    (hR : ∀ z x, ‖R z x‖ ≤ 1) :
-    ∫ x, ‖∑ i, (w i : ℂ) * ∫ z, R z x ∂P i‖ ^ 2 ∂μ = ∑ i, ∑ j, w i * w j *
-      (∫ p : Ω × Ω, ∫ x, R p.1 x * conj (R p.2 x) ∂μ ∂((P i).prod (P j))).re := by
-  have hint (i j : ι) : Integrable (Function.uncurry fun (p : Ω × Ω) x ↦
-      R p.1 x * conj (R p.2 x)) (((P i).prod (P j)).prod μ) :=
-    integrable_uncurry_mul (hRm.comp (f := fun p : (Ω × Ω) × X ↦ (p.1.1, p.2)) (by fun_prop))
-      (fun _ ↦ hR _) (Complex.continuous_conj.measurable.comp
-        (hRm.comp (f := fun p : (Ω × Ω) × X ↦ (p.1.2, p.2)) (by fun_prop)))
-      fun _ _ ↦ by simpa using hR _ _
-  have hsq (x : X) : ‖∑ i, (w i : ℂ) * ∫ z, R z x ∂P i‖ ^ 2 = ∑ i, ∑ j, w i * w j *
-      (∫ p : Ω × Ω, R p.1 x * conj (R p.2 x) ∂((P i).prod (P j))).re := by
-    rw [← Complex.ofReal_re (_ ^ 2), Complex.ofReal_pow, ← Complex.mul_conj', map_sum,
-      sum_mul_sum]
-    simp only [Complex.re_sum, ← Complex.re_ofReal_mul]
-    refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ congrArg Complex.re ?_
-    rw [integral_prod_mul (fun z ↦ R z x) fun z ↦ conj (R z x), integral_conj]
-    simp only [map_mul, Complex.conj_ofReal, Complex.ofReal_mul]
-    ring
-  have hre (i j : ι) : Integrable (fun x ↦ w i * w j *
-      (∫ p : Ω × Ω, R p.1 x * conj (R p.2 x) ∂((P i).prod (P j))).re) μ :=
-    (hint i j).integral_prod_right.re.const_mul _
-  simp_rw [hsq]
-  rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hre i j]
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [integral_finsetSum _ fun j _ ↦ hre i j]
-  refine sum_congr rfl fun j _ ↦ ?_
-  rw [integral_const_mul, integral_integral_swap (hint i j)]
-  exact congrArg _ (integral_re (hint i j).integral_prod_right)
-
-/-- The Cauchy–Schwarz inequality in `x`, which removes the `1`-bounded function `f` from a weighted
-sum of averages of `f x * R z x`. -/
-private theorem sq_le_sum_of_le_sum [Fintype ι] {f : X → ℂ} (hfm : Measurable f)
-    (hf : ∀ x, ‖f x‖ ≤ 1) (hRm : Measurable (Function.uncurry R)) (hR : ∀ z x, ‖R z x‖ ≤ 1)
-    {δ : ℝ} (hδ : 0 ≤ δ) (h : δ ≤ ∑ i, w i * (∫ z, ∫ x, f x * R z x ∂μ ∂P i).re) :
-    δ ^ 2 ≤ ∑ i, ∑ j, w i * w j *
-      (∫ p : Ω × Ω, ∫ x, R p.1 x * conj (R p.2 x) ∂μ ∂((P i).prod (P j))).re := by
-  rw [sum_mul_re_integral_eq μ P w hfm hf hRm hR] at h
-  rw [← integral_norm_sq_sum_eq μ P w hRm hR]
-  set S : X → ℂ := fun x ↦ ∑ i, (w i : ℂ) * ∫ z, R z x ∂P i
-  have hSm : StronglyMeasurable S := Finset.stronglyMeasurable_fun_sum _ fun i _ ↦
-    (StronglyMeasurable.integral_prod_right'
-      (hRm.comp measurable_swap).stronglyMeasurable).const_mul _
-  have hS (x : X) : ‖S x‖ ≤ ∑ i, |w i| := (norm_sum_le _ _).trans <| sum_le_sum fun i _ ↦ by
-    have : ‖∫ z, R z x ∂P i‖ ≤ 1 := by
-      simpa using norm_integral_le_of_norm_le_const (μ := P i) (ae_of_all _ fun z ↦ hR z x)
-    simpa using mul_le_mul_of_nonneg_left this (abs_nonneg (w i))
-  have hSi : Integrable (fun x ↦ ‖S x‖) μ :=
-    .of_bound hSm.norm.aestronglyMeasurable (∑ i, |w i|) (ae_of_all _ fun x ↦ by simpa using hS x)
-  have hle : δ ≤ ∫ x, ‖S x‖ ∂μ := h.trans <| (Complex.re_le_norm _).trans <|
-    norm_integral_le_of_norm_le hSi <| ae_of_all _ fun x ↦ by
-      simpa using mul_le_mul_of_nonneg_right (hf x) (norm_nonneg (S x))
-  refine (pow_le_pow_left₀ hδ hle 2).trans ?_
-  refine (even_two.convexOn_pow (𝕜 := ℝ)).map_integral_le (by fun_prop) isClosed_univ (by simp) hSi
-    (.of_bound (hSm.norm.pow 2).aestronglyMeasurable ((∑ i, |w i|) ^ 2) (ae_of_all _ fun x ↦ ?_))
-  simpa using pow_le_pow_left₀ (norm_nonneg _) (hS x) 2
-
-end Abstract
-
 /-! ### Directional box norms and the factor of the base vertex -/
 
 section Directional
@@ -309,9 +219,9 @@ private theorem dirBoxNorm_snoc_pow_eq (K : Fin s → Measure G) (H : Measure G)
   have hint : Integrable (Function.uncurry fun (z : (G × G) × ((Fin s → G) × (Fin s → G))) x ↦
       f x * dualFactor f (z.1.2 - z.1.1) z.2 x)
       (((H.prod H).prod ((Measure.pi K).prod (Measure.pi K))).prod μ) :=
-    integrable_uncurry_mul (hfm.comp measurable_snd) (fun _ ↦ hf)
-      (measurable_dualFactor hfm (by fun_prop) (by fun_prop) measurable_snd)
-      fun _ _ ↦ norm_dualFactor_le_one hf _ _ _
+    .of_bound ((hfm.comp measurable_snd).mul (measurable_dualFactor hfm (by fun_prop) (by fun_prop)
+      measurable_snd)).aestronglyMeasurable 1 <| ae_of_all _ fun p ↦
+        norm_mul_le_one (hf p.2) (norm_dualFactor_le_one hf _ _ _)
   have hint' : Integrable (fun z : (G × G) × ((Fin s → G) × (Fin s → G)) ↦
       ∫ x, f x * dualFactor f (z.1.2 - z.1.1) z.2 x ∂μ)
       ((H.prod H).prod ((Measure.pi K).prod (Measure.pi K))) := hint.integral_prod_left
@@ -330,6 +240,37 @@ private theorem dirBoxNorm_snoc_pow_eq (K : Fin s → Measure G) (H : Measure G)
   have h₁ : x + (∑ i, q.1 i + h.1) - ∑ i, q.1 i + ∑ i, select ω q.1 q.2 i =
       x + ∑ i, select ω q.1 q.2 i + h.1 := by abel
   rw [h₁, add_assoc _ h.1, add_sub_cancel]
+
+/-- The Cauchy–Schwarz inequality in the base point `x`, which removes the factor `f x` from a
+weighted sum of powers of directional box norms along `K i` and `H i`. -/
+private theorem sq_le_sum_integral_dualFactor {ι : Type*} [Fintype ι] (w : ι → ℝ)
+    (K : ι → Fin s → Measure G) (H : ι → Measure G) [∀ i j, IsProbabilityMeasure (K i j)]
+    [∀ i, IsProbabilityMeasure (H i)] {f : G → ℂ} (hfm : Measurable f) (hf : ∀ x, ‖f x‖ ≤ 1)
+    {δ : ℝ} (hδ : 0 ≤ δ) (h : δ ≤ ∑ i, w i *
+      dirBoxNorm μ (Fin.snoc (α := fun _ ↦ Measure G) (K i) (H i)) f ^ 2 ^ (s + 1)) :
+    δ ^ 2 ≤ ∑ i, ∑ j, w i * w j *
+      (∫ p : ((G × G) × ((Fin s → G) × (Fin s → G))) × ((G × G) × ((Fin s → G) × (Fin s → G))),
+        ∫ x, dualFactor f (p.1.1.2 - p.1.1.1) p.1.2 x *
+          conj (dualFactor f (p.2.1.2 - p.2.1.1) p.2.2 x) ∂μ
+        ∂((((H i).prod (H i)).prod ((Measure.pi (K i)).prod (Measure.pi (K i)))).prod
+          (((H j).prod (H j)).prod ((Measure.pi (K j)).prod (Measure.pi (K j)))))).re := by
+  simp only [dirBoxNorm_snoc_pow_eq μ _ _ hfm hf] at h
+  have hR (i : ι) : MemLp (Function.uncurry
+      fun (z : (G × G) × ((Fin s → G) × (Fin s → G))) x ↦ dualFactor f (z.1.2 - z.1.1) z.2 x) 2
+      ((((H i).prod (H i)).prod ((Measure.pi (K i)).prod (Measure.pi (K i)))).prod μ) :=
+    .of_bound (measurable_dualFactor hfm (by fun_prop) (by fun_prop)
+      measurable_snd).aestronglyMeasurable 1 (ae_of_all _ fun _ ↦ norm_dualFactor_le_one hf _ _ _)
+  have hCS := sq_norm_sum_mul_integral_integral_mul_le (fun i ↦ (w i : ℂ))
+    (.of_bound hfm.aestronglyMeasurable 1 (ae_of_all μ hf)) hR
+  have hsq := integral_norm_sq_sum_mul_integral_eq (fun i ↦ (w i : ℂ)) hR
+  simp only [Complex.conj_ofReal, ← Complex.ofReal_mul, RCLike.re_eq_complex_re,
+    Complex.re_ofReal_mul] at hCS hsq
+  have hf2 : ∫ x, ‖f x‖ ^ 2 ∂μ ≤ 1 := by
+    simpa using integral_mono_of_nonneg (ae_of_all μ fun x ↦ sq_nonneg ‖f x‖)
+      (integrable_const (1 : ℝ)) (ae_of_all μ fun x ↦ pow_le_one₀ (norm_nonneg _) (hf x))
+  refine (pow_le_pow_left₀ hδ (h.trans ?_) 2).trans (hCS.trans (mul_le_of_le_one_left ?_ hf2))
+  · simpa only [Complex.re_sum, Complex.re_ofReal_mul] using Complex.re_le_norm (∑ i, (w i : ℂ) * _)
+  · exact hsq ▸ integral_nonneg fun _ ↦ sq_nonneg _
 
 omit [MeasurableNeg G] in
 /-- The average over `x` and over samples of the directions `K` and `L` of a product of two dual
@@ -368,17 +309,6 @@ private theorem integral_dualFactor_mul_conj (K : Fin s → Measure G) (L : Fin 
     show x + (∑ i, q.1.1 i + ∑ i, q.2.1 i) - ∑ i, q.2.1 i = x + ∑ i, q.1.1 i by abel]
   ring
 
-/-- For independent samples `(h, h')` of `H` and `(m, m')` of `H'`, the differences `m' - h'` and
-`m - h` are independent with law `H' ∗ H.neg`. -/
-private theorem measurePreserving_sub_prod (H H' : Measure G) [IsProbabilityMeasure H]
-    [IsProbabilityMeasure H'] :
-    MeasurePreserving (fun p : (G × G) × (G × G) ↦ (p.2.2 - p.1.2, p.2.1 - p.1.1))
-      ((H.prod H).prod (H'.prod H')) ((H' ∗ H.neg).prod (H' ∗ H.neg)) := by
-  have h : MeasurePreserving (fun p : G × G ↦ p.2 - p.1) (H.prod H') (H' ∗ H.neg) :=
-    (measurePreserving_sub_conv_neg H' H).comp Measure.measurePreserving_swap
-  exact Measure.measurePreserving_swap.comp
-    ((h.prod h).comp (measurePreserving_prodProdProdComm _ _ _ _))
-
 omit [MeasurableNeg G] in
 /-- For fixed differences `t` and `u`, the average of a product of two dual factors is at most a
 directional box norm along `K` and `L`. -/
@@ -396,17 +326,6 @@ private theorem re_integral_dualFactor_mul_conj_le (K : Fin s → Measure G) (L 
     (measurable_crossFamily hfm t u η).aestronglyMeasurable 1 (hle η)) fun η _ ↦ hle η
 
 omit [MeasurableNeg G] in
-private theorem norm_dirBoxNorm_mul_conj_le {k : ℕ} (K : Fin k → Measure G)
-    [∀ i, IsProbabilityMeasure (K i)] {f : G → ℂ} (hf : ∀ x, ‖f x‖ ≤ 1) (a : G × G) :
-    ‖dirBoxNorm μ K fun x ↦ f (x + a.1) * conj (f (x + a.2))‖ ≤ 1 := by
-  have h := (Complex.abs_re_le_norm _).trans (norm_dirBoxInner_le_of_ae_norm_le μ K fun _ ↦
-    ae_of_all μ fun x ↦ norm_mul_le_one (hf (x + a.1)) (b := conj (f (x + a.2)))
-      (by simpa using hf (x + a.2)))
-  rw [one_pow] at h
-  rw [dirBoxNorm_def, Real.norm_eq_abs]
-  exact (Real.abs_rpow_le_abs_rpow _ _).trans (Real.rpow_le_one (abs_nonneg _) h (by positivity))
-
-omit [MeasurableNeg G] in
 private theorem integrable_dirBoxNorm_mul_conj {k : ℕ} (K : Fin k → Measure G) (ν : Measure G)
     [∀ i, IsProbabilityMeasure (K i)] [IsProbabilityMeasure ν] {f : G → ℂ} (hfm : Measurable f)
     (hf : ∀ x, ‖f x‖ ≤ 1) :
@@ -415,7 +334,8 @@ private theorem integrable_dirBoxNorm_mul_conj {k : ℕ} (K : Fin k → Measure 
   have hc : Measurable (starRingEnd ℂ) := Complex.continuous_conj.measurable
   refine .of_bound (measurable_dirBoxNorm_of_prod μ K (by
     unfold Function.uncurry; fun_prop)).aestronglyMeasurable 1 <|
-    ae_of_all _ (norm_dirBoxNorm_mul_conj_le μ K hf)
+    ae_of_all _ fun a ↦ norm_dirBoxNorm_le_of_ae_norm_le μ K <| ae_of_all _ fun x ↦
+      norm_mul_le_one (hf (x + a.1)) (by simpa using hf (x + a.2))
 
 /-- The integral over `x` of the product of two dual factors, as a function of the samples `z.1` of
 the directions split off and `z.2` of the remaining directions. -/
@@ -466,7 +386,10 @@ private theorem re_integral_dualFactor_le (K : Fin s → Measure G) (L : Fin r �
       (ae_of_all _ (norm_crossIntegral_le_one μ hf))
   have hc := measurePreserving_prodProdProdComm (H.prod H) ((Measure.pi K).prod (Measure.pi K))
     (H'.prod H') ((Measure.pi L).prod (Measure.pi L))
-  have hd := measurePreserving_sub_prod H H'
+  have hd : MeasurePreserving (fun p : (G × G) × (G × G) ↦ (p.2.2 - p.1.2, p.2.1 - p.1.1))
+      ((H.prod H).prod (H'.prod H')) ((H' ∗ H.neg).prod (H' ∗ H.neg)) :=
+    Measure.measurePreserving_swap.comp
+      ((measurePreserving_sub_prod_conv_neg H' H H' H).comp Measure.measurePreserving_swap)
   have hNi := integrable_dirBoxNorm_mul_conj μ (Fin.append K L) (H' ∗ H.neg) hfm hf
   have hre := hΨi.integral_prod_left.re
   calc _ = (∫ z, crossIntegral μ f z ∂(((H.prod H).prod (H'.prod H')).prod
@@ -484,9 +407,12 @@ private theorem re_integral_dualFactor_le (K : Fin s → Measure G) (L : Fin r �
         refine integral_mono hre (hd.integrable_comp_of_integrable hNi) fun a ↦ ?_
         refine (re_integral_dualFactor_mul_conj_le μ K L hfm hf (a.1.2 - a.1.1)
           (a.2.2 - a.2.1)).trans_eq ?_
-        rw [← dirBoxNorm_comp_add_right μ _ _ (a.2.1 - a.1.2)]
+        rw [← dirBoxNorm_comp_add_right μ _
+          (fun x ↦ conj (f (x + (a.1.2 - a.1.1))) * f (x + (a.2.2 - a.2.1))) (a.2.1 - a.1.2)]
         refine congrArg _ (funext fun x ↦ ?_)
-        rw [mul_comm, add_assoc, add_assoc, sub_add_sub_cancel', sub_add_sub_cancel]
+        have h₁ : x + (a.2.1 - a.1.2) + (a.1.2 - a.1.1) = x + (a.2.1 - a.1.1) := by abel
+        have h₂ : x + (a.2.1 - a.1.2) + (a.2.2 - a.2.1) = x + (a.2.2 - a.1.2) := by abel
+        rw [h₁, h₂, mul_comm]
     _ = _ := by
         rw [← hd.map_eq, integral_map hd.measurable.aemeasurable
           (hd.map_eq ▸ hNi.aestronglyMeasurable)]
@@ -519,13 +445,21 @@ theorem badPairMass_nonneg (hw : ∀ i, 0 ≤ w i) : 0 ≤ badPairMass μ w H :=
   split_ifs
   exacts [le_rfl, mul_nonneg (hw i) (hw j)]
 
-/-- The weight of the non-generic pairs is at most that of all pairs; for probability weights it is
-at most `1`. -/
+/-- If every direction `H j ∗ (H i).neg` is `μ`, the weight of the non-generic pairs is `0`. -/
+theorem badPairMass_eq_zero_of_forall (w : ι → ℝ) (h : ∀ i j, H j ∗ (H i).neg = μ) :
+    badPairMass μ w H = 0 := by
+  simp [badPairMass_def, h]
+
+/-- For nonnegative weights, the weight of the non-generic pairs is at most that of all pairs. -/
 theorem badPairMass_le_sq_sum (hw : ∀ i, 0 ≤ w i) : badPairMass μ w H ≤ (∑ i, w i) ^ 2 := by
   rw [badPairMass_def, sq, sum_mul_sum]
   refine sum_le_sum fun i _ ↦ sum_le_sum fun j _ ↦ ?_
   split_ifs
   exacts [mul_nonneg (hw i) (hw j), le_rfl]
+
+/-- For probability weights, the weight of the non-generic pairs is at most `1`. -/
+theorem badPairMass_le_one (hw : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1) : badPairMass μ w H ≤ 1 :=
+  (badPairMass_le_sq_sum μ H hw).trans_eq (by rw [hw1, one_pow])
 
 end BadPairMass
 
@@ -533,12 +467,6 @@ end BadPairMass
 
 variable [MeasurableAdd₂ G] [MeasurableNeg G] (μ : Measure G) [IsProbabilityMeasure μ]
   [μ.IsAddRightInvariant]
-
-private theorem convexOn_pow_two_pow (n : ℕ) : ConvexOn ℝ Set.univ fun x : ℝ ↦ x ^ 2 ^ n := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp only [pow_zero, pow_one]
-    exact convexOn_id convex_univ
-  · exact (even_two.pow_of_ne_zero hn).convexOn_pow
 
 omit [MeasurableNeg G] in
 /-- Jensen's inequality followed by the inductive formula: the average over pairs of points of the
@@ -555,7 +483,8 @@ private theorem integral_dirBoxNorm_pow_le (K : Fin s → Measure G) (ν : Measu
   refine (convexOn_pow_two_pow s).map_integral_le (by fun_prop) isClosed_univ (by simp) hi ?_
   refine .of_bound (hi.aestronglyMeasurable.pow _) 1 (ae_of_all _ fun a ↦ ?_)
   rw [Function.comp_apply, norm_pow]
-  exact pow_le_one₀ (norm_nonneg _) (norm_dirBoxNorm_mul_conj_le μ K hf a)
+  exact pow_le_one₀ (norm_nonneg _) <| norm_dirBoxNorm_le_of_ae_norm_le μ K <|
+    ae_of_all _ fun x ↦ norm_mul_le_one (hf (x + a.1)) (by simpa using hf (x + a.2))
 
 /-- **The concatenation step for directional box norms.** Let `w` be probability weights, let `H i`
 and `K i 0, …, K i (s - 1)` be directions, and let `f` be almost everywhere bounded by `1`. If the
@@ -578,13 +507,8 @@ theorem pow_le_sum_mul_dirBoxNorm_append_conv_neg_pow {ι : Type*} [Fintype ι] 
     (Metric.nonempty_closedBall.2 zero_le_one) (by simpa using hf)
   replace hg (x : G) : ‖g x‖ ≤ 1 := by simpa using hg x
   simp only [dirBoxNorm_congr_ae μ _ hfg] at h ⊢
-  simp only [dirBoxNorm_snoc_pow_eq μ _ _ hgm.measurable hg] at h
   -- The Cauchy–Schwarz inequality in the base point.
-  have hsq := sq_le_sum_of_le_sum μ
-    (fun i ↦ ((H i).prod (H i)).prod ((Measure.pi (K i)).prod (Measure.pi (K i)))) w hgm.measurable
-    hg (R := fun z ↦ dualFactor g (z.1.2 - z.1.1) z.2)
-    (measurable_dualFactor hgm.measurable (by fun_prop) (by fun_prop) measurable_snd)
-    (fun _ ↦ norm_dualFactor_le_one hg _ _) hδ h
+  have hsq := sq_le_sum_integral_dualFactor μ w K H hgm.measurable hg hδ h
   have hww (i j : ι) : 0 ≤ w i * w j := mul_nonneg (hw i) (hw j)
   rw [two_mul]
   calc δ ^ 2 ^ (s + s + 1) = (δ ^ 2) ^ 2 ^ (s + s) := by rw [← pow_mul, pow_succ']
@@ -598,8 +522,8 @@ theorem pow_le_sum_mul_dirBoxNorm_append_conv_neg_pow {ι : Type*} [Fintype ι] 
     _ ≤ ∑ p : ι × ι, w p.1 * w p.2 * (∫ a : G × G, dirBoxNorm μ (Fin.append (K p.1) (K p.2))
           (fun x ↦ g (x + a.1) * conj (g (x + a.2)))
           ∂((H p.2 ∗ (H p.1).neg).prod (H p.2 ∗ (H p.1).neg))) ^ 2 ^ (s + s) := by
-        simpa only [smul_eq_mul] using (convexOn_pow_two_pow (s + s)).map_sum_le (t := univ)
-          (fun p _ ↦ hww p.1 p.2)
+        simpa only [smul_eq_mul] using (convexOn_pow_two_pow (𝕜 := ℝ) (s + s)).map_sum_le
+          (t := univ) (fun (p : ι × ι) _ ↦ hww p.1 p.2)
           (by rw [Fintype.sum_prod_type, ← sum_mul_sum, hw1, one_mul]) fun _ _ ↦ Set.mem_univ _
     _ ≤ _ := by
         rw [Fintype.sum_prod_type]

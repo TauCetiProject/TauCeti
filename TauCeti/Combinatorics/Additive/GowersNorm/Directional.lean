@@ -60,7 +60,8 @@ norms and Minkowski's inequality in `x` give the triangle inequality.
   complex conjugation;
 * `TauCeti.MeasureTheory.dirBoxNorm_le_eLpNorm`: the directional box norm is at most the
   `L^(2 ^ k)(μ)` norm;
-* `TauCeti.MeasureTheory.dirBoxNorm_le_of_ae_norm_le`: for a probability measure `μ`, a function
+* `TauCeti.MeasureTheory.norm_dirBoxNorm_le_of_ae_norm_le`,
+  `TauCeti.MeasureTheory.dirBoxNorm_le_of_ae_norm_le`: for a probability measure `μ`, a function
   bounded almost everywhere by `C` has directional box norm at most `C`;
 * `TauCeti.MeasureTheory.measurable_dirBoxNorm_of_prod`: the directional box norm of a jointly
   measurable function depending on a parameter is measurable in the parameter;
@@ -346,13 +347,20 @@ theorem norm_dirBoxInner_le_of_ae_norm_le [IsProbabilityMeasure μ] {f : (Fin k 
   exact norm_boxInner_le_of_ae_norm_le ν hx
 
 /-- For a probability measure `μ`, the directional box norm of a function bounded almost everywhere
-by `C` in norm is at most `C`. No measurability is assumed. -/
-theorem dirBoxNorm_le_of_ae_norm_le [IsProbabilityMeasure μ] {f : G → ℂ} {C : ℝ}
-    (hf : ∀ᵐ x ∂μ, ‖f x‖ ≤ C) : dirBoxNorm μ ν f ≤ C := by
+by `C` in norm is at most `C` in absolute value. In positive dimension the directional box norm is
+nonnegative (`dirBoxNorm_nonneg`). No measurability is assumed. -/
+theorem norm_dirBoxNorm_le_of_ae_norm_le [IsProbabilityMeasure μ] {f : G → ℂ} {C : ℝ}
+    (hf : ∀ᵐ x ∂μ, ‖f x‖ ≤ C) : ‖dirBoxNorm μ ν f‖ ≤ C := by
   obtain ⟨x, hx⟩ := hf.exists
   refine le_of_pow_le_pow_left₀ (pow_ne_zero k two_ne_zero) ((norm_nonneg _).trans hx) ?_
-  rw [dirBoxNorm_pow_eq_re_dirBoxInner]
-  exact (Complex.re_le_norm _).trans (norm_dirBoxInner_le_of_ae_norm_le μ ν fun _ ↦ hf)
+  rw [← norm_pow, dirBoxNorm_pow_eq_re_dirBoxInner]
+  exact (Complex.abs_re_le_norm _).trans (norm_dirBoxInner_le_of_ae_norm_le μ ν fun _ ↦ hf)
+
+/-- For a probability measure `μ`, the directional box norm of a function bounded almost everywhere
+by `C` in norm is at most `C`. No measurability is assumed. -/
+theorem dirBoxNorm_le_of_ae_norm_le [IsProbabilityMeasure μ] {f : G → ℂ} {C : ℝ}
+    (hf : ∀ᵐ x ∂μ, ‖f x‖ ≤ C) : dirBoxNorm μ ν f ≤ C :=
+  (le_abs_self _).trans (norm_dirBoxNorm_le_of_ae_norm_le μ ν hf)
 
 /-! ### The Gowers–Cauchy–Schwarz inequality -/
 
