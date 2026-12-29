@@ -42,9 +42,9 @@ vectors is `TauCeti.AffineGrassmannian.wittDemazureResolution`.
 
 ## Main results
 
-* `TauCeti.AffineGrassmannian.stepLattice_demazureMap`, `TauCeti.AffineGrassmannian.step_demazureMap`:
-  the lattices of the chain of a base change
-  are the base changes of the lattices of the chain.
+* `TauCeti.AffineGrassmannian.stepLattice_demazureMap`,
+  `TauCeti.AffineGrassmannian.step_demazureMap`: the lattices of the chain of a base change are the
+  base changes of the lattices of the chain.
 * `TauCeti.AffineGrassmannian.demazureMap_id`, `TauCeti.AffineGrassmannian.demazureMap_comp`: base
   change of chains is functorial.
 * `TauCeti.AffineGrassmannian.demazureResolutionToSchubert_app_surjective`: the map to `Gr_{≤μ}` is

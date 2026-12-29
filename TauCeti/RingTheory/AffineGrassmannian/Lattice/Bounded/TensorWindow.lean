@@ -484,8 +484,8 @@ theorem boundedTensorEquiv_baseChange
 
 variable {A} in
 /-- **Base change of quotients of lattices.** For lattices `Λ' ≤ Λ` over `A` and an `A`-algebra `B`,
-the rank over `B` of the quotient of their base changes is the rank over `A` of `Λ ⧸ Λ'` at the image
-of the given prime. -/
+the rank over `B` of the quotient of their base changes is the rank over `A` of `Λ ⧸ Λ'` at the
+image of the given prime. -/
 theorem rankAtStalk_relQuotient_baseChange
     {Λ Λ' : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩)} (h : Λ' ≤ Λ) (𝔮 : PrimeSpectrum B) :
     Module.rankAtStalk (R := B) (RelQuotient
