@@ -249,8 +249,7 @@ theorem ratio_pos (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion E) = WithZero.
   have he := p.coe_automorphicCharacter_mul_zpow_apply_of_toFiniteIdele_eq_one ϑ s
   have he₁ := p.coe_automorphicCharacter_apply_of_toFiniteIdele_eq_one
   have hne := p.weightToDefault_negWeight_ne_zero
-  rw [ratio_def, norm_normOnePartialLValue_inv he hne hϖ hS,
-    norm_normOnePartialLValue_inv he₁ hne hϖ Q.finite_toSet]
+  rw [ratio_def, norm_normOnePartialLValue_inv, norm_normOnePartialLValue_inv]
   exact div_pos (norm_pos_iff.2 (normOnePartialLValue_ne_zero he hne hϖ hS _))
     (norm_pos_iff.2 (normOnePartialLValue_ne_zero he₁ hne hϖ Q.finite_toSet _))
 
