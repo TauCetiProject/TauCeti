@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import Mathlib.CategoryTheory.Monoidal.Transport
 public import TauCeti.CategoryTheory.Inserter.Basic
-import TauCeti.CategoryTheory.Monoidal.Braided.Basic
 import TauCeti.CategoryTheory.Monoidal.Functor.StructureMorphism
 
 /-!
@@ -98,15 +97,10 @@ section Braided
 
 variable [BraidedCategory C] [BraidedCategory D] {F G : C ⥤ D} [F.Braided] [G.LaxBraided]
 
-private theorem braiding_comm (x y : Inserter F G) :
-    F.map (β_ x.obj y.obj).hom ≫ (y ⊗ x).hom = (x ⊗ y).hom ≫ G.map (β_ x.obj y.obj).hom := by
-  simp only [monoidalCategoryStruct_tensorObj_hom, Category.assoc]
-  rw [← Functor.δ_braiding_assoc, Functor.LaxBraided.braided,
-    BraidedCategory.braiding_naturality_assoc]
-
 /-- The braiding on the inserter of a braided functor and a lax braided functor. -/
 instance braidedCategory : BraidedCategory (Inserter F G) :=
-  .ofFaithful (proj F G) fun x y ↦ mkIso (β_ x.obj y.obj) (by exact braiding_comm x y)
+  .ofFaithful (proj F G) fun x y ↦ mkIso (β_ x.obj y.obj) (by
+    exact Functor.map_braiding_hom_comp_δ_tensorHom_μ x.hom y.hom)
 
 @[simp] theorem braiding_hom_hom (x y : Inserter F G) :
     (β_ x y).hom.hom = (β_ x.obj y.obj).hom := (rfl)

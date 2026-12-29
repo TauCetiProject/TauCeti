@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
-import TauCeti.CategoryTheory.Monoidal.Braided.Basic
 import TauCeti.CategoryTheory.Monoidal.Functor.StructureMorphism
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 
@@ -593,10 +592,9 @@ variable [BraidedCategory A] [BraidedCategory B] [BraidedCategory C]
 noncomputable instance instBraidedCategory : BraidedCategory (F ⊡ G) where
   braiding x y :=
     mkIso (β_ x.fst y.fst) (β_ x.snd y.snd) <| by
-      simp only [tensorObj_iso, Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.μIso_hom,
-        Functor.Monoidal.μIso_inv, tensorIso_hom, Category.assoc]
-      rw [← Functor.δ_braiding_assoc, Functor.LaxBraided.braided,
-        BraidedCategory.braiding_naturality_assoc]
+      simpa only [tensorObj_iso, Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.μIso_hom,
+        Functor.Monoidal.μIso_inv, tensorIso_hom] using
+        Functor.map_braiding_hom_comp_δ_tensorHom_μ x.iso.hom y.iso.hom
   braiding_naturality_right _ _ _ _ :=
     hom_ext (BraidedCategory.braiding_naturality_right _ _)
       (BraidedCategory.braiding_naturality_right _ _)

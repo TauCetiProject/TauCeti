@@ -37,10 +37,10 @@ curvature and the perturbation are represented by the real forms `i F_A = -F` an
 `γ` is chosen in one of the two halves of the cone of classes of positive square.
 
 **The half of the positive cone.** Let `v ∈ H²(Y; ℤ)`, and let `ζ` be a closed two-form on `Y` with
-`∫_S ζ = v(S)` for closed oriented surfaces `S`. Since `TauCeti.closedFormHomologyPeriod` is minus
-the integral, this says that the periods of `ζ` are the values of `-v`. The half of the cone is
-fixed by the condition `∫_X γ ∧ pr₂^* ζ > 0`. If `Y` fibres over the circle `ℝ / ℤ` with closed
-fibre and `v` has value one on the fibre, this half contains the class of the symplectic form
+`∫_S ζ = v(S)` for closed oriented surfaces `S`, that is, the periods of `ζ` are the values of `v`.
+The half of the cone is fixed by the condition `∫_X γ ∧ pr₂^* ζ > 0`. If `Y` fibres over the circle
+`ℝ / ℤ` with closed fibre and `v` has value one on the fibre, this half contains the class of the
+symplectic form
 `ds ∧ dt + ω` of `X`, whose product with `pr₂^* v` is `p > 0`. Here `s` is the coordinate of
 `ℝ / pℤ`, `dt` is the pullback to `Y` of the period-one form on the base `ℝ / ℤ`, and `ω` is a
 closed two-form on `Y` that is positive on the fibres.
@@ -51,10 +51,11 @@ lie in `C₋` if `c > 0`, and in `C₊` if `c < 0`. A class `v` with `c ≠ 0` e
 not pulled back from `Y` (in the namespace `TauCeti.HomologicalOrientation`,
 `mem_range_singularCohomologyMap_snd_addCircle_iff_forall_singularCupPairing`).
 
-**The proof.** Chern–Weil theory gives `∫_X F ∧ pr₂^* ζ = -4π c`, as `κ ⌣ pr₂^* v = 0`, and
-`∫_X F ∧ F = 16 π² d(e) ≥ 0`. The class of `pr₂^* ζ` has square zero. So `[F]` and `[pr₂^* ζ]` have
-nonnegative square, and as `b₂⁺(X) = 1` the sign of `[F] · [γ]` is that of `[F] · [pr₂^* ζ]`. The
-estimates of `TauCeti.Geometry.Manifold.DeRham.Harmonic.LightCone` extend this to small `η`.
+**The proof.** By Chern–Weil theory `-F / 2π` represents `l`, so `∫_X F ∧ pr₂^* ζ = -4π c`, as
+`κ ⌣ pr₂^* v = 0`, and `∫_X F ∧ F = 16 π² d(e) ≥ 0`. The class of `pr₂^* ζ` has square zero. So
+`[F]` and `[pr₂^* ζ]` have nonnegative square, and as `b₂⁺(X) = 1` the sign of `[F] · [γ]` is that
+of `[F] · [pr₂^* ζ]`. The estimates of `TauCeti.Geometry.Manifold.DeRham.Harmonic.LightCone` extend
+this to small `η`.
 
 ## Main results
 
@@ -114,8 +115,8 @@ variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
   {η : SmoothForm (𝓘(ℝ).prod I) (AddCircle p × Y) ℝ 2}
 
 /-- Subtracting a class pulled back from `Y` does not change the pairing with a class pulled back
-from `Y`: `⟨(2e - κ) ⌣ pr₂^*(-v), [X]⟩ = -2 ⟨e ⌣ pr₂^* v, [X]⟩`. -/
-private theorem singularCupPairing_two_smul_sub_snd_neg_addCircle_prod
+from `Y`: `⟨(2e - κ) ⌣ pr₂^* v, [X]⟩ = 2 ⟨e ⌣ pr₂^* v, [X]⟩`. -/
+private theorem singularCupPairing_two_smul_sub_snd_addCircle_prod
     (hE : finrank ℝ (ℝ × E) = 3 + 1) (o : Manifold.Orientation I Y (Fin 3))
     (hκ : κ ∈ LinearMap.range (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} ℤ)) (k := ℤ)
       (M := 𝟙_ (ModuleCat.{0} ℤ)) (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p))
@@ -123,11 +124,11 @@ private theorem singularCupPairing_two_smul_sub_snd_neg_addCircle_prod
     (TopCat.of (AddCircle p × Y)).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
         ((((AddCircle.orientation p).prod o).toHomologicalOrientation hE).intFundamentalClass hE)
         ((2 : ℤ) • e - κ) (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd
-          (TopCat.of (AddCircle p)) (TopCat.of Y)) 2 (-v)) =
-      -(2 * (TopCat.of (AddCircle p × Y)).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
+          (TopCat.of (AddCircle p)) (TopCat.of Y)) 2 v) =
+      2 * (TopCat.of (AddCircle p × Y)).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
         ((((AddCircle.orientation p).prod o).toHomologicalOrientation hE).intFundamentalClass hE) e
         (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p))
-          (TopCat.of Y)) 2 v)) := by
+          (TopCat.of Y)) 2 v) := by
   have : PathConnectedSpace Y := I.pathConnectedSpace Y
   have hY : finrank ℝ E = 3 := by
     rw [finrank_prod, finrank_self] at hE
@@ -138,26 +139,20 @@ private theorem singularCupPairing_two_smul_sub_snd_neg_addCircle_prod
       (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 2)) (w) (hw : B κ w = 0) :
       B ((2 : ℤ) • e - κ) w = 2 * B e w := by
     rw [map_sub, LinearMap.sub_apply, hw, sub_zero, map_zsmul, LinearMap.smul_apply, smul_eq_mul]
-  refine (hcup _ _ ?_).trans ?_
-  · obtain ⟨κ', rfl⟩ := hκ
-    -- On `[X] = [ℝ / pℤ] × [Y]` classes pulled back from `Y` pair to zero.
-    rw [AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod_of_finrank_eq_three
-      p hY o hE]
-    -- The vanishing is stated for the space `TopCat.of (AddCircle p) ⊗ TopCat.of Y`, which is by
-    -- definition `TopCat.of (AddCircle p × Y)`.
-    exact TopCat.singularCupPairing_snd_snd_addCircle_singularHomologyCross _ κ' (-v)
-  · rw [map_neg, ← mul_neg]
-    -- A second `rw [map_neg]` fails: the pulled-back class lives on
-    -- `TopCat.of (AddCircle p) ⊗ TopCat.of Y`, and the pairing expects a class on
-    -- `TopCat.of (AddCircle p × Y)`, which is the same space only by unfolding definitions.
-    exact congrArg (2 * ·) (map_neg _ _)
+  refine hcup _ _ ?_
+  obtain ⟨κ', rfl⟩ := hκ
+  -- On `[X] = [ℝ / pℤ] × [Y]` classes pulled back from `Y` pair to zero.
+  rw [AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod_of_finrank_eq_three
+    p hY o hE]
+  -- The vanishing is stated for the space `TopCat.of (AddCircle p) ⊗ TopCat.of Y`, which is by
+  -- definition `TopCat.of (AddCircle p × Y)`.
+  exact TopCat.singularCupPairing_snd_snd_addCircle_singularHomologyCross _ κ' v
 
 /-- **The curvature paired with a two-form of `Y`.** Let `X = (ℝ / pℤ) × Y`, oriented by the circle
 direction followed by the orientation `o` of `Y`, and let the line bundle `P ×_χ ℂ` over `X` have
 class `2e - κ`, with `κ` pulled back from `Y`. Let `F = c_χ(A)` be its real curvature form for a
 connection `A`, and let `ζ` be a closed two-form on `Y` whose periods are the values of
-`-v ∈ H²(Y; ℤ)`, so that its integral over a closed oriented surface is the value of `v`. Then
-`∫_X F ∧ pr₂^* ζ = -4π ⟨e ⌣ pr₂^* v, [X]⟩`. -/
+`v ∈ H²(Y; ℤ)`. Then `∫_X F ∧ pr₂^* ζ = -4π ⟨e ⌣ pr₂^* v, [X]⟩`. -/
 theorem integralTopForm_wedge_curvaturePairing_mpullback_snd_eq_addCircle_prod
     (hE : finrank ℝ (ℝ × E) = 3 + 1) (o : Manifold.Orientation I Y (Fin 3))
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
@@ -168,7 +163,7 @@ theorem integralTopForm_wedge_curvaturePairing_mpullback_snd_eq_addCircle_prod
     (hl : (TopCat.of (AddCircle p × Y)).uliftIntegralCohomologyEquiv 2
       (characterFirstChernClass P χ) = (2 : ℤ) • e - κ)
     (hζ : ∀ z, closedFormHomologyPeriod ζ z =
-      -(((TopCat.of Y).singularKronecker ℤ 2 v).hom z : ℤ)) :
+      (((TopCat.of Y).singularKronecker ℤ 2 v).hom z : ℤ)) :
     integralTopForm ((AddCircle.orientation p).prod o) (RoughForm.wedge (k := 2) (l := 2)
         (hA.curvaturePairing hβ
           (χ.groupLieAlgebraWeight_adjointContinuousLinearMap (IG := IG))).val
@@ -179,15 +174,15 @@ theorem integralTopForm_wedge_curvaturePairing_mpullback_snd_eq_addCircle_prod
           (TopCat.of Y)) 2 v) : ℤ)) := by
   have : PathConnectedSpace Y := I.pathConnectedSpace Y
   have hF := fun z ↦
-    hA.closedFormHomologyPeriod_inv_two_pi_smul_curvaturePairing_groupLieAlgebraWeight hβ χ z
+    hA.closedFormHomologyPeriod_neg_inv_two_pi_smul_curvaturePairing_groupLieAlgebraWeight hβ χ z
   rw [hl] at hF
-  -- The forms `F / 2π` and `ζ` represent `2e - κ` and `-v`.
-  have h := integralTopForm_wedge_mpullback_snd_eq_singularCupPairing hE o (ζ := ζ) (v := -v) hF
-    fun z ↦ (hζ z).trans (by rw [map_neg]; exact (Int.cast_neg _).symm)
-  rw [singularCupPairing_two_smul_sub_snd_neg_addCircle_prod hE o hκ,
+  -- The forms `-F / 2π` and `ζ` represent `2e - κ` and `v`.
+  have h := integralTopForm_wedge_mpullback_snd_eq_singularCupPairing hE o hF hζ
+  rw [singularCupPairing_two_smul_sub_snd_addCircle_prod hE o hκ,
     ← deRhamCohomology.intersectionForm_mk (k := 2) ((AddCircle.orientation p).prod o),
     (deRhamCohomology.mk _ 2).map_smul, LinearMap.map_smul, LinearMap.smul_apply, smul_eq_mul,
-    deRhamCohomology.intersectionForm_mk, inv_mul_eq_iff_eq_mul₀ (by positivity)] at h
+    deRhamCohomology.intersectionForm_mk, neg_mul, neg_eq_iff_eq_neg,
+    inv_mul_eq_iff_eq_mul₀ (by positivity)] at h
   rw [h]
   push_cast
   ring
@@ -216,7 +211,7 @@ variable [RiemannianBundle (fun x : AddCircle p × Y ↦ TangentSpace (𝓘(ℝ)
 three-manifold with `b₁(Y) = 1`, oriented by `o`, and let `X = (ℝ / pℤ) × Y` carry any Riemannian
 metric. Let `F` be the real curvature form of a connection on a line bundle of class `2e - κ`, with
 `κ` pulled back from `Y`, and suppose `d(e) = ⟨e ⌣ e - κ ⌣ e, [X]⟩ ≥ 0`. Let `ζ` be a closed
-two-form on `Y` whose periods are the values of `-v`, and put `c = ⟨e ⌣ pr₂^* v, [X]⟩`. If the
+two-form on `Y` whose periods are the values of `v`, and put `c = ⟨e ⌣ pr₂^* v, [X]⟩`. If the
 closed self-dual form `γ` satisfies `∫_X γ ∧ pr₂^* ζ > 0` and the perturbation `η` satisfies
 `∫_X |η|² vol * ∫_X |(pr₂^* ζ)⁺|² vol < (2π c)²`, then the wall coordinate `∫_X ⟨F - η, γ⟩ vol` has
 the sign of `-c`. -/
@@ -238,7 +233,7 @@ theorem sign_integralTopForm_inner_curvaturePairing_sub_addCircle_prod
         ((((AddCircle.orientation p).prod o).toHomologicalOrientation hE).intFundamentalClass hE)
         κ e)
     (hζ : ∀ z, closedFormHomologyPeriod ζ z =
-      -(((TopCat.of Y).singularKronecker ℤ 2 v).hom z : ℤ))
+      (((TopCat.of Y).singularKronecker ℤ 2 v).hom z : ℤ))
     (hγ : γ.val ∈ SmoothForm.selfDualForms (k := 2) ((AddCircle.orientation p).prod o))
     (hγζ : 0 < integralTopForm ((AddCircle.orientation p).prod o) (RoughForm.wedge (k := 2) (l := 2)
       γ.val.val (closedForms.mpullback Prod.snd (contMDiff_snd (I := 𝓘(ℝ))) 2 ζ).val.val))
@@ -296,7 +291,7 @@ theorem sign_integralTopForm_inner_curvaturePairing_sub_addCircle_prod_of_lt
     (hl : (TopCat.of (AddCircle p × Y)).uliftIntegralCohomologyEquiv 2
       (characterFirstChernClass P χ) = (2 : ℤ) • e - κ)
     (hζ : ∀ z, closedFormHomologyPeriod ζ z =
-      -(((TopCat.of Y).singularKronecker ℤ 2 v).hom z : ℤ))
+      (((TopCat.of Y).singularKronecker ℤ 2 v).hom z : ℤ))
     (hγ : γ.val ∈ SmoothForm.selfDualForms (k := 2) ((AddCircle.orientation p).prod o))
     (hγζ : 0 < integralTopForm ((AddCircle.orientation p).prod o) (RoughForm.wedge (k := 2) (l := 2)
       γ.val.val (closedForms.mpullback Prod.snd (contMDiff_snd (I := 𝓘(ℝ))) 2 ζ).val.val))
@@ -336,7 +331,7 @@ theorem sign_integralTopForm_inner_curvaturePairing_sub_addCircle_prod_of_lt
 
 /-- **The chamber of the zero perturbation.** Let `Y` be a closed connected oriented three-manifold
 with `b₁(Y) = 1`, and let `X = (ℝ / pℤ) × Y` carry any Riemannian metric. Let `e` be a label with
-`d(e) ≥ 0`, let `ζ` be a closed two-form on `Y` whose periods are the values of `-v`, and suppose
+`d(e) ≥ 0`, let `ζ` be a closed two-form on `Y` whose periods are the values of `v`, and suppose
 that `c = ⟨e ⌣ pr₂^* v, [X]⟩` is not zero. Then there is an `ε > 0` such that for every perturbation
 `η` with `∫_X |η|² vol < ε`, every connection and every closed self-dual form `γ` with
 `∫_X γ ∧ pr₂^* ζ > 0`, the wall coordinate `∫_X ⟨F - η, γ⟩ vol` has the sign of `-c`. So the
@@ -359,7 +354,7 @@ theorem exists_pos_forall_sign_integralTopForm_inner_curvaturePairing_sub_addCir
         ((((AddCircle.orientation p).prod o).toHomologicalOrientation hE).intFundamentalClass hE)
         κ e)
     (hζ : ∀ z, closedFormHomologyPeriod ζ z =
-      -(((TopCat.of Y).singularKronecker ℤ 2 v).hom z : ℤ))
+      (((TopCat.of Y).singularKronecker ℤ 2 v).hom z : ℤ))
     (hc : (TopCat.of (AddCircle p × Y)).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
         ((((AddCircle.orientation p).prod o).toHomologicalOrientation hE).intFundamentalClass hE)
         e (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p))

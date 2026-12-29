@@ -216,6 +216,12 @@ instance : (forget a b).Monoidal :=
 instance : (forget a b).Braided :=
   inferInstanceAs (ObjectProperty.ι _ ⋙ Inserter.proj _ _).Braided
 
+@[simp] theorem braiding_hom_hom_hom (M N : BaseChangeIdentifiedFiniteProjectiveModules a b) :
+    (β_ M N).hom.hom.hom = (β_ M.obj.obj N.obj.obj).hom := (rfl)
+
+@[simp] theorem braiding_inv_hom_hom (M N : BaseChangeIdentifiedFiniteProjectiveModules a b) :
+    (β_ M N).inv.hom.hom = (β_ M.obj.obj N.obj.obj).inv := (rfl)
+
 /-- The unit map of the forgetful functor is the identity. -/
 @[simp] theorem forget_ε : Functor.LaxMonoidal.ε (forget a b) = 𝟙 (𝟙_ (ModuleCat A)) := (rfl)
 

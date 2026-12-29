@@ -40,6 +40,8 @@ a unit, as used for the Eisenstein presentation of a totally ramified extension.
 * `Units.val_sub_val_inv_ne_zero`: in a ring without zero divisors, a unit `u ≠ ±1` satisfies
   `u - u⁻¹ ≠ 0`.
 * `Units.val_mul_val_add_val_inv`: for any unit `q` in a ring, `q * (q + q⁻¹) = 1 + q ^ 2`.
+* `Units.add_val_inv_div_add_val_inv`: for a unit `q` of a field,
+  `(z + q⁻¹) / (q + q⁻¹) = (1 + q * z) / (1 + q ^ 2)`.
 * `Units.val_mul_val_sub_val_inv`: for any unit `q` in a ring, `q * (q - q⁻¹) = q ^ 2 - 1`.
 * `Units.val_inv_mul_eq_val_add_val_inv`: if `u = 1 + q ^ 2`, then `q⁻¹ * u = q + q⁻¹`.
 * `Units.val_inv_add_val_neg_mul_inv_eq_one`: if `r + s = 1` for units, then
@@ -95,6 +97,13 @@ variable {R : Type*} [Ring R]
 theorem val_mul_val_add_val_inv (q : Rˣ) :
     (q : R) * ((q : R) + ↑q⁻¹) = 1 + (q : R) ^ 2 := by
   rw [mul_add, q.mul_inv, sq, add_comm]
+
+/-- For a unit `q` of a field,
+`(z + q⁻¹) / (q + q⁻¹) = (1 + q * z) / (1 + q ^ 2)`. -/
+theorem add_val_inv_div_add_val_inv {K : Type*} [Field K] (q : Kˣ) (z : K) :
+    (z + ↑q⁻¹) / ((q : K) + ↑q⁻¹) = (1 + q * z) / (1 + (q : K) ^ 2) := by
+  rw [← q.val_mul_val_add_val_inv, ← mul_div_mul_left _ _ q.ne_zero,
+    mul_add, q.mul_inv, add_comm]
 
 /-- For any unit `q` in a ring, `q * (q - q⁻¹) = q ^ 2 - 1`. -/
 theorem val_mul_val_sub_val_inv (q : Rˣ) :

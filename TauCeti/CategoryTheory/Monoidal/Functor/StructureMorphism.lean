@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Monoidal.Functor
+import TauCeti.CategoryTheory.Monoidal.Braided.Basic
 
 /-!
 # Tensor products of morphisms from an oplax to a lax monoidal functor
@@ -13,9 +15,9 @@ public import Mathlib.CategoryTheory.Monoidal.Functor
 Let `F : A ⥤ D` be an oplax monoidal functor and `G : C ⥤ D` a lax monoidal functor. Two morphisms
 `x : F X ⟶ G X'` and `y : F Y ⟶ G Y'` have the tensor product
 `F (X ⊗ Y) ⟶ F X ⊗ F Y ⟶ G X' ⊗ G Y' ⟶ G (X' ⊗ Y')`, and the unit is `F 𝟙 ⟶ 𝟙 ⟶ G 𝟙`. This file
-shows that this tensor product is compatible with commutative squares, with the associators and with
-the unitors. These are the coherence squares of the monoidal structures on inserters and on
-categorical pullbacks, whose objects carry such morphisms.
+shows that this tensor product is compatible with commutative squares, with the associators, the
+unitors and the braidings. These are the coherence squares of the monoidal structures on inserters
+and on categorical pullbacks, whose objects carry such morphisms.
 
 ## Main results
 
@@ -24,6 +26,7 @@ categorical pullbacks, whose objects carry such morphisms.
 * `CategoryTheory.Functor.map_associator_hom_comp_δ_tensorHom_μ`: compatibility with associators.
 * `CategoryTheory.Functor.map_leftUnitor_hom_comp` and
   `CategoryTheory.Functor.map_rightUnitor_hom_comp`: compatibility with unitors.
+* `CategoryTheory.Functor.map_braiding_hom_comp_δ_tensorHom_μ`: compatibility with braidings.
 -/
 
 public section
@@ -80,5 +83,15 @@ theorem map_rightUnitor_hom_comp {X : A} {X' : C} (x : F.obj X ⟶ G.obj X') :
   rw [← whiskerLeft_comp_tensorHom, Category.assoc, Category.assoc, Category.assoc,
     ← LaxMonoidal.whiskerRight_tensorUnit_comp_rightUnitor_hom, rightUnitor_naturality]
   simp
+
+/-- The tensor products in the two orders agree up to the braidings. -/
+theorem map_braiding_hom_comp_δ_tensorHom_μ
+    [BraidedCategory A] [BraidedCategory C] [BraidedCategory D]
+    {F : A ⥤ D} {G : C ⥤ D} [F.Braided] [G.LaxBraided] {X Y : A} {X' Y' : C}
+    (x : F.obj X ⟶ G.obj X') (y : F.obj Y ⟶ G.obj Y') :
+    F.map (β_ X Y).hom ≫ δ F Y X ≫ (y ⊗ₘ x) ≫ μ G Y' X' =
+      (δ F X Y ≫ (x ⊗ₘ y) ≫ μ G X' Y') ≫ G.map (β_ X' Y').hom := by
+  simp only [Category.assoc]
+  rw [← δ_braiding_assoc, LaxBraided.braided, BraidedCategory.braiding_naturality_assoc]
 
 end CategoryTheory.Functor
