@@ -303,21 +303,6 @@ theorem kummerU_contiguous_upper_sub_one_lower_sub_one (a b : ℂ) {z : ℂ} (hz
   rw [sub_add_cancel] at h₁ h₂
   linear_combination -h₁ - h₂
 
-/-- The contiguous relation DLMF 13.3.14, Kummer's equation for `U` in contiguous form:
-`(a + 1) z U(a + 2, b + 2, z) + (z - b) U(a + 1, b + 1, z) - U(a, b, z) = 0` for `z ≠ 0`. -/
-theorem kummerU_contiguous_diagonal (a b : ℂ) {z : ℂ} (hz : z ≠ 0) :
-    (a + 1) * z * kummerU (a + 2) (b + 2) z + (z - b) * kummerU (a + 1) (b + 1) z -
-      kummerU a b z = 0 := by
-  have h₁ := kummerU_contiguous_upper_sub_one_lower_add_one (a + 1) (b + 1) hz
-  have h₂ := kummerU_contiguous_upper_add_one_lower_sub_one (a + 1) (b + 2) z
-  have h₃ := kummerU_contiguous_upper_add_one_lower_sub_one a (b + 1) z
-  rw [add_sub_cancel_right] at h₁ h₃
-  -- Put all shifted U arguments in the target's form before combining h₁–h₃;
-  -- linear_combination normalizes coefficients, but cannot rewrite inside U arguments.
-  rw [show a + 1 + 1 = a + 2 by ring, show b + 2 - 1 = b + 1 by ring,
-    show b + 1 + 1 = b + 2 by ring] at *
-  linear_combination -h₁ - z * h₂ + h₃
-
 /-- The contiguous relation combining `U(a, b, z)` and `U(a + 1, b + 1, z)`:
 `U(a, b, z) + b U(a + 1, b + 1, z) = z U(a + 1, b + 2, z)` for `z ≠ 0`. -/
 theorem kummerU_add_mul_add_one_add_one (a b : ℂ) {z : ℂ} (hz : z ≠ 0) :
@@ -327,6 +312,15 @@ theorem kummerU_add_mul_add_one_add_one (a b : ℂ) {z : ℂ} (hz : z ≠ 0) :
   rw [add_sub_cancel_right] at h₁ h₂
   rw [add_assoc b, one_add_one_eq_two] at h₂
   linear_combination h₂ - h₁
+
+/-- The contiguous relation DLMF 13.3.14, Kummer's equation for `U` in contiguous form:
+`(a + 1) z U(a + 2, b + 2, z) + (z - b) U(a + 1, b + 1, z) - U(a, b, z) = 0` for `z ≠ 0`. -/
+theorem kummerU_contiguous_diagonal (a b : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    (a + 1) * z * kummerU (a + 2) (b + 2) z + (z - b) * kummerU (a + 1) (b + 1) z -
+      kummerU a b z = 0 := by
+  have h := kummerU_contiguous_upper_add_one_lower_sub_one (a + 1) (b + 2) z
+  rw [show a + 1 + 1 = a + 2 by ring, show b + 2 - 1 = b + 1 by ring] at h
+  linear_combination -kummerU_add_mul_add_one_add_one a b hz - z * h
 
 /-! ### Derivative formulas -/
 
