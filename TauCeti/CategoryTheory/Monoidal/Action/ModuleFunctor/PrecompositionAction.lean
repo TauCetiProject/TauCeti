@@ -57,6 +57,8 @@ local notation "HOM" => ModuleFunctor R C M N
       compWhiskerLeft_comp, Functor.whiskerLeft_twice, Functor.comp_map,
       Functor.associator_inv_app, Category.comp_id, Category.id_comp,
       NatTrans.naturality, NatTrans.naturality_map]
+    -- The identity components come from the composite module functor and are matched only up
+    -- to unfolding `comp`, hence `erw`.
     erw [Category.comp_id, Category.id_comp]
     rfl
   actionUnitIso_hom_naturality σ := (idComp_hom_naturality _ σ).symm
@@ -67,6 +69,8 @@ local notation "HOM" => ModuleFunctor R C M N
       whiskerRight_val, Functor.whiskerRight_app, Functor.whiskerLeft_app, comp_val,
       compAssoc_hom_val, compWhiskerLeft_val, compAssoc_inv_val, NatTrans.comp_app,
       Functor.associator_hom_app, Functor.associator_inv_app, Category.comp_id]
+    -- The identity components come from the composite module functor and are matched only up
+    -- to unfolding `comp`, hence `erw`.
     erw [Category.id_comp]
   whiskerRight_actionHomLeft {_ _} G τ H := by
     apply hom_ext
@@ -81,6 +85,8 @@ local notation "HOM" => ModuleFunctor R C M N
       Functor.whiskerLeft_app]
     rw [K.toFunctor.map_id (H.unmop.toFunctor.obj (G.unmop.toFunctor.obj
       (F.unmop.toFunctor.obj x)))]
+    -- The remaining components are identities of the underlying functors; `change` states them
+    -- as composites in the target category, where `Category.comp_id`/`id_comp` apply.
     change 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ = 𝟙 _ ≫ 𝟙 _
     simp only [Category.comp_id]
   leftUnitor_actionHom F H := by
@@ -91,6 +97,8 @@ local notation "HOM" => ModuleFunctor R C M N
       Functor.leftUnitor_hom_app, comp_val, compAssoc_hom_val, idComp_hom_val,
       NatTrans.comp_app, Functor.associator_hom_app]
     rw [H.toFunctor.map_id (F.unmop.toFunctor.obj x)]
+    -- The remaining components are identities of the underlying functors; `change` states them
+    -- as composites in the target category, where `Category.comp_id`/`id_comp` apply.
     change 𝟙 _ = 𝟙 _ ≫ 𝟙 _
     simp only [Category.id_comp]
   rightUnitor_actionHom F H := by
@@ -102,6 +110,8 @@ local notation "HOM" => ModuleFunctor R C M N
       idComp_hom_val, NatTrans.comp_app, Functor.associator_hom_app,
       Functor.whiskerLeft_app, Functor.leftUnitor_hom_app]
     rw [H.toFunctor.map_id (F.unmop.toFunctor.obj x)]
+    -- The remaining components are identities of the underlying functors; `change` states them
+    -- as composites in the target category, where `Category.comp_id`/`id_comp` apply.
     change 𝟙 _ = 𝟙 _ ≫ 𝟙 _
     simp only [Category.id_comp]
 
@@ -182,6 +192,8 @@ abbrev dualPostcompose (K : ModuleFunctor R C N P) : MN ⥤ MP where
   map_id _ := compWhiskerRight_id K
   map_comp τ σ := compWhiskerRight_comp K τ σ
 
+/-- The lax left-linear structure of postcomposition by `K`, whose lineators are the inverse
+associators of module-functor composition. -/
 @[instance_reducible] def dualPostcomposeLax (K : ModuleFunctor R C N P) :
     (dualPostcompose (M := M) K).LaxLeftLinear Dᴹᵒᵖ where
   μₗ F H := (compAssoc F.unmop H K).inv
@@ -197,6 +209,8 @@ abbrev dualPostcompose (K : ModuleFunctor R C N P) : MN ⥤ MP where
     simp only [Functor.comp_obj, dualPrecompose_module_map, comp_val, compWhiskerLeft_val,
       compWhiskerRight_val, compAssoc_inv_val, NatTrans.comp_app, Functor.whiskerLeft_app,
       Functor.whiskerRight_app, Functor.associator_inv_app]
+    -- The identity components come from the composite module functor and are matched only up
+    -- to unfolding `comp`, hence `erw`.
     erw [Category.comp_id, Category.id_comp]
   μₗ_associativity F G H := by
     ext x
@@ -206,6 +220,8 @@ abbrev dualPostcompose (K : ModuleFunctor R C N P) : MN ⥤ MP where
       dualPrecompose_module_map, compWhiskerLeft_val, Functor.whiskerLeft_app]
     rw [K.toFunctor.map_id (H.toFunctor.obj (G.unmop.toFunctor.obj
       (F.unmop.toFunctor.obj x)))]
+    -- The remaining components are identities of the underlying functors; `change` states them
+    -- as composites in the target category, where `Category.comp_id`/`id_comp` apply.
     change 𝟙 _ ≫ 𝟙 _ = 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _
     simp only [Category.comp_id]
   μₗ_unitality H := by
@@ -215,9 +231,13 @@ abbrev dualPostcompose (K : ModuleFunctor R C N P) : MN ⥤ MP where
       compWhiskerRight_val, NatTrans.comp_app, Functor.associator_inv_app,
       Functor.whiskerRight_app]
     rw [K.toFunctor.map_id (H.toFunctor.obj x)]
+    -- The remaining components are identities of the underlying functors; `change` states them
+    -- as composites in the target category, where `Category.comp_id`/`id_comp` apply.
     change 𝟙 _ = 𝟙 _ ≫ 𝟙 _
     simp only [Category.id_comp]
 
+/-- Postcomposition by `K` is left linear for the precomposition action: its lax lineators are
+isomorphisms. -/
 @[instance_reducible] def dualPostcomposeLeftLinear (K : ModuleFunctor R C N P) :
     (dualPostcompose (M := M) K).LeftLinear Dᴹᵒᵖ := by
   letI := dualPostcomposeLax (M := M) K
@@ -258,6 +278,7 @@ theorem dualPostcomposeMap_leftLinear {K K' : ModuleFunctor R C N P} (κ : K ⟶
   constructor
   intro F H
   rw [dualPostcompose_μₗ, dualPostcompose_μₗ]
+  -- Unfold the action of `F` on `dualPostcomposeMap κ` to the whiskered transformation.
   change (compAssoc F.unmop H K).inv ≫ compWhiskerLeft (comp F.unmop H) κ =
     compWhiskerLeft F.unmop (compWhiskerLeft H κ) ≫ (compAssoc F.unmop H K').inv
   let a := compAssoc F.unmop H K
