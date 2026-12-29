@@ -19,7 +19,8 @@ We first bound the defect of additivity of sharp on a uniform Tate ring by scali
 the integral congruence to balls of radii approaching the larger of the two gauges.
 For approximation, a single scaling of surjectivity modulo `p` gives an arbitrarily
 small loss in the bound. Approximating the residual a second time and using the defect
-bound removes that loss.
+bound removes that loss. The estimate `gauge_sub_sharp_add_le` combines two corrections
+within a common ball when the error factor dominates the gauge of `p` and contracts the radius.
 
 See K. S. Kedlaya, *Sheaves, stacks, and shtukas*, Arizona Winter School 2017, §§2.6–2.8,
 and K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory II*, Theorem 3.3.18.
@@ -75,6 +76,25 @@ theorem gauge_sharp_add_sub_le (x y : uniformTilt p A) :
   exact (gauge_add_defect_le_of_le ϖ x y m n ((le_max_left _ _).trans hr)
     ((le_max_right _ _).trans hr)).trans (mul_le_mul_of_nonneg_left hn.le (apply_nonneg _ _))
 
+/-- Within a ball of radius r, a second sharp correction with error at most c r also bounds
+the combined error by c r when c dominates the gauge of p and c r ≤ r. -/
+theorem gauge_sub_sharp_add_le
+    {c r : ℝ} (hc : ϖ.gauge (p : A) ≤ c) (hcr : c * r ≤ r)
+    {a : A} {y z : uniformTilt p A} (ha : ϖ.gauge a ≤ r)
+    (hy : ϖ.gauge (a - coeff p A 0 y) ≤ r)
+    (hz : ϖ.gauge (a - coeff p A 0 y - coeff p A 0 z) ≤ c * r) :
+    ϖ.gauge (a - coeff p A 0 (y + z)) ≤ c * r := by
+  have sub {u v : A} {d : ℝ} (hu : ϖ.gauge u ≤ d) (hv : ϖ.gauge v ≤ d) :
+      ϖ.gauge (u - v) ≤ d := by
+    rw [sub_eq_add_neg]
+    exact (ϖ.isNonarchimedean_gauge _ _).trans (max_le hu (by rwa [map_neg_eq_map]))
+  have h₁ : ϖ.gauge (coeff p A 0 y) ≤ r := by simpa using sub ha hy
+  have h₂ : ϖ.gauge (coeff p A 0 z) ≤ r := by simpa using sub hy (hz.trans hcr)
+  have he := (gauge_sharp_add_sub_le ϖ y z).trans
+    (mul_le_mul hc (max_le h₁ h₂) (le_max_of_le_left (apply_nonneg _ _))
+      ((apply_nonneg _ _).trans hc))
+  simpa only [sub_sub_sub_cancel_right] using sub hz he
+
 variable [IsPerfectoidTateRing p A]
 
 private theorem exists_gauge_sub_sharp_le_of_lt {a : A} {d : ℝ} (ha : ϖ.gauge a < d) :
@@ -118,18 +138,7 @@ theorem exists_gauge_sub_sharp_le (a : A) :
   have hres := hy.trans_lt ht'
   -- Correct that residual at the original scale and combine the two sharps.
   obtain ⟨z, hz⟩ := exists_gauge_sub_sharp_le_of_lt ϖ hres
-  have hz' : ϖ.gauge (coeff p A 0 z) ≤ ϖ.gauge a := by
-    have h := ϖ.isNonarchimedean_gauge (a - coeff p A 0 y)
-      (-(a - coeff p A 0 y - coeff p A 0 z))
-    rw [← sub_eq_add_neg, sub_sub_cancel] at h
-    exact h.trans (max_le hres.le (by rw [map_neg_eq_map]; exact hz.trans hpa.le))
-  have hdef := gauge_sharp_add_sub_le ϖ y z
-  rw [heq _ hres, max_eq_left hz'] at hdef
-  have herr : ϖ.gauge (a - coeff p A 0 (y + z)) ≤ ϖ.gauge (p : A) * ϖ.gauge a := by
-    have h := ϖ.isNonarchimedean_gauge (a - coeff p A 0 y - coeff p A 0 z)
-      (-(coeff p A 0 (y + z) - coeff p A 0 y - coeff p A 0 z))
-    rw [← sub_eq_add_neg, sub_sub_sub_cancel_right, sub_sub_sub_cancel_right, map_neg_eq_map] at h
-    exact h.trans (max_le hz hdef)
+  have herr := gauge_sub_sharp_add_le ϖ le_rfl hpa.le le_rfl hres.le hz
   exact ⟨y + z, herr, heq _ (herr.trans_lt hpa)⟩
 
 end TauCeti.Perfectoid.uniformTilt

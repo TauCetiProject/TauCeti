@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Basic
-public import TauCeti.FieldTheory.RatFunc.Derivation
+public import TauCeti.FieldTheory.RatFunc.MobiusDerivation
 public import TauCeti.RepresentationTheory.GL2.Homographic.WeightTwist
 import Mathlib.Tactic.LinearCombination
 
@@ -66,9 +66,9 @@ theorem isHomographic_mulLeft_X :
     linear_combination f * hm
 
 /-- **The operator `-d/dX` on `K(X)` is a homographic derivative.** -/
-theorem isHomographicDeriv_neg_derivativeOfSeparating :
+theorem isHomographicDeriv_neg_ratFuncD :
     (ratFuncRep K).IsHomographicDeriv (LinearMap.mulLeft K (X : RatFunc K))
-      (-(derivativeOfSeparating (transcendental_X (K := K)) : RatFunc K →ₗ[K] RatFunc K)) where
+      (-(ratFuncD K : RatFunc K →ₗ[K] RatFunc K)) where
   mul_sub_mul_eq_one := by
     ext f
     simp [Derivation.leibniz]
@@ -76,6 +76,6 @@ theorem isHomographicDeriv_neg_derivativeOfSeparating :
     rw [homographicDenom_mulLeft_X]
     ext f
     simpa [ratFuncRep_apply, Units.smul_def, smul_eq_C_mul, pow_two, mul_assoc] using
-      DFunLike.congr_fun (conjAlgEquiv_mobiusAutHom_derivativeOfSeparating g) f
+      DFunLike.congr_fun (conjAlgEquiv_mobiusAutHom_ratFuncD g) f
 
 end TauCeti.HomographicChecks

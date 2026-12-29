@@ -37,6 +37,7 @@ lifts a positive power of Frobenius, then every finite isocrystal is isomorphic 
   `TauCeti.FiniteIsocrystal.hasBlockSlopes_standardBlock`: the block slopes of a finite direct sum
   and of a coprime standard block.
 * `TauCeti.FiniteIsocrystal.nonempty_iso_standardBlockSum_iff`,
+  `TauCeti.FiniteIsocrystal.nonempty_iso_standardBlock_iff`,
   `TauCeti.FiniteIsocrystal.nonempty_iso_pi_standardBlock_iff`: an isocrystal is isomorphic to a
   direct sum of coprime blocks exactly when its Frobenius has the slopes of the blocks as block
   slopes.
@@ -112,6 +113,14 @@ theorem nonempty_iso_pi_standardBlock_iff {I : Type} [Fintype I] {s : I → ℤ}
       D.frobenius.HasBlockSlopes π (Finset.univ.val.map fun i => (s i : ℚ) / r i) :=
   nonempty_iso_iff_exists_linearEquiv.trans
     (hasBlockSlopes_pi_standardBlock hr hsr).exists_linearEquiv_iff_hasBlockSlopes
+
+/-- A finite isocrystal is isomorphic to the block `D(q.num, q.den)` exactly when its Frobenius has
+the block slope `q`, once. -/
+theorem nonempty_iso_standardBlock_iff {q : ℚ} :
+    Nonempty (D ≅ standardBlock σ hπ q.num q.den) ↔ D.frobenius.HasBlockSlopes π {q} := by
+  have h := hasBlockSlopes_standardBlock (σ := σ) (hπ := hπ) q.den_pos q.reduced
+  rw [Rat.num_div_den] at h
+  exact nonempty_iso_iff_exists_linearEquiv.trans h.exists_linearEquiv_iff_hasBlockSlopes
 
 /-- A finite isocrystal is isomorphic to `standardBlockSum σ hπ S` exactly when its Frobenius has
 block slopes `S`. -/

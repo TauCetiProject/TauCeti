@@ -133,11 +133,8 @@ theorem endpoints_smul {c : ℝ} (hc : c ≠ 0) (V : SimpleProcess E 𝓕) :
 
 /-- After the last endpoint, a simple process vanishes. -/
 theorem apply_eq_zero_of_forall_lt (V : SimpleProcess E 𝓕) {t : ι} (ht : t ≠ ⊥)
-    (h : ∀ e ∈ V.endpoints, e < t) : V t = 0 := by
-  ext ω
-  rw [apply_of_ne_bot _ ht]
-  exact Finset.sum_eq_zero fun p hp ↦ Set.indicator_of_notMem
-    (fun hpt : t ∈ Set.Ioc p.1 p.2 ↦ (h _ (snd_mem_endpoints hp)).not_ge hpt.2) _
+    (h : ∀ e ∈ V.endpoints, e < t) : V t = 0 :=
+  V.apply_eq_zero_of_forall_snd_lt ht fun _ hp ↦ h _ (snd_mem_endpoints hp)
 
 /-- Up to the first endpoint, a simple process vanishes, except possibly at `⊥`. -/
 theorem apply_eq_zero_of_forall_ge (V : SimpleProcess E 𝓕) {t : ι} (ht : t ≠ ⊥)

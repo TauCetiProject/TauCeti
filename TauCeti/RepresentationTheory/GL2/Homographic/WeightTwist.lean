@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
 public import TauCeti.RepresentationTheory.GL2.Homographic.Basic
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.Algebra.Ring.Commutator.Bol
 
@@ -100,10 +101,8 @@ theorem weightTwist_zero (h : ρ.IsHomographic δ) : h.weightTwist 0 = ρ :=
 /-- A scalar matrix `a` acts on the twist of weight `k` by `a^(-k)` times its original action. -/
 theorem weightTwist_scalar (h : ρ.IsHomographic δ) (k : ℤ) (a : Rˣ) :
     h.weightTwist k (scalar (Fin 2) a) = (a ^ (-k)) • ρ (scalar (Fin 2) a) := by
-  have ha : h.homographicUnit (scalar (Fin 2) a) = Units.map (algebraMap R A) a :=
-    Units.ext (by simp)
-  rw [weightTwist_apply, ha, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def,
-    Units.smul_def]
+  have ha : algebraMap R A a = h.homographicUnit (scalar (Fin 2) a) := by simp
+  rw [weightTwist_apply, ← Units.map_val_zpow ha, ← Algebra.smul_def, Units.smul_def]
 
 /-- Conjugation of `δ` is the same for a twist as for the original homomorphism, so `δ` transforms
 by homographies under every twist. -/
@@ -136,10 +135,9 @@ theorem weightTwist_weightTwist (h : ρ.IsHomographic δ) (k l : ℤ) :
 theorem map_weightTwist {B : Type*} [Ring B] [Algebra R B] (h : ρ.IsHomographic δ)
     (f : A →ₐ[R] B) (k : ℤ) (g : GL (Fin 2) R) :
     f (h.weightTwist k g) = (h.map f).weightTwist k g := by
-  have hu : Units.map (f : A →* B) (h.homographicUnit g) = (h.map f).homographicUnit g :=
-    Units.ext (by simp)
-  rw [weightTwist_apply, weightTwist_apply, ← hu, ← map_zpow, map_mul, Units.coe_map,
-    MonoidHom.comp_apply, MonoidHom.coe_ofClass]
+  have hu : f (h.homographicUnit g) = (h.map f).homographicUnit g := by simp
+  rw [weightTwist_apply, weightTwist_apply, map_mul, Units.map_val_zpow hu, MonoidHom.comp_apply,
+    MonoidHom.coe_ofClass]
 
 end IsHomographic
 
