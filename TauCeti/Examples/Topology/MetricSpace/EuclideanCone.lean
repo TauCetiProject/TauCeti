@@ -203,9 +203,11 @@ private theorem zpow_smul_circleMap (n : ℤ) (s β : ℝ) :
 private theorem dist_mk_circleMap {r s : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s) (α β : ℝ) :
     dist (⟦circleMap 0 r α⟧ : MulAction.orbitRel.Quotient (rotations k) ℂ) ⟦circleMap 0 s β⟧ =
       dist (mk r (α : AddCircle (2 * π / k))) (mk s (β : AddCircle (2 * π / k))) := by
-  have hsq (n : ℤ) : dist (circleMap 0 r α) (Circle.exp (2 * π / k) ^ n • circleMap 0 s β) ^ 2 =
-      r ^ 2 + s ^ 2 - 2 * r * s * cos (α - β - n * (2 * π / k)) := by
-    rw [zpow_smul_circleMap, dist_eq_norm, norm_circleMap_sub_circleMap_sq, sub_add_eq_sub_sub]
+  have hsq (g : rotations k) (n : ℤ) (hg : (g : Circle) = Circle.exp (2 * π / k) ^ n) :
+      dist (circleMap 0 r α) (g • circleMap 0 s β) ^ 2 =
+        r ^ 2 + s ^ 2 - 2 * r * s * cos (α - β - n * (2 * π / k)) := by
+    rw [Subgroup.smul_def, hg, zpow_smul_circleMap, dist_eq_norm,
+      norm_circleMap_sub_circleMap_sq, sub_add_eq_sub_sub]
   have hcone : dist (mk r (α : AddCircle (2 * π / k))) (mk s (β : AddCircle (2 * π / k))) ^ 2 =
       r ^ 2 + s ^ 2 - 2 * r * s * cos ‖((α - β : ℝ) : AddCircle (2 * π / k))‖ := by
     rw [dist_mk_mk_sq hr hs, min_eq_right (dist_eq_norm (α : AddCircle (2 * π / k)) β ▸
@@ -217,7 +219,7 @@ private theorem dist_mk_circleMap {r s : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s) (α 
       ⟨_, round ((2 * π / k)⁻¹ * (α - β)), rfl⟩).trans ?_
     refine le_of_eq ((sq_eq_sq₀ dist_nonneg dist_nonneg).1 ?_)
     rw [hcone, AddCircle.norm_eq, cos_abs]
-    exact hsq _
+    exact hsq _ _ rfl
   · rintro ⟨_, n, rfl⟩
     refine (sq_le_sq₀ dist_nonneg dist_nonneg).1 ?_
     have hn : ((α - β : ℝ) : AddCircle (2 * π / k)) =
@@ -225,7 +227,7 @@ private theorem dist_mk_circleMap {r s : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s) (α 
       rw [← sub_eq_zero, ← AddCircle.coe_sub, AddCircle.coe_eq_zero_iff]
       exact ⟨n, by simp⟩
     rw [hcone, hn]
-    refine le_trans ?_ (hsq n).ge
+    refine le_trans ?_ (hsq _ n rfl).ge
     gcongr
     exact cos_le_cos_norm_addCircle _ k
 
