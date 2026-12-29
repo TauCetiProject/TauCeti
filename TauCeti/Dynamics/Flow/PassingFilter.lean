@@ -86,18 +86,16 @@ theorem tendsto_passingFilter {m : Filter ι} {y : ι → X} {t : ι → τ} (ht
 
 /-- **Choice of the times.** If the `y_i` converge along `m` to the filter of the points whose orbit
 passes near `x` at times far along `l`, then after a refinement `m'` of `m`, which also chooses
-times `t` tending to `l`, the points `φ t (y_i)` converge to `x`. The filters `m`, `l` and `𝓝 x` are
-assumed to be countably generated, and then so is `m'`. -/
-theorem exists_neBot_of_tendsto_passingFilter {m : Filter ι} [m.NeBot] [m.IsCountablyGenerated]
-    [l.IsCountablyGenerated] [(𝓝 x).IsCountablyGenerated] {y : ι → X}
+times `t` tending to `l`, the points `φ t (y_i)` converge to `x`. -/
+theorem exists_neBot_of_tendsto_passingFilter {m : Filter ι} [m.NeBot] {y : ι → X}
     (h : Tendsto y m (φ.passingFilter l x)) :
-    ∃ m' : Filter (ι × τ), m'.NeBot ∧ m'.IsCountablyGenerated ∧ Tendsto Prod.fst m' m ∧
-      Tendsto Prod.snd m' l ∧ Tendsto (fun p ↦ φ p.2 (y p.1)) m' (𝓝 x) := by
+    ∃ m' : Filter (ι × τ), m'.NeBot ∧ Tendsto Prod.fst m' m ∧ Tendsto Prod.snd m' l ∧
+      Tendsto (fun p ↦ φ p.2 (y p.1)) m' (𝓝 x) := by
   let f (p : ι × τ) : X × τ := (φ p.2 (y p.1), p.2)
   have hf : Tendsto f (comap Prod.fst m ⊓ comap f (𝓝 x ×ˢ l)) (𝓝 x ×ˢ l) :=
     tendsto_comap.mono_left inf_le_right
-  refine ⟨comap Prod.fst m ⊓ comap f (𝓝 x ×ˢ l), ?_, inferInstance,
-    tendsto_comap.mono_left inf_le_left, hf.snd, hf.fst⟩
+  refine ⟨comap Prod.fst m ⊓ comap f (𝓝 x ×ˢ l), ?_, tendsto_comap.mono_left inf_le_left, hf.snd,
+    hf.fst⟩
   rw [inf_neBot_iff]
   rintro A ⟨S, hS, hSA⟩ A' ⟨W, hW, hWA⟩
   obtain ⟨U, hU, T, hT, hUT⟩ := mem_prod_iff.1 hW

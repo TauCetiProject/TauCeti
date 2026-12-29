@@ -20,7 +20,8 @@ on the cylinder. For two loops `x₋` and `x₊` and a set `B`, this file introd
 equation, of period one in `t` and with values in `B`, whose loops converge uniformly to `x₋` as
 `s → -∞` and to `x₊` as `s → ∞`. For data `(J_t, 0, H_t)` that do not depend on `s` these are the
 connecting trajectories of `(H, J)`
-(`TauCeti.SymplecticForm.mem_connectingCylinderSet_comp_snd_iff`).
+(`TauCeti.SymplecticForm.mem_connectingCylinderSet_comp_snd_iff`). A Floer cylinder determines its
+two ends (`TauCeti.SymplecticForm.eq_and_eq_of_mem_connectingCylinderSet`).
 
 Let now `K_s = 0` and `K_t = H_{(s, t)}`, a homotopy that is `H₋` for `s ≤ -R` and `H₊` for `s ≥ R`,
 let `B` be compact with `J` tamed by `ω` on `B`, and let `x₋` and `x₊` be orbits of `H₋` and `H₊`.
@@ -81,6 +82,14 @@ theorem mem_connectingCylinderSet {J : ℝ × ℝ → V → AlmostComplexStructu
         TendstoUniformly (fun s t ↦ u (s, t)) xm atBot ∧
         TendstoUniformly (fun s t ↦ u (s, t)) xp atTop :=
   .rfl
+
+/-- **A Floer cylinder determines its ends.** If `u` is a Floer cylinder from `x₋` to `x₊` and from
+`x₋'` to `x₊'`, then `x₋ = x₋'` and `x₊ = x₊'`. -/
+theorem eq_and_eq_of_mem_connectingCylinderSet {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Ks Kt : ℝ × ℝ → V → ℝ} {xm' xp' : ℝ → V} (h : u ∈ ω.connectingCylinderSet J Ks Kt B xm xp)
+    (h' : u ∈ ω.connectingCylinderSet J Ks Kt B xm' xp') : xm = xm' ∧ xp = xp' :=
+  ⟨funext fun t ↦ tendsto_nhds_unique (h.2.1.tendsto_at t) (h'.2.1.tendsto_at t),
+    funext fun t ↦ tendsto_nhds_unique (h.2.2.tendsto_at t) (h'.2.2.tendsto_at t)⟩
 
 /-- For data `(J_t, 0, H_t)` that do not depend on `s`, the Floer cylinders from `x₋` to `x₊` are
 the connecting trajectories of `(H, J)`. -/

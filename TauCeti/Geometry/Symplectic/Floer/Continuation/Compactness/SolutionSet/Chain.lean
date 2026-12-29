@@ -261,7 +261,7 @@ theorem reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atB
 
 section Uniqueness
 
-variable {ι : Type*} {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated] {w : ι → ℝ × ℝ → V}
+variable {ι : Type*} {l : Filter ι} [l.NeBot] {w : ι → ℝ × ℝ → V}
   {σ τ : ι → ℝ} {x₀ x₁ : ℝ → V} {g g' : ℝ × ℝ → V}
 
 /-- **The trajectory broken off at `+∞` is unique up to translation.** Let the Floer data be smooth,
