@@ -139,6 +139,15 @@ theorem value_of_notMem (T : AnalyticTrivialization M φ) {U : X.Opens} (s : Γ(
   rw [← one_smul Γ(X, U) s, T.value_smul,
     Scheme.Hom.sectionValue_of_apply_closedPoint_notMem _ hz, zero_mul]
 
+/-- If a section `s` is the multiple `r • σ` of a section `σ` over an open containing `φ z`, then
+its value at `z` is the value of `r` times the value of `σ`. -/
+theorem value_eq_sectionValue_mul (T : AnalyticTrivialization M φ) {U O W : X.Opens} {s : Γ(M, U)}
+    {σ : Γ(M, O)} {r : Γ(X, W)} (i : W ⟶ U) (j : W ⟶ O)
+    (hr : r • M.presheaf.map j.op σ = M.presheaf.map i.op s) {z : V}
+    (hz : (φ z).val (closedPoint ℂ) ∈ W) :
+    T.value s z = (φ z).val.sectionValue r * T.value σ z := by
+  rw [← T.value_res i s hz, ← hr, T.value_smul, T.value_res j σ hz]
+
 /-- The translate of a holomorphic trivialization along `φ` by a period of `φ`. -/
 def translate (T : AnalyticTrivialization M φ) (a : V) (ha : ∀ z, φ (z + a) = φ z) :
     AnalyticTrivialization M φ where

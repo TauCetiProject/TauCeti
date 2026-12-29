@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
 import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.AlternatingForm.Sections
 import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.Sections
-import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Coefficient
+import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Local
 
 /-!
 # The alternating form of a tensor product of line bundles

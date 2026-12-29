@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.AlternatingForm.Sections
 import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.Sections
-import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Coefficient
+import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Local
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 import TauCeti.Analysis.Complex.LatticeFactor.Comap
 

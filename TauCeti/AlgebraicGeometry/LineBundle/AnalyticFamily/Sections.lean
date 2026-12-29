@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Coefficient
+import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Local
 
 /-!
 # Values of sections in a holomorphic trivialization of a line bundle
@@ -45,16 +46,6 @@ section
 variable {k : Type} [CommRing k] [Algebra k ℂ] {X : Scheme.{0}} {f : X ⟶ Spec (.of k)}
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {φ : V → Points (R := ℂ) f}
   {M : X.Modules} [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
-
-omit [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M] in
-/-- If a section `s` is the multiple `r • σ` of a section `σ` over an open containing `φ z`, then
-its value at `z` is the value of `r` times the value of `σ`. -/
-theorem value_eq_sectionValue_mul (T : AnalyticTrivialization M φ) {U O W : X.Opens} {s : Γ(M, U)}
-    {σ : Γ(M, O)} {r : Γ(X, W)} (i : W ⟶ U) (j : W ⟶ O)
-    (hr : r • M.presheaf.map j.op σ = M.presheaf.map i.op s) {z : V}
-    (hz : (φ z).val (closedPoint ℂ) ∈ W) :
-    T.value s z = (φ z).val.sectionValue r * T.value σ z := by
-  rw [← T.value_res i s hz, ← hr, T.value_smul, T.value_res j σ hz]
 
 /-- The value of a section of a line bundle is nonzero at every parameter `z` such that the section
 does not vanish at the point `φ z`. -/
