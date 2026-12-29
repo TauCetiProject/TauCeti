@@ -47,7 +47,9 @@ variable [∀ i, AddCommGroup (M i)]
       B (B (of M k c) (of M i a)) (of M j b) = 0)
 
 include jac in
-private theorem jacobi_of_homogeneous (x y z : ⨁ i, M i) :
+/-- To prove the Jacobi identity for a biadditive operation on a direct sum, it suffices
+to check it on triples of homogeneous elements. -/
+theorem jacobi_of_homogeneous (x y z : ⨁ i, M i) :
     B (B x y) z + B (B y z) x + B (B z x) y = 0 := by
   induction x using DirectSum.induction_on with
   | zero => simp only [map_zero, _root_.zero_apply, add_zero]
@@ -81,6 +83,7 @@ def lieRingOfHomogeneous (flip : B.flip = -B)
   add_lie x y z := by simp only [map_add, _root_.add_apply]
   lie_add x y z := map_add (B x) y z
   lie_self x := by
+    -- Expose the new bracket as B so induction gives hypotheses about B itself.
     change B x x = 0
     induction x using DirectSum.induction_on with
     | zero => simp only [map_zero]
@@ -93,6 +96,7 @@ def lieRingOfHomogeneous (flip : B.flip = -B)
     have swap (a b) : B b a = -B a b := by
       rw [← AddMonoidHom.flip_apply, flip,
         _root_.neg_apply B, _root_.neg_apply]
+    -- Expose both nested brackets as B so swap applies to the inner and outer operations.
     change B x (B y z) = B (B x y) z + B y (B x z)
     rw [swap (B y z) x, swap (B x z) y, swap z x,
       map_neg, _root_.neg_apply]

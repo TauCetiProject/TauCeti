@@ -175,9 +175,9 @@ theorem commutator_mem_filtrationGT (x : G) (hy : y ∈ v.filtration r) :
     ⁅x, y⁆ ∈ v.filtrationGT r := by
   have hx : 0 < v x := zero_le.trans_lt (v.inv_lt x)
   rw [mem_filtrationGT]
-  exact (ENNReal.lt_add_right ENNReal.coe_ne_top hx.ne').trans_le
-    ((add_le_add_left ((v.mem_filtration _ _).mp hy) _).trans
-      ((add_comm _ _).le.trans (v.add_le_commutator x y)))
+  simpa only [zero_add] using
+    (ENNReal.add_lt_add_of_lt_of_le ENNReal.coe_ne_top hx
+      ((v.mem_filtration _ _).mp hy)).trans_le (v.add_le_commutator x y)
 
 instance (r : ℝ≥0) : (v.filtrationGT r).Normal :=
   Subgroup.commutator_top_left_le_iff.mp <| Subgroup.commutator_le.mpr fun x _ _ hy =>
