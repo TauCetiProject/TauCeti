@@ -100,24 +100,18 @@ private theorem norm_sum_sub_mul_mul_log_mul_rpow_theta_lt [Fintype ι] [Complet
   have hR : R * (p : ℝ) ^ theta p e = (p : ℝ) ^ (-((p : ℝ) - 1)⁻¹) := by
     rw [← Real.rpow_add hp]
     ring_nf
-  have hterm (j : ι) : ‖((a j : K) - c j * (a' : K)) * log (x j)‖ < R := by
-    rw [norm_mul]
-    have h1 : ‖(a j : K) - c j * (a' : K)‖ ≤ 1 := by
-      rw [sub_eq_add_neg]
-      refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le
-        (IsUltrametricDist.norm_intCast_le_one K _) ?_)
-      rw [norm_neg, norm_mul]
-      simpa using mul_le_mul (hc j) (IsUltrametricDist.norm_intCast_le_one K a') (norm_nonneg _)
-        zero_le_one
-    exact (mul_le_of_le_one_left (norm_nonneg _) h1).trans_lt
-      (norm_log_lt_of_norm_sub_one_lt he (hx j))
-  have hsum : ‖∑ j, ((a j : K) - c j * (a' : K)) * log (x j)‖ < R := by
-    rcases isEmpty_or_nonempty ι with hι | hι
-    · rw [univ_eq_empty, sum_empty, norm_zero]
-      positivity
-    · obtain ⟨j, -, hj⟩ := IsUltrametricDist.exists_norm_finsetSum_le (univ : Finset ι)
-        fun j ↦ ((a j : K) - c j * (a' : K)) * log (x j)
-      exact hj.trans_lt (hterm j)
+  have h1 (j : ι) : ‖(a j : K) - c j * (a' : K)‖ ≤ 1 := by
+    rw [sub_eq_add_neg]
+    refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le
+      (IsUltrametricDist.norm_intCast_le_one K _) ?_)
+    rw [norm_neg, norm_mul]
+    simpa using mul_le_mul (hc j) (IsUltrametricDist.norm_intCast_le_one K a') (norm_nonneg _)
+      zero_le_one
+  have hsum : ‖∑ j, ((a j : K) - c j * (a' : K)) * log (x j)‖ < R :=
+    norm_sum_lt_of_norm_le_norm_log (by positivity) (rpow_neg_theta_add_lt_amiceRadius he).le
+      (fun j _ ↦ hx j) fun j _ ↦ by
+        rw [norm_mul]
+        exact mul_le_of_le_one_left (norm_nonneg _) (h1 j)
   rw [← hR]
   exact mul_lt_mul_of_pos_right hsum (Real.rpow_pos_of_pos hp _)
 
