@@ -35,6 +35,8 @@ over the nonzero vectors orthogonal to `v`:
 and `Matrix.IsHermitian.exists_dotProduct_mulVec_le_eigenvalues₀_mul` a vector attaining it.
 The eigenvalues of the linear map `Matrix.toLin' A` of a Hermitian matrix are its sorted
 eigenvalues cast into the scalar field (`Matrix.IsHermitian.hasEigenvalue_toLin'_iff`).
+For any square matrix, a real number is an eigenvalue of its operator on an `ℓᵖ` space exactly when
+it lies in the real spectrum of the matrix (`Matrix.hasEigenvalue_toLpLin_iff`).
 
 A perturbation smaller than the distance of a sorted eigenvalue from a real threshold
 preserves its membership in `[c, ∞)`. Thus perturbations smaller than a spectral gap
@@ -798,6 +800,16 @@ theorem IsHermitian.hasEigenvalue_toLin'_iff (hA : A.IsHermitian) {μ : 𝕜} :
     ← (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card ι))).surjective.range_comp]
   simp only [Set.mem_image, Set.mem_range, Function.comp_apply,
     hA.eigenvalues_apply_equivOfCardEq, exists_exists_eq_and]
+
+/-- A real number is an eigenvalue of the operator `Matrix.toLpLin p p A` of a matrix `A` exactly
+when it belongs to the real spectrum of `A`. For `p = 2` this operator is `Matrix.toEuclideanLin A`.
+The matrix need not be Hermitian. -/
+@[simp]
+theorem hasEigenvalue_toLpLin_iff (p : ENNReal) {μ : ℝ} :
+    Module.End.HasEigenvalue (toLpLin p p A) (μ : 𝕜) ↔ μ ∈ spectrum ℝ A := by
+  rw [Module.End.hasEigenvalue_iff_mem_spectrum, spectrum_toLpLin,
+    ← RCLike.algebraMap_eq_ofReal]
+  exact spectrum.algebraMap_mem_iff 𝕜
 
 /-! ### Weyl's additive inequalities and rank perturbations -/
 
