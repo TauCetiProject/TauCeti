@@ -15,6 +15,7 @@ import TauCeti.Analysis.Complex.BorelCaratheodory
 import TauCeti.Analysis.Complex.CanonicalFactor
 import TauCeti.Analysis.Complex.DivisorFactorization
 import TauCeti.Analysis.Complex.JensenFormula
+import TauCeti.Analysis.Meromorphic.Divisor
 import TauCeti.Analysis.Meromorphic.FactorizedRational
 import TauCeti.Analysis.RCLike.Basic
 
@@ -58,6 +59,10 @@ point are counted by Jensen's formula, and the remaining part of `logDeriv f` is
   with `A` depending only on `(R, b, c, K₀)`.
 * `TauCeti.exists_norm_logDeriv_sub_finsum_divisor_le`: the nested-radii lemma with a constant
   depending only on the radii, uniformly for `‖z - z₀‖ ≤ r`.
+* `TauCeti.exists_norm_logDeriv_sub_finsum_analyticOrderNatAt_le` and
+  `TauCeti.exists_analyticOrderNatAt_mul_re_inv_sub_le`: the same lemma with the sum written over
+  the zeros, each weighted by its order, and the inequality retaining a single zero `ρ` when the
+  other zeros of the middle disc lie weakly left of `z`.
 * `TauCeti.neg_re_logDeriv_add_sub_inv_le_max_mul`: local-to-global single-zero extension
   combining a local retained-zero bound with a half-plane bound.
 * `AnalyticOnNhd.exists_logDeriv_sub_finsum_divisor_extension`: after subtracting the
@@ -545,6 +550,57 @@ theorem exists_norm_logDeriv_sub_finsum_divisor_le {r r' R : ℝ} (hrr' : r < r'
   refine (hf.norm_logDeriv_sub_finsum_divisor_le hr'R hM (hz.trans_lt hrr') hfz).trans
     (mul_le_mul_of_nonneg_right ?_ (Real.log_nonneg hM1))
   gcongr <;> nlinarith
+
+/-- **Landau's local lemma over the zeros.** For radii `r < r' < R` there is a constant `A`,
+depending only on `r, r', R`, with the following property. Let `f` be analytic on
+`closedBall z₀ R` with `‖f w‖ ≤ M ‖f z₀‖` on `sphere z₀ R`. Then at every `z` with
+`‖z - z₀‖ ≤ r` and `f z ≠ 0`, `logDeriv f z` differs from `∑ m(ρ) / (z - ρ)` by at most
+`A log M`, the sum running over the zeros `ρ` of `f` with `‖ρ - z₀‖ ≤ r'`, each weighted by its
+order `m(ρ) = analyticOrderNatAt f ρ`. No hypothesis `f z₀ ≠ 0` is needed: it follows from
+`f z ≠ 0` and the sphere bound. -/
+theorem exists_norm_logDeriv_sub_finsum_analyticOrderNatAt_le {r r' R : ℝ} (hrr' : r < r')
+    (hr'R : r' < R) :
+    ∃ A : ℝ, ∀ {f : ℂ → ℂ} {z₀ z : ℂ} {M : ℝ}, AnalyticOnNhd ℂ f (closedBall z₀ R) →
+      (∀ w ∈ sphere z₀ R, ‖f w‖ ≤ M * ‖f z₀‖) → ‖z - z₀‖ ≤ r → f z ≠ 0 →
+        ‖logDeriv f z - ∑ᶠ ρ : {w : ℂ // ‖w - z₀‖ ≤ r' ∧ f w = 0},
+            (analyticOrderNatAt f ρ.val : ℂ) / (z - ρ.val)‖ ≤ A * Real.log M := by
+  obtain ⟨A, hA⟩ := exists_norm_logDeriv_sub_finsum_divisor_le hrr' hr'R
+  refine ⟨A, fun {f z₀ z M} hf hM hz hfz ↦ ?_⟩
+  have hz₀ := DiffContOnCl.ne_zero_of_forall_mem_sphere_norm_le_mul
+    (hf.differentiableOn.diffContOnCl_ball Subset.rfl) hM
+    (mem_closedBall_iff_norm.2 (by linarith)) hfz
+  have hsum := (hf.mono (closedBall_subset_closedBall hr'R.le)).finsum_subtype_eq_finsum_divisor
+    (fun ρ ↦ (z - ρ)⁻¹)
+  simp only [← div_eq_mul_inv] at hsum
+  rw [hsum]
+  exact hA hf hM hz₀ hz hfz
+
+/-- **A retained zero in Landau's local lemma.** For radii `r < r' < R` there is a constant `A`,
+depending only on `r, r', R`, with the following property. Let `f` be analytic on
+`closedBall z₀ R` with `‖f w‖ ≤ M ‖f z₀‖` on `sphere z₀ R`, let `‖z - z₀‖ ≤ r` with `f z ≠ 0`, and
+let `‖ρ - z₀‖ ≤ r'`. If every zero `w ≠ ρ` of `f` with `‖w - z₀‖ ≤ r'` satisfies
+`Re w ≤ Re z`, then `m(ρ) Re (z - ρ)⁻¹ ≤ Re f′(z) / f(z) + A log M`, where
+`m(ρ) = analyticOrderNatAt f ρ`. -/
+theorem exists_analyticOrderNatAt_mul_re_inv_sub_le {r r' R : ℝ} (hrr' : r < r')
+    (hr'R : r' < R) :
+    ∃ A : ℝ, ∀ {f : ℂ → ℂ} {z₀ z ρ : ℂ} {M : ℝ}, AnalyticOnNhd ℂ f (closedBall z₀ R) →
+      (∀ w ∈ sphere z₀ R, ‖f w‖ ≤ M * ‖f z₀‖) → ‖z - z₀‖ ≤ r → f z ≠ 0 → ‖ρ - z₀‖ ≤ r' →
+      (∀ w ∈ closedBall z₀ r', w ≠ ρ → f w = 0 → w.re ≤ z.re) →
+        analyticOrderNatAt f ρ * ((z - ρ)⁻¹).re ≤ (logDeriv f z).re + A * Real.log M := by
+  obtain ⟨A, hA⟩ := exists_norm_logDeriv_sub_finsum_divisor_le hrr' hr'R
+  refine ⟨A, fun {f z₀ z ρ M} hf hM hz hfz hρ hre ↦ ?_⟩
+  have hz₀ := DiffContOnCl.ne_zero_of_forall_mem_sphere_norm_le_mul
+    (hf.differentiableOn.diffContOnCl_ball Subset.rfl) hM
+    (mem_closedBall_iff_norm.2 (by linarith)) hfz
+  have hf' : AnalyticOnNhd ℂ f (closedBall z₀ r') :=
+    hf.mono (closedBall_subset_closedBall hr'R.le)
+  have hρmem : ρ ∈ closedBall z₀ r' := mem_closedBall_iff_norm.2 hρ
+  have key := hf'.neg_re_logDeriv_add_sum_divisor_le_of_norm_le
+    ((divisor f _).finiteSupport (isCompact_closedBall _ _)) {ρ}
+    (fun w hw hwρ hfw ↦ hre w hw (by simpa using hwρ) hfw) (hA hf hM hz₀ hz hfz)
+  rw [Finset.sum_singleton, hf'.meromorphicOn.divisor_eq_analyticOrderNatAt (hf' ρ hρmem) hρmem,
+    Int.cast_natCast] at key
+  linarith
 
 /-- **Uniform disc form of Landau's retained-zero inequality.** Fix a nonzero radius `R ≠ 0`, a
 centre lower bound `b > 0`, a growth factor `c`, and a base `K₀ > 1`. There is a constant `A > 0`

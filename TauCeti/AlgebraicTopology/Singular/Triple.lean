@@ -27,7 +27,8 @@ subspace.  The associated long homology sequence is the long exact sequence of t
 `⋯ ⟶ Hₙ(A, B) ⟶ Hₙ(X, B) ⟶ Hₙ(X, A) ⟶ Hₙ₋₁(A, B) ⟶ ⋯`.
 
 Each of the three pairs is a functor of the triple, so the three relative homology groups are
-functorial as well, and the connecting morphism is natural for morphisms of triples.
+functorial as well, and the connecting morphism is natural for morphisms of triples and in the
+coefficients (`TopTriple.singularHomologyδ_coefficient_naturality`).
 
 The short exact sequence and its connecting morphism use an abelian coefficient category.  The
 zero composite and the degree-zero epimorphism also hold for preadditive coefficients with
@@ -349,6 +350,22 @@ lemma singularHomologyδ_naturality {T T' : TopTriple.{w}} (φ : T ⟶ T') (R : 
     (singularChainComplexShortComplexMap φ R)
     (T.shortExact_singularChainComplexShortComplex R)
     (T'.shortExact_singularChainComplexShortComplex R) n m (by simpa)
+
+/-- **The connecting morphism `Hₙ(X, A) ⟶ Hₘ(A, B)` of a triple is natural in the
+coefficients.** -/
+@[reassoc]
+lemma singularHomologyδ_coefficient_naturality {R R' : A} (φ : R ⟶ R') (T : TopTriple.{w})
+    (n m : ℕ) (h : m + 1 = n := by lia) :
+    T.singularHomologyδ R n m h ≫ (innerPair.obj T).singularHomologyCoefficientMap φ m =
+      (outerPair.obj T).singularHomologyCoefficientMap φ n ≫ T.singularHomologyδ R' n m h := by
+  have hδ := (outerPair.obj T).singularHomologyδ_coefficient_naturality φ n m h
+  have hπ := (TopPair.toSSetPair.obj (innerPair.obj T)).homologyπ_coefficient_naturality φ m
+  rw [singularHomologyδ_eq_comp_singularHomologyπ _ _ n m h,
+    singularHomologyδ_eq_comp_singularHomologyπ _ _ n m h]
+  -- The homology of `A` is the target of `δ` and the source of `π` only up to unfolding, so the
+  -- two naturality squares are composed as terms.
+  exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) hπ.symm).trans
+    ((Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hδ).trans (Category.assoc _ _ _))))
 
 /-- **Enlarging the smallest subspace of a triple.** For nested subspaces `s ⊆ s' ⊆ t ⊆ r`, the
 connecting morphism `Hₙ(r, t) ⟶ Hₘ(t, s)` of the triple `(r, t, s)`, followed by the map

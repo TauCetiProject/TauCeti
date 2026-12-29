@@ -20,8 +20,11 @@ public import TauCeti.RingTheory.RootsOfUnity.ZMod
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 -- Non-public: the nonvanishing of `n` in `Kˢ` is used only inside a proof.
 import TauCeti.Algebra.Algebra.NatCast
--- Non-public: lifting a unit of `Kˢ` lying in `K` to a unit of `K` is used only inside a proof.
-import TauCeti.Algebra.Group.Units.Basic
+-- Non-public: that units of `K` are fixed by `G_K` is used only inside proofs.
+import TauCeti.Algebra.Algebra.Units.Action
+-- Non-public: that fixed units of `Kˢ` come from units of `K` is used only inside a proof.
+import Mathlib.FieldTheory.Galois.IsGaloisGroup
+import TauCeti.RingTheory.Invariant.Units
 
 /-!
 # The multiplicative coefficient modules of Galois cohomology
@@ -412,37 +415,32 @@ theorem kummerShortExact_proj (hn : IsUnit (n : K)) :
 
 variable {K}
 
-/-- A unit of the base field is fixed by the absolute Galois group after mapping into the
-separable closure. -/
-theorem smul_units_map_algebraMap (g : AbsoluteGaloisGroup K) (a : Kˣ) :
-    g • Units.map (algebraMap K (SeparableClosure K)).toMonoidHom a =
-      Units.map (algebraMap K (SeparableClosure K)).toMonoidHom a :=
-  Units.ext (AlgEquiv.commutes g (a : K))
+/-- A unit of `Kˢ` is fixed by `g ∈ G_K` in the coefficient module `(Kˢ)ˣ` exactly when it is fixed
+as an element of `Kˢ`. -/
+theorem unitsCoeff_smul_eq_self_iff {g : AbsoluteGaloisGroup K} {x : UnitsCoeff K} :
+    g • x = x ↔ g ((x.toMul : (SeparableClosure K)ˣ) : SeparableClosure K) = x.toMul := by
+  rw [← AlgEquiv.coe_toMul_smul, Units.val_inj, Additive.toMul.injective.eq_iff]
+
+/-- If `g x / x` is an `n`-th root of unity, then `g` fixes `x ^ n`. -/
+theorem smul_nsmul_eq_self_of_smul_sub_eq_kummerCoeffIncl {n : ℕ} {g : AbsoluteGaloisGroup K}
+    {x : UnitsCoeff K} {ζ : KummerCoeff K n} (h : g • x - x = kummerCoeffIncl K n ζ) :
+    g • n • x = n • x := by
+  rw [← sub_eq_zero, smul_comm, ← nsmul_sub, h, ← map_nsmul, ZModModule.char_nsmul_eq_zero,
+    map_zero]
 
 /-- **A unit of `Kˢ` fixed by the whole Galois group comes from `Kˣ`.** This is the fixed-field
-theorem for the separable closure read on units: `InfiniteGalois.mem_range_algebraMap_iff_fixed`
-supplies a base-field preimage of the unit, and `TauCeti.mem_range_iff_exists_units_map_eq`
-promotes it to a unit of `K`. -/
+theorem for the separable closure read on units
+(`TauCeti.Algebra.IsInvariant.exists_unitsMap_eq`). -/
 theorem mem_H0_unitsCoeff_iff {u : UnitsCoeff K} :
     u ∈ H0 (AbsoluteGaloisGroup K) (UnitsCoeff K) ↔
       ∃ a : Kˣ, Units.map (algebraMap K (SeparableClosure K)).toMonoidHom a = u.toMul := by
   rw [FixedPoints.mem_addSubgroup]
   refine ⟨fun hu => ?_, ?_⟩
-  · -- The unit is fixed, so it comes from the base field.
-    have hfixU : ∀ σ : AbsoluteGaloisGroup K,
-        Units.map (σ : SeparableClosure K →* SeparableClosure K) u.toMul = u.toMul :=
-      fun σ => by simpa using congrArg Additive.toMul (hu σ)
-    have hfix : ∀ σ : AbsoluteGaloisGroup K,
-        σ ((u.toMul : (SeparableClosure K)ˣ) : SeparableClosure K) =
-          ((u.toMul : (SeparableClosure K)ˣ) : SeparableClosure K) :=
-      fun σ => congrArg Units.val (hfixU σ)
-    obtain ⟨a, ha⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed _).2 hfix
-    exact (mem_range_iff_exists_units_map_eq (algebraMap K (SeparableClosure K)) u.toMul).mp
-      ⟨a, ha⟩
+  · exact Algebra.IsInvariant.exists_unitsMap_eq (G := AbsoluteGaloisGroup K) fun σ ↦ by
+      simpa using congrArg (fun v : UnitsCoeff K ↦ (v.toMul : SeparableClosure K)) (hu σ)
   · rintro ⟨a, ha⟩ σ
     refine Additive.toMul.injective ?_
-    rw [Additive.toMul_smul, ← ha]
-    exact smul_units_map_algebraMap σ a
+    rw [Additive.toMul_smul, ← ha, RingHom.toMonoidHom_eq_coe, AlgEquiv.smul_units_map_algebraMap]
 
 variable (K)
 
@@ -496,7 +494,7 @@ theorem mem_H0_kummerCoeff_iff {x : KummerCoeff K n} :
     apply Additive.toMul.injective
     apply Subtype.ext
     simp only [Additive.toMul_smul, rootsOfUnity.coe_smul, ← ha]
-    exact smul_units_map_algebraMap σ a
+    exact Units.ext (by simp)
 
 variable (K)
 

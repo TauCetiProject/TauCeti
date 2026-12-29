@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Probability.RandomSums.Symmetry
-import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.Distributions.Rademacher.Realization
 import TauCeti.Probability.RandomSums.MeanProjection
 import TauCeti.Probability.RandomSums.Norm.Realification
@@ -27,8 +27,9 @@ Thus the best lower multiplier is independent of the exponent, and the bound inc
 equality, zero laws and incomplete vector spaces.
 
 The sufficient comparison combines the first-absolute-moment bound for symmetric laws
-with the phase/sign comparison. The coordinate-sign families in complex supremum-norm
-spaces force the converse through their limiting mean absolute real projection.
+with the phase/sign comparison. It also holds at the essential supremum.
+The coordinate-sign families in complex supremum-norm spaces force the converse for
+finite exponents through their limiting mean absolute real projection.
 
 ## References
 
@@ -45,6 +46,26 @@ open scoped ENNReal NNReal Real
 universe u
 
 namespace MeasureTheory.Measure
+
+/-- For a rotation-invariant complex law, any multiplier up to `(2 / π) E ‖Z‖` gives
+a lower comparison with real signs at every exponent `1 ≤ p ≤ ∞`. -/
+theorem mul_lawNorm_rademacherMeasure_le (ν : Measure ℂ) [IsProbabilityMeasure ν]
+    (hs : TauCeti.SymmetricLaw ℂ id ν) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    {c : ℝ≥0} (hc : (c : ℝ) ≤ (2 / π) * ∫ z, ‖z‖ ∂ν)
+    {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [Fintype ι] (x : ι → E) :
+    c * rademacherMeasure.lawNorm p x ≤ ν.lawNorm p x := by
+  have hmean : (c : ℝ≥0∞) * ENNReal.ofReal (π / 2) ≤ eLpNorm id 1 ν := by
+    rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul c.coe_nonneg,
+      eLpNorm_one_eq_lintegral_eNorm aestronglyMeasurable_id]
+    rw [← inv_div, le_inv_mul_iff₀' (by positivity)] at hc
+    refine (ENNReal.ofReal_le_ofReal hc).trans ?_
+    simpa only [id_eq, ofReal_norm] using
+      (TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal (μ := ν) (f := fun z ↦ ‖z‖))
+  calc
+    _ ≤ (c : ℝ≥0∞) * (ENNReal.ofReal (π / 2) * phaseLaw.lawNorm p x) :=
+      mul_le_mul' le_rfl (lawNorm_rademacherMeasure_le_pi_div_two_mul_phaseLaw hp x)
+    _ ≤ eLpNorm id 1 ν * phaseLaw.lawNorm p x := by rw [← mul_assoc]; gcongr
+    _ ≤ ν.lawNorm p x := eLpNorm_one_mul_lawNorm_le isUnitLaw_phaseLaw hs hp x
 
 /-- **Optimal lower comparison with real signs.** At any finite moment exponent at least
 one, `c` times the `Lᵖ` norm of the real-sign sum is at most the `Lᵖ` norm of the sum with
@@ -70,25 +91,6 @@ theorem forall_mul_lawNorm_rademacherMeasure_le_iff (ν : Measure ℂ) [IsProbab
         simpa [← lawNorm_rademacherMeasure (ENNReal.toReal_pos (by positivity) hpf),
           ENNReal.ofReal_toReal hpf] using htest n x
     rwa [hmean] at h
-  · intro hc E _ _ n x
-    have hcancel : ENNReal.ofReal ((2 / π) * ∫ z, ‖z‖ ∂ν) *
-        ENNReal.ofReal (π / 2) = ENNReal.ofReal (∫ z, ‖z‖ ∂ν) := by
-      rw [← ENNReal.ofReal_mul (by positivity)]
-      congr 1
-      field_simp
-    calc
-      (c : ℝ≥0∞) * rademacherMeasure.lawNorm p x ≤
-          ENNReal.ofReal ((2 / π) * ∫ z, ‖z‖ ∂ν) * rademacherMeasure.lawNorm p x := by
-        gcongr
-        simpa only [ENNReal.ofReal_coe_nnreal] using ENNReal.ofReal_le_ofReal hc
-      _ ≤ ENNReal.ofReal ((2 / π) * ∫ z, ‖z‖ ∂ν) *
-          (ENNReal.ofReal (π / 2) * phaseLaw.lawNorm p x) := by
-        gcongr
-        exact lawNorm_rademacherMeasure_le_pi_div_two_mul_phaseLaw hp x
-      _ = ENNReal.ofReal (∫ z, ‖z‖ ∂ν) * phaseLaw.lawNorm p x := by
-        rw [← mul_assoc, hcancel]
-      _ ≤ ν.lawNorm p x := by
-        simpa only [hint.eLpNorm_one_eq_ofReal_integral_norm, id_eq] using
-          eLpNorm_one_mul_lawNorm_le isUnitLaw_phaseLaw hs hp x
+  · exact fun hc E _ _ n x ↦ ν.mul_lawNorm_rademacherMeasure_le hs hp hc x
 
 end MeasureTheory.Measure

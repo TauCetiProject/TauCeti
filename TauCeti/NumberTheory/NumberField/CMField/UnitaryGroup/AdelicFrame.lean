@@ -17,6 +17,7 @@ import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
 
 /-!
@@ -288,20 +289,18 @@ theorem inv_frame_fst_mul_inv_gram_map_mul_inv_star :
     (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E))⁻¹ * V.gram⁻¹.map (algebraMap E _) *
         (star (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)))⁻¹ =
       diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E) := by
-  have hJ : (V.gram.map (algebraMap E (InfiniteAdeleRing E)))⁻¹ = V.gram⁻¹.map (algebraMap E _) :=
-    inv_eq_right_inv (GeneralLinearGroup.coe_map_mul_map_inv _ V.isUnit_gram.unit)
   have h := congrArg Inv.inv V.star_mul_gram_mul_fst
-  rwa [Matrix.mul_inv_rev, Matrix.mul_inv_rev, ← Matrix.mul_assoc, hJ,
+  rwa [Matrix.mul_inv_rev, Matrix.mul_inv_rev, ← Matrix.mul_assoc,
+    ← map_nonsing_inv_of_isUnit _ V.isUnit_gram,
     inv_eq_left_inv (diagonal_intCast_units_mul_self (R := InfiniteAdeleRing E) s)] at h
 
 /-- At the finite places, `x⁻¹ J⁻¹ (x*)⁻¹ = 1`: the inverse of the frame equation `x* J x = 1`. -/
 theorem inv_frame_snd_mul_inv_gram_map_mul_inv_star :
     (V.frame.2 : Matrix ι ι 𝔸ᶠ[E])⁻¹ * V.gram⁻¹.map (algebraMap E _) *
         (star (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]))⁻¹ = 1 := by
-  have hJ : (V.gram.map (algebraMap E 𝔸ᶠ[E]))⁻¹ = V.gram⁻¹.map (algebraMap E _) :=
-    inv_eq_right_inv (GeneralLinearGroup.coe_map_mul_map_inv _ V.isUnit_gram.unit)
   have h := congrArg Inv.inv V.star_mul_gram_mul_snd
-  rwa [Matrix.mul_inv_rev, Matrix.mul_inv_rev, ← Matrix.mul_assoc, hJ, inv_one] at h
+  rwa [Matrix.mul_inv_rev, Matrix.mul_inv_rev, ← Matrix.mul_assoc,
+    ← map_nonsing_inv_of_isUnit _ V.isUnit_gram, inv_one] at h
 
 /-- The moved finite frame still pulls the finite Gram form back to the identity form. -/
 theorem star_mul_gram_mul_finiteFrame (g : finiteAdelicUnitaryGroup E ι) :
@@ -808,14 +807,9 @@ theorem mem_lattice_iff_of_frame_snd_eq_mul {B : Matrix ι ι 𝔸ᶠ[E]} {k : G
     (hk : k ∈ (FiniteAdeleRing.integralGL E ι).range)
     (h : (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) = B * k) {y : ι → E} :
     y ∈ V.lattice ↔ ∀ i, (B⁻¹ *ᵥ (algebraMap E 𝔸ᶠ[E] ∘ y)) i ∈
-      FiniteAdeleRing.integralAdeles (𝓞 E) E := by
-  -- `B = x_f k⁻¹`, so `B⁻¹ y = k (x_f⁻¹ y)`, and `k ∈ GL_n(Ô)` preserves integrality.
-  obtain rfl : B = ((V.frame.2 * k⁻¹ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) := by
-    rw [Units.val_mul, h, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one,
-      Matrix.mul_one]
-  rw [mem_lattice_iff, ← Matrix.coe_units_inv, _root_.mul_inv_rev, inv_inv, Units.val_mul,
-    ← mulVec_mulVec]
-  exact (FiniteAdeleRing.forall_mulVec_mem_integralAdeles_iff hk).symm
+      FiniteAdeleRing.integralAdeles (𝓞 E) E :=
+  V.mem_lattice_iff.trans
+    (FiniteAdeleRing.forall_inv_mulVec_mem_integralAdeles_iff_of_eq_mul hk h)
 
 /-- The columns of a matrix `Y` over `E` belong to the point lattice precisely when applying the
 inverse finite frame to `Y` yields a matrix of integral finite adeles. -/

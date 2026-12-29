@@ -40,9 +40,13 @@ A pair `(m, n)` in `ℕ∞` is the pair of cardinalities of a set and of its com
 
 Adding a fresh element to a set removes one element from its complement
 (`Set.encard_compl_insert_add_one`, `Set.ncard_compl_insert_add_one`), and removing two distinct
-elements of a finite set lowers its `Set.ncard` by two (`Set.ncard_sdiff_pair_add_two`). A set of
-naturals containing `0` has one more element, in `ℕ∞`, than the set of indices whose successor lies
-in it (`Set.encard_preimage_succ_add_one`).
+elements of a finite set lowers its `Set.ncard` by two (`Set.ncard_sdiff_pair_add_two`); without
+assuming that they lie in the set, each lowers it by one or zero according to membership
+(`Set.ncard_eq_ncard_sdiff_pair_add`). A set of naturals containing `0` has one more element, in
+`ℕ∞`, than the set of indices whose successor lies in it (`Set.encard_preimage_succ_add_one`).
+
+A subset of a partial order with finitely many elements in every `[c, ∞)` is determined by the
+numbers of its elements in these sets (`Set.eq_of_forall_encard_inter_Ici_eq`).
 
 The points of the range of a map `φ` into a sigma type that lie in the fibre over `i` are counted
 by the arguments that `φ` maps into that fibre, provided `φ` is injective on those arguments
@@ -63,7 +67,8 @@ A property read off the same function on both copies of `ι` in `ι ⊕ ι` hold
 indices as on `ι` (`Set.ncard_setOf_sumElim`). A property of the first coordinate of `α × β` holds
 on `Nat.card β` times as many pairs as elements of `α` (`Set.ncard_setOf_fst`). In preimage form,
 the preimage of `s : Set α` under `Prod.fst` has `Nat.card β * s.ncard` elements
-(`Set.ncard_preimage_fst`).
+(`Set.ncard_preimage_fst`). Pairing a function with a constant second coordinate does not
+change the number of values it takes (`Set.ncard_image_prodMk_const`).
 
 Reading a set of indices of `Fin (n + 1)` through `k.succAbove` counts its elements other than
 `k` (`Set.ncard_preimage_succAbove`).
@@ -244,6 +249,15 @@ theorem ncard_sdiff_pair_add_two {α : Type*} {s : Set α} {x y : α} (hxy : x �
     (hy : y ∈ s) (hs : s.Finite := by toFinite_tac) : (s \ {x, y}).ncard + 2 = s.ncard := by
   have h := ncard_sdiff_add_ncard_of_subset (insert_subset hx (singleton_subset_iff.mpr hy)) hs
   rwa [ncard_pair hxy] at h
+
+/-- Splitting two distinct points `x` and `y` off a finite set: each of them contributes one to the
+cardinality when it lies in the set and nothing otherwise. -/
+theorem ncard_eq_ncard_sdiff_pair_add {α : Type*} {s : Set α} {x y : α} [Decidable (x ∈ s)]
+    [Decidable (y ∈ s)] (hxy : x ≠ y) (hs : s.Finite := by toFinite_tac) :
+    s.ncard = (s \ {x, y}).ncard + (if x ∈ s then 1 else 0) + (if y ∈ s then 1 else 0) := by
+  rw [← ncard_inter_add_ncard_sdiff_eq_ncard s {x, y} hs, add_comm, add_assoc]
+  congr 1
+  split_ifs <;> simp [*, inter_insert_of_mem, inter_insert_of_notMem]
 
 /-- A set of natural numbers containing `0` has one more element than the set of indices `n` with
 `n + 1 ∈ s`; both sides are `⊤` when `s` is infinite. -/
@@ -670,6 +684,14 @@ theorem ncard_preimage_fst {α β : Type*} (s : Set α) :
     (Prod.fst ⁻¹' s : Set (α × β)).ncard = Nat.card β * s.ncard :=
   ncard_setOf_fst (· ∈ s)
 
+/-- Pairing `f` with a constant second coordinate `c` does not change the number of values it
+takes on `A`. -/
+@[simp]
+theorem ncard_image_prodMk_const {ι α β : Type*} (A : Set ι) (f : ι → α) (c : β) :
+    ((fun s ↦ (f s, c)) '' A).ncard = (f '' A).ncard := by
+  rw [← image_image (fun x ↦ (x, c)) f]
+  exact ncard_image_of_injective _ fun x y h ↦ congrArg Prod.fst h
+
 /-- Reading a set of indices of `Fin (n + 1)` through `k.succAbove` counts its elements other
 than `k`. -/
 theorem ncard_preimage_succAbove {n : ℕ} (k : Fin (n + 1)) (s : Set (Fin (n + 1))) :
@@ -933,3 +955,34 @@ theorem Set.sum_natCard_notMem {ι β : Type*} [Finite ι] [Fintype β] (T : ι 
     ∑ b, Nat.card {i // b ∉ T i} = (Fintype.card β - k) * Nat.card ι := by
   rw [← Finset.card_univ]
   exact Finset.sum_natCard_notMem_of_subset _ T (fun _ => by simp) hT
+
+/-- A subset of a partial order with finitely many elements in every `[c, ∞)` is determined by the
+numbers of its elements in these sets. -/
+theorem Set.eq_of_forall_encard_inter_Ici_eq {α : Type*} [PartialOrder α] {S T : Set α}
+    (hS : ∀ c, (S ∩ Set.Ici c).Finite)
+    (h : ∀ c, (S ∩ Set.Ici c).encard = (T ∩ Set.Ici c).encard) : S = T := by
+  have hT (c : α) : (T ∩ Set.Ici c).Finite :=
+    Set.encard_ne_top_iff.mp ((h c).symm.trans_ne (Set.encard_ne_top_iff.mpr (hS c)))
+  -- If `S` and `T` agree above `b`, then `b ∈ S` implies `b ∈ T`.
+  have key {S T : Set α} {b : α} (hS : (S ∩ Set.Ici b).Finite)
+      (h : (S ∩ Set.Ici b).encard = (T ∩ Set.Ici b).encard) (hb : ∀ c, b < c → (c ∈ S ↔ c ∈ T))
+      (hbS : b ∈ S) : b ∈ T := by
+    by_contra hbT
+    have hsub : T ∩ Set.Ici b ⊆ S ∩ Set.Ici b := fun c hc ↦
+      ⟨(hb c (hc.2.lt_of_ne fun hbc ↦ hbT (hbc ▸ hc.1))).mpr hc.1, hc.2⟩
+    have hbT' : b ∈ T ∩ Set.Ici b := by
+      rw [(hS.subset hsub).eq_of_subset_of_encard_le hsub h.le]
+      exact ⟨hbS, Set.self_mem_Ici⟩
+    exact hbT hbT'.1
+  ext a
+  by_contra ha
+  -- Take a maximal `b ≥ a` which lies in only one of the two sets.
+  have hfin : ({c | ¬ (c ∈ S ↔ c ∈ T)} ∩ Set.Ici a).Finite := by
+    refine ((hS a).union (hT a)).subset fun c ⟨hc, hac⟩ ↦ ?_
+    by_cases hcS : c ∈ S
+    · exact .inl ⟨hcS, hac⟩
+    · exact .inr ⟨by_contra fun hcT ↦ hc (iff_of_false hcS hcT), hac⟩
+  obtain ⟨b, hb⟩ := hfin.exists_maximal ⟨a, ha, Set.self_mem_Ici⟩
+  have hagree (c : α) (hbc : b < c) : c ∈ S ↔ c ∈ T :=
+    by_contra fun hc ↦ hb.not_gt ⟨hc, hb.prop.2.trans hbc.le⟩ hbc
+  exact hb.prop.1 ⟨key (hS b) (h b) hagree, key (hT b) (h b).symm fun c hc ↦ (hagree c hc).symm⟩

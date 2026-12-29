@@ -131,6 +131,14 @@ theorem realReflection_smul {β : Dual K H} (hβ : β ∈ R.realRoots hA) (lam :
     rw [Dual.eval_apply, apply_realCoroot_self hβ]
   rw [weylGroup_smul_def, coe_realReflection hβ hf, Module.reflection_apply, Dual.eval_apply]
 
+/-- Reflection in a real root fixes a weight exactly when its pairing with the coroot is zero. -/
+@[simp]
+theorem realReflection_smul_eq_self_iff {β : Dual K H} (hβ : β ∈ R.realRoots hA)
+    (μ : Dual K H) :
+    R.realReflection hβ • μ = μ ↔ μ (R.realCoroot hA β) = 0 := by
+  rw [R.realReflection_smul hβ, sub_eq_self, smul_eq_zero]
+  simp [R.ne_zero_of_mem_realRoots _ hβ]
+
 /-- Reflection in a real root sends that root to its negative. -/
 @[simp]
 theorem realReflection_smul_self {β : Dual K H} (hβ : β ∈ R.realRoots hA) :
@@ -167,6 +175,15 @@ theorem ambientAction_realReflection_realCoroot {β : Dual K H} (hβ : β ∈ R.
     R.ambientAction hA (R.realReflection hβ) (R.realCoroot hA β) = -R.realCoroot hA β := by
   rw [ambientAction_realReflection_apply, apply_realCoroot_self hβ, two_smul,
     sub_add_eq_sub_sub, sub_self, zero_sub]
+
+/-- A real reflection negates the pairing with its own coroot. -/
+@[simp]
+theorem realReflection_smul_apply_realCoroot {β : Dual K H} (hβ : β ∈ R.realRoots hA)
+    (μ : Dual K H) :
+    (R.realReflection hβ • μ) (R.realCoroot hA β) = -μ (R.realCoroot hA β) := by
+  simpa only [realReflection_smul, Module.preReflection_apply, Dual.eval_apply] using
+    Module.apply_preReflection (x := β) (f := Dual.eval K H (R.realCoroot hA β))
+      (apply_realCoroot_self hβ) μ
 
 end Definition
 
@@ -320,6 +337,35 @@ theorem realReflection_eq_mul_weylSimple_mul_inv (w : W) (i : I) :
       w * s i * w⁻¹ := by
   rw [R.realReflection_conj hdiag hoff hzero w (R.root_mem_realRoots _ i),
     R.realReflection_root hdiag hoff hzero]
+
+section Coxeter
+
+variable [DecidableEq I]
+
+local notation "cs" => R.weylCoxeterSystem hdiag hoff hzero
+
+/-- A real root of a realization gives a reflection of its Coxeter system. -/
+theorem isReflection_realReflection {β : Dual K H} (hβ : β ∈ Φ) :
+    (cs).IsReflection (R.realReflection hβ) := by
+  obtain ⟨v, i, rfl⟩ := mem_realRoots_iff.mp hβ
+  refine ⟨v, i, ?_⟩
+  rw [R.realReflection_eq_mul_weylSimple_mul_inv hdiag hoff hzero, weylCoxeterSystem_simple]
+
+/-- Every reflection of the Weyl Coxeter system is the reflection in a positive real root. -/
+theorem exists_realReflection_of_isReflection {t : W} (ht : (cs).IsReflection t) :
+    ∃ β : Dual K H, ∃ hβ : β ∈ Φ, β ∈ R.posRootCone ∧ R.realReflection hβ = t := by
+  obtain ⟨w, i, rfl⟩ := ht
+  let γ := w • R.root i
+  have hγ : γ ∈ Φ := mem_realRoots_iff.mpr ⟨w, i, rfl⟩
+  have href : R.realReflection hγ = w * (cs).simple i * w⁻¹ := by
+    rw [R.realReflection_eq_mul_weylSimple_mul_inv hdiag hoff hzero, weylCoxeterSystem_simple]
+  rcases R.mem_posRootCone_or_neg_mem_posRootCone_of_mem_realRoots hdiag hoff hzero hγ with
+    hp | hn
+  · exact ⟨γ, hγ, hp, href⟩
+  · exact ⟨-γ, (R.neg_mem_realRoots_iff _).mpr hγ, hn,
+      (R.realReflection_neg hdiag hoff hzero hγ).trans href⟩
+
+end Coxeter
 
 end RealCoroot
 

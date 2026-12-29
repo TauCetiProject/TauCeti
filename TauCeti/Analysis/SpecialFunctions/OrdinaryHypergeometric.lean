@@ -13,10 +13,12 @@ public import TauCeti.RingTheory.Binomial
 import Mathlib.Analysis.Analytic.ChangeOrigin
 import Mathlib.Analysis.Analytic.Order
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
+import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
+import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
@@ -51,6 +53,9 @@ transformations, are proved.
 * `TauCeti.hasSum_ordinaryHypergeometric`: on the open unit ball, `₂F₁ a b c` is the sum of its
   series, and `TauCeti.summable_norm_ordinaryHypergeometricCoefficient_smul_pow`: the series
   converges absolutely there.
+* `TauCeti.ordinaryHypergeometricCoefficient_nonneg`, `TauCeti.one_le_ordinaryHypergeometric`: for
+  nonnegative parameters the coefficients are nonnegative, and `1 ≤ ₂F₁(a, b; c; x)` for
+  `0 ≤ x < 1`.
 * `TauCeti.hasSum_multichoose_mul_multichoose_mul_pow`: with lower parameter `1`, the coefficients
   are products of generalized multichoose numbers, so `∑ (a)ₙ (b)ₙ / (n!)² xⁿ = ₂F₁(a, b; 1; x)`.
   For `a = b` over `𝕂` this is `TauCeti.hasSum_multichoose_sq_mul_pow`.
@@ -93,6 +98,11 @@ transformations, are proved.
 ## References
 
 * NIST Digital Library of Mathematical Functions, §15.2 and equations 15.5.12 and 15.10.1.
+
+B. Braams's `lean-DLMF` treats the binomial sum in
+`DLMF/Hypergeometric/Basic/GaussSeries.lean` (`ordinaryHypergeometric_eq_sum_neg_nat`) and
+analyticity in the lower parameter in `DLMF/Hypergeometric/Continuation.lean`
+(`analyticOnNhd_gauss_neg_nat_param`).
 
 The coefficient and series lemmas `ordinaryHypergeometricCoefficient_self_one_self_add_one` and
 `hasSum_ordinaryHypergeometric_self_one_self_add_one` adapt the coefficient computations in
@@ -198,6 +208,14 @@ theorem ordinaryHypergeometricCoefficient_one_eq_multichoose_mul {K : Type*} [Fi
     Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer, ascPochhammer_eval_one]
   ring
 
+/-- For nonnegative parameters, the hypergeometric coefficients are nonnegative. -/
+theorem ordinaryHypergeometricCoefficient_nonneg {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {a b c : K} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) (n : ℕ) :
+    0 ≤ ordinaryHypergeometricCoefficient a b c n := by
+  rw [ordinaryHypergeometricCoefficient_eq_div]
+  exact div_nonneg (mul_nonneg (ascPochhammer_eval_nonneg ha n) (ascPochhammer_eval_nonneg hb n))
+    (mul_nonneg (ascPochhammer_eval_nonneg hc n) (Nat.cast_nonneg _))
+
 variable {𝕂 : Type*} (𝔸 : Type*) [RCLike 𝕂] [NormedDivisionRing 𝔸] [NormedAlgebra 𝕂 𝔸]
 
 /-- The radius of convergence of the hypergeometric series `₂F₁(a, b; c; ·)` is at least `1`, for
@@ -249,6 +267,15 @@ theorem hasSum_ordinaryHypergeometric [CompleteSpace 𝔸] (a b c : 𝕂) {x : �
     (mem_eball_ordinaryHypergeometricSeries_radius a b c hx)
   rw [ordinaryHypergeometricSeries_apply_eq'] at h
   exact h
+
+/-- For nonnegative parameters and `0 ≤ x < 1`, `₂F₁(a, b; c; x)` is at least its constant
+term `1`. -/
+theorem one_le_ordinaryHypergeometric {a b c x : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c)
+    (hx0 : 0 ≤ x) (hx1 : x < 1) : 1 ≤ ₂F₁ a b c x := by
+  have h := le_hasSum (hasSum_ordinaryHypergeometric a b c
+    (by rwa [Real.norm_of_nonneg hx0] : ‖x‖ < 1)) 0 fun n _ =>
+      smul_nonneg (ordinaryHypergeometricCoefficient_nonneg ha hb hc n) (pow_nonneg hx0 n)
+  simpa [ordinaryHypergeometricCoefficient_eq_div] using h
 
 variable {𝔸} in
 /-- Inside the open unit ball, `₂F₁(a, 1; a + 1; x) = ∑ a / (a + n) xⁿ`, for `a` not a
@@ -343,6 +370,19 @@ theorem ordinaryHypergeometric_neg_nat_eq_sum (n : ℕ) (b c : 𝕂) (z : 𝔸) 
   rw [ascPochhammer_eval_neg_natCast_of_lt (by simpa using hk)]
   simp
 
+/-- **DLMF 15.2.4**: `₂F₁(-m, b; c; z) = ∑_{k ≤ m} (-1)ᵏ C(m, k) (b)ₖ / (c)ₖ zᵏ`, for all `b`, `c`
+and `z`. Terms with `(c)ₖ = 0` are zero by the convention `0⁻¹ = 0`. -/
+theorem ordinaryHypergeometric_neg_natCast_eq_sum_choose [CharZero 𝕂]
+    (m : ℕ) (b c : 𝕂) (z : 𝔸) :
+    ₂F₁ (-m : 𝕂) b c z = ∑ k ∈ Finset.range (m + 1),
+      ((-1) ^ k * m.choose k * (ascPochhammer 𝕂 k).eval b / (ascPochhammer 𝕂 k).eval c) •
+        z ^ k := by
+  rw [ordinaryHypergeometric_neg_nat_eq_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [ascPochhammer_eval_neg_natCast]
+  congr 1
+  field [k.factorial_ne_zero]
+
 /-- With equal nonpositive integer first and third parameters, Mathlib's `₂F₁ (-m) b (-m) z` is
 the sum of the first `m + 1` terms `(b)ₖ / k! zᵏ` of the binomial series of `(1 - z) ^ (-b)`. -/
 theorem ordinaryHypergeometric_neg_natCast_neg_natCast [CharZero 𝕂] (m : ℕ) (b : 𝕂) (z : 𝔸) :
@@ -367,6 +407,19 @@ theorem differentiable_ordinaryHypergeometric_neg_nat {𝕂 𝔸 : Type*} [Nontr
   rw [show (ordinaryHypergeometric (-n : 𝕂) b c : 𝔸 → 𝔸) = fun z ↦ _ from
     funext (ordinaryHypergeometric_neg_nat_eq_sum n b c)]
   fun_prop
+
+open Filter Finset in
+/-- For fixed `z`, the polynomial `₂F₁(-m, b; c; z)` is continuous in `c` where no `(c)ₖ` with
+`k ≤ m` vanishes. -/
+theorem continuousAt_ordinaryHypergeometric_neg_natCast
+    [TopologicalSpace 𝕂] [IsTopologicalDivisionRing 𝕂] [ContinuousSMul 𝕂 𝔸]
+    (b : 𝕂) {c : 𝕂} (m : ℕ) (hc : ∀ k < m, c ≠ -k) (z : 𝔸) :
+    ContinuousAt (fun c => ₂F₁ (-m : 𝕂) b c z) c := by
+  simp only [ordinaryHypergeometric_neg_nat_eq_sum]
+  refine tendsto_finsetSum _ fun k hk => (ContinuousAt.mul continuousAt_const
+    ((Polynomial.continuous _).continuousAt.inv₀ fun h => ?_)).smul continuousAt_const
+  obtain ⟨j, hj, hj'⟩ := (ascPochhammer_eval_eq_zero_iff k c).mp h
+  exact hc j (hj.trans_le (mem_range_succ_iff.mp hk)) (by rw [hj', neg_neg])
 
 end Terminating
 

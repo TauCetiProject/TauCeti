@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Bicategory.Truncation
 public import TauCeti.CategoryTheory.Exact.BaseChange
 public import TauCeti.CategoryTheory.Exact.Split
 public import Mathlib.CategoryTheory.Bicategory.Span.Basic
+public import Mathlib.CategoryTheory.Core
 public import Mathlib.CategoryTheory.IsConnected
 public import Mathlib.CategoryTheory.Subobject.Lattice
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Kernel
@@ -40,6 +41,8 @@ of `Q(E)` is the space whose loop space is the algebraic K-theory of `E`.
   deflation `X ↞ Y`.
 * `TauCeti.ExactStructure.QConstruction.ofIso`: the isomorphism of the Q-construction attached to
   an isomorphism of `C`.
+* `TauCeti.ExactStructure.QConstruction.coreFunctor`: the faithful functor `e ↦ ofIso e` from the
+  groupoid of isomorphisms of `C`.
 * `TauCeti.ExactStructure.QConstruction.homFromZeroEquiv`: Q-morphisms out of the zero object
   are the admissible subobjects of the target.
 
@@ -57,6 +60,12 @@ of `Q(E)` is the space whose loop space is the algebraic K-theory of `E`.
 * `TauCeti.ExactStructure.QConstruction.ofInflation_inj` and
   `TauCeti.ExactStructure.QConstruction.ofDeflation_inj`: inflations and reversed deflations embed
   faithfully into the Q-construction.
+* `TauCeti.ExactStructure.QConstruction.exists_homMk_of_ofDeflation_comp_eq`: a Q-morphism whose
+  composite with a reversed deflation is the Q-morphism of a span is itself given by a span with
+  the same inflation.
+* `TauCeti.ExactStructure.QConstruction.mono_ofInflation`: the Q-morphism of an inflation is a
+  monomorphism. In fact every Q-morphism is one, which
+  `TauCeti/CategoryTheory/Exact/QConstruction/Opposite.lean` deduces by duality.
 * `TauCeti.ExactStructure.QConstruction.isIso_homMk_iff`: a Q-morphism is invertible exactly when
   both legs of its span are isomorphisms of `C`.
 * `TauCeti.ExactStructure.QConstruction.isIso_iff_exists_iso`: the isomorphisms of the
@@ -350,6 +359,29 @@ theorem homMk_comp_ofInflation {X Y Y' M : C} {p : M ⟶ X} (hp : E.IsDeflation 
   rw [ofInflation, homMk_comp_homMk _ _ _ _ (IsPullback.id_horiz i)]
   simp
 
+/-- If a reversed deflation `X ↞ V` followed by a Q-morphism `k` is the Q-morphism of a span
+`X ↞ M ↣ Y`, then `k` is the Q-morphism of a span `V ↞ M ↣ Y` with the same inflation. -/
+theorem exists_homMk_of_ofDeflation_comp_eq {X M V Y : C} {p : M ⟶ X}
+    {hp : E.IsDeflation p} {i : M ⟶ Y} {hi : E.IsInflation i} {q : V ⟶ X} {hq : E.IsDeflation q}
+    (k : mk E V ⟶ mk E Y) (hk : ofDeflation q hq ≫ k = homMk p hp i hi) :
+    ∃ (r : M ⟶ V) (hr : E.IsDeflation r), r ≫ q = p ∧ homMk r hr i hi = k := by
+  obtain ⟨N, r, hr, j, hj, rfl⟩ := homMk_surjective k
+  rw [ofDeflation_comp_homMk, homMk_eq_homMk_iff] at hk
+  obtain ⟨e, h₁, h₂⟩ := hk
+  exact ⟨e.inv ≫ r, E.isDeflation_comp _ _ (E.isDeflation_of_isIso _) hr, by simp [← h₁],
+    homMk_eq_homMk_iff.2 ⟨e.symm, by simp, by simp [← h₂]⟩⟩
+
+/-- The Q-morphism of an inflation is a monomorphism. -/
+instance mono_ofInflation {X Y : C} (i : X ⟶ Y) (hi : E.IsInflation i) :
+    Mono (ofInflation i hi) where
+  right_cancellation {Z} f g h := by
+    obtain ⟨M, p, hp, j, hj, rfl⟩ := homMk_surjective (X := Z.obj) f
+    obtain ⟨N, q, hq, k, hk, rfl⟩ := homMk_surjective (X := Z.obj) g
+    obtain ⟨e, h₁, h₂⟩ := homMk_eq_homMk_iff.1 ((homMk_comp_ofInflation hp hj hi).symm.trans
+      (h.trans (homMk_comp_ofInflation hq hk hi)))
+    have := hi.mono
+    exact homMk_eq_homMk_iff.2 ⟨e, h₁, (cancel_mono i).1 (by simpa using h₂)⟩
+
 /-- A span represents an identity Q-morphism exactly when its two legs are one and the same
 isomorphism. -/
 theorem homMk_eq_id_iff {X M : C} {p i : M ⟶ X} {hp : E.IsDeflation p} {hi : E.IsInflation i} :
@@ -488,6 +520,24 @@ theorem isIso_iff_exists_iso {X Y : C} (f : mk E X ⟶ mk E Y) :
   refine ⟨asIso (inv p ≫ i), ?_⟩
   rw [ofIso_hom, ofInflation, homMk_eq_homMk_iff]
   exact ⟨asIso p, by simp, by simp⟩
+
+variable (E) in
+/-- The functor from the groupoid of isomorphisms of `C` to the Q-construction which is the identity
+on objects and sends an isomorphism `e` to the Q-isomorphism `ofIso e`. By `isIso_iff_exists_iso`,
+its morphisms are all the isomorphisms of the Q-construction. -/
+@[expose, simps]
+-- Exposed since the type of `coreFunctor_map` is only correct up to unfolding objects.
+noncomputable def coreFunctor : Core C ⥤ E.QConstruction where
+  obj X := mk E X.of
+  map f := (ofIso f.iso).hom
+  map_id X := by simp
+  map_comp f g := by simp
+
+/-- Distinct isomorphisms of `C` give distinct Q-morphisms. -/
+instance : (coreFunctor E).Faithful where
+  map_injective h := by
+    rw [coreFunctor_map, coreFunctor_map, ofIso_hom, ofIso_hom] at h
+    exact Core.hom_ext (ofInflation_inj.1 h)
 
 open ZeroObject
 

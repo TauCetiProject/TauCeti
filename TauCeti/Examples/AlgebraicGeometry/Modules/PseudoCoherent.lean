@@ -13,6 +13,9 @@ import Mathlib.Algebra.Category.ModuleCat.Sheaf.Submodule
 import Mathlib.Data.ZMod.Basic
 import Mathlib.RingTheory.MvPolynomial.Basic
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
+import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Cohomology
+import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Comparison
+import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.DCoh
 import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Pullback
 
 /-!
@@ -39,6 +42,11 @@ For complexes, in any model of the derived category `D(𝒪_X)`: `𝒪_X^n[0]`, 
 object are pseudo-coherent, and pseudo-coherent complexes have quasi-coherent cohomology sheaves.
 The negative control above, placed in degree zero, is neither a pseudo-coherent complex nor in
 `D_QCoh`.
+
+At finite level, the sheaf of a free `ℤ`-module of countable rank is not `0`-pseudo-coherent. The
+sheaf of a finitely generated module that is not finitely presented is `0`-pseudo-coherent but not
+`(-1)`-pseudo-coherent, hence not pseudo-coherent. On a Noetherian scheme, an object with coherent
+cohomology that is bounded above is pseudo-coherent; it need not be bounded below.
 -/
 
 open CategoryTheory Limits ZeroObject
@@ -306,6 +314,38 @@ example (R : Type u) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   have hD : ¬ DQCoh (Spec (.of R)) ((singleFunctor _ 0).obj F) :=
     fun h ↦ hF ((DQCoh.singleFunctor_obj_mem_iff F 0).1 h)
   exact ⟨F, fun h ↦ hD (DQCoh.of_isPseudoCoherentComplex h), hD⟩
+
+/-- The cone of a morphism of pseudo-coherent complexes is pseudo-coherent. -/
+example {T : Pretriangulated.Triangle (DerivedCategory X.Modules)} (hT : T ∈ distTriang _)
+    (h₁ : IsPseudoCoherentComplex T.obj₁) (h₂ : IsPseudoCoherentComplex T.obj₂) :
+    IsPseudoCoherentComplex T.obj₃ :=
+  ObjectProperty.ext_of_isTriangulatedClosed₃ (P := IsPseudoCoherentComplex) T hT h₁ h₂
+
+/-- On `Spec ℤ`, the sheaf of a free module of countable rank is not `0`-pseudo-coherent. -/
+example [HasDerivedCategory.{w} (Spec (.of ℤ)).Modules] : ¬ isPseudoCoherentGE (Spec (.of ℤ)) 0
+    ((singleFunctor _ 0).obj (tilde (R := .of ℤ) (ModuleCat.of ℤ (ℕ →₀ ℤ)))) := by
+  rw [isPseudoCoherentGE_singleFunctor_obj_iff_isFiniteType, ModuleCat.isFiniteType_tilde_iff]
+  intro (_ : Module.Finite ℤ (ℕ →₀ ℤ))
+  exact not_finite_iff_infinite.2 inferInstance
+    (Module.Finite.finite_basis (Finsupp.basisSingleOne (R := ℤ) (ι := ℕ)))
+
+/-- A finitely generated module that is not finitely presented separates the first two levels. -/
+example (A : CommRingCat.{u}) [HasDerivedCategory.{w} (Spec A).Modules] (M : ModuleCat.{u} A)
+    [Module.Finite A M] (hM : ¬ Module.FinitePresentation A M) :
+    isPseudoCoherentGE (Spec A) 0 ((singleFunctor _ 0).obj (tilde M)) ∧
+      ¬ isPseudoCoherentGE (Spec A) (-1) ((singleFunctor _ 0).obj (tilde M)) ∧
+        ¬ IsPseudoCoherentComplex ((singleFunctor _ 0).obj (tilde M)) := by
+  have h : ¬ isPseudoCoherentGE (Spec A) (-1) ((singleFunctor _ 0).obj (tilde M)) := by
+    rwa [isPseudoCoherentGE_singleFunctor_obj_iff_isFinitePresentation _ (-1) 0 (by simp),
+      ModuleCat.isFinitePresentation_tilde_iff]
+  exact ⟨(isPseudoCoherentGE_singleFunctor_obj_iff_isFiniteType _ 0).2
+    (ModuleCat.isFiniteType_tilde M), h, fun h' ↦ h (h'.isPseudoCoherentGE (-1))⟩
+
+/-- On a Noetherian scheme, an object of `D_Coh` that is bounded above is pseudo-coherent, with no
+lower bound on its cohomology. -/
+example [IsNoetherian X] {K : DerivedCategory X.Modules} (hK : DCoh X K) [K.IsLE 0] :
+    IsPseudoCoherentComplex K :=
+  isPseudoCoherentComplex_iff_of_isNoetherian.2 ⟨hK, 0, inferInstance⟩
 
 end Complexes
 

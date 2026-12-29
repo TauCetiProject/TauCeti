@@ -32,8 +32,8 @@ closed interval `[s, t]` with `s ≤ t` whose length `grade ℕ t - grade ℕ s`
 * `TauCeti.IsBinomialPoset.card_grade_mul`, `TauCeti.IsBinomialPoset.card_grade_eq_div`: for
   `i ≤ n`, an `n`-interval `[s, t]` has `B n / (B i * B (n - i))` elements of rank `i` relative to
   `s`.
-* `TauCeti.IsBinomialPoset.sum_Icc_eq_sum_range`: a sum over `[s, t]` of terms which depend only on
-  the rank relative to `s`.
+* `TauCeti.IsBinomialPoset.sum_Icc_eq_sum_range`, `TauCeti.IsBinomialPoset.sum_Ico_eq_sum_range`: a
+  sum over `[s, t]` or `[s, t)` of terms which depend only on the rank relative to `s`.
 * `TauCeti.IsBinomialPoset.factorial_mul_factorial_dvd_factorial_add`: `B i * B j` divides
   `B (i + j)`.
 * `TauCeti.IsBinomialPoset.factorial_eq_prod`, `TauCeti.IsBinomialPoset.card_atoms_eq_div`: `B n` is
@@ -164,6 +164,24 @@ theorem sum_Icc_eq_sum_range (h : IsBinomialPoset P B) {M : Type*} [AddCommMonoi
     mem_range_succ_iff.2 (Nat.sub_le_sub_right (grade_mono (mem_Icc.1 hu).2) _)]
   refine sum_congr rfl fun i hi ↦ ?_
   rw [sum_const, h.card_grade_eq_div hst (mem_range_succ_iff.1 hi)]
+
+/-- In a binomial poset, let `[s, t]` be an interval of length `n`. A sum over the elements `u ≠ t`
+of `[s, t]` of terms `F i` which depend only on the rank `i` of `u` above `s` is the sum over
+`i < n` of `B n / (B i * B (n - i))` times `F i`. -/
+theorem sum_Ico_eq_sum_range (h : IsBinomialPoset P B) {M : Type*} [AddCommMonoid M] (F : ℕ → M)
+    {s t : P} (hst : s ≤ t) :
+    ∑ u ∈ Ico s t, F (grade ℕ u - grade ℕ s) =
+      ∑ i ∈ range (grade ℕ t - grade ℕ s),
+        (B (grade ℕ t - grade ℕ s) / (B i * B (grade ℕ t - grade ℕ s - i))) • F i := by
+  -- Sum over `[s, t]` the function which agrees with `F` below `n` and vanishes at `n`.
+  have hsum := h.sum_Icc_eq_sum_range
+    (fun i ↦ if i < grade ℕ t - grade ℕ s then F i else 0) hst
+  rw [Icc_eq_cons_Ico hst, sum_cons, sum_range_succ, ite_eq_right (lt_irrefl _), zero_add,
+    nsmul_zero, add_zero] at hsum
+  refine Eq.trans (sum_congr rfl fun u hu ↦ ?_) (hsum.trans (sum_congr rfl fun i hi ↦ ?_))
+  · obtain ⟨hsu, hut⟩ := mem_Ico.1 hu
+    rw [ite_eq_left (Nat.sub_lt_sub_right (grade_mono hsu) (grade_strictMono hut))]
+  · rw [ite_eq_left (mem_range.1 hi)]
 
 /-- For `s < t` in a binomial poset with `[s, t]` of length `n`, the interval `[s, t]` has
 `B n / B (n - 1)` atoms, the elements covering `s`; here without division. -/

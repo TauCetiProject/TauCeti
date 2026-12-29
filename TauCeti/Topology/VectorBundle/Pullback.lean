@@ -42,9 +42,10 @@ the base set of the trivialization pulled back along the inclusion
 (`Bundle.Trivialization.subtypeRestr_source_subset_pullback_baseSet`). The pullbacks of
 trivializations along the two projections of a product have the product of their base sets as the
 intersection of their base sets (`Bundle.Trivialization.prod_baseSet_eq_inter_pullback`). Hom
-coordinates between pullbacks by two different base maps agree with the original source and target
-coordinates (`ContinuousLinearMap.inCoordinates_pullback_of_mem`), and so do the coordinates of a
-bilinear form on the fibres of two pullbacks along the same map
+coordinates between pullbacks by two different base maps, at independent source and target base
+points, agree with the original source and target coordinates at the image points, with no base-set
+hypotheses (`ContinuousLinearMap.inCoordinates_pullback`). On the common chart domain, so do the
+coordinates of a bilinear form on the fibres of two pullbacks along the same map
 (`ContinuousLinearMap.inCoordinates_pullback_of_mem₂`).
 -/
 
@@ -275,21 +276,24 @@ variable {𝕜 B C X F G K L : Type*} [NontriviallyNormedField 𝕜]
   [FunLike K X B] [ContinuousMapClass K X B]
   [FunLike L X C] [ContinuousMapClass L X C]
 
-/-- The hom-bundle coordinates between two pullbacks are the original source and target
-coordinates at their image points, on the common chart domain. -/
-theorem inCoordinates_pullback_of_mem (f : K) (g : L) (x₀ x : X)
-    (A : V (f x) →L[𝕜] W (g x))
-    (hV : f x ∈ (trivializationAt F V (f x₀)).baseSet)
-    (hW : g x ∈ (trivializationAt G W (g x₀)).baseSet) :
-    inCoordinates F ((f : X → B) *ᵖ V) G ((g : X → C) *ᵖ W) x₀ x x₀ x A =
-      inCoordinates F V G W (f x₀) (f x) (g x₀) (g x) A := by
-  have hV' : x ∈ (trivializationAt F ((f : X → B) *ᵖ V) x₀).baseSet := hV
-  have hW' : x ∈ (trivializationAt G ((g : X → C) *ᵖ W) x₀).baseSet := hW
-  -- The pullback fibres inherit the original module instances; `erw` resolves these synonyms.
-  erw [inCoordinates_eq hV' hW', inCoordinates_eq hV hW]
-  simp only [trivializationAt, FiberBundle.pullback_trivializationAt',
-    Trivialization.continuousLinearEquivAt_pullback]
-  rfl
+/-- The hom-bundle coordinates between two pullbacks `f *ᵖ V` and `g *ᵖ W`, at independent source
+and target base points, are the original coordinates at the image points. No point needs to lie in
+a base set: off the base sets both sides vanish, since the pulled-back trivializations are the
+original ones at the image points, extended by zero in the same way. -/
+@[simp]
+theorem inCoordinates_pullback (f : K) (g : L) (x₀ x y₀ y : X) (A : V (f x) →L[𝕜] W (g y)) :
+    inCoordinates F ((f : X → B) *ᵖ V) G ((g : X → C) *ᵖ W) x₀ x y₀ y A =
+      inCoordinates F V G W (f x₀) (f x) (g y₀) (g y) A := by
+  ext v
+  -- The preferred trivialization of a pullback is the pulled-back trivialization at the image
+  -- point, whose linear charts are the original ones there.
+  simp only [inCoordinates, trivializationAt, FiberBundle.pullback_trivializationAt',
+    Trivialization.continuousLinearMapAt_pullback, comp_apply]
+  -- The composite on the left is applied at the pullback fibre `(f *ᵖ V) x`, which is `V (f x)`
+  -- only after unfolding, so `comp_apply` does not fire there; the inverse charts are compared
+  -- as a term instead.
+  exact congrArg (fun w ↦ (trivializationAt G W (g y₀)).continuousLinearMapAt 𝕜 (g y) (A w))
+    (Trivialization.pullback_symmL_apply _ f x v)
 
 end ContinuousLinearMap
 

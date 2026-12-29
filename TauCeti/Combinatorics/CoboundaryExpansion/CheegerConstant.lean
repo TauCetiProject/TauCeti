@@ -24,9 +24,10 @@ Coboundary Constant of the Complete Complex Is k/3 for Every k≥4*):
   the complete complex `complete V` with `3 ≤ Fintype.card V`, the normalizing factor simplifies to
   `3 / (Fintype.card V - 2)`.
 * `TauCeti.h1Sym X`: the same-degree permutation Cheeger constant, defined as the infimum of
-  `h1 X (Equiv.Perm.movedNorm (Fin (n + 2)))` over all degrees `n + 2 ≥ 2` (Chapman–Lubotzky II,
-  §2.2, eq. (2.8)). Degree `1` is excluded because `Equiv.Perm (Fin 1)` is trivial, where `h1`
-  vanishes identically.
+  `h1 X (Equiv.Perm.movedNorm (Fin (n + 2)))` over all degrees `n + 2 ≥ 2`. It is a same-degree
+  variant of the constant of Chapman–Lubotzky II, §2.2, eq. (2.8), which compares a cochain with
+  coboundaries of every degree and is formalized, in the counting convention, as `TauCeti.h1Err`.
+  Degree `1` is excluded because `Equiv.Perm (Fin 1)` is trivial, where `h1` vanishes identically.
 
 We establish nonnegativity, finite-group attainment of the infimum when a positive-gauge-distance
 cochain exists, invariance under positive rescaling of the norm and under norm-preserving
@@ -249,7 +250,9 @@ section Symmetric
 variable {V W : Type*}
 
 /-- The same-degree permutation Cheeger constant of `X`: the infimum of
-`h1 X (Equiv.Perm.movedNorm (Fin (n + 2)))` over all degrees `n + 2 ≥ 2`. -/
+`h1 X (Equiv.Perm.movedNorm (Fin (n + 2)))` over all degrees `n + 2 ≥ 2`. A cochain is compared only
+with coboundaries of its own degree; the constant of Chapman–Lubotzky II, (2.8), which allows
+coboundaries of every degree, is `TauCeti.h1Err` in the counting convention. -/
 noncomputable def h1Sym [Fintype V] [LinearOrder V] (X : TwoComplex V) : ℝ :=
   ⨅ n : ℕ, h1 X (Equiv.Perm.movedNorm (Fin (n + 2)))
 
