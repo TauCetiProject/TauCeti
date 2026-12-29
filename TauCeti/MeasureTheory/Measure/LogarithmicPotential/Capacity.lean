@@ -52,6 +52,8 @@ On the real line a nondegenerate interval has positive capacity, and the capacit
 
 * `MeasureTheory.ProbabilityMeasure.logarithmicEnergy_eq_lintegral_sub_add`: the energy as a
   shifted lower integral when the kernel is almost surely bounded below.
+* `MeasureTheory.ProbabilityMeasure.logarithmicEnergy_ne_bot`: a measure carried by a bounded set
+  does not have energy `-∞`.
 * `MeasureTheory.ProbabilityMeasure.logarithmicEnergy_eq_integral`: the energy as the integral of
   the kernel when it is integrable.
 * `MeasureTheory.ProbabilityMeasure.logarithmicEnergy_eq_top_of_atom` and
@@ -195,6 +197,12 @@ theorem ae_prod_neg_diam_le_neg_log_edist {μ : ProbabilityMeasure X} {K : Set X
       ((-Metric.diam K : ℝ) : EReal) ≤ -ENNReal.log (edist z.1 z.2) := by
   rw [ProbabilityMeasure.toMeasure_prod]
   exact (Measure.ae_prod_fst_and_snd hμ hμ).mono fun _ h ↦ hK.neg_diam_le_neg_log_edist h.1 h.2
+
+/-- A probability measure carried by a bounded set does not have logarithmic energy `-∞`. -/
+theorem logarithmicEnergy_ne_bot {μ : ProbabilityMeasure X} {K : Set X}
+    (hK : Bornology.IsBounded K) (hμ : ∀ᵐ x ∂μ.toMeasure, x ∈ K) : μ.logarithmicEnergy ≠ ⊥ :=
+  ne_bot_of_le_ne_bot (EReal.coe_ne_bot _)
+    (μ.le_logarithmicEnergy_of_ae_le (ae_prod_neg_diam_le_neg_log_edist hK hμ))
 
 /-- When `log d` is integrable for `μ ⊗ μ` and almost no pair is at distance zero, the logarithmic
 energy is the integral `∫∫ -log d(x, y) dμ(x) dμ(y)`. -/
