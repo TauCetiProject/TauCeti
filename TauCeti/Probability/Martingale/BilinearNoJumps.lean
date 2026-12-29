@@ -14,7 +14,7 @@ import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.QuadraticSums.DenseGrid
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.Probability.Martingale.MaximalInequality.Lp
+import TauCeti.Probability.Martingale.MaximalInequality.Weighted
 import TauCeti.Probability.Martingale.SecondMoment
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.Order.DenseGrid
