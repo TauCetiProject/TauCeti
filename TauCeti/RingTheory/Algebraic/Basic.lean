@@ -337,7 +337,5 @@ theorem Submodule.span_adjoin_le_saturation_span_range_natDegree {R A M ι : Typ
   refine mem_saturation_iff.mpr ⟨r, hr, ?_⟩
   dsimp only
   rw [Subalgebra.smul_def, ← smul_assoc]
-  refine span_le (p := (span R _).comap ((LinearMap.toSpanSingleton A M (v j)).restrictScalars R))
-    |>.mpr ?_ hra
-  rintro _ ⟨i, rfl⟩
-  exact subset_span ⟨(i, j), rfl⟩
+  simpa only [Set.range_smul_range] using
+    smul_mem_span_smul_of_mem hra (Set.mem_range_self (f := v) j)

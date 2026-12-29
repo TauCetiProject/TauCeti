@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.PowerSeries.DFinite.Basic
+import TauCeti.Algebra.Module.Submodule.Saturation
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Algebraic.DFinite
@@ -25,16 +27,16 @@ coefficient, then the composite `f(g)` is D-finite (`PowerSeries.IsDFinite.subst
 `ℂ`, substituting the D-finite series `1 - cos X` into `(1 - X)⁻¹` gives `1 / cos X`, which is not
 D-finite.
 
-The proof bounds the module of derivatives of `f(g)`. Let `f` satisfy an equation of order `n`, let
-`P(X, g) = 0` with `P` of degree `d` in `Y`, and suppose that `g'` has a nonzero polynomial multiple
-in `K[X][g]`, which holds for algebraic `g` in characteristic `0`. By the chain rule every
-derivative of `f(g)` is a combination of the series `f⁽ʲ⁾(g)` with coefficients polynomial in
-`g, g', g'', …`. Substituting `g` into the equation of `f` expresses all `f⁽ʲ⁾(g)`, up to polynomial
-multiples, through those with `j < n`; its leading coefficient does not vanish at `g`, because a
-nonzero series without constant term is transcendental over `K`. So every derivative of `f(g)` has a
-nonzero `K[X]`-multiple in the span of the `d n` series `gⁱ f⁽ʲ⁾(g)`, `i < d`, `j < n`
-(`PowerSeries.exists_smul_iterate_derivative_subst_mem_span`). In characteristic `p` every series is
-D-finite.
+If `g = 0`, then `f(g)` is the constant coefficient of `f`, and in characteristic `p` every series
+is D-finite. So let `g ≠ 0` and let `K` have characteristic `0`. The proof bounds the module of
+derivatives of `f(g)`. Let `f` satisfy an equation of order `n`, and let `P(X, g) = 0` with `P ≠ 0`
+of degree `d` in `Y`. In characteristic `0` the derivative `g'` has a nonzero polynomial multiple in
+`K[X][g]`. By the chain rule every derivative of `f(g)` is a combination of the series `f⁽ʲ⁾(g)`
+with coefficients polynomial in `g, g', g'', …`. Substituting `g` into the equation of `f` expresses
+all `f⁽ʲ⁾(g)`, up to polynomial multiples, through those with `j < n`; its leading coefficient does
+not vanish at `g`, because a series `g ≠ 0` without constant term is transcendental over `K`. So
+every derivative of `f(g)` has a nonzero `K[X]`-multiple in the span of the `d n` series
+`gⁱ f⁽ʲ⁾(g)`, `i < d`, `j < n` (`PowerSeries.exists_smul_iterate_derivative_subst_mem_span`).
 
 ## Main results
 
@@ -69,52 +71,7 @@ namespace PowerSeries
 
 section Algebra
 
-variable {k K : Type*} [Field k] [CommRing K] [Algebra k K]
-
-/-- For a subalgebra `A` of `K⟦X⟧`, the series with a nonzero `k[X]`-multiple in an `A`-submodule
-are stable under multiplication by `A`. -/
-private theorem mul_mem_saturation {A : Subalgebra k[X] K⟦X⟧} {N : Submodule A K⟦X⟧} {a y : K⟦X⟧}
-    (ha : a ∈ A) (hy : y ∈ Submodule.saturation k[X]⁰ (N.restrictScalars k[X])) :
-    a * y ∈ Submodule.saturation k[X]⁰ (N.restrictScalars k[X]) :=
-  Submodule.map_mem_saturation_of_dvd (LinearMap.mulLeft k[X] a)
-    (fun _ hx ↦ N.smul_mem ⟨a, ha⟩ hx) (fun r hr ↦ ⟨r, hr, dvd_rfl⟩) hy
-
-/-- Let `A = k[X][g]`, and let `N` be the `A`-span of a family of series. If some nonzero
-`k[X]`-multiple of `g'` lies in `A`, and the derivatives of the generators of `N` have nonzero
-`k[X]`-multiples in `N`, then the derivative of every element of `N` has one. -/
-private theorem derivative_mem_saturation_span_adjoin {ι : Type*} {g : K⟦X⟧} {v : ι → K⟦X⟧}
-    {c : k[X]} (hc : c ≠ 0) (hcg : c • d⁄dX g ∈ Algebra.adjoin k[X] {g})
-    (hv : ∀ i, d⁄dX (v i) ∈ Submodule.saturation k[X]⁰
-      ((Submodule.span (Algebra.adjoin k[X] {g}) (Set.range v)).restrictScalars k[X]))
-    (y : K⟦X⟧) (hy : y ∈ Submodule.span (Algebra.adjoin k[X] {g}) (Set.range v)) :
-    d⁄dX y ∈ Submodule.saturation k[X]⁰
-      ((Submodule.span (Algebra.adjoin k[X] {g}) (Set.range v)).restrictScalars k[X]) := by
-  set A := Algebra.adjoin k[X] {g}
-  set N := Submodule.span A (Set.range v)
-  set T := Submodule.saturation k[X]⁰ (N.restrictScalars k[X])
-  -- `A` is stable under `c • d⁄dX`, by the Leibniz rule.
-  have hA {a : K⟦X⟧} (ha : a ∈ A) : c • d⁄dX a ∈ A := by
-    induction ha using Algebra.adjoin_induction with
-    | mem a ha => rwa [Set.mem_singleton_iff.mp ha]
-    | algebraMap q =>
-      rw [derivative_algebraMap_polynomial]
-      exact A.smul_mem (A.algebraMap_mem _) c
-    | add a b _ _ ha hb => rw [map_add, smul_add]; exact A.add_mem ha hb
-    | mul a b ha hb ha' hb' =>
-      rw [Derivation.leibniz, smul_add, smul_eq_mul, smul_eq_mul, ← mul_smul_comm, ← mul_smul_comm]
-      exact A.add_mem (A.mul_mem ha hb') (A.mul_mem hb ha')
-  induction hy using Submodule.span_induction with
-  | mem y hy => obtain ⟨i, rfl⟩ := hy; exact hv i
-  | zero => simp
-  | add y z _ _ hy hz => rw [map_add]; exact T.add_mem hy hz
-  | smul a y hy hy' =>
-    rw [Subalgebra.smul_def, smul_eq_mul, Derivation.leibniz, smul_eq_mul, smul_eq_mul, mul_comm y]
-    refine T.add_mem (mul_mem_saturation a.property hy') (Submodule.mem_saturation_iff.mpr
-      ⟨c, mem_nonZeroDivisors_of_ne_zero hc, ?_⟩)
-    rw [← smul_mul_assoc]
-    exact N.smul_mem ⟨_, hA a.property⟩ hy
-
-variable [IsDomain K]
+variable {k K : Type*} [Field k] [CommRing K] [IsDomain K] [Algebra k K]
 
 /-- If `f` satisfies an equation of order `n` over `k[X]`, and `g ≠ 0` is algebraic over `k[X]` with
 zero constant coefficient, then every `f⁽ʲ⁾(g)` has a nonzero `k[X]`-multiple in the
@@ -134,19 +91,20 @@ private theorem subst_iterate_derivative_mem_saturation {f g : K⟦X⟧} {n : �
   -- Substituting `g` maps the `k[X]`-span of the `f⁽ⁱ⁾` into `N`.
   have hsub {y : K⟦X⟧} (hy : y ∈ Submodule.span k[X] (Set.range fun i : Fin n ↦ (d⁄dX)^[i] f)) :
       y.subst g ∈ N := by
-    induction hy using Submodule.span_induction with
-    | mem y hy =>
-      obtain ⟨i, rfl⟩ := hy
-      exact Submodule.subset_span ⟨i, rfl⟩
-    | zero => simp
-    | add y z _ _ hy hz => rw [subst_add hs]; exact N.add_mem hy hz
-    | smul q y _ hy => rw [subst_polynomial_smul hs]; exact N.smul_mem ⟨_, haeval q⟩ hy
+    rw [← coe_substAlgHom hs]
+    refine Submodule.map_mem_span_of_forall_exists (substAlgHom hs).toRingHom _ _
+      (fun q ↦ ⟨⟨_, haeval q⟩, ?_⟩) ?_ hy
+    · refine (congrFun (coe_substAlgHom hs) _).trans ?_
+      rw [algebraMap_apply', ← Polynomial.polynomial_map_coe, subst_coe hs,
+        Polynomial.aeval_map_algebraMap]
+      rfl
+    · rintro _ ⟨i, rfl⟩
+      exact Submodule.subset_span ⟨i, (congrFun (coe_substAlgHom hs) _).symm⟩
   obtain ⟨a, ha0, ha⟩ := exists_smul_iterate_derivative_mem_span hp hpf j
   -- `a(g)` is a nonzero element of `k[X][g]`, so it divides a nonzero polynomial there.
-  have hag : Polynomial.aeval g a ≠ 0 := by
-    rw [← Polynomial.aeval_map_algebraMap K]
-    exact fun h ↦ transcendental_of_constantCoeff_eq_zero hg₀ hg0
-      ⟨_, (Polynomial.map_ne_zero_iff (algebraMap k K).injective).mpr ha0, h⟩
+  have hag : Polynomial.aeval g a ≠ 0 := fun h ↦
+    (transcendental_of_constantCoeff_eq_zero hg₀ hg0).restrictScalars
+      (algebraMap k K).injective ⟨a, ha0, h⟩
   have hle : A ≤ Subalgebra.algebraicClosure k[X] K⟦X⟧ :=
     Algebra.adjoin_singleton_le hg
   obtain ⟨t, ht, r, hr, htr⟩ := IsAlgebraic.exists_ne_zero_eq_adjoin_mul (hle (haeval a))
@@ -172,12 +130,13 @@ theorem exists_smul_iterate_derivative_subst_mem_span {f g : K⟦X⟧} {n : ℕ}
   -- Every `f⁽ʲ⁾(g)` has a nonzero multiple in the `k[X][g]`-span `N` of those with `j < n`.
   have hT := subst_iterate_derivative_mem_saturation hp hpf ⟨P, hP, hPg⟩ hg₀ hg0
   -- By the chain rule, so does every derivative of an element of `N`.
-  have hN := derivative_mem_saturation_span_adjoin
-    (v := fun i : Fin n ↦ ((d⁄dX)^[i] f).subst g) hc hcg fun i ↦ by
+  have hN := fun y ↦ derivative_mem_saturation_span_adjoin (y := y)
+    (t := Set.range fun i : Fin n ↦ ((d⁄dX)^[i] f).subst g) (mem_nonZeroDivisors_of_ne_zero hc)
+    (Set.forall_mem_singleton.mpr hcg) <| Set.forall_mem_range.mpr fun i ↦ by
       refine Submodule.mem_saturation_of_smul_mem dvd_rfl (mem_nonZeroDivisors_of_ne_zero hc) ?_
       rw [derivative_subst (.of_constantCoeff_zero' hg₀), ← Function.iterate_succ_apply' (d⁄dX),
         mul_comm, ← smul_mul_assoc]
-      exact mul_mem_saturation hcg (hT _)
+      exact Submodule.smul_mem_saturation_restrictScalars ⟨_, hcg⟩ (hT _)
   -- Finally, `N` lies in the saturation of the span of the products `gⁱ f⁽ʲ⁾(g)`.
   have hNS := Submodule.span_adjoin_le_saturation_span_range_natDegree
     (mem_nonZeroDivisors_of_ne_zero (leadingCoeff_ne_zero.mpr hP)) hPg
@@ -203,13 +162,12 @@ protected theorem IsDFinite.subst {K : Type*} [Field K] {f g : K⟦X⟧} (hf : I
   · rw [subst_zero_eq_C_constantCoeff]
     simpa [C_apply] using isDFinite_polynomial K (Polynomial.C (constantCoeff f))
   obtain ⟨n, p, hp, hpf⟩ := isDFinite_def.mp hf
-  obtain ⟨P, hP, hPg⟩ := hg
   -- Some equation `Q` for `g` has `Q_Y(X, g) ≠ 0`, and so `g'` has a nonzero multiple in `K[X][g]`.
-  have hgL : IsAlgebraic K[X] (g : K⸨X⸩) :=
-    ⟨P, hP, by rw [← coe_aeval_polynomial_powerSeries, hPg, map_zero]⟩
+  have hgL : IsAlgebraic K[X] (g : K⸨X⸩) := hg.algebraMap (A := K⸨X⸩)
   obtain ⟨Q, hQg, hQ'⟩ := exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic
     ((IsFractionRing.isAlgebraic_iff K[X] K⟮X⟯ K⸨X⸩).mp hgL)
   obtain ⟨c, hc, hcg⟩ := exists_smul_derivative_mem_adjoin hQg hQ'
+  obtain ⟨P, hP, hPg⟩ := hg
   refine isDFinite_iff_exists_smul_iterate_mem_span.mpr
     ⟨Finset.univ.image fun ij : Fin P.natDegree × Fin n ↦
       g ^ (ij.1 : ℕ) * ((d⁄dX)^[ij.2] f).subst g, fun m ↦ ?_⟩

@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.PowerSeries.DFinite.Basic
 public import TauCeti.RingTheory.PowerSeries.Rational
 import Mathlib.RingTheory.Algebraic.Integral
+import TauCeti.Algebra.Module.Submodule.Saturation
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.LinearIndependent.FiniteSpan
 import TauCeti.RingTheory.Algebraic.Basic
