@@ -14,6 +14,7 @@ import TauCeti.Analysis.Analytic.Polynomial.Basic
 import TauCeti.Analysis.Complex.PowerSeries.Holonomic.Uniformization
 import TauCeti.Analysis.Complex.PowerSeries.RankBound
 import TauCeti.Analysis.Convex.SimplyConnected
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Transcendental
 import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
@@ -94,9 +95,15 @@ theorem card_le_of_mem_integralHolonomicSeries {ι : Type*} [Fintype ι]
     rw [closure_ball _ hR.ne']
     exact fun z hz ↦ ContinuousAt.comp_continuousWithinAt (g := fun w ↦ p.eval (algebraMap ℚ ℂ) w)
       (analyticAt_id.ratFunc_eval (hpU _ (hφU hz))).continuousAt (hφ.continuousOn_ball z hz)
+  -- Multiplication by `q(p)`, a nonzero element of `ℚ(p)`, preserves independence.
+  have hq' : ((Polynomial.aeval pSeries q : ℚ⟦X⟧) : ℚ⸨X⸩) = Polynomial.aeval (p : ℚ⸨X⸩) q := by
+    simpa [← hreg] using Polynomial.map_aeval_eq_aeval_map (φ := .id ℤ)
+      (ψ := HahnSeries.ofPowerSeries ℤ ℚ) (RingHom.ext_int _ _) q pSeries
+  have hli' := (((TauCeti.RatFunc.transcendental_coe hp).restrictScalars
+    (algebraMap ℤ ℚ).injective_int).linearIndependent_aeval_mul_iff hq).2 hli
   refine card_le_exp_one_mul_proximity_div_log hp hreg ?_ hχ₁ hpχ
     (fun i ↦ (mem_integralHolonomicSeries.1 (hqf i)).2)
-    ((TauCeti.RatFunc.linearIndependent_aeval_mul_iff hp hreg hq).2 hli) (hφa 0 h0) hφ0 hRφ hg
+    (by simpa only [PowerSeries.coe_mul, hq'] using hli') (hφa 0 h0) hφ0 hRφ hg
     (uniformizes_ratFunc_eval φ hreg) (fun i ↦ (hu i).differentiableOn) hfu
   rw [coeff_zero_eq_constantCoeff_apply, constantCoeff_eq]
   exact IsNilpotent.eq_zero hχ

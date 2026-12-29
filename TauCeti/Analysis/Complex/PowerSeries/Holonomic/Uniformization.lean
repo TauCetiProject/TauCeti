@@ -9,10 +9,7 @@ public import TauCeti.Analysis.Analytic.Uniformizes
 public import TauCeti.Analysis.Complex.PowerSeries.Holonomic.Integral
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import Mathlib.Analysis.Analytic.Polynomial
-import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.Analytic.Polynomial.Basic
-import TauCeti.Analysis.Contour.MeromorphicLaurent
-import TauCeti.Analysis.Meromorphic.Order
 import TauCeti.Analysis.ODE.Complex.Continuation
 import TauCeti.FieldTheory.RatFunc.NumDenom
 import TauCeti.Topology.Algebra.Polynomial.Root.Isolated
@@ -54,66 +51,7 @@ public section
 open Filter PowerSeries Set TauCeti TauCeti.meromorphicGerms Topology
 open scoped LaurentSeries Polynomial
 
-variable {k : Type*} [Field k] [Algebra k ℂ] {n : ℕ} {P : Fin (n + 1) → k[X]} {U : Set ℂ}
-
-namespace TauCeti
-
-/-- **Clearing the poles of all solutions.** Let the equation with coefficients `Pᵢ`, polynomials
-with algebraic coefficients, have a full meromorphic solution basis at every point of `U`. Let `θ`
-be analytic on `U` and take algebraic values at algebraic numbers. Then there is a nonzero
-polynomial `q` over `ℤ` such that, for every multiple `r` of `q`, every point of `U` has a basis of
-solutions `fⱼ` near it for which `r(θ) fⱼ` is analytic. -/
-private theorem exists_polynomial_clearing [Algebra ℚ k] [Algebra.IsAlgebraic ℚ k]
-    (hP : P (Fin.last n) ≠ 0)
-    (hU : ∀ α ∈ U, HasMeromorphicSolutionBasisAt fun i ↦ ofPolynomial k α (P i)) {θ : ℂ → ℂ}
-    (hθ : ∀ α ∈ U, AnalyticAt ℂ θ α) (hθa : ∀ α ∈ U, IsAlgebraic ℚ α → IsAlgebraic ℚ (θ α)) :
-    ∃ q : ℤ[X], q ≠ 0 ∧ ∀ r, q ∣ r → ∀ α ∈ U, ∃ f : Fin n → ℂ → ℂ,
-      (∀ j, ∀ᶠ z in 𝓝[≠] α, AnalyticAt ℂ (f j) z) ∧
-      (∀ c : Fin n → ℂ, (∀ᶠ z in 𝓝[≠] α, ∑ j, c j * f j z = 0) → c = 0) ∧
-      (∀ j, ∀ᶠ z in 𝓝[≠] α, ∑ i, Polynomial.aeval z (P i) * iteratedDeriv i (f j) z = 0) ∧
-      ∀ j, ∃ h, AnalyticAt ℂ h α ∧ (fun z ↦ Polynomial.aeval (θ z) r) * f j =ᶠ[𝓝[≠] α] h := by
-  classical
-  -- The singular points in `U` are finitely many algebraic numbers.
-  have hfin : {α | α ∈ U ∧ Polynomial.aeval α (P (Fin.last n)) = 0}.Finite :=
-    ((P (Fin.last n)).rootSet_finite ℂ).subset fun α hα ↦ Polynomial.mem_rootSet.2 ⟨hP, hα.2⟩
-  have hroot (α : ℂ) (hα : α ∈ U ∧ Polynomial.aeval α (P (Fin.last n)) = 0) :
-      ∃ r : ℤ[X], r ≠ 0 ∧ Polynomial.aeval (θ α) r = 0 :=
-    (IsFractionRing.isAlgebraic_iff ℤ ℚ ℂ).2 <| hθa α hα.1 <|
-      IsAlgebraic.restrictScalars ℚ (S := k) ⟨_, hP, hα.2⟩
-  choose! r hr0 hr using hroot
-  choose! y hy hyli hysol using fun α hα ↦
-    hasMeromorphicSolutionBasisAt_ofPolynomial_iff.1 (hU α hα)
-  -- The pole of `y α j` at `α`, of order at most `N α j`, is cleared by the `N α j`-th power of
-  -- `r α`.
-  let N (α : ℂ) (j : Fin n) : ℕ := Contour.meromorphicPolarOrderAt (y α j) α
-  have hN (α : ℂ) (j : Fin n) : ((-N α j : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (y α j) α :=
-    Contour.meromorphicPolarOrderAt_le_iff.1 le_rfl
-  refine ⟨∏ α ∈ hfin.toFinset, ∏ j, r α ^ N α j, ?_, fun s hs α hα ↦ ?_⟩
-  · exact Finset.prod_ne_zero_iff.2 fun α hα ↦ Finset.prod_ne_zero_iff.2 fun j _ ↦
-      pow_ne_zero _ (hr0 α (hfin.mem_toFinset.1 hα))
-  by_cases h0 : Polynomial.aeval α (P (Fin.last n)) = 0
-  · refine ⟨y α, fun j ↦ (hy α hα j).eventually_analyticAt, hyli α hα, hysol α hα, fun j ↦ ?_⟩
-    have hsa (s : ℤ[X]) : AnalyticAt ℂ (fun z ↦ Polynomial.aeval (θ z) s) α :=
-      (hθ α hα).aeval_polynomial s
-    refine ((hsa s).meromorphicAt.mul (hy α hα j)).meromorphicOrderAt_nonneg_iff.1 ?_
-    rw [mul_comm]
-    refine (hsa s).meromorphicOrderAt_mul_nonneg_of_le (hN α j) ?_
-    obtain ⟨t, rfl⟩ : r α ^ N α j ∣ s := (Finset.dvd_prod_of_mem _ (Finset.mem_univ j)).trans <|
-      (Finset.dvd_prod_of_mem _ (hfin.mem_toFinset.2 ⟨hα, h0⟩)).trans hs
-    have h1 : (1 : ℕ∞) ≤ analyticOrderAt (fun z ↦ Polynomial.aeval (θ z) (r α)) α :=
-      Order.one_le_iff_ne_zero.2 ((hsa _).analyticOrderAt_ne_zero.2 (hr α ⟨hα, h0⟩))
-    have h2 := analyticOrderAt_mul ((hsa (r α)).pow (N α j)) (hsa t)
-    rw [analyticOrderAt_pow (hsa (r α))] at h2
-    simp only [map_mul, map_pow]
-    refine le_trans ?_ (h2.symm ▸ le_self_add)
-    simpa using nsmul_le_nsmul_right h1 (N α j)
-  · -- At an ordinary point there is nothing to clear.
-    obtain ⟨f, hf, hli, hsol⟩ := exists_analyticAt_solutionBasis
-      (fun i ↦ (Polynomial.differentiable_aeval (P i)).analyticAt α) h0
-    exact ⟨f, fun j ↦ nhdsWithin_le_nhds (hf j).eventually_analyticAt, hli, hsol,
-      fun j ↦ ⟨_, ((hθ α hα).aeval_polynomial s).mul (hf j), EventuallyEq.rfl⟩⟩
-
-end TauCeti
+variable {k : Type*} [Field k] [Algebra k ℂ] {U : Set ℂ}
 
 namespace PowerSeries
 
@@ -143,7 +81,7 @@ theorem IsHolonomicOn.exists_forall_uniformizes [Algebra ℚ k] [Algebra.IsAlgeb
       not_not.1 fun h ↦ (transcendental_aeval_iff.1 h).1 hα
     rw [RatFunc.eval_algebraMap_eq_div, div_eq_mul_inv]
     exact (hmem p.num).mul (hmem p.denom).inv
-  obtain ⟨q, hq, H⟩ := exists_polynomial_clearing hP hU hθ hθa
+  obtain ⟨q, hq, H⟩ := exists_int_polynomial_forall_solutionBasis_analyticAt hU hθ hθa
   refine ⟨q, hq, fun r hr D φ hDo hDc h0D hφ hmaps hφ0 ↦ ?_⟩
   -- `r(p) f` continues inside `U`; pull the continuation back along `φ` and use monodromy on `D`.
   have hcont := ContinuesInside.of_solutionBasis (a := fun i z ↦ Polynomial.aeval z (P i))

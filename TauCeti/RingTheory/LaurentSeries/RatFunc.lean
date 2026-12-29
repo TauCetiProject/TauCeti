@@ -38,8 +38,6 @@ Laurent-series expansion `LaurentSeries.expand K N` via the embedding `K(X) → 
 * `RatFunc.coe_eq_coe_iff_denom_mul_eq_num`: a power series `f` is the expansion of a rational
   function `p` exactly when `denom p * f = num p`. In that case `denom p` does not vanish at `0`
   (`TauCeti.RatFunc.coeff_zero_denom_ne_zero_of_coe_eq`).
-* `TauCeti.RatFunc.linearIndependent_aeval_mul_iff`: for nonconstant `p`, multiplication by a
-  nonzero polynomial in `p` does not affect linear independence over `K(p)`.
 * `RatFunc.leadingCoeffAtZero`: writing a nonzero `f ∈ K(X)` as `f = X ^ a · u` with `u` regular
   and nonzero at `0`, the value `u(0)`, read off the Laurent expansion, as a monoid-with-zero hom.
   `RatFunc.units_map_leadingCoeffAtZero_of_eq_C_mul_X_zpow` computes it on units `c X ^ n`. The
@@ -360,37 +358,6 @@ theorem coeff_zero_denom_ne_zero_of_coe_eq {f : PowerSeries K} {p : RatFunc K}
       congrArg PowerSeries.constantCoeff (RatFunc.coe_eq_coe_iff_denom_mul_eq_num.1 h)
   simpa [Polynomial.coe_aeval_eq_eval, h0, ← h1] using
     Polynomial.aeval_ne_zero_of_isCoprime p.isCoprime_num_denom (0 : K)
-
-/-- Multiplying a family of power series by `q(p)`, where `p` is a nonconstant rational function
-whose expansion is a power series and `q` is a nonzero polynomial over a ring that embeds in `K`,
-does not affect its linear independence over `K(p)`. -/
-theorem linearIndependent_aeval_mul_iff {R ι : Type*} [CommRing R] [Algebra R K]
-    [FaithfulSMul R K] {p : RatFunc K} (hp : ¬∃ c, p = RatFunc.C c) {pSeries : PowerSeries K}
-    (hreg : (pSeries : K⸨X⸩) = p) {q : R[X]} (hq : q ≠ 0) {f : ι → PowerSeries K} :
-    LinearIndependent (IntermediateField.adjoin K {(p : K⸨X⸩)})
-        (fun i ↦ ((Polynomial.aeval pSeries q * f i : PowerSeries K) : K⸨X⸩)) ↔
-      LinearIndependent (IntermediateField.adjoin K {(p : K⸨X⸩)}) fun i ↦ (f i : K⸨X⸩) := by
-  -- The factor `q(p)` is a nonzero element `c` of `K(p)`.
-  let c : IntermediateField.adjoin K {(p : K⸨X⸩)} :=
-    Polynomial.aeval (IntermediateField.AdjoinSimple.gen K (p : K⸨X⸩)) (q.map (algebraMap R K))
-  have hcp : (c : K⸨X⸩) = Polynomial.aeval (p : K⸨X⸩) (q.map (algebraMap R K)) := by
-    rw [← IntermediateField.aeval_coe, IntermediateField.AdjoinSimple.coe_gen]
-  have hc : c ≠ 0 := by
-    rw [← Subtype.coe_ne_coe, hcp]
-    exact fun h ↦ (Polynomial.map_ne_zero_iff (FaithfulSMul.algebraMap_injective R K)).2 hq <|
-      transcendental_iff.1 (transcendental_coe hp) _ h
-  have hcf (i : ι) : ((Polynomial.aeval pSeries q * f i : PowerSeries K) : K⸨X⸩) =
-      c • (f i : K⸨X⸩) := by
-    have h : ((Polynomial.aeval pSeries q : PowerSeries K) : K⸨X⸩) =
-        Polynomial.aeval (p : K⸨X⸩) (q.map (algebraMap R K)) := by
-      rw [← hreg, ← Polynomial.aeval_map_algebraMap K]
-      simpa using Polynomial.map_aeval_eq_aeval_map (φ := .id K)
-        (ψ := HahnSeries.ofPowerSeries ℤ K) (RingHom.ext fun r ↦ by
-          simp [LaurentSeries.algebraMap_apply])
-        (q.map (algebraMap R K)) pSeries
-    rw [IntermediateField.smul_def, hcp, PowerSeries.coe_mul, smul_eq_mul, h]
-  simp only [hcf]
-  exact LinearIndependent.units_smul_iff _ fun _ ↦ Units.mk0 c hc
 
 /-- Two rank-one constant rational `q`-difference systems `c, c' ∈ Kˣ` are rationally gauge
 equivalent if and only if `c' c⁻¹ ∈ q^ℤ`. -/
