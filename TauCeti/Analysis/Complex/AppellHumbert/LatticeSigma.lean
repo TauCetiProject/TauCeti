@@ -42,8 +42,10 @@ functions of degree `m` for `χ` are the elements of `Th_m(Λ, χ)`, the theta s
   a multiple of `σ_Λ` (`PeriodPair.eq_deriv_smul_reducedSigma_of_mem_thetaSpace_sigmaSignData`),
   so `σ_Λ` is the only element with derivative `1` at `0`
   (`PeriodPair.eq_reducedSigma_of_mem_thetaSpace_sigmaSignData`), and every element is odd
-  (`ZLattice.apply_neg_of_mem_thetaSpace_sigmaSignData`). The addition and duplication formulas
-  of `σ_Λ` are `PeriodPair.reducedSigma_add_mul_reducedSigma_sub` and
+  (`ZLattice.apply_neg_of_mem_thetaSpace_sigmaSignData`). The Weierstrass product also belongs to
+  `Th_1(Λ, ε)` exactly when the sigma correction `s₂` vanishes
+  (`PeriodPair.weierstrassSigma_mem_thetaSpace_sigmaSignData_iff`). The addition and duplication
+  formulas of `σ_Λ` are `PeriodPair.reducedSigma_add_mul_reducedSigma_sub` and
   `PeriodPair.reducedSigma_two_mul`.
 
 ## Main results
@@ -59,6 +61,8 @@ functions of degree `m` for `χ` are the elements of `Th_m(Λ, χ)`, the theta s
   `ZLattice.eq_of_mem_thetaSpace_sigmaSignData_of_deriv_eq_one`,
   `ZLattice.apply_neg_of_mem_thetaSpace_sigmaSignData`: the sigma function is the only
   normalised element of `Th_1(Λ, ε)`, and every element of `Th_1(Λ, ε)` is odd.
+* `PeriodPair.weierstrassSigma_mem_thetaSpace_sigmaSignData_iff` characterises membership of
+  the Weierstrass product in `Th_1(Λ, ε)` by `s₂ = 0`.
 * `PeriodPair.eq_deriv_smul_weierstrassSigma`: an entire function with the quasi-periodicity of
   the Weierstrass `σ` function at both periods of a period pair is `F′(0) σ`.
 

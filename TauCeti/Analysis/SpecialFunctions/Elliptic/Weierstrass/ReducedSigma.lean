@@ -17,10 +17,12 @@ import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Addition
 # Reduced sigma functions of complex lattices
 
 The reduced sigma function is the Weierstrass product multiplied by `exp (-s₂ z² / 2)`,
-where `s₂` removes the complex-linear part of the quasi-period map. Its transformation law
-involves only the Hermitian form `π conj(l) z / area(ℂ/Λ)` and a sign that is `1` exactly
-on `2Λ` and `-1` otherwise. It is entire, odd, has derivative one at zero, and has simple
-zeros exactly on the lattice. Both the correction and the function depend only on the lattice.
+where `s₂` removes the complex-linear part of the quasi-period map. The two functions coincide
+exactly when `s₂ = 0` (`PeriodPair.reducedSigma_eq_weierstrassSigma_iff`). The reduced sigma
+transformation law involves only the Hermitian form `π conj(l) z / area(ℂ/Λ)` and a sign that is
+`1` exactly on `2Λ` and `-1` otherwise. The function is entire and odd, with derivative one at zero
+and simple zeros exactly on the lattice. Both the correction and the function depend only on the
+lattice.
 
 In the language of Appell–Humbert data, reduced sigma is a theta function of degree one for the
 datum `(H, ε)` of the lattice (`PeriodPair.reducedSigma_mem_thetaSpace_sigmaSignData`); it is the
