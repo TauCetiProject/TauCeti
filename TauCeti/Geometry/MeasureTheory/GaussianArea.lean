@@ -16,6 +16,11 @@ The dimension in the Gaussian normalization is independent of the ambient space.
 We use distance so the Euclidean formulas of Colding–Minicozzi (0.5)–(0.6) also
 apply to pseudometric spaces. When open sets are measurable, the dimension-zero areas
 tend to total mass at large scales, even for infinite measures.
+
+## References
+
+* T. H. Colding and W. P. Minicozzi II, *Generic mean curvature flow I; generic singularities*,
+  Annals of Mathematics, equations (0.5)–(0.6).
 -/
 
 public noncomputable section
@@ -93,7 +98,8 @@ theorem coldingMinicozziEntropy_mono {μ ν : Measure X} (h : μ ≤ ν) :
     coldingMinicozziEntropy μ k ≤ coldingMinicozziEntropy ν k :=
   iSup_mono fun y => iSup_mono fun t => iSup_mono fun _ => gaussianArea_mono k y t h
 
-/-- Entropy is subadditive since the maximizing centres and times may differ. -/
+/-- Entropy is subadditive in the measure. At each centre and time, the two Gaussian
+areas are bounded by their respective suprema. -/
 theorem coldingMinicozziEntropy_add_le :
     coldingMinicozziEntropy (μ + ν) k ≤
       coldingMinicozziEntropy μ k + coldingMinicozziEntropy ν k := by
