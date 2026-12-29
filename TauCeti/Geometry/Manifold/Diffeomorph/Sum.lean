@@ -13,6 +13,11 @@ public import Mathlib.Geometry.Manifold.Diffeomorph
 `Diffeomorph.sumSumSumComm` exchanges the two middle summands of a fourfold disjoint union. It is
 the smooth version of `Homeomorph.sumSumSumComm`, and complements Mathlib's `Diffeomorph.sumComm`
 and `Diffeomorph.sumAssoc`.
+
+## References
+
+* M. Rothgang proposes the same diffeomorphism for Mathlib, for the same purpose, in
+  https://github.com/leanprover-community/mathlib4/pull/35342.
 -/
 
 public section

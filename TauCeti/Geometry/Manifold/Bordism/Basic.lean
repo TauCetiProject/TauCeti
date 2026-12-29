@@ -37,6 +37,12 @@ the bordism relation, is not part of this file.
 ## References
 
 * J. Milnor, J. Stasheff, *Characteristic Classes*, Chapter 17.
+* M. Rothgang, *(unoriented) bordism groups*, a proposal for Mathlib,
+  https://github.com/leanprover-community/mathlib4/pull/31350. The shape of the witness
+  `TauCeti.Bordism` (a manifold, a map to `X`, and a diffeomorphism from the disjoint union to the
+  boundary) is that of `UnorientedBordism` there. The differences: cycles and bordisms are
+  Hausdorff, the smoothness and the models are fixed, and the boundary is the subset of boundary
+  points with its canonical manifold structure instead of chosen boundary data.
 -/
 
 public section
