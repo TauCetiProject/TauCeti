@@ -16,7 +16,10 @@ On a finite product of countable state spaces, the coordinate kernel updates coo
 with the kernel `κ i` at rate `w i`, keeping the other coordinates fixed. If every `π i` is a
 σ-finite invariant measure for `κ i`, and the rates sum to one, the product measure `Measure.pi π`
 is invariant (`ProbabilityTheory.Kernel.invariant_coordinateKernel`). This covers the kernels that
-replace the coordinate by an independent draw from a probability measure `π i`.
+replace the coordinate by an independent draw from a probability measure `π i`. If every `κ i`
+satisfies detailed balance with respect to a measure `π i`, then so does the coordinate kernel with
+respect to `Measure.pi π`, for all rates
+(`ProbabilityTheory.Kernel.isReversible_coordinateKernel`).
 
 Under a product of probability measures on finite factors, the Dirichlet form of the coordinate
 kernel is the weighted sum of the mean Dirichlet forms of its coordinate sections; for a function
@@ -128,6 +131,43 @@ theorem invariant_coordinateKernel {w : ι → ℝ≥0} {κ : ∀ i, Kernel (T i
   rw [lintegral_finsetSum _ fun _ _ ↦ .of_discrete]
   simp_rw [lintegral_const_mul _ (Measurable.of_discrete), hstep]
   rw [← Finset.sum_mul, ← ENNReal.ofNNReal_finsetSum, hw, ENNReal.coe_one, one_mul]
+
+/-- If every `κ i` satisfies detailed balance with respect to `π i`, then the kernel that updates
+one coordinate at a time satisfies detailed balance with respect to the product measure. The rates
+need not sum to one, and the measures `π i` are arbitrary. -/
+theorem isReversible_coordinateKernel (w : ι → ℝ≥0) {κ : ∀ i, Kernel (T i) (T i)}
+    {π : ∀ i, Measure (T i)} (hκ : ∀ i, (κ i).IsReversible (π i)) :
+    (coordinateKernel w κ).IsReversible (Measure.pi π) := by
+  refine isReversible_iff_singleton.2 fun x y ↦ ?_
+  simp only [coordinateKernel_apply, FunLike.coe_sum, Finset.sum_apply, smul_apply, smul_eq_mul,
+    Finset.mul_sum, Measure.map_apply (measurable_update _) (measurableSet_singleton _)]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [mul_left_comm, mul_left_comm (Measure.pi π {y})]
+  congr 1
+  by_cases h : ∃ b, Function.update x i b = y
+  · -- The states agree off the coordinate `i`: use detailed balance for `κ i`.
+    obtain ⟨b, rfl⟩ := h
+    have hpre (a : T i) : Function.update x i ⁻¹' {Function.update x i a} = {a} := by
+      rw [← Set.image_singleton, (Function.update_injective x i).preimage_image]
+    have hmass (a : T i) : Measure.pi π {Function.update x i a} =
+        π i {a} * ∏ j ∈ univ \ {i}, π j {x j} := by
+      rw [TauCeti.pi_singleton, prod_eq_mul_prod_sdiff_singleton_of_mem (mem_univ i),
+        Function.update_self]
+      congr 1
+      exact prod_congr rfl fun j hj ↦ by rw [Function.update_of_ne (by simpa using hj)]
+    have hpre_self := hpre (x i)
+    have hmass_self := hmass (x i)
+    rw [Function.update_eq_self] at hpre_self hmass_self
+    have hidem : Function.update (Function.update x i b) i = Function.update x i :=
+      funext fun a ↦ Function.update_idem b a x
+    simp only [hidem, Function.update_self, hpre, hpre_self, hmass, hmass_self]
+    rw [mul_right_comm, isReversible_iff_singleton.1 (hκ i) (x i) b, mul_right_comm]
+  · -- Otherwise no update of the coordinate `i` moves one state to the other.
+    have hxy : Function.update x i ⁻¹' {y} = ∅ := Set.preimage_singleton_eq_empty.2 h
+    have hyx : Function.update y i ⁻¹' {x} = ∅ :=
+      Set.preimage_singleton_eq_empty.2 fun ⟨b, hb⟩ ↦
+        h ⟨y i, by rw [← hb, Function.update_idem, Function.update_eq_self]⟩
+    rw [hxy, hyx, measure_empty, measure_empty, mul_zero, mul_zero]
 
 end Countable
 

@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.FundamentalChain
 public import TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral
+import TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.Comparison
 import TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.Exactness
-import TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.Surjective
 import TauCeti.Geometry.Manifold.DeRham.Integration.Bijective
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Parametrization
 import TauCeti.Geometry.Manifold.Measure

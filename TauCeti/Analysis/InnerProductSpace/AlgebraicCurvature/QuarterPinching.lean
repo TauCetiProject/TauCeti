@@ -28,7 +28,7 @@ IsPIC2FourFrame q.1}`, and `fubiniStudy J` witnesses sharpness on the boundary.
 
 ## Main definitions & statements
 
-* `fubiniStudy`, `IsAlgebraicCurvature.abs_apply_orthonormal_le`,
+* `fubiniStudy`, `ricci_fubiniStudy`, `IsAlgebraicCurvature.abs_apply_orthonormal_le`,
   `IsAlgebraicCurvature.pic2Expression_pos_of_strict_quarterPinching`,
   `mem_interior_isPIC2FourFrame_of_quarterPinched`, `IsPIC2FourFrame.apply_self_nonneg`,
   `notMem_interior_isPIC2FourFrame_fubiniStudy`, `exists_isPIC2FourFrame_notMem_interior_fin_four`.
@@ -288,6 +288,25 @@ theorem fubiniStudy_apply_self {J : AlmostComplexStructure V}
   rw [fubiniStudy_apply, J.inner_apply_self hJ u, J.inner_apply_self hJ v,
     J.inner_apply_left_eq_neg_swap hJ v u, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq,
     real_inner_comm u v]; ring
+
+/-- **The Fubini–Study tensor is Einstein**: for orthogonal `J`, its Ricci contraction is `n + 2`
+times the inner product, where `n` is the real dimension. -/
+theorem ricci_fubiniStudy {J : AlmostComplexStructure V}
+    (hJ : ∀ u v, ⟪J u, J v⟫_ℝ = ⟪u, v⟫_ℝ) :
+    ricci (fubiniStudy J) = ((Module.finrank ℝ V : ℝ) + 2) • innerₗ V := by
+  ext u v
+  let b := stdOrthonormalBasis ℝ V
+  have hterm (i) : fubiniStudy J ![b i, u, b i, v] =
+      ⟪u, v⟫_ℝ - ⟪u, b i⟫_ℝ * ⟪b i, v⟫_ℝ + 3 * (⟪J u, b i⟫_ℝ * ⟪b i, J v⟫_ℝ) := by
+    rw [fubiniStudy_apply, J.inner_apply_self hJ, J.inner_apply_left_eq_neg_swap hJ (b i) u,
+      J.inner_apply_left_eq_neg_swap hJ (b i) v, real_inner_self_eq_norm_sq, b.norm_eq_one,
+      real_inner_comm (b i) (J v)]
+    ring
+  rw [ricci_apply_orthonormalBasis b]
+  simp only [hterm, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
+    b.sum_inner_mul_inner, hJ, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+    LinearMap.smul_apply, innerₗ_apply_apply, smul_eq_mul]
+  ring
 
 /-- On an orthonormal pair `(u, v)`, `1 ≤ fubiniStudy J ![u, v, u, v] ≤ 4`. -/
 theorem fubiniStudy_sectional_mem_Icc {J : AlmostComplexStructure V}

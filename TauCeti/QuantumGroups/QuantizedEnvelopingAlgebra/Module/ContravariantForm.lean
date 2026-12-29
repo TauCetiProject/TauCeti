@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.BilinearForm
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable.Simple
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
+import TauCeti.RingTheory.SimpleModule.Pairing
 
 /-!
 # The contravariant form on `V(λ)`
@@ -26,8 +28,10 @@ the augmentation ideal. On `R = x⁻ K_w z⁺` both `c(R u_λ)` and `c(φ(R) u_�
 `q^⟨λ, w⟩ ε(x) ε(z)`, so `c(φ(R) u_λ) = c(R u_λ)` for every `R ∈ U`. Hence `c(φ(P) w)` depends only
 on `P u_λ` and `w`, and this is `(P u_λ, w)`.
 
-No genericity of `q` is needed, and the index set of the Cartan datum may be infinite.
-Nondegeneracy, which for generic `q` follows from the simplicity of `V(λ)`, is not proved here.
+The construction does not need `q` to be generic, and the index set of the Cartan datum may be
+infinite. A nonzero contravariant form on a simple module is nondegenerate, because its radical is a
+submodule. For generic `q` the module `V(λ)` is simple, so its form is nondegenerate, and so is the
+restriction of the form to each weight space.
 
 ## Main definitions
 
@@ -51,6 +55,13 @@ Nondegeneracy, which for generic `q` follows from the simplicity of `V(λ)`, is 
 * `TauCeti.QuantizedEnvelopingAlgebra.isSymm_contravariantForm`: symmetry.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsContravariant.apply_eq_zero_of_mem_weightSpace`: distinct
   weight spaces of any module are orthogonal for a contravariant form, for generic `q`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsContravariant.nondegenerate`: a nonzero contravariant form
+  on a simple module is nondegenerate, for every `q`.
+* `TauCeti.QuantizedEnvelopingAlgebra.contravariantForm_nondegenerate`: for generic `q` the
+  contravariant form on `V(λ)` is nondegenerate.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsContravariant.restrict_weightSpace_nondegenerate`: a
+  nondegenerate contravariant form on a type-1 weight module is nondegenerate on each weight space,
+  for every `q`.
 
 ## References
 
@@ -116,21 +127,23 @@ theorem apply_normalizedF_smul (i : ι) (v w : M) :
 theorem apply_k_smul (y : Y) (v w : M) : B (k D q y • v) w = B v (k D q y • w) := by
   rw [hB.apply_smul_left, kashiwaraPhi_k, unop_op]
 
+/-- **A nonzero contravariant form on a simple module is nondegenerate.** This holds for every
+`q`. -/
+theorem nondegenerate [IsSimpleModule (QuantizedEnvelopingAlgebra D q) M] (h0 : B ≠ 0) :
+    B.Nondegenerate :=
+  ⟨LinearMap.separatingLeft_of_isSimpleModule h0 fun P : U => ⟨_, hB.apply_smul_left P⟩,
+    LinearMap.flip_separatingLeft.mp <| LinearMap.separatingLeft_of_isSimpleModule
+      (fun h => h0 (LinearMap.ext₂ fun v w => by simpa using LinearMap.congr_fun₂ h w v))
+      fun P : U => ⟨_, hB.flip.apply_smul_left P⟩⟩
+
 variable [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
 
 /-- For a contravariant form, two weight spaces are orthogonal as soon as some `K_y` acts on them
 by different scalars. -/
 theorem apply_eq_zero_of_zpow_ne {μ ν : X} {y : Y}
     (hy : q ^ D.pairing μ y ≠ q ^ D.pairing ν y) {v w : M}
-    (hv : v ∈ weightSpace D q M μ) (hw : w ∈ weightSpace D q M ν) : B v w = 0 := by
-  have h : LinearMap.IsAdjointPair B B (Algebra.lsmul K K M (k D q y))
-      (Algebra.lsmul K K M (k D q y)) := fun v w => by
-    simpa only [Algebra.lsmul_coe] using hB.apply_k_smul y v w
-  exact h.apply_eq_zero_of_mem_genEigenspace (sub_ne_zero.mpr hy).isUnit
-    (Module.End.mem_genEigenspace_one.mpr <| by
-      simpa only [Algebra.lsmul_coe] using mem_weightSpace.mp hv y)
-    (Module.End.mem_genEigenspace_one.mpr <| by
-      simpa only [Algebra.lsmul_coe] using mem_weightSpace.mp hw y)
+    (hv : v ∈ weightSpace D q M μ) (hw : w ∈ weightSpace D q M ν) : B v w = 0 :=
+  bilinForm_eq_zero_of_zpow_ne (hB.apply_k_smul y) hy hv hw
 
 /-- For generic `q`, distinct weight spaces are orthogonal for a contravariant form. -/
 theorem apply_eq_zero_of_mem_weightSpace (hq : IsGenericQuantumParameter q) {μ ν : X}
@@ -138,6 +151,12 @@ theorem apply_eq_zero_of_mem_weightSpace (hq : IsGenericQuantumParameter q) {μ 
     B v w = 0 := by
   obtain ⟨y, hy⟩ := Function.ne_iff.mp ((injective_zpow_pairing (D := D) hq).ne hμν)
   exact hB.apply_eq_zero_of_zpow_ne hy hv hw
+
+/-- A nondegenerate contravariant form on a type-1 weight module is nondegenerate on each weight
+space, for every `q`. -/
+theorem restrict_weightSpace_nondegenerate (hM : IsTypeOneWeightModule D q M)
+    (hn : B.Nondegenerate) (μ : X) : (B.restrict (weightSpace D q M μ)).Nondegenerate :=
+  bilinForm_restrict_weightSpace_nondegenerate hB.apply_k_smul hM hn μ
 
 /-- `(fᵢ v, fᵢ u) = [⟨μ, hᵢ⟩]ᵢ (v, u)` for a contravariant form, a vector `u` of weight `μ` killed
 by `Eᵢ` and any vector `v`, with the quantum integer at `qᵢ`. -/
@@ -412,5 +431,13 @@ theorem isSymm_contravariantForm : (contravariantForm hq hlam).IsSymm :=
   rw [(isContravariant_contravariantForm hq hlam).apply_normalizedF_smul_normalizedF_smul
     highestVector_mem_weightSpace (e_smul_highestVector i), contravariantForm_highestVector,
     mul_one]
+
+/-- **The contravariant form on `V(λ)` is nondegenerate**, for generic `q` and `λ` dominant. -/
+theorem contravariantForm_nondegenerate (hq : IsGenericQuantumParameter q) :
+    (contravariantForm hq.ne_zero hlam).Nondegenerate :=
+  have := isSimpleModule_irreducibleIntegrable hq hlam
+  (isContravariant_contravariantForm hq.ne_zero hlam).nondegenerate fun h => one_ne_zero <| by
+    rw [← contravariantForm_highestVector hq.ne_zero hlam, h, LinearMap.zero_apply,
+      LinearMap.zero_apply]
 
 end TauCeti.QuantizedEnvelopingAlgebra

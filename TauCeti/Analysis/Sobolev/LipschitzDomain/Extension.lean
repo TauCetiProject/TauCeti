@@ -80,34 +80,16 @@ private def graphReflection (φ : E → ℝ) (z : WithLp 2 (ℝ × E)) : WithLp 
   WithLp.toLp 2 (2 * φ z.snd - z.fst, z.snd)
 
 omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] in
+/-- The defining formula of the reflection across the graph. -/
+private theorem graphReflection_apply (z : WithLp 2 (ℝ × E)) :
+    graphReflection φ z = WithLp.toLp 2 (2 * φ z.snd - z.fst, z.snd) :=
+  rfl
+
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] in
 private theorem graphReflection_graphReflection (z : WithLp 2 (ℝ × E)) :
     graphReflection φ (graphReflection φ z) = z := by
   cases z
   simp [graphReflection]
-
-omit [InnerProductSpace ℝ E] in
-/-- The reflection of a point below the graph lies above it. -/
-private theorem graphReflection_mem_normalEpigraph_iff (hφ : Continuous φ)
-    (z : WithLp 2 (ℝ × E)) :
-    graphReflection φ z ∈ normalEpigraph ⟨φ, hφ⟩ ↔ z.fst < φ z.snd := by
-  rw [mem_normalEpigraph]
-  simp only [graphReflection, ContinuousMap.coe_mk, WithLp.toLp_fst, WithLp.toLp_snd]
-  constructor <;> intro h <;> linarith
-
-omit [InnerProductSpace ℝ E] in
-/-- Reflection across an `L`-Lipschitz graph through the origin maps the cylinder of normal
-radius `a - 2 L b` and tangential radius `b` into the cylinder of radii `a` and `b`. -/
-private theorem graphReflection_mem_normalCylinder (h0 : φ 0 = 0) (hφ : LipschitzWith L φ)
-    {z : WithLp 2 (ℝ × E)} (hz : z ∈ normalCylinder (a - 2 * L * b) b) :
-    graphReflection φ z ∈ normalCylinder a b := by
-  rw [mem_normalCylinder] at hz ⊢
-  obtain ⟨h1, h2, h3⟩ := hz
-  have hheight : |φ z.snd| ≤ L * b := by
-    have := hφ.dist_le_mul z.snd 0
-    rw [h0, Real.dist_eq, sub_zero, dist_zero_right] at this
-    exact this.trans (mul_le_mul_of_nonneg_left h3.le L.coe_nonneg)
-  simp only [graphReflection, WithLp.toLp_fst, WithLp.toLp_snd]
-  refine ⟨?_, ?_, h3⟩ <;> linarith [abs_le.mp hheight]
 
 /-! ### The open sets of the construction -/
 
@@ -206,7 +188,9 @@ private theorem value_lipschitzChartExtensionL_ae_aux
   rw [hx1, hx2]
   split_ifs with habove hbelow
   · rw [hx3 ((mem_normalEpigraph _ _).2 habove), AffineIsometryEquiv.symm_apply_apply]
-  · exact hx4 ((graphReflection_mem_normalEpigraph_iff hφc _).2 hbelow)
+  · refine hx4 ?_
+    rw [graphReflection_apply]
+    exact (toLp_two_mul_sub_mem_normalEpigraph_iff ⟨φ, hφc⟩ _).2 hbelow
   · rfl
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
@@ -263,9 +247,10 @@ theorem W1p.value_lipschitzChartExtensionL_ae_eq_zero
   split_ifs
   · exact indicator_of_notMem hxU _
   · by_contra hne
-    have hR := graphReflection_mem_normalCylinder h.apply_zero h.lipschitzWith
-      (by simpa using mem_normalCylinder_of_indicator_ne_zero hs hne)
-    exact hxC (by simpa [graphReflection_graphReflection] using hR)
+    have hR := toLp_two_mul_sub_mem_normalCylinder (z := graphReflection φ (e x)) h.apply_zero
+      h.lipschitzWith (by simpa using mem_normalCylinder_of_indicator_ne_zero hs hne)
+    rw [← graphReflection_apply, graphReflection_graphReflection] at hR
+    exact hxC hR
   · rfl
 
 /-- **The extension restricts to the cutoff product.** On `Ω`, the value of the extension of

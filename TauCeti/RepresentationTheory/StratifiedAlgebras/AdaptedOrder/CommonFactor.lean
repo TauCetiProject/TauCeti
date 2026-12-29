@@ -10,6 +10,7 @@ import Mathlib.Algebra.Category.ModuleCat.Images
 import Mathlib.Order.Preorder.Finite
 import TauCeti.Algebra.Category.ModuleCat.EssentialQuotient
 import TauCeti.CategoryTheory.Abelian.Projective.Cover
+import TauCeti.CategoryTheory.Abelian.SimpleDetection
 
 /-!
 # Common upper composition factors for adapted orders
@@ -93,6 +94,26 @@ theorem IsAdapted.le_of_maximal (h : IsAdapted D) (s : D.L j ⟶ M)
     (hmax : ∀ k, (∃ g : D.P k ⟶ M, g ≠ 0) → ¬ i < k) : j ≤ i := by
   obtain ⟨f, hf⟩ := hi
   exact D.mem_of_supportedOn_range hs hf (h.supportedOn_of_maximal f hmax)
+
+/-- For an adapted preorder, suppose no label in the projective support of `M` is strictly
+above `i`. A map from `M` to an essential extension of the simple at `i` then vanishes after
+composition with any map to an essential extension of the simple at `j` whenever `¬ j ≤ i`. -/
+theorem IsAdapted.comp_eq_zero_of_maximal (h : IsAdapted D)
+    {X Y : ModuleCat.{v} R} {u : D.L i ⟶ X} (hu : IsEssentialMono u)
+    (hmax : ∀ k, (∃ g : D.P k ⟶ M, g ≠ 0) → ¬ i < k)
+    (g : M ⟶ X) (hj : ¬ j ≤ i) {t : D.L j ⟶ Y} (ht : IsEssentialMono t)
+    (f : X ⟶ Y) : g ≫ f = 0 := by
+  by_contra hf
+  have hn : g ≠ 0 := fun e ↦ hf (by rw [e, zero_comp])
+  obtain ⟨s, -, hs⟩ := hu.exists_comp_eq_of_mono _ (image_ne_zero_of_ne_zero hn)
+  have ne : image.ι g ≫ f ≠ 0 := fun e ↦ hf (by
+    rw [← image.fac g, Category.assoc, e, comp_zero])
+  obtain ⟨a, ha'⟩ := ht.exists_ne_zero_of_epi (D.projection j) ne
+  obtain ⟨l, hjl, hl, c, hc⟩ :=
+    D.exists_maximal_ne_zero_to_image (j := j) g ⟨a, ha'⟩
+  have hil := h.le_of_maximal s hs hl.prop fun _ ↦ hl.not_gt
+  exact hmax l ⟨c, fun e ↦ hc (by rw [e, zero_comp])⟩
+    (lt_of_le_not_ge hil fun hli ↦ hj (hjl.trans hli))
 
 /-- An incomparable simple subquotient and essential simple socle have a common strictly
 higher simple subquotient for every adapted order. -/

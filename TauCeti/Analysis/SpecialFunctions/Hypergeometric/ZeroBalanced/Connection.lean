@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.SolutionPairs.Logarithmic
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.ZeroBalanced.Basic
 import Mathlib.Analysis.Complex.AbelLimit
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Complex.RealIdentity
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.NearZero
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
@@ -56,6 +58,8 @@ The proof has three steps.
 * `TauCeti.zeroBalancedSeries_eq_neg_mul_hypergeometricLogSolution`: the zero-balanced series as
   a multiple of the logarithmic solution at `0`.
 * `TauCeti.ordinaryHypergeometric_one_sub_eq_zeroBalancedSeries`: the connection formula.
+* `TauCeti.gaussHypergeometric_one_sub_eq_zeroBalancedSeries`: its continuation, for the principal
+  branch of the Gauss function, to the whole unit disc slit along the closed negative real axis.
 
 ## References
 
@@ -453,5 +457,38 @@ theorem ordinaryHypergeometric_one_sub_eq_zeroBalancedSeries {a : ℂ} (ha : ∀
   exact (eventually_nhdsWithin_of_eventually_nhds
     (Ioo_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2) (by norm_num : (1 / 2 : ℝ) < 1))).frequently.mono
     fun t ht ↦ ordinaryHypergeometric_one_sub_eq_zeroBalancedSeries_ofReal ht.1 ht.2 hlens
+
+/-- **The continued connection formula.** On the whole unit disc slit along the closed negative real
+axis, including the part `1 ≤ ‖1 - x‖` where the Gauss series diverges, the zero-balanced series is
+the principal branch of `F(a, a; 2a; 1 - x)`. When `2a` is a nonpositive integer both sides are `0`,
+by the junk value `Γ(2a) = 0` in their definitions. -/
+theorem gaussHypergeometric_one_sub_eq_zeroBalancedSeries (a : ℂ) {x : ℂ} (hxs : x ∈ slitPlane)
+    (hx : ‖x‖ < 1) : gaussHypergeometric a a (2 * a) (1 - x) = zeroBalancedSeries a x := by
+  by_cases! ha : ∃ n : ℕ, 2 * a = -n
+  · have hΓ : Gamma (2 * a) = 0 := (Gamma_eq_zero_iff _).mpr ha
+    simp [gaussHypergeometric_def, zeroBalancedSeries_def, hΓ]
+  have hhalf : (1 / 2 : ℂ) ∈ slitPlane ∩ ball 0 1 :=
+    ⟨by norm_num [mem_slitPlane_iff], by rw [mem_ball_zero_iff]; norm_num⟩
+  have hG : AnalyticOnNhd ℂ (fun w : ℂ ↦ gaussHypergeometric a a (2 * a) (1 - w))
+      (slitPlane ∩ ball 0 1) := fun w hw ↦
+    (analyticOnNhd_gaussHypergeometric a a (2 * a) (1 - w) (by simpa using hw.1)).comp
+      (f := fun w : ℂ ↦ 1 - w) (by fun_prop)
+  refine hG.eqOn_of_preconnected_of_eventuallyEq (analyticOnNhd_zeroBalancedSeries a)
+    (isPreconnected_slitPlane_inter_ball 1) hhalf ?_ ⟨hxs, mem_ball_zero_iff.mpr hx⟩
+  filter_upwards [(isOpen_ball (x := (1 / 2 : ℂ)) (ε := 1 / 2)).mem_nhds
+    (mem_ball_self (by norm_num))] with w hw
+  rw [mem_ball, dist_eq_norm] at hw
+  have h0 : ‖w‖ < 1 := by
+    have := norm_add_le (w - 1 / 2) (1 / 2)
+    rw [sub_add_cancel] at this
+    norm_num at this hw ⊢
+    linarith
+  have h1 : ‖1 - w‖ < 1 := by
+    have := norm_sub_le (1 / 2 : ℂ) (w - 1 / 2)
+    rw [show (1 / 2 : ℂ) - (w - 1 / 2) = 1 - w by ring] at this
+    norm_num at this hw ⊢
+    linarith
+  rw [gaussHypergeometric_eq_ordinaryHypergeometric a a ha h1,
+    ordinaryHypergeometric_one_sub_eq_zeroBalancedSeries ha h0 h1]
 
 end TauCeti

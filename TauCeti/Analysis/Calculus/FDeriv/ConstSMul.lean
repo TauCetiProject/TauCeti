@@ -6,24 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Add
-public import Mathlib.Topology.Algebra.Module.Determinant
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
-import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
-# The derivative of a dilation
+# Derivatives within preimages under a dilation and translation
 
-The dilation `x ↦ c • x` of a normed space over a nontrivially normed field `𝕜` has derivative
-`c • id` at every point. Its operator norm is thus at most `‖c‖`, and its determinant is
-`c ^ n`, where `n` is the dimension. These are the bounds that a change of variables by a dilation
-needs. The affine maps `x ↦ c • x + b`, `c ≠ 0`, preserve sets of unique differentiability under
-preimages, and derivatives within such preimages scale by `c`.
+On a normed space over a nontrivially normed field `𝕜`, the affine maps `x ↦ c • x + b`, `c ≠ 0`,
+preserve sets of unique differentiability under preimages, and derivatives within such preimages
+scale by `c`. The derivative of the dilation `x ↦ c • x` itself, its norm and its determinant are
+in `TauCeti.Analysis.Calculus.FDeriv.Smul`.
 
 ## Main declarations
 
-* `TauCeti.fderiv_const_smul'`: `D(c • ·) = c • id`.
-* `TauCeti.norm_fderiv_const_smul_le`: `‖D(c • ·)‖ ≤ ‖c‖`.
-* `TauCeti.det_fderiv_const_smul`: `det D(c • ·) = c ^ n`.
 * `UniqueDiffWithinAt.preimage_smul_add` and `UniqueDiffOn.preimage_smul_add`: unique
   differentiability of the preimage under `x ↦ c • x + b`, `c ≠ 0`, at a point and on a set.
 * `TauCeti.fderivWithin_comp_smul_add`: the derivative of `x ↦ f (c • x + b)` within such a
@@ -35,27 +29,6 @@ public section
 namespace TauCeti
 
 variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-
-/-- The dilation `x ↦ c • x` has derivative `c • id` everywhere: the case `f = id` of
-`fderiv_const_smul`. -/
-theorem fderiv_const_smul' (c : 𝕜) (x : E) :
-    fderiv 𝕜 (fun y : E => c • y) x = c • ContinuousLinearMap.id 𝕜 E :=
-  ((hasFDerivAt_id x).const_smul c).fderiv
-
-/-- The derivative `c • id` of the dilation `x ↦ c • x` has operator norm at most `‖c‖`. -/
-theorem norm_fderiv_const_smul_le (c : 𝕜) (x : E) :
-    ‖fderiv 𝕜 (fun y : E => c • y) x‖ ≤ ‖c‖ := by
-  rw [fderiv_const_smul']
-  exact (norm_smul_le c _).trans
-    (mul_le_of_le_one_right (norm_nonneg c) ContinuousLinearMap.norm_id_le)
-
-/-- The derivative `c • id` of the dilation `x ↦ c • x` has determinant `c ^ n`, where `n` is the
-dimension. -/
-@[simp]
-theorem det_fderiv_const_smul (c : 𝕜) (x : E) :
-    (fderiv 𝕜 (fun y : E => c • y) x).det = c ^ Module.finrank 𝕜 E := by
-  rw [fderiv_const_smul', ContinuousLinearMap.det_smul,
-    ContinuousLinearMap.det_id, mul_one]
 
 section Affine
 

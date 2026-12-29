@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Trace
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
+import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
@@ -69,13 +70,20 @@ theorem mem_aroots_charpoly_iff {S : Type*} [CommRing S] [IsDomain S] [Algebra R
     μ ∈ f.charpoly.aroots S ↔ aeval μ f.charpoly = 0 := by
   rw [mem_aroots', and_iff_right (f.charpoly_monic.map _).ne_zero]
 
+/-- If the characteristic polynomial splits over a domain, its roots there, counted
+with multiplicity, are as numerous as the rank of the module. -/
+theorem _root_.Polynomial.Splits.card_aroots_charpoly {A : Type*} [CommRing A] [IsDomain A]
+    [Algebra R A] {f : Module.End R M} (hs : (f.charpoly.map (algebraMap R A)).Splits) :
+    (f.charpoly.aroots A).card = finrank R M := by
+  have := (algebraMap R A).domain_nontrivial
+  rw [hs.card_aroots_eq_natDegree_of_leadingCoeff_ne_zero
+    (by simp [f.charpoly_monic.leadingCoeff]), f.charpoly_natDegree]
+
 /-- Over an algebraically closed field `Ω`, the characteristic polynomial of an endomorphism of a
 free module of rank `d` has exactly `d` roots, counted with multiplicity. -/
 theorem card_aroots_charpoly (Ω : Type*) [Field Ω] [IsAlgClosed Ω] [Algebra R Ω] :
-    (f.charpoly.aroots Ω).card = finrank R M := by
-  have := (algebraMap R Ω).domain_nontrivial
-  rw [IsAlgClosed.card_aroots_eq_natDegree_of_isUnit_leadingCoeff
-    (by simp [f.charpoly_monic.leadingCoeff]), f.charpoly_natDegree]
+    (f.charpoly.aroots Ω).card = finrank R M :=
+  (IsAlgClosed.splits _).card_aroots_charpoly
 
 /-- The multiplicity of `μ` as a root in a field `L` of the characteristic polynomial of `f` is
 the dimension of the maximal generalized eigenspace at `μ` of the extension of scalars `f ⊗ L`. -/

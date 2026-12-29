@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Category.Basic
 public import TauCeti.CategoryTheory.Dagger.Biproduct
+public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
 public import Mathlib.CategoryTheory.Simple
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import TauCeti.CategoryTheory.Semisimple.Basic
 import TauCeti.Analysis.CStarAlgebra.Category.Order
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.FiniteSpectrum
 import TauCeti.CategoryTheory.Dagger.Isometry
@@ -37,9 +39,13 @@ direct sums are not assumed to exist.
   finite-dimensional endomorphism algebra is simple exactly when its endomorphisms are scalars.
 * `TauCeti.CStarCategory.isIso_of_surjective_algebraMap_of_ne_zero`: a nonzero arrow
   between objects with scalar endomorphisms is an isomorphism.
+* `TauCeti.CStarCategory.homOrthogonal_of_pairwise_isEmpty_iso`: pairwise non-isomorphic objects
+  with scalar endomorphisms have no nonzero arrows between them.
 * `TauCeti.CStarCategory.exists_isOrthogonalSum`: with unitary splittings, an object with
   finite-dimensional endomorphism algebra is a finite orthogonal sum of objects with scalar
   endomorphisms.
+* `TauCeti.CStarCategory.isSemisimpleObject`: with unitary splittings, an object with
+  finite-dimensional endomorphism algebra is semisimple.
 * `TauCeti.CStarCategory.exists_isOrthogonalSum_sumRec`: with unitary splittings, any finite family
   of isometries with orthogonal ranges into an object with finite-dimensional endomorphism algebra
   is part of such a decomposition.
@@ -73,17 +79,12 @@ variable {X Y : C}
 /-- An object of a C*-category with scalar endomorphisms is simple. -/
 theorem simple_of_bijective_algebraMap (hX : Function.Bijective (algebraMap ℂ (End X))) :
     Simple X := by
-  refine simple_of_idempotent_eq_zero_or_id (End.bijective_algebraMap_iff.1 hX).2 (fun e he ↦ ?_)
-    fun Y f _ ↦ ?_
-  · obtain ⟨c, rfl⟩ := End.exists_smul_id_eq_of_surjective hX.2 e
-    have hc : c * c = c := hX.1 <| End.ext <| by
-      rw [End.algebraMap_asHom, End.algebraMap_asHom, mul_smul]
-      simpa only [Linear.smul_comp, Linear.comp_smul, Category.id_comp] using he
-    rcases IsIdempotentElem.iff_eq_zero_or_one.1 hc with rfl | rfl <;> simp
-  · by_cases hf : f = 0
-    · exact ⟨0, by simp [hf]⟩
-    · obtain ⟨c, hc, hcf⟩ := exists_ne_zero_smul_id_eq_dagger_comp hX.2 hf
-      exact ⟨c⁻¹ • dagger f, by simp [← hcf, smul_smul, inv_mul_cancel₀ hc]⟩
+  refine simple_of_idempotent_eq_zero_or_id (End.bijective_algebraMap_iff.1 hX).2
+    (fun _ ↦ End.idempotent_eq_zero_or_id_of_surjective hX.2) fun Y f _ ↦ ?_
+  by_cases hf : f = 0
+  · exact ⟨0, by simp [hf]⟩
+  · obtain ⟨c, hc, hcf⟩ := exists_ne_zero_smul_id_eq_dagger_comp hX.2 hf
+    exact ⟨c⁻¹ • dagger f, by simp [← hcf, smul_smul, inv_mul_cancel₀ hc]⟩
 
 /-- A nonzero arrow between objects with scalar endomorphisms is an isomorphism. By
 `CategoryTheory.Iso.exists_isUnitary` the two objects are then unitarily isomorphic. -/
@@ -93,6 +94,16 @@ theorem isIso_of_surjective_algebraMap_of_ne_zero (hX : Function.Surjective (alg
   exact ⟨((‖f‖ : ℂ) ^ 2)⁻¹ • dagger f,
     by rw [Linear.comp_smul, self_comp_dagger_eq_norm_sq_smul_id f hX, inv_smul_smul₀ hc],
     by rw [Linear.smul_comp, dagger_comp_self_eq_norm_sq_smul_id f hY, inv_smul_smul₀ hc]⟩
+
+/-- There are no nonzero arrows between distinct members of a family of pairwise non-isomorphic
+objects with scalar endomorphisms. -/
+theorem homOrthogonal_of_pairwise_isEmpty_iso {κ : Type*} {t : κ → C}
+    (ht : ∀ k, Function.Surjective (algebraMap ℂ (End (t k))))
+    (hti : Pairwise fun k l ↦ IsEmpty (t k ≅ t l)) : HomOrthogonal t := fun k l hkl ↦
+  subsingleton_of_forall_eq 0 fun f ↦ by
+    by_contra hf
+    have := isIso_of_surjective_algebraMap_of_ne_zero (ht k) (ht l) hf
+    exact (hti hkl).false (asIso f)
 
 /-- A finite-dimensional endomorphism algebra `End X` consists of scalars when `0` and `𝟙 X` are
 the only self-adjoint idempotent endomorphisms of `X`. -/
@@ -160,6 +171,15 @@ theorem exists_isOrthogonalSum [FiniteDimensional ℂ (X ⟶ X)] :
   · exact (comp_comp_dagger_comp_of_isometry hw _ _).trans (hv.comp_dagger_self i)
   · exact (comp_comp_dagger_comp_of_isometry hw _ _).trans (hv.comp_dagger_of_ne hij)
   · rw [hv.sum_dagger_comp_comp, hwp, hwp']
+
+variable (X) in
+/-- In a C*-category with unitary splittings, every object with finite-dimensional endomorphism
+algebra is semisimple. -/
+theorem isSemisimpleObject [FiniteDimensional ℂ (X ⟶ X)] : IsSemisimpleObject X := by
+  obtain ⟨ι, _, s, v, hs, hv⟩ := exists_isOrthogonalSum X
+  have : HasBiproduct s := .mk ⟨_, hv.isBilimitBicone⟩
+  exact .of_iso_biproduct (fun i ↦ simple_of_bijective_algebraMap (hs i))
+    (biproduct.uniqueUpToIso s hv.isBilimitBicone)
 
 /-- **Extending isometries to an orthogonal decomposition.** In a C*-category with unitary
 splittings, let `X` have finite-dimensional endomorphism algebra. Any finite family of isometries

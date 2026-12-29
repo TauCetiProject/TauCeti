@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ZeroSection
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.GroupLaw
 import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
@@ -15,7 +16,8 @@ import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 Let `W` be an elliptic Weierstrass curve over a commutative ring `R`. Its projective model is a
 group scheme over `Spec R`, so translation carries any section to the zero section. A scheme over
 `Spec R` that is isomorphic to the model therefore has, for each of its sections, an isomorphism to
-the model carrying that section to the zero section.
+the model carrying that section to the zero section. This gives a one-chart pointed
+Weierstrass atlas.
 -/
 
 public section
@@ -42,5 +44,18 @@ theorem exists_pointed_iso_projModel_of_iso {R : Type u} [CommRing R] (W : Weier
   · simp only [Iso.trans_hom, Functor.mapIso_hom, Over.forget_map, Category.assoc, ht, he]
   · simpa only [Iso.trans_hom, Functor.mapIso_hom, Over.forget_map, Over.comp_left, P,
       Over.homMk_left, Category.assoc] using hP
+
+/-- An isomorphism over `Spec R` with an elliptic Weierstrass model gives a pointed atlas
+for any section of the source. Translation sends the given section to infinity. -/
+theorem nonempty_pointedWeierstrassAtlas_of_iso {R : Type u} [CommRing R]
+    (W : WeierstrassCurve R) [W.IsElliptic] {X : Scheme.{u}} {π : X ⟶ Spec (.of R)}
+    {s : Spec (.of R) ⟶ X} (hs : s ≫ π = 𝟙 _) (e : X ≅ W.projModel)
+    (he : e.hom ≫ W.projModelOver = π) :
+    Nonempty (TauCeti.AlgebraicGeometry.PointedWeierstrassAtlas π s) := by
+  obtain ⟨e', he', h0⟩ := W.exists_pointed_iso_projModel_of_iso π s hs e he
+  exact ⟨{
+    index := PUnit
+    chart _ := .ofModelIso W e' he' h0
+    covers z := ⟨PUnit.unit, z, rfl⟩ }⟩
 
 end WeierstrassCurve

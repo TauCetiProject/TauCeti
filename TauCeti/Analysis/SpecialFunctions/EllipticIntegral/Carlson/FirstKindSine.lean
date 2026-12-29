@@ -28,7 +28,7 @@ arguments), which is the differential equation of the inverse of Jacobi's `sn(·
 
 By the chain rule `HasDerivAt.carlsonRF`, `g′(x)` is `R_F(1 - x², 1 - k² x², 1)` plus `1/3` of
 `S = x² (R_D(1 - k² x², 1, 1 - x²) + k² R_D(1 - x², 1, 1 - k² x²))`. The connection formula
-`Complex.sub_mul_carlsonRD_add_sub_mul_carlsonRD` (DLMF 19.21.8) at `(1 - x², 1, 1 - k² x²)`
+`Complex.sub_mul_carlsonRD_add_sub_mul_carlsonRD` (DLMF 19.21.7) at `(1 - x², 1, 1 - k² x²)`
 evaluates `S` as `3 (1 - x²)^(-1/2) (1 - k² x²)^(-1/2) - 3 R_F(1 - x², 1 - k² x², 1)`.
 
 ## Main results

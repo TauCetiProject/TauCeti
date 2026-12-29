@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Smooth.AdicCompletion
 public import TauCeti.RingTheory.DeltaRing.Basic
 
 import TauCeti.RingTheory.AdicCompletion.ModPrime
-import TauCeti.RingTheory.AdicCompletion.Pi
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!

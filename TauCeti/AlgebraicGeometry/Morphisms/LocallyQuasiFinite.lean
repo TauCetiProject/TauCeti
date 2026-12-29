@@ -38,6 +38,8 @@ of the chart is mapped into a hypersurface.
 
 * `AlgebraicGeometry.LocallyQuasiFinite.of_formallyUnramified`: a formally unramified morphism
   locally of finite type is locally quasi-finite.
+* `AlgebraicGeometry.IsSeparated.of_locallyQuasiFinite_of_discreteTopology`: a locally quasi-finite
+  morphism to a scheme with discrete underlying space is separated.
 * `AlgebraicGeometry.Scheme.Hom.quasiFiniteAt_of_isAffineOpen_preimage`: a proper morphism is
   quasi-finite at points lying over an affine open whose inverse image is affine.
 * `AlgebraicGeometry.Scheme.Hom.QuasiFiniteAt.finite_residueField`: the residue field extension
@@ -46,6 +48,8 @@ of the chart is mapped into a hypersurface.
   quasi-finite morphism.
 * `AlgebraicGeometry.Scheme.Hom.strictMono`: a locally quasi-finite morphism
   is strictly monotone for the specialization order.
+* `AlgebraicGeometry.Scheme.Hom.isClosed_singleton_of_locallyQuasiFinite`: a point over a closed
+  point under a locally quasi-finite morphism is closed.
 * `AlgebraicGeometry.Scheme.Hom.not_subsingleton_range_comp_of_locallyQuasiFinite`: a nontrivial
   irreducible scheme mapping injectively to the source of a locally quasi-finite morphism is not
   mapped to a single point.
@@ -99,7 +103,7 @@ of the chart is mapped into a hypersurface.
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory Limits AlgebraicGeometry
 
 universe u
 
@@ -129,6 +133,15 @@ instance (priority := low) LocallyQuasiFinite.of_formallyUnramified {X Y : Schem
   have htype := htype.finiteType_appLE hU hV e
   algebraize [(f.appLE U V e).hom]
   exact RingHom.quasiFinite_algebraMap.mpr inferInstance
+
+/-- A locally quasi-finite morphism to a scheme with discrete underlying space, for instance to the
+spectrum of a field, is separated: its source and the fibre product of two copies of the source are
+discrete too. -/
+theorem IsSeparated.of_locallyQuasiFinite_of_discreteTopology {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [LocallyQuasiFinite f] [DiscreteTopology Y] : IsSeparated f := by
+  have : DiscreteTopology ↥(pullback f f) := isDiscrete_univ_iff.mp
+    ((pullback.fst f f ≫ f).isDiscrete_preimage (isDiscrete_univ_iff.mpr ‹_›))
+  exact ⟨.of_isPreimmersion _ (isClosed_discrete _)⟩
 
 /-- **Residue field extensions at a quasi-finite point are finite.** If `f` is quasi-finite at
 `x`, then `κ(x)` is a finite extension of `κ(f x)`. Stacks, Lemma 00PK. The proof is adapted from
@@ -193,6 +206,12 @@ theorem Scheme.Hom.strictMono {X Y : Scheme.{u}} (f : X ⟶ Y)
     (f.isDiscrete_preimage_singleton (f x)).eq_of_specializes (le_iff_specializes.mp hxy.le)
       hfxy.symm rfl
   exact hxy_eq ▸ le_rfl
+
+/-- A point over a closed point under a locally quasi-finite morphism is closed. -/
+theorem Scheme.Hom.isClosed_singleton_of_locallyQuasiFinite {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [LocallyQuasiFinite f] {x : X} (hfx : IsClosed ({f x} : Set Y)) : IsClosed ({x} : Set X) :=
+  isClosed_of_subset_discrete_closed (Set.singleton_subset_iff.mpr (Set.mem_singleton (f x)))
+    (f.isDiscrete_preimage_singleton (f x)) (hfx.preimage f.continuous)
 
 /-- A nontrivial irreducible scheme mapping injectively to the source of a locally quasi-finite
 morphism is not mapped to a single point of its target, since the fibres of a locally

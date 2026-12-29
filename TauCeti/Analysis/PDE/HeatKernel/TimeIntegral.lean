@@ -10,15 +10,20 @@ public import TauCeti.Analysis.PDE.HeatKernel.Basic
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.MeasureTheory.Integral.RpowLaplace
+import TauCeti.MeasureTheory.Integral.RieszPotential.Composition
 
 /-!
 # Time integrals of the heat kernel
 
 On a finite-dimensional real inner product space `E` of dimension `d`, this file studies the
-time integrals `∫_t^∞ K_s(x)/s^n ds` of the heat kernel `K_s` for `n ≥ 2`. They appear when a
-kernel built from the heat kernel is integrated in time, for instance the matrix kernel
+time integrals `∫_t^∞ K_s(x)/s^n ds` of the heat kernel `K_s` for `t > 0` and `n ≥ 2`. They appear
+when a kernel built from the heat kernel is integrated in time, for instance the matrix kernel
 `K_t 1 + ∫_t^∞ ∇²K_s ds` of `e^{tΔ}` composed with the Leray projection, whose derivative is the
 Oseen kernel.
+
+In dimension `d ≥ 3` the case `n = 0` is included as well. For `x ≠ 0` the integral may then start
+at `t = 0`, and it is a multiple of `‖x‖^(2 - d)`. This is the Newtonian kernel, see
+`TauCeti.integral_heatKernel_Ioi_zero_eq_newtonianKernel`.
 
 ## Main declarations
 
@@ -35,6 +40,11 @@ Oseen kernel.
 * `TauCeti.isSymbolAtInfinity_integral_heatKernel_div_pow`: the time integral is a symbol of order
   `-(d + 2n - 2)` at infinity, so it decays like `‖x‖^(-(d + 2n - 2))` and each derivative gains a
   further factor `‖x‖⁻¹`.
+* `TauCeti.integrableOn_heatKernel_Ioi_zero`, `TauCeti.integral_heatKernel_Ioi_zero`: for `d ≥ 3`
+  and `x ≠ 0` the integral `∫_0^∞ K_s(x) ds` exists and equals
+  `Γ(d/2 - 1) / (4 π^(d/2)) ‖x‖^(2 - d)`.
+* `TauCeti.integrableOn_heatKernel_Ioi`, `TauCeti.continuous_integral_heatKernel_Ioi`: for `d ≥ 3`
+  and `t > 0` the integral `∫_t^∞ K_s(x) ds` exists for every `x` and is continuous in `x`.
 
 ## Implementation notes
 
@@ -296,5 +306,79 @@ theorem isSymbolAtInfinity_integral_heatKernel_div_pow {t : ℝ} (ht : 0 < t) {n
     convert h using 1
     push_cast
     ring
+
+omit [FiniteDimensional ℝ E] in
+/-- In dimension at least three and away from the origin, the heat kernel is integrable over all
+positive times. -/
+theorem integrableOn_heatKernel_Ioi_zero (hE : 2 < Module.finrank ℝ E) {x : E} (hx : x ≠ 0) :
+    IntegrableOn (fun s : ℝ ↦ heatKernel s x) (Ioi 0) := by
+  refine ⟨by simp only [heatKernel_apply]; fun_prop, ?_⟩
+  rw [hasFiniteIntegral_iff_ofReal
+    ((ae_restrict_mem measurableSet_Ioi).mono fun s hs ↦ (heatKernel_pos hs x).le)]
+  -- the exponent `α = 2` of the Riesz potential
+  have h := lintegral_rpow_mul_heatKernel two_pos (by exact_mod_cast hE) x
+  simp only [div_self (two_ne_zero' ℝ), sub_self, rpow_zero, one_mul] at h
+  rw [h]
+  exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top
+    (ENNReal.rpow_ne_top_of_ne_zero (by simpa using hx) (by simp)).lt_top
+
+omit [FiniteDimensional ℝ E] in
+/-- **The time integral of the heat kernel** in dimension `d ≥ 3`:
+`∫_0^∞ K_s(x) ds = Γ(d/2 - 1) / (4 π^(d/2)) ‖x‖^(2 - d)`. For `x = 0` the heat kernel is not
+integrable, and both sides are zero by convention. -/
+theorem integral_heatKernel_Ioi_zero (hE : 2 < Module.finrank ℝ E) (x : E) :
+    ∫ s in Ioi 0, heatKernel s x =
+      Gamma ((Module.finrank ℝ E : ℝ) / 2 - 1) / (4 * π ^ ((Module.finrank ℝ E : ℝ) / 2)) *
+        ‖x‖ ^ (2 - Module.finrank ℝ E : ℝ) := by
+  have hd : (2 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hE
+  have hG := Gamma_pos_of_pos (by linarith : 0 < (Module.finrank ℝ E : ℝ) / 2 - 1)
+  -- the exponent `α = 2` of the Riesz potential
+  have h := lintegral_rpow_mul_heatKernel two_pos hd x
+  simp only [div_self (two_ne_zero' ℝ), sub_self, rpow_zero, one_mul, Gamma_one,
+    rieszPotentialConst_def, div_one] at h
+  have hc : π ^ (2 - (Module.finrank ℝ E : ℝ) / 2) =
+      π ^ 2 / π ^ ((Module.finrank ℝ E : ℝ) / 2) := by
+    rw [rpow_sub pi_pos, rpow_two]
+  rw [integral_eq_lintegral_of_nonneg_ae
+    ((ae_restrict_mem measurableSet_Ioi).mono fun s hs ↦ (heatKernel_pos hs x).le)
+    (by simp only [heatKernel_apply]; fun_prop), h, ENNReal.toReal_mul, ← ENNReal.toReal_rpow,
+    toReal_eNorm, ENNReal.toReal_ofReal (by
+      rw [sub_div, div_self (two_ne_zero' ℝ)]; positivity)]
+  congr 1
+  rw [hc, rpow_two, sub_div, div_self (two_ne_zero' ℝ)]
+  field_simp
+  ring
+
+omit [FiniteDimensional ℝ E] in
+/-- In dimension at least three, the heat kernel is integrable over all times after `t > 0`, also
+at the origin. -/
+theorem integrableOn_heatKernel_Ioi (hE : 2 < Module.finrank ℝ E) {t : ℝ} (ht : 0 < t) (x : E) :
+    IntegrableOn (fun s : ℝ ↦ heatKernel s x) (Ioi t) := by
+  have : FiniteDimensional ℝ E := .of_finrank_pos (two_pos.trans hE)
+  have hd : (2 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hE
+  -- the value at the origin is a power of `s` with exponent `-d / 2 < -1`, and it is the largest
+  have h0 : IntegrableOn (fun s : ℝ ↦ (4 * π) ^ (-(Module.finrank ℝ E : ℝ) / 2) *
+      s ^ (-(Module.finrank ℝ E : ℝ) / 2)) (Ioi t) :=
+    (integrableOn_Ioi_rpow_of_lt (by linarith) ht).const_mul _
+  refine h0.mono' ?_ ?_
+  · refine ContinuousOn.aestronglyMeasurable (fun s hs ↦ ?_) measurableSet_Ioi
+    exact (hasDerivAt_heatKernel (ht.trans hs) x).continuousAt.continuousWithinAt
+  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
+    have hs0 : 0 < s := ht.trans hs
+    rw [Real.norm_of_nonneg (heatKernel_pos hs0 x).le, ← mul_rpow (by positivity) hs0.le]
+    exact heatKernel_le hs0 x
+
+omit [FiniteDimensional ℝ E] in
+/-- In dimension at least three, the time integral `∫_t^∞ K_s(x) ds` of the heat kernel is
+continuous in `x` for `t > 0`. -/
+theorem continuous_integral_heatKernel_Ioi (hE : 2 < Module.finrank ℝ E) {t : ℝ} (ht : 0 < t) :
+    Continuous fun x : E ↦ ∫ s in Ioi t, heatKernel s x := by
+  have hb := integrableOn_heatKernel_Ioi hE ht (0 : E)
+  refine continuous_of_dominated
+    (fun x ↦ (integrableOn_heatKernel_Ioi hE ht x).aestronglyMeasurable) (fun x ↦ ?_) hb
+    (.of_forall fun s ↦ (contDiff_heatKernel s (k := 0)).continuous)
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
+  rw [Real.norm_of_nonneg (heatKernel_pos (ht.trans hs) x).le]
+  exact heatKernel_le_heatKernel_of_norm_le (ht.trans hs) (by simp)
 
 end TauCeti

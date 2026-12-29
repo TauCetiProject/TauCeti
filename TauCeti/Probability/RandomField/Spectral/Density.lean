@@ -253,13 +253,12 @@ of a mean-square continuous second-order stationary field on a finite-dimensiona
 product space, if integrable, is the cosine transform `C(h) = ∫ cos⟪h, ω⟫ f(ω) dω` of its
 spectral density `f = spectralDensity C`. -/
 theorem IsSecondOrderStationary.stationaryCov_eq_integral_cos_inner_mul_spectralDensity
-    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P] {Z : E → Ω → ℝ}
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {Z : E → Ω → ℝ}
     (hZ : IsSecondOrderStationary Z P) (hms : IsMeanSquareContinuous Z P)
     (hC : Integrable (stationaryCov Z P)) (h : E) :
-    stationaryCov Z P h = ∫ ω, Real.cos ⟪h, ω⟫ * spectralDensity (stationaryCov Z P) ω := by
-  have hpd := hZ.isPositiveDefiniteSub_stationaryCov
-  exact (integral_cos_inner_mul_spectralDensity hpd (continuous_of_isPositiveDefiniteSub hpd
-    (hZ.isMeanSquareContinuous_iff_continuousAt.1 hms)) hC h).symm
+    stationaryCov Z P h = ∫ ω, Real.cos ⟪h, ω⟫ * spectralDensity (stationaryCov Z P) ω :=
+  (integral_cos_inner_mul_spectralDensity hZ.isPositiveDefiniteSub_stationaryCov
+    (hms.continuous_stationaryCov hZ) hC h).symm
 
 /-! ### Examples -/
 

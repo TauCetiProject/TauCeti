@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.GaussianMarkov.Whittle.Basic
-public import TauCeti.Probability.RandomField.MaternSpectral
+public import TauCeti.Probability.RandomField.Matern.Spectral
 public import TauCeti.Probability.RandomField.Spectral.Measure
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Stationary solutions of Whittle's equation are Matérn fields
@@ -99,7 +100,7 @@ theorem whittleDensity_eq_whittleVariance_mul (hν : 0 < ν) (hκ : 0 < κ)
   have hπ : (4 * Real.pi) ^ ((d : ℝ) / 2) * Real.pi ^ ((d : ℝ) / 2) = (2 * Real.pi) ^ (d : ℝ) := by
     have hsq : 4 * Real.pi * Real.pi = (2 * Real.pi) ^ 2 := by ring
     rw [← Real.mul_rpow (by positivity) Real.pi_pos.le, hsq,
-      Real.rpow_div_two_eq_sqrt _ (by positivity), Real.sqrt_sq (by positivity)]
+      Real.sq_rpow_div_two (by positivity)]
   -- Pull `κ²` out of the power.
   have hpow : (κ ^ 2 + ‖k‖ ^ 2) ^ (-ν - (d : ℝ) / 2) =
       (κ ^ (2 * ν))⁻¹ * (1 / κ) ^ d * (1 + (1 / κ) ^ 2 * ‖k‖ ^ 2) ^ (-ν - (d : ℝ) / 2) := by

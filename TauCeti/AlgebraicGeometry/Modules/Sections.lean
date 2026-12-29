@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
+import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 import TauCeti.CategoryTheory.Thin
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
@@ -68,7 +69,10 @@ its span (`Scheme.Modules.Hom.app_eq_zero_of_mem_span`). On an irreducible schem
 which is injective on sections near the generic point, out of a module whose restriction maps to
 opens containing the generic point are injective, is a monomorphism
 (`Scheme.Modules.Hom.mono_of_injective_app_of_genericPoint_mem`). Conversely, on every scheme a
-monomorphism is injective on sections (`Scheme.Modules.Hom.app_injective_of_mono`).
+monomorphism is injective on sections (`Scheme.Modules.Hom.app_injective_of_mono`), and sections
+over every open are left exact (`Scheme.Modules.exact_app_of_mono`). The sections killed by
+`f - 𝟙 M`, for an endomorphism `f` of `M`, are the sections fixed by `f`
+(`Scheme.Modules.Hom.sub_id_app_apply_eq_zero_iff`).
 -/
 
 public section
@@ -684,6 +688,27 @@ theorem Hom.app_injective_of_mono {M N : X.Modules} (φ : M ⟶ N) [Mono φ] (U 
   simpa only [mapPresheaf_app] using
     ConcreteCategory.injective_of_mono_of_preservesPullback (φ.mapPresheaf.app (op U))
 
+/-- **Sections are left exact.** A complex `M₁ ⟶ M₂ ⟶ M₃` of module sheaves that is exact, with
+`M₁ ⟶ M₂` a monomorphism, gives an exact sequence of sections over every open. -/
+theorem exact_app_of_mono {S : ShortComplex X.Modules} (hS : S.Exact) [Mono S.f] (U : X.Opens) :
+    Function.Exact (S.f.app U) (S.g.app U) := by
+  let T : X.Modules ⥤ _ := SheafOfModules.evaluation X.ringCatSheaf (op U)
+  have : PreservesFiniteLimits T :=
+    inferInstanceAs (PreservesFiniteLimits (SheafOfModules.evaluation X.ringCatSheaf _))
+  have : T.PreservesZeroMorphisms := Functor.preservesZeroMorphisms_of_preserves_terminal_object
+  -- `(S.map T).f` and `(S.map T).g` are the components of `S.f` and `S.g` at `U`, as maps of
+  -- modules.
+  exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
+    (hS.map_of_mono_of_preservesKernel T ‹_› inferInstance)
+
+/-- The sections killed by an endomorphism `f` minus the identity are the sections fixed by `f`. -/
+theorem Hom.sub_id_app_apply_eq_zero_iff {M : X.Modules} (f : M ⟶ M) (U : X.Opens) (s : Γ(M, U)) :
+    (f - 𝟙 M).app U s = 0 ↔ f.app U s = s := by
+  have h : (f - 𝟙 M).app U s = f.app U s - s := by
+    rw [Hom.sub_app, Hom.id_app]
+    exact congr($(AddCommGrpCat.hom_sub (f.app U) (𝟙 _)) s)
+  rw [h, sub_eq_zero]
+
 end AffineExt
 
 section Span
@@ -718,6 +743,15 @@ lemma eqToHom_app_eqToHom_symm_app {M N : X.Modules} (h : M = N) (U : X.Opens) (
     (eqToHom h).app U ((eqToHom h.symm).app U y) = y := by
   subst h
   rfl
+
+/-- Applying `eqToHom h₁ ≫ k ≫ eqToHom h₂` to a section of `M` transported to `M'` along
+`h₁.symm` is applying `k` and then transporting along `h₂ : N = N'`. -/
+lemma eqToHom_comp_comp_eqToHom_app {M M' N N' : X.Modules} (h₁ : M' = M) (k : M ⟶ N)
+    (h₂ : N = N') (W : X.Opens) (y : Γ(M, W)) :
+    (eqToHom h₁ ≫ k ≫ eqToHom h₂).app W ((eqToHom h₁.symm).app W y) =
+      (eqToHom h₂).app W (k.app W y) := by
+  subst h₁ h₂
+  simp
 
 end EqToHom
 

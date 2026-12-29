@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupAction.Transitive
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Janko.Three.Basic
 import TauCeti.Data.Nat.Bit.Field
+import TauCeti.Data.Nat.Bit.Word
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Sift
 
 /-!
@@ -91,6 +92,25 @@ private theorem word_mem (w : ℕ) : word w ∈ J3 :=
   Subgroup.list_prod_mem _ fun g hg ↦ by
     obtain ⟨t, -, rfl⟩ := List.mem_map.mp hg
     exact letter_mem t
+
+/-- The image of the number `n` of a point under the letter `t`, in the form the kernel evaluates:
+a case distinction on `t`. -/
+private noncomputable def letterImage (t n : ℕ) : ℕ :=
+  Nat.rec (aImage (bImage n)) (fun _ _ ↦ aImage (bImage (bImage n))) t
+
+private theorem letter_apply_val (t : ℕ) (x : Fin 6156) : (letter t x : ℕ) = letterImage t x := by
+  unfold letter letterImage
+  cases t with
+  | zero => simp only [Equiv.Perm.mul_apply, a_apply_val, b_apply_val, Nat.rec_zero]
+  | succ t => simp only [Equiv.Perm.mul_apply, a_apply_val, b_inv_apply_val]
+
+/-- The image of the number of a point under `word w` is evaluated by `Nat.binaryWordImage`, if `w`
+has at most `f` letters. -/
+private theorem word_apply_val {f w : ℕ} (hw : w < 2 ^ (f + 1)) (x : Fin 6156) :
+    (word w x : ℕ) = Nat.binaryWordImage letterImage f w x := by
+  rw [word, ← Equiv.Perm.smul_def]
+  refine Nat.apply_prod_map_digits_smul (φ := Fin.val) (fun t _ y ↦ ?_) hw x
+  rw [Equiv.Perm.smul_def, letter_apply_val]
 
 /-! ### The points and the words of the three levels -/
 
