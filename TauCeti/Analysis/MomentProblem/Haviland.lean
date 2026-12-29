@@ -11,6 +11,7 @@ import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.Analysis.MomentProblem.SupportFromMoments
 import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Haviland's theorem
@@ -28,6 +29,7 @@ polynomial `p` that is nonnegative on `K`.
 ## Main statements
 
 * `TauCeti.haviland`: **Haviland's theorem**.
+* `IsClosed.haviland_of_forall_eval_pos`: it suffices to test strictly positive polynomials.
 * `TauCeti.exists_measure_of_isAdapted` gives a measure carried by `K` that represents `L` on
   a polynomial subspace `P` whose restrictions to `K` are adapted. It suffices to test `L` on
   polynomials in `P` that are nonnegative on `K`.
@@ -219,6 +221,20 @@ theorem haviland [Finite ι] (hK : IsClosed K) (L : MvPolynomial ι ℝ →ₗ[�
     (by rw [Submodule.map_top]; exact isAdapted_range_toContinuousMapOnAlgHom hK)
     L (fun p _ ↦ hL p)
   exact ⟨μ, hμK, fun p ↦ hμ p trivial⟩
+
+/-- **Haviland's theorem with strict tests.** Nonnegativity of `L` on polynomials strictly
+positive on `K` suffices for a representing measure. This form applies directly to positivity
+certificates that need strict positivity, even when `L 1 = 0`. -/
+theorem _root_.IsClosed.haviland_of_forall_eval_pos [Finite ι] (hK : IsClosed K)
+    (hL : ∀ p : MvPolynomial ι ℝ, (∀ x ∈ K, 0 < eval x p) → 0 ≤ L p) :
+    IsMomentFunctional K L := by
+  apply (haviland hK L).mp
+  intro p hp
+  refine le_of_forall_pos_le_add_smul (𝕜 := ℝ) (z := L 1) fun ε hε ↦ ?_
+  have h := hL (p + ε • 1) fun x hx ↦ by
+    simpa [Algebra.smul_def, MvPolynomial.algebraMap_eq] using
+      add_pos_of_nonneg_of_pos (hp x hx) hε
+  simpa using h
 
 /-- **Stochel's theorem.** A functional on polynomials has a representing measure on a
 closed set if and only if each even-degree truncation does. The measures need not be
