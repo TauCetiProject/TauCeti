@@ -15,7 +15,9 @@ A continuous multilinear map on spaces with defining seminorm families is bounde
 continuous target seminorm, by a constant times a product of finite suprema of source seminorms.
 This is the estimate needed to lift arbitrary continuous multilinear maps through the projective
 tensor topology, rather than only maps supplied with an explicit bound. More generally, the bound
-holds for a target seminorm `q` whenever `q ∘ f` is continuous at the origin.
+holds for a target seminorm `q` whenever `q ∘ f` is continuous at the origin. For jointly continuous
+bilinear maps the bound is `TauCeti.exists_bilinearMap_seminorm_bound`, and
+`TauCeti.exists_continuousBilinearMap_seminorm_bound` for a bundled `B : E₁ →L[𝕜] E₂ →L[𝕜] F`.
 
 The scaling argument reuses `MultilinearMap.bound_of_shell_of_norm_map_coord_zero` and the
 seminorm-induced normed-space argument of `Seminorm.bound_of_continuous`. No separation or
@@ -160,5 +162,20 @@ theorem exists_bilinearMap_seminorm_bound {E₁ E₂ σ₁ σ₂ : Type*} [AddCo
       multilinearMap_seminorm_le_of_box p q f hε hbox hc _
     _ = (∏ i, ‖c‖ / ε i) * (s₁.sup p₁ x * s₂.sup p₂ y) := by simp [p, Fin.prod_univ_two]
     _ = _ := (mul_assoc _ _ _).symm
+
+/-- `exists_bilinearMap_seminorm_bound` for a bundled map `B : E₁ →L[𝕜] E₂ →L[𝕜] F` that is jointly
+continuous: each continuous seminorm `q` of `B x y` is at most a constant times finitely many
+seminorms of `x` times finitely many seminorms of `y`. -/
+theorem exists_continuousBilinearMap_seminorm_bound {E₁ E₂ σ₁ σ₂ : Type*} [AddCommGroup E₁]
+    [Module 𝕜 E₁] [AddCommGroup E₂] [Module 𝕜 E₂] {p₁ : SeminormFamily 𝕜 E₁ σ₁}
+    {p₂ : SeminormFamily 𝕜 E₂ σ₂} [TopologicalSpace E₁] [TopologicalSpace E₂]
+    (hp₁ : WithSeminorms p₁) (hp₂ : WithSeminorms p₂) [TopologicalSpace F]
+    [IsTopologicalAddGroup F] [ContinuousConstSMul 𝕜 F] {q : Seminorm 𝕜 F} (hq : Continuous q)
+    {B : E₁ →L[𝕜] E₂ →L[𝕜] F} (hB : Continuous fun x : E₁ × E₂ ↦ B x.1 x.2) :
+    ∃ (s₁ : Finset σ₁) (s₂ : Finset σ₂) (C : NNReal),
+      ∀ x y, q (B x y) ≤ C * s₁.sup p₁ x * s₂.sup p₂ y := by
+  simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply] using
+    exists_bilinearMap_seminorm_bound p₁ p₂ hp₁ hp₂ q hq B.toLinearMap₁₂
+      (by simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply] using hB)
 
 end TauCeti

@@ -21,6 +21,13 @@ in particular the central division representative. The lemmas `BrauerGroup.index
 extension replaces the index by a divisor (`BrauerGroup.index_baseChange_dvd`), and a class is
 represented by a central simple algebra of every positive degree divisible by its index
 (`BrauerGroup.exists_mk_eq_and_deg_eq_of_index_dvd`).
+
+The index is the least degree of a splitting field: it divides the degree of every field that splits
+the class (`BrauerGroup.index_dvd_finrank_of_baseChange_eq_one`), and some finite separable
+splitting field has degree exactly the index
+(`BrauerGroup.exists_finrank_eq_index_and_baseChange_eq_one`). Consequently, for a field extension
+`L/K`, the index of a class divides `[L : K]` times the index of its scalar extension to `L`
+(`BrauerGroup.index_dvd_finrank_mul_index_baseChange`).
 -/
 
 public section
@@ -84,6 +91,52 @@ theorem index_baseChange_dvd (L : Type u) [Field L] [Algebra K L] (x : BrauerGro
   | h A =>
     rw [TauCeti.BrauerGroup.baseChange_mk, index_mk, index_mk]
     exact TauCeti.Algebra.index_baseChange_dvd L
+
+/-- **The index divides the degree of every splitting field**: if the scalar extension of `x` to
+`L` is the identity class, then `index x ∣ [L : K]`.
+
+No finiteness of `L / K` is assumed; when `L / K` is infinite, `Module.finrank K L = 0` and the
+statement holds trivially. -/
+theorem index_dvd_finrank_of_baseChange_eq_one {L : Type u} [Field L] [Algebra K L]
+    {x : BrauerGroup.{u, u} K} (h : TauCeti.BrauerGroup.baseChange K L x = 1) :
+    index x ∣ Module.finrank K L := by
+  induction x using TauCeti.BrauerGroup.inductionOn with
+  | h A =>
+    rw [index_mk]
+    exact ((TauCeti.BrauerGroup.mk_mem_ker_baseChange_iff_isSplittingField K L).1
+      h).index_dvd_finrank
+
+/-- **A Brauer class has a finite separable splitting field of degree its index.** With
+`BrauerGroup.index_dvd_finrank_of_baseChange_eq_one`, this makes the index the least degree of a
+finite splitting field. -/
+theorem exists_finrank_eq_index_and_baseChange_eq_one (x : BrauerGroup.{u, u} K) :
+    ∃ (L : Type u) (_ : Field L) (_ : Algebra K L), FiniteDimensional K L ∧
+      Algebra.IsSeparable K L ∧ Module.finrank K L = index x ∧
+      TauCeti.BrauerGroup.baseChange K L x = 1 := by
+  induction x using TauCeti.BrauerGroup.inductionOn with
+  | h A =>
+    obtain ⟨L, _, _, hfin, hsep, hL, hsplit⟩ :=
+      TauCeti.Algebra.exists_isSplittingField_finrank_eq_index K A
+    exact ⟨L, _, _, hfin, hsep, by rw [hL, index_mk],
+      (TauCeti.BrauerGroup.mk_mem_ker_baseChange_iff_isSplittingField K L).2 hsplit⟩
+
+/-- **The index of a Brauer class divides `[L : K]` times the index of its scalar extension to
+`L`.** Together with `BrauerGroup.index_baseChange_dvd`, this bounds the index of `x` from both
+sides by that of its scalar extension.
+
+No finiteness of `L / K` is assumed; when `L / K` is infinite, `Module.finrank K L = 0` and the
+statement holds trivially. -/
+theorem index_dvd_finrank_mul_index_baseChange (L : Type u) [Field L] [Algebra K L]
+    (x : BrauerGroup.{u, u} K) :
+    index x ∣ Module.finrank K L * index (TauCeti.BrauerGroup.baseChange K L x) := by
+  -- A splitting field `M` of the scalar extension, of degree its index over `L`, splits `x`.
+  obtain ⟨M, _, _, -, -, hM, hsplit⟩ :=
+    exists_finrank_eq_index_and_baseChange_eq_one (TauCeti.BrauerGroup.baseChange K L x)
+  let _ : Algebra K M := ((algebraMap L M).comp (algebraMap K L)).toAlgebra
+  have : IsScalarTower K L M := .of_algebraMap_eq' rfl
+  rw [← hM, Module.finrank_mul_finrank]
+  refine index_dvd_finrank_of_baseChange_eq_one ?_
+  rw [← TauCeti.BrauerGroup.baseChange_comp K L M, MonoidHom.comp_apply, hsplit]
 
 /-- **A Brauer class is represented in every degree divisible by its index**: if the index of `x`
 divides `a ≠ 0`, then `x` is the class of a central simple algebra of degree `a`, a matrix algebra

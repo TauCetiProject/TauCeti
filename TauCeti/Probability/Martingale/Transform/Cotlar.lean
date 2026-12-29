@@ -26,7 +26,9 @@ for the maximal truncation `T★f = supⱼ ‖Tⱼ f‖`, where
 
 The statements here are made for an arbitrary terminal function `G` and an arbitrary family `T`
 of functions with `Tⱼ` almost everywhere strongly measurable at level `j`; the transform
-structure enters only through the localized weak bound.
+structure enters only through the localized weak bound. They are applied to operator-valued
+martingale transforms in `TauCeti.Probability.Martingale.Transform.Cotlar.Window` and
+`TauCeti.Probability.Martingale.Transform.Cotlar.Path`.
 
 * `TauCeti.ae_iSup_eNorm_le_conditionalMaxPower_add_iSup_condLExp`: if
   `μ (A ∩ {‖G - Tⱼ‖ > t}) ≤ t⁻¹ ∫_A hⱼ` for all sets `A` of level `j` with finite measure and all
@@ -35,6 +37,10 @@ structure enters only through the localized weak bound.
 * `TauCeti.ae_iSup_eNorm_le_conditionalMaxPower_add_conditionalMaxPower_one`: **Cotlar's
   inequality**. If the weak `L¹` norm of `1_A (G - Tⱼ)` is at most `K ∫_A ‖f - Eⱼ f‖`, then
   `supⱼ ‖Tⱼ‖ ≤ 2 ^ (1 / δ - 1) M_δ G + (2 / (1 - δ)) ^ (1 / δ) K M₁ f` almost everywhere.
+* `AEMeasurable.eLorentzNorm_le_mul_eLpNorm_of_ae_le_conditionalMaxPower`: an almost everywhere
+  measurable function `S` with values in `[0, ∞]` that satisfies the inequality at the single
+  exponent `δ = 1 / 2`, that is `S ≤ 2 M_{1/2} G + 16 K M₁ f` almost everywhere, satisfies
+  `‖S‖_{1, ∞} ≤ 48 K ‖f‖₁` when `‖G‖_{1, ∞} ≤ K ‖f‖₁`.
 * `TauCeti.eLorentzNorm_iSup_eNorm_le_mul_eLpNorm_of_localized_weak_bound`: if moreover
   `‖G‖_{1, ∞} ≤ K ‖f‖₁`, then `‖supⱼ ‖Tⱼ‖‖_{1, ∞} ≤ 48 K ‖f‖₁`. For a transform of weak type
   `(1, 1)` with norm `K` this bounds the maximal truncation `T★` from `L¹` to weak `L¹` by `48 K`.
@@ -195,7 +201,51 @@ end Preorder
 section LinearOrder
 
 variable [LinearOrder ι] {F : Filtration ι m₀} [SigmaFiniteFiltration μ F]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- **From Cotlar's inequality to weak type `(1, 1)`.** Let `‖G‖_{1, ∞} ≤ K ‖f‖₁`, and let `S` be an
+almost everywhere measurable function with values in `[0, ∞]` that satisfies Cotlar's inequality at
+the exponent `δ = 1 / 2`: almost everywhere
+
+`S ≤ 2 M_{1/2} G + 16 K M₁ f`.
+
+Then `‖S‖_{1, ∞} ≤ 48 K ‖f‖₁`. -/
+theorem _root_.AEMeasurable.eLorentzNorm_le_mul_eLpNorm_of_ae_le_conditionalMaxPower
+    {ε ε' : Type*} [TopologicalSpace ε] [ContinuousENorm ε] [TopologicalSpace ε']
+    [ContinuousENorm ε'] {G : Ω → ε'} {S : Ω → ℝ≥0∞} (hS : AEMeasurable S μ) {f : Ω → ε} {K : ℝ≥0}
+    (hGK : eLorentzNorm G 1 ∞ μ ≤ K * eLpNorm f 1 μ)
+    (h : ∀ᵐ ω ∂μ, S ω ≤ 2 * conditionalMaxPower μ F (1 / 2) G ω +
+      16 * K * conditionalMaxPower μ F 1 f ω) :
+    eLorentzNorm S 1 ∞ μ ≤ 48 * K * eLpNorm f 1 μ := by
+  -- Doob's weak-type inequalities for `M_{1/2}` on weak `L¹` and for `M₁` on `L¹`.
+  have hM : eLorentzNorm (conditionalMaxPower μ F (1 / 2) G) 1 ∞ μ ≤ 4 * (K * eLpNorm f 1 μ) := by
+    have h := eLorentzNorm_conditionalMaxPower_le (μ := μ) (F := F) (p := 1) (δ := 1 / 2)
+      (by norm_num) (by norm_num) G
+    have h4 : ENNReal.ofReal (1 / (1 - 1 / 2 : ℝ)) ^ (1 / (1 / 2 : ℝ)) = 4 := by
+      rw [show (1 / (1 - 1 / 2 : ℝ)) = 2 by norm_num, show (1 / (1 / 2 : ℝ)) = 2 by norm_num,
+        ENNReal.ofReal_ofNat, ENNReal.rpow_two]
+      norm_num
+    rw [ENNReal.ofReal_one, h4] at h
+    exact h.trans (mul_le_mul_right hGK _)
+  have hM₁ : eLorentzNorm (conditionalMaxPower μ F 1 f) 1 ∞ μ ≤ eLpNorm f 1 μ := by
+    simpa using eLorentzNorm_conditionalMaxPower_le_eLpNorm (μ := μ) (F := F) (p := 1) (δ := 1)
+      one_pos le_rfl f
+  have hMG := (measurable_conditionalMaxPower (μ := μ) F (1 / 2) G).aestronglyMeasurable (μ := μ)
+  have hMf := (measurable_conditionalMaxPower (μ := μ) F 1 f).aestronglyMeasurable (μ := μ)
+  calc eLorentzNorm S 1 ∞ μ
+      ≤ eLorentzNorm ((fun ω => 2 * conditionalMaxPower μ F (1 / 2) G ω) +
+          fun ω => 16 * (K : ℝ≥0∞) * conditionalMaxPower μ F 1 f ω) 1 ∞ μ :=
+        eLorentzNorm_mono_eNorm_ae hS.aestronglyMeasurable (h.mono fun ω hω => by simpa using hω)
+    _ ≤ ENNReal.ofReal (2 ^ ((1 : ℝ≥0∞)⁻¹).toReal) *
+          (eLorentzNorm (fun ω => 2 * conditionalMaxPower μ F (1 / 2) G ω) 1 ∞ μ +
+            eLorentzNorm (fun ω => 16 * (K : ℝ≥0∞) * conditionalMaxPower μ F 1 f ω) 1 ∞ μ) :=
+        eLorentzNorm_add_le le_top
+    _ ≤ 2 * (2 * (4 * (K * eLpNorm f 1 μ)) + 16 * K * eLpNorm f 1 μ) := by
+        rw [eLorentzNorm_const_mul_ennreal _ hMG, eLorentzNorm_const_mul_ennreal _ hMf]
+        simp only [inv_one, ENNReal.toReal_one, Real.rpow_one, ENNReal.ofReal_ofNat]
+        gcongr
+    _ = 48 * K * eLpNorm f 1 μ := by ring
+
+variable [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
 /-- **Weak type `(1, 1)` of the maximal truncation.** Let `G` be almost everywhere strongly
 measurable with `‖G‖_{1, ∞} ≤ K ‖f‖₁`, and let each `T j` be almost everywhere strongly
@@ -215,43 +265,13 @@ theorem eLorentzNorm_iSup_eNorm_le_mul_eLpNorm_of_localized_weak_bound {G : Ω �
       eLorentzNorm (A.indicator fun x => G x - T j x) 1 ∞ μ ≤
         K * ∫⁻ x in A, ‖f x - μ[f | F j] x‖ₑ ∂μ) :
     eLorentzNorm (fun ω => ⨆ j, ‖T j ω‖ₑ) 1 ∞ μ ≤ 48 * K * eLpNorm f 1 μ := by
-  have hpt := ae_iSup_eNorm_le_conditionalMaxPower_add_conditionalMaxPower_one
-    (δ := 1 / 2) (by norm_num) (by norm_num) hG hT f K hloc
-  have hc₁ : (2 : ℝ≥0∞) ^ (1 / (1 / 2 : ℝ) - 1) = 2 := by norm_num
-  have hc₂ : ENNReal.ofReal ((2 / (1 - 1 / 2 : ℝ)) ^ (1 / (1 / 2 : ℝ))) = 16 := by
-    rw [show (2 / (1 - 1 / 2 : ℝ)) ^ (1 / (1 / 2 : ℝ)) = 16 by norm_num]
-    exact ENNReal.ofReal_ofNat 16
-  rw [hc₁, hc₂] at hpt
-  -- Doob's weak-type inequalities for `M_{1/2}` on weak `L¹` and for `M₁` on `L¹`.
-  have hM : eLorentzNorm (conditionalMaxPower μ F (1 / 2) G) 1 ∞ μ ≤ 4 * (K * eLpNorm f 1 μ) := by
-    have h := eLorentzNorm_conditionalMaxPower_le (μ := μ) (F := F) (p := 1) (δ := 1 / 2)
-      (by norm_num) (by norm_num) G
-    have h4 : ENNReal.ofReal (1 / (1 - 1 / 2 : ℝ)) ^ (1 / (1 / 2 : ℝ)) = 4 := by
-      rw [show (1 / (1 - 1 / 2 : ℝ)) = 2 by norm_num, show (1 / (1 / 2 : ℝ)) = 2 by norm_num,
-        ENNReal.ofReal_ofNat, ENNReal.rpow_two]
-      norm_num
-    rw [ENNReal.ofReal_one, h4] at h
-    exact h.trans (mul_le_mul_right hGK _)
-  have hM₁ : eLorentzNorm (conditionalMaxPower μ F 1 f) 1 ∞ μ ≤ eLpNorm f 1 μ := by
-    simpa using eLorentzNorm_conditionalMaxPower_le_eLpNorm (μ := μ) (F := F) (p := 1) (δ := 1)
-      one_pos le_rfl f
-  have hsup : AEStronglyMeasurable (fun ω => ⨆ j, ‖T j ω‖ₑ) μ :=
-    (AEMeasurable.iSup fun j => ((hT j).mono (F.le j)).eNorm).aestronglyMeasurable
-  have hMG := (measurable_conditionalMaxPower (μ := μ) F (1 / 2) G).aestronglyMeasurable (μ := μ)
-  have hMf := (measurable_conditionalMaxPower (μ := μ) F 1 f).aestronglyMeasurable (μ := μ)
-  calc eLorentzNorm (fun ω => ⨆ j, ‖T j ω‖ₑ) 1 ∞ μ
-      ≤ eLorentzNorm ((fun ω => 2 * conditionalMaxPower μ F (1 / 2) G ω) +
-          fun ω => 16 * (K : ℝ≥0∞) * conditionalMaxPower μ F 1 f ω) 1 ∞ μ :=
-        eLorentzNorm_mono_eNorm_ae hsup (hpt.mono fun ω hω => by simpa using hω)
-    _ ≤ ENNReal.ofReal (2 ^ ((1 : ℝ≥0∞)⁻¹).toReal) *
-          (eLorentzNorm (fun ω => 2 * conditionalMaxPower μ F (1 / 2) G ω) 1 ∞ μ +
-            eLorentzNorm (fun ω => 16 * (K : ℝ≥0∞) * conditionalMaxPower μ F 1 f ω) 1 ∞ μ) :=
-        eLorentzNorm_add_le le_top
-    _ ≤ 2 * (2 * (4 * (K * eLpNorm f 1 μ)) + 16 * K * eLpNorm f 1 μ) := by
-        rw [eLorentzNorm_const_mul_ennreal _ hMG, eLorentzNorm_const_mul_ennreal _ hMf]
-        simp only [inv_one, ENNReal.toReal_one, Real.rpow_one, ENNReal.ofReal_ofNat]
-        gcongr
-    _ = 48 * K * eLpNorm f 1 μ := by ring
+  have hS : AEMeasurable (fun ω => ⨆ j, ‖T j ω‖ₑ) μ :=
+    .iSup fun j => ((hT j).mono (F.le j)).eNorm
+  refine hS.eLorentzNorm_le_mul_eLpNorm_of_ae_le_conditionalMaxPower (F := F) hGK ?_
+  filter_upwards [ae_iSup_eNorm_le_conditionalMaxPower_add_conditionalMaxPower_one (δ := 1 / 2)
+    (by norm_num) (by norm_num) hG hT f K hloc] with ω hω
+  norm_num at hω ⊢
+  exact hω
 
 end LinearOrder
 

@@ -38,6 +38,8 @@ immigration.
   `σ² / m + m`, where `σ²` is the extended variance of `ν`.
 * `MeasureTheory.Measure.isProbabilityMeasure_map_weighted_sub_one_iff`: `ν̂ - 1` is a probability
   measure exactly when `m` is neither `0` nor `∞`.
+* `MeasureTheory.Measure.integrable_log_map_weighted_sub_one_iff`: if `m` is finite, `ν̂ - 1` has a
+  finite logarithmic moment exactly when `ν` has a finite `L log L` moment.
 * `MeasureTheory.Measure.gwKernel_conv_weighted_apply_singleton`: from `n + 1` parents, one of
   them size-biased, the next generation has `k` individuals with probability
   `k ν^{*(n + 1)} {k} / ((n + 1) m)`.
@@ -90,6 +92,38 @@ theorem isProbabilityMeasure_map_weighted_sub_one_iff {ν : Measure ℕ} :
   rw [isProbabilityMeasure_map_iff (measurable_of_countable _).aemeasurable,
     isProbabilityMeasure_weighted_iff]
   simp only [ENNReal.coe_natCast, ← offspringMean_def, pos_iff_ne_zero]
+
+/-- **The `L log L` condition as a logarithmic moment.** For an offspring law `ν` of finite mean,
+the size-biased offspring law shifted down by one has a finite logarithmic moment exactly when
+`k ↦ k log k` is integrable for `ν`. -/
+theorem integrable_log_map_weighted_sub_one_iff {ν : Measure ℕ} (hm : ν.offspringMean ≠ ∞) :
+    Integrable (fun k : ℕ ↦ Real.log k) ((ν.weighted fun k : ℕ ↦ (k : ℝ≥0)).map (· - 1)) ↔
+      Integrable (fun k : ℕ ↦ (k : ℝ) * Real.log k) ν := by
+  have hmeas (f : ℕ → ℝ) : AEStronglyMeasurable f ν :=
+    (measurable_of_countable f).aestronglyMeasurable
+  rw [integrable_map_measure (measurable_of_countable _).aestronglyMeasurable
+    (measurable_of_countable _).aemeasurable, integrable_weighted_iff
+    (measurable_of_countable _).aemeasurable (by simpa [← offspringMean_def] using hm)]
+  simp only [Function.comp_apply, NNReal.smul_def, NNReal.coe_natCast, smul_eq_mul]
+  -- The two integrands differ by at most `k`, which is integrable.
+  have hdiff :
+      Integrable (fun k : ℕ ↦ (k : ℝ) * Real.log k - k * Real.log ((k - 1 : ℕ) : ℝ)) ν := by
+    refine (offspringMean_lt_top_iff.1 hm.lt_top).mono' (hmeas _) (.of_forall fun k ↦ ?_)
+    rcases k with _ | _ | k
+    · simp
+    · simp
+    have hk : (0 : ℝ) < k + 1 := by positivity
+    have hle : Real.log (k + 1 + 1) - Real.log (k + 1) ≤ 1 := by
+      rw [← Real.log_div (by positivity) hk.ne']
+      refine (Real.log_le_sub_one_of_pos (by positivity)).trans ?_
+      rw [sub_le_iff_le_add, div_le_iff₀ hk]
+      linarith [k.cast_nonneg (α := ℝ)]
+    have hge : Real.log (k + 1) ≤ Real.log (k + 1 + 1) := Real.log_le_log hk (by linarith)
+    push_cast [Nat.add_sub_cancel]
+    rw [← mul_sub, Real.norm_of_nonneg (mul_nonneg (by positivity) (sub_nonneg.2 hge))]
+    exact mul_le_of_le_one_right (by positivity) hle
+  simpa using (integrable_add_iff_integrable_right' hdiff
+    (g := fun k : ℕ ↦ (k : ℝ) * Real.log ((k - 1 : ℕ) : ℝ))).symm
 
 /-- The offspring sum with one size-biased summand has the usual transition mass multiplied
 by the new population size and divided by the mean total offspring count. This includes

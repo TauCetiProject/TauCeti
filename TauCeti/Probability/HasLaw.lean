@@ -52,8 +52,9 @@ Nonnegative random variables whose real coercions have a common law are identica
 
 Finite product laws are characterized by coordinate independence and marginal laws, and the
 common factor of a product law of a random vector under a probability measure is itself a
-probability measure; measurable equivalences let these characterizations pass to other
-representations.
+probability measure. A random vector with a finite product law lies in a measurable box with
+probability the product of the masses of its sides. Measurable equivalences let these
+characterizations pass to other representations.
 
 ## Main results
 
@@ -62,6 +63,8 @@ representations.
 * `ProbabilityTheory.HasLaw.isProbabilityMeasure_of_pi` — if a random vector has the product law
   `μ ^ ι` of a σ-finite `μ` under a probability measure and `ι` is nonempty, then `μ` is a
   probability measure;
+* `ProbabilityTheory.HasLaw.measure_forall_mem_of_pi` — a random vector with a finite product
+  law lies in a measurable box with probability the product of the masses of its sides;
 * `MeasurableEquiv.hasLaw_map_iff` — laws transport in both directions along a measurable
   equivalence;
 * `ProbabilityTheory.HasLaw.ae` — almost-everywhere properties of a law transfer to any random
@@ -166,6 +169,19 @@ theorem _root_.ProbabilityTheory.HasLaw.isProbabilityMeasure_of_pi {Ω ι E : Ty
   rw [Measure.pi_univ, Finset.prod_const, Finset.card_univ] at h
   exact ⟨by rw [← ENNReal.pow_rpow_inv_natCast (Fintype.card_ne_zero (α := ι)) (μ Set.univ), h,
     ENNReal.one_rpow]⟩
+
+/-- A random vector with a finite product law lies in a box of measurable sides with
+probability the product of the masses of the sides. -/
+theorem _root_.ProbabilityTheory.HasLaw.measure_forall_mem_of_pi {Ω ι : Type*}
+    [MeasurableSpace Ω] [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
+    {μ : ∀ i, Measure (α i)} [∀ i, SigmaFinite (μ i)] {P : Measure Ω} {X : Ω → ∀ i, α i}
+    (hX : HasLaw X (Measure.pi μ) P) {s : ∀ i, Set (α i)} (hs : ∀ i, MeasurableSet (s i)) :
+    P {ω | ∀ i, X ω i ∈ s i} = ∏ i, μ i (s i) := by
+  have hset : {ω | ∀ i, X ω i ∈ s i} = X ⁻¹' Set.univ.pi s := by
+    ext ω
+    simp
+  rw [hset]
+  exact (hX.measure_eq (MeasurableSet.univ_pi hs)).trans (Measure.pi_pi μ s)
 
 /-- Transport by a measurable equivalence can be undone when identifying a law. -/
 theorem _root_.MeasurableEquiv.hasLaw_map_iff {Ω α β : Type*}

@@ -285,4 +285,16 @@ theorem prodRight_prodCongrOfBaseChange_apply (e : S ⊗[R] M ≃ₗ[S] S ⊗[R]
       Prod.map e f (TensorProduct.prodRight R S S M M' x) := by
   rw [prodCongrOfBaseChange_apply, LinearEquiv.apply_symm_apply]
 
+/-- Scalar extension commutes with the product of linear equivalences under tensor
+distributivity. -/
+theorem baseChange_prodCongr (e : M ≃ₗ[R] N) (f : M' ≃ₗ[R] N') :
+    (e.prodCongr f).baseChange R S _ _ =
+      (e.baseChange R S _ _).prodCongrOfBaseChange (f.baseChange R S _ _) := by
+  ext x
+  induction x using TensorProduct.inductionOn with
+  | tmul a p =>
+    apply (TensorProduct.prodRight R S S N N').injective
+    simp [prodCongr_apply, Prod.map]
+  | add x y hx hy => simp [hx, hy]
+
 end LinearEquiv

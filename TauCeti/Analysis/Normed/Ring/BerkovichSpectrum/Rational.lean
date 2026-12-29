@@ -33,8 +33,8 @@ Over a nontrivially normed ultrametric field, rational subspaces descend along b
 dense image. In particular completion preserves and reflects rationality.
 
 The loci of weak comparisons of an evaluation with a rational power of a unit value are
-rational subspaces (`isRationalSubset_setOfPred_apply_le_rpow` and
-`isRationalSubset_setOfPred_rpow_le_apply`). Their intersections give rational bands.
+rational subspaces (`Units.isRationalSubset_setOfPred_apply_le_rpow` and
+`Units.isRationalSubset_setOfPred_rpow_le_apply`). Their intersections give rational bands.
 
 ## References
 
@@ -294,7 +294,7 @@ private theorem unit_rpow_comparison (x : Spectrum A) (z : Aˣ) (m : ℤ)
   exact ⟨hp, he⟩
 
 /-- The upper bound by a rational power of a unit value defines a rational subspace. -/
-theorem isRationalSubset_setOfPred_apply_le_rpow (z : Aˣ) (a : A) (m : ℤ)
+theorem _root_.Units.isRationalSubset_setOfPred_apply_le_rpow (z : Aˣ) (a : A) (m : ℤ)
     {n : ℕ} (hn : n ≠ 0) :
     IsRationalSubset {x : Spectrum A | x a ≤ x z ^ ((m : ℝ) / n)} := by
   have h : IsRationalSubset (rationalSubset {a ^ n} ↑(z ^ m)) :=
@@ -307,7 +307,7 @@ theorem isRationalSubset_setOfPred_apply_le_rpow (z : Aˣ) (a : A) (m : ℤ)
     mem_ofPred_eq]
 
 /-- The lower bound by a rational power of a unit value defines a rational subspace. -/
-theorem isRationalSubset_setOfPred_rpow_le_apply (z : Aˣ) (a : A) (m : ℤ)
+theorem _root_.Units.isRationalSubset_setOfPred_rpow_le_apply (z : Aˣ) (a : A) (m : ℤ)
     {n : ℕ} (hn : n ≠ 0) :
     IsRationalSubset {x : Spectrum A | x z ^ ((m : ℝ) / n) ≤ x a} := by
   have h : IsRationalSubset (rationalSubset {↑(z ^ m)} (a ^ n)) :=

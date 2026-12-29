@@ -209,6 +209,15 @@ noncomputable def mixedComplexHomologyIso (n : ℕ) {i : ℤ} (h : n = i) :
 
 open ComplexShape in
 variable (R A) in
+/-- `mixedComplexHomologyIso` is the identification of the homology of an extension by zero, applied
+to the normalized Hochschild complex. -/
+lemma mixedComplexHomologyIso_eq_extendHomologyIso (n : ℕ) {i : ℤ} (h : n = i) :
+    mixedComplexHomologyIso R A n h =
+      (chainComplex R A).extendHomologyIso embeddingDownNatDownInt h :=
+  (rfl)
+
+open ComplexShape in
+variable (R A) in
 /-- `mixedComplexHomologyIso` sends the class of a cycle of the extension by zero to the class of
 the corresponding cycle of the normalized Hochschild complex. -/
 @[reassoc (attr := simp), elementwise (attr := simp)]

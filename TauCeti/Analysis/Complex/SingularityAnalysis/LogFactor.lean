@@ -17,6 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.RCLike.Basic
 
 /-!
 # The logarithmic factor and the standard functions of singularity analysis
@@ -55,7 +56,8 @@ coefficients at `0` are the coefficients of any power series that represents it 
 * `TauCeti.differentiableOn_standardFn_ball`,
   `TauCeti.exists_one_lt_differentiableOn_standardFn_deltaDomain`: holomorphy of the standard
   functions on the unit disc and on Δ-domains.
-* `TauCeti.standardCoeff_eq_of_hasSum`: the Taylor coefficients of `standardFn α β` are the
+* `TauCeti.hasSum_standardFn`, `TauCeti.standardCoeff_eq_of_hasSum`: the Taylor coefficients of
+  `standardFn α β` give its power series on the unit disc and are the
   coefficients of any power series representing it on a disc about `0`; for instance
   `standardCoeff α 0 n = Ring.choose (α + n - 1) n` and `standardCoeff 0 1 n = 1 / (n + 1)`.
 
@@ -211,10 +213,7 @@ theorem exists_one_lt_re_logFactor_pos :
   · exact re_logFactor_pos_of_re_lt_one h
   refine re_logFactor_pos_of_norm_one_sub_le hz ?_
   -- `‖1 - z‖ ^ 2 = 1 - 2 re z + ‖z‖ ^ 2 ≤ 1 - 2 + (1 + 1 / 100) ^ 2 ≤ (1 / 6) ^ 2`
-  have hsq : ‖1 - z‖ ^ 2 = 1 - 2 * z.re + ‖z‖ ^ 2 := by
-    rw [Complex.sq_norm, Complex.sq_norm, normSq_apply, normSq_apply, sub_re, sub_im, one_re,
-      one_im]
-    ring
+  have hsq : ‖1 - z‖ ^ 2 = 1 - 2 * z.re + ‖z‖ ^ 2 := RCLike.norm_one_sub_sq z
   have hzR2 : ‖z‖ ^ 2 ≤ (1 + 1 / 100) ^ 2 := pow_le_pow_left₀ (norm_nonneg z) hzR.le 2
   refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by norm_num) two_ne_zero).1 ?_
   linarith
@@ -269,17 +268,22 @@ theorem exists_one_lt_differentiableOn_standardFn_deltaDomain :
 
 /-! ### The Taylor coefficients of the standard functions -/
 
+/-- The standard function is the sum of its Taylor series on the open unit disc. -/
+theorem hasSum_standardFn (α β : ℂ) (hz : ‖z‖ < 1) :
+    HasSum (fun n ↦ standardCoeff α β n * z ^ n) (standardFn α β z) := by
+  simpa only [standardCoeff_def, div_eq_inv_mul, sub_zero, smul_eq_mul, mul_assoc,
+    mul_comm (z ^ _)] using
+    Complex.hasSum_taylorSeries_on_ball (differentiableOn_standardFn_ball α β)
+      (mem_ball_zero_iff.2 hz)
+
 /-- The Taylor coefficients of a standard function are the coefficients of any power series
 representing it on a disc about `0`. -/
 theorem standardCoeff_eq_of_hasSum {a : ℕ → ℂ} {r : ℝ} (hr : 0 < r)
     (ha : ∀ z ∈ ball (0 : ℂ) r, HasSum (fun n ↦ a n * z ^ n) (standardFn α β z)) (n : ℕ) :
     standardCoeff α β n = a n := by
-  refine congrFun (eq_of_forall_norm_lt_hasSum_mul_pow (lt_min hr one_pos) (fun z hz ↦ ?_)
-    fun z hz ↦ ha z (mem_ball_zero_iff.2 (hz.trans_le (min_le_left _ _)))) n
-  convert Complex.hasSum_taylorSeries_on_ball (differentiableOn_standardFn_ball α β)
-    (mem_ball_zero_iff.2 (hz.trans_le (min_le_right _ _))) using 2 with m
-  rw [standardCoeff_def, smul_eq_mul, smul_eq_mul, sub_zero]
-  ring
+  exact congrFun (eq_of_forall_norm_lt_hasSum_mul_pow (lt_min hr one_pos)
+    (fun _ hz ↦ hasSum_standardFn α β (lt_min_iff.1 hz).2)
+    fun z hz ↦ ha z (mem_ball_zero_iff.2 (lt_min_iff.1 hz).1)) n
 
 /-- Without logarithmic factor, the Taylor coefficients of `(1 - z) ^ (-α)` are the generalized
 binomial coefficients `Ring.choose (α + n - 1) n`. -/

@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Berkovich
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
 public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.Rational
-import TauCeti.RingTheory.Huber.OpenIdeal
 
 /-!
 # Traces of rational subsets of the adic spectrum on the Berkovich spectrum
