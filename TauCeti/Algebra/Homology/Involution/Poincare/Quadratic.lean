@@ -307,6 +307,29 @@ theorem orthogonalSum_form : (X.orthogonalSum Y).form =
       (homologyMap (J.quadraticPairingComplexMap (J.formDualComplexMap biprod.inr)) n).hom Y.form :=
   rfl
 
+/-- The pullback of the quadratic structure of an orthogonal sum along `ψ` is the sum of the
+pullbacks of the two structures along the components of `ψ`. -/
+theorem homologyMap_orthogonalSum_form (ψ : K ⟶ J.formDualComplex (X.complex ⊞ Y.complex)) :
+    (homologyMap (J.quadraticPairingComplexMap ψ) n).hom (X.orthogonalSum Y).form =
+      (homologyMap (J.quadraticPairingComplexMap
+          (ψ ≫ J.formDualComplexMap biprod.inl)) n).hom X.form +
+        (homologyMap (J.quadraticPairingComplexMap
+          (ψ ≫ J.formDualComplexMap biprod.inr)) n).hom Y.form := by
+  rw [orthogonalSum_form, map_add, homologyMap_quadraticPairingComplexMap_comp_apply,
+    homologyMap_quadraticPairingComplexMap_comp_apply]
+
+/-- The transport of the quadratic structure of an orthogonal sum along `ψ` is the sum of the
+transports of the two structures along the components of `ψ`. -/
+theorem homologyMap_formDualComplexMap_orthogonalSum_form
+    {C : ChainComplex (ModuleCat.{v} R) ℤ} (ψ : X.complex ⊞ Y.complex ⟶ C) :
+    (homologyMap (J.quadraticPairingComplexMap (J.formDualComplexMap ψ)) n).hom
+        (X.orthogonalSum Y).form =
+      (homologyMap (J.quadraticPairingComplexMap
+          (J.formDualComplexMap (biprod.inl ≫ ψ))) n).hom X.form +
+        (homologyMap (J.quadraticPairingComplexMap
+          (J.formDualComplexMap (biprod.inr ≫ ψ))) n).hom Y.form := by
+  rw [homologyMap_orthogonalSum_form, formDualComplexMap_comp, formDualComplexMap_comp]
+
 /-- Symmetrization preserves orthogonal sums. -/
 @[simp]
 theorem symmetrize_orthogonalSum :
@@ -363,6 +386,7 @@ theorem ofForm_form :
 
 /-- **The symmetrization of the complex of a quadratic form** `b` is the symmetric Poincaré complex
 of the nonsingular symmetric form `b + bᵗ`. -/
+@[simp]
 theorem symmetrize_ofForm :
     (ofForm P b hb).symmetrize =
       SymmetricPoincareComplex.ofForm P _
@@ -416,11 +440,11 @@ theorem homologyMap_ofForm_form (g : P ⟶ P') :
 theorem exists_iso_orthogonalSum_ofForm :
     ∃ e : ((ofForm P b hb).orthogonalSum (ofForm P' b' hb')).complex ≅
         (ofForm (.of R (P × P')) ((J.formDualProdEquiv P P').toLinearMap ∘ₗ b.prodMap b')
-          (bijective_formDualProdEquiv_comp_prodMap_add_formTranspose_self hb hb')).complex,
+          (formDualProdEquiv_comp_prodMap_add_formTranspose_self_bijective hb hb')).complex,
       (homologyMap (J.quadraticPairingComplexMap (J.formDualComplexMap e.hom)) 0).hom
           ((ofForm P b hb).orthogonalSum (ofForm P' b' hb')).form =
         (ofForm (.of R (P × P')) ((J.formDualProdEquiv P P').toLinearMap ∘ₗ b.prodMap b')
-          (bijective_formDualProdEquiv_comp_prodMap_add_formTranspose_self hb hb')).form := by
+          (formDualProdEquiv_comp_prodMap_add_formTranspose_self_bijective hb hb')).form := by
   let S := single (ModuleCat.{v} R) (down ℤ) 0
   have := preservesBinaryBiproducts_of_preservesBiproducts S
   let e : (S.obj P ⊞ S.obj P') ≅ S.obj (.of R (P × P')) :=
@@ -434,7 +458,7 @@ theorem exists_iso_orthogonalSum_ofForm :
   -- The inverse of the symmetrization of the orthogonal sum is the product of the inverses.
   have hs (f : J.FormDual (P × P')) :
       (LinearEquiv.ofBijective _
-          (bijective_formDualProdEquiv_comp_prodMap_add_formTranspose_self hb hb')).symm f =
+          (formDualProdEquiv_comp_prodMap_add_formTranspose_self_bijective hb hb')).symm f =
         ((LinearEquiv.ofBijective _ hb).symm (J.formDualMap (LinearMap.inl R P P') f),
           (LinearEquiv.ofBijective _ hb').symm (J.formDualMap (LinearMap.inr R P P') f)) := by
     have h₁ := (LinearEquiv.ofBijective _ hb).apply_symm_apply
@@ -452,7 +476,7 @@ theorem exists_iso_orthogonalSum_ofForm :
         (homologyMap (J.quadraticPairingComplexMap (J.formDualComplexMap
           (biprod.inr : S.obj P' ⟶ S.obj P ⊞ S.obj P'))) 0).hom (ofForm P' b' hb').form) =
       (ofForm (.of R (P × P')) ((J.formDualProdEquiv P P').toLinearMap ∘ₗ b.prodMap b')
-        (bijective_formDualProdEquiv_comp_prodMap_add_formTranspose_self hb hb')).form := by
+        (formDualProdEquiv_comp_prodMap_add_formTranspose_self_bijective hb hb')).form := by
     rw [map_add, homologyMap_quadraticPairingComplexMap_comp_apply,
       homologyMap_quadraticPairingComplexMap_comp_apply, ← formDualComplexMap_comp,
       ← formDualComplexMap_comp, hl, hr, homologyMap_ofForm_form hb, homologyMap_ofForm_form hb',

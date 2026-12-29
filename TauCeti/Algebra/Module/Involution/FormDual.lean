@@ -541,7 +541,7 @@ theorem formTranspose_formDualProdEquiv_comp_prodMap (B : P →ₗ[R] J.FormDual
 
 /-- The orthogonal sum `C` of two forms `B` and `B'` with nonsingular symmetrizations `B + Bᵗ` and
 `B' + B'ᵗ` has nonsingular symmetrization `C + Cᵗ`. -/
-theorem bijective_formDualProdEquiv_comp_prodMap_add_formTranspose_self
+theorem formDualProdEquiv_comp_prodMap_add_formTranspose_self_bijective
     {B : P →ₗ[R] J.FormDual P} {B' : Q →ₗ[R] J.FormDual Q}
     (hB : Function.Bijective (B + J.formTranspose B))
     (hB' : Function.Bijective (B' + J.formTranspose B')) :
