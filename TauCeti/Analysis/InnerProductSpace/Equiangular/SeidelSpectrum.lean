@@ -20,7 +20,7 @@ subspace of dimension `r`, and suppose its Gram matrix `G = I + α S` is essenti
 `G * G = c • G` for some real scalar `c`. Taking traces and using `rank G = r` gives `c = n / r`
 whenever `n > 0` (`Matrix.eq_card_div_finrank_span_of_gram_mul_gram`). Rewriting
 `G * (G - c I) = 0` in terms of the Seidel matrix `S` of the sign graph yields the quadratic
-relation `(S - ρ I)(S + α⁻¹ I) = 0` with `ρ = (n - r) / (α r)`.
+relation `(S - ρ I)(S - (-α⁻¹) I) = 0` with `ρ = (n - r) / (α r)`.
 
 Since the eigenspace of `-α⁻¹` has dimension `n - r`
 (`TauCeti.IsEquiangular.finrank_eigenspace_seidelMatrix`), the complementary eigenspace at `ρ` has
@@ -30,8 +30,8 @@ odd integer. The ambient inner product space need not be finite-dimensional.
 
 ## Main results
 
-* `TauCeti.IsEquiangular.seidelMatrix_sub_mul_add_inv_eq_zero_of_gram_mul_gram`:
-  `(S - ((n - r) / (α * r)) • 1) * (S + α⁻¹ • 1) = 0`.
+* `TauCeti.IsEquiangular.seidelMatrix_sub_smul_one_mul_eq_zero_of_gram_mul_gram`:
+  `(S - ((n - r) / (α * r)) • 1) * (S - (-α⁻¹) • 1) = 0`.
 * `TauCeti.IsEquiangular.finrank_eigenspace_seidelMatrix_div_of_gram_mul_gram`:
   the eigenspace of `S` at `(n - r) / (α * r)` has dimension `r` (so it is an eigenvalue when the
   family is nonempty).
@@ -61,14 +61,14 @@ variable [DecidableEq ι] [DecidableRel (signGraph x).Adj]
 
 /-- If the Gram matrix of a real equiangular family of `n` unit vectors with nonzero angle `α`,
 spanning a subspace of dimension `r`, satisfies `G * G = c • G`, then the Seidel matrix `S` of its
-sign graph satisfies `(S - ((n - r) / (α * r)) • 1) * (S + α⁻¹ • 1) = 0`. -/
-theorem IsEquiangular.seidelMatrix_sub_mul_add_inv_eq_zero_of_gram_mul_gram
+sign graph satisfies `(S - ((n - r) / (α * r)) • 1) * (S - (-α⁻¹) • 1) = 0`. -/
+theorem IsEquiangular.seidelMatrix_sub_smul_one_mul_eq_zero_of_gram_mul_gram
     (hx : IsEquiangular ℝ x α) (hα : α ≠ 0) {c : ℝ}
     (hG : gram ℝ x * gram ℝ x = c • gram ℝ x) :
     ((signGraph x).seidelMatrix ℝ -
         (((Fintype.card ι : ℝ) - finrank ℝ (Submodule.span ℝ (Set.range x))) /
           (α * finrank ℝ (Submodule.span ℝ (Set.range x)))) • 1) *
-      ((signGraph x).seidelMatrix ℝ + α⁻¹ • 1) = 0 := by
+      ((signGraph x).seidelMatrix ℝ - (-α⁻¹) • 1) = 0 := by
   rcases isEmpty_or_nonempty ι with _ | _
   · exact Subsingleton.elim _ _
   have hr := finrank_span_range_ne_zero_of_norm_eq_one (𝕜 := ℝ) hx.norm_eq_one
@@ -80,17 +80,10 @@ theorem IsEquiangular.seidelMatrix_sub_mul_add_inv_eq_zero_of_gram_mul_gram
   have h1 : (signGraph x).seidelMatrix ℝ - ((c - 1) / α) • 1 = α⁻¹ • (gram ℝ x - c • 1) := by
     rw [hx.seidelMatrix_sub_smul_one_eq hα ((c - 1) / α),
       show 1 + α * ((c - 1) / α) = c by field_simp [hα]; ring]
-  rw [hρ, h1, hx.seidelMatrix_add_inv_smul_one_eq hα, smul_mul_smul_comm]
+  rw [hρ, h1, show (signGraph x).seidelMatrix ℝ - (-α⁻¹) • 1 =
+      (signGraph x).seidelMatrix ℝ + α⁻¹ • 1 by rw [neg_smul, sub_neg_eq_add],
+    hx.seidelMatrix_add_inv_smul_one_eq hα, smul_mul_smul_comm]
   simp [sub_mul, hG]
-
-private theorem IsEquiangular.seidelMatrix_sub_mul_sub_neg_inv_eq_zero_of_gram_mul_gram
-    (hx : IsEquiangular ℝ x α) (hα : α ≠ 0) {c : ℝ}
-    (hG : gram ℝ x * gram ℝ x = c • gram ℝ x) :
-    ((signGraph x).seidelMatrix ℝ -
-        (((Fintype.card ι : ℝ) - finrank ℝ (Submodule.span ℝ (Set.range x))) /
-          (α * finrank ℝ (Submodule.span ℝ (Set.range x)))) • 1) *
-      ((signGraph x).seidelMatrix ℝ - (-α⁻¹) • 1) = 0 := by
-  simpa [sub_neg_eq_add] using hx.seidelMatrix_sub_mul_add_inv_eq_zero_of_gram_mul_gram hα hG
 
 /-- If the Gram matrix of a real equiangular family of `n` unit vectors with nonzero angle `α`,
 spanning a subspace of dimension `r`, satisfies `G * G = c • G`, then the eigenspace of the Seidel
@@ -119,7 +112,7 @@ theorem IsEquiangular.finrank_eigenspace_seidelMatrix_div_of_gram_mul_gram
         field_simp [hα, hr]; ring] at hadd
     exact div_ne_zero hcard (mul_ne_zero hα hr) hzero
   have hsum := Matrix.finrank_eigenspace_mulVecLin_add_finrank_eigenspace_of_sub_smul_one_mul_eq_zero
-    (hx.seidelMatrix_sub_mul_sub_neg_inv_eq_zero_of_gram_mul_gram hα hG) hρne
+    (hx.seidelMatrix_sub_smul_one_mul_eq_zero_of_gram_mul_gram hα hG) hρne
   rw [hx.finrank_eigenspace_seidelMatrix hα] at hsum
   have hle : finrank ℝ (Submodule.span ℝ (Set.range x)) ≤ Fintype.card ι := finrank_range_le_card x
   omega
@@ -142,7 +135,7 @@ theorem IsEquiangular.exists_odd_intCast_eq_div_of_gram_mul_gram
   have hm₂ := hx.finrank_eigenspace_seidelMatrix hα
   have hle : finrank ℝ (Submodule.span ℝ (Set.range x)) ≤ Fintype.card ι := finrank_range_le_card x
   exact (signGraph x).exists_odd_intCast_eq_of_seidelMatrix_sub_smul_one_mul_eq_zero
-    (hx.seidelMatrix_sub_mul_sub_neg_inv_eq_zero_of_gram_mul_gram hα hG)
+    (hx.seidelMatrix_sub_smul_one_mul_eq_zero_of_gram_mul_gram hα hG)
     (by rwa [hm₁]) (by rw [hm₁, hm₂]; omega)
 
 /-- If the Gram matrix of a real equiangular family of `n` unit vectors spanning a subspace of
@@ -156,7 +149,7 @@ theorem IsEquiangular.exists_odd_intCast_eq_neg_inv_of_gram_mul_gram
     ∃ k : ℤ, Odd k ∧ -α⁻¹ = k := by
   classical
   have hα : α ≠ 0 := hx.ne_zero_of_finrank_span_lt_card (by omega)
-  have hquad := hx.seidelMatrix_sub_mul_sub_neg_inv_eq_zero_of_gram_mul_gram hα hG
+  have hquad := hx.seidelMatrix_sub_smul_one_mul_eq_zero_of_gram_mul_gram hα hG
   rw [sub_smul_one_mul_sub_smul_one_comm] at hquad
   have hm₁ := hx.finrank_eigenspace_seidelMatrix_div_of_gram_mul_gram hα hG
   have hm₂ := hx.finrank_eigenspace_seidelMatrix hα

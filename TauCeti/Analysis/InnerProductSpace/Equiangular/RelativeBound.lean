@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Equiangular.Basic
 public import TauCeti.Analysis.InnerProductSpace.Gram.SumNormInnerSq
+import TauCeti.Analysis.InnerProductSpace.Equiangular.SeidelSpectrum
 import TauCeti.Analysis.InnerProductSpace.Frame.Tight
-import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.Integrality
-import TauCeti.LinearAlgebra.Eigenspace.Quadratic
 
 /-!
 # The relative bound for unit vectors with small inner products, and equality in it
@@ -26,13 +25,13 @@ eigenvalues, attains equality:
 Conversely, let `x` be a real equiangular family with angle `α ≠ 0` attaining the bound,
 `n (1 - d α²) = d (1 - α²)`, and let `S` be the Seidel matrix of its sign graph. The family is a
 tight frame (`TauCeti.frameOperator_eq_smul_id_of_card_mul_eq`), so its Gram matrix `I + α S` is
-`n / d` times a projection of rank `d`. Hence `(S - ρ I) (S + α⁻¹ I) = 0` for
-`ρ = (n - d) / (α d)`, the eigenvalue `-1/α` has multiplicity `n - d`, and, when `d α² < 1`, the
+`n / d` times a projection of rank `d`, so the family spans the space and its Seidel spectrum
+follows immediately from the general essentially-idempotent results in
+`TauCeti.Analysis.InnerProductSpace.Equiangular.SeidelSpectrum`. Hence `(S - ρ I) (S - (-α⁻¹) I) = 0`
+for `ρ = (n - d) / (α d)`, the eigenvalue `-1/α` has multiplicity `n - d`, and, when `d α² < 1`, the
 eigenvalue `ρ` has multiplicity `d`. If moreover `d + 1 < n` and `n ≠ 2 d`, then `ρ` and `-1/α`
-are odd integers: one of the two eigenspaces has dimension more than `n / 2`, so its eigenvalue is
-rational, the relation `d ρ = (n - d) α⁻¹` makes the other one rational, and a rational Seidel
-eigenvalue of multiplicity at least `2` is an odd integer
-(`SimpleGraph.exists_odd_intCast_eq_of_one_lt_finrank_eigenspace_seidelMatrix`). Both hypotheses
+are odd integers (`TauCeti.IsEquiangular.exists_odd_intCast_eq_div_of_gram_mul_gram`,
+`TauCeti.IsEquiangular.exists_odd_intCast_eq_neg_inv_of_gram_mul_gram`). Both hypotheses
 are needed: the icosahedron has `n = 2 d` and `ρ = √5`, and three lines at `60°` in the plane have
 `n = d + 1` and the even eigenvalue `-1/α = -2`.
 
@@ -100,27 +99,19 @@ theorem IsEquiangular.seidelMatrix_sub_smul_one_mul_eq_zero_of_card_mul_eq
     ((signGraph x).seidelMatrix ℝ -
         ((Fintype.card ι - finrank ℝ E) / (α * finrank ℝ E)) • 1) *
       ((signGraph x).seidelMatrix ℝ - (-α⁻¹) • 1) = 0 := by
-  set S := (signGraph x).seidelMatrix ℝ
-  set G := gram ℝ x
-  rcases eq_or_ne (finrank ℝ E : ℝ) 0 with hd | hd
-  · -- For `d = 0` there are no vectors, and the matrices are empty.
-    have : IsEmpty ι := Fintype.card_eq_zero_iff.1 (by simpa [hd] using hn)
-    exact Subsingleton.elim _ _
-  -- The family is a tight frame, so its Gram matrix satisfies `G * G = (n / d) • G`.
-  have hG : G * G = ((Fintype.card ι : ℝ) / finrank ℝ E) • G :=
-    gram_mul_gram_of_frameOperator_eq_smul_id <|
-      frameOperator_eq_smul_id_of_card_mul_eq hx.norm_eq_one
-        (fun _ _ hij ↦ (hx.norm_inner_eq hij).le) hn
-  -- Both factors are affine in `G = 1 + α • S`.
-  have hS : S = α⁻¹ • (G - 1) := by
-    rw [show G = 1 + α • S from hx.gram_eq, add_sub_cancel_left, smul_smul, inv_mul_cancel₀ hα,
-      one_smul]
-  have key : (S - ((Fintype.card ι - finrank ℝ E) / (α * finrank ℝ E)) • 1) * (S - (-α⁻¹) • 1) =
-      (α⁻¹ * α⁻¹) • (G * G - ((Fintype.card ι : ℝ) / finrank ℝ E) • G) := by
-    rw [hS]
-    simp only [smul_sub, sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, one_mul, mul_one]
-    match_scalars <;> field_simp <;> ring
-  rw [key, hG, sub_self, smul_zero]
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · exact Subsingleton.elim _ _
+  have hd : (finrank ℝ E : ℝ) ≠ 0 := by
+    rintro hd
+    simp [hd] at hn
+  have hT := frameOperator_eq_smul_id_of_card_mul_eq (𝕜 := ℝ) hx.norm_eq_one
+    (fun _ _ hij ↦ (hx.norm_inner_eq hij).le) hn
+  have hspan : finrank ℝ (Submodule.span ℝ (Set.range x)) = finrank ℝ E := by
+    rw [span_range_eq_top_of_frameOperator_eq_smul_id
+      (div_ne_zero (Nat.cast_ne_zero.2 Fintype.card_ne_zero) hd) hT, finrank_top]
+  simpa only [hspan] using
+    hx.seidelMatrix_sub_smul_one_mul_eq_zero_of_gram_mul_gram hα
+      (gram_mul_gram_of_frameOperator_eq_smul_id hT)
 
 /-- **Equality in the relative bound: the multiplicity of `-1/α`.** Let `x` be an equiangular
 family of `n` unit vectors of a real inner product space of dimension `d` with nonzero angle `α`,
@@ -164,39 +155,17 @@ theorem IsEquiangular.finrank_eigenspace_seidelMatrix_div_of_card_mul_eq
       nlinarith
     rw [hd0]
     exact finrank_zero_of_subsingleton
-  have hn0 : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
   have hd0 : (finrank ℝ E : ℝ) ≠ 0 := by
     rintro hd0
     simp [hd0] at hn
-  -- The module is the direct sum of the eigenspaces of `ρ` and `-1/α`, which are distinct since
-  -- `ρ + α⁻¹ = n / (α d)`, and the second has dimension `n - d`.
-  have hquad : (((signGraph x).seidelMatrix ℝ).mulVecLin -
-      ((Fintype.card ι - finrank ℝ E) / (α * finrank ℝ E)) • 1) *
-        (((signGraph x).seidelMatrix ℝ).mulVecLin - (-α⁻¹) • 1) = 0 := by
-    have h := congr(mulVecLin
-      $(hx.seidelMatrix_sub_smul_one_mul_eq_zero_of_card_mul_eq hα hn))
-    simp only [mulVecLin_mul, ← Module.End.mul_eq_comp, map_sub, map_smul, mulVecLin_one,
-      map_zero] at h
-    simpa only [Module.End.one_eq_id] using h
-  have hρ : IsUnit ((Fintype.card ι - finrank ℝ E) / (α * finrank ℝ E) - -α⁻¹ : ℝ) := by
-    have h : (Fintype.card ι - finrank ℝ E) / (α * finrank ℝ E) + α⁻¹ =
-        Fintype.card ι / (α * finrank ℝ E) := by
-      field_simp
-      ring
-    rw [isUnit_iff_ne_zero, sub_neg_eq_add, h]
-    exact div_ne_zero hn0.ne' (mul_ne_zero hα hd0)
-  have hsum := Submodule.finrank_add_eq_of_isCompl
-    (Module.End.isCompl_eigenspace_of_sub_smul_one_mul_eq_zero hquad hρ)
-  rw [Module.finrank_fintype_fun_eq_card,
-    hx.finrank_eigenspace_seidelMatrix_neg_inv_of_card_mul_eq hα hn] at hsum
-  -- `n - d = d α² (n - 1) ≥ 0`.
-  have hle : finrank ℝ E ≤ Fintype.card ι := by
-    have h1 : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Fintype.card_pos
-    have : (finrank ℝ E : ℝ) ≤ Fintype.card ι := by
-      nlinarith [mul_nonneg (mul_nonneg (Nat.cast_nonneg (α := ℝ) (finrank ℝ E)) (sq_nonneg α))
-        (sub_nonneg.2 h1)]
-    exact_mod_cast this
-  omega
+  have hT := frameOperator_eq_smul_id_of_card_mul_eq (𝕜 := ℝ) hx.norm_eq_one
+    (fun _ _ hij ↦ (hx.norm_inner_eq hij).le) hn
+  have hspan : finrank ℝ (Submodule.span ℝ (Set.range x)) = finrank ℝ E := by
+    rw [span_range_eq_top_of_frameOperator_eq_smul_id
+      (div_ne_zero (Nat.cast_ne_zero.2 Fintype.card_ne_zero) hd0) hT, finrank_top]
+  have hres := hx.finrank_eigenspace_seidelMatrix_div_of_gram_mul_gram hα
+    (gram_mul_gram_of_frameOperator_eq_smul_id hT)
+  rwa [hspan] at hres
 
 /-- If `n (1 - d α²) = d (1 - α²)` with `d α² < 1` and `d + 1 < n`, then `d ≥ 2`: for `d = 0` the
 equality forces `n = 0`, and for `d = 1` it forces `n = 1`. -/
@@ -226,7 +195,6 @@ theorem IsEquiangular.exists_odd_intCast_eq_of_card_mul_eq (hx : IsEquiangular �
     (hdn : finrank ℝ E + 1 < Fintype.card ι) (h2d : Fintype.card ι ≠ 2 * finrank ℝ E) :
     (∃ k : ℤ, Odd k ∧ (Fintype.card ι - finrank ℝ E) / (α * finrank ℝ E) = k) ∧
       ∃ k : ℤ, Odd k ∧ -α⁻¹ = k := by
-  classical
   have hd2 := two_le_of_card_mul_eq hd hn hdn
   have hα : α ≠ 0 := by
     rintro rfl
@@ -234,35 +202,15 @@ theorem IsEquiangular.exists_odd_intCast_eq_of_card_mul_eq (hx : IsEquiangular �
     omega
   have hd0 : (finrank ℝ E : ℝ) ≠ 0 := by
     exact_mod_cast (show finrank ℝ E ≠ 0 by omega)
-  have hnd : (Fintype.card ι - finrank ℝ E : ℝ) ≠ 0 := by
-    rw [sub_ne_zero]
-    exact_mod_cast (show Fintype.card ι ≠ finrank ℝ E by omega)
-  have hρ := hx.finrank_eigenspace_seidelMatrix_div_of_card_mul_eq hα hd hn
-  have hθ := hx.finrank_eigenspace_seidelMatrix_neg_inv_of_card_mul_eq hα hn
-  -- Since `n ≠ 2 d`, one of the two eigenspaces has dimension more than `n / 2`, so its eigenvalue
-  -- is an odd integer. The other is rational, as `d ρ = (n - d) α⁻¹`, and has an eigenspace of
-  -- dimension at least `2`, so it is an odd integer as well.
-  rcases lt_or_gt_of_ne h2d with h | h
-  · obtain ⟨k, hk, hkρ⟩ :=
-      (signGraph x).exists_odd_intCast_eq_of_card_lt_two_mul_finrank_eigenspace_seidelMatrix
-        (by omega) (by rw [hρ]; omega)
-    refine ⟨⟨k, hk, hkρ⟩,
-      (signGraph x).exists_odd_intCast_eq_of_one_lt_finrank_eigenspace_seidelMatrix
-        ⟨-(k * finrank ℝ E / (Fintype.card ι - finrank ℝ E) : ℚ), ?_⟩ (by rw [hθ]; omega)⟩
-    rw [eq_ratCast]
-    push_cast
-    rw [← hkρ]
-    field_simp
-  · obtain ⟨k, hk, hkθ⟩ :=
-      (signGraph x).exists_odd_intCast_eq_of_card_lt_two_mul_finrank_eigenspace_seidelMatrix
-        (by omega) (by rw [hθ]; omega)
-    refine ⟨(signGraph x).exists_odd_intCast_eq_of_one_lt_finrank_eigenspace_seidelMatrix
-        ⟨-(k * (Fintype.card ι - finrank ℝ E) / finrank ℝ E : ℚ), ?_⟩ (by rw [hρ]; omega),
-      ⟨k, hk, hkθ⟩⟩
-    rw [eq_ratCast]
-    push_cast
-    rw [← hkθ]
-    field_simp
+  have hT := frameOperator_eq_smul_id_of_card_mul_eq (𝕜 := ℝ) hx.norm_eq_one
+    (fun _ _ hij ↦ (hx.norm_inner_eq hij).le) hn
+  have hG := gram_mul_gram_of_frameOperator_eq_smul_id hT
+  have hspan : finrank ℝ (Submodule.span ℝ (Set.range x)) = finrank ℝ E := by
+    rw [span_range_eq_top_of_frameOperator_eq_smul_id
+      (div_ne_zero (Nat.cast_ne_zero.2 (show Fintype.card ι ≠ 0 by omega)) hd0) hT, finrank_top]
+  exact ⟨by simpa only [hspan] using
+      hx.exists_odd_intCast_eq_div_of_gram_mul_gram hα hG (by omega) (by omega),
+    hx.exists_odd_intCast_eq_neg_inv_of_gram_mul_gram hG (by omega) (by omega)⟩
 
 end Equality
 
