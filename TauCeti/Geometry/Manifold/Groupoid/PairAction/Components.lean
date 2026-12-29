@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Groupoid.PairAction
 public import TauCeti.Geometry.Manifold.Instances.Sigma
+import TauCeti.Analysis.Convex.PathConnected
 import TauCeti.Geometry.Manifold.ContMDiff.Sigma
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
@@ -127,11 +128,14 @@ end LocallyConstant
 section Components
 
 include I in
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [SecondCountableTopology M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M]
+  [SecondCountableTopology M] in
 /-- The map sending a point of a manifold to its connected component is locally constant. -/
 theorem isLocallyConstant_connectedComponentsMk :
     IsLocallyConstant (ConnectedComponents.mk : M → ConnectedComponents M) :=
-  have : LocallyConnectedSpace H := I.toHomeomorph.locallyConnectedSpace
+  have := I.convex_range.locallyPathConnectedSpace'
+  have : LocallyConnectedSpace H :=
+    I.isClosedEmbedding.isEmbedding.toHomeomorph.locallyConnectedSpace
   have : LocallyConnectedSpace M := ChartedSpace.locallyConnectedSpace H M
   (IsLocallyConstant.iff_continuous _).2 ConnectedComponents.continuous_coe
 
