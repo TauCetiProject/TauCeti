@@ -11,10 +11,12 @@ public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
 import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 import TauCeti.Analysis.InnerProductSpace.Spectrum
+import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalForm.Regularity
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Weingarten
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
+import TauCeti.Topology.VectorBundle.Riemannian.Basic
 import Mathlib.Analysis.InnerProductSpace.Trace
 
 /-!
@@ -556,12 +558,10 @@ theorem continuous_norm_immersionMeanCurvatureVector (hf : ContMDiff I J 2 f)
   have : IsContMDiffRiemannianBundle I (0 + 1) E (fun z : M ↦ TangentSpace I z) := by
     simpa only [zero_add] using
       (inferInstance : IsContMDiffRiemannianBundle I 1 E (fun z : M ↦ TangentSpace I z))
-  have hH := contMDiff_immersionMeanCurvatureVector (k := 0) (cov := cov)
-    (by simpa only [zero_add, one_add_one_eq_two] using hf) hinj
-  have h := (hH.inner_bundle (IB := J) (F := F) (E := fun z : N ↦ TangentSpace J z) (b := f)
-    (h := (inferInstance : IsContMDiffRiemannianBundle J 0 F (fun z : N ↦ TangentSpace J z)))
-      hH).continuous
-  simpa only [real_inner_self_eq_norm_sq, Real.sqrt_sq (norm_nonneg _)] using h.sqrt
+  have : IsContinuousRiemannianBundle F (TangentSpace J : N → Type _) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := J) (n := 0)
+  exact (contMDiff_immersionMeanCurvatureVector (k := 0) (cov := cov)
+    (by simpa only [zero_add, one_add_one_eq_two] using hf) hinj).continuous.norm_bundle
 
 end Continuity
 

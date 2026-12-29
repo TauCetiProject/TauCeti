@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Minimal
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 public import TauCeti.Geometry.Sphere.LinearIsometry
+import TauCeti.Geometry.Diffeomorphism.Sphere
 import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Weingarten.Sphere
 
 /-!
@@ -22,7 +22,6 @@ hence a minimal immersion.
 
 ## Main results
 
-* `LinearIsometry.mvfderiv_coe_comp_unitSphereMap`: its differential, read in `F`, is `L`.
 * `LinearIsometry.inner_mfderiv_unitSphereMap`: a great sphere is isometrically immersed.
 * `LinearIsometry.immersionSecondFundamentalFormAt_unitSphereMap`: great spheres are totally
   geodesic.
@@ -43,22 +42,6 @@ namespace LinearIsometry
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [NormedAddCommGroup F] [InnerProductSpace ℝ F] {n N : ℕ}
   [Fact (finrank ℝ E = n + 1)] [Fact (finrank ℝ F = N + 1)]
-
-/-- The differential of the great sphere of a linear isometry `L`, read in the ambient space, is
-`L`. -/
-theorem mvfderiv_coe_comp_unitSphereMap (L : E →ₗᵢ[ℝ] F) (x : sphere (0 : E) 1)
-    (v : TangentSpace (𝓡 n) x) :
-    mvfderiv (𝓡 n) (((↑) : sphere (0 : F) 1 → F) ∘ L.unitSphereMap) x v =
-      L (mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x v) := by
-  have h : ((↑) : sphere (0 : F) 1 → F) ∘ L.unitSphereMap =
-      L.toContinuousLinearMap ∘ ((↑) : sphere (0 : E) 1 → E) :=
-    funext fun y ↦ by simp
-  rw [h, mvfderiv_comp x
-    ((L.toContinuousLinearMap.contMDiff (n := 1)).mdifferentiable one_ne_zero _)
-    ((contMDiff_coe_sphere (m := 1)).mdifferentiable one_ne_zero x),
-    ContinuousLinearMap.comp_apply, mvfderiv_eq_fderiv_apply, ContinuousLinearMap.fderiv,
-    LinearIsometry.coe_toContinuousLinearMap, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
-    NormedSpace.fromTangentSpace_apply]
 
 /-- A great sphere is an isometric immersion. -/
 theorem inner_mfderiv_unitSphereMap (L : E →ₗᵢ[ℝ] F) (x : sphere (0 : E) 1)
