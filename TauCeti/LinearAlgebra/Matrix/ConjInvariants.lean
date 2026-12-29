@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.MvPolynomial
+import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Subst
 
 /-!
 # Conjugation-invariant polynomial functions on square matrices
@@ -22,6 +24,11 @@ polynomial may vanish at every `R`-point.
 
 * `TauCeti.Matrix.conjInvariants`: the polynomial functions on square matrices whose values at
   `R`-points are invariant under conjugation.
+
+## Main results
+
+* `TauCeti.Matrix.mem_conjInvariants_iff_forall_gl`: over an infinite field, invariance may be
+  tested at the invertible matrices.
 -/
 
 public section
@@ -51,5 +58,23 @@ theorem mem_conjInvariants_iff {Q : MvPolynomial (n × n) R} :
       eval (fun p => ((g : Matrix n n R) * Z * (g⁻¹ : GL n R)) p.1 p.2) Q =
         eval (fun p => Z p.1 p.2) Q :=
   Iff.rfl
+
+/-- Over an infinite field, a polynomial function on square matrices is conjugation invariant as
+soon as its values at the invertible matrices are. -/
+theorem mem_conjInvariants_iff_forall_gl {K : Type*} [Field K] [Infinite K]
+    {Q : MvPolynomial (n × n) K} :
+    Q ∈ conjInvariants K n ↔ ∀ g h : GL n K,
+      eval (fun p => (g * h * g⁻¹ : GL n K) p.1 p.2) Q = eval (fun p => h p.1 p.2) Q := by
+  refine ⟨fun hQ g h => by simpa using mem_conjInvariants_iff.1 hQ g h, fun hQ => ?_⟩
+  refine mem_conjInvariants_iff.2 fun g Z => ?_
+  -- Evaluating the polynomial `Z ↦ Q (g * Z * g⁻¹)`.
+  have heval (Y : Matrix n n K) :
+      eval (fun p => Y p.1 p.2) (Matrix.mvPolynomialSubst (g : Matrix n n K) (g⁻¹ : GL n K) Q) =
+        eval (fun p => ((g : Matrix n n K) * Y * (g⁻¹ : GL n K)) p.1 p.2) Q := by
+    simp only [← coe_aeval_eq_eval, RingHom.coe_coe, Matrix.aeval_mvPolynomialSubst,
+      Algebra.algebraMap_self, RingHom.coe_id, Matrix.map_id]
+  have hsubst : Matrix.mvPolynomialSubst (g : Matrix n n K) (g⁻¹ : GL n K) Q = Q :=
+    eq_of_eval_eq_on_gl fun h => by rw [heval, ← hQ g h, Units.val_mul, Units.val_mul]
+  rw [← heval, hsubst]
 
 end TauCeti.Matrix
