@@ -37,7 +37,8 @@ This file proves the endomorphism-order comparison for these lattices:
 
 Homothetic ideals give homothetic lattices, hence isomorphic curves. So the `j`-invariant of
 `E_I` depends only on the ideal class of `I` in the ideal class monoid of `O`
-(`IdealClassMonoid.jInvariant`), and it is a value of the modular `j`-function
+(`IdealClassMonoid.jInvariant`). It is `j(τ)` for a point `τ` of the upper half-plane such that
+`ℤ τ + ℤ` is homothetic to `σ(I)` for every `I` in the class
 (`IdealClassMonoid.exists_jInvariant_eq_j`).
 
 ## Main definitions
@@ -68,6 +69,8 @@ Homothetic ideals give homothetic lattices, hence isomorphic curves. So the `j`-
   each fractional ideal has a normalized period whose lattice is stable under the order.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.jInvariant_eq_of_homothetyCon`: homothetic ideals
   have the same `j`-invariant.
+* `TauCeti.GlobalNumberFields.IdealClassMonoid.exists_jInvariant_eq_j`: the `j`-invariant of an
+  ideal class is `j(τ)`, where the lattices of all ideals in the class are homothetic to `ℤ τ + ℤ`.
 
 ## References
 
@@ -360,14 +363,26 @@ theorem jInvariant_mk (hK : Module.finrank ℚ K = 2) {σ : K →+* ℂ}
   NumberFieldOrder.jInvariant_eq_of_homothetyCon hK hσ
     ((O.homothetyCon_iff).mpr ((mk_eq_mk_iff O).mp (Function.surjInv_eq (mk_surjective O) _)))
 
-/-- The `j`-invariant of an ideal class is a value of the modular `j`-function: it is `j(τ)` for a
-point `τ` of the upper half-plane with `σ(I)` homothetic to `ℤ τ + ℤ`. -/
+/-- The `j`-invariant of an ideal class is `j(τ)` for a point `τ` of the upper half-plane whose
+lattice `ℤ τ + ℤ` is homothetic to `σ(I)` for every ideal `I` in the class. -/
 theorem exists_jInvariant_eq_j (hK : Module.finrank ℚ K = 2) {σ : K →+* ℂ}
     (hσ : ¬ ComplexEmbedding.IsReal σ) (c : IdealClassMonoid O) :
-    ∃ τ : UpperHalfPlane, c.jInvariant hK hσ = TauCeti.ModularForm.j τ := by
+    ∃ τ : UpperHalfPlane, c.jInvariant hK hσ = TauCeti.ModularForm.j τ ∧
+      ∀ I : O.nonzeroFractionalIdeals, mk O I = c → ∃ u : ℂˣ,
+        ((u • τ.periodPair).lattice : Set ℂ) =
+          σ '' (I : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K) := by
   obtain ⟨I, rfl⟩ := mk_surjective O c
-  obtain ⟨τ, hj, _⟩ := NumberFieldOrder.exists_jInvariant_eq_j_and_mem_leftOrder hK hσ I
-  exact ⟨τ, (jInvariant_mk hK hσ I).trans hj⟩
+  obtain ⟨L, hL⟩ :=
+    NumberFieldOrder.exists_periodPair_lattice_eq hK hσ (nonZeroDivisors.ne_zero I.property)
+  obtain ⟨u, τ, hτ⟩ := L.exists_lattice_eq_smul_periodPair
+  refine ⟨τ, ?_, fun J hJ ↦ ?_⟩
+  · rw [jInvariant_mk, NumberFieldOrder.jInvariant_eq hK hσ I hL,
+      PeriodPair.weierstrassCurve_j_eq_of_lattice_eq_smul hτ,
+      UpperHalfPlane.weierstrassCurve_j_periodPair]
+  · obtain ⟨x, hx⟩ := (mk_eq_mk_iff O).mp hJ.symm
+    refine ⟨Units.map σ.toMonoidHom x * u, ?_⟩
+    rw [mul_smul, ← PeriodPair.lattice_smul_eq_of_lattice_eq _ hτ, ← hx]
+    exact NumberFieldOrder.lattice_smul_eq_image_spanSingleton_mul hL x
 
 end IdealClassMonoid
 
