@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Basic
 public import TauCeti.NumberTheory.Chebotarev.FrobeniusPrimeSet
 public import Mathlib.Analysis.Complex.Circle
 import TauCeti.Analysis.Complex.Circle.Torsion
-import TauCeti.NumberTheory.MulChar.Circle
+import TauCeti.Analysis.Complex.Circle.RestrictTorsion
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
@@ -80,8 +80,9 @@ theorem GlobalNumberFields.HeckeCharacter.mem_range_ofArtin_iff {μ : HeckeChara
       (ideleClassArtinMap K L).ker ≤ (μ : IdeleClassGroup (𝓞 K) K →* ℂˣ).ker := by
   constructor
   · rintro ⟨χ, rfl⟩ c hc
-    change (Circle.toUnits.comp χ) (ideleClassArtinMap K L c) = 1
-    rw [MonoidHom.mem_ker.mp hc, map_one]
+    rw [MonoidHom.mem_ker]
+    refine Units.ext ((HeckeCharacter.ofArtin_apply χ c).trans ?_)
+    rw [MonoidHom.mem_ker.mp hc, map_one, Circle.coe_one, Units.val_one]
   · intro h
     let ψ := (ideleClassArtinMap K L).liftOfSurjective (ideleClassArtinMap_surjective K L)
       ⟨(μ : IdeleClassGroup (𝓞 K) K →* ℂˣ), h⟩

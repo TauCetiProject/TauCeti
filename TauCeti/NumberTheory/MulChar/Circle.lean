@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Circle
-public import Mathlib.GroupTheory.Torsion
+public import TauCeti.Analysis.Complex.Circle.RestrictTorsion
 public import Mathlib.NumberTheory.MulChar.Basic
-import Mathlib.Analysis.Normed.Ring.Finite
 
 /-!
 # Circle-valued multiplicative characters
@@ -19,22 +17,6 @@ equivalent to circle-valued homomorphisms on units. The equivalence refines Math
 -/
 
 public noncomputable section
-
-namespace MonoidHom
-
-variable {G : Type*} [Monoid G]
-
-/-- A complex unit character of a torsion monoid takes values in the unit circle. -/
-def restrictToCircle (f : G →* ℂˣ) (h : IsMulTorsion G) : G →* Circle :=
-  let g := (Units.coeHom ℂ).comp f
-  g.codRestrict (Submonoid.unitSphere ℂ) fun x ↦
-    mem_sphere_zero_iff_norm.2 (g.isOfFinOrder (h x)).norm_eq_one
-
-/-- Restricting the codomain preserves the underlying complex value. -/
-@[simp] theorem coe_restrictToCircle_apply (f : G →* ℂˣ) (h : IsMulTorsion G) (x : G) :
-    (f.restrictToCircle h x : ℂ) = (f x : ℂ) := (rfl)
-
-end MonoidHom
 
 namespace MulChar
 
@@ -58,7 +40,8 @@ def mulEquivToCircleValuedHom (h : IsMulTorsion Rˣ) : MulChar R ℂ ≃* (Rˣ �
 
 /-- On a unit, the circle-valued character has the original complex value. -/
 @[simp] theorem coe_mulEquivToCircleValuedHom_apply (h : IsMulTorsion Rˣ)
-    (χ : MulChar R ℂ) (u : Rˣ) : (mulEquivToCircleValuedHom h χ u : ℂ) = χ u := (rfl)
+    (χ : MulChar R ℂ) (u : Rˣ) : (mulEquivToCircleValuedHom h χ u : ℂ) = χ u :=
+  MonoidHom.coe_restrictToCircle_apply (mulEquivToUnitHom χ) h u
 
 /-- The extension by zero agrees with the original circle-valued homomorphism on units. -/
 @[simp] theorem mulEquivToCircleValuedHom_symm_apply_coe (h : IsMulTorsion Rˣ)
