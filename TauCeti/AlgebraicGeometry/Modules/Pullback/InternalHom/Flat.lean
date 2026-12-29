@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
 public import TauCeti.CategoryTheory.Monoidal.Closed.Functor
-public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.InternalHom.Pullback
 
 /-!

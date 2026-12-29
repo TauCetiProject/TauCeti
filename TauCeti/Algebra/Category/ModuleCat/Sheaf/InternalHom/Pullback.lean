@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.RingHom.Flat
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.InternalHom.Stalk
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Presentation
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.InternalHom.FinitePresentation
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.FinitePresentation
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pullback.Stalk

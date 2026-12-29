@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem
+public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.FlatObject
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Sigma
 import TauCeti.AlgebraicGeometry.ModularCurve.YFull
 import TauCeti.CategoryTheory.Yoneda
@@ -24,6 +24,10 @@ Representable étale surjective problems are those over which Katz and Mazur tes
 problem is the quotient of another by a finite group
 (`TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData`). By the theorem of this file, that
 condition is not vacuous over any base.
+
+The problem is quasi-compact over `Ell/B` because the members of the disjoint union are affine over
+`Ell/B`. Consequently every object of `Ell/B` has an fpqc cover by an object with an arrow to
+an object flat over `Ell/B` (`TauCeti.AlgebraicGeometry.ModuliProblem.exists_hom_isFlat`).
 
 ## References
 
@@ -67,5 +71,20 @@ theorem exists_representableBy_etale_surjective_quasiCompact :
     push_cast at h₃ h₄
     exact one_ne_zero (α := X.base.residueField s) (by linear_combination h₄ - h₃)
   exact ⟨i, mem_range_naiveLevel_rep_hom (D i) (ψ := MonoidHom.id _) Function.injective_id X hi⟩
+
+variable {B}
+
+/-- **Every elliptic curve is fpqc locally pulled back from a flat object of `Ell/B`**: every object
+`X` of `Ell/B` has an arrow `X' ⟶ X`, surjective, flat and quasi-compact on bases, such that `X'`
+has an arrow to an object flat over `Ell/B`. -/
+theorem exists_hom_isFlat (X : EllObj B) :
+    ∃ (X' V : EllObj B) (f : X' ⟶ X) (_ : X' ⟶ V), V.IsFlat ∧
+      Surjective f.base ∧ Flat f.base ∧ QuasiCompact f.base := by
+  obtain ⟨Q, U, D, ⟨R⟩, he, hs, hq⟩ := exists_representableBy_etale_surjective_quasiCompact B
+  have hf : D.HasProperty @Flat :=
+    D.hasProperty_iff.mpr fun X ↦ have := D.hasProperty_iff.mp he X; inferInstance
+  refine ⟨_, U, X.baseChangeFunctorHom (D.rep X), R.homEquiv.symm (D.universal X), hf.isFlat R, ?_⟩
+  rw [EllObj.baseChangeFunctorHom_base]
+  exact ⟨D.hasProperty_iff.mp hs X, D.hasProperty_iff.mp hf X, D.hasProperty_iff.mp hq X⟩
 
 end TauCeti.AlgebraicGeometry.ModuliProblem

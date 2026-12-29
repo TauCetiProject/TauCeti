@@ -509,6 +509,7 @@ instance _root_.TauCeti.SheafOfModules.isClosedUnderExtensions_isFinitePresentat
 
 end Closure
 
+variable (M) in
 /-- The stalks of a sheaf of modules of finite presentation are finitely presented modules over
 the stalks of the sheaf of rings. -/
 instance finitePresentation_stalk [M.IsFinitePresentation] (x : X) :
