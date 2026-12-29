@@ -86,7 +86,6 @@ private theorem apply_aevalRoot_eq [IsLocalRing A] [IsAdicComplete (maximalIdeal
         (character K hπ hf hL σ : O)).toPowerSeries.map (algebraMap O A)) =
       (((hg.isLubinTateSeries.formalModule hϖ).act
         (v * character K hπ hf hL σ)).toPowerSeries.map (algebraMap O A)).subst θ) {m : ℕ} {t : B}
-    (ht : aeval t (f.comp^[m] X) = 0)
     (htA : aeval t ((f.map (algebraMap O A)).comp^[m] X) = 0)
     (hs : aeval (((hf.map (algebraMap O A) rfl).isDistinguishedAt_iterate m).aevalRoot htA θ)
       (g.comp^[m] X) = 0) :
@@ -94,6 +93,7 @@ private theorem apply_aevalRoot_eq [IsLocalRing A] [IsAdicComplete (maximalIdeal
       (hg.isDistinguishedAt_iterate m).aevalRoot hs
         ((hg.isLubinTateSeries.formalModule hϖ).act
           (v * character K hπ hf hL σ)).toPowerSeries := by
+  have ht := (aeval_iterate_comp_map_algebraMap (S := A) f m t).symm.trans htA
   have H := (hf.map (algebraMap O A) rfl).isDistinguishedAt_iterate m
   have H' := (hg.map (algebraMap O A) rfl).isDistinguishedAt_iterate m
   -- `σ(t) = [c]_f(t)`, computed over `A`
@@ -165,6 +165,6 @@ theorem character_eq_mul_character [IsDomain A] [IsDiscreteValuationRing A]
   simp only [aeval_iterate_comp_map_algebraMap] at hlevel
   have hs := (hlevel _).mpr ht
   exact (character_sub_mem_iff hϖ hg hL' σ hs ((hlevel m).not.mpr ht') _).mpr <|
-    apply_aevalRoot_eq hπ hf hL hϖ hg hσ hθ₀ (hkey hψ _) ht htA hs
+    apply_aevalRoot_eq hπ hf hL hϖ hg hσ hθ₀ (hkey hψ _) htA hs
 
 end TauCeti.IsLubinTatePolynomial
