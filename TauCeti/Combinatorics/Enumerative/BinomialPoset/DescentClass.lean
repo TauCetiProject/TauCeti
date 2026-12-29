@@ -142,7 +142,8 @@ theorem neg_one_pow_mul_rankSelectedMu_finset_eq_betaDescent {α : Type*} [Decid
     simpa only [funext (qFactorial_base_one (R := ℕ)), Nat.cast_id] using isBinomialPoset_finset α
   rw [card_sdiff_of_subset hst.subset] at hn
   simpa [betaDescent_def] using
-    hB.neg_one_pow_mul_rankSelectedMu_eq_sum_pow_card_inversions R S hst hn
+    hB.neg_one_pow_mul_rankSelectedMu_eq_sum_pow_card_inversions R S hst
+      (n := n) (by simpa only [Finset.grade_eq] using hn)
 
 /-- **Rank-selected Möbius functions of finite-dimensional subspaces**: let `W < U` be
 finite-dimensional subspaces of an infinite vector space over a finite division ring with `q`

@@ -8,7 +8,6 @@ module
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.Combinatorics.Enumerative.Descent.Class
-public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import TauCeti.Combinatorics.Enumerative.Eulerian
 import TauCeti.RingTheory.PowerSeries.Basic
 
@@ -143,12 +142,10 @@ private theorem gaussianBinomial_mul_periodicDescentPoly {a b : ℕ} (hka : k �
       tailDescentPoly (a + b) k a + tailDescentPoly (a + b) k (a - k) := by
   have hmem (i : ℕ) : i ∈ ({i ∈ Icc 1 (b - 1) | k ∣ i} : Finset ℕ).image (a + ·) ↔
       a < i ∧ i < a + b ∧ k ∣ i := by
-    refine mem_image.trans ⟨?_, fun ⟨hai, _, hki⟩ ↦ ⟨i - a, ?_, Nat.add_sub_cancel' hai.le⟩⟩
-    · rintro ⟨j, hj, rfl⟩
-      obtain ⟨hj, hkj⟩ := mem_filter.1 hj
-      have := mem_Icc.1 hj
-      exact ⟨by omega, by omega, dvd_add hka hkj⟩
-    · exact mem_filter.2 ⟨mem_Icc.2 (by omega), Nat.dvd_sub hki hka⟩
+    have h := congrArg (Finset.filter (k ∣ ·)) (image_add_left_Ioo 0 b a)
+    simp only [← Icc_add_one_sub_one_eq_Ioo 0 b, zero_add, add_zero, filter_image,
+      Nat.dvd_add_right hka] at h
+    rw [h, mem_filter, mem_Ioo, and_assoc]
   have h₁ : ({i ∈ Icc 1 (b - 1) | k ∣ i} : Finset ℕ).image (a + ·) =
       {i ∈ Icc 1 (a + b - 1) | k ∣ i ∧ a < i} := by
     ext i

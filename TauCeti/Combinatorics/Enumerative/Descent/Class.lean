@@ -286,7 +286,7 @@ are those with descent set `S` on the first `a` letters and `T` on the last `b` 
 of `q ^ inv(σ)` over them is `[a+b a]_q` times the product of the same sums over the permutations of
 `Fin a` with descent set `S` and over those of `Fin b` with descent set `T`. -/
 theorem sum_descentSubset_eq_insert_add_sum_descentSubset_eq_pow_card_inversions {R : Type*}
-    [CommSemiring R] (q : R) {a b : ℕ} {S T : Finset ℕ} (hS : S ⊆ range a) (hT : 0 ∉ T) :
+    [Semiring R] (q : R) {a b : ℕ} {S T : Finset ℕ} (hS : S ⊆ range a) (hT : 0 ∉ T) :
     ∑ σ ∈ {σ : Equiv.Perm (Fin (a + b)) | descentSubset σ = insert a (S ∪ T.image (a + ·))},
           q ^ #(univ.inversions σ) +
         ∑ σ ∈ {σ : Equiv.Perm (Fin (a + b)) | descentSubset σ = S ∪ T.image (a + ·)},
@@ -318,10 +318,13 @@ theorem sum_descentSubset_eq_insert_add_sum_descentSubset_eq_pow_card_inversions
       · obtain ⟨s, rfl⟩ := Nat.exists_eq_add_of_le hgt.le
         grind
     grind
-  have h := sum_pow_card_inversions_mul_standardize (k := a) (l := b) q
+  -- The product formula needs commuting coefficients, so it is used at `X` in `ℕ[X]`.
+  have h := congrArg (Polynomial.aeval q) <| sum_pow_card_inversions_mul_standardize
+    (k := a) (l := b) (Polynomial.X : Polynomial ℕ)
     (fun σ ↦ if descentSubset σ = S then 1 else 0) fun τ ↦ if descentSubset τ = T then 1 else 0
   simp only [mul_ite, mul_one, mul_zero, ← sum_filter, descentSubset_standardize,
-    ← ite_and, and_comm, hiff] at h
+    ← ite_and, and_comm, hiff, map_sum, map_mul, map_pow, map_gaussianBinomial,
+    Polynomial.aeval_X] at h
   rw [← h, filter_or, sum_union]
   exact disjoint_filter.2 fun w _ h₁ h₂ ↦ ha (h₂ ▸ h₁ ▸ mem_insert_self _ _)
 
@@ -351,7 +354,7 @@ theorem alphaDescent_add_insert {a b : ℕ} {T : Finset ℕ} (hT : T ⊆ range a
 `n`, and for `i ∈ S` let `S_i` be the set of the elements of `S` less than `i`. Then
 `(-1) ^ |S| ∑_{D(σ) = S} q ^ inv(σ) = 1 - ∑_{i ∈ S} (-1) ^ |S_i| [n i]_q ∑_{D(τ) = S_i} q ^ inv(τ)`,
 where `σ` runs over the permutations of `Fin n`, and `τ` over those of `Fin i`. -/
-theorem neg_one_pow_card_mul_sum_descentSubset_eq_pow_card_inversions {R : Type*} [CommRing R]
+theorem neg_one_pow_card_mul_sum_descentSubset_eq_pow_card_inversions {R : Type*} [Ring R]
     (q : R) {n : ℕ} {S : Finset ℕ} (hS : ∀ s ∈ S, s ≤ n) :
     (-1) ^ #S * ∑ σ ∈ {σ : Equiv.Perm (Fin n) | descentSubset σ = S}, q ^ #(univ.inversions σ) =
       1 - ∑ i ∈ S, (-1) ^ #{j ∈ S | j < i} * (gaussianBinomial q n i *
@@ -372,6 +375,7 @@ theorem neg_one_pow_card_mul_sum_descentSubset_eq_pow_card_inversions {R : Type*
       mul_one] at hsplit
     rw [sum_insert haS, sum_congr (s₁ := S) rfl fun i hi ↦ by rw [hlt hi], hlast, ← hsplit,
       card_insert_of_notMem haS]
-    linear_combination ih fun s hs ↦ hS s (mem_insert_of_mem hs)
+    simp only [pow_succ', neg_mul, one_mul, mul_add, ih fun s hs ↦ hS s (mem_insert_of_mem hs)]
+    abel
 
 end TauCeti
