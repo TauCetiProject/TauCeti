@@ -181,38 +181,6 @@ variable [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [Borel
   (hcov : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
     cov.IsMetricCompatible)
 
-include hE hcov in
-/-- For one Riemannian metric, `P = 1 + ∇*∇` is an elliptic classical operator of order `2`, and its
-realization in `L²(E, dV)` is a strictly positive self-adjoint operator with compact resolvent. -/
-theorem id_add_complexSmoothRoughLaplacian_isElliptic_and_isStrictlyPositive
-    [RiemannianBundle (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _)]
-    [IsContinuousRiemannianBundle (CoordinateSpace n)
-      (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _)]
-    [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-      (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _)]
-    [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) 1 (CoordinateSpace n)
-      (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _)] :
-    let P := LinearMap.id +
-      cov.complexSmoothRoughLaplacian (leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M) hJ
-    let A := sectionChartSobolevRealization hasSmoothPositiveDensity_riemannianVolume he ψ t ρ hρ b
-      hψ hρψ he ψ t ρ hρ b hψ hρψ P zero_le_two
-    (P ∈ sectionClassicalPseudodifferentialOperators 2 ∧ IsSectionClassicalElliptic 2 P) ∧
-      IsSelfAdjoint A ∧ A.HasCompactResolvent ∧
-      (∀ f : A.domain, 0 ≤ RCLike.re
-        ⟪A f, (f : LpSection ℂ V E 2 (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M))⟫_ℂ) ∧
-      A.ker = ⊥ :=
-  ⟨⟨cov.id_add_complexSmoothRoughLaplacian_mem_sectionClassicalPseudodifferentialOperators _ hJ,
-      cov.isSectionClassicalElliptic_id_add_complexSmoothRoughLaplacian _ hJ⟩,
-    cov.isSelfAdjoint_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian hJ hE hcov
-      he ψ t ρ hρ b hψ hρψ,
-    cov.hasCompactResolvent_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian hJ hE
-      hcov he ψ t ρ hρ b hψ hρψ,
-    fun f ↦ (sq_nonneg _).trans
-      (cov.norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian hJ
-        hE hcov he ψ t ρ hρ b hψ hρψ f),
-    cov.ker_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian_eq_bot hJ hE hcov he
-      ψ t ρ hρ b hψ hρψ⟩
-
 include hg hE hcov in
 /-- **The powers of the connection Laplacian depend continuously on the Riemannian metric.** On a
 compact manifold `M`, let `g_p` be a family of Riemannian metrics, indexed by a real normed space,
@@ -288,8 +256,8 @@ theorem exists_continuous_negPow_posPow_id_add_complexSmoothRoughLaplacian (s : 
       (∀ f : (A p).domain, 0 ≤ RCLike.re ⟪A p f, (f : LpSection ℂ V E 2 (ν p))⟫_ℂ) ∧
       (A p).ker = ⊥ := by
     let := R p; let := R₀ p; let := R₁ p; let := R₂ p
-    exact cov.id_add_complexSmoothRoughLaplacian_isElliptic_and_isStrictlyPositive hJ he ψ t ρ hρ b
-      hψ hρψ hE hcov
+    exact cov.isSectionClassicalElliptic_and_isSelfAdjoint_id_add_complexSmoothRoughLaplacian hJ hE
+      hcov he ψ t ρ hρ b hψ hρψ
   -- `dV_p = J_p dV_0` for the relative volume density `J_p` of `g p` with respect to `g 0`.
   obtain ⟨L, hL, hL', hLc, hLc'⟩ :=
     IsSectionClassicalElliptic.exists_continuous_negPow_posPow_of_eq_withDensity (hν 0) two_pos

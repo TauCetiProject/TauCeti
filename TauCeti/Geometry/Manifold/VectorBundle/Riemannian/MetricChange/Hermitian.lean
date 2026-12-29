@@ -110,6 +110,14 @@ private theorem exists_contMDiff_complexLinear_isometry_aux [NormedSpace ℝ F]
       (hk x) v
   let T (p : P) (x : B) : E x ≃L[ℂ] E x :=
     { S p x with map_smul' := (S p x : E x →ₗ[ℝ] E x).map_smul_of_map_I_smul (hS p x) }
+  -- `T p x` is `S p x` with its complex-linearity recorded, so as real-linear maps `T p x` and its
+  -- inverse are `S p x` and its inverse.
+  have hTS (p : P) (x : B) :
+      (T p x : E x →L[ℂ] E x).restrictScalars ℝ = (S p x : E x →L[ℝ] E x) := by
+    ext; rfl
+  have hTS' (p : P) (x : B) :
+      ((T p x).symm : E x →L[ℂ] E x).restrictScalars ℝ = ((S p x).symm : E x →L[ℝ] E x) := by
+    ext; rfl
   have hks : ContMDiff (IP.prod IB) (IB.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
       (fun q : P × B ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
         (E := fun x ↦ E x →L[ℝ] E x →L[ℝ] ℝ) q.2 (k.inner q.2)) :=
@@ -117,19 +125,19 @@ private theorem exists_contMDiff_complexLinear_isometry_aux [NormedSpace ℝ F]
   -- As real-linear maps, `T p x` and its inverse are the transports from `h p` to `k` and back.
   refine ⟨T, fun p x v w ↦ ?_, ?_, ?_⟩
   · have hT (u : E x) : T p x u = ((h p).inner x).metricChangeBetween (k.inner x) u :=
-      ContinuousLinearMap.metricChangeBetweenEquiv_apply _ _ (hhpos p x) (hkpos x) u
+      congr($(hTS p x) u).trans
+        (ContinuousLinearMap.metricChangeBetweenEquiv_apply _ _ (hhpos p x) (hkpos x) u)
     rw [hT, hT]
     exact ContinuousLinearMap.apply_metricChangeBetween_metricChangeBetween _ _ (hhpos p x)
       (hkpos x) v w
   · refine (hhs.clm_bundle_metricChangeBetween hks (fun q ↦ hhpos q.1 q.2)
       fun q ↦ hkpos q.2).congr fun q ↦ congrArg (TotalSpace.mk' (F →L[ℝ] F) q.2) ?_
+    rw [hTS]
     exact ContinuousLinearMap.coe_metricChangeBetweenEquiv _ _ (hhpos q.1 q.2) (hkpos q.2)
   · refine (hks.clm_bundle_metricChangeBetween hhs (fun q ↦ hkpos q.2)
       fun q ↦ hhpos q.1 q.2).congr fun q ↦ congrArg (TotalSpace.mk' (F →L[ℝ] F) q.2) ?_
-    refine Eq.trans ?_
-      (ContinuousLinearMap.coe_metricChangeBetweenEquiv _ _ (hkpos q.2) (hhpos q.1 q.2))
-    rw [← ContinuousLinearMap.metricChangeBetweenEquiv_symm _ _ (hhpos q.1 q.2) (hkpos q.2)]
-    rfl
+    rw [hTS', ContinuousLinearMap.metricChangeBetweenEquiv_symm _ _ (hhpos q.1 q.2) (hkpos q.2)]
+    exact ContinuousLinearMap.coe_metricChangeBetweenEquiv _ _ (hkpos q.2) (hhpos q.1 q.2)
 
 /-- **Isometries between a smooth family of Hermitian metrics and a fixed one.** Let `h_p` be a
 family of real metrics on a complex vector bundle `E` of finite rank, invariant under multiplication

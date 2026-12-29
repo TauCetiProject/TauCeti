@@ -190,10 +190,9 @@ theorem isContMDiffRiemannianBundle_complexInnerProductSpace
   let : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
   let := g.complexInnerProductSpace hI
   let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (V x)
-  refine ⟨g.inner, g.contMDiff, fun x v w ↦ ?_⟩
-  refine (real_inner_eq_re_inner ℂ v w).trans ?_
-  rw [g.complexInnerProductSpace_inner hI]
-  simp
+  exact ⟨g.inner, g.contMDiff, fun x v w ↦
+    congr(($(g.rclikeToReal_complexInnerProductSpace hI x)).inner v w).trans
+      (g.inner_eq x v w).symm⟩
 
 variable {XM HM M : Type*} [NormedAddCommGroup XM] [NormedSpace ℝ XM]
   [TopologicalSpace HM] {IM : ModelWithCorners ℝ XM HM}

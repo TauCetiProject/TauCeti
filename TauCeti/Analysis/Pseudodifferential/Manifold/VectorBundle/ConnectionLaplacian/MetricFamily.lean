@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SmoothF
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Hermitian
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ConnectionLaplacian.RiemannianMetric
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ParameterFamily.HermitianMetric
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.ComplexInnerProductSpace
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.WithMetric
 
 /-!
@@ -107,36 +108,11 @@ variable [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [Borel
     (fun q : Q × M ↦ TotalSpace.mk' (V →L[ℝ] V →L[ℝ] ℝ)
       (E := fun x ↦ E x →L[ℝ] E x →L[ℝ] ℝ) q.2 ((h q.1).inner q.2)))
 
-omit [T2Space M] [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
-  [NormedAddCommGroup Q] [NormedSpace ℝ Q] [∀ p, ContMDiffCovariantDerivative (cov p) ∞] in
-/-- A connection that is metric for an `i`-invariant real metric is metric for the real part of the
-associated Hermitian metric. -/
-private theorem isMetricCompatible_rclikeToReal {p : Q}
-    (hI : ∀ x (v v' : E x), (h p).inner x (Complex.I • v) (Complex.I • v') = (h p).inner x v v')
-    (hcov : letI : RiemannianBundle E := ⟨(h p).toRiemannianMetric⟩
-      IsMetricCompatible (F := V) (V := E) (cov p)) :
-    letI : RiemannianBundle E := ⟨(h p).toRiemannianMetric⟩
-    letI := (h p).complexInnerProductSpace hI
-    letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-    haveI := (h p).isContMDiffRiemannianBundle_complexInnerProductSpace hI
-    IsMetricCompatible (F := V) (V := E) (cov p) := by
-  let : RiemannianBundle E := ⟨(h p).toRiemannianMetric⟩
-  let := (h p).complexInnerProductSpace hI
-  have hcov' := ((h p).isMetricCompatible_iff_inner (by simp) (cov p)).1 hcov
-  have hin (x : M) (v v' : E x) :
-      (InnerProductSpace.rclikeToReal ℂ (E x)).inner v v' = (h p).inner x v v' :=
-    congr(($((h p).rclikeToReal_complexInnerProductSpace hI x)).inner v v')
-  let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-  have := (h p).isContMDiffRiemannianBundle_complexInnerProductSpace hI
-  refine (isMetricCompatible_iff (V := E) (cov p)).2 fun hX hσ hτ ↦ ?_
-  simp only [hin]
-  exact hcov' hX hσ hτ
-
 omit [NormedAddCommGroup Q] [NormedSpace ℝ Q] in
 /-- For one Riemannian metric `g₀`, one Hermitian metric and one metric connection, `1 + ∇*∇` is an
-elliptic classical operator of order `2`, and its realization is a strictly positive self-adjoint
-operator with compact resolvent. -/
-private theorem isElliptic_and_isStrictlyPositive_of_metric
+elliptic classical operator of order `2`, and its realization is a self-adjoint operator with
+compact resolvent, nonnegative and injective. -/
+private theorem isSectionClassicalElliptic_and_isSelfAdjoint_of_hermitianMetric
     (g₀ : ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
       (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _)) {p : Q}
     (hJ : ∀ (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M)
@@ -185,8 +161,9 @@ private theorem isElliptic_and_isStrictlyPositive_of_metric
   let := (h p).complexInnerProductSpace hI
   have hE := (h p).isContMDiffRiemannianBundle_complexInnerProductSpace hI
   let : ContinuousFiberNorm V E := .of_isContMDiffRiemannianBundle_rclikeToReal hE
-  exact id_add_complexSmoothRoughLaplacian_isElliptic_and_isStrictlyPositive (V := V) (E := E)
-    (cov p) hJ he ψ t ρ hρ b hψ hρψ hE (isMetricCompatible_rclikeToReal hI hcov)
+  exact isSectionClassicalElliptic_and_isSelfAdjoint_id_add_complexSmoothRoughLaplacian (V := V)
+    (E := E) (cov p) hJ hE ((h p).isMetricCompatible_rclikeToReal (by simp) hI hcov) he ψ t ρ hρ b
+    hψ hρψ
 
 include hs hg hh in
 /-- **Powers of connection Laplacians depend continuously on the metrics and the connection.** On a
@@ -257,8 +234,8 @@ theorem exists_continuous_negPow_posPow_id_add_complexSmoothRoughLaplacian_of_co
     let := R p; let := R₀ p; exact inferInstanceAs (IsFiniteMeasure (riemannianVolume _ M))
   have hν (p : Q) : HasSmoothPositiveDensity (CoordinateSpace n) (ν p) := by
     let := R p; let := R₀ p; let := R₁ p; exact hasSmoothPositiveDensity_riemannianVolume
-  have H (y : Y) := isElliptic_and_isStrictlyPositive_of_metric (g (c y)) (hJ (c y)) he ψ t ρ hρ b
-    hψ hρψ (hI (c y)) (hcov y)
+  have H (y : Y) := isSectionClassicalElliptic_and_isSelfAdjoint_of_hermitianMetric (g (c y))
+    (hJ (c y)) he ψ t ρ hρ b hψ hρψ (hI (c y)) (hcov y)
   -- `dV_p = J_p dV_0` for the relative volume density `J_p` of `g p` with respect to `g 0`.
   obtain ⟨L, hL, hLc, hLc'⟩ :=
     IsSectionClassicalElliptic.exists_continuous_negPow_posPow_of_contMDiff_metric hI hh (hν 0)
