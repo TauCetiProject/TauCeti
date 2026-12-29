@@ -10,10 +10,11 @@ public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import TauCeti.Analysis.ODE.Jost.Volterra
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Shift
-import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Algebra.Order.Group.Bounds
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
+import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Exp
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Reparam
 import TauCeti.MeasureTheory.Function.L1Space.FirstMoment
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper.AbsolutelyContinuous
@@ -307,13 +308,14 @@ theorem absolutelyContinuousOnInterval_deriv_jostPlus (hk : 0 ≤ k.im)
     (hq : ∀ a, IntegrableOn (fun x ↦ (1 + |x|) • q x) (Ioi a)) (a b : ℝ) :
     AbsolutelyContinuousOnInterval (deriv (jostPlus q k)) a b := by
   rw [deriv_jostPlus hk hq]
-  have he : ContDiff ℝ 1 fun x : ℝ ↦ Complex.exp (-(Complex.I * k * x)) :=
-    (contDiff_const.mul Complex.ofRealCLM.contDiff).neg.cexp
+  have he : AbsolutelyContinuousOnInterval
+      (fun x : ℝ ↦ Complex.exp (-(Complex.I * k * x))) a b := by
+    simpa only [neg_mul] using
+      Complex.absolutelyContinuousOnInterval_exp_mul_ofReal (-(Complex.I * k)) a b
   exact (contDiff_const.mul (contDiff_jostPlus hk hq)).contDiffOn.absolutelyContinuousOnInterval.sub
-    (he.contDiffOn.absolutelyContinuousOnInterval.smul
-      ((integrableOn_exp_mul_modifiedJostPlus hk hq
-        (min a b)).absolutelyContinuousOnInterval_integral_Ioi (min_le_left a b)
-          (min_le_right a b)))
+    (he.smul ((integrableOn_exp_mul_modifiedJostPlus hk hq
+      (min a b)).absolutelyContinuousOnInterval_integral_Ioi (min_le_left a b)
+        (min_le_right a b)))
 
 /-- **The Jost solution solves the Schrödinger equation.** For `Im k ≥ 0` and `(1 + |x|) q(x)`
 integrable on every right half-line, the derivative of `f₊` has derivative
