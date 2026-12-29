@@ -8,12 +8,15 @@ module
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.Geometry.Lie.PowerMap
 public import TauCeti.Topology.Algebra.Group.Profinite.PAdicAnalytic
+import Mathlib.Topology.InductiveDimension.Functions
 import Mathlib.Topology.MetricSpace.Ultra.Pi
+import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import Mathlib.Topology.Separation.Regular
 import TauCeti.Analysis.Normed.Field.Ultra
 import TauCeti.Geometry.Lie.Subgroup.Ultrametric
 import TauCeti.Geometry.Lie.TransContinuousLinearEquiv
+import TauCeti.Geometry.Manifold.ChartedSpace.ZeroDimensional
 import TauCeti.Geometry.Manifold.ExtChartAt
-import TauCeti.Geometry.Manifold.ExtChartAt.ZeroDimensional
 import TauCeti.Geometry.Manifold.ModelWithCorners.Boundaryless
 
 /-!
@@ -95,9 +98,11 @@ theorem isCompactPAdicAnalytic_of_isUltrametricDist [CharZero 𝕜] [Fact p.Prim
     [CompactSpace G] (hlt : ‖(p : 𝕜)‖ < 1) : IsCompactPAdicAnalytic p G := by
   have := LocallyCompactSpace.of_locallyCompact_manifold G I
   have := IsLeftUniformAddGroup.completeSpace_of_weaklyLocallyCompactSpace E
-  have : ZeroDimensionalSpace E := ZeroDimensionalSpace.of_hasBasis fun x ↦
-    ⟨ℝ, (0 < ·), ball x, fun r _ ↦ IsUltrametricDist.isClopen_ball x r, nhds_basis_ball⟩
-  have : TotallySeparatedSpace G := totallySeparatedSpace_of_zeroDimensionalSpace I G
+  have : ZeroDimensionalSpace H :=
+    I.isClosedEmbedding.isInducing.hasSmallInductiveDimensionLT
+      (inferInstance : ZeroDimensionalSpace E)
+  have := I.t1Space G
+  have := ChartedSpace.zeroDimensionalSpace H G
   have hp : (p : 𝕜) ≠ 0 := by exact_mod_cast (Fact.out : p.Prime).ne_zero
   obtain ⟨r, ⟨U, hU, hpow, hpro⟩, hr, him⟩ :=
     ((eventually_exists_isPowerful_isProP I G hp hlt).and
