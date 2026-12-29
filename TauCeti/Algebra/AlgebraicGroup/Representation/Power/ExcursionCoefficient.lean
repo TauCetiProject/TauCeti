@@ -9,20 +9,20 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Coefficient
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Excursion
 public import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Pairing
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.SumOfUnits
-import Mathlib.Algebra.Module.FinitePresentation
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Trivial
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.Flat.TorsionFree
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Trivial
 
 /-!
 # Excursion operators depend only on coefficient functions
 
-Let a coherent action of the powers of a split extension of a finite constant group by
-`N` on an `R`-linear monoidal category be linear over the powers of the quotient, with the
-section compatible with the quotient map. Fix a finite family of legs and a tuple.
+Consider a coherent action of the representations of the powers of a split extension of a
+finite constant group by `N` on an `R`-linear monoidal category. Assume the action is linear
+over the representations of the powers of the quotient and the section is compatible with
+the quotient map. Fix a finite family of legs and a tuple.
 
-* `diagonalVectorEquiv` and `diagonalFunctionalEquiv` identify maps from and to the unit after
-  diagonal restriction with semi-invariants of weight one and their functional counterparts.
+* For any finite index type, `diagonalVectorEquiv` and `diagonalFunctionalEquiv` identify maps
+  from and to the unit after diagonal restriction with invariant vectors and functionals.
 * `excursionPairing` pairs invariant vectors and functionals naturally on finite projective
   representations. Its values are excursion operators (`excursionPairing_apply`).
 * `excursion_eq_of_coefficient_eq` identifies the operators of any two presentations of the
@@ -48,10 +48,11 @@ universe u v w x
 namespace CommHopfAlgCat
 
 variable {R : Type u} [CommRing R] {H N : CommHopfAlgCat.{u} R}
-  {I : Type} [Finite I] (n : H ⟶ N) (V : PowerRep R H I)
+  {I : Type*} [Finite I] (n : H ⟶ N) (V : PowerRep R H I)
 
 /-- Coaction after the two successive restrictions to the diagonal subgroup. -/
-private theorem diagonalRestrict_coact (m : V.obj) :
+-- The formula expands the coaction through a tensor product, so it is an explicit rewrite.
+theorem repDiagonalRestrictProjective_obj_coact_apply (m : V.obj) :
     Comodule.coact (C := N) (R := R) (M := ((repDiagonalRestrictProjective n I).obj V).obj) m =
       (diagonalHom n I).hom.toAlgHom.toLinearMap.lTensor V.obj
         (Comodule.coact (R := R) (C := tensorPower R H I) m) := by
@@ -68,31 +69,35 @@ noncomputable def diagonalVectorEquiv :
       ((diagonalHom n I).hom.toAlgHom.toLinearMap.semiInvariants 1 V.obj) where
   toFun α := ⟨α.hom.hom.toLinearMap (1 : R), by
     apply LinearMap.mem_semiInvariants.mpr
-    refine (diagonalRestrict_coact n V _).symm.trans ?_
+    refine (repDiagonalRestrictProjective_obj_coact_apply n V _).symm.trans ?_
     have h1 : (1 : R) ∈ Comodule.fixedSubcomodule R N (𝟙_ (FGComoduleCat.{u, u, u} R N)) := by
       rw [fixedSubcomodule_tensorUnit_eq_top]
       exact Subcomodule.mem_top (R := R) (C := N) (M := 𝟙_ (FGComoduleCat.{u, u, u} R N)) _
     exact Comodule.mem_fixedSubcomodule.mp (α.hom.hom.mem_fixedSubcomodule h1)⟩
   invFun m := ofInvariant (V := (repDiagonalRestrictProjective n I).obj V) m.val
-    ((diagonalRestrict_coact n V m.val).trans (LinearMap.mem_semiInvariants.mp m.property))
+    ((repDiagonalRestrictProjective_obj_coact_apply n V m.val).trans
+      (LinearMap.mem_semiInvariants.mp m.property))
   left_inv _ := isProjective_hom_ext (LinearMap.ext_ring (ofInvariant_apply_one _ _))
   right_inv _ := Subtype.ext (ofInvariant_apply_one _ _)
   map_add' _ _ := Subtype.ext (by rfl)
   map_smul' _ _ := Subtype.ext (by rfl)
 
 /-- The invariant vector is the image of one. -/
--- Explicit rewrite: `simp` rewrites the restricted object by `Functor.comp_obj` first.
+@[simp↓]
 theorem diagonalVectorEquiv_apply (α : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V) :
     (diagonalVectorEquiv n V α).val = α.hom.hom.toLinearMap (1 : R) :=
   (rfl)
 
 /-- The map from the unit sends one to the given invariant vector. -/
--- Explicit rewrite: `simp` rewrites the restricted object by `Functor.comp_obj` first.
+@[simp↓]
 theorem diagonalVectorEquiv_symm_apply_one
     (m : ((diagonalHom n I).hom.toAlgHom.toLinearMap.semiInvariants 1 V.obj)) :
     ((diagonalVectorEquiv n V).symm m).hom.hom.toLinearMap (1 : R) = m.val :=
   (diagonalVectorEquiv_apply n V _).symm.trans (congrArg Subtype.val
     ((diagonalVectorEquiv n V).apply_symm_apply m))
+
+-- Transporting the restricted comodule instance uses the noncomputable restriction functor.
+noncomputable section
 
 /-- The diagonal invariance condition on a functional is the morphism condition to the unit. -/
 private theorem diagonalFunctional_iff (φ : Module.Dual R V.obj) :
@@ -105,16 +110,13 @@ private theorem diagonalFunctional_iff (φ : Module.Dual R V.obj) :
   rw [LinearMap.mem_semiInvariantFunctionals]
   refine Iff.trans ?_ LinearMap.ext_iff.symm
   refine forall_congr' fun m ↦ ?_
-  have hco : (TensorProduct.lid R N)
-      (TensorProduct.map φ LinearMap.id (Comodule.coact (R := R) (C := N)
-        (M := ((repDiagonalRestrictProjective n I).obj V).obj) m)) =
-      (diagonalHom n I).hom.toAlgHom.toLinearMap
-        (Comodule.matrixCoefficient (C := tensorPower R H I) φ m) := by
-    refine (congrArg (fun z : V.obj ⊗[R] N ↦ TensorProduct.lid R N
-      (TensorProduct.map φ LinearMap.id z)) (diagonalRestrict_coact n V m)).trans ?_
-    exact CoalgHom.matrixCoefficient_corestrict (diagonalHom n I).hom.toCoalgHom φ m
+  have hco := (diagonalHom n I).hom.toCoalgHom.matrixCoefficient_eq_of_coact_eq
+    (σ := inferInstanceAs (Comodule R N ((repDiagonalRestrictProjective n I).obj V).obj))
+    (LinearMap.ext (repDiagonalRestrictProjective_obj_coact_apply n V)) φ m
   exact (congrArg₂ Eq hco.symm (TensorProduct.lid_tmul (1 : N) (φ m)).symm).to_iff.trans
     (TensorProduct.lid R N).injective.eq_iff
+
+end
 
 /-- Maps to the unit correspond to invariant functionals. -/
 noncomputable def diagonalFunctionalEquiv :
@@ -134,13 +136,13 @@ noncomputable def diagonalFunctionalEquiv :
   map_smul' _ _ := Subtype.ext (by rfl)
 
 /-- The invariant functional is the underlying linear map. -/
--- Explicit rewrite: `simp` rewrites the restricted object by `Functor.comp_obj` first.
+@[simp↓]
 theorem diagonalFunctionalEquiv_apply (β : (repDiagonalRestrictProjective n I).obj V ⟶ 𝟙_ _) :
     (diagonalFunctionalEquiv n V β).val = β.hom.hom.toLinearMap :=
   (rfl)
 
 /-- The map to the unit has the given invariant functional as its linear map. -/
--- Explicit rewrite: `simp` rewrites the restricted object by `Functor.comp_obj` first.
+@[simp↓]
 theorem diagonalFunctionalEquiv_symm_apply
     (φ : ((diagonalHom n I).hom.toAlgHom.toLinearMap.semiInvariantFunctionals 1 V.obj)) :
     ((diagonalFunctionalEquiv n V).symm φ).hom.hom.toLinearMap = φ.val :=
@@ -169,6 +171,12 @@ noncomputable def excursionPairing (γ : I → Γ) :
     (diagonalFunctionalEquiv n ⟨V, hV⟩).symm.toLinearMap
   naturality {V W} hV hW i m φ := by
     let g : (⟨V, hV⟩ : PowerRep R H I) ⟶ ⟨W, hW⟩ := ObjectProperty.homMk (FGComoduleCat.ofHom i)
+    have hg : ((repDiagonalRestrictProjective n I).map g).hom.hom.toLinearMap =
+        i.toLinearMap := by
+      simp only [repDiagonalRestrictProjective, Functor.comp_map,
+        repRestrictProjective_map_toLinearMap, PowerRep.diagonal, repPullbackProjective_map_hom,
+        repPullback_map_toLinearMap]
+      exact LinearMap.ext (FGComoduleCat.ofHom_apply i)
     simp only [LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap]
     refine Eq.trans ?_ ((L.excursion_comp_map h hp g γ ((diagonalVectorEquiv n ⟨V, hV⟩).symm m)
       ((diagonalFunctionalEquiv n ⟨W, hW⟩).symm φ)).trans ?_)
@@ -176,16 +184,19 @@ noncomputable def excursionPairing (γ : I → Γ) :
       apply (diagonalVectorEquiv n ⟨W, hW⟩).injective
       rw [LinearEquiv.apply_symm_apply]
       apply Subtype.ext
-      exact congrArg i (congrArg Subtype.val
-        ((diagonalVectorEquiv n ⟨V, hV⟩).apply_symm_apply m)).symm
+      rw [diagonalVectorEquiv_apply, ObjectProperty.FullSubcategory.comp_hom,
+        FGComoduleCat.toLinearMap_comp, hg]
+      exact congrArg i (diagonalVectorEquiv_symm_apply_one n ⟨V, hV⟩ m).symm
     · apply congrArg
       apply isProjective_hom_ext
+      rw [ObjectProperty.FullSubcategory.comp_hom, FGComoduleCat.toLinearMap_comp, hg]
       exact (congrArg (fun ψ : Module.Dual R W ↦ ψ ∘ₗ i.toLinearMap)
         (diagonalFunctionalEquiv_symm_apply n ⟨W, hW⟩ φ)).trans
         (diagonalFunctionalEquiv_symm_apply n ⟨V, hV⟩
           ⟨φ.val ∘ₗ i.toLinearMap, i.comp_mem_semiInvariantFunctionals φ.property⟩).symm
 
 /-- At the vector and functional of a datum the pairing gives its excursion operator. -/
+@[simp↓]
 theorem excursionPairing_apply (γ : I → Γ)
     (α : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V)
     (β : (repDiagonalRestrictProjective n I).obj V ⟶ 𝟙_ _) :
