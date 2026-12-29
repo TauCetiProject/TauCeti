@@ -56,6 +56,9 @@ compare the two fields in the infinitesimal adjoint calculation.
 * `contMDiff_mvfderiv_mulRightInvariantVectorField`: differentiating a smooth vector-valued
   function along a right-invariant field gives a smooth function.
 * `rightInvariantDerivative`: right-invariant differentiation bundled as a smooth scalar function.
+* `TauCeti.exists_norm_mfderiv_extChartAt_mulRightInvariantVectorField_le`: near the identity,
+  the chart coordinates of a right-invariant field are bounded by a multiple of the generator
+  norm, uniformly in the generator.
 * `TauCeti.exists_forall_norm_mvfderiv_mulRightInvariantVectorField_le`: a `C¹` function of
   compact support on a group with `C¹` multiplication modelled on a proper space changes at rate
   at most `C ‖v‖` along `v^R`, uniformly in `v` and the point.
@@ -439,6 +442,52 @@ theorem rightInvariantDerivative_apply
     rightInvariantDerivative v f g =
       mvfderiv I f g (mulRightInvariantVectorField v g) :=
   by simp only [rightInvariantDerivative, ContMDiffMap.coeFn_mk]
+
+open Filter Set Topology in
+variable (I G) [ContMDiffMul I 1 G] in
+/-- Near `1`, the coordinates of a right-invariant field in the chart at `1` are bounded by a
+multiple of its generator. -/
+theorem TauCeti.exists_norm_mfderiv_extChartAt_mulRightInvariantVectorField_le :
+    ∃ C > 0, ∃ W ∈ 𝓝 (1 : G), W ⊆ (chartAt H (1 : G)).source ∧
+      ∀ (w : E), ∀ g ∈ W, ‖(show E from mfderiv I 𝓘(𝕜, E) (extChartAt I (1 : G)) g
+          (mulRightInvariantVectorField (w : GroupLieAlgebra I G) g))‖ ≤ C * ‖w‖ := by
+  set e := trivializationAt E (TangentSpace I) (1 : G)
+  let f : E × G → E := fun p ↦ (e (⟨p.2, mulRightInvariantVectorField (I := I) (G := G) p.1 p.2⟩ :
+    TangentBundle I G)).2
+  have hcont : ContinuousAt f (0, 1) := by
+    have h := (contMDiff_mulRightInvariantVectorField_modelSpace (I := I) (G := G) (m := 0)
+      (n := 1) (by simp)).continuous.continuousAt (x := ((0 : E), (1 : G)))
+    exact continuousAt_snd.comp ((e.continuousAt
+      (e.mem_source.2 (FiberBundle.mem_baseSet_trivializationAt' (1 : G)))).comp h)
+  have hf (w : E) {g : G} (hg : g ∈ (chartAt H (1 : G)).source) :
+      mfderiv I 𝓘(𝕜, E) (extChartAt I (1 : G)) g
+        (mulRightInvariantVectorField (w : GroupLieAlgebra I G) g) = f (w, g) := by
+    rw [← TangentBundle.continuousLinearMapAt_trivializationAt hg]
+    exact e.continuousLinearMapAt_apply_of_mem (R := 𝕜) (by simpa [e] using hg) _
+  let L (g : G) : E →L[𝕜] E := (mfderiv I 𝓘(𝕜, E) (extChartAt I (1 : G)) g).comp
+    (mulRightInvariantVectorFieldEquiv I g : GroupLieAlgebra I G →L[𝕜] TangentSpace I g)
+  have hL (w : E) (g : G) : L g w = mfderiv I 𝓘(𝕜, E) (extChartAt I (1 : G)) g
+      (mulRightInvariantVectorField (w : GroupLieAlgebra I G) g) :=
+    congrArg (mfderiv I 𝓘(𝕜, E) (extChartAt I (1 : G)) g)
+      (mulRightInvariantVectorFieldEquiv_apply g w)
+  have h0 : f (0, 1) = 0 := by
+    rw [← hf _ (mem_chart_source H 1), ← hL, map_zero]
+  have hev : ∀ᶠ p in 𝓝 ((0 : E), (1 : G)), ‖f p‖ < 1 :=
+    hcont.norm.eventually_lt_const (by simp [h0])
+  rw [nhds_prod_eq, eventually_prod_iff] at hev
+  obtain ⟨pV, hV, pW, hW, hVW⟩ := hev
+  obtain ⟨δ, hδ, hδV⟩ := Metric.eventually_nhds_iff_ball.1 hV
+  -- Bound the operator on a shell in the ball where the uniform estimate holds.
+  obtain ⟨c, hc⟩ := NormedField.exists_one_lt_norm 𝕜
+  have hc' : 0 < ‖c‖ := zero_lt_one.trans hc
+  refine ⟨‖c‖ / δ, by positivity, {g | pW g} ∩ (chartAt H (1 : G)).source,
+    inter_mem hW (chart_source_mem_nhds H 1), inter_subset_right, fun w g hg ↦ ?_⟩
+  rw [← hL]
+  refine (L g).le_of_opNorm_le (ContinuousLinearMap.opNorm_le_of_shell hδ
+    (by positivity) hc fun v hv hv' ↦ ?_) w
+  rw [hL, hf _ hg.2]
+  exact (hVW (hδV v (mem_ball_zero_iff.2 hv')) hg.1).le.trans
+    (by rw [div_mul_eq_mul_div, le_div_iff₀ hδ, one_mul, mul_comm]; exact (div_le_iff₀ hc').mp hv)
 
 open scoped Topology in
 /-- **Bounded rate of change along right-invariant fields.** A `C¹` function `f` of compact

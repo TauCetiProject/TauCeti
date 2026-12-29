@@ -8,16 +8,16 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.Evolution
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.Geometry.Lie.Adjoint.Smooth
-import TauCeti.Geometry.Lie.MaurerCartan
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
+import TauCeti.Topology.UniformSpace.HeineCantor
+import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
 
 /-!
 # Continuous dependence of the right evolution on its coefficient
 
-Let `G` be a real Lie group modeled on a complete normed space. For a `C¹` coefficient `a` in its
+Let `G` be a real `C²` Lie group modeled on a complete normed space. For a `C¹` curve `a` in its
 Lie algebra, `TauCeti.rightEvolution I G a s t` is the value at time `t` of the solution of the
 group equation `g' = dR_g (a t)` with `g s = 1`. It depends continuously on `a` for uniform
 convergence on the interval between `s` and `t` (`TauCeti.tendsto_rightEvolution`). Unlike the
@@ -37,9 +37,9 @@ The proof has two steps.
   majorant gives the uniform bound even for nonmeasurable coefficients.
 * If `γ₁` and `γ₂` solve the equations with coefficients `a₁` and `a₂`, then `γ₁⁻¹ γ₂` solves the
   equation with coefficient `Ad (γ₁⁻¹) (a₂ - a₁)`
-  (`TauCeti.hasMFDerivAt_inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField`), read off from the
-  left Maurer–Cartan form of a product. Over a compact interval `Ad (γ₁⁻¹)` is bounded, so this
-  coefficient is small when `a₂` is close to `a₁`.
+  (`TauCeti.hasMFDerivAt_inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField`), by the product
+  and inverse rules for right-translated derivatives. Joint continuity of the adjoint action
+  makes this coefficient uniformly small on a compact interval when `a₂` is close to `a₁`.
 
 The same chart estimate applies to the right evolution of a coefficient with small integral of
 its norm (`TauCeti.exists_pos_forall_rightEvolution_mem`). It works on arbitrary real normed models
@@ -49,6 +49,8 @@ global existence. Outside the domain the flow fixes its starting point.
 
 ## Main results
 
+* `TauCeti.exists_norm_extChartAt_sub_le_of_hasMFDerivAt_mulRightInvariantVectorField`:
+  a common linear bound on chart displacement in terms of the integral of a speed majorant.
 * `TauCeti.exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField_of_integral_lt`:
   an integrable majorant of the coefficient norm with small integral keeps any solution starting
   at `1` near `1` throughout the interval.
@@ -57,9 +59,9 @@ global existence. Outside the domain the flow fixes its starting point.
   small coefficient stay near `1`.
 * `TauCeti.hasMFDerivAt_inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField`: the group equation of
   the quotient of two solutions.
-* `TauCeti.tendsto_rightEvolution` and `TauCeti.continuous_rightEvolution_param`: on a real Lie
-  group with complete model space, the right evolution is continuous in its coefficient and
-  thus in a parameter if the coefficient is jointly continuous with time on the segment.
+* `TauCeti.tendsto_rightEvolution` and `TauCeti.continuous_rightEvolution_param`: on a real
+  `C²` Lie group with complete model space, the right evolution is continuous in its coefficient
+  and thus in a parameter if the coefficient is jointly continuous with time on the segment.
 
 ## References
 
@@ -84,80 +86,35 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 section Small
 
-variable (I G) [ContMDiffMul I 1 G] in
-/-- Near `1`, the coordinates of a right-invariant field in the chart at `1` are bounded by a
-multiple of its generator. -/
-private theorem exists_norm_mfderiv_extChartAt_mulRightInvariantVectorField_le :
-    ∃ C > 0, ∃ W ∈ 𝓝 (1 : G), W ⊆ (chartAt H (1 : G)).source ∧
-      ∀ (w : E), ∀ g ∈ W, ‖(show E from mfderiv I 𝓘(ℝ, E) (extChartAt I (1 : G)) g
-          (mulRightInvariantVectorField (w : GroupLieAlgebra I G) g))‖ ≤ C * ‖w‖ := by
-  set e := trivializationAt E (TangentSpace I) (1 : G)
-  let f : E × G → E := fun p ↦ (e (⟨p.2, mulRightInvariantVectorField (I := I) (G := G) p.1 p.2⟩ :
-    TangentBundle I G)).2
-  have hcont : ContinuousAt f (0, 1) := by
-    have h := (contMDiff_mulRightInvariantVectorField_modelSpace (I := I) (G := G) (m := 0)
-      (n := 1) (by simp)).continuous.continuousAt (x := ((0 : E), (1 : G)))
-    exact continuousAt_snd.comp ((e.continuousAt
-      (e.mem_source.2 (FiberBundle.mem_baseSet_trivializationAt' (1 : G)))).comp h)
-  have hf (w : E) {g : G} (hg : g ∈ (chartAt H (1 : G)).source) :
-      mfderiv I 𝓘(ℝ, E) (extChartAt I (1 : G)) g
-        (mulRightInvariantVectorField (w : GroupLieAlgebra I G) g) = f (w, g) := by
-    rw [← TangentBundle.continuousLinearMapAt_trivializationAt hg]
-    exact e.continuousLinearMapAt_apply_of_mem (R := ℝ) (by simpa [e] using hg) _
-  have hsmul (c : ℝ) (w : E) {g : G} (hg : g ∈ (chartAt H (1 : G)).source) :
-      f (c • w, g) = c • f (w, g) := by
-    rw [← hf _ hg, ← hf _ hg]
-    exact (congrArg _ (congrFun (mulRightInvariantVectorField_smul c _) g)).trans (map_smul _ c _)
-  have h0 (g : G) (hg : g ∈ (chartAt H (1 : G)).source) : f (0, g) = 0 := by
-    simpa using hsmul 0 0 hg
-  -- By continuity at `(0, 1)` the coordinates are at most `1` for generators in a ball of radius
-  -- `δ` and points near `1`; rescale the generator into this ball.
-  have hev : ∀ᶠ p in 𝓝 ((0 : E), (1 : G)), ‖f p‖ < 1 :=
-    hcont.norm.eventually_lt_const (by simp [h0 1 (mem_chart_source H 1)])
-  rw [nhds_prod_eq, eventually_prod_iff] at hev
-  obtain ⟨pV, hV, pW, hW, hVW⟩ := hev
-  obtain ⟨δ, hδ, hδV⟩ := Metric.eventually_nhds_iff_ball.1 hV
-  refine ⟨2 / δ, by positivity, {g | pW g} ∩ (chartAt H (1 : G)).source,
-    inter_mem hW (chart_source_mem_nhds H 1), inter_subset_right, fun w g hg ↦ ?_⟩
-  suffices h : ‖f (w, g)‖ ≤ 2 / δ * ‖w‖ from
-    (congrArg (fun x : E ↦ ‖x‖) (hf w hg.2)).trans_le h
-  rcases eq_or_ne w 0 with rfl | hw
-  · simp [h0 g hg.2]
-  have hw' : 0 < ‖w‖ := norm_pos_iff.2 hw
-  have h := hVW (hδV ((δ / (2 * ‖w‖)) • w) (mem_ball_zero_iff.2 (by
-    rw [norm_smul, Real.norm_of_nonneg (by positivity)]
-    field_simp
-    linarith))) hg.1
-  rw [hsmul _ _ hg.2, norm_smul, Real.norm_of_nonneg (by positivity)] at h
-  field_simp at h ⊢
-  exact h.le
-
 open MeasureTheory
 
-/-- Displacement in the chart at `1` is bounded by the integral of a speed majorant, as long
-as the solution remains in the region where the chart bound holds. -/
-private theorem norm_extChartAt_sub_le_of_hasMFDerivAt [IsManifold I 1 G]
-    {C : ℝ} (hC : 0 ≤ C) {W : Set G}
-    (hWs : W ⊆ (chartAt H (1 : G)).source)
-    (hCW : ∀ (w : E), ∀ g ∈ W, ‖(show E from mfderiv I 𝓘(ℝ, E) (extChartAt I (1 : G)) g
-      (mulRightInvariantVectorField (w : GroupLieAlgebra I G) g))‖ ≤ C * ‖w‖)
-    {a : ℝ → E} {γ : ℝ → G} {s u : ℝ} (hsu : s ≤ u) (hγs : γ s = 1)
-    (hγc : ContinuousOn γ (Icc s u)) (hγ : ∀ v ∈ Ioo s u, HasMFDerivAt 𝓘(ℝ, ℝ) I γ v
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField (I := I) (a v) (γ v))))
-    {B : ℝ → ℝ} (hB : IntervalIntegrable B volume s u)
-    (ha : ∀ᵐ v, v ∈ Icc s u → ‖a v‖ ≤ B v) (hγW : ∀ v ∈ Icc s u, γ v ∈ W) :
-    ‖extChartAt I (1 : G) (γ u) - extChartAt I (1 : G) 1‖ ≤ C * ∫ v in s..u, B v := by
+variable (I G) [ContMDiffMul I 1 G] in
+/-- **Integral displacement estimate in the identity chart.** There is a neighborhood of the
+identity and a common constant `C` such that every solution starting at `1` and remaining in the
+neighborhood moves in chart coordinates by at most `C` times the integral of any integrable
+majorant of the coefficient norm. -/
+theorem exists_norm_extChartAt_sub_le_of_hasMFDerivAt_mulRightInvariantVectorField :
+    ∃ C > 0, ∃ W ∈ 𝓝 (1 : G), W ⊆ (chartAt H (1 : G)).source ∧
+      ∀ (a : ℝ → E) (γ : ℝ → G) (s u : ℝ), s ≤ u → γ s = 1 →
+        ContinuousOn γ (Icc s u) → (∀ v ∈ Ioo s u, HasMFDerivAt 𝓘(ℝ, ℝ) I γ v
+          ((1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField (I := I) (a v) (γ v)))) →
+        ∀ B : ℝ → ℝ, IntervalIntegrable B volume s u → (∀ᵐ v, v ∈ Icc s u → ‖a v‖ ≤ B v) →
+          MapsTo γ (Icc s u) W →
+          ‖extChartAt I (1 : G) (γ u) - extChartAt I (1 : G) 1‖ ≤ C * ∫ v in s..u, B v := by
+  obtain ⟨C, hC, W, hW, hWs, hCW⟩ :=
+    exists_norm_mfderiv_extChartAt_mulRightInvariantVectorField_le I G
+  refine ⟨C, hC, W, hW, hWs, fun a γ s u hsu hγs hγc hγ B hB ha hγW ↦ ?_⟩
   set φ := extChartAt I (1 : G)
   have hd (v : ℝ) (hv : v ∈ Ioo s u) :=
     Manifold.hasDerivAt_comp_curve (mdifferentiableAt_extChartAt (I := I)
-      (hWs (hγW v (Ioo_subset_Icc_self hv)))) (hγ v hv)
+      (hWs (hγW (Ioo_subset_Icc_self hv)))) (hγ v hv)
   have hbound := norm_sub_le_integral_of_norm_deriv_le_of_le (f := φ ∘ γ) hsu
-    ((continuousOn_extChartAt _).comp hγc fun v hv ↦ by simpa using hWs (hγW v hv))
+    ((continuousOn_extChartAt _).comp hγc fun v hv ↦ by simpa using hWs (hγW hv))
     (fun v hv ↦ (hd v hv).differentiableAt.differentiableWithinAt)
     (ha.mono fun v h hv ↦ by
       have hv' := Ioo_subset_Icc_self hv
       rw [(hd v hv).deriv]
-      exact (hCW (a v) _ (hγW v hv')).trans (mul_le_mul_of_nonneg_left (h hv') hC))
+      exact (hCW (a v) _ (hγW hv')).trans (mul_le_mul_of_nonneg_left (h hv') hC.le))
     (hB.const_mul C)
   rwa [Function.comp_apply, Function.comp_apply, hγs, intervalIntegral.integral_const_mul] at hbound
 
@@ -177,7 +134,7 @@ theorem exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField_of_in
         (∫ v in s..t, B v) < δ → ∀ u ∈ Icc s t, γ u ∈ U := by
   -- `K` is a closed neighbourhood of `1` inside `U` on which right-invariant fields are bounded.
   obtain ⟨C, hC, W, hW, hWs, hCW⟩ :=
-    exists_norm_mfderiv_extChartAt_mulRightInvariantVectorField_le I G
+    exists_norm_extChartAt_sub_le_of_hasMFDerivAt_mulRightInvariantVectorField I G
   obtain ⟨K, hK, hKc, hKWU⟩ := exists_mem_nhds_isClosed_subset (inter_mem hW hU)
   -- Points of the chart domain whose coordinates are `r`-close to those of `1` are interior to `K`.
   obtain ⟨r, hr, hrK⟩ : ∃ r > 0, ∀ g ∈ (chartAt H (1 : G)).source,
@@ -197,9 +154,9 @@ theorem exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField_of_in
     refine hrK _ (hWs (hKWU (huK u (right_mem_Icc.2 hu.1))).1) ?_
     have hi : IntervalIntegrable B volume s u := hB.mono_set (by
       rwa [uIcc_of_le hu.1, uIcc_of_le (hu.1.trans hu.2)])
-    refine (norm_extChartAt_sub_le_of_hasMFDerivAt hC.le hWs hCW hu.1 hγs
+    refine (hCW a γ s u hu.1 hγs
       (hγc.mono hsub) (fun v hv ↦ hγ v (Ioo_subset_Ioo_right hu.2 hv))
-      hi (ha.mono fun v h hv ↦ h (hsub hv)) fun v hv ↦ (hKWU (huK v hv)).1).trans_lt ?_
+      B hi (ha.mono fun v h hv ↦ h (hsub hv)) fun v hv ↦ (hKWU (huK v hv)).1).trans_lt ?_
     have hpos : 0 ≤ᵐ[volume.restrict (Ioc s t)] B :=
       (ae_restrict_iff' measurableSet_Ioc).mpr (ha.mono fun v h hv ↦
         (norm_nonneg _).trans (h (Ioc_subset_Icc_self hv)))
@@ -241,7 +198,7 @@ theorem exists_pos_forall_rightEvolution_mem {U : Set G} (hU : U ∈ 𝓝 1) :
   -- Reflect the selected solution, without assuming that the flow itself solves the equation.
   suffices γ (0 - (0 - t)) ∈ U by simpa using this
   have hsub : MapsTo (fun v ↦ 0 - v) (Icc (0 - s) (0 - t)) (Ioo b c) :=
-    fun v hv ↦ ordConnected_Ioo.out ht hs ⟨by linarith [hv.2], by linarith [hv.1]⟩
+    fun v hv ↦ ordConnected_Ioo.out ht hs (Set.sub_mem_Icc_iff_right.mpr hv)
   refine h (fun v ↦ -a (0 - v)) (fun v ↦ γ (0 - v)) (0 - s) (0 - t)
     (by simpa using hγs) (hγc.comp (continuous_const.sub continuous_id).continuousOn hsub)
     ?_ _ (ha.comp_sub_left 0) (.of_forall fun _ _ ↦ (norm_neg _).le)
@@ -281,8 +238,7 @@ end Small
 
 section Continuity
 
-variable [LieGroup I ∞ G]
-
+variable [LieGroup I 1 G] in
 /-- **The velocity of a quotient of two solutions.** If at time `t` the curves `γ₁` and `γ₂` have
 velocities `dR_(γ₁ t) a₁` and `dR_(γ₂ t) a₂`, then `γ₁⁻¹ γ₂` has velocity `dR_g b` at its value `g`,
 with `b = Ad_(γ₁ t)⁻¹ (a₂ - a₁)`. -/
@@ -295,41 +251,26 @@ theorem hasMFDerivAt_inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField {γ₁
     HasMFDerivAt 𝓘(ℝ, ℝ) I (fun u ↦ (γ₁ u)⁻¹ * γ₂ u) t
       ((1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField
         (Lie.adjointContinuousLinearMap (I := I) (γ₁ t)⁻¹ (a₂ - a₁)) ((γ₁ t)⁻¹ * γ₂ t))) := by
-  set F : ℝ → G := fun u ↦ (γ₁ u)⁻¹ * γ₂ u
-  have hF : MDifferentiableAt 𝓘(ℝ, ℝ) I F t :=
-    ((contMDiff_mul I ∞).mdifferentiableAt (by simp)).comp t
-      ((((contMDiff_inv I ∞).mdifferentiableAt (by simp)).comp t h₁.mdifferentiableAt).prodMk
-        h₂.mdifferentiableAt)
-  have hprod : (fun u ↦ γ₁ u * F u) = γ₂ := funext fun u ↦ mul_inv_cancel_left (γ₁ u) (γ₂ u)
-  -- Compare the values of the left Maurer–Cartan form on the velocity of `γ₂ = γ₁ F`.
-  have hm : mfderiv 𝓘(ℝ, ℝ) I (fun u ↦ γ₁ u * F u) t 1 =
-      mfderiv (I.prod I) I (fun p : G × G ↦ p.1 * p.2) (γ₁ t, F t)
-        (mulRightInvariantVectorField a₁ (γ₁ t), mfderiv 𝓘(ℝ, ℝ) I F t 1) := by
-    have h := (((contMDiff_mul I ∞).mdifferentiableAt (x := (γ₁ t, F t))
-      (by simp)).hasMFDerivAt.comp t (h₁.prodMk hF.hasMFDerivAt)).mfderiv
-    exact (congrArg (fun L ↦ L (1 : ℝ)) h).trans (congrArg (fun v ↦ mfderiv (I.prod I) I
-      (fun p : G × G ↦ p.1 * p.2) (γ₁ t, F t) (v, mfderiv 𝓘(ℝ, ℝ) I F t 1))
-        (one_smul ℝ (mulRightInvariantVectorField a₁ (γ₁ t))))
-  have hγ₂ : ∀ γ : ℝ → G, γ = γ₂ → (leftMaurerCartanForm I G).val (γ t)
-      ![mfderiv 𝓘(ℝ, ℝ) I γ t 1] = Lie.adjointContinuousLinearMap (I := I) (γ t)⁻¹ a₂ := by
-    rintro γ rfl
-    rw [← leftMaurerCartanForm_apply_mulRightInvariantVectorField, h₂.mfderiv]
-    exact congrArg (fun v ↦ (leftMaurerCartanForm I G).val (γ t) ![v])
-      (one_smul ℝ (mulRightInvariantVectorField a₂ (γ t)))
-  have hθ := hγ₂ _ hprod
-  rw [hm, leftMaurerCartanForm_apply_mfderiv_mul,
-    leftMaurerCartanForm_apply_mulRightInvariantVectorField, mul_inv_rev (γ₁ t),
-    Lie.adjointContinuousLinearMap_mul (F t)⁻¹] at hθ
-  have hw : mfderiv 𝓘(ℝ, ℝ) I F t 1 = mulRightInvariantVectorField
-      (Lie.adjointContinuousLinearMap (I := I) (γ₁ t)⁻¹ (a₂ - a₁)) (F t) := by
-    refine mfderiv_inv_mul_injective (I := I) (F t) ?_
-    rw [← leftMaurerCartanForm_apply, ← leftMaurerCartanForm_apply,
-      leftMaurerCartanForm_apply_mulRightInvariantVectorField, map_sub, map_sub]
-    exact eq_sub_of_add_eq' hθ
-  refine hF.hasMFDerivAt.congr_mfderiv (ContinuousLinearMap.ext_ring ?_)
-  exact hw.trans (one_smul ℝ _).symm
+  have hi : MDifferentiableAt 𝓘(ℝ, ℝ) I (fun u ↦ (γ₁ u)⁻¹) t :=
+    ((contMDiff_inv I 1).mdifferentiableAt one_ne_zero).comp t h₁.mdifferentiableAt
+  have hq : MDifferentiableAt 𝓘(ℝ, ℝ) I (fun u ↦ (γ₁ u)⁻¹ * γ₂ u) t :=
+    ((contMDiff_mul I 1).mdifferentiableAt one_ne_zero).comp t (hi.prodMk h₂.mdifferentiableAt)
+  refine hq.hasMFDerivAt.congr_mfderiv (ContinuousLinearMap.ext_ring ?_)
+  -- Compute both velocities in the Lie algebra by right translation.
+  have hv {γ : ℝ → G} {a : GroupLieAlgebra I G}
+      (h : HasMFDerivAt 𝓘(ℝ, ℝ) I γ t
+        ((1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField a (γ t)))) :
+      (mulRightInvariantVectorFieldEquiv I (γ t)).symm (mfderiv 𝓘(ℝ, ℝ) I γ t (1 : ℝ)) = a := by
+    rw [ContinuousLinearEquiv.symm_apply_eq, mulRightInvariantVectorFieldEquiv_apply, h.mfderiv]
+    exact one_smul ℝ _
+  refine Eq.trans ?_ (one_smul ℝ _).symm
+  rw [← mulRightInvariantVectorFieldEquiv_apply, ← ContinuousLinearEquiv.symm_apply_eq]
+  -- Match the tangent space at t with the real model in the two derivative rules.
+  erw [Lie.mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul hi h₂.mdifferentiableAt (1 : ℝ),
+    Lie.mulRightInvariantVectorFieldEquiv_symm_mfderiv_inv h₁.mdifferentiableAt (1 : ℝ)]
+  rw [hv h₁, hv h₂, map_sub, sub_eq_neg_add]
 
-variable [CompleteSpace E]
+variable [LieGroup I 2 G] [CompleteSpace E]
 
 /-- **The right evolution depends continuously on its coefficient.** If `C¹` curves `a i` in the
 Lie algebra converge to a `C¹` curve `a₀` uniformly on the interval between `s` and `t`, then their
@@ -340,9 +281,7 @@ theorem tendsto_rightEvolution {ι : Type*} {l : Filter ι} {a : ι → ℝ → 
     (ha₀ : ∀ u ∈ uIcc s t, ContDiffAt ℝ 1 a₀ u)
     (h : TendstoUniformlyOn a a₀ l (uIcc s t)) :
     Tendsto (fun i ↦ rightEvolution I G (a i) s t) l (𝓝 (rightEvolution I G a₀ s t)) := by
-  have : ContMDiffMul I 2 G := ContMDiffMul.of_le (n := ∞) (by norm_num)
-  have : ContMDiffMul I 1 G := ContMDiffMul.of_le (n := ∞) (by norm_num)
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I 2
   wlog hst : s ≤ t generalizing s t
   · -- Evolving backwards is inverting.
     have rev := this (s := t) (t := s) (uIcc_comm s t ▸ ha) (uIcc_comm s t ▸ ha₀)
@@ -356,20 +295,28 @@ theorem tendsto_rightEvolution {ι : Type*} {l : Filter ι} {a : ι → ℝ → 
     hasMFDerivAt_rightEvolution (I := I) (G := G) (a := b) (s := s) (t := u)
       (fun v hv ↦ hb v (uIcc_subset_uIcc_left (show u ∈ uIcc s t by rwa [uIcc_of_le hst]) hv))
   set e := rightEvolution I G a₀ s
-  -- It suffices that `e t⁻¹ * E t`, a solution with coefficient `Ad (e u)⁻¹ (a i u - a₀ u)`,
-  -- tends to `1`.
+  -- Reduce convergence to smallness of the quotient at time `t`.
   suffices hF : Tendsto (fun i ↦ (e t)⁻¹ * rightEvolution I G (a i) s t) l (𝓝 1) by
     simpa using hF.const_mul (e t)
-  have hAd : ContinuousOn (fun u ↦
-      ‖(show E →L[ℝ] E from Lie.adjointContinuousLinearMap (I := I) (e u)⁻¹)‖) (Icc s t) :=
-    fun u hu ↦ ((Lie.contMDiff_adjointContinuousLinearMap (I := I) (G := G)).continuous.continuousAt
-      |>.comp (hd ha₀ u hu).continuousAt.inv).norm.continuousWithinAt
-  obtain ⟨C, hC⟩ := isCompact_Icc.bddAbove_image hAd
   refine tendsto_iff_forall_eventually_mem.2 fun U hU ↦ ?_
   obtain ⟨δ, hδ, hδU⟩ := exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField
     (I := I) (G := G) hU (t - s)
-  filter_upwards [ha, Metric.tendstoUniformlyOn_iff.1 h (δ / (|C| + 1)) (by positivity)]
-    with i hi hiδ
+  -- The adjoint action is jointly continuous. Compactness makes smallness at zero
+  -- uniform along the reference solution.
+  have hAd : Continuous fun p : E × G ↦
+      show E from Lie.adjointContinuousLinearMap (I := I) p.2 p.1 := by
+    have h := (contMDiff_mulRightInvariantVectorFieldEquiv_symm (I := I) (G := G)
+      (m := 0) (n := 1) (by simp)).continuous.comp
+        (contMDiff_mulInvariantVectorField_modelSpace (m := 0) (n := 1) (by simp)).continuous
+    exact h.congr fun p ↦
+      GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField p.1 p.2
+  let f : ℝ × E → E := fun p ↦ Lie.adjointContinuousLinearMap (I := I) (e p.1)⁻¹ p.2
+  have hf (u : ℝ) (hu : u ∈ Icc s t) : ContinuousAt f (u, 0) :=
+    hAd.continuousAt.comp (continuousAt_snd.prodMk
+      ((hd ha₀ u hu).continuousAt.comp continuousAt_fst).inv)
+  obtain ⟨ε, hε, hεf⟩ := isCompact_Icc.exists_pos_forall_dist_lt
+    (x := fun _ ↦ (0 : E)) continuousOn_const hf hδ
+  filter_upwards [ha, Metric.tendstoUniformlyOn_iff.1 h ε hε] with i hi hiδ
   have hq (u : ℝ) (hu : u ∈ Icc s t) :=
     hasMFDerivAt_inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField (hd ha₀ u hu) (hd hi u hu)
   refine hδU (fun u ↦ Lie.adjointContinuousLinearMap (I := I) (e u)⁻¹ (a i u - a₀ u))
@@ -377,14 +324,10 @@ theorem tendsto_rightEvolution {ι : Type*} {l : Filter ι} {a : ι → ℝ → 
     (fun u hu ↦ (hq u hu).continuousAt.continuousWithinAt)
     (fun u hu ↦ hq u (Ioo_subset_Icc_self hu))
     (.of_forall fun u hu ↦ ?_) t (right_mem_Icc.2 hst)
-  have h₁ : ‖a i u - a₀ u‖ ≤ δ / (|C| + 1) := by
-    simpa [dist_eq_norm, norm_sub_rev] using (hiδ u hu).le
-  have h₂ : ‖(show E →L[ℝ] E from Lie.adjointContinuousLinearMap (I := I) (e u)⁻¹)‖ ≤ |C| + 1 :=
-    (hC (mem_image_of_mem _ hu)).trans (by linarith [le_abs_self C])
-  calc _ ≤ ‖(show E →L[ℝ] E from Lie.adjointContinuousLinearMap (I := I) (e u)⁻¹)‖ *
-        ‖a i u - a₀ u‖ := ContinuousLinearMap.le_opNorm (E := E) (F := E) _ _
-    _ ≤ (|C| + 1) * (δ / (|C| + 1)) := by gcongr
-    _ = δ := by field_simp
+  have hv : dist (a i u - a₀ u) 0 < ε := by
+    simpa [dist_eq_norm, norm_sub_rev] using hiδ u hu
+  have h0 : f (u, 0) = 0 := map_zero (Lie.adjointContinuousLinearMap (I := I) (e u)⁻¹)
+  simpa only [h0, dist_zero_right] using (hεf u hu _ hv).le
 
 /-- **Continuity of the right evolution in a parameter.** Assume that each Lie algebra
 curve `a x` is `C¹` near the segment between `s` and `t`. Joint continuity in the parameter and
@@ -398,12 +341,8 @@ theorem continuous_rightEvolution_param {X : Type*} [TopologicalSpace X] {a : X 
     tendsto_rightEvolution (.of_forall ha) (ha x₀) ?_
   rw [Metric.tendstoUniformlyOn_iff]
   intro ε hε
-  obtain ⟨v, hv, hvε⟩ := isCompact_uIcc.mem_uniformity_of_prod (f := a) (s := univ) (q := x₀)
-    hc (mem_univ x₀) (Metric.dist_mem_uniformity hε)
-  rw [nhdsWithin_univ] at hv
-  filter_upwards [hv] with x hx u hu
-  rw [dist_comm]
-  exact hvε x hx u hu
+  simpa only [nhdsWithin_univ, dist_comm] using
+    isCompact_uIcc.eventually_forall_dist_lt_of_continuousOn hc (mem_univ x₀) hε
 
 end Continuity
 

@@ -261,15 +261,15 @@ namespace TauCeti
 
 variable {s t : ℝ}
 
-/-- Over a compact interval, extend the coefficient to a globally `C¹` curve. The resulting
-evolution solves the original equation and agrees with the original evolution on a slightly
-larger open interval, so we can differentiate even at the endpoints. -/
+/-- If the coefficient is `C¹` at every point of a compact interval `K` containing `s`, the right
+evolution from `s` solves the group equation on an open interval containing `K`. -/
 private theorem exists_Ioo_hasMFDerivAt_rightEvolution {K : Set ℝ}
     (hK : IsCompact K) (hc : IsPreconnected K) (hs : s ∈ K) (ha : ∀ u ∈ K, ContDiffAt ℝ 1 a u) :
     ∃ b c, K ⊆ Ioo b c ∧ ∀ u ∈ Ioo b c, HasMFDerivAt 𝓘(ℝ, ℝ) I (rightEvolution I G a s) u
       ((1 : ℝ →L[ℝ] ℝ).smulRight
         (mulRightInvariantVectorField (I := I) (a u) (rightEvolution I G a s u))) := by
   have : T2Space G := I.t2Space_of_contMDiffMul 2
+  -- Extend the coefficient globally and compare the evolutions on a slightly larger interval.
   obtain ⟨d, hd, -, hda⟩ := hK.exists_contDiff_eventuallyEq 1 ha
   have hseg : K = uIcc (sInf K) (sSup K) := by
     rw [uIcc_of_le ((csInf_le hK.bddBelow hs).trans (le_csSup hK.bddAbove hs))]
