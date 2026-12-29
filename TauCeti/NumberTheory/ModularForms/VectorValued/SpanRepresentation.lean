@@ -90,9 +90,7 @@ theorem IsSlashMatrix.mul {γ δ : SL(2, ℤ)} {A B : Matrix ι ι ℂ}
 theorem IsSlashMatrix.unique (hF : LinearIndependent ℂ F) {γ : SL(2, ℤ)}
     {A B : Matrix ι ι ℂ} (hA : IsSlashMatrix k F γ A) (hB : IsSlashMatrix k F γ B) : A = B := by
   ext i l
-  have h := Fintype.linearIndependent_iff.mp hF (fun l ↦ A i l - B i l) (by
-    simp_rw [sub_smul, Finset.sum_sub_distrib, ← hA i, ← hB i, sub_self])
-  exact sub_eq_zero.mp (h l)
+  exact hF.eq_coords_of_eq ((hA i).symm.trans (hB i)) l
 
 variable [DecidableEq ι]
 
