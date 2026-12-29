@@ -28,9 +28,10 @@ Write `F(c; w) = ∑ₖ wᵏ / (k! Γ(c + k))` for the regularized function
 * `TauCeti.hasDerivAt_besselJNormalized`, `TauCeti.deriv_besselJNormalized`,
   `TauCeti.differentiable_besselJNormalized`: `𝔧_ν` is entire, with
   `𝔧_ν'(z) = −z/(2(ν + 1)) 𝔧_{ν+1}(z)`.
-* `TauCeti.cpow_mul_besselJNormalized`, `TauCeti.besselJNormalized_eq_mul_besselJ`: the relation to
-  `J_ν`, and `TauCeti.besselJNormalized_natCast_div_two_sub_one`: `𝔧_{n/2−1}` is the zonal Bessel
-  function of `ℝⁿ`.
+* `TauCeti.cpow_mul_besselJNormalized`, `TauCeti.besselJNormalized_eq_mul_besselJ`,
+  `TauCeti.besselJNormalized_eq_zero_iff`: the relation to `J_ν` and to its zeros.
+* `TauCeti.besselJNormalized_natCast_div_two_sub_one`: `𝔧_{n/2−1}` is the zonal Bessel function of
+  `ℝⁿ`.
 * `TauCeti.besselJNormalized_neg_one_half`, `TauCeti.besselJNormalized_one_half`:
   `𝔧_{−1/2}(z) = cos z` and `𝔧_{1/2}(z) = sin z / z`.
 
@@ -120,6 +121,11 @@ theorem besselJNormalized_eq_mul_besselJ (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
   have h : (z / 2) ^ ν ≠ 0 := cpow_ne_zero_iff.mpr (Or.inl (div_ne_zero hz two_ne_zero))
   rw [mul_right_comm, ← cpow_mul_besselJNormalized, cpow_neg]
   field_simp
+
+/-- For `z ≠ 0`, `𝔧_ν(z) = 0` if and only if `J_ν(z) = 0`, when `ν` is not a negative integer. -/
+theorem besselJNormalized_eq_zero_iff {ν z : ℂ} (hν : Gamma (ν + 1) ≠ 0) (hz : z ≠ 0) :
+    besselJNormalized ν z = 0 ↔ besselJ ν z = 0 := by
+  simp [besselJNormalized_eq_mul_besselJ ν hz, hν, cpow_eq_zero_iff, hz]
 
 /-- At `ν = n/2 − 1` the normalized Bessel function is the zonal Bessel function of `ℝⁿ`:
 `𝔧_{n/2−1}(λ r) = Ω_n(λ, r)`. -/
