@@ -142,39 +142,6 @@ theorem IsPAOver.not_turingReducible {P X : Set ℕ} (hPX : IsPAOver P X) :
 
 /-! ### Equivalences characterizing `IsPAOver` -/
 
-/-- A `P`-computable `DNC₂(X)` function yields a `P`-computable total function extending the
-`0`/`1`-valued partial evaluations of all `X`-oracle programs. -/
-theorem IsDNC2.exists_uniform_extension {P X : Set ℕ} {f : ℕ → Bool}
-    (hf : ComputableIn {P.oracle} f) (hdnc : IsDNC2 X f) :
-    ∃ g : Code × ℕ → Bool, ComputableIn {P.oracle} g ∧
-      ∀ (c : Code) (n : ℕ) (b : Bool), b.toNat ∈ Code.eval X.oracle c n → g (c, n) = b := by
-  refine ⟨fun p => !(f (p.1.haltingIndex p.2)),
-    Primrec.not.computableIn.comp
-      (hf.comp (Code.primrec₂_haltingIndex.comp Primrec.fst Primrec.snd).computableIn),
-    fun c n b hb => ?_⟩
-  have hne := isDNC2_iff.1 hdnc (c.fixInput n)
-  rw [Code.eval_fixInput, Part.eq_some_iff.2 hb] at hne
-  have henc : (c.fixInput n).encodeCode = c.haltingIndex n := by
-    rw [← Code.encodeCode_eq, ← Code.ofNat_haltingIndex c n, Denumerable.encode_ofNat]
-  rw [henc] at hne
-  cases b <;> cases hfn : f (c.haltingIndex n) <;> simp_all
-
-/-- A `P`-computable `DNC₂(X)` function extends every `Bool`-valued partial `X`-computable
-function to a `P`-computable total function. -/
-theorem IsDNC2.exists_extension {α : Type*} [Primcodable α] {P X : Set ℕ} {f : ℕ → Bool}
-    (hf : ComputableIn {P.oracle} f) (hdnc : IsDNC2 X f)
-    {ψ : α →. Bool} (hψ : RecursiveIn {X.oracle} ψ) :
-    ∃ g : α → Bool, ComputableIn {P.oracle} g ∧ ∀ a b, b ∈ ψ a → g a = b := by
-  obtain ⟨h, hh, hhext⟩ := hdnc.exists_uniform_extension hf
-  obtain ⟨c, hc⟩ := Code.exists_code.1 hψ
-  refine ⟨fun a => h (c, Encodable.encode a),
-    hh.comp ((ComputableIn.const c).pair Primrec.encode.computableIn), fun a b hb => ?_⟩
-  refine hhext c (Encodable.encode a) b ?_
-  have hmem : Encodable.encode b ∈ Code.eval X.oracle c (Encodable.encode a) := by
-    rw [hc]
-    simp [Encodable.encodek, hb]
-  cases b <;> simpa using hmem
-
 private theorem exists_uniform_selector_of_isDNC2 {P X : Set ℕ} {f : ℕ → Bool}
     (hf : ComputableIn {P.oracle} f) (hdnc : IsDNC2 X f) :
     ∃ h : Code × Code × ℕ → Bool, ComputableIn {P.oracle} h ∧
@@ -335,8 +302,9 @@ theorem isPAOver_iff_forall_exists_extension (P X : Set ℕ) :
       have hprim : Nat.Primrec fun v : ℕ => Encodable.encode (decide (v = 0)) :=
         Primrec.nat_iff.1 <|
           Primrec.encode.comp (Primrec.eq.decide.comp Primrec.id (Primrec.const 0))
-      refine (Nat.RecursiveIn.map_primrec (Code.ofNatCode_eq ▸ X.recursiveIn_eval_diag) hprim).of_eq
-        fun n => ?_
+      refine RecursiveIn.iff_nat_map_encode.2 <|
+        (Nat.RecursiveIn.map_primrec (Code.ofNatCode_eq ▸ X.recursiveIn_eval_diag) hprim).of_eq
+          fun n => ?_
       simp [ψ, Part.map_map, Function.comp_def]
     obtain ⟨g, hg, hge⟩ := hall ψ hψ
     refine (isPAOver_iff_exists_computableIn_DNC2 P X).2 ⟨g, hg, isDNC2_iff.2 fun c hc => ?_⟩
@@ -367,17 +335,6 @@ theorem IsPAOver.exists_selector_of_isPi_one {α : Type*} [Primcodable α] {P X 
       ∀ a, (φ₀ a ∨ φ₁ a) → (g a = false → φ₀ a) ∧ (g a = true → φ₁ a) := by
   obtain ⟨_, hh, hspec⟩ := (isPAOver_iff_exists_uniform_selector P X).1 hPX
   exact exists_selector_of_uniform_selector hh hspec h₀ h₁
-
-private theorem exists_isDNC2_of_forall_exists_separating {X : Set ℕ} {Q : Set ℕ → Prop}
-    (hsep : ∀ A B : Set ℕ, IsSigma X 1 (· ∈ A) → IsSigma X 1 (· ∈ B) → Disjoint A B →
-      ∃ Y : Set ℕ, Q Y ∧ A ⊆ Y ∧ Disjoint Y B) :
-    ∃ f : ℕ → Bool, IsDNC2 X f ∧ Q (pathSet f) := by
-  obtain ⟨A, B, hA, hB, hAB, hiff⟩ := exists_disjoint_isSigma_one_isDNC2_iff_separates X
-  obtain ⟨Y, hQY, hAY, hYB⟩ := hsep A B hA hB hAB
-  classical
-  let f : ℕ → Bool := fun n => decide (n ∈ Y)
-  have hpf : pathSet f = Y := Set.ext fun n => by simp [f, mem_pathSet_iff]
-  exact ⟨f, (hiff f).2 (hpf.symm ▸ ⟨hAY, hYB⟩), hpf.symm ▸ hQY⟩
 
 /-- `P` has PA degree over `X` if and only if every disjoint pair of `Σ⁰₁(X)` sets admits a
 `P`-computable separating set. -/
