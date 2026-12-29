@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
 public import TauCeti.Algebra.Module.LinearMap.Iterate
 public import Mathlib.LinearAlgebra.Trace
 
@@ -46,6 +47,11 @@ abbrev twist (M : FrobeniusModuleCat σ) (b : Rˣ) : FrobeniusModuleCat σ where
 /-- Twisting preserves the underlying module. -/
 @[simp] theorem twist_carrier (M : FrobeniusModuleCat σ) (b : Rˣ) :
     (M.twist b).carrier = M.carrier := (rfl)
+
+/-- Twisting preserves and reflects finite projectivity of the underlying module. -/
+theorem isFiniteProjective_twist_iff {M : FrobeniusModuleCat σ} {b : Rˣ} :
+    isFiniteProjective σ (M.twist b) ↔ isFiniteProjective σ M := by
+  rw [isFiniteProjective_iff, isFiniteProjective_iff, twist_carrier]
 
 /-- The twisted Frobenius is multiplication of the original Frobenius by the twist scalar. -/
 @[simp] theorem twist_frobenius (M : FrobeniusModuleCat σ) (b : Rˣ) :

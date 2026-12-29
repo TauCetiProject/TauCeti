@@ -50,6 +50,8 @@ localization depends neither on `A⁺` nor on `ϖ`.
   every threshold `δ > 0` between the coordinates of the two parts.
 * `TauCeti.RamifiedWittVector.exists_sum_boundedVerschiebung_pow_add_eq`: every bounded vector is a
   finite sum of terms `V ^ i [x_i]` and of a bounded vector of small Gauss norms.
+* `TauCeti.RamifiedWittVector.HasGaussNorm.exists_forall_gaussNorm_sub_lt`: a vector with finite
+  Gauss norm for one exponent is approximated by bounded vectors for all smaller exponents.
 * `TauCeti.RamifiedWittVector.boundedFrobenius_bijective`: the Frobenius is bijective if `A` is
   perfect and `f` is power-multiplicative.
 * `TauCeti.RamifiedWittVector.boundedFrobenius_boundedVerschiebung`: `F (V x) = π x`. So the image
@@ -137,6 +139,12 @@ theorem hasGaussNorm_of_mem_boundedSubalgebra (h : x ∈ boundedSubalgebra (f :=
   exact .of_forall_le fun n ↦ (h.gaussTerm_le_rpow_mul_pow (apply_nonneg f) hc hρ n).trans <|
     mul_le_of_le_one_right (Real.rpow_nonneg (gaussNorm_nonneg (apply_nonneg f) x) ρ)
       (pow_le_one₀ hc hc1)
+
+/-- Bounded vectors have a finite Gauss norm for every exponent `ρ > 0`. -/
+theorem boundedSubalgebra_le_gaussSubalgebra (hc : 0 < c) (hc1 : c ≤ 1) (hρ : 0 < ρ) :
+    boundedSubalgebra (π := π) (f := f) hf hO hπ ≤ gaussSubalgebra hf hO hπ hc hc1 hρ :=
+  fun _ hx ↦ (mem_gaussSubalgebra ..).2 <|
+    hasGaussNorm_of_mem_boundedSubalgebra hf hO hπ hx hc.le hc1 hρ.le
 
 /-- Bounded vectors have finite Gauss norms for the endpoints of every interval `[r, s]`. -/
 theorem boundedSubalgebra_le_gaussSubalgebraIcc (hc : 0 < c) (hc1 : c ≤ 1) (hr : 0 < r)
@@ -327,23 +335,60 @@ theorem exists_sum_boundedVerschiebung_pow_add_eq
     fun {c ρ} hc hc1 hρ ↦ gaussNorm_le fun i ↦ ?_⟩
   have hx := (hasGaussNorm_of_mem_boundedSubalgebra hf hO hπ x.property zero_le_one le_rfl
     hρ.le).gaussTerm_le
-  -- The remainder has the coordinates `0, …, 0, x_n, x_{n+1}, …`.
-  have hy : ((x - ∑ i ∈ Finset.range n, (boundedVerschiebung hf hO hπ ^ i)
-      (boundedTeichmuller hf hO hπ ((x : W A).coeff i)) :
-        boundedSubalgebra (π := π) (f := f) hf hO hπ) : W A) =
-      (verschiebung ^ n) (mk fun i ↦ (x : W A).coeff (n + i)) := by
-    simpa [sub_eq_iff_eq_add'] using (sum_verschiebung_pow_teichmuller_add (x : W A) n).symm
-  rw [hy, gaussTerm_def]
-  rcases lt_or_ge i n with hi | hi
-  · have hq : (0 : ℝ) < q := Nat.cast_pos.2 Nat.card_pos
-    rw [verschiebung_pow_coeff_of_lt hi, map_zero, Real.zero_rpow (by positivity), zero_mul]
-    exact mul_nonneg (pow_nonneg hc n) (gaussNorm_nonneg (apply_nonneg f) _)
-  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hi
-    have h := hx (k + n)
+  have hy := gaussTerm_sub_sum_verschiebung_pow_teichmuller (f := f) (c := c) hρ.ne' (x : W A) n i
+  simp only [AddSubgroupClass.coe_sub, AddSubmonoidClass.coe_finsetSum,
+    coe_boundedVerschiebung_pow, coe_boundedTeichmuller, hy]
+  split_ifs with hi
+  · exact mul_nonneg (pow_nonneg hc n) (gaussNorm_nonneg (apply_nonneg f) _)
+  · have h := hx i
     rw [gaussTerm_def, one_pow, mul_one] at h
-    rw [verschiebung_pow_coeff_add, coeff_mk, add_comm n]
-    exact (mul_le_mul h (pow_le_pow_of_le_one hc hc1 hi) (pow_nonneg hc _)
+    rw [gaussTerm_def]
+    exact (mul_le_mul h (pow_le_pow_of_le_one hc hc1 (not_lt.1 hi)) (pow_nonneg hc _)
       (gaussNorm_nonneg (apply_nonneg f) _)).trans_eq (mul_comm _ _)
+
+/-- **Bounded vectors are dense below a finite exponent.** If `|x|_σ` is finite and `s < σ`, there
+are bounded vectors `w` such that `|x - w|_ρ` is as small as desired for all exponents
+`ρ ∈ (0, s]` at once. -/
+theorem HasGaussNorm.exists_forall_gaussNorm_sub_lt {x : W A} {s σ : ℝ} (hx : HasGaussNorm f c σ x)
+    (hc : 0 ≤ c) (hc1 : c ≤ 1) (hsσ : s < σ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ w : boundedSubalgebra (π := π) (f := f) hf hO hπ, ∀ ρ : ℝ, 0 < ρ → ρ ≤ s →
+      gaussNorm f c ρ (x - (w : W A)) < ε := by
+  rcases lt_or_ge s 0 with hs | hs
+  · exact ⟨0, fun ρ hρ hρs ↦ ((hρ.trans_le hρs).trans hs).false.elim⟩
+  have hσ := hs.trans_lt hsσ
+  rcases hc1.eq_or_lt with rfl | hc1
+  · -- For `c = 1`, the vector `x` itself is bounded.
+    refine ⟨⟨x, (mem_boundedSubalgebra_iff_exists ..).2 ⟨gaussNorm f 1 σ x ^ σ⁻¹, fun n ↦ ?_⟩⟩,
+      fun ρ hρ _ ↦ by simpa [gaussNorm_zero hρ] using hε⟩
+    simpa using (gaussTerm_le_iff one_pos hσ (gaussNorm_nonneg (apply_nonneg f) x) x n).1
+      (hx.gaussTerm_le n)
+  set M := max (gaussNorm f c σ x) 1
+  have hM : 1 ≤ M := le_max_right _ _
+  have hd : c ^ (1 - s / σ) < 1 := Real.rpow_lt_one hc hc1 (sub_pos.2 ((div_lt_one hσ).2 hsσ))
+  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (half_pos (div_pos hε (zero_lt_one.trans_le hM))) hd
+  refine ⟨∑ i ∈ Finset.range n, (boundedVerschiebung hf hO hπ ^ i)
+    (boundedTeichmuller hf hO hπ (x.coeff i)), fun ρ hρ hρs ↦
+      (gaussNorm_le fun k ↦ ?_).trans_lt (half_lt_self hε)⟩
+  simp only [AddSubmonoidClass.coe_finsetSum, coe_boundedVerschiebung_pow, coe_boundedTeichmuller]
+  rw [gaussTerm_sub_sum_verschiebung_pow_teichmuller hρ.ne']
+  split_ifs with hk
+  · exact (half_pos hε).le
+  have ht : ρ / σ ∈ Set.Icc 0 1 := ⟨by positivity, (div_le_one hσ).2 (hρs.trans hsσ.le)⟩
+  calc gaussTerm f c ρ x k
+      = gaussTerm f c (ρ / σ * σ) x k := by rw [div_mul_cancel₀ _ hσ.ne']
+    _ ≤ gaussNorm f c σ x ^ (ρ / σ) * (c ^ (1 - ρ / σ)) ^ k :=
+        hx.gaussTerm_mul_le (apply_nonneg f) hc hσ.le ht k
+    _ ≤ M * (c ^ (1 - s / σ)) ^ n := by
+        gcongr ?_ * ?_
+        · exact (Real.rpow_le_rpow (gaussNorm_nonneg (apply_nonneg f) x) (le_max_left _ _)
+            ht.1).trans ((Real.rpow_le_rpow_of_exponent_le hM ht.2).trans_eq (Real.rpow_one M))
+        · have h1 : c ^ (1 - ρ / σ) ≤ c ^ (1 - s / σ) :=
+            Real.rpow_le_rpow_of_exponent_ge' hc hc1.le
+              (sub_nonneg.2 ((div_le_one hσ).2 hsσ.le)) (by gcongr)
+          exact (pow_le_pow_left₀ (Real.rpow_nonneg hc _) h1 k).trans
+            (pow_le_pow_of_le_one (Real.rpow_nonneg hc _) hd.le (not_lt.1 hk))
+    _ ≤ M * (ε / M / 2) := by gcongr
+    _ = ε / 2 := by field_simp
 
 /-- The Frobenius after the Verschiebung is multiplication by `π`. So the Frobenius is surjective on
 bounded vectors after inverting `π`. -/

@@ -75,6 +75,10 @@ formula `V u * y = V (u * F y)` for the Verschiebung `V u = (0, u₀, u₁, …)
 * `TauCeti.RamifiedWittVector.gaussNorm_algebraMap_self_mul`,
   `TauCeti.RamifiedWittVector.gaussNorm_frobenius`: for power-multiplicative `f` these are the
   equalities `|π x|_ρ = c |x|_ρ` and `|F x|_ρ = |x|_{q ρ}`.
+* `TauCeti.RamifiedWittVector.gaussTerm_sub_sum_verschiebung_pow_teichmuller`: the terms of the
+  remainder `x - ∑_{i < n} V ^ i [x_i]`.
+* `TauCeti.RamifiedWittVector.hasGaussNorm_and_gaussNorm_le_one_of_one_sub_mul_eq_one`: a bound for
+  the inverse of `1 - z`.
 * `TauCeti.RamifiedWittVector.gaussNorm_eq_zero_iff`: if `f` is a norm, so is `|·|_ρ`.
 
 ## References
@@ -479,6 +483,11 @@ theorem hasGaussNorm_one (hρ : 0 < ρ) : HasGaussNorm f c ρ (1 : W A) := by
 theorem gaussNorm_one (hρ : 0 < ρ) (h1 : f 1 = 1) : gaussNorm f c ρ (1 : W A) = 1 := by
   simpa [h1] using gaussNorm_teichmuller (f := f) (π := π) (c := c) hρ 1
 
+/-- The Gauss norm of `1` is at most `1`, for a seminorm `f` with `f 1 ≤ 1`. -/
+theorem gaussNorm_one_le (hρ : 0 < ρ) (h1 : f 1 ≤ 1) : gaussNorm f c ρ (1 : W A) ≤ 1 := by
+  rw [← map_one teichmuller, gaussNorm_teichmuller hρ]
+  exact Real.rpow_le_one (apply_nonneg f 1) h1 hρ.le
+
 /-- **The coordinates of the defect of additivity of Teichmüller representatives**: the `n`-th
 coordinate of `[a + b] - [a] - [b]` is at most `f(b) max(f(a), f(b)) ^ (qⁿ - 1)`. So this defect is
 small if `b` is, even when `a` is not. -/
@@ -636,6 +645,19 @@ theorem gaussNorm_algebraMap_self_mul (hpow : IsPowMul f) (hπ : algebraMap O A 
   rw [← verschiebung_frobenius hπ, gaussNorm_verschiebung hc hρ, gaussNorm_frobenius hpow hπ,
     mul_div_cancel₀ _ hq]
 
+/-- **The Gauss norm of a truncation remainder**: the terms of `x - ∑_{i < n} V ^ i [x_i]` are those
+of `x` for the indices `k ≥ n` and vanish for `k < n`. -/
+theorem gaussTerm_sub_sum_verschiebung_pow_teichmuller (hρ : ρ ≠ 0) (x : W A) (n k : ℕ) :
+    gaussTerm f c ρ
+      (x - ∑ i ∈ Finset.range n, (verschiebung ^ i) (teichmuller (x.coeff i))) k =
+        if k < n then 0 else gaussTerm f c ρ x k := by
+  rw [sub_eq_iff_eq_add'.2 (sum_verschiebung_pow_teichmuller_add x n).symm, gaussTerm_def]
+  split_ifs with hk
+  · have hq : (q : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
+    rw [verschiebung_pow_coeff_of_lt hk, map_zero, Real.zero_rpow (by positivity), zero_mul]
+  · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' (not_lt.1 hk)
+    rw [verschiebung_pow_coeff_add, coeff_mk, add_comm n, gaussTerm_def]
+
 /-! ### Submultiplicativity -/
 
 /-- **Submultiplicativity for terms**, by induction on the index `n` for all exponents at once:
@@ -692,6 +714,42 @@ theorem HasGaussNorm.mul (hx : HasGaussNorm f c ρ x) (hy : HasGaussNorm f c ρ 
 theorem gaussNorm_mul_le (hx : HasGaussNorm f c ρ x) (hy : HasGaussNorm f c ρ y) :
     gaussNorm f c ρ (x * y) ≤ gaussNorm f c ρ x * gaussNorm f c ρ y :=
   gaussNorm_le (gaussTerm_mul_le_mul hf hO hπ hc hc1 hρ hx hy)
+
+/-- **The inverse of `1 - z`** has Gauss norm at most `1` if `z` has and `z₀ = 0`. No completeness
+is needed: the coordinates of the inverse are eventually those of the partial sums of `∑ zⁿ`. -/
+theorem hasGaussNorm_and_gaussNorm_le_one_of_one_sub_mul_eq_one {z : W A}
+    (hz : HasGaussNorm f c ρ z) (hz1 : gaussNorm f c ρ z ≤ 1) (hz0 : z.coeff 0 = 0)
+    (h : (1 - z) * y = 1) : HasGaussNorm f c ρ y ∧ gaussNorm f c ρ y ≤ 1 := by
+  let S (n : ℕ) : W A := ∑ i ∈ Finset.range n, z ^ i
+  have hS (n : ℕ) : HasGaussNorm f c ρ (S n) ∧ gaussNorm f c ρ (S n) ≤ 1 := by
+    have h1 : gaussNorm f c ρ (1 : W A) ≤ 1 := gaussNorm_one_le hρ (by simpa using hO 1)
+    induction n with
+    | zero => simp [S, hρ]
+    | succ n ih =>
+      have hzS := hz.mul hf hO hπ hc hc1 hρ ih.1
+      rw [show S (n + 1) = z * S n + 1 by simp [S, Finset.sum_range_succ', pow_succ',
+        Finset.mul_sum]]
+      exact ⟨hzS.add hf hO hc hc1 hρ (hasGaussNorm_one hρ),
+        (gaussNorm_add_le_max hf hO hc hc1 hρ hzS (hasGaussNorm_one hρ)).trans <| max_le
+          ((gaussNorm_mul_le hf hO hπ hc hc1 hρ hz ih.1).trans
+            ((mul_le_of_le_one_left (gaussNorm_nonneg (apply_nonneg f) _) hz1).trans ih.2)) h1⟩
+  -- The coordinates of `y - S (n + 2) = z ^ (n + 2) y` of index at most `n` vanish.
+  have hcoeff (n : ℕ) : y.coeff n = (S (n + 2)).coeff n := by
+    have hy : y - S (n + 2) = z ^ (n + 2) * y := by
+      linear_combination S (n + 2) * h - y * mul_neg_geom_sum z (n + 2)
+    have hzn : z ^ (n + 2) ∈ RingHom.ker (truncate (π := π) (A := A) (n + 1) :
+        W A →+* TruncatedRamifiedWittVector π (n + 1) A) := by
+      rw [← verschiebung_mk_coeff_succ hz0]
+      refine (mem_ker_truncate _).2 fun i hi ↦ ?_
+      have := verschiebung_pow_pow_succ 1 (n + 1) (mk fun n ↦ z.coeff (n + 1) : W A)
+      rw [pow_one, one_mul] at this
+      rw [this, coeff_algebraMap_pow_mul hπ, ite_eq_left hi]
+    have := (RingHom.sub_mem_ker_iff _).1 (hy ▸ Ideal.mul_mem_right y _ hzn)
+    simpa using congrArg (fun w ↦ w.coeff (Fin.last n)) this
+  have hle (n : ℕ) : gaussTerm f c ρ y n ≤ 1 := by
+    rw [gaussTerm_def, hcoeff, ← gaussTerm_def]
+    exact ((hS _).1.gaussTerm_le n).trans (hS _).2
+  exact ⟨.of_forall_le hle, gaussNorm_le hle⟩
 
 end Mul
 
