@@ -69,32 +69,14 @@ theorem IsComputedTwoSidedReflection.exists_eq (h : IsComputedTwoSidedReflection
   intro P K
   obtain ⟨v', C, hv', hc, hr⟩ := isComputedTwoSidedReflection_iff.mp h
   choose y hy hz using hr
-  let D := Matrix.of y
-  have hC : ‖C - P * B‖ ≤ K * ‖B‖ :=
-    frobenius_norm_le_of_forall_norm_col_le fun j ↦ by
-      simpa only [Matrix.col_sub, Pi.sub_apply, Matrix.col_mul_eq_mulVec_col, P] using
-        (hc j).norm_sub_reflection_mulVec_le hv hv' hn
-  have hD : ‖Dᵀ - P * Cᵀ‖ ≤ K * ‖Cᵀ‖ :=
-    frobenius_norm_le_of_forall_norm_col_le fun i ↦ by
-      simpa only [Matrix.col_sub, Pi.sub_apply, Matrix.col_mul_eq_mulVec_col,
-        Matrix.col_transpose, D, Matrix.row_of, P] using
-        (hy i).norm_sub_reflection_mulVec_le hv hv' hn
-  have hD' : ‖D - C * Pᴴ‖ ≤ K * ‖C‖ := by
-    rw [← frobenius_norm_transpose (D - C * Pᴴ), transpose_sub, transpose_mul,
-      conjTranspose_eq_transpose_of_trivial, transpose_transpose]
-    simpa only [frobenius_norm_transpose] using hD
   have hP : Pᴴ = P := unitaryGroupOf.conjTranspose_val_reflection_one v
-  have hB' : ‖B' - P * B * Pᴴ‖ ≤ ‖D - P * B * Pᴴ‖ := by
-    rw [hP]
-    apply frobenius_norm_le_of_norm_le
-    intro i j
-    simp only [Matrix.sub_apply, D, Matrix.of_apply, P]
-    rcases hz i j with he | ⟨he, hzero⟩
-    · rw [he]
-    · rw [he, hzero, sub_zero, norm_zero]
-      exact norm_nonneg _
-  have hstep := exists_eq_conj_of_two_sided_step (P := P)
-    (unitaryGroupOf.val_reflection_one_mem_unitary v) hC hD' hB'
+  have hstep := exists_eq_conj_of_forall_norm_col_row_le (P := P) (K := K) (D := Matrix.of y)
+    (unitaryGroupOf.val_reflection_one_mem_unitary v)
+    (fun j ↦ (hc j).norm_sub_reflection_mulVec_le hv hv' hn)
+    (fun i ↦ by
+      rw [conjTranspose_eq_transpose_of_trivial, vecMul_transpose, Matrix.row_of]
+      exact (hy i).norm_sub_reflection_mulVec_le hv hv' hn)
+    (fun i j ↦ by rw [hP, Matrix.of_apply]; exact hz i j)
   simpa only [hP] using hstep
 
 end TauCeti
