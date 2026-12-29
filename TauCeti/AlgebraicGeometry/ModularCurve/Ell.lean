@@ -62,6 +62,8 @@ compatible with the group laws (`EllObj.Hom.addition_total` and `EllObj.Hom.neg_
   of `Ell/B` as a functor from schemes over `S` to `Ell/B`.
 * `TauCeti.AlgebraicGeometry.EllObj.baseChangeFunctorIso f`: for an arrow `f : X ⟶ Y`, the natural
   isomorphism between base change of `X` and base change of `Y` along the composite with `f.base`.
+* `TauCeti.AlgebraicGeometry.EllObj.negIso`: the automorphism of `(E/S)` over the identity of `S`
+  given by the negation of `E`.
 * `TauCeti.AlgebraicGeometry.EllObj.isoOfPointedIso`: the isomorphism of `Ell/B` over the identity
   of `S` given by a pointed isomorphism of elliptic curves over `S`.
 * `TauCeti.AlgebraicGeometry.EllObj.isoBaseChange g`: for an arrow `g : X ⟶ Y`, the isomorphism of
@@ -467,6 +469,34 @@ theorem isoOfPointedIso_inv_total : (isoOfPointedIso s e he h0).inv.total = e.in
   (rfl)
 
 end PointedIso
+
+/-- The **negation automorphism** of an object `(E/S)` of `Ell/B`: the automorphism of `(E/S)` over
+the identity of `S` given by the negation morphism of `E`. -/
+noncomputable def negIso (X : EllObj B) : X ≅ X :=
+  isoOfPointedIso X.structureMap (asIso X.curve.neg) (by simp) (by simp)
+
+@[simp]
+theorem negIso_hom_base (X : EllObj B) : X.negIso.hom.base = 𝟙 X.base :=
+  (rfl)
+
+@[simp]
+theorem negIso_hom_total (X : EllObj B) : X.negIso.hom.total = X.curve.neg :=
+  (rfl)
+
+/-- The negation automorphism composed with itself is the identity. -/
+@[reassoc (attr := simp)]
+theorem negIso_hom_comp_negIso_hom (X : EllObj B) : X.negIso.hom ≫ X.negIso.hom = 𝟙 X :=
+  hom_ext X.curve.neg_neg
+
+/-- The negation automorphism is its own inverse. -/
+@[simp]
+theorem negIso_inv (X : EllObj B) : X.negIso.inv = X.negIso.hom :=
+  hom_ext X.curve.inv_neg
+
+/-- The negation automorphism is an involution. -/
+@[simp]
+theorem negIso_symm (X : EllObj B) : X.negIso.symm = X.negIso :=
+  Iso.ext X.negIso_inv
 
 /-! ### Base change along an arrow of `Ell/B` -/
 

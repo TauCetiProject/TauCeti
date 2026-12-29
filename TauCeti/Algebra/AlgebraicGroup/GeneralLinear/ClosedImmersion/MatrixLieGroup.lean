@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 public import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.Geometry.Lie.Subgroup.Transport
-import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Geometry.Lie.AutomaticSmoothness
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -18,13 +17,16 @@ import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 Let `e` be a closed immersion into a general linear group. If the coefficient ring
 `A` embeds as a closed subring of a finite-dimensional real normed algebra `R`,
-the `A`-points with their point topology form a smooth real Lie group. The model
-space is the Lie algebra of the closed image in the invertible matrices over `R`.
+the `A`-points with their point topology form a smooth real Lie group. The algebra `R`
+need not be commutative. The model space is the Lie algebra of the closed image in the
+invertible matrices over `R`.
 The map to matrices is a smooth embedding, so it detects smoothness of maps to the group.
 Changing the closed immersion or the coefficient embedding gives a diffeomorphic atlas.
 
 For real points use `RingHom.id ℝ`. The choice of charts is local to the given
 representation, so that different representations can be used on the same group.
+Open the scope `TauCeti.GeneralLinear.ClosedImmersion` to use the cached normed group
+instance for the model space.
 -/
 
 public noncomputable section
@@ -39,17 +41,17 @@ open Lie
 attribute [local instance] Matrix.linftyOpTopologicalSpace
 
 variable {K H A R : Type*} [CommRing K] [Semiring H] [HopfAlgebra K H]
-  [CommRing A] [Algebra K A] [NormedCommRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ R]
+  [CommRing A] [Algebra K A] [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ R]
   (e : ClosedImmersion K H) (φ : A →+* R)
 
 /-- The real Lie algebra of the image of the `A`-points in the invertible matrices over `R`. -/
 abbrev matrixLieModel :=
   (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix (Fin e.dim) (Fin e.dim) R))
-    ((GeneralLinearGroup.map φ).comp (e.onPoints A)).range).toSubmodule
+    ((Units.map φ.mapMatrix.toMonoidHom).comp (e.onPoints A)).range).toSubmodule
 
 /-- The normed group structure inherited by the model as a submodule. Caching this instance
-locally avoids repeatedly constructing the ambient manifold when elaborating the atlas. -/
-local instance matrixLieModelNormedAddCommGroup : NormedAddCommGroup (e.matrixLieModel φ) :=
+in the closed immersion scope avoids rebuilding the ambient manifold during elaboration. -/
+scoped instance matrixLieModelNormedAddCommGroup : NormedAddCommGroup (e.matrixLieModel φ) :=
   inferInstance
 
 variable [TopologicalSpace A] [IsTopologicalRing A] (hφ : IsClosedEmbedding φ)
@@ -59,13 +61,14 @@ include hφ in
 private theorem exists_isLieGroupAtlas :
     ∃ c : ChartedSpace (e.matrixLieModel φ) (WithConv (H →ₐ[K] A)),
       IsLieGroupAtlas 𝓘(ℝ, Matrix (Fin e.dim) (Fin e.dim) R)
-        (fun g ↦ (GeneralLinearGroup.map φ (e.onPoints A g)).val) c := by
+        (fun g ↦ φ.mapMatrix (e.onPoints A g).val) c := by
   have : T1Space A := hφ.isEmbedding.t1Space
-  let ι := (GeneralLinearGroup.map φ).comp (e.onPoints A)
+  let ι := (Units.map φ.mapMatrix.toMonoidHom).comp (e.onPoints A)
   -- The operator-norm topology is the entrywise one by rfl (Matrix.linftyOpTopologicalSpace_eq).
   -- Thus the closed embedding and the equivalence with the range use the point topology as is.
-  have hc : IsClosedEmbedding ι :=
-    hφ.generalLinearGroup_map.comp (e.isClosedEmbedding_onPoints A)
+  have hu : IsClosedEmbedding (Units.map (φ.mapMatrix (m := Fin e.dim)).toMonoidHom) :=
+    hφ.matrix_map.units_map
+  have hc : IsClosedEmbedding ι := hu.comp (e.isClosedEmbedding_onPoints A)
   let f : WithConv (H →ₐ[K] A) →ₜ* GL (Fin e.dim) R := ⟨ι, hc.continuous⟩
   refine exists_isLieGroupAtlas_units_of_isClosed (K := ι.range) hc.isClosed_range
     (f.equivRangeOfIsEmbedding hc.isEmbedding) fun x ↦ ?_
@@ -80,7 +83,7 @@ def matrixChartedSpace : ChartedSpace (e.matrixLieModel φ) (WithConv (H →ₐ[
 /-- In these charts the group operations are smooth and the matrix map is an immersion. -/
 theorem isLieGroupAtlas_matrixChartedSpace :
     IsLieGroupAtlas 𝓘(ℝ, Matrix (Fin e.dim) (Fin e.dim) R)
-      (fun g ↦ (GeneralLinearGroup.map φ (e.onPoints A g)).val) (e.matrixChartedSpace φ hφ) :=
+      (fun g ↦ φ.mapMatrix (e.onPoints A g).val) (e.matrixChartedSpace φ hφ) :=
   (e.exists_isLieGroupAtlas φ hφ).choose_spec
 
 /-- The `A`-points with the point topology form a smooth real Lie group. -/
@@ -93,11 +96,12 @@ theorem lieGroup_matrixChartedSpace :
 theorem isSmoothEmbedding_map_onPoints_val :
     letI := e.matrixChartedSpace φ hφ
     Manifold.IsSmoothEmbedding 𝓘(ℝ, e.matrixLieModel φ) 𝓘(ℝ, Matrix (Fin e.dim) (Fin e.dim) R) ∞
-      (fun g ↦ (GeneralLinearGroup.map φ (e.onPoints A g)).val) := by
+      (fun g ↦ φ.mapMatrix (e.onPoints A g).val) := by
   let _ := e.matrixChartedSpace φ hφ
+  have hu : IsEmbedding (Units.map (φ.mapMatrix (m := Fin e.dim)).toMonoidHom) :=
+    hφ.isEmbedding.matrix_map.units_map
   exact ⟨(e.isLieGroupAtlas_matrixChartedSpace φ hφ).isImmersion,
-    Units.isOpenEmbedding_val.isEmbedding.comp
-      (hφ.isEmbedding.generalLinearGroup_map.comp (e.isEmbedding_onPoints A))⟩
+    Units.isOpenEmbedding_val.isEmbedding.comp (hu.comp (e.isEmbedding_onPoints A))⟩
 
 section Smoothness
 
@@ -110,7 +114,7 @@ theorem contMDiffWithinAt_iff_comp_map_onPoints_val (hr : r ≤ ∞) :
     letI := e.matrixChartedSpace φ hφ
     ContMDiffWithinAt I 𝓘(ℝ, e.matrixLieModel φ) r f s x ↔
       ContMDiffWithinAt I 𝓘(ℝ, Matrix (Fin e.dim) (Fin e.dim) R) r
-        (fun y ↦ (GeneralLinearGroup.map φ (e.onPoints A (f y))).val) s x :=
+        (fun y ↦ φ.mapMatrix (e.onPoints A (f y)).val) s x :=
   letI := e.matrixChartedSpace φ hφ
   ((e.isSmoothEmbedding_map_onPoints_val φ hφ).of_le hr).contMDiffWithinAt_iff_comp
 
@@ -119,7 +123,7 @@ theorem contMDiffAt_iff_comp_map_onPoints_val (hr : r ≤ ∞) :
     letI := e.matrixChartedSpace φ hφ
     ContMDiffAt I 𝓘(ℝ, e.matrixLieModel φ) r f x ↔
       ContMDiffAt I 𝓘(ℝ, Matrix (Fin e.dim) (Fin e.dim) R) r
-        (fun y ↦ (GeneralLinearGroup.map φ (e.onPoints A (f y))).val) x :=
+        (fun y ↦ φ.mapMatrix (e.onPoints A (f y)).val) x :=
   letI := e.matrixChartedSpace φ hφ
   ((e.isSmoothEmbedding_map_onPoints_val φ hφ).of_le hr).contMDiffAt_iff_comp
 
@@ -128,7 +132,7 @@ theorem contMDiffOn_iff_comp_map_onPoints_val (hr : r ≤ ∞) :
     letI := e.matrixChartedSpace φ hφ
     ContMDiffOn I 𝓘(ℝ, e.matrixLieModel φ) r f s ↔
       ContMDiffOn I 𝓘(ℝ, Matrix (Fin e.dim) (Fin e.dim) R) r
-        (fun y ↦ (GeneralLinearGroup.map φ (e.onPoints A (f y))).val) s :=
+        (fun y ↦ φ.mapMatrix (e.onPoints A (f y)).val) s :=
   letI := e.matrixChartedSpace φ hφ
   ((e.isSmoothEmbedding_map_onPoints_val φ hφ).of_le hr).contMDiffOn_iff_comp
 
@@ -137,13 +141,13 @@ theorem contMDiff_iff_comp_map_onPoints_val (hr : r ≤ ∞) :
     letI := e.matrixChartedSpace φ hφ
     ContMDiff I 𝓘(ℝ, e.matrixLieModel φ) r f ↔
       ContMDiff I 𝓘(ℝ, Matrix (Fin e.dim) (Fin e.dim) R) r
-        (fun y ↦ (GeneralLinearGroup.map φ (e.onPoints A (f y))).val) :=
+        (fun y ↦ φ.mapMatrix (e.onPoints A (f y)).val) :=
   letI := e.matrixChartedSpace φ hφ
   ((e.isSmoothEmbedding_map_onPoints_val φ hφ).of_le hr).contMDiff_iff_comp
 
 end Smoothness
 
-variable {R' : Type*} [NormedCommRing R'] [NormedAlgebra ℝ R'] [FiniteDimensional ℝ R']
+variable {R' : Type*} [NormedRing R'] [NormedAlgebra ℝ R'] [FiniteDimensional ℝ R']
   (e' : ClosedImmersion K H) (φ' : A →+* R') (hφ' : IsClosedEmbedding φ')
 
 /-- The identity on points is a diffeomorphism when either the closed immersion or the

@@ -16,6 +16,7 @@ modelled on the Lie algebra of their image in the invertible complex matrices.
 The matrix-valued map is a smooth embedding, so smoothness of maps into the
 group can be checked on matrices. For any two closed immersions the identity
 on points is a diffeomorphism between the resulting manifolds.
+Open the scope `TauCeti.GeneralLinear.ClosedImmersion` for the model space instances.
 -/
 
 public noncomputable section
@@ -42,16 +43,18 @@ def complexMatrixChartedSpace :
     ChartedSpace (e.complexMatrixLieModel w) (WithConv (H →ₐ[K] w.Completion)) :=
   e.matrixChartedSpace (extensionEmbedding w) (isometry_extensionEmbedding w).isClosedEmbedding
 
-private theorem complexMatrix_val_eq_map (g : WithConv (H →ₐ[K] w.Completion)) :
-    (e.complexMatrix w g).val =
-      (GeneralLinearGroup.map (extensionEmbedding w) (e.onPoints w.Completion g)).val :=
-  Matrix.ext (e.complexMatrix_apply w g)
+/-- The atlas at infinity uses the closed embedding of the completion into the complex numbers. -/
+theorem complexMatrixChartedSpace_def :
+    e.complexMatrixChartedSpace w =
+      e.matrixChartedSpace (extensionEmbedding w)
+        (isometry_extensionEmbedding w).isClosedEmbedding :=
+  (rfl)
 
 /-- The local points form a real Lie group for which the matrix map is a smooth immersion. -/
 theorem isLieGroupAtlas_complexMatrixChartedSpace :
     IsLieGroupAtlas 𝓘(ℝ, Matrix (Fin e.dim) (Fin e.dim) ℂ)
       (fun g ↦ (e.complexMatrix w g).val) (e.complexMatrixChartedSpace w) := by
-  simp only [complexMatrix_val_eq_map]
+  simp only [complexMatrix_eq_map_onPoints]
   exact e.isLieGroupAtlas_matrixChartedSpace _ (isometry_extensionEmbedding w).isClosedEmbedding
 
 /-- The group operations are smooth in the chosen charts. -/
@@ -65,7 +68,7 @@ theorem isSmoothEmbedding_complexMatrix_val :
     letI := e.complexMatrixChartedSpace w
     Manifold.IsSmoothEmbedding 𝓘(ℝ, e.complexMatrixLieModel w)
       𝓘(ℝ, Matrix (Fin e.dim) (Fin e.dim) ℂ) ∞ (fun g ↦ (e.complexMatrix w g).val) := by
-  simp only [complexMatrix_val_eq_map]
+  simp only [complexMatrix_eq_map_onPoints]
   exact e.isSmoothEmbedding_map_onPoints_val _ (isometry_extensionEmbedding w).isClosedEmbedding
 
 section Smoothness
@@ -80,7 +83,7 @@ theorem contMDiffWithinAt_iff_comp_complexMatrix_val (hr : r ≤ ∞) :
     ContMDiffWithinAt I 𝓘(ℝ, e.complexMatrixLieModel w) r f s x ↔
       ContMDiffWithinAt I 𝓘(ℝ, Matrix (Fin e.dim) (Fin e.dim) ℂ) r
         (fun y ↦ (e.complexMatrix w (f y)).val) s x := by
-  simp only [complexMatrix_val_eq_map]
+  simp only [complexMatrix_eq_map_onPoints]
   exact e.contMDiffWithinAt_iff_comp_map_onPoints_val _
     (isometry_extensionEmbedding w).isClosedEmbedding hr
 
@@ -90,7 +93,7 @@ theorem contMDiffAt_iff_comp_complexMatrix_val (hr : r ≤ ∞) :
     ContMDiffAt I 𝓘(ℝ, e.complexMatrixLieModel w) r f x ↔
       ContMDiffAt I 𝓘(ℝ, Matrix (Fin e.dim) (Fin e.dim) ℂ) r
         (fun y ↦ (e.complexMatrix w (f y)).val) x := by
-  simp only [complexMatrix_val_eq_map]
+  simp only [complexMatrix_eq_map_onPoints]
   exact e.contMDiffAt_iff_comp_map_onPoints_val _
     (isometry_extensionEmbedding w).isClosedEmbedding hr
 
@@ -100,7 +103,7 @@ theorem contMDiffOn_iff_comp_complexMatrix_val (hr : r ≤ ∞) :
     ContMDiffOn I 𝓘(ℝ, e.complexMatrixLieModel w) r f s ↔
       ContMDiffOn I 𝓘(ℝ, Matrix (Fin e.dim) (Fin e.dim) ℂ) r
         (fun y ↦ (e.complexMatrix w (f y)).val) s := by
-  simp only [complexMatrix_val_eq_map]
+  simp only [complexMatrix_eq_map_onPoints]
   exact e.contMDiffOn_iff_comp_map_onPoints_val _
     (isometry_extensionEmbedding w).isClosedEmbedding hr
 
@@ -110,7 +113,7 @@ theorem contMDiff_iff_comp_complexMatrix_val (hr : r ≤ ∞) :
     ContMDiff I 𝓘(ℝ, e.complexMatrixLieModel w) r f ↔
       ContMDiff I 𝓘(ℝ, Matrix (Fin e.dim) (Fin e.dim) ℂ) r
         (fun y ↦ (e.complexMatrix w (f y)).val) := by
-  simp only [complexMatrix_val_eq_map]
+  simp only [complexMatrix_eq_map_onPoints]
   exact e.contMDiff_iff_comp_map_onPoints_val _
     (isometry_extensionEmbedding w).isClosedEmbedding hr
 

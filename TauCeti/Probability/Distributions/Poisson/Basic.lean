@@ -391,6 +391,12 @@ theorem integral_neg_one_pow_poissonMeasure {N : Ω → ℕ} (hN : HasLaw N (poi
   rw [← pgf_def, hN.pgf_poissonMeasure]
   exact congrArg Real.exp (by ring)
 
+/-- The mean of a Poisson random variable with values in `ℕ` is its rate. -/
+theorem integral_natCast_poissonMeasure {N : Ω → ℕ} (hN : HasLaw N (poissonMeasure r) P) :
+    ∫ ω, (N ω : ℝ) ∂P = r :=
+  (hN.integral_comp (f := fun n : ℕ ↦ (n : ℝ)) .of_discrete).trans
+    (TauCeti.Probability.integral_natCast_poissonMeasure r)
+
 /-- Every real exponential moment of a Poisson random variable is integrable. -/
 theorem integrable_exp_mul_map_cast_poissonMeasure
     (hX : HasLaw X Po(ℝ, r) P) (t : ℝ) :
