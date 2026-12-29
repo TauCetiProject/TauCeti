@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Translation
-public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 import TauCeti.Analysis.Fredholm.Constraint
 import TauCeti.Analysis.Normed.Operator.BoundedLinearMaps
 import TauCeti.Analysis.Normed.Operator.Prod

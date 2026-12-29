@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Constr
 import TauCeti.Analysis.Calculus.FDeriv.TranslateLimit
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
-import TauCeti.Analysis.Sobolev.Strip.ExpWeight
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Decay
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Sobolev
@@ -339,7 +339,7 @@ private theorem exists_pos_eventually_norm_sub_le_exp_of_mem
     exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_connectingCylinderSet hcyl hH hHper hJ
       hJper hK hJt hLm hLp hx hnd hx₁ hnd₁ hv
   obtain ⟨κ, hκ, C, -, hue, hve, -⟩ :=
-    StripSobolev.exists_pos_eventually_le_mul_exp_of_forall_le_mul_exp_abs hκ₁ hκ₂ h₁ h₂
+    exists_pos_eventually_le_mul_exp_of_forall_le_mul_exp_abs hκ₁ hκ₂ h₁ h₂
   exact ⟨κ, hκ, C,
     hue.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_left (hs t ht) (norm_nonneg _),
     hue.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_right (hs t ht) (norm_nonneg _),
@@ -364,7 +364,8 @@ private theorem exists_truncated_floerData (hK₀ : IsCompact K₀) :
         (∀ z y, ‖fderiv ℝ (ω.floerZerothOrder J' (fun _ _ ↦ 0) H' z) y‖ ≤ A) ∧
         ∀ z, LipschitzWith A (fderiv ℝ (ω.floerZerothOrder J' (fun _ _ ↦ 0) H' z)) := by
   obtain ⟨J', H', hJ', hH', hev, hdep, hA⟩ :=
-    exists_floerData_eventually_eq_and_bounds (ω := ω) hcyl hH hHper hJ hJper hK₀
+    exists_floerData_eventually_eq_and_bounds (ω := ω) hcyl (hH.of_le (by simp)) hHper
+      (hJ.of_le (by simp)) hJper hK₀
   have hJS (t : ℝ) := hcyl.almostComplex_eq_of_le_neg (-S, t) le_rfl
   have hHS (t : ℝ) := hcyl.hamiltonianT_eq_of_le_neg (-S, t) le_rfl
   have hslice {n : ℕ∞} : ContDiff ℝ n fun p : ℝ × V ↦ (((-S, p.1) : ℝ × ℝ), p.2) := by fun_prop

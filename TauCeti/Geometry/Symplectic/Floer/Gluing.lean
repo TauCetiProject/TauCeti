@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Sobolev.Cylinder.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Basic
-public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
-import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.Newton
 
 /-!
 # Gluing Floer cylinders broken at an orbit
@@ -27,9 +27,9 @@ constants depend on the right inverse only through a bound for its norm
 (`TauCeti.SymplecticForm.exists_eventually_forall_exists_mem_range_ae_floer_preglue_add`), so the
 solution can be normalized by any uniformly bounded choice of complements of the kernels.
 
-The proof is the Newton iteration for the Floer section around `w_R`
-(`TauCeti.SymplecticForm.exists_mem_range_norm_le_add_floerSection_eq_zero` and
-`TauCeti.SymplecticForm.eq_of_add_floerSection_eq_zero`). Its three inputs are uniform in `R`:
+The proof is the Newton iteration for the Floer equation around `w_R`
+(`TauCeti.SymplecticForm.exists_mem_range_forall_ae_floer_add_iff_eq`). Its three inputs are
+uniform in `R`:
 
 * **the error**: the Floer operator of `w_R` has `L^q` norm `O(e^{-κ R})` (`TauCeti.SymplecticForm.`
   `exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero`);
@@ -69,70 +69,6 @@ open StripSobolev (stripMeasure)
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} {x : ℝ → V}
   {u v : ℝ × ℝ → V}
-
-/-- **The Newton correction of an approximate solution for the datum `K = H_t dt`.** Under the
-bounds on `J`, `∂_y J` and `∂_y G` of
-`TauCeti.SymplecticForm.exists_eventually_exists_mem_range_ae_floer_preglue_add`, let `w` be a
-continuous map with `∂t w` bounded by `B'`, let `Q` be a right inverse of `D_w` on `W^{1,q}` of norm
-at most `A`, and let `c ∈ L^q` represent `F(w)`, with `‖c‖ ≤ δ`. If `2 A² Λ δ < 1`, `A Λ r < 1` and
-`2 A δ ≤ r`, where `Λ ≥ ‖e‖ (2 K + M B' + N)`, then there is a section `ξ` in the range of `Q`, of
-norm at most `2 A δ`, which is the unique `η` in the range of `Q` with `‖η‖ ≤ r` for which
-`w + η` is a weak solution of the Floer equation. -/
-private theorem exists_mem_range_ae_floer_add_iff (ω : SymplecticForm V) {q : ℝ≥0∞}
-    [Fact (1 ≤ q)] (hq : 2 < q) (hqt : q ≠ ∞) (hJ : ContDiff ℝ 1 (uncurry J))
-    (hH : ContDiff ℝ 2 (uncurry H)) {C₀ : ℝ} {K L M N : ℝ≥0} (hJC : ∀ t y, ‖J t y‖ ≤ C₀)
-    (hJ'K : ∀ t y, ‖fderiv ℝ (J t) y‖ ≤ K) (hJ'L : ∀ t, LipschitzWith M (fderiv ℝ (J t)))
-    (hG'K : ∀ z y,
-      ‖fderiv ℝ (ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) z) y‖ ≤ L)
-    (hG'L : ∀ z, LipschitzWith N
-      (fderiv ℝ (ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) z)))
-    {w : ℝ × ℝ → V} (hw : Continuous w) {B' : ℝ} (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B')
-    {Q : Lp V q stripMeasure →L[ℝ] W1p V q}
-    (hQ : (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w).comp Q =
-      ContinuousLinearMap.id ℝ _)
-    {c : Lp V q stripMeasure}
-    (hc : c =ᵐ[stripMeasure] ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w)
-    {A δ Λ r : ℝ} (hQA : ‖Q‖ ≤ A) (hcδ : ‖c‖ ≤ δ)
-    (hΛ : ‖continuousValue (V := V) q‖ * (2 * K + M * B' + N) ≤ Λ) (hδ : 2 * A ^ 2 * Λ * δ < 1)
-    (hr : A * Λ * r < 1) (hδr : 2 * A * δ ≤ r) :
-    ∃ ξ ∈ range Q, ‖ξ‖ ≤ 2 * A * δ ∧ ∀ η ∈ range Q, ‖η‖ ≤ r → ((∀ᵐ z ∂stripMeasure,
-      fderiv ℝ w z (1, 0) + ((η : Lp (V × V × V) q stripMeasure) z).2.1 +
-        J z.2 (w z + continuousValue q η z) (fderiv ℝ w z (0, 1) +
-          ((η : Lp (V × V × V) q stripMeasure) z).2.2 -
-            ω.hamiltonianVectorField (H z.2) (w z + continuousValue q η z)) = 0) ↔ η = ξ) := by
-  set G := ω.floerZerothOrder (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
-  -- The coefficients of the Floer section are continuous, with jointly continuous `y`-derivatives.
-  obtain ⟨hJd, hGd, ⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ := ω.floerData_of_contDiff hJ hH
-  have hKt (z : ℝ × ℝ) : DifferentiableAt ℝ (ω.hamiltonianVectorField (H z.2)) (w z) :=
-    (hX z (w z)).2
-  have hA : 0 ≤ A := (norm_nonneg Q).trans hQA
-  have hB' : 0 ≤ B' := (norm_nonneg _).trans (hwB 0)
-  have hΛ0 : 0 ≤ Λ :=
-    (by positivity : 0 ≤ ‖continuousValue (V := V) q‖ * (2 * K + M * B' + N)).trans hΛ
-  have hr0 : 0 ≤ r :=
-    (by positivity : 0 ≤ 2 * A * ‖c‖).trans ((by gcongr : 2 * A * ‖c‖ ≤ 2 * A * δ).trans hδr)
-  -- The Newton iteration around `w` has a zero of norm at most `2 A δ`, unique in the `r`-ball.
-  obtain ⟨ξ, hξQ, hξn, hξc⟩ := exists_mem_range_norm_le_add_floerSection_eq_zero
-    (J' := fun z y ↦ fderiv ℝ (J z.2) y) (G' := fun z y ↦ fderiv ℝ (G z) y) hq hqt hJc
-    hGc hJ'c hG'c hw.aestronglyMeasurable hwB (fun z y ↦ hJC z.2 y) hJd
-    (fun z y ↦ hJ'K z.2 y) (fun z ↦ hJ'L z.2) hGd hG'K hG'L
-    (fun _ ↦ by simp [hamiltonianVectorField_const]) hKt hQ (lt_of_le_of_lt (by gcongr) hδ)
-  have hξ : ‖ξ‖ ≤ 2 * A * δ := hξn.trans (by gcongr)
-  refine ⟨ξ, hξQ, hξ, fun η hηQ hηr ↦ ?_⟩
-  -- The zeros of `c + S` are the weak solutions.
-  have hiff := add_floerSection_eq_zero_iff (fst_ae_eq_continuousValue hq hqt) hJc
-    hGc hw.aestronglyMeasurable hwB (fun z y ↦ hJC z.2 y)
-    (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hJd z) (hJ'K z.2))
-    (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hGd z) (hG'K z)) hc η
-  simp only [hamiltonianVectorField_const, Pi.zero_apply, sub_zero] at hiff
-  rw [← hiff]
-  refine ⟨fun hη ↦ eq_of_add_floerSection_eq_zero (J' := fun z y ↦ fderiv ℝ (J z.2) y)
-    (G' := fun z y ↦ fderiv ℝ (G z) y) hq hqt hJc hGc hJ'c hG'c
-    hw.aestronglyMeasurable hwB (fun z y ↦ hJC z.2 y) hJd (fun z y ↦ hJ'K z.2 y)
-    (fun z ↦ hJ'L z.2) hGd hG'K hG'L (fun _ ↦ by simp [hamiltonianVectorField_const]) hKt hQ
-    (lt_of_le_of_lt (by gcongr) hr) hηr (hξ.trans hδr) hηQ hη hξQ hξc, ?_⟩
-  rintro rfl
-  exact hξc
 
 /-- **The Newton correction at the pre-glued maps, for all right inverses of bounded norm.** Let
 the data and the pieces `u`, `v` be as in
@@ -190,7 +126,6 @@ theorem exists_eventually_forall_exists_mem_range_ae_floer_preglue_add (ω : Sym
       hJ.continuous hx hκ hu.continuous hv.continuous
       (Eventually.of_forall fun _ _ _ ↦ hu.differentiable one_ne_zero _) hue hdue
       (Eventually.of_forall fun _ _ _ ↦ hv.differentiable one_ne_zero _) hve hdve huF hvF
-  set Λ := ‖continuousValue (V := V) q‖ * (2 * K + M * B' + N)
   have hB'0 : 0 ≤ B' := (norm_nonneg _).trans (hB' 0 0)
   -- The error `C'' e^{-κ R}` eventually satisfies the smallness conditions of the Newton step.
   obtain ⟨r, hr, hr₁, hR⟩ := exists_pos_mul_lt_one_and_eventually_mul_exp_neg_lt_one_and_le
@@ -198,11 +133,14 @@ theorem exists_eventually_forall_exists_mem_range_ae_floer_preglue_add (ω : Sym
   refine ⟨2 * A * C'', r, hr, ?_⟩
   filter_upwards [hC'', hR] with R hF ⟨hR₁, hR₂⟩ Q hQ hQn
   obtain ⟨hM, hMn⟩ := hF q Fact.out
-  have hcn : ‖hM.toLp‖ ≤ C'' * Real.exp (-(κ * R)) := by rwa [Lp.norm_toLp]
-  obtain ⟨ξ, hξQ, hξ, hξη⟩ := exists_mem_range_ae_floer_add_iff ω hq hqt hJ hH hJC hJ'K hJ'L hG'K
-    hG'L (differentiable_preglue (fun t ↦ (hx t).differentiableAt) (hu.differentiable one_ne_zero)
-      (hv.differentiable one_ne_zero)).continuous (hB' R) hQ hM.coeFn_toLp hQn hcn (Λ := Λ) le_rfl
-    hR₁ hr₁ hR₂
+  have hpt {n : ℕ∞} : ContDiff ℝ n fun p : (ℝ × ℝ) × V ↦ (p.1.2, p.2) := by fun_prop
+  obtain ⟨ξ, hξQ, hξ, hξη⟩ := exists_mem_range_forall_ae_floer_add_iff_eq (J := fun z ↦ J z.2)
+    (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) hq hqt (hJ.comp hpt) contDiff_const (hH.comp hpt)
+    (differentiable_preglue (fun t ↦ (hx t).differentiableAt) (hu.differentiable one_ne_zero)
+      (hv.differentiable one_ne_zero)).continuous.aestronglyMeasurable (hB' R) (fun z ↦ hJC z.2)
+    (fun z ↦ hJ'K z.2) (fun z ↦ hJ'L z.2) hG'K hG'L hQ hQn hM hMn hR₁ hR₂ hr₁
+  -- Move the Hamiltonian vector field into the `t`-derivative term.
+  simp only [ae_floer_add_iff, hamiltonianVectorField_const, Pi.zero_apply, sub_zero] at hξη
   exact ⟨ξ, hξQ, by simpa only [mul_assoc] using hξ, hξ.trans hR₂, hξη⟩
 
 /-- **Gluing two Floer cylinders broken at an orbit.** Let `2 < q < ∞`. Let `J` be a `C¹` family of

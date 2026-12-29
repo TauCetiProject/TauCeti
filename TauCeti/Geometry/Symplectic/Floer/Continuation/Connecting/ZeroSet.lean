@@ -89,7 +89,8 @@ theorem exists_hasStrictFDerivAt_eventually_eq_zero_iff_of_mem_connectingCylinde
   obtain ⟨⟨E, hwE⟩, -, -⟩ := mem_connectingCylinderSet.1 hw
   -- Truncate the data outside a neighbourhood of `B₀`.
   obtain ⟨J', H', hJ', hH', hev, -, A, hJC, hJ'K, hJ'L, hG'K, hG'L⟩ :=
-    exists_floerData_eventually_eq_and_bounds (ω := ω) hcyl hH hHper hJ hJper hB₀
+    exists_floerData_eventually_eq_and_bounds (ω := ω) hcyl (hH.of_le (by simp)) hHper
+      (hJ.of_le (by simp)) hJper hB₀
   have hJd (z : ℝ × ℝ) (y : V) : HasFDerivAt (J' z) (fderiv ℝ (J' z) y) y :=
     ((hJ'.comp (contDiff_const.prodMk contDiff_id)).differentiable two_ne_zero y).hasFDerivAt
   have hGd (z : ℝ × ℝ) (y : V) : HasFDerivAt (ω.floerZerothOrder J' (fun _ _ ↦ 0) H' z)

@@ -44,6 +44,9 @@ is bounded on `x ≥ 0`; for every real `σ` it is bounded on every half-line `x
   `t → +∞` and `0 < a`, then `b = 0`.
 * `TauCeti.exists_pos_eventually_forall_le_mul_exp`: finitely many eventual exponential bounds
   `f i s t ≤ A_i exp (-κ_i s)` combine into one, with the slowest rate and the largest constant.
+* `TauCeti.exists_pos_eventually_le_mul_exp_of_forall_le_mul_exp_abs`: two exponential bounds in
+  `|s|` for `|s|` large combine into one-sided bounds near `-∞` and `∞`, with the slower rate and
+  the larger constant.
 * `TauCeti.exists_pos_eventually_le_mul_exp_of_neck_of_ends`: exponential bounds on a neck
   `|s - R_k| ≤ R_k - ρ`, beyond it and on a family of ends combine into one, with the slowest rate,
   the largest constant and the largest height.
@@ -246,6 +249,38 @@ theorem exists_pos_eventually_forall_le_mul_exp {ι α : Type*} [Finite ι] {f :
   calc f i s t ≤ A i * exp (-(κ i * s)) := hs i t
     _ ≤ A₀ * exp (-(κ₀ * s)) := mul_exp_neg_mul_le_mul_exp_neg_mul ((le_max_left _ _).trans hAi)
       ((le_max_right _ _).trans hAi) hκi hs₀
+
+/-- **A common rate for two exponential estimates at the ends.** Let `a₁ s t` and `b₁ s t` be at
+most `C₁ e^{-κ₁ |s|}` for `s ≤ -R₁` and for `s ≥ R₁` respectively, and `a₂ s t` and `b₂ s t` at most
+`C₂ e^{-κ₂ |s|}` for `s ≤ -R₂` and for `s ≥ R₂`, for all `t` in a set `I`, with `κ₁, κ₂ > 0`. Then
+for one `κ > 0` and one `C` the `aᵢ s t` are at most `C e^{κ s}` near `-∞` and the `bᵢ s t` at most
+`C e^{-κ s}` near `∞`, uniformly in `t ∈ I`. -/
+theorem exists_pos_eventually_le_mul_exp_of_forall_le_mul_exp_abs {ι : Type*} {I : Set ι}
+    {a₁ b₁ a₂ b₂ : ℝ → ι → ℝ} {κ₁ κ₂ C₁ C₂ R₁ R₂ : ℝ} (hκ₁ : 0 < κ₁) (hκ₂ : 0 < κ₂)
+    (h₁ : ∀ s, ∀ t ∈ I, (s ≤ -R₁ → a₁ s t ≤ C₁ * exp (-(κ₁ * |s|))) ∧
+      (R₁ ≤ s → b₁ s t ≤ C₁ * exp (-(κ₁ * |s|))))
+    (h₂ : ∀ s, ∀ t ∈ I, (s ≤ -R₂ → a₂ s t ≤ C₂ * exp (-(κ₂ * |s|))) ∧
+      (R₂ ≤ s → b₂ s t ≤ C₂ * exp (-(κ₂ * |s|)))) :
+    ∃ κ > 0, ∃ C, (∀ᶠ s in atBot, ∀ t ∈ I, a₁ s t ≤ C * exp (κ * s)) ∧
+      (∀ᶠ s in atTop, ∀ t ∈ I, b₁ s t ≤ C * exp (-(κ * s))) ∧
+      (∀ᶠ s in atBot, ∀ t ∈ I, a₂ s t ≤ C * exp (κ * s)) ∧
+      ∀ᶠ s in atTop, ∀ t ∈ I, b₂ s t ≤ C * exp (-(κ * s)) := by
+  -- Weaken both estimates to the smaller rate and the larger constant.
+  have hle {κ' C' : ℝ} (hκ' : min κ₁ κ₂ ≤ κ') (hC' : C' ≤ max |C₁| |C₂|) (s : ℝ) :
+      C' * exp (-(κ' * |s|)) ≤ max |C₁| |C₂| * exp (-(min κ₁ κ₂ * |s|)) :=
+    mul_exp_neg_mul_le_mul_exp_neg_mul hC' ((abs_nonneg _).trans (le_max_left _ _)) hκ'
+      (abs_nonneg s)
+  have hC₁ : C₁ ≤ max |C₁| |C₂| := (le_abs_self _).trans (le_max_left _ _)
+  have hC₂ : C₂ ≤ max |C₁| |C₂| := (le_abs_self _).trans (le_max_right _ _)
+  refine ⟨min κ₁ κ₂, lt_min hκ₁ hκ₂, max |C₁| |C₂|, ?_, ?_, ?_, ?_⟩
+  · filter_upwards [eventually_le_atBot (-R₁), eventually_le_atBot 0] with s hs hs0 t ht
+    simpa [abs_of_nonpos hs0] using ((h₁ s t ht).1 hs).trans (hle (min_le_left _ _) hC₁ s)
+  · filter_upwards [eventually_ge_atTop R₁, eventually_ge_atTop 0] with s hs hs0 t ht
+    simpa [abs_of_nonneg hs0] using ((h₁ s t ht).2 hs).trans (hle (min_le_left _ _) hC₁ s)
+  · filter_upwards [eventually_le_atBot (-R₂), eventually_le_atBot 0] with s hs hs0 t ht
+    simpa [abs_of_nonpos hs0] using ((h₂ s t ht).1 hs).trans (hle (min_le_right _ _) hC₂ s)
+  · filter_upwards [eventually_ge_atTop R₂, eventually_ge_atTop 0] with s hs hs0 t ht
+    simpa [abs_of_nonneg hs0] using ((h₂ s t ht).2 hs).trans (hle (min_le_right _ _) hC₂ s)
 
 /-- **One choice of constants for the neck, beyond it and on the ends.** Bounds
 `f_k(s, t) ≤ C_A e^{-κ_A (R_k - |s - R_k|)}` on the neck `|s - R_k| ≤ R_k - ρ_A` and
