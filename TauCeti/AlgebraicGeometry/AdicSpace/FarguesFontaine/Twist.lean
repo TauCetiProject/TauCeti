@@ -92,7 +92,7 @@ variable {p : ℕ} [Fact p.Prime] {R : Type v} [CommRing R] [TopologicalSpace (W
 abbrev pushforwardFrobenius :
     pushforwardSheaf (quotientRingSheafedSpaceHom P hI h) ⟶
       pushforwardSheaf (quotientRingSheafedSpaceHom P hI h) :=
-  pushforwardSheafEnd (id_comp_quotientRingSheafedSpaceHom_hom P hI h)
+  pushforwardSheafEnd (quotientRingSheafedSpaceHom_condition P hI h)
 
 /-- On sections, `pushforwardFrobenius` is Frobenius of the presheaf `q_* 𝒪_𝒴` of topological
 rings. -/
@@ -101,7 +101,7 @@ theorem pushforwardFrobenius_hom_app_apply {U : (Opens (spaXRingSheafedSpace P h
     (pushforwardFrobenius P hI h).hom.app U s =
       ((pushforwardSpaYPresheafFrobenius P hI).app U).hom.val s := by
   refine (congr($(pushforwardSheafEnd_hom_app
-    (id_comp_quotientRingSheafedSpaceHom_hom P hI h) U) s)).trans ?_
+    (quotientRingSheafedSpaceHom_condition P hI h) U) s)).trans ?_
   have hU := PresheafedSpace.map_base_obj_le_of_comp_eq
     ((Category.id_comp _).trans (spaYFrobenius_toHom_comp_quotientPresheafedHom P hI).symm) U.unop
   refine Eq.trans ?_ congr(($((pushforwardSpaYPresheafFrobenius_app_eq_appLE P hI U.unop hU).trans

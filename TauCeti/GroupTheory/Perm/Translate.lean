@@ -12,7 +12,7 @@ public import Mathlib.Order.SetNotation
 import Mathlib.Data.Set.Disjoint
 
 /-!
-# Maps whose fibres are the orbits of a permutation
+# Translates under a permutation and maps whose fibres are its orbits
 
 Let `e` be a permutation of `X` and let `q : X → Y` be a map, not necessarily surjective, whose
 fibres are the orbits of the integer powers of `e`. This file describes `q` on a set `U` by the

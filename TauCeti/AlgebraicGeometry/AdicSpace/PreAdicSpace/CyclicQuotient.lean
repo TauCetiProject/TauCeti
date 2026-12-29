@@ -246,7 +246,7 @@ theorem toCyclicQuotientRingSheafedSpaceHom_hom_base :
   rw [toCyclicQuotientRingSheafedSpaceHom_hom, Functor.mapPresheaf_map_f]
 
 /-- The projection onto the quotient by `φ`, as a morphism of ringed spaces, is `φ`-invariant. -/
-theorem comp_toCyclicQuotientRingSheafedSpaceHom_hom :
+theorem toCyclicQuotientRingSheafedSpaceHom_condition :
     𝟙 _ ≫ (toCyclicQuotientRingSheafedSpaceHom hq hX hφ).hom =
       toRingPresheafedSpaceHom φ.toHom ≫ (toCyclicQuotientRingSheafedSpaceHom hq hX hφ).hom := by
   -- on underlying presheafed spaces of rings, `forgetToRingSheafedSpace` is by definition the
@@ -261,7 +261,7 @@ theorem comp_toCyclicQuotientRingSheafedSpaceHom_hom :
 forgetting the topology on sections it is still the coequalizer of the identity and the
 automorphism in presheafed spaces of rings. -/
 def isColimitToCyclicQuotientRingSheafedSpaceHomCofork :
-    IsColimit (Cofork.ofπ _ (comp_toCyclicQuotientRingSheafedSpaceHom_hom hq hX hφ)) :=
+    IsColimit (Cofork.ofπ _ (toCyclicQuotientRingSheafedSpaceHom_condition hq hX hφ)) :=
   -- on morphisms `forgetToRingSheafedSpace` is by definition the functor `mapPresheaf` that forgets
   -- the topology on sections, and this functor sends `𝟙 X` to `𝟙 _` by definition, as the forgetful
   -- functor on rings does

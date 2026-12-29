@@ -542,12 +542,12 @@ theorem nonwanderingSet_ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom_base :
 
 /-- **The projection of ringed spaces to `X` is Frobenius-invariant**, in the form in which
 `SheafedSpace.pushforwardSheafEnd` and coforks take it. -/
-theorem id_comp_ramifiedQuotientRingSheafedSpaceHom_hom :
+theorem ramifiedQuotientRingSheafedSpaceHom_condition :
     𝟙 _ ≫ (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h).hom =
       (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom.hom ≫
         (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h).hom := by
   rw [ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom]
-  exact PreAdicSpace.comp_toCyclicQuotientRingSheafedSpaceHom_hom _ h _
+  exact PreAdicSpace.toCyclicQuotientRingSheafedSpaceHom_condition _ h _
 
 /-- **The projection of ringed spaces to `X` is Frobenius-invariant.** -/
 @[reassoc]
@@ -556,7 +556,7 @@ theorem ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_comp_ramifiedQuotientRingSh
         ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h =
       ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h :=
   InducedCategory.hom_ext <|
-    (id_comp_ramifiedQuotientRingSheafedSpaceHom_hom P hI hπ hR h).symm.trans (Category.id_comp _)
+    (ramifiedQuotientRingSheafedSpaceHom_condition P hI hπ hR h).symm.trans (Category.id_comp _)
 
 /-- After forgetting the topology on sections, the projection `q : 𝒴 ⟶ X` is the coequalizer of the
 identity and Frobenius in presheafed spaces of commutative rings. -/
@@ -564,7 +564,7 @@ def isColimitRamifiedQuotientRingSheafedSpaceCofork :
     IsColimit (Cofork.ofπ (f := 𝟙 _)
       (g := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom.hom)
       (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h).hom
-      (id_comp_ramifiedQuotientRingSheafedSpaceHom_hom P hI hπ hR h)) :=
+      (ramifiedQuotientRingSheafedSpaceHom_condition P hI hπ hR h)) :=
   -- Frobenius is read by the definitional equality
   -- `ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom`
   PreAdicSpace.isColimitToCyclicQuotientRingSheafedSpaceHomCofork _ h _

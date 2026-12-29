@@ -103,7 +103,7 @@ local notation "W" => RamifiedWittVector π
 abbrev ramifiedPushforwardFrobenius :
     pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h) ⟶
       pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h) :=
-  pushforwardSheafEnd (id_comp_ramifiedQuotientRingSheafedSpaceHom_hom P hI hπ hR h)
+  pushforwardSheafEnd (ramifiedQuotientRingSheafedSpaceHom_condition P hI hπ hR h)
 
 /-- **The functions on `X` are the Frobenius-invariant functions on `𝒴`**: `𝒪_X` is the fixed
 subsheaf of Frobenius on `q_* 𝒪_𝒴`. -/
@@ -147,7 +147,7 @@ theorem ramifiedPushforwardFrobenius_hom_app_ramifiedPushforwardStructureHom
         (ramifiedPushforwardStructureHom P hI hπ hR h U x) =
       ramifiedPushforwardStructureHom P hI hπ hR h U (frobenius x) := by
   refine (congr($(pushforwardSheafEnd_hom_app
-    (id_comp_ramifiedQuotientRingSheafedSpaceHom_hom P hI hπ hR h) U) _)).trans ?_
+    (ramifiedQuotientRingSheafedSpaceHom_condition P hI hπ hR h) U) _)).trans ?_
   -- `ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom` holds by definition, so the left-hand side
   -- is the map on sections of `ramifiedSpaYFrobeniusIso`
   exact ramifiedSpaYFrobeniusIso_hom_appLE_ramifiedSpaYStructureHom P hI hπ hR _ _
