@@ -588,6 +588,35 @@ instance : (forgetToModule (𝕜 := 𝕜) : FDHilbertCat.{u, v} 𝕜 ⥤ _).Addi
 instance : (forgetToModule (𝕜 := 𝕜) : FDHilbertCat.{u, v} 𝕜 ⥤ _).Linear 𝕜 where
   map_smul _ _ := rfl
 
+/-- The forward map of an isomorphism of finite-dimensional Hilbert spaces undoes the inverse
+map. -/
+@[simp] theorem hom_hom_inv_hom_apply {X Y : FDHilbertCat.{u, v} 𝕜} (e : X ≅ Y) (y : Y) :
+    (e.hom.hom : X →L[𝕜] Y) ((e.inv.hom : Y →L[𝕜] X) y) = y :=
+  DFunLike.congr_fun (F := Y →L[𝕜] Y) (congrArg InducedCategory.Hom.hom e.inv_hom_id) y
+
+/-- The inverse map of an isomorphism of finite-dimensional Hilbert spaces undoes the forward
+map. -/
+@[simp] theorem inv_hom_hom_hom_apply {X Y : FDHilbertCat.{u, v} 𝕜} (e : X ≅ Y) (x : X) :
+    (e.inv.hom : Y →L[𝕜] X) ((e.hom.hom : X →L[𝕜] Y) x) = x :=
+  hom_hom_inv_hom_apply e.symm x
+
+/-- An isomorphism of finite-dimensional Hilbert spaces is unitary exactly when it preserves inner
+products. -/
+theorem isUnitary_hom_iff_forall_inner {X Y : FDHilbertCat.{u, v} 𝕜} (e : X ≅ Y) :
+    IsUnitary e.hom ↔ ∀ x x' : X,
+      inner 𝕜 ((e.hom.hom : X →L[𝕜] Y) x) ((e.hom.hom : X →L[𝕜] Y) x') = inner 𝕜 x x' := by
+  rw [Iso.isUnitary_hom_iff]
+  have h : dagger e.hom = e.inv ↔
+      (e.inv.hom : Y →L[𝕜] X) = ContinuousLinearMap.adjoint (e.hom.hom : X →L[𝕜] Y) := by
+    rw [← HilbertCat.dagger_eq_adjoint, ← ObjectProperty.dagger_hom]
+    exact ⟨fun h ↦ congrArg InducedCategory.Hom.hom h.symm,
+      fun h ↦ ObjectProperty.hom_ext _ h.symm⟩
+  rw [h, ContinuousLinearMap.eq_adjoint_iff]
+  refine ⟨fun h x x' ↦ ?_, fun h y x ↦ ?_⟩
+  · exact (h _ x').symm.trans (congrArg (inner 𝕜 · x') (inv_hom_hom_hom_apply e x))
+  · exact (h _ x).symm.trans
+      (congrArg (inner 𝕜 · ((e.hom.hom : X →L[𝕜] Y) x)) (hom_hom_inv_hom_apply e y))
+
 end FDHilbertCat
 
 end TauCeti
