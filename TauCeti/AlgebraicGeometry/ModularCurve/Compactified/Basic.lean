@@ -151,6 +151,11 @@ section OfHom
 
 variable (f : C.M ⟶ C'.M) (hf : f ≫ C'.toProjectiveJLine = C.toProjectiveJLine)
 
+/-- The induced morphism of compactifications is integral. -/
+instance isIntegralHom_compactificationMapOfHom :
+    IsIntegralHom (C.compactificationMapOfHom C' f hf) :=
+  inferInstanceAs (IsIntegralHom (Scheme.Hom.normalizationMap _ _ _ _))
+
 /-- The induced morphism of compactifications is a morphism over the projective `j`-line. -/
 @[reassoc (attr := simp)]
 theorem compactificationMapOfHom_comp_compactificationToProjectiveJLine :
@@ -219,6 +224,11 @@ theorem compactificationIsoOfIso_inv (e : C.M ≅ C'.M)
 /-- The morphism of compactified coarse moduli schemes induced by a morphism of moduli problems. -/
 noncomputable def compactificationMap (φ : P ⟶ P') : C.compactification ⟶ C'.compactification :=
   C.compactificationMapOfHom C' (C.map C' φ) (C.map_toProjectiveJLine C' φ)
+
+/-- The morphism of compactifications induced by a morphism of moduli problems is integral. -/
+instance isIntegralHom_compactificationMap (φ : P ⟶ P') :
+    IsIntegralHom (C.compactificationMap C' φ) :=
+  C.isIntegralHom_compactificationMapOfHom C' _ _
 
 /-- The induced morphism of compactifications is a morphism over the projective `j`-line. -/
 @[reassoc (attr := simp)]

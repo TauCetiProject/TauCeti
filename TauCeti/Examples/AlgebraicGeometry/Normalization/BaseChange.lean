@@ -24,7 +24,7 @@ open CategoryTheory Limits AlgebraicGeometry TauCeti.AlgebraicGeometry Polynomia
 
 universe u
 
-namespace TauCeti.NormalizationExamples
+namespace TauCeti.NormalizationExample
 
 variable (k : Type u) [Field k]
 
@@ -76,4 +76,4 @@ theorem not_isIso_normalizationPullback_punctured_origin :
   exact (isEmpty_pullback_punctured_origin k).false
     (pullback.snd (punctured k) (origin k)).toNormalization.denseRange.nonempty.some
 
-end TauCeti.NormalizationExamples
+end TauCeti.NormalizationExample
