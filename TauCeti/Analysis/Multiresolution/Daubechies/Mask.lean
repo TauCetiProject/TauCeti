@@ -8,8 +8,11 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Order.Interval.Finset.Defs
 public import TauCeti.Analysis.Multiresolution.Daubechies.Polynomial
+public import TauCeti.Analysis.Multiresolution.RefinableFunction
 -- Proof-only: integer intervals, degrees of compositions, the Fejér–Riesz theorem for real
--- polynomials, and the characterization of conjugate quadrature filters on the circle.
+-- polynomials, the characterization of conjugate quadrature filters on the circle, and the zeros of
+-- the cosine.
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Analysis.Complex.Circle.Basic
@@ -42,6 +45,13 @@ orthonormality of the integer translates of the scaling function applies.
 * `TauCeti.IsDaubechiesMask.norm_sum_mul_pow_sq`: the squared modulus of the symbol.
 * `TauCeti.IsDaubechiesMask.sum_mul_pow_eq_zero_iff`: the only zero of the symbol on the circle
   is `-1`.
+* `TauCeti.refinementSymbol_Icc_eq_sum_range`: the refinement symbol `m(ξ)` of a mask indexed by
+  `[0, 2 N - 1]` is `H(e^{-2πiξ}) / 2`.
+* `TauCeti.IsDaubechiesMask.norm_refinementSymbol_sq_add_norm_refinementSymbol_add_half_sq`,
+  `TauCeti.IsDaubechiesMask.norm_refinementSymbol_sq` and
+  `TauCeti.IsDaubechiesMask.refinementSymbol_eq_zero_iff`: the same three facts for the refinement
+  symbol, namely `‖m(ξ)‖² + ‖m(ξ + 1/2)‖² = 1`, `‖m(ξ)‖² = cos²ᴺ(πξ) P_N(sin²(πξ))`, and `m`
+  vanishes exactly at the half-integers.
 * `TauCeti.isDaubechiesMask_one_iff`: the only Daubechies mask of order `1` is the Haar mask
   `h₀ = h₁ = 1`.
 
@@ -63,6 +73,7 @@ Conversely, `P_N` is positive for `y ≥ 0`, so the Fejér–Riesz theorem provi
 public section
 
 open Polynomial Finset
+open scoped FourierTransform Real
 
 namespace TauCeti
 
@@ -82,11 +93,21 @@ structure IsDaubechiesMask (N : ℕ) (h : ℤ → ℝ) : Prop where
 variable {N : ℕ} {h : ℤ → ℝ}
 
 /-- The sum over the support of a mask as a sum over natural numbers. -/
-private lemma sum_Icc_eq_sum_range (N : ℕ) (f : ℤ → ℝ) :
+private lemma sum_Icc_eq_sum_range {M : Type*} [AddCommMonoid M] (N : ℕ) (f : ℤ → M) :
     ∑ n ∈ Icc (0 : ℤ) (2 * N - 1), f n = ∑ n ∈ range (2 * N), f n := by
   have h := sum_Ico_int_add_eq_sum_range 0 (2 * N) f
   rw [← Finset.Icc_sub_one_right_eq_Ico] at h
   simpa using h
+
+/-- The refinement symbol of a mask indexed by `[0, 2 N - 1]` is half the value of the polynomial
+`∑ₙ hₙ zⁿ` at the point `z = e^{-2πiξ}` of the unit circle. -/
+theorem refinementSymbol_Icc_eq_sum_range (N : ℕ) (h : ℤ → ℂ) (ξ : ℝ) :
+    refinementSymbol (Icc 0 (2 * N - 1)) h ξ =
+      (∑ n ∈ range (2 * N), h n * (𝐞 (-ξ) : ℂ) ^ n) / 2 := by
+  rw [refinementSymbol_def, sum_Icc_eq_sum_range]
+  congr 1
+  refine sum_congr rfl fun n _ ↦ ?_
+  rw [← Circle.coe_pow, ← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, mul_neg, Int.cast_natCast]
 
 /-- The symbol `∑ₙ hₙ Xⁿ` of a mask supported in `[0, 2 N - 1]`. -/
 private noncomputable def symbol (N : ℕ) (h : ℤ → ℝ) : ℝ[X] :=
@@ -243,6 +264,49 @@ theorem sum_mul_pow_eq_zero_iff (hh : IsDaubechiesMask N h) (z : Circle) :
     mul_eq_zero_iff_right (by positivity), mul_eq_zero_iff_left four_ne_zero,
     pow_eq_zero_iff hh.pos.ne']
   constructor <;> intro H <;> linarith
+
+/-- **The quadrature identity** for the refinement symbol `m` of a Daubechies mask:
+`‖m(ξ)‖² + ‖m(ξ + 1/2)‖² = 1`. -/
+theorem norm_refinementSymbol_sq_add_norm_refinementSymbol_add_half_sq
+    (hh : IsDaubechiesMask N h) (ξ : ℝ) :
+    ‖refinementSymbol (Icc 0 (2 * N - 1)) (fun n ↦ (h n : ℂ)) ξ‖ ^ 2 +
+      ‖refinementSymbol (Icc 0 (2 * N - 1)) (fun n ↦ (h n : ℂ)) (ξ + 1 / 2)‖ ^ 2 = 1 := by
+  have hhalf : (𝐞 (-(ξ + 1 / 2)) : ℂ) = -𝐞 (-ξ) := by
+    rw [Real.fourierChar_apply', Real.fourierChar_apply',
+      show 2 * π * -(ξ + 1 / 2) = 2 * π * -ξ - π by ring, Circle.coe_exp, Circle.coe_exp,
+      Complex.ofReal_sub, sub_mul, Complex.exp_sub_pi_mul_I]
+  rw [refinementSymbol_Icc_eq_sum_range, refinementSymbol_Icc_eq_sum_range, hhalf, norm_div,
+    norm_div, Complex.norm_two]
+  linear_combination hh.norm_sum_mul_pow_sq_add_norm_sum_mul_neg_pow_sq (𝐞 (-ξ)) / 4
+
+/-- The refinement symbol `m` of a Daubechies mask of order `N` satisfies
+`‖m(ξ)‖² = cos²ᴺ(πξ) P_N(sin²(πξ))`. -/
+theorem norm_refinementSymbol_sq (hh : IsDaubechiesMask N h) (ξ : ℝ) :
+    ‖refinementSymbol (Icc 0 (2 * N - 1)) (fun n ↦ (h n : ℂ)) ξ‖ ^ 2 =
+      Real.cos (π * ξ) ^ (2 * N) * (daubechiesPolynomial ℝ N).eval (Real.sin (π * ξ) ^ 2) := by
+  have hre : (𝐞 (-ξ) : ℂ).re = Real.cos (2 * (π * ξ)) := by
+    rw [Real.fourierChar_apply', Circle.coe_exp, Complex.exp_ofReal_mul_I_re, ← Real.cos_neg]
+    ring_nf
+  have hcos : (1 + Real.cos (2 * (π * ξ))) / 2 = Real.cos (π * ξ) ^ 2 := by
+    rw [Real.cos_two_mul]
+    ring
+  have hsin : (1 - Real.cos (2 * (π * ξ))) / 2 = Real.sin (π * ξ) ^ 2 := by
+    rw [Real.cos_two_mul_eq_one_sub]
+    ring
+  rw [refinementSymbol_Icc_eq_sum_range, norm_div, div_pow, hh.norm_sum_mul_pow_sq, hre, hcos,
+    hsin, Complex.norm_two, pow_mul]
+  ring
+
+/-- The refinement symbol of a Daubechies mask vanishes exactly at the half-integers
+`k + 1/2`, `k ∈ ℤ`. -/
+theorem refinementSymbol_eq_zero_iff (hh : IsDaubechiesMask N h) (ξ : ℝ) :
+    refinementSymbol (Icc 0 (2 * N - 1)) (fun n ↦ (h n : ℂ)) ξ = 0 ↔ ∃ k : ℤ, ξ = k + 1 / 2 := by
+  have hP := one_le_eval_daubechiesPolynomial (R := ℝ) hh.pos (sq_nonneg (Real.sin (π * ξ)))
+  rw [← norm_eq_zero, ← sq_eq_zero_iff, hh.norm_refinementSymbol_sq,
+    mul_eq_zero_iff_right (by positivity), pow_eq_zero_iff (by have := hh.pos; omega),
+    Real.cos_eq_zero_iff]
+  refine exists_congr fun k ↦ ?_
+  rw [show (2 * (k : ℝ) + 1) * π / 2 = π * (k + 1 / 2) by ring, mul_right_inj' Real.pi_ne_zero]
 
 end IsDaubechiesMask
 
