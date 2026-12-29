@@ -48,7 +48,7 @@ so it is stated basis-free, on `T_ℓ E` itself.
   trivially on `T_ℓ E` (Serre's lemma).
 * `WeierstrassCurve.tateModuleGaloisRepresentation_eq_one_of_finite_image`: the same for a
   subgroup with finite image in the automorphisms of `T_ℓ E`, such as an inertia group at a place
-  of potential good reduction.
+  of potential good reduction whose residue characteristic is not `ℓ`.
 * `WeierstrassCurve.isLocallyConstant_map_of_zsmul_eq_zero`: the orbit map of a torsion point of
   an elliptic curve is locally constant for the Krull topology.
 * `WeierstrassCurve.continuous_tateModuleGaloisRepresentation_apply`: for an elliptic curve, the
@@ -141,8 +141,8 @@ theorem tateModuleGaloisRepresentation_eq_one_of_isOfFinOrder {σ : K ≃ₐ[F] 
 
 /-- **A subgroup acting on `T_ℓ E` through a finite quotient and trivially on `E[ℓ ^ k]`, with
 `ℓ ^ k ≥ 3`, acts trivially on `T_ℓ E`.** For an inertia group at a place of potential good
-reduction, the image is finite, and this passes from unramified torsion `E[ℓ ^ k]` to an
-unramified Tate module. -/
+reduction whose residue characteristic is not `ℓ`, the image is finite, and this passes from
+unramified torsion `E[ℓ ^ k]` to an unramified Tate module. -/
 theorem tateModuleGaloisRepresentation_eq_one_of_finite_image {H : Subgroup (K ≃ₐ[F] K)}
     (hH : (W.tateModuleGaloisRepresentation ℓ '' (H : Set (K ≃ₐ[F] K))).Finite) {k : ℕ}
     (hk : 3 ≤ ℓ ^ k) (hfix : ∀ σ ∈ H, ∀ P : (W⁄K).toAffine.Point, ℓ ^ k • P = 0 →
@@ -153,8 +153,9 @@ theorem tateModuleGaloisRepresentation_eq_one_of_finite_image {H : Subgroup (K �
     (by rwa [MonoidHom.coe_comp, Set.range_comp, Subgroup.coe_subtype, Subtype.range_coe])
     ⟨σ, hσ⟩
 
-/-- An automorphism `σ` acts trivially on the components in `E[ℓ ^ n]` of the points of `T_ℓ E`
-exactly when it fixes every point of `E[ℓ ^ n]`, because every such point is a component. -/
+/-- Over a separably closed field `K` in which `ℓ` is invertible, an automorphism `σ` acts trivially
+on the components in `E[ℓ ^ n]` of the points of `T_ℓ E` exactly when it fixes every point of
+`E[ℓ ^ n]`, because every such point is then a component. -/
 private theorem forall_proj_tateModuleGaloisRepresentation_eq_iff [IsSepClosed K] [W.IsElliptic]
     (hℓ : (ℓ : K) ≠ 0) {σ : K ≃ₐ[F] K} (n : ℕ) :
     (∀ x, TateModule.proj n (W.tateModuleGaloisRepresentation ℓ σ x) = TateModule.proj n x) ↔

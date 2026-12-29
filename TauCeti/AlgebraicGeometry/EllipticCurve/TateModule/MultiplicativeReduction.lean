@@ -35,15 +35,17 @@ the split case `E` is a Tate curve. In the nonsplit case a twist of `E` by an un
 character is a Tate curve, and the twist does not change the action of inertia. No assumption is
 made on the characteristic of `K` or of its residue field.
 
-Now let `E` be defined over a subfield `F` of `K`, such as a number field with completion `K`, and
-fix an embedding of algebraic closures, through which `I_K` acts on `T_ℓ E = lim E[ℓ ^ n](Fᵃˡᵍ)`.
-If moreover the image of `I_K` moves some point of `E[ℓ]`, that is if `E[ℓ]` is ramified at the
-place `K` of `F`, then some `σ` in the image of `I_K` acts on `T_ℓ E` by a unipotent that is
-nontrivial modulo `ℓ`, so that its coinvariants `T_ℓ E / (σ - 1) T_ℓ E` are free of rank one over
-`ℤ_ℓ`. As `ℓ`-power roots of unity are unramified over `K`, this `σ` fixes all of them. So the image
-condition (Im) on `T_ℓ E`, a hypothesis of Euler-system arguments, follows from a condition on the
-finite module `E[ℓ]` at one prime. For instance the curve 11a1 satisfies it at
-`ℓ = 7`, through the inertia group at `11`.
+Now let `E` be defined over a subfield `F` of `K`, and fix an embedding of algebraic closures,
+through which `I_K` acts on `T_ℓ E = lim E[ℓ ^ n](Fᵃˡᵍ)`. If moreover the image of `I_K` moves some
+point of `E[ℓ]`, that is if `E[ℓ]` is ramified over `K`, then some `σ` in the image of `I_K` acts on
+`T_ℓ E` by a unipotent that is nontrivial modulo `ℓ`, so that its coinvariants
+`T_ℓ E / (σ - 1) T_ℓ E` are free of rank one over `ℤ_ℓ`. As `ℓ`-power roots of unity are unramified
+over `K`, this `σ` fixes all of them. So the image condition (Im) on `T_ℓ E`, a hypothesis of
+Euler-system arguments, follows from a condition on the action of `I_K` on the finite module `E[ℓ]`.
+
+The field `K` need not be the completion of `F` at a place. If `F` is a number field and `K` is its
+completion at a finite place `v`, the condition says that `E[ℓ]` is ramified at `v`. For instance
+the curve 11a1 over `ℚ` satisfies (Im) at `ℓ = 7`, through the inertia group at `11`.
 
 The ramification of `E[ℓ]` cannot be omitted: a unipotent `1 + ℓ N` with `N ^ 2 = 0` and `N` nonzero
 modulo `ℓ` has coinvariants isomorphic to `ℤ_ℓ ⊕ ℤ/ℓ`.
@@ -55,7 +57,8 @@ modulo `ℓ` has coinvariants isomorphic to `ℤ_ℓ ⊕ ℤ/ℓ`.
 * `WeierstrassCurve.tateModuleGaloisRepresentation_mapOfProlongation_sub_one_sq_eq_zero`: the same
   for the action of the local inertia group on the Tate module of a curve over a subfield.
 * `WeierstrassCurve.hasRankOneImage_map_inertiaSubgroup_of_hasMultiplicativeReduction`: if moreover
-  `E[ℓ]` is ramified, the image of inertia contains an element with free rank-one coinvariants.
+  `E[ℓ]` is ramified over `K`, the image of inertia contains an element with free rank-one
+  coinvariants.
 * `WeierstrassCurve.hasRankOneImage_ker_localCyclotomicCharacter_of_hasMultiplicativeReduction`:
   the image condition (Im) for `T_ℓ E`.
 * `WeierstrassCurve.hasRankOneImage_rat_of_hasMultiplicativeReduction`: the image condition for an
@@ -138,8 +141,14 @@ theorem tateModuleGaloisRepresentation_sub_one_sq_eq_zero_of_hasMultiplicativeRe
   have := finiteIntermediateField_valuativeExtension K (AlgebraicClosure K) L
   have : IsUnramified K L := isUnramified_unramifiedExtension
   let e := (E.minimal 𝒪[K]).quadraticTwistTateModuleInertiaEquiv L ℓ
-  refine sub_one_sq_eq_zero_of_minimal <|
-    (End.sub_one_sq_eq_zero_congr_iff e.toLinearEquiv (e.isIntertwining' ⟨σ, hσ⟩)).mp ?_
+  -- By definition, the representation restricted to inertia agrees with the original one at `σ`.
+  -- `MonoidHom.comp_apply` does not rewrite here, as `inertiaSubgroup K` is a subgroup of the plain
+  -- definition `absoluteGaloisGroup K` and not of `Gal(AlgebraicClosure K/K)`.
+  have he : e.toLinearEquiv.toLinearMap ∘ₗ
+        ((E.minimal 𝒪[K]).quadraticTwist L).tateModuleGaloisRepresentation ℓ σ =
+      (E.minimal 𝒪[K]).tateModuleGaloisRepresentation ℓ σ ∘ₗ e.toLinearEquiv.toLinearMap :=
+    e.isIntertwining' ⟨σ, hσ⟩
+  refine sub_one_sq_eq_zero_of_minimal <| (End.sub_one_sq_eq_zero_congr_iff _ he).mp ?_
   exact sub_one_sq_eq_zero_of_split
     (hasSplitMultiplicativeReduction_minimal_quadraticTwist_of_isUnramified hs L) hℓ hσ
 
@@ -154,8 +163,8 @@ variable {F K : Type*} [Field F] [Field K] [ValuativeRel K] [TopologicalSpace K]
   {E : WeierstrassCurve F} [E.IsElliptic] {ℓ : ℕ} [Fact ℓ.Prime]
   (e : AlgebraicClosure F →ₐ[F] AlgebraicClosure K)
 
-/-- **Inertia at a place of multiplicative reduction acts unipotently on the global Tate module.**
-Let `E` be an elliptic curve over a subfield `F` of a nonarchimedean local field `K`, with
+/-- **Multiplicative inertia acts unipotently on the Tate module of a curve over a subfield.** Let
+`E` be an elliptic curve over a subfield `F` of a nonarchimedean local field `K`, with
 multiplicative reduction over `K`, and let `ℓ` be a prime different from the residue
 characteristic of `K`. Then the restriction to `Fᵃˡᵍ`, along any embedding `e : Fᵃˡᵍ → Kᵃˡᵍ`, of an
 element `σ` of the inertia group of `K` satisfies `(σ - 1) ^ 2 = 0` on `T_ℓ E`. -/
@@ -197,7 +206,7 @@ theorem hasRankOneImage_map_inertiaSubgroup_of_hasMultiplicativeReduction
   exact (range_tateModuleGaloisRepresentation_sub_one_le_iff hℓF 1).mp (by rwa [pow_one]) P
     (by rwa [pow_one])
 
-/-- **A ramified multiplicative place gives the image condition (Im).** Let `E` be an elliptic
+/-- **Ramified multiplicative inertia gives the image condition (Im).** Let `E` be an elliptic
 curve over a subfield `F` of a nonarchimedean local field `K`, with multiplicative reduction over
 `K`, and let `ℓ` be a prime different from the residue characteristic of `K`. If the inertia group
 of `K` moves a point of `E[ℓ]`, then some element of `Gal(Fᵃˡᵍ/F)` fixing all `ℓ`-power roots of

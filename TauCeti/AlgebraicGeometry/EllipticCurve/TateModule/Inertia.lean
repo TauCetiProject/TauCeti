@@ -219,7 +219,8 @@ theorem Affine.Point.map_restrictScalars_eq_self_of_mem_lowerRamificationGroup_z
   set e := W.pointBaseChange L (AlgHom.id K M)
   have key (R : (W⁄M).toAffine.Point) :
       e (Affine.Point.map (τ.restrictScalars K).toAlgHom R) = Affine.Point.map τ.toAlgHom (e R) :=
-    W.pointBaseChange_map L (fun _ ↦ rfl) R
+    W.pointBaseChange_map L
+      (fun x ↦ by simp only [AlgHom.id_apply, AlgEquiv.restrictScalars_apply]) R
   have hn' : (n : 𝓀[L]) ≠ 0 := by
     rwa [← map_natCast (algebraMap 𝓀[K] 𝓀[L]), map_ne_zero_iff _ (algebraMap 𝓀[K] 𝓀[L]).injective]
   have hQ' := Affine.Point.map_eq_self_of_mem_lowerRamificationGroup_zero_of_variableChange

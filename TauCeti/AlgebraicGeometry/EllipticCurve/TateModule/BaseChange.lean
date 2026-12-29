@@ -22,8 +22,10 @@ closures. Applying `f` to coordinates maps the points of `W` over `K` to the poi
 If `K` is separably closed, `ℓ` is invertible in `K` and `W⁄K` is an elliptic curve, this is an
 isomorphism, for every field `Ω`: the `ℓ ^ n`-torsion points of `W` over `Ω` all come from `K`
 (`WeierstrassCurve.torsionMapAlong_bijective`). If `F` and `L` are fields, it intertwines
-`g ∈ Gal(K/F)` with `σ ∈ Gal(Ω/L)` as soon as `f ∘ g = σ ∘ f`, so the restriction of the `ℓ`-adic
-representation of `W` to a decomposition group is the `ℓ`-adic representation of `W⁄L`.
+`g ∈ Gal(K/F)` with `σ ∈ Gal(Ω/L)` as soon as `f ∘ g = σ ∘ f`. So if `W` is an elliptic curve over a
+number field `F`, `L` is the completion of `F` at a place and `f` is an embedding of algebraic
+closures, then the restriction of the `ℓ`-adic representation of `W` to the corresponding
+decomposition group is the `ℓ`-adic representation of `W⁄L`.
 
 ## Main definitions
 
