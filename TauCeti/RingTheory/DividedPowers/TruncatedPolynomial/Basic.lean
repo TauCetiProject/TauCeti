@@ -47,8 +47,8 @@ divided power envelope which computes the crystalline cohomology of `k[z]/z ^ n`
 ## Main results
 
 * `TauCeti.truncatedPDPreEnvelope.mem_filtration_iff`: the filtration in coordinates.
-* `TauCeti.truncatedPDPreEnvelope.restrictScalars_filtration`: generators of the filtration over `W`,
-  also if `W` has `ℤ`-torsion.
+* `TauCeti.truncatedPDPreEnvelope.restrictScalars_filtration`: generators of the filtration over
+  `W`, also if `W` has `ℤ`-torsion.
 * `TauCeti.truncatedPDPreEnvelope.derivation_divMonomial_succ`: the derivation on the basis.
 * `TauCeti.truncatedPDPreEnvelope.derivation_mem_filtration`: Griffiths transversality.
 
@@ -146,7 +146,7 @@ variable [NeZero n]
 variable (W n) in
 /-- The divided monomials `z ^ j / ⌊j / n⌋!` span the envelope over `W`, also if `W` has
 `ℤ`-torsion. -/
-theorem span_range_divMonomial : Submodule.span W (Set.range (divMonomial W n)) = ⊤ := by
+theorem span_range_divMonomial_eq_top : Submodule.span W (Set.range (divMonomial W n)) = ⊤ := by
   rw [← span_mul_dpowGen_eq_top (B := W) (fun a : Fin n ↦ (X : W[X]) ^ (a : ℕ)) (X ^ n) (by
       simpa only [← divModBasis_apply] using (divModBasis W n).span_eq),
     ← ((Nat.divModEquiv n).trans (Equiv.prodComm ℕ (Fin n))).surjective.range_comp]
@@ -236,11 +236,12 @@ theorem divMonomial_mem_filtration {p i j : ℕ} (h : i * n ≤ j) :
 variable [NeZero n]
 
 /-- The `W`-span of the elements `p ^ (i - ⌊j / n⌋) z ^ j / ⌊j / n⌋!` is an ideal. -/
-private theorem mul_mem_span {p i : ℕ} (y : truncatedPDPreEnvelope W n) {x : truncatedPDPreEnvelope W n}
+private theorem mul_mem_span {p i : ℕ} (y : truncatedPDPreEnvelope W n)
+    {x : truncatedPDPreEnvelope W n}
     (hx : x ∈ Submodule.span W (Set.range fun j ↦ (p : W) ^ (i - j / n) • divMonomial W n j)) :
     y * x ∈ Submodule.span W (Set.range fun j ↦ (p : W) ^ (i - j / n) • divMonomial W n j) := by
   have hy : y ∈ Submodule.span W (Set.range (divMonomial W n)) :=
-    span_range_divMonomial W n ▸ Submodule.mem_top
+    span_range_divMonomial_eq_top W n ▸ Submodule.mem_top
   refine (Submodule.span_mul_span W _ _).trans_le (Submodule.span_le.2 ?_)
     (Submodule.mul_mem_mul hy hx)
   rintro _ ⟨_, ⟨l, rfl⟩, _, ⟨j, rfl⟩, rfl⟩
@@ -292,7 +293,8 @@ section Derivation
 
 variable (W n) in
 /-- The derivation `d/dz`. -/
-noncomputable def derivation : Derivation W (truncatedPDPreEnvelope W n) (truncatedPDPreEnvelope W n) :=
+noncomputable def derivation :
+    Derivation W (truncatedPDPreEnvelope W n) (truncatedPDPreEnvelope W n) :=
   (derivative' : Derivation W W[X] W[X]).extendRationalPDPreEnvelope {(X : W[X]) ^ n}
 
 @[simp]

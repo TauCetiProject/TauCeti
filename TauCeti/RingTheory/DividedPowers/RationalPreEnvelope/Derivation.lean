@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Derivation.Basic
+public import TauCeti.RingTheory.Derivation.BaseChange
 public import TauCeti.RingTheory.DividedPowers.RationalPreEnvelope.Basic
-import TauCeti.RingTheory.Derivation.BaseChange
 
 /-!
 # Derivations of the rational divided power pre-envelope
@@ -24,6 +23,7 @@ divided power derivation, by `DividedPowers.isDPDerivation_of_isSMulRegular`.
 
 ## Main results
 
+* `Derivation.coe_extendRationalPDPreEnvelope`: the extension is the restriction of `d ⊗ id`.
 * `Derivation.extendRationalPDPreEnvelope_dpowGen_succ`: its values on the divided powers.
 * `TauCeti.rationalPDPreEnvelope.derivation_ext`: a derivation of the pre-envelope with values in
   a `ℤ`-torsion-free module is determined by its restriction to `T`.
@@ -105,7 +105,9 @@ noncomputable def extendRationalPDPreEnvelope (d : Derivation R T T) (J : Set T)
 
 variable (d : Derivation R T T) {J : Set T}
 
-private theorem val_extendRationalPDPreEnvelope (y : rationalPDPreEnvelope T J) :
+/-- The extension is the restriction of the derivation `d ⊗ id` of `T ⊗[ℤ] ℚ`. -/
+@[simp]
+theorem coe_extendRationalPDPreEnvelope (y : rationalPDPreEnvelope T J) :
     (d.extendRationalPDPreEnvelope J y).val = d.rTensor ℚ y.val := (rfl)
 
 /-- The extension agrees with `d` on `T`. -/
@@ -113,13 +115,13 @@ private theorem val_extendRationalPDPreEnvelope (y : rationalPDPreEnvelope T J) 
 theorem extendRationalPDPreEnvelope_algebraMap (t : T) :
     d.extendRationalPDPreEnvelope J (algebraMap T _ t) = algebraMap T _ (d t) :=
   Subtype.ext <| by
-    simp [val_extendRationalPDPreEnvelope, Algebra.TensorProduct.algebraMap_apply]
+    simp [coe_extendRationalPDPreEnvelope, Algebra.TensorProduct.algebraMap_apply]
 
 /-- The extension maps `x ^ (n + 1) / (n + 1)!` to `(x ^ n / n !) * d x`. -/
 @[simp]
 theorem extendRationalPDPreEnvelope_dpowGen_succ {x : T} (hx : x ∈ J) (n : ℕ) :
     d.extendRationalPDPreEnvelope J (dpowGen hx (n + 1)) =
       algebraMap T _ (d x) * dpowGen hx n :=
-  Subtype.ext <| (d.val_extendRationalPDPreEnvelope _).trans (d.rTensor_dpowGen_succ hx n)
+  Subtype.ext <| (d.coe_extendRationalPDPreEnvelope _).trans (d.rTensor_dpowGen_succ hx n)
 
 end Derivation

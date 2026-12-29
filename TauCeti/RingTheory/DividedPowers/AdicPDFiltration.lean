@@ -29,8 +29,8 @@ so the filtration extends to divided power de Rham complexes.
 
 * `DividedPowers.adicPDFiltration_mul_le`: the filtration is multiplicative.
 * `DividedPowers.IsDPDerivation.apply_mem_pdFiltration_smul_top`,
-  `DividedPowers.IsDPDerivation.apply_mem_adicPDFiltration_smul_top`: Griffiths transversality for the
-  divided power filtration and for the product filtration.
+  `DividedPowers.IsDPDerivation.apply_mem_adicPDFiltration_smul_top`: Griffiths transversality for
+  the divided power filtration and for the product filtration.
 
 ## References
 

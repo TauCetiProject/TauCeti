@@ -32,8 +32,8 @@ and `0` otherwise. So the order of `H¹` in degree `j` grows by the factor `|W /
 passing from `i = 0` to `i`, and by `|W / p| ^ (i (n - 1))` in total over the degrees `1 ≤ j < i n`.
 In degrees `j ≥ i n` the inclusion of `N i` in `N 0` induces an isomorphism.
 
-The definitions use the `W`-span of `z ^ j / ⌊j / n⌋!` for every `n`. For `n = 0` this is the span of
-`z ^ j`, which is in general smaller than the degree `j` part of `D`. The statements which do not
+The definitions use the `W`-span of `z ^ j / ⌊j / n⌋!` for every `n`. For `n = 0` this is the span
+of `z ^ j`, which is in general smaller than the degree `j` part of `D`. The statements which do not
 assume `n ≥ 1` are then about these spans.
 
 For the Witt vectors `W` of a finite field of characteristic `p` these are the groups which
@@ -43,11 +43,12 @@ formalized here.
 
 ## Main definitions
 
-* `TauCeti.truncatedPDPreEnvelope.filtrationPart W n p i j`: the degree `j` part of `N i`, for `n ≥ 1`.
+* `TauCeti.truncatedPDPreEnvelope.filtrationPart W n p i j`: the degree `j` part of `N i`,
+  for `n ≥ 1`.
 * `TauCeti.truncatedPDPreEnvelope.gradedDifferential W n p i j`: the degree `j + 1` part of the
   differential.
-* `TauCeti.truncatedPDPreEnvelope.GradedH1 W n p i j`: its cokernel, which is the degree `j + 1` part
-  of `H¹` for `n ≥ 1`.
+* `TauCeti.truncatedPDPreEnvelope.GradedH1 W n p i j`: its cokernel, which is the degree `j + 1`
+  part of `H¹` for `n ≥ 1`.
 * `TauCeti.truncatedPDPreEnvelope.gradedH1Map`: the maps between the cokernels for varying `i`.
 
 ## Main results
