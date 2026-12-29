@@ -107,7 +107,11 @@ theorem exists_isFiniteMeasure_ae_eq {κ : α → Measure β} (hκ : AEMeasurabl
     ∃ η : Kernel α β, (∀ a, IsFiniteMeasure (η a)) ∧ ∀ᵐ a ∂μ, η a = κ a := by
   obtain ⟨κ', hκ', hmem, hae⟩ :=
     hκ.exists_ae_eq_range_subset (t := {m | m Set.univ < ∞}) hfin ⟨0, by simp⟩
-  exact ⟨⟨κ', hκ'⟩, fun a ↦ ⟨hmem ⟨a, rfl⟩⟩, hae.symm⟩
+  refine ⟨⟨κ', hκ'⟩, fun a ↦ ?_, ?_⟩
+  · rw [Kernel.coe_mk]
+    exact ⟨hmem (Set.mem_range_self a)⟩
+  · filter_upwards [hae] with a ha
+    rw [Kernel.coe_mk, ha]
 
 /-- An almost everywhere measurable family `κ` of measures that is `μ`-almost everywhere finite on
 each set of a fixed countable measurable cover agrees `μ`-almost everywhere with an s-finite
@@ -118,7 +122,10 @@ theorem exists_isSFiniteKernel_ae_eq {κ : α → Measure β} (hκ : AEMeasurabl
     ∃ η : Kernel α β, IsSFiniteKernel η ∧ ∀ᵐ a ∂μ, η a = κ a := by
   obtain ⟨κ', hκ', hmem, hae⟩ :=
     hκ.exists_ae_eq_range_subset (t := {m | ∀ n, m (s n) ≠ ∞}) hfin ⟨0, by simp⟩
-  exact ⟨⟨κ', hκ'⟩, Kernel.isSFiniteKernel_of_iUnion_eq_univ _ hs hs_univ
-    fun a ↦ hmem ⟨a, rfl⟩, hae.symm⟩
+  refine ⟨⟨κ', hκ'⟩, Kernel.isSFiniteKernel_of_iUnion_eq_univ _ hs hs_univ fun a ↦ ?_, ?_⟩
+  · rw [Kernel.coe_mk]
+    exact hmem (Set.mem_range_self a)
+  · filter_upwards [hae] with a ha
+    rw [Kernel.coe_mk, ha]
 
 end TauCeti.ProbabilityTheory.Kernel

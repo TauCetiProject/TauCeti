@@ -115,8 +115,9 @@ theorem IsPoissonRandomMeasure.isFilteredPoissonRandomMeasure_restrictFiltration
   measurable_restrict_Iic t := measurable_restrict_restrictFiltration _ _ _ t
   indep_restrict_Ioi t := by
     rw [restrictFiltration_apply]
-    exact h.indepFun_restrict (measurableSet_Ioi.prod .univ) (measurableSet_Iic.prod .univ)
-      (Disjoint.set_prod_left (Iic_disjoint_Ioi le_rfl).symm _ _)
+    exact (IndepFun_iff_Indep _ _ P).1
+      (h.indepFun_restrict (measurableSet_Ioi.prod .univ) (measurableSet_Iic.prod .univ)
+        (Disjoint.set_prod_left (Iic_disjoint_Ioi le_rfl).symm _ _))
 
 namespace IsFilteredPoissonRandomMeasure
 
@@ -215,7 +216,7 @@ private theorem map_compProd_eq_map_prod [SigmaFinite ν]
   have he := ℱ.measurable_prodMk_predictable_prod (E := E)
   have hgen := ℱ.predictable_prod_eq_generateFrom ν
   have hmeas {u} (hu : u ∈ image2 (· ×ˢ ·) ℱ.elementarySets {A | MeasurableSet A ∧ ν A < ∞}) :
-      MeasurableSet u := hgen.ge u (.basic u hu)
+      MeasurableSet u := hgen.ge u (MeasurableSpace.measurableSet_generateFrom hu)
   obtain ⟨B, hBmem, hBuniv⟩ := ℱ.isCountablySpanning_elementarySets.prod
     ν.isCountablySpanning_measurableSet_measure_lt_top
   refine (Measure.ext_of_generateFrom_of_iUnion _ B hgen
@@ -288,19 +289,21 @@ private theorem exists_identDistrib_indicator_compProd [SigmaFinite ν] [Measura
   have : SigmaFinite (Measure.intensity P N) :=
     hN.isPoissonRandomMeasure.intensity_eq ▸ inferInstance
   obtain ⟨κ, _, hκ⟩ := Measure.exists_isSFiniteKernel_ae_eq (P := P) hN.measurable.aemeasurable
-  have he := ℱ.measurable_prodMk_predictable_prod (E := E)
-  -- The restriction of `h` to `K` is again predictable.
-  let f (p : (ℝ≥0 × Ω) × E) : G := K.indicator (fun r ↦ h r.1 p.1.2 r.2) (p.1.1, p.2)
-  have hf : StronglyMeasurable[ℱ.predictable.prod mE] f :=
-    hh.indicator (((ℱ.measurable_fst_predictable.comp measurable_fst).prodMk measurable_snd) hK)
-  have hint : Integrable (fun q : Ω × (ℝ≥0 × E) ↦ f ((q.2.1, q.1), q.2.2))
-      (P.prod (nnvolume.prod ν)) := by
-    refine ⟨(hf.comp_measurable he).aestronglyMeasurable, ?_⟩
-    have hfe : AEMeasurable (fun q : Ω × (ℝ≥0 × E) ↦ ‖f ((q.2.1, q.1), q.2.2)‖ₑ)
-        (P.prod (nnvolume.prod ν)) := (hf.comp_measurable he).eNorm.aemeasurable
-    rw [hasFiniteIntegral_def, lintegral_prod _ hfe]
-    simpa only [f, eNorm_indicator_eq_indicator_eNorm, lintegral_indicator hK] using hfin.lt_top
-  exact ⟨κ, inferInstance, hκ, hint, hN.identDistrib_of_measurable_predictable hκ hf.measurable⟩
+  -- The restriction of `h` to `K` is again predictable: it is the indicator of the preimage `S`.
+  let S : Set ((ℝ≥0 × Ω) × E) := (fun p ↦ (p.1.1, p.2)) ⁻¹' K
+  have hS : MeasurableSet[ℱ.predictable.prod mE] S :=
+    ((ℱ.measurable_fst_predictable.comp measurable_fst).prodMk measurable_snd) hK
+  have hind := hh.indicator hS
+  have hSK (q : Ω × (ℝ≥0 × E)) :
+      S.indicator (fun p ↦ h p.1.1 p.1.2 p.2) ((q.2.1, q.1), q.2.2) =
+        K.indicator (fun p ↦ h p.1 q.1 p.2) q.2 := by
+    classical simp only [S, indicator_apply, mem_preimage]
+  have hid := hN.identDistrib_of_measurable_predictable hκ hind.measurable
+  have hmeas := hind.comp_measurable (ℱ.measurable_prodMk_predictable_prod (E := E))
+  simp only [Function.comp_def, hSK] at hid hmeas
+  refine ⟨κ, inferInstance, hκ, ⟨hmeas.aestronglyMeasurable, ?_⟩, hid⟩
+  rw [hasFiniteIntegral_def, lintegral_prod _ hmeas.eNorm.aemeasurable]
+  simpa only [eNorm_indicator_eq_indicator_eNorm, lintegral_indicator hK] using hfin.lt_top
 
 /-- Let `h` be predictable with `𝔼 ∫_K ‖h‖ ds dν < ∞`. Then almost surely `h` is integrable over
 `K` against `N`. -/
