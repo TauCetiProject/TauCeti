@@ -256,11 +256,14 @@ theorem basicCohomologyEquivInvariantCohomology_map_symm_mk {ρ : G → G₂} (h
         DeRhamSubcomplex.cohomology.mk _ k ⟨φ, hφM⟩ := by
   intro hφN hφM
   -- `φ` is the restriction `τ^* β` of a closed basic form `β` on `N`.
-  obtain ⟨β, hβ, hβφ⟩ := DeRhamSubcomplex.exists_mem_closedForms_mpullback_eq_of_bijOn
+  obtain ⟨β, hβ, hβφ⟩ := DeRhamSubcomplex.exists_mem_closedForms_mpullback_eq
     (T := basicSubcomplex I₂ G₂ I'' N) τ (contMDiff_of_contMDiff_smul_slice hΨ.contMDiff)
-    (fun k ↦ by
+    (by
       simpa only [basicSubcomplex_forms, Quiver.invariantSubcomplex_forms] using
-        hΨ.bijOn_mpullback_basicForms_invariantForms hcovτ ℝ k) hφN
+        (hΨ.bijOn_mpullback_basicForms_invariantForms hcovτ ℝ k).surjOn)
+    (by
+      simpa only [basicSubcomplex_forms] using
+        (hΨ.bijOn_mpullback_basicForms_invariantForms hcovτ ℝ (k + 1)).injOn) hφN
   obtain ⟨hβ, hdβ⟩ := DeRhamSubcomplex.mem_closedForms.1 hβ
   rw [basicSubcomplex_forms] at hβ
   rw [← hΨ.basicCohomologyEquivInvariantCohomology_mk_of_mpullback_eq hcovτ hβ hdβ hβφ,
