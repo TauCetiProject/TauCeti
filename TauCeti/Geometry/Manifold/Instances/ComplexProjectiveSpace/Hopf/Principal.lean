@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.MapFiber
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.FundamentalVectorField
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Hopf.Basic
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Principal
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
@@ -152,6 +153,31 @@ theorem hopfTotalSpaceDiffeomorph_op_smul (u : Circle)
     hopfTotalSpaceDiffeomorph n r (op u • p) = u • hopfTotalSpaceDiffeomorph n r p := by
   rw [← hopfRightAction_op_smul u]
   exact (hopfAtlas n).totalSpaceDiffeomorph_smul _ mk_hopfRightAction_smul (op u) p
+
+/-- The total-space diffeomorphism carries the fundamental vector fields of the right action on
+the Hopf bundle to those of the circle action on the sphere. -/
+theorem mfderiv_hopfTotalSpaceDiffeomorph_rightFundamentalVectorField
+    (p : ManifoldTotalSpace Circle (MapFiber (mk n)))
+    (ξ : GroupLieAlgebra (𝓡 1) Circle) :
+    mfderiv ((ℙI).prod (𝓡 1)) SI (hopfTotalSpaceDiffeomorph n r) p
+        (rightFundamentalVectorField ((ℙI).prod (𝓡 1)) ξ p) =
+      fundamentalVectorField SI ξ (hopfTotalSpaceDiffeomorph n r p) := by
+  have heq (u : Circle) : hopfTotalSpaceDiffeomorph n r (op u • p) =
+      op u • hopfTotalSpaceDiffeomorph n r p :=
+    (hopfTotalSpaceDiffeomorph_op_smul u p).trans (hopfRightAction_op_smul u _).symm
+  have hmap :
+      (hopfTotalSpaceDiffeomorph n r : ManifoldTotalSpace Circle (MapFiber (mk n)) → Sph) =
+        hopfTotalSpaceDiffeomorph n 1 := by
+    funext x
+    simp only [hopfTotalSpaceDiffeomorph_apply]
+  have hf : MDifferentiableAt ((ℙI).prod (𝓡 1)) SI (hopfTotalSpaceDiffeomorph n r) p := by
+    rw [hmap]
+    exact (hopfTotalSpaceDiffeomorph n 1).contMDiff.mdifferentiable one_ne_zero p
+  rw [mfderiv_rightFundamentalVectorField_of_map_op_smul hf
+    (PrincipalBundle.mdifferentiableAt_orbit (n := 1) one_ne_zero p 1) heq ξ]
+  rw [rightFundamentalVectorField_apply, fundamentalVectorField_apply]
+  exact congrArg (fun f : Circle → Sph ↦ mfderiv (𝓡 1) SI f 1 ξ)
+    (funext fun u ↦ hopfRightAction_op_smul u _)
 
 /-- Hopf transitions are smooth on the intersections of the corresponding affine opens. -/
 theorem contMDiffOn_hopfTransition (i j : Fin (n + 1)) :

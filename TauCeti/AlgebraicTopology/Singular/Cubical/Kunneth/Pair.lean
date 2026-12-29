@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Projective
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Excisive
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Prod
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Kunneth.Relative
+import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Sequence.Left
 
 /-!
 # The cubical Eilenberg–Zilber theorem for a product of pairs
@@ -37,8 +37,8 @@ quasi-isomorphism (`TauCeti.quasiIso_cubicalCrossProductPair`): the **Eilenberg�
 a product of pairs**. Consequently the Künneth map
 `⨁_{p + q = n} Hₚ(X, A; k) ⊗ H_q(Y, B; k) ⟶ Hₙ(N(P × Q))` is an isomorphism over a field
 (`TauCeti.isIso_cubicalHomologyKunnethPair_of_isSemisimpleRing`), and over any commutative ring
-when the relative homology of `P` is projective
-(`TauCeti.isIso_cubicalHomologyKunnethPair_of_projective`). Everything is natural in both pairs.
+when the relative homology of `P` is flat, for instance projective
+(`TauCeti.isIso_cubicalHomologyKunnethPair_of_flat`). Everything is natural in both pairs.
 
 No hypothesis is placed on the subspaces. When `A × Y` and `X × B` form an excisive couple, for
 instance when `A` and `B` are open, the homology of `N(P × Q)` is the relative homology of
@@ -50,7 +50,7 @@ instance when `A` and `B` are open, the homology of `N(P × Q)` is the relative 
 (`TauCeti.singularHomologyKunnethPair`, in
 `TauCeti.AlgebraicTopology.Singular.Cubical.Kunneth.Excisive`) is an isomorphism over a field
 (`TauCeti.isIso_singularHomologyKunnethPair_of_isSemisimpleRing`) or when the relative homology
-of `(X, A)` is projective (`TauCeti.isIso_singularHomologyKunnethPair_of_projective`). For compact
+of `(X, A)` is flat (`TauCeti.isIso_singularHomologyKunnethPair_of_flat`). For compact
 manifolds `M` and `N` with boundary, `(M, ∂M) × (N, ∂N)` is the pair `(M × N, ∂M × N ∪ M × ∂N)`,
 and `N(P × Q)` is the complex in which cross products of fundamental chains rel boundary are
 relative cycles.
@@ -79,7 +79,7 @@ cycles of the expected class.
   naturality in both pairs.
 * `TauCeti.isIso_cubicalHomologyKunnethPair`,
   `TauCeti.isIso_cubicalHomologyKunnethPair_of_isSemisimpleRing`,
-  `TauCeti.isIso_cubicalHomologyKunnethPair_of_projective`: the Künneth theorem for a product of
+  `TauCeti.isIso_cubicalHomologyKunnethPair_of_flat`: the Künneth theorem for a product of
   pairs.
 * `TopPair.IsCubicalRepresentative.crossProduct`: the cross product of relative cycles
   representing `μ` and `ν` is a relative cycle of `(X × Y, A × Y ∪ X × B)` representing the
@@ -316,14 +316,15 @@ instance isIso_cubicalHomologyKunnethPair_of_isSemisimpleRing [IsSemisimpleRing 
     IsIso (cubicalHomologyKunnethPair k P Q n) :=
   isIso_cubicalHomologyKunnethPair k P Q n
 
-/-- **The Künneth theorem for a product of pairs with projective homology**: if the relative
-cubical homology modules `Hₚ(X, A; k)` are all projective, then
+/-- **The Künneth theorem for a product of pairs with flat homology**: if the relative cubical
+homology modules `Hₚ(X, A; k)` are all flat, for instance projective, then
 `⨁_{p + q = n} Hₚ(X, A; k) ⊗ H_q(Y, B; k) ≅ Hₙ(N(P × Q))`. No condition is placed on the pair
 `Q`. -/
-theorem isIso_cubicalHomologyKunnethPair_of_projective
-    [∀ p, Projective ((P.cubicalChainComplex k).homology p)] (n : ℕ) :
+theorem isIso_cubicalHomologyKunnethPair_of_flat
+    [∀ p, Module.Flat k ((P.cubicalChainComplex k).homology p)] (n : ℕ) :
     IsIso (cubicalHomologyKunnethPair k P Q n) := by
-  have := isIso_homologyKunneth_of_projective (P.cubicalChainComplex k) (Q.cubicalChainComplex k) n
+  have := ChainComplex.isIso_homologyKunneth_of_flat_homology_left (P.cubicalChainComplex k)
+    (Q.cubicalChainComplex k) n
   rw [cubicalHomologyKunnethPair_def]
   infer_instance
 
