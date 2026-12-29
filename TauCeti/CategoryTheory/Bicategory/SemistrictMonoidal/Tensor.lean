@@ -55,6 +55,26 @@ def tensorHomFunctorReverse (a b c d : B) : (a ⟶ b) × (c ⟶ d) ⥤ (a ⊠ c 
   ((tensorRight c).mapFunctor a b).prod ((tensorLeft b).mapFunctor c d) ⋙
     Functor.uncurry.obj (precomposing (a ⊠ c) (b ⊠ c) (b ⊠ d))
 
+/-- The first local tensor functor maps a pair of 2-morphisms to its native whisker word,
+including its boundary transports across a module import. -/
+theorem tensorHomFunctor_map_heq {a b c d : B}
+    {f f' : a ⟶ b} {g g' : c ⟶ d} (η : f ⟶ f') (θ : g ⟶ g') :
+    (tensorHomFunctor a b c d).map (X := (f, g)) (Y := (f', g')) (η, θ) ≍
+      tensorLeftMap₂ a θ ▷ tensorRightMap f d ≫
+        tensorLeftMap a g' ◁ tensorRightMap₂ η d := by
+  unfold tensorHomFunctor
+  rfl
+
+/-- The reverse local tensor functor maps a pair to the reverse native whisker word,
+including its boundary transports across a module import. -/
+theorem tensorHomFunctorReverse_map_heq {a b c d : B}
+    {f f' : a ⟶ b} {g g' : c ⟶ d} (η : f ⟶ f') (θ : g ⟶ g') :
+    (tensorHomFunctorReverse a b c d).map (X := (f, g)) (Y := (f', g')) (η, θ) ≍
+      tensorRightMap₂ η c ▷ tensorLeftMap b g ≫
+        tensorRightMap f' c ◁ tensorLeftMap₂ b θ := by
+  unfold tensorHomFunctorReverse
+  rfl
+
 /-- The tensorator is natural in the pair of morphisms simultaneously. -/
 def tensoratorNatIso (a b c d : B) :
     tensorHomFunctor a b c d ≅ tensorHomFunctorReverse a b c d :=
