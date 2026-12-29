@@ -53,6 +53,9 @@ has a left limit at `t` when `g` is monotone, tends to `a` at `t` from the left 
   strict left limit also converges from the right to the same limit.
 * `Filter.Tendsto.comp_min_const_nhdsLT`: the limit from the left of a function stopped at a
   constant.
+* `Monotone.iSup_comp_eq_leftLim` and `Monotone.iInf_comp_eq_rightLim`: a one-sided limit of a
+  monotone function at `a` is the supremum, or infimum, of its values along any family of points
+  strictly on that side of `a` which converges to `a`.
 * `Monotone.exists_tendsto_comp_nhdsLT`: if `g` is monotone with `g s → a` as `s ↑ t` and
   `g s ≤ a` for `s < t`, and `f` has a left limit at `a`, then `f ∘ g` has a left limit at `t`.
 * `TauCeti.leftLim_ite_le`: the left limit of a step function at its jump is the value before it.
@@ -334,6 +337,18 @@ theorem Filter.Tendsto.comp_min_const_nhdsLT {X Y : Type*} [LinearOrder X] [Topo
   · refine tendsto_const_nhds.congr' ?_
     filter_upwards [Ioo_mem_nhdsLT (lt_of_not_ge htu)] with s hs
     rw [min_eq_right hs.1.le]
+
+/-- The left limit of a monotone function `f` at `a` is the supremum of the values of `f` along any
+family of points `u i < a` which converges to `a`. -/
+@[to_dual /-- The right limit of a monotone function `f` at `a` is the infimum of the values of `f`
+along any family of points `u i > a` which converges to `a`. -/]
+theorem Monotone.iSup_comp_eq_leftLim {ι X Y : Type*} [LinearOrder X] [TopologicalSpace X]
+    [OrderTopology X] [ConditionallyCompleteLinearOrder Y] [TopologicalSpace Y] [OrderTopology Y]
+    {f : X → Y} (hf : Monotone f) {l : Filter ι} [l.NeBot] {u : ι → X} {a : X}
+    (hua : ∀ i, u i < a) (hu : Tendsto u l (𝓝 a)) : ⨆ i, f (u i) = leftLim f a :=
+  iSup_eq_of_forall_le_of_tendsto (fun i ↦ hf.le_leftLim (hua i)) <|
+    (hf.tendsto_leftLim a).comp <|
+      tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hu (.of_forall hua)
 
 /-- Let `g` be monotone with `g s → a` as `s ↑ t` and `g s ≤ a` for `s < t`. If `f` has a left limit
 at `a`, then `f ∘ g` has a left limit at `t`. -/

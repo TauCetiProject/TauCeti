@@ -17,9 +17,10 @@ right-continuous. The motivating example is the right derivative of a divergence
 of a convex function `φ : [0, ∞) → [0, ∞]` which is continuous, also at the end points of its
 effective domain `{φ ≠ ∞}`, and finite near `1`. The right derivative is extended by `⊥` to the left
 of the effective domain and by `⊤` to its right. Convexity without continuity is not enough: if `φ`
-jumps at the left end point of its domain, then its right derivative is `⊥` there and is not
-right-continuous. The measure attached to such a function in
-`TauCeti.MeasureTheory.Measure.Stieltjes.EReal.Basic` is then the second derivative of `φ`.
+jumps at the left end point of its domain, then its right derivative is `⊥` there and need not be
+right-continuous. For instance, if `φ 0 = 1` and `φ = 0` on `(0, ∞)`, it is `⊥` at `0` and `0` on
+`(0, ∞)`. For a divergence function `φ`, the measure attached to the right derivative in
+`TauCeti.MeasureTheory.Measure.Stieltjes.EReal.Basic` is the second derivative of `φ`.
 
 The sum `F + G` is defined as `-(-F - G)`. It is the pointwise sum in `EReal`, except that it is `⊤`
 wherever one of the two functions is `⊤`, even if the other one is `⊥` there. The pointwise sum,
@@ -37,6 +38,9 @@ for which `⊤ + ⊥ = ⊥`, is not right-continuous in general: if `F x = log x
 * `TauCeti.ERealStieltjes.add_apply`, `TauCeti.ERealStieltjes.add_apply_eq_add`: the values of a
   sum, with `TauCeti.ERealStieltjes.add_apply_eq_top_iff` and
   `TauCeti.ERealStieltjes.add_apply_eq_bot_iff` for its infinite values.
+* `StieltjesFunction.toERealStieltjes_injective`, `StieltjesFunction.toERealStieltjes_zero`,
+  `StieltjesFunction.toERealStieltjes_add`, `StieltjesFunction.toERealStieltjes_smul`: the embedding
+  of real Stieltjes functions is injective and `ℝ≥0`-linear.
 * `TauCeti.ERealStieltjes.exists_toERealStieltjes_eq`: an extended-real Stieltjes function without
   infinite values is a real one.
 
@@ -55,7 +59,7 @@ public section
 
 noncomputable section
 
-open Set Filter
+open Set Filter Function
 open scoped Topology ENNReal NNReal
 
 namespace TauCeti
@@ -102,9 +106,8 @@ instance : Zero ERealStieltjes where
 
 instance : Inhabited ERealStieltjes := ⟨0⟩
 
-@[simp]
-protected theorem zero_apply (x : ℝ) : (0 : ERealStieltjes) x = 0 :=
-  (rfl)
+instance : IsZeroApply ERealStieltjes where
+  zero_apply _ := (rfl)
 
 /-- The sum of two extended-real Stieltjes functions is `-(-F - G)`: the pointwise sum, except that
 it is `⊤` wherever `F` or `G` is `⊤`. -/
@@ -199,6 +202,32 @@ def _root_.StieltjesFunction.toERealStieltjes (g : StieltjesFunction ℝ) : ERea
 theorem _root_.StieltjesFunction.toERealStieltjes_apply (g : StieltjesFunction ℝ) (x : ℝ) :
     g.toERealStieltjes x = (g x : EReal) :=
   (rfl)
+
+theorem _root_.StieltjesFunction.toERealStieltjes_injective :
+    Injective StieltjesFunction.toERealStieltjes := fun f g h ↦
+  DFunLike.ext f g fun x ↦ EReal.coe_injective (by simpa using DFunLike.congr_fun h x)
+
+@[simp]
+theorem _root_.StieltjesFunction.toERealStieltjes_inj {f g : StieltjesFunction ℝ} :
+    f.toERealStieltjes = g.toERealStieltjes ↔ f = g :=
+  StieltjesFunction.toERealStieltjes_injective.eq_iff
+
+@[simp]
+theorem _root_.StieltjesFunction.toERealStieltjes_zero :
+    (0 : StieltjesFunction ℝ).toERealStieltjes = 0 :=
+  ext fun x ↦ by simp
+
+/-- The embedding is additive: at finite values, the sum of extended-real Stieltjes functions is the
+pointwise sum. -/
+@[simp]
+theorem _root_.StieltjesFunction.toERealStieltjes_add (f g : StieltjesFunction ℝ) :
+    (f + g).toERealStieltjes = f.toERealStieltjes + g.toERealStieltjes :=
+  ext fun x ↦ by rw [add_apply_eq_add (by simp) (by simp)]; simp
+
+@[simp]
+theorem _root_.StieltjesFunction.toERealStieltjes_smul (c : ℝ≥0) (g : StieltjesFunction ℝ) :
+    (c • g).toERealStieltjes = c • g.toERealStieltjes :=
+  ext fun x ↦ by simp [NNReal.smul_def, EReal.coe_nnreal_eq_coe_real]
 
 variable {F} in
 /-- An extended-real Stieltjes function without infinite values is a real Stieltjes function. -/

@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Measure.Stieltjes.EReal.Defs
 import TauCeti.Data.EReal.Sub
 import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Topology.Instances.EReal.Clamp
+import TauCeti.Topology.Order.LeftRightLim
 
 /-!
 # The measure of an extended-real Stieltjes function
@@ -210,11 +211,6 @@ theorem _root_.StieltjesFunction.measure_toERealStieltjes (g : StieltjesFunction
   refine (Measure.ext_of_Ioc _ _ fun a b _ ↦ ?_).symm
   simp [← EReal.coe_sub]
 
-private theorem iSup_comp_eq_leftLim {u : ℕ → ℝ} {b : ℝ} (hu : Monotone u) (hub : ∀ n, u n < b)
-    (h : Tendsto u atTop (𝓝 b)) : ⨆ n, F (u n) = leftLim F b :=
-  iSup_eq_of_tendsto (F.mono.comp hu) <| (F.mono.tendsto_leftLim b).comp <|
-    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ h (.of_forall hub)
-
 /-- The mass of `(a, b)` is `(F(b-) - F a).toENNReal`, for all `a` and `b`. -/
 @[simp]
 theorem measure_Ioo (a b : ℝ) : F.measure (Ioo a b) = (leftLim F b - F a).toENNReal := by
@@ -223,7 +219,7 @@ theorem measure_Ioo (a b : ℝ) : F.measure (Ioo a b) = (leftLim F b - F a).toEN
     simp only [← Ioi_inter_Iio, ← Ioi_inter_Iic, ← inter_iUnion,
       iUnion_Iic_eq_Iio_of_lt_of_tendsto hub h]
   rw [h_eq, Monotone.measure_iUnion fun m n hmn ↦ Ioc_subset_Ioc_right (hu.monotone hmn),
-    ← F.iSup_comp_eq_leftLim hu.monotone hub h, EReal.toENNReal_iSup_sub]
+    ← F.mono.iSup_comp_eq_leftLim hub h, EReal.toENNReal_iSup_sub]
   simp
 
 /-- The mass of `(-∞, x]`, in terms of the limit of `F` at `-∞`. -/
@@ -239,7 +235,7 @@ theorem measure_Iio {l : EReal} (hl : Tendsto F atBot (𝓝 l)) (x : ℝ) :
   obtain ⟨u, hu, hux, h⟩ := exists_seq_strictMono_tendsto x
   rw [← iUnion_Iic_eq_Iio_of_lt_of_tendsto hux h,
     Monotone.measure_iUnion fun m n hmn ↦ Iic_subset_Iic.2 (hu.monotone hmn),
-    ← F.iSup_comp_eq_leftLim hu.monotone hux h, EReal.toENNReal_iSup_sub]
+    ← F.mono.iSup_comp_eq_leftLim hux h, EReal.toENNReal_iSup_sub]
   simp only [F.measure_Iic hl]
 
 /-- The mass of `(x, ∞)`, in terms of the limit of `F` at `∞`. -/

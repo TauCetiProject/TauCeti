@@ -175,7 +175,7 @@ instance : SFinite F.measure := by
 @[simp]
 theorem measure_zero : (0 : ERealStieltjes).measure = 0 := by
   have h (l : Filter ℝ) : Tendsto (0 : ERealStieltjes) l (𝓝 0) :=
-    tendsto_const_nhds.congr fun x ↦ (ERealStieltjes.zero_apply x).symm
+    tendsto_const_nhds.congr fun x ↦ by simp
   rw [← Measure.measure_univ_eq_zero, measure_univ _ (h _) (h _)]
   simp
 

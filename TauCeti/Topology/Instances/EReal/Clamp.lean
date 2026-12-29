@@ -9,6 +9,7 @@ public import Mathlib.Order.Interval.Set.ProjIcc
 public import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Topology.Order.ProjIcc
 import Mathlib.Topology.UnitInterval
+import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # Truncation of extended reals to bounded intervals
@@ -25,6 +26,8 @@ extended-real functions to statements on real functions.
 
 ## Main results
 
+* `EReal.clamp_mem_Icc`, `EReal.clamp_top`, `EReal.clamp_bot`: the truncation lies in `[-r, r]`,
+  and it is `r` at `⊤` and `-r` at `⊥`.
 * `EReal.monotone_clamp`, `EReal.continuous_clamp`: truncation is monotone and continuous.
 * `EReal.tendsto_clamp`: the truncations of `x` converge to `x`.
 * `EReal.ofReal_clamp_sub_le`: truncation does not increase lengths.
@@ -64,6 +67,19 @@ theorem clamp_coe (r : ℝ≥0) (x : ℝ) :
   rw [← EReal.coe_eq_coe_iff, coe_clamp, coe_projIcc, EReal.coe_strictMono.monotone.map_max,
     EReal.coe_strictMono.monotone.map_min]
 
+/-- The truncation to `[-r, r]` lies in this interval. -/
+theorem clamp_mem_Icc (r : ℝ≥0) (x : EReal) : clamp r x ∈ Icc (-r : ℝ) r := by
+  rw [mem_Icc, ← EReal.coe_le_coe_iff, ← EReal.coe_le_coe_iff, coe_clamp_eq_projIcc]
+  exact (projIcc _ _ (coe_neg_le_coe r) x).property
+
+@[simp]
+theorem clamp_top (r : ℝ≥0) : clamp r ⊤ = r := by
+  rw [clamp, projIcc_of_right_le _ le_top, EReal.toReal_coe]
+
+@[simp]
+theorem clamp_bot (r : ℝ≥0) : clamp r ⊥ = -r := by
+  rw [clamp, projIcc_of_le_left _ bot_le, EReal.toReal_coe]
+
 theorem monotone_clamp (r : ℝ≥0) : Monotone (clamp r) := fun x y hxy ↦ by
   rw [← EReal.coe_le_coe_iff, coe_clamp_eq_projIcc, coe_clamp_eq_projIcc]
   exact monotone_projIcc _ hxy
@@ -81,8 +97,8 @@ theorem tendsto_clamp (x : EReal) : Tendsto (fun r ↦ (clamp r x : EReal)) atTo
   have h_bot : Tendsto (fun r : ℝ≥0 ↦ ((-r : ℝ) : EReal)) atTop (𝓝 ⊥) :=
     EReal.tendsto_coe_atBot.comp
       (tendsto_neg_atTop_atBot.comp (NNReal.tendsto_coe_atTop.2 tendsto_id))
-  simp only [coe_clamp]
-  simpa using h_bot.max (h_top.min (tendsto_const_nhds (x := x)))
+  simp only [coe_clamp_eq_projIcc]
+  exact h_bot.projIcc h_top coe_neg_le_coe ⟨bot_le, le_top⟩ tendsto_const_nhds
 
 /-- Truncation does not increase the length of the interval from `x` to `y`. -/
 theorem ofReal_clamp_sub_le (r : ℝ≥0) (x y : EReal) :
