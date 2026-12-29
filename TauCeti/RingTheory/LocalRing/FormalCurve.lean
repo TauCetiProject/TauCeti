@@ -93,15 +93,12 @@ theorem map_maximalIdeal_of_line (φ : A →ₐ[k] k⟦X⟧) {ι : Type*} {x : �
     (hx : Ideal.span (Set.range x) = maximalIdeal A) {a : ι → k} (ha : a ≠ 0)
     (hφ : ∀ i, φ (x i) = C (a i) * X) :
     (maximalIdeal A).map (φ : A →+* k⟦X⟧) = maximalIdeal k⟦X⟧ := by
-  rw [← hx, Ideal.map_span, maximalIdeal_eq_span_X]
-  refine le_antisymm (Ideal.span_le.mpr ?_) ?_
-  · rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
-    rw [RingHom.coe_coe, hφ]
-    exact Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton_self _)
-  · obtain ⟨i, hi⟩ := Function.ne_iff.mp ha
-    have hu : IsUnit (C (a i)) := (IsUnit.mk0 _ hi).map C
-    rw [Ideal.span_singleton_le_iff_mem, ← Ideal.unit_mul_mem_iff_mem _ hu, ← hφ]
-    exact Ideal.subset_span ⟨_, ⟨i, rfl⟩, rfl⟩
+  refine le_antisymm (map_maximalIdeal_le (φ : A →+* k⟦X⟧)) ?_
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp ha
+  have hu : IsUnit (C (a i)) := (IsUnit.mk0 _ hi).map C
+  rw [← hx, Ideal.map_span, maximalIdeal_eq_span_X, Ideal.span_singleton_le_iff_mem,
+    ← Ideal.unit_mul_mem_iff_mem _ hu, ← hφ]
+  exact Ideal.subset_span ⟨_, ⟨i, rfl⟩, rfl⟩
 
 end AlgHom
 
