@@ -10,8 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Basic
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
-import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
 /-!
 # Split maximal tori that are their own centralizers
@@ -31,8 +31,6 @@ field, and so it lies in the torus. This is `TauCeti.SplitMaximalTorus.ofDiagona
 
 ## Main declarations
 
-* `TauCeti.HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_of_maximal_points`: a split torus over a
-  ring is maximal on a geometric fiber if its points there are a maximal commutative subgroup.
 * `TauCeti.SplitMaximalTorus.ofCentralizer`: the split maximal torus of a closed immersion whose
   image on geometric points is its own centralizer.
 * `TauCeti.SplitMaximalTorus.ofDiagonalPoints`: the split maximal torus of a closed immersion by
@@ -42,7 +40,7 @@ field, and so it lies in the torus. This is `TauCeti.SplitMaximalTorus.ofDiagona
 
 * B. Conrad, *Reductive Group Schemes* (2014), Definition 3.2.1 and Example 3.2.3.
 * The passage from points to closed subgroups is
-  `TauCeti.HopfIdeal.isMaximalTorus_of_maximal_points`.
+  `TauCeti.HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_of_maximal_points`.
 -/
 
 public section
@@ -54,36 +52,6 @@ namespace TauCeti
 universe u v
 
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
-
-/-- **Maximality of a split torus on a geometric fiber, from points.** Let `T` be a closed subgroup
-of an affine group over a commutative ring `R` which is a split torus. If its points over an
-algebraically closed `R`-algebra `k` are a maximal commutative subgroup of the `k`-points of the
-group, then the base change of `T` to `k` is a maximal torus. -/
-theorem HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_of_maximal_points
-    (k : Type u) [Field k] [Algebra R k] [IsAlgClosed k] (T : HopfIdeal R H)
-    (hT : splitTorusCommHopfAlgProperty R
-      (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of R H) T))
-    (hmax : ∀ (P : Subgroup (WithConv (H →ₐ[R] k))) [IsMulCommutative P],
-      CommHopfAlgCat.quotientPointsSubgroup H T (CommAlgCat.of R k) ≤ P →
-        P = CommHopfAlgCat.quotientPointsSubgroup H T (CommAlgCat.of R k)) :
-    HopfIdeal.IsMaximalTorus k (CommHopfAlgCat.baseChange (K := k) H)
-      (CommHopfAlgCat.baseChangeHopfIdeal (K := k) T) := by
-  -- The `k`-points of the fiber are the `k`-points of the group.
-  let e : WithConv (H →ₐ[R] k) ≃* WithConv (CommHopfAlgCat.baseChange (K := k) H →ₐ[k] k) :=
-    AlgHom.baseChangePointsMulEquiv (k := R) (K := k) (A := H) (R := k)
-  have htorus : torusCommHopfAlgProperty k
-      (FiniteTypeCommHopfAlgCat.quotient
-        (FiniteTypeCommHopfAlgCat.of k (CommHopfAlgCat.baseChange (K := k) H))
-        (CommHopfAlgCat.baseChangeHopfIdeal (K := k) T)) :=
-    (torusCommHopfAlgProperty k).prop_of_iso
-      (ObjectProperty.isoMk _ (CommHopfAlgCat.quotientBaseChangeIso (K := k) T).symm)
-      ((hT.baseChange k).torus k _)
-  refine HopfIdeal.isMaximalTorus_of_maximal_points (K := k) _ htorus
-    e.symm.toMonoidHom e.symm.injective ?_ hmax
-  ext g
-  exact (Subgroup.mem_map_equiv (f := e.symm)).trans
-    (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_baseChangePointsMulEquiv_mem
-      (K := k) T g).symm
 
 namespace SplitMaximalTorus
 
@@ -111,7 +79,8 @@ noncomputable def ofCentralizer : SplitMaximalTorus R H r where
     have hrange : CommHopfAlgCat.quotientPointsSubgroup H (HopfIdeal.kerOfSurjective π.hom hπ)
         (CommAlgCat.of R k) = (BialgHom.mapDomain (A := k) π.hom).range :=
       HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range π.hom hπ (CommAlgCat.of R k)
-    refine HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_of_maximal_points k _ ?_ ?_
+    refine HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_of_maximal_points k _ ?_
+      (MonoidHom.id _) Function.injective_id (Subgroup.map_id _) ?_
     · rw [splitTorusCommHopfAlgProperty_iff]
       exact ⟨r, ⟨(ObjectProperty.isoMk _
         (CommHopfAlgCat.Hom.quotientKerOfSurjectiveIso π hπ)).symm⟩⟩
@@ -149,14 +118,18 @@ theorem isDiag_of_forall_commute_mapDomain {k : Type u} [Field k] [Infinite k] [
     (hp : ∀ t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] k),
       Commute (BialgHom.mapDomain (A := k) π.hom t) p) :
     (φ k p : Matrix ι ι k).IsDiag := by
-  intro i j hij
-  obtain ⟨s, hs⟩ := exists_torusCharacter_ne (K := k) (hwt.ne hij)
-  obtain ⟨t, rfl⟩ := (SplitTorus.pointsMulEquiv (R := R) (A := k)).surjective s
-  have hcomm := (hp t).map (φ k)
-  rw [hφ] at hcomm
-  have hmat := hcomm.units_val
-  rw [GeneralLinearGroup.coe_diagonal_apply] at hmat
-  exact apply_eq_zero_of_commute_diagonal hmat fun h ↦ hs (Units.ext h)
+  have hsep : Pairwise fun i j ↦
+      ∃ t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] k),
+        torusCharacter (SplitTorus.pointsMulEquiv t) (wt i) ≠
+          torusCharacter (SplitTorus.pointsMulEquiv t) (wt j) := fun i j hij ↦ by
+    obtain ⟨s, hs⟩ := exists_torusCharacter_ne (K := k) (hwt.ne hij)
+    obtain ⟨t, rfl⟩ := (SplitTorus.pointsMulEquiv (R := R) (A := k)).surjective s
+    exact ⟨t, hs⟩
+  refine (mem_centralizer_range_iff_isDiag_of_coe_eq_diagGL (P := ⊤)
+    (T := fun t ↦ ⟨φ k (BialgHom.mapDomain (A := k) π.hom t), Subgroup.mem_top _⟩) (hφ k) hsep
+    ⟨φ k p, Subgroup.mem_top _⟩).mp (Subgroup.mem_centralizer_iff.mpr ?_)
+  rintro _ ⟨t, rfl⟩
+  exact Subtype.ext ((hp t).map (φ k)).eq
 
 variable (hdiag : ∀ (k : Type u) [Field k] [Algebra R k] [IsAlgClosed k]
   (p : WithConv (H →ₐ[R] k)), (φ k p : Matrix ι ι k).IsDiag →
