@@ -15,7 +15,8 @@ import all TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Basic
 For a scheme over a commutative ring, the wedge product of relative forms is induced by
 exterior multiplication of the sheaves of forms. The comparison with algebraic differential
 forms over affine opens identifies their wedge products. In particular, the sheaf de Rham
-differential satisfies the signed Leibniz rule on every open.
+differential satisfies the signed Leibniz rule on every open. In particular, it is linear over
+functions whose own differential is zero (`differentialFormsDApp_smul_of_d_eq_zero`).
 
 See [the Stacks Project, Tag 0FKF](https://stacks.math.columbia.edu/tag/0FKF) for the affine
 exterior differential.
@@ -257,6 +258,28 @@ theorem differentialFormsDApp_wedge {i j : ℕ} (U : X.Opens)
     differentialFormsSectionsEquiv_cast R X W (Nat.succ_add i j)]
   -- `i + (j + 1)` and `(i + j) + 1` give the same degree by the definition of addition.
   rfl
+
+/-- The de Rham differential commutes with multiplication by a function whose differential is
+zero. -/
+theorem differentialFormsDApp_smul_of_d_eq_zero (n : ℕ) (U : X.Opens) {a : Γ(X, U)}
+    (ha : (X.universalDerivation R).d (X := op U) a = 0) (ω : Γ(Ωᶠ n, U)) :
+    differentialFormsDApp R X n U (a • ω) = a • differentialFormsDApp R X n U ω := by
+  have hz : differentialFormsDApp R X 0 U
+      ((differentialFormsZeroIso R (X ↘ Spec (.of R))).inv.app U a) = 0 :=
+    (differentialFormsOneIso R X).hom.app_injective_of_mono U
+      ((differentialFormsDApp_zero_eq_universalDerivation_d R X U a).trans
+        (ha.trans (map_zero _).symm))
+  have h : differentialFormsDApp R X n U (differentialFormsWedgeApp R X U ω
+      ((differentialFormsZeroIso R (X ↘ Spec (.of R))).inv.app U a)) =
+      differentialFormsWedgeApp R X U (differentialFormsDApp R X n U ω)
+        ((differentialFormsZeroIso R (X ↘ Spec (.of R))).inv.app U a) := by
+    refine (differentialFormsDApp_wedge R X (j := 0) U ω _).trans ?_
+    rw [hz, map_zero, smul_zero]
+    -- The transport is along `n + 1 + 0 = n + 0 + 1`, which holds by definition.
+    exact add_zero _
+  exact (congrArg (differentialFormsDApp R X n U)
+    (differentialFormsWedgeApp_differentialFormsZeroIso_inv_right R X U a ω).symm).trans
+      (h.trans (differentialFormsWedgeApp_differentialFormsZeroIso_inv_right R X U a _))
 
 end
 

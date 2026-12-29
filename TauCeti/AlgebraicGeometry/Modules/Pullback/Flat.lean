@@ -63,16 +63,6 @@ universe u
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 
-/-- The stalk maps of a morphism of schemes, viewed as a morphism of ringed spaces through
-`Scheme.Hom.toRingCatSheafHom`, are its stalk maps `Scheme.Hom.stalkMap`. -/
-@[simp]
-lemma Scheme.Hom.ringStalkMap_toRingCatSheafHom (x : X) :
-    TauCeti.SheafOfModules.ringStalkMap f.toRingCatSheafHom x = f.stalkMap x := by
-  refine TopCat.Presheaf.stalk_hom_ext _ fun U hx ↦ ?_
-  ext r
-  rw [CommRingCat.comp_apply, CommRingCat.comp_apply, TauCeti.SheafOfModules.ringStalkMap_germ]
-  exact (f.germ_stalkMap_apply U x hx r).symm
-
 namespace Scheme.Modules
 
 section Flat

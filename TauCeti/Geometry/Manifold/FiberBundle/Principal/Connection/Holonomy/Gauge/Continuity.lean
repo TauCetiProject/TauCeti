@@ -15,7 +15,8 @@ import TauCeti.Geometry.Manifold.SmoothApprox.Basic
 /-!
 # The holonomy maps of the moduli spaces of flat connections are continuous
 
-Let `P → B` be a smooth principal `G`-bundle over a Hausdorff base without boundary, and let `x₀` be
+Assume the base and group models are finite-dimensional and boundaryless.
+Let `P → B` be a smooth principal `G`-bundle over a Hausdorff base, and let `x₀` be
 a point of `P` over `b`. The holonomy at `x₀` descends to maps
 
 `framedFlatModuli x₀ → Hom(π₁(B, b), G)` and `flatModuli → Hom(π₁(B, b), G) / G`
@@ -40,8 +41,8 @@ class `c` in `π₁(B, b)`. The class `c` contains a smooth loop
 parallel transport and is continuous in the connection
 (`TauCeti.PrincipalBundle.continuous_holonomy_of_continuous_apply`).
 
-When `G` is Hausdorff, so is `Hom(π₁(B, b), G)`. Since the framed holonomy map is injective over a
-connected base, the framed moduli space is Hausdorff
+The Lie group `G` is Hausdorff, so `Hom(π₁(B, b), G)` is Hausdorff too. The framed holonomy map
+is injective over a connected base, hence the framed moduli space is Hausdorff
 (`TauCeti.PrincipalBundle.t2Space_framedFlatModuli`).
 
 ## Main results
@@ -89,7 +90,7 @@ variable {B G : Type*}
 
 section Holonomy
 
-variable [T2Space B] [T2Space G]
+variable [T2Space B]
 
 /-- **The holonomy representation depends continuously on the flat connection.** Let `A x` be flat
 connection forms, indexed by a topological space, whose values on tangent vectors are jointly
@@ -105,11 +106,9 @@ theorem continuous_flatHolonomy_of_continuous_apply
   have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   refine PointwiseTopology.continuous_iff.2 fun c ↦ ?_
   obtain ⟨γ, hγ, h₀, h₁, rfl⟩ := FundamentalGroup.exists_contMDiff_ofCurve_eq IB 3 c
-  have hγ₂ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ := hγ.of_le (by norm_num)
-  simp only [flatHolonomy_ofCurve hβ hx₀ _ hγ₂ h₀ h₁]
+  simp only [flatHolonomy_ofCurve hβ hx₀ _ (hγ.mdifferentiable (by norm_num)) h₀ h₁]
   exact continuous_holonomy_of_continuous_apply
-    (fun x ↦ ((mem_flatConnectionForms_iff hβ).1 (A x).property).1) hc hγ (hx₀.trans h₀.symm)
-    (h₁.trans h₀.symm)
+    (fun x ↦ ((mem_flatConnectionForms_iff hβ).1 (A x).property).1) hc hγ
 
 section Topology
 
@@ -146,7 +145,7 @@ continuous: the holonomy at `x₀` is a continuous injection into the Hausdorff 
 representations of `π₁(B, b)`. -/
 theorem t2Space_framedFlatModuli [PreconnectedSpace B] (x₀ : ManifoldTotalSpace G P) :
     T2Space (framedFlatModuli IB IG hβ x₀) :=
-  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
   .of_injective_continuous (framedFlatModuliHolonomy_injective hβ rfl)
     (continuous_framedFlatModuliHolonomy hβ hc rfl)
 
@@ -163,7 +162,7 @@ variable (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {ι : Type*
   [∀ i, MemTrivializationAtlas (e i)]
   (U : ι → Opens (ManifoldTotalSpace G P)) (hU : ∀ i, (U i : Set _) ⊆ (e i).baseSet)
 
-variable [T2Space B] [T2Space G]
+variable [T2Space B]
 
 /-- **The holonomy map of the framed moduli space is continuous for the `C^∞` topology** on the flat
 connection forms, given by frames `e i` over open sets `U i` covering the total space. -/

@@ -8,57 +8,81 @@ module
 public import TauCeti.Analysis.OrthogonalPolynomials.ChristoffelDarboux
 public import TauCeti.Analysis.OrthogonalPolynomials.Zeros
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
-import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.Analysis.OrthogonalPolynomials.Hankel
 import TauCeti.Analysis.OrthogonalPolynomials.KernelPolynomial
 import TauCeti.LinearAlgebra.Lagrange
+import TauCeti.MeasureTheory.Function.PolynomialMemLp
+import TauCeti.Probability.Moments.CompactDeterminacy
 
 /-!
 # Gauss quadrature and the Christoffel numbers
 
-For an orthogonality measure `μ` with monic orthogonal polynomials `p_n = monic μ n` and zeros
-`x_1 < ⋯ < x_n` of `p_n` (`zeros μ n`), the *Christoffel numbers* are
-`w_i = ∫ p_n(x) / ((x − x_i) p′_n(x_i)) dμ(x)`, the integrand being the polynomial
-`p_n /ₘ (X − x_i)` divided by `p′_n(x_i)` (DLMF 18.2.37). The `n`-point Gauss quadrature rule
-`∫ q dμ ≈ Σ_i w_i q(x_i)` has positive weights and is exact for every polynomial `q` of degree at
-most `2n − 1`, and the weights are the reciprocals of the Christoffel function:
-`w_i = 1 / K_{n−1}(x_i, x_i)`.
+For a measure `μ` with finite moments and monic orthogonal polynomials `p_n = monic μ n`, whose
+support has at least `n` points, let `x_1 < ⋯ < x_n` be the zeros of `p_n` (`zeros μ n`). The
+*Christoffel numbers* are `w_i = ∫ p_n(x) / ((x − x_i) p′_n(x_i)) dμ(x)`, the integrand being the
+polynomial `p_n /ₘ (X − x_i)` divided by `p′_n(x_i)` (DLMF 18.2.37). The `n`-point Gauss quadrature
+rule `∫ q dμ ≈ Σ_i w_i q(x_i)` has positive weights and is exact for every polynomial `q` of degree
+at most `2n − 1`, and the weights are the values at the nodes of the Christoffel function
+`x ↦ 1 / K_{n−1}(x, x)`, the reciprocal of the diagonal of the kernel.
+
+Orthogonality measures, whose support is infinite, satisfy the hypothesis for every `n`. Measures
+with finite support, such as the spectral measure of a Hermitian matrix at a vector, satisfy it for
+`n` up to the number of points of the support. For `n` equal to that number the rule recovers the
+measure: the nodes are the points of the support and the weights their masses.
 
 ## Main definitions
 
 * `TauCeti.OrthogonalPolynomials.christoffelNumber μ n i`: the Christoffel number `w_i`.
 * `TauCeti.OrthogonalPolynomials.gaussMeasure μ n`: the `n`-point Gauss measure, which is
-  `Σ_i w_i δ_{x_i}` for an orthogonality measure (in general the weights are truncated at `0`).
+  `Σ_i w_i δ_{x_i}` when `μ` has finite moments and at least `n` points in its support (in general
+  the weights are truncated at `0`).
 
 ## Main results
 
-* `TauCeti.OrthogonalPolynomials.gauss_quadrature`: `w_i > 0`, and
-  `∫ q dμ = Σ_i w_i q(x_i)` for `deg q < 2n`.
-* `TauCeti.OrthogonalPolynomials.IsOrthogonalityMeasure.integral_eq_sum_filter_christoffelNumber`:
-  Gauss quadrature of a polynomial of degree less than `2n` whose values at the nodes are the
-  indicator of a set of indices.
-* `TauCeti.OrthogonalPolynomials.christoffelNumber_eq`: `w_i = 1 / K_n(x_i, x_i)` for the zeros
-  `x_i` of `p_{n+1}` and the monic Christoffel–Darboux kernel `K_n`.
-* `TauCeti.OrthogonalPolynomials.sum_christoffelNumber`: `Σ_i w_i = μ(ℝ)` for `n ≥ 1`.
-* `TauCeti.OrthogonalPolynomials.IsOrthogonalityMeasure.integral_gaussMeasure`,
-  `TauCeti.OrthogonalPolynomials.IsOrthogonalityMeasure.integral_eval_gaussMeasure`: integrals
-  against the Gauss measure are the quadrature sums, and agree with `∫ q dμ` for `deg q < 2n`.
-* `TauCeti.OrthogonalPolynomials.IsOrthogonalityMeasure.ae_gaussMeasure_mem_Ioo`: if `μ` is
-  concentrated on `[a, b]`, its Gauss measures are concentrated on `(a, b)`.
-* `TauCeti.OrthogonalPolynomials.IsOrthogonalityMeasure.modByMonic_eq_sum_C_mul_divByMonic`:
-  the remainder modulo `p_n` in the basis `p_n /ₘ (X − x_i)`.
+For a measure with finite moments whose support has at least `n` points:
+
+* `christoffelNumber_pos_of_le_encard`, `integral_eq_sum_christoffelNumber_of_le_encard`: `w_i > 0`,
+  and `∫ q dμ = Σ_i w_i q(x_i)` for `deg q < 2n`.
+* `integral_sub_sum_christoffelNumber_of_le_encard`: the exact error for `deg q ≤ 2n`. If the
+  support has more than `n` points, the rule underestimates the integral of `p_n²`
+  (`sum_christoffelNumber_mul_eval_monic_sq_lt_integral_of_lt_encard`).
+* `christoffelNumber_eq_of_le_encard`: if the support has at least `n + 1` points,
+  `w_i = 1 / K_n(x_i, x_i)` for the zeros `x_i` of `p_{n+1}`, the weights `w_i` of the
+  `(n + 1)`-point rule and the monic Christoffel–Darboux kernel `K_n`.
+* `sum_christoffelNumber_of_le_encard`: `Σ_i w_i = μ(ℝ)` for `n ≥ 1`.
+* `integral_gaussMeasure_of_le_encard`, `integral_eval_gaussMeasure_of_le_encard`: integrals against
+  the Gauss measure are the quadrature sums, and agree with `∫ q dμ` for `deg q < 2n`.
+* `gaussMeasure_apply_singleton_of_le_encard`: the `n`-point Gauss measure of `{x_i}` is `w_i`.
+* `gaussMeasure_eq_self_of_encard_eq`, `christoffelNumber_eq_measureReal_singleton_of_encard_eq`: if
+  the support has exactly `n` points, the `n`-point Gauss measure is `μ`, and `w_i = μ{x_i}`.
+
+For an orthogonality measure and every `n`:
+
+* `gauss_quadrature`: `w_i > 0`, and `∫ q dμ = Σ_i w_i q(x_i)` for `deg q < 2n`.
+* `IsOrthogonalityMeasure.integral_eq_sum_filter_christoffelNumber`: Gauss quadrature of a
+  polynomial of degree less than `2n` whose values at the nodes are the indicator of a set of
+  indices.
+* `IsOrthogonalityMeasure.integral_sub_sum_christoffelNumber`, `christoffelNumber_eq`,
+  `sum_christoffelNumber`, `IsOrthogonalityMeasure.integral_gaussMeasure`,
+  `IsOrthogonalityMeasure.integral_eval_gaussMeasure`: the statements above.
+* `IsOrthogonalityMeasure.ae_gaussMeasure_mem_Ioo`: if `μ` is concentrated on `[a, b]`, its Gauss
+  measures are concentrated on `(a, b)`.
 
 ## Implementation notes
 
-The exactness is the classical argument: divide `q` by `p_n`, `q = s p_n + r` with `deg s < n`
-and `deg r < n`; then `∫ s p_n dμ = 0` by orthogonality, `q(x_i) = r(x_i)`, and `r` is its
-Lagrange interpolant at the zeros. Positivity applies exactness to `(p_n /ₘ (X − x_i))²`, and the
-kernel formula applies it to `K_{n}(·, x_i)`, whose integral is `1` by the reproducing property
-and which vanishes at the other zeros by the Christoffel–Darboux identity.
+The weight `w_i` is the integral of the Lagrange basis polynomial of the zeros of `p_n` at `x_i`, so
+exactness and positivity are those of interpolatory quadrature for a linear functional
+(`Lagrange.apply_eq_sum_apply_basis_mul_eval`, `Lagrange.apply_basis_pos`), applied to the Riesz
+functional of the moments: it annihilates the products of `p_n` with the polynomials of degree less
+than `n`, and is positive on the squares of the nonzero polynomials of degree less than `n`, as the
+support has at least `n` points. The kernel formula, for the zeros `x_i` of `p_{n+1}`, applies
+exactness to `ℓ_i K_n(·, x_i)` with `ℓ_i = p_{n+1} /ₘ (X − x_i)`, which vanishes at the other zeros;
+its integral is `ℓ_i(x_i)` by the reproducing property.
 
-The argument follows B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>),
-`DLMF/OrthogonalPolynomials/QuadratureAndKernels.lean`
-(`integral_eq_sum_gaussWeight_of_natDegree_lt`, `gaussWeight_eq_integral_sq`,
-`gaussWeight_inv_eq_kernel`), where the weights are defined through `Lagrange.basis`.
+The argument for exactness and positivity follows B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>), `DLMF/OrthogonalPolynomials/QuadratureAndKernels.lean`
+(`integral_eq_sum_gaussWeight_of_natDegree_lt`, `gaussWeight_eq_integral_sq`), where the weights are
+defined through `Lagrange.basis`. The kernel formula is `gaussWeight_inv_eq_kernel` there.
 
 ## References
 
@@ -91,68 +115,161 @@ theorem christoffelNumber_def (μ : Measure ℝ) (n : ℕ) (i : Fin n) :
       (derivative (monic μ n)).eval (zeros μ n i) :=
   (rfl)
 
+section FiniteMoments
+
+variable (hint : ∀ k : ℕ, Integrable (fun x : ℝ => x ^ k) μ)
+include hint
+
+/-- The Christoffel number `w_i` is the integral of the Lagrange basis polynomial of the zeros of
+`p_n` at `x_i`, written with the Riesz functional of the moments. -/
+private theorem christoffelNumber_eq_rieszFunctional_basis {n : ℕ}
+    (hn : (n : ℕ∞) ≤ μ.support.encard) (i : Fin n) :
+    christoffelNumber μ n i =
+      rieszFunctional (ProbabilityTheory.moment id · μ) (Lagrange.basis univ (zeros μ n) i) := by
+  have hP : Lagrange.nodal univ (zeros μ n) = monic μ n :=
+    (monic_eq_prod_zeros_of_le_encard hint hn).symm
+  rw [Lagrange.basis_eq_prod_sub_inv_mul_nodal_div (mem_univ i),
+    Lagrange.nodalWeight_eq_eval_derivative_nodal (mem_univ i), hP,
+    ← divByMonic_eq_div _ (monic_X_sub_C _), ← smul_eq_C_mul, map_smul, smul_eq_mul,
+    ← integral_eval_eq_rieszFunctional_moment hint, christoffelNumber_def, div_eq_inv_mul]
+
+/-- The Riesz functional of the moments annihilates the products of the node polynomial of the
+zeros of `p_n` with the polynomials of degree less than `n`. -/
+private theorem rieszFunctional_nodal_zeros_mul_eq_zero {n : ℕ}
+    (hn : (n : ℕ∞) ≤ μ.support.encard) {r : ℝ[X]} (hr : r.natDegree < n) :
+    rieszFunctional (ProbabilityTheory.moment id · μ)
+      (Lagrange.nodal univ (zeros μ n) * r) = 0 := by
+  rw [Lagrange.nodal, ← monic_eq_prod_zeros_of_le_encard hint hn,
+    ← pairing_eq_rieszFunctional_moment hint, pairing_monic_eq_zero hint hr]
+
+/-- **Exactness of Gauss quadrature.** If `μ` has finite moments and its support has at least `n`
+points, then `∫ q dμ = Σ_i w_i q(x_i)` for every polynomial `q` of degree less than `2n`. -/
+theorem integral_eq_sum_christoffelNumber_of_le_encard {n : ℕ}
+    (hn : (n : ℕ∞) ≤ μ.support.encard) {q : ℝ[X]} (hq : q.natDegree < 2 * n) :
+    ∫ x, q.eval x ∂μ = ∑ i, christoffelNumber μ n i * q.eval (zeros μ n i) := by
+  simp_rw [integral_eval_eq_rieszFunctional_moment hint,
+    christoffelNumber_eq_rieszFunctional_basis hint hn]
+  exact Lagrange.apply_eq_sum_apply_basis_mul_eval _ (zeros_injective_of_le_encard hint hn).injOn
+    (k := n) (fun _ hr => rieszFunctional_nodal_zeros_mul_eq_zero hint hn hr)
+    (by rw [card_univ, Fintype.card_fin]; omega)
+
+/-- **The error in degree `2n`.** If `μ` has finite moments and its support has at least `n`
+points, the Gauss quadrature error of a polynomial of degree at most `2n` is its coefficient of
+`X^(2n)` times the squared norm of `monic μ n`. This norm is `0` if the support has exactly `n`
+points. -/
+theorem integral_sub_sum_christoffelNumber_of_le_encard {n : ℕ}
+    (hn : (n : ℕ∞) ≤ μ.support.encard) {q : ℝ[X]} (hq : q.natDegree ≤ 2 * n) :
+    (∫ x, q.eval x ∂μ) - ∑ i, christoffelNumber μ n i * q.eval (zeros μ n i) =
+      q.coeff (2 * n) * normSq μ (monic μ) n := by
+  by_cases hn0 : n = 0
+  · subst n
+    rw [eq_C_of_natDegree_le_zero (by simpa using hq : q.natDegree ≤ 0)]
+    simp [normSq_monic_zero, mul_comm]
+  -- Cancel the top coefficient without changing the values at the nodes.
+  have hd : (monic μ n ^ 2).natDegree = 2 * n := by
+    rw [natDegree_pow, natDegree_monic, Nat.mul_comm]
+  have hdeg : (q - C (q.coeff (2 * n)) * monic μ n ^ 2).natDegree < 2 * n := by
+    refine lt_of_le_of_lt (natDegree_le_pred ((natDegree_sub_le _ _).trans
+      (max_le hq ((natDegree_C_mul_le _ _).trans hd.le))) ?_) (by omega)
+    have hc := ((monic_monic μ n).pow 2).coeff_natDegree
+    rw [hd] at hc
+    simp [hc]
+  have h := integral_eq_sum_christoffelNumber_of_le_encard hint hn hdeg
+  simp only [sq, eval_sub, eval_mul, eval_C, eval_monic_zeros_of_le_encard hint hn, mul_zero,
+    sub_zero] at h
+  have hI : Integrable (fun x => q.eval x) μ :=
+    TauCeti.integrable_eval_of_forall_integrable_pow (g := id) hint q
+  rw [integral_sub hI ((integrable_eval_mul_eval hint _ _).const_mul _),
+    integral_const_mul, ← pairing_def, ← normSq_def] at h
+  exact sub_eq_iff_eq_add'.mpr (sub_eq_iff_eq_add.mp h)
+
+/-- **Positivity of the Christoffel numbers.** If `μ` has finite moments and its support has at
+least `n` points, the Christoffel numbers of the `n`-point rule are positive. -/
+theorem christoffelNumber_pos_of_le_encard {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard)
+    (i : Fin n) : 0 < christoffelNumber μ n i := by
+  rw [christoffelNumber_eq_rieszFunctional_basis hint hn]
+  refine Lagrange.apply_basis_pos _ (zeros_injective_of_le_encard hint hn).injOn (k := n)
+    (fun _ hr => rieszFunctional_nodal_zeros_mul_eq_zero hint hn hr) (by simp)
+    (fun r hr0 hr => ?_) (mem_univ i)
+  rw [card_univ, Fintype.card_fin] at hr
+  rw [← pairing_eq_rieszFunctional_moment hint]
+  exact pairing_self_pos_of_natDegree_lt hint hr0 ((Nat.cast_lt.2 hr).trans_le hn)
+
+/-- **Gauss quadrature is inexact in degree `2n`.** If `μ` has finite moments and its support has
+more than `n` points, the `n`-point rule strictly underestimates the integral of the squared monic
+polynomial of degree `n`. -/
+theorem sum_christoffelNumber_mul_eval_monic_sq_lt_integral_of_lt_encard {n : ℕ}
+    (hn : (n : ℕ∞) < μ.support.encard) :
+    ∑ i, christoffelNumber μ n i * (monic μ n).eval (zeros μ n i) ^ 2 <
+      ∫ x, (monic μ n).eval x ^ 2 ∂μ := by
+  have h := integral_sub_sum_christoffelNumber_of_le_encard hint hn.le (q := monic μ n ^ 2)
+    (by simp [natDegree_pow, Nat.mul_comm])
+  have hc := coeff_pow_mul_natDegree (monic μ n) 2
+  rw [natDegree_monic, (monic_monic μ n).leadingCoeff, one_pow] at hc
+  simp only [eval_pow, hc, one_mul] at h
+  rw [← sub_pos, h]
+  exact (normSq_monic_pos_iff hint).2 hn
+
+/-- **The Christoffel numbers are the values of the Christoffel function at the nodes**, that is the
+reciprocals of the diagonal kernel. If `μ` has finite moments and its support has at least `n + 1`
+points, then `w_i = 1 / K_n(x_i, x_i)` for the zeros `x_i` of `p_{n+1}` and the monic kernel
+`K_n`. -/
+theorem christoffelNumber_eq_of_le_encard {n : ℕ} (hn : ((n + 1 : ℕ) : ℕ∞) ≤ μ.support.encard)
+    (i : Fin (n + 1)) :
+    christoffelNumber μ (n + 1) i = (cdKernel μ (monic μ) n (zeros μ (n + 1) i)
+      (zeros μ (n + 1) i))⁻¹ := by
+  -- Pair `ℓ = p_{n+1} /ₘ (X − x_i)` with `K_n(·, x_i)`: the reproducing property gives `ℓ(x_i)`,
+  -- and the quadrature rule gives `w_i ℓ(x_i) K_n(x_i, x_i)`, as `ℓ` vanishes at the other zeros.
+  have hℓ := eval_monic_divByMonic_zeros_ne_zero_of_le_encard hint hn i
+  set y := zeros μ (n + 1) i
+  set ℓ := monic μ (n + 1) /ₘ (X - C y)
+  have hℓdeg : ℓ.natDegree = n := by
+    rw [natDegree_divByMonic _ (monic_X_sub_C _), natDegree_monic, natDegree_X_sub_C,
+      Nat.add_sub_cancel]
+  have hKdeg := natDegree_kernelPolynomial_le (n := n) μ (fun ℓ _ ↦ (natDegree_monic μ ℓ).le) y
+  have h := pairing_kernelPolynomial_of_natDegree_le_of_lt_encard hint (isOrthogonal_monic hint)
+    hℓdeg.le (by rw [hℓdeg]; exact (Nat.cast_lt.2 n.lt_succ_self).trans_le hn) y
+  simp only [pairing_def, ← eval_mul] at h
+  rw [integral_eq_sum_christoffelNumber_of_le_encard hint hn
+      (natDegree_mul_le.trans_lt (by omega)), sum_eq_single i (fun j _ hji => by
+    rw [eval_mul, eval_monic_divByMonic_zeros_of_ne_of_le_encard hint hn hji, zero_mul, mul_zero])
+    (by simp), eval_mul, eval_kernelPolynomial, mul_left_comm] at h
+  exact eq_inv_of_mul_eq_one_left (mul_left_cancel₀ hℓ (h.trans (mul_one _).symm))
+
+/-- If `μ` has finite moments and its support has at least `n` points, the squared length of the
+vector of orthonormal polynomial values at a Gauss node is the reciprocal of its Christoffel
+number. -/
+theorem sum_sq_eval_orthonormal_zeros_of_le_encard {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard)
+    (i : Fin n) :
+    ∑ j : Fin n, (eval (zeros μ n i) (orthonormal μ j)) ^ 2 =
+      (christoffelNumber μ n i)⁻¹ := by
+  cases n with
+  | zero => exact i.elim0
+  | succ n =>
+    rw [christoffelNumber_eq_of_le_encard hint hn, inv_inv, cdKernel_monic_eq_sum_orthonormal,
+      ← Fin.sum_univ_eq_sum_range]
+    simp only [sq]
+
+/-- If `μ` has finite moments and its support has at least `n ≥ 1` points, the Christoffel numbers
+sum to the total mass: `Σ_i w_i = μ(ℝ)`. -/
+theorem sum_christoffelNumber_of_le_encard {n : ℕ} (hn0 : 0 < n)
+    (hn : (n : ℕ∞) ≤ μ.support.encard) : ∑ i, christoffelNumber μ n i = μ.real Set.univ := by
+  have := integral_eq_sum_christoffelNumber_of_le_encard hint hn (q := 1) (by simp; omega)
+  simpa using this.symm
+
+end FiniteMoments
+
 namespace IsOrthogonalityMeasure
 
 variable (hμ : IsOrthogonalityMeasure μ)
 include hμ
 
-/-- `p_n /ₘ (X − x_i)` is the nodal polynomial `∏_{j ≠ i} (X − x_j)` of the other zeros. -/
-theorem monic_divByMonic_eq_nodal_erase (n : ℕ) (i : Fin n) :
-    monic μ n /ₘ (X - C (zeros μ n i)) = Lagrange.nodal (univ.erase i) (zeros μ n) := by
-  rw [hμ.monic_eq_prod_zeros, ← Lagrange.nodal, divByMonic_eq_div _ (monic_X_sub_C _),
-    Lagrange.nodal_erase_eq_nodal_div (mem_univ i)]
-
-/-- `p_n /ₘ (X − x_i)` vanishes at the other zeros `x_j`, `j ≠ i`. -/
-theorem eval_monic_divByMonic_zeros_of_ne (n : ℕ) {i j : Fin n} (hji : j ≠ i) :
-    (monic μ n /ₘ (X - C (zeros μ n i))).eval (zeros μ n j) = 0 := by
-  rw [hμ.monic_divByMonic_eq_nodal_erase]
-  exact Lagrange.eval_nodal_at_node (mem_erase.2 ⟨hji, mem_univ j⟩)
-
-/-- `p_n /ₘ (X − x_i)` does not vanish at `x_i`: the zeros of `p_n` are simple. -/
-theorem eval_monic_divByMonic_zeros_ne_zero (n : ℕ) (i : Fin n) :
-    (monic μ n /ₘ (X - C (zeros μ n i))).eval (zeros μ n i) ≠ 0 := by
-  rw [hμ.monic_divByMonic_eq_nodal_erase]
-  exact Lagrange.eval_nodal_not_at_node fun j hj =>
-    (hμ.zeros_injective n).ne (mem_erase.1 hj).1.symm
-
-/-- The remainder of `q` modulo `p_n` is the Lagrange interpolant
-`Σ_i q(x_i) / ℓ_i(x_i) · ℓ_i` for `ℓ_i = p_n /ₘ (X − x_i)`. -/
-theorem modByMonic_eq_sum_C_mul_divByMonic (n : ℕ) (q : ℝ[X]) :
-    q %ₘ monic μ n = ∑ i, C (q.eval (zeros μ n i) /
-      (monic μ n /ₘ (X - C (zeros μ n i))).eval (zeros μ n i)) *
-        (monic μ n /ₘ (X - C (zeros μ n i))) := by
-  conv_lhs => rw [hμ.monic_eq_prod_zeros, ← Lagrange.nodal,
-    Lagrange.modByMonic_nodal_eq_interpolate (hμ.zeros_injective n).injOn,
-    Lagrange.interpolate_apply]
-  refine sum_congr rfl fun i _ => ?_
-  rw [Lagrange.basis_eq_prod_sub_inv_mul_nodal_div (mem_univ i),
-    Lagrange.nodalWeight_eq_eval_nodal_erase_inv,
-    ← Lagrange.nodal_erase_eq_nodal_div (mem_univ i), ← hμ.monic_divByMonic_eq_nodal_erase,
-    ← mul_assoc, ← C_mul, div_eq_mul_inv]
-
 /-- **Exactness of Gauss quadrature** (DLMF 18.2.37): `∫ q dμ = Σ_i w_i q(x_i)` for every
 polynomial `q` of degree less than `2n`. -/
 theorem integral_eq_sum_christoffelNumber {n : ℕ} {q : ℝ[X]} (hq : q.natDegree < 2 * n) :
-    ∫ x, q.eval x ∂μ = ∑ i, christoffelNumber μ n i * q.eval (zeros μ n i) := by
-  set P := monic μ n
-  have hdec := modByMonic_add_div q P
-  have hs : (q /ₘ P).natDegree < n := by
-    rw [natDegree_divByMonic _ (monic_monic μ n), natDegree_monic]
-    omega
-  calc ∫ x, q.eval x ∂μ = ∫ x, (q %ₘ P).eval x + P.eval x * (q /ₘ P).eval x ∂μ := by
-        conv_lhs => rw [← hdec]
-        simp only [eval_add, eval_mul]
-    _ = ∫ x, (q %ₘ P).eval x ∂μ + pairing μ P (q /ₘ P) := by
-        rw [integral_add (hμ.integrable_eval _) (hμ.integrable_eval_mul_eval _ _), pairing_def]
-    _ = ∫ x, (q %ₘ P).eval x ∂μ := by
-        rw [pairing_monic_eq_zero hμ.integrable_pow hs, add_zero]
-    _ = ∑ i, christoffelNumber μ n i * q.eval (zeros μ n i) := by
-        rw [hμ.modByMonic_eq_sum_C_mul_divByMonic n q]
-        simp only [eval_finsetSum, eval_mul, eval_C]
-        rw [integral_finsetSum _ fun i _ => (hμ.integrable_eval _).const_mul _]
-        refine sum_congr rfl fun i _ => ?_
-        rw [integral_const_mul, christoffelNumber_def, ← eval_divByMonic_X_sub_C_self]
-        ring
+    ∫ x, q.eval x ∂μ = ∑ i, christoffelNumber μ n i * q.eval (zeros μ n i) :=
+  integral_eq_sum_christoffelNumber_of_le_encard hμ.integrable_pow
+    (hμ.natCast_le_encard_support n) hq
 
 /-- Gauss quadrature of a polynomial `q` of degree less than `2n` whose values at the zeros of
 `monic μ n` are `1` on the indices in `S` and `0` elsewhere: `∫ q dμ = Σ_{i ∈ S} w_i`. -/
@@ -164,23 +281,17 @@ theorem integral_eq_sum_filter_christoffelNumber
   rw [hμ.integral_eq_sum_christoffelNumber hq, sum_filter]
   exact sum_congr rfl fun i _ => by rw [hv, mul_ite, mul_one, mul_zero]
 
+/-- For a polynomial of degree at most `2n`, the Gauss quadrature error is its coefficient
+of `X^(2n)` times the squared norm of the monic orthogonal polynomial of degree `n`. -/
+theorem integral_sub_sum_christoffelNumber {n : ℕ} {q : ℝ[X]} (hq : q.natDegree ≤ 2 * n) :
+    (∫ x, q.eval x ∂μ) - ∑ i, christoffelNumber μ n i * q.eval (zeros μ n i) =
+      q.coeff (2 * n) * normSq μ (monic μ) n :=
+  integral_sub_sum_christoffelNumber_of_le_encard hμ.integrable_pow
+    (hμ.natCast_le_encard_support n) hq
+
 /-- The Christoffel numbers of an orthogonality measure are positive. -/
-theorem christoffelNumber_pos (n : ℕ) (i : Fin n) : 0 < christoffelNumber μ n i := by
-  have hℓ := hμ.eval_monic_divByMonic_zeros_ne_zero n i
-  set ℓ := monic μ n /ₘ (X - C (zeros μ n i))
-  have hdeg : (ℓ * ℓ).natDegree < 2 * n := by
-    refine natDegree_mul_le.trans_lt ?_
-    rw [natDegree_divByMonic _ (monic_X_sub_C _), natDegree_monic, natDegree_X_sub_C]
-    have := i.pos
-    omega
-  have h := hμ.integral_eq_sum_christoffelNumber hdeg
-  rw [sum_eq_single i (fun j _ hji => by
-    rw [eval_mul, hμ.eval_monic_divByMonic_zeros_of_ne n hji, zero_mul, mul_zero]) (by simp)] at h
-  have hpos : 0 < ∫ x, (ℓ * ℓ).eval x ∂μ := by
-    simpa only [pairing_def, eval_mul] using hμ.pairing_self_pos fun h0 => hℓ
-      (by rw [h0, eval_zero])
-  rw [h, eval_mul] at hpos
-  exact (pos_iff_pos_of_mul_pos hpos).2 (mul_self_pos.2 hℓ)
+theorem christoffelNumber_pos (n : ℕ) (i : Fin n) : 0 < christoffelNumber μ n i :=
+  christoffelNumber_pos_of_le_encard hμ.integrable_pow (hμ.natCast_le_encard_support n) i
 
 end IsOrthogonalityMeasure
 
@@ -193,40 +304,45 @@ theorem gauss_quadrature (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
         ∫ x, q.eval x ∂μ = ∑ i, christoffelNumber μ n i * q.eval (zeros μ n i) :=
   ⟨hμ.christoffelNumber_pos n, fun _ hq => hμ.integral_eq_sum_christoffelNumber hq⟩
 
-/-- **The Christoffel numbers are the reciprocals of the Christoffel function**
-(Andrews–Askey–Roy, Theorem 5.6.4): for the zeros `x_i` of `p_{n+1}`,
-`w_i = 1 / K_n(x_i, x_i)` with the monic kernel `K_n`. -/
+/-- The Gauss rule strictly underestimates the integral of the squared monic polynomial
+of degree `n`. Thus exactness on all polynomials cannot extend to degree `2n`. -/
+theorem sum_christoffelNumber_mul_eval_monic_sq_lt_integral
+    (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
+    ∑ i, christoffelNumber μ n i * (monic μ n).eval (zeros μ n i) ^ 2 <
+      ∫ x, (monic μ n).eval x ^ 2 ∂μ :=
+  sum_christoffelNumber_mul_eval_monic_sq_lt_integral_of_lt_encard hμ.integrable_pow
+    (by simp [hμ.encard_support])
+
+/-- **The Christoffel numbers are the values of the Christoffel function at the nodes**, that is the
+reciprocals of the diagonal kernel (Andrews–Askey–Roy, Theorem 5.6.4): for the zeros `x_i` of
+`p_{n+1}`, `w_i = 1 / K_n(x_i, x_i)` with the monic kernel `K_n`. -/
 theorem christoffelNumber_eq (hμ : IsOrthogonalityMeasure μ) (n : ℕ) (i : Fin (n + 1)) :
     christoffelNumber μ (n + 1) i = (cdKernel μ (monic μ) n (zeros μ (n + 1) i)
-      (zeros μ (n + 1) i))⁻¹ := by
-  have hp := isOrthogonal_monic hμ.integrable_pow
-  set y := zeros μ (n + 1) i
-  have hdeg : (kernelPolynomial μ (monic μ) y n).natDegree < 2 * (n + 1) :=
-    (natDegree_kernelPolynomial_le μ (fun ℓ _ ↦ (natDegree_monic μ ℓ).le) y).trans_lt (by omega)
-  -- `∫ K(·, y) dμ = 1` by the reproducing property, and `K(x_j, y) = 0` for `j ≠ i`
-  have h1 := pairing_kernelPolynomial_of_natDegree_le hμ hp (n := n) (q := 1) (by simp) y
-  simp only [pairing_def, eval_one, one_mul] at h1
-  rw [hμ.integral_eq_sum_christoffelNumber hdeg, sum_eq_single i (fun j _ hji => by
-    rw [eval_kernelPolynomial, cdKernel_eq hμ hp n ((hμ.zeros_injective _).ne hji),
-      hμ.eval_monic_zeros, hμ.eval_monic_zeros]
-    simp) (by simp), eval_kernelPolynomial] at h1
-  exact eq_inv_of_mul_eq_one_left h1
+      (zeros μ (n + 1) i))⁻¹ :=
+  christoffelNumber_eq_of_le_encard hμ.integrable_pow (hμ.natCast_le_encard_support (n + 1)) i
+
+/-- The squared length of the vector of orthonormal polynomial values at a Gauss node
+is the reciprocal of its Christoffel number. -/
+theorem sum_sq_eval_orthonormal_zeros (hμ : IsOrthogonalityMeasure μ) {n : ℕ} (i : Fin n) :
+    ∑ j : Fin n, (eval (zeros μ n i) (orthonormal μ j)) ^ 2 =
+      (christoffelNumber μ n i)⁻¹ :=
+  sum_sq_eval_orthonormal_zeros_of_le_encard hμ.integrable_pow (hμ.natCast_le_encard_support n) i
 
 /-- The Christoffel numbers sum to the total mass: `Σ_i w_i = μ(ℝ)` for `n ≥ 1`. -/
 theorem sum_christoffelNumber (hμ : IsOrthogonalityMeasure μ) {n : ℕ} (hn : 0 < n) :
-    ∑ i, christoffelNumber μ n i = μ.real Set.univ := by
-  have := hμ.integral_eq_sum_christoffelNumber (q := 1) (by simp; omega)
-  simpa using this.symm
+    ∑ i, christoffelNumber μ n i = μ.real Set.univ :=
+  sum_christoffelNumber_of_le_encard hμ.integrable_pow hn (hμ.natCast_le_encard_support n)
 
 /-! ### The Gauss measure -/
 
 /-- The `n`-point *Gauss measure* of `μ`: the point masses at the nodes `zeros μ n i`, weighted
 by `ENNReal.ofReal (christoffelNumber μ n i)`, the Christoffel numbers truncated at `0` (for an
-arbitrary measure a Christoffel number may be negative). For an orthogonality measure the nodes
-are the `n` distinct real zeros `x_i` of `monic μ n` (`IsOrthogonalityMeasure.eval_monic_zeros`),
-the Christoffel numbers `w_i` are positive (`IsOrthogonalityMeasure.christoffelNumber_pos`), so no
-truncation occurs and the Gauss measure is `Σ_i w_i δ_{x_i}`, and integrating against it is the
-`n`-point Gauss quadrature rule (`IsOrthogonalityMeasure.integral_gaussMeasure`). -/
+arbitrary measure a Christoffel number may be negative). If `μ` has finite moments and its support
+has at least `n` points, as for an orthogonality measure, the nodes are the `n` distinct real zeros
+`x_i` of `monic μ n` (`eval_monic_zeros_of_le_encard`) and the Christoffel numbers `w_i` are
+positive (`christoffelNumber_pos_of_le_encard`), so no truncation occurs, the Gauss measure is
+`Σ_i w_i δ_{x_i}`, and integrating against it is the `n`-point Gauss quadrature rule
+(`integral_gaussMeasure_of_le_encard`). -/
 noncomputable def gaussMeasure (μ : Measure ℝ) (n : ℕ) : Measure ℝ :=
   ∑ i, ENNReal.ofReal (christoffelNumber μ n i) • Measure.dirac (zeros μ n i)
 
@@ -262,6 +378,83 @@ theorem integrable_gaussMeasure {E : Type*} [SeminormedAddGroup E] (μ : Measure
   exact integrable_finsetSum_measure.2 fun i _ =>
     (integrable_dirac eNorm_lt_top).smul_measure ENNReal.ofReal_ne_top
 
+section FiniteMoments
+
+variable (hint : ∀ k : ℕ, Integrable (fun x : ℝ => x ^ k) μ)
+include hint
+
+/-- If `μ` has finite moments and its support has at least `n` points, integration against its
+`n`-point Gauss measure is the Gauss quadrature rule: `∫ f d(Σ_i w_i δ_{x_i}) = Σ_i w_i f(x_i)`. -/
+theorem integral_gaussMeasure_of_le_encard {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard) (f : ℝ → E) :
+    ∫ x, f x ∂gaussMeasure μ n = ∑ i, christoffelNumber μ n i • f (zeros μ n i) := by
+  rw [gaussMeasure_def, ← Measure.sum_fintype,
+    integral_sum_dirac_eq_tsum (fun _ => ENNReal.ofReal_ne_top) .of_finite, tsum_fintype]
+  exact sum_congr rfl fun i _ => by
+    rw [ENNReal.toReal_ofReal (christoffelNumber_pos_of_le_encard hint hn i).le]
+
+/-- If `μ` has finite moments and its support has at least `n` points, its `n`-point Gauss measure
+has the same integrals as `μ` for the polynomials of degree less than `2n`. -/
+theorem integral_eval_gaussMeasure_of_le_encard {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard)
+    {q : ℝ[X]} (hq : q.natDegree < 2 * n) :
+    ∫ x, q.eval x ∂gaussMeasure μ n = ∫ x, q.eval x ∂μ := by
+  simp_rw [integral_gaussMeasure_of_le_encard hint hn,
+    integral_eq_sum_christoffelNumber_of_le_encard hint hn hq, smul_eq_mul]
+
+/-- If `μ` has finite moments and its support has at least `n ≥ 1` points, its `n`-point Gauss
+measure has the same total mass as `μ`. -/
+theorem measureReal_gaussMeasure_univ_of_le_encard {n : ℕ} (hn0 : 0 < n)
+    (hn : (n : ℕ∞) ≤ μ.support.encard) :
+    (gaussMeasure μ n).real Set.univ = μ.real Set.univ := by
+  simpa using integral_eval_gaussMeasure_of_le_encard hint hn (q := 1) (by simp; omega)
+
+/-- **The Gauss rule at the size of a finite support.** If `μ` has finite moments and its support
+has exactly `n` points, its `n`-point Gauss measure is `μ` itself: the nodes are the points of the
+support, and the two measures have the same moments of degree less than `2n`. -/
+theorem gaussMeasure_eq_self_of_encard_eq {n : ℕ} (hn : μ.support.encard = n) :
+    gaussMeasure μ n = μ := by
+  have hfin := Set.finite_of_encard_eq_coe hn
+  have hcard : hfin.toFinset.card = n := by
+    rw [← Nat.cast_inj (R := ℕ∞), ← hfin.encard_eq_coe_toFinset_card, hn]
+  have : IsFiniteMeasure μ := TauCeti.isFiniteMeasure_of_forall_integrable_pow (g := id) hint
+  refine Measure.ext_of_forall_lt_card_integral_pow_eq_of_support hfin.toFinset ?_ ?_ fun k hk ↦ ?_
+  · rw [hfin.coe_toFinset]
+    refine mem_ae_iff.1 ((ae_gaussMeasure_mem_range_zeros μ n).mono ?_)
+    rintro _ ⟨i, rfl⟩
+    exact (mem_roots_monic_iff_mem_support hint hn).1 (zeros_mem_roots_of_le_encard hint hn.ge i)
+  · rw [hfin.coe_toFinset]
+    exact Measure.measure_compl_support
+  · simpa using integral_eval_gaussMeasure_of_le_encard hint hn.ge (q := X ^ k)
+      (by rw [natDegree_X_pow]; omega)
+
+/-- If `μ` has finite moments and its support has at least `n` points, the `n`-point Gauss measure
+gives the node `x_i` the mass `w_i`. -/
+theorem gaussMeasure_apply_singleton_of_le_encard {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard)
+    (i : Fin n) :
+    gaussMeasure μ n {zeros μ n i} = ENNReal.ofReal (christoffelNumber μ n i) := by
+  rw [gaussMeasure_apply, sum_eq_single i (fun j _ hji => by
+    simp [(zeros_injective_of_le_encard hint hn).ne hji]) (by simp)]
+  simp
+
+/-- If `μ` has finite moments and its support has exactly `n` points, the Christoffel numbers of
+the `n`-point rule are the masses of the points of the support. -/
+theorem christoffelNumber_eq_measureReal_singleton_of_encard_eq {n : ℕ}
+    (hn : μ.support.encard = n) (i : Fin n) :
+    christoffelNumber μ n i = μ.real {zeros μ n i} := by
+  have h := gaussMeasure_apply_singleton_of_le_encard hint hn.ge i
+  rw [gaussMeasure_eq_self_of_encard_eq hint hn] at h
+  rw [measureReal_def, h,
+    ENNReal.toReal_ofReal (christoffelNumber_pos_of_le_encard hint hn.ge i).le]
+
+/-- If `μ` has finite moments, is concentrated on `[a, b]`, and its support has more than `n`
+points, its `n`-point Gauss measure is concentrated on `(a, b)`. -/
+theorem ae_gaussMeasure_mem_Ioo_of_lt_encard {a b : ℝ} (hab : ∀ᵐ x ∂μ, x ∈ Set.Icc a b) {n : ℕ}
+    (hn : (n : ℕ∞) < μ.support.encard) : ∀ᵐ x ∂gaussMeasure μ n, x ∈ Set.Ioo a b :=
+  (ae_gaussMeasure_mem_range_zeros μ n).mono fun _ ⟨i, hi⟩ =>
+    hi ▸ zeros_mem_Ioo_of_lt_encard hint hab hn i
+
+end FiniteMoments
+
 namespace IsOrthogonalityMeasure
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
@@ -269,28 +462,26 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
 /-- Integration against the Gauss measure of an orthogonality measure is the Gauss quadrature
 rule: `∫ f d(Σ_i w_i δ_{x_i}) = Σ_i w_i f(x_i)`. -/
 theorem integral_gaussMeasure (hμ : IsOrthogonalityMeasure μ) (n : ℕ) (f : ℝ → E) :
-    ∫ x, f x ∂gaussMeasure μ n = ∑ i, christoffelNumber μ n i • f (zeros μ n i) := by
-  rw [gaussMeasure_def, ← Measure.sum_fintype,
-    integral_sum_dirac_eq_tsum (fun _ => ENNReal.ofReal_ne_top) .of_finite, tsum_fintype]
-  exact sum_congr rfl fun i _ => by rw [ENNReal.toReal_ofReal (hμ.christoffelNumber_pos n i).le]
+    ∫ x, f x ∂gaussMeasure μ n = ∑ i, christoffelNumber μ n i • f (zeros μ n i) :=
+  integral_gaussMeasure_of_le_encard hμ.integrable_pow (hμ.natCast_le_encard_support n) f
 
 /-- The Gauss measure of an orthogonality measure has the same integrals as `μ` for the
 polynomials of degree less than `2n`. -/
 theorem integral_eval_gaussMeasure (hμ : IsOrthogonalityMeasure μ) {n : ℕ} {q : ℝ[X]}
     (hq : q.natDegree < 2 * n) :
-    ∫ x, q.eval x ∂gaussMeasure μ n = ∫ x, q.eval x ∂μ := by
-  simp_rw [hμ.integral_gaussMeasure, hμ.integral_eq_sum_christoffelNumber hq, smul_eq_mul]
+    ∫ x, q.eval x ∂gaussMeasure μ n = ∫ x, q.eval x ∂μ :=
+  integral_eval_gaussMeasure_of_le_encard hμ.integrable_pow (hμ.natCast_le_encard_support n) hq
 
 /-- For `n ≥ 1`, the Gauss measure of an orthogonality measure has the same total mass as `μ`. -/
 theorem measureReal_gaussMeasure_univ (hμ : IsOrthogonalityMeasure μ) {n : ℕ} (hn : 0 < n) :
-    (gaussMeasure μ n).real Set.univ = μ.real Set.univ := by
-  simpa using hμ.integral_eval_gaussMeasure (q := 1) (n := n) (by simp; omega)
+    (gaussMeasure μ n).real Set.univ = μ.real Set.univ :=
+  measureReal_gaussMeasure_univ_of_le_encard hμ.integrable_pow hn (hμ.natCast_le_encard_support n)
 
 /-- If an orthogonality measure is concentrated on `[a, b]`, its Gauss measures are concentrated
 on `(a, b)`. -/
 theorem ae_gaussMeasure_mem_Ioo (hμ : IsOrthogonalityMeasure μ) {a b : ℝ}
     (hab : ∀ᵐ x ∂μ, x ∈ Set.Icc a b) (n : ℕ) : ∀ᵐ x ∂gaussMeasure μ n, x ∈ Set.Ioo a b :=
-  (ae_gaussMeasure_mem_range_zeros μ n).mono fun _ ⟨i, hi⟩ => hi ▸ hμ.zeros_mem_Ioo hab n i
+  ae_gaussMeasure_mem_Ioo_of_lt_encard hμ.integrable_pow hab (by simp [hμ.encard_support])
 
 end IsOrthogonalityMeasure
 

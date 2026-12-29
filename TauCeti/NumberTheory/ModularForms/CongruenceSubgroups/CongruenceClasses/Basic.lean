@@ -153,6 +153,19 @@ theorem comp_inclusion_mem_congruenceClasses {Γ' : Subgroup SL(2, ℤ)} (h : Γ
   let ⟨m, hm, hψ⟩ := hψ
   ⟨m, hm, comp_inclusion_mem_congruenceClassesOfLevel h hψ⟩
 
+/-- Restriction to a congruence subgroup detects congruence characters. In particular one
+can test a character of `Γ₁(N)` or `Γ₀(N)` on `Γ(N)` for positive `N`. -/
+theorem comp_inclusion_mem_congruenceClasses_iff {Γ' : Subgroup SL(2, ℤ)}
+    (h : Γ' ≤ Γ) (hΓ' : IsCongruenceSubgroup Γ')
+    {ψ : Additive Γ →+ A} :
+    ψ.comp (Subgroup.inclusion h).toAdditive ∈ congruenceClasses Γ' R A ↔
+      ψ ∈ congruenceClasses Γ R A := by
+  refine ⟨fun hψ ↦ ?_, comp_inclusion_mem_congruenceClasses h⟩
+  obtain ⟨n, hn, hn'⟩ := hΓ'
+  obtain ⟨m, hm, hnm, hψm⟩ := (mem_congruenceClasses_iff_exists_dvd hn).mp hψ
+  refine mem_congruenceClasses.mpr ⟨m, hm, mem_congruenceClassesOfLevel.mpr fun g hg ↦ ?_⟩
+  exact mem_congruenceClassesOfLevel.mp hψm ⟨g, hn' (Gamma_le_Gamma_of_dvd hnm hg)⟩ hg
+
 /-! ### Characters of the finite congruence quotients -/
 
 /-- A character of `Γ` lies in `congruenceClassesOfLevel Γ R A m` exactly when `Γ ∩ Γ(m)` lies in

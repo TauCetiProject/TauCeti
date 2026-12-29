@@ -7,9 +7,12 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Representation.MixedPoint
 public import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.EigenvalueGroup
+import TauCeti.LinearAlgebra.Eigenspace.Aeval
 import TauCeti.LinearAlgebra.Eigenspace.Commute
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
+import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
 # Eigenvalues of the semisimple part of a point
@@ -20,12 +23,20 @@ eigenspaces for the scalars in `k`, hence the same eigenvalues in `k`: the unipo
 with the semisimple part and acts locally unipotently. In particular the two points have the same
 eigenvalue group `TauCeti.HopfAlgebra.eigenvalueSubgroup`.
 
+On a finite-dimensional representation the two also have the same characteristic polynomial. So a
+point with values in an extension field `K` of characteristic zero is mixed exactly when its
+semisimple part is.
+
 ## Main results
 
 * `TauCeti.HopfAlgebra.maxGenEigenspace_basePointsRepresentation_semisimplePart`: the maximal
   generalized eigenspaces.
 * `TauCeti.HopfAlgebra.hasEigenvalue_basePointsRepresentation_semisimplePart_iff`: the eigenvalues.
+* `TauCeti.HopfAlgebra.exists_hasEigenvalue_pow_eq_of_isConj_semisimplePart_pow`: over an
+  algebraically closed field, points whose semisimple parts have conjugate `n`-th powers, for some
+  `n ≠ 0`, have the same eigenvalues up to `n`-th roots of unity.
 * `TauCeti.HopfAlgebra.eigenvalueSubgroup_semisimplePart`: the eigenvalue group.
+* `TauCeti.HopfAlgebra.isMixedPoint_semisimplePart_iff`: mixedness.
 
 ## References
 
@@ -69,6 +80,25 @@ theorem hasEigenvalue_basePointsRepresentation_semisimplePart_iff :
   rw [← Module.End.maxGenEigenspace_ne_bot_iff, ← Module.End.maxGenEigenspace_ne_bot_iff,
     maxGenEigenspace_basePointsRepresentation_semisimplePart]
 
+/-- Over an algebraically closed field, if the semisimple parts of `g` and `g'` have conjugate
+`n`-th powers for some `n ≠ 0`, then on every representation each eigenvalue of `g` has the same
+`n`-th power as some eigenvalue of `g'`. -/
+theorem exists_hasEigenvalue_pow_eq_of_isConj_semisimplePart_pow {k H : Type u} [Field k]
+    [IsAlgClosed k] [CommRing H] [_root_.HopfAlgebra k H] {g g' : WithConv (H →ₐ[k] k)}
+    {n : ℕ} (hn : n ≠ 0)
+    (h : IsConj (Point.semisimplePart k H k g ^ n) (Point.semisimplePart k H k g' ^ n))
+    {M : Type u} [AddCommGroup M] [Module k M] [Comodule k H M] {μ : k}
+    (hμ : (Comodule.basePointsRepresentation (R := k) (H := H) M g).HasEigenvalue μ) :
+    ∃ ν, ν ^ n = μ ^ n ∧
+      (Comodule.basePointsRepresentation (R := k) (H := H) M g').HasEigenvalue ν := by
+  obtain ⟨c, hc⟩ := isConj_iff.1 h
+  have hpow := ((hasEigenvalue_basePointsRepresentation_semisimplePart_iff g M μ).2 hμ).pow n
+  rw [← map_pow, ← Comodule.hasEigenvalue_endOfPoint_iff_basePointsRepresentation,
+    ← Comodule.hasEigenvalue_endOfPoint_mul_mul_inv_iff c, hc,
+    Comodule.hasEigenvalue_endOfPoint_iff_basePointsRepresentation, map_pow] at hpow
+  obtain ⟨ν, hν, h'⟩ := hpow.exists_pow_eq hn
+  exact ⟨ν, hν, (hasEigenvalue_basePointsRepresentation_semisimplePart_iff g' M ν).1 h'⟩
+
 /-- A point and its semisimple part have the same eigenvalue group. -/
 @[simp]
 theorem eigenvalueSubgroup_semisimplePart :
@@ -84,6 +114,22 @@ theorem eigenvalueSubgroup_semisimplePart :
     exact mem_eigenvalueSubgroup_of_hasEigenvalue ((h M z).mp hM)
   · obtain ⟨M, hM⟩ := exists_hasEigenvalue_of_mem_eigenvalueSubgroup hz
     exact mem_eigenvalueSubgroup_of_hasEigenvalue ((h M z).mpr hM)
+
+/-- A point is mixed exactly when its semisimple part is: on every representation, the two have the
+same characteristic polynomial. -/
+@[simp]
+theorem isMixedPoint_semisimplePart_iff {k H K : Type u} [Field k] [CommRing H]
+    [_root_.HopfAlgebra k H] [Field K] [PerfectField K] [Algebra k K] [Algebra ℚ K] {q : ℝ}
+    {g : WithConv (H →ₐ[k] K)} :
+    IsMixedPoint q (Point.semisimplePart k H K g) ↔ IsMixedPoint q g := by
+  have h (M : Type u) [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Finite k M] :
+      IsMixed q (Comodule.endOfPoint M (Point.semisimplePart k H K g).ofConv) ↔
+        IsMixed q (Comodule.endOfPoint M g.ofConv) := by
+    refine isMixed_iff_of_charpoly_eq ?_
+    rw [Point.endOfPoint_semisimplePart k H K g (FGComoduleCat.of (R := k) (C := H) M),
+      LinearMap.GeneralLinearGroup.charpoly_semisimplePart,
+      LinearMap.GeneralLinearGroup.val_ofLinearEquiv, Comodule.pointsAction_toLinearMap]
+  simp only [isMixedPoint_def, h]
 
 end HopfAlgebra
 

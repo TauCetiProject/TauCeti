@@ -553,6 +553,24 @@ theorem inner_def (x : WithMetric g) (v w : TangentSpace I x) :
       g.inner x.ofWithMetric (mfderiv I I ofWithMetric x v) (mfderiv I I ofWithMetric x w) :=
   ContMDiffRiemannianMetric.pullback_inner _ _ _ _ x v w
 
+/-- Reading a smooth map on the copies carrying a metric and its pullback preserves the
+tangent inner products. The differential need only be injective. -/
+theorem inner_mfderiv_toWithMetric_comp_ofWithMetric_pullback
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace K N] [IsManifold J 1 N]
+    (h : ContMDiffRiemannianMetric J n F (fun y : N ↦ TangentSpace J y)) {f : M → N}
+    (hf : ContMDiff I J (n + 1) f) (hinj : ∀ x, Function.Injective (mfderiv I J f x))
+    (x : WithMetric (h.pullback f hf hinj)) (v w : TangentSpace I x) :
+    let f' := toWithMetric h ∘ (f ∘ ofWithMetric)
+    inner ℝ (mfderiv I J f' x v) (mfderiv I J f' x w) = inner ℝ v w := by
+  dsimp only
+  rw [inner_def (toWithMetric h (f x.ofWithMetric)), inner_def x]
+  rw [mfderiv_ofWithMetric_apply (I := J) (toWithMetric h (f x.ofWithMetric)),
+    mfderiv_ofWithMetric_apply (I := J) (toWithMetric h (f x.ofWithMetric))]
+  simp only [mfderiv_ofWithMetric_apply, mfderiv_toWithMetric_comp_ofWithMetric_apply]
+  exact (h.pullback_inner f hf hinj x.ofWithMetric v w).symm
+
 /-- The squared norm of a tangent vector of the copy of `M` carrying `g` is `g` evaluated on the
 corresponding tangent vector of `M`. -/
 theorem norm_sq_eq_inner (x : WithMetric g) (v : TangentSpace I x) :

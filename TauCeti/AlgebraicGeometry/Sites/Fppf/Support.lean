@@ -98,6 +98,15 @@ def zeroEquiv :
     fppfCohomologyWithSupport F T Z 0 ≃+ (F.obj.map (overOpensι T Z.compl).op).hom.ker :=
   (uliftFreeYonedaSheafSections.{u + 1} (fppfTopology.over S)).relativeExtZeroEquiv F _
 
+/-- If sections of `F` over `T` are determined by their restriction to the complement of `Z`, there
+is no degree-zero cohomology with supports in `Z`. -/
+theorem subsingleton_zero_of_injective
+    (h : Function.Injective (F.obj.map (overOpensι T Z.compl).op)) :
+    Subsingleton (fppfCohomologyWithSupport F T Z 0) :=
+  have : Subsingleton (F.obj.map (overOpensι T Z.compl).op).hom.ker :=
+    ⟨fun x y ↦ Subtype.ext (h (x.property.trans y.property.symm))⟩
+  (zeroEquiv F T Z).toEquiv.subsingleton
+
 /-! ### The long exact sequence of supports -/
 
 /-- The map `Hⁿ_Z(T, F) ⟶ Hⁿ_fppf(T, F)` of the long exact sequence of supports, forgetting the
@@ -297,6 +306,14 @@ def topAddEquiv (n : ℕ) : fppfCohomologyWithSupport F T ⊤ n ≃+ fppfCohomol
 lemma topAddEquiv_apply {n : ℕ} (x : fppfCohomologyWithSupport F T ⊤ n) :
     topAddEquiv F T n x = toFppfCohomology F T ⊤ n x :=
   RelativeExt.toExtAddEquiv_apply _ _ _ _ x
+
+/-- If the support `Z` is all of `T`, forgetting the supports is bijective. -/
+theorem toFppfCohomology_bijective_of_eq_top (hZ : Z = ⊤) (n : ℕ) :
+    Function.Bijective (toFppfCohomology F T Z n) := by
+  subst hZ
+  convert (topAddEquiv F T n).bijective using 1
+  ext x
+  exact (topAddEquiv_apply x).symm
 
 /-! ### Excision -/
 

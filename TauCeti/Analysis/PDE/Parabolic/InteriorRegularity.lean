@@ -260,8 +260,8 @@ theorem exists_memLp_lowerOrder_eq_restrictL_and_norm_le_of_thickening [Decidabl
   have hex : ∀ᵐ t ∂μ, ∃ U : Wkp mu V 2 2, Wkp.lowerOrder 1 U = W1p.restrictL hVΩ (u t) ∧
       ‖U‖ ≤ C' * (δ ^ 2 * ‖F t - d t‖ / lam + ‖W1p.value (u t)‖) := by
     filter_upwards [heq, hell, hK, hb, hc, hβ, hγ] with t ht hellt hKt hbt hct hβt hγt
-    obtain ⟨U, hU, hUn⟩ := hH2 mu hδ hΩ hellt hKt hbt hct hβt hγt hMΛ hMβ hMK hMγ
-      (energyFormH1_eq_integral_sub ht)
+    obtain ⟨U, hU, hUn⟩ := hH2 mu hδ hΩ hellt (fun _ _ h => hKt.mono h) hbt hct hβt hγt hMΛ
+      hMβ hMK hMγ (energyFormH1_eq_integral_sub ht)
     refine ⟨U, hU, hUn.trans ?_⟩
     gcongr
     exacts [Lp.toReal_eLpNorm_restrict_le_norm _ hΩ, Lp.toReal_eLpNorm_restrict_le_norm _ hΩ]

@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Catalan
+public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Catalan
+import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
 # An integral square root of `1 + 4X`
@@ -25,6 +27,11 @@ zero divisors it is the only one with constant coefficient `1`
 (`TauCeti.eq_expand_map_sqrtOneAddFour`); the case `p = 1` over `ℤ` is
 `TauCeti.existsUnique_sq_eq_one_add_four_X`.
 
+Its derivative `S'` satisfies `S S' = 2` (`TauCeti.sqrtOneAddFour_mul_derivative`), and the
+coefficients of its powers are given in closed form by
+`TauCeti.factorial_mul_doubleFactorial_mul_coeff_sqrtOneAddFour_pow`:
+`p! (n - 2p)‼ [X^p] √(1 + 4X)ⁿ = 2^p n‼` for `2p ≤ n + 1`, with `(-1)‼ = 1` for `2p = n + 1`.
+
 The construction uses Mathlib's `PowerSeries.catalanSeries` and its quadratic identity.
 The integrality argument is that of V. Dimitrov, *A proof of the Schinzel–Zassenhaus
 conjecture on polynomials*, arXiv:1912.12545v1, §2, equation (3).
@@ -33,6 +40,7 @@ conjecture on polynomials*, arXiv:1912.12545v1, §2, equation (3).
 public section
 
 open PowerSeries
+open scoped Nat
 
 namespace TauCeti
 
@@ -59,6 +67,48 @@ theorem sqrtOneAddFour_sq : sqrtOneAddFour ^ 2 = 1 + 4 * X := by
   simp only [map_add, map_sub, map_mul, map_pow, map_one, map_zero, rescale_neg_one_X] at hneg
   rw [sqrtOneAddFour]
   linear_combination -4 * X * hneg
+
+/-- The square root `S = √(1 + 4X)` satisfies `S S' = 2`. -/
+@[simp]
+theorem sqrtOneAddFour_mul_derivative : sqrtOneAddFour * d⁄dX sqrtOneAddFour = 2 := by
+  have h := congrArg (d⁄dX) sqrtOneAddFour_sq
+  rw [derivative_pow, map_add, derivative_one, ← map_ofNat (C (R := ℤ)) 4, derivative_C_mul_X] at h
+  simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, zero_add] at h
+  rw [map_ofNat] at h
+  exact mul_left_cancel₀ (two_ne_zero (α := ℤ⟦X⟧)) (by linear_combination h)
+
+/-- The differential equation `(1 + 4X) (Sⁿ)' = 2n Sⁿ` of the powers of `S = √(1 + 4X)`. -/
+private theorem one_add_four_X_mul_derivative_sqrtOneAddFour_pow {n : ℕ} :
+    (1 + 4 * X) * d⁄dX (sqrtOneAddFour ^ n) = 2 * (n : ℤ⟦X⟧) * sqrtOneAddFour ^ n := by
+  rw [← sqrtOneAddFour_sq, derivative_pow]
+  cases n with
+  | zero => rw [Nat.cast_zero]; ring
+  | succ n =>
+    rw [Nat.add_sub_cancel]
+    push_cast
+    linear_combination ((n : ℤ⟦X⟧) + 1) * sqrtOneAddFour ^ (n + 1) * sqrtOneAddFour_mul_derivative
+
+/-- The binomial expansion of the powers of `S = √(1 + 4X)` with cleared denominators: for
+`2p ≤ n + 1`, `p! (n - 2p)‼ [X^p] Sⁿ = 2^p n‼`. For `2p = n + 1`, the truncated double factorial
+`(n - 2p)‼ = 0‼ = 1` has the value of the usual convention `(-1)‼ = 1`. -/
+theorem factorial_mul_doubleFactorial_mul_coeff_sqrtOneAddFour_pow {n p : ℕ} (h : 2 * p ≤ n + 1) :
+    (p ! * (n - 2 * p)‼ * coeff p (sqrtOneAddFour ^ n) : ℤ) = 2 ^ p * n‼ := by
+  induction p with
+  | zero => simp
+  | succ p ih =>
+    have hrec : ((p : ℤ) + 1) * coeff (p + 1) (sqrtOneAddFour ^ n) =
+        2 * (n - 2 * p) * coeff p (sqrtOneAddFour ^ n) := by
+      have hd := congrArg (coeff p) (one_add_four_X_mul_derivative_sqrtOneAddFour_pow (n := n))
+      -- `simp only`: the default simp set would expand the derivative of the power.
+      simp only [add_mul, one_mul, mul_assoc, map_add, coeff_ofNat_mul, coeff_natCast_mul,
+        coeff_X_mul_derivative, coeff_derivative] at hd
+      linear_combination hd
+    obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 * p + 1 := ⟨n - (2 * p + 1), by omega⟩
+    have ih := ih (by omega)
+    rw [show k + 2 * p + 1 - 2 * p = k + 1 by omega, Nat.doubleFactorial_add_one] at ih
+    rw [show k + 2 * p + 1 - 2 * (p + 1) = k - 1 by omega, Nat.factorial_succ]
+    push_cast at ih hrec ⊢
+    linear_combination (p ! * (k - 1)‼ : ℤ) * hrec + 2 * ih
 
 section Map
 

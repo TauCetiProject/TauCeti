@@ -27,7 +27,7 @@ fibre of `E`:
 `E x ≃ Λ¹_s x`,  `v ↦ [p, κ_p v]`
 
 (`TauCeti.SpinCStructure.vectorEquiv`), where `κ_p : E x ≃ V` is the linear isometry of a point `p`
-of `P` over `x` (`TauCeti.SpinCStructure.vectorFrame`). The class does not depend on `p`
+of `P` over `x` (`TauCeti.OrthonormalFrameLift.vectorFrame`). The class does not depend on `p`
 (`TauCeti.SpinCStructure.vectorEquiv_apply`): changing `p` to `p • g` replaces `κ_p` by
 `π(g)⁻¹ κ_p`, and `[p • g, v] = [p, g • v]`. Both sides carry inner products, the rotations
 preserve that of `V` (`TauCeti.SpinCStructure.VectorModel.inner_smul_smul`), and the identification

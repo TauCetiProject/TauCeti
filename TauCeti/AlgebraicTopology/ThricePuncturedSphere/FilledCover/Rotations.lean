@@ -8,8 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.FilledCover.ChartedSpace
 public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.FilledCover.Edges
 
-import Mathlib.RingTheory.RootsOfUnity.Complex
-import TauCeti.Analysis.Complex.SlitPlane
+import Mathlib.Analysis.Complex.Convex
+import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
 
 /-!
 # Rotations of the edges and positive triangles around the added points of a filled cover
@@ -99,18 +99,6 @@ local notation "𝔻*" => Set.Elem (ball (0 : ℂ) 1 \ {0})
 
 variable {E : Type*} [TopologicalSpace E] {p : E → ThricePuncturedSphere} {n : ℕ}
 
-/-- Multiplication by a complex number of norm `1` maps the punctured unit disc to itself. -/
-private theorem mul_mem_puncturedDisc_of_norm_eq_one {ζ : ℂ} (hζ : ‖ζ‖ = 1) (w : 𝔻*) :
-    ζ * w ∈ ball (0 : ℂ) 1 \ {0} := by
-  refine ⟨mem_ball_zero_iff.2 ?_, mul_ne_zero (norm_ne_zero_iff.1 (by simp [hζ])) w.property.2⟩
-  rw [norm_mul, hζ, one_mul]
-  exact mem_ball_zero_iff.1 w.property.1
-
-/-- Rotation by `exp (2πi/e)` does not change `e`-th powers. -/
-private theorem exp_mul_pow {e : ℕ} (he : e ≠ 0) (z : ℂ) :
-    (exp (2 * π * I / e) * z) ^ e = z ^ e := by
-  rw [mul_pow, (isPrimitiveRoot_exp e he).pow_eq_one, one_mul]
-
 /-! ### The local argument at a puncture -/
 
 section Local
@@ -124,7 +112,7 @@ in the coordinate, `c = 1/2` and `α` runs along `(0, 1)`; at `∞`, `α` is `α
 variable (hp : IsCoveringMap p) (ν : p ⁻¹' {basePt} ≃ Fin n) {q : Puncture} {φ : 𝔻* → E}
   {e : ℕ} {y : q.neighborhood} {α : Path basePt (y : ThricePuncturedSphere)} {δ : Path y y}
   {σ : Perm (Fin n)} {g : FundamentalGroup ThricePuncturedSphere basePt}
-  (hφ : Continuous φ) (he : e ≠ 0)
+  (hφ : Continuous φ)
   (hφq : ∀ w, ∃ hw : p (φ w) ∈ q.neighborhood, (q.coord ⟨p (φ w), hw⟩ : ℂ) = (w : ℂ) ^ e)
   (hseg : ∀ z (hz : z ∈ q.neighborhood),
     z ∈ unitSegment ↔ (q.coord ⟨z, hz⟩ : ℂ).im = 0 ∧ 0 < (q.coord ⟨z, hz⟩ : ℂ).re)
@@ -152,6 +140,15 @@ private theorem monodromy_δ_monodromy_α (m : Fin n) :
   rw [FundamentalGroup.map_fromPath]
   simpa only [permCongr_apply, symm_apply_apply, IsCoveringMap.coe_monodromyPerm] using h.symm
 
+omit [TopologicalSpace E] in
+include hφq in
+/-- The exponent `e` is nonzero, since the coordinate of a point of `D_q*` is not `1 = w ^ 0`. -/
+private theorem ne_zero_of_coe_coord_eq_pow (w : 𝔻*) : e ≠ 0 := by
+  rintro rfl
+  obtain ⟨hw, h⟩ := hφq w
+  have := mem_ball_zero_iff.1 (q.coord ⟨p (φ w), hw⟩).property.1
+  simp [h] at this
+
 include hp hφq in
 /-- A point of the chart whose `e`-th power is the coordinate of `y` lies over `y`, so it is the
 endpoint of the lift of `α` from some sheet. -/
@@ -163,7 +160,7 @@ private theorem exists_eq_monodromy_α {v : 𝔻*} (hv : (v : ℂ) ^ e = q.coord
   refine ⟨ν ((coveringFiberEquiv hp (.mk α)).symm ⟨φ v, hpv⟩), ?_⟩
   rw [symm_apply_apply, ← coveringFiberEquiv_apply, apply_symm_apply]
 
-include hp hφ he hφq hδ in
+include hp hφ hφq hδ in
 /-- **The monodromy of the local loop is a rotation.** In a chart in which `p` is `w ↦ w ^ e` in
 the coordinate of `D_q*`, and in which the loop `δ` turns once counterclockwise around `0` from the
 coordinate `c` of `y`, the lift of `δ` from a point `v` with `v ^ e = c` ends at
@@ -173,7 +170,7 @@ private theorem monodromy_δ_eq {v v' : 𝔻*}
     {x : p ⁻¹' {(y : ThricePuncturedSphere)}} (hx : φ v = x) :
     (hp.monodromy (.mk (δ.map continuous_subtypeVal)) x : E) = φ v' := by
   have hmem (t : unitInterval) : exp (2 * π * I * t / e) * v ∈ ball (0 : ℂ) 1 \ {0} := by
-    refine mul_mem_puncturedDisc_of_norm_eq_one ?_ v
+    refine mul_mem_ball_zero_sdiff_singleton_of_norm_eq_one ?_ v
     rw [show 2 * π * I * t / e = ((2 * π * t / e : ℝ) : ℂ) * I by push_cast; ring]
     exact norm_exp_ofReal_mul_I _
   -- The arc `t ↦ exp (2πit/e) * v` lifts `δ`.
@@ -183,12 +180,12 @@ private theorem monodromy_δ_eq {v v' : 𝔻*}
     funext t
     obtain ⟨ht, h⟩ := hφq ⟨_, hmem t⟩
     refine congrArg Subtype.val (q.coord.injective (Subtype.ext (h.trans ?_)))
-    have he' : (e : ℂ) ≠ 0 := Nat.cast_ne_zero.2 he
+    have he' : (e : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (ne_zero_of_coe_coord_eq_pow hφq v)
     rw [hδ t, mul_pow, ← exp_natCast_mul, hv, mul_comm, mul_div_cancel₀ _ he']
   rw [hp.monodromy_eq_apply_one hΓ (by simp [Γ, hx])]
   exact congrArg φ (Subtype.ext (by simp [hv']))
 
-include hφ he hφq hseg hy hα hδ hσ hg in
+include hφ hφq hseg hy hα hδ hσ hg in
 /-- **Rotation carries the edge of `k` to the edge of `σ k`.** In a chart in which `p` is
 `w ↦ w ^ e` in the coordinate of `D_q*`, where `(0, 1)` is the positive real axis, the loop `δ` is
 the counterclockwise circle of radius `1/2` based at `1/2`, the path `α` runs along `(0, 1)`, and
@@ -200,6 +197,7 @@ private theorem exists_mk_eq_σ
     (hk : ConnectedComponents.mk ⟨φ w, hw⟩ = hp.finEquivConnectedComponentsUnitSegment ν k) :
     ∃ hw'' : p (φ w') ∈ unitSegment,
       ConnectedComponents.mk ⟨φ w', hw''⟩ = hp.finEquivConnectedComponentsUnitSegment ν (σ k) := by
+  have he := ne_zero_of_coe_coord_eq_pow hφq w
   -- The label of a point `x` of the lift of `α` from the sheet `m` is `m`.
   have hlabel {m : Fin n} {x : E} (hx : x = hp.monodromy (.mk α) (ν.symm m))
       (hxseg : p x ∈ unitSegment) :
@@ -226,7 +224,7 @@ private theorem exists_mk_eq_σ
     exact (pow_lt_one_iff_of_nonneg (norm_nonneg _) he).1 (by rw [h]; norm_num)
   -- The rotated point also has `e`-th power `a`.
   have hw'a : (w' : ℂ) ^ e = a := by
-    rw [hw', exp_mul_pow he, hwa]
+    rw [hw', Complex.exp_two_pi_mul_I_div_mul_pow, hwa]
   let v : 𝔻* := ⟨_, hmem w hwa⟩
   let v' : 𝔻* := ⟨_, hmem w' hw'a⟩
   -- The point `φ v` lies on the edge of `k` and over `y`, so it is the endpoint of the lift of `α`
@@ -238,7 +236,7 @@ private theorem exists_mk_eq_σ
   -- Its rotation `φ v'` is the endpoint of the lift of `α` from the sheet `σ m`.
   have hv' : φ v' = hp.monodromy (.mk α) (ν.symm (σ m)) := by
     rw [← monodromy_δ_monodromy_α hp ν hσ hg m]
-    exact (monodromy_δ_eq hp hφ he hφq hδ ((hrw w hwa).trans hy.symm)
+    exact (monodromy_δ_eq hp hφ hφq hδ ((hrw w hwa).trans hy.symm)
       (by simp only [v, v', hw']; ring) hm).symm
   -- Radial motion from `w'` to `v'` stays on one edge.
   have hw'seg : p (φ w') ∈ unitSegment :=
@@ -246,7 +244,7 @@ private theorem exists_mk_eq_σ
   obtain ⟨hv'seg, hv'w'⟩ := exists_mk_eq_of_coe_eq_ofReal_mul hφ hφq hseg (w' := v') hr rfl hw'seg
   exact ⟨hw'seg, by rw [← hv'w', hlabel hv' hv'seg]⟩
 
-include hφ he hφq hseg hy hα hδ hσ hg in
+include hφ hφq hseg hy hα hδ hσ hg in
 /-- **Rotation matches the edge of `k` with the edge of `σ k`.** Multiplication by `exp (2πi/e)` in
 the chart carries the points of the edge of the sheet `k` exactly to the points of the edge of the
 sheet `σ k`. -/
@@ -257,17 +255,18 @@ private theorem exists_mk_eq_σ_iff {w w' : 𝔻*} (hw' : (w' : ℂ) = exp (2 * 
       ∃ hw : p (φ w) ∈ unitSegment,
         ConnectedComponents.mk ⟨φ w, hw⟩ = hp.finEquivConnectedComponentsUnitSegment ν k := by
   refine ⟨fun ⟨hw'', hk⟩ ↦ ?_, fun ⟨hw, hk⟩ ↦
-    exists_mk_eq_σ hp ν hφ he hφq hseg hy hα hδ hσ hg hw' hw hk⟩
+    exists_mk_eq_σ hp ν hφ hφq hseg hy hα hδ hσ hg hw' hw hk⟩
   -- `w` and `w'` have the same `e`-th power, so `φ w` lies over `(0, 1)` as well.
   have hw : p (φ w) ∈ unitSegment := by
-    rw [mem_unitSegment_iff_of_coe_coord_eq_pow hφq hseg, ← exp_mul_pow he, ← hw',
+    rw [mem_unitSegment_iff_of_coe_coord_eq_pow hφq hseg, ← Complex.exp_two_pi_mul_I_div_mul_pow,
+      ← hw',
       ← mem_unitSegment_iff_of_coe_coord_eq_pow hφq hseg]
     exact hw''
   -- The edge of `φ w` is that of some sheet `m`, and rotation carries it to the edge of `σ m`.
   set m := (hp.finEquivConnectedComponentsUnitSegment ν).symm (ConnectedComponents.mk ⟨φ w, hw⟩)
   have hm : ConnectedComponents.mk ⟨φ w, hw⟩ = hp.finEquivConnectedComponentsUnitSegment ν m :=
     (apply_symm_apply _ _).symm
-  obtain ⟨_, hσm⟩ := exists_mk_eq_σ hp ν hφ he hφq hseg hy hα hδ hσ hg hw' hw hm
+  obtain ⟨_, hσm⟩ := exists_mk_eq_σ hp ν hφ hφq hseg hy hα hδ hσ hg hw' hw hm
   have hmk : m = k :=
     σ.injective ((hp.finEquivConnectedComponentsUnitSegment ν).injective (hσm.symm.trans hk))
   exact ⟨hw, hmk ▸ hm⟩
@@ -316,7 +315,7 @@ private theorem chartAt_center_symm_mul_mem_iff_of (hp : IsCoveringMap p)
   -- Off the centre, both points lie in `E`, on the filling chart.
   obtain ⟨w, rfl⟩ : ∃ w : 𝔻*, inclusion sdiff_subset w = d :=
     ⟨⟨d, d.property, fun h ↦ hd (Subtype.ext h)⟩, rfl⟩
-  let w' : 𝔻* := ⟨_, mul_mem_puncturedDisc_of_norm_eq_one hζ w⟩
+  let w' : 𝔻* := ⟨_, mul_mem_ball_zero_sdiff_singleton_of_norm_eq_one hζ w⟩
   have hw' : ζ * ((inclusion sdiff_subset w : ball (0 : ℂ) 1) : ℂ) =
       ((inclusion sdiff_subset w' : ball (0 : ℂ) 1) : ℂ) := by
     simp [w']
@@ -340,7 +339,6 @@ theorem incl_chart_overZero_mem_edge_iff (hp : IsCoveringMap p) (ν : p ⁻¹' {
     (Puncture.coe_coord_zero zeroBasePt).trans (by rw [coe_zeroBasePt]; norm_num)
   simp only [incl_mem_edge_iff]
   exact exists_mk_eq_σ_iff hp ν (q := .zero) (isOpenEmbedding_chart hp hfin _).continuous
-    (degree_ne_zero hp hfin _)
     (exists_coe_coord_chart_eq_pow_of_eq hp hfin (q := .zero)
       (congrArg Sigma.fst (sigmaEquiv_overZero (p := p) b)))
     mem_unitSegment_iff_coord_zero (y := zeroBasePt) hy (α := αZero)
@@ -369,7 +367,6 @@ theorem incl_chart_overOne_mem_edge_iff (hp : IsCoveringMap p) (ν : p ⁻¹' {b
     (Puncture.coe_coord_one oneBasePt).trans (by rw [coe_oneBasePt]; norm_num)
   simp only [incl_mem_edge_iff]
   exact exists_mk_eq_σ_iff hp ν (q := .one) (isOpenEmbedding_chart hp hfin _).continuous
-    (degree_ne_zero hp hfin _)
     (exists_coe_coord_chart_eq_pow_of_eq hp hfin (q := .one)
       (congrArg Sigma.fst (sigmaEquiv_overOne (p := p) b)))
     mem_unitSegment_iff_coord_one (y := oneBasePt) hy (α := αOne)
@@ -424,46 +421,6 @@ theorem chartAt_center_overOne_symm_mul_mem_edge_iff (hp : IsCoveringMap p)
 
 /-! ### Rotations at the points over `∞` -/
 
-/-- **A sector over the lower half-plane joins `w` to an `e`-th root.** If `w ∈ 𝔻*` has its `e`-th
-power in the lower half-plane, and `c` is a point of the lower half-plane in the unit disc, then `w`
-is joined to an `e`-th root of `c` by a path of `𝔻*` along which the `e`-th power stays in the lower
-half-plane. -/
-private theorem exists_path_pow_im_neg {e : ℕ} (he : e ≠ 0) (w : 𝔻*) (hw : ((w : ℂ) ^ e).im < 0)
-    {c : ℂ} (hc : c.im < 0) (hc1 : ‖c‖ < 1) :
-    ∃ (v : 𝔻*) (_ : (v : ℂ) ^ e = c) (γ : Path w v), ∀ t, (((γ t : 𝔻*) : ℂ) ^ e).im < 0 := by
-  set a := (w : ℂ) ^ e with ha
-  have ha0 : a ≠ 0 := fun h ↦ by simp [h] at hw
-  have ha1 : ‖a‖ < 1 := by
-    rw [ha, norm_pow]
-    exact pow_lt_one₀ (norm_nonneg _) (mem_ball_zero_iff.1 w.property.1) he
-  -- The segment `s` from `a` to `c` stays in the lower half-plane and in the unit disc.
-  let s : unitInterval → ℂ := fun t ↦ (1 - (t : ℝ)) • a + (t : ℝ) • c
-  have hs_im (t : unitInterval) : (s t).im < 0 :=
-    convex_halfSpace_im_lt 0 hw hc (sub_nonneg.2 t.property.2) t.property.1 (by ring)
-  have hs_norm (t : unitInterval) : ‖s t‖ < 1 :=
-    mem_ball_zero_iff.1 (convex_ball (0 : ℂ) 1 (mem_ball_zero_iff.2 ha1) (mem_ball_zero_iff.2 hc1)
-      (sub_nonneg.2 t.property.2) t.property.1 (by ring))
-  -- Its quotients by `a` avoid the closed negative real axis, so they have continuous `e`-th roots.
-  have hslit (t : unitInterval) : s t / a ∈ slitPlane := div_mem_slitPlane_of_im_neg hw (hs_im t)
-  let u : unitInterval → ℂ := fun t ↦ w * (s t / a) ^ ((e : ℂ)⁻¹)
-  have hu_pow (t : unitInterval) : u t ^ e = s t := by
-    simp only [u]
-    rw [mul_pow, cpow_nat_inv_pow _ he, ← ha, mul_div_cancel₀ _ ha0]
-  have hu_mem (t : unitInterval) : u t ∈ ball (0 : ℂ) 1 \ {0} := by
-    refine ⟨mem_ball_zero_iff.2 ?_, fun h ↦ ?_⟩
-    · have h := hs_norm t
-      rw [← hu_pow t, norm_pow] at h
-      exact (pow_lt_one_iff_of_nonneg (norm_nonneg _) he).1 h
-    · have h' := hu_pow t
-      rw [show u t = 0 from h, zero_pow he] at h'
-      simpa [← h'] using hs_im t
-  have hu_cont : Continuous u :=
-    continuous_const.mul (((by fun_prop : Continuous s).div_const a).cpow continuous_const hslit)
-  have hu0 : u 0 = w := by simp [u, s, ha0]
-  refine ⟨⟨u 1, hu_mem 1⟩, by rw [hu_pow]; simp [s],
-    ⟨⟨fun t ↦ ⟨u t, hu_mem t⟩, hu_cont.subtype_mk _⟩, Subtype.ext hu0, rfl⟩, fun t ↦ ?_⟩
-  simpa [hu_pow] using hs_im t
-
 /-- Along a continuous map `φ : 𝔻* → E` sending the points whose `e`-th power lies in the lower
 half-plane over the upper half-plane, a path along which the `e`-th power stays in the lower
 half-plane joins points of one component of the preimage of the upper half-plane. -/
@@ -477,6 +434,23 @@ private theorem mk_eq_mk_of_path {φ : 𝔻* → E} (hφ : Continuous φ) {e : �
   exact pathComponent_subset_component _
     ((joinedIn_iff_joined (F := p ⁻¹' upperHalfPlane) h₁ h₀).1
       ⟨(γ.map hφ).symm, fun t ↦ hφH _ (hγ _)⟩)
+
+/-- A point `w` of `𝔻*` whose `e`-th power lies in the lower half-plane is joined over that
+half-plane to an `e`-th root of the point `c`. -/
+private theorem exists_path_pow_im_neg {e : ℕ} (w : 𝔻*) (hw : ((w : ℂ) ^ e).im < 0)
+    {c : ℂ} (hc : c.im < 0) (hc1 : ‖c‖ < 1) :
+    ∃ (v : 𝔻*) (_ : (v : ℂ) ^ e = c) (γ : Path w v), ∀ t, (((γ t : 𝔻*) : ℂ) ^ e).im < 0 := by
+  have he : e ≠ 0 := by
+    rintro rfl
+    simp at hw
+  -- The part of the unit disc in the lower half-plane is path connected and misses `0`.
+  have hS0 : ball (0 : ℂ) 1 ∩ {z | z.im < 0} ⊆ ball 0 1 \ {0} := fun z hz ↦
+    ⟨hz.1, fun h ↦ by simpa [mem_singleton_iff.1 h] using hz.2⟩
+  have hcS : c ∈ ball (0 : ℂ) 1 ∩ {z | z.im < 0} := ⟨mem_ball_zero_iff.2 hc1, hc⟩
+  obtain ⟨v, hv, γ, hγ⟩ := exists_path_pow_mem
+    (((convex_ball 0 1).inter (convex_halfSpace_im_lt 0)).isPathConnected ⟨c, hcS⟩) hS0 w
+    ⟨((pow_mem_ball_zero_one_diff_singleton_iff he).2 w.property).1, hw⟩ hcS
+  exact ⟨v, hv, γ, fun t ↦ (hγ t).2⟩
 
 /-- The filling chart of an added point over `∞` goes over the upper half-plane exactly where its
 power is in the lower half-plane. -/
@@ -518,7 +492,7 @@ private theorem exists_mk_eq_σinf (hp : IsCoveringMap p) (ν : p ⁻¹' {basePt
   -- `αPlus` from the sheet `k`.
   have hc : (Puncture.inf.coord infBasePt : ℂ).im < 0 :=
     (mem_upperHalfPlane_iff_coord_inf _ _).1 pPlus_mem_upperHalfPlane
-  obtain ⟨v, hv, γ, hγ⟩ := exists_path_pow_im_neg he w ((hφH w).1 hw) hc
+  obtain ⟨v, hv, γ, hγ⟩ := exists_path_pow_im_neg w ((hφH w).1 hw) hc
     (mem_ball_zero_iff.1 (Puncture.inf.coord infBasePt).property.1)
   have hvH : p (chart p (overInf p b) v) ∈ upperHalfPlane := (hφH v).2 (by rw [hv]; exact hc)
   obtain ⟨m, hm⟩ := exists_eq_monodromy_α hp ν hφq (q := .inf) (y := infBasePt) (α := αPlus)
@@ -529,15 +503,15 @@ private theorem exists_mk_eq_σinf (hp : IsCoveringMap p) (ν : p ⁻¹' {basePt
   -- of `w'`, and it carries `v` to the end of the lift of `αPlus` from the sheet `σinf m`.
   have hζ := (isPrimitiveRoot_exp _ he).norm'_eq_one he
   let rot : C(𝔻*, 𝔻*) :=
-    ⟨fun u ↦ ⟨_, mul_mem_puncturedDisc_of_norm_eq_one hζ u⟩, by fun_prop⟩
+    ⟨fun u ↦ ⟨_, mul_mem_ball_zero_sdiff_singleton_of_norm_eq_one hζ u⟩, by fun_prop⟩
   have hrot (u : 𝔻*) : ((rot u : 𝔻*) : ℂ) ^ degree p (overInf p b) = (u : ℂ) ^ _ :=
-    exp_mul_pow he u
+    Complex.exp_two_pi_mul_I_div_mul_pow _ u
   obtain rfl : w' = rot w := Subtype.ext hw'
   have hvrot : chart p (overInf p b) (rot v) =
       hp.monodromy (.mk αPlus) (ν.symm ((hp.monodromyTriple ν).σinf m)) := by
     rw [← monodromy_δ_monodromy_α hp ν (q := .inf) (y := infBasePt) (α := αPlus) (δ := δInf)
       (hp.monodromyTriple_σinf ν) transport_δInf_eq_periphInf m]
-    exact (monodromy_δ_eq hp hφ he hφq (q := .inf) (y := infBasePt) (δ := δInf) coe_coord_δInf hv
+    exact (monodromy_δ_eq hp hφ hφq (q := .inf) (y := infBasePt) (δ := δInf) coe_coord_δInf hv
       rfl hm).symm
   have hw'H : p (chart p (overInf p b) (rot w)) ∈ upperHalfPlane :=
     (hφH _).2 (by rw [hrot]; exact (hφH w).1 hw)
@@ -559,12 +533,11 @@ theorem incl_chart_overInf_mem_upperTriangle_iff (hp : IsCoveringMap p)
         upperTriangle hp ν ((hp.monodromyTriple ν).σinf k) ↔
       PunctureFilling.incl (chart p) (chart p (overInf p b) w) ∈ upperTriangle hp ν k := by
   have hfin : Finite (p ⁻¹' {basePt}) := .of_equiv _ ν.symm
-  have he : degree p (overInf p b) ≠ 0 := degree_ne_zero hp hfin _
   simp only [incl_mem_upperTriangle_iff]
   refine ⟨fun ⟨hw'', hk⟩ ↦ ?_, fun ⟨hw, hk⟩ ↦ exists_mk_eq_σinf hp ν b hw' hw hk⟩
   -- `w` and `w'` have the same `e`-th power, so `w` goes over the upper half-plane as well.
   have hw : p (chart p (overInf p b) w) ∈ upperHalfPlane := by
-    rw [chart_overInf_mem_upperHalfPlane_iff hp hfin, ← exp_mul_pow he, ← hw',
+    rw [chart_overInf_mem_upperHalfPlane_iff hp hfin, ← Complex.exp_two_pi_mul_I_div_mul_pow, ← hw',
       ← chart_overInf_mem_upperHalfPlane_iff hp hfin]
     exact hw''
   -- The triangle of `w` is that of some sheet `m`, and rotation carries it to that of `σinf m`.

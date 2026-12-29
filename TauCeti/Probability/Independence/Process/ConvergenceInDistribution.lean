@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Independence.Process.HasIndepIncrements.Basic
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
+import TauCeti.Probability.Independence.Limit
 import TauCeti.Probability.Independence.Process.AppendIncrement
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
 import TauCeti.Topology.Algebra.Group.Metrizable
@@ -26,6 +27,10 @@ This is the convergence form of `ProbabilityTheory.HasIndepIncrements.identDistr
 the laws of the increments determine the finite-dimensional laws. The proof adds the times one by
 one in increasing order: the increment from the last time to the new one is independent of the
 values at the previous times, so it converges jointly with them.
+
+Conversely, the limit need not be assumed to have independent increments when the finite-dimensional
+laws converge: independent increments pass to such limits
+(`ProbabilityTheory.HasIndepIncrements.of_tendstoInDistribution`).
 -/
 
 public section
@@ -33,6 +38,30 @@ public section
 open MeasureTheory Filter Finset
 
 namespace ProbabilityTheory
+
+/-- **Independent increments pass to limits of the finite-dimensional laws.** If the processes
+`X i` have independent increments and their values at any finite set of times converge jointly in
+distribution to those of `Y`, then `Y` has independent increments. -/
+theorem HasIndepIncrements.of_tendstoInDistribution {ι T E Ω' : Type*} [Preorder T]
+    {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] [MeasurableSpace Ω'] {P : ∀ i, Measure (Ω i)}
+    [∀ i, IsProbabilityMeasure (P i)] {Q : Measure Ω'} [IsProbabilityMeasure Q] {l : Filter ι}
+    [l.NeBot] [TopologicalSpace E] [SecondCountableTopology E]
+    [TopologicalSpace.PseudoMetrizableSpace E] [Sub E] [ContinuousSub E] [MeasurableSpace E]
+    [BorelSpace E]
+    {X : ∀ i, T → Ω i → E} {Y : T → Ω' → E} (hX : ∀ i, HasIndepIncrements (X i) (P i))
+    (h : ∀ I : Finset T,
+      TendstoInDistribution (fun i ω (t : I) ↦ X i t ω) l (fun ω (t : I) ↦ Y t ω) P Q) :
+    HasIndepIncrements Y Q := by
+  classical
+  intro n t ht
+  -- The increments are a continuous function of the values at the times `t i`.
+  let c (i : Fin (n + 1)) : Finset.univ.image t :=
+    ⟨t i, Finset.mem_image_of_mem t (Finset.mem_univ i)⟩
+  have hc : Continuous fun (x : Finset.univ.image t → E) (i : Fin n) ↦
+      x (c i.succ) - x (c i.castSucc) :=
+    continuous_pi fun _ ↦ (continuous_apply _).sub (continuous_apply _)
+  exact .of_tendstoInDistribution (fun i ↦ hX i n t ht)
+    ((h (Finset.univ.image t)).continuous_comp hc)
 
 variable {ι T E Ω' : Type*} [LinearOrder T] [OrderBot T] {Ω : ι → Type*}
   [∀ i, MeasurableSpace (Ω i)] [MeasurableSpace Ω'] {P : ∀ i, Measure (Ω i)}

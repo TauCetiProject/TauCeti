@@ -422,4 +422,33 @@ theorem isIntegrable_of_span_eq_top {c : ModuleConnection d M} (hD : d.IsExtDeri
     (show c.curvature hD = 0 from LinearMap.ext_on h fun m hm ↦ by
       rw [c.curvature_apply, hm, map_zero, map_zero, LinearMap.zero_apply])
 
+/-- The curvature of `d.rankOneConnection ω` with respect to an exterior derivative `D` extending
+`d` sends `a` to `a ⊗ₜ D (ι A ω)`. -/
+@[simp]
+theorem curvature_rankOneConnection (hD : d.IsExtDeriv D) (ω : Ω) (a : A) :
+    (d.rankOneConnection ω).curvature hD a = a ⊗ₜ[A] D (ExteriorAlgebra.ι A ω) := by
+  have hanti :
+      ExteriorAlgebra.ι A ω * ExteriorAlgebra.ι A (d a) =
+        -(ExteriorAlgebra.ι A (d a) * ExteriorAlgebra.ι A ω) :=
+    eq_neg_of_add_eq_zero_left (ExteriorAlgebra.ι_add_mul_swap _ _)
+  simp only [curvature_apply, Derivation.rankOneConnection_apply, map_add, LinearMap.lTensor_tmul,
+    extDeriv_tmul, LinearMap.mulRight_apply, hD.map_ι_d, Derivation.map_one_eq_zero,
+    ExteriorAlgebra.ι_sq_zero, TensorProduct.tmul_zero, add_zero, zero_add, hanti,
+    TensorProduct.tmul_neg, neg_add_cancel_left]
+
+/-- The rank-one connection `d.rankOneConnection ω` is integrable for `hD` if and only if `ω` is
+closed (`D (ι A ω) = 0`). -/
+@[simp]
+theorem isIntegrable_rankOneConnection_iff (hD : d.IsExtDeriv D) (ω : Ω) :
+    (d.rankOneConnection ω).IsIntegrable hD ↔ D (ExteriorAlgebra.ι A ω) = 0 := by
+  rw [isIntegrable_iff]
+  constructor
+  · intro h
+    have h1 := h 1
+    rw [curvature_rankOneConnection] at h1
+    simpa only [TensorProduct.lid_tmul, one_smul, map_zero] using
+      congrArg (TensorProduct.lid A (ExteriorAlgebra A Ω)) h1
+  · intro h a
+    rw [curvature_rankOneConnection, h, TensorProduct.tmul_zero]
+
 end TauCeti.ModuleConnection

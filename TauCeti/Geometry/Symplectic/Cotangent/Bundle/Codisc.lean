@@ -12,6 +12,7 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Topology.VectorBundle.Affine
+import TauCeti.Topology.VectorBundle.Riemannian.OperatorNorm
 
 /-!
 # The unit codisc and cosphere bundles of a Riemannian manifold
@@ -381,20 +382,9 @@ theorem isCompact_codiscBundle_inter_preimage_proj {K : Set M} (hK : IsCompact K
   convert hK.norm_le_bundle_of_continuous (F := E →L[ℝ] ℝ)
     (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) continuous_norm_snd (fun x ↦ ?_) 1 using 1
   · ext; simp [and_comm]
-  -- In bundle coordinates, a covector is composed with the inverse tangent trivialization, which
-  -- is locally bounded.
-  set e := trivializationAt E (TangentSpace I) x
-  obtain ⟨C, -, hC⟩ := eventually_norm_symmL_trivializationAt_lt E (fun x : M ↦ TangentSpace I x) x
-  refine ⟨C, ?_⟩
-  filter_upwards [hC, e.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' x)]
-    with y hy hyb p
-  rw [Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ (by simpa [e] using hyb),
-    mul_comm]
-  simp only [hom_trivializationAt, Trivialization.continuousLinearMap_apply,
-    Trivial.fiberBundle_trivializationAt', Trivial.continuousLinearMapAt_trivialization,
-    ContinuousLinearMap.id_comp]
-  exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
-    (mul_le_mul_of_nonneg_left hy.le (norm_nonneg _))
+  · exact (isContinuousFiberNorm_norm E
+      (fun x : M ↦ TangentSpace I x)).exists_eventually_norm_continuousLinearMapAt_hom_le
+        (E₂ := Trivial M ℝ) (isContinuousFiberNorm_trivial M ℝ) x
 
 /-- The unit cosphere bundle over a compact subset of a Riemannian manifold is compact. -/
 theorem isCompact_cosphereBundle_inter_preimage_proj {K : Set M} (hK : IsCompact K) :

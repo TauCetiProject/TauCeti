@@ -55,8 +55,10 @@ compare Čech cohomology with derived-functor cohomology on compact Hausdorff sp
   short exact sequences of sheaves.
 * `CategoryTheory.ShortComplex.ShortExact.δ_comp_toCechCohomology_app`: on a cover for which the
   sequence of Čech complexes is short exact, the connecting map is that of the Čech complexes.
+* `CategoryTheory.ShortComplex.ShortExact.isIso_cechCohomology_map_cokernelDesc`: the Čech
+  cohomology of `F₃` is that of the presheaf cokernel of `F₁ ⟶ F₂`.
 * `CategoryTheory.ShortComplex.ShortExact.isIso_cechCohomologyδ_succ_of_isFlasque` and
-  `CategoryTheory.ShortComplex.ShortExact.epi_cechCohomologyδ_zero_of_isFlasque`: dimension
+  `CategoryTheory.ShortComplex.ShortExact.epi_cechCohomologyδ_of_isFlasque`: dimension
   shifting along a short exact sequence with flasque middle term, on compact normal spaces.
 
 ## References
@@ -139,8 +141,9 @@ variable [HasSheafify (Opens.grothendieckTopology X) (ModuleCat.{u} R)]
 
 /-- The map from the presheaf cokernel of `F₁ ⟶ F₂` to `F₃` induces isomorphisms on Čech
 cohomology. -/
-private lemma isIso_cechCohomology_map_cokernelToX₃ (hS : S.ShortExact) (n : ℕ) :
-    IsIso ((cechCohomology X (ModuleCat.{u} R) n).map (cokernelToX₃ S)) := by
+theorem isIso_cechCohomology_map_cokernelDesc (hS : S.ShortExact) (n : ℕ) :
+    IsIso ((cechCohomology X (ModuleCat.{u} R) n).map
+      (cokernel.desc S.f.hom S.g.hom (S.map (sheafToPresheaf _ _)).zero)) := by
   have := hS.isIso_presheafToSheaf_map_cokernelDesc
   refine isIso_cechCohomology_map_of_isIso_sheafification _ ?_ ?_ n
   · exact IsZero.of_epi ((cokernel.π S.f.hom).app (Opposite.op ⊥))
@@ -154,7 +157,7 @@ private lemma isIso_cechCohomology_map_cokernelToX₃ (hS : S.ShortExact) (n : �
 def cechCohomologyδ (hS : S.ShortExact) (n : ℕ) :
     (cechCohomology X (ModuleCat.{u} R) n).obj S.X₃.obj ⟶
       (cechCohomology X (ModuleCat.{u} R) (n + 1)).obj S.X₁.obj :=
-  have := isIso_cechCohomology_map_cokernelToX₃ hS n
+  have := isIso_cechCohomology_map_cokernelDesc hS n
   inv ((cechCohomology X (ModuleCat.{u} R) n).map (cokernelToX₃ S)) ≫
     TauCeti.CategoryTheory.cechCohomologyδ (S := presheafCokernelSequence S)
       PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h)
@@ -168,7 +171,7 @@ private lemma cechCohomology_map_cokernelToX₃_comp_δ (hS : S.ShortExact) (n :
       TauCeti.CategoryTheory.cechCohomologyδ (S := presheafCokernelSequence S)
         PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h)
         (presheafCokernelSequence_map_shortExact hS) n := by
-  have := isIso_cechCohomology_map_cokernelToX₃ hS n
+  have := isIso_cechCohomology_map_cokernelDesc hS n
   rw [cechCohomologyδ, IsIso.hom_inv_id_assoc]
 
 /-- **Characterization of the connecting map.** For a short exact sequence `T` of presheaves of
@@ -230,7 +233,7 @@ theorem cechCohomologyδ_naturality (hS : S.ShortExact)
         rw [cokernel.π_desc_assoc]
         exact congrArg (sheafToPresheaf _ _).map φ.comm₂₃ }
   have h := hS'.cechCohomologyδ_naturality_of_presheaf (presheafCokernelSequence_shortExact hS) χ n
-  have := isIso_cechCohomology_map_cokernelToX₃ hS n
+  have := isIso_cechCohomology_map_cokernelDesc hS n
   rw [← cancel_epi ((cechCohomology X (ModuleCat.{u} R) n).map (cokernelToX₃ S)),
     cechCohomology_map_cokernelToX₃_comp_δ_assoc, ← Functor.map_comp_assoc]
   exact h
@@ -299,7 +302,7 @@ theorem cechCohomologyδ_comp (hS : S.ShortExact) (n : ℕ) :
 /-- Exactness of `Hⁿ(X, F₁) ⟶ Hⁿ(X, F₂) ⟶ Hⁿ(X, F₃)`. -/
 theorem cechCohomology_exact₂ (hS : S.ShortExact) (n : ℕ) :
     (S.map (sheafToPresheaf _ _ ⋙ cechCohomology X (ModuleCat.{u} R) n)).Exact := by
-  have := isIso_cechCohomology_map_cokernelToX₃ hS n
+  have := isIso_cechCohomology_map_cokernelDesc hS n
   have h := TauCeti.CategoryTheory.cechCohomology_exact₂ (S := presheafCokernelSequence S)
     PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) (presheafCokernelSequence_map_shortExact hS) n
   refine ShortComplex.exact_of_iso ?_ h
@@ -311,7 +314,7 @@ theorem cechCohomology_exact₂ (hS : S.ShortExact) (n : ℕ) :
 /-- Exactness of `Hⁿ(X, F₂) ⟶ Hⁿ(X, F₃) ⟶ Hⁿ⁺¹(X, F₁)`. -/
 theorem cechCohomology_exact₃ (hS : S.ShortExact) (n : ℕ) :
     (ShortComplex.mk _ _ (hS.cechCohomology_comp_δ n)).Exact := by
-  have := isIso_cechCohomology_map_cokernelToX₃ hS n
+  have := isIso_cechCohomology_map_cokernelDesc hS n
   have h := TauCeti.CategoryTheory.cechCohomology_exact₃ (S := presheafCokernelSequence S)
     PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) (presheafCokernelSequence_map_shortExact hS) n
   refine ShortComplex.exact_of_iso ?_ h
@@ -323,7 +326,7 @@ theorem cechCohomology_exact₃ (hS : S.ShortExact) (n : ℕ) :
 /-- Exactness of `Hⁿ(X, F₃) ⟶ Hⁿ⁺¹(X, F₁) ⟶ Hⁿ⁺¹(X, F₂)`. -/
 theorem cechCohomology_exact₁ (hS : S.ShortExact) (n : ℕ) :
     (ShortComplex.mk _ _ (hS.cechCohomologyδ_comp n)).Exact := by
-  have := isIso_cechCohomology_map_cokernelToX₃ hS n
+  have := isIso_cechCohomology_map_cokernelDesc hS n
   have h := TauCeti.CategoryTheory.cechCohomology_exact₁ (S := presheafCokernelSequence S)
     PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) (presheafCokernelSequence_map_shortExact hS) n
   refine ShortComplex.exact_of_iso ?_ h
@@ -348,6 +351,17 @@ variable {X : TopCat.{u}} {R : Type u} [Ring R]
   [CompactSpace X] [NormalSpace X]
   [(Opens.grothendieckTopology X).WEqualsLocallyBijective (ModuleCat.{u} R)]
 
+/-- **Dimension shifting, surjectivity.** On a compact normal space, if the middle term of
+`0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` is flasque, the connecting map `Hⁿ(X, F₃) ⟶ Hⁿ⁺¹(X, F₁)` is an
+epimorphism; its kernel is the image of `Hⁿ(X, F₂)`
+(`CategoryTheory.ShortComplex.ShortExact.cechCohomology_exact₃`). -/
+theorem epi_cechCohomologyδ_of_isFlasque (hS : S.ShortExact)
+    [TopCat.Presheaf.IsFlasque S.X₂.obj] (n : ℕ) :
+    Epi (hS.cechCohomologyδ n) :=
+  (ShortComplex.exact_iff_epi _
+    ((isZero_cechCohomology_succ_of_isFlasque S.X₂ n).eq_of_tgt _ _)).1
+    (hS.cechCohomology_exact₁ n)
+
 /-- **Dimension shifting.** On a compact normal space, if the middle term of
 `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` is flasque, the connecting map `Hⁿ⁺¹(X, F₃) ⟶ Hⁿ⁺²(X, F₁)` is an
 isomorphism. -/
@@ -358,21 +372,7 @@ theorem isIso_cechCohomologyδ_succ_of_isFlasque (hS : S.ShortExact)
     (ShortComplex.exact_iff_mono _
       ((isZero_cechCohomology_succ_of_isFlasque S.X₂ n).eq_of_src _ _)).1
       (hS.cechCohomology_exact₃ (n + 1))
-  have : Epi (hS.cechCohomologyδ (n + 1)) :=
-    (ShortComplex.exact_iff_epi _
-      ((isZero_cechCohomology_succ_of_isFlasque S.X₂ (n + 1)).eq_of_tgt _ _)).1
-      (hS.cechCohomology_exact₁ (n + 1))
+  have := hS.epi_cechCohomologyδ_of_isFlasque (n + 1)
   exact isIso_of_mono_of_epi _
-
-/-- **Dimension shifting in degree zero.** On a compact normal space, if the middle term of
-`0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` is flasque, the connecting map `H⁰(X, F₃) ⟶ H¹(X, F₁)` is an
-epimorphism; its kernel is the image of `H⁰(X, F₂)`
-(`CategoryTheory.ShortComplex.ShortExact.cechCohomology_exact₃`). -/
-theorem epi_cechCohomologyδ_zero_of_isFlasque (hS : S.ShortExact)
-    [TopCat.Presheaf.IsFlasque S.X₂.obj] :
-    Epi (hS.cechCohomologyδ 0) :=
-  (ShortComplex.exact_iff_epi _
-    ((isZero_cechCohomology_succ_of_isFlasque S.X₂ 0).eq_of_tgt _ _)).1
-    (hS.cechCohomology_exact₁ 0)
 
 end CategoryTheory.ShortComplex.ShortExact

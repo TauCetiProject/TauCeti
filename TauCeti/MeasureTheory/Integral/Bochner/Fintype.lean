@@ -22,6 +22,10 @@ and the domination coefficient can be any real number.
 ## Main results
 
 * `MeasureTheory.integral_comp_eq_sum_measureReal_preimage_singleton`.
+* `MeasureTheory.integral_apply_eq_sum_setIntegral_preimage_singleton`: for any measure, the
+  integral of `x ↦ F (Y x) x` is the sum over `b` of the integrals of `F b` over the fibres of `Y`.
+  `MeasureTheory.integrable_apply_iff_forall_integrableOn_preimage_singleton` is the corresponding
+  integrability criterion.
 * `MeasureTheory.integral_comp_smul_eq_sum_smul_setIntegral_preimage_singleton`: for any measure,
   a factor `c (Y x)` comes out of the integral over each fibre of `Y` as the scalar `c b`.
 * `MeasureTheory.sum_norm_setIntegral_preimage_singleton_le`: the integrals of `g` over the
@@ -52,26 +56,44 @@ theorem integral_comp_eq_sum_measureReal_preimage_singleton {Ω β E : Type*} [M
 
 section Fibres
 
-variable {α β 𝕜 E : Type*} [MeasurableSpace α] {μ : Measure α} [Fintype β]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] {Y : α → β} {g : α → E}
+variable {α β 𝕜 E : Type*} [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup E]
+  {Y : α → β} {g : α → E} {F : β → α → E}
+
+/-- If every fibre of `Y : α → β`, with `β` finite, is measurable, then `x ↦ F (Y x) x` is
+integrable exactly when each `F b` is integrable on the fibre of `Y` over `b`. -/
+theorem integrable_apply_iff_forall_integrableOn_preimage_singleton [Finite β]
+    (hY : ∀ b, MeasurableSet (Y ⁻¹' {b})) :
+    Integrable (fun x ↦ F (Y x) x) μ ↔ ∀ b, IntegrableOn (F b) (Y ⁻¹' {b}) μ := by
+  rw [← integrableOn_univ, ← Set.preimage_univ (f := Y), ← Set.iUnion_of_singleton β,
+    Set.preimage_iUnion, integrableOn_finite_iUnion]
+  exact forall_congr' fun b ↦
+    integrableOn_congr_fun (fun x (hx : Y x = b) ↦ by simp only [hx]) (hY b)
+
+variable [Fintype β] [NormedSpace ℝ E]
 
 /-- **Splitting an integral along the fibres of a finitely valued map.** If every fibre of
-`Y : α → β`, with `β` finite, is measurable and `g` is integrable, then
+`Y : α → β`, with `β` finite, is measurable and each `F b` is integrable on the fibre over `b`, then
+`∫ F (Y x) x ∂μ = ∑ b, ∫ x in Y ⁻¹' {b}, F b x ∂μ`. -/
+theorem integral_apply_eq_sum_setIntegral_preimage_singleton
+    (hY : ∀ b, MeasurableSet (Y ⁻¹' {b})) (hF : ∀ b, IntegrableOn (F b) (Y ⁻¹' {b}) μ) :
+    ∫ x, F (Y x) x ∂μ = ∑ b, ∫ x in Y ⁻¹' {b}, F b x ∂μ := by
+  have hdisj : Pairwise (Function.onFun Disjoint fun b : β ↦ Y ⁻¹' {b}) := fun b b' hbb' ↦
+    (Set.disjoint_singleton.2 hbb').preimage Y
+  rw [← setIntegral_univ, ← Set.preimage_univ (f := Y), ← Set.iUnion_of_singleton β,
+    Set.preimage_iUnion, integral_iUnion_fintype hY hdisj fun _ ↦
+      ((integrable_apply_iff_forall_integrableOn_preimage_singleton hY).2 hF).integrableOn]
+  exact Finset.sum_congr rfl fun b _ ↦
+    setIntegral_congr_fun (hY b) fun x (hx : Y x = b) ↦ by simp only [hx]
+
+/-- If every fibre of `Y : α → β`, with `β` finite, is measurable and `g` is integrable, then
 `∫ c (Y x) • g x ∂μ = ∑ b, c b • ∫ x in Y ⁻¹' {b}, g x ∂μ` for every `c : β → 𝕜`. -/
 theorem integral_comp_smul_eq_sum_smul_setIntegral_preimage_singleton [NontriviallyNormedField 𝕜]
     [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E] (hY : ∀ b, MeasurableSet (Y ⁻¹' {b}))
     (hg : Integrable g μ) (c : β → 𝕜) :
     ∫ x, c (Y x) • g x ∂μ = ∑ b, c b • ∫ x in Y ⁻¹' {b}, g x ∂μ := by
-  have hfibre (b : β) : Set.EqOn (fun x ↦ c (Y x) • g x) (fun x ↦ c b • g x) (Y ⁻¹' {b}) :=
-    fun x (hx : Y x = b) ↦ by simp only [hx]
-  have hdisj : Pairwise (Function.onFun Disjoint fun b : β ↦ Y ⁻¹' {b}) := fun b b' hbb' ↦
-    (Set.disjoint_singleton.2 hbb').preimage Y
-  rw [← setIntegral_univ, ← Set.preimage_univ (f := Y), ← Set.iUnion_of_singleton β,
-    Set.preimage_iUnion, integral_iUnion_fintype hY hdisj fun b ↦
-      IntegrableOn.congr_fun (hg.integrableOn.smul (c b)) (hfibre b).symm (hY b)]
-  refine Finset.sum_congr rfl fun b _ ↦ ?_
-  rw [← integral_smul]
-  exact setIntegral_congr_fun (hY b) (hfibre b)
+  simp_rw [← integral_smul]
+  exact integral_apply_eq_sum_setIntegral_preimage_singleton (F := fun b x ↦ c b • g x) hY
+    fun b ↦ (hg.smul (c b)).integrableOn
 
 /-- The integrals of an integrable `g` over the measurable fibres of a finitely valued map have
 total norm at most `∫ ‖g‖`. -/

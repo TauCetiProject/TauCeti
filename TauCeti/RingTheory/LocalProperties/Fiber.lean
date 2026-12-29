@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.LocalProperties.Basic
 import Mathlib.RingTheory.Support
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -166,30 +167,16 @@ theorem bijective_iff_forall_bijective_lTensor_residueField [Module.Finite R M] 
   have hsurj : Function.Surjective f :=
     (surjective_iff_forall_surjective_lTensor_residueField f).mpr fun p ↦ (h p).2
   refine ⟨?_, hsurj⟩
-  -- `f` has a section `s` since `N` is projective, so `x ↦ x - s (f x)` retracts `M` onto the
-  -- kernel `K` of `f`. Hence `κ(p) ⊗ K → κ(p) ⊗ M` is injective, and its composite with the
-  -- injective map `κ(p) ⊗ f` vanishes, so the finite module `K` has zero fibres.
-  obtain ⟨s, hs⟩ := Module.projective_lifting_property f LinearMap.id hsurj
+  -- `N` is flat and finitely presented, so the kernel of `f` is finite, and its fibres vanish
+  -- because the fibres of `f` are injective.
   have : Module.FinitePresentation R N := Module.finitePresentation_of_projective R N
   have : Module.Finite R (ker f) :=
     Module.Finite.iff_fg.mpr (Module.FinitePresentation.fg_ker f hsurj)
-  let r : M →ₗ[R] ker f := codRestrict (ker f) (LinearMap.id - s ∘ₗ f) fun x ↦ by
-    simp [← comp_apply f s, hs]
-  have hr : r ∘ₗ (ker f).subtype = LinearMap.id := by
-    ext ⟨x, hx⟩
-    simp [r, mem_ker.mp hx]
   rw [← ker_eq_bot, ← Submodule.subsingleton_iff_eq_bot]
   refine (Module.subsingleton_iff_forall_subsingleton_residueField_tensorProduct (R := R)).mpr
-    fun p ↦ ?_
-  have hinj : Function.Injective ((ker f).subtype.lTensor p.asIdeal.ResidueField) := by
-    refine Function.LeftInverse.injective (g := r.lTensor p.asIdeal.ResidueField) fun z ↦ ?_
-    rw [← comp_apply, ← lTensor_comp, hr, lTensor_id, id_apply]
-  have hzero : f.lTensor p.asIdeal.ResidueField ∘ₗ (ker f).subtype.lTensor p.asIdeal.ResidueField
-      = 0 := by
-    rw [← lTensor_comp, comp_ker_subtype, lTensor_zero]
-  refine ⟨fun x y ↦ hinj ((h p).1 ?_)⟩
-  rw [← comp_apply (f.lTensor _), ← comp_apply (f.lTensor _), hzero, LinearMap.zero_apply,
-    LinearMap.zero_apply]
+    fun p ↦ subsingleton_tensorProduct_ker hsurj ?_
+  rw [baseChange_eq_lTensor]
+  exact (h p).1
 
 /-- A surjection from a finite module onto a projective module is bijective as soon as, at every
 prime, the fibre of the source has dimension at most the fibre of the target. -/

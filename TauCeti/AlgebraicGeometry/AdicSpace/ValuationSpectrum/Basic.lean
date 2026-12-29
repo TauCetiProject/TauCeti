@@ -420,6 +420,16 @@ lemma mem_basicOpen_iff_valuation (f s : A) (v : Spv A) :
     v ∈ basicOpen f s ↔ v.valuation f ≤ v.valuation s ∧ v.valuation s ≠ 0 := by
   rw [mem_basicOpen_iff, ← valuation_le_iff, ← valuation_le_iff, map_zero, nonpos_iff_eq_zero]
 
+/-- Comparison with a unit defines a closed strict inequality on the valuation spectrum. -/
+theorem isClosed_setOfPred_valuation_lt {b : A} (hb : IsUnit b) (a : A) :
+    IsClosed {v : Spv A | v.valuation a < v.valuation b} := by
+  rw [← isOpen_compl_iff]
+  convert isOpen_basicOpen b a using 1
+  ext v
+  simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, not_lt, mem_basicOpen_iff_valuation]
+  exact (and_iff_left_of_imp fun h ↦
+    ((pos_iff_ne_zero.mpr (hb.map v.valuation).ne_zero).trans_le h).ne').symm
+
 /-- The support of `v : Spv A` equals the support of its canonical valuation. -/
 lemma supp_eq_valuation_supp (v : Spv A) : v.supp = v.valuation.supp :=
   @ValuativeRel.supp_eq_valuation_supp A _ v.toValuativeRel
