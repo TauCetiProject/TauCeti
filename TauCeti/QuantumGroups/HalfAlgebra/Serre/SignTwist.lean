@@ -16,10 +16,11 @@ Let `D` be a Cartan datum and `uᵢ` signs with `uᵢ^(-aᵢⱼ) = uⱼ^(-aⱼ�
 with coefficients `uᵢ^(r(r - 1)/2) cᵢ(r)` is a twist of the one with coefficients `cᵢ(r)`, for any
 `cᵢ(r)` in any commutative ring: there are signs `σᵢⱼ` with `σᵢᵢ = 1` and `σᵢⱼ σⱼᵢ = uᵢ^(-aᵢⱼ)` for
 `i ≠ j`, and the operators `x ↦ θᵢ Pᵢ x`, where `Pᵢ` is the automorphism `θⱼ ↦ σᵢⱼ θⱼ`, satisfy the
-relations with coefficients `cᵢ(r)`. Applied to `1` they give a linear map that sends every
-word to a multiple of the same word by a scalar whose square is `1`. The assumptions are symmetric
-in the two families of coefficients, so over a field the graded pieces of the two algebras have the
-same dimension.
+relations with coefficients `cᵢ(r)`. Applied to `1` they give a linear map that sends the word
+`θ_(i₁) ⋯ θ_(iₙ)` to its multiple by the product of the `σ_(iₚ iₛ)` with `p < s`, a scalar whose
+square is `1`. The assumptions are symmetric in the two families of coefficients, and the same signs
+`σᵢⱼ` give the inverse map. So the two algebras are isomorphic as graded modules, and their graded
+pieces have the same rank.
 
 For `cᵢ(r) = 1 / r!` in characteristic zero, the coefficients `uᵢ^(r(r - 1)/2) / r!` are the values
 at `v = uᵢ` of `1 / [r]!`, where `[r]!` is the quantum factorial as a Laurent polynomial in `v`. The
@@ -29,8 +30,9 @@ Relations of this kind define the target of the quantum Frobenius map on positiv
 
 ## Main results
 
-* `TauCeti.SerrePresentation.exists_linearMap_twist`: the linear map.
-* `TauCeti.SerrePresentation.finrank_gradedPiece_eq_of_twist`: the equality of dimensions.
+* `TauCeti.SerrePresentation.exists_linearEquiv_twist`: the linear equivalence. It maps each graded
+  piece onto the piece of the same degree.
+* `TauCeti.SerrePresentation.finrank_gradedPiece_eq_of_twist`: the equality of ranks.
 
 ## References
 
@@ -105,81 +107,103 @@ private theorem serreSumWithCoefficients_twist (hu : ∀ i, u i ^ 2 = 1)
     ring
   rw [key, h, zero_mul, smul_zero, LinearMap.zero_apply]
 
+/-- The product of the `σ iₚ iₛ` with `p < s`, for the word `i₁, …, iₙ`. -/
+private def wordSign (σ : ι → ι → k) : List ι → k
+  | [] => 1
+  | i :: l => wordSign σ l * (l.map (σ i)).prod
+
+private theorem wordSign_sq {σ : ι → ι → k} (hσ2 : ∀ i j, σ i j ^ 2 = 1) (l : List ι) :
+    wordSign σ l ^ 2 = 1 := by
+  have h (i : ι) (l : List ι) : (l.map (σ i)).prod ^ 2 = 1 := by
+    induction l with
+    | nil => simp
+    | cons j l ih => rw [List.map_cons, List.prod_cons, mul_pow, hσ2, ih, one_mul]
+  induction l with
+  | nil => simp [wordSign]
+  | cons i l ih => rw [wordSign, mul_pow, ih, h, one_mul]
+
+/-- One direction of the equivalence, for given signs `σ`: if `uᵢ² = σᵢⱼ² = σᵢᵢ = 1` and
+`σᵢⱼ σⱼᵢ = uᵢ^(-aᵢⱼ)` for `i ≠ j`, there is a linear map from the Serre algebra with coefficients
+`c₁ᵢ(n)` to the one with coefficients `uᵢ^(n(n - 1)/2) c₁ᵢ(n)` that multiplies each word by
+`wordSign σ`. -/
+private theorem exists_linearMap_wordSign (hu : ∀ i, u i ^ 2 = 1)
+    (hc : ∀ i n, c i n = u i ^ n.choose 2 * c₁ i n) {σ : ι → ι → k} (hσ1 : ∀ i, σ i i = 1)
+    (hσ2 : ∀ i j, σ i j ^ 2 = 1)
+    (hσ : ∀ i j, i ≠ j → σ i j * σ j i = u i ^ (-D.cartan i j).toNat) :
+    ∃ E : HalfSerre D c₁ →ₗ[k] HalfSerre D c, ∀ l : List ι,
+      E (l.map (generator D c₁)).prod = wordSign σ l • (l.map (generator D c)).prod := by
+  let P (i : ι) : HalfSerre D c →ₐ[k] HalfSerre D c :=
+    lift D c (fun j => σ i j • generator D c j) fun a b hab => by
+      rw [serreSumWithCoefficients_smul, serreSumWithCoefficients_generator D c hab, smul_zero]
+  have hP (i j : ι) : P i (generator D c j) = σ i j • generator D c j := lift_generator _ _ _ _ j
+  let Ψ : HalfSerre D c₁ →ₐ[k] Module.End k (HalfSerre D c) :=
+    lift D c₁ _ (serreSumWithCoefficients_twist hu hc hσ1 hσ2 hσ hP)
+  have hΨ (i : ι) (x) : Ψ (generator D c₁ i) x = generator D c i * P i x := by
+    rw [lift_generator, LinearMap.comp_apply, LinearMap.mulLeft_apply, AlgHom.toLinearMap_apply]
+  have hPl (i : ι) (l : List ι) : P i (l.map (generator D c)).prod =
+      (l.map (σ i)).prod • (l.map (generator D c)).prod := by
+    induction l with
+    | nil => simp
+    | cons j l ih => simp only [List.map_cons, List.prod_cons, map_mul, hP, ih, smul_mul_smul_comm]
+  refine ⟨LinearMap.applyₗ (1 : HalfSerre D c) ∘ₗ Ψ.toLinearMap, fun l => ?_⟩
+  simp only [LinearMap.comp_apply, LinearMap.applyₗ_apply_apply, AlgHom.toLinearMap_apply]
+  induction l with
+  | nil => simp [wordSign]
+  | cons i l ih =>
+    simp only [List.map_cons, List.prod_cons, map_mul, mul_apply_eq_comp, ih, map_smul, hΨ, hPl,
+      mul_smul_comm, smul_smul, wordSign]
+
 /-- **Twisting the Serre relations by signs.** Let `uᵢ² = 1` and `uᵢ^(-aᵢⱼ) = uⱼ^(-aⱼᵢ)` for
-`i ≠ j`. There is a linear map from the Serre algebra with coefficients `c₁ᵢ(n)` to the one with
-coefficients `uᵢ^(n(n - 1)/2) c₁ᵢ(n)` that sends every word in the generators to a multiple `t` of
-the same word with `t² = 1`. -/
-theorem exists_linearMap_twist (hu : ∀ i, u i ^ 2 = 1)
+`i ≠ j`. Over any commutative ring there is a linear equivalence from the Serre algebra with
+coefficients `c₁ᵢ(n)` to the one with coefficients `uᵢ^(n(n - 1)/2) c₁ᵢ(n)` that sends every word in
+the generators to a multiple `t` of the same word with `t² = 1`. It maps the graded piece of each
+degree onto the graded piece of the same degree. -/
+theorem exists_linearEquiv_twist (hu : ∀ i, u i ^ 2 = 1)
     (hsym : ∀ i j, i ≠ j → u i ^ (-D.cartan i j).toNat = u j ^ (-D.cartan j i).toNat)
     (hc : ∀ i n, c i n = u i ^ n.choose 2 * c₁ i n) :
-    ∃ E : HalfSerre D c₁ →ₗ[k] HalfSerre D c, ∀ l : List ι, ∃ t : k, t ^ 2 = 1 ∧
-      E (l.map (generator D c₁)).prod = t • (l.map (generator D c)).prod := by
+    ∃ E : HalfSerre D c₁ ≃ₗ[k] HalfSerre D c,
+      (∀ l : List ι, ∃ t : k, t ^ 2 = 1 ∧
+        E (l.map (generator D c₁)).prod = t • (l.map (generator D c)).prod) ∧
+      ∀ ν, (gradedPiece D c₁ ν).map (E : HalfSerre D c₁ →ₗ[k] HalfSerre D c) =
+        gradedPiece D c ν := by
   obtain ⟨σ, hσ1, hσs, hσ⟩ := exists_diag_eq_one_mul_swap_eq_of_symm
     (fun i j => u i ^ (-D.cartan i j).toNat) hsym
   have hσ2 (i j : ι) : σ i j ^ 2 = 1 := by
     rcases hσs i j with h | h
     · rw [h, one_pow]
     · rw [h, ← pow_mul, mul_comm, pow_mul, hu, one_pow]
-  let P (i : ι) : HalfSerre D c →ₐ[k] HalfSerre D c :=
-    lift D c (fun j => σ i j • generator D c j) fun a b hab => by
-      rw [serreSumWithCoefficients_smul, serreSumWithCoefficients_generator D c hab, smul_zero]
-  have hP (i j : ι) : P i (generator D c j) = σ i j • generator D c j := lift_generator _ _ _ _ j
-  let Q (i : ι) : Module.End k (HalfSerre D c) :=
-    LinearMap.mulLeft k (generator D c i) ∘ₗ (P i).toLinearMap
-  have hQ (i : ι) (x) : Q i x = generator D c i * P i x := by
-    simp only [Q, LinearMap.comp_apply, LinearMap.mulLeft_apply, AlgHom.toLinearMap_apply]
-  have hserre := serreSumWithCoefficients_twist hu hc hσ1 hσ2 hσ hP
-  let Ψ : HalfSerre D c₁ →ₐ[k] Module.End k (HalfSerre D c) := lift D c₁ Q hserre
-  refine ⟨LinearMap.applyₗ (1 : HalfSerre D c) ∘ₗ Ψ.toLinearMap, fun l => ?_⟩
-  have hPl (i : ι) (l : List ι) : ∃ t : k, t ^ 2 = 1 ∧
-      P i (l.map (generator D c)).prod = t • (l.map (generator D c)).prod := by
-    induction l with
-    | nil => exact ⟨1, one_pow 2, by simp⟩
-    | cons j l ih =>
-      obtain ⟨t, ht, h⟩ := ih
-      refine ⟨σ i j * t, by rw [mul_pow, hσ2, ht, one_mul], ?_⟩
-      rw [List.map_cons, List.prod_cons, map_mul, hP, h, smul_mul_smul_comm]
-  simp only [LinearMap.comp_apply, LinearMap.applyₗ_apply_apply, AlgHom.toLinearMap_apply]
-  induction l with
-  | nil => exact ⟨1, one_pow 2, by simp⟩
-  | cons i l ih =>
-    obtain ⟨t, ht, h⟩ := ih
-    obtain ⟨t', ht', h'⟩ := hPl i l
-    refine ⟨t * t', by rw [mul_pow, ht, ht', one_mul], ?_⟩
-    have hi : Ψ (generator D c₁ i) = Q i := lift_generator _ _ _ _ i
-    simp only [List.map_cons, List.prod_cons, map_mul, mul_apply_eq_comp, h, map_smul, hi, hQ, h',
-      mul_smul_comm, smul_smul]
+  have hc' (i : ι) (n : ℕ) : c₁ i n = u i ^ n.choose 2 * c i n := by
+    rw [hc, ← mul_assoc, ← mul_pow, ← pow_two, hu, one_pow, one_mul]
+  have ht (l : List ι) : wordSign σ l * wordSign σ l = 1 := by rw [← pow_two, wordSign_sq hσ2]
+  -- The same signs `σ` work in both directions, and the scalars of a word multiply to `1`.
+  obtain ⟨E, hE⟩ := exists_linearMap_wordSign hu hc hσ1 hσ2 hσ
+  obtain ⟨F, hF⟩ := exists_linearMap_wordSign hu hc' hσ1 hσ2 hσ
+  have hid {c : ι → ℕ → k} (f : Module.End k (HalfSerre D c))
+      (hf : ∀ l : List ι, f (l.map (generator D c)).prod = (l.map (generator D c)).prod) :
+      f = LinearMap.id := by
+    refine LinearMap.eqLocus_eq_top.1 (top_le_iff.1 ?_)
+    rw [← iSup_gradedPiece D c]
+    exact iSup_le fun ν => (GradedAlgebra.wordSpan_le_iff ν _).2 fun l _ => hf l
+  refine ⟨.ofLinearMap E F (hid _ fun l => ?_) (hid _ fun l => ?_),
+    fun l => ⟨wordSign σ l, wordSign_sq hσ2 l, hE l⟩, fun ν => le_antisymm ?_ ?_⟩
+  · rw [LinearMap.comp_apply, hF, map_smul, hE, smul_smul, ht, one_smul]
+  · rw [LinearMap.comp_apply, hE, map_smul, hF, smul_smul, ht, one_smul]
+  · refine Submodule.map_le_iff_le_comap.2 ((GradedAlgebra.wordSpan_le_iff ν _).2 fun l hl => ?_)
+    have h := Submodule.smul_mem _ (wordSign σ l)
+      (GradedAlgebra.prod_mem_wordSpan_of_eq (R := k) (e := generator D c) hl)
+    rwa [← hE] at h
+  · refine (GradedAlgebra.wordSpan_le_iff ν _).2 fun l hl =>
+      ⟨_, Submodule.smul_mem _ (wordSign σ l) (GradedAlgebra.prod_mem_wordSpan_of_eq hl), ?_⟩
+    exact (map_smul E _ _).trans (by rw [hE, smul_smul, ht, one_smul])
 
-section Field
-
-variable {k : Type*} [Field k] {c c₁ : ι → ℕ → k} {u : ι → k}
-
-/-- One inequality of `finrank_gradedPiece_eq_of_twist`. -/
-private theorem finrank_gradedPiece_le_of_twist (hu : ∀ i, u i ^ 2 = 1)
-    (hsym : ∀ i j, i ≠ j → u i ^ (-D.cartan i j).toNat = u j ^ (-D.cartan j i).toNat)
-    (hc : ∀ i n, c i n = u i ^ n.choose 2 * c₁ i n) (ν : ι →₀ ℕ) :
-    Module.finrank k (gradedPiece D c ν) ≤ Module.finrank k (gradedPiece D c₁ ν) := by
-  obtain ⟨E, hE⟩ := exists_linearMap_twist hu hsym hc
-  have hle : gradedPiece D c ν ≤ (gradedPiece D c₁ ν).map E := by
-    refine (GradedAlgebra.wordSpan_le_iff ν _).2 fun l hl => ?_
-    obtain ⟨t, ht, h⟩ := hE l
-    exact ⟨t • (l.map (generator D c₁)).prod,
-      Submodule.smul_mem _ _ (GradedAlgebra.prod_mem_wordSpan_of_eq hl),
-      by rw [map_smul, h, smul_smul, ← pow_two, ht, one_smul]⟩
-  exact (Submodule.finrank_mono hle).trans (Submodule.finrank_map_le E _)
-
-/-- **The dimensions at signs.** Let `uᵢ² = 1` and `uᵢ^(-aᵢⱼ) = uⱼ^(-aⱼᵢ)` for `i ≠ j`. Over a
-field, the graded pieces of the Serre algebra with coefficients `uᵢ^(n(n - 1)/2) c₁ᵢ(n)` have the
-same dimension as those of the Serre algebra with coefficients `c₁ᵢ(n)`. -/
+/-- **The ranks at signs.** Let `uᵢ² = 1` and `uᵢ^(-aᵢⱼ) = uⱼ^(-aⱼᵢ)` for `i ≠ j`. Over any
+commutative ring, the graded pieces of the Serre algebra with coefficients `uᵢ^(n(n - 1)/2) c₁ᵢ(n)`
+have the same `finrank` as those of the Serre algebra with coefficients `c₁ᵢ(n)`. -/
 theorem finrank_gradedPiece_eq_of_twist (hu : ∀ i, u i ^ 2 = 1)
     (hsym : ∀ i j, i ≠ j → u i ^ (-D.cartan i j).toNat = u j ^ (-D.cartan j i).toNat)
     (hc : ∀ i n, c i n = u i ^ n.choose 2 * c₁ i n) (ν : ι →₀ ℕ) :
     Module.finrank k (gradedPiece D c ν) = Module.finrank k (gradedPiece D c₁ ν) := by
-  have hc' (i : ι) (n : ℕ) : c₁ i n = u i ^ n.choose 2 * c i n := by
-    rw [hc, ← mul_assoc, ← mul_pow, ← pow_two, hu, one_pow, one_mul]
-  exact (finrank_gradedPiece_le_of_twist hu hsym hc ν).antisymm
-    (finrank_gradedPiece_le_of_twist hu hsym hc' ν)
-
-end Field
+  obtain ⟨E, -, hE⟩ := exists_linearEquiv_twist hu hsym hc
+  rw [← hE ν, E.finrank_map_eq]
 
 end TauCeti.SerrePresentation

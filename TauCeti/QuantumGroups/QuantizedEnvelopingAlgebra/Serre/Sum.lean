@@ -464,16 +464,16 @@ theorem exists_pow_serreLength_mul_eq_of_serreSum_eq_zero {A : Type*} [Semiring 
 /-- Let `u² = b² = 1` and `a * b = u ^ (n - 1)`. Then the products `a ^ r * b ^ (n - r)` are, up to
 a factor which does not depend on `r`, the powers of `u` with exponent
 `r.choose 2 + (n - r).choose 2`. -/
-theorem pow_mul_pow_sub_eq_of_mul_eq_pow {R : Type*} [CommRing R] {u a b : R} {n r : ℕ}
+theorem pow_mul_pow_sub_eq_of_mul_eq_pow {M : Type*} [CommMonoid M] {u a b : M} {n r : ℕ}
     (hr : r ≤ n) (hu : u ^ 2 = 1) (hb : b ^ 2 = 1) (hab : a * b = u ^ (n - 1)) :
     a ^ r * b ^ (n - r) = b ^ n * u ^ n.choose 2 * (u ^ r.choose 2 * u ^ (n - r).choose 2) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hr
   rw [Nat.add_sub_cancel_left]
   have h1 : a ^ r * b ^ m = b ^ (r + m) * u ^ ((r + m - 1) * r) := by
     have hb' : (b ^ r) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul, hb, one_pow]
-    calc a ^ r * b ^ m = (a * b) ^ r * b ^ m * b ^ r := by
-          rw [mul_pow]; linear_combination -(a ^ r * b ^ m) * hb'
-      _ = _ := by rw [hab, ← pow_mul, pow_add]; ring
+    calc a ^ r * b ^ m = a ^ r * b ^ m * (b ^ r) ^ 2 := by rw [hb', mul_one]
+      _ = b ^ (r + m) * (a * b) ^ r := by rw [mul_pow, pow_add, pow_two]; ac_rfl
+      _ = _ := by rw [hab, ← pow_mul]
   have h2 : (r + m - 1) * r + 2 * m.choose 2 =
       (r + m).choose 2 + (r.choose 2 + m.choose 2) := by
     have h3 := Nat.add_choose_two_add_choose_two m r
@@ -481,8 +481,7 @@ theorem pow_mul_pow_sub_eq_of_mul_eq_pow {R : Type*} [CommRing R] {u a b : R} {n
     omega
   have h5 : u ^ ((r + m - 1) * r) = u ^ ((r + m - 1) * r + 2 * m.choose 2) := by
     rw [pow_add, pow_mul u 2, hu, one_pow, mul_one]
-  rw [h1, h5, h2]
-  ring
+  rw [h1, h5, h2, pow_add u, pow_add u, mul_assoc]
 
 private theorem neg_pow_pow_sub_eq {R : Type*} [CommRing R] {u : R} {n r : ℕ} (hr : r ≤ n)
     (hu : u ^ 2 = 1) : (-u ^ (n - 1)) ^ (n - r) =
