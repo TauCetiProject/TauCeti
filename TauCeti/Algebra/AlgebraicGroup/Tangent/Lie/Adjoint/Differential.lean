@@ -31,6 +31,9 @@ On the native counit-derivation Lie algebra, transport along `Derivation.cotange
 identifies the differential with `LieAlgebra.ad`
 (`TauCeti.differential_transport_adjointComodule_eq_ad`).
 
+The differential of the adjoint representation is injective exactly when the center of the Lie
+algebra is zero (`TauCeti.differential_adjointComodule_injective_iff`).
+
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), §10.d, 10.18–10.23.
@@ -133,6 +136,21 @@ theorem differential_adjointComodule_cotangentLinearEquiv
   ext y
   rw [Derivation.differential_adjointComodule, ← Derivation.cotangentDualLieEquiv_apply,
     LieEquiv.symm_apply_apply, LieAlgebra.ad_apply]
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- Let the cotangent space of an affine group at the identity be finite projective. Then the Lie
+algebra acts faithfully on itself by the differential of the adjoint representation exactly when its
+center is zero. -/
+theorem differential_adjointComodule_injective_iff :
+    Function.Injective (Comodule.differential (R := R) (H := H)
+      (M := Module.Dual R (Bialgebra.CotangentSpace R H))) ↔
+      LieAlgebra.center R (Module.Dual R (Bialgebra.CotangentSpace R H)) = ⊥ := by
+  have h : Comodule.differential (R := R) (H := H)
+      (M := Module.Dual R (Bialgebra.CotangentSpace R H)) ∘
+        Derivation.cotangentLinearEquiv (R := R) (A := H) = LieAlgebra.ad R _ :=
+    funext differential_adjointComodule_cotangentLinearEquiv
+  rw [← LieAlgebra.self_module_ker_eq_center, ← LieAlgebra.ad_ker_eq_self_module_ker,
+    LieHom.ker_eq_bot, ← h, EquivLike.injective_comp]
 
 /-- When the augmentation cotangent space is finite projective, the differentiated adjoint
 comodule, transported along `Derivation.cotangentDualLieEquiv` to the native counit-derivation

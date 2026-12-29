@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import TauCeti.Probability.RandomSums.Norm
+import Mathlib.MeasureTheory.Function.UniformIntegrable
+import TauCeti.Analysis.Normed.Lp.PiLp.ExponentComparison
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
 import TauCeti.MeasureTheory.Function.Lp.PiLp
@@ -20,6 +22,11 @@ independent coefficients of law `ν` has `r`-th moment `n ^ (1 / r)` times the s
 moment of `ν` (`MeasureTheory.Measure.lawNorm_eq_of_norm_sum_smul_eq`): the `ℓʳ` sum and the
 `Lʳ` seminorm can be interchanged, and every coordinate has the law `ν`.
 
+If the `ℓʳ` norm is only an upper bound, `‖∑ i, c i • y i‖ ≤ ‖c‖_{ℓʳ}`, and `ν` has a finite
+moment of order `s < r`, then the `s`-th random norms are `o(n ^ (1 / s))`, uniformly over all
+such tuples (`MeasureTheory.MemLp.exists_lawNorm_le_of_norm_sum_smul_le`). No higher moment of `ν`
+is needed: the large coefficients are truncated.
+
 For a finite family indexed by a sigma type, all rows sharing one family of independent
 coefficients, Minkowski's inequality for mixed norms compares the `ℓᵖ` norm of the `r`-th row
 moments with the `Lʳ` seminorm of the `ℓᵖ` tuple of row sums: the former is the larger one when
@@ -30,7 +37,7 @@ when `r ≤ p` (`MeasureTheory.Measure.eLpNorm_count_lawNorm_le_eLpNorm_toLp_sum
 public section
 
 open MeasureTheory
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
 
@@ -61,6 +68,62 @@ theorem lawNorm_eq_of_norm_sum_smul_eq {y : Fin n → F}
     _ = _ := by
       rw [eLpNorm_const _ hr₀ (NeZero.ne _), Measure.count_univ, one_div]
       simp
+
+omit [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜] in
+/-- **Random sums of vectors dominated by `ℓʳₙ`.** Let `1 ≤ s ≤ r` and let `ν` have a finite
+`s`-th moment. For every `ε ≠ 0` there is a finite `K` such that any `n` vectors `y i` with
+`‖∑ i, c i • y i‖ ≤ ‖c‖_{ℓʳ}` for all scalar tuples `c` have `s`-th random norm at most
+`K * n ^ (1 / r) + ε * n ^ (1 / s)`. In particular, for `s < r` these random norms are
+`o(n ^ (1 / s))`, even when `ν` has no finite moment beyond the `s`-th. -/
+theorem _root_.MeasureTheory.MemLp.exists_lawNorm_le_of_norm_sum_smul_le {s : ℝ≥0∞}
+    [Fact (1 ≤ s)] (hν : MemLp id s ν) (hsr : s ≤ r) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ K : ℝ≥0, ∀ (n : ℕ) (y : Fin n → F),
+      (∀ c : Fin n → 𝕜, ‖∑ i, c i • y i‖ ≤ ‖WithLp.toLp r c‖) →
+        lawNorm ν s y ≤ K * (n : ℝ≥0∞) ^ r.toReal⁻¹ + ε * (n : ℝ≥0∞) ^ s.toReal⁻¹ := by
+  have hs₀ : s ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ s)).ne'
+  obtain ⟨M, -, hM⟩ := hν.eLpNorm_indicator_norm_ge_pos_le (pos_iff_ne_zero.2 hε)
+  refine ⟨M.toNNReal, fun n y hy ↦ ?_⟩
+  -- Split the coefficients according to whether their norm is at least `M`.
+  set B : Set 𝕜 := {z | M ≤ ‖z‖₊}
+  have hB : NullMeasurableSet B ν := nullMeasurableSet_le aemeasurable_const
+    hν.aestronglyMeasurable.nnNorm.aemeasurable.coe_nnreal_real
+  have hu : AEStronglyMeasurable (B.indicator id : 𝕜 → 𝕜) ν := hν.aestronglyMeasurable.indicator₀ hB
+  have hw : AEStronglyMeasurable (Bᶜ.indicator id : 𝕜 → 𝕜) ν :=
+    hν.aestronglyMeasurable.indicator₀ hB.compl
+  have hmeas {f : 𝕜 → 𝕜} (hf : AEStronglyMeasurable f ν) :
+      AEStronglyMeasurable (fun z : Fin n → 𝕜 ↦ ∑ i, f (z i) • y i) (Measure.pi fun _ ↦ ν) :=
+    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
+      (hf.comp_measurePreserving (measurePreserving_eval (fun _ : Fin n ↦ ν) i)).smul_const (y i)
+  have hsplit : (fun z : Fin n → 𝕜 ↦ ∑ i, z i • y i) =
+      (fun z ↦ ∑ i, Bᶜ.indicator id (z i) • y i) + fun z ↦ ∑ i, B.indicator id (z i) • y i := by
+    funext z
+    simp only [Pi.add_apply, ← Finset.sum_add_distrib, ← add_smul]
+    exact Finset.sum_congr rfl fun i _ ↦ by
+      rw [Set.indicator_compl_add_self_apply, id]
+  rw [lawNorm_def, hsplit]
+  refine (eLpNorm_add_le (Fact.out : 1 ≤ s)).trans (add_le_add ?_ ?_)
+  · -- The small coefficients contribute at most the `ℓʳ` norm of a constant tuple.
+    have hw' (z : 𝕜) : ‖Bᶜ.indicator id z‖ₑ ≤ M.toNNReal := by
+      by_cases hz : z ∈ B
+      · simp [hz]
+      · simpa [hz, eNorm_eq_nnNorm] using NNReal.le_toNNReal_of_coe_le (not_le.1 hz).le
+    refine (eLpNorm_le_of_ae_eNorm_bound (hmeas hw) (.of_forall fun z ↦
+      (eNorm_le_iff_norm_le.2 (hy fun i ↦ Bᶜ.indicator id (z i))).trans
+        ((eLpNorm_count_eq_enorm_toLp _).symm.trans_le <|
+          eLpNorm_le_of_ae_eNorm_bound .of_discrete (.of_forall fun i ↦ hw' (z i))))).trans_eq ?_
+    simp
+  · -- The large coefficients are small in `Lˢ`, and the `ℓʳ` norm is at most the `ℓˢ` norm.
+    refine (eLpNorm_mono_eNorm (hmeas hu) fun z ↦ eNorm_le_iff_norm_le.2 <|
+      (hy fun i ↦ B.indicator id (z i)).trans <| PiLp.norm_toLp_ofLp_le_of_le
+        (WithLp.toLp s fun i ↦ B.indicator id (z i)) hs₀ hsr).trans ?_
+    have hcoord (i : Fin n) : eLpNorm (fun z : Fin n → 𝕜 ↦ B.indicator id (z i)) s
+        (Measure.pi fun _ ↦ ν) = eLpNorm (B.indicator id) s ν :=
+      eLpNorm_comp_measurePreserving hu (measurePreserving_eval (fun _ : Fin n ↦ ν) i)
+    rw [← eLpNorm_count_eLpNorm_eval_piLp]
+    simp only [hcoord]
+    refine (eLpNorm_le_of_ae_eNorm_bound .of_discrete
+      (.of_forall fun _ ↦ (eNorm_eq_self _).trans_le hM)).trans_eq ?_
+    simp
 
 section Rows
 

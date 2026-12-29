@@ -74,11 +74,7 @@ private theorem latticeMap_mul_transvectionUnit_smul_standard (g : GL (Fin n) R�
       (GeneralLinearGroup.map (HahnSeries.mapRingHom (algebraMap R B)) g *
         transvectionUnit hij (HahnSeries.single (-m) (f.hom a))) •
           standard B⟦X⟧ B⸨X⸩ (Fin n) := by
-  have hf : HahnSeries.mapRingHom (Γ := ℤ) (algebraMap R B) =
-      (HahnSeries.mapRingHom f.hom.toRingHom).comp (HahnSeries.mapRingHom (algebraMap R A)) := by
-    rw [← HahnSeries.mapRingHom_comp]
-    exact congrArg _ f.hom.comp_algebraMap.symm
-  simp [hf]
+  simp
 
 /-- **The root curve** through the lattice `g R⟦X⟧ⁿ` in the direction of the root `eᵢ - eⱼ`: the
 morphism from the affine line over `R` to the lattice functor of `GL_n` which sends `a ∈ A` to the
@@ -108,6 +104,20 @@ theorem latticeRootCurve_app_zero (g : GL (Fin n) R⸨X⸩) (hij : i ≠ j) (m :
       GeneralLinearGroup.map (HahnSeries.mapRingHom (algebraMap R A)) g •
         standard A⟦X⟧ A⸨X⸩ (Fin n) := by
   rw [latticeRootCurve_app_apply, map_zero, transvectionUnit_zero, mul_one]
+
+/-- The value at `a` of the root curve through `diag(X^λ) R⟦X⟧ⁿ` is the translate of
+`diag(X^λ) A⟦X⟧ⁿ` by `xᵢⱼ(X^(λᵢ - λⱼ - m) a)`. -/
+theorem latticeRootCurve_diagonal_app (lam : Fin n → ℤ) (hij : i ≠ j) (m : ℤ)
+    (A : CommAlgCat.{u} R) (a : A) :
+    (latticeRootCurve (GeneralLinearGroup.diagonal fun l ↦ (unitX : R⸨X⸩ˣ) ^ lam l) hij m).app A a =
+      transvectionUnit hij (HahnSeries.single (lam i - lam j - m) a) •
+        diagonal lam (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : A⟦X⟧)) := by
+  rw [latticeRootCurve_app_apply, map_diagGL, ← diagGL_smul_standard, smul_smul,
+    transvectionUnit_mul_diagGL]
+  simp only [map_zpow, LaurentSeries.map_mapRingHom_unitX,
+    LaurentSeries.algebraMap_isUnit_X_unit_eq_unitX, ← _root_.zpow_neg,
+    LaurentSeries.val_unitX_zpow, HahnSeries.single_mul_single, one_mul, mul_one]
+  rw [show -lam i + (lam i - lam j - m) + lam j = -m by ring]
 
 /-- The base change of the value of the root curve at `a` along `f` is its value at `f a`. -/
 theorem latticeMap_latticeRootCurve_app (g : GL (Fin n) R⸨X⸩) (hij : i ≠ j) (m : ℤ)

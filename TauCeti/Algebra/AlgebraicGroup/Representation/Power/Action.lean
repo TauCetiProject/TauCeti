@@ -41,14 +41,21 @@ representations of `Q^I`. This additional datum is the structure
   and `W` along the fold map `I ⊕ I → I`, the functor for `I` is the tensor product of its values at
   `V` and `W`.
 
+* TauCeti.PowerRepAction.externalTensorTripleIso compares three finite blocks.
+
 ## Main results
 
 * `TauCeti.PowerRepAction.ρ_tensorUnit`: `I → Γ` acts trivially on the value at the trivial
   representation.
 * `TauCeti.PowerRepAction.ρ_comp_pullbackIso_hom`: the comparison for `f` is equivariant.
+* `TauCeti.PowerRepAction.ρ_repPullbackProjective_eq_one`: the legs outside the image of `f` act
+  trivially on the value at a pullback along `f`.
 * `TauCeti.PowerRepAction.externalTensorIso_hom_naturality` and
   `TauCeti.PowerRepAction.diagonalFusionIso_hom_naturality`: the comparisons for the external tensor
   product and for the fusion are natural in both representations.
+
+* `TauCeti.PowerRepAction.externalTensorTripleIso_hom_naturality`: the three-block comparison
+  is natural in all three representations.
 
 ## References
 
@@ -153,6 +160,19 @@ theorem ρ_comp_pullbackIso_inv (f : I → J) (V : PowerRep R H I) (γ : J → �
   -- identify the source of `comm` with `((T.functor I).obj V).V` and the action of
   -- `funLeftMonoidHom Γ f γ`.
   exact ((T.pullbackIso f).inv.app V).comm γ
+
+/-- An element of `J → Γ` whose components at the image of `f : I → J` are trivial acts trivially on
+the value at a pullback along `f`. -/
+theorem ρ_repPullbackProjective_eq_one {f : I → J} {γ : J → Γ} (hγ : γ ∘ f = 1)
+    (V : PowerRep R H I) :
+    ((T.functor J).obj ((repPullbackProjective R H f).obj V)).ρ γ = 1 := by
+  have : IsIso ((T.pullbackIso f).hom.app V).hom :=
+    inferInstanceAs (IsIso ((Action.forget E _).map ((T.pullbackIso f).hom.app V)))
+  ext
+  rw [← cancel_mono ((T.pullbackIso f).hom.app V).hom, ρ_comp_pullbackIso_hom, hγ, map_one,
+    End.one_asHom, End.one_asHom, Category.id_comp]
+  -- The source of this identity is written with `Action.res`, as in `ρ_comp_pullbackIso_hom`.
+  exact Category.comp_id _
 
 /-- The comparison for `f : I → J` is natural in the representation, as an equation between
 underlying morphisms in `E`. -/
@@ -271,6 +291,59 @@ theorem diagonalFusionIso_hom_naturality {V V' W W' : PowerRep R H I} (a : V ⟶
   simp only [diagonalFusionIso, Iso.trans_hom, Iso.app_hom, Functor.mapIso_hom, Category.assoc]
   rw [reassoc_of% h, ← Functor.map_comp_assoc, externalTensorIso_hom_naturality,
     Functor.map_comp_assoc, Action.externalProductFoldIso_hom_naturality]
+
+variable {K : Type} [Finite K]
+
+/-- The comparison for three blocks of legs, with the last two grouped together. -/
+noncomputable def externalTensorTripleIso (V : PowerRep R H I) (W : PowerRep R H J)
+    (U : PowerRep R H K) :
+    (T.functor (I ⊕ J ⊕ K)).obj (PowerRep.externalTensor V (PowerRep.externalTensor W U)) ≅
+      Action.externalProduct ((T.functor I).obj V)
+        (Action.externalProduct ((T.functor J).obj W) ((T.functor K).obj U)) :=
+  T.externalTensorIso V (PowerRep.externalTensor W U) ≪≫
+    Action.externalProductIso (Iso.refl _) (T.externalTensorIso W U)
+
+/-- The underlying comparison first separates the first block, then the last two. -/
+@[simp]
+theorem externalTensorTripleIso_hom_hom (V : PowerRep R H I) (W : PowerRep R H J)
+    (U : PowerRep R H K) :
+    (T.externalTensorTripleIso V W U).hom.hom =
+      (T.externalTensorIso V (PowerRep.externalTensor W U)).hom.hom ≫
+        (𝟙 ((T.functor I).obj V).V ⊗ₘ (T.externalTensorIso W U).hom.hom) := by
+  rw [externalTensorTripleIso, Iso.trans_hom, Action.comp_hom, Action.externalProductIso_hom,
+    Iso.refl_hom]
+  have h := Action.externalProductHom_hom (𝟙 ((T.functor I).obj V)) (T.externalTensorIso W U).hom
+  rw [Action.id_hom] at h
+  exact congrArg (fun g ↦ (T.externalTensorIso V (PowerRep.externalTensor W U)).hom.hom ≫ g) h
+
+/-- The inverse comparison first combines the last two blocks. -/
+@[simp]
+theorem externalTensorTripleIso_inv_hom (V : PowerRep R H I) (W : PowerRep R H J)
+    (U : PowerRep R H K) :
+    (T.externalTensorTripleIso V W U).inv.hom =
+      (𝟙 ((T.functor I).obj V).V ⊗ₘ (T.externalTensorIso W U).inv.hom) ≫
+        (T.externalTensorIso V (PowerRep.externalTensor W U)).inv.hom := by
+  rw [externalTensorTripleIso, Iso.trans_inv, Action.comp_hom, Action.externalProductIso_inv,
+    Iso.refl_inv]
+  have h := Action.externalProductHom_hom (𝟙 ((T.functor I).obj V)) (T.externalTensorIso W U).inv
+  rw [Action.id_hom] at h
+  exact congrArg (fun g ↦ g ≫ (T.externalTensorIso V (PowerRep.externalTensor W U)).inv.hom) h
+
+/-- The three-block comparison is natural in all three representations. -/
+@[reassoc]
+theorem externalTensorTripleIso_hom_naturality {V V' : PowerRep R H I}
+    {W W' : PowerRep R H J} {U U' : PowerRep R H K}
+    (a : V ⟶ V') (b : W ⟶ W') (c : U ⟶ U') :
+    (T.functor (I ⊕ J ⊕ K)).map
+        (PowerRep.externalTensorMap a (PowerRep.externalTensorMap b c)) ≫
+      (T.externalTensorTripleIso V' W' U').hom =
+    (T.externalTensorTripleIso V W U).hom ≫ Action.externalProductHom ((T.functor I).map a)
+      (Action.externalProductHom ((T.functor J).map b) ((T.functor K).map c)) := by
+  simp only [externalTensorTripleIso, Iso.trans_hom, Action.externalProductIso_hom,
+    Iso.refl_hom, Category.assoc]
+  rw [T.externalTensorIso_hom_naturality_assoc]
+  rw [← Action.externalProductHom_comp, ← Action.externalProductHom_comp]
+  rw [Category.comp_id, Category.id_comp, T.externalTensorIso_hom_naturality]
 
 end PowerRepAction
 

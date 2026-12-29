@@ -13,8 +13,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Ba
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import Mathlib.LinearAlgebra.Matrix.Unique
-import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Semilocal
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
@@ -39,10 +39,9 @@ with `q = (Nat.card k : K) ≠ 0`, this factors as
 
 ## Main results
 
-* `TauCeti.index_blockTriangularGroup_notMem_range_mul_card`: relates the index of the two-block
+* `TauCeti.index_blockTriangularGroup_notMem_range_mul_card`,
+  `TauCeti.index_blockTriangularGroup_mem_range_mul_card`: relate the index of either two-block
   parabolic subgroup times `Nat.card (GL r R)` to the index of the column-frame stabilizer.
-* `TauCeti.index_blockTriangularGroup_mem_range_mul_card`: the dual version for the opposite
-  two-block parabolic subgroup, obtained by inverse transpose.
 * `TauCeti.index_stabilizer_submatrix_one`: computes the index of the column-frame stabilizer over
   any field `k`.
 * `TauCeti.index_blockTriangularGroup_singleton_eq_geom_sum`: over a finite field `k`, the
@@ -165,31 +164,19 @@ theorem index_blockTriangularGroup_mem_range_mul_card (u : r ↪ n)
     (blockTriangularGroup R fun i : n ↦ decide (i ∈ range u)).index * Nat.card (GL r R) =
       (MulAction.stabilizer (GL n R) ((1 : Matrix n n R).submatrix id u)).index := by
   classical
-  let e : GL n R ≃* GL n R := Matrix.GeneralLinearGroup.inverseTranspose
-  have hmap : (blockTriangularGroup R fun i : n ↦ decide (i ∉ range u)).map (e : GL n R →* GL n R) =
-      blockTriangularGroup R fun i : n ↦ decide (i ∈ range u) := by
+  have hmap : Subgroup.map (GeneralLinearGroup.inverseTranspose (n := n) (A := R)).toMonoidHom
+      (blockTriangularGroup R fun i : n ↦ decide (i ∈ range u)) =
+      blockTriangularGroup R fun i : n ↦ decide (i ∉ range u) := by
     ext g
-    rw [← MulEquiv.toMonoidHom_eq_coe e, Subgroup.mem_map_equiv]
-    simp only [e, Matrix.GeneralLinearGroup.inverseTranspose_symm, mem_blockTriangularGroup_iff,
-      Matrix.BlockTriangular, Matrix.GeneralLinearGroup.coe_inverseTranspose,
-      Matrix.transpose_apply]
-    constructor
-    · intro hg i j hij
-      have hinv := Matrix.blockTriangular_inv_of_blockTriangular
-        (b := fun i : n ↦ decide (i ∈ range u)) (M := ((g⁻¹ : GL n R) : Matrix n n R))
-        (fun a b hab ↦ hg (by
-          simp only [Bool.lt_iff, decide_eq_false_iff_not, decide_eq_true_eq, not_not] at hab ⊢
-          exact ⟨hab.2, hab.1⟩))
-      simpa [Matrix.coe_units_inv] using hinv hij
-    · intro hg i j hij
-      have hinv := Matrix.blockTriangular_inv_of_blockTriangular
-        (b := fun i : n ↦ decide (i ∈ range u)) (M := (g : Matrix n n R)) hg
-      have h' : decide (i ∈ range u) < decide (j ∈ range u) := by
-        simp only [Bool.lt_iff, decide_eq_false_iff_not, decide_eq_true_eq, not_not] at hij ⊢
-        exact ⟨hij.2, hij.1⟩
-      simpa [Matrix.coe_units_inv] using hinv h'
-  rw [← hmap, Subgroup.index_map_equiv]
-  exact index_blockTriangularGroup_notMem_range_mul_card R u
+    rw [Subgroup.mem_map_equiv, ← Subgroup.inv_mem_iff]
+    simp only [GeneralLinearGroup.inverseTranspose_symm, ← map_inv,
+      mem_blockTriangularGroup_iff, Matrix.BlockTriangular,
+      GeneralLinearGroup.coe_inverseTranspose, inv_inv, Matrix.transpose_apply]
+    refine ⟨fun h i j hij ↦ h (i := j) (j := i) (by simpa [Bool.lt_iff, and_comm] using hij),
+      fun h i j hij ↦ h (i := j) (j := i) (by simpa [Bool.lt_iff, and_comm] using hij)⟩
+  rw [← Subgroup.index_map_equiv _ GeneralLinearGroup.inverseTranspose]
+  exact (congrArg (·.index * Nat.card (GL r R)) hmap).trans
+    (index_blockTriangularGroup_notMem_range_mul_card R u)
 
 end Parabolic
 

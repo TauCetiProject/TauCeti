@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Adjoint
 public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.IdentityComponent
+import TauCeti.Algebra.AlgebraicGroup.Centralizer.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Basic
 import TauCeti.Algebra.AlgebraicGroup.Reductive.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Unipotent
@@ -39,12 +43,20 @@ reductive Lie algebra `Lie N`, it follows that `x` is central in `Lie N`
 (`Representation.mem_center_of_mem_invariants_of_isNilpotent_ad`). So `U` is a unipotent subgroup of
 the reductive group `N°` with central Lie algebra, and it is trivial.
 
+The formation of centralizers commutes with extension of the base field, and linear reductivity can
+be tested after such an extension. So over any field of characteristic zero the scheme-theoretic
+centralizer of a homomorphism `L → G` between linearly reductive groups, with `G` of finite type, is
+linearly reductive.
+
 ## Main results
 
 * `TauCeti.HopfIdeal.linearlyReductive_quotient_sup_pointCentralizer`: the centralizer of `Γ` in `N`
   is linearly reductive.
 * `TauCeti.HopfIdeal.linearlyReductive_quotient_sup_pointCentralizer_of_linearlyReductive`: the case
   where `Γ` consists of the rational points of a linearly reductive closed subgroup.
+* `TauCeti.linearlyReductiveCommHopfAlgProperty.quotient_centralizerHopfIdeal`: over any field of
+  characteristic zero, the centralizer of a homomorphism `L → G` of linearly reductive groups with
+  `G` of finite type is linearly reductive. Here `L` need not be of finite type.
 
 ## References
 
@@ -163,3 +175,52 @@ theorem linearlyReductive_quotient_sup_pointCentralizer_of_linearlyReductive {I 
     (hI.isSemisimpleRepresentation_adjointRepresentation_comp K hK)
 
 end TauCeti.HopfIdeal
+
+namespace TauCeti.linearlyReductiveCommHopfAlgProperty
+
+variable {k : Type u} [Field k] [CharZero k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} {C : Type u}
+  [CommRing C] [HopfAlgebra k C]
+
+/-- The case of an algebraically closed field of `quotient_centralizerHopfIdeal`. -/
+private theorem quotient_centralizerHopfIdeal_of_isAlgClosed [IsAlgClosed k]
+    (hH : linearlyReductiveCommHopfAlgProperty k H.obj)
+    (hC : linearlyReductiveCommHopfAlgProperty k (.of k C)) (π : H →ₐc[k] C) :
+    linearlyReductiveCommHopfAlgProperty k
+      (FiniteTypeCommHopfAlgCat.quotient H (BialgHom.centralizerHopfIdeal π)).obj := by
+  -- The centralizer of `L → G` is that of the image of `L`, which is a reduced closed subgroup.
+  let f : H.obj ⟶ .of k C := _root_.CommHopfAlgCat.ofHom π
+  have hι := CommHopfAlgCat.imageι_injective f
+  have hcen : BialgHom.centralizerHopfIdeal π =
+      BialgHom.centralizerHopfIdeal (CommHopfAlgCat.mkImage f).hom := by
+    have h := BialgHom.centralizerHopfIdeal_comp_eq_of_isPure (CommHopfAlgCat.mkImage f).hom
+      (CommHopfAlgCat.imageι f).hom (LinearMap.isPure_of_exact_of_flat hι
+        (LinearMap.exact_map_mkQ_range _) (Submodule.mkQ_surjective _))
+    rwa [← _root_.CommHopfAlgCat.hom_comp, CommHopfAlgCat.mkImage_comp_imageι] at h
+  have : IsReduced (CommHopfAlgCat.image f) := HopfAlgebra.isReduced_of_charZero k _
+  have hbot : linearlyReductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H ⊥).obj :=
+    (linearlyReductiveCommHopfAlgProperty k).prop_of_iso
+      ((ObjectProperty.ι _).mapIso (FiniteTypeCommHopfAlgCat.quotientBotIso H)).symm hH
+  have h := HopfIdeal.linearlyReductive_quotient_sup_pointCentralizer_of_linearlyReductive
+    HopfIdeal.isNormal_bot hbot (K := HopfIdeal.ker f.hom)
+      (.of_injective (CommHopfAlgCat.imageι f) hι hC)
+  rwa [bot_sup_eq, ← _root_.CommHopfAlgCat.range_mapDomain_mkQuotient,
+    BialgHom.pointCentralizer_range_mapDomain, ← hcen] at h
+
+/-- **The centralizer of a homomorphism of linearly reductive groups is linearly reductive.** Over a
+field of characteristic zero, let `G` be a linearly reductive affine group of finite type and
+`L → G` a homomorphism from a linearly reductive affine group, with coordinate map `π`. Then the
+centralizer of `L → G` is linearly reductive. The field need not be algebraically closed and `L`
+need not be of finite type. For instance `L` can be any diagonalizable group. -/
+theorem quotient_centralizerHopfIdeal (hH : linearlyReductiveCommHopfAlgProperty k H.obj)
+    (hC : linearlyReductiveCommHopfAlgProperty k (.of k C)) (π : H →ₐc[k] C) :
+    linearlyReductiveCommHopfAlgProperty k
+      (FiniteTypeCommHopfAlgCat.quotient H (BialgHom.centralizerHopfIdeal π)).obj := by
+  let K := AlgebraicClosure k
+  let i := FiniteTypeCommHopfAlgCat.quotientBaseChangeIsoOfEq (K := K) (H := H) _ _
+    (BialgHom.baseChangeHopfIdeal_centralizerHopfIdeal π)
+  refine .of_baseChange K ((linearlyReductiveCommHopfAlgProperty K).prop_of_iso
+    ((ObjectProperty.ι _).mapIso i).symm ?_)
+  exact quotient_centralizerHopfIdeal_of_isAlgClosed
+    (H := FiniteTypeCommHopfAlgCat.baseChange (K := K) H) (hH.baseChange K) (hC.baseChange K) _
+
+end TauCeti.linearlyReductiveCommHopfAlgProperty

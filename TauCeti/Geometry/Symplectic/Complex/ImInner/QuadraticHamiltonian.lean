@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.SymplecticGroup.ConleyZehnder
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basis
+public import TauCeti.Geometry.Symplectic.Complex.ImInner.Propagator
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.InnerProductSpace.Calculus
@@ -95,6 +96,10 @@ slope grows its degree leaves every bounded window, which is why `SH_*(D²ⁿ) =
   `a ∉ π ℤ`, has index `-n (2 ⌊a / π⌋ + 1)`.
 * `TauCeti.conleyZehnderIndex_eq_of_toMatrix_fderiv_timeDependentHamiltonianFlow_mul_norm_sq`:
   in the coordinates of `ℂⁿ` it is `n (⌊a / π⌋ + ⌈a / π⌉)`.
+* `TauCeti.not_hasEigenvalue_dysonSeriesLeft_const_mul_I` and
+  `TauCeti.conleyZehnderIndex_propagatorPath_const_mul_I`: the constant loop `-2 a i`, the
+  linearization of the vector field of `a ‖z‖²`, is nondegenerate for `a ∉ π ℤ`, and its propagator
+  has Conley–Zehnder index `-n (2 k + 1)` for `k π < a < (k + 1) π`.
 
 ## References
 
@@ -458,5 +463,45 @@ theorem conleyZehnderIndex_eq_of_toMatrix_fderiv_timeDependentHamiltonianFlow_mu
     GLSymplectic.conleyZehnderIndex_map_ofUnitary_diagonalExpPath, h2, Int.floor_neg, Int.ceil_neg]
   push_cast
   ring
+
+/-! ### The constant loop of the linearized flow -/
+
+/-- The constant loop `-2 a i` is the linearization at the origin of the Hamiltonian vector field
+of `a ‖y‖²`. -/
+private theorem const_mul_I_eq_fderiv (a : ℝ) :
+    (((-2 * a : ℝ) : ℂ) * I) • ContinuousLinearMap.id ℝ G =
+      fderiv ℝ ((imInnerSymplecticForm G).hamiltonianVectorField fun y ↦ a * ‖y‖ ^ 2) 0 := by
+  rw [fderiv_hamiltonianVectorField_mul_norm_sq]
+
+/-- **The constant loop of `a ‖y‖²` is nondegenerate** for `a ∉ π ℤ`: the propagator of
+`ζ' = -2 a i ζ` at time `1` has no eigenvalue `1`. -/
+theorem not_hasEigenvalue_dysonSeriesLeft_const_mul_I {a : ℝ}
+    (ha : ∀ k : ℤ, 2 * a ≠ 2 * Real.pi * k) :
+    ¬ Module.End.HasEigenvalue ((dysonSeriesLeft
+      (fun _ ↦ (((-2 * a : ℝ) : ℂ) * I) • ContinuousLinearMap.id ℝ G) 1 : G →L[ℝ] G) :
+        G →ₗ[ℝ] G) 1 := by
+  have h := (imInnerSymplecticForm G).eigenspace_linearizedFlowPath_one_eq_bot
+    (contDiff_uncurry_mul_norm_sq ℂ a)
+    (lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq a)
+    (hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq a)
+    (isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero _ _ (s := 0) (t := 1)
+      fun k hk ↦ ha k (by linarith))
+  rw [Module.End.hasEigenvalue_iff, not_not, const_mul_I_eq_fderiv]
+  simpa only [Path.target] using h
+
+/-- **The Conley–Zehnder index of the constant loop of `a ‖y‖²`** is `-n (2 k + 1)` for
+`k π < a < (k + 1) π`, where `n` is the complex dimension. -/
+theorem conleyZehnderIndex_propagatorPath_const_mul_I {a : ℝ} {k : ℤ}
+    (ha : a ∈ Set.Ioo (k * Real.pi) ((k + 1) * Real.pi)) :
+    (imInnerSymplecticForm G).conleyZehnderIndex
+        (propagatorPath (p := fun _ ↦ (((-2 * a : ℝ) : ℂ) * I) • ContinuousLinearMap.id ℝ G)
+          continuous_const)
+        (imInnerSymplecticForm_propagatorPath_apply continuous_const
+          fun _ ↦ im_inner_mul_I_smul_id_add_eq_zero (-2 * a)) =
+      -(finrank ℂ G : ℝ) * (2 * k + 1) := by
+  rw [← orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo ha (contDiff_uncurry_mul_norm_sq ℂ a),
+    SymplecticForm.orbitConleyZehnderIndex_def]
+  exact SymplecticForm.conleyZehnderIndex_congr _ _ _ _ fun t ↦ by
+    rw [propagatorPath_apply, SymplecticForm.linearizedFlowPath_apply, const_mul_I_eq_fderiv]
 
 end TauCeti

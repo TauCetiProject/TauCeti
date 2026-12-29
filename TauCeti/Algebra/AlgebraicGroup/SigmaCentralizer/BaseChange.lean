@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Basic
 public import TauCeti.RingTheory.Etale.Torsor.Basic
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 import TauCeti.Algebra.AlgebraicGroup.Hopf.NormCentralizer
 
 /-!

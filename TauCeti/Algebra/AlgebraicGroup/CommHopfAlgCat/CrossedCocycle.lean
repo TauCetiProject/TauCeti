@@ -9,6 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 public import TauCeti.GroupTheory.CrossedCocycle.Functor
 public import TauCeti.GroupTheory.CrossedCocycle.Twist
+import Mathlib.CategoryTheory.Limits.EssentiallySmall
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
+import TauCeti.Algebra.Category.CommAlgCat.HasColimits
+import TauCeti.GroupTheory.CrossedCocycle.Corepresentable
 
 /-!
 # Twisting actions on affine group schemes by crossed cocycles
@@ -33,7 +37,8 @@ the scheme of crossed cocycles. The file defines it on coordinate rings.
 * `pointsAction_cocycleTwist` computes the twisted action on points.
 * `map_mapCocycle` states that this extension is natural in the `R`-algebra.
 * `cocycleTwist_smul` identifies gauge transformations with conjugation of the twist.
-* `cocycleFunctor` is the functor of crossed cocycles with values in the points of `G`.
+* `cocycleFunctor` is the functor of crossed cocycles with values in the points of `G`. It is
+  corepresentable (`isCorepresentable_cocycleFunctor`).
 * `CategoryTheory.Functor.CorepresentableBy.universalCrossedCocycle` is the universal crossed
   cocycle of a corepresentable subfunctor.
 * `CategoryTheory.Functor.CorepresentableBy.coe_homEquiv_eq_map_universalCrossedCocycle`
@@ -156,6 +161,17 @@ on commutative `R`-algebras, for an action `ρ` of `Θ` on `H`. -/
 noncomputable abbrev cocycleFunctor : CommAlgCat.{w'} R ⥤ Type (max v w w') :=
   crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := R) (H := H)) (fun S ↦ pointsAction ρ S)
     fun _ _ f θ x ↦ mapValue_pointsAction ρ f.hom θ x
+
+/-- **The crossed cocycles with values in an affine group form an affine scheme**: the
+functor of crossed cocycles is corepresentable, for each monoid `Θ` that is small relative to the
+universe of `H`. -/
+instance isCorepresentable_cocycleFunctor [Small.{v} Θ] :
+    (cocycleFunctor.{u, v, w, v} ρ).IsCorepresentable :=
+  have : Small.{v} R := small_of_injective (Bialgebra.algebraMap_injective (R := R) H)
+  have := Limits.hasCoproductsOfShape_of_small.{v} (CommAlgCat.{v} R) Θ
+  have := Limits.hasCoproductsOfShape_of_small.{v} (CommAlgCat.{v} R) (Θ × Θ)
+  (crossedCocycleFunctor.corepresentableByCoequalizer _ _ _
+    (HopfAlgebra.pointsCorepresentableBy (R := R) H)).isCorepresentable
 
 end CocycleFunctor
 

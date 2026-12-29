@@ -11,11 +11,8 @@ public import TauCeti.Geometry.Symplectic.Floer.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
-import TauCeti.Analysis.Calculus.PeriodicDeriv
-import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
 import TauCeti.Geometry.Symplectic.Floer.Gluing.Family
 import TauCeti.Geometry.Symplectic.Floer.Gluing.OneParameter
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Sobolev
 
 /-!
@@ -46,7 +43,7 @@ solves the Floer equation almost everywhere.
 Smoothness is elliptic regularity, and the ends are those of `u` and `v` since `ξ` decays. The
 energy is finite because the derivative of `w_R` is bounded
 (`TauCeti.Floer.exists_forall_norm_fderiv_preglue_le`) and `∂_s ξ` lies in `L^q`
-(`TauCeti.SymplecticForm.isConnectingTrajectory_of_memLp_fderiv_sub`).
+(`TauCeti.SymplecticForm.isConnectingTrajectory_add_continuousValue`).
 
 ## References
 
@@ -64,7 +61,7 @@ open scoped ENNReal NNReal Manifold
 namespace TauCeti.SymplecticForm
 
 open CylinderSobolev Floer
-open StripSobolev (jet stripMeasure)
+open StripSobolev (stripMeasure)
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
@@ -95,45 +92,20 @@ theorem isConnectingTrajectory_preglue_add_continuousValue (hq : 2 < q) (hqt : q
     ω.IsConnectingTrajectory H J K x₀ x₁
       fun z ↦ preglue x u v R z + continuousValue q ξ z := by
   have h2 : (2 : WithTop ℕ∞) ≤ (⊤ : ℕ∞) := WithTop.coe_le_coe.2 le_top
-  have h1 : (1 : WithTop ℕ∞) ≤ (⊤ : ℕ∞) := WithTop.coe_le_coe.2 le_top
   have hxs : ContDiff ℝ (⊤ : ℕ∞) x :=
     (ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := ⊤) (by simpa using hH) hx).of_le
       (by simp)
   have hw : ContDiff ℝ (⊤ : ℕ∞) (preglue x u v R) := contDiff_preglue hxs hu.contDiff hv.contDiff
   have hwper := periodic_preglue (R := R) hu.right_periodic hu.periodic hv.periodic
-  obtain ⟨hsm, hfl⟩ :=
-    ω.contDiff_add_continuousValue_and_isComplexLinearMap_perturbedFDeriv_of_ae_floer hq hqt
-      le_top hH hHper hJ hJper hw hwper hξ
-  have hξs : ContDiff ℝ (⊤ : ℕ∞) (continuousValue q ξ) := by
-    simpa only [add_sub_cancel_left] using hsm.sub hw
-  -- The correction decays at both ends, where `w_R` is a translate of `u` or of `v`.
-  have hdecay {l : Filter ℝ} (hl : l ≤ cocompact ℝ) :
-      TendstoUniformly (fun s t ↦ continuousValue q ξ (s, t)) (0 : ℝ → V) l := by
-    refine Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_
-    have h := (Metric.tendsto_nhds.1
-      (CylinderSobolev.tendsto_continuousValue_comap_fst_cocompact hq hqt ξ)) ε hε
-    filter_upwards [hl (eventually_comap.1 h)] with s hs t
-    rw [dist_comm]
-    exact hs (s, t) rfl
-  have hbot := tendstoUniformly_preglue_atBot (x := x) (v := v) (R := R) hu.tendstoUniformly_atBot
-  have htop := tendstoUniformly_preglue_atTop (x := x) (u := u) (R := R) hv.tendstoUniformly_atTop
   obtain ⟨Bu, hBu⟩ := hu.exists_forall_norm_fderiv_le (hH.of_le h2) hHper (hJ.of_le h2) hK hJt
   obtain ⟨Bv, hBv⟩ := hv.exists_forall_norm_fderiv_le (hH.of_le h2) hHper (hJ.of_le h2) hK hJt
-  obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_preglue_le (hw.of_le h1) hwper hBu hBv
-  refine isConnectingTrajectory_of_memLp_fderiv_sub hq.le hqt (hH.of_le h2) (hJ.of_le h2) hJper hK
-    hJt hx₀ hx₁ hsm (fun s t ↦ ?_) hmem
-    hfl (by simpa only [add_zero, Pi.add_def] using hbot.add (hdecay atBot_le_cocompact))
-    (by simpa only [add_zero, Pi.add_def] using htop.add (hdecay atTop_le_cocompact))
-    (((hw.of_le h1).continuous_fderiv one_ne_zero).clm_apply continuous_const)
-    (fun s t ↦ by rw [fderiv_add_snd_of_periodic_snd hwper s t])
-    (fun z ↦ (ContinuousLinearMap.unit_le_opNorm _ (1, 0) (by simp)).trans (hM z)) ?_
-  · simp only [hwper s t, continuousValue_add_one hq hqt]
-  · have hj := (Lp.memLp (ξ : Lp (V × V × V) q stripMeasure)).ae_eq
-      (ae_eq_jet_continuousValue hq hqt ξ (hξs.of_le h1))
-    refine (hj.fderiv_apply_of_jet (1, 0)).ae_eq (.of_forall fun z ↦ ?_)
-    simp only
-    rw [fderiv_fun_add ((hw.differentiable (by simp)) z) ((hξs.differentiable (by simp)) z),
-      add_apply, add_sub_cancel_left]
+  obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_preglue_le (hw.of_le (WithTop.coe_le_coe.2 le_top))
+    hwper hBu hBv
+  -- The pre-glued map is a translate of `u` or of `v` at the two ends.
+  exact isConnectingTrajectory_add_continuousValue hq hqt hH hHper hJ hJper hK hJt hx₀ hx₁ hw hwper
+    (tendstoUniformly_preglue_atBot hu.tendstoUniformly_atBot)
+    (tendstoUniformly_preglue_atTop hv.tendstoUniformly_atTop)
+    (fun z ↦ (ContinuousLinearMap.unit_le_opNorm _ (1, 0) (by simp)).trans (hM z)) hmem hξ
 
 /-- **A broken trajectory is a limit of connecting trajectories.** Let `H` and `J` be smooth of
 period one in `t`, with a globally Lipschitz suspended Hamiltonian vector field, and let `K` be a
