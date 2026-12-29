@@ -94,12 +94,6 @@ theorem
   relativePicardRepresentableByDegreeCoproduct_homEquiv_mem_relativePicardDegreeFppfSubfunctor_iff
     f₀ _ _ _ _ g d
 
-/-- A genus-zero curve has a Picard scheme, whether or not it has a rational point. -/
-theorem hasPicardScheme_of_genus_eq_zero
-    (hg : Module.finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) = 0) :
-    HasPicardScheme f₀ :=
-  (X.relativePicardRepresentableByOfGenusEqZero hg).isRepresentable
-
 end
 
 end AlgebraicGeometry.Scheme
