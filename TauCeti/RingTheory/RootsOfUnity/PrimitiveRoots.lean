@@ -103,8 +103,8 @@ corresponds to the existence of primitive roots of unity of order `q ^ m`.
   exactly when it raises the primitive root to the `k`-th power.
 * `IsPrimitiveRoot.cast_autToPow_eq_natCast_iff`: modulo a divisor `d` of the level, the
   cyclotomic character is read off from the action on a primitive `d`-th root of unity.
-* `IsPrimitiveRoot.autToPow_pow_div`: for `d ∣ m`, the cyclotomic character at `ζ ^ (m / d)` is the
-  one at `ζ`, reduced modulo `d`.
+* `IsPrimitiveRoot.autToPow_eq_unitsMap_autToPow`: for `d ∣ m`, the cyclotomic character at any
+  primitive `d`-th root of unity is the one at a primitive `m`-th root of unity, reduced modulo `d`.
 * `IsPrimitiveRoot.cast_autToPow_restrictNormalHom_eq`: the same for the restriction of an
   automorphism of an extension field to a normal intermediate field containing the root.
 * `IsPrimitiveRoot.autToPow_restrictNormal`: the cyclotomic character of the restriction of an
@@ -367,6 +367,19 @@ theorem _root_.IsPrimitiveRoot.forall_apply_eq_inv_iff {n : ℕ} [NeZero n] {M G
   obtain ⟨k, -, rfl⟩ := hζ.eq_pow_of_pow_eq_one hx
   rw [map_pow, h, inv_pow]
 
+/-- **The cyclotomic character at a divisor of the level.** For `d ∣ m`, the character by which the
+automorphisms act on a primitive `d`-th root of unity `ξ` is the reduction modulo `d` of the one by
+which they act on a primitive `m`-th root of unity `ζ`. For `d = m` this says that the character does
+not depend on the primitive root. -/
+theorem _root_.IsPrimitiveRoot.autToPow_eq_unitsMap_autToPow {K M : Type*} [CommRing K]
+    [CommRing M] [IsDomain M] [Algebra K M] {m d : ℕ} [NeZero m] [NeZero d] (hd : d ∣ m) {ζ ξ : M}
+    (hζ : IsPrimitiveRoot ζ m) (hξ : IsPrimitiveRoot ξ d) (x : M ≃ₐ[K] M) :
+    hξ.autToPow K x = ZMod.unitsMap hd (hζ.autToPow K x) := by
+  obtain ⟨i, -, rfl⟩ := hζ.eq_pow_of_pow_eq_one ((hξ.pow_eq_one_iff_dvd m).2 hd)
+  refine Units.ext ?_
+  rw [ZMod.unitsMap_val, ZMod.cast_eq_val, hξ.coe_autToPow_eq_natCast_iff, map_pow,
+    ← hζ.autToPow_spec K x, pow_right_comm]
+
 /-- **The cyclotomic character modulo a divisor.** Let `d ∣ m`. An automorphism has cyclotomic
 character congruent to `k` modulo `d` exactly when it raises the primitive `d`-th root of unity
 `ζ ^ (m / d)` to the `k`-th power. -/
@@ -375,24 +388,9 @@ theorem _root_.IsPrimitiveRoot.cast_autToPow_eq_natCast_iff {K M : Type*} [CommR
     (hζ : IsPrimitiveRoot ζ m) {x : M ≃ₐ[K] M} {k : ℕ} :
     ((hζ.autToPow K x : ZMod m).cast : ZMod d) = k ↔ x (ζ ^ (m / d)) = (ζ ^ (m / d)) ^ k := by
   have : NeZero d := ⟨ne_zero_of_dvd_ne_zero (NeZero.ne m) hd⟩
-  have ht := hζ.pow_of_dvd (Nat.div_ne_zero_iff_of_dvd hd |>.2 ⟨NeZero.ne m, NeZero.ne d⟩)
-    (Nat.div_dvd_of_dvd hd)
-  rw [Nat.div_div_self hd (NeZero.ne m)] at ht
-  -- The exponent of `x` on `ζ`, read modulo `d`, is the exponent of `x` on `ζ ^ (m / d)`.
-  rw [ZMod.cast_eq_val, ← ht.coe_autToPow_eq_natCast_iff,
-    (ht.coe_autToPow_eq_natCast_iff (k := (hζ.autToPow K x : ZMod m).val)).2]
-  rw [map_pow, ← hζ.autToPow_spec K x, ← pow_mul, ← pow_mul, mul_comm]
-
-/-- **The cyclotomic character of a power of `ζ`.** For `d ∣ m`, the character by which the
-automorphisms act on the primitive `d`-th root of unity `ζ ^ (m / d)` is the reduction modulo `d` of
-the one by which they act on `ζ`. -/
-theorem _root_.IsPrimitiveRoot.autToPow_pow_div {K M : Type*} [CommRing K] [CommRing M]
-    [IsDomain M] [Algebra K M] {m d : ℕ} [NeZero m] [NeZero d] (hd : d ∣ m) {ζ : M}
-    (hζ : IsPrimitiveRoot ζ m) (hζd : IsPrimitiveRoot (ζ ^ (m / d)) d) (x : M ≃ₐ[K] M) :
-    hζd.autToPow K x = ZMod.unitsMap hd (hζ.autToPow K x) := by
-  refine Units.ext ?_
-  rw [ZMod.unitsMap_val, ← ZMod.natCast_zmod_val (hζd.autToPow K x : ZMod d)]
-  exact ((hζ.cast_autToPow_eq_natCast_iff hd).2 (hζd.autToPow_spec K x).symm).symm
+  have ht : IsPrimitiveRoot (ζ ^ (m / d)) d :=
+    hζ.pow (NeZero.pos m) (Nat.div_mul_cancel hd).symm
+  rw [← ht.coe_autToPow_eq_natCast_iff, hζ.autToPow_eq_unitsMap_autToPow hd ht, ZMod.unitsMap_val]
 
 /-- **The cyclotomic character of a restriction.** Let `E` be a normal intermediate field of a field
 extension `L / K` containing a primitive `m`-th root of unity `ζ'`, and `d ∣ m`. If an automorphism

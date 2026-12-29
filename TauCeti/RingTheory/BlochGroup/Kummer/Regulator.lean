@@ -325,7 +325,7 @@ theorem powerClassReduce_finiteRegulator (h : m ∣ n) (hn : Odd n) (hζ : IsPri
     (fun a ha ↦ hF a (by rw [← Nat.mul_div_cancel' h, pow_mul, ha, one_pow])) htop ?_
     (finiteRegulator_mem_charEigenspace _ _ _ _) ?_
   · have hχ : (hζm.autToPow F)⁻¹ = (ZMod.unitsMap h).comp (hζ.autToPow F)⁻¹ :=
-      MonoidHom.ext fun σ ↦ by simp [hζ.autToPow_pow_div h hζm σ]
+      MonoidHom.ext fun σ ↦ by simp [hζ.autToPow_eq_unitsMap_autToPow h hζm σ]
     exact hχ ▸ powerClassReduce_mem_charEigenspace h (finiteRegulator_mem_charEigenspace hn hζ hF z)
   · -- In the Kummer extension of exponent `n`, both classes are values of Kummer homomorphisms.
     rw [powerClassMap_finiteRegulator (hn.of_dvd_nat h) hζm _ fun a ha ↦

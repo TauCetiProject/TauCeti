@@ -59,8 +59,9 @@ regulator, which descends the values on the Bloch group to `F(ζ)`.
 * `TauCeti.preBloch.powerClassMap_kummerHom`,
   `TauCeti.extendedPreBloch.powerClassMap_kummerHom`: naturality in `F` and `E`.
 * `TauCeti.preBloch.powerClassReduce_kummerHom`,
-  `TauCeti.extendedPreBloch.powerClassReduce_kummerHom`: for `m ∣ n`, the homomorphism of order `n`
-  at `ζ` reduces modulo `m`-th powers to the one of order `m` at `ζ ^ (n / m)`.
+  `TauCeti.extendedPreBloch.powerClassReduce_kummerHom`: for `m ∣ n` and a primitive `n`-th root of
+  unity `ζ`, the homomorphism of order `n` at `ζ` reduces modulo `m`-th powers to the one of order
+  `m` at `ζ ^ (n / m)`.
 * `TauCeti.preBloch.powerClassMap_kummerHom_eq_nsmul`,
   `TauCeti.extendedPreBloch.powerClassMap_kummerHom_eq_nsmul`: the action of the `F`-endomorphisms
   of `E`.

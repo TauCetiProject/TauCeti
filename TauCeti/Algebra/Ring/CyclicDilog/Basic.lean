@@ -408,8 +408,8 @@ theorem exists_cyclicDilog_mul_eq_mul_pow [IsDomain R] {m k : ℕ} (hk : 0 < k)
   -- The factor at `m * j + i` has exponent `i` up to a multiple of `m`, and for fixed `i` the
   -- factors multiply to `1 - (ζ ^ k) ^ i * x ^ k`.
   have hfac (i : ℕ) : 1 - (ζ ^ k) ^ i * x ^ k = ∏ j ∈ range k, (1 - ζ ^ (m * j + i) * x) := by
-    rw [pow_right_comm, ← mul_pow, ← one_pow k, ← hζ.prod_sub_pow_mul hk]
-    exact prod_congr rfl fun j _ ↦ by rw [one_pow, pow_add, pow_mul, mul_assoc]
+    rw [pow_right_comm, ← mul_pow, ← hζ.prod_one_sub_pow_mul hk]
+    exact prod_congr rfl fun j _ ↦ by rw [pow_add, pow_mul, mul_assoc]
   refine ⟨∏ j ∈ range k, ∏ i ∈ range m, (1 - ζ ^ (m * j + i) * x) ^ j, ?_⟩
   simp only [cyclicDilog_eq_prod, prod_range_mul_eq_prod_prod, hfac, ← prod_pow]
   rw [prod_comm (s := range m), ← prod_mul_distrib]

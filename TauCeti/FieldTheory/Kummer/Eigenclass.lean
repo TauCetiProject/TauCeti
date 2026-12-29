@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Group.PowerClassGroup.Reduction
 public import TauCeti.FieldTheory.GaloisCohomology.EquivariantKummer
 public import TauCeti.FieldTheory.Kummer.Degree
 public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
+import TauCeti.Algebra.Module.ZMod.Val
 import TauCeti.FieldTheory.Kummer.Embedding
 import TauCeti.NumberTheory.Cyclotomic.Aut
 
@@ -65,8 +66,8 @@ theorem powerClassReduce_mem_charEigenspace {m : ℕ} (h : m ∣ n) {χ : Gal(L/
       (powerClassRepresentation (K := F) (L := L) m).charEigenspace ((ZMod.unitsMap h).comp χ) := by
   refine (mem_charEigenspace_iff _ _).2 fun σ ↦ ?_
   have hσ := congr((powerClassReduce h).toAdditive $((mem_charEigenspace_iff _ _).1 hy σ))
-  rw [← ZMod.natCast_zmod_val (χ σ : ZMod n), Nat.cast_smul_eq_nsmul, map_nsmul] at hσ
-  rw [MonoidHom.comp_apply, ZMod.unitsMap_val, ZMod.cast_eq_val, Nat.cast_smul_eq_nsmul, ← hσ]
+  rw [ZMod.smul_eq_val_nsmul, map_nsmul, ZMod.val_nsmul_eq_unitsMap_smul h, Units.smul_def] at hσ
+  rw [MonoidHom.comp_apply, ← hσ]
   simp [powerClassMap_powerClassReduce]
 
 section Reduction
@@ -92,15 +93,6 @@ theorem powerClassRepresentation_apply_eq_self_of_powerClassMap_eq_zero
   have hσu : Units.map (σ : L →* L) u = Units.mk0 c hc0 ^ m * u := Units.ext (by simpa using hc)
   simp [hσu]
 
-/-- If `1` is the only `m`-th root of unity in `F`, the differences `χ⁻¹(σ) - 1`, for the cyclotomic
-character `χ`, generate the unit ideal of `ℤ/m`. -/
-private theorem span_range_inv_autToPow_sub_one_eq_top [IsGalois F L] [NeZero m] {ξ : L}
-    (hξ : IsPrimitiveRoot ξ m) (hF : ∀ a : F, a ^ m = 1 → a = 1) :
-    Ideal.span (Set.range fun σ : Gal(L/F) ↦
-      (((hξ.autToPow F)⁻¹ σ : (ZMod m)ˣ) : ZMod m) - 1) = ⊤ := by
-  rw [← hξ.span_range_autToPow_sub_one_eq_top hF, ← (Equiv.inv Gal(L/F)).surjective.range_comp]
-  simp [Function.comp_def]
-
 /-- **Classes in the inverse cyclotomic eigenspace are determined in a Kummer extension.** Let `L/F`
 be a Galois extension containing the `n`-th roots of unity, let `E = L(Δ^{1/n})` for a subgroup `Δ`
 of `Fˣ`, and let `m ∣ n` be such that `1` is the only `m`-th root of unity in `F`. Two classes in
@@ -115,7 +107,7 @@ theorem eq_of_mem_charEigenspace_of_powerClassMap_eq [IsGalois F L] [HasEnoughRo
     (hyz : (powerClassMap m (Units.map (algebraMap L E : L →* E))).toAdditive y =
       (powerClassMap m (Units.map (algebraMap L E : L →* E))).toAdditive z) : y = z :=
   sub_eq_zero.1 <| eq_zero_of_mem_charEigenspace_of_forall_apply_eq_self _ _
-    (span_range_inv_autToPow_sub_one_eq_top hξ hF) (sub_mem hy hz)
+    (hξ.span_range_inv_autToPow_sub_one_eq_top hF) (sub_mem hy hz)
     (powerClassRepresentation_apply_eq_self_of_powerClassMap_eq_zero h htop
       (by rw [map_sub, hyz, sub_self]))
 
@@ -142,7 +134,7 @@ theorem existsUnique_mem_charEigenspace_powerClassMap_eq [IsAbelianGalois F L]
   obtain rfl : (powerClassMap n (Units.map (algebraMap L E : L →* E))).toAdditive (ofMul y) = x :=
     toMul.injective hy
   refine existsUnique_mem_charEigenspace_apply_eq_of_ker_apply_eq_self
-    (powerClassRepresentation n) (hζ.autToPow F)⁻¹ (span_range_inv_autToPow_sub_one_eq_top hζ hF)
+    (powerClassRepresentation n) (hζ.autToPow F)⁻¹ (hζ.span_range_inv_autToPow_sub_one_eq_top hF)
     (fun σ τ ↦ by rw [commute_iff_eq, ← map_mul, ← map_mul, mul_comm' σ τ])
     (f := (powerClassMap n (Units.map (algebraMap L E : L →* E))).toAdditive.toZModLinearMap n)
     (fun v hv ↦ powerClassRepresentation_apply_eq_self_of_powerClassMap_eq_zero dvd_rfl htop hv)
@@ -155,8 +147,7 @@ theorem existsUnique_mem_charEigenspace_powerClassMap_eq [IsAbelianGalois F L]
   have hab : (hζ.autToPow F σ : ZMod n).val * ((hζ.autToPow F σ)⁻¹ : (ZMod n)ˣ).val.val ≡ 1
       [MOD n] := (ZMod.natCast_eq_natCast_iff _ _ _).1 (by simp)
   have h := hσ τ _ _ (by rw [hτ, ← map_pow, hζ.autToPow_spec F]) hab
-  rw [inv_apply, ← ZMod.natCast_zmod_val (((hζ.autToPow F σ)⁻¹ : (ZMod n)ˣ) : ZMod n),
-    Nat.cast_smul_eq_nsmul]
+  rw [inv_apply, ZMod.smul_eq_val_nsmul]
   refine Eq.trans ?_ h
   simp only [AddMonoidHom.coe_toZModLinearMap, powerClassRepresentation_apply,
     MonoidHom.toAdditive_apply_apply, toMul_ofMul, ← MonoidHom.comp_apply, ← powerClassMap_comp,
