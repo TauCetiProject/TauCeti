@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 public import TauCeti.Geometry.Manifold.GroupAction.GermKernel
 import Mathlib.Dynamics.FixedPoints.Topology
 import TauCeti.Geometry.Lie.Subgroup.Torus.Torsion
-import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.GroupAction.Effective
 
 /-!
