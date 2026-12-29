@@ -182,6 +182,20 @@ end Chart
 
 section Counit
 
+/-- The identification `αₖ` carries the base change to `S` of the projection `H⁰(D) → M'` to the
+base change to `S` of the projection `H⁰(D) → Mₖ`: for `x ∈ S ⊗[R] H⁰(D)` with image `x'` in `M'`,
+`αₖ(x' ⊗ 1) = (S ⊗ prₖ)(x)`. -/
+theorem formalIso_liftBaseChange_fst_tmul_one (D : FormalGlueData.{v₁, v₂} R S f) (k : ι)
+    (x : S ⊗[R] D.sections) :
+    D.formalIso k ((LinearMap.fst R _ _ ∘ₗ D.sections.subtype).liftBaseChange S x ⊗ₜ 1) =
+      (D.sectionsChart k).lTensor S x := by
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, add_tmul, hx, hy]
+  | tmul s p =>
+    have h := congr(s • $((mem_sections.mp p.property).1 k))
+    rw [← (D.formalIso k).map_smul, smul_tmul', smul_tmul', smul_eq_mul, mul_one] at h
+    simpa using h
+
 /-- The `k`-th chart component `R[1/fₖ] ⊗[R] H⁰(D) → Mₖ` of the counit `Can(H⁰(D)) ⟶ D` is the
 base change of the projection `H⁰(D) → Mₖ`. -/
 theorem canAdjunction_counit_app_chart
@@ -247,11 +261,8 @@ theorem bijective_canAdjunction_counit_app_formal_of_span_eq_top [Finite ι]
   have hcomp (k : ι) :
       ((e k).toLinearMap ∘ₗ TensorProduct.mk R (Localization.Away (f k)) D.formal 1) ∘ₗ
         ((LinearMap.fst R _ _ ∘ₗ D.sections.subtype).liftBaseChange S).restrictScalars R =
-      (D.sectionsChart k).lTensor S := by
-    refine TensorProduct.ext' fun s p ↦ ?_
-    have h := congr(s • $((mem_sections.mp p.property).1 k))
-    rw [← (D.formalIso k).map_smul, smul_tmul', smul_tmul', smul_eq_mul, mul_one] at h
-    simpa [e] using h
+      (D.sectionsChart k).lTensor S :=
+    LinearMap.ext fun x ↦ by simpa [e] using D.formalIso_liftBaseChange_fst_tmul_one k x
   exact IsLocalizedModule.bijective_of_comp_eq_of_span_eq_top hf
     (fun k ↦ (D.sectionsChart k).lTensor S)
     (fun k ↦ (e k).toLinearMap ∘ₗ TensorProduct.mk R (Localization.Away (f k)) D.formal 1) _ hcomp
