@@ -156,7 +156,7 @@ theorem coe_siegelInducingCharacter_apply (v : F →*₀ ℝ≥0) (χ : Eˣ →*
           ℂ) ^ s *
         ((v ((p : ((V × V) ≃ₗ[E] V × V) × Fˣ).2 : F) : ℝ) : ℂ) ^ (-(s * finrank E V / 2)) := by
   simp [siegelInducingCharacter, MonoidHom.coe_cpowCharacter_apply, coe_siegelDetAbs_apply,
-    coe_siegelMultiplierAbs_apply]
+    coe_siegelMultiplierAbs_apply, Complex.cpow_neg]
 
 /-- **The inducing character in the row-vector convention.** At `p⁻¹`, the inducing character is
 `χ(det Δ(p)) · |det Δ(p)|_E ^ (-s) · |ν(p)| ^ (s n / 2)`. With matrices acting on row vectors, as

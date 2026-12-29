@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
 /-!
@@ -44,6 +45,8 @@ where flatness of the cokernel is its torsion-freeness.
 * `Submodule.baseChange_inf_of_flat`: over a flat coefficient algebra, extension of scalars commutes
   with intersections of submodules.
 * `Submodule.baseChange_iInf_of_flat`: the same for finite intersections.
+* `Submodule.baseChange_iInf_of_projective`: over a projective coefficient algebra, the same
+  for arbitrary intersections.
 * `Submodule.baseChange_comap_of_flat`: over a flat coefficient algebra, extension of scalars
   commutes with preimages of submodules under linear maps.
 * `LinearMap.injective_baseChange_subtype_ker_of_flat`: for a surjection onto a flat module, the
@@ -53,6 +56,9 @@ where flatness of the cokernel is its torsion-freeness.
 * `LinearMap.surjective_baseChange_codRestrict_ker`: for a surjection `M → N` onto a flat module and
   a map `L → M` landing in its kernel, if `L → M → N` becomes exact in the middle after extension
   of scalars, then the extension of `L` maps onto the extension of the kernel of `M → N`.
+* `TensorProduct.mem_range_lTensor_subtype_of_forall_lTensor_eq_zero`: over a flat coefficient
+  module, if the common zeros in `Q` of finitely many linear maps lie in `P`, then the same holds
+  after tensoring.
 * `LinearMap.finite_tensorProduct_ker`: over a flat coefficient algebra, the scalar extension of
   the kernel of a surjection is finite if the extended source is finite and the extended target is
   finitely presented.
@@ -224,6 +230,25 @@ theorem baseChange_iInf_of_flat [Module.Flat R A] {ι : Type*} [Finite ι]
   | empty => simp
   | cons a s ha ih => rw [Finset.inf_cons, Finset.inf_cons, baseChange_inf_of_flat, ih]
 
+/-- Over a projective coefficient algebra, for example over any algebra over a field, extension of
+scalars commutes with arbitrary intersections of submodules: `A ⊗ ⋂ᵢ Mᵢ = ⋂ᵢ A ⊗ Mᵢ` inside
+`A ⊗[R] M`. For infinite families flatness is not enough: in `ℤ`, extended to `ℚ`, the submodules
+`n ℤ` with `n ≠ 0` have intersection zero, while each of them extends to all of `ℚ`. -/
+theorem baseChange_iInf_of_projective [Module.Projective R A] {ι : Sort*}
+    (p : ι → Submodule R M) : (⨅ i, p i).baseChange A = ⨅ i, (p i).baseChange A := by
+  -- the intersection is the kernel of the map to the product of the quotients
+  have h : LinearMap.ker (LinearMap.pi fun i : PLift ι ↦ (p i.down).mkQ) = ⨅ i, p i := by
+    simp only [LinearMap.ker_pi, ker_mkQ, iInf_plift_down]
+  have hinj := TensorProduct.piRightHom_injective (R := R) (N := A)
+    (M := fun i : PLift ι ↦ M ⧸ p i.down) R
+  have hp (i : ι) (x : A ⊗[R] M) : (p i).mkQ.lTensor A x = 0 ↔ x ∈ (p i).baseChange A := by
+    rw [← LinearMap.baseChange_eq_lTensor, ← LinearMap.mem_ker, LinearMap.ker_baseChange_of_flat,
+      ker_mkQ]
+  ext x
+  rw [← h, ← LinearMap.ker_baseChange_of_flat, LinearMap.mem_ker, LinearMap.baseChange_eq_lTensor,
+    ← map_eq_zero_iff _ hinj]
+  simp [funext_iff, hp, PLift.forall]
+
 /-- Flat base change commutes with the preimage of a submodule under a linear map. -/
 @[simp]
 theorem baseChange_comap_of_flat {N : Type*} [AddCommGroup N] [Module R N] [Module.Flat R A]
@@ -236,3 +261,33 @@ theorem baseChange_comap_of_flat {N : Type*} [AddCommGroup N] [Module R N] [Modu
     LinearMap.ker_comp, ker_mkQ]
 
 end Submodule
+
+namespace TensorProduct
+
+/-- **Vectors cut out by finitely many linear maps, after flat extension.** Suppose that a vector of
+the submodule `Q` lies in `P` as soon as it is killed by every map of a finite family `f`. Then the
+same holds after tensoring with a flat module `M`: a vector in the range of `M ⊗ Q` that is killed
+by every `M ⊗ f i` lies in the range of `M ⊗ P`. For coefficients in an algebra this also follows
+from `Submodule.baseChange_iInf_of_flat`; here `M` is only a module. -/
+theorem mem_range_lTensor_subtype_of_forall_lTensor_eq_zero {R M N ι : Type*} {N' : ι → Type*}
+    [CommRing R] [AddCommGroup M] [Module R M] [Module.Flat R M] [AddCommGroup N] [Module R N]
+    [∀ i, AddCommGroup (N' i)] [∀ i, Module R (N' i)] [Finite ι] (f : ∀ i, N →ₗ[R] N' i)
+    {P Q : Submodule R N} (hP : ∀ v ∈ Q, (∀ i, f i v = 0) → v ∈ P) {x : M ⊗[R] N}
+    (hxQ : x ∈ LinearMap.range (Q.subtype.lTensor M)) (hx : ∀ i, (f i).lTensor M x = 0) :
+    x ∈ LinearMap.range (P.subtype.lTensor M) := by
+  obtain ⟨y, rfl⟩ := hxQ
+  -- The vectors of `Q` killed by `f` are the kernel of `g`, and flatness preserves kernels.
+  let g : Q →ₗ[R] ∀ i, N' i := LinearMap.pi fun i ↦ f i ∘ₗ Q.subtype
+  have hy : g.lTensor M y = 0 := by
+    rw [← zero_tmul M (0 : ∀ i, N' i), lTensor_pi_eq_tmul_iff]
+    intro i
+    rw [LinearMap.lTensor_comp_apply, hx i, zero_tmul]
+  obtain ⟨z, rfl⟩ := (Module.Flat.lTensor_exact M g.exact_subtype_ker_map y).1 hy
+  have hker (v : LinearMap.ker g) : (Q.subtype ∘ₗ (LinearMap.ker g).subtype) v ∈ P :=
+    hP _ v.val.property fun i ↦ by
+      simpa [g] using congrFun (LinearMap.mem_ker.1 v.property) i
+  refine ⟨(LinearMap.codRestrict P _ hker).lTensor M z, ?_⟩
+  rw [← LinearMap.lTensor_comp_apply, ← LinearMap.lTensor_comp_apply,
+    LinearMap.subtype_comp_codRestrict]
+
+end TensorProduct

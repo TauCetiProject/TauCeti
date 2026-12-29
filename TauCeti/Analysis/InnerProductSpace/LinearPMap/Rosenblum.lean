@@ -33,6 +33,8 @@ to the bounded Rosenblum theorem.
 
 ## Main results
 
+* `IsSelfAdjoint.sylvesterEquation_iff_forall_inner`: weak pairing characterization of the
+  domain-aware Sylvester equation over any `RCLike` field.
 * `LinearPMap.Intertwines.eq_zero_of_disjoint_spectrum`: Rosenblum's theorem for self-adjoint
   partial linear maps.
 * `LinearPMap.SylvesterEquation.eq_of_disjoint_spectrum`: uniqueness of solutions of the
@@ -52,8 +54,33 @@ public section
 noncomputable section
 
 open Complex
+open scoped InnerProductSpace
 
 namespace LinearPMap
+
+section RCLike
+
+variable {𝕜 E F : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
+  [AddCommGroup F] [TopologicalSpace F] [Module 𝕜 F]
+
+/-- **Weak pairing characterization of the domain-aware Sylvester equation.** When `A` is
+self-adjoint, `X` maps `dom B` into `dom A` and satisfies `A X y - X B y = C y` exactly when
+`⟪A x, X y⟫ - ⟪x, X (B y)⟫ = ⟪x, C y⟫` for all `x ∈ dom A` and `y ∈ dom B`. -/
+theorem _root_.IsSelfAdjoint.sylvesterEquation_iff_forall_inner
+    {A : E →ₗ.[𝕜] E} {B : F →ₗ.[𝕜] F} {X C : F →L[𝕜] E} (hA : IsSelfAdjoint A) :
+    SylvesterEquation A B X C ↔
+      ∀ (x : A.domain) (y : B.domain),
+        ⟪A x, X y⟫_𝕜 - ⟪(x : E), X (B y)⟫_𝕜 = ⟪(x : E), C y⟫_𝕜 := by
+  rw [sylvesterEquation_iff_forall_mem_graph]
+  simp_rw [hA.mem_graph_iff_forall_inner_eq]
+  rw [forall_comm]
+  refine forall₂_congr fun x y ↦ ?_
+  rw [inner_add_left, ← inner_conj_symm (X (B y)), ← inner_conj_symm (C y),
+    ← inner_conj_symm (X y), ← _root_.map_add, (starRingEnd 𝕜).injective.eq_iff,
+    sub_eq_iff_eq_add', eq_comm]
+
+end RCLike
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
   [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]

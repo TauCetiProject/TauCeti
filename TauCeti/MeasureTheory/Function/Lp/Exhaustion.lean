@@ -120,16 +120,11 @@ variable {α F : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞} 
 to the closed balls `B(x₀, k)` converge to `g` in `Lᵖ`. -/
 theorem tendsto_eLpNorm_indicator_closedBall_sub [PseudoMetricSpace α] [OpensMeasurableSpace α]
     (hp : p ≠ ⊤) {g : α → F} (hg : MemLp g p μ) (x₀ : α) :
-    Tendsto (fun k : ℕ => eLpNorm ((closedBall x₀ k).indicator g - g) p μ) atTop (𝓝 0) := by
-  refine tendsto_eLpNorm_sub_of_ae_tendsto (C := 1) hp
-    (Eventually.of_forall fun k => hg.aestronglyMeasurable.indicator measurableSet_closedBall) hg
-    (Eventually.of_forall fun k => ae_of_all _ fun x => ?_) (ae_of_all _ fun x => ?_)
-  · by_cases hx : x ∈ closedBall x₀ k
-    · simp [indicator_of_mem hx]
-    · simp [indicator_of_notMem hx]
-  · refine tendsto_const_nhds.congr' ?_
-    filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop (dist x x₀)] with k hk
-    rw [indicator_of_mem (mem_closedBall.2 hk)]
+    Tendsto (fun k : ℕ => eLpNorm ((closedBall x₀ k).indicator g - g) p μ) atTop (𝓝 0) :=
+  tendsto_eLpNorm_indicator_sub_of_ae_eventually_mem hp hg
+    (.of_forall fun _ ↦ measurableSet_closedBall.nullMeasurableSet)
+    (ae_of_all _ fun x ↦ (tendsto_natCast_atTop_atTop.eventually_ge_atTop (dist x x₀)).mono
+      fun _ hk ↦ mem_closedBall.2 hk)
 
 end Exhaustion
 

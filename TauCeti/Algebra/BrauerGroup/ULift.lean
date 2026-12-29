@@ -92,9 +92,8 @@ private theorem ulift_surjective : Function.Surjective (ulift.{u, w} K) := by
   let : Algebra K B := Algebra.restrictScalars K (ULift.{w} K) B
   have : IsScalarTower K (ULift.{w} K) B := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   have : FiniteDimensional K B := Module.Finite.trans (ULift.{w} K) B
-  have : Algebra.IsCentral K B := ⟨fun z hz ↦ by
-    obtain ⟨c, rfl⟩ := (Algebra.IsCentral.mem_center_iff (ULift.{w} K)).1 hz
-    exact ⟨c.down, rfl⟩⟩
+  have : Algebra.IsCentral K B :=
+    .of_surjective_algebraMap (S := ULift.{w} K) fun c ↦ ⟨c.down, rfl⟩
   have : Small.{u} B := Module.Finite.small K B
   -- `Shrink.{u} B` is in a smaller universe than `B`.
   have : Algebra.IsCentral K (Shrink.{u} B) :=

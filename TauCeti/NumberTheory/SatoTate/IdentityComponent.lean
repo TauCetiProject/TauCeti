@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.IdentityComponent
 public import TauCeti.NumberTheory.SatoTate.Ambient
 
-import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
+import TauCeti.NumberTheory.SatoTate.Torus
 
 /-!
 # The identity component and the component group of a closed subgroup of `U(d)`
@@ -49,7 +49,7 @@ of the normalized Haar measure of `G`, pulled back to `G⁰`.
   index of `G⁰`.
 * `TauCeti.SatoTate.numComponents_eq_one_iff`: `G` is connected exactly when it has one component.
 * `TauCeti.SatoTate.numComponents_eq_natCard`: a finite `G` has `|G|` components.
-* `TauCeti.SatoTate.numComponents_uSpClosed_two`: `USp(2) = SU(2)` is connected.
+* `TauCeti.SatoTate.numComponents_uSpClosed`: `USp(g + g)` is connected.
 * `TauCeti.SatoTate.measurableSet_identityComponent`: `G⁰` is a measurable subset of `G`.
 * `TauCeti.SatoTate.haarProb_identityComponent`: the normalized Haar measure of `G⁰` is
   `c` times the pullback of the normalized Haar measure of `G`.
@@ -114,11 +114,11 @@ theorem numComponents_eq_natCard [Finite G.toSubgroup] :
   rw [numComponents_eq_index, identityComponent, Subgroup.connectedComponentOfOne_eq_bot,
     Subgroup.index_bot]
 
-/-- `USp(2) = SU(2)` is connected: it has a single component. -/
+/-- `USp(g + g)` is connected: it has a single component. -/
 @[simp]
-theorem numComponents_uSpClosed_two : numComponents (uSpClosed 2) = 1 :=
-  (numComponents_eq_one_iff _).mpr
-    (uSpTwoEquivSU2.symm.surjective.connectedSpace uSpTwoEquivSU2.symm.continuous)
+theorem numComponents_uSpClosed (g : ℕ) : numComponents (uSpClosed (g + g)) = 1 := by
+  rw [numComponents_eq_one_iff, toSubgroup_uSpClosed]
+  exact isConnected_iff_connectedSpace.mp (isConnected_USp g)
 
 /-- The identity component of a closed subgroup of `U(d)` is measurable. -/
 theorem measurableSet_identityComponent :

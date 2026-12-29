@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeYoneda
 public import TauCeti.Topology.Sheaves.ClosedEmbedding
 public import TauCeti.Topology.Sheaves.Cohomology.Instances
+import TauCeti.Topology.Sheaves.Functors
 
 /-!
 # Cohomology of pushforward from a closed subspace
@@ -57,12 +58,6 @@ def cohomologyPushforwardNatIso (hf : IsClosedEmbedding f) (n : ℕ) (U : Opens 
       _root_.CategoryTheory.Sheaf.cohomologyPresheafFunctor (Opens.grothendieckTopology X) n ⋙
         (evaluation (Opens X)ᵒᵖ AddCommGrpCat.{u}).obj (op ((Opens.map f).obj U)) := by
   haveI := preservesFiniteColimits_pushforward_of_isClosedEmbedding f hf
-  haveI : RepresentablyFlat (Opens.map f) := _root_.CategoryTheory.flat_of_preservesFiniteLimits _
-  haveI : PreservesFiniteLimits (TopCat.Sheaf.pullback AddCommGrpCat.{u} f) :=
-    Functor.sheafPullbackConstruction.preservesFiniteLimits
-      (Opens.map f) AddCommGrpCat.{u} _ _
-  haveI : (TopCat.Sheaf.pullback AddCommGrpCat.{u} f).Additive :=
-    Functor.additive_of_preserves_binary_products _
   rw [cohomologyPresheafFunctor_eq, cohomologyPresheafFunctor_eq]
   let adj := TopCat.Sheaf.pullbackPushforwardAdjunction AddCommGrpCat.{u} f
   exact NatIso.ofComponents (fun F ↦ (adj.extEquiv.{u, u} (n := n)).symm.toAddCommGrpIso)

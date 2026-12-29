@@ -31,54 +31,14 @@ public section
 
 open CategoryTheory Limits Opposite
 
-universe u
+universe u v
 
 namespace Action.SmoothSet
 
 variable {G : Type u} [Group G] [TopologicalSpace G]
   (h : ∀ H : OpenSubgroup G, isSmooth G (ofMulAction G (G ⧸ (H : Subgroup G))))
 
-/-- The coset actions of open subgroups, assumed smooth, with projections along inclusions. -/
--- Expose the coset type for the value formulas.
-@[expose] def openCosets : OpenSubgroup G ⥤ SmoothSet G where
-  obj H := ⟨_, h H⟩
-  map {H K} f := by
-    let φ : (G ⧸ (H : Subgroup G)) →[G] (G ⧸ (K : Subgroup G)) :=
-      ⟨Subgroup.quotientMapOfLE (leOfHom f), fun g x ↦ by
-        obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
-        exact Subgroup.quotientMapOfLE_apply_mk (leOfHom f) (g * a)⟩
-    exact ⟨Action.Hom.ofMulActionHom (X := ofMulAction G (G ⧸ (H : Subgroup G)))
-      (Y := ofMulAction G (G ⧸ (K : Subgroup G))) φ⟩
-  map_id H := by
-    ext x
-    obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
-    exact (Action.Hom.ofMulActionHom_hom_apply _ _).trans
-      (Subgroup.quotientMapOfLE_apply_mk (leOfHom (𝟙 H)) a)
-  map_comp f g := by
-    ext x
-    obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
-    apply (Action.Hom.ofMulActionHom_hom_apply _ _).trans
-    apply (Subgroup.quotientMapOfLE_apply_mk (leOfHom (f ≫ g)) a).trans
-    symm
-    apply (Action.Hom.ofMulActionHom_hom_apply _ _).trans
-    apply Eq.trans (congrArg _ (Action.Hom.ofMulActionHom_hom_apply _ _))
-    exact (congrArg (Subgroup.quotientMapOfLE (leOfHom g))
-      (Subgroup.quotientMapOfLE_apply_mk (leOfHom f) a)).trans
-      (Subgroup.quotientMapOfLE_apply_mk (leOfHom g) a)
-
-/-- At each open subgroup the coset diagram has the corresponding smooth coset action. -/
-theorem openCosets_obj (H : OpenSubgroup G) :
-    (openCosets h).obj H = ⟨_, h H⟩ := (rfl)
-
-/-- The map of smooth coset actions for an inclusion sends a coset to the coset of the
-same representative. -/
-theorem openCosets_map {H K : OpenSubgroup G} (f : H ⟶ K) (a : G) :
-    ((openCosets h).map f).hom.hom (a : G ⧸ (H : Subgroup G)) =
-      (a : G ⧸ (K : Subgroup G)) :=
-  (Action.Hom.ofMulActionHom_hom_apply _ _).trans
-    (Subgroup.quotientMapOfLE_apply_mk (leOfHom f) a)
-
-variable {R : Type u} [Ring R]
+variable {R : Type v} [Ring R]
 
 /-- For smooth open coset actions, take the colimit of sections of a module presheaf
 under restriction along the coset projections. -/
@@ -102,7 +62,22 @@ theorem pointedGerm_eq_ι (F : (SmoothSet G)ᵒᵖ ⥤ ModuleCat.{u} R)
     (H : OpenSubgroup G) :
     pointedGerm h F H = colimit.ι ((openCosets h).op ⋙ F) (op H) := (rfl)
 
+/-- Restricting along a coset projection preserves the germ. -/
+@[reassoc (attr := simp)]
+theorem pointedGerm_restrict (F : (SmoothSet G)ᵒᵖ ⥤ ModuleCat.{u} R)
+    {H K : OpenSubgroup G} (f : H ⟶ K) :
+    F.map ((openCosets h).map f).op ≫ pointedGerm h F H = pointedGerm h F K :=
+  colimit.w ((openCosets h).op ⋙ F) f.op
+
+/-- A section and its restriction have the same pointed germ. -/
+@[simp]
+theorem pointedGerm_restrict_apply (F : (SmoothSet G)ᵒᵖ ⥤ ModuleCat.{u} R)
+    {H K : OpenSubgroup G} (f : H ⟶ K) (x : F.obj (op ((openCosets h).obj K))) :
+    pointedGerm h F H (F.map ((openCosets h).map f).op x) = pointedGerm h F K x :=
+  ConcreteCategory.congr_hom (pointedGerm_restrict h F f) x
+
 /-- A morphism of presheaves sends the germ of a section to the germ of its image. -/
+@[simp]
 theorem pointedGermFunctor_map {F P : (SmoothSet G)ᵒᵖ ⥤ ModuleCat.{u} R}
     (α : F ⟶ P) (H : OpenSubgroup G) (x : F.obj (op ((openCosets h).obj H))) :
     (pointedGermFunctor h).map α (pointedGerm h F H x) =

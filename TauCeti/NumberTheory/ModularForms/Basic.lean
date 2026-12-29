@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 public import TauCeti.GroupTheory.Index.Indicator
 import Mathlib.Analysis.Calculus.FDeriv.Star
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -71,6 +72,8 @@ AINTLIB `LeanModularForms` project
   under the weight-`k` slash action.
 * `SlashAction.slash_eq_of_rightCoset_eq`: slashing a `H₁`-invariant element by `x` depends
   only on the right coset `H₁ x`, for any slash action.
+* `SlashAction.finite_range_slash_iff`: finitely many translates means invariance under a subgroup
+  of finite index.
 * `SlashInvariantFormClass.SL_slash_eq`: a form invariant under the image of `Γ ≤ SL(2, ℤ)`
   is fixed by the slash action of every element of `Γ`.
 * `SlashInvariantForm.slash_action_eqn_of_det_pos`: the transformation law
@@ -210,6 +213,30 @@ lemma slash_eq_of_rightCoset_eq {β H A : Type*} [Group H] [AddMonoid A] [SlashA
   calc f ∣[k] x = (f ∣[k] (y * x⁻¹)) ∣[k] x := by rw [hf _ hγ]
     _ = f ∣[k] (y * x⁻¹ * x) := (SlashAction.slash_mul k (y * x⁻¹) x f).symm
     _ = f ∣[k] y := by rw [inv_mul_cancel_right]
+
+/-- A function has finitely many translates under a slash action exactly when it is invariant under
+a subgroup of finite index. -/
+theorem finite_range_slash_iff {β H A : Type*} [Group H] [AddMonoid A] [SlashAction β H A]
+    {k : β} {f : A} : (Set.range fun γ : H ↦ f ∣[k] γ).Finite ↔
+      ∃ H₁ : Subgroup H, H₁.FiniteIndex ∧ ∀ γ ∈ H₁, f ∣[k] γ = f := by
+  -- the translates are the orbit of `f` under the left action `γ • f = f ∣[k] γ⁻¹`
+  let _ : SMul H A := ⟨fun γ g ↦ g ∣[k] γ⁻¹⟩
+  -- this is the definition of the scalar multiplication just introduced
+  have hsmul (γ : H) (g : A) : γ • g = g ∣[k] γ⁻¹ := rfl
+  let _ : MulAction H A :=
+    { one_smul := fun g ↦ by rw [hsmul, inv_one, SlashAction.slash_one]
+      mul_smul := fun a b g ↦ by
+        rw [hsmul, hsmul, hsmul, _root_.mul_inv_rev, SlashAction.slash_mul] }
+  have horbit : MulAction.orbit H f = Set.range fun γ : H ↦ f ∣[k] γ := by
+    ext g
+    simp only [MulAction.mem_orbit_iff, hsmul, Set.mem_range]
+    exact (inv_surjective.exists (p := fun γ : H ↦ f ∣[k] γ = g)).symm
+  rw [← horbit, MulAction.finite_orbit_iff_finiteIndex_stabilizer]
+  refine ⟨fun h ↦ ⟨_, h, fun γ hγ ↦ ?_⟩, fun ⟨H₁, _, hf⟩ ↦
+    Subgroup.finiteIndex_of_le (H := H₁) fun γ hγ ↦ ?_⟩
+  · simpa [hsmul] using MulAction.mem_stabilizer_iff.mp (inv_mem hγ)
+  · rw [MulAction.mem_stabilizer_iff, hsmul]
+    exact hf _ (inv_mem hγ)
 
 end SlashAction
 

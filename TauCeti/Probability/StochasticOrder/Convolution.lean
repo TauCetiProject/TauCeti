@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.Convolution
 public import TauCeti.Analysis.Convex.LogConcave
+public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.Probability.StochasticOrder.Map
 public import TauCeti.Probability.StochasticOrder.UpperSets
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
@@ -17,7 +18,10 @@ import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.Probability.StochasticOrder.LikelihoodRatio
 
 /-!
-# Convolution and the likelihood ratio and hazard rate orders
+# Convolution and the usual stochastic, likelihood ratio and hazard rate orders
+
+Convolution preserves the usual stochastic order in both arguments
+(`TauCeti.StochasticLE.conv`).
 
 If `μ ≤lr ν` and `ρ` has a log-concave Lebesgue density `k`, then `μ ∗ ρ ≤lr ν ∗ ρ`
 (`TauCeti.LikelihoodRatioLE.conv_withDensity`). The laws `μ` and `ν` need not have densities.
@@ -41,6 +45,8 @@ applies to two translates of the survival function of `ρ`.
 
 ## Main results
 
+* `TauCeti.StochasticLE.conv`, `TauCeti.StochasticLE.convolutionPower`: convolutions and
+  convolution powers of stochastically ordered measures are stochastically ordered.
 * `TauCeti.LikelihoodRatioLE.lintegral_mul_lintegral_le`: the composition inequality above.
 * `TauCeti.LikelihoodRatioLE.conv_withDensity`: convolution with a log-concave density preserves
   the likelihood ratio order.
@@ -65,6 +71,27 @@ open MeasureTheory Set
 open scoped ENNReal
 
 namespace TauCeti
+
+/-! ### The usual stochastic order -/
+
+section StochasticLE
+
+variable {α : Type*} [MeasurableSpace α] [AddMonoid α] [MeasurableAdd₂ α] [Preorder α]
+  [AddLeftMono α] [AddRightMono α] {μ ν : Measure α}
+
+/-- Convolution preserves the usual stochastic order in both arguments. -/
+theorem StochasticLE.conv {μ₂ ν₂ : Measure α} [SFinite ν₂] (h : StochasticLE μ ν)
+    (h₂ : StochasticLE μ₂ ν₂) : StochasticLE (μ ∗ μ₂) (ν ∗ ν₂) :=
+  (h.prod h₂).map measurable_add fun _ _ hxy ↦ add_le_add hxy.1 hxy.2
+
+/-- Convolution powers preserve the usual stochastic order. -/
+theorem StochasticLE.convolutionPower [SFinite ν] (h : StochasticLE μ ν) (n : ℕ) :
+    StochasticLE (μ.convolutionPower n) (ν.convolutionPower n) := by
+  induction n with
+  | zero => simp
+  | succ n ih => simpa using ih.conv h
+
+end StochasticLE
 
 variable {μ ν : Measure ℝ}
 
