@@ -332,6 +332,17 @@ private theorem exists_aemeasurable_weightedHardyOp_eq {u v f : ℝ → ℝ≥0�
   rw [indicator_indicator, inter_comm, ← indicator_indicator]
   exact eLpNorm_indicator_le _ hS.nullMeasurableSet
 
+/-- Almost everywhere, the weight is bounded by its essential supremum on the open right ray. -/
+private theorem ae_le_essSup_indicator_Ioi (v : ℝ → ℝ≥0∞) :
+    ∀ᵐ x, v x ≤ essSup ((Ioi x).indicator v) volume := by
+  filter_upwards [ae_le_essSup_restrict_preimage_Iic (ν := volume) OrderDual.toDual v] with x hx
+  have hI : OrderDual.toDual ⁻¹' Iic (OrderDual.toDual x) = Ici x := by
+    ext
+    simp
+  rw [hI] at hx
+  rwa [ENNReal.essSup_indicator_eq_essSup_restrict measurableSet_Ioi.nullMeasurableSet,
+    restrict_Ioi_eq_restrict_Ici]
+
 /-- **The weighted Hardy operator into `L^∞`**: for conjugate exponents `p` and `p'`,
 `‖T f‖_∞ ≤ A ‖f‖_p`, with `A` the Muckenhoupt constant with the exponent `∞` on `v`. -/
 theorem eLpNorm_top_weightedHardyOp_le {u v f : ℝ → ℝ≥0∞} {p p' : ℝ≥0∞} [p.HolderConjugate p'] :
@@ -345,14 +356,11 @@ theorem eLpNorm_top_weightedHardyOp_le {u v f : ℝ → ℝ≥0∞} {p p' : ℝ�
   refine le_trans ?_ (mul_le_mul_of_nonneg_right hAw zero_le)
   rw [eLpNorm_exponent_top (aemeasurable_weightedHardyOp (u := u) (f := f) hw).aestronglyMeasurable]
   refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
-  filter_upwards [ae_le_essSup_restrict_preimage_Iic (ν := volume) OrderDual.toDual w] with x hx
+  filter_upwards [ae_le_essSup_indicator_Ioi w] with x hx
   rw [eNorm_eq_self, weightedHardyOp_def, mul_comm]
   refine le_trans ?_ (setLIntegral_Iic_mul_eLpNorm_le_muckenhouptConst u w f p p' ⊤ x)
   refine mul_le_mul_of_nonneg_left (le_trans ?_ eLpNormEssSup_le_eLpNorm_top) zero_le
-  rw [eLpNormEssSup_eq_essSup_eNorm]
-  simp only [eNorm_eq_self, ENNReal.essSup_indicator_eq_essSup_restrict
-    measurableSet_Ioi.nullMeasurableSet, restrict_Ioi_eq_restrict_Ici]
-  exact hx
+  simpa only [eLpNormEssSup_eq_essSup_eNorm, eNorm_eq_self] using hx
 
 /-- The finite-exponent Minkowski step for almost everywhere measurable `v` and `f`. -/
 private theorem eLpNorm_weightedHardyOp_le_of_one_of_ne_top {u v f : ℝ → ℝ≥0∞}
@@ -413,14 +421,12 @@ private theorem ae_eq_zero_of_setLIntegral_Iic_eq_top {u v f : ℝ → ℝ≥0�
     [p.HolderConjugate p'] (hq : q ≠ 0)
     (hA : muckenhouptConst u v p' q * eLpNorm f p ≠ ⊤) :
     ∀ᵐ x, ∫⁻ t in Iic x, u t * f t = ⊤ → v x = 0 := by
-  filter_upwards [ae_le_essSup_restrict_preimage_Iic (ν := volume) OrderDual.toDual v] with x hx hFx
+  filter_upwards [ae_le_essSup_indicator_Ioi v] with x hx hFx
   have hzero : eLpNorm ((Ioi x).indicator v) q = 0 := by
     by_contra h0
     have hle := setLIntegral_Iic_mul_eLpNorm_le_muckenhouptConst u v f p p' q x
     exact hA (top_unique (by rwa [hFx, ENNReal.top_mul h0] at hle))
   have hs := ENNReal.essSup_eq_zero_iff.mpr ((eLpNorm_eq_zero_iff hq).mp hzero)
-  rw [ENNReal.essSup_indicator_eq_essSup_restrict measurableSet_Ioi.nullMeasurableSet,
-    restrict_Ioi_eq_restrict_Ici] at hs
   exact nonpos_iff_eq_zero.mp (hx.trans_eq hs)
 
 /-- The dyadic step of the Muckenhoupt criterion. Let `F x = ∫_{t ≤ x} u f`. The `L^q` norm of the
