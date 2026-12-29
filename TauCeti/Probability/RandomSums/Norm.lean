@@ -104,6 +104,13 @@ theorem lawNorm_add_le (hs : 1 ≤ s) (x y : ι → E) :
   simp_rw [lawNorm_def, Pi.add_apply, smul_add, Finset.sum_add_distrib]
   exact eLpNorm_add_le hs
 
+/-- At every exponent the random norm satisfies the triangle inequality up to the factor
+`ENNReal.LpAddConst s`, which is `2 ^ (1 / s - 1)` for `0 < s < 1` and one otherwise. -/
+theorem lawNorm_add_le' (s : ℝ≥0∞) (x y : ι → E) :
+    lawNorm ν s (x + y) ≤ ENNReal.LpAddConst s * (lawNorm ν s x + lawNorm ν s y) := by
+  simp_rw [lawNorm_def, Pi.add_apply, smul_add, Finset.sum_add_distrib]
+  exact eLpNorm_add_le' s
+
 /-- An empty sum has random norm zero. -/
 @[simp]
 theorem lawNorm_of_isEmpty [IsEmpty ι] (x : ι → E) : lawNorm ν s x = 0 := by
