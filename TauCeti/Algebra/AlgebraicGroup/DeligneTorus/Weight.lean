@@ -116,6 +116,7 @@ theorem pointsHom_weightCocharacter (r : Rˣ) :
     pointsHom_diagonalCocharacter, weight_eq_inv_diagonal, map_inv]
 
 /-- **The weight of a homomorphism `h` from the Deligne torus on points** is `r ↦ h(w(r))`. -/
+@[simp]
 theorem pointsHom_weightCocharacter_comp {H : Type*} [Semiring H] [Bialgebra ℝ H]
     (h : H →ₐc[ℝ] S) (r : Rˣ) :
     Cocharacter.pointsHom R (weightCocharacter.comp h) r = BialgHom.mapDomain h (weight R r) := by
