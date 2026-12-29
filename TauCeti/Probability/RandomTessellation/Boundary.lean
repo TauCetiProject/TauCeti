@@ -221,8 +221,7 @@ variable [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E]
 theorem IsTessellation.coe_tessellationBoundary {T : Set (NonemptyCompacts E)}
     (hT : IsTessellation T) :
     (T.tessellationBoundary : Set E) = ⋃ K ∈ T, frontier (K : Set E) := by
-  have := hT.finiteDimensional
-  have := LocallyCompactSpace.of_finiteDimensional_of_complete ℝ E
+  have := hT.locallyCompactSpace
   have : SecondCountableTopology E := .of_locallyCompact_module ℝ E
   rw [T.tessellationBoundary_def, hT.faceMeasure_finrank,
     hT.locallyFinite.coe_cellMeasureBoundary_count_restrict]
@@ -249,8 +248,7 @@ theorem IsStationaryTessellation.map_shift_tessellationBoundary_eq
   · simp [hP]
   have : NeZero P := ⟨hP⟩
   obtain ⟨ω, hT⟩ := hX.ae_isTessellation.exists
-  have := hT.finiteDimensional
-  have := LocallyCompactSpace.of_finiteDimensional_of_complete ℝ E
+  have := hT.locallyCompactSpace
   have : SecondCountableTopology E := .of_locallyCompact_module ℝ E
   have h := congrArg (Measure.map (Measure.cellMeasureBoundary (E := E)))
     (hs.map_shift_faceMeasure_eq hX (finrank ℝ E) x)

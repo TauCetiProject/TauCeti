@@ -275,7 +275,9 @@ theorem finite_setOf_inter_nonempty (hT : IsTessellation T) {C : Set E} (hC : Is
 
 variable [IsTopologicalAddGroup E]
 
-private theorem locallyCompactSpace (hT : IsTessellation T) : LocallyCompactSpace E := by
+/-- A space admitting a tessellation is locally compact because a cell is a compact neighbourhood
+of any point in its interior. -/
+theorem locallyCompactSpace (hT : IsTessellation T) : LocallyCompactSpace E := by
   obtain ⟨K, hK, _⟩ := hT.exists_mem 0
   obtain ⟨x, hx⟩ := hT.interior_nonempty K hK
   exact K.isCompact.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_interior_iff_mem_nhds.1 hx)
