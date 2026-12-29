@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Chordal.Elimination.Tree
 public import TauCeti.LinearAlgebra.Matrix.Fill
 public import TauCeti.LinearAlgebra.Matrix.LU
-import TauCeti.LinearAlgebra.Matrix.Cholesky.Equiv
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -29,11 +28,9 @@ every nonzero entry off the diagonal of a factor is such an edge (`Matrix.IsLU.a
 factor the reordered matrix, and by uniqueness the reordered Cholesky factor is its Cholesky
 factor. The graph-level statement, that the filled graph
 and the elimination tree of the reordered graph are the reordered ones, is
-`SimpleGraph.filledGraph_map_of_isTopological`. To apply it to a reordered matrix, first rewrite
-its sparsity graph with `Matrix.matrixGraph_submatrix_symm`.
-
-For a positive definite matrix `A`, take `B := A.reindex σ` in the Cholesky results below.
-Then `PosDefMatrix.coe_reindex` supplies the reindexing hypothesis.
+`SimpleGraph.filledGraph_map_of_isTopological`. For a positive definite matrix `A`, the
+Cholesky results below use `A.reindex σ` to bundle the reordered matrix with its proof of
+positive definiteness.
 
 Some condition on `σ` is needed: a positive definite matrix whose graph is the path `0 – 1 – 2`
 has a Cholesky factor without fill, and exchanging `0` and `1` turns its graph into the star with
@@ -90,43 +87,25 @@ namespace TauCeti
 
 variable {n : ℕ}
 
-/-- **The Cholesky factor of a topological reordering.** Let `B` be the positive definite real
-matrix `A` with its rows and columns renumbered by a permutation `σ`. If `σ` numbers every vertex
-of the elimination tree of `matrixGraph A` before its parent, then the Cholesky factor of `B` is
-the Cholesky factor of `A` renumbered by `σ`. In particular the Cholesky factor of `B` has a
-nonzero entry `(σ i, σ j)` exactly when that of `A` has a nonzero entry `(i, j)`. -/
-theorem cholesky_reindex_of_isTopological (A B : PosDefMatrix n) (σ : Equiv.Perm (Fin n))
-    (hB : (B.val : Matrix (Fin n) (Fin n) ℝ) = Matrix.reindex σ σ A.val)
+/-- **The Cholesky factor of a topological reordering.** If `σ` numbers every vertex of the
+elimination tree of `matrixGraph A` before its parent, then the Cholesky factor of `A.reindex σ`
+is the Cholesky factor of `A` renumbered by `σ`. -/
+theorem cholesky_reindex_of_isTopological (A : PosDefMatrix n) (σ : Equiv.Perm (Fin n))
     (hσ : ∀ i j, (Matrix.matrixGraph (A.val : Matrix (Fin n) (Fin n) ℝ)).IsEtreeParent j i →
       σ j < σ i) :
-    (cholesky B).val = Matrix.reindex σ σ (cholesky A).val := by
-  -- `σ` keeps the order of the endpoints of every edge of the filled graph
-  have hedge := SimpleGraph.forall_isEtreeParent_lt_iff.1 hσ
-  -- the reordered Cholesky factor of `A` is lower triangular with positive diagonal
-  have hlower : (Matrix.reindex σ σ (cholesky A).val).IsLowerTriangular :=
-    (cholesky A).property.1.reindex_of_forall_lt fun i j hji hL ↦
-      hedge j i hji (cholesky_ne_zero_adj_filledGraph A hji hL).symm
-  have hdiag (i : Fin n) : 0 < Matrix.reindex σ σ (cholesky A).val i i :=
-    (cholesky A).property.2 (σ.symm i)
-  -- and it is a Gram factor of `B`, so it is the Cholesky factor of `B`
-  have hL : Matrix.reindex σ σ (cholesky A).val * (Matrix.reindex σ σ (cholesky A).val)ᵀ =
-      (B.val : Matrix (Fin n) (Fin n) ℝ) := by
-    rw [hB, Matrix.transpose_reindex, Matrix.reindex_apply, Matrix.reindex_apply,
-      Matrix.submatrix_mul_equiv, cholesky_mul_transpose, Matrix.reindex_apply]
-  exact congrArg Subtype.val (eq_cholesky_of_mul_transpose_self_eq B ⟨_, hlower, hdiag⟩ hL).symm
+    (cholesky (A.reindex σ)).val = Matrix.reindex σ σ (cholesky A).val :=
+  cholesky_eq_reindex_of_isTopological (A := A) (σ := σ) (PosDefMatrix.coe_reindex σ A) hσ
 
-/-- **Fill counts of a topological reordering.** Let `B` be the positive definite real matrix `A`
-with its rows and columns renumbered by a permutation `σ` that numbers every vertex of the
-elimination tree of `matrixGraph A` before its parent. Then the Cholesky factors of `A` and `B`
-have the same number of nonzero entries. -/
-theorem card_cholesky_ne_zero_reindex_of_isTopological (A B : PosDefMatrix n)
+/-- **Fill counts of a topological reordering.** If `σ` numbers every vertex of the elimination
+tree of `matrixGraph A` before its parent, the Cholesky factors of `A.reindex σ` and `A` have
+the same number of nonzero entries. -/
+theorem card_cholesky_ne_zero_reindex_of_isTopological (A : PosDefMatrix n)
     (σ : Equiv.Perm (Fin n))
-    (hB : (B.val : Matrix (Fin n) (Fin n) ℝ) = Matrix.reindex σ σ A.val)
     (hσ : ∀ i j, (Matrix.matrixGraph (A.val : Matrix (Fin n) (Fin n) ℝ)).IsEtreeParent j i →
       σ j < σ i) :
-    Fintype.card {p : Fin n × Fin n // (cholesky B).val p.1 p.2 ≠ 0} =
+    Fintype.card {p : Fin n × Fin n // (cholesky (A.reindex σ)).val p.1 p.2 ≠ 0} =
       Fintype.card {p : Fin n × Fin n // (cholesky A).val p.1 p.2 ≠ 0} := by
-  rw [cholesky_reindex_of_isTopological A B σ hB hσ]
+  rw [cholesky_reindex_of_isTopological A σ hσ]
   -- the entry `(σ i, σ j)` of the reordered factor is the entry `(i, j)` of the factor
   exact Fintype.card_congr ((σ.prodCongr σ).symm.subtypeEquiv fun p ↦ by simp)
 
