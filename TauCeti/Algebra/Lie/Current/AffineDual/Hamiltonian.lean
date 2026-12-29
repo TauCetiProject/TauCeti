@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Current.AffineDual.Basic
 public import TauCeti.Algebra.Lie.Current.AffinePoisson
 import TauCeti.Algebra.Lie.Current.ContinuousCohomology
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+import TauCeti.LinearAlgebra.Dual.FiniteProjective
 
 /-!
 # The affine Poisson bracket as a Lie–Poisson bracket
@@ -273,11 +274,9 @@ theorem connectionFunctional_bijective [Module.Finite k L] [Module.Projective k 
       (⟨connectionFunctional hκ hκs A, connectionFunctional_centralElement hκ hκs A⟩ :
         {ℓ : ĝ →L[k] S // ℓ (centralElement cκ) = 1}) := by
   -- Finite families `v` and `w` which are dual to each other under `κ`.
-  obtain ⟨n, p, s, -, -, hps⟩ := Module.Finite.exists_comp_eq_id_of_projective k L
-  choose v hv using fun i ↦ hκb.2 (LinearMap.proj i ∘ₗ s)
-  let w (i : Fin n) : L := p fun j ↦ if i = j then 1 else 0
-  have hw (x : L) : ∑ i, κ (v i) x • w i = x := by
-    simpa [hv] using (LinearMap.pi_apply_eq_sum_univ p (s x)).symm.trans (LinearMap.congr_fun hps x)
+  obtain ⟨n, w, φ, hφ⟩ := TauCeti.exists_sum_dual_smul_eq (R := k) (M := L)
+  choose v hv using fun i ↦ hκb.2 (φ i)
+  have hw (x : L) : ∑ i, κ (v i) x • w i = x := by simpa [hv] using hφ x
   have hvw (y : L) : ∑ i, κ y (w i) • v i = y := hκb.1 <| LinearMap.ext fun x ↦ by
     conv_rhs => rw [← hw x]
     simp [mul_comm]
