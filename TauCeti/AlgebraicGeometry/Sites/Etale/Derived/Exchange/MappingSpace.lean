@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DerivedCategory.InjectiveReplacement
 public import TauCeti.Algebra.Homology.LinearHomComplex.Adjunction.Replacement
-public import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.Exchange
+public import TauCeti.AlgebraicGeometry.Sites.Etale.ModuleSheaf
 public import TauCeti.AlgebraicTopology.DoldKan.WeakEquivalence
 import TauCeti.Algebra.Homology.HomotopyCategory.KInjective
 
