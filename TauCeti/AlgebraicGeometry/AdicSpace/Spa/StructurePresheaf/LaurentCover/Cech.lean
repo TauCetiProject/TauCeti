@@ -58,6 +58,12 @@ after restriction to every finite intersection of members of `W ∩ U`, these be
 
 ## Main results
 
+* `TauCeti.ValuationSpectrum.quasiIso_cechAugmentation_of_laurentSieve`: on a rational open
+  of a Huber ring, for a presheaf in an abelian category with the required exact products,
+  acyclicity of a family of rational opens descends from rational opens with fixed signs
+  for a finite set if each corresponding two-piece Laurent cover is universally acyclic
+  on rational opens.
+
 * `TauCeti.ValuationSpectrum.quasiIso_cechAugmentation_inf_laurentCoverOpen`: over a strongly
   noetherian Tate ring, the augmented Čech complex of the structure presheaf for the two-piece
   Laurent cover of a rational subset is exact.
@@ -69,6 +75,9 @@ after restriction to every finite intersection of members of `W ∩ U`, these be
   restrictions to the rational subsets on which a finite set of elements has fixed signs are.
 
 ## References
+
+* K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory: Foundations*, Proposition 2.4.21
+  (the reduction to simple Laurent covers).
 
 * [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), Definition A.1, Lemma 8.33 and
   Lemma 8.34(i).
@@ -238,6 +247,94 @@ theorem quasiIso_cechAugmentation_laurentFamily (hAplus : ∀ ⦃a⦄, a ∈ Apl
       exact inf_mem_spaRationalOpens (hV true) (hV false)
     · exact (Subtype.coe_le_coe.2 (leOfHom (prod.fst : V 0 ⨯ V 1 ⟶ V 0))).trans inf_le_right
 
+end Main
+
+section Descent
+
+universe u w w'
+
+variable {A : Type v} [CommRing A] [UniformSpace A] [IsTopologicalRing A] [IsHuberRing A]
+  {Aplus : Subring A} {W : Opens ↥(spa Aplus)}
+  {C : Type w} [Category.{w'} C] [Abelian C] [HasProducts.{0} C] [HasProducts.{u} C]
+
+/-- **Laurent descent for presheaves.** Let `W` be rational, `U` a family of rational opens in
+`W`, and `F` a presheaf on the opens of `W` with values in an abelian category with products
+exact for the Čech terms of `U`. Suppose each two-piece Laurent cover for a member of the finite
+set `R` is acyclic after restriction to every rational open in `W`. If `U` is acyclic after
+restriction to every rational open where all members of `R` have fixed signs, it is acyclic on
+`W`. No refinement between the families is required. -/
+theorem quasiIso_cechAugmentation_of_laurentSieve
+    (hW : W ∈ spaRationalOpens Aplus) (F : (Set.Iic W)ᵒᵖ ⥤ C)
+    {ι : Type u} (U : ι → Set.Iic W) (hU : ∀ i, (U i).val ∈ spaRationalOpens Aplus)
+    [∀ n : ℕ, HasExactLimitsOfShape (Discrete (Fin (n + 1) → ι)) C]
+    (R : Finset A)
+    (hs : ∀ a ∈ R, ∀ Y : Set.Iic W, Y.val ∈ spaRationalOpens Aplus →
+      QuasiIso (cechAugmentation
+        ![⟨W ⊓ laurentCoverOpen Aplus a true, Set.mem_Iic.2 inf_le_left⟩,
+          ⟨W ⊓ laurentCoverOpen Aplus a false, Set.mem_Iic.2 inf_le_left⟩]
+        isTerminalTop ((prod.functor.obj Y).op ⋙ F)))
+    (h : ∀ Y : Set.Iic W, Y.val ∈ spaRationalOpens Aplus →
+      laurentSieve Aplus R W (homOfLE (Set.mem_Iic.1 Y.property)) →
+        QuasiIso (cechAugmentation U isTerminalTop ((prod.functor.obj Y).op ⋙ F))) :
+    QuasiIso (cechAugmentation U isTerminalTop F) := by
+  classical
+  have ht : prod.functor.obj (⊤ : Set.Iic W) = 𝟭 _ :=
+    CategoryTheory.Functor.ext
+      (fun X ↦ (CompleteLattice.prod_eq_inf _ X).trans (inf_eq_right.2 le_top))
+      (fun _ _ _ ↦ Subsingleton.elim _ _)
+  -- Keep the same ambient category throughout the induction. Two successive restrictions
+  -- along rational opens amount to restriction along their intersection.
+  induction R using Finset.induction_on generalizing F with
+  | empty =>
+    have e := h ⊤ hW (by simp)
+    rw [ht] at e
+    exact e
+  | insert a R _ ih =>
+    let V : Fin 2 → Set.Iic W :=
+      ![⟨W ⊓ laurentCoverOpen Aplus a true, Set.mem_Iic.2 inf_le_left⟩,
+        ⟨W ⊓ laurentCoverOpen Aplus a false, Set.mem_Iic.2 inf_le_left⟩]
+    have hV (b : Bool) : W ⊓ laurentCoverOpen Aplus a b ∈ spaRationalOpens Aplus :=
+      inf_mem_spaRationalOpens hW (laurentCoverOpen_mem_spaRationalOpens Aplus a b)
+    have hY (Y : Set.Iic W) (hYr : Y.val ∈ spaRationalOpens Aplus) (b : Bool)
+        (hYb : Y.val ≤ laurentCoverOpen Aplus a b) :
+        QuasiIso (cechAugmentation U isTerminalTop ((prod.functor.obj Y).op ⋙ F)) := by
+      have e (Z : Set.Iic W) : prod.functor.obj Z ⋙ prod.functor.obj Y =
+          prod.functor.obj (Y ⊓ Z) := by
+        refine CategoryTheory.Functor.ext (fun X ↦ ?_) (fun _ _ _ ↦ Subsingleton.elim _ _)
+        -- Expose the objects of the composite functor for the lattice product rewrite.
+        change (Y ⨯ (Z ⨯ X)) = ((Y ⊓ Z) ⨯ X)
+        simp only [CompleteLattice.prod_eq_inf, inf_assoc]
+      refine ih _ (fun t ht Z hZ ↦ ?_) (fun Z hZ hg ↦ ?_)
+      · have d := hs t (Finset.mem_insert_of_mem ht) (Y ⊓ Z)
+          (inf_mem_spaRationalOpens hYr hZ)
+        rw [← e] at d
+        exact d
+      · have d := h (Y ⊓ Z) (inf_mem_spaRationalOpens hYr hZ)
+          ((laurentSieve_apply _).2 fun t ht ↦ by
+            rcases Finset.mem_insert.1 ht with rfl | ht
+            · exact ⟨b, inf_le_left.trans hYb⟩
+            obtain ⟨c, hc⟩ := (laurentSieve_apply _).1 hg t ht
+            exact ⟨c, inf_le_right.trans hc⟩)
+        rw [← e] at d
+        exact d
+    have d := hs a (Finset.mem_insert_self ..) ⊤ hW
+    rw [ht] at d
+    refine (quasiIso_cechAugmentation_iff_of_fin_two_of_quasiIso_prod isTerminalTop F V U
+      (fun _ x ↦ hs a (Finset.mem_insert_self ..) _
+        (prod_mem_spaRationalOpens _ (fun j ↦ hU (x j))))
+      (hY (V 0) (hV true) true inf_le_right) (hY (V 1) (hV false) false inf_le_right)
+      (hY (V 0 ⨯ V 1) ?_ true ?_)).2 d
+    · rw [CompleteLattice.prod_eq_inf]
+      exact inf_mem_spaRationalOpens (hV true) (hV false)
+    · exact (Subtype.coe_le_coe.2 (leOfHom (prod.fst : V 0 ⨯ V 1 ⟶ V 0))).trans inf_le_right
+
+end Descent
+
+section Main
+
+variable {A : Type v} [CommRing A] [UniformSpace A] [IsTopologicalRing A] [IsTateRing A]
+  [IsStronglyNoetherian A] (P : PairOfDefinition A) {Aplus : Subring A}
+
 /-- **Descent of acyclicity along Laurent covers.** Let `A` be a strongly noetherian Tate ring,
 `A⁺` a subring of power-bounded elements, `W` a rational subset of `Spa(A, A⁺)`, `U` a family of
 rational subsets and `R ⊆ A` a finite set. Suppose that the cover `Y ∩ U` of `Y` is acyclic for the
@@ -258,55 +355,31 @@ theorem quasiIso_cechAugmentation_inf_of_laurentSieve
           isTerminalTop (presentationLimitAddCommGrpPresheaf P Aplus Y))) :
     QuasiIso (cechAugmentation (fun i ↦ (⟨W ⊓ U i, Set.mem_Iic.2 inf_le_left⟩ : Set.Iic W))
       isTerminalTop (presentationLimitAddCommGrpPresheaf P Aplus W)) := by
-  classical
-  induction R using Finset.induction_on generalizing W with
-  | empty => exact h (𝟙 W) hW (by simp)
-  | insert a R _ ih =>
-    have hV (b : Bool) : W ⊓ laurentCoverOpen Aplus a b ∈ spaRationalOpens Aplus :=
-      inf_mem_spaRationalOpens hW (laurentCoverOpen_mem_spaRationalOpens Aplus a b)
+  let F (i : ι) : Set.Iic W := ⟨W ⊓ U i, Set.mem_Iic.2 inf_le_left⟩
+  refine quasiIso_cechAugmentation_of_laurentSieve hW _ F
+    (fun i ↦ inf_mem_spaRationalOpens hW (hU i)) R (fun a _ Y hY ↦ ?_) (fun Y hY hg ↦ ?_)
+  · rw [quasiIso_cechAugmentation_prod_iff]
+    have e (b : Bool) : Y.val ⊓ (W ⊓ laurentCoverOpen Aplus a b) =
+        Y.val ⊓ laurentCoverOpen Aplus a b := by
+      rw [← inf_assoc, inf_eq_left.2 (Set.mem_Iic.1 Y.property)]
     let V : Fin 2 → Set.Iic W :=
       ![⟨W ⊓ laurentCoverOpen Aplus a true, Set.mem_Iic.2 inf_le_left⟩,
         ⟨W ⊓ laurentCoverOpen Aplus a false, Set.mem_Iic.2 inf_le_left⟩]
-    let F (i : ι) : Set.Iic W := ⟨W ⊓ U i, Set.mem_Iic.2 inf_le_left⟩
-    -- on a rational subset `Y ⊆ W` on which `a` has a fixed sign, the family `F` restricts to the
-    -- cover `Y ∩ U` of `Y`, which is acyclic by induction on `R`
-    have hY (Y : Set.Iic W) (hYr : Y.val ∈ spaRationalOpens Aplus) (b : Bool)
-        (hYb : Y.val ≤ laurentCoverOpen Aplus a b) :
-        QuasiIso (cechAugmentation F isTerminalTop
-          ((prod.functor.obj Y).op ⋙ presentationLimitAddCommGrpPresheaf P Aplus W)) := by
-      rw [quasiIso_cechAugmentation_prod_iff]
-      have e : (fun i ↦ (⟨Y.val ⊓ (F i).val, Set.mem_Iic.2 inf_le_left⟩ : Set.Iic Y.val)) =
-          fun i ↦ ⟨Y.val ⊓ U i, Set.mem_Iic.2 inf_le_left⟩ :=
-        funext fun i ↦ Subtype.ext <| by
-          simp only [F, ← inf_assoc, inf_eq_left.2 (Set.mem_Iic.1 Y.property)]
-      rw [e]
-      refine ih hYr fun Z g hZ hg ↦
-        h (g ≫ homOfLE (Set.mem_Iic.1 Y.property)) hZ ((laurentSieve_apply _).2 fun t ht ↦ ?_)
-      rcases Finset.mem_insert.1 ht with rfl | ht
-      exacts [⟨b, g.le.trans hYb⟩, (laurentSieve_apply _).1 hg t ht]
-    refine (quasiIso_cechAugmentation_iff_of_fin_two_of_quasiIso_prod isTerminalTop _ V F
-      (fun n x ↦ ?_) (hY (V 0) (hV true) true inf_le_right)
-      (hY (V 1) (hV false) false inf_le_right) (hY (V 0 ⨯ V 1) ?_ true ?_)).2
-      (quasiIso_cechAugmentation_inf_laurentCoverOpen P hAplus hW a)
-    · -- on a finite intersection `X` of members, `V` restricts to the Laurent cover of `X`
-      -- generated by `a`, which is acyclic
-      have hX := prod_mem_spaRationalOpens (fun j ↦ F (x j))
-        fun j ↦ inf_mem_spaRationalOpens hW (hU (x j))
-      rw [quasiIso_cechAugmentation_prod_iff]
-      have e : (fun i ↦ (⟨(∏ᶜ fun j ↦ F (x j)).val ⊓ (V i).val, Set.mem_Iic.2 inf_le_left⟩ :
-          Set.Iic (∏ᶜ fun j ↦ F (x j)).val)) =
-          ![⟨(∏ᶜ fun j ↦ F (x j)).val ⊓ laurentCoverOpen Aplus a true, Set.mem_Iic.2 inf_le_left⟩,
-            ⟨(∏ᶜ fun j ↦ F (x j)).val ⊓ laurentCoverOpen Aplus a false,
-              Set.mem_Iic.2 inf_le_left⟩] := by
-        funext i
-        fin_cases i <;>
-          exact Subtype.ext (by
-            simp [V, ← inf_assoc, inf_eq_left.2 (Set.mem_Iic.1 (∏ᶜ fun j ↦ F (x j)).property)])
-      rw [e]
-      exact quasiIso_cechAugmentation_inf_laurentCoverOpen P hAplus hX a
-    · rw [CompleteLattice.prod_eq_inf]
-      exact inf_mem_spaRationalOpens (hV true) (hV false)
-    · exact (Subtype.coe_le_coe.2 (leOfHom (prod.fst : V 0 ⨯ V 1 ⟶ V 0))).trans inf_le_right
+    have eq : (fun i ↦ (⟨Y.val ⊓ (V i).val, Set.mem_Iic.2 inf_le_left⟩ : Set.Iic Y.val)) =
+        ![⟨Y.val ⊓ laurentCoverOpen Aplus a true, Set.mem_Iic.2 inf_le_left⟩,
+          ⟨Y.val ⊓ laurentCoverOpen Aplus a false, Set.mem_Iic.2 inf_le_left⟩] := by
+      funext i
+      fin_cases i
+      exacts [Subtype.ext (e true), Subtype.ext (e false)]
+    rw [eq]
+    exact quasiIso_cechAugmentation_inf_laurentCoverOpen P hAplus hY a
+  · rw [quasiIso_cechAugmentation_prod_iff]
+    have e : (fun i ↦ (⟨Y.val ⊓ (F i).val, Set.mem_Iic.2 inf_le_left⟩ : Set.Iic Y.val)) =
+        fun i ↦ ⟨Y.val ⊓ U i, Set.mem_Iic.2 inf_le_left⟩ :=
+      funext fun i ↦ Subtype.ext <| by
+        simp only [F, ← inf_assoc, inf_eq_left.2 (Set.mem_Iic.1 Y.property)]
+    rw [e]
+    exact h (homOfLE (Set.mem_Iic.1 Y.property)) hY hg
 
 end Main
 
