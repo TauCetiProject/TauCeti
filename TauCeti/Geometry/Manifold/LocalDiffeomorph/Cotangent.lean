@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Relation
+public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Map
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import all Mathlib.Geometry.Manifold.LocalDiffeomorph
 
@@ -21,6 +21,8 @@ the relation is the graph of the **cotangent map**
 
 (`IsLocalDiffeomorph.cotangent`, `TauCeti.CotangentBundle.cotangentRel_iff_of_isLocalDiffeomorph`).
 For a diffeomorphism it is the cotangent lift `Diffeomorph.cotangent` (`Diffeomorph.coe_cotangent`).
+It is an instance of the cotangent map `TauCeti.CotangentBundle.cotangentMap` of a map with
+invertible differentials (`IsLocalDiffeomorph.cotangent_eq_cotangentMap`).
 
 The cotangent map is smooth (`IsLocalDiffeomorph.contMDiff_cotangent`) and is itself a local
 diffeomorphism (`IsLocalDiffeomorph.isLocalDiffeomorph_cotangent`): near the covectors over a
@@ -110,6 +112,14 @@ theorem cotangent_zeroSection (x : M) :
       zeroSection (F →L[𝕜] 𝕜) (fun y : N ↦ TangentSpace J y →L[𝕜] 𝕜) (f x) :=
   CotangentBundle.ext rfl fun _ ↦ rfl
 
+/-- The cotangent map of a local diffeomorphism is the cotangent map
+`TauCeti.CotangentBundle.cotangentMap` of a map with invertible differentials. -/
+theorem cotangent_eq_cotangentMap : hf.cotangent = cotangentMap I J f :=
+  funext fun z ↦ Eq.symm <| (cotangentRel_iff_of_isInvertible_mfderiv
+    (hf.isInvertible_mfderiv (by simp) z.proj) (hf.cotangent z)).1 <|
+      (cotangentRel_iff I J f z _).2
+        ⟨rfl, ContinuousLinearMap.ext fun v ↦ (hf.cotangent_snd_apply_mfderiv z v).symm⟩
+
 end IsLocalDiffeomorph
 
 namespace TauCeti.CotangentBundle
@@ -118,15 +128,8 @@ namespace TauCeti.CotangentBundle
 theorem cotangentRel_iff_of_isLocalDiffeomorph (hf : IsLocalDiffeomorph I J ∞ f)
     (z : CotangentBundle I M) (w : CotangentBundle J N) :
     cotangentRel I J f z w ↔ hf.cotangent z = w := by
-  constructor
-  · intro hz
-    refine CotangentBundle.ext (cotangentRel_proj hz) fun v ↦ ?_
-    -- Evaluate both covectors on `v = df_x ((df_x)⁻¹ v)`.
-    exact (hf.cotangent_snd_apply z v).trans ((cotangentRel_snd_apply hz _).trans
-      (congrArg w.snd ((hf z.proj).mfderiv_mfderivToContinuousLinearEquiv_symm_apply (by simp) v)))
-  · rintro rfl
-    exact (cotangentRel_iff I J f z _).2
-      ⟨rfl, ContinuousLinearMap.ext fun v ↦ (hf.cotangent_snd_apply_mfderiv z v).symm⟩
+  rw [hf.cotangent_eq_cotangentMap]
+  exact cotangentRel_iff_of_isInvertible_mfderiv (hf.isInvertible_mfderiv (by simp) z.proj) w
 
 end TauCeti.CotangentBundle
 
@@ -163,30 +166,11 @@ variable (hf : IsLocalDiffeomorph I J ∞ f)
 
 /-- The cotangent map of a local diffeomorphism is injective exactly when the map is. -/
 theorem cotangent_injective_iff : Injective hf.cotangent ↔ Injective f := by
-  constructor
-  · intro h x y hxy
-    have h0 := h ((hf.cotangent_zeroSection x).trans
-      ((congrArg (zeroSection (F →L[𝕜] 𝕜) _) hxy).trans (hf.cotangent_zeroSection y).symm))
-    simpa only [zeroSection_proj] using congrArg TotalSpace.proj h0
-  · intro h z z' hzz'
-    -- Both covectors are related to the same covector, over the same base point.
-    refine eq_of_cotangentRel_of_proj_eq ((cotangentRel_iff_of_isLocalDiffeomorph hf z _).2 rfl)
-      ((cotangentRel_iff_of_isLocalDiffeomorph hf z' _).2 hzz'.symm) (h ?_)
-    simpa only [proj_cotangent] using congrArg TotalSpace.proj hzz'
+  rw [cotangent_eq_cotangentMap, cotangentMap_injective_iff (hf.isInvertible_mfderiv (by simp))]
 
 /-- The cotangent map of a local diffeomorphism is surjective exactly when the map is. -/
 theorem cotangent_surjective_iff : Surjective hf.cotangent ↔ Surjective f := by
-  constructor
-  · intro h y
-    obtain ⟨z, hz⟩ := h (zeroSection (F →L[𝕜] 𝕜) (fun y : N ↦ TangentSpace J y →L[𝕜] 𝕜) y)
-    exact ⟨z.proj, by
-      simpa only [proj_cotangent, zeroSection_proj] using congrArg TotalSpace.proj hz⟩
-  · intro h w
-    obtain ⟨x, hx⟩ := h w.proj
-    -- The covector over `x` related to `w` is the pullback of `w` along `df_x`.
-    exact ⟨TotalSpace.mk' (E →L[𝕜] 𝕜) x (w.snd ∘L mfderiv I J f x),
-      (cotangentRel_iff_of_isLocalDiffeomorph hf _ w).1
-        ((cotangentRel_iff I J f _ w).2 ⟨hx, rfl⟩)⟩
+  rw [cotangent_eq_cotangentMap, cotangentMap_surjective_iff (hf.isInvertible_mfderiv (by simp))]
 
 section Smooth
 

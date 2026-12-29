@@ -51,6 +51,8 @@ germ of the primitive along `W` matters (`TauCeti.IsExactLiouvilleEmbedding.cong
 
 ## Main results
 
+* `TauCeti.mpullback_mextDeriv_apply_of_eventuallyEq`: a map with `φ^* α' = α + dh` near a point
+  pulls `dα'` back to `dα` there.
 * `TauCeti.IsExactLiouvilleEmbedding.eventually_mpullback_mextDeriv_eq`: an exact
   codimension-zero embedding pulls `dα'` back to `dα` near `W`.
 * `TauCeti.IsExactLiouvilleEmbedding.exists_isOpen_injOn`: it is an injective local
@@ -91,6 +93,22 @@ variable {E H M E' H' M' E'' H'' M'' : Type*}
   {α : SmoothForm I M ℝ 1} {W : Set M} {α' : SmoothForm I' M' ℝ 1} {W' : Set M'}
   {α'' : SmoothForm I'' M'' ℝ 1} {W'' : Set M''} {φ : M → M'} {φ' : M' → M''}
   {h : M → ℝ} {h' : M' → ℝ}
+
+/-- **Exact maps preserve exterior derivatives.** If a smooth map `φ` satisfies `φ^* α' = α + dh`
+near `x`, for a smooth function `h`, then `φ^* dα' = dα` at `x`. -/
+theorem mpullback_mextDeriv_apply_of_eventuallyEq {x : M} (hφ : ContMDiff I I' (⊤ : ℕ∞) φ)
+    (hh : ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) h) (hx : ∀ᶠ y in 𝓝 x,
+      mpullback I I' φ α'.val y = α.val y + mextDeriv (RoughForm.ofFunction I h) y) :
+    mpullback I I' φ (mextDeriv α'.val) x = mextDeriv α.val x := by
+  have hdh : IsSmoothForm I (⊤ : ℕ∞) (mextDeriv (RoughForm.ofFunction I h)) :=
+    isSmoothForm_mextDeriv (isSmoothForm_ofFunction_iff.mpr hh) (by simp)
+  -- `φ^* dα' = d(φ^* α') = d(α + dh) = dα + d(dh) = dα` at `x`.
+  rw [mpullback_mextDeriv_at (hφ.contMDiffAt.of_le (by simp))
+      ((α'.contMDiff (φ x)).of_le (by simp)),
+    mextDeriv_congr_of_eventuallyEq (η := α.val + mextDeriv (RoughForm.ofFunction I h)) hx,
+    mextDeriv_add ((α.isSmoothForm.contDiffWithinAt_inChartAt_self x).differentiableWithinAt
+        (by simp)) ((hdh.contDiffWithinAt_inChartAt_self x).differentiableWithinAt (by simp)),
+    mextDeriv_mextDeriv_ofFunction (hh.of_le (by simp)), Pi.zero_apply, add_zero]
 
 variable (α W α' W') in
 /-- A map `φ : M → M'` is an **exact codimension-zero embedding** of `W ⊆ M`, with one-form `α`,
@@ -148,17 +166,8 @@ pulls `dα'` back to `dα`. For Liouville domains, where `dα = ω` and `dα' = 
 symplectic form `ω'` back to `ω`. -/
 theorem eventually_mpullback_mextDeriv_eq (hφ : IsExactLiouvilleEmbedding α W α' W' φ h) :
     ∀ᶠ x in 𝓝ˢ W, mpullback I I' φ (mextDeriv α'.val) x = mextDeriv α.val x := by
-  have hdh : IsSmoothForm I (⊤ : ℕ∞) (mextDeriv (RoughForm.ofFunction I h)) :=
-    isSmoothForm_mextDeriv (isSmoothForm_ofFunction_iff.mpr hφ.contMDiff_primitive) (by simp)
   filter_upwards [hφ.eventually_mpullback_eq.eventually_nhdsSet] with x hx
-  -- `φ^* dα' = d(φ^* α') = d(α + dh) = dα + d(dh) = dα` at `x`.
-  rw [mpullback_mextDeriv_at (hφ.contMDiff.contMDiffAt.of_le (by simp))
-      ((α'.contMDiff (φ x)).of_le (by simp)),
-    mextDeriv_congr_of_eventuallyEq (η := α.val + mextDeriv (RoughForm.ofFunction I h)) hx,
-    mextDeriv_add ((α.isSmoothForm.contDiffWithinAt_inChartAt_self x).differentiableWithinAt
-        (by simp)) ((hdh.contDiffWithinAt_inChartAt_self x).differentiableWithinAt (by simp)),
-    mextDeriv_mextDeriv_ofFunction (hφ.contMDiff_primitive.of_le (by simp)), Pi.zero_apply,
-    add_zero]
+  exact mpullback_mextDeriv_apply_of_eventuallyEq hφ.contMDiff hφ.contMDiff_primitive hx
 
 /-- **An exact embedding is an embedding of a neighbourhood.** An exact codimension-zero
 embedding of a compact domain `W` into a Hausdorff manifold is injective, and a local
