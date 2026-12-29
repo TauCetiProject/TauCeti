@@ -22,7 +22,9 @@ boundary-fixing isomorphism without comparing the cyclic words separately.
 This constructs the identity representative for gluing unlabelled prefoams, following
 F. Goertz, L. Marino, P. Wedrich, *Monoidal 2-categories from foam evaluation*,
 arXiv:2602.11120v1, Definition 3.9 and Proposition 3.10, in the occurrence model of
-`TauCeti.FoamWithBoundary`.
+`TauCeti.FoamWithBoundary`. The seam endpoints and boundary successor adapt
+`TauCeti.FoamIncidence.coneEndpoint` and `TauCeti.FoamIncidence.coneNext` from
+`TauCeti.FoamIncidence.cone`, replacing the cone point with the incoming copy of the web.
 -/
 
 public section
@@ -44,13 +46,17 @@ theorem cylinderEndpoint_def (d : W.Vertex × Bool) :
     cylinderEndpoint W d =
       .inl (if d.2 = (W.ends (d.1, 0)).2 then .inl d.1 else .inr d.1) := (rfl)
 
-private theorem cylinderEndpoint_sheetSign (x : W.Vertex) (k : Fin 3) :
+/-- The sheet in slot `k` ends on the incoming copy of `x` exactly when the edge in that
+slot ends at `x`. -/
+theorem cylinderEndpoint_sheetSign (x : W.Vertex) (k : Fin 3) :
     cylinderEndpoint W (x, sheetSign k) =
       .inl (bif (W.ends (x, k)).2 then .inr x else .inl x) := by
   rw [cylinderEndpoint, ends_snd_eq_sheetSign_xor W x k]
   cases sheetSign k <;> cases (W.ends (x, 0)).2 <;> rfl
 
-private theorem cylinderEndpoint_not_sheetSign (x : W.Vertex) (k : Fin 3) :
+/-- The sheet in slot `k` starts on the outgoing copy of `x` exactly when the edge in that
+slot ends at `x`. -/
+theorem cylinderEndpoint_not_sheetSign (x : W.Vertex) (k : Fin 3) :
     cylinderEndpoint W (x, !sheetSign k) =
       .inl (bif (W.ends (x, k)).2 then .inl x else .inr x) := by
   rw [cylinderEndpoint, ends_snd_eq_sheetSign_xor W x k]
@@ -209,6 +215,20 @@ noncomputable def cylinderComponentEquiv :
     cylinderComponentEquiv W (.inr c) = .inr (.inr c) := (rfl)
 
 -- Use pre-simplification for derived operations before projections expand the incidence record.
+/-- A sheet determines its incident edge, and either copy of an edge determines that edge. -/
+@[simp↓] theorem cylinderComponentEquiv_symm_inl_mk (l : (cylinder W).Letter) :
+    (cylinderComponentEquiv W).symm (.inl (Quotient.mk _ l)) =
+      .inl (Sum.elim (fun p ↦ (W.ends p).1) (Sum.elim id id) l) := by
+  obtain ⟨e, he⟩ := (cylinderWord_bijective W).2 (Quotient.mk _ l)
+  have h : (cylinderNext W).SameCycle (.inr (.inl e)) l := Quotient.exact he
+  have hf := h.apply_eq_of_apply_eq (cylinder W).facet_next
+  rw [Equiv.symm_apply_eq, cylinderComponentEquiv_inl, ← he]
+  rcases l with p | (e' | e') <;> simp_all
+
+@[simp↓] theorem cylinderComponentEquiv_symm_inr_inr (c : W.Circle ⊕ W.Circle) :
+    (cylinderComponentEquiv W).symm (.inr (.inr c)) = .inr c := by
+  rw [Equiv.symm_apply_eq, cylinderComponentEquiv_inr]
+
 /-- Each interval word bounds its own disk and both copies of a circle bound its annulus. -/
 @[simp↓] theorem componentFacet_cylinderComponentEquiv (c : W.Edge ⊕ (W.Circle ⊕ W.Circle)) :
     (cylinder W).componentFacet (cylinderComponentEquiv W c) =
