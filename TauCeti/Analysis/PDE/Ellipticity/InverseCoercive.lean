@@ -315,17 +315,14 @@ theorem uniformlyEllipticOn_of_continuousOn [TopologicalSpace X] [OpensMeasurabl
       exact (hl hx).1 ξ
     · rw [matrixBilinearForm_apply]
       exact hu hx η ξ
-  have hDS : D ⊆ S := fun x hx => hΩS hx.1
-  have hcl {x : X} (hx : x ∈ S) : x ∈ closure D :=
-    closure_minimal (hΩ.subset_closure_of_ae_le hDΩ) isClosed_closure (hS hx)
-  have hcont {x : X} (hx : x ∈ S) (η ξ : EuclideanSpace ℝ ι) :
-      ContinuousWithinAt (fun y => matrixBilinearForm (a y) η ξ) D x :=
-    (((ha.clm_apply continuousOn_const).clm_apply continuousOn_const) x hx).mono hDS
-  refine uniformlyEllipticOn_iff.2 ⟨h.pos, h.le, fun x hx => ⟨fun ξ => ?_, fun η ξ => ?_⟩⟩
-  · rw [← matrixBilinearForm_self]
-    exact continuousWithinAt_const.closure_le (hcl hx) (hcont hx ξ ξ) fun y hy => (hy.2 ξ).1
-  · rw [← matrixBilinearForm_apply]
-    exact (hcont hx η ξ).abs.closure_le (hcl hx) continuousWithinAt_const fun y hy => (hy.2 ξ).2 η
+  have hD : UniformlyEllipticOn D a lam Lam :=
+    uniformlyEllipticOn_iff.2 ⟨h.pos, h.le, fun x hx => ⟨fun ξ => by
+      rw [← matrixBilinearForm_self]
+      exact (hx.2 ξ).1, fun η ξ => by
+      rw [← matrixBilinearForm_apply]
+      exact (hx.2 ξ).2 η⟩⟩
+  exact hD.of_subset_closure_of_continuousOn (fun x hx => hΩS hx.1)
+    (hS.trans (closure_minimal (hΩ.subset_closure_of_ae_le hDΩ) isClosed_closure)) ha
 
 end IsUniformlyEllipticAE
 

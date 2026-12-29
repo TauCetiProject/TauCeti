@@ -89,7 +89,9 @@ the sum of these.
   bounded Hölder field is square integrable.
 * `TauCeti.PDE.holderOnWith_continuousLinearMapOfBilin_flip_matrixBilinearForm`: for a constant
   vector `p`, the field `x ↦ a(x) p`, written as a Riesz representative, is Hölder with constant
-  `K_a ‖p‖`.
+  `K_a ‖p‖`. For a bounded Hölder field `Dg` in place of `p`, the field `x ↦ a(x) Dg(x)` is Hölder
+  and bounded on a set on which `a` is also uniformly elliptic
+  (`TauCeti.PDE.holderOnWith_and_norm_le_continuousLinearMapOfBilin_flip_matrixBilinearForm`).
 * `TauCeti.PDE.UniformlyEllipticOn.exists_sub_mem_w1p0Submodule_mul_norm_gradient_sub_le`: on an
   open set inside a ball `B(x₀, r)`, the replacement frozen at `x₀` exists and its error is
   `O(r^α)` for `α`-Hölder coefficients and field, plus `2 r ‖f‖_{L²(B)}`.
@@ -327,6 +329,30 @@ theorem holderOnWith_continuousLinearMapOfBilin_flip_matrixBilinearForm
     HolderOnWith (Ka * ‖p‖₊) α
       (fun x => continuousLinearMapOfBilin (matrixBilinearForm (a x)).flip p) s :=
   (toDual ℝ (EuclideanSpace ℝ ι)).symm.isometry.comp_holderOnWith (haK.clm_flip.clm_apply_const p)
+
+/-- The field `H(x) = a(x) Dg(x)`, written as the Riesz representative of
+`η ↦ ⟨a(x) Dg(x), η⟩`, is `α`-Hölder on `s` with constant `K_a M_g + Λ K_g` and bounded by
+`Λ M_g`, when on `s` the coefficient `a` is uniformly elliptic and `α`-Hölder with constant `K_a`
+and `Dg` is `α`-Hölder with constant `K_g` and bounded by `M_g`. -/
+theorem holderOnWith_and_norm_le_continuousLinearMapOfBilin_flip_matrixBilinearForm
+    {X : Type*} [PseudoMetricSpace X] {s : Set X} {a : X → Matrix ι ι ℝ}
+    {Dg : X → EuclideanSpace ℝ ι} {lam Lam : ℝ}
+    {α Ka Kg Mg : ℝ≥0} (hell : UniformlyEllipticOn s a lam Lam)
+    (hKa : HolderOnWith Ka α (fun x => matrixBilinearForm (a x)) s)
+    (hDgK : HolderOnWith Kg α Dg s) (hDgM : ∀ y ∈ s, ‖Dg y‖ ≤ Mg) :
+    HolderOnWith (Ka * Mg + Lam.toNNReal * Kg) α
+        (fun x => continuousLinearMapOfBilin (matrixBilinearForm (a x)).flip (Dg x)) s ∧
+      ∀ x ∈ s, ‖continuousLinearMapOfBilin (matrixBilinearForm (a x)).flip (Dg x)‖ ≤
+        (Lam.toNNReal * Mg : ℝ≥0) := by
+  have hBM : ∀ x ∈ s, ‖matrixBilinearForm (a x)‖ ≤ (Lam.toNNReal : ℝ) := fun x hx =>
+    (hell.opNorm_matrixBilinearForm_le hx).trans (Real.le_coe_toNNReal _)
+  refine ⟨(toDual ℝ _).symm.isometry.comp_holderOnWith
+    (ContinuousLinearMap.holderOnWith_flip_apply hKa hDgK hBM hDgM), fun x hx => ?_⟩
+  rw [continuousLinearMapOfBilin, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.norm_map, NNReal.coe_mul]
+  refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
+  rw [ContinuousLinearMap.opNorm_flip]
+  exact mul_le_mul (hBM x hx) (hDgM x hx) (norm_nonneg _) (by positivity)
 
 omit [mu.IsAddHaarMeasure] in
 /-- On an open set `B` inside a set `S` on which the bilinear forms of `a` are `α`-Hölder, with

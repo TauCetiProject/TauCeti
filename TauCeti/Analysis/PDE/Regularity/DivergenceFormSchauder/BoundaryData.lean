@@ -60,6 +60,8 @@ representative of `η ↦ ⟨a(x) Dg(x), η⟩`. The field `H` is `α`-Hölder o
 Existence and uniqueness of the weak solution is Lax–Milgram on `H¹₀(Ω)`, which is coercive since
 `Ω` lies in a ball (in the `TauCeti.PDE` namespace,
 `UniformlyEllipticOn.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_subset_ball`).
+The weak solution, tested against `H¹₀(Ω)`, satisfies the equation against test functions on
+which the estimate is stated (`TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_add_of_forall_w1p0`).
 
 ## References
 
@@ -81,30 +83,24 @@ namespace PDE
 
 variable {n : ℕ}
 
-/-- The field `H(x) = a(x) Dg(x)`, written as the Riesz representative of
-`η ↦ ⟨a(x) Dg(x), η⟩`, is `α`-Hölder on `s` with constant `K_a M_g + Λ K_g` and bounded by
-`Λ M_g`, when on `s` the coefficient `a` is uniformly elliptic and `α`-Hölder with constant `K_a`
-and `Dg` is `α`-Hölder with constant `K_g` and bounded by `M_g`. -/
-theorem holderOnWith_and_norm_le_continuousLinearMapOfBilin_flip_matrixBilinearForm
-    {s : Set (EuclideanSpace ℝ (Fin (n + 1)))}
-    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    {Dg : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} {lam Lam : ℝ}
-    {α Ka Kg Mg : ℝ≥0} (hell : UniformlyEllipticOn s a lam Lam)
-    (hKa : HolderOnWith Ka α (fun x => matrixBilinearForm (a x)) s)
-    (hDgK : HolderOnWith Kg α Dg s) (hDgM : ∀ y ∈ s, ‖Dg y‖ ≤ Mg) :
-    HolderOnWith (Ka * Mg + Lam.toNNReal * Kg) α
-        (fun x => continuousLinearMapOfBilin (matrixBilinearForm (a x)).flip (Dg x)) s ∧
-      ∀ x ∈ s, ‖continuousLinearMapOfBilin (matrixBilinearForm (a x)).flip (Dg x)‖ ≤
-        (Lam.toNNReal * Mg : ℝ≥0) := by
-  have hBM : ∀ x ∈ s, ‖matrixBilinearForm (a x)‖ ≤ (Lam.toNNReal : ℝ) := fun x hx =>
-    (hell.opNorm_matrixBilinearForm_le hx).trans (Real.le_coe_toNNReal _)
-  refine ⟨(toDual ℝ _).symm.isometry.comp_holderOnWith
-    (ContinuousLinearMap.holderOnWith_flip_apply hKa hDgK hBM hDgM), fun x hx => ?_⟩
-  rw [continuousLinearMapOfBilin, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.norm_map, NNReal.coe_mul]
-  refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
-  rw [ContinuousLinearMap.opNorm_flip]
-  exact mul_le_mul (hBM x hx) (hDgM x hx) (norm_nonneg _) (by positivity)
+/-- An equation `B(u, v) = ∫_Ω ⟨G, ∇v⟩ + ∫_Ω f v` tested against `H¹₀(Ω)`, the weak form of
+`-∂ᵢ(aⁱʲ ∂ⱼu) + ⋯ = f - div G`, holds in particular for test functions. This is
+`TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0` in the `f - div G` convention of
+this file. -/
+theorem energyFormH1_ofTestFunctionₗ_eq_add_of_forall_w1p0 {ι : Type*} [Fintype ι]
+    {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure] {Ω : Opens (EuclideanSpace ℝ ι)}
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {c f : EuclideanSpace ℝ ι → ℝ} {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {u : W1p mu Ω 2}
+    (hu : ∀ v : W1p0 mu Ω 2, energyFormH1 a b c u (v : W1p mu Ω 2) =
+      (∫ x in Ω, ⟪G x, W1p.gradient (v : W1p mu Ω 2) x⟫_ℝ ∂mu) +
+        ∫ x in Ω, f x * W1p.value (v : W1p mu Ω 2) x ∂mu) (φ : 𝓓(Ω, ℝ)) :
+    energyFormH1 a b c u (W1p.ofTestFunctionₗ mu Ω 2 φ) =
+      (∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu) + ∫ x in Ω, f x * φ x ∂mu := by
+  simpa only [neg_neg] using energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0 (F := -G) (fun v => by
+    rw [hu v, Pi.neg_def]
+    simp only [inner_neg_left, integral_neg, sub_neg_eq_add]
+    exact add_comm _ _) φ
 
 /-- **Lifting the boundary values.** Let `u` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly in `Ω` and let
 `∇g` agree almost everywhere on `Ω` with a field `Dg`. Then `u - g` solves the same equation with
@@ -319,16 +315,8 @@ theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_and_holderOnWi
         rw [mul_comm]
         exact ENNReal.mul_lt_mul hnq (by norm_cast; omega)) hΩ ha
       aestronglyMeasurable_const (fun _ _ => by simp) (fun _ _ => le_rfl) hf hG2 g
-  -- The weak equation against `H¹₀(Ω)` gives it against the test functions.
-  have htest : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
-      (∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
-        ∫ x in Ω, f x * φ x := by
-    simpa only [neg_neg] using energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0 (F := -G)
-      fun v => by
-        rw [hu' v, Pi.neg_def]
-        simp only [inner_neg_left, integral_neg, sub_neg_eq_add]
-        exact add_comm _ _
-  exact ⟨u, ⟨⟨hu0, hu'⟩, hreg hell hKa hKaM hG hf hu0 hgD hDg hMg htest⟩,
+  exact ⟨u, ⟨⟨hu0, hu'⟩, hreg hell hKa hKaM hG hf hu0 hgD hDg hMg
+    (energyFormH1_ofTestFunctionₗ_eq_add_of_forall_w1p0 hu')⟩,
     fun u' hu'' => huniq u' hu''.1⟩
 
 end PDE
