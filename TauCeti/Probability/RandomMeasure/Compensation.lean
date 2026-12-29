@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Process.Predictable
 public import TauCeti.MeasureTheory.Measure.NNReal
+import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Integral.Cadlag
 import TauCeti.Probability.Process.Predictable.Field
 import TauCeti.Probability.RandomMeasure.Intensity
@@ -32,12 +33,17 @@ So the compensation formula has to be checked on one window at a time. Both side
 products of an elementary predictable set and a set of finite measure, which form a π-system
 generating the σ-algebra for which `H` is measurable
 (`MeasureTheory.Filtration.ext_predictable_prod`). Nothing is assumed on the law of `N`, and no
-integrability is needed: both sides may be infinite.
+integrability is needed: both sides may be infinite. A predictable integrand `W` with values in a
+real normed space, integrable for `dt ν(dy) P(dω)`, is almost surely integrable for `N`, and the
+formula holds for its Bochner integrals.
 
 ## Main results
 
 * `AEMeasurable.lintegral_lintegral_eq_of_forall_Ioc_prod`: the compensation formula for predictable
   integrands follows from the one on windows.
+* `AEMeasurable.ae_integrable_of_forall_Ioc_prod`,
+  `AEMeasurable.integrable_integral_of_forall_Ioc_prod` and
+  `AEMeasurable.integral_integral_eq_of_forall_Ioc_prod`: the same for Bochner integrals.
 
 ## References
 
@@ -55,6 +61,79 @@ variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {mE : MeasurableSpace E} {P :
 
 open Measure
 
+/-- The family of images of the measures `N ω` under `(t, y) ↦ ((t, ω), y)` is almost everywhere
+measurable, if the intensity of `N` is σ-finite. -/
+private theorem aemeasurable_map_prodMk_prodMk [SigmaFinite (intensity P N)]
+    (hN : AEMeasurable N P) :
+    AEMeasurable (fun ω ↦ (N ω).map fun p ↦ ((p.1, ω), p.2)) P := by
+  have h : Measurable fun q : (ℝ≥0 × E) × Ω ↦ ((q.1.1, q.2), q.1.2) := by fun_prop
+  refine ((measurable_map _ h).comp_aemeasurable (hN.map_prodMk aemeasurable_id')).congr
+    (.of_forall fun ω ↦ ?_)
+  exact map_map h measurable_prodMk_right
+
+/-- The mixture of the measures `N ω`, placed over `ω`, gives `(K × A) × B` the mass
+`E[1_A N(K × B)]`. -/
+private theorem bind_map_apply_prod [SigmaFinite (intensity P N)] (hN : AEMeasurable N P)
+    {K : Set ℝ≥0} (hK : MeasurableSet K) {A : Set Ω} (hA : MeasurableSet A) {B : Set E}
+    (hB : MeasurableSet B) :
+    P.bind (fun ω ↦ (N ω).map fun p ↦ ((p.1, ω), p.2)) ((K ×ˢ A) ×ˢ B) =
+      ∫⁻ ω in A, N ω (K ×ˢ B) ∂P := by
+  rw [bind_apply ((hK.prod hA).prod hB) (aemeasurable_map_prodMk_prodMk hN),
+    ← lintegral_indicator hA]
+  refine lintegral_congr fun ω ↦ ?_
+  rw [map_apply (by fun_prop) ((hK.prod hA).prod hB)]
+  by_cases hω : ω ∈ A
+  · simp only [indicator_of_mem hω]
+    congr 1
+    ext p
+    simp [hω]
+  · simp [hω, preimage, prod_eq]
+
+/-- The assumptions of the compensation formula make the intensity σ-finite. -/
+private theorem sigmaFinite_intensity_of_forall_Ioc_prod [IsFiniteMeasure P] [SigmaFinite ν]
+    (hN : AEMeasurable N P) (h0 : ∀ᵐ ω ∂P, N ω ({0} ×ˢ univ) = 0)
+    (h : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → ∀ (A : Set Ω) (B : Set E), MeasurableSet[𝓕 s] A →
+      MeasurableSet B → ν B < ∞ →
+        ∫⁻ ω in A, N ω (Ioc s t ×ˢ B) ∂P = P A * ((t - s : ℝ≥0) * ν B)) :
+    SigmaFinite (intensity P N) := by
+  have h0' := (hN.intensity_apply_eq_zero_iff
+    ((measurableSet_singleton 0).prod .univ).nullMeasurableSet).2 h0
+  refine sigmaFinite_of_measure_Iic_prod_lt_top (ν := ν) fun t B hB hνB ↦ ?_
+  rw [measure_Iic_prod_eq_measure_Ioc_prod_sdiff (N := ∅) h0' (by simp), sdiff_empty,
+    intensity_apply hN (measurableSet_Ioc.prod hB), ← setLIntegral_univ,
+    h (zero_le (a := t)) univ B .univ hB hνB]
+  finiteness
+
+/-- Under the assumptions of the compensation formula, the mixture of the measures `N ω`, placed
+over `ω`, is `dt P(dω) ν(dy)` on the σ-algebra of the predictable integrands. -/
+private theorem trim_bind_map_eq [IsFiniteMeasure P] [SigmaFinite ν]
+    [SigmaFinite (intensity P N)]
+    (hN : AEMeasurable N P) (h0 : ∀ᵐ ω ∂P, N ω ({0} ×ˢ univ) = 0)
+    (h : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → ∀ (A : Set Ω) (B : Set E), MeasurableSet[𝓕 s] A →
+      MeasurableSet B → ν B < ∞ →
+        ∫⁻ ω in A, N ω (Ioc s t ×ˢ B) ∂P = P A * ((t - s : ℝ≥0) * ν B)) :
+    (P.bind fun ω ↦ (N ω).map fun p ↦ ((p.1, ω), p.2)).trim
+        (MeasurableSpace.prod_mono 𝓕.predictable_le_prod (le_refl mE)) =
+      ((nnvolume.prod P).prod ν).trim
+        (MeasurableSpace.prod_mono 𝓕.predictable_le_prod (le_refl mE)) := by
+  set μ := P.bind fun ω ↦ (N ω).map fun p ↦ ((p.1, ω), p.2)
+  have hle := MeasurableSpace.prod_mono 𝓕.predictable_le_prod (le_refl mE)
+  have heq (R) (hR : R ∈ 𝓕.elementarySets) (B) (hB : MeasurableSet B) (hνB : ν B < ∞) :
+      ((nnvolume.prod P).prod ν).trim hle (R ×ˢ B) ≠ ∞ ∧
+        ((nnvolume.prod P).prod ν).trim hle (R ×ˢ B) = μ.trim hle (R ×ˢ B) := by
+    have hRB := (𝓕.measurableSet_predictable_of_mem_elementarySets hR).prod hB
+    rw [trim_measurableSet_eq hle hRB, trim_measurableSet_eq hle hRB, prod_prod]
+    rcases 𝓕.mem_elementarySets_iff.1 hR with ⟨A, hA, rfl⟩ | ⟨s, t, A, hA, rfl⟩
+    · have hz : ∫⁻ ω in A, N ω ({0} ×ˢ B) ∂P = 0 := lintegral_eq_zero_of_ae_eq_zero <|
+        ae_restrict_of_ae <| h0.mono fun ω ↦ measure_mono_null (prod_mono_right (subset_univ B))
+      simp [μ, bind_map_apply_prod hN (measurableSet_singleton 0) (𝓕.le 0 A hA) hB, hz]
+    · rw [bind_map_apply_prod hN measurableSet_Ioc (𝓕.le s A hA) hB, prod_prod, nnvolume_Ioc]
+      rcases le_total s t with hst | hst
+      · exact ⟨by finiteness, by rw [h hst A B hA hB hνB]; ring⟩
+      · simp [Ioc_eq_empty_of_le hst, tsub_eq_zero_of_le hst]
+  exact (𝓕.ext_predictable_prod ν (fun R hR B hB hνB ↦ (heq R hR B hB hνB).1)
+    fun R hR B hB hνB ↦ (heq R hR B hB hνB).2).symm
+
 /-- **The compensation formula for predictable integrands follows from the one on windows.** Let `P`
 be a finite measure, let `N` be an almost everywhere measurable random measure on `ℝ≥0 × E` which
 almost surely does not charge time `0`, and let `𝓕` be a filtration and `ν` a σ-finite measure on
@@ -70,48 +149,63 @@ theorem AEMeasurable.lintegral_lintegral_eq_of_forall_Ioc_prod [IsFiniteMeasure 
     {H : (ℝ≥0 × Ω) × E → ℝ≥0∞} (hH : Measurable[𝓕.predictable.prod mE] H) :
     ∫⁻ ω, ∫⁻ p, H ((p.1, ω), p.2) ∂N ω ∂P =
       ∫⁻ ω, ∫⁻ t, ∫⁻ y, H ((t, ω), y) ∂ν ∂nnvolume ∂P := by
-  have hσ : SigmaFinite (intensity P N) := by
-    have h0' := (hN.intensity_apply_eq_zero_iff
-      ((measurableSet_singleton 0).prod .univ).nullMeasurableSet).2 h0
-    refine sigmaFinite_of_measure_Iic_prod_lt_top (ν := ν) fun t B hB hνB ↦ ?_
-    rw [measure_Iic_prod_eq_measure_Ioc_prod_sdiff (N := ∅) h0' (by simp), sdiff_empty,
-      intensity_apply hN (measurableSet_Ioc.prod hB), ← setLIntegral_univ,
-      h (zero_le (a := t)) univ B .univ hB hνB]
-    finiteness
-  -- The left side is the integral of `H` against the following measure `μ`.
-  let μ : Measure ((ℝ≥0 × Ω) × E) :=
-    (P.bind fun ω ↦ (N ω).map fun p ↦ (p, ω)).map fun q ↦ ((q.1.1, q.2), q.1.2)
-  have hμ {K : Set ℝ≥0} (hK : MeasurableSet K) {A : Set Ω} (hA : MeasurableSet A) {B : Set E}
-      (hB : MeasurableSet B) : μ ((K ×ˢ A) ×ˢ B) = ∫⁻ ω in A, N ω (K ×ˢ B) ∂P := by
-    have hpre : (fun q : (ℝ≥0 × E) × Ω ↦ ((q.1.1, q.2), q.1.2)) ⁻¹' ((K ×ˢ A) ×ˢ B) =
-        (K ×ˢ B) ×ˢ A := by
-      ext q
-      simp only [mem_preimage, mem_prod, and_right_comm]
-    rw [map_apply (by fun_prop) ((hK.prod hA).prod hB), hpre,
-      hN.bind_map_prodMk_apply_prod aemeasurable_id' (hK.prod hB) hA, preimage_id']
+  have := sigmaFinite_intensity_of_forall_Ioc_prod hN h0 h
   have hle := MeasurableSpace.prod_mono 𝓕.predictable_le_prod (le_refl mE)
-  have htrim : μ.trim hle = ((nnvolume.prod P).prod ν).trim hle := by
-    have heq (R) (hR : R ∈ 𝓕.elementarySets) (B) (hB : MeasurableSet B) (hνB : ν B < ∞) :
-        ((nnvolume.prod P).prod ν).trim hle (R ×ˢ B) ≠ ∞ ∧
-          ((nnvolume.prod P).prod ν).trim hle (R ×ˢ B) = μ.trim hle (R ×ˢ B) := by
-      have hRB := (𝓕.measurableSet_predictable_of_mem_elementarySets hR).prod hB
-      rw [trim_measurableSet_eq hle hRB, trim_measurableSet_eq hle hRB, prod_prod]
-      rcases 𝓕.mem_elementarySets_iff.1 hR with ⟨A, hA, rfl⟩ | ⟨s, t, A, hA, rfl⟩
-      · have hz : ∫⁻ ω in A, N ω ({0} ×ˢ B) ∂P = 0 := lintegral_eq_zero_of_ae_eq_zero <|
-          ae_restrict_of_ae <| h0.mono fun ω ↦ measure_mono_null (prod_mono_right (subset_univ B))
-        simp [hμ (measurableSet_singleton 0) (𝓕.le 0 A hA) hB, hz]
-      · rw [hμ measurableSet_Ioc (𝓕.le s A hA) hB, prod_prod, nnvolume_Ioc]
-        rcases le_total s t with hst | hst
-        · exact ⟨by finiteness, by rw [h hst A B hA hB hνB]; ring⟩
-        · simp [Ioc_eq_empty_of_le hst, tsub_eq_zero_of_le hst]
-    exact (𝓕.ext_predictable_prod ν (fun R hR B hB hνB ↦ (heq R hR B hB hνB).1)
-      fun R hR B hB hνB ↦ (heq R hR B hB hνB).2).symm
   have hH' : Measurable H := hH.mono hle le_rfl
-  calc ∫⁻ ω, ∫⁻ p, H ((p.1, ω), p.2) ∂N ω ∂P
-      = ∫⁻ q, H q ∂μ := by
-        rw [lintegral_map hH' (by fun_prop),
-          hN.lintegral_bind_map_prodMk aemeasurable_id' (Measurable.aemeasurable (by fun_prop))]
-    _ = ∫⁻ q, H q ∂(nnvolume.prod P).prod ν := by
-        rw [← lintegral_trim hle hH, htrim, lintegral_trim hle hH]
-    _ = ∫⁻ ω, ∫⁻ t, ∫⁻ y, H ((t, ω), y) ∂ν ∂nnvolume ∂P := by
-        rw [lintegral_prod _ hH'.aemeasurable, lintegral_prod_symm' _ hH'.lintegral_prod_right']
+  rw [← lintegral_bind_map (aemeasurable_map_prodMk_prodMk hN)
+    (.of_forall fun _ ↦ by fun_prop) hH'.aemeasurable, ← lintegral_trim hle hH,
+    trim_bind_map_eq hN h0 h, lintegral_trim hle hH, lintegral_prod _ hH'.aemeasurable,
+    lintegral_prod_symm' _ hH'.lintegral_prod_right']
+
+section Bochner
+
+variable {G : Type*} [NormedAddCommGroup G] [IsFiniteMeasure P] [SigmaFinite ν]
+  (hN : AEMeasurable N P) (h0 : ∀ᵐ ω ∂P, N ω ({0} ×ˢ univ) = 0)
+  (h : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → ∀ (A : Set Ω) (B : Set E), MeasurableSet[𝓕 s] A →
+    MeasurableSet B → ν B < ∞ →
+      ∫⁻ ω in A, N ω (Ioc s t ×ˢ B) ∂P = P A * ((t - s : ℝ≥0) * ν B))
+  {W : (ℝ≥0 × Ω) × E → G} (hW : StronglyMeasurable[𝓕.predictable.prod mE] W)
+  (hint : Integrable W ((nnvolume.prod P).prod ν))
+
+include hN h0 h hW hint
+
+/-- A predictable integrand which is integrable for `dt P(dω) ν(dy)` is integrable for the mixture
+of the measures `N ω`, placed over `ω`. -/
+private theorem integrable_bind_map [SigmaFinite (intensity P N)] :
+    Integrable W (P.bind fun ω ↦ (N ω).map fun p ↦ ((p.1, ω), p.2)) := by
+  have hle := MeasurableSpace.prod_mono 𝓕.predictable_le_prod (le_refl mE)
+  refine integrable_of_integrable_trim hle ?_
+  rw [trim_bind_map_eq hN h0 h]
+  exact hint.trim hle hW
+
+/-- Under the assumptions of `AEMeasurable.lintegral_lintegral_eq_of_forall_Ioc_prod`, a predictable
+integrand which is integrable for `dt P(dω) ν(dy)` is almost surely integrable for `N`. -/
+theorem AEMeasurable.ae_integrable_of_forall_Ioc_prod :
+    ∀ᵐ ω ∂P, Integrable (fun p ↦ W ((p.1, ω), p.2)) (N ω) := by
+  have := sigmaFinite_intensity_of_forall_Ioc_prod hN h0 h
+  exact ae_integrable_comp_of_bind_map (aemeasurable_map_prodMk_prodMk hN)
+    (.of_forall fun _ ↦ by fun_prop) (integrable_bind_map hN h0 h hW hint)
+
+variable [NormedSpace ℝ G]
+
+/-- Under the assumptions of `AEMeasurable.lintegral_lintegral_eq_of_forall_Ioc_prod`, the integral
+against `N` of a predictable integrand which is integrable for `dt P(dω) ν(dy)` is integrable. -/
+theorem AEMeasurable.integrable_integral_of_forall_Ioc_prod :
+    Integrable (fun ω ↦ ∫ p, W ((p.1, ω), p.2) ∂N ω) P := by
+  have := sigmaFinite_intensity_of_forall_Ioc_prod hN h0 h
+  exact integrable_integral_comp_of_bind_map (aemeasurable_map_prodMk_prodMk hN)
+    (.of_forall fun _ ↦ by fun_prop) (integrable_bind_map hN h0 h hW hint)
+
+/-- **The compensation formula for Bochner integrals.** Under the assumptions of
+`AEMeasurable.lintegral_lintegral_eq_of_forall_Ioc_prod`,
+`E ∫ W((t, ω), y) N(dt, dy) = ∫ W((t, ω), y) dt P(dω) ν(dy)` for every predictable `W` with values
+in a real normed space which is integrable for `dt P(dω) ν(dy)`. -/
+theorem AEMeasurable.integral_integral_eq_of_forall_Ioc_prod :
+    ∫ ω, ∫ p, W ((p.1, ω), p.2) ∂N ω ∂P = ∫ q, W q ∂(nnvolume.prod P).prod ν := by
+  have := sigmaFinite_intensity_of_forall_Ioc_prod hN h0 h
+  have hle := MeasurableSpace.prod_mono 𝓕.predictable_le_prod (le_refl mE)
+  rw [← integral_bind_map (aemeasurable_map_prodMk_prodMk hN) (.of_forall fun _ ↦ by fun_prop)
+    (integrable_bind_map hN h0 h hW hint), integral_trim hle hW, trim_bind_map_eq hN h0 h,
+    ← integral_trim hle hW]
+
+end Bochner
