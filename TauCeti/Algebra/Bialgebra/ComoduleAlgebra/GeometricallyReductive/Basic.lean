@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 public import TauCeti.Algebra.Bialgebra.GeometricallyReductive
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
@@ -29,7 +30,8 @@ ideals that hold for a linearly reductive group hold here only up to radicals. L
 stable ideals of `A` and `J` an ideal of `A₀`.
 
 * If `f : A → B` is an equivariant algebra map and `f a` is invariant, then a positive power of
-  `f a` is the image of an invariant (`exists_map_eq_pow_of_mem_coinvariants`).
+  `f a` is the image of an invariant (`exists_map_eq_pow_of_mem_coinvariants`). So if `f` is
+  surjective, the invariants of `B` are integral over those of `A` (`isIntegral_coinvariantsMap`).
 * `(I + I') ∩ A₀` lies in the radical of `I ∩ A₀ + I' ∩ A₀` (`comap_sup_le_radical`).
 * `J A ∩ A₀` lies in the radical of `J` (`comap_map_le_radical`), and `(J A + I) ∩ A₀` lies in the
   radical of `J + I ∩ A₀` (`comap_map_sup_le_radical`).
@@ -46,6 +48,8 @@ The proof of `comap_map_le_radical` does not follow the usual induction through 
 In the namespace `TauCeti.Bialgebra.IsGeometricallyReductive`:
 
 * `exists_map_eq_pow_of_mem_coinvariants`: lifting a power of an invariant.
+* `isIntegral_coinvariantsMap`: for a surjective equivariant map `A → B`, the invariants of `B` are
+  integral over those of `A`.
 * `comap_sup_le_radical`, `comap_map_le_radical`, `comap_map_sup_le_radical`: contractions of
   stable ideals.
 * `image_comap_zeroLocus`: the image of a closed stable subset is closed.
@@ -111,6 +115,25 @@ theorem exists_map_eq_pow_of_mem_coinvariants {A : Type w} {B : Type x} [CommSem
   obtain ⟨d, hd, F, -, hF, h⟩ := hH.exists_map_lift_eq_pow (.id k H A) f hf (m := a)
     (by rwa [Comodule.Hom.id_apply])
   exact ⟨d, hd, _, hF, by rwa [Comodule.Hom.id_apply] at h⟩
+
+/-- **Invariants of a quotient are integral over the invariants.** For a surjective equivariant map
+`f : A → B` of commutative comodule algebras over a geometrically reductive bialgebra, the
+invariants of `B` are integral over those of `A`. Over a linearly reductive bialgebra the map on
+invariants is surjective (`TauCeti.ComoduleAlgebra.coinvariantsMap_surjective`). -/
+theorem isIntegral_coinvariantsMap {A : Type w} {B : Type x} [CommRing A] [Algebra k A]
+    [ComoduleAlgebra k H A] [CommRing B] [Algebra k B] [ComoduleAlgebra k H B] (f : A →ₐ[k] B)
+    (hf : ∀ a : A, Comodule.coact (R := k) (C := H) (f a) =
+      Algebra.TensorProduct.map f (AlgHom.id k H) (Comodule.coact (R := k) (C := H) a))
+    (hs : Function.Surjective f) : (coinvariantsMap f hf).toRingHom.IsIntegral := fun b ↦ by
+  obtain ⟨a, ha⟩ := hs b
+  -- A power of `b` is the image of an invariant.
+  obtain ⟨d, hd, g, hg, hgd⟩ := hH.exists_map_eq_pow_of_mem_coinvariants f hf
+    (a := a) (ha ▸ b.property)
+  have h : coinvariantsMap f hf ⟨g, hg⟩ = b ^ d := Subtype.ext (by simp [hgd, ha])
+  algebraize [(coinvariantsMap f hf).toRingHom]
+  refine IsIntegral.of_pow (R := coinvariants k H A) hd ?_
+  rw [← h]
+  exact isIntegral_algebraMap (x := (⟨g, hg⟩ : coinvariants k H A))
 
 variable {A : Type w} [CommRing A] [Algebra k A] [ComoduleAlgebra k H A]
 

@@ -8,11 +8,9 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.GradedAlgebra.Basic
-public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import TauCeti.Algebra.Bialgebra.GeometricallyReductive
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive.Basic
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Graded
-import TauCeti.Algebra.Coalgebra.Comodule.DescOfSurjective
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Noetherian
 import TauCeti.RingTheory.FiniteType.AlgHom
@@ -60,12 +58,9 @@ modulo `J` is invariant, so the invariants of `Sym V ⧸ J` map onto those of `A
 
 ## Main results
 
-In the namespace `TauCeti.Bialgebra.IsGeometricallyReductive`:
-
-* `isIntegral_coinvariantsMap`: for a surjective equivariant map `A → B`, the invariants of `B` are
-  integral over those of `A`.
-* `finiteType_coinvariants`: **the invariants of a finitely generated comodule algebra over a
-  geometrically reductive bialgebra form a finitely generated algebra.**
+* `TauCeti.Bialgebra.IsGeometricallyReductive.finiteType_coinvariants`: **the invariants of a
+  finitely generated commutative comodule algebra over a geometrically reductive commutative
+  bialgebra form a finitely generated algebra.**
 
 ## References
 
@@ -82,99 +77,11 @@ open DirectSum HomogeneousIdeal TauCeti.ComoduleAlgebra
 
 universe u v w x
 
-namespace TauCeti.ComoduleAlgebra
-
-section Annihilator
-
-variable {R H A C : Type*} [CommRing R] [Semiring H] [Bialgebra R H] [Module.Flat R H]
-  [CommRing A] [Algebra R A] [ComoduleAlgebra R H A] [CommRing C] [Algebra R C]
-  [ComoduleAlgebra R H C] {f : A} (hf : f ∈ coinvariants R H A) {q : A →ₐ[R] C}
-  (hq : ∀ a : A, Comodule.coact (R := R) (C := H) (q a) =
-    Algebra.TensorProduct.map q (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
-  (hs : Function.Surjective q) (hker : ∀ a, q a = 0 ↔ f * a = 0)
-include hf hq hs hker
-
-/-- Let `q : A → C` be a surjective equivariant map whose kernel is the annihilator of an invariant
-`f`. Then `q a` is invariant if and only if `f * a` is. -/
-private theorem map_mem_coinvariants_iff_mul_mem_coinvariants {a : A} :
-    q a ∈ coinvariants R H C ↔ f * a ∈ coinvariants R H A := by
-  -- Multiplication by `f` factors through `q` as an injective comodule morphism `ψ : C → A`.
-  let ψ : Comodule.Hom R H C A :=
-    (mulLeftHom f hf).descOfSurjective (toComoduleHom q hq)
-      (fun c ↦ (hs c).imp fun b hb ↦ by simpa using hb) fun b b' h ↦ by
-        rw [← sub_eq_zero, ← map_sub] at h ⊢
-        simpa using (hker (b - b')).1 (by simpa using h)
-  have hψ (b : A) : ψ (q b) = f * b := by
-    simpa using (mulLeftHom f hf).descOfSurjective_apply (toComoduleHom q hq) _ _ b
-  have hinj : Function.Injective ψ := (injective_iff_map_eq_zero _).2 fun c hc ↦ by
-    obtain ⟨b, rfl⟩ := hs c
-    exact (hker b).2 (hψ b ▸ hc)
-  rw [mem_coinvariants_iff_mem_fixedSubcomodule, mem_coinvariants_iff_mem_fixedSubcomodule, ← hψ,
-    ψ.mem_fixedSubcomodule_iff_of_injective hinj]
-
-/-- Let `q : A → C` be a surjective equivariant map whose kernel is the annihilator of an invariant
-`f`. If the invariants of `C` are finite over those of `A`, then the ideal of the invariants of `A`
-that are multiples of `f` is finitely generated. -/
-private theorem fg_comap_span_singleton_of_finite (hfin : (coinvariantsMap q hq).Finite) :
-    ((Ideal.span {f}).comap (algebraMap (coinvariants R H A) A)).FG := by
-  classical
-  algebraize [(coinvariantsMap q hq).toRingHom]
-  have : Module.Finite (coinvariants R H A) (coinvariants R H C) := hfin
-  obtain ⟨s, hs'⟩ := Module.Finite.fg_top (R := coinvariants R H A) (M := coinvariants R H C)
-  -- If `l c` is a preimage of `c`, the elements `f * l c` for `c` in `s` generate the ideal.
-  choose l hl using fun c : coinvariants R H C ↦ hs c
-  have hl' (c : coinvariants R H C) : f * l c ∈ coinvariants R H A :=
-    (map_mem_coinvariants_iff_mul_mem_coinvariants hf hq hs hker).1 (hl c ▸ c.property)
-  refine ⟨s.image fun c ↦ ⟨f * l c, hl' c⟩, le_antisymm (Ideal.span_le.2 ?_) fun y hy ↦ ?_⟩
-  · intro y hy
-    obtain ⟨c, -, rfl⟩ := Finset.mem_image.1 hy
-    exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self f)
-  obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.1 (Ideal.mem_comap.1 hy)
-  have hqb : q b ∈ coinvariants R H C :=
-    (map_mem_coinvariants_iff_mul_mem_coinvariants hf hq hs hker).2 (by
-      rw [mul_comm, hb]; exact y.property)
-  obtain ⟨r, hr⟩ := Submodule.mem_span_finset'.1
-    (hs' ▸ Submodule.mem_top : (⟨q b, hqb⟩ : coinvariants R H C) ∈ Submodule.span _ (s : Set _))
-  have hy' : y = ∑ c : s, r c * ⟨f * l c, hl' c⟩ := by
-    apply Subtype.ext
-    have h0 : f * (b - ∑ c : s, (r c : A) * l c) = 0 := (hker _).1 <| by
-      rw [map_sub, map_sum, sub_eq_zero]
-      simpa [Algebra.smul_def, RingHom.algebraMap_toAlgebra, hl] using
-        (congrArg Subtype.val hr).symm
-    rw [mul_sub, sub_eq_zero, mul_comm f b, hb, Finset.mul_sum] at h0
-    simpa [mul_left_comm] using h0
-  rw [hy']
-  exact sum_mem fun c _ ↦ Ideal.mul_mem_left _ _
-    (Ideal.subset_span (Finset.mem_image_of_mem _ c.property))
-
-end Annihilator
-
-end TauCeti.ComoduleAlgebra
-
 namespace TauCeti.Bialgebra.IsGeometricallyReductive
 
 variable {k : Type u} [Field k] {H : Type v} [CommSemiring H] [Bialgebra k H]
   (hH : IsGeometricallyReductive k H)
 include hH
-
-/-- **Invariants of a quotient are integral over the invariants.** For a surjective equivariant map
-`f : A → B` of commutative comodule algebras over a geometrically reductive bialgebra, the
-invariants of `B` are integral over those of `A`. Over a linearly reductive bialgebra the map on
-invariants is surjective (`TauCeti.ComoduleAlgebra.coinvariantsMap_surjective`). -/
-theorem isIntegral_coinvariantsMap {A : Type w} {B : Type x} [CommRing A] [Algebra k A]
-    [ComoduleAlgebra k H A] [CommRing B] [Algebra k B] [ComoduleAlgebra k H B] (f : A →ₐ[k] B)
-    (hf : ∀ a : A, Comodule.coact (R := k) (C := H) (f a) =
-      Algebra.TensorProduct.map f (AlgHom.id k H) (Comodule.coact (R := k) (C := H) a))
-    (hs : Function.Surjective f) : (coinvariantsMap f hf).toRingHom.IsIntegral := fun b ↦ by
-  obtain ⟨a, ha⟩ := hs b
-  -- A power of `b` is the image of an invariant.
-  obtain ⟨d, hd, g, hg, hgd⟩ := hH.exists_map_eq_pow_of_mem_coinvariants f hf
-    (a := a) (ha ▸ b.property)
-  have h : coinvariantsMap f hf ⟨g, hg⟩ = b ^ d := Subtype.ext (by simp [hgd, ha])
-  algebraize [(coinvariantsMap f hf).toRingHom]
-  refine IsIntegral.of_pow (R := coinvariants k H A) hd ?_
-  rw [← h]
-  exact isIntegral_algebraMap (x := (⟨g, hg⟩ : coinvariants k H A))
 
 variable {A : Type w} [CommRing A] [Algebra k A] [ComoduleAlgebra k H A]
 
@@ -191,7 +98,7 @@ private theorem fg_of_comap_span_singleton_le {C C' : Type*} [CommRing C] [Algeb
     (hq : ∀ a : A, Comodule.coact (R := k) (C := H) (q a) =
       Algebra.TensorProduct.map q (AlgHom.id k H) (Comodule.coact (R := k) (C := H) a))
     (hps : Function.Surjective p) (hqs : Function.Surjective q)
-    (hpker : ∀ a, p a = 0 ↔ a ∈ Ideal.span {f}) (hqker : ∀ a, q a = 0 ↔ f * a = 0)
+    (hpker : ∀ a, p a = 0 ↔ a ∈ Ideal.span {f}) (hqker : ∀ a, q a = 0 ↔ a * f = 0)
     (hfin : (coinvariantsMap q hq).Finite) {J : Ideal (coinvariants k H A)}
     (hJ : (Ideal.span {f}).comap (algebraMap (coinvariants k H A) A) ≤ J) : J.FG := by
   let : Ring H := Algebra.semiringToRing k
@@ -202,7 +109,8 @@ private theorem fg_of_comap_span_singleton_le {C C' : Type*} [CommRing C] [Algeb
     rw [Ideal.mem_comap, Subalgebra.algebraMap_apply, ← hpker, RingHom.mem_ker]
     simp [g, Subtype.ext_iff]
   -- The image of `A^{co H}` in the invariants of `C` is Noetherian by the Artin–Tate lemma.
-  have := AlgHom.finiteType_range_of_isIntegral (hH.isIntegral_coinvariantsMap p hp hps)
+  have := (coinvariantsMap p hp).finiteType_range_of_isIntegral
+    (hH.isIntegral_coinvariantsMap p hp hps)
   have : IsNoetherianRing (coinvariantsMap p hp).range := Algebra.FiniteType.isNoetherianRing k _
   refine Ideal.fg_of_fg_map_of_fg_inf_ker_of_surjective (f := g.toRingHom)
     (IsNoetherian.noetherian _) ?_ (coinvariantsMap p hp).rangeRestrict_surjective
@@ -251,9 +159,8 @@ private theorem finiteType_coinvariants_of_forall_quotient (𝒜 : ℕ → Submo
     hH.fg_of_comap_span_singleton_le (q := q) hf (quotient_coact_mk _ hI) hq
       (Ideal.Quotient.mkₐ_surjective _ _) (hpker := fun a ↦ Ideal.Quotient.eq_zero_iff_mem)
       (hJ := hle)
-  have hKmem (a : A) : a ∈ (⊥ : Ideal A).colon {f} ↔ f * a = 0 := by
-    rw [mul_comm]
-    exact Submodule.mem_colon_singleton
+  have hKmem (a : A) : a ∈ (⊥ : Ideal A).colon {f} ↔ a * f = 0 :=
+    Submodule.mem_colon_singleton
   by_cases hK0 : (⊥ : Ideal A).colon {f} = ⊥
   · -- If `f` is regular, its annihilator is zero, so `A` itself is the quotient by it.
     refine key (q := AlgHom.id k A) (by simp) Function.surjective_id (fun a ↦ ?_)
@@ -265,7 +172,7 @@ private theorem finiteType_coinvariants_of_forall_quotient (𝒜 : ℕ → Submo
     have := ih _ hK ((Ideal.IsHomogeneous.bot 𝒜).colon_singleton ⟨n, hfn⟩) hK0
     exact key (quotient_coact_mk _ hK) (Ideal.Quotient.mkₐ_surjective _ _)
       (fun a ↦ Ideal.Quotient.eq_zero_iff_mem.trans (hKmem a))
-      (AlgHom.finite_of_isIntegral
+      (AlgHom.finite_of_isIntegral _
         (hH.isIntegral_coinvariantsMap _ _ (Ideal.Quotient.mkₐ_surjective _ _)))
 
 /-- The graded case of Nagata's theorem: the invariants of a finitely generated graded comodule
@@ -298,7 +205,7 @@ private theorem finiteType_coinvariants_of_gradedAlgebra [Algebra.FiniteType k A
       hJ0 (Ideal.comap_injective_of_surjective π hπ h).symm
   · obtain ⟨a, ha, rfl⟩ := (GradedAlgebra.mem_quotientPiece_iff ℬ J).1 hx
     obtain ⟨c, rfl⟩ := Algebra.mem_bot.1 (h0 a ha)
-    exact Algebra.mem_bot.2 ⟨c, rfl⟩
+    exact Algebra.mem_bot.2 ⟨c, (Ideal.Quotient.mk_algebraMap k J c).symm⟩
 
 attribute [local instance] symmetricAlgebra
 
@@ -311,8 +218,7 @@ theorem finiteType_coinvariants [Algebra.FiniteType k A] :
   let : Ring H := Algebra.semiringToRing k
   -- The generators of `A` and `1` lie in a finite-dimensional subcomodule `V`.
   obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := k) (A := A)
-  obtain ⟨V, hVfin, hsV⟩ := Subcomodule.exists_finite_subcomodule_of_setFinite_of_exists_mem
-    (fun a ↦ Subcomodule.exists_finite_subcomodule_mem (R := k) (C := H) a)
+  obtain ⟨V, hVfin, hsV⟩ := Subcomodule.exists_finite_subcomodule_of_setFinite (R := k) (C := H)
     (s.finite_toSet.insert 1)
   have : Module.Finite k V := hVfin
   -- `Sym V` maps onto `A`, equivariantly.
@@ -330,7 +236,7 @@ theorem finiteType_coinvariants [Algebra.FiniteType k A] :
     exact Comodule.symmetricAlgebraCoact_mem_decomposeTensor hx
   -- The graded case applies to the quotient of `Sym V` by the homogeneous core `J` of `ker φ`.
   let J := ((RingHom.ker (φ : SymmetricAlgebra k V →+* A)).homogeneousCore 𝒮).toIdeal
-  have hJ (x) (hx : x ∈ J) := coact_mem_map_includeLeft_homogeneousCore_ker φ hφ h𝒮 hx
+  have hJ (x) (hx : x ∈ J) := φ.coact_mem_map_includeLeft_homogeneousCore_ker hφ h𝒮 hx
   let := quotient J hJ
   let := GradedAlgebra.gradedAlgebraQuotientPiece 𝒮 J (HomogeneousIdeal.isHomogeneous _)
   have h𝒬 (i : ℕ) (x) := quotient_coact_mem_decomposeTensor h𝒮 J hJ (i := i) (x := x)
@@ -338,17 +244,22 @@ theorem finiteType_coinvariants [Algebra.FiniteType k A] :
     refine hH.finiteType_coinvariants_of_gradedAlgebra (GradedAlgebra.quotientPiece 𝒮 J)
       (fun x hx ↦ ?_) h𝒬
     obtain ⟨y, hy, rfl⟩ := (GradedAlgebra.mem_quotientPiece_iff 𝒮 J).1 hx
-    exact Algebra.mem_bot.2 ⟨_, congrArg (Ideal.Quotient.mk J)
-      (SymmetricAlgebra.algebraMap_homogeneousSubmoduleZeroEquiv_apply k V ⟨y, hy⟩)⟩
+    exact Algebra.mem_bot.2 ⟨_, (Ideal.Quotient.mk_algebraMap k J _).symm.trans
+      (congrArg (Ideal.Quotient.mk J)
+        (SymmetricAlgebra.algebraMap_homogeneousSubmoduleZeroEquiv_apply k V ⟨y, hy⟩))⟩
   -- Its invariants map onto those of `A`, by homogenization with the element `1` of `V`.
   have hJφ : ∀ x ∈ J, φ x = 0 := Ideal.toIdeal_homogeneousCore_le 𝒮 _
-  refine .of_surjective _ <| coinvariantsMap_surjective_of_mem_one (Ideal.Quotient.liftₐ J φ hJφ)
-    (coact_liftₐ J hJ φ hφ hJφ) h𝒬 (fun i x hx hx0 ↦ ?_) (GradedAlgebra.mk_mem_quotientPiece 𝒮 J
+  let ψ := Ideal.Quotient.liftₐ J φ hJφ
+  have hψ (x : SymmetricAlgebra k V) : ψ (Ideal.Quotient.mk J x) = φ x := by
+    rw [← Ideal.Quotient.mkₐ_eq_mk k, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp]
+  refine .of_surjective _ <| ψ.coinvariantsMap_surjective_of_mem_one (J.coact_liftₐ hJ φ hφ hJφ) h𝒬
+    (fun i ↦ ?_) (GradedAlgebra.mk_mem_quotientPiece 𝒮 J
       (SymmetricAlgebra.ι_mem_homogeneousSubmodule k V ⟨1, hsV (Set.mem_insert _ _)⟩))
-    ((SymmetricAlgebra.lift_ι_apply _ _).trans (Subcomodule.subtype_apply _ _))
-    (Ideal.Quotient.lift_surjective_of_surjective _ hJφ hsurj)
+    (by simp [hψ, φ]) (fun a ↦ (hsurj a).imp' _ fun x hx ↦ (hψ x).trans hx)
+  -- The kernel of `ψ` contains no nonzero homogeneous element.
+  refine (Set.injOn_iff_map_eq_zero ψ (GradedAlgebra.quotientPiece 𝒮 J i)).2 fun x hx hx0 ↦ ?_
   obtain ⟨y, hy, rfl⟩ := (GradedAlgebra.mem_quotientPiece_iff 𝒮 J).1 hx
   exact Ideal.Quotient.eq_zero_iff_mem.2
-    (Ideal.mem_homogeneousCore_of_homogeneous_of_mem ⟨i, hy⟩ hx0)
+    (Ideal.mem_homogeneousCore_of_homogeneous_of_mem ⟨i, hy⟩ ((hψ y).symm.trans hx0))
 
 end TauCeti.Bialgebra.IsGeometricallyReductive

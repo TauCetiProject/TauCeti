@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
@@ -21,11 +22,17 @@ The quotient by a coaction-stable two-sided ideal inherits a comodule algebra st
 ordinary ideal quotient. Its coaction is characterized on quotient classes by applying
 the quotient map to the first tensor factor. The underlying comodule and its laws come
 from the quotient by a subcomodule. An equivariant algebra map that vanishes on the ideal descends
-to an equivariant map on the quotient (`TauCeti.ComoduleAlgebra.coact_liftₐ`).
+to an equivariant map on the quotient (`Ideal.coact_liftₐ`).
 
 If `H` is flat, the kernel of an equivariant algebra map is such an ideal
-(`TauCeti.ComoduleAlgebra.coact_mem_map_includeLeft_ker`), and so is the annihilator of an invariant
-element (`TauCeti.ComoduleAlgebra.coact_mem_map_includeLeft_colon_singleton`).
+(`AlgHom.coact_mem_map_includeLeft_ker`). The left annihilator of an invariant element `f` is a
+stable left ideal (`TauCeti.ComoduleAlgebra.coact_mem_map_includeLeft_colon_singleton`), which is
+two-sided if `A` is commutative. If an equivariant map `q : A → C` has this annihilator as its
+kernel, then `q a` is invariant if and only if `a * f` is
+(`TauCeti.ComoduleAlgebra.map_mem_coinvariants_iff_mul_mem_coinvariants`). For commutative `A` and
+`C` and surjective `q`, the invariant multiples of `f` form a finitely generated ideal of the
+invariants of `A` if the invariants of `C` are finite over those of `A`
+(`TauCeti.ComoduleAlgebra.fg_comap_span_singleton_of_finite`).
 -/
 
 public section
@@ -89,7 +96,7 @@ theorem quotient_coactAlgHom_comp_mk (I : Ideal A) [I.IsTwoSided]
 
 /-- An equivariant algebra map that vanishes on a stable ideal `I` descends to an equivariant
 algebra map on the quotient by `I`. -/
-theorem coact_liftₐ (I : Ideal A) [I.IsTwoSided]
+theorem _root_.Ideal.coact_liftₐ (I : Ideal A) [I.IsTwoSided]
     (hI : ∀ a ∈ I, Comodule.coact (R := R) (C := H) a ∈
       I.map (S := A ⊗[R] H) (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H))
     {B : Type*} [Semiring B] [Algebra R B] [Comodule R H B] (f : A →ₐ[R] B)
@@ -101,59 +108,122 @@ theorem coact_liftₐ (I : Ideal A) [I.IsTwoSided]
       Algebra.TensorProduct.map (Ideal.Quotient.liftₐ I f h) (AlgHom.id R H)
         (Comodule.coact (R := R) (C := H) x) := by
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [quotient_coact_mk, ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, AlgHom.id_comp,
-    Ideal.Quotient.liftₐ_comp, ← hf, ← Ideal.Quotient.mkₐ_eq_mk R, ← AlgHom.comp_apply,
-    Ideal.Quotient.liftₐ_comp]
+  have hcomp : (Algebra.TensorProduct.map (Ideal.Quotient.liftₐ I f h) (AlgHom.id R H)).comp
+      (Algebra.TensorProduct.map (Ideal.Quotient.mkₐ R I) (AlgHom.id R H)) =
+        Algebra.TensorProduct.map f (AlgHom.id R H) := by
+    rw [← Algebra.TensorProduct.map_comp, Ideal.Quotient.liftₐ_comp, AlgHom.id_comp]
+  have hmk : Ideal.Quotient.liftₐ I f h (Ideal.Quotient.mk I a) = f a := by
+    rw [← Ideal.Quotient.mkₐ_eq_mk R, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp]
+  rw [quotient_coact_mk, hmk, hf]
+  exact (DFunLike.congr_fun hcomp _).symm
 
 end Quotient
 
 section Kernel
 
-variable {R H A : Type*} [CommRing R] [Semiring H] [Bialgebra R H]
-
-/-- An ideal whose underlying submodule is a subcomodule is stable under the coaction. This is the
-converse of `TauCeti.ComoduleAlgebra.idealSubcomodule`. -/
-theorem coact_mem_map_includeLeft_of_toSubmodule_eq [Ring A] [Algebra R A] [ComoduleAlgebra R H A]
-    (N : Subcomodule R H A) {I : Ideal A} (h : N.toSubmodule = I.restrictScalars R) {a : A}
-    (ha : a ∈ I) :
-    Comodule.coact (R := R) (C := H) a ∈
-      I.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H) := by
-  have ha' := N.coact_mem (m := a) (by rwa [← Subcomodule.mem_toSubmodule, h])
-  rw [← Subcomodule.toSubmodule_carrier, h] at ha'
-  exact (Ideal.map_includeLeft_eq I).ge ha'
-
-variable [Module.Flat R H]
+variable {R H A : Type*} [CommRing R] [Semiring H] [Bialgebra R H] [Module.Flat R H]
 
 /-- **The kernel of an equivariant algebra map is a stable ideal**, for a flat bialgebra `H` over a
-commutative ring. -/
-theorem coact_mem_map_includeLeft_ker [Ring A] [Algebra R A] [ComoduleAlgebra R H A] {B : Type*}
-    [Ring B] [Algebra R B] [Comodule R H B] (f : A →ₐ[R] B)
+commutative ring. The coactions need not be multiplicative. -/
+theorem _root_.AlgHom.coact_mem_map_includeLeft_ker [Semiring A] [Algebra R A] [Comodule R H A]
+    {B : Type*} [Semiring B] [Algebra R B] [Comodule R H B] (f : A →ₐ[R] B)
     (hf : ∀ a : A, Comodule.coact (R := R) (C := H) (f a) =
       Algebra.TensorProduct.map f (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
     {a : A} (ha : a ∈ RingHom.ker (f : A →+* B)) :
     Comodule.coact (R := R) (C := H) a ∈
       (RingHom.ker (f : A →+* B)).map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H) := by
   let g : Comodule.Hom R H A B :=
-    { f.toLinearMap with map_coact := LinearMap.ext fun a ↦ (hf a).symm }
-  refine coact_mem_map_includeLeft_of_toSubmodule_eq (Comodule.Hom.ker g) ?_ ha
-  rw [Comodule.Hom.ker_toSubmodule]
+    { f.toLinearMap with
+      map_coact := LinearMap.ext fun a ↦ by simp [hf, Algebra.TensorProduct.map_apply_eq_map] }
+  have hg (b : A) : g b = f b := (rfl)
+  refine (Comodule.Hom.ker g).coact_mem_map_includeLeft_of_toSubmodule_eq ?_ ha
   ext b
-  simp [g]
+  simp [hg]
 
-/-- **The annihilator of an invariant element is a stable ideal**, for a flat bialgebra `H` over a
-commutative ring. -/
-theorem coact_mem_map_includeLeft_colon_singleton [CommRing A] [Algebra R A]
-    [ComoduleAlgebra R H A] {f : A} (hf : f ∈ coinvariants R H A) {a : A}
-    (ha : a ∈ (⊥ : Ideal A).colon {f}) :
+variable [Semiring A] [Algebra R A] [ComoduleAlgebra R H A] {f : A} (hf : f ∈ coinvariants R H A)
+include hf
+
+/-- **The left annihilator of an invariant element is a stable left ideal**, for a flat bialgebra
+`H` over a commutative ring. -/
+theorem coact_mem_map_includeLeft_colon_singleton {a : A} (ha : a ∈ (⊥ : Ideal A).colon {f}) :
     Comodule.coact (R := R) (C := H) a ∈
       ((⊥ : Ideal A).colon {f}).map
         (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H) := by
-  refine coact_mem_map_includeLeft_of_toSubmodule_eq (Comodule.Hom.ker (mulLeftHom f hf)) ?_ ha
+  refine (Comodule.Hom.ker (mulRightHom f hf)).coact_mem_map_includeLeft_of_toSubmodule_eq ?_ ha
   ext b
-  rw [Subcomodule.mem_toSubmodule, Comodule.Hom.mem_ker, mulLeftHom_apply,
-    Submodule.restrictScalars_mem, Submodule.mem_colon_singleton, smul_eq_mul, mul_comm,
-    Submodule.mem_bot]
+  rw [Subcomodule.mem_toSubmodule, Comodule.Hom.mem_ker, mulRightHom_apply,
+    Submodule.restrictScalars_mem, Submodule.mem_colon_singleton, smul_eq_mul, Submodule.mem_bot]
+
+/-- Let `q : A → C` be an equivariant map whose kernel is the left annihilator of an invariant `f`.
+Then `q a` is invariant if and only if `a * f` is. -/
+theorem map_mem_coinvariants_iff_mul_mem_coinvariants {C : Type*} [Semiring C] [Algebra R C]
+    [ComoduleAlgebra R H C] {q : A →ₐ[R] C}
+    (hq : ∀ a : A, Comodule.coact (R := R) (C := H) (q a) =
+      Algebra.TensorProduct.map q (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
+    (hker : ∀ a, q a = 0 ↔ a * f = 0) {a : A} :
+    q a ∈ coinvariants R H C ↔ a * f ∈ coinvariants R H A := by
+  let : Ring A := Algebra.semiringToRing R
+  let : Ring C := Algebra.semiringToRing R
+  let : AddCommGroup H := Module.addCommMonoidToAddCommGroup R
+  let m := mulRightHom f hf
+  -- By flatness, `q ⊗ H` and `(· * f) ⊗ H` have the same kernel.
+  have h : LinearMap.ker q.toLinearMap = LinearMap.ker m.toLinearMap := by
+    ext b
+    simpa [m] using hker b
+  have hH : LinearMap.ker (q.toLinearMap.rTensor H) =
+      LinearMap.ker (m.toLinearMap.rTensor H) := by
+    rw [(Module.Flat.rTensor_exact H (LinearMap.exact_subtype_ker_map _)).linearMap_ker_eq,
+      (Module.Flat.rTensor_exact H (LinearMap.exact_subtype_ker_map _)).linearMap_ker_eq, h]
+  have key := SetLike.ext_iff.1 hH (Comodule.coact (R := R) (C := H) a - a ⊗ₜ[R] 1)
+  simp only [LinearMap.mem_ker, map_sub, sub_eq_zero, LinearMap.rTensor_tmul] at key
+  simpa [m, hq, Algebra.TensorProduct.map_apply_eq_map, LinearMap.rTensor_def, coact_mul] using key
 
 end Kernel
+
+section Annihilator
+
+variable {R H A C : Type*} [CommRing R] [Semiring H] [Bialgebra R H] [Module.Flat R H]
+  [CommRing A] [Algebra R A] [ComoduleAlgebra R H A] [CommRing C] [Algebra R C]
+  [ComoduleAlgebra R H C]
+
+/-- Let `q : A → C` be a surjective equivariant map of commutative comodule algebras whose kernel is
+the annihilator of an invariant `f`. If the invariants of `C` are finite over those of `A`, then the
+ideal of the invariants of `A` that are multiples of `f` is finitely generated. -/
+theorem fg_comap_span_singleton_of_finite {f : A} (hf : f ∈ coinvariants R H A) {q : A →ₐ[R] C}
+    (hq : ∀ a : A, Comodule.coact (R := R) (C := H) (q a) =
+      Algebra.TensorProduct.map q (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
+    (hs : Function.Surjective q) (hker : ∀ a, q a = 0 ↔ a * f = 0)
+    (hfin : (coinvariantsMap q hq).Finite) :
+    ((Ideal.span {f}).comap (algebraMap (coinvariants R H A) A)).FG := by
+  classical
+  algebraize [(coinvariantsMap q hq).toRingHom]
+  have : Module.Finite (coinvariants R H A) (coinvariants R H C) := hfin
+  obtain ⟨s, hs'⟩ := Module.Finite.fg_top (R := coinvariants R H A) (M := coinvariants R H C)
+  -- If `l c` is a preimage of `c`, the elements `l c * f` for `c` in `s` generate the ideal.
+  choose l hl using fun c : coinvariants R H C ↦ hs c
+  have hl' (c : coinvariants R H C) : l c * f ∈ coinvariants R H A :=
+    (map_mem_coinvariants_iff_mul_mem_coinvariants hf hq hker).1 (hl c ▸ c.property)
+  refine ⟨s.image fun c ↦ ⟨l c * f, hl' c⟩, le_antisymm (Ideal.span_le.2 ?_) fun y hy ↦ ?_⟩
+  · intro y hy
+    obtain ⟨c, -, rfl⟩ := Finset.mem_image.1 hy
+    exact Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton_self f)
+  obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.1 (Ideal.mem_comap.1 hy)
+  have hqb : q b ∈ coinvariants R H C :=
+    (map_mem_coinvariants_iff_mul_mem_coinvariants hf hq hker).2 (hb ▸ y.property)
+  obtain ⟨r, hr⟩ := Submodule.mem_span_finset'.1
+    (hs' ▸ Submodule.mem_top : (⟨q b, hqb⟩ : coinvariants R H C) ∈ Submodule.span _ (s : Set _))
+  have hy' : y = ∑ c : s, r c * ⟨l c * f, hl' c⟩ := by
+    apply Subtype.ext
+    have h0 : (b - ∑ c : s, (r c : A) * l c) * f = 0 := (hker _).1 <| by
+      rw [map_sub, map_sum, sub_eq_zero]
+      simpa [Algebra.smul_def, RingHom.algebraMap_toAlgebra, hl] using
+        (congrArg Subtype.val hr).symm
+    rw [sub_mul, sub_eq_zero, hb, Finset.sum_mul] at h0
+    simpa [mul_assoc] using h0
+  rw [hy']
+  exact sum_mem fun c _ ↦ Ideal.mul_mem_left _ _
+    (Ideal.subset_span (Finset.mem_image_of_mem _ c.property))
+
+end Annihilator
 
 end TauCeti.ComoduleAlgebra

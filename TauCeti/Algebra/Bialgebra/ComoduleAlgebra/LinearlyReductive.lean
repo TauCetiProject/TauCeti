@@ -25,9 +25,9 @@ for the algebra of invariants `A^{co H}`.
   ideal `J` of `A^{co H}` satisfies `J A ∩ A^{co H} = J`.
 
 Over a geometrically reductive bialgebra these statements hold only up to powers and radicals; see
-`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive.Basic`. The finite generation of
-`A^{co H}` needs no more than geometric reductivity
-(`TauCeti.Bialgebra.IsGeometricallyReductive.finiteType_coinvariants`).
+`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive.Basic`. If `H` is commutative and
+`A` is commutative and finitely generated, geometric reductivity already implies that `A^{co H}` is
+finitely generated (`TauCeti.Bialgebra.IsGeometricallyReductive.finiteType_coinvariants`).
 
 ## Main declarations
 
