@@ -23,11 +23,11 @@ separable algebraic extension is itself a polynomial ring: `A ≃ₐ[k] k[X]`.
 
 The argument is Galois descent for one subspace. An automorphism `σ` of `L / k` acts on
 `L ⊗[k] A` through the scalar factor, hence on `L[X]` by a ring automorphism, which is semilinear
-and not `L`-linear. Such an automorphism still preserves degrees (`RingEquiv.natDegree_apply`), so
-the polynomials of degree at most one form a stable subspace of `L ⊗[k] A`. Stable subspaces are
-extended from `A`, so some `a : A` corresponds to a polynomial of degree one, and `a` is then a
-coordinate of `A`: evaluation at `a` is an isomorphism `k[X] ≃ₐ[k] A`, because it becomes one over
-`L`. No finiteness of `L / k` is used.
+and not `L`-linear. Such an automorphism still preserves degrees
+(`Polynomial.natDegree_map_ringEquivClass`), so the polynomials of degree at most one form a stable
+subspace of `L ⊗[k] A`. Stable subspaces are extended from `A`, so some `a : A` corresponds to a
+polynomial of degree one, and `a` is then a coordinate of `A`: evaluation at `a` is an isomorphism
+`k[X] ≃ₐ[k] A`, because it becomes one over `L`. No finiteness of `L / k` is used.
 
 Separability cannot be dropped: `TauCeti.InseparableLine` is a nontrivial form split by a purely
 inseparable extension.
@@ -90,12 +90,12 @@ theorem nonempty_algEquiv_polynomial_of_isInvariant [Algebra.IsInvariant k L (L 
   have hWσ (σ : L ≃ₐ[k] L) (x) (hx : x ∈ W (1 : ℕ)) :
       TensorProduct.map σ.toLinearMap LinearMap.id x ∈ W (1 : ℕ) := by
     let s : L ⊗[k] A ≃ₐ[k] L ⊗[k] A := Algebra.TensorProduct.congr σ .refl
-    let φ : L[X] ≃+* L[X] := (e.symm.toRingEquiv.trans s.toRingEquiv).trans e.toRingEquiv
+    let φ : L[X] ≃ₐ[k] L[X] := ((e.symm.restrictScalars k).trans s).trans (e.restrictScalars k)
     have hs : TensorProduct.map σ.toLinearMap LinearMap.id = s.toLinearMap :=
       TensorProduct.ext' fun l a ↦ by simp [s]
     have hφ : φ (e x) = e (s x) := by simp [φ]
     rw [hW] at hx ⊢
-    rwa [hs, toLinearMap_apply, ← hφ, φ.natDegree_apply]
+    rwa [hs, toLinearMap_apply, ← hφ, natDegree_map_ringEquivClass]
   obtain ⟨a, ha⟩ : ∃ a : A, (e (1 ⊗ₜ a)).natDegree = 1 := by
     by_contra! hne
     have hle : W (1 : ℕ) ≤ W (0 : ℕ) := by

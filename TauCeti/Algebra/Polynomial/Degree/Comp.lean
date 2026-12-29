@@ -45,8 +45,8 @@ compositional inverse.
   multiply degrees under composition.
 * `AlgEquiv.exists_apply_X_eq_C_mul_X_add_C`: over a reduced ring every `R`-algebra automorphism
   of `R[X]` is `X ↦ a X + b` with `a` a unit.
-* `RingEquiv.natDegree_apply`: a ring isomorphism between polynomial rings over fields preserves
-  degrees, even when it is not linear over the coefficients.
+* `Polynomial.natDegree_map_ringEquivClass`: a ring isomorphism between polynomial rings over fields
+  preserves degrees, even when it is not linear over the coefficients.
 * `Polynomial.exists_comp_eq_X_of_natDegree_eq_one`: over a field, a polynomial of degree one has
   a two-sided compositional inverse of degree one.
 * `Polynomial.exists_eq_C_mul_X_add_C_of_natDegree_eq_one`: over a field, a polynomial of degree
@@ -193,8 +193,8 @@ theorem _root_.AlgEquiv.exists_apply_X_eq_C_mul_X_add_C [IsReduced R] (e : R[X] 
 over the coefficients. Over a domain this fails: exchanging the two variables of `ℚ[Y][X]` does not
 preserve the degree in `X`. -/
 @[simp]
-theorem _root_.RingEquiv.natDegree_apply {K L : Type*} [Field K] [Field L] (φ : K[X] ≃+* L[X])
-    (p : K[X]) : (φ p).natDegree = p.natDegree := by
+theorem natDegree_map_ringEquivClass {K L F : Type*} [Field K] [Field L] [EquivLike F K[X] L[X]]
+    [RingEquivClass F K[X] L[X]] (φ : F) (p : K[X]) : (φ p).natDegree = p.natDegree := by
   -- The constants are the units together with `0`, so `φ` carries them to constants.
   let σ : K →+* L := constantCoeff.comp ((φ : K[X] →+* L[X]).comp C)
   have hσ (c : K) : φ (C c) = C (σ c) := by
@@ -208,9 +208,9 @@ theorem _root_.RingEquiv.natDegree_apply {K L : Type*} [Field K] [Field L] (φ :
       | add p q hp hq => simp [hp, hq]
       | monomial n a => simp [← C_mul_X_pow_eq_monomial, hσ]
     rw [h, natDegree_comp, natDegree_map]
-  -- The factor `(φ X).natDegree` divides the degree of `φ (φ.symm X) = X`, so it is one.
-  have h := key (φ.symm X)
-  rw [φ.apply_symm_apply, natDegree_X] at h
+  -- The factor `(φ X).natDegree` divides the degree of `φ (φ⁻¹ X) = X`, so it is one.
+  have h := key (EquivLike.inv φ X)
+  rw [EquivLike.apply_inv_apply, natDegree_X] at h
   rw [key, Nat.eq_one_of_mul_eq_one_left h.symm, mul_one]
 
 /-- Every nonconstant polynomial over a field becomes monic with value `0` at `0` after
