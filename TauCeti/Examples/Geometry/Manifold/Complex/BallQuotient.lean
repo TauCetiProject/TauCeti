@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.PSL2R
-import TauCeti.Geometry.Manifold.Complex.Ball.Quotient
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.PSL2R
+public import TauCeti.Geometry.Manifold.Complex.Ball.Quotient
 
 /-!
 # Examples of ball quotients
@@ -18,10 +18,14 @@ import TauCeti.Geometry.Manifold.Complex.Ball.Quotient
   origin, which corresponds to the point `i` of the upper half-plane.
 -/
 
-open Bundle CovariantDerivative Manifold MeasureTheory TauCeti TauCeti.Matrix
+public section
+
+open Bundle CovariantDerivative Manifold MeasureTheory TauCeti.Matrix
 open scoped MatrixGroups
 
 noncomputable section
+
+namespace TauCeti.BallQuotientExamples
 
 /-- **A torsion-free uniform lattice gives a compact Kähler manifold with negative Ricci
 curvature.** -/
@@ -40,11 +44,11 @@ example {q : Type*} [Fintype q] [DecidableEq q]
 
 /-- The homomorphism from `SL(2, ℤ)` to `PU(1, 1)`, through the Cayley transform. Its image is the
 modular group `PSL(2, ℤ)`. -/
-private def modularHom : SL(2, ℤ) →* ProjectiveIndefiniteUnitaryGroup (Fin 1) (Fin 1) ℂ :=
+def modularHom : SL(2, ℤ) →* ProjectiveIndefiniteUnitaryGroup (Fin 1) (Fin 1) ℂ :=
   ((QuotientGroup.mk' _).comp cayleyHom).comp (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ))
 
 /-- The matrix `S = [[0, -1], [1, 0]]` acts on the disc as `w ↦ -w`. -/
-private theorem coe_modularHom_S_smul (x : ComplexUnitBall (EuclideanSpace ℂ (Fin 1))) :
+theorem coe_modularHom_S_smul (x : ComplexUnitBall (EuclideanSpace ℂ (Fin 1))) :
     ((modularHom ModularGroup.S • x : ComplexUnitBall (EuclideanSpace ℂ (Fin 1))) :
       EuclideanSpace ℂ (Fin 1)) = -x := by
   rw [modularHom, MonoidHom.comp_apply, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
@@ -68,5 +72,8 @@ example : ¬ IsLocalHomeomorph (Quotient.mk (MulAction.orbitRel modularHom.range
     .mk (EuclideanSpace.single 0 (1 / 2)) (by simp; norm_num)
   have hx := coe_modularHom_S_smul x
   rw [show modularHom ModularGroup.S = 1 from congrArg Subtype.val h1, one_smul,
-    eq_neg_self_iff, ComplexUnitBall.coe_mk] at hx
-  simp at hx
+    ComplexUnitBall.coe_mk] at hx
+  have hx0 : (1 / 2 : ℂ) = -(1 / 2) := by simpa using congrArg (fun v ↦ v 0) hx
+  norm_num at hx0
+
+end TauCeti.BallQuotientExamples
