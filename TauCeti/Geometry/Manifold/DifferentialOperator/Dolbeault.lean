@@ -34,7 +34,9 @@ The projections onto the components of type `(p,q)` are read on sections as well
 summing to the identity
 (`TauCeti.SmoothAlmostComplexStructure.typeProjectionSection_typeProjectionSection`,
 `TauCeti.SmoothAlmostComplexStructure.sum_typeProjectionSection`), differential operators of
-order zero, and `∂bar = ∑ π^{p,q+1} d π^{p,q}` on sections
+order zero that do not enlarge supports
+(`TauCeti.SmoothAlmostComplexStructure.tsupport_typeProjectionSection_apply_subset`), and
+`∂bar = ∑ π^{p,q+1} d π^{p,q}` on sections
 (`TauCeti.SmoothAlmostComplexStructure.delBarSection_eq_sum_typeProjectionSection`).
 
 ## References
@@ -192,6 +194,16 @@ theorem complexificationEquiv_typeProjectionSection_apply (p q : ℕ)
         (ContinuousAlternatingMap.complexificationEquiv (M := TangentSpace I x) (σ x)) := by
   rw [← complexifiedFormSectionEquiv_val_apply, ← complexifiedFormSectionEquiv_val_apply,
     complexifiedFormSectionEquiv_typeProjectionSection, coe_typeProjection]
+
+/-- The type projections of sections do not enlarge supports, since they act fibrewise. -/
+theorem tsupport_typeProjectionSection_apply_subset (p q : ℕ)
+    (σ : Cₛ^∞⟮I; Complexification (E [⋀^Fin k]→L[ℝ] ℝ),
+      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)⟯) :
+    (J.typeProjectionSection k p q σ).tsupport ⊆ σ.tsupport := by
+  refine (tsupport_subset_iff σ.isClosed_tsupport).2 fun x hx ↦ ?_
+  apply (ContinuousAlternatingMap.complexificationEquiv (M := TangentSpace I x)).injective
+  rw [complexificationEquiv_typeProjectionSection_apply, σ.eq_zero_of_notMem_tsupport hx,
+    map_zero, map_zero]
 
 /-- The type projections of sections are linear over the smooth functions, so they are differential
 operators of order zero. -/
