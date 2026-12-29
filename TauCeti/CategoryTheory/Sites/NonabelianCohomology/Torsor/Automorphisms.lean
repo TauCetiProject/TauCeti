@@ -30,20 +30,20 @@ namespace CategoryTheory.Sheaf.Torsor
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
   {G : Sheaf J GrpCat.{w}} [∀ U, IsMulCommutative (G.obj.obj U)] (P : Torsor G)
 
-/-- Positive translation by a compatible global section, as an equivariant morphism. -/
+/-- Positive translation by a compatible global section, as an equivariant morphism. Its underlying
+morphism of sheaves is `MulActionSheaf.sheafTranslationHom`. -/
 def translationHom (s : (G.obj ⋙ forget GrpCat).sections) : P ⟶ P where
-  hom := ObjectProperty.homMk
-    { app U := ↾fun p ↦ GrpCat.sectionsπMonoidHom G.obj U s • p
-      naturality U V f := by
-        ext p
-        exact ((P.map_smul f (GrpCat.sectionsπMonoidHom G.obj U s) p).trans
-          (congrArg (fun g : G.obj.obj V ↦ g • P.sheaf.obj.map f p) (s.property f))).symm }
-  map_smul U g p := by simp [← mul_smul, mul_comm']
+  hom := ((toMulActionSheaf G).obj P).sheafTranslationHom s
+  map_smul U g p := by
+    have h (q : P.sheaf.obj.obj U) :=
+      MulActionSheaf.sheafTranslationHom_hom_app ((toMulActionSheaf G).obj P) s U q
+    rw [h, h, ← mul_smul, ← mul_smul, mul_comm']
 
 @[simp]
 lemma translationHom_hom_app (s : (G.obj ⋙ forget GrpCat).sections) (U : Cᵒᵖ)
     (p : P.sheaf.obj.obj U) : (P.translationHom s).hom.hom.app U p =
-      GrpCat.sectionsπMonoidHom G.obj U s • p := (rfl)
+      GrpCat.sectionsπMonoidHom G.obj U s • p :=
+  MulActionSheaf.sheafTranslationHom_hom_app ((toMulActionSheaf G).obj P) s U p
 
 /-- Translation by the unit section is the identity. -/
 @[simp]
@@ -62,7 +62,7 @@ lemma translationHom_naturality {Q : Torsor G} (f : P ⟶ Q) (s : (G.obj ⋙ for
 def translation : (G.obj ⋙ forget GrpCat).sections →* Aut P where
   toFun s := .of (asIso (P.translationHom s))
   map_one' := by ext1; exact Iso.ext P.translationHom_one
-  map_mul' s t := by ext U p; simp [translationHom, mul_smul]
+  map_mul' s t := by ext U p; simp [mul_smul]
 
 /-- The arrow underlying the automorphism `P.translation s` is positive translation by `s`. -/
 @[simp]

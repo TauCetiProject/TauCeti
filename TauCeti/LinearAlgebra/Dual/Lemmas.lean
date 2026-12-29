@@ -648,13 +648,8 @@ coordinate on the span of the family. -/
 theorem exists_dual_forall_apply_eq_ite {v : ι → V} (hv : LinearIndependent K v) :
     ∃ f : ι → Dual K V, ∀ i j, f i (v j) = if i = j then 1 else 0 := by
   choose f hf using fun i ↦
-    LinearMap.exists_extend ((FunLike.evalLinearMap K (ι →₀ K) i).comp hv.repr)
-  refine ⟨f, fun i j ↦ ?_⟩
-  have hj : v j ∈ Submodule.span K (Set.range v) := Submodule.subset_span ⟨j, rfl⟩
-  have := LinearMap.congr_fun (hf i) ⟨v j, hj⟩
-  rw [LinearMap.comp_apply, Submodule.subtype_apply] at this
-  rw [this, LinearMap.comp_apply, hv.repr_eq_single j _ rfl,
-    FunLike.evalLinearMap_apply, Finsupp.single_apply]
+    hv.exists_linearMap_forall_apply_eq (fun j ↦ if i = j then (1 : K) else 0)
+  exact ⟨f, hf⟩
 
 /-- On a finite-dimensional space, a linearly independent family of functionals has a
 **biorthogonal family of vectors**: `f i (v j)` is `1` for `i = j` and `0` otherwise. -/

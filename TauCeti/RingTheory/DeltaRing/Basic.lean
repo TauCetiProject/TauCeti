@@ -236,6 +236,13 @@ theorem IsFrobeniusLift.natCast_dvd_map_sub_map {B : Type*} [CommRing B] {f : A 
   rw [map_natCast, map_sub, map_pow] at h
   simpa using dvd_sub h (hf'.dvd_sub_pow (g x))
 
+/-- A ring homomorphism `g : A →+* B` to a ring in which `p` vanishes sends `f x`, for a Frobenius
+lift `f` on `A`, to `g x ^ p`. -/
+theorem IsFrobeniusLift.map_apply_eq_pow {B : Type*} [Semiring B] {f : A →+* A}
+    (hf : IsFrobeniusLift p f) (hB : (p : B) = 0) (g : A →+* B) (x : A) : g (f x) = g x ^ p := by
+  obtain ⟨y, hy⟩ := (isFrobeniusLift_iff_exists f).mp hf x
+  rw [hy, map_add, map_mul, map_natCast, hB, zero_mul, add_zero, map_pow]
+
 /-- The `n`-th iterate of a Frobenius lift `f` satisfies `f^[n] x ≡ x ^ p ^ n` modulo `p`. -/
 theorem IsFrobeniusLift.mk_pow_apply {f : A →+* A} (hf : IsFrobeniusLift p f) (n : ℕ) (x : A) :
     Ideal.Quotient.mk (Ideal.span {(p : A)}) ((f ^ n) x) =

@@ -190,9 +190,7 @@ theorem eventually_exists_isStarImmersion_and_injective_and_eq_sum
       exact hx
   · intro ℓ c hfhalf hfface x
     exact ℓ.apply_lineMap_secantMap_comp_eq_iff_of_le f hfhalf hfface π
-      (fun y => by simpa only [π, linearExtension_apply,
-        edgewiseSubdivisionRealizationMap_vertex] using
-          edgewiseSubdivisionRealizationMap_val y) x (hψ01 (mem_range_self _))
+      val_edgewiseSubdivisionRealizationMap_eq_linearExtension x (hψ01 (mem_range_self _))
 
 end IsStarImmersion
 

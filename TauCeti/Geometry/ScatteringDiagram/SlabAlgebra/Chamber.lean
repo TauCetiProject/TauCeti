@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.GradedCorrespondence.Hom
 public import TauCeti.LinearAlgebra.GradedCorrespondence.RestrictScalars
 public import TauCeti.RingTheory.Node.NormalForm
 import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Algebra.MonoidAlgebra.Basis
 import TauCeti.Algebra.MonoidAlgebra.Grading
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.Algebra.Polynomial.Laurent.Binomial
@@ -103,34 +104,20 @@ def rightChamberMap (q : B) : NodeAlgebra B q →ₐ[B] B[T;T⁻¹] :=
     have hcast : (n.natAbs : ℤ) = n := by omega
     simp [T_pow, hto, hcast]
 
-private theorem coeff_chamberMap_aux (q : B) (f : NodeAlgebra B q →ₗ[B] B[T;T⁻¹])
-    (e : ℤ ≃ ℤ) (c : ℤ → B) (hf : ∀ n : ℤ, f (Z q n) = C (c n) * T (e n))
-    (u : NodeAlgebra B q) (k : ℤ) :
-    (f u).coeff k = ((slabBasis q).repr u (e.symm k)) * c (e.symm k) := by
-  induction u using induction_linear with
-  | zero => simp
-  | add x y hx hy => simp [hx, hy, add_mul]
-  | smul_Z b m =>
-    rw [map_smul, map_smul, hf, slabBasis_repr_Z, ← single_eq_C_mul_T,
-      AddMonoidAlgebra.smul_single, smul_eq_mul, AddMonoidAlgebra.coeff_single,
-      Finsupp.smul_single', mul_one, Finsupp.single_apply, Finsupp.single_apply]
-    rcases eq_or_ne (e m) k with rfl | h
-    · simp
-    · simp [Equiv.symm_apply_eq, h.symm]
-
 /-- The `k`-th Laurent coefficient of `leftChamberMap q u` is the `(-k)`-th slab basis coordinate
 multiplied by `q ^ (-k).toNat`. -/
 theorem coeff_leftChamberMap (q : B) (u : NodeAlgebra B q) (k : ℤ) :
-    (leftChamberMap q u).coeff k = ((slabBasis q).repr u (-k)) * q ^ (-k).toNat :=
-  coeff_chamberMap_aux q (leftChamberMap q).toLinearMap (Equiv.neg ℤ)
-    (fun n => q ^ n.toNat) (leftChamberMap_Z q) u k
+    (leftChamberMap q u).coeff k = ((slabBasis q).repr u (-k)) * q ^ (-k).toNat := by
+  simpa only [neg_neg, AlgHom.toLinearMap_apply] using
+    AddMonoidAlgebra.coeff_apply_of_apply_basis (slabBasis q) (leftChamberMap q).toLinearMap
+      neg_injective (fun n => q ^ n.toNat) (fun n => by simp [single_eq_C_mul_T]) u (-k)
 
 /-- The `k`-th Laurent coefficient of `rightChamberMap q u` is the `k`-th slab basis coordinate
 multiplied by `q ^ (-k).toNat`. -/
 theorem coeff_rightChamberMap (q : B) (u : NodeAlgebra B q) (k : ℤ) :
     (rightChamberMap q u).coeff k = ((slabBasis q).repr u k) * q ^ (-k).toNat :=
-  coeff_chamberMap_aux q (rightChamberMap q).toLinearMap (Equiv.refl ℤ)
-    (fun n => q ^ (-n).toNat) (rightChamberMap_Z q) u k
+  AddMonoidAlgebra.coeff_apply_of_apply_basis (slabBasis q) (rightChamberMap q).toLinearMap
+    Function.injective_id (fun n => q ^ (-n).toNat) (fun n => by simp [single_eq_C_mul_T]) u k
 
 @[simp] theorem coeff_leftChamberMap_natCast (q : B) (u : NodeAlgebra B q) (a : ℕ) :
     (leftChamberMap q u).coeff (a : ℤ) = (slabBasis q).repr u (-(a : ℤ)) := by
