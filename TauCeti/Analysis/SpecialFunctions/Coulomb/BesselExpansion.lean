@@ -180,9 +180,30 @@ private theorem pow_mul_div_pow_mul_zpow_mul_pow_mul_pow (ℓ j : ℕ) (ε a c :
     congr 1
     push_cast
     ring
-  rw [mul_assoc _ (s ^ _), ← mul_pow, ← sq, hs, ← hz, mul_pow, pow_add x (2 * ℓ + 1) j,
-    pow_add ρ (2 * ℓ + 1) j, mul_pow, mul_pow]
+  rw [mul_assoc _ (s ^ _), ← mul_pow, ← sq, hs, ← hz]
+  simp only [mul_pow, pow_add _ (2 * ℓ + 1) j]
   field_simp
+
+/-- Normalize the Bessel summand with argument sign `ε` to the Buchholz summand. -/
+private theorem coulombBesselSummand_eq_buchholz (ℓ j : ℕ) {η ρ ε x s : ℝ}
+    (hx : x ≠ 0) (hs : s ^ 2 = x * ρ) (hε : ε * x = 2 * η) :
+    ((ε ^ j * coulombC ℓ η * (2 * ℓ + 1)! / x ^ (2 * ℓ + 1) * ρ ^ (-(ℓ : ℤ)) *
+        coulombBesselCoeff ℓ η j * s ^ (2 * ℓ + 1 + j) : ℝ) : ℂ) *
+      (((2 * (s : ℂ)) / 2) ^ ((2 * ℓ + 1 + j : ℕ) : ℂ) *
+        regularizedHGFun 0 {((2 * ℓ + 1 + j : ℕ) : ℂ) + 1} (ε * ((2 * (s : ℂ)) / 2) ^ 2)) =
+      coulombC ℓ η * ((2 * ℓ + 1)! : ℂ) * (ρ : ℂ) ^ (ℓ + 1) *
+        coulombBesselCoeff ℓ η j * (2 * η * (ρ : ℂ)) ^ j *
+        regularizedHGFun 0 {2 * (ℓ : ℂ) + 2 + j} (2 * η * (ρ : ℂ)) := by
+  have key := pow_mul_div_pow_mul_zpow_mul_pow_mul_pow ℓ j ε (coulombC ℓ η * (2 * ℓ + 1)!)
+    (coulombBesselCoeff ℓ η j) hx hs
+  rw [← mul_assoc (ε ^ j), hε] at key
+  have harg : (ε : ℂ) * (s : ℂ) ^ 2 = 2 * η * (ρ : ℂ) := by
+    exact_mod_cast show ε * s ^ 2 = 2 * η * ρ by rw [hs, ← mul_assoc, hε]
+  have horder : ((2 * ℓ + 1 + j : ℕ) : ℂ) + 1 = 2 * ℓ + 2 + j := by push_cast; ring
+  rw [mul_div_cancel_left₀ _ two_ne_zero, cpow_natCast, harg, horder]
+  rw [← mul_assoc _ ((s : ℂ) ^ _), ← ofReal_pow s, ← ofReal_mul, key]
+  push_cast
+  ring
 
 /-- **The expansion in modified Bessel functions** (DLMF 33.9.3): for `η > 0` and `ρ ≥ 0`, with
 `t = 2ηρ`, `F_ℓ(η, ρ) = C_ℓ(η) (2ℓ + 1)!/(2η)^{2ℓ+1} ρ^{−ℓ} ∑ₖ b_k t^{k/2} I_k(2√t)`, the sum
@@ -197,14 +218,10 @@ theorem hasSum_coulombF_besselI (ℓ : ℕ) {η ρ : ℝ} (hη : 0 < η) (hρ : 
   refine (hasSum_coulombFComplex_buchholz ℓ hη.ne' ρ).congr_fun fun j ↦ ?_
   set s := Real.sqrt (2 * η * ρ)
   have hs : s ^ 2 = 2 * η * ρ := Real.sq_sqrt (by positivity)
-  have key := pow_mul_div_pow_mul_zpow_mul_pow_mul_pow ℓ j 1 (coulombC ℓ η * (2 * ℓ + 1)!)
-    (coulombBesselCoeff ℓ η j) (mul_ne_zero two_ne_zero hη.ne') hs
-  rw [one_pow, one_mul, one_mul] at key
-  rw [besselI_def, mul_div_cancel_left₀ _ two_ne_zero, cpow_natCast, ← ofReal_pow s 2, hs,
-    ← mul_assoc, ← ofReal_pow, ← ofReal_mul, key,
-    show ((2 * ℓ + 1 + j : ℕ) : ℂ) + 1 = 2 * ℓ + 2 + j by push_cast; ring]
-  push_cast
-  ring
+  rw [besselI_def]
+  simpa only [one_pow, one_mul, ofReal_one] using
+    (coulombBesselSummand_eq_buchholz ℓ j (η := η) (mul_ne_zero two_ne_zero hη.ne') hs
+      (one_mul _))
 
 /-- **The expansion in Bessel functions** (DLMF 33.9.4 with the sign `(−1)^{k+1}` of its `k`-th
 term, which DLMF omits): for `η < 0` and `ρ ≥ 0`, with `t = 2|η|ρ`,
@@ -220,15 +237,10 @@ theorem hasSum_coulombF_besselJ (ℓ : ℕ) {η ρ : ℝ} (hη : η < 0) (hρ : 
   refine (hasSum_coulombFComplex_buchholz ℓ hη.ne ρ).congr_fun fun j ↦ ?_
   set s := Real.sqrt (2 * |η| * ρ)
   have hs : s ^ 2 = 2 * |η| * ρ := Real.sq_sqrt (by positivity)
-  rw [abs_of_neg hη] at hs ⊢
-  have key := pow_mul_div_pow_mul_zpow_mul_pow_mul_pow ℓ j (-1) (coulombC ℓ η * (2 * ℓ + 1)!)
-    (coulombBesselCoeff ℓ η j) (mul_ne_zero two_ne_zero (neg_ne_zero.2 hη.ne)) hs
-  rw [← mul_assoc, show -1 * (2 * -η) * ρ = 2 * η * ρ by ring] at key
+  have hε : -1 * (2 * |η|) = 2 * η := by rw [abs_of_neg hη]; ring
   simp only [besselJ_def]
-  rw [mul_div_cancel_left₀ _ two_ne_zero, cpow_natCast, ← ofReal_pow s 2, hs,
-    ← mul_assoc, ← ofReal_pow, ← ofReal_mul, key,
-    show ((2 * ℓ + 1 + j : ℕ) : ℂ) + 1 = 2 * ℓ + 2 + j by push_cast; ring]
-  push_cast
-  rw [show -(2 * -(η : ℂ) * ρ) = 2 * η * ρ by ring]
+  simpa only [ofReal_neg, ofReal_one, neg_one_mul] using
+    (coulombBesselSummand_eq_buchholz ℓ j (mul_ne_zero two_ne_zero (abs_ne_zero.mpr hη.ne))
+      hs hε)
 
 end TauCeti
