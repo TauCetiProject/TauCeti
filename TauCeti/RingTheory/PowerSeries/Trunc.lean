@@ -79,7 +79,7 @@ This file collects facts used to compare power series to a finite order `m`:
 * `PowerSeries.coeff_eval_trunc`: low coefficients of `Q.eval (trunc N f)` agree with those of
   `Polynomial.aeval f Q`.
 * `PowerSeries.coeff_add_X_pow_mul_pow_mul`: for `n ≠ 0`, the coefficient of degree `n` of
-  `(x + X ^ n * u) ^ m * h` is that of `x ^ m * h` plus `m x(0) ^ (m - 1) u(0) h(0)`,
+  `(x + X ^ n * u) ^ m * h` is that of `x ^ m * h` plus `m x(0) ^ (m - 1) u(0) h(0)`.
 * `PowerSeries.coeff_pow_eq_coeff_trunc_pow_add`: the coefficient of degree `n ≠ 0` of `f ^ m`
   through the truncation of `f` below `n`.
 * `PowerSeries.coeff_eq_of_eq_trunc_add_X_pow_mul`: coefficient formula for a truncation-plus-tail

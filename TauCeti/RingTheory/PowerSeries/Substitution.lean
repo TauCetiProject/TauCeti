@@ -138,8 +138,9 @@ of a completed group algebra attached to two topological generators.
 * `PowerSeries.coeff_subst_update_add_X_pow_mul`: perturbing one entry `a s` of a substituted
   family by `X ^ m * r` changes coefficients only from degree `m` on, and in degree `m` only
   through the linear term `Xₛ` of the multivariate series.
-* `PowerSeries.coeff_add_X_pow_mul_subst`: perturbing the outer series `f` by `X ^ n * u` changes
-  the coefficient of degree `n` of `f (a)` by `u(0) a₁ ^ n`.
+* `PowerSeries.coeff_add_X_pow_mul_subst`: if `a` has zero constant coefficient, perturbing the
+  outer series `f` by `X ^ n * u` changes the coefficient of degree `n` of `f (a)` by
+  `u(0) a₁ ^ n`, where `a₁` is the linear coefficient of `a`.
 * `PowerSeries.exists_subst_add_X_pow_mul`: perturbing a zero-constant input by `X ^ m * r`
   gives a difference `X ^ m * s` with `s(0) = f₁ r(0)`.
 * `PowerSeries.coe_inv_eq_subst_of_coe_eq_subst`: if a unit `u` is `f (a)` for a unit `f`, then
@@ -375,8 +376,9 @@ theorem map_subst' (φ : R →+* S) {a : R⟦X⟧}
 
 omit [Algebra R S] in
 /-- Substitution commutes with coefficient maps in a commutative square `τ ∘ ι = ι' ∘ σ` of ring
-homomorphisms: applying `σ` to the coefficients, substituting `a` and applying `ι'` is the same as
-applying `ι` and then `τ` to the coefficients and substituting the image of `a` under `ι'`. -/
+homomorphisms: for a series `a` that can be substituted, applying `σ` to the coefficients,
+substituting `a` and applying `ι'` is the same as applying `ι` and then `τ` to the coefficients and
+substituting the image of `a` under `ι'`. -/
 theorem map_subst_map_of_comp_eq {R' S' : Type*} [CommRing R'] [CommRing S'] {ι : R →+* S}
     {ι' : R' →+* S'} {σ : R →+* R'} {τ : S →+* S'} (h : τ.comp ι = ι'.comp σ) {a : R'⟦X⟧}
     (ha : HasSubst a) (f : R⟦X⟧) :
@@ -842,8 +844,9 @@ theorem coeff_subst_update_add_X_pow_mul [DecidableEq σ] (G : MvPowerSeries σ 
   · simp [hnm]
   · simp [hnm, show ¬m ≤ n by omega]
 
-/-- Perturbing the outer series `f` by `X ^ n * u` changes the coefficient of degree `n` of `f (a)`
-by `u(0) a₁ ^ n`, where `a₁` is the linear coefficient of `a`. -/
+/-- If `a` has zero constant coefficient, perturbing the outer series `f` by `X ^ n * u` changes the
+coefficient of degree `n` of `f (a)` by `u(0) a₁ ^ n`, where `a₁` is the linear coefficient of `a`.
+-/
 theorem coeff_add_X_pow_mul_subst (f u : R⟦X⟧) {a : S⟦X⟧} (ha : constantCoeff a = 0) (n : ℕ) :
     coeff n ((f + X ^ n * u).subst a) =
       coeff n (f.subst a) + algebraMap R S (constantCoeff u) * coeff 1 a ^ n := by

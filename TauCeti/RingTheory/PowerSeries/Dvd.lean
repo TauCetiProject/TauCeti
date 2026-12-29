@@ -50,8 +50,9 @@ A power series is `X` times a unit exactly when its constant coefficient vanishe
 coefficient of `X` is a unit. A power series is coprime to `X` exactly when its constant coefficient
 is a unit.
 
-If `σ` lifts the Frobenius of `R ⧸ p` and `g` is congruent to `X ^ p` modulo `p`, then applying `σ`
-to the coefficients of `f` and substituting `g` gives `f ^ p` modulo `p`.
+If `σ` lifts the Frobenius of `R ⧸ p` and `g` is a series that can be substituted and is congruent
+to `X ^ p` modulo `p`, then applying `σ` to the coefficients of `f` and substituting `g` gives
+`f ^ p` modulo `p`.
 
 This file also records basic unit facts for polynomial factors of formal power series with
 constant term `1`: any polynomial factor `Q` of such a power series has unit constant term, and over
@@ -87,8 +88,8 @@ a field it has unit leading coefficient.
   reproduces itself, up to multiples of `u`, after a factor with nilpotent constant
   coefficient is removed.
 * `PowerSeries.sub_dvd_subst_sub_subst`: `a - b` divides `f (a) - f (b)`.
-* `PowerSeries.natCast_dvd_pow_sub_subst_map`: if `σ` lifts the Frobenius of `R ⧸ p` and `g` is
-  congruent to `X ^ p` modulo `p`, then `p ∣ f ^ p - (σ f)(g)`.
+* `PowerSeries.natCast_dvd_pow_sub_subst_map`: if `σ` lifts the Frobenius of `R ⧸ p` and `g` can
+  be substituted and is congruent to `X ^ p` modulo `p`, then `p ∣ f ^ p - (σ f)(g)`.
 -/
 
 public section

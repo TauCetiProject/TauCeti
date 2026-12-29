@@ -124,7 +124,8 @@ theorem exists_natCast_dvd_sub_one_and_subst_map_eq_pow_mul [Fact p.Prime]
   linear_combination -hr + (p * r) * this
 
 /-- The coefficient of `X ^ n` in `(σ (F + X ^ n u))(g)` for `F` over `A` and `u` over `B`:
-perturbing `F` by `X ^ n u` adds `(coeff 1 g) ^ n` times `σ` of the constant coefficient of `u`. -/
+if `g` has constant coefficient zero, perturbing `F` by `X ^ n u` adds `(coeff 1 g) ^ n` times `σ`
+of the constant coefficient of `u`. -/
 private theorem coeff_subst_map_add_X_pow_mul
     (hσ : σB.comp (algebraMap A B) = (algebraMap A B).comp σA) (hg₀ : constantCoeff g = 0)
     (F : A⟦X⟧) (u : B⟦X⟧) (n : ℕ) :
