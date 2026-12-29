@@ -20,6 +20,8 @@ points functor of `Y_k` over `k`.
 
 * `TauCeti.CommAlgCat.algPointsFunctorIso`: the points on `k`-algebras of a scheme over `Spec R`
   are the points of its base change to `k`, naturally in the scheme.
+* `TauCeti.CommAlgCat.algebraPointsFunctorBaseChangeIso`: the same comparison for one scheme, for
+  functors on commutative algebras.
 
 ## Main results
 
@@ -29,7 +31,7 @@ points functor of `Y_k` over `k`.
 
 public section
 
-open CategoryTheory AlgebraicGeometry Opposite TauCeti.AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry Limits Opposite TauCeti.AlgebraicGeometry
 
 universe u
 
@@ -75,6 +77,30 @@ theorem algPointsFunctorIso_inv_app_app_apply {Y : Over (Spec (CommRingCat.of R)
         ((Over.mapPullbackAdj (Spec.map (CommRingCat.ofHom (algebraMap R k)))).homEquiv _ Y).symm
           y :=
   (rfl)
+
+variable (k) in
+/-- **Points of the base change.** For a scheme `Y` over `Spec R`, the points of the base change
+`Y ×_{Spec R} Spec k` with values in a `k`-algebra `A` are the points of `Y` with values in `A`,
+regarded as an `R`-algebra. This is `algPointsFunctorIso` for the functors on commutative algebras
+instead of the double opposites. -/
+noncomputable def algebraPointsFunctorBaseChangeIso (Y : Over (Spec (CommRingCat.of R))) :
+    (algebraPointsFunctor k).obj
+        ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj Y) ≅
+      _root_.CommAlgCat.restrictScalars (algebraMap R k) ⋙ (algebraPointsFunctor R).obj Y :=
+  Functor.isoWhiskerLeft (opOp _) ((algPointsFunctorIso R k).app Y).symm
+
+/-- `algebraPointsFunctorBaseChangeIso` composes a point of the base change of `Y` with the
+projection to `Y`. -/
+theorem algebraPointsFunctorBaseChangeIso_hom_app_left {Y : Over (Spec (CommRingCat.of R))}
+    {A : CommAlgCat.{u} k} (y : (algSpec (.of k)).obj (op A) ⟶
+        ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj Y)) :
+    dsimp% Over.Hom.left ((algebraPointsFunctorBaseChangeIso k Y).hom.app A y) =
+      y.left ≫ pullback.fst Y.hom (Spec.map (CommRingCat.ofHom (algebraMap R k))) := by
+  refine (congrArg Over.Hom.left
+    (algPointsFunctorIso_inv_app_app_apply (A := op (op A)) y)).trans ?_
+  simp only [Adjunction.homEquiv_counit, Over.comp_left, Over.mapPullbackAdj_counit_app,
+    algSpecCompOverMapIso_inv_app_left]
+  exact Category.id_comp _
 
 end TauCeti.CommAlgCat
 

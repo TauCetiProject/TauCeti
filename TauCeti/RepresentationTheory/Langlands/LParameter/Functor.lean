@@ -1,0 +1,161 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.LocallyConstantCocycles
+public import TauCeti.RepresentationTheory.Langlands.LParameter.Basic
+
+/-!
+# The functor of L-parameters
+
+Let `Γ` be a topological group with a continuous homomorphism `η` to a topological group `Q` that
+acts on an affine group `G` over a topological ring `R`. The L-parameters of `Γ` with values in
+`G(A)` form a functor of the commutative `R`-algebra `A`, by change of coefficients. This is the
+functor that the moduli space of L-parameters represents.
+
+A crossed cocycle that is locally constant is an L-parameter. If all L-parameters are locally
+constant, then the functor of L-parameters is the functor of locally constant crossed cocycles.
+
+## Main definitions
+
+* `TauCeti.LParameter.functor`: the functor of L-parameters.
+* `TauCeti.LParameter.comapNatTrans`: restriction along a continuous homomorphism, as a natural
+  transformation.
+* `TauCeti.LParameter.locallyConstantEquiv`: the locally constant L-parameters are the locally
+  constant crossed cocycles.
+* `TauCeti.LParameter.functorIsoLocallyConstantCocycles`: the comparison with the functor of locally
+  constant crossed cocycles, if all L-parameters are locally constant.
+
+## References
+
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
+  arXiv:2102.13459 (2021), §VIII.1.1.
+-/
+
+public section
+
+open CategoryTheory WithConv
+open TauCeti.CommHopfAlgCat (locallyConstantCocycles mem_locallyConstantCocycles_iff pointsAction
+  pointsAction_congr)
+
+universe u v w w' q
+
+namespace TauCeti.LParameter
+
+variable {R : Type u} [CommRing R] [TopologicalSpace R] {H : _root_.CommHopfAlgCat.{v} R}
+  {Γ : Type w} [Group Γ] [TopologicalSpace Γ] {Q : Type q} [Group Q] [TopologicalSpace Q]
+
+section Functor
+
+variable (ρ : Q →* Aut H) (η : Γ →ₜ* Q)
+
+/-- **The functor of L-parameters** of `Γ` on commutative `R`-algebras. An algebra homomorphism acts
+by change of coefficients. -/
+-- The objects must unfold, so that they are seen as types of L-parameters.
+@[expose] noncomputable def functor : CommAlgCat.{w'} R ⥤ Type (max v w w') where
+  obj A := LParameter ρ η A
+  map f := ↾fun φ ↦ φ.map f.hom
+  map_id _ := ConcreteCategory.hom_ext _ _ fun (φ : LParameter ρ η _) ↦ φ.map_id
+  map_comp f g := ConcreteCategory.hom_ext _ _ fun (φ : LParameter ρ η _) ↦
+    (φ.map_map f.hom g.hom).symm
+
+/-- The value of the functor of L-parameters at `A` is the type of L-parameters with values in
+`G(A)`. -/
+theorem functor_obj (A : CommAlgCat.{w'} R) : (functor ρ η).obj A = LParameter ρ η A :=
+  (rfl)
+
+/-- The functor of L-parameters acts on morphisms by change of coefficients. -/
+@[simp]
+theorem functor_map_apply {A B : CommAlgCat.{w'} R} (f : A ⟶ B) (φ : LParameter ρ η A) :
+    (functor ρ η).map f φ = φ.map f.hom :=
+  (rfl)
+
+/-- Restriction of L-parameters along a continuous homomorphism, as a natural transformation. -/
+noncomputable def comapNatTrans {Δ : Type w} [Group Δ] [TopologicalSpace Δ] (f : Δ →ₜ* Γ) :
+    functor.{u, v, w, w'} ρ η ⟶ functor ρ (η.comp f) where
+  app _ := ↾fun φ ↦ φ.comap f
+  naturality _ _ g := ConcreteCategory.hom_ext _ _ fun (φ : LParameter ρ η _) ↦ φ.comap_map f g.hom
+
+/-- The natural transformation `comapNatTrans` restricts an L-parameter. -/
+@[simp]
+theorem comapNatTrans_app_apply {Δ : Type w} [Group Δ] [TopologicalSpace Δ] (f : Δ →ₜ* Γ)
+    {A : CommAlgCat.{w'} R} (φ : LParameter ρ η A) :
+    (comapNatTrans ρ η f).app A φ = φ.comap f :=
+  (rfl)
+
+end Functor
+
+section LocallyConstant
+
+variable {ρ : Q →* Aut H} {η : Γ →ₜ* Q} {ρ' : Γ →* Aut H} (hρ : ∀ γ, ρ' γ = ρ (η γ))
+
+/-- The locally constant L-parameters with values in `G(A)` are the locally constant crossed
+cocycles. The action `ρ'` of `Γ` is the action through `η`. -/
+noncomputable def locallyConstantEquiv {A : Type*} [CommRing A] [Algebra R A] :
+    {φ : LParameter ρ η A // IsLocallyConstant φ} ≃
+      {c : CrossedCocycle (pointsAction ρ' A) // IsLocallyConstant c} where
+  toFun φ :=
+    have h := MonoidHom.ext fun γ ↦ (pointsAction_congr (hρ γ) A).symm
+    ⟨φ.val.toCrossedCocycle.comapOfEq (.id Γ) h,
+      funext (φ.val.toCrossedCocycle.comapOfEq_apply (.id Γ) h) ▸ φ.property⟩
+  invFun c :=
+    have h := MonoidHom.ext fun γ ↦ pointsAction_congr (hρ γ) A
+    have hc := funext (c.val.comapOfEq_apply (.id Γ) h) ▸ c.property
+    ⟨⟨c.val.comapOfEq (.id Γ) h, .of_isLocallyConstant hc⟩, hc⟩
+  left_inv φ := by ext; simp
+  right_inv c := by ext; simp
+
+@[simp]
+theorem coe_locallyConstantEquiv_apply {A : Type*} [CommRing A] [Algebra R A]
+    (φ : {φ : LParameter ρ η A // IsLocallyConstant φ}) (γ : Γ) :
+    (locallyConstantEquiv hρ φ).val γ = φ.val γ := by
+  simp [locallyConstantEquiv]
+
+@[simp]
+theorem coe_locallyConstantEquiv_symm_apply {A : Type*} [CommRing A] [Algebra R A]
+    (c : {c : CrossedCocycle (pointsAction ρ' A) // IsLocallyConstant c}) (γ : Γ) :
+    ((locallyConstantEquiv (ρ := ρ) (η := η) hρ).symm c).val γ = c.val γ := by
+  simp [locallyConstantEquiv]
+
+variable (h : ∀ (A : CommAlgCat.{w'} R) (φ : LParameter ρ η A), IsLocallyConstant φ)
+
+/-- **L-parameters as locally constant crossed cocycles.** If all L-parameters of `Γ` are locally
+constant, then the functor of L-parameters is the functor of locally constant crossed cocycles. The
+action `ρ'` of `Γ` is the action through `η`. -/
+noncomputable def functorIsoLocallyConstantCocycles :
+    functor ρ η ≅ (locallyConstantCocycles ρ').toFunctor :=
+  NatIso.ofComponents
+    (fun A ↦ ((Equiv.subtypeUnivEquiv (h A)).symm.trans <| (locallyConstantEquiv hρ).trans <|
+      Equiv.subtypeEquivRight fun _ ↦ mem_locallyConstantCocycles_iff.symm).toIso)
+    fun {A B} f ↦ ConcreteCategory.hom_ext _ _ fun (φ : LParameter ρ η A) ↦ by
+      refine Subtype.ext (CrossedCocycle.ext (α := pointsAction ρ' B) fun γ ↦ ?_)
+      -- Both sides are the image under `f` of the value of `φ` at `γ`.
+      exact (coe_locallyConstantEquiv_apply hρ ⟨φ.map f.hom, h B _⟩ γ).trans <|
+        (φ.map_apply f.hom γ).trans <| .symm <|
+          (CrossedCocycle.map_apply _ _ (locallyConstantEquiv hρ ⟨φ, h A φ⟩).val γ).trans <|
+            congrArg _ (coe_locallyConstantEquiv_apply hρ ⟨φ, h A φ⟩ γ)
+
+/-- The crossed cocycle of an L-parameter has the same values. Not a `simp` lemma, since `simp`
+rewrites the type of the crossed cocycle through `CategoryTheory.Subfunctor.toFunctor_obj`. -/
+theorem functorIsoLocallyConstantCocycles_hom_app_apply {A : CommAlgCat.{w'} R}
+    (φ : LParameter ρ η A) (γ : Γ) :
+    DFunLike.coe (F := CrossedCocycle (pointsAction ρ' A))
+      ((functorIsoLocallyConstantCocycles hρ h).hom.app A φ).val γ = φ γ :=
+  coe_locallyConstantEquiv_apply hρ ⟨φ, h A φ⟩ γ
+
+/-- The L-parameter of a locally constant crossed cocycle has the same values. Not a `simp` lemma,
+for the same reason as `functorIsoLocallyConstantCocycles_hom_app_apply`. -/
+theorem functorIsoLocallyConstantCocycles_inv_app_apply {A : CommAlgCat.{w'} R}
+    (c : (locallyConstantCocycles ρ').toFunctor.obj A) (γ : Γ) :
+    DFunLike.coe (F := LParameter ρ η A)
+      ((functorIsoLocallyConstantCocycles hρ h).inv.app A c) γ =
+        DFunLike.coe (F := CrossedCocycle (pointsAction ρ' A)) c.val γ :=
+  coe_locallyConstantEquiv_symm_apply hρ
+    ⟨c.val, mem_locallyConstantCocycles_iff.1 c.property⟩ γ
+
+end LocallyConstant
+
+end TauCeti.LParameter

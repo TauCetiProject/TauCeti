@@ -42,12 +42,17 @@ noncomputable abbrev locallyConstantCocycles [Monoid Γ] (ρ : Γ →* Aut H) :
     Subfunctor (cocycleFunctor.{u, v, w, w'} ρ) :=
   crossedCocycleFunctor.locallyConstant _ _ _
 
+/-- Membership in `TauCeti.CommHopfAlgCat.locallyConstantCocycles`. -/
+theorem mem_locallyConstantCocycles_iff [Monoid Γ] {ρ : Γ →* Aut H} {B : CommAlgCat.{w'} k}
+    {c : CrossedCocycle (pointsAction ρ B)} :
+    c ∈ (locallyConstantCocycles ρ).obj B ↔ IsLocallyConstant c :=
+  crossedCocycleFunctor.mem_locallyConstant_iff
+
 /-- A crossed cocycle on a topological group is locally constant exactly when its kernel is
 open. -/
 theorem mem_locallyConstantCocycles_iff_isOpen_ker [Group Γ] [SeparatelyContinuousMul Γ]
     {ρ : Γ →* Aut H} {B : CommAlgCat.{w'} k} {c : CrossedCocycle (pointsAction ρ B)} :
     c ∈ (locallyConstantCocycles ρ).obj B ↔ IsOpen (c.ker : Set Γ) :=
-  crossedCocycleFunctor.mem_locallyConstant_iff.trans
-    CrossedCocycle.isLocallyConstant_iff_isOpen_ker
+  mem_locallyConstantCocycles_iff.trans CrossedCocycle.isLocallyConstant_iff_isOpen_ker
 
 end TauCeti.CommHopfAlgCat

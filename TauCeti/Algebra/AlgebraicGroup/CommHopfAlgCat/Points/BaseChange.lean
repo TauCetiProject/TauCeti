@@ -87,6 +87,30 @@ theorem algHomBaseChangePointsMulEquiv_pointsAction (ρ : Θ →* Aut H) (θ : �
   rw [pointsAction_apply, pointsAction_apply, BialgHom.baseChangePointsMulEquiv_mapDomain]
   simp
 
+/-- The restriction of points of the base change, `TauCeti.CommHopfAlgCat.baseChangePointsMulEquiv`,
+is equivariant. -/
+theorem baseChangePointsMulEquiv_pointsAction (ρ : Θ →* Aut H) {A : CommAlgCat K} (θ : Θ)
+    (x : HopfAlgebra.points (R := K) (H := baseChange (K := K) H) A) :
+    baseChangePointsMulEquiv A H (pointsAction (baseChangeAction K ρ) A θ x) =
+      pointsAction ρ (_root_.CommAlgCat.restrictScalarsObj (algebraMap R K) A) θ
+        (baseChangePointsMulEquiv A H x) := by
+  rw [pointsAction_apply, pointsAction_apply, ← baseChangePointsMulEquiv_mapDomain,
+    Aut.inv_asIso, Aut.inv_asIso, Iso.symm_hom, Iso.symm_hom, baseChangeAction_asIso_inv]
+
+variable (K) in
+/-- The base change of an automorphism of `H` depends only on the automorphism: the base change of
+an action is the action followed by the base change of the tautological action of `Aut H`. -/
+theorem baseChangeAction_id_apply (ρ : Θ →* Aut H) (θ : Θ) :
+    baseChangeAction K (.id (Aut H)) (ρ θ) = baseChangeAction K ρ θ :=
+  Aut.ext <| Iso.ext <| by
+    rw [baseChangeAction_asIso_hom, baseChangeAction_asIso_hom, MonoidHom.id_apply]
+
+variable (K) in
+/-- An element that acts trivially on `H` acts trivially on the base change of `H`. -/
+theorem ker_le_ker_baseChangeAction {Γ : Type*} [Group Γ] (ρ : Γ →* Aut H) :
+    ρ.ker ≤ (baseChangeAction K ρ).ker := fun γ hγ ↦ by
+  rw [MonoidHom.mem_ker, ← baseChangeAction_id_apply, MonoidHom.mem_ker.1 hγ, map_one]
+
 variable (K A) in
 /-- The crossed cocycles with values in the `A`-points of the group of `H` are the crossed cocycles
 with values in the `A`-points of its base change to `K`, for a `K`-algebra `A`. -/
