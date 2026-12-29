@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecificLimits.Averaging
 public import TauCeti.Probability.Martingale.Difference.Series
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # The scalar noise lemma of stochastic approximation
@@ -228,9 +229,8 @@ theorem ae_tendsto_zero_noise [IsFiniteMeasure P] {B W : ℕ → Ω → ℝ}
     ∀ᵐ ω ∂P, Tendsto (fun t ↦ W t ω) atTop (𝓝 0) := by
   filter_upwards [exists_ae_tendsto_sum_range_mul hα hw hw₂ hw_condExp hw_sq hB hα_sq, hα_sum,
     hα_sq] with ω ⟨L, hL⟩ hω hω₂
-  have h1 : ∀ᶠ t in atTop, α t ω ≤ 1 :=
-    (hω₂.tendsto_atTop_zero.eventually (ge_mem_nhds zero_lt_one)).mono fun t ht ↦
-      (le_abs_self _).trans ((sq_le_one_iff_abs_le_one _).1 ht)
+  have h1 : ∀ᶠ t in atTop, α t ω ≤ 1 := by
+    simpa only [mul_one, Nat.cofinite_eq_atTop] using eventually_mul_le_one_of_summable_sq hω₂ 1
   exact tendsto_zero_of_tendsto_sum_range_smul (w := fun t ↦ w t ω) (W := fun t ↦ W t ω)
     (.of_forall fun t ↦ hα₀ t ω) h1 hω (by simpa only [smul_eq_mul] using hL)
     fun t ↦ by simp only [smul_eq_mul]; exact hW t ω

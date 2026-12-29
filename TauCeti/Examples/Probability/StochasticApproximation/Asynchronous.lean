@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.StochasticApproximation.Asynchronous
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.PSeries.Shifted
-import TauCeti.Data.Nat.Cast.Order.Field
 
 /-!
 # Checks for asynchronous stochastic approximation
@@ -39,12 +38,12 @@ example : ∃ x α w : ℕ → Unit → Unit → ℝ,
         (fun t _ _ _ ↦ t) 0 0 ∧
       ∀ ω, ¬BddAbove (Set.range fun t ↦ ‖x t ω‖) := by
   refine ⟨fun t _ _ ↦ ∑ s ∈ range t, (1 / (s + 1) : ℝ), fun t _ _ ↦ 1 / (t + 1), fun _ _ _ ↦ 0,
-    fun y ↦ ?_, ?_, fun ω h ↦ ?_⟩
+    fun y ↦ ?_, ?_, fun ω ↦ ?_⟩
   · simpa using weightedMaxNorm_add_le 1 y 1
   · exact
       { adapted_x := fun _ ↦ measurable_const
         adapted_step := fun _ ↦ measurable_const
-        step_mem := fun t _ _ ↦ by simpa using Nat.cast_div_mem_Icc (α := ℝ) (Nat.succ_pos t)
+        step_nonneg := fun t _ _ ↦ by positivity
         step_not_summable := fun _ ↦ .of_forall fun _ ↦
           Real.not_summable_div_natCast_add one_ne_zero 1
         step_sq_summable := fun _ ↦ .of_forall fun _ ↦ by
@@ -58,11 +57,8 @@ example : ∃ x α w : ℕ → Unit → Unit → ℝ,
           simp only [zero_pow two_ne_zero, zero_mul, add_zero]
           exact (Filter.EventuallyEq.of_eq condExp_zero).le
         update := fun t _ _ ↦ by simp [sum_range_succ] }
-  · obtain ⟨K, hK⟩ := h
-    obtain ⟨t, ht⟩ := (Real.tendsto_sum_range_one_div_nat_succ_atTop.eventually_gt_atTop K).exists
-    refine ht.not_ge (le_trans ?_ (hK ⟨t, rfl⟩))
-    exact (le_abs_self _).trans
-      (norm_le_pi_norm (fun _ : Unit ↦ ∑ s ∈ range t, (1 / (s + 1) : ℝ)) ())
+  · simpa only [pi_norm_const, Function.comp_def] using not_bddAbove_of_tendsto_atTop
+      (tendsto_norm_atTop_atTop.comp Real.tendsto_sum_range_one_div_nat_succ_atTop)
 
 /-- **Delays must tend to infinity.** For the map `F y = y / 2`, the iteration
 `x (t + 1) = x t + 1 / (t + 1) * (F (x 0) - x t)` from `x 0 = 1`, in which every update sees the

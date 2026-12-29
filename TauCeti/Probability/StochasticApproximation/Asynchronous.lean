@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.WeightedMaxNorm
 public import TauCeti.Probability.StochasticApproximation.Noise
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # Asynchronous stochastic approximation
@@ -20,56 +21,69 @@ coordinates, plus a noise `w t i`:
 `x (t + 1) i = x t i + α t i * (F (fun j ↦ x (τ t i j) j) i - x t i + w t i)`,
 
 where the delayed time `τ t i j ≤ t` is the time at which the coordinate `j` seen by the
-coordinate `i` was computed. The standing hypotheses of Tsitsiklis are collected in two predicates.
-`TauCeti.IsAsyncSARecursion` contains the update rule, adapted iterates, adapted steps in `[0, 1]`
+coordinate `i` was computed. The standing hypotheses of Tsitsiklis, without the upper bound `1` on
+the steps, are collected in two predicates.
+`TauCeti.IsAsyncSARecursion` contains the update rule, adapted iterates, adapted steps `α t i ≥ 0`
 whose squares are almost surely summable, delayed times `τ t i j ≤ t`, and a martingale-difference
-noise whose conditional variance grows at most quadratically with the past iterates.
+noise whose conditional variance grows at most quadratically with the past iterates. Steps above `1`
+are allowed at early times: since the squared steps are almost surely summable, almost surely the
+steps of all coordinates are at most `1` from some time on.
 `TauCeti.IsAsyncSA` extends it by the two hypotheses that make the iteration forget its past: almost
 surely the steps of every coordinate have a divergent sum and the delayed times tend to infinity.
-Boundedness of the iterates is proved from the first predicate alone, convergence from both.
+Neither predicate restricts the growth of `F`. On a finite measure space, the iterates are almost
+surely bounded under the first predicate if `F` has at most linear growth with a factor `β < 1`, and
+they converge almost surely to `xstar` under the second one if `F` contracts towards `xstar` with a
+factor `β < 1`.
 
 The contraction hypothesis on `F` is stated in the weighted max norm
 `TauCeti.weightedMaxNorm ξ x = max_i |x i| / |ξ i|`, the sup norm of `x / ξ`, for weights `ξ`
 with no zero entry.
 
 The first main result, `TauCeti.ae_bddAbove_asyncSA`, says that if `F` has at most linear growth
-with a factor `β < 1`, `weightedMaxNorm ξ (F y) ≤ β * weightedMaxNorm ξ y + D`, then the iterates
-are almost surely bounded. This needs neither divergent step sums nor delays tending to infinity, so
-it is stated for `TauCeti.IsAsyncSARecursion`. The noise may grow with the iterates, so it is first
-divided by the running maximum `G t = max 1 (max_{s ≤ t} weightedMaxNorm ξ (x s))`. The normalized
-noise series `∑ α t i * (w t i / G t)` converge almost surely by
-`TauCeti.exists_ae_tendsto_sum_range_mul`. From a late time on their partial sums hardly move, so
-the noise adds at most a small multiple of `G t` to the next iterate
+with a factor `β < 1`, `weightedMaxNorm ξ (F y) ≤ β * weightedMaxNorm ξ y + D`, then on a finite
+measure space the iterates are almost surely bounded. This needs neither divergent step sums nor
+delays tending to infinity, so it is stated for `TauCeti.IsAsyncSARecursion`. The noise may grow
+with the iterates, so it is first divided by the running maximum
+`G t = max 1 (max_{s ≤ t} weightedMaxNorm ξ (x s))`. The normalized noise series
+`∑ α t i * (w t i / G t)` converge almost surely by `TauCeti.exists_ae_tendsto_sum_range_mul`. From
+a late time on the steps are at most `1` and these partial sums hardly move, so the noise adds at
+most a small multiple of `G t` to the next iterate
 (`TauCeti.norm_succ_le_add_of_norm_sum_range_smul_sub_le`). The factor `β < 1` absorbs this, and `G`
 stays below a fixed level.
 
 The second main result, `TauCeti.ae_tendsto_asyncSA`, says that if `F` contracts towards a point
-`xstar` with a factor `β < 1` in a weighted max norm, then `x t → xstar` almost surely. Such an `F`
-has linear growth, so the iterates are almost surely bounded, and along almost every path the noise
-series `∑ α t i * w t i` converge. A deterministic argument with nested boxes then finishes: once
-`x t` lies in the box of weighted radius `D` around `xstar` from some time on, the delayed vectors
-eventually lie in it too, every input `F (fun j ↦ x (τ t i j) j) i` is eventually within
-`|ξ i| * β * D` of `xstar i`, and the averaging of these inputs with the summable noise puts `x t`
-eventually in the box of radius `β * D + ε`.
+`xstar` with a factor `β < 1` in a weighted max norm, then on a finite measure space `x t → xstar`
+almost surely. Such an `F` has linear growth, so the iterates are almost surely bounded, and along
+almost every path the noise series `∑ α t i * w t i` converge. A deterministic argument with nested
+boxes then finishes: once `x t` lies in the box of weighted radius `D` around `xstar` from some time
+on, the delayed vectors eventually lie in it too, every input `F (fun j ↦ x (τ t i j) j) i` is
+eventually within `|ξ i| * β * D` of `xstar i`, and the averaging of these inputs plus a noise with
+convergent weighted partial sums puts `x t` eventually in the box of radius `β * D + ε`.
 
 ## Main definitions
 
 * `TauCeti.IsAsyncSARecursion`: the recursion of asynchronous stochastic approximation with the
-  hypotheses on its steps, delayed times and noise under which the iterates are bounded.
+  hypotheses on its steps, delayed times and noise. Boundedness of the iterates also needs a growth
+  bound on `F` with a factor `β < 1` and a finite measure space.
 * `TauCeti.IsAsyncSA`: the hypotheses of asynchronous stochastic approximation, that is,
   `TauCeti.IsAsyncSARecursion` with divergent step sums and delayed times tending to infinity.
+  Convergence of the iterates also needs `F` to contract towards a point with a factor `β < 1`, and
+  a finite measure space.
 
 ## Main results
 
-* `TauCeti.ae_bddAbove_asyncSA`: almost-sure boundedness of asynchronous stochastic approximation
-  of a map of linear growth with a factor `β < 1` in a weighted max norm.
-* `TauCeti.ae_tendsto_asyncSA`: almost-sure convergence of asynchronous stochastic approximation
-  under a weighted max norm contraction.
+* `TauCeti.ae_bddAbove_asyncSA`: almost-sure boundedness, on a finite measure space, of asynchronous
+  stochastic approximation of a map of at most linear growth with a factor `β < 1` in a weighted max
+  norm.
+* `TauCeti.ae_tendsto_asyncSA`: almost-sure convergence, on a finite measure space, of asynchronous
+  stochastic approximation of a map contracting towards `xstar` with a factor `β < 1` in a weighted
+  max norm.
 
 ## References
 
 * J. N. Tsitsiklis, *Asynchronous stochastic approximation and Q-learning*, Mach. Learn. **16**
-  (1994), 185–202, Theorems 1 and 3, where `∑ (α t i) ^ 2` is bounded by a constant.
+  (1994), 185–202, Theorems 1 and 3, where the steps lie in `[0, 1]` and `∑ (α t i) ^ 2` is bounded
+  by a constant.
 * D. P. Bertsekas and J. N. Tsitsiklis, *Neuro-dynamic programming*, Athena Scientific, 1996,
   Proposition 4.4.
 -/
@@ -88,14 +102,15 @@ variable {Ω : Type*} {m₀ : MeasurableSpace Ω}
 
 /-- The **recursion of asynchronous stochastic approximation** of the map `F` on a filtered measure
 space, for the iterates `x`, the steps `α`, the noise `w`, the delayed times `τ` and the constants
-`A`, `B` of the variance bound: the iterates and the steps are adapted, the steps lie in `[0, 1]`
+`A`, `B` of the variance bound: the iterates and the steps are adapted, the steps are nonnegative
 and almost surely have summable squares in every coordinate, the delayed times satisfy
 `τ t i j ≤ t`, the noise `w t` is an `ℱ (t + 1)`-measurable square-integrable martingale difference
 whose conditional second moments are at most `A + B * max_{s ≤ t} ‖x s‖ ^ 2`, and the iterates
 follow the update `x (t + 1) i = x t i + α t i * (F (fun j ↦ x (τ t i j) j) i - x t i + w t i)`.
 
-The step sums need not diverge and the delayed times need not tend to infinity: these two
-hypotheses, which convergence uses and boundedness does not need, are added in
+Steps above `1` are allowed at early times; the summable squares almost surely exclude them from
+some time on. The step sums need not diverge and the delayed times need not tend to infinity: these
+two hypotheses, which convergence uses and boundedness does not need, are added in
 `TauCeti.IsAsyncSA`. -/
 structure IsAsyncSARecursion (P : Measure Ω) (ℱ : Filtration ℕ m₀) (F : (ι → ℝ) → ι → ℝ)
     (x α w : ℕ → Ω → ι → ℝ) (τ : ℕ → Ω → ι → ι → ℕ) (A B : ℝ) : Prop where
@@ -103,8 +118,8 @@ structure IsAsyncSARecursion (P : Measure Ω) (ℱ : Filtration ℕ m₀) (F : (
   adapted_x : Adapted ℱ x
   /-- The steps are adapted. -/
   adapted_step : Adapted ℱ α
-  /-- The steps lie in `[0, 1]`. -/
-  step_mem : ∀ t ω i, α t ω i ∈ Set.Icc (0 : ℝ) 1
+  /-- The steps are nonnegative. No upper bound is assumed. -/
+  step_nonneg : ∀ t ω i, 0 ≤ α t ω i
   /-- The squared steps of every coordinate are almost surely summable. -/
   step_sq_summable : ∀ i, ∀ᵐ ω ∂P, Summable fun t ↦ α t ω i ^ 2
   /-- The delayed times are at most the current time. -/
@@ -143,17 +158,18 @@ variable {ξ : ι → ℝ} {F : (ι → ℝ) → ι → ℝ} {β : ℝ} {xstar :
   {x α w : ℕ → ι → ℝ} {τ : ℕ → ι → ι → ℕ}
 
 /-- **The boundedness step.** Along a path of the asynchronous iteration of a map of at most linear
-growth with a factor `1 - ε`, where `0 < ε ≤ 1`, with steps in `[0, 1]`, let `G t > 0` be a
-nondecreasing bound of the weighted max norms of the iterates up to time `t`. Let the level
-`g ≥ G T` satisfy `(1 - ε) * ((1 + ε) * g) + D ≤ g`, and let the partial sums of the noise series of
-the coordinate `i` normalized by `G` stay within `|ξ i| * ε / (2 * (1 + ε))` of a point `L i` from
-the time `T` on. If `G ≤ (1 + ε) * g` up to time `T + n`, then the next iterate has weighted max
-norm at most `(1 + ε) * g`. -/
+growth with a factor `1 - ε`, where `0 < ε ≤ 1`, with nonnegative steps that are at most `1` from
+the time `T` on, let `G t > 0` be a nondecreasing bound of the weighted max norms of the iterates up
+to time `t`. Let the level `g ≥ G T` satisfy `(1 - ε) * ((1 + ε) * g) + D ≤ g`, and let the partial
+sums of the noise series of the coordinate `i` normalized by `G` stay within
+`|ξ i| * ε / (2 * (1 + ε))` of a point `L i` from the time `T` on. If `G ≤ (1 + ε) * g` up to time
+`T + n`, then the next iterate has weighted max norm at most `(1 + ε) * g`. -/
 private lemma weightedMaxNorm_succ_le (hξ : ∀ i, ξ i ≠ 0) {ε D g : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1)
     (hF : ∀ y, weightedMaxNorm ξ (F y) ≤ (1 - ε) * weightedMaxNorm ξ y + D)
-    (hα0 : ∀ t i, 0 ≤ α t i) (hα1 : ∀ t i, α t i ≤ 1) (hτ : ∀ t i j, τ t i j ≤ t)
+    (hα0 : ∀ t i, 0 ≤ α t i) (hτ : ∀ t i j, τ t i j ≤ t)
     {G : ℕ → ℝ} (hG : Monotone G) (hGpos : ∀ t, 0 < G t)
     (hxG : ∀ t, weightedMaxNorm ξ (x t) ≤ G t) {L : ι → ℝ} {T n : ℕ}
+    (hα1 : ∀ t ≥ T, ∀ i, α t i ≤ 1)
     (hT : ∀ t ≥ T, ∀ i, dist (∑ s ∈ range t, α s i * (w s i / G s)) (L i) ≤
       |ξ i| * ε / (2 * (1 + ε)))
     (hx : ∀ t i, x (t + 1) i = x t i + α t i * (F (fun j ↦ x (τ t i j) j) i - x t i + w t i))
@@ -175,8 +191,8 @@ private lemma weightedMaxNorm_succ_le (hξ : ∀ i, ξ i ≠ 0) {ε D g : ℝ} (
   have hbound := norm_succ_le_add_of_norm_sum_range_smul_sub_le (t := n)
     (α := fun s ↦ α (T + s) i) (G := fun s ↦ G (T + s)) (z := fun s ↦ x (T + s) i)
     (v := fun s ↦ w (T + s) i / G (T + s)) (L := L i - ∑ r ∈ range T, α r i * (w r i / G r))
-    (δ := |ξ i| * ε / (2 * (1 + ε))) (fun s _ ↦ hα0 _ i) (fun s _ ↦ hα1 _ i) (hGpos _).le
-    (fun a _ b _ hab ↦ hG (Nat.add_le_add_left hab T)) hin
+    (δ := |ξ i| * ε / (2 * (1 + ε))) (fun s _ ↦ hα0 _ i) (fun s _ ↦ hα1 _ (Nat.le_add_right T s) i)
+    (hGpos _).le (fun a _ b _ hab ↦ hG (Nat.add_le_add_left hab T)) hin
     ((abs_apply_le_mul_weightedMaxNorm (hξ i) _).trans <| mul_le_mul_of_nonneg_left
       ((hxG T).trans hg) (abs_nonneg _))
     (fun s _ ↦ by
@@ -199,12 +215,13 @@ private lemma weightedMaxNorm_succ_le (hξ : ∀ i, ξ i ≠ 0) {ε D g : ℝ} (
     _ = |ξ i| * ((1 + ε) * g) := by field_simp
 
 /-- Along a path of the asynchronous iteration of a map of at most linear growth with a factor
-`β < 1`, with steps in `[0, 1]`, let `G t > 0` be a nondecreasing bound of the weighted max norms of
-the iterates up to time `t`, which increases at most to the norm of the new iterate. If the noise
-series normalized by `G` converge, then `G` is bounded. -/
+`β < 1`, with nonnegative steps that are eventually at most `1`, let `G t > 0` be a nondecreasing
+bound of the weighted max norms of the iterates up to time `t`, which increases at most to the norm
+of the new iterate. If the noise series normalized by `G` converge, then `G` is bounded. -/
 private lemma bddAbove_of_update (hξ : ∀ i, ξ i ≠ 0) (hβ1 : β < 1) {D : ℝ}
     (hF : ∀ y, weightedMaxNorm ξ (F y) ≤ β * weightedMaxNorm ξ y + D)
-    (hα0 : ∀ t i, 0 ≤ α t i) (hα1 : ∀ t i, α t i ≤ 1) (hτ : ∀ t i j, τ t i j ≤ t)
+    (hα0 : ∀ t i, 0 ≤ α t i) (hα1 : ∀ i, ∀ᶠ t in atTop, α t i ≤ 1)
+    (hτ : ∀ t i j, τ t i j ≤ t)
     {G : ℕ → ℝ} (hG : Monotone G) (hGpos : ∀ t, 0 < G t)
     (hxG : ∀ t, weightedMaxNorm ξ (x t) ≤ G t)
     (hGx : ∀ t, G (t + 1) ≤ max (G t) (weightedMaxNorm ξ (x (t + 1))))
@@ -220,9 +237,11 @@ private lemma bddAbove_of_update (hξ : ∀ i, ξ i ≠ 0) (hβ1 : β < 1) {D : 
   obtain ⟨ε, rfl⟩ : ∃ ε, β = 1 - ε := ⟨1 - β, by ring⟩
   have hε : 0 < ε := by linarith
   choose L hL using hw
-  obtain ⟨T, hT⟩ := eventually_atTop.1 <| eventually_all.2 fun i ↦
+  -- From a late time `T` on, the noise series hardly move and the steps are at most `1`.
+  obtain ⟨T, hT⟩ := eventually_atTop.1 <| (eventually_all.2 fun i ↦
     (Metric.tendsto_nhds.1 (hL i) (|ξ i| * ε / (2 * (1 + ε)))
-      (div_pos (mul_pos (abs_pos.2 (hξ i)) hε) (by positivity))).mono fun t ht ↦ ht.le
+      (div_pos (mul_pos (abs_pos.2 (hξ i)) hε) (by positivity))).mono fun t ht ↦ ht.le).and
+    (eventually_all.2 hα1)
   -- The level `g` absorbs the constant `D`.
   set g := max (G T) (D / ε ^ 2)
   have hg0 : 0 < g := (hGpos T).trans_le (le_max_left _ _)
@@ -236,19 +255,22 @@ private lemma bddAbove_of_update (hξ : ∀ i, ξ i ≠ 0) (hβ1 : β < 1) {D : 
     | zero => exact (le_max_left _ _).trans (le_mul_of_one_le_left hg0.le (by linarith))
     | succ n =>
       exact (hGx (T + n)).trans (max_le (ih n n.lt_succ_self)
-        (weightedMaxNorm_succ_le (T := T) (n := n) hξ hε (by linarith) hF hα0 hα1 hτ hG hGpos hxG
-          hT hx (le_max_left _ _) hgD fun s hs ↦ ih s (Nat.lt_succ_of_le hs)))
+        (weightedMaxNorm_succ_le (T := T) (n := n) hξ hε (by linarith) hF hα0 hτ hG hGpos hxG
+          (fun t ht ↦ (hT t ht).2) (fun t ht ↦ (hT t ht).1) hx (le_max_left _ _) hgD
+          fun s hs ↦ ih s (Nat.lt_succ_of_le hs)))
   refine ⟨(1 + ε) * g, ?_⟩
   rintro _ ⟨t, rfl⟩
   exact (hG (Nat.le_add_left t T)).trans (key t)
 
 /-- **The box step.** Along a path of the asynchronous iteration of a map contracting towards
-`xstar`, with convergent noise series and delays tending to infinity: if eventually
+`xstar` with a factor `β ≥ 0`, with nonnegative steps that are eventually at most `1` and have
+divergent sums, convergent noise series and delayed times tending to infinity: if eventually
 `weightedMaxNorm ξ (x t - xstar) ≤ D`, then for every `ε > 0` eventually
 `weightedMaxNorm ξ (x t - xstar) ≤ β * D + ε`. -/
 private lemma eventually_weightedMaxNorm_sub_le (hξ : ∀ i, ξ i ≠ 0) (hβ : 0 ≤ β)
     (hF : ∀ y, weightedMaxNorm ξ (F y - xstar) ≤ β * weightedMaxNorm ξ (y - xstar))
-    (hα0 : ∀ t i, 0 ≤ α t i) (hα1 : ∀ t i, α t i ≤ 1) (hα : ∀ i, ¬Summable fun t ↦ α t i)
+    (hα0 : ∀ t i, 0 ≤ α t i) (hα1 : ∀ i, ∀ᶠ t in atTop, α t i ≤ 1)
+    (hα : ∀ i, ¬Summable fun t ↦ α t i)
     (hτ : ∀ i j, Tendsto (fun t ↦ τ t i j) atTop atTop)
     (hw : ∀ i, ∃ L, Tendsto (fun t ↦ ∑ s ∈ range t, α s i * w s i) atTop (𝓝 L))
     (hx : ∀ t i, x (t + 1) i = x t i + α t i * (F (fun j ↦ x (τ t i j) j) i - x t i + w t i))
@@ -270,24 +292,26 @@ private lemma eventually_weightedMaxNorm_sub_le (hξ : ∀ i, ξ i ≠ 0) (hβ :
     exact (abs_apply_le_mul_weightedMaxNorm (hξ i) (F _ - xstar)).trans
       (mul_le_mul_of_nonneg_left ((hF _).trans (mul_le_mul_of_nonneg_left hy hβ))
         (abs_nonneg _))
-  -- Each coordinate averages these inputs with a summable noise.
+  -- Each coordinate averages these inputs plus a noise with convergent weighted partial sums.
   have hcoord (i : ι) : ∀ᶠ t in atTop, |x t i - xstar i| ≤ |ξ i| * (β * D + ε) := by
     obtain ⟨L, hL⟩ := hw i
     rw [mul_add]
     simpa only [Real.norm_eq_abs] using eventually_norm_le_add_of_tendsto_sum_range_smul
       (z := fun t ↦ x t i - xstar i) (g := fun t ↦ F (fun j ↦ x (τ t i j) j) i - xstar i)
-      (mul_pos (abs_pos.2 (hξ i)) hε) (.of_forall fun t ↦ hα0 t i) (.of_forall fun t ↦ hα1 t i)
+      (mul_pos (abs_pos.2 (hξ i)) hε) (.of_forall fun t ↦ hα0 t i) (hα1 i)
       (hα i) (by simpa only [Real.norm_eq_abs] using hg i) (by simpa only [smul_eq_mul] using hL)
       fun t ↦ by simp only [smul_eq_mul]; rw [hx]; ring
   filter_upwards [eventually_all.2 hcoord] with t ht
   exact (weightedMaxNorm_le_iff hξ (by positivity)).2 ht
 
 /-- Along a bounded path of the asynchronous iteration of a map contracting towards `xstar`
-with a factor `β < 1`, with convergent noise series and delays tending to infinity, the
-iterates converge to `xstar`. -/
+with a factor `β < 1`, with nonnegative steps that are eventually at most `1` and have divergent
+sums, convergent noise series and delayed times tending to infinity, the iterates converge to
+`xstar`. -/
 private lemma tendsto_of_update (hξ : ∀ i, ξ i ≠ 0) (hβ1 : β < 1)
     (hF : ∀ y, weightedMaxNorm ξ (F y - xstar) ≤ β * weightedMaxNorm ξ (y - xstar))
-    (hα0 : ∀ t i, 0 ≤ α t i) (hα1 : ∀ t i, α t i ≤ 1) (hα : ∀ i, ¬Summable fun t ↦ α t i)
+    (hα0 : ∀ t i, 0 ≤ α t i) (hα1 : ∀ i, ∀ᶠ t in atTop, α t i ≤ 1)
+    (hα : ∀ i, ¬Summable fun t ↦ α t i)
     (hτ : ∀ i j, Tendsto (fun t ↦ τ t i j) atTop atTop)
     (hw : ∀ i, ∃ L, Tendsto (fun t ↦ ∑ s ∈ range t, α s i * w s i) atTop (𝓝 L))
     (hx : ∀ t i, x (t + 1) i = x t i + α t i * (F (fun j ↦ x (τ t i j) j) i - x t i + w t i))
@@ -432,19 +456,22 @@ private lemma IsAsyncSARecursion.exists_ae_tendsto_sum_div_runningMax [IsFiniteM
 with a factor `β < 1` in the weighted max norm of weights `ξ` with no zero entry:
 `weightedMaxNorm ξ (F y) ≤ β * weightedMaxNorm ξ y + D` for every `y`. Then the iterates of the
 recursion `TauCeti.IsAsyncSARecursion` of asynchronous stochastic approximation of `F` on a finite
-measure space are almost surely bounded. The step sums need not diverge and the delayed times need
-not tend to infinity. -/
+measure space are almost surely bounded. Steps above `1` are allowed at early times, the step sums
+need not diverge and the delayed times need not tend to infinity. -/
 theorem ae_bddAbove_asyncSA [IsFiniteMeasure P] {ξ : ι → ℝ} (hξ : ∀ i, ξ i ≠ 0)
     {F : (ι → ℝ) → ι → ℝ} {β D : ℝ} (hβ : β < 1)
     (hF : ∀ y, weightedMaxNorm ξ (F y) ≤ β * weightedMaxNorm ξ y + D)
     {x α w : ℕ → Ω → ι → ℝ} {τ : ℕ → Ω → ι → ι → ℕ} {A B : ℝ}
     (h : IsAsyncSARecursion P ℱ F x α w τ A B) :
     ∀ᵐ ω ∂P, BddAbove (Set.range fun t ↦ ‖x t ω‖) := by
-  filter_upwards [ae_all_iff.2 (h.exists_ae_tendsto_sum_div_runningMax hξ)] with ω hω
+  filter_upwards [ae_all_iff.2 (h.exists_ae_tendsto_sum_div_runningMax hξ),
+    ae_all_iff.2 h.step_sq_summable] with ω hω hωsq
+  have hα1 (i : ι) : ∀ᶠ t in atTop, α t ω i ≤ 1 := by
+    simpa only [mul_one, Nat.cofinite_eq_atTop] using
+      eventually_mul_le_one_of_summable_sq (hωsq i) 1
   obtain ⟨K, hK⟩ := bddAbove_of_update hξ hβ hF
-    (fun t i ↦ (h.step_mem t ω i).1) (fun t i ↦ (h.step_mem t ω i).2)
-    (fun t i j ↦ h.delay_le t ω i j) (runningMax_mono ξ x ω)
-    (fun t ↦ one_pos.trans_le (one_le_runningMax ξ x t ω))
+    (fun t i ↦ h.step_nonneg t ω i) hα1 (fun t i j ↦ h.delay_le t ω i j)
+    (runningMax_mono ξ x ω) (fun t ↦ one_pos.trans_le (one_le_runningMax ξ x t ω))
     (fun t ↦ weightedMaxNorm_le_runningMax ξ x le_rfl ω)
     (fun t ↦ (runningMax_add_one ξ x t ω).le) hω (fun t i ↦ h.update t ω i)
   refine ⟨K * ‖ξ‖, ?_⟩
@@ -487,16 +514,19 @@ private lemma ae_tendsto_asyncSA_of_ae_bddAbove [IsFiniteMeasure P] {ξ : ι →
     dsimp only
     linarith
   filter_upwards [hbdd, ae_all_iff.2 hnoise, ae_all_iff.2 h.step_not_summable,
-    ae_all_iff.2 fun i ↦ ae_all_iff.2 (h.delay_tendsto i)] with ω hω hωw hωα hωτ
+    ae_all_iff.2 fun i ↦ ae_all_iff.2 (h.delay_tendsto i), ae_all_iff.2 h.step_sq_summable]
+    with ω hω hωw hωα hωτ hωsq
+  have hα1 (i : ι) : ∀ᶠ t in atTop, α t ω i ≤ 1 := by
+    simpa only [mul_one, Nat.cofinite_eq_atTop] using
+      eventually_mul_le_one_of_summable_sq (hωsq i) 1
   exact tendsto_of_update hξ hβ hF
-    (fun t i ↦ (h.step_mem t ω i).1) (fun t i ↦ (h.step_mem t ω i).2) hωα hωτ hωw
-    (fun t i ↦ h.update t ω i) hω
+    (fun t i ↦ h.step_nonneg t ω i) hα1 hωα hωτ hωw (fun t i ↦ h.update t ω i) hω
 
 /-- **Convergence of asynchronous stochastic approximation.** Let `F` contract towards `xstar` with
 a factor `β < 1` in the weighted max norm of weights `ξ` with no zero entry:
 `weightedMaxNorm ξ (F y - xstar) ≤ β * weightedMaxNorm ξ (y - xstar)` for every `y`. Then the
 iterates of an asynchronous stochastic approximation of `F` on a finite measure space converge to
-`xstar` almost surely. -/
+`xstar` almost surely. Steps above `1` are allowed at early times. -/
 theorem ae_tendsto_asyncSA [IsFiniteMeasure P] {ξ : ι → ℝ} (hξ : ∀ i, ξ i ≠ 0)
     {F : (ι → ℝ) → ι → ℝ} {β : ℝ} (hβ : β < 1) {xstar : ι → ℝ}
     (hF : ∀ y, weightedMaxNorm ξ (F y - xstar) ≤ β * weightedMaxNorm ξ (y - xstar))

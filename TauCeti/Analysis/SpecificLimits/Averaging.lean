@@ -193,14 +193,14 @@ theorem norm_succ_le_add_of_norm_sum_range_smul_sub_le {α G : ℕ → ℝ} {z g
       simp only [hR_def, sum_range_succ, hz s hs]
       module
     have hgs : ‖g s - G s • R s‖ ≤ c + G s * δ :=
-      (norm_sub_le _ _).trans (add_le_add (hg s hs) (hGR s s hs (by omega)))
+      norm_sub_le_of_le (hg s hs) (hGR s s hs (by omega))
     rw [heq]
     simpa only [AffineMap.lineMap_apply_module] using
       norm_lineMap_le_of_norm_le hzs hgs (t := α s) ⟨h0 s hs, h1 s hs⟩
   -- Raising the scale from `G s` to `G (s + 1)` costs at most `(G (s + 1) - G s) * δ`.
   have key (s : ℕ) (hs : s ≤ t) : ‖z s - G s • R s‖ ≤ c + G s * δ := by
     induction s with
-    | zero => exact (norm_sub_le _ _).trans (add_le_add hz0 (hGR 0 0 hs (by omega)))
+    | zero => exact norm_sub_le_of_le hz0 (hGR 0 0 hs (by omega))
     | succ s ih =>
       have hGm : 0 ≤ G (s + 1) - G s :=
         sub_nonneg.2 (hG (Nat.le_of_succ_le hs) hs s.le_succ)
