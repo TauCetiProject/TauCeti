@@ -10,10 +10,8 @@ public import Mathlib.Probability.UniformOn
 public import TauCeti.Analysis.SierpinskiGasket.Neighbors
 public import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Crossing.Law
 public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
-public import TauCeti.Probability.Process.Markov.Chain
 import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Crossing.Time
 import TauCeti.Analysis.SierpinskiGasket.Renormalisation
-import TauCeti.Data.Set.Image
 import TauCeti.MeasureTheory.MeasurableSpace.Eval
 import TauCeti.MeasureTheory.Measure.Domination
 import TauCeti.MeasureTheory.Measure.NatCast

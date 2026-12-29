@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Regularity
 import TauCeti.Analysis.Matrix.Contraction
+import TauCeti.Analysis.PDE.Ellipticity.MeanOscillation
 import TauCeti.Analysis.PDE.Regularity.Hessian.Bootstrap
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Interpolation
 import TauCeti.Analysis.Sobolev.Wkp.Interpolation

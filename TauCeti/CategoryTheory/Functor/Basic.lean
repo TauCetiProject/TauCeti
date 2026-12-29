@@ -16,7 +16,9 @@ This module provides `CategoryTheory.Functor.comp_square` for horizontally compo
 commuting squares of functors, `CategoryTheory.Functor.map_id_comp_eq_comp_map_id` for
 composing with images of identities, `CategoryTheory.Functor.comp_eq_map_comp_of_eq_id` for
 composing with endomorphisms equal to identities,
-`CategoryTheory.Functor.map_comp_map_comp_map_eq` for the images of two equal triple composites, and
+`CategoryTheory.Functor.map_comp_map_comp_eq_of_eq_id` for the image of a commutative square, up to
+an identity, `CategoryTheory.Functor.map_comp_map_comp_map_eq` for the images of two equal triple
+composites, and
 `CategoryTheory.Functor.map_eq_map_iff_of_iso`: naturally isomorphic functors identify the same
 pairs of parallel morphisms.
 `CategoryTheory.Functor.map_natTrans_naturality` expresses naturality on presheaf sections.
@@ -45,6 +47,15 @@ lemma map_id_comp_eq_comp_map_id {D₁ D₂ E : Type*} [Category D₁] [Category
     (F : D₁ ⥤ E) (G : D₂ ⥤ E) {X : D₁} {Y : D₂} {f g : F.obj X ⟶ G.obj Y}
     (h : f = g) : F.map (𝟙 X) ≫ f = g ≫ G.map (𝟙 Y) := by
   simp [h]
+
+/-- A functor carries a commutative square to a commutative square, also after composing one side
+with an endomorphism equal to the identity. That hypothesis is an equation, so that the lemma
+applies by unification when the sources and targets agree only up to unfolding. -/
+theorem map_comp_map_comp_eq_of_eq_id {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D)
+    {X X₁ X₁' X₂ : C} {a : X ⟶ X₁} {b : X₁ ⟶ X₂} {a' : X ⟶ X₁'} {b' : X₁' ⟶ X₂}
+    (h : a ≫ b = a' ≫ b') {e : F.obj X₂ ⟶ F.obj X₂} (he : e = 𝟙 _) :
+    F.map a ≫ F.map b ≫ e = F.map a' ≫ F.map b' := by
+  rw [he, Category.comp_id, ← F.map_comp, h, F.map_comp]
 
 /-- A functor carries an equality of two triple composites to the equality of the composites of the
 images. Unlike rewriting with `CategoryTheory.Functor.map_comp`, applying it only unifies the

@@ -343,9 +343,8 @@ theorem ae_hittingAfter_singleton_ne_top (h : IsSimpleRandomWalk P ξ) (x : ℤ)
   have hnat {ζ : ℕ → Ω → ℤ} (hζ : IsSimpleRandomWalk P ζ) (n : ℕ) :
       ∀ᵐ ω ∂P, hittingAfter (partialSum ζ · ω) {(n : ℤ)} 0 ≠ ⊤ := by
     obtain ⟨ν, _, hν⟩ := hζ.exists_law_one
-    refine ae_of_ae_map (hζ.aemeasurable_hittingAfter _ 0) (p := fun x ↦ x ≠ ⊤) ?_
-    rw [hζ.map_hittingAfter_eq hν, ae_map_iff (by fun_prop) .of_discrete]
-    exact ae_of_all _ fun m ↦ WithTop.natCast_ne_top m
+    exact ae_ne_top_of_map_eq_map_coe (hζ.aemeasurable_hittingAfter _ 0)
+      (by rw [hζ.map_hittingAfter_eq hν, funext Nat.cast_withTop])
   obtain ⟨n, rfl | rfl⟩ := x.eq_nat_or_neg
   · exact hnat h n
   -- The walk visits `-n` when the reflected walk visits `n`.
@@ -358,8 +357,8 @@ private theorem map_untopD_eq (h : IsSimpleRandomWalk P ξ) {ν : Measure ℕ}
     (hν : ∀ m : ℕ, ν {m} = P {ω | hittingAfter (partialSum ξ · ω) {(1 : ℤ)} 0 = m}) (n : ℕ) :
     P.map (fun ω ↦ (hittingAfter (partialSum ξ · ω) {(n : ℤ)} 0).untopD 0) =
       ν.convolutionPower n :=
-  (hasLaw_untopD_of_map_eq_map_natCast (h.aemeasurable_hittingAfter _ 0)
-    (h.map_hittingAfter_eq hν n) 0).map_eq
+  (hasLaw_untopD_of_map_eq_map_coe (h.aemeasurable_hittingAfter _ 0)
+    (by rw [h.map_hittingAfter_eq hν, funext Nat.cast_withTop]) 0).map_eq
 
 /-- The natural-number version of the passage time to `x : ℤ`, which is `0` if `x` is never reached,
 is equal to `m` with the same probability as the passage time itself, also for `m = 0`. -/

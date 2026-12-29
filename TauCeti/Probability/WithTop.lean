@@ -7,15 +7,15 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
 public import Mathlib.Probability.HasLaw
-import Mathlib.Data.Nat.Cast.WithTop
 
 /-!
 # Laws of random times that may be infinite
 
-A random time with values in `ℕ ∪ {∞}`, such as a hitting time, is a random variable with values in
-`WithTop ℕ`. When its law is that of a measure `ρ` on `ℕ`, it is almost surely finite, and read as a
-natural number, with any value at `∞`, it has law `ρ`
-(`TauCeti.Probability.hasLaw_untopD_of_map_eq_map_natCast`).
+A random time that may be infinite, such as a hitting time, is a random variable with values in
+`WithTop ι`, for a linear order `ι` such as `ℕ` or `ℝ≥0`. When its law is that of a measure `ρ` on
+`ι`, it is almost surely finite (`TauCeti.Probability.ae_ne_top_of_map_eq_map_coe`), and read as an
+element of `ι`, with any value at `∞`, it has law `ρ`
+(`TauCeti.Probability.hasLaw_untopD_of_map_eq_map_coe`).
 -/
 
 public section
@@ -24,21 +24,26 @@ open MeasureTheory ProbabilityTheory
 
 namespace TauCeti.Probability
 
-/-- If a random time `τ` with values in `WithTop ℕ` has the law of a measure `ρ` on `ℕ`, then `τ`
-read as a natural number, with the value `d` at `τ = ∞`, has law `ρ`. -/
-theorem hasLaw_untopD_of_map_eq_map_natCast {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-    {τ : Ω → WithTop ℕ} {ρ : Measure ℕ} (hτ : AEMeasurable τ μ)
-    (h : μ.map τ = ρ.map (Nat.cast : ℕ → WithTop ℕ)) (d : ℕ) :
-    HasLaw (fun ω ↦ (τ ω).untopD d) ρ μ where
-  aemeasurable := (WithTop.measurable_untopD d).comp_aemeasurable hτ
-  map_eq := by
-    have hid : WithTop.untopD d ∘ (Nat.cast : ℕ → WithTop ℕ) = id := by
-      funext k
-      simp only [Function.comp_apply, Nat.cast_withTop, WithTop.untopD_coe, id_eq]
-    have hcomp := AEMeasurable.map_map_of_aemeasurable
-      (WithTop.measurable_untopD d).aemeasurable hτ
-    rw [Function.comp_def] at hcomp
-    rw [← hcomp, h, Measure.map_map (WithTop.measurable_untopD d) (measurable_of_countable _), hid,
-      Measure.map_id]
+variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [LinearOrder ι]
+  [TopologicalSpace ι] [OrderTopology ι] [MeasurableSpace ι] [BorelSpace ι] {τ : Ω → WithTop ι}
+  {ρ : Measure ι}
+
+/-- If a random time `τ` with values in `WithTop ι` has the law of a measure `ρ` on `ι`, then `τ` is
+almost surely finite. -/
+theorem ae_ne_top_of_map_eq_map_coe (hτ : AEMeasurable τ μ)
+    (h : μ.map τ = ρ.map fun x : ι ↦ (x : WithTop ι)) : ∀ᵐ ω ∂μ, τ ω ≠ ⊤ := by
+  refine ae_of_ae_map (p := fun t ↦ t ≠ ⊤) hτ ?_
+  rw [h]
+  exact (ae_map_iff WithTop.measurable_coe.aemeasurable (measurableSet_singleton ⊤).compl).2
+    (.of_forall fun _ ↦ WithTop.coe_ne_top)
+
+/-- If a random time `τ` with values in `WithTop ι` has the law of a measure `ρ` on `ι`, then `τ`
+read as an element of `ι`, with the value `d` at `τ = ∞`, has law `ρ`. -/
+theorem hasLaw_untopD_of_map_eq_map_coe (hτ : AEMeasurable τ μ)
+    (h : μ.map τ = ρ.map fun x : ι ↦ (x : WithTop ι)) (d : ι) :
+    HasLaw (fun ω ↦ (τ ω).untopD d) ρ μ := by
+  refine HasLaw.comp_of_hasLaw_comp (WithTop.measurable_untopD d).aemeasurable
+    (hasLaw_map WithTop.measurable_coe.aemeasurable) ⟨hτ, h⟩ ?_
+  simpa only [WithTop.untopD_coe] using HasLaw.fun_id
 
 end TauCeti.Probability

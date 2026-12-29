@@ -9,10 +9,10 @@ public import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Basic
 public import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Crossing.Law
 public import TauCeti.Probability.MarkovChain.HittingPGF
 
+import Mathlib.Data.Nat.Cast.WithTop
 import TauCeti.Analysis.SierpinskiGasket.Decimation
-import TauCeti.Data.Set.Image
+import TauCeti.MeasureTheory.Measure.NatCast
 import TauCeti.Probability.GaltonWatson.Process
-import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.WithTop
 
 /-!
@@ -174,19 +174,15 @@ theorem map_crossingTime_one :
 theorem walkLaw_real_crossingTime_eq (n t : ℕ) :
     (walkLaw n (cornerVertex n 0)).real {ω | crossingTime n ω = t} =
       ((crossingLaw.gwKernel ^ n) 1).real {t} := by
-  rw [← (Nat.cast_injective (R := WithTop ℕ)).preimage_singleton t,
-    ← map_measureReal_apply (measurable_of_countable _) (measurableSet_singleton _),
-    ← map_crossingTime, map_measureReal_apply (measurable_crossingTime n)
-      (measurableSet_singleton _), Set.preimage_singleton]
+  rw [measureReal_def, measureReal_def, ← Measure.map_natCast_singleton (R := WithTop ℕ),
+    ← map_crossingTime, Measure.map_apply (measurable_crossingTime n) (measurableSet_singleton _),
+    Set.preimage_singleton]
 
 /-- The walk started at `p₀` almost surely reaches `p₁` or `p₂`. -/
 theorem ae_crossingTime_ne_top (n : ℕ) :
-    ∀ᵐ ω ∂walkLaw n (cornerVertex n 0), crossingTime n ω ≠ ⊤ := by
-  have h : ∀ᵐ t ∂(walkLaw n (cornerVertex n 0)).map (crossingTime n), t ≠ ⊤ := by
-    rw [map_crossingTime, ae_map_iff (measurable_of_countable _).aemeasurable
-      (Set.to_countable _).measurableSet]
-    exact .of_forall fun k ↦ WithTop.natCast_ne_top k
-  exact ae_of_ae_map (measurable_crossingTime n).aemeasurable h
+    ∀ᵐ ω ∂walkLaw n (cornerVertex n 0), crossingTime n ω ≠ ⊤ :=
+  ae_ne_top_of_map_eq_map_coe (measurable_crossingTime n).aemeasurable
+    (by rw [map_crossingTime, funext Nat.cast_withTop])
 
 /-- The crossing time of the level-`n` graph, for the walk started at `p₀`, read as a natural number
 (and as `0` on the null event that it is infinite), has the law of generation `n` of the
@@ -194,8 +190,8 @@ Galton–Watson process with offspring law `crossingLaw` started from one indivi
 theorem hasLaw_untopD_crossingTime (n : ℕ) :
     HasLaw (fun ω ↦ (crossingTime n ω).untopD 0) ((crossingLaw.gwKernel ^ n) 1)
       (walkLaw n (cornerVertex n 0)) :=
-  hasLaw_untopD_of_map_eq_map_natCast (measurable_crossingTime n).aemeasurable
-    (map_crossingTime n) 0
+  hasLaw_untopD_of_map_eq_map_coe (measurable_crossingTime n).aemeasurable
+    (by rw [map_crossingTime, funext Nat.cast_withTop]) 0
 
 /-- The walk on the level-`n` graph needs at least `2 ^ n` steps to go from `p₀` to `p₁` or
 `p₂`. -/

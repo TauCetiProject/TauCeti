@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SierpinskiGasket.Neighbors
+import TauCeti.Analysis.SierpinskiGasket.Renormalisation
 
 /-!
 # Eliminating the new vertices of a level graph of the Sierpiński gasket
@@ -26,9 +27,8 @@ cross the triangle.
 On one cell with corner values `a₀, a₁, a₂` and values `b₀, b₁, b₂` at the midpoints of the opposite
 sides, the equations at the midpoints are `4 b₀ = s (a₁ + a₂ + b₁ + b₂)` and its cyclic images. They
 give `(4 + s) (2 - s) (b₁ + b₂) = s (2 + s) (a₁ + a₂) + 4 s a₀`, and `b₁ + b₂` is the part of the
-sum over the neighbours of the corner with value `a₀` that lies in the cell. The general case
-follows by induction on the level, since the graph of level `m + 1` consists of three copies of the
-graph of level `m`.
+sum over the neighbours of the corner with value `a₀` that lies in the cell. The sum of these
+identities over the cells of level `m` with a corner at `x` is the elimination at `x`.
 
 ## Main results
 
@@ -44,35 +44,7 @@ public section
 
 noncomputable section
 
-open Set
-
 namespace TauCeti.SierpinskiGasket
-
-/-- The elimination at level `0`, for the two neighbours at level `1` of a corner. -/
-private theorem sum_neighbors_one_corner {s : ℝ} {f : Plane → ℝ}
-    (hf : ∀ y ∈ vertices 1, y ∉ vertices 0 → 4 * f y = s * ∑ z ∈ neighbors 1 y, f z)
-    (i : Fin 3) :
-    (4 + s) * (2 - s) * ∑ y ∈ neighbors 1 (corner i), f y =
-      s * (2 + s) * ∑ y ∈ neighbors 0 (corner i), f y + 4 * s * f (corner i) := by
-  -- The first-step equation at the junction point `Fⱼ pₖ`.
-  have h {j k : Fin 3} (hjk : j ≠ k) := hf (cellMap j (corner k))
-    (cellMap_mem_vertices_succ j (corner_mem_vertices 0 k))
-    (cellMap_notMem_vertices_zero (subset_convexHull ℝ _ (mem_range_self k))
-      (corner_injective.ne hjk.symm))
-  have hfix (j : Fin 3) : cellMap j (corner j) = corner j := (isFixedPt_cellMap j).eq
-  have h01 := h (show (0 : Fin 3) ≠ 1 by decide)
-  have h02 := h (show (0 : Fin 3) ≠ 2 by decide)
-  have h12 := h (show (1 : Fin 3) ≠ 2 by decide)
-  rw [sum_neighbors_succ_cellMap_corner 0 (by decide)] at h01 h02 h12
-  simp only [sum_neighbors_zero_corner, Fin.reduceAdd, cellMap_corner_comm 1 0,
-    cellMap_corner_comm 2 0, cellMap_corner_comm 2 1, hfix, zero_add] at h01 h02 h12
-  rw [sum_neighbors_succ_corner, sum_neighbors_zero_corner, sum_neighbors_zero_corner]
-  fin_cases i <;>
-    simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.reduceAdd, cellMap_corner_comm 1 0,
-      cellMap_corner_comm 2 0, cellMap_corner_comm 2 1, zero_add]
-  · linear_combination 2 * (h01 + h02) + s * h12
-  · linear_combination 2 * (h01 + h12) + s * h02
-  · linear_combination 2 * (h02 + h12) + s * h01
 
 /-- If `4 f(y) = s ∑ f(z)`, the sum over the four neighbours `z` of `y`, at every new vertex `y` of
 level `m + 1`, then the sum of `f` over the neighbours at level `m + 1` of a vertex `x` of level `m`
@@ -82,43 +54,25 @@ private theorem mul_sum_neighbors_succ_eq {s : ℝ} {m : ℕ} {f : Plane → ℝ
     {x : Plane} (hx : x ∈ vertices m) :
     (4 + s) * (2 - s) * ∑ y ∈ neighbors (m + 1) x, f y =
       s * (2 + s) * ∑ y ∈ neighbors m x, f y + 2 * s * (neighbors m x).card * f x := by
-  induction m generalizing f x with
-  | zero =>
-    obtain ⟨i, rfl⟩ := mem_vertices_zero.1 hx
-    rw [sum_neighbors_one_corner hf, card_neighbors_corner]
-    push_cast
-    ring
-  | succ m ih =>
-    -- The hypothesis passes to `f ∘ Fᵢ`: a new vertex is not a corner, so lies in one copy only.
-    have hf' (i : Fin 3) (y : Plane) (hy : y ∈ vertices (m + 1)) (hy' : y ∉ vertices m) :
-        4 * f (cellMap i y) = s * ∑ z ∈ neighbors (m + 1) y, f (cellMap i z) := by
-      rw [hf _ (cellMap_mem_vertices_succ i hy) (cellMap_notMem_vertices_succ i hy hy'),
-        sum_neighbors_succ_cellMap i (mem_convexHull_of_mem_vertices hy)
-          fun j _ hj ↦ hy' (hj ▸ corner_mem_vertices m j)]
-    obtain ⟨i, a, ha, rfl⟩ := mem_vertices_succ.1 hx
-    have haT := mem_convexHull_of_mem_vertices ha
-    by_cases ha₀ : a ∈ vertices 0
-    · obtain ⟨k, rfl⟩ := mem_vertices_zero.1 ha₀
-      rcases eq_or_ne i k with rfl | hik
-      · rw [(isFixedPt_cellMap i).eq, sum_neighbors_succ_corner (m + 1) i f,
-          sum_neighbors_succ_corner m i f]
-        have h := ih (hf' i) ha
-        rw [(isFixedPt_cellMap i).eq] at h
-        rw [h, card_neighbors_corner, card_neighbors_corner]
-      · rw [sum_neighbors_succ_cellMap_corner _ hik, sum_neighbors_succ_cellMap_corner _ hik,
-          card_neighbors_of_notMem_vertices_zero hx
-            (cellMap_notMem_vertices_zero haT (corner_injective.ne hik.symm))]
-        have hi := ih (hf' i) (corner_mem_vertices m k)
-        have hk := ih (hf' k) (corner_mem_vertices m i)
-        rw [card_neighbors_corner] at hi hk
-        rw [cellMap_corner_comm k i] at hk
-        push_cast at hi hk ⊢
-        linear_combination hi + hk
-    · have hne (j : Fin 3) : a ≠ corner j := fun h ↦ ha₀ (by simp [h])
-      have hc := cellMap_notMem_vertices_zero haT (hne i)
-      rw [sum_neighbors_succ_cellMap i haT fun j _ ↦ hne j,
-        sum_neighbors_succ_cellMap i haT fun j _ ↦ hne j, ih (hf' i) ha,
-        card_neighbors_of_notMem_vertices_zero hx hc, card_neighbors_of_notMem_vertices_zero ha ha₀]
+  classical
+  have hmid (w : Fin m → Fin 3) (i : Fin 3) := hf _
+    (wordMap_midpoint_mem_vertices_succ w i) (wordMap_midpoint_notMem_vertices w i)
+  simp only [sum_neighbors_succ_wordMap_midpoint] at hmid
+  have e : ∀ i : Fin 3, i + 1 + 1 = i + 2 ∧ i + 1 + 2 = i ∧ i + 2 + 1 = i ∧ i + 2 + 2 = i + 1 := by
+    decide
+  -- All three terms are sums over the cells of level `m` with a corner at `x`.
+  rw [card_neighbors_eq_two_mul, Nat.cast_mul, Nat.cast_ofNat, ← mul_assoc,
+    mul_right_comm _ _ (f x), mul_comm _ (Finset.card _ : ℝ), ← nsmul_eq_mul, ← Finset.sum_const,
+    sum_neighbors_succ_eq_sum_wordMap_midpoint hx, sum_neighbors_eq_sum_wordMap m x,
+    Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun p hp ↦ ?_
+  have hpx := (Finset.mem_filter.1 hp).2
+  have h₀ := hmid p.1 p.2
+  have h₁ := hmid p.1 (p.2 + 1)
+  have h₂ := hmid p.1 (p.2 + 2)
+  simp only [(e p.2).1, (e p.2).2.1, (e p.2).2.2.1, (e p.2).2.2.2,
+    midpoint_comm (corner (p.2 + 2)) (corner p.2), hpx] at h₀ h₁ h₂
+  linear_combination 2 * (h₁ + h₂) + s * h₀
 
 /-- **Eliminating the new vertices.** Let `s ≠ -2`, and let `f` satisfy `4 f(y) = s ∑ f(z)`, the
 sum over the four neighbours `z` of `y` at level `m + 1`, at every vertex `y` of level `m + 1` that

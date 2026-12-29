@@ -9,7 +9,9 @@ public import TauCeti.Probability.Distributions.Geometric.Basic
 public import TauCeti.Probability.Distributions.NegativeBinomial.Basic
 public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Topology.UnitInterval.Quarter
-
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Data.Set.Image
 import TauCeti.MeasureTheory.Group.Convolution.Translation
 import TauCeti.Probability.Distributions.Geometric.ConvolutionPower
 import TauCeti.Probability.Distributions.NegativeBinomial.Transforms
@@ -31,8 +33,9 @@ level-`n` graph is then generation `n` of the Galton–Watson process with offsp
 The moments recorded here are the inputs of the Galton–Watson moment formulas and limit
 theorems: `ν` has mean `5` (`integral_crossingLaw`, `offspringMean_crossingLaw`), variance `12`
 (`variance_crossingLaw`) and moments of every order (`memLp_crossingLaw`), and its generating
-function is `Ψ(s) = s² / (4 − 3s)` (`pgf_crossingLaw`), which maps `(-1, 1)` to itself
-(`abs_pgf_crossingLaw_lt_one`).
+function is `Ψ(s) = s² / (4 − 3s)` for `|s| < 4/3` (`pgf_crossingLaw`), with `Ψ'(1) = 5`
+(`deriv_pgf_crossingLaw_one`) and `Ψ''(1) = 32` (`iteratedDeriv_two_pgf_crossingLaw_one`). It maps
+`(-1, 1)` to itself (`abs_pgf_crossingLaw_lt_one`).
 
 In the Galton–Watson process with offspring law `ν`, `c` individuals have `2 c + k` children with
 probability `C(c + k - 1, k) (1/4)^c (3/4)^k`, a negative binomial law shifted by `2 c`
@@ -51,8 +54,9 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory TauCeti.Probability
-open scoped ENNReal NNReal
+open Filter MeasureTheory ProbabilityTheory TauCeti.Probability
+open scoped ENNReal NNReal Topology
+open unitInterval (quarter coe_quarter quarter_ne_zero)
 
 namespace TauCeti.SierpinskiGasket
 
@@ -60,10 +64,9 @@ namespace TauCeti.SierpinskiGasket
 `{0, 1, 2, …}` with success probability `1/4`, so that `ν {k} = (1/4) (3/4)^(k − 2)` for
 `k ≥ 2`. -/
 def crossingLaw : Measure ℕ :=
-  (geometricMeasure unitInterval.quarter).map (· + 2)
+  (geometricMeasure quarter).map (· + 2)
 
-theorem crossingLaw_def :
-    crossingLaw = (geometricMeasure unitInterval.quarter).map (· + 2) :=
+theorem crossingLaw_def : crossingLaw = (geometricMeasure quarter).map (· + 2) :=
   (rfl)
 
 instance : IsProbabilityMeasure crossingLaw := by
@@ -73,11 +76,9 @@ instance : IsProbabilityMeasure crossingLaw := by
 /-- The crossing-time law gives `k + 2` the mass `(3/4)^k (1/4)`. -/
 theorem crossingLaw_singleton_add_two (k : ℕ) :
     crossingLaw {k + 2} = ENNReal.ofReal ((3 / 4) ^ k * (1 / 4)) := by
-  have hpre : (· + 2) ⁻¹' ({k + 2} : Set ℕ) = {k} := by
-    ext j
-    simp
   rw [crossingLaw_def, Measure.map_apply (measurable_of_countable _) (measurableSet_singleton _),
-    hpre, geometricMeasure_singleton unitInterval.quarter_ne_zero]
+    (add_left_injective 2).preimage_singleton k, geometricMeasure_singleton quarter_ne_zero,
+    coe_quarter]
   norm_num
 
 /-- The crossing-time law gives `k + 2` the mass `(3/4)^k (1/4)`, as a real number. -/
@@ -104,8 +105,8 @@ theorem offspringMean_crossingLaw : crossingLaw.offspringMean = 5 := by
   rw [Measure.offspringMean_def, crossingLaw_def,
     lintegral_map (measurable_of_countable _) (measurable_of_countable _)]
   simp only [Nat.cast_add, Nat.cast_ofNat]
-  rw [lintegral_add_right _ measurable_const, lintegral_cast_geometricMeasure, lintegral_const,
-    measure_univ, mul_one]
+  rw [lintegral_add_right _ measurable_const, lintegral_cast_geometricMeasure, coe_quarter,
+    lintegral_const, measure_univ, mul_one]
   norm_num
 
 /-- The crossing-time law has mean `5`. -/
@@ -116,14 +117,9 @@ theorem integral_crossingLaw : ∫ k, (k : ℝ) ∂crossingLaw = 5 := by
 
 /-- The crossing-time law has moments of every finite order. -/
 theorem memLp_crossingLaw (q : ℝ≥0) : MemLp (fun k : ℕ => (k : ℝ)) q crossingLaw := by
-  have hgeom : MemLp (fun k : ℕ => (k : ℝ)) q
-      (geometricMeasure unitInterval.quarter) := by
-    rw [geometricMeasure_eq_negativeBinomialMeasure_one _ unitInterval.quarter_ne_zero]
-    exact (memLp_map_measure_iff aestronglyMeasurable_id
-      (measurable_of_countable _).aemeasurable).1 (memLp_id_map_cast_negativeBinomialMeasure q)
   rw [crossingLaw_def, memLp_map_measure_iff (measurable_of_countable _).aestronglyMeasurable
     (measurable_of_countable _).aemeasurable]
-  convert hgeom.add (memLp_const (2 : ℝ)) using 1
+  convert (memLp_natCast_geometricMeasure q).add (memLp_const (2 : ℝ)) using 1
   ext k
   simp
 
@@ -135,19 +131,19 @@ theorem variance_crossingLaw : Var[fun k : ℕ => (k : ℝ); crossingLaw] = 12 :
     ext k
     simp
   rw [h, variance_add_const (measurable_of_countable _).aestronglyMeasurable,
-    variance_natCast_geometricMeasure]
+    variance_natCast_geometricMeasure, coe_quarter]
   norm_num
 
 /-- The generating function of the crossing-time law is `Ψ(s) = s² / (4 − 3s)`, on the disc of
 convergence `|s| < 4/3` of its power series. -/
 theorem pgf_crossingLaw {s : ℝ} (hs : |s| < 4 / 3) :
     pgf id crossingLaw s = s ^ 2 / (4 - 3 * s) := by
-  have hs' : |(1 - (unitInterval.quarter : ℝ)) * s| < 1 := by
-    rw [abs_mul]
+  have hs' : |(1 - (quarter : ℝ)) * s| < 1 := by
+    rw [coe_quarter, abs_mul]
     norm_num
     linarith
-  have hgeom := pgf_geometricMeasure unitInterval.quarter_ne_zero hs'
-  rw [pgf_def, unitInterval.coe_quarter] at hgeom
+  have hgeom := pgf_geometricMeasure quarter_ne_zero hs'
+  rw [pgf_def, coe_quarter] at hgeom
   rw [crossingLaw_def, pgf_map (measurable_of_countable _).aemeasurable, pgf_def]
   simp only [pow_add]
   rw [integral_mul_const]
@@ -164,6 +160,37 @@ theorem abs_pgf_crossingLaw_lt_one {s : ℝ} (hs : |s| < 1) : |pgf id crossingLa
     div_lt_one (by linarith)]
   nlinarith
 
+private theorem pgf_crossingLaw_eventuallyEq :
+    pgf id crossingLaw =ᶠ[𝓝 1] fun s ↦ s ^ 2 / (4 - 3 * s) := by
+  filter_upwards [(isOpen_lt continuous_abs continuous_const).mem_nhds
+    (show |(1 : ℝ)| < 4 / 3 by norm_num)] with s hs using pgf_crossingLaw hs
+
+private theorem hasDerivAt_sq_div {s : ℝ} (hs : 4 - 3 * s ≠ 0) :
+    HasDerivAt (fun s : ℝ ↦ s ^ 2 / (4 - 3 * s)) ((8 * s - 3 * s ^ 2) / (4 - 3 * s) ^ 2) s := by
+  refine ((hasDerivAt_pow 2 s).fun_div (((hasDerivAt_id' s).const_mul 3).const_sub 4)
+    hs).congr_deriv ?_
+  norm_num
+  ring
+
+/-- `Ψ'(1) = 5`. -/
+theorem deriv_pgf_crossingLaw_one : deriv (pgf id crossingLaw) 1 = 5 := by
+  rw [pgf_crossingLaw_eventuallyEq.deriv_eq, (hasDerivAt_sq_div (by norm_num)).deriv]
+  norm_num
+
+/-- `Ψ''(1) = 32`. -/
+theorem iteratedDeriv_two_pgf_crossingLaw_one : iteratedDeriv 2 (pgf id crossingLaw) 1 = 32 := by
+  have hderiv : deriv (fun s : ℝ ↦ s ^ 2 / (4 - 3 * s)) =ᶠ[𝓝 1]
+      fun s ↦ (8 * s - 3 * s ^ 2) / (4 - 3 * s) ^ 2 := by
+    filter_upwards [(isOpen_ne_fun (f := fun s : ℝ ↦ 4 - 3 * s) (g := fun _ ↦ 0) (by fun_prop)
+      continuous_const).mem_nhds (by norm_num)] with s hs using (hasDerivAt_sq_div hs).deriv
+  rw [iteratedDeriv_succ, iteratedDeriv_one, pgf_crossingLaw_eventuallyEq.deriv.deriv_eq,
+    hderiv.deriv_eq]
+  refine (((((hasDerivAt_id' (1 : ℝ)).const_mul 8).fun_sub
+    ((hasDerivAt_pow 2 (1 : ℝ)).const_mul 3)).fun_div
+      ((((hasDerivAt_id' (1 : ℝ)).const_mul 3).const_sub 4).fun_pow 2) (by norm_num)).congr_deriv
+        ?_).deriv
+  norm_num
+
 /-! ### The Galton–Watson process with offspring law `crossingLaw` -/
 
 /-- The children of `c` individuals are `2 c` in number plus a negative binomial number. -/
@@ -172,18 +199,14 @@ theorem gwKernel_crossingLaw (c : ℕ) :
   rw [Measure.gwKernel_apply, crossingLaw_def]
   simp_rw [Nat.add_comm _ 2]
   rw [Measure.convolutionPower_map_add,
-    geometricMeasure_convolutionPower unitInterval.quarter_ne_zero, unitInterval.coe_quarter,
-    smul_eq_mul, Nat.mul_comm]
+    geometricMeasure_convolutionPower quarter_ne_zero, coe_quarter, smul_eq_mul, Nat.mul_comm]
 
 /-- `c` individuals have `2 c + k` children with probability `C(c + k - 1, k) (1/4)^c (3/4)^k`. -/
 theorem gwKernel_crossingLaw_real_singleton (c k : ℕ) :
     (crossingLaw.gwKernel c).real {2 * c + k} =
       ((c + k - 1).choose k : ℝ) * (1 / 4) ^ c * (3 / 4) ^ k := by
-  have hpre : (2 * c + ·) ⁻¹' ({2 * c + k} : Set ℕ) = {k} := by
-    ext
-    simp
   rw [gwKernel_crossingLaw, map_measureReal_apply (measurable_of_countable _)
-    (measurableSet_singleton _), hpre,
+    (measurableSet_singleton _), (add_right_injective (2 * c)).preimage_singleton k,
     negativeBinomialMeasure_real_singleton_natCast (by norm_num) (by norm_num)]
   norm_num
 

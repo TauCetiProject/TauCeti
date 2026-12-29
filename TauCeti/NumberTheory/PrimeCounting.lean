@@ -125,7 +125,7 @@ sum over the primes `a ≤ n` of `g a`, taken `π a - 1` times. -/
 theorem sum_sum_primesLE_filter_ne_max_eq {M : Type*} [AddCommMonoid M] (n : ℕ) (g : ℕ → M) :
     ∑ a₁ ∈ primesLE n, ∑ a₂ ∈ primesLE n with a₂ ≠ a₁, g (max a₁ a₂) =
       2 • ∑ a ∈ primesLE n, (primeCounting a - 1) • g a := by
-  rw [TauCeti.sum_sum_filter_ne_max_eq]
+  rw [sum_sum_filter_ne_max_eq]
   refine congr_arg _ (sum_congr rfl fun a ha ↦ ?_)
   rw [(prime_of_mem_primesLE ha).card_primesLE_filter_lt (le_of_mem_primesLE ha)]
 

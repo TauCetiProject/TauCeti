@@ -61,9 +61,8 @@ theorem eq_map_natCast_iff_integral_untopD_map_pow {μ : Measure (WithTop ℕ)}
     induction t using WithTop.recTopCoe with
     | top => rw [WithTop.map_top, WithTop.untopD_top]
     | coe k => exact absurd ⟨k, Nat.cast_withTop k⟩ ht
-  have hrange : μ (Set.range (Nat.cast : ℕ → WithTop ℕ)) = 1 := by
-    rw [← Set.image_univ, ← hc.comap_apply, hρ, measure_univ]
-  rw [← hρ, hc.map_comap, Measure.restrict_eq_self_of_ae_mem]
-  exact (prob_compl_eq_zero_iff hc.measurableSet_range).2 hrange
+  refine (Measure.eq_of_le_of_isProbabilityMeasure ?_).symm
+  rw [← hρ, hc.map_comap]
+  exact Measure.restrict_le_self
 
 end TauCeti.Probability
