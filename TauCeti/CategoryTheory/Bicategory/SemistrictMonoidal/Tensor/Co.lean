@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Bicategory.SemistrictMonoidal.Co
 public import TauCeti.CategoryTheory.Bicategory.SemistrictMonoidal.Tensor.Basic
+import TauCeti.Basic.Opposite
 import TauCeti.CategoryTheory.EqToHom
 
 /-!
@@ -118,8 +119,7 @@ theorem tensorHomFunctor_co_eq_op (a b c d : Co B) :
   -- and write the left-hand side as the opposite of its `unop`.
   dsimp only
   rw [Quiver.Hom.unop_op', ← Quiver.Hom.op_unop ((tensorHomFunctor a b c d).map _)]
-  exact TauCeti.op_heq (unop_tensorHomFunctor_obj f' g') (unop_tensorHomFunctor_obj f g)
-    (unop_tensorHomFunctor_map α β)
+  exact Opposite.op_heq (unop_tensorHomFunctor_map α β)
 
 /-- The forward joint tensorator on the 2-cell dual is the inverse joint tensorator after
 removing opposites. -/
