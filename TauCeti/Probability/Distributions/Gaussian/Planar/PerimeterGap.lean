@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Local
 public import TauCeti.Probability.Distributions.Gaussian.Planar.Deformation
 import Mathlib.Analysis.Convex.Continuous
 import TauCeti.Analysis.Convex.Quasiconvex
-import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Local
 
 /-!
 # From the planar deformation to the Gaussian perimeter comparison
@@ -31,15 +31,15 @@ The inequality holds from any stage `b < w`, with a further term for the vertica
 whenever `perimeterGap w f` is nonincreasing on `[b, w)`, the Gaussian arc-length density is
 integrable on `(b, w)` and `Φ(f(x))` converges at `w`
 (`stripRadius_mul_gaussianPDFReal_le_of_antitoneOn_perimeterGap`). This needs neither evenness nor
-concavity, and no differentiability of the profile. Two criteria give the monotonicity from the
-derivative of `perimeterGap w f`:
+concavity, and no differentiability of the profile. The monotonicity follows if `perimeterGap w f`
+has nonpositive derivative almost everywhere on `(b, w)`, and the profile is locally absolutely
+continuous on `(b, w)` and continuous from the right at `b`
+(`stripRadius_mul_gaussianPDFReal_le_of_ae_deriv_perimeterGap_nonpos`). The profile may have
+corners, and nothing is assumed outside `[b, w)`.
 
-* The derivative is nonpositive on `(b, w)`, and the profile is continuously differentiable on
-  `(b, w)` and continuous from the right at `b`. Nothing is assumed outside `[b, w)`.
-* The derivative is nonpositive almost everywhere on `(0, w)`, and the profile is even and concave
-  on `(-w, w)`. The profile may have corners, since it is absolutely continuous on compact
-  subintervals, and monotonicity on `[0, w)` makes the density integrable even if the graph is
-  infinitely steep at `±w`.
+An even concave profile on `(-w, w)` satisfies all these regularity conditions at `b = 0`. It is
+locally Lipschitz, hence locally absolutely continuous, and it is nonincreasing on `[0, w)`, which
+makes the density integrable even if the graph is infinitely steep at `±w`.
 
 ## References
 
@@ -97,43 +97,38 @@ theorem stripRadius_mul_gaussianPDFReal_le_of_antitoneOn_perimeterGap {w b c : �
   simp only [perimeterGap_def] at h
   linarith
 
-/-- **Integrating the planar perimeter comparison.** Let `f` be continuously differentiable on
+/-- **Integrating the planar perimeter comparison.** Let `f` be locally absolutely continuous on
 `(b, w)` with integrable Gaussian arc-length density there, and continuous from the right at `b`.
-Let `Φ(f(x))` tend to `c` at `w`, and suppose that `perimeterGap w f` has nonpositive derivative on
-`(b, w)`. Then `a φ(a)`, for the strip radius `a` at stage `b`, is at most `w` times the Gaussian
-length of the graph over `(b, w)` and of the vertical side at `w`, plus `b` times the Gaussian
-length of the vertical side at `b`. For a profile nonincreasing on `(b, w)`, the density is
-integrable by `intervalIntegrable_boundaryIntegral_integrand_of_antitoneOn`. -/
-theorem stripRadius_mul_gaussianPDFReal_le_of_deriv_perimeterGap_nonpos {w b c : ℝ} {f : ℝ → ℝ}
+Let `Φ(f(x))` tend to `c` at `w`, and suppose that `perimeterGap w f` has nonpositive derivative at
+almost every point of `(b, w)`. Then `a φ(a)`, for the strip radius `a` at stage `b`, is at most `w`
+times the Gaussian length of the graph over `(b, w)` and of the vertical side at `w`, plus `b` times
+the Gaussian length of the vertical side at `b`. The profile may have corners. If it is
+nonincreasing on `(b, w)`, the density is integrable by
+`intervalIntegrable_boundaryIntegral_integrand_of_antitoneOn`. -/
+theorem stripRadius_mul_gaussianPDFReal_le_of_ae_deriv_perimeterGap_nonpos {w b c : ℝ} {f : ℝ → ℝ}
     (hbw : b < w) (hfb : ContinuousWithinAt f (Ici b) b)
-    (hd : ∀ x ∈ Ioo b w, DifferentiableAt ℝ f x) (hdc : ∀ x ∈ Ioo b w, ContinuousAt (deriv f) x)
+    (hac : LocallyAbsolutelyContinuousOn f (Ioo b w))
     (hi : IntervalIntegrable (fun t ↦ gaussianPDFReal 0 1 t * gaussianPDFReal 0 1 (f t) *
       Real.sqrt (1 + (deriv f t) ^ 2)) volume b w)
     (hlim : Tendsto (fun x ↦ cdf (gaussianReal 0 1) (f x)) (𝓝[<] w) (𝓝 c))
-    (hgap : ∀ x ∈ Ioo b w, deriv (perimeterGap w f) x ≤ 0) :
+    (hgap : ∀ᵐ x ∂volume.restrict (Ioo b w), deriv (perimeterGap w f) x ≤ 0) :
     stripRadius w f b * gaussianPDFReal 0 1 (stripRadius w f b) ≤
       w * (boundaryIntegral w f b + c * gaussianPDFReal 0 1 w) +
         b * (1 - cdf (gaussianReal 0 1) (f b)) * gaussianPDFReal 0 1 b := by
-  have hfc : ContinuousOn f (Ioo b w) := fun x hx ↦ (hd x hx).continuousAt.continuousWithinAt
   have hf : AEMeasurable f (volume.restrict (uIoc b w)) := by
     rw [uIoc_of_le hbw.le, ← restrict_Ioo_eq_restrict_Ioc]
-    exact hfc.aemeasurable measurableSet_Ioo
-  have hdiff (x : ℝ) (hx : x ∈ Ioo b w) : DifferentiableAt ℝ (perimeterGap w f) x := by
+    exact (hac.continuousOn ordConnected_Ioo).aemeasurable measurableSet_Ioo
+  have hmono : AntitoneOn (perimeterGap w f) (Ioo b w) := fun x hx y hy hxy ↦ by
     have hsub : uIcc x w ⊆ uIcc b w :=
       uIcc_subset_uIcc_right (Icc_subset_uIcc ⟨hx.1.le, hx.2.le⟩)
-    have hfm := hfc.stronglyMeasurableAtFilter (μ := volume) isOpen_Ioo x hx
-    exact (hasDerivAt_perimeterGap
-      (hf.mono_set (uIoc_subset_uIoc_of_uIcc_subset_uIcc hsub)) hfm (hd x hx)
-      (hasDerivAt_boundaryIntegral hfm (hd x hx).continuousAt (hdc x hx)
-        (hi.mono_set hsub))).differentiableAt
-  have hmono : AntitoneOn (perimeterGap w f) (Ico b w) := by
-    refine antitoneOn_of_deriv_nonpos (convex_Ico b w) (fun x hx ↦ ?_)
-      (fun x hx ↦ (hdiff x (interior_Ico.subset hx)).differentiableWithinAt)
-      (by simpa only [interior_Ico] using hgap)
-    rcases hx.1.eq_or_lt with rfl | hbx
-    · exact continuousWithinAt_perimeterGap hbw hf hfb hi
-    · exact (hdiff x ⟨hbx, hx.2⟩).continuousAt.continuousWithinAt
-  exact stripRadius_mul_gaussianPDFReal_le_of_antitoneOn_perimeterGap hbw hi hlim hmono
+    exact perimeterGap_le_of_ae_deriv_nonpos hxy hy.2.le
+      (hf.mono_set (uIoc_subset_uIoc_of_uIcc_subset_uIcc hsub))
+      (hac.absolutelyContinuousOnInterval ordConnected_Ioo hx hy) (hi.mono_set hsub)
+      (ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo hx.1.le hy.2.le) hgap)
+  refine stripRadius_mul_gaussianPDFReal_le_of_antitoneOn_perimeterGap hbw hi hlim ?_
+  rw [← insert_left_Ioo hbw]
+  exact hmono.dual_right.insert_of_continuousWithinAt (left_nhdsWithin_Ioo_neBot hbw)
+    ((continuousWithinAt_perimeterGap hbw hf hfb hi).mono Ioo_subset_Ico_self)
 
 /-- **Integrating the planar perimeter comparison for a concave profile.** Let `f` be an even
 concave profile on `(-w, w)` such that `Φ(f(x))` tends to `c` at `w`, and let
@@ -149,21 +144,12 @@ theorem stripRadius_mul_gaussianPDFReal_le_mul_boundaryIntegral_add_of_concaveOn
     stripRadius w f 0 * gaussianPDFReal 0 1 (stripRadius w f 0) ≤
       w * (boundaryIntegral w f 0 + c * gaussianPDFReal 0 1 w) := by
   have hanti := hconc.quasiconcaveOn.antitoneOn_Ico_of_even heven
-  have hi := intervalIntegrable_boundaryIntegral_integrand_of_antitoneOn
-    (hanti.mono (uIoo_of_le hw.le ▸ Ioo_subset_Ico_self))
-  have hf : AEMeasurable f (volume.restrict (uIoc 0 w)) := by
-    rw [uIoc_of_le hw.le, ← restrict_Ico_eq_restrict_Ioc]
-    exact aemeasurable_restrict_of_antitoneOn measurableSet_Ico hanti
-  have hmem {x : ℝ} (hx : x ∈ Ico 0 w) : x ∈ Ioo (-w) w := ⟨by linarith [hx.1], hx.2⟩
-  have hmono : AntitoneOn (perimeterGap w f) (Ico 0 w) := fun a ha b hb hab ↦ by
-    have hsub : uIcc a w ⊆ uIcc 0 w :=
-      uIcc_subset_uIcc_right (Icc_subset_uIcc ⟨ha.1, ha.2.le⟩)
-    exact perimeterGap_le_of_ae_deriv_nonpos hab hb.2.le
-      (hf.mono_set (uIoc_subset_uIoc_of_uIcc_subset_uIcc hsub))
-      ((hconc.locallyLipschitzOn isOpen_Ioo).locallyAbsolutelyContinuousOn
-        |>.absolutelyContinuousOnInterval ordConnected_Ioo (hmem ha) (hmem hb))
-      (hi.mono_set hsub)
-      (ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo ha.1 hb.2.le) hgap)
-  simpa using stripRadius_mul_gaussianPDFReal_le_of_antitoneOn_perimeterGap hw hi hlim hmono
+  have hlip := hconc.locallyLipschitzOn isOpen_Ioo
+  have h0 : (0 : ℝ) ∈ Ioo (-w) w := ⟨neg_lt_zero.2 hw, hw⟩
+  simpa using stripRadius_mul_gaussianPDFReal_le_of_ae_deriv_perimeterGap_nonpos hw
+    (hlip.continuousOn.continuousAt (isOpen_Ioo.mem_nhds h0)).continuousWithinAt
+    (hlip.locallyAbsolutelyContinuousOn.mono (Ioo_subset_Ioo_left h0.1.le))
+    (intervalIntegrable_boundaryIntegral_integrand_of_antitoneOn
+      (hanti.mono (uIoo_of_le hw.le ▸ Ioo_subset_Ico_self))) hlim hgap
 
 end TauCeti.Probability.GaussianPlanar

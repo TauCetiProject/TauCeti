@@ -194,10 +194,11 @@ theorem stripRadius_mem_Icc {w x : ℝ} (f : ℝ → ℝ) (hx : x ≤ w) :
   simp only [stripRadius_def, stripLevel_self]
   exact quantile_cdf_gaussianReal 0 one_ne_zero w
 
-/-- The strip CDF level varies continuously even for a merely measurable profile. -/
-theorem continuous_stripLevel (w : ℝ) {f : ℝ → ℝ} (hf : Measurable f) :
+/-- The strip CDF level varies continuously even for a merely almost everywhere measurable
+profile. -/
+theorem continuous_stripLevel (w : ℝ) {f : ℝ → ℝ} (hf : AEMeasurable f) :
     Continuous (stripLevel w f) := by
-  have hi := integrableOn_univ.1 (integrableOn_cdf_comp_mul_gaussianPDFReal hf.aemeasurable)
+  have hi := integrableOn_univ.1 (integrableOn_cdf_comp_mul_gaussianPDFReal hf.restrict)
   have hc : Continuous fun t : ℝ ↦ cdf (gaussianReal 0 1) t :=
     (lipschitzWith_cdf_gaussianReal 0 one_ne_zero).continuous
   rw [stripLevel_def]
@@ -207,8 +208,9 @@ theorem continuous_stripLevel (w : ℝ) {f : ℝ → ℝ} (hf : Measurable f) :
   rw [intervalIntegral.integral_symm w]
   ring
 
-/-- The strip radius varies continuously even for a merely measurable profile. -/
-theorem continuous_stripRadius (w : ℝ) {f : ℝ → ℝ} (hf : Measurable f) :
+/-- The strip radius varies continuously even for a merely almost everywhere measurable
+profile. -/
+theorem continuous_stripRadius (w : ℝ) {f : ℝ → ℝ} (hf : AEMeasurable f) :
     Continuous (stripRadius w f) := by
   refine continuous_iff_continuousAt.mpr fun x ↦ ?_
   simp only [stripRadius_def]
@@ -232,8 +234,9 @@ theorem absolutelyContinuousOnInterval_stripRadius {w b : ℝ} {f : ℝ → ℝ}
       (isOpen_Ioo.mem_nhds (hx ▸ stripLevel_mem_Ioo w f x))
 
 /-- The rate of increase of the strip CDF level is the Gaussian density of the new vertical
-line times the missing mass above the profile. No regularity is needed at `w`, and the profile
-is only required to be almost everywhere measurable between `x` and `w` and near `x`. -/
+line times the missing mass above the profile. The profile must be continuous at `x`. Otherwise it
+is only required to be almost everywhere measurable between `x` and `w` and near `x`, and no further
+regularity is needed at `w`. -/
 theorem hasDerivAt_stripLevel {w x : ℝ} {f : ℝ → ℝ}
     (hf : AEMeasurable f (volume.restrict (uIoc x w)))
     (hfm : StronglyMeasurableAtFilter f (𝓝 x)) (hfx : ContinuousAt f x) :
@@ -251,7 +254,8 @@ theorem hasDerivAt_stripLevel {w x : ℝ} {f : ℝ → ℝ}
   convert h using 1
   ring
 
-/-- Derivative of the half-width of the strip with the deformed Gaussian mass. -/
+/-- Derivative of the half-width of the strip with the deformed Gaussian mass, at a continuity point
+`x` of the profile. -/
 theorem hasDerivAt_stripRadius {w x : ℝ} {f : ℝ → ℝ}
     (hf : AEMeasurable f (volume.restrict (uIoc x w)))
     (hfm : StronglyMeasurableAtFilter f (𝓝 x)) (hfx : ContinuousAt f x) :
