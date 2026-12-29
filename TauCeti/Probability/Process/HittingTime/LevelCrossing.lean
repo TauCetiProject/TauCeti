@@ -7,15 +7,14 @@ module
 
 public import Mathlib.Probability.Process.LocalProperty
 public import Mathlib.Topology.Order.Cadlag
-public import Mathlib.Topology.Order.LeftRightLim
 public import TauCeti.Probability.Process.HittingTime.Progressive
+public import TauCeti.Probability.Process.LeftLimProcess
 public import TauCeti.Probability.Process.StopIndicator
 import TauCeti.MeasureTheory.Integral.Bochner.ExceptionalSet
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.HittingTime.Basic
 import TauCeti.Probability.Process.Progressive
 import TauCeti.Probability.Process.Stopping
-import TauCeti.Topology.Order.Cadlag.Jumps
 
 /-!
 # Localization of càdlàg processes at level crossings
@@ -37,9 +36,9 @@ the jumps is assumed: the value at `ρ` may exceed `K`. For a càdlàg path whos
 in norm, that value is at most `K + c` if `⊥ < ρ < ⊤`; if `ρ = ⊥`, it is the initial value, which
 may be larger. Let `K ≥ 0` and let `σ ≤ ρ` be a random time. The indicator in `1_{σ > ⊥} X^σ`
 removes the paths with `σ = ⊥`, and so this process is bounded by `K + c` at all times
-(`MeasureTheory.norm_stopIndicator_le_add_of_le_leastGE`). Here the jump at a time `t` with an
-immediate predecessor `s` is the increment from `s` to `t`, and at the other times it is the
-difference with the left limit.
+(`MeasureTheory.norm_stopIndicator_le_add_of_le_leastGE`). Here the jump is the difference with the
+left-limit process `MeasureTheory.leftLimProcess`: at a time `t` with an immediate predecessor `s`,
+it is the increment from `s` to `t`.
 
 When the jumps of an adapted right-continuous process are bounded by `c`, its norm is at most
 `a + c` up to and including the first time at which it exceeds `a`
@@ -117,11 +116,10 @@ time not after the infimum of the times at which the norm of `X` is at least `K 
 `1_{σ > ⊥} X^σ` is bounded in norm by `K + c` at all times. -/
 theorem norm_stopIndicator_le_add_of_le_leastGE [TopologicalSpace ι] [OrderTopology ι]
     [SeminormedAddCommGroup E] {X : ι → Ω → E} {σ : Ω → WithTop ι} {K c : ℝ} {ω : Ω} (hK : 0 ≤ K)
-    (hX : IsCadlag (X · ω)) (hcov : ∀ s t, s ⋖ t → ‖X t ω - X s ω‖ ≤ c)
-    (hlim : ∀ t, ‖X t ω - Function.leftLim (X · ω) t‖ ≤ c)
+    (hX : IsCadlag (X · ω)) (hjump : ∀ t, ‖X t ω - leftLimProcess X t ω‖ ≤ c)
     (hσ : σ ω ≤ leastGE (fun t ω ↦ ‖X t ω‖) K ω) (t : ι) :
     ‖stopIndicator σ X t ω‖ ≤ K + c := by
-  have hc : 0 ≤ c := (norm_nonneg _).trans (hlim ⊥)
+  have hc : 0 ≤ c := (norm_nonneg _).trans (hjump ⊥)
   have hlt (s : ι) (hs : (s : WithTop ι) < σ ω) : ‖X s ω‖ ≤ K :=
     (not_le.1 (Function.notMem_of_lt_hittingAfter bot_le (hs.trans_le hσ))).le
   rcases eq_bot_or_bot_lt (σ ω) with h | h
@@ -133,8 +131,11 @@ theorem norm_stopIndicator_le_add_of_le_leastGE [TopologicalSpace ι] [OrderTopo
     rw [← hu] at h
     rw [stopIndicator_apply_eq_of_le hu.ge (WithTop.coe_le_coe.1 (hu.trans_le ht)),
       stopIndicator_apply_of_le (hu ▸ h) hu.le]
-    exact hX.norm_le_add_of_forall_lt (fun hb ↦ (WithTop.coe_lt_coe.1 h).not_ge (hb ⊥))
-      (fun s hs ↦ hlt s (hu ▸ WithTop.coe_lt_coe.2 hs)) (fun s ↦ hcov s u) (hlim u)
+    have hleft : ‖leftLimProcess X u ω‖ ≤ K :=
+      leftLimProcess_mem_of_isClosed (A := {x | ‖x‖ ≤ K}) (isClosed_le continuous_norm
+        continuous_const) (WithTop.coe_lt_coe.1 h).not_isMin (hX.tendsto_nhdsLT u)
+        fun s hs ↦ hlt s (hu ▸ WithTop.coe_lt_coe.2 hs)
+    exact (norm_le_norm_add_norm_sub' _ _).trans (add_le_add hleft (hjump u))
 
 variable [TopologicalSpace ι] [OrderTopology ι] {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ}
   {P : Measure Ω} [ℱ.IsRightContinuous]

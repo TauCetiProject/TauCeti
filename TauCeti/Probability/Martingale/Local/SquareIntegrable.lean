@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.Indistinguishable
-public import Mathlib.Topology.Order.LeftRightLim
 public import TauCeti.Probability.Martingale.Local.Basic
 public import TauCeti.Probability.Martingale.SquareIntegrable.Basic
+public import TauCeti.Probability.Process.LeftLimProcess
 public import TauCeti.Probability.Process.LocalProperty
 public import TauCeti.Topology.Order.HasNoJumps
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
@@ -44,10 +44,10 @@ bounded by `n + ξ`: it is zero on the paths with `ρ n = ⊥`, and the others a
 strictly before `ρ n`. Hence `X` is locally square integrable as soon as `ξ` is in `L²`, in
 particular if the jumps are bounded by a constant or if there are none.
 
-The jump of a path at a time `t` with an immediate predecessor `s` (`s ⋖ t`) is its increment from
-`s` to `t`; at the other times it is the difference with the left limit `Function.leftLim`. A bound
-on the jumps is therefore stated as two conditions. The first one is void when time is densely
-ordered; in the second one, `Function.leftLim f t = f t` if `t` is not approached from the left.
+The jump of `X` at a time `t` is `X t - leftLimProcess X t`, the difference with the left-limit
+process `MeasureTheory.leftLimProcess`. If `t` has an immediate predecessor `s` (`s ⋖ t`), this is
+the increment from `s` to `t`; at the other times it is the difference with the left limit of the
+path, and it is zero at the time `⊥`.
 
 ## Main definitions
 
@@ -218,8 +218,7 @@ suppose that almost surely all the jumps of `X` are at most `ξ` in norm. Then `
 sequence whose `n`-th stage is a martingale with càdlàg paths and is almost surely bounded in norm
 by `n + ξ` at all times. No measurability of `ξ` is needed. -/
 theorem exists_isLocalizingSequence_norm_le_add (hX : IsLocalMartingale X ℱ μ) {ξ : Ω → ℝ}
-    (hcov : ∀ᵐ ω ∂μ, ∀ s t, s ⋖ t → ‖X t ω - X s ω‖ ≤ ξ ω)
-    (hlim : ∀ᵐ ω ∂μ, ∀ t, ‖X t ω - Function.leftLim (X · ω) t‖ ≤ ξ ω) :
+    (hjump : ∀ᵐ ω ∂μ, ∀ t, ‖X t ω - leftLimProcess X t ω‖ ≤ ξ ω) :
     ∃ ρ : ℕ → Ω → WithTop ι, IsLocalizingSequence ℱ ρ μ ∧ ∀ n,
       Martingale (stopIndicator (ρ n) X) ℱ μ ∧ (∀ ω, IsCadlag (stopIndicator (ρ n) X · ω)) ∧
         ∀ᵐ ω ∂μ, ∀ t, ‖stopIndicator (ρ n) X t ω‖ ≤ n + ξ ω := by
@@ -250,17 +249,16 @@ theorem exists_isLocalizingSequence_norm_le_add (hX : IsLocalMartingale X ℱ μ
   · have hstage := (ℱ.isStable_martingale_isCadlag (P := μ)).stopIndicator_of_le (hρ n)
       (fun _ ↦ min_le_left _ _) (hZ n)
     refine ⟨hstage.1, hstage.2, ?_⟩
-    filter_upwards [hX.ae_isCadlag, hcov, hlim] with ω hc h₁ h₂ t
-    exact norm_stopIndicator_le_add_of_le_leastGE n.cast_nonneg hc h₁ h₂
+    filter_upwards [hX.ae_isCadlag, hjump] with ω hc h t
+    exact norm_stopIndicator_le_add_of_le_leastGE n.cast_nonneg hc h
       ((hmin n ω).trans_le (min_le_right _ _)) t
 
 /-- Under the usual conditions, a local martingale whose jumps are almost surely bounded in norm
 by a random variable in `L²` is a locally square-integrable martingale. -/
 theorem isLocallySquareIntegrable_of_jump_le_memLp (hX : IsLocalMartingale X ℱ μ) {ξ : Ω → ℝ}
-    (hξ : MemLp ξ 2 μ) (hcov : ∀ᵐ ω ∂μ, ∀ s t, s ⋖ t → ‖X t ω - X s ω‖ ≤ ξ ω)
-    (hlim : ∀ᵐ ω ∂μ, ∀ t, ‖X t ω - Function.leftLim (X · ω) t‖ ≤ ξ ω) :
+    (hξ : MemLp ξ 2 μ) (hjump : ∀ᵐ ω ∂μ, ∀ t, ‖X t ω - leftLimProcess X t ω‖ ≤ ξ ω) :
     IsLocallySquareIntegrable X ℱ μ := by
-  obtain ⟨ρ, hρ, h⟩ := hX.exists_isLocalizingSequence_norm_le_add hcov hlim
+  obtain ⟨ρ, hρ, h⟩ := hX.exists_isLocalizingSequence_norm_le_add hjump
   refine locally_iff_stopIndicator.2 ⟨ρ, hρ, fun n ↦ ?_⟩
   obtain ⟨hM, hc, hle⟩ := h n
   exact hM.isSquareIntegrable_of_eLpNorm_le hc ((memLp_const (n : ℝ)).add hξ).eLpNorm_ne_top
@@ -270,18 +268,17 @@ theorem isLocallySquareIntegrable_of_jump_le_memLp (hX : IsLocalMartingale X ℱ
 /-- Under the usual conditions, a local martingale whose jumps are almost surely bounded in norm
 by a constant is a locally square-integrable martingale. -/
 theorem isLocallySquareIntegrable_of_jump_le (hX : IsLocalMartingale X ℱ μ) {C : ℝ}
-    (hcov : ∀ᵐ ω ∂μ, ∀ s t, s ⋖ t → ‖X t ω - X s ω‖ ≤ C)
-    (hlim : ∀ᵐ ω ∂μ, ∀ t, ‖X t ω - Function.leftLim (X · ω) t‖ ≤ C) :
+    (hjump : ∀ᵐ ω ∂μ, ∀ t, ‖X t ω - leftLimProcess X t ω‖ ≤ C) :
     IsLocallySquareIntegrable X ℱ μ :=
-  hX.isLocallySquareIntegrable_of_jump_le_memLp (memLp_const C) hcov hlim
+  hX.isLocallySquareIntegrable_of_jump_le_memLp (memLp_const C) hjump
 
 /-- Under the usual conditions, a local martingale without jumps is a locally square-integrable
 martingale. When time is densely ordered, `TauCeti.HasNoJumps` is continuity of the path. -/
 theorem isLocallySquareIntegrable_of_jump_eq_zero (hX : IsLocalMartingale X ℱ μ)
     (h : ∀ᵐ ω ∂μ, HasNoJumps (X · ω)) : IsLocallySquareIntegrable X ℱ μ :=
-  hX.isLocallySquareIntegrable_of_jump_le (C := 0)
-    (h.mono fun ω hω s t hst ↦ by simp [hω.eq_of_covBy hst])
-    (h.mono fun ω hω t ↦ by simp [hω.continuous.continuousWithinAt.leftLim_eq])
+  hX.isLocallySquareIntegrable_of_jump_le (C := 0) <| h.mono fun ω hω t ↦ by
+    rw [leftLimProcess_eq_self hω.continuous.continuousWithinAt fun s hs ↦ hω.eq_of_covBy hs,
+      sub_self, norm_zero]
 
 end ProbabilityTheory.IsLocalMartingale
 
@@ -294,7 +291,6 @@ theorem MeasureTheory.Martingale.isLocallySquareIntegrable_of_jump_le {ι Ω E :
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
     {ℱ : Filtration ι mΩ} [ℱ.IsRightContinuous] [∀ t, (μ.trim (ℱ.le t)).IsComplete]
     {X : ι → Ω → E} (hX : Martingale X ℱ μ) (hc : ∀ ω, IsCadlag (X · ω)) {C : ℝ}
-    (hcov : ∀ᵐ ω ∂μ, ∀ s t, s ⋖ t → ‖X t ω - X s ω‖ ≤ C)
-    (hlim : ∀ᵐ ω ∂μ, ∀ t, ‖X t ω - Function.leftLim (X · ω) t‖ ≤ C) :
+    (hjump : ∀ᵐ ω ∂μ, ∀ t, ‖X t ω - leftLimProcess X t ω‖ ≤ C) :
     TauCeti.IsLocallySquareIntegrable X ℱ μ :=
-  (hX.isLocalMartingale hc).isLocallySquareIntegrable_of_jump_le hcov hlim
+  (hX.isLocalMartingale hc).isLocallySquareIntegrable_of_jump_le hjump

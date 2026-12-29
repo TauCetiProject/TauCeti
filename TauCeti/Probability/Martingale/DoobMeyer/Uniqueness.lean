@@ -176,7 +176,7 @@ theorem Martingale.indist_initial_of_isStronglyPredictable_sub [SigmaFiniteFiltr
   have h_eq : A - (B + fun _ ↦ (A - B) ⊥) = (A - B) - fun _ ↦ (A - B) ⊥ := sub_add_eq_sub_sub _ _ _
   have h := Martingale.indist_of_isStronglyPredictable_sub (P := P) (𝓕 := 𝓕) (A := A)
     (B := B + fun _ ↦ (A - B) ⊥)
-    (h_eq ▸ hAB.sub (martingale_const_fun 𝓕 P h_bot (hAB.integrable ⊥)))
+    (h_eq ▸ hAB.sub_bot)
     (h_eq ▸ hAB_pred.sub (isStronglyPredictable_const_bot h_bot))
     hA hA_mono hA_rc hA_int (fun ω ↦ (hB_mono ω).add_const _)
     (fun ω t ↦ (hB_rc ω t).add continuousWithinAt_const) (ae_of_all _ fun ω ↦ by simp)

@@ -43,21 +43,12 @@ variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] 
 
 /-- Subtracting the initial value preserves native local martingales, without an initial
 integrability or measurability assumption. -/
-theorem martingale_sub_initialValue [SigmaFiniteFiltration P ℱ]
-    (hX : Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P) :
+theorem martingale_sub_initialValue (hX : Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P) :
     Locally (fun Y ↦ Martingale Y ℱ P) ℱ (fun t ω ↦ X t ω - X ⊥ ω) P := by
   refine locally_iff_stopIndicator.mpr
     ⟨hX.localSeq, hX.isLocalizingSequence_localSeq, fun n ↦ ?_⟩
-  let Z := stopIndicator (hX.localSeq n) X
-  have hZ : Martingale Z ℱ P := hX.stopIndicator_localSeq n
-  have hinit := martingale_const_fun ℱ P (hZ.stronglyMeasurable ⊥) (hZ.integrable ⊥)
-  convert hZ.sub hinit using 1
-  ext t ω
-  have hbot : Z ⊥ = {ω | ⊥ < hX.localSeq n ω}.indicator (X ⊥) :=
-    stopIndicator_bot _ _
-  simp only [Pi.sub_apply, hbot]
-  simp only [Z, stopIndicator_apply, Set.indicator_apply, Set.mem_ofPred_eq]
-  split_ifs <;> simp only [sub_self]
+  have h := (hX.stopIndicator_localSeq n).sub_bot
+  rwa [stopIndicator_bot, ← stopIndicator_const, ← stopIndicator_sub] at h
 
 /-- Under a sigma-finite filtration, adding a random variable strongly measurable at the initial
 time preserves native local martingales. The initial variable need not be integrable. -/

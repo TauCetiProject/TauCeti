@@ -256,9 +256,8 @@ theorem setIntegral_sq_sub_le {X : ℕ → Ω → ℝ} {𝒢 : Filtration ℕ m�
       ∫ ω, min (∑ i ∈ range n, (X (i + 1) ω - X i ω) ^ 2) (c ^ 2 + 2 * c) ∂P +
         2 * c * ∫ ω in {ω | 1 < ∑ i ∈ range n, (X (i + 1) ω - X i ω) ^ 2},
           (|X n ω - X 0 ω| + c) ∂P := by
-  have h := setIntegral_sq_le_of_eq_zero (hX.sub (martingale_const_fun 𝒢 P
-    (hX.stronglyMeasurable 0) (hX.integrable 0))) (sub_self _) hc n
-  simpa only [Pi.sub_apply, sub_sub_sub_cancel_right] using h
+  have h := setIntegral_sq_le_of_eq_zero hX.sub_bot (sub_self _) hc n
+  simpa only [Pi.sub_apply, sub_sub_sub_cancel_right, bot_eq_zero] using h
 
 /-- The bound of `MeasureTheory.Martingale.setIntegral_sq_sub_le` tends to zero. -/
 private theorem tendsto_truncated_bound {Q : ℕ → Ω → ℝ} (hQm : ∀ k, AEStronglyMeasurable (Q k) P)
