@@ -12,6 +12,8 @@ public import Mathlib.Order.Hom.Set
 public import TauCeti.Order.Pi
 import Mathlib.Order.Interval.Set.Basic
 import Mathlib.Order.Interval.Set.Pi
+import TauCeti.Order.Hom.Set
+import TauCeti.Order.Interval.Set.OrdConnected
 
 /-!
 # Closed intervals in `pi`-space
@@ -20,6 +22,13 @@ The interval `Icc x y` of `Π i, π i` is order isomorphic to the product of the
 `Icc (x i) (y i)` (`Pi.iccOrderIso`), the principal ideal `Iic x` to the product of the principal
 ideals `Iic (x i)` (`Pi.iicOrderIso`), and the principal filter `Ici x` to the product of the
 principal filters `Ici (x i)` (`Pi.iciOrderIso`), all by restriction to coordinates.
+
+If the principal ideal `Iic y` of an arbitrary preorder is order isomorphic to a product of
+preorders `β i`, then the minimal elements below `y` are counted by the product of the numbers of
+minimal elements of the `β i` (`OrderIso.natCard_isMin_and_le_eq_prod`). If moreover the principal
+filter of every minimal element of `β i` is order isomorphic to `γ i`, then for every minimal
+`x ≤ y` the interval `Icc x y` is order isomorphic to the product of the `γ i`
+(`OrderIso.nonempty_orderIso_Icc_pi_of_isMin`).
 
 A point `x` of the box `Icc a b` in `Π i, π i` stays in the box obtained by replacing `b i`
 with `s ≥ x i`, or by replacing `a i` with `s ≤ x i`. Only the indicated comparison with
@@ -41,6 +50,11 @@ exactly when `|x i| ≤ a i` for every `i` (`Set.mem_Icc_neg_iff_forall_abs_le`)
   https://github.com/AxiomMath/EnumerativeCombinatorics (Colin Defant, Apache-2.0), commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, which treats partial orders indexed by `Fin m` and
   assumes `x ≤ y`.
+* `OrderIso.nonempty_orderIso_Icc_pi_of_isMin` and `OrderIso.natCard_isMin_and_le_eq_prod` are
+  adapted from `IsExponentialStructure.nonempty_orderIso_Icc_of_orderIso_Iic` in the same file and
+  `IsExponentialStructure.card_isMin_Iic_eq_prod_denomSeq` in
+  `EnumerativeCombinatorics/ExponentialFormula/ExponentialStructureFormula.lean`, which treat the
+  members of an exponential structure.
 -/
 
 public section
@@ -169,3 +183,32 @@ theorem coe_iciOrderIso_symm_apply (z : ∀ i, Set.Ici (x i)) :
   OrderIso.Set.coe_univPi_symm_apply _ z
 
 end Pi
+
+namespace OrderIso
+
+variable {α ι : Type*} {β γ : ι → Type*} [Preorder α] [∀ i, Preorder (β i)] {x y : α}
+
+/-- Suppose that the elements below `y` form the product of the preorders `β i`, and that the
+elements above every minimal element of `β i` form a copy of `γ i`. Then the interval `[x, y]` is
+the product of the `γ i` for every minimal element `x ≤ y`. -/
+theorem nonempty_orderIso_Icc_pi_of_isMin [∀ i, Preorder (γ i)] (f : Set.Iic y ≃o ∀ i, β i)
+    (hx : IsMin x) (hxy : x ≤ y)
+    (h : ∀ i, ∀ b : β i, IsMin b → Nonempty (Set.Ici b ≃o γ i)) :
+    Nonempty (Set.Icc x y ≃o ∀ i, γ i) := by
+  -- the image of `x` in the product has minimal coordinates, above which each factor is known
+  have hfx : IsMin (f ⟨x, hxy⟩) := (OrderIso.isMin_apply f).2 (Set.Iic.isMin_coe.1 hx)
+  exact ⟨(((iciSubtypeIic ⟨x, hxy⟩).symm.trans
+    (f.subtypeEquiv fun _ => f.le_iff_le.symm)).trans (Pi.iciOrderIso _)).trans
+    (.piCongrRight fun i => (h i _ (hfx.apply i)).some)⟩
+
+/-- If the elements below `y` form the finite product of the preorders `β i`, then the number of
+minimal elements below `y` is the product of the numbers of minimal elements of the `β i`. -/
+theorem natCard_isMin_and_le_eq_prod [Fintype ι] (f : Set.Iic y ≃o ∀ i, β i) :
+    Nat.card {x : α // IsMin x ∧ x ≤ y} = ∏ i, Nat.card {b : β i // IsMin b} := by
+  rw [← Pi.card_isMin]
+  exact Nat.card_congr <|
+    ((Equiv.subtypeEquivRight fun _ => and_comm).trans
+      (Equiv.subtypeSubtypeEquivSubtypeInter (· ≤ y) IsMin).symm).trans
+      (f.toEquiv.subtypeEquiv fun _ => Set.Iic.isMin_coe.trans (OrderIso.isMin_apply f).symm)
+
+end OrderIso
