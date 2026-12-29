@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Group.Conj
 public import Mathlib.Algebra.Ring.Int.Parity
 public import Mathlib.GroupTheory.PresentedGroup
-public import Mathlib.Logic.Equiv.Fin.Basic
+public import TauCeti.GroupTheory.FreeGroup.RevSwap
 import TauCeti.GroupTheory.PresentedGroup
 
 /-!
@@ -24,12 +24,10 @@ knots.
 The words `w_k` are palindromic up to exchanging the two letters: they are fixed by the
 anti-automorphism `FreeGroup.revSwap` of the free group on `a, b` that reverses words and
 exchanges `a` and `b`. This symmetry is what makes one polynomial equation enough to decide
-whether a pair of matrices in `SL₂` satisfies the relation of the group.
+whether Riley's pair of matrices in `SL₂` satisfies the relation of the group.
 
 ## Main definitions
 
-* `FreeGroup.revSwap`: the anti-automorphism of the free group on two letters that reverses words
-  and exchanges the letters.
 * `TauCeti.doubleTwistWord`: the word `w_k`.
 * `TauCeti.DoubleTwistGroup`: the group `⟨a, b | a w_k ^ n = w_k ^ n b⟩`.
 
@@ -49,30 +47,6 @@ whether a pair of matrices in `SL₂` satisfies the relation of the group.
 -/
 
 public section
-
-namespace FreeGroup
-
-open MulOpposite
-
-/-- The anti-automorphism of the free group on two letters that reverses words and exchanges the
-two letters, as a homomorphism to the opposite group. -/
-def revSwap : FreeGroup (Fin 2) →* (FreeGroup (Fin 2))ᵐᵒᵖ :=
-  lift fun i => op (of (Equiv.swap 0 1 i))
-
-@[simp]
-theorem revSwap_of (i : Fin 2) : revSwap (of i) = op (of (Equiv.swap 0 1 i)) :=
-  lift_apply_of
-
-/-- `FreeGroup.revSwap` is an involution. -/
-@[simp]
-theorem revSwap_unop_revSwap (w : FreeGroup (Fin 2)) : revSwap (revSwap w).unop = op w := by
-  induction w using FreeGroup.induction_on with
-  | one => simp
-  | of i => simp
-  | inv_of i _ => simp
-  | mul x y hx hy => simp [hx, hy]
-
-end FreeGroup
 
 namespace TauCeti
 
@@ -152,15 +126,7 @@ theorem exists_doubleTwistGroup_hom_iff {G : Type*} [Group G] (f : FreeGroup (Fi
     (k n : ℤ) :
     (∃ ρ : DoubleTwistGroup k n →* G, ρ.comp (PresentedGroup.mk _) = f) ↔
       f (of 0) * f (doubleTwistWord k) ^ n = f (doubleTwistWord k) ^ n * f (of 1) := by
-  rw [← map_doubleTwistRelator_eq_one_iff]
-  constructor
-  · rintro ⟨ρ, rfl⟩
-    rw [MonoidHom.comp_apply, PresentedGroup.one_of_mem (Set.mem_singleton _), map_one]
-  · intro h
-    have h' : ∀ r ∈ ({doubleTwistRelator k n} : Set (FreeGroup (Fin 2))),
-        FreeGroup.lift (fun i => f (of i)) r = 1 := by
-      rintro r rfl
-      rwa [show FreeGroup.lift (fun i => f (of i)) = f from FreeGroup.ext_hom _ _ fun i => by simp]
-    exact ⟨PresentedGroup.toGroup h', FreeGroup.ext_hom _ _ fun i => by simp⟩
+  rw [PresentedGroup.exists_comp_mk_eq_iff, Set.forall_mem_singleton,
+    map_doubleTwistRelator_eq_one_iff]
 
 end TauCeti

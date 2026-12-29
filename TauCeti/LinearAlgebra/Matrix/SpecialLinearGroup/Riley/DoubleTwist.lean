@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import TauCeti.GroupTheory.SpecificGroups.DoubleTwist
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.DoubleTwist
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Riley.Basic
+import TauCeti.GroupTheory.PresentedGroup
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Riley.NormalForm
 
 /-!
@@ -174,12 +176,6 @@ theorem rileyRep_doubleTwistWord (k : ℤ) :
       doubleTwistElem_two_mul_add_one, _root_.map_mul, _root_.map_inv, map_zpow, rileyRep_of_zero,
       rileyRep_of_one]
 
-/-- `tr (B A⁻¹) = 2 + u` for Riley's pair. -/
-private theorem trace_rileyB_mul_inv_rileyA :
-    ((rileyB l u * (rileyA l)⁻¹ : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace = 2 + u := by
-  rw [← trace_rileyA_mul_inv_rileyB l u, ← trace_inv_fin_two (rileyA l * (rileyB l u)⁻¹),
-    _root_.mul_inv_rev, inv_inv]
-
 /-- With `c = l + l⁻¹`, `c ^ 2 - 2 - (2 + u) = l ^ 2 + l⁻¹ ^ 2 - 2 - u`. -/
 private theorem add_inv_sq_sub_two_sub :
     ((l : R) + ((l⁻¹ : Rˣ) : R)) ^ 2 - 2 - (2 + u) =
@@ -216,12 +212,12 @@ theorem rileyValue_doubleTwistWord_zpow_neg (k n : ℤ) :
   simpa using h
 
 /-- The Riley value of `w_k ^ (-n)` is invariant under exchanging `l` and `l⁻¹`. -/
-theorem rileyValue_doubleTwistWord_zpow_neg_inv (k n : ℤ) :
+theorem rileyValue_doubleTwistWord_zpow_neg_units_inv (k n : ℤ) :
     rileyValue (doubleTwistWord k ^ (-n)) l⁻¹ u = rileyValue (doubleTwistWord k ^ (-n)) l u := by
   rw [rileyValue_doubleTwistWord_zpow_neg, rileyValue_doubleTwistWord_zpow_neg, inv_inv, add_comm]
 
 /-- The Riley value of `w_k ^ (-n)` is invariant under `l ↦ -l`. -/
-theorem rileyValue_doubleTwistWord_zpow_neg_neg (k n : ℤ) :
+theorem rileyValue_doubleTwistWord_zpow_neg_units_neg (k n : ℤ) :
     rileyValue (doubleTwistWord k ^ (-n)) (-l) u = rileyValue (doubleTwistWord k ^ (-n)) l u := by
   rw [rileyValue_doubleTwistWord_zpow_neg, rileyValue_doubleTwistWord_zpow_neg, inv_neg, neg_sq,
     neg_sq]
@@ -261,7 +257,8 @@ theorem exists_conj_rileyRep_of_doubleTwistGroup_hom {K : Type*} [Field K] [IsAl
     exists_conj_rileyA_rileyB (isConj_of_zero_of_one_doubleTwistGroup k n) ρ hρ
   have h : (MulAut.conj g).toMonoidHom.comp (rileyRep l u) = ρ.comp (PresentedGroup.mk _) :=
     FreeGroup.ext_hom _ _ (Fin.forall_fin_two.2
-      ⟨by simpa [PresentedGroup.of] using ha, by simpa [PresentedGroup.of] using hb⟩)
+      ⟨by simpa [PresentedGroup.of_eq_mk_of] using ha,
+        by simpa [PresentedGroup.of_eq_mk_of] using hb⟩)
   refine ⟨l, u, g, ?_, h⟩
   rw [← rileyValue_doubleTwistWord_zpow_neg, ← exists_lift_doubleTwist_iff]
   refine ⟨(MulAut.conj g⁻¹).toMonoidHom.comp ρ, ?_⟩

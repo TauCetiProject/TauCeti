@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.LinearAlgebra.Matrix.Trace
-public import TauCeti.GroupTheory.SpecificGroups.DoubleTwist
+public import TauCeti.GroupTheory.FreeGroup.RevSwap
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
 /-!
@@ -96,6 +96,12 @@ theorem trace_rileyA_mul_inv_rileyB (l : Rˣ) (u : R) :
   rw [SpecialLinearGroup.coe_mul, SpecialLinearGroup.coe_inv, coe_rileyA, coe_rileyB]
   simp [trace_fin_two, adjugate_fin_two]
   ring
+
+/-- `tr (B A⁻¹) = 2 + u` for Riley's pair. -/
+theorem trace_rileyB_mul_inv_rileyA (l : Rˣ) (u : R) :
+    ((rileyB l u * (rileyA l)⁻¹ : SL(2, R)) : Matrix (Fin 2) (Fin 2) R).trace = 2 + u := by
+  rw [← trace_rileyA_mul_inv_rileyB l u,
+    ← SpecialLinearGroup.trace_inv_fin_two (rileyA l * (rileyB l u)⁻¹), _root_.mul_inv_rev, inv_inv]
 
 /-- Riley's matrices commute exactly when `u = 0` and `l = l⁻¹`. -/
 theorem commute_rileyA_rileyB_iff (l : Rˣ) (u : R) :

@@ -91,8 +91,8 @@ theorem doubleTwistPhi_two_mul_add_one (j : ℤ) :
   have h : (2 * j + 1) / 2 = j := by omega
   simp [doubleTwistPhi, h]
 
-/-- The polynomials `Φ_k` have integer coefficients: evaluating the integral polynomial at `x`
-evaluates `Φ_k` over the ring of `x`. -/
+/-- The polynomials `Φ_k` commute with base change: evaluating `Φ_k` over `R` at an element `x` of
+an `R`-algebra `S` gives the value at `x` of `Φ_k` over `S`. -/
 @[simp]
 theorem aeval_doubleTwistPhi {S : Type*} [CommRing S] [Algebra R S] (x : S) (k : ℤ) :
     aeval x (doubleTwistPhi R k) = (doubleTwistPhi S k).eval x := by

@@ -7,12 +7,11 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Riley.Basic
-import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.LinearAlgebra.Matrix.Commute
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjAct
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Riley's normal form for a pair in `SL₂`
@@ -102,68 +101,6 @@ private theorem exists_conj_of_eigenvector {R : Type*} [CommRing R] {X Y : SL(2,
 
 variable {K : Type*} [Field K]
 
-/-- Vectors `p` and `q ≠ 0` in the plane that span no area are proportional. -/
-private theorem exists_eq_smul_of_cross_eq_zero {p q : Fin 2 → K} (hq : q ≠ 0)
-    (h : p 0 * q 1 - p 1 * q 0 = 0) : ∃ a : K, p = a • q := by
-  by_contra! H
-  have h' := (LinearIndependent.pair_iff' hq).2 fun a ha => H a ha.symm
-  have hu := Matrix.linearIndependent_row_iff_isUnit (A := of ![q, p]).1 h'
-  rw [isUnit_iff_isUnit_det, isUnit_iff_ne_zero, det_fin_two] at hu
-  simp only [of_apply, cons_val_zero, cons_val_one] at hu
-  exact hu (by linear_combination -h)
-
-/-- Two common eigenvectors of matrices that do not commute are proportional. -/
-private theorem cross_eq_zero_of_common_eigenvectors {X Y : Matrix (Fin 2) (Fin 2) K}
-    (hXY : ¬Commute X Y) {p q : Fin 2 → K} {a b c d : K}
-    (hXp : X *ᵥ p = a • p) (hYp : Y *ᵥ p = b • p) (hXq : X *ᵥ q = c • q) (hYq : Y *ᵥ q = d • q) :
-    p 0 * q 1 - p 1 * q 0 = 0 := by
-  by_contra hpq
-  have hp : (X * Y - Y * X) *ᵥ p = 0 := by
-    rw [sub_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, hXp, hYp, mulVec_smul, mulVec_smul, hXp, hYp,
-      smul_comm, sub_self]
-  have hq : (X * Y - Y * X) *ᵥ q = 0 := by
-    rw [sub_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, hXq, hYq, mulVec_smul, mulVec_smul, hXq, hYq,
-      smul_comm, sub_self]
-  refine hXY (sub_eq_zero.1 ?_)
-  have h : (X * Y - Y * X) * !![p 0, q 0; p 1, q 1] = 0 := by
-    ext i j
-    fin_cases j
-    · simpa [mulVec, dotProduct, Matrix.mul_apply, Fin.sum_univ_two] using congrFun hp i
-    · simpa [mulVec, dotProduct, Matrix.mul_apply, Fin.sum_univ_two] using congrFun hq i
-  have hu : IsUnit !![p 0, q 0; p 1, q 1] := by
-    rw [isUnit_iff_isUnit_det, det_fin_two_of, isUnit_iff_ne_zero]
-    rwa [mul_comm (q 0)]
-  exact (hu.mul_left_eq_zero).1 h
-
-/-- Matrices with a common eigenvector `q` for the eigenvalue `m`, both of trace `2 m`, commute. -/
-private theorem commute_of_common_eigenvector {X Y : Matrix (Fin 2) (Fin 2) K} {m : K}
-    (hX : X.trace = m + m) (hY : Y.trace = m + m) {q : Fin 2 → K} (hq : q ≠ 0)
-    (hXq : X *ᵥ q = m • q) (hYq : Y *ᵥ q = m • q) : Commute X Y := by
-  have hX₀ := congrFun hXq 0
-  have hX₁ := congrFun hXq 1
-  have hY₀ := congrFun hYq 0
-  have hY₁ := congrFun hYq 1
-  simp only [mulVec, dotProduct, Fin.sum_univ_two, Pi.smul_apply, smul_eq_mul, trace_fin_two]
-    at hX hY hX₀ hX₁ hY₀ hY₁
-  have hq' : q 0 ≠ 0 ∨ q 1 ≠ 0 := by
-    by_contra! h
-    exact hq (funext (Fin.forall_fin_two.2 h))
-  rw [commute_iff_eq]
-  ext i j
-  obtain h | h := hq' <;> fin_cases i <;> fin_cases j <;>
-    simp only [Matrix.mul_apply, Fin.sum_univ_two, Fin.zero_eta, Fin.mk_one] <;>
-    apply mul_left_cancel₀ h <;> grind
-
-/-- A root `m` of the characteristic polynomial of `Y ∈ SL(2, K)` has an eigenvector. -/
-private theorem exists_eigenvector_of_add_inv_eq_trace {Y : SL(2, K)} (m : Kˣ)
-    (hm : (Y : Matrix (Fin 2) (Fin 2) K).trace = m + ((m⁻¹ : Kˣ) : K)) :
-    ∃ q ≠ 0, (Y : Matrix (Fin 2) (Fin 2) K) *ᵥ q = (m : K) • q := by
-  rw [← mem_spectrum_iff_exists_mulVec_eq_smul, mem_spectrum_iff_isRoot_charpoly,
-    Polynomial.IsRoot.def, charpoly_fin_two, hm, Y.det_coe]
-  simp only [Polynomial.eval_add, Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_pow,
-    Polynomial.eval_X, Polynomial.eval_C]
-  linear_combination -m.mul_inv
-
 /-- If `X, Y ∈ SL(2, K)` have the same trace and do not commute, and the characteristic polynomial
 of `Y` splits, then `Y` has an eigenvector that is not an eigenvector of `X`. -/
 private theorem exists_eigenvector_not_eigenvector {X Y : SL(2, K)}
@@ -175,36 +112,33 @@ private theorem exists_eigenvector_not_eigenvector {X Y : SL(2, K)}
       ((X : Matrix (Fin 2) (Fin 2) K) *ᵥ q) 0 * q 1 -
         ((X : Matrix (Fin 2) (Fin 2) K) *ᵥ q) 1 * q 0 ≠ 0 := by
   by_contra! H
-  have hY' : (Y : Matrix (Fin 2) (Fin 2) K).trace = ((m⁻¹ : Kˣ) : K) + ((m⁻¹⁻¹ : Kˣ) : K) := by
-    rw [hY, inv_inv, add_comm]
-  obtain ⟨q, hq, hYq⟩ := exists_eigenvector_of_add_inv_eq_trace m hY
-  obtain ⟨p, hp, hYp⟩ := exists_eigenvector_of_add_inv_eq_trace m⁻¹ hY'
-  obtain ⟨a, hXq⟩ := exists_eq_smul_of_cross_eq_zero hq
-    (H m⁻¹ q (by rw [inv_inv, add_comm]) (by rwa [inv_inv]))
-  obtain ⟨b, hXp⟩ := exists_eq_smul_of_cross_eq_zero hp (H m p rfl hYp)
+  obtain ⟨q, hq, hYq⟩ : ∃ q ≠ 0, (Y : Matrix (Fin 2) (Fin 2) K) *ᵥ q = (m : K) • q := by
+    rw [exists_mulVec_eq_smul_iff_fin_two, hY, Y.det_coe]
+    linear_combination -m.mul_inv
+  obtain ⟨p, hp, hYp⟩ :
+      ∃ p ≠ 0, (Y : Matrix (Fin 2) (Fin 2) K) *ᵥ p = ((m⁻¹ : Kˣ) : K) • p := by
+    rw [exists_mulVec_eq_smul_iff_fin_two, hY, Y.det_coe]
+    linear_combination -m.mul_inv
+  obtain ⟨a, hXq⟩ := Submodule.mem_span_singleton.1 ((mem_span_singleton_iff_fin_two hq).2
+    (sub_eq_zero.1 (H m⁻¹ q (by rw [inv_inv, add_comm]) (by rwa [inv_inv]))))
+  obtain ⟨b, hXp⟩ := Submodule.mem_span_singleton.1 ((mem_span_singleton_iff_fin_two hp).2
+    (sub_eq_zero.1 (H m p rfl hYp)))
   -- The two eigenvectors of `Y` are common eigenvectors, hence proportional, and `m = m⁻¹`.
-  obtain ⟨c, rfl⟩ := exists_eq_smul_of_cross_eq_zero hq
-    (cross_eq_zero_of_common_eigenvectors hXY hXp hYp hXq hYq)
-  have hc : c ≠ 0 := fun hc => hp (by rw [hc, zero_smul])
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1
+    (mem_span_singleton_of_not_commute_fin_two hXY hq hXq.symm hYq hXp.symm hYp)
   have hm : ((m⁻¹ : Kˣ) : K) = m := by
     rw [mulVec_smul, hYq, smul_comm] at hYp
     exact (smul_left_injective K hp hYp).symm
+  rw [hm, ← two_mul] at hX hY
   -- So `q` is an eigenvector of `X` for the eigenvalue `m` as well.
   have ha : a = m := by
-    have h0 : ((X : Matrix (Fin 2) (Fin 2) K) - a • 1).det = 0 :=
-      exists_mulVec_eq_zero_iff.1
-        ⟨q, hq, by rw [sub_mulVec, hXq, smul_mulVec, one_mulVec, sub_self]⟩
-    have hdX := X.det_coe
+    have h := exists_mulVec_eq_smul_iff_fin_two.1 ⟨q, hq, hXq.symm⟩
     have hmm := m.mul_inv
-    rw [hm] at hX hmm
-    rw [trace_fin_two] at hX
-    rw [det_fin_two] at hdX
-    simp only [det_fin_two, Matrix.sub_apply, Matrix.smul_apply, one_apply_eq, smul_eq_mul, mul_one,
-      ne_eq, zero_ne_one, one_ne_zero, not_false_eq_true, one_apply_ne, mul_zero, sub_zero] at h0
+    rw [hX, X.det_coe] at h
+    rw [hm] at hmm
     refine sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 ?_)
-    linear_combination h0 - hdX + a * hX + hmm
-  rw [hm] at hX hY
-  exact hXY (commute_of_common_eigenvector hX hY hq (ha ▸ hXq) hYq)
+    linear_combination h + hmm
+  exact hXY (commute_of_mulVec_eq_smul_of_trace_eq_fin_two hX hY hq (ha ▸ hXq.symm) hYq)
 
 /-- If `X` is conjugate to Riley's first matrix, then `tr X = l + l⁻¹`. -/
 theorem trace_eq_of_conj_rileyA {R : Type*} [CommRing R] {X g : SL(2, R)} {l : Rˣ}
@@ -244,10 +178,8 @@ theorem exists_conj_eq_rileyA_rileyB [IsAlgClosed K] {X Y : SL(2, K)}
     rw [Units.val_inv_eq_inv_val, Units.val_mk0]
     field_simp
     linear_combination -hroot
-  have hXY' : ¬Commute (X : Matrix (Fin 2) (Fin 2) K) Y := fun h => hXY <| by
-    rw [commute_iff_eq, SpecialLinearGroup.ext_iff, Matrix.ext_iff, SpecialLinearGroup.coe_mul,
-      SpecialLinearGroup.coe_mul]
-    exact h
+  have hXY' : ¬Commute (X : Matrix (Fin 2) (Fin 2) K) Y := fun h =>
+    hXY (Subtype.ext (by simpa only [SpecialLinearGroup.coe_mul] using h.eq))
   obtain ⟨l, q, hl, hq, hne⟩ := exists_eigenvector_not_eigenvector hXY' m hm (htr ▸ hm)
   -- Scale the eigenvector so that Riley's basis spans area one.
   obtain ⟨s, hs⟩ := IsAlgClosed.exists_pow_nat_eq (((X : Matrix (Fin 2) (Fin 2) K) *ᵥ q) 0 * q 1 -

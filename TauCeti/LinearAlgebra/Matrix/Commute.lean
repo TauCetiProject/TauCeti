@@ -8,6 +8,8 @@ module
 -- `Matrix.scalar` occurs in the statements below, and the `2 × 2` entry lemma `Fin.sum_univ_two`
 -- in the proofs.
 public import Mathlib.LinearAlgebra.Matrix.Notation
+-- The trace occurs in the statement on matrices with a common eigenvector below.
+public import Mathlib.LinearAlgebra.Matrix.Trace
 -- The line `K ∙ v` killed by a nonzero `2 × 2` matrix occurs in the statements below.
 public import Mathlib.LinearAlgebra.Span.Defs
 -- Non-public: a proper subspace of `Fin 2 → K` has dimension at most one, in the proofs only.
@@ -58,6 +60,10 @@ The commutant computation is what determines the centralizers of elements of `GL
 * `Matrix.mem_span_singleton_of_mulVec_eq_zero_fin_two`: a nonzero `2 × 2` matrix over a field
   kills at most a line, and `Matrix.mulVec_eq_zero_of_commute_of_sq_eq_zero_fin_two`: a
   square-zero matrix commuting with it kills that line.
+* `Matrix.mem_span_singleton_of_not_commute_fin_two`: two common eigenvectors of `2 × 2` matrices
+  over a field that do not commute are proportional.
+* `Matrix.commute_of_mulVec_eq_smul_of_trace_eq_fin_two`: two `2 × 2` matrices with a common
+  eigenvector commute if the trace of each is twice its eigenvalue.
 -/
 
 public section
@@ -176,6 +182,26 @@ end TauCeti
 
 namespace Matrix
 
+/-- Two `2 × 2` matrices with a common eigenvector `v`, for the eigenvalues `a` and `b`, commute
+if their traces are `2 a` and `2 b`: each is then a scalar matrix plus a nilpotent one, and the two
+nilpotent matrices kill the same vector. -/
+theorem commute_of_mulVec_eq_smul_of_trace_eq_fin_two {R : Type*} [CommRing R] [NoZeroDivisors R]
+    {M N : Matrix (Fin 2) (Fin 2) R} {a b : R} (hM : M.trace = 2 * a) (hN : N.trace = 2 * b)
+    {v : Fin 2 → R} (hv : v ≠ 0) (hMv : M *ᵥ v = a • v) (hNv : N *ᵥ v = b • v) :
+    Commute M N := by
+  have hM₀ := congrFun hMv 0
+  have hM₁ := congrFun hMv 1
+  have hN₀ := congrFun hNv 0
+  have hN₁ := congrFun hNv 1
+  simp only [mulVec, dotProduct, Fin.sum_univ_two, Pi.smul_apply, smul_eq_mul, trace_fin_two]
+    at hM hN hM₀ hM₁ hN₀ hN₁
+  have hv' : v 0 ≠ 0 ∨ v 1 ≠ 0 := by
+    by_contra! h
+    exact hv (funext (Fin.forall_fin_two.2 h))
+  rw [TauCeti.commute_fin_two_iff_entries]
+  obtain h | h := hv' <;>
+    refine ⟨mul_left_cancel₀ h ?_, mul_left_cancel₀ h ?_, mul_left_cancel₀ h ?_⟩ <;> grind
+
 variable {K : Type*} [Field K]
 
 /-- A nonzero `2 × 2` matrix over a field kills at most a line: if `N ≠ 0` kills a nonzero
@@ -191,6 +217,18 @@ theorem mem_span_singleton_of_mulVec_eq_zero_fin_two {N : Matrix (Fin 2) (Fin 2)
   have heq := Submodule.eq_of_le_of_finrank_le hle (by rw [finrank_span_singleton hv]; omega)
   rw [heq]
   simpa using hNu
+
+/-- Two common eigenvectors `u` and `v ≠ 0` of `2 × 2` matrices over a field that do not commute
+are proportional: the additive commutator of the matrices is nonzero and kills both. -/
+theorem mem_span_singleton_of_not_commute_fin_two {M N : Matrix (Fin 2) (Fin 2) K}
+    (hMN : ¬Commute M N) {u v : Fin 2 → K} {a b c d : K} (hv : v ≠ 0) (hMv : M *ᵥ v = a • v)
+    (hNv : N *ᵥ v = b • v) (hMu : M *ᵥ u = c • u) (hNu : N *ᵥ u = d • u) : u ∈ K ∙ v := by
+  have h {w : Fin 2 → K} {s t : K} (hMw : M *ᵥ w = s • w) (hNw : N *ᵥ w = t • w) :
+      (M * N - N * M) *ᵥ w = 0 := by
+    rw [sub_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, hMw, hNw, mulVec_smul, mulVec_smul, hMw, hNw,
+      smul_comm, sub_self]
+  exact mem_span_singleton_of_mulVec_eq_zero_fin_two (fun h0 ↦ hMN (sub_eq_zero.1 h0)) hv
+    (h hMv hNv) (h hMu hNu)
 
 /-- Over a field, a square-zero `2 × 2` matrix commuting with a nonzero `2 × 2` matrix `N` kills
 every vector that `N` kills. -/
