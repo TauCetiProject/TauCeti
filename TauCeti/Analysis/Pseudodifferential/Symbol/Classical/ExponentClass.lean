@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Symbol.BesselPotential
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
-import TauCeti.Algebra.CharZero.IntCast
+import TauCeti.Data.Int.Cast.Basic
 import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Remainder
 
 /-!
