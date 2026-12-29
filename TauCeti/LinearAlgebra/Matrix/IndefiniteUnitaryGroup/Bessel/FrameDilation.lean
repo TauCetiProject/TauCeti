@@ -17,9 +17,10 @@ the parameter of the negative line in the split Hermitian form. The normalizatio
 `New.Filling.basisScale` of `New/Spanning/Unfolding/Setup.lean`
 in [grh-lean][short-proof].
 
-Conjugating a matrix by such a dilation multiplies the entries of its frame Gram matrix by the
-scales of the two frame vectors (`TauCeti.frameGram_besselFrameDilation_conj_apply`), and hence a
-principal minor by the product of the squared scales
+For self-adjoint isotropic scales `d`, conjugating a matrix by such a dilation and rescaling the
+form accordingly multiplies the `(a, b)` entry of its frame Gram matrix by `star (d a)` on the left
+and `d b` on the right (`TauCeti.frameGram_besselFrameDilation_conj_apply`), and hence, over a
+commutative ring, the principal minor on frame indices `e` by `∏ i, star (d (e i)) * d (e i)`
 (`TauCeti.det_submatrix_frameGram_besselFrameDilation_conj`). These generalise
 `New.Filling.realFrameGram_ratToInf` and `New.Filling.det_submatrix_realFrameGram_ratToInf` of the
 same file.
