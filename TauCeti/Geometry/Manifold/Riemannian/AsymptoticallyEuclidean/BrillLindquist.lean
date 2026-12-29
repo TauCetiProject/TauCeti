@@ -319,6 +319,109 @@ theorem inner_fderiv_brillLindquistEndMap (e : Option ι) (y v w : E) :
   · rw [funext (brillLindquistEndMap_some m c i), fderiv_const_add, inner_fderiv_inversion,
       dist_zero_right, brillLindquistEndScale_some]
 
+/-- **The end at infinity.** Its image is the exterior of a ball about the origin. -/
+theorem image_brillLindquistEnd_none_compl_closedBall [Finite ι] (p : brillLindquistDomain c)
+    {r : ℝ} (hmem : ∀ y ∈ (closedBall (0 : E) r)ᶜ, y ∈ brillLindquistDomain c) :
+    brillLindquistEnd m c p none '' (closedBall 0 r)ᶜ =
+      {x : brillLindquistDomain c | r < ‖(x : E)‖} := by
+  have hcoe {y : E} (hy : y ∈ brillLindquistDomain c) :
+      (brillLindquistEnd m c p none y : E) = y := by
+    rw [coe_brillLindquistEnd (by rwa [brillLindquistEndMap_none]), brillLindquistEndMap_none]
+  ext x
+  refine ⟨?_, fun hx ↦ ⟨x, by simpa using hx, Subtype.ext (hcoe x.property)⟩⟩
+  rintro ⟨y, hy, rfl⟩
+  simpa [hcoe (hmem y hy)] using hy
+
+/-- **The end at a pole.** The parametrization of the end at `cᵢ` maps the exterior of the ball of
+radius `r` onto the punctured ball of radius `aᵢ² / r` about `cᵢ`, where
+`aᵢ = TauCeti.brillLindquistRadius _ mᵢ`. -/
+theorem image_brillLindquistEnd_some_compl_closedBall [Finite ι] {i : ι} (hi : 0 < m i)
+    (p : brillLindquistDomain c) {r : ℝ} (hr : 0 < r)
+    (hmem : ∀ y ∈ (closedBall (0 : E) r)ᶜ,
+      brillLindquistEndMap m c (some i) y ∈ brillLindquistDomain c) :
+    brillLindquistEnd m c p (some i) '' (closedBall 0 r)ᶜ =
+      {x : brillLindquistDomain c | ‖(x : E) - c i‖ < brillLindquistRadius E (m i) ^ 2 / r} := by
+  ext x
+  set a := brillLindquistRadius E (m i) with ha
+  have ha0 : 0 < a := brillLindquistRadius_pos hi
+  have hx0 : 0 < ‖(x : E) - c i‖ :=
+    norm_pos_iff.2 (sub_ne_zero.2 (mem_brillLindquistDomain.1 x.property i))
+  refine ⟨?_, fun hx ↦ ?_⟩
+  · rintro ⟨y, hy, rfl⟩
+    have hy' : r < ‖y‖ := by simpa using hy
+    simp only [mem_ofPred_eq, coe_brillLindquistEnd (hmem y hy), brillLindquistEndMap_some,
+      add_sub_cancel_left, norm_inversion_zero, ← ha]
+    gcongr
+  · have hy : inversion 0 a ((x : E) - c i) ∈
+        (closedBall (0 : E) r)ᶜ := by
+      rw [mem_compl_iff, mem_closedBall_zero_iff, not_le, norm_inversion_zero]
+      exact (lt_div_comm₀ hx0 hr).1 hx
+    refine ⟨_, hy, Subtype.ext ?_⟩
+    rw [coe_brillLindquistEnd (hmem _ hy), brillLindquistEndMap_some, ← ha,
+      inversion_inversion _ ha0.ne', add_sub_cancel]
+
+/-- All sufficiently large radii `r` separate the ends: the punctured balls of radii `aᵢ² / r` about
+the points `cᵢ` are disjoint and contained in the ball of radius `r`, and the parametrizations of
+the ends avoid the points `cᵢ` on the exterior of this ball. -/
+private theorem eventually_separated [Finite ι] (hm : ∀ i, 0 < m i) (hc : Function.Injective c) :
+    ∀ᶠ r in atTop, 0 < r ∧
+      (∀ i, ‖c i‖ + brillLindquistRadius E (m i) ^ 2 / r < r) ∧
+      (∀ i j, i ≠ j → brillLindquistRadius E (m i) ^ 2 / r +
+        brillLindquistRadius E (m j) ^ 2 / r < ‖c i - c j‖) ∧
+      ∀ e, ∀ y ∈ (closedBall (0 : E) r)ᶜ,
+        brillLindquistEndMap m c e y ∈ brillLindquistDomain c := by
+  have hlim (i : ι) : Tendsto
+      (fun r ↦ brillLindquistRadius E (m i) ^ 2 / r) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop tendsto_id
+  refine (eventually_gt_atTop 0).and ((eventually_all.2 fun i ↦ ?_).and
+    ((eventually_all.2 fun i ↦ eventually_all.2 fun j ↦ ?_).and (eventually_all.2 fun e ↦ ?_)))
+  · filter_upwards [(hlim i).eventually_lt_const one_pos, eventually_gt_atTop (‖c i‖ + 1)]
+      with r h1 h2
+    linarith
+  · by_cases hij : i = j
+    · simp [hij]
+    · have h := (hlim i).add (hlim j)
+      rw [add_zero] at h
+      exact (h.eventually_lt_const (norm_pos_iff.2 (sub_ne_zero.2 (hc.ne hij)))).mono
+        fun _ hr _ ↦ hr
+  · obtain ⟨R, -, hR⟩ := (hasBasis_cobounded_compl_closedBall (0 : E)).eventually_iff.1
+      (eventually_brillLindquistEndMap_mem hm hc e)
+    filter_upwards [eventually_ge_atTop R] with r hr y hy
+    exact hR (compl_subset_compl.2 (closedBall_subset_closedBall hr) hy)
+
+/-- If the radius `r` separates the ends, then the images of the exterior of the ball of radius `r`
+under the parametrizations of the ends are pairwise disjoint. -/
+private theorem pairwise_disjoint_image_brillLindquistEnd_compl_closedBall [Finite ι]
+    (hm : ∀ i, 0 < m i) (p : brillLindquistDomain c) {r : ℝ} (hr0 : 0 < r)
+    (hfar : ∀ i, ‖c i‖ + brillLindquistRadius E (m i) ^ 2 / r < r)
+    (hsep : ∀ i j, i ≠ j → brillLindquistRadius E (m i) ^ 2 / r +
+      brillLindquistRadius E (m j) ^ 2 / r < ‖c i - c j‖)
+    (hmem : ∀ e, ∀ y ∈ (closedBall (0 : E) r)ᶜ,
+      brillLindquistEndMap m c e y ∈ brillLindquistDomain c) :
+    Pairwise fun e e' : Option ι ↦ Disjoint (brillLindquistEnd m c p e '' (closedBall 0 r)ᶜ)
+      (brillLindquistEnd m c p e' '' (closedBall 0 r)ᶜ) := by
+  have hinfty := image_brillLindquistEnd_none_compl_closedBall (m := m) p
+    (by simpa only [brillLindquistEndMap_none] using hmem none)
+  have hpole (i : ι) := image_brillLindquistEnd_some_compl_closedBall (hm i) p hr0 (hmem (some i))
+  -- The exterior of the large ball is disjoint from the small balls.
+  have hnone (i : ι) : Disjoint (brillLindquistEnd m c p none '' (closedBall 0 r)ᶜ)
+      (brillLindquistEnd m c p (some i) '' (closedBall 0 r)ᶜ) := by
+    rw [hinfty, hpole, Set.disjoint_left]
+    intro x hx hx'
+    rw [mem_ofPred_eq] at hx hx'
+    linarith [hfar i, norm_le_norm_add_norm_sub (c i) (x : E),
+      norm_sub_rev (c i) (x : E)]
+  rintro (_ | i) (_ | j) hij
+  · exact (hij rfl).elim
+  · exact hnone j
+  · exact (hnone i).symm
+  · rw [hpole, hpole, Set.disjoint_left]
+    intro x hx hx'
+    rw [mem_ofPred_eq] at hx hx'
+    have h := norm_sub_le_norm_sub_add_norm_sub (c i) (x : E) (c j)
+    rw [norm_sub_rev (c i) (x : E)] at h
+    linarith [hsep i j fun h ↦ hij (congrArg some h)]
+
 /-! ### The conformal factor in the coordinates of an end -/
 
 variable [Fintype ι] [DecidableEq ι]
@@ -611,115 +714,6 @@ theorem tendsto_normalizedCoordinateFlux_brillLindquist (hn : 3 ≤ n) (m : ι �
   simp only [brillLindquist_eq_one_add_kelvinTransform_endProfile (m := m) (c := c) (by omega) hy]
 
 /-! ### The finite-ended structure -/
-
-omit [Fintype ι] in
-/-- **The end at infinity.** Its image is the exterior of a ball about the origin. -/
-theorem image_brillLindquistEnd_none_compl_closedBall [Finite ι] (p : brillLindquistDomain c)
-    {r : ℝ}
-    (hmem : ∀ y ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) r)ᶜ, y ∈ brillLindquistDomain c) :
-    brillLindquistEnd m c p none '' (closedBall 0 r)ᶜ =
-      {x : brillLindquistDomain c | r < ‖(x : EuclideanSpace ℝ (Fin n))‖} := by
-  have hcoe {y : EuclideanSpace ℝ (Fin n)} (hy : y ∈ brillLindquistDomain c) :
-      (brillLindquistEnd m c p none y : EuclideanSpace ℝ (Fin n)) = y := by
-    rw [coe_brillLindquistEnd (by rwa [brillLindquistEndMap_none]), brillLindquistEndMap_none]
-  ext x
-  refine ⟨?_, fun hx ↦ ⟨x, by simpa using hx, Subtype.ext (hcoe x.property)⟩⟩
-  rintro ⟨y, hy, rfl⟩
-  simpa [hcoe (hmem y hy)] using hy
-
-omit [Fintype ι] in
-/-- **The end at a pole.** The parametrization of the end at `cᵢ` maps the exterior of the ball of
-radius `r` onto the punctured ball of radius `aᵢ² / r` about `cᵢ`, where
-`aᵢ = TauCeti.brillLindquistRadius _ mᵢ`. -/
-theorem image_brillLindquistEnd_some_compl_closedBall [Finite ι] {i : ι} (hi : 0 < m i)
-    (p : brillLindquistDomain c) {r : ℝ} (hr : 0 < r)
-    (hmem : ∀ y ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) r)ᶜ,
-      brillLindquistEndMap m c (some i) y ∈ brillLindquistDomain c) :
-    brillLindquistEnd m c p (some i) '' (closedBall 0 r)ᶜ =
-      {x : brillLindquistDomain c | ‖(x : EuclideanSpace ℝ (Fin n)) - c i‖ <
-        brillLindquistRadius (EuclideanSpace ℝ (Fin n)) (m i) ^ 2 / r} := by
-  ext x
-  set a := brillLindquistRadius (EuclideanSpace ℝ (Fin n)) (m i) with ha
-  have ha0 : 0 < a := brillLindquistRadius_pos hi
-  have hx0 : 0 < ‖(x : EuclideanSpace ℝ (Fin n)) - c i‖ :=
-    norm_pos_iff.2 (sub_ne_zero.2 (mem_brillLindquistDomain.1 x.property i))
-  refine ⟨?_, fun hx ↦ ?_⟩
-  · rintro ⟨y, hy, rfl⟩
-    have hy' : r < ‖y‖ := by simpa using hy
-    simp only [mem_ofPred_eq, coe_brillLindquistEnd (hmem y hy), brillLindquistEndMap_some,
-      add_sub_cancel_left, norm_inversion_zero, ← ha]
-    gcongr
-  · have hy : inversion 0 a ((x : EuclideanSpace ℝ (Fin n)) - c i) ∈
-        (closedBall (0 : EuclideanSpace ℝ (Fin n)) r)ᶜ := by
-      rw [mem_compl_iff, mem_closedBall_zero_iff, not_le, norm_inversion_zero]
-      exact (lt_div_comm₀ hx0 hr).1 hx
-    refine ⟨_, hy, Subtype.ext ?_⟩
-    rw [coe_brillLindquistEnd (hmem _ hy), brillLindquistEndMap_some, ← ha,
-      inversion_inversion _ ha0.ne', add_sub_cancel]
-
-omit [Fintype ι] in
-/-- All sufficiently large radii `r` separate the ends: the punctured balls of radii `aᵢ² / r` about
-the points `cᵢ` are disjoint and contained in the ball of radius `r`, and the parametrizations of
-the ends avoid the points `cᵢ` on the exterior of this ball. -/
-private theorem eventually_separated [Finite ι] (hm : ∀ i, 0 < m i) (hc : Function.Injective c) :
-    ∀ᶠ r in atTop, 0 < r ∧
-      (∀ i, ‖c i‖ + brillLindquistRadius (EuclideanSpace ℝ (Fin n)) (m i) ^ 2 / r < r) ∧
-      (∀ i j, i ≠ j → brillLindquistRadius (EuclideanSpace ℝ (Fin n)) (m i) ^ 2 / r +
-        brillLindquistRadius (EuclideanSpace ℝ (Fin n)) (m j) ^ 2 / r < ‖c i - c j‖) ∧
-      ∀ e, ∀ y ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) r)ᶜ,
-        brillLindquistEndMap m c e y ∈ brillLindquistDomain c := by
-  have hlim (i : ι) : Tendsto
-      (fun r ↦ brillLindquistRadius (EuclideanSpace ℝ (Fin n)) (m i) ^ 2 / r) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop tendsto_id
-  refine (eventually_gt_atTop 0).and ((eventually_all.2 fun i ↦ ?_).and
-    ((eventually_all.2 fun i ↦ eventually_all.2 fun j ↦ ?_).and (eventually_all.2 fun e ↦ ?_)))
-  · filter_upwards [(hlim i).eventually_lt_const one_pos, eventually_gt_atTop (‖c i‖ + 1)]
-      with r h1 h2
-    linarith
-  · by_cases hij : i = j
-    · simp [hij]
-    · have h := (hlim i).add (hlim j)
-      rw [add_zero] at h
-      exact (h.eventually_lt_const (norm_pos_iff.2 (sub_ne_zero.2 (hc.ne hij)))).mono
-        fun _ hr _ ↦ hr
-  · obtain ⟨R, -, hR⟩ := (hasBasis_cobounded_compl_closedBall
-      (0 : EuclideanSpace ℝ (Fin n))).eventually_iff.1 (eventually_brillLindquistEndMap_mem hm hc e)
-    filter_upwards [eventually_ge_atTop R] with r hr y hy
-    exact hR (compl_subset_compl.2 (closedBall_subset_closedBall hr) hy)
-
-omit [Fintype ι] in
-/-- If the radius `r` separates the ends, then the images of the exterior of the ball of radius `r`
-under the parametrizations of the ends are pairwise disjoint. -/
-private theorem pairwise_disjoint_image_brillLindquistEnd_compl_closedBall [Finite ι]
-    (hm : ∀ i, 0 < m i) (p : brillLindquistDomain c) {r : ℝ} (hr0 : 0 < r)
-    (hfar : ∀ i, ‖c i‖ + brillLindquistRadius (EuclideanSpace ℝ (Fin n)) (m i) ^ 2 / r < r)
-    (hsep : ∀ i j, i ≠ j → brillLindquistRadius (EuclideanSpace ℝ (Fin n)) (m i) ^ 2 / r +
-      brillLindquistRadius (EuclideanSpace ℝ (Fin n)) (m j) ^ 2 / r < ‖c i - c j‖)
-    (hmem : ∀ e, ∀ y ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) r)ᶜ,
-      brillLindquistEndMap m c e y ∈ brillLindquistDomain c) :
-    Pairwise fun e e' : Option ι ↦ Disjoint (brillLindquistEnd m c p e '' (closedBall 0 r)ᶜ)
-      (brillLindquistEnd m c p e' '' (closedBall 0 r)ᶜ) := by
-  have hinfty := image_brillLindquistEnd_none_compl_closedBall (m := m) p
-    (by simpa only [brillLindquistEndMap_none] using hmem none)
-  have hpole (i : ι) := image_brillLindquistEnd_some_compl_closedBall (hm i) p hr0 (hmem (some i))
-  -- The exterior of the large ball is disjoint from the small balls.
-  have hnone (i : ι) : Disjoint (brillLindquistEnd m c p none '' (closedBall 0 r)ᶜ)
-      (brillLindquistEnd m c p (some i) '' (closedBall 0 r)ᶜ) := by
-    rw [hinfty, hpole, Set.disjoint_left]
-    intro x hx hx'
-    rw [mem_ofPred_eq] at hx hx'
-    linarith [hfar i, norm_le_norm_add_norm_sub (c i) (x : EuclideanSpace ℝ (Fin n)),
-      norm_sub_rev (c i) (x : EuclideanSpace ℝ (Fin n))]
-  rintro (_ | i) (_ | j) hij
-  · exact (hij rfl).elim
-  · exact hnone j
-  · exact (hnone i).symm
-  · rw [hpole, hpole, Set.disjoint_left]
-    intro x hx hx'
-    rw [mem_ofPred_eq] at hx hx'
-    have h := norm_sub_le_norm_sub_add_norm_sub (c i) (x : EuclideanSpace ℝ (Fin n)) (c j)
-    rw [norm_sub_rev (c i) (x : EuclideanSpace ℝ (Fin n))] at h
-    linarith [hsep i j fun h ↦ hij (congrArg some h)]
 
 /-- **Brill–Lindquist data have `N + 1` asymptotically Euclidean ends.** In dimension `n ≥ 3`, for
 `mᵢ > 0` and `N` distinct points `cᵢ`, the complement of the points `cᵢ` with the Brill–Lindquist
