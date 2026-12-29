@@ -46,6 +46,9 @@ is proper, so properness is partial properness together with quasi-compactness
 * `TauCeti.AdicSpace.IsPartiallyProper.specializingMap`: a partially proper morphism to a locally
   stably sheafy adic space has specializing underlying map.
 * `TauCeti.AdicSpace.IsProper.isPartiallyProper`: proper morphisms are partially proper.
+* `TauCeti.AdicSpace.IsProper.of_isPullback`, `TauCeti.AdicSpace.IsPartiallyProper.of_isPullback`:
+  proper and partially proper morphisms are stable under base change along adic morphisms from
+  locally stably sheafy spaces.
 * `TauCeti.AdicSpace.IsSeparated.isProper_of_universallyClosed_comp_of_surjective`:
   if `f ≫ g` is universally
   closed and `f` is surjective on points, then `g` is proper as soon as it is separated,
@@ -66,8 +69,9 @@ is proper, so properness is partial properness together with quasi-compactness
 ## References
 
 * R. Huber, *Étale cohomology of rigid analytic varieties and adic spaces*, Aspects of
-  Mathematics E30 (1996), §1.2, Definition 1.2.1, and §1.3, Definitions 1.3.2 and 1.3.3 and
-  Lemma 1.3.4.
+  Mathematics E30 (1996), §1.2, Definition 1.2.1 and Proposition 1.2.2, and §1.3, Definitions
+  1.3.2 and 1.3.3 and Lemma 1.3.4.
+* [Stacks, Tag 01W4] for the base change of proper morphisms of schemes.
 -/
 
 public section
@@ -186,6 +190,16 @@ theorem IsSeparated.isProper_of_universallyClosed_comp_of_surjective
     (hfg : UniversallyClosed (f ≫ g)) (hf : Function.Surjective f.hom.base) : IsProper g :=
   ⟨hqc, hft, hg, hfg.of_comp_of_surjective hg.locallyOfWeaklyFiniteType hf⟩
 
+/-- **Base-change stability of properness** (Huber 1996, Proposition 1.2.2 and §1.3; [Stacks,
+Tag 01W4] for schemes): in a pullback square `IsPullback p q f g` with `f : X ⟶ Y` proper,
+`g : Y' ⟶ Y` adic and `Y'` locally stably sheafy, the base change `q : X' ⟶ Y'` is proper. -/
+theorem IsProper.of_isPullback {X' Y' : AdicSpace.{u}} {p : X' ⟶ X} {q : X' ⟶ Y'} {f : X ⟶ Y}
+    {g : Y' ⟶ Y} (hf : IsProper f) (hs : IsPullback p q f g) (hg : IsAdic g)
+    (hY' : Y'.IsLocallyStablySheafy) : IsProper q :=
+  ⟨hf.quasiCompact.of_isPullback hs hf.locallyOfWeaklyFiniteType hg hY',
+    hf.locallyOfPlusWeaklyFiniteType.of_isPullback hs hg hY',
+    hf.isSeparated.of_isPullback hs hg hY', hf.universallyClosed.of_isPullback hs hg hY'⟩
+
 /-! ### Partially proper morphisms -/
 
 /-- **Partially proper morphisms of adic spaces** (Huber 1996, Definition 1.3.3(ii)):
@@ -253,6 +267,15 @@ morphism of adic spaces, with no analyticity hypothesis. -/
 theorem isProper_iff_isPartiallyProper_and_quasiCompact (f : X ⟶ Y) :
     IsProper f ↔ IsPartiallyProper f ∧ QuasiCompact f :=
   ⟨fun hf ↦ ⟨hf.isPartiallyProper, hf.quasiCompact⟩, fun hf ↦ hf.1.isProper hf.2⟩
+
+/-- **Base-change stability of partial properness** (Huber 1996, Proposition 1.2.2 and §1.3): in
+a pullback square `IsPullback p q f g` with `f : X ⟶ Y` partially proper, `g : Y' ⟶ Y` adic and
+`Y'` locally stably sheafy, the base change `q : X' ⟶ Y'` is partially proper. -/
+theorem IsPartiallyProper.of_isPullback {X' Y' : AdicSpace.{u}} {p : X' ⟶ X} {q : X' ⟶ Y'}
+    {f : X ⟶ Y} {g : Y' ⟶ Y} (hf : IsPartiallyProper f) (hs : IsPullback p q f g)
+    (hg : IsAdic g) (hY' : Y'.IsLocallyStablySheafy) : IsPartiallyProper q :=
+  ⟨hf.locallyOfPlusWeaklyFiniteType.of_isPullback hs hg hY',
+    hf.isSeparated.of_isPullback hs hg hY', hf.universallySpecializing.of_isPullback hs hg hY'⟩
 
 /-- `TauCeti.AdicSpace.IsPartiallyProper` as an infimum of morphism properties. -/
 theorem isPartiallyProper_eq : @IsPartiallyProper.{u} = (LocallyOfPlusWeaklyFiniteType ⊓
