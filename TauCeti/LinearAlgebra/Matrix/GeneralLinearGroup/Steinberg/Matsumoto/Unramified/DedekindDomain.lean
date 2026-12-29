@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.DedekindDomain.SInteger
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Matsumoto.Unramified.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Extension
 
-import TauCeti.RingTheory.Valuation.Discrete.LocalizationAtCenter
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ProductFormula
 
 /-!
 # The unramified subgroup of `K₂` of the fraction field of a Dedekind domain
@@ -40,6 +40,8 @@ carries the classes unramified outside `S` to classes unramified outside the pri
 
 ## Main results
 
+* `IsDedekindDomain.HeightOneSpectrum.algebraicK2TameHom_steinbergSymbol_of_valuation_eq_one`: `∂_𝔭`
+  kills the symbols of two units at `𝔭`.
 * `IsDedekindDomain.HeightOneSpectrum.coe_algebraicK2TameHom_steinbergSymbol_of_ord_eq_one`: `∂_𝔭`
   sends `{a, t}` to the class of `a`, for `a ∈ R` outside `𝔭` and `t` of order one at `𝔭`.
 * `TauCeti.AlgebraicK2.map_algebraMap_mem_unramifiedSubgroup`: the image of `K₂(R)` is unramified.
@@ -95,6 +97,15 @@ theorem algebraicK2TameHom_eq_one_iff {x : AlgebraicK2 F} :
     𝔭.algebraicK2TameHom x = 1 ↔ (𝔭.valuation F).algebraicK2TameSymbolHom x = 1 := by
   rw [← map_quotientEquivResidueField_algebraicK2TameHom,
     map_eq_one_iff _ (Units.map_injective (𝔭.quotientEquivResidueField F).injective)]
+
+/-- The tame symbol at `𝔭` kills the Steinberg symbol of two units at `𝔭`. -/
+@[simp]
+theorem algebraicK2TameHom_steinbergSymbol_of_valuation_eq_one {f g : Fˣ}
+    (hf : 𝔭.valuation F f = 1) (hg : 𝔭.valuation F g = 1) (h : Commute f g) :
+    𝔭.algebraicK2TameHom (steinbergSymbol f g h) = 1 :=
+  𝔭.algebraicK2TameHom_eq_one_iff.2 <|
+    (𝔭.valuation F).algebraicK2TameSymbolHom_steinbergSymbol_coe_coe
+      ⟨f, (Valuation.mem_unitGroup_iff _ _ _).2 hf⟩ ⟨g, (Valuation.mem_unitGroup_iff _ _ _).2 hg⟩ h
 
 /-- The tame symbol at `𝔭` sends `{a, t}` to the class of `a`, for `a ∈ R` outside `𝔭` and `t` of
 order one at `𝔭`. -/

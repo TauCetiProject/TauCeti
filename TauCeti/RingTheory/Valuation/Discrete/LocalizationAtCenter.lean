@@ -41,8 +41,6 @@ discrete valuation ring `A_P` it comes from.
 * `Valuation.ord_algebraMap_eq_toNat_ringOrd`: its order on `A` is the order of vanishing along `P`.
 * `TauCeti.finite_setOf_ord_ne_zero_of_isCenteredAt`: for a family of valuations centred at the
   primes of height one of a Noetherian domain, only finitely many are nontrivial at a given element.
-* `IsDedekindDomain.HeightOneSpectrum.finite_setOf_ord_valuation_ne_zero`: an element of the
-  fraction field of a Dedekind domain has nonzero order at only finitely many primes.
 * `TauCeti.exists_eq_div_of_isCenteredAt`: an element without zeros or poles at finitely many of
   them is a fraction of elements of `A` outside the corresponding primes.
 * `TauCeti.exists_ord_eq_one_of_isCenteredAt`: some element without poles has a simple zero at one
@@ -127,31 +125,6 @@ theorem TauCeti.finite_setOf_ord_ne_zero_of_isCenteredAt [IsDomain A] [IsNoether
   rw [← hx, (v q).ord_div (Ideal.algebraMap_ne_zero_of_notMem h.1)
     (Ideal.algebraMap_ne_zero_of_notMem h.2), (hv q).ord_algebraMap_eq_zero h.1,
     (hv q).ord_algebraMap_eq_zero h.2, sub_zero]
-
-/-- An element of the fraction field of a Dedekind domain has nonzero order at only finitely many
-primes. -/
-theorem IsDedekindDomain.HeightOneSpectrum.finite_setOf_ord_valuation_ne_zero
-    [IsDedekindDomain A] (x : K) :
-    {p : IsDedekindDomain.HeightOneSpectrum A | (p.valuation K).ord x ≠ 0}.Finite := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  -- The nonzero primes of `A` are its primes of height one, and the valuation ring at such a prime
-  -- is centred at it.
-  have h1 (p : IsDedekindDomain.HeightOneSpectrum A) : p.asIdeal.height = 1 :=
-    le_antisymm
-      (WithBot.coe_le_coe.1 <| Ideal.height_le_ringKrullDim_of_isPrime.trans
-        (Order.krullDimLE_iff 1 _ |>.1 inferInstance))
-      (Order.one_le_iff_pos.2 (pos_iff_ne_zero.2 (Ideal.height_eq_zero_iff_eq_bot.not.2 p.ne_bot)))
-  let toPrime (p : IsDedekindDomain.HeightOneSpectrum A) :
-      {q : PrimeSpectrum A // q.asIdeal.height = 1} := ⟨⟨p.asIdeal, p.isPrime⟩, h1 p⟩
-  let ofPrime (q : {q : PrimeSpectrum A // q.asIdeal.height = 1}) :
-      IsDedekindDomain.HeightOneSpectrum A :=
-    ⟨q.val.asIdeal, q.val.isPrime, Ideal.ne_bot_of_height_eq_one q.property⟩
-  have hinj : Function.Injective toPrime := fun p q h ↦
-    IsDedekindDomain.HeightOneSpectrum.ext (congrArg (fun q ↦ q.val.asIdeal) h)
-  -- `ofPrime (toPrime p)` is `p` by definition.
-  exact (TauCeti.finite_setOf_ord_ne_zero_of_isCenteredAt
-    (fun q ↦ (ofPrime q).isCenteredAt_valuationSubring) (Units.mk0 x hx)).preimage hinj.injOn
 
 /-- Let `A` be a domain with fraction field `K`, and `v q` a valuation of `K` centred at `q` for
 every prime `q` of height one, where the localizations `A_q` are valuation rings. An element
