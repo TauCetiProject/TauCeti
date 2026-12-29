@@ -74,14 +74,18 @@ theorem isProfiniteExteriorSquare_iff {b : A [⋀^Fin 2]→L[ℤ] W} :
   have hv (v : Fin 2 → A) : ![v 0, v 1] = v := funext fun i ↦ by fin_cases i <;> rfl
   refine forall_congr' fun B ↦ forall₅_congr fun _ _ _ _ _ ↦ forall_congr' fun c ↦ ?_
   let toCLM (φ : W →ₜ+ B) : W →L[ℤ] B := ⟨φ.toAddMonoidHom.toIntLinearMap, φ.continuous_toFun⟩
+  have toCLM_apply (φ : W →ₜ+ B) (x : W) : toCLM φ x = φ x := rfl
   constructor
   · rintro ⟨φ, hφ, huniq⟩
-    refine ⟨toCLM φ, fun v ↦ hv v ▸ hφ (v 0) (v 1), fun ψ hψ ↦ ContinuousLinearMap.ext fun x ↦ ?_⟩
-    exact DFunLike.congr_fun (huniq ψ.toContinuousAddMonoidHom fun a a' ↦ hψ _) x
+    refine ⟨toCLM φ, fun v ↦ ?_, fun ψ hψ ↦ ContinuousLinearMap.ext fun x ↦ ?_⟩
+    · rw [toCLM_apply, ← hv v, hφ]
+    · rw [toCLM_apply, ← huniq ψ.toContinuousAddMonoidHom fun a a' ↦ by simp [hψ],
+        ContinuousLinearMap.coe_toContinuousAddMonoidHom]
   · rintro ⟨φ, hφ, huniq⟩
-    refine ⟨φ.toContinuousAddMonoidHom, fun a a' ↦ hφ _, fun ψ hψ ↦ ?_⟩
+    refine ⟨φ.toContinuousAddMonoidHom, fun a a' ↦ by simp [hφ], fun ψ hψ ↦ ?_⟩
     ext x
-    exact DFunLike.congr_fun (huniq (toCLM ψ) fun v ↦ hv v ▸ hψ (v 0) (v 1)) x
+    rw [ContinuousLinearMap.coe_toContinuousAddMonoidHom, ← toCLM_apply,
+      huniq (toCLM ψ) fun v ↦ by rw [toCLM_apply, ← hv v, hψ]]
 
 /-- **The universal property of the profinite exterior square.** For a compact abelian group `A`, in
 particular a profinite one, the inverse limit `lim_U ∧² (A ⧸ U)` over the open subgroups of `A`,
@@ -109,10 +113,12 @@ theorem IsProfiniteExteriorSquare.existsUnique_continuousLinearEquiv [IsTopologi
   obtain ⟨φ, hφ, hφu⟩ := hb W' b'
   obtain ⟨ψ, hψ, -⟩ := hb' W b
   have h₁ : φ ∘L ψ = .id ℤ W' :=
-    (hb' W' b').unique (fun v ↦ by simp [hφ, hψ]) fun v ↦ rfl
+    (hb' W' b').unique (fun v ↦ by simp [hφ, hψ]) fun v ↦ by simp
   have h₂ : ψ ∘L φ = .id ℤ W :=
-    (hb W b).unique (fun v ↦ by simp [hφ, hψ]) fun v ↦ rfl
-  exact ⟨.ofContinuousLinearMap φ ψ h₁ h₂, hφ, fun e he ↦ ContinuousLinearEquiv.ext <|
-    congrArg (DFunLike.coe : (W →L[ℤ] W') → W → W') (hφu e.toContinuousLinearMap he)⟩
+    (hb W b).unique (fun v ↦ by simp [hφ, hψ]) fun v ↦ by simp
+  refine ⟨.ofContinuousLinearMap φ ψ h₁ h₂, fun v ↦ by simp [hφ], fun e he ↦ ?_⟩
+  ext x
+  rw [ContinuousLinearEquiv.coe_ofContinuousLinearMap,
+    ← hφu e.toContinuousLinearMap fun v ↦ by simp [he], ContinuousLinearEquiv.coe_coe]
 
 end TauCeti

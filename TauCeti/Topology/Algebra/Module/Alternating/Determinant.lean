@@ -31,7 +31,9 @@ variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [TopologicalSpac
 of the matrix. -/
 def detRowContinuousAlternating : (n → R) [⋀^n]→L[R] R where
   __ := detRowAlternating
-  cont := Continuous.matrix_det (A := fun M : Matrix n n R ↦ M) continuous_id
+  -- `detRowAlternating` takes `v` to `det (of v)`, and `of` is the identity on functions.
+  cont := (continuous_matrix fun i j ↦ continuous_apply_apply i j :
+    Continuous (of : (n → n → R) → Matrix n n R)).matrix_det
 
 /-- The value of `detRowContinuousAlternating` is the determinant of the matrix with the given
 rows. -/

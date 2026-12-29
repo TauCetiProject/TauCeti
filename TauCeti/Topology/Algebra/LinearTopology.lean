@@ -97,7 +97,9 @@ instance (priority := 100) int {M : Type*} [AddCommGroup M] [TopologicalSpace M]
   isLinearTopology_iff_hasBasis_submodule.2 <| Filter.hasBasis_iff.2 fun s ↦
     ⟨fun hs ↦ by
       obtain ⟨V, hV⟩ := NonarchimedeanAddGroup.is_nonarchimedean s hs
-      exact ⟨V.toAddSubgroup.toIntSubmodule, V.mem_nhds_zero, hV⟩,
+      refine ⟨V.toAddSubgroup.toIntSubmodule, ?_, ?_⟩
+      · simpa using V.mem_nhds_zero
+      · simpa using hV,
     fun ⟨_, hN, hNs⟩ ↦ Filter.mem_of_superset hN hNs⟩
 
 end IsLinearTopology

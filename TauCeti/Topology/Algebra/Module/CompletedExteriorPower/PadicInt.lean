@@ -73,8 +73,9 @@ noncomputable def detIntAlternating (n : ℕ) : (Fin n → ℤ_[p]) [⋀^Fin n]�
 /-- The value of `detIntAlternating` is the determinant of the matrix with the given rows. -/
 @[simp]
 theorem detIntAlternating_apply {n : ℕ} (v : Fin n → Fin n → ℤ_[p]) :
-    detIntAlternating p n v = Matrix.det v :=
-  detRowContinuousAlternating_apply v
+    detIntAlternating p n v = Matrix.det v := by
+  rw [detIntAlternating, ContinuousAlternatingMap.coe_restrictScalars,
+    detRowContinuousAlternating_apply]
 
 /-- For `n ≠ 0`, every continuous `ℤ`-alternating map of `n` variables from `ℤ_pⁿ` to a Hausdorff
 abelian group factors through the determinant by a unique continuous homomorphism. -/
@@ -84,34 +85,45 @@ theorem existsUnique_forall_apply_det {n : ℕ} [NeZero n] {B : Type*} [AddCommG
   let e (i : Fin n) : Fin n → ℤ_[p] := Pi.single i 1
   have he : detIntAlternating p n e = 1 := by
     have hbe : ⇑(Pi.basisFun ℤ_[p] (Fin n)) = e := funext (Pi.basisFun_apply _ _)
-    rw [detIntAlternating_apply, ← hbe]
-    exact (Pi.basisFun_det_apply _).symm.trans (Module.Basis.det_self _)
+    have hdet : (Matrix.of e).det = 1 := by
+      rw [← hbe, ← Pi.basisFun_det_apply, Module.Basis.det_self]
+    -- `Matrix.of` is the identity on the underlying functions.
+    exact (detIntAlternating_apply p e).trans hdet
   let φ : ℤ_[p] →L[ℤ] B := c.toContinuousLinearMap e 0 ∘L
     ContinuousLinearMap.single ℤ (fun _ : Fin n ↦ ℤ_[p]) 0
   have hφ : φ 1 = c e := by
+    have hupd : Function.update e 0 (Pi.single 0 1) = e := Function.update_eq_self 0 e
     simp only [φ, ContinuousLinearMap.comp_apply, ContinuousLinearMap.single_apply,
-      ContinuousAlternatingMap.toContinuousLinearMap_apply]
-    exact congrArg c (Function.update_eq_self 0 e)
+      ContinuousAlternatingMap.toContinuousLinearMap_apply, hupd]
   refine ⟨φ, fun v ↦ ?_, fun ψ hψ ↦
     ContinuousLinearMap.ext_on _root_.PadicInt.dense_span_int_one ?_⟩
   · -- Both sides are continuous in `v`, so it suffices to compare them on integer matrices.
     refine congrFun (DenseRange.equalizer
       (f := fun (M : Fin n → Fin n → ℤ) i j ↦ (M i j : ℤ_[p]))
       (.piMap fun _ ↦ .piMap fun _ ↦ _root_.PadicInt.denseRange_intCast)
-      (φ.continuous.comp (detIntAlternating p n).cont) c.cont (funext fun M ↦ ?_)) v
+      (φ.continuous.comp (detIntAlternating p n).coe_continuous) c.coe_continuous
+      (funext fun M ↦ ?_)) v
     -- There the pullback of `c` to `ℤⁿ` is a multiple of the determinant.
     let f := c.toAlternatingMap.compLinearMap ((Algebra.linearMap ℤ ℤ_[p]).compLeft (Fin n))
-    have h := DFunLike.congr_fun (f.eq_basis_det_smulRight (Pi.basisFun ℤ (Fin n))) M
+    have hf (N : Fin n → Fin n → ℤ) : f N = c fun i j ↦ (N i j : ℤ_[p]) := by
+      have hN : (fun i ↦ (Algebra.linearMap ℤ ℤ_[p]).compLeft (Fin n) (N i)) =
+          fun i j ↦ (N i j : ℤ_[p]) := by
+        ext i j
+        simp
+      simp [f, hN]
     have hfe : f (Pi.basisFun ℤ (Fin n)) = c e := by
-      refine congrArg c (funext fun i ↦ funext fun j ↦ ?_)
-      by_cases hij : j = i <;> simp [e, hij]
+      have hcast : (fun i j ↦ ((Pi.basisFun ℤ (Fin n) i j : ℤ) : ℤ_[p])) = e := by
+        ext i j
+        by_cases hij : j = i <;> simp [e, hij]
+      rw [hf, hcast]
     have hdet : detIntAlternating p n (fun i j ↦ (M i j : ℤ_[p])) =
-        ((Matrix.det (Matrix.of M) : ℤ) : ℤ_[p]) := by
-      rw [detIntAlternating_apply]
-      exact ((Int.castRingHom ℤ_[p]).map_det M).symm
-    rw [AlternatingMap.smulRight_apply, hfe, Pi.basisFun_det_apply] at h
-    refine ((congrArg φ hdet).trans ?_).trans h.symm
-    rw [← hφ, ← map_smul, zsmul_eq_mul, mul_one]
+        ((Matrix.of M).det : ℤ_[p]) := by
+      rw [detIntAlternating_apply, Int.cast_det]
+      exact congrArg Matrix.det (Matrix.ext fun i j ↦ by simp)
+    have h := DFunLike.congr_fun (f.eq_basis_det_smulRight (Pi.basisFun ℤ (Fin n))) M
+    rw [AlternatingMap.smulRight_apply, hfe, Pi.basisFun_det_apply, hf] at h
+    rw [Function.comp_apply, Function.comp_apply, Function.comp_apply, hdet, h, ← hφ, ← map_smul,
+      zsmul_eq_mul, mul_one]
   · rintro _ rfl
     rw [hφ, ← hψ, he]
 
@@ -136,14 +148,15 @@ noncomputable def completedExteriorPowerEquiv (n : ℕ) [NeZero n] :
   .ofContinuousLinearMap (CompletedExteriorPower.lift (detIntAlternating p n))
     (liftDet p (CompletedExteriorPower.ιMulti ℤ n _))
     ((existsUnique_forall_apply_det p (detIntAlternating p n)).unique
-      (fun v ↦ by simp) fun v ↦ rfl)
+      (fun v ↦ by simp) fun v ↦ by simp)
     (CompletedExteriorPower.hom_ext <| ContinuousAlternatingMap.ext fun v ↦ by simp)
 
 /-- The isomorphism sends a wedge to the determinant. -/
 @[simp]
 theorem completedExteriorPowerEquiv_ιMulti {n : ℕ} [NeZero n] (v : Fin n → Fin n → ℤ_[p]) :
-    completedExteriorPowerEquiv p n (CompletedExteriorPower.ιMulti ℤ n _ v) = Matrix.det v :=
-  (CompletedExteriorPower.lift_ιMulti (detIntAlternating p n) v).trans (detIntAlternating_apply p v)
+    completedExteriorPowerEquiv p n (CompletedExteriorPower.ιMulti ℤ n _ v) = Matrix.det v := by
+  rw [completedExteriorPowerEquiv, ContinuousLinearEquiv.coe_ofContinuousLinearMap,
+    CompletedExteriorPower.lift_ιMulti, detIntAlternating_apply]
 
 /-- The inverse isomorphism sends the determinant of `v` to the wedge of `v`. -/
 @[simp]
@@ -187,7 +200,7 @@ theorem nontrivial_exteriorPower_two : Nontrivial (⋀[ℤ]^2 ℤ_[p]) := by
     (F.restrictScalars ℤ ∘ₗ (Algebra.linearMap ℤ_[p] ℚ_[p]).restrictScalars ℤ)
   have hg : g ![a, b] = 1 := by
     have hrow : (fun i ↦ F (algebraMap ℤ_[p] ℚ_[p] (![a, b] i))) = Pi.basisFun ℚ (Fin 2) :=
-      funext fun i ↦ by rw [← hFv]; fin_cases i <;> rfl
+      funext fun i ↦ by rw [← hFv]; fin_cases i <;> simp [v]
     simp only [g, AlternatingMap.compLinearMap_apply, AlternatingMap.restrictScalars_apply,
       LinearMap.comp_apply, LinearMap.restrictScalars_apply, Algebra.linearMap_apply, hrow]
     rw [← Pi.basisFun_det, Module.Basis.det_self]

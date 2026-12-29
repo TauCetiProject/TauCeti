@@ -37,6 +37,8 @@ theorem LinearMap.eq_of_isOpen_ker_of_dense {R M P I : Type*} [Ring R] [AddCommG
     (hφ : IsOpen (φ.ker : Set M)) (hψ : IsOpen (ψ.ker : Set M)) (h : ∀ i, φ (s i) = ψ (s i)) :
     φ = ψ := by
   -- The maps agree on an open, hence closed, submodule that contains the generators.
+  -- `Submodule.isOpen_mono` needs a commutative ring, so pass to the additive subgroups, which
+  -- have the same underlying sets.
   have hopen : IsOpen ((φ - ψ).ker : Set M) :=
     AddSubgroup.isOpen_mono (H₁ := (φ.ker ⊓ ψ.ker).toAddSubgroup) (H₂ := (φ - ψ).ker.toAddSubgroup)
       (fun x hx ↦ by simp [LinearMap.mem_ker.1 hx.1, LinearMap.mem_ker.1 hx.2]) (hφ.inter hψ)
@@ -62,6 +64,7 @@ theorem ContinuousLinearMap.existsUnique_forall_apply_eq_of_forall_isOpen {R M N
   have hcompat (V W : {V : Submodule R N // IsOpen (V : Set N)}) (hVW : V.val ≤ W.val) :
       Submodule.factor hVW ∘ₗ φ V.val V.property = φ W.val W.property := by
     refine LinearMap.eq_of_isOpen_ker_of_dense hs ?_ (hφo _ _) fun i ↦ by simp [hφ]
+    -- As above, `R` need not be commutative, so argue with the additive subgroups.
     exact AddSubgroup.isOpen_mono (H₁ := (φ V.val V.property).ker.toAddSubgroup)
       (H₂ := (Submodule.factor hVW ∘ₗ φ V.val V.property).ker.toAddSubgroup)
       (LinearMap.ker_le_ker_comp _ _) (hφo _ _)
@@ -70,15 +73,17 @@ theorem ContinuousLinearMap.existsUnique_forall_apply_eq_of_forall_isOpen {R M N
   have heq {y z : N} (hyz : ∀ V : Submodule R N, IsOpen (V : Set N) → V.mkQ y = V.mkQ z) :
       y = z :=
     sub_eq_zero.1 <| TauCeti.IsLinearTopology.eq_zero_of_forall_mem_of_isOpen (R := R)
-      fun V hV ↦ (Submodule.Quotient.eq V).1 (hyz V hV)
+      fun V hV ↦ (Submodule.Quotient.eq V).1 (by simpa only [Submodule.mkQ_apply] using hyz V hV)
+  have hfs (i : I) : f (s i) = c i := heq fun V hV ↦ by rw [hf _ ⟨V, hV⟩, hφ V hV i]
   refine ⟨⟨{ toFun := f
              map_add' := fun x y ↦ heq fun V hV ↦ by simp only [map_add, hf _ ⟨V, hV⟩]
              map_smul' := fun r x ↦ heq fun V hV ↦ by
               simp only [map_smul, hf _ ⟨V, hV⟩, RingHom.id_apply] }, ?_⟩,
-    fun i ↦ heq fun V hV ↦ (hf _ ⟨V, hV⟩).trans (hφ V hV i), fun ψ hψ ↦ ?_⟩
+    hfs, fun ψ hψ ↦ ?_⟩
   · refine (TauCeti.IsLinearTopology.continuous_iff_forall_continuous_mkQ R).2 fun V hV ↦ ?_
     have hcomp : V.mkQ ∘ f = φ V hV := funext fun x ↦ hf x ⟨V, hV⟩
-    exact (congrArg Continuous hcomp).mpr <|
+    -- The kernels of `φ V` as a linear map and as an additive homomorphism are the same set.
+    have hcont : Continuous (φ V hV) :=
       (φ V hV).toAddMonoidHom.continuous_of_isOpen_ker (hφo V hV)
-  · exact ContinuousLinearMap.ext_on hs <| Set.forall_mem_range.2 fun i ↦
-      (hψ i).trans (heq fun V hV ↦ (hf _ ⟨V, hV⟩).trans (hφ V hV i)).symm
+    rwa [← hcomp] at hcont
+  · exact ContinuousLinearMap.ext_on hs <| Set.forall_mem_range.2 fun i ↦ (hψ i).trans (hfs i).symm

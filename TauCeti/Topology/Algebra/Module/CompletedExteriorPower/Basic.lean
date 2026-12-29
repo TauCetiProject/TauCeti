@@ -156,8 +156,8 @@ def linearMapMk {N : Type*} [AddCommMonoid N] [Module R N]
       exteriorPower.map n (Submodule.factor h) ∘ₗ f U hU = f V hV) :
     N →ₗ[R] CompletedExteriorPower R n A where
   toFun x := mk (fun U hU ↦ f U hU x) fun U V hU hV h ↦ LinearMap.congr_fun (hf U V hU hV h) x
-  map_add' x y := ext fun U hU ↦ map_add (f U hU) x y
-  map_smul' r x := ext fun U hU ↦ map_smul (f U hU) r x
+  map_add' x y := ext fun U hU ↦ by simp
+  map_smul' r x := ext fun U hU ↦ by simp
 
 /-- The projections of `linearMapMk f hf` are the prescribed ones. -/
 @[simp]
@@ -184,17 +184,6 @@ private theorem discreteTopology_level (U : Submodule R A) :
 
 attribute [local instance] discreteTopology_level
 
-instance : ContinuousConstSMul R (CompletedExteriorPower R n A) :=
-  ⟨fun r ↦ Topology.IsInducing.subtypeVal.continuous_iff.2 <| continuous_pi fun U ↦
-    (continuous_of_discreteTopology (f := fun y : ⋀[R]^n (A ⧸ U.val) ↦ r • y)).comp
-      ((continuous_apply U).comp continuous_subtypeVal)⟩
-
-instance : IsTopologicalAddGroup (CompletedExteriorPower R n A) where
-  toContinuousAdd :=
-    (inferInstance : IsTopologicalAddGroup (completedExteriorPowerSubmodule R n A)).toContinuousAdd
-  continuous_neg := by simpa only [neg_one_smul] using
-    continuous_const_smul (T := CompletedExteriorPower R n A) (-1 : R)
-
 instance : T2Space (CompletedExteriorPower R n A) :=
   inferInstanceAs (T2Space (completedExteriorPowerSubmodule R n A))
 
@@ -207,8 +196,10 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → CompletedExte
     Continuous f ↔ ∀ (U : Submodule R A) (hU : IsOpen (U : Set A)),
       IsLocallyConstant fun x ↦ proj U hU (f x) := by
   have key : Continuous f ↔ ∀ U : {U : Submodule R A // IsOpen (U : Set A)},
-      Continuous fun x ↦ proj U.val U.property (f x) :=
-    continuous_induced_rng.trans continuous_pi_iff
+      Continuous fun x ↦ proj U.val U.property (f x) := by
+    simp only [proj_apply]
+    -- The topology is by definition the one induced from the product of the discrete levels.
+    exact continuous_induced_rng.trans continuous_pi_iff
   rw [key]
   exact ⟨fun h U hU ↦ (IsLocallyConstant.iff_continuous _).2 (h ⟨U, hU⟩),
     fun h U ↦ (IsLocallyConstant.iff_continuous _).1 (h U.val U.property)⟩
@@ -217,6 +208,18 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → CompletedExte
 theorem isLocallyConstant_proj (U : Submodule R A) (hU : IsOpen (U : Set A)) :
     IsLocallyConstant (proj (n := n) U hU) :=
   continuous_iff.1 continuous_id U hU
+
+instance : ContinuousConstSMul R (CompletedExteriorPower R n A) :=
+  ⟨fun r ↦ continuous_iff.2 fun U hU ↦ by
+    simpa [Function.comp_def] using (isLocallyConstant_proj U hU).comp (r • ·)⟩
+
+instance : IsTopologicalAddGroup (CompletedExteriorPower R n A) where
+  continuous_add := continuous_iff.2 fun U hU ↦ by
+    simpa [Function.comp_def, Pi.add_def] using
+      ((isLocallyConstant_proj (n := n) U hU).comp_continuous continuous_fst).add
+        ((isLocallyConstant_proj U hU).comp_continuous continuous_snd)
+  continuous_neg := by simpa only [neg_one_smul] using
+    continuous_const_smul (T := CompletedExteriorPower R n A) (-1 : R)
 
 /-- The projections have open kernels. -/
 theorem isOpen_ker_proj (U : Submodule R A) (hU : IsOpen (U : Set A)) :
@@ -231,13 +234,14 @@ theorem mem_nhds_iff {x : CompletedExteriorPower R n A} {s : Set (CompletedExter
       {y | proj U hU y = proj U hU x} ⊆ s := by
   refine ⟨fun hs ↦ ?_, fun ⟨U, hU, hs⟩ ↦
     mem_of_superset (((isLocallyConstant_proj U hU).isOpen_fiber _).mem_nhds rfl) hs⟩
+  -- The topology is by definition the one induced from the product of the discrete levels.
   obtain ⟨t, ht, hts⟩ := mem_nhds_induced _ x s |>.1 hs
   rw [nhds_pi, mem_pi'] at ht
   obtain ⟨I, t', ht', hI⟩ := ht
   -- The infimum of the finitely many open submodules involved controls all of them.
   have hopen : IsOpen ((I.inf (·.val) : Submodule R A) : Set A) :=
-    Finset.inf_induction (p := fun U : Submodule R A ↦ IsOpen (U : Set A)) isOpen_univ
-      (fun _ h _ h' ↦ h.inter h') fun U _ ↦ U.property
+    Finset.inf_induction (p := fun U : Submodule R A ↦ IsOpen (U : Set A)) (by simp)
+      (fun _ h _ h' ↦ by simpa only [Submodule.coe_inf] using h.inter h') fun U _ ↦ U.property
   refine ⟨I.inf (·.val), hopen, fun y hy ↦ hts (hI fun U hU ↦ ?_)⟩
   have hle : I.inf (·.val) ≤ U.val := Finset.inf_le (f := Subtype.val) hU
   have hyx : proj U.val U.property y = proj U.val U.property x := by
@@ -256,8 +260,10 @@ instance : IsLinearTopology R (CompletedExteriorPower R n A) := by
 zero is excluded: `⋀[R]^0 (A ⧸ U)` is a copy of `R`. -/
 instance [CompactSpace A] [ContinuousAdd A] [NeZero n] :
     CompactSpace (CompletedExteriorPower R n A) := by
+  -- The quotient by a submodule is the quotient by its underlying additive subgroup.
   have (U : {U : Submodule R A // IsOpen (U : Set A)}) : Finite (A ⧸ U.val) :=
     U.val.toAddSubgroup.quotient_finite_of_isOpen U.property
+  -- The completed exterior power is by definition a subspace of a product of finite spaces.
   refine isCompact_iff_compactSpace.1 (IsClosed.isCompact ?_)
   rw [coe_completedExteriorPowerSubmodule]
   exact isClosed_iInter fun U ↦ isClosed_iInter fun V ↦ isClosed_iInter fun h ↦
@@ -323,7 +329,7 @@ theorem dense_span_range_ιMulti :
   have : Submodule.span R (Set.range (ιMulti R n A)) = (ofExteriorPower R n A).range := by
     rw [LinearMap.range_eq_map, ← exteriorPower.ιMulti_span, Submodule.map_span, ← Set.range_comp]
     simp only [Function.comp_def, ofExteriorPower_ιMulti]
-  rw [this]
+  rw [this, LinearMap.coe_range]
   exact denseRange_ofExteriorPower
 
 /-- Continuous linear maps out of the completed exterior power are equal if they agree on wedges. -/
@@ -332,27 +338,26 @@ theorem hom_ext {N : Type*} [AddCommMonoid N] [Module R N] [TopologicalSpace N] 
     {φ ψ : CompletedExteriorPower R n A →L[R] N}
     (h : φ.compContinuousAlternatingMap (ιMulti R n A) =
       ψ.compContinuousAlternatingMap (ιMulti R n A)) : φ = ψ :=
-  ContinuousLinearMap.ext_on dense_span_range_ιMulti <| Set.forall_mem_range.2 fun v ↦
-    DFunLike.congr_fun h v
+  ContinuousLinearMap.ext_on dense_span_range_ιMulti <| Set.forall_mem_range.2 fun v ↦ by
+    simpa using DFunLike.congr_fun h v
 
 /-- If `A` is topologically generated by one element, its completed exterior powers of degree at
 least two vanish. -/
 theorem subsingleton_of_dense_span_singleton (hn : 2 ≤ n) {a : A}
     (ha : Dense (Submodule.span R {a} : Set A)) : Subsingleton (CompletedExteriorPower R n A) := by
-  have hzero : (ιMulti R n A : (Fin n → A) → CompletedExteriorPower R n A) = 0 := by
-    refine (ιMulti R n A).cont.ext_on (dense_pi Set.univ fun _ _ ↦ ha) continuous_const ?_
+  have hzero : (ιMulti R n A : (Fin n → A) → CompletedExteriorPower R n A) = fun _ ↦ 0 := by
+    refine (ιMulti R n A).coe_continuous.ext_on (dense_pi Set.univ fun _ _ ↦ ha)
+      continuous_const ?_
     intro v hv
     choose r hr using fun i ↦ Submodule.mem_span_singleton.1 (hv i trivial)
     obtain rfl : (fun i ↦ r i • a) = v := funext hr
-    have := (ιMulti R n A).toMultilinearMap.map_smul_univ r fun _ ↦ a
-    refine this.trans ?_
     have h0 : ιMulti R n A (fun _ ↦ a) = 0 :=
       (ιMulti R n A).map_eq_zero_of_eq _ (i := ⟨0, by lia⟩) (j := ⟨1, by lia⟩) rfl (by simp)
-    exact (congrArg _ h0).trans (smul_zero _)
+    rw [ContinuousAlternatingMap.map_smul_univ, h0, smul_zero]
   have hd := dense_span_range_ιMulti (R := R) (n := n) (A := A)
   have hspan : (Submodule.span R (Set.range (ιMulti R n A)) :
       Set (CompletedExteriorPower R n A)) = {0} := by
-    simp [hzero, Pi.zero_def, Set.range_const]
+    simp [hzero, Set.range_const]
   rw [hspan, dense_iff_closure_eq, isClosed_singleton.closure_eq] at hd
   exact Set.subsingleton_univ_iff.1 (hd ▸ Set.subsingleton_singleton)
 
@@ -377,7 +382,7 @@ theorem existsUnique_forall_apply_ιMulti (c : A [⋀^Fin n]→L[R] N) :
     exact isOpen_iInter_of_finite hU
   obtain ⟨β, hβ⟩ := Submodule.exists_compLinearMap_mkQ_eq (W := ⨅ i, U i)
     (α := V.mkQ.compAlternatingMap c.toAlternatingMap) <| Submodule.mem_conormalForms.2 fun v i hv ↦
-      (Submodule.Quotient.mk_eq_zero V).2 (hUc i v ((Submodule.mem_iInf _).1 hv i))
+      by simpa using hUc i v ((Submodule.mem_iInf _).1 hv i)
   set φ := exteriorPower.alternatingMapLinearEquiv β ∘ₗ proj _ hUo
   refine ⟨φ, ?_, fun v ↦ ?_⟩
   · exact Submodule.isOpen_mono (LinearMap.ker_le_ker_comp _ _) (isOpen_ker_proj _ hUo)
@@ -434,13 +439,13 @@ def map (f : A →L[R] A') : CompletedExteriorPower R n A →L[R] CompletedExter
     have hq : Submodule.factor h ∘ₗ Submodule.mapQ (U.comap f.toLinearMap) U f.toLinearMap le_rfl =
         Submodule.mapQ (V.comap f.toLinearMap) V f.toLinearMap le_rfl ∘ₗ
           Submodule.factor (Submodule.comap_mono h) :=
-      Submodule.linearMap_qext _ (LinearMap.ext fun _ ↦ rfl)
+      Submodule.linearMap_qext _ (LinearMap.ext fun _ ↦ by simp)
     simp only [LinearMap.comp_apply]
     rw [← map_factor_proj (Submodule.comap_mono h) (hU.preimage f.continuous)
       (hV.preimage f.continuous), ← LinearMap.comp_apply, ← exteriorPower.map_comp, hq,
       exteriorPower.map_comp, LinearMap.comp_apply]
-  cont := continuous_iff.2 fun U hU ↦
-    (isLocallyConstant_proj _ (hU.preimage f.continuous)).comp
+  cont := continuous_iff.2 fun U hU ↦ by
+    simpa [Function.comp_def] using (isLocallyConstant_proj _ (hU.preimage f.continuous)).comp
       (exteriorPower.map n (Submodule.mapQ (U.comap f.toLinearMap) U f.toLinearMap le_rfl))
 
 /-- The projection of `map n f x` at `U` is computed from the projection of `x` at the preimage of
@@ -549,8 +554,8 @@ theorem equivOfDiscrete_apply (x : ⋀[R]^n A) :
 
 @[simp]
 theorem equivOfDiscrete_symm_ofExteriorPower (x : ⋀[R]^n A) :
-    (equivOfDiscrete R n A).symm (ofExteriorPower R n A x) = x :=
-  (equivOfDiscrete R n A).symm_apply_apply x
+    (equivOfDiscrete R n A).symm (ofExteriorPower R n A x) = x := by
+  rw [← equivOfDiscrete_apply, LinearEquiv.symm_apply_apply]
 
 end Discrete
 
