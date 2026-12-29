@@ -48,6 +48,8 @@ motions that move a point of a manifold continuously to every nearby point.
   parametric inverse function theorem `ContDiffOn.parametric_invFunOn`.
 * `ContDiff.exists_diffeomorph_apply_eq_of_norm_fderiv_sub_id_le`: a uniformly small derivative
   error supplies a global diffeomorphism over a real-like scalar field.
+* `ContDiffBump.exists_diffeomorph_apply_eq_add_smul`: a translation `x ↦ x + ρ x • v` cut off by
+  a bump function `ρ` is a `C^n` diffeomorphism when `v` is small.
 * `TauCeti.exists_diffeomorph_family_apply_eq_add`: a jointly smooth family of diffeomorphisms of
   `E` supported in a ball `B(c, r)` and carrying `c` to `c + d` for every small `d`.
 * `TauCeti.exists_diffeomorph_smul_eq_smul`: a compactly supported diffeomorphism of `E`, in a
@@ -322,6 +324,36 @@ theorem exists_diffeomorph_apply_eq_of_norm_fderiv_sub_id_le {𝕜 : Type*}
 
 end ContDiff
 
+namespace ContDiffBump
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- **A cut-off translation.** For a smooth bump function `ρ` on a finite-dimensional real normed
+space `E` there is `δ > 0` such that, for every vector `v` with `‖v‖ < δ`, the map
+`x ↦ x + ρ x • v` is a `C^n` diffeomorphism of `E`, `1 ≤ n`. -/
+theorem exists_diffeomorph_apply_eq_add_smul {c : E} (ρ : ContDiffBump c) {n : ℕ∞} (hn : 1 ≤ n) :
+    ∃ δ > 0, ∀ v : E, ‖v‖ < δ →
+      ∃ Θ : E ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E, ∀ x, Θ x = x + ρ x • v := by
+  obtain ⟨L, hL⟩ := ContDiff.lipschitzWith_of_hasCompactSupport ρ.hasCompactSupport
+    (ρ.contDiff (n := 1)) one_ne_zero
+  refine ⟨1 / (L + 1), by positivity, fun v hv ↦ ?_⟩
+  -- `x ↦ ρ x • v` is a perturbation of the identity of Lipschitz constant `L * ‖v‖ < 1`.
+  have hlip : LipschitzWith (L * ‖v‖₊) fun x ↦ ρ x • v := by
+    refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
+    rw [dist_eq_norm, ← sub_smul, norm_smul, ← dist_eq_norm, NNReal.coe_mul, coe_nnNorm,
+      mul_right_comm]
+    exact mul_le_mul_of_nonneg_right (hL.dist_le_mul x y) (norm_nonneg _)
+  have hlt : L * ‖v‖₊ < 1 := by
+    rw [← NNReal.coe_lt_coe, NNReal.coe_mul, coe_nnNorm, NNReal.coe_one]
+    calc (L : ℝ) * ‖v‖ ≤ L * (1 / (L + 1)) := by gcongr
+      _ < 1 := by
+        rw [mul_one_div, div_lt_one (by positivity)]
+        linarith
+  exact ⟨hlip.idAddDiffeomorph hlt (ρ.contDiff.smul contDiff_const) (by exact_mod_cast hn),
+    fun x ↦ by simp only [LipschitzWith.coe_idAddDiffeomorph]⟩
+
+end ContDiffBump
+
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -335,40 +367,20 @@ theorem exists_diffeomorph_family_apply_eq_add (c : E) {r : ℝ} (hr : 0 < r) {n
     ∃ δ > 0, ∃ τ : E → E ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E,
       ContDiff ℝ n (fun q : E × E ↦ τ q.1 q.2) ∧ (∀ d, ∀ p ∉ ball c r, τ d p = p) ∧
         τ 0 = Diffeomorph.refl 𝓘(ℝ, E) E n ∧ ∀ d, ‖d‖ < δ → τ d c = c + d := by
-  -- The bump `ρ` in the point, supported in `B(c, r)`, and its Lipschitz constant `L`.
+  -- The bump `ρ` in the point, supported in `B(c, r)`, and the size `B` of the translations it
+  -- cuts off to diffeomorphisms.
   let ρ : ContDiffBump c := ⟨r / 2, r, by positivity, by linarith⟩
-  obtain ⟨L, hL⟩ := ContDiff.lipschitzWith_of_hasCompactSupport ρ.hasCompactSupport
-    (ρ.contDiff (n := 1)) one_ne_zero
-  -- The bump `χ` in the parameter, of radius `B` with `L * B < 1`.
-  set B : ℝ := 1 / (2 * (L + 1)) with hB
-  have hB0 : 0 < B := by positivity
-  have hLB : (L : ℝ) * B < 1 := by
-    rw [hB, mul_one_div, div_lt_one (by positivity)]
-    linarith [L.coe_nonneg]
+  obtain ⟨B, hB0, hρ⟩ := ρ.exists_diffeomorph_apply_eq_add_smul hn
+  -- The bump `χ` in the parameter, of radius `B`.
   let χ : ContDiffBump (0 : E) := ⟨B / 2, B, by positivity, by linarith⟩
   let κ : E → E := fun d ↦ χ d • d
-  have hκ (d : E) : ‖κ d‖ < B ∨ κ d = 0 := by
+  have hκ (d : E) : ‖κ d‖ < B := by
     by_cases hd : ‖d‖ < B
-    · left
-      calc ‖κ d‖ = χ d * ‖d‖ := by rw [norm_smul, Real.norm_of_nonneg χ.nonneg]
+    · calc ‖κ d‖ = χ d * ‖d‖ := by rw [norm_smul, Real.norm_of_nonneg χ.nonneg]
         _ ≤ 1 * ‖d‖ := mul_le_mul_of_nonneg_right χ.le_one (norm_nonneg d)
         _ < B := by rwa [one_mul]
-    · right
-      simp [κ, χ.zero_of_le_dist (by simpa using hd)]
-  -- Each `p ↦ p + ρ p • κ d` is a perturbation of the identity of Lipschitz constant below `1`.
-  have hlip (d : E) : LipschitzWith (L * ‖κ d‖₊) fun p ↦ ρ p • κ d := by
-    refine LipschitzWith.of_dist_le_mul fun p q ↦ ?_
-    rw [dist_eq_norm, ← sub_smul, norm_smul, ← dist_eq_norm, NNReal.coe_mul, coe_nnNorm,
-      mul_right_comm]
-    exact mul_le_mul_of_nonneg_right (hL.dist_le_mul p q) (norm_nonneg _)
-  have hlt (d : E) : L * ‖κ d‖₊ < 1 := by
-    rcases hκ d with h | h
-    · rw [← NNReal.coe_lt_coe, NNReal.coe_mul, coe_nnNorm, NNReal.coe_one]
-      exact (mul_le_mul_of_nonneg_left h.le L.coe_nonneg).trans_lt hLB
-    · simp [h]
-  let τ (d : E) : E ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E :=
-    (hlip d).idAddDiffeomorph (hlt d) (ρ.contDiff.smul contDiff_const) (by exact_mod_cast hn)
-  have hτ (d p : E) : τ d p = p + ρ p • κ d := rfl
+    · simp [κ, χ.zero_of_le_dist (by simpa using hd), hB0]
+  choose τ hτ using fun d ↦ hρ (κ d) (hκ d)
   refine ⟨B / 2, by positivity, τ, ?_, fun d p hp ↦ ?_, ?_, fun d hd ↦ ?_⟩
   · simp only [hτ]
     exact contDiff_snd.add ((ρ.contDiff.comp contDiff_snd).smul
