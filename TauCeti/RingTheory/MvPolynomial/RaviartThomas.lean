@@ -169,6 +169,14 @@ theorem finrank_raviartThomas {K : Type*} [Field K] [Fintype σ] [Nonempty σ] (
     finrank_polyFieldsTotalDegreeLE, h₂] at h
   rw [raviartThomas_def, h]
 
+/-- In one variable the Raviart–Thomas space is the full space of fields of
+degree at most `k + 1`. -/
+theorem raviartThomas_eq_polyFieldsTotalDegreeLE_of_unique {K : Type*} [Field K]
+    [Unique σ] (k : ℕ) :
+    raviartThomas σ K k = polyFieldsTotalDegreeLE σ K (k + 1) := by
+  apply Submodule.eq_of_le_of_finrank_eq (raviartThomas_le_polyFieldsTotalDegreeLE_succ k)
+  simp [finrank_raviartThomas, finrank_polyFieldsTotalDegreeLE]
+
 /-- The divergence maps `RT_k` into `P_k`. -/
 theorem map_polyDivergence_raviartThomas_le [Fintype σ] (k : ℕ) :
     (raviartThomas σ R k).map polyDivergence ≤ restrictTotalDegree σ R k := by
