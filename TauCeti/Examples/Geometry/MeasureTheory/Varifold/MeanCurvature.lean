@@ -78,6 +78,9 @@ theorem firstVariation_sphere (m : ℕ) {X : E → E} (hX : ContDiff ℝ 1 X) :
   · simp
   congr 1
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  -- The goal is stated with the inner product of `TangentSpace 𝓘(ℝ, E) x`, where the mean curvature
+  -- vector lies. This space and its inner product are `E` and its inner product by definition, but
+  -- `inner_neg_left` does not rewrite across that, so compute in `E` and conclude by `exact`.
   have h := congrArg (fun u : E ↦ -⟪u, X x⟫_ℝ) (immersionMeanCurvatureVector_subtypeVal_sphere hn x)
   exact h.trans (by rw [inner_neg_left, neg_neg])
 
@@ -102,8 +105,9 @@ theorem not_isStationary_sphere (hn : n ≠ 0) :
   have : Nontrivial E := nontrivial_of_finrank_pos (R := ℝ) (by
     rw [Fact.out (p := finrank ℝ E = n + 1)]; exact n.succ_pos)
   obtain ⟨x, hx⟩ := NormedSpace.sphere_nonempty (x := (0 : E)) (r := 1).2 zero_le_one
-  have h0 := (immersionMeanCurvatureVector_subtypeVal_sphere hn ⟨x, hx⟩).symm.trans
-    (h.meanCurvatureVector_eq_zero ⟨x, hx⟩)
+  have h0 := h.meanCurvatureVector_eq_zero ⟨x, hx⟩
+  rw [immersionMeanCurvatureVector_subtypeVal_sphere hn] at h0
+  -- `h0` is now `-x = 0` in `TangentSpace 𝓘(ℝ, E) x`, which is `E` by definition.
   exact ne_zero_of_mem_unit_sphere (⟨x, hx⟩ : SE) (neg_eq_zero.1 h0)
 
 end Sphere

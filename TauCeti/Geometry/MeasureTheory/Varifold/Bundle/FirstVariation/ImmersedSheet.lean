@@ -83,30 +83,32 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 local notation "∇N" => leviCivitaConnection J N
 local notation "Hf" => immersionMeanCurvatureVector (I := I) ∇N f
 
-/-- **Tangential divergence along a submanifold.** Along a `C²` isometric immersion `f : M → N`, the
-divergence of a `C¹` field `X` of `N` over the tangent spaces of `M` is the divergence on `M` of its
-tangential part `df^* X` minus `k ⟪H, X⟫`, where `H` is the mean curvature vector (the average, not
-the trace, of the second fundamental form) and `k = dim M`. The metric of `M` is `C¹` because `f` is
-isometric (`ContMDiff.isContMDiffRiemannianBundle_of_inner_mfderiv`), but this is an instance
-argument, since `divergence` cannot be stated without it. -/
+/-- **Tangential divergence along a submanifold.** If `f : M → N` is `C²` at `x` and isometric near
+`x`, and `X` is a field of `N` which is `C¹` at `f x`, then the divergence of `X` over the tangent
+space of `M` at `x` is the divergence on `M` of its tangential part `df^* X` minus `k ⟪H, X⟫`, where
+`H` is the mean curvature vector (the average, not the trace, of the second fundamental form) and
+`k = dim M`. If `f` is `C²` and isometric everywhere, then the metric of `M` is `C¹`
+(`ContMDiff.isContMDiffRiemannianBundle_of_inner_mfderiv`), but this is an instance argument, since
+`divergence` cannot be stated without it. -/
 theorem tangentialDivergence_immersionLift_eq_divergence_sub_meanCurvature
     [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
-    (hi : ∀ x, Injective (mfderiv I J f x)) (hf : ContMDiff I J 2 f)
-    (hg : ∀ x (v w : TangentSpace I x), ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ)
-    (hX : ContMDiff J J.tangent 1 (fun y ↦ (⟨y, X y⟩ : TangentBundle J N))) (x : M) :
-    tangentialDivergence J X (immersionLift I J (hi x)) =
+    {x : M} (hx : Injective (mfderiv I J f x)) (hf : ContMDiffAt I J 2 f x)
+    (hg : ∀ᶠ y in 𝓝 x, ∀ v w : TangentSpace I y,
+      ⟪mfderiv I J f y v, mfderiv I J f y w⟫_ℝ = ⟪v, w⟫_ℝ)
+    (hX : ContMDiffAt J J.tangent 1 (fun y ↦ (⟨y, X y⟩ : TangentBundle J N)) (f x)) :
+    tangentialDivergence J X (immersionLift I J hx) =
       divergence I (fun y ↦ (mfderiv I J f y).adjoint (X (f y))) x -
         (finrank ℝ E : ℝ) * ⟪Hf x, X (f x)⟫_ℝ := by
-  obtain ⟨a, ha, hsum⟩ := exists_basis_tangentialDivergence_immersionLift_eq_sum I J (hi x)
-    (hf.mdifferentiable two_ne_zero x) ((hX _).mdifferentiableAt one_ne_zero)
+  obtain ⟨a, ha, hsum⟩ := exists_basis_tangentialDivergence_immersionLift_eq_sum I J hx
+    (hf.mdifferentiableAt two_ne_zero) (hX.mdifferentiableAt one_ne_zero)
     (W := fun y ↦ X (f y)) (.of_forall fun _ ↦ rfl)
-  have ho : Orthonormal ℝ a := orthonormal_iff_ite.2 fun i j ↦ by rw [← hg, ha]
+  have ho : Orthonormal ℝ a := orthonormal_iff_ite.2 fun i j ↦ by rw [← hg.self_of_nhds, ha]
   rw [hsum]
   simpa only [Basis.coe_toOrthonormalBasis] using
     sum_inner_alongMap_eq_divergence_sub_meanCurvature
       (isMetricCompatible_leviCivitaConnection J)
       ((isTorsionFree_iff_torsion_eq_zero _).2 (torsion_leviCivitaConnection_eq_zero J))
-      (hf x) ((hX.comp (hf.of_le one_le_two)) x) (.of_forall fun y v w ↦ (hg y v w).symm)
+      hf (hX.comp x (hf.of_le one_le_two)) (hg.mono fun y hy v w ↦ (hy v w).symm)
       (a.toOrthonormalBasis ho)
 
 /-- The pairing of the mean curvature vector of a submanifold with a `C¹` field is continuous. -/
@@ -130,7 +132,8 @@ theorem _root_.TauCeti.continuous_inner_immersionMeanCurvatureVector (hf : ContM
     (continuous_immersionLift I J hi (hf.of_le one_le_two))
   refine ((hdiv.sub htan).const_mul (finrank ℝ E : ℝ)⁻¹).congr fun x ↦ ?_
   rw [Pi.sub_apply, comp_apply,
-    tangentialDivergence_immersionLift_eq_divergence_sub_meanCurvature hi hf hg hX, sub_sub_cancel,
+    tangentialDivergence_immersionLift_eq_divergence_sub_meanCurvature (hi x) (hf x)
+      (.of_forall hg) (hX _), sub_sub_cancel,
     inv_mul_cancel_left₀ (Nat.cast_ne_zero.2 hE)]
 
 section Integral
@@ -168,7 +171,8 @@ theorem firstVariation_immersionMeasure_eq_integral_inner_meanCurvature
   rw [firstVariation_immersionMeasure I J hi _ m X
     (continuous_immersionLift I J hi hf₁).aemeasurable
     (continuous_tangentialDivergence J hX).aestronglyMeasurable]
-  simp_rw [tangentialDivergence_immersionLift_eq_divergence_sub_meanCurvature hi hf hg hX]
+  simp_rw [fun x ↦ tangentialDivergence_immersionLift_eq_divergence_sub_meanCurvature (hi x) (hf x)
+    (.of_forall hg) (hX _)]
   rw [integral_sub (integrable_divergence hXt hXtc) hint, integral_divergence_eq_zero hXt hXtc,
     integral_const_mul]
   ring
@@ -282,15 +286,16 @@ theorem immersionMeanCurvatureVector_eq_zero_of_isStationary
   obtain ⟨χ, -, hχ⟩ := (SmoothBumpFunction.nhds_basis_tsupport (I := J) (f x₀)).mem_iff.1 hW
   have hχ₁ : ContMDiff J 𝓘(ℝ) 1 χ := χ.contMDiff_of_isManifold
   have hχK {x : M} (hx : f x ∈ tsupport χ) : x ∈ K := hWK (hχ hx)
+  -- An equation in the model space `F`, which is `TangentSpace J y` by definition: supports are
+  -- taken in `F`, while the scalar action is that of the tangent space.
+  have hχY {y : N} (hy : y ∉ tsupport χ) : (χ y • Y y : F) = 0 := by
+    rw [image_eq_zero_of_notMem_tsupport hy]
+    exact zero_smul ℝ (Y y)
   have hXc : HasCompactSupport (β := F) fun x ↦ χ (f x) • Y (f x) :=
-    .intro (β := F) hKc fun x hx ↦ by
-      rw [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hχK h)]
-      exact zero_smul ℝ (Y (f x))
+    .intro (β := F) hKc fun x hx ↦ hχY fun h ↦ hx (hχK h)
   have hint := (isStationary_iff J _).1 hs (fun y ↦ χ y • Y y)
     (hχ₁.smul_section hY)
-    (.intro (β := F) χ.hasCompactSupport fun y hy ↦ by
-      rw [image_eq_zero_of_notMem_tsupport hy]
-      exact zero_smul ℝ (Y y))
+    (.intro (β := F) χ.hasCompactSupport fun y hy ↦ hχY hy)
   rw [firstVariation_immersionMeasure_eq_integral_inner_meanCurvature
     (X := fun y ↦ χ y • Y y) hi hf hg (hχ₁.smul_section hY) hXc,
     neg_eq_zero, mul_eq_zero,

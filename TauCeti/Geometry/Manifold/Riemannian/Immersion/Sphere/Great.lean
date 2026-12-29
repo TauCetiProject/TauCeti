@@ -51,14 +51,13 @@ theorem inner_mfderiv_unitSphereMap (L : E →ₗᵢ[ℝ] F) (x : sphere (0 : E)
     mvfderiv_coe_comp_unitSphereMap, mvfderiv_coe_comp_unitSphereMap, L.inner_map_map,
     inner_tangentSpace_sphere]
 
-variable [FiniteDimensional ℝ E]
-
 /-- **Great spheres are totally geodesic**: their second fundamental form in the unit sphere is
 zero. -/
 @[simp]
 theorem immersionSecondFundamentalFormAt_unitSphereMap (L : E →ₗᵢ[ℝ] F) (x : sphere (0 : E) 1) :
     immersionSecondFundamentalFormAt (I := 𝓡 n) (leviCivitaConnection (𝓡 N) (sphere (0 : F) 1))
       L.unitSphereMap x = 0 := by
+  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
   refine ContinuousLinearMap.ext fun v ↦ ContinuousLinearMap.ext fun w ↦ ?_
   set B := immersionSecondFundamentalFormAt (I := 𝓡 n)
     (leviCivitaConnection (𝓡 N) (sphere (0 : F) 1)) L.unitSphereMap x v w with hB
