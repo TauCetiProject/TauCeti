@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convex.Function
 import TauCeti.Analysis.Calculus.IntervalIntegral.SymmetricAverage
 import Mathlib.Analysis.Convex.Continuous
 import TauCeti.Analysis.Convex.Quasiconvex
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Probability.Cdf
 import TauCeti.Topology.Order.ProjIcc
 

@@ -43,13 +43,6 @@ section NormedSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {r x : ℝ}
 
-/-- Reflection symmetry on the averaging window gives equal averages at opposite centers. -/
-theorem intervalAverage_neg_sub_add_of_even (he : ∀ t ∈ uIcc (x - r) (x + r), f (-t) = f t) :
-    ⨍ t in -x - r..-x + r, f t = ⨍ t in x - r..x + r, f t := by
-  have h := intervalIntegral.integral_congr (μ := volume) he
-  rw [intervalIntegral.integral_comp_neg, neg_add', neg_sub', sub_neg_eq_add] at h
-  simp only [interval_average_eq, add_sub_sub_cancel, h]
-
 variable [CompleteSpace E]
 
 /-- The derivative of a symmetric interval average with respect to the center is the centered
@@ -89,7 +82,8 @@ theorem _root_.ContinuousAt.tendsto_intervalAverage_sub_add (hf : ContinuousAt f
   · simp [interval_average_eq, ← two_mul, smul_smul, mul_comm]
   · simp [← two_smul ℝ (f x), smul_smul]
 
-/-- A Lipschitz constant on the window controls the derivative of the moving average. -/
+/-- A Lipschitz constant on an open neighborhood of the averaging window bounds the norm of
+the derivative of the moving average. -/
 theorem _root_.LipschitzOnWith.norm_deriv_intervalAverage_sub_add_le {K : NNReal} {s : Set ℝ}
     (hf : LipschitzOnWith K f s) (hs : IsOpen s) (h : uIcc (x - r) (x + r) ⊆ s) :
     ‖deriv (fun y ↦ ⨍ t in y - r..y + r, f t) x‖ ≤ K := by
@@ -116,9 +110,10 @@ theorem _root_.ConcaveOn.intervalAverage_sub_add {f : ℝ → ℝ} {r : ℝ} {s 
 
 open Metric
 
-/-- On compact subsets of an open domain, symmetric averaging of a locally Lipschitz
-graph preserves in the limit every integral with continuous integrand in position,
-height and slope. This includes weighted arc length. -/
+/-- Let `f` be a locally Lipschitz function on an open subset of `ℝ` with values in a
+finite-dimensional real normed space. On compact subsets of the domain, integrals of continuous
+functions of position, height and slope for the symmetric averages converge to the corresponding
+integrals for `f`. This includes weighted arc length. -/
 theorem _root_.LocallyLipschitzOn.tendsto_integral_intervalAverage_sub_add_deriv
     {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [NormedAddCommGroup G] [NormedSpace ℝ G] {f : ℝ → E} {s k : Set ℝ}
