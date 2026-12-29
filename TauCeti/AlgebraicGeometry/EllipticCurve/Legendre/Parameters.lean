@@ -12,6 +12,7 @@ public import Mathlib.Logic.Equiv.Defs
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 import Mathlib.Data.Fintype.Perm
 import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # The six Legendre parameters of an ordered split cubic
@@ -46,6 +47,11 @@ parameters, different from `0` and `1`, only when `λ` is.
 * `TauCeti.legendreParameters_mul_eq_one`: for `λ ≠ 0, 1`, the labels `(0, 1)`, `(2, 3)` and
   `(4, 5)` are reciprocal pairs.
 * `TauCeti.map_legendreParameters`: ring homomorphisms commute with the tuple.
+* `TauCeti.range_legendreParameters_of_sq_sub_self_add_one_eq_zero`: if `λ² - λ + 1 = 0`, the
+  entries are `λ` and `1 - λ`.
+* `TauCeti.range_legendreParameters_of_eq_neg_one_or`: for `λ = -1, 2, 1 / 2`, the entries are
+  `-1`, `2` and `1 / 2`.
+* `TauCeti.legendreParameters_injective`: for every other `λ ≠ 0, 1`, the six entries are distinct.
 * `TauCeti.legendreRootOrder_bijective`: the six labels enumerate the orders of three roots.
 * `TauCeti.sub_div_sub_eq_legendreParameters`: the parameter of the `i`-th order of the roots
   `e` is the `i`-th entry of the tuple at `λ = (e 2 - e 0) / (e 1 - e 0)`.
@@ -146,6 +152,51 @@ theorem map_legendreParameters {L F : Type*} [DivisionRing L] [FunLike F K L]
   fin_cases i <;> simp
 
 end DivisionRing
+
+/-! ### Coincidences among the six parameters -/
+
+section Field
+
+variable {K : Type*} [Field K] {l : K}
+
+/-- At a root of `l² - l + 1` the six Legendre parameters are `l` and `1 - l`. -/
+theorem range_legendreParameters_of_sq_sub_self_add_one_eq_zero (hl : l ^ 2 - l + 1 = 0) :
+    Set.range (legendreParameters l) = {l, 1 - l} := by
+  have h₀ : l ≠ 0 := by rintro rfl; simp at hl
+  have h₁ : l - 1 ≠ 0 := fun h ↦ one_ne_zero (α := K) (by linear_combination hl - l * h)
+  have h₁' : 1 - l ≠ 0 := sub_ne_zero.mpr (sub_ne_zero.mp h₁).symm
+  have e₁ : l⁻¹ = 1 - l := by rw [← mul_eq_one_iff_inv_eq₀ h₀]; linear_combination -hl
+  have e₃ : (1 - l)⁻¹ = l := by rw [← mul_eq_one_iff_inv_eq₀ h₁']; linear_combination -hl
+  have e₄ : l / (l - 1) = 1 - l := by rw [div_eq_iff h₁]; linear_combination hl
+  have e₅ : (l - 1) / l = l := by rw [div_eq_iff h₀]; linear_combination -hl
+  ext m
+  simp only [legendreParameters_def, e₁, e₃, e₄, e₅, Matrix.range_cons, Matrix.range_empty,
+    Set.mem_union, Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_empty_iff_false]
+  tauto
+
+/-- The six Legendre parameters attached to `-1`, `2` or `1 / 2` are `-1`, `2` and `1 / 2`. -/
+theorem range_legendreParameters_of_eq_neg_one_or (h2 : (2 : K) ≠ 0)
+    (hl : l = -1 ∨ l = 2 ∨ l = 2⁻¹) :
+    Set.range (legendreParameters l) = {-1, 2, 2⁻¹} := by
+  refine subset_antisymm ?_ ?_
+  · rintro _ ⟨i, rfl⟩
+    fin_cases i <;> simp <;> grind
+  · -- the labels at which `-1`, `2` and `1 / 2` occur
+    simp only [Set.insert_subset_iff, Set.singleton_subset_iff]
+    rcases hl with rfl | rfl | rfl
+    · exact ⟨⟨0, by simp⟩, ⟨2, by simp; norm_num⟩, ⟨3, by simp; norm_num⟩⟩
+    · exact ⟨⟨2, by simp; norm_num⟩, ⟨0, by simp⟩, ⟨1, by simp⟩⟩
+    · exact ⟨⟨5, by simp; grind⟩, ⟨1, by simp⟩, ⟨0, by simp⟩⟩
+
+/-- Away from the parameters above `0` and `1728`, the six Legendre parameters are distinct. -/
+theorem legendreParameters_injective (h₀ : l ≠ 0) (h₁ : l ≠ 1) (hl : l ^ 2 - l + 1 ≠ 0)
+    (hl' : ¬(l = -1 ∨ l = 2 ∨ l = 2⁻¹)) : Function.Injective (legendreParameters l) := by
+  refine .of_lt_imp_ne fun i j hij h ↦ ?_
+  -- the numerator of each of the fifteen differences is, up to sign, a product of the nonzero
+  -- factors `l`, `l - 1`, `l + 1`, `l - 2`, `2 l - 1` and `l ^ 2 - l + 1`
+  fin_cases i <;> fin_cases j <;> simp at hij h <;> grind
+
+end Field
 
 /-! ### The six orders of three roots -/
 

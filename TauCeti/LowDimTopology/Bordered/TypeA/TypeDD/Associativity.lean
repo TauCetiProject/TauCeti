@@ -355,7 +355,7 @@ private theorem exists_matrixAct_lTensor_typeABoxModule_eq_zero
       fun _ => Or.inl rfl⟩
   · obtain ⟨K₁, hK₁⟩ := P.exists_forall_ge_typeABoxModule_act_eq_zero Mm hM ⟨L, hL⟩
     obtain ⟨K₂, hK₂⟩ := (P.rTensor ιE hE hι hιι hsum).exists_forall_ge_typeABoxModule_act_eq_zero
-      (Mm.lTensor hE) hME ⟨L, fun l hl => P.rTensor_coeff_eq_zero (hL l hl)⟩
+      (Mm.lTensor hE) hME (P.exists_forall_ge_rTensor_coeff_eq_zero ⟨L, hL⟩)
     refine ⟨K₁ + K₂ + 1, fun n hn => ?_, fun n hn => ?_⟩
     · rw [UngradedAInfinityRightModule.matrixAct_eq_zero_of_act_eq_zero _ _
         (UngradedAInfinityRightModule.lTensor_act_eq_zero_of_le _ hE hK₁ n (by omega)),
@@ -454,7 +454,7 @@ theorem typeABoxDifferential_lTensor_typeABoxModule (hdB : IsUngradedDGAlgebra d
           (Mm.lTensor hE) φ) := by
   have hME := Mm.exists_forall_ge_lTensor_act_eq_zero hE hM
   have h' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → (P.rTensor ιE hE hι hιι hsum).coeff k = 0 :=
-    h.imp_right fun ⟨K, hK⟩ => ⟨K, fun k hk => P.rTensor_coeff_eq_zero (hK k hk)⟩
+    h.imp_right P.exists_forall_ge_rTensor_coeff_eq_zero
   -- Cut each entry along the idempotents of `E`, which sum to `1`.
   have hdecomp (t : E ⊗[R] M) : t = ∑ u, (LinearMap.mulRight R (ιE u)).rTensor M t := by
     induction t using TensorProduct.inductionOn with

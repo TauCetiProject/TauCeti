@@ -152,6 +152,17 @@ theorem cohomologyMap_mk (f : DGAlgHom hA hB) (z : hA.cycles) :
       Ideal.Quotient.mk hB.boundaries.asIdeal (f.cyclesMap z) :=
   Ideal.quotient_map_mkₐ ..
 
+/-- The underlying additive map of `f.cohomologyMap` agrees with the general additive-chain-map
+descent `IsDGAlgebra.cohomologyMap`. -/
+theorem cohomologyMap_toAddMonoidHom (f : DGAlgHom hA hB) :
+    f.cohomologyMap.toAlgHom.toRingHom.toAddMonoidHom =
+      hA.cohomologyMap hB f.toAlgHom.toRingHom.toAddMonoidHom f.map_d :=
+  Ideal.Quotient.addMonoidHom_ext fun z ↦ by
+    simp only [AlgHom.toRingHom_eq_coe, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
+      RingHom.coe_coe, GradedAlgHom.coe_toAlgHom, cohomologyMap_mk, IsDGAlgebra.cohomologyMap_mk]
+    refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
+    simp [cyclesMap_apply_coe]
+
 /-- Passage to cohomology sends the identity DG algebra morphism to the identity graded algebra
 homomorphism. -/
 @[simp]
@@ -283,22 +294,29 @@ theorem exists_mem_d_eq_and_apply_eq (f : DGAlgHom hA hB) (hf : Function.Surject
   · rw [hA.toIsNonUnitalDGAlgebra.map_decompose, DirectSum.decompose_of_mem_same _ hzp]
   · rw [map_directSumDecompose 𝒜 ℬ, DirectSum.decompose_of_mem_same _ hcp]
 
+/-- Two DG algebra morphisms induce the same graded algebra homomorphism on cohomology exactly when
+their underlying additive chain maps induce the same additive map. -/
+private theorem cohomologyMap_eq_iff_toAddMonoidHom (f g : DGAlgHom hA hB) :
+    f.cohomologyMap = g.cohomologyMap ↔
+      hA.cohomologyMap hB f.toAlgHom.toRingHom.toAddMonoidHom f.map_d =
+        hA.cohomologyMap hB g.toAlgHom.toRingHom.toAddMonoidHom g.map_d := by
+  rw [← cohomologyMap_toAddMonoidHom, ← cohomologyMap_toAddMonoidHom]
+  exact ⟨fun h ↦ by rw [h], fun h ↦ GradedAlgHom.ext fun x ↦ by simpa using DFunLike.congr_fun h x⟩
+
 /-- Two DG algebra morphisms induce the same map on cohomology exactly when their difference sends
 every cycle to a boundary. -/
 theorem cohomologyMap_eq_iff (f g : DGAlgHom hA hB) :
     f.cohomologyMap = g.cohomologyMap ↔ ∀ z ∈ hA.cycles, f z - g z ∈ LinearMap.range dB := by
-  simp only [GradedAlgHom.ext_iff, Ideal.Quotient.mk_surjective.forall, f.cohomologyMap_mk,
-    g.cohomologyMap_mk, ← sub_eq_zero (b := Ideal.Quotient.mk _ (g.cyclesMap _)), ← map_sub,
-    hB.quotientMk_eq_zero_iff, hB.mem_boundaries, Subalgebra.coe_sub, cyclesMap_apply_coe,
-    Subtype.forall]
+  rw [cohomologyMap_eq_iff_toAddMonoidHom, IsDGAlgebra.cohomologyMap_eq_iff]
+  simp
 
 /-- **Homotopy invariance.** Chain homotopic DG algebra morphisms induce the same map on
 cohomology: if `f - g = d s + s d` for a linear map `s : A → B`, then `f` and `g` agree on
 cohomology. -/
 theorem cohomologyMap_eq_of_homotopy (f g : DGAlgHom hA hB) (s : A →ₗ[R] B)
     (hs : ∀ a, f a - g a = dB (s a) + s (dA a)) : f.cohomologyMap = g.cohomologyMap :=
-  (cohomologyMap_eq_iff f g).mpr fun z hz ↦ ⟨s z, by rw [hs, hA.mem_cycles.mp hz, map_zero,
-    add_zero]⟩
+  (cohomologyMap_eq_iff_toAddMonoidHom f g).mpr
+    (hA.cohomologyMap_eq_of_homotopy hB _ _ s.toAddMonoidHom fun a ↦ by simpa using hs a)
 
 end DGAlgHom
 
