@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Pulling back annihilators
@@ -171,11 +172,13 @@ finite-dimensional space `V` is the pullback of one in `Φ` along a given inject
 theorem exists_mem_comp_eq_of_dualCoannihilator_eq_bot [FiniteDimensional k V]
     {Φ : Submodule k (Module.Dual k W)} (hΦ : Φ.dualCoannihilator = ⊥) {T : V →ₗ[k] W}
     (hT : Function.Injective T) (φ : Module.Dual k V) : ∃ ψ ∈ Φ, ψ ∘ₗ T = φ := by
-  have h : (Φ.map T.dualMap).dualCoannihilator = ⊥ := (Submodule.eq_bot_iff _).2 fun v hv ↦
-    hT <| eq_of_forall_apply_eq_of_dualCoannihilator_eq_bot hΦ fun ψ hψ ↦ by
-      simpa using (mem_dualCoannihilator v).1 hv _ (mem_map_of_mem hψ)
-  rw [dualCoannihilator_eq_bot_iff] at h
-  exact mem_map.1 (h ▸ mem_top (x := φ))
+  obtain ⟨f, rfl⟩ := LinearMap.dualMap_surjective_of_injective hT φ
+  have hsep (w : W) (hw : w ≠ 0) : ∃ ψ ∈ (Φ : Set (Module.Dual k W)), ψ w ≠ 0 := by
+    by_contra! h
+    exact hw (eq_of_forall_apply_eq_of_dualCoannihilator_eq_bot hΦ (by simpa using h))
+  obtain ⟨ψ, hψ, he⟩ := f.exists_mem_span_eqOn hsep T.range
+  rw [span_eq] at hψ
+  exact ⟨ψ, hψ, LinearMap.ext fun v ↦ he (T.mem_range_self v)⟩
 
 end Submodule
 

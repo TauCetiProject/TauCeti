@@ -44,7 +44,7 @@ the projections onto `F`; if `V` is finite-dimensional then `F = V` and the elem
 ## Main results
 
 * `TauCeti.IsAnalyticIntertwiningFamily.exists_surjective`: a simple constituent of the fibre at `a`
-  is a quotient of a submodule of `W`.
+  that `F` meets is a quotient of a submodule of `W`.
 * `TauCeti.IsAnalyticIntertwiningFamily.of_adjoin_eq_top`: it is enough to check that the actions
   are analytic, and that `L` is stable, on elements generating `A`.
 
@@ -57,6 +57,7 @@ the projections onto `F`; if `V` is finite-dimensional then `F = V` and the elem
 public section
 
 open Filter Topology Module
+open Submodule (comp_mem_weakJetFamilies)
 
 namespace TauCeti
 
@@ -76,7 +77,7 @@ structure IsAnalyticIntertwiningFamily (L : Submodule 𝕜 (Dual 𝕜 W))
   /-- The actions on `V` are analytic at `a`. -/
   action_mem (r : A) (v : V) : (fun x ↦ T x r v) ∈ analyticSections 𝕜 V a
   /-- The maps to `W` are analytic at `a`, with derivatives in `W`. -/
-  apply_mem (v : F) : (fun x ↦ E x v) ∈ weakJetFamilies L a
+  apply_mem (v : F) : (fun x ↦ E x v) ∈ L.weakJetFamilies a
   /-- If `r` takes `v ∈ F` to vectors of `F` for all parameters near `a`, then the maps to `W`
   intertwine the actions of `r` on `v` for parameters near `a`. -/
   eventually_apply_action (r : A) (v : F) (hr : ∀ᶠ x in 𝓝 a, T x r v ∈ F) :
@@ -108,7 +109,7 @@ algebra `A` if they hold for the elements of a set generating it. -/
 theorem of_adjoin_eq_top {G : Set A} (hG : Algebra.adjoin 𝕜 G = ⊤)
     (hL : ∀ r ∈ G, ∀ ℓ ∈ L, ℓ ∘ₗ Algebra.lsmul 𝕜 𝕜 W r ∈ L)
     (hT : ∀ r ∈ G, ∀ v, (fun x ↦ T x r v) ∈ analyticSections 𝕜 V a)
-    (hE : ∀ v, (fun x ↦ E x v) ∈ weakJetFamilies L a)
+    (hE : ∀ v, (fun x ↦ E x v) ∈ L.weakJetFamilies a)
     (hET : ∀ (r : A) (v : F), (∀ᶠ x in 𝓝 a, T x r v ∈ F) →
       ∀ᶠ x in 𝓝 a, ∀ h : T x r v ∈ F, E x ⟨T x r v, h⟩ = r • E x v) :
     IsAnalyticIntertwiningFamily L T E a := by
@@ -170,12 +171,12 @@ theorem exists_surjective [FiniteDimensional 𝕜 F] (h : IsAnalyticIntertwining
   obtain ⟨r₂, hr₂, hr₂F⟩ := hFr t
   have hF : ∀ᶠ x in 𝓝 a, T x (r₂ * (r₁ * r)) u₀ ∈ F := by
     filter_upwards [(eventually_all_finset t).2 hr₂] with x hx
-    rw [map_mul, mul_apply_eq_comp]
-    exact (Submodule.span_le.2 hx : _ ≤ F.comap (T x r₂)) (ht x)
+    rw [map_mul, mul_apply_eq_comp, ← Submodule.mem_comap]
+    exact Submodule.span_le.2 (fun v hv ↦ Submodule.mem_comap.2 (hx v hv)) (ht x)
   -- The image of `u₀` is an analytic section with values in `F`, whose jets vanish.
   obtain ⟨p, hp⟩ := F.subtype.exists_leftInverse_of_injective F.ker_subtype
-  have hpF {u : V} (hu : u ∈ F) : (p u : V) = u :=
-    congrArg Subtype.val (LinearMap.congr_fun hp ⟨u, hu⟩)
+  have hpF {u : V} (hu : u ∈ F) : (p u : V) = u := by
+    simpa using congrArg Subtype.val (LinearMap.congr_fun hp ⟨u, hu⟩)
   have hs : (fun x ↦ p (T x (r₂ * (r₁ * r)) u₀)) ∈ analyticSections 𝕜 F a :=
     apply_mem_of_mem_analyticSections (E := fun _ ↦ p) (fun _ hf _ ↦ smul_mem_analyticSections hf)
       (fun v ↦ const_mem_analyticSections (p v)) (h.action_mem _ _)

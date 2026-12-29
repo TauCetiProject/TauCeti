@@ -337,27 +337,29 @@ theorem IsStable.operator_mem {A : CommutingAction M G} {U : GKSubmodule M} (hU 
   · exact hU g hv
 
 /-- The `(𝔤, K)`-submodule given by a subspace stable under the operators of a joint action. -/
-def ofOperatorMem (A : CommutingAction M G) (U : Submodule k V)
+def gkSubmoduleOfOperatorMem (A : CommutingAction M G) (U : Submodule k V)
     (hU : ∀ i, ∀ v ∈ U, A.operator i v ∈ U) : GKSubmodule M where
   toLieSubmodule := { U with lie_mem := fun {x v} hv ↦ hU (.inl x) v hv }
   apply_mem g v hv := hU (.inr (.inl g)) v hv
 
 @[simp]
-theorem mem_ofOperatorMem {A : CommutingAction M G} {U : Submodule k V}
-    {hU : ∀ i, ∀ v ∈ U, A.operator i v ∈ U} {v : V} : v ∈ A.ofOperatorMem U hU ↔ v ∈ U :=
+theorem mem_gkSubmoduleOfOperatorMem {A : CommutingAction M G} {U : Submodule k V}
+    {hU : ∀ i, ∀ v ∈ U, A.operator i v ∈ U} {v : V} :
+    v ∈ A.gkSubmoduleOfOperatorMem U hU ↔ v ∈ U :=
   Iff.rfl
 
-theorem isStable_ofOperatorMem (A : CommutingAction M G) (U : Submodule k V)
-    (hU : ∀ i, ∀ v ∈ U, A.operator i v ∈ U) : A.IsStable (A.ofOperatorMem U hU) :=
+theorem isStable_gkSubmoduleOfOperatorMem (A : CommutingAction M G) (U : Submodule k V)
+    (hU : ∀ i, ∀ v ∈ U, A.operator i v ∈ U) : A.IsStable (A.gkSubmoduleOfOperatorMem U hU) :=
   fun g v hv ↦ hU (.inr (.inr g)) v hv
 
 /-- Irreducibility in terms of the operators of the joint action. -/
 theorem isIrreducible_iff_operator : A.IsIrreducible ↔ Nontrivial V ∧
     ∀ U : Submodule k V, (∀ i, ∀ v ∈ U, A.operator i v ∈ U) → U ≠ ⊥ → U = ⊤ := by
   refine ⟨fun h ↦ ⟨h.nontrivial, fun U hU hne ↦ ?_⟩, fun h ↦ ⟨h.1, fun U hU hne ↦ ?_⟩⟩
-  · have := h.eq_top _ (A.isStable_ofOperatorMem U hU) fun h0 ↦ hne <|
-      (Submodule.eq_bot_iff U).2 fun v hv ↦ GKSubmodule.mem_bot.1 (h0 ▸ mem_ofOperatorMem.2 hv)
-    exact eq_top_iff.2 fun v _ ↦ mem_ofOperatorMem.1 (this ▸ GKSubmodule.mem_top v)
+  · have := h.eq_top _ (A.isStable_gkSubmoduleOfOperatorMem U hU) fun h0 ↦ hne <|
+      (Submodule.eq_bot_iff U).2 fun v hv ↦
+        GKSubmodule.mem_bot.1 (h0 ▸ mem_gkSubmoduleOfOperatorMem.2 hv)
+    exact eq_top_iff.2 fun v _ ↦ mem_gkSubmoduleOfOperatorMem.1 (this ▸ GKSubmodule.mem_top v)
   · have := h.2 U.toLieSubmodule.toSubmodule (fun i v hv ↦ hU.operator_mem i hv) fun h0 ↦ hne <|
       GKSubmodule.ext fun v ↦ by
         rw [GKSubmodule.mem_bot, ← Submodule.mem_bot k, ← h0, LieSubmodule.mem_toSubmodule,
@@ -380,7 +382,7 @@ theorem isSubquotientOf_iff_operator : B.IsSubquotientOf A ↔
         (f.map_ρ_apply g u)
     · exact hf.isIntertwining g u
   · rintro ⟨U, hU, f, hf, hs⟩
-    refine ⟨A.ofOperatorMem U hU, A.isStable_ofOperatorMem U hU,
+    refine ⟨A.gkSubmoduleOfOperatorMem U hU, A.isStable_gkSubmoduleOfOperatorMem U hU,
       ⟨{ f with map_lie' := fun {x u} ↦ hf (.inl x) u }, fun g u ↦ ?_⟩,
       ⟨fun g u ↦ hf (.inr (.inr g)) u⟩, hs⟩
     exact (congrArg f (Subtype.ext (M.submodule_ρ_apply_coe _ g u))).trans (hf (.inr (.inl g)) u)

@@ -84,7 +84,7 @@ theorem IsSubquotientOf.of_analyticFamily [Monoid G] {A₀ : CommutingAction M�
         ∀ v ∈ F i, FreeAlgebra.lift 𝕜 (T a) r v = v)
     {E : ∀ i, P → F i →ₗ[𝕜] W} {S : ι → Set P} (hS : ∀ i, IsPreconnected (S i))
     (ha : ∀ i, a ∈ S i) (hE : ∀ i v, ∀ ℓ ∈ L, AnalyticOnNhd 𝕜 (fun x ↦ ℓ (E i x v)) (S i))
-    (hEa : ∀ i v, (fun x ↦ E i x v) ∈ weakJetFamilies L a)
+    (hEa : ∀ i v, (fun x ↦ E i x v) ∈ L.weakJetFamilies a)
     (hEb : ∀ i, ∃ b ∈ S i, Function.Injective (E i b))
     (hET : ∀ i (r : FreeAlgebra 𝕜 (𝔤 ⊕ K ⊕ G)) (v : F i),
       (∀ᶠ x in 𝓝 a, FreeAlgebra.lift 𝕜 (T x) r v ∈ F i) →
@@ -121,11 +121,17 @@ theorem IsSubquotientOf.of_analyticFamily [Monoid G] {A₀ : CommutingAction M�
       simpa using hT j v
   -- `R` acts on `U` through the restricted operators, compatibly with the inclusion and with `q`.
   let ρ (i : 𝔤 ⊕ K ⊕ G) : Module.End 𝕜 U := (A₀.operator i).restrict (hU i)
-  have hUR (r : R) (u : U) : (FreeAlgebra.lift 𝕜 ρ r u : V) = FreeAlgebra.lift 𝕜 (T a) r u :=
-    hTa ▸ FreeAlgebra.map_lift_apply (T := U.subtype) (fun _ _ ↦ rfl) r u
+  have hUR (r : R) (u : U) : (FreeAlgebra.lift 𝕜 ρ r u : V) = FreeAlgebra.lift 𝕜 (T a) r u := by
+    rw [hTa]
+    exact FreeAlgebra.map_lift_apply (T := U.subtype)
+      (fun i u ↦ by rw [LinearMap.restrict_apply, Submodule.subtype_apply, Submodule.subtype_apply])
+      r u
+  have hqρ (i) (u : U) : q (ρ i u) = B.operator i (q u) := by
+    rw [LinearMap.restrict_apply]
+    exact hq i u
   obtain ⟨Z, f, hf⟩ := hfam.exists_surjective hL (hS i) (ha i) hb (hE i) hEb (hFr i)
     (fun r u hu ↦ hUR r ⟨u, hu⟩ ▸ Subtype.property _)
-    (fun r u ↦ (congrArg q (Subtype.ext (hUR r u).symm)).trans (FreeAlgebra.map_lift_apply hq r u))
+    (fun r u ↦ (congrArg q (Subtype.ext (hUR r u).symm)).trans (FreeAlgebra.map_lift_apply hqρ r u))
     hu₀F hd
   refine isSubquotientOf_iff_operator.2 ⟨Z.restrictScalars 𝕜,
     fun i w hw ↦ hWι i w ▸ Z.smul_mem _ hw, f.restrictScalars 𝕜, fun i z ↦ ?_, hf⟩
