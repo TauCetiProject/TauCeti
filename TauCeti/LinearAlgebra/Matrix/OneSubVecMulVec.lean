@@ -226,8 +226,8 @@ theorem isUnit_one_add_vecMulVec {S : Type*} [Ring S] {u v : n → S} (h : v ⬝
 
 /-- **Conjugating a rank-one perturbation of the identity.** Conjugating `1 + u vᵀ` by an
 invertible matrix `g` gives `1 + (g u) (vᵀ g⁻¹)`. -/
-theorem GeneralLinearGroup.coe_mul_one_add_vecMulVec_mul_inv {S : Type*} [Ring S] (g : GL n S)
-    (u v : n → S) :
+theorem GeneralLinearGroup.coe_mul_one_add_vecMulVec_mul_inv {S : Type*} [Semiring S]
+    (g : GL n S) (u v : n → S) :
     (g : Matrix n n S) * (1 + vecMulVec u v) * ((g⁻¹ : GL n S) : Matrix n n S) =
       1 + vecMulVec ((g : Matrix n n S) *ᵥ u) (v ᵥ* ((g⁻¹ : GL n S) : Matrix n n S)) := by
   rw [Matrix.mul_add, Matrix.add_mul, Matrix.mul_one, Units.mul_inv, mul_vecMulVec, vecMulVec_mul]

@@ -162,19 +162,12 @@ private theorem exists_mem_coe_eq_one_add_vecMulVec_of_apply_eq_zero {v w : n �
   -- Split `v = v' + v k eₖ` with `v' k = 0`, and write `v = (v' + eₖ) + (v k - 1) eₖ`.
   set v' := Function.update v k 0 with hv'
   have hvk : v' k = 0 := by simp [hv']
+  have hv : v = v' + Pi.single k (v k) := by
+    rw [hv', Pi.update_eq_sub_add_single, Pi.single_zero, add_zero, sub_add_cancel]
   have hwv' : w ⬝ᵥ v' = 0 := by
-    have hv : v = v' + Pi.single k (v k) := by
-      ext j
-      rcases eq_or_ne j k with rfl | hj
-      · simp [hv']
-      · simp [hv', hj]
     rwa [hv, dotProduct_add, dotProduct_single, hk, zero_mul, add_zero] at hwv
-  have hv : v = (v' + Pi.single k 1) + Pi.single k (v k - 1) := by
-    ext j
-    rcases eq_or_ne j k with rfl | hj
-    · simp [hv']
-    · simp [hv', hj]
-  rw [hv]
+  rw [show v = (v' + Pi.single k 1) + Pi.single k (v k - 1) by
+    rwa [Pi.single_sub, add_add_sub_cancel]]
   refine exists_mem_coe_eq_one_add_vecMulVec_add_left (by simp [hk])
     ?_ (exists_mem_coe_eq_one_add_single_vecMulVec hk hw _)
   -- `t = 1 + v' eₖᵀ` sends `eₖ` to `v' + eₖ` and fixes `w`, so it conjugates `1 + eₖ w` to
@@ -191,7 +184,7 @@ private theorem exists_mem_coe_eq_one_add_vecMulVec_of_apply_eq_zero {v w : n �
     rw [add_mulVec, one_mulVec, vecMulVec_mulVec, single_dotProduct, Pi.single_eq_same, one_mul,
       MulOpposite.op_one, one_smul, add_comm]
   have h₂ : w ᵥ* (1 - vecMulVec v' (Pi.single k 1)) = w := by
-    rw [vecMul_sub, vecMul_one, vecMul_vecMulVec, hwv', zero_smul, sub_zero]
+    rw [vecMul_one_sub_vecMulVec, hwv', zero_smul, sub_zero]
   rw [Units.val_mul, Units.val_mul, eb, GeneralLinearGroup.coe_mul_one_add_vecMulVec_mul_inv, et,
     et', h₁, h₂]
 
