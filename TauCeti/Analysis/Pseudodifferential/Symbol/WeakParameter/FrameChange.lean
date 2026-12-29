@@ -129,8 +129,8 @@ section Expansion
 
 /-- **The terms of the frame change**: the weakly parameter-dependent symbol
 `((-i)^k / k!) ∑_{|w| = k} Φ ∘ ∂_ξ^w a ∘ ∂_x^w Ψ` of frequency order `m - k`
-(`TauCeti.WeakParameterSymbol.coefficient_frameChangeTerm`), whose value at the parameter `r` is the
-term `TauCeti.Symbol.frameChangeTermCLM` for `a(r)`. -/
+(`TauCeti.WeakParameterSymbol.coefficient_frameChangeTerm_eq_sum`), whose value at the parameter
+`r` is the term `TauCeti.Symbol.frameChangeTermCLM` for `a(r)`. -/
 def frameChangeTerm (k : ℕ) :
     WeakParameterSymbol n R V W d m →ₗ[ℂ] WeakParameterSymbol n R V' W' d (m - k) :=
   symbolMap (s := fun μ ↦ μ - k) (fun _ ↦ Symbol.frameChangeTermCLM hΦ hΨ k)
@@ -143,6 +143,13 @@ def frameChangeTerm (k : ℕ) :
 theorem eval_frameChangeTerm (k : ℕ) (a : WeakParameterSymbol n R V W d m) (r : ℂ) :
     (frameChangeTerm hΦ hΨ k a).eval r = Symbol.frameChangeTermCLM hΦ hΨ k (a.eval r) :=
   eval_symbolMap ..
+
+@[simp]
+theorem coefficient_frameChangeTerm (k : ℕ) (a : WeakParameterSymbol n R V W d m)
+    (p : CoordinateSpace n × CoordinateSpace n) (r : ℂ) :
+    (frameChangeTerm hΦ hΨ k a).coefficient p r =
+      (Φ p.1).comp (((a.eval r).sharpTerm (Symbol.ofSpatial Ψ hΨ) k).coefficient p) :=
+  (coefficient_symbolMap ..).trans (Symbol.coefficient_frameChangeTermCLM ..)
 
 @[simp]
 theorem toSymbol_frameChangeTerm (k : ℕ) (a : WeakParameterSymbol n R V W d m) {r : ℂ}
@@ -161,24 +168,21 @@ theorem iteratedDerivSymbol_frameChangeTerm (k : ℕ) (a : WeakParameterSymbol n
   iteratedDerivSymbol_symbolMap ..
 
 /-- The closed form of the terms of the frame change. -/
-theorem coefficient_frameChangeTerm (k : ℕ) (a : WeakParameterSymbol n R V W d m)
+theorem coefficient_frameChangeTerm_eq_sum (k : ℕ) (a : WeakParameterSymbol n R V W d m)
     (x ξ : CoordinateSpace n) (r : ℂ) :
     (frameChangeTerm hΦ hΨ k a).coefficient (x, ξ) r = ((-Complex.I) ^ k / k.factorial : ℂ) •
       ∑ w : Fin k → Fin n, (Φ x).comp
         ((mixedDeriv [] (List.ofFn w) (a.eval r).coefficient x ξ).comp
           (coordinateDeriv (List.ofFn w) Ψ x)) := by
-  rw [← coefficient_eval, eval_frameChangeTerm, Symbol.coefficient_frameChangeTermCLM,
-    Symbol.coefficient_sharpTerm_ofSpatial, ContinuousLinearMap.comp_smul,
-    ContinuousLinearMap.comp_finsetSum]
+  rw [coefficient_frameChangeTerm, Symbol.coefficient_sharpTerm_ofSpatial,
+    ContinuousLinearMap.comp_smul, ContinuousLinearMap.comp_finsetSum]
 
 /-- The leading term of the frame change is `Φ(x) a(x, ξ, r) Ψ(x)`, the transformation law of a
 `Hom`-valued function on the cotangent bundle. -/
-@[simp]
 theorem coefficient_frameChangeTerm_zero (a : WeakParameterSymbol n R V W d m)
     (p : CoordinateSpace n × CoordinateSpace n) (r : ℂ) :
     (frameChangeTerm hΦ hΨ 0 a).coefficient p r =
       (Φ p.1).comp ((a.coefficient p r).comp (Ψ p.1)) := by
-  rw [← coefficient_eval, eval_frameChangeTerm]
   simp
 
 variable [CompleteSpace V]
@@ -202,7 +206,7 @@ theorem isAsymptoticSum_frameChange (a : WeakParameterSymbol n R V W d m) :
         Symbol.coefficient_sharpRemainder_congr hΨs hΨs (Symbol.coefficient_inclusion h b) rfl])
     (fun j ↦ by linarith) a
   refine ⟨inclusion (by simp) le_rfl c, funext fun p ↦ funext fun r ↦ ?_⟩
-  simp [c, ← coefficient_eval (frameChangeTerm hΦ hΨ _ a), ContinuousLinearMap.comp_finsetSum]
+  simp [c, ContinuousLinearMap.comp_finsetSum]
 
 end Expansion
 
