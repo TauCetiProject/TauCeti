@@ -17,7 +17,9 @@ category of quasicoherent sheaves by a symmetric monoidal functor, compatibly wi
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.toQuasicoherent`: the fully faithful
-  symmetric monoidal inclusion;
+  symmetric monoidal inclusion, with its braided monoidal structure
+  `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.toQuasicoherentBraided`, whose unit and tensor
+  comparisons are identities of the underlying sheaves of modules;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pullbackToQuasicoherentIso`: the inclusion
   commutes with pullback;
 * `TauCeti.AlgebraicGeometry.QuasicoherentSheaf.isFiniteLocallyFree`: the property of a
@@ -43,7 +45,7 @@ variable (X : Scheme.{u})
 namespace FiniteLocallyFreeSheaf
 
 /-- The fully faithful symmetric monoidal inclusion of finite locally free sheaves into
-quasicoherent sheaves. -/
+quasicoherent sheaves. Its monoidal structure is `toQuasicoherentBraided`. -/
 abbrev toQuasicoherent : FiniteLocallyFreeSheaf X ⥤ QuasicoherentSheaf X :=
   ObjectProperty.ιOfLE fun E hE ↦ E.isQuasicoherent_of_isFiniteLocallyFree hE
 
@@ -61,6 +63,14 @@ particular it preserves finite biproducts, and so finite products and coproducts
 instance : (toQuasicoherent X).Additive where
   map_add := rfl
 
+-- Quasi-coherence is a monoidal property for the category structure of `X.Modules`, which
+-- instance search does not find through `QuasicoherentSheaf X`, so it is passed explicitly.
+/-- The inclusion of finite locally free sheaves into quasicoherent sheaves is braided monoidal. -/
+instance toQuasicoherentBraided : (toQuasicoherent X).Braided :=
+  @ObjectProperty.instBraidedFullSubcategoryιOfLE X.Modules _ _ _ _ _ _
+    (Scheme.Modules.isMonoidal_isQuasicoherent X)
+    fun E hE ↦ E.isQuasicoherent_of_isFiniteLocallyFree hE
+
 @[simp]
 theorem toQuasicoherent_obj_obj (E : FiniteLocallyFreeSheaf X) :
     ((toQuasicoherent X).obj E).obj = E.obj :=
@@ -69,6 +79,34 @@ theorem toQuasicoherent_obj_obj (E : FiniteLocallyFreeSheaf X) :
 @[simp]
 theorem toQuasicoherent_map_hom {E F : FiniteLocallyFreeSheaf X} (f : E ⟶ F) :
     ((toQuasicoherent X).map f).hom = f.hom :=
+  rfl
+
+-- Mathlib's `ObjectProperty.ιOfLE_ε`, `ιOfLE_η`, `ιOfLE_μ` and `ιOfLE_δ` do not rewrite the
+-- following comparisons, for the reason given at `toQuasicoherentBraided`.
+/-- The unit comparison of `toQuasicoherent X` is the identity of `𝒪_X`. -/
+@[simp]
+theorem toQuasicoherent_ε_hom :
+    (Functor.LaxMonoidal.ε (toQuasicoherent X)).hom = 𝟙 (𝟙_ X.Modules) :=
+  rfl
+
+/-- The inverse unit comparison of `toQuasicoherent X` is the identity of `𝒪_X`. -/
+@[simp]
+theorem toQuasicoherent_η_hom :
+    (Functor.OplaxMonoidal.η (toQuasicoherent X)).hom = 𝟙 (𝟙_ X.Modules) :=
+  rfl
+
+/-- The tensor comparison of `toQuasicoherent X` is the identity of the underlying tensor
+product. -/
+@[simp]
+theorem toQuasicoherent_μ_hom (E F : FiniteLocallyFreeSheaf X) :
+    (Functor.LaxMonoidal.μ (toQuasicoherent X) E F).hom = 𝟙 (E.obj ⊗ F.obj) :=
+  rfl
+
+/-- The inverse tensor comparison of `toQuasicoherent X` is the identity of the underlying tensor
+product. -/
+@[simp]
+theorem toQuasicoherent_δ_hom (E F : FiniteLocallyFreeSheaf X) :
+    (Functor.OplaxMonoidal.δ (toQuasicoherent X) E F).hom = 𝟙 (E.obj ⊗ F.obj) :=
   rfl
 
 variable {X} in
