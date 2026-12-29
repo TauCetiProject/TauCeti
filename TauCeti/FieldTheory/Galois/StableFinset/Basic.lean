@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.Galois.FixedField
+public import Mathlib.FieldTheory.Galois.Basic
 public import TauCeti.RingTheory.Invariant.Basic
 import TauCeti.FieldTheory.Galois.IsGaloisGroup
 

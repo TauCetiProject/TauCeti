@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Basic
 public import Mathlib.CategoryTheory.Functor.Derived.LeftDerived
 public import Mathlib.CategoryTheory.Localization.DerivabilityStructure.Derives
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivabilityStructure
+import TauCeti.Algebra.Homology.DerivedCategory.KInjective
 import TauCeti.Algebra.Homology.DerivedCategory.Localization
 import TauCeti.CategoryTheory.Functor.Derived.LeftDerived.Precomp
 import TauCeti.CategoryTheory.Localization.DerivabilityStructure.Derives
@@ -26,6 +27,10 @@ quasi-isomorphisms between K-flat complexes to quasi-isomorphisms. Then (the fir
 * `F` on homotopy categories, followed by `DerivedCategory.Qh`, has a left derived functor
   `D(C) ⥤ D(D)` with respect to quasi-isomorphisms
   (`CategoryTheory.Functor.hasLeftDerivedFunctor_mapHomotopyCategory_comp_Qh_of_isKFlat`);
+* a functor `LF : D(C) ⥤ D(D)` with a natural transformation `Qh ⋙ LF ⟶ F ⋙ Qh` is such a left
+  derived functor as soon as every K-flat complex receives a quasi-isomorphism from a K-flat
+  complex on which the transformation is invertible
+  (`CategoryTheory.Functor.isLeftDerivedFunctor_of_isIso_app_quotient_obj_of_isKFlat`);
 * every such left derived functor is absolute, i.e. stays a left derived functor after
   postcomposition with an arbitrary functor
   (`CategoryTheory.Functor.isLeftDerivedFunctor_comp_of_isKFlat`), and its comparison map is an
@@ -105,6 +110,38 @@ theorem hasLeftDerivedFunctor_mapHomotopyCategory_comp_Qh_of_isKFlat :
     (HomologicalComplex.homotopyEquivalences _ _) Qh _ _ (HomologicalComplex.quasiIso _ _)]
   have := (derives_quotient_comp_mapHomotopyCategory_comp_Qh F hF).hasPointwiseLeftDerivedFunctor
   infer_instance
+
+include hF in
+/-- **Recognizing a K-flat left derived functor.** If `F` sends quasi-isomorphisms between K-flat
+complexes to quasi-isomorphisms, then a functor `LF : D(C) ⥤ D(D)` with a natural transformation
+`α : Qh ⋙ LF ⟶ F ⋙ Qh` (with `F` applied on homotopy categories) is a left derived functor of `F`
+as soon as every K-flat complex `P` receives a quasi-isomorphism `R ⟶ P` from a K-flat complex `R`
+on which `α` is invertible. Both `LF` and `F` invert such a quasi-isomorphism, so `α` is then
+invertible on every K-flat complex. -/
+theorem isLeftDerivedFunctor_of_isIso_app_quotient_obj_of_isKFlat [HasDerivedCategory.{w} C]
+    {LF : DerivedCategory C ⥤ DerivedCategory D}
+    (α : Qh ⋙ LF ⟶ F.mapHomotopyCategory (.up ℤ) ⋙ Qh)
+    (hα : ∀ (P : CochainComplex C ℤ) [P.IsKFlat], ∃ (R : CochainComplex C ℤ) (π : R ⟶ P)
+      (_ : QuasiIso π) (_ : R.IsKFlat), IsIso (α.app ((HomotopyCategory.quotient _ _).obj R))) :
+    LF.IsLeftDerivedFunctor α (HomotopyCategory.quasiIso C (.up ℤ)) := by
+  rw [isLeftDerivedFunctor_iff_precomp_of_isLocalization (HomotopyCategory.quotient _ _)
+    (HomologicalComplex.homotopyEquivalences _ _) _ (HomologicalComplex.quasiIso _ _)]
+  refine (derives_quotient_comp_mapHomotopyCategory_comp_Qh F hF).isLeftDerivedFunctor_of_isIso _
+    fun P ↦ ?_
+  have hP : IsIso (α.app ((HomotopyCategory.quotient _ _).obj P.obj)) := by
+    obtain ⟨R, π, hπ, _, _⟩ := hα P.obj
+    have : IsIso ((Qh ⋙ LF).map ((HomotopyCategory.quotient _ _).map π)) := by
+      have := (TauCeti.isIso_Qh_map_quotient_map_iff_quasiIso π).2 hπ
+      dsimp
+      infer_instance
+    have : IsIso ((F.mapHomotopyCategory (.up ℤ) ⋙ Qh).map
+        ((HomotopyCategory.quotient _ _).map π)) := by
+      rw [comp_map, mapHomotopyCategory_map]
+      exact (TauCeti.isIso_Qh_map_quotient_map_iff_quasiIso _).2 (hF π)
+    exact IsIso.of_isIso_fac_left (α.naturality ((HomotopyCategory.quotient _ _).map π))
+  rw [CochainComplex.KFlat.localizerMorphism_functor]
+  simpa only [NatTrans.comp_app, associator_hom_app, whiskerLeft_app, Category.id_comp,
+    ObjectProperty.ι_obj] using hP
 
 variable [HasDerivedCategory.{w} C] {F} {LF : DerivedCategory C ⥤ DerivedCategory D}
   (α : Qh ⋙ LF ⟶ F.mapHomotopyCategory (.up ℤ) ⋙ Qh)
