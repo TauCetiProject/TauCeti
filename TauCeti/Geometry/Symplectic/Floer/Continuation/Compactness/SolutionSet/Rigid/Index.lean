@@ -136,10 +136,20 @@ theorem isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_of_mem_floerCylinder
       hδm hLp hHp₃ hHpper hxp hxpper hndp hup.tendstoUniformlyOn hδp⟩
 
 /-- **Neither breaking nor kernel for a cylinder with surjective stabilization of index zero.** Let
-`v` be a Floer cylinder from `y₋` to `y₊` for one choice of data, where chains of connecting
-trajectories for regular end data run from `x₋` to `y₋` and from `y₊` to `x₊`. If the extension of
-`D_v` by a finite-dimensional space `S₀` is onto, and `CZ(x₊) - CZ(x₋) + dim S₀ = 0`, then
-`y₋ = x₋`, `y₊ = x₊` and the extension is injective. -/
+`ω = Im ⟪·, ·⟫`, and let the Floer data be smooth, of period one in `t` and cylindrical near the
+ends, with `J` compatible with `ω`. Let the suspended vector fields of `H₋` and `H₊` be globally
+Lipschitz, and let the one-periodic orbits of `H₋` and `H₊` in the compact set `B` be nondegenerate.
+Let the end data be regular: the linearized operator on `W^{1,2}` of every nonstationary connecting
+trajectory in `B` for `(H₋, J₋)` (`hregm`) and for `(H₊, J₊)` (`hregp`) is surjective.
+
+Let `v` be a Floer cylinder with values in `B` and finite energy whose loops converge uniformly to
+an orbit `y₋` of `H₋` at `-∞` and to an orbit `y₊` of `H₊` at `+∞`. Let `x₋` and `x₊` be orbits of
+`H₋` and `H₊`, and let finite, possibly empty, chains of connecting trajectories in `B`, along each
+of which the action increases strictly, run from `x₋` to `y₋` for `(H₋, J₋)` and from `y₊` to `x₊`
+for `(H₊, J₊)`. If the extension `(ξ, η) ↦ D_v ξ + S η` of `D_v` by a finite-dimensional space `S₀`
+is onto (`hsurj`), and `CZ(x₊) - CZ(x₋) + dim S₀ = 0`, then `y₋ = x₋`, `y₊ = x₊` and the extension
+is injective. The hypotheses `hHm` and `hHp` follow from the smoothness of the data; they are there
+because the Conley–Zehnder indices in the statement refer to them. -/
 theorem eq_and_eq_and_injective_coprod_of_reflTransGen
     (hω : ∀ v w, ω v w = (inner ℂ v w).im)
     (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)

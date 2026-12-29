@@ -115,7 +115,12 @@ parameter and a map, `(ξ, μ) ↦ D_{p,u} ξ + S μ : W^{1,2}(ℝ × S¹) × P 
 is the linearized Floer operator of the data at `p`
 (`TauCeti.SymplecticForm.floerSobolevOperator`) and `S μ` is the derivative of the Floer operator
 along `u` in the direction `μ` of the parameter
-(`TauCeti.SymplecticForm.floerParameterOperator`). -/
+(`TauCeti.SymplecticForm.floerParameterOperator`).
+
+Each summand has a junk value: the first is `0` by convention when the coefficients of `D_{p,u}` are
+not essentially bounded on the cylinder, and the second when the parameter derivative of the family
+along `u` is not square integrable. The operator is the linearization when neither happens, and then
+`TauCeti.SymplecticForm.coeFn_floerCylinderExtendedOperator` is its pointwise formula. -/
 noncomputable def floerCylinderExtendedOperator (ω : SymplecticForm V)
     (J : P → ℝ × ℝ → V → AlmostComplexStructure V) (Ks Kt : P → ℝ × ℝ → V → ℝ) (p : P)
     (u : ℝ × ℝ → V) : H1 V × P →L[ℝ] Lp V 2 stripMeasure :=
@@ -219,9 +224,10 @@ variable (hO : IsOpen O)
   {p₀ : P} (hp₀ : p₀ ∈ O) {v : ℝ × ℝ → V}
 include hO hcyl hKs hKt hJ hp₀
 
-/-- The parameter derivative, along a `C¹` map `v`, of a family of data that are cylindrical near
-the ends with common end data is in every `Lʳ` of the cylinder, since the data depend on the
-parameter over a compact part of the cylinder only. -/
+/-- Let the Floer data `(J_p, K_{s,p}, K_{t,p})` be smooth in `(p, z, x)` for `p` in an open set `O`
+of parameters, and cylindrical near the ends, with end data and radius independent of `p`. Then the
+parameter derivative of the family at `p₀ ∈ O` along a `C¹` map `v` is in every `Lʳ` of the
+cylinder, since the data depend on the parameter over a compact part of the cylinder only. -/
 theorem memLp_floerParameterDeriv_of_isCylindricalNearEnds (hv : ContDiff ℝ 1 v) (r : ℝ≥0∞) :
     MemLp (ω.floerParameterDeriv (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap) Ks Kt v
       p₀) r stripMeasure :=
@@ -487,13 +493,13 @@ variable {P F : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensi
 
 attribute [local instance] InnerProductSpace.complexToReal
 
-/-- **Rigid continuation cylinders in a family of data are finite in number.** Let `F` be a complex
-inner product space with the symplectic form `ω = Im ⟪·, ·⟫`, and let `O` be an open set of
-parameters in a finite-dimensional space `P`. Let the Floer data `(J_p, K_{s,p}, K_{t,p})` be smooth
-in `(p, z, x)` for `p ∈ O`, of period one in `t` and cylindrical near the ends, with end data
-`(J₋, H₋)` and `(J₊, H₊)` and radius independent of `p`, and with `J_p` compatible with `ω`. Let the
-suspended vector fields of `H₋` and `H₊` be globally Lipschitz, and let the one-periodic orbits of
-`H₋` and `H₊` in the compact set `B` be nondegenerate.
+/-- **Rigid continuation cylinders in a family of data are finite in number.** Let `F` be a
+finite-dimensional complex inner product space with the symplectic form `ω = Im ⟪·, ·⟫`, and let `O`
+be an open set of parameters in a finite-dimensional space `P`. Let the Floer data
+`(J_p, K_{s,p}, K_{t,p})` be smooth in `(p, z, x)` for `p ∈ O`, of period one in `t` and cylindrical
+near the ends, with end data `(J₋, H₋)` and `(J₊, H₊)` and radius independent of `p`, and with `J_p`
+compatible with `ω`. Let the suspended vector fields of `H₋` and `H₊` be globally Lipschitz, and let
+the one-periodic orbits of `H₋` and `H₊` in the compact set `B` be nondegenerate.
 
 Let `C ⊆ O` be compact, and suppose that the family is regular: the extended operator
 (`TauCeti.SymplecticForm.floerCylinderExtendedOperator`) at every Floer cylinder in `B` of energy at
