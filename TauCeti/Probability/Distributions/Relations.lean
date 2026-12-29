@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.Lattice
 
 /-!
@@ -394,9 +395,8 @@ theorem mul_one_sub_exp_neg_le_integral_sup'_iid (hindep : iIndepFun X P)
     t * (1 - Real.exp (-a)) ≤
       ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ X i ω) ∂P := by
   let i₀ := Classical.arbitrary ι
-  have hμ : Integrable id μ := by
-    rw [← (hlaw i₀).map_eq]
-    exact (integrable_map_measure aestronglyMeasurable_id (hlaw i₀).aemeasurable).2 (hint i₀)
+  have hμ : Integrable id μ :=
+    ((hlaw i₀).integrable_comp_iff aestronglyMeasurable_id).1 (hint i₀)
   have hneg : ∫ x, x⁻ ∂μ = 0 := by
     rw [← (hlaw i₀).integral_comp (f := fun x : ℝ ↦ x⁻) (by fun_prop)]
     exact integral_eq_zero_of_ae ((h0 i₀).mono fun ω hω ↦ negPart_eq_zero.2 hω)

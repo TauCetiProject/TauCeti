@@ -137,16 +137,15 @@ open ProbabilityTheory
 
 /-- **Sudakov's minoration in covering form**: there is an absolute constant `c > 0` such that
 `c ε H(ε)^{1/2}` is at most the supremum over finite nonempty `F ⊆ T` of the expected maximum
-of `f` over `F`, for every centred Gaussian field `f` and every `ε > 0`. One may take
+of `f` over `F`, for every centred Gaussian field `f` and every real `ε`. One may take
 `c = 1 / 6` (`ProbabilityTheory.IsGaussianProcess.sudakov_minoration_coveringNumber`). -/
 theorem sudakov_minoration_coveringNumber :
     ∃ c : ℝ, 0 < c ∧ ∀ (Ω T : Type*) [MeasurableSpace Ω] (P : Measure Ω)
-      [IsProbabilityMeasure P] (f : T → Ω → ℝ), IsGaussianProcess f P → (∀ t, P[f t] = 0) →
-      ∀ ε : ℝ, 0 < ε →
+      (f : T → Ω → ℝ), IsGaussianProcess f P → (∀ t, P[f t] = 0) → ∀ ε : ℝ,
         ENNReal.ofReal (c * ε) * sqrtEntropy f P ε ≤
           ⨆ (F : Finset T) (hF : F.Nonempty),
             ENNReal.ofReal (∫ ω, F.sup' hF (fun t ↦ f t ω) ∂P) :=
-  ⟨1 / 6, by norm_num, fun _ _ _ _ _ _ hf h0 ε _ ↦ by
+  ⟨1 / 6, by norm_num, fun _ _ _ _ _ hf h0 ε ↦ by
     simpa only [one_div_mul_eq_div] using hf.sudakov_minoration_coveringNumber h0 ε⟩
 
 end TauCeti

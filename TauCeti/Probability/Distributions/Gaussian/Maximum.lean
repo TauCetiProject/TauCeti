@@ -101,17 +101,34 @@ namespace TauCeti.Probability
 variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} [Fintype ι] [Nonempty ι] {P : Measure Ω}
   {g : ι → Ω → ℝ}
 
-/-- At the level `s = √(log m) ≥ 1`, the expected number of standard Gaussian coordinates among
-`m` that exceed `s` is at least `27 / 100 * s`. -/
-private theorem mul_sqrt_log_le_mul_measureReal_Ioi {m : ℝ} (hm : 0 < m)
-    (hs : 1 ≤ √(Real.log m)) :
+/-- At the level `s = √(log m)`, for `m > 0`, the expected number of standard Gaussian coordinates
+among `m` that exceed `s` is at least `27 / 100 * s`. -/
+private theorem mul_sqrt_log_le_mul_measureReal_Ioi {m : ℝ} (hm : 0 < m) :
     27 / 100 * √(Real.log m) ≤ m * (gaussianReal 0 1).real (Ioi √(Real.log m)) := by
+  rcases le_or_gt (Real.log m) 0 with hlog | hlog
+  · rw [Real.sqrt_eq_zero_of_nonpos hlog, mul_zero]
+    positivity
   set s := √(Real.log m) with hs_def
-  have hs2 : Real.exp (s ^ 2) = m := by
-    rw [hs_def, Real.sq_sqrt (Real.sqrt_pos.1 (by linarith)).le, Real.exp_log hm]
+  have hs2 : Real.exp (s ^ 2) = m := by rw [hs_def, Real.sq_sqrt hlog.le, Real.exp_log hm]
   have hπ : √(2 * π) ≤ 251 / 100 :=
     ((lt_inv_comm₀ (by norm_num) (by positivity)).1 Real.inv_sqrt_two_mul_pi_gt_d8).le.trans
       (by norm_num)
+  rw [Measure.measureReal_Ioi_eq_one_sub_cdf]
+  rcases le_total s 1 with hs1 | hs
+  · -- The tail at `s` is at least the tail at `1`, and `s ^ 2 + 1 / 2 ≥ √2 * s`.
+    calc 27 / 100 * s ≤ (s ^ 2 - 1 / 2 + 1) / (2 * (251 / 100)) := by
+          rw [le_div_iff₀ (by norm_num)]
+          nlinarith [sq_nonneg (s - 17 / 25)]
+      _ ≤ Real.exp (s ^ 2 - 1 / 2) / (2 * √(2 * π)) := by
+          gcongr
+          exact Real.add_one_le_exp _
+      _ = m * (gaussianPDFReal 0 1 1 / (2 * 1)) := by
+          rw [gaussianPDFReal_zero_one, ← hs2, sub_eq_add_neg, Real.exp_add]
+          field_simp
+      _ ≤ m * (1 - cdf (gaussianReal 0 1) s) := by
+          gcongr
+          exact (gaussianPDFReal_div_two_mul_le_one_sub_cdf le_rfl).trans
+            (sub_le_sub_left (monotone_cdf _ hs1) 1)
   -- The density at `s` satisfies `m φ(s) = exp (s² / 2) / √(2π) ≥ e s² / (2 √(2π))`.
   have hdensity : 27 / 50 * s ^ 2 ≤ m * gaussianPDFReal 0 1 s := by
     have hcancel : m * gaussianPDFReal 0 1 s = Real.exp (s ^ 2 / 2) / √(2 * π) := by
@@ -125,7 +142,6 @@ private theorem mul_sqrt_log_le_mul_measureReal_Ioi {m : ℝ} (hm : 0 < m)
       _ ≤ Real.exp (s ^ 2 / 2) := Real.exp_one_mul_le_exp
   have htail := gaussianPDFReal_div_two_mul_le_one_sub_cdf hs
   rw [div_le_iff₀ (by linarith)] at htail
-  rw [Measure.measureReal_Ioi_eq_one_sub_cdf]
   refine le_of_mul_le_mul_right ?_ (by linarith : 0 < 2 * s)
   linarith [mul_le_mul_of_nonneg_left htail hm.le]
 
@@ -143,7 +159,7 @@ private theorem three_div_four_le_mul_measureReal_abs_tail {m : ℝ} (hm : 0 < m
       Measure.cdf_map_abs_of_isNegInvariant _ (Real.sqrt_nonneg _)]
     ring
   rw [htail]
-  linarith [mul_sqrt_log_le_mul_measureReal_Ioi hm (by linarith)]
+  linarith [mul_sqrt_log_le_mul_measureReal_Ioi hm]
 
 /-- The expected maximum of the absolute values of `m` independent standard Gaussian random
 variables is at least `√(log m) / 2`. -/
@@ -268,7 +284,7 @@ theorem sqrt_log_card_div_le_integral_sup'_stdGaussian [Nonempty ι] :
   -- Otherwise the expected number of coordinates exceeding `s` is at least `3 / 5`.
   have htail : 3 / 5 ≤ Fintype.card ι * (gaussianReal 0 1).real (Ioi s) := by
     linarith [mul_sqrt_log_le_mul_measureReal_Ioi (m := Fintype.card ι)
-      (by exact_mod_cast Fintype.card_pos) (by linarith)]
+      (by exact_mod_cast Fintype.card_pos)]
   have hint : Integrable (fun x : ℝ ↦ x) (gaussianReal 0 1) := IsGaussian.integrable_id
   -- The mean negative part is half the mean modulus `√(2 / π)`.
   have hneg : ∫ x, x⁻ ∂gaussianReal 0 1 ≤ 2 / 5 := by
