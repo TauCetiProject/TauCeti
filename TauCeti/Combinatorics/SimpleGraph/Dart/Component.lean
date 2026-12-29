@@ -24,21 +24,6 @@ namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V}
 
-/-- The nontrivial component containing a dart. -/
-def Dart.nontrivialComponent (d : G.Dart) :
-    {C : G.ConnectedComponent // C.supp.Nontrivial} :=
-  ⟨G.connectedComponentMk d.fst, nontrivial_supp_connectedComponentMk_iff.mpr ⟨_, d.adj⟩⟩
-
-@[simp]
-theorem Dart.nontrivialComponent_val (d : G.Dart) :
-    d.nontrivialComponent.val = G.connectedComponentMk d.fst := (rfl)
-
-@[simp]
-theorem Dart.nontrivialComponent_symm (d : G.Dart) :
-    d.symm.nontrivialComponent = d.nontrivialComponent := by
-  apply Subtype.ext
-  exact ConnectedComponent.connectedComponentMk_eq_of_adj d.adj.symm
-
 /-- Every component with at least two vertices contains a chosen dart. -/
 theorem _root_.TauCeti.DoubledQuiver.Orientation.nontrivialComponent_surjective
     (O : DoubledQuiver.Orientation G) :
@@ -47,8 +32,9 @@ theorem _root_.TauCeti.DoubledQuiver.Orientation.nontrivialComponent_surjective
   obtain ⟨x, rfl⟩ := C.exists_rep
   obtain ⟨y, hxy⟩ := nontrivial_supp_connectedComponentMk_iff.mp hC
   let d : G.Dart := ⟨(x, y), hxy⟩
+  have h : d.nontrivialComponent = ⟨_, hC⟩ := Subtype.ext d.nontrivialComponent_val
   by_cases hd : d ∈ O
-  · exact ⟨⟨d, hd⟩, rfl⟩
-  · exact ⟨⟨d.symm, (O.symm_mem_iff_notMem d).mpr hd⟩, d.nontrivialComponent_symm⟩
+  · exact ⟨⟨d, hd⟩, h⟩
+  · exact ⟨⟨d.symm, (O.symm_mem_iff_notMem d).mpr hd⟩, d.nontrivialComponent_symm.trans h⟩
 
 end SimpleGraph

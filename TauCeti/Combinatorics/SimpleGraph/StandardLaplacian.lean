@@ -10,8 +10,9 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Dart.Component
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.ODE.SecondOrder
+import TauCeti.LinearAlgebra.Dimension.Pi
 
 /-!
 # The standard Laplacian on a metric graph
@@ -233,25 +234,17 @@ theorem energy_eq (hu : G.IsStandardEigenfunction O ℓ μ u) (e : O.carrier)
     have h := ((hu.contDiffOn e).differentiableOn (by norm_num) s hs).hasDerivWithinAt
     convert ((hu.hasDerivWithinAt_derivWithin e hs).pow 2).add ((h.pow 2).const_mul μ) using 1
     ring
-  refine constant_of_derivWithin_zero (f := E) (fun s hs ↦ (hE s hs).differentiableWithinAt)
-    (fun s hs ↦ ?_) t ht
-  exact (hE s (Ico_subset_Icc_self hs)).derivWithin
-    (uniqueDiffOn_Icc (hs.1.trans_lt hs.2) s (Ico_subset_Icc_self hs))
+  exact isPreconnected_Icc.eq_of_hasDerivWithinAt_zero hE ht (left_mem_Icc.mpr (ht.1.trans ht.2))
 
 /-- On an edge with zero initial value and derivative, the solution vanishes. -/
 theorem eq_zero_of_initial_eq_zero (hu : G.IsStandardEigenfunction O ℓ μ u)
     (e : O.carrier) (h₀ : u e 0 = 0)
     (h₁ : derivWithin (u e) (Icc 0 (ℓ e)) 0 = 0) : u e = 0 := by
-  have hd (t : ℝ) (ht : t ∈ Ico 0 (ℓ e)) : derivWithin (u e) (Icc 0 (ℓ e)) t = 0 := by
-    rcases le_total μ 0 with hμ | hμ
-    · exact hu.derivWithin_eq_zero_of_nonpos hμ e (Ico_subset_Icc_self ht)
-    have h := hu.energy_eq e (Ico_subset_Icc_self ht)
-    rw [h₀, h₁] at h
-    nlinarith [mul_nonneg hμ (sq_nonneg (u e t))]
   funext t
   by_cases ht : t ∈ Icc 0 (ℓ e)
-  · exact (constant_of_derivWithin_zero ((hu.contDiffOn e).differentiableOn (by norm_num))
-      hd t ht).trans h₀
+  · simpa [h₁] using norm_position_le_mul_exp_of_second_order (C := ‖μ‖)
+      (fun s hs ↦ ((hu.contDiffOn e).differentiableOn (by norm_num) s hs).hasDerivWithinAt)
+      (fun _ hs ↦ hu.hasDerivWithinAt_derivWithin e hs) (by simp [norm_mul]) h₀ ht
   · exact hu.eq_zero e t ht
 
 end IsStandardEigenfunction
@@ -356,7 +349,8 @@ theorem componentExtension_injective (hℓ : ∀ e, 0 ≤ ℓ e) :
 
 end
 
-/-- Componentwise constants satisfy the vertex conditions and have zero eigenvalue. -/
+/-- Componentwise constants satisfy the vertex conditions and belong to the eigenspace
+at parameter zero. -/
 theorem componentExtension_mem (hℓ : ∀ e, 0 ≤ ℓ e)
     (c : {C : G.ConnectedComponent // C.supp.Nontrivial} → ℝ) :
     componentExtension G O ℓ c ∈ G.standardEigenspace O ℓ 0 := by
@@ -419,12 +413,9 @@ end standardEigenspace
 /-- Zero has one independent eigenfunction per component containing an edge. -/
 theorem standardMultiplicity_zero (hℓ : ∀ e, 0 ≤ ℓ e) :
     G.standardMultiplicity O ℓ 0 = Nat.card {C : G.ConnectedComponent // C.supp.Nontrivial} := by
-  have : Finite {C : G.ConnectedComponent // C.supp.Nontrivial} :=
-    Finite.of_surjective _ O.nontrivialComponent_surjective
-  let _ := Fintype.ofFinite {C : G.ConnectedComponent // C.supp.Nontrivial}
   rw [standardMultiplicity_def, ← standardEigenspace.range_componentExtension hℓ,
     LinearMap.finrank_range_of_inj (standardEigenspace.componentExtension_injective hℓ),
-    Module.finrank_pi, Nat.card_eq_fintype_card]
+    Module.finrank_fun_eq_nat_card]
 
 /-- Without isolated vertices the multiplicity of zero is the number of components. -/
 theorem standardMultiplicity_zero_of_degree_pos [G.LocallyFinite] [Fintype G.ConnectedComponent]
