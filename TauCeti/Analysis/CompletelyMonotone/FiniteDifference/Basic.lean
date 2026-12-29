@@ -406,16 +406,13 @@ theorem isCompletelyMonotoneOnIoi_iteratedDeriv_succ_of_neg_fwdDiff {m : ℕ}
       ContDiffAt.comp s (by simpa using hat (n + m) hu) (by fun_prop)
     simp only [fwdDiff, neg_sub] at hsign
     rw [iteratedDeriv_const_mul_field, iteratedDeriv_iteratedDeriv,
-      iteratedDeriv_fun_sub (hat _ hs) hshift, iteratedDeriv_comp_add_const, ← mul_assoc,
-      ← pow_add, mul_sub] at hsign
-    dsimp only at hsign ⊢
-    rw [add_sub_cancel] at hsign
-    exact sub_nonneg.1 hsign
+      iteratedDeriv_fun_sub (hat _ hs) hshift, iteratedDeriv_comp_add_const] at hsign
+    simp only [add_sub_cancel] at hsign ⊢
+    linear_combination hsign
   have hd := hanti.derivWithin_nonpos (x := t)
   rw [derivWithin_of_isOpen isOpen_Ioi ht, deriv_const_mul_field, ← iteratedDeriv_succ] at hd
-  rw [iteratedDeriv_const_mul_field, iteratedDeriv_iteratedDeriv, ← mul_assoc, ← pow_add,
-    ← add_assoc, pow_succ]
-  linarith
+  rw [iteratedDeriv_const_mul_field, iteratedDeriv_iteratedDeriv]
+  linear_combination hd
 
 /-! ## From derivatives to differences -/
 
