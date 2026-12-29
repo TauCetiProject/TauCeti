@@ -60,11 +60,6 @@ theorem ext {f g : P.Similitude Q} (h : f.fst = g.fst)
   cases g
   congr
 
-private theorem scalarAut_hom (Y : C) (c : Aut (𝟙_ C)) :
-    (Aut.unitsEndEquivAut Y (Units.map (scalarRightHom Y)
-      ((Aut.unitsEndEquivAut _).symm c))).asIso.hom = (scalarRightHom Y c.toEnd).asHom := by
-  simp [Aut.unitsEndEquivAut, Aut.toEnd]
-
 /-- Complete a first isomorphism to a similitude with a prescribed multiplier. -/
 def ofIso (P : ExactPairing X' X) (Q : ExactPairing Y' Y) (e : X ≅ Y) (c : Aut (𝟙_ C)) :
     P.Similitude Q where

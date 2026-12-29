@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.Free.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Similitude
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
+import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
 # Polarized frames for the Siegel Levi
@@ -161,9 +162,9 @@ theorem leviTrivialization_symm_apply (t : SiegelLeviFrame I P) :
     s.leviTrivialization.symm t = (leviEquiv X I).symm (s.trivialization.symm t) := (rfl)
 
 /-- No nonidentity Levi element fixes a polarized frame. -/
-instance : IsCancelSMul (GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ)ᵐᵒᵖ (SiegelLeviFrame I P) where
-  right_cancel' _ _ t h :=
-    (MulEquiv.op (leviEquiv X I)).injective (IsCancelSMul.right_cancel _ _ t h)
+instance : IsCancelSMul (GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ)ᵐᵒᵖ (SiegelLeviFrame I P) :=
+  MulAction.isCancelSMul_compHom (MonoidHom.op (leviEquiv X I).toMonoidHom)
+    (MulEquiv.op (leviEquiv X I)).injective
 
 /-- The right action is transitive whenever frames exist. -/
 instance : MulAction.IsPretransitive (GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ)ᵐᵒᵖ (SiegelLeviFrame I P) :=
