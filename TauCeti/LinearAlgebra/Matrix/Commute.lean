@@ -195,9 +195,7 @@ theorem commute_of_mulVec_eq_smul_of_trace_eq_fin_two {R : Type*} [CommRing R] [
   have hN₁ := congrFun hNv 1
   simp only [mulVec, dotProduct, Fin.sum_univ_two, Pi.smul_apply, smul_eq_mul, trace_fin_two]
     at hM hN hM₀ hM₁ hN₀ hN₁
-  have hv' : v 0 ≠ 0 ∨ v 1 ≠ 0 := by
-    by_contra! h
-    exact hv (funext (Fin.forall_fin_two.2 h))
+  have hv' : v 0 ≠ 0 ∨ v 1 ≠ 0 := Fin.exists_fin_two.1 (Function.ne_iff.1 hv)
   rw [TauCeti.commute_fin_two_iff_entries]
   obtain h | h := hv' <;>
     refine ⟨mul_left_cancel₀ h ?_, mul_left_cancel₀ h ?_, mul_left_cancel₀ h ?_⟩ <;> grind

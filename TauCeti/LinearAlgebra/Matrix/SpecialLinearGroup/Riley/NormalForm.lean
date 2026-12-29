@@ -7,8 +7,8 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Riley.Basic
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Algebra.Field.Basic
+import TauCeti.FieldTheory.IsAlgClosed.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.Commute
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjAct
@@ -115,12 +115,12 @@ private theorem exists_eigenvector_not_eigenvector {X Y : SL(2, K)}
         ((X : Matrix (Fin 2) (Fin 2) K) *ᵥ q) 1 * q 0 ≠ 0 := by
   by_contra! H
   obtain ⟨q, hq, hYq⟩ : ∃ q ≠ 0, (Y : Matrix (Fin 2) (Fin 2) K) *ᵥ q = (m : K) • q := by
-    rw [exists_mulVec_eq_smul_iff_fin_two, hY, Y.det_coe]
-    linear_combination -m.mul_inv
+    rw [exists_mulVec_eq_smul_iff_fin_two, Y.det_coe, sq_sub_mul_add_one_eq_zero_iff]
+    exact ⟨m.ne_zero, by simpa using hY⟩
   obtain ⟨p, hp, hYp⟩ :
       ∃ p ≠ 0, (Y : Matrix (Fin 2) (Fin 2) K) *ᵥ p = ((m⁻¹ : Kˣ) : K) • p := by
-    rw [exists_mulVec_eq_smul_iff_fin_two, hY, Y.det_coe]
-    linear_combination -m.mul_inv
+    rw [exists_mulVec_eq_smul_iff_fin_two, Y.det_coe, sq_sub_mul_add_one_eq_zero_iff]
+    exact ⟨m⁻¹.ne_zero, by simpa [add_comm] using hY⟩
   obtain ⟨a, hXq⟩ := Submodule.mem_span_singleton.1 ((mem_span_singleton_iff_fin_two hq).2
     (sub_eq_zero.1 (H m⁻¹ q (by rw [inv_inv, add_comm]) (by rwa [inv_inv]))))
   obtain ⟨b, hXp⟩ := Submodule.mem_span_singleton.1 ((mem_span_singleton_iff_fin_two hp).2
@@ -131,15 +131,13 @@ private theorem exists_eigenvector_not_eigenvector {X Y : SL(2, K)}
   have hm : ((m⁻¹ : Kˣ) : K) = m := by
     rw [mulVec_smul, hYq, smul_comm] at hYp
     exact (smul_left_injective K hp hYp).symm
-  rw [hm, ← two_mul] at hX hY
   -- So `q` is an eigenvector of `X` for the eigenvalue `m` as well.
   have ha : a = m := by
     have h := exists_mulVec_eq_smul_iff_fin_two.1 ⟨q, hq, hXq.symm⟩
-    have hmm := m.mul_inv
-    rw [hX, X.det_coe] at h
-    rw [hm] at hmm
-    refine sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 ?_)
-    linear_combination h + hmm
+    rw [X.det_coe, sq_sub_mul_add_one_eq_zero_iff, hX, Units.val_inv_eq_inv_val] at h
+    rw [Units.val_inv_eq_inv_val] at hm
+    simpa [hm] using (add_inv_eq_add_inv_iff m.ne_zero h.1).1 h.2.symm
+  rw [hm, ← two_mul] at hX hY
   exact hXY (commute_of_mulVec_eq_smul_of_trace_eq_fin_two hX hY hq (ha ▸ hXq.symm) hYq)
 
 /-- If `X` is conjugate to Riley's first matrix, then `tr X = l + l⁻¹`. -/
@@ -169,14 +167,12 @@ theorem exists_conj_rileyA_rileyB_of_trace_eq [IsAlgClosed K] {X Y : SL(2, K)}
   -- `m` is a root of the characteristic polynomial `T² - tr X T + 1`.
   obtain ⟨m, hm⟩ : ∃ m : Kˣ,
       (X : Matrix (Fin 2) (Fin 2) K).trace = m + ((m⁻¹ : Kˣ) : K) := by
-    obtain ⟨z, hz⟩ := IsAlgClosed.exists_root (X : Matrix (Fin 2) (Fin 2) K).charpoly
-      (by simp [charpoly_degree_eq_dim])
-    have hroot : z ^ 2 - (X : Matrix (Fin 2) (Fin 2) K).trace * z + 1 = 0 := by
-      simpa [Polynomial.IsRoot.def, charpoly_fin_two, X.det_coe] using hz
+    obtain ⟨z, hroot⟩ :=
+      IsAlgClosed.exists_sq_sub_mul_add_eq_zero (X : Matrix (Fin 2) (Fin 2) K).trace 1
     obtain ⟨hz0, htrz⟩ := sq_sub_mul_add_one_eq_zero_iff.1 hroot
     exact ⟨Units.mk0 z hz0, by simpa using htrz⟩
   have hXY' : ¬Commute (X : Matrix (Fin 2) (Fin 2) K) Y := fun h =>
-    hXY (Subtype.ext (by simpa only [SpecialLinearGroup.coe_mul] using h.eq))
+    hXY (.of_map SpecialLinearGroup.coeMonoidHom_injective h)
   obtain ⟨l, q, hl, hq, hne⟩ := exists_eigenvector_not_eigenvector hXY' m hm (htr ▸ hm)
   -- Scale the eigenvector so that Riley's basis spans area one.
   obtain ⟨s, hs⟩ := IsAlgClosed.exists_pow_nat_eq (((X : Matrix (Fin 2) (Fin 2) K) *ᵥ q) 0 * q 1 -

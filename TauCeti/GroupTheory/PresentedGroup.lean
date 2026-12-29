@@ -77,10 +77,8 @@ theorem exists_comp_mk_eq_iff {α G : Type*} [Group G] {rels : Set (FreeGroup α
   · rintro ⟨φ, rfl⟩ r hr
     rw [MonoidHom.comp_apply, one_of_mem hr, map_one]
   · intro h
-    have hf : FreeGroup.lift (fun a ↦ f (FreeGroup.of a)) = f :=
-      FreeGroup.ext_hom _ _ fun a ↦ FreeGroup.lift_apply_of
-    exact ⟨toGroup (f := fun a ↦ f (FreeGroup.of a)) (by rwa [hf]),
-      MonoidHom.ext fun x ↦ by rw [MonoidHom.comp_apply, toGroup_mk, hf]⟩
+    obtain ⟨g, rfl⟩ := FreeGroup.lift.surjective f
+    exact ⟨toGroup h, MonoidHom.ext (toGroup_mk h)⟩
 
 /-- The homomorphism of presented groups induced by a homomorphism of free groups sends the class
 of a word to the class of its image. -/
