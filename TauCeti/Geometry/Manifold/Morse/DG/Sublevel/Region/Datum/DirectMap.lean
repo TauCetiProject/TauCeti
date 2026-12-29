@@ -22,8 +22,9 @@ homotopy from `φ₀` to `φ₁ ∘ g` on `W₀`. For a DG local system `𝓕` o
 a map from the homology of `W₀` with coefficients in `φ₀^* 𝓕` to that of `W₁` with coefficients in
 `φ₁^* 𝓕`. This file constructs the direct map, the Morse-theoretic counterpart of this map: a chain
 map between the DG Morse complexes of two DG Morse data `D₀` and `D₁`
-(`TauCeti.DGMorseRegionDatum`). Its identification with the induced map in homology is not proved
-here.
+(`TauCeti.DGMorseRegionDatum`). For the DG local system of a map `p : Z → Y`, the file
+`TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap.Fibration` identifies it with
+the map induced on the homology of the homotopy pullbacks of `p`.
 
 The map `g` need not be transverse to the stable manifolds of `D₁`. A **direct map datum**
 (`TauCeti.DGMorseRegionDatum.DirectMapDatum`) supplies

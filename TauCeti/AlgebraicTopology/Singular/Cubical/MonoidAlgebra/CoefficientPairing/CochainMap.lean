@@ -27,7 +27,7 @@ degrees and commutes with the differentials. This file reads it as a cochain map
 from the twisted complex of `m` with coefficients in the chains of `X` to the normalized cubical
 chain complex of `Z`, reindexed as a cochain complex in nonpositive degrees
 (`TauCeti.coefficientPairingCochainMap`), and shows that it is natural in `Z` and, for equivariant
-maps, in `X`.
+maps, in `X` and in `Y`.
 
 ## Main definitions
 
@@ -40,6 +40,8 @@ maps, in `X`.
   relative cycle is a relative boundary.
 * `TauCeti.coefficientPairingCochainMap_comp_extendMap`: followed by the push-forward along
   `g : Z → Z'`, it is the pairing along `g ∘ f`.
+* `TauCeti.coefficientPairingCochainMap_cubicalChainModuleLinearMap_comp`: naturality in the space
+  `Y` of the chains `c x`.
 * `TauCeti.coefficientCochainComplexMap_comp_coefficientPairingCochainMap`: naturality in the space
   of coefficients.
 * `TauCeti.coefficientCochainComplexMap_comp_coefficientPairingCochainMap_eq_comp_extendMap`:
@@ -139,6 +141,27 @@ theorem coefficientPairingCochainMap_comp_extendMap (g : C(Z, Z')) :
   refine (gradedCochainComplexHom_comp _ _ _ _ _ _).symm.trans ?_
   congr 1
   exact LinearMap.ext fun u ↦ cubicalChainModuleLinearMap_coefficientPairing c f g u
+
+/-- **Naturality in the space of the chains `c x`**: the pairing with the push-forwards of the
+chains `c x` along `k : Y → Y'`, along a map `f : X × Y' → Z`, is the pairing with the chains `c x`
+along `f ∘ (1 × k)`. -/
+theorem coefficientPairingCochainMap_cubicalChainModuleLinearMap_comp {Y' : Type*}
+    [TopologicalSpace Y'] [MulAction G Y'] [ContinuousSMul G Y'] (k : C(Y, Y')) {f : C(X × Y', Z)}
+    (hdeg' : ∀ x, (cubicalChainModuleLinearMap (G' := K) R k ∘ c) x ∈
+      cubicalChainModuleGrading Y' K R (-ind x))
+    (hc' : ∀ x, Finsupp.linearCombination (normalizedCubicalChainAlgebra G R)
+        (cubicalChainModuleLinearMap (G' := K) R k ∘ c) (m.m x) =
+      cubicalChainModuleDifferential Y' K R ((cubicalChainModuleLinearMap (G' := K) R k ∘ c) x))
+    (hf : ∀ (g : G) (x : X) (y : Y'), f (op g • x, y) = f (x, g • y)) {f' : C(X × Y, Z)}
+    (hf' : ∀ (g : G) (x : X) (y : Y), f' (op g • x, y) = f' (x, g • y))
+    (hff' : f.comp ((ContinuousMap.id X).prodMap k) = f') :
+    coefficientPairingCochainMap m hdeg' hc' hf = coefficientPairingCochainMap m hdeg hc hf' := by
+  rw [coefficientPairingCochainMap, coefficientPairingCochainMap]
+  refine congrArg (· ≫ _) ?_
+  unfold coefficientPairingGradedHom
+  congr 1
+  refine LinearMap.ext fun u ↦ ?_
+  rw [← hff', coefficientPairing_cubicalChainModuleLinearMap_comp]
 
 /-- **Naturality in the space of coefficients**: let `h : X' → X` be an equivariant map, inducing
 the morphism `φ` of DG modules of chains. The map which `φ` induces on the twisted complexes,

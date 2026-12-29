@@ -81,8 +81,7 @@ theorem nonempty_homology_complexFunctor_fibrationLocalSystem_iso_freeLoopRegion
     Nonempty ((D.complexFunctor.obj (fibrationLocalSystem k p γ₀)).homology (-m) ≅
       ((normalizedCubicalChainComplex k).obj
         (TopCat.of (MooreReplacementPullback p D.eval))).homology m) :=
-  D.nonempty_homology_complexFunctor_fibrationLocalSystem_iso
-    (hD ▸ fun _ hq ↦ ((mem_freeLoopRegion hr hc).1 hq).choose)
-    (fun _ hq _ hq' ↦ mem_freeLoopRegion_of_joinedIn hr hc hS (hD ▸ hq') hq) p m
+  ⟨D.fibrationHomologyIso (hD ▸ fun _ hq ↦ ((mem_freeLoopRegion hr hc).1 hq).choose)
+    (fun _ hq _ hq' ↦ mem_freeLoopRegion_of_joinedIn hr hc hS (hD ▸ hq') hq) p m⟩
 
 end TauCeti.Manifold
