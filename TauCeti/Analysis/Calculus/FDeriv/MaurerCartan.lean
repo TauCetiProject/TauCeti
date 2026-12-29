@@ -120,6 +120,17 @@ variable {O : E → 𝔸} {x : E}
   rw [rightMaurerCartan_apply, rightMaurerCartan_apply, hd, FunLike.coe_smul, Pi.smul_apply,
     op_smul_eq_mul, Ring.inverse_mul (.inr hc), ← mul_assoc, Ring.mul_inverse_cancel_right _ _ hc]
 
+/-- Left multiplication by a constant unit conjugates the right Maurer–Cartan form:
+`(cO);x = c (O;x) c⁻¹`. -/
+theorem _root_.IsUnit.rightMaurerCartan_const_mul {c : 𝔸} (hc : IsUnit c) :
+    rightMaurerCartan 𝕜 (fun y ↦ c * O y) x =
+      mulLeftRight 𝕜 𝔸 c c⁻¹ʳ ∘L rightMaurerCartan 𝕜 O x := by
+  let := hc.invertible
+  have hd : fderiv 𝕜 (fun y ↦ c * O y) x = c • fderiv 𝕜 O x :=
+    fderiv_const_smul_of_invertible (f := O) c
+  ext v
+  simp [hd, Ring.inverse_mul (.inl hc), mul_assoc]
+
 /-- If `φ` is differentiable at `y` and `O` is differentiable at `φ y`, then pulling back the
 right Maurer–Cartan form gives `(O ∘ φ);y = (O;φ y) ∘ dφ(y)`. -/
 theorem _root_.DifferentiableAt.rightMaurerCartan_comp {E' : Type*} [AddCommGroup E']

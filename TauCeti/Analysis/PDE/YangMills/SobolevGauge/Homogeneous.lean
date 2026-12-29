@@ -23,8 +23,8 @@ class is the class of `O` on every annulus about the origin
 (`ClosedSubgroup.IsSmoothHomogeneous.sphereClass_eq`).
 
 For a compact matrix structure group with Lie algebra `𝔤`, the `𝔤`-valued form `O;x = (∂O) O⁻¹` is
-smooth on `E ∖ {0}` and homogeneous of degree `-1`, so that `|O;x| ≤ C |x|⁻¹` and
-`|∂(O;x)| ≤ C |x|⁻²`.
+smooth on `E ∖ {0}` and homogeneous of degree `-1`. For finite-dimensional `E` it follows that
+`|O;x| ≤ C |x|⁻¹` and `|∂(O;x)| ≤ C |x|⁻²`.
 
 Maps are total functions into the matrices, and their value at the origin is irrelevant.
 
@@ -127,18 +127,6 @@ theorem eq_sphereRestriction (h : G.IsSmoothHomogeneous O) {g : C(sphere (0 : E)
     g = h.sphereRestriction :=
   ContinuousMap.ext fun θ ↦ Subtype.ext <| Subtype.ext <|
     (hg θ).trans (h.coe_sphereRestriction_apply θ).symm
-
-/-- Restriction to the unit sphere is multiplicative. -/
-theorem sphereRestriction_mul (h₁ : G.IsSmoothHomogeneous O₁) (h₂ : G.IsSmoothHomogeneous O₂) :
-    (h₁.mul h₂).sphereRestriction = h₁.sphereRestriction * h₂.sphereRestriction :=
-  Eq.symm <| (h₁.mul h₂).eq_sphereRestriction fun θ ↦
-    -- The matrix of a product in `C(S, G)` at `θ` is, by definition, the product of the matrices.
-    congrArg₂ (· * ·) (h₁.coe_sphereRestriction_apply θ) (h₂.coe_sphereRestriction_apply θ)
-
-/-- The restriction of a constant map is constant. -/
-theorem sphereRestriction_const (g : G) :
-    (isSmoothHomogeneous_const (E := E) g).sphereRestriction = ContinuousMap.const _ g :=
-  Eq.symm <| (isSmoothHomogeneous_const g).eq_sphereRestriction fun _ ↦ rfl
 
 /-! ### The homotopy class -/
 

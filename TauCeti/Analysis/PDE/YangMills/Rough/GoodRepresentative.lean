@@ -10,7 +10,6 @@ public import TauCeti.Analysis.PDE.YangMills.Rough.GaugeAction
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Homogeneous
 public import TauCeti.Analysis.Sobolev.VectorD1p.Membership
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
-import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
 # Good global representatives and gauges at infinity
@@ -135,7 +134,7 @@ theorem mul_const (h : S.IsGoodRepresentative O B A μ) (g : S.group) :
   have hg : IsUnit ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) :=
     (Matrix.isUnit_iff_isUnit_det _).2 (Matrix.UnitaryGroup.det_isUnit _)
   funext x
-  rw [hg.lieMaurerCartan_mul_const S]
+  rw [S.lieMaurerCartan_mul_const hg]
 
 /-- The constant gauge transformation `g` sends a potential with good representative `(O, B)` to one
 with good representative `(gO, Ad(g)B)`. By
@@ -156,9 +155,7 @@ theorem const_mul [OpensMeasurableSpace E]
   rcases eq_or_ne x 0 with rfl | hx0
   · -- At the origin `O` is arbitrary, but the cut-off vanishes.
     simp [hx, hη.eventually_eq_zero.self_of_nhds]
-  have hd : DifferentiableAt ℝ O x := (hO.contDiffOn.contDiffAt
-    (isOpen_compl_singleton.mem_nhds hx0)).differentiableAt (by simp)
-  rw [hx, S.lieMaurerCartan_const_mul g hd (hO.eventually_mem hx0), ContinuousLinearMap.comp_sub,
+  rw [hx, S.lieMaurerCartan_const_mul g (hO.eventually_mem hx0), ContinuousLinearMap.comp_sub,
     ContinuousLinearMap.comp_smul]
 
 variable [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure]

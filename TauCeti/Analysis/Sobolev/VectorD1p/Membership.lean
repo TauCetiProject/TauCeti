@@ -15,9 +15,10 @@ import TauCeti.MeasureTheory.Measure.Restrict
 
 The space `D^{1,p}(Ω; V) = {u ∈ L^q(Ω; V) : ∇u ∈ Lᵖ(Ω)}` is `TauCeti.VectorD1p`, a Banach space
 whose elements are classes of functions. This file gives the corresponding predicate on functions,
-`TauCeti.MemD1p q p Ω u μ`. A function has it exactly when it represents an element of the space
-(`TauCeti.exists_valueL_ae_eq_iff_memD1p`). For `q` the Sobolev conjugate of `p` and `Ω = ⊤` it says
-that `u ∈ \dot W^{1,p}(E; V)`.
+`TauCeti.MemD1p q p Ω u μ`. Under the hypotheses of `TauCeti.exists_valueL_ae_eq_iff_memD1p`
+(`E` finite-dimensional, `V` complete, `μ` finite on compact sets, `1 ≤ q` and `1 ≤ p`) a function
+satisfies it exactly when it represents an element of the space. For `q` the Sobolev conjugate of
+`p` and `Ω = ⊤` it says that `u ∈ \dot W^{1,p}(E; V)`.
 
 The predicate needs no hypotheses on the exponents, and it lets statements about a given function,
 such as a connection one-form, avoid equivalence classes.
@@ -47,7 +48,9 @@ variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [NormedSpace ℝ
   {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
 
 /-- `MemD1p q p Ω u μ` says that `u ∈ L^q(Ω; V)` has a weak derivative on `Ω` that lies in
-`Lᵖ(Ω)`: the function `u` represents an element of `TauCeti.VectorD1p μ Ω V q p`. -/
+`Lᵖ(Ω)`. Under the hypotheses of `TauCeti.exists_valueL_ae_eq_iff_memD1p` (`E`
+finite-dimensional, `V` complete, `μ` finite on compact sets, `1 ≤ q` and `1 ≤ p`) this says that
+`u` represents an element of `TauCeti.VectorD1p μ Ω V q p`. -/
 def MemD1p (q p : ℝ≥0∞) (Ω : Opens E) (u : E → V) (μ : Measure E := by volume_tac) : Prop :=
   MemLp u q (μ.restrict Ω) ∧
     ∃ D : E → E →L[ℝ] V, HasWeakFDerivOn μ Ω u D ∧ MemLp D p (μ.restrict Ω)
@@ -146,12 +149,11 @@ theorem exists_valueL_ae_eq_iff_memD1p [IsFiniteMeasureOnCompacts μ] [Fact (1 �
       MemD1p q p Ω u μ := by
   constructor
   · rintro ⟨w, hw⟩
-    exact ⟨(Lp.memLp _).ae_eq hw, _, (VectorD1p.hasWeakFDerivOn w).congr_ae hw, Lp.memLp _⟩
+    obtain ⟨D, hDp, hD⟩ := VectorD1p.mem_range_valueL_iff.1 ⟨w, rfl⟩
+    exact ⟨(Lp.memLp _).ae_eq hw, D, hD.congr_ae hw, hDp⟩
   · rintro ⟨hq, D, hD, hDp⟩
-    refine ⟨VectorD1p.mk (hq.toLp u) (hDp.toLp D)
-      ((hD.congr_ae hq.coeFn_toLp.symm).congr_ae_deriv hDp.coeFn_toLp.symm), ?_⟩
-    rw [VectorD1p.valueL_mk]
-    exact hq.coeFn_toLp
+    obtain ⟨w, hw⟩ := VectorD1p.mem_range_valueL_iff.2 ⟨D, hDp, hD.congr_ae hq.coeFn_toLp.symm⟩
+    exact ⟨w, hw ▸ hq.coeFn_toLp⟩
 
 end FiniteDimensional
 

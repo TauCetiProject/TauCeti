@@ -133,12 +133,9 @@ theorem HasTopologicalClass.const_mul_mul_const (hD : D.HasTopologicalClass c)
     hO'.isRoughPotential hd).2 ⟨_, ClosedSubgroup.memWkpLoc_const g,
       isGaugeTransformOn_const g⟩) hd, hO', ?_⟩
   have hs := hO.isSmoothHomogeneous
-  have hg := ClosedSubgroup.isSmoothHomogeneous_const (E := E) g
-  have hh := ClosedSubgroup.isSmoothHomogeneous_const (E := E) h
-  rw [(hg.mul (hs.mul hh)).sphereClass_eq le_rfl zero_lt_one, hs.sphereClass_eq le_rfl zero_lt_one,
-    hg.sphereRestriction_mul (hs.mul hh), hs.sphereRestriction_mul hh, map_mul, map_mul,
-    ClosedSubgroup.IsSmoothHomogeneous.sphereRestriction_const,
-    ClosedSubgroup.IsSmoothHomogeneous.sphereRestriction_const, mul_assoc]
+  rw [hs.sphereClass_eq le_rfl zero_lt_one, mul_assoc]
+  exact ((ClosedSubgroup.hasSphereClass_const g).mul ((hs.hasSphereClass le_rfl zero_lt_one).mul
+    (ClosedSubgroup.hasSphereClass_const h))).sphereClass_eq zero_lt_one
 
 /-! ### Topologically trivial connections -/
 

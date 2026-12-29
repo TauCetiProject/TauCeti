@@ -26,7 +26,8 @@ homogeneous of degree zero, its size at infinity is computed in
 * `TauCeti.CompactMatrixStructureGroup.lieMaurerCartan`: the form `O;x`, with
   `TauCeti.CompactMatrixStructureGroup.coe_lieMaurerCartan_apply`.
 * `TauCeti.CompactMatrixStructureGroup.lieMaurerCartan_const_mul`: `(gO);x = Ad(g)(O;x)` for a
-  constant `g`, and `IsUnit.lieMaurerCartan_mul_const`: `(Oc);x = O;x` for a constant `c`.
+  constant `g`, and `TauCeti.CompactMatrixStructureGroup.lieMaurerCartan_mul_const`:
+  `(Oc);x = O;x` for a constant `c`.
 * `TauCeti.CompactMatrixStructureGroup.contDiffOn_lieMaurerCartan`: the regularity of `O;x`.
 
 ## References
@@ -83,13 +84,13 @@ theorem lieMaurerCartan_const (c : Matrix n n ℂ) : S.lieMaurerCartan (fun _ : 
     Pi.zero_apply]
 
 /-- Right multiplication by a constant does not change the Maurer–Cartan form: `(Oc);x = O;x`. -/
-theorem _root_.IsUnit.lieMaurerCartan_mul_const {c : Matrix n n ℂ} (hc : IsUnit c) :
+theorem lieMaurerCartan_mul_const {c : Matrix n n ℂ} (hc : IsUnit c) :
     S.lieMaurerCartan (fun y ↦ O y * c) x = S.lieMaurerCartan O x := by
   rw [lieMaurerCartan, hc.rightMaurerCartan_mul_const, lieMaurerCartan]
 
 /-- Left multiplication by a constant `g ∈ G` acts on the Maurer–Cartan form by the adjoint action:
 `(gO);x = Ad(g)(O;x)`. -/
-theorem lieMaurerCartan_const_mul (g : S.group) (hO : DifferentiableAt ℝ O x)
+theorem lieMaurerCartan_const_mul (g : S.group)
     (hG : ∀ᶠ y in 𝓝 x, O y ∈ ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' S.group) :
     S.lieMaurerCartan (fun y ↦ ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) * O y) x =
       (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap ∘L S.lieMaurerCartan O x := by
@@ -103,13 +104,15 @@ theorem lieMaurerCartan_const_mul (g : S.group) (hO : DifferentiableAt ℝ O x)
     simp [Matrix.UnitaryGroup.coe_nonsing_inv]
   ext1 v
   refine NormedLieAlgebra.coe_injective S ?_
-  have hd : fderiv ℝ (fun y ↦ ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) * O y) x v =
-      ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) * fderiv ℝ O x v :=
-    DFunLike.congr_fun (fderiv_const_mul hO _) v
+  have hg : IsUnit ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) :=
+    (Matrix.isUnit_iff_isUnit_det _).2 (Matrix.UnitaryGroup.det_isUnit _)
   refine (S.coe_lieMaurerCartan_apply hG' v).trans <|
     Eq.trans ?_ (hAd (S.lieMaurerCartan O x v)).symm
-  rw [S.coe_lieMaurerCartan_apply hG, hd, Matrix.mul_inv_rev]
-  simp only [Matrix.mul_assoc]
+  rw [S.coe_lieMaurerCartan_apply hG]
+  have h := DFunLike.congr_fun (hg.rightMaurerCartan_const_mul (𝕜 := ℝ) (O := O) (x := x)) v
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.mulLeftRight_apply,
+    rightMaurerCartan_apply, ← Matrix.nonsing_inv_eq_ringInverse] at h
+  exact h
 
 /-- **Dilations.** If `O (c • y) = O y` for `y` near `x`, then `O;x` at `c • x` is `c⁻¹` times its
 value at `x`. -/
