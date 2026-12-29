@@ -114,9 +114,11 @@ private theorem alternatingWord_weightSpace_string {i j : ι} {k : ℕ}
       (.inl (D.coxeterMatrix.symmetric i j ▸ Nat.succ_le_of_lt hk))).reverse
     rwa [CoxeterSystem.alternatingWord_succ, List.concat_eq_append, List.reverse_append,
       List.reverse_singleton, List.singleton_append] at h
-  have he := hM.e_smul_eq_zero_of_not_isLeftDescent (fun k => hq.pow (D.symmetrizer_pos k))
+  have h0 := hM.weightSpace_weightAction_add_root_eq_bot (fun k => hq.pow (D.symmetrizer_pos k))
     (fun _ h => sub_mem_closure_of_weightSpace_irreducibleIntegrable_ne_bot hq h)
-    hr.not_isLeftDescent_wordProd (by rwa [D.weightAction_wordProd])
+    hr.not_isLeftDescent_wordProd
+  have he := e_smul_mem_weightSpace hx i
+  rw [← D.weightAction_wordProd, h0, Submodule.mem_bot] at he
   have hgen := hq.pow (D.symmetrizer_pos i)
   have hF := hM.exists_pow_f_smul_eq_zero i x
   exact ⟨he, coweight_nonneg_of_e_smul_eq_zero i hgen hx hx0 he hF,
