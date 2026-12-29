@@ -90,9 +90,9 @@ theorem mem_weilUnits_iff (hq : 1 < q) {u : Kˣ} :
 theorem mem_weilUnits_iff_of_abs_le_one (hq : |q| ≤ 1) {u : Kˣ} :
     u ∈ weilUnits K q ↔ IsOfFinOrder u := by
   refine ⟨fun h ↦ ?_, fun h ↦ Subgroup.subset_closure (.inl h)⟩
-  refine (Subgroup.closure_le (CommGroup.torsion Kˣ)).2 ?_ h
+  refine (CommGroup.mem_torsion u).1 ((Subgroup.closure_le (CommGroup.torsion Kˣ)).2 ?_ h)
   rintro v (hv | ⟨n, hn⟩)
-  · exact hv
+  · exact (CommGroup.mem_torsion v).2 hv
   · exact absurd hn.one_lt hq.not_gt
 
 /-- A Weil `q`-number of integer weight lies in `TauCeti.weilUnits K q`. -/
@@ -191,7 +191,7 @@ theorem hasTwistClass_units_iff {u : Kˣ} : HasTwistClass q c (u : K) ↔ (u : T
 
 /-- Every nonzero element has a twist class. -/
 theorem exists_hasTwistClass (q : ℝ) (hα : α ≠ 0) : ∃ c, HasTwistClass q c α :=
-  ⟨_, Units.mk0 α hα, rfl, rfl⟩
+  ⟨_, Units.mk0 α hα, rfl, Units.val_mk0 hα⟩
 
 /-- The elements of trivial twist class are the Weil `q`-numbers of integer weight. -/
 theorem hasTwistClass_one_iff (hq : 1 < q) :
@@ -200,7 +200,8 @@ theorem hasTwistClass_one_iff (hq : 1 < q) :
   · rintro ⟨u, hu, rfl⟩
     exact (mem_weilUnits_iff hq).1 ((QuotientGroup.eq_one_iff u).1 hu)
   · rintro ⟨n, hn⟩
-    exact ⟨Units.mk0 α hn.ne_zero, (QuotientGroup.eq_one_iff _).2 (hn.mem_weilUnits (n := n)), rfl⟩
+    exact ⟨Units.mk0 α hn.ne_zero, (QuotientGroup.eq_one_iff _).2 (hn.mem_weilUnits (n := n)),
+      Units.val_mk0 _⟩
 
 namespace HasTwistClass
 
@@ -218,12 +219,12 @@ theorem mul (h : HasTwistClass q c α) (h' : HasTwistClass q c' β) :
     HasTwistClass q (c * c') (α * β) := by
   obtain ⟨u, rfl, rfl⟩ := h
   obtain ⟨v, rfl, rfl⟩ := h'
-  exact ⟨u * v, rfl, by simp⟩
+  exact ⟨u * v, QuotientGroup.mk_mul _ u v, by simp⟩
 
 /-- The inverse of an element has the inverse twist class. -/
 theorem inv (h : HasTwistClass q c α) : HasTwistClass q c⁻¹ α⁻¹ := by
   obtain ⟨u, rfl, rfl⟩ := h
-  exact ⟨u⁻¹, rfl, by simp⟩
+  exact ⟨u⁻¹, QuotientGroup.mk_inv _ u, by simp⟩
 
 /-- If `α` has twist class `c` relative to `q`, then `α ^ d` has class `TwistClass.powHom d c`
 relative to `q ^ d`. -/

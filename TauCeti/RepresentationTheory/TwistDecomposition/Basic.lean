@@ -12,6 +12,8 @@ public import TauCeti.RepresentationTheory.Charpoly
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Subrepresentation.Core
 
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
+
 /-!
 # The components of a representation attached to twist classes
 
@@ -45,7 +47,11 @@ classes, and at every single `x` it is the decomposition of the space into the t
 
 ## Main results
 
+* `Representation.IntertwiningMap.hasTwistClass_iff_of_exact`: twist classes in short exact
+  sequences.
 * `Representation.le_twistComponent_iff`: the universal property of the component.
+* `Representation.twistComponent_eq_bot_of_forall_not_hasTwistClass`,
+  `Representation.HasTwistClass.twistComponent_eq_bot`: vanishing of the component.
 * `Representation.twistComponent_one_eq_top_iff`: the component of the trivial class is everything
   exactly when every `ρ (Φ x)` is mixed.
 * `Representation.isMixed_charTwist_inv_twistComponent`: the component of the class of a character
@@ -74,9 +80,10 @@ open Module Polynomial TauCeti TensorProduct
 
 namespace Representation
 
-variable {K G V W X : Type*} [Field K] [Algebra ℚ K] [Monoid G] [AddCommGroup V] [Module K V]
-  [AddCommGroup W] [Module K W] [FiniteDimensional K V] [FiniteDimensional K W] {q : ℝ}
-  {ρ : Representation K G V} {σ : Representation K G W} {Φ : X → G} {d : X → ℕ+}
+variable {K G V W U X : Type*} [Field K] [Algebra ℚ K] [Monoid G] [AddCommGroup V] [Module K V]
+  [AddCommGroup W] [Module K W] [AddCommGroup U] [Module K U] [FiniteDimensional K V]
+  [FiniteDimensional K W] [FiniteDimensional K U] {q : ℝ} {ρ : Representation K G V}
+  {σ : Representation K G W} {τ : Representation K G U} {Φ : X → G} {d : X → ℕ+}
   {c c' : TwistClass K q}
 
 /-! ### Representations of a given twist class -/
@@ -99,8 +106,8 @@ theorem hasTwistClass_iff :
 `ρ (Φ x)` of the class attached to `c` is everything. -/
 theorem hasTwistClass_iff_twistPart_eq_top :
     ρ.HasTwistClass Φ d c ↔
-      ∀ x, twistPart (q ^ (d x : ℕ)) (TwistClass.powHom (d x) c) (ρ (Φ x)) = ⊤ :=
-  forall_congr' fun _ ↦ twistPart_eq_top_iff.symm
+      ∀ x, twistPart (q ^ (d x : ℕ)) (TwistClass.powHom (d x) c) (ρ (Φ x)) = ⊤ := by
+  simp only [hasTwistClass_iff, twistPart_eq_top_iff]
 
 /-- Having twist class `c` depends only on the characteristic polynomials. -/
 theorem hasTwistClass_congr (h : ∀ x, (ρ (Φ x)).charpoly = (σ (Φ x)).charpoly) :
@@ -117,15 +124,49 @@ theorem Equiv.hasTwistClass_iff (e : ρ.Equiv σ) :
 theorem hasTwistClass_of_subsingleton [Subsingleton V] : ρ.HasTwistClass Φ d c :=
   hasTwistClass_iff_twistPart_eq_top.2 fun _ ↦ Subsingleton.elim _ _
 
-/-- The twist class of a nonzero representation is unique. -/
-theorem HasTwistClass.unique [Nontrivial V] [Nonempty X] (h : ρ.HasTwistClass Φ d c)
-    (h' : ρ.HasTwistClass Φ d c') : c = c' := by
-  obtain ⟨x⟩ := ‹Nonempty X›
-  rw [hasTwistClass_iff_twistPart_eq_top] at h h'
-  by_contra hne
-  have hdisj := iSupIndep_twistPart (F := ρ (Φ x)) |>.pairwiseDisjoint
-    ((TwistClass.powHom_injective (d x).ne_zero).ne hne)
-  exact top_ne_bot (disjoint_self.1 (by simpa only [Function.onFun, h x, h' x] using hdisj))
+/-- If the characteristic polynomial of each `ρ (Φ x)` is the product of those of `σ (Φ x)` and
+`τ (Φ x)`, then `ρ` has twist class `c` exactly when `σ` and `τ` do. -/
+theorem hasTwistClass_iff_of_charpoly_eq_mul
+    (h : ∀ x, (ρ (Φ x)).charpoly = (σ (Φ x)).charpoly * (τ (Φ x)).charpoly) :
+    ρ.HasTwistClass Φ d c ↔ σ.HasTwistClass Φ d c ∧ τ.HasTwistClass Φ d c := by
+  have h0 x := (σ (Φ x)).charpoly_monic.ne_zero
+  have h0' x := (τ (Φ x)).charpoly_monic.ne_zero
+  simp only [hasTwistClass_iff, h, splits_mul (h0 _) (h0' _),
+    roots_mul (mul_ne_zero (h0 _) (h0' _)), Multiset.mem_add, or_imp, forall_and]
+  tauto
+
+/-- A direct sum has twist class `c` exactly when both summands do. -/
+@[simp]
+theorem hasTwistClass_prod_iff :
+    (σ.prod τ).HasTwistClass Φ d c ↔ σ.HasTwistClass Φ d c ∧ τ.HasTwistClass Φ d c :=
+  hasTwistClass_iff_of_charpoly_eq_mul fun x ↦ charpoly_prod_apply σ τ (Φ x)
+
+/-- **Twist classes in short exact sequences.** If `0 → σ → ρ → τ → 0` is an exact sequence of
+representations, `ρ` has twist class `c` exactly when `σ` and `τ` do. -/
+theorem IntertwiningMap.hasTwistClass_iff_of_exact (i : IntertwiningMap σ ρ)
+    (π : IntertwiningMap ρ τ) (hi : Function.Injective i) (hπ : Function.Surjective π)
+    (hex : Function.Exact i π) :
+    ρ.HasTwistClass Φ d c ↔ σ.HasTwistClass Φ d c ∧ τ.HasTwistClass Φ d c :=
+  hasTwistClass_iff_of_charpoly_eq_mul fun x ↦
+    i.charpoly_apply_eq_mul_of_exact π hi hπ hex (Φ x)
+
+/-- A representation has twist class `c` exactly when a given subrepresentation and the quotient by
+it do. -/
+theorem hasTwistClass_iff_toRepresentation_and_quotient (S : Subrepresentation ρ) :
+    ρ.HasTwistClass Φ d c ↔
+      S.toRepresentation.HasTwistClass Φ d c ∧ S.quotient.HasTwistClass Φ d c :=
+  S.subtype.hasTwistClass_iff_of_exact S.mkQ S.subtype_injective S.mkQ_surjective
+    S.exact_subtype_mkQ
+
+/-- A subrepresentation of a representation of twist class `c` has twist class `c`. -/
+theorem HasTwistClass.toRepresentation (h : ρ.HasTwistClass Φ d c)
+    (S : Subrepresentation ρ) : S.toRepresentation.HasTwistClass Φ d c :=
+  ((hasTwistClass_iff_toRepresentation_and_quotient S).1 h).1
+
+/-- A quotient of a representation of twist class `c` has twist class `c`. -/
+theorem HasTwistClass.quotient (h : ρ.HasTwistClass Φ d c)
+    (S : Subrepresentation ρ) : S.quotient.HasTwistClass Φ d c :=
+  ((hasTwistClass_iff_toRepresentation_and_quotient S).1 h).2
 
 /-- If `ρ` has the trivial twist class, every `ρ (Φ x)` is mixed relative to `q ^ d x`: its
 eigenvalues are Weil numbers of integer weights. -/
@@ -152,6 +193,7 @@ theorem HasTwistClass.tprod (h : ρ.HasTwistClass Φ d c)
   intro x
   have := map₂_mk_twistPart_le (F := ρ (Φ x)) (G := σ (Φ x))
     (c := TwistClass.powHom (d x) c) (c' := TwistClass.powHom (d x) c')
+  rw [tprod_apply]
   rwa [h x, h' x, TensorProduct.map₂_mk_top_top_eq_top, top_le_iff, ← map_mul] at this
 
 /-! ### Linear characters and twists -/
@@ -223,12 +265,13 @@ theorem mem_twistComponent {v : V} :
 theorem toSubmodule_twistComponent_le (x : X) :
     (ρ.twistComponent Φ d c).toSubmodule ≤
       twistPart (q ^ (d x : ℕ)) (TwistClass.powHom (d x) c) (ρ (Φ x)) :=
-  Subrepresentation.toSubmodule_core_le.trans (iInf_le _ x)
+  fun v hv ↦ by simpa using mem_twistComponent.1 (Subrepresentation.mem_toSubmodule.1 hv) 1 x
 
 /-- **The component of class `c` is the largest subrepresentation of twist class `c`.** -/
 theorem le_twistComponent_iff {S : Subrepresentation ρ} :
     S ≤ ρ.twistComponent Φ d c ↔ S.toRepresentation.HasTwistClass Φ d c := by
-  rw [twistComponent, Subrepresentation.le_core_iff, le_iInf_iff]
+  simp only [twistComponent, Subrepresentation.le_core_iff, le_iInf_iff, hasTwistClass_iff,
+    Subrepresentation.toRepresentation_apply]
   exact forall_congr' fun x ↦ le_twistPart_iff fun _ hv ↦ S.apply_mem_toSubmodule _ hv
 
 /-- The component of class `c` has twist class `c`. -/
@@ -255,12 +298,30 @@ theorem twistComponent_eq_top_iff :
 /-- For the empty family there is no condition, and all components are everything. -/
 @[simp]
 theorem twistComponent_of_isEmpty [IsEmpty X] : ρ.twistComponent Φ d c = ⊤ :=
-  twistComponent_eq_top_iff.2 isEmptyElim
+  twistComponent_eq_top_iff.2 (hasTwistClass_iff.2 isEmptyElim)
 
-/-- A subrepresentation of a representation of twist class `c` has twist class `c`. -/
-theorem HasTwistClass.toRepresentation (h : ρ.HasTwistClass Φ d c)
-    (S : Subrepresentation ρ) : S.toRepresentation.HasTwistClass Φ d c :=
-  le_twistComponent_iff.1 (le_top.trans_eq (twistComponent_eq_top_iff.2 h).symm)
+/-- If at some `x` no eigenvalue of `ρ (Φ x)` has the class attached to `c`, the component of class
+`c` is zero. -/
+theorem twistComponent_eq_bot_of_forall_not_hasTwistClass (x : X)
+    (h : ∀ α ∈ (ρ (Φ x)).charpoly.roots,
+      ¬TauCeti.HasTwistClass (q ^ (d x : ℕ)) (TwistClass.powHom (d x) c) α) :
+    ρ.twistComponent Φ d c = ⊥ := by
+  rw [← Subrepresentation.toSubmodule_injective.eq_iff, Subrepresentation.toSubmodule_bot,
+    ← le_bot_iff, ← twistPart_eq_bot_iff.2 h]
+  exact toSubmodule_twistComponent_le x
+
+/-- A representation of twist class `c` has zero component at every other class. -/
+theorem HasTwistClass.twistComponent_eq_bot [Nonempty X] (h : ρ.HasTwistClass Φ d c)
+    (hne : c' ≠ c) : ρ.twistComponent Φ d c' = ⊥ := by
+  obtain ⟨x⟩ := ‹Nonempty X›
+  exact twistComponent_eq_bot_of_forall_not_hasTwistClass x fun α hα hα' ↦
+    hne (TwistClass.powHom_injective (d x).ne_zero (hα'.unique ((hasTwistClass_iff.1 h x).2 α hα)))
+
+/-- The twist class of a nonzero representation is unique. -/
+theorem HasTwistClass.unique [Nontrivial V] [Nonempty X] (h : ρ.HasTwistClass Φ d c)
+    (h' : ρ.HasTwistClass Φ d c') : c = c' := by
+  by_contra hne
+  exact bot_ne_top ((h'.twistComponent_eq_bot hne).symm.trans (twistComponent_eq_top_iff.2 h))
 
 /-- The component of the trivial class is the largest subrepresentation on which every `Φ x` is
 mixed, that is, has as eigenvalues Weil numbers of integer weights. -/
@@ -279,10 +340,13 @@ class `c`. -/
 theorem IntertwiningMap.map_twistComponent_le (f : IntertwiningMap ρ σ) :
     (ρ.twistComponent Φ d c).toSubmodule.map f.toLinearMap ≤
       (σ.twistComponent Φ d c).toSubmodule := by
-  rintro _ ⟨v, hv, rfl⟩
-  refine f.apply_mem_core fun g ↦ (Submodule.mem_iInf _).2 fun x ↦ ?_
+  refine Submodule.map_le_iff_le_comap.2 fun v hv ↦ ?_
+  rw [Submodule.mem_comap, IntertwiningMap.toLinearMap_apply]
+  rw [Subrepresentation.mem_toSubmodule, mem_twistComponent] at hv ⊢
+  intro g x
+  rw [← f.isIntertwining, ← IntertwiningMap.toLinearMap_apply]
   exact f.toLinearMap.map_twistPart_le (f.isIntertwining' (Φ x)).symm
-    (Submodule.mem_map_of_mem (mem_twistComponent.1 hv g x))
+    (Submodule.mem_map_of_mem (hv g x))
 
 /-- **Tensor products.** The tensor product of the components of classes `c` and `c'` lies in the
 component of class `c * c'`. -/
@@ -290,10 +354,12 @@ theorem map₂_mk_twistComponent_le :
     Submodule.map₂ (TensorProduct.mk K V W) (ρ.twistComponent Φ d c).toSubmodule
         (σ.twistComponent Φ d c').toSubmodule ≤
       ((ρ.tprod σ).twistComponent Φ d (c * c')).toSubmodule := by
-  refine Submodule.map₂_le.2 fun v hv w hw ↦ mem_twistComponent.2 fun g x ↦ ?_
-  rw [map_mul]
-  exact map₂_mk_twistPart_le (Submodule.apply_mem_map₂ _ (mem_twistComponent.1 hv g x)
-    (mem_twistComponent.1 hw g x))
+  refine Submodule.map₂_le.2 fun v hv w hw ↦ ?_
+  rw [Subrepresentation.mem_toSubmodule, mem_twistComponent] at hv hw ⊢
+  intro g x
+  rw [map_mul, tprod_apply, tprod_apply, TensorProduct.mk_apply, TensorProduct.map_tmul,
+    ← TensorProduct.mk_apply]
+  exact map₂_mk_twistPart_le (Submodule.apply_mem_map₂ _ (hv g x) (hw g x))
 
 /-- **Comparison with `ι`-weights.** Let `ι` be an embedding of `K` into `ℂ`, and let `β` be the
 `ι`-weight of an element `b` of twist class `c`. On the component of class `c`, the `ι`-weights of
@@ -320,7 +386,7 @@ theorem finite_twistComponent_ne_bot [Nonempty X] :
     {c : TwistClass K q | ρ.twistComponent Φ d c ≠ ⊥}.Finite := by
   refine (WellFoundedGT.finite_ne_bot_of_iSupIndep
     (iSupIndep_twistComponent (ρ := ρ) (Φ := Φ) (d := d))).subset fun c hc h ↦ hc ?_
-  exact Subrepresentation.toSubmodule_injective h
+  exact Subrepresentation.toSubmodule_injective (h.trans Subrepresentation.toSubmodule_bot.symm)
 
 /-- **Uniqueness of the decomposition.** If subrepresentations `S c` of twist classes `c` span the
 space, then `S c` is the component of class `c`, for every `c`. -/
@@ -331,7 +397,7 @@ theorem eq_twistComponent_of_iSup_eq_top [Nonempty X]
     S c = ρ.twistComponent Φ d c :=
   Subrepresentation.toSubmodule_injective <| congrFun
     ((iSupIndep_twistComponent.le_iff_eq_of_iSup_eq_top htop).1
-      fun c ↦ le_twistComponent_iff.2 (hS c)) c
+      fun c ↦ Subrepresentation.toSubmodule_le_toSubmodule.2 (le_twistComponent_iff.2 (hS c))) c
 
 /-- **The decomposition is visible at every place.** If the components of `ρ` span the space, then
 for each single `x` the component of class `c` is the whole twist part of `ρ (Φ x)` of the class

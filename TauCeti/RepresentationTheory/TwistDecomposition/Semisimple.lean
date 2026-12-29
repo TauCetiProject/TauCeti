@@ -58,7 +58,8 @@ theorem iSup_twistComponent_eq_top [ρ.IsSemisimpleRepresentation]
   rw [eq_top_iff, ← (isSemisimpleRepresentation_iff_iSup_atoms_eq_top (ρ := ρ)).1 ‹_›]
   refine iSup_le fun ⟨τ, hτ⟩ ↦ ?_
   obtain ⟨c, hc⟩ := h τ (isIrreducible_toRepresentation_of_isAtom hτ)
-  exact le_iSup_of_le c (le_twistComponent_iff.2 hc)
+  exact le_iSup_of_le c
+    (Subrepresentation.toSubmodule_le_toSubmodule.2 (le_twistComponent_iff.2 hc))
 
 /-- **Mixedness at one place spreads to all places.** Suppose that each irreducible constituent of
 `ρ`, that is, each irreducible subrepresentation of the semisimplification of `ρ`, has a twist
@@ -71,16 +72,18 @@ theorem isMixed_apply_of_isMixed_apply (hq : 1 < q)
     IsMixed (q ^ (d x : ℕ)) (ρ (Φ x)) := by
   rw [← isMixed_iff_of_charpoly_eq (ρ.charpoly_semisimplification_apply _)] at h₀ ⊢
   refine HasTwistClass.isMixed hq (twistComponent_eq_top_iff.1 ?_) x
-  refine Subrepresentation.toSubmodule_injective (top_le_iff.1 ?_)
-  rw [← iSup_twistComponent_eq_top h]
+  rw [← Subrepresentation.toSubmodule_injective.eq_iff, Subrepresentation.toSubmodule_top,
+    ← top_le_iff, ← iSup_twistComponent_eq_top h]
   refine iSup_le fun c ↦ ?_
   rcases eq_or_ne c 1 with rfl | hc
   · exact le_rfl
   -- The eigenvalues at `x₀` have trivial twist class, so the other components vanish.
-  refine (toSubmodule_twistComponent_le x₀).trans
-    ((twistPart_eq_bot_iff.2 fun α hα hα' ↦ hc ?_).trans_le bot_le)
-  have hα₁ := (TauCeti.hasTwistClass_one_iff (one_lt_pow₀ hq (d x₀).ne_zero)).2
-    (h₀.exists_isWeilNumber_of_mem_aroots (L := K) (by simpa using hα))
-  exact TwistClass.powHom_injective (d x₀).ne_zero ((hα'.unique hα₁).trans (map_one _).symm)
+  have hbot : ρ.semisimplification.twistComponent Φ d c = ⊥ := by
+    refine twistComponent_eq_bot_of_forall_not_hasTwistClass x₀ fun α hα hα' ↦ hc ?_
+    have hα₁ := (TauCeti.hasTwistClass_one_iff (one_lt_pow₀ hq (d x₀).ne_zero)).2
+      (h₀.exists_isWeilNumber_of_mem_aroots (L := K) (by simpa using hα))
+    exact TwistClass.powHom_injective (d x₀).ne_zero ((hα'.unique hα₁).trans (map_one _).symm)
+  rw [hbot, Subrepresentation.toSubmodule_bot]
+  exact bot_le
 
 end Representation
