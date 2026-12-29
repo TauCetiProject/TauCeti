@@ -13,9 +13,9 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Picard
 /-!
 # Points of the projective Weierstrass model in Jacobian coordinates
 
-Let `W` be a Weierstrass curve and `E = projModel W` its projective model. A point of `E` with
-values in a ring `S` over `g : R →+* S` is given by homogeneous coordinates `[X : Y : Z]` with a
-unit coordinate (`WeierstrassCurve.projModelPoint`). A solution `(X, Y, Z)` of the Jacobian
+Let `W` be a Weierstrass curve and `E = projModel W` its projective model. Homogeneous coordinates
+`[X : Y : Z]` with a unit coordinate in a ring `S` over `g : R →+* S` give a point of `E` with
+values in `S` (`WeierstrassCurve.projModelPoint`). A solution `(X, Y, Z)` of the Jacobian
 Weierstrass equation, with weights `2, 3, 1`, gives the homogeneous coordinates
 `[XZ : Y : Z³]` (`WeierstrassCurve.Projective.fromJacobian`), hence a point of `E`.
 

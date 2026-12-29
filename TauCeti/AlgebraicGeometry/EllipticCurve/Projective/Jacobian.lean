@@ -31,8 +31,8 @@ This is what lets a statement about homogeneous coordinates, such as the descrip
 of the projective Weierstrass scheme, be read in Jacobian coordinates, in which the division
 polynomials describe multiplication by an integer. Along the way the file supplies two facts about
 Jacobian representatives alone, the counterparts of facts about projective ones: negation preserves
-the Jacobian equation, and on an elliptic curve a nonzero solution of the Jacobian equation is
-nonsingular.
+the Jacobian equation, and over an integral domain, when the discriminant is nonzero, a nonzero
+solution of the Jacobian equation is nonsingular.
 
 ## Main definitions
 
@@ -41,6 +41,8 @@ nonsingular.
 
 ## Main results
 
+* `WeierstrassCurve.Projective.fromJacobian_equiv`: Jacobian-equivalent representatives give
+  equivalent homogeneous representatives, so the passage descends to point classes.
 * `WeierstrassCurve.Projective.equation_fromJacobian`: a solution of the Jacobian equation gives a
   solution of the projective equation, over any commutative ring.
 * `WeierstrassCurve.Projective.fromJacobian_neg`: the passage commutes with negation, over any
@@ -53,10 +55,11 @@ nonsingular.
   Jacobian sum of two nonsingular representatives to a representative of their projective sum.
 * `WeierstrassCurve.Jacobian.equation_neg`: the Jacobian negative of a representative satisfies
   the Jacobian equation exactly when the representative does.
-* `WeierstrassCurve.Jacobian.equation_iff_nonsingular_of_ne_zero`: on an elliptic curve over an
-  integral domain, a nonzero Jacobian representative satisfies the Jacobian equation if and only if
-  it is nonsingular. This is the Jacobian counterpart of
-  `WeierstrassCurve.Projective.equation_iff_nonsingular_of_ne_zero`.
+* `WeierstrassCurve.Jacobian.equation_iff_nonsingular_of_Δ_ne_zero_of_ne_zero`: over an integral
+  domain, if the discriminant is nonzero, a nonzero Jacobian representative satisfies the Jacobian
+  equation if and only if it is nonsingular. This is the Jacobian counterpart of
+  `WeierstrassCurve.Projective.equation_iff_nonsingular_of_Δ_ne_zero_of_ne_zero`, and
+  `WeierstrassCurve.Jacobian.equation_iff_nonsingular_of_ne_zero` is its form for elliptic curves.
 -/
 
 public section
@@ -96,6 +99,26 @@ theorem fromJacobian_of_Z_eq_zero {P : Fin 3 → R} (hPz : P 2 = 0) :
     fromJacobian P = P 1 • ![0, 1, 0] := by
   ext i
   fin_cases i <;> simp [fromJacobian, hPz]
+
+/-- **The passage to homogeneous coordinates is equivariant.** The Jacobian scalar action
+`u • (X, Y, Z) = (u²X, u³Y, uZ)` (`WeierstrassCurve.Jacobian.smul_fin3`, written out here because
+the Jacobian and the projective scalar actions on `Fin 3 → R` cannot both be in scope) becomes the
+projective scalar action of `u³`. -/
+theorem fromJacobian_smul (u : R) (P : Fin 3 → R) :
+    fromJacobian ![u ^ 2 * P 0, u ^ 3 * P 1, u * P 2] = u ^ 3 • fromJacobian P := by
+  ext i
+  fin_cases i <;> simp [fromJacobian] <;> ring
+
+/-- **The passage to homogeneous coordinates respects equivalence.** Jacobian representatives `P`
+and `Q` with the same class in `WeierstrassCurve.Jacobian.PointClass` give equivalent homogeneous
+representatives, so `WeierstrassCurve.Projective.fromJacobian` descends to point classes. -/
+theorem fromJacobian_equiv {P Q : Fin 3 → R} (h : (⟦P⟧ : Jacobian.PointClass R) = ⟦Q⟧) :
+    fromJacobian P ≈ fromJacobian Q := by
+  obtain ⟨u, rfl⟩ := Quotient.exact h
+  -- the Jacobian action of the unit `u` is `Jacobian.smul_fin3` for `(u : R)`, by definition
+  change fromJacobian ![(u : R) ^ 2 * Q 0, (u : R) ^ 3 * Q 1, (u : R) * Q 2] ≈ _
+  rw [fromJacobian_smul]
+  exact smul_equiv _ (u.isUnit.pow 3)
 
 variable {W : WeierstrassCurve R}
 
@@ -201,7 +224,7 @@ theorem equation_neg {W' : Jacobian R} (P : Fin 3 → R) :
 
 -- The field case: away from infinity it is the projective statement for `[XZ : Y : Z³]`.
 private theorem equation_iff_nonsingular_of_ne_zero_of_field {F : Type*} [Field F]
-    {W : WeierstrassCurve F} [W.IsElliptic] {P : Fin 3 → F} (hP : P ≠ 0) :
+    {W : WeierstrassCurve F} (hΔ : W.Δ ≠ 0) {P : Fin 3 → F} (hP : P ≠ 0) :
     W.toJacobian.Equation P ↔ W.toJacobian.Nonsingular P := by
   refine ⟨fun h ↦ ?_, And.left⟩
   by_cases hPz : P 2 = 0
@@ -221,19 +244,27 @@ private theorem equation_iff_nonsingular_of_ne_zero_of_field {F : Type*} [Field 
         exact pow_ne_zero 2 hx)
     · exact Or.inr (Or.inl (mul_ne_zero h2 hy))
   · exact (nonsingular_fromJacobian_iff_of_Z_ne_zero hPz).mp <|
-      (Projective.equation_iff_nonsingular_of_ne_zero fun h0 ↦ pow_ne_zero 3 hPz <| by
-        simpa using congrFun h0 2).mp (equation_fromJacobian h)
+      (Projective.equation_iff_nonsingular_of_Δ_ne_zero_of_ne_zero hΔ fun h0 ↦
+        pow_ne_zero 3 hPz <| by simpa using congrFun h0 2).mp (equation_fromJacobian h)
 
-/-- On an elliptic curve over an integral domain, a nonzero Jacobian representative satisfies the
-Jacobian Weierstrass equation if and only if it is nonsingular. The hypothesis that the
-representative is nonzero is necessary: `(0, 0, 0)` satisfies the weighted homogeneous equation
+/-- Over an integral domain, if the discriminant is nonzero, then a nonzero Jacobian representative
+satisfies the Jacobian Weierstrass equation if and only if it is nonsingular. The hypothesis that
+the representative is nonzero is necessary: `(0, 0, 0)` satisfies the weighted homogeneous equation
 but all three partial derivatives vanish there. -/
-theorem equation_iff_nonsingular_of_ne_zero [IsDomain R]
-    {W : WeierstrassCurve R} [W.IsElliptic] {P : Fin 3 → R} (hP : P ≠ 0) :
+theorem equation_iff_nonsingular_of_Δ_ne_zero_of_ne_zero [IsDomain R]
+    {W : WeierstrassCurve R} (hΔ : W.Δ ≠ 0) {P : Fin 3 → R} (hP : P ≠ 0) :
     W.toJacobian.Equation P ↔ W.toJacobian.Nonsingular P := by
   have hf := IsFractionRing.injective R (FractionRing R)
   rw [← W.toJacobian.map_equation hf, ← W.toJacobian.map_nonsingular hf]
-  exact equation_iff_nonsingular_of_ne_zero_of_field fun h0 ↦ hP <| funext fun i ↦
+  exact equation_iff_nonsingular_of_ne_zero_of_field
+    (by simpa [map_Δ] using (map_ne_zero_iff _ hf).mpr hΔ) fun h0 ↦ hP <| funext fun i ↦
     hf (by simpa using congrFun h0 i)
+
+/-- On an elliptic curve over an integral domain, a nonzero Jacobian representative satisfies the
+Jacobian Weierstrass equation if and only if it is nonsingular. -/
+theorem equation_iff_nonsingular_of_ne_zero [IsDomain R]
+    {W : WeierstrassCurve R} [W.IsElliptic] {P : Fin 3 → R} (hP : P ≠ 0) :
+    W.toJacobian.Equation P ↔ W.toJacobian.Nonsingular P :=
+  equation_iff_nonsingular_of_Δ_ne_zero_of_ne_zero (W.coe_Δ' ▸ W.Δ'.ne_zero) hP
 
 end WeierstrassCurve.Jacobian
