@@ -143,19 +143,16 @@ private theorem comul_pbw [Fact (q ≠ 0)] {s r : ℕ} {t t' : UqSl2 q} (ht : Is
 
 private theorem comul_mem_pbwTensorSpan [Fact (q ≠ 0)] {r s : ℕ} {y : UqSl2 q}
     (hy : y ∈ pbwSpan q r s) : Coalgebra.comul (R := ℂ) y ∈ pbwTensorSpan q r s := by
-  induction hy using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨t, t', ht, ht', rfl⟩ := hy
-    rw [comul_pbw ht ht']
-    refine Submodule.sum_mem _ fun a ha => Submodule.sum_mem _ fun u hu =>
-      Submodule.smul_mem _ _ (Submodule.subset_span ?_)
-    refine ⟨a, Finset.mem_range_succ_iff.mp ha, s - u, Nat.sub_le _ _, _,
-      mem_pbwSpan ht ((isTorus_k_pow _).mul ht'), _, ?_, rfl⟩
-    rw [Nat.sub_sub_self (Finset.mem_range_succ_iff.mp hu)]
-    exact mem_pbwSpan ((isTorus_kInv_pow _).mul ht) ht'
-  | zero => simp
-  | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
-  | smul c x _ hx => rw [map_smul]; exact Submodule.smul_mem _ c hx
+  refine (Submodule.map_span_le (Coalgebra.comul (R := ℂ)) _ _).mpr ?_
+    (Submodule.mem_map_of_mem hy)
+  rintro _ ⟨t, t', ht, ht', rfl⟩
+  rw [comul_pbw ht ht']
+  refine Submodule.sum_mem _ fun a ha => Submodule.sum_mem _ fun u hu =>
+    Submodule.smul_mem _ _ (Submodule.subset_span ?_)
+  refine ⟨a, Finset.mem_range_succ_iff.mp ha, s - u, Nat.sub_le _ _, _,
+    mem_pbwSpan ht ((isTorus_k_pow _).mul ht'), _, ?_, rfl⟩
+  rw [Nat.sub_sub_self (Finset.mem_range_succ_iff.mp hu)]
+  exact mem_pbwSpan ((isTorus_kInv_pow _).mul ht) ht'
 
 /-! ### Supports of elements of `O_q(SL₂)` -/
 
@@ -176,18 +173,15 @@ private theorem PairingSupport.mul {S S' : ℕ → ℕ → Prop} {g g' : OqSL2 q
     PairingSupport hq β (fun r s => ∃ i ≤ r, ∃ j ≤ s, S i j ∧ S' (r - i) (s - j)) (g * g') := by
   intro r s hrs y hy
   rw [hopfPairing_mul_right]
-  have h := comul_mem_pbwTensorSpan hy
-  generalize Coalgebra.comul (R := ℂ) y = w at h ⊢
-  induction h using Submodule.span_induction with
-  | mem w hw =>
-    obtain ⟨i, hi, j, hj, y, hy, z, hz, rfl⟩ := hw
-    simp only [TensorProduct.map_tmul, LinearMap.mul'_apply, LinearMap.flip_apply]
-    by_cases hS : S i j
-    · rw [hg' _ _ (fun h => hrs ⟨i, hi, j, hj, hS, h⟩) z hz, mul_zero]
-    · rw [hg _ _ hS y hy, zero_mul]
-  | zero => simp
-  | add x y _ _ hx hy => simp [map_add, hx, hy]
-  | smul c x _ hx => simp [map_smul, hx]
+  refine LinearMap.eqOn_span (f := LinearMap.mul' ℂ ℂ ∘ₗ
+    TensorProduct.map ((hopfPairing hq β).flip g) ((hopfPairing hq β).flip g')) (g := 0) ?_
+    (comul_mem_pbwTensorSpan hy)
+  rintro _ ⟨i, hi, j, hj, y, hy, z, hz, rfl⟩
+  simp only [LinearMap.comp_apply, TensorProduct.map_tmul, LinearMap.mul'_apply,
+    LinearMap.flip_apply, LinearMap.zero_apply]
+  by_cases hS : S i j
+  · rw [hg' _ _ (fun h => hrs ⟨i, hi, j, hj, hS, h⟩) z hz, mul_zero]
+  · rw [hg _ _ hS y hy, zero_mul]
 
 omit [Fact (q ≠ 0)] in
 /-- The matrix entries of the fundamental representation on `F ^ s * t * E ^ r * t'`. -/
@@ -206,29 +200,23 @@ private theorem pairingSupport_fundamentalMatrix (i j : Fin 2) :
       (fun r s => (i = j ∧ r = s) ∨ (i = 0 ∧ j = 1 ∧ r = 1 ∧ s = 0) ∨
         (i = 1 ∧ j = 0 ∧ r = 0 ∧ s = 1)) (OqSL2.fundamentalMatrix q i j) := by
   intro r s hrs y hy
-  induction hy using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨t, t', ht, ht', rfl⟩ := hy
-    rw [hopfPairing_fundamentalMatrix]
-    exact fundamentalRep_pbw_eq_zero ht ht' i j hrs
-  | zero => simp
-  | add x y _ _ hx hy => simp [hx, hy]
-  | smul c x _ hx => simp [hx]
+  refine LinearMap.eqOn_span (f := (hopfPairing hq β).flip (OqSL2.fundamentalMatrix q i j))
+    (g := 0) ?_ hy
+  rintro _ ⟨t, t', ht, ht', rfl⟩
+  rw [LinearMap.flip_apply, hopfPairing_fundamentalMatrix, LinearMap.zero_apply]
+  exact fundamentalRep_pbw_eq_zero ht ht' i j hrs
 
 private theorem pairingSupport_one : PairingSupport hq β (fun r s => r = 0 ∧ s = 0) 1 := by
   intro r s hrs y hy
-  induction hy using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨t, t', -, -, rfl⟩ := hy
-    rw [hopfPairing_one_right, ← Bialgebra.counitAlgHom_apply]
-    simp only [map_mul, map_pow, Bialgebra.counitAlgHom_apply, counit_e, counit_f]
-    rcases Nat.eq_zero_or_pos s with rfl | hs
-    · have hr : r ≠ 0 := fun hr => hrs ⟨hr, rfl⟩
-      simp [zero_pow hr]
-    · simp [zero_pow hs.ne']
-  | zero => simp
-  | add x y _ _ hx hy => simp [hx, hy]
-  | smul c x _ hx => simp [hx]
+  refine LinearMap.eqOn_span (f := (hopfPairing hq β).flip 1) (g := 0) ?_ hy
+  rintro _ ⟨t, t', -, -, rfl⟩
+  rw [LinearMap.flip_apply, hopfPairing_one_right, ← Bialgebra.counitAlgHom_apply,
+    LinearMap.zero_apply]
+  simp only [map_mul, map_pow, Bialgebra.counitAlgHom_apply, counit_e, counit_f]
+  rcases Nat.eq_zero_or_pos s with rfl | hs
+  · have hr : r ≠ 0 := fun hr => hrs ⟨hr, rfl⟩
+    simp [zero_pow hr]
+  · simp [zero_pow hs.ne']
 
 
 private theorem pairingSupport_a : PairingSupport hq β (fun r s => r = s) (OqSL2.a q) :=
@@ -390,10 +378,10 @@ private theorem hopfPairing_torus_mul {t : UqSl2 q} (ht : IsTorus t) (g g' : OqS
   simp
 
 private theorem hopfPairing_torus_pow {t : UqSl2 q} (ht : IsTorus t) (g : OqSL2 q) (m : ℕ) :
-    hopfPairing hq β t (g ^ m) = hopfPairing hq β t g ^ m := by
-  induction m with
-  | zero => simp [hopfPairing_one_right, ht.isGroupLikeElem.counit_eq_one]
-  | succ m ih => rw [pow_succ, hopfPairing_torus_mul ht, ih, pow_succ]
+    hopfPairing hq β t (g ^ m) = hopfPairing hq β t g ^ m :=
+  map_pow ({ toFun := fun g => hopfPairing hq β t g
+             map_one' := by simp [hopfPairing_one_right, ht.isGroupLikeElem.counit_eq_one]
+             map_mul' := hopfPairing_torus_mul ht } : OqSL2 q →* ℂ) g m
 
 private theorem hopfPairing_k_pow_a_pow_d_pow (p : ℕ) (n : ℤ) :
     hopfPairing hq β (k q ^ p) (OqSL2.a q ^ n.toNat * OqSL2.d q ^ (-n).toNat) = (q ^ n) ^ p := by
@@ -508,11 +496,9 @@ theorem hopfPairing_flip_injective (hgen : IsGenericQuantumParameter q) :
   by_contra hne
   set c := (OqSL2.monomialBasis q).repr g
   have hc0 : c ≠ 0 := fun h => hne ((OqSL2.monomialBasis q).repr.map_eq_zero_iff.mp h)
-  obtain ⟨x₀, hx₀⟩ := Finsupp.support_nonempty_iff.mpr hc0
-  have hJ : (c.support.image fun x => x.2.1).Nonempty := ⟨_, Finset.mem_image_of_mem _ hx₀⟩
-  obtain ⟨x₁, hx₁, hx₁j⟩ := Finset.mem_image.mp ((c.support.image fun x => x.2.1).min'_mem hJ)
-  have key := sum_diag_eq_zero hg' (k₀ := x₁.2.2) fun x hx =>
-    hx₁j ▸ Finset.min'_le _ _ (Finset.mem_image_of_mem _ hx)
+  obtain ⟨x₁, hx₁, hmin⟩ :=
+    c.support.exists_min_image (fun x => x.2.1) (Finsupp.support_nonempty_iff.mpr hc0)
+  have key := sum_diag_eq_zero hg' (k₀ := x₁.2.2) hmin
   -- Separate the remaining terms by their distinct ratios `q ^ n q^(-j₀) q^k₀` (Vandermonde).
   set T := c.support.filter fun x => x.2 = (x₁.2.1, x₁.2.2)
   have hq0 : q ≠ 0 := hgen.ne_zero
@@ -532,14 +518,9 @@ theorem hopfPairing_flip_injective (hgen : IsGenericQuantumParameter q) :
 element of `U_q(sl₂)`. -/
 theorem hopfPairing_b_pow_eq_zero {n : ℕ} (hn : quantumFactorial q n = 0)
     (y : UqSl2 q) : hopfPairing hq β y (OqSL2.b q ^ n) = 0 := by
-  have hy : y ∈ Submodule.span ℂ (Set.range (pbwBasis q)) := by
-    rw [(pbwBasis q).span_eq]
-    trivial
-  induction hy using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨⟨a, z, c⟩, rfl⟩ := hy
+  have hb : (hopfPairing hq β).flip (OqSL2.b q ^ n) = 0 := (pbwBasis q).ext fun ⟨a, z, c⟩ => by
     obtain ⟨α, γ, hz⟩ := exists_kUnit_zpow_eq_k_pow_mul_kInv_pow (q := q) z
-    rw [pbwBasis_apply, hz]
+    rw [LinearMap.flip_apply, LinearMap.zero_apply, pbwBasis_apply, hz]
     by_cases h : c = n ∧ a = 0
     · obtain ⟨rfl, rfl⟩ := h
       have := hopfPairing_torus_e_pow_b_pow (hq := hq) (β := β) α γ 0 0 c
@@ -547,9 +528,7 @@ theorem hopfPairing_b_pow_eq_zero {n : ℕ} (hn : quantumFactorial q n = 0)
       exact this
     · simpa using pairingSupport_b_pow n c a (fun h' => h ⟨h'.1, h'.2⟩) _
         (mem_pbwSpan (r := c) (s := a) ⟨α, γ, rfl⟩ isTorus_one)
-  | zero => simp
-  | add x y _ _ hx hy => simp [hx, hy]
-  | smul c x _ hx => simp [hx]
+  simpa using LinearMap.congr_fun hb y
 
 variable (hq β) in
 /-- **The pairing is nondegenerate exactly at generic parameters.** For `q - q⁻¹ ≠ 0`,
