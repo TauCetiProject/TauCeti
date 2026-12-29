@@ -56,6 +56,8 @@ corresponding energy, and a cutoff once it is infinite.
   predictable fields.
 * `MeasureTheory.Filtration.ext_predictable_prod`: a measure on this σ-algebra which is finite on
   these products is determined by its values there.
+* `MeasureTheory.Filtration.measurable_prodMk_predictable_prod`: the coordinates
+  `(ω, (s, z)) ↦ ((s, ω), z)` are measurable for the σ-algebra of the predictable fields.
 * `TauCeti.lintegral_fieldEnergy`: the mean energy is a squared `L²` norm.
 * `TauCeti.IsPredictableField.measurable_integral`: the integral over `(0, T] × E` is known at the
   time `T`.
@@ -110,6 +112,15 @@ theorem _root_.MeasureTheory.Filtration.predictable_prod_eq_generateFrom {ι : T
     ν.isCountablySpanning_measurableSet_measure_lt_top
   rwa [← ℱ.predictable_eq_generateFrom_elementarySets,
     ν.generateFrom_measurableSet_measure_lt_top] at h
+
+/-- The map `(ω, (s, z)) ↦ ((s, ω), z)` is measurable for the product of the predictable σ-algebra
+with the σ-algebra of `E`. -/
+theorem _root_.MeasureTheory.Filtration.measurable_prodMk_predictable_prod {ι : Type*}
+    [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [ClosedIicTopology ι] [MeasurableSpace ι]
+    [OpensMeasurableSpace ι] (ℱ : Filtration ι mΩ) :
+    Measurable[_, ℱ.predictable.prod ‹MeasurableSpace E›]
+      fun q : Ω × (ι × E) ↦ ((q.2.1, q.1), q.2.2) :=
+  Measurable.mono (by fun_prop) le_rfl (MeasurableSpace.prod_mono ℱ.predictable_le_prod le_rfl)
 
 /-- The products `R ×ˢ A` of elementary predictable sets and measurable sets of finite measure form
 a π-system. -/
