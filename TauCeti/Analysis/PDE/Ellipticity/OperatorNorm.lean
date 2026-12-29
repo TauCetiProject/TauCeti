@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
+import TauCeti.Analysis.PDE.Ellipticity.InverseCoercive
 
 /-!
 # Elliptic operators from an operator-norm bound
@@ -16,15 +17,18 @@ with constant `λ` and bounded by `Λ`, by the Cauchy–Schwarz inequality
 `e ∘ T ∘ e⁻¹` of an operator `T` of a real inner product space by a linear isometry `e` onto
 Euclidean space keeps the constants of `T` (`TauCeti.PDE.comp_comp_mem_ellipticCLMSet`).
 
-Conversely, a uniformly elliptic coefficient matrix `a(x)` with constants `0 < λ ≤ Λ` is close to a
-multiple of the identity in operator norm: `ξ ↦ ξ - (λ / Λ²) a(x) ξ` has norm at most
-`√(1 - (λ / Λ)²) < 1` (`TauCeti.PDE.UniformlyEllipticOn.norm_sub_smul_toEuclideanCLM_apply_le`), so
-the operator `-div (a ∇u)` is a perturbation of a multiple of the Laplacian.
+Conversely, an elliptic matrix is close to a multiple of the identity in operator norm, so the
+operator `-div (a ∇u)` is a perturbation of a multiple of the Laplacian. For a matrix `A` with the
+inverse-coercive bounds `λ ‖ξ‖² ≤ ξ · A ξ` and `Λ⁻¹ ‖ξ‖² ≤ ξ · A⁻¹ ξ`, the map `ξ ↦ ξ - Λ⁻¹ A ξ` has
+norm at most `√(1 - λ / Λ) < 1` (`TauCeti.PDE.norm_sub_inv_smul_toEuclideanCLM_apply_le`). For a
+uniformly elliptic coefficient matrix `a(x)` with operator bound `Λ`, whose inverse-coercive upper
+constant is `Λ² / λ`, this says that `ξ ↦ ξ - (λ / Λ²) a(x) ξ` has norm at most
+`√(1 - (λ / Λ)²) < 1` (`TauCeti.PDE.UniformlyEllipticOn.norm_sub_smul_toEuclideanCLM_apply_le`).
 -/
 
 public section
 
-open scoped InnerProductSpace
+open scoped InnerProductSpace Matrix
 
 namespace TauCeti
 
@@ -53,46 +57,54 @@ theorem comp_comp_mem_ellipticCLMSet {F : Type*} [NormedAddCommGroup F] [InnerPr
   · rwa [ContinuousLinearMap.opNorm_linearIsometryEquiv_comp,
       ContinuousLinearMap.opNorm_comp_linearIsometryEquiv]
 
+/-- **Inverse-coercive matrices are close to a multiple of the identity.** If a matrix `A`, not
+necessarily symmetric, satisfies `λ ‖ξ‖² ≤ ξ · A ξ` and `Λ⁻¹ ‖ξ‖² ≤ ξ · A⁻¹ ξ` for every `ξ`, with
+`0 < λ ≤ Λ`, then `‖ξ - Λ⁻¹ A ξ‖ ≤ √(1 - λ / Λ) ‖ξ‖`: inverse coercivity gives
+`‖A ξ‖² ≤ Λ ξ · A ξ`, so `‖ξ - Λ⁻¹ A ξ‖² ≤ ‖ξ‖² - Λ⁻¹ ξ · A ξ`. -/
+theorem norm_sub_inv_smul_toEuclideanCLM_apply_le {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {A : Matrix ι ι ℝ} {lam Lam : ℝ} (hlam : 0 < lam) (hle : lam ≤ Lam)
+    (hlower : ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (A *ᵥ ξ))
+    (hinv : ∀ ξ : EuclideanSpace ℝ ι, Lam⁻¹ * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (A⁻¹ *ᵥ ξ))
+    (ξ : EuclideanSpace ℝ ι) :
+    ‖ξ - Lam⁻¹ • Matrix.toEuclideanCLM (𝕜 := ℝ) A ξ‖ ≤ √(1 - lam / Lam) * ‖ξ‖ := by
+  have hLam : 0 < Lam := hlam.trans_le hle
+  have hsq : ‖Matrix.toEuclideanCLM (𝕜 := ℝ) A ξ‖ ^ 2 ≤ Lam * (ξ ⬝ᵥ (A *ᵥ ξ)) :=
+    norm_mulVec_sq_le_of_inverse_lower_bound hLam hinv ξ
+  have h1 : 0 ≤ 1 - lam / Lam := sub_nonneg.2 ((div_le_one hLam).2 hle)
+  rw [← Real.sqrt_sq (norm_nonneg ξ), ← Real.sqrt_mul h1]
+  refine Real.le_sqrt_of_sq_le ?_
+  rw [@norm_sub_sq_real, inner_smul_right, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hLam.le),
+    Matrix.inner_toEuclideanCLM, mul_pow]
+  calc ‖ξ‖ ^ 2 - 2 * (Lam⁻¹ * (ξ ⬝ᵥ (A *ᵥ ξ))) +
+        Lam⁻¹ ^ 2 * ‖Matrix.toEuclideanCLM (𝕜 := ℝ) A ξ‖ ^ 2
+      ≤ ‖ξ‖ ^ 2 - 2 * (Lam⁻¹ * (ξ ⬝ᵥ (A *ᵥ ξ))) +
+          Lam⁻¹ ^ 2 * (Lam * (ξ ⬝ᵥ (A *ᵥ ξ))) := by gcongr
+    _ = ‖ξ‖ ^ 2 - Lam⁻¹ * (ξ ⬝ᵥ (A *ᵥ ξ)) := by
+        field_simp
+        ring
+    _ ≤ ‖ξ‖ ^ 2 - Lam⁻¹ * (lam * ‖ξ‖ ^ 2) := by
+        gcongr
+        exact hlower ξ
+    _ = (1 - lam / Lam) * ‖ξ‖ ^ 2 := by ring
+
 /-- **Uniformly elliptic coefficients are close to a multiple of the identity.** If `a` is
 uniformly elliptic with constants `0 < λ ≤ Λ` at `x`, then `ξ ↦ ξ - (λ / Λ²) a(x) ξ` is a
-contraction: `‖ξ - (λ / Λ²) a(x) ξ‖ ≤ √(1 - (λ / Λ)²) ‖ξ‖`. So `-div (a ∇u)` is a perturbation of
-the Laplacian `-(Λ² / λ) Δ` of relative size `√(1 - (λ / Λ)²) < 1`. -/
+contraction: `‖ξ - (λ / Λ²) a(x) ξ‖ ≤ √(1 - (λ / Λ)²) ‖ξ‖`. This is
+`TauCeti.PDE.norm_sub_inv_smul_toEuclideanCLM_apply_le` for the inverse-coercive upper constant
+`Λ² / λ` of `a(x)`. -/
 theorem UniformlyEllipticOn.norm_sub_smul_toEuclideanCLM_apply_le {ι X : Type*} [Fintype ι]
     [DecidableEq ι] {Ω : Set X} {a : X → Matrix ι ι ℝ} {lam Lam : ℝ}
     (h : UniformlyEllipticOn Ω a lam Lam) {x : X} (hx : x ∈ Ω) (ξ : EuclideanSpace ℝ ι) :
     ‖ξ - (lam / Lam ^ 2) • Matrix.toEuclideanCLM (𝕜 := ℝ) (a x) ξ‖ ≤
       √(1 - (lam / Lam) ^ 2) * ‖ξ‖ := by
-  set A := Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)
-  have hlam := h.pos
-  have hLam : 0 < Lam := hlam.trans_le h.le
-  have hq : lam * ‖ξ‖ ^ 2 ≤ ⟪ξ, A ξ⟫_ℝ := by
-    simpa only [A, Matrix.inner_toEuclideanCLM, Matrix.toQuadraticForm'_apply] using
-      h.lower_bound hx ξ
-  have hA : ‖A ξ‖ ≤ Lam * ‖ξ‖ := by
-    refine (A.le_opNorm ξ).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
-    rw [← norm_matrixBilinearForm_eq_norm_toEuclideanCLM]
-    exact h.opNorm_matrixBilinearForm_le hx
-  have hsq : ‖ξ - (lam / Lam ^ 2) • A ξ‖ ^ 2 ≤ (1 - (lam / Lam) ^ 2) * ‖ξ‖ ^ 2 := by
-    rw [@norm_sub_sq_real, inner_smul_right, norm_smul, Real.norm_of_nonneg (by positivity)]
-    have hA2 : ‖A ξ‖ ^ 2 ≤ Lam ^ 2 * ‖ξ‖ ^ 2 := by
-      rw [← mul_pow]
-      exact pow_le_pow_left₀ (norm_nonneg _) hA 2
-    calc ‖ξ‖ ^ 2 - 2 * (lam / Lam ^ 2 * ⟪ξ, A ξ⟫_ℝ) + (lam / Lam ^ 2 * ‖A ξ‖) ^ 2
-        ≤ ‖ξ‖ ^ 2 - 2 * (lam / Lam ^ 2 * (lam * ‖ξ‖ ^ 2)) +
-            (lam / Lam ^ 2) ^ 2 * (Lam ^ 2 * ‖ξ‖ ^ 2) := by
-          rw [mul_pow]
-          gcongr
-      _ = (1 - (lam / Lam) ^ 2) * ‖ξ‖ ^ 2 := by
-          field_simp
-          ring
-  have h1 : 0 ≤ 1 - (lam / Lam) ^ 2 := by
-    rw [sub_nonneg, div_pow, div_le_one (by positivity)]
-    exact pow_le_pow_left₀ hlam.le h.le 2
-  calc ‖ξ - (lam / Lam ^ 2) • A ξ‖ = √(‖ξ - (lam / Lam ^ 2) • A ξ‖ ^ 2) :=
-        (Real.sqrt_sq (norm_nonneg _)).symm
-    _ ≤ √((1 - (lam / Lam) ^ 2) * ‖ξ‖ ^ 2) := Real.sqrt_le_sqrt hsq
-    _ = √(1 - (lam / Lam) ^ 2) * ‖ξ‖ := by
-        rw [Real.sqrt_mul h1, Real.sqrt_sq (norm_nonneg _)]
+  have hlower : ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (a x *ᵥ ξ) := by
+    simpa only [Matrix.toQuadraticForm'_apply] using h.lower_bound hx
+  have hle : lam ≤ Lam ^ 2 / lam :=
+    (le_div_iff₀ h.pos).2 (by nlinarith [mul_self_le_mul_self h.pos.le h.le])
+  have hρ : (lam / Lam) ^ 2 = lam / (Lam ^ 2 / lam) := by rw [div_div_eq_mul_div, div_pow, sq lam]
+  rw [← inv_div (Lam ^ 2) lam, hρ]
+  exact norm_sub_inv_smul_toEuclideanCLM_apply_le h.pos hle hlower
+    (inverse_quadratic_lower_bound_of_bounds h.pos hlower (h.upper_bound hx)) ξ
 
 end PDE
 
