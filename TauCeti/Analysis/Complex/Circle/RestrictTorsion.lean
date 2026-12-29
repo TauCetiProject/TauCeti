@@ -31,4 +31,27 @@ def restrictToCircle (f : G →* ℂˣ) (h : IsMulTorsion G) : G →* Circle :=
 @[simp] theorem coe_restrictToCircle_apply (f : G →* ℂˣ) (h : IsMulTorsion G) (x : G) :
     (f.restrictToCircle h x : ℂ) = (f x : ℂ) := (rfl)
 
+/-- Restricting complex unit characters of a torsion monoid to the circle is a
+multiplicative equivalence. The inverse composes with the inclusion into complex units. -/
+def restrictToCircleMulEquiv (h : IsMulTorsion G) : (G →* ℂˣ) ≃* (G →* Circle) where
+  toFun := fun f ↦ f.restrictToCircle h
+  invFun := Circle.toUnits.comp
+  left_inv := fun f ↦ MonoidHom.ext fun u ↦ Units.ext (by
+    simp only [MonoidHom.comp_apply, Circle.toUnits_apply, Units.val_mk0,
+      MonoidHom.coe_restrictToCircle_apply])
+  right_inv := fun f ↦ MonoidHom.ext fun u ↦ Circle.ext (by
+    simp only [MonoidHom.coe_restrictToCircle_apply, MonoidHom.comp_apply,
+      Circle.toUnits_apply, Units.val_mk0])
+  map_mul' := fun f g ↦ MonoidHom.ext fun u ↦ Circle.ext (by
+    simp only [MonoidHom.coe_restrictToCircle_apply, _root_.mul_apply, Units.val_mul,
+      Circle.coe_mul])
+
+/-- The forward map restricts the codomain to the circle. -/
+@[simp] theorem restrictToCircleMulEquiv_apply (h : IsMulTorsion G) (f : G →* ℂˣ) :
+    restrictToCircleMulEquiv h f = f.restrictToCircle h := (rfl)
+
+/-- The inverse views a circle-valued character as a complex unit character. -/
+@[simp] theorem restrictToCircleMulEquiv_symm_apply (h : IsMulTorsion G) (f : G →* Circle) :
+    (restrictToCircleMulEquiv h).symm f = Circle.toUnits.comp f := (rfl)
+
 end MonoidHom
