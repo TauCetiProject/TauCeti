@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Bases
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 public import TauCeti.Analysis.Approximation.ApproximationScheme.ApproxNorm
-public import TauCeti.Analysis.Approximation.ApproximationScheme.NTerm
+public import TauCeti.Analysis.Normed.Module.Bases.NTerm
 public import TauCeti.Topology.Order.DecreasingRearrangement.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.Analysis.MeanInequalities.DiscreteHardy
@@ -357,14 +357,14 @@ at least `C * M * #S ^ (1 / p)`, where `0 < C`. For every `α` and `q`, the Lore
 the dyadic approximation quasi-norm of order `α` and fine index `q` of `f`, for approximation by
 linear combinations of at most `N` basis vectors. Here `c*` is the decreasing rearrangement of the
 norms of the coefficients of `f`. -/
-theorem exists_eLpNorm_decreasingRearrangement_le (hC₀ : 0 < C)
+theorem exists_eLpNorm_decreasingRearrangement_le
     (hK : ∀ A : Finset ι, ‖b.proj A‖ ≤ K)
-    (hC : ∀ (S : Finset ι) (a : ι → 𝕜) (M : ℝ), (∀ i ∈ S, M ≤ ‖a i‖) →
-      C * M * (#S : ℝ) ^ (1 / p) ≤ ‖∑ i ∈ S, a i • b i‖) (α : ℝ) (q : ℝ≥0∞) :
+    (hT : HasLowerTemlyakovBound 𝕜 b p) (α : ℝ) (q : ℝ≥0∞) :
     ∃ C' : ℝ≥0, ∀ f : X,
       eLpNorm (fun n : ℕ ↦ ((n : ℝ≥0∞) + 1) ^ (α + 1 / p - 1 / q.toReal) *
           ENNReal.ofReal (decreasingRearrangement (fun i ↦ ‖b.coord i f‖) n)) q count ≤
         C' * (nTermScheme 𝕜 b).approxNormDyadic α q f := by
+  obtain ⟨C, hC₀, hC⟩ := hasLowerTemlyakovBound_iff.1 hT
   obtain ⟨D, hD⟩ := exists_eLpNorm_add_one_rpow_mul_le_of_antitone (α + 1 / p) q
   set κ : ℝ≥0 := (K / C).toNNReal
   have hκ : (κ : ℝ≥0∞) = ENNReal.ofReal (K / C) := ENNReal.ofNNReal_toNNReal _
@@ -407,23 +407,21 @@ at least `M` have norm at least `C * M * #S ^ (1 / p)`, where `0 < C`. For `0 < 
 quasi-norm of the coefficients of `f` is at most a constant times the dyadic approximation
 quasi-norm of order `1/τ - 1/p` and fine index `τ` of `f`, for approximation by linear combinations
 of at most `N` basis vectors. -/
-theorem exists_rpow_tsum_coord_le {τ : ℝ} (hτ : 0 < τ) (hC₀ : 0 < C)
+theorem exists_rpow_tsum_coord_le {τ : ℝ} (hτ : 0 < τ)
     (hK : ∀ A : Finset ι, ‖b.proj A‖ ≤ K)
-    (hC : ∀ (S : Finset ι) (a : ι → 𝕜) (M : ℝ), (∀ i ∈ S, M ≤ ‖a i‖) →
-      C * M * (#S : ℝ) ^ (1 / p) ≤ ‖∑ i ∈ S, a i • b i‖) :
-    ∃ C' : ℝ≥0, ∀ f : X, (∑' i, ‖b.coord i f‖ₑ ^ τ) ^ (1 / τ) ≤
+    (hT : HasLowerTemlyakovBound 𝕜 b p) :
+    ∃ C' : ℝ≥0, ∀ f : X, b.coeffNorm τ f ≤
       C' * (nTermScheme 𝕜 b).approxNormDyadic (1 / τ - 1 / p) (ENNReal.ofReal τ) f := by
-  obtain ⟨C', hC'⟩ := b.exists_eLpNorm_decreasingRearrangement_le hC₀ hK hC (1 / τ - 1 / p)
+  obtain ⟨C', hC'⟩ := b.exists_eLpNorm_decreasingRearrangement_le hK hT (1 / τ - 1 / p)
     (ENNReal.ofReal τ)
   refine ⟨C', fun f ↦ ?_⟩
   have hbdd : BddAbove (Set.range fun i ↦ ‖b.coord i f‖) := by
-    refine ⟨K * ‖f‖ / C, ?_⟩
+    obtain ⟨D, _, hD⟩ := b.exists_mul_card_rpow_le_norm_of_bound (K := K.toNNReal)
+      (fun A ↦ (hK A).trans (Real.le_coe_toNNReal K)) hT
+    refine ⟨D * ‖f‖, ?_⟩
     rintro _ ⟨i, rfl⟩
-    have h := (hC {i} (fun i ↦ b.coord i f) ‖b.coord i f‖ (by simp)).trans_eq
-      (congrArg norm (b.proj_apply {i} f).symm)
-    rw [le_div_iff₀' hC₀]
-    simpa only [card_singleton, Nat.cast_one, Real.one_rpow, mul_one] using
-      h.trans ((b.proj {i}).le_of_opNorm_le (hK {i}) f)
+    simpa using hD f {i} ‖b.coord i f‖ (by simp)
+  rw [coeffNorm_def]
   have h := hC' f
   simpa only [eLpNorm_count_eq_tsum (ENNReal.ofReal_pos.2 hτ).ne' ENNReal.ofReal_ne_top,
     eNorm_eq_self, ENNReal.toReal_ofReal hτ.le, sub_add_cancel, sub_self, ENNReal.rpow_zero,
@@ -443,18 +441,16 @@ set `S` is at most `C₂ * M * #S ^ (1 / p)` if its coefficients have norm at mo
 `ℓ_τ` quasi-norm of the coefficients of `f` is equivalent to the dyadic approximation quasi-norm of
 order `1/τ - 1/p` and fine index `τ` of `f`, for approximation by linear combinations of at most `N`
 basis vectors. -/
-theorem exists_rpow_tsum_coord_le_and_le {p τ C₁ C₂ : ℝ} (hC₁ : 0 < C₁)
-    (hup : ∀ (S : Finset ι) (a : ι → 𝕜) (M : ℝ), (∀ i ∈ S, ‖a i‖ ≤ M) →
-      ‖∑ i ∈ S, a i • b i‖ ≤ C₂ * M * (#S : ℝ) ^ (1 / p))
-    (hlow : ∀ (S : Finset ι) (a : ι → 𝕜) (M : ℝ), (∀ i ∈ S, M ≤ ‖a i‖) →
-      C₁ * M * (#S : ℝ) ^ (1 / p) ≤ ‖∑ i ∈ S, a i • b i‖) (hτ : 0 < τ) (hτp : τ < p) :
+theorem exists_rpow_tsum_coord_le_and_le {p τ : ℝ} (hT : IsTemlyakov 𝕜 b p)
+    (hτ : 0 < τ) (hτp : τ < p) :
     ∃ C : ℝ≥0, ∀ f : X,
-      (∑' i, ‖b.coord i f‖ₑ ^ τ) ^ (1 / τ) ≤
+      b.coeffNorm τ f ≤
         C * (nTermScheme 𝕜 b).approxNormDyadic (1 / τ - 1 / p) (ENNReal.ofReal τ) f ∧
       (nTermScheme 𝕜 b).approxNormDyadic (1 / τ - 1 / p) (ENNReal.ofReal τ) f ≤
-        C * (∑' i, ‖b.coord i f‖ₑ ^ τ) ^ (1 / τ) := by
+        C * b.coeffNorm τ f := by
   have hp : 0 < p := hτ.trans hτp
-  obtain ⟨C, hC⟩ := b.exists_rpow_tsum_coord_le hτ hC₁ b.norm_proj_le_nnNormProjBound hlow
+  obtain ⟨C, hC⟩ := b.exists_rpow_tsum_coord_le hτ b.norm_proj_le_nnNormProjBound hT.lower
+  obtain ⟨C₂, _, hup⟩ := hasUpperTemlyakovBound_iff.1 hT.upper
   obtain ⟨C', hC'⟩ := exists_approxNormDyadic_nTermScheme_le_rpow_tsum (ι := ι) (𝕜 := 𝕜) (X := X)
     hτ hτp C₂.toNNReal
   refine ⟨max C C', fun f ↦ ⟨(hC f).trans ?_, (hC' (by simpa using b.expansion f)
@@ -466,7 +462,8 @@ theorem exists_rpow_tsum_coord_le_and_le {p τ C₁ C₂ : ℝ} (hC₁ : 0 < C�
     · have hM₀ : 0 ≤ M := (norm_nonneg _).trans (hM i hi)
       gcongr
       exact Real.le_coe_toNNReal C₂
-  · gcongr
+  · rw [GeneralSchauderBasis.coeffNorm_def]
+    gcongr
     exact le_max_right _ _
 
 end UnconditionalSchauderBasis

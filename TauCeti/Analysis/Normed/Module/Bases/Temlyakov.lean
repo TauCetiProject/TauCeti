@@ -149,6 +149,29 @@ private theorem HasUpperTemlyakovBound.norm_sum_le_norm_sum_filter
   rw [← sum_filter_add_sum_filter_not Λ (‖a ·‖ ≠ 0)]
   exact (norm_add_le _ _).trans (add_le_of_nonpos_right h₀)
 
+private theorem norm_sum_le_of_dyadic_level {C t : ℝ} {Λ D : Finset ι} {a : ι → 𝕜}
+    (hC : 0 < C) (h : ∀ (S : Finset ι) (c : ι → 𝕜) (M : ℝ),
+      (∀ i ∈ S, ‖c i‖ ≤ M) → ‖∑ i ∈ S, c i • e i‖ ≤ C * M * (#S : ℝ) ^ (1 / p))
+    (hτ : 0 ≤ τ) (hp : 0 < p) (ht : 0 ≤ t) (j : ℕ) (hD : D ⊆ Λ)
+    (hj : ∀ i ∈ D, ‖a i‖ ∈ Set.Ioc (t * (1 / 2) ^ j / 2) (t * (1 / 2) ^ j)) :
+    ‖∑ i ∈ D, a i • e i‖ ≤ C * 2 ^ (τ / p) * t ^ (1 - τ / p) *
+      (∑ i ∈ Λ, ‖a i‖ ^ τ) ^ (1 / p) * ((1 / 2 : ℝ) ^ (1 - τ / p)) ^ j := by
+  calc ‖∑ i ∈ D, a i • e i‖
+      ≤ C * (t * (1 / 2) ^ j) * (#D : ℝ) ^ (1 / p) :=
+        h _ a _ fun k hk ↦ (hj k hk).2
+    _ ≤ C * 2 ^ (τ / p) * (t * (1 / 2) ^ j) ^ (1 - τ / p) *
+          (∑ k ∈ D, ‖a k‖ ^ τ) ^ (1 / p) := by
+        simpa only [mul_assoc] using mul_le_mul_of_nonneg_left
+          (mul_card_rpow_le_of_div_le zero_lt_two (by positivity) hτ hp.le
+            (u := fun k ↦ ‖a k‖) (Λ := D) fun k hk ↦ (hj k hk).1.le) hC.le
+    _ ≤ C * 2 ^ (τ / p) * (t * (1 / 2) ^ j) ^ (1 - τ / p) *
+          (∑ i ∈ Λ, ‖a i‖ ^ τ) ^ (1 / p) := by
+        gcongr
+        exact sum_nonneg fun _ _ ↦ by positivity
+    _ = _ := by
+        rw [Real.mul_rpow ht (by positivity), Real.rpow_pow_comm one_half_pos.le]
+        ring
+
 /-- A finite sum over a family with the upper Temlyakov bound of exponent `p` whose coefficients are
 bounded by `t` is bounded, for each `0 ≤ τ < p`, by a constant times
 `t^(1 - τ/p) (∑ ‖a i‖^τ)^(1/p)`. -/
@@ -169,6 +192,7 @@ theorem HasUpperTemlyakovBound.exists_norm_sum_le
   set S := ∑ i ∈ Λ, ‖a i‖ ^ τ
   have hS : 0 ≤ S := sum_nonneg fun _ _ ↦ by positivity
   set A := Λ.filter (‖a ·‖ ≠ 0)
+  -- Assign each nonzero coefficient to a dyadic interval in (0, t].
   have cover : Set.Ioc 0 t = ⋃ j : ℕ, Set.Ioc (t * (1 / 2) ^ j / 2) (t * (1 / 2) ^ j) := by
     simpa only [one_div_pow, mul_one_div, div_div, pow_succ] using
       (iUnion_Ioc_div_pow_succ_div_pow one_lt_two t).symm
@@ -176,25 +200,10 @@ theorem HasUpperTemlyakovBound.exists_norm_sum_le
     (show ‖a i‖ ∈ Set.Ioc 0 t from
       ⟨(norm_nonneg _).lt_of_ne' (mem_filter.1 hi).2, ht i (mem_filter.1 hi).1⟩))
   have hblock : ∀ j ∈ A.image J, ‖∑ i ∈ A with J i = j, a i • e i‖ ≤
-      C * 2 ^ (τ / p) * t ^ (1 - τ / p) * S ^ (1 / p) * r ^ j := fun j _ ↦ by
-    have hJ' : ∀ k ∈ A.filter (J · = j), t * (1 / 2) ^ j / 2 < ‖a k‖ ∧ ‖a k‖ ≤ t * (1 / 2) ^ j :=
+      C * 2 ^ (τ / p) * t ^ (1 - τ / p) * S ^ (1 / p) * r ^ j := fun j _ ↦
+    norm_sum_le_of_dyadic_level hC h hτ hp ht₀ j ((filter_subset _ _).trans (filter_subset _ _))
       fun k hk ↦ (mem_filter.1 hk).2 ▸ hJ k (mem_filter.1 hk).1
-    calc ‖∑ i ∈ A with J i = j, a i • e i‖
-        ≤ C * (t * (1 / 2) ^ j) * (#(A.filter (J · = j)) : ℝ) ^ (1 / p) :=
-          h _ a _ fun k hk ↦ (hJ' k hk).2
-      _ ≤ C * 2 ^ (τ / p) * (t * (1 / 2) ^ j) ^ (1 - τ / p) *
-            (∑ k ∈ A with J k = j, ‖a k‖ ^ τ) ^ (1 / p) := by
-          simpa only [mul_assoc] using mul_le_mul_of_nonneg_left
-            (mul_card_rpow_le_of_div_le zero_lt_two (by positivity) hτ hp.le
-              (u := fun k ↦ ‖a k‖) (Λ := A.filter (J · = j)) fun k hk ↦ (hJ' k hk).1.le) hC.le
-      _ ≤ C * 2 ^ (τ / p) * (t * (1 / 2) ^ j) ^ (1 - τ / p) * S ^ (1 / p) := by
-          gcongr
-          · exact sum_nonneg fun _ _ ↦ by positivity
-          · exact sum_le_sum_of_subset_of_nonneg ((filter_subset _ _).trans (filter_subset _ _))
-              fun _ _ _ ↦ by positivity
-      _ = C * 2 ^ (τ / p) * t ^ (1 - τ / p) * S ^ (1 / p) * r ^ j := by
-          rw [Real.mul_rpow ht₀ (by positivity), Real.rpow_pow_comm one_half_pos.le]
-          ring
+  -- Sum the occupied levels and bound their geometric weights by the full series.
   calc ‖∑ i ∈ Λ, a i • e i‖
       ≤ ‖∑ j ∈ A.image J, ∑ i ∈ A with J i = j, a i • e i‖ := by
         rw [sum_fiberwise_of_maps_to fun i hi ↦ mem_image_of_mem J hi]

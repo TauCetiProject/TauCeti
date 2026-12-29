@@ -9,8 +9,9 @@ public import TauCeti.Analysis.Approximation.ApproximationScheme.NTerm
 public import TauCeti.Analysis.Normed.Module.Bases.Temlyakov
 public import TauCeti.Analysis.Normed.Module.Bases.Basic
 import Mathlib.Analysis.MeanInequalitiesPow
-import TauCeti.Analysis.Approximation.Stechkin
 import TauCeti.Analysis.MeanInequalities
+import TauCeti.Analysis.Normed.Module.Bases.Thresholding
+import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
@@ -164,8 +165,7 @@ theorem HasUpperTemlyakovBound.exists_nTermError_le_of_hasSum
     calc K * (s * (N : ℝ) ^ (-(1 / τ))) ^ (1 - τ / p) * (∑ i ∈ A, ‖a i‖ ^ τ) ^ (1 / p)
         ≤ K * (s * (N : ℝ) ^ (-(1 / τ))) ^ (1 - τ / p) * (s ^ τ) ^ (1 / p) := by
           gcongr
-          · exact sum_nonneg fun _ _ ↦ by positivity
-          · exact hA.trans_eq ht
+          exact hA.trans_eq ht
       _ = K * (N : ℝ) ^ (-(1 / τ - 1 / p)) * s := by
           rw [Real.mul_rpow hs.le (by positivity), ← Real.rpow_mul hN'.le, hexp,
             ← Real.rpow_mul hs.le, mul_one_div]
@@ -311,7 +311,7 @@ theorem sum_norm_coord_rpow_le (hτ : 0 < τ) {f : E} (hf : b.coeffNorm τ f ≠
 exponent `p`: for `0 < τ < p` there is a constant `C` with
 `σ_N(f) ≤ C N^(-(1/τ - 1/p)) ‖f‖_{ℓ^τ}` for all `f` and `N`. The right-hand side may be infinite,
 and it is for `N = 0` and `f ≠ 0`. -/
-theorem nTermError_le_coeffNorm_of_upperTemlyakovBound
+theorem nTermError_le_coeffNorm_of_hasUpperTemlyakovBound
     [L.NeBot] (hT : HasUpperTemlyakovBound 𝕜 b p) (hτ : 0 < τ) (hτp : τ < p) :
     ∃ C : ℝ≥0, ∀ (f : E) (N : ℕ), ENNReal.ofReal (nTermError 𝕜 b N f) ≤
       C * (N : ℝ≥0∞) ^ (-(1 / τ - 1 / p)) * b.coeffNorm τ f := by
@@ -328,7 +328,7 @@ and it is for `N = 0` and `f ≠ 0`. -/
 theorem nTermError_le_coeffNorm [L.NeBot] (hT : IsTemlyakov 𝕜 b p) (hτ : 0 < τ) (hτp : τ < p) :
     ∃ C : ℝ≥0, ∀ (f : E) (N : ℕ), ENNReal.ofReal (nTermError 𝕜 b N f) ≤
       C * (N : ℝ≥0∞) ^ (-(1 / τ - 1 / p)) * b.coeffNorm τ f :=
-  b.nTermError_le_coeffNorm_of_upperTemlyakovBound hT.upper hτ hτp
+  b.nTermError_le_coeffNorm_of_hasUpperTemlyakovBound hT.upper hτ hτp
 
 /-- For a basis with uniformly bounded projections and the lower Temlyakov bound, if the
 coefficients of `f` have norm at least `t` on a finite set `S`, then `t (#S)^(1/p)` is at most
@@ -339,16 +339,16 @@ theorem exists_mul_card_rpow_le_norm_of_bound {K : ℝ≥0} (hK : ∀ A, ‖b.pr
       t * (#S : ℝ) ^ (1 / p) ≤ C * ‖f‖ := by
   obtain ⟨C₁, hC₁, h⟩ := hasLowerTemlyakovBound_iff.1 hT
   refine ⟨(K : ℝ) / C₁, by positivity, fun f S t ht ↦ ?_⟩
-  rw [div_mul_eq_mul_div, le_div_iff₀' hC₁, ← mul_assoc]
-  calc C₁ * t * (#S : ℝ) ^ (1 / p) ≤ ‖b.proj S f‖ := by
-        simpa only [b.proj_apply] using h S (fun i ↦ b.coord i f) t ht
-    _ ≤ (K : ℝ) * ‖f‖ :=
-        (b.proj S).le_of_opNorm_le (hK S) f
+  rw [div_mul_eq_mul_div, le_div_iff₀' hC₁]
+  simpa only [sum_empty, sub_zero, mul_left_comm] using
+    b.mul_le_mul_norm_sub_of_card_add_le (φ := fun n ↦ C₁ * (n : ℝ) ^ (1 / p))
+      (Λ' := ∅) (N := #S) hK (fun A a ha ↦ by
+        simpa only [mul_assoc, mul_left_comm] using h A a t ha) (by simp) ht 0
 
 /-- **Bernstein's inequality** for a basis with uniformly bounded coordinate projections and
 the lower Temlyakov bound of exponent `p`: for `0 < τ < p` there is a constant `C` with
 `‖g‖_{ℓ^τ} ≤ C N^(1/τ - 1/p) ‖g‖` for every combination `g` of at most `N` basis vectors. -/
-theorem coeffNorm_le_of_mem_nTermSet_of_bound_of_lowerTemlyakovBound
+theorem coeffNorm_le_of_mem_nTermSet_of_bound_of_hasLowerTemlyakovBound
     {K : ℝ≥0} (hK : ∀ A, ‖b.proj A‖ ≤ K) (hT : HasLowerTemlyakovBound 𝕜 b p)
     (hτ : 0 < τ) (hτp : τ < p) :
     ∃ C : ℝ≥0, ∀ (N : ℕ), ∀ g ∈ nTermSet 𝕜 b N,
@@ -409,11 +409,11 @@ theorem exists_mul_card_rpow_le_norm (hT : HasLowerTemlyakovBound 𝕜 b p) :
 /-- **Bernstein's inequality** for `N`-term approximation from an unconditional basis with
 the lower Temlyakov bound of exponent `p`: for `0 < τ < p` there is a constant `C` with
 `‖g‖_{ℓ^τ} ≤ C N^(1/τ - 1/p) ‖g‖` for every combination `g` of at most `N` basis vectors. -/
-theorem coeffNorm_le_of_mem_nTermSet_of_lowerTemlyakovBound
+theorem coeffNorm_le_of_mem_nTermSet_of_hasLowerTemlyakovBound
     (hT : HasLowerTemlyakovBound 𝕜 b p) (hτ : 0 < τ) (hτp : τ < p) :
     ∃ C : ℝ≥0, ∀ (N : ℕ), ∀ g ∈ nTermSet 𝕜 b N,
       b.coeffNorm τ g ≤ C * (N : ℝ≥0∞) ^ (1 / τ - 1 / p) * ‖g‖ₑ :=
-  b.coeffNorm_le_of_mem_nTermSet_of_bound_of_lowerTemlyakovBound
+  b.coeffNorm_le_of_mem_nTermSet_of_bound_of_hasLowerTemlyakovBound
     b.norm_proj_le_nnNormProjBound hT hτ hτp
 
 /-- **Bernstein's inequality** for `N`-term approximation from an unconditional basis with
@@ -422,6 +422,6 @@ Temlyakov's property of exponent `p`: for `0 < τ < p` there is a constant `C` w
 theorem coeffNorm_le_of_mem_nTermSet (hT : IsTemlyakov 𝕜 b p) (hτ : 0 < τ) (hτp : τ < p) :
     ∃ C : ℝ≥0, ∀ (N : ℕ), ∀ g ∈ nTermSet 𝕜 b N,
       b.coeffNorm τ g ≤ C * (N : ℝ≥0∞) ^ (1 / τ - 1 / p) * ‖g‖ₑ :=
-  b.coeffNorm_le_of_mem_nTermSet_of_lowerTemlyakovBound hT.lower hτ hτp
+  b.coeffNorm_le_of_mem_nTermSet_of_hasLowerTemlyakovBound hT.lower hτ hτp
 
 end UnconditionalSchauderBasis
