@@ -299,11 +299,10 @@ theorem exists_fg_baseChange_iso (K : Type*) [Field K] [Algebra K L] (A : Abelia
       Nonempty (B.baseChange L ≅ A) := by
   -- The finitely generated intermediate fields form a directed family (`isDirectedOrder_fg`)
   -- exhausting `L`, since each `x : L` lies in `K⟮x⟯`.
-  have : Nonempty {E : IntermediateField K L // E.FG} := ⟨⟨⊥, IntermediateField.fg_bot⟩⟩
-  let E : {E : IntermediateField K L // E.FG} →o IntermediateField K L := ⟨(↑), fun _ _ ↦ id⟩
+  let E : {E : IntermediateField K L // E.FG} →o IntermediateField K L := OrderHom.Subtype.val _
   have hE : ⨆ E', E E' = ⊤ := eq_top_iff.mpr fun x _ ↦
-    le_iSup E ⟨_, IntermediateField.fg_adjoin_finset {x}⟩
-      (IntermediateField.subset_adjoin K _ (by simp))
+    le_iSup E ⟨_, IntermediateField.fg_adjoin_of_finite (Set.finite_singleton x)⟩
+      (IntermediateField.mem_adjoin_simple_self K x)
   obtain ⟨⟨E', hE'⟩, B, e⟩ := exists_baseChange_iso_of_iSup_eq_top E hE A
   exact ⟨E', hE', B, e⟩
 

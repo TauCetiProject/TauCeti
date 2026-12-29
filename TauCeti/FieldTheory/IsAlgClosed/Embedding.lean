@@ -47,12 +47,12 @@ of cardinality at most the continuum.
 * `TauCeti.IsAlgClosed.exists_algHom_injective_of_lift_trdeg_le`,
   `TauCeti.IsAlgClosed.nonempty_algEquiv_of_lift_trdeg_eq`: injective homomorphisms and
   isomorphisms from transcendence degrees over a commutative ring with faithful actions.
-* `TauCeti.IsAlgClosed.exists_algHom_injective_of_trdeg_lt_aleph0`: embedding a domain of finite
-  transcendence degree into an algebraically closed field of infinite transcendence degree.
 * `Transcendental.exists_algHom_apply_eq`, `Transcendental.exists_algEquiv_apply_eq`: the same,
   sending a transcendental element to a prescribed transcendental element.
 * `IsAlgebraic.exists_algHom_apply_eq`: over a field, an algebraic element sent to a prescribed
   root of its minimal polynomial.
+* `TauCeti.IsAlgClosed.exists_algHom_injective_of_trdeg_lt_aleph0`: embedding a domain of finite
+  transcendence degree into an algebraically closed field of infinite transcendence degree.
 * `TauCeti.IsAlgClosed.exists_ringEquiv_extend`: Steinitz extension of injective embeddings of a
   countable commutative ring into two uncountable algebraically closed fields of the same
   cardinality.
