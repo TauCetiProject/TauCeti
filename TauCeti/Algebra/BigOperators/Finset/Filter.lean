@@ -223,11 +223,8 @@ minus the sum over its indices `j < k` is the sum over its indices in `[k, n]`. 
 theorem prod_filter_le_div_prod_filter_lt {ι G : Type*} [LinearOrder ι] [CommGroup G]
     (s : Finset ι) (f : ι → G) {k n : ι} (hkn : k ≤ n) :
     (∏ j ∈ s with j ≤ n, f j) / ∏ j ∈ s with j < k, f j = ∏ j ∈ s with k ≤ j ∧ j ≤ n, f j := by
-  rw [← prod_sdiff_eq_div (monotone_filter_right s fun j _ hj ↦ (hj.trans_le hkn).le)]
-  congr 1
-  ext j
-  simp only [mem_sdiff, mem_filter, not_and, not_lt]
-  tauto
+  rw [← prod_sdiff_eq_div (monotone_filter_right s fun j _ hj ↦ (hj.trans_le hkn).le),
+    ← filter_and_not, filter_congr fun j _ ↦ by rw [not_lt, and_comm]]
 
 /-- Let `f i a b` be trivial for `a = b`. In a product of the `f i` over intervals `(s i, t i]`
 truncated at `T`, only the intervals with `s i < min (t i) T` contribute, and their left endpoint

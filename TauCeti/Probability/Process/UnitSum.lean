@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Process.Filtration
 public import TauCeti.Probability.RandomSums.CoefficientLaw
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.CondExp
 import TauCeti.Probability.Process.Filtration.Natural
 import TauCeti.Probability.RandomSums.Realization
@@ -160,8 +161,7 @@ theorem setLIntegral_enorm_sum_smul_rpow_eq_mul_lawNorm (hν : ν.IsUnitLaw)
   rw [← hfull]
   by_cases hk : k ∈ T
   · -- The scalar at time `k` is known on `ℱₖ` and has modulus one.
-    have hnorm : ∀ᵐ ω ∂μ, ‖r k ω‖ = 1 :=
-      ae_of_ae_map (hlaw k (hTs hk)).aemeasurable ((hlaw k (hTs hk)).map_eq ▸ hν.ae_norm_eq_one)
+    have hnorm : ∀ᵐ ω ∂μ, ‖r k ω‖ = 1 := (hlaw k (hTs hk)).ae hν.ae_norm_eq_one
     simp only [← add_sum_erase T (fun j ↦ r j _ • x j) hk]
     exact setLIntegral_enorm_smul_add_sum_smul_rpow_eq hν hr hlaw hfut hA
       ((erase_subset k T).trans hTs)

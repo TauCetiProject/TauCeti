@@ -42,7 +42,8 @@ by the factor `c_q = ENNReal.LpAddConst q`, which is `2 ^ (1 / q - 1)` for `0 < 
 
 * `TauCeti.conditionalOscillation_sum_smul_le`: `A_q(S) ≤ c_q H_q(x|s)` for `0 < q`;
 * `TauCeti.lawNorm_le_conditionalOscillation_sum_smul`: `H_q(x|s) ≤ A_q(S)` for `0 < q`, by testing
-  on the whole space; this needs only independent scalars with a common law, not a unit law;
+  on the whole space; this needs only independent scalars with a common law on a second-countable
+  normed field, not a unit law;
 * `TauCeti.conditionalOscillation_sum_smul_eq_lawNorm`: `A_q(S) = H_q(x|s)` for `1 ≤ q`.
 
 The independence hypothesis holds for mutually independent scalars and the filtration they generate
@@ -93,11 +94,45 @@ universe u
 
 namespace TauCeti
 
+/-! ### The partial sums and their conditional oscillation -/
+
+section NormedField
+
+variable {Ω 𝕜 E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} {F : Filtration ℤ m}
+  [NormedField 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
+  {ν : Measure 𝕜} {r : ℤ → Ω → 𝕜} {s : Finset ℤ} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- **The random norm as a test of the conditional oscillation.** Let the scalars `rⱼ`, `j ∈ s`, be
+independent with common law `ν` on a second-countable normed field; `ν` need not be a unit law. For
+`0 < q` and every filtration, the random norm of `x|s`, the `q`-th moment norm of the full sum, is
+at most the conditional `q`-oscillation of the partial sums. -/
+theorem lawNorm_le_conditionalOscillation_sum_smul (hi : iIndepFun (fun j : s ↦ r j) μ)
+    (hlaw : ∀ j ∈ s, HasLaw (r j) ν μ) (x : ℤ → E) {q : ℝ} (hq : 0 < q) :
+    ν.lawNorm (.ofReal q) (fun j : s ↦ x j) ≤
+      conditionalOscillation μ F (fun n ω ↦ ∑ j ∈ s with j ≤ n, r j ω • x j) q := by
+  have := hi.isProbabilityMeasure
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp
+  -- Test on the whole space, from the first to the last time of `s`, where the block is full.
+  have hlast : s.filter (· ≤ s.max' hs) = s := filter_true_of_mem fun j hj ↦ s.le_max' j hj
+  have hfirst : s.filter (· ≤ s.min' hs - 1) = ∅ := filter_false_of_mem fun j hj ↦ by
+    have := s.min'_le j hj
+    omega
+  have hmoment : ∫⁻ ω, ‖∑ j ∈ s, r j ω • x j‖ₑ ^ q ∂μ =
+      ν.lawNorm (.ofReal q) (fun j : s ↦ x j) ^ q := by
+    simpa only [← sum_coe_sort s] using hi.lintegral_enorm_sum_smul_rpow_eq_lawNorm_rpow
+      (fun j ↦ hlaw j j.property) hq.le fun j : s ↦ x j
+  have h := le_conditionalOscillation (μ := μ) (f := fun n ω ↦ ∑ j ∈ s with j ≤ n, r j ω • x j)
+    (p := q) (MeasurableSet.univ : MeasurableSet[F (s.min' hs)] Set.univ)
+    (by simp) (by simp) (s.min'_le_max' hs)
+  simp only [hlast, hfirst, sum_empty, sub_zero] at h
+  rwa [Measure.restrict_univ, laverage_eq_lintegral, hmoment, ENNReal.rpow_rpow_inv hq.ne'] at h
+
+end NormedField
+
 variable {Ω E : Type*} {𝕜 : Type u} {m : MeasurableSpace Ω} {μ : Measure Ω} {F : Filtration ℤ m}
   [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {ν : Measure 𝕜} [IsProbabilityMeasure ν]
   {r : ℤ → Ω → 𝕜} {s : Finset ℤ} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-
-/-! ### The partial sums and their conditional oscillation -/
 
 /-- Each test of the conditional `q`-oscillation of the partial sums is the random norm of the
 block of vectors it sees. -/
@@ -134,33 +169,6 @@ theorem conditionalOscillation_sum_smul_le (hν : ν.IsUnitLaw)
   exact Measure.lawNorm_comp_embedding_le_LpAddConst_mul (ν := ν) _
     ⟨Set.inclusion (filter_subset (fun j ↦ k ≤ j ∧ j ≤ n) s), Set.inclusion_injective _⟩
     fun j : s ↦ x j
-
-omit [IsProbabilityMeasure ν] in
-/-- **The random norm as a test of the conditional oscillation.** Let the scalars `rⱼ`, `j ∈ s`, be
-independent with common law `ν`, which need not be a unit law. For `0 < q` and every filtration, the
-random norm of `x|s`, the `q`-th moment norm of the full sum, is at most the conditional
-`q`-oscillation of the partial sums. -/
-theorem lawNorm_le_conditionalOscillation_sum_smul (hi : iIndepFun (fun j : s ↦ r j) μ)
-    (hlaw : ∀ j ∈ s, HasLaw (r j) ν μ) (x : ℤ → E) {q : ℝ} (hq : 0 < q) :
-    ν.lawNorm (.ofReal q) (fun j : s ↦ x j) ≤
-      conditionalOscillation μ F (fun n ω ↦ ∑ j ∈ s with j ≤ n, r j ω • x j) q := by
-  have := hi.isProbabilityMeasure
-  rcases s.eq_empty_or_nonempty with rfl | hs
-  · simp
-  -- Test on the whole space, from the first to the last time of `s`, where the block is full.
-  have hlast : s.filter (· ≤ s.max' hs) = s := filter_true_of_mem fun j hj ↦ s.le_max' j hj
-  have hfirst : s.filter (· ≤ s.min' hs - 1) = ∅ := filter_false_of_mem fun j hj ↦ by
-    have := s.min'_le j hj
-    omega
-  have hmoment : ∫⁻ ω, ‖∑ j ∈ s, r j ω • x j‖ₑ ^ q ∂μ =
-      ν.lawNorm (.ofReal q) (fun j : s ↦ x j) ^ q := by
-    simpa only [← sum_coe_sort s] using hi.lintegral_enorm_sum_smul_rpow_eq_lawNorm_rpow
-      (fun j ↦ hlaw j j.property) hq.le fun j : s ↦ x j
-  have h := le_conditionalOscillation (μ := μ) (f := fun n ω ↦ ∑ j ∈ s with j ≤ n, r j ω • x j)
-    (p := q) (MeasurableSet.univ : MeasurableSet[F (s.min' hs)] Set.univ)
-    (by simp) (by simp) (s.min'_le_max' hs)
-  simp only [hlast, hfirst, sum_empty, sub_zero] at h
-  rwa [Measure.restrict_univ, laverage_eq_lintegral, hmoment, ENNReal.rpow_rpow_inv hq.ne'] at h
 
 /-- **The conditional oscillation of a unit-law sum for `1 ≤ q`.** Under the hypotheses of
 `TauCeti.conditionalOscillation_sum_smul_le`, for `1 ≤ q` the conditional `q`-oscillation of the
