@@ -1,0 +1,241 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.GKModule.CommutingAction
+public import TauCeti.RepresentationTheory.GKModule.Twist.PairCharacter
+public import TauCeti.RepresentationTheory.Smooth.Character
+
+/-!
+# Twisting a `(𝔤, K)`-module with a commuting action
+
+Let `G` act on a `(𝔤, K)`-module `M` by operators commuting with `𝔤` and `K`. A character `χ` of the
+pair `(𝔤, K)` and a character `ω` of `G` twist the three actions simultaneously. For automorphic
+representations, `G` is the finite adelic group, and `χ` and `ω` are the archimedean and the finite
+part of a character of the adelic group.
+
+Twisting preserves irreducibility, occurrence as a subquotient and, for smooth `ω`, admissibility.
+So `B ⊗ (χ, ω)` is an irreducible admissible subquotient of `A ⊗ (χ, ω)` exactly when `B` is one
+of `A`. If the ambient module `A` is isomorphic to its own twist, as the space of automorphic forms
+is by multiplication by an automorphic character, then the irreducible admissible subquotients of
+`A` are stable under twisting.
+
+## Main definitions
+
+* `TauCeti.GKModule.CommutingAction.twist A χ ω`: the twist of the joint action.
+
+## Main results
+
+* `TauCeti.GKModule.CommutingAction.isIrreducible_twist_iff`,
+  `TauCeti.GKModule.CommutingAction.isAdmissible_twist_iff`,
+  `TauCeti.GKModule.CommutingAction.isSubquotientOf_twist_iff`: invariance under twisting.
+* `TauCeti.GKModule.CommutingAction.isIrreducibleAdmissibleSubquotientOf_twist_iff_of_bijective`:
+  stability of the irreducible admissible subquotients of a module isomorphic to its twist.
+
+## References
+
+* A. Borel and H. Jacquet, *Automorphic forms and automorphic representations* (1979),
+  §4.6, p. 196, for automorphic representations as subquotients.
+-/
+
+public section
+
+namespace TauCeti.GKModule.CommutingAction
+
+open LieCharacterTwist Representation
+
+variable {k 𝔤 K : Type*} [Field k] [LieRing 𝔤] [LieAlgebra k 𝔤] [Monoid K]
+  {Ad : Representation k K 𝔤} [IsLieAction Ad]
+  {V : Type*} [AddCommGroup V] [Module k V] [LieRingModule 𝔤 V] [LieModule k 𝔤 V]
+  {W : Type*} [AddCommGroup W] [Module k W] [LieRingModule 𝔤 W] [LieModule k 𝔤 W]
+  {M : GKModule Ad V} {N : GKModule Ad W} {G : Type*}
+
+section Monoid
+
+variable [Monoid G] (A : CommutingAction M G) (B : CommutingAction N G)
+  (χ ψ : PairCharacter Ad) (ω η : G →* kˣ)
+
+/-- **The twist of a joint action** by a character `χ` of the pair `(𝔤, K)` and a character `ω` of
+`G`: the module `M.twist χ`, on which `g ∈ G` acts by `ω g • g`. -/
+def twist : (M.twist χ).CommutingAction G where
+  ρ := (LieCharacterTwist.linearEquiv χ.lie V).symm.conjRingEquiv.toMonoidHom.comp
+    (Representation.charTwist ω A.ρ)
+  map_lie g x v := ofTwist_injective <| by
+    simp [A.map_lie, smul_comm (ω g : k) (χ.lie x)]
+  map_ρ g a v := ofTwist_injective <| by
+    simp [A.map_ρ, smul_comm (ω g : k) (χ.toMonoidHom a : k)]
+
+@[simp]
+theorem ofTwist_twist_ρ (g : G) (v : LieCharacterTwist χ.lie V) :
+    ofTwist ((A.twist χ ω).ρ g v) = (ω g : k) • A.ρ g (ofTwist v) := by
+  simp [twist]
+
+/-- As a representation of `G`, the twist of a joint action is the twist by the character of `G`. -/
+def twistρEquivCharTwist : (A.twist χ ω).ρ.Equiv (Representation.charTwist ω A.ρ) :=
+  .mk (LieCharacterTwist.linearEquiv χ.lie V) fun a ↦ LinearMap.ext fun v ↦ by simp
+
+@[simp]
+theorem twistρEquivCharTwist_apply (v : LieCharacterTwist χ.lie V) :
+    A.twistρEquivCharTwist χ ω v = ofTwist v :=
+  linearEquiv_apply v
+
+variable {A} in
+/-- A submodule of the twist is stable exactly when it is stable for the untwisted action. -/
+@[simp]
+theorem isStable_twist_iff {S : GKSubmodule (M.twist χ)} :
+    (A.twist χ ω).IsStable S ↔ A.IsStable (M.gkSubmoduleTwistOrderIso χ S) := by
+  simp only [isStable_iff, mem_gkSubmoduleTwistOrderIso]
+  refine forall_congr' fun g ↦ ⟨fun h v hv ↦ ?_, fun h v hv ↦ ?_⟩
+  · have h' := S.toLieSubmodule.smul_mem ((ω g)⁻¹ : kˣ) (h hv)
+    have e : (((ω g)⁻¹ : kˣ) : k) • (A.twist χ ω).ρ g (toTwist χ.lie v) =
+        toTwist χ.lie (A.ρ g v) :=
+      ofTwist_injective (by simp [smul_smul])
+    rwa [e] at h'
+  · have h' := S.toLieSubmodule.smul_mem (ω g : k) (h (v := ofTwist v) hv)
+    have e : (ω g : k) • toTwist χ.lie (A.ρ g (ofTwist v)) = (A.twist χ ω).ρ g v :=
+      ofTwist_injective (by simp)
+    rwa [e] at h'
+
+variable {A} in
+/-- **The twist is irreducible exactly when the joint action is.** -/
+@[simp]
+theorem isIrreducible_twist_iff : (A.twist χ ω).IsIrreducible ↔ A.IsIrreducible := by
+  let e := M.gkSubmoduleTwistOrderIso χ
+  constructor <;> rintro ⟨hn, h⟩
+  · refine ⟨(LieCharacterTwist.equiv χ.lie V).symm.nontrivial, fun U hU hne ↦ ?_⟩
+    rw [← e.apply_symm_apply U, h (e.symm U) ?_ (by simpa [e] using hne), map_top]
+    rwa [isStable_twist_iff, e.apply_symm_apply]
+  · refine ⟨inferInstance, fun U hU hne ↦ ?_⟩
+    rw [← map_eq_top_iff e]
+    exact h (e U) ((isStable_twist_iff χ ω).mp hU) (by simpa using hne)
+
+variable {A B} in
+/-- A joint intertwiner is also a joint intertwiner of the twists. -/
+theorem _root_.Representation.IsIntertwiningMap.twist_gkModuleHom {f : M.Hom N}
+    (hf : A.ρ.IsIntertwiningMap B.ρ f.toLieModuleHom.toLinearMap) :
+    (A.twist χ ω).ρ.IsIntertwiningMap (B.twist χ ω).ρ
+      (f.twist χ).toLieModuleHom.toLinearMap := by
+  refine ⟨fun g v ↦ ofTwist_injective ?_⟩
+  have h (w : V) : f (A.ρ g w) = B.ρ g (f w) := hf.isIntertwining g w
+  simp only [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom, Hom.ofTwist_twist_apply,
+    ofTwist_twist_ρ, map_smul, h]
+
+/-- The identification of the twist by trivial characters commutes with the joint action. -/
+theorem isIntertwiningMap_twistOne {χ : PairCharacter Ad} {ω : G →* kˣ} (hχ : χ = 1) (hω : ω = 1) :
+    (A.twist χ ω).ρ.IsIntertwiningMap A.ρ (M.twistOne hχ).toLieModuleHom.toLinearMap :=
+  ⟨fun g v ↦ by simp [hω]⟩
+
+/-- The identification of a repeated twist commutes with the joint action. -/
+theorem isIntertwiningMap_twistTwist :
+    ((A.twist χ ω).twist ψ η).ρ.IsIntertwiningMap (A.twist (ψ * χ) (η * ω)).ρ
+      (M.twistTwist χ ψ).toLieModuleHom.toLinearMap :=
+  ⟨fun g v ↦ ofTwist_injective (by simp [mul_smul])⟩
+
+variable {A B χ ω}
+
+/-- Occurrence as a joint subquotient is preserved by twisting. -/
+theorem IsSubquotientOf.twist (h : B.IsSubquotientOf A) :
+    (B.twist χ ω).IsSubquotientOf (A.twist χ ω) := by
+  obtain ⟨U, hU, f, hf, hs⟩ := (isSubquotientOf_iff _ _).mp h
+  refine (isSubquotientOf_of_injective (U.incl.twist χ)
+    ((A.isIntertwiningMap_incl U hU).twist_gkModuleHom χ ω)
+    (U.incl.twist_injective χ U.incl_injective)).of_surjective (f.twist χ)
+      (hf.twist_gkModuleHom χ ω) (f.twist_surjective χ hs)
+
+/-- **A twist occurs in the twisted ambient module exactly when the module occurs in the ambient
+module.** -/
+@[simp]
+theorem isSubquotientOf_twist_iff :
+    (B.twist χ ω).IsSubquotientOf (A.twist χ ω) ↔ B.IsSubquotientOf A := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.twist⟩
+  have hχ : χ⁻¹ * χ = 1 := inv_mul_cancel χ
+  have hω : ω⁻¹ * ω = 1 := inv_mul_cancel ω
+  have h₁ := (h.twist (χ := χ⁻¹) (ω := ω⁻¹)).of_injective _
+    (A.isIntertwiningMap_twistTwist χ χ⁻¹ ω ω⁻¹) (M.twistTwist_bijective χ χ⁻¹).1
+  have h₂ := h₁.of_injective _ (A.isIntertwiningMap_twistOne hχ hω) (M.twistOne_bijective hχ).1
+  have h₃ := h₂.of_surjective _ (B.isIntertwiningMap_twistTwist χ χ⁻¹ ω ω⁻¹)
+    (N.twistTwist_bijective χ χ⁻¹).2
+  exact h₃.of_surjective _ (B.isIntertwiningMap_twistOne hχ hω) (N.twistOne_bijective hχ).2
+
+end Monoid
+
+section Group
+
+variable [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+  {A : CommutingAction M G} {B : CommutingAction N G} {χ : PairCharacter Ad} {ω : G →* kˣ}
+
+/-- **The twist of an admissible module by a smooth character is admissible.** -/
+theorem IsAdmissible.twist (hA : A.IsAdmissible) (hω : IsSmoothCharacter ω) :
+    (A.twist χ ω).IsAdmissible := by
+  have := hA.isSmooth
+  refine ⟨(A.twistρEquivCharTwist χ ω).isSmooth_iff.mpr (hω.isSmooth_charTwist A.ρ), fun J hJ ↦ ?_⟩
+  -- On the smaller level `J' = J ∩ ker ω` the twisted and the untwisted invariants agree.
+  let J' : OpenSubgroup G := J ⊓ ⟨ω.ker, isSmoothCharacter_iff.mp hω⟩
+  have hJ' : IsCompact (J' : Set G) := hJ.of_isClosed_subset J'.isClosed fun _ h ↦ h.1
+  let S := A.invariants J'.toSubgroup
+  let T := (A.twist χ ω).invariants J.toSubgroup
+  have hle (v : T.toLieSubmodule) : ofTwist v.val ∈ S := by
+    refine A.mem_invariants.mpr fun g ↦ ?_
+    have hg : ω g = 1 := g.property.2
+    have h := congrArg ofTwist ((mem_invariants _).mp v.property ⟨g, g.property.1⟩)
+    simpa [hg] using h
+  let i : T.toLieSubmodule →ₗ[k] LieCharacterTwist χ.lie S.toLieSubmodule :=
+    (LieCharacterTwist.linearEquiv χ.lie _).symm.toLinearMap ∘ₗ
+      ((LieCharacterTwist.linearEquiv χ.lie V).toLinearMap ∘ₗ
+        T.toLieSubmodule.toSubmodule.subtype).codRestrict S.toLieSubmodule.toSubmodule
+          fun v ↦ by simpa using hle v
+  have hi (v : T.toLieSubmodule) : ((ofTwist (i v) : S.toLieSubmodule) : V) = ofTwist v.val := by
+    simp only [i, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, linearEquiv_symm_apply]
+    -- The coercions from the Lie submodule and from its underlying submodule agree by definition.
+    exact (LinearMap.codRestrict_apply _ _ _).trans (linearEquiv_apply v.val)
+  refine ((hasFiniteMultiplicities_twist_iff _ χ).mpr
+    (hA.hasFiniteMultiplicities_invariants J' hJ')).of_injective
+      (i.intertwiningMap_of_isIntertwiningMap _ _ fun a v ↦ ?_) fun v w h ↦ ?_
+  · refine ofTwist_injective (Subtype.ext ?_)
+    simp [hi]
+  · refine Subtype.ext (ofTwist_injective ?_)
+    rw [← hi, ← hi]
+    exact congrArg (fun u ↦ ((ofTwist u : S.toLieSubmodule) : V)) h
+
+/-- **For a smooth character `ω`, the twist is admissible exactly when the module is.** -/
+theorem isAdmissible_twist_iff (hω : IsSmoothCharacter ω) :
+    (A.twist χ ω).IsAdmissible ↔ A.IsAdmissible := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.twist hω⟩
+  have hχ : χ⁻¹ * χ = 1 := inv_mul_cancel χ
+  have hω' : ω⁻¹ * ω = 1 := inv_mul_cancel ω
+  have q₁ := A.isIntertwiningMap_twistTwist χ χ⁻¹ ω ω⁻¹
+  have q₂ := A.isIntertwiningMap_twistOne hχ hω'
+  have b := (M.twistOne_bijective hχ).comp (M.twistTwist_bijective χ χ⁻¹)
+  rw [← Hom.coe_comp] at b
+  exact (h.twist (χ := χ⁻¹) hω.inv).of_injective _
+    (isIntertwiningMap_inverse _ (q₂.comp_gkModuleHom q₁) b) (Hom.inverse_bijective _ b).1
+
+/-- **The irreducible admissible subquotients of a twist are the twists of the irreducible
+admissible subquotients.** -/
+theorem isIrreducibleAdmissibleSubquotientOf_twist_iff (hω : IsSmoothCharacter ω) :
+    (B.twist χ ω).IsIrreducibleAdmissibleSubquotientOf (A.twist χ ω) ↔
+      B.IsIrreducibleAdmissibleSubquotientOf A :=
+  ⟨fun ⟨h₁, h₂, h₃⟩ ↦ ⟨(isIrreducible_twist_iff χ ω).mp h₁, (isAdmissible_twist_iff hω).mp h₂,
+    isSubquotientOf_twist_iff.mp h₃⟩, fun ⟨h₁, h₂, h₃⟩ ↦ ⟨(isIrreducible_twist_iff χ ω).mpr h₁,
+      h₂.twist hω, h₃.twist⟩⟩
+
+/-- **Stability of irreducible admissible subquotients under twisting.** Suppose that the ambient
+module `A` is isomorphic to its twist by `(χ, ω)`. Then a twist by `(χ, ω)` is an irreducible
+admissible subquotient of `A` exactly when the original module is. -/
+theorem isIrreducibleAdmissibleSubquotientOf_twist_iff_of_bijective (hω : IsSmoothCharacter ω)
+    (q : (M.twist χ).Hom M)
+    (hq : (A.twist χ ω).ρ.IsIntertwiningMap A.ρ q.toLieModuleHom.toLinearMap)
+    (hb : Function.Bijective q) :
+    (B.twist χ ω).IsIrreducibleAdmissibleSubquotientOf A ↔
+      B.IsIrreducibleAdmissibleSubquotientOf A := by
+  rw [← isIrreducibleAdmissibleSubquotientOf_twist_iff (A := A) (B := B) (χ := χ) hω]
+  exact ⟨fun h ↦ ⟨h.isIrreducible, h.isAdmissible, h.isSubquotientOf.of_injective _
+    (isIntertwiningMap_inverse q hq hb) (q.inverse_bijective hb).1⟩,
+    fun h ↦ ⟨h.isIrreducible, h.isAdmissible, h.isSubquotientOf.of_injective q hq hb.1⟩⟩
+
+end Group
+
+end TauCeti.GKModule.CommutingAction
