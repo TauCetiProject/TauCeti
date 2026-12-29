@@ -71,7 +71,8 @@ point `ψ_e(ζ)` of the end `e`, beyond the height `0`, the gradient of a differ
 most `√ρ` times the derivative of `w ∘ ψ_e` at `ζ`, for the cylindrical weight `ρ`. -/
 theorem norm_fderiv_le_norm_fderiv_comp_movingEndChart_mul_sqrt_movingEndsWeight
     {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] (ha : ∀ i, a i ≠ 0) (e : Option ι)
-    {w : ℝ × ℝ → W} {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) (hw : DifferentiableAt ℝ w (movingEndChart c a e ζ)) :
+    {w : ℝ × ℝ → W} {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1)
+    (hw : DifferentiableAt ℝ w (movingEndChart c a e ζ)) :
     ‖fderiv ℝ w (movingEndChart c a e ζ)‖ ≤
       ‖fderiv ℝ (w ∘ movingEndChart c a e) ζ‖ * √(movingEndsWeight c (movingEndChart c a e ζ)) := by
   -- The chart is that of a conformal band chart whose conformal factor `r √ρ` is at least `π`.

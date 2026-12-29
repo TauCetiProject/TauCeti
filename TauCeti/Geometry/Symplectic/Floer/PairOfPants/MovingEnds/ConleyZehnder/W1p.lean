@@ -290,8 +290,9 @@ theorem isFredholm_floerConformalW1pOperator_and_index_eq_sum_of_movingEnds_of_t
     (fun _ hz ↦ hu.contDiffAt ((isOpen_movingEndsDomain c).mem_nhds hz)) hF hFout hux hδ huxout
     hδout
   obtain ⟨hD, hind⟩ :=
-    isFredholm_floerConformalSobolevOperator_and_index_eq_sum_of_movingEnds_of_tendsto ha hsep hout hH hHs hX hy hyp hnd hHout hHouts hXout hyout hyoutp hndout hu hKs hKt hK hKout hF
-    hFout hux hδ huxout hδout
+    isFredholm_floerConformalSobolevOperator_and_index_eq_sum_of_movingEnds_of_tendsto ha hsep
+      hout hH hHs hX hy hyp hnd hHout hHouts hXout hyout hyoutp hndout hu hKs hKt hK hKout hF hFout
+      hux hδ huxout hδout
   obtain ⟨hDp, hindp⟩ :=
     (imInnerSymplecticForm F).isFredholm_floerConformalW1pOperator_and_index_eq_of_movingEnds hM hp
       hpt hD
