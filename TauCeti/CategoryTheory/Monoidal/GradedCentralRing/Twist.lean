@@ -41,6 +41,11 @@ Elements of `S` that are not homogeneous play no role. -/
 def homogeneousMorphisms (S : Set (GradedCentralRing φ)) : MorphismProperty C :=
   .ofHoms fun p : {p : Σ m, (𝟙_ C ⟶ φ.obj ⟨m⟩) // of φ p.fst p.snd ∈ S} ↦ p.val.snd
 
+/-- The definition of `TauCeti.GradedCentralRing.homogeneousMorphisms` as the class of members of a
+family. -/
+lemma homogeneousMorphisms_def (S : Set (GradedCentralRing φ)) : homogeneousMorphisms S =
+    .ofHoms fun p : {p : Σ m, (𝟙_ C ⟶ φ.obj ⟨m⟩) // of φ p.fst p.snd ∈ S} ↦ p.val.snd := (rfl)
+
 /-- A homogeneous element of `S` lies in `TauCeti.GradedCentralRing.homogeneousMorphisms S`. -/
 lemma homogeneousMorphisms_of_mem {S : Set (GradedCentralRing φ)} {m : M} {f : 𝟙_ C ⟶ φ.obj ⟨m⟩}
     (hf : of φ m f ∈ S) : homogeneousMorphisms S f :=
@@ -50,7 +55,7 @@ lemma homogeneousMorphisms_of_mem {S : Set (GradedCentralRing φ)} {m : M} {f : 
 contains the homogeneous elements of `S`. -/
 lemma homogeneousMorphisms_le_iff {S : Set (GradedCentralRing φ)} {W : MorphismProperty C} :
     homogeneousMorphisms S ≤ W ↔ ∀ (m : M) (f : 𝟙_ C ⟶ φ.obj ⟨m⟩), of φ m f ∈ S → W f := by
-  rw [homogeneousMorphisms, MorphismProperty.ofHoms_le_iff, Subtype.forall, Sigma.forall]
+  rw [homogeneousMorphisms_def, MorphismProperty.ofHoms_le_iff, Subtype.forall, Sigma.forall]
 
 /-- A larger set of homogeneous elements gives more morphisms. -/
 lemma homogeneousMorphisms_mono {S T : Set (GradedCentralRing φ)} (h : S ⊆ T) :

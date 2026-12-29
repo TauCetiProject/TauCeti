@@ -60,6 +60,11 @@ lemma scalarMorphisms_le_iff {S : Set (End (𝟙_ C))} {W : MorphismProperty C} 
     scalarMorphisms S ≤ W ↔ ∀ r ∈ S, W r.asHom := by
   rw [scalarMorphisms_def, MorphismProperty.ofHoms_le_iff, Subtype.forall]
 
+/-- A larger set of scalars gives more morphisms. -/
+lemma scalarMorphisms_mono {S T : Set (End (𝟙_ C))} (h : S ⊆ T) :
+    scalarMorphisms S ≤ scalarMorphisms T :=
+  scalarMorphisms_le_iff.2 fun _ hr ↦ scalarMorphisms_of_mem (h hr)
+
 /-- A morphism from the unit in `Set.scalarMorphisms S` is a scalar in `S`. -/
 lemma exists_of_scalarMorphisms {S : Set (End (𝟙_ C))} {U : C} {s : 𝟙_ C ⟶ U}
     (hs : scalarMorphisms S s) : ∃ (e : 𝟙_ C = U), ∃ r ∈ S, r.asHom ≫ eqToHom e = s := by

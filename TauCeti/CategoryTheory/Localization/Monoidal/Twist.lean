@@ -104,6 +104,10 @@ lemma twists_le_iff {W : MorphismProperty C} [W.RespectsIso] :
   rw [W.cancel_left_of_respectsIso, W.cancel_right_of_respectsIso]
   exact h X s hs
 
+/-- A larger class of morphisms has more twists. -/
+lemma twists_mono {T : MorphismProperty C} (h : S ≤ T) : S.twists ≤ T.twists :=
+  twists_le_iff.2 fun X _ s hs ↦ twists_whiskerLeft_of_unit X (h s hs)
+
 /-- The twists are closed under tensoring with objects on the left. -/
 lemma twists_whiskerLeft (Z : C) {X Y : C} {f : X ⟶ Y} (hf : S.twists f) :
     S.twists (Z ◁ f) := by
