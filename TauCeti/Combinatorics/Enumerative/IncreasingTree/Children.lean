@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.Descent.Alternating
 public import TauCeti.Combinatorics.Enumerative.IncreasingTree.Binary
+public import TauCeti.Combinatorics.Enumerative.Zigzag
 public import TauCeti.Data.Tree.Subtrees
+import TauCeti.Combinatorics.Enumerative.Descent.Andre
 import TauCeti.Combinatorics.Enumerative.ListStatistics
 import TauCeti.Data.List.AppendCons
 import TauCeti.Data.List.InductionOnMin
@@ -31,7 +33,8 @@ smaller than all others at both ends, this gives the following table.
 
 So the tree of a word of odd length is complete, meaning that every vertex has no child or two
 children, exactly when the word is alternating. For odd `n` the complete increasing binary trees
-labeled by `Fin n` are therefore as many as the alternating permutations of `Fin n`.
+labeled by `Fin n` are therefore as many as the alternating permutations of `Fin n`, and by André's
+theorem their number is the Euler zigzag number `E_n`.
 
 ## Main results
 
@@ -45,6 +48,8 @@ labeled by `Fin n` are therefore as many as the alternating permutations of `Fin
   word of odd length is complete exactly when the word is alternating.
 * `TauCeti.ncard_increasingBinaryTrees_isComplete`: for odd `n` there are as many complete
   increasing binary trees labeled by `Fin n` as alternating permutations of `Fin n`.
+* `TauCeti.ncard_increasingBinaryTrees_isComplete_eq_zigzag`: their number is the zigzag number
+  `E_n`.
 
 ## References
 
@@ -198,5 +203,12 @@ theorem ncard_increasingBinaryTrees_isComplete {n : ℕ} (hn : Odd n) :
       #{σ : Equiv.Perm (Fin n) | IsAlternating σ} := by
   classical
   simp only [ncard_sep_increasingBinaryTrees, List.isComplete_increasingTree_ofFn_iff hn]
+
+/-- For odd `n`, the complete increasing binary trees labeled by `Fin n`, those in which every
+vertex has no child or two children, are counted by the zigzag number `E_n`. For even `n ≥ 2` there
+are none, by `BinaryTree.IsComplete.odd_numNodes`. -/
+theorem ncard_increasingBinaryTrees_isComplete_eq_zigzag {n : ℕ} (hn : Odd n) :
+    {t ∈ increasingBinaryTrees n | t.IsComplete}.ncard = zigzag n := by
+  rw [ncard_increasingBinaryTrees_isComplete hn, card_filter_isAlternating_eq_zigzag]
 
 end TauCeti

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Field.Basic
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
+public import TauCeti.RingTheory.Polynomial.RootEnumeration
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
 /-!
@@ -14,13 +16,15 @@ import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
 The discriminant of a polynomial that splits over a normed field is, up to sign, a power of the
 leading coefficient times the product of the differences of its roots over ordered pairs. This file
-states that identity in norm.
+states that identity in norm and gives the product of pairwise distances for real roots.
 
 ## Main results
 
 * `Polynomial.Splits.norm_discr_eq_mul_norm_prod`: `‖f.discr‖` is
   `‖f.leadingCoeff‖ ^ (2 * f.natDegree - 2)` times the norm of the product of `x - y` over the
   ordered pairs of roots at distinct positions.
+* `Polynomial.prod_abs_roots_sub_eq_sqrt_discr_div` expresses the product of pairwise distances
+  between the roots of a real polynomial that splits over `ℝ` in terms of its discriminant.
 -/
 
 public section
@@ -46,3 +50,28 @@ theorem norm_discr_eq_mul_norm_prod {f : K[X]} (hf : f.Splits) :
   simp
 
 end Polynomial.Splits
+
+open Finset
+
+namespace Polynomial
+
+/-- If `r` lists the real roots of `f` with multiplicity and has at least `f.natDegree` entries
+(so `f` splits over `ℝ`), the product of pairwise distances between the roots is
+`√f.discr / |f.leadingCoeff| ^ (f.natDegree - 1)`. -/
+theorem prod_abs_roots_sub_eq_sqrt_discr_div {ι : Type*} [Fintype ι] [LinearOrder ι]
+    [LocallyFiniteOrderTop ι] {f : ℝ[X]} {r : ι → ℝ} (hr : IsRootEnumeration f r)
+    (hdeg : f.natDegree ≤ Fintype.card ι) :
+    ∏ i, ∏ j ∈ Ioi i, |r i - r j| = √f.discr / |f.leadingCoeff| ^ (f.natDegree - 1) := by
+  have hc : |f.leadingCoeff| ^ (f.natDegree - 1) ≠ 0 := by
+    by_cases hf : f = 0
+    · simp [hf]
+    · exact pow_ne_zero _ (abs_ne_zero.mpr (leadingCoeff_ne_zero.mpr hf))
+  have hd : f.discr = (f.leadingCoeff ^ (f.natDegree - 1) *
+      ∏ i, ∏ j ∈ Ioi i, (r i - r j)) ^ 2 := by
+    rw [mul_pow, ← pow_mul, show (f.natDegree - 1) * 2 = 2 * f.natDegree - 2 by omega]
+    simpa only [Algebra.algebraMap_self_apply, Finset.prod_pow] using
+      discr_eq_leadingCoeff_pow_mul_prod_roots_sub_sq hr hdeg
+  rw [hd, Real.sqrt_sq_eq_abs, abs_mul, abs_pow, mul_div_cancel_left₀ _ hc]
+  simp only [abs_prod]
+
+end Polynomial

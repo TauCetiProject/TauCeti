@@ -69,6 +69,8 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
   `Derivation.deRhamLieDeriv_add`, `Derivation.deRhamLieDeriv_neg`,
   `Derivation.deRhamLieDeriv_sub`, `Derivation.deRhamLieDeriv_sum`,
   `Derivation.smul_deRhamLieDeriv`: congruence and linearity in the derivation.
+* `AlgHom.sq_smul_deRhamLieDeriv_eq_map`: differentiate a denominator relation along an
+  intertwining algebra map.
 * `Derivation.map_deRhamLieDeriv`: naturality with `TauCeti.KaehlerDeRham.map`.
 * `Derivation.map_contractLeft`: naturality of contraction with `TauCeti.KaehlerDeRham.map`
   along an `R`-algebra homomorphism intertwining two `R`-derivations.
@@ -749,3 +751,23 @@ theorem Compatible.deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_of
 end Compatible
 
 end Derivation
+
+open TauCeti KaehlerDifferential
+
+variable {R A B k l : Type*} [CommRing R] [CommRing A] [CommRing B] [CommRing k] [CommRing l]
+  [Algebra R A] [Algebra R B] [Algebra k A] [Algebra l B]
+  {P : Derivation k A A} {Q : Derivation l B B}
+
+/-- Differentiate a denominator relation along any algebra map intertwining the
+derivations. Multiplying once more by the denominator clears the correction term. -/
+theorem AlgHom.sq_smul_deRhamLieDeriv_eq_map (f : A →ₐ[R] B)
+    (hP : ∀ r : R, D R A (P (algebraMap R A r)) = 0)
+    (h : ∀ a, f (P a) = Q (f a)) {s : A} {ω : ExteriorAlgebra B Ω[B⁄R]}
+    {x : ExteriorAlgebra A Ω[A⁄R]} (hx : f s • ω = KaehlerDeRham.map f x) :
+    f s ^ 2 • Q.deRhamLieDeriv (f.D_algebraMap_eq_zero_of_commute hP h) ω =
+      KaehlerDeRham.map f (s • P.deRhamLieDeriv hP x - P s • x) := by
+  rw [map_sub, KaehlerDeRham.map_smul, KaehlerDeRham.map_smul,
+    Derivation.map_deRhamLieDeriv _ hP (f.D_algebraMap_eq_zero_of_commute hP h) h, ← hx,
+    Derivation.deRhamLieDeriv_smul, smul_add]
+  simp only [h, pow_two, mul_smul]
+  rw [smul_comm (f s) (Q _), add_sub_cancel_left]

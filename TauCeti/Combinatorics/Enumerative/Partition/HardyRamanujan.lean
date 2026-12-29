@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import TauCeti.Analysis.Asymptotics.CircleMethod
+import TauCeti.Analysis.Complex.Asymptotics
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Combinatorics.Enumerative.Partition.MinorArc
 import TauCeti.Combinatorics.Enumerative.Partition.ModularTransformation
@@ -116,10 +117,8 @@ theorem isEquivalent_card_partition :
       filter_upwards [self_mem_nhdsWithin] with t ht θ
       exact norm_partitionGenFun_exp_neg_le_minorArc ht⟩
   -- Both sides are real.
-  refine IsLittleO.isEquivalent (isLittleO_ofReal_left.1 (isLittleO_ofReal_right.1 ?_))
-  refine h.isLittleO.congr (fun n ↦ ?_) fun n ↦ ?_
-  · rw [Pi.sub_apply, Pi.sub_apply, ← ofReal_mul, hardyRamanujan_const, ofReal_sub, ofReal_natCast]
-  · rw [← ofReal_mul, hardyRamanujan_const]
+  simp_rw [← ofReal_mul, hardyRamanujan_const] at h
+  exact isEquivalent_ofReal.1 (h.congr_left (.of_forall fun n ↦ (ofReal_natCast _).symm))
 
 /-! ### Consequences -/
 

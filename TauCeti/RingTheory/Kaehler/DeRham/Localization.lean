@@ -34,11 +34,8 @@ fraction field of a domain.
 * `TauCeti.KaehlerDeRham.exists_smul_eq_map`: every form on `S⁻¹A` is a fraction of a form on `A`.
 * `TauCeti.KaehlerDeRham.map_injective_of_le_nonZeroDivisors`: injectivity of the pullback to a
   localization at non-zero-divisors.
-
-`AlgHom.sq_smul_deRhamLieDeriv_eq_map` differentiates a denominator relation.
-The localization formula
-`Submonoid.exists_smul_eq_map_deRhamLieDeriv` clears
-denominators simultaneously for a form and its Lie derivative.
+* `Submonoid.exists_smul_eq_map_deRhamLieDeriv`: simultaneous denominators for a form and
+  its Lie derivative.
 
 ## References
 
@@ -98,27 +95,6 @@ open TauCeti
 variable {R A B k l : Type*} [CommRing R] [CommRing A] [CommRing B] [CommRing k] [CommRing l]
   [Algebra R A] [Algebra R B] [Algebra k A] [Algebra l B]
   {P : Derivation k A A} {Q : Derivation l B B}
-
-/-- Compatibility along an algebra map transports the condition on base scalars
-needed to define the de Rham Lie derivative. -/
-theorem AlgHom.D_algebraMap_eq_zero_of_commute (f : A →ₐ[R] B)
-    (hP : ∀ r : R, D R A (P (algebraMap R A r)) = 0)
-    (h : ∀ a, f (P a) = Q (f a)) (r : R) : D R B (Q (algebraMap R B r)) = 0 := by
-  rw [← f.commutes, ← h, ← mapSemilinear_D, hP, map_zero]
-
-/-- Differentiate a denominator relation along any algebra map intertwining the
-derivations. Multiplying once more by the denominator clears the correction term. -/
-theorem AlgHom.sq_smul_deRhamLieDeriv_eq_map (f : A →ₐ[R] B)
-    (hP : ∀ r : R, D R A (P (algebraMap R A r)) = 0)
-    (h : ∀ a, f (P a) = Q (f a)) {s : A} {ω : ExteriorAlgebra B Ω[B⁄R]}
-    {x : ExteriorAlgebra A Ω[A⁄R]} (hx : f s • ω = KaehlerDeRham.map f x) :
-    f s ^ 2 • Q.deRhamLieDeriv (f.D_algebraMap_eq_zero_of_commute hP h) ω =
-      KaehlerDeRham.map f (s • P.deRhamLieDeriv hP x - P s • x) := by
-  rw [map_sub, KaehlerDeRham.map_smul, KaehlerDeRham.map_smul,
-    Derivation.map_deRhamLieDeriv _ hP (f.D_algebraMap_eq_zero_of_commute hP h) h, ← hx,
-    Derivation.deRhamLieDeriv_smul, smul_add]
-  simp only [h, pow_two, mul_smul]
-  rw [smul_comm (f s) (Q _), add_sub_cancel_left]
 
 /-- For compatible derivations, a denominator for a form gives a squared
 denominator for its Lie derivative, with explicit numerator. -/

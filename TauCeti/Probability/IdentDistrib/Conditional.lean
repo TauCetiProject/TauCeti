@@ -9,6 +9,7 @@ public import Mathlib.Probability.IdentDistrib
 public import Mathlib.MeasureTheory.Measure.Trim
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 import Mathlib.MeasureTheory.Measure.Prod
+import TauCeti.Probability.IdentDistrib.Basic
 
 /-!
 # Equality of conditional laws
@@ -91,11 +92,8 @@ theorem comp (h : CondIdentDistrib m f g μ) {u : α → β} (hu : Measurable u)
 /-- Replacing either variable by an almost everywhere equal one preserves its conditional
 law. -/
 theorem congr (h : CondIdentDistrib m f g μ) {f' g' : Ω → α}
-    (hf : f =ᵐ[μ] f') (hg : g =ᵐ[μ] g') : CondIdentDistrib m f' g' μ := by
-  intro s hs
-  exact ((IdentDistrib.of_ae_eq (h s hs).aemeasurable_fst
-    (ae_restrict_of_ae hf)).symm.trans (h s hs)).trans
-      (IdentDistrib.of_ae_eq (h s hs).aemeasurable_snd (ae_restrict_of_ae hg))
+    (hf : f =ᵐ[μ] f') (hg : g =ᵐ[μ] g') : CondIdentDistrib m f' g' μ :=
+  fun s hs ↦ (h s hs).congr (ae_restrict_of_ae hf) (ae_restrict_of_ae hg)
 
 /-- The two variables charge each measurable target event equally inside a past event. -/
 theorem measure_inter_preimage_eq (h : CondIdentDistrib m f g μ) (hm : m ≤ mΩ)

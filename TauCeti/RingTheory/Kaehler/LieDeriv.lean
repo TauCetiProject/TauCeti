@@ -53,6 +53,7 @@ Lie derivatives. This is a representation of the Lie algebra `L`
 
 ## Main results
 
+* `AlgHom.D_algebraMap_eq_zero_of_commute`: transport the lift condition along an algebra map.
 * `Derivation.kaehlerLieDeriv_D`, `Derivation.kaehlerLieDeriv_smul`: action on exact differentials
   and `S`-scalar Leibniz rule.
 * `Derivation.exists_apply_D_eq_iff`: exact criterion for a `k`-linear endomorphism `L` of
@@ -81,6 +82,23 @@ Lie derivatives. This is a representation of the Lie algebra `L`
 -/
 
 public section
+
+section
+
+open KaehlerDifferential
+
+variable {R A B k l : Type*} [CommRing R] [CommRing A] [CommRing B] [CommRing k] [CommRing l]
+  [Algebra R A] [Algebra R B] [Algebra k A] [Algebra l B]
+  {P : Derivation k A A} {Q : Derivation l B B}
+
+/-- Compatibility along an algebra map transports the condition on base scalars
+needed to define the de Rham Lie derivative. -/
+theorem AlgHom.D_algebraMap_eq_zero_of_commute (f : A →ₐ[R] B)
+    (hP : ∀ r : R, D R A (P (algebraMap R A r)) = 0)
+    (h : ∀ a, f (P a) = Q (f a)) (r : R) : D R B (Q (algebraMap R B r)) = 0 := by
+  rw [← f.commutes, ← h, ← mapSemilinear_D, hP, map_zero]
+
+end
 
 namespace Derivation
 

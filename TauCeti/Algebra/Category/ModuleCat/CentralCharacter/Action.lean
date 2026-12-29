@@ -86,6 +86,18 @@ noncomputable def discreteCentralCharacterMonoidalLeftAction :
   letI := a.isStableUnderLeftAction_discreteCentralCharacterModules χ ha hχ
   inferInstance
 
+/-- The coherent twisting action on a strict discrete character fiber preserves the finitely
+generated modules, so it restricts to the full subcategory of finitely generated modules in the
+fiber. -/
+instance isStableUnderLeftAction_isFG_discreteCentralCharacterModules :
+    letI := a.discreteCentralCharacterMonoidalLeftAction.{v} χ ha hχ
+    ((ModuleCat.isFG.{v} A).inverseImage
+      (TauCeti.discreteCentralCharacterModules.{v} χ).ι).IsStableUnderLeftAction (Discrete H) :=
+  letI := restrictScalarsMonoidalLeftAction.{v}
+    ((MulSemiringAction.toRingEquiv (A ≃ₐ[R] A) A).comp a)
+  letI := a.isStableUnderLeftAction_discreteCentralCharacterModules χ ha hχ
+  inferInstance
+
 /-- Twisting the underlying module is native inverse restriction of scalars. -/
 lemma discreteCentralCharacterMonoidalLeftAction_obj (h : Discrete H)
     (M : (TauCeti.discreteCentralCharacterModules.{v} χ).FullSubcategory) :
