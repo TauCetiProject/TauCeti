@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.LinearAlgebra.Matrix.Defs
+import Mathlib.LinearAlgebra.Matrix.Notation
 
 /-!
 # The block-diagonal matrix `diag(c, B)` of size `m + 1`
@@ -149,8 +150,15 @@ theorem cornerBlockSucc_mul_cornerBlockSucc [NonUnitalNonAssocSemiring α] (c c'
 theorem cornerBlockSucc_mulVec_cons [NonUnitalNonAssocSemiring α] (c a : α)
     (B : Matrix (Fin m) (Fin m) α) (v : Fin m → α) :
     cornerBlockSucc c B *ᵥ (Fin.cons a v : Fin (m + 1) → α) = Fin.cons (c * a) (B *ᵥ v) := by
+  -- Expose each block row as a cons vector for the dot-product formula.
+  rw [cornerBlockSucc_def]
   ext i
-  cases i using Fin.cases <;> simp [mulVec, dotProduct, Fin.sum_univ_succ]
+  cases i using Fin.cases
+  · change vecCons c (0 : Fin m → α) ⬝ᵥ vecCons a v = c * a
+    rw [cons_dotProduct_cons, zero_dotProduct, add_zero]
+  · rename_i i
+    change vecCons 0 (B i) ⬝ᵥ vecCons a v = B i ⬝ᵥ v
+    rw [cons_dotProduct_cons, zero_mul, zero_add]
 
 /-- The block-diagonal matrix `diag(1, 1)` is the identity matrix. -/
 @[simp]

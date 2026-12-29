@@ -12,6 +12,9 @@ public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 public import TauCeti.LinearAlgebra.Matrix.CornerBlockSucc
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
+import Mathlib.LinearAlgebra.Matrix.Notation
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.QuadraticForm.CartanDieudonne.SpecialOrthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar.Basic
@@ -48,8 +51,8 @@ this transported form and hyperboloid.
   `hyperboloid n`.
 * `TauCeti.RealHyperbolic.rotationSubgroup n`, `orbitMap n`: `K` and the orbit map `g ↦ g o`;
   `rotationSubgroup_eq_stabilizer`: `K` is the stabilizer of `o` for the action on `ℍⁿ`;
-  `mem_rotationSubgroup_iff_orbitMap_succ`: `g ∈ K` exactly when the spatial coordinates of `g o`
-  vanish.
+  `mem_rotationSubgroup_iff_forall_orbitMap_succ_eq_zero`: `g ∈ K` exactly when the spatial
+  coordinates of `g o` vanish.
 * `TauCeti.RealHyperbolic.exists_orbitMap_eq`: `SO₀(n, 1)` acts transitively on `ℍⁿ`, registered
   as a `MulAction.IsPretransitive` instance.
 * `TauCeti.RealHyperbolic.hyperbolicDist_mulVec`, `hyperbolicDist_smul`: `d(gx, gy) = d(x, y)`.
@@ -215,8 +218,11 @@ theorem lorentzMatrix_mul_self (n : ℕ) : lorentzMatrix n * lorentzMatrix n = 1
 theorem lorentz_eq_dotProduct_lorentzMatrix_mulVec {n : ℕ} (x y : Fin (n + 1) → ℝ) :
     lorentz x y = x ⬝ᵥ lorentzMatrix n *ᵥ y := by
   rw [← Fin.cons_self_tail x, ← Fin.cons_self_tail y, lorentzMatrix_mulVec_cons]
-  simp only [lorentz_def, dotProduct, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,
-    Pi.neg_apply, mul_neg, Finset.sum_neg_distrib, sub_eq_add_neg]
+  simp only [lorentz_def, Fin.cons_zero, Fin.cons_succ]
+  -- Expose the two cons vectors for the dot-product formula.
+  change _ = vecCons (x 0) (Fin.tail x) ⬝ᵥ vecCons (y 0) (-Fin.tail y)
+  rw [cons_dotProduct_cons, dotProduct_neg, sub_eq_add_neg]
+  rfl
 
 /-- A matrix `M` preserves the Lorentz form exactly when `Mᵀ J M = J`. -/
 theorem forall_lorentz_mulVec_eq_iff {n : ℕ} {M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} :
@@ -429,6 +435,13 @@ theorem lorentz_mulVec {n : ℕ} (g : lorentzGroup n) (x y : Fin (n + 1) → ℝ
       ((g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ y) = lorentz x y :=
   (mem_lorentzGroup_iff.mp g.property).1 x y
 
+/-- The underlying invertible matrix of a Lorentz group element preserves the Lorentz matrix. -/
+theorem toGL_mem_unitaryGroupOf {n : ℕ} (g : lorentzGroup n) :
+    SpecialLinearGroup.toGL g.val ∈ unitaryGroupOf (lorentzMatrix n) := by
+  rw [mem_unitaryGroupOf_iff, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
+    SpecialLinearGroup.coe_GL_coe_matrix]
+  exact forall_lorentz_mulVec_eq_iff.mp (lorentz_mulVec g)
+
 /-- Elements of `SO₀(n, 1)` map `ℍⁿ` to itself. -/
 theorem mulVec_mem_hyperboloid {n : ℕ} (g : lorentzGroup n) {x : Fin (n + 1) → ℝ}
     (hx : x ∈ hyperboloid n) :
@@ -476,20 +489,14 @@ theorem cornerBlockSucc_submatrix_of_mem_rotationSubgroup {n : ℕ} {g : lorentz
     (hg : g ∈ rotationSubgroup n) :
     cornerBlockSucc 1 ((g : SpecialLinearGroup (Fin (n + 1)) ℝ).val.submatrix Fin.succ Fin.succ) =
       (g : SpecialLinearGroup (Fin (n + 1)) ℝ).val := by
-  rw [mem_rotationSubgroup_iff] at hg
-  have hcol (i : Fin (n + 1)) :
-      (g : SpecialLinearGroup (Fin (n + 1)) ℝ).val i 0 = basePoint n i := by
-    rw [← congrFun hg i, basePoint_def, mulVec_single_one, col_apply]
-  -- the first row pairs with `x` as `o = g o` pairs with `g x`, that is, as `o` pairs with `x`
-  have hrow (x : Fin (n + 1) → ℝ) :
-      ((g : SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ x) 0 = x 0 := by
-    rw [← lorentz_basePoint_left x, ← lorentz_mulVec g (basePoint n) x, hg,
-      lorentz_basePoint_left]
+  rw [mem_rotationSubgroup_iff, basePoint_def, mulVec_single_one_eq_single_one_iff] at hg
   apply Matrix.ext_fin_succ
-  · simp [hcol]
+  · simp [hg]
   · intro j
-    simpa [mulVec_single_one] using (hrow (Pi.single j.succ 1)).symm
-  · simp [hcol]
+    simpa [lorentzMatrix_def, diagonal_mul, diagonal_apply_ne _ (Fin.succ_ne_zero j).symm,
+      SpecialLinearGroup.coe_GL_coe_matrix] using
+      (mul_val_apply_eq_apply_of_mem_unitaryGroupOf (toGL_mem_unitaryGroupOf g) hg j.succ).symm
+  · simp [hg]
   · simp
 
 /-- `K` is the stabilizer of the base point for the action of `SO₀(n, 1)` on `ℍⁿ`. -/
@@ -535,7 +542,7 @@ theorem orbitMap_eq_orbitMap_iff {n : ℕ} {g h : lorentzGroup n} :
     orbitMap_eq_smul, eq_comm]
 
 /-- `K` consists of the `g` for which the spatial coordinates of `g o` vanish. -/
-theorem mem_rotationSubgroup_iff_orbitMap_succ {n : ℕ} {g : lorentzGroup n} :
+theorem mem_rotationSubgroup_iff_forall_orbitMap_succ_eq_zero {n : ℕ} {g : lorentzGroup n} :
     g ∈ rotationSubgroup n ↔ ∀ i : Fin n, orbitMap n g i.succ = 0 := by
   rw [mem_rotationSubgroup_iff, ← orbitMap_def]
   refine ⟨fun h i ↦ by rw [h, basePoint_succ], fun h ↦ ?_⟩

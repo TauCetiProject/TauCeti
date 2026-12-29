@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Boost
 import Mathlib.Analysis.SpecialFunctions.Arsinh
+import Mathlib.LinearAlgebra.Matrix.Notation
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.WeightedSumSquares
 import TauCeti.Topology.Algebra.Matrix.CornerBlock
@@ -124,12 +125,6 @@ instance (n : ℕ) : CompactSpace (rotationSubgroup n) :=
 
 open GeneralLinearGroup
 
-private theorem toGL_mem_unitaryGroupOf {n : ℕ} (g : lorentzGroup n) :
-    SpecialLinearGroup.toGL g.val ∈ unitaryGroupOf (lorentzMatrix n) := by
-  rw [mem_unitaryGroupOf_iff, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
-    SpecialLinearGroup.coe_GL_coe_matrix]
-  exact forall_lorentz_mulVec_eq_iff.mp (lorentz_mulVec g)
-
 /-- The inverse transpose of an element of `SO₀(n, 1)` is in `SO₀(n, 1)`. -/
 private theorem transpose_inv_mem {n : ℕ} (g : lorentzGroup n) :
     (g : SpecialLinearGroup (Fin (n + 1)) ℝ)⁻¹.transpose ∈ lorentzGroup n := by
@@ -209,7 +204,7 @@ theorem cartanInvolution_eq_self_iff {n : ℕ} {g : lorentzGroup n} :
   · intro h
     -- `g` commutes with `J`, hence the first column `g o` of `g` is a multiple of `o`
     rw [h] at hθ
-    refine mem_rotationSubgroup_iff_orbitMap_succ.mpr fun i ↦ ?_
+    refine mem_rotationSubgroup_iff_forall_orbitMap_succ_eq_zero.mpr fun i ↦ ?_
     rw [orbitMap_def, basePoint_def, mulVec_single_one, col_apply]
     refine ((commute_diagonal_cons_one_neg_one_iff (.of_ne_zero two_ne_zero)).mp ?_).1 i
     rw [← lorentzMatrix_def, commute_iff_eq]
@@ -242,14 +237,11 @@ theorem exists_smul_orbitMap_boost_hyperbolicDist_eq (n : ℕ) {x : Fin (n + 1 +
   -- a rotation of the spatial coordinates `(sinh t, 0, …, 0)` onto those of `x`
   obtain ⟨A, hA, hAx⟩ := exists_mem_specialOrthogonalGroup_mulVec_eq (ι := Fin (n + 1 + 1))
     (x := Fin.cons (Real.sinh (Real.arcosh (x 0))) 0) (y := Fin.tail x) (by simp) (by
-      have hc := Real.cosh_sq_sub_sinh_sq (Real.arcosh (x 0))
-      rw [Real.cosh_arcosh h1] at hc
-      have hs : ∑ i, Fin.tail x i * Fin.tail x i = x 0 * x 0 - 1 := by
-        simp only [Fin.tail]
-        linarith
-      rw [dotProduct, dotProduct, hs, Fin.sum_univ_succ]
-      simp only [Fin.cons_zero, Fin.cons_succ, Pi.zero_apply, mul_zero, Finset.sum_const_zero]
-      linarith)
+      -- Expose the cons vectors for the dot-product formula.
+      change vecCons _ (0 : Fin (n + 1) → ℝ) ⬝ᵥ vecCons _ 0 = _
+      rw [cons_dotProduct_cons, dotProduct_zero, add_zero, ← sq, Real.sinh_sq,
+        Real.cosh_arcosh h1, sq, ← hxx, sub_sub_cancel]
+      rfl)
   refine ⟨rotationEquiv _ ⟨A, hA⟩, (rotationEquiv _ ⟨A, hA⟩).property, ?_⟩
   rw [hyperbolicDist_basePoint_left, orbitMap_boost, rotationEquiv_smul_cons, hAx,
     Real.cosh_arcosh h1, Fin.cons_self_tail]
@@ -312,7 +304,7 @@ theorem exists_eq_mul_cartanInvolution_eq_inv (n : ℕ) (g : lorentzGroup n) :
   cases n with
   | zero =>
     -- `ℍ⁰` is a point, so that `G = K`
-    exact ⟨g, mem_rotationSubgroup_iff_orbitMap_succ.mpr fun i ↦ i.elim0, 1, by simp,
+    exact ⟨g, mem_rotationSubgroup_iff_forall_orbitMap_succ_eq_zero.mpr fun i ↦ i.elim0, 1, by simp,
       (mul_one g).symm⟩
   | succ n =>
     -- `k₁ a_t k₂ = (k₁ k₂) (k₂⁻¹ a_t k₂)`
