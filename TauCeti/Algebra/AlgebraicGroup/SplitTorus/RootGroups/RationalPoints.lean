@@ -17,11 +17,12 @@ import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 /-!
 # Rational points of a group with a split maximal torus and root groups
 
-Let `G` be an affine group of finite type over a commutative ring `R`, with a split maximal torus
-`T` and a system of root groups `x_i : 𝔾ₐ → G`, and let `E` be an infinite field over `R` such that
-`G_E` is connected. Then the subgroup of `G(E)` that `T(E)` and all `x_i(E)` generate is Zariski
-dense in `G_E`. In particular `G(E)` is Zariski dense in `G_E`, and a homomorphism from `G_E` to an
-affine group over `E` is determined by its values on `T(E)` and `x_i(E)`.
+Let `G` be an affine group of finite type over a commutative ring `R` with projective cotangent
+space, with a split maximal torus `T` and a system of root groups `x_i : 𝔾ₐ → G`, and let `E` be an
+infinite field over `R` such that `G_E` is connected. Then the subgroup of `G(E)` that `T(E)` and
+all `x_i(E)` generate is Zariski dense in `G_E`. In particular `G(E)` is Zariski dense in `G_E`, and
+a homomorphism from `G_E` to an affine group over `E` is determined by its values on `T(E)` and
+`x_i(E)`.
 
 Split reductive group schemes have root groups by [SGA 3, Exposé XXII, Théorème 1.1], which is not
 proved here. The results below do not assume that `G` is reductive. Of the axioms in
@@ -42,7 +43,8 @@ of `𝔾ₘ` agree on rational points.
   determined by their values on `T(E)` and `x_i(E)`.
 * `TauCeti.SplitMaximalTorus.RootGroups.vanishingIdeal_range_sup_iSup_range_eq_bot`,
   `TauCeti.SplitMaximalTorus.RootGroups.vanishingIdeal_top` and
-  `TauCeti.SplitMaximalTorus.RootGroups.bialgHom_ext`: the case `R = E`, without base change.
+  `TauCeti.SplitMaximalTorus.RootGroups.bialgHom_ext`: the case `R = E`, without base change. Over a
+  field the cotangent space is always projective.
 
 ## References
 
@@ -72,8 +74,8 @@ variable (D : T.RootGroups P)
 include D
 
 /-- **The torus and the root groups generate a Zariski dense subgroup**: for a connected group `G`
-over an infinite field `k`, the subgroup of `G(k)` that `T(k)` and all `x_i(k)` generate is Zariski
-dense in `G`. -/
+of finite type over an infinite field `k`, the subgroup of `G(k)` that `T(k)` and all `x_i(k)`
+generate is Zariski dense in `G`. -/
 theorem vanishingIdeal_range_sup_iSup_range_eq_bot :
     vanishingIdeal ((T.coordinateMap.hom.mapDomain (A := k)).range ⊔
       ⨆ i, (D.rootPoints (A := k) i).range) = ⊥ := by
@@ -81,14 +83,14 @@ theorem vanishingIdeal_range_sup_iSup_range_eq_bot :
   exact vanishingIdeal_sup_iSup_map_eq_bot D.range_sup_iSup_range_eq_top
     SplitTorus.vanishingIdeal_top fun _ ↦ AdditiveGroup.vanishingIdeal_top
 
-/-- **The rational points of a connected group with a split maximal torus and root groups are
-Zariski dense over an infinite field.** -/
+/-- **The rational points of a connected group of finite type with a split maximal torus and root
+groups are Zariski dense over an infinite field.** -/
 theorem vanishingIdeal_top : vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥ :=
   vanishingIdeal_eq_bot_of_le D.vanishingIdeal_range_sup_iSup_range_eq_bot le_top
 
 /-- **Homomorphisms are determined on the torus and the root groups**: two homomorphisms from a
-connected group over an infinite field `k` to an affine monoid are equal if they agree on `T(k)`
-and on all `x_i(a)` with `a` in `k`. -/
+connected group of finite type over an infinite field `k` to an affine monoid are equal if they
+agree on `T(k)` and on all `x_i(a)` with `a` in `k`. -/
 theorem bialgHom_ext {B : Type*} [Semiring B] [Bialgebra k B] {φ ψ : B →ₐc[k] H}
     (hT : ∀ t : WithConv (MonoidAlgebra k (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[k] k),
       φ.mapDomain (T.coordinateMap.hom.mapDomain t) = ψ.mapDomain (T.coordinateMap.hom.mapDomain t))
@@ -114,9 +116,10 @@ variable [ConnectedSpace (PrimeSpectrum (E ⊗[R] H))]
 
 include D
 
-/-- **The torus and the root groups generate a Zariski dense subgroup.** If `E` is an infinite field
-over `R` and `G_E` is connected, then the subgroup of `G(E)` that `T(E)` and all `x_i(E)` generate
-is Zariski dense in `G_E`. -/
+/-- **The torus and the root groups generate a Zariski dense subgroup.** Let `G` be of finite type
+over `R` with projective cotangent space. If `E` is an infinite field over `R` and `G_E` is
+connected, then the subgroup of `G(E)` that `T(E)` and all `x_i(E)` generate is Zariski dense in
+`G_E`. -/
 theorem vanishingIdeal_map_baseChangePointsMulEquiv_eq_bot :
     vanishingIdeal (((T.coordinateMap.hom.mapDomain (A := E)).range ⊔
       ⨆ i, (D.rootPoints (A := E) i).range).map
@@ -132,17 +135,18 @@ theorem vanishingIdeal_map_baseChangePointsMulEquiv_eq_bot :
     exact (vanishingIdeal_top_eq_bot_congr
       AdditiveGroup.gaScalarTensorBialgEquiv.toAlgEquiv).mpr AdditiveGroup.vanishingIdeal_top
 
-/-- **The rational points of a group with root groups are Zariski dense over an infinite field.** If
-`E` is an infinite field over `R` and `G_E` is connected, then `G_E(E)` is Zariski dense in
-`G_E`. -/
+/-- **The rational points of a group with root groups are Zariski dense over an infinite field.**
+Let `G` be of finite type over `R` with projective cotangent space. If `E` is an infinite field over
+`R` and `G_E` is connected, then `G_E(E)` is Zariski dense in `G_E`. -/
 theorem vanishingIdeal_top_baseChange :
     vanishingIdeal (⊤ : Subgroup (WithConv (E ⊗[R] H →ₐ[E] E))) = ⊥ :=
   vanishingIdeal_eq_bot_of_le (D.vanishingIdeal_map_baseChangePointsMulEquiv_eq_bot E) le_top
 
 variable {E} in
-/-- **Homomorphisms are determined on the torus and the root groups.** If `E` is an infinite field
-over `R` and `G_E` is connected, then two homomorphisms from `G_E` to an affine monoid over `E` are
-equal if they agree on `T(E)` and on all `x_i(a)` with `a` in `E`. -/
+/-- **Homomorphisms are determined on the torus and the root groups.** Let `G` be of finite type
+over `R` with projective cotangent space. If `E` is an infinite field over `R` and `G_E` is
+connected, then two homomorphisms from `G_E` to an affine monoid over `E` are equal if they agree on
+`T(E)` and on all `x_i(a)` with `a` in `E`. -/
 theorem bialgHom_ext_baseChange {B : Type*} [Semiring B] [Bialgebra E B] {φ ψ : B →ₐc[E] E ⊗[R] H}
     (hT : ∀ t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] E),
       φ.mapDomain (AlgHom.baseChangePointsMulEquiv (T.coordinateMap.hom.mapDomain t)) =

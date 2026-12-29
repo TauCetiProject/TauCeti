@@ -32,8 +32,8 @@ separate the functions on `Z`, so `Z` is geometrically reduced and therefore smo
 and `Lie Kᵢ`, so it is `Lie G`. A smooth closed subgroup of a connected group with the same Lie
 algebra is the whole group.
 
-There is also a version for groups over a commutative ring `R` and points with values in a field `K`
-over `R`. Here the span condition is only needed over `R`.
+There is also a version for groups over a commutative ring `R` with projective cotangent space, and
+points with values in a field `E` over `R`. Here the span condition is only needed over `R`.
 
 As in `TauCeti.HopfIdeal.vanishingIdeal`, a subgroup `S` of `G(k)` is Zariski dense if
 `vanishingIdeal S = ⊥`.
