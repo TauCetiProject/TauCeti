@@ -13,7 +13,6 @@ import TauCeti.Analysis.MvPolynomial.Divergence
 import TauCeti.Analysis.SpecialFunctions.Ramp
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.NumericalAnalysis.FiniteElement.Cell.Interval
