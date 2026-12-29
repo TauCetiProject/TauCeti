@@ -7,12 +7,12 @@ module
 
 public import TauCeti.Data.ZMod.Two
 public import TauCeti.Algebra.Group.AddChar.Int
-public import Mathlib.Algebra.DirectSum.Decomposition
-public import Mathlib.Basic.Complex.Basic
+public import TauCeti.Algebra.DirectSum.IsCompl
+public import TauCeti.Algebra.Module.GradedModule.Coarsen
 public import Mathlib.LinearAlgebra.Projection
 
 /-!
-# Parity gradings and their Koszul operators
+# The fermion-number operator and Koszul signs of a parity grading
 
 Modified port of `VOA/Maintained/Foundations/Foundations/Parity.lean` from
 `jcguu95/Lean_VOA`, commit `72b113f91d3cf4a9e9ea24ea5ab9a711db2a36a1`.
@@ -20,134 +20,81 @@ The source copyright and Apache 2.0 license are retained. The original project a
 accompanying book disclose assistance from Claude (Anthropic). This port is
 by J. C. Guu, aided by Muse Spark and Codex.
 
-A parity grading is an internal direct-sum decomposition of a complex vector space.
-It imposes no conformal grading or spin-statistics condition. Its fermion-number
-operator acts by +1 on the even component and -1 on the odd component. The operator
-`ParityGrading.koszulOp` realizes the existing `koszulBichar` on homogeneous vectors;
-the source sign definitions are replaced by the canonical Tau Ceti API.
+A parity grading `𝒱 = 𝒱₀ ⊕ 𝒱₁` is an internal grading `P : InternalGrading R M (ZMod 2)`; it
+imposes no conformal grading or spin-statistics condition. The purely even grading is
+`InternalGrading.concentrated R M 0`, the complementarity of the two pieces is
+`P.isInternal.isCompl_fin_two`, and the splitting of a vector into its even and odd components is
+`TauCeti.coe_decompose_zero_add_coe_decompose_one`.
 
-Reference: Fedor Popov and Leonardo Rastelli, with Claude (Anthropic),
-*Vertex Operator Algebras in Lean*, release v1.1 (2026-11-17), Chapter 3,
-Section 3.14.4, Definition 3.27, printed page 150.
+The source's fermion-number operator `(-1)^F` and its parity-dependent Koszul operator are the
+Koszul twists `P.ofParity.koszulTwist 1` and `P.ofParity.koszulTwist (p.val : ℤ)` of the
+`{0, 1}`-supported integer grading `P.ofParity`, so they are involutions by
+`InternalGrading.koszulTwist_koszulTwist`. This file proves the bridges to the source: on a vector
+of parity `q`, the twist of parameter `p.val` is multiplication by `koszulBichar R p q`; the twist
+of parameter `1` fixes even vectors and negates odd vectors; and it is the projection formula
+`2 π₀ - id` of Definition 3.27, where `π₀` projects onto `𝒱₀` along `𝒱₁`. The source works over
+`ℂ`; the statements hold over any commutative ring.
+
+## Main results
+
+* `TauCeti.InternalGrading.koszulTwist_ofParity_apply_of_mem`: the Koszul twist of parameter
+  `p.val` acts on a vector of parity `q` as `koszulBichar R p q`.
+* `TauCeti.InternalGrading.koszulTwist_ofParity_one_apply_of_mem_zero`,
+  `TauCeti.InternalGrading.koszulTwist_ofParity_one_apply_of_mem_one`: the fermion-number operator
+  is `+1` on even vectors and `-1` on odd vectors.
+* `TauCeti.InternalGrading.koszulTwist_ofParity_one_eq_projection`: the fermion-number operator is
+  `2 π₀ - id`.
+
+## References
+
+* Fedor Popov and Leonardo Rastelli, with Claude (Anthropic), *Vertex Operator Algebras in Lean*,
+  release v1.1 (2026-11-17), Chapter 3, Section 3.14.4, Definition 3.27, printed page 150.
 -/
 
 public section
 
-namespace TauCeti
+namespace TauCeti.InternalGrading
 
-/-- An internal **`ℤ/2` (parity) grading** `𝒱 = 𝒱₀ ⊕ 𝒱₁` of a `ℂ`-vector space.
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+  (P : InternalGrading R M (ZMod 2))
 
-This bundle only records the parity decomposition, with no conformal weights or
-relation between weight and parity. -/
-structure ParityGrading (𝒱 : Type*) [AddCommGroup 𝒱] [Module ℂ 𝒱] where
-  /-- The two homogeneous components `𝒱₀` (even) and `𝒱₁` (odd). -/
-  parity : ZMod 2 → Submodule ℂ 𝒱
-  /-- The parity grading is a genuine internal direct-sum decomposition. -/
-  isInternal : DirectSum.IsInternal parity
+/-- On a vector of parity `q`, the Koszul twist of parameter `p.val` of `P.ofParity` is
+multiplication by the Koszul sign `koszulBichar R p q`. For `p = 1` this is the fermion-number
+operator `(-1)^F`; for `p = 0` it is the identity. -/
+theorem koszulTwist_ofParity_apply_of_mem (p : ZMod 2) {q : ZMod 2} {u : M}
+    (hu : u ∈ P.piece q) :
+    P.ofParity.koszulTwist (p.val : ℤ) u = koszulBichar R p q • u := by
+  rcases q.eq_zero_or_eq_one with rfl | rfl
+  · rw [koszulTwist_apply_of_mem _ (show u ∈ P.ofParity.piece 0 by rwa [ofParity_piece_zero])]
+    rcases p.eq_zero_or_eq_one with rfl | rfl <;> simp
+  · rw [koszulTwist_apply_of_mem _ (show u ∈ P.ofParity.piece 1 by rwa [ofParity_piece_one])]
+    rcases p.eq_zero_or_eq_one with rfl | rfl <;> simp [ZMod.val_one]
 
-namespace ParityGrading
+/-- The fermion-number operator fixes every even vector. -/
+theorem koszulTwist_ofParity_one_apply_of_mem_zero {u : M} (hu : u ∈ P.piece 0) :
+    P.ofParity.koszulTwist 1 u = u :=
+  koszulTwist_apply_of_mem_zero _ (by rwa [ofParity_piece_zero]) 1
 
-variable {𝒱 : Type*} [AddCommGroup 𝒱] [Module ℂ 𝒱]
+/-- The fermion-number operator negates every odd vector. -/
+theorem koszulTwist_ofParity_one_apply_of_mem_one {u : M} (hu : u ∈ P.piece 1) :
+    P.ofParity.koszulTwist 1 u = -u := by
+  rw [koszulTwist_one_apply_of_mem _ (show u ∈ P.ofParity.piece 1 by rwa [ofParity_piece_one])]
+  simp
 
-/-- `u` is **parity-homogeneous of parity `p`** when it lies in the `p`-component. -/
-def IsHomog (P : ParityGrading 𝒱) (u : 𝒱) (p : ZMod 2) : Prop := u ∈ P.parity p
+/-- The fermion-number operator is `2 π₀ - id`, where `π₀` is the projection onto the even piece
+along the odd piece, as in Definition 3.27 of Popov–Rastelli. -/
+theorem koszulTwist_ofParity_one_eq_projection :
+    P.ofParity.koszulTwist 1 =
+      (2 : R) • (P.piece 0).projection (P.piece 1) P.isInternal.isCompl_fin_two -
+        LinearMap.id := by
+  have hc : IsCompl (P.piece 0) (P.piece 1) := P.isInternal.isCompl_fin_two
+  ext u
+  obtain ⟨u₀, h₀, u₁, h₁, rfl⟩ := Submodule.mem_sup.1 (hc.sup_eq_top ▸ Submodule.mem_top (x := u))
+  have hp : (P.piece 0).projection (P.piece 1) hc (u₀ + u₁) = u₀ := by
+    rw [map_add, Submodule.projection_apply_of_mem_left hc h₀,
+      Submodule.projection_apply_of_mem_right hc h₁, add_zero]
+  rw [LinearMap.sub_apply, LinearMap.smul_apply, hp, LinearMap.id_apply, map_add,
+    koszulTwist_ofParity_one_apply_of_mem_zero P h₀, koszulTwist_ofParity_one_apply_of_mem_one P h₁]
+  module
 
-/-- The **purely even** parity grading: `𝒱₀ = 𝒱`, `𝒱₁ = 0`. -/
-def even (𝒱 : Type*) [AddCommGroup 𝒱] [Module ℂ 𝒱] : ParityGrading 𝒱 where
-  parity p := if p = 0 then ⊤ else ⊥
-  isInternal := by
-    classical
-    rw [DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top]
-    refine ⟨fun p => ?_, le_antisymm le_top (le_iSup_of_le 0 (by simp))⟩
-    by_cases hp : p = 0
-    · subst hp
-      have hbot : (⨆ j, ⨆ (_ : j ≠ (0 : ZMod 2)),
-          (if j = 0 then (⊤ : Submodule ℂ 𝒱) else ⊥)) = ⊥ :=
-        le_antisymm (iSup₂_le fun j hj => by simp [hj]) bot_le
-      rw [hbot]
-      exact disjoint_bot_right
-    · simp [hp]
-
-/-- The even component of the purely even grading is everything. -/
-@[simp] theorem even_parity_zero : (even 𝒱).parity 0 = ⊤ := by simp [even]
-
-/-- The odd component of the purely even grading is trivial. -/
-theorem even_parity_of_ne {p : ZMod 2} (hp : p ≠ 0) : (even 𝒱).parity p = ⊥ := by
-  simp [even, hp]
-
-/-- In the purely even grading, an odd vector is zero. -/
-theorem eq_zero_of_mem_even_of_ne {p : ZMod 2} (hp : p ≠ 0) {u : 𝒱}
-    (hu : u ∈ (even 𝒱).parity p) : u = 0 := by
-  rw [even_parity_of_ne hp] at hu
-  simpa using hu
-
-/-- In the purely even grading every vector is even. -/
-@[simp] theorem even_isHomog_zero (u : 𝒱) : (even 𝒱).IsHomog u 0 := by
-  simp [IsHomog, even]
-
-/-! ### The fermion-number involution `(-1)^F`
-
-The operator acts as `+1` on the even part and `-1` on the odd part. Raising it to the
-parity of one argument implements the Koszul sign on a homogeneous second argument. -/
-
-/-- The even and odd parts are complementary submodules. -/
-theorem isCompl01 (P : ParityGrading 𝒱) : IsCompl (P.parity 0) (P.parity 1) :=
-  P.isInternal.isCompl (by decide) (by ext p; simpa using ZMod.eq_zero_or_eq_one p)
-
-/-- Every vector splits as even `+` odd. -/
-theorem exists_parity_decomp (P : ParityGrading 𝒱) (u : 𝒱) :
-    ∃ u₀ ∈ P.parity 0, ∃ u₁ ∈ P.parity 1, u₀ + u₁ = u := by
-  refine Submodule.mem_sup.1 ?_
-  rw [P.isCompl01.sup_eq_top]
-  trivial
-
-/-- **The fermion-number involution `(-1)^F`**: `+1` on `𝒱₀`, `-1` on `𝒱₁`. -/
-noncomputable def parityInvol (P : ParityGrading 𝒱) : Module.End ℂ 𝒱 :=
-  (2 : ℂ) • ((P.parity 0).projection (P.parity 1) P.isCompl01) - LinearMap.id
-
-@[simp] theorem parityInvol_even (P : ParityGrading 𝒱) {u : 𝒱} (hu : u ∈ P.parity 0) :
-    P.parityInvol u = u := by
-  have h : (P.parity 0).projection (P.parity 1) P.isCompl01 u = u := by
-    simpa using Submodule.projection_apply_left (q := P.parity 1) P.isCompl01 ⟨u, hu⟩
-  simp only [parityInvol, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_coe, id_eq, h]
-  rw [two_smul]; abel
-
-@[simp] theorem parityInvol_odd (P : ParityGrading 𝒱) {u : 𝒱} (hu : u ∈ P.parity 1) :
-    P.parityInvol u = -u := by
-  have h : (P.parity 0).projection (P.parity 1) P.isCompl01 u = 0 := by
-    rw [Submodule.projection_apply]
-    have h0 : (P.parity 0).projectionOnto (P.parity 1) P.isCompl01 u = 0 :=
-      (Submodule.projectionOnto_apply_eq_zero_iff P.isCompl01).2 hu
-    rw [h0]; rfl
-  simp only [parityInvol, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_coe, id_eq, h]
-  rw [smul_zero, zero_sub]
-
-/-- On a parity-homogeneous vector, `(-1)^F` is multiplication by the sign character. -/
-theorem parityInvol_homog (P : ParityGrading 𝒱) {p : ZMod 2} {u : 𝒱} (hu : u ∈ P.parity p) :
-    P.parityInvol u = koszulBichar ℂ (1 : ZMod 2) p • u := by
-  rcases ZMod.eq_zero_or_eq_one p with hp | hp <;> subst hp
-  · rw [P.parityInvol_even hu]; simp
-  · rw [P.parityInvol_odd hu]; simp
-
-/-- Applying the fermion-number operator twice gives the original vector. -/
-theorem parityInvol_involutive (P : ParityGrading 𝒱) : Function.Involutive P.parityInvol := by
-  intro u
-  obtain ⟨u₀, h₀, u₁, h₁, rfl⟩ := P.exists_parity_decomp u
-  simp only [map_add, P.parityInvol_even h₀, P.parityInvol_odd h₁, map_neg, neg_neg]
-
-/-- The operator implementing the Koszul sign `(-1)^{p·|·|}` as a function of the *argument's*
-parity: the identity when `p` is even, and `(-1)^F` when `p` is odd. -/
-noncomputable def koszulOp (P : ParityGrading 𝒱) (p : ZMod 2) : Module.End ℂ 𝒱 :=
-  if p = 0 then LinearMap.id else P.parityInvol
-
-/-- **The defining property of `koszulOp`**: on a homogeneous vector it is the Koszul sign. -/
-theorem koszulOp_homog (P : ParityGrading 𝒱) (p : ZMod 2) {q : ZMod 2} {u : 𝒱}
-    (hu : u ∈ P.parity q) : P.koszulOp p u = koszulBichar ℂ p q • u := by
-  rcases ZMod.eq_zero_or_eq_one p with hp | hp <;> subst hp
-  · simp [koszulOp]
-  · simp only [koszulOp, one_ne_zero, ite_false]
-    exact P.parityInvol_homog hu
-
-end ParityGrading
-
-end TauCeti
+end TauCeti.InternalGrading
