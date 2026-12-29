@@ -63,9 +63,9 @@ end ContinuousLinearMap
 
 namespace TauCeti
 
-/-- Weighted AM–GM gives the sharp scalar bias estimate, with equality at
-`t = α ν / (1 - ν)` for `0 < ν < 1`. -/
-theorem tikhonov_bias_rpow_le (hα : 0 ≤ α) {t : ℝ} (ht : 0 ≤ t)
+/-- Weighted AM–GM gives the sharp bound for the scalar Tikhonov bias filter.
+For `0 < ν < 1`, equality holds at `t = α ν / (1 - ν)`. -/
+theorem mul_rpow_div_add_le (hα : 0 ≤ α) {t : ℝ} (ht : 0 ≤ t)
     (hν : 0 ≤ ν) (hν' : ν ≤ 1) :
     α * t ^ ν / (α + t) ≤ ν ^ ν * (1 - ν) ^ (1 - ν) * α ^ ν := by
   obtain rfl | hα := hα.eq_or_lt
@@ -76,11 +76,12 @@ theorem tikhonov_bias_rpow_le (hα : 0 ≤ α) {t : ℝ} (ht : 0 ≤ t)
   obtain rfl | h0 := hν.eq_or_lt
   · simpa using ht
   obtain rfl | h1 := hν'.eq_or_lt
-  · simp
+  · simp only [Real.rpow_one, sub_self, Real.rpow_zero, one_mul]
     nlinarith [sq_nonneg α]
   have hv := sub_pos.mpr h1
   have h : t ^ ν * α ^ (1 - ν) ≤ (α + t) * (ν ^ ν * (1 - ν) ^ (1 - ν)) := by
-    simpa only [mul_div_cancel₀ _ hv.ne', mul_div_cancel₀ _ h0.ne', mul_comm] using
+    rw [mul_comm (t ^ ν), mul_comm (ν ^ ν)]
+    simpa only [mul_div_cancel₀ _ hv.ne', mul_div_cancel₀ _ h0.ne'] using
       Real.geom_mean_le_arith_mean2_weighted_div_mul hα.le ht hv h0 h0.le h1.le
   have ha : α ^ (1 - ν) * α ^ ν = α := by rw [← Real.rpow_add hα, sub_add_cancel, Real.rpow_one]
   calc
@@ -88,14 +89,14 @@ theorem tikhonov_bias_rpow_le (hα : 0 ≤ α) {t : ℝ} (ht : 0 ≤ t)
     _ ≤ _ := by convert mul_le_mul_of_nonneg_right h (by positivity : 0 ≤ α ^ ν) using 1; ring
 
 /-- For `0 ≤ ν < 1`, the maximum over `t ≥ 0` is attained at `t = α ν / (1 - ν)`. -/
-theorem isGreatest_tikhonov_bias_rpow (hα : 0 < α) (hν : 0 ≤ ν) (hν' : ν < 1) :
+theorem isGreatest_image_Ici_mul_rpow_div_add (hα : 0 < α) (hν : 0 ≤ ν) (hν' : ν < 1) :
     IsGreatest ((fun t : ℝ ↦ α * t ^ ν / (α + t)) '' Set.Ici 0)
       (ν ^ ν * (1 - ν) ^ (1 - ν) * α ^ ν) := by
   have hv := sub_pos.mpr hν'
   refine ⟨⟨α * ν / (1 - ν), Set.mem_Ici.mpr (by positivity), ?_⟩, ?_⟩
   swap
   · rintro _ ⟨t, ht, rfl⟩
-    exact tikhonov_bias_rpow_le hα.le ht hν hν'.le
+    exact mul_rpow_div_add_le hα.le ht hν hν'.le
   dsimp only
   rw [show α + α * ν / (1 - ν) = α / (1 - ν) by field_simp; ring,
     Real.div_rpow (mul_nonneg hα.le hν) hv.le, Real.mul_rpow hα.le hν,
@@ -119,7 +120,7 @@ theorem norm_tikhonov_apply_cfc_rpow_sub_le (hα : 0 < α) (hν : 0 ≤ ν) (hν
   refine ContinuousLinearMap.norm_cfc_real_le (by positivity) fun t ht ↦ ?_
   have ht' : 0 ≤ t := spectrum_nonneg_of_nonneg K.isPositive_adjoint_comp_self.nonneg ht
   rw [Real.norm_of_nonneg (by positivity)]
-  exact tikhonov_bias_rpow_le hα.le ht' hν hν'
+  exact mul_rpow_div_add_le hα.le ht' hν hν'
 
 /-- **Noisy data under a power source condition.** The two terms bound the
 propagated noise and the exact-data error respectively. -/
@@ -135,7 +136,7 @@ theorem norm_tikhonov_sub_cfc_rpow_le (hα : 0 < α) (hν : 0 ≤ ν) (hν' : ν
 
 /-- **A priori parameter choice.** At `α = (δ / ‖w‖)^(2/(2ν+1))`, the propagated
 noise contributes `1/2` and the bias contributes `ν^ν (1-ν)^(1-ν)` to the prefactor. -/
-theorem norm_tikhonov_sub_cfc_rpow_le_of_parameter (hν : 0 ≤ ν) (hν' : ν ≤ 1)
+theorem norm_tikhonov_div_rpow_sub_cfc_rpow_le (hν : 0 ≤ ν) (hν' : ν ≤ 1)
     {w : X} (hw : w ≠ 0) {δ : ℝ} (hδ : 0 < δ) {y : Y}
     (hy : ‖y - K (cfc (fun t : ℝ ↦ t ^ ν) (adjoint K ∘L K) w)‖ ≤ δ) :
     ‖tikhonov K ((δ / ‖w‖) ^ (2 / (2 * ν + 1))) y -
@@ -151,12 +152,12 @@ theorem norm_tikhonov_sub_cfc_rpow_le_of_parameter (hν : 0 ≤ ν) (hν' : ν �
   set s := 2 * ν / (2 * ν + 1)
   have hrs : r + s = 1 := by dsimp [r, s]; field_simp; ring
   have hm : (δ / W) ^ s * W = W ^ r * δ ^ s := by
-    simpa only [div_eq_mul_inv, show 1 - s = r from sub_eq_iff_eq_add.mpr hrs.symm,
-      mul_comm] using Real.mul_inv_mul_rpow_eq_rpow_one_sub_mul_rpow s (b := δ) hW
+    rw [mul_comm _ W, div_eq_inv_mul δ W, Real.mul_inv_mul_rpow_eq_rpow_one_sub_mul_rpow s hW,
+      show 1 - s = r from sub_eq_iff_eq_add.mpr hrs.symm]
   have hn : δ / (δ / W) ^ r = W ^ r * δ ^ s := by
     rw [div_eq_mul_inv, ← Real.inv_rpow (div_nonneg hδ.le hW.le), inv_div]
-    simpa only [div_eq_mul_inv, show 1 - r = s from sub_eq_iff_eq_add'.mpr hrs.symm,
-      mul_comm] using Real.mul_inv_mul_rpow_eq_rpow_one_sub_mul_rpow r (b := W) hδ
+    rw [div_eq_inv_mul W δ, Real.mul_inv_mul_rpow_eq_rpow_one_sub_mul_rpow r hδ,
+      show 1 - r = s from sub_eq_iff_eq_add'.mpr hrs.symm, mul_comm]
   have h : 0 ≤ δ / W := by positivity
   have hsqrt : Real.sqrt ((δ / W) ^ (2 / (2 * ν + 1))) = (δ / W) ^ r := by
     rw [Real.sqrt_eq_rpow, ← Real.rpow_mul h]
