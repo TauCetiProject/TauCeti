@@ -43,7 +43,9 @@ local instance.
 * `TauCeti.ELDatum.PeriodicSystem.Hom.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology` and
   `TauCeti.ELDatum.PeriodicSystem.Iso.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology`: compatible
   families of homomorphisms, and of isomorphisms, glue uniquely along an fpqc covering sieve.
-* `TauCeti.ELDatum.PeriodicSystem.isSheaf_isoPresheaf`: the isomorphisms form a sheaf.
+* `TauCeti.ELDatum.PeriodicSystem.isSheaf_isoPresheaf` and
+  `TauCeti.ELDatum.PeriodicSystem.isSheaf_autPresheaf`: the isomorphisms form a sheaf, and the
+  automorphisms form a sheaf of groups.
 
 ## References
 
@@ -131,11 +133,11 @@ theorem Hom.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology {P : PeriodicSystem.{u
           exact congrArg (· • _) (f.unop.hom.commutes r).symm })
     (fun Λ b m ↦ baseChange_ext_of_mem_fpqcTopology hW fun Y f hf ↦ by
       rw [baseChangeMap_action]
-      exact (hc Λ _ f hf).trans <| (congrArg _ (P.toBaseChange_action Λ b m)).trans <|
+      exact (hc Λ _ f hf).trans <| (congrArg _ (P.toBaseChange_action _ Λ b m)).trans <|
         ((a f hf).hom_action Λ b _).trans <| congrArg _ (hc Λ m f hf).symm)
     (fun b Λ Λ' h m ↦ baseChange_ext_of_mem_fpqcTopology hW fun Y f hf ↦ by
       rw [baseChangeMap_map]
-      exact (hc Λ' _ f hf).trans <| (congrArg _ (P.toBaseChange_map b h m)).trans <|
+      exact (hc Λ' _ f hf).trans <| (congrArg _ (P.toBaseChange_map _ b h m)).trans <|
         ((a f hf).hom_map b h _).trans <| congrArg _ (hc Λ m f hf).symm)
   have hc' (Λ : D.Lattice) (m : P.obj Λ) : c'.hom Λ (P.toBaseChange X.unop Λ m) = c Λ m :=
     Hom.liftBaseChange_hom_toBaseChange ..
@@ -166,8 +168,8 @@ theorem Iso.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology {P Q : PeriodicSystem.
       rw [ha f g hf, ← mapAlgHom_symm, toHom_mapAlgHom]
   refine ⟨.ofHom c d (hext fun Y f hf ↦ ?_) (hext fun Y f hf ↦ ?_),
     fun Y f hf ↦ toHom_injective ?_, fun e he ↦ toHom_injective (hext fun Y f hf ↦ ?_)⟩
-  · rw [Hom.mapAlgHom_comp, hc f hf, hd f hf, toHom_symm_comp_toHom, Hom.mapAlgHom_hom_id]
-  · rw [Hom.mapAlgHom_comp, hc f hf, hd f hf, toHom_comp_toHom_symm, Hom.mapAlgHom_hom_id]
+  · rw [Hom.mapAlgHom_comp, hc f hf, hd f hf, toHom_symm_comp_toHom, Hom.mapAlgHom_id]
+  · rw [Hom.mapAlgHom_comp, hc f hf, hd f hf, toHom_comp_toHom_symm, Hom.mapAlgHom_id]
   · rw [toHom_mapAlgHom, toHom_ofHom, hc f hf]
   · rw [toHom_ofHom, hc f hf, ← toHom_mapAlgHom, he f hf]
 
@@ -184,9 +186,16 @@ on the affine site of commutative `R`-algebras. -/
 def isoPresheaf (P Q : PeriodicSystem.{u, u} D R) : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u where
   obj X := (P.baseChange X.unop.unop).Iso (Q.baseChange X.unop.unop)
   map f := ↾(Iso.mapAlgHom f.unop.unop.hom)
-  map_id _ := ConcreteCategory.hom_ext _ _ Iso.mapAlgHom_id
+  map_id _ := ConcreteCategory.hom_ext _ _ Iso.mapAlgHom_algHomId
   map_comp f g := ConcreteCategory.hom_ext _ _ fun e ↦
     (Iso.mapAlgHom_mapAlgHom f.unop.unop.hom g.unop.unop.hom e).symm
+
+/-- The restriction maps of `isoPresheaf P Q` are the extensions of scalars of isomorphisms. -/
+@[simp]
+theorem isoPresheaf_map_apply (P Q : PeriodicSystem.{u, u} D R) {X Y : (CommAlgCat.{u} R)ᵒᵖᵒᵖ}
+    (f : X ⟶ Y) (e : (P.baseChange X.unop.unop).Iso (Q.baseChange X.unop.unop)) :
+    (isoPresheaf P Q).map f e = e.mapAlgHom f.unop.unop.hom :=
+  (rfl)
 
 /-- **The isomorphisms between two periodic systems form a sheaf** for every topology coarser than
 the fpqc topology. -/
@@ -208,9 +217,31 @@ def isoSheaf (P Q : PeriodicSystem.{u, u} D R) (hJ : J ≤ CommAlgCat.fpqcTopolo
 def autPresheaf (P : PeriodicSystem.{u, u} D R) : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ GrpCat.{u} where
   obj X := .of ((P.baseChange X.unop.unop).Iso (P.baseChange X.unop.unop))
   map f := GrpCat.ofHom (Iso.mapAlgHomMonoidHom P f.unop.unop.hom)
-  map_id _ := ConcreteCategory.hom_ext _ _ Iso.mapAlgHom_id
-  map_comp f g := ConcreteCategory.hom_ext _ _ fun e ↦
-    (Iso.mapAlgHom_mapAlgHom f.unop.unop.hom g.unop.unop.hom e).symm
+  map_id X := ConcreteCategory.hom_ext _ _ fun e ↦
+    (Iso.mapAlgHomMonoidHom_apply _ e).trans e.mapAlgHom_algHomId
+  map_comp f g := ConcreteCategory.hom_ext _ _ fun e ↦ by
+    refine (Iso.mapAlgHomMonoidHom_apply _ e).trans <|
+      (e.mapAlgHom_mapAlgHom f.unop.unop.hom g.unop.unop.hom).symm.trans ?_
+    exact (congrArg (Iso.mapAlgHom _) (Iso.mapAlgHomMonoidHom_apply _ e).symm).trans
+      (Iso.mapAlgHomMonoidHom_apply _ _).symm
+
+/-- The restriction maps of `autPresheaf P` are the extensions of scalars of automorphisms. -/
+@[simp]
+theorem autPresheaf_map_apply (P : PeriodicSystem.{u, u} D R) {X Y : (CommAlgCat.{u} R)ᵒᵖᵒᵖ}
+    (f : X ⟶ Y) (e : (P.baseChange X.unop.unop).Iso (P.baseChange X.unop.unop)) :
+    (autPresheaf P).map f e = e.mapAlgHom f.unop.unop.hom :=
+  Iso.mapAlgHomMonoidHom_apply _ e
+
+/-- **The automorphisms of a periodic system form a sheaf of groups** for every topology coarser
+than the fpqc topology. -/
+theorem isSheaf_autPresheaf (P : PeriodicSystem.{u, u} D R) (hJ : J ≤ CommAlgCat.fpqcTopology R) :
+    Presheaf.IsSheaf J (autPresheaf P) := by
+  -- The underlying presheaf of sets is `isoPresheaf P P`, with the same restriction maps.
+  let i : autPresheaf P ⋙ forget GrpCat.{u} ≅ isoPresheaf P P :=
+    NatIso.ofComponents (fun X ↦ CategoryTheory.Iso.refl ((isoPresheaf P P).obj X)) fun f ↦
+      ConcreteCategory.hom_ext _ _ (autPresheaf_map_apply P f)
+  exact Presheaf.isSheaf_of_isSheaf_comp J _ (forget GrpCat.{u}) <|
+    (Presheaf.isSheaf_of_iso_iff i).2 (isoSheaf P P hJ).property
 
 /-- The value of a section of the presheaf of isomorphisms over an `R`-algebra `A` at an `R`-point
 `g : A → R`. -/
@@ -233,12 +264,16 @@ private theorem baseChange_ofSection {P Q : PeriodicSystem.{u, u} D R} {A A' : C
 isomorphism `e : P ≃ Q` gives the family of its extensions of scalars. -/
 def isoPresheafSectionsEquiv (P Q : PeriodicSystem.{u, u} D R) :
     P.Iso Q ≃ (isoPresheaf P Q).sections where
-  toFun e := ⟨fun X ↦ e.baseChange X.unop.unop, fun f ↦ e.mapAlgHom_baseChange f.unop.unop.hom⟩
+  toFun e := ⟨fun X ↦ e.baseChange X.unop.unop, fun {X _} f ↦
+    (isoPresheaf_map_apply P Q f (e.baseChange X.unop.unop)).trans
+      (e.mapAlgHom_baseChange f.unop.unop.hom)⟩
   -- A section is determined by its value over the initial `R`-algebra `R`.
   invFun s := ofSection (A := .of R R) (AlgHom.id R R) (s.val (op (op (.of R R))))
   left_inv e := ofSection_baseChange (A := .of R R) (AlgHom.id R R) e
-  right_inv s := Subtype.ext <| funext fun X ↦ (baseChange_ofSection (A := .of R R) _ _).trans <|
-    s.property (CommAlgCat.ofHom (Algebra.ofId R X.unop.unop)).op.op
+  right_inv s := Subtype.ext <| funext fun X ↦
+    let f := (CommAlgCat.ofHom (Algebra.ofId R X.unop.unop)).op.op
+    (baseChange_ofSection (A := .of R R) _ _).trans <|
+      (isoPresheaf_map_apply P Q f _).symm.trans (s.property f)
 
 @[simp]
 theorem isoPresheafSectionsEquiv_apply_val (P Q : PeriodicSystem.{u, u} D R) (e : P.Iso Q)
@@ -251,8 +286,7 @@ topology `J` coarser than the fpqc topology. -/
 @[expose, simps]
 def autSheaf (P : PeriodicSystem.{u, u} D R) (hJ : J ≤ CommAlgCat.fpqcTopology R) :
     Sheaf J GrpCat.{u} :=
-  ⟨autPresheaf P,
-    Presheaf.isSheaf_of_isSheaf_comp J _ (forget GrpCat.{u}) (isoSheaf P P hJ).property⟩
+  ⟨autPresheaf P, isSheaf_autPresheaf P hJ⟩
 
 end Sheaf
 

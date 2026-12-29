@@ -11,12 +11,14 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 
+import Mathlib.Algebra.Category.AlgCat.Limits
+import Mathlib.Algebra.Category.Ring.Limits
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Pullbacks
 
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 
 /-!
-# The forgetful functor from commutative algebras preserves connected colimits
+# The forgetful functors from commutative algebras preserve limits and connected colimits
 
 The forgetful functor `CommAlgCat k ⥤ CommRingCat` is, up to natural isomorphism, the forgetful
 functor of the equivalent category of commutative rings under `k`. That functor preserves
@@ -24,10 +26,16 @@ connected colimits, so the forgetful functor from commutative algebras preserves
 particular it preserves pushouts. It does not preserve binary coproducts: the coproduct of `A`
 and `B` in `CommAlgCat k` is `A ⊗[k] B`, not `A ⊗[ℤ] B`.
 
+The functor from commutative rings under `k` also preserves all limits. Hence so do the forgetful
+functors from commutative algebras to commutative rings and to algebras.
+
 ## Main declarations
 
 * `TauCeti.CommAlgCat.underForgetIsoForget₂`: the forgetful functor to rings factors through
   rings under `k`.
+* `TauCeti.CommAlgCat.preservesLimits_forget₂CommRingCat` and
+  `TauCeti.CommAlgCat.preservesLimits_forget₂AlgCat`: the forgetful functors to commutative rings
+  and to algebras preserve limits.
 * `TauCeti.CommAlgCat.preservesColimitsOfShape_forget₂_of_isConnected`: the forgetful functor to
   commutative rings preserves connected colimits.
 * `TauCeti.CommAlgCat.preservesColimitsOfShape_restrictScalars_of_isConnected`: restriction of
@@ -57,6 +65,22 @@ noncomputable def underForgetIsoForget₂ :
     -- to `CommRingCat.of k`, which blocks rewriting, so the elements are compared directly.
     ext a
     exact AlgHom.toUnder_right f.hom a
+
+/-- The forgetful functor from commutative `k`-algebras to commutative rings preserves limits. -/
+instance preservesLimits_forget₂CommRingCat :
+    PreservesLimits (forget₂ (_root_.CommAlgCat.{u} k) CommRingCat.{u}) :=
+  preservesLimits_of_natIso (underForgetIsoForget₂ k)
+
+/-- The forgetful functor from commutative `k`-algebras to `k`-algebras preserves limits. -/
+instance preservesLimits_forget₂AlgCat :
+    PreservesLimits (forget₂ (_root_.CommAlgCat.{u} k) (AlgCat.{u} k)) := by
+  -- the algebra and the ring of a commutative algebra have the same underlying set by definition
+  have : PreservesLimits (forget₂ (_root_.CommAlgCat.{u} k) (AlgCat.{u} k) ⋙
+      forget (AlgCat.{u} k)) :=
+    inferInstanceAs (PreservesLimits
+      (forget₂ (_root_.CommAlgCat.{u} k) CommRingCat.{u} ⋙ forget CommRingCat.{u}))
+  have : ReflectsLimits (forget (AlgCat.{u} k)) := reflectsLimits_of_reflectsIsomorphisms
+  exact preservesLimits_of_reflects_of_preserves _ (forget (AlgCat.{u} k))
 
 /-- The forgetful functor from commutative `k`-algebras to commutative rings preserves connected
 colimits, in particular pushouts. -/

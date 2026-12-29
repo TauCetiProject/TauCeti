@@ -99,18 +99,6 @@ end Localization
 variable [IsFractionRing O K] [IsDomain O] [IsDiscreteValuationRing O]
   [HenselianRing O (maximalIdeal O)] {ϖ : D.normalizer} (hϖ : IsUniformizer D.order ϖ)
 
-/-- The automorphism of the standard chain given by the image of a point `f` under `g : A → A'` is
-the extension of scalars along `g` of the automorphism given by `f`. -/
-theorem mapAlgHom_autPointsEquiv {A A' : Type u} [CommRing A] [Algebra O A] [CommRing A']
-    [Algebra O A'] (g : A →ₐ[O] A') (f : WithConv (D.autHopfAlgebra →ₐ[O] A)) :
-    (autPointsEquiv hϖ A f).mapAlgHom g = autPointsEquiv hϖ A' (AlgHom.mapValue g f) :=
-  Iso.toHom_injective <| Hom.ext_toBaseChange fun Λ v ↦ by
-    -- `toBaseChange` is `v ↦ 1 ⊗ₜ v`, and `baseChangeMap` is `rTensor`
-    refine (Iso.mapAlgHom_equiv_toBaseChange g _ Λ v).trans <|
-      (D.latticeSystem.baseChangeMap_apply g Λ _).trans ?_
-    rw [toBaseChange_apply, Iso.toHom_hom, toBaseChange_apply]
-    exact (autPointsEquiv_mapValue hϖ g f Λ v).symm
-
 variable {R : Type u} [CommRing R] [Algebra O R]
 
 variable (R) in
@@ -125,7 +113,8 @@ def autPointsPresheafIso :
     fun {_ Y} f ↦ ConcreteCategory.hom_ext _ _ fun x ↦
       (congrArg (D.latticeSystem.baseChangeTowerIso R Y.unop.unop).symm.autCongr
         (mapAlgHom_autPointsEquiv hϖ (f.unop.unop.hom.restrictScalars O) x).symm).trans
-      (Iso.mapAlgHom_autCongr_baseChangeTowerIso_symm f.unop.unop.hom _).symm
+      ((autPresheaf_map_apply (D.standard R) f _).trans
+        (Iso.mapAlgHom_autCongr_baseChangeTowerIso_symm f.unop.unop.hom _)).symm
 
 variable {J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ}
 
@@ -220,8 +209,9 @@ theorem torsorHomEquiv_hom_hom_app {M M' : ModuleChain.{u, u} D R}
 theorem torsorHomEquiv_refl (M : ModuleChain.{u, u} D R) :
     torsorHomEquiv hϖ hJ hZ M M (.refl _) = 𝟙 _ := by
   ext X (φ : PeriodicSystem.Iso _ _)
-  exact (torsorHomEquiv_hom_hom_app hϖ hJ hZ _ X φ).trans (congrArg φ.trans Iso.baseChange_refl)
+  exact (torsorHomEquiv_hom_hom_app hϖ hJ hZ _ X φ).trans (congrArg φ.trans (Iso.baseChange_refl _))
 
+@[simp]
 theorem torsorHomEquiv_trans {M M' M'' : ModuleChain.{u, u} D R}
     (e : M.toPeriodicSystem.Iso M'.toPeriodicSystem)
     (e' : M'.toPeriodicSystem.Iso M''.toPeriodicSystem) :
@@ -229,7 +219,7 @@ theorem torsorHomEquiv_trans {M M' M'' : ModuleChain.{u, u} D R}
       torsorHomEquiv hϖ hJ hZ M M' e ≫ torsorHomEquiv hϖ hJ hZ M' M'' e' := by
   ext X (φ : PeriodicSystem.Iso _ _)
   refine (torsorHomEquiv_hom_hom_app hϖ hJ hZ _ X φ).trans <|
-    (congrArg φ.trans (Iso.baseChange_trans e e')).trans ?_
+    (congrArg φ.trans (Iso.baseChange_trans _ e e')).trans ?_
   exact ((torsorHomEquiv_hom_hom_app hϖ hJ hZ e' X _).trans <|
     congrArg (PeriodicSystem.Iso.trans · _) (torsorHomEquiv_hom_hom_app hϖ hJ hZ e X φ)).symm
 

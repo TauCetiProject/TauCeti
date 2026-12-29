@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.CategoryTheory.Sites.Sheaf
+public import TauCeti.Algebra.Category.CommAlgCat.TensorModule
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
-import Mathlib.Algebra.Category.ModuleCat.Limits
+import Mathlib.Algebra.Category.AlgCat.Limits
 import Mathlib.CategoryTheory.Monoidal.Preadditive
 import TauCeti.Algebra.Category.CommAlgCat.Basic
 import TauCeti.Algebra.Category.CommAlgCat.ConnectedColimits
@@ -34,12 +35,17 @@ representable in general, and the proof is the criterion
 `TauCeti.CommAlgCat.isSheaf_fpqcTopology_iff`: tensor products commute with finite products, and
 vectors descend along faithfully flat maps by exactness of the Amitsur complex.
 
+## Main definitions
+
+* `TauCeti.CommAlgCat.tensorPresheaf M`: the presheaf of sets `R ↦ R ⊗ M`, obtained from the functor
+  `CommAlgCat.tensorModule`.
+
 ## Main results
 
 * `TauCeti.CommAlgCat.isSheaf_forget_fpqcTopology`: `R ↦ R` is an fpqc sheaf.
 * `TauCeti.CommAlgCat.existsUnique_unop_apply_eq_of_mem_fpqcTopology`: compatible families of
   elements glue uniquely along an fpqc covering sieve.
-* `TauCeti.CommAlgCat.isSheaf_tensorRight_fpqcTopology`: `R ↦ R ⊗ M` is an fpqc sheaf.
+* `TauCeti.CommAlgCat.isSheaf_tensorPresheaf_fpqcTopology`: `R ↦ R ⊗ M` is an fpqc sheaf.
 * `TauCeti.CommAlgCat.existsUnique_rTensor_unop_eq_of_mem_fpqcTopology`: compatible families of
   vectors of the modules `R ⊗ M` glue uniquely along an fpqc covering sieve.
 
@@ -81,28 +87,40 @@ theorem existsUnique_unop_apply_eq_of_mem_fpqcTopology {k : Type u} [CommRing k]
   exact ⟨c, fun Y f hf i ↦ hc i f hf,
     fun d hd ↦ funext fun i ↦ huniq i (d i) fun Y f hf ↦ hd f hf i⟩
 
-/-- The underlying module of a commutative `k`-algebra commutes with limits. -/
-private theorem preservesLimits_forget₂_moduleCat (k : Type u) [CommRing k] :
-    PreservesLimits (forget₂ (CommAlgCat.{u} k) (AlgCat.{u} k) ⋙
-      forget₂ (AlgCat.{u} k) (ModuleCat.{u} k)) := by
-  have : PreservesLimits (forget₂ (CommAlgCat.{u} k) CommRingCat.{u}) :=
-    preservesLimits_of_natIso (underForgetIsoForget₂ k)
-  -- the sets underlying the module and the ring of an algebra are the same by definition
-  have : PreservesLimits ((forget₂ (CommAlgCat.{u} k) (AlgCat.{u} k) ⋙
-      forget₂ (AlgCat.{u} k) (ModuleCat.{u} k)) ⋙ forget (ModuleCat.{u} k)) :=
-    inferInstanceAs
-      (PreservesLimits (forget₂ (CommAlgCat.{u} k) CommRingCat.{u} ⋙ forget CommRingCat))
-  have : ReflectsLimits (forget (ModuleCat.{u} k)) := reflectsLimits_of_reflectsIsomorphisms
-  exact preservesLimits_of_reflects_of_preserves _ (forget (ModuleCat.{u} k))
+/-- The presheaf of sets `R ↦ R ⊗ M` on the affine site of commutative `k`-algebras, for a
+`k`-module `M`. -/
+@[expose]
+noncomputable def tensorPresheaf {k : Type u} [CommRing k] (M : ModuleCat.{u} k) :
+    (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u :=
+  unopUnop _ ⋙ _root_.CommAlgCat.tensorModule k M ⋙ forget (ModuleCat.{u} k)
+
+theorem tensorPresheaf_obj {k : Type u} [CommRing k] (M : ModuleCat.{u} k)
+    (X : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ) :
+    (tensorPresheaf M).obj X = (X.unop.unop ⊗[k] M) :=
+  -- `CommAlgCat.tensorModule k M` uses the `k`-algebra structure of `R` through `k → k`. This is
+  -- the given structure by definition, here and in `tensorPresheaf_map_apply`.
+  rfl
+
+/-- The restriction maps of `R ↦ R ⊗ M` are the maps `r ⊗ m ↦ f r ⊗ m`. -/
+@[simp]
+theorem tensorPresheaf_map_apply {k : Type u} [CommRing k] (M : ModuleCat.{u} k)
+    {X Y : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ} (f : X ⟶ Y) (x : X.unop.unop ⊗[k] M) :
+    (tensorPresheaf M).map f x = f.unop.unop.hom.toLinearMap.rTensor M x :=
+  rfl
 
 /-- **Quasi-coherent modules are fpqc sheaves.** For a `k`-module `M`, the presheaf `R ↦ R ⊗ M` on
 the affine site of commutative `k`-algebras is a sheaf for the fpqc topology. -/
-theorem isSheaf_tensorRight_fpqcTopology {k : Type u} [CommRing k] (M : ModuleCat.{u} k) :
-    Presheaf.IsSheaf (fpqcTopology k) (unopUnop _ ⋙ (forget₂ (CommAlgCat.{u} k) (AlgCat.{u} k) ⋙
-      forget₂ (AlgCat.{u} k) (ModuleCat.{u} k)) ⋙ tensorRight M ⋙ forget (ModuleCat.{u} k)) := by
+theorem isSheaf_tensorPresheaf_fpqcTopology {k : Type u} [CommRing k] (M : ModuleCat.{u} k) :
+    Presheaf.IsSheaf (fpqcTopology k) (tensorPresheaf M) := by
   rw [isSheaf_iff_isSheaf_of_type, isSheaf_fpqcTopology_iff]
-  have := preservesLimits_forget₂_moduleCat k
-  refine ⟨inferInstance, fun {A B} f hf (x : B ⊗[k] M) hx ↦ ?_⟩
+  have : PreservesFiniteProducts (forget₂ (CommAlgCat.{u} k) (AlgCat.{u} k) ⋙
+      forget₂ (AlgCat.{u} k) (ModuleCat.{u} k) ⋙ tensorRight M) := inferInstance
+  have : PreservesFiniteProducts (_root_.CommAlgCat.tensorModule k M) :=
+    ⟨fun _ ↦ preservesLimitsOfShape_of_natIso (_root_.CommAlgCat.tensorModuleSelfIso M).symm⟩
+  have : PreservesFiniteProducts (tensorPresheaf M) :=
+    inferInstanceAs (PreservesFiniteProducts
+      (unopUnop _ ⋙ _root_.CommAlgCat.tensorModule k M ⋙ forget (ModuleCat.{u} k)))
+  refine ⟨this, fun {A B} f hf x hx ↦ ?_⟩
   let := f.hom.toRingHom.toAlgebra
   have : IsScalarTower k A B := .of_algebraMap_eq' f.hom.comp_algebraMap.symm
   have : Module.FaithfullyFlat A B := hf
@@ -115,13 +133,15 @@ theorem isSheaf_tensorRight_fpqcTopology {k : Type u} [CommRing k] (M : ModuleCa
     exact ((Algebra.TensorProduct.includeLeft : B →ₐ[A] B ⊗[A] B).commutes a).trans
       ((Algebra.TensorProduct.includeRight : B →ₐ[A] B ⊗[A] B).commutes a).symm
   -- The two images of `x` agree over the pushout, hence over `B ⊗[A] B`.
-  have h := congrArg (((unopUnop _ ⋙ (forget₂ (CommAlgCat.{u} k) (AlgCat.{u} k) ⋙
-    forget₂ (AlgCat.{u} k) (ModuleCat.{u} k)) ⋙ tensorRight M ⋙ forget (ModuleCat.{u} k))).map
-      (pushout.desc i₁ i₂ hi).op.op) hx
+  have h := congrArg ((tensorPresheaf M).map (pushout.desc i₁ i₂ hi).op.op) hx
   simp only [← types_comp_apply, ← Functor.map_comp, ← op_comp, pushout.inl_desc,
     pushout.inr_desc] at h
-  -- The restriction maps are the maps `rTensor M` by definition.
-  exact Module.FaithfullyFlat.existsUnique_rTensor_eq (A := A) B M h
+  obtain ⟨y, hy, hu⟩ := Module.FaithfullyFlat.existsUnique_rTensor_eq (A := A) B M <|
+    (tensorPresheaf_map_apply M i₁.op.op x).symm.trans <|
+      h.trans (tensorPresheaf_map_apply M i₂.op.op x)
+  -- The structure map `A → B` is `f`, by the choice of the algebra structure on `B`.
+  exact ⟨y, (tensorPresheaf_map_apply M f.op.op y).trans hy,
+    fun z hz ↦ hu z ((tensorPresheaf_map_apply M f.op.op z).symm.trans hz)⟩
 
 /-- **Compatible families of vectors glue.** For an fpqc covering sieve of `R`, a compatible family
 of vectors `a f ∈ R' ⊗ M`, one for each `f : R ⟶ R'` in the sieve, comes from a unique vector of
@@ -133,8 +153,17 @@ theorem existsUnique_rTensor_unop_eq_of_mem_fpqcTopology {k : Type u} [CommRing 
     (ha : ∀ ⦃Y Z : (_root_.CommAlgCat.{u} k)ᵒᵖ⦄ (f : Y ⟶ X) (g : Z ⟶ Y) (hf : S f),
       a (g ≫ f) (S.downward_closed hf g) = g.unop.hom.toLinearMap.rTensor M (a f hf)) :
     ∃! c : X.unop ⊗[k] M, ∀ ⦃Y : (_root_.CommAlgCat.{u} k)ᵒᵖ⦄ (f : Y ⟶ X) (hf : S f),
-      f.unop.hom.toLinearMap.rTensor M c = a f hf :=
-  (isSheaf_iff_isSheaf_of_type _ _).mp (isSheaf_tensorRight_fpqcTopology (.of k M)) S hS a
-    ((Presieve.compatible_iff_sieveCompatible _).mpr ha)
+      f.unop.hom.toLinearMap.rTensor M c = a f hf := by
+  -- The vectors are sections of `tensorPresheaf (.of k M)` by `tensorPresheaf_obj`.
+  let F := tensorPresheaf (.of k M)
+  have hF {Y Z : (_root_.CommAlgCat.{u} k)ᵒᵖ} (g : Z ⟶ Y) (x : Y.unop ⊗[k] M) :
+      F.map g.op x = g.unop.hom.toLinearMap.rTensor M x :=
+    tensorPresheaf_map_apply (.of k M) g.op x
+  obtain ⟨c, hc, hu⟩ := (isSheaf_iff_isSheaf_of_type _ _).mp
+    (isSheaf_tensorPresheaf_fpqcTopology (.of k M)) S hS a <|
+      (Presieve.compatible_iff_sieveCompatible _).mpr fun Y Z f g hf ↦
+        (ha f g hf).trans (hF g (a f hf)).symm
+  exact ⟨c, fun Y f hf ↦ (hF f c).symm.trans (hc f hf),
+    fun d hd ↦ hu d fun Y f hf ↦ (hF f d).trans (hd f hf)⟩
 
 end TauCeti.CommAlgCat
