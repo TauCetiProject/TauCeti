@@ -49,6 +49,8 @@ does not give a well-defined value.
 
 * `TauCeti.AdelicGL2.adelize_wellDefined`: the value `η(u) (f |ᵤ g)(i)` depends only on `γ g u`.
 * `TauCeti.AdelicGL2.adelize_isAdelicLift`: the adelization is an adelic lift.
+* `TauCeti.AdelicGL2.IsAdelicLift.apply_ofReal_mul_ofFinite`: the value of an adelic lift at
+  `g u`, for a finite part `u` that a rational matrix moves into the level.
 * `TauCeti.AdelicGL2.IsAdelicLift.unique`: there is at most one adelic lift, if `J` is open and
   `det J` contains the everywhere-integral units.
 * `TauCeti.AdelicGL2.exists_isAdelicLift_iff`: `f` has an adelic lift exactly when it has level `J`
@@ -124,6 +126,25 @@ theorem apply_mul (h : IsAdelicLift J η k f φ) (γ : GL (Fin 2) ℚ) {g : GL (
     φ (ofRat γ * ofReal g * ofFinite u) = η u * unitarySlash k g f UpperHalfPlane.I := by
   rw [h.mul_ofFinite, h.ofRat_mul, h.apply_ofReal_eq_unitarySlash hg]
 
+/-- **The value of an adelic lift at `g u`** for `g ∈ GL₂⁺(ℝ)` and a finite part `u` outside the
+level: if `γ ∈ GL₂(ℚ)⁺` has `γ_f u ∈ J`, then `φ(g u) = η(γ_f u) ((f |ᵤ γ) |ᵤ g)(i)`. -/
+theorem apply_ofReal_mul_ofFinite (h : IsAdelicLift J η k f φ) {γ : GL (Fin 2) ℚ}
+    (hγ : 0 < γ.det.val) {g : GL (Fin 2) ℝ} (hg : 0 < g.det.val)
+    {u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
+    (hu : GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ * u ∈ J) :
+    φ (ofReal g * ofFinite u) = η ⟨_, hu⟩ *
+      unitarySlash k g (unitarySlash k (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ) f)
+        UpperHalfPlane.I := by
+  have hdet : 0 < (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ * g).det.val := by
+    rw [map_mul, Units.val_mul, GeneralLinearGroup.val_det_map, eq_ratCast]
+    exact mul_pos (by exact_mod_cast hγ) hg
+  -- In `GL₂(𝔸)`, `g u = γ⁻¹ · (γ g) · (γ_f u)`.
+  have key : ofReal g * ofFinite u =
+      ofRat γ⁻¹ * ofReal (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ * g) *
+        ofFinite ((⟨_, hu⟩ : J) : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :=
+    glEquiv.injective (by simp)
+  rw [key, h.apply_mul γ⁻¹ hdet, unitarySlash_mul]
+
 /-- **Uniqueness of the adelic lift**: if `J` is open and `det J` contains the everywhere-integral
 units, then two adelic lifts of `f` for the same data agree. -/
 theorem unique (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
@@ -163,6 +184,15 @@ theorem mono {J' : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} (hJ : J' ≤
   ofRat_mul := h.ofRat_mul
   mul_ofFinite x u := h.mul_ofFinite x (Subgroup.inclusion hJ u)
   apply_ofReal := h.apply_ofReal
+
+/-- An adelic lift for the level `J` and the character `η` is an adelic lift with trivial character
+for every subgroup `J'` of `J` on which `η` is trivial. -/
+theorem mono_of_forall_eq_one {J' : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} (hJ : J' ≤ J)
+    (hη : ∀ u : J, (u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) ∈ J' → η u = 1)
+    (h : IsAdelicLift J η k f φ) : IsAdelicLift J' 1 k f φ := by
+  have h' := h.mono hJ
+  rwa [show η.comp (Subgroup.inclusion hJ) = 1 from
+    MonoidHom.ext fun u ↦ hη (Subgroup.inclusion hJ u) u.property] at h'
 
 /-- **A function with an adelic lift has level `J` and character `η`.** The covariance under `Γ_J`
 follows from the invariance of the lift under `GL₂(ℚ)` and its covariance under `J`. -/

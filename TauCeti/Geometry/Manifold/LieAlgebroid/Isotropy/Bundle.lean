@@ -13,8 +13,8 @@ public import TauCeti.Geometry.Manifold.LieAlgebroid.LieAlgebraBundle.Basic
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Restrict
 public import TauCeti.Geometry.Manifold.VectorBundle.ConstantRank
 import Mathlib.Topology.VectorBundle.FiniteDimensional
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
+import TauCeti.Geometry.Manifold.VectorBundle.Subbundle.Section
 
 /-!
 # The smooth isotropy Lie algebra bundle
@@ -289,10 +289,7 @@ def isotropyInclusion (hr : ∀ x, finrank ℝ (A.anchorDistribution x) = r) :
     letI := A.isotropyFiberBundle hr
     haveI := A.vectorBundle_isotropy hr
     Cₛ^∞⟮I; (Fin (finrank ℝ F - r) → ℝ) →L[ℝ] F, fun x ↦ A.isotropy x →L[ℝ] V x⟯ :=
-  letI := A.isotropyFiberBundle hr
-  haveI := A.vectorBundle_isotropy hr
-  ⟨fun x ↦ (A.isotropy x).subtypeL,
-    (contMDiff_hom_bundle_iff _).2 (A.contMDiff_totalSpace_isotropy_inclusion hr)⟩
+  (A.hasLocalContMDiffSubbundleFrames_isotropy hr).inclusionHom
 
 omit [T2Space M] in
 @[simp]
@@ -300,8 +297,8 @@ theorem isotropyInclusion_apply (hr : ∀ x, finrank ℝ (A.anchorDistribution x
     (v : A.isotropy x) :
     (letI := A.isotropyFiberBundle hr
     haveI := A.vectorBundle_isotropy hr
-    A.isotropyInclusion hr x v) = v :=
-  (rfl)
+    A.isotropyInclusion hr x v) = v := by
+  simp [isotropyInclusion]
 
 /-- **The isotropy Lie algebra bundle is included in `A` by a morphism of Lie algebroids.** For an
 anchor of constant rank, the inclusion of the isotropy bundle into `V` intertwines the anchors,

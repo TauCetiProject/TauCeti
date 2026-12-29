@@ -25,6 +25,9 @@ exactly when `(u η)' = w`.
 `TauCeti.hasDerivAt_add_smul_add_sq_smul` differentiates a quadratic polynomial
 `t ↦ u + t • v + t ^ 2 • w` with vector coefficients at `0`: its derivative there is `v`. This is
 how a first variation is read off from an exact quadratic expansion along a line.
+
+`TauCeti.deriv_const_mul_mul_const_of_isUnit`: for units `a` and `b` of a normed algebra,
+`deriv (a f b) = a (deriv f) b`, with no differentiability assumption on `f`.
 -/
 
 public section
@@ -86,5 +89,21 @@ theorem hasDerivAt_add_smul_add_sq_smul {𝕜 F : Type*} [NontriviallyNormedFiel
     HasDerivAt (fun t : 𝕜 ↦ u + t • v + t ^ 2 • w) v 0 := by
   convert ((hasDerivAt_const (0 : 𝕜) u).add ((hasDerivAt_id (0 : 𝕜)).smul_const v)).add
     (((hasDerivAt_id (0 : 𝕜)).pow 2).smul_const w) using 1 <;> simp [Pi.add_def]
+
+/-- Multiplying a function on both sides by units of a normed algebra commutes with `deriv`, also
+where the function is not differentiable. -/
+theorem deriv_const_mul_mul_const_of_isUnit {𝕜 R : Type*} [NontriviallyNormedField 𝕜]
+    [NormedRing R] [NormedAlgebra 𝕜 R] {f : 𝕜 → R} {a b : R} (ha : IsUnit a) (hb : IsUnit b)
+    (x : 𝕜) : deriv (fun y ↦ a * f y * b) x = a * deriv f x * b := by
+  by_cases h : DifferentiableAt 𝕜 f x
+  · exact ((h.hasDerivAt.const_mul a).mul_const b).deriv
+  rw [deriv_zero_of_not_differentiableAt h, mul_zero, zero_mul]
+  refine deriv_zero_of_not_differentiableAt fun h' ↦ h ?_
+  -- Otherwise `f = a⁻¹ (a f b) b⁻¹` would be differentiable at `x`.
+  obtain ⟨a, rfl⟩ := ha
+  obtain ⟨b, rfl⟩ := hb
+  refine ((h'.const_mul ↑a⁻¹).mul_const ↑b⁻¹).congr_of_eventuallyEq
+    (Filter.Eventually.of_forall fun y ↦ ?_)
+  simp [mul_assoc]
 
 end TauCeti

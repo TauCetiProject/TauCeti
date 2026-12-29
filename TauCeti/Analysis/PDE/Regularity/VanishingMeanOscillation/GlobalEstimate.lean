@@ -75,8 +75,8 @@ gradient and datum, extended by zero outside `Ω`, and let `q = p / 2 > 1`.
   hypothesis of the `Lᵖ` bound of the covering lemma (`TauCeti.setLIntegral_rpow_le_of_forall_ball`)
   for the rescaled functions `f / s` and `g / (δ λ² s)`, with `S = Ω`, whose density at its
   points is that of a Reifenberg-flat set
-  (`Set.IsReifenbergFlat.ofReal_mul_measure_ball_le_measure_ball_inter_of_mem_of_le_half`). The
-  maximal-function form of this bound is
+  (`Set.IsReifenbergFlat.ofReal_mul_measure_ball_le_measure_ball_inter_of_mem_closure_of_le_half`).
+  The   maximal-function form of this bound is
   `TauCeti.setLIntegral_enorm_rpow_le_of_forall_measure_lt`.
 * **Normalization.** By the maximal inequality of weak type `(1, 1)`, `|{f > N s}|` is at most
   `4ⁿ⁺¹ ‖∇u‖²_{L²(Ω)} / (N s)`, which is below `ε |B(0, R₀ / 80)|` for
@@ -271,8 +271,8 @@ theorem exists_memLp_gradient_and_eLpNorm_le_of_isReifenbergFlat {p : ℝ≥0∞
         setLIntegral_enorm_rpow_le_of_forall_measure_lt hS (Lp.aestronglyMeasurable _)
         hG2.aestronglyMeasurable two_pos hq hN hNt hD ENNReal.ofReal_ne_top hs hs'
         (by rwa [finrank_euclideanSpace_fin]) (fun x hx r hr =>
-          hflat.ofReal_mul_measure_ball_le_measure_ball_inter_of_mem_of_le_half volume
-            (le_min hδ.le (by norm_num)) (min_le_right _ _) hx hr.1 (by linarith [hr.2]))
+          hflat.ofReal_mul_measure_ball_le_measure_ball_inter_of_mem_closure_of_le_half volume
+            (min_le_right _ _) (subset_closure hx) (by linarith [hr.2]))
         (mul_ne_zero (ENNReal.ofReal_pos.2 hε).ne' (measure_ball_pos volume _ (by linarith)).ne')
         ENNReal.ofReal_ne_top hIs fun hx hr hy hf hg => hspread ha ham hfin hG2 hu
           (hflat.mono (min_le_left _ _) le_rfl)

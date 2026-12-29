@@ -64,12 +64,13 @@ theorem indist_mul_exp (hW : IsFilteredPreBrownianReal ℱ W P)
     (hX : IsStrongSolution ℱ P W (fun t x ↦ t * x) 0 ξ X) :
     X ≡ᵐ[P] fun t ω ↦ ξ ω * Real.exp ((t : ℝ) ^ 2 / 2) := by
   have hξ := hX.eval_zero_ae_eq
-  have h := (hX.congr_initial hξ.symm).indist_of_lipschitz hW (fun T ↦ ⟨T, fun t ht x y ↦ ?_⟩)
+  have h := (hX.congr_initial hξ.symm).indist_of_lipschitz hW
+    (fun T ↦ ⟨T, (ae_mem_Ioc_timeMeasure T).mono fun t ht x y ↦ ?_⟩)
     (isStrongSolution_mul_exp (hX.stronglyAdapted 0))
   · filter_upwards [h, hξ] with ω hω h0 t
     rw [hω, h0]
   · rw [← mul_sub, abs_mul, NNReal.abs_eq]
-    simpa using mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.2 ht) (abs_nonneg (x - y))
+    simpa using mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.2 ht.2) (abs_nonneg (x - y))
 
 /-- The equation `dX = t X dt + X dW` has a strong solution for every `ℱ 0`-measurable initial
 value, whatever its moments. The Lipschitz constants `T + 1` on `[0, T]` are unbounded in `T`. -/

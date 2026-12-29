@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.IntermediateScalars
 public import TauCeti.Analysis.Distribution.WaveFrontSet.TensorProduct
 public import TauCeti.Geometry.Manifold.ModelWithCorners.ProdWithLp
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.TensorProduct
@@ -17,11 +18,11 @@ import TauCeti.Topology.FiberBundle.Trivial
 # The wave front set of an external tensor product on manifolds
 
 Let `M` and `N` be boundaryless Hausdorff `σ`-compact smooth manifolds modelled on
-finite-dimensional real inner product spaces `E` and `E'`, and let `S` and `T` be real distribution
-densities on `M` and `N`: continuous linear functionals on their scalar tests. Their external
-tensor product `S ⊠ T` (`TauCeti.BundleTest.tensorProduct`) is a distribution density on `M × N`.
-This file proves Hörmander's bound for its wave front set (Hörmander I, Theorem 8.2.9, on
-manifolds):
+finite-dimensional real inner product spaces `E` and `E'`, and let `S` and `T` be distribution
+densities on `M` and `N`: continuous linear functionals on their scalar tests, with values in a
+field `𝕜` between `ℝ` and `ℂ`, so real- or complex-valued ones. Their external tensor product
+`S ⊠ T` (`TauCeti.BundleTest.tensorProduct`) is a distribution density on `M × N`. This file proves
+Hörmander's bound for its wave front set (Hörmander I, Theorem 8.2.9, on manifolds):
 
 `WF(S ⊠ T) ⊆ (WF(S) × WF(T)) ∪ ((supp S × {0}) × WF(T)) ∪ (WF(S) × (supp T × {0}))`,
 
@@ -98,6 +99,9 @@ open scoped ContDiff Manifold Topology CompactConvergenceCLM RealInnerProductSpa
 
 namespace TauCeti.BundleTest
 
+-- Tensor products of `𝕜`-valued functionals are defined for complete `𝕜`, which is automatic here.
+attribute [local instance] TauCeti.completeSpace_of_isScalarTower
+
 variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
@@ -106,23 +110,26 @@ variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless]
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N] [T2Space N]
   [SigmaCompactSpace N]
+  {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
+  {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
   {c : OpenPartialHomeomorph M E} {d : OpenPartialHomeomorph N E'}
 
-/-- The external tensor product `S ⊠ T` (`TauCeti.BundleTest.tensorProduct`) of real distribution
-densities, read with the Euclidean product model `I.prodWithLp J`: its pushforward along the
-identity of `M × N`, a diffeomorphism from the model `I.prod J` to `I.prodWithLp J`
+/-- The external tensor product `S ⊠ T` (`TauCeti.BundleTest.tensorProduct`) of distribution
+densities with values in a Banach algebra `A`, read with the Euclidean product model
+`I.prodWithLp J`: its pushforward along the identity of `M × N`, a diffeomorphism from the model
+`I.prod J` to `I.prodWithLp J`
 (`ContinuousLinearEquiv.toTransContinuousLinearEquiv`). -/
-def tensorProductWithLp (S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ)
-    (T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] ℝ) :
-    BundleTest (I.prodWithLp J) ℝ (Trivial (M × N) ℝ) →L_c[ℝ] ℝ :=
+def tensorProductWithLp (S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] A)
+    (T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] A) :
+    BundleTest (I.prodWithLp J) ℝ (Trivial (M × N) ℝ) →L_c[ℝ] A :=
   pushforwardCLM ((prodContinuousLinearEquiv 2 ℝ E E').symm.toTransContinuousLinearEquiv
     (I.prod J) (M × N)).toContMDiffMap isProperMap_id (tensorProduct S T)
 
 /-- `S ⊠ T`, read with the Euclidean product model, pairs with a test `φ` as `S ⊠ T` does with `φ`
 read with the product model. -/
 @[simp]
-theorem tensorProductWithLp_apply (S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ)
-    (T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] ℝ)
+theorem tensorProductWithLp_apply (S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] A)
+    (T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] A)
     (φ : BundleTest (I.prodWithLp J) ℝ (Trivial (M × N) ℝ)) :
     tensorProductWithLp S T φ =
       tensorProduct S T (compCLM
@@ -141,7 +148,7 @@ theorem chartComponent_tensorProductWithLp (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ 
     {t₂ : Trivialization ℝ (π ℝ (Trivial N ℝ))} [MemTrivializationAtlas t₂]
     (hct : (c.prodWithLp d).source ⊆ t.baseSet) (hct₁ : c.source ⊆ t₁.baseSet)
     (hct₂ : d.source ⊆ t₂.baseSet)
-    (S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ) (T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] ℝ)
+    (S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] 𝕜) (T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] 𝕜)
     (v : ℝ) :
     t.chartComponent (c.prodWithLp d) (contMDiffOn_prodWithLp hc hd) hct
         (tensorProductWithLp S T) v =
@@ -200,7 +207,7 @@ theorem isMicrolocallySmoothAt_tensorProductWithLp_iff (hc : ContMDiffOn I 𝓘(
     {t₂ : Trivialization ℝ (π ℝ (Trivial N ℝ))} [MemTrivializationAtlas t₂]
     (hct₁ : c.source ⊆ t₁.baseSet) (hct₂ : d.source ⊆ t₂.baseSet) {x : M} {y : N}
     (hx : x ∈ c.source) (hy : y ∈ d.source)
-    (S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ) (T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] ℝ)
+    (S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] 𝕜) (T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] 𝕜)
     (ζ : TangentSpace (I.prodWithLp J) (x, y) →L[ℝ] ℝ) :
     IsMicrolocallySmoothAt (tensorProductWithLp S T) (x, y) ζ ↔
       ∀ v, (Distribution.transportCLM (prodContinuousLinearEquiv 2 ℝ E E')
@@ -227,7 +234,7 @@ restriction `ξ = ζ ∘ ι₁` to `T_x M` in `WF(S)`, or `ξ = 0` with `x ∈ s
 nonzero, this is the bound
 `WF(S ⊠ T) ⊆ (WF(S) × WF(T)) ∪ ((supp S × {0}) × WF(T)) ∪ (WF(S) × (supp T × {0}))`. -/
 theorem waveFrontSet_tensorProductWithLp_subset
-    (S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ) (T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] ℝ) :
+    (S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] 𝕜) (T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] 𝕜) :
     waveFrontSet (I.prodWithLp J) (tensorProductWithLp S T) ⊆
       {p | (TotalSpace.mk p.proj.1 (p.snd ∘L inlL2 ℝ E E') ∈ waveFrontSet I S ∨
           p.snd ∘L inlL2 ℝ E E' = 0 ∧ p.proj.1 ∈ BundleTest.dsupport S) ∧
@@ -255,7 +262,7 @@ theorem waveFrontSet_tensorProductWithLp_subset
 /-- A covector at `(x, y)` vanishing on `T_y N` whose restriction to `T_x M` lies in `WF(S)`, over
 a point `y ∈ supp T`, lies in `WF(S ⊠ T)`. -/
 private theorem mem_waveFrontSet_tensorProductWithLp_of_comp_inrL2_eq_zero
-    {S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ} {T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] ℝ}
+    {S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] 𝕜} {T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] 𝕜}
     {p : CotangentBundle (I.prodWithLp J) (M × N)} (hη : p.snd ∘L inrL2 ℝ E E' = 0)
     (hS : TotalSpace.mk p.proj.1 (p.snd ∘L inlL2 ℝ E E') ∈ waveFrontSet I S)
     (hT : p.proj.2 ∈ BundleTest.dsupport T) :
@@ -285,7 +292,7 @@ private theorem mem_waveFrontSet_tensorProductWithLp_of_comp_inrL2_eq_zero
 /-- A covector at `(x, y)` vanishing on `T_x M` whose restriction to `T_y N` lies in `WF(T)`, over
 a point `x ∈ supp S`, lies in `WF(S ⊠ T)`. -/
 private theorem mem_waveFrontSet_tensorProductWithLp_of_comp_inlL2_eq_zero
-    {S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ} {T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] ℝ}
+    {S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] 𝕜} {T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] 𝕜}
     {p : CotangentBundle (I.prodWithLp J) (M × N)} (hξ : p.snd ∘L inlL2 ℝ E E' = 0)
     (hS : p.proj.1 ∈ BundleTest.dsupport S)
     (hT : TotalSpace.mk p.proj.2 (p.snd ∘L inrL2 ℝ E E') ∈ waveFrontSet J T) :
@@ -316,7 +323,7 @@ private theorem mem_waveFrontSet_tensorProductWithLp_of_comp_inlL2_eq_zero
 covector `ζ` at `(x, y)` with `ζ ∘ ι₂ = 0` lies in `WF(S ⊠ T)` exactly when `(x, ζ ∘ ι₁)` lies in
 `WF(S)` and `y ∈ supp T`. -/
 theorem mem_waveFrontSet_tensorProductWithLp_iff_of_comp_inrL2_eq_zero
-    (S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ) (T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] ℝ)
+    (S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] 𝕜) (T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] 𝕜)
     {p : CotangentBundle (I.prodWithLp J) (M × N)} (hη : p.snd ∘L inrL2 ℝ E E' = 0) :
     p ∈ waveFrontSet (I.prodWithLp J) (tensorProductWithLp S T) ↔
       TotalSpace.mk p.proj.1 (p.snd ∘L inlL2 ℝ E E') ∈ waveFrontSet I S ∧
@@ -333,7 +340,7 @@ theorem mem_waveFrontSet_tensorProductWithLp_iff_of_comp_inrL2_eq_zero
 covector `ζ` at `(x, y)` with `ζ ∘ ι₁ = 0` lies in `WF(S ⊠ T)` exactly when `x ∈ supp S` and
 `(y, ζ ∘ ι₂)` lies in `WF(T)`. -/
 theorem mem_waveFrontSet_tensorProductWithLp_iff_of_comp_inlL2_eq_zero
-    (S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ) (T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] ℝ)
+    (S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] 𝕜) (T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] 𝕜)
     {p : CotangentBundle (I.prodWithLp J) (M × N)} (hξ : p.snd ∘L inlL2 ℝ E E' = 0) :
     p ∈ waveFrontSet (I.prodWithLp J) (tensorProductWithLp S T) ↔
       p.proj.1 ∈ BundleTest.dsupport S ∧
@@ -350,7 +357,7 @@ theorem mem_waveFrontSet_tensorProductWithLp_iff_of_comp_inlL2_eq_zero
 if `T` is a smooth density, then `WF(S ⊠ T)` consists of the covectors `ζ` at `(x, y)` vanishing on
 `T_y N` with `(x, ζ ∘ ι₁) ∈ WF(S)` and `y ∈ supp T`. -/
 theorem waveFrontSet_tensorProductWithLp_of_waveFrontSet_right_eq_empty
-    (S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ) {T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] ℝ}
+    (S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] 𝕜) {T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] 𝕜}
     (hT : waveFrontSet J T = ∅) :
     waveFrontSet (I.prodWithLp J) (tensorProductWithLp S T) =
       {p : CotangentBundle (I.prodWithLp J) (M × N) | p.snd ∘L inrL2 ℝ E E' = 0 ∧
@@ -366,7 +373,7 @@ theorem waveFrontSet_tensorProductWithLp_of_waveFrontSet_right_eq_empty
 `WF(S) = ∅`, then `WF(S ⊠ T)` consists of the covectors `ζ` at `(x, y)` vanishing on `T_x M` with
 `x ∈ supp S` and `(y, ζ ∘ ι₂) ∈ WF(T)`. -/
 theorem waveFrontSet_tensorProductWithLp_of_waveFrontSet_left_eq_empty
-    {S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ} (T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] ℝ)
+    {S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] 𝕜} (T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] 𝕜)
     (hS : waveFrontSet I S = ∅) :
     waveFrontSet (I.prodWithLp J) (tensorProductWithLp S T) =
       {p : CotangentBundle (I.prodWithLp J) (M × N) | p.snd ∘L inlL2 ℝ E E' = 0 ∧

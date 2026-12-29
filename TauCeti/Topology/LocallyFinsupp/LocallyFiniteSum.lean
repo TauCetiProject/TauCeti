@@ -26,7 +26,8 @@ each `c x` in the closure of `x`, extends linearly to functions with locally fin
 `Function.locallyFinsupp.linearCombination c hc D = Σ_x D x • c x`. The supports of the summands
 are locally finite because a point of `closure {x}` in an open set forces `x` into it. For
 algebraic cycles this extends an operation defined on the cycles `[closure {x}]` of integral
-closed subschemes to all cycles.
+closed subschemes to all cycles. The linear extension commutes with locally finite sums
+(`Function.locallyFinsupp.linearCombination_locallyFiniteSum`).
 -/
 
 public section
@@ -67,6 +68,14 @@ lemma locallyFiniteSum_apply (c : ι → locallyFinsupp X Y)
     (hc : LocallyFinite fun j ↦ (c j).support) (x : X) :
     locallyFiniteSum c hc x = ∑ᶠ j, c j x :=
   (rfl)
+
+/-- Over a finite index type the locally finite sum agrees with the ordinary sum. -/
+lemma locallyFiniteSum_eq_sum [Fintype ι] (c : ι → locallyFinsupp X Y)
+    (hc : LocallyFinite fun j ↦ (c j).support) :
+    locallyFiniteSum c hc = ∑ j, c j := by
+  ext x
+  simp only [locallyFiniteSum_apply, finsum_eq_sum_of_fintype,
+    locallyFinsuppWithin.coe_sum, Finset.sum_apply]
 
 /-- At each point, only finitely many members of a family with locally finite supports are
 nonzero. -/
@@ -185,6 +194,47 @@ lemma support_linearCombination_subset (c : X → locallyFinsupp X Y)
     exact hy (finsum_eq_zero_of_forall_eq_zero h)
   exact mem_biUnion (x := x) (Function.mem_support.mpr fun h ↦ hx (by simp [h]))
     (Function.mem_support.mpr fun h ↦ hx (by simp [h]))
+
+/-- The linear extension sends a family with locally finite supports to such a family: an open set
+meeting `closure {x}` contains `x`. -/
+lemma locallyFinite_support_linearCombination (c : X → locallyFinsupp X Y)
+    (hc : ∀ x, (c x).support ⊆ closure {x}) {D : ι → locallyFinsupp X ℤ}
+    (hD : LocallyFinite fun i ↦ (D i).support) :
+    LocallyFinite fun i ↦ (linearCombination c hc (D i)).support := by
+  intro z
+  obtain ⟨t, ht, hfin⟩ := hD z
+  refine ⟨interior t, interior_mem_nhds.mpr ht, hfin.subset ?_⟩
+  rintro i ⟨w, hw, hwt⟩
+  obtain ⟨x, hx, hxw⟩ := mem_iUnion₂.mp (support_linearCombination_subset c hc (D i) hw)
+  exact ⟨x, hx, interior_subset
+    ((specializes_iff_mem_closure.mpr (hc x hxw)).mem_open isOpen_interior hwt)⟩
+
+/-- The linear extension commutes with locally finite sums. -/
+lemma linearCombination_locallyFiniteSum (c : X → locallyFinsupp X Y)
+    (hc : ∀ x, (c x).support ⊆ closure {x}) (D : ι → locallyFinsupp X ℤ)
+    (hD : LocallyFinite fun i ↦ (D i).support) :
+    linearCombination c hc (locallyFiniteSum D hD) =
+      locallyFiniteSum (fun i ↦ linearCombination c hc (D i))
+        (locallyFinite_support_linearCombination c hc hD) := by
+  ext y
+  obtain ⟨U, hU, hfin⟩ := hD y
+  -- The points contributing at `y` lie in `U`, on which only finitely many `D i` are nonzero.
+  have hz (i : ι) (hi : i ∉ hfin.toFinset) (x : X) : D i x • c x y = 0 := by
+    by_contra h
+    have hyx : x ⤳ y := specializes_iff_mem_closure.mpr (hc x (right_ne_zero_of_smul h))
+    exact hi (hfin.mem_toFinset.mpr
+      ⟨x, left_ne_zero_of_smul h, mem_of_mem_nhds (hyx.nhds_le_nhds hU)⟩)
+  have hs (i : ι) : (Function.support fun x ↦ D i x • c x y).Finite :=
+    finite_support_apply _ (locallyFinite_support_zsmul c hc (D i)) y
+  simp only [linearCombination_apply, locallyFiniteSum_apply]
+  rw [finsum_eq_sum_of_support_subset (s := hfin.toFinset) _ fun i hi ↦ by
+    by_contra h
+    exact hi (finsum_eq_zero_of_forall_eq_zero (hz i h)), ← finsum_sum_comm _ _ fun i _ ↦ hs i]
+  refine finsum_congr fun x ↦ ?_
+  rw [finsum_smul' (finite_support_apply D hD x)]
+  exact finsum_eq_sum_of_support_subset _ fun i hi ↦ by
+    by_contra h
+    exact hi (hz i h x)
 
 end LinearCombination
 
