@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.BranchTuple.Hurwitz.Basic
 import Mathlib.Tactic.Group
+import TauCeti.Algebra.Group.End
 import TauCeti.GroupTheory.SpecificGroups.Braid.Squares
 
 /-!
@@ -102,20 +103,19 @@ theorem exists_hurwitzAction_eq_conj_smul_of_mem_pureSubgroup (hr : r ≤ 3) {b 
     induction q using Quotient.inductionOn with | h t => ?_
     rw [NielsenClass.hurwitzAction_mk, hp, hp, product_hurwitzAction]
   let f : BraidGroup r →* Equiv.Perm {q // p q} :=
-    MonoidHom.mk' (fun c ↦ (NielsenClass.hurwitzAction c).subtypePerm (hc c)) fun c c' ↦
-      Equiv.ext fun x ↦ Subtype.ext (DFunLike.congr_fun (map_mul _ c c') x.val)
+    MonoidHom.subtypePerm NielsenClass.hurwitzAction p hc
   -- Pure braids act trivially on these classes, as the squares of the elementary braids do.
   have hf : pureSubgroup r ≤ f.ker := by
     refine pureSubgroup_le_ker_iff.2 fun i ↦ Equiv.ext ?_
     rintro ⟨_, t, rfl, ht⟩
     refine Subtype.ext ?_
-    simp only [f, MonoidHom.mk'_apply, pow_two, Equiv.Perm.mul_apply,
+    simp only [f, MonoidHom.subtypePerm_apply, pow_two, Equiv.Perm.mul_apply,
       Equiv.Perm.subtypePerm_apply, Equiv.Perm.one_apply]
     rw [NielsenClass.hurwitzAction_mk, NielsenClass.hurwitzAction_mk, hurwitzAction_sigma,
       hurwitzMove_hurwitzMove_of_le_three hr i ht]
     exact (NielsenClass.mk_eq_mk_iff_smul.2 ⟨_, MonoidHom.mem_range.2 ⟨_, rfl⟩, rfl⟩).symm
   have := congrArg Subtype.val (Equiv.ext_iff.1 (hf hb) ⟨_, t, rfl, ht⟩)
-  simp only [f, MonoidHom.mk'_apply, Equiv.Perm.subtypePerm_apply, Equiv.Perm.one_apply,
+  simp only [f, MonoidHom.subtypePerm_apply, Equiv.Perm.subtypePerm_apply, Equiv.Perm.one_apply,
     NielsenClass.hurwitzAction_mk] at this
   obtain ⟨g, hg⟩ := InnerNielsenClass.mk_eq_mk_iff.1 this.symm
   exact ⟨g, funext fun i ↦ by simpa using hg i⟩

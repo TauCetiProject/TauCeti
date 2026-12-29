@@ -30,8 +30,10 @@ The Hurwitz action preserves the ordered product of the branch entries and the s
 generate, and it permutes the orders of the entries along the strands of the braid. So the moved
 branch entries, together with the unchanged handle entries, again form a generating vector of
 signature `σ` exactly when the periods are constant along the strand permutation of `β`; this is
-`TauCeti.GenVector.hurwitz`. A braid that permutes branch points of different periods leaves the
-generating vectors of `σ`, and only reaches a vector of a reordered signature.
+`TauCeti.GenVector.hurwitz`. For any other braid the orders of the moved branch entries are the
+periods of `σ` in an order that is no longer nondecreasing, so they are not the periods of any
+`TauCeti.Signature`, and a further braid must sort them before the entries form a generating vector
+again.
 
 Simultaneously conjugate vectors are braid equivalent, so every braid class is a union of classes
 up to simultaneous conjugation. With at most one branch point the two relations agree. In quotient
@@ -300,6 +302,7 @@ quotient is the set of braid classes, which is finite when `G` is. -/
 def braidSetoid : Setoid (GenVector G σ) :=
   ⟨BraidEquiv, BraidEquiv.equivalence⟩
 
+@[simp]
 theorem braidSetoid_apply {v w : GenVector G σ} : braidSetoid G σ v w ↔ BraidEquiv v w :=
   Iff.rfl
 
