@@ -128,6 +128,8 @@ variable {C : Type*} [CommSemiring C] [Bialgebra R C] [Coalgebra.IsCocomm R C]
 
 /-- The `n`-th convolution power of the identity of `C` is the coordinate map of the `n`-th power
 map: on the points of the commutative monoid scheme `Spec C` it induces `z ↦ z ^ n`. -/
+-- With plain `simp` this never applies, because `mapDomain_apply` rewrites the left side first.
+@[simp↓]
 theorem mapDomain_id_pow {S : Type*} [CommSemiring S] [Algebra R S] (n : ℕ)
     (z : WithConv (C →ₐ[R] S)) :
     mapDomain (toConv (BialgHom.id R C) ^ n).ofConv z = z ^ n := by
@@ -138,6 +140,7 @@ theorem mapDomain_id_pow {S : Type*} [CommSemiring S] [Algebra R S] (n : ℕ)
 
 /-- Composition of a bialgebra morphism with the `n`-th convolution power of the identity is its
 `n`-th convolution power. -/
+@[simp]
 theorem comp_id_pow (f : C →ₐc[R] A) (n : ℕ) :
     toConv (f.comp (toConv (BialgHom.id R C) ^ n).ofConv) = toConv f ^ n := by
   rw [← convPostcomp_apply, map_pow, convPostcomp_apply, ofConv_toConv, comp_id]
@@ -145,6 +148,7 @@ theorem comp_id_pow (f : C →ₐc[R] A) (n : ℕ) :
 /-- Composition of a bialgebra morphism `f` on a scalar extension `S ⊗[R] C` with the scalar
 extension of the `n`-th convolution power of the identity of `C` is the `n`-th convolution power of
 `f`. -/
+@[simp]
 theorem comp_tensorProduct_map_id_pow {S B : Type*} [CommSemiring S] [Algebra R S] [CommSemiring B]
     [Bialgebra S B] (f : S ⊗[R] C →ₐc[S] B) (n : ℕ) :
     toConv (f.comp (Bialgebra.TensorProduct.map (.id S S) (toConv (BialgHom.id R C) ^ n).ofConv)) =
