@@ -496,12 +496,8 @@ theorem exists_smoothAlmostComplexStructure_apply_eq {P : Type*} [NormedAddCommG
     ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J z x v = J₀ x v := by
   refine ⟨⟨⟨fun x ↦ (J z x).toLinearMap.toContinuousLinearMap, fun x ↦ ?_⟩, fun x ↦ ?_⟩,
     fun _ _ ↦ rfl⟩
-  · have hx : univ ×ˢ (extChartAt I x).target ∈ 𝓝[univ ×ˢ range I] (z, extChartAt I x x) := by
-      rw [nhdsWithin_prod_eq]
-      exact Filter.prod_mem_prod Filter.univ_mem (extChartAt_target_mem_nhdsWithin x)
-    exact (contMDiffAt_mk_of_contDiffWithinAt_almostComplexInChartAt
-      (((hJ x).contDiffWithinAt ⟨mem_univ _, mem_extChartAt_target x⟩).mono_of_mem_nhdsWithin
-        hx)).comp x (contMDiffAt_const.prodMk contMDiffAt_id)
+  · exact (contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt isOpen_univ hJ (mem_univ z)
+      x).comp x (contMDiffAt_const.prodMk contMDiffAt_id)
   · ext v
     exact (J z x).apply_apply v
 
