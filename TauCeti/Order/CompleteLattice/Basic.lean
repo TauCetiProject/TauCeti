@@ -44,9 +44,6 @@ This file adds supremum and infimum identities for complete lattices that are no
 * `TauCeti.iSup_mul_add_eq_iSup` / `TauCeti.iInf_mul_add_eq_iInf`: for `k ≠ 0`, a supremum or
   infimum over `ℕ` is the supremum or infimum of its `k` subsequences along the residues modulo
   `k`.
-* `TauCeti.biSup_Iic_tsub_eq_biSup_Icc` / `TauCeti.biInf_Iic_tsub_eq_biInf_Icc`: for `n ≤ m`,
-  reversing the indices up to `m` turns a supremum or infimum over `k ≤ m - n` into one over
-  `i ∈ [n, m]`.
 
 ### Restricting and cutting off bounded suprema and infima
 
@@ -56,14 +53,15 @@ This file adds supremum and infimum identities for complete lattices that are no
 * `TauCeti.biSup_Ici_eq_biSup_Icc` / `TauCeti.biInf_Ici_eq_biInf_Icc`: a supremum over `i ≥ k`
   of a family vanishing for `i ≥ k` above `m` is the supremum over `i ∈ [k, m]` (and dually).
 * `TauCeti.biSup_inter_Iic_eq_of_forall_gt_le` / `TauCeti.biInf_inter_Iic_eq_of_forall_gt_ge`:
-  cutting off a supremum or infimum over `s` at `b ∈ s` when all values on `s` above `b` are
-  dominated by the value at `b`.
+  cutting off a supremum over `s` at `b ∈ s` when `f x ≤ f b` for all `x ∈ s` above `b` (and
+  dually for an infimum when `f b ≤ f x`).
 * `TauCeti.biSup_le_eq_iSup_of_forall_gt_le` / `TauCeti.biInf_le_eq_iInf_of_forall_gt_ge`:
-  specialization to `s = Set.univ`.
+  specialization to `s = Set.univ` (cutting off at `j₀` when `f j ≤ f j₀` for `j > j₀`, and
+  dually for `⨅` when `f j₀ ≤ f j`).
 * `TauCeti.biSup_gt_eq_biSup_Ioc_of_forall_gt_le` /
   `TauCeti.biInf_gt_eq_biInf_Ioc_of_forall_gt_ge` and `TauCeti.biSup_gt_eq_of_eqOn_Ioc` /
-  `TauCeti.biInf_gt_eq_of_eqOn_Ioc`: specializations to `s = Set.Ioi a`, and to families
-  constant on `(a, b]`.
+  `TauCeti.biInf_gt_eq_of_eqOn_Ioc`: specializations to `s = Set.Ioi a` (with `a < b`), and to
+  families constant on `(a, b]`.
 
 ### Cofinal exhaustions and successor prelimits
 
@@ -152,18 +150,6 @@ theorem iSup_mul_add_eq_iSup {α : Type*} [CompleteLattice α] {k : ℕ} (hk : k
   -- `n = k * (n / k) + n % k`, with `n % k < k`.
   exact le_iSup₂_of_le (⟨n % k, Nat.mod_lt n (Nat.pos_of_ne_zero hk)⟩ : Fin k) (n / k)
     (by rw [Fin.val_mk, Nat.div_add_mod])
-
-/-- **Reversing the indices up to `m`.** For `n ≤ m`, the supremum over `k ≤ m - n` of
-`k ↦ f (m - k)` is the supremum of `f` over `[n, m]`. -/
-@[to_dual biInf_Iic_tsub_eq_biInf_Icc /-- **Reversing the indices up to `m`.** For `n ≤ m`, the
-infimum over `k ≤ m - n` of `k ↦ f (m - k)` is the infimum of `f` over `[n, m]`. -/]
-theorem biSup_Iic_tsub_eq_biSup_Icc {α : Type*} [CompleteLattice α] (f : ℕ → α) {n m : ℕ}
-    (hnm : n ≤ m) :
-    ⨆ k ∈ Set.Iic (m - n), f (m - k) = ⨆ i ∈ Set.Icc n m, f i :=
-  le_antisymm (iSup₂_le fun k hk ↦ le_biSup f ⟨by simp only [Set.mem_Iic] at hk; omega,
-      Nat.sub_le m k⟩)
-    (iSup₂_le fun i hi ↦ le_iSup₂_of_le (m - i) (Nat.sub_le_sub_left hi.1 m)
-      (by rw [Nat.sub_sub_self hi.2]))
 
 /-! ### Restricting and cutting off bounded suprema and infima -/
 
