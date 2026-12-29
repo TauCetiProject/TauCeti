@@ -38,4 +38,9 @@ theorem setOf_lt_abs {α : Type*} [AddGroup α] [LinearOrder α] [AddLeftMono α
   ext x
   simp only [mem_ofPred_eq, mem_union, mem_Iio, mem_Ioi, lt_abs, lt_neg, or_comm]
 
+/-- A point lies outside the symmetric closed interval iff its absolute value exceeds the radius. -/
+theorem mem_compl_Icc_neg_self_iff {α : Type*} [AddGroup α] [LinearOrder α]
+    [AddLeftMono α] [AddRightMono α] {a x : α} : x ∈ (Icc (-a) a)ᶜ ↔ a < |x| := by
+  simp only [mem_compl_iff, mem_Icc, not_and_or, not_le, lt_abs, lt_neg, or_comm]
+
 end Set

@@ -85,6 +85,17 @@ theorem map_homotopicWith (h : f.HomotopicRel g {x₀}) :
       (· ∈ Set.range ContinuousMonoidHom.toContinuousMap) :=
   h.map (mapHomotopy hf)
 
+/-- Pointed homotopic maps induce maps of James reduced products which are homotopic relative to the
+empty word, since every time slice of the induced homotopy is a monoid homomorphism. -/
+theorem homotopicRel_map (h : f.HomotopicRel g {x₀}) :
+    (map f hf).toContinuousMap.HomotopicRel (map g (h.snd_apply_eq hf)).toContinuousMap {1} := by
+  obtain ⟨H⟩ := h
+  refine ⟨⟨(mapHomotopy hf H).toHomotopy, ?_⟩⟩
+  rintro t _ rfl
+  -- Both sides are values of a monoid homomorphism at `1`.
+  exact (map_one (map (H.toHomotopy.curry t) (H.curry_apply_eq hf t))).trans
+    (map_one (map f hf)).symm
+
 /-- The restriction of the induced homotopy to `J_r`, relative to the empty word. -/
 def filtrationMapHomotopy (r : ℕ) :
     (filtrationMap f hf r).HomotopyRel

@@ -41,8 +41,9 @@ open set whose germs span every stalk there generate the sheaf locally
 stalk of a sheaf of finite type is determined by its values on the germs of local generators.
 
 A morphism of sheaves of modules is a monomorphism exactly when all its stalk maps are injective
-(`SheafOfModules.mono_iff_forall_injective_stalkMapCommRing`), as for the underlying sheaves of
-abelian groups. The stalk maps of an epimorphism are surjective
+(`SheafOfModules.mono_iff_forall_injective_stalkMapCommRing`), and an isomorphism exactly when they
+are bijective (`SheafOfModules.isIso_iff_forall_bijective_stalkMapCommRing`), as for the underlying
+sheaves of abelian groups. The stalk maps of an epimorphism are surjective
 (`SheafOfModules.stalkMapCommRing_surjective_of_epi`), and those of an exact sequence form an
 exact pair (`SheafOfModules.exact_stalkMapCommRing_of_exact`).
 -/
@@ -277,6 +278,15 @@ theorem mono_iff_forall_injective_stalkMapCommRing
         ((toSheaf _).map g).hom) :=
       (AddCommGrpCat.mono_iff_injective _).mpr (h x)
     exact (toSheaf _).mono_of_mono_map (TopCat.Presheaf.mono_of_stalk_mono _)
+
+/-- A morphism of sheaves of modules over a sheaf of commutative rings on a topological space is
+an isomorphism exactly when all its stalk maps are bijective. -/
+theorem isIso_iff_forall_bijective_stalkMapCommRing
+    {N : SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf R)} (g : M ⟶ N) :
+    IsIso g ↔
+      ∀ x : X, Function.Bijective (PresheafOfModules.stalkMapCommRing (S := R.obj) x g.val) := by
+  simp only [PresheafOfModules.coe_stalkMapCommRing]
+  exact isIso_iff_forall_bijective_stalkMap g
 
 /-- The stalk maps of an epimorphism of sheaves of modules over a sheaf of commutative rings on a
 topological space are surjective. -/

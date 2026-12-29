@@ -12,7 +12,7 @@ import TauCeti.Data.List.DropRight
 import TauCeti.MeasureTheory.Constructions.BorelSpace.ENat
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Process.HittingTime.Basic
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # The race between patterns and its fair-game identity
@@ -47,6 +47,10 @@ event `{m < τ}` and of the word `o(m)` seen before it.
 
 ## Main statements
 
+* `TauCeti.Probability.PatternRace.singleton_isSuffix_observed_succ`: the word seen ends with the
+  letter `b` iff the last draw is `b`.
+* `TauCeti.Probability.PatternRace.IsIIDLetters.measureReal_preimage_singleton`: each draw is the
+  letter `a` with probability `μ {a}`.
 * `TauCeti.Probability.PatternRace.lt_raceTime_iff`: the race lasts more than `m` draws iff no
   pattern is a suffix of the word seen after `n` draws for any `1 ≤ n ≤ m`.
 * `TauCeti.Probability.PatternRace.raceTime_eq_iff`: the race lasts exactly `n` draws iff `n ≥ 1`
@@ -102,6 +106,12 @@ theorem observed_zero : observed h X ω 0 = h := by
 @[simp]
 theorem observed_succ : observed h X ω (n + 1) = observed h X ω n ++ [X n ω] := by
   simp only [observed_def, List.ofFn_succ_last, List.append_assoc, Fin.val_castSucc, Fin.val_last]
+
+variable {h X ω n} in
+/-- The one-letter word `[b]` is a suffix of the word seen after `n + 1` draws iff the last draw is
+`b`. -/
+theorem singleton_isSuffix_observed_succ {b : α} : [b] <:+ observed h X ω (n + 1) ↔ X n ω = b := by
+  rw [observed_succ, List.singleton_suffix_append_singleton_iff, eq_comm]
 
 /-- The word seen after `n + m` draws is the word seen after `n` draws followed by the next `m`
 letters `X n ω, …, X (n + m - 1) ω`. -/
@@ -212,6 +222,11 @@ theorem isProbabilityMeasure (hX : IsIIDLetters P X μ) : IsProbabilityMeasure P
 /-- Each letter has law `μ`. -/
 theorem hasLaw (hX : IsIIDLetters P X μ) (n : ℕ) : HasLaw (X n) μ P :=
   ⟨(hX.measurable n).aemeasurable, hX.map_eq n⟩
+
+/-- Each draw is the letter `a` with probability `μ {a}`. -/
+theorem measureReal_preimage_singleton [MeasurableSingletonClass α] (hX : IsIIDLetters P X μ)
+    (n : ℕ) (a : α) : P.real (X n ⁻¹' {a}) = μ.real {a} :=
+  (hX.hasLaw n).measureReal_eq (p := (· ∈ ({a} : Set α))) (measurableSet_singleton a)
 
 /-- The probability that the consecutive draws starting at index `n` spell `w` is the product
 of the probabilities of its letters. -/

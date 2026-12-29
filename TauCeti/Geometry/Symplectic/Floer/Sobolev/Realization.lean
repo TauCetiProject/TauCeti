@@ -39,7 +39,9 @@ treated in `TauCeti.Geometry.Symplectic.Floer.Continuation.SobolevRealization`.
   `(v, v_s, v_t) ↦ v_s + J(z, u z) v_t + A(z) v`, so that on the jet `(ξ, ∂s ξ, ∂t ξ)` of a section
   it gives `D_u ξ` (`TauCeti.SymplecticForm.floerJetCoeff_jet`). At `z` it depends on the data only
   through their values at `z` (`TauCeti.SymplecticForm.floerJetCoeff_congr_data`), it
-  translates with the data (`TauCeti.SymplecticForm.floerJetCoeff_comp_add_right`), and moving the
+  translates with the data (`TauCeti.SymplecticForm.floerJetCoeff_comp_add_right`), so it is
+  periodic in `t` when they are
+  (`TauCeti.SymplecticForm.floerJetCoeff_add_snd_of_periodic`), and moving the
   map by `d` is moving the data: the coefficient field along `u + d` is that along `u` of the data
   read at `y + d(z)`, with `K_t` corrected by `-ω(∂t d(z), ·)`
   (`TauCeti.SymplecticForm.floerJetCoeff_fun_add_eq_comp_add_right`); for a constant
@@ -339,6 +341,20 @@ theorem floerJetCoeff_comp_add_right (ω : SymplecticForm V) (J : ℝ × ℝ →
       ω.floerJetCoeff J Ks Kt u (z + v) :=
   ContinuousLinearMap.ext fun x ↦ by
     simp only [floerJetCoeff_apply, floerLinearizationCoeff_apply, fderiv_comp_add_right]
+
+/-- **The coefficient field is periodic when the data are.** For structures `J_t` and the datum
+`H_t dt` of period `c` in `t`, along a map of period `c` in `t`, the coefficient field on jets has
+period `c` in `t`. -/
+theorem floerJetCoeff_add_snd_of_periodic (ω : SymplecticForm V) {J : ℝ → V → V →L[ℝ] V}
+    {H : ℝ → V → ℝ} {u : ℝ × ℝ → V} {c : ℝ} (hJ : Periodic J c) (hH : Periodic H c)
+    (hu : ∀ s, Periodic (fun t ↦ u (s, t)) c) (s t : ℝ) :
+    ω.floerJetCoeff (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s, t + c) =
+      ω.floerJetCoeff (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s, t) := by
+  have h := ω.floerJetCoeff_comp_add_right (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) u
+    ((0 : ℝ), c) (s, t)
+  have hu' : (fun w ↦ u (w + ((0 : ℝ), c))) = u := funext fun ⟨a, b⟩ ↦ by simpa using hu a b
+  simp only [Prod.snd_add, add_zero, hJ _, hH _, hu', Prod.mk_add_mk] at h
+  exact h.symm
 
 /-- **Moving the map is moving the data.** The coefficient field on jets at `z` along the map
 `u + d` is that along `u` of the data read at the moved target point `y + d(z)`, with `K_t`

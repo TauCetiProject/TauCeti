@@ -32,6 +32,10 @@ the product rule `d(A p) = (dA) p + A (dp)`, the manifold counterpart of Mathlib
 fixed vectors. For a family `Γ` of bilinear maps on another manifold, composed with a map `f`,
 `TauCeti.mvfderiv_comp_clm_apply_apply` differentiates `y ↦ Γ (f y) (w y) (ψ y)`.
 
+A family of continuous linear maps on a finite-dimensional space is differentiable exactly when its
+values on all fixed vectors are (`TauCeti.mdifferentiableWithinAt_clm_apply`,
+`TauCeti.mdifferentiableAt_clm_apply`), the counterpart of `TauCeti.contMDiffAt_clm_apply`.
+
 For maps on a normed space, it also records how `mvfderiv` acts on vectors given in the
 model space through `NormedSpace.fromTangentSpace`: there it is the Fréchet derivative.
 The precomposing continuous linear map may have any module equipped with a topology as its source.
@@ -51,6 +55,26 @@ variable {𝕜 E H M F F' : Type*} [NontriviallyNormedField 𝕜]
   {x : M}
 
 namespace TauCeti
+
+/-- A family of continuous linear maps on a finite-dimensional space is differentiable within a set
+at a point exactly when its applications to every fixed vector are. -/
+theorem mdifferentiableWithinAt_clm_apply [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
+    {c : M → F →L[𝕜] F'} {s : Set M} :
+    MDifferentiableWithinAt I 𝓘(𝕜, F →L[𝕜] F') c s x ↔
+      ∀ v, MDifferentiableWithinAt I 𝓘(𝕜, F') (fun y ↦ c y v) s x := by
+  refine ⟨fun h v ↦ h.clm_apply mdifferentiableWithinAt_const, fun h ↦ ?_⟩
+  simp only [mdifferentiableWithinAt_iff] at h ⊢
+  exact ⟨continuousWithinAt_clm_apply.2 fun v ↦ (h v).1,
+    differentiableWithinAt_clm_apply.2 fun v ↦ (h v).2⟩
+
+/-- A family of continuous linear maps on a finite-dimensional space is differentiable at a point
+exactly when its applications to every fixed vector are. -/
+theorem mdifferentiableAt_clm_apply [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
+    {c : M → F →L[𝕜] F'} :
+    MDifferentiableAt I 𝓘(𝕜, F →L[𝕜] F') c x ↔
+      ∀ v, MDifferentiableAt I 𝓘(𝕜, F') (fun y ↦ c y v) x := by
+  simpa only [mdifferentiableWithinAt_univ] using
+    mdifferentiableWithinAt_clm_apply (c := c) (s := univ)
 
 /-- The chart form of `mvfderiv_eq_comp_of_eventuallyEq_clm_apply`: in the extended chart at `x`,
 the coordinate expression of `f` has derivative `c x` composed with that of `u`. -/
