@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.Data.Fin.VecNotation
 public import TauCeti.Combinatorics.ElectricalNetwork.Basic
-import Mathlib.Combinatorics.SimpleGraph.Hasse
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -22,7 +23,7 @@ public section
 
 namespace TauCeti.Examples.ElectricalNetworkTwoWell
 
-open TauCeti ElectricalNetwork
+open TauCeti ElectricalNetwork SimpleGraph
 
 /-- The network with the wells `0` and `4` and the saddle `2`. -/
 noncomputable def twoWell : ElectricalNetwork (Fin 5) where
@@ -36,11 +37,19 @@ theorem twoWell_cond (i j : Fin 5) :
     twoWell.cond i j = ![![10, 1, 0, 0, 0], ![1, 0, 1 / 20, 0, 0], ![0, 1 / 20, 0, 1 / 20, 0],
       ![0, 0, 1 / 20, 0, 1], ![0, 0, 0, 1, 20]] i j := (rfl)
 
+/-- The graph of the two-well network is the path on five vertices. -/
+theorem graph_twoWell : twoWell.graph = pathGraph 5 := by
+  ext i j
+  rw [graph_adj, twoWell_cond, pathGraph_adj]
+  fin_cases i <;> fin_cases j <;> simp
+
+/-- The weights of the two-well network are `11, 21/20, 1/10, 21/20, 21`. -/
+theorem weight_twoWell : twoWell.weight = ![11, 21 / 20, 1 / 10, 21 / 20, 21] := by
+  funext x
+  fin_cases x <;> norm_num [weight_eq_sum, Fin.sum_univ_five, twoWell_cond]
+
 /-- The two-well network is connected. -/
-theorem preconnected_twoWell : twoWell.graph.Preconnected := by
-  refine (SimpleGraph.preconnected_pathGraph 5).mono fun i j hij => ?_
-  rw [SimpleGraph.pathGraph_adj] at hij
-  rw [graph_adj, twoWell_cond]
-  fin_cases i <;> fin_cases j <;> simp_all
+theorem preconnected_twoWell : twoWell.graph.Preconnected :=
+  graph_twoWell ▸ preconnected_pathGraph 5
 
 end TauCeti.Examples.ElectricalNetworkTwoWell
