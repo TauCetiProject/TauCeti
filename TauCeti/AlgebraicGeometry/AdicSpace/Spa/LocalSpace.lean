@@ -20,7 +20,6 @@ continuous addition and multiplication and nontrivial topology,
 ## References
 
 * Scholze, Étale cohomology of diamonds, §7, Definition 7.1.
-* Gleason, §4.1, via `specializationHomeomorph`.
 -/
 
 public section
