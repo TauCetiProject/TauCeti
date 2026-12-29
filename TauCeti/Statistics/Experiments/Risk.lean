@@ -45,7 +45,9 @@ variable {Θ X Y Z A : Type*} [MeasurableSpace X] [MeasurableSpace Y]
   [MeasurableSpace Z] [MeasurableSpace A]
 
 /-- The expected real loss of a randomized rule at parameter `θ`, integrated against the
-distribution of its action under the sampling law `P θ`. -/
+distribution of its action under the sampling law `P θ`. It is `0` by convention when the loss is
+not integrable, so it is meant for integrable losses, for instance bounded measurable losses under a
+finite action law. -/
 noncomputable def risk (P : Θ → Measure X) (L : Θ → A → ℝ) (κ : Kernel X A) (θ : Θ) : ℝ :=
   ∫ a, L θ a ∂(κ ∘ₘ P θ)
 
@@ -55,14 +57,14 @@ theorem risk_def (P : Θ → Measure X) (L : Θ → A → ℝ) (κ : Kernel X A)
 
 variable {P : Θ → Measure X} {L : Θ → A → ℝ} {κ : Kernel X A} {θ : Θ}
 
-/-- Risk is the expected conditional loss given the observation. -/
+/-- For an integrable loss, risk is the expected conditional loss given the observation. -/
 theorem risk_eq_integral_integral (hL : Integrable (L θ) (κ ∘ₘ P θ)) :
     risk P L κ θ = ∫ x, ∫ a, L θ a ∂κ x ∂P θ := by
   rw [risk_def]
   exact Measure.integral_bind κ.aemeasurable hL
 
-/-- For finitely many actions, the risk is the sum of the losses weighted by the action
-probabilities. -/
+/-- For finitely many actions with measurable singletons and a finite action law, the risk is the
+sum of the losses weighted by the masses of the actions. -/
 theorem risk_eq_sum [Fintype A] [MeasurableSingletonClass A] [IsFiniteMeasure (κ ∘ₘ P θ)] :
     risk P L κ θ = ∑ a, (κ ∘ₘ P θ).real {a} * L θ a := by
   simp only [risk_def, integral_fintype Integrable.of_finite, smul_eq_mul]
@@ -73,7 +75,8 @@ theorem abs_risk_le [IsProbabilityMeasure (κ ∘ₘ P θ)] {C : ℝ}
   simpa [risk_def, Real.norm_eq_abs] using norm_integral_le_of_norm_le_const
     (μ := κ ∘ₘ P θ) (f := L θ) (by simpa [Real.norm_eq_abs] using hL)
 
-/-- Expected loss is measurable in the parameter for a measurable loss and a kernel model. -/
+/-- Expected loss is measurable in the parameter for a measurable loss and a kernel model whose
+composition with the rule is an s-finite kernel. -/
 theorem measurable_risk [MeasurableSpace Θ] (P : Kernel Θ X)
     [IsSFiniteKernel (κ ∘ₖ P)] (hL : Measurable (Function.uncurry L)) :
     Measurable (risk P L κ) := by
@@ -187,8 +190,8 @@ theorem risk_comp_garbling (K : Kernel X Y) (δ : Kernel Y A) :
   funext θ
   simp only [risk_def, Measure.comp_assoc]
 
-/-- Every randomized rule in a garbled experiment has a randomized rule of equal risk in the
-original experiment. -/
+/-- Every Markov rule in a garbled experiment has a Markov rule of equal risk in the original
+experiment. -/
 theorem IsGarbling.exists_risk_eq {Q : Θ → Measure Y} (h : IsGarbling P Q)
     (δ : Kernel Y A) [IsMarkovKernel δ] (L : Θ → A → ℝ) :
     ∃ κ : Kernel X A, IsMarkovKernel κ ∧ risk P L κ = risk Q L δ := by

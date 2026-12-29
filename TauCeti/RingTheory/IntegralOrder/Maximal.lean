@@ -10,6 +10,7 @@ public import TauCeti.Algebra.MonoidAlgebra.Trace
 public import TauCeti.RingTheory.IntegralOrder.Overorder
 public import TauCeti.RepresentationTheory.GroupAlgebra.Average
 import TauCeti.Algebra.Module.Lattice.Endomorphism
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Maximal orders
@@ -222,29 +223,31 @@ section Existence
 
 variable {R F E : Type*} [CommRing R] [Field F] [Ring E]
   [Algebra R F] [IsFractionRing R F] [Algebra F E] [Algebra R E] [IsScalarTower R F E]
-  [FiniteDimensional F E] [IsIntegrallyClosed R] [IsNoetherianRing R]
+  [IsIntegrallyClosed R] [IsNoetherianRing R]
 
 /-- **Every order lies in a maximal order.** Let `R` be an integrally closed noetherian domain with
-fraction field `F` and `E` a finite-dimensional `F`-algebra whose regular trace form
+fraction field `F` and `E` an `F`-algebra whose regular trace form
 `(x, y) ↦ Tr_F (x * y)` is nondegenerate. Every `R`-order in `E` is contained in a maximal `R`-order
-in `E`. In characteristic zero, `TauCeti.nondegenerate_regularTraceForm` supplies the
-nondegeneracy for every semisimple `E`. -/
+in `E`. The algebra `E` is finite-dimensional because it has an order
+(`TauCeti.IntegralOrder.IsOrder.finiteDimensional`), so in characteristic zero
+`TauCeti.nondegenerate_regularTraceForm` supplies the nondegeneracy when `E` is semisimple. -/
 theorem IsOrder.exists_le_isMaximalOrder (hB : (Algebra.regularTraceForm F E).Nondegenerate)
     {Λ : Subalgebra R E} (hΛ : IsOrder F Λ) : ∃ Γ, Λ ≤ Γ ∧ IsMaximalOrder F Γ := by
-  -- a maximal order among the overorders of `Λ` is a maximal order, as its overorders contain `Λ`
-  have := hΛ.wellFoundedGT_overorder hB
-  obtain ⟨⟨Γ, hΛΓ, hΓ⟩, -, hmax⟩ := exists_maximal_of_wellFoundedGT
-    (fun _ : {Γ : Subalgebra R E // Λ ≤ Γ ∧ IsOrder F Γ} => True) ⟨⟨Λ, le_rfl, hΛ⟩, trivial⟩
-  exact ⟨Γ, hΛΓ, hΓ, fun Γ' hΓ' hle => hmax (y := ⟨Γ', hΛΓ.trans hle, hΓ'⟩) trivial hle⟩
+  -- a maximal order among the orders containing `Λ` is a maximal order
+  have := wellFoundedGT_isOrder (R := R) hB
+  obtain ⟨Γ, hle, hmax⟩ := exists_maximal_ge_of_wellFoundedGT
+    (fun _ : {Γ : Subalgebra R E // IsOrder F Γ} => True) ⟨Λ, hΛ⟩ trivial
+  exact ⟨Γ.val, hle, maximal_true_subtype.mp hmax⟩
 
-omit [Ring E] [Algebra F E] [Algebra R E] [IsScalarTower R F E] [FiniteDimensional F E] in
+omit [Ring E] [Algebra F E] [Algebra R E] [IsScalarTower R F E] in
 variable (R F) in
 /-- **Group rings lie in maximal orders.** Let `R` be an integrally closed noetherian domain with
-fraction field `F`, and `G` a finite group whose order is nonzero in `F`. Then the group ring `R[G]`
-is contained in a maximal `R`-order in `F[G]`; for instance `ℤ[G]` lies in a maximal order of
-`ℚ[G]`. -/
-theorem groupRing_exists_le_isMaximalOrder (G : Type*) [Group G] [Finite G]
-    [NeZero (Nat.card G : F)] : ∃ Γ, groupRingSubalgebra R F G ≤ Γ ∧ IsMaximalOrder F Γ :=
+fraction field `F`, and `G` a group such that `Nat.card G` is nonzero in `F`; in particular `G` is
+finite. Then the group ring `R[G]` is contained in a maximal `R`-order in `F[G]`. For
+finite `G`, for example, `ℤ[G]` lies in a maximal order of `ℚ[G]`. -/
+theorem groupRing_exists_le_isMaximalOrder (G : Type*) [Group G] [NeZero (Nat.card G : F)] :
+    ∃ Γ, groupRingSubalgebra R F G ≤ Γ ∧ IsMaximalOrder F Γ :=
+  have : Finite G := finite_of_natCast_card_ne_zero (NeZero.ne (Nat.card G : F))
   (groupRing_isOrder R F G).exists_le_isMaximalOrder MonoidAlgebra.nondegenerate_regularTraceForm
 
 end Existence
@@ -305,13 +308,16 @@ theorem zsmul_average_mem_groupRingSubalgebra_iff [Fintype G] {k : ℤ} :
     exact_mod_cast hm.symm.trans (mul_comm _ _)
   · rw [hm, Int.cast_mul, Int.cast_natCast, mul_comm, inv_mul_cancel_left₀ hG]
 
-/-- `ℤ[G]` is not a maximal order in `ℚ[G]` for a nontrivial finite group `G`. -/
-theorem groupRing_int_not_isMaximalOrder [Finite G] [Nontrivial G] :
+/-- `ℤ[G]` is not a maximal order in `ℚ[G]` for a nontrivial group `G`. For infinite `G` it is not
+an order, as it is not finitely generated over `ℤ`. -/
+theorem groupRing_int_not_isMaximalOrder [Nontrivial G] :
     ¬IsMaximalOrder ℚ (groupRingSubalgebra ℤ ℚ G) := by
-  have := Fintype.ofFinite G
+  intro hmax
+  have := hmax.isOrder.finiteDimensional
+  have : Fintype G := FiniteDimensional.fintypeBasisIndex (MonoidAlgebra.basis G ℚ)
   have : Invertible (Fintype.card G : ℚ) :=
     invertibleOfNonzero (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
-  refine groupRing_not_isMaximalOrder fun h => ?_
+  refine groupRing_not_isMaximalOrder (fun h => ?_) hmax
   have := Fintype.one_lt_card (α := G)
   rcases Int.isUnit_iff.1 h with h | h <;> omega
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SpectralIntegration
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Determinantal
@@ -59,6 +60,9 @@ permutations of the coordinates, gives the decreasing chamber mass `1 / n!`.
 * `TauCeti.Probability.map_comp_orderedEigenvalues_gueMeasure`,
   `TauCeti.Probability.map_comp_orderedEigenvalues_goeMeasure`: symmetric statistics of the
   eigenvalues have the law of the same statistic of the Hermite beta ensemble.
+* `TauCeti.Probability.identDistrib_particleCount_orderedEigenvalues_goeMeasure`: the number of GOE
+  eigenvalues in a window has the law of the number of particles of the Hermite ensemble at
+  `β = 1` in it.
 * `TauCeti.Probability.map_comp_eigenvalues_gaussianEnsemble`,
   `TauCeti.Probability.map_spectralMeasure_gaussianEnsemble`: the same, for `β = 1` and `β = 2`,
   for the matrices `TauCeti.Probability.gaussianEnsemble β n` built from independent standard
@@ -255,6 +259,19 @@ theorem map_comp_orderedEigenvalues_goeMeasure {X : Type*} [MeasurableSpace X]
   rw [← Measure.map_map hF continuous_orderedEigenvalues.measurable,
     map_orderedEigenvalues_goeMeasure, map_smul_restrict_setOf_strictAnti_hermiteBetaEnsemble _
       hF hFσ]
+
+/-- **Eigenvalue counts of the GOE.** The number of GOE eigenvalues, counted with multiplicity, in a
+measurable window has the law of the number of particles of the Hermite ensemble at `β = 1` in
+it. -/
+theorem identDistrib_particleCount_orderedEigenvalues_goeMeasure {B : Set ℝ}
+    (hB : MeasurableSet B) :
+    IdentDistrib (fun H ↦ particleCount (orderedEigenvalues H) B) (fun x ↦ particleCount x B)
+      (goeMeasure n) (hermiteBetaEnsemble 1 n) where
+  aemeasurable_fst :=
+    ((measurable_particleCount hB).comp continuous_orderedEigenvalues.measurable).aemeasurable
+  aemeasurable_snd := (measurable_particleCount hB).aemeasurable
+  map_eq := map_comp_orderedEigenvalues_goeMeasure (measurable_particleCount hB)
+    fun σ x ↦ particleCount_comp_equiv σ x B
 
 /-! ### The matrices built from Gaussian coordinates -/
 

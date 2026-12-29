@@ -9,6 +9,7 @@ public import Mathlib.Data.Int.Interval
 public import Mathlib.MeasureTheory.Integral.IntervalAverage
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Tactic.Linarith
@@ -37,6 +38,8 @@ not belong to any particular application.
   adjacent panels `[a + i h, a + (i + 1) h]` of width `h`.
 * `MonotoneOn.mul_sub_le_intervalIntegral`: the integral of a nondecreasing function from
   `a` to `b` is at least `f a * (b - a)` in either order of the endpoints.
+* `IntervalIntegrable.exists_mul_le_intervalIntegral`: a function integrable on `[a, b]`, `a < b`,
+  has a point `x ∈ (a, b)` with `(b - a) * f x ≤ ∫ t in a..b, f t`.
 * `TauCeti.intervalIntegral.monotoneOn_primitive_of_nonneg`: the primitive `t ↦ ∫ x in a..t, f x`
   of a function that is nonnegative and interval integrable on `[a, b]` is nondecreasing on
   `[a, b]`.
@@ -68,6 +71,8 @@ not belong to any particular application.
   `[a, b]`, with `0 ≤ Y` and `∫ₐᵇ β ≤ B`, then `∫ₐᵇ β y ≤ Y B`.
 * `TauCeti.intervalIntegral.norm_sub_smul_sub_integral_le`: bounding
   `‖(v - u) • c - ∫ t in u..v, g t‖` by `C * |v - u|` when `‖c - g t‖ ≤ C` on `uIoc u v`.
+* `TauCeti.intervalIntegral.norm_sub_inv_smul_integral_le`: a value within `C` of `f` on `(a, b]`
+  is within `C` of the mean `(b - a)⁻¹ • ∫ t in a..b, f t`.
 * `TauCeti.intervalIntegral.sum_integral_lineMap_div`: splitting an interval integral over `a..b`
   as the sum of integrals over the `N + 1` uniform affine subintervals.
 * `TauCeti.intervalIntegral.norm_riemannSum_sub_integral_le`: quantitative error bound for
@@ -124,6 +129,9 @@ not belong to any particular application.
   translate `u ↦ f (u + c)` integrable on `[a - c, b - c]`.
 * `intervalIntegral.integral_of_not_completeSpace`: in an incomplete codomain every interval
   integral is `0`.
+* `ContinuousOn.eqOn_zero_of_intervalIntegral_eq_zero`: for a measure positive on nonempty open
+  sets, a real function continuous on `(a, b)`, interval integrable and almost everywhere
+  nonnegative on `(a, b]`, with integral zero over `a..b`, vanishes on `(a, b)`.
 * `ContinuousLinearEquiv.intervalIntegral_comp_comm`: a continuous linear equivalence commutes
   with interval integrals, with no integrability assumption.
 * `PiLp.ofLp_intervalIntegral`: `WithLp.ofLp` commutes with interval integrals of `PiLp`-valued
@@ -133,6 +141,8 @@ not belong to any particular application.
   interval.
 * `MeasureTheory.LocallyIntegrableOn.intervalIntegrable`: if `f` is locally integrable on a set
   `s` containing `[[x, y]]`, then `f` is interval integrable between `x` and `y`.
+* `MeasureTheory.LocallyIntegrable.intervalIntegrable`: a locally integrable function on `ℝ` is
+  interval integrable between any two points.
 * `LipschitzOnWith.integral_norm_sub_sq_le`: if `N` is `K`-Lipschitz on a set containing the
   values of `y` and `z` on `[a, b]`, then `∫ₐᵇ ‖N (y s) - N (z s)‖² ≤ K² ∫ₐᵇ ‖y s - z s‖²`.
 * `TauCeti.intervalIntegral.tendstoUniformlyOn_riemannSum` and
@@ -163,6 +173,18 @@ theorem MonotoneOn.mul_sub_le_intervalIntegral {f : ℝ → ℝ} {a b : ℝ}
     rw [intervalIntegral.integral_symm, intervalIntegral.integral_symm (f := f), neg_le_neg_iff]
     exact intervalIntegral.integral_mono_on h hi.symm intervalIntegrable_const
       fun _ ht ↦ hf ht (right_mem_Icc.mpr h) ht.2
+
+/-- A function integrable on `[a, b]`, `a < b`, is somewhere in `(a, b)` at most its mean value:
+`(b - a) * f x ≤ ∫ t in a..b, f t`. -/
+theorem IntervalIntegrable.exists_mul_le_intervalIntegral {f : ℝ → ℝ} {a b : ℝ}
+    (hf : IntervalIntegrable f volume a b) (hab : a < b) :
+    ∃ x ∈ Ioo a b, (b - a) * f x ≤ ∫ t in a..b, f t := by
+  obtain ⟨x, hx, h⟩ := exists_le_setAverage (by simpa using hab) measure_Ioo_lt_top.ne
+    ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab.le).1 hf)
+  refine ⟨x, hx, ?_⟩
+  rwa [setAverage_eq, Real.volume_real_Ioo_of_le hab.le, smul_eq_mul,
+    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hab.le,
+    le_inv_mul_iff₀ (sub_pos.2 hab)] at h
 
 /-- An `Lᵖ` function for `1 ≤ p` on a finite measure closed interval is interval integrable
 between its endpoints. -/
@@ -226,6 +248,14 @@ theorem dist_intervalAverage_add_le {E : Type*} [NormedAddCommGroup E] [NormedSp
   rw [intervalIntegral.integral_comp_add_right q s, zero_add, he, two_mul]
   exact div_le_div_of_nonneg_right ((norm_sub_le _ _).trans
     (add_le_add (bound T) (by simpa using bound 0))) hT.le
+
+/-- Reflection symmetry on the averaging window gives equal averages at opposite centers. -/
+theorem intervalAverage_neg_sub_add_of_even {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ℝ → E} {r x : ℝ} (he : ∀ t ∈ uIcc (x - r) (x + r), f (-t) = f t) :
+    ⨍ t in -x - r..-x + r, f t = ⨍ t in x - r..x + r, f t := by
+  have h := intervalIntegral.integral_congr (μ := volume) he
+  rw [intervalIntegral.integral_comp_neg, neg_add', neg_sub', sub_neg_eq_add] at h
+  simp only [interval_average_eq, add_sub_sub_cancel, h]
 
 namespace intervalIntegral
 
@@ -506,6 +536,21 @@ theorem norm_sub_smul_sub_integral_le {E : Type*} [NormedAddCommGroup E]
   rw [← _root_.intervalIntegral.integral_const,
     ← _root_.intervalIntegral.integral_sub intervalIntegrable_const hg]
   exact _root_.intervalIntegral.norm_integral_le_of_norm_le_const hC
+
+/-- A value within `C` of `f` on `(a, b]` is within `C` of the mean of `f` over `[a, b]`. -/
+theorem norm_sub_inv_smul_integral_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {f : ℝ → E} {c : E} {a b C : ℝ} (hab : a < b)
+    (hf : IntervalIntegrable f volume a b) (hC : ∀ u ∈ Ioc a b, ‖f u - c‖ ≤ C) :
+    ‖c - (b - a)⁻¹ • ∫ t in a..b, f t‖ ≤ C := by
+  have hba := sub_pos.2 hab
+  have h := norm_sub_smul_sub_integral_le (c := c) hf fun u hu ↦ by
+    rw [uIoc_of_le hab.le] at hu
+    rw [norm_sub_rev]
+    exact hC u hu
+  rw [abs_of_pos hba] at h
+  rw [← inv_smul_smul₀ hba.ne' c, ← smul_sub, norm_smul, Real.norm_of_nonneg (inv_pos.2 hba).le,
+    inv_mul_le_iff₀ hba, mul_comm]
+  exact h
 
 /-- An interval integral over `a..b` splits as the sum of the integrals over the `N + 1` uniform
 subintervals determined by `AffineMap.lineMap a b (k / (N + 1))`. -/
@@ -1012,7 +1057,29 @@ theorem abs_integral_norm_le_abs_integral_of_norm_le {G : Type*} [NormedAddCommG
     _root_.intervalIntegral.norm_integral_le_abs_of_norm_le (f := fun r ↦ ‖M r‖)
       ((ae_restrict_iff' measurableSet_uIoc).2 (by simpa only [norm_norm] using hMm)) hm
 
+/-- The integral of an affine function is the signed width times its midpoint value. -/
+theorem integral_mul_add (a b c d : ℝ) :
+    ∫ x in a..b, (c * x + d) = (b - a) * (c * ((a + b) / 2) + d) := by
+  have hc : Continuous (fun x : ℝ ↦ c * x) := by fun_prop
+  rw [_root_.intervalIntegral.integral_add (hc.intervalIntegrable _ _) intervalIntegrable_const,
+    _root_.intervalIntegral.integral_const_mul, integral_id,
+    _root_.intervalIntegral.integral_const, smul_eq_mul]
+  ring
+
 end TauCeti.intervalIntegral
+
+/-- For a measure positive on nonempty open sets, a real function continuous on `(a, b)`,
+interval integrable and almost everywhere nonnegative on `(a, b]`, whose integral over `a..b`
+vanishes, vanishes on `(a, b)`. This abstracts the argument in
+`Function.Periodic.eqOn_zero_of_intervalIntegral_eq_zero`. -/
+theorem ContinuousOn.eqOn_zero_of_intervalIntegral_eq_zero {μ : Measure ℝ} [μ.IsOpenPosMeasure]
+    {f : ℝ → ℝ} {a b : ℝ} (hf : ContinuousOn f (Ioo a b)) (hfi : IntervalIntegrable f μ a b)
+    (h0 : 0 ≤ᵐ[μ.restrict (Ioc a b)] f) (h : ∫ x in a..b, f x ∂μ = 0) : EqOn f 0 (Ioo a b) := by
+  rw [← interior_Ioc] at hf ⊢
+  exact hf.eqOn_zero_of_setIntegral_eq_zero hfi.1 h0 (by
+    rcases le_or_gt a b with hab | hab
+    · rwa [← intervalIntegral.integral_of_le hab]
+    · simp [Ioc_eq_empty hab.not_gt])
 
 /-- A continuous linear equivalence commutes with interval integrals of arbitrary functions;
 compare `ContinuousLinearMap.intervalIntegral_comp_comm`, which needs integrability. -/
@@ -1055,6 +1122,12 @@ theorem MeasureTheory.LocallyIntegrableOn.intervalIntegrable {E : Type*}
     (hf : LocallyIntegrableOn f s μ) (hxy : uIcc x y ⊆ s) :
     IntervalIntegrable f μ x y :=
   (hf.integrableOn_compact_subset hxy isCompact_uIcc).intervalIntegrable
+
+/-- A locally integrable function on `ℝ` is interval integrable between any two points. -/
+theorem MeasureTheory.LocallyIntegrable.intervalIntegrable {E : Type*} [NormedAddCommGroup E]
+    {f : ℝ → E} {μ : Measure ℝ} (hf : LocallyIntegrable f μ) (x y : ℝ) :
+    IntervalIntegrable f μ x y :=
+  (hf.locallyIntegrableOn univ).intervalIntegrable (subset_univ _)
 
 /-- If `N` is `K`-Lipschitz on a set that contains the values of `y` and `z` on `[a, b]`, then
 `∫ₐᵇ ‖N (y s) - N (z s)‖² ≤ K² ∫ₐᵇ ‖y s - z s‖²`. -/

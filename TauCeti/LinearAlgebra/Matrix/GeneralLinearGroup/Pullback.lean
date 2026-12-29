@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.Matrix.Pullback
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
 public import TauCeti.RingTheory.LocalRing.Pullback
 public import TauCeti.RingTheory.Pullback
+public import TauCeti.RingTheory.TwoSidedIdeal.Double
 
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
@@ -51,6 +53,9 @@ is not claimed, and is false in general.
 
 ## Main results
 
+* `TauCeti.exists_unitsMap_doubleFst_eq_and_unitsMap_doubleSnd_eq_one`: a matrix in the congruence
+  subgroup `GLₙ(R, I)` lifts to an invertible matrix over the double `R ×_{R/I} R` whose second
+  projection is the identity.
 * `TauCeti.AlgebraicK1.map_pullback_comm_sq`: the square of algebraic `K₁` groups induced by the
   fibre product square commutes.
 * `TauCeti.AlgebraicK1.mayerVietoris_exact`: exactness of
@@ -193,6 +198,32 @@ theorem exists_generalLinearGroup_map_pullback_eq {R A B C n : Type*} [CommRing 
     map_pullbackSnd_map_pullbackRingEquiv_pullbackGLEquiv_symm f g v⟩
 
 end AlgHom
+
+/-! ## Invertible matrices over the double of a ring -/
+
+/-- An invertible matrix congruent to the identity modulo `I` lifts to an invertible matrix over
+the double of `R` along `I` whose two projections are the matrix and the identity, over any ring. -/
+theorem TauCeti.exists_unitsMap_doubleFst_eq_and_unitsMap_doubleSnd_eq_one {n R : Type*}
+    [Fintype n] [DecidableEq n] [Ring R] {I : TwoSidedIdeal R} {g : GL n R}
+    (hg : g ∈ congruenceSubgroupGL n I) :
+    ∃ G : GL n I.double, Units.map I.doubleFst.mapMatrix.toMonoidHom G = g ∧
+      Units.map I.doubleSnd.mapMatrix.toMonoidHom G = 1 := by
+  let q := TwoSidedIdeal.Quotient.mkRingHom I
+  have hq : Units.map (q.mapMatrix (m := n)).toMonoidHom g = 1 :=
+    MonoidHom.mem_ker.1 <| q.mem_ker_unitsMap_mapMatrix_iff.2 fun i j ↦ by
+      simpa [q, TwoSidedIdeal.mem_ker, TwoSidedIdeal.Quotient.eq_zero_iff_mem, -map_sub] using
+        mem_congruenceSubgroupGL_iff.1 hg i j
+  -- The double is the fibre product of two copies of `q`, over which `g` and `1` glue.
+  have hD : q.pullback q = I.double := by
+    ext p
+    simp [q, TwoSidedIdeal.Quotient.eq]
+  obtain ⟨G, hG⟩ := (q.pullbackGLEquiv q n).surjective ⟨(g, 1), by simpa using hq⟩
+  have h₁ := q.coe_pullbackGLEquiv_apply_fst q G
+  have h₂ := q.coe_pullbackGLEquiv_apply_snd q G
+  rw [hG] at h₁ h₂
+  refine ⟨Units.map ((RingEquiv.subringCongr hD).toRingHom.mapMatrix (m := n)).toMonoidHom G,
+    .trans ?_ h₁.symm, .trans ?_ h₂.symm⟩ <;>
+    ext <;> simp
 
 /-! ## The Mayer–Vietoris sequence of algebraic `K₁` -/
 

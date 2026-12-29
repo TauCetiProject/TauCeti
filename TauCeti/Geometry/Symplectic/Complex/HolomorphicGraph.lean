@@ -27,6 +27,8 @@ images of `(1, I)` as `|c₁|² + |c₂|²`.
 
 * `TauCeti.prod_stdComplexSymplecticForm_one_I`: `ω ⊕ ω` on the vectors `(1, a)` and `(I, b)` is
   `1 + Im (conj a b)`.
+* `TauCeti.isOpen_setOf_prod_stdComplexSymplecticForm_pos`: positivity of `ω ⊕ ω` on the images of
+  `(1, I)` is an open condition on real-linear maps `ℂ → ℂ²`.
 * `HasDerivAt.prod_stdComplexSymplecticForm_fderiv`: if `g` has complex derivative `c` at `z`,
   then `ω ⊕ ω` on `(1, Dg 1)` and `(I, Dg I)` is `1 + |c|²`.
 * `DifferentiableAt.prod_stdComplexSymplecticForm_fderiv_pos`: the graph of a complex-differentiable
@@ -56,6 +58,15 @@ theorem prod_stdComplexSymplecticForm_one_I (a b : ℂ) :
   rw [SymplecticForm.prod_apply, stdComplexSymplecticForm_eq_im_conj_mul,
     stdComplexSymplecticForm_eq_im_conj_mul]
   simp
+
+/-- Positivity of `ω ⊕ ω` on the image of the oriented frame `(1, I)` is an open condition on a real
+linear map `ℂ → ℂ²`. -/
+theorem isOpen_setOf_prod_stdComplexSymplecticForm_pos :
+    IsOpen {L : ℂ →L[ℝ] ℂ × ℂ |
+      0 < stdComplexSymplecticForm.prod stdComplexSymplecticForm (L 1) (L Complex.I)} :=
+  isOpen_lt continuous_const (by
+    simp only [SymplecticForm.prod_apply, stdComplexSymplecticForm_eq_im_conj_mul]
+    fun_prop)
 
 end TauCeti
 

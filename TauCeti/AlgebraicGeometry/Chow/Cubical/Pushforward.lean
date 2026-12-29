@@ -116,6 +116,15 @@ lemma cubicalCyclesMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) [UniversallyClosed f] [U
   exact AlgebraicCycle.map_height_comp_of_specializingMap _ _
     (Scheme.Hom.isClosedMap _).specializingMap (Scheme.Hom.isClosedMap _).specializingMap _
 
+/-- In cube degree zero, the identification of cubical cycles with cycles on the base is the
+pushforward along the structure isomorphism of the zero-dimensional cube. -/
+lemma coe_cubicalCyclesZeroEquiv (α : cubicalCycles X j 0) :
+    (cubicalCyclesZeroEquiv X j α : AlgebraicCycle X ℤ) =
+      AlgebraicCycle.map (𝔸(ULift.{u} (Fin 0); X) ↘ X) height height α.val := by
+  ext x
+  obtain ⟨y, rfl⟩ := (𝔸(ULift.{u} (Fin 0); X) ↘ X).surjective x
+  rw [cubicalCyclesZeroEquiv_apply, AlgebraicCycle.map_height_apply_of_isClosedImmersion]
+
 /-- In cube degree zero, the pushforward of cubical cycles is the pushforward `Chow.cyclesMap` of
 cycles on the base. -/
 lemma cubicalCyclesZeroEquiv_cubicalCyclesMap {k : Type u} [Field k] [X.Over (Spec (.of k))]
@@ -124,17 +133,10 @@ lemma cubicalCyclesZeroEquiv_cubicalCyclesMap {k : Type u} [Field k] [X.Over (Sp
     [UniversallyClosed f] (α : cubicalCycles X j 0) :
     cubicalCyclesZeroEquiv Y j (cubicalCyclesMap f j 0 α) =
       cyclesMap k f (cubicalCyclesZeroEquiv X j α) := by
-  -- The identification in degree zero is the pushforward along the projection of the cube.
-  have h (S : Scheme.{u}) (β : cubicalCycles S j 0) :
-      (cubicalCyclesZeroEquiv S j β : AlgebraicCycle S ℤ) =
-        AlgebraicCycle.map (𝔸(ULift.{u} (Fin 0); S) ↘ S) height height β.val := by
-    ext s
-    obtain ⟨y, rfl⟩ := (𝔸(ULift.{u} (Fin 0); S) ↘ S).surjective s
-    rw [cubicalCyclesZeroEquiv_apply, AlgebraicCycle.map_height_apply_of_isClosedImmersion]
   have hs {S T : Scheme.{u}} (g : S ⟶ T) [UniversallyClosed g] : SpecializingMap g :=
     g.isClosedMap.specializingMap
   apply Subtype.ext
-  rw [h, coe_cubicalCyclesMap, coe_cyclesMap, h,
+  rw [coe_cubicalCyclesZeroEquiv, coe_cubicalCyclesMap, coe_cyclesMap, coe_cubicalCyclesZeroEquiv,
     ← AlgebraicCycle.map_height_comp_of_specializingMap _ _ (hs _) (hs _),
     ← AlgebraicCycle.map_height_comp_of_specializingMap _ _ (hs _) (hs _)]
   simp only [map_over]

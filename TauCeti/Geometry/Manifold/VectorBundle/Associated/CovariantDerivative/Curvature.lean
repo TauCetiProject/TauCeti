@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Curvature
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Adjoint
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Smooth
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
+import TauCeti.Geometry.Lie.FundamentalVectorField.Adjoint
 import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
@@ -74,6 +76,8 @@ on `F` be `C²`, so that its infinitesimal action preserves brackets.
   tensor at a point, along the preferred local section of `P`.
 * `TauCeti.AssociatedBundle.curvatureTensor_covariantDerivative_apply_smul`: the curvature tensor
   is linear over the scalars of the representation.
+* `TauCeti.AssociatedBundle.curvatureTensor_covariantDerivative_adjointModule_eq_zero`: a connection
+  form with central curvature induces a flat connection on the adjoint bundle `ad(P)`.
 
 ## References
 
@@ -353,6 +357,37 @@ theorem curvatureTensorLinearMap_apply (hA : PrincipalBundle.IsConnectionForm A)
   (rfl)
 
 end LinearMap
+
+section Adjoint
+
+open TauCeti.Lie (AdjointModule)
+
+/-- **A connection with central curvature is flat on the adjoint bundle.** If the values of the
+curvature `F_Θ` commute with `𝔤`, then the covariant derivative which `Θ` induces on `ad(P)` has
+zero curvature. In particular this holds if `F_Θ = 0`. -/
+theorem curvatureTensor_covariantDerivative_adjointModule_eq_zero [FiniteDimensional ℝ EB]
+    [T2Space B] [FiniteDimensional ℝ EG]
+    [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) IB]
+    {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    {Θ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+    (hΘ : PrincipalBundle.IsConnectionForm Θ)
+    (hcentral : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0) (x : B) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    (covariantDerivative (F := AdjointModule IG G) Θ).curvatureTensor x = 0 := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  have := fun y ↦ nonempty_fiber_of_nonempty G P y
+  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
+  ext u v w
+  obtain ⟨z, rfl⟩ := (mk_bijective (G := G) (F := AdjointModule IG G)
+    ((trivializationAt G P x).symm x 1)).2 w
+  obtain ⟨z, rfl⟩ := (AdjointModule.of (I := IG) (G := G)).surjective z
+  rw [curvatureTensor_covariantDerivative_mk hβ hΘ]
+  refine (congrArg (mk G _) ((AdjointModule.fundamentalLinearMap_of hβ _ z).trans ?_)).trans
+    (mk_zero _)
+  rw [mpullback_apply]
+  exact (congrArg _ (hcentral _ _ z)).trans (map_zero _)
+
+end Adjoint
 
 end Tensor
 
