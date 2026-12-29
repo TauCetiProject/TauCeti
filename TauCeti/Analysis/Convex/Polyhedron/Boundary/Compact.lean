@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Convex.Polyhedron.Boundary
 import TauCeti.Analysis.Convex.Polyhedron.Face
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Topology.Algebra.Affine.Span
 
 /-!
 # Compact convex polyhedra and their frontiers
@@ -16,9 +17,9 @@ A real normed space containing a nonempty bounded convex polyhedron is finite-di
 A common kernel vector of the defining linear parts gives a ray inside the polyhedron,
 so boundedness forces the common kernel to be trivial.
 
-The ambient frontier of a compact convex polyhedron is a finite union of compact convex
-polyhedra. With nonempty interior it is the union of the nonempty proper exposed faces,
-and with empty interior it is the whole polyhedron.
+In a real topological vector space, the ambient frontier of a compact convex polyhedron is a
+finite union of compact convex polyhedra. With nonempty interior it is the union of the nonempty
+proper exposed faces, and with empty interior it is the whole polyhedron.
 -/
 
 public section
@@ -26,6 +27,8 @@ public section
 open Set
 
 namespace TauCeti
+
+section NormedSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {s : Set E}
 
@@ -48,8 +51,13 @@ theorem IsConvexPolyhedron.finiteDimensional_of_isBounded (hs : IsConvexPolyhedr
   rw [add_comm x, ← vadd_eq_add, (g i).map_vadd, map_smul, hvi, smul_zero, zero_vadd]
   exact hx i
 
-/-- The ambient frontier of a compact convex polyhedron in a real normed space is exactly a
-finite union of compact convex polyhedra. -/
+end NormedSpace
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+  [ContinuousAdd E] [ContinuousSMul ℝ E] {s : Set E}
+
+/-- The ambient frontier of a compact convex polyhedron in a real topological vector space is
+exactly a finite union of compact convex polyhedra. -/
 theorem IsConvexPolyhedron.exists_polyhedral_frontier (hs : IsConvexPolyhedron s)
     (hcompact : IsCompact s) :
     ∃ C : Finset (Set E),
@@ -61,8 +69,10 @@ theorem IsConvexPolyhedron.exists_polyhedral_frontier (hs : IsConvexPolyhedron s
       obtain rfl := Finset.mem_singleton.mp hP
       exact ⟨hcompact, hs⟩
     · simp [hs.isClosed.frontier_eq, he]
-  · have hspan : affineSpan ℝ s = ⊤ :=
-      affineSpan_eq_top_of_nonempty_interior (by rwa [hs.convex.convexHull_eq])
+  · have hspan : affineSpan ℝ s = ⊤ := by
+      have : IsTopologicalAddGroup E :=
+        { toContinuousNeg := ContinuousNeg.of_continuousConstSMul ℝ E }
+      exact affineSpan_eq_top_of_interior_nonempty ℝ hne
     have hfrontier : intrinsicFrontier ℝ s = frontier s := by
       rw [intrinsicFrontier, hspan]
       change Subtype.val '' frontier (Subtype.val ⁻¹' s : Set (univ : Set E)) = frontier s
@@ -73,7 +83,7 @@ theorem IsConvexPolyhedron.exists_polyhedral_frontier (hs : IsConvexPolyhedron s
     refine ⟨hfinite.toFinset, ?_, ?_⟩
     · intro P hP
       have hexposed : IsExposed ℝ s P := (hfinite.mem_toFinset.mp hP).1
-      exact ⟨hexposed.isCompact hcompact,
+      exact ⟨hcompact.of_isClosed_subset (hexposed.isClosed hs.isClosed) hexposed.subset,
         hexposed.isExtreme.isConvexPolyhedron hs (hexposed.convex hs.convex)⟩
     · change (⋃ P ∈ (hfinite.toFinset : Set (Set E)), P) = frontier s
       rw [← sUnion_eq_biUnion, hfinite.coe_toFinset, ← hs.intrinsicFrontier_eq_sUnion_isExposed_ne,
