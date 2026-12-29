@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Struve.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Beta.OneSubSq
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
@@ -120,6 +121,22 @@ theorem struveL_eq_integral {ν : ℂ} (hν : -1 / 2 < ν.re) (z : ℂ) :
     ((hasSum_struve_series_integral hν (σ := 1) fun t =>
       (hasSum_sinh (z * t)).congr_fun fun k => by rw [one_pow, one_mul]).congr_fun fun k => ?_)
   rw [one_pow, one_mul]
+
+/-- Poisson's prefactor `2 (z/2)^0 / (√π Γ(½))` is `2/π`. -/
+private theorem poisson_prefactor_zero (z : ℂ) :
+    2 * (z / 2) ^ (0 : ℂ) * ((√π : ℂ) * Gamma (0 + 1 / 2))⁻¹ = 2 / π := by
+  rw [cpow_zero, zero_add, Gamma_one_half_eq_sqrt, mul_self_ofReal_sqrt Real.pi_pos.le]
+  ring
+
+/-- Poisson's integral at order zero: `𝐇₀(z) = (2/π) ∫₀¹ (1 − s²)^{−1/2} sin(zs) ds`. -/
+theorem struveH_zero_eq_integral (z : ℂ) :
+    struveH 0 z = 2 / π * ∫ s in (0 : ℝ)..1, (1 - (s : ℂ) ^ 2) ^ (-(1 / 2) : ℂ) * sin (z * s) := by
+  rw [struveH_eq_integral (by norm_num) z, poisson_prefactor_zero, zero_sub]
+
+/-- Poisson's integral at order zero: `𝐋₀(z) = (2/π) ∫₀¹ (1 − s²)^{−1/2} sinh(zs) ds`. -/
+theorem struveL_zero_eq_integral (z : ℂ) :
+    struveL 0 z = 2 / π * ∫ s in (0 : ℝ)..1, (1 - (s : ℂ) ^ 2) ^ (-(1 / 2) : ℂ) * sinh (z * s) := by
+  rw [struveL_eq_integral (by norm_num) z, poisson_prefactor_zero, zero_sub]
 
 /-- The trigonometric form of Poisson's integral for the Struve function (DLMF 11.5.1): for
 `Re ν > −1/2` and every `z`,

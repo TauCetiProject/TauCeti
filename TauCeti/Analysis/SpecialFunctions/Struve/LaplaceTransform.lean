@@ -19,6 +19,7 @@ import TauCeti.Analysis.SpecialFunctions.Beta.OneSubSq
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Struve.Poisson
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.MeasureTheory.Integral.Exp.Complex
 
 /-!
 # Laplace transforms of the Struve functions of orders zero and one
@@ -76,41 +77,42 @@ open scoped Real
 
 namespace Complex
 
-/-! ### Poisson's integrals at order zero and growth bounds -/
+/-! ### Growth of the order-one Poisson integrals -/
 
-/-- For `x ≥ 0`, the Poisson integral at order one of a kernel bounded by `M` has norm at most
-a constant times `M x`. -/
-private theorem exists_norm_poisson_one_le :
-    ∃ C : ℝ, ∀ {x M : ℝ} {k : ℝ → ℂ}, 0 ≤ x → (∀ t ∈ Icc (0 : ℝ) 1, ‖k t‖ ≤ M) →
+/-- The order-one Poisson prefactor contributes a factor of `x`, which can be absorbed
+by increasing the exponential growth rate from `β` to any `σ > β`. -/
+private theorem exists_norm_poisson_one_le {β σ : ℝ} (h : β < σ) :
+    ∃ C : ℝ, ∀ {x : ℝ} {k : ℝ → ℂ}, 0 ≤ x → (∀ t ∈ Icc (0 : ℝ) 1, ‖k t‖ ≤ Real.exp (β * x)) →
       ‖2 * ((x : ℂ) / 2) ^ (1 : ℂ) * ((√π : ℂ) * Gamma (1 + 1 / 2))⁻¹ *
-        ∫ t in (0 : ℝ)..1, (1 - (t : ℂ) ^ 2) ^ ((1 : ℂ) - 1 / 2) * k t‖ ≤ C * (M * x) := by
+        ∫ t in (0 : ℝ)..1, (1 - (t : ℂ) ^ 2) ^ ((1 : ℂ) - 1 / 2) * k t‖ ≤ C * Real.exp (σ * x) := by
   set w : ℝ → ℂ := fun t => (1 - (t : ℂ) ^ 2) ^ ((1 : ℂ) - 1 / 2)
-  refine ⟨‖((√π : ℂ) * Gamma (1 + 1 / 2))⁻¹‖ * ∫ t in (0 : ℝ)..1, ‖w t‖,
-    fun {x M k} hx hM => ?_⟩
-  have hint := norm_integral_one_sub_sq_cpow_mul_le (s := (1 : ℂ) - 1 / 2) (by norm_num) hM
+  refine ⟨‖((√π : ℂ) * Gamma (1 + 1 / 2))⁻¹‖ * (∫ t in (0 : ℝ)..1, ‖w t‖) / (σ - β),
+    fun {x k} hx hM => ?_⟩
+  have hw : IntervalIntegrable w volume 0 1 :=
+    intervalIntegrable_one_sub_sq_cpow (s := (1 : ℂ) - 1 / 2) (by norm_num)
+  have hint : ‖∫ t in (0 : ℝ)..1, w t * k t‖ ≤ Real.exp (β * x) * ∫ t in (0 : ℝ)..1, ‖w t‖ := by
+    rw [← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.norm_integral_le_of_norm_le zero_le_one
+      (.of_forall fun t ht => ?_) (hw.norm.const_mul _)
+    rw [norm_mul, mul_comm]
+    exact mul_le_mul_of_nonneg_right (hM t (Ioc_subset_Icc_self ht)) (norm_nonneg _)
+  have hσ : 0 < σ - β := sub_pos.mpr h
+  have hx' : x ≤ Real.exp ((σ - β) * x) / (σ - β) := by
+    rw [le_div_iff₀ hσ, mul_comm]
+    linarith [Real.add_one_le_exp ((σ - β) * x)]
+  have hw' : 0 ≤ ∫ t in (0 : ℝ)..1, ‖w t‖ :=
+    intervalIntegral.integral_nonneg zero_le_one fun _ _ => norm_nonneg _
   have h2 : ‖2 * ((x : ℂ) / 2) ^ (1 : ℂ)‖ = x := by
     rw [cpow_one, mul_div_cancel₀ _ two_ne_zero, norm_real, Real.norm_of_nonneg hx]
   rw [norm_mul, norm_mul, h2]
   calc x * ‖((√π : ℂ) * Gamma (1 + 1 / 2))⁻¹‖ * ‖∫ t in (0 : ℝ)..1, w t * k t‖
-      ≤ x * ‖((√π : ℂ) * Gamma (1 + 1 / 2))⁻¹‖ * (M * ∫ t in (0 : ℝ)..1, ‖w t‖) := by
+      ≤ x * ‖((√π : ℂ) * Gamma (1 + 1 / 2))⁻¹‖ * (Real.exp (β * x) * ∫ t in (0 : ℝ)..1, ‖w t‖) := by
         gcongr
-    _ = _ := by ring
-
-/-- Poisson's prefactor `2 (z/2)^0 / (√π Γ(½))` is `2/π`. -/
-private theorem poisson_prefactor_zero (z : ℂ) :
-    2 * (z / 2) ^ (0 : ℂ) * ((√π : ℂ) * Gamma (0 + 1 / 2))⁻¹ = 2 / π := by
-  rw [cpow_zero, zero_add, Gamma_one_half_eq_sqrt, mul_self_ofReal_sqrt Real.pi_pos.le]
-  ring
-
-/-- Poisson's integral at order zero: `𝐇₀(z) = (2/π) ∫₀¹ (1 − s²)^{−1/2} sin(zs) ds`. -/
-private theorem struveH_zero_eq_integral (z : ℂ) :
-    struveH 0 z = 2 / π * ∫ s in (0 : ℝ)..1, (1 - (s : ℂ) ^ 2) ^ (-(1 / 2) : ℂ) * sin (z * s) := by
-  rw [struveH_eq_integral (by norm_num) z, poisson_prefactor_zero, zero_sub]
-
-/-- Poisson's integral at order zero: `𝐋₀(z) = (2/π) ∫₀¹ (1 − s²)^{−1/2} sinh(zs) ds`. -/
-private theorem struveL_zero_eq_integral (z : ℂ) :
-    struveL 0 z = 2 / π * ∫ s in (0 : ℝ)..1, (1 - (s : ℂ) ^ 2) ^ (-(1 / 2) : ℂ) * sinh (z * s) := by
-  rw [struveL_eq_integral (by norm_num) z, poisson_prefactor_zero, zero_sub]
+    _ ≤ Real.exp ((σ - β) * x) / (σ - β) * ‖((√π : ℂ) * Gamma (1 + 1 / 2))⁻¹‖ *
+        (Real.exp (β * x) * ∫ t in (0 : ℝ)..1, ‖w t‖) := by gcongr
+    _ = _ := by
+      rw [sub_mul, Real.exp_sub]
+      field_simp
 
 /-! ### Fubini's theorem and the substitution -/
 
@@ -136,7 +138,7 @@ private theorem hasLaplace_poisson_zero {a b d : ℂ} (hb : |b.re| < a.re) (hd :
       abs_of_pos ht, abs_of_pos hs.1]
     exact mul_le_mul_of_nonneg_right (mul_le_of_le_one_right (abs_nonneg _) hs.2) ht.le
   have hw := intervalIntegrable_one_sub_sq_cpow (s := -(1 / 2 : ℂ)) (by norm_num)
-  convert (hasLaplace_intervalIntegral_mul hb hw hk hkb).const_smul (2 / π : ℂ) using 1
+  convert (hasLaplace_intervalIntegral_mul hb zero_le_one hw hk hkb).const_smul (2 / π : ℂ) using 1
   rw [smul_eq_mul]
   congr 1
   refine intervalIntegral.integral_congr fun s hs => ?_
@@ -213,13 +215,14 @@ theorem hasLaplace_struveH_one {a : ℂ} (ha : 0 < a.re) :
     have h := (continuous_struveH_natCast_sub_one 2).comp continuous_ofReal
     rw [Nat.cast_ofNat, show (2 : ℂ) - 1 = 1 by norm_num] at h
     exact h
-  obtain ⟨C, hC⟩ := exists_norm_poisson_one_le
+  obtain ⟨σ, hσ, hσa⟩ := exists_between ha
+  obtain ⟨C, hC⟩ := exists_norm_poisson_one_le hσ
   have hint : Integrable (fun t : ℝ => exp (-a * t) • struveH 1 t) (volume.restrict (Ioi 0)) := by
-    refine integrable_cexp_neg_mul_of_norm_le 1 hH1.aestronglyMeasurable (β := 0) (C := C)
-      (by simpa using ha) ?_
+    refine integrable_cexp_neg_mul_smul_of_norm_le_mul_exp (M := C) hH1.aestronglyMeasurable
+      ?_ hσa
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
     have ht : 0 < t := ht
-    rw [struveH_eq_integral (by norm_num), zero_mul, Real.exp_zero, pow_one]
+    rw [struveH_eq_integral (by norm_num)]
     exact hC ht.le fun s _ => by simpa using norm_sin_le_exp_abs_im ((t : ℂ) * s)
   have hderiv (t : ℝ) (ht : t ∈ Ioi (0 : ℝ)) :
       HasDerivAt (fun t : ℝ => struveH 0 t) (2 / π + -1 * struveH 1 t) t := by
@@ -265,12 +268,14 @@ theorem hasLaplace_struveL_one {a : ℂ} (ha : 1 < a.re) :
     have h := (continuous_struveL_natCast_sub_one 2).comp continuous_ofReal
     rw [Nat.cast_ofNat, show (2 : ℂ) - 1 = 1 by norm_num] at h
     exact h
-  obtain ⟨C, hC⟩ := exists_norm_poisson_one_le
+  obtain ⟨σ, hσ, hσa⟩ := exists_between ha
+  obtain ⟨C, hC⟩ := exists_norm_poisson_one_le hσ
   have hint : Integrable (fun t : ℝ => exp (-a * t) • struveL 1 t) (volume.restrict (Ioi 0)) := by
-    refine integrable_cexp_neg_mul_of_norm_le 1 hL1.aestronglyMeasurable (β := 1) (C := C) ha ?_
+    refine integrable_cexp_neg_mul_smul_of_norm_le_mul_exp (M := C) hL1.aestronglyMeasurable
+      ?_ hσa
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
     have ht : 0 < t := ht
-    rw [struveL_eq_integral (by norm_num), one_mul, pow_one]
+    rw [struveL_eq_integral (by norm_num)]
     refine hC ht.le fun s hs => (norm_sinh_le_exp_abs_re _).trans (Real.exp_le_exp.mpr ?_)
     simpa [abs_of_nonneg (mul_nonneg ht.le hs.1)] using mul_le_of_le_one_right ht.le hs.2
   have hderiv (t : ℝ) (ht : t ∈ Ioi (0 : ℝ)) :

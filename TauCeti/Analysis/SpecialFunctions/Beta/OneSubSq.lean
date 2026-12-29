@@ -143,15 +143,4 @@ theorem integral_one_sub_sq_cpow_neg_half_mul_comp (G : ℝ → ℂ) :
   refine intervalIntegral.integral_congr fun θ _ => ?_
   simp only [real_smul, cpow_zero, mul_one, ← Real.sin_sq]
 
-/-- Bound a weighted integral of a bounded kernel by the integral of the weight's norm. -/
-theorem norm_integral_one_sub_sq_cpow_mul_le {s : ℂ} (hs : -1 < s.re) {M : ℝ} {k : ℝ → ℂ}
-    (hM : ∀ t ∈ Icc (0 : ℝ) 1, ‖k t‖ ≤ M) :
-    ‖∫ t in (0 : ℝ)..1, (1 - (t : ℂ) ^ 2) ^ s * k t‖ ≤
-      M * ∫ t in (0 : ℝ)..1, ‖(1 - (t : ℂ) ^ 2) ^ s‖ := by
-  rw [← intervalIntegral.integral_const_mul]
-  refine intervalIntegral.norm_integral_le_of_norm_le zero_le_one
-    (.of_forall fun t ht => ?_) ((intervalIntegrable_one_sub_sq_cpow hs).norm.const_mul M)
-  rw [norm_mul, mul_comm]
-  exact mul_le_mul_of_nonneg_right (hM t (Ioc_subset_Icc_self ht)) (norm_nonneg _)
-
 end Complex
