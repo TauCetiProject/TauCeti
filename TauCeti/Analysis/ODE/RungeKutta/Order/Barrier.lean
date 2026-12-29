@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.RungeKutta.Order.Defect
 import TauCeti.Analysis.ODE.RungeKutta.Order.Bound
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # The first Butcher barrier
@@ -59,19 +60,6 @@ namespace ButcherTableau
 
 variable {s p : ℕ} {T : ButcherTableau s}
 
-/-- If at every index but `j` two rows or two columns vanish, then the determinant of the four
-products of a row and a column is zero. -/
-private theorem dotProduct_mul_dotProduct_eq (j : Fin s) {r r' w w' : Fin s → ℝ}
-    (h : ∀ i, i ≠ j → r i = 0 ∧ r' i = 0 ∨ w i = 0 ∧ w' i = 0) :
-    (r ⬝ᵥ w) * (r' ⬝ᵥ w') = (r ⬝ᵥ w') * (r' ⬝ᵥ w) := by
-  have key {x y : Fin s → ℝ} (hxy : ∀ i, i ≠ j → x i = 0 ∨ y i = 0) : x ⬝ᵥ y = x j * y j :=
-    Finset.sum_eq_single j (fun i _ hi ↦ mul_eq_zero.2 (hxy i hi)) (by simp)
-  rw [key fun i hi ↦ (h i hi).imp And.left And.left,
-    key fun i hi ↦ (h i hi).imp And.right And.right,
-    key fun i hi ↦ (h i hi).imp And.left And.right,
-    key fun i hi ↦ (h i hi).imp And.right And.left]
-  ring
-
 /-- The product of the row `bᵀ A ^ k (C - x)` with a column. -/
 private theorem dotProduct_vecMul_mul_sub (c : Fin s → ℝ) (x : ℝ) (k : ℕ) (v : Fin s → ℝ) :
     (fun i ↦ (T.b ᵥ* T.A ^ k) i * (c i - x)) ⬝ᵥ v =
@@ -100,7 +88,7 @@ private theorem IsExplicit.det_products_eq_zero (hT : T.IsExplicit) (c : Fin s �
         T.b ⬝ᵥ (T.A ^ (k + 1) *ᵥ w) := by
   rw [← dotProduct_vecMul_mul_sub, ← dotProduct_vecMul_mul_sub,
     dotProduct_mulVec _ (T.A ^ (k + 1)), dotProduct_mulVec _ (T.A ^ (k + 1))]
-  refine dotProduct_mul_dotProduct_eq j fun i hi ↦ ?_
+  refine dotProduct_mul_dotProduct_eq_of_forall_ne j fun i hi ↦ ?_
   rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hi) with h | h
   · exact .inr ⟨hw i h, hw' i h⟩
   · exact .inl ⟨hT.vecMul_pow_apply_mul_sub_eq_zero c hs (Fin.le_def.2 (by omega)),
