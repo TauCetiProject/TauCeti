@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.WeakForm.PrincipalPart
-public import TauCeti.NumberTheory.ModularForms.ArithmeticSubgroups
 public import TauCeti.Algebra.Ring.Parity
-import TauCeti.GroupTheory.GroupAction.ConjAct
-import Mathlib.Analysis.Complex.Periodic
 
 /-!
 # Laurent parity of weak forms at irregular cusps
@@ -64,40 +61,6 @@ variable {Γ : Subgroup SL(2, ℤ)} {k : ℤ} {f : ℍ → ℂ} {g : SL(2, ℤ)}
 
 namespace IsWeakForm
 
-/-- **Central action and translation.** If `Γ` contains `g (-Tʰ) g⁻¹`, then the translate
-`F = f ∣[k] g` of a weak form satisfies `F (h + τ) = (-1)ᵏ F τ`. -/
-theorem slash_vadd_eq_of_conj_neg_T_pow_mem (hf : ∀ γ ∈ Γ, f ∣[k] γ = f)
-    (hΓ : g * -(ModularGroup.T ^ h) * g⁻¹ ∈ Γ) (τ : ℍ) :
-    (f ∣[k] g) ((h : ℝ) +ᵥ τ) = (-1 : ℂ) ^ k * (f ∣[k] g) τ := by
-  let F : SlashInvariantForm ((ConjAct.toConjAct g⁻¹ • Γ).map (mapGL ℝ)) k :=
-    ⟨f ∣[k] g, fun γ hγ ↦ by
-      rcases hγ with ⟨γ, hγ, rfl⟩
-      have hfix : (f ∣[k] g) ∣[k] γ = f ∣[k] g := by
-        change γ ∈ ConjAct.toConjAct g⁻¹ • Γ at hγ
-        rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, inv_inv,
-          ConjAct.toConjAct_smul] at hγ
-        rw [← SlashAction.slash_mul, show g * γ = g * γ * g⁻¹ * g by group,
-          SlashAction.slash_mul, hf _ hγ]
-      simpa only [ModularForm.SL_slash, Matrix.SpecialLinearGroup.coe_GL_eq_mapGL] using hfix⟩
-  have hmem : -Matrix.GeneralLinearGroup.upperRightHom (h : ℝ) ∈
-      (ConjAct.toConjAct g⁻¹ • Γ).map (mapGL ℝ) := by
-    refine ⟨-(ModularGroup.T ^ h), ?_, ?_⟩
-    · change -(ModularGroup.T ^ h) ∈ ConjAct.toConjAct g⁻¹ • Γ
-      rw [Subgroup.mem_conjAct_smul_iff]
-      simpa using hΓ
-    · rw [mapGL_neg, ModularGroup.mapGL_T_pow_eq_upperRightHom]
-  exact TauCeti.SlashInvariantForm.vadd_apply_of_neg_upperRightHom_mem F hmem τ
-
-/-- If `Γ` contains `g (-Tʰ) g⁻¹`, the translate `f ∣[k] g` has period `2h`. -/
-theorem periodic_slash_two_mul (hf : ∀ γ ∈ Γ, f ∣[k] γ = f)
-    (hΓ : g * -(ModularGroup.T ^ h) * g⁻¹ ∈ Γ) :
-    Periodic ((f ∣[k] g) ∘ ofComplex) ((2 * (h : ℝ) : ℝ) : ℂ) := by
-  rw [TauCeti.UpperHalfPlane.periodic_comp_ofComplex_iff]
-  intro τ
-  rw [two_mul, add_vadd, slash_vadd_eq_of_conj_neg_T_pow_mem hf hΓ,
-    slash_vadd_eq_of_conj_neg_T_pow_mem hf hΓ, ← mul_assoc,
-    TauCeti.neg_one_zpow_mul_neg_one_zpow, one_mul]
-
 /-- If `Γ` contains `g (-Tʰ) g⁻¹`, the cusp function of `f ∣[k] g` at period `2h` is meromorphic
 at `0`. No finiteness of the index is needed. -/
 theorem meromorphicAt_cuspFunction_slash_two_mul (hf : IsWeakForm Γ k f)
@@ -149,14 +112,19 @@ theorem laurentQExpansion_coeff_slash_eq_zero (hf : IsWeakForm Γ k f)
     (hΓ : g * -(ModularGroup.T ^ h) * g⁻¹ ∈ Γ) {n : ℤ} (hn : ¬(Even n ↔ Even k)) :
     (laurentQExpansion (2 * (h : ℝ)) (f ∣[k] g)).coeff n = 0 := by
   have H := hf.neg_one_zpow_mul_laurentQExpansion_coeff_slash hΓ n
-  rcases Int.even_or_odd n with hn' | hn' <;> rcases Int.even_or_odd k with hk | hk
-  · exact absurd ⟨fun _ ↦ hk, fun _ ↦ hn'⟩ hn
-  · rw [hn'.neg_one_zpow, hk.neg_one_zpow] at H
-    linear_combination H / 2
-  · rw [hn'.neg_one_zpow, hk.neg_one_zpow] at H
-    linear_combination -H / 2
-  · exact absurd ⟨fun he ↦ absurd he (Int.not_even_iff_odd.mpr hn'),
-      fun he ↦ absurd he (Int.not_even_iff_odd.mpr hk)⟩ hn
+  exact (mul_eq_mul_right_iff.mp H).resolve_left (by
+    simp only [neg_one_zpow_eq_ite]
+    intro heq
+    apply hn
+    constructor
+    · intro hn'
+      by_contra hk'
+      simp only [hn', hk', ↓reduceIte] at heq
+      norm_num at heq
+    · intro hk'
+      by_contra hn'
+      simp only [hn', hk', ↓reduceIte] at heq
+      norm_num at heq)
 
 /-! ### Positive translations in any weight -/
 
@@ -167,13 +135,7 @@ theorem laurentQExpansion_coeff_slash_eq_zero_of_conj_T_pow_mem
     (hf : IsWeakForm Γ k f) (hΓ : g * ModularGroup.T ^ h * g⁻¹ ∈ Γ)
     {n : ℤ} (hn : ¬ Even n) :
     (laurentQExpansion (2 * (h : ℝ)) (f ∣[k] g)).coeff n = 0 := by
-  have hper : Periodic ((f ∣[k] g) ∘ ofComplex) (h : ℂ) :=
-    UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ by
-      have hT := ModularForm.slash_T_zpow_apply k h (f ∣[k] g) τ
-      rw [zpow_natCast, Int.cast_natCast] at hT
-      rw [← hT, ← SlashAction.slash_mul,
-        show g * ModularGroup.T ^ h = g * ModularGroup.T ^ h * g⁻¹ * g by group,
-        SlashAction.slash_mul, hf.slash_eq _ hΓ]
+  have hper := periodic_slash_of_conj_T_pow_mem hf.slash_eq hΓ
   have hexp := laurentQExpansion_pnat_mul hper
     ((hf.slash g).meromorphicAt_cuspFunction hper) (2 : ℕ+)
   norm_num only [PNat.val_ofNat, Nat.cast_ofNat] at hexp

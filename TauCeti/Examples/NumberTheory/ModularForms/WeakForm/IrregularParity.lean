@@ -29,23 +29,18 @@ open scoped MatrixGroups ModularForm Pointwise
 
 namespace TauCeti.Examples.IrregularParity
 
-/-- Every representative of the cusp `1/2` sees the negative translation `-T`. -/
-theorem conj_mem {γ : SL(2, ℤ)} (hγ : ((γ 1 0 : ℤ) : ZMod 4) = 2) :
-    γ * -(T ^ 1) * γ⁻¹ ∈ Gamma1 4 := by
-  rw [pow_one]
-  exact mul_neg_T_mul_inv_mem_Gamma1_four hγ
-
 /-- At every representative of the cusp `1/2` of `Γ₁(4)`, an odd-weight weak form has vanishing
 Laurent coefficients in even degrees, in `exp (π i τ)`. -/
 example {k : ℤ} (hk : Odd k) {f : ℍ → ℂ} (hf : IsWeakForm (Gamma1 4) k f) {γ : SL(2, ℤ)}
     (hγ : ((γ 1 0 : ℤ) : ZMod 4) = 2) {n : ℤ} (hn : Even n) :
     (laurentQExpansion 2 (f ∣[k] γ)).coeff n = 0 := by
-  have H := hf.laurentQExpansion_coeff_slash_eq_zero (h := 1) (conj_mem hγ) (n := n)
+  have H := hf.laurentQExpansion_coeff_slash_eq_zero (h := 1) (n := n)
+    (by simpa only [pow_one] using mul_neg_T_mul_inv_mem_Gamma1_four hγ)
     (by simp [hn, Int.not_even_iff_odd.mpr hk])
   simpa using H
 
-/-- Representative changes use only periodicity: `-γ` gives the weight sign, and `γ T` gives
-the corresponding root-of-unity twist. -/
+/-- For an odd-weight weak form at this irregular cusp, replacing `γ` by `-γ` negates the
+principal part, while replacing `γ` by `γ T` twists it by the period-two phase. -/
 example {k : ℤ} (hk : Odd k) {f : ℍ → ℂ} (hf : IsWeakForm (Gamma1 4) k f) {γ : SL(2, ℤ)}
     (hγ : ((γ 1 0 : ℤ) : ZMod 4) = 2) :
     principalPart 2 (f ∣[k] (-γ)) = -principalPart 2 (f ∣[k] γ) ∧

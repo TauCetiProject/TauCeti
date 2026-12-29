@@ -162,29 +162,4 @@ theorem ModularGroup.index_zpowers_coe_T_zpow (k : ℤ) :
   rw [Subgroup.index_eq_card]
   exact Nat.card_eq_zero_of_infinite
 
-/-! ### Membership of conjugate negative translations -/
-
-variable {Γ : Subgroup SL(2, ℤ)} {g : SL(2, ℤ)} {h : ℕ}
-
-/-- Replacing `g` by `γ g` with `γ ∈ Γ` does not change whether `Γ` contains `g (-Tʰ) g⁻¹`. -/
-theorem conj_neg_T_pow_mem_mul_left_iff {γ : SL(2, ℤ)} (hγ : γ ∈ Γ) :
-    γ * g * -(ModularGroup.T ^ h) * (γ * g)⁻¹ ∈ Γ ↔ g * -(ModularGroup.T ^ h) * g⁻¹ ∈ Γ := by
-  have he : γ * g * -(ModularGroup.T ^ h) * (γ * g)⁻¹ =
-      γ * (g * -(ModularGroup.T ^ h) * g⁻¹) * γ⁻¹ := by
-    simp only [_root_.mul_inv_rev, mul_assoc]
-  rw [he, Subgroup.mul_mem_cancel_right _ (inv_mem hγ), Subgroup.mul_mem_cancel_left _ hγ]
-
-
-/-- Replacing `g` by `g Tʲ` does not change whether `Γ` contains `g (-Tʰ) g⁻¹`. -/
-theorem conj_neg_T_pow_mem_mul_T_zpow_iff (j : ℤ) :
-    g * ModularGroup.T ^ j * -(ModularGroup.T ^ h) * (g * ModularGroup.T ^ j)⁻¹ ∈ Γ ↔
-      g * -(ModularGroup.T ^ h) * g⁻¹ ∈ Γ := by
-  have hc : ModularGroup.T ^ j * ModularGroup.T ^ h * (ModularGroup.T ^ j)⁻¹ =
-      ModularGroup.T ^ h :=
-    (((Commute.refl ModularGroup.T).zpow_left j).pow_right h).mul_inv_cancel
-  have he : g * ModularGroup.T ^ j * -(ModularGroup.T ^ h) * (g * ModularGroup.T ^ j)⁻¹ =
-      g * -(ModularGroup.T ^ j * ModularGroup.T ^ h * (ModularGroup.T ^ j)⁻¹) * g⁻¹ := by
-    simp only [_root_.mul_inv_rev, mul_neg, neg_mul, mul_assoc]
-  rw [he, hc]
-
 end TauCeti

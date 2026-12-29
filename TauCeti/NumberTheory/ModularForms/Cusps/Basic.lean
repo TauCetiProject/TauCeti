@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.GroupAction.Period
 public import Mathlib.NumberTheory.ModularForms.Cusps
 public import Mathlib.NumberTheory.ModularForms.SlashActions
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # The integer cusp width of a finite-index subgroup
@@ -107,6 +108,51 @@ theorem SlashInvariantForm.vadd_apply_of_neg_upperRightHom_mem
     ModularForm.slash_upperRightHom_apply] at hs
   simpa only [← _root_.inv_zpow, inv_neg_one] using
     (eq_inv_mul_iff_mul_eq₀ (zpow_ne_zero k (by norm_num : (-1 : ℂ) ≠ 0))).mpr hs
+
+namespace IsWeakForm
+
+variable {Γ : Subgroup SL(2, ℤ)} {k : ℤ} {f : ℍ → ℂ} {g : SL(2, ℤ)} {h : ℕ}
+
+/-- If `Γ` contains `g (-Tʰ) g⁻¹`, then the translate `f ∣[k] g` transforms under
+translation by `h` by the weight-parity sign. Only slash invariance is required. -/
+theorem slash_vadd_eq_of_conj_neg_T_pow_mem (hf : ∀ γ ∈ Γ, f ∣[k] γ = f)
+    (hΓ : g * -(ModularGroup.T ^ h) * g⁻¹ ∈ Γ) (τ : ℍ) :
+    (f ∣[k] g) ((h : ℝ) +ᵥ τ) = (-1 : ℂ) ^ k * (f ∣[k] g) τ := by
+  have hcoset : MulOpposite.op (-g) • (Γ : Set SL(2, ℤ)) =
+      MulOpposite.op (g * ModularGroup.T ^ h) • (Γ : Set SL(2, ℤ)) := by
+    apply (rightCoset_eq_iff Γ).mpr
+    simpa only [inv_neg, neg_mul, mul_neg, neg_neg] using hΓ
+  have hslash := (SlashAction.slash_eq_of_rightCoset_eq k hf hcoset).symm
+  have hT := ModularForm.slash_T_zpow_apply k h (f ∣[k] g) τ
+  rw [zpow_natCast, Int.cast_natCast] at hT
+  rw [← hT, ← SlashAction.slash_mul]
+  simp only [hslash, ModularForm.SL_slash_neg, Pi.smul_apply, smul_eq_mul]
+
+/-- If `Γ` contains `g (-Tʰ) g⁻¹`, then the translate `f ∣[k] g` has period `2h`.
+Only slash invariance is required. -/
+theorem periodic_slash_two_mul (hf : ∀ γ ∈ Γ, f ∣[k] γ = f)
+    (hΓ : g * -(ModularGroup.T ^ h) * g⁻¹ ∈ Γ) :
+    Function.Periodic ((f ∣[k] g) ∘ ofComplex) ((2 * (h : ℝ) : ℝ) : ℂ) :=
+  UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ by
+  rw [two_mul, add_vadd, slash_vadd_eq_of_conj_neg_T_pow_mem hf hΓ,
+    slash_vadd_eq_of_conj_neg_T_pow_mem hf hΓ, ← mul_assoc,
+    TauCeti.neg_one_zpow_mul_neg_one_zpow, one_mul]
+
+/-- If `Γ` contains `g Tʰ g⁻¹`, then the translate `f ∣[k] g` has period `h`.
+Only slash invariance is required. -/
+theorem periodic_slash_of_conj_T_pow_mem (hf : ∀ γ ∈ Γ, f ∣[k] γ = f)
+    (hΓ : g * ModularGroup.T ^ h * g⁻¹ ∈ Γ) :
+    Function.Periodic ((f ∣[k] g) ∘ ofComplex) (h : ℂ) :=
+  UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ by
+    have hcoset : MulOpposite.op g • (Γ : Set SL(2, ℤ)) =
+        MulOpposite.op (g * ModularGroup.T ^ h) • (Γ : Set SL(2, ℤ)) :=
+      (rightCoset_eq_iff Γ).mpr hΓ
+    have hslash := (SlashAction.slash_eq_of_rightCoset_eq k hf hcoset).symm
+    have hT := ModularForm.slash_T_zpow_apply k h (f ∣[k] g) τ
+    rw [zpow_natCast, Int.cast_natCast] at hT
+    rw [← hT, ← SlashAction.slash_mul, hslash]
+
+end IsWeakForm
 
 section IntegerCuspWidth
 
