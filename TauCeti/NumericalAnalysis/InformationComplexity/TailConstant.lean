@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import TauCeti.NumericalAnalysis.InformationComplexity.MinimalError
 public import TauCeti.NumericalAnalysis.InformationComplexity.Tractability
-import Mathlib.Analysis.PSeries
-import Mathlib.Order.Interval.Set.Nat
+import Mathlib.Order.Interval.Finset.Nat
+import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
@@ -86,36 +86,30 @@ theorem informationComplexity_closedBall_mul_rpow_le (S : E →L[ℝ] G) (k : �
     (informationComplexity S (closedBall 0 1) univ ε : ℝ≥0∞) * ε ^ r ≤
       k * ε ^ r + ∑' j, if k ≤ j then (S.singularValue j : ℝ≥0∞) ^ r else 0 := by
   set T := ∑' j, if k ≤ j then (S.singularValue j : ℝ≥0∞) ^ r else 0
-  -- The tail indices with `ε ≤ aⱼ(S)` number at most `ε^{-r} T`.
-  set B := {j : ℕ | k ≤ j ∧ ε ≤ S.singularValue j}
-  have hB : B.encard * ε ^ r ≤ T := by
-    calc B.encard * ε ^ r = ∑' _ : B, ε ^ r := (ENNReal.tsum_set_const B _).symm
-      _ ≤ ∑' j : B, if k ≤ j.val then (S.singularValue j.val : ℝ≥0∞) ^ r else 0 :=
-          tsum_le_tsum fun j ↦ by
-            simpa only [j.property.1, ↓reduceIte] using ENNReal.rpow_le_rpow j.property.2 hr
-      _ ≤ T := tsum_comp_le_tsum_of_injective Subtype.val_injective
-          fun j : ℕ ↦ if k ≤ j then (S.singularValue j : ℝ≥0∞) ^ r else 0
-  rcases B.finite_or_infinite with hfin | hinf
-  · -- By antitonicity, `a_{k + #B}(S) < ε`, so `k + #B` functionals suffice.
-    have hlt : (S.singularValue (k + B.ncard) : ℝ≥0∞) < ε := by
-      by_contra! hle
-      have hsub : Icc k (k + B.ncard) ⊆ B := fun j hj ↦
-        ⟨hj.1, hle.trans (ENNReal.coe_le_coe.2 (S.antitone_singularValue hj.2))⟩
-      have := ncard_le_ncard hsub hfin
-      rw [ncard_Icc_nat] at this
-      omega
-    have hn := ENat.toENNReal_le.2 (S.informationComplexity_closedBall_le_of_singularValue_lt hlt)
-    rw [ENat.toENNReal_coe, Nat.cast_add] at hn
-    calc (informationComplexity S (closedBall 0 1) univ ε : ℝ≥0∞) * ε ^ r
-        ≤ (k + B.ncard) * ε ^ r := mul_le_mul_left hn _
-      _ = k * ε ^ r + B.encard * ε ^ r := by
-          rw [add_mul, ← hfin.cast_ncard_eq, ENat.toENNReal_coe]
-      _ ≤ k * ε ^ r + T := add_le_add_right hB _
-  · -- Infinitely many tail indices with `ε ≤ aⱼ(S)` force `T = ⊤` unless `ε ^ r = 0`.
-    rcases eq_or_ne (ε ^ r) 0 with h0 | h0
-    · simp [h0]
-    · have hT : T = ⊤ := top_unique (by simpa [hinf.encard_eq, ENNReal.top_mul h0] using hB)
-      simp [hT]
+  rcases eq_or_ne (ε ^ r) 0 with h0 | h0
+  · simp [h0]
+  rcases eq_or_ne T ⊤ with hT | hT
+  · simp [hT]
+  -- By Markov, the tail indices with `ε ^ r ≤ aⱼ(S) ^ r` number at most `T / ε ^ r`.
+  obtain ⟨hf, hcard⟩ := ENNReal.finset_card_const_le_le_of_tsum_le
+    (a := fun j ↦ if k ≤ j then (S.singularValue j : ℝ≥0∞) ^ r else 0) hT le_rfl h0
+  set m := hf.toFinset.card
+  -- By antitonicity, `a_{k + m}(S) < ε`, so `k + m` functionals suffice.
+  have hlt : (S.singularValue (k + m) : ℝ≥0∞) < ε := by
+    by_contra! hle
+    have hsub : Finset.Icc k (k + m) ⊆ hf.toFinset := fun j hj ↦ by
+      rw [Finset.mem_Icc] at hj
+      simpa [hj.1] using ENNReal.rpow_le_rpow
+        (hle.trans (ENNReal.coe_le_coe.2 (S.antitone_singularValue hj.2))) hr
+    have := Finset.card_le_card hsub
+    rw [Nat.card_Icc] at this
+    omega
+  have hn := ENat.toENNReal_le.2 (S.informationComplexity_closedBall_le_of_singularValue_lt hlt)
+  rw [ENat.toENNReal_coe, Nat.cast_add] at hn
+  calc (informationComplexity S (closedBall 0 1) univ ε : ℝ≥0∞) * ε ^ r
+      ≤ (k + m) * ε ^ r := mul_le_mul_left hn _
+    _ = k * ε ^ r + m * ε ^ r := add_mul _ _ _
+    _ ≤ k * ε ^ r + T := add_le_add_right (ENNReal.mul_le_of_le_div hcard) _
 
 end ContinuousLinearMap
 
@@ -321,10 +315,8 @@ private theorem tailConstant_ne_top_of_forall_le {S : ∀ d, E d →L[ℝ] G d} 
       (linearComplexity S d ε : ℝ≥0∞) ≤ ENNReal.ofReal (C * (d : ℝ) ^ q * ε ^ (-p))) :
     tailConstant S (C + 1) q (2 * q / p) p ≠ ⊤ := by
   set Z : ℝ≥0∞ := ∑' j : ℕ, ENNReal.ofReal (1 / ((j : ℝ) + 1) ^ 2)
-  have hZ : Z ≠ ⊤ := by
-    have hsum : Summable fun j : ℕ ↦ 1 / ((j : ℝ) + 1) ^ 2 := by
-      simpa using (summable_nat_add_iff 1).2 (Real.summable_one_div_nat_pow.2 one_lt_two)
-    exact hsum.tsum_ofReal_ne_top
+  have hZ : Z ≠ ⊤ :=
+    ((Real.summable_one_div_nat_add_pow_iff 1).2 one_lt_two).tsum_ofReal_ne_top
   refine ne_top_of_le_ne_top (b := ENNReal.ofReal ((C ^ 2) ^ (1 / p)) * Z ^ (1 / p))
     (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.rpow_ne_top_of_nonneg (by positivity) hZ))
     (tailConstant_le_iff.2 fun d hd ↦ ?_)
