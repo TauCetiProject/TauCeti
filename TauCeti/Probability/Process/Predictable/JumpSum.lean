@@ -28,10 +28,10 @@ Then for every predictable function `f : ι × Ω → [0, ∞]`,
 `E[∑ s, f(s) d(X' s, X s) ^ p] ≤ ∫ f dν`,
 where the sum is over all times `s > ⊥`.
 
-For `p = 2` both conditions hold for a square-integrable martingale `X` and the Doléans measure `ν`
-of its predictable quadratic variation. The second one is the hypothesis on `ν` in the construction
-of the stochastic integral against `X`, where `ν` is finite. Neither the martingale property nor an
-inner product is used here.
+For `p = 2` both conditions hold for a Hilbert-valued square-integrable martingale `X` and the
+Doléans measure `ν` of its predictable quadratic variation. The second one is the hypothesis on `ν`
+in the construction of the stochastic integral against `X`, where `ν` is finite. Neither the
+martingale property nor an inner product is used here.
 
 The sum over the times is not assumed to be measurable in `ω`, and the inequality holds for its
 outer expectation `TauCeti.outerLIntegral`. This gives the statement for the expectation, and the
@@ -143,17 +143,11 @@ private theorem outerLIntegral_tsum_indicator_le {D : Set (ι × Ω)}
       empty := by simp
       mono := fun {D D'} h ↦ outerLIntegral_mono fun ω ↦ tsum_le_tsum fun s ↦ by
         gcongr
-      iUnion_nat := fun D _ ↦ by
+      iUnion_nat := fun D hD ↦ by
         refine (outerLIntegral_mono fun ω ↦ ?_).trans (outerLIntegral_tsum_le P _)
         rw [tsum_comm]
-        refine tsum_le_tsum fun s ↦ ?_
-        rw [ENNReal.tsum_mul_right]
-        gcongr
-        by_cases h : (s.val, ω) ∈ ⋃ i, D i
-        · obtain ⟨i, hi⟩ := mem_iUnion.1 h
-          refine le_trans ?_ (le_tsum _ i)
-          simp [h, hi]
-        · simp [h] }
+        simp_rw [ENNReal.tsum_mul_right, indicator_iUnion_of_pairwise_disjoint D hD]
+        exact le_rfl }
   obtain ⟨S, hS, hS_univ⟩ := 𝓕.isCountablySpanning_elementarySets
   have hfin (n : ℕ) : ν (S n) ≠ ∞ := by
     rcases 𝓕.mem_elementarySets_iff.1 (hS n) with ⟨A, -, h⟩ | ⟨s, t, A, -, h⟩ <;> rw [h]
@@ -192,9 +186,7 @@ theorem outerLIntegral_tsum_mul_edist_rpow_le {f : ι × Ω → ℝ≥0∞}
   refine @Measurable.ennreal_induction _ 𝓕.predictable
     (fun f ↦ outerLIntegral P (fun ω ↦ ∑' s : Ioi (⊥ : ι), f (s.val, ω) * J ω s) ≤ ∫⁻ q, f q ∂ν)
     (fun c D hD ↦ ?_) (fun f g _ hf _ hfJ hgJ ↦ ?_) (fun f hf hf_mono hfJ ↦ ?_) f hf
-  · have hc (q : ι × Ω) : D.indicator (fun _ ↦ c) q = c * D.indicator 1 q := by
-      by_cases hq : q ∈ D <;> simp [hq]
-    simp_rw [hc, mul_assoc, ENNReal.tsum_mul_left]
+  · simp_rw [← smul_indicator_one_apply, smul_eq_mul, mul_assoc, ENNReal.tsum_mul_left]
     rw [outerLIntegral_const_mul, lintegral_const_mul c
       (measurable_one.indicator (𝓕.predictable_le_prod _ hD)),
       lintegral_indicator_one (𝓕.predictable_le_prod _ hD)]
