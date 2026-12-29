@@ -79,6 +79,9 @@ theorem isTestRoot_iff {i : b.support} {C : P.Component} (hi : P.componentOf i =
   subst hi
   rfl
 
+instance (i : b.support) : Decidable (b.IsTestRoot e i) :=
+  decidable_of_iff _ (isTestRoot_iff rfl).symm
+
 /-- The simple root at the node `k` of a component is a test root exactly when `k` is a test
 node. -/
 @[simp]
