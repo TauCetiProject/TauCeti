@@ -25,6 +25,11 @@ it is `s ↦ H^{1/2} s`, a unitary from the `L²` space of `h₁` to that of `h�
 positive operator with `h₀(H u, v) = h₁(u, v)`. The base need not be compact, and the two `L²`
 spaces need not consist of the same sections.
 
+The construction of `TauCeti.LpSection.metricChangeEquiv` and of its lemmas on representatives and
+on classes is modelled on that of `TauCeti.LpSection.withInducedMetricEquiv` in
+`TauCeti.MeasureTheory.Function.LpSection.InducedMetric`, the isometric equivalence
+`s ↦ (x ↦ G x (s x))` for the metric on `E` induced by `G`.
+
 Over a compact base the identity itself is a continuous linear equivalence between the two `L²`
 spaces, so the two `L²` norms are equivalent: see `TauCeti.LpSection.clmEquivL` and
 `TauCeti.LpSection.exists_norm_clmEquivL_le_and_le`.
