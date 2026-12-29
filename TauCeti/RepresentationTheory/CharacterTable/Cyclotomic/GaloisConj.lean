@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.Cyclotomic.PowerTwist
-import TauCeti.Data.ZMod.Units
-import TauCeti.NumberTheory.Cyclotomic.Aut
+import TauCeti.Algebra.Group.Exponent
 
 /-!
 # Galois conjugate irreducible characters
@@ -49,11 +48,8 @@ def galoisConjSetoid : Setoid (irreducibleCharacters k G) where
     refine ⟨fun χ ↦ ⟨1, Nat.coprime_one_left _, fun g ↦ by rw [pow_one]⟩, ?_, ?_⟩
     · rintro χ ψ ⟨n, hn, h⟩
       -- The inverse of `n` modulo the exponent undoes the power.
-      have hm := ZMod.mul_val_inv_modEq_one hn
-      rw [mul_comm] at hm
-      refine ⟨((n : ZMod (Monoid.exponent G))⁻¹).val, Nat.coprime_of_mul_modEq_one n hm,
-        fun g ↦ ?_⟩
-      rw [h, ← pow_mul, pow_eq_pow_of_modEq hm (Monoid.pow_exponent_eq_one g), pow_one]
+      obtain ⟨m, hm, hnm⟩ := Monoid.exists_coprime_forall_pow_mul_eq_self hn.symm
+      exact ⟨m, hm.symm, fun g ↦ by rw [h, ← pow_mul, mul_comm, hnm]⟩
     · rintro χ ψ θ ⟨n, hn, h⟩ ⟨m, hm, h'⟩
       exact ⟨m * n, hm.mul_left hn, fun g ↦ by rw [h', h, pow_mul]⟩
 
@@ -92,15 +88,9 @@ theorem galoisConjSetoid_iff_exists_cyclotomicIrreducibleCharacterAction
       ∃ σ : Gal(K/ℚ), hζ.cyclotomicIrreducibleCharacterAction hG σ χ = ψ := by
   constructor
   · rintro ⟨m, hm, h⟩
-    -- Lift the exponent to a unit modulo `n`, and the unit to an automorphism.
-    obtain ⟨a, ha, ham⟩ := hm.exists_coprime_modEq (NeZero.ne n)
-    obtain ⟨σ, hσ⟩ := hζ.autToPow_surjective
-      (Polynomial.cyclotomic.irreducible_rat (NeZero.pos n)) (ZMod.unitOfCoprime a ha)
-    refine ⟨σ, Subtype.ext <| funext fun g ↦ ?_⟩
-    rw [IsPrimitiveRoot.cyclotomicIrreducibleCharacterAction_apply, h, hσ,
-      ZMod.coe_unitOfCoprime, ZMod.val_natCast]
-    exact congrArg _ (pow_eq_pow_of_modEq (((Nat.mod_modEq a n).of_dvd hG).trans ham)
-      (Monoid.pow_exponent_eq_one g))
+    obtain ⟨σ, hσ⟩ :=
+      hζ.exists_cyclotomicIrreducibleCharacterAction_apply_eq_apply_pow (L := L) hG hm
+    exact ⟨σ, Subtype.ext <| funext fun g ↦ (hσ χ g).trans (h g).symm⟩
   · rintro ⟨σ, rfl⟩
     exact ⟨_, (ZMod.val_coe_unit_coprime _).coprime_dvd_right hG,
       IsPrimitiveRoot.cyclotomicIrreducibleCharacterAction_apply hζ hG σ χ⟩

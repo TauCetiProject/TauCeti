@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.GroupTheory.Exponent
 public import Mathlib.LinearAlgebra.FreeModule.ModN
 public import TauCeti.Algebra.Group.Coprime
+import TauCeti.Data.Nat.ModEq
 
 /-!
 # Multiplication by a natural number coprime to an exponent
@@ -43,8 +44,8 @@ latter making the reduction `M` itself (`TauCeti.modNEquiv`).
 * `TauCeti.torsionBy_eq_top_of_forall_nsmul_eq_zero`,
   `TauCeti.range_lsmul_eq_bot_of_forall_nsmul_eq_zero`: at the exponent itself everything is torsion
   and multiplication is zero.
-* `Monoid.exists_forall_pow_mul_eq_self`: a natural number coprime to the exponent of a monoid is
-  invertible modulo that exponent.
+* `Monoid.exists_coprime_forall_pow_mul_eq_self`: a natural number coprime to the exponent of a
+  monoid is invertible modulo that exponent, by a number that is again coprime to it.
 -/
 
 public section
@@ -160,14 +161,11 @@ end Torsion
 
 end TauCeti
 
-/-- A natural number coprime to the exponent of a monoid is invertible modulo the exponent, so
-that `g ^ (n * m) = g` for all `g`. -/
-theorem Monoid.exists_forall_pow_mul_eq_self {M : Type*} [Monoid M] {n : ℕ}
-    (hn : (Monoid.exponent M).Coprime n) : ∃ m : ℕ, ∀ g : M, g ^ (n * m) = g := by
-  by_cases he : Monoid.exponent M = 0
-  · rw [he, Nat.coprime_zero_left] at hn
-    exact ⟨1, by simp [hn]⟩
-  · obtain ⟨m, -, hm⟩ := Nat.exists_mul_mod_eq_of_coprime 1 hn.symm he
-    refine ⟨m, fun g ↦ ?_⟩
-    have hg := Monoid.pow_exponent_eq_one g
-    rw [pow_eq_pow_mod _ hg, hm, ← pow_eq_pow_mod _ hg, pow_one]
+/-- A natural number coprime to the exponent of a monoid is invertible modulo the exponent, by a
+number that is again coprime to the exponent, so that `g ^ (n * m) = g` for all `g`. -/
+theorem Monoid.exists_coprime_forall_pow_mul_eq_self {M : Type*} [Monoid M] {n : ℕ}
+    (hn : (Monoid.exponent M).Coprime n) :
+    ∃ m : ℕ, (Monoid.exponent M).Coprime m ∧ ∀ g : M, g ^ (n * m) = g := by
+  obtain ⟨m, hm, hnm⟩ := hn.symm.exists_coprime_mul_modEq_one
+  exact ⟨m, hm.symm, fun g ↦ by
+    rw [pow_eq_pow_of_modEq hnm (Monoid.pow_exponent_eq_one g), pow_one]⟩

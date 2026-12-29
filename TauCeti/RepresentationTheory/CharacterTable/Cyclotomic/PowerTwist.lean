@@ -9,7 +9,9 @@ public import Mathlib.NumberTheory.Cyclotomic.Gal
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 public import TauCeti.NumberTheory.Cyclotomic.Adjoin
 public import TauCeti.RepresentationTheory.CharacterTable.Cyclotomic.Action
+import TauCeti.Algebra.Group.Exponent
 import TauCeti.Data.ZMod.Units
+import TauCeti.NumberTheory.Cyclotomic.Aut
 
 /-!
 # Power-map twists of irreducible characters
@@ -28,6 +30,9 @@ characteristic zero. It is the image of `χ` under the cyclotomic Galois action 
 
 ## Main results
 
+* `IsPrimitiveRoot.exists_cyclotomicIrreducibleCharacterAction_apply_eq_apply_pow`: for `j` coprime
+  to the exponent of `G`, some automorphism of a normal extension of `ℚ` containing the requisite
+  roots of unity acts on every irreducible character by `χ ↦ χ^{(j)}`.
 * `TauCeti.apply_pow_mem_irreducibleCharacters`: `χ^{(j)}` is irreducible for `j` coprime to the
   exponent of `G`.
 -/
@@ -35,6 +40,27 @@ characteristic zero. It is the image of `χ` under the cyclotomic Galois action 
 public section
 
 namespace TauCeti
+
+/-- **Power maps come from the Galois group.** Let `K` be a normal extension of `ℚ` containing a
+primitive `n`-th root of unity, with `n` a multiple of the exponent of the finite group `G`. For
+every `j` coprime to the exponent of `G`, some automorphism of `K` sends each irreducible character
+`χ` of `G` over an algebraically closed extension of `K` to `g ↦ χ(g ^ j)`. -/
+theorem _root_.IsPrimitiveRoot.exists_cyclotomicIrreducibleCharacterAction_apply_eq_apply_pow
+    {K L G : Type*} [Field K] [Field L] [Algebra K L] [CharZero K] [Normal ℚ K]
+    [Group G] [Finite G] [IsAlgClosed L] {n : ℕ} [NeZero n] {ζ : K}
+    (hζ : IsPrimitiveRoot ζ n) (hG : Monoid.exponent G ∣ n) {j : ℕ}
+    (hj : j.Coprime (Monoid.exponent G)) :
+    ∃ σ : Gal(K/ℚ), ∀ (χ : irreducibleCharacters L G) (g : G),
+      (hζ.cyclotomicIrreducibleCharacterAction hG σ χ : G → L) g = (χ : G → L) (g ^ j) := by
+  -- Lift the exponent to a unit modulo `n`, and the unit to an automorphism.
+  obtain ⟨a, ha, haj⟩ := hj.exists_coprime_modEq (NeZero.ne n)
+  obtain ⟨σ, hσ⟩ := hζ.autToPow_surjective
+    (Polynomial.cyclotomic.irreducible_rat (NeZero.pos n)) (ZMod.unitOfCoprime a ha)
+  refine ⟨σ, fun χ g ↦ ?_⟩
+  rw [IsPrimitiveRoot.cyclotomicIrreducibleCharacterAction_apply, hσ, ZMod.coe_unitOfCoprime,
+    ZMod.val_natCast]
+  exact congrArg _ (pow_eq_pow_of_modEq (((Nat.mod_modEq a n).of_dvd hG).trans haj)
+    (Monoid.pow_exponent_eq_one g))
 
 variable {k G : Type*} [Field k] [IsAlgClosed k] [CharZero k] [Group G] [Finite G]
 
@@ -46,32 +72,23 @@ theorem apply_pow_mem_irreducibleCharacters {χ : G → k} (hχ : χ ∈ irreduc
   obtain ⟨K, -, _, -⟩ :=
     HasEnoughRootsOfUnity.exists_intermediateField_isCyclotomicExtension ℚ (M := k)
       (Monoid.exponent G)
+  have := IsCyclotomicExtension.isGalois {Monoid.exponent G} ℚ K
   have hζ := IsCyclotomicExtension.zeta_spec (Monoid.exponent G) ℚ K
-  have hirr := Polynomial.cyclotomic.irreducible_rat (NeZero.pos (Monoid.exponent G))
-  let σ := (IsCyclotomicExtension.autEquivPow K hirr).symm (ZMod.unitOfCoprime j hj)
-  have hσ : (hζ.autToPow ℚ σ : ZMod (Monoid.exponent G)).val = j % Monoid.exponent G := by
-    rw [← IsCyclotomicExtension.autEquivPow_apply _ hirr, MulEquiv.apply_symm_apply,
-      ZMod.coe_unitOfCoprime, ZMod.val_natCast]
-  convert (hζ.cyclotomicIrreducibleCharacterAction (L := k) dvd_rfl σ ⟨χ, hχ⟩).property using 1
-  funext g
-  rw [IsPrimitiveRoot.cyclotomicIrreducibleCharacterAction_apply, hσ,
-    ← Monoid.pow_eq_mod_exponent]
+  obtain ⟨σ, hσ⟩ :=
+    hζ.exists_cyclotomicIrreducibleCharacterAction_apply_eq_apply_pow (L := k) dvd_rfl hj
+  rw [← funext (hσ ⟨χ, hχ⟩)]
+  exact (hζ.cyclotomicIrreducibleCharacterAction dvd_rfl σ ⟨χ, hχ⟩).property
 
 /-- **Power maps permute the irreducible characters**: for `n` prime to the exponent of the finite
 group `G`, the permutation `χ ↦ (g ↦ χ(g ^ n))`. It is the counterpart on characters of the
 permutation `ConjClasses.powEquiv` of the conjugacy classes. -/
 noncomputable def powEquivIrreducibleCharacters {n : ℕ} (hn : n.Coprime (Monoid.exponent G)) :
     irreducibleCharacters k G ≃ irreducibleCharacters k G :=
-  have hm := ZMod.mul_val_inv_modEq_one hn
+  have hm := (Monoid.exists_coprime_forall_pow_mul_eq_self hn.symm).choose_spec
   { toFun χ := ⟨_, apply_pow_mem_irreducibleCharacters χ.property hn⟩
-    invFun χ := ⟨_, apply_pow_mem_irreducibleCharacters χ.property
-      (Nat.coprime_of_mul_modEq_one n (by rwa [mul_comm] at hm))⟩
-    left_inv χ := Subtype.ext <| funext fun g ↦ by
-      simp only [← pow_mul]
-      rw [mul_comm, pow_eq_pow_of_modEq hm (Monoid.pow_exponent_eq_one g), pow_one]
-    right_inv χ := Subtype.ext <| funext fun g ↦ by
-      simp only [← pow_mul]
-      rw [pow_eq_pow_of_modEq hm (Monoid.pow_exponent_eq_one g), pow_one] }
+    invFun χ := ⟨_, apply_pow_mem_irreducibleCharacters χ.property hm.1.symm⟩
+    left_inv χ := Subtype.ext <| funext fun g ↦ by simp only [← pow_mul, mul_comm _ n, hm.2]
+    right_inv χ := Subtype.ext <| funext fun g ↦ by simp only [← pow_mul, hm.2] }
 
 /-- The value formula for `TauCeti.powEquivIrreducibleCharacters`. -/
 @[simp]

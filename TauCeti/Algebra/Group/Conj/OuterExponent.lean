@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.Conj.CoprimePow
 public import TauCeti.Data.ZMod.Units
+import TauCeti.Data.Nat.ModEq
 
 /-!
 # The outer exponent of a monoid
@@ -247,10 +248,7 @@ theorem isConjPowModulus_iff_pow_eq_self {e : ℕ} :
     fun h a b ha hb hab C ↦ ?_⟩
   -- With `b'` an inverse of `b` modulo the exponent `d`, the power `a b'` fixes every class: it
   -- agrees modulo `d` with some `c ≡ 1 [MOD e]`. Then `C ^ a = (C ^ b) ^ (a b') = C ^ b`.
-  set b' := ((b : ZMod (exponent M))⁻¹).val
-  have hbb' : b * b' ≡ 1 [MOD exponent M] := ZMod.mul_val_inv_modEq_one hb
-  have hb' : b'.Coprime (exponent M) :=
-    Nat.coprime_of_mul_modEq_one b (by rwa [mul_comm] at hbb')
+  obtain ⟨b', hb', hbb'⟩ := hb.exists_coprime_mul_modEq_one
   have hab' : a * b' ≡ 1 [MOD (exponent M).gcd e] :=
     ((hab.of_dvd (Nat.gcd_dvd_right _ e)).mul_right b').trans
       (hbb'.of_dvd (Nat.gcd_dvd_left _ e))

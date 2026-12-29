@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.RationalGroup
+import TauCeti.Data.Nat.ModEq
 import TauCeti.Data.ZMod.Units
 
 /-!
@@ -59,12 +60,10 @@ def divisionSetoid : Setoid G where
     refine ⟨fun x ↦ ⟨1, Nat.coprime_one_left _, by rw [pow_one]⟩, ?_, ?_⟩
     · rintro x y ⟨n, hn, hxy⟩
       -- The inverse of `n` modulo the common order of `x` and `y` undoes the power.
-      have hm := ZMod.mul_val_inv_modEq_one hn
-      refine ⟨((n : ZMod (orderOf x))⁻¹).val, ?_, ?_⟩
-      · rw [← hxy.orderOf_eq, hn.symm.orderOf_pow]
-        exact Nat.coprime_of_mul_modEq_one n (by rwa [mul_comm] at hm)
-      · have h := (hxy.pow ((n : ZMod (orderOf x))⁻¹).val).symm
-        rwa [← pow_mul, pow_eq_pow_iff_modEq.2 hm, pow_one] at h
+      obtain ⟨m, hm, hnm⟩ := hn.exists_coprime_mul_modEq_one
+      refine ⟨m, by rwa [← hxy.orderOf_eq, hn.symm.orderOf_pow], ?_⟩
+      have h := (hxy.pow m).symm
+      rwa [← pow_mul, pow_eq_pow_iff_modEq.2 hnm, pow_one] at h
     · rintro x y z ⟨n, hn, hxy⟩ ⟨m, hm, hyz⟩
       rw [← hxy.orderOf_eq, hn.symm.orderOf_pow] at hm
       exact ⟨n * m, hn.mul_left hm, pow_mul x n m ▸ (hxy.pow m).trans hyz⟩
