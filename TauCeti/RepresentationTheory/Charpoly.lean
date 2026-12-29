@@ -50,6 +50,9 @@ eigenvalues of arithmetic and geometric Frobenius.
   multiplicative on products, and inverted by passing to the contragredient representation.
 * `Representation.charpoly_apply_mul_comm` and `Representation.charpoly_apply_conj`: cyclic and
   conjugation invariance.
+* `Representation.coeff_charpoly_mem_of_forall_dual_apply_mem`: if the matrix coefficients of a
+  representation lie in an algebra of functions, then so do the coefficients of its characteristic
+  polynomial.
 * `Representation.charpoly_prod_apply`: multiplicativity on products.
 * `Representation.charpoly_trivial_apply`: the characteristic polynomial of the trivial
   representation.
@@ -156,6 +159,26 @@ variable (ρ) in
 theorem charpoly_apply_mul_comm (g h : G) : (ρ (g * h)).charpoly = (ρ (h * g)).charpoly := by
   rw [map_mul, map_mul]
   exact LinearMap.charpoly_comp_comm (ρ h) (ρ g) rfl
+
+variable (ρ) in
+/-- If the matrix coefficients `g ↦ f (ρ g v)` of a representation `ρ` on a finite free module lie
+in a subalgebra `A` of the functions on `G`, then so do the coefficients of the characteristic
+polynomial of `ρ g`. -/
+theorem coeff_charpoly_mem_of_forall_dual_apply_mem {A : Subalgebra R (G → R)}
+    (hρ : ∀ (f : Module.Dual R V) (v : V), (fun g => f (ρ g v)) ∈ A) (i : ℕ) :
+    (fun g => (ρ g).charpoly.coeff i) ∈ A := by
+  classical
+  let b := Module.Free.chooseBasis R V
+  -- The matrix of `ρ`, with entries in `A`.
+  let M : Matrix _ _ A := Matrix.of fun p q => ⟨_, hρ (b.coord p) (b q)⟩
+  convert (M.charpoly.coeff i).property using 1
+  funext g
+  let ev : A →+* R := (Pi.evalRingHom (fun _ : G => R) g).comp A.subtype
+  have hM : M.map ev = LinearMap.toMatrix b b (ρ g) := by
+    ext p q
+    simp [M, ev, LinearMap.toMatrix_apply]
+  rw [← LinearMap.charpoly_toMatrix (ρ g) b, ← hM, Matrix.charpoly_map, coeff_map]
+  simp [ev]
 
 variable (ρ σ) in
 /-- The characteristic polynomial is multiplicative on products of representations. -/
