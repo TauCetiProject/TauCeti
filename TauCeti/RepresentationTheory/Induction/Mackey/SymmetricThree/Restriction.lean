@@ -140,10 +140,12 @@ theorem nonempty_iso_resFDRep_indFDRep_sign_stabilizer_perm_fin_three [NeZero (2
   rw [nonempty_fdRepIso_iff, Subgroup.resFDRep_ρ]
   let e := (indFDRepSignStabilizerEquivFinThree k a).res (H).subtype
   let T := FDRep.of (Representation.trivial k H k)
+  let s := FDRep.isoToEquiv (eqToIso (FDRep.ofLinearCharacter_def χ))
   let b := (FDRep.biprodEquivProd T (A ⊞ A)).trans
-    ((Representation.Equiv.refl T.ρ).prodCongr (FDRep.biprodEquivProd A A))
+    ((Representation.Equiv.refl T.ρ).prodCongr
+      ((FDRep.biprodEquivProd A A).trans (s.prodCongr s)))
   refine ⟨(e.trans ?_).trans b.symm⟩
-  simp only [T, FDRep.ofLinearCharacter_def, FDRep.of_ρ']
+  simp only [T, FDRep.of_ρ']
   -- The difference of the exchanged coordinates is fixed; their sum and the
   -- coordinate at the fixed point both transform by sign.
   let p := (MonoidAlgebra.basis (Fin 3) k).coord
@@ -176,6 +178,8 @@ theorem nonempty_iso_resFDRep_indFDRep_sign_stabilizer_perm_fin_three [NeZero (2
   · have hidx : ∀ i : Fin 3, i + 1 ≠ i + 2 := by decide
     have hfix : Equiv.swap (a + 1) (a + 2) a = a := swap_mem_stabilizer_perm_fin_three a
     rw [hx, Representation.charTwist_apply_apply, signLinearCharacter_swap (hidx a)]
-    simp [Equiv.Perm.smul_def, hfix, sub_eq_add_neg, add_comm]
+    simp only [Units.val_neg, Units.val_one, MonoidAlgebra.coeff_smul_apply, smul_eq_mul,
+      neg_one_mul, Representation.coeff_ofMulAction, Equiv.swap_inv, Equiv.Perm.smul_def,
+      Equiv.swap_apply_left, Equiv.swap_apply_right, hfix, neg_sub_neg, neg_add_rev]
 
 end TauCeti
