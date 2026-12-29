@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.Flow.SpanningFamily
 import TauCeti.Geometry.Manifold.Morse.PseudoGradient.SublevelSaturated
 import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Generic
 import TauCeti.Geometry.Manifold.SmoothApprox.Basic
+import TauCeti.Topology.Algebra.MulAction.Basic
 
 /-!
 # Perturbing a homotopy between maps of sublevels to a Morse–Smale homotopy
@@ -101,18 +102,16 @@ theorem exists_isParametrizedMorseSmaleMap_homotopicWith (hX₀ : IsAdaptedPseud
   have hψ := contMDiff_orderedFlowOf_uncurry le_top hV hc
   have hcont := hψ.continuous
   have h0 (x : M') : orderedFlowOf V 0 x = x := congrFun (orderedFlowOf_zero V) x
-  -- For small times the ordered flow keeps the image of `K` in `U`.
-  have hsmall : ∀ᶠ t in 𝓝 (0 : Fin k → ℝ), ∀ q ∈ (Icc (0 : ℝ) 1) ×ˢ K,
-      orderedFlowOf V t (g q) ∈ U :=
-    (isCompact_Icc.prod hK).eventually_forall_of_forall_eventually fun q hq ↦
-      (hcont.comp (continuous_fst.prodMk (g.continuous.comp continuous_snd))).continuousAt
-        (hU.mem_nhds (by simpa [h0] using hgK ⟨q.1, hq.1⟩ q.2 hq.2))
-  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1 hsmall
+  -- For small times the ordered flow, run up to any fraction of them, keeps `g([0, 1] × K)` in `U`.
+  have hsmall := (isCompact_Icc.prod hK).eventually_forall_smul_mem
+    (isCompact_Icc (a := (0 : ℝ)) (b := 1)) hU
+    (F := fun p : (Fin k → ℝ) × (ℝ × M) ↦ orderedFlowOf V p.1 (g p.2))
+    (hcont.comp (continuous_fst.prodMk (g.continuous.comp continuous_snd)))
+    fun q hq ↦ by simpa [h0] using hgK ⟨q.1, hq.1⟩ q.2 hq.2
   -- For times arbitrarily close to zero, the ordered flow damped at the ends makes `g` Morse–Smale.
   have hMS := hX₀.frequently_isParametrizedMorseSmaleMap_orderedFlowOf hX₁ hf₀ hf₁
     (H := fun l y ↦ g (l, y)) hg hV hsurj
-  obtain ⟨t, ht, htε⟩ := (hMS.and_eventually (Metric.ball_mem_nhds 0 hε)).exists
-  rw [dist_zero_right] at htε
+  obtain ⟨t, ht, htU⟩ := (hMS.and_eventually hsmall).exists
   have hβ : ContDiff ℝ ∞ fun l : ℝ ↦ (l * (1 - l)) • t := by fun_prop
   have hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') ∞
       (uncurry fun l y ↦ orderedFlowOf V ((l * (1 - l)) • t) (g (l, y))) :=
@@ -128,14 +127,10 @@ theorem exists_isParametrizedMorseSmaleMap_homotopicWith (hX₀ : IsAdaptedPseud
       map_zero_left p := by simp [h0, Prod.map]
       map_one_left p := by simp [Φ]
       prop' s := ⟨fun x ↦ by simp [h0, hg₀], fun x ↦ by simp [h0, hg₁],
-        fun l x hx ↦ hball _ ?_ (l, x) ⟨l.property, hx⟩⟩ }⟩⟩
-  have hl : 0 ≤ (l : ℝ) * (1 - l) :=
-    mul_nonneg (unitInterval.nonneg l) (unitInterval.one_sub_nonneg l)
-  have hl' : (l : ℝ) * (1 - l) ≤ 1 := by nlinarith [sq_nonneg (l : ℝ), unitInterval.le_one l]
-  rw [mem_ball_zero_iff, smul_smul, norm_smul]
-  refine (mul_le_of_le_one_left (norm_nonneg t) ?_).trans_lt htε
-  rw [Real.norm_of_nonneg (mul_nonneg (unitInterval.nonneg s) hl)]
-  exact (mul_le_of_le_one_left hl (unitInterval.le_one s)).trans hl'
+        fun l x hx ↦ ?_⟩ }⟩⟩
+  have hs := unitInterval.mul_mem s.property
+    (unitInterval.mul_mem l.property (unitInterval.symm l).property)
+  simpa [smul_smul] using htU _ hs (l, x) ⟨l.property, hx⟩
 
 /-- **Morse–Smale perturbations of a homotopy between maps of regions, with fixed ends.** Let `f₀`
 and `f₁` be Morse functions on closed manifolds `M` and `M'` with adapted pseudo-gradients, and let

@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.Flow.SpanningFamily
 import TauCeti.Geometry.Manifold.Morse.PseudoGradient.SublevelSaturated
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.OrderedFlow
 import TauCeti.Geometry.Manifold.SmoothApprox.Basic
+import TauCeti.Topology.Algebra.MulAction.Basic
 import TauCeti.Topology.Homotopy.Trans
 
 /-!
@@ -94,24 +95,20 @@ theorem exists_homotopy_forall_isMorseSmaleMap {ι : Sort*} [Countable ι] {F₀
   have hΨ := contMDiff_orderedFlowOf_uncurry le_top hV hc
   have hcont := hΨ.continuous
   have h0 (x : M') : orderedFlowOf V 0 x = x := congrFun (orderedFlowOf_zero V) x
-  -- For small times the ordered flow keeps `g(K)` in `U`.
-  have hsmall : ∀ᶠ t in 𝓝 (0 : Fin k → ℝ), ∀ x ∈ K, orderedFlowOf V t (g x) ∈ U :=
-    hK.eventually_forall_of_forall_eventually fun x hx ↦
-      (hcont.comp (continuous_fst.prodMk (g.continuous.comp continuous_snd))).continuousAt
-        (hU.mem_nhds (by simpa [h0] using hKU hx))
-  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1 hsmall
+  -- For small times the ordered flow, run up to any fraction of them, keeps `g(K)` in `U`.
+  have hsmall := hK.eventually_forall_smul_mem (isCompact_Icc (a := (0 : ℝ)) (b := 1)) hU
+    (F := fun p : (Fin k → ℝ) × M ↦ orderedFlowOf V p.1 (g p.2))
+    (hcont.comp (continuous_fst.prodMk (g.continuous.comp continuous_snd)))
+    fun x hx ↦ by simpa [h0] using hKU hx
   -- For times arbitrarily close to zero, `g` followed by the ordered flow is Morse–Smale.
   have hMS := frequently_forall_isMorseSmaleMap_orderedFlowOf_comp hZ₀ hZ₁ hF₀ hF₁ hg hV hsurj
-  obtain ⟨t, ht, htε⟩ := (hMS.and_eventually (Metric.ball_mem_nhds 0 hε)).exists
+  obtain ⟨t, ht, htU⟩ := (hMS.and_eventually hsmall).exists
   refine ⟨⟨fun x ↦ orderedFlowOf V t (g x),
       hcont.comp (continuous_const.prodMk g.continuous)⟩,
     ⟨⟨fun p ↦ orderedFlowOf V ((p.1 : ℝ) • t) (g p.2),
       hcont.comp (f := fun p : unitInterval × M ↦ ((p.1 : ℝ) • t, g p.2)) (by fun_prop)⟩,
       fun x ↦ by simp [h0], fun x ↦ by simp⟩,
-    hΨ.comp (contMDiff_const.prodMk hg), ht, fun s x hx ↦ hball _ ?_ x hx⟩
-  rw [dist_zero_right] at htε
-  rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg s.property.1]
-  exact (mul_le_of_le_one_left (norm_nonneg t) s.property.2).trans_lt htε
+    hΨ.comp (contMDiff_const.prodMk hg), ht, fun s x hx ↦ htU s s.property x hx⟩
 
 /-- **Small Morse–Smale perturbations.** For Morse functions on closed manifolds with adapted
 pseudo-gradients, a smooth map `g : M → M'` is the value at `s = 0` of a homotopy `H` whose value at

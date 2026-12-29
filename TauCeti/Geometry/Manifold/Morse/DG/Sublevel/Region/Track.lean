@@ -217,19 +217,34 @@ def regionParametrizedTrackEvaluation (p : criticalPointsIn 𝓘(ℝ, E) f₀ W�
       ((map_continuous _).comp
         ((continuous_snd.comp (continuous_snd.comp continuous_subtypeVal)).subtype_mk _)) _
 
-/-- The Moore loop of a parametrized configuration at the parameter `t` is that of the continuation
-configuration along `Φ t` with the same two halves. -/
-theorem regionParametrizedTrackEvaluation_apply_of_val_eq {p : criticalPointsIn 𝓘(ℝ, E) f₀ W₀}
-    {r : criticalPointsIn 𝓘(ℝ, E') f₁ W₁} {w : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p r}
-    {t : I} {u : hX₀.morseContinuationSpace (Φ.curry t) hX₁ hf₁ c₀ c₁ p r}
-    (h : w.val = (t, u.val)) :
+/-- The parametrized evaluation of a configuration is the evaluation, along the homotopy at its
+parameter, of the continuation configuration with the same two halves. -/
+@[simp]
+theorem regionParametrizedTrackEvaluation_apply (p : criticalPointsIn 𝓘(ℝ, E) f₀ W₀)
+    (r : criticalPointsIn 𝓘(ℝ, E') f₁ W₁) (w : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p r) :
     hX₀.regionParametrizedTrackEvaluation hX₁ hf₁ hW₀ hW₁ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ Φ
         hΦ K hK p r w =
       hX₀.regionTrackEvaluation hX₁ hf₁ hW₀ hW₁ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ
+        (Φ.curry w.val.1) (hΦ _) (K w.val.1) p r ⟨w.val.2, mem_morseContinuationSpace.2
+          ((Φ.curry_apply _ _).trans (mem_morseParametrizedSpace.1 w.property))⟩ :=
+  (rfl)
+
+/-- The parametrized evaluation of a continuation configuration along `Φ t`, placed at the parameter
+`t`, is its evaluation along `K t`. -/
+theorem regionParametrizedTrackEvaluation_morseParametrizedSpaceIncl (t : I)
+    (p : criticalPointsIn 𝓘(ℝ, E) f₀ W₀) (r : criticalPointsIn 𝓘(ℝ, E') f₁ W₁)
+    (u : hX₀.morseContinuationSpace (Φ.curry t) hX₁ hf₁ c₀ c₁ p r) :
+    hX₀.regionParametrizedTrackEvaluation hX₁ hf₁ hW₀ hW₁ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ Φ
+        hΦ K hK p r (hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ t p r u) =
+      hX₀.regionTrackEvaluation hX₁ hf₁ hW₀ hW₁ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ
         (Φ.curry t) (hΦ t) (K t) p r u := by
-  obtain ⟨⟨t', w⟩, hw⟩ := w
+  have hw : (hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ t p r u).val = (t, u.val) :=
+    coe_morseParametrizedSpaceIncl_apply ..
+  rw [regionParametrizedTrackEvaluation_apply]
+  generalize hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ t p r u = w at hw
+  obtain ⟨⟨t', v⟩, hv⟩ := w
   obtain ⟨u, hu⟩ := u
-  cases h
+  cases hw
   rfl
 
 /-- **On the slice at `t`, the parametrized evaluation is the evaluation along `K t`.** -/
@@ -240,8 +255,8 @@ theorem regionParametrizedTrackEvaluation_comp_morseParametrizedSpaceIncl (t : I
         Φ hΦ K hK p r).comp (hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ t p r) =
       hX₀.regionTrackEvaluation hX₁ hf₁ hW₀ hW₁ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ
         (Φ.curry t) (hΦ t) (K t) p r :=
-  ContinuousMap.ext fun _ ↦ hX₀.regionParametrizedTrackEvaluation_apply_of_val_eq hX₁ hf₁ hW₀ hW₁ h₀
-    h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ Φ hΦ K hK (coe_morseParametrizedSpaceIncl_apply ..)
+  ContinuousMap.ext <| hX₀.regionParametrizedTrackEvaluation_morseParametrizedSpaceIncl hX₁ hf₁ hW₀
+    hW₁ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ Φ hΦ K hK t p r
 
 /-- The parametrized evaluation is multiplicative when a configuration breaks at the source. -/
 theorem regionParametrizedTrackEvaluation_morseParametrizedSpaceSourceComp
@@ -254,15 +269,12 @@ theorem regionParametrizedTrackEvaluation_morseParametrizedSpaceSourceComp
           (hX₀.target_regionLevelPath hf₀ hdense₀ hW₀) hθ₀ x y a *
         hX₀.regionParametrizedTrackEvaluation hX₁ hf₁ hW₀ hW₁ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hθ₀
           hθ Φ hΦ K hK y r w := by
-  -- The composition preserves the parameter `w.val.1`, where it is the composition of the slice.
-  rw [hX₀.regionParametrizedTrackEvaluation_apply_of_val_eq hX₁ hf₁ hW₀ hW₁ h₀ h₁ hf₀ hc₀ hc₁
-      hdense₀ hdense₁ hθ₀ hθ Φ hΦ K hK (w := w) (t := w.val.1)
-      (u := ⟨w.val.2, mem_morseContinuationSpace.2
-        ((Φ.curry_apply _ _).trans (mem_morseParametrizedSpace.1 w.property))⟩) rfl,
-    ← hX₀.regionTrackEvaluation_morseContinuationSpaceSourceComp hX₁ hf₁ hW₀ hW₁ h₀ h₁ hf₀ hc₀ hc₁
-      hdense₀ hdense₁ hθ₀ hθ]
-  apply regionParametrizedTrackEvaluation_apply_of_val_eq
-  rw [coe_morseParametrizedSpaceSourceComp_apply, coe_morseContinuationSpaceSourceComp_apply]
+  -- Both sides are evaluated on the slice at the parameter of `w`.
+  obtain ⟨u, hu⟩ := (range_morseParametrizedSpaceIncl _ _ _).ge (rfl : w.val.1 = w.val.1)
+  rw [← hu, ← morseParametrizedSpaceIncl_morseContinuationSpaceSourceComp,
+    regionParametrizedTrackEvaluation_morseParametrizedSpaceIncl,
+    regionParametrizedTrackEvaluation_morseParametrizedSpaceIncl,
+    regionTrackEvaluation_morseContinuationSpaceSourceComp]
 
 /-- The parametrized evaluation is multiplicative when a configuration breaks at the target. -/
 theorem regionParametrizedTrackEvaluation_morseParametrizedSpaceTargetComp
@@ -275,17 +287,12 @@ theorem regionParametrizedTrackEvaluation_morseParametrizedSpaceTargetComp
           Φ hΦ K hK p y w *
         mooreLoopEvaluation (hX₁.source_regionLevelPath hf₁ hdense₁ hW₁)
           (hX₁.target_regionLevelPath hf₁ hdense₁ hW₁) hθ y z b := by
-  -- The composition preserves the parameter `w.val.1`, where it is the composition of the slice.
-  rw [hX₀.regionParametrizedTrackEvaluation_apply_of_val_eq hX₁ hf₁ hW₀ hW₁ h₀ h₁ hf₀ hc₀ hc₁
-      hdense₀ hdense₁ hθ₀ hθ Φ hΦ K hK (w := w) (t := w.val.1)
-      (u := ⟨w.val.2, mem_morseContinuationSpace.2
-        ((Φ.curry_apply _ _).trans (mem_morseParametrizedSpace.1 w.property))⟩) rfl,
-    ← hX₀.regionTrackEvaluation_morseContinuationSpaceTargetComp hX₁ hf₁ hW₀ hW₁ h₀ h₁ hf₀ hc₀ hc₁
-      hdense₀ hdense₁ hθ₀ hθ]
-  apply regionParametrizedTrackEvaluation_apply_of_val_eq
-  rw [coe_morseParametrizedSpaceTargetComp_apply, coe_morseContinuationSpaceTargetComp_apply]
-  -- The two sides are the same configuration, written with the components of the pair `(w, b)`.
-  rfl
+  -- Both sides are evaluated on the slice at the parameter of `w`.
+  obtain ⟨u, hu⟩ := (range_morseParametrizedSpaceIncl _ _ _).ge (rfl : w.val.1 = w.val.1)
+  rw [← hu, ← morseParametrizedSpaceIncl_morseContinuationSpaceTargetComp,
+    regionParametrizedTrackEvaluation_morseParametrizedSpaceIncl,
+    regionParametrizedTrackEvaluation_morseParametrizedSpaceIncl,
+    regionTrackEvaluation_morseContinuationSpaceTargetComp]
 
 end ParametrizedEvaluation
 

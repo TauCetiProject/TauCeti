@@ -202,33 +202,27 @@ private theorem nonempty_parametrizedCocycle_transRefl (T : D₀.DirectMapDatum 
     Nonempty (ParametrizedCocycle T.cocycle T.transRefl.cocycle) := by
   have hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') 1 (uncurry fun _ : ℝ ↦ (T.map : M → M')) :=
     (T.contMDiff_map.of_le (by simp)).comp contMDiff_snd
-  -- At the parameter `l`, the homotopy is run at the speed `1 + l`, and stops at its end.
-  let r : C(unitInterval × unitInterval, unitInterval) :=
-    ⟨fun p ↦ projIcc 0 1 zero_le_one (p.1 * (1 + p.2)), by fun_prop⟩
+  -- The concatenation with a constant homotopy is a reparametrization by `c`. At the parameter `l`,
+  -- the time is moved towards its image under `c`.
+  let c (s : unitInterval) : unitInterval :=
+    ⟨Path.Homotopy.transReflReparamAux s, Path.Homotopy.transReflReparamAux_mem_I s⟩
+  have hc : Continuous c := by fun_prop
+  have hc₀ : c 0 = 0 := Subtype.ext Path.Homotopy.transReflReparamAux_zero
+  have hc₁ : c 1 = 1 := Subtype.ext Path.Homotopy.transReflReparamAux_one
   refine T.nonempty_parametrizedCocycle_of_homotopy T.transRefl hΨ
     (IsAdaptedPseudoGradient.isParametrizedMorseSmaleMap_of_isMorseSmaleMap
       (fun _ _ ↦ T.continuation.isMorseSmaleMap) fun z _ ↦ (hΨ z).mdifferentiableAt one_ne_zero)
     (Φ := T.map.comp .snd) (fun _ _ ↦ rfl)
-    { toFun p := T.mapHomotopy (r (p.1, p.2.1), p.2.2)
-      map_zero_left p := by simp [r]
-      map_one_left p := ?_ } (fun s l x hx ↦ T.mapHomotopy_mem _ x hx) (fun s x ↦ ?_) fun s x ↦ ?_
-  · have h : r (1, p.1) = 1 := projIcc_of_right_le zero_le_one (by simp [unitInterval.nonneg p.1])
-    simp [h]
-  · have h : r (s, 0) = s := by simp [r]
-    exact congrArg (fun t ↦ T.mapHomotopy (t, x)) h
-  · rw [transRefl_mapHomotopy_apply, ContinuousMap.Homotopy.trans_apply]
-    split_ifs with hs
-    · refine congrArg (fun t ↦ T.mapHomotopy (t, x)) (Subtype.ext ?_)
-      have h : (s : ℝ) * (1 + 1) ∈ Icc (0 : ℝ) 1 :=
-        ⟨by linarith [unitInterval.nonneg s], by simp only at hs; linarith⟩
-      simp only [r, ContinuousMap.coe_mk, Icc.coe_one]
-      rw [projIcc_of_mem _ h]
-      simp only
-      ring
-    · have h : r (s, 1) = 1 := projIcc_of_right_le zero_le_one (by
-        simp only [not_le, Icc.coe_one] at hs ⊢
-        linarith)
-      exact (congrArg (fun t ↦ T.mapHomotopy (t, x)) h).trans (by simp)
+    { toFun p := T.mapHomotopy (Icc.convexComb p.1 (c p.1) p.2.1, p.2.2)
+      map_zero_left p := by simp [hc₀]
+      map_one_left p := by simp [hc₁] }
+    (fun s l x hx ↦ T.mapHomotopy_mem _ x hx)
+    (fun s x ↦ congrArg (fun t ↦ T.mapHomotopy (t, x)) (Icc.convexComb_zero s (c s))) fun s x ↦ ?_
+  have h : T.mapHomotopy (c s, x) = T.transRefl.mapHomotopy (s, x) := by
+    rw [transRefl_mapHomotopy_apply, ← ContinuousMap.Homotopy.evalAt_apply,
+      ← ContinuousMap.Homotopy.evalAt_apply, ContinuousMap.Homotopy.evalAt_trans]
+    exact (congrArg (· s) (Path.Homotopy.trans_refl_reparam (T.mapHomotopy.evalAt x))).symm
+  exact (congrArg (fun t ↦ T.mapHomotopy (t, x)) (Icc.convexComb_one s (c s))).trans h
 
 /-- **The direct cocycles of two direct map data with normalized homotopies are compared by a
 parametrized cocycle.** The Morse–Smale maps of `T` and `T'` are joined by the homotopies from `g`,

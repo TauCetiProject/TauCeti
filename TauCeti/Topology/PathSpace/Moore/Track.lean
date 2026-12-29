@@ -323,7 +323,8 @@ theorem _root_.Continuous.moorePath_mapSplit {Y : Type*} [TopologicalSpace Y]
     {f : Y → MoorePath B} {g : Y → ℝ≥0} (hf : Continuous f) (hg : Continuous g) :
     Continuous fun y ↦ (f y).mapSplit H (g y) :=
   Continuous.moorePath_mapTrack (l := fun _ ↦ ()) (φ := fun _ ↦ .id B)
-    (H := fun _ ↦ H.cast rfl (ContinuousMap.comp_id θ₁).symm) (H.continuous.comp continuous_snd)
+    (H := fun _ ↦ H.cast rfl (ContinuousMap.comp_id θ₁).symm)
+    ((map_continuous (H.cast rfl (ContinuousMap.comp_id θ₁).symm)).comp continuous_snd)
     continuous_const (hf.moorePath_truncate hg) (hf.moorePath_drop hg) _
 
 end MoorePath
