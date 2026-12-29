@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Function
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
-public import Mathlib.Topology.Instances.ENNReal.Lemmas
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 
-import TauCeti.Analysis.Convex.ENNReal
+import TauCeti.Analysis.Convex.Segment.ENNReal
+import TauCeti.Order.Interval.Set.OrdConnected
 
 /-!
 # Divergence functions
@@ -18,8 +18,9 @@ A divergence function is a convex continuous function `f : ℝ≥0∞ → ℝ≥
 the functions `f` for which the `f`-divergence `∫ f (dμ/dν) dν + f'(∞) μ_s(X)` of two measures is
 defined, for instance `|1 - x|` for the total variation and `x log x + 1 - x` for the
 Kullback–Leibler divergence. The value `∞` is allowed, at `0`, at `∞` and also at positive reals.
-Continuity only adds information at the end points of the interval `{f ≠ ∞}`: a convex function is
-continuous in the interior.
+Convexity alone gives continuity at the points of `(0, ∞)` in the interior of `{f ≠ ∞}`. Continuity
+is an extra condition at `0`, at `∞` and where `f` becomes infinite. At `∞` it rules out an isolated
+finite value, which convexity over `ℝ≥0` allows, so that `{f ≠ ∞}` is an interval of `[0, ∞]`.
 
 ## Main definitions
 
@@ -95,34 +96,29 @@ section Module
 instance : Zero DivFunction where
   zero := ⟨0, by simp, convexOn_const _ convex_univ, continuous_const⟩
 
+instance : IsZeroApply DivFunction where
+
 instance : Inhabited DivFunction := ⟨0⟩
 
 noncomputable instance : Add DivFunction where
   add f g := ⟨f + g, by simp, f.convexOn.add g.convexOn, f.continuous.add g.continuous⟩
 
+instance : IsAddApply DivFunction where
+
 noncomputable instance : SMul ℝ≥0 DivFunction where
   smul c f := ⟨c • ⇑f, by simp, f.convexOn.smul zero_le, f.continuous.const_smul c⟩
 
-@[simp, norm_cast] lemma coe_zero : ⇑(0 : DivFunction) = 0 := (rfl)
+instance : IsSMulApply ℝ≥0 DivFunction where
 
-@[simp, norm_cast] lemma coe_add : ⇑(f + g) = f + g := (rfl)
+noncomputable instance : SMul ℕ DivFunction where
+  smul n f := (n : ℝ≥0) • f
 
-@[simp, norm_cast] lemma coe_smul (c : ℝ≥0) : ⇑(c • f) = c • ⇑f := (rfl)
+instance : IsSMulApply ℕ DivFunction where
+  smul_apply f n x := Nat.cast_smul_eq_nsmul ℝ≥0 n (f x)
 
-noncomputable instance : AddCommMonoid DivFunction where
-  add_assoc _ _ _ := by ext; simp [add_assoc]
-  zero_add _ := by ext; simp
-  add_zero _ := by ext; simp
-  add_comm _ _ := by ext; simp [add_comm]
-  nsmul := nsmulRec
+noncomputable instance : AddCommMonoid DivFunction := fast_instance% FunLike.addCommMonoid
 
-noncomputable instance : Module ℝ≥0 DivFunction where
-  one_smul _ := by ext; simp
-  mul_smul _ _ _ := by ext; simp [mul_smul]
-  smul_zero _ := by ext; simp
-  smul_add _ _ _ := by ext; simp
-  add_smul _ _ _ := by ext; simp [add_smul]
-  zero_smul _ := by ext; simp
+noncomputable instance : Module ℝ≥0 DivFunction := fast_instance% FunLike.module
 
 end Module
 
@@ -135,18 +131,11 @@ lemma antitoneOn : AntitoneOn f (Iic 1) := fun x _ y hy hxy ↦ by
 
 /-- A divergence function is nondecreasing on `[1, ∞]`. -/
 lemma monotoneOn : MonotoneOn f (Ici 1) := by
-  have key {x y : ℝ≥0∞} (hx : 1 ≤ x) (hxy : x ≤ y) (hy : y ≠ ∞) : f x ≤ f y := by
+  have h : MonotoneOn f (Ico 1 ∞) := fun x hx y hy hxy ↦ by
     simpa using f.convexOn.le_on_segment (mem_univ 1) (mem_univ y)
-      (ENNReal.Icc_subset_segment hy ⟨hx, hxy⟩)
-  intro x hx y _ hxy
-  rcases eq_or_ne y ∞ with rfl | hy
-  · rcases hxy.eq_or_lt with rfl | hxy
-    · exact le_rfl
-    refine (isClosed_le continuous_const f.continuous).closure_subset_iff.2
-      (fun z (hz : z ∈ Ioo x ∞) ↦ key hx hz.1.le hz.2.ne) ?_
-    rw [closure_Ioo hxy.ne]
-    exact right_mem_Icc.2 le_top
-  · exact key hx hxy hy
+      (ENNReal.Icc_subset_segment hy.2.ne ⟨hx.1, hxy⟩)
+  simpa [insert_right_Ico] using h.insert_of_continuousWithinAt
+    (right_nhdsWithin_Ico_neBot ENNReal.one_lt_top) f.continuous.continuousWithinAt
 
 /-! ### The effective domain -/
 
@@ -155,6 +144,10 @@ noncomputable def xmin : ℝ≥0∞ := sInf {x | f x ≠ ∞}
 
 /-- The upper end point of the effective domain `{x | f x ≠ ∞}` of a divergence function. -/
 noncomputable def xmax : ℝ≥0∞ := sSup {x | f x ≠ ∞}
+
+lemma xmin_def : f.xmin = sInf {x | f x ≠ ∞} := (rfl)
+
+lemma xmax_def : f.xmax = sSup {x | f x ≠ ∞} := (rfl)
 
 variable {f g} {x y : ℝ≥0∞}
 
@@ -185,25 +178,23 @@ lemma ordConnected_setOf_ne_top : OrdConnected {x | f x ≠ ∞} := by
   · exact ne_top_of_le_ne_top hb (f.monotoneOn hz1 (hz1.trans hz.2) hz.2)
 
 /-- A divergence function is finite between the end points of its effective domain. -/
-lemma ne_top_of_mem_Ioo (hx : x ∈ Ioo f.xmin f.xmax) : f x ≠ ∞ := by
-  obtain ⟨a, hax, ha⟩ := xmin_lt_iff.1 hx.1
-  obtain ⟨b, hxb, hb⟩ := lt_xmax_iff.1 hx.2
-  exact f.ordConnected_setOf_ne_top.out ha hb ⟨hax.le, hxb.le⟩
+lemma ne_top_of_mem_Ioo (hx : x ∈ Ioo f.xmin f.xmax) : f x ≠ ∞ :=
+  f.ordConnected_setOf_ne_top.Ioo_sInf_sSup_subset hx
 
 variable (f) in
-lemma xmin_lt_one : f.xmin < 1 := by
+@[simp] lemma xmin_lt_one : f.xmin < 1 := by
   obtain ⟨a, ha, hfa⟩ := (f.continuous.continuousAt.eventually_ne (by simp) :
     ∀ᶠ a in 𝓝 1, f a ≠ ∞).exists_lt
   exact xmin_lt_iff.2 ⟨a, ha, hfa⟩
 
 variable (f) in
-lemma one_lt_xmax : 1 < f.xmax := by
+@[simp] lemma one_lt_xmax : 1 < f.xmax := by
   obtain ⟨a, ha, hfa⟩ := (f.continuous.continuousAt.eventually_ne (by simp) :
     ∀ᶠ a in 𝓝 1, f a ≠ ∞).exists_gt
   exact lt_xmax_iff.2 ⟨a, ha, hfa⟩
 
 variable (f) in
-lemma xmin_ne_top : f.xmin ≠ ∞ := f.xmin_lt_one.ne_top
+@[simp] lemma xmin_ne_top : f.xmin ≠ ∞ := f.xmin_lt_one.ne_top
 
 /-- If the lower end point of the effective domain is not `0`, then `f` is infinite there. -/
 lemma apply_xmin (h : f.xmin ≠ 0) : f f.xmin = ∞ := by
@@ -223,32 +214,30 @@ lemma apply_xmax (h : f.xmax ≠ ∞) : f f.xmax = ∞ := by
 
 @[simp] lemma xmax_zero : (0 : DivFunction).xmax = ∞ := by simp [xmax]
 
+private lemma setOf_add_ne_top : {x | (f + g) x ≠ ∞} = {x | f x ≠ ∞} ∩ {x | g x ≠ ∞} := by
+  ext x
+  simp
+
+/-- The points in the interior of both effective domains are in the effective domain of the sum. -/
+private lemma Ioo_max_min_subset :
+    Ioo (max f.xmin g.xmin) (min f.xmax g.xmax) ⊆ {x | (f + g) x ≠ ∞} := by
+  rw [setOf_add_ne_top, ← Ioo_inter_Ioo]
+  exact inter_subset_inter (fun _ ↦ ne_top_of_mem_Ioo) fun _ ↦ ne_top_of_mem_Ioo
+
+private lemma max_xmin_lt_min_xmax : max f.xmin g.xmin < min f.xmax g.xmax :=
+  (max_lt f.xmin_lt_one g.xmin_lt_one).trans (lt_min f.one_lt_xmax g.one_lt_xmax)
+
 @[simp] lemma xmin_add : (f + g).xmin = max f.xmin g.xmin := by
-  refine le_antisymm (le_of_forall_gt_imp_ge_of_dense fun y hy ↦ ?_) (max_le ?_ ?_)
-  · -- a point just above both lower end points and below `1` is in both effective domains
-    obtain ⟨z, hz, hzy⟩ := exists_between (lt_min hy (max_lt f.xmin_lt_one g.xmin_lt_one))
-    obtain ⟨hzy, hz1⟩ := lt_min_iff.1 hzy
-    obtain ⟨hfz, hgz⟩ := max_lt_iff.1 hz
-    refine (xmin_le ?_).trans hzy.le
-    simpa using ⟨ne_top_of_mem_Ioo ⟨hfz, hz1.trans f.one_lt_xmax⟩,
-      ne_top_of_mem_Ioo ⟨hgz, hz1.trans g.one_lt_xmax⟩⟩
-  all_goals
-    refine sInf_le_sInf fun x hx ↦ ?_
-    simp_all
+  refine le_antisymm ((sInf_le_sInf Ioo_max_min_subset).trans_eq
+    (csInf_Ioo max_xmin_lt_min_xmax)) ?_
+  rw [xmin_def (f + g), setOf_add_ne_top]
+  exact le_sInf_inter
 
 @[simp] lemma xmax_add : (f + g).xmax = min f.xmax g.xmax := by
-  refine le_antisymm (le_min ?_ ?_) (le_of_forall_lt_imp_le_of_dense fun y hy ↦ ?_)
-  rotate_left 2
-  · -- a point just below both upper end points and above `1` is in both effective domains
-    obtain ⟨z, hyz, hz⟩ := exists_between (max_lt hy (lt_min f.one_lt_xmax g.one_lt_xmax))
-    obtain ⟨hyz, hz1⟩ := max_lt_iff.1 hyz
-    obtain ⟨hfz, hgz⟩ := lt_min_iff.1 hz
-    refine hyz.le.trans (le_xmax ?_)
-    simpa using ⟨ne_top_of_mem_Ioo ⟨f.xmin_lt_one.trans hz1, hfz⟩,
-      ne_top_of_mem_Ioo ⟨g.xmin_lt_one.trans hz1, hgz⟩⟩
-  all_goals
-    refine sSup_le_sSup fun x hx ↦ ?_
-    simp_all
+  refine le_antisymm ?_ ((csSup_Ioo max_xmin_lt_min_xmax).symm.trans_le
+    (sSup_le_sSup Ioo_max_min_subset))
+  rw [xmax_def (f + g), setOf_add_ne_top]
+  exact sSup_inter_le
 
 @[simp] lemma xmin_smul {c : ℝ≥0} (hc : c ≠ 0) : (c • f).xmin = f.xmin := by
   simp [xmin, ENNReal.smul_def, ENNReal.mul_eq_top, hc]

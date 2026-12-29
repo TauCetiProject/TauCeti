@@ -9,15 +9,17 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.InformationTheory.DivFunction.Basic
 
 import TauCeti.Analysis.Convex.Deriv
+import TauCeti.Topology.Order.NeighborhoodBasis
 
 /-!
 # The real function of a divergence function and its supporting lines
 
 A divergence function `f : ℝ≥0∞ → ℝ≥0∞` has a real version `f.realFun : ℝ → ℝ`, which is convex on
-the nonnegative reals at which `f` is finite. The slopes of its supporting lines are the values of
-its right derivative `f.rightDeriv`. The main result is that, at finite points, `f` is the supremum
-of its supporting lines at rational points: this turns an inequality for `f` under an integral or a
-conditional expectation into countably many inequalities for affine functions.
+the nonnegative reals at which `f` is finite. At each interior point of the effective domain, its
+right derivative `f.rightDeriv` selects the slope of a supporting line. The main result is that, at
+finite points, `f` is the supremum of these supporting lines at rational points: this turns an
+inequality for `f` under an integral or a conditional expectation into countably many inequalities
+for affine functions.
 
 ## Main definitions
 
@@ -29,9 +31,12 @@ conditional expectation into countably many inequalities for affine functions.
 * `TauCeti.DivFunction.convexOn_realFun`, `TauCeti.DivFunction.continuousOn_realFun`: `f.realFun` is
   convex and continuous where `f` is finite, in particular on the interior of the effective domain
   (`TauCeti.DivFunction.convexOn_realFun_Ioo`).
+* `TauCeti.DivFunction.hasDerivWithinAt_realFun`: `f.rightDeriv` is the right derivative of
+  `f.realFun` on the interior of the effective domain.
 * `TauCeti.DivFunction.ofReal_realFun_add_rightDeriv_mul_le`: `f` lies above its supporting lines.
 * `TauCeti.DivFunction.iSup_ofReal_realFun_add_rightDeriv_mul`: `f` is the supremum of its
   supporting lines at rational points.
+* `TauCeti.DivFunction.exists_mul_le_apply_add`: if `f ∞ ≠ 0`, then `f` grows at least linearly.
 * `TauCeti.DivFunction.eq_zero_iff`: if `f` is strictly convex on a neighbourhood of `1`, then `1`
   is its only zero.
 
@@ -107,9 +112,9 @@ lemma convexOn_realFun : ConvexOn ℝ {x | 0 ≤ x ∧ f (ENNReal.ofReal x) ≠ 
     ⟨by simp only [smul_eq_mul]; positivity, ne_top_of_le_ne_top (by finiteness)
       (key hx hy ha hb hab)⟩, fun x ⟨hx, hfx⟩ y ⟨hy, hfy⟩ a b ha hb hab ↦ ?_⟩
   refine (ENNReal.toReal_mono (by finiteness) (key hx hy ha hb hab)).trans_eq ?_
-  rw [ENNReal.toReal_add (by finiteness) (by finiteness), ENNReal.toReal_mul, ENNReal.toReal_mul,
-    ENNReal.toReal_ofReal ha, ENNReal.toReal_ofReal hb]
-  rfl
+  rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_ofReal ha, ENNReal.toReal_ofReal hb, realFun_def,
+    smul_eq_mul]
 
 /-- The real function of `f` is continuous where `f` is finite. -/
 lemma continuousOn_realFun : ContinuousOn f.realFun {x | f (ENNReal.ofReal x) ≠ ∞} :=
@@ -128,6 +133,34 @@ lemma isOpen_preimage_ofReal_Ioo : IsOpen (ENNReal.ofReal ⁻¹' Ioo f.xmin f.xm
 lemma convexOn_realFun_Ioo : ConvexOn ℝ (ENNReal.ofReal ⁻¹' Ioo f.xmin f.xmax) f.realFun :=
   f.convexOn_realFun.subset f.preimage_ofReal_Ioo_subset
     (ordConnected_Ioo.preimage_mono ENNReal.ofReal_mono).convex
+
+variable {f} in
+/-- At an interior point of the effective domain, `f.rightDeriv` is the right derivative of the real
+function of `f`. -/
+lemma hasDerivWithinAt_realFun {x : ℝ} (hx : ENNReal.ofReal x ∈ Ioo f.xmin f.xmax) :
+    HasDerivWithinAt f.realFun (f.rightDeriv x) (Ioi x) x :=
+  f.convexOn_realFun_Ioo.hasDerivWithinAt_rightDeriv_of_mem_interior
+    (f.isOpen_preimage_ofReal_Ioo.interior_eq.symm ▸ hx)
+
+@[simp] lemma rightDeriv_zero : (0 : DivFunction).rightDeriv = 0 := by
+  ext x
+  simp [rightDeriv_def]
+
+variable {f g} in
+/-- The right derivative is additive on the common interior of the effective domains. -/
+lemma rightDeriv_add {x : ℝ} (hf : ENNReal.ofReal x ∈ Ioo f.xmin f.xmax)
+    (hg : ENNReal.ofReal x ∈ Ioo g.xmin g.xmax) :
+    (f + g).rightDeriv x = f.rightDeriv x + g.rightDeriv x := by
+  have hfg : (f + g).realFun =ᶠ[𝓝 x] f.realFun + g.realFun := by
+    filter_upwards [f.isOpen_preimage_ofReal_Ioo.mem_nhds hf,
+      g.isOpen_preimage_ofReal_Ioo.mem_nhds hg] with y hfy hgy
+    exact realFun_add (ne_top_of_mem_Ioo hfy) (ne_top_of_mem_Ioo hgy)
+  exact (((hasDerivWithinAt_realFun hf).add (hasDerivWithinAt_realFun hg)).congr_of_eventuallyEq
+    (hfg.filter_mono nhdsWithin_le_nhds) hfg.self_of_nhds).derivWithin (uniqueDiffWithinAt_Ioi x)
+
+@[simp] lemma rightDeriv_smul (c : ℝ≥0) : (c • f).rightDeriv = c • f.rightDeriv := by
+  ext x
+  simp [rightDeriv_def, derivWithin_const_smul_field]
 
 /-- The right derivative of `f` is nondecreasing on the interior of the effective domain. -/
 lemma monotoneOn_rightDeriv : MonotoneOn f.rightDeriv (ENNReal.ofReal ⁻¹' Ioo f.xmin f.xmax) := by
@@ -224,13 +257,48 @@ theorem iSup_ofReal_realFun_add_rightDeriv_mul {y : ℝ≥0∞} (hy : y ≠ ∞)
     · rw [min_eq_right h.le, apply_xmax h.ne_top, top_le_iff] at hz
       simp [hz]
 
+/-- A divergence function which does not vanish at `∞` grows at least linearly. -/
+theorem exists_mul_le_apply_add (hf : f ∞ ≠ 0) :
+    ∃ c ≠ 0, ∃ d ≠ ∞, ∀ y, c * y ≤ f y + d := by
+  obtain ⟨x, ⟨hx1, hx⟩, hfx⟩ := ((f.continuous.continuousAt.eventually_ne hf).filter_mono
+    nhdsWithin_le_nhds).exists_mem_Ioo_left ENNReal.one_lt_top
+  -- a supporting line which is positive at `x > 1` is nonpositive at `1`, so its slope is positive
+  rw [← iSup_ofReal_realFun_add_rightDeriv_mul hx.ne] at hfx
+  simp only [ne_eq, ENNReal.iSup_eq_zero, not_forall, ENNReal.ofReal_eq_zero, not_le] at hfx
+  obtain ⟨q, hq, hpos⟩ := hfx
+  have h1 := realFun_add_rightDeriv_mul_le (y := 1) hq zero_le_one (by simp)
+  rw [realFun_one] at h1
+  have hx1' : 1 < x.toReal := by
+    simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hx.ne).2 hx1
+  have hc : 0 < f.rightDeriv q := by nlinarith
+  refine ⟨ENNReal.ofReal (f.rightDeriv q), by simpa using hc,
+    ENNReal.ofReal (f.rightDeriv q * q - f.realFun q), ENNReal.ofReal_ne_top, fun y ↦ ?_⟩
+  have hclosed : IsClosed {y | ENNReal.ofReal (f.rightDeriv q) * y
+      ≤ f y + ENNReal.ofReal (f.rightDeriv q * q - f.realFun q)} :=
+    isClosed_le (ENNReal.continuous_const_mul ENNReal.ofReal_ne_top) (by fun_prop)
+  have hy_mem : y ∈ closure (Iio ∞) := by
+    rw [closure_Iio' ⟨0, mem_Iio.2 ENNReal.zero_lt_top⟩]
+    exact mem_Iic.2 le_top
+  refine hclosed.closure_subset_iff.2 (fun y hy ↦ ?_) hy_mem
+  rw [mem_Iio] at hy
+  rw [mem_ofPred_eq]
+  calc ENNReal.ofReal (f.rightDeriv q) * y
+    _ = ENNReal.ofReal (f.realFun q + f.rightDeriv q * (y.toReal - q)
+          + (f.rightDeriv q * q - f.realFun q)) := by
+      rw [← ENNReal.ofReal_toReal hy.ne, ← ENNReal.ofReal_mul hc.le,
+        ENNReal.toReal_ofReal ENNReal.toReal_nonneg]
+      congr 1
+      ring
+    _ ≤ _ := ENNReal.ofReal_add_le.trans
+      (add_le_add_left (ofReal_realFun_add_rightDeriv_mul_le hq hy.ne) _)
+
 /-! ### Zeros -/
 
 /-- If `f` is strictly convex on a neighbourhood of `1`, then `1` is the only zero of `f`. -/
 theorem eq_zero_iff {s : Set ℝ} (hs : s ∈ 𝓝 1) (hf : StrictConvexOn ℝ s f.realFun) {x : ℝ≥0∞} :
     f x = 0 ↔ x = 1 := by
   refine ⟨fun hx ↦ ?_, fun hx ↦ by simp [hx]⟩
-  have hs' : ENNReal.toReal ⁻¹' s ∈ 𝓝 1 :=
+  have hs' : ∀ᶠ z in 𝓝 1, ENNReal.toReal z ∈ s :=
     ENNReal.tendsto_toReal ENNReal.one_ne_top (by simpa using hs)
   -- by strict convexity `1` is the only zero near `1`, and there is another one if `x ≠ 1`
   have key {z : ℝ≥0∞} (hz : z.toReal ∈ s) (hfz : f z = 0) (hz_top : z ≠ ∞) : z = 1 := by
@@ -240,16 +308,14 @@ theorem eq_zero_iff {s : Set ℝ} (hs : s ∈ 𝓝 1) (hf : StrictConvexOn ℝ s
     exact hf.eq_of_isMinOn (hmin (by simp [realFun_toReal f hz_top, hfz])) (hmin f.realFun_one)
       hz (mem_of_mem_nhds hs)
   rcases lt_trichotomy x 1 with hx1 | rfl | hx1
-  · obtain ⟨u, hu, hsub⟩ := exists_Ioc_subset_of_mem_nhds hs' ⟨x, hx1⟩
-    obtain ⟨z, hz, hz1⟩ := exists_between (max_lt hu hx1)
-    obtain ⟨huz, hxz⟩ := max_lt_iff.1 hz
-    exact absurd (key (hsub ⟨huz, hz1.le⟩)
+  · obtain ⟨z, ⟨hxz, hz1⟩, hz⟩ :=
+      (hs'.filter_mono nhdsWithin_le_nhds).exists_mem_Ioo_left hx1
+    exact absurd (key hz
       (nonpos_iff_eq_zero.1 ((f.antitoneOn hx1.le hz1.le hxz.le).trans_eq hx)) hz1.ne_top) hz1.ne
   · rfl
-  · obtain ⟨u, hu, hsub⟩ := exists_Ico_subset_of_mem_nhds hs' ⟨x, hx1⟩
-    obtain ⟨z, hz1, hz⟩ := exists_between (lt_min hu hx1)
-    obtain ⟨hzu, hzx⟩ := lt_min_iff.1 hz
-    exact absurd (key (hsub ⟨hz1.le, hzu⟩)
+  · obtain ⟨z, ⟨hz1, hzx⟩, hz⟩ :=
+      (hs'.filter_mono nhdsWithin_le_nhds).exists_mem_Ioo_right hx1
+    exact absurd (key hz
       (nonpos_iff_eq_zero.1 ((f.monotoneOn hz1.le hx1.le hzx.le).trans_eq hx)) hzx.ne_top) hz1.ne'
 
 end DivFunction
