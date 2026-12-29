@@ -246,13 +246,8 @@ theorem IsBorellLogConcave.absolutelyContinuous (hμ : μ.IsBorellLogConcave)
       have h := measure_mono_null hhom hNρ
       rw [addHaar_image_homothety] at h
       exact (mul_eq_zero.1 h).resolve_left (by simp)
-    have hNc : μ Nᶜ = 0 := by
-      refine measure_mono_null (fun y hy ↦ ?_)
-        (measure_union_null
-          (Besicovitch.measure_diff_setOf_tendsto_div_top_eq_zero μ ρ hDρ) hDc)
-      by_cases hyD : y ∈ D
-      · exact .inl ⟨hyD, hy⟩
-      · exact .inr hyD
+    have hNc : μ Nᶜ = 0 := measure_mono_null_ae
+      (ae_subset.2 (Besicovitch.measure_diff_setOf_tendsto_div_top_eq_zero μ ρ hDρ)).compl hDc
     have hspan : affineSpan ℝ N ≠ ⊤ := fun htop ↦
       ((hμ.convex_setOf_tendsto_ratio_top (ρ := ρ)).addHaar_pos_iff_affineSpan_eq_top (μ := ρ)
         |>.2 htop).ne' hNρ

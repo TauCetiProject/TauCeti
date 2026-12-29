@@ -104,17 +104,8 @@ of the combination. -/
 theorem smul_thickening_add_smul_thickening_subset (A B : Set E) (δ : ℝ) {θ : ℝ} (hθ₀ : 0 ≤ θ)
     (hθ₁ : θ ≤ 1) :
     (1 - θ) • thickening δ A + θ • thickening δ B ⊆ thickening δ ((1 - θ) • A + θ • B) := by
-  rintro _ ⟨_, ⟨a', ha', rfl⟩, _, ⟨b', hb', rfl⟩, rfl⟩
-  obtain ⟨a, ha, ha'⟩ := mem_thickening_iff.1 ha'
-  obtain ⟨b, hb, hb'⟩ := mem_thickening_iff.1 hb'
-  refine mem_thickening_iff.2 ⟨(1 - θ) • a + θ • b,
-    add_mem_add (smul_mem_smul_set ha) (smul_mem_smul_set hb), ?_⟩
-  rw [dist_eq_norm] at ha' hb' ⊢
-  have h := convex_ball (0 : E) δ (mem_ball_zero_iff.2 ha') (mem_ball_zero_iff.2 hb')
-    (sub_nonneg.2 hθ₁) hθ₀ (sub_add_cancel 1 θ)
-  rw [mem_ball_zero_iff] at h
-  convert h using 2
-  module
+  rw [← add_ball_zero, ← add_ball_zero, ← add_ball_zero, smul_add, smul_add, add_add_add_comm,
+    ← (convex_ball (0 : E) δ).add_smul (sub_nonneg.2 hθ₁) hθ₀, sub_add_cancel, one_smul]
 
 open scoped Pointwise in
 /-- A weighted Minkowski combination of closed thickenings of two sets lies in the closed
