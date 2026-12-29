@@ -88,7 +88,7 @@ theorem abs_im_lt_re_iff {z : ℂ} : |z.im| < z.re ↔ z ≠ 0 ∧ |arg z| < π 
       abs_of_pos hre, div_lt_one hre]
   refine ⟨fun h => ?_, fun ⟨h0, h⟩ => ?_⟩
   · have hre : 0 < z.re := (abs_nonneg _).trans_lt h
-    exact ⟨by rintro rfl; simp at hre, (key hre).1 h⟩
+    exact ⟨ne_zero_of_re_pos hre, (key hre).1 h⟩
   · exact (key ((abs_arg_lt_pi_div_two_iff.1 (by linarith [pi_pos])).resolve_right h0)).2 h
 
 end TauCeti

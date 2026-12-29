@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.LaplaceTransform.Ray
-import TauCeti.Analysis.LaplaceTransform.BinomialKernel.Ray
+import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
@@ -29,9 +30,9 @@ term `Γ(a) z^{-a}`, and on the ray `θ = -arg z` the constant is `1` for `|arg 
 
 ## Main results
 
-* `Complex.integrableOn_cexp_neg_mul_smul_ray_cpow_div_one_add_sq`: the integral converges.
-* `Complex.rayLaplace_cpow_div_one_add_sq_eq_sum_add`: the expansion with its exact remainder.
-* `Complex.norm_rayLaplace_cpow_div_one_add_sq_le`: the bound along a ray.
+* `TauCeti.integrableOn_cexp_neg_mul_smul_ray_cpow_div_one_add_sq`: the integral converges.
+* `TauCeti.rayLaplace_cpow_div_one_add_sq_eq_sum_add`: the expansion with its exact remainder.
+* `TauCeti.norm_rayLaplace_cpow_div_one_add_sq_le`: the bound along a ray.
 
 ## References
 
@@ -42,50 +43,24 @@ term `Γ(a) z^{-a}`, and on the ray `θ = -arg z` the constant is `1` for `|arg 
 
 public section
 
-open MeasureTheory Set
-open TauCeti (rayLaplace)
+open Complex MeasureTheory Set
 open scoped Real
 
-namespace Complex
+namespace TauCeti
 
-/-- On the ray `arg t = θ` with `2 |θ| ≤ π - δ` and `0 ≤ δ`, the denominator `1 + t²` has modulus at
-least `sin δ`. -/
-private theorem sin_le_norm_one_add_sq {θ δ : ℝ} (hδ : 0 ≤ δ) (hθ : 2 * |θ| ≤ π - δ)
-    (r : ℝ) : Real.sin δ ≤ ‖1 + (r * cexp (θ * I)) ^ 2‖ := by
-  have hsq : ‖1 + (r * cexp (θ * I)) ^ 2‖ ^ 2 = 1 + (r ^ 2) ^ 2 + 2 * r ^ 2 * Real.cos (2 * θ) := by
-    have h := sq_norm_ofReal_add_mul_exp 1 (r ^ 2) (2 * θ)
-    have he : cexp ((2 * θ : ℝ) * I) = cexp (θ * I) ^ 2 := by
-      rw [← exp_natCast_mul]
-      push_cast
-      ring_nf
-    rw [he, ofReal_one, ofReal_pow, ← mul_pow] at h
-    rw [h]
-    ring
-  refine le_of_sq_le_sq ?_ (norm_nonneg _)
-  rw [hsq]
-  -- `cos 2θ ≥ -cos δ`, and `1 - 2 r² cos δ + r⁴ ≥ sin² δ`
-  have hcos : -Real.cos δ ≤ Real.cos (2 * θ) := by
-    rw [← Real.cos_pi_sub, ← Real.cos_abs (2 * θ), abs_mul, abs_two]
-    exact Real.cos_le_cos_of_nonneg_of_le_pi (by positivity) (by linarith) hθ
-  nlinarith [Real.sin_sq_add_cos_sq δ, sq_nonneg (r ^ 2 - Real.cos δ),
-    mul_le_mul_of_nonneg_left hcos (sq_nonneg r)]
+/-- On the ray `arg t = θ` the square of `t = r e^{iθ}` lies on the ray `2θ`. -/
+private theorem one_add_ofReal_mul_exp_sq (θ r : ℝ) :
+    1 + (r * cexp (θ * I)) ^ 2 = 1 + ((r ^ 2 : ℝ) : ℂ) * cexp ((2 * θ : ℝ) * I) := by
+  rw [mul_pow, ← exp_natCast_mul]
+  push_cast
+  ring_nf
 
 /-- On a ray `|θ| < π / 2` the denominator `1 + t²` stays away from `0`. -/
 private theorem exists_pos_le_norm_one_add_sq {θ : ℝ} (hθ : |θ| < π / 2) :
     ∃ c > 0, ∀ r : ℝ, c ≤ ‖1 + (r * cexp (θ * I)) ^ 2‖ := by
-  have hδ : 0 < min (π - 2 * |θ|) (π / 2) := lt_min (by linarith) (by positivity)
-  have h₁ := min_le_left (π - 2 * |θ|) (π / 2)
-  have h₂ := min_le_right (π - 2 * |θ|) (π / 2)
-  exact ⟨_, Real.sin_pos_of_pos_of_lt_pi hδ (by linarith [Real.pi_pos]),
-    sin_le_norm_one_add_sq hδ.le (by linarith)⟩
-
-/-- For `Re a > 0` and `Re w > 0`, the integrand `e^{-w r} t^{a - 1}`, `t = r e^{iθ}`, is absolutely
-integrable. -/
-private theorem integrableOn_cexp_neg_mul_smul_ray_cpow {a : ℂ} (ha : 0 < a.re) {θ : ℝ}
-    (hθ : |θ| < π / 2) {w : ℂ} (hw : 0 < w.re) :
-    IntegrableOn (fun r : ℝ => cexp (-(w * r)) • (r * cexp (θ * I)) ^ (a - 1)) (Ioi 0) := by
-  simpa using integrableOn_cexp_neg_mul_smul_ray_cpow_mul_one_add_cpow ha 0
-    (hθ.trans (half_lt_self Real.pi_pos)) hw
+  obtain ⟨c, hc, h⟩ := exists_pos_le_norm_one_add_ofReal_mul_exp_mul_I (φ := 2 * θ)
+    (by rw [abs_mul, abs_two]; linarith)
+  exact ⟨c, hc, fun r => one_add_ofReal_mul_exp_sq θ r ▸ h _ (sq_nonneg r)⟩
 
 /-- **Convergence along a ray.** For `Re a > 0`, `|θ| < π / 2` and `Re w > 0`, the integrand
 `e^{-w r} q (r e^{iθ})` of `TauCeti.rayLaplace`, with `q (t) = t^{a - 1} / (1 + t²)`, is absolutely
@@ -95,7 +70,7 @@ theorem integrableOn_cexp_neg_mul_smul_ray_cpow_div_one_add_sq {a : ℂ} (ha : 0
     IntegrableOn (fun r : ℝ => cexp (-(w * r)) •
       ((r * cexp (θ * I)) ^ (a - 1) / (1 + (r * cexp (θ * I)) ^ 2))) (Ioi 0) := by
   obtain ⟨c, hc, hbound⟩ := exists_pos_le_norm_one_add_sq hθ
-  refine ((integrableOn_cexp_neg_mul_smul_ray_cpow ha hθ hw).norm.const_mul c⁻¹).mono'
+  refine ((integrableOn_cexp_neg_mul_smul_ray_cpow ha θ hw).norm.const_mul c⁻¹).mono'
     (Measurable.aestronglyMeasurable (by fun_prop)) (.of_forall fun r => ?_)
   rw [norm_smul, norm_div, norm_smul, div_eq_inv_mul, mul_left_comm]
   gcongr
@@ -110,11 +85,11 @@ private theorem rayLaplace_cpow_div_one_add_sq_eq_sub {a : ℂ} (ha : 0 < a.re) 
   have hw : 0 < (cexp (ζ + θ * I)).re := re_exp_pos_of_abs_im_lt (by simpa using hζ)
   have hθ' : θ ∈ Ioc (-π) π := by
     constructor <;> linarith [(abs_lt.1 hθ).1, (abs_lt.1 hθ).2, Real.pi_pos]
-  rw [← TauCeti.rayLaplace_cpow_sub_one ha hθ' hζ,
-    ← TauCeti.rayLaplace_sub (integrableOn_cexp_neg_mul_smul_ray_cpow ha hθ hw)
+  rw [← rayLaplace_cpow_sub_one ha hθ' hζ,
+    ← rayLaplace_sub (integrableOn_cexp_neg_mul_smul_ray_cpow ha θ hw)
       (integrableOn_cexp_neg_mul_smul_ray_cpow_div_one_add_sq
         (by rw [add_re, re_ofNat]; positivity) hθ hw)]
-  refine TauCeti.rayLaplace_congr (fun r hr => ?_) ζ
+  refine rayLaplace_congr (fun r hr => ?_) ζ
   obtain ⟨c, hc, hbound⟩ := exists_pos_le_norm_one_add_sq hθ
   have h₁ : 1 + (r * cexp (θ * I)) ^ 2 ≠ 0 := norm_pos_iff.1 (hc.trans_le (hbound r))
   have h₂ : r * cexp (θ * I) ≠ 0 := mul_ne_zero (ofReal_ne_zero.2 hr.ne') (exp_ne_zero _)
@@ -152,27 +127,34 @@ theorem norm_rayLaplace_cpow_div_one_add_sq_le {a : ℝ} (ha : 0 < a) {θ δ : �
   have hsin : 0 < Real.sin δ := Real.sin_pos_of_pos_of_lt_pi hδ₀ hδ
   have hre : (cexp (ζ + θ * I)).re = Real.exp ζ.re * Real.cos (ζ.im + θ) := by simp [exp_re]
   have hw : 0 < Real.exp ζ.re * Real.cos (ζ.im + θ) := mul_pos (Real.exp_pos _) hcos
-  have hint := Real.integral_rpow_mul_exp_neg_mul_Ioi ha hw
-  have hintegrable : IntegrableOn (fun r : ℝ => (Real.sin δ)⁻¹ * (r ^ (a - 1) *
-      Real.exp (-(Real.exp ζ.re * Real.cos (ζ.im + θ) * r)))) (Ioi 0) := by
-    refine (Integrable.of_integral_ne_zero ?_).const_mul _
-    rw [hint]
-    have := Real.Gamma_pos_of_pos ha
-    positivity
-  rw [TauCeti.rayLaplace_def, norm_smul, norm_exp_ofReal_mul_I, one_mul]
-  refine (norm_integral_le_of_norm_le hintegrable ?_).trans_eq ?_
+  have hintegrable : IntegrableOn (fun r : ℝ => r ^ (a - 1) *
+      Real.exp (-(Real.exp ζ.re * Real.cos (ζ.im + θ) * r))) (Ioi 0) := by
+    simpa only [Real.rpow_one, neg_mul] using
+      integrableOn_rpow_mul_exp_neg_mul_rpow (s := a - 1) (p := 1) (by linarith) one_pos hw
+  rw [rayLaplace_def, norm_smul, norm_exp_ofReal_mul_I, one_mul]
+  refine (norm_integral_le_of_norm_le (hintegrable.const_mul (Real.sin δ)⁻¹) ?_).trans_eq ?_
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with r (hr : 0 < r)
     have hpow : ‖((r : ℂ) * cexp (θ * I)) ^ ((a : ℂ) - 1)‖ = r ^ (a - 1) := by
       rw [← ofReal_one, ← ofReal_sub, norm_cpow_real, norm_ofReal_mul_exp_mul_I hr.le]
-    rw [norm_smul, norm_div, hpow, norm_exp, neg_re, re_mul_ofReal, hre, div_eq_inv_mul,
-      mul_left_comm, mul_comm (Real.exp _) (r ^ _)]
-    gcongr
-    exact sin_le_norm_one_add_sq hδ₀.le hθ r
+    have hden : Real.sin δ ≤ ‖1 + (r * cexp (θ * I)) ^ 2‖ := by
+      rw [one_add_ofReal_mul_exp_sq]
+      exact sin_le_norm_one_add_ofReal_mul_exp_mul_I hδ₀.le (by rwa [abs_mul, abs_two])
+        (sq_nonneg r)
+    simp only [norm_smul, norm_div, hpow, norm_exp, neg_re, re_mul_ofReal, hre]
+    calc Real.exp (-(Real.exp ζ.re * Real.cos (ζ.im + θ) * r)) *
+          (r ^ (a - 1) / ‖1 + (r * cexp (θ * I)) ^ 2‖)
+        ≤ Real.exp (-(Real.exp ζ.re * Real.cos (ζ.im + θ) * r)) *
+            (r ^ (a - 1) / Real.sin δ) := by gcongr
+      _ = _ := by ring
   · have hΓ : ‖Gamma (a : ℂ)‖ = Real.Gamma a := by
       rw [Gamma_ofReal, norm_real, Real.norm_of_nonneg (Real.Gamma_pos_of_pos ha).le]
-    rw [integral_const_mul, hint, norm_mul, hΓ, norm_exp, neg_re, re_ofReal_mul, one_div,
-      Real.inv_rpow hw.le, ← Real.rpow_neg hw.le, Real.mul_rpow (Real.exp_pos _).le hcos.le,
-      ← Real.exp_mul]
-    ring_nf
+    -- `(e^{Re ζ} cos)^{-a} = cos^{-a} e^{-a Re ζ}`
+    have hpow : (1 / (Real.exp ζ.re * Real.cos (ζ.im + θ))) ^ a =
+        Real.cos (ζ.im + θ) ^ (-a) * Real.exp (-(a * ζ.re)) := by
+      rw [one_div, Real.inv_rpow hw.le, ← Real.rpow_neg hw.le,
+        Real.mul_rpow (Real.exp_pos _).le hcos.le, ← Real.exp_mul, mul_neg, mul_comm ζ.re, mul_comm]
+    simp only [integral_const_mul, Real.integral_rpow_mul_exp_neg_mul_Ioi ha hw, hpow, norm_mul,
+      hΓ, norm_exp, neg_re, re_ofReal_mul]
+    ring
 
-end Complex
+end TauCeti

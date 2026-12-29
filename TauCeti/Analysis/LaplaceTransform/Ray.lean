@@ -68,6 +68,8 @@ from a function `q` that continues along a ray (the level-one Laplace transform 
   `q (t) ∼ ∑ c_s t^{α_s - 1}` at `0` on the closed subsectors, then
   `rayLaplace q θ ζ ∼ ∑ Γ(α_s) c_s exp (-α_s ζ)` as `Re ζ → ∞` in each closed substrip
   `|Im ζ + θ| ≤ π / 2 - δ`.
+* `TauCeti.integrableOn_cexp_neg_mul_smul_ray_cpow`: for `q (t) = t^{α - 1}` with `0 < Re α` the
+  integral converges along every ray.
 * `TauCeti.rayLaplace_cpow_sub_one`: for `q (t) = t^{α - 1}`, `rayLaplace q θ ζ = Γ(α) e^{-αζ}`
   on the strip of every direction `θ ∈ (-π, π]`.
 
@@ -671,6 +673,16 @@ theorem hasAsymptoticExpansion_rayLaplace {q : ℂ → ℂ} {α₁ α₂ σ θ �
         = Gamma (α s) * c s * (cexp (-(α s * (θ * I))) * cexp (θ * I * α s)) := by
           rw [smul_eq_mul]; ring
       _ = Gamma (α s) * c s := by rw [hκ, mul_one]
+
+/-- For `0 < Re α` and `0 < Re w`, the integrand `e^{-w r} q (r e^{iθ})` of `rayLaplace`, with
+`q (t) = t^{α - 1}`, is absolutely integrable on `(0, ∞)` in every direction `θ`. -/
+theorem integrableOn_cexp_neg_mul_smul_ray_cpow {α w : ℂ} (hα : 0 < α.re) (θ : ℝ)
+    (hw : 0 < w.re) :
+    IntegrableOn (fun r : ℝ => cexp (-(w * r)) • ((r : ℂ) * cexp (θ * I)) ^ (α - 1)) (Ioi 0) := by
+  refine IntegrableOn.congr_fun ((integrableOn_cpow_mul_exp_neg_mul_Ioi hα hw).mul_const
+    (cexp (θ * I) ^ (α - 1))) (fun r (hr : 0 < r) => ?_) measurableSet_Ioi
+  simp only [ofReal_mul_cpow hr.le, smul_eq_mul]
+  ring
 
 /-- For `q (t) = t^{α - 1}` with `0 < Re α`, the Laplace integral along every ray `θ ∈ (-π, π]` is
 `Γ(α) exp (-α ζ)` on the strip `|Im ζ + θ| < π / 2`: the value does not depend on `θ`, and the
