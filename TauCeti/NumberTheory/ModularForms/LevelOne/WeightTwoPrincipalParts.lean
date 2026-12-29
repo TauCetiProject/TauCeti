@@ -543,6 +543,11 @@ noncomputable def weightTwoPrincipalFormLinearMap (N : ℕ) :
 def WeightTwoPoleSpace (N : ℕ) : Submodule ℂ (ℍ → ℂ) :=
   LinearMap.range (weightTwoPrincipalFormLinearMap N)
 
+/-- The pole space is the range of the principal-part construction. -/
+theorem weightTwoPoleSpace_eq_range (N : ℕ) :
+    WeightTwoPoleSpace N = LinearMap.range (weightTwoPrincipalFormLinearMap N) :=
+  (rfl)
+
 /-- A function lies in `WeightTwoPoleSpace N` iff it is a full-group weight-two weak form with
 Laurent order at least `-N`. -/
 theorem mem_weightTwoPoleSpace_iff (N : ℕ) (f : ℍ → ℂ) :
@@ -572,18 +577,16 @@ theorem weightTwoPrincipalFormLinearMap_injective (N : ℕ) :
 complex-linearly equivalent. -/
 noncomputable def weightTwoPrincipalEquiv (N : ℕ) :
     (Fin N → ℂ) ≃ₗ[ℂ] WeightTwoPoleSpace N :=
-  LinearEquiv.ofInjective (weightTwoPrincipalFormLinearMap N)
-    (weightTwoPrincipalFormLinearMap_injective N)
+  (LinearEquiv.ofInjective (weightTwoPrincipalFormLinearMap N)
+    (weightTwoPrincipalFormLinearMap_injective N)).trans
+    (LinearEquiv.ofEq _ _ (weightTwoPoleSpace_eq_range N).symm)
 
 /-- The forward equivalence is the principal-part construction as an actual function. -/
 @[simp] theorem coe_weightTwoPrincipalEquiv_apply (N : ℕ) (c : Fin N → ℂ) :
     ((weightTwoPrincipalEquiv N c : WeightTwoPoleSpace N) : ℍ → ℂ) =
       weightTwoPrincipalForm N c := by
-  simp only [weightTwoPrincipalEquiv]
-  change ((LinearEquiv.ofInjective (weightTwoPrincipalFormLinearMap N)
-    (weightTwoPrincipalFormLinearMap_injective N) c).val : ℍ → ℂ) = _
-  rw [LinearEquiv.ofInjective_apply]
-  exact weightTwoPrincipalFormLinearMap_apply N c
+  rw [weightTwoPrincipalEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    LinearEquiv.ofInjective_apply, weightTwoPrincipalFormLinearMap_apply]
 
 /-- The inverse linear equivalence is the genuine negative-principal-coefficient map. -/
 @[simp] theorem weightTwoPrincipalEquiv_symm_apply (N : ℕ) (f : WeightTwoPoleSpace N)

@@ -148,12 +148,20 @@ theorem qExpansion_E₆_eq :
   · simp [hm]
     norm_num
 
+/-- The cusp value of `E₄` is its constant term one. -/
+private theorem cuspFunction_E₄_zero : cuspFunction 1 E₄ 0 = 1 := by
+  simpa [UpperHalfPlane.qExpansion_coeff, iteratedDeriv_zero] using
+    EisensteinSeries.E_qExpansion_coeff_zero (by omega) ⟨2, rfl⟩
+
+/-- The cusp value of `E₆` is its constant term one. -/
+private theorem cuspFunction_E₆_zero : cuspFunction 1 E₆ 0 = 1 := by
+  simpa [UpperHalfPlane.qExpansion_coeff, iteratedDeriv_zero] using
+    EisensteinSeries.E_qExpansion_coeff_zero (by omega) ⟨3, rfl⟩
+
 /-- The Laurent `q`-expansion of `E₄` has order zero. -/
 @[simp] theorem orderTop_laurentQExpansion_E₄ :
     (UpperHalfPlane.laurentQExpansion 1 E₄).orderTop = 0 := by
-  have h0 : cuspFunction 1 E₄ 0 = 1 := by
-    simpa [UpperHalfPlane.qExpansion_coeff, iteratedDeriv_zero] using
-      EisensteinSeries.E_qExpansion_coeff_zero (by omega) ⟨2, rfl⟩
+  have h0 := cuspFunction_E₄_zero
   exact UpperHalfPlane.orderTop_laurentQExpansion_eq_zero_of_analyticAt
     (ModularFormClass.analyticAt_cuspFunction_zero E₄ one_pos one_mem_strictPeriods_SL)
     (h0.trans_ne one_ne_zero)
@@ -161,9 +169,7 @@ theorem qExpansion_E₆_eq :
 /-- The leading coefficient of the Laurent `q`-expansion of `E₄` is one. -/
 @[simp] theorem leadingCoeff_laurentQExpansion_E₄ :
     (UpperHalfPlane.laurentQExpansion 1 E₄).leadingCoeff = 1 := by
-  have h0 : cuspFunction 1 E₄ 0 = 1 := by
-    simpa [UpperHalfPlane.qExpansion_coeff, iteratedDeriv_zero] using
-      EisensteinSeries.E_qExpansion_coeff_zero (by omega) ⟨2, rfl⟩
+  have h0 := cuspFunction_E₄_zero
   simpa only [h0] using
     UpperHalfPlane.leadingCoeff_laurentQExpansion_eq_cuspFunction_of_analyticAt
       (ModularFormClass.analyticAt_cuspFunction_zero E₄ one_pos one_mem_strictPeriods_SL)
@@ -172,9 +178,7 @@ theorem qExpansion_E₆_eq :
 /-- The Laurent `q`-expansion of `E₆` has order zero. -/
 @[simp] theorem orderTop_laurentQExpansion_E₆ :
     (UpperHalfPlane.laurentQExpansion 1 E₆).orderTop = 0 := by
-  have h0 : cuspFunction 1 E₆ 0 = 1 := by
-    simpa [UpperHalfPlane.qExpansion_coeff, iteratedDeriv_zero] using
-      EisensteinSeries.E_qExpansion_coeff_zero (by omega) ⟨3, rfl⟩
+  have h0 := cuspFunction_E₆_zero
   exact UpperHalfPlane.orderTop_laurentQExpansion_eq_zero_of_analyticAt
     (ModularFormClass.analyticAt_cuspFunction_zero E₆ one_pos one_mem_strictPeriods_SL)
     (h0.trans_ne one_ne_zero)
@@ -182,9 +186,7 @@ theorem qExpansion_E₆_eq :
 /-- The leading coefficient of the Laurent `q`-expansion of `E₆` is one. -/
 @[simp] theorem leadingCoeff_laurentQExpansion_E₆ :
     (UpperHalfPlane.laurentQExpansion 1 E₆).leadingCoeff = 1 := by
-  have h0 : cuspFunction 1 E₆ 0 = 1 := by
-    simpa [UpperHalfPlane.qExpansion_coeff, iteratedDeriv_zero] using
-      EisensteinSeries.E_qExpansion_coeff_zero (by omega) ⟨3, rfl⟩
+  have h0 := cuspFunction_E₆_zero
   simpa only [h0] using
     UpperHalfPlane.leadingCoeff_laurentQExpansion_eq_cuspFunction_of_analyticAt
       (ModularFormClass.analyticAt_cuspFunction_zero E₆ one_pos one_mem_strictPeriods_SL)
