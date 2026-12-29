@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.NumberTheory.Divisors
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.PiTopology
+import Mathlib.Data.Nat.Cast.Field
 
 /-!
 # Dilation sums of power series
@@ -64,6 +65,10 @@ constant coefficient of `f` discarded: its coefficient of `xⁿ` is `∑_{k ∣ 
 which is `0` for `n = 0`. -/
 noncomputable def dilationSum (w : ℕ → R) (f : R⟦X⟧) : R⟦X⟧ :=
   mk fun n ↦ ∑ k ∈ n.divisors, w k * coeff (n / k) f
+
+theorem dilationSum_def (w : ℕ → R) (f : R⟦X⟧) :
+    dilationSum w f = mk fun n => ∑ k ∈ n.divisors, w k * coeff (n / k) f :=
+  (rfl)
 
 /-- The coefficient of `xⁿ` in a dilation sum is `∑_{k ∣ n} w(k) [x^{n/k}] f`. -/
 @[simp]
@@ -127,12 +132,31 @@ theorem map_dilationSum (φ : R →+* S) (w : ℕ → R) (f : R⟦X⟧) :
 
 end Semiring
 
+/-- The dilation sum commutes with negation of the power series. -/
+@[simp]
+theorem dilationSum_neg {R : Type*} [Ring R] (w : ℕ → R) (f : R⟦X⟧) :
+    dilationSum w (-f) = -dilationSum w f := by
+  ext n
+  simp
+
 /-- Over a commutative semiring, a dilation sum commutes with scalar multiplication of the
 series. -/
 theorem dilationSum_smul {R : Type*} [CommSemiring R] (w : ℕ → R) (c : R) (f : R⟦X⟧) :
     dilationSum w (c • f) = c • dilationSum w f := by
   ext n
   simp [mul_sum, mul_left_comm]
+
+/-- **The dilation sum as a sum of expansions**: the `n`-th coefficient of
+`∑_{k ≥ 1} w(k) f(xᵏ)` is `∑_{k = 1}^{n} w(k) [xⁿ] f(xᵏ)`, where `f(xᵏ)` is
+`PowerSeries.expand k _ f`. The terms with `k > n` contribute nothing for `n ≥ 1`, and for `n = 0`
+both sides are `0`. -/
+theorem coeff_dilationSum_eq_sum_expand {R : Type*} [CommRing R] (w : ℕ → R) (f : R⟦X⟧)
+    (n : ℕ) : coeff n (dilationSum w f) =
+      ∑ k ∈ range n, w (k + 1) * coeff n (expand (k + 1) k.succ_ne_zero f) := by
+  by_cases hn : n = 0
+  · simp [hn]
+  rw [coeff_dilationSum, ← Nat.filter_dvd_eq_divisors hn, sum_filter, sum_range_succ']
+  simp only [coeff_expand, mul_ite, mul_zero, zero_dvd_iff, hn, ite_false, add_zero]
 
 /-- **Dilation sums as sums of dilations.** Over a commutative ring, the dilation sum with weights
 `w` is the coefficientwise sum of the series `w(k) (f - f(0))(xᵏ)` over `k : ℕ+`. -/
@@ -188,23 +212,21 @@ theorem coeff_polyaExponent (f : R⟦X⟧) (n : ℕ) :
 logarithmic derivative of an Euler product. -/
 theorem coeff_polyaExponent_eq_inv_smul_sum_divisors (f : R⟦X⟧) (n : ℕ) :
     coeff n (polyaExponent f) = (n : ℚ)⁻¹ • ∑ d ∈ n.divisors, (d : R) * coeff d f := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  rw [coeff_polyaExponent, smul_sum]
-  conv_rhs => rw [← Nat.sum_div_divisors]
+  rw [coeff_polyaExponent, smul_sum, ← Nat.sum_div_divisors n]
   refine sum_congr rfl fun k hk ↦ ?_
-  have hkn := Nat.dvd_of_mem_divisors hk
-  have hk0 : (k : ℚ) ≠ 0 := by exact_mod_cast (Nat.pos_of_mem_divisors hk).ne'
-  have hn0 : (n : ℚ) ≠ 0 := by exact_mod_cast hn
-  rw [Algebra.smul_def, ← mul_assoc, ← map_natCast (algebraMap ℚ R), ← map_mul,
-    Nat.cast_div hkn hk0]
-  congr 2
-  field_simp
+  obtain ⟨hkn, hn⟩ := Nat.mem_divisors.1 hk
+  rw [Nat.div_div_self hkn hn, Nat.cast_div_charZero hkn, inv_div, div_eq_inv_mul,
+    map_mul, map_natCast, mul_assoc, Algebra.smul_def]
 
 /-- Pólya's exponent has constant coefficient `0`. -/
 @[simp]
 theorem constantCoeff_polyaExponent (f : R⟦X⟧) : constantCoeff (polyaExponent f) = 0 := by
   rw [polyaExponent_def, constantCoeff_dilationSum]
+
+/-- Pólya's exponent can be substituted into a power series. -/
+theorem hasSubst_polyaExponent {R : Type*} [CommRing R] [Algebra ℚ R] (f : R⟦X⟧) :
+    HasSubst (polyaExponent f) :=
+  HasSubst.of_constantCoeff_zero' (constantCoeff_polyaExponent f)
 
 /-- Pólya's exponent does not depend on the constant coefficient of the series. -/
 @[simp]
@@ -235,6 +257,12 @@ theorem polyaExponent_one : polyaExponent (1 : R⟦X⟧) = 0 := by
 theorem polyaExponent_add (f g : R⟦X⟧) :
     polyaExponent (f + g) = polyaExponent f + polyaExponent g := by
   rw [polyaExponent_def, polyaExponent_def, polyaExponent_def, dilationSum_add]
+
+/-- Pólya's exponent commutes with negation. -/
+@[simp]
+theorem polyaExponent_neg {R : Type*} [Ring R] [Algebra ℚ R] (f : R⟦X⟧) :
+    polyaExponent (-f) = -polyaExponent f :=
+  dilationSum_neg _ f
 
 /-- Pólya's exponent commutes with scalar multiplication of the series, the weights `1/k` being
 central. -/
