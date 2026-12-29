@@ -14,6 +14,7 @@ import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Basic
 import TauCeti.AlgebraicTopology.FundamentalGroup.Product
 import TauCeti.AlgebraicTopology.UniversalCover.Circle.FundamentalGroup
 import TauCeti.Topology.Homotopy.Monodromy.Basic
+import TauCeti.Topology.Homotopy.Monodromy.Quotient
 
 /-!
 # The universal abelian cover of the Klein bottle
@@ -39,7 +40,7 @@ This file identifies `C` as the **universal abelian cover** of `K`:
    of `C`, and that subgroup equals both `⟨b²⟩` (`AbelianCover.range_mapOfEq_eq_zpowers_fiberLoop_sq`)
    and the commutator subgroup `[π₁(K), π₁(K)]` (`AbelianCover.range_mapOfEq_eq_commutator`). Hence
    the deck quotient of `π₁(K)` is its abelianization `ℤ × ℤ/2`
-   (`KleinBottle.abelianizationMulEquiv`, `AbelianCover.quotientRangeMulEquiv`), and
+   (`AbelianCover.isAbelianization_monodromyHom`, `AbelianCover.quotientRangeMulEquiv`), and
    `HurewiczOne.homologyLift` induces a bijection `H₁(K; ℤ) → ℤ × ℤ/2`
    (`AbelianCover.bijective_homologyLift_monodromyHom`; the group itself is already identified as
    `KleinBottle.singularHomologyOneLinearEquiv : H₁(K; ℤ) ≃ₗ[ℤ] ℤ × ZMod 2`).
@@ -59,7 +60,7 @@ This file identifies `C` as the **universal abelian cover** of `K`:
 * `TauCeti.KleinBottle.fundamentalGroupLift`: the universal property of `π₁(K)`.
 * `TauCeti.KleinBottle.AbelianCover.monodromyHom`: the monodromy homomorphism
   `π₁(K) →* Multiplicative (ℤ × ZMod 2)`.
-* `TauCeti.KleinBottle.abelianizationMulEquiv`,
+* `TauCeti.KleinBottle.AbelianCover.isAbelianization_monodromyHom`,
   `TauCeti.KleinBottle.AbelianCover.quotientRangeMulEquiv`: identifications of the abelianization
   and the deck quotient with `Multiplicative (ℤ × ZMod 2)`.
 * `TauCeti.KleinBottle.AbelianCover.fundamentalGroupMulEquiv`: `π₁(C) ≃* Multiplicative ℤ`.
@@ -233,18 +234,16 @@ def monodromyHom :
     FundamentalGroup KleinBottle (toKleinBottle (ofProd (0, 0))) →*
       Multiplicative (ℤ × ZMod 2) :=
   MulOpposite.opMulEquiv.symm.toMonoidHom.comp
-    (isAddQuotientCoveringMap_toKleinBottle.toMultiplicative.fundamentalGroupToMulOpposite
-      ⟨ofProd (0, 0), rfl⟩)
+    (isAddQuotientCoveringMap_toKleinBottle.fundamentalGroupToMulOpposite ⟨ofProd (0, 0), rfl⟩)
 
 /-- **Defining property of `monodromyHom`**: `monodromyHom γ` is the deck transformation carrying
 `ofProd (0, 0)` to the endpoint of the lift of `γ`. -/
 theorem monodromyHom_vadd
     (γ : FundamentalGroup KleinBottle (toKleinBottle (ofProd (0, 0)))) :
     (monodromyHom γ).toAdd +ᵥ ofProd (0, 0) =
-      (isCoveringMap_toKleinBottle.monodromy γ.toPath ⟨ofProd (0, 0), rfl⟩ : AbelianCover) := by
-  -- `toMultiplicative` turns `g • e` into `g.toAdd +ᵥ e`, and `asHom` equals `toPath`.
-  exact isAddQuotientCoveringMap_toKleinBottle.toMultiplicative
-    |>.unop_fundamentalGroupToMulOpposite_smul (e := ⟨ofProd (0, 0), rfl⟩) (γ := γ)
+      (isCoveringMap_toKleinBottle.monodromy γ.toPath ⟨ofProd (0, 0), rfl⟩ : AbelianCover) :=
+  isAddQuotientCoveringMap_toKleinBottle.unop_fundamentalGroupToMulOpposite_smul
+    (e := ⟨ofProd (0, 0), rfl⟩) (γ := γ)
 
 @[simp]
 theorem monodromyHom_sectionLoop :
@@ -269,10 +268,10 @@ theorem monodromyHom_eq_abelianizeHom_comp :
 
 /-- The monodromy homomorphism is surjective: every deck transformation in `ℤ × ℤ/2` is the
 monodromy of a loop of `K`. -/
-theorem monodromyHom_surjective : Function.Surjective monodromyHom := by
-  rw [monodromyHom_eq_abelianizeHom_comp]
-  exact DeckGroup.abelianizeHom_surjective.comp
-    (KleinBottle.fundamentalGroupMulEquiv angleBasepoint).surjective
+theorem monodromyHom_surjective : Function.Surjective monodromyHom :=
+  MulOpposite.opMulEquiv.symm.surjective.comp
+    (isAddQuotientCoveringMap_toKleinBottle.fundamentalGroupToMulOpposite_surjective
+      ⟨ofProd (0, 0), rfl⟩)
 
 /-- The kernel of `monodromyHom` is the cover subgroup of `C` in `π₁(K)`. -/
 theorem ker_monodromyHom_eq_range_mapOfEq :
@@ -280,10 +279,9 @@ theorem ker_monodromyHom_eq_range_mapOfEq :
       (FundamentalGroup.mapOfEq ⟨toKleinBottle, continuous_toKleinBottle⟩
         (rfl : toKleinBottle (ofProd (0, 0)) = _)).range := by
   ext γ
-  rw [MonoidHom.mem_ker, monodromyHom, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass, MulEquiv.map_eq_one_iff,
-    IsQuotientCoveringMap.fundamentalGroupToMulOpposite_eq_one_iff,
-    isCoveringMap_toKleinBottle.monodromy_eq_self_iff_mem_range ⟨ofProd (0, 0), rfl⟩]
+  simpa [monodromyHom] using SetLike.ext_iff.1
+    (isAddQuotientCoveringMap_toKleinBottle.ker_fundamentalGroupToMulOpposite_eq_range_mapOfEq
+      ⟨ofProd (0, 0), rfl⟩) γ
 
 /-- **The cover subgroup of `C` is `⟨b²⟩`.** -/
 theorem range_mapOfEq_eq_zpowers_fiberLoop_sq :
@@ -328,7 +326,7 @@ theorem commutator_fundamentalGroup_eq_zpowers_fiberLoop_sq :
 instance instNormalRangeMapOfEq :
     (FundamentalGroup.mapOfEq ⟨toKleinBottle, continuous_toKleinBottle⟩
       (rfl : toKleinBottle (ofProd (0, 0)) = _)).range.Normal :=
-  ker_monodromyHom_eq_range_mapOfEq ▸ inferInstance
+  isAddQuotientCoveringMap_toKleinBottle.normal_range_mapOfEq ⟨ofProd (0, 0), rfl⟩
 
 /-- The quotient of `π₁(K)` by the cover subgroup of `C` is the deck group `ℤ × ℤ/2`. -/
 def quotientRangeMulEquiv :
@@ -336,14 +334,16 @@ def quotientRangeMulEquiv :
       (FundamentalGroup.mapOfEq ⟨toKleinBottle, continuous_toKleinBottle⟩
         (rfl : toKleinBottle (ofProd (0, 0)) = _)).range ≃*
       Multiplicative (ℤ × ZMod 2) :=
-  (QuotientGroup.quotientMulEquivOfEq ker_monodromyHom_eq_range_mapOfEq.symm).trans
-    (QuotientGroup.quotientKerEquivOfSurjective monodromyHom monodromyHom_surjective)
+  (isAddQuotientCoveringMap_toKleinBottle.quotientRangeMapOfEqMulEquiv
+    ⟨ofProd (0, 0), rfl⟩).trans MulOpposite.opMulEquiv.symm
 
 @[simp]
 theorem quotientRangeMulEquiv_mk
     (γ : FundamentalGroup KleinBottle (toKleinBottle (ofProd (0, 0)))) :
-    quotientRangeMulEquiv (QuotientGroup.mk γ) = monodromyHom γ :=
-  (rfl)
+    quotientRangeMulEquiv (QuotientGroup.mk γ) = monodromyHom γ := by
+  rw [quotientRangeMulEquiv, MulEquiv.trans_apply,
+    IsAddQuotientCoveringMap.quotientRangeMapOfEqMulEquiv_mk]
+  rfl
 
 /-! ### Identification of `H₁(K; ℤ)` with the deck group `ℤ × ℤ/2` -/
 
@@ -352,36 +352,6 @@ theorem bijective_homologyLift_monodromyHom :
     Function.Bijective
       (HurewiczOne.homologyLift (toKleinBottle (ofProd (0, 0))) monodromyHom) :=
   HurewiczOne.homologyLift_bijective _ _ isAbelianization_monodromyHom
-
-end AbelianCover
-
-/-- **The abelianization of `π₁(K)` is `ℤ × ℤ/2`**, sending `[a]` to `(1, 0)` and `[b]` to
-`(0, 1)`. -/
-def abelianizationMulEquiv :
-    Group.Abelianization (FundamentalGroup KleinBottle
-      (AbelianCover.toKleinBottle (AbelianCover.ofProd (0, 0)))) ≃*
-      Multiplicative (ℤ × ZMod 2) :=
-  AbelianCover.isAbelianization_monodromyHom.mulEquiv
-
-/-- `abelianizationMulEquiv` sends the abelianization class of `γ` to `monodromyHom γ`. -/
-@[simp]
-theorem abelianizationMulEquiv_of
-    (γ : FundamentalGroup KleinBottle
-      (AbelianCover.toKleinBottle (AbelianCover.ofProd (0, 0)))) :
-    abelianizationMulEquiv (Group.Abelianization.of γ) = AbelianCover.monodromyHom γ :=
-  AbelianCover.isAbelianization_monodromyHom.mulEquiv_of γ
-
-theorem abelianizationMulEquiv_of_sectionLoop :
-    abelianizationMulEquiv (Group.Abelianization.of AbelianCover.sectionLoop) =
-      Multiplicative.ofAdd (1, 0) := by
-  simp
-
-theorem abelianizationMulEquiv_of_fiberLoop :
-    abelianizationMulEquiv (Group.Abelianization.of AbelianCover.fiberLoop) =
-      Multiplicative.ofAdd (0, 1) := by
-  simp
-
-namespace AbelianCover
 
 /-! ### `π₁(C) ≃* ℤ`, `H₁(C; ℤ) ≃+ ℤ`, and the induced maps -/
 
@@ -526,13 +496,6 @@ theorem firstHomologyAddEquiv_symm_apply (n : ℤ) :
   apply firstHomologyAddEquiv.injective
   rw [AddEquiv.apply_symm_apply, map_zsmul, firstHomologyAddEquiv_hurewicz,
     fundamentalGroupMulEquiv_upstairsFiberLoop, toAdd_ofAdd, smul_eq_mul, mul_one]
-
-theorem firstHomologyAddEquiv_hurewicz_upstairsFiberLoop :
-    firstHomologyAddEquiv
-      (HurewiczOne.hurewiczHomologyAddEquiv (X := TopCat.of AbelianCover)
-        (ofProd (0, 0)) (.refl ℤ)
-        (Additive.ofMul (Group.Abelianization.of upstairsFiberLoop))) = 1 := by
-  rw [firstHomologyAddEquiv_hurewicz, fundamentalGroupMulEquiv_upstairsFiberLoop, toAdd_ofAdd]
 
 /-- The first integral homology group `H₁(C; ℤ)` is nontrivial (it is isomorphic to `ℤ`). -/
 instance nontrivial_firstHomology :
