@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.NatAntidiagonal
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Tactic.Abel
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
 /-!
@@ -37,6 +38,8 @@ these are the coefficients of the relations for the inverse `∑ₐ uᵃ M ^ a` 
 
 * `Matrix.IsManin.isSymm_mul_transpose_mul`: a Manin matrix preserves symmetric tensors, that is
   `∑ⱼₗ Mᵢⱼ Mₖₗ sₗⱼ` is symmetric in `i, k` for every symmetric matrix `s`.
+* `Matrix.IsManin.isSymm_sum_antidiagonal`: the sums over `a + b = N` of `M ^ a * (M ^ b * s)ᵀ`
+  are symmetric for every symmetric matrix `s`.
 * `Matrix.IsManin.sum_antidiagonal_pow_apply_mul_sub_mul`: the Manin relations for the sums over
   `a + b = N`.
 * `Matrix.IsManin.sum_antidiagonal_pow_apply_mul_trace_sub`: the resulting relation for the traces
@@ -116,9 +119,10 @@ section Pow
 
 variable [Ring R] [Fintype n] [DecidableEq n] {M : Matrix n n R}
 
-/-- The complete homogeneous sums `∑_{a + b = N} M₁ᵃ M₂ᵇ` of a Manin matrix preserve symmetric
-tensors. -/
-private theorem IsManin.isSymm_sum_antidiagonal (hM : M.IsManin) {s : Matrix n n R}
+/-- The complete homogeneous sums `∑_{a + b = N} M₁ᵃ M₂ᵇ` of a Manin matrix, where `M₁` and `M₂` act
+on the two factors of a tensor, preserve symmetric tensors: if `s` is symmetric, then so is
+`∑_{a + b = N} Mᵃ (Mᵇ s)ᵀ`. -/
+theorem IsManin.isSymm_sum_antidiagonal (hM : M.IsManin) {s : Matrix n n R}
     (hs : s.IsSymm) (N : ℕ) :
     (∑ p ∈ antidiagonal N, M ^ p.1 * (M ^ p.2 * s)ᵀ).IsSymm := by
   set H : ℕ → Matrix n n R := fun N ↦ ∑ p ∈ antidiagonal N, M ^ p.1 * (M ^ p.2 * s)ᵀ with hH
@@ -164,8 +168,8 @@ theorem IsManin.sum_antidiagonal_pow_apply_mul_sub_mul (hM : M.IsManin) (N : ℕ
       ∑ p ∈ antidiagonal N, (M ^ p.1) k l * (M ^ p.2) i j :=
     Nat.sum_antidiagonal_swap (f := fun p ↦ (M ^ p.1) k l * (M ^ p.2) i j)
   simp only [Matrix.sum_apply, hentry, sum_add_distrib] at h
-  rw [sum_sub_distrib, sum_sub_distrib, hflip, hflip, sub_eq_sub_iff_add_eq_add, add_comm, ← h,
-    add_comm]
+  rw [sum_sub_distrib, sum_sub_distrib, hflip, hflip]
+  linear_combination (norm := abel) -h
 
 /-- The sum over `a + b = N` of the commutators `[(M ^ a)ᵢⱼ, (M ^ b)ₖⱼ]` of the powers of a Manin
 matrix in a fixed column vanishes. -/

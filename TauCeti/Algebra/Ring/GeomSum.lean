@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.Defs
-public import Mathlib.Algebra.BigOperators.NatAntidiagonal
 public import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.Algebra.BigOperators.ModEq
@@ -37,8 +36,6 @@ and, for `c` coprime to `n`, `[n]_x ∣ [n]_{x ^ c}` and `[n k]_{x ^ c} ≡ k [n
 * `TauCeti.mul_geom_sum₂_add_pow`: `x * S + y ^ m = S * y + x ^ m` in any semiring.
 * `TauCeti.sum_range_pow_mul_sub_mul_pow`: `∑_{i < n} x ^ i (x - y) y ^ (n - 1 - i) = x ^ n - y ^ n`
   in any ring.
-* `TauCeti.mul_pow_succ_sub_pow_succ_mul`: the commutator of `x` with `y ^ (n + 1)` is
-  `∑_{a + b = n} y ^ a (x y - y x) y ^ b` in any ring.
 * `TauCeti.pow_eq_one_of_geom_sum_eq_zero`: in any semiring, `∑_{i < n} x ^ i = 0` implies
   `x ^ n = 1`; in particular a root of `T² + T + 1` is a cube root of unity
   (`TauCeti.pow_three_eq_one_of_sq_add_add_one_eq_zero`).
@@ -146,23 +143,6 @@ theorem sum_range_pow_mul_sub_mul_pow {R : Type*} [Ring R] (x y : R) (n : ℕ) :
     simp only [mul_sub, sub_mul, mul_assoc]
   rw [sum_congr rfl hterm, sum_range_sub (fun i ↦ x ^ i * y ^ (n - i))]
   simp
-
-/-- **The commutator with a power** in a noncommutative ring:
-`x y^(n+1) - y^(n+1) x = ∑_{a + b = n} y^a (x y - y x) y^b`. -/
-theorem mul_pow_succ_sub_pow_succ_mul {R : Type*} [Ring R] (x y : R) (n : ℕ) :
-    x * y ^ (n + 1) - y ^ (n + 1) * x =
-      ∑ p ∈ antidiagonal n, y ^ p.1 * (x * y - y * x) * y ^ p.2 := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have h : ∑ p ∈ antidiagonal (n + 1), y ^ p.1 * (x * y - y * x) * y ^ p.2 =
-        (x * y - y * x) * y ^ (n + 1) +
-          y * ∑ p ∈ antidiagonal n, y ^ p.1 * (x * y - y * x) * y ^ p.2 := by
-      rw [Nat.sum_antidiagonal_succ, mul_sum, pow_zero, one_mul]
-      simp only [pow_succ' y, mul_assoc]
-    rw [h, ← ih, pow_succ' y (n + 1)]
-    simp only [mul_sub, sub_mul, mul_assoc]
-    exact (sub_add_sub_cancel _ _ _).symm
 
 /-! ### Geometric sums of a root of unity -/
 
