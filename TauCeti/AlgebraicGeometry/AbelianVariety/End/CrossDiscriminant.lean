@@ -16,6 +16,7 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.RingTheory.Discriminant.Peirce
 import TauCeti.RingTheory.IntegralOrder.ClassIndex.CrossDiscriminant
+import TauCeti.RingTheory.NormTrace.BaseChange
 import TauCeti.RingTheory.Trace.Regular.AlgHom
 
 /-!
@@ -45,7 +46,7 @@ For simple `A`, the rational endomorphism algebra `End⁰ A` is a division algeb
 with an isogeny `φ : A ⟶ B` and postcomposing with a quasi-inverse `ψ` carry `Hom(B, A)` and
 `Hom(A, B)` to full lattices in `End⁰ A`, whose products are `deg φ` times the composites. The bound
 `N(μ * ν) ^ 2 ≤ c(M, M')` for full lattices in a division algebra
-(`Submodule.exists_norm_mul_sq_le_crossDiscr`) then gives nonzero `f : B ⟶ A` and `g : A ⟶ B`
+(`Module.Basis.exists_norm_mul_sq_le_crossDiscr`) then gives nonzero `f : B ⟶ A` and `g : A ⟶ B`
 with `N(f ∘ g) ^ 2 ≤ c(Hom(B, A), Hom(A, B))`.
 
 The homomorphism groups of abelian varieties are finitely generated free `ℤ`-modules
@@ -409,66 +410,35 @@ private lemma compEnd_flip_mul_compEnd (hψφ : ψ ≫ φ = mulBy B n) (f : Addi
     toHom_compEnd, toMul_ofMul, toMul_ofMul, Category.assoc, ← Category.assoc ψ, hψφ,
     mulBy_eq_zpow, Hom.zpow_comp, Category.id_comp, Hom.comp_zpow]
 
-/-- Precomposition with `φ` is injective on `Hom(B, A)` when `ψ ≫ φ` is multiplication by `n ≠ 0`.
--/
-private lemma injective_compEnd_flip (hn : n ≠ 0) (hψφ : ψ ≫ φ = mulBy B n) :
-    Function.Injective ((compEnd A B).flip (.ofMul φ)) := by
-  refine (injective_iff_map_eq_zero _).2 fun f hf => ?_
-  have h : f.toMul ^ n = 1 := by
-    simpa [toHom_compEnd, ← Category.assoc, hψφ, mulBy_eq_zpow] using
-      congrArg (fun x : End A => ψ ≫ x.toHom) hf
-  exact toMul_eq_one.1 (zpow_left_injective hn (h.trans (one_zpow n).symm))
-
-/-- Postcomposition with `ψ` is injective on `Hom(A, B)` when `ψ ≫ φ` is multiplication by
-`n ≠ 0`. -/
-private lemma injective_compEnd (hn : n ≠ 0) (hψφ : ψ ≫ φ = mulBy B n) :
-    Function.Injective (compEnd A B (.ofMul ψ)) := by
-  refine (injective_iff_map_eq_zero _).2 fun g hg => ?_
-  have h : g.toMul ^ n = 1 := by
-    simpa [toHom_compEnd, Category.assoc, hψφ, mulBy_eq_zpow] using
-      congrArg (fun x : End A => x.toHom ≫ φ) hg
-  exact toMul_eq_one.1 (zpow_left_injective hn (h.trans (one_zpow n).symm))
-
-/-- A finitely generated subgroup of `End⁰ A` containing `n • End A` for some `n ≠ 0` is a full
-lattice. -/
-private lemma isFullLattice_of_zsmul_mem {N : Submodule ℤ (End0 A)} (hN : N.FG) (hn : n ≠ 0)
-    (h : ∀ a : End A, n • (Algebra.TensorProduct.includeRight : End A →ₐ[ℤ] End0 A) a ∈ N) :
-    N.IsFullLattice ℚ :=
-  { Submodule.IsLattice.of_fg ℚ hN with
-    span_eq_top := by
-      refine eq_top_iff.2 ?_
-      rw [← span_range_includeRight A, Submodule.span_le]
-      rintro _ ⟨a, rfl⟩
-      have h' := Submodule.smul_mem (Submodule.span ℚ (N : Set (End0 A))) (n : ℚ)⁻¹
-        (Submodule.subset_span (h a))
-      rwa [← Int.cast_smul_eq_zsmul ℚ, smul_smul, inv_mul_cancel₀ (Int.cast_ne_zero.2 hn),
-        one_smul] at h' }
-
 /-- The image of `Hom(B, A)` in `End⁰ A` under precomposition with `φ` is a full lattice, when
-`φ ≫ ψ` is multiplication by `n ≠ 0`. -/
-private lemma isFullLattice_range_compEnd_flip (hn : n ≠ 0) (hφψ : φ ≫ ψ = mulBy A n) :
+`φ ≫ ψ` is multiplication by `d ≠ 0`: it lies in the image of `End A` and contains `d • End A`. -/
+private lemma isFullLattice_range_compEnd_flip {d : ℕ} (hd : d ≠ 0) (hφψ : φ ≫ ψ = mulBy A d) :
     (LinearMap.range ((Algebra.TensorProduct.includeRight : End A →ₐ[ℤ] End0 A).toLinearMap ∘ₗ
       (compEnd A B).flip (.ofMul φ))).IsFullLattice ℚ := by
-  refine isFullLattice_of_zsmul_mem (Module.Finite.iff_fg.1 (Module.Finite.range _)) hn
-    fun a => ⟨.ofMul (ψ ≫ a.toHom), ?_⟩
-  rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply, ← map_zsmul]
-  congr 1
-  refine End.ext ?_
-  rw [LinearMap.flip_apply, toHom_compEnd, toMul_ofMul, toMul_ofMul, ← Category.assoc, hφψ,
-    mulBy_eq_zpow, Hom.zpow_comp, Category.id_comp, End.toHom_zsmul]
+  refine Submodule.IsFullLattice.of_nsmul_mem_of_nsmul_mem
+    (N := LinearMap.range (TensorProduct.mk ℤ ℚ (End A) 1)) hd ?_ ?_
+  · rintro _ ⟨a, rfl⟩
+    obtain ⟨f, hf⟩ := zsmul_mem_range_compEnd_flip hφψ a
+    refine ⟨f, ?_⟩
+    rw [LinearMap.comp_apply, hf, natCast_zsmul, map_nsmul]
+    rfl
+  · rintro _ ⟨f, rfl⟩
+    exact Submodule.smul_of_tower_mem _ d ⟨(compEnd A B).flip (.ofMul φ) f, rfl⟩
 
 /-- The image of `Hom(A, B)` in `End⁰ A` under postcomposition with `ψ` is a full lattice, when
-`φ ≫ ψ` is multiplication by `n ≠ 0`. -/
-private lemma isFullLattice_range_compEnd (hn : n ≠ 0) (hφψ : φ ≫ ψ = mulBy A n) :
+`φ ≫ ψ` is multiplication by `d ≠ 0`: it lies in the image of `End A` and contains `d • End A`. -/
+private lemma isFullLattice_range_compEnd {d : ℕ} (hd : d ≠ 0) (hφψ : φ ≫ ψ = mulBy A d) :
     (LinearMap.range ((Algebra.TensorProduct.includeRight : End A →ₐ[ℤ] End0 A).toLinearMap ∘ₗ
       compEnd A B (.ofMul ψ))).IsFullLattice ℚ := by
-  refine isFullLattice_of_zsmul_mem (Module.Finite.iff_fg.1 (Module.Finite.range _)) hn
-    fun a => ⟨.ofMul (a.toHom ≫ φ), ?_⟩
-  rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply, ← map_zsmul]
-  congr 1
-  refine End.ext ?_
-  rw [toHom_compEnd, toMul_ofMul, toMul_ofMul, Category.assoc, hφψ, mulBy_eq_zpow, Hom.comp_zpow,
-    Category.comp_id, End.toHom_zsmul]
+  refine Submodule.IsFullLattice.of_nsmul_mem_of_nsmul_mem
+    (N := LinearMap.range (TensorProduct.mk ℤ ℚ (End A) 1)) hd ?_ ?_
+  · rintro _ ⟨a, rfl⟩
+    obtain ⟨g, hg⟩ := zsmul_mem_range_compEnd hφψ a
+    refine ⟨g, ?_⟩
+    rw [LinearMap.comp_apply, hg, natCast_zsmul, map_nsmul]
+    rfl
+  · rintro _ ⟨g, rfl⟩
+    exact Submodule.smul_of_tower_mem _ d ⟨compEnd A B (.ofMul ψ) g, rfl⟩
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -510,8 +480,13 @@ theorem exists_norm_compEnd_sq_le_crossDiscr (hA : IsSimple A) (hφ : IsIsogeny 
     ∃ f g, f ≠ 0 ∧ g ≠ 0 ∧
       Algebra.norm ℤ (compEnd A B f g) ^ 2 ≤ (compTracePairing A B).crossDiscr u v := by
   obtain ⟨ψ, hφψ, hψφ⟩ := hφ.exists_comp_eq_mulBy_deg
+  have hd : deg φ ≠ 0 := (deg_pos hφ).ne'
+  -- The images of `Hom(B, A)` and `Hom(A, B)` under precomposition with `φ` and postcomposition
+  -- with `ψ` are full lattices in the division algebra `End⁰ A`.
+  have := isFullLattice_range_compEnd_flip (B := B) hd hφψ
+  have := isFullLattice_range_compEnd (B := B) hd hφψ
   obtain ⟨n, hn, hφψ, hψφ⟩ : ∃ n : ℤ, n ≠ 0 ∧ φ ≫ ψ = mulBy A n ∧ ψ ≫ φ = mulBy B n :=
-    ⟨_, by exact_mod_cast (deg_pos hφ).ne', hφψ, hψφ⟩
+    ⟨_, by exact_mod_cast hd, hφψ, hψφ⟩
   have hrank : Fintype.card ι = finrank ℤ (End A) := by
     rw [← finrank_eq_card_basis u]
     exact finrank_hom_eq_finrank_end hφψ hψφ hn
@@ -519,17 +494,14 @@ theorem exists_norm_compEnd_sq_le_crossDiscr (hA : IsSimple A) (hφ : IsIsogeny 
   let j : End A →ₐ[ℤ] End0 A := Algebra.TensorProduct.includeRight
   have hj : Function.Injective j :=
     Algebra.TensorProduct.includeRight_injective Int.cast_injective
-  -- Apply the bound for lattices in the division algebra `End⁰ A` to the images of `Hom(B, A)`
-  -- and `Hom(A, B)` under precomposition with `φ` and postcomposition with `ψ`.
+  -- Apply the bound for lattices in the division algebra `End⁰ A` to these images.
   let Φ : Additive (B ⟶ A) →ₗ[ℤ] End A := (compEnd A B).flip (.ofMul φ)
   let Ψ : Additive (A ⟶ B) →ₗ[ℤ] End A := compEnd A B (.ofMul ψ)
-  have := isFullLattice_range_compEnd_flip (B := B) hn hφψ
-  have := isFullLattice_range_compEnd (B := B) hn hφψ
   obtain ⟨_, ⟨f, rfl⟩, _, ⟨g, rfl⟩, hf0, hg0, hle⟩ :=
-    Submodule.exists_norm_mul_sq_le_crossDiscr
+    Basis.exists_norm_mul_sq_le_crossDiscr
       (u.map (LinearEquiv.ofInjective (j.toLinearMap ∘ₗ Φ)
-        (hj.comp (injective_compEnd_flip hn hψφ))))
-      (v.map (LinearEquiv.ofInjective (j.toLinearMap ∘ₗ Ψ) (hj.comp (injective_compEnd hn hψφ))))
+        (hj.comp (injective_compEnd_flip hψφ hn))))
+      (v.map (LinearEquiv.ofInjective (j.toLinearMap ∘ₗ Ψ) (hj.comp (injective_compEnd hψφ hn))))
   refine ⟨f, g, fun h => hf0 (by simp [h]), fun h => hg0 (by simp [h]), ?_⟩
   -- Transport the bound back to `End A`, where both sides carry a factor `n ^ (2 * m)`. The
   -- vectors of the mapped bases are the images of `u i` and `v i` by definition.
@@ -537,7 +509,8 @@ theorem exists_norm_compEnd_sq_le_crossDiscr (hA : IsSimple A) (hφ : IsIsogeny 
       ((n ^ Fintype.card ι * Algebra.norm ℤ (compEnd A B f g) : ℤ) : ℚ) := by
     rw [LinearMap.comp_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
       AlgHom.toLinearMap_apply, ← map_mul, compEnd_flip_mul_compEnd hψφ,
-      ← Algebra.algebraMap_norm j hj (span_range_includeRight A), zsmul_eq_mul, map_mul,
+      Algebra.TensorProduct.includeRight_apply, TauCeti.Algebra.norm_baseChange_tmul, zsmul_eq_mul,
+      map_mul,
       ← eq_intCast (algebraMap ℤ (End A)), Algebra.norm_algebraMap, hrank, eq_intCast]
   have hle' : (n ^ Fintype.card ι * Algebra.norm ℤ (compEnd A B f g)) ^ 2 ≤
       n ^ (2 * Fintype.card ι) * (compTracePairing A B).crossDiscr u v := by

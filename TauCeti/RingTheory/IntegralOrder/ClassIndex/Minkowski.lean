@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.IntegralOrder.NormBody
 import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 import Mathlib.RingTheory.Norm.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
+import TauCeti.RingTheory.IntegralOrder.Discriminant
 import TauCeti.RingTheory.Trace.Regular.Opposite
 
 /-!
@@ -18,11 +19,11 @@ import TauCeti.RingTheory.Trace.Regular.Opposite
 Minkowski's theorem in the norm region, `Module.Basis.exists_mem_span_abs_norm_mul_volume_le`,
 produces lattice vectors of small regular norm. Right multiplication by such a vector `μ` embeds an
 order `O` into a stable lattice with index `|N(μ)|` times a covolume ratio, because right
-multiplication has the regular norm as determinant
-(`TauCeti.IntegralOrder.IsOrder.index_range_eq_abs_norm_mul`). This bounds the class index in rank
-one, `TauCeti.IntegralOrder.IsOrder.classIndex_one_le`, by `2 ^ m * √|disc O| / p(D)` for a
-division algebra `D` of dimension `m` with normalized norm-body volume `p(D)`. Consequently the
-class index is finite in every rank, `TauCeti.IntegralOrder.IsOrder.classIndex_ne_top`.
+multiplication has the regular norm as determinant (`Module.Basis.index_range_eq_abs_norm_mul`).
+This bounds the class index in rank one, `TauCeti.IntegralOrder.IsOrder.classIndex_one_le`, by
+`2 ^ m * √|disc O| / p(D)` for a division algebra `D` of dimension `m` with normalized norm-body
+volume `p(D)`. Consequently the class index is finite in every rank,
+`TauCeti.IntegralOrder.IsOrder.classIndex_ne_top`.
 
 ## References
 
@@ -54,8 +55,8 @@ private theorem infinite_of_toAddSubgroup_eq_closure {O : Subalgebra ℤ D} {ι 
 rational basis `cM`, and `c` the rational basis given by a `ℤ`-basis of `O`. An `O`-linear map
 `f : O → M` with `μ = f 1` has image `O * μ`, of additive index `|N(μ)| * |cM.det c|` in `M`; for
 `μ = 0` both sides vanish, the index of the zero subgroup of `M` being `0`. -/
-theorem index_range_eq_abs_norm_mul {O : Subalgebra ℤ D} {ι : Type*} [Fintype ι]
-    [DecidableEq ι] (b : Basis ι ℤ O) (c : Basis ι ℚ D) (hc : ∀ i, c i = b i)
+theorem _root_.Module.Basis.index_range_eq_abs_norm_mul {O : Subalgebra ℤ D} {ι : Type*}
+    [Fintype ι] [DecidableEq ι] (b : Basis ι ℤ O) (c : Basis ι ℚ D) (hc : ∀ i, c i = b i)
     (M : Submodule O D) (cM : Basis ι ℚ D)
     (hcM : M.toAddSubgroup = AddSubgroup.closure (Set.range cM)) (f : (Fin 1 → O) →ₗ[O] M) :
     ((LinearMap.range f).toAddSubgroup.index : ℚ) = |Algebra.norm ℚ (f 1 : D)| * |cM.det c| := by
@@ -128,7 +129,7 @@ private theorem exists_index_eq_abs_norm_mul {O : Subalgebra ℤ D} {ι : Type*}
     rw [Subsingleton.elim i 0]
     exact Subtype.ext (mul_right_cancel₀ hμ0 h')
   refine ⟨f, hf, ?_⟩
-  rw [index_range_eq_abs_norm_mul b c hc M cM hcM f, hf1]
+  rw [b.index_range_eq_abs_norm_mul c hc M cM hcM f, hf1]
 
 /-- Each admissible body `s` for a rational basis `cM` generating a stable lattice `M` gives an
 embedding of `O` into `M` of index at most `2 ^ n * |cM.det c| / volume s`. -/
@@ -199,7 +200,6 @@ private theorem freeClassIndex_le_floor [FiniteDimensional ℚ D] {O : Subalgebr
         regularNormBodyInvariant D⌋₊ := by
   have := Module.Free.of_basis b
   have := Module.Finite.of_basis b
-  have hspan : Submodule.span ℚ (Set.range O.val) = ⊤ := by simpa using hO.span_eq_top
   let c := hO.ambientBasis b
   have hc : ∀ i, c i = b i := hO.ambientBasis_apply b
   -- A rational basis `cM` generating `M`, indexed like `c`.
@@ -213,10 +213,8 @@ private theorem freeClassIndex_le_floor [FiniteDimensional ℚ D] {O : Subalgebr
   -- Compare the discriminants of `b` and `cM`.
   have hdisc : Real.sqrt |(Algebra.regularDiscr ℤ b : ℝ)| =
       |(cM.det c : ℝ)| * Real.sqrt |(Algebra.regularDiscr ℚ cM : ℝ)| := by
-    have h₁ := Algebra.algebraMap_regularDiscr O.val Subtype.val_injective hspan b
-    rw [show O.val ∘ b = c from funext fun i => (hc i).symm,
-      Algebra.regularDiscr_eq_det_toMatrix_sq_mul cM c, algebraMap_int_eq, eq_intCast,
-      ← Basis.det_apply] at h₁
+    have h₁ := hO.algebraMap_regularDiscr_eq_det_sq_mul b cM
+    rw [algebraMap_int_eq, eq_intCast] at h₁
     have h : (Algebra.regularDiscr ℤ b : ℝ) =
         (cM.det c : ℝ) ^ 2 * (Algebra.regularDiscr ℚ cM : ℝ) := by
       exact_mod_cast h₁
@@ -243,21 +241,14 @@ theorem classIndex_one_le [FiniteDimensional ℚ D] (hO : IsOrder ℚ O) {ι : T
       regularNormBodyInvariant D⌋₊ := by
   refine (O.classIndex_le_iff 1).2 fun M hM => ?_
   let e := LinearEquiv.funUnique (Fin 1) O D
-  have : ((M.map e.toLinearMap).restrictScalars ℤ).IsFullLattice ℚ := by
-    have h : (M.map e.toLinearMap).restrictScalars ℤ = (M.restrictScalars ℤ).map
-        ((LinearEquiv.funUnique (Fin 1) ℚ D).toLinearMap.restrictScalars ℤ) := by
-      ext x
-      simp only [Submodule.restrictScalars_mem, Submodule.mem_map, LinearEquiv.coe_toLinearMap,
-        LinearMap.restrictScalars_apply, e, LinearEquiv.funUnique_apply]
-    rw [h]
-    exact (Submodule.isFullLattice_map_iff _ _).2 hM
+  have : ((M.map e.toLinearMap).restrictScalars ℤ).IsFullLattice ℚ :=
+    (O.isFullLattice_map_funUnique_iff M).2 hM
   rw [Module.freeClassIndex_equiv (e.submoduleMap M)]
   exact freeClassIndex_le_floor hO b _
 
 /-- The class index of a full order in a rational division algebra is finite in every rank. -/
 theorem classIndex_ne_top (hO : IsOrder ℚ O) (e : ℕ) : O.classIndex e ≠ ⊤ := by
-  have := isOrder_iff_isFullLattice.1 hO
-  have : FiniteDimensional ℚ D := Module.Finite.of_isFullLattice (A := ℚ) O.toSubmodule
+  have := hO.finiteDimensional
   have := hO.finite
   have := hO.free
   let b := Module.Free.chooseBasis ℤ O

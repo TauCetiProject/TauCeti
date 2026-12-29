@@ -26,8 +26,7 @@ then `f` preserves the regular trace form, although its image may be a proper su
 If `f : S → E` is an injective algebra map from a finite free `R`-algebra into an algebra `E` over
 the fraction field `K` of `R` whose image spans `E` over `K`, then the regular trace form of `S`
 maps to that of `E` over `K`: an `R`-basis of `S` is carried to a `K`-basis of `E` in which left
-multiplication has the same matrix. For the same reason the regular norm of `S`, the determinant of
-left multiplication, maps to that of `E`.
+multiplication has the same matrix.
 
 ## Main results
 
@@ -35,8 +34,6 @@ left multiplication, maps to that of `E`.
   the same rank preserves the regular trace form.
 * `Algebra.algebraMap_regularTraceForm`: the regular trace form of an order `S` maps to the regular
   trace form over the fraction field of the algebra `E` that `S` spans.
-* `Algebra.algebraMap_norm`: likewise, the regular norm of an order `S` maps to the regular norm
-  over the fraction field of the algebra `E` that `S` spans.
 -/
 
 public section
@@ -89,18 +86,6 @@ section FractionRing
 variable {R K S E : Type*} [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K]
   [Ring S] [Algebra R S] [Ring E] [Algebra K E] [Algebra R E] [IsScalarTower R K E]
 
-/-- Left multiplication by `f x` has, in the `K`-basis of `E` given by an `R`-basis `b` of `S`, the
-matrix of left multiplication by `x` in `b`. -/
-private theorem toMatrix_lmul_ofFractionRingOfSpan {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (f : S →ₐ[R] E) (b : Basis ι R S) (hf : Function.Injective f.toLinearMap)
-    (hspan : span K (Set.range f.toLinearMap) = ⊤) (x : S) :
-    LinearMap.toMatrix (b.ofFractionRingOfSpan f.toLinearMap hf hspan)
-        (b.ofFractionRingOfSpan f.toLinearMap hf hspan) (lmul K E (f x)) =
-      (LinearMap.toMatrix b b (lmul R S x)).map (algebraMap R K) := by
-  ext i j
-  simpa [LinearMap.toMatrix_apply, ← map_mul] using
-    b.ofFractionRingOfSpan_repr_apply f.toLinearMap hf hspan (x * b j) i
-
 /-- **The regular trace of an order is the rational regular trace.** Let `S` be a finite free
 `R`-algebra and `f : S → E` an injective algebra map into an algebra `E` over the fraction field `K`
 of `R`, whose image spans `E` over `K`. Then the regular trace form of `S` over `R` maps to that of
@@ -113,25 +98,14 @@ theorem algebraMap_regularTraceForm [Module.Free R S] [Module.Finite R S] (f : S
   have hf' : Function.Injective f.toLinearMap := by simpa using hf
   have hspan' : span K (Set.range f.toLinearMap) = ⊤ := by simpa using hspan
   let bK := b.ofFractionRingOfSpan f.toLinearMap hf' hspan'
+  have hmat : LinearMap.toMatrix bK bK (lmul K E (f (x * y))) =
+      (LinearMap.toMatrix b b (lmul R S (x * y))).map (algebraMap R K) := by
+    ext i j
+    simpa [bK, LinearMap.toMatrix_apply, ← map_mul] using
+      b.ofFractionRingOfSpan_repr_apply f.toLinearMap hf' hspan' (x * y * b j) i
   rw [regularTraceForm_apply, regularTraceForm_apply, ← map_mul,
-    LinearMap.trace_eq_matrix_trace R b, LinearMap.trace_eq_matrix_trace K bK,
-    toMatrix_lmul_ofFractionRingOfSpan f b hf' hspan', AddMonoidHom.map_trace]
-
-/-- **The regular norm of an order is the rational regular norm.** Let `S` be a finite free
-`R`-algebra and `f : S → E` an injective algebra map into an algebra `E` over the fraction field `K`
-of `R`, whose image spans `E` over `K`. Then the regular norm of `x` over `R`, the determinant of
-left multiplication by `x` on `S`, maps to the regular norm of `f x` over `K`. -/
-theorem algebraMap_norm [Module.Free R S] [Module.Finite R S] (f : S →ₐ[R] E)
-    (hf : Function.Injective f) (hspan : span K (Set.range f) = ⊤) (x : S) :
-    algebraMap R K (Algebra.norm R x) = Algebra.norm K (f x) := by
-  classical
-  let b := Free.chooseBasis R S
-  have hf' : Function.Injective f.toLinearMap := by simpa using hf
-  have hspan' : span K (Set.range f.toLinearMap) = ⊤ := by simpa using hspan
-  let bK := b.ofFractionRingOfSpan f.toLinearMap hf' hspan'
-  rw [Algebra.norm_apply, Algebra.norm_apply, ← LinearMap.det_toMatrix b,
-    ← LinearMap.det_toMatrix bK, toMatrix_lmul_ofFractionRingOfSpan f b hf' hspan',
-    RingHom.map_det, RingHom.mapMatrix_apply]
+    LinearMap.trace_eq_matrix_trace R b, LinearMap.trace_eq_matrix_trace K bK, hmat,
+    AddMonoidHom.map_trace]
 
 end FractionRing
 

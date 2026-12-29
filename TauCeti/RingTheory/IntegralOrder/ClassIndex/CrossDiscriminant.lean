@@ -18,14 +18,15 @@ determinant of the pairing matrix (`LinearMap.crossDiscr`), which does not depen
 
 This file proves that some nonzero `μ ∈ M` and `ν ∈ M'` have `N(μ * ν) ^ 2 ≤ c(M, M')`, where `N`
 is the regular norm, the determinant of left multiplication
-(`Submodule.exists_norm_mul_sq_le_crossDiscr`). The rank-one class-index bound, for the left
+(`Module.Basis.exists_norm_mul_sq_le_crossDiscr`). The rank-one class-index bound, for the left
 orders of `M` and `M'`, gives `μ` and `ν` with `N(μ) ^ 2 ≤ |disc(u)|` and `N(ν) ^ 2 ≤ |disc(v)|`
-(`Submodule.exists_norm_sq_le_abs_regularDiscr`), and the cross-discriminant is the product
-`c(M, M') = disc(u) * disc(v)` of the two regular discriminants.
+(`Module.Basis.exists_norm_sq_le_abs_regularDiscr`), and the cross-discriminant is the product
+`c(M, M') = disc(u) * disc(v)` of the two regular discriminants
+(`LinearMap.BilinForm.crossDiscr_eq_gramDet_mul_gramDet`).
 
 For simple isogenous abelian varieties `A` and `B`, applied to the images of the homomorphism
 groups `Hom(B, A)` and `Hom(A, B)` in the rational endomorphism algebra of `A`, this produces a
-composite `B → A → B` whose regular norm is controlled by the cross-discriminant
+composite `A → B → A` in `End A` whose regular norm is controlled by the cross-discriminant
 `c(Hom(B, A), Hom(A, B))` alone, independently of the discriminant of `End A`. Masser and Wüstholz
 convert this into a bound for the degree of an isogeny `B → A`.
 
@@ -39,24 +40,10 @@ public section
 
 open Module
 
-namespace Submodule
+namespace Module.Basis
 
 variable {D : Type*} [DivisionRing D] [Algebra ℚ D] {ι : Type*} [Fintype ι]
   [DecidableEq ι]
-
-/-- The cross-discriminant of the regular trace pairing on a basis `u` of a full lattice and a
-basis `v` of any lattice is the product of their regular discriminants. -/
-private theorem crossDiscr_eq_regularDiscr_mul {M M' : Submodule ℤ D} [M.IsFullLattice ℚ]
-    (u : Basis ι ℤ M) (v : Basis ι ℤ M') :
-    (Algebra.regularTraceForm ℚ D).crossDiscr (fun i ↦ (u i : D)) (fun i ↦ (v i : D)) =
-      Algebra.regularDiscr ℚ (fun i ↦ (u i : D)) * Algebra.regularDiscr ℚ fun i ↦ (v i : D) := by
-  let cu := u.extendOfIsFullLattice ℚ
-  have hu : (fun i ↦ (u i : D)) = ⇑cu :=
-    funext fun i => (Basis.extendOfIsFullLattice_apply ℚ u i).symm
-  rw [LinearMap.crossDiscr_eq_det_toMatrix_sq_mul _ cu cu, hu, Basis.toMatrix_self,
-    Matrix.det_one, LinearMap.BilinForm.crossDiscr_self, ← Algebra.regularDiscr_eq_gramDet,
-    Algebra.regularDiscr_eq_det_toMatrix_sq_mul cu (fun i ↦ (v i : D))]
-  ring
 
 /-- **A product of small norm from the cross-discriminant.** Let `M, M' ⊆ D` be full lattices in a
 division `ℚ`-algebra, with `ℤ`-bases `u` and `v`. Then some nonzero `μ ∈ M` and `ν ∈ M'` satisfy
@@ -70,7 +57,9 @@ theorem exists_norm_mul_sq_le_crossDiscr {M M' : Submodule ℤ D} [M.IsFullLatti
   obtain ⟨μ, hμ, hμ0, hleμ⟩ := exists_norm_sq_le_abs_regularDiscr u
   obtain ⟨ν, hν, hν0, hleν⟩ := exists_norm_sq_le_abs_regularDiscr v
   refine ⟨μ, hμ, ν, hν, hμ0, hν0, ?_⟩
-  have hC := crossDiscr_eq_regularDiscr_mul u v
+  have hC := (Algebra.regularTraceForm ℚ D).crossDiscr_eq_gramDet_mul_gramDet
+    (u.extendOfIsFullLattice ℚ) (fun i ↦ (u i : D)) (fun i ↦ (v i : D))
+  rw [← Algebra.regularDiscr_eq_gramDet, ← Algebra.regularDiscr_eq_gramDet] at hC
   have hC0 : 0 ≤ (Algebra.regularTraceForm ℚ D).crossDiscr (fun i ↦ (u i : D))
       (fun i ↦ (v i : D)) := by
     rw [LinearMap.crossDiscr_def]
@@ -78,4 +67,4 @@ theorem exists_norm_mul_sq_le_crossDiscr {M M' : Submodule ℤ D} [M.IsFullLatti
   rw [map_mul, mul_pow, ← abs_of_nonneg hC0, hC, abs_mul]
   exact mul_le_mul hleμ hleν (sq_nonneg _) (abs_nonneg _)
 
-end Submodule
+end Module.Basis

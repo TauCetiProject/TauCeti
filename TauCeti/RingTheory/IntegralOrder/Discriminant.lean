@@ -14,6 +14,8 @@ import TauCeti.RingTheory.Semisimple.Trace.Isotypic
 
 An order over a fraction ring and its opposite have the same regular discriminant when the
 ambient regular trace form is nondegenerate (`TauCeti.IntegralOrder.IsOrder.regularDiscr_op`).
+In a basis `c` of the ambient algebra, the discriminant of an order with basis `b` is
+`det_c(b) ^ 2 * disc(c)` (`TauCeti.IntegralOrder.IsOrder.algebraMap_regularDiscr_eq_det_sq_mul`).
 This applies to orders in finite-dimensional division `ℚ`-algebras, as used for the right
 class-index bound in Masser and Wüstholz, *Factorization estimates for abelian varieties*, §3,
 last paragraph.
@@ -65,6 +67,20 @@ theorem regularDiscr_op (hΛ : IsOrder K Λ)
     simp only [Function.comp_apply, Basis.map_apply, Subalgebra.val_apply,
       Subalgebra.linearEquivOp_apply_coe]
   rw [heq, Algebra.regularDiscr_op hB]
+
+/-- **The discriminant of an order in a rational basis.** For an `R`-basis `b` of an order `Λ` and
+any `K`-basis `c` of `E`, the image of the regular discriminant of `b` is
+`det_c(b) ^ 2 * disc(c)`, where `b` is read as a `K`-basis of `E` (`IsOrder.ambientBasis`). -/
+theorem algebraMap_regularDiscr_eq_det_sq_mul (hΛ : IsOrder K Λ) (b : Basis ι R Λ)
+    (c : Basis ι K E) :
+    algebraMap R K (Algebra.regularDiscr R b) =
+      c.det (hΛ.ambientBasis b) ^ 2 * Algebra.regularDiscr K c := by
+  have := Module.Free.of_basis b
+  have := Module.Finite.of_basis b
+  have hspan : span K (Set.range Λ.val) = ⊤ := by simpa using hΛ.span_eq_top
+  rw [Algebra.algebraMap_regularDiscr Λ.val Subtype.val_injective hspan b,
+    show Λ.val ∘ b = hΛ.ambientBasis b from funext fun i => (hΛ.ambientBasis_apply b i).symm,
+    Algebra.regularDiscr_eq_det_toMatrix_sq_mul c, ← Basis.det_apply]
 
 section Trace
 
