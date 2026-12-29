@@ -78,30 +78,6 @@ variable {π : A →+* k} [((integralModel A W).map π).IsElliptic] {B : Type*} 
   [Algebra A (u.valuation L).valuationSubring] [IsScalarTower A B (u.valuation L).valuationSubring]
   [Algebra k (ResidueField (u.valuation L).valuationSubring)]
 
-omit [DecidableEq L] [DecidableEq Ω] in
-/-- If the residues of `A` at `u` are given by `π`, then `W⁄L` is integral at `u` with elliptic
-integral model, whose reduction is the base change of `W_k = π(W_A)` to the residue field. -/
-private theorem exists_isElliptic_and_map_residue_eq
-    (hres : ∀ a, residue (u.valuation L).valuationSubring (algebraMap A _ a) =
-      algebraMap k (ResidueField (u.valuation L).valuationSubring) (π a)) :
-    ∃ _ : IsIntegral (u.valuation L).valuationSubring (W⁄L),
-      (integralModel (u.valuation L).valuationSubring (W⁄L)).IsElliptic ∧
-      (integralModel _ (W⁄L)).map (residue (u.valuation L).valuationSubring) =
-        ((integralModel A W).map π).baseChange (ResidueField (u.valuation L).valuationSubring) := by
-  have hRS : (algebraMap (u.valuation L).valuationSubring L).comp
-      (algebraMap A (u.valuation L).valuationSubring) = (algebraMap F L).comp (algebraMap A F) :=
-    RingHom.ext fun a ↦ by
-      rw [RingHom.comp_apply, IsScalarTower.algebraMap_apply A B,
-        ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply,
-        RingHom.comp_apply, ← IsScalarTower.algebraMap_apply]
-  have := IsIntegral.baseChange hRS W
-  have hmodel := integralModel_baseChange hRS W
-  refine ⟨this, ⟨?_⟩, ?_⟩
-  · rw [hmodel, map_Δ, ← notMem_maximalIdeal, ← residue_eq_zero_iff, hres]
-    exact (_root_.map_ne_zero _).mpr (by simpa using (((integralModel A W).map π).isUnit_Δ).ne_zero)
-  · rw [hmodel, map_map, baseChange, map_map]
-    exact congrArg _ (RingHom.ext hres)
-
 /-- **The `n`-torsion of `W` and of its reduction are equivariantly isomorphic.** If `W` has all
 its `n ^ 2` points of order dividing `n` over `L`, with `n` invertible in `k`, there is a
 `ZMod n`-linear isomorphism `e : W(L)[n] ≃ W_k(Ω)[n]` that conjugates the action of `g ∈ Gal(L/F)`
@@ -121,7 +97,13 @@ theorem exists_linearEquiv_conj_torsionGaloisRepresentation_eq [IsSepClosed Ω]
         e.conj (W.torsionGaloisRepresentation L n g) =
           ((integralModel A W).map π).torsionGaloisRepresentation Ω n σ := by
   classical
-  obtain ⟨_, _, hC⟩ := exists_isElliptic_and_map_residue_eq (W := W) hres
+  have hRS : (algebraMap (u.valuation L).valuationSubring L).comp
+      (algebraMap A (u.valuation L).valuationSubring) = (algebraMap F L).comp (algebraMap A F) :=
+    RingHom.ext fun a ↦ by
+      rw [RingHom.comp_apply, IsScalarTower.algebraMap_apply A B,
+        ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply,
+        RingHom.comp_apply, ← IsScalarTower.algebraMap_apply]
+  obtain ⟨_, _, hC⟩ := exists_isElliptic_and_map_residue_eq hRS hres W
   have hnu : (n : B) ∉ u.asIdeal := fun h ↦ hn <| by
     have := (u.natCast_residueField_valuationSubring_eq_zero_iff (K := L) n).mpr h
     rwa [← map_natCast (algebraMap k _), map_eq_zero_iff _ (algebraMap k _).injective] at this

@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Valuation.LocalSubring
 public import TauCeti.RingTheory.Valuation.Center
 public import TauCeti.RingTheory.Valuation.Composite.Basic
+import TauCeti.RingTheory.Valuation.Ramification.FundamentalInequality
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -48,6 +50,9 @@ and about `U ∩ κ(p)` on `R / p`, as in arguments by induction on the height.
   dominates the localization at `p`.
 * `ValuationSubring.Dominates.comap_dominates_quotient`: if `W ∘ U` dominates `R` and `W` is
   centred at `p`, then `U ∩ κ(p)` dominates `R / p`.
+* `ValuationRing.exists_valuationSubring_residue_eq`: a local homomorphism from a valuation ring to
+  an algebraically closed field extends to a valuation subring of any algebraic extension of the
+  fraction field.
 
 ## References
 
@@ -190,3 +195,57 @@ theorem Dominates.comap_dominates_quotient {W : ValuationSubring K}
 end Composite
 
 end ValuationSubring
+
+namespace ValuationRing
+
+/-- **Geometric points of a valuation ring extend to algebraic extensions.** Let `A` be a valuation
+ring with fraction field `K` and `L / K` an algebraic extension. A local homomorphism `f` from `A`
+to an algebraically closed field `Ω` extends to a valuation subring `V` of `L` with `V ∩ K = A`:
+there is a ring map from the residue field of `V` to `Ω` through which `f` factors. This is the
+extension theorem for places: `V` is a valuation subring dominating `A`, whose residue field is
+algebraic over that of `A` (`Valuation.HasExtension.isAlgebraic_residueField`). -/
+theorem exists_valuationSubring_residue_eq {A K L Ω : Type*} [CommRing A] [IsDomain A]
+    [ValuationRing A] [Field K] [Algebra A K] [IsFractionRing A K] [Field L] [Algebra K L]
+    [Algebra.IsAlgebraic K L] [Algebra A L] [IsScalarTower A K L] [Field Ω] [IsAlgClosed Ω]
+    (f : A →+* Ω) [IsLocalHom f] :
+    ∃ (V : ValuationSubring L) (ψ : ResidueField V →+* Ω),
+      (∀ x : K, algebraMap K L x ∈ V ↔ x ∈ (algebraMap A K).range) ∧
+      ∀ a (ha : algebraMap A L a ∈ V), ψ (residue V ⟨algebraMap A L a, ha⟩) = f a := by
+  obtain ⟨V, hV⟩ := ValuationSubring.exists_dominates L A
+  have hmem := hV.isCenteredAt.algebraMap_mem
+  have hVK (x : K) : algebraMap K L x ∈ V ↔ x ∈ (algebraMap A K).range := by
+    refine ⟨fun hx ↦ ?_, ?_⟩
+    · rcases ValuationRing.isInteger_or_isInteger A x with h | ⟨a, ha⟩
+      · exact h
+      rcases eq_or_ne x 0 with rfl | hx0
+      · exact zero_mem _
+      -- `a = x⁻¹` is a unit of `V`, hence of `A`
+      have haV : algebraMap A L a ∉ V.nonunits := by
+        rw [IsScalarTower.algebraMap_apply A K L, ha, map_inv₀,
+          ValuationSubring.mem_nonunits_iff_or]
+        simp [hx0, hx]
+      rw [hV.isCenteredAt.algebraMap_mem_nonunits_iff, notMem_maximalIdeal] at haV
+      obtain ⟨u, rfl⟩ := haV
+      exact ⟨↑u⁻¹, by rw [← inv_inv x, ← ha]; exact map_units_inv (algebraMap A K) u⟩
+    · rintro ⟨a, rfl⟩
+      rw [← IsScalarTower.algebraMap_apply]
+      exact hmem a
+  obtain ⟨Γ, _, v, rfl⟩ : ∃ (Γ : Type _) (_ : LinearOrderedCommGroupWithZero Γ)
+      (v : Valuation L Γ), v.valuationSubring = V := ⟨_, _, _, V.valuationSubring_valuation⟩
+  -- the residue field of `v` is algebraic over that of `A`, the valuation ring of `v` on `K`
+  let w := valuation A K
+  have : w.HasExtension v := .ofComapInteger <| SetLike.ext fun x ↦
+    (hVK x).trans (mem_integer_iff A K x).symm
+  let e : A ≃+* w.valuationSubring := equivInteger A K
+  let f' : w.valuationSubring →+* Ω := f.comp e.symm
+  have : IsLocalHom f' := RingHom.isLocalHom_comp f (e.symm : w.valuationSubring →+* A)
+  let : Algebra (ResidueField w.valuationSubring) Ω := (ResidueField.lift f').toAlgebra
+  let ψ : ResidueField v.valuationSubring →ₐ[ResidueField w.valuationSubring] Ω :=
+    IsAlgClosed.lift
+  refine ⟨_, ψ, hVK, fun a ha ↦ ?_⟩
+  have hea : algebraMap w.valuationSubring v.valuationSubring (e a) =
+      ⟨algebraMap A L a, ha⟩ := Subtype.ext (IsScalarTower.algebraMap_apply A K L a).symm
+  rw [← hea]
+  exact (ψ.commutes (residue _ (e a))).trans (congrArg f (e.symm_apply_apply a))
+
+end ValuationRing

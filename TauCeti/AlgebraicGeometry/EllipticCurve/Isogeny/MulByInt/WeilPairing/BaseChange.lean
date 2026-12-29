@@ -46,6 +46,10 @@ translation by `f S`,
   field.
 * `WeierstrassCurve.weilPairing_torsionByCongr_cast`: the Weil pairing is unchanged when the curve
   is transported along an equality.
+* `WeierstrassCurve.torsionBaseChange`: for a curve over a base field `k` and a `k`-embedding
+  `ψ : F → K`, the map `E[N](F) → E[N](K)` between the torsion of its base changes, with
+  `WeierstrassCurve.torsionBaseChange_bijective` and
+  `WeierstrassCurve.coe_weilPairing_torsionBaseChange`.
 
 ## References
 
@@ -55,6 +59,7 @@ translation by `f S`,
 public section
 
 open TauCeti TauCeti.Isogeny AlgebraicGeometry
+open scoped WeierstrassCurve
 
 namespace WeierstrassCurve
 
@@ -139,6 +144,55 @@ theorem weilPairing_torsionByCongr_cast {V₁ V₂ : WeierstrassCurve F} [V₁.I
         (AddEquiv.cast (M := fun V : WeierstrassCurve F ↦ V.toAffine.Point) rfl) N R = R :=
     Subtype.ext (by simp)
   rw [hc, hc]
+
+section AlgHom
+
+/-! ### Base changes of a curve over a smaller field -/
+
+omit f [IsSepClosed F] [IsSepClosed K]
+
+variable {k : Type*} [Field k] [Algebra k F] [Algebra k K] (C : WeierstrassCurve k)
+  (ψ : F →ₐ[k] K)
+
+/-- **The map on `N`-torsion induced by a field embedding.** For a curve `C` over `k` and a
+`k`-embedding `ψ : F → K`, this is the map `C[N](F) → C[N](K)` obtained by restricting
+`WeierstrassCurve.Affine.Point.map`. It is `WeierstrassCurve.torsionMapAlong` up to the
+identification of the base change of `C⁄F` along `ψ` with `C⁄K`. -/
+noncomputable def torsionBaseChange (N : ℤ) :
+    AddSubgroup.torsionBy (C⁄F).toAffine.Point N →+
+      AddSubgroup.torsionBy (C⁄K).toAffine.Point N :=
+  -- `torsionMapAlong` is a map of `Submodule.torsionBy ℤ`, of which `AddSubgroup.torsionBy` is by
+  -- definition the underlying additive subgroup
+  ((AddEquiv.cast (M := fun V ↦ V.toAffine.Point) (C.map_baseChange ψ)).torsionByCongr N
+    ).toAddMonoidHom.comp ((C⁄F).torsionMapAlong (ψ : F →+* K) N)
+
+/-- The point underlying the image of a torsion point is its image under the point map. -/
+@[simp]
+theorem coe_torsionBaseChange_apply (N : ℤ) (P : AddSubgroup.torsionBy (C⁄F).toAffine.Point N) :
+    (C.torsionBaseChange ψ N P : (C⁄K).toAffine.Point) = Point.map ψ P := by
+  rw [Point.map_eq_cast_mapAlong]
+  refine (AddEquiv.torsionByCongr_apply_coe _ N _).trans ?_
+  rw [AddEquiv.cast_apply]
+  exact congrArg _ (coe_torsionMapAlong_apply _ _ N _)
+
+/-- **The `N`-torsion does not grow beyond a separably closed field**, for `N` invertible. -/
+theorem torsionBaseChange_bijective [C.IsElliptic] [IsSepClosed F] {N : ℤ} (hN : (N : F) ≠ 0) :
+    Function.Bijective (C.torsionBaseChange ψ N) :=
+  (((AddEquiv.cast (M := fun V ↦ V.toAffine.Point) (C.map_baseChange ψ)).torsionByCongr
+    N).bijective.comp <| torsionMapAlong_bijective (C⁄F) (ψ : F →+* K) hN :)
+
+/-- **The Weil pairing of a curve over `k` is compatible with `k`-embeddings** (Silverman
+III.8.1): `e_N(ψ P, ψ Q) = ψ (e_N(P, Q))`. -/
+theorem coe_weilPairing_torsionBaseChange [C.IsElliptic] [IsSepClosed F] [IsSepClosed K] (N : ℕ)
+    [NeZero N] (hF : (N : F) ≠ 0) (hK : (N : K) ≠ 0)
+    (P Q : AddSubgroup.torsionBy (C⁄F).toAffine.Point (N : ℤ)) :
+    ((weilPairing (C⁄K) N hK (C.torsionBaseChange ψ N P) (C.torsionBaseChange ψ N Q)).toMul :
+      Kˣ) = ψ ((weilPairing (C⁄F) N hF P Q).toMul : Fˣ) :=
+  let m := (C⁄F).torsionMapAlong (ψ : F →+* K) N
+  congr((($((weilPairing_torsionByCongr_cast (C.map_baseChange ψ) N hK (m P) (m Q)).trans
+    (weilPairing_torsionMapAlong (C⁄F) (ψ : F →+* K) N hF P Q))).toMul : Kˣ))
+
+end AlgHom
 
 end WeierstrassCurve
 

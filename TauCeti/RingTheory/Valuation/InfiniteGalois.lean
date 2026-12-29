@@ -12,13 +12,18 @@ import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.RingTheory.Invariant.Profinite
 import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
+import TauCeti.FieldTheory.Normal.FixedField
 import TauCeti.RingTheory.Invariant.Basic
 import TauCeti.RingTheory.Invariant.Galois
+import TauCeti.RingTheory.Invariant.Profinite.Basic
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
+import TauCeti.RingTheory.Valuation.Integral.Prufer
+import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
-# Conjugacy of the extensions of a valuation subring to an infinite Galois extension
+# Extensions of a valuation subring to an infinite Galois extension
 
 Let `L / K` be a Galois extension, possibly infinite, and `O` a valuation subring of `K`. This
 file shows that `Gal(L/K)` acts transitively on the valuation subrings of `L` lying over `O`
@@ -29,6 +34,11 @@ automorphism group is needed. A countable dense subgroup `G` of `Gal(ℚ^alg/ℚ
 but its orbits are countable, while `ℚ^alg` has uncountably many valuation subrings over each
 `p`-adic valuation subring of `ℚ`. A group `G` acting on `L` and mapping onto `Gal(L/K)` is
 transitive as well (`ValuationSubring.exists_smul_eq_of_comap_eq_of_surjective`).
+
+The stabilizer of `A` in `Gal(L/K)`, its decomposition group, acts on the residue field of `A`. This
+file also shows that it maps onto the automorphisms over the residue field of `O`, for `L / K`
+normal, in the form of a statement on maps from the residue field of `A` to a domain
+(`ValuationSubring.exists_algEquiv_residue_eq`).
 
 ## Method
 
@@ -57,6 +67,9 @@ contains `B` and has a centre `P_A` on `B`, a prime lying over the maximal ideal
   orbit.
 * `ValuationSubring.exists_smul_eq_of_comap_eq_of_surjective`: the same for a group mapping onto
   `Gal(L/K)`.
+* `ValuationSubring.exists_algEquiv_residue_eq`: for `L / K` normal, two maps from the residue
+  field of a valuation subring `A` of `L` to a domain that agree on the residues of `A ∩ K` differ
+  by an automorphism of `L / K` preserving `A`.
 
 ## References
 
@@ -153,5 +166,60 @@ theorem exists_smul_eq_of_comap_eq_of_surjective {G : Type*} [Group G] [MulSemir
   refine ⟨g, ValuationSubring.ext _ _ fun x ↦ ?_⟩
   rw [mem_pointwise_smul_iff_inv_smul_mem, mem_pointwise_smul_iff_inv_smul_mem, ← map_inv,
     AlgEquiv.smul_def, MulSemiringAction.toAlgAut_apply, MulSemiringAction.toAlgEquiv_apply]
+
+omit [IsGalois K L] in
+open IsLocalRing in
+/-- **Automorphisms of a geometric point of the residue field lift to the decomposition group.**
+Let `L / K` be a normal extension, possibly infinite, `A` a valuation subring of `L`, and `ψ₁`,
+`ψ₂` two ring maps from the residue field of `A` to a domain `Ω` that agree on the residues of
+`A ∩ K`. Then some `g ∈ Gal(L/K)` preserves `A` and satisfies `ψ₁ (res (g x)) = ψ₂ (res x)` for
+`x ∈ A`. For instance `ψ₂ = σ ∘ ψ₁` with `σ` an automorphism of `Ω` over the residue field of
+`A ∩ K`.
+
+On the integral closure `B` of `A ∩ K` in `L` this is the conjugacy of ring maps with the same
+restriction to the invariants of `Gal(L/K)`, which are purely inseparable over `K`; and `A` is the
+localization of `B` at its centre. -/
+theorem exists_algEquiv_residue_eq [Normal K L] (A : ValuationSubring L) {Ω : Type*} [CommRing Ω]
+    [IsDomain Ω] (ψ₁ ψ₂ : ResidueField A →+* Ω)
+    (h : ∀ x (hx : algebraMap K L x ∈ A), ψ₁ (residue A ⟨_, hx⟩) = ψ₂ (residue A ⟨_, hx⟩)) :
+    ∃ g : Gal(L/K), ∀ x (hx : x ∈ A), ∃ hgx : g x ∈ A,
+      ψ₁ (residue A ⟨g x, hgx⟩) = ψ₂ (residue A ⟨x, hx⟩) := by
+  set O := A.comap (algebraMap K L)
+  let B := integralClosure O L
+  have hB (b : B) : (b : L) ∈ A := algebraMap_integralClosure_mem le_rfl b
+  let ι : B →+* A := (algebraMap B L).codRestrict A hB
+  let _ : TopologicalSpace B := ⊥
+  have : DiscreteTopology B := ⟨rfl⟩
+  have := TauCeti.InfiniteGalois.continuousSMul_integralClosure O K L
+  obtain ⟨g, hg⟩ :=
+    TauCeti.Algebra.IsInvariant.exists_comp_eq_of_comp_algebraMap_eq_of_compactSpace
+      (FixedPoints.subring B Gal(L/K)) Gal(L/K)
+      ((ψ₁.comp (residue A)).comp ι) ((ψ₂.comp (residue A)).comp ι) <| by
+    obtain ⟨q, hq⟩ := ExpChar.exists K
+    -- an invariant `b` has a power `b ^ q ^ n` in `K`
+    ext ⟨b, hb⟩
+    have := TauCeti.IntermediateField.isPurelyInseparable_fixedField_top K L
+    obtain ⟨n, y, hy⟩ := IsPurelyInseparable.pow_mem K q
+      (⟨b, fun σ ↦ congrArg Subtype.val (hb σ)⟩ :
+        IntermediateField.fixedField (⊤ : Subgroup Gal(L/K)))
+    have hy' : algebraMap K L y = (b : L) ^ q ^ n := congrArg Subtype.val hy
+    have key := h y (hy' ▸ pow_mem (hB b) _)
+    simp only [hy', ← SubmonoidClass.mk_pow _ (hB b), map_pow] at key
+    cases hq with
+    | zero =>
+      rw [one_pow, pow_one, pow_one] at key
+      exact key
+    | prime hp =>
+      have := charP_of_injective_algebraMap (algebraMap K L).injective q
+      have hA : ((q : ℕ) : A) = 0 := Subtype.ext (CharP.cast_eq_zero L q)
+      have : CharP Ω q := (CharP.charP_iff_prime_eq_zero hp).mpr <| by
+        rw [← map_natCast (ψ₁.comp (residue A)), hA, map_zero]
+      have := ExpChar.prime (R := Ω) hp
+      exact iterateFrobenius_inj Ω q n key
+  -- `A` is the localization of `B` at its centre
+  have hc := A.isCenteredAt_centerIdeal fun b : B ↦ (A.valuation_le_one_iff _).mpr (hB b)
+  have := hc.isPrime
+  exact ⟨g, fun x hx ↦ hc.exists_residue_eq_of_forall_algebraMap (τ := (g : L →+* L))
+    (fun b ↦ ⟨hB (g • b), congr($hg b)⟩) hx⟩
 
 end ValuationSubring
