@@ -9,7 +9,8 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.Metrizable.Basic
-public import Mathlib.Topology.UniformSpace.Cauchy
+import TauCeti.LinearAlgebra.End.Idempotent
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.IdempotentRange
 
 /-!
 # Pro-projective modules
@@ -17,8 +18,8 @@ public import Mathlib.Topology.UniformSpace.Cauchy
 * `TauCeti.Huber.IsProProjective` expresses approximation of a complete metrizable module
   by compatible continuous linear projectors with finite projective images.
 * `IsProProjective.of_truncations` applies to pointwise convergent truncations through
-  finite projective modules when each truncation fixes the included terms at its level
-  and all earlier levels.
+  finite projective modules when each truncation fixes its own image and the images
+  of all earlier truncations.
 * `IsProProjective.exists_monotone_dense_iUnion` gives an increasing sequence of finite
   projective submodules with dense union.
 
@@ -53,36 +54,29 @@ structure IsProProjective : Prop where
 variable {A B}
 
 /-- A complete metrizable module is pro-projective if continuous linear truncations converge
-pointwise to the identity, factor through finite projective modules, and fix the images of
-the maps back from those modules at the same or earlier indices. -/
+pointwise to the identity, factor through finite projective modules, and fix their own images
+and those of earlier truncations. -/
 theorem IsProProjective.of_truncations [CompleteSpace B] [TopologicalSpace.MetrizableSpace B]
     {P : ℕ → Type*} [∀ n, AddCommMonoid (P n)] [∀ n, Module A (P n)]
     [∀ n, Module.Finite A (P n)] [∀ n, Module.Projective A (P n)]
     (p : ℕ → B →L[A] B) (i : ∀ n, P n →ₗ[A] B) (r : ∀ n, B →ₗ[A] P n)
     (hp : ∀ n, (p n).toLinearMap = (i n).comp (r n))
-    (hfix : ∀ k l, k ≤ l → (p l).toLinearMap.comp (i k) = i k)
+    (hfix : ∀ k l, k ≤ l → (p l).comp (p k) = p k)
     (hlim : ∀ x, Tendsto (fun n ↦ p n x) atTop (𝓝 x)) : IsProProjective A B := by
-  have hcomp (k l : ℕ) (h : k ≤ l) : (p l).toLinearMap.comp (p k).toLinearMap =
-      (p k).toLinearMap := by
-    rw [hp k, ← LinearMap.comp_assoc, hfix k l h]
-  refine ⟨inferInstance, inferInstance, p, ?_, fun k l h ↦
-    ContinuousLinearMap.coe_injective ((ContinuousLinearMap.toLinearMap_comp _ _).trans
-      (hcomp k l h)), hlim⟩
+  refine ⟨inferInstance, inferInstance, p, ?_, hfix, hlim⟩
   intro n
   let f := (p n).toLinearMap
   let s := f.rangeRestrict.comp (i n)
   let t := (r n).comp f.range.subtype
-  have hs : f.range.subtype.comp s = i n := by
-    dsimp only [s, f]
-    rw [← LinearMap.comp_assoc, LinearMap.subtype_comp_rangeRestrict, hfix n n le_rfl]
+  have hf : IsIdempotentElem f := congrArg ContinuousLinearMap.toLinearMap (hfix n n le_rfl)
   have hsplit : s.comp t = LinearMap.id := by
-    apply (LinearMap.cancel_left f.range.subtype_injective).mp
-    rw [← LinearMap.comp_assoc, hs]
-    dsimp only [t, f]
-    rw [← LinearMap.comp_assoc, ← hp n, LinearMap.comp_id]
-    apply (LinearMap.cancel_right f.surjective_rangeRestrict).mp
-    dsimp only [f]
-    rw [LinearMap.comp_assoc, LinearMap.subtype_comp_rangeRestrict, hcomp n n le_rfl]
+    apply LinearMap.ext
+    intro x
+    -- Expose the composite inside the range restriction so that hp rewrites it.
+    change f.rangeRestrict (((i n).comp (r n)) x.val) = x
+    rw [← hp n]
+    exact (LinearMap.IsIdempotentElem.rangeRestrict_apply_self hf x.val).trans
+      (LinearMap.IsIdempotentElem.rangeRestrict_coe hf x)
   exact ⟨Module.Finite.of_surjective s (LinearMap.surjective_of_comp_eq_id t s hsplit),
     Module.Projective.of_split t s hsplit⟩
 
@@ -94,9 +88,9 @@ theorem IsProProjective.exists_monotone_dense_iUnion (h : IsProProjective A B) :
       Dense (⋃ n, (S n : Set B)) := by
   obtain ⟨p, hfin, hfix, hlim⟩ := h.out
   refine ⟨fun n ↦ (p n).toLinearMap.range, ?_, hfin, ?_⟩
-  · intro k l hkl x hx
-    obtain ⟨y, rfl⟩ := hx
-    exact ⟨p k y, DFunLike.congr_fun (hfix k l hkl) y⟩
+  · intro k l hkl
+    have hl : IsIdempotentElem (p l) := hfix l l le_rfl
+    exact (ContinuousLinearMap.IsIdempotentElem.comp_eq_right_iff hl (p k)).mp (hfix k l hkl)
   · intro x
     exact mem_closure_of_tendsto (hlim x) (Eventually.of_forall fun n ↦
       Set.mem_iUnion.mpr ⟨n, x, rfl⟩)

@@ -125,6 +125,13 @@ theorem eq_desc {Z : C} {f : X ⟶ Z} (hf : ∀ g, (ρ g).asIso.hom ≫ f = f) {
     (hf' : q ≫ f' = f) : f' = h.desc f hf :=
   h.hom_ext (hf'.trans (h.comp_desc f hf).symm)
 
+/-- A categorical quotient followed by an isomorphism is a categorical quotient. -/
+theorem comp_isIso {Z : C} (e : Y ⟶ Z) [IsIso e] : IsCategoricalQuotient ρ (q ≫ e) where
+  asIso_hom_comp g := h.asIso_hom_comp_assoc g e
+  nonempty_isColimit :=
+    let i : Y ≅ Z := asIso e
+    ⟨h.nonempty_isColimit.some.ofIsoColimit (Cocone.ext i)⟩
+
 end IsCategoricalQuotient
 
 end TauCeti.CategoryTheory
