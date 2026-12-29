@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.Degeneracy
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Diagonal.Basic
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
+import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
@@ -33,6 +34,8 @@ from the diamond operator and is not part of the diagonal slash.
   `d ^ (k - 1)` times the degeneracy map.
 * `TauCeti.hasSum_slash_natDiagGL_d_one`: the expansion of the slash at any period `N`, for a
   raw `N`-periodic function.
+* `TauCeti.qExpansion_coeff_eq_of_coe_eq_slash_scaleGL`: the coefficients of a modular form
+  equal to `G ∣[k] diag(d, 1)` for a periodic function `G`, read off its width-`N` expansion.
 * `ModularForm.qExpansion_slash_natDiagGL_d_one`: the resulting power-series identity.
 * The corresponding `_coeff` lemmas give the divisibility-conditional coefficient formula.
 
@@ -92,6 +95,29 @@ theorem hasSum_slash_natDiagGL_d_one [NeZero d] (k : ℤ) {N : ℕ} (hN : 0 < N)
       Function.Periodic.qParam N (τ : ℂ) ^ m) _).mp (hs.congr_fun fun j ↦ by
         simp [pow_mul, hd.ne', mul_assoc, smul_eq_mul])
   simpa only [ite_mul, zero_mul, smul_eq_mul] using h
+
+/-- **The coefficients of a form given as a slash by `diag(d, 1)`.** Let `φ` be a modular form on
+a group `Γ` with strict period `1`, equal to `G ∣[k] diag(d, 1)` for an `N`-periodic, holomorphic
+function `G` bounded at infinity, where `d * R = N`. Then `aₘ(φ) = d ^ (k - 1) b_{R m}`, where
+`bₙ` are the coefficients of the width-`N` expansion of `G`. -/
+theorem qExpansion_coeff_eq_of_coe_eq_slash_scaleGL [NeZero d] {Γ : Subgroup (GL (Fin 2) ℝ)}
+    {F : Type*} [FunLike F ℍ ℂ] [ModularFormClass F Γ k] (hΓ : (1 : ℝ) ∈ Γ.strictPeriods)
+    {N R : ℕ} (hN : 0 < N) (hdR : d * R = N) {φ : F} {G : ℍ → ℂ}
+    (hGper : Periodic (G ∘ ofComplex) N) (hGhol : MDiff G) (hGbdd : IsBoundedAtImInfty G)
+    (hφ : ⇑φ = G ∣[k] scaleGL d) (m : ℕ) :
+    (qExpansion 1 φ).coeff m = (d : ℂ) ^ (k - 1) * (qExpansion N G).coeff (R * m) := by
+  have : NeZero N := ⟨hN.ne'⟩
+  have hN' : (0 : ℝ) < N := Nat.cast_pos.mpr hN
+  have hNΓ : (N : ℝ) ∈ Γ.strictPeriods := by simpa using nsmul_mem hΓ N
+  have hsum (τ : ℍ) := hasSum_slash_natDiagGL_d_one (d := d) k hN hGper hGhol hGbdd τ
+  simp only [ModularForm.rat_slash, map_natDiagGL_d_one_eq_scaleGL, ← hφ] at hsum
+  have hcoeff := qExpansion_coeff_unique hN'
+    (ModularFormClass.analyticAt_cuspFunction_zero φ hN' hNΓ) hsum (N * m)
+  have hNm : N * m = d * (R * m) := by rw [← hdR, mul_assoc]
+  simp only [ModularFormClass.qExpansion_natCast_eq_expand φ hΓ, PowerSeries.coeff_expand,
+    dvd_mul_right, ↓reduceIte, Nat.mul_div_cancel_left m hN] at hcoeff
+  simp only [hNm, dvd_mul_right, ↓reduceIte, Nat.mul_div_cancel_left _ (NeZero.pos d)] at hcoeff
+  exact hcoeff.symm
 
 /-- **The rational diagonal slash is a scaled degeneracy map.** The target group hypothesis is
 exactly the one needed to package `τ ↦ f (dτ)` as `V_d f`; the equality itself is pointwise and

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Order.Grade
+import TauCeti.Order.Flag.Grade
 
 /-!
 # Veronese subposets of a graded poset
@@ -102,22 +103,11 @@ theorem covBy_iff (hk : k ≠ 0) {s t : VeroneseSubposet P k} :
 /-- If `P` contains an infinite ascending chain, then so does `P^(k)` for `k ≠ 0`. -/
 theorem nonempty_nat_orderEmbedding (hk : k ≠ 0) (h : Nonempty (ℕ ↪o P)) :
     Nonempty (ℕ ↪o VeroneseSubposet P k) := by
-  obtain ⟨e⟩ := h
-  have he : StrictMono fun n ↦ grade ℕ (e n) := grade_strictMono.comp e.strictMono
-  -- The interval from `e (k * n)` to `e (k * (n + 1))` has length at least `k`, so its half-open
-  -- part above `e (k * n)` contains an element whose grade is a multiple of `k`.
-  have key (n : ℕ) : ∃ u : VeroneseSubposet P k, e (k * n) < u ∧ (u : P) ≤ e (k * (n + 1)) := by
-    have hle : k + grade ℕ (e (k * n)) ≤ grade ℕ (e (k * (n + 1))) := by
-      rw [Nat.mul_succ, Nat.add_comm (k * n)]
-      exact he.add_le_nat k (k * n)
-    have hlt := Nat.lt_mul_div_succ (grade ℕ (e (k * n))) (Nat.pos_of_ne_zero hk)
-    have hdiv := Nat.mul_div_le (grade ℕ (e (k * n))) k
-    have hmono := e.monotone (Nat.mul_le_mul_left k n.le_succ)
-    obtain ⟨u, ⟨hu, hu'⟩, huk⟩ :=
-      hmono.exists_mem_Icc_grade_eq hlt.le (by rw [Nat.mul_succ]; lia)
-    exact ⟨⟨u, huk ▸ dvd_mul_right _ _⟩, hu.lt_of_ne (by rintro rfl; exact hlt.ne huk), hu'⟩
-  choose u hu hu' using key
-  exact ⟨.ofStrictMono u (strictMono_nat_of_lt_succ fun n ↦ (hu' n).trans_lt (hu (n + 1)))⟩
+  obtain ⟨f⟩ := h
+  -- Take the elements of grades `m, m + k, m + 2 * k, …` of a chain without gaps, where `k ∣ m`.
+  obtain ⟨e, he⟩ := f.exists_grade_eq_add (Nat.le_mul_of_pos_left _ (Nat.pos_of_ne_zero hk))
+  exact ⟨.ofStrictMono (fun n ↦ ⟨e (k * n), by simp [he, ← Nat.mul_add]⟩) fun _ _ hmn ↦
+    e.strictMono (Nat.mul_lt_mul_of_pos_left hmn (Nat.pos_of_ne_zero hk))⟩
 
 end GradeOrder
 
