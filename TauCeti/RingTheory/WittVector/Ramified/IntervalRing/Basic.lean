@@ -313,11 +313,6 @@ theorem coe_intervalRingUniformizer :
     (intervalRingUniformizer hpow hπ hc hr hs : B) = algebraMap O B π :=
   (rfl)
 
-/-- Multiplication by the unit `π` multiplies the norm of `B_[r,s]` by `c`. -/
-theorem norm_intervalRingUniformizer_mul (x : B) :
-    ‖(intervalRingUniformizer hpow hπ hc hr hs : B) * x‖ = c * ‖x‖ := by
-  simp
-
 variable {hpow hπ hc hr hs} in
 /-- Every element of `O` is either zero or invertible in `B_[r,s]`: it is a unit times a power of
 `π`, or it is divisible by all powers of `π`. -/

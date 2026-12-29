@@ -356,9 +356,8 @@ theorem power_add (i j : ℚ) : power hc hu (i + j) = power hc hu i * power hc h
 /-- `u ^ (n j)` is the `n`-th power of `u ^ j`. In particular `u ^ (1 / n)` is an `n`-th root of
 `u`. -/
 theorem power_nsmul (n : ℕ) (j : ℚ) : power hc hu (n * j) = power hc hu j ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [Nat.cast_succ, add_mul, one_mul, power_add, ih, pow_succ]
+  simp_rw [power, ← Completion.coe_coeRingHom]
+  rw [← map_pow, ← map_pow, single_pow, one_pow, nsmul_eq_mul]
 
 /-- The first power of `u` is `u`. -/
 @[simp]

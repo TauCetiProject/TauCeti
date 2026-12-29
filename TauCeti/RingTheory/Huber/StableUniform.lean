@@ -157,8 +157,8 @@ theorem IsStablyUniform.of_leftInverse {B : Type*} [CommRing B] [TopologicalSpac
     classical
     obtain ⟨P'⟩ := IsHuberRing.nonempty_pairOfDefinition (A := B)
     have hT' : IsOpen (Ideal.span ((T.image f : Finset B) : Set B) : Set B) := by
-      rw [Finset.coe_image, ← Ideal.map_span, IsTateRing.eq_top_of_isOpen hT, Ideal.map_top]
-      exact isOpen_univ
+      rw [Finset.coe_image, ← Ideal.map_span]
+      exact IsTateRing.isOpen_map_of_isOpen f hT
     let hden := P.hasDenominatorPower_of_isOpen_span T s (Localization.Away s) hT
     let _ := P.locUniformSpace T s (Localization.Away s) hden
     have _ := P.isUniformAddGroup_locUniformSpace T s (Localization.Away s) hden

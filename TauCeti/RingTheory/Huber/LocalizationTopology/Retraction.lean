@@ -64,15 +64,12 @@ private theorem exists_addMonoidHom_localization (φ : S →+* S')
   let g : B →ₗ[A] A := { σ with map_smul' := fun a b ↦ by rw [Algebra.smul_def]; exact hσ a b }
   let G : S' →ₗ[A] S := IsLocalizedModule.map (.powers s)
     (IsScalarTower.toAlgHom A B S').toLinearMap (Algebra.linearMap A S) g
-  refine ⟨G, fun b ↦ IsLocalizedModule.map_apply (.powers s)
-    (IsScalarTower.toAlgHom A B S').toLinearMap (Algebra.linearMap A S) g b, fun x y ↦ ?_⟩
-  obtain ⟨⟨a, m⟩, ha⟩ := IsLocalization.surj (.powers s) x
-  refine (IsLocalization.map_units S m).mul_left_cancel ?_
-  have h (c : A) (z : S') : G (algebraMap B S' (f c) * z) = algebraMap A S c * G z := by
-    rw [← Algebra.smul_def c, ← G.map_smul, Algebra.smul_def]
-    rfl
-  change algebraMap A S m * G (φ x * y) = algebraMap A S m * (x * G y)
-  rw [← h, ← mul_assoc, ← hφ, ← map_mul, mul_comm _ x, ha, hφ, h, ← mul_assoc, mul_comm _ x, ha]
+  let _ : Algebra S S' := φ.toAlgebra
+  have : IsScalarTower A S S' := .of_algebraMap_eq fun a ↦ (hφ a).symm
+  refine ⟨G, IsLocalizedModule.map_apply (.powers s) (IsScalarTower.toAlgHom A B S').toLinearMap
+    (Algebra.linearMap A S) g, fun x y ↦ ?_⟩
+  simpa [Algebra.smul_def, RingHom.algebraMap_toAlgebra φ] using
+    (IsLocalization.linearMap_compatibleSMul (.powers s) S S' S).map_smul G x y
 
 include hs in
 /-- If `σ` carries `I'ᵐ` into `Iⁿ`, then its localization carries `D' I'ᵐ` into `Jⁿ`: the ring `D'`
@@ -91,9 +88,10 @@ private theorem map_mul_algebraMap_mem_locIdealImage (hT : ∀ t ∈ T', ∃ a �
     obtain ⟨a, ha, rfl⟩ := hT t ht
     refine ⟨divBy a s, P.divBy_mem_locSubring T s S ha, ?_⟩
     subst hs
-    refine (IsLocalization.Away.algebraMap_isUnit (S := S') (f s)).mul_left_cancel ?_
-    rw [algebraMap_mul_divBy, ← hφ s]
-    exact (map_mul φ _ _).symm.trans ((congrArg φ (algebraMap_mul_divBy ..)).trans (hφ a))
+    have h : φ = IsLocalization.Away.map S S' f s :=
+      IsLocalization.ringHom_ext (.powers s) (RingHom.ext fun a ↦ by
+        simp [hφ, IsLocalization.Away.map])
+    exact h ▸ f.awayMap_divBy s a
   rw [locSubring_eq_adjoin, Subalgebra.mem_toSubring, ← Subalgebra.mem_toSubmodule,
     Algebra.adjoin_eq_span] at hd
   induction hd using Submodule.span_induction with
