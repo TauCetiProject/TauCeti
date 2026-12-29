@@ -74,22 +74,14 @@ private theorem rel_of_d_apply_notMem {C : HomologicalComplex (ModuleCat.{v} R) 
   simp [C.shape i j h] at hy
 
 /-- If a deformation retract `N` of `C` is cut out in degree `k` by the idempotent `1 - q`, then its
-term in degree `k` is the kernel of `q`. -/
+term in degree `k` is the kernel of `q` (`LinearMap.equivKerOfCompEqIdSub`). -/
 private theorem nonempty_linearEquiv_ker {N C : HomologicalComplex (ModuleCat.{v} R) c}
     (e : HomotopyEquiv N C) (he : e.hom ≫ e.inv = 𝟙 N) {k : ι} {q : C.X k →ₗ[R] C.X k}
     (hq : (e.inv ≫ e.hom).f k = 𝟙 _ - ModuleCat.ofHom q) :
-    Nonempty (N.X k ≃ₗ[R] LinearMap.ker q) := by
-  have hleft : Function.LeftInverse (e.inv.f k).hom (e.hom.f k).hom := fun x ↦ by
-    simpa using congr(($he).f k x)
-  have hq' (z : C.X k) : (e.hom.f k).hom ((e.inv.f k).hom z) = z - q z := by
-    simpa using congr($hq z)
-  refine ⟨(LinearEquiv.ofInjective _ hleft.injective).trans (LinearEquiv.ofEq _ _ ?_)⟩
-  ext z
-  refine ⟨?_, fun hz ↦ ⟨(e.inv.f k).hom z, by rw [hq', LinearMap.mem_ker.1 hz, sub_zero]⟩⟩
-  rintro ⟨x, rfl⟩
-  have h := hq' ((e.hom.f k).hom x)
-  rw [hleft x] at h
-  exact LinearMap.mem_ker.2 (sub_eq_self.1 h.symm)
+    Nonempty (N.X k ≃ₗ[R] LinearMap.ker q) :=
+  ⟨LinearMap.equivKerOfCompEqIdSub (i := (e.hom.f k).hom) (s := (e.inv.f k).hom)
+    (by rw [← ModuleCat.hom_comp, ← comp_f, he, id_f, ModuleCat.hom_id])
+    (by rw [← ModuleCat.hom_comp, ← comp_f, hq]; simp)⟩
 
 /-- **Cancelling a disk.** Let `C` be a complex of finite projective modules over a local ring
 `(R, 𝔪)`, and suppose the differential `d : Cⁱ ⟶ Cʲ`, with `i ≠ j`, sends some `y` outside
@@ -114,7 +106,7 @@ theorem exists_homotopyEquiv_of_d_apply_notMem [IsLocalRing R]
   have hsd : (s ∘ₗ (C.d i j).hom) y = 1 := hs
   obtain ⟨ei⟩ : Nonempty (N.X i ≃ₗ[R] LinearMap.ker (s ∘ₗ (C.d i j).hom)) := by
     rw [← LinearMap.ker_smulRight_of_apply_eq_one hsd]
-    exact nonempty_linearEquiv_ker e he (hi.trans (by congr 1))
+    exact nonempty_linearEquiv_ker e he (hi.trans (by ext x; simp))
   obtain ⟨ej⟩ : Nonempty (N.X j ≃ₗ[R] LinearMap.ker s) := by
     rw [← LinearMap.ker_smulRight_of_apply_eq_one hs]
     exact nonempty_linearEquiv_ker e he (hj.trans (by congr 1; ext; simp))

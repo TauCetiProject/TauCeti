@@ -42,6 +42,9 @@ complex.
 
 ## Main results
 
+* `HomologicalComplex.flat_X_of_retract`, `HomologicalComplex.isAdicComplete_X_of_retract`: the
+  terms of a retract of a complex of flat (resp. `I`-adically complete) modules are flat (resp.
+  `I`-adically complete).
 * `HomologicalComplex.exists_isMinimal_homotopyEquiv_of_flat`: a complex of flat complete modules
   over a local ring with finitely many nonzero terms has a minimal deformation retract with flat
   complete terms.
@@ -66,13 +69,19 @@ namespace HomologicalComplex
 
 variable {R : Type u} [CommRing R] {ι : Type*} {c : ComplexShape ι}
 
-/-- The terms of a retract of a complex of flat complete modules are flat and complete. -/
-private theorem flat_and_isAdicComplete_of_retract {N C : HomologicalComplex (ModuleCat.{v} R) c}
-    (i : N ⟶ C) (s : C ⟶ N) (h : i ≫ s = 𝟙 N) (I : Ideal R) (k : ι) [Module.Flat R (C.X k)]
-    [IsAdicComplete I (C.X k)] : Module.Flat R (N.X k) ∧ IsAdicComplete I (N.X k) := by
-  have hsi : (s.f k).hom ∘ₗ (i.f k).hom = LinearMap.id := by
-    rw [← ModuleCat.hom_comp, ← comp_f, h, id_f, ModuleCat.hom_id]
-  exact ⟨.of_retract _ _ hsi, .of_retract I _ _ hsi⟩
+/-- The terms of a retract of a complex of flat modules are flat. -/
+theorem flat_X_of_retract {N C : HomologicalComplex (ModuleCat.{v} R) c} (i : N ⟶ C) (s : C ⟶ N)
+    (h : i ≫ s = 𝟙 N) (k : ι) [Module.Flat R (C.X k)] : Module.Flat R (N.X k) :=
+  .of_retract (i.f k).hom (s.f k).hom (by rw [← ModuleCat.hom_comp, ← comp_f, h, id_f,
+    ModuleCat.hom_id])
+
+/-- The terms of a retract of a complex of `I`-adically complete modules are `I`-adically
+complete. -/
+theorem isAdicComplete_X_of_retract {N C : HomologicalComplex (ModuleCat.{v} R) c} (i : N ⟶ C)
+    (s : C ⟶ N) (h : i ≫ s = 𝟙 N) (I : Ideal R) (k : ι) [IsAdicComplete I (C.X k)] :
+    IsAdicComplete I (N.X k) :=
+  .of_retract I (i.f k).hom (s.f k).hom (by rw [← ModuleCat.hom_comp, ← comp_f, h, id_f,
+    ModuleCat.hom_id])
 
 variable [IsLocalRing R]
 
@@ -157,9 +166,9 @@ theorem exists_isMinimal_homotopyEquiv_of_flat (hc : ∀ k, ¬ c.Rel k k)
     simp [D.shape i j h] at hij
   obtain ⟨N, e, he, hNij⟩ :=
     D.exists_homotopyEquiv_range_d_le (i := i) (j := j) fun h ↦ hc i (h ▸ hrel)
-  have hN := flat_and_isAdicComplete_of_retract e.hom e.inv he (maximalIdeal R)
-  have : ∀ k, Module.Flat R (N.X k) := fun k ↦ (hN k).1
-  have : ∀ k, IsAdicComplete (maximalIdeal R) (N.X k) := fun k ↦ (hN k).2
+  have (k : ι) : Module.Flat R (N.X k) := flat_X_of_retract e.hom e.inv he k
+  have (k : ι) : IsAdicComplete (maximalIdeal R) (N.X k) :=
+    isAdicComplete_X_of_retract e.hom e.inv he _ k
   -- `N` is a retract of `D` in each degree, so it vanishes where `D` does.
   have hND (k : ι) (hk : IsZero (D.X k)) : IsZero (N.X k) := by
     have : IsSplitMono (e.hom.f k) := IsSplitMono.mk' ⟨e.inv.f k, by rw [← comp_f, he, id_f]⟩

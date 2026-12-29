@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.LinearMap.End
+public import Mathlib.Algebra.Module.Submodule.Equiv
 public import Mathlib.Algebra.Module.Submodule.Ker
 public import Mathlib.Algebra.Module.Submodule.Range
 import Mathlib.Algebra.GroupWithZero.Action.Units
@@ -37,6 +38,9 @@ For linear maps `g : M →ₗ[R] N` and `h : M →ₗ[R] N'` over a semiring `R`
 `g` is surjective and its codomain `N` is an additive group, then `g` and `h` identify the same
 pairs of elements of `M` (`LinearMap.apply_eq_iff_of_ker_eq`). If moreover `h` is surjective, the
 two maps identify their codomains (`LinearMap.equivOfSurjectiveOfKerEq`).
+
+If `s ∘ i = id` and `i ∘ s = id - q`, then `i` identifies its source with the kernel of `q`
+(`LinearMap.equivKerOfCompEqIdSub`).
 
 An invertible change of coordinates does not change a common kernel: if `a * d - b * c` is a unit,
 then `a • f + b • g` and `c • f + d • g` have the same common kernel as `f` and `g`
@@ -189,6 +193,33 @@ theorem equivOfSurjectiveOfKerEq_symm_apply (g : M →ₗ[R] P₁) (h : M →ₗ
   (LinearEquiv.symm_apply_eq _).mpr (equivOfSurjectiveOfKerEq_apply g h hg hh hk x).symm
 
 end EquivOfSurjectiveOfKerEq
+
+section EquivKerOfCompEqIdSub
+
+variable {P₁ P₂ : Type*} [AddCommMonoid P₁] [Module R P₁] [AddCommGroup P₂] [Module R P₂]
+  {i : P₁ →ₗ[R] P₂} {s : P₂ →ₗ[R] P₁} {q : P₂ →ₗ[R] P₂}
+
+/-- A retract cut out by an idempotent is a kernel: if `s ∘ i = id` and `i ∘ s = id - q`, then `i`
+identifies `P₁` with the kernel of `q`. -/
+@[expose] def equivKerOfCompEqIdSub (h : s ∘ₗ i = id) (hq : i ∘ₗ s = id - q) : P₁ ≃ₗ[R] ker q :=
+  have hl : Function.LeftInverse s i := DFunLike.congr_fun h
+  (LinearEquiv.ofLeftInverse hl).trans <| LinearEquiv.ofEq _ _ <| by
+    -- `i (s z) = z - q z`: so `z = i (s z)` when `q z = 0`, and `q (i x) = 0` as `s (i x) = x`.
+    have hz (z : P₂) : i (s z) = z - q z := DFunLike.congr_fun hq z
+    ext z
+    refine ⟨?_, fun hqz ↦ ⟨s z, by rw [hz, mem_ker.1 hqz, sub_zero]⟩⟩
+    rintro ⟨x, rfl⟩
+    have h' := hz (i x)
+    rw [hl x] at h'
+    exact mem_ker.2 (sub_eq_self.1 h'.symm)
+
+/-- The identification of `P₁` with the kernel of `q` is `i`. -/
+@[simp]
+theorem coe_equivKerOfCompEqIdSub_apply (h : s ∘ₗ i = id) (hq : i ∘ₗ s = id - q) (x : P₁) :
+    (equivKerOfCompEqIdSub h hq x : P₂) = i x :=
+  rfl
+
+end EquivKerOfCompEqIdSub
 
 /-- **Common kernels are invariant under an invertible change of coordinates**: if
 `a * d - b * c` is a unit, then `a • f + b • g` and `c • f + d • g` vanish together exactly where
