@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.FunctionField.Different.Divisor
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Eisenstein
+public import TauCeti.FieldTheory.FunctionField.Radical.Basic
 -- Proof-only: the Hurwitz genus formula over `k(x)` and the conorm degree formula.
 import TauCeti.FieldTheory.FunctionField.Different.Hurwitz
 -- Proof-only: ramification index and different exponent of `y ^ n = u` for prime `n`.
@@ -64,8 +65,6 @@ a totally ramified place acquires no new constants
 
 * `TauCeti.finrank_ratFunc_eq_two_of_sq_eq` and `TauCeti.isIntegrallyClosedIn_of_sq_eq`: the degree
   of `F / k(x)` and exactness of the constant field `k`.
-* `TauCeti.finiteDimensional_and_isSeparable_of_sq_eq`: the extensions `y ^ 2 = u` for
-  `u ∈ k(x)` are finite and separable away from characteristic two.
 * `TauCeti.Place.one_lt_ramificationIdx_iff_of_sq_eq`: the ramified places; for rational places,
   `TauCeti.Place.one_lt_ramificationIdx_iff_of_sq_eq_of_degree_eq_one` locates them over infinity
   or over the roots of `f` in `k`.
@@ -136,18 +135,6 @@ theorem finrank_ratFunc_eq_two_of_sq_eq {f : k[X]} (hf : Squarefree f) (hdeg : 0
   rw [Valuation.ord_def, ← Place.ord_def,
     Place.ord_adicOfIrreducible_algebraMap_of_squarefree hq hf]
   simp [hqf]
-
-/-- A square root of a rational function `u ∈ k(x)` generates a finite separable extension of `k(x)`
-away from characteristic two. -/
-theorem finiteDimensional_and_isSeparable_of_sq_eq (h2 : (2 : k) ≠ 0) {u : RatFunc k}
-    {y : F} (hgen : (RatFunc k)⟮y⟯ = ⊤)
-    (hy : y ^ 2 = algebraMap (RatFunc k) F u) :
-    FiniteDimensional (RatFunc k) F ∧ Algebra.IsSeparable (RatFunc k) F := by
-  have h2K : ((2 : ℕ) : RatFunc k) ≠ 0 := by
-    rw [← map_natCast (algebraMap k (RatFunc k)), ne_eq, map_eq_zero]
-    exact_mod_cast h2
-  exact ⟨finiteDimensional_of_pow_eq_of_adjoin_eq_top two_ne_zero hy hgen,
-    isSeparable_of_pow_eq_of_adjoin_eq_top h2K hy hgen⟩
 
 /-! ### Ramification and the different of `y ^ 2 = f` -/
 
