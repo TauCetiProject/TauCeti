@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.TotalComplex
 public import TauCeti.Algebra.Homology.TotalComplex.Product
 import TauCeti.Algebra.Category.ModuleCat.Colimits
 import TauCeti.Algebra.Module.Submodule.ISupRange
+import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
 # Elements of total complexes of bicomplexes of modules
@@ -39,6 +40,9 @@ components.
   image of an element under a map of bicomplexes.
 * `HomologicalComplex₂.total_d_totalToTotalProduct_f_πTotalProduct_down_apply`: the components of
   the differential of an element, for homological differentials and degrees in `ℕ`.
+* `HomologicalComplex₂.d_πTotalProduct_totalToTotalProduct_eq_zero_of_d_eq_zero`,
+  `HomologicalComplex₂.d_f_πTotalProduct_totalToTotalProduct_of_d_eq_zero`: the vertical and the
+  horizontal differential of a component of a cycle.
 -/
 
 public section
@@ -162,5 +166,45 @@ theorem total_d_totalToTotalProduct_f_πTotalProduct_down_apply
   have h₁ := congrArg (fun f ↦ (K.totalToTotalProduct.f (n + 1) ≫ f).hom x) h₀
   rw [K.totalToTotalProduct.comm_assoc] at h₁
   simpa [Units.smul_def] using h₁
+
+section Cycles
+
+variable (K : HomologicalComplex₂ (ModuleCat.{v} R) (ComplexShape.down ℕ) (ComplexShape.down ℕ))
+  [K.HasTotal (ComplexShape.down ℕ)] [K.HasTotalProduct (ComplexShape.down ℕ)]
+
+/-- The component of a cycle in the column `p` is a vertical cycle, if the components in the column
+`p + 1` vanish. -/
+theorem d_πTotalProduct_totalToTotalProduct_eq_zero_of_d_eq_zero {n p q : ℕ}
+    (hq : p + q = n + 1) {z : (K.total (ComplexShape.down ℕ)).X (n + 1)}
+    (hd : ((K.total (ComplexShape.down ℕ)).d (n + 1) n).hom z = 0)
+    (hz : ∀ q' (h : p + 1 + q' = n + 1),
+      (K.πTotalProduct (ComplexShape.down ℕ) (p + 1) q' (n + 1) h).hom
+        ((K.totalToTotalProduct.f (n + 1)).hom z) = 0) (q' : ℕ) :
+    ((K.X p).d q q').hom ((K.πTotalProduct (ComplexShape.down ℕ) p q (n + 1) hq).hom
+        ((K.totalToTotalProduct.f (n + 1)).hom z)) = 0 := by
+  by_cases h : q' + 1 = q
+  · subst h
+    have := K.total_d_totalToTotalProduct_f_πTotalProduct_down_apply n p q' (by omega) z
+    rw [hd, map_zero, map_zero, hz q' (by omega), map_zero, zero_add] at this
+    have := congrArg ((-1 : ℤ) ^ p • ·) this
+    simpa only [smul_zero, TauCeti.neg_one_pow_smul_neg_one_pow_smul] using this.symm
+  · rw [(K.X p).shape _ _ h]
+    simp
+
+/-- The horizontal differential of the component of bidegree `(p + 1, q)` of a cycle is, up to sign,
+the vertical differential of the component of bidegree `(p, q + 1)`. -/
+theorem d_f_πTotalProduct_totalToTotalProduct_of_d_eq_zero {n p q : ℕ} (hq : p + 1 + q = n + 1)
+    {z : (K.total (ComplexShape.down ℕ)).X (n + 1)}
+    (hd : ((K.total (ComplexShape.down ℕ)).d (n + 1) n).hom z = 0) :
+    ((K.d (p + 1) p).f q).hom ((K.πTotalProduct (ComplexShape.down ℕ) (p + 1) q (n + 1) hq).hom
+        ((K.totalToTotalProduct.f (n + 1)).hom z)) =
+      -((-1 : ℤ) ^ p • ((K.X p).d (q + 1) q).hom
+        ((K.πTotalProduct (ComplexShape.down ℕ) p (q + 1) (n + 1) (by simp; omega)).hom
+          ((K.totalToTotalProduct.f (n + 1)).hom z))) := by
+  have := K.total_d_totalToTotalProduct_f_πTotalProduct_down_apply n p q (by omega) z
+  rw [hd, map_zero, map_zero] at this
+  exact eq_neg_of_add_eq_zero_left this.symm
+
+end Cycles
 
 end HomologicalComplex₂
