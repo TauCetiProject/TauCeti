@@ -252,10 +252,8 @@ private theorem exists_forall_end_coeffLE (hσ : σ.IsNondegenerate) (ha : 0 < a
     (B := B + B) (R := R) h𝒦
     (fun p hp ↦ hΘ𝒞 p hp.1) (fun p hp y hy ↦ by
       obtain ⟨T, hT⟩ := hinj p hp.2
-      have he : (fun y ↦ riemannianExp I M p.2 (T y)) =
-        fun y ↦ riemannianExp I M p.2 (Θ p.1 p.2 y) := funext fun y ↦ congrArg _ (hT y)
-      have h := hR p.2 T (fun v ↦ by simpa only [hT] using hp.2 v) y hy
-      rwa [he, hT] at h) hj hh
+      rw [← funext hT]
+      exact hR p.2 T (fun v ↦ by simpa only [hT] using hp.2 v) y hy) hj hh
   obtain ⟨T, hT⟩ := eventually_atTop.1 (hB.and (eventually_ge_atTop (max T₀ 0)))
   refine ⟨T, C, fun ζ hζ hζt y hy ↦ ?_⟩
   obtain ⟨hmem, hder⟩ := (hT ζ.1 hζ.le).1 ζ.2 hζt

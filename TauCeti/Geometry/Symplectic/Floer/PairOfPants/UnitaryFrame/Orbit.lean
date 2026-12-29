@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Existence
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.UnitaryFrame
+import TauCeti.Geometry.Manifold.Instances.AddCircle.Prod
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Instances.Real.Periodic
 
@@ -455,20 +456,12 @@ theorem SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_isUnitaryOrbitFrame
       simpa only [Θ, Ψ, ↓reduceIte] using
         (hΘ' .inf).comp_unitary_loop (fun v ↦ (hg v).of_le hn') hg1
     · simpa only [Θ, Ψ, hq, ↓reduceIte] using hΘ' q
-  · -- `Θ'_q` is `Cⁿ` on `W_q × F`, pulled back along `(t, y) ↦ ((t mod 1, y), g t)`.
-    have hc {g : ℝ → F} (hg : ContDiff ℝ n g) :
-        ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent n
-          (fun p : ℝ × M ↦ (⟨p.2, Θ' q p.1 p.2 (g p.1)⟩ : TangentBundle I M))
-          (t, (x q).val (q.endSign * t)) :=
-      ((hΘs q).contMDiffAt (prod_mem_nhds ((hW q).mem_nhds (hWx q t)) univ_mem)).comp
-        (t, (x q).val (q.endSign * t))
-        ((((AddCircle.contMDiff_coe 1 n).comp contMDiff_fst).prodMk contMDiff_snd).prodMk
-          (hg.contMDiff.comp contMDiff_fst)).contMDiffAt
-    by_cases hq : q = .inf
+  · by_cases hq : q = .inf
     · subst hq
       simp only [Θ, ↓reduceIte]
-      exact hc (hg v)
-    · simpa only [Θ, hq, ↓reduceIte] using hc (contDiff_const (c := v))
+      exact (hΘs .inf).contMDiffAt_comp_addCircle_coe_prod (hW .inf) (hg v) (hWx .inf t)
+    · simpa only [Θ, hq, ↓reduceIte] using
+        (hΘs q).contMDiffAt_comp_addCircle_coe_prod (hW q) (contDiff_const (c := v)) (hWx q t)
   · by_cases hq : q = .inf
     · subst hq
       simp only [Θ, ↓reduceIte]

@@ -197,6 +197,40 @@ private theorem contMDiffAt_coefficients (hσ : σ.IsNondegenerate) {q : Tangent
   have hD := contMDiffAt_chartDefect hσ hΨ hκ
   exact ⟨contMDiffAt_clm_apply.2 fun v ↦ hinv (hjs (hfib v)), hinv hD, hinv (hjs hD)⟩
 
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ W] in
+/-- Near `y`, the Floer operator of a chart `Φ = Ψ ∘ c` pulled back from the family `Ψ`, rescaled by
+`r` and read in the chart, is the sum of the defects of `Ψ` in the directions `r ∂_s c` and
+`r ∂_t c`, the second one turned by `j`, read in the chart. -/
+private theorem smul_inverse_floerOperator_eventuallyEq
+    {J : ℝ × ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x} {Ks Kt : ℝ × ℝ → M → ℝ}
+    {Φ : ℝ × ℝ → W → M} {c : ℝ × ℝ → N} {z : ℝ × ℝ} {y : W} (r : ℝ)
+    (hΨ : ContMDiffAt (IN.prod 𝓘(ℝ, W)) I (m + 1) (uncurry Ψ) (c z, y))
+    (hc : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) IN c z) (hΦ : ∀ᶠ w in 𝓝 z, Φ w = Ψ (c w))
+    (hJ : J z = j (c z))
+    (hKs : ∀ x, Ks z x = κ (c z) x (mfderiv 𝓘(ℝ, ℝ × ℝ) IN c z stdComplexLineReal))
+    (hKt : ∀ x, Kt z x = κ (c z) x (mfderiv 𝓘(ℝ, ℝ × ℝ) IN c z stdComplexLineImag)) :
+    (fun y ↦ r • (mfderiv 𝓘(ℝ, W) I (Φ z) y).inverse
+      (σ.floerOperator J Ks Kt (fun w ↦ Φ w y) z)) =ᶠ[𝓝 y]
+      (fun y ↦ (mfderiv 𝓘(ℝ, W) I (Ψ (c z)) y).inverse
+        (chartDefect σ Ψ κ ⟨c z, r • mfderiv 𝓘(ℝ, ℝ × ℝ) IN c z stdComplexLineReal⟩ y)) +
+      fun y ↦ (mfderiv 𝓘(ℝ, W) I (Ψ (c z)) y).inverse (j (c z) (Ψ (c z) y)
+        (chartDefect σ Ψ κ ⟨c z, r • mfderiv 𝓘(ℝ, ℝ × ℝ) IN c z stdComplexLineImag⟩ y)) := by
+  have hcy : ∀ᶠ y' in 𝓝 y, MDifferentiableAt IN I (fun p ↦ Ψ p y') (c z) := by
+    filter_upwards [(Continuous.prodMk_right (c z)).continuousAt.eventually
+      (hΨ.eventually_mdifferentiableAt (by simp))] with y' hy'
+    exact hy'.comp (c z) (mdifferentiableAt_id.prodMk mdifferentiableAt_const)
+  -- The inverse differential of a chart `f = g` at `y'`, after transporting a vector from the
+  -- tangent space at `g y'` to the one at `f y'`, is the inverse differential of `g`.
+  have htr {f g : W → M} (hfg : g = f) {y' : W} (v : TangentSpace I (g y')) :
+      (mfderiv 𝓘(ℝ, W) I f y').inverse (tangentSpaceCast I (g y') (f y') v) =
+        (mfderiv 𝓘(ℝ, W) I g y').inverse v := by
+    subst hfg
+    rfl
+  filter_upwards [hcy] with y' hy'
+  rw [Pi.add_apply, ← σ.floerOperator_congr_of_eventuallyEq J Ks Kt
+    (u := fun w ↦ Ψ (c w) y') (hΦ.mono fun w hw ↦ (congrFun hw y').symm), htr hΦ.self_of_nhds.symm]
+  exact smul_inverse_floerOperator_eq r hc hy' hJ hKs hKt
+
 /-- **Uniform coefficients of the Floer equation in charts pulled back from a family.** Let
 `Ψ p : W → M` be a family of maps over a manifold `N`, let `j p` be endomorphisms of `TM` and
 `κ p x` linear forms on `T_p N`, for `x ∈ M`. Let `S` be a compact set of pairs `(ζ, y)` of a
@@ -260,22 +294,8 @@ theorem IsNondegenerate.exists_forall_norm_iteratedFDeriv_chart_le (hσ : σ.IsN
   have hev : (fun y ↦ r • (mfderiv 𝓘(ℝ, W) I (Φ z) y).inverse
       (σ.floerOperator J Ks Kt (fun w ↦ Φ w y) z)) =ᶠ[𝓝 y]
       g₁ ⟨c z, r • mfderiv 𝓘(ℝ, ℝ × ℝ) IN c z stdComplexLineReal⟩ +
-        g₂ ⟨c z, r • mfderiv 𝓘(ℝ, ℝ × ℝ) IN c z stdComplexLineImag⟩ := by
-    have hcy : ∀ᶠ y' in 𝓝 y, MDifferentiableAt IN I (fun p ↦ Ψ p y') (c z) := by
-      filter_upwards [(Continuous.prodMk_right (c z)).continuousAt.eventually
-        ((hΨ _ h₁).eventually_mdifferentiableAt (by simp))] with y' hy'
-      exact hy'.comp (c z) (mdifferentiableAt_id.prodMk mdifferentiableAt_const)
-    -- The inverse differential of a chart `f = g` at `y'`, after transporting a vector from the
-    -- tangent space at `g y'` to the one at `f y'`, is the inverse differential of `g`.
-    have htr {f g : W → M} (hfg : g = f) {y' : W} (v : TangentSpace I (g y')) :
-        (mfderiv 𝓘(ℝ, W) I f y').inverse (tangentSpaceCast I (g y') (f y') v) =
-          (mfderiv 𝓘(ℝ, W) I g y').inverse v := by
-      subst hfg
-      rfl
-    filter_upwards [hcy] with y' hy'
-    rw [Pi.add_apply, ← σ.floerOperator_congr_of_eventuallyEq J Ks Kt
-      (u := fun w ↦ Ψ (c w) y') (hΦ.mono fun w hw ↦ (congrFun hw y').symm), htr hz.symm]
-    exact smul_inverse_floerOperator_eq r hc hy' hJ hKs hKt
+        g₂ ⟨c z, r • mfderiv 𝓘(ℝ, ℝ × ℝ) IN c z stdComplexLineImag⟩ :=
+    smul_inverse_floerOperator_eventuallyEq r (hΨ _ h₁) hc hΦ hJ hKs hKt
   have hd₁ := hslice (hg₁ _ h₁)
   have hd₂ := hslice (hg₂ _ h₂)
   refine ⟨?_, (hd₁.add hd₂).congr_of_eventuallyEq hev, fun k hk ↦ ⟨?_, ?_⟩⟩
