@@ -39,6 +39,13 @@ noncomputable def centeredCoordinateAlgHom :
   aeval fun ij ↦ genericMatrix R n ij.1 ij.2 -
     algebraMap R _ ((1 : Matrix (Fin n) (Fin n) R) ij.1 ij.2)
 
+/-- The centered coordinate map evaluates a polynomial at the entries of the generic matrix
+minus the identity. -/
+theorem centeredCoordinateAlgHom_apply (p : MvPolynomial (Fin n × Fin n) R) :
+    centeredCoordinateAlgHom R n p = aeval (fun ij ↦ genericMatrix R n ij.1 ij.2 -
+      algebraMap R _ ((1 : Matrix (Fin n) (Fin n) R) ij.1 ij.2)) p :=
+  (rfl)
+
 /-- A variable maps to its matrix entry minus the corresponding entry of the identity. -/
 @[simp]
 theorem centeredCoordinateAlgHom_X (ij : Fin n × Fin n) :
@@ -111,12 +118,10 @@ noncomputable def identityJetBasis (k : ℕ) :
 /-- The jet basis vector at `d` is the class of the corresponding centered matrix monomial. -/
 @[simp]
 theorem identityJetBasis_apply (k : ℕ) (d : {d : (Fin n × Fin n) →₀ ℕ // d.degree ≤ k}) :
-    identityJetBasis R n k d = Ideal.Quotient.mk _ (d.val.prod fun ij e ↦
-      (genericMatrix R n ij.1 ij.2 - algebraMap R _
-        ((1 : Matrix (Fin n) (Fin n) R) ij.1 ij.2)) ^ e) := by
+    identityJetBasis R n k d =
+      Ideal.Quotient.mk _ (centeredCoordinateAlgHom R n (monomial d.val 1)) := by
   simp only [identityJetBasis, Module.Basis.map_apply, jetMonomialBasis_apply,
-    AlgEquiv.toLinearEquiv_apply, identityJetEquiv_mk, centeredCoordinateAlgHom,
-    aeval_monomial, map_one, one_mul]
+    AlgEquiv.toLinearEquiv_apply, identityJetEquiv_mk]
 
 /-- The coordinates of a centered polynomial jet are its low-degree coefficients. -/
 @[simp]
@@ -128,6 +133,18 @@ theorem identityJetBasis_repr_mk (k : ℕ) (p : MvPolynomial (Fin n × Fin n) R)
   simp only [identityJetBasis, Module.Basis.map_repr, LinearEquiv.trans_apply,
     ← AlgEquiv.toLinearEquiv_symm, AlgEquiv.toLinearEquiv_apply, AlgEquiv.symm_apply_apply,
     jetMonomialBasis_repr_mk]
+
+/-- Truncating a centered jet basis monomial keeps it if its degree fits the lower order,
+and kills it otherwise. -/
+@[simp↓]
+theorem factorₐ_identityJetBasis {k l : ℕ} (hkl : k ≤ l)
+    (d : {d : (Fin n × Fin n) →₀ ℕ // d.degree ≤ l}) :
+    Ideal.Quotient.factorₐ R (Ideal.pow_le_pow_right (Nat.succ_le_succ hkl))
+        (identityJetBasis R n l d) =
+      if hd : d.val.degree ≤ k then identityJetBasis R n k ⟨d.val, hd⟩ else 0 := by
+  have h := congrArg (identityJetEquiv R n k) (factorₐ_jetMonomialBasis (R := R) hkl d)
+  simpa only [identityJetBasis_apply, jetMonomialBasis_apply, Ideal.Quotient.factorₐ_apply_mk,
+    identityJetEquiv_mk, apply_dite, map_zero] using h
 
 /-- Identity jets of the general linear group are free over the base ring. -/
 instance (k : ℕ) : Module.Free R
@@ -168,9 +185,8 @@ theorem distributionsEquivDual_distributionsBasis (k : ℕ)
 theorem distributionsBasis_repr_apply (k : ℕ)
     (μ : distributions R (coordinateHopfAlgebra R n) k)
     (d : {d : (Fin n × Fin n) →₀ ℕ // d.degree ≤ k}) :
-    (distributionsBasis R n k).repr μ d = μ.val.ofConv (d.val.prod fun ij e ↦
-      (genericMatrix R n ij.1 ij.2 - algebraMap R _
-        ((1 : Matrix (Fin n) (Fin n) R) ij.1 ij.2)) ^ e) := by
+    (distributionsBasis R n k).repr μ d =
+      μ.val.ofConv (centeredCoordinateAlgHom R n (monomial d.val 1)) := by
   simp only [distributionsBasis, Module.Basis.map_repr, LinearEquiv.trans_apply,
     LinearEquiv.symm_symm, Module.Basis.dualBasis_repr, identityJetBasis_apply,
     distributionsEquivDual_apply_mk]
@@ -185,5 +201,18 @@ theorem distributionsBasis_apply_centeredCoordinateAlgHom (k : ℕ)
       p.coeff d.val := by
   rw [← distributionsEquivDual_apply_mk, distributionsEquivDual_distributionsBasis,
     Module.Basis.dualBasis_apply, identityJetBasis_repr_mk]
+
+/-- Order inclusion sends a coefficient distribution to the basis vector with the same
+exponent at the higher order. -/
+@[simp]
+theorem inclusion_distributionsBasis {k l : ℕ} (hkl : k ≤ l)
+    (d : {d : (Fin n × Fin n) →₀ ℕ // d.degree ≤ k}) :
+    Submodule.inclusion (distributions_mono R (coordinateHopfAlgebra R n) hkl)
+        (distributionsBasis R n k d) =
+      distributionsBasis R n l ⟨d.val, d.property.trans hkl⟩ := by
+  apply (distributionsBasis R n l).repr.injective
+  ext e
+  simp only [distributionsBasis_repr_apply, Submodule.inclusion_apply,
+    distributionsBasis_apply_centeredCoordinateAlgHom]
 
 end TauCeti.GeneralLinear

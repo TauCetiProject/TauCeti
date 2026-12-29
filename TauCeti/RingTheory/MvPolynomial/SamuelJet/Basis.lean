@@ -58,6 +58,25 @@ theorem jetMonomialBasis_apply (k : ℕ) (d : {d : σ →₀ ℕ // d.degree ≤
   simp only [jetMonomialBasis, Module.Basis.reindex_apply, Module.Basis.adaptedQuotient_apply,
     Ideal.Quotient.mk_eq_mk, coe_basisMonomials, Equiv.subtypeEquivRight_symm_apply_coe]
 
+/-- Truncation keeps a jet basis monomial exactly when its degree fits the lower order. -/
+@[simp↓]
+theorem factorₐ_jetMonomialBasis {k l : ℕ} (hkl : k ≤ l)
+    (d : {d : σ →₀ ℕ // d.degree ≤ l}) :
+    Ideal.Quotient.factorₐ R (Ideal.pow_le_pow_right (Nat.succ_le_succ hkl))
+        (jetMonomialBasis l d) =
+      if hd : d.val.degree ≤ k then jetMonomialBasis (R := R) k ⟨d.val, hd⟩ else 0 := by
+  rw [jetMonomialBasis_apply, Ideal.Quotient.factorₐ_apply_mk]
+  split
+  · rw [jetMonomialBasis_apply]
+  · rename_i hd
+    classical
+    rw [Ideal.Quotient.eq_zero_iff_mem, mem_pow_idealOfVars_iff']
+    intro e he
+    have hne : e ≠ d.val := by
+      rintro rfl
+      exact hd (Nat.lt_succ_iff.mp he)
+    simp [coeff_monomial, hne]
+
 /-- For finitely many variables, the basis equivalence sends a jet class to the low-degree
 coefficients of a representative. -/
 @[simp high]
