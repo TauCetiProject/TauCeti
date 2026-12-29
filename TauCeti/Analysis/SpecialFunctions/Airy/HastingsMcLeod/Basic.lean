@@ -637,6 +637,12 @@ private theorem integrable_primitive_mul_inner {v : ℝ → L2₊} (hv : Superex
   simpa only [real_inner_smul_left] using
     Integrable.inner_const (𝕜 := ℝ) ((superexp_primitive_smul hv).integrableOn_Ioi s) f
 
+/-- Pairing with `airyPrimitiveSource s` integrates `1 - ∫ₜ^∞ Ai` against the Airy transform on
+`(s, ∞)`. -/
+theorem inner_airyPrimitiveSource (s : ℝ) (f : L2₊) : ⟪airyPrimitiveSource s, f⟫ =
+    ∫ t in Ioi s, (1 - ∫ x in Ioi t, Real.airyAi x) * ⟪tailTranslate Real.airyAi t, f⟫ :=
+  inner_integral_primitive_smul superexponentialDecay_airyAi.tailTranslate s f
+
 private theorem hasDerivAt_airyPrimitiveSource (s : ℝ) :
     HasDerivAt airyPrimitiveSource (-((1 - Λ s) • 𝐚 s)) s :=
   (superexp_primitive_smul superexponentialDecay_airyAi.tailTranslate).hasDerivAt_integral_Ioi s
@@ -665,9 +671,9 @@ private theorem inner_deriv_w (s t : ℝ) :
   have h2 := inner_deriv_airyGram_add s t (wᵣ s)
   have h3 : ⟪airyPrimitiveSource s, 𝐛 t⟫ + ⟪∫ x in Ioi s, (1 - Λ x) • 𝐛 x, 𝐚 t⟫ =
       -(Real.airyAi t * ∫ x in Ioi s, (1 - Λ x) * Real.airyAi x) := by
-    rw [airyPrimitiveSource_def, inner_integral_primitive_smul ha,
-      inner_integral_primitive_smul hb, ← integral_add (integrable_primitive_mul_inner ha s _)
-        (integrable_primitive_mul_inner hb s _), ← integral_const_mul, ← integral_neg]
+    rw [inner_airyPrimitiveSource, inner_integral_primitive_smul hb, ← integral_add
+      (integrable_primitive_mul_inner ha s _) (integrable_primitive_mul_inner hb s _),
+      ← integral_const_mul, ← integral_neg]
     congr with x
     linear_combination (1 - Λ x) * inner_deriv_add x t
   rw [edgeDeriv, inner_add_right, edgeMean]
@@ -802,7 +808,7 @@ private theorem edgeValue_eq_and_edgeMean_eq (s : ℝ) :
   rw [and_self, Real.exp_neg]
   exact eq_inv_of_mul_eq_one_left (by linarith)
 
-/-- **The exponential of the integral of the Hastings–McLeod function** is the value at `s` of
+/-- **The integral of the Hastings–McLeod function**: `exp(-∫ₛ^∞ q(x) dx)` is the value at `s` of
 `v(t) = 1 - Λ(t) + ⟪a_t, (1 - G_s)⁻¹ ∫ₛ^∞ (1 - Λ(x)) a_x dx⟫`, where `Λ(t) = ∫ₜ^∞ Ai(x) dx`. This
 formula extends the resolvent of the Airy kernel on `L²(s, ∞)` to the function `1 - Λ`, which is not
 in `L²(s, ∞)`. -/
@@ -811,7 +817,7 @@ theorem exp_neg_integral_hastingsMcLeod_eq_add_inner (s : ℝ) :
       ⟪tailTranslate Real.airyAi s, (1 - airyGram s)⁻¹ʳ (airyPrimitiveSource s)⟫ :=
   (edgeValue_eq_and_edgeMean_eq s).1.symm
 
-/-- **The exponential of the integral of the Hastings–McLeod function** is `1 - ∫ₛ^∞ Ai(t) v(t) dt`,
+/-- **The integral of the Hastings–McLeod function**: `exp(-∫ₛ^∞ q(x) dx) = 1 - ∫ₛ^∞ Ai(t) v(t) dt`,
 for the function `v` of `TauCeti.exp_neg_integral_hastingsMcLeod_eq_add_inner`. -/
 theorem exp_neg_integral_hastingsMcLeod_eq_sub_inner (s : ℝ) :
     Real.exp (-∫ x in Ioi s, hastingsMcLeod x) =

@@ -101,9 +101,7 @@ theorem tracyWidomOne_def (s : ℝ) : tracyWidomOne s =
 theorem tracyWidomOne_sq (s : ℝ) :
     tracyWidomOne s ^ 2 = tracyWidomTwo s * Real.exp (-∫ x in Ioi s, hastingsMcLeod x) := by
   rw [tracyWidomOne, mul_pow, Real.sq_sqrt (tracyWidomTwo_pos s).le, ← Real.exp_natCast_mul]
-  congr 2
-  push_cast
-  ring
+  simp
 
 /-- **The Painlevé II representation of `F₁`** (Tracy–Widom): `F₁` is the exponential of
 `-½ ∫ₛ^∞ (q(x) + (x - s) q(x)²) dx`, for the Hastings–McLeod solution `q`. -/
@@ -343,7 +341,6 @@ theorem tracyWidomOne_le_mul_exp {a s : ℝ} (hs : s ≤ a) :
     rw [show 4 / r a * ((r x + hastingsMcLeod x) / 2) = 2 * (r x + hastingsMcLeod x) / r a by ring]
     linarith [sq_nonneg ((r x + hastingsMcLeod x) / r x)]
   have h := hmono hs self_mem_Iic hs
-  have h0 : 0 < (r s)⁻¹ := inv_pos.2 (hr s)
   simp only [g] at h
   rw [← Real.log_le_log_iff (tracyWidomOne_pos s) (mul_pos (tracyWidomOne_pos a) (Real.exp_pos _)),
     Real.log_mul (tracyWidomOne_pos a).ne' (Real.exp_pos _).ne', Real.log_exp]
@@ -352,7 +349,7 @@ theorem tracyWidomOne_le_mul_exp {a s : ℝ} (hs : s ≤ a) :
     have := (hr a).ne'
     field_simp
   rw [h5, h5, mul_sub _ (r a)⁻¹, mul_inv_cancel₀ (hr a).ne', mul_sub] at h4
-  linarith [mul_pos (hr a) h0]
+  linarith [mul_pos (hr a) (inv_pos.2 (hr s))]
 
 /-- **The GOE Tracy–Widom distribution function tends to `0` at `-∞`.** -/
 theorem tendsto_tracyWidomOne_atBot : Tendsto tracyWidomOne atBot (𝓝 0) := by

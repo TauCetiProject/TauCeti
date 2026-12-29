@@ -40,9 +40,9 @@ zero and one.
 * `TauCeti.norm_integral_Ioi_le_of_norm_le_mul_rpow`: if `‖f t‖ ≤ C * t ^ r` for almost every
   `t > x`, where `r < -1` and `0 < x`, then `‖∫ t in Ioi x, f t‖ ≤ C * (-x ^ (r + 1) / (r + 1))`.
 * `TauCeti.norm_integral_Ioi_le_of_norm_le_mul_exp` and
-  `TauCeti.tendsto_integral_Ioi_of_norm_le_mul_exp`: a tail integral over `(x, ∞)` with integrand at
-  most `C * exp (-(a * t))` is at most `C / a * exp (-(a * x))`, and such integrals converge along
-  with their integrands.
+  `TauCeti.tendsto_integral_Ioi_of_norm_le_mul_exp`: if `‖f t‖ ≤ C * exp (-(a * t))` for almost
+  every `t > x`, where `0 < a`, then `‖∫ t in Ioi x, f t‖ ≤ C / a * exp (-(a * x))`, and dominated
+  convergence for almost everywhere strongly measurable functions with such a norm bound.
 * `TauCeti.lintegral_Ici_ofReal_inv_eq_top`, `TauCeti.lintegral_Ioi_ofReal_inv_eq_top`, and
   `TauCeti.lintegral_Ici_ofReal_mul_inv_eq_top`: divergence of
   `∫⁻ t in Ici b, ENNReal.ofReal t⁻¹`, `∫⁻ t in Ioi b, ENNReal.ofReal t⁻¹`, and
@@ -327,9 +327,10 @@ theorem norm_integral_Ioi_le_of_norm_le_mul_exp {E : Type*} [NormedAddCommGroup 
   rwa [integral_const_mul, integral_exp_mul_Ioi (neg_neg_of_pos ha), neg_div_neg_eq,
     mul_div_left_comm, mul_comm] at hb
 
-/-- **Dominated convergence for tail integrals with an exponential majorant.** If the functions
-`f n` converge almost everywhere on `(x, ∞)` and are eventually at most `C * exp (-(a * t))` there,
-where `0 < a`, then their integrals over `(x, ∞)` converge to the integral of the limit. -/
+/-- **Dominated convergence for tail integrals with an exponential majorant.** Let `l` be a
+countably generated filter and `0 < a`. If, eventually along `l`, `f n` is a.e. strongly measurable
+on `(x, ∞)` with `‖f n t‖ ≤ C * exp (-(a * t))` for a.e. `t > x`, and if `f n t` tends to `f₀ t`
+along `l` for a.e. `t > x`, then the integrals of `f n` over `(x, ∞)` tend to that of `f₀`. -/
 theorem tendsto_integral_Ioi_of_norm_le_mul_exp {ι E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {l : Filter ι} [l.IsCountablyGenerated] {f : ι → ℝ → E} {f₀ : ℝ → E}
     {C a x : ℝ} (ha : 0 < a) (hf : ∀ᶠ n in l, AEStronglyMeasurable (f n) (volume.restrict (Ioi x)))

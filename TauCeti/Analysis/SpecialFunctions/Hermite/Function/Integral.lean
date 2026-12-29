@@ -59,11 +59,11 @@ theorem integral_hermiteFunction_two_mul (k : ℕ) :
 
 /-- The integral of an even Hermite function is positive. -/
 theorem integral_hermiteFunction_two_mul_pos (k : ℕ) : 0 < ∫ x, hermiteFunction (2 * k) x := by
-  have h := coeff_hermite_explicit k 0
-  rw [add_zero, Nat.choose_zero_right, Nat.cast_one, mul_one] at h
+  have h : aeval (0 : ℝ) (hermite (2 * k)) = (-1) ^ k * ((2 * k - 1).doubleFactorial : ℝ) := by
+    simpa [← coeff_zero_eq_aeval_zero'] using congrArg ((↑) : ℤ → ℝ) (coeff_hermite_explicit k 0)
+  have hsign : (-1 : ℝ) ^ k * (-1) ^ k = 1 := by simp [← mul_pow]
   have hc : 0 < (-1) ^ k * aeval (0 : ℝ) (hermite (2 * k)) := by
-    rw [← coeff_zero_eq_aeval_zero', h, map_mul, map_pow, map_neg, map_one, map_natCast,
-      ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
+    rw [h, ← mul_assoc, hsign, one_mul]
     exact_mod_cast Nat.doubleFactorial_pos _
   rw [integral_hermiteFunction_two_mul, hermiteFunction_def, zero_mul, mul_div_assoc,
     mul_mul_mul_comm]

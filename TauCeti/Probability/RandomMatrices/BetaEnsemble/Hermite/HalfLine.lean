@@ -322,9 +322,7 @@ private theorem exists_measureReal_forall_mem_eq (m : ℕ) : ∃ κ : ℝ, ∀ B
       Fintype.card_fin, Nat.mul_div_cancel_left _ two_pos]
     generalize (-1 / 2 : ℝ) ^ m = q at hq
     field_simp
-  have hset : {x : Fin (2 * m) → ℝ | ∀ i, x i ∈ B} = univ.pi fun _ ↦ B := by
-    ext x
-    simp
+  have hset : {x : Fin (2 * m) → ℝ | ∀ i, x i ∈ B} = univ.pi fun _ ↦ B := by ext; simp
   rw [hermiteBetaEnsemble_def, funext (hermiteBetaPDF_def 1 (2 * m)), hset,
     TauCeti.MeasureTheory.measureReal_withDensity_ofReal (.of_forall fun x ↦
     hermiteBetaPDFReal_nonneg 1 _ x) (MeasurableSet.univ_pi fun _ ↦ hB).nullMeasurableSet
@@ -355,8 +353,7 @@ theorem sq_measureReal_hermiteBetaEnsemble_one_forall_le (hc : 0 < c) {t : ℝ} 
   have := isProbabilityMeasure_hermiteBetaEnsemble one_pos (2 * m)
   rcases eq_or_ne m 0 with rfl | hm
   · simp
-  have hm0 : √((2 * m : ℕ) / 2) = √(m : ℝ) := by
-    rw [Nat.cast_mul, Nat.cast_ofNat, mul_div_cancel_left₀ _ two_ne_zero]
+  have hm0 : √((2 * m : ℕ) / 2) = √(m : ℝ) := by simp
   have hs : 0 < √(m : ℝ) := Real.sqrt_pos.2 (by positivity)
   obtain ⟨κ, hκ⟩ := exists_measureReal_forall_mem_eq m
   rw [hm0] at hκ
@@ -367,9 +364,16 @@ theorem sq_measureReal_hermiteBetaEnsemble_one_forall_le (hc : 0 < c) {t : ℝ} 
     rw [← pfaffian_skewGram_sq] at h2
     linear_combination (-(κ ^ 2)) * h2 - (ladderMatrix √(m : ℝ) m).det *
       (1 + κ * (skewGram √(m : ℝ) m univ).pfaffian) * h1
-  rw [one_sub_gram_add_eq hc, skewGram_mul_ladderMatrix_eq hc, LinearOrderedField.smul_Iic hc, ← h,
-    ← LinearOrderedField.smul_Iic hs, ← skewGram_mul_ladderMatrix_eq hs, det_mul,
-    ← pfaffian_skewGram_sq, ← h3, ← mul_pow, mul_comm _ κ, ← hκ _ measurableSet_Iic]
-  simp only [mem_Iic]
+  -- Both products are the one of the undilated functions on the half-line `(-∞, c τ]`.
+  have h4 : skewGram √(m : ℝ) m (Iic t) * ladderMatrix √(m : ℝ) m =
+      skewGram c m (Iic τ) * ladderMatrix c m := by
+    rw [skewGram_mul_ladderMatrix_eq hs, skewGram_mul_ladderMatrix_eq hc,
+      LinearOrderedField.smul_Iic hs, LinearOrderedField.smul_Iic hc, h]
+  calc
+    _ = (κ * (skewGram √(m : ℝ) m (Iic t)).pfaffian) ^ 2 := by
+      simpa only [mem_Iic] using congrArg (· ^ 2) (hκ _ measurableSet_Iic)
+    _ = (skewGram √(m : ℝ) m (Iic t) * ladderMatrix √(m : ℝ) m).det := by
+      rw [mul_pow, h3, pfaffian_skewGram_sq, det_mul, mul_comm]
+    _ = _ := by rw [h4, one_sub_gram_add_eq hc]
 
 end TauCeti.Probability

@@ -67,7 +67,7 @@ namespace TauCeti.Probability
 
 /-! ### Convergence at the edge -/
 
-section EdgeLimit
+section EdgePair
 
 variable {V W F : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W]
   [NormedSpace ℝ W] [NormedAddCommGroup F] [NormedSpace ℝ F] {s : ℝ}
@@ -123,6 +123,14 @@ Ladder sums of Hermite functions take this form. -/
 private def edgePair (B : V →L[ℝ] W →L[ℝ] F) (v₁ v₂ : ℝ → V) (w₁ w₂ : ℝ → W) (s : ℝ) : F :=
   (2 : ℝ)⁻¹ • ∫ t in Ioi s, (B (v₁ t) (w₂ t) + B (v₂ t) (w₁ t))
 
+/-- If the two curves `w₁` and `w₂` agree, then `edgePair` is an integral along the mean `v` of `v₁`
+and `v₂`. -/
+private theorem edgePair_eq_integral (B : V →L[ℝ] W →L[ℝ] F) {v₁ v₂ : ℝ → V} (v : ℝ → V)
+    (h : ∀ t, v₁ t + v₂ t = (2 : ℝ) • v t) (w : ℝ → W) (s : ℝ) :
+    edgePair B v₁ v₂ w w s = ∫ t in Ioi s, B (v t) (w t) := by
+  simp only [edgePair, ← add_apply, ← map_add, h, map_smul, smul_apply]
+  rw [integral_smul, inv_smul_smul₀ two_ne_zero]
+
 /-- Dominated convergence for `edgePair`. -/
 private theorem tendsto_edgePair (B : V →L[ℝ] W →L[ℝ] F) {f₁ f₂ : ℕ → ℝ → V} {v₁ v₂ : ℝ → V}
     {g₁ g₂ : ℕ → ℝ → W} {w₁ w₂ : ℝ → W} (hf₁ : EdgeBounded f₁ v₁ s) (hf₂ : EdgeBounded f₂ v₂ s)
@@ -167,7 +175,32 @@ private theorem EdgeLimit.tailTranslate {f : ℕ → ℝ → ℝ} {f₀ : ℝ �
       (hlim t ht), _, hC.mono fun n hn t ht ↦
       norm_tailTranslate_le_of_norm_le_mul_exp (inv_pos.2 two_pos) (hn t ht)⟩
 
-end EdgeLimit
+/-! ### Ladder sums as paired integrals -/
+
+/-- The ladder sum of two sequences of curves at the point `s + b`, as a paired integral of the
+last curves, translated by `b` and scaled by `κ` with `κ² = 2 c √(n / 2)`. -/
+private theorem sum_eq_edgePair [CompleteSpace F] (B : V →L[ℝ] W →L[ℝ] F) {c b κ : ℝ} {n : ℕ}
+    {a : ℕ → ℝ → V} {a' : ℕ → ℝ → W}
+    (ha : ∀ k t, HasDerivAt (a k) ((c * √((k : ℝ) / 2)) • a (k - 1) t -
+      (c * √(((k + 1 : ℕ) : ℝ) / 2)) • a (k + 1) t) t)
+    (ha' : ∀ k t, HasDerivAt (a' k) ((c * √((k : ℝ) / 2)) • a' (k - 1) t -
+      (c * √(((k + 1 : ℕ) : ℝ) / 2)) • a' (k + 1) t) t)
+    (hO : ∀ k, a k =O[atTop] fun _ ↦ (1 : ℝ)) (hs : ∀ k, SuperexponentialDecay (a' k))
+    (hκ : κ ^ 2 = 2 * (c * √((n : ℝ) / 2))) {v₁ v₂ : ℝ → V} {w₁ w₂ : ℝ → W}
+    (hv₁ : ∀ t, v₁ t = κ • a (n - 1) (t + b)) (hv₂ : ∀ t, v₂ t = κ • a n (t + b))
+    (hw₁ : ∀ t, w₁ t = κ • a' (n - 1) (t + b)) (hw₂ : ∀ t, w₂ t = κ • a' n (t + b)) :
+    ∑ k : Fin n, B (a k (s + b)) (a' k (s + b)) = edgePair B v₁ v₂ w₁ w₂ s := by
+  have hd (j k : ℕ) := (hs k).clm_apply₂ B (continuous_iff_continuousAt.2 fun t ↦
+    (ha j t).continuousAt) (hO j)
+  rw [Fin.sum_univ_eq_sum_range (fun k ↦ B (a k (s + b)) (a' k (s + b))),
+    B.sum_apply_eq_smul_integral_Ioi_of_ladder (r := fun k ↦ c * √((k : ℝ) / 2)) (by simp)
+    (fun k _ t _ ↦ ha k t) (fun k _ t _ ↦ ha' k t) (((hd _ _).integrableOn_Ioi _).add
+    ((hd _ _).integrableOn_Ioi _)) (by simpa using tendsto_finsetSum (Finset.range n) fun k _ ↦
+    (hd k k).tendsto_zero), ← integral_comp_add_right_Ioi]
+  simp only [edgePair, hv₁, hv₂, hw₁, hw₂, map_smul, smul_apply, smul_smul, ← smul_add]
+  rw [integral_smul, smul_smul, ← sq, hκ, inv_mul_cancel_left₀ two_ne_zero]
+
+end EdgePair
 
 /-! ### The determinant of order two -/
 
@@ -262,38 +295,6 @@ private theorem det_one_sub_gram_add_eq {ι : Type*} [Fintype ι] [DecidableEq �
 
 end EdgeDet
 
-/-! ### Ladder sums as paired integrals -/
-
-section LadderSum
-
-variable {V W F : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W]
-  [NormedSpace ℝ W] [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- The ladder sum of two sequences of curves at the point `s + b`, as a paired integral of the
-last curves, translated by `b` and scaled by `κ` with `κ² = 2 c √(n / 2)`. -/
-private theorem sum_eq_edgePair [CompleteSpace F] (B : V →L[ℝ] W →L[ℝ] F) {c b κ s : ℝ} {n : ℕ}
-    {a : ℕ → ℝ → V} {a' : ℕ → ℝ → W}
-    (ha : ∀ k t, HasDerivAt (a k) ((c * √((k : ℝ) / 2)) • a (k - 1) t -
-      (c * √(((k + 1 : ℕ) : ℝ) / 2)) • a (k + 1) t) t)
-    (ha' : ∀ k t, HasDerivAt (a' k) ((c * √((k : ℝ) / 2)) • a' (k - 1) t -
-      (c * √(((k + 1 : ℕ) : ℝ) / 2)) • a' (k + 1) t) t)
-    (hO : ∀ k, a k =O[atTop] fun _ ↦ (1 : ℝ)) (hs : ∀ k, SuperexponentialDecay (a' k))
-    (hκ : κ ^ 2 = 2 * (c * √((n : ℝ) / 2))) {v₁ v₂ : ℝ → V} {w₁ w₂ : ℝ → W}
-    (hv₁ : ∀ t, v₁ t = κ • a (n - 1) (t + b)) (hv₂ : ∀ t, v₂ t = κ • a n (t + b))
-    (hw₁ : ∀ t, w₁ t = κ • a' (n - 1) (t + b)) (hw₂ : ∀ t, w₂ t = κ • a' n (t + b)) :
-    ∑ k : Fin n, B (a k (s + b)) (a' k (s + b)) = edgePair B v₁ v₂ w₁ w₂ s := by
-  have hd (j k : ℕ) := (hs k).clm_apply₂ B (continuous_iff_continuousAt.2 fun t ↦
-    (ha j t).continuousAt) (hO j)
-  rw [Fin.sum_univ_eq_sum_range (fun k ↦ B (a k (s + b)) (a' k (s + b))),
-    B.sum_apply_eq_smul_integral_Ioi_of_ladder (r := fun k ↦ c * √((k : ℝ) / 2)) (by simp)
-    (fun k _ t _ ↦ ha k t) (fun k _ t _ ↦ ha' k t) (((hd _ _).integrableOn_Ioi _).add
-    ((hd _ _).integrableOn_Ioi _)) (by simpa using tendsto_finsetSum (Finset.range n) fun k _ ↦
-    (hd k k).tendsto_zero), ← integral_comp_add_right_Ioi]
-  simp only [edgePair, hv₁, hv₂, hw₁, hw₂, map_smul, smul_apply, smul_smul, ← smul_add]
-  rw [integral_smul, smul_smul, ← sq, hκ, inv_mul_cancel_left₀ two_ne_zero]
-
-end LadderSum
-
 /-! ### The formula at finite size -/
 
 /-- The operator `½ ∫ₛ^∞ (g_t ⊗ f_t + f_t ⊗ g_t) dt` on `L²(0, ∞)`, for the translates
@@ -359,8 +360,7 @@ private theorem sq_measureReal_eq_mul_edgeDetOf (hm : m ≠ 0) (hc : 0 < c)
       (1 - gram ℝ fun i : Fin (2 * m) ↦ tailTranslate (dilatedHermiteFunction c i) (s + b)).det *
         edgeDetOf f g ((∫ x, f x) / 2) s := by
   have hs := superexponentialDecay_dilatedHermiteFunction c
-  have hκ' : κ ^ 2 = 2 * (c * √(((2 * m : ℕ) : ℝ) / 2)) := by
-    rw [hκ, Nat.cast_mul, Nat.cast_ofNat, mul_div_cancel_left₀ _ two_ne_zero]
+  have hκ' : κ ^ 2 = 2 * (c * √(((2 * m : ℕ) : ℝ) / 2)) := by simpa using hκ
   have hd : ∫ x, f x = κ * ∫ x, dilatedHermiteFunction c (2 * m) x := by
     rw [funext hf, integral_const_mul, integral_add_right_eq_self]
   -- The tail integrals and the curves in `L²(0, ∞)` of the scaled and translated functions.
@@ -405,21 +405,14 @@ private theorem sq_measureReal_eq_mul_edgeDetOf (hm : m ≠ 0) (hc : 0 < c)
       tailTranslate_comp_add_const (fun t ↦ ∫ x in Ioi t, dilatedHermiteFunction c (2 * m) x)]
   simp only [ContinuousLinearMap.lsmul_apply, ContinuousLinearMap.mul_apply'] at hX hW hZ hp hq
   rw [edgeOperator, ← hK] at hu
-  rw [edgeDetOf, edgeOperator, ← hK, ← hX, ← hW, ← hZ, ← hp, ← hq, hJ, hgT, hd, hfL, hgL,
-    sq_measureReal_eq_mul_edgeDet hm hc hκ ht hu]
+  -- By the ladder relation the sums in the formula at finite size are paired integrals.
+  have h := sq_measureReal_eq_mul_edgeDet hm hc hκ ht hu
+  rw [hK, hX, hW, hZ, hp, hq] at h
+  rw [h, edgeDetOf, edgeOperator, hJ, hgT, hd, hfL, hgL]
 
 end FiniteSize
 
 /-! ### The value of the determinant for the Airy function -/
-
-/-- If the two curves `w₁` and `w₂` agree, then `edgePair` is an integral along the mean `v` of `v₁`
-and `v₂`. -/
-private theorem edgePair_eq_integral {V W F : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [NormedAddCommGroup W] [NormedSpace ℝ W] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (B : V →L[ℝ] W →L[ℝ] F) {v₁ v₂ : ℝ → V} (v : ℝ → V) (h : ∀ t, v₁ t + v₂ t = (2 : ℝ) • v t)
-    (w : ℝ → W) (s : ℝ) : edgePair B v₁ v₂ w w s = ∫ t in Ioi s, B (v t) (w t) := by
-  simp only [edgePair, ← add_apply, ← map_add, h, map_smul, smul_apply]
-  rw [integral_smul, inv_smul_smul₀ two_ne_zero]
 
 private theorem edgeOperator_airyAi (s : ℝ) : edgeOperator Real.airyAi Real.airyAi s = airyGram s :=
   (edgePair_eq_integral _ _ (fun _ ↦ (two_smul ℝ _).symm) _ s).trans (airyGram_def s).symm
@@ -507,8 +500,7 @@ private theorem sq_measureReal_eq_mul_edgeDetOf_edgeHermiteFunction (hρ : 0 < �
     simp [hρ.ne'] at h6
   have h2 : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
   have hm' : √(m : ℝ) = ρ ^ 3 / √2 := by
-    rw [← Real.sqrt_pow_six_div_two hρ.le, h6, Nat.cast_mul, Nat.cast_ofNat,
-      mul_div_cancel_left₀ _ two_ne_zero]
+    simp [← Real.sqrt_pow_six_div_two hρ.le, h6]
   have hset : {x : Fin (2 * m) → ℝ | ∀ i, ρ ^ 4 * (x i - 2) ≤ s} =
       {x | ∀ i, x i ≤ 2 + s / ρ ^ 4} := by
     simp only [← le_div_iff₀' (pow_pos hρ 4), sub_le_iff_le_add']

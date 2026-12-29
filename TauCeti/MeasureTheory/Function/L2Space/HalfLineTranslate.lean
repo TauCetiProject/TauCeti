@@ -44,8 +44,9 @@ this curve, and the differential equation of `f` becomes one for the curve.
   `MeasureTheory.MemLp.tailTranslate_sub`: the curve of a translate, of a multiple and of a
   difference.
 * `TauCeti.norm_tailTranslate_le_of_norm_le_mul_exp`,
-  `TauCeti.tendsto_tailTranslate_of_norm_le_mul_exp`: the norm of the translate of a function which
-  is at most `C e^{-ax}` on `(t, ∞)`, and dominated convergence with such a majorant.
+  `TauCeti.tendsto_tailTranslate_of_norm_le_mul_exp`: a bound on `‖tailTranslate f t‖` if
+  `‖f x‖ ≤ C e^{-ax}` for almost every `x > t`, where `0 < a`, and dominated convergence for almost
+  everywhere strongly measurable functions with such a norm bound.
 * `TauCeti.SuperexponentialDecay.integral_Ioi_tailTranslate`: the integral of the curve over
   `(s, ∞)` is the translate by `s` of `x ↦ ∫ₓ^∞ f`.
 -/
@@ -138,9 +139,10 @@ theorem norm_tailTranslate_le_of_norm_le_mul_exp {C a : ℝ} (ha : 0 < a)
   · rw [tailTranslate_of_not_memLp hf, norm_zero]
     positivity
 
-/-- **Dominated convergence for translates with an exponential majorant.** If the functions `F n`
-converge to `f` almost everywhere on `(t, ∞)` and are eventually at most `C e^{-ax}` there, where
-`0 < a`, then their translates by `t` converge in `L²(0, ∞)` to the translate of `f`. -/
+/-- **Dominated convergence for translates with an exponential majorant.** Let `l` be a countably
+generated filter and `0 < a`. If, eventually along `l`, `F n` is a.e. strongly measurable on
+`(t, ∞)` with `‖F n x‖ ≤ C e^{-ax}` for a.e. `x > t`, and if `F n x` tends to `f x` along `l` for
+a.e. `x > t`, then the translates of `F n` by `t` tend in `L²(0, ∞)` to that of `f`. -/
 theorem tendsto_tailTranslate_of_norm_le_mul_exp {ι : Type*} {l : Filter ι}
     [l.IsCountablyGenerated] {F : ι → ℝ → ℝ} {C a : ℝ} (ha : 0 < a)
     (hF : ∀ᶠ n in l, AEStronglyMeasurable (F n) (volume.restrict (Ioi t)))
