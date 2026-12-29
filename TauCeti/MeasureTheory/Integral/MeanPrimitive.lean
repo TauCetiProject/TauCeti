@@ -30,8 +30,9 @@ matrix theory.
 
 * `TauCeti.continuous_meanPrimitive`, `TauCeti.abs_meanPrimitive_le`: the mean primitive of an
   integrable function is continuous and bounded.
-* `TauCeti.meanPrimitive_sub_meanPrimitive`, `TauCeti.meanPrimitive_eq_intervalIntegral_of_even`:
-  its increments are the integrals of `f`, and for even `f` it is the primitive vanishing at `0`.
+* `MeasureTheory.Integrable.meanPrimitive_sub_meanPrimitive`,
+  `MeasureTheory.Integrable.meanPrimitive_eq_intervalIntegral_of_even`: its increments are the
+  integrals of `f`, and for even `f` it is the primitive vanishing at `0`.
 * `TauCeti.meanPrimitive_eq_of_hasDerivAt`: the mean primitive inverts the derivative.
 * `TauCeti.integral_mul_meanPrimitive`: skew-adjointness.
 
@@ -112,7 +113,8 @@ theorem continuous_meanPrimitive (hf : Integrable f) : Continuous (meanPrimitive
       h).div_const 2).mul_const _
 
 /-- Increments of the mean primitive are integrals: `(ε f)(b) - (ε f)(a) = ∫_a^b f`. -/
-theorem meanPrimitive_sub_meanPrimitive (hf : Integrable f) (a b : ℝ) :
+theorem _root_.MeasureTheory.Integrable.meanPrimitive_sub_meanPrimitive (hf : Integrable f)
+    (a b : ℝ) :
     meanPrimitive f b - meanPrimitive f a = ∫ x in a..b, f x := by
   wlog hab : a ≤ b generalizing a b
   · rw [intervalIntegral.integral_symm, ← this b a (le_of_not_ge hab), neg_sub]
@@ -187,11 +189,12 @@ theorem meanPrimitive_apply_neg {c : ℝ} (hf : ∀ y, f (-y) = c * f y) (x : �
   ring
 
 /-- The mean primitive of an even integrable function is its primitive that vanishes at `0`. -/
-theorem meanPrimitive_eq_intervalIntegral_of_even (hf : Integrable f) (he : f.Even) (x : ℝ) :
+theorem _root_.MeasureTheory.Integrable.meanPrimitive_eq_intervalIntegral_of_even
+    (hf : Integrable f) (he : f.Even) (x : ℝ) :
     meanPrimitive f x = ∫ y in (0)..x, f y := by
   have h0 := meanPrimitive_apply_neg (c := 1) (f := f) (fun y ↦ by rw [he y, one_mul]) 0
   rw [neg_zero] at h0
-  rw [← meanPrimitive_sub_meanPrimitive hf, show meanPrimitive f 0 = 0 by linarith, sub_zero]
+  rw [← hf.meanPrimitive_sub_meanPrimitive, show meanPrimitive f 0 = 0 by linarith, sub_zero]
 
 /-- The mean primitive of a sum of integrable functions. -/
 theorem meanPrimitive_add (hf : Integrable f) (hg : Integrable g) :

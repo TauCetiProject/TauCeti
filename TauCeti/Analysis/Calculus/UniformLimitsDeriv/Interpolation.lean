@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Topology.MetricSpace.Holder
 import TauCeti.Analysis.Holder.Interpolation
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Topology.Compactness.Compact
 
 /-!
@@ -46,16 +47,12 @@ theorem TendstoLocallyUniformly.deriv_zero_of_hasDerivAt_of_holderOnWith {β : �
   rw [Metric.tendstoLocallyUniformly_iff] at hD ⊢
   rintro ε hε ⟨x₀, y₀⟩
   obtain ⟨C, t, ht, hC⟩ := hhol (x₀, y₀)
-  -- a scale `δ` at which the Hölder error is at most `ε / 2`
-  have hgauge : Tendsto (fun δ : ℝ ↦ (C : ℝ) * δ ^ (β : ℝ)) (𝓝[>] 0) (𝓝 0) := by
-    have h := (Real.continuousAt_rpow_const 0 (β : ℝ) (.inr β.coe_nonneg)).tendsto.const_mul
-      (C : ℝ)
-    rw [Real.zero_rpow (by exact_mod_cast hβ.ne'), mul_zero] at h
-    exact h.mono_left nhdsWithin_le_nhds
   obtain ⟨u, hu, v, hv, huv⟩ := mem_nhds_prod_iff.1 ht
   obtain ⟨r, hr, hrv⟩ := Metric.mem_nhds_iff.1 hv
+  -- a scale `δ` at which the Hölder error is at most `ε / 2`
   obtain ⟨δ, hδC, hδ, hδr⟩ :=
-    ((hgauge.eventually (gt_mem_nhds (half_pos hε))).and (Ioo_mem_nhdsGT (half_pos hr))).exists
+    ((TauCeti.eventually_mul_rpow_lt_nhdsGT_zero (NNReal.coe_pos.2 hβ) (C : ℝ) (half_pos hε)).and
+      (Ioo_mem_nhdsGT (half_pos hr))).exists
   -- the functions are at most `ε δ / 8` on a neighbourhood of `{x₀} × [y₀ - r, y₀ + r]`
   obtain ⟨U, hUo, hU, hD'⟩ := (isCompact_singleton.prod isCompact_Icc)
     |>.exists_isOpen_eventually_forall (K := {x₀} ×ˢ Icc (y₀ - r) (y₀ + r))

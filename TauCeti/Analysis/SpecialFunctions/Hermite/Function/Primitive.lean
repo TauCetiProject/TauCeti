@@ -84,8 +84,8 @@ theorem exists_eventually_forall_abs_integral_hermiteFunction_le {c : ℝ} (hc :
       (hq0 (abs_le.2 hy)).ne').hasDerivWithinAt) (fun y hy ↦ ?_) (abs_le.1 h0) (abs_le.1 hx)
   swap
   · have hy' := abs_le.2 hy
-    rw [norm_div, norm_mul, norm_mul, norm_pow, Real.norm_eq_abs, Real.norm_eq_abs,
-      Real.norm_eq_abs, Real.norm_eq_abs, abs_two, abs_of_pos (hq0 hy')]
+    rw [Real.norm_eq_abs, ← hs]
+    simp only [abs_div, abs_mul, abs_pow, abs_two, abs_of_pos (hq0 hy')]
     exact div_le_div₀ (by positivity) (by gcongr; exact hB hy') (by positivity)
       (pow_le_pow_left₀ (by positivity) (hq hy') 2)
   simp only [intervalIntegral.integral_same, zero_add, sub_zero, Real.norm_eq_abs, ← hs] at hJ

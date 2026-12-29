@@ -16,13 +16,15 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 The Pfaffian of a matrix over a topological commutative ring is a polynomial in the entries, so it
 is continuous for the entrywise topology. The Pfaffians `pf [K (xᵢ, xⱼ)]` of a `2 × 2` matrix kernel
-at a finite family of points are therefore continuous in the kernel, pointwise and uniformly.
+at a finite family of points are therefore continuous in the kernel: they converge at fixed points
+when the kernels do, and they converge uniformly when the entries of the kernels converge uniformly
+to functions with values in a compact set.
 
 ## Main results
 
 * `Continuous.matrix_pfaffian`: the Pfaffian of a continuous family of matrices is continuous.
 * `TauCeti.tendsto_kernelPfaffian`: Pfaffians at fixed points are continuous in the kernel.
-* `TauCeti.tendstoUniformlyOn_kernelPfaffian`: if the entries of kernels converge uniformly on
+* `IsCompact.tendstoUniformlyOn_kernelPfaffian`: if the entries of kernels converge uniformly on
   `s × s` to functions with values in a compact set, their Pfaffians converge uniformly on the
   families of points of `s`.
 -/
@@ -63,8 +65,8 @@ compact set and those of `Kᵢ` converge to them uniformly on `s × s`, then the
 families of points of `s` converge uniformly to those of `K`. No continuity of the kernels in the
 points is needed. In a proper normed ring, such as `ℝ` or `ℂ`, the compact set can be a closed
 ball, so it is enough that the entries of `K` are bounded on `s × s`. -/
-theorem tendstoUniformlyOn_kernelPfaffian [UniformSpace R] [IsTopologicalRing R] {s : Set E}
-    {C : Set R} (hC : IsCompact C) (hK : ∀ x ∈ s, ∀ y ∈ s, ∀ σ τ, K x y σ τ ∈ C)
+theorem _root_.IsCompact.tendstoUniformlyOn_kernelPfaffian [UniformSpace R] [IsTopologicalRing R]
+    {s : Set E} {C : Set R} (hC : IsCompact C) (hK : ∀ x ∈ s, ∀ y ∈ s, ∀ σ τ, K x y σ τ ∈ C)
     (h : ∀ σ τ, TendstoUniformlyOn (fun i (p : E × E) ↦ Kᵢ i p.1 p.2 σ τ)
       (fun p ↦ K p.1 p.2 σ τ) l (s ×ˢ s)) :
     TendstoUniformlyOn (fun i (x : κ → E) ↦ kernelPfaffian (Kᵢ i) x)

@@ -275,8 +275,8 @@ theorem goeRescaledKernel_apply (m : ℕ) (a h x y : ℝ) (σ τ : Fin 2) :
 /-- The rescaled GOE kernel is skew. -/
 theorem goeRescaledKernel_transpose (m : ℕ) (a h x y : ℝ) :
     (goeRescaledKernel m a h y x)ᵀ = -goeRescaledKernel m a h x y := by
-  rw [goeRescaledKernel_def, goeRescaledKernel_def, transpose_mul, transpose_mul,
-    diagonal_transpose, goeKernel_transpose, ← Matrix.mul_assoc, Matrix.mul_neg, Matrix.neg_mul]
+  simp only [goeRescaledKernel_def, transpose_mul, diagonal_transpose, goeKernel_transpose,
+    Matrix.mul_assoc, Matrix.mul_neg, Matrix.neg_mul]
 
 /-- The entries of the rescaled GOE kernel are measurable. -/
 theorem measurable_goeRescaledKernel (m : ℕ) (a h : ℝ) (σ τ : Fin 2) :

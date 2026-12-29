@@ -10,11 +10,11 @@ public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Pfaffian
 import TauCeti.Analysis.Calculus.Deriv.AffineProfile
 import TauCeti.Analysis.Calculus.UniformLimitsDeriv.Interpolation
 import TauCeti.Analysis.Matrix.DeterminantBound.Pfaffian
-import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Bulk
-import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Primitive
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Integral.ShrinkingAffineImage
 import TauCeti.Probability.Pfaffian.Convergence
+import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Bulk
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.BulkLimit
 import TauCeti.Topology.Instances.Matrix.Pfaffian
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -46,7 +46,8 @@ disappears after multiplication by `h`. The lower right entry is a primitive of 
 corrected by the jump `-sign(x - y) / 2` on the diagonal, which the rescaling does not change.
 The upper left entry contains the derivative of the kernel of the Hermite functions. It converges
 because the kernels themselves converge and their second derivatives, which the Hermite equation
-expresses in terms of the kernels, are bounded after rescaling.
+expresses in terms of the kernels, are bounded after rescaling. Its correction
+`m φ₂ₘ₋₁(x) φ₂ₘ(y)` is `O(m)` and disappears after multiplication by `h²`.
 
 ## Main results
 
@@ -116,8 +117,9 @@ private theorem goeStep_pos (hE : |E| < 2) {m : ℕ} (hm : 1 ≤ m) : 0 < goeSte
 /-- `h m = π / √(4 - E²)` does not depend on `m`. -/
 private theorem goeStep_mul {m : ℕ} (hm : 1 ≤ m) : goeStep E m * m = π / √(4 - E ^ 2) := by
   have hm' : (m : ℝ) ≠ 0 := by positivity
-  rw [goeStep, Nat.cast_mul, Nat.cast_ofNat, mul_assoc, mul_div_mul_left _ _ two_ne_zero,
-    div_mul_eq_mul_div, mul_comm (m : ℝ), mul_div_mul_right _ _ hm']
+  rw [goeStep]
+  push_cast
+  field_simp
 
 private theorem tendsto_goeStep (E : ℝ) : Tendsto (goeStep E) atTop (𝓝 0) := by
   have h : Tendsto (fun m : ℕ ↦ π / √(4 - E ^ 2) * (m : ℝ)⁻¹) atTop (𝓝 0) := by
@@ -134,97 +136,33 @@ private theorem eventually_abs_add_goeStep_mul_le {b : ℝ} (hb : |E| < b) (R : 
     (Icc_mem_nhds (abs_lt.1 hb).1 (abs_lt.1 hb).2)).mono fun _ hm u hu ↦
       abs_le.2 (hm u (abs_le.1 hu))
 
-/-! ### Uniform bounds for the Hermite functions of the ensemble -/
+/-! ### The rank-one corrections -/
 
-/-- **The Hermite functions of the ensembles are bounded in the bulk**: for `b < 2`, the functions
-`φₖ` of the ensemble of size `n` with `k ≥ n - 1` are bounded on `[-b, b]`, uniformly in `n`. -/
-private theorem exists_eventually_sq_hermiteEnsembleFunction_le {b : ℝ} (hb : b < 2) :
-    ∃ C, ∀ᶠ n : ℕ in atTop, ∀ k : ℕ, n ≤ k + 1 → ∀ y, |y| ≤ b →
-      hermiteEnsembleFunction n k y ^ 2 ≤ C := by
-  obtain ⟨c, hc, hbulk⟩ := exists_eventually_forall_abs_sqrt_div_two_mul_le hb 1
-  obtain ⟨C, hC⟩ := exists_eventually_forall_sqrt_mul_hermiteFunction_sq_add_le hc
-  obtain ⟨k₀, hk₀⟩ := eventually_atTop.1 hC
-  refine ⟨C, ?_⟩
-  filter_upwards [hbulk, eventually_ge_atTop (k₀ + 1)] with n hn hnk k hk y hy
-  have h := hk₀ k (by omega) _ (hn k hk y hy)
-  rw [hermiteEnsembleFunction_def, mul_pow, sq_sqrt (sqrt_nonneg _)]
-  have hnk' : (n : ℝ) / 2 ≤ 2 * k + 1 := by
-    have : (n : ℝ) ≤ k + 1 := by exact_mod_cast hk
-    linarith [Nat.cast_nonneg (α := ℝ) k]
-  exact ((mul_le_mul_of_nonneg_right (sqrt_le_sqrt hnk') (sq_nonneg _)).trans
-    (le_add_of_nonneg_right (by positivity))).trans h
-
-/-- The mean primitive of `φ₂ₘ` as an integral of the Hermite function `ψ₂ₘ`. -/
-private theorem meanPrimitive_hermiteEnsembleFunction_eq {m : ℕ} (hm : 1 ≤ m) (y : ℝ) :
-    meanPrimitive (hermiteEnsembleFunction (2 * m) (2 * m)) y =
-      √√m * ((√m)⁻¹ * ∫ t in (0)..(√m * y), hermiteFunction (2 * m) t) := by
-  have hs : √(m : ℝ) ≠ 0 := (sqrt_pos.2 (by positivity)).ne'
-  have hscale : √((2 * m : ℕ) / 2) = √(m : ℝ) := by simp
-  rw [hermiteEnsembleFunction_eq_dilatedHermiteFunction, hscale,
-    meanPrimitive_eq_intervalIntegral_of_even (integrable_dilatedHermiteFunction _ _) fun x ↦ by
-      rw [dilatedHermiteFunction_neg, (even_two_mul m).neg_one_pow, one_mul]]
-  simp only [dilatedHermiteFunction_def]
-  rw [intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_comp_mul_left (hermiteFunction (2 * m)) hs, mul_zero, smul_eq_mul]
-
-/-- **The mean primitive of `φ₂ₘ` is `O(1 / m)` in the bulk.** -/
-private theorem exists_eventually_mul_abs_meanPrimitive_le {b : ℝ} (hb : b < 2) :
-    ∃ C, ∀ᶠ m : ℕ in atTop, ∀ y, |y| ≤ b →
-      m * |meanPrimitive (hermiteEnsembleFunction (2 * m) (2 * m)) y| ≤ C := by
-  obtain ⟨c, hc, hbulk⟩ := exists_eventually_forall_abs_sqrt_div_two_mul_le hb 0
-  obtain ⟨C, hC⟩ := exists_eventually_forall_abs_integral_hermiteFunction_le hc
-  obtain ⟨n₀, hn₀⟩ := eventually_atTop.1 hbulk
-  obtain ⟨k₀, hk₀⟩ := eventually_atTop.1 hC
-  refine ⟨C, ?_⟩
-  filter_upwards [eventually_ge_atTop n₀, eventually_ge_atTop (k₀ + 1)] with m hmn hmk y hy
-  have hm1 : 1 ≤ m := by omega
-  have hscale : √((2 * m : ℕ) / 2) = √(m : ℝ) := by simp
-  have h := hk₀ (2 * m) (by omega) _ (hn₀ (2 * m) (by omega) (2 * m) le_rfl y hy)
-  rw [hscale] at h
-  rw [meanPrimitive_hermiteEnsembleFunction_eq hm1]
-  set I := ∫ t in (0)..(√m * y), hermiteFunction (2 * m) t
-  set s : ℝ := 2 * (2 * m : ℕ) + 1
-  have hs0 : 0 < s := by positivity
-  have hms : (m : ℝ) ≤ s := by
-    have : (m : ℝ) ≤ 2 * (2 * m : ℕ) + 1 := by exact_mod_cast (by omega : m ≤ 2 * (2 * m) + 1)
-    exact this
-  have hq : 0 < √√s := sqrt_pos.2 (sqrt_pos.2 hs0)
-  have hq4 : √√s * √√s * (√√s * √√s) = s := by
-    rw [mul_self_sqrt (sqrt_nonneg _), mul_self_sqrt hs0.le]
-  have hsm : 0 < √(m : ℝ) := sqrt_pos.2 (by positivity)
-  have hms' : √(m : ℝ) ≤ √√s * √√s := by
-    rw [mul_self_sqrt (sqrt_nonneg _)]
-    exact sqrt_le_sqrt hms
-  calc (m : ℝ) * |√√m * ((√m)⁻¹ * I)| = √m * √√m * |I| := by
-        rw [abs_mul, abs_mul, abs_of_nonneg (sqrt_nonneg _), abs_of_pos (inv_pos.2 hsm)]
-        nth_rw 1 [← mul_self_sqrt (Nat.cast_nonneg (α := ℝ) m)]
-        field_simp
-    _ ≤ √√s * √√s * √√s * |I| := by
-        have h2 : √√(m : ℝ) ≤ √√s := sqrt_le_sqrt (sqrt_le_sqrt hms)
-        gcongr
-    _ ≤ C := by
-        refine le_of_mul_le_mul_right ?_ hq
-        calc √√s * √√s * √√s * |I| * √√s = s * |I| := by linear_combination |I| * hq4
-          _ ≤ C * √√s := h
-
-/-- The rank-one corrections in the entries of the GOE kernel are bounded in the bulk. -/
+/-- The rank-one corrections in the entries of the GOE kernel in the bulk: the correction
+`m φ₂ₘ₋₁(x) (ε φ₂ₘ)(y)` of the upper right entry is `O(1)`, and the product `φ₂ₘ₋₁(x) φ₂ₘ(y)` is
+bounded, so that the correction `m φ₂ₘ₋₁(x) φ₂ₘ(y)` of the upper left entry is `O(m)`. -/
 private theorem exists_eventually_abs_rankOne_le {b : ℝ} (hb : b < 2) :
     ∃ C, ∀ᶠ m : ℕ in atTop, ∀ x y, |x| ≤ b → |y| ≤ b →
       |m * hermiteEnsembleFunction (2 * m) (2 * m - 1) x *
           meanPrimitive (hermiteEnsembleFunction (2 * m) (2 * m)) y| ≤ C ∧
         |hermiteEnsembleFunction (2 * m) (2 * m - 1) x *
           hermiteEnsembleFunction (2 * m) (2 * m) y| ≤ C := by
-  obtain ⟨C₁, h₁⟩ := exists_eventually_sq_hermiteEnsembleFunction_le hb
-  obtain ⟨n₀, hn₀⟩ := eventually_atTop.1 h₁
-  obtain ⟨C₂, h₂⟩ := exists_eventually_mul_abs_meanPrimitive_le hb
+  obtain ⟨C₁, h₁⟩ := exists_eventually_forall_hermiteEnsembleFunction_sq_le hb 1
+  obtain ⟨C₂, h₂⟩ :=
+    exists_eventually_forall_mul_abs_meanPrimitive_hermiteEnsembleFunction_le hb 0
+  obtain ⟨n₀, hn₀⟩ := eventually_atTop.1 (h₁.and h₂)
   refine ⟨max (√C₁ * C₂) (√C₁ * √C₁), ?_⟩
-  filter_upwards [eventually_ge_atTop n₀, h₂] with m hmn hm₂ x y hx hy
+  filter_upwards [eventually_ge_atTop n₀] with m hmn x y hx hy
+  obtain ⟨hm₁, hm₂⟩ := hn₀ (2 * m) (by omega)
   have hφ {k : ℕ} (hk : 2 * m ≤ k + 1) {z : ℝ} (hz : |z| ≤ b) :
       |hermiteEnsembleFunction (2 * m) k z| ≤ √C₁ :=
-      abs_le_sqrt (hn₀ (2 * m) (by omega) k hk z hz)
+    abs_le_sqrt (hm₁ k hk z hz)
+  have hεφ : m * |meanPrimitive (hermiteEnsembleFunction (2 * m) (2 * m)) y| ≤ C₂ :=
+    (mul_le_mul_of_nonneg_right (by exact_mod_cast (by omega : m ≤ 2 * m)) (abs_nonneg _)).trans
+      (hm₂ (2 * m) (even_two_mul m) le_rfl y hy)
   constructor
   · rw [mul_assoc, mul_left_comm, abs_mul, abs_mul, Nat.abs_cast]
-    exact (mul_le_mul (hφ (by omega) hx) (hm₂ y hy) (by positivity) (sqrt_nonneg _)).trans
+    exact (mul_le_mul (hφ (by omega) hx) hεφ (by positivity) (sqrt_nonneg _)).trans
       (le_max_left _ _)
   · rw [abs_mul]
     exact (mul_le_mul (hφ (by omega) hx) (hφ (by omega) hy) (abs_nonneg _) (sqrt_nonneg _)).trans
@@ -251,30 +189,6 @@ private theorem eventually_abs_goeStep_mul_hermiteKernel_sub_le (hE : |E| < 2) (
   simp only [uncurry_apply_pair, hcast, hsize, ← goeStep_def] at h
   rw [dist_comm, Real.dist_eq] at h
   exact h.le
-
-/-- Second derivatives of the Hermite kernel: for `y² ≤ 4`,
-`|∑_{k < 2m} φₖ(x) φₖ''(y)| ≤ 4 m² √K(x, x) √K(y, y)`, by the Hermite equation and the
-Cauchy–Schwarz inequality. -/
-private theorem abs_sum_hermiteEnsembleFunction_mul_le (m : ℕ) (x : ℝ) {y : ℝ} (hy : |y| ≤ 2) :
-    |∑ k ∈ Finset.range (2 * m), hermiteEnsembleFunction (2 * m) k x *
-        (m * (m * y ^ 2 - (2 * k + 1)) * hermiteEnsembleFunction (2 * m) k y)| ≤
-      4 * m ^ 2 * (√(hermiteKernel (2 * m) x x) * √(hermiteKernel (2 * m) y y)) := by
-  have hy2 : y ^ 2 ≤ 4 := by nlinarith [abs_nonneg y, sq_abs y]
-  have hcs := Real.sum_mul_le_sqrt_mul_sqrt (Finset.range (2 * m))
-    (fun k ↦ |hermiteEnsembleFunction (2 * m) k x|)
-    fun k ↦ |hermiteEnsembleFunction (2 * m) k y|
-  simp only [pow_two, abs_mul_abs_self, ← hermiteKernel_eq_sum] at hcs
-  have h4 := mul_le_mul_of_nonneg_left hcs (by positivity : 0 ≤ 4 * (m : ℝ) ^ 2)
-  rw [Finset.mul_sum] at h4
-  refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun k hk ↦ ?_).trans h4)
-  have hk' : (k : ℝ) + 1 ≤ 2 * m := by exact_mod_cast Finset.mem_range.1 hk
-  have hcoef : |m * (m * y ^ 2 - (2 * k + 1))| ≤ 4 * (m : ℝ) ^ 2 := by
-    rw [abs_mul, Nat.abs_cast, show 4 * (m : ℝ) ^ 2 = m * (4 * m) by ring]
-    refine mul_le_mul_of_nonneg_left (abs_le.2 ⟨?_, ?_⟩) (Nat.cast_nonneg m)
-    · nlinarith [sq_nonneg y, Nat.cast_nonneg (α := ℝ) m]
-    · nlinarith [Nat.cast_nonneg (α := ℝ) m, Nat.cast_nonneg (α := ℝ) k]
-  rw [abs_mul, abs_mul, mul_left_comm]
-  exact mul_le_mul_of_nonneg_right hcoef (by positivity)
 
 /-! ### The entries of the rescaled kernel -/
 
@@ -374,23 +288,18 @@ private theorem hasDerivAt_hermiteDefect (E : ℝ) (m : ℕ) (u v : ℝ) :
   rw [hermiteDefectDeriv, sub_neg_eq_add, pow_two, mul_assoc]
   simp only [Finset.mul_sum, mul_left_comm (goeStep E m)]
 
-/-- The derivative of `hermiteDefectDeriv` in the second variable, by the Hermite equation. -/
+/-- The derivative of `hermiteDefectDeriv` in the second variable. -/
 private theorem hasDerivAt_hermiteDefectDeriv (E : ℝ) (m : ℕ) (u v : ℝ) :
     HasDerivAt (fun v ↦ hermiteDefectDeriv E m (u, v))
       (goeStep E m ^ 3 * ∑ k ∈ Finset.range (2 * m),
           hermiteEnsembleFunction (2 * m) k (E + goeStep E m * u) *
-            (m * (m * (E + goeStep E m * v) ^ 2 - (2 * k + 1)) *
-              hermiteEnsembleFunction (2 * m) k (E + goeStep E m * v)) -
+            deriv (deriv (hermiteEnsembleFunction (2 * m) k)) (E + goeStep E m * v) -
         deriv (deriv fun t ↦ sinc (π * t)) (u - v)) v := by
   have hφ (k : ℕ) : HasDerivAt
       (fun v ↦ deriv (hermiteEnsembleFunction (2 * m) k) (E + goeStep E m * v))
-      (goeStep E m * (m * (m * (E + goeStep E m * v) ^ 2 - (2 * k + 1)) *
-        hermiteEnsembleFunction (2 * m) k (E + goeStep E m * v))) v := by
-    have hd := hasDerivAt_deriv_dilatedHermiteFunction √m k (E + goeStep E m * v)
-    have hscale : √((2 * m : ℕ) / 2) = √(m : ℝ) := by simp
-    rw [mul_pow, sq_sqrt (Nat.cast_nonneg m), ← hscale,
-      ← hermiteEnsembleFunction_eq_dilatedHermiteFunction] at hd
-    exact hd.comp_const_add_mul
+      (goeStep E m * deriv (deriv (hermiteEnsembleFunction (2 * m) k)) (E + goeStep E m * v)) v :=
+    (hasDerivAt_deriv_hermiteEnsembleFunction (2 * m) k
+      (E + goeStep E m * v)).differentiableAt.hasDerivAt.comp_const_add_mul
   have hS : HasDerivAt (fun v ↦ deriv (fun t ↦ sinc (π * t)) (u - v))
       (-deriv (deriv fun t ↦ sinc (π * t)) (u - v)) v :=
     ((contDiff_sinc_const_mul π).differentiable_deriv_two (u - v)).hasDerivAt.comp_const_sub u v
@@ -404,8 +313,7 @@ private theorem exists_eventually_abs_second_deriv_le (hE : |E| < 2) (R : ℝ) :
     ∃ C, ∀ᶠ m : ℕ in atTop, ∀ u v, |u| ≤ R → |v| ≤ R →
       |goeStep E m ^ 3 * ∑ k ∈ Finset.range (2 * m),
           hermiteEnsembleFunction (2 * m) k (E + goeStep E m * u) *
-            (m * (m * (E + goeStep E m * v) ^ 2 - (2 * k + 1)) *
-              hermiteEnsembleFunction (2 * m) k (E + goeStep E m * v))| ≤ C := by
+            deriv (deriv (hermiteEnsembleFunction (2 * m) k)) (E + goeStep E m * v)| ≤ C := by
   refine ⟨4 * (π / √(4 - E ^ 2)) ^ 2 * 2, ?_⟩
   filter_upwards [eventually_abs_goeStep_mul_hermiteKernel_sub_le hE R one_pos,
     eventually_abs_add_goeStep_mul_le hE R, eventually_ge_atTop 1] with m hK hm hm1 u v hu hv
@@ -419,13 +327,14 @@ private theorem exists_eventually_abs_second_deriv_le (hE : |E| < 2) (R : ℝ) :
     rw [sineKernel_self] at h
     linarith
   rw [abs_mul, abs_of_nonneg (pow_nonneg hh 3)]
-  refine (mul_le_mul_of_nonneg_left (abs_sum_hermiteEnsembleFunction_mul_le m _ (hm v hv))
-    (pow_nonneg hh 3)).trans ?_
+  refine (mul_le_mul_of_nonneg_left (abs_sum_hermiteEnsembleFunction_mul_deriv_deriv_le (2 * m) _
+    (hm v hv)) (pow_nonneg hh 3)).trans ?_
   rw [← goeStep_mul hm1]
   calc _ = 4 * (goeStep E m * m) ^ 2 * (√(goeStep E m) * √(goeStep E m) *
         (√(hermiteKernel (2 * m) (E + goeStep E m * u) (E + goeStep E m * u)) *
           √(hermiteKernel (2 * m) (E + goeStep E m * v) (E + goeStep E m * v)))) := by
         rw [mul_self_sqrt hh]
+        push_cast
         ring
     _ ≤ 4 * (goeStep E m * m) ^ 2 * (√2 * √2) := by
         rw [mul_mul_mul_comm (√(goeStep E m))]
@@ -489,15 +398,16 @@ private theorem eventually_abs_goeRescaledKernel_zero_zero_sub_le (hE : |E| < 2)
       (E + goeStep E m * u) * hermiteEnsembleFunction (2 * m) (2 * m) (E + goeStep E m * v))| ≤
         ε / 2 := by
     have h := (hr _ _ (hm u hu) (hm v hv)).2
-    have h0 : 0 ≤ π / √(4 - E ^ 2) := by positivity
-    rw [show goeStep E m ^ 2 * (m * hermiteEnsembleFunction (2 * m) (2 * m - 1)
-        (E + goeStep E m * u) * hermiteEnsembleFunction (2 * m) (2 * m) (E + goeStep E m * v)) =
-        goeStep E m * (goeStep E m * m * (hermiteEnsembleFunction (2 * m) (2 * m - 1)
-          (E + goeStep E m * u) * hermiteEnsembleFunction (2 * m) (2 * m)
-            (E + goeStep E m * v))) by ring, goeStep_mul hm1, abs_mul, abs_mul,
-      abs_of_nonneg (goeStep_nonneg E m), abs_of_nonneg h0]
-    exact (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h h0)
-      (goeStep_nonneg E m)).trans hsmall.le
+    have h0 : 0 ≤ goeStep E m * (π / √(4 - E ^ 2)) :=
+      mul_nonneg (goeStep_nonneg E m) (by positivity)
+    calc _ = |goeStep E m * (goeStep E m * m) *
+          (hermiteEnsembleFunction (2 * m) (2 * m - 1) (E + goeStep E m * u) *
+            hermiteEnsembleFunction (2 * m) (2 * m) (E + goeStep E m * v))| :=
+          congrArg abs (by ring)
+      _ ≤ goeStep E m * (π / √(4 - E ^ 2) * C) := by
+          rw [goeStep_mul hm1, abs_mul, abs_of_nonneg h0, ← mul_assoc]
+          exact mul_le_mul_of_nonneg_left h h0
+      _ ≤ ε / 2 := hsmall.le
   have h1' := abs_le.1 h1.le
   have h2' := abs_le.1 h2
   rw [goeKernel_apply_zero_zero, goeSineKernel_apply_zero_zero, mul_add]
@@ -568,7 +478,7 @@ private theorem tendstoUniformlyOn_kernelPfaffian_goeRescaledKernel_bulk (hE : |
       kernelPfaffian (goeRescaledKernel m E (2 * π / ((2 * m : ℕ) * √(4 - E ^ 2)))) x)
       (kernelPfaffian goeSineKernel) atTop (univ.pi fun _ ↦ Icc (-R) R) := by
   obtain ⟨C, hC⟩ := exists_forall_norm_goeSineKernel_le R
-  exact tendstoUniformlyOn_kernelPfaffian (ProperSpace.isCompact_closedBall (0 : ℝ) C)
+  exact (ProperSpace.isCompact_closedBall (0 : ℝ) C).tendstoUniformlyOn_kernelPfaffian
     (fun x hx y hy σ τ ↦ mem_closedBall_zero_iff.2 (hC x hx y hy σ τ))
     (tendstoUniformlyOn_goeRescaledKernel_bulk hE R)
 
@@ -683,7 +593,7 @@ theorem tendsto_lintegral_particleCount_orderedEigenvalues_goeMeasure_bulk (hE :
   have hf : Measurable fun y : Fin 1 → ℝ ↦ B.indicator (1 : ℝ → ℝ≥0∞) (y 0) :=
     (measurable_one.indicator hB).comp (measurable_pi_apply 0)
   have hfi : ∫⁻ y : Fin 1 → ℝ, B.indicator (1 : ℝ → ℝ≥0∞) (y 0) = volume B := by
-    simpa [volume_pi] using lintegral_pi_fin_one_indicator_mul volume hB 1
+    simpa [volume_pi] using Measure.lintegral_pi_fin_one_indicator_mul volume hB 1
   have hfs : Bornology.IsBounded
       (support fun y : Fin 1 → ℝ ↦ B.indicator (1 : ℝ → ℝ≥0∞) (y 0)) := by
     refine (Bornology.IsBounded.pi (S := fun _ : Fin 1 ↦ B) fun _ ↦ hBb).subset fun y hy i _ ↦ ?_
@@ -691,7 +601,7 @@ theorem tendsto_lintegral_particleCount_orderedEigenvalues_goeMeasure_bulk (hE :
     exact mem_of_indicator_ne_zero hy
   have h := tendsto_lintegral_sum_embedding_orderedEigenvalues_goeMeasure_bulk hE hf
     (hfi ▸ (hBb.measure_lt_top (μ := volume)).ne) hfs
-  rw [volume_pi, lintegral_pi_fin_one_indicator_mul volume hB] at h
+  rw [volume_pi, Measure.lintegral_pi_fin_one_indicator_mul volume hB] at h
   simp only [kernelPfaffian_fin_one, goeSineKernel_apply_zero_one, sineKernel_self,
     ENNReal.ofReal_one, setLIntegral_one] at h
   simpa only [← sum_embedding_fin_one_indicator ℝ≥0∞] using h

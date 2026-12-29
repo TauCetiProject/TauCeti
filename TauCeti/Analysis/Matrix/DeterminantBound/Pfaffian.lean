@@ -49,14 +49,14 @@ theorem TauCeti.norm_kernelPfaffian_le {E κ : Type*} [Fintype κ] [LinearOrder 
     (hK : ∀ i j, (K (x j) (x i))ᵀ = -K (x i) (x j)) {c : ℝ}
     (hc : ∀ i j σ τ, ‖K (x i) (x j) σ τ‖ ≤ c) :
     ‖kernelPfaffian K x‖ ≤ (√(2 * Fintype.card κ : ℝ) * c) ^ Fintype.card κ := by
-  have hcard : Fintype.card (κ ×ₗ Fin 2) = 2 * Fintype.card κ := by
-    rw [Fintype.card_lex, Fintype.card_prod, Fintype.card_fin, mul_comm]
+  have hcard : Fintype.card (κ ×ₗ Fin 2) = Fintype.card κ * 2 := by
+    rw [Fintype.card_lex, Fintype.card_prod, Fintype.card_fin]
   have h := norm_pfaffian_sq_le (c := c)
     (kernelPairMatrix_transpose (K := fun i j ↦ K (x i) (x j)) hK id) fun p q ↦ by
       rw [kernelPairMatrix_apply]
       exact hc _ _ _ _
-  rw [← kernelPfaffian_def, kernelPfaffian_comp K x, Function.comp_id, hcard, Nat.cast_mul,
-    Nat.cast_ofNat, mul_comm 2 (Fintype.card κ), pow_mul] at h
+  rw [← kernelPfaffian_def, kernelPfaffian_comp K x, Function.comp_id, hcard, pow_mul] at h
+  push_cast [mul_comm _ (2 : ℝ)] at h
   refine (sq_le_sq₀ (norm_nonneg _) ?_).1 h
   rcases isEmpty_or_nonempty κ with _ | ⟨⟨i⟩⟩
   · simp

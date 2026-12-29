@@ -10,6 +10,7 @@ public import TauCeti.Probability.Determinantal.SineKernel
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.MeasureTheory.Integral.MeanPrimitive
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # The matrix sine kernel of the orthogonal ensembles
@@ -104,16 +105,16 @@ theorem goeSineKernel_add_right (x y a : ℝ) :
 
 /-- The matrix sine kernel is skew: `K(y, x)ᵀ = -K(x, y)`. -/
 theorem goeSineKernel_transpose (x y : ℝ) : (goeSineKernel y x)ᵀ = -goeSineKernel x y := by
+  have he : Function.Even fun t ↦ Real.sinc (Real.pi * t) := fun t ↦ by
+    simp only [mul_neg, Real.sinc_neg]
   have hS : (∫ t in (0)..(y - x), Real.sinc (Real.pi * t)) =
       -∫ t in (0)..(x - y), Real.sinc (Real.pi * t) := by
-    have h := intervalIntegral.integral_comp_neg (a := 0) (b := x - y)
-      fun t ↦ Real.sinc (Real.pi * t)
-    simp only [mul_neg, Real.sinc_neg, neg_zero, neg_sub] at h
-    rw [intervalIntegral.integral_symm, h]
+    simpa only [neg_sub] using intervalIntegral.integral_zero_neg_of_even
+      (g := fun t ↦ Real.sinc (Real.pi * t)) (.of_forall he) (x - y)
   ext σ τ
   fin_cases σ <;> fin_cases τ
   · have h := deriv_neg_eq_neg_of_eventually_even (f := fun t ↦ Real.sinc (Real.pi * t))
-      (x := x - y) (.of_forall fun y ↦ by simp only [mul_neg, Real.sinc_neg])
+      (x := x - y) (.of_forall he)
     simp [goeSineKernel_apply_zero_zero, ← h]
   · simp [sineKernel_comm x y]
   · simp [sineKernel_comm x y]

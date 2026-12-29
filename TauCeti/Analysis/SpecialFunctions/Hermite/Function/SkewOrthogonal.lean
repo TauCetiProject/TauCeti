@@ -371,7 +371,7 @@ theorem skewHermiteKernel_apply_one_one_eq_integral (c : ℝ) (m : ℕ) (x y : �
       meanPrimitive (dilatedHermiteFunction c k) x * a -
         meanPrimitive (dilatedHermiteFunction c k) y * a := by
     rw [intervalIntegral.integral_mul_const,
-      ← meanPrimitive_sub_meanPrimitive (integrable_dilatedHermiteFunction c k), sub_mul]
+      ← (integrable_dilatedHermiteFunction c k).meanPrimitive_sub_meanPrimitive, sub_mul]
   rw [skewHermiteKernel_apply_one_one, sub_self, sign_zero, SignType.coe_zero, zero_div,
     sub_zero] at h0
   have h01 (t : ℝ) : skewHermiteKernel c m t y 0 1 =

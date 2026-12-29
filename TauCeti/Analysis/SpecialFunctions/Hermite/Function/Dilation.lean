@@ -107,13 +107,11 @@ theorem deriv_dilatedHermiteFunction (c : ℝ) (k : ℕ) (x : ℝ) :
 theorem hasDerivAt_deriv_dilatedHermiteFunction (c : ℝ) (k : ℕ) (x : ℝ) :
     HasDerivAt (deriv (dilatedHermiteFunction c k))
       (c ^ 2 * ((c * x) ^ 2 - (2 * k + 1)) * dilatedHermiteFunction c k x) x := by
-  have hd : deriv (dilatedHermiteFunction c k) =
-      fun y ↦ √c * (c * deriv (hermiteFunction k) (c * y)) := funext fun y ↦ by
-    have h := deriv_const_mul_field (x := y) (v := fun y ↦ hermiteFunction k (c * y)) √c
-    rwa [deriv_comp_mul_left, smul_eq_mul] at h
-  rw [hd, dilatedHermiteFunction_def]
-  refine ((((hasDerivAt_deriv_hermiteFunction k (c * x)).comp x
-    ((hasDerivAt_id x).const_mul c)).const_mul c).const_mul √c).congr_deriv ?_
+  have hψ : ContDiff ℝ 2 fun y ↦ hermiteFunction k (c * y) :=
+    ((contDiff_hermiteFunction k).comp (contDiff_const.mul contDiff_id)).of_le le_top
+  rw [funext (dilatedHermiteFunction_def c k), deriv_const_mul_field']
+  refine ((hψ.differentiable_deriv_two x).hasDerivAt.const_mul √c).congr_deriv ?_
+  rw [deriv_deriv_hermiteFunction_comp_mul]
   ring
 
 /-- The derivatives of the dilated Hermite functions are integrable. -/

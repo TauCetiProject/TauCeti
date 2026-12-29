@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Pfaffian
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Eigenvalues
 import TauCeti.MeasureTheory.Integral.Dilation
+import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
 # The eigenvalues of the Gaussian orthogonal ensemble of even size
@@ -138,7 +139,7 @@ theorem lintegral_particleCount_rescaled_orderedEigenvalues_goeMeasure (a : ℝ)
     (measurable_one.indicator hB).comp (measurable_pi_apply 0)
   simp only [← sum_embedding_fin_one_indicator ℝ≥0∞]
   rw [lintegral_sum_embedding_comp_rescaled_orderedEigenvalues_goeMeasure a hh hf, volume_pi,
-    lintegral_pi_fin_one_indicator_mul volume hB]
+    Measure.lintegral_pi_fin_one_indicator_mul volume hB]
   simp only [kernelPfaffian_fin_one]
 
 /-- **Gap probabilities of the rescaled GOE eigenvalues.** For the GOE of size `2m`, a point `a`
@@ -161,13 +162,15 @@ theorem measureReal_goeMeasure_particleCount_rescaled_orderedEigenvalues_eq_zero
   -- Lebesgue measure on `B`
   have hμ : (volume : Measure ℝ).restrict ((fun x ↦ h⁻¹ * (x - a)) ⁻¹' B) =
       h.toNNReal • (volume.restrict B).map e := by
-    have hmap := Measure.map_addHaar_const_add_smul (volume : Measure ℝ) a hh.ne'
+    have hmap : (volume : Measure ℝ).map e = ENNReal.ofReal h⁻¹ • volume := by
+      simpa only [he, Module.finrank_self, pow_one, abs_of_pos (inv_pos.2 hh)] using
+        Measure.map_addHaar_const_add_smul (volume : Measure ℝ) a hh.ne'
     have hr := e.restrict_map volume ((fun x ↦ h⁻¹ * (x - a)) ⁻¹' B)
-    rw [hpre] at hr
+    rw [hpre, hmap, Measure.restrict_smul] at hr
     have h1 : (h.toNNReal : ℝ≥0∞) * ENNReal.ofReal h⁻¹ = 1 := by
-      rw [← ENNReal.ofReal, ← ENNReal.ofReal_mul hh.le, mul_inv_cancel₀ hh.ne', ENNReal.ofReal_one]
-    rw [← hr, he, hmap, Measure.restrict_smul, ENNReal.smul_def, smul_smul, Module.finrank_self,
-      pow_one, abs_of_pos (inv_pos.2 hh), h1, one_smul]
+      rw [ENNReal.ofNNReal_toNNReal, ← ENNReal.ofReal_mul hh.le, mul_inv_cancel₀ hh.ne',
+        ENNReal.ofReal_one]
+    rw [← hr, ENNReal.smul_def, smul_smul, h1, one_smul]
   have := e.sigmaFinite_map (μ := volume.restrict B)
   have hcount (H : selfAdjoint.submodule ℝ (Matrix (Fin (2 * m)) (Fin (2 * m)) ℝ)) :
       particleCount (fun i ↦ h⁻¹ * (orderedEigenvalues H i - a)) B =
