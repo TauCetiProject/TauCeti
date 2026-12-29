@@ -8,12 +8,9 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.Geometry.Convex.ConvexSpace.Topology
-public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 public import Mathlib.Topology.LocallyFinite
-import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Convex.KnasterKuratowskiMazurkiewicz
 import TauCeti.Analysis.Convex.StdSimplex.Faces
-import TauCeti.LinearAlgebra.AffineSpace.Basis
 import TauCeti.Topology.LocallyFinite.Basic
 
 /-!
@@ -23,7 +20,8 @@ If a locally finite family of closed sets covers a simplex with `n + 1` vertices
 sets meets all the facets, then some point lies in `n + 1` of the sets. This is the combinatorial
 source of lower bounds for dimensions defined by covers: a locally finite cover of an
 `n`-dimensional real normed space by small closed sets has multiplicity at least `n + 1`, since
-such a space contains simplices so large that no small set meets all their facets.
+such a space contains simplices so large that no small set meets all their facets
+(`TauCeti.exists_affineBasis_forall_exists_disjoint`).
 
 The theorem follows from the lemma of Knaster, Kuratowski and Mazurkiewicz. Label each set of the
 cover by a vertex whose opposite facet it misses. Since the family is locally finite, the unions of
@@ -36,8 +34,6 @@ common point, which lies in a set of each label.
   convex hull of finitely many points of a real normed space.
 * `Convexity.StdSimplex.exists_injective_forall_mem_of_iUnion_eq_univ`: the covering theorem for
   the standard simplex.
-* `TauCeti.exists_affineBasis_forall_exists_disjoint`: a finite-dimensional real normed space
-  contains simplices so large that no set of diameter at most `D` meets all their facets.
 
 ## References
 
@@ -106,39 +102,3 @@ theorem Convexity.StdSimplex.exists_injective_forall_mem_of_iUnion_eq_univ
     hlf' (fun j ↦ hw.isClosedMap _ (hF j)) hcover' hfacet'
   obtain ⟨x, -, rfl⟩ := hx (Classical.arbitrary ι)
   exact ⟨x, j, hj, fun i ↦ hw.injective.mem_set_image.1 (hx i)⟩
-
-/-- Every finite-dimensional real normed space contains simplices so large that no set of diameter
-at most `D` meets all the facets. -/
-theorem TauCeti.exists_affineBasis_forall_exists_disjoint {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] (D : ℝ) :
-    ∃ b : AffineBasis (Fin (Module.finrank ℝ E + 1)) ℝ E, ∀ s : Set E,
-      (∀ x ∈ s, ∀ y ∈ s, dist x y ≤ D) → ∃ i, Disjoint s (convexHull ℝ (b '' {i}ᶜ)) := by
-  obtain ⟨b₀⟩ := AffineBasis.exists_affineBasis_of_finiteDimensional (k := ℝ) (P := E)
-    (Fintype.card_fin (Module.finrank ℝ E + 1))
-  choose K hK using fun i ↦ (b₀.coord i).lipschitzWith_of_finiteDimensional
-  -- Dilate the simplex by a factor `R` which is large compared to the Lipschitz constants of the
-  -- barycentric coordinates.
-  obtain ⟨R, hR⟩ := exists_gt (max 0 (∑ i, K i * D))
-  obtain ⟨hR₀, hRD⟩ := max_lt_iff.1 hR
-  refine ⟨Units.mk0 R hR₀.ne' • b₀, fun s hs ↦ ?_⟩
-  by_contra! h
-  choose y hys hy using fun i ↦ not_disjoint_iff.1 (h i)
-  have hcoord (i) : b₀.coord i (R⁻¹ • y i) = 0 := by
-    simpa [Units.smul_def] using (AffineBasis.mem_affineSpan_image_iff _).1
-      (convexHull_subset_affineSpan _ (hy i)) i (by simp)
-  -- The barycentric coordinates of a point of `s` are too small to have sum `1`.
-  have hsum := b₀.sum_coord_apply_eq_one (R⁻¹ • y 0)
-  have hle (i) : b₀.coord i (R⁻¹ • y 0) ≤ R⁻¹ * (K i * D) := by
-    calc b₀.coord i (R⁻¹ • y 0) ≤ dist (b₀.coord i (R⁻¹ • y 0)) (b₀.coord i (R⁻¹ • y i)) := by
-          rw [hcoord, dist_zero_right]
-          exact Real.le_norm_self _
-      _ ≤ K i * dist (R⁻¹ • y 0) (R⁻¹ • y i) := (hK i).dist_le_mul _ _
-      _ = R⁻¹ * (K i * dist (y 0) (y i)) := by
-          rw [dist_smul₀, Real.norm_of_nonneg (inv_nonneg.2 hR₀.le)]
-          ring
-      _ ≤ R⁻¹ * (K i * D) := by
-          gcongr
-          exact hs _ (hys 0) _ (hys i)
-  have := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ hle i
-  rw [hsum, ← Finset.mul_sum, ← div_eq_inv_mul, one_le_div hR₀] at this
-  exact this.not_gt hRD

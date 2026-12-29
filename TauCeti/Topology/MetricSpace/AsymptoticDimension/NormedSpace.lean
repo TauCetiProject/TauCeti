@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Topology.MetricSpace.AsymptoticDimension.Basic
 public import TauCeti.Topology.MetricSpace.Coarse.QuasiIsometry
 import TauCeti.Analysis.Convex.ClosedCover
+import TauCeti.Analysis.Normed.Affine.Simplex
 import TauCeti.Topology.MetricSpace.AsymptoticDimension.Characterization
 import TauCeti.Topology.MetricSpace.AsymptoticDimension.CoarseEmbedding
 import TauCeti.Topology.MetricSpace.AsymptoticDimension.Product
