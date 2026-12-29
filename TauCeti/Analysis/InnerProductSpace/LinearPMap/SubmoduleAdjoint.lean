@@ -34,6 +34,8 @@ As a consequence, the adjoint of a closable partial linear map has dense domain.
   densely defined operator.
 * `LinearPMap.IsFormalAdjoint.closure_left`, `LinearPMap.IsFormalAdjoint.closure`: formal
   adjointness passes to closures, so the closure of a symmetric operator is symmetric.
+* `LinearPMap.adjoint_anti`: taking the adjoint reverses extension order on densely defined
+  operators.
 * `LinearPMap.adjoint_closure`: `(closure T)† = T†` for a densely defined operator.
 
 ## Provenance
@@ -209,16 +211,20 @@ theorem IsFormalAdjoint.closure {T : E →ₗ.[𝕜] F} {S : F →ₗ.[𝕜] E}
   h.closure_left.symm.closure_left.symm
 
 omit [CompleteSpace F] in
+/-- Taking the adjoint reverses extension order on densely defined partial linear maps. -/
+theorem adjoint_anti {A B : E →ₗ.[𝕜] F} (hAB : A ≤ B) (hA : Dense (A.domain : Set E)) :
+    B† ≤ A† :=
+  IsFormalAdjoint.le_adjoint hA fun x y => by
+    rw [apply_comp_inclusion hAB x]
+    exact (adjoint_isFormalAdjoint (hA.mono hAB.1)).symm _ y
+
+omit [CompleteSpace F] in
 /-- **The closure has the same adjoint.** For a densely defined partial linear map `T` on a
 Hilbert space, `(closure T)† = T†`. (If `T` is not closable, its closure is `T` itself.) -/
 theorem adjoint_closure {T : E →ₗ.[𝕜] F} (hd : Dense (T.domain : Set E)) :
-    T.closure.adjoint = T.adjoint := by
-  have hd' : Dense (T.closure.domain : Set E) := hd.mono T.le_closure.1
-  refine le_antisymm (IsFormalAdjoint.le_adjoint hd fun x y ↦ ?_)
-    ((adjoint_isFormalAdjoint hd).symm.closure_left.le_adjoint hd')
-  -- `T ≤ closure T`, so `(closure T)†` is also a formal adjoint of `T`.
-  rw [apply_comp_inclusion T.le_closure x]
-  exact (adjoint_isFormalAdjoint hd').symm _ y
+    T.closure.adjoint = T.adjoint :=
+  le_antisymm (adjoint_anti T.le_closure hd)
+    ((adjoint_isFormalAdjoint hd).symm.closure_left.le_adjoint (hd.mono T.le_closure.1))
 
 /-- For a closable `A` and a family `uᵢ → 0` of `dom A` with `‖A uᵢ‖` eventually bounded, the
 vectors `A uᵢ` tend to zero weakly: they do so against the dense domain of the adjoint
