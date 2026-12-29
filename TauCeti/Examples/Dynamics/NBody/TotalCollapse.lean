@@ -16,10 +16,10 @@ import Mathlib.Analysis.Complex.RealDeriv
 
 The theorem on total collapse,
 `TauCeti.NBody.IsSolutionOn.angularMomentum_eq_zero_of_inertia_tendsto_zero`, fails for masses of
-both signs. For masses `1, -1` in the plane the separation of the two bodies is constant and both
-have the same acceleration. With separation `1` and suitable initial velocities the motion on
-`[0, 1)` has moment of inertia `(1 - t)²`, which tends to `0`, while its angular momentum is not
-`0`.
+both signs. Two bodies of masses `1, -1` always have the same acceleration, so their separation is
+constant if they start with the same velocity. In the plane, starting at `-1` and `0` with common
+velocity `1 + i`, they move on `[0, 1)` with moment of inertia `(1 - t)²`, which tends to `0`, while
+the angular momentum is not `0`.
 -/
 
 public section
