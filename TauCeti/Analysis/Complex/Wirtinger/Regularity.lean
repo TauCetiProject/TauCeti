@@ -70,6 +70,38 @@ section InnerProductSpace
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
+/-- Weak derivatives of `u` along `1` and along `I` assemble to a weak Fréchet derivative, whose
+`Lᵖ` norm is at most the sum of the `Lᵖ` norms of the two. -/
+private theorem exists_hasWeakFDerivOn_eLpNorm_le_add [Fact (1 ≤ p)] {V : Opens ℂ}
+    {u g₁ gI : ℂ → F} (hloc : LocallyIntegrableOn u V volume)
+    (hg₁ : HasWeakLineDerivOn volume V u g₁ 1) (hgI : HasWeakLineDerivOn volume V u gI I) :
+    ∃ D : ℂ → ℂ →L[ℝ] F, HasWeakFDerivOn volume V u D ∧
+      eLpNorm D p (volume.restrict V) ≤
+        eLpNorm g₁ p (volume.restrict V) + eLpNorm gI p (volume.restrict V) := by
+  have := FiniteDimensional.completeSpace ℂ F
+  let D : ℂ → ℂ →L[ℝ] F := fun z => reCLM.smulRight (g₁ z) + imCLM.smulRight (gI z)
+  have hD1 (z : ℂ) : D z 1 = g₁ z := by simp [D]
+  have hDI (z : ℂ) : D z I = gI z := by simp [D]
+  refine ⟨D, Complex.basisOneI.hasWeakFDerivOn_of_forall hloc fun i => ?_, ?_⟩
+  · fin_cases i
+    · simpa [hD1] using hg₁
+    · simpa [hDI] using hgI
+  · have hm₁ := hg₁.locallyIntegrableOn_deriv.aestronglyMeasurable
+    have hmI := hgI.locallyIntegrableOn_deriv.aestronglyMeasurable
+    have hmD : AEStronglyMeasurable D (volume.restrict V) :=
+      ((smulRightL ℝ ℝ ℝ ℂ F reCLM).continuous.comp_aestronglyMeasurable hm₁).add
+        ((smulRightL ℝ ℝ ℝ ℂ F imCLM).continuous.comp_aestronglyMeasurable hmI)
+    calc eLpNorm D p (volume.restrict V)
+        ≤ eLpNorm (fun z => ‖g₁ z‖ + ‖gI z‖) p (volume.restrict V) := by
+          refine eLpNorm_mono_real hmD fun z => ?_
+          refine (norm_add_le _ _).trans_eq ?_
+          simp [norm_smulRight_apply]
+      _ ≤ eLpNorm (fun z => ‖g₁ z‖) p (volume.restrict V) +
+          eLpNorm (fun z => ‖gI z‖) p (volume.restrict V) :=
+          eLpNorm_add_le (f := fun z => ‖g₁ z‖) (g := fun z => ‖gI z‖) Fact.out
+      _ = eLpNorm g₁ p (volume.restrict V) + eLpNorm gI p (volume.restrict V) := by
+          rw [eLpNorm_norm _ hm₁, eLpNorm_norm _ hmI]
+
 /-- **Interior `W^{1,p}` estimate with a fixed outer domain.** For `1 < p < ∞`, an `Lʳ` solution
 of `\bar∂u = f` on `U` with `f ∈ Lᵖ(U)` and `p ≤ r ≤ ∞` has a weak derivative on an open
 neighbourhood `V` of a compact `K ⊆ U`, bounded in `Lᵖ(V)` by `‖f‖_{Lᵖ(U)} + ‖u‖_{Lʳ(U)}`.
@@ -113,29 +145,10 @@ theorem exists_hasWeakFDerivOn_eLpNorm_le_of_hasWeakConjWirtingerDerivOn_of_le
     hC₀ u hloc v _ hA fun φ => (hC u f hUeq φ v).trans_eq (by rw [hv, mul_one])
   obtain ⟨g₁, hg₁, hg₁n⟩ := hdir 1 (by simp)
   obtain ⟨gI, hgI, hgIn⟩ := hdir I (by simp [eNorm_eq_nnNorm])
-  let D : ℂ → ℂ →L[ℝ] F := fun z => reCLM.smulRight (g₁ z) + imCLM.smulRight (gI z)
-  have hD1 (z : ℂ) : D z 1 = g₁ z := by simp [D]
-  have hDI (z : ℂ) : D z I = gI z := by simp [D]
-  refine ⟨D, Complex.basisOneI.hasWeakFDerivOn_of_forall hloc fun i => ?_, ?_⟩
-  · fin_cases i
-    · simpa [hD1] using hg₁
-    · simpa [hDI] using hgI
-  · have hm₁ := hg₁.locallyIntegrableOn_deriv.aestronglyMeasurable
-    have hmI := hgI.locallyIntegrableOn_deriv.aestronglyMeasurable
-    have hmD : AEStronglyMeasurable D (volume.restrict V) :=
-      ((smulRightL ℝ ℝ ℝ ℂ F reCLM).continuous.comp_aestronglyMeasurable hm₁).add
-        ((smulRightL ℝ ℝ ℝ ℂ F imCLM).continuous.comp_aestronglyMeasurable hmI)
-    calc eLpNorm D p (volume.restrict V)
-        ≤ eLpNorm (fun z => ‖g₁ z‖ + ‖gI z‖) p (volume.restrict V) := by
-          refine eLpNorm_mono_real hmD fun z => ?_
-          refine (norm_add_le _ _).trans_eq ?_
-          simp [norm_smulRight_apply]
-      _ ≤ eLpNorm (fun z => ‖g₁ z‖) p (volume.restrict V) +
-          eLpNorm (fun z => ‖gI z‖) p (volume.restrict V) :=
-          eLpNorm_add_le (f := fun z => ‖g₁ z‖) (g := fun z => ‖gI z‖) Fact.out
-      _ ≤ C₀ * (C * A) + C₀ * (C * A) :=
-          add_le_add ((eLpNorm_norm _ hm₁).trans_le hg₁n) ((eLpNorm_norm _ hmI).trans_le hgIn)
-      _ = ↑(2 * (C₀ * C)) * A := by push_cast; ring
+  obtain ⟨D, hD, hDn⟩ := exists_hasWeakFDerivOn_eLpNorm_le_add (p := p) hloc hg₁ hgI
+  refine ⟨D, hD, hDn.trans ?_⟩
+  refine (add_le_add hg₁n hgIn).trans_eq ?_
+  push_cast; ring
 
 /-- Local `W^{1,p}` regularity for `\bar∂` with values in an inner product space; the general
 finite-dimensional statement `HasWeakConjWirtingerDerivOn.memWkpLoc_one` reduces to it. -/

@@ -328,6 +328,16 @@ private theorem memLp_gradient_and_eLpNorm_le_of_tendsto {p : ℝ≥0∞}
 
 end Limit
 
+/-- A `C¹` map on a finite-dimensional space is Hölder of every exponent `α ≤ 1` on every
+ball. -/
+private theorem exists_holderOnWith_ball_of_contDiff {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : E → F} (hf : ContDiff ℝ 1 f) {α : ℝ≥0} (hα : α ≤ 1) (x₀ : E) (R : ℝ) :
+    ∃ K, HolderOnWith K α f (ball x₀ R) :=
+  have := FiniteDimensional.proper ℝ E
+  (hf.contDiffOn.exists_holderOnWith (convex_closedBall x₀ R) (isCompact_closedBall x₀ R)
+    hα).imp fun _ h ↦ h.mono ball_subset_closedBall
+
 section Main
 
 variable {lam Lam : ℝ}
@@ -372,8 +382,7 @@ theorem exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le {p : ℝ≥0�
   refine ⟨C₀ * 2 ^ d, δ₀ / K, div_pos hδ₀ hK,
     fun {a r₀} ha hell hη {Ω x₀ R} hR hRr₀ hball u G hu hG => ?_⟩
   have hr₀ : 0 < r₀ := by linarith
-  have : IsFiniteMeasure (volume.restrict (ball x₀ R)) :=
-    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
+  have := isFiniteMeasure_restrict.2 (measure_ball_lt_top (μ := volume) (x := x₀) (r := R)).ne
   -- Mollify the coefficients at the scales `r₀ / (k + 1)`, and the datum.
   set φ : ℕ → ContDiffBump (0 : EuclideanSpace ℝ (Fin (n + 1))) :=
     fun k => ContDiffBump.shrinking hr₀ k
@@ -393,26 +402,24 @@ theorem exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le {p : ℝ≥0�
       C₀ * (eLpNorm G p (volume.restrict (ball x₀ R)) + 2 ^ d *
         volume (ball x₀ R) ^ (p.toReal⁻¹ - 2⁻¹) *
           eLpNorm (W1p.gradient (uk k)) 2 (volume.restrict (ball x₀ R))) := by
-    have hρk := hρ k
-    have hreg := memLp_value_and_memLp_gradient_ball_of_holderOnWith (by linarith [hρk.1])
-      hρk.2 (hellk k) (exists_holderOnWith_mollifiedCoeff ha hell (φ k) (by norm_num)
-        isBounded_ball) ((ContDiffOn.exists_holderOnWith ((hGks k).of_le (by simp)).contDiffOn
-        (convex_closedBall x₀ R) (isCompact_closedBall x₀ R) (by norm_num)).imp
-          fun _ h ↦ h.mono ball_subset_closedBall) (hukφ k) p
+    have hreg := memLp_value_and_memLp_gradient_ball_of_holderOnWith (by linarith [(hρ k).1])
+      (hρ k).2 (hellk k) (exists_holderOnWith_mollifiedCoeff ha hell (φ k) (by norm_num)
+        isBounded_ball) (exists_holderOnWith_ball_of_contDiff ((hGks k).of_le (by simp))
+        (by norm_num) x₀ R) (hukφ k) p
     refine (hap (hakm k) (fun x => (hellk k).opNorm_matrixBilinearForm_le (mem_univ x))
       (fun c r hr hrr => (exists_setAverage_norm_mollifiedCoeff_sub_le ha hell
         (div_pos hδ₀ hK).le hη (φ k) (hφ2 k) (ContDiffBump.rOut_shrinking_le hr₀ k) c hr hrr).imp
           fun A hA => ⟨hA.1, hA.2.trans_eq (by simp only [K, d]; field_simp)⟩)
-      (by linarith [hρk.1]) (by linarith [hρk.2]) (ball_subset_ball hρk.2.le) (uk k) (Gk k)
+      (by linarith [(hρ k).1]) (by linarith [(hρ k).2]) (ball_subset_ball (hρ k).2.le) (uk k) (Gk k)
       (hukφ k) hreg.1 hreg.2 ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_two.trans hp).ne').2
         ((eLpNorm_mono_measure _ Measure.restrict_le_self).trans_lt
           ((hGkp k).trans_lt hG.eLpNorm_lt_top)))).trans ?_
     gcongr
     · exact (eLpNorm_mono_measure _ Measure.restrict_le_self).trans (hGkp k)
     · have hp2 : 2 ≤ p.toReal := (ENNReal.ofReal_le_iff_le_toReal hp_top).1 (by simpa using hp.le)
-      exact Measure.addHaar_ball_rpow_le_of_half_le volume x₀ hR hρk.1.le
+      exact Measure.addHaar_ball_rpow_le_of_half_le volume x₀ hR (hρ k).1.le
         (by linarith [inv_nonneg.2 (zero_le_two.trans hp2)]) (by linarith [inv_anti₀ two_pos hp2])
-    · exact hρk.2.le
+    · exact (hρ k).2.le
   exact memLp_gradient_and_eLpNorm_le_of_tendsto hR.le hball u hconv (fun k => (hρ k).2.le)
     hρlim C₀ d hG.eLpNorm_ne_top (ENNReal.rpow_ne_top_of_ne_zero (measure_ball_pos volume x₀ hR).ne'
       measure_ball_lt_top.ne) hbound
