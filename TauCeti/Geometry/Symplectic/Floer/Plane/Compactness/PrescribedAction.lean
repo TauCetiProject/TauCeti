@@ -42,8 +42,8 @@ continuation neck.
 
 ## Main results
 
-* `TauCeti.SymplecticForm.mem_floerPlanes_perturbation_negative`: the planes of the negative PSS
-  plane, in terms of the action of its own Hamiltonian.
+* `TauCeti.SymplecticForm.mem_floerPlanes_comp_neg`: the planes for the reversed Hamiltonian
+  `-H(-t)`, in terms of the action of `H` along the end of the negative PSS plane.
 * `TauCeti.SymplecticForm.contDiff_of_mem_floerPlanes`: Floer planes are as regular as the data.
 * In the same namespace,
   `eq_perturbation_and_isComplexLinearMap_and_setLIntegral_ne_top_of_mem_floerPlanes`: far out on
@@ -154,24 +154,21 @@ theorem tendsto_hamiltonianAction_of_mem_floerPlanes (hu : u ∈ ω.floerPlanes 
       (fun t ↦ (u ∘ realChart positive.cylindricalEndLift) (s, t))) atTop (𝓝 a) :=
   (mem_floerPlanes.1 hu).2.2.2.2
 
-/-- **Floer planes with the perturbation of the negative PSS plane.** The negative PSS plane given
-by `H` is the positive one given by the reversed Hamiltonian `-H(-t)`
-(`TauCeti.Floer.PSSPlane.perturbation_negative`). So its Floer planes, with action `-a` for the
-reversed Hamiltonian at the end, are the solutions `u` whose loops `t ↦ u(φ⁻(s, t))` have
-`H`-actions tending to `a` as `s → -∞`, for the end lift `φ⁻(s, t) = exp (-2π (s + i t))` of the
-negative plane. -/
-theorem mem_floerPlanes_perturbation_negative (hH : Periodic H 1) :
-    u ∈ ω.floerPlanes (negative.perturbation H) J (fun t x ↦ -H (-t) x) B E (-a) ↔
+/-- **Floer planes whose end is read on the negative PSS plane.** The Floer planes with action `-a`
+at the end for the reversed Hamiltonian `-H(-t)` are the solutions `u` whose loops
+`t ↦ u(φ⁻(s, t))` have `H`-actions tending to `a` as `s → -∞`, for the end lift
+`φ⁻(s, t) = exp (-2π (s + i t))` of the negative plane. In particular this describes the Floer
+planes for the perturbation of the negative PSS plane given by `H`, which is the positive one given
+by `-H(-t)` (`TauCeti.Floer.PSSPlane.perturbation_negative`). -/
+theorem mem_floerPlanes_comp_neg (hH : Periodic H 1) :
+    u ∈ ω.floerPlanes K J (fun t x ↦ -H (-t) x) B E (-a) ↔
       ContDiff ℝ 1 u ∧ (∀ z, u z ∈ B) ∧
       (∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-        (ω.perturbedFDeriv
-          (fun z x ↦ negative.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ negative.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z :
-            ℝ × ℝ →ₗ[ℝ] V)) ∧
+        (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V)) ∧
       ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
-        (fun z x ↦ negative.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ negative.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≤
-          ENNReal.ofReal E ∧
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≤ ENNReal.ofReal E ∧
       Tendsto (fun s ↦ ω.hamiltonianAction H
         (fun t ↦ (u ∘ realChart negative.cylindricalEndLift) (s, t))) atBot (𝓝 a) := by
   -- The loops of the two end lifts are those of one another run backwards.

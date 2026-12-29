@@ -42,7 +42,7 @@ the plane.
   `2 ≤ p < ∞`, and it is onto if and only if `D_v` is onto on `W^{1,2}`.
 
 The negative PSS plane of `H` is the positive plane of the reversed Hamiltonian `-H(-t)`
-(`TauCeti.SymplecticForm.mem_floerPlanes_perturbation_negative`), so it is covered as well.
+(`TauCeti.Floer.PSSPlane.perturbation_negative`), so it is covered as well.
 
 ## Main results
 

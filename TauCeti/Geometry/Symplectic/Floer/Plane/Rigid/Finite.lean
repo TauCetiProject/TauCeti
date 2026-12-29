@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Data.Set.Infinite
 import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.SobolevConvergence
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
 import TauCeti.Geometry.Symplectic.Floer.Plane.Fredholm
 import TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Quadratic
 import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Exhaustion
@@ -364,7 +365,7 @@ which on the part `s ≤ -T₀` of the end are `J_e(t, x)` in the end lift
 
 Consider the solutions of the Floer equation of the negative PSS plane of `H` with values in `B`,
 energy at most `E` and `H`-action `a` at the end, that is, action `-a` for the reversed
-Hamiltonian `-H(-t)` (`TauCeti.SymplecticForm.mem_floerPlanes_perturbation_negative`). If the
+Hamiltonian `-H(-t)` (`TauCeti.SymplecticForm.mem_floerPlanes_comp_neg`). If the
 linearized operator `D_u : W^{1,2}(ℂ, V) → L²(ℂ, V)` at each of them is onto and of index zero, and
 no `1`-periodic orbit of `H` in `B` has action in `(a, a + E]`, then these planes are finite in
 number. The unit cycle of Floer homology counts, for each orbit, those of them that converge to
@@ -402,16 +403,15 @@ theorem finite_floerPlanes_perturbation_negative (hH : Periodic H 1)
   have hrev {y : ℝ → V} := ω.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse
     (H := H) (x := y)
   refine finite_floerPlanes_perturbation_positive (T₀ := T₀) (Je := fun t ↦ Je (-t)) hH'
-    hHs.uncurry_neg_comp_neg hB (fun ζ hζ ↦ ?_) hL'
+    hHs.uncurry_neg_comp_neg hB
+    (fun _ hζ ↦ apply_realChart_positive_cylindricalEndLift_eq_of_negative hJeq hζ) hL'
     (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL'
       (hHs.of_le (hle (n := 2))) hH hnd) hJ hJc hsurj hindex fun y hyper hy hyB hA ↦ ?_
-  · -- The end lift of the negative plane is that of the positive plane after `ζ ↦ -ζ`.
-    exact apply_realChart_positive_cylindricalEndLift_eq_of_negative hJeq hζ
-  · -- Reversing time negates the action.
-    have h := ω.hamiltonianAction_comp_neg hH hyper.comp_neg
-    simp only [neg_neg] at h
-    rw [h] at hA
-    exact hgap (fun t ↦ y (-t)) hyper.comp_neg (hrev hy) (fun t ↦ hyB (-t))
-      ⟨by linarith [hA.2], by linarith [hA.1]⟩
+  -- Reversing time negates the action.
+  have h := ω.hamiltonianAction_comp_neg hH hyper.comp_neg
+  simp only [neg_neg] at h
+  rw [h] at hA
+  exact hgap (fun t ↦ y (-t)) hyper.comp_neg (hrev hy) (fun t ↦ hyB (-t))
+    ⟨by linarith [hA.2], by linarith [hA.1]⟩
 
 end TauCeti.SymplecticForm

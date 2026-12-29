@@ -101,6 +101,15 @@ theorem comp_realChart_negative_cylindricalEndLift {X : Type*} (f : ℝ × ℝ �
   rw [comp_apply, comp_apply, ← realChart_negative_cylindricalEndLift_neg (-z).1 (-z).2]
   simp
 
+/-- A function on the plane which is `g(t)` at the image of `(s, t)` under the end lift of the
+negative plane for `s ≤ -T₀` is `g(-t)` at the image of `(s, t)` under that of the positive plane
+for `s ≥ T₀`. -/
+theorem apply_realChart_positive_cylindricalEndLift_eq_of_negative {X : Type*} {f : ℝ × ℝ → X}
+    {g : ℝ → X} {T₀ : ℝ}
+    (hfg : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T₀ → f (realChart negative.cylindricalEndLift ζ) = g ζ.2)
+    {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) : f (realChart positive.cylindricalEndLift ζ) = g (-ζ.2) := by
+  rw [← hfg (-ζ.1, -ζ.2) (neg_le_neg hζ), realChart_negative_cylindricalEndLift_neg]
+
 /-- **The end loops of the negative plane, read on the positive plane.** The loops of `f` along the
 end of the negative plane converge uniformly to `g` as `s → -∞` exactly when its loops along the end
 of the positive plane converge uniformly to `t ↦ g(-t)` as `s → ∞`. -/

@@ -71,7 +71,8 @@ theorem exists_eq_const_of_mem_negativePSSPlanes (hH : Periodic H 1)
     (hJ : ContDiff ℝ 2 (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
     (hJt : ∀ z, ∀ y ∈ B, ω.Tames (J z y)) {h : ℝ → ℝ} (hh : IntervalIntegrable h volume 0 1)
     (hle : ∀ t ∈ Icc (0 : ℝ) 1, ∀ y ∈ B, H t y ≤ h t)
-    (hA : ∫ t in (0 : ℝ)..1, h t ≤ ω.hamiltonianAction H x) (hu : u ∈ ω.negativePSSPlanes J H B x) :
+    (hA : ∫ t in (0 : ℝ)..1, h t ≤ ω.hamiltonianAction H x)
+    (hu : u ∈ ω.negativePSSPlanes (negative.perturbation H) J H B x) :
     ∃ p ∈ B, u = (fun _ ↦ p) ∧ x = fun _ ↦ p := by
   obtain ⟨hu₁, huB, hfl, -, -, hux⟩ := (mem_negativePSSPlanes hH).1 hu
   have hHs₁ : ContDiff ℝ 1 (uncurry H) := hHs.of_le (by norm_num)
@@ -107,7 +108,7 @@ theorem exists_eq_const_of_mem_negativePSSPlanes (hH : Periodic H 1)
 any almost complex structures, and ends at the constant orbit `p`. -/
 theorem const_mem_negativePSSPlanes (hH : Periodic H 1) (hp : p ∈ B)
     (hcrit : ∀ t, ω.hamiltonianVectorField (H t) p = 0) :
-    (fun _ ↦ p) ∈ ω.negativePSSPlanes J H B fun _ ↦ p := by
+    (fun _ ↦ p) ∈ ω.negativePSSPlanes (negative.perturbation H) J H B fun _ ↦ p := by
   have hX (w v : ℂ) :
       ω.hamiltonianVectorField (fun y ↦ negative.perturbation H w y v) p = 0 := by
     have h : (fun y ↦ negative.perturbation H w y v) = fun y ↦
@@ -137,7 +138,7 @@ theorem negativePSSPlanes_const_eq_singleton (hH : Periodic H 1) (hHs : ContDiff
     (hJt : ∀ z, ∀ y ∈ B, ω.Tames (J z y)) (hp : p ∈ B)
     (hcrit : ∀ t, ω.hamiltonianVectorField (H t) p = 0)
     (hmax : ∀ t ∈ Icc (0 : ℝ) 1, ∀ y ∈ B, H t y ≤ H t p) :
-    ω.negativePSSPlanes J H B (fun _ ↦ p) = {fun _ ↦ p} := by
+    ω.negativePSSPlanes (negative.perturbation H) J H B (fun _ ↦ p) = {fun _ ↦ p} := by
   refine Subset.antisymm (fun u hu ↦ ?_)
     (singleton_subset_iff.2 (const_mem_negativePSSPlanes hH hp hcrit))
   have hc : Continuous fun t ↦ H t p :=
@@ -155,7 +156,7 @@ theorem pssUnitChain_eq_one_of_forall_le {hH₂ : ContDiff ℝ 2 (uncurry H)} (h
     (hJt : ∀ z, ∀ y ∈ B, ω.Tames (J z y)) {x : ω.periodicOrbitsIn H B}
     (hx : (x : ℝ → V) = fun _ ↦ p) (hmax : ∀ t ∈ Icc (0 : ℝ) 1, ∀ y ∈ B, H t y ≤ H t p)
     (hdeg : floerDegree hH₂ x = (Module.finrank ℝ V / 2 : ℕ)) :
-    ω.pssUnitChain J B hH₂ x = 1 := by
+    ω.pssUnitChain (negative.perturbation H) J B hH₂ x = 1 := by
   have hcrit (t : ℝ) : ω.hamiltonianVectorField (H t) p = 0 := by
     have h := periodicOrbitsIn.hasDerivAt x t
     rw [hx] at h
@@ -180,7 +181,8 @@ theorem pssUnitChain_mul_norm_sq_eq_one (ha : a ∈ Ioo (-Real.pi) 0)
     (hJ : ContDiff ℝ 2 (fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
     (hJt : ∀ z, ∀ y ∈ B, (imInnerSymplecticForm F).Tames (J z y))
     (hH : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ a * ‖y‖ ^ 2)) :
-    (imInnerSymplecticForm F).pssUnitChain J B hH = 1 := by
+    (imInnerSymplecticForm F).pssUnitChain (negative.perturbation fun _ y ↦ a * ‖y‖ ^ 2) J B hH =
+      1 := by
   have hk (k : ℤ) : a ≠ k * Real.pi := fun hk ↦ by
     have h₁ : (-1 : ℝ) < k := by nlinarith [ha.1, Real.pi_pos]
     have h₂ : (k : ℝ) < 0 := by nlinarith [ha.2, Real.pi_pos]
