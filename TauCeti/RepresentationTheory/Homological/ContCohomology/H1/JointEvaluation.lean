@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.RelationValue
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Evaluation
 
 /-!
 # Joint evaluation in first continuous cohomology
@@ -27,9 +27,6 @@ second element are possible when the value at the first one is prescribed.
   when some cocycle in the class takes those two values.
 * `TauCeti.ContCohomology.H1.jointEval_mk_eq_mk_iff_of_injective`: if `m ↦ γ • m - m` is
   injective, fixing the first coordinate of the joint value determines the second.
-* `TauCeti.ContCohomology.H1.jointEval_eq_mk_zero_iff`: if the first element `γ` acts on the
-  coefficients by a scalar `ζ` with `ζ - 1` a unit, the joint value has exactly one
-  representative of the form `(0, w)`, with `w` the normalised value at the second element.
 -/
 
 public section
@@ -103,25 +100,5 @@ theorem H1.jointEval_mk_eq_mk_iff_of_injective {γ : G}
     rfl
 
 end JointEvaluation
-
-section Normalized
-
-variable {G M : Type*} [Group G] [TopologicalSpace G]
-  [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
-  [DistribMulAction G M] [ContinuousSMul G M]
-  {O : Type*} [CommRing O] [Module O M] [SMulCommClass G O M] [ContinuousConstSMul O M]
-  {γ : G} {ζ : O}
-
-/-- If `γ` acts by the scalar `ζ` and `ζ - 1` is a unit, the representative of the joint value
-with first coordinate zero has second coordinate `H1.normalizedValue hζ g x`. -/
-theorem H1.jointEval_eq_mk_zero_iff (hζ : ∀ m : M, γ • m = ζ • m) (hu : IsUnit (ζ - 1))
-    (g : G) (x : H1 G M) (w : M) :
-    H1.jointEval γ g x = QuotientAddGroup.mk (0, w) ↔ w = H1.normalizedValue hζ g x := by
-  have hbij := bijective_smul_sub_of_smul_eq hζ hu
-  obtain ⟨z, ⟨hzClass, hzZero⟩, _⟩ := H1.existsUnique_apply_eq_zero hbij x
-  rw [← hzClass, H1.normalizedValue_mk hζ hu hzZero]
-  simpa only [hzZero] using H1.jointEval_mk_eq_mk_iff_of_injective hbij.injective g z w
-
-end Normalized
 
 end TauCeti.ContCohomology
