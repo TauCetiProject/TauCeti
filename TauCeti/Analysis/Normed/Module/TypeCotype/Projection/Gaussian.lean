@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Fourier.BooleanCube.RademacherProjection
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Projection
 public import TauCeti.Probability.RandomSums.CoefficientLaw
-import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import TauCeti.Analysis.Fourier.BooleanCube.Norm
 import TauCeti.Analysis.Fourier.BooleanCube.Plancherel
 import TauCeti.Analysis.Normed.Module.GaussianSum.LawNorm
@@ -18,13 +17,14 @@ import TauCeti.Analysis.Normed.Module.TypeCotype.Length
 import TauCeti.Analysis.Normed.Operator.Dense.Range
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 import TauCeti.MeasureTheory.Function.Lp.Synthesis
 import TauCeti.MeasureTheory.Function.SimpleFunc.Norm
+import TauCeti.MeasureTheory.Integral.Bochner.OperatorField
 import TauCeti.Probability.Distributions.Rademacher.Realization
 import TauCeti.Probability.RandomSums.Norm.Orthogonal
 import TauCeti.Probability.RandomSums.Norm.Symmetric
 import TauCeti.Probability.RandomSums.Realization
-import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # Gaussian type two bounds first-order projections
@@ -104,18 +104,6 @@ private theorem IsStandardGaussianLaw.lawNorm_le_of_forall_dual_simpleFunc
       hcov.trans (mul_le_mul_right (typeAt_card_le_iff.1 (typeAt_le_tau _) v) _)
     _ = _ := by rw [hv]; ring
 
-/-- A crude bound for the coefficients, which depends on the number of coordinates. It controls the
-error when a function is approximated in `L²`. -/
-private theorem IsStandardGaussianLaw.lawNorm_integral_conj_smul_le_sum_mul [NormedSpace ℝ E]
-    (hg : IsStandardGaussianLaw g) (f : ι → Ω → 𝕜) (F : Ω → E) :
-    lawNorm g 2 (fun i ↦ ∫ ω, conj (f i ω) • F ω ∂μ) ≤
-      (∑ i, eLpNorm (f i) 2 μ) * eLpNorm F 2 μ := by
-  have := hg.isProbabilityMeasure
-  refine (lawNorm_le_eLpNorm_mul_sum_eNorm one_le_two _).trans ?_
-  rw [hg.eLpNorm_id_two, one_mul, Finset.sum_mul]
-  exact Finset.sum_le_sum fun i _ ↦ (TauCeti.enorm_integral_smul_le (p := 2) (q := 2)).trans
-    (mul_le_mul' (eLpNorm_conj (f i) 2 μ).le le_rfl)
-
 /-- **Gaussian type two bounds the coefficients of a vector-valued function.** Suppose synthesis
 with the scalar functions `f i` maps `ℓ²` to `L²(μ)` with norm at most `A`; for an orthonormal
 family `A = 1`. Then the Gaussian norm of the coefficients `∫ conj (f i) • F` is at most `A` times
@@ -126,60 +114,31 @@ theorem IsStandardGaussianLaw.lawNorm_integral_conj_smul_le [NormedSpace ℝ E] 
       eLpNorm (fun ω ↦ ∑ i, f i ω * a i) 2 μ ≤ A * ENNReal.ofReal ‖a‖) {F : Ω → E}
     (hF : MemLp F 2 μ) :
     lawNorm g 2 (fun i ↦ ∫ ω, conj (f i ω) • F ω ∂μ) ≤ tau E g 2 2 * A * eLpNorm F 2 μ := by
-  have := hg.isProbabilityMeasure
   have hf (i : ι) : MemLp (f i) 2 μ := memLp_of_eLpNorm_sum_mul_le two_ne_zero h i
-  have hint {G : Ω → E} (hG : MemLp G 2 μ) (i : ι) :
-      Integrable (fun ω ↦ conj (f i ω) • G ω) μ := (hf i).star.integrable_smul hG
   -- The estimate for simple functions, from the scalar estimate for each test.
   have hsimple (H : SimpleFunc Ω E) (hH : MemLp H 2 μ) :
       lawNorm g 2 (fun i ↦ ∫ ω, conj (f i ω) • H ω ∂μ) ≤ tau E g 2 2 * A * eLpNorm H 2 μ := by
+    have hint (i : ι) : Integrable (fun ω ↦ conj (f i ω) • H ω) μ := (hf i).star.integrable_smul hH
     refine hg.lawNorm_le_of_forall_dual_simpleFunc H hH fun φ ↦ ?_
     have hφ (i : ι) : φ (∫ ω, conj (f i ω) • H ω ∂μ) = ∫ ω, conj (f i ω) * φ (H ω) ∂μ := by
-      rw [← φ.integral_comp_comm (hint hH i)]
+      rw [← φ.integral_comp_comm (hint i)]
       simp only [map_smul, smul_eq_mul]
     simp only [hφ]
     exact ofReal_norm_toLp_integral_conj_mul_le h (φ.comp_memLp' hH)
-  rcases eq_or_ne (tau E g 2 2 * A) ∞ with htop | htop
-  · rw [htop]
-    exact (hg.lawNorm_integral_conj_smul_le_sum_mul f F).trans (mul_le_mul' le_top le_rfl)
-  -- Approximate `F` by simple functions; the coefficients converge by Hölder's inequality.
-  set S := ∑ i, eLpNorm (f i) 2 μ
-  have hS : S ≠ ∞ := ENNReal.sum_ne_top.2 fun i _ ↦ (hf i).eLpNorm_ne_top
-  refine ENNReal.le_of_forall_pos_le_add_ofReal_mul (C := tau E g 2 2 * A + S)
-    (ENNReal.add_ne_top.2 ⟨htop, hS⟩) fun ε hε ↦ ?_
-  obtain ⟨H, hFH, hH⟩ :=
-    hF.exists_simpleFunc_eLpNorm_sub_lt (by simp) (ENNReal.ofReal_pos.2 hε).ne'
-  have hsplit : (fun i ↦ ∫ ω, conj (f i ω) • F ω ∂μ) =
-      (fun i ↦ ∫ ω, conj (f i ω) • H ω ∂μ) + fun i ↦ ∫ ω, conj (f i ω) • (F - ⇑H) ω ∂μ := by
-    funext i
-    rw [Pi.add_apply, ← integral_add (hint hH i) (hint (hF.sub hH) i)]
-    simp only [Pi.sub_apply, ← smul_add, add_sub_cancel]
-  have hH' : eLpNorm H 2 μ ≤ eLpNorm F 2 μ + ENNReal.ofReal ε := by
-    have h := eLpNorm_sub_le (f := F) (g := F - ⇑H) (μ := μ) one_le_two
-    rw [sub_sub_cancel] at h
-    exact h.trans (add_le_add le_rfl hFH.le)
-  have herr : lawNorm g 2 (fun i ↦ ∫ ω, conj (f i ω) • (F - ⇑H) ω ∂μ) ≤ S * ENNReal.ofReal ε :=
-    (hg.lawNorm_integral_conj_smul_le_sum_mul f _).trans (mul_le_mul' le_rfl hFH.le)
-  rw [hsplit]
-  calc
-    _ ≤ tau E g 2 2 * A * eLpNorm H 2 μ + S * ENNReal.ofReal ε :=
-      (lawNorm_add_le one_le_two _ _).trans (add_le_add (hsimple H hH) herr)
-    _ ≤ tau E g 2 2 * A * (eLpNorm F 2 μ + ENNReal.ofReal ε) + S * ENNReal.ofReal ε := by gcongr
-    _ = _ := by ring
+  -- Pass to general `F` by density: the coefficients converge by Hölder's inequality.
+  have hω (i : ι) : MemLp (fun ω ↦ conj (f i ω) • ContinuousLinearMap.id 𝕜 E) 2 μ :=
+    (ContinuousLinearMap.toSpanSingleton 𝕜 (ContinuousLinearMap.id 𝕜 E)).comp_memLp' (hf i).star
+  simp only [lawNorm_def] at hsimple ⊢
+  refine hF.eLpNorm_le_of_forall_simpleFunc (by simp)
+    (S := fun G (z : ι → 𝕜) ↦ ∑ i, z i • ∫ ω, conj (f i ω) • G ω ∂μ) hsimple fun H hH hHF ↦ ?_
+  have hlim (i : ι) : Filter.Tendsto (fun n ↦ ∫ ω, conj (f i ω) • H n ω ∂μ) .atTop
+      (nhds (∫ ω, conj (f i ω) • F ω ∂μ)) := by
+    simpa using tendsto_integral_clm_apply_of_tendsto_eLpNorm_sub (hω i) (.of_forall hH) hF hHF
+  exact .of_forall fun z ↦ tendsto_finsetSum _ fun i _ ↦ (hlim i).const_smul (z i)
 
 section Projection
 
 variable [NormedSpace ℝ E] [CompleteSpace E] {a : ι → Lp 𝕜 2 μ}
-
-omit [MeasurableSpace 𝕜] [BorelSpace 𝕜] in
-/-- Without coordinates the projection is zero. This case is separate because then the law of the
-coordinates need not be a probability measure. -/
-private theorem enorm_finiteBiorthogonalProjection_of_isEmpty [IsEmpty ι] :
-    ‖TauCeti.finiteBiorthogonalProjection a a (E := E)‖ₑ = 0 := by
-  have h : TauCeti.finiteBiorthogonalProjection a a (E := E) = 0 := by
-    ext1 F
-    simp [TauCeti.finiteBiorthogonalProjection_apply]
-  rw [h, ← ofReal_norm, norm_zero, ENNReal.ofReal_zero]
 
 /-- **Gaussian type two bounds the projection onto sums dominated by Gaussian sums.** Let the
 coordinates `a i` be independent with a common centered law `ν` of second absolute moment one. If
@@ -193,8 +152,7 @@ theorem IsStandardGaussianLaw.mul_enorm_finiteBiorthogonalProjection_le_tau
     (hc : ∀ x : ι → E, c * lawNorm ν 2 x ≤ lawNorm g 2 x) :
     c * ‖TauCeti.finiteBiorthogonalProjection a a (E := E)‖ₑ ≤ tau E g 2 2 := by
   rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
-  · rw [enorm_finiteBiorthogonalProjection_of_isEmpty, mul_zero]
-    exact zero_le
+  · simp [← ofReal_norm]
   have : IsProbabilityMeasure ν := (ha i).isProbabilityMeasure_iff.1 hi.isProbabilityMeasure
   have hsyn (b : EuclideanSpace 𝕜 ι) :
       eLpNorm (fun ω ↦ ∑ i, a i ω * b i) 2 μ ≤ (1 : ℝ≥0) * ENNReal.ofReal ‖b‖ := by
@@ -235,8 +193,7 @@ theorem IsUnitLaw.eLpNorm_one_mul_enorm_finiteBiorthogonalProjection_le_tau
     (hi : iIndepFun (fun i ↦ ⇑(a i)) μ) (ha : ∀ i, HasLaw (a i) ν μ) :
     eLpNorm id 1 g * ‖TauCeti.finiteBiorthogonalProjection a a (E := E)‖ₑ ≤ tau E g 2 2 := by
   rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
-  · rw [enorm_finiteBiorthogonalProjection_of_isEmpty, mul_zero]
-    exact zero_le
+  · simp [← ofReal_norm]
   have : IsProbabilityMeasure ν := (ha i).isProbabilityMeasure_iff.1 hi.isProbabilityMeasure
   have := hg.isProbabilityMeasure
   refine hg.mul_enorm_finiteBiorthogonalProjection_le_tau hν.integral_id hν.integral_norm_sq hi ha
