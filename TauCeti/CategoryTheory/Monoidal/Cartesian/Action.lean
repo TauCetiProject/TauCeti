@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.MorphismProperty.Descent
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Products
+import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # Orbit morphisms and translations for internal actions
@@ -30,7 +31,9 @@ action for which `(g, x) ↦ (g • x, x)` is an isomorphism, trivialises it ove
 (`TauCeti.isIso_lift_smul_snd_of_isIso_leftSMul`). A morphism equivariant along a morphism of the
 acting monoids intertwines these morphisms (`TauCeti.leftSMul_comp_tensorHom`), so being a
 pseudo-torsor is invariant under equivariant isomorphisms
-(`TauCeti.isIso_leftSMul_iff_of_tensorHom_comp_smul`). In a slice category `Over S`, let `X` be a
+(`TauCeti.isIso_leftSMul_iff_of_tensorHom_comp_smul`). In a slice category `Over S`, this condition
+means that the action and projection form a kernel pair
+(`CategoryTheory.Over.isIso_leftSMul_iff_isKernelPair`). Let `X` be a
 pseudo-torsor under `G` with a point over `Z`. A property of morphisms that is stable under base
 change and descends along `Z ⟶ S` passes from `G ⟶ S` to `X ⟶ S`
 (`CategoryTheory.MorphismProperty.of_isIso_leftSMul`).
@@ -162,6 +165,29 @@ theorem isIso_leftSMul_iff_of_tensorHom_comp_smul {N Z : C} [MonObj N] [ModObj N
     IsIso (leftSMul G X) ↔ IsIso (leftSMul N Z) := by
   rw [← isIso_comp_right_iff (leftSMul G X) (e₂.hom ⊗ₘ e₂.hom), leftSMul_comp_tensorHom h,
     isIso_comp_left_iff]
+
+open Limits in
+/-- An action of `G` on `X` in a slice category `Over S` is a pseudo-torsor, that is,
+`(g, x) ↦ (g • x, x)` is an isomorphism, if and only if the underlying morphisms of the action and
+the second projection are the kernel pair of the structure morphism `X ⟶ S`. -/
+theorem _root_.CategoryTheory.Over.isIso_leftSMul_iff_isKernelPair
+    {D : Type*} [Category* D] {S : D}
+    [CartesianMonoidalCategory (Over S)] (G X : Over S) [MonObj G] [ModObj G X] :
+    IsIso (ModObj.leftSMul G X) ↔ IsKernelPair X.hom γ[G, X].left (snd G X).left := by
+  have H : IsPullback (fst X X).left (snd X X).left X.hom X.hom :=
+    Over.isPullback_of_binaryFan_isLimit _ (tensorProductIsBinaryProduct X X)
+  have h₁ : (ModObj.leftSMul G X).left ≫ (fst X X).left = γ[G, X].left := by
+    rw [← Over.comp_left, ModObj.leftSMul_fst]
+  have h₂ : (ModObj.leftSMul G X).left ≫ (snd X X).left = (snd G X).left := by
+    rw [← Over.comp_left, ModObj.leftSMul_snd]
+  refine ⟨fun _ ↦ H.of_iso (asIso (ModObj.leftSMul G X).left).symm (.refl _) (.refl _) (.refl _)
+    (by simp [← h₁]) (by simp [← h₂]) (by simp) (by simp), fun h ↦ ?_⟩
+  -- On underlying objects `(g, x) ↦ (g • x, x)` is the comparison of the two fibre products.
+  have : IsIso (ModObj.leftSMul G X).left := by
+    rw [show (ModObj.leftSMul G X).left = (h.isoIsPullback _ _ H).hom from
+      H.hom_ext (by simp [h₁]) (by simp [h₂])]
+    infer_instance
+  exact Over.isIso_of_isIso_left _
 
 namespace ModObj
 

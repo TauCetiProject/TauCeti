@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Convex.Separation
 public import Mathlib.Analysis.InnerProductSpace.Orthogonal
 public import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Analysis.Normed.Module.Ball.Pointwise
-import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Convex.Recession.Basic
 import TauCeti.Topology.MetricSpace.Thickening
 
@@ -20,6 +19,9 @@ A nonempty proper symmetric convex set in a finite-dimensional real inner produc
 is contained in a centered strip whose half-width is its distance from zero to the complement.
 For a closed set this is exactly the radius of its largest centered ball. No boundedness or
 nonempty-interior assumption is needed: a lower-dimensional set has a strip of width zero.
+This follows from the half-space statement for an arbitrary proper convex set and any of its points
+(`Convex.exists_norm_eq_one_forall_inner_sub_le_infDist_compl`), since a symmetric set lies in the
+opposite half-space as well.
 
 If the set is closed and contains an entire affine hyperplane parallel to the sides
 of its enclosing strip, it fills the strip. Closed neighborhoods of strips are again strips.
@@ -48,20 +50,8 @@ theorem Convex.exists_norm_eq_one_forall_abs_inner_le_infDist_compl
   have h0 : (0 : E) ∈ C := by
     obtain ⟨x, hx⟩ := hne
     simpa using hC.midpoint_mem hx (hneg x hx)
-  obtain ⟨x, hx, hdist⟩ := exists_mem_frontier_infDist_compl_eq_dist h0 hproper
-  obtain ⟨v, hv, hsupport⟩ :=
-    hC.exists_ne_zero_forall_closure_inner_sub_nonpos hne hx.2
-  let ν := ‖v‖⁻¹ • v
-  have hν : ‖ν‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) hv
-  have hle (z : E) (hz : z ∈ C) : ⟪z, ν⟫ ≤ infDist (0 : E) Cᶜ := by
-    have hzx : ⟪z, v⟫ ≤ ⟪x, v⟫ := by
-      simpa only [inner_sub_left, sub_nonpos] using hsupport z (subset_closure hz)
-    calc
-      ⟪z, ν⟫ ≤ ⟪x, ν⟫ := by
-        simp only [ν, real_inner_smul_right]
-        exact mul_le_mul_of_nonneg_left hzx (by positivity)
-      _ ≤ ‖x‖ := by simpa only [hν, mul_one] using real_inner_le_norm x ν
-      _ = infDist (0 : E) Cᶜ := by simpa only [dist_zero_left] using hdist.symm
+  obtain ⟨ν, hν, h⟩ := hC.exists_norm_eq_one_forall_inner_sub_le_infDist_compl hproper h0
+  have hle (z : E) (hz : z ∈ C) : ⟪z, ν⟫ ≤ infDist (0 : E) Cᶜ := by simpa using h z hz
   refine ⟨ν, hν, fun z hz ↦ abs_le.2 ⟨?_, hle z hz⟩⟩
   have := hle (-z) (hneg z hz)
   rw [inner_neg_left] at this

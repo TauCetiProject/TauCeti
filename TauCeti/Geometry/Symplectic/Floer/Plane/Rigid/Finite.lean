@@ -156,7 +156,8 @@ theorem eventually_eq_of_mem_floerPlanes_of_injective
   refine (eventually_eqOn_of_injective_floerConformalSobolevOperator isWeight_cylindricalWeight
     (fun _ hξ ↦ toLp_orthonormalJet_mem_W1p ENNReal.ofNat_ne_top (contDiffOn_univ.1 hξ))
     (hs hv).contDiffOn
-    (memLp_floerConformalJetCoeff_of_mem_floerPlanes hKH hH hB hJet hJeq hL hnd hKs hKt hJ hv)
+    (memLp_floerConformalJetCoeff_of_mem_floerPlanes hKH hH hB hJet hJeq hL hnd
+      (hKs.of_le (hle (n := 4))) (hKt.of_le (hle (n := 4))) (hJ.of_le (hle (n := 3))) hv)
     hinj hclosed (fun k ↦ (hs (hw k)).contDiffOn) hunif (hsob 2 ENNReal.ofNat_ne_top).1 (A := A)
     ?_).mono fun k hk ↦ (eqOn_univ _ _).1 hk
   filter_upwards [Metric.tendstoUniformlyOn_iff.1 hunif δ hδ] with k hk z hz
@@ -337,11 +338,6 @@ theorem finite_floerPlanes_perturbation_positive (hH : Periodic H 1)
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   have hKs := contDiff_uncurry_perturbation (p := positive) hH hHs 1
   have hKt := contDiff_uncurry_perturbation (p := positive) hH hHs Complex.I
-  have hJep : Periodic Je 1 :=
-    periodic_of_forall_comp_eq (realChart_cylindricalEndLift_add_one positive T₀)
-      fun t ↦ hJeq (T₀, t) le_rfl
-  have hJec (t : ℝ) (x : V) (hx : x ∈ B) : ω.Compatible (Je t x) := by
-    simpa only [hJeq (T₀, t) le_rfl] using hJc (realChart positive.cylindricalEndLift (T₀, t)) x hx
   -- The perturbation is `H(t) dt` beyond the height `2`.
   refine finite_floerPlanes_of_surjective_of_index_eq_zero (T₀ := max T₀ 2)
     (fun w x _ hw ↦ positive.perturbation_eq_smul_endAngularForm
@@ -349,19 +345,15 @@ theorem finite_floerPlanes_perturbation_positive (hH : Periodic H 1)
     (fun ζ hζ ↦ hJeq ζ ((le_max_left _ _).trans hζ)) hL hnd hKs hKt hJ
     (fun z x hx ↦ (hJc z x hx).tames) (fun u hu ↦ ?_) hsurj hindex hgap
   -- The linearized operators are Fredholm, since the planes have finite energy.
-  exact (ω.isFredholm_floerConformalSobolevOperator_of_finite_energy_positive hH
-    (hHs.of_le (hle (n := 4))) hL hB
-    (contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le) (hJ.of_le (hle (n := 2)))) hJep
-    hJec (r := Real.exp (2 * Real.pi * T₀))
-    (fun _ ↦ (hJ.of_le (hle (n := 3))).contDiffAt)
-    (fun _ ↦ positive.apply_eq_of_forall_realChart_cylindricalEndLift_eq
-      (fun ζ hζ ↦ hJeq ζ (by simpa using hζ.le)))
+  exact (ω.isFredholm_floerConformalSobolevOperator_and_memLp_of_finite_energy_endStructure hH
+    (hHs.of_le (hle (n := 4))) hL hB hnd (hJ.of_le (hle (n := 3))) hJc
+    (fun z ↦ hJc z _ (apply_mem_of_mem_floerPlanes hu z)) hJeq
     ((contDiff_of_mem_floerPlanes (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ hu).of_le
-      (hle (n := 3))) (fun z _ ↦ hJc z _ (apply_mem_of_mem_floerPlanes hu z))
+      (hle (n := 3)))
     (fun z _ ↦ apply_mem_of_mem_floerPlanes hu z)
     (fun z _ ↦ isComplexLinearMap_of_mem_floerPlanes hu z)
     (ne_top_of_le_ne_top ENNReal.ofReal_ne_top ((setLIntegral_le_lintegral _ _).trans
-      (lintegral_floerEnergyDensity_le_of_mem_floerPlanes hu))) hnd).finite_ker
+      (lintegral_floerEnergyDensity_le_of_mem_floerPlanes hu)))).1.finite_ker
 
 /-- **Finiteness of the rigid negative PSS planes.** Let `H` be a smooth `1`-periodic Hamiltonian
 with globally Lipschitz suspended vector field whose `1`-periodic orbits in a compact set `B` are
@@ -409,14 +401,11 @@ theorem finite_floerPlanes_perturbation_negative (hH : Periodic H 1)
   have hrev {y : ℝ → V} := ω.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse
     (H := H) (x := y)
   refine finite_floerPlanes_perturbation_positive (T₀ := T₀) (Je := fun t ↦ Je (-t)) hH'
-    hHs.uncurry_neg_comp_neg hB (fun ζ hζ ↦ ?_) hL' (fun y hyper hy hyB ↦ ?_) hJ hJc hsurj
-    hindex fun y hyper hy hyB hA ↦ ?_
+    hHs.uncurry_neg_comp_neg hB (fun ζ hζ ↦ ?_) hL'
+    (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL'
+      (hHs.of_le (hle (n := 2))) hH hnd) hJ hJc hsurj hindex fun y hyper hy hyB hA ↦ ?_
   · -- The end lift of the negative plane is that of the positive plane after `ζ ↦ -ζ`.
-    rw [← hJeq (-ζ.1, -ζ.2) (neg_le_neg hζ)]
-    simp [TauCeti.Complex.realChart_apply, cylindricalEndLift_negative, ← map_neg]
-  · have h := hnd (fun t ↦ y (-t)) hyper.comp_neg (hrev hy) fun t ↦ hyB (-t)
-    exact ω.isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL'
-      (hHs.of_le (hle (n := 2))) hH hyper hy (by simpa only [neg_zero] using h)
+    exact apply_realChart_positive_cylindricalEndLift_eq_of_negative hJeq hζ
   · -- Reversing time negates the action.
     have h := ω.hamiltonianAction_comp_neg hH hyper.comp_neg
     simp only [neg_neg] at h

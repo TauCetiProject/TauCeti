@@ -115,6 +115,12 @@ def map : LGroup σ K →* LGroup σ' K :=
   SemidirectProduct.map (BialgHom.mapDomain φ.hom) f fun w ↦
     MonoidHom.ext (mapDomain_pointsAction φ (h w))
 
+/-- The definition of `map`: it is the homomorphism of semidirect products given by the homomorphism
+on points and `f`. -/
+theorem map_def : map φ f h K = SemidirectProduct.map (BialgHom.mapDomain φ.hom) f
+    (fun w ↦ MonoidHom.ext (mapDomain_pointsAction φ (h w))) :=
+  (rfl)
+
 @[simp]
 theorem map_left (x : LGroup σ K) : (map φ f h K x).left = BialgHom.mapDomain φ.hom x.left :=
   SemidirectProduct.map_left ..

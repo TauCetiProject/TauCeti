@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Conformal
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Linearization
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
@@ -132,6 +133,13 @@ theorem isWeight_cylindricalWeight : ConformalSobolev.IsWeight univ cylindricalW
   pos z _ := by
     rw [cylindricalWeight_apply]
     positivity
+
+/-- The cylindrical weight is smooth. -/
+theorem contDiff_cylindricalWeight {n : WithTop ℕ∞} : ContDiff ℝ n cylindricalWeight := by
+  have h : ContDiff ℝ n fun z : ℝ × ℝ ↦ Complex.equivRealProdCLM.symm z :=
+    Complex.equivRealProdCLM.symm.contDiff
+  exact (contDiff_const.add (h.norm_sq ℝ)).inv fun z ↦
+    (add_pos_of_pos_of_nonneg one_pos (sq_nonneg ‖Complex.equivRealProdCLM.symm z‖)).ne'
 
 /-- The cylindrical weight is continuous. -/
 theorem continuous_cylindricalWeight : Continuous cylindricalWeight :=

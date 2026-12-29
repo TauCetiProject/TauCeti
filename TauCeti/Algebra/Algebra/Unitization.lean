@@ -707,9 +707,12 @@ namespace Unitization
 instance directedSystem_starMap {R ι : Type*} [CommSemiring R] [StarRing R] [Preorder ι]
     {A : ι → Type*} [∀ i, NonUnitalSemiring (A i)] [∀ i, StarRing (A i)] [∀ i, Module R (A i)]
     [∀ i, IsScalarTower R (A i) (A i)] [∀ i, SMulCommClass R (A i) (A i)]
-    [∀ i, StarModule R (A i)] {f : ∀ i j, i ≤ j → A i →⋆ₙₐ[R] A j} [DirectedSystem A (f · · ·)] :
+    [∀ i, StarModule R (A i)] {T : ∀ ⦃i j : ι⦄, i ≤ j → Type*} {f : ∀ _ _ h, T h}
+    [∀ i j (h : i ≤ j), FunLike (T h) (A i) (A j)]
+    [∀ i j (h : i ≤ j), NonUnitalAlgHomClass (T h) R (A i) (A j)]
+    [∀ i j (h : i ≤ j), StarHomClass (T h) (A i) (A j)] [DirectedSystem A (f · · ·)] :
     DirectedSystem (fun i ↦ Unitization R (A i))
-      (fun i j h ↦ ⇑(starMap (f i j h)).toNonUnitalStarAlgHom) where
+      (fun i j h ↦ ⇑(starMap (NonUnitalStarAlgHom.ofClass (f i j h))).toNonUnitalStarAlgHom) where
   map_self i x := by
     ext
     · simp

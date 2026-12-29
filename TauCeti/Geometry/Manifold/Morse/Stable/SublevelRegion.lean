@@ -22,7 +22,11 @@ in `W` (`TauCeti.IsAdaptedPseudoGradient.morseLevelPath_apply_mem`). So the traj
 the critical points in `W` to those outside `W` are empty
 (`TauCeti.IsAdaptedPseudoGradient.isEmpty_morseBrokenTrajectorySpace_of_mem_of_notMem`), and the
 trajectory spaces between critical points in `W` are evaluated into the Moore paths of the
-subspace `W` (`TauCeti.IsAdaptedPseudoGradient.regionLevelPath`).
+subspace `W` (`TauCeti.IsAdaptedPseudoGradient.regionLevelPath`). In the same way, the broken
+half-trajectories leaving a critical point in `W`, and those starting in `W` and ending at a
+critical point in `W`, are evaluated into the Moore paths of `W`
+(`TauCeti.IsAdaptedPseudoGradient.regionLatourPath`,
+`TauCeti.IsAdaptedPseudoGradient.regionNegLatourPath`).
 
 The same holds for the continuation configurations along a continuous map `φ : M → M'` between two
 such manifolds which maps a saturated region `W₀` of `M` into a saturated region `W₁` of `M'`. A
@@ -39,6 +43,9 @@ For a region `W`, a map `W → Y` therefore evaluates the broken trajectories in
 
 * `TauCeti.IsAdaptedPseudoGradient.regionLevelPath`: the Moore paths in `W` of the broken
   trajectories between critical points in `W`.
+* `TauCeti.IsAdaptedPseudoGradient.regionLatourPath`,
+  `TauCeti.IsAdaptedPseudoGradient.regionNegLatourPath`: the Moore paths in `W` of the broken
+  half-trajectories leaving a critical point in `W`, and of those ending at one.
 * `TauCeti.IsAdaptedPseudoGradient.regionContinuationPath`: the Moore paths in `W₁` of the
   continuation configurations from critical points in `W₀` to critical points in `W₁`.
 
@@ -48,12 +55,16 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `morseLevelPath_apply_mem`, `morseContinuationPath_apply_mem`: broken trajectories and
   continuation configurations starting in a saturated region stay there.
+* `morseLatourPath_apply_mem`, `symm_morseLatourPath_neg_apply_mem`: so do the broken
+  half-trajectories starting in a saturated region, and those of `-X` ending in one.
 * `isEmpty_morseBrokenTrajectorySpace_of_mem_of_notMem`,
   `isEmpty_morseContinuationSpace_of_mem_of_notMem`: none of them ends outside the region.
 * `map_subtypeVal_regionLevelPath`, `map_subtypeVal_regionContinuationPath`: included in the
   ambient manifolds, these Moore paths are those of the trajectories and configurations.
 * `regionLevelPath_morseBrokenTrajectorySpaceComp`: the Moore paths of the broken trajectories
   in a region concatenate along the composition maps.
+* `regionLatourPath_morseLatourCellComp`, `regionNegLatourPath_morseLatourCellComp`: so do those of
+  the broken half-trajectories leaving a critical point, and of those ending at one.
 * `regionContinuationPath_morseContinuationSpaceSourceComp`,
   `regionContinuationPath_morseContinuationSpaceTargetComp`: the Moore paths of the configurations
   between the regions concatenate along the composition maps.
@@ -181,6 +192,147 @@ theorem length_regionLevelPath_morseBrokenTrajectorySpaceComp
         (hX.regionLevelPath hf hdense hW z y v).length := by
   rw [regionLevelPath_morseBrokenTrajectorySpaceComp, MoorePath.length_trans]
 
+/-! ### Broken half-trajectories in a saturated region -/
+
+section Latour
+
+variable [Countable ι] (h : hX.IsMorseSmale)
+
+include hW in
+/-- **A broken half-trajectory starting in a saturated region stays there**: `f` is at most `f p`
+along the Moore path of a point of the Latour cell of `p`. -/
+theorem morseLatourPath_apply_mem {p : M}
+    (hdense : ∀ y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f p) ⊆ closure (range c)) (hp : p ∈ W)
+    (v : hX.morseLatourCell c p) (t : NNReal) :
+    hX.morseLatourPath h hf hc hdense v t ∈ W :=
+  MoorePath.apply_mem_of_isSublevelSaturated hW (by rwa [source_morseLatourPath])
+    (fun s ↦ by
+      rw [source_morseLatourPath]
+      exact (hX.apply_morseLatourPath_mem_Icc h hf hc hdense v s).2) t
+
+/-- **The Moore paths of the broken half-trajectories in a saturated region** `W`, as Moore paths of
+the subspace `W`: the evaluation of the Latour cell of a critical point in `W`. -/
+def regionLatourPath (x : criticalPointsIn 𝓘(ℝ, E) f W) :
+    C(hX.morseLatourCell c x, MoorePath W) :=
+  MoorePath.codRestrictFamily (hX.morseLatourPath h hf hc (hdense x)) W
+    (hX.morseLatourPath_apply_mem hf hW hc h (hdense x) x.property)
+
+/-- Included in `M`, the Moore path of a broken half-trajectory in `W` is its Moore path in `M`. -/
+@[simp]
+theorem map_subtypeVal_regionLatourPath (x : criticalPointsIn 𝓘(ℝ, E) f W)
+    (v : hX.morseLatourCell c x) :
+    (hX.regionLatourPath hf hdense hW hc h x v).map (.subtypeVal W) =
+      hX.morseLatourPath h hf hc (hdense x) v := by
+  rw [regionLatourPath, MoorePath.codRestrictFamily_apply, MoorePath.map_subtypeVal_codRestrict]
+
+/-- The Moore path in `W` of a broken half-trajectory leaving `x` starts at `x`. -/
+@[simp]
+theorem source_regionLatourPath (x : criticalPointsIn 𝓘(ℝ, E) f W)
+    (v : hX.morseLatourCell c x) :
+    (hX.regionLatourPath hf hdense hW hc h x v).source = ⟨x, x.property⟩ := by
+  refine Subtype.ext ?_
+  rw [regionLatourPath, MoorePath.codRestrictFamily_apply, MoorePath.coe_source_codRestrict,
+    source_morseLatourPath]
+
+/-- The Moore path in `W` of a point `(y, w)` of a Latour cell ends at `y`. -/
+@[simp]
+theorem coe_target_regionLatourPath (x : criticalPointsIn 𝓘(ℝ, E) f W)
+    (v : hX.morseLatourCell c x) :
+    ((hX.regionLatourPath hf hdense hW hc h x v).target : M) = v.val.1 := by
+  rw [regionLatourPath, MoorePath.codRestrictFamily_apply, MoorePath.coe_target_codRestrict,
+    target_morseLatourPath]
+
+/-- **The Moore paths in `W` concatenate along the composition maps** of the Latour cells. -/
+theorem regionLatourPath_morseLatourCellComp (x q : criticalPointsIn 𝓘(ℝ, E) f W)
+    (u : hX.morseBrokenTrajectorySpace c x q) (v : hX.morseLatourCell c q) :
+    hX.regionLatourPath hf hdense hW hc h x (hX.morseLatourCellComp hc x q (u, v)) =
+      (hX.regionLevelPath hf hdense hW x q u).trans (hX.regionLatourPath hf hdense hW hc h q v)
+        ((hX.target_regionLevelPath hf hdense hW x q u).trans
+          (hX.source_regionLatourPath hf hdense hW hc h q v).symm) := by
+  refine MoorePath.map_subtypeVal_injective ?_
+  rw [MoorePath.map_trans]
+  simp only [map_subtypeVal_regionLatourPath, map_subtypeVal_regionLevelPath]
+  exact hX.morseLatourPath_morseLatourCellComp hf hc hdense u v h
+
+include hW in
+/-- **A broken half-trajectory of `-X` ending in a saturated region of `f` lies in it**: read
+backwards, it is a broken half-trajectory of `X` starting in the region. -/
+theorem symm_morseLatourPath_neg_apply_mem (r : criticalPoints 𝓘(ℝ, E) f)
+    (w : (hX.neg hf).morseLatourCell (-c) r) (hw : w.val.1 ∈ W) (t : NNReal) :
+    ((hX.neg hf).morseLatourPath (h.neg hf) hf.neg (neg_apply_ne_of_forall_criticalPoints_ne hc)
+      (Ioo_neg_apply_subset_closure_range_neg hdense r) w).symm t ∈ W := by
+  refine MoorePath.apply_mem_of_isSublevelSaturated hW
+    (by rwa [MoorePath.source_symm, target_morseLatourPath]) (fun s ↦ ?_) _
+  rw [MoorePath.source_symm, target_morseLatourPath, MoorePath.symm_apply]
+  exact neg_le_neg_iff.1 ((hX.neg hf).apply_morseLatourPath_mem_Icc (h.neg hf) hf.neg
+    (neg_apply_ne_of_forall_criticalPoints_ne hc)
+    (Ioo_neg_apply_subset_closure_range_neg hdense r) w _).1
+
+/-- **The Moore paths of the broken half-trajectories ending at a critical point** `r` in a
+saturated region `W`, as Moore paths of the subspace `W`: the half-trajectories of `-X` leaving `r`
+whose end lies in `W`, read backwards. -/
+def regionNegLatourPath (r : criticalPointsIn 𝓘(ℝ, E) f W) :
+    C({w : (hX.neg hf).morseLatourCell (-c) r // w.val.1 ∈ W}, MoorePath W) :=
+  MoorePath.codRestrictFamily
+    ⟨fun w ↦ ((hX.neg hf).morseLatourPath (h.neg hf) hf.neg
+      (neg_apply_ne_of_forall_criticalPoints_ne hc)
+      (Ioo_neg_apply_subset_closure_range_neg hdense r) w.val).symm,
+      ((map_continuous _).comp continuous_subtypeVal).moorePath_symm⟩ W
+    fun w ↦ hX.symm_morseLatourPath_neg_apply_mem hf hdense hW hc h r w.val w.property
+
+/-- Included in `M`, the Moore path in `W` of a broken half-trajectory ending at `r` is the reversed
+Moore path of the half-trajectory of `-X`. -/
+@[simp]
+theorem map_subtypeVal_regionNegLatourPath (r : criticalPointsIn 𝓘(ℝ, E) f W)
+    (w : {w : (hX.neg hf).morseLatourCell (-c) r // w.val.1 ∈ W}) :
+    (hX.regionNegLatourPath hf hdense hW hc h r w).map (.subtypeVal W) =
+      ((hX.neg hf).morseLatourPath (h.neg hf) hf.neg
+        (neg_apply_ne_of_forall_criticalPoints_ne hc)
+        (Ioo_neg_apply_subset_closure_range_neg hdense r) w.val).symm := by
+  rw [regionNegLatourPath, MoorePath.codRestrictFamily_apply,
+    MoorePath.map_subtypeVal_codRestrict, ContinuousMap.coe_mk]
+
+/-- The Moore path in `W` of a broken half-trajectory ending at `r` starts at the end of the
+half-trajectory of `-X`. -/
+@[simp]
+theorem source_regionNegLatourPath (r : criticalPointsIn 𝓘(ℝ, E) f W)
+    (w : {w : (hX.neg hf).morseLatourCell (-c) r // w.val.1 ∈ W}) :
+    (hX.regionNegLatourPath hf hdense hW hc h r w).source = ⟨w.val.val.1, w.property⟩ :=
+  Subtype.ext <| by
+    rw [regionNegLatourPath, MoorePath.codRestrictFamily_apply, MoorePath.coe_source_codRestrict,
+      ContinuousMap.coe_mk, MoorePath.source_symm, target_morseLatourPath]
+
+/-- The Moore path in `W` of a broken half-trajectory ending at `r` ends at `r`. -/
+@[simp]
+theorem target_regionNegLatourPath (r : criticalPointsIn 𝓘(ℝ, E) f W)
+    (w : {w : (hX.neg hf).morseLatourCell (-c) r // w.val.1 ∈ W}) :
+    (hX.regionNegLatourPath hf hdense hW hc h r w).target = ⟨r, r.property⟩ :=
+  Subtype.ext <| by
+    rw [regionNegLatourPath, MoorePath.codRestrictFamily_apply, MoorePath.coe_target_codRestrict,
+      ContinuousMap.coe_mk, MoorePath.target_symm, source_morseLatourPath]
+
+/-- **The Moore paths of the broken half-trajectories ending at a critical point of a saturated
+region concatenate** along the composition maps of the Latour cells of `-X`: a half-trajectory `w`
+ending at `y`, followed by a broken trajectory `b` from `y` to `z`, runs along the Moore path of `w`
+and then along that of `b`. -/
+theorem regionNegLatourPath_morseLatourCellComp (y z : criticalPointsIn 𝓘(ℝ, E) f W)
+    (w : {w : (hX.neg hf).morseLatourCell (-c) y // w.val.1 ∈ W})
+    (b : hX.morseBrokenTrajectorySpace c y z) :
+    hX.regionNegLatourPath hf hdense hW hc h z
+        ⟨(hX.neg hf).morseLatourCellComp (neg_apply_ne_of_forall_criticalPoints_ne hc)
+          (Set.equivOfEq criticalPoints_neg.symm z) (Set.equivOfEq criticalPoints_neg.symm y)
+          (hX.morseBrokenTrajectorySpaceNegHomeomorph hf c y z b, w.val),
+          by rw [coe_morseLatourCellComp_apply]; exact w.property⟩ =
+      (hX.regionNegLatourPath hf hdense hW hc h y w).trans
+        (hX.regionLevelPath hf hdense hW y z b)
+        (by rw [target_regionNegLatourPath, source_regionLevelPath]) := by
+  refine MoorePath.map_subtypeVal_injective ?_
+  rw [MoorePath.map_trans]
+  simp only [map_subtypeVal_regionNegLatourPath, map_subtypeVal_regionLevelPath]
+  exact hX.symm_morseLatourPath_neg_morseLatourCellComp h hf hc hdense y z w.val b
+
+end Latour
+
 end IsAdaptedPseudoGradient
 
 end Trajectory
@@ -212,6 +364,15 @@ variable [Countable ι] (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale)
 
 /-! ### Continuation configurations starting in a saturated region -/
 
+include hW₀ hφ h₀ hf₀ hc₀ hdense₀ in
+/-- The point at which the two halves of a continuation configuration from a critical point in
+`W₀` meet lies in `W₁`, when `φ` maps `W₀` into `W₁`. -/
+theorem snd_val_fst_mem_of_mapsTo {p : criticalPoints 𝓘(ℝ, E) f₀} {r : M'} (hp : (p : M) ∈ W₀)
+    (w : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) : w.val.2.val.1 ∈ W₁ := by
+  rw [← mem_morseContinuationSpace.1 w.property,
+    ← hX₀.target_morseLatourPath h₀ hf₀ hc₀ (hdense₀ p) w.val.1, MoorePath.target_def]
+  exact hφ (hX₀.morseLatourPath_apply_mem hf₀ hW₀ hc₀ h₀ (hdense₀ p) hp w.val.1 _)
+
 include hW₀ hW₁ hφ in
 /-- **A continuation configuration starting in a saturated region stays in the regions**: when `φ`
 maps `W₀` into `W₁`, the Moore path in `M'` of a configuration along `φ` from a critical point in
@@ -220,29 +381,15 @@ theorem morseContinuationPath_apply_mem {p : criticalPoints 𝓘(ℝ, E) f₀}
     (r : criticalPoints 𝓘(ℝ, E') f₁) (hp : (p : M) ∈ W₀)
     (w : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) (t : NNReal) :
     hX₀.morseContinuationPath φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ p r w t ∈ W₁ := by
-  -- The half-trajectory of `X₀` stays in `W₀`; in particular its end lies in `W₀`.
-  have hleft (s : NNReal) :
-      hX₀.morseLatourPath h₀ hf₀ hc₀ (hdense₀ p) w.val.1 s ∈ W₀ :=
-    MoorePath.apply_mem_of_isSublevelSaturated hW₀ (by rwa [source_morseLatourPath])
-      (fun s ↦ by
-        rw [source_morseLatourPath]
-        exact (hX₀.apply_morseLatourPath_mem_Icc h₀ hf₀ hc₀ (hdense₀ p) w.val.1 s).2) s
-  have hend : w.val.2.val.1 ∈ W₁ := by
-    rw [← mem_morseContinuationSpace.1 w.property,
-      ← hX₀.target_morseLatourPath h₀ hf₀ hc₀ (hdense₀ p) w.val.1, MoorePath.target_def]
-    exact hφ (hleft _)
+  -- The half-trajectory of `X₀` stays in `W₀`.
+  have hleft := hX₀.morseLatourPath_apply_mem hf₀ hW₀ hc₀ h₀ (hdense₀ p) hp w.val.1
   rw [morseContinuationPath_apply, MoorePath.trans_apply]
   split_ifs
   · rw [MoorePath.map_apply]
     exact hφ (hleft t)
-  · -- The reversed half-trajectory of `-X₁` starts at the image of this end, and `f₁` does not
-    -- rise along it.
-    refine MoorePath.apply_mem_of_isSublevelSaturated hW₁
-      (by rwa [MoorePath.source_symm, target_morseLatourPath]) (fun s ↦ ?_) _
-    rw [MoorePath.source_symm, target_morseLatourPath, MoorePath.symm_apply]
-    exact neg_le_neg_iff.1 ((hX₁.neg hf₁).apply_morseLatourPath_mem_Icc (h₁.neg hf₁) hf₁.neg
-      (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
-      (Ioo_neg_apply_subset_closure_range_neg hdense₁ r) w.val.2 _).1
+  · -- The reversed half-trajectory of `-X₁` starts at the image of this end.
+    exact hX₁.symm_morseLatourPath_neg_apply_mem hf₁ hdense₁ hW₁ hc₁ h₁ r w.val.2
+      (hX₀.snd_val_fst_mem_of_mapsTo φ hX₁ hf₁ hW₀ hφ h₀ hf₀ hc₀ hdense₀ hp w) _
 
 include hf₀ hc₀ hc₁ hdense₀ hdense₁ hW₀ hW₁ hφ h₀ h₁ in
 /-- **No continuation configuration leaves the saturated regions**: when `φ` maps `W₀` into `W₁`,

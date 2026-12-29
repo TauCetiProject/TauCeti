@@ -54,6 +54,7 @@ general: for the bounded operators on an infinite-dimensional separable Hilbert 
 * `TauCeti.ProjectionMonoid.mk_eq_zero_iff`: a projection has class zero exactly when it is zero.
 * `TauCeti.ProjectionMonoid.mk_one`: over a unital star ring, the identity matrix of size `n` has
   class `n • [1]`.
+* `TauCeti.ProjectionMonoid.mk_fin_two_of_one_zero_zero_zero`: `[diag(1, 0)] = [1]`.
 * `TauCeti.ProjectionMonoid.mk_add_mk_one_sub`: over a ring, `[p] + [1 - p] = [1]`.
 * `TauCeti.ProjectionMonoid.mk_mul_mul_star`: unitary conjugation does not change the class.
 * `TauCeti.ProjectionMonoid.map_id` and `TauCeti.ProjectionMonoid.map_comp`: functoriality.
@@ -374,6 +375,18 @@ theorem mk_one {A : Type*} [Semiring A] [StarRing A] [DecidableEq m] :
   rw [reindex_apply, submatrix_one_equiv] at e
   rw [← h]
   exact mk_eq_mk e
+
+/-- The class of `diag(1, 0)` is the class `[1]` of the identity matrix of size one. -/
+theorem mk_fin_two_of_one_zero_zero_zero {A : Type*} [Semiring A] [StarRing A] :
+    mk (!![1, 0; 0, 0] : Matrix (Fin 2) (Fin 2) A) isStarProjection_fin_two_of_one_zero_zero_zero =
+      mk (1 : Matrix (Fin 1) (Fin 1) A) (.one _) := by
+  have h : (!![1, 0; 0, 0] : Matrix (Fin 2) (Fin 2) A) = single 0 0 1 := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp
+  refine mk_eq_mk ?_
+  rw [h]
+  -- `convert` identifies the two decidable equalities on `Fin 1` that define the identity matrix.
+  convert isMurrayVonNeumannEquivalent_single_one_one (n := Fin 1) (0 : Fin 2)
 
 /-- Over a ring, the classes of a projection `p` and of its complement `1 - p` add up to the class
 of the identity matrix. -/

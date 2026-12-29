@@ -20,8 +20,9 @@ homomorphism lemmas for matrix units `Matrix.single i j c`.
 
 ## Main results
 
-* `Matrix.single_eq_smul_single_one` and `Matrix.smul_vecMulVec_single_single`: scaling and
-  outer-product expressions for `Matrix.single i j c`.
+* `Matrix.single_eq_smul_single_one`, `Matrix.vecMulVec_single_single` and
+  `Matrix.smul_vecMulVec_single_single`: scaling and outer-product expressions for
+  `Matrix.single i j c`.
 * `Matrix.eq_single_of_subsingleton`: a `1 × 1` matrix is `Matrix.single i j` of its entry.
 * `Matrix.single_mul_apply`, `Matrix.mul_single_apply`, `Matrix.single_mul_single_eq_ite`,
   `Matrix.mul_single_mul_apply`, and `Matrix.one_add_single_mul_one_add_single_of_ne`: entrywise
@@ -70,6 +71,15 @@ theorem eq_single_of_subsingleton {m n α : Type*} [Zero α] [DecidableEq m] [De
     M = single i j (M i j) :=
   ext fun a b ↦ by
     rw [Subsingleton.elim a i, Subsingleton.elim b j, single_apply_same]
+
+/-- The outer product of two scaled coordinate vectors is a scaled matrix unit. -/
+@[simp]
+theorem vecMulVec_single_single {m n R : Type*} [MulZeroClass R] [DecidableEq m] [DecidableEq n]
+    (i : m) (j : n) (a b : R) :
+    vecMulVec (Pi.single i a) (Pi.single j b) = single i j (a * b) := by
+  ext k l
+  rcases eq_or_ne k i with rfl | hk <;> rcases eq_or_ne l j with rfl | hl <;>
+    simp [vecMulVec_apply, *, Ne.symm]
 
 /-- A scaled outer product of two coordinate vectors is a matrix unit. -/
 theorem smul_vecMulVec_single_single {m n R : Type*} [MulZeroOneClass R]
