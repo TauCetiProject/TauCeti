@@ -28,18 +28,22 @@ such set monochromatic.
 
 ## Main results
 
-* `Matrix.IsPartitionRegular.fromBlocks`, `Matrix.isPartitionRegular_fromBlocks_iff`: the
-  block-diagonal system of two systems is partition regular exactly when both are.
+* `Matrix.IsPartitionRegular.fromBlocks`,
+  `Matrix.isPartitionRegular_fromBlocks_zero₁₂_zero₂₁_iff`: the block-diagonal system of two
+  systems is partition regular exactly when both are.
 * `Matrix.IsPartitionRegular.blockDiagonal'`, `Matrix.isPartitionRegular_blockDiagonal'_iff`: the
   same for a finite family of systems.
-* `Matrix.columnsCondition_fromBlocks_iff`, `Matrix.columnsCondition_blockDiagonal'_iff`: the
-  corresponding statements for the columns condition.
+* `Matrix.columnsCondition_fromBlocks_zero₁₂_zero₂₁_iff`,
+  `Matrix.columnsCondition_blockDiagonal'_iff`: the corresponding statements for the columns
+  condition.
 * `TauCeti.exists_color_forall_isPartitionRegular`: for every colouring `χ : ℕ → κ` of the
   positive integers with finitely many colours, some colour class contains a positive solution of
   every partition regular system.
-* Checks: `Matrix.not_isPartitionRegular_fromBlocks_schur_two_neg_one`, and
-  `TauCeti.not_exists_schur_solution_of_forall_mem_two_three`: under the colouring with colour
-  class `{2, 3}` and its complement, Schur's equation has no solution in `{2, 3}`.
+* Checks: `Matrix.not_isPartitionRegular_fromBlocks_schur_two_neg_one`;
+  `TauCeti.not_exists_schur_solution_forall_eq_two_or_three`, Schur's equation has no positive
+  solution with all entries in `{2, 3}`; and
+  `TauCeti.exists_schur_solution_forall_ne_two_and_ne_three`, it has one with no entry in
+  `{2, 3}`.
 
 ## References
 
@@ -88,7 +92,7 @@ theorem IsPartitionRegular.fromBlocks {A : Matrix ι κ ℚ} {B : Matrix ι' κ'
 
 /-- A system `fromBlocks A 0 0 B` in two disjoint sets of variables is partition regular exactly
 when both `A` and `B` are. -/
-theorem isPartitionRegular_fromBlocks_iff {A : Matrix ι κ ℚ} {B : Matrix ι' κ' ℚ} :
+theorem isPartitionRegular_fromBlocks_zero₁₂_zero₂₁_iff {A : Matrix ι κ ℚ} {B : Matrix ι' κ' ℚ} :
     (fromBlocks A 0 0 B).IsPartitionRegular ↔ A.IsPartitionRegular ∧ B.IsPartitionRegular := by
   refine ⟨fun h ↦ ⟨isPartitionRegular_iff.2 fun r χ ↦ ?_, isPartitionRegular_iff.2 fun r χ ↦ ?_⟩,
     fun h ↦ h.1.fromBlocks h.2⟩
@@ -100,9 +104,10 @@ theorem isPartitionRegular_fromBlocks_iff {A : Matrix ι κ ℚ} {B : Matrix ι'
       ((fromBlocks_zero₁₂_zero₂₁_mulVec_eq_zero_iff _ _ _).1 hAx).2, fun i j ↦ hχ _ _⟩
 
 /-- The columns condition holds for `fromBlocks A 0 0 B` exactly when it holds for `A` and `B`. -/
-theorem columnsCondition_fromBlocks_iff {A : Matrix ι κ ℚ} {B : Matrix ι' κ' ℚ} :
+theorem columnsCondition_fromBlocks_zero₁₂_zero₂₁_iff {A : Matrix ι κ ℚ} {B : Matrix ι' κ' ℚ} :
     (fromBlocks A 0 0 B).ColumnsCondition ↔ A.ColumnsCondition ∧ B.ColumnsCondition := by
-  simp only [← isPartitionRegular_iff_columnsCondition, isPartitionRegular_fromBlocks_iff]
+  simp only [← isPartitionRegular_iff_columnsCondition,
+    isPartitionRegular_fromBlocks_zero₁₂_zero₂₁_iff]
 
 section BlockDiagonal
 
@@ -147,7 +152,7 @@ restrict to solutions of `2 x = y`. -/
 theorem not_isPartitionRegular_fromBlocks_schur_two_neg_one :
     ¬ (fromBlocks !![1, 1, -1] 0 0 !![2, -1] :
       Matrix (Fin 1 ⊕ Fin 1) (Fin 3 ⊕ Fin 2) ℚ).IsPartitionRegular := fun h ↦
-  not_isPartitionRegular_two_neg_one (isPartitionRegular_fromBlocks_iff.1 h).2
+  not_isPartitionRegular_two_neg_one (isPartitionRegular_fromBlocks_zero₁₂_zero₂₁_iff.1 h).2
 
 end Matrix
 
@@ -171,15 +176,15 @@ theorem exists_color_forall_isPartitionRegular {κ : Type*} [Finite κ] (χ : �
   obtain ⟨x, hx, hAx, hχ⟩ := (Matrix.IsPartitionRegular.blockDiagonal' hA).exists_mono χ
   have hres (c : κ) : A c *ᵥ (fun j ↦ (x ⟨c, j⟩ : ℚ)) = 0 :=
     (Matrix.blockDiagonal'_mulVec_eq_zero_iff _ _).1 hAx c
+  -- Some block has a variable, by the counterexample for the arbitrary colour `χ 0`. All entries
+  -- of `x` have the colour of its value, contradicting the counterexample for that colour.
   obtain ⟨i, -⟩ := hno (χ 0) _ (fun _ ↦ hx _) (hres _)
   obtain ⟨j, hj⟩ := hno (χ (x ⟨χ 0, i⟩)) _ (fun _ ↦ hx _) (hres _)
   exact hj (hχ _ _)
 
-/-- Check: under the colouring of the positive integers with colour class `{2, 3}` and its
-complement, Schur's equation `x₀ + x₁ = x₂` has no positive solution in `{2, 3}`. It has the
-solution `4 + 4 = 8` in the other class, which is therefore the colour that
-`exists_color_forall_isPartitionRegular` produces for this colouring. -/
-theorem not_exists_schur_solution_of_forall_mem_two_three :
+/-- Check: Schur's equation `x₀ + x₁ = x₂` has no positive solution with all entries in
+`{2, 3}`. -/
+theorem not_exists_schur_solution_forall_eq_two_or_three :
     ¬ ∃ x : Fin 3 → ℕ, (∀ i, 0 < x i) ∧
       (!![1, 1, -1] : Matrix (Fin 1) (Fin 3) ℚ) *ᵥ (fun i ↦ (x i : ℚ)) = 0 ∧
       ∀ i, x i = 2 ∨ x i = 3 := by
@@ -189,5 +194,13 @@ theorem not_exists_schur_solution_of_forall_mem_two_three :
   have := hx 1
   have := hx 2
   omega
+
+/-- Check: Schur's equation `x₀ + x₁ = x₂` has a positive solution with no entry in `{2, 3}`,
+namely `4 + 4 = 8`. -/
+theorem exists_schur_solution_forall_ne_two_and_ne_three :
+    ∃ x : Fin 3 → ℕ, (∀ i, 0 < x i) ∧
+      (!![1, 1, -1] : Matrix (Fin 1) (Fin 3) ℚ) *ᵥ (fun i ↦ (x i : ℚ)) = 0 ∧
+      ∀ i, x i ≠ 2 ∧ x i ≠ 3 :=
+  ⟨![4, 4, 8], by decide, (schur_mulVec_natCast_eq_zero_iff _).2 rfl, by decide⟩
 
 end TauCeti
