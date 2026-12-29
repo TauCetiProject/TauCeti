@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.ContinuousMap.CodRestrict
 public import TauCeti.Topology.Homotopy.HomotopyGroup.HomotopyEquiv
 public import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace
 
@@ -64,12 +65,15 @@ equivalence, is `ContinuousMap.IsWeakHomotopyEquivalence.homotopyEquiv` in
   `ContinuousMap.IsWeakHomotopyEquivalence.precomp_iff`,
   `ContinuousMap.IsWeakHomotopyEquivalence.comp_comp_iff`: invariance under homotopy, composition,
   and left, right, and two-sided cancellation (two out of three).
+* `ContinuousMap.IsWeakHomotopyEquivalence.of_comp_of_comp`: two out of six.
 * `ContinuousMap.IsWeakHomotopyEquivalence.of_retract`: a retract of a weak homotopy equivalence is
   a weak homotopy equivalence.
 * `ContinuousMap.isWeakHomotopyEquivalence_of_subsingleton_homotopyGroup`,
   `ContinuousMap.isWeakHomotopyEquivalence_of_contractibleSpace`: every map between path-connected
   spaces with trivial positive-dimensional homotopy groups (in particular, between contractible
   spaces) is a weak homotopy equivalence.
+* `Topology.IsEmbedding.isWeakHomotopyEquivalence_codRestrict`: an embedding is a weak homotopy
+  equivalence onto its image.
 * `ContinuousMap.IsWeakHomotopyEquivalence.forall_surjective_map_iff_of_comp_eq`,
   `ContinuousMap.IsWeakHomotopyEquivalence.forall_injective_map_iff_of_comp_eq`: in a square
   `g ∘ i = j ∘ f` with `f` and `g` weak homotopy equivalences, `j` induces surjections
@@ -315,6 +319,22 @@ theorem comp_comp_iff {W : Type*} [TopologicalSpace W] {h : C(W, X)}
     (hh : h.IsWeakHomotopyEquivalence) (hg : g.IsWeakHomotopyEquivalence) :
     (g.comp (f.comp h)).IsWeakHomotopyEquivalence ↔ f.IsWeakHomotopyEquivalence :=
   hg.postcomp_iff.trans hh.precomp_iff
+
+/-- **Two out of six.** If `g ∘ f` and `h ∘ g` are weak homotopy equivalences, then so is the common
+factor `g`. Hence so are `f`, `h` and `h ∘ g ∘ f`, by two out of three. -/
+theorem of_comp_of_comp {W : Type*} [TopologicalSpace W] {h : C(Z, W)}
+    (hgf : (g.comp f).IsWeakHomotopyEquivalence) (hhg : (h.comp g).IsWeakHomotopyEquivalence) :
+    g.IsWeakHomotopyEquivalence where
+  exists_joined z := by
+    obtain ⟨x, hx⟩ := hgf.exists_joined z
+    exact ⟨f x, hx⟩
+  bijective n y := by
+    -- As `h ∘ g` is injective on path components, `y` is joined to a point `f x`.
+    obtain ⟨x, hx⟩ := hgf.exists_joined (g y)
+    obtain ⟨γ⟩ : Joined (f x) y := hhg.joined_iff.1 (hx.map h.continuous)
+    refine (g.bijective_map_iff_of_path γ).1 ⟨?_, ?_⟩
+    · exact .of_comp (HomotopyGroup.map_comp_map h rfl g rfl ▸ (hhg.bijective n (f x)).injective)
+    · exact .of_comp (HomotopyGroup.map_comp_map g rfl f rfl ▸ (hgf.bijective n x).surjective)
 
 /-- **Retracts.** A retract of a weak homotopy equivalence is a weak homotopy equivalence: if
 `f : X → Y` is a retract of `g : X' → Y'`, through `i : X → X'` and `j : Y → Y'` with retractions
@@ -569,3 +589,13 @@ theorem Homeomorph.isWeakHomotopyEquivalence_comp_comp_iff {X Y X' Y' : Type*}
     (eY.toContinuousMap.comp (f.comp eX.toContinuousMap)).IsWeakHomotopyEquivalence ↔
       f.IsWeakHomotopyEquivalence :=
   eX.isWeakHomotopyEquivalence.comp_comp_iff eY.isWeakHomotopyEquivalence
+
+/-- An embedding with image `U` is a weak homotopy equivalence onto `U`. -/
+theorem Topology.IsEmbedding.isWeakHomotopyEquivalence_codRestrict {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {f : C(X, Y)} (hf : IsEmbedding f) {U : Set Y}
+    (hU : Set.range f = U) (h : ∀ x, f x ∈ U) :
+    (f.codRestrict U h).IsWeakHomotopyEquivalence := by
+  subst hU
+  convert hf.toHomeomorph.isWeakHomotopyEquivalence using 1
+  ext x
+  simp

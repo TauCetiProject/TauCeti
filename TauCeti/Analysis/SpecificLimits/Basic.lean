@@ -27,14 +27,17 @@ inverse powers `((n + 1) ^ k)⁻¹` in an Archimedean ordered semifield, with th
 limit under the correction `d / (n + 1)`, with the equality of the averaged limits `n⁻¹ b n`
 and `n⁻¹ a n` of two real sequences with `a (n + 1) - b n` bounded, with the limit of `C / n`
 from above for `0 < C`, with the bound `y ≤ M` for a number that is at most `max M (r ^ n)` for
-all `n`, with the invariance of a sublevel set `u < r` under a contraction
-that holds only on it, and with the comparison, for large `s`, of a finite sum of powers
-`(c + d_j s + 1) ^ n` of natural numbers with `N (s + 1) ^ n`.
+all `n`, with the affine bound `u n ≤ c n + C` for a sequence with `u n / n → L < c`, with the
+divergence of `A r` when `a ⌈A r⌉₊ / r` has a nonzero limit, with the invariance of a sublevel set
+`u < r` under a contraction that holds only on it, and with the comparison, for large `s`, of a
+finite sum of powers `(c + d_j s + 1) ^ n` of natural numbers with `N (s + 1) ^ n`.
 
 ## Main results
 
 * `TauCeti.eventually_natCast_lt_two_mul`: a natural sequence asymptotic to its index is
   eventually less than twice the index.
+* `TauCeti.exists_le_mul_add_of_tendsto_div`: if `u n / n → L` and `L < c`, then
+  `u n ≤ c n + C` for some `C` and every `n`.
 
 * `TauCeti.tendsto_atTop_of_eventually_geom_le`: if `1 < c`, `c * v m ≤ v (m + 1)` eventually,
   and `0 < v m` frequently, then `v n → +∞`.
@@ -67,6 +70,8 @@ that holds only on it, and with the comparison, for large `s`, of a finite sum o
   `(u - b) / a → z`.
 * `Filter.Tendsto.exists_int_forall_tendsto_add_mul_add_sub_div`: the lattices `c + δℤ` contain
   points `p` with `(p + x - b) / a → z` for every fixed `x`.
+* `Filter.Tendsto.tendsto_atTop_of_natCeil_div`: if `a ⌈A r⌉₊ / r` has a nonzero limit as `r → ∞`,
+  then `A r → ∞`.
 * `TauCeti.le_of_forall_le_max_pow`: if `0 ≤ M`, `0 ≤ r < 1` and `y ≤ max M (r ^ n)` for all `n`,
   then `y ≤ M`.
 * `TauCeti.tendsto_const_div_atTop_nhdsGT_zero_nat`: `C / n → 0+` for `0 < C`. This refines
@@ -94,6 +99,18 @@ theorem eventually_natCast_lt_two_mul {k : ℕ → ℕ}
     ∀ᶠ l : ℕ in atTop, (k l : ℝ) < 2 * l := by
   filter_upwards [(tendsto_order.1 hk).2 2 one_lt_two, eventually_gt_atTop 0] with l h hl
   exact (div_lt_iff₀ (Nat.cast_pos.2 hl)).1 h
+
+/-- **Affine bound from a linear rate.** If `u n / n → L`, for instance by Fekete's lemma, then for
+every `c > L` the sequence is at most `c n` up to an additive constant: `u n ≤ c n + C` for some `C`
+and every `n`. -/
+theorem exists_le_mul_add_of_tendsto_div {u : ℕ → ℝ} {L c : ℝ}
+    (h : Tendsto (fun n : ℕ ↦ u n / n) atTop (nhds L)) (hc : L < c) :
+    ∃ C, ∀ n : ℕ, u n ≤ c * n + C := by
+  have hle : ∀ᶠ n : ℕ in atTop, u n - c * n ≤ 0 := by
+    filter_upwards [h.eventually (gt_mem_nhds hc), eventually_gt_atTop 0] with n hn hn0
+    exact sub_nonpos.2 ((div_lt_iff₀ (Nat.cast_pos.2 hn0)).1 hn).le
+  obtain ⟨C, hC⟩ := (isBoundedUnder_of_eventually_le hle).bddAbove_range
+  exact ⟨C, fun n ↦ sub_le_iff_le_add'.1 (hC ⟨n, rfl⟩)⟩
 
 /-- If `1 < c`, `c * v m ≤ v (m + 1)` eventually, and `0 < v m` frequently, then `v n → +∞` as
 `n → ∞`. -/
@@ -416,6 +433,18 @@ theorem _root_.Filter.Tendsto.exists_int_forall_tendsto_add_mul_add_sub_div {ι 
   refine ⟨m, fun x ↦ ha.sub_div_of_abs_sub_le (C := |δ| + |x|) (.of_forall fun i ↦ ?_)⟩
   obtain ⟨h₁, h₂⟩ := hm i
   exact abs_le.2 ⟨by linarith [neg_abs_le x, abs_nonneg δ], by linarith [le_abs_self x]⟩
+
+/-- If `a ⌈A r⌉₊ / r` has a nonzero limit, then `A r → ∞`. -/
+theorem _root_.Filter.Tendsto.tendsto_atTop_of_natCeil_div {a A : ℕ → ℝ} {c : ℝ}
+    (hA : Tendsto (fun r : ℕ ↦ a ⌈A r⌉₊ / r) atTop (nhds c)) (hc : c ≠ 0) :
+    Tendsto A atTop atTop := by
+  have h1 : Tendsto (fun r : ℕ ↦ |a ⌈A r⌉₊|) atTop atTop :=
+    tendsto_natCast_atTop_atTop.num (abs_pos.2 hc) (by simpa [abs_div] using hA.abs)
+  have h2 : Tendsto (fun r ↦ ⌈A r⌉₊) atTop atTop :=
+    (h1.mono_right atTop_le_cofinite).of_tendsto_comp (g := fun k ↦ |a k|)
+      ((comap_cofinite_le _).trans_eq Nat.cofinite_eq_atTop)
+  exact tendsto_atTop.2 fun b ↦ (h2.eventually_gt_atTop ⌈b⌉₊).mono fun r hr ↦
+    (Nat.ceil_mono.reflect_lt hr).le
 
 /-- Let `S` be a finite set and let `d j`, `c`, `n` and `N` be natural numbers. If
 `∑ j ∈ S, d j ^ n < N`, then `∑ j ∈ S, (c + d j * s + 1) ^ n < N * (s + 1) ^ n` for all

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Asymptotics.Defs
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Complex.Exponential
+public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
@@ -15,6 +17,7 @@ import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Analysis.InnerProductSpace.SquaredDistance
 
 /-!
 # Elementary Gaussian bounds and derivatives
@@ -54,6 +57,8 @@ derivatives of `w ↦ exp (a (w - b)²)` and `w ↦ exp (z w - w²/2)`.
   `TauCeti.tendstoUniformly_exp_ofReal_mul_add_mul_I_sq_smul`: cocompact decay and uniform damping.
 * `TauCeti.hasDerivAt_exp_neg_sq_div_two`, `TauCeti.hasDerivAt_exp_sq_div_two`: the derivatives
   of the standard Gaussian weight `e^{-x²/2}` and of its reciprocal `e^{x²/2}`.
+* `TauCeti.hasDerivAt_exp_neg_mul_sq`, `TauCeti.iteratedDeriv_two_exp_neg_mul_sq`: the first two
+  derivatives of `e^{-bx²}`.
 * `TauCeti.hasDerivAt_mul_pow_mul_exp`: the derivative of the monomial-weighted Gaussian
   `c τ^d exp (-τ² r / 2)` at `τ ≠ 0`.
 * `Complex.hasDerivAt_cexp_mul_sub_sq`: the complex derivative of `w ↦ exp (a (w - b)²)`, for
@@ -61,12 +66,14 @@ derivatives of `w ↦ exp (a (w - b)²)` and `w ↦ exp (z w - w²/2)`.
   `w ↦ exp (-(z + w)² / 2)` are the cases `a = -c²`, `b = t` and `a = -1/2`, `b = -z`.
 * `Complex.hasDerivAt_cexp_mul_sub_sq_div_two`: the complex derivative of `w ↦ exp (z w - w²/2)`,
   the generating function of the probabilists' Hermite polynomials.
+* `Complex.hasFDerivAt_cexp_mul_inner_add_mul_norm_sub_sq`: the Fréchet derivative of the
+  modulated Gaussian factor `x ↦ exp (κ ⟪x, z⟫ + β ‖x - y‖²)` on a real inner product space.
 -/
 
 public section
 
 open Asymptotics Filter
-open scoped Nat Topology
+open scoped Nat Topology InnerProductSpace
 
 namespace TauCeti
 
@@ -323,6 +330,23 @@ theorem hasDerivAt_exp_sq_div_two (x : ℝ) :
   convert ((hasDerivAt_pow 2 x).div_const 2).exp using 1
   ring
 
+/-- The derivative of the Gaussian weight `e^{-bx²}` is `-2bx e^{-bx²}`. -/
+theorem hasDerivAt_exp_neg_mul_sq (b x : ℝ) :
+    HasDerivAt (fun u : ℝ => Real.exp (-b * u ^ 2)) (-2 * b * x * Real.exp (-b * x ^ 2)) x := by
+  have h := (hasFDerivAt_exp_neg_mul_norm_sub_sq b (0 : ℝ) x).hasDerivAt
+  simp only [sub_zero, Real.norm_eq_abs, sq_abs] at h
+  exact h.congr_deriv (by simp; ring)
+
+/-- The second derivative of the Gaussian weight `e^{-bx²}` is `(4b²x² - 2b) e^{-bx²}`. -/
+theorem iteratedDeriv_two_exp_neg_mul_sq (b x : ℝ) :
+    iteratedDeriv 2 (fun u : ℝ => Real.exp (-b * u ^ 2)) x =
+      (4 * b ^ 2 * x ^ 2 - 2 * b) * Real.exp (-b * x ^ 2) := by
+  have h := fderiv_fderiv_exp_neg_mul_norm_sub_sq_apply b (0 : ℝ) x 1 1
+  simp only [sub_zero, Real.norm_eq_abs, sq_abs] at h
+  rw [iteratedDeriv_eq_iteratedFDeriv, iteratedFDeriv_two_apply, h]
+  simp
+  ring
+
 /-- The derivative at `τ ≠ 0` of the dilated Gaussian density `c τ^d exp (-τ² r / 2)`. -/
 theorem hasDerivAt_mul_pow_mul_exp (c r : ℝ) (d : ℕ) {τ : ℝ} (hτ : τ ≠ 0) :
     HasDerivAt (fun τ ↦ c * τ ^ d * Real.exp (-(τ ^ 2 * r) / 2))
@@ -357,5 +381,24 @@ theorem hasDerivAt_cexp_mul_sub_sq_div_two (z w : ℂ) :
     HasDerivAt (fun w : ℂ => cexp (z * w - w ^ 2 / 2)) (cexp (z * w - w ^ 2 / 2) * (z - w)) w :=
   (((hasDerivAt_id' w).const_mul z).sub ((hasDerivAt_pow 2 w).div_const 2)).cexp.congr_deriv
     (by norm_num)
+
+/-- The Fréchet derivative of the modulated Gaussian factor `x ↦ exp (κ ⟪x, z⟫ + β ‖x - y‖²)` on a
+real inner product space, for complex `κ` and `β`: in the direction `v` it multiplies the
+factor by `κ ⟪z, v⟫ + 2β ⟪x - y, v⟫`. -/
+theorem hasFDerivAt_cexp_mul_inner_add_mul_norm_sub_sq {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] (κ β : ℂ) (y z x : V) :
+    HasFDerivAt (fun w ↦ cexp (κ * ⟪w, z⟫_ℝ + β * ‖w - y‖ ^ 2))
+      (cexp (κ * ⟪x, z⟫_ℝ + β * ‖x - y‖ ^ 2) •
+        (κ • ofRealCLM.comp (innerSL ℝ z) +
+          (2 * β) • ofRealCLM.comp (innerSL ℝ (x - y)))) x := by
+  have h1 : HasFDerivAt (fun x : V ↦ ⟪x, z⟫_ℝ) (innerSL ℝ z) x := by
+    simpa [real_inner_comm] using (innerSL ℝ z).hasFDerivAt
+  have h2 := ofRealCLM.hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const y).norm_sq
+  convert (((ofRealCLM.hasFDerivAt.comp x h1).const_mul κ).add (h2.const_mul β)).cexp using 1
+  · ext w
+    simp
+  · ext v
+    simp [real_inner_comm]
+    ring
 
 end Complex

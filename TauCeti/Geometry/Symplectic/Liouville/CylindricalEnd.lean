@@ -156,9 +156,12 @@ theorem mvfderiv_liouvilleRadialCoordinate_apply (h : IsLiouvilleCompletion ω �
   -- Along the trajectory `x = ψ_t(y)` from the boundary, `r(ψ_s x) = e^{s + t} = e^s r(x)` for
   -- `s > -t`, a neighbourhood of `0`.
   obtain ⟨⟨y, t⟩, ⟨hy, ht, hyx⟩, -⟩ := h.existsUnique_flowOf_eq hZ hx
-  refine mvfderiv_apply_eq_of_comp_flowOf_eventuallyEq
-    ((h.contMDiff_of_interior_eq hZ).of_le (by simp))
-    ((h.contMDiffAt_liouvilleRadialCoordinate hZ hx).mdifferentiableAt (by simp)) ?_
+  have hZ₁ := (h.contMDiff_of_interior_eq hZ).of_le (m := 1) (by simp)
+  have hγ := isMIntegralCurveAt_flowOf hZ₁ (mem_flowDomain_zero (hZ₁ x))
+  refine (hγ.mvfderiv_apply_eq_of_comp_flowOf_eventuallyEq (a := 1)
+    ((h.contMDiffAt_liouvilleRadialCoordinate hZ hx).mdifferentiableAt (by simp)) ?_).trans
+    (one_mul _)
+  simp only [one_mul]
   filter_upwards [Ioi_mem_nhds (neg_lt_zero.2 ht)] with s hs
   rw [Function.comp_apply, ← hyx, h.flowOf_flowOf hZ,
     h.liouvilleRadialCoordinate_flowOf hZ hy (by linarith [mem_Ioi.1 hs]),

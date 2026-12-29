@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Functor.EpiMono
 public import Mathlib.CategoryTheory.Monoidal.Action.Basic
 public import Mathlib.CategoryTheory.Monoidal.Discrete
 
@@ -22,6 +23,8 @@ action functors `actionLeft D c : D ⥤ D` compose and invert.
   the inverse of the action functor of `g` is the action functor of `g⁻¹`.
 * `actionHomLeft_eq_eqToHom`: when `C` is discrete, the action of a morphism of `C` is an
   `eqToHom`.
+* `faithful_actionLeft_of_epi`: if the functors `actionRight C d` preserve epimorphisms, an
+  object of `C` mapping epimorphically onto the unit acts by a faithful functor.
 -/
 
 public section
@@ -87,6 +90,11 @@ lemma actionLeftEquivalence_inverse {G : Type*} [Group G]
     (actionLeftEquivalence D g).inverse = actionLeft D (Discrete.mk g⁻¹) := by
   rfl
 
+/-- For a left action of a group `G`, every action functor is an equivalence. -/
+instance isEquivalence_actionLeft_of_group {G : Type*} [Group G]
+    [MonoidalLeftAction (Discrete G) D] (c : Discrete G) : (actionLeft D c).IsEquivalence :=
+  (actionLeftEquivalence D c.as).isEquivalence_functor
+
 variable {D}
 
 /-- When the acting monoidal category is discrete, the action of a morphism on an object is an
@@ -96,5 +104,17 @@ lemma actionHomLeft_eq_eqToHom [IsDiscrete C] {c c' : C} (f : c ⟶ c') (d : D) 
   obtain rfl := obj_ext_of_isDiscrete f
   rw [Subsingleton.elim f (𝟙 c)]
   simp
+
+/-- If `π : P ⟶ 𝟙_ C` is an epimorphism and every functor `actionRight C d` preserves epimorphisms,
+then the action functor of `P` is faithful: a morphism `f : a ⟶ b` is determined by `P ⊴ₗ f`. -/
+theorem faithful_actionLeft_of_epi {P : C} (π : P ⟶ 𝟙_ C) [Epi π]
+    [∀ d : D, (actionRight C d).PreservesEpimorphisms] : (actionLeft D P).Faithful where
+  map_injective {a b} f g h := by
+    have : Epi (π ⊵ₗ a) := (actionRight C a).map_epi π
+    -- Both sides of `(π ⊵ₗ a ≫ (λₗ a).hom) ≫ f = P ⊴ₗ f ≫ π ⊵ₗ b ≫ (λₗ b).hom` determine `f`.
+    rw [← cancel_epi ((π ⊵ₗ a) ≫ (λₗ a).hom), Category.assoc, Category.assoc,
+      actionUnitIso_hom_naturality, actionUnitIso_hom_naturality, ← action_exchange_assoc,
+      ← action_exchange_assoc]
+    exact h =≫ _
 
 end CategoryTheory.MonoidalCategory.MonoidalLeftAction

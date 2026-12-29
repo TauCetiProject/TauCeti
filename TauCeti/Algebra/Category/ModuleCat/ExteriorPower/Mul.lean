@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.ExteriorPower
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
+import TauCeti.LinearAlgebra.ExteriorPower.TensorProduct
 
 /-!
 # Multiplication of exterior powers in the category of modules
@@ -37,14 +38,8 @@ pure wedges. -/
 lemma tensor_hom_ext {M N P : ModuleCat.{u} R} {i j : ℕ}
     {f g : M.exteriorPower i ⊗ N.exteriorPower j ⟶ P}
     (h : ∀ (x : Fin i → M) (y : Fin j → N), f (mk x ⊗ₜ mk y) = g (mk x ⊗ₜ mk y)) :
-    f = g := by
-  apply ModuleCat.hom_ext
-  apply TensorProduct.ext
-  apply _root_.exteriorPower.linearMap_ext
-  apply _root_.AlternatingMap.ext
-  intro x
-  apply _root_.exteriorPower.linearMap_ext
-  exact _root_.AlternatingMap.ext (h x)
+    f = g :=
+  ModuleCat.hom_ext (TauCeti.exteriorPower.linearMap_ext_tmul_ιMulti h)
 
 /-- Exterior multiplication, as a morphism of modules. -/
 noncomputable def mul (M : ModuleCat.{u} R) (i j : ℕ) :

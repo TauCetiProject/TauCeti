@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
@@ -16,7 +17,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Central
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Semilinear
@@ -44,6 +44,8 @@ All names are in the namespace `TauCeti.MaxUnramifiedCompletion.KottwitzSet`.
 
 * `isBasic_mk_iff`, `isBasic_mk_iff_forall_mem_centerDefiningIdeal`: the class of `b` is basic if
   and only if `ν_b` is central, or equivalently factors through the center.
+* `isBasic_mk_iff_centralizerHopfIdeal_eq_bot`: the class of `b` is basic if and only if the
+  centralizer of `ν_b` is all of `G_{Breve E}`.
 * `IsBasic.newtonHom_eq`: elements of one basic class have the same Newton morphism.
 * `isBasic_mk_one`, `isBasic_of_isCocomm`: the class of `1` is basic, and if `G` is commutative,
   then every class is basic.
@@ -54,7 +56,8 @@ All names are in the namespace `TauCeti.MaxUnramifiedCompletion.KottwitzSet`.
   `b` is basic if it has only one slope on a faithful representation, and for `GL_n` this is an
   equivalence for the standard representation.
 * `isBasic_mk_iff_exists_forall_eq_of_hasNewtonSlopes`: the class of an invertible matrix `b` is
-  basic if and only if all Newton slopes of `x ↦ b σ(x)` are equal.
+  basic if and only if all Newton slopes of `x ↦ b σ(x)` are equal. For a diagonal matrix with
+  entries `π ^ μ i` this is `isBasic_mk_diagonal_zpow_iff`.
 
 ## References
 
@@ -109,6 +112,15 @@ theorem isBasic_mk_iff_forall_mem_centerDefiningIdeal {b : WithConv (H →ₐ[E]
   isBasic_mk_iff.trans <|
     CommHopfAlgCat.isCentralPoint_iff_forall_mem_centerDefiningIdeal (K := Breve E) (H := H) _
 
+/-- The class of `b` is basic if and only if the centralizer of the Newton morphism `ν_b` is all of
+`G_{Breve E}`, that is, its ideal is zero. -/
+theorem isBasic_mk_iff_centralizerHopfIdeal_eq_bot {b : WithConv (H →ₐ[E] Breve E)} :
+    IsBasic (.mk _ b : KottwitzSet E H) ↔
+      BialgHom.centralizerHopfIdeal (R := Breve E) (H := Breve E ⊗[E] H) (newtonHom b) = ⊥ :=
+  isBasic_mk_iff.trans
+    (BialgHom.centralizerHopfIdeal_eq_bot_iff_isCentralPoint (R := Breve E)
+      (H := Breve E ⊗[E] H) _).symm
+
 /-- **For a basic class the Newton morphism is an invariant of the class**, and not only its
 conjugacy class. -/
 theorem IsBasic.newtonHom_eq {b b' : WithConv (H →ₐ[E] Breve E)}
@@ -146,14 +158,8 @@ theorem IsBasic.mapDomain {E : Type*} {H H' : Type w} [Field E] [ValuativeRel E]
     {x : KottwitzSet E H} (hx : x.IsBasic) :
     IsBasic (AlgHom.TwistedConjClasses.mapDomain _ f x) := by
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
-  have hfL : Function.Injective
-      (Bialgebra.TensorProduct.map (BialgHom.id (Breve E) (Breve E)) f) := by
-    rw [BialgHom.coe_tensorProduct_map_id]
-    exact Module.Flat.lTensor_preserves_injective_linearMap _ hf
-  have h := HopfAlgebra.IsCentralPoint.mapDomain_of_injective (k := Breve E)
-    (K := Breve E ⊗[E] H) (isBasic_mk_iff.mp hx) hfL
-  rwa [BialgHom.mapDomain_apply, ofConv_toConv, ← BialgHom.comp_toAlgHom, newtonHom_comp_map,
-    ← isBasic_mk_iff, ← AlgHom.TwistedConjClasses.mapDomain_mk] at h
+  rw [AlgHom.TwistedConjClasses.mapDomain_mk, isBasic_mk_iff, ← newtonHom_comp_map]
+  exact (isBasic_mk_iff.mp hx).comp_tensorProduct_map_of_injective hf
 
 variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] {π : 𝒪[E]}
@@ -234,6 +240,18 @@ theorem isBasic_mk_iff_exists_forall_eq_of_hasNewtonSlopes (hπ : Irreducible π
   rw [isBasic_mk_iff_exists_slopeSpace_standardComodule_eq_top hπ]
   exact exists_congr fun q ↦ hs₁.slopeSpace_eq_top_iff (frobenius_valuation_eq (E := E))
     hπ.algebraMap_breve_ne_zero hπ.valuation_algebraMap_breve_lt_one.ne
+
+/-- The class of a diagonal matrix with entries `π ^ μ i` in `B(GL_n)` is basic if and only if all
+the exponents `μ i` are equal. For instance, the class of `diag(π, 1)` is not basic. -/
+theorem isBasic_mk_diagonal_zpow_iff (hπ : Irreducible π) (μ : Fin n → ℤ)
+    (hb : (GeneralLinear.pointToGeneralLinear n b : Matrix (Fin n) (Fin n) (Breve E)) =
+      Matrix.diagonal fun i ↦ algebraMap E (Breve E) π ^ μ i) :
+    IsBasic (.mk _ b : KottwitzSet E (GeneralLinear.coordinateHopfAlgebra E n)) ↔
+      ∀ i j, μ i = μ j := by
+  rw [isBasic_mk_iff_exists_forall_eq_of_hasNewtonSlopes hπ (s := fun i ↦ (μ i : ℚ))
+    (by rw [hb]; exact LinearMap.hasNewtonSlopes_mulVecSemilinear_diagonal_zpow _ _ μ),
+    ← Function.isConst_iff_exists_forall_eq, Function.isConst_iff]
+  simp only [Int.cast_inj]
 
 end GeneralLinear
 

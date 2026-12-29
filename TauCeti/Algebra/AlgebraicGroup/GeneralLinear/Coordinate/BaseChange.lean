@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
+import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 import TauCeti.Algebra.HopfAlgebra.Basic
 
 /-!
@@ -52,6 +53,8 @@ Chevalley--Demazure construction.
   one step.
 * `TauCeti.GeneralLinear.pointToGeneralLinear_baseChangeMap`: scalar extension of a coordinate
   morphism preserves the matrix read from a point.
+* `TauCeti.GeneralLinear.pointsMulEquiv_baseChangePointsMulEquiv_symm`: base change does not change
+  the matrix of a point.
 * `TauCeti.GeneralLinear.pointToGeneralLinear_pointsBaseChange`: base change of a base-valued
   point maps its matrix along `R → K`.
 * `TauCeti.GeneralLinear.generalLinearToPoint_coordinateHopfAlgebraBaseChangeIso_hom_one_tmul`:
@@ -271,6 +274,38 @@ theorem coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_X (i j : Fin n) :
   simpa using coordinateHopfAlgebraBaseChangeBialgEquiv_tmul_coordinateRingMap R K n
     (1 : K) (MvPolynomial.X (i, j))
 
+/-- Scalar extension carries the generic determinant to the generic determinant over the new
+base ring. -/
+theorem coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_determinantGroupLike :
+    coordinateHopfAlgebraBaseChangeBialgEquiv R K n
+        (1 ⊗ₜ[R] (determinantGroupLike R n : coordinateHopfAlgebra R n)) =
+      (determinantGroupLike K n : coordinateHopfAlgebra K n) := by
+  have hdet := polynomialBaseChangeEquiv_one_tmul_genericDeterminant R K n
+  rw [polynomialBaseChangeEquiv, MvPolynomial.algebraTensorAlgEquiv_tmul, one_smul] at hdet
+  rw [determinantGroupLike_val, det_localizedGenericMatrix,
+    coordinateHopfAlgebraBaseChangeBialgEquiv_tmul_coordinateRingMap, determinantGroupLike_val,
+    det_localizedGenericMatrix, hdet, one_smul]
+
+/-- Scalar extension carries every integral power of the determinant character to the same power
+over the new base ring. -/
+@[simp]
+theorem coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_determinantGroupLike_zpow (k : ℤ) :
+    coordinateHopfAlgebraBaseChangeBialgEquiv R K n
+        (1 ⊗ₜ[R] ((determinantGroupLike R n ^ k : GroupLike R (coordinateHopfAlgebra R n)) :
+          coordinateHopfAlgebra R n)) =
+      ((determinantGroupLike K n ^ k : GroupLike K (coordinateHopfAlgebra K n)) :
+        coordinateHopfAlgebra K n) := by
+  let e := coordinateHopfAlgebraBaseChangeBialgEquiv R K n
+  let f := e.mapGroupLike.toMonoidHom.comp (groupLikeBaseChange (K := K))
+  have h : f (determinantGroupLike R n) = determinantGroupLike K n := by
+    apply GroupLike.val_injective
+    simpa only [f, e, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+      BialgEquiv.val_mapGroupLike, val_groupLikeBaseChange] using
+      coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_determinantGroupLike R K n
+  have hp := (map_zpow f (determinantGroupLike R n) k).trans (congrArg (· ^ k) h)
+  simpa only [f, e, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, BialgEquiv.val_mapGroupLike,
+    val_groupLikeBaseChange] using congrArg GroupLike.val hp
+
 private theorem baseChange_antipode_one_tmul (x : coordinateHopfAlgebra R n) :
     HopfAlgebra.antipode K ((1 : K) ⊗ₜ[R] x) =
       (1 : K) ⊗ₜ[R] HopfAlgebra.antipode R x := by
@@ -321,6 +356,19 @@ noncomputable def coordinateHopfAlgebraBaseChangeIso
     CommHopfAlgCat.isoMk (coordinateHopfAlgebraBaseChangeBialgEquiv R K n) ≪≫
       CommHopfAlgCat.ofIsoSelf (coordinateHopfAlgebra K n)
 
+/-- On every element of the scalar-extended coordinate Hopf algebra, the forward map of the
+categorical base-change isomorphism agrees with the underlying bialgebra equivalence. -/
+theorem coordinateHopfAlgebraBaseChangeIso_hom_eq_bialgEquiv
+    (R : Type u) (K : Type max u v) [CommRing R] [CommRing K] [Algebra R K]
+    (n : ℕ) (x : CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra R n)) :
+    (coordinateHopfAlgebraBaseChangeIso R K n).hom x =
+      coordinateHopfAlgebraBaseChangeBialgEquiv R K n x := by
+  simp only [coordinateHopfAlgebraBaseChangeIso, CategoryTheory.Iso.trans_hom,
+    CategoryTheory.comp_apply, CommHopfAlgCat.ofIsoSelf_hom, CommHopfAlgCat.isoMk_hom,
+    CategoryTheory.Iso.symm_hom, CommHopfAlgCat.ofIsoSelf_inv, CategoryTheory.id_apply,
+    ConcreteCategory.hom_ofHom, BialgEquiv.coe_toBialgHom]
+  exact CategoryTheory.id_apply _
+
 /-- The categorical base-change isomorphism has the same action on polynomial coordinates as the
 underlying bialgebra equivalence. -/
 @[simp]
@@ -331,9 +379,7 @@ theorem coordinateHopfAlgebraBaseChangeIso_hom_apply
         (s ⊗ₜ[R] coordinateHopfAlgebraAlgEquiv R n (coordinateRingMap R n p)) =
       coordinateHopfAlgebraAlgEquiv K n
         (s • coordinateRingMap K n (MvPolynomial.map (algebraMap R K) p)) := by
-  simp only [coordinateHopfAlgebraBaseChangeIso, CategoryTheory.Iso.trans_hom,
-    CategoryTheory.comp_apply, CommHopfAlgCat.ofIsoSelf_hom, CommHopfAlgCat.isoMk_hom,
-    CategoryTheory.Iso.symm_hom, CommHopfAlgCat.ofIsoSelf_inv]
+  rw [coordinateHopfAlgebraBaseChangeIso_hom_eq_bialgEquiv]
   exact coordinateHopfAlgebraBaseChangeBialgEquiv_tmul_coordinateRingMap R K n s p
 
 /-- The categorical base-change isomorphism sends the scalar extension of a generic matrix
@@ -356,17 +402,11 @@ theorem coordinateHopfAlgebraBaseChangeIso_hom_determinantGroupLike
     (coordinateHopfAlgebraBaseChangeIso R K n).hom.hom
         (1 ⊗ₜ[R] (determinantGroupLike R n : coordinateHopfAlgebra R n)) =
       (determinantGroupLike K n : coordinateHopfAlgebra K n) := by
-  have hdet :
-      MvPolynomial.map (algebraMap R K)
-          (Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) R)) =
-        Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) K) := by
-    rw [RingHom.map_det]
-    congr 1
-    funext i j
-    simp [Matrix.mvPolynomialX]
-  rw [determinantGroupLike_val, det_localizedGenericMatrix,
-    coordinateHopfAlgebraBaseChangeIso_hom_apply, determinantGroupLike_val,
-    det_localizedGenericMatrix, hdet, one_smul]
+  -- The categorical morphism coerces to the function of its underlying bialgebra hom.
+  change (coordinateHopfAlgebraBaseChangeIso R K n).hom
+    (1 ⊗ₜ[R] (determinantGroupLike R n : coordinateHopfAlgebra R n)) = _
+  rw [coordinateHopfAlgebraBaseChangeIso_hom_eq_bialgEquiv]
+  exact coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_determinantGroupLike R K n
 
 /-- The general-linear base-change isomorphism sends the scalar extension of the bundled generic
 matrix to the bundled generic matrix over the new base. -/
@@ -535,6 +575,22 @@ theorem pointToGeneralLinear_baseChangeMap
     AlgHom.comp_apply,
     AlgHom.baseChangePointsMulEquiv_symm_apply, _root_.CommHopfAlgCat.hom_comp]
   rw [coordinateHopfAlgebraBaseChangeIso_inv_X, CommHopfAlgCat.baseChangeMap_apply_tmul]
+
+/-- **Base change of `GLₙ` does not change matrices of points**: a point of the base change of
+`GLₙ/R` with values in a `K`-algebra has the same matrix when it is restricted to `O(GLₙ/R)` and
+when it is read in `O(GLₙ/K)`. -/
+theorem pointsMulEquiv_baseChangePointsMulEquiv_symm
+    (R : Type u) (K : Type max u v) [CommRing R] [CommRing K] [Algebra R K]
+    (n : ℕ) {A : Type*} [CommRing A] [Algebra K A] [Algebra R A] [IsScalarTower R K A]
+    (f : WithConv (CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra R n) →ₐ[K] A)) :
+    pointsMulEquiv (R := R) n ((AlgHom.baseChangePointsMulEquiv (k := R) (K := K)
+        (A := coordinateHopfAlgebra R n) (R := A)).symm f) =
+      pointsMulEquiv (R := K) n
+        (BialgHom.mapDomain (coordinateHopfAlgebraBaseChangeIso R K n).inv.hom f) := by
+  have h := pointToGeneralLinear_baseChangeMap R K n _ (𝟙 _) f
+  rw [← CommHopfAlgCat.baseChangeFunctor_map, CategoryTheory.Functor.map_id, Category.comp_id] at h
+  rw [pointsMulEquiv_apply, pointsMulEquiv_apply, BialgHom.mapDomain_apply]
+  exact h.symm
 
 /-- **Base change of a base-valued point maps its matrix along `R → K`.** Reading the base change
 `AlgHom.pointsBaseChange K f` of an `R`-point `f` of `O(GLₙ/R)` as a matrix through
