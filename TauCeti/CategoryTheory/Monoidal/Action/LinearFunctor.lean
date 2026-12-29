@@ -485,29 +485,32 @@ lemma linearityMate_comp_counit [G.LaxLeftLinear C] (c : C) (d : D') :
   rw [linearityMate_eq_mateEquiv_symm_app]
   exact (mateEquiv_counit_symm adj adj (lineator G c) d).symm
 
-/-- Equivariance of the unit identifies the mate with the inverse of an invertible lax
-lineator of the left adjoint. -/
-lemma linearityMate_eq_inv_lineator_of_isLeftLinear_unit [F.LaxLeftLinear C]
-    [G.LaxLeftLinear C] [NatTrans.IsLeftLinear adj.unit C] (c : C) (d : D)
-    [IsIso (μₗ F c d)] : adj.linearityMate c d = CategoryTheory.inv (μₗ F c d) := by
+/-- Equivariance of the unit makes the mate a section of the lax lineator of the left
+adjoint. No invertibility hypothesis is needed. -/
+@[reassoc]
+lemma linearityMate_comp_lineator_of_isLeftLinear_unit [F.LaxLeftLinear C]
+    [G.LaxLeftLinear C] [NatTrans.IsLeftLinear adj.unit C] (c : C) (d : D) :
+    adj.linearityMate c d ≫ μₗ F c d = 𝟙 _ := by
   apply (adj.homEquiv _ _).injective
-  rw [homEquiv_linearityMate, homEquiv_unit]
+  rw [homEquiv_naturality_right, homEquiv_linearityMate, homEquiv_id]
   have h := NatTrans.IsLeftLinear.μₗ_comp_app adj.unit c d
   simp only [Functor.LaxLeftLinear.id_μₗ, Functor.LaxLeftLinear.comp_μₗ,
     Functor.id_obj, Functor.comp_obj, Category.id_comp] at h
-  rw [h]
-  simp [Category.assoc]
+  simpa only [Category.assoc] using h.symm
 
-/-- For lax left-linear adjoints, invertible lineators of the left adjoint and equivariance
-of the unit imply equivariance of the counit for their chosen lineators. -/
+/-- For lax left-linear adjoints, equivariance of the unit and monic left-adjoint lineators
+at objects in the image of the right adjoint imply equivariance of the counit. -/
 theorem isLeftLinear_counit_of_isLeftLinear_unit [F.LaxLeftLinear C] [G.LaxLeftLinear C]
-    [∀ (c : C) (d : D), IsIso (μₗ F c d)] [NatTrans.IsLeftLinear adj.unit C] :
+    [∀ (c : C) (d : D'), Mono (μₗ F c (G.obj d))] [NatTrans.IsLeftLinear adj.unit C] :
     NatTrans.IsLeftLinear adj.counit C := by
   refine ⟨fun c d ↦ ?_⟩
+  have h : μₗ F c (G.obj d) ≫ adj.linearityMate c (G.obj d) = 𝟙 _ := by
+    apply (cancel_mono (μₗ F c (G.obj d))).1
+    simp only [Category.assoc, linearityMate_comp_lineator_of_isLeftLinear_unit,
+      Category.comp_id, Category.id_comp]
   simp only [Functor.LaxLeftLinear.comp_μₗ, Functor.LaxLeftLinear.id_μₗ,
     Functor.comp_obj, Functor.id_obj, Category.comp_id]
-  rw [Category.assoc, ← adj.linearityMate_comp_counit,
-    adj.linearityMate_eq_inv_lineator_of_isLeftLinear_unit]
+  rw [Category.assoc, ← adj.linearityMate_comp_counit, ← Category.assoc, h]
   simp
 
 /-- For `F ⊣ G` with `F` oplax left-linear, the mate of the lax lineator of `G` (for the lax
