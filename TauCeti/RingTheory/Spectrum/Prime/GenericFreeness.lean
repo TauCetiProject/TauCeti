@@ -12,8 +12,11 @@ public import TauCeti.Order.CompleteLattice.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.RingTheory.Spectrum.Prime.Topology
 
+import Mathlib.Algebra.Module.LocalizedModule.Exact
 import Mathlib.Algebra.Module.Torsion.Basic
+import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
+import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import TauCeti.LinearAlgebra.Matrix.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Basic
@@ -61,6 +64,8 @@ the kernel of `M' → M` is torsion, it vanishes wherever `M'` is free.
   the same over a domain, which need not be Noetherian, near its generic point `⊥`.
 * `Module.exists_flat_localizedModule_away_of_finiteType`: over a domain, such a module
   becomes flat over the localized base on a nonempty principal open.
+* `Module.exists_ne_zero_forall_lTensor_injective`: over a domain, an injective homomorphism of such
+  modules stays injective after every base change that inverts a suitable nonzero scalar.
 
 ## References
 
@@ -424,5 +429,54 @@ theorem exists_notMem_pow_smul_eq_zero_of_tensor_kernel [IsNoetherianRing R]
   rw [map_smul, hn, map_zero]
 
 end TensorKernel
+
+open TensorProduct in
+/-- **Generic universal injectivity.** An injective homomorphism of finite modules over a
+finite-type algebra over a domain `A` stays injective after every base change `A → R` that inverts a
+suitable nonzero element of `A`. -/
+theorem exists_ne_zero_forall_lTensor_injective {A : Type*} [CommRing A] [IsDomain A]
+    {B : Type*} [CommRing B] [Algebra A B] [Algebra.FiniteType A B] {M N : Type*}
+    [AddCommGroup M] [Module A M] [Module B M] [IsScalarTower A B M]
+    [AddCommGroup N] [Module A N] [Module B N] [IsScalarTower A B N] [Module.Finite B N]
+    (f : M →ₗ[B] N) (hf : Function.Injective f) :
+    ∃ a : A, a ≠ 0 ∧ ∀ (R : Type*) [CommRing R] [Algebra A R], IsUnit (algebraMap A R a) →
+      Function.Injective ((f.restrictScalars A).lTensor R) := by
+  let Q := N ⧸ LinearMap.range f
+  obtain ⟨a, ha, hflat⟩ := exists_flat_localizedModule_away_of_finiteType (A := A) (B := B) Q
+  refine ⟨a, ha, fun R _ _ hu ↦ ?_⟩
+  let S := Submonoid.powers a
+  have : Module.Flat A (Localization.Away a) := IsLocalization.flat _ S
+  have : Module.Flat A (LocalizedModule S Q) := Module.Flat.trans A (Localization.Away a) _
+  let q : N →ₗ[A] Q := (LinearMap.range f).mkQ.restrictScalars A
+  let g := f.restrictScalars A
+  let gS := IsLocalizedModule.map S (LocalizedModule.mkLinearMap S M)
+    (LocalizedModule.mkLinearMap S N) g
+  let qS := IsLocalizedModule.map S (LocalizedModule.mkLinearMap S N)
+    (LocalizedModule.mkLinearMap S Q) q
+  -- After localization the cokernel is flat, so injectivity survives tensoring with `R`.
+  have hS : Function.Injective (gS.lTensor R) :=
+    LinearMap.lTensor_injective_of_exact_of_flat qS
+      (IsLocalizedModule.map_surjective S _ _ q (Submodule.mkQ_surjective _)) gS
+      (IsLocalizedModule.map_injective S _ _ g hf)
+      (IsLocalizedModule.map_exact S _ _ _ g q (LinearMap.exact_map_mkQ_range f)) R
+  -- Localizing does not change the tensor product with `R`, where `a` is already invertible.
+  have hM : Function.Injective ((LocalizedModule.mkLinearMap S M).lTensor R) := by
+    have : IsLocalizedModule S (LinearMap.id : R →ₗ[A] R) := by
+      let : Algebra (Localization.Away a) R := (IsLocalization.Away.lift a hu).toAlgebra
+      have : IsScalarTower A (Localization.Away a) R :=
+        .of_algebraMap_eq fun x ↦ (IsLocalization.Away.lift_eq a hu x).symm
+      exact isLocalizedModule_id S R (Localization.Away a)
+    have : IsLocalizedModule S ((LocalizedModule.mkLinearMap S M).lTensor R) :=
+      inferInstanceAs (IsLocalizedModule S (TensorProduct.map _ _))
+    refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
+    obtain ⟨⟨_, n, rfl⟩, hc⟩ := (IsLocalizedModule.eq_zero_iff S _).mp hx
+    have h : (algebraMap A R a ^ n) • x = 0 := by
+      rw [← map_pow, algebraMap_smul]; exact hc
+    exact (hu.pow n).smul_eq_zero.mp h
+  have hcomm : gS ∘ₗ LocalizedModule.mkLinearMap S M = LocalizedModule.mkLinearMap S N ∘ₗ g :=
+    IsLocalizedModule.map_comp S _ _ g
+  refine Function.Injective.of_comp (f := (LocalizedModule.mkLinearMap S N).lTensor R) ?_
+  rw [← LinearMap.coe_comp, ← LinearMap.lTensor_comp, ← hcomm, LinearMap.lTensor_comp]
+  exact hS.comp hM
 
 end Module
