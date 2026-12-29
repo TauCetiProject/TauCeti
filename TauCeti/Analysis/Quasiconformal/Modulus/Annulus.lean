@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.Analysis.Quasiconformal.Modulus.Basic
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Integral.Circle.LIntegral
 import TauCeti.MeasureTheory.Integral.CurveIntegral.Trace
@@ -23,21 +24,21 @@ computation of a modulus, after the rectangle: a ring domain neither of whose co
 components is a single point is conformally equivalent to a round annulus, and its modulus is then
 read off from this computation.
 
-The upper bound holds for every family of paths each of which meets both the disc `|z - c| ≤ r` and
-the complement of the disc `|z - c| < R`. The extremal density is `1 / (|z - c| log (R / r))` on the
-annulus: the distance to `c` runs through `[r, R]` along such a path, so
-`∫_γ ρ ds ≥ ∫_r^R dt / (t log (R / r)) = 1`, while `∫ ρ² dA = 2π / log (R / r)`. Conversely, an
-admissible density `ρ` has `∫ ρ ds ≥ 1` along every radial segment, so by the Cauchy–Schwarz
-inequality `∫_r^R ρ(c + t e^{iθ})² t dt ≥ 1 / log (R / r)`; integrating over the angle `θ` gives
-`∫ ρ² dA ≥ 2π / log (R / r)`.
+The upper bound holds for every family of paths each of which is continuous on `[0, 1]` and meets
+there both the disc `|z - c| ≤ r` and the complement of the disc `|z - c| < R`. The extremal density
+is `1 / (|z - c| log (R / r))` on the annulus: the distance to `c` runs through `[r, R]` along such
+a path, so `∫_γ ρ ds ≥ ∫_r^R dt / (t log (R / r)) = 1`, while `∫ ρ² dA = 2π / log (R / r)`.
+Conversely, an admissible density `ρ` has `∫ ρ ds ≥ 1` along every radial segment, so by the
+Cauchy–Schwarz inequality `∫_r^R ρ(c + t e^{iθ})² t dt ≥ 1 / log (R / r)`; integrating over the
+angle `θ` gives `∫ ρ² dA ≥ 2π / log (R / r)`.
 
 As `r → 0` the upper bound tends to `0`. Hence the nonconstant paths through a given point form a
 family of modulus `0`: a single point is invisible to the modulus.
 
 ## Main statements
 
-* `TauCeti.pathModulus_le_two_pi_div_log`: the upper bound `2π / log (R / r)` for a family of paths
-  that all meet `|z - c| ≤ r` and `R ≤ |z - c|`.
+* `TauCeti.pathModulus_le_two_pi_div_log`: the upper bound `2π / log (R / r)` for a family of paths,
+  each continuous on `[0, 1]` and meeting both `|z - c| ≤ r` and `R ≤ |z - c|` there.
 * `TauCeti.pathModulus_joiningPaths_sphere_sphere`: the modulus of the annulus `r < |z - c| < R`.
 * `TauCeti.pathModulus_joiningPaths_annulus`: the same for the annulus `r < |z| < R` about `0`.
 * `TauCeti.pathModulus_setOf_mem_image_nontrivial`: the nonconstant paths through a given point have
@@ -70,46 +71,55 @@ private lemma measurable_annulusProfile (r R : ℝ) : Measurable (annulusProfile
 
 private lemma ofReal_log_div_ne_zero (hr : 0 < r) (hrR : r < R) :
     ENNReal.ofReal (Real.log (R / r)) ≠ 0 :=
-  (ENNReal.ofReal_pos.2 (Real.log_pos ((one_lt_div hr).2 hrR))).ne'
+  (ENNReal.ofReal_pos.2 (Real.log_div_pos hr hrR)).ne'
+
+/-- The integral of `dt / t` over `[r, R]` is `log (R / r)`. -/
+private lemma setLIntegral_Icc_ofReal_inv_eq_log_div (hr : 0 < r) (hrR : r < R) :
+    ∫⁻ t in Icc r R, ENNReal.ofReal t⁻¹ = ENNReal.ofReal (Real.log (R / r)) := by
+  rw [setLIntegral_Icc_ofReal_inv hr hrR.le, Real.log_div (hr.trans hrR).ne' hr.ne']
 
 /-- The profile of the extremal density has integral `1` over `[r, R]`. -/
 private lemma setLIntegral_annulusProfile (hr : 0 < r) (hrR : r < R) :
     ∫⁻ t in Icc r R, annulusProfile r R t = 1 := by
   rw [annulusProfile, setLIntegral_indicator measurableSet_Icc, inter_self,
-    lintegral_mul_const _ measurable_inv.ennreal_ofReal, setLIntegral_Icc_ofReal_inv hr hrR.le,
-    ← Real.log_div (hr.trans hrR).ne' hr.ne',
+    lintegral_mul_const _ measurable_inv.ennreal_ofReal,
+    setLIntegral_Icc_ofReal_inv_eq_log_div hr hrR,
     ENNReal.mul_inv_cancel (ofReal_log_div_ne_zero hr hrR) ENNReal.ofReal_ne_top]
 
 /-- The extremal density of the annulus has energy `2π / log (R / r)`. -/
 private lemma lintegral_annulusProfile_norm_sub_sq (c : ℂ) (hr : 0 < r) (hrR : r < R) :
     ∫⁻ z : ℂ, annulusProfile r R ‖z - c‖ ^ 2 = ENNReal.ofReal (2 * π / Real.log (R / r)) := by
-  have hL : 0 < Real.log (R / r) := Real.log_pos ((one_lt_div hr).2 hrR)
+  have hL : 0 < Real.log (R / r) := Real.log_div_pos hr hrR
   set L := ENNReal.ofReal (Real.log (R / r))
-  have hint (t : ℝ) (ht : t ∈ Ioi (0 : ℝ)) :
-      ENNReal.ofReal (t ^ (Module.finrank ℝ ℂ - 1)) * annulusProfile r R t ^ 2 =
+  have hpoint (t : ℝ) (ht : t ∈ Ioi (0 : ℝ)) :
+      ENNReal.ofReal t * annulusProfile r R t ^ 2 =
         (Icc r R).indicator (fun t => ENNReal.ofReal t⁻¹ * L⁻¹ ^ 2) t := by
     by_cases htI : t ∈ Icc r R
-    · have ht0 : 0 < t := ht
-      rw [annulusProfile, indicator_of_mem htI, indicator_of_mem htI, mul_pow, ← mul_assoc,
-        ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity),
-        Complex.finrank_real_complex]
-      congr 2
-      field_simp
-      simp
+    · have hinv : ENNReal.ofReal t * ENNReal.ofReal t⁻¹ = 1 := by
+        rw [← ENNReal.ofReal_mul (le_of_lt ht), mul_inv_cancel₀ (ne_of_gt ht), ENNReal.ofReal_one]
+      simp only [annulusProfile, indicator_of_mem htI]
+      calc ENNReal.ofReal t * (ENNReal.ofReal t⁻¹ * L⁻¹) ^ 2
+          = (ENNReal.ofReal t * ENNReal.ofReal t⁻¹) * (ENNReal.ofReal t⁻¹ * L⁻¹ ^ 2) := by ring
+        _ = ENNReal.ofReal t⁻¹ * L⁻¹ ^ 2 := by rw [hinv, one_mul]
     · simp [annulusProfile, indicator_of_notMem htI]
+  have hradial : ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal t * annulusProfile r R t ^ 2 =
+      L * L⁻¹ ^ 2 := by
+    have hsub : Icc r R ⊆ Ioi 0 := fun t ht => hr.trans_le ht.1
+    calc ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal t * annulusProfile r R t ^ 2
+        = ∫⁻ t in Icc r R, ENNReal.ofReal t⁻¹ * L⁻¹ ^ 2 := by
+          rw [setLIntegral_congr_fun measurableSet_Ioi hpoint,
+            setLIntegral_indicator measurableSet_Icc, inter_eq_left.2 hsub]
+      _ = L * L⁻¹ ^ 2 := by
+          rw [lintegral_mul_const _ measurable_inv.ennreal_ofReal,
+            setLIntegral_Icc_ofReal_inv_eq_log_div hr hrR]
+  have hconst : (Module.finrank ℝ ℂ : ℝ≥0∞) * volume (ball (0 : ℂ) 1) = ENNReal.ofReal (2 * π) := by
+    simp [ENNReal.ofReal_mul, ← ENNReal.ofReal_coe_nnreal]
   calc ∫⁻ z : ℂ, annulusProfile r R ‖z - c‖ ^ 2
       = ∫⁻ z : ℂ, annulusProfile r R ‖z‖ ^ 2 :=
         lintegral_sub_right_eq_self (fun z : ℂ => annulusProfile r R ‖z‖ ^ 2) c
     _ = ENNReal.ofReal (2 * π) * (L * L⁻¹ ^ 2) := by
-        rw [lintegral_fun_norm_addHaar ((measurable_annulusProfile r R).pow_const 2),
-          setLIntegral_congr_fun measurableSet_Ioi hint, setLIntegral_indicator measurableSet_Icc,
-          inter_eq_left.2 (Icc_subset_Ioi_iff hrR.le |>.2 hr),
-          lintegral_mul_const _ measurable_inv.ennreal_ofReal,
-          setLIntegral_Icc_ofReal_inv hr hrR.le, ← Real.log_div (hr.trans hrR).ne' hr.ne',
-          Complex.volume_ball, Complex.finrank_real_complex]
-        congr 1
-        rw [ENNReal.ofReal_mul zero_le_two]
-        simp [← ENNReal.ofReal_coe_nnreal]
+        rw [lintegral_fun_norm_addHaar ((measurable_annulusProfile r R).pow_const 2), hconst]
+        simp only [Complex.finrank_real_complex, Nat.add_one_sub_one, pow_one, hradial]
     _ = ENNReal.ofReal (2 * π / Real.log (R / r)) := by
         rw [ENNReal.ofReal_div_of_pos hL, sq, ← mul_assoc L,
           ENNReal.mul_inv_cancel (ofReal_log_div_ne_zero hr hrR) ENNReal.ofReal_ne_top, one_mul,
@@ -193,7 +203,7 @@ private lemma inv_log_le_lintegral_circleMap (c : ℂ) (hr : 0 < r) (hrR : r < R
         rw [← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.2 ht0.le), inv_mul_cancel₀ ht0.ne',
           ENNReal.ofReal_one, one_mul]
     _ ≤ _ := by
-        rw [setLIntegral_Icc_ofReal_inv hr hrR.le, ← Real.log_div (hr.trans hrR).ne' hr.ne']
+        rw [setLIntegral_Icc_ofReal_inv_eq_log_div hr hrR]
         gcongr
         exact fun t ht => hr.trans_le ht.1
 
@@ -214,7 +224,7 @@ theorem pathModulus_joiningPaths_sphere_sphere (c : ℂ) (hr : 0 < r) (hrR : r <
   · calc ENNReal.ofReal (2 * π / Real.log (R / r))
         = ∫⁻ _ in Ioc 0 (0 + 2 * π), (ENNReal.ofReal (Real.log (R / r)))⁻¹ := by
           rw [setLIntegral_const, Real.volume_Ioc, zero_add, sub_zero, mul_comm (_⁻¹),
-            ← div_eq_mul_inv, ENNReal.ofReal_div_of_pos (Real.log_pos ((one_lt_div hr).2 hrR))]
+            ← div_eq_mul_inv, ENNReal.ofReal_div_of_pos (Real.log_div_pos hr hrR)]
       _ ≤ ∫⁻ θ in Ioc 0 (0 + 2 * π), ∫⁻ t in Ioi (0 : ℝ),
             ENNReal.ofReal t * ρ (circleMap c t θ) ^ 2 :=
           lintegral_mono fun θ => inv_log_le_lintegral_circleMap c hr hrR hρ θ
