@@ -76,14 +76,14 @@ private theorem smul_mulLiftHom (x : R ⊗[k] Λ) (n : (moduleCatBaseChange Λ f
   obtain ⟨y, rfl⟩ := moduleCatBaseChangeTmul_one_surjective Λ h.surjective Y n
   rw [mulLiftHom_tmul, smul_comm x e, smul_smul, h.mul_self, zero_smul]
 
-private theorem mulLift_reductionRestrictionIso_apply (n : (moduleCatBaseChange Λ f).obj Y) :
-    ((h.mulLift Λ).app ((firstOrderRestriction h.mul_self D).obj Y)).hom
+private theorem mulLiftHom_reductionRestrictionIso_apply (n : (moduleCatBaseChange Λ f).obj Y) :
+    h.mulLiftHom ((firstOrderRestriction h.mul_self D).obj Y)
         (((reductionRestrictionIso h.mul_self h.map_eq_zero D).hom.app Y).hom n) =
       toFirstOrderRestriction h.mul_self D (h.mulLiftHom Y n) := by
   obtain ⟨y, rfl⟩ := moduleCatBaseChangeTmul_one_surjective Λ h.surjective Y n
-  refine (congrArg ((h.mulLift Λ).app _).hom
+  refine (congrArg (h.mulLiftHom _)
     (reductionRestrictionIso_hom_app_hom_tmul h.mul_self h.map_eq_zero D Y 1 y)).trans
-      ((h.mulLift_app_hom_tmul _ _).trans ?_)
+      ((h.mulLiftHom_tmul _).trans ?_)
   exact (smul_toFirstOrderRestriction e y).trans
     (congrArg (toFirstOrderRestriction h.mul_self D) (h.mulLiftHom_tmul y).symm)
 
@@ -107,9 +107,18 @@ private noncomputable def middleHom {P : ModuleCat.{u} Λ} (a : P →+ Y)
           mulLiftHom_smul, mulLiftHom_tmul, smul_add, smul_mulLiftHom, add_zero]
         rw [smul_comm e, add_assoc] }
 
-private theorem moduleCatBaseChangeUnit_toFirstOrderRestriction_add_mulLiftHom (y : Y)
+private theorem middleHom_hom_apply {P : ModuleCat.{u} Λ} (a : P →+ Y)
+    (u : P →+ (moduleCatBaseChange Λ f).obj Y)
+    (ha : ∀ (l : Λ) (x : P), a (l • x) = ((1 : R) ⊗ₜ[k] l) • a x)
+    (hu : ∀ (l : Λ) (x : P), u (l • x) = ((1 : S) ⊗ₜ[k] l) • u x +
+      ((1 : S) ⊗ₜ[k] (D : Module.End k Λ) l) • moduleCatBaseChangeTmul Λ f 1 (a x)) (x : P) :
+    (h.middleHom D a u ha hu).hom x =
+      toFirstOrderRestriction h.mul_self D (a x + h.mulLiftHom Y (u x)) :=
+  rfl
+
+private theorem tmul_toFirstOrderRestriction_add_mulLiftHom (y : Y)
     (n : (moduleCatBaseChange Λ f).obj Y) :
-    ((moduleCatBaseChangeUnit Λ f).app ((firstOrderRestriction h.mul_self D).obj Y)).hom
+    moduleCatBaseChangeTmul Λ f 1
         (toFirstOrderRestriction h.mul_self D (y + h.mulLiftHom Y n)) =
       ((reductionRestrictionIso h.mul_self h.map_eq_zero D).hom.app Y).hom
         (moduleCatBaseChangeTmul Λ f 1 y) := by
@@ -118,7 +127,6 @@ private theorem moduleCatBaseChangeUnit_toFirstOrderRestriction_add_mulLiftHom (
       (toFirstOrderRestriction h.mul_self D (e • z)) = 0 := by
     rw [← smul_toFirstOrderRestriction]
     exact (moduleCatBaseChangeTmul_one_eq_zero_iff Λ h.surjective h.map_eq_zero_iff _).2 ⟨_, rfl⟩
-  refine (moduleCatBaseChangeUnit_app_hom_apply Λ f _ _).trans ?_
   rw [mulLiftHom_tmul]
   refine (congrArg (moduleCatBaseChangeTmul Λ f 1)
     (map_add (toFirstOrderRestriction h.mul_self D) y (e • z))).trans ?_
@@ -134,6 +142,20 @@ variable {k : Type w} [CommRing k] {Λ : Type v} [Ring Λ] [Algebra k Λ] [Topol
   {R S : CommAlgCat.{max v u} k} {f : R ⟶ S} {e : R} (h : IsFirstOrderThickening f e)
   (hD : Continuous (D : Module.End k Λ))
   (Y : (relativeDiscreteModules.{max v u} k Λ R).FullSubcategory)
+
+omit [Algebra k Λ] in
+/-- A composite of morphisms of discrete modules is evaluated as the composite of the maps. -/
+private theorem comp_hom_hom_apply {A B C : (discreteModules.{max v u} Λ).FullSubcategory}
+    (q : A ⟶ B) (g : B ⟶ C) (x : A.obj) : (q ≫ g).hom.hom x = g.hom.hom (q.hom.hom x) := by
+  rw [ObjectProperty.FullSubcategory.comp_hom, ModuleCat.hom_comp, LinearMap.comp_apply]
+
+private theorem discreteShortComplex_f_hom_hom_apply (n : (moduleCatBaseChange Λ f).obj Y.obj) :
+    (h.discreteShortComplex Y).f.hom.hom n = h.mulLiftHom Y.obj n :=
+  rfl
+
+private theorem discreteShortComplex_g_hom_hom_apply (y : Y.obj) :
+    (h.discreteShortComplex Y).g.hom.hom y = moduleCatBaseChangeTmul Λ f 1 y :=
+  moduleCatBaseChangeUnit_app_hom_apply Λ f Y.obj y
 
 /-- The fibre product of a family and of the derivation extension of its reduction. -/
 private noncomputable abbrev fibreProduct : (discreteModules.{max v u} Λ).FullSubcategory :=
@@ -157,14 +179,42 @@ private noncomputable def fibreReduction :
   (AddMonoidHom.mk' DerivationExtension.fst (DerivationExtension.fst_add (δ := D)
     (M := ((discreteReduction Λ f).obj Y).obj))).comp (h.fibreExtension hD Y).toAddMonoidHom
 
+private theorem fibreFamily_apply (x : (h.fibreProduct hD Y).obj) :
+    h.fibreFamily hD Y x = (pullback.fst (h.discreteShortComplex Y).g
+      (DerivationExtension.discreteShortComplex hD _).g).hom.hom x :=
+  rfl
+
+private theorem fibreExtension_apply (x : (h.fibreProduct hD Y).obj) :
+    h.fibreExtension hD Y x = (pullback.snd (h.discreteShortComplex Y).g
+      (DerivationExtension.discreteShortComplex hD _).g).hom.hom x :=
+  rfl
+
+private theorem fibreReduction_apply (x : (h.fibreProduct hD Y).obj) :
+    h.fibreReduction hD Y x = (h.fibreExtension hD Y x).fst :=
+  rfl
+
+private theorem fibreFamily_of_comp_fst {A : (discreteModules.{max v u} Λ).FullSubcategory}
+    {q : A ⟶ h.fibreProduct hD Y} {g : A ⟶ (h.discreteShortComplex Y).X₂}
+    (hq : q ≫ pullback.fst _ _ = g) (x : A.obj) :
+    h.fibreFamily hD Y (q.hom.hom x) = g.hom.hom x :=
+  (h.fibreFamily_apply hD Y _).trans
+    ((comp_hom_hom_apply q _ x).symm.trans (congrArg (fun g ↦ g.hom.hom x) hq))
+
+private theorem fibreExtension_of_comp_snd {A : (discreteModules.{max v u} Λ).FullSubcategory}
+    {q : A ⟶ h.fibreProduct hD Y} {g : A ⟶ (DerivationExtension.discreteShortComplex hD _).X₂}
+    (hq : q ≫ pullback.snd _ _ = g) (x : A.obj) :
+    h.fibreExtension hD Y (q.hom.hom x) = g.hom.hom x :=
+  (h.fibreExtension_apply hD Y _).trans
+    ((comp_hom_hom_apply q _ x).symm.trans (congrArg (fun g ↦ g.hom.hom x) hq))
+
 private theorem tmul_fibreFamily (x : (h.fibreProduct hD Y).obj) :
-    moduleCatBaseChangeTmul Λ f 1 (h.fibreFamily hD Y x) = (h.fibreExtension hD Y x).snd :=
-  -- A composite of morphisms of discrete modules is evaluated as the composite of the maps, by
-  -- definition. This is used for the equations between morphisms below as well.
-  (moduleCatBaseChangeUnit_app_hom_apply Λ f Y.obj _).symm.trans
-    ((congrArg (fun g ↦ g.hom.hom x) (pullback.condition (f := (h.discreteShortComplex Y).g)
-      (g := (DerivationExtension.discreteShortComplex hD _).g))).trans
-        (DerivationExtension.sndHom_apply D _ (h.fibreExtension hD Y x)))
+    moduleCatBaseChangeTmul Λ f 1 (h.fibreFamily hD Y x) = (h.fibreExtension hD Y x).snd := by
+  have hx := (comp_hom_hom_apply _ _ x).symm.trans ((congrArg (fun g ↦ g.hom.hom x)
+    (pullback.condition (f := (h.discreteShortComplex Y).g)
+      (g := (DerivationExtension.discreteShortComplex hD _).g))).trans (comp_hom_hom_apply _ _ x))
+  rw [fibreFamily_apply, fibreExtension_apply]
+  exact (h.discreteShortComplex_g_hom_hom_apply Y _).symm.trans
+    (hx.trans (DerivationExtension.sndHom_apply D ((discreteReduction Λ f).obj Y).obj _))
 
 private theorem fibreFamily_smul (l : Λ) (x : (h.fibreProduct hD Y).obj) :
     h.fibreFamily hD Y (l • x) = ((1 : R) ⊗ₜ[k] l) • h.fibreFamily hD Y x :=
@@ -188,6 +238,18 @@ private noncomputable def fibreHom : h.fibreProduct hD Y ⟶
   ObjectProperty.homMk (h.middleHom D (h.fibreFamily hD Y) (h.fibreReduction hD Y)
     (h.fibreFamily_smul hD Y) (h.fibreReduction_smul hD Y))
 
+private theorem fibreHom_hom_hom_apply (x : (h.fibreProduct hD Y).obj) :
+    (h.fibreHom hD Y).hom.hom x = toFirstOrderRestriction h.mul_self D
+      (h.fibreFamily hD Y x + h.mulLiftHom Y.obj (h.fibreReduction hD Y x)) :=
+  h.middleHom_hom_apply D _ _ (h.fibreFamily_smul hD Y) (h.fibreReduction_smul hD Y) x
+
+private theorem discreteReductionRestrictionIso_hom_app_hom_hom_apply
+    (n : (moduleCatBaseChange Λ f).obj Y.obj) :
+    ((discreteReductionRestrictionIso h.mul_self h.map_eq_zero hD).hom.app Y).hom.hom n =
+      ((reductionRestrictionIso h.mul_self h.map_eq_zero D).hom.app Y.obj).hom n :=
+  congrArg (fun g ↦ g.hom n)
+    (discreteReductionRestrictionIso_hom_app_hom h.mul_self h.map_eq_zero hD Y)
+
 /-- A morphism `q` to the fibre product whose sum of components is the inclusion of the reduction
 is sent by `fibreHom` to the inclusion of the reduction of the restricted family. -/
 private theorem comp_fibreHom (q : (discreteReduction Λ f).obj Y ⟶ h.fibreProduct hD Y)
@@ -197,12 +259,15 @@ private theorem comp_fibreHom (q : (discreteReduction Λ f).obj Y ⟶ h.fibrePro
       (discreteReductionRestrictionIso h.mul_self h.map_eq_zero hD).hom.app Y ≫
         (h.discreteShortComplex ((discreteFirstOrderRestriction h.mul_self hD).obj Y)).f := by
   refine InducedCategory.hom_ext (ModuleCat.hom_ext (LinearMap.ext fun n ↦ ?_))
-  -- By the definition of `middleHom`, `fibreHom` sends an element with components `y` and `n` to
-  -- `y + mulLiftHom n`.
-  exact (congrArg (toFirstOrderRestriction h.mul_self D) (hq n)).trans
-    ((congrArg ((h.mulLift Λ).app _).hom (congrArg (fun g ↦ g.hom n)
-      (discreteReductionRestrictionIso_hom_app_hom h.mul_self h.map_eq_zero hD Y))).trans
-        (h.mulLift_reductionRestrictionIso_apply D n)).symm
+  -- Both sides are the image of `h.mulLiftHom Y.obj n`.
+  have hl := (comp_hom_hom_apply q (h.fibreHom hD Y) n).trans
+    ((h.fibreHom_hom_hom_apply hD Y _).trans
+      (congrArg (toFirstOrderRestriction h.mul_self D) (hq n)))
+  have hr := (comp_hom_hom_apply _ (h.discreteShortComplex _).f n).trans
+    ((h.discreteShortComplex_f_hom_hom_apply _ _).trans ((congrArg (h.mulLiftHom _)
+      (h.discreteReductionRestrictionIso_hom_app_hom_hom_apply hD Y n)).trans
+        (h.mulLiftHom_reductionRestrictionIso_apply D n)))
+  exact hl.trans hr.symm
 
 private theorem lift_zero_comp_fibreHom :
     pullback.lift (h.discreteShortComplex Y).f 0
@@ -216,10 +281,10 @@ private theorem lift_zero_comp_fibreHom :
   have h₂ : q ≫ pullback.snd _ _ = 0 := pullback.lift_snd _ _ _
   refine h.comp_fibreHom hD Y q fun n ↦ ?_
   have ha : h.fibreFamily hD Y (q.hom.hom n) = h.mulLiftHom Y.obj n :=
-    congrArg (fun g ↦ g.hom.hom n) h₁
-  have hb : h.fibreExtension hD Y (q.hom.hom n) = 0 := congrArg (fun g ↦ g.hom.hom n) h₂
+    (h.fibreFamily_of_comp_fst hD Y h₁ n).trans (h.discreteShortComplex_f_hom_hom_apply Y n)
   have hu : h.fibreReduction hD Y (q.hom.hom n) = 0 :=
-    (congrArg DerivationExtension.fst hb).trans DerivationExtension.fst_zero
+    (h.fibreReduction_apply hD Y _).trans ((congrArg DerivationExtension.fst
+      (h.fibreExtension_of_comp_snd hD Y h₂ n)).trans DerivationExtension.fst_zero)
   rw [ha, hu, map_zero, add_zero]
 
 private theorem zero_lift_comp_fibreHom :
@@ -236,11 +301,12 @@ private theorem zero_lift_comp_fibreHom :
   have h₂ : q ≫ pullback.snd _ _ = (DerivationExtension.discreteShortComplex hD N).f :=
     pullback.lift_snd _ _ _
   refine h.comp_fibreHom hD Y q fun n ↦ ?_
-  have ha : h.fibreFamily hD Y (q.hom.hom n) = 0 := congrArg (fun g ↦ g.hom.hom n) h₁
-  have hb : h.fibreExtension hD Y (q.hom.hom n) = DerivationExtension.inlHom D N.obj n :=
-    congrArg (fun g ↦ g.hom.hom n) h₂
+  have ha : h.fibreFamily hD Y (q.hom.hom n) = 0 :=
+    (h.fibreFamily_of_comp_fst hD Y h₁ n).trans (LinearMap.zero_apply (M := N.obj)
+      (M₂ := ((discreteForgetCoefficients Λ R).obj Y).obj) n)
   have hu : h.fibreReduction hD Y (q.hom.hom n) = n :=
-    (congrArg DerivationExtension.fst hb).trans (DerivationExtension.fst_inlHom D N.obj n)
+    (h.fibreReduction_apply hD Y _).trans ((congrArg DerivationExtension.fst
+      (h.fibreExtension_of_comp_snd hD Y h₂ n)).trans (DerivationExtension.fst_inlHom D N.obj n))
   rw [ha, hu, zero_add]
 
 private theorem fibreHom_comp :
@@ -250,14 +316,18 @@ private theorem fibreHom_comp :
         (discreteReductionRestrictionIso h.mul_self h.map_eq_zero hD).hom.app Y := by
   refine InducedCategory.hom_ext (ModuleCat.hom_ext (LinearMap.ext
     fun (x : (h.fibreProduct hD Y).obj) ↦ ?_))
-  -- As above, `fibreHom` is evaluated by definition.
-  exact (h.moduleCatBaseChangeUnit_toFirstOrderRestriction_add_mulLiftHom D
-    (h.fibreFamily hD Y x) (h.fibreReduction hD Y x)).trans
-      ((congrArg ((reductionRestrictionIso h.mul_self h.map_eq_zero D).hom.app Y.obj).hom
-        (moduleCatBaseChangeUnit_app_hom_apply Λ f Y.obj (h.fibreFamily hD Y x)).symm).trans
-          (congrArg (fun g ↦ g.hom ((moduleCatBaseChangeUnit Λ f |>.app Y.obj).hom
-            (h.fibreFamily hD Y x)))
-              (discreteReductionRestrictionIso_hom_app_hom h.mul_self h.map_eq_zero hD Y)).symm)
+  -- Both sides are the image of `1 ⊗ y`, for `y` the component of `x` in the family.
+  have hl := (comp_hom_hom_apply (h.fibreHom hD Y) (h.discreteShortComplex _).g x).trans
+    ((h.discreteShortComplex_g_hom_hom_apply _ _).trans
+      ((congrArg (moduleCatBaseChangeTmul Λ f 1) (h.fibreHom_hom_hom_apply hD Y x)).trans
+        (h.tmul_toFirstOrderRestriction_add_mulLiftHom D (h.fibreFamily hD Y x)
+          (h.fibreReduction hD Y x))))
+  let θ := (discreteReductionRestrictionIso h.mul_self h.map_eq_zero hD).hom.app Y
+  have hr := (comp_hom_hom_apply (pullback.fst _ _) ((h.discreteShortComplex Y).g ≫ θ) x).trans
+    ((comp_hom_hom_apply (h.discreteShortComplex Y).g θ _).trans ((congrArg θ.hom.hom
+      (h.discreteShortComplex_g_hom_hom_apply Y (h.fibreFamily hD Y x))).trans
+        (h.discreteReductionRestrictionIso_hom_app_hom_hom_apply hD Y _)))
+  exact hl.trans hr.symm
 
 variable [SeparatelyContinuousAdd Λ] {Y}
 

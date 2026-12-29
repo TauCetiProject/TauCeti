@@ -59,11 +59,11 @@ theorem isFlatToFirstOrder_moduleCatBaseChange (he : ∀ r : R, e * r = 0 → e 
   let n : N := ((constantReductionIso Λ hs).hom.app N).hom (moduleCatBaseChangeTmul Λ f 1 x)
   have hn : moduleCatBaseChangeTmul Λ f 1 (x - moduleCatBaseChangeTmul Λ s 1 n) = 0 := by
     have hn' : moduleCatBaseChangeTmul Λ f 1 (moduleCatBaseChangeTmul Λ s 1 n) =
-        moduleCatBaseChangeTmul Λ f 1 x :=
-      -- The components of the isomorphism at `N` are the maps of its value at `N`, by `Iso.app_hom`
-      -- and `Iso.app_inv`.
-      (constantReductionIso_inv_app_hom_apply Λ hs N n).symm.trans
-        (((constantReductionIso Λ hs).app N).hom_inv_id_apply (moduleCatBaseChangeTmul Λ f 1 x))
+        moduleCatBaseChangeTmul Λ f 1 x := by
+      have h₀ := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
+        ((constantReductionIso Λ hs).hom_inv_id_app N)) (moduleCatBaseChangeTmul Λ f 1 x)
+      rw [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_id, LinearMap.id_apply] at h₀
+      exact (constantReductionIso_inv_app_hom_apply Λ hs N n).symm.trans h₀
     have hadd := moduleCatBaseChangeTmul_add_right Λ f 1
       (x - moduleCatBaseChangeTmul Λ s 1 n) (moduleCatBaseChangeTmul Λ s 1 n)
     rwa [sub_add_cancel, hn', right_eq_add] at hadd

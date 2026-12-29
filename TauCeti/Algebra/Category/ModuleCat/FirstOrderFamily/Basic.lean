@@ -115,10 +115,11 @@ theorem mulLift_app_hom_tmul (Y : ModuleCat.{u} (R ⊗[k] Λ)) (y : Y) :
     (congrArg ModuleCat.Hom.hom (h.moduleCatBaseChangeUnit_app_comp_mulLift_app Y))
     (show (forgetCoefficients Λ R).obj Y from y)
   rw [ModuleCat.hom_comp, LinearMap.comp_apply] at hy
-  -- `(forgetCoefficients Λ R).map (e • 𝟙 Y)` sends `y` to `e • y`, by
-  -- `ModuleCat.restrictScalars.map_apply`.
+  have he : (e • 𝟙 Y).hom y = e • y := by simp
   exact (congrArg ((h.mulLift Λ).app Y).hom
-    (moduleCatBaseChangeUnit_app_hom_apply Λ f Y y)).symm.trans hy
+    (moduleCatBaseChangeUnit_app_hom_apply Λ f Y y)).symm.trans
+      (hy.trans ((ModuleCat.restrictScalars.map_apply
+        (Algebra.TensorProduct.includeRight : Λ →ₐ[k] R ⊗[k] Λ).toRingHom (e • 𝟙 Y) y).trans he))
 
 /-- The image `e • Y` of `mulLift` reduces to zero. -/
 @[reassoc (attr := simp)]
@@ -132,6 +133,8 @@ theorem mulLift_app_comp_moduleCatBaseChangeUnit_app (Y : ModuleCat.{u} (R ⊗[k
 variable (Λ) in
 /-- The sequence of `Λ`-modules `S ⊗[R] Y ⟶ Y ⟶ S ⊗[R] Y` attached to a module `Y` over `R ⊗[k] Λ`,
 with maps `1 ⊗ y ↦ e • y` and `y ↦ 1 ⊗ y`. -/
+-- The body is exposed because the lemmas `shortComplex_f` and `shortComplex_g` are only
+-- type-correct once the objects of the complex unfold.
 @[expose, simps] noncomputable def shortComplex (Y : ModuleCat.{u} (R ⊗[k] Λ)) :
     ShortComplex (ModuleCat.{u} Λ) :=
   ShortComplex.mk _ _ (h.mulLift_app_comp_moduleCatBaseChangeUnit_app Y)
@@ -144,13 +147,22 @@ theorem exact_shortComplex (Y : ModuleCat.{u} (R ⊗[k] Λ)) : (h.shortComplex �
     { τ₁ := (moduleCatBaseChangeUnit Λ f).app Y
       τ₂ := 𝟙 _
       τ₃ := 𝟙 _
-      comm₁₂ := (h.moduleCatBaseChangeUnit_app_comp_mulLift_app Y).trans (Category.comp_id _).symm
-      comm₂₃ := (Category.id_comp _).trans (Category.comp_id _).symm }
+      comm₁₂ := by
+        dsimp only [shortComplex]
+        rw [Category.comp_id, moduleCatBaseChangeUnit_app_comp_mulLift_app]
+      comm₂₃ := by
+        dsimp only [shortComplex]
+        rw [Category.id_comp, Category.comp_id] }
   have : Epi φ.τ₁ := this
   have : IsIso φ.τ₂ := inferInstanceAs (IsIso (𝟙 _))
   have : Mono φ.τ₃ := inferInstanceAs (Mono (𝟙 _))
   exact (ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ).1
     (exact_moduleCatBaseChangeUnit_app Λ h.surjective h.map_eq_zero_iff Y)
+
+private theorem shortComplex_f_hom_tmul (Y : ModuleCat.{u} (R ⊗[k] Λ)) (y : Y) :
+    (h.shortComplex Λ Y).f.hom (moduleCatBaseChangeTmul Λ f 1 y) = e • y := by
+  rw [shortComplex_f]
+  exact h.mulLift_app_hom_tmul Y y
 
 /-- The sequence `S ⊗[R] Y ⟶ Y ⟶ S ⊗[R] Y` is short exact exactly when `Y` is flat to first
 order. -/
@@ -161,18 +173,18 @@ theorem shortExact_shortComplex_iff (Y : ModuleCat.{u} (R ⊗[k] Λ)) :
   constructor
   · intro hY y hy
     refine (moduleCatBaseChangeTmul_one_eq_zero_iff Λ h.surjective h.map_eq_zero_iff y).1 ?_
-    refine (ModuleCat.mono_iff_injective _).1 hY.mono_f ?_
-    -- The maps of `h.shortComplex Λ Y` are those of `mulLift` and of the unit, by
-    -- `shortComplex_f` and `shortComplex_g`.
-    exact ((h.mulLift_app_hom_tmul Y y).trans hy).trans (map_zero _).symm
+    exact (ModuleCat.mono_iff_injective _).1 hY.mono_f
+      (((h.shortComplex_f_hom_tmul Y y).trans hy).trans (map_zero _).symm)
   · intro hY
     have : Mono (h.shortComplex Λ Y).f := (ModuleCat.mono_iff_injective _).2
       ((injective_iff_map_eq_zero _).2 fun x hx ↦ by
         obtain ⟨y, rfl⟩ := hs x
         exact (moduleCatBaseChangeTmul_one_eq_zero_iff Λ h.surjective h.map_eq_zero_iff y).2
-          (hY y ((h.mulLift_app_hom_tmul Y y).symm.trans hx)))
+          (hY y ((h.shortComplex_f_hom_tmul Y y).symm.trans hx)))
     exact { exact := h.exact_shortComplex Y
-            epi_g := epi_moduleCatBaseChangeUnit_app Λ h.surjective Y }
+            epi_g := by
+              rw [shortComplex_g]
+              exact epi_moduleCatBaseChangeUnit_app Λ h.surjective Y }
 
 end IsFirstOrderThickening
 
@@ -236,17 +248,35 @@ variable (Y) in
 /-- Forgetting discreteness recovers the short complex of all `Λ`-modules. -/
 theorem discreteShortComplex_map_ι :
     (h.discreteShortComplex Y).map (discreteModules Λ).ι = h.shortComplex Λ Y.obj :=
-  rfl
+  (rfl)
 
 /-- A morphism of families induces a morphism of the short complexes, given by its reduction on both
 ends. -/
-@[expose, simps] noncomputable def discreteShortComplexMap (φ : Y ⟶ Z) :
+noncomputable def discreteShortComplexMap (φ : Y ⟶ Z) :
     h.discreteShortComplex Y ⟶ h.discreteShortComplex Z where
   τ₁ := (discreteReduction Λ f).map φ
   τ₂ := (discreteForgetCoefficients Λ R).map φ
   τ₃ := (discreteReduction Λ f).map φ
   comm₁₂ := InducedCategory.hom_ext ((h.mulLift Λ).naturality φ.hom)
   comm₂₃ := InducedCategory.hom_ext ((moduleCatBaseChangeUnit Λ f).naturality φ.hom)
+
+/-- On the sub-object, the induced morphism is the reduction of `φ`. -/
+@[simp]
+theorem discreteShortComplexMap_τ₁ (φ : Y ⟶ Z) :
+    (h.discreteShortComplexMap φ).τ₁ = (discreteReduction Λ f).map φ :=
+  (rfl)
+
+/-- On the middle term, the induced morphism is `φ` itself. -/
+@[simp]
+theorem discreteShortComplexMap_τ₂ (φ : Y ⟶ Z) :
+    (h.discreteShortComplexMap φ).τ₂ = (discreteForgetCoefficients Λ R).map φ :=
+  (rfl)
+
+/-- On the quotient, the induced morphism is the reduction of `φ`. -/
+@[simp]
+theorem discreteShortComplexMap_τ₃ (φ : Y ⟶ Z) :
+    (h.discreteShortComplexMap φ).τ₃ = (discreteReduction Λ f).map φ :=
+  (rfl)
 
 /-- For a family which is flat to first order, the self-extension of its reduction is short exact in
 the category of discrete `Λ`-modules. -/
@@ -273,8 +303,9 @@ theorem extClass_def (hY : IsFlatToFirstOrder h.mul_self Y.obj) :
 theorem extClass_naturality (hY : IsFlatToFirstOrder h.mul_self Y.obj)
     (hZ : IsFlatToFirstOrder h.mul_self Z.obj) (φ : Y ⟶ Z) :
     (h.extClass hY).comp (Ext.mk₀ ((discreteReduction Λ f).map φ)) (add_zero 1) =
-      (Ext.mk₀ ((discreteReduction Λ f).map φ)).comp (h.extClass hZ) (zero_add 1) :=
-  (h.shortExact_discreteShortComplex hY).extClass_naturality
+      (Ext.mk₀ ((discreteReduction Λ f).map φ)).comp (h.extClass hZ) (zero_add 1) := by
+  rw [extClass_def, extClass_def, ← h.discreteShortComplexMap_τ₁ φ]
+  exact (h.shortExact_discreteShortComplex hY).extClass_naturality
     (h.shortExact_discreteShortComplex hZ) (h.discreteShortComplexMap φ)
 
 /-- The extension class vanishes exactly when the reduction map `y ↦ 1 ⊗ y` has a `Λ`-linear

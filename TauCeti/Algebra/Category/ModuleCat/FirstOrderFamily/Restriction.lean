@@ -95,26 +95,33 @@ theorem firstOrderRestriction_def :
 
 variable {he D}
 
+/-- An element `x` of `R ⊗[k] Λ` acts on the restriction as its image under `1 + e D` acts on the
+original module. -/
+theorem toFirstOrderRestriction_firstOrderAlgEquiv_smul {Y : ModuleCat.{u} (R ⊗[k] Λ)}
+    (x : R ⊗[k] Λ) (y : Y) :
+    toFirstOrderRestriction he D (derivationLieAlgebra.firstOrderAlgEquiv e he
+      (derivationLieAlgebra.baseChange R D) x • y) = x • toFirstOrderRestriction he D y :=
+  -- `toFirstOrderRestriction` is the identity on elements, which is the identification used in the
+  -- statement of `ModuleCat.restrictScalars.smul_def'`.
+  (ModuleCat.restrictScalars.smul_def' (derivationLieAlgebra.firstOrderAlgEquiv e he
+    (derivationLieAlgebra.baseChange R D)).toRingHom x y).symm
+
 /-- An element `l` of `Λ` acts on the restriction by `(1 ⊗ l) + e (1 ⊗ D l)`. -/
 @[simp]
 theorem one_tmul_smul_toFirstOrderRestriction {Y : ModuleCat.{u} (R ⊗[k] Λ)} (l : Λ) (y : Y) :
     ((1 : R) ⊗ₜ[k] l) • toFirstOrderRestriction he D y =
       toFirstOrderRestriction he D (((1 : R) ⊗ₜ[k] l) • y +
         e • ((1 : R) ⊗ₜ[k] (D : Module.End k Λ) l) • y) := by
-  have h : derivationLieAlgebra.firstOrderAlgEquiv e he (derivationLieAlgebra.baseChange R D)
-      ((1 : R) ⊗ₜ[k] l) = (1 : R) ⊗ₜ[k] l + e • ((1 : R) ⊗ₜ[k] (D : Module.End k Λ) l) := by
-    rw [derivationLieAlgebra.firstOrderAlgEquiv_apply, derivationLieAlgebra.baseChange_tmul]
-  rw [← smul_assoc, ← add_smul, ← h]
-  -- An element acts on a restriction of scalars by its image, by definition.
-  rfl
+  rw [← toFirstOrderRestriction_firstOrderAlgEquiv_smul,
+    derivationLieAlgebra.firstOrderAlgEquiv_apply, derivationLieAlgebra.baseChange_tmul, add_smul,
+    smul_assoc]
 
 /-- The action of `R` on the restriction is the original one. -/
 @[simp]
 theorem smul_toFirstOrderRestriction {Y : ModuleCat.{u} (R ⊗[k] Λ)} (r : R) (y : Y) :
     r • toFirstOrderRestriction he D y = toFirstOrderRestriction he D (r • y) := by
-  rw [← algebraMap_smul (R ⊗[k] Λ) r y]
-  -- An element acts on a restriction of scalars by its image, by definition.
-  exact congrArg (fun x : R ⊗[k] Λ ↦ x • y) (AlgEquiv.commutes _ r)
+  rw [← algebraMap_smul (R ⊗[k] Λ) r (toFirstOrderRestriction he D y),
+    ← toFirstOrderRestriction_firstOrderAlgEquiv_smul, AlgEquiv.commutes, algebraMap_smul]
 
 /-- Restriction does not change the underlying maps. -/
 @[simp]
@@ -122,8 +129,7 @@ theorem firstOrderRestriction_map_hom_toFirstOrderRestriction {Y Z : ModuleCat.{
     (φ : Y ⟶ Z) (y : Y) :
     ((firstOrderRestriction he D).map φ).hom (toFirstOrderRestriction he D y) =
       toFirstOrderRestriction he D (φ.hom y) :=
-  -- Restriction of scalars does not change maps, by `ModuleCat.restrictScalars.map_apply`.
-  rfl
+  ModuleCat.restrictScalars.map_apply _ φ y
 
 /-- Restriction along `1 + e D` preserves and reflects flatness to first order along `e`. -/
 @[simp]
@@ -163,7 +169,11 @@ theorem reductionRestrictionIso_inv_app_hom_tmul (Y : ModuleCat.{u} (R ⊗[k] Λ
     ((reductionRestrictionIso he hfe D).inv.app Y).hom
         (moduleCatBaseChangeTmul Λ f s (toFirstOrderRestriction he D y)) =
       moduleCatBaseChangeTmul Λ f s y :=
-  -- The comparison `forgetFirstOrderRestrictionIso` is the identity on elements.
+  -- The component is that of `moduleCatBaseChangeCompFirstOrder` followed by that of
+  -- `forgetFirstOrderRestrictionIso`, which is the identity on elements by
+  -- `ModuleCat.restrictScalarsComp'App_inv_apply`. The composite cannot be rewritten: its middle
+  -- object is a `firstOrderRestriction` for one map and a `ModuleCat.restrictScalars` for the
+  -- other.
   moduleCatBaseChangeCompFirstOrder_inv_app_hom_tmul f he hfe
     (derivationLieAlgebra.map_baseChange_apply f.hom D) Y s y
 
@@ -173,7 +183,7 @@ Not a simp lemma, for the same reason as `reductionRestrictionIso_inv_app_hom_tm
 theorem reductionRestrictionIso_hom_app_hom_tmul (Y : ModuleCat.{u} (R ⊗[k] Λ)) (s : S) (y : Y) :
     ((reductionRestrictionIso he hfe D).hom.app Y).hom (moduleCatBaseChangeTmul Λ f s y) =
       moduleCatBaseChangeTmul Λ f s (toFirstOrderRestriction he D y) :=
-  -- As above.
+  -- As above, with `ModuleCat.restrictScalarsComp'App_hom_apply`.
   moduleCatBaseChangeCompFirstOrder_hom_app_hom_tmul f he hfe
     (derivationLieAlgebra.map_baseChange_apply f.hom D) Y s y
 

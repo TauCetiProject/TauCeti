@@ -50,7 +50,7 @@ variable {R : Type*} [CommRing R] {C : Type*} [Category* C] [Preadditive C] [Lin
 
 /-- The short complex `Y ⟶ Y ⟶ Y` whose two maps are multiplication by a scalar `e` with
 `e * e = 0`. -/
-@[expose, simps] def scalarSquareZeroComplex (he : e * e = 0) (Y : C) : ShortComplex C :=
+private def scalarSquareZeroComplex (he : e * e = 0) (Y : C) : ShortComplex C :=
   ShortComplex.mk (e • 𝟙 Y) (e • 𝟙 Y) (by simp [smul_smul, he])
 
 /-- Let `e` be a scalar with `e * e = 0`. An object `Y` of an `R`-linear category is *flat to first
@@ -61,9 +61,10 @@ def IsFlatToFirstOrder (he : e * e = 0) (Y : C) : Prop := (scalarSquareZeroCompl
 
 variable (he : e * e = 0)
 
-/-- Flatness to first order is exactness of `TauCeti.scalarSquareZeroComplex`. -/
+/-- Flatness to first order is exactness of `Y ⟶ Y ⟶ Y`, with both maps equal to `e`. -/
 theorem isFlatToFirstOrder_iff (Y : C) :
-    IsFlatToFirstOrder he Y ↔ (scalarSquareZeroComplex he Y).Exact := Iff.rfl
+    IsFlatToFirstOrder he Y ↔
+      (ShortComplex.mk (e • 𝟙 Y) (e • 𝟙 Y) (by simp [smul_smul, he])).Exact := Iff.rfl
 
 variable {he} in
 /-- Flatness to first order is invariant under isomorphisms. -/
@@ -102,11 +103,8 @@ theorem isFlatToFirstOrder_map_iff [F.PreservesHomology] [CategoryWithHomology C
 `e`. -/
 theorem isFlatToFirstOrder_moduleCat_iff {B : Type*} [Ring B] [Algebra R B] (Y : ModuleCat B) :
     IsFlatToFirstOrder he Y ↔ ∀ y : Y, e • y = 0 → ∃ x : Y, e • x = y := by
-  have h (y : Y) : (e • 𝟙 Y).hom y = e • y := by simp
   rw [isFlatToFirstOrder_iff, ShortComplex.moduleCat_exact_iff]
-  -- Both maps of the complex are `e • 𝟙 Y`, by `scalarSquareZeroComplex_f` and
-  -- `scalarSquareZeroComplex_g`.
-  exact forall_congr' fun y ↦ imp_congr (Eq.congr_left (h y))
-    (exists_congr fun x ↦ Eq.congr_left (h x))
+  dsimp only
+  simp only [ModuleCat.hom_smul, ModuleCat.hom_id, LinearMap.smul_apply, LinearMap.id_apply]
 
 end TauCeti
