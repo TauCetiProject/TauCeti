@@ -13,7 +13,9 @@ public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 public import TauCeti.RingTheory.Ideal.Maps
 public import TauCeti.RingTheory.Ideal.Quotient.Defs
 public import TauCeti.RingTheory.Perfect.Colimit
+import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Category.Ring.Perfect
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Perfect.Basic
@@ -60,6 +62,8 @@ along `x ↦ x ^ p`; neither `R` nor `A` has to have characteristic `p`.
   comes from a type with a `Field` instance.
 * `TauCeti.CommAlgCat.PerfectFpAlgCat.exists_isField_comp_eq_comp`: two perfect extension fields of
   a perfect field have a common perfect extension field.
+* `TauCeti.CommAlgCat.PerfectFpAlgCat.exists_isField_isPullback`: two perfect subfields of a perfect
+  algebra have a perfect field as their intersection.
 * `TauCeti.CommAlgCat.PerfectFpAlgCat.existsUnique_toAway_comp_eq_iff`: a map out of a perfect
   algebra `A` factors through its localization at `a`, uniquely, exactly when it inverts `a`.
 * `TauCeti.CommAlgCat.exists_iso_perfectRestrictScalars_obj`,
@@ -267,6 +271,78 @@ theorem exists_isField_comp_eq_comp {K L M : PerfectFpAlgCat.{w} p R}
   exact ⟨T.residueField m, T.isField_residueField m, i ≫ T.toResidueField m,
     j ≫ T.toResidueField m, by rw [← Category.assoc, hij, Category.assoc]⟩
 
+omit [Fact p.Prime] in
+/-- A map `φ : A ⟶ B` of perfect algebras factors through an injective map `ι : C ⟶ B` if its image
+is contained in the image of `ι`. -/
+theorem exists_comp_eq_of_injective {A B C : PerfectFpAlgCat.{w} p R} {ι : C ⟶ B}
+    (hι : Function.Injective ι.hom.hom) {φ : A ⟶ B} (h : ∀ a, ∃ c, ι.hom.hom c = φ.hom.hom a) :
+    ∃ χ : A ⟶ C, χ ≫ ι = φ := by
+  obtain ⟨χ, hχ⟩ := (AlgHom.range_comp_left_of_injective ι.hom.hom hι).ge h
+  exact ⟨ObjectProperty.homMk (ofHom χ), ObjectProperty.hom_ext _ (CommAlgCat.hom_ext hχ)⟩
+
+omit [Fact p.Prime] in
+/-- A map from a perfect field to a nonzero perfect algebra is injective. -/
+theorem injective_hom_hom_of_isField {K A : PerfectFpAlgCat.{w} p R} (hK : IsField K.obj)
+    [Nontrivial A.obj] (φ : K ⟶ A) : Function.Injective φ.hom.hom :=
+  let := hK.toField
+  (φ.hom.hom : K.obj →+* A.obj).injective
+
+omit [Fact p.Prime] in
+/-- **Intersections of perfect fields.** Two perfect fields `K` and `L` with maps to a nonzero
+perfect algebra `M` have a pullback over `M` which is a perfect field, the intersection of `K` and
+`L` in `M`. Its elements are the pairs of elements of `K` and `L` with the same image in `M`. -/
+theorem exists_isField_isPullback {K L M : PerfectFpAlgCat.{w} p R} (hK : IsField K.obj)
+    (hL : IsField L.obj) [Nontrivial M.obj] (φ : K ⟶ M) (ψ : L ⟶ M) :
+    ∃ (K₀ : PerfectFpAlgCat.{w} p R) (_ : IsField K₀.obj) (α : K₀ ⟶ K) (β : K₀ ⟶ L),
+      IsPullback α β φ ψ ∧ ∀ a b, φ.hom.hom a = ψ.hom.hom b ↔
+        ∃ c, α.hom.hom c = a ∧ β.hom.hom c = b := by
+  let := hK.toField
+  let := hL.toField
+  have hψ := injective_hom_hom_of_isField hL ψ
+  -- The elements of `K` whose image in `M` comes from `L`.
+  let E : Subalgebra R K.obj := ψ.hom.hom.range.comap φ.hom.hom
+  obtain ⟨β, hβ⟩ : φ.hom.hom.comp E.val ∈
+      Set.range (fun x : E →ₐ[R] L.obj ↦ ψ.hom.hom.comp x) :=
+    (AlgHom.range_comp_left_of_injective ψ.hom.hom hψ).ge fun a ↦ a.property
+  replace hβ (a : E) : ψ.hom.hom (β a) = φ.hom.hom a := DFunLike.congr_fun hβ a
+  have hE (a : K.obj) (b : L.obj) : φ.hom.hom a = ψ.hom.hom b ↔ ∃ c : E, E.val c = a ∧ β c = b := by
+    refine ⟨fun hab ↦ ⟨⟨a, b, hab.symm⟩, rfl, hψ ((hβ _).trans hab)⟩, ?_⟩
+    rintro ⟨c, rfl, rfl⟩
+    exact (hβ c).symm
+  have := K.property.perfectRing
+  have := L.property.perfectRing
+  have : PerfectRing E p := .of_forall_eq_iff (α := (E.val : E →* K.obj)) (β := (β : E →* L.obj))
+    (φ := (φ.hom.hom : K.obj →* M.obj)) (ψ := (ψ.hom.hom : L.obj →* M.obj))
+    Subtype.val_injective M.property.perfectRing.bijective_frobenius.1 hE
+  let K₀ : PerfectFpAlgCat.{w} p R := ⟨of R E, CommAlgCat.isPerfectFpAlgebra_iff.2
+    ⟨this, Subtype.ext (by simpa using K.property.natCast_eq_zero)⟩⟩
+  have hK₀ : IsField K₀.obj :=
+    { exists_pair_ne := ⟨0, 1, zero_ne_one⟩
+      mul_comm := mul_comm
+      mul_inv_cancel := fun {a} ha ↦ by
+        have ha : (a : K.obj) ≠ 0 := fun h ↦ ha (Subtype.ext h)
+        have hβa : β a ≠ 0 := fun h ↦ ha <|
+          injective_hom_hom_of_isField hK φ (by rw [← hβ, h, map_zero, map_zero])
+        obtain ⟨c, hc, -⟩ := (hE (a : K.obj)⁻¹ (β a)⁻¹).1 <|
+          left_inv_eq_right_inv (a := φ.hom.hom a)
+            (by rw [← map_mul, inv_mul_cancel₀ ha, map_one])
+            (by rw [← hβ, ← map_mul, mul_inv_cancel₀ hβa, map_one])
+        exact ⟨c, Subtype.ext ((congrArg _ hc).trans (mul_inv_cancel₀ ha))⟩ }
+  let α : K₀ ⟶ K := ObjectProperty.homMk (ofHom E.val)
+  have hα : Function.Injective α.hom.hom := Subtype.val_injective
+  have hw : α ≫ φ = ObjectProperty.homMk (ofHom β) ≫ ψ := by
+    ext a
+    exact (hβ a).symm
+  have : Mono α := ConcreteCategory.mono_of_injective _ hα
+  have : Mono ψ := ConcreteCategory.mono_of_injective _ hψ
+  have H (s : Limits.PullbackCone φ ψ) : ∃ χ : s.pt ⟶ K₀, χ ≫ α = s.fst :=
+    exists_comp_eq_of_injective hα fun a ↦
+      ⟨⟨s.fst.hom.hom a, s.snd.hom.hom a, congr($(s.condition.symm).hom.hom a)⟩, rfl⟩
+  choose χ hχ using H
+  exact ⟨K₀, hK₀, α, _, .of_isLimit' ⟨hw⟩ <| Limits.PullbackCone.IsLimit.mk _ χ hχ
+    (fun s ↦ by rw [← cancel_mono ψ, Category.assoc, ← hw, reassoc_of% hχ, s.condition])
+    fun s m hm _ ↦ by rw [← cancel_mono α, hm, hχ], hE⟩
+
 end PerfectFpAlgCat
 
 /-! ### Principal localizations -/
@@ -374,6 +450,19 @@ theorem exists_perfectRestrictScalars_map_eq {T T' : PerfectFpAlgCat.{w} p S.obj
     ∃ χ : T ⟶ T', (perfectRestrictScalars (algebraMap R S.obj)).map χ = ψ :=
   ⟨ObjectProperty.homMk (homOfRestrictScalars ψ.hom (congrArg InducedCategory.Hom.hom h)),
     ObjectProperty.hom_ext _ (restrictScalarsMap_homOfRestrictScalars _ _)⟩
+
+/-- Every map `T ⟶ B` of perfect `R`-algebras out of a perfect `S`-algebra `T` is, up to an
+isomorphism of `B`, a map of perfect `S`-algebras. -/
+theorem exists_iso_perfectRestrictScalars_map_eq {T : PerfectFpAlgCat.{w} p S.obj}
+    {B : PerfectFpAlgCat.{w} p R}
+    (ψ : (perfectRestrictScalars (algebraMap R S.obj)).obj T ⟶ B) :
+    ∃ (T' : PerfectFpAlgCat.{w} p S.obj)
+      (e : B ≅ (perfectRestrictScalars (algebraMap R S.obj)).obj T') (χ : T ⟶ T'),
+      (perfectRestrictScalars (algebraMap R S.obj)).map χ = ψ ≫ e.hom := by
+  obtain ⟨T', e, he⟩ := exists_iso_perfectRestrictScalars_obj (perfectStructureMap T ≫ ψ)
+  obtain ⟨χ, hχ⟩ := exists_perfectRestrictScalars_map_eq (ψ ≫ e.hom)
+    ((Category.assoc _ _ _).symm.trans he)
+  exact ⟨T', e, χ, hχ⟩
 
 end StructureMap
 

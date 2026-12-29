@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Flag
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FieldIntersection
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Spherical
 import TauCeti.RingTheory.WittVector.FractionRing
 
@@ -44,6 +44,8 @@ positions of lattices, and shows that it is locally closed in the affine flag va
 * `TauCeti.ADLV.exists_ideals_map_mem_wittIwahoriLocus_iff`: `X_w(b)` is locally closed in the
   affine flag variety: membership of the base change of a flag along `S → T` is cut out by the
   vanishing of an ideal of `S` and the non-vanishing of another one.
+* `TauCeti.ADLV.preservesFieldIntersections_wittIwahoriLocus`: two points of `X_w(b)` over perfect
+  subfields of a perfect field which agree over that field come from their intersection.
 * `TauCeti.ADLV.eq_of_mem_wittIwahoriLocus`: over a nonzero ring, the loci `X_w(b)` for different
   `w` are disjoint.
 * `TauCeti.ADLV.iUnion_wittIwahoriLocus_obj_field`: over a perfect field, the loci `X_w(b)` cover
@@ -63,7 +65,7 @@ positions of lattices, and shows that it is locally closed in the affine flag va
 
 public section
 
-open CategoryTheory Equiv IsLocalRing Matrix
+open CategoryTheory Equiv IsLocalRing Matrix TauCeti.FunctorOfPoints.Perfect
 
 namespace TauCeti.ADLV
 
@@ -190,6 +192,22 @@ theorem exists_ideals_map_mem_wittIwahoriLocus_iff (r : ℕ)
     (fun e ↦ FunctorToTypes.pi.π _ e.2 ≫ wittFrobeniusTwistHom r b) Λ
   refine ⟨I, J, fun {T} f ↦ ?_⟩
   rw [wittIwahoriLocus, Subfunctor.min_obj, Set.mem_inter_iff, hJ, hI]
+
+variable (r b w) in
+/-- A tuple of lattices over a perfect field lies in `X_w(b)` if this holds over some perfect
+extension field. -/
+theorem isFieldwiseEmbedding_wittIwahoriLocus_ι :
+    IsFieldwiseEmbedding (wittIwahoriLocus.{w} r b w).ι :=
+  (isFieldwiseEmbedding_wittFlags_ι p k n).inf
+    (isFieldwiseEmbedding_wittRelativePositionLocus_ι _ _ _)
+
+variable (r b w) in
+/-- **The locus `X_w(b)` preserves intersections of perfect fields.** -/
+theorem preservesFieldIntersections_wittIwahoriLocus :
+    PreservesFieldIntersections (wittIwahoriLocus.{w} r b w).toFunctor :=
+  (PreservesFieldIntersections.pi fun _ ↦
+    preservesFieldIntersections_perfectAlgebraWittLatticeFunctor p k n).of_isFieldwiseEmbedding
+      (isFieldwiseEmbedding_wittIwahoriLocus_ι r b w)
 
 variable (r b w) in
 /-- **Forgetting the flag.** The map `Λ ↦ Λ i` sends `X_w(b)` to the spherical locus of the relative
