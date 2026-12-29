@@ -48,8 +48,8 @@ The group `Q` acts trivially on `GL_d` in all declarations.
   trace at `γ` takes the value `tr (ρ γ)`, and the class of the trace of a word `w` at a tuple `γ`
   takes the value `tr (ρ (w(γ)))`.
 * `AlgHom.excursionTrace`: the trace function of a homomorphism out of the invariant word algebra.
-* `AlgHom.excursionTrace_evalInvariantWord`: the trace function of the evaluation at `ρ` is the
-  trace of the representation of the group algebra that `ρ` defines.
+* `TauCeti.GeneralLinear.excursionTrace_evalInvariantWord`: the trace function of the evaluation at
+  `ρ` is the trace of the representation of the group algebra that `ρ` defines.
 
 If `k` is a `ℚ`-algebra:
 
@@ -61,7 +61,7 @@ If `k` is a `ℚ`-algebra:
   invariant word algebra.
 * `TauCeti.GeneralLinear.invariantWordAlgebra_algHom_ext`: homomorphisms out of the invariant word
   algebra that agree on the classes of the trace are equal.
-* `AlgHom.excursionTrace_injective`: they are determined by their trace functions.
+* `TauCeti.GeneralLinear.excursionTrace_injective`: they are determined by their trace functions.
 
 ## References
 
@@ -221,7 +221,7 @@ theorem _root_.AlgHom.excursionTrace_single
 variable (k q) in
 /-- The trace function of the excursion character of a homomorphism `ρ` is the trace of the
 representation of the group algebra that `ρ` defines. -/
-theorem _root_.AlgHom.excursionTrace_evalInvariantWord {B : Type a} [CommRing B] [Algebra k B]
+theorem excursionTrace_evalInvariantWord {B : Type a} [CommRing B] [Algebra k B]
     (ρ : Γ →* GL (Fin d) B) :
     (evalInvariantWord k q ρ).excursionTrace = Matrix.traceLinearMap (Fin d) B B ∘ₗ
       (lift B (Matrix (Fin d) (Fin d) B) Γ ((Units.coeHom _).comp ρ)).toLinearMap := by
@@ -370,7 +370,7 @@ theorem invariantWordAlgebra_algHom_ext {B : Type*} [Semiring B] [Algebra k B]
   AlgHom.ext_of_adjoin_eq_top (adjoin_range_ι_traceInvariant q) (by rintro _ ⟨γ, rfl⟩; exact h γ)
 
 /-- Over a `ℚ`-algebra `k`, an excursion character is determined by its trace function. -/
-theorem _root_.AlgHom.excursionTrace_injective {B : Type*} [Semiring B] [Algebra k B] :
+theorem excursionTrace_injective {B : Type*} [Semiring B] [Algebra k B] :
     Function.Injective (AlgHom.excursionTrace (k := k) (q := q) (d := d) (B := B) :
       (InvariantWordAlgebra (pointsFunctor (H := coordinateHopfAlgebra k d) :
         CommAlgCat.{a} k ⥤ _) (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) q →ₐ[k] B) → _) :=

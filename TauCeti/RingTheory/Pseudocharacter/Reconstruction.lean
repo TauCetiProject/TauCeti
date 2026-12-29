@@ -114,7 +114,8 @@ variable {k R : Type*} [Field k] [Ring R] [Algebra k R] {T : R →ₗ[k] k} {d :
 
 /-- The quotient by the radical of the trace pairing of a pseudocharacter with values in a field has
 zero Jacobson radical, if `d!` is not zero. -/
-theorem jacobson_quotient_traceRadical (hT : IsPseudocharacter T d) (hd : (d.factorial : k) ≠ 0) :
+theorem jacobson_quotient_traceRadical_eq_bot (hT : IsPseudocharacter T d)
+    (hd : (d.factorial : k) ≠ 0) :
     Ring.jacobson (R ⧸ T.traceRadical hT.map_mul_comm) = ⊥ := by
   have := hT.isAlgebraic_quotient_traceRadical hd
   refine (Submodule.eq_bot_iff _).mpr fun x hx ↦
@@ -130,8 +131,8 @@ finiteness of the algebra is assumed. -/
 theorem isSemisimpleRing_quotient_traceRadical (hT : IsPseudocharacter T d)
     (hd : (d.factorial : k) ≠ 0) : IsSemisimpleRing (R ⧸ T.traceRadical hT.map_mul_comm) :=
   have := hT.isAlgebraic_quotient_traceRadical hd
-  Algebra.IsAlgebraic.isSemisimpleRing_of_jacobson_eq_bot k (hT.jacobson_quotient_traceRadical hd)
-    fun _ _ he he0 ↦ hT.card_le_of_orthogonalIdempotents hd he he0
+  Algebra.IsAlgebraic.isSemisimpleRing_of_jacobson_eq_bot k
+    (hT.jacobson_quotient_traceRadical_eq_bot hd) fun _ _ he he0 ↦ hT.card_le_of_orthogonalIdempotents hd he he0
 
 /-- The quotient by the radical of the trace pairing of a `d`-dimensional pseudocharacter with
 values in an algebraically closed field is finite-dimensional, if `d!` is not zero. -/
@@ -168,4 +169,4 @@ theorem TauCeti.isPseudocharacter_iff_exists_algHom_trace_eq {k R n : Type*} [Fi
     IsPseudocharacter T (Fintype.card n) ↔ ∃ φ : R →ₐ[k] Matrix n n k, ∀ x, (φ x).trace = T x := by
   refine ⟨fun hT ↦ hT.exists_algHom_trace_eq, fun ⟨φ, hφ⟩ ↦ ?_⟩
   obtain rfl : Matrix.traceLinearMap n k k ∘ₗ φ.toLinearMap = T := LinearMap.ext hφ
-  exact (Matrix.isPseudocharacter_traceLinearMap n k).comp φ
+  exact (isPseudocharacter_traceLinearMap n k).comp φ

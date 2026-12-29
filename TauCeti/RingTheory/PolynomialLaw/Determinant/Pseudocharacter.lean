@@ -31,7 +31,7 @@ of `X₀ ⋯ Xₙ₋₁` is the alternating cycle sum `TauCeti.cycleSum` of the 
   trace at `(x, …, x)`.
 * `TauCeti.Determinant.isPseudocharacter_trace`: the trace of a `d`-dimensional determinant is
   a `d`-dimensional pseudocharacter.
-* `Matrix.isPseudocharacter_traceLinearMap`: the matrix trace is a pseudocharacter.
+* `TauCeti.isPseudocharacter_traceLinearMap`: the matrix trace is a pseudocharacter.
 
 ## Implementation notes
 
@@ -375,7 +375,7 @@ theorem isPseudocharacter_trace : IsPseudocharacter D.trace d where
 
 /-- The matrix trace is a pseudocharacter whose dimension is the size of the matrices, over any
 commutative ring. -/
-theorem _root_.Matrix.isPseudocharacter_traceLinearMap (n A : Type*) [Fintype n]
+theorem _root_.TauCeti.isPseudocharacter_traceLinearMap (n A : Type*) [Fintype n]
     [DecidableEq n] [CommRing A] :
     IsPseudocharacter (Matrix.traceLinearMap n A A) (Fintype.card n) := by
   convert (algHomDet (AlgHom.id A (Matrix n n A))).isPseudocharacter_trace using 1

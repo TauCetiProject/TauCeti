@@ -41,7 +41,7 @@ example : χ.excursionTrace 1 = d := χ.isPseudocharacter_excursionTrace.map_one
 
 -- For the trivial group there is only one excursion character.
 example [Algebra ℚ k] : χ = χ' := by
-  refine AlgHom.excursionTrace_injective ((basis Γ B).ext fun γ ↦ ?_)
+  refine excursionTrace_injective ((basis Γ B).ext fun γ ↦ ?_)
   rw [basis_apply, Subsingleton.elim γ 1, ← one_def,
     χ.isPseudocharacter_excursionTrace.map_one, χ'.isPseudocharacter_excursionTrace.map_one]
 
@@ -55,18 +55,18 @@ example {L : Type u} [Field L] [Algebra k L] [Algebra ℚ k] :
       excursionDeterminantEquiv (χ υ) = excursionDeterminantEquiv (χ 1) := by
   intro υ χ
   have h : (χ υ).excursionTrace = (χ 1).excursionTrace := by
-    rw [AlgHom.excursionTrace_evalInvariantWord, AlgHom.excursionTrace_evalInvariantWord]
+    rw [excursionTrace_evalInvariantWord, excursionTrace_evalInvariantWord]
     ext γ
     simp only [υ, LinearMap.comp_apply, lsingle_apply, AlgHom.toLinearMap_apply, lift_single,
       MonoidHom.comp_apply, zpowersHom_apply, ← AddChar.map_zsmul_eq_zpow]
     simp [Matrix.trace_fin_two, one_add_one_eq_two]
-  exact ⟨h, congrArg _ (AlgHom.excursionTrace_injective h)⟩
+  exact ⟨h, congrArg _ (excursionTrace_injective h)⟩
 
 -- In characteristic two the trivial representations of dimensions `0` and `2` have trace zero.
 example {L Γ : Type*} [Field L] [CharP L 2] [Group Γ] :
     IsPseudocharacter (0 : L[Γ] →ₗ[L] L) 0 ∧ IsPseudocharacter (0 : L[Γ] →ₗ[L] L) 2 := by
   have h (n : ℕ) (hn : (n : L) = 0) : IsPseudocharacter (0 : L[Γ] →ₗ[L] L) n := by
-    have := (Matrix.isPseudocharacter_traceLinearMap (Fin n) L).comp
+    have := (isPseudocharacter_traceLinearMap (Fin n) L).comp
       (lift L (Matrix (Fin n) (Fin n) L) Γ 1)
     rw [Fintype.card_fin] at this
     convert this using 1
