@@ -13,7 +13,7 @@ import TauCeti.Probability.Martingale.Local.Dominated
 import TauCeti.Probability.Martingale.Local.MaximalInequality
 import TauCeti.Probability.Martingale.Local.Plateau
 import TauCeti.Probability.Process.HittingTime
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # The time change of a local martingale by the inverse of its clock

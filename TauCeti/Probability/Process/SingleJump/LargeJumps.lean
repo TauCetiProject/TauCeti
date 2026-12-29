@@ -11,7 +11,7 @@ public import TauCeti.Probability.Process.FiniteVariation
 public import TauCeti.Probability.Process.LeftLimProcess
 import TauCeti.Probability.Process.Progressive
 import TauCeti.Probability.Process.SingleJump.ThinSet
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Removing the large jumps of a process
