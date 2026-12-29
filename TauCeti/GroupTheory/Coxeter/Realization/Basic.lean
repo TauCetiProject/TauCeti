@@ -140,6 +140,11 @@ theorem reflection_apply_of_coroot_eq_zero {s : B} {x : X} (hx : P.coroot s x = 
     P.reflection s x = x :=
   preReflection_apply_of_eq_zero hx
 
+/-- The reflection `s` translates a vector `x` with `α_s^∨(x) = 1` by `-α_s`. -/
+theorem reflection_apply_of_coroot_eq_one {s : B} {x : X} (hx : P.coroot s x = 1) :
+    P.reflection s x = x - P.root s := by
+  rw [reflection_apply, hx, one_smul]
+
 /-- The reflection `s` moves every vector by a multiple of `α_s`. -/
 theorem reflection_apply_sub_mem_span (s : B) (x : X) :
     P.reflection s x - x ∈ Submodule.span k {P.root s} := by

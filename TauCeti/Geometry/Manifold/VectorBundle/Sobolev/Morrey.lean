@@ -118,7 +118,9 @@ over surfaces.
   `TauCeti.SobolevSection.toSectionL`: the continuous representative as a continuous linear map to
   sections with the topology of pointwise convergence.
 * `TauCeti.SobolevSection.isOpen_setOfPred_forall_mk_toSection_mem`: the elements whose continuous
-  representative has values in an open subset of the total space form an open set.
+  representative has values in an open subset of the total space form an open set; it is a
+  neighbourhood of `0` if that subset contains the zero section
+  (`TauCeti.SobolevSection.setOfPred_forall_mk_toSection_mem_mem_nhds_zero`).
 * `TauCeti.SobolevSection.HasContinuousRepresentatives.of_finrank_lt`: continuous representatives
   in `W^{1,p}(V)` for `p` above the dimension.
 * `TauCeti.SobolevSection.repr_coord_toSection`: at order one, in chart `i`, the components of the
@@ -576,6 +578,17 @@ theorem isOpen_setOfPred_forall_mk_toSection_mem (h : HasContinuousRepresentativ
 theorem toSection_zero (h : HasContinuousRepresentatives A μ p k) :
     toSection (0 : SobolevSection A μ p k) = 0 :=
   map_zero (toSectionL h)
+
+/-- **Sections near `0` with values in an open set.** Suppose the elements of `W^{k,p}(V)` have
+continuous representatives, and let `U` be an open subset of the total space of `V` which contains
+the zero section. Then the elements whose continuous representative takes values in `U` form a
+neighbourhood of `0`. -/
+theorem setOfPred_forall_mk_toSection_mem_mem_nhds_zero (h : HasContinuousRepresentatives A μ p k)
+    {U : Set (TotalSpace F V)} (hU : IsOpen U) (h0 : ∀ x, TotalSpace.mk' F x (0 : V x) ∈ U) :
+    {w : SobolevSection A μ p k | ∀ x, TotalSpace.mk' F x (toSection w x) ∈ U} ∈ 𝓝 0 := by
+  refine (isOpen_setOfPred_forall_mk_toSection_mem h hU).mem_nhds fun x ↦ ?_
+  rw [toSection_zero h]
+  exact h0 x
 
 /-- An element of `W^{k,p}(V)` with continuous representatives is zero exactly when its continuous
 representative is the zero section. -/

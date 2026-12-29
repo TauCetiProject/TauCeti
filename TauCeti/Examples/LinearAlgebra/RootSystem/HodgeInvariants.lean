@@ -8,7 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Base
 public import TauCeti.LinearAlgebra.RootSystem.HodgeInvariants
 import Mathlib.RingTheory.ZMod
-import TauCeti.Examples.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Dominance
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.FundamentalGroup
 import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
@@ -48,12 +49,7 @@ abbrev glTwoCocharacter : ULift (Fin 2) → ℤ := fun a ↦ ![1, 0] a.down
 theorem glTwoCocharacter_mem_dominantChamber :
     glTwoCocharacter ∈
       dominantChamber (diagonalRootDatum.{0} 2).flip (diagonalRootBase.{0} 1).flip := by
-  refine (mem_dominantChamber _ _ _).mpr fun p hp ↦ ?_
-  rw [Base.flip_support, mem_diagonalRootBase_support] at hp
-  obtain ⟨i, rfl⟩ := hp
-  simp only [coroot', flip_toLinearMap, LinearMap.flip_flip, flip_coroot]
-  rw [← root', diagonalRootDatum_root'_apply]
-  fin_cases i
+  rw [mem_dominantChamber_flip_diagonalRootBase_iff, Fin.antitone_iff_succ_le]
   simp [glTwoCocharacter]
 
 /-- For split `GL₂`, `(1, 0)^◇ = (1, 0)`. -/
@@ -72,9 +68,10 @@ example {Γ : Type*} [Monoid Γ] :
   let f : (ULift.{0} (Fin 2) → ℤ) →ₗ[ℤ] ℤ := LinearMap.proj ⟨0⟩ + LinearMap.proj ⟨1⟩
   have hker : LinearMap.ker ((diagonalRootDatum.{0} 2).hodgeSharp (1 : Γ →* _)) =
       LinearMap.ker f := by
-    rw [ker_hodgeSharp, coinvariantsKer_eq_bot, sup_bot_eq]
     ext x
-    simpa [f] using mem_corootSpan_diagonalRootDatum_two_iff
+    rw [LinearMap.mem_ker, hodgeSharp_diagonalRootDatum_one_eq_zero_iff,
+      ← Equiv.ulift.symm.sum_comp]
+    simp [f]
   have he := LinearMap.equivOfSurjectiveOfKerEq_apply (hodgeSharp _ 1) f (hodgeSharp_surjective _ 1)
     (fun n ↦ ⟨fun a ↦ ![n, 0] a.down, by simp [f]⟩) hker
   exact ⟨_, fun x ↦ (he x).trans (by simp [f]), (he _).trans (by simp [f, glTwoCocharacter])⟩
