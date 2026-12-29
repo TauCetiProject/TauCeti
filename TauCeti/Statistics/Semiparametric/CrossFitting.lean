@@ -143,6 +143,24 @@ private theorem inv_sqrt_mul_sum_eq {n K : ℕ} (s : SampleSplit n K) (G : Fin K
   simp only [← mul_add, h, ← Finset.mul_sum]
   rw [Fintype.sum_fiberwise s.fold fun i ↦ G (s.fold i) i]
 
+/-- Centring and scaling the cross-fitted average and the average of a function `g` by the same
+constant `c` leaves the scaled sum of the differences. -/
+private theorem sqrt_mul_crossFittedAverage_sub {O H : Type*} {n K : ℕ} (s : SampleSplit n K)
+    (fit : ∀ k : Fin K, (s.training k → O) → H) (φ : H → O → ℝ) (g : O → ℝ) (o : Fin n → O)
+    (c : ℝ) :
+    √n * (crossFittedAverage s fit φ o - c) - (√n)⁻¹ * ∑ i, (g (o i) - c) =
+      (√n)⁻¹ * ∑ i, (φ (fit (s.fold i) fun j ↦ o j.val) (o i) - g (o i)) := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp
+  have hs : √(n : ℝ) ≠ 0 := (Real.sqrt_pos.2 (Nat.cast_pos.2 hn)).ne'
+  simp only [crossFittedAverage_def, Finset.sum_sub_distrib, Finset.sum_const,
+    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  have hsq : (n : ℝ) = √(n : ℝ) ^ 2 := (Real.sq_sqrt (Nat.cast_nonneg n)).symm
+  generalize √(n : ℝ) = r at hs hsq ⊢
+  rw [hsq]
+  field_simp
+  ring
+
 variable {Ω O H : Type*} [MeasurableSpace Ω] [MeasurableSpace O] {μ : Measure Ω}
   {P : Measure O} {W : ℕ → Ω → O} {K : ℕ}
 
@@ -217,17 +235,14 @@ Suppose that for every fold, with the fitted nuisance held fixed, the fitted fun
 cross-fitted average has the expansion
 `√n (crossFittedAverage - ∫ φ h₀ dP) = n^{-1/2} ∑ᵢ (φ h₀ (Wᵢ) - ∫ φ h₀ dP) + o_P(1)` of the average
 with the true nuisance `h₀`. There is no condition on the sizes of the folds. The `L²(P)` distance
-in `hL2` is read as a real number, so `hfinite` asks that it is almost surely finite. -/
+in `hL2` is an extended real number; it may be infinite, on events of vanishing probability. -/
 theorem crossFittedAverage_asymptotically_linear
     (hiid : IsIndependentIdenticallyDistributed μ W P) (φ : H → O → ℝ) (h₀ : H)
     (hφ₀ : Integrable (φ h₀) P) (s : ∀ n, SampleSplit n K)
     (fit : ∀ n (k : Fin K), ((s n).training k → O) → H)
     (hfit : ∀ n (k : Fin K), Measurable fun p : ((s n).training k → O) × O ↦ φ (fit n k p.1) p.2)
-    (hL2 : ∀ k : Fin K, TendstoInMeasure μ (fun n ω ↦
-      (eLpNorm (fun o ↦ φ (fit n k fun j ↦ W j.val ω) o - φ h₀ o) 2 P).toReal) atTop
-        (fun _ ↦ 0))
-    (hfinite : ∀ n (k : Fin K), ∀ᵐ ω ∂μ,
-      eLpNorm (fun o ↦ φ (fit n k fun j ↦ W j.val ω) o - φ h₀ o) 2 P ≠ ∞)
+    (hL2 : ∀ k : Fin K, ∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun n ↦ μ {ω | ε ≤
+      eLpNorm (fun o ↦ φ (fit n k fun j ↦ W j.val ω) o - φ h₀ o) 2 P}) atTop (𝓝 0))
     (hbias : ∀ k : Fin K, TendstoInMeasure μ (fun (n : ℕ) ω ↦ √n *
       (∫ o, φ (fit n k fun j ↦ W j.val ω) o ∂P - ∫ o, φ h₀ o ∂P)) atTop (fun _ ↦ 0)) :
     TendstoInMeasure μ (fun (n : ℕ) ω ↦
@@ -242,22 +257,31 @@ theorem crossFittedAverage_asymptotically_linear
   have hGnorm (n : ℕ) (k : Fin K) (z : (s n).training k → O) :
       eLpNorm (fun o ↦ φ (fit n k z) o - φ h₀ o) 2 P = eLpNorm (G n k z) 2 P :=
     eLpNorm_congr_ae (hg.mono fun o ho ↦ by simp only [G, ho])
-  simp only [hGnorm] at hL2 hfinite
-  have hA (k : Fin K) := tendstoInMeasure_fold_sum hiid s k (fun n ↦ hGm n k) fun η hη ↦ by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (tendstoInMeasure_iff_norm.1 (hL2 k) η hη) (fun _ ↦ zero_le) fun n ↦ measure_mono_ae ?_
-    filter_upwards [hfinite n k] with ω hω h
-    rw [sub_zero, Real.norm_of_nonneg ENNReal.toReal_nonneg]
-    exact (ENNReal.ofReal_le_iff_le_toReal hω).1
-      (by rw [ENNReal.ofReal_coe_nnreal]; exact le_of_lt h)
+  simp only [hGnorm] at hL2
+  have hA (k : Fin K) := tendstoInMeasure_fold_sum hiid s k (fun n ↦ hGm n k) fun η hη ↦
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hL2 k η (by exact_mod_cast hη))
+      (fun _ ↦ zero_le) fun n ↦ measure_mono fun ω hω ↦ by
+        rw [Set.mem_ofPred_eq] at hω ⊢
+        exact hω.le
   have hB (k : Fin K) := tendstoInMeasure_card_mul s k (hbias k)
   have h := TendstoInMeasure.finset_sum Finset.univ fun k _ ↦ (hA k).add (hB k)
   simp only [add_zero, Finset.sum_const_zero] at h
-  refine h.congr_left fun n ↦ ?_
   have := hiid.isProbabilityMeasure 0
+  -- The two averages differ by the sum of the fold terms where all `L²(P)` distances are finite
+  refine tendstoInMeasure_iff_norm.2 fun ε hε ↦ ?_
+  have hlim := (tendstoInMeasure_iff_norm.1 h ε hε).add
+    (tendsto_finsetSum Finset.univ fun k _ ↦ hL2 k ∞ ENNReal.zero_lt_top)
+  rw [Finset.sum_const_zero, add_zero] at hlim
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
+    fun n ↦ ((measure_mono_ae ?_).trans (measure_union_le _ _)).trans
+      (add_le_add_right (measure_biUnion_finset_le Finset.univ _) _)
   have hgW : ∀ᵐ ω ∂μ, ∀ i : Fin n, φ h₀ (W i ω) = g (W i ω) := ae_all_iff.2 fun i ↦
     ae_of_ae_map (hiid.measurable i).aemeasurable ((hiid.map_eq i).symm ▸ hg)
-  filter_upwards [hgW, ae_all_iff.2 (hfinite n)] with ω h₁ h₂
+  filter_upwards [hgW] with ω h₁ hω
+  refine or_iff_not_imp_right.2 fun h₂ ↦ ?_
+  simp only [Set.mem_iUnion, Finset.mem_univ, Set.mem_ofPred_eq, top_le_iff, exists_true_left,
+    not_exists] at h₂
+  refine le_of_le_of_eq hω (congrArg (‖· - 0‖) ?_)
   have hint (k : Fin K) : ∫ o, G n k (fun j ↦ W j.val ω) o ∂P =
       ∫ o, φ (fit n k fun j ↦ W j.val ω) o ∂P - ∫ o, φ h₀ o ∂P := by
     have hG2 : MemLp (G n k fun j ↦ W j.val ω) 2 P :=
@@ -267,16 +291,8 @@ theorem crossFittedAverage_asymptotically_linear
       ((hG2.integrable one_le_two).add hg2).congr (.of_forall fun o ↦ sub_add_cancel _ (g o))
     rw [integral_congr_ae hg, ← integral_sub hf hg2]
   simp only [hint]
-  rw [← inv_sqrt_mul_sum_eq (s n) fun k i ↦ G n k (fun j ↦ W j.val ω) (W i ω)]
-  rcases n.eq_zero_or_pos with rfl | hn
-  · simp
-  have hs : √(n : ℝ) ≠ 0 := (Real.sqrt_pos.2 (Nat.cast_pos.2 hn)).ne'
-  simp only [crossFittedAverage_def, h₁, G, Finset.sum_sub_distrib, Finset.sum_const,
-    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  have hsq : (n : ℝ) = √(n : ℝ) ^ 2 := (Real.sq_sqrt (Nat.cast_nonneg n)).symm
-  generalize √(n : ℝ) = r at hs hsq ⊢
-  rw [hsq]
-  field_simp
-  ring
+  rw [sqrt_mul_crossFittedAverage_sub,
+    ← inv_sqrt_mul_sum_eq (s n) fun k i ↦ G n k (fun j ↦ W j.val ω) (W i ω)]
+  simp only [h₁, G]
 
 end TauCeti

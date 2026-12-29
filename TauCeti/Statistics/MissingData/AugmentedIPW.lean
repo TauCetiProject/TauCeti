@@ -27,6 +27,8 @@ Cauchy–Schwarz inequality the bias is at most `δ⁻¹ ‖π - π₀‖₂ ‖
 
 ## Main results
 
+* `Measurable.aipwScore`, `TauCeti.integrable_aipwScore_observe`: measurability and integrability
+  of the estimating function.
 * `TauCeti.integral_aipwScore_sub`: the mixed-bias identity.
 * `TauCeti.integral_aipwScore_eq`: double robustness.
 * `TauCeti.abs_integral_aipwScore_sub_le`: the product bound on the bias.
@@ -83,23 +85,50 @@ theorem aipwScore_observe (m π : X → ℝ) (w : Bool × X × ℝ) :
 
 variable [MeasurableSpace X]
 
+/-- The augmented estimating function is measurable in any parameter on which its argument and the
+values of the regression and of the propensity at the covariate depend measurably. -/
+@[fun_prop]
+theorem _root_.Measurable.aipwScore {Z : Type*} [MeasurableSpace Z] {m π : Z → X → ℝ}
+    {o : Z → Bool × X × ℝ} (hm : Measurable fun z ↦ m z (o z).2.1)
+    (hπ : Measurable fun z ↦ π z (o z).2.1) (ho : Measurable o) :
+    Measurable fun z ↦ aipwScore (m z) (π z) (o z) := by
+  simp only [aipwScore_def]
+  exact hm.add (.ite (measurableSet_eq_fun ho.fst measurable_const)
+    ((ho.snd.snd.sub hm).div hπ) measurable_const)
+
 /-- The inverse-probability-weighted residual `1{R = 1} (Y - m(X)) / π(X)` is integrable when
-`Y` and `m(X)` are and `π ≥ δ > 0`. -/
+`Y` and `m(X)` are and `π(X) ≥ δ > 0` almost surely. -/
 private theorem integrable_ite_div {Q : Measure (Bool × X × ℝ)} {m π : X → ℝ}
     (hY : Integrable (fun w : Bool × X × ℝ ↦ w.2.2) Q)
-    (hm : Integrable (fun w : Bool × X × ℝ ↦ m w.2.1) Q) (hmm : Measurable m)
-    (hπm : Measurable π) {δ : ℝ} (hδ : 0 < δ) (hπ : ∀ x, δ ≤ π x) :
+    (hm : Integrable (fun w : Bool × X × ℝ ↦ m w.2.1) Q)
+    (hπm : AEMeasurable (fun w : Bool × X × ℝ ↦ π w.2.1) Q) {δ : ℝ} (hδ : 0 < δ)
+    (hπ : ∀ᵐ w ∂Q, δ ≤ π w.2.1) :
     Integrable (fun w : Bool × X × ℝ ↦ if w.1 then (w.2.2 - m w.2.1) / π w.2.1 else 0) Q := by
-  refine ((hY.sub hm).norm.const_mul δ⁻¹).mono' (Measurable.ite
-    (measurable_fst (measurableSet_singleton true)) (by fun_prop)
-      measurable_const).aestronglyMeasurable (ae_of_all _ fun w ↦ ?_)
-  have hπ0 : 0 < π w.2.1 := hδ.trans_le (hπ _)
+  have hite : AEMeasurable
+      (fun w : Bool × X × ℝ ↦ if w.1 then (w.2.2 - m w.2.1) / π w.2.1 else 0) Q :=
+    (((hY.sub hm).aemeasurable.div hπm).indicator
+      (measurable_fst (measurableSet_singleton true))).congr
+        (ae_of_all _ fun w ↦ by simp [Set.indicator])
+  refine ((hY.sub hm).norm.const_mul δ⁻¹).mono' hite.aestronglyMeasurable
+    (hπ.mono fun w hw ↦ ?_)
+  have hπ0 : 0 < π w.2.1 := hδ.trans_le hw
   have hb : ‖(w.2.2 - m w.2.1) / π w.2.1‖ ≤ δ⁻¹ * ‖w.2.2 - m w.2.1‖ := by
     rw [norm_div, Real.norm_eq_abs (π _), abs_of_pos hπ0, div_eq_inv_mul]
-    exact mul_le_mul_of_nonneg_right (inv_anti₀ hδ (hπ _)) (norm_nonneg _)
+    exact mul_le_mul_of_nonneg_right (inv_anti₀ hδ hw) (norm_nonneg _)
   split_ifs
   · exact hb
   · rw [norm_zero]; exact (norm_nonneg _).trans hb
+
+/-- The augmented estimating function of the observed part is integrable when `Y` and `m(X)` are
+and `π(X) ≥ δ > 0` almost surely. -/
+theorem integrable_aipwScore_observe {Q : Measure (Bool × X × ℝ)} {m π : X → ℝ}
+    (hY : Integrable (fun w : Bool × X × ℝ ↦ w.2.2) Q)
+    (hm : Integrable (fun w : Bool × X × ℝ ↦ m w.2.1) Q)
+    (hπm : AEMeasurable (fun w : Bool × X × ℝ ↦ π w.2.1) Q) {δ : ℝ} (hδ : 0 < δ)
+    (hπ : ∀ᵐ w ∂Q, δ ≤ π w.2.1) :
+    Integrable (fun w ↦ aipwScore m π (observe w)) Q := by
+  simp only [aipwScore_observe]
+  exact hm.add (integrable_ite_div hY hm hπm hδ hπ)
 
 /-- Multiplying an integrable function by `π₀(X) / π(X)`, with `π₀ ∈ [0, 1]` a propensity and
 `π ≥ δ > 0`, keeps it integrable. -/
@@ -117,23 +146,24 @@ private theorem integrable_div_mul {Q : Measure (Bool × X × ℝ)} {π₀ π : 
     _ ≤ δ⁻¹ * π w.2.1 := by gcongr; exact hπ _
 
 /-- **The mixed-bias identity.** Let `Q` be missing at random with propensity `π₀`, let `Y` be
-integrable, and let `m₀(X)` be an integrable version of `E[Y | X]`. For every measurable `m`
-with `m(X)` integrable and every measurable `π ≥ δ > 0`,
+integrable, and let `m₀(X)` be an integrable version of `E[Y | X]`. For every `m` with `m(X)`
+integrable and every measurable `π ≥ δ > 0`,
 `E φ_{m,π} - E Y = E[(π₀ - π)(m₀ - m) / π]`. -/
 theorem integral_aipwScore_sub (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure Q]
     (π₀ m₀ m π : X → ℝ) (hmar : IsMissingAtRandom Q π₀)
     (hY : Integrable (fun w : Bool × X × ℝ ↦ w.2.2) Q) (hm₀ : Measurable m₀)
     (hreg : ∀ A : Set X, MeasurableSet A →
       ∫ w in {w | w.2.1 ∈ A}, w.2.2 ∂Q = ∫ w in {w | w.2.1 ∈ A}, m₀ w.2.1 ∂Q)
-    (hm : Integrable (fun w : Bool × X × ℝ ↦ m w.2.1) Q) (hmm : Measurable m)
-    (hπm : Measurable π) (δ : ℝ) (hδ : 0 < δ) (hπ : ∀ x, δ ≤ π x)
+    (hm : Integrable (fun w : Bool × X × ℝ ↦ m w.2.1) Q) (hπm : Measurable π)
+    (δ : ℝ) (hδ : 0 < δ) (hπ : ∀ x, δ ≤ π x)
     (hm₀i : Integrable (fun w : Bool × X × ℝ ↦ m₀ w.2.1) Q) :
     ∫ w, aipwScore m π (observe w) ∂Q - ∫ w, w.2.2 ∂Q =
       ∫ w, (π₀ w.2.1 - π w.2.1) * (m₀ w.2.1 - m w.2.1) / π w.2.1 ∂Q := by
   have hπ0 : ∀ x, 0 < π x := fun x ↦ hδ.trans_le (hπ x)
   have hkb : ∀ {f : Bool × X × ℝ → ℝ}, Integrable f Q →
       Integrable (fun w ↦ π₀ w.2.1 / π w.2.1 * f w) Q := integrable_div_mul hmar hπm hδ hπ
-  have hitei := integrable_ite_div hY hm hmm hπm hδ hπ
+  have hitei := integrable_ite_div hY hm (hπm.comp (by fun_prop)).aemeasurable hδ
+    (ae_of_all _ fun _ ↦ hπ _)
   -- Missingness at random: `E[1{R = 1} (Y - m(X)) / π(X)] = E[π₀(X) (Y - m(X)) / π(X)]`.
   have h1 : ∫ w, (if w.1 then (w.2.2 - m w.2.1) / π w.2.1 else 0) ∂Q =
       ∫ w, π₀ w.2.1 / π w.2.1 * w.2.2 ∂Q - ∫ w, π₀ w.2.1 / π w.2.1 * m w.2.1 ∂Q := by
@@ -169,7 +199,7 @@ theorem integral_aipwScore_sub (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure
 /-- **Double robustness.** Let `Q` be missing at random with propensity `π₀`, let `Y` be
 integrable, and let `m₀(X)` be an integrable version of `E[Y | X]`. The augmented estimating
 function is unbiased for `E Y` when the propensity is correct and bounded below by a positive
-constant, for every measurable `m` with `m(X)` integrable, and when the regression is correct, for
+constant, for every `m` with `m(X)` integrable, and when the regression is correct, for
 every measurable propensity bounded below by a positive constant; the second case needs no lower
 bound on `π₀`. -/
 theorem integral_aipwScore_eq (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure Q]
@@ -178,16 +208,16 @@ theorem integral_aipwScore_eq (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure 
     (hreg : ∀ A : Set X, MeasurableSet A →
       ∫ w in {w | w.2.1 ∈ A}, w.2.2 ∂Q = ∫ w in {w | w.2.1 ∈ A}, m₀ w.2.1 ∂Q)
     (hm₀i : Integrable (fun w : Bool × X × ℝ ↦ m₀ w.2.1) Q) :
-    (∀ δ > 0, (∀ x, δ ≤ π₀ x) → ∀ m : X → ℝ, Measurable m →
+    (∀ δ > 0, (∀ x, δ ≤ π₀ x) → ∀ m : X → ℝ,
       Integrable (fun w : Bool × X × ℝ ↦ m w.2.1) Q →
         ∫ w, aipwScore m π₀ (observe w) ∂Q = ∫ w, w.2.2 ∂Q) ∧
     ∀ π : X → ℝ, Measurable π → ∀ δ' > 0, (∀ x, δ' ≤ π x) →
       ∫ w, aipwScore m₀ π (observe w) ∂Q = ∫ w, w.2.2 ∂Q := by
-  refine ⟨fun δ hδ hπ₀ m hmm hm ↦ ?_, fun π hπm δ' hδ' hπ ↦ ?_⟩
-  · have := integral_aipwScore_sub Q π₀ m₀ m π₀ hmar hY hm₀ hreg hm hmm hmar.measurable δ hδ
+  refine ⟨fun δ hδ hπ₀ m hm ↦ ?_, fun π hπm δ' hδ' hπ ↦ ?_⟩
+  · have := integral_aipwScore_sub Q π₀ m₀ m π₀ hmar hY hm₀ hreg hm hmar.measurable δ hδ
       hπ₀ hm₀i
     simpa [sub_eq_zero] using this
-  · have := integral_aipwScore_sub Q π₀ m₀ m₀ π hmar hY hm₀ hreg hm₀i hm₀ hπm δ' hδ' hπ hm₀i
+  · have := integral_aipwScore_sub Q π₀ m₀ m₀ π hmar hY hm₀ hreg hm₀i hπm δ' hδ' hπ hm₀i
     simpa [sub_eq_zero] using this
 
 /-- **The product bound on the bias.** Under the hypotheses of the mixed-bias identity,
@@ -198,15 +228,17 @@ theorem abs_integral_aipwScore_sub_le (Q : Measure (Bool × X × ℝ)) [IsFinite
     (hY : Integrable (fun w : Bool × X × ℝ ↦ w.2.2) Q) (hm₀ : Measurable m₀)
     (hreg : ∀ A : Set X, MeasurableSet A →
       ∫ w in {w | w.2.1 ∈ A}, w.2.2 ∂Q = ∫ w in {w | w.2.1 ∈ A}, m₀ w.2.1 ∂Q)
-    (hm : Integrable (fun w : Bool × X × ℝ ↦ m w.2.1) Q) (hmm : Measurable m)
-    (hπm : Measurable π) (δ : ℝ) (hδ : 0 < δ) (hπ : ∀ x, δ ≤ π x)
+    (hm : Integrable (fun w : Bool × X × ℝ ↦ m w.2.1) Q) (hπm : Measurable π)
+    (δ : ℝ) (hδ : 0 < δ) (hπ : ∀ x, δ ≤ π x)
     (hm₀i : Integrable (fun w : Bool × X × ℝ ↦ m₀ w.2.1) Q) :
     ENNReal.ofReal |∫ w, aipwScore m π (observe w) ∂Q - ∫ w, w.2.2 ∂Q| ≤
       ENNReal.ofReal δ⁻¹ * eLpNorm (fun w : Bool × X × ℝ ↦ π w.2.1 - π₀ w.2.1) 2 Q *
         eLpNorm (fun w : Bool × X × ℝ ↦ m w.2.1 - m₀ w.2.1) 2 Q := by
   have hπ0 : ∀ x, 0 < π x := fun x ↦ hδ.trans_le (hπ x)
   have hπ₀m := hmar.measurable
-  rw [integral_aipwScore_sub Q π₀ m₀ m π hmar hY hm₀ hreg hm hmm hπm δ hδ hπ hm₀i,
+  have hmd : AEStronglyMeasurable (fun w : Bool × X × ℝ ↦ m w.2.1 - m₀ w.2.1) Q :=
+    (hm.sub hm₀i).aestronglyMeasurable
+  rw [integral_aipwScore_sub Q π₀ m₀ m π hmar hY hm₀ hreg hm hπm δ hδ hπ hm₀i,
     ← Real.eNorm_eq_ofReal_abs]
   calc ‖∫ w, (π₀ w.2.1 - π w.2.1) * (m₀ w.2.1 - m w.2.1) / π w.2.1 ∂Q‖ₑ
       ≤ ∫⁻ w, ‖(π₀ w.2.1 - π w.2.1) * (m₀ w.2.1 - m w.2.1) / π w.2.1‖ₑ ∂Q :=
@@ -220,12 +252,13 @@ theorem abs_integral_aipwScore_sub_le (Q : Measure (Bool × X × ℝ)) [IsFinite
         exact ENNReal.ofReal_le_ofReal (inv_anti₀ hδ (hπ _))
     _ = ENNReal.ofReal δ⁻¹ *
         eLpNorm (fun w : Bool × X × ℝ ↦ (π w.2.1 - π₀ w.2.1) * (m w.2.1 - m₀ w.2.1)) 1 Q := by
-        rw [lintegral_const_mul _ (by fun_prop), eLpNorm_one_eq_lintegral_eNorm (by fun_prop)]
+        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+          eLpNorm_one_eq_lintegral_eNorm (.fun_mul (by fun_prop) hmd)]
     _ ≤ ENNReal.ofReal δ⁻¹ * (eLpNorm (fun w : Bool × X × ℝ ↦ π w.2.1 - π₀ w.2.1) 2 Q *
         eLpNorm (fun w : Bool × X × ℝ ↦ m w.2.1 - m₀ w.2.1) 2 Q) := by
         gcongr
         simpa using eLpNorm_le_eLpNorm_mul_eLpNorm (p := 2) (q := 2) (r := 1) (μ := Q)
-          (fun a b : ℝ ↦ a * b) 1 continuous_mul (by fun_prop) (by fun_prop)
+          (fun a b : ℝ ↦ a * b) 1 continuous_mul (by fun_prop) hmd
           (ae_of_all _ fun w ↦ by simp)
     _ = _ := by rw [mul_assoc]
 
