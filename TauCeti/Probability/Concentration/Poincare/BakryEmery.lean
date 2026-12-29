@@ -125,16 +125,18 @@ variable [OpensMeasurableSpace E]
 
 /-- **The exponential form of the Bakry–Émery inequality.** Let the measure `ν` with the
 Prékopa–Leindler property be carried by `s`, let `V` be `κ`-strongly convex on `s` with `κ > 0`, and
-let `π` be the probability measure with density proportional to `exp (-V)` against `ν`. If `g` is
+let `π` be the tilted measure with density proportional to `exp (-V)` against `ν`. If `g` is
 bounded and differentiable, and `‖∇g‖` is bounded and uniformly continuous, then
-`Ent_π(exp g) ≤ (2 κ)⁻¹ ∫ ‖∇g‖² exp g dπ`. The space may be infinite-dimensional. -/
+`Ent_π(exp g) ≤ (2 κ)⁻¹ ∫ ‖∇g‖² exp g dπ`. The space may be infinite-dimensional. The function
+`exp (-V)` is not assumed to be integrable: if it is not, `π` is zero. -/
 theorem entropy_tilted_exp_le (hV : StrongConvexOn s κ V) (hκ : 0 < κ)
     (hν : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → ν.HasPrekopaLeindler θ) (hs : ∀ᵐ x ∂ν, x ∈ s)
-    [IsProbabilityMeasure (ν.tilted fun x ↦ -V x)] {g : E → ℝ} (hg : Differentiable ℝ g)
-    {M L : ℝ} (hM : ∀ x, ‖g x‖ ≤ M) (hL : ∀ x, ‖fderiv ℝ g x‖ ≤ L)
-    (huc : UniformContinuous fun x ↦ ‖fderiv ℝ g x‖) :
+    {g : E → ℝ} (hg : Differentiable ℝ g) {M L : ℝ} (hM : ∀ x, ‖g x‖ ≤ M)
+    (hL : ∀ x, ‖fderiv ℝ g x‖ ≤ L) (huc : UniformContinuous fun x ↦ ‖fderiv ℝ g x‖) :
     (ν.tilted fun x ↦ -V x).entropy (fun x ↦ Real.exp (g x)) ≤
       (2 * κ)⁻¹ * ∫ x, ‖fderiv ℝ g x‖ ^ 2 * Real.exp (g x) ∂ν.tilted fun x ↦ -V x := by
+  rcases eq_zero_or_isProbabilityMeasure (ν.tilted fun x ↦ -V x) with h0 | _
+  · simp [h0]
   have hgc := hg.continuous
   have hDc := huc.continuous
   -- Exponentials of bounded continuous functions are integrable.
@@ -177,8 +179,7 @@ theorem entropy_tilted_exp_le (hV : StrongConvexOn s κ V) (hκ : 0 < κ)
 support, the square being shifted by a constant `a > 0`. -/
 private theorem entropy_sq_add_le (hV : StrongConvexOn s κ V) (hκ : 0 < κ)
     (hν : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → ν.HasPrekopaLeindler θ) (hs : ∀ᵐ x ∂ν, x ∈ s)
-    [IsProbabilityMeasure (ν.tilted fun x ↦ -V x)] {f : E → ℝ} (hf : ContDiff ℝ 1 f)
-    (hc : HasCompactSupport f) {a : ℝ} (ha : 0 < a) :
+    {f : E → ℝ} (hf : ContDiff ℝ 1 f) (hc : HasCompactSupport f) {a : ℝ} (ha : 0 < a) :
     (ν.tilted fun x ↦ -V x).entropy (fun x ↦ f x ^ 2 + a) ≤
       2 * κ⁻¹ * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂ν.tilted fun x ↦ -V x := by
   have hpos (x : E) : 0 < f x ^ 2 + a := by positivity
@@ -228,9 +229,6 @@ it is not, the tilted measure is zero. -/
 theorem logSobolevInequality_tilted (hV : StrongConvexOn s κ V) (hκ : 0 < κ)
     (hν : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → ν.HasPrekopaLeindler θ) (hs : ∀ᵐ x ∂ν, x ∈ s) :
     (ν.tilted fun x ↦ -V x).LogSobolevInequality κ⁻¹ := by
-  rcases eq_zero_or_isProbabilityMeasure (ν.tilted fun x ↦ -V x) with h0 | hprob
-  · rw [h0, Measure.LogSobolevInequality_def]
-    simp
   rw [Measure.logSobolevInequality_iff_forall_hasCompactSupport]
   intro f hf hc
   have hf₁ : ContDiff ℝ 1 f := hf.of_le (by simp)
