@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.ContDiff.Prod
-import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Chain
 import TauCeti.Geometry.Symplectic.Floer.Plane.ConleyZehnder.FiniteEnergy
@@ -378,33 +377,6 @@ theorem exists_subseq_tendsto_floerPlanes_perturbation_positive_or_broken
     (contDiff_uncurry_perturbation (p := positive) hH hHs Complex.I) hJ hJc hreg hregEnd hx hindex
     hw hwx
 
-omit [FiniteDimensional ℂ F] in
-/-- Maps read in the end lift of the positive plane and translated by `(σ_n, 0)` converge to `g` in
-`C¹`, locally uniformly. Then, read in the end lift of the negative plane and translated by
-`(-σ_n, 0)`, they converge to the reflected map `z ↦ g(-z)` in the same sense. -/
-private theorem tendstoLocallyUniformly_comp_realChart_negative_add {w : ℕ → ℝ × ℝ → F}
-    {g : ℝ × ℝ → F} {σ : ℕ → ℝ}
-    (h : TendstoLocallyUniformly
-      (fun n z ↦ (w n ∘ realChart positive.cylindricalEndLift) (z + (σ n, 0))) g atTop)
-    (hd : TendstoLocallyUniformly
-      (fun n z ↦ fderiv ℝ (w n ∘ realChart positive.cylindricalEndLift) (z + (σ n, 0)))
-      (fderiv ℝ g) atTop) :
-    TendstoLocallyUniformly
-        (fun n z ↦ (w n ∘ realChart negative.cylindricalEndLift) (z + (-σ n, 0)))
-        (fun z ↦ g (-z)) atTop ∧
-      TendstoLocallyUniformly
-        (fun n z ↦ fderiv ℝ (w n ∘ realChart negative.cylindricalEndLift) (z + (-σ n, 0)))
-        (fderiv ℝ fun z ↦ g (-z)) atTop := by
-  have hadd (z : ℝ × ℝ) (s : ℝ) : -(z + (-s, 0)) = -z + (s, 0) := by
-    rw [neg_add, Prod.neg_mk (-s), neg_neg, neg_zero]
-  refine ⟨(h.comp _ continuous_neg).congr fun n z ↦ ?_, ?_⟩
-  · rw [comp_realChart_negative_cylindricalEndLift]
-    simp only [comp_apply, hadd]
-  · rw [funext (fderiv_comp_neg g)]
-    exact (hd.comp _ continuous_neg).neg.congr fun n z ↦ by
-      rw [comp_realChart_negative_cylindricalEndLift, fderiv_comp_neg, hadd, Pi.neg_apply,
-        Pi.neg_apply, comp_apply]
-
 /-- **Negative PSS planes of index one break at most once.** Let `F` be a finite-dimensional complex
 inner product space with the symplectic form `ω = Im ⟪·, ·⟫`. Let `H` be a smooth `1`-periodic
 Hamiltonian with globally Lipschitz suspended vector field whose `1`-periodic orbits in a compact
@@ -498,9 +470,8 @@ theorem exists_subseq_tendsto_floerPlanes_perturbation_negative_or_broken
           (fderiv ℝ g) atTop) := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   -- As the limit of periodic loops, `x` is periodic.
-  have hxp : Periodic x 1 := fun t ↦ tendsto_nhds_unique ((hwx 0).tendsto_at (t + 1)) <|
-    ((hwx 0).tendsto_at t).congr fun s ↦
-      (periodic_comp_realChart_cylindricalEndLift negative (w 0) s t).symm
+  have hxp : Periodic x 1 :=
+    periodic_of_tendstoUniformly_comp_realChart_cylindricalEndLift _ (hwx 0)
   have hH' : Periodic (fun t x ↦ -H (-t) x) 1 := by simpa using negative.periodic_endSign_mul hH
   have hL' := ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hL
   have hx' (t : ℝ) : HasDerivAt (fun t ↦ x (-t))

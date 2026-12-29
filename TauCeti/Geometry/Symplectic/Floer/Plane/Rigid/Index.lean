@@ -263,9 +263,8 @@ theorem finite_floerPlanes_perturbation_negative_of_orbitConleyZehnderIndex_eq
   -- If there are any such planes, then `x` is periodic, as the limit of periodic loops.
   by_contra hinf
   obtain ⟨u₀, hu₀⟩ := Set.Infinite.nonempty hinf
-  have hxp : Periodic x 1 := fun t ↦ tendsto_nhds_unique (hu₀.2.tendsto_at (t + 1)) <|
-    (hu₀.2.tendsto_at t).congr fun s ↦
-      (periodic_comp_realChart_cylindricalEndLift negative u₀ s t).symm
+  have hxp : Periodic x 1 :=
+    periodic_of_tendstoUniformly_comp_realChart_cylindricalEndLift _ hu₀.2
   have hH' : Periodic (fun t x ↦ -H (-t) x) 1 := by simpa using negative.periodic_endSign_mul hH
   have hL' := ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hL
   have hx' (t : ℝ) := ω.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_neg (t := t)
