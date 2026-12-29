@@ -7,26 +7,31 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearDistortion.HilbertSchmidt
 public import TauCeti.Geometry.Manifold.Orientation.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 
 /-!
 # Linear distortions on the tangent spaces of a Euclidean space
 
-The tangent spaces of a finite-dimensional real inner product space `V` are `V` itself, with the
-inner product of `V`. So for constant orientations the outer, inner and Hilbert–Schmidt distortions
-of a linear map between tangent spaces of two such spaces are its distortions as a map between the
-spaces. This computes the pointwise distortions of a map of Euclidean spaces from its derivative.
+The tangent spaces of a finite-dimensional real inner product space `V` are isometric to `V`, and
+the isometry carries the constant orientation of `V` given by an orientation `o` to `o`. So the
+outer, inner and Hilbert–Schmidt distortions of a linear map between tangent spaces of two such
+spaces are its distortions as a map between the spaces. This computes the pointwise distortions of a
+map of Euclidean spaces from its derivative.
 
 ## Main results
 
+* `TauCeti.Manifold.Orientation.orientedJacobian_fromTangentSpaceₗᵢ`: the isometry of a tangent
+  space of `V` with `V` has oriented Jacobian one.
 * `TauCeti.Manifold.Orientation.outerDistortion_orientationAt_model`,
   `TauCeti.Manifold.Orientation.innerDistortion_orientationAt_model`,
-  `TauCeti.Manifold.Orientation.hilbertSchmidtDistortion_orientationAt_model`.
+  `TauCeti.Manifold.Orientation.hilbertSchmidtDistortion_orientationAt_model`: distortions on
+  tangent spaces are distortions on the spaces.
 -/
 
 public section
 
-open Module
+open Bundle Module
 open scoped Manifold
 
 namespace TauCeti.Manifold.Orientation
@@ -34,6 +39,30 @@ namespace TauCeti.Manifold.Orientation
 variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W]
   {n : ℕ} [Fact (finrank ℝ V = n)] [Fact (finrank ℝ W = n)]
+
+omit [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W]
+  [Fact (finrank ℝ W = n)] in
+/-- For a constant orientation of `V`, the isometry of a tangent space of `V` with `V` has oriented
+Jacobian one. -/
+@[simp]
+theorem orientedJacobian_fromTangentSpaceₗᵢ (o : _root_.Orientation ℝ V (Fin n))
+    (hV : Fintype.card (Fin n) = finrank ℝ V) (x : V) :
+    letI := (model (I := 𝓘(ℝ, V)) o hV).fact_finrank_tangentSpace x
+    ((model (I := 𝓘(ℝ, V)) o hV).orientationAt x).orientedJacobian o
+      (fromTangentSpaceₗᵢ x : TangentSpace 𝓘(ℝ, V) x →ₗ[ℝ] V) = 1 := by
+  let := (model (I := 𝓘(ℝ, V)) o hV).fact_finrank_tangentSpace x
+  refine _root_.Orientation.orientedJacobian_linearIsometryEquiv_of_map_eq _ o _ ?_
+  rw [fromTangentSpaceₗᵢ_toLinearEquiv, orientationAt_model]
+  exact Equiv.ext_iff.mp (_root_.Orientation.map_refl (R := ℝ) (M := V) (Fin n)) o
+
+omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ W] in
+/-- Read on tangent spaces or on the spaces themselves, a linear map has the same values. -/
+private theorem fromTangentSpaceₗᵢ_comp (x : V) (y : W) (A : V →ₗ[ℝ] W) :
+    (fromTangentSpaceₗᵢ y).toLinearIsometry.toLinearMap ∘ₗ
+        (A : TangentSpace 𝓘(ℝ, V) x →ₗ[ℝ] TangentSpace 𝓘(ℝ, W) y) =
+      A ∘ₗ (fromTangentSpaceₗᵢ x : TangentSpace 𝓘(ℝ, V) x →ₗ[ℝ] V) :=
+  LinearMap.ext fun v ↦ (fromTangentSpaceₗᵢ_apply y _).trans
+    (congrArg A (fromTangentSpaceₗᵢ_apply x v).symm)
 
 /-- For constant orientations of two inner product spaces, the outer distortion of a linear map
 between tangent spaces is its outer distortion as a map between the spaces themselves. -/
@@ -45,9 +74,14 @@ theorem outerDistortion_orientationAt_model (o : _root_.Orientation ℝ V (Fin n
     ((model (I := 𝓘(ℝ, V)) o hV).orientationAt x).outerDistortion
       ((model (I := 𝓘(ℝ, W)) o' hW).orientationAt y)
         (A : TangentSpace 𝓘(ℝ, V) x →ₗ[ℝ] TangentSpace 𝓘(ℝ, W) y) = o.outerDistortion o' A := by
-  rw [orientationAt_model, orientationAt_model]
-  -- The tangent spaces at `x` and `y` are `V` and `W`, with their inner products.
-  rfl
+  let := (model (I := 𝓘(ℝ, V)) o hV).fact_finrank_tangentSpace x
+  let := (model (I := 𝓘(ℝ, W)) o' hW).fact_finrank_tangentSpace y
+  exact (_root_.Orientation.outerDistortion_linearIsometry_comp _ _ o' _
+    (orientedJacobian_fromTangentSpaceₗᵢ o' hW y) _).symm.trans <|
+      (congrArg (((model (I := 𝓘(ℝ, V)) o hV).orientationAt x).outerDistortion o')
+        (fromTangentSpaceₗᵢ_comp x y A)).trans <|
+        _root_.Orientation.outerDistortion_comp_linearIsometryEquiv _ _ _ _
+          (orientedJacobian_fromTangentSpaceₗᵢ o hV x) A
 
 /-- For constant orientations of two inner product spaces, the inner distortion of a linear map
 between tangent spaces is its inner distortion as a map between the spaces themselves. -/
@@ -59,9 +93,14 @@ theorem innerDistortion_orientationAt_model (o : _root_.Orientation ℝ V (Fin n
     ((model (I := 𝓘(ℝ, V)) o hV).orientationAt x).innerDistortion
       ((model (I := 𝓘(ℝ, W)) o' hW).orientationAt y)
         (A : TangentSpace 𝓘(ℝ, V) x →ₗ[ℝ] TangentSpace 𝓘(ℝ, W) y) = o.innerDistortion o' A := by
-  rw [orientationAt_model, orientationAt_model]
-  -- The tangent spaces at `x` and `y` are `V` and `W`, with their inner products.
-  rfl
+  let := (model (I := 𝓘(ℝ, V)) o hV).fact_finrank_tangentSpace x
+  let := (model (I := 𝓘(ℝ, W)) o' hW).fact_finrank_tangentSpace y
+  exact (_root_.Orientation.innerDistortion_linearIsometry_comp _ _ o' _
+    (orientedJacobian_fromTangentSpaceₗᵢ o' hW y) _).symm.trans <|
+      (congrArg (((model (I := 𝓘(ℝ, V)) o hV).orientationAt x).innerDistortion o')
+        (fromTangentSpaceₗᵢ_comp x y A)).trans <|
+        _root_.Orientation.innerDistortion_comp_linearIsometryEquiv _ _ _ _
+          (orientedJacobian_fromTangentSpaceₗᵢ o hV x) A
 
 /-- For constant orientations of two inner product spaces, the Hilbert–Schmidt distortion of a
 linear map between tangent spaces is its Hilbert–Schmidt distortion as a map between the spaces
@@ -75,8 +114,13 @@ theorem hilbertSchmidtDistortion_orientationAt_model (o : _root_.Orientation ℝ
       ((model (I := 𝓘(ℝ, W)) o' hW).orientationAt y)
         (A : TangentSpace 𝓘(ℝ, V) x →ₗ[ℝ] TangentSpace 𝓘(ℝ, W) y) =
       o.hilbertSchmidtDistortion o' A := by
-  rw [orientationAt_model, orientationAt_model]
-  -- The tangent spaces at `x` and `y` are `V` and `W`, with their inner products.
-  rfl
+  let := (model (I := 𝓘(ℝ, V)) o hV).fact_finrank_tangentSpace x
+  let := (model (I := 𝓘(ℝ, W)) o' hW).fact_finrank_tangentSpace y
+  exact (_root_.Orientation.hilbertSchmidtDistortion_linearIsometry_comp _ _ o' _
+    (orientedJacobian_fromTangentSpaceₗᵢ o' hW y) _).symm.trans <|
+      (congrArg (((model (I := 𝓘(ℝ, V)) o hV).orientationAt x).hilbertSchmidtDistortion o')
+        (fromTangentSpaceₗᵢ_comp x y A)).trans <|
+        _root_.Orientation.hilbertSchmidtDistortion_comp_linearIsometryEquiv _ _ _ _
+          (orientedJacobian_fromTangentSpaceₗᵢ o hV x) A
 
 end TauCeti.Manifold.Orientation

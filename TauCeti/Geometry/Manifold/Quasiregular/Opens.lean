@@ -322,7 +322,7 @@ theorem innerDistortion_le_iff_of_iSup_eq_top {ι : Type*} {U : ι → Opens M} 
     isQuasiregularMap_iff_innerDistortion_lt_top.2 ((h i).trans_lt hCtop.lt_top)
   have hf : IsQuasiregularMap oM oN f :=
     isQuasiregularMap_of_forall_outerDistortion_le hU (ENNReal.pow_lt_top hCtop.lt_top)
-      fun i ↦ (hq i).outerDistortion_le_innerDistortion_pow.trans (pow_le_pow_left' (h i) (n - 1))
+      fun i ↦ (hq i).outerDistortion_le_innerDistortion_pow.trans (pow_le_pow_left (h i) (n - 1))
   obtain ⟨Df, hDf⟩ := hf.exists_hasWeakMFDerivMap
   refine (hf.innerDistortion_le_iff hDf).2 ⟨hC, (Manifold.ae_iff_of_iSup_eq_top hU).2 fun i ↦ ?_⟩
   filter_upwards [(((hq i).innerDistortion_le_iff (hDf.comp_subtypeVal (U i))).1 (h i)).2] with x hx
