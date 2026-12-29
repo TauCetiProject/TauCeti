@@ -43,6 +43,12 @@ variables is
 * I. M. Gessel, *Multipartite P-partitions and inner products of skew Schur functions*,
   Contemporary Mathematics 34 (1984).
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 2, §7.19, pp. 363–364.
+* C. Defant (AxiomProver), AxiomMath/EnumerativeCombinatorics, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache 2.0), file
+  `EnumerativeCombinatorics/SymmetricFunction/QuasiSymmetric/PrincipalSpecializationFin.lean`: the
+  value of `F_D` is its theorem `principalSpecializationFin_fundamentalQSym`, proved there too by
+  removing the forced increases. There the remaining words are counted by the `q`-Pascal recurrence,
+  here by the value of `h_n`.
 -/
 
 public section

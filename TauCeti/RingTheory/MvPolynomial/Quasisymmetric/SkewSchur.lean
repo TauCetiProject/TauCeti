@@ -63,6 +63,11 @@ given content by their standardizations (`TauCeti.skewKostkaNumber_card_filter_e
   Contemporary Mathematics 34 (1984).
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 2, §7.19, Theorem 7.19.7.
 * D. Grinberg and V. Reiner, *Hopf algebras in combinatorics*, §5.2.
+* C. Defant (AxiomProver), AxiomMath/EnumerativeCombinatorics, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache 2.0), file
+  `EnumerativeCombinatorics/SymmetricFunction/QuasiSymmetric/DescentSymmetry.lean`:
+  `TauCeti.skewKostkaNumber_card_filter_eq` is the counterpart, for skew Kostka numbers, of its
+  theorem `coeff_funContent_skewSchurFun`, also obtained there from Gessel's expansion.
 -/
 
 public section

@@ -48,6 +48,15 @@ other the descent set `{1}`.
 * I. M. Gessel, *Multipartite P-partitions and inner products of skew Schur functions*,
   Contemporary Mathematics 34 (1984).
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 2, §7.19, Proposition 7.19.9.
+* C. Defant (AxiomProver), AxiomMath/EnumerativeCombinatorics, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache 2.0), files `DescentSymmetry.lean` and
+  `PrincipalSpecialization.lean` in `EnumerativeCombinatorics/SymmetricFunction/QuasiSymmetric/`.
+  The count of the tableaux with a descent at `i` is the theorem
+  `card_filter_mem_skewSytDescentSet_eq` there, and its proof here follows the same route, a sorted
+  word with one repeated letter and the symmetry of `s_(λ/μ)`. The equidistribution of the mirror
+  images is `card_filter_skewSytDescentSet_eq_image_tsub` there, proved by induction on the descent
+  set instead of by the reversal of quasisymmetric functions, and `sum_image_descents` is the
+  counterpart of `sum_comp_image_tsub`.
 -/
 
 public section

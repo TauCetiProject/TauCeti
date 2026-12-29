@@ -54,6 +54,13 @@ For example, the shape `(2, 1) / (1)` has two standard tableaux, with major indi
 * I. M. Gessel, *Multipartite P-partitions and inner products of skew Schur functions*,
   Contemporary Mathematics 34 (1984).
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 2, §7.19, Propositions 7.19.11 and 7.19.12.
+* C. Defant (AxiomProver), AxiomMath/EnumerativeCombinatorics, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache 2.0), file
+  `EnumerativeCombinatorics/SymmetricFunction/QuasiSymmetric/PrincipalSpecialization.lean`: the
+  equidistribution of the two indices and the finite and stable principal specializations are its
+  theorems `sum_pow_sytComaj_eq_sum_pow_sytMaj`, `principalSpecializationFin_skewSchurFun` and
+  `principalSpecialization_skewSchurFun_mul_bracketFactorial`, deduced there too from Gessel's
+  expansion and the mirror images of the descent sets.
 -/
 
 public section
