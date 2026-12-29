@@ -55,6 +55,8 @@ covered with probability less than `1`.
   steps at one state of both bounds.
 * `ProbabilityTheory.Kernel.mul_harmonic_le_meanCoverTime`: Matthews' lower bound
   `t_min^A * H_(#A - 1) ≤ E τ_cov^A` for every initial probability law.
+* `ProbabilityTheory.Kernel.meanCoverTime_dirac_univ_eq_mul_harmonic`: the two bounds together give
+  `E_x τ_cov = t * H_(n - 1)` when every `E_a τ_b` with `a ≠ b` equals `t`.
 * `ProbabilityTheory.Kernel.mul_harmonic_le_meanCoverTime_of_le`: the bound `t * H_#B ≤ E τ_cov^B`
   when every state of `B` takes mean time at least `t` to hit, from the start and from the other
   states of `B`.
@@ -339,5 +341,26 @@ theorem mul_harmonic_le_meanCoverTime [IsProbabilityMeasure ν] {A : Finset S}
   exact mul_harmonic_le_meanCoverTime_of_le (fun y hy => hA y (mem_of_mem_erase hy))
     (fun y hy => ht x hx y (mem_of_mem_erase hy) (ne_of_mem_erase hy).symm)
     fun a ha b hb hab => ht a (mem_of_mem_erase ha) b (mem_of_mem_erase hb) hab
+
+
+/-- **Matthews' bounds coincide when all mean hitting times are equal.** On a finite state space
+with `n` states, if `E_a τ_b = t` for all distinct states `a` and `b`, then from every starting
+state `x`, `E_x τ_cov = t * (1 + 1/2 + ... + 1/(n - 1))`: the upper bound `t_hit * H_(n - 1)` and
+the lower bound `t_min * H_(n - 1)` are then both this value. -/
+theorem meanCoverTime_dirac_univ_eq_mul_harmonic [MeasurableSingletonClass S] [Fintype S]
+    (κ : Kernel S S) [IsMarkovKernel κ] {t : ℝ≥0∞}
+    (ht : ∀ a b, a ≠ b → κ.meanHittingTime (Measure.dirac a) {b} = t) (x : S) :
+    κ.meanCoverTime (Measure.dirac x) univ =
+      t * ENNReal.ofReal (harmonic (Fintype.card S - 1)) := by
+  refine le_antisymm ((meanCoverTime_dirac_univ_le_mul_harmonic κ x).trans ?_) ?_
+  · gcongr
+    refine iSup₂_le fun a b => ?_
+    rcases eq_or_ne a b with rfl | hab
+    · simp [meanHittingTime_dirac_of_mem (measurableSet_singleton a) rfl]
+    · exact (ht a b hab).le
+  · refine le_trans ?_ (mul_harmonic_le_meanCoverTime fun y _ => measurableSet_singleton y)
+    rw [card_univ]
+    gcongr
+    exact le_iInf₂ fun a _ => le_iInf₂ fun b _ => le_iInf fun hab => (ht a b hab).ge
 
 end ProbabilityTheory.Kernel

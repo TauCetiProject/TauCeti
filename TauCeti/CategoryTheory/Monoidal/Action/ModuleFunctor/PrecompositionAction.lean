@@ -6,7 +6,7 @@ Authors: Jin-Cheng Guu
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Action.Opposites
-public import TauCeti.CategoryTheory.Monoidal.Action.ModuleFunctor
+public import TauCeti.CategoryTheory.Monoidal.Action.ModuleFunctor.Basic
 
 /-!
 # The reversed dual action by precomposition
