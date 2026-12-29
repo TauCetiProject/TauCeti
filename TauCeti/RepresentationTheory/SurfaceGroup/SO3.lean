@@ -32,7 +32,7 @@ sets `TauCeti.relationSet 2 1 g` and `TauCeti.relationSet 2 (-1) g`:
 * both classes are invariant under simultaneous conjugation
   (`TauCeti.conjAct_smul_mem_relationSetSO3`), which therefore acts on them
   (`TauCeti.instMulActionConjActRelationSetSO3`); their quotients are studied in
-  `TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3`.
+  `TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3.Basic`.
 
 **Stabilizers in the class `w₂ ≠ 0`.** Let `x ∈ relationSet 2 (-1) g` and let `R ∈ SO(3)` fix the
 image of `x` under simultaneous conjugation. A lift `u ∈ SU(2)` of `R` conjugates each entry `A`

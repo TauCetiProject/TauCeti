@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3
+public import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3.Basic
 import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
 import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.Manifold
 import TauCeti.LinearAlgebra.Matrix.Commute
-import TauCeti.RepresentationTheory.SU2.ConjugacyClasses
+import TauCeti.RepresentationTheory.SU2.Commutator
 import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary.GenusOne
 import TauCeti.Topology.Algebra.Group.CommutatorProduct
 import TauCeti.Topology.Algebra.Group.Preconnected
@@ -35,14 +35,14 @@ of genus `g ≥ 1`, and consider the solutions `(x, a, b)` of `F(x) ⁅a, b⁆ =
   of such a tuple of `SU(2)` vanishes, so the commutator product is a submersion there
   (`TauCeti.GaugeModuli.map_nhds_commutatorProduct`).
 * The pairs `(a, b)` with `⁅a, b⁆ ≠ -1` form a connected set, since `⁅a, b⁆ = -1` forces `a` to have
-  trace `0`.
+  trace `0` (`TauCeti.SU2.isPreconnected_setOf_commutatorElement_ne_negOne`).
 * Over these pairs `F(x) ≠ 1`, so the projection `(x, a, b) ↦ (a, b)` is open, and it is closed
   since `SU(2)` is compact. Its fibre over `(1, 1)` is the relation set of genus `g`, which is
   connected by induction. One connected fibre is enough for an open and closed map onto a connected
   space (`IsOpenMap.preconnectedSpace_of_isClosedMap`), so the solutions with `⁅a, b⁆ ≠ -1` form a
   connected set.
-* These solutions are dense among all solutions: where `⁅a, b⁆ = -1` one has `F(x) = 1`, a value
-  which `F` does not take on any open set, and `⁅·, ·⁆` is open at `(a, b)`.
+* These solutions are dense among all solutions: where `⁅a, b⁆ = -1` one has `F(x) = 1`, while `F`
+  is not identically `1` on any nonempty open set, and `⁅·, ·⁆` is open at `(a, b)`.
 
 ## Main results
 
@@ -76,6 +76,8 @@ namespace TauCeti
 
 namespace GaugeModuli
 
+open SU2 (negOne negOne_ne_one)
+
 variable {g : ℕ}
 
 /-- In `SU(2)`, the trace-free centralizer of a tuple with a noncommuting pair vanishes: a nonzero
@@ -108,18 +110,12 @@ private theorem map_nhds_commutatorElement {p : SU2 × SU2} (hp : ¬Commute p.1 
     simp [commutatorProduct_apply]
   simpa only [← hnhds, Filter.map_map, Function.comp_def, hone] using h
 
-/-- `SU(2)` has a noncommuting pair. -/
-private theorem exists_not_commute_SU2 : ∃ a b : SU2, ¬Commute a b := by
-  by_contra! h
-  exact SU2.center_ne_top ((Subgroup.eq_top_iff' _).2 fun a ↦
-    Subgroup.mem_center_iff.2 fun b ↦ h b a)
-
 /-- In positive genus, the tuples of `SU(2)` with nontrivial commutator product are dense. Tuples
 whose first pair does not commute are dense, and near such a tuple the commutator product is open,
 so it is not locally constant. -/
 private theorem dense_setOf_commutatorProduct_ne_one (hg : 1 ≤ g) :
     Dense {x : Fin g → SU2 × SU2 | commutatorProduct g x ≠ 1} := by
-  obtain ⟨a, b, hab⟩ := exists_not_commute_SU2
+  obtain ⟨a, b, hab⟩ := SU2.exists_not_commute
   have : Nontrivial SU2 := ⟨a, 1, fun ha ↦ hab (ha ▸ Commute.one_left b)⟩
   have hd : Dense {x : Fin g → SU2 × SU2 | ¬Commute (x ⟨0, hg⟩).1 (x ⟨0, hg⟩).2} :=
     (dense_setOf_not_commute ⟨a, b, hab⟩).preimage (isOpenMap_eval (⟨0, hg⟩ : Fin g))
@@ -132,82 +128,11 @@ private theorem dense_setOf_commutatorProduct_ne_one (hg : 1 ≤ g) :
     exact mem_closure_iff_frequently.2 (frequently_map.1 hfreq)
   · exact subset_closure h1
 
-/-! ### Pairs with commutator different from `-1` -/
-
-/-- The element `-1` of `SU(2)`. -/
-private noncomputable abbrev negOne : SU2 := SU2.torusExp Real.pi
-
-private theorem negOne_ne_one : negOne ≠ 1 := fun h ↦ by
-  have := congrArg (fun u : SU2 ↦ (u : Matrix (Fin 2) (Fin 2) ℂ) 0 0) h
-  rw [SU2.coe_torusExp_pi] at this
-  norm_num at this
+/-! ### Connectedness of the relation set -/
 
 private theorem mem_relationSet_neg_one_iff {x : Fin g → SU2 × SU2} :
     x ∈ relationSet 2 (-1) g ↔ commutatorProduct g x = negOne := by
   rw [mem_relationSet, ← Subtype.coe_inj, SU2.coe_torusExp_pi, neg_one_smul]
-
-private theorem commute_negOne (u : SU2) : Commute negOne u :=
-  Subtype.ext (by
-    rw [Submonoid.coe_mul, Submonoid.coe_mul, SU2.coe_torusExp_pi, neg_one_mul, mul_neg_one])
-
-/-- If `⁅a, b⁆ = -1` in `SU(2)`, then `a` is conjugate to `-a`, so its trace vanishes. -/
-private theorem trace_eq_zero_of_commutatorElement_eq {a b : SU2} (h : ⁅a, b⁆ = negOne) :
-    (a : Matrix (Fin 2) (Fin 2) ℂ).trace = 0 := by
-  have hab : a = negOne * (b * a * b⁻¹) := by rw [← h, commutatorElement_def]; group
-  have htr := congrArg (fun u : SU2 ↦ (u : Matrix (Fin 2) (Fin 2) ℂ).trace) hab
-  have hconj : ((b * a * b⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ).trace =
-      (a : Matrix (Fin 2) (Fin 2) ℂ).trace :=
-    (SU2.trace_eq_of_isConj (isConj_iff.2 ⟨b, rfl⟩)).symm
-  simp only [Submonoid.coe_mul, SU2.coe_torusExp_pi, neg_mul, one_mul, trace_neg] at htr hconj
-  rw [hconj] at htr
-  exact self_eq_neg.1 htr
-
-/-- The pairs `(a, b)` in `SU(2)` with `⁅a, b⁆ ≠ -1` form a preconnected set. The conjugacy angle of
-`a` can be moved to `0` or `π` through elements of nonzero trace, which keeps `⁅a, b⁆ ≠ -1`. Then
-`a = ±1` is central, so `b` and then `a` can be moved to `1`. -/
-private theorem isPreconnected_setOf_commutatorElement_ne :
-    IsPreconnected {p : SU2 × SU2 | ⁅p.1, p.2⁆ ≠ negOne} := by
-  refine isPreconnected_of_forall (1, 1) fun ⟨a, b⟩ hab ↦ ?_
-  obtain ⟨θ, hθ, hconj⟩ := SU2.exists_isConj_torusExp_mem_Icc a
-  obtain ⟨h, hh⟩ := isConj_iff.1 hconj.symm
-  -- An interval from `θ` to an end point of `[0, π]` which meets `π / 2` at most in `θ`.
-  obtain ⟨J, e, hJ, hθJ, heJ, he, hJθ⟩ : ∃ (J : Set ℝ) (e : ℝ), IsPreconnected J ∧ θ ∈ J ∧ e ∈ J ∧
-      (∀ u, Commute (SU2.torusExp e) u) ∧ ∀ s ∈ J, Real.cos s = 0 → s = θ := by
-    have hcos {s : ℝ} (hs : s ∈ Icc 0 Real.pi) (h0 : Real.cos s = 0) : s = Real.pi / 2 :=
-      Real.injOn_cos hs ⟨by positivity, by linarith [Real.pi_pos]⟩ (by simp [h0])
-    rcases le_total θ (Real.pi / 2) with hle | hle
-    · refine ⟨Icc 0 θ, 0, isPreconnected_Icc, ⟨hθ.1, le_rfl⟩, ⟨le_rfl, hθ.1⟩, fun u ↦ ?_,
-        fun s hs h0 ↦ le_antisymm hs.2 (hcos ⟨hs.1, hs.2.trans hθ.2⟩ h0 ▸ hle)⟩
-      rw [SU2.torusExp_zero]
-      exact Commute.one_left u
-    · exact ⟨Icc θ Real.pi, Real.pi, isPreconnected_Icc, ⟨le_rfl, hθ.2⟩, ⟨hθ.2, le_rfl⟩,
-        commute_negOne, fun s hs h0 ↦ le_antisymm (hcos ⟨hθ.1.trans hs.1, hs.2⟩ h0 ▸ hle) hs.1⟩
-  have hne {u v : SU2} (huv : Commute u v) : ⁅u, v⁆ ≠ negOne := by
-    rw [commutatorElement_eq_one_iff_commute.2 huv]
-    exact negOne_ne_one.symm
-  -- The three pieces of the connected set joining `(a, b)` to `(1, 1)`.
-  let S₁ : Set (SU2 × SU2) := (fun s ↦ (h * SU2.torusExp s * h⁻¹, b)) '' J
-  let S₂ : Set (SU2 × SU2) := range fun v : SU2 ↦ (SU2.torusExp e, v)
-  let S₃ : Set (SU2 × SU2) := range fun u : SU2 ↦ (u, 1)
-  have hS₁ : IsPreconnected S₁ := hJ.image _ (by
-    have := SU2.continuous_torusExp
-    fun_prop)
-  have hS₂ : IsPreconnected S₂ := isPreconnected_range (by fun_prop)
-  have hS₃ : IsPreconnected S₃ := isPreconnected_range (by fun_prop)
-  refine ⟨S₁ ∪ (S₂ ∪ S₃), ?_, .inr (.inr ⟨1, rfl⟩), .inl ⟨θ, hθJ, by simp [hh]⟩,
-    hS₁.union (SU2.torusExp e, b) ⟨e, heJ, ?_⟩ (.inl ⟨b, rfl⟩)
-      (hS₂.union (SU2.torusExp e, 1) ⟨1, rfl⟩ ⟨_, rfl⟩ hS₃)⟩
-  · rintro _ (⟨s, hs, rfl⟩ | ⟨v, rfl⟩ | ⟨u, rfl⟩)
-    · intro hs1
-      have h0 := trace_eq_zero_of_commutatorElement_eq hs1
-      rw [← SU2.trace_eq_of_isConj (isConj_iff.2 ⟨h, rfl⟩), SU2.trace_torusExp] at h0
-      have hsθ := hJθ s hs (by exact_mod_cast (mul_eq_zero.1 h0).resolve_left two_ne_zero)
-      exact hab (by simpa [hsθ, hh] using hs1)
-    · exact hne (he v)
-    · exact hne (Commute.one_right u)
-  · simp [(he h).symm.eq]
-
-/-! ### Connectedness of the relation set -/
 
 /-- In the solutions `(x, p)` of `F(x) ⁅p.1, p.2⁆ = -1`, with `F` the commutator product in positive
 genus, those with `⁅p.1, p.2⁆ ≠ -1` are dense. If `⁅p.1, p.2⁆ = -1`, then `F(x) = 1`, and there are
@@ -255,13 +180,13 @@ private theorem isPreconnected_relationSet_succ (hg : 1 ≤ g)
     fun_prop
   -- Away from the pairs with commutator `-1`, project to the last pair.
   have : PreconnectedSpace U :=
-    isPreconnected_iff_preconnectedSpace.1 isPreconnected_setOf_commutatorElement_ne
+    isPreconnected_iff_preconnectedSpace.1 SU2.isPreconnected_setOf_commutatorElement_ne_negOne
   have h11 : ((1, 1) : SU2 × SU2) ∈ U := fun h ↦
     negOne_ne_one (h.symm.trans (commutatorElement_one_left 1))
   have hZ : PreconnectedSpace {q : (Fin g → SU2 × SU2) × U |
       commutatorProduct g q.1 = negOne * ⁅q.2.val.1, q.2.val.2⁆⁻¹} := by
     refine preconnectedSpace_fiberProduct (h := fun u : U ↦ negOne * ⁅u.val.1, u.val.2⁆⁻¹)
-      (u₀ := ⟨(1, 1), h11⟩) (continuous_commutatorProduct g)
+      (u₀ := ⟨(1, 1), h11⟩) (continuous_commutatorProduct g).isProperMap
       (continuous_const.mul (hcomm.comp continuous_subtypeVal).inv) (fun x u hxu ↦ ?_) ?_
     · refine (map_nhds_commutatorProduct_of_not_commute
         (exists_not_commute_of_commutatorProduct_ne_one ?_)).ge

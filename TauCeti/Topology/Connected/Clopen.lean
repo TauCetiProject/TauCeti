@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Connected.Clopen
-public import Mathlib.Topology.Separation.Hausdorff
-import Mathlib.Topology.Maps.Proper.Basic
+public import Mathlib.Topology.Maps.Proper.Basic
 
 /-!
 # Clopen subsets and preconnected sets
@@ -36,10 +35,11 @@ the target (`Topology.IsCoinducing.exists_isClopen_preimage_eq_of_isPreconnected
 
 A map that is both open and closed sends clopen sets to clopen sets. Over a preconnected space, all
 its nonempty clopen subsets therefore meet every fibre, so a single preconnected fibre forces the
-source to be preconnected (`IsOpenMap.preconnectedSpace_of_isClosedMap`). For instance, for
-continuous maps `F : X → G` and `h : U → G` with `X` compact, `U` preconnected and `G` Hausdorff,
-the fibre product `X ×_G U` is preconnected as soon as `F` is open at its points and one fibre of
-`F` over a value of `h` is preconnected (`TauCeti.preconnectedSpace_fiberProduct`).
+source to be preconnected (`IsOpenMap.preconnectedSpace_of_isClosedMap`). For instance, for a
+proper map `F : X → G` and a continuous map `h : U → G` with `U` preconnected, the projection of the
+fibre product `X ×_G U` to `U` is closed, so `X ×_G U` is preconnected as soon as `F` is open at its
+points and one fibre of `F` over a value of `h` is preconnected
+(`TauCeti.preconnectedSpace_fiberProduct`).
 -/
 
 public section
@@ -101,13 +101,13 @@ theorem Topology.IsCoinducing.exists_isClopen_preimage_eq_of_isPreconnected
     hf.isOpen_preimage.mp (h.symm ▸ hs.isOpen)⟩, h⟩
 
 /-- **One preconnected fibre suffices for an open and closed map.** If `f` is an open and closed map
-to a preconnected space and one fibre of `f` is preconnected, then the source is preconnected: the
-image of a nonempty clopen set is clopen, hence everything, so a clopen set and its complement
-cannot both be nonempty without both meeting the given fibre. The map `f` need not be continuous,
-nor the fibre nonempty. -/
+to a preconnected space and one fibre of `f` is preconnected, then the source is preconnected. The
+map `f` need not be continuous, nor the fibre nonempty. -/
 theorem IsOpenMap.preconnectedSpace_of_isClosedMap {β : Type*} [TopologicalSpace β]
     [PreconnectedSpace β] {f : α → β} (ho : IsOpenMap f) (hc : IsClosedMap f) {b : β}
     (hb : IsPreconnected (f ⁻¹' {b})) : PreconnectedSpace α := by
+  -- The image of a nonempty clopen set is clopen, hence everything, so every nonempty clopen set
+  -- meets the given fibre; a clopen set and its complement cannot both do so.
   have key {u : Set α} (hu : IsClopen u) (hne : u.Nonempty) : ((f ⁻¹' {b}) ∩ u).Nonempty := by
     obtain ⟨x, hx, hxb⟩ : b ∈ f '' u :=
       (IsClopen.eq_univ ⟨hc u hu.isClosed, ho u hu.isOpen⟩ (hne.image f)) ▸ mem_univ b
@@ -133,21 +133,30 @@ theorem isClopen_preimage_val_of_disjoint_frontier {u v : Set α} (h : Disjoint 
   rw [hu]
   exact isClopen_preimage_val isOpen_interior (h.mono_left frontier_interior_subset)
 
-/-- **Fibre products along a map that is open at their points.** Let `F : X → G` be continuous on a
-compact space and `h : U → G` a continuous map from a preconnected space to a Hausdorff space. If
-`F` is open at the points of `X ×_G U` and one fibre `F⁻¹(h u₀)` is preconnected, then `X ×_G U` is
-preconnected: its projection to `U` is open and closed
-(`IsOpenMap.preconnectedSpace_of_isClosedMap`). -/
+/-- **Fibre products along a map that is open at their points.** Let `F : X → G` be a proper map and
+`h : U → G` a continuous map from a preconnected space. If `F` is open at the points of `X ×_G U`
+and one fibre `F⁻¹(h u₀)` is preconnected, then `X ×_G U` is preconnected. -/
 theorem preconnectedSpace_fiberProduct {X U G : Type*} [TopologicalSpace X]
-    [TopologicalSpace U] [TopologicalSpace G] [CompactSpace X] [PreconnectedSpace U] [T2Space G]
-    {F : X → G} {h : U → G} (hF : Continuous F) (hh : Continuous h)
+    [TopologicalSpace U] [TopologicalSpace G] [PreconnectedSpace U]
+    {F : X → G} {h : U → G} (hF : IsProperMap F) (hh : Continuous h)
     (hopen : ∀ x u, F x = h u → 𝓝 (F x) ≤ Filter.map F (𝓝 x)) {u₀ : U}
     (h₀ : IsPreconnected (F ⁻¹' {h u₀})) :
     PreconnectedSpace {q : X × U | F q.1 = h q.2} := by
-  have hclosed : IsClosed {q : X × U | F q.1 = h q.2} := isClosed_eq (by fun_prop) (by fun_prop)
+  -- The projection to `U` is open and closed; its image of a closed set `K ∩ (X ×_G U)` is the
+  -- preimage of the closed set `(F × id)(K)` under `u ↦ (h u, u)`.
+  have hclosed : IsClosedMap fun q : {q : X × U | F q.1 = h q.2} ↦ q.val.2 := by
+    intro C hC
+    obtain ⟨K, hK, rfl⟩ := isClosed_induced_iff.1 hC
+    convert (hF.universally_closed U K hK).preimage (hh.prodMk continuous_id) using 1
+    ext u
+    constructor
+    · rintro ⟨⟨⟨x, v⟩, hxv⟩, hxK, rfl⟩
+      exact ⟨(x, v), hxK, Prod.ext hxv rfl⟩
+    · rintro ⟨⟨x, v⟩, hxK, hxv⟩
+      obtain ⟨h₁, rfl : v = u⟩ := Prod.ext_iff.1 hxv
+      exact ⟨⟨(x, v), h₁⟩, hxK, rfl⟩
   refine IsOpenMap.preconnectedSpace_of_isClosedMap
-    (f := fun q : {q : X × U | F q.1 = h q.2} ↦ q.val.2) ?_
-    (isClosedMap_snd_of_compactSpace.comp hclosed.isClosedMap_subtypeVal) (b := u₀) ?_
+    (f := fun q : {q : X × U | F q.1 = h q.2} ↦ q.val.2) ?_ hclosed (b := u₀) ?_
   · refine IsOpenMap.of_nhds_le ?_
     rintro ⟨⟨x, u⟩, hxu⟩ s hs
     rw [Filter.mem_map, nhds_subtype_eq_comap, Filter.mem_comap] at hs

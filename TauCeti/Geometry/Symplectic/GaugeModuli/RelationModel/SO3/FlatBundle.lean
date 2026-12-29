@@ -23,8 +23,10 @@ closed orientable surface of genus `g`. A representation `ρ : π₁(B, b₀) �
 two such representations have isomorphic flat bundles
 (`TauCeti.GaugeModuli.exists_diffeomorph_flatBundleCore_of_not_exists_lift`).
 
-The representations that do not lift correspond, by evaluation at the generators, to the tuples of
-`TauCeti.relationSetSO3 (-1) g`, which form a preconnected set
+The representations that do not lift correspond, by taking the inverses of their values at the
+generators (`TauCeti.SurfaceGroup.Orientable.homOfTuple`), to the tuples of
+`TauCeti.relationSetSO3 (-1) g`: the surface relator is a product of commutators `x⁻¹y⁻¹xy`, while
+`TauCeti.commutatorProduct` multiplies commutators `xyx⁻¹y⁻¹`. These tuples form a preconnected set
 (`TauCeti.GaugeModuli.isPreconnected_relationSetSO3_neg_one`). So they form a preconnected set for
 the topology of pointwise convergence
 (`TauCeti.GaugeModuli.isPreconnected_setOf_not_exists_lift`), and the isomorphism class of the flat
