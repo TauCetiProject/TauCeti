@@ -449,12 +449,9 @@ theorem exists_density_comp_of_finite (Φ : StrongDual 𝕜 (Lp X p μ)) {t : S 
       Φ F = ∫ s, c (t s) (φ (t s)) ∂μ := by
     have hsum : F = ∑ k, indicatorConstLp p (hA k) (measure_ne_top μ _) (φ k) := by
       refine Lp.ext ?_
-      filter_upwards [hF, Lp.coeFn_fun_finsetSum Finset.univ
-          fun k ↦ indicatorConstLp p (hA k) (measure_ne_top μ _) (φ k),
-        ae_all_iff.2 fun k ↦ indicatorConstLp_coeFn (p := p) (hs := hA k)
-          (hμs := measure_ne_top μ _) (c := φ k)] with s h₀ h₁ h₂
-      simp only [h₀, h₁, h₂]
-      rw [Finset.sum_eq_single (t s) (fun k _ hk ↦ by simp [Ne.symm hk]) (by simp)]
+      filter_upwards [hF, TauCeti.coeFn_finsetSum_indicatorConstLp Finset.univ hA
+        (fun _ ↦ measure_ne_top μ _) φ] with s h₀ h₁
+      rw [h₀, h₁, Finset.sum_eq_single (t s) (fun k _ hk ↦ by simp [Ne.symm hk]) (by simp)]
       simp
     rw [← integral_map (f := fun k ↦ c k (φ k)) ht.aemeasurable
       StronglyMeasurable.of_discrete.aestronglyMeasurable, integral_fintype Integrable.of_finite,

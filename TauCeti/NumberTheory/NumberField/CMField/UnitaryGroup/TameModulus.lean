@@ -41,6 +41,10 @@ components of `k` at `Q`. The restriction `υ_1` of a splitting character `υ` t
 * `TauCeti.CMType.HasWeightTamePart.apply_detNormOne`: `ν(det k) = ∏_{v ∈ Q} ψ_v(det(k mod v))`.
 * `TauCeti.CMType.IsTameFor.apply_detNormOne`: `ν(det k) = χ(det(k mod 𝔪))`, and
   `TauCeti.CMType.IsTameFor.apply_det_ofFinite`: the same for `k` as a point of the adelic group.
+* `TauCeti.CMType.HasWeightTamePart.apply_detNormOne_eq_one_of_mem_principalUnitaryLevel`,
+  `TauCeti.CMType.HasWeightTamePart.apply_det_ofFinite_eq_one_of_mem_principalUnitaryLevel`:
+  `ν(det k) = 1` for `k` in the principal level `K(N)`, if `ψ` is trivial at the places not dividing
+  `N`.
 
 ## References
 
@@ -90,6 +94,36 @@ theorem HasWeightTamePart.apply_detNormOne {Q : Finset (HeightOneSpectrum (𝓞 
   exact Subtype.ext <| (congrArg (IdeleGroup.toFiniteIdele (𝓞 E) E) (coe_detNormOne _)).trans
     (IdeleGroup.toFiniteIdele_ofFiniteIdele (𝓞 E) E _)
 
+/-- **Characters on determinants of a principal level.** If `ν` has weight `e` and a tame part `ψ`
+that is trivial at the places not dividing `N`, then `ν(det k) = 1` for `k` in the principal level
+`K(N)`: such a `k` reduces to `1` at every place dividing `N`. -/
+theorem HasWeightTamePart.apply_detNormOne_eq_one_of_mem_principalUnitaryLevel
+    {Q : Finset (HeightOneSpectrum (𝓞 E))} {e : InfinitePlace E → ℤ}
+    {ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+    {ν : U →ₜ* Circle}
+    (h : Φ.HasWeightTamePart e ψ ν) {N : Ideal (𝓞 E)}
+    (hQ : ∀ v : Q, ψ v ≠ 1 → N ≤ v.val.asIdeal) {k : finiteAdelicUnitaryGroup E ι}
+    (hk : k ∈ principalUnitaryLevel E ι N) : ν (detNormOne E ι k) = 1 := by
+  have hk₀ := principalUnitaryLevel_le_integralAdelicUnitaryGroup E ι N hk
+  refine (h.apply_detNormOne ⟨k, hk₀⟩).trans (Finset.prod_eq_one fun v _ ↦ ?_)
+  by_cases hv : ψ v = 1
+  · rw [hv, _root_.one_apply]
+  rw [residueProj_eq_one_of_mem_principalUnitaryLevel (hQ v hv) hk, map_one, map_one]
+
+/-- If `ν` has weight `e` and a tame part `ψ` that is trivial at the places not dividing `N`, then
+`ν(det (1, k)) = 1` for the point `(1, k)` of the adelic unitary group of any signs with finite
+part `k ∈ K(N)`. -/
+theorem HasWeightTamePart.apply_det_ofFinite_eq_one_of_mem_principalUnitaryLevel
+    {Q : Finset (HeightOneSpectrum (𝓞 E))} {e : InfinitePlace E → ℤ}
+    {ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+    {ν : U →ₜ* Circle}
+    (h : Φ.HasWeightTamePart e ψ ν) (s : ι → ℤˣ) {N : Ideal (𝓞 E)}
+    (hQ : ∀ v : Q, ψ v ≠ 1 → N ≤ v.val.asIdeal) {k : finiteAdelicUnitaryGroup E ι}
+    (hk : k ∈ principalUnitaryLevel E ι N) :
+    ν (adelicUnitaryGroup.det E s (adelicUnitaryGroup.ofFinite E s k)) = 1 := by
+  rw [← h.apply_detNormOne_eq_one_of_mem_principalUnitaryLevel hQ hk]
+  exact congrArg ν (Subtype.ext (adelicUnitaryGroup.coe_det_ofFinite _))
+
 namespace IsTameFor
 
 variable {𝔪 : Ideal (𝓞 E)}
@@ -107,10 +141,8 @@ theorem apply_detNormOne (h : Φ.IsTameFor 𝔪 ν d χ) (k : integralAdelicUnit
   obtain ⟨-, Q, hQ, ψ, hν, -, rfl⟩ := isTameFor_iff.1 h
   rw [hν.apply_detNormOne, tamePartCharacter_apply]
   refine Finset.prod_congr rfl fun v _ ↦ congrArg (ψ v) (Units.ext ?_)
-  obtain ⟨a, rfl⟩ := (integralAdelicUnitaryGroupEquiv E ι).surjective k
-  rw [residueProj_apply, integralProj_integralAdelicUnitaryGroupEquiv,
-    integralAdelicUnitaryReduction_apply, MulEquiv.symm_apply_apply,
-    GeneralLinearGroup.map_det, GeneralLinearGroup.map_det, GeneralLinearGroup.map_det]
+  rw [residueProj_eq_map_integralAdelicUnitaryReduction ((hQ v.val).1 v.property),
+    GeneralLinearGroup.map_det]
   simp
 
 /-- If `ν` is tame for `𝔪` with character `χ`, then `ν(det (1, k)) = χ(det(k mod 𝔪))` for the point

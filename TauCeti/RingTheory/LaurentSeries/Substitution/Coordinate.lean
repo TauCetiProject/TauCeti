@@ -68,6 +68,9 @@ The final examples check the composition order for `φ = 2 X` and `ψ = X + X²`
 * `TauCeti.LaurentSeries.substAlgEquiv_single`: `σ_φ (a X ^ n) = a φ ^ n` for every integer `n`.
 * `TauCeti.LaurentSeries.substAlgEquiv_mul`: `σ_(φ ∘ ψ) = σ_ψ ∘ σ_φ`.
 * `TauCeti.LaurentSeries.mapRingHom_substAlgEquiv`: naturality in the coefficient ring.
+* `TauCeti.LaurentSeries.substAlgEquivRestrictScalars_comp` and
+  `TauCeti.LaurentSeries.mapAlgHom_comp_substAlgEquivRestrictScalars`: composition and naturality
+  for the automorphisms `σ_φ` over a base ring.
 * `TauCeti.LaurentSeries.substAlgEquiv_homothety`: the homothety by `a` gives rescaling by `a`.
 * `TauCeti.LaurentSeries.derivative_substAlgEquiv`: the chain rule.
 * `TauCeti.LaurentSeries.coeff_neg_one_substAlgEquiv_mul_derivative`: invariance of the residue.
@@ -301,9 +304,7 @@ theorem substAlgEquiv_homothety (a : Rˣ) :
     (f := (substAlgEquiv (FormalCoordinate.homothety a) : R⸨X⸩ →+* R⸨X⸩))
     (g := (rescale a : R⸨X⸩ →+* R⸨X⸩)) fun p ↦ by
       simp only [RingHom.coe_coe]
-      rw [rescale_coe, substAlgEquiv_coe,
-        FormalCoordinate.substAlgEquiv_apply, FormalCoordinate.toPowerSeries_homothety,
-        rescale_eq_subst]) f)
+      rw [rescale_coe, substAlgEquiv_coe, FormalCoordinate.substAlgEquiv_homothety_apply]) f)
 
 /-! ### Substitution over a base ring of the coefficients -/
 
@@ -332,6 +333,27 @@ noncomputable def substAlgEquivRestrictScalars (φ : FormalCoordinate R) : R⸨X
 theorem substAlgEquivRestrictScalars_apply (φ : FormalCoordinate R) (f : R⸨X⸩) :
     substAlgEquivRestrictScalars k φ f = substAlgEquiv φ f :=
   (rfl)
+
+/-- The substitutions of `φ` and then of `ψ` compose to the substitution of `φ ∘ ψ`, as
+homomorphisms of algebras over a base ring `k` of the coefficients. -/
+theorem substAlgEquivRestrictScalars_comp (φ ψ : FormalCoordinate R) :
+    (substAlgEquivRestrictScalars k ψ).toAlgHom.comp
+        (substAlgEquivRestrictScalars k φ).toAlgHom =
+      (substAlgEquivRestrictScalars k (φ * ψ)).toAlgHom :=
+  AlgHom.ext fun u ↦ by simp
+
+variable {k} {S : Type*} [CommRing S] [Algebra k S] (g : R →ₐ[k] S)
+
+/-- Naturality of the substitution of a formal coordinate, for a homomorphism of algebras over a
+base ring `k`. -/
+theorem mapAlgHom_comp_substAlgEquivRestrictScalars (φ : FormalCoordinate R) :
+    (HahnSeries.mapAlgHom g).comp (substAlgEquivRestrictScalars k φ).toAlgHom =
+      (substAlgEquivRestrictScalars k (FormalCoordinate.map (g : R →+* S) φ)).toAlgHom.comp
+        (HahnSeries.mapAlgHom g) :=
+  AlgHom.ext fun u ↦ by
+    have hmap (u : R⸨X⸩) : HahnSeries.mapAlgHom g u = mapRingHom (g : R →+* S) u := by
+      rw [← coe_mapAlgHom, RingHom.coe_coe]
+    simp [hmap, mapRingHom_substAlgEquiv]
 
 end RestrictScalars
 

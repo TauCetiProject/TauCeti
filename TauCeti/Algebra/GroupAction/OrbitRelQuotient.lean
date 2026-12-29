@@ -38,6 +38,9 @@ equivariant maps and invariant subsets live in
   representative `Quotient.out` of that orbit.
 * `TauCeti.MulAction.injOn_quotientMk_slice`: if the slice map `(g, s) ↦ g • σ s` is injective
   on `G × U`, then distinct points of `U` lie in distinct orbits.
+* `TauCeti.MulAction.injOn_quotientMk_of_disjoint_smul` and
+  `TauCeti.AddAction.injOn_quotientMk_of_disjoint_vadd`: the orbit projection is injective on a
+  set disjoint from each of its nontrivial translates.
 * `TauCeti.MulAction.subsingleton_orbitRelQuotient`: a pretransitive action has at most one
   orbit, so its orbit space is finite.
 * `TauCeti.MulAction.card_orbitRelQuotient_eq_one`: a pretransitive action on a nonempty type
@@ -45,6 +48,8 @@ equivariant maps and invariant subsets live in
   an action with exactly one orbit is a pretransitive action on a nonempty type.
 * `TauCeti.MulAction.card_orbitRelQuotient_anti`: if there are finitely many `H`-orbits,
   enlarging the acting subgroup `H` can only decrease the number of orbits.
+* `TauCeti.MulAction.natCard_le_natCard_orbitRelQuotient_mul_natCard`: for finite `G`, there are at
+  most `|G|` times as many points as orbits.
 * `TauCeti.MulAction.orbitRelQuotientMapOfLE_bot_eq_iff`: equality after the bottom-to-`H`
   quotient map is membership in an `H`-orbit.
 * `TauCeti.MulAction.orbitRelQuotient_smul_eq_smul_iff_mul_inv_mem`: in a cancellative
@@ -73,6 +78,8 @@ equivariant maps and invariant subsets live in
   pullback (`TauCeti.MulAction.orbitRelQuotientRec_apply_mk`).
 * `TauCeti.MulAction.stabilizer_smul_le_iff_of_normal`: whether a point stabilizer lies in a
   normal subgroup depends only on the orbit of the point.
+* `TauCeti.MulAction.stabilizer_le_normalCore_iff`: the normal core of a subgroup contains the
+  stabilizer of a point exactly when the subgroup contains the stabilizers along its orbit.
 * `TauCeti.MulAction.stabilizer_sigma_mk`: the stabilizer of a sigma point is its fibre
   stabilizer.
 * `TauCeti.MulAction.orbitRelQuotientSigmaEquiv`: the orbit space of a componentwise sigma
@@ -91,7 +98,8 @@ equivariant maps and invariant subsets live in
   `Subgroup.comap_stabilizer_quotientGroup_orbitRelQuotient_mk`, and
   `Subgroup.card_orbit_quotientGroup_mul_card_orbit_normal` (with their additive versions)
   compute the stabilizer in `G ⧸ N` of an `N`-orbit, its preimage in `G`, and the orbit-size
-  factorization across `N`.
+  factorization across `N`; `MonoidHom.apply_mem_map_stabilizer_iff` (and its additive version)
+  reads the image of a stabilizer under a homomorphism on the orbits of its kernel.
 * `MulAction.orbitRel.Quotient.instMulActionOfSMulCommClass`: an action commuting with that of
   `K` acts on the space of `K`-orbits by translating representatives
   (`MulAction.orbitRel.Quotient.smul_mk`, `MulAction.orbitRel.Quotient.smul_comp_mk`,
@@ -225,6 +233,9 @@ theorem MulAction.mk_eq_iff_mem_orbit_out {y : X} {ω : MulAction.orbitRel.Quoti
 
 /-- **Every point of an orbit is a translate of its chosen representative.** This is Mathlib's
 `MulAction.orbitRel.Quotient.orbit_eq_orbit_out` in existential form. -/
+@[to_additive AddAction.exists_vadd_out_eq /-- **Every point of an orbit is a translate of its
+chosen representative.** This is Mathlib's `AddAction.orbitRel.Quotient.orbit_eq_orbit_out` in
+existential form. -/]
 lemma MulAction.exists_smul_out_eq {y : X} {ω : MulAction.orbitRel.Quotient G X}
     (h : (Quotient.mk'' y : MulAction.orbitRel.Quotient G X) = ω) : ∃ g : G, g • ω.out = y :=
   MulAction.mem_orbit_iff.1 <| MulAction.mk_eq_iff_mem_orbit_out.1 h
@@ -239,6 +250,22 @@ theorem MulAction.injOn_quotientMk_slice {S : Type*} {σ : S → X} {U : Set S}
   have h1 := hinj (x₁ := (g, s')) (x₂ := (1, s)) ⟨Set.mem_univ _, hs'⟩ ⟨Set.mem_univ _, hs⟩
     (by simpa only [one_smul] using hg)
   exact (Prod.ext_iff.1 h1).2.symm
+
+open scoped Pointwise in
+/-- The orbit projection is injective on a set disjoint from each of its nontrivial translates. -/
+@[to_additive AddAction.injOn_quotientMk_of_disjoint_vadd
+/-- The additive orbit projection is injective on a set disjoint from each of its nontrivial
+translates. -/]
+theorem MulAction.injOn_quotientMk_of_disjoint_smul {U : Set X}
+    (hU : ∀ g : G, g ≠ 1 → Disjoint (g • U) U) :
+    Set.InjOn (Quotient.mk'' : X → _root_.MulAction.orbitRel.Quotient G X) U := by
+  intro x hx y hy hxy
+  obtain ⟨g, rfl⟩ :=
+    _root_.MulAction.mem_orbit_iff.mp (_root_.MulAction.orbitRel_apply.mp (Quotient.exact hxy))
+  have hg_one : g = 1 := by
+    by_contra hg_ne
+    exact Set.disjoint_left.mp (hU g hg_ne) (Set.smul_mem_smul_set hy) hx
+  rw [hg_one, one_smul]
 
 /-- **A pretransitive action has at most one orbit**: Mathlib's
 `MulAction.pretransitive_iff_subsingleton_quotient` as an instance. In particular the orbit space
@@ -271,6 +298,18 @@ theorem MulAction.card_orbitRelQuotient_anti {H K : Subgroup G} (hHK : H ≤ K)
       Nat.card (MulAction.orbitRel.Quotient H X) := by
   let f := Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le (G := G) (X := X) hHK)
   exact Nat.card_le_card_of_surjective f (Setoid.map_of_le_surjective _)
+
+variable (G X) in
+/-- For a finite group `G` acting on `X`, the number of points of `X` is at most the number of
+orbits times the order of `G`. If `X` is infinite, its `Nat.card` is `0`. -/
+theorem MulAction.natCard_le_natCard_orbitRelQuotient_mul_natCard [Finite G] :
+    Nat.card X ≤ Nat.card (MulAction.orbitRel.Quotient G X) * Nat.card G := by
+  rcases finite_or_infinite X with hX | hX
+  · rw [← Nat.card_prod]
+    exact Nat.card_le_card_of_surjective (fun q ↦ q.2 • q.1.out) fun x ↦
+      have ⟨g, hg⟩ := MulAction.exists_smul_out_eq (G := G) (y := x) rfl
+      ⟨(_, g), hg⟩
+  · simp
 
 /-- The map from the bottom-subgroup quotient to the `H`-quotient is the `H`-orbit class map
 under the bottom quotient equivalence. -/
@@ -504,6 +543,20 @@ theorem MulAction.stabilizer_smul_le_iff_of_normal {N : Subgroup G} [N.Normal] {
   conv_lhs => rw [_root_.MulAction.stabilizer_smul_eq_stabilizer_map_conj,
     ← Subgroup.Normal.map_conj_eq N g]
   exact Subgroup.map_le_map_iff_of_injective (MulAut.conj g).injective
+
+/-- **Containment of a stabilizer in the normal core.** The stabilizer of `g • x` is the conjugate
+by `g` of that of `x`, so the normal core of `H` contains the stabilizer of `x` exactly when `H`
+contains the stabilizers of all points in the orbit of `x`. -/
+@[to_additive AddAction.stabilizer_le_normalCore_iff
+/-- **Containment of a stabilizer in the normal core.** The stabilizer of `g +ᵥ x` is the conjugate
+by `g` of that of `x`, so the normal core of `H` contains the stabilizer of `x` exactly when `H`
+contains the stabilizers of all points in the orbit of `x`. -/]
+theorem MulAction.stabilizer_le_normalCore_iff {H : Subgroup G} {x : X} :
+    _root_.MulAction.stabilizer G x ≤ H.normalCore ↔
+      ∀ g : G, _root_.MulAction.stabilizer G (g • x) ≤ H :=
+  ⟨fun h _ ↦ (MulAction.stabilizer_smul_le_iff_of_normal.2 h).trans H.normalCore_le,
+    fun h s hs g ↦ h g <| by
+      simpa [_root_.MulAction.mem_stabilizer_iff, mul_smul] using hs⟩
 
 section Sum
 
@@ -810,6 +863,20 @@ theorem orbitRelQuotientEquiv_mk (N : Subgroup G) [N.Normal] (x : X) :
       Quotient.mk'' x :=
   (rfl)
 
+/-- The fibres of the orbit projection for a normal subgroup are the orbits of the quotient
+group acting on the space of subgroup orbits. -/
+theorem map_of_le_eq_map_of_le_iff_mem_orbit (N : Subgroup G) [N.Normal]
+    {p q : MulAction.orbitRel.Quotient N X} :
+    Setoid.map_of_le (MulAction.orbitRel_subgroup_le N) p =
+        Setoid.map_of_le (MulAction.orbitRel_subgroup_le N) q ↔
+      p ∈ MulAction.orbit (G ⧸ N) q := by
+  have key (p : MulAction.orbitRel.Quotient N X) :
+      Setoid.map_of_le (MulAction.orbitRel_subgroup_le N) p =
+        N.orbitRelQuotientEquiv (Quotient.mk'' p) := by
+    induction p using Quotient.inductionOn with
+    | h x => exact (TauCeti.Setoid.map_of_le_mk _ x).trans (N.orbitRelQuotientEquiv_mk x).symm
+  rw [key, key, EmbeddingLike.apply_eq_iff_eq, Quotient.eq'', MulAction.orbitRel_apply]
+
 /-- The inverse of `orbitRelQuotientEquiv` sends the `G`-orbit of `x` to the `(G ⧸ N)`-orbit of
 the `N`-orbit of `x`. -/
 @[to_additive (attr := simp)
@@ -861,6 +928,21 @@ theorem comap_stabilizer_quotientGroup_orbitRelQuotient_mk (N : Subgroup G) [N.N
       N ⊔ stabilizer G x := by
   rw [stabilizer_quotientGroup_orbitRelQuotient_mk, Subgroup.comap_map_eq, QuotientGroup.ker_mk',
     sup_comm]
+
+/-- **Images of stabilizers under a homomorphism.** For a homomorphism `π : G →* T`, the image
+`π g` lies in the image of the stabilizer of `x` exactly when `g` fixes the `ker π`-orbit of `x`,
+that is, when `g • x` and `x` lie in one orbit of the kernel. -/
+@[to_additive
+  /-- **Images of stabilizers under a homomorphism.** For a homomorphism `π : G →+ T`, the image
+  `π g` lies in the image of the stabilizer of `x` exactly when `g` fixes the `ker π`-orbit of `x`,
+  that is, when `g +ᵥ x` and `x` lie in one orbit of the kernel. -/]
+theorem _root_.MonoidHom.apply_mem_map_stabilizer_iff {T : Type*} [Group T] (π : G →* T) (g : G)
+    (x : X) : π g ∈ (stabilizer G x).map π ↔
+      Quotient.mk (orbitRel π.ker X) (g • x) = Quotient.mk _ x := by
+  rw [← Subgroup.mem_comap, Subgroup.comap_map_eq, sup_comm,
+    ← comap_stabilizer_quotientGroup_orbitRelQuotient_mk, Subgroup.mem_comap, mem_stabilizer_iff]
+  -- The action of `G ⧸ ker π` on orbits is computed on representatives.
+  exact Iff.rfl
 
 /-- **Orbit-size factorization across a normal subgroup.** For a normal subgroup `N` of `G`, the
 size of the `(G ⧸ N)`-orbit of the `N`-orbit of `x`, times the size of the `N`-orbit of `x`, equals

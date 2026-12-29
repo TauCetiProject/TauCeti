@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.RCLike.Basic
-public import TauCeti.RepresentationTheory.DiscreteSeries.JointHarmonic
+public import TauCeti.RepresentationTheory.DiscreteSeries.JointHarmonic.Basic
 import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Polarization
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.RelativeWeight
@@ -112,11 +112,7 @@ private theorem sum_col_eq_zero (hm : m.Injective)
   apply rename_injective _ Prod.swap_injective
   have h := sum_row_eq_zero (s := t) (t := s) (P := rename Prod.swap P) hm
     (fun c d hcd hlt ↦ by rw [← rename_swap_fockColHom, hP c d hcd hlt, map_zero])
-    (fun a b hab ↦ by
-      have h := congrArg (rename Prod.swap) (h_lap a b hab)
-      rw [fockRowLower_apply, map_sum, map_zero] at h
-      rw [fockColLower_apply, ← h]
-      exact sum_congr (filter_congr fun _ _ ↦ ne_comm) fun _ _ ↦ by rw [hpd, hpd]) u hcd hlt
+    (fun a b hab ↦ by rw [← rename_swap_fockRowLower, h_lap a b hab, map_zero]) u hcd hlt
   simpa [map_sum, hpd, mul_comm] using h
 
 /-- If the relative weight of the row `a` has the sign `u` or vanishes, then a pre-joint harmonic
@@ -128,16 +124,11 @@ private theorem euler_row (h : IsPreJointHarmonic K (fun a ↦ decide (s a = 1))
     (∀ c, s a * t c = -u → pderiv (a, c) P = 0) ∧
       ∑ c with s a * t c = u, X (a, c) * pderiv (a, c) P =
         ((u * fockRelWeight s t γ l a : ℤ) : K) • P := by
-  have hcard : (#{c | s a = t c} : K) + #{c | s a ≠ t c} = card I' := by
-    exact_mod_cast card_filter_add_card_filter_not (s := univ) (fun c ↦ s a = t c)
   have hw : (lowestKType (fun a ↦ decide (s a = 1)) l a : K) - γ + card I' / 2 =
       ((#{c | decide (s a = 1) = decide (t c = 1)} : K) -
         #{c | decide (s a = 1) ≠ decide (t c = 1)}) / 2 + ((fockRelWeight s t γ l a : ℝ) : K) := by
-    simp only [lowestKType_def, fockRelWeight_def, ne_eq, decide_eq_decide,
-      Int.units_eq_one_iff_eq_one_iff_eq] at hcard ⊢
-    push_cast
-    rw [← hcard]
-    ring
+    rw [RCLike.ofReal_intCast]
+    exact lowestKType_cast_eq_add_fockRelWeight s t γ l a
   have hE := sum_X_mul_pderiv_eq_sum_X_mul_pderiv_add_smul (a := a) (P := P)
     (by rw [h.isKHighest_fockRowHom.map_single_self_apply, hw])
   simp only [ne_eq, decide_eq_decide, Int.units_eq_one_iff_eq_one_iff_eq] at hE

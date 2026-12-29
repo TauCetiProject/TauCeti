@@ -56,6 +56,8 @@ have one of the five symbols (`Cubic.splittingSymbol_eq_or`), so every lower bou
   with `q` elements with the splitting symbol `(111)`, `(12)`, `(3)`, `(1²1)` and `(1³)`. They
   hold for infinite fields too, trivially: there `Nat.card K = 0`, and each symbol occurs for no
   form or for infinitely many.
+* `Cubic.ncard_setOf_ne_zero_and_splittingSymbol_ne_one_sq_one_and_ne_one_cube`: the number of
+  nonzero forms with one of the symbols `(111)`, `(12)` and `(3)` is `(q - 1)² q (q + 1)`.
 
 ## References
 
@@ -556,5 +558,49 @@ theorem ncard_setOf_splittingSymbol_eq_one_cube :
   rcases finite_or_infinite K with hK | hK
   · exact ncard_setOf_splittingSymbol_eq_and.2.2.2.2
   · simp [ncard_setOf_splittingSymbol_eq_of_infinite, Nat.card_eq_zero_of_infinite]
+
+/-- **Forms without a repeated factor.** Over a field with `q` elements, `(q - 1)² q (q + 1)`
+nonzero binary cubic forms have a splitting symbol other than `(1²1)` and `(1³)`, that is one of
+`(111)`, `(12)` and `(3)`. -/
+theorem ncard_setOf_ne_zero_and_splittingSymbol_ne_one_sq_one_and_ne_one_cube :
+    {P : Cubic K | P ≠ 0 ∧ P.splittingSymbol ≠ {(1, 2), (1, 1)} ∧
+      P.splittingSymbol ≠ {(1, 3)}}.ncard =
+      (Nat.card K - 1) ^ 2 * Nat.card K * (Nat.card K + 1) := by
+  set T : Set (Cubic K) := {P | P ≠ 0 ∧ P.splittingSymbol ≠ {(1, 2), (1, 1)} ∧
+    P.splittingSymbol ≠ {(1, 3)}}
+  rcases finite_or_infinite K with hK | hK
+  · set S₁ : Set (Cubic K) := {P | P.splittingSymbol = {(1, 2), (1, 1)}}
+    set S₂ : Set (Cubic K) := {P | P.splittingSymbol = {(1, 3)}}
+    -- The nonzero forms split into `T`, `S₁` and `S₂`.
+    have hdecomp : T ∪ (S₁ ∪ S₂) = Set.univ \ {0} := by
+      ext P
+      simp only [T, S₁, S₂, Set.mem_union, Set.mem_ofPred_eq, Set.mem_sdiff, Set.mem_univ,
+        Set.mem_singleton_iff, true_and]
+      refine ⟨fun h hP ↦ ?_, fun hP ↦ ?_⟩
+      · subst hP
+        simp at h
+      · tauto
+    have hdisj₁ : Disjoint T (S₁ ∪ S₂) := Set.disjoint_left.mpr fun P hT hS ↦
+      hS.elim hT.2.1 hT.2.2
+    have hdisj₂ : Disjoint S₁ S₂ := Set.disjoint_left.mpr fun P h₁ h₂ ↦ by
+      simp only [S₁, S₂, Set.mem_ofPred_eq] at h₁ h₂
+      exact absurd (h₁.symm.trans h₂) (by decide)
+    have hcard := congrArg Set.ncard hdecomp
+    rw [Set.ncard_union_eq hdisj₁, Set.ncard_union_eq hdisj₂,
+      Set.ncard_sdiff_singleton_of_mem (Set.mem_univ _), Set.ncard_univ, Nat.card_cubic,
+      ncard_setOf_splittingSymbol_eq_one_sq_one, ncard_setOf_splittingSymbol_eq_one_cube] at hcard
+    have hq : 1 ≤ Nat.card K := Nat.card_pos
+    zify [hq, Nat.one_le_pow 4 _ hq] at hcard ⊢
+    linear_combination hcard
+  · -- A form in `T` would bring along the infinitely many forms with the same symbol.
+    rw [Nat.card_eq_zero_of_infinite, mul_zero, zero_mul]
+    by_contra h
+    obtain ⟨P, hP⟩ := Set.nonempty_of_ncard_ne_zero h
+    have hσ : P.splittingSymbol ≠ 0 := splittingSymbol_eq_zero_iff.not.mpr hP.1
+    have hsub : {Q : Cubic K | Q.splittingSymbol = P.splittingSymbol} ⊆ T := fun Q hQ ↦ by
+      rw [Set.mem_ofPred_eq] at hQ
+      exact ⟨fun h0 ↦ hσ (by rw [← hQ, h0, splittingSymbol_zero]), hQ ▸ hP.2.1, hQ ▸ hP.2.2⟩
+    exact (Set.ncard_pos ((Set.finite_of_ncard_ne_zero h).subset hsub)).mpr ⟨P, rfl⟩ |>.ne'
+      (ncard_setOf_splittingSymbol_eq_of_infinite hσ)
 
 end Cubic

@@ -5,16 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Defs
+public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Defs
 
 /-!
 # The left-factor action on a base change is semilinear
 
-Let `G` act on a commutative `A`-algebra `B` by ring automorphisms commuting with `A`. Mathlib
-lets `G` act on the left factor of `B ⊗[A] M` (`TensorProduct.leftDistribMulAction`). This action
-is `B`-semilinear: `g • (b • z) = (g • b) • (g • z)`. Mathlib has no such `SMulDistribClass`
-instance.
+Let `G` act on an `A`-algebra `B`, not necessarily commutative, by ring automorphisms commuting
+with `A`. Mathlib lets `G` act on the left factor of `B ⊗[A] M`
+(`TensorProduct.leftDistribMulAction`). This action is `B`-semilinear:
+`g • (b • z) = (g • b) • (g • z)`. Mathlib has no such `SMulDistribClass` instance.
 
 ## Main results
 
@@ -28,7 +28,7 @@ open TensorProduct
 
 namespace TauCeti.MulSemiringAction
 
-variable (A B G : Type*) [CommSemiring A] [CommSemiring B] [Algebra A B] [Monoid G]
+variable (A B G : Type*) [CommSemiring A] [Semiring B] [Algebra A B] [Monoid G]
   [MulSemiringAction G B] [SMulCommClass A G B] (M : Type*) [AddCommMonoid M] [Module A M]
 
 /-- The action of `G` on the left factor of `B ⊗[A] M` is `B`-semilinear. -/

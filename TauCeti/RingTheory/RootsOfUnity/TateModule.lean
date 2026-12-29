@@ -105,6 +105,7 @@ divides the coordinates in `ℤ̂` by `u`.
   of primitive roots of unity, with `zHatUnit` equal to `u`.
 * `TauCeti.PrimeToPTateModule.continuousMulEquivZHat_apply_eq_zpowHat`: the coordinate in `ℤ̂`
   relative to `ζ'` is the coordinate relative to `ζ` multiplied by `(zHatUnit hζ hζ')⁻¹`.
+* The instance `IsMulTorsionFree`: the Tate module is torsion-free, for every `p` and `E`.
 * The instances `IsTopologicalGroup`, `T2Space`, `TotallyDisconnectedSpace`,
   `ContinuousConstSMul`, and, for a domain, `CompactSpace`.
 -/
@@ -169,6 +170,36 @@ theorem proj_pow_div (x : PrimeToPTateModule p E) {m n : {m : ℕ // m ≠ 0 ∧
 @[ext]
 theorem ext {x y : PrimeToPTateModule p E} (h : ∀ m, proj m x = proj m y) : x = y :=
   Subtype.ext (funext h)
+
+/-- **The Tate module is torsion-free**, for every `p` and every commutative monoid `E`: if
+`x ^ n = y ^ n` with `n ≠ 0`, then `x = y`. In particular every point other than `1` has infinite
+order, although each level `μ_m(E)` is torsion. -/
+instance : IsMulTorsionFree (PrimeToPTateModule p E) where
+  eq_of_pow_eq_pow_of_commute n hn x y _ hxy := by
+    have h : (x / y) ^ n = 1 := by rw [div_pow, hxy, div_self']
+    refine div_eq_one.1 ?_
+    clear hxy
+    generalize x / y = z at h
+    induction n using induction_on_primes generalizing z with
+    | zero => exact absurd rfl hn
+    | one => rwa [pow_one] at h
+    | prime_mul ℓ a hℓ ih =>
+      refine ih (right_ne_zero_of_mul hn) z (ext fun m ↦ Subtype.ext ?_)
+      rw [pow_mul'] at h
+      generalize z ^ a = w at h
+      have hw (k : {m : ℕ // m ≠ 0 ∧ m.Coprime p}) : (proj k w : Eˣ) ^ ℓ = 1 := by
+        rw [← SubmonoidClass.coe_pow, ← map_pow, h, map_one, OneMemClass.coe_one]
+      rw [map_one, OneMemClass.coe_one]
+      obtain hm | hm := Nat.coprime_or_dvd_of_prime hℓ m
+      · -- `ℓ ∤ m`: the order of the level-`m` component divides both `ℓ` and `m`.
+        have hwm : (proj m w : Eˣ) ^ (m : ℕ) = 1 := (mem_rootsOfUnity _ _).1 (proj m w).property
+        simpa [hm.gcd_eq_one] using pow_gcd_eq_one.2 ⟨hw m, hwm⟩
+      · -- `ℓ ∣ m`: then `ℓ` is prime to `p`, and the level-`m` component is the `ℓ`-th power of the
+        -- level-`m * ℓ` component.
+        let k : {m : ℕ // m ≠ 0 ∧ m.Coprime p} := ⟨m * ℓ, mul_ne_zero m.property.1 hℓ.ne_zero,
+          m.property.2.mul_left (m.property.2.coprime_dvd_left hm)⟩
+        have hk : (k : ℕ) / m = ℓ := Nat.mul_div_cancel_left ℓ (Nat.pos_of_ne_zero m.property.1)
+        rw [← proj_pow_div w (m := k) (dvd_mul_right _ _), hk, hw]
 
 /-- The point of the Tate module with prescribed compatible components. -/
 def mk (x : ∀ m : {m : ℕ // m ≠ 0 ∧ m.Coprime p}, rootsOfUnity m E)

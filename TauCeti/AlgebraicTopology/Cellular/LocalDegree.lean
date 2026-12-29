@@ -80,7 +80,7 @@ local homology is constant along convex sets in a chart
 * `TauCeti.singularHomologyπ_cellAttachingMap_eq_cellularIncidence_smul` and
   `TauCeti.cellularIncidence_eq_inv_cellLocalClass`: **the incidence numbers are local degrees of
   the attaching maps**.
-* `TauCeti.cellularIncidence_eq_zero_of_not_mem_cellFrontier`: the incidence number of an
+* `TauCeti.cellularIncidence_eq_zero_of_notMem_cellFrontier`: the incidence number of an
   `(n + 1)`-cell `j` on an `n`-cell `i` vanishes when the attaching map of `j` misses a point of
   the open cell of `i`.
 * `TauCeti.singularHomology₀Section_comp_singularHomologyπ_eq_cellLocalClass` and
@@ -719,10 +719,11 @@ theorem cellularIncidence_eq_inv_cellLocalClass {i : cell C n} (x : skeletonObj 
 /-- If the attaching map of an `(n + 1)`-cell misses a point of the open `n`-cell `i`, then the
 incidence coefficient of `i` in its boundary is zero.  This is the local-degree form of the
 geometric fact that only cells met by the attaching map can occur in a cellular boundary. -/
-theorem cellularIncidence_eq_zero_of_not_mem_cellFrontier {i : cell C n}
-    (x : skeletonObj C (n + 1)) (hx : (x : X) ∈ openCell n i) (j : cell C (n + 1))
-    (hmiss : (x : X) ∉ cellFrontier (n + 1) j) :
+theorem cellularIncidence_eq_zero_of_notMem_cellFrontier {i : cell C n} {x : X}
+    (hx : x ∈ openCell n i) (j : cell C (n + 1)) (hmiss : x ∉ cellFrontier (n + 1) j) :
     cellularIncidence C R n i j = 0 := by
+  -- The local homology is that of the `n`-skeleton, so read `x` as a point of it.
+  lift x to skeletonObj C (n + 1) using openCell_subset_skeletonLT n i hx
   let P := TopPair.ofSubset ({x}ᶜ : Set (skeletonObj C (n + 1)))
   have hfront (z : TopCat.diskBoundary.{w} (n + 1)) :
       ((cellAttachingMap j z : skeletonObj C (n + 1)) : X) ∈ cellFrontier (n + 1) j :=

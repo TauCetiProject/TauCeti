@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.Chains
-import TauCeti.Logic.Equiv.Fin.Rotate
-import TauCeti.Data.Fin.SuccAbove
-import TauCeti.Data.Fin.Sum
 import TauCeti.RingTheory.CyclicCohomology.Cochain
 
 /-!
@@ -69,49 +66,6 @@ theorem signedTailInsertion_tensor (n : ℕ) (x : A) (a : Fin (n + 1) → A) :
 
 end Insertion
 
-section FaceSums
-
-variable (R A : Type*) [CommRing R] [AddCommGroup A] [Module R A] [One A]
-
-variable [CommMagma A] in
-private theorem signedFaceSum_neighbour_cancel (n : ℕ) (x : A) (a : Fin (n + 2) → A) :
-    (∑ p : Fin (n + 2), ((tensor R A (n + 1))
-      (hochschildFace p.castSucc (p.succ.insertNth x a)) -
-        (tensor R A (n + 1)) (hochschildFace p.succ (p.succ.insertNth x a)))) = 0 := by
-  rw [Finset.sum_sub_distrib, sub_eq_zero]
-  symm
-  refine Fintype.sum_equiv (finRotate (n + 2)) _ _ ?_
-  intro p
-  cases p using Fin.lastCases with
-  | last =>
-    rw [finRotate_last, Fin.castSucc_zero]
-    have h : (Fin.last (n + 1)).succ = Fin.last (n + 2) := Fin.succ_last _
-    nth_rewrite 1 [h]
-    rw [hochschildFace_insertNth_wrap]
-  | cast p =>
-    rw [Fin.finRotate_castSucc, ← Fin.succ_castSucc, hochschildFace_insertNth_neighbour]
-
-variable [Mul A] in
-private theorem signedFaceSum_disjoint (n : ℕ) (x : A) (a : Fin (n + 2) → A) :
-    (∑ p : Fin (n + 2), ∑ j : Fin (n + 2), if p = j then 0 else
-      (-1 : ℤ) ^ (p.val + (p.succ.succAbove j).val) •
-        tensor R A (n + 1) (hochschildFace (p.succ.succAbove j) (p.succ.insertNth x a))) =
-      -∑ j : Fin (n + 2), ∑ q : Fin (n + 1), (-1 : ℤ) ^ j.val • (-1 : ℤ) ^ q.val •
-        tensor R A (n + 1) (q.succ.insertNth x (hochschildFace j a)) := by
-  rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [Fin.sum_univ_succAbove _ j]
-  simp only [ite_true, zero_add, ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun q _ ↦ ?_
-  rw [ite_eq_right (Fin.succAbove_ne j q), hochschildFace_insertNth_disjoint]
-  have hsign : (j.succAbove q).val + ((j.succAbove q).succ.succAbove j).val =
-      j.val + q.val + 1 := by
-    simp only [Fin.val_succAbove, Fin.val_succ]
-    split_ifs <;> omega
-  rw [hsign, pow_succ, pow_add, mul_neg, mul_one, neg_zsmul, mul_zsmul]
-
-end FaceSums
-
 section Boundary
 
 variable (R A : Type*) [CommRing R] [NonAssocCommRing A] [Module R A]
@@ -124,11 +78,9 @@ theorem b_comp_signedTailInsertion (n : ℕ) (x : A) :
       -(signedTailInsertion R A n x ∘ₗ b R A n) := by
   apply hom_ext
   intro a
-  simp only [LinearMap.comp_apply, LinearMap.neg_apply, signedTailInsertion_tensor, b_tensor,
-    map_sum, map_zsmul]
-  simp_rw [← Finset.sum_zsmul, ← mul_zsmul, ← pow_add, Fin.sum_zsmul_neg_one_pow_add_split_adjacent]
-  rw [Finset.sum_add_distrib, signedFaceSum_neighbour_cancel, zero_add, signedFaceSum_disjoint]
-  simp only [pow_add, mul_zsmul]
+  simpa only [LinearMap.comp_apply, LinearMap.neg_apply, signedTailInsertion_tensor, b_tensor,
+    map_sum, map_zsmul] using
+      sum_sum_neg_one_pow_zsmul_hochschildFace_insertNth (tensor R A (n + 1)) x a
 
 end Boundary
 

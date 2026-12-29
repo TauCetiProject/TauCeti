@@ -41,7 +41,8 @@ star isomorphisms (`TauCeti.MinTensorProduct.congr`).
 `A ⊗[ℂ] B` extends to the canonical star homomorphism
 `TauCeti.MaxTensorProduct.toMin : TauCeti.MaxTensorProduct A B → TauCeti.MinTensorProduct A B`,
 which is surjective (`TauCeti.MaxTensorProduct.toMin_surjective`): its range is closed, as for
-every star homomorphism of C*-algebras, and dense.
+every star homomorphism of C*-algebras, and dense. It is injective exactly when the two norms agree
+on `A ⊗[ℂ] B` (`TauCeti.MaxTensorProduct.toMin_injective_iff`).
 
 ## Main declarations
 
@@ -63,6 +64,10 @@ every star homomorphism of C*-algebras, and dense.
 * `TauCeti.MinTensorProduct.map_surjective`: `map φ ψ` is surjective for surjective `φ`, `ψ`.
 * `TauCeti.MinTensorProduct.range_map`: the range of `map φ ψ` is the closure of the image of
   the algebraic tensor product.
+* `TauCeti.MinTensorProduct.mul_map_mem_range`: if the ranges of `φ` and `ψ` absorb multiplication
+  on the left, so does the range of `map φ ψ`.
+* `TauCeti.MaxTensorProduct.toMin_injective_iff`: `A ⊗max B → A ⊗min B` is injective exactly
+  when the minimal and maximal norms agree.
 * `TauCeti.MinTensorProduct.dense_iUnion_range_map_of_directed`: maps `φ i : C i → A` whose
   ranges have dense union induce maps `C i ⊗min B → A ⊗min B` whose directed ranges have dense
   union.
@@ -320,6 +325,21 @@ theorem range_map (φ : A →⋆ₙₐ[ℂ] A') (ψ : B →⋆ₙₐ[ℂ] B') :
   · rintro _ ⟨x, rfl⟩
     exact ⟨of _ x, map_of φ ψ x⟩
 
+/-- If the ranges of `φ` and `ψ` absorb multiplication on the left, so does that of `φ ⊗ ψ`. -/
+theorem mul_map_mem_range {φ : A →⋆ₙₐ[ℂ] A'} {ψ : B →⋆ₙₐ[ℂ] B'} (hφ : ∀ x a, x * φ a ∈ Set.range φ)
+    (hψ : ∀ y b, y * ψ b ∈ Set.range ψ) (x : MinTensorProduct A' B') (u : MinTensorProduct A B) :
+    x * map φ ψ u ∈ Set.range (map φ ψ) := by
+  let R := (map φ ψ).range.toNonUnitalSubalgebra.toSubmodule
+  refine apply_mem_of_forall_tmul_mem minCStarTensorNorm_tmul_le (R := R)
+    (.mul ℂ _ x ∘L ⟨map φ ψ, map_continuous _⟩) (map φ ψ).isClosed_setRange (s := .univ)
+    (t := .univ) (by simp) (by simp) (fun a _ b _ ↦ ?_) u
+  refine apply_mem_of_forall_tmul_mem minCStarTensorNorm_tmul_le (R := R)
+    ((ContinuousLinearMap.mul ℂ _).flip (map φ ψ (of _ (a ⊗ₜ b)))) (map φ ψ).isClosed_setRange
+    (s := .univ) (t := .univ) (by simp) (by simp) (fun a' _ b' _ ↦ ?_) x
+  obtain ⟨c, hc⟩ := hφ a' a
+  obtain ⟨d, hd⟩ := hψ b' b
+  exact ⟨of _ (c ⊗ₜ d), (map_of_tmul φ ψ c d).trans (by simp [← map_mul, hc, hd])⟩
+
 /-- For surjective `φ` and `ψ`, `map φ ψ` is surjective. -/
 theorem map_surjective {φ : A →⋆ₙₐ[ℂ] A'} {ψ : B →⋆ₙₐ[ℂ] B'} (hφ : Function.Surjective φ)
     (hψ : Function.Surjective ψ) : Function.Surjective (map φ ψ) := by
@@ -391,6 +411,15 @@ theorem toMin_of (x : A ⊗[ℂ] B) :
 /-- **The canonical map `A ⊗max B → A ⊗min B` is surjective.** -/
 theorem toMin_surjective : Function.Surjective (toMin (A := A) (B := B)) :=
   extend_surjective _ _ denseRange_of
+
+/-- The canonical map `A ⊗max B → A ⊗min B` is injective exactly when the minimal and maximal
+norms agree on `A ⊗[ℂ] B`. -/
+theorem toMin_injective_iff : Function.Injective (toMin (A := A) (B := B)) ↔
+    ∀ x : A ⊗[ℂ] B, minTensorNorm A B x = maxTensorNorm A B x := by
+  refine ⟨fun h x ↦ ?_, fun h ↦ extend_injective _ fun y ↦ by
+    rw [norm_of, minCStarTensorNorm_apply, maxCStarTensorNorm_apply, h]⟩
+  have := NonUnitalStarAlgHom.norm_map toMin h (of (maxCStarTensorNorm A B) x)
+  rwa [toMin_of, norm_of, norm_of, minCStarTensorNorm_apply, maxCStarTensorNorm_apply] at this
 
 end MaxTensorProduct
 

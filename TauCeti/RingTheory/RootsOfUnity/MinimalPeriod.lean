@@ -7,23 +7,32 @@ module
 
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.Dynamics.PeriodicPts.Defs
+public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 
 import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Data.Nat.Prime.Basic
 import TauCeti.NumberTheory.Multiplicity
 
 /-!
-# Minimal periods of prime powers of primitive roots of unity
+# Minimal periods of primitive roots of unity and their prime powers
 
-For a commutative monoid `M`, `q > 1`, and a primitive `(q ^ n - 1)`-th root of unity `ξ : M`,
-if `r ∣ q - 1` for every prime `r ∣ n` (and `4 ∣ q - 1` when `2 ∣ n`), then every prime power
-`ξ ^ l ^ a` (`l` prime) has full minimal period `n` under `x ↦ x ^ q`, so the first `n` iterates
-`(ξ ^ l ^ a) ^ q ^ i` (`0 ≤ i < n`) are pairwise distinct.
+For a commutative monoid `M`, `q > 1` and `n > 0`, a primitive `(q ^ n - 1)`-th root of unity
+`ξ : M` has minimal period `n` under `x ↦ x ^ q`. In a separably closed field in which `q = 0`,
+such as an algebraically closed field of characteristic `p` with `q` a power of `p`, these roots of
+unity exist, so `x ↦ x ^ q` has points of every minimal period `n > 0`.
+
+Moreover, if `r ∣ q - 1` for every prime `r ∣ n` (and `4 ∣ q - 1` when `2 ∣ n`), then every prime
+power `ξ ^ l ^ a` (`l` prime) has full minimal period `n` under `x ↦ x ^ q`, so the first `n`
+iterates `(ξ ^ l ^ a) ^ q ^ i` (`0 ≤ i < n`) are pairwise distinct.
 
 ## Main results
 
+* `IsPrimitiveRoot.minimalPeriod_pow`: `Function.minimalPeriod (· ^ q) ξ = n`.
+* `IsSepClosed.exists_minimalPeriod_pow_eq`: in a separably closed field with `q = 0`, the map
+  `x ↦ x ^ q` has a point of minimal period `n`, for every `n > 0`.
 * `IsPrimitiveRoot.minimalPeriod_pow_prime_pow`: `Function.minimalPeriod (· ^ q) (ξ ^ l ^ a) = n`.
 * `IsPrimitiveRoot.injOn_Iio_pow_pow_prime_pow`: `(ξ ^ l ^ a) ^ q ^ i` are distinct for `i < n`.
 
@@ -38,6 +47,16 @@ Anthropic PBC), `src/Lib/LocalGL/Green/LabelCharacters.lean`
 public section
 
 namespace IsPrimitiveRoot
+
+/-- For `1 < q` and `n ≠ 0`, a primitive `(q ^ n - 1)`-th root of unity has minimal period `n`
+under `x ↦ x ^ q`. -/
+theorem minimalPeriod_pow {M : Type*} [CommMonoid M] {ξ : M} {q n : ℕ} (hq : 1 < q) (hn : n ≠ 0)
+    (hξ : IsPrimitiveRoot ξ (q ^ n - 1)) : Function.minimalPeriod (· ^ q) ξ = n := by
+  have hu : IsUnit ξ := hξ.isUnit (Nat.sub_ne_zero_of_lt (Nat.one_lt_pow hn hq))
+  refine Nat.dvd_right_iff_eq.1 fun m ↦ ?_
+  rw [← Function.isPeriodicPt_iff_minimalPeriod_dvd,
+    hu.isPeriodicPt_pow_iff (zero_lt_one.trans hq), hξ.pow_eq_one_iff_dvd,
+    Nat.pow_sub_one_dvd_pow_sub_one_iff hq]
 
 /-- If `1 < q`, `r ∣ q - 1` for every prime `r ∣ n`, and `4 ∣ q - 1` when `2 ∣ n`, then any
 prime power `ξ ^ l ^ a` (`l` prime) of a primitive `(q ^ n - 1)`-th root of unity `ξ` has minimal
@@ -92,3 +111,16 @@ theorem injOn_Iio_pow_pow_prime_pow {M : Type*} [CommMonoid M] {ξ : M} {q n l :
     Function.iterate_injOn_Iio_minimalPeriod (f := fun y : M ↦ y ^ q) (x := ξ ^ l ^ a)
 
 end IsPrimitiveRoot
+
+/-- In a separably closed field in which the natural number `q > 1` vanishes, the map `x ↦ x ^ q`
+has a point of minimal period `n` for every `n ≠ 0`, namely a primitive `(q ^ n - 1)`-th root of
+unity. -/
+theorem IsSepClosed.exists_minimalPeriod_pow_eq (k : Type*) [Field k] [IsSepClosed k] {q n : ℕ}
+    (hq : 1 < q) (hqk : (q : k) = 0) (hn : n ≠ 0) :
+    ∃ x : k, Function.minimalPeriod (· ^ q) x = n := by
+  have : NeZero ((q ^ n - 1 : ℕ) : k) := ⟨by
+    rw [Nat.cast_pred (Nat.pow_pos (zero_lt_one.trans hq)), Nat.cast_pow, hqk, zero_pow hn,
+      zero_sub]
+    exact neg_ne_zero.2 one_ne_zero⟩
+  obtain ⟨ξ, hξ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot k (q ^ n - 1)
+  exact ⟨ξ, hξ.minimalPeriod_pow hq hn⟩

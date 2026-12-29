@@ -37,9 +37,8 @@ which is the rank of the complexification.
 * `LieEquiv.IsMaximalAbelianInP.finrank_le_rank`: `dim 𝔞 ≤ rank_ℂ (ℂ ⊗ L)`.
 * `LieEquiv.IsMaximalAbelianInP.finrank_eq_rank_iff`: equality holds exactly when `𝔪 = 0`.
 * `LieAlgebra.realRank_le_rank`: the real rank of `L` is at most the rank of `ℂ ⊗[ℝ] L`.
-* `LieEquiv.IsMaximalAbelianInP.realRank_eq_rank` and
-  `LieEquiv.IsMaximalAbelianInP.finrank_eq_realRank_of_eq_bot`: if `𝔪 = 0`, the real rank is the
-  rank of `ℂ ⊗[ℝ] L`, and `dim 𝔞` is the real rank.
+* `LieEquiv.IsMaximalAbelianInP.realRank_eq_rank`: if `𝔪 = 0`, the real rank is the rank of
+  `ℂ ⊗[ℝ] L`.
 
 ## References
 
@@ -114,15 +113,5 @@ theorem realRank_eq_rank [FiniteDimensional ℝ L] (hθ : θ.IsCartanInvolution)
     realRank L = LieAlgebra.rank ℂ (ℂ ⊗[ℝ] L) :=
   le_antisymm realRank_le_rank
     (((h𝔞.finrank_eq_rank_iff hθ).mpr h𝔪).symm.le.trans (finrank_le_realRank hθ h𝔞))
-
-/-- **A maximal abelian subspace with `𝔪 = 0` attains the real rank.** If a Cartan involution `θ`
-and a maximal abelian subspace `𝔞` of `𝔭` have `𝔪 = 𝔤_0 ∩ 𝔨 = 0`, then `finrank ℝ 𝔞` is the real
-rank of `L`. -/
-theorem finrank_eq_realRank_of_eq_bot [FiniteDimensional ℝ L] (hθ : θ.IsCartanInvolution)
-    (h𝔞 : θ.IsMaximalAbelianInP 𝔞)
-    (h𝔪 : 𝔞.restrictedRootSpace 0 ⊓ θ.toLieHom.fixedSubalgebra.toSubmodule = ⊥) :
-    finrank ℝ 𝔞 = realRank L := by
-  rw [h𝔞.realRank_eq_rank hθ h𝔪, h𝔞.finrank_eq_rank_iff hθ]
-  exact h𝔪
 
 end LieEquiv.IsMaximalAbelianInP

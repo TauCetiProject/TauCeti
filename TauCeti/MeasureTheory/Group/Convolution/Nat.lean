@@ -6,15 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Convolution
-public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
+import TauCeti.MeasureTheory.Group.Convolution.Countable
 
 /-!
 # Convolution masses on the natural numbers
 
 Convolution on `ℕ` is a finite discrete convolution at every singleton. This formula
-allows renewal equations on integer time to be solved recursively.
+allows renewal equations on integer time to be solved recursively. The same formula holds on `ℕ∞` at
+every finite point.
 
 Weighting a measure on `ℕ` by the state, `μ ↦ μ.withDensity (fun n => n)` (size-biasing up to
 normalisation), obeys a Leibniz rule for convolution. For convolution powers this gives the
@@ -31,29 +32,42 @@ open scoped ENNReal
 namespace MeasureTheory.Measure
 
 /-- The mass of a singleton under convolution on `ℕ` is a finite convolution sum. -/
-theorem conv_apply_singleton_nat (μ ν : Measure ℕ) [SFinite ν] (n : ℕ) :
+theorem conv_apply_singleton_nat (μ ν : Measure ℕ) (n : ℕ) :
     (μ ∗ ν) {n} = ∑ j ∈ Finset.range (n + 1), μ {j} * ν {n - j} := by
-  rw [conv, map_apply measurable_add (measurableSet_singleton n),
-    prod_apply (by measurability), lintegral_countable']
-  have hterm (j : ℕ) :
-      ν (Prod.mk j ⁻¹' ((fun p : ℕ × ℕ ↦ p.1 + p.2) ⁻¹' {n})) =
-        if j ≤ n then ν {n - j} else 0 := by
-    split_ifs with hj
-    · congr 1
-      ext k
-      simp only [mem_preimage, mem_singleton_iff]
-      omega
-    · have he : Prod.mk j ⁻¹' ((fun p : ℕ × ℕ ↦ p.1 + p.2) ⁻¹' {n}) = ∅ := by
-        ext k
-        simp only [mem_preimage, mem_singleton_iff, mem_empty_iff_false, iff_false]
-        omega
-      simp [he]
-  simp_rw [hterm]
-  rw [tsum_eq_sum (s := Finset.range (n + 1)) (fun j hj ↦ by
-    have : ¬ j ≤ n := by simpa using hj
-    simp [this])]
-  exact Finset.sum_congr rfl fun j hj ↦ by
-    simp [Nat.le_of_lt_succ (Finset.mem_range.1 hj), mul_comm]
+  rw [conv_apply_singleton_eq_sum μ ν fun _ ↦ Finset.mem_antidiagonal,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ fun i j ↦ μ {i} * ν {j}]
+
+/-- The mass of a finite point under convolution on `ℕ∞` is a finite convolution sum. -/
+theorem conv_apply_singleton_enat (μ ν : Measure ℕ∞) (n : ℕ) :
+    (μ ∗ ν) {(n : ℕ∞)} = ∑ p ∈ Finset.antidiagonal n, μ {(p.1 : ℕ∞)} * ν {(p.2 : ℕ∞)} := by
+  rw [conv_apply_singleton_eq_sum μ ν (s := (Finset.antidiagonal n).map
+    (Nat.castEmbedding.prodMap Nat.castEmbedding)) fun p ↦ ?_]
+  · simp
+  obtain ⟨a, b⟩ := p
+  induction a using ENat.recTopCoe <;> induction b using ENat.recTopCoe <;>
+    simp [← Nat.cast_add]
+
+/-- **Exponential tilting commutes with convolution powers on `ℕ`.** If the masses of `μ` are those
+of `ν` tilted by `c` and normalized by `d`, in the form `d * μ {k} = c ^ k * ν {k}` (so
+`μ {k} = c ^ k ν {k} / d` when `0 < d < ∞`), then the convolution powers are tilted by `c` and
+normalized by `d ^ a`: `d ^ a * μ^{*a} {b} = c ^ b * ν^{*a} {b}`. For `d = c` with `0 < c < ∞`,
+this says that `μ^{*a} {b} = c ^ (b - a) ν^{*a} {b}`, with an integer exponent. -/
+theorem pow_mul_convolutionPower_singleton {μ ν : Measure ℕ} {c d : ℝ≥0∞}
+    (h : ∀ k, d * μ {k} = c ^ k * ν {k}) (a b : ℕ) :
+    d ^ a * μ.convolutionPower a {b} = c ^ b * ν.convolutionPower a {b} := by
+  induction a generalizing b with
+  | zero => rcases b with _ | b <;> simp
+  | succ a ih =>
+    rw [convolutionPower_succ, convolutionPower_succ, conv_apply_singleton_nat,
+      conv_apply_singleton_nat, Finset.mul_sum, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j hj => ?_
+    have hjb : j + (b - j) = b := Nat.add_sub_cancel' (Nat.le_of_lt_succ (Finset.mem_range.1 hj))
+    calc d ^ (a + 1) * (μ.convolutionPower a {j} * μ {b - j})
+        = (d ^ a * μ.convolutionPower a {j}) * (d * μ {b - j}) := by ring
+      _ = (c ^ j * ν.convolutionPower a {j}) * (c ^ (b - j) * ν {b - j}) := by rw [ih, h]
+      _ = c ^ b * (ν.convolutionPower a {j} * ν {b - j}) := by
+        rw [← hjb, pow_add, Nat.add_sub_cancel_left]
+        ring
 
 /-- The **Leibniz rule** for size-biasing: weighting the convolution of two measures on `ℕ` by the
 state is the sum of the two convolutions in which one factor is weighted. -/

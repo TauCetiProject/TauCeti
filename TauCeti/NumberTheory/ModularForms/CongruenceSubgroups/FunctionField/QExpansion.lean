@@ -45,16 +45,6 @@ namespace TauCeti
 
 variable {N : ℕ} [NeZero N]
 
-/-- The Laurent expansion at `∞` of a function on `X(N)` is the Laurent `q`-expansion, in
-`q = exp (2πiτ / N)`, of its pullback to `ℍ`. -/
-theorem laurentQExpansion_cuspDatumInftyGamma
-    (F : MeromorphicFunction
-      ((CongruenceSubgroup.Gamma N).map sl2zToPSL2R).CompactifiedQuotient) :
-    laurentQExpansion (cuspDatumInftyGamma N) F =
-      UpperHalfPlane.laurentQExpansion N fun τ ↦ F.finitePart (ofQuotient (Quotient.mk _ τ)) := by
-  rw [laurentQExpansion_apply, cuspDatumInftyGamma_width, cuspDatumInftyGamma_scaling]
-  simp
-
 /-- The Laurent expansion of a Fricke function is the product of the expansions of
 `E₄ E₆ / Δ` and the normalized weight-two division value. -/
 theorem laurentQExpansion_frickeMeromorphicFunction (a : Fin 2 → ZMod N) :
@@ -79,9 +69,7 @@ theorem laurentQExpansion_frickeMeromorphicFunction (a : Fin 2 → ZMod N) :
     exact ⟨N, by simp⟩
   have h₄ := ModularFormClass.analyticAt_cuspFunction_zero ModularForm.E₄ hN hperiodSL
   have h₆ := ModularFormClass.analyticAt_cuspFunction_zero ModularForm.E₆ hN hperiodSL
-  have hΔ : AnalyticAt ℂ (cuspFunction N _root_.ModularForm.discriminant) 0 := by
-    simpa only [CuspForm.coe_discriminant] using
-      ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant hN hperiodSL
+  have hΔ := TauCeti.ModularForm.analyticAt_cuspFunction_discriminant (N := N)
   have hG := ModularFormClass.analyticAt_cuspFunction_zero
     (EisensteinSeries.weightedG2MF (Pi.single a (1 : ℂ))) hN hperiod
   have hGscaled : AnalyticAt ℂ (cuspFunction N

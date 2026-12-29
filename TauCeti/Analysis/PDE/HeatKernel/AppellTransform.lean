@@ -96,7 +96,7 @@ heat kernel `K_t(x - 2b)`. -/
 theorem appellTransform_exp (b t x : ℝ) :
     appellTransform (fun s y ↦ exp (b * y + b ^ 2 * s)) t x = heatKernel t (x - 2 * b) := by
   rcases eq_or_ne t 0 with rfl | ht
-  · simp [appellTransform_apply, heatKernel_real_apply]
+  · simp [appellTransform_apply]
   · rw [appellTransform_apply, heatKernel_real_apply, heatKernel_real_apply, mul_assoc, ← exp_add]
     congr 2
     field_simp

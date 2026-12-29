@@ -447,7 +447,7 @@ private theorem strictConvexOn_of_pitchforkBox {δ₀ δ t : ℝ}
     (hbox (hIcc hx) ht).hasDerivAt_fst.continuousAt.continuousWithinAt) ?_ hc2
     fun x hx => (hbox (hIcc (Ioo_subset_Icc_self hx)) ht).deriv3_pos
   -- The slice is odd near `0`, so its second derivative vanishes there.
-  rw [← iteratedDeriv_eq_iterate, iteratedDeriv_two_eq_zero_of_eventually_odd]
+  rw [← iteratedDeriv_eq_iterate, iteratedDeriv_eq_zero_of_eventually_odd _ even_two]
   filter_upwards [Ioo_mem_nhds (neg_neg_of_pos (hδ.trans hδδ₀)) (hδ.trans hδδ₀)] with y hy
   exact (hbox (abs_lt.2 hy) ht).odd
 

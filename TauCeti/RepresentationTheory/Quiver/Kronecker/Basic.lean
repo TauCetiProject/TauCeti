@@ -52,6 +52,8 @@ infinite as soon as there are two arrows -- is settled in
 
 * `TauCeti.Quiver.Kronecker.isAcyclic`: the quiver is acyclic, since all of its arrows run the
   same way.
+* `TauCeti.Quiver.Kronecker.sigma_hom_src_eq`: over the `A₂` quiver only one arrow leaves the
+  source.
 * `TauCeti.Quiver.Kronecker.card_path_src_tgt`: there are as many paths from the source to the
   target as there are arrows.
 * `TauCeti.Quiver.Kronecker.totalPath_eq_or`: every indexed path is trivial at a vertex or
@@ -204,6 +206,21 @@ theorem isSource_src : IsSource (src : Kronecker A) :=
 /-- The target vertex is a sink. -/
 theorem isSink_tgt : IsSink (tgt : Kronecker A) :=
   (isSink_iff _).mpr isEmpty_hom_from_tgt
+
+/-- Over the `A₂` quiver there is exactly one arrow from the source to the target. -/
+instance instUniqueHomSrcTgt [Unique A] : Unique ((src : Kronecker A) ⟶ tgt) where
+  default := arrow default
+  uniq a := by
+    rw [arrow_def]
+    exact Unique.eq_default (α := A) a
+
+/-- Over the `A₂` quiver the arrow indexed by the element of `A` is the only arrow out of the
+source. -/
+theorem sigma_hom_src_eq [Unique A] (b : (l : Kronecker A) × (src ⟶ l)) :
+    b = ⟨tgt, arrow default⟩ := by
+  obtain ⟨_ | _, b⟩ := b
+  · exact isEmptyElim b
+  · exact congrArg _ (Subsingleton.elim _ _)
 
 instance instFiniteHom [Finite A] : ∀ a b : Kronecker A, Finite (a ⟶ b)
   | .src, .src => inferInstanceAs (Finite PEmpty)

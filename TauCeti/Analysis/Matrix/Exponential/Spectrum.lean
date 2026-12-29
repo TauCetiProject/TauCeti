@@ -15,6 +15,7 @@ import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.Exponential.Spectrum
+import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.EqOne
 import TauCeti.LinearAlgebra.Matrix.OfReal
 
@@ -68,10 +69,8 @@ theorem spectrum_exp (Y : Matrix m m ℂ) : spectrum ℂ (exp Y) = exp '' spectr
 
 /-- Taking the exponential of a real matrix commutes with viewing it as a complex matrix. -/
 theorem exp_map_ofReal (Y : Matrix m m ℝ) :
-    exp (Y.map ((↑) : ℝ → ℂ)) = (exp Y).map ((↑) : ℝ → ℂ) := by
-  let +nondep : NormedAlgebra ℚ (Matrix m m ℝ) := .restrictScalars ℚ ℝ _
-  exact (NormedSpace.map_exp (Complex.ofRealHom.mapMatrix (m := m))
-    (continuous_id.matrix_map Complex.continuous_ofReal) Y).symm
+    exp (Y.map ((↑) : ℝ → ℂ)) = (exp Y).map ((↑) : ℝ → ℂ) :=
+  exp_map Complex.ofRealHom Complex.continuous_ofReal Y
 
 /-- The exponential of a real multiple of a real matrix commutes with viewing it as a complex
 matrix. -/

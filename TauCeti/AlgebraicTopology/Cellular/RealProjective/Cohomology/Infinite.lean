@@ -197,26 +197,24 @@ theorem surjective_aeval_of_one {a : ModTwoCohomology 1} (ha : Submodule.span (Z
 /-- There are no relations among the powers of a class `a` spanning `H¹(RP∞; 𝔽₂)`: evaluation of
 polynomials at `a` is injective. -/
 theorem injective_aeval_of_one {a : ModTwoCohomology 1} (ha : Submodule.span (ZMod 2) {a} = ⊤) :
-    Function.Injective (aeval (R := ZMod 2) (DirectSum.of ModTwoCohomology 1 a)) := by
-  rw [injective_iff_map_eq_zero]
-  intro p hp
-  ext d
-  rw [coeff_zero]
-  exact DirectSum.coeff_eq_zero_of_aeval_of_one_eq_zero hp (of_one_pow_ne_zero ha d)
+    Function.Injective (aeval (R := ZMod 2) (DirectSum.of ModTwoCohomology 1 a)) :=
+  DirectSum.injective_aeval_of_one fun d ↦
+    smul_left_injective _ (of_one_pow_apply_ne_zero (of_one_pow_ne_zero ha d))
 
 /-- **The mod `2` cohomology ring of `RP∞` is a polynomial ring** (Hatcher, Theorem 3.19): for a
 class `a` spanning `H¹(RP∞; 𝔽₂)`, that is, its nonzero class, evaluating polynomials at `a` is an
 isomorphism of `𝔽₂`-algebras `𝔽₂[X] ≃ H*(RP∞; 𝔽₂)`. -/
 def singularCohomologyAlgEquiv {a : ModTwoCohomology 1} (ha : Submodule.span (ZMod 2) {a} = ⊤) :
     (ZMod 2)[X] ≃ₐ[ZMod 2] ⨁ d, ModTwoCohomology d :=
-  AlgEquiv.ofBijective _ ⟨injective_aeval_of_one ha, surjective_aeval_of_one ha⟩
+  DirectSum.polynomialAlgEquiv (surjective_aeval_of_one ha) fun d ↦
+    smul_left_injective _ (of_one_pow_apply_ne_zero (of_one_pow_ne_zero ha d))
 
 /-- The isomorphism `𝔽₂[X] ≃ H*(RP∞; 𝔽₂)` evaluates a polynomial at `a`. -/
 @[simp]
 theorem singularCohomologyAlgEquiv_apply {a : ModTwoCohomology 1}
     (ha : Submodule.span (ZMod 2) {a} = ⊤) (p : (ZMod 2)[X]) :
     singularCohomologyAlgEquiv ha p = aeval (DirectSum.of ModTwoCohomology 1 a) p :=
-  (rfl)
+  DirectSum.polynomialAlgEquiv_apply _ _ p
 
 end Infinite
 

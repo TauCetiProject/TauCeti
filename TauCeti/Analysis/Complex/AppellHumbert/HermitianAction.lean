@@ -90,6 +90,8 @@ convention `E_B (u, v) = Im (B (u, v) - B (v, u)) / 2π = -E (u, v)`, the canoni
   `TauCeti.IsHermitianAction.isAmpleType`, `TauCeti.IsHermitianAction.nsmul`,
   `TauCeti.IsHermitianAction.mem_thetaSpace_add_ofAddChar`,
   `TauCeti.IsHermitianAction.riemannForm_apply_map`.
+* `TauCeti.IsHermitianAction.map_injective_of_map_star_surjective`: `F a` is injective when its
+  adjoint `F (star a)` is surjective.
 * `TauCeti.IsHermitianAction.pullbackForm`: for a commutative ring, the pull-back
   `B (F c ·, F c ·)` of the form along an injective `F c` is again a form of a Hermitian action.
 * `TauCeti.IsHermitianAction.apply_map_star_apply_map_star`: when `a` commutes with `star a`,
@@ -200,6 +202,18 @@ theorem apply_smul_left (c : ℂ) (u v : V) : B (c • u) v = conj c * B u v := 
   have h1 : conj (B (c • u) v) = conj (conj c * B u v) := by
     rw [h.conj_apply, map_smul, smul_eq_mul, map_mul, conj_conj, h.conj_apply]
   exact star_injective h1
+
+/-- If `F (star a)` is surjective, then `F a` is injective: `F (star a)` is the adjoint of `F a` for
+the positive definite form `B`. -/
+theorem map_injective_of_map_star_surjective {a : R} (ha : Function.Surjective (F (star a))) :
+    Function.Injective (F a) := by
+  refine (injective_iff_map_eq_zero (F a)).mpr fun u hu ↦ ?_
+  by_contra hne
+  obtain ⟨v, hv⟩ := ha u
+  have hB := h.apply_map a u v
+  rw [hu, hv] at hB
+  have hB0 : B u u = 0 := by simpa using hB.symm
+  simpa [hB0] using h.re_apply_self_pos hne
 
 /-- `B (F (β) u, w) = B (u, w) - B (u, F (β) w)`, as `F (star β) = 1 - F (β)`. -/
 private theorem apply_map_beta (u w : V) : B (F β u) w = B u w - B u (F β w) := by

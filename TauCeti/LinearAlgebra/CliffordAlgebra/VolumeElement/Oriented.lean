@@ -60,6 +60,8 @@ minus the chirality element `CliffordAlgebra.chirality` of
   dimension.
 * `CliffordAlgebra.volumeElement_mul_eq_involute_mul`: in even dimension the raw volume
   intertwines the grade involution.
+* `CliffordAlgebra.volumeElement_mul_eq_iterate_involute_mul`: in every dimension,
+  `ω x = involute^[n + 1] x * ω`.
 * `CliffordAlgebra.volumeElement_mul_self`: for `Q v = -‖v‖²` it squares to
   `(-1) ^ ⌊(n + 1) / 2⌋`, while for the zero form in positive dimension it squares to zero
   (`CliffordAlgebra.volumeElement_mul_self_of_forall_eq_zero`).
@@ -258,6 +260,20 @@ theorem volumeElement_mul_ι_of_odd (hn : Odd n) (v : V) :
     volumeElement Q o * ι Q v = ι Q v * volumeElement Q o := by
   obtain ⟨l, c, hl, hln, hspan, h⟩ := exists_volumeElement_eq_smul_prod (Q := Q) o
   rw [h, smul_mul_assoc, prod_map_ι_mul_ι_of_odd_length hl (hln ▸ hn) (hspan v), mul_smul_comm]
+
+/-- In dimension `n`, moving the volume element past `x` applies the grade involution `n + 1` times:
+`ω x = involute^[n + 1] x * ω`. So `ω` is central in odd dimension. -/
+theorem volumeElement_mul_eq_iterate_involute_mul (x : CliffordAlgebra Q) :
+    volumeElement Q o * x =
+      (involute : CliffordAlgebra Q → CliffordAlgebra Q)^[n + 1] x * volumeElement Q o := by
+  rcases n.even_or_odd with hn | hn
+  · rw [involute_involutive.iterate_odd hn.add_one, volumeElement_mul_eq_involute_mul o hn]
+  rw [involute_involutive.iterate_even hn.add_one, id_eq]
+  induction x using CliffordAlgebra.induction with
+  | algebraMap r => exact (Algebra.commutes r _).symm
+  | ι v => exact volumeElement_mul_ι_of_odd o hn v
+  | add x y hx hy => rw [mul_add, add_mul, hx, hy]
+  | mul x y hx hy => rw [← mul_assoc, hx, mul_assoc, hy, mul_assoc]
 
 /-- For `Q v = -‖v‖²`, the volume element squares to `(-1) ^ ⌊(n + 1) / 2⌋`. -/
 @[simp]

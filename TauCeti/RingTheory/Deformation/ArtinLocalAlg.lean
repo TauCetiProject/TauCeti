@@ -15,7 +15,9 @@ public import TauCeti.Algebra.DualNumber.Basic
 public import TauCeti.RingTheory.Artinian.RestrictScalars
 public import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
 
+import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+import Mathlib.RingTheory.HopkinsLevitzki
 import TauCeti.RingTheory.Pullback
 
 /-!
@@ -46,8 +48,10 @@ local (`AlgHom.isLocalRing_pullback`), and it is Artinian, as it maps onto the r
 the Artinian local rings `A'` and `A''`
 (`TauCeti.isArtinian_of_isNilpotent_of_surjective_algebraMap_quotient`).
 
-The Stacks Project assumes moreover that `Λ` is Noetherian and `k` is finite over `Λ`; neither
-hypothesis is needed for the definitions and results here.
+The Stacks Project assumes moreover that `Λ` is Noetherian and `k` is finite over `Λ`. Neither
+hypothesis is needed for the definitions and results here, except that `k` is assumed to be finite
+over `Λ` in `TauCeti.Deformation.ArtinLocalAlg.finite` and
+`TauCeti.Deformation.ArtinLocalAlg.finite_forget_obj`.
 
 ## Main definitions
 
@@ -55,6 +59,8 @@ hypothesis is needed for the definitions and results here.
   `Over (CommAlgCat.of Λ k)` of being an Artinian local algebra with surjective augmentation.
 * `TauCeti.Deformation.ArtinLocalAlg Λ k`: the Artinian coefficient category `C_Λ`.
 * `TauCeti.Deformation.ArtinLocalAlg.augmentation`: the augmentation `A → k` of an object.
+* `TauCeti.Deformation.ArtinLocalAlg.forget Λ k`: the functor to commutative `Λ`-algebras which
+  forgets the augmentation.
 * `TauCeti.Deformation.ArtinLocalAlg.residue Λ k`: the object `k`, augmented by the identity.
 * `TauCeti.Deformation.ArtinLocalAlg.toResidue A`: the augmentation as a morphism `A ⟶ k`.
 * `TauCeti.Deformation.ArtinLocalAlg.dualNumbers Λ k`: the dual numbers `k[ε]`, augmented by
@@ -67,6 +73,8 @@ hypothesis is needed for the definitions and results here.
 * `TauCeti.Deformation.ArtinLocalAlg.quotient A I hI`: the quotient `A ⧸ I` by a proper ideal,
   with the quotient morphism `TauCeti.Deformation.ArtinLocalAlg.toQuotient` and the factorisation
   `TauCeti.Deformation.ArtinLocalAlg.quotientLift` of a morphism whose kernel contains `I`.
+* `TauCeti.Deformation.ArtinLocalAlg.pullbackLeftPullbackSndIso`: the iterated fibre product
+  `(A' ×_A B) ×_B A''` along surjections `A'' ⟶ B ⟶ A` is the fibre product `A' ×_A A''`.
 * `TauCeti.Deformation.ArtinLocalAlg.liftResidue φ ψ`: the morphism `B ⟶ A' ×_k A''` with
   components `φ` and `ψ`; the fibre product over `k` is a product in `C_Λ`.
 * `TauCeti.Deformation.ArtinLocalAlg.dualNumbersAdd`: the addition map
@@ -83,6 +91,7 @@ hypothesis is needed for the definitions and results here.
   maximal ideal.
 * `TauCeti.Deformation.ArtinLocalAlg.mem_principalUnitGroup_maximalIdeal_iff`: the principal
   units are the units reducing to one under the augmentation.
+* `TauCeti.Deformation.ArtinLocalAlg.finite`: the objects of `C_Λ` are finite `Λ`-modules if `k` is.
 * `TauCeti.Deformation.ArtinLocalAlg.isLocalHom`: morphisms of `C_Λ` are local homomorphisms.
 * `TauCeti.Deformation.ArtinLocalAlg.isTerminalResidue`: `k` is a terminal object of `C_Λ`.
 * `TauCeti.Deformation.ArtinLocalAlg.isSmallExtension_iff`: a morphism is a small extension
@@ -184,16 +193,53 @@ theorem hom_ext {A B : ArtinLocalAlg Λ k} {f g : A ⟶ B}
     (h : f.hom.left.hom = g.hom.left.hom) : f = g :=
   ObjectProperty.hom_ext _ (Over.OverMorphism.ext (CommAlgCat.hom_ext h))
 
+variable (Λ k) in
+/-- The functor from `C_Λ` to commutative `Λ`-algebras which forgets the augmentation. -/
+-- Exposed so that the algebra underlying `(forget Λ k).obj A` is `A.obj.left` by definition.
+@[expose] def forget : ArtinLocalAlg Λ k ⥤ CommAlgCat.{v} Λ :=
+  ObjectProperty.ι (IsArtinLocalAug Λ k) ⋙ Over.forget (CommAlgCat.of Λ k)
+
+@[simp]
+theorem forget_obj (A : ArtinLocalAlg Λ k) : (forget Λ k).obj A = A.obj.left :=
+  rfl
+
+@[simp]
+theorem forget_map {A B : ArtinLocalAlg Λ k} (f : A ⟶ B) : (forget Λ k).map f = f.hom.left :=
+  rfl
+
+instance : (forget Λ k).Faithful :=
+  inferInstanceAs
+    (ObjectProperty.ι (IsArtinLocalAug Λ k) ⋙ Over.forget (CommAlgCat.of Λ k)).Faithful
+
+instance : (forget Λ k).ReflectsIsomorphisms :=
+  inferInstanceAs
+    (ObjectProperty.ι (IsArtinLocalAug Λ k) ⋙ Over.forget (CommAlgCat.of Λ k)).ReflectsIsomorphisms
+
+/-- If `k` is finite over `Λ`, for instance if `Λ = k`, then every object of `C_Λ` is a finite
+`Λ`-module. -/
+instance finite [Module.Finite Λ k] (A : ArtinLocalAlg Λ k) : Module.Finite Λ A.obj.left := by
+  have : Module.Finite Λ (A.obj.left ⧸ Ring.jacobson A.obj.left) := by
+    rw [IsLocalRing.ringJacobson_eq_maximalIdeal, ← A.ker_augmentation]
+    exact .equiv
+      (Ideal.quotientKerAlgEquivOfSurjective A.augmentation_surjective).symm.toLinearEquiv
+  exact IsSemiprimaryRing.finite_of_isArtinian Λ A.obj.left A.obj.left
+
+instance finite_forget_obj [Module.Finite Λ k] (A : ArtinLocalAlg Λ k) :
+    Module.Finite Λ ((forget Λ k).obj A) :=
+  A.finite
+
 /-- A morphism of Artinian coefficient algebras with a bijective underlying map is an
 isomorphism. -/
 theorem isIso_of_bijective {A B : ArtinLocalAlg Λ k} (f : A ⟶ B)
     (hf : Function.Bijective f.hom.left.hom) : IsIso f := by
-  let U := ObjectProperty.ι (IsArtinLocalAug Λ k) ⋙ Over.forget (CommAlgCat.of Λ k)
-  have : IsIso (U.map f) := (CommAlgCat.isoMk (AlgEquiv.ofBijective f.hom.left.hom hf)).isIso_hom
-  have : U.ReflectsIsomorphisms := by
-    dsimp [U]
-    infer_instance
-  exact isIso_of_reflects_iso f U
+  have : IsIso ((forget Λ k).map f) :=
+    (CommAlgCat.isoMk (AlgEquiv.ofBijective f.hom.left.hom hf)).isIso_hom
+  exact isIso_of_reflects_iso f (forget Λ k)
+
+/-- An isomorphism of Artinian coefficient algebras has a bijective underlying map. -/
+theorem bijective_of_isIso {A B : ArtinLocalAlg Λ k} (f : A ⟶ B) [IsIso f] :
+    Function.Bijective f.hom.left.hom :=
+  ConcreteCategory.bijective_of_isIso ((forget Λ k).map f)
 
 /-- Morphisms of `C_Λ` are compatible with the augmentations. -/
 @[simp]
@@ -250,6 +296,13 @@ variable (Λ k) in
 @[simp]
 theorem augmentation_residue : (residue Λ k).augmentation = AlgHom.id Λ k :=
   (rfl)
+
+variable (k) in
+/-- For `Λ = k`, the structure map of the residue field as an object of `C_Λ` is bijective. -/
+theorem algebraMap_forget_residue_bijective :
+    Function.Bijective (algebraMap k ((forget k k).obj (residue k k))) :=
+  -- The algebra underlying the residue field is `k` over itself, by definition.
+  Function.bijective_id
 
 /-- The augmentation of an object `A` of `C_Λ`, as a morphism `A ⟶ residue Λ k`. -/
 def toResidue (A : ArtinLocalAlg Λ k) : A ⟶ residue Λ k :=
@@ -425,16 +478,15 @@ theorem isArtinianRing_pullback (hg : Function.Surjective g.hom.left.hom) :
     IsArtinianRing (AlgHom.pullback f.hom.left.hom g.hom.left.hom) := by
   set P := AlgHom.pullback f.hom.left.hom g.hom.left.hom
   have hP := pullbackAugmentation_surjective (f := f) hg
-  have hnil (B : ArtinLocalAlg Λ k) : IsNilpotent (maximalIdeal B.obj.left) := by
-    rw [← ringJacobson_eq_maximalIdeal]
-    exact IsArtinianRing.isNilpotent_jacobson _
   let : Algebra P A'.obj.left := (AlgHom.pullbackFst _ _).toRingHom.toAlgebra
   let : Algebra P A''.obj.left := (AlgHom.pullbackSnd _ _).toRingHom.toAlgebra
   have : IsArtinian P A'.obj.left :=
-    isArtinian_of_isNilpotent_of_surjective_algebraMap_quotient (hnil A')
+    isArtinian_of_isNilpotent_of_surjective_algebraMap_quotient
+      ((isArtinianRing_iff_isNilpotent_maximalIdeal A'.obj.left).mp inferInstance)
       (surjective_mk_maximalIdeal_comp _ hP fun _ ↦ rfl)
   have : IsArtinian P A''.obj.left :=
-    isArtinian_of_isNilpotent_of_surjective_algebraMap_quotient (hnil A'')
+    isArtinian_of_isNilpotent_of_surjective_algebraMap_quotient
+      ((isArtinianRing_iff_isNilpotent_maximalIdeal A''.obj.left).mp inferInstance)
       (surjective_mk_maximalIdeal_comp _ hP (augmentation_snd_pullback f g))
   let ι : P →ₗ[P] A'.obj.left × A''.obj.left :=
     { toFun := Subtype.val
@@ -482,6 +534,16 @@ theorem pullbackSnd_hom_left_hom_apply (x : (pullback f g hg).obj.left) :
     (pullbackSnd f g hg).hom.left.hom x = x.val.2 :=
   (rfl)
 
+/-- The first projection of `A' ×_A A''` is the first projection of the algebra pullback. -/
+theorem pullbackFst_hom_left_hom :
+    (pullbackFst f g hg).hom.left.hom = f.hom.left.hom.pullbackFst g.hom.left.hom :=
+  (rfl)
+
+/-- The second projection of `A' ×_A A''` is the second projection of the algebra pullback. -/
+theorem pullbackSnd_hom_left_hom :
+    (pullbackSnd f g hg).hom.left.hom = f.hom.left.hom.pullbackSnd g.hom.left.hom :=
+  (rfl)
+
 /-- An element of the fibre product is determined by its two projections. -/
 theorem pullback_ext {x y : (pullback f g hg).obj.left}
     (h₁ : (pullbackFst f g hg).hom.left.hom x = (pullbackFst f g hg).hom.left.hom y)
@@ -522,6 +584,62 @@ theorem isPullback_hom :
 Stacks, Lemma 90.3.8 (06GH). -/
 theorem isPullback : IsPullback (pullbackFst f g hg) (pullbackSnd f g hg) f g :=
   (isPullback_hom f g hg).of_map (ObjectProperty.ι _) (pullback_condition f g hg)
+
+section Paste
+
+variable {B : ArtinLocalAlg Λ k} (g₁ : A'' ⟶ B) (g₂ : B ⟶ A)
+  (hg₁ : Function.Surjective g₁.hom.left.hom) (hg₂ : Function.Surjective g₂.hom.left.hom)
+  (hg : Function.Surjective (g₁ ≫ g₂).hom.left.hom)
+
+/-- The fibre product `A' ×_A A''` along a composite `g₁ ≫ g₂` of surjections is the iterated
+fibre product `(A' ×_A B) ×_B A''`, by pasting the fibre product squares of `g₂` and of its base
+change along `g₁`. -/
+noncomputable def pullbackLeftPullbackSndIso :
+    pullback (pullbackSnd f g₂ hg₂) g₁ hg₁ ≅ pullback f (g₁ ≫ g₂) hg :=
+  ((isPullback _ g₁ hg₁).paste_horiz (isPullback f g₂ hg₂)).isoIsPullback _ _
+    (isPullback f (g₁ ≫ g₂) hg)
+
+/-- The isomorphism `(A' ×_A B) ×_B A'' ≅ A' ×_A A''` is compatible with the projections to
+`A'`. -/
+@[reassoc (attr := simp)]
+theorem pullbackLeftPullbackSndIso_hom_fst :
+    (pullbackLeftPullbackSndIso f g₁ g₂ hg₁ hg₂ hg).hom ≫ pullbackFst f (g₁ ≫ g₂) hg =
+      pullbackFst _ g₁ hg₁ ≫ pullbackFst f g₂ hg₂ :=
+  IsPullback.isoIsPullback_hom_fst ..
+
+/-- The isomorphism `(A' ×_A B) ×_B A'' ≅ A' ×_A A''` is compatible with the projections to
+`A''`. -/
+@[reassoc (attr := simp)]
+theorem pullbackLeftPullbackSndIso_hom_snd :
+    (pullbackLeftPullbackSndIso f g₁ g₂ hg₁ hg₂ hg).hom ≫ pullbackSnd f (g₁ ≫ g₂) hg =
+      pullbackSnd _ g₁ hg₁ :=
+  IsPullback.isoIsPullback_hom_snd ..
+
+/-- The inverse of `(A' ×_A B) ×_B A'' ≅ A' ×_A A''` is compatible with the projections to
+`A'`. -/
+@[reassoc (attr := simp)]
+theorem pullbackLeftPullbackSndIso_inv_fst_fst :
+    (pullbackLeftPullbackSndIso f g₁ g₂ hg₁ hg₂ hg).inv ≫ pullbackFst _ g₁ hg₁ ≫
+      pullbackFst f g₂ hg₂ = pullbackFst f (g₁ ≫ g₂) hg :=
+  IsPullback.isoIsPullback_inv_fst ..
+
+/-- The inverse of `(A' ×_A B) ×_B A'' ≅ A' ×_A A''` is compatible with the projections to
+`A''`. -/
+@[reassoc (attr := simp)]
+theorem pullbackLeftPullbackSndIso_inv_snd :
+    (pullbackLeftPullbackSndIso f g₁ g₂ hg₁ hg₂ hg).inv ≫ pullbackSnd _ g₁ hg₁ =
+      pullbackSnd f (g₁ ≫ g₂) hg :=
+  IsPullback.isoIsPullback_inv_snd ..
+
+/-- The inverse of `(A' ×_A B) ×_B A'' ≅ A' ×_A A''` is compatible with the projections to
+`B`. -/
+@[reassoc (attr := simp)]
+theorem pullbackLeftPullbackSndIso_inv_fst_snd :
+    (pullbackLeftPullbackSndIso f g₁ g₂ hg₁ hg₂ hg).inv ≫ pullbackFst _ g₁ hg₁ ≫
+      pullbackSnd f g₂ hg₂ = pullbackSnd f (g₁ ≫ g₂) hg ≫ g₁ := by
+  rw [pullback_condition (pullbackSnd f g₂ hg₂) g₁ hg₁, pullbackLeftPullbackSndIso_inv_snd_assoc]
+
+end Paste
 
 end Pullback
 

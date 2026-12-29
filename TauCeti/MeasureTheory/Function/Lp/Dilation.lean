@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 public import TauCeti.MeasureTheory.Function.Lp.Precomposition
+public import TauCeti.MeasureTheory.Function.Lp.Translation
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
@@ -51,6 +52,8 @@ the `Lᵖ` seminorm on `s`, for any set `s`. The codomain only needs a continuou
 * `MeasureTheory.Measure.dilateLp`: the normalized dilation of `Lᵖ`, and
   `MeasureTheory.Measure.eLpNorm_dilateLp`, its effect `r ^ (n / q - n / p)` on every `Lᵠ`
   seminorm.
+* `MeasureTheory.Measure.translateLp_dilateLp`: translating a dilate by `h` is dilating the
+  translate by `r⁻¹ • h`.
 * `ContinuousLinearMap.compLp_dilateLp`: the normalized dilation commutes with postcomposition by
   a real-linear map, for instance with the complexification of a real vector field, and
   `LinearIsometry.compLpₗᵢ_dilateLp` is the same fact for postcomposition by a real-linear
@@ -66,7 +69,9 @@ the `Lᵖ` seminorm on `s`, for any set `s`. The codomain only needs a continuou
 * `MeasureTheory.Measure.eLpNorm_comp_continuousLinearEquiv_restrict_preimage`: the same identity
   for the `Lᵖ` seminorms on `e ⁻¹' s` and on `s`.
 * `MeasureTheory.Measure.eLpNorm_comp_smul_restrict_preimage`: the dilation case,
-  `‖u (c • ·)‖_{Lᵖ((c • ·)⁻¹' s)} = |c| ^ (-n / p) * ‖u‖_{Lᵖ(s)}`.
+  `‖u (c • ·)‖_{Lᵖ((c • ·)⁻¹' s)} = |c| ^ (-n / p) * ‖u‖_{Lᵖ(s)}`, and
+  `MeasureTheory.Measure.eLpNorm_smul_comp_smul_restrict_preimage`, its normalized form
+  `‖a • u (c • ·)‖_{Lᵖ((c • ·)⁻¹' s)} = ‖u‖_{Lᵖ(s)}` for `|a| = |c| ^ (n / p)`.
 * `MeasureTheory.MemLp.comp_continuousLinearEquiv`: so composing with `e` preserves `Lᵖ`, and
   `MeasureTheory.MemLp.comp_continuousLinearEquiv_restrict_preimage` carries `Lᵖ` on `s` to `Lᵖ`
   on `e ⁻¹' s`.
@@ -112,6 +117,31 @@ theorem eLpNorm_comp_inv_smul (u : E → G) {r : ℝ} (hr : r ≠ 0) (p : ℝ≥
     eLpNorm (fun x => u (r⁻¹ • x)) p μ =
       ENNReal.ofReal (|r| ^ ((finrank ℝ E : ℝ) / p.toReal)) * eLpNorm u p μ := by
   simpa [Set.smul_set_univ₀ hr] using eLpNorm_comp_inv_smul_restrict_smul μ u hr p Set.univ
+
+/-- Composing with `x ↦ a + r • x`, for `r ≠ 0`, scales the `Lᵖ` seminorm against an
+additive Haar measure by `|r⁻¹| ^ (n / p.toReal)`, where `n` is the domain's dimension.
+No measurability assumption on the function is needed, and the factor is `1` at
+`p = 0` and `p = ∞`. -/
+theorem eLpNorm_comp_add_smul (f : E → G) (a : E) {r : ℝ} (hr : r ≠ 0) (p : ℝ≥0∞) :
+    eLpNorm (fun x ↦ f (a + r • x)) p μ =
+      ENNReal.ofReal (|r⁻¹| ^ ((finrank ℝ E : ℝ) / p.toReal)) * eLpNorm f p μ := by
+  calc
+    _ = ENNReal.ofReal (|r⁻¹| ^ ((finrank ℝ E : ℝ) / p.toReal)) *
+        eLpNorm (fun x ↦ f (x + a)) p μ := by
+      simpa only [inv_inv, add_comm] using
+        eLpNorm_comp_inv_smul μ (fun x ↦ f (x + a)) (inv_ne_zero hr) p
+    _ = _ := by rw [eLpNorm_comp_add_right]
+
+/-- An affine change of variables with nonzero scalar slope preserves an `Lᵖ` inequality
+against an additive Haar measure with exactly the same constant, including infinite
+seminorms and exponents `0` and `∞`. The two functions may have different codomains. -/
+theorem eLpNorm_comp_add_smul_le_iff {H : Type*} [TopologicalSpace H] [ContinuousENorm H]
+    (F : E → G) (g : E → H) (a : E) {r : ℝ} (hr : r ≠ 0) (p C : ℝ≥0∞) :
+    eLpNorm (fun x ↦ F (a + r • x)) p μ ≤
+        C * eLpNorm (fun x ↦ g (a + r • x)) p μ ↔
+      eLpNorm F p μ ≤ C * eLpNorm g p μ := by
+  rw [eLpNorm_comp_add_smul μ F a hr, eLpNorm_comp_add_smul μ g a hr, mul_left_comm C]
+  exact ENNReal.mul_le_mul_iff_right (by positivity) (by finiteness)
 
 /-- **Linear change of variables in the `Lᵖ` seminorm on a set:** composing with a linear
 automorphism `e` multiplies the `Lᵖ` seminorm on `e ⁻¹' s`, against an additive Haar measure, by
@@ -177,6 +207,25 @@ theorem eLpNorm_comp_smul_restrict_preimage (u : E → G) {c : ℝ} (hc : c ≠ 
     simp [div_eq_mul_inv]
   simpa only [Function.comp_def, he, hdet, hfac] using
     eLpNorm_comp_continuousLinearEquiv_restrict_preimage μ u e p (s := s)
+
+/-- **Normalized dilations preserve the `Lᵖ` seminorm on a set.** For `c ≠ 0` and
+`|a| = |c| ^ (n / p)`, where `n` is the dimension of the ambient space, the `Lᵖ` seminorm of
+`x ↦ a • u (c • x)` on the preimage of `s` under the dilation is that of `u` on `s`. This is the
+normalized form of `eLpNorm_comp_smul_restrict_preimage`. -/
+theorem eLpNorm_smul_comp_smul_restrict_preimage {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (u : E → F) {a c : ℝ} (hc : c ≠ 0) {p : ℝ≥0∞}
+    (ha : |a| = |c| ^ ((finrank ℝ E : ℝ) / p.toReal)) (s : Set E) :
+    eLpNorm (fun x ↦ a • u (c • x)) p (μ.restrict ((c • ·) ⁻¹' s)) =
+      eLpNorm u p (μ.restrict s) := by
+  have hac : ‖a‖ₑ * ENNReal.ofReal (|c| ^ ((finrank ℝ E : ℝ) / p.toReal))⁻¹ = 1 := by
+    have hpos : 0 < |c| ^ ((finrank ℝ E : ℝ) / p.toReal) := by positivity
+    rw [Real.eNorm_eq_ofReal_abs, ha, ← ENNReal.ofReal_mul hpos.le, mul_inv_cancel₀ hpos.ne',
+      ENNReal.ofReal_one]
+  calc eLpNorm (a • fun x ↦ u (c • x)) p (μ.restrict ((c • ·) ⁻¹' s))
+      = ‖a‖ₑ * (ENNReal.ofReal (|c| ^ ((finrank ℝ E : ℝ) / p.toReal))⁻¹ *
+          eLpNorm u p (μ.restrict s)) := by
+        rw [eLpNorm_const_smul, eLpNorm_comp_smul_restrict_preimage μ u hc]
+    _ = eLpNorm u p (μ.restrict s) := by rw [← mul_assoc, hac, one_mul]
 
 variable {μ} in
 /-- Precomposition with a linear automorphism `e` maps `Lᵖ` on a set `s` to `Lᵖ` on `e ⁻¹' s`, for
@@ -423,6 +472,21 @@ theorem dilateLp_symm (hr : 0 < r) :
   refine LinearIsometryEquiv.ext fun f ↦ (dilateLp μ 𝕜 p r hr).injective ?_
   rw [LinearIsometryEquiv.apply_symm_apply, ← LinearIsometryEquiv.trans_apply, ← dilateLp_mul]
   simp only [mul_inv_cancel₀ hr.ne', dilateLp_one]
+
+/-- **Translating a dilate:** translating the normalized dilation by `r` of `f` by `h` is the
+dilation of `f` translated by `r⁻¹ • h`, since `f (r⁻¹ • (x + h)) = f (r⁻¹ • x + r⁻¹ • h)`. -/
+theorem translateLp_dilateLp (hr : 0 < r) (h : E) (f : Lp F p μ) :
+    translateLp μ p h (dilateLp μ 𝕜 p r hr f) =
+      dilateLp μ 𝕜 p r hr (translateLp μ p (r⁻¹ • h) f) := by
+  apply Lp.ext
+  filter_upwards [coeFn_translateLp (mu := μ) h (dilateLp μ 𝕜 p r hr f),
+    (measurePreserving_add_right μ h).quasiMeasurePreserving.ae_eq_comp
+      (coeFn_dilateLp (𝕜 := 𝕜) hr f),
+    coeFn_dilateLp (𝕜 := 𝕜) hr (translateLp μ p (r⁻¹ • h) f),
+    (quasiMeasurePreserving_smul μ (inv_ne_zero hr.ne')).ae_eq_comp
+      (coeFn_translateLp (mu := μ) (r⁻¹ • h) f)] with x h₁ h₂ h₃ h₄
+  simp only [Function.comp_apply] at h₁ h₂ h₄
+  rw [h₁, h₂, h₃, h₄, smul_add]
 
 /-- **Dilation commutes with postcomposition by a real-linear map:**
 `L ∘ (r ^ (-n / p) • f (r⁻¹ • ·)) = r ^ (-n / p) • (L ∘ f) (r⁻¹ • ·)`. -/

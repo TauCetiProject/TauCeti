@@ -10,7 +10,6 @@ public import Mathlib.Data.Nat.Totient
 public import Mathlib.NumberTheory.SelbergSieve
 public import TauCeti.NumberTheory.ArithmeticFunction.EulerProduct
 
-import Mathlib.Tactic.FieldSimp
 import TauCeti.Data.Nat.Totient
 import TauCeti.NumberTheory.SelbergSieve.UnitWeight
 
@@ -24,8 +23,13 @@ The finite-prime argument is adapted from Arend Mellendijk's PNT+ Selberg bounds
 
 ## Main results
 
+* `BoundingSieve.nu_bounds_of_mem_primeFactors`: the density at a prime of the sieving product lies
+  strictly between `0` and `1`.
 * `BoundingSieve.selbergTerms_le_of_prime_le` compares supported coefficients when the prime
   densities increase.
+* `BoundingSieve.nu_eq_inv_of_dvd`, `BoundingSieve.selbergTerms_eq_inv_totient`: for the density
+  `1 / p` at the primes of the sieving product, the density is `1 / d` and the supported
+  coefficient is `1 / φ(d)` at every divisor `d` of the sieving product.
 * `BoundingSieve.inv_totient_le_selbergTerms`: a supported coefficient is at least `1 / φ(d)`
   when the densities of the primes of `d` are at least their reciprocals.
 * `BoundingSieve.sum_nu_le_sum_selbergTerms` bounds the density sum for completely multiplicative
@@ -57,7 +61,9 @@ private def nuHom (s : BoundingSieve)
     (hMul : ∀ a b, s.nu (a * b) = s.nu a * s.nu b) (n : ℕ) :
     nuHom s hMul n = s.nu n := (rfl)
 
-private theorem nu_bounds_of_mem_primeFactors (s : BoundingSieve) {d p : ℕ}
+/-- The density of a bounding sieve lies strictly between `0` and `1` at every prime factor of a
+divisor of the sifting product. -/
+theorem nu_bounds_of_mem_primeFactors (s : BoundingSieve) {d p : ℕ}
     (hd : d ∣ s.prodPrimes) (hp : p ∈ d.primeFactors) : 0 < s.nu p ∧ s.nu p < 1 := by
   have hpP := (Nat.dvd_of_mem_primeFactors hp).trans hd
   exact ⟨s.nu_pos_of_dvd_prodPrimes hpP,
@@ -199,16 +205,35 @@ theorem selbergTerms_le_of_prime_le (s t : BoundingSieve) (d : ℕ)
       (sub_pos.mpr (nu_bounds_of_mem_primeFactors s hs hp).2)
       (sub_le_sub_left (hnu p hp) 1)
 
+/-- If the density of a sieve is `1 / p` at every prime `p` of its sieving product, then it is
+`1 / d` at every divisor `d` of the sieving product. -/
+theorem nu_eq_inv_of_dvd (s : BoundingSieve)
+    (hnu : ∀ p : ℕ, p.Prime → p ∣ s.prodPrimes → s.nu p = (p : ℝ)⁻¹) {d : ℕ}
+    (hd : d ∣ s.prodPrimes) : s.nu d = (d : ℝ)⁻¹ := by
+  rw [← s.prod_primeFactors_nu hd,
+    prod_congr rfl fun p hp ↦ hnu p (Nat.prime_of_mem_primeFactors hp)
+      ((Nat.dvd_of_mem_primeFactors hp).trans hd),
+    prod_inv_distrib, ← Nat.cast_prod,
+    Nat.prod_primeFactors_of_squarefree (s.squarefree_of_dvd_prodPrimes hd)]
+
+/-- If the density of a sieve is `1 / p` at every prime `p` of its sieving product, then its
+Selberg term at a divisor `d` of the sieving product is `1 / φ(d)`. -/
+theorem selbergTerms_eq_inv_totient (s : BoundingSieve)
+    (hnu : ∀ p : ℕ, p.Prime → p ∣ s.prodPrimes → s.nu p = (p : ℝ)⁻¹) {d : ℕ}
+    (hd : d ∣ s.prodPrimes) : s.selbergTerms d = (φ d : ℝ)⁻¹ := by
+  have hd0 : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (s.squarefree_of_dvd_prodPrimes hd).ne_zero
+  rw [selbergTerms_apply, s.nu_eq_inv_of_dvd hnu hd,
+    prod_congr rfl fun p hp ↦ by
+      rw [s.nu_eq_inv_of_dvd hnu ((Nat.dvd_of_mem_primeFactors hp).trans hd)],
+    TauCeti.Nat.prod_inv_one_sub_inv_eq_div_totient hd0, inv_mul_eq_div, div_div_cancel_left₀ hd0]
+
 /-- On a sieve-supported index `d` whose primes have densities at least their reciprocals,
 `1 / φ(d) ≤ selbergTerms d`. -/
 theorem inv_totient_le_selbergTerms (s : BoundingSieve) {d : ℕ} (hd : d ∣ s.prodPrimes)
     (hnu : ∀ p ∈ d.primeFactors, (p : ℝ)⁻¹ ≤ s.nu p) :
     (φ d : ℝ)⁻¹ ≤ s.selbergTerms d := by
-  have hd0 := (s.squarefree_of_dvd_prodPrimes hd).ne_zero
-  have ht : (reciprocalDensity s).selbergTerms d = (φ d : ℝ)⁻¹ := by
-    simp only [selbergTerms_apply, reciprocalDensity_nu_apply,
-      TauCeti.Nat.prod_inv_one_sub_inv_eq_div_totient (Nat.cast_ne_zero.2 hd0)]
-    field_simp
+  have ht := (reciprocalDensity s).selbergTerms_eq_inv_totient
+    (fun p _ _ ↦ reciprocalNu_apply p) hd
   exact ht ▸ selbergTerms_le_of_prime_le s _ d hd (fun p _ ↦ by simp) (by simpa using hnu)
 
 /-- Prime densities at least `1 / p` give a harmonic lower bound for the normalizer.

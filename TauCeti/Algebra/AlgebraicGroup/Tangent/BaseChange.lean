@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
+import TauCeti.RingTheory.TensorProduct.Augmentation
 
 /-!
 # Base change of the cotangent space at the identity
@@ -34,6 +35,9 @@ along an arbitrary affine `S' = Spec S → Spec R`, including the reduction maps
 
 * `TauCeti.Bialgebra.cotangentSpaceBaseChangeEquiv`: the `S`-linear equivalence
   `S ⊗[R] CotangentSpace R A ≃ₗ[S] CotangentSpace S (S ⊗[R] A)`.
+* `TauCeti.Bialgebra.instModuleFiniteCotangentSpaceBaseChange`,
+  `TauCeti.Bialgebra.instModuleFreeCotangentSpaceBaseChange`: the cotangent space at the
+  identity of `S ⊗[R] A` is finite, respectively free, when that of `A` is.
 * `TauCeti.Bialgebra.cotangentSpaceBaseChangeEquiv_tmul_cotangentMap`: the equivalence sends
   `s ⊗ [a - ε a]` to `s • [1 ⊗ a - ε a]`.
 * `TauCeti.Bialgebra.cotangentSpaceBaseChangeEquiv_symm_cotangentMap`: its inverse sends the
@@ -65,16 +69,9 @@ theorem augmentationIdeal_baseChange :
     AugmentationIdeal S (S ⊗[R] A) =
       (AugmentationIdeal R A).map
         (Algebra.TensorProduct.includeRightRingHom : A →+* S ⊗[R] A) := by
-  rw [AugmentationIdeal, AugmentationIdeal, ← Algebra.TensorProduct.lTensor_ker
-    (_root_.Bialgebra.counitAlgHom R A) _root_.Bialgebra.counit_surjective]
-  have h :
-      (Algebra.TensorProduct.map (AlgHom.id S S) (_root_.Bialgebra.counitAlgHom R A)).toRingHom =
-        (Algebra.TensorProduct.map (AlgHom.id R S)
-          (_root_.Bialgebra.counitAlgHom R A)).toRingHom := by
-    apply Algebra.TensorProduct.ringHom_ext <;> apply RingHom.ext <;> intro x <;> simp
-  rw [_root_.Bialgebra.TensorProduct.counitAlgHom_def, AlgHom.comp_toRingHom,
-    AlgEquiv.toAlgHom_toRingHom, ← AlgEquiv.toRingEquiv_toRingHom, RingHom.ker_equiv_comp]
-  exact congrArg RingHom.ker h
+  rw [AugmentationIdeal, AugmentationIdeal, _root_.Bialgebra.TensorProduct.counitAlgHom_def,
+    _root_.Bialgebra.counitAlgHom_self]
+  exact (_root_.Bialgebra.counitAlgHom R A).ker_rid_comp_map_id_eq_map S
 
 /-- The base change of the universal displacement satisfies the Leibniz rule for the action of
 `S ⊗[R] A` on `S ⊗[R] CotangentSpace R A` through the counit. -/
@@ -170,6 +167,18 @@ noncomputable def cotangentSpaceBaseChangeEquiv :
       obtain ⟨a, rfl⟩ := cotangentMap_surjective R A c
       simp [cotangentSpaceToBaseChange_cotangentMap, cotangentSpaceBaseChangeInv_cotangentMap,
         smul_tmul'])
+
+/-- The cotangent space at the identity of `S ⊗[R] A` over `S` is finite when that of `A` over `R`
+is, being its base change (`TauCeti.Bialgebra.cotangentSpaceBaseChangeEquiv`). -/
+instance instModuleFiniteCotangentSpaceBaseChange [Module.Finite R (CotangentSpace R A)] :
+    Module.Finite S (CotangentSpace S (S ⊗[R] A)) :=
+  Module.Finite.equiv (cotangentSpaceBaseChangeEquiv R S A)
+
+/-- The cotangent space at the identity of `S ⊗[R] A` over `S` is free when that of `A` over `R`
+is, being its base change (`TauCeti.Bialgebra.cotangentSpaceBaseChangeEquiv`). -/
+instance instModuleFreeCotangentSpaceBaseChange [Module.Free R (CotangentSpace R A)] :
+    Module.Free S (CotangentSpace S (S ⊗[R] A)) :=
+  Module.Free.of_equiv (cotangentSpaceBaseChangeEquiv R S A)
 
 /-- The base change comparison sends `s ⊗ [a - ε a]` to `s • [1 ⊗ a - ε a]`. -/
 @[simp]

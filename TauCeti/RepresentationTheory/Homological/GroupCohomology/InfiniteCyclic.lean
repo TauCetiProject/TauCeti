@@ -39,6 +39,8 @@ circle and these are its cohomology groups with local coefficients
 
 ## Main results
 
+* `Rep.InfiniteCyclicGroup.isZero_groupCohomology_one_iff_surjective`: the vanishing criterion
+  in terms of the generator difference operator.
 * `Rep.InfiniteCyclicGroup.isZero_groupCohomology_add_two`: `Hⁿ(G, A) = 0` for `n ≥ 2`.
 
 ## References
@@ -108,5 +110,13 @@ def groupCohomologyIso₁ (hg : ∀ x, x ∈ Subgroup.zpowers g) (hg' : ¬IsOfFi
   exact (LinearMap.range_comp (K.d 0 1).hom (leftRegularHomEquiv A).toLinearMap).symm.trans <|
     (congrArg LinearMap.range hf).trans
       (LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range _))
+
+/-- Vanishing in degree one is equivalent to solvability of the generator difference
+equation for every right hand side. -/
+theorem isZero_groupCohomology_one_iff_surjective (hg : ∀ x, x ∈ Subgroup.zpowers g)
+    (hg' : ¬IsOfFinOrder g) :
+    IsZero (groupCohomology A 1) ↔ Function.Surjective (A.ρ g - LinearMap.id : A.V →ₗ[k] A.V) := by
+  rw [← LinearMap.range_eq_top, ← Submodule.Quotient.subsingleton_iff]
+  exact (Iso.isZero_iff (groupCohomologyIso₁ A hg hg')).trans ModuleCat.isZero_iff_subsingleton
 
 end Rep.InfiniteCyclicGroup

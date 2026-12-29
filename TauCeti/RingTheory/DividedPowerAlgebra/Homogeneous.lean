@@ -114,6 +114,13 @@ theorem mul_mem_homogeneousSubmodule {a b : ℕ} {x y : DividedPowerAlgebra R M}
     x * y ∈ homogeneousSubmodule (R := R) (M := M) (a + b) :=
   SetLike.mul_mem_graded hx hy
 
+/-- A two-variable divided-power monomial `dp R s x * dp R t y` belongs to the homogeneous piece
+of degree `s + t`. -/
+theorem dp_mul_dp_mem_homogeneousSubmodule {s t d : ℕ} (hst : s + t = d) (x y : M) :
+    dp R s x * dp R t y ∈ homogeneousSubmodule (R := R) (M := M) d :=
+  hst ▸ mul_mem_homogeneousSubmodule (dp_mem_homogeneousSubmodule s x)
+    (dp_mem_homogeneousSubmodule t y)
+
 /-- A product `∏_{j ∈ F} dp R kⱼ mⱼ` over a finite set belongs to the homogeneous piece of its
 total degree. -/
 theorem prod_dp_mem_homogeneousSubmodule_of_sum_finset_eq {ι : Type*} (F : Finset ι) {d : ℕ}

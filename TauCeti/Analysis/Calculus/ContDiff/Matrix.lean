@@ -32,7 +32,9 @@ of inverses there (`ContDiffOn.matrix_inv_apply`, `ContDiffAt.matrix_inv_apply`)
 symmetric matrix from its upper-triangular entries is analytic
 (`AnalyticAt.matrix_ofUpperEntries_apply`, `Matrix.analyticAt_ofUpperEntries`). Conversely, a
 matrix-valued map that is analytic for the elementwise norm has analytic entries
-(`AnalyticAt.matrix_apply`).
+(`AnalyticAt.matrix_apply`); analyticity for that norm is equivalent to analyticity of all entries
+(`TauCeti.analyticAt_matrix_iff`). For an analytic matrix family `M`, each entry of `z I - M(t)` is
+jointly analytic in `(t, z)` (`Matrix.analyticAt_scalar_sub_apply`).
 
 Each entry of the adjugate is the determinant of a matrix whose entries are entries of the
 original matrix or constants, so the adjugate of such a map again has `C^n` entries
@@ -126,6 +128,20 @@ theorem AnalyticAt.matrix_adjugate {M : E → Matrix ι ι 𝔸} {x : E}
   · exact analyticAt_const
   · exact hM k l
 
+namespace Matrix
+
+/-- Each entry of the shifted matrix `z I - M(t)` is jointly analytic in `(t, z)` whenever
+the corresponding entry of `M` is analytic in `t`. The entries may lie in a noncommutative normed
+algebra. -/
+theorem analyticAt_scalar_sub_apply {R : Type*} [NormedRing R] [NormedAlgebra 𝕜 R]
+    {M : E → Matrix ι ι R} {t₀ : E} (μ : R) {i j : ι} (h : AnalyticAt 𝕜 (fun t ↦ M t i j) t₀) :
+    AnalyticAt 𝕜 (fun p : E × R ↦ (scalar ι p.2 - M p.1) i j) (t₀, μ) := by
+  simp only [Matrix.sub_apply, scalar_apply, ← smul_one_eq_diagonal, Matrix.smul_apply,
+    smul_eq_mul]
+  exact (analyticAt_snd.mul analyticAt_const).sub (h.comp_of_eq analyticAt_fst rfl)
+
+end Matrix
+
 /-- The product of two matrix-valued maps whose entries are analytic at a point has entries that
 are analytic there. The entries may lie in a noncommutative normed algebra. -/
 theorem AnalyticAt.matrix_mul_apply {R l m o : Type*} [NormedRing R] [NormedAlgebra 𝕜 R]
@@ -214,6 +230,16 @@ theorem AnalyticAt.matrix_apply {F m o : Type*} [NormedAddCommGroup F] [NormedSp
     [Fintype m] [Fintype o] {M : E → Matrix m o F} {x : E} (hM : AnalyticAt 𝕜 M x) (i : m)
     (j : o) : AnalyticAt 𝕜 (fun y ↦ M y i j) x :=
   analyticAt_pi_iff.1 (analyticAt_pi_iff.1 hM i) j
+
+open scoped Matrix.Norms.Elementwise in
+/-- A matrix-valued map is analytic at a point, for the elementwise (sup) norm on matrices
+(`Matrix.Norms.Elementwise`), if and only if all its entries are analytic there. -/
+theorem TauCeti.analyticAt_matrix_iff {F m o : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [Fintype m] [Fintype o] {M : E → Matrix m o F} {x : E} :
+    AnalyticAt 𝕜 M x ↔ ∀ i j, AnalyticAt 𝕜 (fun y ↦ M y i j) x :=
+  -- The elementwise norm is by definition the norm of `m → o → F`, so `AnalyticAt.pi` applies to
+  -- the rows and then to the entries.
+  ⟨fun h ↦ h.matrix_apply, fun h ↦ AnalyticAt.pi fun i ↦ AnalyticAt.pi (h i)⟩
 
 namespace TauCeti
 

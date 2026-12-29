@@ -19,7 +19,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Basic
 -- Proof-only: an integral model is determined by its base change.
 import TauCeti.AlgebraicGeometry.EllipticCurve.IntegralModel
 -- Proof-only: split multiplicative reduction read on the reduced model's node polynomial.
-import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial
+import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial.Basic
 -- Proof-only: Hensel lifting of a tangent slope, the classification of twists with given `j`, and
 -- `j = 1728 ↔ c₆ = 0`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Henselian

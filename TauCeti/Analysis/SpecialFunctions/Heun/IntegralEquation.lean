@@ -208,10 +208,7 @@ theorem heun_integral_equation (hU : IsOpen U) (hUs : U ⊆ {0, 1, a}ᶜ)
     ((hpow _ _ _).mul (continuousOn_comp_ofReal_of_analyticAt hwa)).intervalIntegrable hK
     (fun z hz x hx ↦ hKD z hz x (uIoo_subset_uIcc_self hx)) (fun z hz ↦ ?_) hbr
   have hKz : ∀ x ∈ [[x₀, x₁]], AnalyticAt ℂ (K z) x := fun x hx ↦ (hK z hz x hx).curry_right
-  exact (hpow _ _ _).mul (((continuousOn_comp_ofReal_of_analyticAt hwa).mul
-    (continuousOn_comp_ofReal_of_analyticAt fun x hx ↦ (hKz x hx).deriv)).sub
-      ((continuousOn_comp_ofReal_of_analyticAt fun x hx ↦ (hwa x hx).deriv).mul
-        (continuousOn_comp_ofReal_of_analyticAt hKz)))
+  exact (hpow _ _ _).mul (continuousOn_wronskian_of_analyticAt hKz hwa)
 
 /-- **Integral equations for Heun's equation on `[0, 1]`** (DLMF 31.10.1–31.10.6). Let
 `Re γ > 0`, `Re δ > 0` and `a ∉ [0, 1]`. Let `w` be analytic on `[0, 1]` and solve Heun's equation,

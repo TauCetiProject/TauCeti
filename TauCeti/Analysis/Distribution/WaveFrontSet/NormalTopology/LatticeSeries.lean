@@ -18,8 +18,8 @@ import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.LocallyConvex.DominatedSeries
-import TauCeti.Analysis.Normed.Module.Cone
 import TauCeti.Analysis.Normed.Module.Seminorm.Basic
+import TauCeti.Topology.Algebra.Module.Conic
 
 /-!
 # Lattice series of localized Fourier transforms in the normal topology
@@ -80,7 +80,7 @@ test functions depend continuously on `φ`.
   Springer, 1990, Theorem 8.2.4 (the pullback and its sequential continuity on `𝓓'_Γ`).
 * C. Brouder, N. V. Dang, F. Hélein, *Continuity of the fundamental operations on distributions
   having a specified wave front set (with a counterexample by Semyon Alesker)*, Studia Math. 232
-  (2016), arXiv:1409.7662v2, Theorem 6.3 (continuity of the pullback in the normal topology).
+  (2016), arXiv:1409.7662v2, Proposition 5.1 (continuity of the pullback in the normal topology).
 -/
 
 public section
@@ -598,7 +598,7 @@ theorem exists_continuous_seminorm_one_add_norm_pow_mul_norm_tsum_le (B : F →L
         (𝓕 (φ : E → ℂ) (ξ + B m) * u.toDistribution.localFourier χ (-m))‖ ≤ p u := by
   rcases V.eq_empty_or_nonempty with rfl | ⟨ξ₀, hξ₀⟩
   · exact ⟨0, continuous_const, fun u ξ hξ ↦ absurd hξ (notMem_empty ξ)⟩
-  have hV0 := hV.zero_mem_of_smul_mem hVcone hξ₀
+  have hV0 := (isConic_iff.2 hVcone).zero_mem hV ⟨_, hξ₀⟩
   obtain ⟨C, hC⟩ :=
     exists_one_add_norm_pow_mul_norm_fourier_le φ.contDiff φ.hasCompactSupport N
   -- The family of cutoffs is constant, indexed by the points of the cone.
@@ -625,7 +625,7 @@ theorem exists_continuous_seminorm_norm_tsum_le (B : F →L[ℝ] E) {χ : 𝓓(W
   obtain ⟨C, hC⟩ := exists_forall_one_add_norm_pow_mul_norm_fourier_le hQ 0
   -- The family of cutoffs is `Q`, all at the point `ξ = 0`, with weight order `0`.
   obtain ⟨p, hp, hpQ⟩ := exists_seminorm_tsum_le_of_isCompact B (mem_singleton 0)
-    forall_smul_mem_singleton_zero hε
+    (isConic_iff.1 isConic_singleton_zero) hε
     (disjoint_bigCone fun p hp η hη ↦ hχ p hp η (by simpa using hη)) L (X := Q)
     (φ := fun ψ : Q ↦ (ψ : 𝓓(U, ℂ)))
     (ξ := fun _ ↦ 0) (fun _ ↦ mem_singleton 0) (N := 0) (fun ψ ↦ hC ψ ψ.property) (by

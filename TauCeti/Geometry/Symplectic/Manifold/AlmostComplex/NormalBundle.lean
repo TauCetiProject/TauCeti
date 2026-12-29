@@ -67,6 +67,9 @@ the orthogonal splitting `(v, ν) ↦ df_x v + r(ν)` of `T_{f x} N` intertwine 
 ## Main results
 
 * `TauCeti.SmoothEmbedding.normalComplexStructureAt_normalClass`: `J_N [v] = [J v]`.
+* `TauCeti.SmoothEmbedding.normalComplexStructureAt_congr`: `J_N` depends only on `J` at `f x`.
+* `TauCeti.SmoothEmbedding.normalComplexStructure_congr`: the complex structure of the normal bundle
+  depends only on `J` along the submanifold.
 * `TauCeti.SmoothEmbedding.normalComplexStructureAt_toLinearMap`: `J_N` is the quotient almost
   complex structure.
 * `TauCeti.SmoothEmbedding.normalComplexStructureAt_normalComplexStructureAt`: `J_N (J_N ν) = -ν`.
@@ -144,6 +147,19 @@ theorem normalComplexStructureAt_normalClass {x : M}
       [normalComplexStructureAt, Manifold.IsImmersion.normalLiftL_normalClass,
           ContinuousLinearMap.comp_apply,
     Manifold.IsImmersion.normalClassL_apply]
+
+/-- The normal complex structure at `x` depends only on the values of the almost complex structure
+at `f x`. -/
+theorem normalComplexStructureAt_congr {J' : SmoothAlmostComplexStructure I' N} {x : M}
+    (h : J'.toEndomorphism (f x) = J.toEndomorphism (f x))
+    (hJ' : MapsTo (J' (f x)) (f.isImmersion.tangentRange x hn) (f.isImmersion.tangentRange x hn))
+    (hJ : MapsTo (J (f x)) (f.isImmersion.tangentRange x hn) (f.isImmersion.tangentRange x hn)) :
+    f.normalComplexStructureAt hn J' x hJ' = f.normalComplexStructureAt hn J x hJ := by
+  ext ν
+  obtain ⟨v, rfl⟩ := f.isImmersion.normalClass_surjective x hn ν
+  rw [normalComplexStructureAt_normalClass, normalComplexStructureAt_normalClass]
+  exact congrArg (fun L : TangentSpace I' (f x) →L[ℝ] TangentSpace I' (f x) ↦
+    f.isImmersion.normalClass x hn (L v)) h
 
 /-- The normal complex structure is the almost complex structure that `J` induces on the
 quotient `N_x = T_{f x} N ⧸ range (df_x)`. -/
@@ -310,6 +326,25 @@ theorem normalComplexStructure_apply [IsManifold I 1 M]
     letI := f.normalSpaceVectorBundle hn hdim
     f.normalComplexStructure hn J hdim hJ x ν = f.normalComplexStructureAt hn J x (hJ x) ν :=
   (rfl)
+
+variable {f hn J} in
+/-- **The complex normal bundle depends only on `J` along the submanifold.** If `J'` agrees with `J`
+at the points of `f`, the two structures induce the same complex structure on the normal bundle. -/
+theorem normalComplexStructure_congr [IsManifold I 1 M] {J' : SmoothAlmostComplexStructure I' N}
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E)
+    (h : ∀ x, J'.toEndomorphism (f x) = J.toEndomorphism (f x))
+    (hJ' : ∀ x, MapsTo (J' (f x)) (f.isImmersion.tangentRange x hn)
+      (f.isImmersion.tangentRange x hn))
+    (hJ : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x hn)
+      (f.isImmersion.tangentRange x hn)) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    f.normalComplexStructure hn J' hdim hJ' = f.normalComplexStructure hn J hdim hJ := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  exact Bundle.ContinuousComplexStructure.ext fun x v ↦ by
+    rw [normalComplexStructure_apply, normalComplexStructure_apply,
+      normalComplexStructureAt_congr (h x) (hJ' x) (hJ x)]
 
 /-- The continuous complex structure on the normal bundle of an embedding whose tangent spaces are
 `J`-invariant is a `C^m` section of the endomorphism bundle of the normal bundle when the embedding

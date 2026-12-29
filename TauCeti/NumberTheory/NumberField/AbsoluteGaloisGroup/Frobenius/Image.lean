@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Chebotarev
 import TauCeti.Algebra.Group.Conj
 import TauCeti.Algebra.Group.Subgroup.Ker
-import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.Galois.OpenSubgroup
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 
 /-!
@@ -129,13 +129,9 @@ theorem hasDirichletDensity_setOf_forall_apply_eq (hφ : Continuous φ)
   have : IsGalois F (AlgebraicClosure F) := {}
   have hopen : IsOpen (φ.ker : Set (Field.absoluteGaloisGroup F)) :=
     (isOpen_discrete {1}).preimage hφ
-  have : FiniteDimensional F E := IntermediateField.finiteDimensional_fixedField_of_isOpen hopen
-  have : Normal F E := IntermediateField.normal_fixedField (hH := φ.normal_ker) _
-  have : IsGalois F E := IsGalois.mk
+  obtain ⟨_, _, hker⟩ :=
+    IntermediateField.exists_isGalois_fixedField_of_isOpen φ.normal_ker hopen
   have : NumberField E := NumberField.of_module_finite F E
-  have hker : (AlgEquiv.restrictNormalHom E).ker = φ.ker :=
-    (IntermediateField.restrictNormalHom_ker E).trans
-      (IntermediateField.fixingSubgroup_fixedField_of_isOpen hopen)
   have hφE (σ : Field.absoluteGaloisGroup F) :
       φ σ = φ g ↔ AlgEquiv.restrictNormalHom E σ = AlgEquiv.restrictNormalHom E g := by
     rw [φ.eq_iff, ← hker]

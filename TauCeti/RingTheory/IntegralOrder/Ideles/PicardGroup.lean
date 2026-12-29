@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.IntegralOrder.Ideles.Basic
 public import TauCeti.RingTheory.PicardGroup.BaseChange
 import TauCeti.Algebra.Algebra.Subalgebra.Span
 import TauCeti.Algebra.Module.Lattice
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import TauCeti.RingTheory.QuasiFinite.Basic
 
 /-!

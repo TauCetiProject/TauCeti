@@ -66,9 +66,17 @@ quasi-coherent
   unit on `V`.
 * `AlgebraicGeometry.Scheme.Hom.higherDirectImageSectionsAddEquiv_naturality`: this identification
   is natural in the quasi-coherent module `M`;
+* `AlgebraicGeometry.Scheme.Hom.higherDirectImageSectionsAddEquiv_cohomologyOnRes`: it commutes
+  with restriction;
+* `AlgebraicGeometry.Scheme.Hom.cohomologyOnRes_eq_zero_of_forall_hom_eq_zero`: if `Rⁿ f_* M` has
+  no nonzero global section, every class of `Hⁿ(X, M)` restricts to zero over the inverse image of
+  an affine open of the target;
 * `AlgebraicGeometry.Scheme.Hom.cohomologyHigherDirectImageGlobalSectionsLinearEquiv`: over an
   affine base `Y` with `f : X ⟶ Y` a morphism over `Spec R`, the `R`-linear equivalence
   `Hⁿ(X, M) ≃ₗ[R] Γ(Rⁿ f_* M, ⊤)`;
+* `AlgebraicGeometry.Scheme.Hom.isIso_higherDirectImage_map_iff`: for a quasi-compact,
+  quasi-separated morphism `f` to an affine scheme, a map of quasi-coherent modules induces an
+  isomorphism on `Rⁿ f_*` exactly when it induces a bijection on `Hⁿ`;
 * `AlgebraicGeometry.Scheme.Hom.isZero_higherDirectImage_of_subsingleton_cohomology`: over an
   affine base `Y`, vanishing of `H^q(X, M)` implies `R^q f_* M = 0`.
 
@@ -443,6 +451,36 @@ lemma higherDirectImageSectionsAddEquiv_eq_presheafToSheaf {V : Y.Opens} (hV : I
   -- restricting scalars along the identity leaves the underlying maps of sections unchanged.
   rfl
 
+/-- The identification of `Hⁿ(f⁻¹ V, M)` with the sections of `Rⁿ f_* M` over an affine open `V`
+sends the restriction of a class over `f⁻¹ U`, for any open `U ≥ V`, to the restriction to `V` of
+the section over `U` defined by that class. -/
+lemma higherDirectImageSectionsAddEquiv_cohomologyOnRes {U V : Y.Opens} (hV : IsAffineOpen V)
+    (hVU : V ≤ U) (c : cohomologyOn M n (f ⁻¹ᵁ U)) :
+    f.higherDirectImageSectionsAddEquiv M n hV (cohomologyOnRes M n (f.preimage_mono hVU) c) =
+      ((f.higherDirectImage n).obj M).presheaf.map (homOfLE hVU).op
+        (((f.higherDirectImagePresheafToSheaf n).app M).app (op U)
+          ((f.higherDirectImagePresheafToPresheafIso M n).inv.app (op U) c)) := by
+  rw [higherDirectImageSectionsAddEquiv_eq_presheafToSheaf]
+  exact (congrArg _ (NatTrans.naturality_apply
+    (f.higherDirectImagePresheafToPresheafIso M n).inv (homOfLE hVU).op c)).trans
+      (PresheafOfModules.naturality_apply
+        ((f.higherDirectImagePresheafToSheaf n).app M) (homOfLE hVU).op _)
+
+/-- If `Rⁿ f_* M` has no nonzero global section, then every class of `Hⁿ(X, M)` restricts to zero
+over the inverse image of every affine open of the target. -/
+theorem cohomologyOnRes_eq_zero_of_forall_hom_eq_zero
+    (h : ∀ φ : (show Y.Modules from SheafOfModules.unit Y.ringCatSheaf) ⟶
+      (f.higherDirectImage n).obj M, φ = 0)
+    (c : cohomologyOn M n ⊤) {V : Y.Opens} (hV : IsAffineOpen V) :
+    cohomologyOnRes M n (le_top : f ⁻¹ᵁ V ≤ ⊤) c = 0 := by
+  apply (f.higherDirectImageSectionsAddEquiv M n hV).injective
+  have hS (S : Γ((f.higherDirectImage n).obj M, ⊤)) : S = 0 :=
+    ((Equiv.symm_apply_eq _).mp (h (((f.higherDirectImage n).obj M).unitHomEquivTop.symm S))).trans
+      (unitHomEquivTop_zero _)
+  refine (f.higherDirectImageSectionsAddEquiv_cohomologyOnRes M n hV le_top c).trans ?_
+  rw [map_zero]
+  exact (congrArg _ (hS _)).trans (map_zero _)
+
 /-- **Higher direct images of quasi-coherent modules are quasi-coherent.** For a quasi-compact
 quasi-separated morphism `f : X ⟶ Y` and a quasi-coherent `𝒪_X`-module `M`, every higher direct
 image `Rⁿ f_* M` is quasi-coherent. -/
@@ -541,6 +579,40 @@ theorem cohomologyHigherDirectImageGlobalSectionsLinearEquiv_naturality
       ← cohomologyOnTopBaseLinearEquiv_apply M₁ R n, LinearEquiv.apply_symm_apply]
   exact (congrArg (f.higherDirectImageSectionsAddEquiv M₂ n (isAffineOpen_top Y)) htop).trans
     (f.higherDirectImageSectionsAddEquiv_naturality n φ (isAffineOpen_top Y) x₀)
+
+/-- Let `f : X ⟶ Y` be a quasi-compact, quasi-separated morphism with `Y` affine. A morphism of
+quasi-coherent modules on `X` induces an isomorphism on `Rⁿ f_*` exactly when it induces a bijection
+on `Hⁿ`. -/
+@[simp]
+theorem isIso_higherDirectImage_map_iff {M N : X.Modules} [M.IsQuasicoherent]
+    [N.IsQuasicoherent] (φ : M ⟶ N) (n : ℕ) :
+    IsIso ((f.higherDirectImage n).map φ) ↔ Function.Bijective ((cohomologyFunctor X n).map φ) := by
+  let g := (f.higherDirectImage n).map φ
+  have h : IsIso g ↔ Function.Bijective (g.app ⊤) := by
+    have happ : ⇑((sectionsFunctor ⊤).map g).hom = g.app ⊤ :=
+      funext (sectionsFunctor_map_hom_apply ⊤ g)
+    rw [← happ]
+    exact ⟨fun _ ↦ ConcreteCategory.bijective_of_isIso ((sectionsFunctor ⊤).map g),
+      isIso_of_bijective_sectionsFunctor_map_top g⟩
+  -- Compare both maps with the action of φ on the cohomology of the top open.
+  let e (P : X.Modules) [P.IsQuasicoherent] :=
+    f.higherDirectImageSectionsAddEquiv P n (isAffineOpen_top Y)
+  have hb (P : X.Modules) := ConcreteCategory.bijective_of_isIso (cohomologyOnTopIso P n).hom
+  calc IsIso g
+    _ ↔ Function.Bijective (g.app ⊤) := h
+    _ ↔ Function.Bijective (g.app ⊤ ∘ e M) :=
+      (Function.Bijective.of_comp_iff _ (e M).bijective).symm
+    _ ↔ Function.Bijective (e N ∘ cohomologyOnMap φ n ⊤) :=
+      iff_of_eq (congrArg Function.Bijective
+        (funext (f.higherDirectImageSectionsAddEquiv_naturality n φ (isAffineOpen_top Y))).symm)
+    _ ↔ Function.Bijective (cohomologyOnMap φ n ⊤) := (e N).bijective.of_comp_iff' _
+    _ ↔ Function.Bijective ((cohomologyOnTopIso N n).hom ∘ cohomologyOnMap φ n ⊤) :=
+      ((hb N).of_comp_iff' _).symm
+    _ ↔ Function.Bijective ((cohomologyFunctor X n).map φ ∘ (cohomologyOnTopIso M n).hom) :=
+      iff_of_eq (congrArg Function.Bijective
+        (funext (cohomologyOnTopIso_hom_cohomologyOnMap M φ n)))
+    _ ↔ Function.Bijective ((cohomologyFunctor X n).map φ) :=
+      Function.Bijective.of_comp_iff _ (hb M)
 
 /-- For a quasi-compact quasi-separated morphism `f : X ⟶ Y` to an affine scheme and a
 quasi-coherent `𝒪_X`-module `M`, if `H^q(X, M)` is subsingleton then `R^q f_* M` is zero. -/

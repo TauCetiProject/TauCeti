@@ -24,6 +24,8 @@ isomorphism of isocrystals is an equivalence relation.
 * `WittVector.IsocrystalEquiv.ext`: isomorphisms that agree at every element are equal.
 * `WittVector.IsocrystalEquiv.trans_assoc`, `WittVector.IsocrystalEquiv.self_trans_symm` and the
   lemmas next to them: the laws of a groupoid.
+* `WittVector.IsocrystalEquiv.nonempty_iff_exists_linearEquiv`: isocrystals are isomorphic exactly
+  when some linear equivalence between them commutes with the Frobenius maps.
 
 Mathlib evaluates an isomorphism through `toLinearEquiv`. So the simp lemmas on `toLinearEquiv` give
 the values of the identity, the inverse and the composite.
@@ -116,5 +118,12 @@ theorem trans_assoc {V₄ : Type*} [AddCommGroup V₄] [Isocrystal p k V₄] (e 
     (e' : V₂ ≃ᶠⁱ[p, k] V₃) (e'' : V₃ ≃ᶠⁱ[p, k] V₄) :
     (e.trans e').trans e'' = e.trans (e'.trans e'') :=
   ext fun _ ↦ by simp
+
+/-- Two isocrystals are isomorphic exactly when some linear equivalence between them commutes with
+the Frobenius maps. -/
+theorem nonempty_iff_exists_linearEquiv :
+    Nonempty (V ≃ᶠⁱ[p, k] V₂) ↔ ∃ g : V ≃ₗ[K(p, k)] V₂, ∀ x, g (Φ(p, k) x) = Φ(p, k) (g x) :=
+  ⟨fun ⟨e⟩ ↦ ⟨e.toLinearEquiv, fun x ↦ (e.frob_equivariant x).symm⟩,
+    fun ⟨g, hg⟩ ↦ ⟨{ toLinearEquiv := g, frob_equivariant := fun x ↦ (hg x).symm }⟩⟩
 
 end WittVector.IsocrystalEquiv

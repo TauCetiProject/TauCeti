@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Group.End
+public import TauCeti.Combinatorics.Graph.Serre.Aut
+public import TauCeti.Combinatorics.Graph.Serre.Cycle.Forest
 public import TauCeti.Combinatorics.Graph.Serre.CyclicallyReduced
 public import TauCeti.Combinatorics.Graph.Serre.Tree
 public import TauCeti.Combinatorics.SimpleGraph.Acyclic
@@ -49,8 +52,11 @@ each dart, which is acyclic by the height criterion for simple graphs.
   `G.toSerreGraph` is (pre)connected exactly when `G` is.
 * `SimpleGraph.isAcyclic_toSerreGraph_iff`, `SimpleGraph.isTree_toSerreGraph_iff`:
   `G.toSerreGraph` is acyclic, respectively a tree, exactly when `G` is.
+* `SimpleGraph.toSerreGraphAut`: graph automorphisms of `G` as automorphisms of its Serre graph.
 * `TauCeti.SerreGraph.isAcyclic_of_forall_src_eq_le_eq`: the height criterion for acyclicity of a
   Serre graph.
+* `TauCeti.SerreGraph.isTree_iff_isTree_supportGraph_univ`: a Serre graph is a tree exactly when it
+  has no loop and no parallel darts and its simple support is a tree.
 
 ## References
 
@@ -293,6 +299,27 @@ theorem isTree_toSerreGraph_iff : G.toSerreGraph.IsTree ↔ G.IsTree := by
   rw [SerreGraph.isTree_iff, connected_toSerreGraph_iff, isAcyclic_toSerreGraph_iff,
     SimpleGraph.isTree_iff]
 
+/-- The automorphisms of a simple graph act on its Serre graph, through the vertices and the
+darts. -/
+def toSerreGraphAut : (G ≃g G) →* G.toSerreGraph.Aut where
+  toFun φ :=
+    { equivV := φ.toEquiv
+      equivE :=
+        { toFun := φ.toHom.mapDart
+          invFun := φ.symm.toHom.mapDart
+          left_inv := fun e => Dart.ext _ _ (Prod.ext (by simp) (by simp))
+          right_inv := fun e => Dart.ext _ _ (Prod.ext (by simp) (by simp)) }
+      map_src := fun _ => rfl
+      map_rev := fun _ => rfl }
+  map_one' := SerreGraph.Iso.ext (fun _ => rfl) fun _ => rfl
+  map_mul' _ _ := SerreGraph.Iso.ext (fun _ => rfl) fun _ => rfl
+
+@[simp] theorem toSerreGraphAut_equivV (φ : G ≃g G) :
+    (G.toSerreGraphAut φ).equivV = φ.toEquiv := (rfl)
+
+@[simp] theorem toSerreGraphAut_equivE_apply (φ : G ≃g G) (e : G.Dart) :
+    (G.toSerreGraphAut φ).equivE e = φ.toHom.mapDart e := (rfl)
+
 end SimpleGraph
 
 namespace TauCeti.SerreGraph
@@ -327,5 +354,35 @@ theorem isAcyclic_of_forall_src_eq_le_eq (Γ : SerreGraph) {α : Type*} [LinearO
   · obtain ⟨e, rfl, rfl⟩ := hadj.mp hab
     obtain ⟨e', he', rfl⟩ := hadj.mp hac
     exact congrArg Γ.tgt (h e e' he'.symm hb (by rwa [he']))
+
+/-- **Trees among Serre graphs and among simple graphs.** A Serre graph is a tree exactly when it
+has no loop, a dart is determined by its two ends, and the simple support of its darts is a tree. -/
+theorem isTree_iff_isTree_supportGraph_univ (Γ : SerreGraph) :
+    Γ.IsTree ↔ (∀ e, Γ.src e ≠ Γ.tgt e) ∧
+      (∀ e f, Γ.src e = Γ.src f → Γ.tgt e = Γ.tgt f → e = f) ∧
+      (Γ.supportGraph Set.univ).IsTree := by
+  -- Without loops and parallel darts, the graph is the Serre graph of its simple support.
+  have key (h₁ : ∀ e, Γ.src e ≠ Γ.tgt e)
+      (h₂ : ∀ e f, Γ.src e = Γ.src f → Γ.tgt e = Γ.tgt f → e = f) :
+      Γ.IsTree ↔ (Γ.supportGraph Set.univ).IsTree := by
+    let G := Γ.supportGraph Set.univ
+    let f (e : Γ.E) : G.Dart :=
+      ⟨(Γ.src e, Γ.tgt e), supportGraph_adj_src_tgt (Set.mem_univ e) (h₁ e)⟩
+    have hf : Function.Bijective f := by
+      refine ⟨fun e e' h => h₂ e e' (congrArg (·.fst) h) (congrArg (·.snd) h), fun d => ?_⟩
+      obtain ⟨-, ⟨e, -, h, h'⟩ | ⟨e, -, h, h'⟩⟩ := (Γ.supportGraph_adj _ _ _).1 d.adj
+      · exact ⟨e, SimpleGraph.Dart.ext _ _ (Prod.ext h h')⟩
+      · exact ⟨Γ.rev e, SimpleGraph.Dart.ext _ _
+          (Prod.ext (by simpa [f] using h') (by simpa [f] using h))⟩
+    let φ : Γ.Iso G.toSerreGraph :=
+      { equivV := Equiv.refl _
+        equivE := Equiv.ofBijective f hf
+        map_src := fun _ => rfl
+        map_rev := fun e => SimpleGraph.Dart.ext _ _ (Prod.ext (by simp [f]) (by simp [f])) }
+    exact φ.isTree_iff.trans G.isTree_toSerreGraph_iff
+  refine ⟨fun h => ?_, fun ⟨h₁, h₂, h⟩ => (key h₁ h₂).2 h⟩
+  have h₁ := h.isAcyclic.src_ne_tgt
+  have h₂ := fun e f => h.isAcyclic.eq_of_src_eq_of_tgt_eq (e := e) (f := f)
+  exact ⟨h₁, h₂, (key h₁ h₂).1 h⟩
 
 end TauCeti.SerreGraph

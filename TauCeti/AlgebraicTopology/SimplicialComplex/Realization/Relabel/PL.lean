@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Relabel.Coordinates
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.PL
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.PL.Basic
 
 /-!
 # Descending PL maps through vertex relabelings
@@ -238,6 +238,48 @@ theorem PLHomeomorphic.exists_homeomorph_realization
       rw [← hu (u.symm y), u.apply_symm_apply]
     rw [← hy, heinv]
     rfl
+
+/-- A homeomorphism of full realizations with PL coordinate formulas in both directions is a
+`PLHomeomorphic` relation between the underlying precomplexes: the converse of
+`PLHomeomorphic.exists_homeomorph_realization`. The realizations are identified with the
+polyhedra in the top complexes by the identity relabeling, which keeps barycentric coordinates. -/
+theorem PLHomeomorphic.of_homeomorph_realization {γ δ : Type*}
+    {C : AbstractSimplicialComplex γ} {D : AbstractSimplicialComplex δ}
+    (e : Realization C ≃ₜ Realization D) (f : (γ → ℝ) → (δ → ℝ)) (g : (δ → ℝ) → (γ → ℝ))
+    (hf : IsPLOn f (range fun x : Realization C => (x.val : γ → ℝ)))
+    (hg : IsPLOn g (range fun y : Realization D => (y.val : δ → ℝ)))
+    (he : ∀ x, f (x.val : γ → ℝ) = (e x).val) (heinv : ∀ y, g (y.val : δ → ℝ) = (e.symm y).val) :
+    PLHomeomorphic C.toPreAbstractSimplicialComplex D.toPreAbstractSimplicialComplex := by
+  classical
+  let rC : Realization C ≃ₜ {x : Realization (⊤ : AbstractSimplicialComplex γ) //
+      x.val.support ∈ C.toPreAbstractSimplicialComplex} :=
+    C.toPreAbstractSimplicialComplex.realizationRelabelingHomeomorph (Function.Embedding.refl γ)
+      (by rw [Function.Embedding.coe_refl]; exact map_id) rfl (le_top _)
+  let rD : Realization D ≃ₜ {x : Realization (⊤ : AbstractSimplicialComplex δ) //
+      x.val.support ∈ D.toPreAbstractSimplicialComplex} :=
+    D.toPreAbstractSimplicialComplex.realizationRelabelingHomeomorph (Function.Embedding.refl δ)
+      (by rw [Function.Embedding.coe_refl]; exact map_id) rfl (le_top _)
+  have hrC (x : Realization C) : ((rC x).val.val : γ → ℝ) = x.val := by
+    simp [rC]
+  have hrD (y : Realization D) : ((rD y).val.val : δ → ℝ) = y.val := by
+    simp [rD]
+  have hrC' (x) : ((rC.symm x).val : γ → ℝ) = x.val.val := by
+    rw [← hrC, rC.apply_symm_apply]
+  have hrD' (y) : ((rD.symm y).val : δ → ℝ) = y.val.val := by
+    rw [← hrD, rD.apply_symm_apply]
+  have hCr : realizedCoords C.toPreAbstractSimplicialComplex =
+      range fun x : Realization C => (x.val : γ → ℝ) := by
+    rw [realizedCoords, ← rC.surjective.range_comp]
+    exact congrArg range (funext hrC)
+  have hDr : realizedCoords D.toPreAbstractSimplicialComplex =
+      range fun y : Realization D => (y.val : δ → ℝ) := by
+    rw [realizedCoords, ← rD.surjective.range_comp]
+    exact congrArg range (funext hrD)
+  refine PLHomeomorphic.intro ((rC.symm.trans e).trans rD) f g (hCr ▸ hf) (hDr ▸ hg)
+    (fun x => ?_) (fun y => ?_)
+  · rw [Homeomorph.trans_apply, Homeomorph.trans_apply, hrD, ← he, hrC']
+  · rw [Homeomorph.symm_trans_apply, Homeomorph.symm_trans_apply, Homeomorph.symm_symm, hrC,
+      ← heinv, hrD']
 
 /-! ### Simplicial isomorphisms -/
 

@@ -24,7 +24,9 @@ The same scaling preserves root multiplicities
 (`Polynomial.rootMultiplicity_integralNormalization_mul`); over a field the roots of the
 normalization are exactly those of `f` multiplied by the leading coefficient
 (`Polynomial.roots_integralNormalization`), so their number of distinct roots agrees
-(`Polynomial.card_roots_toFinset_integralNormalization`).
+(`Polynomial.card_roots_toFinset_integralNormalization`). In particular, the normalization of
+an irreducible polynomial of degree other than one has no root
+(`Irreducible.eval_integralNormalization_ne_zero`).
 `Polynomial.integralNormalization_eq_prod_X_sub_C` transports a complete linear
 factorization, including repeated roots, to the normalized polynomial over any commutative ring.
 `Polynomial.Monic.integralNormalization_C_mul` gives the underlying scalar-multiple identity
@@ -129,6 +131,15 @@ theorem card_roots_toFinset_integralNormalization [DecidableEq F] (p : F[X]) :
   · simp
   rw [roots_integralNormalization, Multiset.toFinset_map,
     Finset.card_image_of_injective _ (mul_right_injective₀ (leadingCoeff_ne_zero.2 hp))]
+
+/-- Over a field, the integral normalization of an irreducible polynomial of degree other than one
+has no root. -/
+theorem _root_.Irreducible.eval_integralNormalization_ne_zero {p : F[X]} (hirr : Irreducible p)
+    (hdeg : p.natDegree ≠ 1) (z : F) : p.integralNormalization.eval z ≠ 0 := by
+  have h := roots_integralNormalization p
+  rw [roots_eq_zero_of_irreducible_of_natDegree_ne_one hirr hdeg, Multiset.map_zero,
+    roots_eq_zero_iff_not_isRoot (monic_integralNormalization hirr.ne_zero).ne_zero] at h
+  exact h z
 
 end Field
 

@@ -93,29 +93,9 @@ namespace TauCeti.Isogeny
 
 variable {F : Type*} [Field F] [DecidableEq F] (W : WeierstrassCurve F) [W.IsElliptic]
 
-omit [DecidableEq F] [W.IsElliptic] in
-/-- **Clearing the denominator of a coordinate difference.** A pulled-back coordinate is a quotient
-of coordinate-ring classes; subtracting a constant keeps the denominator and shifts the numerator by
-that constant times it. Both coordinate valuations below are this one identity, read off at the
-`x`- and the `y`-coordinate. -/
-private theorem sub_algebraMap_eq_div {a : W.toAffine.FunctionField} {p q : F[X][Y]}
-    (hq : algebraMap W.toAffine.CoordinateRing W.toAffine.FunctionField
-      (CoordinateRing.mk W.toAffine q) ≠ 0)
-    (ha : a = algebraMap W.toAffine.CoordinateRing W.toAffine.FunctionField
-        (CoordinateRing.mk W.toAffine p) /
-      algebraMap W.toAffine.CoordinateRing W.toAffine.FunctionField
-        (CoordinateRing.mk W.toAffine q))
-    (c : F) :
-    a - algebraMap F W.toAffine.FunctionField c =
-      algebraMap W.toAffine.CoordinateRing W.toAffine.FunctionField
-          (CoordinateRing.mk W.toAffine (p - C (C c) * q)) /
-        algebraMap W.toAffine.CoordinateRing W.toAffine.FunctionField
-          (CoordinateRing.mk W.toAffine q) := by
-  rw [ha, div_sub' hq, ← algebraMap_mk_C_C, map_sub, map_mul, map_sub, map_mul, mul_comm]
-
 /-- `[n]*y − y'` vanishes at `P` when `n • P = (x', y')`. -/
 private theorem valuation_pointPlace_mulByIntY_sub_lt_one {x y : F} (h : W.toAffine.Nonsingular x y)
-    {n : ℤ} (hn : psiFunctionField W n ≠ 0) {x' y' : F} (h' : W.toAffine.Nonsingular x' y')
+    {n : ℤ} {x' y' : F} (h' : W.toAffine.Nonsingular x' y')
     (hnP : n • Affine.Point.some x y h = Affine.Point.some x' y' h') :
     (CoordinateRing.pointPlace h.left).valuation W.toAffine.FunctionField
         (mulByIntY W n - algebraMap F W.toAffine.FunctionField y') < 1 := by
@@ -124,25 +104,23 @@ private theorem valuation_pointPlace_mulByIntY_sub_lt_one {x y : F} (h : W.toAff
       algebraMap W.toAffine.CoordinateRing W.toAffine.FunctionField
         (CoordinateRing.mk W.toAffine ((W.ψ n) ^ 3)) := by
     rw [map_pow, map_pow, ← psiFunctionField_def]
-  rw [sub_algebraMap_eq_div W (p := W.ω n) (hpsi3 ▸ pow_ne_zero 3 hn)
-    (by rw [mulByIntY_def, omegaFunctionField_def, hpsi3]) y']
-  refine CoordinateRing.valuation_pointPlace_div_lt_one _ h.left
-    (by rw [evalEval_pow]; exact pow_ne_zero 3 hψ) ?_
-  rw [evalEval_sub, evalEval_mul, evalEval_pow, evalEval_C, eval_C,
-    ← W.mul_evalEval_ψ_cube_eq_evalEval_ω_of_zsmul h h' hnP, sub_self]
+  have hψ3 : ((W.ψ n) ^ 3).evalEval x y ≠ 0 := by rw [evalEval_pow]; exact pow_ne_zero 3 hψ
+  have hy : (W.ω n).evalEval x y / ((W.ψ n) ^ 3).evalEval x y = y' := by
+    rw [div_eq_iff hψ3, evalEval_pow, W.mul_evalEval_ψ_cube_eq_evalEval_ω_of_zsmul h h' hnP]
+  rw [mulByIntY_def, omegaFunctionField_def, hpsi3, ← hy]
+  exact CoordinateRing.valuation_pointPlace_div_sub_lt_one _ h.left hψ3
 
 /-- `[n]*x` takes the value `x'` at `P` when `n • P = (x', y')`. -/
 private theorem valuation_pointPlace_mulByIntX_sub_lt_one {x y : F} (h : W.toAffine.Nonsingular x y)
-    {n : ℤ} (hn : psiFunctionField W n ≠ 0) {x' y' : F} (h' : W.toAffine.Nonsingular x' y')
+    {n : ℤ} {x' y' : F} (h' : W.toAffine.Nonsingular x' y')
     (hnP : n • Affine.Point.some x y h = Affine.Point.some x' y' h') :
     (CoordinateRing.pointPlace h.left).valuation W.toAffine.FunctionField
         (mulByIntX W n - algebraMap F W.toAffine.FunctionField x') < 1 := by
   have hΨ := eval_ΨSq_ne_zero_of_zsmul_ne_zero W h (hnP.trans_ne (Affine.Point.some_ne_zero h'))
-  rw [sub_algebraMap_eq_div W (p := C (W.Φ n)) (psiFunctionField_sq W n ▸ pow_ne_zero 2 hn)
-    (by rw [mulByIntX_def, phiFunctionField_def, CoordinateRing.mk_φ, psiFunctionField_sq]) x']
-  refine CoordinateRing.valuation_pointPlace_div_lt_one _ h.left (by rwa [evalEval_C]) ?_
-  rw [evalEval_sub, evalEval_mul, evalEval_C, evalEval_C, evalEval_C, eval_C,
-    ← mul_eval_ΨSq_eq_eval_Φ_of_zsmul W h h' hnP, sub_self]
+  have hx : (C (W.Φ n)).evalEval x y / (C (W.ΨSq n)).evalEval x y = x' := by
+    rw [evalEval_C, evalEval_C, div_eq_iff hΨ, mul_eval_ΨSq_eq_eval_Φ_of_zsmul W h h' hnP]
+  rw [mulByIntX_def, phiFunctionField_def, CoordinateRing.mk_φ, psiFunctionField_sq, ← hx]
+  exact CoordinateRing.valuation_pointPlace_div_sub_lt_one _ h.left (by rwa [evalEval_C])
 
 /-- Step 2: the comap of the place of `P` is at most `1` on the whole coordinate ring. -/
 private theorem comap_algebraMap_coordinateRing_le_one {x y : F}
@@ -188,7 +166,7 @@ theorem isEquiv_comap_pointPlace {x y : F} (h : W.toAffine.Nonsingular x y) {n :
     simp only [algebraMap_XClass, map_sub, fieldPullback_mulByIntIsogeny_genericX,
       AlgHom.commutes]
   have hz1 : u z ≠ 1 := by
-    rw [huz]; exact (valuation_pointPlace_mulByIntX_sub_lt_one W h hn h' hnP).ne
+    rw [huz]; exact (valuation_pointPlace_mulByIntX_sub_lt_one W h h' hnP).ne
   have hz0 : u z ≠ 0 := by
     rw [huz]; exact (Valuation.ne_zero_iff v).mpr (mulByIntX_sub_algebraMap_ne_zero W hn x')
   have : u.IsNontrivial := ⟨z, hz0, hz1⟩
@@ -196,7 +174,7 @@ theorem isEquiv_comap_pointPlace {x y : F} (h : W.toAffine.Nonsingular x y) {n :
     W.toAffine.CoordinateRing u (comap_algebraMap_coordinateRing_le_one W h hn hP0)
   have hmemX : CoordinateRing.XClass W.toAffine x' ∈ Q.asIdeal := by
     rw [hQmem, ← hzdef, huz]
-    exact valuation_pointPlace_mulByIntX_sub_lt_one W h hn h' hnP
+    exact valuation_pointPlace_mulByIntX_sub_lt_one W h h' hnP
   have hmemY : CoordinateRing.YClass W.toAffine (C y') ∈ Q.asIdeal := by
     -- `YClass (C y')` is `y - y'`, so its pullback is `[n]*y - y'`
     have hY : (mulByIntIsogeny W hn).fieldPullback (algebraMap W.toAffine.CoordinateRing
@@ -205,7 +183,7 @@ theorem isEquiv_comap_pointPlace {x y : F} (h : W.toAffine.Nonsingular x y) {n :
       simp only [algebraMap_YClass, map_sub, fieldPullback_mulByIntIsogeny_genericY,
         AlgHom.commutes]
     rw [hQmem, Valuation.comap_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hY]
-    exact valuation_pointPlace_mulByIntY_sub_lt_one W h hn h' hnP
+    exact valuation_pointPlace_mulByIntY_sub_lt_one W h h' hnP
   rw [← CoordinateRing.eq_pointPlace_of_mem_asIdeal h'.left hmemX hmemY]
   exact hQu.symm
 

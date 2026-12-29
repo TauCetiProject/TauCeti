@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.IsPrimePow
 public import Mathlib.Algebra.Polynomial.SpecificDegree
 public import Mathlib.RingTheory.Polynomial.GaussLemma
 import TauCeti.Algebra.Polynomial.SpecificDegree
@@ -26,12 +27,19 @@ monic quadratic factors, in the domain itself.
 ## Main definitions
 
 * `Polynomial.monicIrreduciblesOfDegree`: the monic irreducible polynomials of degree `d`.
+* `TauCeti.Polynomial.MonicIrreducible`: the type of monic irreducible polynomials.
+* `TauCeti.Polynomial.monicIrreducibleX`, `TauCeti.Polynomial.monicIrreducibleXSubC`: the
+  polynomials `X` and `X - C a` over a domain, as elements of this type.
 
 ## Main results
 
 * `Polynomial.mem_monicIrreduciblesOfDegree_iff`: the defining membership condition.
 * `Polynomial.finite_monicIrreduciblesOfDegree`: over a finite coefficient ring there are
   finitely many.
+* `TauCeti.Polynomial.monicIrreducible_dvd_iff_eq`: a monic irreducible polynomial divides another
+  one exactly when they are equal.
+* `TauCeti.Polynomial.isCoprime_of_monicIrreducible_ne`: distinct monic irreducible polynomials over
+  a field are coprime.
 * `TauCeti.finite_monicIrreducible_natDegree_le`: over a finite semiring there are finitely many
   monic irreducibles of bounded degree.
 * `TauCeti.ncard_setOf_monicIrreducible_natDegree_eq`: counting the monic irreducibles of degree
@@ -60,6 +68,9 @@ monic quadratic factors, in the domain itself.
 * `Polynomial.Monic.exists_monic_mul_eq_irreducible_map`: a monic polynomial of positive degree
   over an integrally closed domain has a monic factor, with monic cofactor, that is irreducible
   over the fraction field.
+* `Polynomial.Monic.isPrimePow_map_fraction_map_iff`: a monic polynomial over an integrally
+  closed domain is a prime power over the fraction field iff it is a positive power of a
+  monic irreducible over the domain.
 -/
 
 public section
@@ -232,6 +243,53 @@ open _root_.Polynomial
 /-- Monic irreducible polynomials over a semiring. -/
 abbrev MonicIrreducible (R : Type*) [Semiring R] := {q : R[X] // q.Monic ∧ Irreducible q}
 
+/-- A monic irreducible polynomial divides another one exactly when they are equal. -/
+theorem monicIrreducible_dvd_iff_eq {R : Type*} [Semiring R] {p q : MonicIrreducible R} :
+    p.val ∣ q.val ↔ p = q :=
+  ⟨fun h ↦ Subtype.ext <| eq_of_monic_of_associated p.property.1 q.property.1 <|
+    p.property.2.associated_of_dvd q.property.2 h, fun h ↦ h ▸ dvd_rfl⟩
+
+/-- Distinct monic irreducible polynomials over a field are coprime. -/
+theorem isCoprime_of_monicIrreducible_ne {K : Type*} [Field K] {p q : MonicIrreducible K}
+    (h : p ≠ q) : IsCoprime p.val q.val :=
+  p.property.2.coprime_iff_not_dvd.2 (mt monicIrreducible_dvd_iff_eq.1 h)
+
+section Domain
+
+variable (R : Type*) [CommRing R] [IsDomain R]
+
+/-- The polynomial `X` over a domain, as a monic irreducible polynomial. -/
+noncomputable def monicIrreducibleX : MonicIrreducible R :=
+  ⟨X, monic_X, irreducible_X⟩
+
+/-- The polynomial underlying `monicIrreducibleX R` is `X`. -/
+@[simp]
+theorem val_monicIrreducibleX : (monicIrreducibleX R).val = X :=
+  (rfl)
+
+variable {R}
+
+/-- The polynomial `X - C a` over a domain, as a monic irreducible polynomial. -/
+noncomputable def monicIrreducibleXSubC (a : R) : MonicIrreducible R :=
+  ⟨X - C a, monic_X_sub_C a, irreducible_X_sub_C a⟩
+
+/-- The polynomial underlying `monicIrreducibleXSubC a` is `X - C a`. -/
+@[simp]
+theorem val_monicIrreducibleXSubC (a : R) : (monicIrreducibleXSubC a).val = X - C a :=
+  (rfl)
+
+/-- At `a = 0` the monic irreducible polynomial `X - C a` is `X`. -/
+@[simp]
+theorem monicIrreducibleXSubC_zero : monicIrreducibleXSubC (0 : R) = monicIrreducibleX R :=
+  Subtype.ext <| by simp
+
+/-- The monic irreducible polynomials `X - C a` are distinct for distinct `a`. -/
+theorem monicIrreducibleXSubC_injective :
+    Function.Injective (monicIrreducibleXSubC : R → MonicIrreducible R) := fun a b h ↦ by
+  simpa using congrArg Subtype.val h
+
+end Domain
+
 variable (R : Type*) [Semiring R]
 
 /-- The degree-`d` stratum of monic irreducibles is equivalent to the subtype of
@@ -317,6 +375,33 @@ theorem exists_monic_mul_eq_irreducible_map {f : R[X]} (hf : f.Monic) (hdeg : f.
     hinj <| by rw [← leadingCoeff_map_of_injective hinj, hg, hGm.leadingCoeff, map_one]
   obtain ⟨q, rfl⟩ := hf.dvd_of_fraction_map_dvd_fraction_map hgm (hg ▸ hGdvd)
   exact ⟨g, q, hgm, hgm.of_mul_monic_left hf, rfl, hg ▸ hGirr⟩
+
+/-- A monic polynomial over an integrally closed domain is a prime power over the fraction
+field exactly when it is a positive power of a monic irreducible over the domain. -/
+theorem isPrimePow_map_fraction_map_iff {R : Type*} [CommRing R] [IsIntegrallyClosed R]
+    (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K] {P : R[X]} (hP : P.Monic) :
+    IsPrimePow (P.map (algebraMap R K)) ↔
+      ∃ (g : R[X]) (n : ℕ), g.Monic ∧ Irreducible g ∧ 0 < n ∧ g ^ n = P := by
+  constructor
+  · intro h
+    have hdeg : P.natDegree ≠ 0 := fun h₀ =>
+      h.ne_one (by rw [eq_one_of_monic_natDegree_zero hP h₀, Polynomial.map_one])
+    obtain ⟨g, q, hgm, -, hgq, hgi⟩ := hP.exists_monic_mul_eq_irreducible_map K hdeg
+    obtain ⟨f, n, hf, hn, he⟩ := h
+    have hdvd : g.map (algebraMap R K) ∣ f ^ n := by
+      rw [he, ← hgq, Polynomial.map_mul]
+      exact dvd_mul_right _ _
+    have hassoc := hgi.associated_of_dvd hf.irreducible (hgi.prime.dvd_of_dvd_pow hdvd)
+    refine ⟨g, n, hgm, hgm.irreducible_iff_irreducible_map_fraction_map.mpr hgi,
+      hn, map_injective _ (IsFractionRing.injective R K) ?_⟩
+    rw [Polynomial.map_pow]
+    apply eq_of_monic_of_associated ((hgm.map _).pow n) (hP.map _)
+    rw [← he]
+    exact hassoc.pow_pow
+  · rintro ⟨g, n, hg, hi, hn, rfl⟩
+    rw [Polynomial.map_pow]
+    exact ⟨_, n, irreducible_iff_prime.mp
+      (hg.irreducible_iff_irreducible_map_fraction_map.mp hi), hn, rfl⟩
 
 end Polynomial.Monic
 

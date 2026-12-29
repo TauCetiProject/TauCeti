@@ -46,33 +46,14 @@ theorem distribHaarChar_inv_eq_relIndex_div (g : G) (K : AddSubgroup A)
     simpa only [hU_def, AddSubgroup.coe_pointwise_smul] using ho.smul g
   have hUc : IsCompact (U : Set A) := by
     simpa only [hU_def, AddSubgroup.coe_pointwise_smul] using hc.smul g
-  -- Compare both subgroups with their intersection `U ⊓ K`, which is compact open.
-  have hIo : IsOpen ((U ⊓ K : AddSubgroup A) : Set A) := hUo.inter ho
-  have : (U ⊓ K).IsFiniteRelIndex K :=
-    ⟨AddSubgroup.relIndex_ne_zero_of_isOpen_of_isCompact hIo hc⟩
-  have : (U ⊓ K).IsFiniteRelIndex U :=
-    ⟨AddSubgroup.relIndex_ne_zero_of_isOpen_of_isCompact hIo hUc⟩
-  have hK := AddSubgroup.relIndex_mul_measure_of_le (inf_le_right : U ⊓ K ≤ K) ho.measurableSet
-    hIo.measurableSet μ
-  have hU := AddSubgroup.relIndex_mul_measure_of_le (inf_le_left : U ⊓ K ≤ U) hUo.measurableSet
-    hIo.measurableSet μ
-  rw [AddSubgroup.inf_relIndex_right] at hK
-  rw [AddSubgroup.inf_relIndex_left] at hU
-  have hI0 : μ (U ⊓ K : AddSubgroup A) ≠ 0 := (hIo.measure_pos μ ⟨0, (U ⊓ K).zero_mem⟩).ne'
-  have hIt : μ (U ⊓ K : AddSubgroup A) ≠ ∞ :=
-    ne_top_of_le_ne_top hc.measure_ne_top (measure_mono inf_le_right)
   have hscaled : μ U = (distribHaarChar A g : ℝ≥0∞) * μ K := by
     simpa only [hU_def, AddSubgroup.coe_pointwise_smul] using
       (distribHaarChar_mul μ g (K : Set A)).symm
-  have hmul : (K.relIndex U : ℝ≥0) = distribHaarChar A g * (U.relIndex K : ℝ≥0) := by
-    have H := congrArg (fun z : ℝ≥0∞ ↦ (z / μ (U ⊓ K : AddSubgroup A)).toNNReal)
-      (hU.trans (hscaled.trans (congrArg (_ * ·) hK.symm)))
-    simpa only [← mul_assoc, ENNReal.mul_div_cancel_right hI0 hIt, ENNReal.toNNReal_mul,
-      ENNReal.toNNReal_natCast, ENNReal.toNNReal_coe] using H
-  have hne : (K.relIndex U : ℝ≥0) ≠ 0 := by
-    exact_mod_cast AddSubgroup.relIndex_ne_zero_of_isOpen_of_isCompact ho hUc
-  have hg := (distribHaarChar_pos (A := A) (g := g)).ne'
-  rw [eq_div_iff hne, hmul, ← mul_assoc, inv_mul_cancel₀ hg, one_mul]
+  rw [AddSubgroup.eq_indexRatio_of_measure_eq (.of_isCompact_of_isOpen hUc hUo hc ho)
+    ho.measurableSet hUo.measurableSet μ (ho.measure_pos μ ⟨0, K.zero_mem⟩).ne' hc.measure_ne_top
+    hscaled, ← NNRat.cast_inv,
+    AddSubgroup.inv_indexRatio, AddSubgroup.indexRatio_def, NNRat.cast_div, NNRat.cast_natCast,
+    NNRat.cast_natCast]
 
 /-- For an automorphism taking a compact open subgroup into itself, the inverse scaling
 factor is the ordinary finite index of its image. -/

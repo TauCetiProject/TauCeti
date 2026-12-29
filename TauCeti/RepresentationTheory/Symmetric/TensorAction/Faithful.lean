@@ -13,12 +13,16 @@ public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Basic
 # How faithfully the symmetric group acts on a tensor power
 
 The symmetric group `S_d` acts on `(Rⁿ)^{⊗d}` by permuting tensor factors, and that action
-extends to an algebra map `R[S_d] → End((Rⁿ)^{⊗d})`.  Over a nontrivial commutative ring, this
-file measures how much of `R[S_d]` survives: the algebra map is injective **exactly** when `d ≤ n`.
+extends to an algebra map `R[S_d] → End((Rⁿ)^{⊗d})`.  Over a nontrivial commutative semiring,
+the algebra map is injective **exactly** when `d ≤ n`.
 
-Above the threshold the tensor power is too small to separate permutations linearly.  For `n < d`
-every monomial basis vector of `(Rⁿ)^{⊗d}` repeats one of its factors, so the full antisymmetrizer
-`∑_σ sgn(σ) σ` acts as `0` over every commutative ring, and is nonzero when the ring is nontrivial.
+For `n < d` the sums of the even and odd permutations act alike, although the identity has
+coefficient `1` in the first sum and `0` in the second.  Each monomial basis vector repeats a
+factor, so some transposition fixes it.  Right multiplication by that transposition pairs each
+even permutation with an odd one acting the same way on this vector.
+
+Over a commutative ring we can subtract the two sums: the full antisymmetrizer
+`∑_σ sgn(σ) σ` acts as `0` for `n < d`, and is nonzero when the ring is nontrivial.
 This is why Schur--Weyl duality is stated for the *image* of `R[S_d]` in
 `End((Rⁿ)^{⊗d})` rather than for `R[S_d]` itself.  More generally, the signed sum over any
 subgroup containing all transpositions of more than `n` tensor places acts as `0`, which puts the
@@ -39,8 +43,8 @@ functions `Fin d → Fin n`, on which a permutation acts by precomposition with 
 * `TauCeti.permTensorActionAlgHom_subgroupCharSum_sign_eq_zero`: the signed sum over a subgroup
   containing every transposition of more than `n` tensor places acts by zero, over every
   commutative ring.
-* `TauCeti.permTensorActionAlgHom_injective_iff`: the algebra map `R[S_d] → End((Rⁿ)^{⊗d})` is
-  injective if and only if `d ≤ n`.
+* `TauCeti.permTensorActionAlgHom_injective_iff`: over a nontrivial commutative semiring, the
+  algebra map `R[S_d] → End((Rⁿ)^{⊗d})` is injective if and only if `d ≤ n`.
 * `TauCeti.permTensorAction_injective_iff`: the permutation representation itself is faithful if
   and only if `2 ≤ n` or `d ≤ 1`.
 -/
@@ -59,36 +63,22 @@ variable (R : Type u) (n d : ℕ) [CommSemiring R]
 
 variable {R n d}
 
-/-- Precomposing an injective function with the inverses of the permutations of its domain
-separates those permutations. -/
-private theorem comp_perm_symm_injective {ι κ : Type*} {f : ι → κ} (hf : Function.Injective f) :
-    Function.Injective fun σ : Equiv.Perm ι => fun i => f (σ.symm i) := by
-  intro σ τ h
-  have hsymm : σ.symm = τ.symm := Equiv.ext fun i => hf (congrFun h i)
-  simpa using congrArg Equiv.symm hsymm
-
 /-- An injective index function makes the monomial basis read the coefficients of a group-algebra
 element off the image of its basis vector: this is the mechanism behind faithfulness. -/
-theorem repr_permTensorActionAlgHom_apply_tensorPowerBasis
+theorem repr_permTensorActionAlgHom_tensorPowerBasis_of_injective
     (a : MonoidAlgebra R (Equiv.Perm (Fin d))) {f : Fin d → Fin n} (hf : Function.Injective f)
     (ρ : Equiv.Perm (Fin d)) :
     (tensorPowerBasis R n d).repr
         (permTensorActionAlgHom R n d a (tensorPowerBasis R n d f))
         (fun i => f (ρ.symm i)) = a.coeff ρ := by
-  classical
-  rw [permTensorActionAlgHom_apply_tensorPowerBasis, map_sum, sum_apply]
-  have hterm : ∀ σ ∈ a.coeff.support,
-      ((tensorPowerBasis R n d).repr
-          (a.coeff σ • tensorPowerBasis R n d fun i => f (σ.symm i))) (fun i => f (ρ.symm i)) =
-        if σ = ρ then a.coeff σ else 0 := by
-    intro σ _
-    rw [map_smul, Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one,
-      Finsupp.single_apply]
-    exact if_congr ⟨fun hc => (comp_perm_symm_injective hf hc).symm, fun hc => by rw [hc]⟩ rfl rfl
-  rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq' a.coeff.support ρ]
-  by_cases hρ : ρ ∈ a.coeff.support
-  · rw [ite_eq_left hρ]
-  · rw [ite_eq_right hρ, Finsupp.notMem_support_iff.mp hρ]
+  -- The only permutation carrying `f` to `f ∘ ρ⁻¹` is `ρ`.
+  have hρ : (Finset.univ.filter fun σ : Equiv.Perm (Fin d) => ∀ k, f (ρ.symm (σ k)) = f k) =
+      {ρ} := by
+    ext σ
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+    refine ⟨fun h => Equiv.ext fun k => ?_, fun h k => by simp [h]⟩
+    simpa using congrArg ρ (hf (h k))
+  rw [repr_permTensorActionAlgHom_tensorPowerBasis, hρ, Finset.sum_singleton]
 
 /-- **Faithfulness of the symmetric-group image.**  If the tensor degree does not exceed the
 dimension, the algebra map `R[S_d] → End((Rⁿ)^{⊗d})` is injective. -/
@@ -97,8 +87,51 @@ theorem permTensorActionAlgHom_injective_of_le (h : d ≤ n) :
   intro a b hab
   rw [← MonoidAlgebra.coeff_inj]
   ext ρ
-  rw [← repr_permTensorActionAlgHom_apply_tensorPowerBasis a (Fin.castLE_injective h) ρ,
-    ← repr_permTensorActionAlgHom_apply_tensorPowerBasis b (Fin.castLE_injective h) ρ, hab]
+  rw [← repr_permTensorActionAlgHom_tensorPowerBasis_of_injective a (Fin.castLE_injective h) ρ,
+    ← repr_permTensorActionAlgHom_tensorPowerBasis_of_injective b (Fin.castLE_injective h) ρ, hab]
+
+variable (R) in
+private theorem exists_swap_fixing_tensorPowerBasis (f : Fin d → Fin n) {X : Finset (Fin d)}
+    (hX : n < X.card) :
+    ∃ i ∈ X, ∃ j ∈ X, i ≠ j ∧
+      permTensorAction R n d (Equiv.swap i j) (tensorPowerBasis R n d f) =
+        tensorPowerBasis R n d f := by
+  obtain ⟨i, hi, j, hj, hij, hfij⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to
+    (t := Finset.univ) (by simpa using hX) (f := f) fun _ _ => Finset.mem_coe.2 (Finset.mem_univ _)
+  refine ⟨i, hi, j, hj, hij, ?_⟩
+  rw [permTensorAction_tensorPowerBasis, Equiv.symm_swap]
+  exact congrArg _ (funext (Equiv.apply_swap_eq_self hfij))
+
+/-- **Non-faithfulness above the threshold.**  Over a nontrivial commutative semiring, the
+algebra map `R[S_d] → End((Rⁿ)^{⊗d})` is not injective when `n < d`. -/
+theorem permTensorActionAlgHom_not_injective_of_lt [Nontrivial R] (h : n < d) :
+    ¬Function.Injective (permTensorActionAlgHom R n d) := by
+  classical
+  intro hinj
+  let a (s : ℤˣ) := ∑ σ ∈ Equiv.Perm.ofSign (α := Fin d) s, MonoidAlgebra.of R _ σ
+  have heq : a 1 = a (-1) := by
+    apply hinj
+    refine (tensorPowerBasis R n d).ext fun f => ?_
+    obtain ⟨i, -, j, -, hij, hfix⟩ :=
+      exists_swap_fixing_tensorPowerBasis R f (X := Finset.univ) (by simpa using h)
+    simp only [a, map_sum, permTensorActionAlgHom_of, LinearMap.sum_apply]
+    refine Finset.sum_equiv (Equiv.mulRight (Equiv.swap i j)) ?_ ?_
+    · intro σ
+      simp [Equiv.Perm.sign_swap hij]
+    · intro σ _
+      rw [Equiv.coe_mulRight, map_mul, mul_apply_eq_comp, hfix]
+  have hone := congrArg (fun x : MonoidAlgebra R (Equiv.Perm (Fin d)) => x.coeff 1) heq
+  simp [a, MonoidAlgebra.coeff_sum, sum_apply, Finsupp.single_apply,
+    show (1 : ℤˣ) ≠ -1 by decide] at hone
+
+/-- **The faithfulness threshold.**  Over a nontrivial commutative semiring, the algebra map
+`R[S_d] → End((Rⁿ)^{⊗d})` is injective exactly when the tensor degree does not exceed the
+dimension. -/
+@[simp]
+theorem permTensorActionAlgHom_injective_iff [Nontrivial R] :
+    Function.Injective (permTensorActionAlgHom R n d) ↔ d ≤ n :=
+  ⟨fun hinj => not_lt.mp fun h => permTensorActionAlgHom_not_injective_of_lt h hinj,
+    permTensorActionAlgHom_injective_of_le⟩
 
 end CommSemiring
 
@@ -118,13 +151,10 @@ theorem permTensorActionAlgHom_subgroupCharSum_sign_eq_zero {H : Subgroup (Equiv
         (subgroupCharSum ((Units.coeHom R).comp (signLinearCharacter R (Fin d))) H) = 0 := by
   classical
   refine (tensorPowerBasis R n d).ext fun f => ?_
-  obtain ⟨i, hi, j, hj, hij, hfij⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to
-    (t := Finset.univ) (by simpa using hX) (f := f) fun _ _ => Finset.mem_coe.2 (Finset.mem_univ _)
+  obtain ⟨i, hi, j, hj, hij, hfix⟩ := exists_swap_fixing_tensorPowerBasis R f hX
   rw [LinearMap.zero_apply, permTensorActionAlgHom_def]
-  refine asAlgebraHom_subgroupCharSum_apply_eq_zero_of_orderOf_eq_two _ _ _ (hH i hi j hj)
-    (Equiv.Perm.IsSwap.orderOf ⟨i, j, hij, rfl⟩) (by simp [signLinearCharacter_swap hij]) ?_
-  rw [permTensorAction_tensorPowerBasis, Equiv.symm_swap]
-  exact congrArg _ (funext (Equiv.apply_swap_eq_self hfij))
+  exact asAlgebraHom_subgroupCharSum_apply_eq_zero_of_orderOf_eq_two _ _ _ (hH i hi j hj)
+    (Equiv.Perm.IsSwap.orderOf ⟨i, j, hij, rfl⟩) (by simp [signLinearCharacter_swap hij]) hfix
 
 /-- **The antisymmetrizer dies below the threshold.**  If the dimension is smaller than the tensor
 degree, then every monomial basis vector of `(Rⁿ)^{⊗d}` repeats a factor, and the full
@@ -141,27 +171,6 @@ theorem permTensorActionAlgHom_sum_sign_eq_zero (h : n < d) :
   rw [← htop]
   exact permTensorActionAlgHom_subgroupCharSum_sign_eq_zero (X := Finset.univ) (by simpa using h)
     fun _ _ _ _ => Subgroup.mem_top _
-
-/-- **Non-faithfulness above the threshold.**  If the dimension is smaller than the tensor degree,
-the algebra map `R[S_d] → End((Rⁿ)^{⊗d})` has a nonzero kernel, so the symmetric-group image is a
-proper quotient of the group algebra. -/
-theorem permTensorActionAlgHom_not_injective_of_lt [Nontrivial R] (h : n < d) :
-    ¬Function.Injective (permTensorActionAlgHom R n d) := by
-  classical
-  intro hinj
-  have hzero : (∑ σ : Equiv.Perm (Fin d), MonoidAlgebra.single σ ((Equiv.Perm.sign σ : ℤ) : R))
-      = 0 := by
-    refine hinj ?_
-    rw [permTensorActionAlgHom_sum_sign_eq_zero h, map_zero]
-  have hone := congrArg (fun x : MonoidAlgebra R (Equiv.Perm (Fin d)) => x.coeff 1) hzero
-  simp [MonoidAlgebra.coeff_sum, sum_apply, Finsupp.single_apply] at hone
-
-/-- **The faithfulness threshold.**  The algebra map `R[S_d] → End((Rⁿ)^{⊗d})` is injective
-exactly when the tensor degree does not exceed the dimension. -/
-theorem permTensorActionAlgHom_injective_iff [Nontrivial R] :
-    Function.Injective (permTensorActionAlgHom R n d) ↔ d ≤ n :=
-  ⟨fun hinj => not_lt.mp fun h => permTensorActionAlgHom_not_injective_of_lt h hinj,
-    permTensorActionAlgHom_injective_of_le⟩
 
 end CommRing
 

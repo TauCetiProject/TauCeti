@@ -10,6 +10,7 @@ public import Mathlib.Probability.Kernel.WithDensity
 
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -26,9 +27,12 @@ members of concrete families of distributions.
   compute images of tilts of Lebesgue measure under dilations.
 * `MeasureTheory.Measure.tilted_add_const`: adding a constant to the potential does not change
   the tilt.
+* `MeasureTheory.Measure.smul_le_and_le_smul_tilted`: tilting a finite measure by a function with
+  values in `[a, b]` gives a measure comparable to it.
 * `MeasureTheory.Measure.pi_tilted`: tilting each factor of a finite product measure is tilting
   the product by the sum of the coordinate potentials, so that a coordinatewise tilt of the
   single-site measures of a lattice field is a tilt of its product law.
+  `MeasureTheory.Measure.prod_tilted` is the same statement for a product of two measures.
 * `MeasureTheory.Measure.tilted_eq_withDensity_of_isProbabilityMeasure`: a probability measure
   with density `c * exp f` is the tilt by `f`, which identifies a tilt with a named law given by
   its normalized density.
@@ -192,14 +196,18 @@ theorem map_tilted {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
   exact map_withDensity_comp hf.aemeasurable ((hg.exp.div_const _).ennreal_ofReal).aemeasurable
 
 /-- **Tilts of the factors of a finite product.** Tilting each factor `μ i` of a finite product
-of σ-finite measures by `f i` is tilting the product measure by `x ↦ ∑ i, f i (x i)`. No
-integrability is needed: if some `exp ∘ f i` is not integrable, both sides are zero. -/
+of σ-finite measures by `f i` is tilting the product measure by `x ↦ ∑ i, f i (x i)`. Neither
+measurability nor integrability is needed: if some `exp ∘ f i` is not integrable, both sides are
+zero.
+
+Adapted from LML (https://github.com/anhhuyalex/LML at commit
+f5adb9c714b7b0527d02aa8de8c77786ab12a332, Apache 2.0), file
+`LeanMachineLearning/ForMathlib/Probability/Gibbs/ReplicaProduct.lean`
+(`Measure.pi_tilted_eq_tilted_sum`). -/
 theorem pi_tilted {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
-    (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] {f : ∀ i, α i → ℝ}
-    (hf : ∀ i, AEMeasurable (f i) (μ i)) :
+    (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (f : ∀ i, α i → ℝ) :
     Measure.pi (fun i ↦ (μ i).tilted (f i)) = (Measure.pi μ).tilted fun x ↦ ∑ i, f i (x i) := by
-  simp_rw [Measure.tilted]
-  rw [TauCeti.pi_withDensity₀ μ fun i ↦ by fun_prop]
+  rw [TauCeti.pi_tilted_eq_withDensity, Measure.tilted]
   congr with x
   have hnorm : ∫ x, exp (∑ i, f i (x i)) ∂Measure.pi μ = ∏ i, ∫ y, exp (f i y) ∂μ i := by
     simp_rw [exp_sum]
@@ -207,6 +215,39 @@ theorem pi_tilted {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, Measurab
   rw [← ENNReal.ofReal_prod_of_nonneg fun i _ ↦
       div_nonneg (exp_pos _).le (integral_nonneg fun _ ↦ (exp_pos _).le),
     Finset.prod_div_distrib, hnorm, exp_sum]
+
+/-- **Tilts of the factors of a product.** Tilting `μ` by `f` and `ν` by `g` is tilting `μ.prod ν`
+by `(x, y) ↦ f x + g y`. No measurability or integrability is needed: if `exp ∘ f` or `exp ∘ g` is
+not integrable, both sides are zero. -/
+theorem prod_tilted {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (μ : Measure α) [SFinite μ] (ν : Measure β) [SFinite ν] (f : α → ℝ) (g : β → ℝ) :
+    (μ.tilted f).prod (ν.tilted g) = (μ.prod ν).tilted fun z ↦ f z.1 + g z.2 := by
+  by_cases h : AEMeasurable f μ ∧ AEMeasurable g ν
+  · obtain ⟨hf, hg⟩ := h
+    simp_rw [Measure.tilted]
+    rw [prod_withDensity₀ (by fun_prop) (by fun_prop)]
+    congr with z
+    simp_rw [exp_add]
+    rw [integral_prod_mul (fun x ↦ exp (f x)) (fun y ↦ exp (g y)),
+      ← ENNReal.ofReal_mul (by positivity), div_mul_div_comm]
+  -- Otherwise both sides vanish.
+  rcases eq_zero_or_neZero μ with rfl | _
+  · simp
+  rcases eq_zero_or_neZero ν with rfl | _
+  · simp
+  have h0 : (μ.tilted f).prod (ν.tilted g) = 0 := by
+    rcases not_and_or.1 h with hf | hg
+    · rw [tilted_of_not_aemeasurable hf, Measure.zero_prod]
+    · rw [tilted_of_not_aemeasurable hg, Measure.prod_zero]
+  rw [h0, tilted_of_not_integrable fun hint ↦ h ?_]
+  simp_rw [exp_add] at hint
+  have hf := TauCeti.integrable_left_of_mul_prod_of_ae_ne_zero (f := fun x ↦ exp (f x))
+    (g := fun y ↦ exp (g y)) hint (.of_forall fun _ ↦ exp_ne_zero _)
+  have hg := TauCeti.integrable_left_of_mul_prod_of_ae_ne_zero (f := fun y ↦ exp (g y))
+    (g := fun x ↦ exp (f x)) (hint.swap.congr (.of_forall fun _ ↦ mul_comm _ _))
+    (.of_forall fun _ ↦ exp_ne_zero _)
+  exact ⟨aemeasurable_of_aemeasurable_exp hf.aemeasurable,
+    aemeasurable_of_aemeasurable_exp hg.aemeasurable⟩
 
 /-- Tilting is insensitive to rescaling the reference measure by a finite nonzero constant: the
 normalization absorbs the constant. -/
@@ -230,6 +271,27 @@ factor `exp c`. No integrability is needed, since without it both tilts are zero
 theorem tilted_add_const {α : Type*} [MeasurableSpace α] (μ : Measure α) (f : α → ℝ) (c : ℝ) :
     μ.tilted (fun x ↦ f x + c) = μ.tilted f := by
   simp only [Measure.tilted, exp_add, integral_mul_const, mul_div_mul_right _ _ (exp_pos c).ne']
+
+/-- Tilting a finite measure by a function with values in `[a, b]` gives a comparable measure. The
+normalising constant `log ∫ exp f` shifts both exponents, so their difference is still `b - a`. -/
+theorem smul_le_and_le_smul_tilted {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    [IsFiniteMeasure μ] {f : α → ℝ} {a b : ℝ} (hf : AEMeasurable f μ)
+    (h : ∀ᵐ x ∂μ, f x ∈ Set.Icc a b) :
+    ENNReal.ofReal (Real.exp (a - Real.log (∫ x, Real.exp (f x) ∂μ))) • μ ≤ μ.tilted f ∧
+      μ.tilted f ≤ ENNReal.ofReal (Real.exp (b - Real.log (∫ x, Real.exp (f x) ∂μ))) • μ := by
+  rcases eq_zero_or_neZero μ with rfl | _
+  · simp
+  have hZ : 0 < ∫ x, Real.exp (f x) ∂μ := integral_exp_pos <|
+    .of_mem_Icc (Real.exp a) (Real.exp b) (by fun_prop) <| h.mono fun x hx ↦
+      ⟨Real.exp_le_exp.2 hx.1, Real.exp_le_exp.2 hx.2⟩
+  have hexp : μ.tilted f = μ.withDensity fun x ↦
+      ENNReal.ofReal (Real.exp (f x - Real.log (∫ x, Real.exp (f x) ∂μ))) := by
+    simp_rw [Measure.tilted, Real.exp_sub, Real.exp_log hZ]
+  rw [hexp]
+  simpa using smul_le_and_le_smul_withDensity_exp (ρ := μ) (f := 0)
+    (g := fun x ↦ f x - Real.log (∫ x, Real.exp (f x) ∂μ))
+    (a := a - Real.log (∫ x, Real.exp (f x) ∂μ)) (b := b - Real.log (∫ x, Real.exp (f x) ∂μ))
+    (h.mono fun x hx ↦ by simpa using hx)
 
 /-- A probability measure with density `c * exp (f x)` with respect to `μ` is the tilt of `μ` by
 `f`: the normalizing constant `∫ exp f ∂μ` of the tilt is forced to be `c⁻¹`. -/

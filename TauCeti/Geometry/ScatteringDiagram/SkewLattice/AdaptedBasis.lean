@@ -10,6 +10,7 @@ public import TauCeti.Algebra.PositiveDegrees.FinitelyGenerated
 public import TauCeti.Geometry.ScatteringDiagram.SkewLattice.Ray
 
 import TauCeti.Algebra.PositiveDegrees.Basis
+import TauCeti.LinearAlgebra.Basis.SMul
 
 /-!
 # Adapted bases of a skew lattice datum
@@ -115,19 +116,16 @@ theorem unfrozenBasis_repr (x : d.unfrozen) (i : B.unfrozenIndex) :
 
 /-- The `ℤ`-basis of `N°` given by the rescaled vectors `B.weight i • B.basis i`. -/
 def dualSublatticeBasis : Module.Basis I ℤ d.dualSublattice :=
-  have hli : LinearIndependent ℤ (fun i ↦ B.weight i • B.basis i) := by
-    have hreg : ∀ i : I, IsRightRegular (B.weight i : ℤ) := fun i a b h ↦
-      mul_right_cancel₀ (Int.natCast_ne_zero.mpr (B.weight_pos i).ne') h
-    convert B.basis.linearIndependent.smul_of_isRightRegular hreg using 1
-    ext i
-    simp [natCast_zsmul]
-  (Module.Basis.span hli).map (LinearEquiv.ofEq _ _ B.span_dualSublattice)
+  B.basis.smulOfIsRightRegular (fun i ↦ (B.weight i : ℤ))
+    (fun i _ _ h ↦ mul_right_cancel₀ (Int.natCast_ne_zero.mpr (B.weight_pos i).ne') h)
+    (by simpa only [natCast_zsmul] using B.span_dualSublattice)
 
 /-- The underlying vector in `N` of `B.dualSublatticeBasis i` is `B.weight i • B.basis i`. -/
 @[simp]
 theorem dualSublatticeBasis_apply (i : I) :
     (B.dualSublatticeBasis i : N) = B.weight i • B.basis i := by
-  simp [dualSublatticeBasis, Module.Basis.span_apply]
+  rw [dualSublatticeBasis, ← natCast_zsmul]
+  exact B.basis.coe_smulOfIsRightRegular_apply _ _ _ i
 
 /-- The rescaled basis vector, regarded as an element of `N°`, is the corresponding
 vector of `dualSublatticeBasis`. -/
@@ -140,15 +138,8 @@ theorem mk_weight_smul_basis_eq_dualSublatticeBasis (i : I) :
 `B.dualSublatticeBasis`. -/
 theorem weight_mul_dualSublatticeBasis_repr (x : d.dualSublattice) (i : I) :
     (B.weight i : ℤ) * B.dualSublatticeBasis.repr x i = B.basis.repr x.val i := by
-  classical
-  have hcoord : (B.weight i : ℤ) • B.dualSublatticeBasis.coord i =
-      (B.basis.coord i).comp d.dualSublattice.subtype := by
-    refine B.dualSublatticeBasis.ext fun j ↦ ?_
-    simp only [LinearMap.smul_apply, LinearMap.comp_apply, Submodule.coe_subtype,
-      Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, smul_eq_mul,
-      dualSublatticeBasis_apply, map_nsmul, nsmul_eq_mul]
-    split_ifs with h <;> simp [h]
-  simpa [Module.Basis.coord_apply, smul_eq_mul] using DFunLike.congr_fun hcoord x
+  rw [dualSublatticeBasis, mul_comm]
+  exact (B.basis.repr_coe_eq_smulOfIsRightRegular_repr_mul _ _ _ x i).symm
 
 /-- A vector `n ∈ N` lies in `N°` if and only if each coordinate `B.basis.repr n i` is divisible
 by `B.weight i`. -/

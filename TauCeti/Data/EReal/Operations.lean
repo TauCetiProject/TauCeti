@@ -24,7 +24,7 @@ negation distributes over a nonnegative combination in `ℝ≥0∞` read in `ERe
 inclusion `WithTop.toEReal` embeds real heights with a possible top value into `EReal` without
 installing a coercion; it is additive. Finally, the adjunction `a + b ≤ c ↔ b ≤ c - a` is
 recorded for arbitrary operands, with `c - a` replaced by `⊤` in the cases `c = ⊤` or `a = ⊥`, a
-positive finite multiple of a supremum is bounded termwise and equals the supremum of the multiples,
+positive finite multiple of an infimum or supremum is the corresponding extremum of the multiples,
 a nonzero real factor cancels against the same factor of a real denominator, and `x ≤ y` follows
 from `x ≤ y + δ` for every positive real `δ`.
 
@@ -43,6 +43,8 @@ from `x ≤ y + δ` for every positive real `δ`.
   for groups;
 * `EReal.sub_coe_eq_sub_coe_add` and `EReal.coe_ennreal_add_ofReal_sub_add` — changing a real
   subtrahend or summand from `a` to `b` adds `b - a`;
+* `EReal.sub_le_self` — subtracting a nonnegative extended real does not increase an extended
+  real;
 * `EReal.sub_coe_eq_iff_eq_add_coe` — a real subtrahend can be moved across an equation, as in
   `sub_eq_iff_eq_add` for groups;
 * `EReal.add_eq_coe_iff_neg_add_neg_eq` — an equation between a sum and a real number can be
@@ -53,6 +55,8 @@ from `x ≤ y + δ` for every positive real `δ`.
   finite extended nonnegative real is the corresponding inequality between reals;
 * `EReal.coe_add_coe_ennreal_le_coe_add_coe_ennreal_iff` — likewise for an inequality
   `x + I ≤ y + J` with `I`, `J` finite extended nonnegative reals;
+* `EReal.coe_add_le_coe_add_add_coe_of_toReal` — a bound `a + b ≤ a' + b' + c` with `a`, `a'`,
+  `c` real follows from the bound on real parts when `b ≠ ⊤` and `b' ≠ ⊥`;
 * `EReal.toENNReal_le_iff` and `EReal.gc_toENNReal_coe` — an extended real is at most
   `a : ℝ≥0∞` exactly when its positive part `EReal.toENNReal` is at most `a`, so `EReal.toENNReal`
   is left adjoint to the coercion from `ℝ≥0∞`;
@@ -107,7 +111,8 @@ from `x ≤ y + δ` for every positive real `δ`.
 * `EReal.add_le_iff_le_ite` — `a + b ≤ c` is equivalent to `b ≤ c - a` with no finiteness
   hypothesis, once `c - a` is replaced by `⊤` when `c = ⊤` or `a = ⊥`;
 * `EReal.mul_iSup_le` — a positive finite multiple of a supremum is bounded termwise;
-* `EReal.mul_iSup` — multiplication by a positive finite extended real commutes with suprema;
+* `EReal.mul_iSup` and `EReal.mul_iInf` — multiplication by a positive finite extended real
+  commutes with suprema and infima;
 * `EReal.mul_div_coe_mul_cancel` — `c * (x / (c * t)) = x / t` for real `c ≠ 0` and `t`;
 * `EReal.le_of_forall_pos_le_add` — a bound `x ≤ y + δ` for every positive real `δ` gives
   `x ≤ y`;
@@ -249,6 +254,11 @@ theorem sub_coe_eq_sub_coe_add (x : EReal) (a b : ℝ) :
   | coe x => norm_cast; ring
   | top => rw [top_sub_coe, top_sub_coe, top_add_coe]
 
+/-- Subtracting a nonnegative extended real does not increase an extended real, with no finiteness
+hypothesis: this is `sub_le_self` for `EReal`. -/
+protected theorem sub_le_self (x : EReal) {y : EReal} (hy : 0 ≤ y) : x - y ≤ x :=
+  EReal.sub_le_of_le_add (le_add_of_nonneg_right hy)
+
 /-- For `a ≤ b` and an extended nonnegative real `L`, adding `ENNReal.ofReal (b - a)` to `L` and
 then `a` is adding `b`. -/
 theorem coe_ennreal_add_ofReal_sub_add (L : ℝ≥0∞) {a b : ℝ} (hab : a ≤ b) :
@@ -290,6 +300,20 @@ theorem coe_add_coe_ennreal_le_coe_add_coe_ennreal_iff {x y : ℝ} {I J : ℝ≥
     (x : EReal) + I ≤ y + J ↔ x + I.toReal ≤ y + J.toReal := by
   rw [← coe_ennreal_toReal hI, ← coe_ennreal_toReal hJ, ← coe_add,
     ← coe_add, EReal.coe_le_coe_iff]
+
+/-- A bound on real parts lifts to sums of a real and an extended real: if `b ≠ ⊤`, `b' ≠ ⊥` and
+`a + b.toReal - (a' + b'.toReal) ≤ c` whenever `b' ≠ ⊤`, then `a + b ≤ a' + b' + c` in `EReal`.
+When `b' = ⊤` the right side is `⊤`, and when `b = ⊥` the left side is `⊥`. -/
+theorem coe_add_le_coe_add_add_coe_of_toReal {a a' c : ℝ} {b b' : EReal} (hb : b ≠ ⊤)
+    (hb' : b' ≠ ⊥) (h : b' ≠ ⊤ → a + b.toReal - (a' + b'.toReal) ≤ c) :
+    (a : EReal) + b ≤ a' + b' + c := by
+  by_cases htop : b' = ⊤
+  · simp [htop]
+  by_cases hbot : b = ⊥
+  · simp [hbot]
+  rw [← coe_toReal hb hbot, ← coe_toReal htop hb']
+  norm_cast
+  linarith [h htop]
 
 /-- The positive part `x.toENNReal` of an extended real is at most `a : ℝ≥0∞` exactly when `x` is
 at most `a` in `EReal`. For a real `x`, `x.toENNReal` is `ENNReal.ofReal x` by
@@ -498,6 +522,12 @@ theorem mul_iSup {a : EReal} (ha : 0 < a) (ha' : a ≠ ⊤) {ι : Sort*} (f : ι
     a * ⨆ i, f i = ⨆ i, a * f i :=
   le_antisymm (mul_iSup_le ha ha' fun i ↦ le_iSup_of_le i le_rfl)
     (iSup_le fun i ↦ mul_le_mul_of_nonneg_left (le_iSup f i) ha.le)
+
+/-- Multiplication by a positive finite extended real commutes with infima. -/
+theorem mul_iInf {a : EReal} (ha : 0 < a) (ha' : a ≠ ⊤) {ι : Sort*} (f : ι → EReal) :
+    a * ⨅ i, f i = ⨅ i, a * f i :=
+  GaloisConnection.u_iInf (l := (· / a)) (u := (a * ·))
+    (fun _ _ ↦ EReal.div_le_iff_le_mul ha ha')
 
 /-- A nonzero real factor `c` cancels against the same factor of a real denominator:
 `c * (x / (c * t)) = x / t`. -/

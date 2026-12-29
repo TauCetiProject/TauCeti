@@ -24,6 +24,8 @@ siblings).
 * `TauCeti.orthogonalAd_eq_of_det_eq_one`: `Ad g M` for a rotation `g = !![a, -b; b, a]`.
 * `TauCeti.compactCoordX_orthogonalAd_of_det_eq_one` and its siblings: the compact Cartan
   coordinates of `Ad g M` for a rotation `g`.
+* `TauCeti.orthogonalAd_eq_compactCoord_of_det_eq_one`: `Ad g M` for a rotation `g`, in the
+  compact Cartan basis.
 * `TauCeti.orthogonalAd_orthogonalDiagonalReflection`: `Ad A M = A M A`.
 
 ## References
@@ -106,5 +108,64 @@ theorem orthogonalAd_orthogonalDiagonalReflection (M : Matrix (Fin 2) (Fin 2) �
   congr 1
   ext i j
   fin_cases i <;> fin_cases j <;> simp [compactCartanReflection_def]
+
+/-! ### Conjugation of the compact Cartan basis by `O(2)` -/
+
+/-- `Ad g M` for a rotation `g`, in the compact Cartan basis: the `X_c`- and `Y_c`-coordinates are
+multiplied by `z(g) ^ 2` and `z(g) ^ (-2)`, and the others are fixed. -/
+theorem orthogonalAd_eq_compactCoord_of_det_eq_one {g : orthogonalGroup (Fin 2) ℝ}
+    (hg : (g : Matrix (Fin 2) (Fin 2) ℝ).det = 1) (M : Matrix (Fin 2) (Fin 2) ℂ) :
+    orthogonalAd (Fin 2) g M = compactCoordH M • compactCartanH +
+      (orthogonalPhase g ^ 2 * compactCoordX M) • compactCartanX +
+      ((orthogonalPhase g)⁻¹ ^ 2 * compactCoordY M) • compactCartanY +
+      compactCoordOne M • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
+  rw [eq_compactCoord (orthogonalAd (Fin 2) g M), compactCoordH_orthogonalAd_of_det_eq_one hg,
+    compactCoordX_orthogonalAd_of_det_eq_one hg, compactCoordY_orthogonalAd_of_det_eq_one hg,
+    compactCoordOne_orthogonalAd_of_det_eq_one hg]
+
+/-- A rotation `g` fixes `H_c`. -/
+theorem orthogonalAd_compactCartanH_of_det_eq_one {g : orthogonalGroup (Fin 2) ℝ}
+    (hg : (g : Matrix (Fin 2) (Fin 2) ℝ).det = 1) :
+    orthogonalAd (Fin 2) g compactCartanH = compactCartanH := by
+  rw [orthogonalAd_eq_compactCoord_of_det_eq_one hg]
+  simp
+
+/-- A rotation `g` scales `X_c` by `z(g) ^ 2`. -/
+theorem orthogonalAd_compactCartanX_of_det_eq_one {g : orthogonalGroup (Fin 2) ℝ}
+    (hg : (g : Matrix (Fin 2) (Fin 2) ℝ).det = 1) :
+    orthogonalAd (Fin 2) g compactCartanX = orthogonalPhase g ^ 2 • compactCartanX := by
+  rw [orthogonalAd_eq_compactCoord_of_det_eq_one hg]
+  simp
+
+/-- A rotation `g` scales `Y_c` by `z(g) ^ (-2)`. -/
+theorem orthogonalAd_compactCartanY_of_det_eq_one {g : orthogonalGroup (Fin 2) ℝ}
+    (hg : (g : Matrix (Fin 2) (Fin 2) ℝ).det = 1) :
+    orthogonalAd (Fin 2) g compactCartanY = (orthogonalPhase g)⁻¹ ^ 2 • compactCartanY := by
+  rw [orthogonalAd_eq_compactCoord_of_det_eq_one hg]
+  simp
+
+/-- The reflection `A = diag(1, -1)` sends `H_c` to `-H_c`. -/
+theorem orthogonalAd_orthogonalDiagonalReflection_compactCartanH :
+    orthogonalAd (Fin 2) (orthogonalDiagonalReflection ℝ 1) compactCartanH = -compactCartanH := by
+  rw [orthogonalAd_orthogonalDiagonalReflection, compactCartanReflection_mul_mul,
+    compactCartanH_def]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
+/-- The reflection `A = diag(1, -1)` sends `X_c` to `Y_c`. -/
+theorem orthogonalAd_orthogonalDiagonalReflection_compactCartanX :
+    orthogonalAd (Fin 2) (orthogonalDiagonalReflection ℝ 1) compactCartanX = compactCartanY := by
+  rw [orthogonalAd_orthogonalDiagonalReflection, compactCartanReflection_mul_mul,
+    compactCartanX_def, compactCartanY_def]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [neg_div]
+
+/-- The reflection `A = diag(1, -1)` sends `Y_c` to `X_c`. -/
+theorem orthogonalAd_orthogonalDiagonalReflection_compactCartanY :
+    orthogonalAd (Fin 2) (orthogonalDiagonalReflection ℝ 1) compactCartanY = compactCartanX := by
+  rw [orthogonalAd_orthogonalDiagonalReflection, compactCartanReflection_mul_mul,
+    compactCartanX_def, compactCartanY_def]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [neg_div]
 
 end TauCeti

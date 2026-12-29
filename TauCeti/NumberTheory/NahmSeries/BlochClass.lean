@@ -203,6 +203,29 @@ theorem SignedNahmEq.two_nsmul_sum_preBlochSymbol_mem_blochGroup (hA : A.IsSymm)
     (h : SignedNahmEq A ε z) : 2 • ∑ i, preBlochSymbol (z i : R) ∈ blochGroup R := by
   simpa using two_nsmul_sum_preBlochSymbol_pow_mem_blochGroup hA h.one_sub_pow_one
 
+/-- The doubled signed Nahm class in the antisymmetric-tensor Bloch group.
+Doubling kills both the sign and diagonal contributions to the boundary. -/
+noncomputable def SignedNahmEq.classAfterTwo (h : SignedNahmEq A ε z) (hA : A.IsSymm) :
+    blochGroup R :=
+  ⟨_, h.two_nsmul_sum_preBlochSymbol_mem_blochGroup hA⟩
+
+@[simp]
+theorem SignedNahmEq.coe_classAfterTwo (h : SignedNahmEq A ε z) (hA : A.IsSymm) :
+    (h.classAfterTwo hA : preBloch R) = 2 • ∑ i, preBlochSymbol (z i : R) :=
+  (rfl)
+
+/-- The doubled class commutes with change of coefficients, including reduction to a residue
+ring, since each coordinate and its complement are units. -/
+@[simp]
+theorem SignedNahmEq.map_classAfterTwo (h : SignedNahmEq A ε z) (hA : A.IsSymm)
+    {S : Type*} [CommRing S] (f : R →+* S) :
+    blochGroup.map f (h.classAfterTwo hA) = (h.map f).classAfterTwo hA := by
+  apply Subtype.ext
+  rw [blochGroup.coe_map, coe_classAfterTwo, coe_classAfterTwo, map_nsmul, map_sum]
+  congr 1
+  exact Finset.sum_congr rfl fun i _ ↦
+    preBloch.map_preBlochSymbol f (mem_exceptionalUnits.2 ⟨(z i).isUnit, h.isUnit_one_sub i⟩)
+
 /-- In the exterior square the diagonal terms vanish: there the boundary of the Nahm class of a
 solution of the signed Nahm equations of a symmetric integral matrix is `∑ i, z i ∧ ε i`. -/
 theorem SignedNahmEq.toExterior_boundary_sum_preBlochSymbol (hA : A.IsSymm)

@@ -14,7 +14,9 @@ public import TauCeti.NumberTheory.RamificationInertia.Galois
 public import TauCeti.NumberTheory.RamificationInertia.Splitting
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
-import TauCeti.NumberTheory.NumberField.Ideal.AdicCompletion
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Completion
+import TauCeti.RingTheory.Ideal.LiesOver
+import TauCeti.RingTheory.Ideal.PrimesOver.Transport
 
 /-!
 # Complete splitting in number fields
@@ -275,7 +277,10 @@ theorem valued_natCast_eq_exp_neg_one_of_ncard_primesOver_eq_finrank {K : Type*}
     Valued.v (p : w.adicCompletion K) = WithZero.exp (-1) := by
   have he := (ramificationIdx_eq_one_and_inertiaDeg_eq_one_of_ncard_primesOver_eq_finrank
     (span {(p : ℤ)}) w.asIdeal (by rwa [NumberField.RingOfIntegers.rank])).1
-  simpa only [he, Nat.cast_one] using w.valued_natCast_eq_exp_neg_ramificationIdx (p := p)
+  have := w.isMaximal
+  have hp : p.Prime := w.asIdeal.prime_of_isMaximal_of_liesOver
+  simpa only [he, Nat.cast_one] using
+    w.valued_natCast_eq_exp_neg_ramificationIdx (K := K) (Nat.cast_ne_zero.mpr hp.ne_zero)
 
 end IsDedekindDomain.HeightOneSpectrum
 
@@ -308,5 +313,5 @@ theorem AlgEquiv.ncard_primesOver_eq_finrank_iff {L M : Type*} [Field L] [Field 
     [CharZero L] [CharZero M] (e : L ≃ₐ[ℚ] M) (q : Ideal ℤ) :
     (q.primesOver (𝓞 M)).ncard = finrank ℚ M ↔
       (q.primesOver (𝓞 L)).ncard = finrank ℚ L := by
-  rw [Ideal.ncard_primesOver_congr (RingOfIntegers.mapRingEquiv e.toRingEquiv).toIntAlgEquiv,
+  rw [q.ncard_primesOver_congr (RingOfIntegers.mapRingEquiv e.toRingEquiv).toIntAlgEquiv,
     ← e.toLinearEquiv.finrank_eq]

@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Adjunction
 import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
--- Only for the instance that the forgetful functor to modules preserves finite colimits, hence
--- epimorphisms; the proof of `preservesEpimorphisms_inducedFunctor_of_bijective` uses it.
+-- Only for `ComoduleCat.surjective_of_epi`, which the proof of
+-- `preservesEpimorphisms_inducedFunctor_of_bijective` uses.
 import TauCeti.Algebra.Coalgebra.Comodule.Abelian
 
 /-!
@@ -17,7 +18,7 @@ import TauCeti.Algebra.Coalgebra.Comodule.Abelian
 Let `f : C → D` be a coalgebra morphism over a commutative ring `R`, with `C` flat over `R`.
 If `g : C → W` gives a bijection `(f ⊗ g) ∘ Δ : C → D ⊗ W`, induction is naturally
 isomorphic on underlying modules to `V ↦ V ⊗ W`. It preserves epimorphisms and, when `W` is
-finite, finite comodules.
+finite (or projective), comodules with finite (or projective) underlying module.
 
 ## Main definitions
 
@@ -29,6 +30,8 @@ finite, finite comodules.
 * `TauCeti.Comodule.inducedMap_surjective_of_bijective`: induction preserves surjections.
 * `TauCeti.Comodule.finite_induced_of_bijective`: induction preserves finite comodules if `W` is
   finite.
+* `TauCeti.Comodule.projective_induced_of_bijective`: induction preserves comodules with projective
+  underlying module if `W` is projective.
 * `TauCeti.ComoduleCat.preservesEpimorphisms_inducedFunctor_of_bijective`: preservation of
   epimorphisms.
 
@@ -228,6 +231,13 @@ theorem finite_induced_of_bijective [Module.Finite R V] [Module.Finite R W]
     Module.Finite R (induced f V) :=
   Module.Finite.equiv (inducedEquivTensorProduct (V := V) hg).symm
 
+/-- If `C` is flat over `R`, `(f ⊗ g) ∘ Δ : C → D ⊗ W` is bijective and `W` is projective, then
+induction along `f` preserves comodules with projective underlying module. -/
+theorem projective_induced_of_bijective [Module.Projective R V] [Module.Projective R W]
+    (hg : Function.Bijective (TensorProduct.map (f : C →ₗ[R] D) g ∘ₗ Coalgebra.comul)) :
+    Module.Projective R (induced f V) :=
+  Module.Projective.of_equiv (inducedEquivTensorProduct (V := V) hg).symm
+
 end Comodule
 
 universe u v w y
@@ -241,11 +251,7 @@ theorem ComoduleCat.preservesEpimorphisms_inducedFunctor_of_bijective {R : Type 
     (hg : Function.Bijective (TensorProduct.map (f : C →ₗ[R] D) g ∘ₗ Coalgebra.comul)) :
     (inducedFunctor.{u, v, w, y} f).PreservesEpimorphisms where
   preserves {X Y} h _ := by
-    -- The forgetful functor to modules does not change the underlying function of `h`.
-    have hfun : ⇑((forget₂ (ComoduleCat.{u, w, y} R D) (ModuleCat.{y} R)).map h) = ⇑h := rfl
-    have hh : Function.Surjective h := by
-      rw [← hfun]
-      exact (ModuleCat.epi_iff_surjective _).1 inferInstance
+    have hh : Function.Surjective h := ComoduleCat.surjective_of_epi h
     rw [inducedFunctor_map]
     exact ConcreteCategory.epi_of_surjective _ (Comodule.inducedMap_surjective_of_bijective hg hh)
 

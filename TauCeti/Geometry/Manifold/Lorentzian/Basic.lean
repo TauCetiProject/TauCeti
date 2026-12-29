@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Signature
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Basic
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
 # Lorentzian metrics
@@ -14,7 +15,9 @@ public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Basic
 `LorentzianMetric` specializes `ContMDiffNondegenerateMetric` to negative inertia index one
 using the signature API. The theorem `ContMDiffNondegenerateMetric.isLorentzian_iff`
 identifies this condition with
-`LinearMap.BilinForm.IsLorentzian` on every tangent fibre.
+`LinearMap.BilinForm.IsLorentzian` on every tangent fibre. The theorem
+`LorentzianMetric.signature_val` computes the signature of a Lorentzian metric from the dimension
+of the model space.
 -/
 
 public section
@@ -75,6 +78,13 @@ instance : CoeFun (LorentzianMetric I M k) fun _ ↦
 /-- The tangent bilinear form of a Lorentzian metric is Lorentzian at every point. -/
 theorem isLorentzian (g : LorentzianMetric I M k) (x : M) : (g x).toBilinForm.IsLorentzian := by
   simpa only [val_apply] using g.val.isLorentzian_iff.mp g.property x
+
+/-- A Lorentzian metric on a manifold of dimension `n` has signature `(n - 1, 1)`. -/
+theorem signature_val (g : LorentzianMetric I M k) (x : M) :
+    g.val.signature x = (Module.finrank ℝ E - 1, 1) := by
+  have h := (g.isLorentzian x).sigPos_add_one
+  rw [finrank_tangentSpace, ← val_apply] at h
+  exact Prod.ext ((g.val.signature_fst x).trans (Nat.eq_sub_of_add_eq h)) (g.property x)
 
 /-- Evaluation of a Lorentzian metric is symmetric in its tangent arguments. -/
 theorem apply_comm (g : LorentzianMetric I M k) (x : M) (v w : TangentSpace I x) :

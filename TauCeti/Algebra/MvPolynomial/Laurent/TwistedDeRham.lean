@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.MvPolynomial.Laurent.EulerDerivation
-public import TauCeti.Algebra.MvPolynomial.Laurent.NewtonPolytope
+public import TauCeti.Algebra.MvPolynomial.Laurent.Newton.Polytope
 import Mathlib.Data.Finset.CastCard
 
 /-!
@@ -144,8 +144,7 @@ theorem iSup_newtonFormFiltration [Finite K] (φ : LaurentRing R K) :
     (le_iSup (newtonFiltration φ) _).trans (iSup_newtonFiltration φ).le) fun ω hω ↦ ?_
   -- each coefficient lies in some step of the filtration, and there are finitely many of them
   have h (J : Finset K) : ∃ a, ω J ∈ newtonFiltration φ a :=
-    (Submodule.mem_iSup_of_directed _ (newtonFiltration_mono φ).directed_le).1
-      ((iSup_newtonFiltration φ).ge (hω J trivial))
+    mem_iSup_newtonFiltration_iff.1 ((iSup_newtonFiltration φ).ge (hω J trivial))
   choose b hb using h
   refine Submodule.mem_iSup_of_mem (-∑ J, |b J|) (mem_newtonFormFiltration_iff.2 fun J ↦ ?_)
   refine newtonFiltration_mono φ ?_ (hb J)
@@ -203,6 +202,12 @@ theorem twistedEuler_mem_newtonFiltration (i : K) (hf : f ∈ newtonFiltration �
     (eulerDerivation_mem_newtonFiltration i hf)) ?_
   rw [add_comm a]
   exact mul_mem_newtonFiltration (eulerDerivation_self_mem_newtonFiltration_one φ i) hf
+
+/-- The twisted Euler operators preserve the cone algebra `⋃_a F_a`. -/
+theorem twistedEuler_mem_iSup_newtonFiltration (i : K) (hf : f ∈ ⨆ a, newtonFiltration φ a) :
+    twistedEuler φ i f ∈ ⨆ a, newtonFiltration φ a := by
+  obtain ⟨a, ha⟩ := mem_iSup_newtonFiltration_iff.1 hf
+  exact Submodule.mem_iSup_of_mem (a + 1) (twistedEuler_mem_newtonFiltration i ha)
 
 
 /-! ### The twisted de Rham differential preserves the Newton filtration -/

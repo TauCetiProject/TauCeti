@@ -23,7 +23,9 @@ joined by an edge to a vertex in `S`, ignoring edge multiplicity.
 For finite actual edge sets, `Graph.internalEdges` and `Graph.incidentEdges` provide the finite
 sets of edges internal to, or incident with, a finite set of actual vertices.  These are the
 counting objects used by degree arguments and by orientation constraints.  The comparison with
-`SimpleGraph.degree` shows that the multigraph count specializes to the usual simple-graph degree.
+`SimpleGraph.degree` shows that the multigraph count specializes to the usual simple-graph degree;
+likewise, on `Graph.ofSimpleGraph H` the internal and incident edges of a vertex set `S` are the
+edges of `H` in `H.edgeFinset ∩ S.sym2` and those with an end in `S`.
 The edge-deletion results record that surviving incident edges together with deleted incident
 edges account for the original incidence count.
 -/
@@ -463,6 +465,65 @@ theorem incidenceSet_ofSimpleGraph (x : α) :
 theorem incidenceCount_ofSimpleGraph (x : α) [Fintype (H.neighborSet x)] :
     (Graph.ofSimpleGraph H).incidenceCount x = H.degree x := by
   rw [incidenceCount, incidenceSet_ofSimpleGraph, SimpleGraph.ncard_incidenceSet]
+
+open Finset in
+/-- The edges of `Graph.ofSimpleGraph H` internal to a vertex set `S` are the edges of `H` with
+both ends in `S`. -/
+theorem map_internalEdges_ofSimpleGraph [DecidableEq α] [Fintype H.edgeSet]
+    [Fintype (Graph.ofSimpleGraph H).edgeSet] (S : Finset (Graph.ofSimpleGraph H).vertexSet) :
+    ((Graph.ofSimpleGraph H).internalEdges S).map (Function.Embedding.subtype _) =
+      H.edgeFinset ∩ (S.map (Function.Embedding.subtype _)).sym2 := by
+  ext e
+  induction e using Sym2.inductionOn with
+  | _ x y =>
+    simp only [Finset.mem_map, mem_internalEdges, ofSimpleGraph_isLink,
+      Function.Embedding.subtype_apply, Finset.mem_inter, SimpleGraph.mem_edgeFinset,
+      Finset.mk_mem_sym2_iff, Subtype.exists, exists_and_right, exists_eq_right,
+      edgeSet_ofSimpleGraph, exists_prop]
+    constructor
+    · rintro ⟨he, a, ha, b, hb, hab, -⟩
+      refine ⟨he, ?_⟩
+      rcases Sym2.eq_iff.1 hab with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      exacts [⟨ha, hb⟩, ⟨hb, ha⟩]
+    · rintro ⟨he, hx, hy⟩
+      exact ⟨he, x, hx, y, hy, rfl, he⟩
+
+open Finset in
+/-- The number of edges of `Graph.ofSimpleGraph H` internal to a vertex set `S` is the number of
+edges of `H` with both ends in `S`. -/
+@[simp]
+theorem card_internalEdges_ofSimpleGraph [DecidableEq α] [Fintype H.edgeSet]
+    [Fintype (Graph.ofSimpleGraph H).edgeSet] (S : Finset (Graph.ofSimpleGraph H).vertexSet) :
+    #((Graph.ofSimpleGraph H).internalEdges S) =
+      #(H.edgeFinset ∩ (S.map (Function.Embedding.subtype _)).sym2) := by
+  rw [← map_internalEdges_ofSimpleGraph, card_map]
+
+open Finset in
+/-- The edges of `Graph.ofSimpleGraph H` incident with a vertex set `S` are the edges of `H` with
+an end in `S`. -/
+theorem map_incidentEdges_ofSimpleGraph [DecidableEq α] [Fintype H.edgeSet]
+    [Fintype (Graph.ofSimpleGraph H).edgeSet] (S : Finset (Graph.ofSimpleGraph H).vertexSet) :
+    ((Graph.ofSimpleGraph H).incidentEdges S).map (Function.Embedding.subtype _) =
+      {e ∈ H.edgeFinset | ∃ x ∈ S.map (Function.Embedding.subtype _), x ∈ e} := by
+  ext e
+  simp only [Finset.mem_map, mem_incidentEdges, inc_ofSimpleGraph,
+    Function.Embedding.subtype_apply, Finset.mem_filter, SimpleGraph.mem_edgeFinset,
+    Subtype.exists, exists_and_right, exists_eq_right, edgeSet_ofSimpleGraph, exists_prop]
+  constructor
+  · rintro ⟨he, a, ha, -, hae⟩
+    exact ⟨he, a, ha, hae⟩
+  · rintro ⟨he, a, ha, hae⟩
+    exact ⟨he, a, ha, he, hae⟩
+
+open Finset in
+/-- The number of edges of `Graph.ofSimpleGraph H` incident with a vertex set `S` is the number of
+edges of `H` with an end in `S`. -/
+@[simp]
+theorem card_incidentEdges_ofSimpleGraph [DecidableEq α] [Fintype H.edgeSet]
+    [Fintype (Graph.ofSimpleGraph H).edgeSet] (S : Finset (Graph.ofSimpleGraph H).vertexSet) :
+    #((Graph.ofSimpleGraph H).incidentEdges S) =
+      #{e ∈ H.edgeFinset | ∃ x ∈ S.map (Function.Embedding.subtype _), x ∈ e} := by
+  rw [← map_incidentEdges_ofSimpleGraph, card_map]
 
 end SimpleGraph
 

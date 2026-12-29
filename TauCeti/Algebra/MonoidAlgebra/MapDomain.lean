@@ -61,6 +61,9 @@ and the algebra map `lift F` out of `k[N]` induced by a monoid homomorphism `F` 
 * `MonoidAlgebra.mapDomainRingEquiv_eq_mapDomain`: the ring isomorphism induced by a monoid
   isomorphism `e` is `mapDomain e`, with additive form
   `AddMonoidAlgebra.mapDomainRingEquiv_eq_mapDomain`.
+* `MonoidAlgebra.domCongr_eq_mapDomainRingHom`: the algebra isomorphism induced by a monoid
+  isomorphism `e` is `mapDomainRingHom` along `e`, with additive form
+  `AddMonoidAlgebra.domCongr_eq_mapDomainRingHom`.
 * `MonoidAlgebra.coeff_mul_mapDomainRingEquiv_inv_one`: for a commutative group `G`, the
   coefficient of the identity in `x * σ x` is the sum of the squares of the coefficients of `x`,
   where `σ` is the involution of `R[G]` induced by inversion.
@@ -275,6 +278,17 @@ theorem mapRingHom_mapDomain {S : Type*} [Semiring S] [Monoid M] [Monoid N] (g :
     mapRingHom N g (mapDomain f x) = mapDomain f (mapRingHom M g x) :=
   map_mapDomain (g : R →+ S) f x
 
+/-- Mapping coefficients along a ring homomorphism commutes with the isomorphism of monoid algebras
+induced by an isomorphism of monoids. -/
+@[to_additive (dont_translate := A B)
+/-- Mapping coefficients along a ring homomorphism commutes with the isomorphism of additive monoid
+algebras induced by an isomorphism of additive monoids. -/]
+theorem mapRingHom_domCongr {A B : Type*} [CommSemiring A] [CommSemiring B] [Monoid M] [Monoid N]
+    (g : A →+* B) (e : M ≃* N) (x : MonoidAlgebra A M) :
+    mapRingHom N g (domCongr A A e x) = domCongr B B e (mapRingHom M g x) := by
+  ext n
+  simp
+
 /-- Mapping coefficients along an algebra homomorphism commutes with pushing the domain forward
 along an arbitrary function. -/
 @[to_additive (dont_translate := k A B)
@@ -294,6 +308,16 @@ theorem mapDomainRingEquiv_eq_mapDomain [Monoid M] [Monoid N] (e : M ≃* N)
   ext <| by
     rw [coeff_mapDomainRingEquiv, coeff_mapDomain, Finsupp.equivMapDomain_eq_mapDomain,
       MulEquiv.coe_toEquiv]
+
+/-- The algebra isomorphism induced by an isomorphism of monoids is `mapDomainRingHom` along it. -/
+@[to_additive (dont_translate := k R)
+/-- The algebra isomorphism induced by an isomorphism of additive monoids is `mapDomainRingHom`
+along it. -/]
+theorem domCongr_eq_mapDomainRingHom {k : Type*} [CommSemiring k] [Algebra k R] [Monoid M]
+    [Monoid N] (e : M ≃* N) (x : MonoidAlgebra R M) :
+    domCongr k R e x = mapDomainRingHom R e.toMonoidHom x :=
+  -- `mapDomainAlgHom k R e` and `mapDomainRingHom R e` are the same function by definition.
+  DFunLike.congr_fun (domCongr_toAlgHom (R := k) (A := R) e) x
 
 section Group
 

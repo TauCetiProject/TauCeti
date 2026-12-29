@@ -21,22 +21,25 @@ bounded windows `B₁, …, Bₘ` and an assignment `c` of `n` indices to the wi
 `𝔼 ∏ⱼ N(Bⱼ)^{(nⱼ)} = ∫_{B_{c 1} × ⋯ × B_{c n}} det [K (xᵢ, xⱼ)] dμⁿ`, where `nⱼ` is the number of
 indices assigned to `Bⱼ` and `a^{(k)}` is the falling factorial
 (`TauCeti.PointMeasure.factorialCountMoment`). Bounded windows are measurable sets with compact
-closure; the kernel determinants are required to be almost everywhere nonnegative and enter the
-integral through their real parts.
+closure. The definition makes sense on every topological space with a σ-algebra, but it is meant for
+a σ-compact R₁ (for example Hausdorff) space with its Borel σ-algebra, such as a locally compact
+Polish space. Such a space is exhausted by countably many bounded windows. The kernel determinants
+are required to be almost everywhere nonnegative and enter the integral through their real parts.
 
 The first consequences read off single cases of the definition. With no indices, `P` is a
 probability measure. With one index, the diagonal `K x x` has nonnegative real part almost
-everywhere, and the expected count of a bounded window is the integral of the diagonal over it;
-so the intensity is `K x x μ(dx)`, the mean of a linear statistic `∫ f dN` is
-`∫ f(x) K x x dμ` (Campbell's formula), and by Markov's inequality a window, bounded or not, holds a
-point with probability at most `∫_B K x x dμ`. With one index in each of two disjoint windows, the
-mixed moment `𝔼 N(B) N(B')` is the integral of the two-point kernel determinant over `B × B'`.
-For an almost everywhere positive semidefinite kernel, Hadamard's inequality bounds every
-factorial count moment by `∏ᵢ ∫_{B_{c i}} K x x dμ`, the corresponding factorial moment of the
-Poisson process with intensity `K x x μ(dx)`.
+everywhere, and for σ-finite `μ` the expected count of a bounded window is the integral of the
+diagonal over it. If moreover `S` is a σ-compact R₁ space whose open sets are measurable, then the
+intensity is `K x x μ(dx)`, the mean of a linear statistic `∫ f dN` is `∫ f(x) K x x dμ` (Campbell's
+formula), and by Markov's inequality a window, bounded or not, holds a point with probability at
+most `∫_B K x x dμ`. For σ-finite `μ`, with one index in each of two disjoint bounded windows, the
+mixed moment `𝔼 N(B) N(B')` is the integral of the two-point kernel determinant over `B × B'`. For
+σ-finite `μ` and an almost everywhere positive semidefinite kernel, Hadamard's inequality bounds
+every factorial count moment on pairwise disjoint bounded windows by `∏ᵢ ∫_{B_{c i}} K x x dμ`, the
+corresponding factorial moment of the Poisson process with intensity `K x x μ(dx)`.
 
-A single point drawn with density `‖φ‖²` with respect to `μ` is determinantal with the rank-one
-kernel `φ(x) conj (φ(y))`: the projection process of rank one.
+For σ-finite `μ`, a single point drawn with density `‖φ‖²` with respect to `μ` is determinantal with
+the rank-one kernel `φ(x) conj (φ(y))`: the projection process of rank one.
 
 ## Main definitions
 
@@ -57,6 +60,7 @@ kernel `φ(x) conj (φ(y))`: the projection process of rank one.
 * `TauCeti.IsDeterminantal.intensity_eq_withDensity`: the intensity measure is `K x x μ(dx)`.
 * `TauCeti.IsDeterminantal.measure_count_ne_zero_le`: a window holds a point with probability at
   most its mean count.
+* `TauCeti.IsDeterminantal.ae_count_eq_zero`: almost surely there is no point in a given null set.
 * `TauCeti.IsDeterminantal.lintegral_lintegral_eq_lintegral_mul`: the mean of a linear statistic.
 * `TauCeti.IsDeterminantal.lintegral_factorialCountMoment_le_prod`: domination of the factorial
   count moments by those of the Poisson process with the same intensity.
@@ -100,7 +104,11 @@ measurable, the kernel determinants `det [K (xᵢ, xⱼ)]` are nonnegative at al
 for pairwise disjoint bounded windows `B j` and an assignment `c` of `n` indices to the windows,
 the factorial count moment `𝔼 ∏ⱼ N(Bⱼ)^{(nⱼ)}` is the integral of the kernel determinant, through
 its real part, over `B (c 0) × ⋯ × B (c (n - 1))`. With `n = 0` this says that `P` is a
-probability measure. -/
+probability measure.
+
+The definition tests bounded windows only, the measurable sets with compact closure. It is meant for
+a σ-compact R₁ (for example Hausdorff) space `S` with its Borel σ-algebra, such as a locally compact
+Polish space; on other spaces there may be few bounded windows and the condition may say little. -/
 structure IsDeterminantal (P : Measure Ω) (N : Ω → PointMeasure S) (K : S → S → 𝕜)
     (μ : Measure S) : Prop where
   /-- The point process is measurable. -/
@@ -165,7 +173,8 @@ theorem integral_count [SigmaFinite μ] (h : IsDeterminantal P N K μ) {B : Set 
 
 /-- **The intensity of a determinantal point process is `K x x μ(dx)`**: its intensity measure,
 the mean count `A ↦ 𝔼 N(A)`, has density `x ↦ K x x` with respect to `μ`, through its real
-part. No integrability of the diagonal is needed: both sides may be infinite. -/
+part. Here `μ` is σ-finite and `S` is a σ-compact R₁ space whose open sets are measurable. No
+integrability of the diagonal is needed: both sides may be infinite. -/
 theorem intensity_eq_withDensity [SigmaFinite μ] [R1Space S] [SigmaCompactSpace S]
     [OpensMeasurableSpace S] (h : IsDeterminantal P N K μ) :
     Measure.intensity P (fun ω ↦ (N ω : Measure S)) =
@@ -187,7 +196,7 @@ theorem intensity_eq_withDensity [SigmaFinite μ] [R1Space S] [SigmaCompactSpace
 
 /-- **A window holds a point with probability at most its mean count**: for every measurable
 window `B`, bounded or not, `P(N(B) ≠ 0) ≤ ∫_B K x x dμ`, by Markov's inequality for the
-count. -/
+count. Here `μ` is σ-finite and `S` is a σ-compact R₁ space whose open sets are measurable. -/
 theorem measure_count_ne_zero_le [SigmaFinite μ] [R1Space S] [SigmaCompactSpace S]
     [OpensMeasurableSpace S] (h : IsDeterminantal P N K μ) {B : Set S} (hB : MeasurableSet B) :
     P {ω | (N ω).count B ≠ 0} ≤ ∫⁻ x in B, ENNReal.ofReal (RCLike.re (K x x)) ∂μ := by
@@ -198,8 +207,21 @@ theorem measure_count_ne_zero_le [SigmaFinite μ] [R1Space S] [SigmaCompactSpace
   rw [Function.comp_apply, ← PointMeasure.coe_count]
   exact_mod_cast Order.one_le_iff_ne_zero.2 hω
 
+/-- A determinantal point process almost surely has no point in a given null set of the reference
+measure. The set need not be measurable. Here `μ` is σ-finite and `S` is a σ-compact R₁ space whose
+open sets are measurable. -/
+theorem ae_count_eq_zero [SigmaFinite μ] [R1Space S] [SigmaCompactSpace S]
+    [OpensMeasurableSpace S] (h : IsDeterminantal P N K μ) {B : Set S} (hB : μ B = 0) :
+    ∀ᵐ ω ∂P, (N ω).count B = 0 := by
+  have h0 : P {ω | (N ω).count (toMeasurable μ B) ≠ 0} = 0 :=
+    nonpos_iff_eq_zero.1 ((h.measure_count_ne_zero_le (measurableSet_toMeasurable μ B)).trans_eq
+      (setLIntegral_measure_zero _ _ ((measure_toMeasurable B).trans hB)))
+  filter_upwards [ae_iff.2 h0] with ω hω
+  exact nonpos_iff_eq_zero.1 (((N ω).count_mono (subset_toMeasurable μ B)).trans_eq hω)
+
 /-- **The mean of a linear statistic** (Campbell's formula): for measurable `f ≥ 0`,
-`𝔼 ∫ f dN = ∫ f(x) K x x dμ`, an identity in `ℝ≥0∞` with no integrability assumption. -/
+`𝔼 ∫ f dN = ∫ f(x) K x x dμ`, an identity in `ℝ≥0∞` with no integrability assumption. Here `μ` is
+σ-finite and `S` is a σ-compact R₁ space whose open sets are measurable. -/
 theorem lintegral_lintegral_eq_lintegral_mul [SigmaFinite μ] [R1Space S] [SigmaCompactSpace S]
     [OpensMeasurableSpace S] (h : IsDeterminantal P N K μ) {f : S → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ ω, ∫⁻ x, f x ∂(N ω : Measure S) ∂P =

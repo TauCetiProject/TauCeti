@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.PowerSeries.QDerivative
 import Mathlib.Tactic.Ring
+import TauCeti.RingTheory.PowerSeries.DilationEquation
 import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
 import TauCeti.RingTheory.PowerSeries.Rescale
@@ -234,6 +235,17 @@ theorem coeff_two_qPochhammerSeries (q : A) :
 theorem coeff_one_qBinomialSeries (a q : A) :
     coeff 1 (qBinomialSeries a q) = (1 - a) * Ring.inverse (1 - q) := by simp
 
+/-- **Inversion of the parameter**: `U_{q⁻¹}(t) = E_q(q t)` for a unit `q`. When every
+`1 - q ^ (n + 1)` is a unit this is the identity `(t; q⁻¹)_∞⁻¹ = (q t; q)_∞` of formal series. -/
+theorem qPochhammerInvSeries_inv (q : Aˣ) :
+    qPochhammerInvSeries ((q⁻¹ : Aˣ) : A) = rescale (q : A) (qPochhammerSeries (q : A)) := by
+  ext n
+  have hexp : n * (n + 1) / 2 = n + n * (n - 1) / 2 := by
+    simpa [mul_comm, add_comm] using Nat.triangle_succ n
+  rw [coeff_qPochhammerInvSeries, coeff_rescale, coeff_qPochhammerSeries,
+    ringInverse_qPochhammer_inv_self, hexp]
+  ring
+
 /-- `E_q` commutes with coefficient ring homomorphisms when all `1 - q ^ (n + 1)` are units. -/
 theorem map_qPochhammerSeries (φ : A →+* B) {q : A} (hq : ∀ n, IsUnit (1 - q ^ (n + 1))) :
     map φ (qPochhammerSeries q) = qPochhammerSeries (φ q) := by
@@ -320,15 +332,10 @@ theorem eq_qPochhammerSeries_iff {q : A} (hq : ∀ n, IsUnit (1 - q ^ (n + 1))) 
   refine ⟨fun h ↦ h ▸ ⟨qPochhammerSeries_eq_one_sub_X_mul_rescale hq,
     constantCoeff_qPochhammerSeries q⟩, ?_⟩
   rintro ⟨hshift, hzero⟩
-  ext n
-  induction n with
-  | zero => rw [coeff_zero_eq_constantCoeff_apply, hzero, coeff_qPochhammerSeries]; simp
-  | succ n ih =>
-    have hf := congrArg (coeff (n + 1)) hshift
-    have hE := congrArg (coeff (n + 1)) (qPochhammerSeries_eq_one_sub_X_mul_rescale hq)
-    simp only [sub_mul, one_mul, map_sub, coeff_succ_X_mul, coeff_rescale] at hf hE
-    rw [ih] at hf
-    exact (hq n).mul_left_cancel (by linear_combination hf - hE)
+  refine eq_of_mul_rescale_eq_mul (a := q) (A := 1 - X) (B := 1)
+    (fun n ↦ by simpa using (hq n).isRegular.left) ?_ ?_ (by simp [hzero])
+  · rw [one_mul, ← hshift]
+  · rw [one_mul, ← qPochhammerSeries_eq_one_sub_X_mul_rescale hq]
 
 /-- **Shift identity for `qBinomialSeries`**: when every `1 - q ^ n` (`n > 0`) is a unit,
 `(1 - t) f(t) = (1 - a t) f(q t)`. -/
@@ -355,16 +362,8 @@ theorem eq_qBinomialSeries_iff {a q : A} (hq : ∀ n, IsUnit (1 - q ^ (n + 1))) 
   have hB := one_sub_X_mul_qBinomialSeries a hq
   refine ⟨fun h ↦ h ▸ ⟨hB, constantCoeff_qBinomialSeries a q⟩, ?_⟩
   rintro ⟨heq, hzero⟩
-  ext n
-  induction n with
-  | zero => rw [coeff_zero_eq_constantCoeff_apply, hzero, coeff_qBinomialSeries]; simp
-  | succ n ih =>
-    have hf := congrArg (coeff (n + 1)) heq
-    have hB' := congrArg (coeff (n + 1)) hB
-    simp only [sub_mul, one_mul, map_sub, mul_assoc, coeff_C_mul, coeff_succ_X_mul,
-      coeff_rescale] at hf hB'
-    rw [ih] at hf
-    exact (hq n).mul_left_cancel (by linear_combination hf - hB')
+  exact eq_of_mul_rescale_eq_mul (fun n ↦ by simpa using (hq n).isRegular.left) heq.symm hB.symm
+    (by simp [hzero])
 
 /-- **General `q`-binomial identity**: when every `1 - q ^ n` (`n > 0`) is a unit,
 `E_q(a t) U_q(t) = ∑_{n ≥ 0} (a; q)_n t ^ n / (q; q)_n`. -/

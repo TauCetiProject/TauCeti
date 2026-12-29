@@ -195,7 +195,7 @@ private theorem integral_adj_coinSample (W : Graphon Ω μ) (y : Fin n → Ω) (
       simp [coinSample, hij]
     rw [hset, measureReal_def, (measurePreserving_eval _ (max i j, min i j)).measure_preimage
       measurableSet_Iio.nullMeasurableSet,
-      Probability.uniformMeasure_Iio zero_lt_one (W.le_one _ _)]
+      Probability.uniformMeasure_Iio zero_le_one (W.le_one _ _)]
     simp [W.nonneg]
 
 /-- The mean edge count of a rectangle is its off-diagonal weight. -/

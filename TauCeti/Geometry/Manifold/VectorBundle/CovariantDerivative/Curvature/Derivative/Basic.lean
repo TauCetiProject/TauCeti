@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
+public import Mathlib.Topology.VectorBundle.Riemannian
+import Mathlib.Analysis.Normed.Module.RCLike.Real
 import Mathlib.Geometry.Manifold.BumpFunction
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.SecondBianchi
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
@@ -43,6 +46,8 @@ identity `derivCurvatureTensor_cyclic_eq_zero`.
   fields and sections.
 * `CovariantDerivative.derivCurvatureTensor_apply_of_contMDiffOn`: evaluation on local smooth
   fields and sections, including local frames.
+* `CovariantDerivative.derivCurvatureTensor_congr_point`: for connections on the tangent bundle,
+  its values at equal base points on equal vectors agree.
 * `CovariantDerivative.derivCurvatureTensor_antisymm`: `∇R` is antisymmetric in its two curvature
   arguments.
 * `CovariantDerivative.derivCurvatureTensor_eq_zero_of_curvatureTensor_eq_zero`: `∇R = 0` for a
@@ -357,6 +362,20 @@ theorem derivCurvatureTensor_congr {cov' : CovariantDerivative I F V}
     derivCurvatureTensor_apply cov' covT x v hY hZ hσ, hop,
     h _ (cov'.contMDiff_curvatureOperator hY hZ hσ) x, h σ hσ x, hR x]
 
+/-- For connections on the tangent bundle, the covariant derivative of curvature at equal base
+points agrees on equal vectors. Both tangent spaces are the model space, so vectors are compared
+there. -/
+theorem derivCurvatureTensor_congr_point
+    (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
+    [ContMDiffCovariantDerivative cov ∞]
+    (covT : CovariantDerivative I E (TangentSpace I : M → Type _)) {q p : M} (h : q = p)
+    {v' u' w' s' : TangentSpace I q} {v u w s : TangentSpace I p} (hv : (v' : E) = v)
+    (hu : (u' : E) = u) (hw : (w' : E) = w) (hs : (s' : E) = s) :
+    (cov.derivCurvatureTensor covT q v' u' w' s' : E) =
+      cov.derivCurvatureTensor covT p v u w s := by
+  subst h hv hu hw hs
+  rfl
+
 /-- The covariant curvature derivative evaluated on fields smooth only on a neighbourhood.
 This applies in particular to local frames, without choosing global frame extensions. -/
 theorem derivCurvatureTensor_apply_of_contMDiffOn (x : M) {U : Set M}
@@ -472,5 +491,27 @@ theorem derivCurvatureTensor_cyclic_eq_zero [ContMDiffCovariantDerivative covT �
     derivCurvatureTensor_apply_eq_curvatureOperator cov covT x hZ hX hY hσ]
   exact covariantDerivative_curvatureOperator_cyclic_eq_zero cov covT
     ((isTorsionFree_iff_torsion_eq_zero covT).2 ht) hX hY hZ hσ x
+
+section TangentNorm
+
+/-- A bound on the norm of the covariant derivative of tangent-bundle curvature
+is nonnegative if one tangent fibre is nontrivial. The canonical linear equivalence
+of tangent fibres gives nontriviality at the point of evaluation. -/
+theorem nonneg_of_norm_derivCurvatureTensor_le
+    [RiemannianBundle (TangentSpace I : M → Type _)] {p q : M}
+    [Nontrivial (TangentSpace I p)]
+    (conn : CovariantDerivative I E (TangentSpace I : M → Type _))
+    [ContMDiffCovariantDerivative conn ∞]
+    (connT : CovariantDerivative I E (TangentSpace I : M → Type _)) {D : ℝ}
+    (hD : ∀ d u v z : TangentSpace I q,
+      ‖conn.derivCurvatureTensor connT q d u v z‖ ≤ D * ‖d‖ * ‖u‖ * ‖v‖ * ‖z‖) :
+    0 ≤ D := by
+  let : Nontrivial (TangentSpace I q) := (tangentSpaceCast I p q).symm.surjective.nontrivial
+  obtain ⟨u, hu⟩ := exists_norm_eq (TangentSpace I q) (c := 1) zero_le_one
+  exact (TauCeti.subsingleton_or_nonneg_of_norm_le
+    (g := fun d ↦ conn.derivCurvatureTensor connT q d u u u)
+    (fun d ↦ by simpa only [hu, mul_one] using hD d u u u)).resolve_left (not_subsingleton _)
+
+end TangentNorm
 
 end CovariantDerivative

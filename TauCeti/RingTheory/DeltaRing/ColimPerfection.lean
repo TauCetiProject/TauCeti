@@ -24,13 +24,16 @@ By Remark 2.27 of Bhatt and Scholze, `colim_φ` is left adjoint to the inclusion
 `δ`-rings into `δ`-rings. This file proves the bijection on hom-sets of that adjunction: for a
 perfect `δ`-ring `P`, composing with `of` is a bijection from `δ`-maps `colim_φ A → P` to
 `δ`-maps `A → P` (`TauCeti.DeltaRing.ColimPerfection.lift`). The inverse sends `g` to
-`mk n x ↦ φ⁻ⁿ (g x)`. Naturality of this bijection in `A` and `P` is not stated here. The right
-adjoint `lim_φ` is `TauCeti.DeltaRing.limPerfection`.
+`mk n x ↦ φ⁻ⁿ (g x)`. It is natural in `A` and `P`: see
+`TauCeti.DeltaRingCat.colimPerfectionAdjunction` for the adjunction of functors. The right adjoint
+`lim_φ` is `TauCeti.DeltaRing.limPerfection`.
 
 ## Main definitions
 
 * `TauCeti.DeltaRing.ColimPerfection p A`: the direct perfection `colim_φ A`, with its
   `δ`-structure `TauCeti.DeltaRing.ColimPerfection.instDeltaRing`.
+* `TauCeti.DeltaRing.ColimPerfection.map`: the `δ`-map `colim_φ A → colim_φ B` induced by a `δ`-map
+  `A → B`.
 * `TauCeti.DeltaRing.ColimPerfection.lift`: the hom-set bijection of the adjunction.
 * `TauCeti.DeltaRing.ColimPerfection.ofEquiv`: for perfect `A`, the canonical map is an
   isomorphism `A ≃+* colim_φ A`.
@@ -167,6 +170,43 @@ theorem frobeniusEquiv_symm_of (x : A) :
       IterateColimit.mk (frobenius p A) 1 x := by
   rw [← mk_zero, frobeniusEquiv_symm_mk]
 
+section Map
+
+variable {B C : Type*} [CommRing B] [DeltaRing p B] [CommRing C] [DeltaRing p C]
+
+/-- The map `colim_φ A → colim_φ B` applying a `δ`-map `f : A → B` in every stage. -/
+noncomputable def map (f : A →+* B) (hf : IsDeltaMap p f) :
+    ColimPerfection p A →+* ColimPerfection p B :=
+  IterateColimit.map (frobenius p A) (frobenius p B) f fun x ↦ hf.map_frobenius x
+
+@[simp]
+theorem map_mk (f : A →+* B) (hf : IsDeltaMap p f) (n : ℕ) (x : A) :
+    map f hf (IterateColimit.mk (frobenius p A) n x) =
+      IterateColimit.mk (frobenius p B) n (f x) :=
+  IterateColimit.map_mk _ _ n x
+
+@[simp]
+theorem map_of (f : A →+* B) (hf : IsDeltaMap p f) (x : A) :
+    map f hf (of (frobenius p A) x) = of (frobenius p B) (f x) :=
+  IterateColimit.map_of _ _ x
+
+/-- The map induced by a `δ`-map is a `δ`-map. -/
+theorem isDeltaMap_map (f : A →+* B) (hf : IsDeltaMap p f) : IsDeltaMap p (map f hf) :=
+  ⟨fun z ↦ by
+    obtain ⟨n, x, rfl⟩ := exists_eq_mk z
+    rw [delta_mk, map_mk, map_mk, delta_mk, hf.map_delta]⟩
+
+variable (p A) in
+@[simp]
+theorem map_id : map (RingHom.id A) (isDeltaMap_id p A) = RingHom.id _ :=
+  IterateColimit.map_id
+
+theorem map_comp (g : B →+* C) (hg : IsDeltaMap p g) (f : A →+* B) (hf : IsDeltaMap p f) :
+    map (g.comp f) (hg.comp hf) = (map g hg).comp (map f hf) :=
+  IterateColimit.map_comp _ _ _ _
+
+end Map
+
 section Lift
 
 variable {P : Type*} [CommRing P] [DeltaRing p P] (hP : IsPerfect p P)
@@ -212,8 +252,7 @@ variable (p A) in
 /-- **The hom-set bijection of the adjunction between `colim_φ` and the inclusion of perfect
 `δ`-rings**: for a perfect `δ`-ring `P`, `δ`-maps `A → P` correspond to `δ`-maps
 `colim_φ A → P`, by composing with the canonical map `RingHom.IterateColimit.of` (Bhatt and
-Scholze, *Prisms and prismatic cohomology*, Remark 2.27). Naturality in `A` and `P` is not stated
-here. -/
+Scholze, *Prisms and prismatic cohomology*, Remark 2.27). -/
 noncomputable def lift :
     {g : A →+* P // IsDeltaMap p g} ≃ {f : ColimPerfection p A →+* P // IsDeltaMap p f} where
   toFun g := ⟨liftRingHom hP g.val g.property, isDeltaMap_liftRingHom hP g.val g.property⟩

@@ -109,7 +109,7 @@ private theorem cup_res_of_add_one (M N : Rep k G) (H : Subgroup G) {p q r : ℤ
     dimensionShiftDownSES_tensorLeft_shortExact N M
   have hresD := (shortExact_res H.subtype).2 hD
   have hresMD := (shortExact_res H.subtype).2 hMD
-  obtain ⟨ρ, hρ⟩ := Rep.exists_leftInverse_of_rightInverse hD.exact (rightInverse_indBotCounit N)
+  obtain ⟨ρ, hρ, -⟩ := hD.exact.rep_exists_leftInverse_of_rightInverse (rightInverse_indBotCounit N)
   -- Restriction of an induced representation is induced from the trivial subgroup of `H`.
   -- Its tensor product with the restricted first factor therefore has vanishing Tate cohomology.
   let e := whiskerLeftIso (Rep.res H.subtype M) (resIndBotIso H N.V)

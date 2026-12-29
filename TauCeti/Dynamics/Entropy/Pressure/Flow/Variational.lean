@@ -8,7 +8,7 @@ module
 public import TauCeti.Dynamics.Entropy.Pressure.Flow
 public import TauCeti.Dynamics.Flow.InvariantProbabilities.Basic
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic
-import TauCeti.Dynamics.Ergodic.MeasureEntropy.FlowAverage
+import TauCeti.Dynamics.Ergodic.MeasureEntropy.Flow.Average
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Pressure.Variational
 
 /-!

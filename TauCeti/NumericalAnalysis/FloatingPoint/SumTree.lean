@@ -177,6 +177,16 @@ theorem hasStableEvaluation_id (x : ι → ℝ) (t : FreeAddMagma ι) {u : ℝ} 
   | ih1 i => simp
   | ih2 a b iha ihb => exact ⟨iha, ihb, hasRelativeError_self hu⟩
 
+/-- Under the standard model, a tree whose terms are all `0` evaluates to `0`. -/
+theorem roundedEval_eq_zero {rnd : ℝ → ℝ} {x : ι → ℝ} {u : ℝ} {t : FreeAddMagma ι}
+    (ht : t.HasStableEvaluation rnd x u) (hx : ∀ i, x i = 0) : t.roundedEval rnd x = 0 := by
+  induction t using FreeAddMagma.recOnAdd with
+  | ih1 i => exact hx i
+  | ih2 a b iha ihb =>
+    obtain ⟨ha, hb, hab⟩ := hasStableEvaluation_add_iff.1 ht
+    rw [iha ha, ihb hb, add_zero] at hab
+    exact hab.eq_zero
+
 /-- The inverse model `a + b = ∘(a + b)(1 + δ)`, `|δ| ≤ u`, at every addition. -/
 def HasInverseRelativeError (rnd : ℝ → ℝ) (x : ι → ℝ) (u : ℝ) : FreeAddMagma ι → Prop
   | .of _ => True

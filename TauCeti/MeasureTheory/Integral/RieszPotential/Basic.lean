@@ -499,6 +499,14 @@ theorem aemeasurable_rieszPotential [FiniteDimensional ℝ E] [SFinite μ]
   rw [funext (rieszPotential_def μ α f)]
   exact (hk.aemeasurable.mul hf.comp_snd).lintegral_prod_right'
 
+/-- The Riesz potential of a function with measurable norm with respect to an s-finite measure is
+measurable. -/
+theorem measurable_rieszPotential [FiniteDimensional ℝ E] [SFinite μ]
+    (hf : Measurable fun y => ‖f y‖ₑ) : Measurable (rieszPotential μ α f) := by
+  have hk : Measurable fun z : E × E => ‖z.1 - z.2‖ₑ ^ (α - finrank ℝ E) := by fun_prop
+  rw [funext (rieszPotential_def μ α f)]
+  exact (hk.mul (hf.comp measurable_snd)).lintegral_prod_right'
+
 /-- **The dyadic shell decomposition** of the Riesz potential: for every radius `R > 0`,
 `I_α f (x)` is at most the sum over `k ∈ ℤ` of `(R 2ᵏ) ^ (α - n)` times the integral of `‖f‖`
 over the ball `B(x, 2 R 2ᵏ)`. -/

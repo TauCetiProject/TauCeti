@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
+public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Acyclic
 public import Mathlib.Algebra.Homology.DerivedCategory.RightDerivedFunctorPlus
 public import Mathlib.CategoryTheory.Functor.Derived.RightDerivedComposition
 public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
@@ -15,7 +16,11 @@ public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
 
 Exact postcomposition commutes with taking the bounded below right derived functor. Exact
 precomposition also commutes with it when the composition unit exhibits a right derived
-functor, in particular when the exact functor preserves injective objects. An isomorphism
+functor, in particular when the exact functor preserves injective objects, or when the second
+functor is left exact and the exact functor sends injective objects to right acyclic objects
+for it
+(`isRightDerivedFunctor_mapDerivedCategoryPlusRightDerivedFunctorPlusUnith_of_isRightAcyclic`,
+in the namespace `CategoryTheory.Functor`). An isomorphism
 between two such composites induces an isomorphism between the two
 composites of derived functors
 (`CategoryTheory.Functor.rightDerivedFunctorPlusCompMapDerivedCategoryPlusIsoOfIso`).
@@ -94,6 +99,26 @@ lemma mapDerivedCategoryPlusRightDerivedFunctorPlusUnith_app
         G.rightDerivedFunctorPlus.map (F.mapDerivedCategoryPlusFactorsh.inv.app K) := by
   exact TwoSquare.hComp_app _ _ _
 
+/-- Exact precomposition is right derived when the unit of the second functor is an isomorphism
+on the images of bounded-below complexes of injective objects. -/
+private theorem isRightDerivedFunctor_mapDerivedCategoryPlus_comp_of_unit_isIso
+    [EnoughInjectives C]
+    (G : D ⥤ B) [G.Additive] [EnoughInjectives D]
+    (h : ∀ K : HomotopyCategory.Plus (InjectiveObject C),
+      IsIso (G.rightDerivedFunctorPlusUnith.app
+        (F.mapHomotopyCategoryPlus.obj
+          ((InjectiveObject.ι C).mapHomotopyCategoryPlus.obj K)))) :
+    (F.mapDerivedCategoryPlus ⋙ G.rightDerivedFunctorPlus).IsRightDerivedFunctor
+      (F.mapDerivedCategoryPlusRightDerivedFunctorPlusUnith G)
+      (HomotopyCategory.Plus.quasiIso C) :=
+  (HomotopyCategory.Plus.localizerMorphism_derives _).isRightDerivedFunctor_of_isIso _
+    (fun K ↦ by
+      rw [mapDerivedCategoryPlusRightDerivedFunctorPlusUnith_app]
+      have : IsIso (G.rightDerivedFunctorPlusUnith.app
+          (F.mapHomotopyCategoryPlus.obj
+            ((InjectiveObject.ι C).mapHomotopyCategoryPlus.obj K))) := h K
+      infer_instance)
+
 /-- Precomposition by an exact injective-preserving functor computes the corresponding
 right derived functor. -/
 instance [EnoughInjectives C] [F.PreservesInjectiveObjects]
@@ -101,16 +126,30 @@ instance [EnoughInjectives C] [F.PreservesInjectiveObjects]
     (F.mapDerivedCategoryPlus ⋙ G.rightDerivedFunctorPlus).IsRightDerivedFunctor
       (F.mapDerivedCategoryPlusRightDerivedFunctorPlusUnith G)
       (HomotopyCategory.Plus.quasiIso C) :=
-  (HomotopyCategory.Plus.localizerMorphism_derives _).isRightDerivedFunctor_of_isIso _
-    (fun K ↦ by
-      rw [mapDerivedCategoryPlusRightDerivedFunctorPlusUnith_app]
+  F.isRightDerivedFunctor_mapDerivedCategoryPlus_comp_of_unit_isIso
+    G fun K ↦ by
       let X := F.mapHomotopyCategoryPlus.obj ((InjectiveObject.ι C).mapHomotopyCategoryPlus.obj K)
       -- Unfolding mapHomotopyCategoryPlus and the homotopy-category quotient identifies
       -- the terms of X with F applied to the corresponding injective objects of K.
       have : ∀ n : ℤ, Injective (X.obj.as.X n) := fun n ↦
         F.injective_obj_of_injective (K.obj.as.X n).property
-      have : IsIso (G.rightDerivedFunctorPlusUnith.app X) := inferInstance
-      infer_instance)
+      infer_instance
+
+/-- Precomposition by an exact functor computes the corresponding right derived functor when it
+sends injective objects to objects that are right acyclic for the left exact second functor. -/
+theorem isRightDerivedFunctor_mapDerivedCategoryPlusRightDerivedFunctorPlusUnith_of_isRightAcyclic
+    [EnoughInjectives C] (G : D ⥤ B) [G.Additive] [EnoughInjectives D] [PreservesFiniteLimits G]
+    (hF : ∀ I : C, Injective I → G.IsRightAcyclic (F.obj I)) :
+    (F.mapDerivedCategoryPlus ⋙ G.rightDerivedFunctorPlus).IsRightDerivedFunctor
+      (F.mapDerivedCategoryPlusRightDerivedFunctorPlusUnith G)
+      (HomotopyCategory.Plus.quasiIso C) :=
+  F.isRightDerivedFunctor_mapDerivedCategoryPlus_comp_of_unit_isIso G fun K ↦ by
+    have : IsIso (G.rightDerivedFunctorPlusUnith.app
+        (F.mapHomotopyCategoryPlus.obj ((InjectiveObject.ι C).mapHomotopyCategoryPlus.obj K))) :=
+      G.isIso_rightDerivedFunctorPlusUnith_app_of_isRightAcyclic
+        (F.mapHomotopyCategoryPlus.obj ((InjectiveObject.ι C).mapHomotopyCategoryPlus.obj K))
+        (fun n ↦ hF _ (K.obj.as.X n).property)
+    infer_instance
 
 /-- Exact postcomposition commutes with the bounded below right derived functor. -/
 def rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso

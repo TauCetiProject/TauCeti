@@ -210,7 +210,8 @@ theorem isLocallySurjective_centerQuotientFppfProjection
 /-- The right action of the center on the ambient fppf sheaf of points. -/
 noncomputable abbrev centerQuotientFppfTorsorAction
     (H : _root_.CommHopfAlgCat.{u} k) [Module.Projective k H] :=
-  fppfQuotientTorsorAction H (centerDefiningIdeal H)
+  rightTranslationAlong (pointsFppfGroupObjectMap
+    (_root_.CommHopfAlgCat.mkQuotient H (centerDefiningIdeal H))).hom.hom
 
 /-- The kernel pair of `G ⟶ G / Z(G)` is `G × Z(G)` via `(g, z) ↦ (g, gz)`. Together with
 local surjectivity, this exhibits the projection as an fppf torsor under the center. -/

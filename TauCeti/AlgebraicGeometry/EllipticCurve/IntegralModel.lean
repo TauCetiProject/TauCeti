@@ -47,6 +47,8 @@ compatible with `K → L`.
   integrality passes back down.
 * `WeierstrassCurve.integralModel_eq_of_baseChange_eq`: the integral model is the equation over
   `R` with the given base change.
+* `WeierstrassCurve.integralModel_j_eq`: the j-invariant of an elliptic integral model maps to the
+  j-invariant of the equation.
 * `WeierstrassCurve.isIntegral_baseChange_of_isScalarTower` and
   `WeierstrassCurve.integralModel_baseChange_eq_map`: an equation over the bottom ring of a tower
   is integral over the intermediate ring, where its integral model is the mapped equation.
@@ -55,6 +57,8 @@ compatible with `K → L`.
 * `WeierstrassCurve.IsIntegral.baseChange` and `WeierstrassCurve.integralModel_baseChange`:
   integrality is preserved by base change along a map `R → S` compatible with `K → L`, and the
   integral model of the base change is the image of the integral model.
+* `WeierstrassCurve.IsIntegral.map_ringEquiv`: integrality is likewise preserved along an
+  isomorphism `e : R ≃+* R'` extended by an isomorphism `σ : K ≃+* K'`.
 
 The integral-closedness hypothesis is what the proof actually consumes. A discrete valuation ring
 with its fraction field is the intended application and satisfies it through
@@ -330,6 +334,15 @@ theorem integralModel_eq_of_baseChange_eq {R : Type*} [CommRing R] {K : Type*} [
   map_injective (FaithfulSMul.algebraMap_injective R K)
     ((baseChange_integralModel_eq R W).trans h.symm)
 
+/-- **The j-invariant of an integral model.** If the integral model over `R` of an elliptic curve
+`W` over `K` is itself elliptic, its j-invariant maps to that of `W`. -/
+theorem integralModel_j_eq (R : Type*) [CommRing R] {K : Type*} [Field K] [Algebra R K]
+    (W : WeierstrassCurve K) [W.IsElliptic] [IsIntegral R W] [(integralModel R W).IsElliptic] :
+    algebraMap R K (integralModel R W).j = W.j := by
+  have h := baseChange_integralModel_eq R W
+  rw [baseChange] at h
+  simp only [← map_j, h]
+
 /-- An equation over `R` has integral coefficients in every intermediate ring `S` of a tower
 `R → S → K`. -/
 instance isIntegral_baseChange_of_isScalarTower {R S K : Type*} [CommRing R] [CommRing S]
@@ -381,6 +394,25 @@ theorem integralModel_baseChange [Field L] [Algebra S L] [Algebra K L] [Faithful
   integralModel_eq_of_baseChange_eq (baseChange_map_integralModel hRS W)
 
 end BaseChange
+
+section RingEquiv
+
+variable {R R' K K' : Type*} [CommRing R] [CommRing R'] [Field K] [Field K'] [Algebra R K]
+  [Algebra R' K'] (e : R ≃+* R') {σ : K ≃+* K'}
+  (hσ : ∀ r, σ (algebraMap R K r) = algebraMap R' K' (e r))
+
+include hσ
+
+/-- **Integrality transports along ring isomorphisms.** If `σ : K ≃+* K'` extends `e : R ≃+* R'`,
+then the image under `σ` of an equation integral over `R` is integral over `R'`. This is
+`WeierstrassCurve.IsIntegral.baseChange` for the algebra structures given by `e` and `σ`. -/
+theorem IsIntegral.map_ringEquiv (W : WeierstrassCurve K) [IsIntegral R W] :
+    IsIntegral R' (W.map (σ : K →+* K')) :=
+  let := e.toRingHom.toAlgebra
+  let := σ.toRingHom.toAlgebra
+  IsIntegral.baseChange (RingHom.ext fun r ↦ (hσ r).symm) W
+
+end RingEquiv
 
 end WeierstrassCurve
 

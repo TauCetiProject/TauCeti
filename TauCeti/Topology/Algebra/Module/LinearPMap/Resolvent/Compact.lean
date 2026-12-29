@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
+public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Normed.Operator.Compact.Eigenspace
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Conj
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Shift
+import Mathlib.Analysis.Real.Cardinality
 import TauCeti.Analysis.Normed.Operator.Compact.RieszTheory
 import TauCeti.Analysis.Normed.Operator.Compact.Spectrum
 import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.SpectralMapping
@@ -20,20 +22,23 @@ A partial linear map `A : X →ₗ.[𝕜] X` has *compact resolvent* when its re
 `R(lambda) = (lambda • I - A)⁻¹` is a compact operator at some point `lambda` of its resolvent
 set. By the resolvent identity `R(mu) = R(lambda) - (mu - lambda) R(lambda) R(mu)` and the ideal
 property of compact operators, the resolvent is then compact at every point of the resolvent
-set. So the choice of the point is immaterial, and compactness can be tested at any convenient
-one, such as `lambda = i` for a self-adjoint operator.
+set, when `X` is a topological module over a commutative ring. So the choice of the point is
+immaterial, and compactness can be tested at any convenient one, such as `lambda = i` for a
+self-adjoint operator.
 
 The inverse `(A - lambda)⁻¹` of the opposite shift is the resolvent of `-A` at `-lambda`, and
-`R(-lambda, -A) = -R(lambda, A)` (`LinearPMap.resolvent_neg`). Hence `-A` has compact resolvent
-exactly when `A` does, and the convention `(A - lambda)⁻¹` defines the same class of operators as
-`(lambda - A)⁻¹`.
+`R(-lambda, -A) = -R(lambda, A)` (`LinearPMap.resolvent_neg`). Hence, when addition and negation on
+`X` are continuous, `-A` has compact resolvent exactly when `A` does, and the convention
+`(A - lambda)⁻¹` defines the same class of operators as `(lambda - A)⁻¹`.
 
-An operator with compact resolvent has discrete spectrum made of eigenvalues of finite
-multiplicity; for self-adjoint operators on a Hilbert space the converse also holds (Reed–Simon
-XIII.64). Examples include Dirac and Laplace-type operators on closed manifolds and the Dirac
-operators of spectral triples. In particular the kernel of an operator with compact resolvent is
-finite-dimensional: the resolvent `R(lambda)` acts on it as multiplication by `lambda⁻¹`. Its
-range is closed, being the range of the compact perturbation `1 - lambda R(lambda)` of the identity.
+On a complex Banach space, an operator with compact resolvent has discrete spectrum made of
+eigenvalues of finite multiplicity; for self-adjoint operators on a Hilbert space the converse also
+holds (Reed–Simon XIII.64). Examples include Dirac and Laplace-type operators on closed manifolds
+and the Dirac operators of spectral triples. On a Hausdorff topological vector space over a complete
+nontrivially normed field, the kernel of an operator with compact resolvent is finite-dimensional:
+for `lambda ≠ 0` the resolvent `R(lambda)` acts on it as multiplication by `lambda⁻¹`. On a normed
+space its range is closed, being the range of the compact perturbation `1 - lambda R(lambda)` of the
+identity.
 
 ## Main definitions
 
@@ -41,24 +46,29 @@ range is closed, being the range of the compact perturbation `1 - lambda R(lambd
 
 ## Main results
 
-* `LinearPMap.isCompactOperator_resolvent_of_isCompactOperator_resolvent`: compactness of one
-  resolvent gives compactness of every resolvent.
-* `LinearPMap.hasCompactResolvent_iff_isCompactOperator_resolvent`: compact resolvent can be
-  tested at any single point of the resolvent set.
-* `LinearPMap.hasCompactResolvent_neg_iff`: `-A` has compact resolvent exactly when `A` does.
+* `LinearPMap.isCompactOperator_resolvent_of_isCompactOperator_resolvent`: on a topological module
+  over a commutative ring, compactness of one resolvent gives compactness of every resolvent.
+* `LinearPMap.hasCompactResolvent_iff_isCompactOperator_resolvent`: on such a module, compact
+  resolvent can be tested at any single point of the resolvent set.
+* `LinearPMap.hasCompactResolvent_neg_iff`: when `X` is a topological additive group, `-A` has
+  compact resolvent exactly when `A` does.
 * `LinearPMap.hasCompactResolvent_conj_iff`: conjugation by a continuous linear equivalence
   preserves compact resolvent.
-* `LinearPMap.HasCompactResolvent.finiteDimensional_ker`: an operator with compact resolvent has a
+* `LinearPMap.HasCompactResolvent.finiteDimensional_ker`: on a Hausdorff topological vector space
+  over a complete nontrivially normed field, an operator with compact resolvent has a
   finite-dimensional kernel.
 * `LinearPMap.HasCompactResolvent.isClosed_range`: an operator with compact resolvent on a normed
   space has closed range.
-* `LinearPMap.finiteDimensional_of_hasCompactResolvent_toPMap_top`: a bounded linear operator
-  defined on the entire space has compact resolvent only in finite dimensions.
+* `LinearPMap.finiteDimensional_of_hasCompactResolvent_toPMap_top`: on a Hausdorff topological
+  vector space over a complete nontrivially normed field, a continuous linear operator defined on
+  the entire space has compact resolvent only in finite dimensions.
 * `LinearPMap.HasCompactResolvent.countable_spectrum`: on a Banach space, an operator with compact
   resolvent has countable spectrum. A point `w` of the spectrum of `A` is `z - μ⁻¹` for the point
   `μ = (z - w)⁻¹` of the spectrum of the compact operator `R(z)`
   (`TauCeti.LinearPMap.notMem_spectrum_resolvent_iff`), whose spectrum is countable
   (`IsCompactOperator.countable_spectrum`).
+* `LinearPMap.exists_real_norm_le_mul_norm_resolvent`: over `ℝ` or `ℂ`, a lower bound for `c - A`,
+  for some real `c`, through a compact resolvent of `A`.
 
 ## References
 
@@ -83,7 +93,8 @@ variable {A : X →ₗ.[𝕜] X} {lambda : 𝕜}
 variable (A) in
 /-- A partial linear map `A` has **compact resolvent** if its resolvent
 `R(lambda) = (lambda • I - A)⁻¹` is a compact operator at some point `lambda` of its resolvent
-set. It is then compact at every point of the resolvent set
+set. When `X` is a topological module over a commutative ring, it is then compact at every point of
+the resolvent set
 (`LinearPMap.HasCompactResolvent.isCompactOperator_resolvent`). -/
 def HasCompactResolvent : Prop :=
   ∃ lambda ∈ A.continuousResolventSet, IsCompactOperator (A.resolvent lambda)
@@ -186,7 +197,8 @@ section Neg
 variable {𝕜 X : Type*} [Ring 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
   [IsTopologicalAddGroup X] {A : X →ₗ.[𝕜] X}
 
-/-- `-A` has compact resolvent exactly when `A` does: the inverses `(A - lambda)⁻¹` and
+/-- When `X` is a topological additive group, `-A` has compact resolvent exactly when `A` does: the
+inverses `(A - lambda)⁻¹` and
 `(lambda - A)⁻¹` differ by a sign. -/
 @[simp]
 theorem hasCompactResolvent_neg_iff : (-A).HasCompactResolvent ↔ A.HasCompactResolvent := by
@@ -228,10 +240,11 @@ variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [A
   [TopologicalSpace X] [Module 𝕜 X] [T2Space X] [IsTopologicalAddGroup X] [ContinuousSMul 𝕜 X]
   {A : X →ₗ.[𝕜] X}
 
-/-- **An operator with compact resolvent has a finite-dimensional kernel.** At a point `lambda` of
-the resolvent set, `R(lambda)` acts on the kernel as multiplication by `lambda⁻¹`, and the
-eigenspaces of a compact operator at nonzero scalars are finite-dimensional. If `0` is a resolvent
-point, the kernel is trivial. -/
+/-- **An operator with compact resolvent has a finite-dimensional kernel**, on a Hausdorff
+topological vector space over a complete nontrivially normed field. At a point `lambda` of the
+resolvent set, `R(lambda)` acts on the kernel as multiplication by `lambda⁻¹`, and the eigenspaces
+of a compact operator at nonzero scalars are finite-dimensional. If `0` is a resolvent point, the
+kernel is trivial. -/
 theorem HasCompactResolvent.finiteDimensional_ker (h : A.HasCompactResolvent) :
     FiniteDimensional 𝕜 A.ker := by
   obtain ⟨lambda, hl, hc⟩ := h
@@ -248,8 +261,9 @@ theorem HasCompactResolvent.finiteDimensional_ker (h : A.HasCompactResolvent) :
     rw [sub_zero] at hR
     exact Module.End.mem_eigenspace_iff.2 hR
 
-/-- A bounded linear operator defined on the entire space has compact resolvent only if the space
-is finite-dimensional. -/
+/-- On a Hausdorff topological vector space over a complete nontrivially normed field, a continuous
+linear operator defined on the entire space has compact resolvent only if the space is
+finite-dimensional. -/
 theorem finiteDimensional_of_hasCompactResolvent_toPMap_top {T : X →L[𝕜] X}
     (h : ((T : X →ₗ[𝕜] X).toPMap ⊤).HasCompactResolvent) :
     FiniteDimensional 𝕜 X := by
@@ -283,5 +297,40 @@ theorem HasCompactResolvent.countable_spectrum (h : A.HasCompactResolvent) :
   exact (TauCeti.LinearPMap.notMem_spectrum_resolvent_iff hz (inv_ne_zero hwz)).1 hμ
 
 end Spectrum
+
+section RealShift
+
+variable {𝕜 K : Type*} [RCLike 𝕜] [NormedAddCommGroup K] [NormedSpace 𝕜 K] {A : K →ₗ.[𝕜] K} {z : 𝕜}
+
+/-- **A real resolvent estimate.** Let `A` be an operator on a normed space over `𝕜 = ℝ` or `ℂ`
+whose resolvent `R` at `z` is compact. For some real `c`, the shift `c - A` is bounded below in the
+strong sense that `‖v‖ ≤ B ‖R (c v - A v)‖` on the domain of `A`. No completeness is assumed. -/
+theorem exists_real_norm_le_mul_norm_resolvent (hz : z ∈ A.continuousResolventSet)
+    (hR : IsCompactOperator (A.resolvent z)) :
+    ∃ c B : ℝ, 0 ≤ B ∧
+      ∀ v : A.domain, ‖(v : K)‖ ≤ B * ‖A.resolvent z ((c : 𝕜) • (v : K) - A v)‖ := by
+  set R := A.resolvent z
+  -- Choose `c ≠ z` such that `(z - c)⁻¹` is not one of the countably many eigenvalues of `R`.
+  obtain ⟨c, hzc, hc⟩ : ∃ c : ℝ, z - (c : 𝕜) ≠ 0 ∧
+      ¬ Module.End.HasEigenvalue (R : Module.End 𝕜 K) (z - (c : 𝕜))⁻¹ := by
+    by_contra! h
+    have hinj : Function.Injective fun c : ℝ ↦ (z - (c : 𝕜))⁻¹ :=
+      inv_injective.comp (sub_right_injective.comp RCLike.ofReal_injective)
+    refine Cardinal.not_countable_real
+      (((hR.countable_eigenvalues.insert 0).preimage hinj).mono fun c _ ↦ ?_)
+    exact (eq_or_ne (z - (c : 𝕜)) 0).imp inv_eq_zero.2 (h c)
+  -- Then `R - (z - c)⁻¹` is bounded below, as `R` is compact.
+  obtain ⟨C, hC⟩ := hR.antilipschitz_of_not_hasEigenvalue (inv_ne_zero hzc) hc
+  refine ⟨c, C * ‖(z - (c : 𝕜))⁻¹‖, by positivity, fun v ↦ ?_⟩
+  -- On the domain of `A`, it is `-(z - c)⁻¹ • R (c - A)`.
+  have hv : (R - (z - (c : 𝕜))⁻¹ • 1) (v : K) =
+      -((z - (c : 𝕜))⁻¹ • R ((c : 𝕜) • (v : K) - A v)) := by
+    rw [resolvent_apply_eq_sub_of_smul_sub_apply_eq hz v (z := (z - (c : 𝕜)) • (v : K)) (by module),
+      _root_.map_smul, smul_sub, inv_smul_smul₀ hzc, neg_sub]
+    simp [R]
+  have h := ZeroHomClass.bound_of_antilipschitz _ hC (v : K)
+  rwa [hv, norm_neg, norm_smul, ← mul_assoc] at h
+
+end RealShift
 
 end LinearPMap

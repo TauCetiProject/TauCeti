@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
-public import TauCeti.Order.Preorder.Finite
+public import TauCeti.Order.Preorder.StrictRank
 
 import Mathlib.Data.Fintype.Fin
 import TauCeti.Data.Fin.Tuple.Sort
@@ -55,10 +55,10 @@ of the coordinates.
   and the relabelling rule for absolute ranks;
 * `TauCeti.measurable_rank`, `TauCeti.measurable_ranks`, `TauCeti.measurable_absRank`,
   `TauCeti.measurable_absRanks` — measurability of each rank and of the rank vector;
-* `TauCeti.strictRank_le_strictRank_iff`, `TauCeti.strictRank_lt_strictRank_iff`,
-  `TauCeti.strictRank_eq_strictRank_iff`, `TauCeti.strictRank_comp_of_strictMono`,
-  `TauCeti.strictRank_comp_equiv`, `TauCeti.measurable_strictRank`,
-  `TauCeti.measurable_strictRanks` — the strict-rank counterparts of the rank results;
+* `TauCeti.strictRank_comp_of_strictMono`, `TauCeti.strictRank_comp_equiv`,
+  `TauCeti.measurable_strictRank`, `TauCeti.measurable_strictRanks` — the strict-rank counterparts
+  of the rank results (the order comparisons, such as `TauCeti.strictRank_le_strictRank_iff`, are
+  in `TauCeti.Order.Preorder.StrictRank`);
 * `TauCeti.le_card_strictRank_lt`, `TauCeti.card_strictRank_lt_of_injective` — at least `k`
   entries of a tuple with at least `k` entries have strict rank below `k`, and exactly `k` for
   distinct entries in a linear order.
@@ -116,15 +116,10 @@ variable [MeasurableSpace α] [TopologicalSpace α] [OpensMeasurableSpace α] [O
 /-- Each strict rank is a measurable function of the tuple. -/
 @[fun_prop]
 theorem measurable_strictRank (i : ι) : Measurable fun x : ι → α ↦ strictRank x i := by
-  have hle (a b : ι) : MeasurableSet {x : ι → α | x a ≤ x b} :=
-    OrderClosedTopology.isClosed_le'.measurableSet.preimage
-      ((measurable_pi_apply a).prodMk (measurable_pi_apply b))
   simp only [strictRank_def, card_filter]
-  refine Finset.measurable_sum _ fun j _ ↦ Measurable.ite ?_ measurable_const measurable_const
-  -- The event `x j < x i` is the difference of the events `x j ≤ x i` and `x i ≤ x j`.
-  convert (hle j i).diff (hle i j) using 1
-  ext x
-  simp [lt_iff_le_not_ge]
+  exact Finset.measurable_sum _ fun j _ ↦ Measurable.ite
+    (measurableSet_lt_of_preorder (measurable_pi_apply j) (measurable_pi_apply i))
+    measurable_const measurable_const
 
 /-- The events `{strictRank x i < k}` are measurable. -/
 theorem measurableSet_strictRank_lt (i : ι) (k : ℕ) :
@@ -151,25 +146,6 @@ end Preorder
 section LinearOrder
 
 variable [LinearOrder α]
-
-/-- Strict ranks order the entries as the entries themselves are ordered. -/
-@[simp]
-theorem strictRank_le_strictRank_iff {x : ι → α} {i j : ι} :
-    strictRank x i ≤ strictRank x j ↔ x i ≤ x j :=
-  ⟨fun h ↦ not_lt.1 fun hji ↦ h.not_gt (strictRank_lt_strictRank_of_lt hji),
-    strictRank_le_strictRank_of_le⟩
-
-/-- Strict ranks strictly order the entries as the entries themselves are ordered. -/
-@[simp]
-theorem strictRank_lt_strictRank_iff {x : ι → α} {i j : ι} :
-    strictRank x i < strictRank x j ↔ x i < x j := by
-  simpa only [not_le] using strictRank_le_strictRank_iff.not
-
-/-- Two entries have the same strict rank exactly when they are equal. -/
-@[simp]
-theorem strictRank_eq_strictRank_iff {x : ι → α} {i j : ι} :
-    strictRank x i = strictRank x j ↔ x i = x j := by
-  simp only [le_antisymm_iff, strictRank_le_strictRank_iff]
 
 /-- Strict ranks of entries in a linear order are invariant under a strictly increasing map
 applied to every entry. -/
@@ -253,10 +229,9 @@ variable [MeasurableSpace α] [TopologicalSpace α] [OpensMeasurableSpace α] [O
 @[fun_prop]
 theorem measurable_rank (i : ι) : Measurable fun x : ι → α ↦ rank x i := by
   simp only [rank_def, card_filter]
-  -- The event `x j ≤ x i` is the preimage of the closed graph of `≤` under `(x j, x i)`.
   exact Finset.measurable_sum _ fun j _ ↦ Measurable.ite
-    (OrderClosedTopology.isClosed_le'.measurableSet.preimage
-      ((measurable_pi_apply j).prodMk (measurable_pi_apply i))) measurable_const measurable_const
+    (measurableSet_le_of_preorder (measurable_pi_apply j) (measurable_pi_apply i))
+    measurable_const measurable_const
 
 /-- The rank vector is a measurable function of the tuple. -/
 @[fun_prop]

@@ -23,7 +23,7 @@ to reduced-boundary points:
   imaginary axis splits the upper half of each closed disc about `0` into two quadrants of equal
   area (`volume_quadrant_inter_closedBall`);
 * so the corner is not a point of the reduced boundary (`zero_notMem_reducedBoundary_unitSquare`),
-  where the density is `1/2` (`TauCeti.hasDensityAt_of_mem_reducedBoundary`);
+  where the density is `1/2` (`TauCeti.hasDensityAt_of_mem_reducedBoundary_of_two_le_finrank`);
 * at the midpoint `1/2` of the bottom edge the density is `1/2`
   (`hasDensityAt_unitSquare_half`): near it the square is the upper half-plane, whose density
   is `TauCeti.hasDensityAt_setOf_inner_lt`.
@@ -126,7 +126,8 @@ theorem hasDensityAt_unitSquare_zero : HasDensityAt volume unitSquare 0 (1 / 4) 
 is `1/4`, while points of the reduced boundary have density `1/2`. -/
 theorem zero_notMem_reducedBoundary_unitSquare : (0 : ℂ) ∉ reducedBoundary volume ⊤ unitSquare := by
   intro h
-  have h2 := hasDensityAt_of_mem_reducedBoundary (by simp [Complex.finrank_real_complex]) h
+  have h2 := hasDensityAt_of_mem_reducedBoundary_of_two_le_finrank
+    (by simp [Complex.finrank_real_complex]) h
   have h4 := hasDensityAt_unitSquare_zero
   have := h4.unique h2
   norm_num [ENNReal.div_eq_inv_mul] at this

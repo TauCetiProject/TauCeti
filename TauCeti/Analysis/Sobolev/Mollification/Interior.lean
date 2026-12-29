@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Mollification.Basic
+public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 public import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Convolution.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 
 /-!
 # Interior mollification of domain Sobolev functions
@@ -22,7 +25,9 @@ the support condition ensures that no boundary term enters the identity.
 
 `HasWeakFDerivOn.hasFDerivAt_indicator_convolution_right` states this for arbitrary kernels.
 `HasWeakFDerivOn.hasFDerivAt_indicator_convolution_normed` specializes to normalized smooth bumps,
-with the geometric condition that the closed ball of the outer radius lies inside the domain.
+with the geometric condition that the closed ball of the outer radius lies inside the domain, and
+`HasWeakFDerivOn.hasFDerivAt_normed_convolution` removes the zero extension and the `Lᵖ` conditions.
+Each of the three has a companion for `fderiv`, such as `HasWeakFDerivOn.fderiv_normed_convolution`.
 `HasWeakFDerivOn.fderiv_normed_convolution_indicator_apply` restates the derivative identity in a
 fixed direction, with the bump as the left factor of the convolution.
 The vector-valued formulation applies to successive weak derivative fields when constructing
@@ -94,7 +99,7 @@ omit [SFinite mu] [IsLocallyFiniteMeasure mu] in
 of the zero extension of `u` by the normalized bump has derivative the mollification of the
 zero extension of its weak derivative field `U`. -/
 theorem HasWeakFDerivOn.hasFDerivAt_indicator_convolution_normed
-    [FiniteDimensional ℝ E] [HasContDiffBump E] [mu.IsAddHaarMeasure]
+    [FiniteDimensional ℝ E] [mu.IsAddHaarMeasure]
     (h : HasWeakFDerivOn mu Omega u U)
     (hu : MemLp u p (mu.restrict Omega)) (hU : MemLp U q (mu.restrict Omega))
     (hp : 1 ≤ p) (hq : 1 ≤ q) (phi : ContDiffBump (0 : E)) (x : E)
@@ -114,11 +119,53 @@ theorem HasWeakFDerivOn.hasFDerivAt_indicator_convolution_normed
     sub_zero] using hy
 
 omit [SFinite mu] [IsLocallyFiniteMeasure mu] in
+/-- **Mollification commutes with the weak derivative.** Let `U` be a weak derivative of `u` on
+`Omega`. At a point `x` whose closed ball of radius `phi.rOut` lies in `Omega`, the mollification of
+`u` has as derivative the mollification of `U`. Only the local integrability of `u` and `U` on
+`Omega`, which is part of weak differentiability, is used. -/
+theorem HasWeakFDerivOn.hasFDerivAt_normed_convolution
+    [FiniteDimensional ℝ E] [mu.IsAddHaarMeasure]
+    (h : HasWeakFDerivOn mu Omega u U)
+    (phi : ContDiffBump (0 : E)) {x : E} (hx : Metric.closedBall x phi.rOut ⊆ Omega) :
+    HasFDerivAt (phi.normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] u)
+      ((phi.normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] U) x) x := by
+  -- On an open `W ⊆ Omega` containing the `δ`-balls around `closedBall x phi.rOut`, both `u` and
+  -- `U` are integrable.
+  obtain ⟨δ, hδ, W, hxW, hWOmega, hball, hu, hU, -⟩ :=
+    h.exists_open_memLp_indicator (isCompact_closedBall x phi.rOut) hx
+  have key := (h.mono hWOmega).hasFDerivAt_indicator_convolution_normed hu hU le_rfl le_rfl
+    phi x hxW
+  rw [convolution_flip, convolution_flip] at key
+  -- Near `x`, the mollifications read `u` and `U` on `W` only.
+  have hread (y : E) (hy : y ∈ Metric.ball x δ) (t : E)
+      (ht : t ∈ Function.support (phi.normed mu)) : y - t ∈ W := by
+    rw [phi.support_normed_eq, mem_ball_zero_iff] at ht
+    refine hball (x - t) ?_ ?_
+    · simpa [dist_eq_norm] using ht.le
+    · rwa [Metric.mem_ball, dist_sub_right]
+  rw [convolution_indicator_eq_of_forall_sub_mem _
+    (hread x (Metric.mem_ball_self hδ))] at key
+  exact key.congr_of_eventuallyEq <| Filter.eventually_of_mem (Metric.ball_mem_nhds x hδ) fun y hy ↦
+    (convolution_indicator_eq_of_forall_sub_mem _ (hread y hy)).symm
+
+omit [SFinite mu] [IsLocallyFiniteMeasure mu] in
+/-- Let `U` be a weak derivative of `u` on `Omega`. At a point `x` whose closed ball of radius
+`phi.rOut` lies in `Omega`, the Fréchet derivative of the mollification of `u` equals the
+mollification of `U`. -/
+theorem HasWeakFDerivOn.fderiv_normed_convolution
+    [FiniteDimensional ℝ E] [mu.IsAddHaarMeasure]
+    (h : HasWeakFDerivOn mu Omega u U)
+    (phi : ContDiffBump (0 : E)) {x : E} (hx : Metric.closedBall x phi.rOut ⊆ Omega) :
+    fderiv ℝ (phi.normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] u) x =
+      (phi.normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] U) x :=
+  (h.hasFDerivAt_normed_convolution phi hx).fderiv
+
+omit [SFinite mu] [IsLocallyFiniteMeasure mu] in
 /-- At a point `x` with `closedBall x phi.rOut ⊆ Omega`, the Fréchet derivative of the
 mollification of the zero extension of `u` by the normalized bump equals the mollification
 of the zero extension of its weak derivative field `U`. -/
 theorem HasWeakFDerivOn.fderiv_indicator_convolution_normed
-    [FiniteDimensional ℝ E] [HasContDiffBump E] [mu.IsAddHaarMeasure]
+    [FiniteDimensional ℝ E] [mu.IsAddHaarMeasure]
     (h : HasWeakFDerivOn mu Omega u U)
     (hu : MemLp u p (mu.restrict Omega)) (hU : MemLp U q (mu.restrict Omega))
     (hp : 1 ≤ p) (hq : 1 ≤ q) (phi : ContDiffBump (0 : E)) (x : E)
@@ -139,7 +186,7 @@ for a normalized bump `phi` with `phi.rOut ≤ δ`, the mollification of `u` by 
 function on `Omega` supported in `K`, whose derivative on `K` is the mollification of the zero
 extension of `U`. -/
 theorem HasWeakFDerivOn.exists_testFunction_convolution_normed
-    [FiniteDimensional ℝ E] [HasContDiffBump E] [mu.IsAddHaarMeasure]
+    [FiniteDimensional ℝ E] [mu.IsAddHaarMeasure]
     (h : HasWeakFDerivOn mu Omega u U) (huc : HasCompactSupport u) (hu : MemLp u p mu)
     (hU : MemLp U q (mu.restrict Omega)) (hp : 1 ≤ p) (hq : 1 ≤ q) {δ : ℝ}
     (hball : ∀ x ∈ Metric.cthickening δ (tsupport u), Metric.closedBall x δ ⊆ Omega)
@@ -167,7 +214,7 @@ omit [SFinite mu] in
 mollification `phi.normed mu ⋆ u` of the zero extension of `u`, with the bump on the left, is the
 mollification of the zero extension of the weak directional derivative `fun y => U y e`. -/
 theorem HasWeakFDerivOn.fderiv_normed_convolution_indicator_apply
-    [FiniteDimensional ℝ E] [HasContDiffBump E] [mu.IsAddHaarMeasure] [mu.IsNegInvariant]
+    [FiniteDimensional ℝ E] [mu.IsAddHaarMeasure] [mu.IsNegInvariant]
     (h : HasWeakFDerivOn mu Omega u U)
     (hu : MemLp u p (mu.restrict Omega)) (hU : MemLp U q (mu.restrict Omega))
     (hp : 1 ≤ p) (hq : 1 ≤ q) (phi : ContDiffBump (0 : E)) {x : E}

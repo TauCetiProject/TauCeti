@@ -6,6 +6,8 @@ Authors: Claude
 module
 
 public import Mathlib.Analysis.Asymptotics.ExpGrowth
+import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Basic
+import TauCeti.Topology.Instances.EReal
 
 /-!
 # Exponential growth: products with an exactly growing factor, and growth along `k * n`
@@ -18,6 +20,8 @@ two bounds agree, so multiplying by `u` shifts the upper exponential growth by `
 Along the times `k * n`, the upper exponential growth is at most `k` times the original one, with
 equality when `exp (c * n) * u n` is monotone for some real `c`. This extends Mathlib's
 `Monotone.expGrowthSup_comp_mul`, the case `c = 0`.
+
+Along the shifted times `n + k`, the upper exponential growth does not change, for every sequence.
 
 For a function `f` on real horizons with `f a ≤ exp (K * (b - a)) * f b` whenever `0 ≤ a ≤ b`,
 rounding a horizon to a neighbouring integer changes `f` by at most the factor `exp |K|`. Its
@@ -33,10 +37,12 @@ growth rates over real horizons therefore equal those of its restriction to natu
   constant `b ≠ 0, ∞`.
 * `ExpGrowth.expGrowthSup_comp_mul_le` — `expGrowthSup (fun n ↦ u (k * n)) ≤ k * expGrowthSup u`
   for `k ≠ 0`.
+* `ExpGrowth.le_mul_exp_expGrowthSup` — if `a ^ k ≤ c ^ k * u (m * k)` for all `k`, then
+  `a ≤ c * exp (m * expGrowthSup u)`.
 * `ExpGrowth.expGrowthSup_comp_mul_of_monotone_exp_mul` — if `exp (c * n) * u n` is monotone
   for some real `c`, then `expGrowthSup (fun n ↦ u (k * n)) = k * expGrowthSup u` for `k ≠ 0`.
-* `Monotone.expGrowthSup_comp_add`: a monotone sequence has the same upper exponential growth
-  along the shifted times `n + k`.
+* `ExpGrowth.expGrowthSup_comp_add`: every sequence has
+  the same upper exponential growth along the shifted times `n + k`.
 * `ExpGrowth.expGrowthSup_rpow` — `expGrowthSup (fun n ↦ u n ^ t) = t * expGrowthSup u` for
   real `t ≥ 0`.
 * `ExpGrowth.expGrowthSup_eq_log_of_tendsto_rpow` — if `u n ^ (1 / n) → a`, then
@@ -105,6 +111,19 @@ theorem expGrowthSup_comp_mul_le {k : ℕ} (hk : k ≠ 0) (u : ℕ → ℝ≥0�
     tendsto_id.const_mul_atTop' (Nat.pos_of_ne_zero hk)
   filter_upwards [hkn.eventually (eventually_le_exp hb')] with n hn
   rwa [hbk] at hn
+
+/-- If `a ^ k ≤ c ^ k * u (m * k)` for all `k`, with `c ≠ 0, ∞` and `m ≠ 0`, then
+`a ≤ c * exp (m * expGrowthSup u)`. -/
+theorem le_mul_exp_expGrowthSup {u : ℕ → ℝ≥0∞} {a c : ℝ≥0∞} (hc : c ≠ 0) (hc' : c ≠ ∞)
+    {m : ℕ} (hm : m ≠ 0) (h : ∀ k, a ^ k ≤ c ^ k * u (m * k)) :
+    a ≤ c * EReal.exp (m * expGrowthSup u) := by
+  have hle : ENNReal.log (c⁻¹ * a) ≤ m * expGrowthSup u := by
+    rw [← expGrowthSup_pow]
+    refine (expGrowthSup_monotone fun k ↦ ?_).trans (expGrowthSup_comp_mul_le hm u)
+    rw [mul_pow, ← ENNReal.inv_pow]
+    exact (ENNReal.inv_mul_le_iff (pow_ne_zero k hc) (ENNReal.pow_ne_top hc')).2 (h k)
+  rw [← ENNReal.inv_mul_le_iff hc hc', ← ENNReal.exp_log (c⁻¹ * a)]
+  exact EReal.exp_monotone hle
 
 /-- If the sequence `exp (c * n) * u n` is monotone, then the upper exponential growth rate of `u`
 along the times `k * n` is `k` times that of `u`, for `k ≠ 0`. -/
@@ -213,9 +232,7 @@ private theorem le_log_div_eventually_of_le_exp_mul
           exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (by linarith [hgap, hcoef]))
       _ ≤ ENNReal.ofReal (Real.exp (-|K|)) * (ENNReal.ofReal (Real.exp |K|) * f t) := by
           grw [hnet, natFloor_le_exp_abs_mul hf ht.le]
-      _ = f t := by
-          rw [← mul_assoc, ← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add,
-            neg_add_cancel, Real.exp_zero, ENNReal.ofReal_one, one_mul]
+      _ = f t := ENNReal.ofReal_exp_neg_mul_ofReal_exp_mul _ _
   apply (EReal.le_div_iff_mul_le (EReal.coe_pos.2 ht) (EReal.coe_ne_top t)).2
   simpa only [ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp, EReal.coe_mul,
     mul_comm (c : EReal)] using ENNReal.log_monotone hexp
@@ -266,22 +283,16 @@ theorem liminf_log_div_eq_expGrowthInf_of_le_exp_mul
 
 end RealHorizon
 
-end ExpGrowth
-
-open ENNReal EReal ExpGrowth Filter Topology in
-/-- A monotone sequence has the same upper exponential growth along the shifted times `n + k`. -/
-theorem Monotone.expGrowthSup_comp_add {u : ℕ → ℝ≥0∞} (h : Monotone u) (k : ℕ) :
+/-- Shifting a sequence by `k` steps does not change its upper exponential growth. -/
+theorem expGrowthSup_comp_add (u : ℕ → ℝ≥0∞) (k : ℕ) :
     expGrowthSup (fun n ↦ u (n + k)) = expGrowthSup u := by
-  have hr : Tendsto (fun n : ℕ ↦ (1 : ℝ) + k * (1 / (n : ℝ))) atTop (𝓝 1) := by
-    have := (tendsto_const_nhds (x := (1 : ℝ))).add
-      ((tendsto_const_nhds (x := (k : ℝ))).mul tendsto_one_div_atTop_nhds_zero_nat)
-    rwa [mul_zero, add_zero] at this
-  have hv : Tendsto (fun n : ℕ ↦ ((n + k : ℕ) : EReal) / n) atTop (𝓝 1) := by
-    refine (EReal.tendsto_coe.2 hr).congr' ((eventually_gt_atTop 0).mono fun n hn ↦ ?_)
-    have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
-    dsimp only
-    rw [← EReal.coe_natCast, ← EReal.coe_natCast, ← EReal.coe_div, Nat.cast_add]
-    congr 1
-    field_simp
-  have := h.expGrowthSup_comp (v := fun n ↦ n + k) hv one_ne_zero (EReal.coe_ne_top 1)
-  rwa [one_mul] at this
+  have h : Tendsto (fun n : ℕ ↦ (n : EReal) / ((n + k : ℕ) : EReal)) atTop (nhds 1) := by
+    simpa only [EReal.coe_div, EReal.coe_add, EReal.coe_natCast, EReal.coe_one, Nat.cast_add]
+      using EReal.tendsto_coe.2 (tendsto_natCast_div_add_atTop (k : ℝ))
+  rw [expGrowthSup, expGrowthSup, ← limsup_nat_add (fun n ↦ log (u n) / n) k,
+    ← EReal.limsup_mul_eq_of_tendsto_one h]
+  apply limsup_congr
+  filter_upwards [eventually_ne_atTop 0] with n hn
+  exact EReal.div_mul_div_cancel (natCast_ne_bot n) (natCast_ne_top n) (by exact_mod_cast hn)
+
+end ExpGrowth

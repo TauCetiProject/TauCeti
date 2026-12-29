@@ -8,7 +8,11 @@ module
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 public import Mathlib.NumberTheory.Ostrowski
 public import Mathlib.NumberTheory.Padics.PadicNumbers
+public import TauCeti.Analysis.AbsoluteValue.Discrete
+public import TauCeti.Analysis.AbsoluteValue.ResidueField
+import Mathlib.Analysis.Normed.Field.Ultra
 import Mathlib.Analysis.Normed.Module.Basic
+import Mathlib.NumberTheory.Padics.RingHoms
 
 /-!
 # Absolute values lying over the `p`-adic absolute value on `ℚ`
@@ -28,6 +32,9 @@ read through `p`-adic embeddings, and the input of their classification by the p
 
 * `AbsoluteValue.liesOver_padic_iff` characterizes lying over `p` by restriction to `ℚ`.
 * `RingHom.place_liesOver_padic`: `x ↦ ‖σ x‖` lies over the `p`-adic absolute value of `ℚ`.
+* `Rat.AbsoluteValue.isNonarchimedean_padic`, `Rat.AbsoluteValue.isDiscrete_padic` and
+  `Rat.AbsoluteValue.hasFiniteResidueField_padic`: the `p`-adic absolute value of `ℚ` is
+  nonarchimedean, discrete and has finite residue field.
 -/
 
 public section
@@ -56,3 +63,43 @@ instance place_liesOver_padic : (place σ).LiesOver (Rat.AbsoluteValue.padic p) 
     simp [place_apply, hq]⟩
 
 end RingHom
+
+namespace Rat.AbsoluteValue
+
+variable (p : ℕ) [Fact p.Prime]
+
+/-- The `p`-adic absolute value of `ℚ` is nonarchimedean. -/
+theorem isNonarchimedean_padic : IsNonarchimedean (padic p) :=
+  AbsoluteValue.isNonarchimedean_iff_forall_natCast_le_one.2 fun n ↦ by
+    exact_mod_cast padic_le_one p n
+
+/-- The `p`-adic absolute value of `ℚ` is discrete: its values below `1` are at most `1 / p`. -/
+theorem isDiscrete_padic : (padic p).IsDiscrete := by
+  refine AbsoluteValue.isDiscrete_iff.2 ⟨(p : ℝ)⁻¹,
+    inv_lt_one_of_one_lt₀ (by exact_mod_cast (Fact.out : p.Prime).one_lt), fun x hx ↦ ?_⟩
+  rw [padic_eq_padicNorm, ← Padic.eq_padicNorm] at hx ⊢
+  -- A `p`-adic norm below `p ^ 0` is at most `p ^ (0 - 1)`.
+  simpa using (Padic.norm_lt_pow_iff_norm_le_pow_sub_one (x : ℚ_[p]) 0).1 (by simpa using hx)
+
+/-- The `p`-adic absolute value of `ℚ` has finite residue field: every rational number of
+`p`-adic absolute value at most `1` is congruent to one of `0, 1, …, p - 1` modulo elements of
+absolute value less than `1`. -/
+theorem hasFiniteResidueField_padic : (padic p).HasFiniteResidueField := by
+  refine AbsoluteValue.hasFiniteResidueField_iff.2
+    ⟨(Finset.range p).image (Nat.cast : ℕ → ℚ), fun x hx ↦ ?_⟩
+  have hx' : ‖(x : ℚ_[p])‖ ≤ 1 := by
+    rw [Padic.eq_padicNorm]
+    rw [padic_eq_padicNorm] at hx
+    exact_mod_cast hx
+  -- Reduce the `p`-adic integer `x` modulo `p`.
+  let z : ℤ_[p] := ⟨x, hx'⟩
+  obtain ⟨n, hnp, hn⟩ := PadicInt.exists_mem_range z
+  refine ⟨n, Finset.mem_image_of_mem _ (Finset.mem_range.2 hnp), ?_⟩
+  have heq : ((z - n : ℤ_[p]) : ℚ_[p]) = ((x - n : ℚ) : ℚ_[p]) := by
+    rw [PadicInt.coe_sub, PadicInt.coe_natCast, Rat.cast_sub, Rat.cast_natCast]
+  rw [IsLocalRing.mem_maximalIdeal, PadicInt.mem_nonunits, PadicInt.norm_def, heq,
+    Padic.eq_padicNorm] at hn
+  rw [padic_eq_padicNorm]
+  exact_mod_cast hn
+
+end Rat.AbsoluteValue

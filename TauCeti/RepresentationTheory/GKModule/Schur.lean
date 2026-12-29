@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Basic
 public import TauCeti.RepresentationTheory.GKModule.Hom
-public import TauCeti.RepresentationTheory.GKModule.Irreducible
+public import TauCeti.RepresentationTheory.GKModule.Irreducible.Basic
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 /-!
@@ -27,8 +27,15 @@ holds when `Ad(K)` fixes `Z(U(𝔤))`, the centre acts by scalars, so an irreduc
 
 ## Main statements
 
+* `TauCeti.GKModule.IsIrreducible.injective_of_ne_zero`,
+  `TauCeti.GKModule.IsIrreducible.surjective_of_ne_zero`: a nonzero morphism out of an irreducible
+  `(𝔤, K)`-module is injective, and one into an irreducible `(𝔤, K)`-module is surjective.
+* `TauCeti.GKModule.IsIrreducible.bijective_iff_apply_ne_zero` tests an isomorphism
+  between irreducible modules on one nonzero vector.
 * `TauCeti.GKModule.IsIrreducible.exists_forall_apply_eq_smul`: **Schur's lemma** for irreducible
   admissible `(𝔤, K)`-modules over an algebraically closed field.
+* `TauCeti.GKModule.IsIrreducible.existsUnique_units_forall_apply_eq_smul` identifies
+  the unique scalar unit acting as a given automorphism in this setting.
 * `TauCeti.GKModule.IsIrreducible.exists_hasInfinitesimalCharacter`: an irreducible admissible
   `(𝔤, K)`-module on which `K` commutes with the centre has an infinitesimal character.
 
@@ -47,6 +54,37 @@ open Representation _root_.TauCeti.UniversalEnvelopingAlgebra
 variable {k 𝔤 K : Type*} [Field k] [LieRing 𝔤] [LieAlgebra k 𝔤] [Monoid K]
   {Ad : Representation k K 𝔤} [IsLieAction Ad] {V : Type*} [AddCommGroup V] [Module k V]
   [LieRingModule 𝔤 V] [LieModule k 𝔤 V] {M : GKModule Ad V}
+
+section Nonzero
+
+variable {W : Type*} [AddCommGroup W] [Module k W] [LieRingModule 𝔤 W] [LieModule k 𝔤 W]
+  {N : GKModule Ad W}
+
+/-- **Schur's lemma, injectivity**: a morphism out of an irreducible `(𝔤, K)`-module that is nonzero
+at some vector is injective. -/
+theorem IsIrreducible.injective_of_ne_zero (hM : M.IsIrreducible) (φ : Hom M N) {v : V}
+    (hv : φ v ≠ 0) : Function.Injective φ :=
+  Hom.ker_eq_bot_iff.1 <| (hM.eq_bot_or_eq_top φ.ker).resolve_right fun h ↦
+    hv (Hom.mem_ker.1 (h ▸ GKSubmodule.mem_top v))
+
+/-- **Schur's lemma, surjectivity**: a morphism into an irreducible `(𝔤, K)`-module that is nonzero
+at some vector is surjective. -/
+theorem IsIrreducible.surjective_of_ne_zero (hN : N.IsIrreducible) (φ : Hom M N) {v : V}
+    (hv : φ v ≠ 0) : Function.Surjective φ :=
+  Hom.range_eq_top_iff.1 <| (hN.eq_bot_or_eq_top φ.range).resolve_left fun h ↦
+    hv (GKSubmodule.mem_bot.1 (h ▸ Hom.mem_range.2 ⟨v, rfl⟩))
+
+/-- A morphism between irreducible modules is bijective exactly when it is nonzero
+on a specified nonzero vector. -/
+theorem IsIrreducible.bijective_iff_apply_ne_zero (hM : M.IsIrreducible)
+    (hN : N.IsIrreducible) (φ : Hom M N) {v : V} (hv : v ≠ 0) :
+    Function.Bijective φ ↔ φ v ≠ 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ⟨hM.injective_of_ne_zero φ h,
+    hN.surjective_of_ne_zero φ h⟩⟩
+  rw [← map_zero φ]
+  exact h.1.ne hv
+
+end Nonzero
 
 /-- **Schur's lemma for admissible `(𝔤, K)`-modules.** Over an algebraically closed field, an
 endomorphism of an irreducible admissible `(𝔤, K)`-module is a scalar. -/
@@ -73,6 +111,20 @@ theorem IsIrreducible.exists_forall_apply_eq_smul [IsAlgClosed k] (hM : M.IsIrre
     (IsSimpleOrder.eq_bot_or_eq_top _).resolve_left fun h ↦
       hw (GKSubmodule.mem_bot.1 (h ▸ Hom.mem_eigenspace.2 hfφ))
   exact ⟨c, fun v ↦ Hom.mem_eigenspace.1 (hN ▸ GKSubmodule.mem_top v)⟩
+
+/-- Over an algebraically closed field every bijective endomorphism of an irreducible
+admissible module acts by multiplication by a unique scalar unit. -/
+theorem IsIrreducible.existsUnique_units_forall_apply_eq_smul [IsAlgClosed k]
+    (hM : M.IsIrreducible) (hadm : M.ρ.HasFiniteMultiplicities)
+    (f : Hom M M) (hf : Function.Bijective f) : ∃! c : kˣ, ∀ v, f v = (c : k) • v := by
+  have := hM.nontrivial
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  obtain ⟨a, ha⟩ := hM.exists_forall_apply_eq_smul hadm f
+  have h : a ≠ 0 := by
+    intro h
+    exact (hM.bijective_iff_apply_ne_zero hM f hv).mp hf (by rw [ha, h, zero_smul])
+  refine ⟨Units.mk0 a h, ha, fun b hb ↦ Units.ext ?_⟩
+  exact smul_left_injective k hv ((hb v).symm.trans (ha v))
 
 /-- **An irreducible admissible `(𝔤, K)`-module has an infinitesimal character** when `K` commutes
 with the action of the centre `Z(U(𝔤))`, as it does when `Ad(K)` fixes `Z(U(𝔤))`. Every central

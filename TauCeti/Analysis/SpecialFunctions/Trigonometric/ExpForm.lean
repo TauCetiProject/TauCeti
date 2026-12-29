@@ -16,15 +16,22 @@ of `1 ± e^{2iθ}`, and the resulting expressions of `sin(a + z) sin(a − z) / 
 `cos(a + z) cos(a − z) / cos² a` through `e^{2ia}` and `e^{2iz}`. It also factors
 `1 − 2x cos 2z + x²` as `(1 − x e^{2iz}) (1 − x e^{−2iz})`, bounds it from below and expands
 `4x sin 2z / (1 − 2x cos 2z + x²)` in its Fourier series in `sin 2mz`.
-It also gives a signed exponential form of the sine addition formula.
+It also gives the signed values `e^{±πi} = -1` and `e^{w ± πi} = -e^w`, a signed exponential form
+of the sine addition formula, and writes
+`cos(x + kπ/2)`, `sin(x + kπ/2)` through `iᵏ e^{ix}` and `(-i)ᵏ e^{-ix}`.
 
 ## Main results
 
+* `Complex.exp_units_mul_pi_mul_I`, `Complex.exp_add_units_mul_pi_mul_I`:
+  `e^{επi} = -1` and `e^{w + επi} = -e^w` for `ε = ±1`.
 * `Complex.exp_mul_sin_add_exp_mul_sin`:
   `e^{-επia} sin(π(b − a)) + e^{επi(b−a)} sin(πa) = sin(πb)` for `ε = ±1`.
+* `Complex.neg_two_mul_I_mul_sin`: `−2i sin x = e^{−ix} − e^{ix}`.
 * `Complex.one_sub_exp_mul_I`: `1 − e^{iθ} = −2i e^{iθ/2} sin(θ/2)`.
 * `Complex.one_sub_exp_two_mul_I_mul`, `Complex.one_add_exp_two_mul_I_mul`:
   `1 − e^{2iθ} = −2i e^{iθ} sin θ` and `1 + e^{2iθ} = 2 e^{iθ} cos θ`.
+* `Complex.geom_sum_exp_two_mul_I_mul_mul_sin`:
+  `(1 + e^{2iθ} + ⋯ + e^{2i(k-1)θ}) sin θ = e^{i(k-1)θ} sin kθ`.
 * `Complex.sin_add_mul_sin_sub_div_sin_sq`, `Complex.cos_add_mul_cos_sub_div_cos_sq`:
   `sin(a + z) sin(a − z) / sin² a = (1 − u e^{2iz}) (1 − u e^{−2iz}) / (1 − u)²` with `u = e^{2ia}`,
   and its cosine counterpart.
@@ -37,6 +44,10 @@ It also gives a signed exponential form of the sine addition formula.
 * `Complex.hasSum_four_mul_pow_mul_sin`: for `‖x‖ e^{2|Im z|} < 1`, the Fourier series
   `4x sin 2z / (1 − 2x cos 2z + x²) = 4 ∑_{m ≥ 1} xᵐ sin 2mz`, from the geometric series in
   `x e^{±2iz}`.
+* `Complex.I_pow_mul_exp_mul_I`, `Complex.neg_I_pow_mul_exp_neg_mul_I`:
+  `iᵏ e^{ix} = e^{i(x + kπ/2)}` and `(-i)ᵏ e^{-ix} = e^{-i(x + kπ/2)}`.
+* `Complex.I_pow_mul_exp_add_neg_I_pow_mul_exp`, `Complex.I_pow_mul_exp_sub_neg_I_pow_mul_exp`:
+  `iᵏ e^{ix} + (-i)ᵏ e^{-ix} = 2 cos(x + kπ/2)` and `iᵏ e^{ix} - (-i)ᵏ e^{-ix} = 2i sin(x + kπ/2)`.
 
 ## References
 
@@ -53,6 +64,15 @@ B. Braams, `lean-DLMF`, file `DLMF/Confluent/BasicProperties/Wronskians.lean`.
 open scoped Real
 
 namespace Complex
+
+/-- `e^{επi} = -1` for `ε = ±1`: both signs of `Complex.exp_pi_mul_I`. -/
+public theorem exp_units_mul_pi_mul_I (s : ℤˣ) : exp ((s : ℂ) * π * I) = -1 := by
+  rcases Int.units_eq_one_or s with rfl | rfl <;> simp [exp_neg]
+
+/-- `e^{w + επi} = -e^w` for `ε = ±1`: both signs of `Complex.exp_add_pi_mul_I`. -/
+public theorem exp_add_units_mul_pi_mul_I (w : ℂ) (s : ℤˣ) :
+    exp (w + (s : ℂ) * π * I) = -exp w := by
+  rw [exp_add, exp_units_mul_pi_mul_I, mul_neg_one]
 
 /-- The trigonometric identity behind the coefficient of `𝐌` in DLMF 13.2.41: for `ε = ±1`,
 `e^{-επia} sin(π(b - a)) + e^{επi(b-a)} sin(πa) = sin(πb)`. -/
@@ -84,6 +104,11 @@ end Complex
 open scoped Real
 
 namespace Complex
+
+/-- `−2i sin x = e^{−ix} − e^{ix}`. -/
+theorem neg_two_mul_I_mul_sin (x : ℂ) : -2 * I * sin x = exp (-(x * I)) - exp (x * I) := by
+  rw [← neg_mul]
+  linear_combination -I * two_sin x - (exp (-x * I) - exp (x * I)) * I_sq
 
 /-- `1 − e^{iθ} = −2i e^{iθ/2} sin(θ/2)`. -/
 theorem one_sub_exp_mul_I (θ : ℂ) :
@@ -126,6 +151,25 @@ theorem one_add_exp_two_mul_I_mul (θ : ℂ) :
     show I * (θ + π / 2) = I * θ + π / 2 * I by ring, exp_add _ (π / 2 * I),
     exp_pi_div_two_mul_I, sin_add_pi_div_two] at h
   linear_combination h - 2 * exp (I * θ) * cos θ * I_sq
+
+/-- The geometric sum of `e^{2iθ}` in terms of sines:
+`(1 + e^{2iθ} + ⋯ + e^{2i(k-1)θ}) sin θ = e^{i(k-1)θ} sin kθ`. -/
+theorem geom_sum_exp_two_mul_I_mul_mul_sin (θ : ℂ) (k : ℕ) :
+    (∑ j ∈ Finset.range k, exp (2 * I * θ) ^ j) * sin θ =
+      exp (I * ((k - 1) * θ)) * sin (k * θ) := by
+  have hpow : exp (2 * I * θ) ^ k = exp (2 * I * (k * θ)) := by
+    rw [← exp_natCast_mul]
+    congr 1
+    ring
+  have hsum := geom_sum_mul_neg (exp (2 * I * θ)) k
+  rw [hpow, one_sub_exp_two_mul_I_mul, one_sub_exp_two_mul_I_mul] at hsum
+  have hexp : exp (I * θ) * exp (I * ((k - 1) * θ)) = exp (I * (k * θ)) := by
+    rw [← exp_add]
+    congr 1
+    ring
+  apply mul_left_cancel₀ (show -2 * I * exp (I * θ) ≠ 0 by
+    exact mul_ne_zero (mul_ne_zero (by norm_num) I_ne_zero) (exp_ne_zero _))
+  linear_combination hsum - (-2 * I * sin (k * θ)) * hexp
 
 /-- The sine factor `sin(a + z) sin(a − z) / sin² a` written through `u = e^{2ia}`:
 it is `(1 − u e^{2iz}) (1 − u e^{−2iz}) / (1 − u)²`. Both sides vanish where `sin a = 0`. -/
@@ -221,5 +265,33 @@ theorem hasSum_four_mul_pow_mul_sin {x z : ℂ} (h : ‖x‖ * Real.exp (2 * |z.
     generalize exp (-(2 * I * z)) = v at n₂ ⊢
     field_simp
     ring
+
+/-- `iᵏ e^{ix} = e^{i(x + kπ/2)}`. -/
+theorem I_pow_mul_exp_mul_I (x : ℂ) (k : ℕ) :
+    I ^ k * exp (x * I) = exp ((x + k * π / 2) * I) := by
+  rw [← congrArg (· ^ k) exp_pi_div_two_mul_I, ← exp_natCast_mul, ← exp_add]
+  congr 1
+  ring
+
+/-- `(-i)ᵏ e^{-ix} = e^{-i(x + kπ/2)}`. -/
+theorem neg_I_pow_mul_exp_neg_mul_I (x : ℂ) (k : ℕ) :
+    (-I) ^ k * exp (-x * I) = exp (-(x + k * π / 2) * I) := by
+  rw [← inv_I, inv_pow, ← congrArg (· ^ k) exp_pi_div_two_mul_I, ← exp_natCast_mul, ← exp_neg,
+    ← exp_add]
+  congr 1
+  ring
+
+/-- `iᵏ e^{ix} + (-i)ᵏ e^{-ix} = 2 cos(x + kπ/2)`: up to the factor `2`, the `k`-th derivative
+of `cos` at `x`, written through its two exponentials. -/
+theorem I_pow_mul_exp_add_neg_I_pow_mul_exp (x : ℂ) (k : ℕ) :
+    I ^ k * exp (x * I) + (-I) ^ k * exp (-x * I) = 2 * cos (x + k * π / 2) := by
+  rw [I_pow_mul_exp_mul_I, neg_I_pow_mul_exp_neg_mul_I, two_cos]
+
+/-- `iᵏ e^{ix} - (-i)ᵏ e^{-ix} = 2i sin(x + kπ/2)`: up to the factor `2i`, the `k`-th
+derivative of `sin` at `x`, written through its two exponentials. -/
+theorem I_pow_mul_exp_sub_neg_I_pow_mul_exp (x : ℂ) (k : ℕ) :
+    I ^ k * exp (x * I) - (-I) ^ k * exp (-x * I) = 2 * I * sin (x + k * π / 2) := by
+  rw [I_pow_mul_exp_mul_I, neg_I_pow_mul_exp_neg_mul_I, mul_right_comm, two_sin]
+  linear_combination (exp ((x + k * π / 2) * I) - exp (-(x + k * π / 2) * I)) * I_sq
 
 end Complex

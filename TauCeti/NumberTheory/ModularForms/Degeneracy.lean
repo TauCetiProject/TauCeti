@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Data.ZMod.Divisibility
-import TauCeti.Data.ZMod.Units
 public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import Mathlib.RingTheory.Radical.NatInt
 public import TauCeti.Algebra.GroupWithZero.Divisibility
@@ -22,6 +21,7 @@ import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 import TauCeti.RingTheory.PowerSeries.Expand
+import TauCeti.RingTheory.StableRange.Commutative
 
 /-!
 # The level-raising degeneracy maps `V_d`
@@ -123,6 +123,10 @@ results go up only.
   `PowerSeries.expand d`; on coefficients (`TauCeti.ModularForm.qExpansion_levelRaise_coeff`
   and `TauCeti.CuspForm.qExpansion_levelRaise_coeff`), `aₙ(V_d f) = a_{n/d}(f)` for `d ∣ n` and
   `0` otherwise.
+* `TauCeti.qExpansion_levelRaise_sub_levelRaise_one`,
+  `TauCeti.qExpansion_levelRaise_one_sub_smul_levelRaise`: for a level-one form `f` with
+  expansion `F` and any raise index `Q`, the expansions at level `Γ₁(N)` of `V_Q f - V₁ f` and
+  `V₁ f - Q ^ k · V_Q f` are `F(q ^ Q) - F` and `F - Q ^ k · F(q ^ Q)`.
 * `ModularForm.qExpansion_one_levelRaise`, `CuspForm.qExpansion_one_levelRaise`:
   when `d` is a strict period of `𝒢`, the width-`1` `q`-expansion of `V_d f` is the width-`d`
   `q`-expansion of `f`.
@@ -157,9 +161,9 @@ The old subspace is spanned by the images of the `V_d`.
   file's `conjScale`, so the statement is phrased with `conjScale` and TauCeti's `Gamma0` API
   rather than porting a second conjugation; the source's `shiftJ`/`shiftJ_spec` pair is not
   ported at all, its Bézout step being TauCeti's existing `ZMod.exists_dvd_sub_val_mul`. The
-  coprime shift `exists_shift_isCoprime` is `IsCoprime.exists_isCoprime_sub_mul` in
-  `TauCeti/Data/ZMod/Units.lean`, proved there from `ZMod.exists_isCoprime_mul_intCast_eq`, so its
-  prime-product supports are not ported.
+  coprime shift `exists_shift_isCoprime` is, up to the sign of the shift, the case of `ℤ` of
+  `IsCoprime.exists_isCoprime_add_mul` in `TauCeti/RingTheory/StableRange/Commutative.lean`, proved
+  there from stable range one of the quotients, so its prime-product supports are not ported.
 * The descent section adapts [AINTLIB](https://github.com/CBirkbeck/AINTLIB) commit
   `2baa76f74`, Apache-2.0, Chris Birkbeck,
   `projects/LeanModularForms/LeanModularForms/Eigenforms/ConductorTheorem.lean` lines 84-137 —
@@ -782,8 +786,10 @@ theorem exists_eq_T_zpow_mul_conjScale_mul_T_zpow (l N : ℕ) (hlN : l ∣ N) (�
   have hdet : γ' 0 0 * γ' 1 1 - γ' 0 1 * γ' 1 0 = 1 :=
     Matrix.SpecialLinearGroup.fin_two_mul_sub_mul_eq_one γ'
   -- move the upper-left entry, along its own column, until it is coprime to `l`
-  obtain ⟨i, hi⟩ := IsCoprime.exists_isCoprime_sub_mul
-    (Matrix.SpecialLinearGroup.isCoprime_col γ' 0) (Int.natCast_ne_zero.mpr hl)
+  obtain ⟨i, hi⟩ : ∃ i : ℤ, IsCoprime (γ' 0 0 - i * γ' 1 0) l := by
+    obtain ⟨k, hk⟩ := (Matrix.SpecialLinearGroup.isCoprime_col γ' 0).exists_isCoprime_add_mul
+      (Int.natCast_ne_zero.mpr hl)
+    exact ⟨-k, by rwa [neg_mul, sub_neg_eq_add]⟩
   -- then clear the upper-right entry modulo `l`, which the previous step made possible
   have hunit : IsUnit ((γ' 0 0 - i * γ' 1 0 : ℤ) : ZMod l) :=
     (ZMod.isUnit_intCast_iff_isCoprime _ _).mpr (isCoprime_comm.mp hi)
@@ -1231,6 +1237,34 @@ theorem ModularForm.qExpansion_levelRaise_coeff_Gamma1 (M : ℕ) [NeZero d]
     (qExpansion 1 (ModularForm.levelRaise d (Gamma1_map_le_conjAct_scaleGL M d) f)).coeff n =
       if d ∣ n then (qExpansion 1 f).coeff (n / d) else 0 := by
   exact ModularForm.qExpansion_levelRaise_coeff (one_mem_strictPeriods_Gamma1_map _) _ f n
+
+/-- **The `q`-expansion of `V_Q f - V₁ f`** at level `Γ₁(N)` is `F(q ^ Q) - F`, where `F` is the
+`q`-expansion of the level-one form `f`. -/
+theorem qExpansion_levelRaise_sub_levelRaise_one {N Q : ℕ} [NeZero Q]
+    (h₁ : (Gamma1 N).map (mapGL ℝ) ≤ ConjAct.toConjAct (scaleGL 1)⁻¹ • (Gamma1 1).map (mapGL ℝ))
+    (hQ : (Gamma1 N).map (mapGL ℝ) ≤ ConjAct.toConjAct (scaleGL Q)⁻¹ • (Gamma1 1).map (mapGL ℝ))
+    (f : ModularForm ((Gamma1 1).map (mapGL ℝ)) k) :
+    qExpansion 1 ⇑(ModularForm.levelRaise Q hQ f - ModularForm.levelRaise 1 h₁ f) =
+      (qExpansion 1 f).expand Q (NeZero.ne Q) - qExpansion 1 f := by
+  have h1 := one_mem_strictPeriods_Gamma1_map 1
+  rw [FunLike.coe_sub, ModularForm.qExpansion_sub one_pos (one_mem_strictPeriods_Gamma1_map N),
+    ModularForm.qExpansion_levelRaise h1 h₁, ModularForm.qExpansion_levelRaise h1 hQ,
+    PowerSeries.expand_one, AlgHom.id_apply]
+
+/-- **The `q`-expansion of `V₁ f - Q ^ k · V_Q f`** at level `Γ₁(N)` is `F - Q ^ k · F(q ^ Q)`,
+where `F` is the `q`-expansion of the level-one form `f`. -/
+theorem qExpansion_levelRaise_one_sub_smul_levelRaise {N Q : ℕ} [NeZero Q]
+    (h₁ : (Gamma1 N).map (mapGL ℝ) ≤ ConjAct.toConjAct (scaleGL 1)⁻¹ • (Gamma1 1).map (mapGL ℝ))
+    (hQ : (Gamma1 N).map (mapGL ℝ) ≤ ConjAct.toConjAct (scaleGL Q)⁻¹ • (Gamma1 1).map (mapGL ℝ))
+    (f : ModularForm ((Gamma1 1).map (mapGL ℝ)) k) :
+    qExpansion 1 ⇑(ModularForm.levelRaise 1 h₁ f - (Q : ℂ) ^ k • ModularForm.levelRaise Q hQ f) =
+      qExpansion 1 f - PowerSeries.C ((Q : ℂ) ^ k) * (qExpansion 1 f).expand Q (NeZero.ne Q) := by
+  have h1 := one_mem_strictPeriods_Gamma1_map 1
+  have hN1 := one_mem_strictPeriods_Gamma1_map N
+  rw [FunLike.coe_sub, ModularForm.qExpansion_sub one_pos hN1, FunLike.coe_smul,
+    ModularForm.qExpansion_smul one_pos hN1, ModularForm.qExpansion_levelRaise h1 h₁,
+    ModularForm.qExpansion_levelRaise h1 hQ]
+  simp [PowerSeries.smul_eq_C_mul]
 
 /-- **The `q`-expansion of a level-raised cusp form.** A cusp form and its image under the
 inclusion into modular forms have the same underlying function, so the substitution `q ↦ q ^ d`

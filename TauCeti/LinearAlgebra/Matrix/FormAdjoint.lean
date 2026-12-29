@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # The adjoint of a matrix between two sesquilinear forms
@@ -38,6 +39,9 @@ element `g` of `Matrix.unitaryGroupOf J` is `formAdjoint J J g` (`Matrix.val_inv
 * `Matrix.formAdjoint_mul`: `(S * T)† = T† * S†` when the middle Gram matrix is invertible.
 * `Matrix.formAdjoint_add`, `Matrix.formAdjoint_sub`: the form adjoint is additive.
 * `Matrix.formAdjoint_formAdjoint`: `(T†)† = T` for invertible Hermitian Gram matrices.
+* `Matrix.formAdjoint_map`: the form adjoint commutes with a star-preserving ring homomorphism when
+  the source Gram matrix is invertible.
+* `Matrix.formAdjoint_submatrix_equiv`: the form adjoint commutes with renaming the indices.
 * `Matrix.trace_formAdjoint`: `trace T† = star (trace T)` for an invertible Gram matrix.
 * `Matrix.formAdjoint_one_one`: for `J = J' = 1` the form adjoint is the conjugate transpose.
 * `Matrix.val_inv_eq_formAdjoint`: for invertible `J`, the inverse of `g ∈ unitaryGroupOf J` is
@@ -161,6 +165,23 @@ theorem formAdjoint_mul [Fintype l] [DecidableEq m] {J'' : Matrix l l R} (hJ' : 
     formAdjoint J J'' (S * T) = formAdjoint J J' T * formAdjoint J' J'' S := by
   simp only [formAdjoint_def, conjTranspose_mul, Matrix.mul_assoc,
     mul_nonsing_inv_cancel_left _ _ hJ']
+
+/-- **The form adjoint under base change**: a ring homomorphism commuting with `star` carries the
+form adjoint of `T` to that of the image of `T`, when `J` is invertible. -/
+theorem formAdjoint_map {S : Type*} [CommRing S] [StarRing S] {f : R →+* S}
+    (hf : ∀ x, f (star x) = star (f x)) (hJ : IsUnit J.det) (J' : Matrix m m R)
+    (T : Matrix m n R) :
+    formAdjoint (J.map f) (J'.map f) (T.map f) = (formAdjoint J J' T).map f := by
+  rw [formAdjoint_def, formAdjoint_def, Matrix.map_mul, Matrix.map_mul,
+    map_nonsing_inv_of_isUnit f ((isUnit_iff_isUnit_det J).2 hJ), conjTranspose_map f hf]
+
+/-- **The form adjoint in other coordinates**: if the indices of both spaces are renamed along
+bijections, the form adjoint is renamed along them. -/
+theorem formAdjoint_submatrix_equiv {o p : Type*} [Fintype o] [DecidableEq o] [Fintype p]
+    (J : Matrix n n R) (J' : Matrix m m R) (T : Matrix m n R) (e : o ≃ n) (e' : p ≃ m) :
+    formAdjoint (J.submatrix e e) (J'.submatrix e' e') (T.submatrix e' e) =
+      (formAdjoint J J' T).submatrix e e' := by
+  simp only [formAdjoint_def, inv_submatrix_equiv, conjTranspose_submatrix, submatrix_mul_equiv]
 
 /-- **The inverse of an isometry is its form adjoint**: for invertible `J`, the inverse of an
 element `g` of `unitaryGroupOf J` is `formAdjoint J J g = J⁻¹ * gᴴ * J`. -/

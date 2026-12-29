@@ -43,7 +43,9 @@ hypothesis.
   base ring.
 * `TauCeti.GeneralLinear.adjoin_range_map_genericMatrix`: the images of the generic entries
   generate the target of a surjective morphism once they generate the inverse image matrix.
-* `TauCeti.GeneralLinear.finiteTypeCoordinateHopfAlgebra`: its finite-type package.
+* `TauCeti.GeneralLinear.finiteTypeCoordinateHopfAlgebra`: its finite-type package, which is
+  `FiniteTypeCommHopfAlgCat.of` of `coordinateHopfAlgebra`
+  (`TauCeti.GeneralLinear.finiteTypeCoordinateHopfAlgebra_eq_of`).
 
 ## References
 
@@ -656,6 +658,13 @@ theorem coordinateHopfAlgebra_algHom_ext {T : Type*} [Semiring T] [Algebra R T]
     simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] using h i j
   exact (AlgHom.cancel_right (coordinateHopfAlgebraAlgEquiv R n).surjective).mp hcomp
 
+/-- Algebra maps out of `O(GLₙ)` with the same value on the generic matrix are equal. -/
+theorem coordinateHopfAlgebra_algHom_ext_of_map_genericMatrix {T : Type*} [Semiring T]
+    [Algebra R T] {f g : coordinateHopfAlgebra R n →ₐ[R] T}
+    (h : (genericMatrix R n).map f = (genericMatrix R n).map g) : f = g :=
+  coordinateHopfAlgebra_algHom_ext R n fun i j ↦ by
+    simpa only [Matrix.map_apply, genericMatrix_apply] using congrFun₂ h i j
+
 /-- Two bialgebra homomorphisms out of the bundled coordinate Hopf algebra of `GLₙ` are equal
 if they agree on the localized generic entries. -/
 theorem coordinateHopfAlgebra_bialgHom_ext {T : Type*} [Semiring T] [Algebra R T]
@@ -756,6 +765,13 @@ instance instAlgebraFiniteTypeCoordinateHopfAlgebra :
   rw [← finiteTypeCoordinateHopfAlgebra_obj R n]
   exact (finiteTypeCommHopfAlgProperty_iff _).mp
     (finiteTypeCoordinateHopfAlgebra R n).property
+
+/-- The finite-type object is `coordinateHopfAlgebra R n`, bundled by
+`FiniteTypeCommHopfAlgCat.of`. -/
+theorem finiteTypeCoordinateHopfAlgebra_eq_of :
+    finiteTypeCoordinateHopfAlgebra R n =
+      FiniteTypeCommHopfAlgCat.of R (coordinateHopfAlgebra R n) :=
+  CategoryTheory.ObjectProperty.FullSubcategory.ext (finiteTypeCoordinateHopfAlgebra_obj R n)
 
 end GeneralLinear
 

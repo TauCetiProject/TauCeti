@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Graph.Orientation.Indegree
+public import TauCeti.Combinatorics.Graph.Orientation.OfSimpleGraph
 public import TauCeti.Combinatorics.Network.IntervalExcess
 
 /-!
@@ -31,6 +32,12 @@ node goes to the chosen head (`Graph.orientationEndpointEquiv`). The cut criteri
 `TauCeti.ExcessIntervalFlow.nonempty_iff` for this network reduces to the two displayed families
 of inequalities (`Graph.forall_cutBound_endpointBound_iff`).
 
+For a simple graph `G`, the orientations of `Graph.ofSimpleGraph G` are the dart orientations of
+`G` (`SimpleGraph.graphOrientationEquiv`), and the indegree of a vertex is the number of chosen
+darts ending there (`SimpleGraph.exists_orientation_indegree_iff_ofSimpleGraph`), so both
+theorems hold verbatim for dart orientations, as do their outdegree forms, which count the chosen
+darts starting at a vertex.
+
 ## Main declarations
 
 * `Graph.EndpointHom`: the arrows of the edge-to-endpoint network.
@@ -38,6 +45,12 @@ of inequalities (`Graph.forall_cutBound_endpointBound_iff`).
   assignments of the edge-to-endpoint network.
 * `Graph.exists_orientation_indegree_mem_Icc_iff`: the bounded-indegree theorem.
 * `Graph.exists_orientation_indegree_eq_iff`: Hakimi's prescribed-indegree theorem.
+* `SimpleGraph.exists_orientation_indegree_mem_Icc_iff` and
+  `SimpleGraph.exists_orientation_indegree_eq_iff`: the same two theorems for the dart
+  orientations `TauCeti.DoubledQuiver.Orientation` of a finite simple graph, where `E(S)` is the
+  set of edges with both ends in `S` and `I(S)` the set of edges with an end in `S`;
+  `SimpleGraph.exists_orientation_outdegree_mem_Icc_iff` and
+  `SimpleGraph.exists_orientation_outdegree_eq_iff` are their outdegree forms.
 
 ## References
 
@@ -616,3 +629,83 @@ theorem exists_orientation_outdegree_eq_iff [Fintype G.vertexSet] (d : G.vertexS
     (exists_orientation_indegree_eq_iff d)
 
 end Graph
+
+/-! ### Simple graphs -/
+
+namespace SimpleGraph
+
+universe u
+
+variable {V : Type u} {G : SimpleGraph V} [DecidableEq V] [Fintype G.edgeSet]
+
+/-- **Bounded-indegree orientations of a simple graph.** For vertex bounds `a ≤ b`, a finite
+simple graph has a dart orientation in which every vertex `v` is the head of between `a v` and
+`b v` chosen darts exactly when every vertex set `S` spans at most `b(S)` edges and meets at least
+`a(S)` edges. This is `Graph.exists_orientation_indegree_mem_Icc_iff` for
+`Graph.ofSimpleGraph G`, read through `SimpleGraph.graphOrientationEquiv`. -/
+theorem exists_orientation_indegree_mem_Icc_iff [Finite V] {a b : V → ℕ} (hab : a ≤ b) :
+    (∃ o : DoubledQuiver.Orientation G,
+      ∀ v, Nat.card {x : G.Dart // x ∈ o ∧ x.snd = v} ∈ Set.Icc (a v) (b v)) ↔
+      (∀ S : Finset V, #(G.edgeFinset ∩ S.sym2) ≤ ∑ v ∈ S, b v) ∧
+        ∀ S : Finset V, ∑ v ∈ S, a v ≤ #{e ∈ G.edgeFinset | ∃ v ∈ S, v ∈ e} := by
+  let _ : Fintype (Graph.ofSimpleGraph G).edgeSet := Fintype.ofFinite _
+  refine (exists_orientation_indegree_iff_ofSimpleGraph
+    fun d ↦ ∀ v, d v ∈ Set.Icc (a v) (b v)).trans <|
+    (exists_congr fun o ↦ G.ofSimpleGraphVertexEquiv.forall_congr fun v ↦ by
+      rw [ofSimpleGraphVertexEquiv_apply_val]).trans <|
+    (Graph.exists_orientation_indegree_mem_Icc_iff (a := fun x ↦ a x) (b := fun x ↦ b x)
+      fun x ↦ hab x).trans ?_
+  rw [← G.forall_finset_map_subtype_ofSimpleGraph_iff,
+    ← G.forall_finset_map_subtype_ofSimpleGraph_iff]
+  simp only [Finset.sum_map, Function.Embedding.subtype_apply,
+    ← Graph.card_internalEdges_ofSimpleGraph, ← Graph.card_incidentEdges_ofSimpleGraph]
+
+/-- **Hakimi's theorem for simple graphs.** A finite simple graph has a dart orientation in which
+every vertex `v` is the head of exactly `d v` chosen darts exactly when `d` sums to the number of
+edges and every vertex set `S` spans at most `d(S)` edges. This is
+`Graph.exists_orientation_indegree_eq_iff` for `Graph.ofSimpleGraph G`, read through
+`SimpleGraph.graphOrientationEquiv`. -/
+theorem exists_orientation_indegree_eq_iff [Fintype V] (d : V → ℕ) :
+    (∃ o : DoubledQuiver.Orientation G, ∀ v, Nat.card {x : G.Dart // x ∈ o ∧ x.snd = v} = d v) ↔
+      ∑ v, d v = #G.edgeFinset ∧ ∀ S : Finset V, #(G.edgeFinset ∩ S.sym2) ≤ ∑ v ∈ S, d v := by
+  let _ : Fintype (Graph.ofSimpleGraph G).edgeSet := Fintype.ofFinite _
+  let _ : Fintype (Graph.ofSimpleGraph G).vertexSet := Fintype.ofFinite _
+  refine (exists_orientation_indegree_iff_ofSimpleGraph fun c ↦ ∀ v, c v = d v).trans <|
+    (exists_congr fun o ↦ G.ofSimpleGraphVertexEquiv.forall_congr fun v ↦ by
+      rw [ofSimpleGraphVertexEquiv_apply_val]).trans <|
+    (Graph.exists_orientation_indegree_eq_iff fun x ↦ d x).trans <| and_congr ?_ ?_
+  · rw [← Finset.sum_subtype Finset.univ (fun _ ↦ by simp) d, edgeFinset_card,
+      Fintype.card_congr (Graph.ofSimpleGraphEdgeSetEquiv G)]
+  · rw [← G.forall_finset_map_subtype_ofSimpleGraph_iff]
+    simp only [Finset.sum_map, Function.Embedding.subtype_apply,
+      ← Graph.card_internalEdges_ofSimpleGraph]
+
+/-- The outdegree form of `SimpleGraph.exists_orientation_indegree_mem_Icc_iff`: the condition
+counts the chosen darts with tail `v`. -/
+theorem exists_orientation_outdegree_mem_Icc_iff [Finite V] {a b : V → ℕ} (hab : a ≤ b) :
+    (∃ o : DoubledQuiver.Orientation G,
+      ∀ v, Nat.card {x : G.Dart // x ∈ o ∧ x.fst = v} ∈ Set.Icc (a v) (b v)) ↔
+      (∀ S : Finset V, #(G.edgeFinset ∩ S.sym2) ≤ ∑ v ∈ S, b v) ∧
+        ∀ S : Finset V, ∑ v ∈ S, a v ≤ #{e ∈ G.edgeFinset | ∃ v ∈ S, v ∈ e} := by
+  let _ : Fintype (Graph.ofSimpleGraph G).edgeSet := Fintype.ofFinite _
+  exact (exists_orientation_outdegree_iff_ofSimpleGraph
+    fun c ↦ ∀ v, c v ∈ Set.Icc (a v) (b v)).trans <|
+    (Graph.Orientation.exists_outdegree_iff_exists_indegree
+      fun c ↦ ∀ v, c (G.ofSimpleGraphVertexEquiv v) ∈ Set.Icc (a v) (b v)).trans <|
+    (exists_orientation_indegree_iff_ofSimpleGraph
+      fun c ↦ ∀ v, c v ∈ Set.Icc (a v) (b v)).symm.trans
+      (exists_orientation_indegree_mem_Icc_iff hab)
+
+/-- The outdegree form of Hakimi's theorem `SimpleGraph.exists_orientation_indegree_eq_iff`: the
+condition counts the chosen darts with tail `v`. -/
+theorem exists_orientation_outdegree_eq_iff [Fintype V] (d : V → ℕ) :
+    (∃ o : DoubledQuiver.Orientation G, ∀ v, Nat.card {x : G.Dart // x ∈ o ∧ x.fst = v} = d v) ↔
+      ∑ v, d v = #G.edgeFinset ∧ ∀ S : Finset V, #(G.edgeFinset ∩ S.sym2) ≤ ∑ v ∈ S, d v := by
+  let _ : Fintype (Graph.ofSimpleGraph G).edgeSet := Fintype.ofFinite _
+  exact (exists_orientation_outdegree_iff_ofSimpleGraph fun c ↦ ∀ v, c v = d v).trans <|
+    (Graph.Orientation.exists_outdegree_iff_exists_indegree
+      fun c ↦ ∀ v, c (G.ofSimpleGraphVertexEquiv v) = d v).trans <|
+    (exists_orientation_indegree_iff_ofSimpleGraph fun c ↦ ∀ v, c v = d v).symm.trans
+      (exists_orientation_indegree_eq_iff d)
+
+end SimpleGraph

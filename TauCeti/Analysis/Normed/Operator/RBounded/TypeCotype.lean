@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
-public import TauCeti.Analysis.Normed.Module.TypeCotype.ExponentTwo
+public import TauCeti.Analysis.Normed.Module.TypeCotype.Exponent.Two
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Analysis.Normed.Operator.RBounded.Algebra
 import TauCeti.Probability.RandomSums.Norm.Map
 import TauCeti.Data.ENNReal.Mul
 
@@ -36,18 +37,25 @@ For laws with `L²` norm one, unit functionals and unit output vectors recover t
 constants exactly. Uniform signs or phases and standard Gaussians have this normalization. Hence,
 for a centered law with finite nonzero second moment and between nonzero spaces, every uniformly
 bounded family has finite second-moment family bound exactly when `X` has cotype two and `Y` has
-type two.
+type two. Every uniformly bounded family is contained in a multiple of the closed unit ball of
+`X →L[𝕜] Y`, so it suffices to test the ball. For `Y = X` the ball has finite family bound exactly
+when `X` has type two and cotype two, and here `X` may be zero.
 
 The main statements are:
 
 * `TauCeti.RBounded.familyBound_le_tau_mul_cot`: the bound by type, cotype and the uniform
   operator bound.
+* `TauCeti.RBounded.familyBound_closedBall_le`: the bound by type and cotype for the closed unit
+  ball of operators.
 * `TauCeti.RBounded.familyBound_two_eq_iSup_eNorm`: the Hilbert space case.
 * `TauCeti.RBounded.familyBound_smulRight_image_closedBall` and
   `TauCeti.RBounded.familyBound_smulRight_const_image_closedBall`: the rank-one tests for type
   and cotype.
 * `TauCeti.RBounded.forall_familyBound_two_lt_top_iff`: uniformly bounded families have finite
   family bound exactly under cotype two of `X` and type two of `Y`.
+* `MeasureTheory.MemLp.familyBound_closedBall_two_lt_top_iff` and
+  `MeasureTheory.MemLp.familyBound_closedBall_self_two_lt_top_iff`: the closed unit ball of
+  operators has finite family bound under the same condition.
 
 ## References
 
@@ -58,7 +66,7 @@ The main statements are:
 public noncomputable section
 
 open MeasureTheory MeasureTheory.Measure
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Pointwise
 
 namespace TauCeti.RBounded
 
@@ -110,6 +118,18 @@ theorem familyBound_le_tau_mul_cot [Fact (1 ≤ r)] :
       rw [mul_right_comm]
       exact mul_le_mul_right hMS _
 
+/-- The closed unit ball of the operators from `X` to `Y` has two-moment family bound at most the
+product of the type constant of `Y` and the cotype constant of `X` at a common sequence exponent,
+for every coefficient law. This is `TauCeti.RBounded.familyBound_le_tau_mul_cot` for the operators
+of norm at most one. -/
+theorem familyBound_closedBall_le [Fact (1 ≤ r)] :
+    familyBound ν p q (Metric.closedBall (0 : X →L[𝕜] Y) 1) ≤
+      TypeCotype.tau Y ν r p * TypeCotype.cot X ν r q := by
+  refine familyBound_le_tau_mul_cot.trans
+    (mul_le_of_le_one_right zero_le (iSup₂_le fun T hT ↦ ?_))
+  rw [← ofReal_norm, ENNReal.ofReal_le_one]
+  exact mem_closedBall_zero_iff.1 hT
+
 end NormedField
 
 section InnerProductSpace
@@ -125,12 +145,8 @@ families, and zero domain or codomain. -/
 theorem familyBound_two_eq_iSup_eNorm
     (hν : MemLp id 2 ν) (hcenter : ∫ z, z ∂ν = 0) (h0 : eLpNorm id 2 ν ≠ 0) :
     familyBound ν 2 2 S = ⨆ T ∈ S, ‖T‖ₑ := by
-  have ht : TypeCotype.tau Y ν 2 2 ≤ eLpNorm id 2 ν := by
-    rw [TypeCotype.tau_def]
-    exact iSup_le fun _ ↦ TypeCotype.typeAt_two_two_le hν hcenter
-  have hc : TypeCotype.cot X ν 2 2 ≤ (eLpNorm id 2 ν)⁻¹ := by
-    rw [TypeCotype.cot_def]
-    exact iSup_le fun _ ↦ TypeCotype.cotypeAt_two_two_le hν hcenter
+  have ht := TypeCotype.tau_two_two_le (H := Y) hν hcenter
+  have hc := TypeCotype.cot_two_two_le (H := X) hν hcenter
   refine le_antisymm ?_ (iSup_eNorm_le_familyBound h0 hν.eLpNorm_ne_top)
   calc
     familyBound ν 2 2 S ≤
@@ -221,11 +237,8 @@ theorem familyBound_smulRight_image_closedBall (hν : MemLp id 2 ν) (h0 : ∫ z
       ‖l‖ₑ * TypeCotype.tau Y ν 2 p / eLpNorm id 2 ν := by
   rcases eq_or_ne (eLpNorm id 2 ν) 0 with hσ | hσ
   · -- A law with zero second moment is a.e. zero, so every random norm and both sides vanish.
-    have hz : ∀ᵐ z ∂ν, z = 0 := (eLpNorm_eq_zero_iff two_ne_zero).1 hσ
-    have hw {n : ℕ} (w : Fin n → Y) : lawNorm ν p w = 0 := by
-      rw [lawNorm_def, eLpNorm_congr_ae (g := 0) ?_, eLpNorm_zero]
-      filter_upwards [Measure.ae_pi_le_pi (Filter.eventually_pi fun _ ↦ hz)] with z hz
-      simp [hz]
+    have hw {n : ℕ} (w : Fin n → Y) : lawNorm ν p w = 0 :=
+      lawNorm_eq_zero_of_eLpNorm_eq_zero two_ne_zero hσ w
     have ht : TypeCotype.tau Y ν 2 p = 0 :=
       nonpos_iff_eq_zero.1 <| TypeCotype.tau_le_iff.2 fun n w ↦ by simp [hw]
     rw [ht, mul_zero, ENNReal.zero_div]
@@ -349,6 +362,40 @@ theorem forall_familyBound_two_lt_top_iff [Nontrivial X] [Nontrivial Y] (hν : M
       exact ENNReal.mul_lt_top htau hσt.lt_top
   · exact familyBound_le_tau_mul_cot.trans_lt
       (ENNReal.mul_lt_top (ENNReal.mul_lt_top ht hc) hS)
+
+/-- **R-boundedness of the operator ball.** For a centered coefficient law with finite nonzero
+second moment and nonzero spaces, the closed unit ball of the bounded operators from `X` to `Y`
+has finite family bound at the second moments exactly when `X` has cotype two and `Y` has type
+two. -/
+theorem _root_.MeasureTheory.MemLp.familyBound_closedBall_two_lt_top_iff [Nontrivial X]
+    [Nontrivial Y] (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) (hσ : eLpNorm id 2 ν ≠ 0) :
+    familyBound ν 2 2 (Metric.closedBall (0 : X →L[𝕜] Y) 1) < ∞ ↔
+      TypeCotype.cot X ν 2 2 < ∞ ∧ TypeCotype.tau Y ν 2 2 < ∞ := by
+  refine ⟨fun h ↦ (forall_familyBound_two_lt_top_iff hν h0 hσ).1 fun S hS ↦ ?_,
+    fun ⟨hc, ht⟩ ↦ familyBound_closedBall_le.trans_lt (ENNReal.mul_lt_top ht hc)⟩
+  -- A uniformly bounded family is contained in a multiple of the unit ball.
+  have hb : Bornology.IsBounded S := isBounded_iff_forall_norm_le.2
+    ⟨(⨆ T ∈ S, ‖T‖ₑ).toReal, fun T hT ↦ by
+      simpa only [toReal_eNorm] using ENNReal.toReal_mono hS.ne
+        (le_iSup₂ (f := fun (T : X →L[𝕜] Y) (_ : T ∈ S) ↦ ‖T‖ₑ) T hT)⟩
+  obtain ⟨a, ha⟩ := (NormedSpace.isBounded_iff_subset_smul_closedBall 𝕜).1 hb
+  refine (familyBound_mono ha).trans_lt ?_
+  rw [familyBound_smul]
+  exact ENNReal.mul_lt_top eNorm_lt_top h
+
+/-- For a centered coefficient law with finite nonzero second moment, the closed unit ball of the
+bounded operators on `X` has finite family bound at the second moments exactly when `X` has type
+two and cotype two. The zero space is included. -/
+theorem _root_.MeasureTheory.MemLp.familyBound_closedBall_self_two_lt_top_iff
+    (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) (hσ : eLpNorm id 2 ν ≠ 0) :
+    familyBound ν 2 2 (Metric.closedBall (0 : X →L[𝕜] X) 1) < ∞ ↔
+      TypeCotype.tau X ν 2 2 < ∞ ∧ TypeCotype.cot X ν 2 2 < ∞ := by
+  rcases subsingleton_or_nontrivial X with hX | hX
+  · have h : familyBound ν 2 2 (Metric.closedBall (0 : X →L[𝕜] X) 1) = 0 := by
+      refine nonpos_iff_eq_zero.1 ((familyBound_closedBall_le (r := 2)).trans ?_)
+      simp
+    simp [h]
+  · rw [hν.familyBound_closedBall_two_lt_top_iff h0 hσ, and_comm]
 
 end RankOne
 

@@ -98,20 +98,19 @@ theorem measurable_fell_inf [LocallyCompactSpace E] [SecondCountableTopology E] 
     ext ⟨F, G⟩
     simp only [Closeds.coe_inf, mem_ofPred_eq, mem_iUnion, mem_prod, exists_prop]
     refine ⟨fun h ↦ ?_, fun ⟨A, _, B, ⟨_, hCAB⟩, hFA, hGB⟩ ↦ disjoint_left.2 ?_⟩
-    · -- The compact set `C ∩ G` lies in the open set `Fᶜ`, with a compact neighbourhood `L`.
+    · -- The compact set `C ∩ G` lies in the open set `Fᶜ`, with a neighbourhood `A ∈ 𝒦`.
       have hCG : C ∩ G ⊆ (F : Set E)ᶜ := fun x hx hxF ↦ disjoint_left.1 h ⟨hxF, hx.2⟩ hx.1
-      obtain ⟨L, hL, hCL, hLF⟩ := exists_compact_between (hC.inter_right G.isClosed)
+      obtain ⟨A, hA, hCA, hAF⟩ := hbetween _ _ (hC.inter_right G.isClosed)
         F.isClosed.isOpen_compl hCG
-      obtain ⟨A, hA, hLA, hAF⟩ := hbetween L _ hL F.isClosed.isOpen_compl hLF
       -- The rest of `C` is a compact set in the open set `Gᶜ`.
-      have hCB : C \ interior L ⊆ (G : Set E)ᶜ := fun x hx hxG ↦ hx.2 (hCL ⟨hx.1, hxG⟩)
+      have hCB : C \ interior A ⊆ (G : Set E)ᶜ := fun x hx hxG ↦ hx.2 (hCA ⟨hx.1, hxG⟩)
       obtain ⟨B, hB, hCB', hBG⟩ := hbetween _ _ (hC.diff isOpen_interior)
         G.isClosed.isOpen_compl hCB
       refine ⟨A, hA, B, ⟨hB, fun x hx ↦ ?_⟩, disjoint_compl_right.mono_right hAF,
         disjoint_compl_right.mono_right hBG⟩
-      by_cases hxL : x ∈ interior L
-      · exact .inl (hLA (interior_subset hxL))
-      · exact .inr (hCB' ⟨hx, hxL⟩)
+      by_cases hxA : x ∈ interior A
+      · exact .inl (interior_subset hxA)
+      · exact .inr (interior_subset (hCB' ⟨hx, hxA⟩))
     · rintro x ⟨hxF, hxG⟩ hxC
       rcases hCAB hxC with hxA | hxB
       exacts [disjoint_left.1 hFA hxF hxA, disjoint_left.1 hGB hxG hxB]

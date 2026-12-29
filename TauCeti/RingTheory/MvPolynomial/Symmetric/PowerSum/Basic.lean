@@ -36,7 +36,7 @@ permutation characters of the symmetric group: an invariant colouring with presc
 multiplicities is a tabloid fixed by `π`, so these coefficients are the values of the permutation
 characters of the Young permutation modules.
 
-Summing over the elements of a group `G` of permutations counts each colouring once for each
+Summing over the elements of a finite group `G` acting on `α` counts each colouring once for each
 element of its stabilizer. The stabilizers of the colourings in one orbit have orders summing to
 `|G|`, so the sum is `|G|` times the sum of one monomial for each orbit: this is the polynomial
 identity behind Pólya's enumeration theorem.
@@ -57,9 +57,9 @@ identity behind Pólya's enumeration theorem.
   is the generating function of the `π`-invariant colourings.**
 * `TauCeti.coeff_psumPart_partition`: its coefficient at `x^d` counts the `π`-invariant colourings
   with `d i` points of each colour `i`.
-* `TauCeti.sum_psumPart_partition_eq_natCard_nsmul_sum_quotient`: summed over a group `G` of
-  permutations, the power-sum products give `|G|` times the sum of the monomials `∏_a x_{f a}` of
-  one colouring `f` in each `G`-orbit.
+* `TauCeti.sum_psumPart_partition_eq_natCard_nsmul_sum_quotient`: summed over a finite
+  group `G` acting on `α`, the power-sum products give `|G|` times the sum of the monomials
+  `∏_a x_{f a}` of one colouring `f` in each `G`-orbit.
 * `TauCeti.sum_card_smul_psumPart_partition`: **averaged over `Equiv.Perm α` against the number of
   invariant colourings with fiber sizes `r`, the power-sum products give `(card α)! • ∏ᵢ h_{r i}`.**
 
@@ -213,15 +213,17 @@ theorem coeff_psumPart_partition (π : Perm α) (d : σ →₀ ℕ) :
   rw [psumPart_partition_eq_sum_prod_X, coeff_sum]
   simp only [hX, coeff_monomial, sum_boole, filter_filter, hcontent]
 
-/-- **Burnside's lemma for the power sums of a permutation group.** For a group `G` of
-permutations of `α`, acting on the colourings `f : α → σ` by precomposition, the sum of the
-power-sum products over the cycle types of the elements of `G` is `|G|` times the sum, over the
-orbits, of the monomial `∏_a x_{f a}` of one colouring `f` in each orbit:
+/-- **Burnside's lemma for the power sums of a group action.** Let a finite group `G` act on `α`,
+not necessarily faithfully, and so on the colourings `f : α → σ` by precomposition. The sum over
+`g ∈ G` of the power-sum products over the cycle type `ρ(g)` of the permutation of `α` induced by
+`g` is `|G|` times the sum, over the orbits, of the monomial `∏_a x_{f a}` of one colouring `f` in
+each orbit:
 
 `∑_{g ∈ G} p_{ρ(g)} = |G| • ∑_{orbits} ∏_a x_{f a}`. -/
-theorem sum_psumPart_partition_eq_natCard_nsmul_sum_quotient (G : Subgroup (Perm α))
-    [Fintype G] [Fintype (_root_.MulAction.orbitRel.Quotient Gᵈᵐᵃ (α → σ))] :
-    ∑ g : G, psumPart σ R (g : Perm α).partition =
+theorem sum_psumPart_partition_eq_natCard_nsmul_sum_quotient (G : Type*) [Group G]
+    [_root_.MulAction G α] [Fintype G]
+    [Fintype (_root_.MulAction.orbitRel.Quotient Gᵈᵐᵃ (α → σ))] :
+    ∑ g : G, psumPart σ R (_root_.MulAction.toPerm g : Perm α).partition =
       Nat.card G • ∑ ω : _root_.MulAction.orbitRel.Quotient Gᵈᵐᵃ (α → σ),
         ∏ a, (X (ω.out a) : MvPolynomial σ R) := by
   classical
@@ -231,12 +233,12 @@ theorem sum_psumPart_partition_eq_natCard_nsmul_sum_quotient (G : Subgroup (Perm
   rw [← Nat.card_congr (DomMulAct.mk (M := G)).symm,
     ← sum_sum_fixedBy_eq_natCard_nsmul_sum_quotient (fun f : α → σ => ∏ a, (X (f a) :
       MvPolynomial σ R)) hX,
-    ← Fintype.sum_equiv (DomMulAct.mk (M := G)) _ _ fun _ => rfl]
+    ← (DomMulAct.mk (M := G)).sum_comp]
   refine sum_congr rfl fun g _ => ?_
   rw [psumPart_partition_eq_sum_prod_X]
   -- A colouring is fixed by `g` exactly when it is constant along `g`.
   refine sum_congr (Finset.ext fun f => ?_) fun _ _ => rfl
-  simp [funext_iff, DomMulAct.smul_apply, Subgroup.smul_def, Perm.smul_def]
+  simp [funext_iff, DomMulAct.smul_apply]
 
 end InvariantColouring
 

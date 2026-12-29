@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
+import TauCeti.Analysis.Complex.Circle.BigOperators
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.ZpowInjective
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Norm
 
@@ -55,7 +56,7 @@ theorem norm_extensionEmbedding_ideleInfiniteCoord (w : InfinitePlace E) (x : U)
       extensionEmbeddingOfIsReal (IsTotallyReal.isReal v) (a : v.Completion)) hcoord
     rw [Units.val_one, map_one, TauCeti.Algebra.coe_normUnits,
       extensionEmbeddingOfIsReal_norm_of_isRamified
-        (isRamified_iff.mpr ⟨IsTotallyComplex.isComplex w, IsTotallyReal.isReal v⟩),
+        (w.isRamified_of_isTotallyComplex E⁺),
       Complex.normSq_eq_norm_sq] at h
     nlinarith [norm_nonneg (extensionEmbedding w (w.ideleInfiniteCoord x.val : w.Completion))]
   · intro a ha
@@ -112,7 +113,7 @@ theorem exists_normOneCircleCoord_eq (z : InfinitePlace E → Circle) :
       apply (extensionEmbeddingOfIsReal (IsTotallyReal.isReal v)).injective
       rw [Units.val_one, map_one, Algebra.coe_normUnits,
         extensionEmbeddingOfIsReal_norm_of_isRamified
-          (isRamified_iff.mpr ⟨IsTotallyComplex.isComplex w, IsTotallyReal.isReal v⟩),
+          (w.isRamified_of_isTotallyComplex E⁺),
         hu, Circle.normSq_coe]
     rw [hn, map_one]
   let x : IdeleGroup (𝓞 E) E := ∏ w, IdeleGroup.ofCompletion (𝓞 E) E w (u w)
@@ -139,6 +140,13 @@ theorem normOneWeightCharacter_apply (e : InfinitePlace E → ℤ) (x : U) :
     _ = ev (∏ w, normOneCircleCoord w ^ e w) := (rfl)
     _ = ∏ w, ev (normOneCircleCoord w ^ e w) := map_prod ev _ _
     _ = _ := Finset.prod_congr rfl fun w _ ↦ map_zpow ev _ _
+
+/-- The complex value of the weight character is the product of the coordinates read through the
+default embeddings `w.embedding`, raised to the powers `e w`. -/
+theorem coe_normOneWeightCharacter_apply_eq_prod (e : InfinitePlace E → ℤ) (x : U) :
+    (normOneWeightCharacter e x : ℂ) =
+      ∏ w, extensionEmbedding w (w.ideleInfiniteCoord x.val : w.Completion) ^ e w := by
+  simp only [normOneWeightCharacter_apply, Circle.coe_prod, Circle.coe_zpow, coe_normOneCircleCoord]
 
 /-- Adding two weights multiplies their archimedean characters. -/
 @[simp] theorem normOneWeightCharacter_add (e f : InfinitePlace E → ℤ) :
@@ -206,19 +214,12 @@ theorem coe_normOneWeightCharacter_unitEmbedding (e : InfinitePlace E → ℤ) (
       ∏ w, w.embedding (a : E) ^ e w := by
   let x : U := ⟨IdeleGroup.unitEmbedding (𝓞 E) E a,
     (ideleNormMap_unitEmbedding E⁺ E a).trans (by rw [ha, map_one])⟩
-  calc
-    _ = Circle.coeHom (normOneWeightCharacter e x) := (rfl)
-    _ = _ := by
-      rw [normOneWeightCharacter_apply, map_prod]
-      refine Finset.prod_congr rfl fun w _ ↦ ?_
-      have hcoord : (w.normOneCircleCoord x : ℂ) = w.embedding (a : E) :=
-        (coe_normOneCircleCoord w x).trans (by
-          have h : w.ideleInfiniteCoord x.val = Units.map (algebraMap E w.Completion) a :=
-            ideleInfiniteCoord_unitEmbedding w a
-          rw [h, Units.coe_map, MonoidHom.coe_ofClass, Completion.algebraMap_apply_eq_coe]
-          exact (extensionEmbedding_coe w ((WithAbs.equiv w.val).symm (a : E))).trans
-            (congrArg w.embedding ((WithAbs.equiv w.val).apply_symm_apply _)))
-      rw [map_zpow]
-      exact congrArg (· ^ e w) hcoord
+  refine (coe_normOneWeightCharacter_apply_eq_prod e x).trans
+    (Finset.prod_congr rfl fun w _ ↦ congrArg (· ^ e w) ?_)
+  have h : w.ideleInfiniteCoord x.val = Units.map (algebraMap E w.Completion) a :=
+    ideleInfiniteCoord_unitEmbedding w a
+  rw [h, Units.coe_map, MonoidHom.coe_ofClass, Completion.algebraMap_apply_eq_coe]
+  exact (extensionEmbedding_coe w ((WithAbs.equiv w.val).symm (a : E))).trans
+    (congrArg w.embedding ((WithAbs.equiv w.val).apply_symm_apply _))
 
 end TauCeti.GlobalNumberFields

@@ -57,7 +57,9 @@ are divisible by `X i`, while their product is `X i * X j`, which is not divisib
 * `MvPowerSeries.irreducible_X_mul_X_add_C_pow_mul`: the crossing element is irreducible.
 * `MvPowerSeries.prime_X_mul_X_add_C_pow_mul`: when `MvPowerSeries σ O` is factorial, for
   instance over a regular local ring in finitely many variables, the crossing element is prime.
-* `MvPowerSeries.span_X_mul_X_add_C_pow_mul_ne_span_X`: its ideal is not `(X i)`.
+* `MvPowerSeries.not_X_dvd_X_mul_X_add_C_pow_mul`: it is not divisible by `X i`, so its ideal
+  is not `(X i)` (`MvPowerSeries.span_X_mul_X_add_C_pow_mul_ne_span_X`) and no multiple of `X i`
+  is associated to it (`MvPowerSeries.not_associated_mul_X_of_associated_X_mul_X_add_C_pow_mul`).
 * `MvPowerSeries.span_X_mul_X_add_C_pow_mul_eq_span_iff`: two crossing ideals coincide exactly
   when the second crossing element divides the difference of the two coefficients `u₁ - u₂`.
 * `MvPowerSeries.span_X_mul_X_add_C_pow_mul_ne_span_of_residue_ne`: crossing elements whose
@@ -165,17 +167,30 @@ theorem prime_X_mul_X_add_C_pow_mul [IsDomain O] [UniqueFactorizationMonoid (MvP
   UniqueFactorizationMonoid.irreducible_iff_prime.1
     (irreducible_X_mul_X_add_C_pow_mul hϖ hij hd hu)
 
+/-- Over a domain, for `ϖ ≠ 0` and a unit `u`, the variable `X i` does not divide the crossing
+element `X i * X j + C (ϖ ^ d) * u`. -/
+theorem not_X_dvd_X_mul_X_add_C_pow_mul [IsDomain O] {ϖ : O} (hϖ : ϖ ≠ 0) (i j : σ) (d : ℕ)
+    {u : MvPowerSeries σ O} (hu : IsUnit u) : ¬X i ∣ X i * X j + C (ϖ ^ d) * u := by
+  intro h
+  have := X_dvd_iff.1 h 0 (zero_apply ..)
+  rw [coeff_zero_eq_constantCoeff_apply] at this
+  simp only [map_add, map_mul, constantCoeff_X, mul_zero, constantCoeff_C, zero_add] at this
+  exact mul_ne_zero (pow_ne_zero d hϖ) (isUnit_iff_constantCoeff.1 hu).ne_zero this
+
 /-- Over a domain, for `ϖ ≠ 0` and a unit `u`, the ideal of the crossing element
 `X i * X j + C (ϖ ^ d) * u` is not the ideal of the variable `X i`. -/
 theorem span_X_mul_X_add_C_pow_mul_ne_span_X [IsDomain O] {ϖ : O} (hϖ : ϖ ≠ 0) (i j : σ)
     (d : ℕ) {u : MvPowerSeries σ O} (hu : IsUnit u) :
-    Ideal.span {X i * X j + C (ϖ ^ d) * u} ≠ Ideal.span {X i} := by
-  intro h
-  have hmem : X i * X j + C (ϖ ^ d) * u ∈ Ideal.span {X i} := h ▸ Ideal.mem_span_singleton_self _
-  have := X_dvd_iff.1 (Ideal.mem_span_singleton.1 hmem) 0 (zero_apply ..)
-  rw [coeff_zero_eq_constantCoeff_apply] at this
-  simp only [map_add, map_mul, constantCoeff_X, mul_zero, constantCoeff_C, zero_add] at this
-  exact mul_ne_zero (pow_ne_zero d hϖ) (isUnit_iff_constantCoeff.1 hu).ne_zero this
+    Ideal.span {X i * X j + C (ϖ ^ d) * u} ≠ Ideal.span {X i} := fun h ↦
+  not_X_dvd_X_mul_X_add_C_pow_mul hϖ i j d hu
+    (Ideal.mem_span_singleton.1 (h ▸ Ideal.mem_span_singleton_self _))
+
+/-- Over a domain, for `ϖ ≠ 0` and a unit `u`, no multiple `g * X i` of a variable is associated
+to an associate of the crossing element `X i * X j + C (ϖ ^ d) * u`. -/
+theorem not_associated_mul_X_of_associated_X_mul_X_add_C_pow_mul [IsDomain O] {ϖ : O}
+    (hϖ : ϖ ≠ 0) {i j : σ} {d : ℕ} {g u f : MvPowerSeries σ O} (hu : IsUnit u)
+    (hf : Associated (X i * X j + C (ϖ ^ d) * u) f) : ¬Associated (g * X i) f := fun h ↦
+  not_X_dvd_X_mul_X_add_C_pow_mul hϖ i j d hu ((dvd_mul_left _ _).trans (h.trans hf.symm).dvd)
 
 /-- Over a local domain `O` with a prime `ϖ` and `d > 0`, the crossing elements
 `X i * X j + C (ϖ ^ d) * u₁` and `X i * X j + C (ϖ ^ d) * u₂` generate the same ideal exactly

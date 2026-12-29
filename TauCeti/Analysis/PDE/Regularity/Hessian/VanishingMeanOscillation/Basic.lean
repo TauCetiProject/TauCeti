@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.SmallMeanOscillation
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
-import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Cutoff
+import TauCeti.Analysis.PDE.Ellipticity.MeanOscillation
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Matrix.Contraction.LpNorm
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
@@ -21,7 +21,7 @@ import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
-import TauCeti.MeasureTheory.Function.LpSeminorm.Ball
+import TauCeti.MeasureTheory.Function.LpSeminorm.Ball.Basic
 
 /-!
 # Interior and whole-space `W^{2,p}` estimates for coefficients of vanishing mean oscillation
@@ -90,7 +90,7 @@ zero-order shift `λ u`, `λ ≥ λ₀`, which removes `‖u‖_{Lᵖ}` from the
   `1` on `B(x₀, R)` to `0` off `B(x₀, 2 R)`, agrees with `a` on `B_R`, is uniformly elliptic
   everywhere, since the uniformly elliptic operators form a closed convex set, and has BMO seminorm
   at most `(2 + 20 · 8ⁿ⁺¹) δ`
-  (`MeasureTheory.LocallyIntegrable.exists_forall_mem_and_bmoSeminorm_le_and_eqOn`). On every ball
+  (`TauCeti.PDE.UniformlyEllipticOn.exists_bmoSeminorm_le_and_eqOn_ball`). On every ball
   it is therefore close in mean to its average, which is uniformly elliptic
   (`TauCeti.PDE.exists_eqOn_ball_and_forall_setAverage_matrixBilinearForm_sub_le`).
 * **Localization.** For a cutoff `ζ` between `B_s` and `B_t`, `t ≤ R`, the product `ζ u` lies in
@@ -153,25 +153,11 @@ theorem exists_eqOn_ball_and_forall_setAverage_matrixBilinearForm_sub_le {lam La
         UniformlyEllipticOn (ball c r) (fun _ => A) lam Lam ∧
           ⨍ x in ball c r, ‖matrixBilinearForm (a' x) - matrixBilinearForm A‖ ≤
             (2 + 20 * 8 ^ finrank ℝ (EuclideanSpace ℝ ι)) * δ := by
-  obtain ⟨β, hβloc, hβK, hbmo, hβb⟩ :=
-    hloc.exists_forall_mem_and_bmoSeminorm_le_and_eqOn (E := EuclideanSpace ℝ ι)
-      (F := EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) (μ := volume)
-      (S := ellipticCLMSet lam Lam) (convex_ellipticCLMSet lam Lam)
-      (isClosed_ellipticCLMSet lam Lam) hR fun x hx =>
-        (toEuclideanCLM_mem_ellipticCLMSet_iff _).2 ((uniformlyEllipticOn_iff.1 hell).2.2 hx)
-  set a' : EuclideanSpace ℝ ι → Matrix ι ι ℝ := fun x => (Matrix.toEuclideanCLM (𝕜 := ℝ)).symm (β x)
-  have he (x : EuclideanSpace ℝ ι) : Matrix.toEuclideanCLM (𝕜 := ℝ) (a' x) = β x :=
-    StarAlgEquiv.apply_symm_apply _ _
+  obtain ⟨a', hloc', hell', hbmo, haa'⟩ := hell.exists_bmoSeminorm_le_and_eqOn_ball hR hloc
   have ha' : AEStronglyMeasurable a' volume :=
-    Matrix.aestronglyMeasurable_toEuclideanCLM_iff.1
-      (hβloc.aestronglyMeasurable.congr (ae_of_all _ fun x => (he x).symm))
-  have hell' : UniformlyEllipticOn univ a' lam Lam :=
-    uniformlyEllipticOn_of_forall_toEuclideanCLM_mem hell.pos hell.le fun x _ => by
-      rw [he]
-      exact hβK x
-  refine ⟨a', ha', hell', fun x hx => ?_, fun c r hr => ?_⟩
-  · simp only [a', hβb hx, StarAlgEquiv.symm_apply_apply]
-  -- On a ball, freeze at the average of `β`, whose mean oscillation is at most its BMO seminorm.
+    Matrix.aestronglyMeasurable_toEuclideanCLM_iff.1 hloc'.aestronglyMeasurable
+  refine ⟨a', ha', hell', haa', fun c r hr => ?_⟩
+  -- On a ball, freeze at the average of `a'`, whose mean oscillation is at most its BMO seminorm.
   have hD : (2 + 20 * 8 ^ finrank ℝ (EuclideanSpace ℝ ι) : ℝ≥0∞) * ENNReal.ofReal δ =
       ENNReal.ofReal ((2 + 20 * 8 ^ finrank ℝ (EuclideanSpace ℝ ι)) * δ) := by
     rw [ENNReal.ofReal_mul (by positivity)]
@@ -179,8 +165,8 @@ theorem exists_eqOn_ball_and_forall_setAverage_matrixBilinearForm_sub_le {lam La
   refine (hell'.mono_set (subset_univ _)).exists_uniformlyEllipticOn_const_and_setAverage_le
     measurableSet_ball ha'.restrict (measure_ball_pos volume c hr).ne' measure_ball_lt_top.ne
     (by positivity) ?_
-  simpa only [he, hD] using
-    (setLAverage_enorm_sub_setAverage_le_bmoSeminorm β volume c r).trans
+  simpa only [hD] using
+    (setLAverage_enorm_sub_setAverage_le_bmoSeminorm _ volume c r).trans
     (hbmo.trans (mul_le_mul_of_nonneg_left hη zero_le))
 
 end Coefficient

@@ -8,10 +8,13 @@ module
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.RingTheory.MvPolynomial.Basic
+public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 
 import Mathlib.Algebra.MvPolynomial.Variables
+import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.Flat
+import TauCeti.RingTheory.Regular.PrimePair
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
@@ -56,6 +59,8 @@ over `R = ℤ[x_{s,n}]`; performing these substitutions in decreasing order of `
 
 * `TauCeti.FreeDeltaRing.delta_X`: `δ x_{s,n} = x_{s,n+1}`.
 * `TauCeti.FreeDeltaRing.frobenius_X`: `φ x_{s,n} = x_{s,n} ^ p + p * x_{s,n+1}`.
+* `TauCeti.FreeDeltaRing.isWeaklyRegular_natCast_X`: `p` is a nonzerodivisor, and `x_{s,n}` is a
+  nonzerodivisor modulo `p`.
 * `TauCeti.FreeDeltaRing.lift_apply_X`: the `δ`-map attached to `f` sends `x_{s,n}` to
   `δ^[n] (f s)`.
 * `TauCeti.FreeDeltaRing.isDeltaMap_ext`: `δ`-maps out of `FreeDeltaRing p S` agreeing on every
@@ -240,6 +245,24 @@ theorem frobenius_X (s : S) (n : ℕ) :
     frobenius p (FreeDeltaRing p S) (X s n) =
       X s n ^ p + (p : FreeDeltaRing p S) * X s (n + 1) := by
   rw [frobenius_apply, delta_X]
+
+/-- In a free `δ`-ring, `p` is a nonzerodivisor and every generator `x_{s,n}` is a nonzerodivisor
+modulo `p`. -/
+theorem isWeaklyRegular_natCast_X (s : S) (n : ℕ) :
+    RingTheory.Sequence.IsWeaklyRegular (FreeDeltaRing p S) [(p : FreeDeltaRing p S), X s n] := by
+  let e := equivMvPolynomial p S
+  have he : e (p : FreeDeltaRing p S) = MvPolynomial.C (p : ℤ) := by simp [e]
+  have hprime : Prime (p : FreeDeltaRing p S) := by
+    rw [← MulEquiv.prime_iff e, he, MvPolynomial.prime_C_iff]
+    exact Nat.prime_iff_prime_int.mp hp.out
+  have hX : ¬(p : FreeDeltaRing p S) ∣ X s n := fun h ↦ by
+    classical
+    replace h := map_dvd e h
+    rw [he, equivMvPolynomial_X, MvPolynomial.C_dvd_iff_dvd_coeff] at h
+    have h1 := h (Finsupp.single (s, n) 1)
+    rw [MvPolynomial.coeff_X, ite_eq_left rfl] at h1
+    exact (Nat.prime_iff_prime_int.mp hp.out).not_dvd_one h1
+  exact RingTheory.Sequence.isWeaklyRegular_pair_of_prime hprime hX
 
 /-- Two `δ`-maps out of the free `δ`-ring agreeing on every generator `x_{s,0}` are equal. -/
 theorem isDeltaMap_ext {B : Type*} [CommRing B] [DeltaRing p B] {f g : FreeDeltaRing p S →+* B}

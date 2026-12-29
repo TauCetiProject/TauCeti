@@ -34,6 +34,11 @@ Loops and parallel edges are retained, and neither the vertices nor the edges ne
   `Graph.edgePairing`, which divides by rational lengths over a field, it is integral, so its
   restriction to the cycle lattice is an integral lattice pairing.
 
+Relabelling the edges and the vertices by bijections compatible with the ends commutes with the
+boundary (`TauCeti.DualGraph.boundary_comp_domLCongr`) and carries cycle lattices onto each other
+(`TauCeti.DualGraph.map_domLCongr_cycleLattice`); relabelling the edges turns an edge form into
+the edge form with the relabelled lengths (`TauCeti.DualGraph.edgeForm_domLCongr`).
+
 The Serre graph `TauCeti.SerreGraph.ofEnds src tgt`, with darts `E × Bool`, has as positive darts
 the pairs `(e, true)`. Transported along the bijection of edges with positive darts, its signed
 incidence boundary is `boundary src tgt` (`TauCeti.DualGraph.incidenceBoundary_comp_domLCongr`)
@@ -131,6 +136,33 @@ theorem map_cycleLattice :
   rw [cycleLattice_def, ← incidenceBoundary_comp_domLCongr, LinearMap.ker_comp,
     Submodule.map_comap_eq_of_surjective (LinearEquiv.surjective _), SerreGraph.cycleLattice_def]
 
+section Relabel
+
+variable {V' : Type*} {E' : Type*} {src tgt : E → V} {src' tgt' : E' → V'}
+
+/-- Relabelling the edges along `σE` and the vertices along `σV`, compatibly with the ends,
+commutes with the signed incidence boundary. -/
+theorem boundary_comp_domLCongr (σE : E ≃ E') (σV : V ≃ V')
+    (hsrc : ∀ e, src' (σE e) = σV (src e)) (htgt : ∀ e, tgt' (σE e) = σV (tgt e)) :
+    boundary src' tgt' ∘ₗ (Finsupp.domLCongr σE).toLinearMap =
+      (Finsupp.domLCongr σV).toLinearMap ∘ₗ boundary src tgt :=
+  Finsupp.lhom_ext fun e r => by
+    simp [hsrc, htgt, Finsupp.equivMapDomain_eq_mapDomain, Finsupp.mapDomain_sub]
+
+/-- Relabelling the edges and vertices compatibly with the ends carries the cycle lattice onto
+the cycle lattice. -/
+theorem map_domLCongr_cycleLattice (σE : E ≃ E') (σV : V ≃ V')
+    (hsrc : ∀ e, src' (σE e) = σV (src e)) (htgt : ∀ e, tgt' (σE e) = σV (tgt e)) :
+    (cycleLattice src tgt).map (Finsupp.domLCongr (R := ℤ) σE).toLinearMap =
+      cycleLattice src' tgt' := by
+  have h : (cycleLattice src' tgt').comap (Finsupp.domLCongr (R := ℤ) σE).toLinearMap =
+      cycleLattice src tgt := by
+    rw [cycleLattice_def, cycleLattice_def, ← LinearMap.ker_comp,
+      boundary_comp_domLCongr σE σV hsrc htgt, LinearEquiv.ker_comp]
+  rw [← h, Submodule.map_comap_eq_of_surjective (LinearEquiv.surjective _)]
+
+end Relabel
+
 end Boundary
 
 section EdgeForm
@@ -201,6 +233,16 @@ theorem edgeForm_self_pos (hlen : ∀ e, 0 < len e) {c : E →₀ ℤ} (hc : c �
   dsimp only
   rw [mul_assoc]
   exact mul_pos (Int.natCast_pos.mpr (hlen e)) (mul_self_pos.mpr (Finsupp.mem_support_iff.mp he))
+
+/-- Relabelling the edges along `σ` turns the edge form with lengths `len` into the edge form
+with lengths `len ∘ σ`. -/
+theorem edgeForm_domLCongr {E' : Type*} (σ : E ≃ E') (len : E' → ℕ) (c d : E →₀ ℤ) :
+    edgeForm len (Finsupp.domLCongr (R := ℤ) σ c) (Finsupp.domLCongr (R := ℤ) σ d) =
+      edgeForm (len ∘ σ) c d := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add c c' hc hc' => simp only [map_add, LinearMap.add_apply, hc, hc']
+  | single e r => simp
 
 end EdgeForm
 

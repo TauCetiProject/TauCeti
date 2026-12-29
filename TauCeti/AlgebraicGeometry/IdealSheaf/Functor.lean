@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
+import Mathlib.AlgebraicGeometry.PullbackCarrier
+import TauCeti.AlgebraicGeometry.IdealSheaf.FaithfullyFlat
+import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # The functor of ideal sheaves on base changes
@@ -17,7 +21,9 @@ the base change of `X`. A morphism `T' ⟶ T` over `S` induces `X_{T'} ⟶ X_T`,
 ideal sheaves along it makes `T ↦ {ideal sheaves on X_T}` a functor `(Over S)ᵒᵖ ⥤ Type`.
 
 The base change `X_T = T ×_S X` and the induced morphisms `((Over.pullback f).map φ).left` are
-those used by `TauCeti.AlgebraicGeometry.rigidifiedPicardFunctor`.
+those used by `TauCeti.AlgebraicGeometry.rigidifiedPicardFunctor`. Ideal sheaves on `X_T` which
+agree over flat schemes over `T` whose images cover `T`, such as the members of an open cover, are
+equal (`TauCeti.AlgebraicGeometry.baseChangeIdealSheaf_ext_of_forall_exists`).
 
 ## Main declarations
 
@@ -83,6 +89,19 @@ lemma baseChangeIdealSheafFunctor_map_apply {T T' : (Over S)ᵒᵖ} (φ : T ⟶ 
 lemma baseChangeIdealSheafFunctor_map_top {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T') :
     (baseChangeIdealSheafFunctor f).map φ (⊤ : (baseChangeIdealSheafFunctor f).obj T) = ⊤ :=
   Scheme.IdealSheafData.comap_top _
+
+/-- Ideal sheaves on a base change `X_T` are equal if they agree over flat schemes over `T` whose
+images cover `T`, for instance over the members of an open cover of `T`. -/
+theorem baseChangeIdealSheaf_ext_of_forall_exists {T : Over S}
+    {I J : (pullback T.hom f).IdealSheafData}
+    (h : ∀ t : T.left, ∃ (T' : Over S) (j : T' ⟶ T), Flat j.left ∧
+      t ∈ Set.range j.left ∧ I.comap ((Over.pullback f).map j).left =
+        J.comap ((Over.pullback f).map j).left) : I = J := by
+  refine Scheme.IdealSheafData.ext_of_forall_exists_flat_comap_eq fun x ↦ ?_
+  obtain ⟨T', j, hj, ⟨y, hy⟩, hIJ⟩ := h (pullback.fst T.hom f x)
+  have hu := Over.isPullback_pullback_map_left f j
+  obtain ⟨z, hz, -⟩ := Scheme.exists_preimage_of_isPullback hu x y hy.symm
+  exact ⟨_, _, MorphismProperty.of_isPullback hu.flip hj, ⟨z, hz⟩, hIJ⟩
 
 end
 

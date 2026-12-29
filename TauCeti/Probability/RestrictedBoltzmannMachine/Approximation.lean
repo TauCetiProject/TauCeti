@@ -44,8 +44,9 @@ limit of visible laws.
 *Induction on the edges.* The law of total probability writes a law on `r + 1` edges as a mixture
 of its conditional laws on the last edge and off it, the latter living on the other `r` edges.
 
-Finally, on a finite space, relative entropy to `q` tends to `0` along measures whose point
-masses converge to those of `q` (`TauCeti.tendsto_klDiv_zero_of_tendsto_measureReal_singleton`).
+Finally, on a finite space, the relative entropy `klDiv q p` of `q` with respect to `p` tends to `0`
+along measures `p` whose point masses converge to those of `q`
+(`TauCeti.tendsto_klDiv_zero_of_tendsto_measureReal_singleton`).
 
 ## Main results
 
@@ -291,7 +292,8 @@ private theorem mem_closure_massSet_of_mem_closure_cond_compl {q : Measure (ι �
   -- The law of total probability writes `q` as a mixture of its two conditional laws.
   have hdecomp (v : ι → Bool) :
       q.real {v} = (1 - q.real E) * q[|Eᶜ].real {v} + q.real E * q[|E].real {v} := by
-    rw [← cond_real_add_cond_compl_real_eq hE q {v}, probReal_compl_eq_one_sub hE]
+    rw [← cond_real_add_cond_compl_real_eq (μ := q) hE.nullMeasurableSet {v},
+      probReal_compl_eq_one_sub hE]
     ring
   by_cases hE0 : q E = 0
   · have hq_eq : (fun v ↦ q.real {v}) = fun v ↦ q[|Eᶜ].real {v} := by

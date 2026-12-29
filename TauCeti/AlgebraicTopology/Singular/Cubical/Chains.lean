@@ -19,7 +19,7 @@ The **unnormalized cubical `n`-chains** of a space `X` with coefficients in a ri
 formal `R`-combinations of singular `n`-cubes, `SingularCube X n →₀ R`.  The boundary of an
 `(n+1)`-cube is the alternating sum of its faces,
 
-`∂ c = Σᵢ (-1) ^ i (face i 0 c - face i 1 c)`,
+`∂ c = Σᵢ (-1) ^ i (face i 1 c - face i 0 c)`,
 
 following Massey, *Singular Homology Theory*, Chapter II, and it satisfies `∂ ∘ ∂ = 0`.  Chains
 push forward along continuous maps, and the boundary is natural.
@@ -148,11 +148,11 @@ variable (R : Type*) [Semiring R] (M : Type*) [AddCommGroup M] [Module R M]
 
 variable (X) in
 /-- The boundary on original raw cubical chains with arbitrary module coefficients.
-Central integer signs give the native interval boundary `[0] - [1]`. -/
+Central integer signs give the interval boundary `[1] - [0]`. -/
 def boundary (n : ℕ) :
     (SingularCube X (n + 1) →₀ M) →ₗ[R] (SingularCube X n →₀ M) :=
   ∑ j : Fin (n + 1), ((-1 : ℤ) ^ (j : ℕ)) •
-    (lmapDomain M R (face j 0) - lmapDomain M R (face j 1))
+    (lmapDomain M R (face j 1) - lmapDomain M R (face j 0))
 
 variable {M} in
 /-- The module boundary is the alternating sum of its endpoint faces. -/
@@ -160,7 +160,7 @@ variable {M} in
 theorem boundary_single {n : ℕ} (c : SingularCube X (n + 1)) (a : M) :
     boundary X R M n (single c a) =
       ∑ j : Fin (n + 1), ((-1 : ℤ) ^ (j : ℕ)) •
-        (single (face j 0 c) a - single (face j 1 c) a) := by
+        (single (face j 1 c) a - single (face j 0 c) a) := by
   simp [boundary]
 
 /-- The cubical boundary squares to zero for arbitrary module coefficients. -/
@@ -194,13 +194,13 @@ section RingBoundary
 variable (R : Type*) [Ring R]
 
 /-- The boundary of a single `(n+1)`-cube, as an `n`-chain:
-`∂ c = Σᵢ (-1) ^ i (face i 0 c - face i 1 c)`. -/
+`∂ c = Σᵢ (-1) ^ i (face i 1 c - face i 0 c)`. -/
 def boundaryCube {n : ℕ} (c : SingularCube X (n + 1)) : CubicalChain X R n :=
-  ∑ i : Fin (n + 1), (-1 : R) ^ (i : ℕ) • (single (face i 0 c) 1 - single (face i 1 c) 1)
+  ∑ i : Fin (n + 1), (-1 : R) ^ (i : ℕ) • (single (face i 1 c) 1 - single (face i 0 c) 1)
 
 theorem boundaryCube_def {n : ℕ} (c : SingularCube X (n + 1)) :
     boundaryCube R c =
-      ∑ i : Fin (n + 1), (-1 : R) ^ (i : ℕ) • (single (face i 0 c) 1 - single (face i 1 c) 1) := by
+      ∑ i : Fin (n + 1), (-1 : R) ^ (i : ℕ) • (single (face i 1 c) 1 - single (face i 0 c) 1) := by
   rw [boundaryCube]
 
 /-- The scalar boundary agrees with the boundary of a cube with coefficient one. -/
@@ -209,7 +209,7 @@ theorem boundary_single_one {n : ℕ} (c : SingularCube X (n + 1)) :
   rw [boundary_single, boundaryCube_def]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   have h := Int.cast_smul_eq_zsmul R ((-1 : ℤ) ^ (j : ℕ))
-    (single (face j 0 c) (1 : R) - single (face j 1 c) (1 : R))
+    (single (face j 1 c) (1 : R) - single (face j 0 c) (1 : R))
   simpa only [Int.cast_pow, Int.cast_neg, Int.cast_one] using h.symm
 
 /-- The scalar boundary commutes with push-forward along a continuous map. -/

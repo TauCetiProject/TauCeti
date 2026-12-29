@@ -43,7 +43,9 @@ of `X` by pairwise disjoint opens, along which these isomorphisms glue
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.detShortExactIso`: the isomorphism
   `det E ⊗ det G ≅ det F` of invertible sheaves;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_det_of_shortExact`: the class of `det F` in the
-  Picard group is the product of the classes of `det E` and `det G`.
+  Picard group is the product of the classes of `det E` and `det G`;
+* `TauCeti.AlgebraicGeometry.LineBundleClass.mk_det_toFiniteLocallyFree`: a line bundle `L`, viewed
+  as a finite locally free sheaf, has determinant class `[L]`.
 
 ## References
 
@@ -211,5 +213,13 @@ theorem mk_det_of_shortExact (h : (ShortComplex.mk f g hz).ShortExact) :
     mk (det F) = mk (det E) * mk (det G) := by
   rw [← mk_tensorProduct, mk_eq_mk_iff]
   exact ⟨(ObjectProperty.ι _).mapIso (detShortExactIso h).symm⟩
+
+/-- **The determinant of a line bundle.** The determinant of a line bundle `L`, viewed as a
+finite locally free sheaf, has the class of `L` in the Picard group. -/
+@[simp]
+theorem mk_det_toFiniteLocallyFree (L : InvertibleSheaf X) :
+    mk (det ((InvertibleSheaf.toFiniteLocallyFree X).obj L)) = mk L :=
+  mk_eq_mk_iff.mpr
+    ⟨(SheafOfModules.isInvertible X).ι.mapIso (InvertibleSheaf.detToFiniteLocallyFreeIso L)⟩
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

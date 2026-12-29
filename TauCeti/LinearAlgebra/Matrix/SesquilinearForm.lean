@@ -19,6 +19,7 @@ import TauCeti.Algebra.Ring.Hom
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.Nondegenerate
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
+import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.Logic.Function.Basic
 
@@ -74,8 +75,7 @@ extends from `S` and `x` to `S ⊔ (R ∙ x)`
 orthogonality (`Matrix.comp_dotProduct_mulVec_eq_zero_comm`,
 `Matrix.comp_dotProduct_mulVec_ne_zero_comm`) and transposed conjugate rank-one update
 `σ(x (σ(y)ᵀ Q))ᵀ = ε (Q y) σ(x)ᵀ` (`Matrix.transpose_map_vecMulVec_vecMul`). With `ε * ε = 1`,
-this gives `σ(ε) = ε` when `Q ≠ 0` over a domain (`Matrix.map_eq_self_of_mul_self_eq_one`,
-`Matrix.map_eq_self_of_mul_self_eq_one_of_det_ne_zero`), `B(y, x) = ε σ(B(x, y))`
+this gives `B(y, x) = ε σ(B(x, y))`
 (`Matrix.comp_dotProduct_mulVec_swap`, `Matrix.comp_dotProduct_mulVec_eq_of_eq_one`), and a formula
 for `B(u + c x, u + c x)` when `x` is isotropic (`Matrix.comp_add_smul_dotProduct_mulVec_add_smul`).
 
@@ -105,6 +105,11 @@ hyperbolic rescaling matrix `Matrix.hyperbolicRescaling` (`Matrix.hyperbolicResc
 `Matrix.det_hyperbolicRescaling`, `Matrix.transpose_map_hyperbolicRescaling_mul_mul_self`) yield
 extensionality and `det` formulas (`Matrix.eq_of_mulVec_eq_of_comp_dotProduct_mulVec_eq_zero`,
 `Matrix.det_eq_mul_of_mulVec_eq_smul`, `Matrix.det_eq_mul_mul_of_mulVec_eq_smul`).
+
+For a star ring, `(x + b y)* K (x + b y)` expands by
+`Matrix.star_add_smul_dotProduct_mulVec_add_smul`, and over a field whose involution is not the
+identity, a matrix `M` with `c (v* M v) = conj (r v) (r v)` for all `v` is `c M = r* r`
+(`Matrix.smul_eq_vecMulVec_of_forall`).
 -/
 
 public section
@@ -350,18 +355,6 @@ theorem forall_mem_sup_span_singleton_comp_dotProduct_mulVec_eq_zero
 
 end GramMatrix
 
-/-- For an involutive `σ` and a nonzero `ε`-Hermitian matrix `Q` over a commutative ring without
-zero divisors, `ε * ε = 1` implies `σ ε = ε`. -/
-theorem map_eq_self_of_mul_self_eq_one {R n : Type*} [CommRing R] [NoZeroDivisors R]
-    {Q : Matrix n n R} {σ : R →+* R} {ε : R} (hσ : Function.Involutive σ)
-    (hQ : (Q.map σ)ᵀ = ε • Q) (hε : ε * ε = 1) (hQ0 : Q ≠ 0) : σ ε = ε := by
-  obtain ⟨i, j, hij⟩ : ∃ i j, Q i j ≠ 0 := by
-    by_contra! h
-    exact hQ0 (Matrix.ext h)
-  have h1 : (σ ε * ε - 1) * Q i j = 0 := by
-    simpa [sub_mul] using sub_eq_zero.mpr (Matrix.ext_iff.mpr (map_mul_self_smul_eq_self hσ hQ) i j)
-  linear_combination ((mul_eq_zero.mp h1).resolve_right hij) * ε - σ ε * hε
-
 section CommRing
 
 variable {R n : Type*} [CommRing R] [Fintype n] {Q : Matrix n n R} {σ : R →+* R} {ε : R}
@@ -599,12 +592,6 @@ theorem mul_self_eq_one_of_trace_of_det_ne_zero [Nonempty n] (hσ : Function.Inv
   rintro rfl
   exact hdet det_zero
 
-/-- Over a nonempty index type, an invertible `ε`-Hermitian matrix with `ε * ε = 1` satisfies
-`σ ε = ε`. -/
-theorem map_eq_self_of_mul_self_eq_one_of_det_ne_zero [Nonempty n] (hσ : Function.Involutive σ)
-    (hQ : (Q.map σ)ᵀ = ε • Q) (hdet : Q.det ≠ 0) (hε : ε * ε = 1) : σ ε = ε :=
-  map_eq_self_of_mul_self_eq_one hσ hQ hε fun h0 ↦ hdet (h0 ▸ det_zero)
-
 omit [DecidableEq n] in
 /-- **Correcting a vector to an isotropic one.** If the trace `t ↦ t + ε σ(t)` is onto the
 elements `s` with `σ(s) = ε s`, then for isotropic `x` and `B(u, x) ≠ 0` some `u + c • x` is
@@ -838,7 +825,7 @@ theorem exists_comp_dotProduct_mulVec_eq_zero_and_eq_one_of_notMem_span
       (σ ∘ u₀) ⬝ᵥ (Q *ᵥ y₀) = 1 ∧ (σ ∘ y₀) ⬝ᵥ (Q *ᵥ u₀) = ε := by
   have := Function.nonempty_of_ne hu₀
   have hε := mul_self_eq_one_of_trace_of_det_ne_zero hσ hQ hdet htr
-  have hσε := map_eq_self_of_mul_self_eq_one_of_det_ne_zero hσ hQ hdet hε
+  have hσε := TauCeti.map_eq_self_of_mul_self_eq_one σ hε
   have hfe := comp_dotProduct_mulVec_eq_of_eq_one hσ hQ hε hef
   obtain ⟨u₀, hu₀_ne, heu₀, hfu₀, hu₀_iso⟩ :=
     exists_isotropic_ne_zero_in_ortho hσ hQ hε he hfe hu₀ hw_span hu hw huw
@@ -975,6 +962,45 @@ theorem toLinearMapₛₗ₂_one_self_eq_zero_iff [PartialOrder R] [StarOrderedR
   simp only [toLinearMapₛₗ₂_one_apply, starRingEnd_apply] at hx
   rw [Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ star_mul_self_nonneg _] at hx
   simpa using hx i (Finset.mem_univ i)
+
+section Star
+
+variable {R n : Type*} [CommSemiring R] [StarRing R] [Fintype n]
+
+/-- The value of the sesquilinear form `v ↦ v* K v` at `x + b y`. -/
+theorem star_add_smul_dotProduct_mulVec_add_smul (K : Matrix n n R) (x y : n → R) (b : R) :
+    star (x + b • y) ⬝ᵥ K *ᵥ (x + b • y) = star x ⬝ᵥ K *ᵥ x + b * (star x ⬝ᵥ K *ᵥ y) +
+      star b * (star y ⬝ᵥ K *ᵥ x) + star b * b * (star y ⬝ᵥ K *ᵥ y) := by
+  simp only [star_add, star_smul, add_dotProduct, dotProduct_add, mulVec_add, mulVec_smul,
+    smul_dotProduct, dotProduct_smul, smul_eq_mul]
+  ring
+
+/-- **Polarization for a rank-one form.** Over a field whose involution `star` is not the
+identity, let `M` be a square matrix, `c` a scalar and `r` a row vector. If
+`c (v* M v) = conj (r v) (r v)` for every vector `v`, then `c M = r* r`. -/
+theorem smul_eq_vecMulVec_of_forall {K : Type*} [Field K] [StarRing K]
+    (hstar : ∃ z : K, star z ≠ z) {M : Matrix n n K} {c : K} {r : n → K}
+    (h : ∀ v : n → K, c * (star v ⬝ᵥ M *ᵥ v) = star (r ⬝ᵥ v) * (r ⬝ᵥ v)) :
+    c • M = vecMulVec (star r) r := by
+  classical
+  set N := c • M - vecMulVec (star r) r
+  -- `g v w = v* N w` vanishes on the diagonal.
+  have hdiag (v : n → K) : star v ⬝ᵥ N *ᵥ v = 0 := by
+    have := h v
+    simp only [N, sub_mulVec, dotProduct_sub, smul_mulVec, dotProduct_smul, smul_eq_mul,
+      vecMulVec_mulVec, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op] at this ⊢
+    rw [this, star_dotProduct, star_star, sub_self]
+  -- so the sesquilinear form of `N` is zero, as `star` is not the identity.
+  obtain ⟨z, hz⟩ := hstar
+  have hB := LinearMap.eq_zero_of_forall_apply_self_eq_zero (σ := starRingEnd K)
+    (B := Matrix.toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K) N)
+    (mem_nonZeroDivisors_of_ne_zero (sub_ne_zero.2 (Ne.symm hz))) fun v ↦ by
+      rw [Matrix.toLinearMapₛₗ₂'_apply', TauCeti.starRingEnd_comp_eq_star]
+      exact hdiag v
+  rw [← sub_eq_zero]
+  exact (Matrix.toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K)).injective (by rw [hB, map_zero])
+
+end Star
 
 end Matrix
 

@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Card
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 
 /-!
@@ -40,12 +42,24 @@ moved inside the integral using absolute summability, which is the integrability
   formula on the measured orbit quotient.
 * `MeasureTheory.IsFundamentalDomain.integral_eq_setIntegral_tsum`: the integral of an integrable
   function is the integral over a fundamental domain of its orbit sum.
+* `MeasureTheory.IsFundamentalDomain.setLIntegral_eNorm_sq_le_of_hasSum_smul`: the `L²` bound of the
+  orbit sum of a function supported in a set `K`, when at most `N` group elements move any given
+  point of the space into `K`.
+* `MeasureTheory.IsFundamentalDomain.integrable_and_integral_eq_tsum_apply_setIntegral`: unfolding
+  a function whose translates are linear images `T g (F x)` with summable operator norms.
 
 ## References
 
 * The argument for `integral_eq_setIntegral_tsum` is that of Mathlib's
   `QuotientGroup.integral_eq_integral_automorphize`, for the quotient of a group by a subgroup,
   stated here for a fundamental domain of any measurable action.
+* `integrable_and_integral_eq_tsum_apply_setIntegral` is adapted from
+  `New.integrable_and_integral_eq_tsum_of_fundamentalDomain` in
+  `src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  descended from https://github.com/lsernau/grh-lean). There the group is a countable additive
+  subgroup acting by translation, enumerated by an equivalence; here it is any countable group
+  acting measurably, with an additive version.
 -/
 
 public section
@@ -105,6 +119,38 @@ theorem integral_quotient_eq_of_ae_eq_tsum [SFinite μ]
 
 end Prod
 
+section SquareIntegrable
+
+variable {G α E : Type*} [Group G] [MulAction G α] [MeasurableSpace α] [Countable G]
+  [MeasurableConstSMul G α] [NormedAddCommGroup E] {s : Set α} {μ : Measure α}
+  [SMulInvariantMeasure G α μ]
+
+/-- **Orbit sums in `L²`.** Let at most `N` elements of the group move any given point into `K`, let
+`p` vanish almost everywhere outside `K`, and let `q` be almost everywhere the orbit sum of `p`.
+Then the squared `L²` norm of `q` over a fundamental domain is at most `N` times that of `p` over
+the whole space. -/
+@[to_additive /-- **Orbit sums in `L²`.** Let at most `N` elements of the group move any given point
+into `K`, let `p` vanish almost everywhere outside `K`, and let `q` be almost everywhere the orbit
+sum of `p`. Then the squared `L²` norm of `q` over a fundamental domain is at most `N` times that of
+`p` over the whole space. -/]
+theorem setLIntegral_eNorm_sq_le_of_hasSum_smul (hs : IsFundamentalDomain G s μ) {K : Set α} {N : ℕ}
+    (hN : ∀ x : α, {g : G | g • x ∈ K}.encard ≤ N) {p q : α → E} (hpm : AEStronglyMeasurable p μ)
+    (hpK : ∀ᵐ x ∂μ, x ∉ K → p x = 0) (hq : ∀ᵐ x ∂μ, HasSum (fun g : G ↦ p (g • x)) (q x)) :
+    ∫⁻ x in s, ‖q x‖ₑ ^ 2 ∂μ ≤ N * ∫⁻ x, ‖p x‖ₑ ^ 2 ∂μ := by
+  have hsmul (g : G) := (measurePreserving_smul g μ).quasiMeasurePreserving
+  have hpt : ∀ᵐ x ∂μ, ‖q x‖ₑ ^ 2 ≤ N * ∑' g : G, ‖p (g • x)‖ₑ ^ 2 := by
+    filter_upwards [ae_all_iff.2 fun g ↦ (hsmul g).ae hpK, hq] with x hx hqx
+    exact hqx.eNorm_sq_le_of_encard_le hx (hN x)
+  have hm (g : G) : AEMeasurable (fun x ↦ ‖p (g • x)‖ₑ ^ 2) (μ.restrict s) :=
+    ((hpm.comp_quasiMeasurePreserving (hsmul g)).eNorm.pow_const 2).restrict
+  calc ∫⁻ x in s, ‖q x‖ₑ ^ 2 ∂μ ≤ ∫⁻ x in s, N * ∑' g : G, ‖p (g • x)‖ₑ ^ 2 ∂μ :=
+        lintegral_mono_ae (ae_restrict_of_ae hpt)
+    _ = N * ∑' g : G, ∫⁻ x in s, ‖p (g • x)‖ₑ ^ 2 ∂μ := by
+        rw [lintegral_const_mul' _ _ (ENNReal.natCast_ne_top N), lintegral_tsum hm]
+    _ = N * ∫⁻ x, ‖p x‖ₑ ^ 2 ∂μ := by rw [hs.lintegral_eq_tsum'' fun x ↦ ‖p x‖ₑ ^ 2]
+
+end SquareIntegrable
+
 section Unfolding
 
 variable {G α E : Type*} [Group G] [MulAction G α] [MeasurableSpace α] [Countable G]
@@ -123,6 +169,49 @@ theorem integral_eq_setIntegral_tsum (hs : IsFundamentalDomain G s μ) {f : α �
     (hf.1.comp_quasiMeasurePreserving (measurePreserving_smul g μ).quasiMeasurePreserving).restrict]
   rw [← hs.lintegral_eq_tsum'' fun x ↦ ‖f x‖ₑ]
   exact hf.2.ne
+
+variable [CompleteSpace E] {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y]
+
+/-- **Unfolding through linear maps.** Let `s` be a fundamental domain of a countable group `G`,
+and let `T g : E →L[ℝ] Y` be continuous linear maps with summable norms. If
+`P (g • x) = T g (F x)` for all `g` and almost every `x ∈ s`, where `F` is integrable on `s`, then
+`P` is integrable and `∫ P = ∑' g, T g (∫_s F)`. -/
+@[to_additive /-- **Unfolding through linear maps.** Let `s` be a fundamental domain of a
+countable additive group `G`, and let `T g : E →L[ℝ] Y` be continuous linear maps with summable
+norms. If `P (g +ᵥ x) = T g (F x)` for all `g` and almost every `x ∈ s`, where `F` is integrable
+on `s`, then `P` is integrable and `∫ P = ∑' g, T g (∫_s F)`. -/]
+theorem integrable_and_integral_eq_tsum_apply_setIntegral (hs : IsFundamentalDomain G s μ)
+    {T : G → E →L[ℝ] Y} (hT : Summable fun g ↦ ‖T g‖) {F : α → E} (hF : IntegrableOn F s μ)
+    {P : α → Y} (hPF : ∀ g, ∀ᵐ x ∂μ.restrict s, P (g • x) = T g (F x)) :
+    Integrable P μ ∧ ∫ x, P x ∂μ = ∑' g, T g (∫ x in s, F x ∂μ) := by
+  -- `g⁻¹ • ·` carries `μ` on `g • s` to `μ` on `s`
+  have hmp (g : G) : MeasurePreserving (g⁻¹ • · : α → α) (μ.restrict ((g⁻¹ • ·) ⁻¹' s))
+      (μ.restrict s) :=
+    (measurePreserving_smul g⁻¹ μ).restrict_preimage_emb (measurableEmbedding_const_smul _) s
+  -- On each translate `g • s`, `P` is a.e. `T g ∘ F` moved back by `g⁻¹`.
+  have hP : AEStronglyMeasurable P μ := by
+    rw [← hs.sum_restrict_of_ac (Measure.AbsolutelyContinuous.refl μ)]
+    refine aestronglyMeasurable_sum_measure_iff.2 fun g ↦ ?_
+    rw [← Set.preimage_smul_inv]
+    refine (((T g).continuous.comp_aestronglyMeasurable hF.1).comp_measurePreserving
+      (hmp g)).congr ?_
+    filter_upwards [(hmp g).quasiMeasurePreserving.ae (hPF g)] with y hy
+    rw [smul_inv_smul] at hy
+    exact hy.symm
+  have h_int : Integrable P μ := by
+    refine ⟨hP, ?_⟩
+    calc ∫⁻ x, ‖P x‖ₑ ∂μ = ∑' g, ∫⁻ x in s, ‖T g (F x)‖ₑ ∂μ := by
+          rw [hs.lintegral_eq_tsum'']
+          exact tsum_congr fun g ↦ lintegral_congr_ae ((hPF g).mono fun x hx ↦ by simp only [hx])
+      _ ≤ ∑' g, ∫⁻ x in s, ‖T g‖ₑ * ‖F x‖ₑ ∂μ := by
+          gcongr with g x
+          exact (T g).le_opENorm _
+      _ < ⊤ := by
+          simpa [lintegral_const_mul', ENNReal.tsum_mul_right] using
+            ENNReal.mul_lt_top hT.tsum_ofReal_lt_top hF.2
+  refine ⟨h_int, ?_⟩
+  rw [hs.integral_eq_tsum'' P h_int]
+  exact tsum_congr fun g ↦ (integral_congr_ae (hPF g)).trans ((T g).integral_comp_comm hF)
 
 end Unfolding
 

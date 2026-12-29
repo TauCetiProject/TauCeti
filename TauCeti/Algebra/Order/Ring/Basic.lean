@@ -10,6 +10,7 @@ public import Mathlib.Order.Interval.Set.Defs
 import Mathlib.Algebra.Order.GroupWithZero.Basic
 import Mathlib.Data.Nat.Cast.Order.Ring
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.Ring
 
 /-!
@@ -42,6 +43,8 @@ In a linearly ordered commutative semiring with `ExistsAddOfLE`, `MulPosStrictMo
 from the others), equality holds in the AM-GM inequality `2 * a * b ≤ a ^ 2 + b ^ 2` only for
 `a = b`.
 
+In a linearly ordered ring, `x (2 - x) = 1 - (x - 1) ^ 2` is at most `1`.
+
 In a linearly ordered commutative ring, `s (n + 1) ≤ ε` with `n, s ≥ 0` and `ε > 0` gives
 `n s² < ε²`, turning a linear smallness bound into the quadratic one used for points near the
 faces of a Morse box, where `n` is the dimension.
@@ -67,11 +70,15 @@ In a linearly ordered ring, a monotone map `f` satisfies `f c * a ≤ f t * a` w
 Neyman–Pearson comparison, with `f` the exponential and `a` the difference of two tests.
 
 A strict convex combination of two scalars can vanish with a nonzero endpoint only when the
-endpoints have opposite signs.
+endpoints have opposite signs. Conversely, in a linearly ordered semiring with `ExistsAddOfLE`, such
+as a linearly ordered ring, a combination `s * a + t * b` with nonnegative weights, not both zero,
+of two elements of the same sign is nonzero.
 
 ## Main results
 
 * `TauCeti.opposite_signs_of_convex_combination_eq_zero` gives the scalar sign criterion.
+* `TauCeti.mul_add_mul_ne_zero_of_mul_pos`: a nonnegative combination, with weights not both
+  zero, of two elements of the same sign is nonzero.
 
 * `TauCeti.ite_inv_zpow_ite_mul_pos`: nonzero rescaling of a nonzero scalar preserves its
   sign-dependent group power when negative scaling inverts the base.
@@ -81,6 +88,7 @@ endpoints have opposite signs.
 * `TauCeti.one_add_pow_mul_one_add_pow_le`: `(1 + s) ^ i (1 + t) ^ j ≤ (1 + s + t) ^ M` for
   `s, t ≥ 0` and `i + j ≤ M`.
 * `TauCeti.two_mul_eq_add_sq_iff`: `2 * a * b = a ^ 2 + b ^ 2` exactly when `a = b`.
+* `TauCeti.mul_two_sub_le_one`: `x * (2 - x) ≤ 1`.
 * `TauCeti.one_add_pow_add_le_one_add_two_pow_mul`: `(1 + a) ^ n + a ≤ 1 + 2 ^ n a` for
   `0 ≤ a ≤ 1`.
 * `TauCeti.natCast_mul_nonneg`: `0 ≤ (n : α) * b` when `0 < n → 0 ≤ b`.
@@ -143,6 +151,12 @@ locally `Lᵖ`, it is also locally integrable. -/
 theorem neg_lt_of_neg_lt_mul {α : Type*} [CommRing α] [LinearOrder α] [IsStrictOrderedRing α]
     {a p c : α} (hc : 0 ≤ c) (hp : 1 ≤ p) (h : -c < a * p) : -c < a := by
   nlinarith
+
+/-- In a linearly ordered ring, `x * (2 - x) ≤ 1`, with equality at `x = 1`. -/
+theorem mul_two_sub_le_one {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] (x : R) :
+    x * (2 - x) ≤ 1 := by
+  rw [show x * (2 - x) = 1 - (x - 1) ^ 2 by noncomm_ring]
+  exact sub_le_self _ (sq_nonneg _)
 
 /-- `(1 + s) ^ i (1 + t) ^ j ≤ (1 + s + t) ^ M` for `s, t ≥ 0` and `i + j ≤ M`. -/
 theorem one_add_pow_mul_one_add_pow_le {α : Type*} [Semiring α] [PartialOrder α]
@@ -319,6 +333,33 @@ theorem opposite_signs_of_convex_combination_eq_zero {K : Type*} [CommRing K] [L
   rcases hx.lt_or_gt with h | h
   · exact Or.inl ⟨h, by nlinarith [hr.1, hr.2]⟩
   · exact Or.inr ⟨h, by nlinarith [hr.1, hr.2]⟩
+
+/-- A combination `s * a + t * b` with nonnegative weights, not both zero, of two elements `a`
+and `b` of the same sign is nonzero. -/
+theorem mul_add_mul_ne_zero_of_mul_pos {R : Type*} [Semiring R] [LinearOrder R]
+    [IsStrictOrderedRing R] [ExistsAddOfLE R] {a b s t : R} (hab : 0 < a * b) (hs : 0 ≤ s)
+    (ht : 0 ≤ t) (hst : 0 < s + t) : s * a + t * b ≠ 0 := by
+  have hst' : 0 < s ∨ 0 < t := by
+    by_contra! h
+    exact hst.not_ge (add_nonpos h.1 h.2)
+  rcases mul_pos_iff.1 hab with ⟨ha, hb⟩ | ⟨ha, hb⟩
+  · refine ne_of_gt ?_
+    rcases hst' with hs' | ht'
+    · exact add_pos_of_pos_of_nonneg (mul_pos hs' ha) (mul_nonneg ht hb.le)
+    · exact add_pos_of_nonneg_of_pos (mul_nonneg hs ha.le) (mul_pos ht' hb)
+  · refine ne_of_lt ?_
+    rcases hst' with hs' | ht'
+    · exact add_neg_of_neg_of_nonpos (mul_neg_of_pos_of_neg hs' ha)
+        (mul_nonpos_of_nonneg_of_nonpos ht hb.le)
+    · exact add_neg_of_nonpos_of_neg (mul_nonpos_of_nonneg_of_nonpos hs ha.le)
+        (mul_neg_of_pos_of_neg ht' hb)
+
+/-- The cubic arithmetic-geometric mean inequality with two equal inputs. -/
+theorem twenty_seven_mul_sq_mul_le_two_mul_add_cube {R : Type*} [CommRing R] [LinearOrder R]
+    [IsOrderedRing R] {a b : R} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    27 * a ^ 2 * b ≤ (2 * a + b) ^ 3 := by
+  rw [← sub_nonneg, show (2 * a + b) ^ 3 - 27 * a ^ 2 * b = (8 * a + b) * (a - b) ^ 2 by ring]
+  exact mul_nonneg (add_nonneg (mul_nonneg (by norm_num) ha) hb) (sq_nonneg _)
 
 end TauCeti
 

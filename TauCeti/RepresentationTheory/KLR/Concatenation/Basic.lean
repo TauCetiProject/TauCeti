@@ -193,6 +193,19 @@ theorem blockMap_e (i : Fin n → I) :
       ∑ j : Fin m → I with (fun r : Fin n ↦ j ⟨a + r, by omega⟩) = i, e j :=
   (lift_e _ i).trans (blockE_eq_sum i)
 
+/-- A placed sequence idempotent is the diagonal indicator of that sequence on the block. -/
+theorem blockMap_e_eq_diagonal (i : Fin n → I) :
+    blockMap P a n m h (e i) =
+      diagonal (fun j ↦ if (fun r : Fin n ↦ j ⟨a + r, by omega⟩) = i then 1 else 0) :=
+  lift_e blockRelations i
+
+/-- A placed one-strand idempotent selects the colour at its strand. -/
+theorem blockMap_e_const_eq_diagonal {N : ℕ} (r : Fin N) (i : I) :
+    blockMap P r 1 N (Nat.succ_le_iff.mpr r.isLt) (e fun _ ↦ i) =
+      diagonal (fun j ↦ if j r = i then 1 else 0) := by
+  rw [blockMap_e_eq_diagonal]
+  simp [funext_iff]
+
 /-- A block map shifts dot indices by the initial position of the block. -/
 @[simp]
 theorem blockMap_y (r : Fin n) : blockMap P a n m h (y r) = y ⟨a + r, by omega⟩ :=
@@ -287,6 +300,62 @@ theorem blockMap_e_mul_e (i : Fin n → I) (l : Fin m → I) :
   split_ifs <;> simp_all
 
 end Block
+
+/-- The idempotent selecting the sequences with last colour `i`. -/
+def lastColorIdempotent (P : Parameters A k) (n : ℕ) (i : I) :
+    QuiverHeckeAlgebra P (n + 1) :=
+  blockMap P n 1 (n + 1) (by omega) (e fun _ ↦ i)
+
+/-- The last-colour idempotent is the placement of a one-strand idempotent on the final strand. -/
+theorem lastColorIdempotent_def (P : Parameters A k) (n : ℕ) (i : I) :
+    lastColorIdempotent P n i = blockMap P n 1 (n + 1) (by omega) (e fun _ ↦ i) := (rfl)
+
+/-- The last-colour idempotent is the diagonal indicator of the final strand's colour. -/
+theorem lastColorIdempotent_eq_diagonal (P : Parameters A k) (n : ℕ) (i : I) :
+    lastColorIdempotent P n i = diagonal (fun j ↦ if j (Fin.last n) = i then 1 else 0) :=
+  (lastColorIdempotent_def P n i).trans (blockMap_e_const_eq_diagonal (Fin.last n) i)
+
+omit [Fintype I] [DecidableEq I] in
+private theorem lastBlock_eq_const_iff {n : ℕ} (s : Fin (n + 1) → I) (i : I) :
+    (fun r : Fin 1 ↦ s ⟨n + r, by omega⟩) = (fun _ ↦ i) ↔ s (Fin.last n) = i := by
+  refine ⟨fun h ↦ ?_, fun h ↦ funext fun r ↦ ?_⟩
+  · simpa [Fin.last] using congrFun h 0
+  · simpa [Subsingleton.elim r (0 : Fin 1), Fin.last] using h
+
+/-- Cutting a sequence idempotent on the right selects its last colour. -/
+@[simp]
+theorem e_mul_lastColorIdempotent {n : ℕ} (s : Fin (n + 1) → I) (i : I) :
+    e (P := P) s * lastColorIdempotent P n i = if s (Fin.last n) = i then e s else 0 := by
+  simp only [lastColorIdempotent, e_mul_blockMap_e, lastBlock_eq_const_iff]
+
+/-- Cutting a sequence idempotent on the left selects its last colour. -/
+@[simp]
+theorem lastColorIdempotent_mul_e {n : ℕ} (s : Fin (n + 1) → I) (i : I) :
+    lastColorIdempotent P n i * e s = if s (Fin.last n) = i then e s else 0 := by
+  simp only [lastColorIdempotent, blockMap_e_mul_e, lastBlock_eq_const_iff]
+
+/-- Last-colour idempotents are pairwise orthogonal and square to themselves. -/
+@[simp]
+theorem lastColorIdempotent_mul_lastColorIdempotent {n : ℕ} (i j : I) :
+    lastColorIdempotent P n i * lastColorIdempotent P n j =
+      if i = j then lastColorIdempotent P n i else 0 := by
+  rw [lastColorIdempotent_def P n i, lastColorIdempotent_def P n j, ← map_mul, e_const_mul_e_const]
+  split_ifs <;> simp only [map_zero]
+
+/-- A last-colour idempotent squares to itself. -/
+theorem isIdempotentElem_lastColorIdempotent (P : Parameters A k) (n : ℕ) (i : I) :
+    IsIdempotentElem (lastColorIdempotent P n i) :=
+  (lastColorIdempotent_mul_lastColorIdempotent (P := P) i i).trans (ite_eq_left rfl)
+
+/-- The last-colour idempotents sum to the unit. -/
+theorem sum_lastColorIdempotent (P : Parameters A k) (n : ℕ) :
+    ∑ i, lastColorIdempotent P n i = 1 := by
+  simp only [lastColorIdempotent_def, ← map_sum, sum_e_const, map_one]
+
+/-- A last-colour idempotent commutes with elements placed on the initial strands. -/
+theorem commute_lastColorIdempotent_blockMap {n : ℕ} (i : I) (z : QuiverHeckeAlgebra P n) :
+    Commute (lastColorIdempotent P n i) (blockMap P 0 n (n + 1) (by omega) z) :=
+  (commute_blockMap _ _ (by omega) z (e fun _ ↦ i)).symm
 
 section Small
 
@@ -393,6 +462,14 @@ theorem concat_e_tmul_e {n m : ℕ} (i : Fin n → I) (j : Fin m → I) :
       exact congrArg l (Fin.ext (by simp))
     rw [hleft, hright]
   simp only [e_mul_e, hl, ite_and]
+
+/-- Concatenating the two blocks of a colour sequence gives its sequence idempotent. -/
+@[simp↓]
+theorem concat_e_comp_castAdd_tmul_e_comp_natAdd {n m : ℕ} (f : Fin (n + m) → I) :
+    concat P n m (e (f ∘ Fin.castAdd m) ⊗ₜ[k] e (f ∘ Fin.natAdd n)) = e f := by
+  rw [concat_e_tmul_e]
+  congr 1
+  exact Fin.append_castAdd_natAdd (f := f)
 
 open _root_.MvPolynomial in
 /-- **Concatenation of normal forms.** Concatenation sends `ψ_ω y^a e(i) ⊗ ψ_ω′ y^b e(j)` to the
@@ -504,22 +581,36 @@ theorem concat_zeroStrand_tmul_right (n : ℕ) (z : QuiverHeckeAlgebra P n)
   rw [concat_tmul]
   simp
 
+/-- Horizontal reflection commutes with concatenation as an identity of algebra maps. -/
+theorem reverseOpEquiv_comp_concat {n m : ℕ} :
+    (reverseOpEquiv P (n + m)).toAlgHom.comp (concat P n m) =
+      (AlgHom.op (concat P n m)).comp (tensorReverseOpEquiv P n m).toAlgHom := by
+  apply Algebra.TensorProduct.ext'
+  intro z w
+  apply MulOpposite.unop_injective
+  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgHom.op_apply_apply,
+    tensorReverseOpEquiv_tmul, MulOpposite.unop_op, concat_tmul,
+    map_mul, MulOpposite.unop_mul, unop_reverseOpEquiv_blockMap]
+  exact (commute_blockMap (P := P) (a := 0) (b := n) (n := n) (n' := m) (m := n + m) (by omega)
+    (by omega) (by omega) _ _).eq.symm
+
+/-- Horizontal reflection of a concatenation is the concatenation of the reflected tensor.
+It fires before simplification expands concatenation on pure tensors. -/
+@[simp↓]
+theorem unop_reverseOpEquiv_concat {n m : ℕ}
+    (x : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
+    MulOpposite.unop (reverseOpEquiv P (n + m) (concat P n m x)) =
+      concat P n m (tensorReverse P n m x) := by
+  simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgHom.op_apply_apply,
+    ← tensorReverse_apply, MulOpposite.unop_op] using
+    congrArg MulOpposite.unop (AlgHom.congr_fun (reverseOpEquiv_comp_concat (P := P)) x)
+
 /-- Horizontal reflection preserves the image of concatenation. -/
 theorem unop_reverseOpEquiv_mem_range_concat {n m : ℕ} {c : QuiverHeckeAlgebra P (n + m)}
     (hc : c ∈ (concat P n m).range) :
     MulOpposite.unop (reverseOpEquiv P (n + m) c) ∈ (concat P n m).range := by
   obtain ⟨x, rfl⟩ := (AlgHom.mem_range _).mp hc
-  clear hc
-  induction x using TensorProduct.inductionOn with
-  | tmul z w =>
-    refine (AlgHom.mem_range _).mpr
-      ⟨MulOpposite.unop (reverseOpEquiv P n z) ⊗ₜ MulOpposite.unop (reverseOpEquiv P m w), ?_⟩
-    rw [concat_tmul, concat_tmul, map_mul, MulOpposite.unop_mul, unop_reverseOpEquiv_blockMap,
-      unop_reverseOpEquiv_blockMap]
-    exact (commute_blockMap (P := P) (a := 0) (b := n) (by omega) (by omega) (by omega) _ _).eq
-  | add x x' hx hx' =>
-    rw [map_add, map_add, MulOpposite.unop_add]
-    exact add_mem hx hx'
+  exact ⟨_, (unop_reverseOpEquiv_concat x).symm⟩
 
 /-- Placements on the last strand commute with the image of `Rₙ ⊗ R₁`, since `R₁` is
 commutative. -/
@@ -536,6 +627,13 @@ theorem commute_blockMap_last_of_mem_range_concat {n : ℕ} (b : QuiverHeckeAlge
   | add x x' hx hx' =>
     rw [map_add]
     exact hx.add_right hx'
+
+/-- A last-colour idempotent commutes with the image of `Rₙ ⊗ R₁`. -/
+theorem commute_lastColorIdempotent_of_mem_range_concat {n : ℕ} (i : I)
+    {c : QuiverHeckeAlgebra P (n + 1)} (hc : c ∈ (concat P n 1).range) :
+    Commute (lastColorIdempotent P n i) c := by
+  rw [lastColorIdempotent_def]
+  exact commute_blockMap_last_of_mem_range_concat _ hc
 
 
 end Concat

@@ -37,10 +37,13 @@ variance `‖h‖²`. The set `D` is arbitrary: no topology and no countability 
 
 * `TauCeti.IsGaussianFieldLaw.tilted`: the Cameron–Martin formula. Tilting by a variable `ψ` jointly
   Gaussian with the coordinates adds `cov(x t, ψ)` to the mean and keeps the covariance.
+* `TauCeti.IsGaussianFieldLaw.map_tilted`: the same formula for a random function `X` on a
+  probability space and a variable `ψ` jointly Gaussian with the values of `X`.
 * `TauCeti.IsGaussianFieldLaw.exists_eq_withDensity_exp`: the density when the means differ by a
   function of `H`.
 * `TauCeti.IsGaussianFieldLaw.mutuallySingular_of_forall_coe_ne`: mutual singularity when they do
-  not.
+  not. `TauCeti.IsGaussianFieldLaw.mutuallySingular_of_forall_exists_inner_ne` is the same criterion
+  for a covariance given by a map into a Hilbert space.
 * `TauCeti.gaussianFieldLaw_absolutelyContinuous_iff_exists_rkhs`,
   `TauCeti.gaussianFieldLaw_equiv_zero_iff_exists_rkhs`: the criteria for absolute continuity of two
   mean shifts, and for equivalence of the laws with means `m` and `0`.
@@ -85,6 +88,39 @@ private theorem hasLaw_linearCombination_of_inner {E : Type*} [SeminormedAddComm
   rw [nnNorm_sq_eq_toNNReal_inner, inner_linearCombination_linearCombination]
   simp [hv]
 
+/-- **Cameron–Martin formula for random functions.** Let `X` be a random function on `D` whose law
+is a Gaussian field law with mean `m` and covariance `K`, and let `ψ` be jointly Gaussian with every
+finite linear combination of the values of `X`. Then under the probability measure with density
+`exp ψ / E[exp ψ]` the law of `X` is the Gaussian field law with mean `t ↦ m t + cov(X t, ψ)` and
+the same covariance `K`. -/
+theorem map_tilted {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : Ω → D → ℝ}
+    (h : IsGaussianFieldLaw m K (P.map X)) (hX : AEMeasurable X P) {ψ : Ω → ℝ}
+    (hψ : ∀ a : D →₀ ℝ, HasGaussianLaw (fun ω ↦ (linearCombination ℝ (X ω) a, ψ ω)) P) :
+    IsGaussianFieldLaw (fun t ↦ m t + cov[fun ω ↦ X ω t, ψ; P]) K ((P.tilted ψ).map X) := by
+  have := (hψ 0).isProbabilityMeasure
+  have hXt : AEMeasurable X (P.tilted ψ) := hX.mono_ac (tilted_absolutelyContinuous P ψ)
+  have hlin (a : D →₀ ℝ) : Measurable fun x : D → ℝ ↦ linearCombination ℝ x a := by
+    simp only [Finsupp.linearCombination_apply, Finsupp.sum]
+    fun_prop
+  have hlaw (a : D →₀ ℝ) : HasLaw (fun ω ↦ linearCombination ℝ (X ω) a) _ P :=
+    (h.hasLaw_linearCombination a).comp ⟨hX, rfl⟩
+  have hL (t : D) : MemLp (fun ω ↦ X ω t) 2 P := by
+    simpa using (hψ (Finsupp.single t 1)).fst.memLp_two
+  -- Compare the tilted law with the Gaussian field law with the asserted mean.
+  have hν := isGaussianFieldLaw_gaussianFieldLaw
+    (fun t ↦ m t + cov[fun ω ↦ X ω t, ψ; P]) h.posSemidef
+  convert hν
+  refine Measure.ext_of_map_linearCombination fun a ↦ ?_
+  rw [AEMeasurable.map_map_of_aemeasurable (hlin a).aemeasurable hXt]
+  refine (hψ a).hasLaw_tilted.map_eq.trans ?_
+  rw [(hν.hasLaw_linearCombination a).map_eq, (hlaw a).integral_gaussianReal,
+    (hlaw a).variance_gaussianReal, Real.toNNReal_coe]
+  congr 1
+  simp only [Finsupp.linearCombination_apply, Finsupp.sum, smul_eq_mul, mul_add,
+    Finset.sum_add_distrib]
+  rw [covariance_fun_sum_left' (fun t _ ↦ (hL t).const_mul (a t)) (hψ a).snd.memLp_two]
+  simp_rw [covariance_const_mul_left]
+
 /-- **Cameron–Martin formula for Gaussian field laws.** Let `ψ` be jointly Gaussian with every
 finite linear combination of the coordinates under a Gaussian field law `μ` with mean `m` and
 covariance `K`. Then the probability measure with density `exp ψ / E[exp ψ]` with respect to `μ` is
@@ -92,21 +128,7 @@ the Gaussian field law with mean `t ↦ m t + cov(x t, ψ)` and the same covaria
 theorem tilted (h : IsGaussianFieldLaw m K μ) {ψ : (D → ℝ) → ℝ}
     (hψ : ∀ a : D →₀ ℝ, HasGaussianLaw (fun x ↦ (linearCombination ℝ x a, ψ x)) μ) :
     IsGaussianFieldLaw (fun t ↦ m t + cov[fun x : D → ℝ ↦ x t, ψ; μ]) K (μ.tilted ψ) := by
-  have := h.isProbabilityMeasure
-  have hL (t : D) : MemLp (fun x : D → ℝ ↦ x t) 2 μ := h.memLp_eval t ENNReal.ofNat_ne_top
-  -- Compare the tilted measure with the Gaussian field law with the asserted mean.
-  have hν := isGaussianFieldLaw_gaussianFieldLaw
-    (fun t ↦ m t + cov[fun x : D → ℝ ↦ x t, ψ; μ]) h.posSemidef
-  convert hν
-  refine Measure.ext_of_map_linearCombination fun a ↦ ?_
-  rw [(hψ a).hasLaw_tilted.map_eq, (hν.hasLaw_linearCombination a).map_eq,
-    (h.hasLaw_linearCombination a).integral_gaussianReal,
-    (h.hasLaw_linearCombination a).variance_gaussianReal, Real.toNNReal_coe]
-  congr 1
-  simp only [Finsupp.linearCombination_apply, Finsupp.sum, smul_eq_mul, mul_add,
-    Finset.sum_add_distrib]
-  rw [covariance_fun_sum_left' (fun t _ ↦ (hL t).const_mul (a t)) (hψ a).snd.memLp_two]
-  simp_rw [covariance_const_mul_left]
+  simpa using map_tilted (X := id) (by simpa using h) aemeasurable_id hψ
 
 /-- If `∑ t, a t * (m₁ t - m₀ t)` is not bounded by a multiple of the standard deviation
 `‖∑ t, a t • v t‖` of `∑ t, a t * x t`, then the Gaussian field laws with means `m₀` and `m₁` and
@@ -150,6 +172,25 @@ private theorem mutuallySingular_of_forall_exists_lt {E : Type*} [SeminormedAddC
     simpa only [Finsupp.linearCombination_sub, LinearMap.sub_apply] using hb₁ n
   have h0 := key h₀ (c := 0) fun n ↦ sub_self _
   exact h1.mutuallySingular h0 (.of_forall fun _ ↦ one_ne_zero)
+
+/-- **Singular mean shifts, through a feature map.** Let the covariance of two Gaussian field laws
+be `K s t = ⟪v s, v t⟫` for a map `v` into a complete inner product space `E`. If no vector `w` of
+`E` represents the difference of the means as `t ↦ ⟪v t, w⟫`, then the two laws are mutually
+singular. -/
+theorem mutuallySingular_of_forall_exists_inner_ne {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] (h₀ : IsGaussianFieldLaw m₀ K μ₀)
+    (h₁ : IsGaussianFieldLaw m₁ K μ₁) {v : D → E} (hv : ∀ s t, ⟪v s, v t⟫ = K s t)
+    (hm : ∀ w : E, ∃ t, ⟪v t, w⟫ ≠ m₁ t - m₀ t) : μ₁ ⟂ₘ μ₀ := by
+  let q : D → SeparationQuotient E := fun t ↦ SeparationQuotient.mk (v t)
+  refine h₀.mutuallySingular_of_forall_exists_lt h₁ (v := q) (fun s t ↦ by simp [q, hv]) fun n ↦ ?_
+  by_contra! hn
+  obtain ⟨φ, -, hφ⟩ :=
+    (exists_strongDual_norm_le_and_forall_apply_eq_iff q (m₁ - m₀) n.cast_nonneg).2 hn
+  obtain ⟨w, hw⟩ := SeparationQuotient.surjective_mk ((InnerProductSpace.toDual ℝ _).symm φ)
+  obtain ⟨t, ht⟩ := hm w
+  refine ht ?_
+  rw [← SeparationQuotient.inner_mk_mk, hw, real_inner_comm]
+  simpa using hφ t
 
 /-- The centered coordinates of a Gaussian field law have classes in `L²` whose inner products are
 the covariances. -/
@@ -304,12 +345,9 @@ mutually singular. -/
 theorem IsGaussianFieldLaw.mutuallySingular_of_forall_coe_ne
     (hH : ∀ s t, RKHS.kernel H s t 1 = K s t) (h₀ : IsGaussianFieldLaw m₀ K μ₀)
     (h₁ : IsGaussianFieldLaw m₁ K μ₁) (hm : ∀ h : H, ⇑h ≠ m₁ - m₀) : μ₁ ⟂ₘ μ₀ := by
-  refine h₀.mutuallySingular_of_forall_exists_lt h₁
-    (fun s t ↦ (RKHS.inner_kerFun_one_kerFun_one (H := H) s t).trans (hH s t)) fun n ↦ ?_
-  by_contra! hn
-  obtain ⟨h, -, hh⟩ := (RKHS.exists_norm_le_and_coe_eq_iff (H := H) (m₁ - m₀) n.cast_nonneg).2
-    (by simpa only [conj_trivial] using hn)
-  exact hm h hh
+  refine h₀.mutuallySingular_of_forall_exists_inner_ne h₁
+    (fun s t ↦ (RKHS.inner_kerFun_one_kerFun_one (H := H) s t).trans (hH s t)) fun h ↦ ?_
+  simpa only [RKHS.kerFun_one_inner, Pi.sub_apply] using Function.ne_iff.1 (hm h)
 
 /-- **Absolute continuity of mean shifts.** For a reproducing kernel Hilbert space `H` on `D` with
 kernel `K`, `G_D(m₁, K)` is absolutely continuous with respect to `G_D(m₀, K)` if and only if

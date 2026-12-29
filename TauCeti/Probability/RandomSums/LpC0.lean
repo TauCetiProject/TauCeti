@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Probability.RandomSums.CopyOfC0
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Rademacher
+import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
 
 /-!
 # Copies of `c₀` in Bochner spaces

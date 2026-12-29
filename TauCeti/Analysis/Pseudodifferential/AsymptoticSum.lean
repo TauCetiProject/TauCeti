@@ -99,6 +99,8 @@ homogeneous symbols of degrees `m - j`.
 * `TauCeti.Symbol.IsAsymptoticSum`: `b` is an asymptotic sum of the symbols `aⱼ`.
 * `TauCeti.Symbol.IsAsymptoticSum.isAsymptoticSum_iff_isSmoothing_sub`: asymptotic sums are unique
   modulo smoothing symbols.
+* `TauCeti.Symbol.IsAsymptoticSum.map_of_inclusion`: additive operations on symbols that commute
+  with the inclusions of orders preserve asymptotic sums.
 * `TauCeti.Symbol.IsContinuousAsymptoticSum`: `b` is a continuous asymptotic sum of the families
   of symbols `aⱼ`; `TauCeti.Symbol.IsContinuousSmoothing`: a continuous family of smoothing symbols.
 * `Symbol.IsContinuousAsymptoticSum.isContinuousAsymptoticSum_iff_isContinuousSmoothing_sub`:
@@ -192,7 +194,7 @@ theorem exists_norm_mixedDeriv_cutoff_smul_le_of_forall
   · -- Below radius `t` the dilated cutoff vanishes to infinite order.
     refine (norm_mixedDeriv_comp_snd_smul_le hχ (a τ).contDiff_coefficient α β x ξ).trans
       (le_of_eq_of_le (Finset.sum_eq_zero fun i _ => ?_) (by positivity))
-    rw [χ.iteratedFDeriv_comp_inv_smul_eq_zero i ht0 hξ, norm_zero, mul_zero, zero_mul]
+    rw [χ.iteratedFDeriv_comp_inv_smul_eq_zero i hξ, norm_zero, mul_zero, zero_mul]
   -- `‖D^i χ(· / t) ξ‖ ≤ B i ⟨ξ⟩ ^ (-i)` is `‖D^i χ(· / t) ξ‖ ⟨ξ⟩ ^ i ≤ B i`
   have hB' (i : ℕ) : ‖iteratedFDeriv ℝ i (fun η => χ (t⁻¹ • η)) ξ‖ *
       (1 + ‖ξ‖ ^ 2) ^ ((i : ℝ) / 2) ≤ B i := by
@@ -762,6 +764,28 @@ theorem IsAsymptoticSum.smulLeft {m : ℕ → ℝ} {b : Symbol n V W (m 0)}
   obtain ⟨r, hr⟩ := h N
   refine ⟨Symbol.smulLeft hψ r, funext fun p ↦ ?_⟩
   simp [← congrFun hr p, smul_sub, Finset.smul_sum]
+
+/-- **Additive operations on symbols preserve asymptotic sums** when they are defined in every order
+and commute with the inclusions of orders: if `b ∼ ∑ⱼ aⱼ`, then `T b ∼ ∑ⱼ T aⱼ`. -/
+theorem IsAsymptoticSum.map_of_inclusion {m : ℕ → ℝ} {V' W' : Type*} [NormedAddCommGroup V']
+    [NormedSpace ℂ V'] [NormedAddCommGroup W'] [NormedSpace ℂ W'] {b : Symbol n V W (m 0)}
+    {a : ∀ j, Symbol n V W (m j)} (h : b.IsAsymptoticSum a)
+    (T : ∀ μ : ℝ, Symbol n V W μ →+ Symbol n V' W' μ)
+    (hT : ∀ {μ μ' : ℝ} (hμ : μ ≤ μ') (c : Symbol n V W μ),
+      T μ' (inclusion hμ c) = inclusion hμ (T μ c)) :
+    (T _ b).IsAsymptoticSum fun j ↦ T _ (a j) := fun N ↦ by
+  obtain ⟨r, hr⟩ := h N
+  -- Compare `b`, the `aⱼ` with `j < N` and the remainder `r` at a common order `μ`.
+  set μ := (Finset.range (N + 1)).sup' Finset.nonempty_range_add_one m
+  have hμ {j : ℕ} (hj : j ≤ N) : m j ≤ μ := Finset.le_sup' m (Finset.mem_range_succ_iff.2 hj)
+  have key : inclusion (hμ N.zero_le) b -
+      ∑ j : Fin N, inclusion (hμ j.isLt.le) (a j) = inclusion (hμ le_rfl) r := by
+    ext1
+    simp only [coefficient_sub, coefficient_sum, coefficient_inclusion]
+    rw [← hr, Finset.sum_range]
+  have hc := congrArg (fun c ↦ (T μ c).coefficient) key
+  simp only [map_sub, map_sum, hT, coefficient_sub, coefficient_sum, coefficient_inclusion] at hc
+  exact ⟨T _ r, by rw [← hc, Finset.sum_range fun j ↦ (T _ (a j)).coefficient]⟩
 
 /-! ### Continuous families of asymptotic sums -/
 

@@ -10,9 +10,10 @@ public import Mathlib.Data.ENat.Basic
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.PowerSeries.Trunc
+public import Mathlib.RingTheory.TensorProduct.Basic
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Polynomial.Truncated.Basic
-public import TauCeti.RingTheory.PowerSeries.Jet
+public import TauCeti.RingTheory.PowerSeries.Jet.Basic
 
 /-!
 # Hasse–Schmidt derivations
@@ -43,10 +44,15 @@ which makes the components of index `k > 0` vanish on the image of `R`.
 * `TauCeti.HasseSchmidtDerivation R A B n`: the Hasse–Schmidt derivations of order `n : ℕ∞` from
   `A` to `B` over `R`.
 * `TauCeti.HasseSchmidtDerivation.zerothAlgHom`: the component `D 0`, an `R`-algebra map.
+* `AlgHom.toHasseSchmidtDerivation`: the constant Hasse–Schmidt derivation `(f, 0, 0, …)` of an
+  `R`-algebra map `f`, the constant jet or arc at `f`.
 * `TauCeti.HasseSchmidtDerivation.equivAlgHom`: Hasse–Schmidt derivations of order zero are the
   `R`-algebra maps `A → B`.
 * `TauCeti.HasseSchmidtDerivation.equivAlgHomPowerSeries`: Hasse–Schmidt derivations of infinite
   order are the `R`-algebra maps `A → B⟦u⟧`.
+* `TauCeti.HasseSchmidtDerivation.toAlgHomPolynomial`: a Hasse–Schmidt derivation of infinite
+  order such that each `a` is killed by all but finitely many components gives an `R`-algebra map
+  `A → B[u]`.
 * `TauCeti.HasseSchmidtDerivation.equivAlgHomAdjoinRoot`: Hasse–Schmidt derivations of order `m`
   are the `R`-algebra maps `A → B[u]/(u^{m+1})`.
 * `TauCeti.HasseSchmidtDerivation.equivDerivation`: Hasse–Schmidt derivations of order one with
@@ -54,6 +60,11 @@ which makes the components of index `k > 0` vanish on the image of `R`.
 * `TauCeti.HasseSchmidtDerivation.restrict`: restriction to a lower order.
 * `TauCeti.HasseSchmidtDerivation.compAlgHom`, `AlgHom.compHasseSchmidtDerivation`: composition
   with algebra maps on the source and on the target.
+* `TauCeti.HasseSchmidtDerivation.restrictScalars`,
+  `TauCeti.HasseSchmidtDerivation.liftBaseChange`: restriction of scalars, and the extension of a
+  Hasse–Schmidt derivation of `A` to the base change `S ⊗[R] A`.
+* `TauCeti.HasseSchmidtDerivation.productMap`: the Hasse–Schmidt derivation of `A ⊗[R] A'` built
+  from Hasse–Schmidt derivations of `A` and of `A'`.
 * `TauCeti.HasseSchmidtDerivation.hasseDeriv`: the Hasse derivatives of `R[X]`, a Hasse–Schmidt
   derivation of infinite order.
 
@@ -66,6 +77,10 @@ which makes the components of index `k > 0` vanish on the image of `R`.
   corresponds to truncation `B[u]/(u^{m'+1}) → B[u]/(u^{m+1})`.
 * `TauCeti.HasseSchmidtDerivation.equivAlgHomAdjoinRoot_restrict_top_apply`: restriction from
   infinite order corresponds to the jet map `PowerSeries.jet : B⟦u⟧ → B[u]/(u^{m+1})`.
+* `TauCeti.HasseSchmidtDerivation.liftBaseChangeEquiv`: Hasse–Schmidt derivations of `S ⊗[R] A`
+  over `S` are Hasse–Schmidt derivations of `A` over `R`.
+* `TauCeti.HasseSchmidtDerivation.tensorProductEquiv`: Hasse–Schmidt derivations of `A ⊗[R] A'`
+  are pairs of Hasse–Schmidt derivations of `A` and of `A'`.
 
 ## References
 
@@ -73,7 +88,7 @@ which makes the components of index `k > 0` vanish on the image of `R`.
   in einem algebraischen Funktionenkörper einer Unbestimmten*, J. Reine Angew. Math. 177 (1937),
   215–237.
 * P. Vojta, *Jets via Hasse–Schmidt derivations*, in *Diophantine geometry*, CRM Series 4,
-  Ed. Norm., Pisa (2007), 335–361, Definition 1.1 and Lemma 1.7.
+  Ed. Norm., Pisa (2007), 335–361, Definition 1.1, Lemma 1.7, and Lemmas 5.5 and 5.7.
 -/
 
 public section
@@ -270,24 +285,66 @@ theorem _root_.AlgHom.compHasseSchmidtDerivation_apply {B' : Type*} [CommRing B'
 
 end Basic
 
+/-! ### Constant Hasse–Schmidt derivations -/
+
+variable (n) in
+/-- The **constant Hasse–Schmidt derivation** of order `n` of an `R`-algebra map `f : A → B`: its
+component of index `0` is `f`, and all others vanish. On points, it is the constant jet or arc at
+the point `f`, the composite of `f` with the inclusion of constants
+(`TauCeti.HasseSchmidtDerivation.equivAlgHomAdjoinRoot_toHasseSchmidtDerivation_apply`,
+`TauCeti.HasseSchmidtDerivation.equivAlgHomPowerSeries_toHasseSchmidtDerivation_apply`). -/
+def _root_.AlgHom.toHasseSchmidtDerivation (f : A →ₐ[R] B) : HasseSchmidtDerivation R A B n where
+  toFun
+    | 0 => f.toLinearMap
+    | _ + 1 => 0
+  zeroth_map_one' := by simp
+  leibniz' k _ a b := by
+    -- In degree `k + 1` every term of the Leibniz sum has a factor of positive index.
+    cases k with
+    | zero => simp
+    | succ k => simp [Finset.Nat.antidiagonal_succ]
+  eq_zero_of_lt' k hk := by
+    cases k with
+    | zero => exact absurd hk not_lt_zero
+    | succ k => rfl
+
+@[simp]
+theorem _root_.AlgHom.toHasseSchmidtDerivation_apply (f : A →ₐ[R] B) (k : ℕ) (a : A) :
+    f.toHasseSchmidtDerivation n k a = if k = 0 then f a else 0 := by
+  cases k <;> rfl
+
+@[simp]
+theorem _root_.AlgHom.zerothAlgHom_toHasseSchmidtDerivation (f : A →ₐ[R] B) :
+    (f.toHasseSchmidtDerivation n).zerothAlgHom = f :=
+  AlgHom.ext fun _ ↦ rfl
+
+/-- The restriction of a constant Hasse–Schmidt derivation is constant. -/
+@[simp]
+theorem _root_.AlgHom.toHasseSchmidtDerivation_restrict (f : A →ₐ[R] B) {n' : ℕ∞} (h : n' ≤ n) :
+    (f.toHasseSchmidtDerivation n).restrict h = f.toHasseSchmidtDerivation n' := by
+  ext (_ | k) a <;> simp
+
+@[simp]
+theorem _root_.AlgHom.toHasseSchmidtDerivation_compAlgHom {A' : Type*} [CommSemiring A']
+    [Algebra R A'] (f : A →ₐ[R] B) (φ : A' →ₐ[R] A) :
+    (f.toHasseSchmidtDerivation n).compAlgHom φ = (f.comp φ).toHasseSchmidtDerivation n := by
+  ext; simp
+
+@[simp]
+theorem _root_.AlgHom.compHasseSchmidtDerivation_toHasseSchmidtDerivation {B' : Type*}
+    [CommRing B'] [Algebra R B'] (g : B →ₐ[R] B') (f : A →ₐ[R] B) :
+    g.compHasseSchmidtDerivation (f.toHasseSchmidtDerivation n) =
+      (g.comp f).toHasseSchmidtDerivation n := by
+  ext; simp [apply_ite g]
+
 /-! ### Order zero: algebra maps -/
 
 /-- **Hasse–Schmidt derivations of order zero are the `R`-algebra maps `A → B`**, through
-`D ↦ D 0`; the algebra map `f` gives the derivation with `D 0 = f` and `D k = 0` for `k > 0`. -/
+`D ↦ D 0`; the algebra map `f` gives the constant derivation, with `D 0 = f` and `D k = 0` for
+`k > 0`. -/
 def equivAlgHom : HasseSchmidtDerivation R A B 0 ≃ (A →ₐ[R] B) where
   toFun := zerothAlgHom
-  invFun f :=
-    { toFun
-        | 0 => f.toLinearMap
-        | _ + 1 => 0
-      zeroth_map_one' := by simp
-      leibniz' k hk a b := by
-        obtain rfl : k = 0 := by exact_mod_cast nonpos_iff_eq_zero.1 hk
-        simp
-      eq_zero_of_lt' k hk := by
-        cases k with
-        | zero => exact absurd hk (lt_irrefl 0)
-        | succ k => simp }
+  invFun f := f.toHasseSchmidtDerivation 0
   left_inv D := by
     ext (_ | k) a
     · simp
@@ -299,7 +356,14 @@ theorem equivAlgHom_apply (D : HasseSchmidtDerivation R A B 0) (a : A) :
     equivAlgHom D a = D 0 a := (rfl)
 
 @[simp]
-theorem equivAlgHom_symm_apply_zero (f : A →ₐ[R] B) (a : A) : equivAlgHom.symm f 0 a = f a := (rfl)
+theorem equivAlgHom_symm_apply (f : A →ₐ[R] B) :
+    equivAlgHom.symm f = f.toHasseSchmidtDerivation 0 := (rfl)
+
+/-- The algebra map of the constant derivation of order zero at `f` is `f`. -/
+@[simp]
+theorem equivAlgHom_toHasseSchmidtDerivation (f : A →ₐ[R] B) :
+    equivAlgHom (f.toHasseSchmidtDerivation 0) = f :=
+  f.zerothAlgHom_toHasseSchmidtDerivation
 
 /-! ### Infinite order: arcs -/
 
@@ -334,6 +398,13 @@ theorem coeff_equivAlgHomPowerSeries_apply (D : HasseSchmidtDerivation R A B ⊤
 theorem equivAlgHomPowerSeries_symm_apply (φ : A →ₐ[R] PowerSeries B) (k : ℕ) (a : A) :
     equivAlgHomPowerSeries.symm φ k a = PowerSeries.coeff k (φ a) := (rfl)
 
+/-- The constant Hasse–Schmidt derivation of infinite order of `f` is the constant arc at `f`. -/
+@[simp]
+theorem equivAlgHomPowerSeries_toHasseSchmidtDerivation_apply (f : A →ₐ[R] B) (a : A) :
+    equivAlgHomPowerSeries (f.toHasseSchmidtDerivation ⊤) a = PowerSeries.C (f a) := by
+  ext k
+  simp [PowerSeries.coeff_C]
+
 /-- `TauCeti.HasseSchmidtDerivation.equivAlgHomPowerSeries` is natural in the source. -/
 theorem equivAlgHomPowerSeries_compAlgHom {A' : Type*} [CommSemiring A'] [Algebra R A']
     (D : HasseSchmidtDerivation R A B ⊤) (f : A' →ₐ[R] A) :
@@ -348,6 +419,29 @@ theorem equivAlgHomPowerSeries_compHasseSchmidtDerivation {B' : Type*} [CommRing
       (PowerSeries.mapAlgHom g).comp (equivAlgHomPowerSeries D) := by
   ext a k
   simp [PowerSeries.mapAlgHom_apply]
+
+/-- **A locally finite Hasse–Schmidt derivation of infinite order as an algebra map to
+polynomials.** If each `a` is killed by all but finitely many components `D k`, then
+`a ↦ ∑ D k a • uᵏ` is an `R`-algebra map `A → B[u]`, the polynomial form of
+`TauCeti.HasseSchmidtDerivation.equivAlgHomPowerSeries`. -/
+noncomputable def toAlgHomPolynomial (D : HasseSchmidtDerivation R A B ⊤)
+    (hD : ∀ a, (Function.support fun k ↦ D k a).Finite) : A →ₐ[R] B[X] :=
+  AlgHom.ofLinearMap
+    { toFun a := AddMonoidAlgebra.ofCoeff (Finsupp.ofSupportFinite (fun k ↦ D k a) (hD a))
+      map_add' a b := AddMonoidAlgebra.ext <| Finsupp.ext fun k ↦ by
+        simp [Finsupp.ofSupportFinite_coe]
+      map_smul' r a := AddMonoidAlgebra.ext <| Finsupp.ext fun k ↦ by
+        simp [Finsupp.ofSupportFinite_coe] }
+    (AddMonoidAlgebra.ext <| Finsupp.ext fun k ↦ by
+      simp [Finsupp.ofSupportFinite_coe, Polynomial.coeff_one])
+    (fun a b ↦ AddMonoidAlgebra.ext <| Finsupp.ext fun k ↦ by
+      simp [Finsupp.ofSupportFinite_coe, Polynomial.coeff_mul, D.leibniz le_top])
+
+@[simp]
+theorem coeff_toAlgHomPolynomial_apply (D : HasseSchmidtDerivation R A B ⊤)
+    (hD : ∀ a, (Function.support fun k ↦ D k a).Finite) (a : A) (k : ℕ) :
+    (D.toAlgHomPolynomial hD a).coeff k = D k a := by
+  simp [toAlgHomPolynomial, Finsupp.ofSupportFinite_coe]
 
 /-! ### Finite order: jets -/
 
@@ -498,6 +592,14 @@ theorem equivAlgHomAdjoinRoot_restrict_top_apply (D : HasseSchmidtDerivation R A
   ext k
   simp [coeff_jetPolynomial, PowerSeries.coeff_trunc]
 
+/-- The constant Hasse–Schmidt derivation of order `m` of `f` is the constant jet at `f`. -/
+@[simp↓]
+theorem equivAlgHomAdjoinRoot_toHasseSchmidtDerivation_apply (f : A →ₐ[R] B) (a : A) :
+    equivAlgHomAdjoinRoot (f.toHasseSchmidtDerivation m) a =
+      algebraMap B (AdjoinRoot (X ^ (m + 1) : B[X])) (f a) := by
+  rw [equivAlgHomAdjoinRoot_apply, Finset.sum_eq_single 0 (fun k _ hk ↦ by simp [hk]) (by simp)]
+  simp
+
 /-- `TauCeti.HasseSchmidtDerivation.equivAlgHomAdjoinRoot` is natural in the source. -/
 theorem equivAlgHomAdjoinRoot_compAlgHom {A' : Type*} [CommSemiring A'] [Algebra R A']
     (D : HasseSchmidtDerivation R A B m) (f : A' →ₐ[R] A) :
@@ -541,9 +643,11 @@ noncomputable def hasseDeriv : HasseSchmidtDerivation R R[X] R[X] ⊤ where
   leibniz' k _ f g := Polynomial.hasseDeriv_mul k f g
   eq_zero_of_lt' _ hk := absurd hk not_top_lt
 
+@[simp]
+theorem coe_hasseDeriv : ⇑(hasseDeriv R) = Polynomial.hasseDeriv := (rfl)
+
 variable {R}
 
-@[simp]
 theorem hasseDeriv_apply (k : ℕ) (f : R[X]) : hasseDeriv R k f = Polynomial.hasseDeriv k f := (rfl)
 
 end HasseDeriv
@@ -627,6 +731,246 @@ theorem equivDerivation_symm_apply (d : Derivation R A B) :
     (equivDerivation.symm d).val = d.toHasseSchmidtDerivation := (rfl)
 
 end Derivation
+
+/-! ### Change of base ring -/
+
+section Scalars
+
+variable {S : Type*} [CommSemiring S]
+
+section RestrictScalars
+
+variable [Algebra S A] [Algebra S B] [LinearMap.CompatibleSMul A B R S]
+
+variable (R) in
+/-- A Hasse–Schmidt derivation over `S` is a Hasse–Schmidt derivation over `R` with the same
+components, when its components are also `R`-linear, for instance when `R` is a ring below
+`S`. -/
+def restrictScalars (D : HasseSchmidtDerivation S A B n) : HasseSchmidtDerivation R A B n where
+  toFun k := (D k).restrictScalars R
+  zeroth_map_one' := D.zeroth_map_one
+  leibniz' _ hk := D.leibniz hk
+  eq_zero_of_lt' k hk := by rw [D.apply_eq_zero_of_lt hk, LinearMap.restrictScalars_zero]
+
+@[simp]
+theorem restrictScalars_apply (D : HasseSchmidtDerivation S A B n) (k : ℕ) (a : A) :
+    D.restrictScalars R k a = D k a := (rfl)
+
+end RestrictScalars
+
+section LiftBaseChange
+
+open scoped TensorProduct
+
+variable [Algebra R S] [Algebra S B] [IsScalarTower R S B]
+
+variable (S) in
+/-- The Hasse–Schmidt derivation over `S` of the base change `S ⊗[R] A` extending a Hasse–Schmidt
+derivation `D` of `A` over `R` with values in an `S`-algebra: its components are
+`s ⊗ a ↦ s • D k a`. On points, a jet or arc of `Spec A` with coordinates in an `S`-algebra is a
+jet or arc of the base change `Spec (S ⊗[R] A)` over `Spec S`. -/
+def liftBaseChange (D : HasseSchmidtDerivation R A B n) :
+    HasseSchmidtDerivation S (S ⊗[R] A) B n where
+  toFun k := (D k).liftBaseChange S
+  zeroth_map_one' := by simp [Algebra.TensorProduct.one_def, D.zeroth_map_one]
+  leibniz' k hk x y := by
+    induction x using TensorProduct.inductionOn with
+    | add x x' hx hx' => simp only [add_mul, map_add, hx, hx', ← Finset.sum_add_distrib]
+    | tmul s a =>
+      induction y using TensorProduct.inductionOn with
+      | add y y' hy hy' => simp only [mul_add, map_add, hy, hy', ← Finset.sum_add_distrib]
+      | tmul t b =>
+        simp [Algebra.TensorProduct.tmul_mul_tmul, D.leibniz hk, Finset.smul_sum, smul_smul,
+          mul_comm t s]
+  eq_zero_of_lt' k hk := by rw [D.apply_eq_zero_of_lt hk]; exact map_zero _
+
+@[simp]
+theorem liftBaseChange_tmul (D : HasseSchmidtDerivation R A B n) (k : ℕ) (s : S) (a : A) :
+    D.liftBaseChange S k (s ⊗ₜ[R] a) = s • D k a := (rfl)
+
+variable (S) in
+/-- **Hasse–Schmidt derivations of a base change** (Vojta, Lemma 5.5): Hasse–Schmidt derivations
+over `S` of `S ⊗[R] A` with values in an `S`-algebra `B` are the Hasse–Schmidt derivations over
+`R` of `A` with values in `B`, through `TauCeti.HasseSchmidtDerivation.liftBaseChange` and
+restriction along `a ↦ 1 ⊗ a`. This is the analogue of `AlgHom.liftEquiv` for jets and arcs. -/
+def liftBaseChangeEquiv :
+    HasseSchmidtDerivation R A B n ≃ HasseSchmidtDerivation S (S ⊗[R] A) B n where
+  toFun D := D.liftBaseChange S
+  invFun E := (E.restrictScalars R).compAlgHom Algebra.TensorProduct.includeRight
+  left_inv D := by ext; simp
+  right_inv E := by
+    ext k x
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => rw [map_add, map_add, hx, hy]
+    | tmul s a =>
+      rw [liftBaseChange_tmul, compAlgHom_apply, restrictScalars_apply,
+        Algebra.TensorProduct.includeRight_apply, ← map_smul, TensorProduct.smul_tmul',
+        smul_eq_mul, mul_one]
+
+@[simp]
+theorem liftBaseChangeEquiv_apply (D : HasseSchmidtDerivation R A B n) :
+    liftBaseChangeEquiv S D = D.liftBaseChange S := (rfl)
+
+@[simp]
+theorem liftBaseChangeEquiv_symm_apply_apply (E : HasseSchmidtDerivation S (S ⊗[R] A) B n)
+    (k : ℕ) (a : A) : (liftBaseChangeEquiv S).symm E k a = E k (1 ⊗ₜ a) := (rfl)
+
+end LiftBaseChange
+
+end Scalars
+
+/-! ### Tensor products -/
+
+section TensorProduct
+
+open Finset
+open scoped TensorProduct
+
+variable {A' : Type*} [CommSemiring A'] [Algebra R A']
+
+/-- The linear maps `a ⊗ a' ↦ ∑_{i + j = k} D i a * D' j a'`. -/
+private def productMapAux (D : HasseSchmidtDerivation R A B n)
+    (D' : HasseSchmidtDerivation R A' B n) (k : ℕ) : A ⊗[R] A' →ₗ[R] B :=
+  ∑ p ∈ antidiagonal k, LinearMap.mul' R B ∘ₗ TensorProduct.map (D p.1) (D' p.2)
+
+private theorem productMapAux_tmul (D : HasseSchmidtDerivation R A B n)
+    (D' : HasseSchmidtDerivation R A' B n) (k : ℕ) (a : A) (a' : A') :
+    productMapAux D D' k (a ⊗ₜ a') = ∑ p ∈ antidiagonal k, D p.1 a * D' p.2 a' := by
+  simp [productMapAux]
+
+/-- The Leibniz rule for `productMapAux` in degrees `k ≤ n`. -/
+private theorem productMapAux_mul (D : HasseSchmidtDerivation R A B n)
+    (D' : HasseSchmidtDerivation R A' B n) {k : ℕ} (hk : (k : ℕ∞) ≤ n) (x y : A ⊗[R] A') :
+    productMapAux D D' k (x * y) =
+      ∑ p ∈ antidiagonal k, productMapAux D D' p.1 x * productMapAux D D' p.2 y := by
+  induction x using TensorProduct.inductionOn with
+  | add x x' hx hx' => simp only [add_mul, map_add, hx, hx', ← Finset.sum_add_distrib]
+  | tmul a a' =>
+    induction y using TensorProduct.inductionOn with
+    | add y y' hy hy' => simp only [mul_add, map_add, hy, hy', ← Finset.sum_add_distrib]
+    | tmul b b' =>
+      -- Both sides are the coefficient of `uᵏ` in a product of four power series, grouped
+      -- as `(D a * D b) * (D' a' * D' b')` on the left and `(D a * D' a') * (D b * D' b')` on the
+      -- right.
+      have key := congrArg (PowerSeries.coeff k) (mul_mul_mul_comm
+        (PowerSeries.mk fun i ↦ D i a) (PowerSeries.mk fun i ↦ D i b)
+        (PowerSeries.mk fun i ↦ D' i a') (PowerSeries.mk fun i ↦ D' i b'))
+      simp only [PowerSeries.coeff_mul, PowerSeries.coeff_mk] at key
+      rw [Algebra.TensorProduct.tmul_mul_tmul, productMapAux_tmul]
+      simp only [productMapAux_tmul]
+      rw [← key]
+      refine Finset.sum_congr rfl fun p hp ↦ ?_
+      have hp := Finset.mem_antidiagonal.1 hp
+      rw [D.leibniz ((Nat.cast_le.2 (by omega)).trans hk),
+        D'.leibniz ((Nat.cast_le.2 (by omega)).trans hk)]
+
+/-- The **product** of Hasse–Schmidt derivations `D` of `A` and `D'` of `A'` with values in the
+same ring: the Hasse–Schmidt derivation of `A ⊗[R] A'` with components
+`a ⊗ a' ↦ ∑_{i + j = k} D i a * D' j a'` for `k ≤ n`. On points, it is the jet or arc of
+`Spec A ×_{Spec R} Spec A'` with components the two given jets or arcs; it is the analogue of
+`Algebra.TensorProduct.productMap` for jets and arcs. -/
+def productMap (D : HasseSchmidtDerivation R A B n) (D' : HasseSchmidtDerivation R A' B n) :
+    HasseSchmidtDerivation R (A ⊗[R] A') B n where
+  toFun k := if (k : ℕ∞) ≤ n then productMapAux D D' k else 0
+  zeroth_map_one' := by
+    simp [Algebra.TensorProduct.one_def, productMapAux_tmul]
+  leibniz' k hk x y := by
+    simp only [hk, ite_true, productMapAux_mul D D' hk]
+    refine Finset.sum_congr rfl fun p hp ↦ ?_
+    have hp := Finset.mem_antidiagonal.1 hp
+    have h₁ : (p.1 : ℕ∞) ≤ n := (Nat.cast_le.2 (by omega)).trans hk
+    have h₂ : (p.2 : ℕ∞) ≤ n := (Nat.cast_le.2 (by omega)).trans hk
+    simp only [h₁, h₂, ite_true]
+  eq_zero_of_lt' k hk := by simp [not_le.2 hk]
+
+@[simp]
+theorem productMap_apply_tmul (D : HasseSchmidtDerivation R A B n)
+    (D' : HasseSchmidtDerivation R A' B n) {k : ℕ} (hk : (k : ℕ∞) ≤ n) (a : A) (a' : A') :
+    productMap D D' k (a ⊗ₜ a') = ∑ p ∈ antidiagonal k, D p.1 a * D' p.2 a' := by
+  simp [productMap, hk, productMapAux_tmul]
+
+@[simp high]
+theorem productMap_apply_tmul_one (D : HasseSchmidtDerivation R A B n)
+    (D' : HasseSchmidtDerivation R A' B n) (k : ℕ) (a : A) :
+    productMap D D' k (a ⊗ₜ 1) = D k a := by
+  rcases le_or_gt (k : ℕ∞) n with hk | hk
+  · rw [productMap_apply_tmul _ _ hk, Finset.sum_eq_single_of_mem (k, 0) (by simp)]
+    · simp
+    · rintro ⟨i, j⟩ hij hne
+      have hj : j ≠ 0 := by rintro rfl; simp_all
+      simp [hj]
+  · rw [apply_apply_eq_zero_of_lt _ hk, D.apply_apply_eq_zero_of_lt hk]
+
+@[simp high]
+theorem productMap_apply_one_tmul (D : HasseSchmidtDerivation R A B n)
+    (D' : HasseSchmidtDerivation R A' B n) (k : ℕ) (a' : A') :
+    productMap D D' k (1 ⊗ₜ a') = D' k a' := by
+  rcases le_or_gt (k : ℕ∞) n with hk | hk
+  · rw [productMap_apply_tmul _ _ hk, Finset.sum_eq_single_of_mem (0, k) (by simp)]
+    · simp
+    · rintro ⟨i, j⟩ hij hne
+      have hi : i ≠ 0 := by rintro rfl; simp_all
+      simp [hi]
+  · rw [apply_apply_eq_zero_of_lt _ hk, D'.apply_apply_eq_zero_of_lt hk]
+
+@[simp]
+theorem productMap_compAlgHom_includeLeft (D : HasseSchmidtDerivation R A B n)
+    (D' : HasseSchmidtDerivation R A' B n) :
+    (productMap D D').compAlgHom Algebra.TensorProduct.includeLeft = D := by
+  ext; simp
+
+@[simp]
+theorem productMap_compAlgHom_includeRight (D : HasseSchmidtDerivation R A B n)
+    (D' : HasseSchmidtDerivation R A' B n) :
+    (productMap D D').compAlgHom Algebra.TensorProduct.includeRight = D' := by
+  ext; simp
+
+/-- Two Hasse–Schmidt derivations of `A ⊗[R] A'` agree if they agree on `A` and on `A'`. -/
+@[ext high]
+theorem tensorProduct_ext ⦃E E' : HasseSchmidtDerivation R (A ⊗[R] A') B n⦄
+    (h : E.compAlgHom Algebra.TensorProduct.includeLeft =
+      E'.compAlgHom Algebra.TensorProduct.includeLeft)
+    (h' : E.compAlgHom Algebra.TensorProduct.includeRight =
+      E'.compAlgHom Algebra.TensorProduct.includeRight) : E = E' := by
+  ext k x
+  rcases lt_or_ge n k with hk | hk
+  · rw [E.apply_apply_eq_zero_of_lt hk, E'.apply_apply_eq_zero_of_lt hk]
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  | tmul a a' =>
+    -- `a ⊗ a' = (a ⊗ 1) * (1 ⊗ a')`, and the Leibniz rule reduces to the two factors.
+    have ha (i : ℕ) : E i (a ⊗ₜ 1) = E' i (a ⊗ₜ 1) := by
+      simpa using congrArg (fun D : HasseSchmidtDerivation R A B n ↦ D i a) h
+    have ha' (i : ℕ) : E i (1 ⊗ₜ a') = E' i (1 ⊗ₜ a') := by
+      simpa using congrArg (fun D : HasseSchmidtDerivation R A' B n ↦ D i a') h'
+    rw [← mul_one a, ← one_mul a', ← Algebra.TensorProduct.tmul_mul_tmul, E.leibniz hk,
+      E'.leibniz hk]
+    simp only [ha, ha']
+
+/-- **Hasse–Schmidt derivations of a tensor product** (Vojta, Lemma 5.7): Hasse–Schmidt derivations
+of `A ⊗[R] A'` are pairs of Hasse–Schmidt derivations of `A` and of `A'`, through restriction along
+`a ↦ a ⊗ 1` and `a' ↦ 1 ⊗ a'` and `TauCeti.HasseSchmidtDerivation.productMap`. On points, a jet or
+arc of `Spec A ×_{Spec R} Spec A'` is a pair of jets or arcs. -/
+def tensorProductEquiv :
+    HasseSchmidtDerivation R (A ⊗[R] A') B n ≃
+      HasseSchmidtDerivation R A B n × HasseSchmidtDerivation R A' B n where
+  toFun E := (E.compAlgHom Algebra.TensorProduct.includeLeft,
+    E.compAlgHom Algebra.TensorProduct.includeRight)
+  invFun D := productMap D.1 D.2
+  left_inv E := by ext : 1 <;> simp
+  right_inv D := by simp
+
+@[simp]
+theorem tensorProductEquiv_apply (E : HasseSchmidtDerivation R (A ⊗[R] A') B n) :
+    tensorProductEquiv E = (E.compAlgHom Algebra.TensorProduct.includeLeft,
+      E.compAlgHom Algebra.TensorProduct.includeRight) := (rfl)
+
+@[simp]
+theorem tensorProductEquiv_symm_apply
+    (D : HasseSchmidtDerivation R A B n × HasseSchmidtDerivation R A' B n) :
+    (tensorProductEquiv).symm D = productMap D.1 D.2 := (rfl)
+
+end TensorProduct
 
 end HasseSchmidtDerivation
 
