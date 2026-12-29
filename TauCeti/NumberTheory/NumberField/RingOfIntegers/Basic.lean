@@ -11,6 +11,9 @@ import Mathlib.RingTheory.Algebraic.Integral
 import Mathlib.Algebra.Algebra.ZMod
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.RingTheory.Localization.Submodule
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.FreeModule.PID
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Basic facts about algebraic integers
@@ -31,6 +34,8 @@ is an integer, and about descent of integral elements along field extensions.
   height-one prime has characteristic zero.
 * `NumberField.RingOfIntegers.algebraMap_surjective_of_eq_top`: if a subfield `F` of `K` is all
   of `K`, the map `𝓞 F → 𝓞 K` is surjective.
+* `NumberField.RingOfIntegers.exists_basis_sum_algebraMap`: for number fields `F ⊆ K`, a
+  `ℤ`-basis of `𝓞 F` extends to a `ℤ`-basis of `𝓞 K`.
 * `IntermediateField.toSubalgebra_le_of_forall_isIntegral_mem`: an embedded number field lies
   in a rational subalgebra if all its algebraic integers lie there.
 * `Submodule.exists_zsmul_mem_of_mem_span`: a vector in the `K`-span of an `𝓞 K`-module has a
@@ -81,6 +86,42 @@ theorem mem_range_algebraMap_iff_coe_mem_range {L : Type*} [Field L] [Algebra K 
 theorem algebraMap_surjective_of_eq_top {F : Subfield K} (hF : F = ⊤) :
     Function.Surjective (algebraMap (𝓞 F) (𝓞 K)) := fun z ↦
   (mem_range_algebraMap_iff_coe_mem_range z).2 ⟨⟨z, hF ▸ Subfield.mem_top _⟩, rfl⟩
+
+open Module in
+/-- **An integral basis adapted to a subfield.** For number fields `F ⊆ K`, `𝓞 F` is the
+preimage of `F` in `𝓞 K`, so `𝓞 K / 𝓞 F` is torsion-free. Hence a `ℤ`-basis `b` of `𝓞 F` extends
+to a `ℤ`-basis `e` of `𝓞 K`, and the coordinates of `e` off `b` vanish on `𝓞 F`. -/
+theorem exists_basis_sum_algebraMap (F L : Type*) [Field F] [NumberField F] [Field L]
+    [NumberField L] [Algebra F L] :
+    ∃ (b : Basis (Fin (finrank ℚ F)) ℤ (𝓞 F))
+      (e : Basis (Fin (finrank ℚ F) ⊕ Fin (finrank ℚ L - finrank ℚ F)) ℤ (𝓞 L)),
+      (∀ i, e (.inl i) = algebraMap (𝓞 F) (𝓞 L) (b i)) ∧
+      ∀ y ∈ Set.range (algebraMap (𝓞 F) (𝓞 L)), ∀ j, e.repr y (.inr j) = 0 := by
+  let f : 𝓞 F →ₗ[ℤ] 𝓞 L := (Algebra.linearMap (𝓞 F) (𝓞 L)).restrictScalars ℤ
+  -- The image of `𝓞 F` is the preimage of the `F`-subspace `F` of `L`.
+  have hN : LinearMap.range f = ((LinearMap.range (Algebra.linearMap F L)).restrictScalars ℤ).comap
+      ((Algebra.linearMap (𝓞 L) L).restrictScalars ℤ) := by
+    ext y
+    exact mem_range_algebraMap_iff_coe_mem_range y
+  have : IsTorsionFree ℤ (𝓞 L ⧸ LinearMap.range f) := by
+    rw [hN]
+    infer_instance
+  let b := finBasisOfFinrankEq ℤ (𝓞 F) (rank F)
+  let e₀ := (b.map (LinearEquiv.ofInjective f (algebraMap.injective F L))).sumQuot
+    (finBasis ℤ (𝓞 L ⧸ LinearMap.range f))
+  have hq : finrank ℤ (𝓞 L ⧸ LinearMap.range f) = finrank ℚ L - finrank ℚ F := by
+    have := finrank_eq_card_basis e₀
+    rw [rank, Fintype.card_sum, Fintype.card_fin, Fintype.card_fin] at this
+    omega
+  refine ⟨b, e₀.reindex (Equiv.sumCongr (Equiv.refl _) (finCongr hq)), fun i ↦ ?_,
+    fun y hy j ↦ ?_⟩
+  · simp only [e₀, Basis.reindex_apply, Equiv.sumCongr_symm, Equiv.sumCongr_apply,
+      Equiv.refl_symm, Sum.map_inl, Equiv.refl_apply, Basis.sumQuot_inl, Basis.map_apply]
+    exact LinearEquiv.ofInjective_apply f (b i)
+  · have hy' : y ∈ LinearMap.range f := by
+      obtain ⟨a, rfl⟩ := hy
+      exact ⟨a, Algebra.linearMap_apply _ _ a⟩
+    simp [e₀, (Submodule.Quotient.mk_eq_zero _).2 hy']
 
 open IsDedekindDomain in
 /-- A field with a height-one prime in its ring of integers `𝓞 K` has characteristic zero. -/
