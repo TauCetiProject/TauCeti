@@ -11,10 +11,10 @@ public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.RingTheory.Ideal.Maps
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenspace
 import TauCeti.RingTheory.Ideal.IsAugmentation
-import TauCeti.RingTheory.Localization.Module
 
 /-!
 # Congruence modules of augmented algebras
@@ -45,10 +45,12 @@ levels.
 * `AlgHom.isTorsion_congruenceModule_iff_surjective`: `Ψ_φ(M)` is torsion exactly when the map
   `M[ker φ] → M ⧸ (ker φ) M` becomes surjective after inverting the nonzerodivisors of `O`.
 * The congruence ideal kills both `Ψ_φ(M)` and the kernel of `M[𝔭] → M ⧸ 𝔭 M`.
-* `AlgHom.bijective_localizedMap_of_congruenceIdeal_ne_bot`: over a domain, if `η_φ ≠ 0`,
-  this map becomes an isomorphism over the fraction field.
-* `AlgHom.ker_congruenceMap_of_congruenceIdeal_ne_bot`: over a domain, if `η_φ ≠ 0`, the map
-  to the torsion-free quotient has kernel equal to the `O`-torsion of `M[𝔭]`.
+* `AlgHom.bijective_localizedMap_of_congruenceIdeal_inter_nonZeroDivisors_nonempty`:
+  if `η_φ` contains a nonzerodivisor, this map becomes an isomorphism over the total ring of
+  fractions of `O`.
+* `AlgHom.ker_congruenceMap_of_congruenceIdeal_inter_nonZeroDivisors_nonempty`:
+  under the same hypothesis, the map to the torsion-free quotient has kernel equal to the
+  `O`-torsion of `M[𝔭]`.
 * `AlgHom.congruenceModuleCongr`, `AlgHom.congruenceModulePiEquiv`: invariance under
   isomorphisms of `A`-modules and compatibility with finite products.
 * `AlgHom.congruenceModuleSelfEquiv`: `Ψ_φ(A) ≃ O ⧸ η_φ`.
@@ -235,39 +237,44 @@ theorem congruenceIdeal_le_annihilator_ker_mkQ_comp_subtype :
   have hmem := Submodule.smul_mem_smul ha hI
   rwa [← Submodule.mul_smul, annihilator_mul, bot_smul, mem_bot] at hmem
 
-variable [IsDomain O]
-
-/-- Nonvanishing of the congruence ideal makes every congruence module torsion. -/
-theorem isTorsion_congruenceModule_of_congruenceIdeal_ne_bot (h : φ.congruenceIdeal ≠ ⊥) :
+/-- If the congruence ideal contains a nonzerodivisor, every congruence module is torsion. -/
+theorem isTorsion_congruenceModule_of_congruenceIdeal_inter_nonZeroDivisors_nonempty
+    (h : (φ.congruenceIdeal ∩ O⁰ : Set O).Nonempty) :
     Module.IsTorsion O (φ.congruenceModule M) := by
-  obtain ⟨c, hc, hc0⟩ := exists_mem_ne_zero_of_ne_bot h
-  exact fun x ↦ ⟨⟨c, mem_nonZeroDivisors_of_ne_zero hc0⟩,
+  obtain ⟨c, hc, hreg⟩ := h
+  exact fun x ↦ ⟨⟨c, hreg⟩,
     Module.mem_annihilator.mp (φ.congruenceIdeal_le_annihilator_congruenceModule M hc) x⟩
 
-private theorem ker_mkQ_comp_subtype_le_torsion (h : φ.congruenceIdeal ≠ ⊥) :
+private theorem ker_mkQ_comp_subtype_le_torsion (h : (φ.congruenceIdeal ∩ O⁰ : Set O).Nonempty) :
     LinearMap.ker
       ((RingHom.ker (φ : A →+* O) • ⊤ : Submodule A M).mkQ.restrictScalars O ∘ₗ
         (torsionBySet A M (RingHom.ker (φ : A →+* O))).subtype.restrictScalars O) ≤
       torsion O _ := by
-  obtain ⟨c, hc, hc0⟩ := exists_mem_ne_zero_of_ne_bot h
-  exact fun m hm ↦ (mem_torsion_iff _).mpr ⟨⟨c, mem_nonZeroDivisors_of_ne_zero hc0⟩,
+  obtain ⟨c, hc, hreg⟩ := h
+  exact fun m hm ↦ (mem_torsion_iff _).mpr ⟨⟨c, hreg⟩,
     Submodule.mem_annihilator.mp
       (φ.congruenceIdeal_le_annihilator_ker_mkQ_comp_subtype M hc) m hm⟩
 
-/-- When the congruence ideal is nonzero, the comparison between the eigenspace and the
-augmentation quotient is a generic isomorphism, even before removing torsion. -/
-theorem bijective_localizedMap_of_congruenceIdeal_ne_bot (h : φ.congruenceIdeal ≠ ⊥) :
+/-- If the congruence ideal contains a nonzerodivisor, the comparison between the eigenspace
+and the augmentation quotient becomes an isomorphism over the total ring of fractions. -/
+theorem bijective_localizedMap_of_congruenceIdeal_inter_nonZeroDivisors_nonempty
+    (h : (φ.congruenceIdeal ∩ O⁰ : Set O).Nonempty) :
     Function.Bijective (LocalizedModule.map O⁰
       ((RingHom.ker (φ : A →+* O) • ⊤ : Submodule A M).mkQ.restrictScalars O ∘ₗ
         (torsionBySet A M (RingHom.ker (φ : A →+* O))).subtype.restrictScalars O)) := by
   refine ⟨?_, (φ.isTorsion_congruenceModule_iff_surjective M).mp
-    (φ.isTorsion_congruenceModule_of_congruenceIdeal_ne_bot M h)⟩
-  exact LocalizedModule.map_injective_of_ker_le_torsion O⁰ _ (φ.ker_mkQ_comp_subtype_le_torsion M h)
+    (φ.isTorsion_congruenceModule_of_congruenceIdeal_inter_nonZeroDivisors_nonempty M h)⟩
+  rw [LinearMap.localizedMap_injective_iff_subsingleton_localized_ker,
+    LocalizedModule.subsingleton_iff]
+  intro m
+  obtain ⟨c, hc⟩ := (mem_torsion_iff _).mp (φ.ker_mkQ_comp_subtype_le_torsion M h m.property)
+  exact ⟨c, c.property, Subtype.ext hc⟩
 
-/-- If the congruence ideal is nonzero, passage to the torsion-free augmentation quotient
-loses exactly the base torsion in the eigenspace. -/
+/-- If the congruence ideal contains a nonzerodivisor, passage to the torsion-free
+augmentation quotient loses exactly the base torsion in the eigenspace. -/
 @[simp]
-theorem ker_congruenceMap_of_congruenceIdeal_ne_bot (h : φ.congruenceIdeal ≠ ⊥) :
+theorem ker_congruenceMap_of_congruenceIdeal_inter_nonZeroDivisors_nonempty
+    (h : (φ.congruenceIdeal ∩ O⁰ : Set O).Nonempty) :
     LinearMap.ker (φ.congruenceMap M) =
       torsion O (torsionBySet A M (RingHom.ker (φ : A →+* O))) := by
   rw [congruenceMap, LinearMap.ker_comp, Submodule.ker_mkQ]
