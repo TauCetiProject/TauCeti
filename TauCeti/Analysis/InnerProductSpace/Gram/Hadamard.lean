@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.Analysis.Matrix.PosSemidef.Basic
+import TauCeti.Analysis.InnerProductSpace.Gram.Basic
 import TauCeti.Analysis.Matrix.GramFactorization
 
 /-!
@@ -312,12 +313,7 @@ theorem det_gram_eq_prod_norm_sq_iff (v : ι → E) :
   · rcases h with ⟨i, hi⟩ | hp
     · rw [det_eq_zero_of_row_eq_zero i (fun j ↦ by simp [hi]), eq_comm]
       exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])
-    · have hdiag : gram 𝕜 v = Matrix.diagonal fun i ↦ (‖v i‖ : 𝕜) ^ 2 := by
-        ext i j
-        by_cases hij : i = j
-        · subst hij; simp [gram_apply, inner_self_eq_norm_sq_to_K]
-        · simp [gram_apply, Matrix.diagonal_apply_ne _ hij, hp hij]
-      rw [hdiag, Matrix.det_diagonal]
+    · rw [gram_eq_diagonal_iff_pairwise_inner_eq_zero.2 hp, Matrix.det_diagonal]
 
 /-- **Equality in Hadamard's inequality for Gram determinants**, real-part form: the real part of
 the Gram determinant equals `∏ i, ‖v i‖ ^ 2` if and only if some vector is zero or the vectors are
