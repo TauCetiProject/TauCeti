@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Euclidean.Inversion.Basic
+public import TauCeti.Analysis.InnerProductSpace.Harmonic.Kelvin
 public import TauCeti.Analysis.PDE.Yamabe.ConformallyFlat
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Flux
@@ -22,7 +22,8 @@ function on the exterior of a ball which tends to `1` at infinity has the form
 
 `1 + ‖x‖ ^ (2 - n) h(x*)`
 
-with `h` harmonic near the origin, by the Kelvin transform. This file studies the metrics
+with `h` harmonic near the origin: the second summand is the Kelvin transform
+`TauCeti.kelvinTransform h`. This file studies the metrics
 `(1 + ‖x‖ ^ (2 - n) h(x*)) ^ (4 / (n - 2)) δ_ij` for a function `h` which is only assumed to be
 smooth at the origin. If a parametrization `φ` of the exterior of a ball in a Riemannian manifold
 has these metric coefficients near infinity, then `φ` is an asymptotically Euclidean end of order
@@ -34,7 +35,7 @@ this is the mass of the spatial Schwarzschild metric
 
 The expansion of the conformal factor is
 `‖x‖ ^ (2 - n) h(x*) = h(0) ‖x‖ ^ (2 - n) + O₂(‖x‖ ^ (1 - n))`, by
-`TauCeti.isSymbolAtInfinity_norm_rpow_smul_comp_inversion_sub`.
+`TauCeti.isSymbolAtInfinity_norm_rpow_smul_comp_inversion_zero_sub`.
 
 The file also computes the coefficients of the conformally flat metric
 `TauCeti.Yamabe.conformallyFlatMetric U u` in a parametrization `φ` of an open subset `U` of
@@ -52,8 +53,7 @@ public section
 
 noncomputable section
 
-open Asymptotics Bornology Bundle EuclideanGeometry Filter Manifold Metric Module Set
-  TopologicalSpace
+open Asymptotics Bornology Bundle Filter Manifold Metric Module Set TopologicalSpace
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti
@@ -94,40 +94,44 @@ theorem pullbackMetricCoeff_conformallyFlatMetric {E : Type*} [NormedAddCommGrou
 
 /-! ### The conformal factor -/
 
-/-- The factor `1 + ‖x‖ ^ (2 - n) h(x*)`, minus `1`, is a symbol of order `2 - n` at infinity. -/
+/-- The factor `1 + K[h]`, for the Kelvin transform `K[h](x) = ‖x‖ ^ (2 - n) h(x*)`, minus `1`, is a
+symbol of order `2 - n` at infinity. -/
 private theorem isSymbolAtInfinity_factor_sub_one {k : ℕ} {h : EuclideanSpace ℝ (Fin n) → ℝ}
     (hh : ContDiffAt ℝ k h 0) :
     IsSymbolAtInfinity k (2 - n : ℝ) fun x : EuclideanSpace ℝ (Fin n) ↦
-      1 + ‖x‖ ^ (2 - n : ℝ) * h (inversion 0 1 x) - 1 := by
-  simpa using isSymbolAtInfinity_norm_rpow_smul_comp_inversion hh (2 - n) 1
+      1 + kelvinTransform h x - 1 := by
+  simpa [kelvinTransform_apply] using
+    isSymbolAtInfinity_norm_rpow_smul_comp_inversion_zero hh (2 - n) 1
 
 /-- **The flux of a conformally flat end.** In dimension `n ≥ 3`, let `h` be continuously
 differentiable at the origin. Then the normalized flux of the coefficients
-`(1 + ‖x‖ ^ (2 - n) h(x*)) ^ (4 / (n - 2)) δ_ij`, where `x* = x / ‖x‖²`, tends to `2 h(0)`. -/
-theorem tendsto_normalizedCoordinateFlux_one_add_rpow_mul_comp_inversion (hn : 3 ≤ n)
+`(1 + K[h]) ^ (4 / (n - 2)) δ_ij` tends to `2 h(0)`, where `K[h](x) = ‖x‖ ^ (2 - n) h(x / ‖x‖²)` is
+the Kelvin transform `TauCeti.kelvinTransform h`. -/
+theorem tendsto_normalizedCoordinateFlux_one_add_kelvinTransform_rpow (hn : 3 ≤ n)
     {h : EuclideanSpace ℝ (Fin n) → ℝ} (hh : ContDiffAt ℝ 1 h 0) :
     Tendsto (normalizedCoordinateFlux fun (x : EuclideanSpace ℝ (Fin n)) i j ↦
-      if i = j then (1 + ‖x‖ ^ (2 - n : ℝ) * h (inversion 0 1 x)) ^ (4 / (n - 2 : ℝ)) else 0)
+      if i = j then (1 + kelvinTransform h x) ^ (4 / (n - 2 : ℝ)) else 0)
       atTop (𝓝 (2 * h 0)) := by
   have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
   have hs := isSymbolAtInfinity_factor_sub_one (k := 1) hh
   -- The gradient of the factor is `h(0) ∇(‖x‖ ^ (2 - n)) + O(‖x‖ ^ (-n))`.
   have hD : (fun x : EuclideanSpace ℝ (Fin n) ↦
-      fderiv ℝ (fun y ↦ 1 + ‖y‖ ^ (2 - n : ℝ) * h (inversion 0 1 y)) x -
+      fderiv ℝ (fun y ↦ 1 + kelvinTransform h y) x -
         h 0 • fderiv ℝ (fun y ↦ ‖y‖ ^ (2 - n : ℝ)) x) =o[cobounded _]
       fun x ↦ ‖x‖ ^ (1 - n : ℝ) := by
-    have h1 := (isSymbolAtInfinity_norm_rpow_smul_comp_inversion_sub (k := 1) hh (2 - n) 1).fderiv
-    refine (h1.isBigO.congr' ?_ EventuallyEq.rfl).trans_isLittleO
+    have h1 : IsSymbolAtInfinity 1 (2 - n - 1 : ℝ) fun x : EuclideanSpace ℝ (Fin n) ↦
+        kelvinTransform h x - ‖x‖ ^ (2 - n : ℝ) * h 0 := by
+      simpa [kelvinTransform_apply] using
+        isSymbolAtInfinity_norm_rpow_smul_comp_inversion_zero_sub (k := 1) hh (2 - n) 1
+    refine (h1.fderiv.isBigO.congr' ?_ EventuallyEq.rfl).trans_isLittleO
       (isLittleO_norm_rpow_norm_rpow_cobounded (by linarith))
     filter_upwards [hs.eventually_differentiableAt le_rfl,
       (isSymbolAtInfinity_norm_rpow (E := EuclideanSpace ℝ (Fin n)) 1 (2 - n)
         ).eventually_differentiableAt le_rfl] with x hx hx'
-    have hx1 : DifferentiableAt ℝ (fun y : EuclideanSpace ℝ (Fin n) ↦
-        ‖y‖ ^ (2 - n : ℝ) * h (inversion 0 1 y)) x := by simpa using hx
-    simp only [smul_eq_mul]
+    have hx1 : DifferentiableAt ℝ (kelvinTransform h) x := by simpa using hx
     rw [fderiv_fun_sub hx1 (hx'.mul_const _), fderiv_mul_const hx', fderiv_const_add]
   have key := tendsto_normalizedCoordinateFlux_rpow_mul_sub hn (4 / (n - 2 : ℝ))
-    (u := fun x ↦ 1 + ‖x‖ ^ (2 - n : ℝ) * h (inversion 0 1 x))
+    (u := fun x ↦ 1 + kelvinTransform h x)
     (g := fun _ i j ↦ if i = j then 1 else 0) (c := h 0)
     (.of_forall fun _ _ _ ↦ differentiableAt_const _) (fun _ _ ↦ tendsto_const_nhds)
     (fun i j ↦ by simp)
@@ -151,9 +155,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **Conformally flat ends are asymptotically Euclidean.** In dimension `n ≥ 3`, let `φ` be smooth
 and injective with invertible differential on the exterior of a ball, and suppose that near infinity
-its metric coefficients are `(1 + ‖x‖ ^ (2 - n) h(x*)) ^ (4 / (n - 2)) δ_ij`, where
-`x* = x / ‖x‖²` and `h` is twice continuously differentiable at the origin. Then `φ`, on the
-exterior of every sufficiently large ball, is an asymptotically Euclidean end of order `n - 2`. -/
+its metric coefficients are `(1 + K[h]) ^ (4 / (n - 2)) δ_ij`, where `K[h]` is the Kelvin transform
+`TauCeti.kelvinTransform h` and `h` is twice continuously differentiable at the origin. Then `φ`,
+on the exterior of every sufficiently large ball, is an asymptotically Euclidean end of order
+`n - 2`. -/
 theorem IsAsymptoticallyEuclideanEnd.eventually_of_pullbackMetricCoeff_eq_smul_one (hn : 3 ≤ n)
     (hφ : ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I ∞ φ (closedBall 0 R)ᶜ)
     (hinj : InjOn φ (closedBall 0 R)ᶜ)
@@ -161,14 +166,14 @@ theorem IsAsymptoticallyEuclideanEnd.eventually_of_pullbackMetricCoeff_eq_smul_o
       (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ x).IsInvertible)
     (hh : ContDiffAt ℝ 2 h 0)
     (hg : ∀ᶠ x in cobounded _, pullbackMetricCoeff I φ x =
-      (1 + ‖x‖ ^ (2 - n : ℝ) * h (inversion 0 1 x)) ^ (4 / (n - 2 : ℝ)) • 1) :
+      (1 + kelvinTransform h x) ^ (4 / (n - 2 : ℝ)) • 1) :
     ∀ᶠ r in atTop, IsAsymptoticallyEuclideanEnd I (n - 2) r φ := by
   have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
   refine IsAsymptoticallyEuclideanEnd.eventually_of_isSymbolAtInfinity (by omega) hφ hinj hinv
     fun i j ↦ ?_
   -- The factor to the power `4 / (n - 2)`, minus `1`, is again a symbol of order `2 - n`.
   have hs : IsSymbolAtInfinity 2 (2 - n : ℝ) fun x : EuclideanSpace ℝ (Fin n) ↦
-      (1 + ‖x‖ ^ (2 - n : ℝ) * h (inversion 0 1 x)) ^ (4 / (n - 2 : ℝ)) - 1 := by
+      (1 + kelvinTransform h x) ^ (4 / (n - 2 : ℝ)) - 1 := by
     simpa using (isSymbolAtInfinity_factor_sub_one (k := 2) hh).comp_sub (by linarith)
       (g := fun s : ℝ ↦ s ^ (4 / (n - 2 : ℝ)))
       (contDiffAt_id.rpow_const_of_ne one_ne_zero)
@@ -180,17 +185,17 @@ theorem IsAsymptoticallyEuclideanEnd.eventually_of_pullbackMetricCoeff_eq_smul_o
   rw [hx, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, sub_mul, one_mul]
 
 /-- **The mass of a conformally flat end.** In dimension `n ≥ 3`, if the metric coefficients of a
-parametrization `φ` are `(1 + ‖x‖ ^ (2 - n) h(x*)) ^ (4 / (n - 2)) δ_ij` near infinity, where
-`x* = x / ‖x‖²` and `h` is continuously differentiable at the origin, then the mass of `φ`, the
-limit of its normalized fluxes, is `2 h(0)`. -/
+parametrization `φ` are `(1 + K[h]) ^ (4 / (n - 2)) δ_ij` near infinity, where `K[h]` is the Kelvin
+transform `TauCeti.kelvinTransform h` and `h` is continuously differentiable at the origin, then the
+mass of `φ`, the limit of its normalized fluxes, is `2 h(0)`. -/
 theorem tendsto_normalizedCoordinateFlux_of_pullbackMetricCoeff_eq_smul_one (hn : 3 ≤ n)
     (hh : ContDiffAt ℝ 1 h 0)
     (hg : ∀ᶠ x in cobounded _, pullbackMetricCoeff I φ x =
-      (1 + ‖x‖ ^ (2 - n : ℝ) * h (inversion 0 1 x)) ^ (4 / (n - 2 : ℝ)) • 1) :
+      (1 + kelvinTransform h x) ^ (4 / (n - 2 : ℝ)) • 1) :
     Tendsto (normalizedCoordinateFlux (pullbackMetricCoeff I φ)) atTop (𝓝 (2 * h 0)) := by
   obtain ⟨R, -, hR⟩ := (hasBasis_cobounded_compl_closedBall
     (0 : EuclideanSpace ℝ (Fin n))).eventually_iff.1 hg
-  refine (tendsto_normalizedCoordinateFlux_one_add_rpow_mul_comp_inversion hn hh).congr'
+  refine (tendsto_normalizedCoordinateFlux_one_add_kelvinTransform_rpow hn hh).congr'
     (normalizedCoordinateFlux_eventuallyEq_of_eqOn (R := R) fun x hx ↦ ?_)
   rw [hR (by simpa using hx)]
   ext i j

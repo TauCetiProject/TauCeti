@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Flux
 import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.NormPow
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Basic
+import TauCeti.Analysis.InnerProductSpace.Harmonic.Kelvin
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Geometry.Euclidean.Inversion
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
@@ -53,7 +54,8 @@ one point both masses are equal, and otherwise each mass at a point `cᵢ` excee
 and the difference is the interaction energy of Brill and Lindquist.
 
 In both cases the conformal factor in the coordinates of the end has the form
-`1 + ‖y‖ ^ (2 - n) h(y / ‖y‖²)` with `h` smooth at the origin, and the mass is `2 h(0)`, by
+`1 + ‖y‖ ^ (2 - n) h(y / ‖y‖²)` with `h` smooth at the origin, that is, `1` plus the Kelvin
+transform `TauCeti.kelvinTransform h`, and the mass is `2 h(0)`, by
 `TauCeti.tendsto_normalizedCoordinateFlux_of_pullbackMetricCoeff_eq_smul_one`.
 
 ## References
@@ -147,6 +149,7 @@ theorem coe_brillLindquistDomain [Finite ι] (c : ι → E) :
 
 omit [InnerProductSpace ℝ E] in
 /-- A point lies in the domain of the Brill–Lindquist metric if it is none of the poles. -/
+@[simp]
 theorem mem_brillLindquistDomain [Finite ι] {x : E} :
     x ∈ brillLindquistDomain c ↔ ∀ i, x ≠ c i := by
   rw [← SetLike.mem_coe, coe_brillLindquistDomain]
@@ -239,7 +242,7 @@ theorem eventually_brillLindquistEndMap_mem [Finite ι] (hm : ∀ i, 0 < m i)
     rw [brillLindquistEndMap_some, add_eq_left,
       inversion_eq_center (brillLindquistRadius_pos (hm i)).ne'] at h
     exact norm_pos_iff.1 hy h
-  · have h := ((isSymbolAtInfinity_inversion (E := E) 0
+  · have h := ((isSymbolAtInfinity_inversion_zero (E := E) 0
       (brillLindquistRadius E (m i))).tendsto_zero (by norm_num)).const_add (c i)
     rw [add_zero] at h
     exact h.eventually_ne (hc.ne hij)
@@ -327,7 +330,7 @@ theorem lt_brillLindquistMass_some (hm : ∀ i, 0 < m i) (hc : Function.Injectiv
   exact norm_pos_iff.2 (sub_ne_zero.2 (hc.ne (Finset.ne_of_mem_erase hk).symm))
 
 /-- The function `h` for which the conformal factor of the Brill–Lindquist metric, in the
-coordinates of an end, is `1 + ‖y‖ ^ (2 - n) h(y / ‖y‖²)`. -/
+coordinates of an end, is `1 + TauCeti.kelvinTransform h`. -/
 private def endProfile (m : ι → ℝ) (c : ι → E) : Option ι → E → ℝ
   | none, z => ∑ i, m i / 2 *
       (1 - 2 * ⟪z, c i⟫ + ‖c i‖ ^ 2 * ‖z‖ ^ 2) ^ ((2 - finrank ℝ E : ℝ) / 2)
@@ -360,11 +363,11 @@ private theorem contDiffAt_endProfile (hc : Function.Injective c) (e : Option ι
     all_goals simpa [sub_eq_zero] using hc.ne (Finset.ne_of_mem_erase hj).symm
 
 /-- The expansion of the Brill–Lindquist factor at infinity. -/
-private theorem brillLindquist_eq_one_add_rpow_mul_endProfile (hE : 2 ≤ finrank ℝ E) {y : E}
+private theorem brillLindquist_eq_one_add_kelvinTransform_endProfile (hE : 2 ≤ finrank ℝ E) {y : E}
     (hy : y ≠ 0) : brillLindquist m c y =
-      1 + ‖y‖ ^ (2 - finrank ℝ E : ℝ) * endProfile m c none (inversion 0 1 y) := by
-  simp only [endProfile, brillLindquist_apply, div_two_mul_norm_pow hE, Finset.mul_sum,
-    norm_sub_rpow_eq_norm_rpow_mul_inversion hy]
+      1 + kelvinTransform (endProfile m c none) y := by
+  simp only [kelvinTransform_apply, smul_eq_mul, endProfile, brillLindquist_apply,
+    div_two_mul_norm_pow hE, Finset.mul_sum, norm_sub_rpow_eq_norm_rpow_mul_inversion_zero_one hy]
   congr 1
   exact Finset.sum_congr rfl fun i _ ↦ by ring
 
@@ -373,42 +376,52 @@ private theorem brillLindquist_endMap_rpow_mul_endScale (hE : 3 ≤ finrank ℝ 
     (e : Option ι) {y : E} (hy : y ≠ 0) :
     brillLindquist m c (brillLindquistEndMap m c e y) ^ (4 / (finrank ℝ E - 2 : ℝ)) *
         endScale m e y =
-      (1 + ‖y‖ ^ (2 - finrank ℝ E : ℝ) * endProfile m c e (inversion 0 1 y)) ^
-        (4 / (finrank ℝ E - 2 : ℝ)) := by
+      (1 + kelvinTransform (endProfile m c e) y) ^ (4 / (finrank ℝ E - 2 : ℝ)) := by
   have hE' : (3 : ℝ) ≤ finrank ℝ E := by exact_mod_cast hE
   have hE2 : (finrank ℝ E - 2 : ℝ) ≠ 0 := by linarith
   have hy' : 0 < ‖y‖ := norm_pos_iff.2 hy
   rcases e with _ | i
   · rw [endScale, mul_one, brillLindquistEndMap_none,
-      brillLindquist_eq_one_add_rpow_mul_endProfile (by omega) hy]
+      brillLindquist_eq_one_add_kelvinTransform_endProfile (by omega) hy]
   · set a := brillLindquistRadius E (m i) with ha
     have ha0 : 0 < a := brillLindquistRadius_pos (hm i)
-    have ham : a ^ (finrank ℝ E - 2 : ℝ) = m i / 2 := 
+    have hq0 : 0 < a / ‖y‖ := div_pos ha0 hy'
+    have ham : a ^ (finrank ℝ E - 2 : ℝ) = m i / 2 :=
       brillLindquistRadius_rpow (by omega) (hm i).le
     -- The scale is the `4 / (n - 2)`-th power of `(a / ‖y‖) ^ (n - 2)`.
     have hscale : endScale m (some i) y =
         ((a / ‖y‖) ^ (finrank ℝ E - 2 : ℝ)) ^ (4 / (finrank ℝ E - 2 : ℝ)) := by
-      rw [← Real.rpow_mul (by positivity), mul_div_cancel₀ _ hE2]
-      norm_cast
-    have hinv : inversion 0 a y = a ^ 2 • inversion 0 1 y := by
-      simp [inversion_def, smul_smul, div_eq_mul_inv, mul_pow]
+      rw [endScale, ← ha, ← Real.rpow_mul hq0.le, mul_div_cancel₀ _ hE2, Real.rpow_ofNat]
     have hq : (a / ‖y‖) ^ (finrank ℝ E - 2 : ℝ) = m i / 2 * ‖y‖ ^ (2 - finrank ℝ E : ℝ) := by
       rw [Real.div_rpow ha0.le hy'.le, ham, div_eq_mul_inv, ← Real.rpow_neg hy'.le, neg_sub]
+    -- The summand of the pole `cᵢ` itself contributes the constant `1`.
     have hself : m i / 2 * ‖inversion 0 a y‖ ^ (2 - finrank ℝ E : ℝ) *
         (a / ‖y‖) ^ (finrank ℝ E - 2 : ℝ) = 1 := by
-      rw [norm_inversion_zero, ← ham, ← neg_sub (finrank ℝ E : ℝ) 2, Real.rpow_neg (by positivity),
-        ← Real.inv_rpow (by positivity), ← Real.mul_rpow (by positivity) (by positivity),
-        ← Real.mul_rpow (by positivity) (by positivity)]
-      convert Real.one_rpow _ using 2
-      field_simp
-    rw [hscale, ← Real.mul_rpow (brillLindquist_pos (fun i ↦ (hm i).le) _).le (by positivity)]
+      have hnorm : ‖inversion 0 a y‖ = a * (a / ‖y‖) := by rw [norm_inversion_zero]; ring
+      calc _ = (a * (a / ‖y‖)) ^ (finrank ℝ E - 2 : ℝ) *
+            (a * (a / ‖y‖)) ^ (2 - finrank ℝ E : ℝ) := by
+            rw [hnorm, Real.mul_rpow (z := finrank ℝ E - 2) ha0.le hq0.le, ham]
+            ring
+        _ = 1 := by rw [← Real.rpow_add (mul_pos ha0 hq0)]; simp
+    -- The other summands give the profile of the end.
+    set S := ∑ j ∈ Finset.univ.erase i,
+      m j / 2 * ‖c i - c j + inversion 0 a y‖ ^ (2 - finrank ℝ E : ℝ) with hS
+    have hsum : brillLindquist m c (c i + inversion 0 a y) =
+        1 + (m i / 2 * ‖inversion 0 a y‖ ^ (2 - finrank ℝ E : ℝ) + S) := by
+      simp only [brillLindquist_apply, div_two_mul_norm_pow (by omega : 2 ≤ finrank ℝ E), hS,
+        ← Finset.add_sum_erase _ _ (Finset.mem_univ i), add_sub_right_comm (c i),
+        sub_self, zero_add]
+    have hinv : a ^ 2 • inversion 0 1 y = inversion 0 a y := by
+      simp [inversion_def, smul_smul, div_eq_mul_inv, mul_pow]
+    have hprofile : endProfile m c (some i) (inversion 0 1 y) = m i / 2 * (1 + S) := by
+      simp only [endProfile, ← ha, hinv, hS]
+    rw [hscale, ← Real.mul_rpow (brillLindquist_pos (fun i ↦ (hm i).le) _).le (by positivity),
+      brillLindquistEndMap_some, ← ha]
     congr 1
-    simp only [brillLindquistEndMap_some, endProfile, brillLindquist_apply,
-      div_two_mul_norm_pow (by omega : 2 ≤ finrank ℝ E), ← ha]
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), add_sub_cancel_left, add_left_comm, add_mul,
-      hself, hq, hinv]
-    simp_rw [add_sub_right_comm (c i)]
-    ring
+    calc _ = m i / 2 * ‖inversion 0 a y‖ ^ (2 - finrank ℝ E : ℝ) *
+            (a / ‖y‖) ^ (finrank ℝ E - 2 : ℝ) +
+          (1 + S) * (a / ‖y‖) ^ (finrank ℝ E - 2 : ℝ) := by rw [hsum]; ring
+      _ = _ := by rw [hself, hq, kelvinTransform_apply, smul_eq_mul, hprofile]; ring
 
 end InnerProductSpace
 
@@ -424,7 +437,7 @@ private theorem pullbackMetricCoeff_brillLindquistEnd [DecidableEq ι] (hn : 3 �
         (fun x : brillLindquistDomain c ↦ TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) x) :=
       ⟨(brillLindquistMetric m c fun i ↦ (hm i).le).toRiemannianMetric⟩;
       pullbackMetricCoeff 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (brillLindquistEnd m c p e) y) =
-      (1 + ‖y‖ ^ (2 - n : ℝ) * endProfile m c e (inversion 0 1 y)) ^ (4 / (n - 2 : ℝ)) • 1 := by
+      (1 + kelvinTransform (endProfile m c e) y) ^ (4 / (n - 2 : ℝ)) • 1 := by
   have hE : finrank ℝ (EuclideanSpace ℝ (Fin n)) = n := finrank_euclideanSpace_fin
   have hcoe : (fun z ↦ (brillLindquistEnd m c p e z : EuclideanSpace ℝ (Fin n))) =ᶠ[𝓝 y]
       brillLindquistEndMap m c e := hmem.mono fun z hz ↦ coe_brillLindquistEnd hz
@@ -517,11 +530,11 @@ theorem tendsto_normalizedCoordinateFlux_brillLindquist (hn : 3 ≤ n) (m : ι �
   classical
   have hE : finrank ℝ (EuclideanSpace ℝ (Fin n)) = n := finrank_euclideanSpace_fin
   rw [← brillLindquistMass_none m c, ← two_mul_endProfile_zero (by omega)]
-  refine (tendsto_normalizedCoordinateFlux_one_add_rpow_mul_comp_inversion hn
+  refine (tendsto_normalizedCoordinateFlux_one_add_kelvinTransform_rpow hn
     contDiffAt_endProfile_none).congr'
       (normalizedCoordinateFlux_eventuallyEq_of_eqOn (R := 0) fun y hy ↦ ?_)
   have hy : y ≠ 0 := norm_pos_iff.1 hy
-  simp only [brillLindquist_eq_one_add_rpow_mul_endProfile (m := m) (c := c) (by omega) hy, hE]
+  simp only [brillLindquist_eq_one_add_kelvinTransform_endProfile (m := m) (c := c) (by omega) hy]
 
 /-! ### The finite-ended structure -/
 

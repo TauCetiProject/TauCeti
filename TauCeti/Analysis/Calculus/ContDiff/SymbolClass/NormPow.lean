@@ -16,13 +16,13 @@ import TauCeti.Geometry.Euclidean.Inversion
 On a real inner product space the power `‖x‖ ^ p` is a symbol of order `p` and of every regularity
 at infinity (`TauCeti.isSymbolAtInfinity_norm_rpow`): each derivative gains a factor `‖x‖⁻¹`.
 Since the inversion `x ↦ (R / ‖x‖) ^ 2 • x` in a sphere about the origin is a multiple of
-`‖x‖ ^ (-2) • x`, it is a symbol of order `-1` (`TauCeti.isSymbolAtInfinity_inversion`).
+`‖x‖ ^ (-2) • x`, it is a symbol of order `-1` (`TauCeti.isSymbolAtInfinity_inversion_zero`).
 
 Composing with the inversion turns a function `h` that is smooth at the origin into a function
 near infinity which differs from its limit `h 0` by a symbol of order `-1`
-(`TauCeti.isSymbolAtInfinity_comp_inversion_sub`). Products `‖x‖ ^ p • h (inversion 0 R x)` are
+(`TauCeti.isSymbolAtInfinity_comp_inversion_zero_sub`). Products `‖x‖ ^ p • h (inversion 0 R x)` are
 therefore equal to `h 0 • ‖x‖ ^ p` up to a symbol of order `p - 1`
-(`TauCeti.isSymbolAtInfinity_norm_rpow_smul_comp_inversion_sub`). This is the form in which
+(`TauCeti.isSymbolAtInfinity_norm_rpow_smul_comp_inversion_zero_sub`). This is the form in which
 expansions at infinity of harmonic functions and of their Kelvin transforms arise.
 
 ## References
@@ -63,7 +63,7 @@ theorem isSymbolAtInfinity_norm_rpow (k : ℕ) (p : ℝ) :
 
 /-- The inversion in a sphere about the origin is a symbol of order `-1` and of every regularity
 at infinity. -/
-theorem isSymbolAtInfinity_inversion (k : ℕ) (R : ℝ) :
+theorem isSymbolAtInfinity_inversion_zero (k : ℕ) (R : ℝ) :
     IsSymbolAtInfinity k (-1) (inversion (0 : E) R) := by
   have h := ((isSymbolAtInfinity_norm_rpow (E := E) k (-2)).const_smul (R ^ 2)).smul
     (ContinuousLinearMap.id ℝ E).isSymbolAlong
@@ -73,28 +73,29 @@ theorem isSymbolAtInfinity_inversion (k : ℕ) (R : ℝ) :
 
 /-- If `h` is smooth at the origin, then `x ↦ h (inversion 0 R x)` differs from its limit `h 0`
 at infinity by a symbol of order `-1`. -/
-theorem isSymbolAtInfinity_comp_inversion_sub {k : ℕ} {h : E → F}
+theorem isSymbolAtInfinity_comp_inversion_zero_sub {k : ℕ} {h : E → F}
     (hh : ContDiffAt ℝ (max k 1 : ℕ) h 0) (R : ℝ) :
     IsSymbolAtInfinity k (-1) fun x ↦ h (inversion 0 R x) - h 0 :=
-  IsSymbolAtInfinity.comp_sub (by simpa using isSymbolAtInfinity_inversion k R) (by norm_num) hh
+  IsSymbolAtInfinity.comp_sub (by simpa using isSymbolAtInfinity_inversion_zero k R)
+    (by norm_num) hh
 
 /-- If `h` is smooth at the origin, then `‖x‖ ^ p • h (inversion 0 R x)` is a symbol of order `p`
 at infinity. -/
-theorem isSymbolAtInfinity_norm_rpow_smul_comp_inversion {k : ℕ} {h : E → F}
+theorem isSymbolAtInfinity_norm_rpow_smul_comp_inversion_zero {k : ℕ} {h : E → F}
     (hh : ContDiffAt ℝ k h 0) (p R : ℝ) :
     IsSymbolAtInfinity k p fun x ↦ ‖x‖ ^ p • h (inversion 0 R x) := by
   have h0 : IsSymbolAtInfinity k 0 fun x ↦ h (inversion 0 R x) :=
-    IsSymbolAtInfinity.comp_of_contDiffAt (by simpa using isSymbolAtInfinity_inversion k R)
+    IsSymbolAtInfinity.comp_of_contDiffAt (by simpa using isSymbolAtInfinity_inversion_zero k R)
       (by norm_num) hh
   simpa using (isSymbolAtInfinity_norm_rpow k p).smul h0
 
 /-- **Leading term at infinity.** If `h` is smooth at the origin, then
 `‖x‖ ^ p • h (inversion 0 R x)` is equal to `‖x‖ ^ p • h 0` up to a symbol of order `p - 1` at
 infinity. -/
-theorem isSymbolAtInfinity_norm_rpow_smul_comp_inversion_sub {k : ℕ} {h : E → F}
+theorem isSymbolAtInfinity_norm_rpow_smul_comp_inversion_zero_sub {k : ℕ} {h : E → F}
     (hh : ContDiffAt ℝ (max k 1 : ℕ) h 0) (p R : ℝ) :
     IsSymbolAtInfinity k (p - 1) fun x ↦ ‖x‖ ^ p • h (inversion 0 R x) - ‖x‖ ^ p • h 0 := by
   simpa only [smul_sub, sub_eq_add_neg p] using
-    (isSymbolAtInfinity_norm_rpow k p).smul (isSymbolAtInfinity_comp_inversion_sub hh R)
+    (isSymbolAtInfinity_norm_rpow k p).smul (isSymbolAtInfinity_comp_inversion_zero_sub hh R)
 
 end TauCeti

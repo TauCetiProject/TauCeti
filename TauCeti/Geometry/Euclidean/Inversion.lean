@@ -59,8 +59,8 @@ of one orientation class give an oriented atlas.
 * `LinearIsometry.map_inversion`: the same for a linear isometry.
 * `EuclideanGeometry.norm_inversion_zero`, `EuclideanGeometry.norm_inversion_zero_one`: the norm
   of the inversion about the origin.
-* `EuclideanGeometry.norm_sub_rpow_eq_norm_rpow_mul_inversion`: powers of `‖x - a‖` in terms of
-  the inversion of `x`.
+* `EuclideanGeometry.norm_sub_rpow_eq_norm_rpow_mul_inversion_zero_one`: powers of `‖x - a‖`
+  in terms of the inversion of `x`.
 * `EuclideanGeometry.inv_lt_norm_inversion_iff`, `EuclideanGeometry.norm_inversion_lt_inv_iff`:
   the inversion about the origin in the unit sphere exchanges the regions `‖v‖ < r` and
   `r⁻¹ < ‖w‖`.
@@ -148,7 +148,7 @@ theorem norm_inversion_zero_one {V : Type*} [NormedAddCommGroup V] [InnerProduct
 /-- Powers of the distance to a point `a` in terms of the inversion `x* = x / ‖x‖²` in the unit
 sphere: `‖x - a‖ ^ p = ‖x‖ ^ p (1 - 2 ⟪x*, a⟫ + ‖a‖² ‖x*‖²) ^ (p / 2)`. The second factor extends
 smoothly to `x* = 0`, so this is an expansion of `‖x - a‖ ^ p` at infinity. -/
-theorem norm_sub_rpow_eq_norm_rpow_mul_inversion {V : Type*} [NormedAddCommGroup V]
+theorem norm_sub_rpow_eq_norm_rpow_mul_inversion_zero_one {V : Type*} [NormedAddCommGroup V]
     [InnerProductSpace ℝ V] {x : V} (hx : x ≠ 0) (a : V) (p : ℝ) :
     ‖x - a‖ ^ p = ‖x‖ ^ p *
       (1 - 2 * ⟪inversion 0 1 x, a⟫ + ‖a‖ ^ 2 * ‖inversion 0 1 x‖ ^ 2) ^ (p / 2) := by
