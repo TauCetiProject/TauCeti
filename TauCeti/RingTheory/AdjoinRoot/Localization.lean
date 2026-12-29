@@ -62,14 +62,14 @@ instance `p` stays a non-unit when `r = 0` and `p` is not a unit of `A`. -/
 @[simp]
 theorem isUnit_of_self_iff_isCoprime :
     IsUnit (of (C p * X - C r) p) ↔ IsCoprime p r := by
-  rw [← mk_C, isUnit_mk_iff_isCoprime]
-  refine ⟨fun ⟨u, v, h⟩ ↦ ⟨v.eval 0, -u.eval 0, ?_⟩, fun ⟨s, t, h⟩ ↦ ⟨-C t, C s + C t * X, ?_⟩⟩
-  · have h' := congrArg (eval 0) h
-    simp only [eval_add, eval_mul, eval_sub, eval_C, eval_X, mul_zero, zero_sub, eval_one] at h'
-    linear_combination h'
-  · have h' := congrArg C h
-    simp only [map_add, map_mul, map_one] at h'
-    linear_combination h'
+  refine ⟨fun h ↦ ?_, fun ⟨_, _, h⟩ ↦
+    .of_mul_eq_one _ (of_mul_add_mul_root_eq_one_of_mul_add_mul_eq_one h)⟩
+  rw [← mk_C, isUnit_mk_iff_isCoprime] at h
+  obtain ⟨u, v, h⟩ := h
+  refine ⟨v.eval 0, -u.eval 0, ?_⟩
+  have h' := congrArg (eval 0) h
+  simp only [eval_add, eval_mul, eval_sub, eval_C, eval_X, mul_zero, zero_sub, eval_one] at h'
+  linear_combination h'
 
 /-- **For coprime `p` and `r`, the ring `A[Z] / (p Z - r)` is the localization `A[1/p]`.** The
 root `Z` is sent to the fraction `r / p`, and `1 / p` back to `s + t Z` for any Bézout relation
@@ -109,8 +109,8 @@ theorem awayEquivOfIsCoprime_root :
 
 @[simp]
 theorem awayEquivOfIsCoprime_of (a : A) :
-    awayEquivOfIsCoprime h (of (C p * X - C r) a) = algebraMap A _ a :=
-  (awayEquivOfIsCoprime h).commutes a
+    awayEquivOfIsCoprime h (of (C p * X - C r) a) = algebraMap A _ a := by
+  rw [← algebraMap_eq, AlgEquiv.commutes]
 
 /-- **The isomorphism `A[Z] / (p Z - r) ≃ₐ[A] A[1/p]` sends `1 / p` back to `s + t Z`**, for any
 Bézout relation `s p + t r = 1`. -/

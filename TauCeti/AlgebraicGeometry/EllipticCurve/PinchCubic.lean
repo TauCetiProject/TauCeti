@@ -33,9 +33,9 @@ which is `[q(t) : t q(t) : 1]` at `[t : 1]` and the point at infinity `[0 : 1 : 
 Over a reduced ring, such as a field, it never takes the value `0` on a nonzero point.
 
 On the chart `Y ≠ 0`, the equation becomes `Q∞(u) z = u ^ 3` with `Q∞ = 1 + a u + b u ^ 2`
-(`TauCeti.equation_pinchCubic_infinityChart_iff`), and the ring of this chart is the localization
-of `R[u]` away from `Q∞` (`TauCeti.isLocalization_away_pinchInfinityPoly`). The point at infinity
-is nonsingular for every `a` and `b` over a field, by Mathlib's
+(`TauCeti.pinchCubic_toProjective_equation_infinityChart_iff`), and the ring of this chart is the
+localization of `R[u]` away from `Q∞` (`TauCeti.isLocalization_away_pinchInfinityPoly`). The
+point at infinity is nonsingular for every `a` and `b` over a field, by Mathlib's
 `WeierstrassCurve.Projective.nonsingular_zero`.
 
 Everything except the nonvanishing of `n` holds over an arbitrary commutative ring; that needs
@@ -50,12 +50,12 @@ Everything except the nonvanishing of `n` holds over an arbitrary commutative ri
 ## Main results
 
 * `TauCeti.Δ_pinchCubic`: the discriminant is zero.
-* `TauCeti.equation_pinchCubic_iff`: the homogeneous equation.
-* `TauCeti.equation_pinchCubic_infinityChart_iff`: on the chart `Y ≠ 0` the equation is
-  `Q∞(u) z = u ^ 3`.
-* `TauCeti.equation_pinchCubic_iff_eval_pinchRelation`: the affine part is the pinch
+* `TauCeti.pinchCubic_toProjective_equation_iff`: the homogeneous equation.
+* `TauCeti.pinchCubic_toProjective_equation_infinityChart_iff`: on the chart `Y ≠ 0` the
+  equation is `Q∞(u) z = u ^ 3`.
+* `TauCeti.pinchCubic_toAffine_equation_iff_eval_pinchRelation`: the affine part is the pinch
   hypersurface `V ^ 2 + a U V + b U ^ 2 = U ^ 3`.
-* `TauCeti.equation_pinchCubic_eval`: the affine parametrisation `t ↦ (q(t), t q(t))`.
+* `TauCeti.pinchCubic_toAffine_equation_eval`: the affine parametrisation `t ↦ (q(t), t q(t))`.
 * `TauCeti.equation_pinchNormalizationTuple`: the normalization map lands on the cubic.
 * `TauCeti.pinchNormalizationTuple_smul`: it is homogeneous of degree three.
 * `TauCeti.pinchNormalizationTuple_eq_zero_iff`: over a reduced ring, in particular a field, it
@@ -105,7 +105,7 @@ theorem Δ_pinchCubic : (pinchCubic a b).Δ = 0 := by
     WeierstrassCurve.b₈]
 
 /-- The homogeneous equation of the pinching cubic. -/
-theorem equation_pinchCubic_iff (P : Fin 3 → R) :
+theorem pinchCubic_toProjective_equation_iff (P : Fin 3 → R) :
     (pinchCubic a b).toProjective.Equation P ↔
       P 1 ^ 2 * P 2 + a * P 0 * P 1 * P 2 + b * P 0 ^ 2 * P 2 = P 0 ^ 3 := by
   rw [WeierstrassCurve.Projective.equation_iff]
@@ -115,10 +115,10 @@ theorem equation_pinchCubic_iff (P : Fin 3 → R) :
 
 /-- **The pinching cubic on the chart `Y ≠ 0`**: at `[u : 1 : z]` its equation is
 `Q∞(u) z = u ^ 3`, where `Q∞ = 1 + a u + b u ^ 2`. -/
-theorem equation_pinchCubic_infinityChart_iff (u z : R) :
+theorem pinchCubic_toProjective_equation_infinityChart_iff (u z : R) :
     (pinchCubic a b).toProjective.Equation ![u, 1, z] ↔
       (pinchInfinityPoly a b).eval u * z = u ^ 3 := by
-  rw [equation_pinchCubic_iff, eval_pinchInfinityPoly]
+  rw [pinchCubic_toProjective_equation_iff, eval_pinchInfinityPoly]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
     Matrix.tail_cons]
   constructor <;> intro h <;> linear_combination h
@@ -126,7 +126,7 @@ theorem equation_pinchCubic_infinityChart_iff (u z : R) :
 /-- **The affine part of the pinching cubic is the pinch hypersurface**: `(x, y)` satisfies the
 Weierstrass equation exactly when it is a zero of `TauCeti.pinchRelation a b`,
 `V ^ 2 + a U V + b U ^ 2 - U ^ 3`, at `U = x` and `V = y`. -/
-theorem equation_pinchCubic_iff_eval_pinchRelation (x y : R) :
+theorem pinchCubic_toAffine_equation_iff_eval_pinchRelation (x y : R) :
     (pinchCubic a b).toAffine.Equation x y ↔ MvPolynomial.eval ![x, y] (pinchRelation a b) = 0 := by
   rw [WeierstrassCurve.Affine.equation_iff, pinchRelation_def]
   simp only [WeierstrassCurve.toAffine, pinchCubic_a₁, pinchCubic_a₂, pinchCubic_a₃,
@@ -136,7 +136,7 @@ theorem equation_pinchCubic_iff_eval_pinchRelation (x y : R) :
 
 /-- **The affine parametrisation of the pinching cubic**: `(q(t), t q(t))` lies on it for every
 `t`, where `q = t ^ 2 + a t + b`. -/
-theorem equation_pinchCubic_eval (t : R) :
+theorem pinchCubic_toAffine_equation_eval (t : R) :
     (pinchCubic a b).toAffine.Equation ((X ^ 2 + C a * X + C b).eval t)
       (t * (X ^ 2 + C a * X + C b).eval t) := by
   rw [WeierstrassCurve.Affine.equation_iff]
@@ -170,7 +170,7 @@ theorem pinchNormalizationTuple_apply_two (T U : R) :
 @[simp]
 theorem equation_pinchNormalizationTuple (T U : R) :
     (pinchCubic a b).toProjective.Equation (pinchNormalizationTuple a b T U) := by
-  rw [equation_pinchCubic_iff]
+  rw [pinchCubic_toProjective_equation_iff]
   simp only [pinchNormalizationTuple_apply_zero, pinchNormalizationTuple_apply_one,
     pinchNormalizationTuple_apply_two]
   ring

@@ -45,8 +45,9 @@ The integer `2` in the Bézout identity is a numeral of `R`, never inverted.
   degree two.
 * `TauCeti.pinchInfinityPoly_mul`: the Bézout identity above.
 * `TauCeti.isCoprime_pinchInfinityPoly_X_pow_three`: `Q∞` and `u ^ 3` are coprime.
-* `TauCeti.of_pinchInfinityPoly_mul_pinchInfinityInv`, `TauCeti.isUnit_of_pinchInfinityPoly`:
-  `Q∞ D∞ = 1` in the chart ring, so `Q∞` is a unit there.
+* `TauCeti.adjoinRootOf_pinchInfinityPoly_mul_pinchInfinityInv`,
+  `TauCeti.isUnit_adjoinRootOf_pinchInfinityPoly`: `Q∞ D∞ = 1` in the chart ring, so `Q∞` is a
+  unit there.
 * `TauCeti.isLocalization_away_pinchInfinityPoly`: the chart ring
   `R[u][z] / (Q∞(u) z - u ^ 3)` is the localization of `R[u]` away from `Q∞`; the isomorphism with
   `Localization.Away Q∞` is `AdjoinRoot.awayEquivOfIsCoprime`, sending `z` to `u ^ 3 / Q∞`.
@@ -122,8 +123,9 @@ abbrev pinchInfinityChart : Type _ :=
   AdjoinRoot (C (pinchInfinityPoly a b) * X - C (X ^ 3))
 
 /-- The element `D∞ = (1 - a u + (a ^ 2 - b) u ^ 2) - ((a ^ 3 - 2 a b) + b (a ^ 2 - b) u) z` of
-the chart ring, the inverse of `Q∞` there (`TauCeti.of_pinchInfinityPoly_mul_pinchInfinityInv`):
-no further localization is needed to invert `Q∞`. -/
+the chart ring, the inverse of `Q∞` there
+(`TauCeti.adjoinRootOf_pinchInfinityPoly_mul_pinchInfinityInv`): no further localization is
+needed to invert `Q∞`. -/
 def pinchInfinityInv : pinchInfinityChart a b :=
   AdjoinRoot.of _ (1 - C a * X + C (a ^ 2 - b) * X ^ 2) -
     AdjoinRoot.of _ (C (a ^ 3 - 2 * a * b) + C (b * (a ^ 2 - b)) * X) *
@@ -138,19 +140,20 @@ theorem pinchInfinityInv_def :
 
 /-- **`Q∞ D∞ = 1` in the chart ring**, from the relation `Q∞(u) z = u ^ 3` and the Bézout
 identity `TauCeti.pinchInfinityPoly_mul`. -/
-theorem of_pinchInfinityPoly_mul_pinchInfinityInv :
+@[simp]
+theorem adjoinRootOf_pinchInfinityPoly_mul_pinchInfinityInv :
     AdjoinRoot.of (C (pinchInfinityPoly a b) * X - C (X ^ 3)) (pinchInfinityPoly a b) *
       pinchInfinityInv a b = 1 := by
   have h := AdjoinRoot.of_mul_add_mul_root_eq_one_of_mul_add_mul_eq_one
     (p := pinchInfinityPoly a b) (r := X ^ 3) (s := 1 - C a * X + C (a ^ 2 - b) * X ^ 2)
     (t := -(C (a ^ 3 - 2 * a * b) + C (b * (a ^ 2 - b)) * X))
     (by linear_combination pinchInfinityPoly_mul a b)
-  rwa [map_neg, neg_mul, ← sub_eq_add_neg] at h
+  rwa [map_neg, neg_mul, ← sub_eq_add_neg, ← pinchInfinityInv_def] at h
 
 /-- **`Q∞` is a unit in the chart ring**, with inverse `D∞`. -/
-theorem isUnit_of_pinchInfinityPoly :
+theorem isUnit_adjoinRootOf_pinchInfinityPoly :
     IsUnit (AdjoinRoot.of (C (pinchInfinityPoly a b) * X - C (X ^ 3)) (pinchInfinityPoly a b)) :=
-  .of_mul_eq_one _ (of_pinchInfinityPoly_mul_pinchInfinityInv a b)
+  .of_mul_eq_one _ (adjoinRootOf_pinchInfinityPoly_mul_pinchInfinityInv a b)
 
 /-- **The chart at infinity of the pinching cubic is the localization of `R[u]` away from `Q∞`.**
 Its ring `R[u][z] / (Q∞(u) z - u ^ 3)` is identified with `Localization.Away Q∞` by
