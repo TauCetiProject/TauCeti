@@ -34,9 +34,9 @@ compares automorphic forms on the two algebras.
 * `TauCeti.QuaternionAlgebra.exists_ramifiedPlaces_eq_symmDiff_iff`: the ramification of
   `ℍ[F,a,b]` can be reversed exactly at the finite places in `S` and the real places in `T` if and
   only if `#S + #T` is even.
-* `TauCeti.QuaternionAlgebra.exists_swap`: if `#S + #T` is even, the resulting algebra is
-  isomorphic to `ℍ[F,a,b]` over the finite adeles away from `S` and over the completion at every
-  infinite place outside `T`.
+* `TauCeti.QuaternionAlgebra.exists_ramifiedPlaces_eq_symmDiff_of_even`: if `#S + #T` is even, the
+  resulting algebra is isomorphic to `ℍ[F,a,b]` over the finite adeles away from `S` and over the
+  completion at every infinite place outside `T`.
 * `TauCeti.QuaternionAlgebra.IsRamifiedAtReal.exists_swap`: the exchange of a ramified real place
   with an unramified finite place.
 * `TauCeti.QuaternionAlgebra.exists_isTotallyDefinite_swap`: the two algebras `D₀` and `D` over a
@@ -79,7 +79,7 @@ of real places with `#S + #T` even. There is a quaternion algebra `ℍ[F,c,d]` w
 the opposite of that of `ℍ[F,a,b]` at the places in `S` and `T` and the same at all other places.
 It is isomorphic to `ℍ[F,a,b]` over the finite adele ring away from `S`, and over the completion at
 every infinite place outside `T`. -/
-theorem exists_swap (a b : Fˣ) {S : Finset (HeightOneSpectrum (𝓞 F))}
+theorem exists_ramifiedPlaces_eq_symmDiff_of_even (a b : Fˣ) {S : Finset (HeightOneSpectrum (𝓞 F))}
     {T : Finset {w : InfinitePlace F // w.IsReal}} (h : Even (S.card + T.card)) :
     ∃ c d : Fˣ, ramifiedFinitePlaces c d = ramifiedFinitePlaces a b ∆ S ∧
       ramifiedRealPlaces c d = ramifiedRealPlaces a b ∆ T ∧
@@ -90,7 +90,7 @@ theorem exists_swap (a b : Fˣ) {S : Finset (HeightOneSpectrum (𝓞 F))}
         Nonempty (ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)] ≃ₐ[w.Completion]
           ℍ[w.Completion,algebraMap F _ (c : F),algebraMap F _ (d : F)]) := by
   obtain ⟨c, d, hS, hT⟩ := (exists_ramifiedPlaces_eq_symmDiff_iff a b S T).2 h
-  refine ⟨c, d, hS, hT, (nonempty_algEquiv_away_iff _).2 fun v hv ↦ ?_,
+  refine ⟨c, d, hS, hT, (nonempty_algEquiv_finiteAdeleRingAway_iff _).2 fun v hv ↦ ?_,
     fun w hw ↦ nonempty_algEquiv_completion_iff.2 fun hr ↦ ?_⟩
   · rw [← mem_ramifiedFinitePlaces, ← mem_ramifiedFinitePlaces, hS, Finset.mem_symmDiff]
     simp [Finset.mem_coe.not.1 hv]
@@ -114,7 +114,7 @@ theorem IsRamifiedAtReal.exists_swap {a b : Fˣ} {τ₀ : {w : InfinitePlace F /
         Nonempty (ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)] ≃ₐ[w.Completion]
           ℍ[w.Completion,algebraMap F _ (c : F),algebraMap F _ (d : F)]) := by
   obtain ⟨c, d, hS, hT, hadele, hinf⟩ :=
-    QuaternionAlgebra.exists_swap a b (S := {v₀}) (T := {τ₀}) (by simp)
+    exists_ramifiedPlaces_eq_symmDiff_of_even a b (S := {v₀}) (T := {τ₀}) (by simp)
   rw [Finset.symmDiff_singleton, ite_eq_right (mt mem_ramifiedFinitePlaces.1 hv₀)] at hS
   rw [Finset.symmDiff_singleton, ite_eq_left (mem_ramifiedRealPlaces.2 hτ₀)] at hT
   rw [Finset.coe_singleton] at hadele

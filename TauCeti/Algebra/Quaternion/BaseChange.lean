@@ -29,7 +29,9 @@ image `TauCeti.QuaternionAlgebra.map`. The inverse formula `baseChange_symm_mk` 
 quaternion in the basis `1, i, j, k`.
 For the two-parameter notation, `baseChangeTwoParams` gives the equivalence directly with
 `ℍ[S,algebraMap R S a,algebraMap R S b]`. An isomorphism `ℍ[R,a,b] ≃ ℍ[R,c,d]` extends to `S` by
-`baseChangeTwoParamsCongr`, which agrees with it on the quaternions over `R`.
+`baseChangeTwoParamsCongr`, which agrees with it on the quaternions over `R`. For a ring homomorphism
+that is not given as an algebra structure, `nonempty_algEquiv_map` states that isomorphic quaternion
+algebras stay isomorphic.
 
 When `2` is invertible in `R`, the norm form can be extended to `S` too. The equivalence
 `baseChange` is then an isometry onto the norm form of the extended algebra
@@ -233,6 +235,17 @@ theorem nonempty_algEquiv_baseChangeTwoParams (h : Nonempty (ℍ[R,a,b] ≃ₐ[R
     Nonempty (ℍ[S,algebraMap R S a,algebraMap R S b] ≃ₐ[S]
       ℍ[S,algebraMap R S c,algebraMap R S d]) :=
   h.map (baseChangeTwoParamsCongr S)
+
+omit [Algebra R S] in
+/-- Isomorphic quaternion algebras `ℍ[R,a,b] ≃ ℍ[R,c,d]` stay isomorphic when a ring homomorphism
+`f : R →+* S` is applied to the parameters. As in `TauCeti.QuaternionAlgebra.map`, the target
+parameters are any elements of `S` equal to the images. -/
+theorem nonempty_algEquiv_map (f : R →+* S) {a' b' c' d' : S} (ha : f a = a') (hb : f b = b')
+    (hc : f c = c') (hd : f d = d') (h : Nonempty (ℍ[R,a,b] ≃ₐ[R] ℍ[R,c,d])) :
+    Nonempty (ℍ[S,a',b'] ≃ₐ[S] ℍ[S,c',d']) := by
+  subst ha hb hc hd
+  let := f.toAlgebra
+  simpa only [RingHom.algebraMap_toAlgebra] using nonempty_algEquiv_baseChangeTwoParams (S := S) h
 
 end TauCeti.QuaternionAlgebra
 

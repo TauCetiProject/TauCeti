@@ -70,8 +70,9 @@ theorem nonempty_algEquiv_adicCompletion_iff {v : HeightOneSpectrum (𝓞 F)} :
   let : Finite (𝓞 F ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
   rw [← v.unitAtFinitePlace_apply a, ← v.unitAtFinitePlace_apply b,
     ← v.unitAtFinitePlace_apply c, ← v.unitAtFinitePlace_apply d,
-    nonempty_algEquiv_iff_hilbertSymbol_eq, ← Int.units_eq_one_iff_eq_one_iff_eq,
-    ← not_isRamifiedAt_iff, ← not_isRamifiedAt_iff, not_iff_not]
+    nonempty_algEquiv_iff_hilbertSymbol_eq]
+  simp only [← not_iff_not (a := IsRamifiedAt _ _ _), not_isRamifiedAt_iff,
+    Int.units_eq_one_iff_eq_one_iff_eq]
 
 omit [NumberField F] in
 /-- The completions of `ℍ[F,a,b]` and `ℍ[F,c,d]` at a real place `w`, read over `ℝ`, are isomorphic
@@ -100,13 +101,9 @@ theorem nonempty_algEquiv_completion_iff {w : InfinitePlace F} :
     simpa only [hw, forall_true_left, not_iff_not] using hsplit
   · by_cases hw : w.IsReal
     · -- The completion at a real place is `ℝ`, so the statement over `ℝ` can be extended to it.
-      let : Algebra ℝ w.Completion := (Completion.ofReal w).toAlgebra
-      have hcoe (x : F) : algebraMap ℝ w.Completion (embedding_of_isReal hw x) =
-          algebraMap F w.Completion x :=
-        Completion.ofReal_embedding_of_isReal hw x
-      have h' := nonempty_algEquiv_baseChangeTwoParams (S := w.Completion)
+      have hcoe := Completion.ofReal_embedding_of_isReal hw
+      exact nonempty_algEquiv_map (Completion.ofReal w) (hcoe _) (hcoe _) (hcoe _) (hcoe _)
         (nonempty_algEquiv_realPlace_iff (w := ⟨w, hw⟩).2 (h hw))
-      rwa [hcoe, hcoe, hcoe, hcoe] at h'
     · obtain ⟨f⟩ := nonempty_algEquiv_matrix_completion_iff (a := a) (b := b) (w := w).2
         fun h' ↦ absurd h' hw
       obtain ⟨g⟩ := nonempty_algEquiv_matrix_completion_iff (a := c) (b := d) (w := w).2

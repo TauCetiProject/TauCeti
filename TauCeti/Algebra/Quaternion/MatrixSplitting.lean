@@ -8,8 +8,8 @@ module
 public import Mathlib.RingTheory.Henselian
 public import TauCeti.Algebra.Quaternion.ReducedTrace
 import TauCeti.Algebra.Quaternion.SpecialLinear
+import TauCeti.Algebra.Quaternion.SplittingCriterion
 import TauCeti.Algebra.Quaternion.SquareSplit
-import TauCeti.Algebra.Quaternion.SymbolEquiv
 import TauCeti.LinearAlgebra.Matrix.Trace.Duality
 import TauCeti.RingTheory.Henselian.BinaryForm
 
@@ -89,21 +89,6 @@ theorem nonempty_algEquiv_matrix_iff_of_isSquare (ha : IsSquare a) :
   exact ⟨TauCeti.QuaternionAlgebra.firstSquareEquivMatrix
     (isUnit_mul_self_iff.mp hx).unit hb.unit⟩
 
-/-- If `2`, `a` and `b = x² - a y²` are units, then `ℍ[R,a,b]` is split: `b` is the norm of the
-unit `x + y √a` of `R[√a]`. -/
-theorem nonempty_algEquiv_matrix_of_eq_sq_sub_mul_sq (h2 : IsUnit (2 : R)) (ha : IsUnit a)
-    (hb : IsUnit b) {x y : R} (h : b = x ^ 2 - a * y ^ 2) :
-    Nonempty (ℍ[R,a,b] ≃ₐ[R] Matrix (Fin 2) (Fin 2) R) := by
-  let := h2.invertible
-  have hz : (⟨x, y⟩ : QuadraticAlgebra R a 0).norm = b := by
-    rw [QuadraticAlgebra.norm_def, h]; ring
-  have hu : IsUnit (⟨x, y⟩ : QuadraticAlgebra R a 0) :=
-    QuadraticAlgebra.isUnit_iff_norm_isUnit.mpr (hz ▸ hb)
-  have hb' : b = (hu.unit : QuadraticAlgebra R a 0).norm * ((1 : Rˣ) : R) ^ 2 := by simp [hz]
-  rw [hb']
-  exact ⟨(TauCeti.QuaternionAlgebra.normMulEquiv _ _ _ hu.unit).trans
-    (TauCeti.QuaternionAlgebra.secondSquareEquivMatrix ha.unit 1)⟩
-
 /-- **Splitting over a Henselian local ring with finite residue field.** The unit obstruction is
 the only one: `ℍ[R,a,b]` is split exactly when `2`, `a` and `b` are units of `R`. -/
 theorem nonempty_algEquiv_matrix_iff_of_henselianLocalRing [HenselianLocalRing R]
@@ -112,7 +97,8 @@ theorem nonempty_algEquiv_matrix_iff_of_henselianLocalRing [HenselianLocalRing R
       IsUnit (2 : R) ∧ IsUnit a ∧ IsUnit b := by
   refine ⟨fun ⟨e⟩ ↦ isUnit_of_algEquiv_matrix e, fun ⟨h2, ha, hb⟩ ↦ ?_⟩
   obtain ⟨x, y, h⟩ := TauCeti.exists_mul_sq_add_mul_sq_eq_of_isUnit h2 isUnit_one ha.neg hb
-  exact nonempty_algEquiv_matrix_of_eq_sq_sub_mul_sq h2 ha hb (x := x) (y := y)
-    (by linear_combination -h)
+  let := h2.invertible
+  exact TauCeti.QuaternionAlgebra.nonempty_algEquiv_matrix_of_eq_sq_sub_mul_sq ha.unit hb.unit
+    (x := x) (y := y) (by simp only [IsUnit.unit_spec]; linear_combination -h)
 
 end QuaternionAlgebra

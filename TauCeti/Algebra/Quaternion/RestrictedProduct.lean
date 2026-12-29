@@ -52,10 +52,35 @@ def evalRestrictedProduct (i : ι) : ℍ[Πʳ i, [R i, B i]_[𝓕],a,b,c] →+* 
   map a b c (RestrictedProduct.evalRingHom R i) (RestrictedProduct.evalRingHom_apply ..)
     (RestrictedProduct.evalRingHom_apply ..) (RestrictedProduct.evalRingHom_apply ..)
 
+/-- The component at `i` is the coefficientwise map given by the evaluation at `i`. -/
+theorem evalRestrictedProduct_eq_map (i : ι) :
+    (evalRestrictedProduct i : ℍ[Πʳ i, [R i, B i]_[𝓕],a,b,c] →+* ℍ[R i,a i,b i,c i]) =
+      map a b c (RestrictedProduct.evalRingHom R i) (RestrictedProduct.evalRingHom_apply ..)
+        (RestrictedProduct.evalRingHom_apply ..) (RestrictedProduct.evalRingHom_apply ..) := (rfl)
+
+@[simp]
+theorem re_evalRestrictedProduct (i : ι) (x : ℍ[Πʳ i, [R i, B i]_[𝓕],a,b,c]) :
+    (evalRestrictedProduct i x).re = x.re i := by
+  rw [evalRestrictedProduct_eq_map, re_map, RestrictedProduct.evalRingHom_apply]
+
+@[simp]
+theorem imI_evalRestrictedProduct (i : ι) (x : ℍ[Πʳ i, [R i, B i]_[𝓕],a,b,c]) :
+    (evalRestrictedProduct i x).imI = x.imI i := by
+  rw [evalRestrictedProduct_eq_map, imI_map, RestrictedProduct.evalRingHom_apply]
+
+@[simp]
+theorem imJ_evalRestrictedProduct (i : ι) (x : ℍ[Πʳ i, [R i, B i]_[𝓕],a,b,c]) :
+    (evalRestrictedProduct i x).imJ = x.imJ i := by
+  rw [evalRestrictedProduct_eq_map, imJ_map, RestrictedProduct.evalRingHom_apply]
+
+@[simp]
+theorem imK_evalRestrictedProduct (i : ι) (x : ℍ[Πʳ i, [R i, B i]_[𝓕],a,b,c]) :
+    (evalRestrictedProduct i x).imK = x.imK i := by
+  rw [evalRestrictedProduct_eq_map, imK_map, RestrictedProduct.evalRingHom_apply]
+
 @[simp]
 theorem equivTuple_evalRestrictedProduct (i : ι) (x : ℍ[Πʳ i, [R i, B i]_[𝓕],a,b,c]) (k : Fin 4) :
     equivTuple _ _ _ (evalRestrictedProduct i x) k = equivTuple _ _ _ x k i := by
-  rw [evalRestrictedProduct, map_eq_comp_piMap]
   fin_cases k <;> simp [equivTuple_apply]
 
 /-- The component at `i` of the scalar `r` is the scalar `r i`. -/

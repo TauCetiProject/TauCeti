@@ -29,10 +29,11 @@ identified, even if the algebras are not isomorphic over `F`.
 
 ## Main results
 
-* `TauCeti.QuaternionAlgebra.exists_algEquiv_forall_integral_iff`: at a place where `2` and the
-  parameters are units, the completions are isomorphic by an isomorphism that preserves
-  integrality of the coordinates.
-* `TauCeti.QuaternionAlgebra.nonempty_algEquiv_away_iff`: the criterion over `𝔸_f^S`.
+* `TauCeti.QuaternionAlgebra.exists_algEquiv_adicCompletion_forall_mem_adicCompletionIntegers_iff`:
+  at a place where `2` and the parameters are units, the completions are isomorphic by an
+  isomorphism that preserves integrality of the coordinates.
+* `TauCeti.QuaternionAlgebra.nonempty_algEquiv_finiteAdeleRingAway_iff`: the criterion over
+  `𝔸_f^S`.
 
 ## References
 
@@ -52,8 +53,9 @@ namespace TauCeti.QuaternionAlgebra
 field at which `2`, `a`, `b`, `c` and `d` are units. The completions of `ℍ[K,a,b]` and `ℍ[K,c,d]`
 at `v` are isomorphic by an isomorphism that preserves and reflects the quaternions with
 coordinates in the local integers. -/
-theorem exists_algEquiv_forall_integral_iff {R K : Type*} [CommRing R] [IsDedekindDomain R]
-    [Field K] [Algebra R K] [IsFractionRing R K] {v : HeightOneSpectrum R} [Finite (R ⧸ v.asIdeal)]
+theorem exists_algEquiv_adicCompletion_forall_mem_adicCompletionIntegers_iff
+    {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
+    {v : HeightOneSpectrum R} [Finite (R ⧸ v.asIdeal)]
     {a b c d : K} (h2 : v.valuation K 2 = 1) (ha : v.valuation K a = 1) (hb : v.valuation K b = 1)
     (hc : v.valuation K c = 1) (hd : v.valuation K d = 1) :
     ∃ e : ℍ[v.adicCompletion K,algebraMap K _ a,algebraMap K _ b] ≃ₐ[v.adicCompletion K]
@@ -87,7 +89,7 @@ variable {F : Type*} [Field F] [NumberField F] {a b c d : Fˣ}
 of a number field `F`, the quaternion algebras `ℍ[F,a,b]` and `ℍ[F,c,d]` become isomorphic over the
 finite adele ring `𝔸_f^S` away from `S` if and only if they are ramified at the same finite places
 outside `S`. -/
-theorem nonempty_algEquiv_away_iff (S : Set (HeightOneSpectrum (𝓞 F))) :
+theorem nonempty_algEquiv_finiteAdeleRingAway_iff (S : Set (HeightOneSpectrum (𝓞 F))) :
     Nonempty (ℍ[FiniteAdeleRing.Away (𝓞 F) F S,algebraMap F _ (a : F),algebraMap F _ (b : F)]
         ≃ₐ[FiniteAdeleRing.Away (𝓞 F) F S]
       ℍ[FiniteAdeleRing.Away (𝓞 F) F S,algebraMap F _ (c : F),algebraMap F _ (d : F)]) ↔
@@ -96,16 +98,11 @@ theorem nonempty_algEquiv_away_iff (S : Set (HeightOneSpectrum (𝓞 F))) :
       algebraMap F (FiniteAdeleRing.Away (𝓞 F) F S) x v = algebraMap F (v.val.adicCompletion F) x :=
     FiniteAdeleRing.Away.algebraMap_apply _ _ _ x v
   refine ⟨fun h v hv ↦ ?_, fun h ↦ ?_⟩
-  · -- The component at `v` makes `F_v` an algebra over `𝔸_f^S`.
-    let : Algebra (FiniteAdeleRing.Away (𝓞 F) F S) (v.adicCompletion F) :=
+  · have hv' (x : F) := hcoe x ⟨v, hv⟩
+    exact nonempty_algEquiv_adicCompletion_iff.1 <| nonempty_algEquiv_map
       (RestrictedProduct.evalRingHom
-        (fun w : {w : HeightOneSpectrum (𝓞 F) // w ∉ S} ↦ w.val.adicCompletion F) ⟨v, hv⟩).toAlgebra
-    have hmap (x : F) : algebraMap (FiniteAdeleRing.Away (𝓞 F) F S) (v.adicCompletion F)
-        (algebraMap F _ x) = algebraMap F (v.adicCompletion F) x := hcoe x ⟨v, hv⟩
-    have h' := nonempty_algEquiv_baseChangeTwoParams (R := FiniteAdeleRing.Away (𝓞 F) F S)
-      (S := v.adicCompletion F) h
-    rw [hmap, hmap, hmap, hmap] at h'
-    exact nonempty_algEquiv_adicCompletion_iff.1 h'
+        (fun w : {w : HeightOneSpectrum (𝓞 F) // w ∉ S} ↦ w.val.adicCompletion F) ⟨v, hv⟩)
+      (hv' a) (hv' b) (hv' c) (hv' d) h
   · -- Choose the local isomorphisms so that they preserve integrality at the good places.
     have hloc (v : {v : HeightOneSpectrum (𝓞 F) // v ∉ S}) :
         ∃ e : ℍ[v.val.adicCompletion F,algebraMap F (FiniteAdeleRing.Away (𝓞 F) F S) a v,
@@ -123,7 +120,8 @@ theorem nonempty_algEquiv_away_iff (S : Set (HeightOneSpectrum (𝓞 F))) :
           v.val.valuation F b = 1 ∧ v.val.valuation F c = 1 ∧ v.val.valuation F d = 1
       · let : Finite (𝓞 F ⧸ v.val.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.val.ne_bot
         obtain ⟨h2, ha, hb, hc, hd⟩ := hv
-        obtain ⟨e, he⟩ := exists_algEquiv_forall_integral_iff h2 ha hb hc hd
+        obtain ⟨e, he⟩ :=
+          exists_algEquiv_adicCompletion_forall_mem_adicCompletionIntegers_iff h2 ha hb hc hd
         exact ⟨e, fun _ ↦ he⟩
       · obtain ⟨e⟩ := nonempty_algEquiv_adicCompletion_iff.2 (h v.val v.property)
         exact ⟨e, fun hv' ↦ absurd hv' hv⟩
