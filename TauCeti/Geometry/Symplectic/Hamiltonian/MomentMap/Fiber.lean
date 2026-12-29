@@ -56,8 +56,8 @@ real weight `βⱼ` on the Lie algebra `𝔥` of `G_x`, and `μ = μ(x) - ½ Σ�
   `ℂ^J ⊕ Q` only at `x`.
 * **Sweeping the slice.** The orbit directions and the slice span `ℂⁿ`, so the slice map
   `(g, s) ↦ g • s` is a submersion at `(1, x)`, and every point near `x` is `g • s` for a point `s`
-  of the slice near `x` (`TauCeti.eventually_exists_smul_slice_eq`). If it lies in the
-  fibre, so does `s`, by invariance, and then `s = x`.
+  of the slice near `x` (`TauCeti.eventually_exists_smul_slice_eq_of_submodule`). If it lies in
+  the fibre, so does `s`, by invariance, and then `s = x`.
 
 ## Main results
 
@@ -256,7 +256,7 @@ theorem exists_submodule_eventually_eq_zero {W : Type*} [NormedAddCommGroup W] [
   -- A point `c + q` of the fibre has no coordinates of nonzero weight, so `c = 0`.
   obtain ⟨c, hc, q, hq, rfl⟩ := Submodule.mem_sup.1 hz
   have hwC := mem_coordSubmodule_of_weightMomentMap_apply_eq_zero (η := η₁) (α := β)
-    (fun k hk ↦ by simpa using congrFun hη₁ ⟨k, hk⟩) (by rw [hzβ hfz]; rfl)
+    (fun k hk ↦ by simpa using congrFun hη₁ ⟨k, hk⟩) (by rw [hzβ hfz, zero_apply])
   have hc0 : c = 0 := Submodule.disjoint_def.1 (isCompl_coordSubmodule _).disjoint c hc
     ((Submodule.add_mem_iff_left _ (hQC hq)).1 hwC)
   exact hzQ (by simpa [hc0] using hq) hfz
@@ -379,25 +379,14 @@ private theorem eventually_exists_smul_chart_symm_eq (hx : x ∈ chart.source) (
     hcx ▸ chart.map_source hx
   -- Work at the base point `chart⁻¹ 0`, which is `x`.
   obtain rfl : chart.symm 0 = x := hcx ▸ chart.left_inv hx
-  have hsub : (S.subtypeL (0 : S)) = 0 := map_zero _
-  have hsymm : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) I'
-      chart.symm (S.subtypeL 0) := chart.symm.mdifferentiableAt (by simp) (hsub ▸ h0)
-  have hsweep := eventually_exists_smul_slice_eq (I := I) (G := G) (J := 𝓘(ℝ, S)) (n := ∞)
-    (by simp) (s := chart.symm ∘ S.subtypeL) (z₀ := 0) (U := S.subtypeL ⁻¹' chart.target)
-    (chart.symm.contMDiffOn_toFun.comp S.subtypeL.contDiff.contMDiff.contMDiffOn fun _ hw ↦ hw)
-    (chart.open_target.preimage S.subtypeL.continuous) (by rwa [mem_preimage, hsub])
-    (fun u ↦ ?_) (S.subtypeL.continuous.continuousAt.preimage_mem_nhds (by rwa [hsub]))
-  · filter_upwards [hsweep] with y ⟨g, w, hw, hy⟩
-    exact ⟨g, w, hw, w.property, hy⟩
+  refine eventually_exists_smul_slice_eq_of_submodule (I := I) (n := ∞) (by simp)
+    chart.symm.contMDiffOn_toFun chart.open_target h0 (fun u ↦ ?_) hN
   -- Read in the chart, the tangent vector `u` is an orbit direction plus a vector of `S`.
   obtain ⟨ξ, w, hw, h⟩ := hspan (mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) ×
     EuclideanSpace ℝ (Fin n)) chart (chart.symm 0) u)
-  refine ⟨ξ, (⟨w, hw⟩ : S), (chart.isInvertible_mfderiv (by simp) hx).injective ?_⟩
-  have hw' : mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) chart
-      (chart.symm 0) (mfderiv 𝓘(ℝ, S) I' (chart.symm ∘ S.subtypeL) 0 (⟨w, hw⟩ : S)) = w :=
-    (congrArg _ (congr($((hsymm.hasMFDerivAt.comp (0 : S) S.subtypeL.hasMFDerivAt).mfderiv)
-      (⟨w, hw⟩ : S)))).trans (chart.mfderiv_apply_mfderiv_symm_apply (by simp) h0 w)
-  refine (map_add _ _ _).trans ((congrArg₂ (· + ·) h hw').trans ?_)
+  refine ⟨ξ, w, hw, (chart.isInvertible_mfderiv (by simp) hx).injective ?_⟩
+  refine (map_add _ _ _).trans ((congrArg₂ (· + ·) h
+    (chart.mfderiv_apply_mfderiv_symm_apply (by simp) h0 w)).trans ?_)
   exact sub_add_cancel (G := EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) _ w
 
 /-- **Fibres near a point lie in its orbit, in a weight chart of its stabilizer.** Let

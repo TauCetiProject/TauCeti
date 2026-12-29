@@ -40,22 +40,25 @@ The fibres of the induced map on `P / K` are preconnected
 the orbits of `G` are closed, so it suffices that the points of the fibre through `x` which are
 close to `x` lie in the orbit of `x`.
 
-Take a slice `s : ℂⁿ → P` at `x` for the locally free action of `K`, in coordinates in which the
-torus of `x` rotates the coordinates of `ℂⁿ` with real weights `β`, `σ` pulls back to the standard
-form at `0`, and `μ` is a quadratic model along the Lie algebra of this torus
+Let `A` be a compact commutative subgroup of the stabilizer of `x` with the same one-parameter
+subgroups
+(`TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.exists_isMulCommutative_le_stabilizer`). Take a
+slice `s : ℂⁿ → P` at `x` for the locally free action of `K`, in which `A` rotates the coordinates
+of `ℂⁿ` with real weights `β`, `σ` pulls back to the standard form at `0`, and `μ` is a quadratic
+model along the Lie algebra of `A`
 (`TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelSlice`).
 
 * No component of `μ` is locally constant, since a local minimum of a component is global. So the
-  weights `β` span the dual of the Lie algebra of the torus of `x`. This replaces the effectiveness
-  of the action, used in the manifold case.
+  weights `β` span the dual of the Lie algebra of `A`. This replaces the effectiveness of the
+  action, used in the manifold case.
 * `G` need not preserve the slice, so the orbit directions are read off from the moment map: the
-  linear map `A : 𝔱 → ℂⁿ` dual to the derivative of `μ ∘ s` at `0` has isotropic image, which `ds`
+  linear map `L : 𝔱 → ℂⁿ` dual to the derivative of `μ ∘ s` at `0` has isotropic image, which `ds`
   maps to directions of the `G`-orbit, and its kernel is the image of the isotropy algebra of `x`.
 * As `n = dim T`, the linear algebra of the manifold case
   (`TauCeti.exists_submodule_eventually_eq_zero`) gives a subspace `S` of `ℂⁿ` which together with
-  the image of `A` spans `ℂⁿ`, and which meets the fibre near `0` only in `0`. The points
-  near `x` are in the orbits of points `s w`, `w ∈ S` (`TauCeti.eventually_exists_smul_slice_eq`),
-  and those in the fibre have `w = 0`.
+  the image of `L` spans `ℂⁿ`, and which meets the fibre near `0` only in `0`. The points near `x`
+  are in the orbits of points `s w`, `w ∈ S`
+  (`TauCeti.eventually_exists_smul_slice_eq_of_submodule`), and those in the fibre have `w = 0`.
 
 ## Main definitions and results
 
@@ -258,29 +261,18 @@ private theorem eventually_exists_smul_slice_mem_eq (h : σ.IsToricOrbifoldPrese
         fundamentalVectorField IP ξ (s 0)) ∧ ∃ w ∈ S, a + w = v)
     {N : Set (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))} (hN : N ∈ 𝓝 0) :
     ∀ᶠ y in 𝓝 (s 0), ∃ g : G, ∃ w ∈ N, w ∈ S ∧ g • s w = y := by
-  have hs0 := (hs.contMDiffAt (hU.mem_nhds h0)).mdifferentiableAt (by simp)
-  have hS0 : S.subtypeL (0 : S) = 0 := map_zero _
-  have hsweep := eventually_exists_smul_slice_eq (I := I) (G := G) (J := 𝓘(ℝ, S)) (n := ∞)
-    (by simp) (s := s ∘ S.subtypeL) (z₀ := 0) (U := S.subtypeL ⁻¹' U)
-    (hs.comp S.subtypeL.contDiff.contMDiff.contMDiffOn fun _ hw ↦ hw)
-    (hU.preimage S.subtypeL.continuous) (by rwa [mem_preimage, hS0]) (fun w ↦ ?_)
-    (S.subtypeL.continuous.continuousAt.preimage_mem_nhds (by rwa [hS0]))
-  · exact hsweep.mono fun y ⟨g, w, hw, hy⟩ ↦ ⟨g, w, hw, w.property, hy⟩
+  refine eventually_exists_smul_slice_eq_of_submodule (I := I) (n := ∞) (by simp) hs hU h0
+    (fun w ↦ ?_) hN
   -- A tangent vector is a null vector plus `ds (a + w)`, with `ds a` an orbit direction, `w ∈ S`.
   obtain ⟨u, hu, v, rfl⟩ := hspan w
   obtain ⟨a, ⟨ξ, hξ⟩, w, hw, rfl⟩ := hS v
   rw [h.ker_bilinFormAt] at hu
   obtain ⟨κ, -, hκ⟩ := hu
-  refine ⟨κ + ξ, (⟨w, hw⟩ : S), ?_⟩
+  refine ⟨κ + ξ, w, hw, ?_⟩
   have hadd := ((InfinitesimalAction.fundamental I G IP P).eval (s 0)).map_add κ ξ
   simp only [InfinitesimalAction.eval_apply, InfinitesimalAction.fundamental_apply] at hadd hκ
-  have hds : mfderiv 𝓘(ℝ, S) IP (s ∘ S.subtypeL) 0 (⟨w, hw⟩ : S) =
-      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) IP s 0 w :=
-    congr($((HasMFDerivAt.comp (0 : S) (hS0.symm ▸ hs0.hasMFDerivAt)
-      S.subtypeL.hasMFDerivAt).mfderiv) (⟨w, hw⟩ : S))
-  exact (congrArg₂ (fun a b : TangentSpace IP (s 0) ↦ a + b)
-    (hadd.trans (congrArg₂ (· + ·) hκ hξ.symm)) hds).trans
-      ((add_assoc _ _ _).trans (congrArg (u + ·) (map_add _ a w).symm))
+  rw [hadd, hκ, ← hξ, add_assoc]
+  exact congrArg (u + ·) (map_add _ a w).symm
 
 /-- **Fibres near a point lie in its orbit, from a slice in weight coordinates.** Let `s` be a slice
 at `s 0`, defined on the open set `U ⊆ ℂⁿ`, `n = dim T`, transverse to the null directions of `σ`
@@ -406,7 +398,7 @@ theorem eventually_exists_smul_eq (h : σ.IsToricOrbifoldPresentation I π μ) (
   let _ := d.chartedSpace
   have := d.lieGroup
   have := d.contMDiffSMul (I'' := IP) (M := P)
-  -- The torus `A` of `x`, a compact commutative Lie group fixing `x`, and its weight slice.
+  -- A compact commutative Lie group `A` fixing `x`, with the Lie algebra of `G_x`, and its slice.
   obtain ⟨A, _, hA, hAx, hAexp⟩ := h.exists_isMulCommutative_le_stabilizer x
   let dA := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hA.isClosed
   let _ := dA.chartedSpace
@@ -586,9 +578,8 @@ theorem natCard_stabilizer_ker_eq (h : σ.IsToricOrbifoldPresentation I π μ) {
   obtain ⟨g, rfl⟩ := h.apply_eq_apply_iff_exists_smul_eq.1 hxy
   -- Conjugation by `g` maps the stabilizer of `x` in the normal subgroup `K` onto that of `g • x`.
   refine Nat.card_congr ((MulAut.conjNormal g : MulAut π.ker).toEquiv.subtypeEquiv fun k ↦ ?_)
-  rw [mem_stabilizer_iff, mem_stabilizer_iff]
-  change (k : G) • x = x ↔ (g * k * g⁻¹) • g • x = g • x
-  rw [mul_smul, inv_smul_smul, mul_smul, smul_left_cancel_iff]
+  simp only [MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe, mem_stabilizer_iff, Subgroup.smul_def,
+    MulAut.conjNormal_apply, mul_smul, inv_smul_smul, smul_left_cancel_iff]
 
 /-- **The isotropy groups of the torus are functions on the polytope.** Let `σ`, `π : G → T` and `μ`
 be a toric orbifold presentation with `T` compact, such that the orbifold `P / K`, where `K` is the

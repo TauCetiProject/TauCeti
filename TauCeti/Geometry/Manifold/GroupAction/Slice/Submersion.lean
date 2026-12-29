@@ -18,7 +18,9 @@ Let a Lie group `G` act smoothly on a manifold `M`, and let `s : S → M` be a s
 as a slice through `s z₀`. If the orbit directions `ξ_M(s z₀)` and the image of `ds` at `z₀` span
 the tangent space, then the slice map `(g, z) ↦ g • s z` is a submersion at `(1, z₀)`. So it has a
 local section through `s z₀`, and every point of `M` near `s z₀` lies in the orbit of a point `s z`
-with `z` close to `z₀` (`TauCeti.eventually_exists_smul_slice_eq`).
+with `z` close to `z₀` (`TauCeti.eventually_exists_smul_slice_eq`). If `S` is an open subset of a
+vector space, it is enough to sweep a linear subspace whose image under `ds` spans the tangent space
+together with the orbit directions (`TauCeti.eventually_exists_smul_slice_eq_of_submodule`).
 
 The orbit directions and the image of `ds` may meet: `G` need not act locally freely. When they are
 complementary and the action is locally free, the slice map is a local diffeomorphism, see
@@ -73,5 +75,35 @@ theorem eventually_exists_smul_slice_eq {n : ℕ∞ω} (hn : 1 ≤ n) [IsManifol
       (hsec1 ▸ (hseccont.continuousOn.continuousAt (hV.mem_nhds hxV)).tendsto)
   filter_upwards [hV.mem_nhds hxV, hsnd.eventually hN] with y hyV hyN
   exact ⟨(sec y).1, (sec y).2, hyN, hsec y hyV⟩
+
+/-- **Sweeping a linear subspace of a slice by the action.** Let `s : V → M` be `C^n`, `n ≥ 1`, on
+an open neighbourhood `U` of `0` in a vector space `V`, and let `W` be a subspace of `V` such that
+the orbit directions `ξ_M(s 0)`, `ξ ∈ 𝔤`, and the image of `W` under the differential of `s` at `0`
+span the tangent space of `M`. Then every point near `s 0` is `g • s w` for some `g ∈ G` and some
+`w ∈ W` in any prescribed neighbourhood `N` of `0`. -/
+theorem eventually_exists_smul_slice_eq_of_submodule {n : ℕ∞ω} (hn : 1 ≤ n) [IsManifold I n G]
+    [IsManifold I' n M] [ContMDiffSMul I I' n G M]
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {W : Submodule ℝ V}
+    [FiniteDimensional ℝ W] {s : V → M} {U : Set V} (hs : ContMDiffOn 𝓘(ℝ, V) I' n s U)
+    (hU : IsOpen U) (h0 : 0 ∈ U)
+    (hspan : ∀ u : TangentSpace I' (s 0), ∃ ξ : GroupLieAlgebra I G, ∃ w ∈ W,
+      fundamentalVectorField I' ξ (s 0) + mfderiv 𝓘(ℝ, V) I' s 0 w = u)
+    {N : Set V} (hN : N ∈ 𝓝 0) :
+    ∀ᶠ y in 𝓝 (s 0), ∃ g : G, ∃ w ∈ N, w ∈ W ∧ g • s w = y := by
+  have hW0 : W.subtypeL (0 : W) = 0 := map_zero _
+  have hs0 : MDifferentiableAt 𝓘(ℝ, V) I' s (W.subtypeL 0) :=
+    (hs.contMDiffAt (hU.mem_nhds (hW0 ▸ h0))).mdifferentiableAt (one_pos.trans_le hn).ne'
+  have hsweep := eventually_exists_smul_slice_eq (I := I) (G := G) (J := 𝓘(ℝ, W)) hn
+    (s := s ∘ W.subtypeL) (z₀ := 0) (U := W.subtypeL ⁻¹' U)
+    (hs.comp W.subtypeL.contDiff.contMDiff.contMDiffOn fun _ hw ↦ hw)
+    (hU.preimage W.subtypeL.continuous) (by rwa [mem_preimage, hW0]) (fun u ↦ ?_)
+    (W.subtypeL.continuous.continuousAt.preimage_mem_nhds (by rwa [hW0]))
+  · exact hsweep.mono fun y ⟨g, w, hw, hy⟩ ↦ ⟨g, w, hw, w.property, hy⟩
+  obtain ⟨ξ, w, hw, h⟩ := hspan u
+  -- The differential of `s ∘ W.subtypeL` at `0` is the restriction of that of `s` to `W`.
+  have hds : mfderiv 𝓘(ℝ, W) I' (s ∘ W.subtypeL) 0 (⟨w, hw⟩ : W) = mfderiv 𝓘(ℝ, V) I' s 0 w :=
+    congr($((hs0.hasMFDerivAt.comp (0 : W) W.subtypeL.hasMFDerivAt).mfderiv) (⟨w, hw⟩ : W))
+  exact ⟨ξ, (⟨w, hw⟩ : W),
+    (congrArg (fun a : TangentSpace I' (s 0) ↦ fundamentalVectorField I' ξ (s 0) + a) hds).trans h⟩
 
 end TauCeti
