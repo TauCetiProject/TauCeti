@@ -435,6 +435,7 @@ theorem acyclic_barComplex [S.HasCommonExtensions] : (S.precyclic k).barComplex.
     refine ⟨S.cone k a 1 c, ?_⟩
     have h : (S.precyclic k).barComplex.d 1 0 = S.reindexHom k (Fin.succAboveEmb 0) := by
       simp [PrecyclicObject.barBoundary_def]
+    -- the map of the short complex is this differential by definition
     exact (congrArg (fun f ↦ f.hom (S.cone k a 1 c)) h).trans (reindexHom_zero_cone ha)
   | succ n =>
     refine ChainComplex.of_exactAt_succ _ _ (S.precyclic k).barBoundary_comp_barBoundary n
@@ -570,9 +571,7 @@ sum. -/
 theorem normConeInBar_zero_normConeε :
     (S.precyclic k).normConeInBar 0 ≫ (S.normConeε k).f 0 =
       permutationAugmentation k G (S.carrier 2) := by
-  rw [normConeε_def, HomologicalComplex.comp_f, εToSingle₀_f_zero]
-  exact ((S.precyclic k).normConeInBar_zero_normConeToHochschild_assoc _).trans
-    (S.barBoundary_zero_comp_permutationAugmentation k)
+  simp [normConeε_def]
 
 /-- **The norm cone of a system of configurations with common extensions resolves `k`**: its
 augmentation is a quasi-isomorphism to `k` placed in degree `0`. -/

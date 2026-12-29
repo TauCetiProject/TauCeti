@@ -94,8 +94,8 @@ instance : Mono (X.normConeInBar n) :=
 lemma normConeInBar_d :
     X.normConeInBar (n + 1) ≫ X.normCone.d (n + 1) n =
       X.barBoundary (n + 1) ≫ X.normConeInBar n := by
-  rw [← barComplex_d]
-  exact inrX_d (-(ChainComplex.truncate.map X.cyclicNormHom)) (n + 1) n
+  simp only [normCone, normConeInBar, homotopyCofiber_d, inrX_d, ChainComplex.truncate_obj_d,
+    barComplex_d]
 
 /-- On `X₁` in degree `1`, the differential of the norm cone is `-N`. -/
 @[reassoc (attr := simp)]
@@ -145,15 +145,13 @@ noncomputable def normConeXSuccIso :
 
 @[reassoc (attr := simp)]
 lemma normConeInBar_normConeXSuccIso_hom :
-    X.normConeInBar (n + 1) ≫ (X.normConeXSuccIso n).hom = biprod.inl :=
-  (inrX_XIsoBiprod_hom_assoc (-(ChainComplex.truncate.map X.cyclicNormHom)) n (n + 1) rfl
-    (biprod.braiding _ _).hom).trans (by ext <;> simp)
+    X.normConeInBar (n + 1) ≫ (X.normConeXSuccIso n).hom = biprod.inl := by
+  ext <;> simp [normCone, normConeInBar, normConeXSuccIso]
 
 @[reassoc (attr := simp)]
 lemma normConeInHochschild_normConeXSuccIso_hom :
-    X.normConeInHochschild n ≫ (X.normConeXSuccIso n).hom = biprod.inr :=
-  (inlX_XIsoBiprod_hom_assoc (-(ChainComplex.truncate.map X.cyclicNormHom)) n (n + 1) rfl
-    (biprod.braiding _ _).hom).trans (by ext <;> simp)
+    X.normConeInHochschild n ≫ (X.normConeXSuccIso n).hom = biprod.inr := by
+  ext <;> simp [normCone, normConeInHochschild, normConeXSuccIso]
 
 @[reassoc (attr := simp)]
 lemma inl_normConeXSuccIso_inv :
@@ -205,15 +203,15 @@ noncomputable def normConeMap (f : X ⟶ Y) : X.normCone ⟶ Y.normCone :=
 @[reassoc (attr := simp)]
 lemma normConeInBar_normConeMap (f : X ⟶ Y) :
     X.normConeInBar n ≫ (normConeMap f).f n = f.app (n + 1) ≫ Y.normConeInBar n := by
-  rw [← barComplexMap_f]
-  exact inrX_mapArrowHom_f ..
+  simp only [normCone, normConeInBar, normConeMap, inrX_mapArrowHom_f, Arrow.homMk_right,
+    ChainComplex.truncate_map_f, barComplexMap_f]
 
 @[reassoc (attr := simp)]
 lemma normConeInHochschild_normConeMap (f : X ⟶ Y) :
     X.normConeInHochschild n ≫ (normConeMap f).f (n + 1) =
       f.app (n + 1) ≫ Y.normConeInHochschild n := by
-  rw [← hochschildComplexMap_f]
-  exact inlX_mapArrowHom_f ..
+  simp only [normCone, normConeInHochschild, normConeMap, inlX_mapArrowHom_f, Arrow.homMk_left,
+    ChainComplex.truncate_map_f, hochschildComplexMap_f]
 
 @[simp]
 lemma normConeMap_id : normConeMap (𝟙 X) = 𝟙 _ :=
@@ -246,6 +244,15 @@ private def truncateBarToHochschild :
   comm' := by
     rintro _ (_ | n) rfl <;> simp
 
+omit [HasBinaryBiproducts C] in
+/-- In degree `0`, `truncateBarToHochschild` is `b'`. -/
+private lemma truncateBarToHochschild_f_zero :
+    X.truncateBarToHochschild.f 0 = X.barBoundary 0 := rfl
+
+omit [HasBinaryBiproducts C] in
+/-- In positive degrees, `truncateBarToHochschild` vanishes. -/
+private lemma truncateBarToHochschild_f_succ : X.truncateBarToHochschild.f (n + 1) = 0 := rfl
+
 /-- The homotopy defining the chain map from the norm cone to `(X, b)`: up to sign, the identity of
 `Xₙ₊₁`. -/
 private def truncateNormHomotopy :
@@ -260,10 +267,10 @@ private def truncateNormHomotopy :
         rw [cyclicNorm_comp_barBoundary, cyclicNorm_def]
         simp
       rw [dNext_eq_zero _ _ (by simp)]
-      simp [truncateBarToHochschild, h]
+      simp [truncateBarToHochschild_f_zero, h]
     | succ n =>
       rw [dNext_eq _ (show (ComplexShape.down ℕ).Rel (n + 1) n from rfl)]
-      simp [truncateBarToHochschild, pow_succ]
+      simp [truncateBarToHochschild_f_succ, pow_succ]
 
 /-- The chain map from the norm cone of `X` to its Hochschild complex `(X, b)`: it is
 `b' : X₁ ⟶ X₀` in degree `0`, and in degree `n > 0` it is `(-1)ⁿ` times the projection of
@@ -274,23 +281,25 @@ noncomputable def normConeToHochschild : X.normCone ⟶ X.hochschildComplex :=
 /-- In degree `0`, the map from the norm cone to the Hochschild complex is `b'`. -/
 @[reassoc (attr := simp)]
 lemma normConeInBar_zero_normConeToHochschild :
-    X.normConeInBar 0 ≫ X.normConeToHochschild.f 0 = X.barBoundary 0 :=
-  inrX_desc_f ..
+    X.normConeInBar 0 ≫ X.normConeToHochschild.f 0 = X.barBoundary 0 := by
+  simp only [normCone, normConeInBar, normConeToHochschild, inrX_desc_f,
+    truncateBarToHochschild_f_zero]
 
 /-- In positive degrees, the map from the norm cone to the Hochschild complex vanishes on the
 summands of the bar complex. -/
 @[reassoc (attr := simp)]
 lemma normConeInBar_succ_normConeToHochschild :
-    X.normConeInBar (n + 1) ≫ X.normConeToHochschild.f (n + 1) = 0 :=
-  inrX_desc_f ..
+    X.normConeInBar (n + 1) ≫ X.normConeToHochschild.f (n + 1) = 0 := by
+  simp only [normCone, normConeInBar, normConeToHochschild, inrX_desc_f,
+    truncateBarToHochschild_f_succ]
 
 /-- On the summands of the Hochschild complex, the map from the norm cone to the Hochschild complex
 is the identity up to sign. -/
 @[reassoc (attr := simp)]
 lemma normConeInHochschild_normConeToHochschild :
     X.normConeInHochschild n ≫ X.normConeToHochschild.f (n + 1) =
-      (-1 : ℤ) ^ (n + 1) • 𝟙 (X.obj (n + 1)) :=
-  (inlX_desc_f _ _ _ n (n + 1) rfl).trans (by simp [truncateNormHomotopy])
+      (-1 : ℤ) ^ (n + 1) • 𝟙 (X.obj (n + 1)) := by
+  simp [normCone, normConeInHochschild, normConeToHochschild, truncateNormHomotopy]
 
 variable {X} in
 /-- The map from the norm cone to the Hochschild complex is natural. -/
@@ -370,7 +379,8 @@ theorem quasiIso_normConeToHochschild (h : X.barComplex.Acyclic) :
   have hS : S.ShortExact := { exact := ShortComplex.exact_of_f_is_kernel _ (kernelIsKernel _) }
   have hSn := (HomologicalComplex.shortExact_iff_degreewise_shortExact S).1 hS
   have hf (n : ℕ) : S.f.f n ≫ S.g.f n = 0 := (S.map (HomologicalComplex.eval C _ n)).zero
-  -- the kernel is acyclic, as its cycles are those of the bar complex
+  -- the kernel is acyclic, as its cycles are those of the bar complex; below, `S.X₂` and `S.g` are
+  -- the norm cone and its map to `(X, b)` by definition of `S`
   refine hS.quasiIso_g_iff.2 fun n ↦
     (S.X₁.exactAt_iff_exact_up_to_refinements (n + 1) n _ (by simp) rfl).2 fun A x hx ↦ ?_
   obtain ⟨y, hy, hyb⟩ := X.exists_comp_normConeInBar_eq (x ≫ S.f.f n)
