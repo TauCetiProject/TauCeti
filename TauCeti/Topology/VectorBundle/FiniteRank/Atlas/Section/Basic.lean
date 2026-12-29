@@ -152,17 +152,17 @@ instance : IsScalarTower 𝕜 C(X, 𝕜) A.Section where
   smul_assoc c f s := by ext; simp [mul_assoc]
 
 variable (A) in
-/-- Evaluation of sections at a point, as an additive homomorphism. -/
-def evalAddHom (x : X) : A.Section →+ A.Fiber x where
+/-- Evaluation of sections at a point, as a linear map. -/
+def evalₗ (x : X) : A.Section →ₗ[𝕜] A.Fiber x where
   toFun s := s x
-  map_zero' := by simp
   map_add' := by simp
+  map_smul' := by simp
 
-@[simp] theorem evalAddHom_apply (x : X) (s : A.Section) : evalAddHom A x s = s x := (rfl)
+@[simp] theorem evalₗ_apply (x : X) (s : A.Section) : evalₗ A x s = s x := (rfl)
 
 @[simp] theorem sum_apply {ι : Type*} (I : Finset ι) (s : ι → A.Section) (x : X) :
     (∑ i ∈ I, s i) x = ∑ i ∈ I, s i x :=
-  map_sum (evalAddHom A x) s I
+  map_sum (evalₗ A x) s I
 
 /-! ### Functoriality -/
 

@@ -45,6 +45,8 @@ section.
 * `TauCeti.FiniteRankAtlas.finiteProjectiveSectionFunctor`: the section functor with values in the
   finitely generated projective modules.
 * `TauCeti.FiniteRankAtlas.serreSwanEquivalence`: Swan's theorem, as an equivalence of categories.
+* `TauCeti.FiniteRankAtlas.serreSwanEquivalenceInverseSectionEquiv`: the sections of the bundle
+  attached to a finitely generated projective module `P` are `P`, naturally in `P`.
 
 ## Main results
 
@@ -149,6 +151,25 @@ noncomputable def serreSwanEquivalence :
 theorem serreSwanEquivalence_functor :
     (serreSwanEquivalence 𝕜 X).functor = finiteProjectiveSectionFunctor 𝕜 X :=
   (rfl)
+
+/-- The bundle attached by Swan's theorem to a finitely generated projective module `P` has `P` as
+its module of continuous sections, by the counit of the equivalence. -/
+noncomputable def serreSwanEquivalenceInverseSectionEquiv
+    (P : (finiteProjectiveModules C(X, 𝕜)).FullSubcategory) :
+    ((serreSwanEquivalence 𝕜 X).inverse.obj P).Section ≃ₗ[C(X, 𝕜)] P.obj :=
+  ((finiteProjectiveModules C(X, 𝕜)).ι.mapIso
+    ((serreSwanEquivalence 𝕜 X).counitIso.app P)).toLinearEquiv
+
+/-- The identification of the sections of the bundle attached to `P` with `P` is natural in `P`. -/
+@[simp]
+theorem serreSwanEquivalenceInverseSectionEquiv_map
+    {P Q : (finiteProjectiveModules C(X, 𝕜)).FullSubcategory} (φ : P ⟶ Q)
+    (s : ((serreSwanEquivalence 𝕜 X).inverse.obj P).Section) :
+    serreSwanEquivalenceInverseSectionEquiv Q
+        (Section.map ((serreSwanEquivalence 𝕜 X).inverse.map φ) s) =
+      φ.hom (serreSwanEquivalenceInverseSectionEquiv P s) :=
+  -- This is naturality of the counit, evaluated at `s`.
+  congr($((serreSwanEquivalence 𝕜 X).counitIso.hom.naturality φ).hom s)
 
 /-- Over a compact normal base two bundles are isomorphic exactly when their modules of continuous
 sections are isomorphic over the continuous functions. -/
