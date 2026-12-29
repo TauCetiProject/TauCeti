@@ -104,15 +104,19 @@ private theorem eball_subset_integrableExpSet {t : ℝ} {r : ℝ≥0∞}
   refine (hcosh.const_mul 2).mono'
     ((aemeasurable_of_mem_interior_integrableExpSet ht).const_mul _).exp.aestronglyMeasurable
     (.of_forall fun ω ↦ ?_)
-  rw [Real.norm_of_nonneg (Real.exp_pos _).le, add_mul, add_comm, Real.exp_add, ← mul_assoc]
-  gcongr
-  exact Real.exp_le_two_mul_cosh _
+  calc ‖Real.exp ((t + h) * X ω)‖ = Real.exp (h * X ω) * Real.exp (t * X ω) := by
+        rw [Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_add]
+        ring_nf
+    _ ≤ 2 * Real.cosh (h * X ω) * Real.exp (t * X ω) := by
+        gcongr
+        exact Real.exp_le_two_mul_cosh _
+    _ = 2 * (Real.cosh (h * X ω) * Real.exp (t * X ω)) := by ring
 
 /-- The points at which `F` continues `mgf X μ` are relatively closed in every set on which `F` is
 analytic. -/
-private theorem mem_interior_and_eventuallyEq_of_mem_closure {t : ℝ} (hF : AnalyticAt ℝ F t)
-    (ht : t ∈ closure {s | s ∈ interior (integrableExpSet X μ) ∧ mgf X μ =ᶠ[𝓝 s] F}) :
-    t ∈ interior (integrableExpSet X μ) ∧ mgf X μ =ᶠ[𝓝 t] F := by
+private theorem mem_interior_inter_setOf_eventuallyEq_of_mem_closure {t : ℝ} (hF : AnalyticAt ℝ F t)
+    (ht : t ∈ closure (interior (integrableExpSet X μ) ∩ {s | mgf X μ =ᶠ[𝓝 s] F})) :
+    t ∈ interior (integrableExpSet X μ) ∩ {s | mgf X μ =ᶠ[𝓝 s] F} := by
   obtain ⟨p, r, hp⟩ := hF
   -- Expand `F` at a point `s` closer to `t` than half the radius of convergence at `t`.
   obtain ⟨s, ⟨hs, hsF⟩, hst⟩ := EMetric.mem_closure_iff.1 ht (r / 2) (ENNReal.half_pos hp.r_pos.ne')
@@ -132,12 +136,13 @@ private theorem mem_interior_and_eventuallyEq_of_mem_closure {t : ℝ} (hF : Ana
     (convex_eball s _).isPreconnected (mem_eball_self hq.r_pos) hsF).eventuallyEq_of_mem
       (isOpen_eball.mem_nhds hts)
 
-private theorem subset_setOf_mem_interior_and_eventuallyEq (hI : IsPreconnected I)
+private theorem subset_interior_inter_setOf_eventuallyEq (hI : IsPreconnected I)
     (hF : AnalyticOnNhd ℝ F I) {t₀ : ℝ} (ht₀I : t₀ ∈ I)
     (ht₀ : t₀ ∈ interior (integrableExpSet X μ)) (h : mgf X μ =ᶠ[𝓝 t₀] F) :
-    I ⊆ {s | s ∈ interior (integrableExpSet X μ) ∧ mgf X μ =ᶠ[𝓝 s] F} :=
+    I ⊆ interior (integrableExpSet X μ) ∩ {s | mgf X μ =ᶠ[𝓝 s] F} :=
   hI.subset_of_closure_inter_subset (isOpen_interior.inter isOpen_setOfPred_eventually_nhds)
-    ⟨t₀, ht₀I, ht₀, h⟩ fun _ ht ↦ mem_interior_and_eventuallyEq_of_mem_closure (hF _ ht.2) ht.1
+    ⟨t₀, ht₀I, ht₀, h⟩ fun _ ht ↦
+      mem_interior_inter_setOf_eventuallyEq_of_mem_closure (hF _ ht.2) ht.1
 
 /-- **Landau's theorem for moment-generating functions**, convergence. If a real-analytic function
 `F` on an interval `I` agrees with `mgf X μ` near a point of `I` interior to the integrability
@@ -147,7 +152,7 @@ theorem subset_interior_integrableExpSet_of_analyticOnNhd (hI : IsPreconnected I
     (hF : AnalyticOnNhd ℝ F I) {t₀ : ℝ} (ht₀I : t₀ ∈ I)
     (ht₀ : t₀ ∈ interior (integrableExpSet X μ)) (h : mgf X μ =ᶠ[𝓝 t₀] F) :
     I ⊆ interior (integrableExpSet X μ) := fun _ ht ↦
-  (subset_setOf_mem_interior_and_eventuallyEq hI hF ht₀I ht₀ h ht).1
+  (subset_interior_inter_setOf_eventuallyEq hI hF ht₀I ht₀ h ht).1
 
 /-- **Landau's theorem for moment-generating functions**, the value. If a real-analytic function
 `F` on an interval `I` agrees with `mgf X μ` near a point of `I` interior to the integrability
@@ -155,7 +160,7 @@ domain, then `F = mgf X μ` on `I`. -/
 theorem eqOn_mgf_of_analyticOnNhd (hI : IsPreconnected I) (hF : AnalyticOnNhd ℝ F I) {t₀ : ℝ}
     (ht₀I : t₀ ∈ I) (ht₀ : t₀ ∈ interior (integrableExpSet X μ)) (h : mgf X μ =ᶠ[𝓝 t₀] F) :
     EqOn (mgf X μ) F I := fun _ ht ↦
-  (subset_setOf_mem_interior_and_eventuallyEq hI hF ht₀I ht₀ h ht).2.eq_of_nhds
+  (subset_interior_inter_setOf_eventuallyEq hI hF ht₀I ht₀ h ht).2.eq_of_nhds
 
 /-! ### Integrals of real powers -/
 
@@ -220,6 +225,7 @@ theorem integrable_mul_rpow_and_integral_eq_of_analyticAt {F : ℂ → ℂ} (hw 
       analyticOnNhd_const hI (habI ht₀) <| by
         filter_upwards [isOpen_Ioo.mem_nhds ht₀] with s hs
         rw [← hFs s hs, Complex.ofReal_im, Pi.zero_apply]
-  exact ⟨h.1, Complex.ext h.2 (by rw [Complex.ofReal_im]; exact (him hs).symm)⟩
+  exact ⟨h.1, Complex.ext (by rw [Complex.ofReal_re, h.2])
+    (by simpa using (him hs).symm)⟩
 
 end TauCeti

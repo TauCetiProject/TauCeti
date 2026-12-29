@@ -492,16 +492,23 @@ theorem eqOn_zero_of_norm_le_mul_exp_re_sub_abs_im {a K τ δ : ℝ} (hδ : 0 < 
     refine eqOn_zero_of_norm_le_mul_exp_neg_mul_norm hδ (K := K * Real.exp (2 * δ * |a|))
       (DifferentiableOn.smul (by fun_prop) hd) fun w hw ↦ ?_
     have hK : 0 ≤ K := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hb w hw)) (Real.exp_pos _)
-    rw [norm_smul, norm_exp, ← ofReal_neg, re_ofReal_mul]
-    refine (mul_le_mul_of_nonneg_left (hb w hw) (Real.exp_pos _).le).trans ?_
-    rw [mul_left_comm, ← Real.exp_add, mul_assoc, ← Real.exp_add]
-    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hK
-    have hre : |w.re| ≤ w.re + 2 * |a| := by
-      have : a < w.re := hw
-      exact abs_le.2 ⟨by linarith [neg_abs_le a], by linarith [abs_nonneg a]⟩
+    have hre : |w.re| ≤ w.re + 2 * |a| :=
+      abs_le.2 ⟨by linarith [neg_abs_le a], by linarith [abs_nonneg a]⟩
     have hnorm : ‖w‖ ≤ w.re + 2 * |a| + |w.im| :=
       (norm_le_abs_re_add_abs_im w).trans (by gcongr)
-    linarith [mul_le_mul_of_nonneg_left hnorm hδ.le]
+    have hexp : Real.exp (-(τ + δ) * w.re) * Real.exp (τ * w.re - δ * |w.im|) ≤
+        Real.exp (2 * δ * |a|) * Real.exp (-δ * ‖w‖) := by
+      rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
+      linarith [mul_le_mul_of_nonneg_left hnorm hδ.le]
+    calc ‖Complex.exp (-((τ + δ : ℝ) : ℂ) * w) • f w‖
+        = Real.exp (-(τ + δ) * w.re) * ‖f w‖ := by
+          rw [norm_smul, norm_exp, ← ofReal_neg, re_ofReal_mul]
+      _ ≤ Real.exp (-(τ + δ) * w.re) * (K * Real.exp (τ * w.re - δ * |w.im|)) := by
+          gcongr
+          exact hb w hw
+      _ = K * (Real.exp (-(τ + δ) * w.re) * Real.exp (τ * w.re - δ * |w.im|)) := by ring
+      _ ≤ K * (Real.exp (2 * δ * |a|) * Real.exp (-δ * ‖w‖)) := by gcongr
+      _ = K * Real.exp (2 * δ * |a|) * Real.exp (-δ * ‖w‖) := by ring
   exact fun w hw ↦ (smul_eq_zero.1 (h0 hw)).resolve_left (exp_ne_zero _)
 
 end TauCeti.PhragmenLindelof

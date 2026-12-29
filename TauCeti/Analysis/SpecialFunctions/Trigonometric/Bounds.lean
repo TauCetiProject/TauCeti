@@ -629,9 +629,8 @@ theorem exp_abs_im_div_four_le_norm_sin {z : ℂ} (hz : Real.log 2 / 2 ≤ |z.im
     Real.exp |z.im| / 4 ≤ ‖sin z‖ := by
   refine le_trans ?_ (abs_sinh_im_le_norm_sin z)
   have h : 2 * Real.exp (-|z.im|) ≤ Real.exp |z.im| := by
-    nth_rw 1 [← Real.exp_log two_pos]
-    rw [← Real.exp_add, Real.exp_le_exp]
-    linarith
+    have := Real.exp_le_exp.2 (by linarith : Real.log 2 + -|z.im| ≤ |z.im|)
+    rwa [Real.exp_add, Real.exp_log two_pos] at this
   rw [Real.abs_sinh, Real.sinh_eq]
   linarith
 
@@ -639,9 +638,9 @@ theorem exp_abs_im_div_four_le_norm_sin {z : ℂ} (hz : Real.log 2 / 2 ≤ |z.im
 is at least `exp |Im z| / 2`. -/
 theorem exp_abs_im_div_two_le_norm_sin_of_cos_re_eq_zero {z : ℂ} (hz : Real.cos z.re = 0) :
     Real.exp |z.im| / 2 ≤ ‖sin z‖ := by
-  have h := abs_sin_re_mul_cosh_im_le_norm_sin z
-  rw [Real.abs_sin_eq_sqrt_one_sub_cos_sq, hz, zero_pow two_ne_zero, sub_zero, Real.sqrt_one,
-    one_mul, ← Real.cosh_abs] at h
+  have hsin : |Real.sin z.re| = 1 := by simp [Real.abs_sin_eq_sqrt_one_sub_cos_sq, hz]
+  have h : Real.cosh |z.im| ≤ ‖sin z‖ := by
+    simpa [hsin] using abs_sin_re_mul_cosh_im_le_norm_sin z
   linarith [Real.exp_le_two_mul_cosh |z.im|]
 
 /-- The norm of the complex cosine is at most `Real.cosh z.im`. -/
