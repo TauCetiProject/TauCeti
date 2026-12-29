@@ -11,9 +11,7 @@ public import TauCeti.Algebra.Group.PowerClassGroup.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Abelian
 import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
-import TauCeti.FieldTheory.KrullTopology
 import TauCeti.RingTheory.Invariant.Units
-import TauCeti.Topology.Algebra.GroupAction.Discrete
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.InvariantCosets
 
 /-!
@@ -72,23 +70,6 @@ local instance : DiscreteTopology Lˣ := ⟨rfl⟩
 /-- The action on units is continuous for an algebraic extension. -/
 local instance [Algebra.IsIntegral k L] : ContinuousSMul (L ≃ₐ[k] L) Lˣ :=
   continuousSMul_units_of_isIntegral
-
-/-- The point inclusion with the discrete topology on both groups. -/
-private noncomputable def toUnitsContinuous :
-    GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L →ₜ* Lˣ :=
-  ⟨toUnits, continuous_of_discreteTopology⟩
-
-/-- The continuous inclusion has the same values as the algebraic one. -/
-private theorem toUnitsContinuous_apply
-    (x : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) :
-    toUnitsContinuous x = toUnits x := rfl
-
-/-- The inclusion into the discrete group of units is a topological embedding. -/
-private theorem toUnitsEmbedding :
-    IsEmbedding (toUnitsContinuous (k := k) (L := L) (n := n)) :=
-  (IsClosedEmbedding.of_continuous_injective_isClosedMap
-    (f := toUnitsContinuous (k := k) (L := L) (n := n))
-    continuous_of_discreteTopology toUnits_injective fun _ _ ↦ isClosed_discrete _).isEmbedding
 
 /-- The ratio of a root and its conjugate belongs to the image of the inclusion. -/
 private theorem ratio_mem_range {α : Lˣ} {a : kˣ}
@@ -150,9 +131,9 @@ private theorem kummerCocycle_eq_connecting {α : Lˣ} {a : kˣ}
     (hα : α ^ n = Units.map (algebraMap k L).toMonoidHom a)
     (h₀ : n = 0 → IsIntegral k (α : L)) :
     kummerCocycle hα h₀ =
-      Cocycle.connecting (i := toUnitsContinuous) AlgEquiv.toUnits_smul toUnitsEmbedding α
+      Cocycle.connecting (i := toUnitsContinuous) AlgEquiv.toUnitsContinuous_smul toUnitsEmbedding α
         (ratio_mem_range hα) := by
-  apply (Cocycle.eq_connecting_iff (i := toUnitsContinuous) AlgEquiv.toUnits_smul
+  apply (Cocycle.eq_connecting_iff (i := toUnitsContinuous) AlgEquiv.toUnitsContinuous_smul
     toUnitsEmbedding (ratio_mem_range hα)).mpr
   intro σ
   rw [toUnitsContinuous_apply, toUnits_apply, rootsOfUnityEquiv_kummerCocycle,
@@ -168,7 +149,7 @@ theorem mk_kummerCocycle_eq_mk_kummerCocycle_iff {α β : Lˣ} {a b : kˣ}
       powerClassHom kˣ n a = powerClassHom kˣ n b := by
   rw [kummerCocycle_eq_connecting hα (fun _ ↦ Algebra.IsIntegral.isIntegral _),
     kummerCocycle_eq_connecting hβ (fun _ ↦ Algebra.IsIntegral.isIntegral _),
-    mk_connecting_eq_mk_connecting_iff (i := toUnitsContinuous) AlgEquiv.toUnits_smul
+    mk_connecting_eq_mk_connecting_iff (i := toUnitsContinuous) AlgEquiv.toUnitsContinuous_smul
       toUnitsEmbedding
       (ratio_mem_range hα) (ratio_mem_range hβ)]
   simp only [powerClassHom_apply]

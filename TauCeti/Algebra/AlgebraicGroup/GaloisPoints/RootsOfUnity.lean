@@ -20,10 +20,15 @@ action of `Gal(L/k)`, with the group of `n`th roots of unity of `L`.
 
 * `TauCeti.GaloisPoints.rootsOfUnityEquiv`: the isomorphism `μ_n(L) ≃* rootsOfUnity n L`.
 * `TauCeti.GaloisPoints.toUnits`: the inclusion `μ_n(L) →* Lˣ`.
-Both maps are defined for a commutative semiring `k` and a commutative `k`-algebra `L`.
+* `TauCeti.GaloisPoints.toUnitsContinuous`: the same inclusion for any topology on `Lˣ`.
+
+These maps are defined for a commutative semiring `k` and a commutative `k`-algebra `L`.
 
 ## Main results
 
+* `TauCeti.GaloisPoints.toUnitsEmbedding`: the inclusion is an embedding for discrete `Lˣ`.
+
+* `AlgEquiv.toUnitsContinuous_smul`: the continuous inclusion commutes with the Galois action.
 * `AlgEquiv.rootsOfUnityEquiv_smul`: this isomorphism is Galois equivariant.
 
 ## References
@@ -36,6 +41,8 @@ public section
 namespace TauCeti
 
 namespace GaloisPoints
+
+open Topology
 
 variable (k L : Type*) [CommSemiring k] [CommSemiring L] [Algebra k L] (n : ℕ)
 
@@ -89,12 +96,39 @@ theorem toUnits_injective :
       (toUnits : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L →* Lˣ) :=
   Subtype.val_injective.comp (rootsOfUnityEquiv k L n).injective
 
+/-- The discrete source gives continuity for any topology on the units. -/
+noncomputable def toUnitsContinuous [TopologicalSpace Lˣ] :
+    GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L →ₜ* Lˣ :=
+  ⟨toUnits, continuous_of_discreteTopology⟩
+
+/-- The continuous inclusion has the same values as the algebraic one. -/
+theorem toUnitsContinuous_apply [TopologicalSpace Lˣ]
+    (x : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) :
+    toUnitsContinuous x = toUnits x := by
+  simp only [toUnitsContinuous, ContinuousMonoidHom.coe_mk]
+
+/-- The inclusion into the discrete group of units is a topological embedding. -/
+theorem toUnitsEmbedding [TopologicalSpace Lˣ] [DiscreteTopology Lˣ] :
+    IsEmbedding (toUnitsContinuous (k := k) (L := L) (n := n)) :=
+  (IsClosedEmbedding.of_continuous_injective_isClosedMap
+    (f := toUnitsContinuous (k := k) (L := L) (n := n))
+    continuous_of_discreteTopology (by
+      intro x y h
+      rw [toUnitsContinuous_apply, toUnitsContinuous_apply] at h
+      exact toUnits_injective h) fun _ _ ↦ isClosed_discrete _).isEmbedding
+
 /-- The inclusion commutes with the Galois action. -/
 -- `toUnits_apply` already simplifies the left side.
 theorem _root_.AlgEquiv.toUnits_smul (σ : L ≃ₐ[k] L)
     (x : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) :
     toUnits (σ • x) = σ • toUnits x := by
   rw [toUnits_apply, σ.rootsOfUnityEquiv_smul, rootsOfUnity.coe_smul, toUnits_apply]
+
+/-- The continuous inclusion commutes with the Galois action for any topology on the units. -/
+theorem _root_.AlgEquiv.toUnitsContinuous_smul [TopologicalSpace Lˣ] (σ : L ≃ₐ[k] L)
+    (x : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) :
+    toUnitsContinuous (σ • x) = σ • toUnitsContinuous x := by
+  rw [toUnitsContinuous_apply, toUnitsContinuous_apply, σ.toUnits_smul]
 
 /-- The underlying unit of a point of `μ_n` has `n`th power one. -/
 -- `toUnits_apply` already simplifies the left side.

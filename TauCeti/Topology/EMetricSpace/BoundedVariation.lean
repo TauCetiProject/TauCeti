@@ -58,6 +58,8 @@ interval, a `C`-Lipschitz map of total variation `C` has variation `C * (t - s)`
 * `eVariationOn.Icc_succ`, `eVariationOn.Icc_eq_sum_edist_succ` and
   `eVariationOn.univ_eq_tsum_edist_succ`: on a locally finite successor order, the variation is
   the sum of the distances between consecutive values.
+* `eVariationOn.tsum_inter_Icc_le`: the variations on the cells cut out by a monotone sequence add
+  up to at most the total variation.
 * `ContinuousMap.lowerSemicontinuous_eVariationOn`: lower semicontinuity on continuous path space.
 * `BoundedVariationOn.sum_dist_le`: along a monotone grid, the increment sizes of a function of
   bounded variation add up to at most its variation.
@@ -652,6 +654,23 @@ theorem exists_monotone_finset_tendsto (f : α → E) (s : Set α) (q : ℕ → 
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le hw tendsto_const_nhds
     (fun n ↦ (hr n).symm ▸ mono f (hrp n))
     (fun n ↦ (mono f (hp n)).trans_eq (eq_iSup_finset f s))
+
+/-- The variations of `f` on the cells `s ∩ [u n, u (n + 1)]` cut out by a monotone sequence `u`
+add up to at most the variation of `f` on `s`. The points `u n` need not lie in `s`. -/
+theorem tsum_inter_Icc_le (f : α → E) (s : Set α) {u : ℕ → α} (hu : Monotone u) :
+    ∑' n, eVariationOn f (s ∩ Icc (u n) (u (n + 1))) ≤ eVariationOn f s := by
+  have hsum (n : ℕ) : ∑ i ∈ Finset.range n, eVariationOn f (s ∩ Icc (u i) (u (i + 1))) ≤
+      eVariationOn f (s ∩ Iic (u n)) := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [Finset.sum_range_succ]
+      have hle : ∀ x ∈ s ∩ Iic (u n), ∀ y ∈ s ∩ Icc (u n) (u (n + 1)), x ≤ y :=
+        fun x hx y hy ↦ hx.2.trans hy.2.1
+      refine (add_le_add_left ih _).trans ((add_le_union f hle).trans (mono f ?_))
+      exact union_subset (inter_subset_inter_right s (Iic_subset_Iic.mpr (hu n.le_succ)))
+        (inter_subset_inter_right s Icc_subset_Iic_self)
+  exact ENNReal.tsum_le_of_sum_range_le fun n ↦ (hsum n).trans (mono f inter_subset_left)
 
 section SuccOrder
 

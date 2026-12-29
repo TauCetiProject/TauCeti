@@ -36,6 +36,9 @@ by prime elements.
   containing `g` contains `P`.
 * `Ideal.exists_notMem_forall_mul_eq_zero_of_mem_minimalPrimes`: in a reduced semiring with finitely
   many minimal primes, each minimal prime `P` is killed by a single element outside `P`.
+* `Ideal.exists_mem_nonZeroDivisors_forall_mul_mem_of_forall_mem_sup`: in a reduced semiring
+  with finitely many minimal primes, one nonzerodivisor carries into `J` every element lying in `J`
+  modulo each minimal prime, for all ideals `J`.
 * `Ideal.mem_minimalPrimes_iff_disjoint_nonZeroDivisors`: in a reduced semiring with finitely many
   minimal primes, a prime ideal is minimal if and only if it consists of zero divisors.
 * `Ideal.IsRadical.exists_ne_zero_eq_span_singleton`: finitely many minimal primes generated
@@ -83,38 +86,61 @@ theorem exists_notMem_forall_mul_eq_zero_of_mem_minimalPrimes {A : Type*} [CommS
     · exact Ideal.mul_mem_left Q s (hs Q hQ.1.1 bot_le hsQ hx)
   rwa [minimalPrimes, Ideal.sInf_minimalPrimes, Ideal.radical_bot_of_isReduced] at this
 
+/-- In a reduced semiring with finitely many minimal primes, suppose that `s P ∉ P` kills `P` and
+`x P ∉ P` for each minimal prime `P`. Then `∑ P, s P * x P` is a nonzerodivisor. -/
+private theorem sum_mul_mem_nonZeroDivisors {A : Type*} [CommSemiring A] [IsReduced A]
+    (hfin : (minimalPrimes A).Finite) {s x : Ideal A → A}
+    (hsP : ∀ P ∈ minimalPrimes A, s P ∉ P) (hs : ∀ P ∈ minimalPrimes A, ∀ y ∈ P, s P * y = 0)
+    (hx : ∀ P ∈ minimalPrimes A, x P ∉ P) :
+    ∑ P ∈ hfin.toFinset, s P * x P ∈ nonZeroDivisors A := by
+  rw [TauCeti.mem_nonZeroDivisors_iff_forall_notMem_minimalPrimes]
+  intro P hP hsum
+  -- Multiplication by the annihilator `s P` of `P` isolates the summand at `P`.
+  have he := hs P hP _ hsum
+  rw [Finset.mul_sum, Finset.sum_eq_single_of_mem P (hfin.mem_toFinset.mpr hP)] at he
+  · exact hP.isPrime.mul_notMem (hsP P hP) (hP.isPrime.mul_notMem (hsP P hP) (hx P hP))
+      (he.symm ▸ P.zero_mem)
+  intro Q hQ hne
+  rw [Set.Finite.mem_toFinset] at hQ
+  obtain ⟨y, hyQ, hyP⟩ := Set.not_subset.mp fun h : Q ≤ P ↦ hne (h.antisymm (hP.2 hQ.1 h))
+  rw [← mul_assoc, hs P hP (s Q)
+    ((hP.isPrime.mem_or_mem_of_mul_eq_zero (hs Q hQ y hyQ)).resolve_right hyP), zero_mul]
+
+/-- In a reduced semiring with finitely many minimal primes there is a nonzerodivisor `c`,
+independent of the ideal `J`, that multiplies into `J` every element lying in `J` modulo each
+minimal prime. -/
+theorem exists_mem_nonZeroDivisors_forall_mul_mem_of_forall_mem_sup {A : Type*} [CommSemiring A]
+    [IsReduced A] (hfin : (minimalPrimes A).Finite) :
+    ∃ c ∈ nonZeroDivisors A, ∀ (J : Ideal A) (x : A),
+      (∀ P ∈ minimalPrimes A, x ∈ J ⊔ P) → c * x ∈ J := by
+  -- `s P ∉ P` kills `P`; take `c = ∑ P, s P`
+  choose! s hsP hs using fun P hP ↦
+    exists_notMem_forall_mul_eq_zero_of_mem_minimalPrimes (P := P) hfin hP
+  refine ⟨∑ P ∈ hfin.toFinset, s P, ?_, fun J x hx ↦ ?_⟩
+  · simpa using sum_mul_mem_nonZeroDivisors hfin (x := 1) hsP hs fun P hP ↦ hP.isPrime.one_notMem
+  · rw [Finset.sum_mul]
+    refine J.sum_mem fun P hP ↦ ?_
+    rw [Set.Finite.mem_toFinset] at hP
+    obtain ⟨a, ha, p, hp, rfl⟩ := Submodule.mem_sup.mp (hx P hP)
+    rw [mul_add, hs P hP p hp, add_zero]
+    exact J.mul_mem_left _ ha
+
 /-- In a reduced semiring with finitely many minimal primes, a prime ideal is minimal if and only if
 it consists of zero divisors. -/
 theorem mem_minimalPrimes_iff_disjoint_nonZeroDivisors {A : Type*} [CommSemiring A] [IsReduced A]
     (hfin : (minimalPrimes A).Finite) {p : Ideal A} [p.IsPrime] :
     p ∈ minimalPrimes A ↔ Disjoint (p : Set A) (nonZeroDivisors A) := by
   refine ⟨disjoint_nonZeroDivisors_of_mem_minimalPrimes, fun h ↦ ?_⟩
-  classical
   by_contra hp
-  let := hfin.fintype
-  have hex (P : minimalPrimes A) : ∃ x ∈ p, x ∉ P.val := by
+  have hex : ∀ P ∈ minimalPrimes A, ∃ x ∈ p, x ∉ P := fun P hP ↦ by
     by_contra! hle
-    exact hp ((le_antisymm hle (P.property.2 ⟨‹_›, bot_le⟩ hle)).symm ▸ P.property)
-  choose x hx hxP using hex
-  choose s hs hsP using fun P : minimalPrimes A ↦
-    exists_notMem_forall_mul_eq_zero_of_mem_minimalPrimes hfin P.property
-  -- Multiplication by each component's annihilator isolates its own summand.
-  apply Set.disjoint_left.mp h (show ∑ P, s P * x P ∈ p from
-    p.sum_mem fun P _ ↦ p.mul_mem_left _ (hx P))
-  rw [SetLike.mem_coe, TauCeti.mem_nonZeroDivisors_iff_forall_notMem_minimalPrimes]
-  rintro Q hQ hsum
-  let P : minimalPrimes A := ⟨Q, hQ⟩
-  have he := hsP P _ hsum
-  rw [Finset.mul_sum, Finset.sum_eq_single_of_mem P (Finset.mem_univ P)] at he
-  · exact hQ.isPrime.mul_notMem (hs P) (hQ.isPrime.mul_notMem (hs P) (hxP P))
-      (he.symm ▸ Q.zero_mem)
-  intro R _ hne
-  rw [← mul_assoc, hsP P (s R) ?_, zero_mul]
-  by_contra hR
-  have hle : R.val ≤ P.val := fun y hy ↦ by
-    by_contra hyP
-    exact hQ.isPrime.mul_notMem hR hyP ((hsP R y hy).symm ▸ Q.zero_mem)
-  exact hne (Subtype.ext (le_antisymm hle (hQ.2 R.property.1 hle)))
+    exact hp ((le_antisymm hle (hP.2 ⟨‹_›, bot_le⟩ hle)).symm ▸ hP)
+  choose! x hx hxP using hex
+  choose! s hsP hs using fun P hP ↦
+    exists_notMem_forall_mul_eq_zero_of_mem_minimalPrimes (P := P) hfin hP
+  exact Set.disjoint_left.mp h
+    (p.sum_mem fun P hP ↦ p.mul_mem_left (s P) (hx P (hfin.mem_toFinset.mp hP)))
+    (sum_mul_mem_nonZeroDivisors hfin hsP hs hxP)
 
 /-- In a domain satisfying the ascending chain condition on principal ideals, an ideal has
 finitely many minimal primes if each is generated by a prime element. -/
