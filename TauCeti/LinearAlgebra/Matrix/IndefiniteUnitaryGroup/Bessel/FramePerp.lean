@@ -58,6 +58,8 @@ for an isometry `γ` a vector `y` is orthogonal to `f` and to `γ f` exactly whe
 `γ⁻¹ y` has such coordinates (`TauCeti.mem_besselFramePerp_iff_apply_eq_zero`). These are adapted
 from `New.Filling.mem_framePerp` (`src/New/Spanning/Unfolding/TermStructure.lean`) in the same
 repository and commit.
+For left-regular `N`, see `TauCeti.mem_besselFramePerp_iff_apply_eq_zero_of_isLeftRegular`
+and `TauCeti.conjTranspose_besselFrameMatrix_mul_splitGram_mulVec_eq_zero_iff_of_isLeftRegular`.
 
 The products of the frame `f` with its image `γ f` are the frame Gram matrix of `γ`
 (`TauCeti.conjTranspose_besselFrameMatrix_mul_splitGram_mul`). For an isometry `k` of the split
@@ -687,21 +689,39 @@ theorem besselFramePerpToMiddle_injective {N : K}
   apply Subtype.ext
   rw [← hC, mulVec_injective_of_det_ne_zero hdet hzero, mulVec_zero, Submodule.coe_zero]
 
-/-- For `N ≠ 0`, a vector is orthogonal to the frame `f` for the split form of `diag(1_κ, -N)`
-exactly when it has no `e*`- and no `z`-coordinates. -/
-theorem conjTranspose_besselFrameMatrix_mul_splitGram_mulVec_eq_zero_iff {N : K} (hN : N ≠ 0)
+end NoZeroDivisors
+
+variable {K : Type*} [Ring K] [StarRing K] [Fintype κ] in
+/-- For regular `N`, a vector is orthogonal to `f` for the split form of `diag(1_κ, -N)` exactly
+when it has no `e*`- and no `z`-coordinates. -/
+theorem conjTranspose_besselFrameMatrix_mul_splitGram_mulVec_eq_zero_iff_of_isLeftRegular
+    {N : K} (hN : IsLeftRegular N)
     {w : BesselIndex ϱ κ → K} :
     ((besselFrameMatrix (ϱ := ϱ) (κ := κ) (K := K))ᴴ * splitGram ϱ (middleGram N)) *ᵥ w = 0 ↔
       (∀ a : Fin ϱ, w (.inr (.inr a)) = 0) ∧ w (BesselIndex.z ϱ κ) = 0 := by
   rw [besselFrameMatrix_conjTranspose_mul, submatrix_id_mulVec, funext_iff, Fin.forall_fin_succ']
   simp only [Function.comp_apply, Pi.zero_apply, besselFrame_castSucc, besselFrame_last,
-    splitGram_mulVec_apply_inl, splitGram_middleGram_mulVec_apply_z, mul_eq_zero, neg_eq_zero, hN,
-    false_or]
+    splitGram_mulVec_apply_inl, splitGram_middleGram_mulVec_apply_z, neg_mul, neg_eq_zero,
+    hN.mul_left_eq_zero_iff]
+
+section CommRing
+
+variable {K : Type*} [CommRing K] [StarRing K] [Fintype κ]
+
+/-- For `N ≠ 0`, a vector is orthogonal to the frame `f` for the split form of `diag(1_κ, -N)`
+exactly when it has no `e*`- and no `z`-coordinates. -/
+theorem conjTranspose_besselFrameMatrix_mul_splitGram_mulVec_eq_zero_iff [NoZeroDivisors K]
+    {N : K} (hN : N ≠ 0) {w : BesselIndex ϱ κ → K} :
+    ((besselFrameMatrix (ϱ := ϱ) (κ := κ) (K := K))ᴴ * splitGram ϱ (middleGram N)) *ᵥ w = 0 ↔
+      (∀ a : Fin ϱ, w (.inr (.inr a)) = 0) ∧ w (BesselIndex.z ϱ κ) = 0 :=
+  conjTranspose_besselFrameMatrix_mul_splitGram_mulVec_eq_zero_iff_of_isLeftRegular
+    (IsRegular.of_ne_zero hN).left
 
 /-- **The vectors orthogonal to both frames.** For an isometry `γ` of the split form of
-`diag(1_κ, -N)`, `N ≠ 0`, a vector `y` is orthogonal to `f` and to `γ f` exactly when `y` and
+`diag(1_κ, -N)` and regular `N`, a vector `y` is orthogonal to `f` and `γ f` exactly when `y` and
 `γ⁻¹ y` have no `e*`- and no `z`-coordinates. -/
-theorem mem_besselFramePerp_iff_apply_eq_zero {N : K} (hN : N ≠ 0) {γ : GL (BesselIndex ϱ κ) K}
+theorem mem_besselFramePerp_iff_apply_eq_zero_of_isLeftRegular {N : K} (hN : IsLeftRegular N)
+    {γ : GL (BesselIndex ϱ κ) K}
     (hγ : γ ∈ unitaryGroupOf (splitGram ϱ (middleGram N))) {y : BesselIndex ϱ κ → K} :
     y ∈ besselFramePerp N (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) ↔
       ((∀ a : Fin ϱ, y (.inr (.inr a)) = 0) ∧ y (BesselIndex.z ϱ κ) = 0) ∧
@@ -718,10 +738,21 @@ theorem mem_besselFramePerp_iff_apply_eq_zero {N : K} (hN : N ≠ 0) {γ : GL (B
     rw [star_eq_conjTranspose] at hJ
     rw [mulVec_mulVec, conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_assoc, hJ]
   rw [mem_besselFramePerp_iff, h,
-    conjTranspose_besselFrameMatrix_mul_splitGram_mulVec_eq_zero_iff hN,
-    conjTranspose_besselFrameMatrix_mul_splitGram_mulVec_eq_zero_iff hN]
+    conjTranspose_besselFrameMatrix_mul_splitGram_mulVec_eq_zero_iff_of_isLeftRegular hN,
+    conjTranspose_besselFrameMatrix_mul_splitGram_mulVec_eq_zero_iff_of_isLeftRegular hN]
 
-end NoZeroDivisors
+/-- For `N ≠ 0`, a vector is orthogonal to `f` and `γ f` exactly when neither it nor its preimage
+under the isometry `γ` has an `e*`- or `z`-coordinate. -/
+theorem mem_besselFramePerp_iff_apply_eq_zero [NoZeroDivisors K] {N : K} (hN : N ≠ 0)
+    {γ : GL (BesselIndex ϱ κ) K} (hγ : γ ∈ unitaryGroupOf (splitGram ϱ (middleGram N)))
+    {y : BesselIndex ϱ κ → K} :
+    y ∈ besselFramePerp N (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) ↔
+      ((∀ a : Fin ϱ, y (.inr (.inr a)) = 0) ∧ y (BesselIndex.z ϱ κ) = 0) ∧
+        (∀ a : Fin ϱ, ((γ⁻¹).val *ᵥ y) (.inr (.inr a)) = 0) ∧
+        ((γ⁻¹).val *ᵥ y) (BesselIndex.z ϱ κ) = 0 :=
+  mem_besselFramePerp_iff_apply_eq_zero_of_isLeftRegular (IsRegular.of_ne_zero hN).left hγ
+
+end CommRing
 
 variable {K : Type*} [Field K] [StarRing K] [Fintype κ]
 

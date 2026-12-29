@@ -40,7 +40,7 @@ Let `f = (e₀, …, e_{ϱ-1}, z)` be the standard Bessel frame (`TauCeti.bessel
   `dim M F_{<j} = j`; `TauCeti.mem_besselCommonIsotropic`: the vectors of `I_γ`.
 * `TauCeti.besselIsotropicSpan_one_eq_splitIsotropicFrameSpan`: the space `A` is the span
   `TauCeti.splitIsotropicFrameSpan` of the hyperbolic vectors `e_a` that the links of isometries
-  are defined with.
+  are defined with. `TauCeti.mem_besselIsotropicSpan_one` describes its vanishing coordinates.
 * `TauCeti.besselFlagSpan_mul`, `TauCeti.besselFlagSpan_eq_map`: `(M M') F_{<j}` is the image under
   `M` of `M' F_{<j}`, and `M F_{<j}` is the image of `F_{<j}`.
 * `TauCeti.map_mulVecLin_besselFlagSpan_one_of_mem_besselS`,
@@ -126,6 +126,17 @@ theorem besselIsotropicSpan_one_eq_splitIsotropicFrameSpan :
   · intro hy
     refine ⟨Fin.snoc (fun a ↦ y (.inl a)) 0, by simp, ?_⟩
     ext (a | (i | i) | a) <;> simp [hy]
+
+/-- A vector is in the standard isotropic span exactly when its `e*`, `z` and positive middle
+coordinates vanish. -/
+theorem mem_besselIsotropicSpan_one {y : BesselIndex ϱ κ → K} :
+    y ∈ besselIsotropicSpan (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) ↔
+      ((∀ a : Fin ϱ, y (.inr (.inr a)) = 0) ∧ y (BesselIndex.z ϱ κ) = 0) ∧
+        ∀ i : κ, y (.inr (.inl (.inl i))) = 0 := by
+  rw [besselIsotropicSpan_one_eq_splitIsotropicFrameSpan, mem_splitIsotropicFrameSpan_iff,
+    Sum.forall, Sum.forall]
+  exact ⟨fun ⟨⟨hm, hz⟩, he⟩ ↦ ⟨⟨he, hz ()⟩, hm⟩,
+    fun ⟨⟨he, hz⟩, hm⟩ ↦ ⟨⟨hm, fun () ↦ hz⟩, he⟩⟩
 
 /-- The common isotropic space `I_γ = A ∩ γ A`. -/
 def besselCommonIsotropic (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) :
