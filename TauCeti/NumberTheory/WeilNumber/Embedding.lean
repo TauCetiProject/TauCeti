@@ -47,6 +47,8 @@ root greater than `1`. These checks close the file.
 
 * `TauCeti.IsWeilNumber.isIotaPure`: a Weil `q`-number of weight `n` is `ι`-pure of weight `n`
   for every field embedding `ι` into `ℂ`.
+* `TauCeti.IsWeilNumber.weight_eq_zero_iff_norm_apply_eq_one`: a Weil number has weight zero exactly
+  when its absolute value under one embedding is one.
 * `TauCeti.isWeilNumber_iff_forall_mem_roots_map_minpoly`: an element integral over a field `E`
   algebraic over `ℚ` is a Weil `q`-number of weight `n` if and only if `1 < q` and, for every
   embedding `σ : E → ℂ`, every complex root of `σ` applied to its minimal polynomial over `E` has
@@ -85,6 +87,13 @@ variable {K : Type*} [Field K] [Algebra ℚ K] {q : ℝ} {n : ℤ}
 theorem IsWeilNumber.isIotaPure {α : K} (h : IsWeilNumber q n α) (ι : K →+* ℂ) :
     IsIotaPure ι q n α :=
   (isIotaPure_iff_norm_apply_eq h.pos h.one_lt.ne').mpr (h.norm_apply_eq ι)
+
+/-- **One embedding detects weight zero.** A Weil `q`-number, of some integer weight, has weight `0`
+as soon as its image under one field embedding into `ℂ` has absolute value one. -/
+theorem IsWeilNumber.weight_eq_zero_iff_norm_apply_eq_one {α : K} (h : IsWeilNumber q n α)
+    (ι : K →+* ℂ) : n = 0 ↔ ‖ι α‖ = 1 := by
+  rw [h.norm_apply_eq ι, ← Real.rpow_zero q, Real.rpow_right_inj h.pos h.one_lt.ne']
+  simp
 
 /-! ### Embeddings of a coefficient field -/
 

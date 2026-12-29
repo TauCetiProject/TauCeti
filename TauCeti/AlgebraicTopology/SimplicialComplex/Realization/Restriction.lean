@@ -132,6 +132,17 @@ theorem isCompact_setOf_support_subset (hs : s.Finite) :
   ext x
   exact (mem_range_restrictInclusion_realizationMap K s x).symm
 
+variable {K s} in
+/-- A map to the weak realization whose values are supported on a fixed finite set of vertices is
+continuous as soon as its barycentric coordinates are. -/
+theorem continuous_of_support_subset {X : Type*} [TopologicalSpace X] {f : X → Realization K}
+    (hs : s.Finite) (hf : ∀ x, ((f x).val.support : Set ι) ⊆ s)
+    (hc : ∀ v, Continuous fun x ↦ (f x).val v) : Continuous f :=
+  continuous_subtypeVal.comp (f := fun x ↦
+    (⟨f x, hf x⟩ : {y : Realization K | (y.val.support : Set ι) ⊆ s}))
+    ((isClosedEmbedding_realization_coe_restrict K
+      (isCompact_setOf_support_subset K s hs)).isInducing.continuous_iff.2 (continuous_pi hc))
+
 /-- Every continuous map with compact image factors continuously through a finite vertex
 restriction. The statement includes empty domains and imposes no hypothesis on the vertices. -/
 theorem exists_finite_restrict_factorization {X : Type*} [TopologicalSpace X]

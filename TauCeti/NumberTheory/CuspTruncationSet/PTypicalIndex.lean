@@ -24,8 +24,8 @@ field `k` of characteristic `p`, the group `K_{2r}(k[x,y]/(y^a - x^b),(x,y))` is
 The number `s` is the `p`-typical length of the cusp truncation set `S(a,b,r)` at `m`. We prove
 that `h` is the `p`-typical length of its coprime part `T(a,b,r)`, and that for coprime `a` and `b`
 the values of `h` add up to Sylvester's count `½(2r+1)(a-1)(b-1)`. By the first statement, the
-product above is the one given by the `p`-typical splitting of `W_{T(a,b,r)}(k)`; that splitting is
-not proved here either.
+product above is the one given by the `p`-typical splitting of `W_{T(a,b,r)}(k)`
+(`TauCeti.BigWittVector.cuspQuotientPTypicalEquiv`).
 
 ## Main definitions
 
@@ -36,6 +36,8 @@ not proved here either.
 * `TauCeti.pTypicalLength_cuspTruncationSet_eq_add_one_iff`: the characterisation of `s`.
 * `TauCeti.cuspPTypicalIndex_eq_pTypicalLength_cuspCoprimeSet`: `h(a,b,r,p,m)` is the `p`-typical
   length of `T(a,b,r)` at `m`.
+* `TauCeti.mul_pow_mem_cuspCoprimeSet_iff`: for coprime `a` and `b`, `m p^j ∈ T(a,b,r)` iff
+  `j < h(a,b,r,p,m)`.
 * `TauCeti.two_mul_finsum_cuspPTypicalIndex`: for coprime `a` and `b`,
   `2 * ∑ h(a,b,r,p,m) = (2r+1)(a-1)(b-1)`, the sum running over the `m` not divisible by `p`.
 
@@ -131,6 +133,18 @@ theorem cuspPTypicalIndex_eq_pTypicalLength_cuspCoprimeSet (hp : p.Prime) (hb : 
   · rw [cuspPTypicalIndex_of_dvd_left hbm ham, pTypicalLength_withoutMultiples_of_dvd hm
       (finite_setOf_mul_pow_mem_cuspTruncationSet hb₀ hp.ne_one ham r) ham]
   · rw [cuspPTypicalIndex_of_not_dvd hbm ham, pTypicalLength_withoutMultiples_of_not_dvd hp ham]
+
+/-- For coprime `a` and `b`, a prime `p ∤ b` and `m` not divisible by `p`, the product
+`m * p ^ j` lies in `T(a,b,r)` exactly when `j < h(a,b,r,p,m)`. -/
+theorem mul_pow_mem_cuspCoprimeSet_iff (hp : p.Prime) (hb : ¬ p ∣ b) (hab : a.Coprime b)
+    (hm : ¬ p ∣ m) (r j : ℕ) :
+    m * p ^ j ∈ cuspCoprimeSet a b r ↔ j < cuspPTypicalIndex a b r p m := by
+  rcases Nat.eq_zero_or_pos a with rfl | ha
+  · obtain rfl : b = 1 := by simpa using hab
+    simp [cuspPTypicalIndex_of_dvd_right, mem_cuspCoprimeSet]
+  have hb₀ : 0 < b := Nat.pos_of_ne_zero fun h ↦ hb (h ▸ dvd_zero p)
+  rw [cuspPTypicalIndex_eq_pTypicalLength_cuspCoprimeSet hp hb hm,
+    mul_pow_mem_iff hp.ne_one (finite_cuspCoprimeSet ha hb₀ hab r)]
 
 /-- **Sylvester's count, `p`-typically.** For coprime `a` and `b` and a prime `p ∤ b`, the indices
 `h(a,b,r,p,m)` over all `m` not divisible by `p` add up to `½(2r+1)(a-1)(b-1)`. -/

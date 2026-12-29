@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
 public import TauCeti.Algebra.Coalgebra.Convolution
 import Mathlib.Algebra.Group.Units.Opposite
+import TauCeti.Algebra.TensorProduct.MapLinear
+import TauCeti.LinearAlgebra.TensorProduct.Retraction
 
 /-!
 # Antipode identities for Hopf algebras
@@ -43,6 +45,8 @@ commutative affine group.
 * `TauCeti.HopfAlgebra.antipodeAlgEquiv_symm`: the antipode equivalence is its own inverse.
 * `TauCeti.HopfAlgebra.antipodeBialgHom`: inversion as a bialgebra endomorphism in the
   commutative and cocommutative case.
+* `TensorProduct.map_antipode_map_antipode`: the antipode of a commutative Hopf algebra on the
+  second factor of a tensor product is involutive.
 * `Coalgebra.Repr.antipode`: swapping legs and applying the antipode represents `Δ (S c)`.
 
 ## Implementation notes
@@ -357,6 +361,16 @@ end
 end HopfAlgebra
 
 end TauCeti
+
+/-- The antipode of a commutative Hopf algebra `H`, applied twice to the second factor of `A ⊗ H`,
+is the identity. -/
+@[simp]
+theorem TensorProduct.map_antipode_map_antipode {R H A : Type*} [CommSemiring R] [CommSemiring H]
+    [HopfAlgebra R H] [Semiring A] [Algebra R A] (t : A ⊗[R] H) :
+    Algebra.TensorProduct.map (AlgHom.id R A) (HopfAlgebra.antipodeAlgHom R H)
+      (Algebra.TensorProduct.map (AlgHom.id R A) (HopfAlgebra.antipodeAlgHom R H) t) = t := by
+  rw [Algebra.TensorProduct.map_apply_eq_map, Algebra.TensorProduct.map_apply_eq_map]
+  exact TensorProduct.leftInverse_map (fun _ ↦ rfl) (fun x ↦ by simp) t
 
 section Repr
 

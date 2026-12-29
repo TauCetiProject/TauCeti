@@ -151,6 +151,19 @@ theorem denseRange_synthesis (a : ι → Lp 𝕜 p μ) :
     DenseRange (synthesis a : (ι →₀ E) → firstChaos a E) :=
   (ambientSynthesis a (E := E)).denseRange_toRangeClosure
 
+/-- A closed property of elements of the coefficient space holds everywhere if it holds
+at zero and on elementary tensors and is preserved by addition. -/
+@[elab_as_elim]
+theorem induction_on {a : ι → Lp 𝕜 p μ} {motive : firstChaos a E → Prop} (f : firstChaos a E)
+    (zero : motive 0) (add : ∀ f g, motive f → motive g → motive (f + g))
+    (term : ∀ i x, motive (chaosTerm a i x)) (closed : IsClosed {g | motive g}) :
+    motive f := by
+  refine (denseRange_synthesis a).induction_on f closed fun c ↦ ?_
+  induction c using Finsupp.induction_linear with
+  | zero => rwa [map_zero]
+  | add c d hc hd => rw [map_add]; exact add _ _ hc hd
+  | single i x => rw [synthesis_single]; exact term i x
+
 /-- Continuous linear maps on a coefficient space are determined by elementary tensors. -/
 @[ext] theorem continuousLinearMap_ext {F : Type*} [AddCommMonoid F] [Module 𝕜 F]
     [TopologicalSpace F] [T2Space F]

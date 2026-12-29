@@ -20,6 +20,8 @@ elements with pairwise distinct nonzero valuations is linearly independent over 
 
 ## Main results
 
+* `Valuation.isTrivialOn_iff_forall_valuation_algebraMap_le_one`: a valuation on an algebra
+  over a field is trivial on the field exactly when every scalar has value at most one.
 * `Valuation.IsTrivialOn.comap`: **restriction preserves triviality on the base**, for a valuation
   on any algebra restricted along any algebra map over that base.
 * `Valuation.linearIndependent_of_injective`: **elements of pairwise distinct nonzero valuations
@@ -34,6 +36,18 @@ elements with pairwise distinct nonzero valuations is linearly independent over 
 public section
 
 namespace Valuation
+
+/-- A valuation on a possibly noncommutative algebra over a field is trivial on the field
+exactly when every scalar has value at most one. -/
+theorem isTrivialOn_iff_forall_valuation_algebraMap_le_one {R k Γ₀ : Type*} [Ring R] [Field k]
+    [Algebra k R] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation R Γ₀) :
+    v.IsTrivialOn k ↔ ∀ c : k, v (algebraMap k R c) ≤ 1 := by
+  refine ⟨fun _ ↦ IsTrivialOn.valuation_algebraMap_le_one v, fun h ↦ ?_⟩
+  have ht : (v.comap (algebraMap k R)).IsTrivialOn k := by
+    apply IsTrivialOn.of_le_one
+    simpa only [Algebra.algebraMap_self_apply, comap_apply] using h
+  exact ⟨fun c hc ↦ by
+    simpa only [Algebra.algebraMap_self_apply, comap_apply] using ht.eq_one c hc⟩
 
 variable {Γ₀ : Type*} [LinearOrderedCommMonoidWithZero Γ₀]
 

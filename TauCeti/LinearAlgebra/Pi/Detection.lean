@@ -23,6 +23,8 @@ length (`Submodule.IsDetectedBy.length_le`, in `TauCeti.RingTheory.Length`).
 ## Main results
 
 * `Submodule.isDetectedBy_iff`: unfolding `Submodule.IsDetectedBy`.
+* `Submodule.IsDetectedBy.eq_of_eqOn`: two members of a module detected by `s` that agree on `s`
+  are equal.
 -/
 
 public section
@@ -40,5 +42,12 @@ def IsDetectedBy (Z : Submodule O (G → B)) (s : Set G) : Prop :=
 theorem isDetectedBy_iff {Z : Submodule O (G → B)} {s : Set G} :
     Z.IsDetectedBy s ↔ ∀ c ∈ Z, (∀ g ∈ s, c g = 0) → c = 0 :=
   Iff.rfl
+
+/-- **Members of a detected module are determined by their values on `s`**: two members of a
+module of functions detected by `s` that agree on `s` are equal. -/
+theorem IsDetectedBy.eq_of_eqOn {O : Type*} [Ring O] {B : Type*} [AddCommGroup B] [Module O B]
+    {Z : Submodule O (G → B)} {s : Set G} (hZ : Z.IsDetectedBy s) {c c' : G → B} (hc : c ∈ Z)
+    (hc' : c' ∈ Z) (h : Set.EqOn c c' s) : c = c' :=
+  sub_eq_zero.mp (hZ _ (Z.sub_mem hc hc') fun _ hg ↦ sub_eq_zero.mpr (h hg))
 
 end Submodule
