@@ -10,14 +10,22 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.Isocrystal
+public import Mathlib.RingTheory.WittVector.Teichmuller
+public import TauCeti.RingTheory.Localization.Away.Basic
+public import TauCeti.RingTheory.Valuation.ToAdditive
+public import TauCeti.RingTheory.WittVector.Teichmuller.Basic
 import Mathlib.Algebra.Algebra.Operations
 import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Localization.FractionRing
+import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.RootsOfUnity.MinimalPeriod
+import TauCeti.RingTheory.Valuation.AddValuation
+import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
+import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # Frobenius on the fraction field of the Witt vectors
@@ -66,6 +74,12 @@ Frobenius.
 * `WittVector.FractionRing.isUniformizer_natCast`: `p` is a uniformizer of this valuation.
 * `WittVector.FractionRing.exists_minimalPeriod_frobenius_eq`: for an algebraically closed field
   `k`, the Frobenius of `K(p, k)` has elements of every minimal period.
+* `TauCeti.WittVector.awayAddVal`: the additive `p`-adic valuation of `W(k)[1/p]`, normalized by
+  `v(p) = 1`; its ring of integers is `W(k)` (`TauCeti.WittVector.integers_awayAddVal`), and maps
+  induced by ring maps `W(k) → W(L)` preserve it
+  (`TauCeti.WittVector.awayAddVal_awayNatCastMap`).
+* `TauCeti.WittVector.isUnit_of_forall_awayAddVal_eq`: for a ring `S` with `p = 0`, an element of
+  `W(S)[1/p]` with the same finite valuation at all perfect field points of `S` is a unit.
 * `TauCeti.WittVector.FractionRing.map`: the map `K(p, k) →+* K(p, L)` induced by an injective
   map `k → L` of domains; `map_algebraMap` evaluates it on `W(k)`.
 * `TauCeti.WittVector.FractionRing.map_frobenius`: for perfect rings, `map` commutes with the
@@ -73,6 +87,8 @@ Frobenius.
 -/
 
 public section
+
+universe u
 
 open scoped Isocrystal
 
@@ -202,16 +218,6 @@ theorem image_zpow_mul_iterate_range_algebraMap_eq_iff (a e : ℕ) (m c : ℤ) :
 
 end Domain
 
-/-! ### Inverting the image of `p` -/
-
-/-- If `K(p, k)` is `W(k)[1/p]`, for instance by `isLocalizationAway_p`, and `W(k)` is an
-`R`-algebra, then `K(p, k)` is also the localization of `W(k)` at the image of `p : R`. -/
-instance isLocalizationAway_algebraMap_natCast {p : ℕ} [Fact p.Prime] {k : Type*} [CommRing k]
-    {R : Type*} [CommSemiring R] [Algebra R (WittVector p k)]
-    [h : IsLocalization.Away (p : WittVector p k) K(p, k)] :
-    IsLocalization.Away (algebraMap R (WittVector p k) p) K(p, k) := by
-  rwa [map_natCast]
-
 /-! ### The `p`-adic valuation -/
 
 section Valuation
@@ -227,14 +233,13 @@ instance isLocalizationAway_p : IsLocalization.Away (p : WittVector p k) K(p, k)
   refine (IsLocalization.iff_of_le_of_exists_dvd _ _
     (powers_le_nonZeroDivisors_of_noZeroDivisors (WittVector.p_ne_zero p k)) fun x hx ↦ ?_).mpr
       inferInstance
-  -- Write `x = V^n u` with `u` a unit. Then `x` divides `V^n u * V^n u⁻¹ = V^(2n) 1 = p ^ (2n)`.
+  -- Write `x = V^n u` with `u` a unit. The first `n` coordinates of `x` are `0`, and the next one
+  -- is a unit.
   obtain ⟨n, u, hu, rfl⟩ := verschiebung_nonzero (nonZeroDivisors.ne_zero hx)
-  obtain ⟨v, hv⟩ := (isUnit_of_coeff_zero_ne_zero u hu).exists_right_inv
-  have h : verschiebung^[n + n] (1 : WittVector p k) = p ^ (n + n) := by
-    simpa [Function.comp_def, verschiebung_frobenius, mul_right_iterate, iterate_map_one] using
-      (congrFun (verschiebung_frobenius_comm.comp_iterate (n + n)) (1 : WittVector p k)).symm
-  exact ⟨_, ⟨n + n, rfl⟩, verschiebung^[n] v, by
-    rw [iterate_verschiebung_mul, ← iterate_map_mul, hv, iterate_map_one, h]⟩
+  obtain ⟨N, hN⟩ := exists_dvd_p_pow_of_isNilpotent_coeff (x := verschiebung^[n] u) (n := n)
+    (fun i hi ↦ by rw [iterate_verschiebung_coeff_eq_zero u hi]; exact .zero)
+    (by rw [iterate_verschiebung_coeff_self]; exact hu.isUnit)
+  exact ⟨_, ⟨N, rfl⟩, hN⟩
 
 omit [PerfectRing k p] in
 /-- For a field `k` of characteristic `p`, perfect or not, the ring `W(k)[1/p]` is the fraction
@@ -302,6 +307,153 @@ theorem exists_minimalPeriod_frobenius_eq (p : ℕ) [Fact p.Prime] (k : Type*) [
   · exact forall_const ℕ
 
 end WittVector.FractionRing
+
+/-! ### The valuation of `W(k)[1/p]` -/
+
+namespace TauCeti.WittVector
+
+section Away
+
+variable (p : ℕ) [Fact p.Prime] (k : Type*) [Field k] [CharP k p] [PerfectRing k p]
+
+/-- **The `p`-adic valuation of `W(k)[1/p]`**, for a perfect field `k` of characteristic `p`,
+written additively and normalized by `v(p) = 1`. -/
+noncomputable def awayAddVal :
+    AddValuation (Localization.Away (p : WittVector p k)) (WithTop ℤ) :=
+  ((IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k)).addVal.comap
+    (IsLocalization.algEquiv (Submonoid.powers (p : WittVector p k))
+      (Localization.Away (p : WittVector p k)) K(p, k)).toRingEquiv.toRingHom
+
+variable {p k}
+
+theorem awayAddVal_apply (x : Localization.Away (p : WittVector p k)) :
+    awayAddVal p k x = ((IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation
+      K(p, k)).addVal (IsLocalization.algEquiv (Submonoid.powers (p : WittVector p k))
+        (Localization.Away (p : WittVector p k)) K(p, k) x) :=
+  (rfl)
+
+/-- The valuation of `W(k)[1/p]` is normalized by `v(p) = 1`. -/
+@[simp]
+theorem awayAddVal_natCast_p :
+    awayAddVal p k (p : Localization.Away (p : WittVector p k)) = 1 := by
+  rw [awayAddVal_apply, map_natCast]
+  exact Valuation.addVal_eq_coe.mpr (WittVector.FractionRing.valuation_natCast_p p k)
+
+/-- `W(k)` is the ring of integers of the valuation of `W(k)[1/p]`. -/
+theorem integers_awayAddVal :
+    (AddValuation.toValuation (awayAddVal p k)).Integers (WittVector p k) := by
+  have key (x : Localization.Away (p : WittVector p k)) :
+      AddValuation.toValuation (awayAddVal p k) x ≤ 1 ↔
+        (IsDiscreteValuationRing.maximalIdeal (WittVector p k)).valuation K(p, k)
+          (IsLocalization.algEquiv (Submonoid.powers (p : WittVector p k)) _ K(p, k) x) ≤ 1 := by
+    rw [← Valuation.mem_integer_iff, AddValuation.mem_integer_toValuation_iff, awayAddVal_apply,
+      ← AddValuation.expNeg_le_one_iff, Valuation.expNeg_addVal]
+  have hK := TauCeti.IsDiscreteValuationRing.integers_valuation_maximalIdeal
+    (R := WittVector p k) K(p, k)
+  refine ⟨IsFractionRing.injective _ _, fun x ↦ (key _).mpr ?_, fun x hx ↦ ?_⟩
+  · rw [AlgEquiv.commutes]
+    exact hK.map_le_one x
+  · obtain ⟨y, hy⟩ := hK.exists_of_le_one ((key x).mp hx)
+    exact ⟨y, (IsLocalization.algEquiv (Submonoid.powers (p : WittVector p k)) _ K(p, k)).injective
+      ((AlgEquiv.commutes _ y).trans hy)⟩
+
+/-- An element of `W(k)` has valuation `n` exactly when it is `p ^ n` times a unit. -/
+theorem awayAddVal_algebraMap_eq_natCast_iff {x : WittVector p k} {n : ℕ} :
+    awayAddVal p k (algebraMap _ _ x) = n ↔ Associated ((p : WittVector p k) ^ n) x := by
+  let := IsFractionRing.toField (WittVector p k) (K := Localization.Away (p : WittVector p k))
+  have hv := integers_awayAddVal (p := p) (k := k)
+  have hp : awayAddVal p k (algebraMap _ _ ((p : WittVector p k) ^ n)) = n := by simp
+  rw [← hp, eq_comm, ← AddValuation.toValuation_eq_toValuation_iff, ← dvd_dvd_iff_associated,
+    hv.dvd_iff_le, hv.dvd_iff_le, and_comm, le_antisymm_iff]
+
+/-- An element of `W(k)` has positive valuation exactly when its residue in `k` is zero. -/
+@[simp]
+theorem awayAddVal_algebraMap_pos_iff {x : WittVector p k} :
+    0 < awayAddVal p k (algebraMap _ _ x) ↔ x.coeff 0 = 0 := by
+  have h0 := integers_awayAddVal.zero_le_map_algebraMap x
+  rw [← not_iff_not, not_lt, h0.ge_iff_eq', ← Nat.cast_zero, awayAddVal_algebraMap_eq_natCast_iff,
+    WittVector.associated_p_pow_iff]
+  simp [isUnit_iff_ne_zero]
+
+/-- Every element of `W(k)[1/p]` of nonnegative valuation is congruent to exactly one Teichmüller
+representative modulo the elements of positive valuation. -/
+theorem existsUnique_awayAddVal_sub_teichmuller_pos {c : Localization.Away (p : WittVector p k)}
+    (hc : 0 ≤ awayAddVal p k c) :
+    ∃! s : k, 0 < awayAddVal p k (c - algebraMap _ _ (WittVector.teichmuller p s)) := by
+  obtain ⟨y, rfl⟩ := integers_awayAddVal.exists_of_le_one
+    ((AddValuation.mem_integer_toValuation_iff _).mpr hc)
+  simp only [← map_sub, awayAddVal_algebraMap_pos_iff, WittVector.sub_coeff_zero,
+    WittVector.teichmuller_coeff_zero, sub_eq_zero]
+  exact existsUnique_eq'
+
+/-- Teichmüller representatives are integral. -/
+theorem awayAddVal_teichmullerCoordinates_nonneg {ι : Type*} (t : ι → k) (i : ι) :
+    0 ≤ awayAddVal p k (teichmullerCoordinates p t i) := by
+  rw [teichmullerCoordinates_apply]
+  exact integers_awayAddVal.zero_le_map_algebraMap _
+
+/-- The map `W(k)[1/p] → W(L)[1/p]` induced by a ring map `W(k) → W(L)` preserves the
+valuations. For `L = k` and a power of the Frobenius of `W(k)`, this says that the Frobenius of
+`W(k)[1/p]` is an isometry. -/
+@[simp]
+theorem awayAddVal_awayNatCastMap {L : Type*} [Field L] [CharP L p] [PerfectRing L p]
+    (f : WittVector p k →+* WittVector p L) (x : Localization.Away (p : WittVector p k)) :
+    awayAddVal p L (Localization.awayNatCastMap p f x) = awayAddVal p k x := by
+  let e := IsLocalization.algEquiv (Submonoid.powers (p : WittVector p k))
+    (Localization.Away (p : WittVector p k)) K(p, k)
+  let e' := IsLocalization.algEquiv (Submonoid.powers (p : WittVector p L))
+    (Localization.Away (p : WittVector p L)) K(p, L)
+  have h := TauCeti.IsDiscreteValuationRing.valuation_map_eq_of_irreducible (φ := f)
+    (σ := (e' : _ →+* K(p, L)).comp
+      ((Localization.awayNatCastMap p f).comp (e.symm : K(p, k) →+* _)))
+    (fun x ↦ by simp) (π := (p : WittVector p k))
+    (by rw [map_natCast]; exact WittVector.irreducible p) (e x)
+  rw [awayAddVal_apply, awayAddVal_apply, Valuation.addVal_apply, Valuation.addVal_apply]
+  refine congrArg WithZero.negLog (Eq.trans ?_ h)
+  rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_coe, RingHom.coe_coe,
+    AlgEquiv.symm_apply_apply]
+
+/-- **Perfect fields detect units of `W(S)[1/p]`.** Let `S` be a ring with `p = 0`. An element of
+`W(S)[1/p]` whose images in `W(K)[1/p]`, for all ring maps from `S` to perfect fields `K` of
+characteristic `p`, have the same finite valuation `n` is a unit. The perfect fields may be taken in
+the universe of `S`. -/
+theorem isUnit_of_forall_awayAddVal_eq {S : Type u} [CommRing S]
+    (hp : (p : S) = 0) {x : Localization.Away (p : WittVector p S)} {n : ℤ}
+    (hx : ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : S →+* K),
+      awayAddVal p K (Localization.awayNatCastMap p (WittVector.map φ) x) = n) : IsUnit x := by
+  rcases subsingleton_or_nontrivial S with hS | hS
+  · have : Subsingleton (Localization.Away (p : WittVector p S)) :=
+      Module.subsingleton (WittVector p S) _
+    exact isUnit_of_subsingleton x
+  have : CharP S p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hp
+  obtain ⟨N, y, hy⟩ := IsLocalization.Away.surj (p : WittVector p S) x
+  have hK ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : S →+* K) :
+      awayAddVal p K (algebraMap _ _ (WittVector.map φ y)) = (n + N : ℤ) := by
+    rw [← Localization.awayNatCastMap_algebraMap, ← hy]
+    simp [AddValuation.map_mul, AddValuation.map_pow, hx φ]
+  obtain ⟨P, hP⟩ := Ideal.exists_maximal S
+  obtain ⟨M, hM⟩ : ∃ M : ℕ, n + N = M := by
+    obtain ⟨K, _, _, _, φ, -⟩ := P.exists_ringHom_perfectField_ker_eq hp
+    have := integers_awayAddVal.zero_le_map_algebraMap (WittVector.map φ y)
+    rw [hK] at this
+    exact Int.eq_ofNat_of_zero_le (by exact_mod_cast this)
+  have hcoeff ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : S →+* K) :=
+    WittVector.associated_p_pow_iff.mp (awayAddVal_algebraMap_eq_natCast_iff.mp
+      ((hK φ).trans (by rw [hM, WithTop.coe_natCast]) : _ = ((M : ℕ) : WithTop ℤ)))
+  refine isUnit_of_mul_isUnit_left (hy ▸
+    WittVector.isUnit_algebraMap_away_of_isNilpotent_coeff _ (n := M)
+      (fun i hi ↦ nilpotent_iff_mem_prime.mpr fun Q hQ ↦ ?_) ?_)
+  · obtain ⟨K, _, _, _, φ, rfl⟩ := Q.exists_ringHom_perfectField_ker_eq hp
+    simpa [RingHom.mem_ker] using (hcoeff φ).1 i hi
+  · by_contra hu
+    obtain ⟨Q, hQ, hyQ⟩ := exists_max_ideal_of_mem_nonunits hu
+    obtain ⟨K, _, _, _, φ, hφ⟩ := Q.exists_ringHom_perfectField_ker_eq hp
+    refine (hcoeff φ).2.ne_zero ?_
+    rwa [← hφ, RingHom.mem_ker, ← WittVector.map_coeff] at hyQ
+
+end Away
+
+end TauCeti.WittVector
 
 /-! ### Maps of coefficient rings -/
 

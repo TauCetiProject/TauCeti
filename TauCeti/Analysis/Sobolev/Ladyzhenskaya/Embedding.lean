@@ -14,6 +14,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.AddHaar
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddHaar
+import TauCeti.MeasureTheory.Function.LpSeminorm.Restrict
 
 /-!
 # The embedding `H¹(E, F) → L⁴(E, F)` in dimensions two to four

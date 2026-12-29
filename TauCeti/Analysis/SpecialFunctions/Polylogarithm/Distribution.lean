@@ -54,6 +54,8 @@ each such point into the lower half-plane while it moves `z` into `Ω_m`
 * `TauCeti.Polylog.polylog_distribution_of_isPrimitiveRoot`: distribution in every integer weight
   over powers of any primitive `m`-th root of unity, for every `z` with `z ^ m ≠ 1` (every `z`
   when `n ≥ 2`), boundary rays included.
+* `IsPrimitiveRoot.log_one_sub_pow`: the case of weight one,
+  `Log (1 - z ^ m) = ∑ j ∈ Finset.range m, Log (1 - ζ ^ j * z)`.
 * `TauCeti.Polylog.polylog_distribution`: distribution in every integer weight with the standard
   roots `exp (2 * π * I * j / m)`, for every `z` with `z ^ m ≠ 1` (every `z` when `n ≥ 2`).
 * `TauCeti.Polylog.polylog_sq`: duplication (`m = 2`) in every integer weight, for every `z`
@@ -265,6 +267,17 @@ theorem polylog_distribution_of_isPrimitiveRoot (n : ℤ) {m : ℕ} {ζ z : ℂ}
     with t ht
   rw [← hpow] at ht
   exact polylog_distribution_of_isPrimitiveRoot_of_mem_slitPlane n hζ ht
+
+/-- Distribution in weight one: for a primitive `m`-th root of unity `ζ` and `z ^ m ≠ 1`, the
+principal logarithm of `1 - z ^ m` is the sum of the principal logarithms of its factors
+`1 - ζ ^ j * z`. -/
+theorem _root_.IsPrimitiveRoot.log_one_sub_pow {m : ℕ} {ζ z : ℂ} (hζ : IsPrimitiveRoot ζ m)
+    (hz : z ^ m ≠ 1) :
+    Complex.log (1 - z ^ m) = ∑ j ∈ Finset.range m, Complex.log (1 - ζ ^ j * z) := by
+  have hm : m ≠ 0 := by
+    rintro rfl
+    exact hz (pow_zero z)
+  simpa using polylog_distribution_of_isPrimitiveRoot 1 hζ hm (.inl hz)
 
 /-- **Distribution in every integer weight**, over the standard `m`-th roots of unity: for
 `0 < m` and every `z` with `z ^ m ≠ 1` (or every `z` when `2 ≤ n`),

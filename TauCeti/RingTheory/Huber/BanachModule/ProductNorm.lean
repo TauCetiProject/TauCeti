@@ -254,7 +254,7 @@ end OfUniformContinuous
 
 /-- Functoriality bound for `productSeminormOfUniformContinuous` under bounded continuous
 `A`-linear maps. -/
-theorem productSeminormOfUniformContinuous_map_le [IsTopologicalRing A] {V' W' : Type*}
+theorem productSeminormOfUniformContinuous_map_le {V' W' : Type*}
     [SeminormedAddCommGroup V'] [Module A V'] [SeminormedAddCommGroup W'] [Module A W']
     (h : UniformContinuous[banachTensorUniformSpace A V W, inferInstance] (productSeminorm A V W))
     (h' : UniformContinuous[banachTensorUniformSpace A V' W', inferInstance]

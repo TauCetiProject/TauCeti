@@ -28,12 +28,12 @@ unbounded cochain complexes of `R`-modules with respect to quasi-isomorphisms.
 ## Main results
 
 * `CochainComplex.KFlat.instHasLeftResolutionsArrowLocalizerMorphismModuleCat`,
-  `CochainComplex.KFlat.instIsLocalizedEquivalenceLocalizerMorphismModuleCat`,
   `CochainComplex.KFlat.instIsConnectedLeftResolutionLocalizerMorphismModuleCat`,
   `CochainComplex.KFlat.instIsLeftDerivabilityStructureLocalizerMorphismModuleCat`: the K-flat
-  localizer morphism on `CochainComplex (ModuleCat.{u} R) ℤ` admits arrow resolutions, induces a
-  localized equivalence, has connected resolution categories, and forms a left derivability
-  structure.
+  localizer morphism on `CochainComplex (ModuleCat.{u} R) ℤ` admits arrow resolutions, has connected
+  resolution categories, and forms a left derivability structure. So it induces a localized
+  equivalence, by
+  `CochainComplex.KFlat.isLocalizedEquivalence_localizerMorphism_of_isLeftDerivabilityStructure`.
 
 ## References
 
@@ -62,14 +62,6 @@ the category of arrows. -/
 instance instHasLeftResolutionsArrowLocalizerMorphismModuleCat :
     (localizerMorphism (ModuleCat.{u} R)).arrow.HasLeftResolutions := by
   exact hasLeftResolutions_arrow_localizerMorphism
-    (CategoryTheory.forget (ModuleCat.{u} R) ⋙ ModuleCat.free.{u} R)
-    (ModuleCat.adj.{u} R).counit
-
-/-- The inclusion of K-flat complexes into all cochain complexes of `R`-modules induces an
-equivalence on localized categories with respect to quasi-isomorphisms. -/
-instance instIsLocalizedEquivalenceLocalizerMorphismModuleCat :
-    (localizerMorphism (ModuleCat.{u} R)).IsLocalizedEquivalence := by
-  exact isLocalizedEquivalence_localizerMorphism
     (CategoryTheory.forget (ModuleCat.{u} R) ⋙ ModuleCat.free.{u} R)
     (ModuleCat.adj.{u} R).counit
 

@@ -13,6 +13,7 @@ public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+public import TauCeti.CategoryTheory.Comma.Over.Aut
 public import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
@@ -497,31 +498,20 @@ variable (K) in
 `X`: the identity on `X` and `Spec σ` on `Spec K`, with inverse `(σ⁻¹)_X`. Since `Spec` is
 contravariant, `(σ * τ)_X = σ_X ≫ τ_X`, that is `(στ)_X = τ_X ∘ σ_X`, so `σ ↦ σ_X` is a
 homomorphism to the opposite of the automorphism group of `X_K` over `X`. -/
-def genericFiberAut : (K ≃ₐ[R] K) →* (Aut (Over.mk (genericFiberι R K toBase)))ᵐᵒᵖ where
-  toFun σ := .op <| .of <| Over.isoMk
-    { hom := genericFiberMap R (σ : K →ₐ[R] K) toBase
-      inv := genericFiberMap R (σ.symm : K →ₐ[R] K) toBase
-      hom_inv_id := by simp [← genericFiberMap_comp]
-      inv_hom_id := by simp [← genericFiberMap_comp] }
-    (genericFiberMap_genericFiberι R _ toBase)
-  map_one' := by
-    refine MulOpposite.unop_injective (Aut.ext (Iso.ext (Over.OverMorphism.ext ?_)))
-    simp only [MulOpposite.unop_op, Over.isoMk_hom_left, MulOpposite.unop_one, Aut.one_asIso,
-      Iso.refl_hom, Over.id_left, Over.mk_left, AlgEquiv.aut_one, AlgEquiv.refl_toAlgHom,
-      genericFiberMap_id]
-  map_mul' σ τ := by
-    refine MulOpposite.unop_injective (Aut.ext (Iso.ext (Over.OverMorphism.ext ?_)))
-    -- `σ * τ = τ.trans σ` and `(σ * τ)_X = σ_X ≫ τ_X`: the order reverses twice.
-    simp only [MulOpposite.unop_op, Over.isoMk_hom_left, MulOpposite.unop_mul, Aut.mul_asIso,
-      Iso.trans_hom, Over.comp_left, AlgEquiv.aut_mul, ← genericFiberMap_comp]
-    exact congrArg (genericFiberMap R · toBase) (AlgHom.ext (AlgEquiv.trans_apply τ σ))
+def genericFiberAut : (K ≃ₐ[R] K) →* (Aut (Over.mk (genericFiberι R K toBase)))ᵐᵒᵖ :=
+  Over.toAutMkOp _ (fun σ ↦ genericFiberMap R (σ : K →ₐ[R] K) toBase)
+    (by rw [AlgEquiv.aut_one, AlgEquiv.refl_toAlgHom, genericFiberMap_id])
+    (fun σ τ ↦ by
+      rw [← genericFiberMap_comp]
+      exact congrArg (genericFiberMap R · toBase) (AlgHom.ext (AlgEquiv.mul_apply σ τ)))
+    (fun σ ↦ genericFiberMap_genericFiberι R _ toBase)
 
 /-- `σ ∈ Aut_R(K)` acts on `X_K` by the comparison map `genericFiberMap R σ toBase`. -/
 @[simp]
 lemma genericFiberAut_apply_unop_asIso_hom_left (σ : K ≃ₐ[R] K) :
     ((genericFiberAut R K toBase σ).unop.asIso.hom).left =
       genericFiberMap R (σ : K →ₐ[R] K) toBase :=
-  (rfl)
+  Over.toAutMkOp_apply_unop_asIso_hom_left ..
 
 end AlgHom
 

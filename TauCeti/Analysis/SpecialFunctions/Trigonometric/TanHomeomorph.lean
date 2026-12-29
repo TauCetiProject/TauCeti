@@ -15,7 +15,8 @@ import TauCeti.Order.Hom.Set
 Composing the affine order isomorphism `t ↦ π(t - 1/2)` from `(0, 1)` onto `(-π/2, π/2)` with
 Mathlib's `Real.tanOrderIso` yields an orientation-preserving homeomorphism `(0, 1) ≃ₜ ℝ`.
 Through it, functions on `(0, 1)` vanishing at both ends, `C₀((0, 1), A)`, correspond to
-`C₀(ℝ, A)`, the usual picture of the suspension of a C⋆-algebra `A`.
+`C₀(ℝ, A)`, the usual picture of the suspension of a C⋆-algebra `A`. Applied to both coordinates,
+it gives a homeomorphism from the open unit square to the complex plane.
 
 ## Main declarations
 
@@ -27,6 +28,9 @@ Through it, functions on `(0, 1)` vanishing at both ends, `C₀((0, 1), A)`, cor
   `Set.Ioo (0 : ℝ) 1 ≃ₜ ℝ` given by `t ↦ tan(π(t - 1/2))`.
 * `TauCeti.iooZeroOneHomeomorphReal_apply`, `TauCeti.coe_iooZeroOneHomeomorphReal_symm`: its
   formula `tan(π(t - 1/2))` and the formula `arctan y / π + 1/2` of its inverse.
+* `Real.tan_pi_mul_sub_half`: the formula `tan(π(x - 1/2)) = -cos(πx) / sin(πx)`.
+* `TauCeti.iooProdHomeomorphComplex`: the homeomorphism `(0, 1) × (0, 1) ≃ₜ ℂ` given by
+  `(s, t) ↦ tan(π(s - 1/2)) + i tan(π(t - 1/2))`.
 -/
 
 public section
@@ -71,9 +75,37 @@ noncomputable def iooZeroOneHomeomorphReal : Ioo (0 : ℝ) 1 ≃ₜ ℝ :=
     iooZeroOneHomeomorphReal x = Real.tan (Real.pi * ((x : ℝ) - 2⁻¹)) := by
   simp [iooZeroOneHomeomorphReal]
 
+/-- The coordinate `tan(π(x - 1/2))` is `-cos(πx) / sin(πx)`. -/
+theorem _root_.Real.tan_pi_mul_sub_half (x : ℝ) :
+    Real.tan (Real.pi * (x - 2⁻¹)) = -Real.cos (Real.pi * x) / Real.sin (Real.pi * x) := by
+  rw [show Real.pi * (x - 2⁻¹) = Real.pi * x - Real.pi / 2 by ring, Real.tan_eq_sin_div_cos,
+    Real.sin_sub_pi_div_two, Real.cos_sub_pi_div_two]
+
 /-- The real value of `iooZeroOneHomeomorphReal.symm y` is `arctan y / π + 1/2`. -/
 @[simp] theorem coe_iooZeroOneHomeomorphReal_symm (y : ℝ) :
     (iooZeroOneHomeomorphReal.symm y : ℝ) = Real.arctan y / Real.pi + 2⁻¹ := by
   simp [iooZeroOneHomeomorphReal]
+
+/-- The homeomorphism `(s, t) ↦ tan(π(s - 1/2)) + i tan(π(t - 1/2))` from the open unit square to
+the complex plane. -/
+noncomputable def iooProdHomeomorphComplex : Ioo (0 : ℝ) 1 × Ioo (0 : ℝ) 1 ≃ₜ ℂ :=
+  (iooZeroOneHomeomorphReal.prodCongr iooZeroOneHomeomorphReal).trans
+    Complex.equivRealProdCLM.symm.toHomeomorph
+
+/-- The first coordinate of the open unit square gives the real part, the second the imaginary
+part. -/
+@[simp]
+theorem iooProdHomeomorphComplex_apply (p : Ioo (0 : ℝ) 1 × Ioo (0 : ℝ) 1) :
+    iooProdHomeomorphComplex p =
+      ⟨iooZeroOneHomeomorphReal p.1, iooZeroOneHomeomorphReal p.2⟩ := by
+  apply Complex.ext <;> simp [iooProdHomeomorphComplex]
+
+/-- The inverse of the homeomorphism from the open unit square to the plane acts on real and
+imaginary parts separately. -/
+@[simp]
+theorem iooProdHomeomorphComplex_symm_apply (z : ℂ) :
+    iooProdHomeomorphComplex.symm z =
+      (iooZeroOneHomeomorphReal.symm z.re, iooZeroOneHomeomorphReal.symm z.im) := by
+  simp [Homeomorph.symm_apply_eq]
 
 end TauCeti

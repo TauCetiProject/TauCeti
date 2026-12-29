@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import Mathlib.Probability.ConditionalProbability
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.Algebra.GroupAction.Prod
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 
@@ -51,10 +52,16 @@ s-finite invariant measure `ν` equals `ν univ • μ.map (· • x)`
 (`eq_measure_univ_smul_map_smul_const`), so any invariant probability measure equals this law.
 This identifies, for instance, the uniform law on a sphere, which is invariant under rotations,
 with the law of a Haar-random rotation of a fixed unit vector.
+Without transitivity, the same average gives `ν = ν univ • κ` as soon as `μ`-almost every `g`
+preserves `ν` and the orbit maps at `ν`-almost all points have the same law `κ`
+(`eq_measure_univ_smul_of_map_smul_eq`). For a measure on `α × X` that is invariant in the second
+coordinate it gives a product measure (`eq_fst_prod_of_map_smul_eq`).
 
 A measurable function on `X` invariant under a group `G` factors through the orbit space
 `MulAction.orbitRel.Quotient G X`, with its quotient σ-algebra, by a measurable function
-(`exists_measurable_quotient_mk_eq`).
+(`exists_measurable_quotient_mk_eq`). An action on `X` by measurable maps that commutes with the
+action of `G` descends to an action on the orbit space by measurable maps
+(`MulAction.orbitRel.Quotient.instMeasurableConstSMul`).
 -/
 
 public section
@@ -187,6 +194,15 @@ theorem exists_measurable_quotient_mk_eq {H X Y : Type*} [Group H] [MulAction H 
   obtain ⟨h, rfl⟩ := MulAction.orbitRel_apply.1 hxy
   exact hF_inv h y
 
+/-- An action on `X` by measurable maps that commutes with the action of `H` descends to an action
+on the orbit space by measurable maps. -/
+@[to_additive /-- An additive action on `X` by measurable maps that commutes with the additive
+action of `H` descends to an additive action on the orbit space by measurable maps. -/]
+instance _root_.MulAction.orbitRel.Quotient.instMeasurableConstSMul {H L X : Type*} [Group H]
+    [MulAction H X] [MeasurableSpace X] [SMul L X] [SMulCommClass L H X]
+    [MeasurableConstSMul L X] : MeasurableConstSMul L (MulAction.orbitRel.Quotient H X) :=
+  ⟨fun l ↦ measurable_from_quotient.2 (measurable_quotient_mk''.comp (measurable_const_smul l))⟩
+
 open MulAction
 
 variable {G X : Type*} [TopologicalSpace X] [MeasurableSpace X] {μ : Measure X}
@@ -227,6 +243,50 @@ theorem Measure.ae_orbit_eq_support_of_support_subset_orbit [HereditarilyLindelo
 
 end Orbit
 
+section Average
+
+variable {G X : Type*} [SMul G X] [MeasurableSpace G] [MeasurableSpace X] [MeasurableSMul₂ G X]
+  (μ : Measure G) [IsProbabilityMeasure μ] {κ : Measure X}
+
+/-- **Invariant measures on a product with a spectator coordinate.** Let `ν` be an s-finite measure
+on `α × X` and `μ` a probability measure on `G`, such that `ν` is invariant under `g • ·` in the
+second coordinate for `μ`-almost every `g`. If for `ν`-almost every `(a, x)` the law
+`μ.map (· • x)` of the orbit map at `x` is the same measure `κ`, then `ν` is the product of its
+first marginal and `κ`. -/
+theorem eq_fst_prod_of_map_smul_eq {α : Type*} [MeasurableSpace α] (ν : Measure (α × X))
+    [SFinite ν] (hinv : ∀ᵐ g ∂μ, ν.map (Prod.map id (g • ·)) = ν)
+    (h : ∀ᵐ p ∂ν, μ.map (· • p.2) = κ) : ν = ν.fst.prod κ := by
+  have hsmul : Measurable fun q : G × α × X ↦ (q.2.1, q.1 • q.2.2) := by fun_prop
+  -- The map `(g, a, x) ↦ (a, g • x)` sends `μ.prod ν` to `ν`, because almost every `g`
+  -- preserves `ν`, and to `ν.fst.prod κ`, because the orbit maps have the law `κ`. Both are skew
+  -- products.
+  have h₁ : MeasurePreserving (fun q : G × α × X ↦ (q.2.1, q.1 • q.2.2)) (μ.prod ν) ν :=
+    measurePreserving_snd.comp ((MeasurePreserving.id μ).skew_product
+      (g := fun g ↦ Prod.map id (g • ·)) hsmul hinv)
+  have h₂ : MeasurePreserving (fun q : G × α × X ↦ (q.2.1, q.1 • q.2.2)) (μ.prod ν)
+      (ν.fst.prod κ) :=
+    (MeasurePreserving.skew_product ⟨measurable_fst, rfl⟩ (g := fun p g ↦ g • p.2)
+      (by fun_prop) h).comp Measure.measurePreserving_swap
+  exact h₁.map_eq.symm.trans h₂.map_eq
+
+/-- Let `ν` be an s-finite measure on `X` and `μ` a probability measure on `G`, such that `ν` is
+invariant under `g • ·` for `μ`-almost every `g`. If for `ν`-almost every `x` the law
+`μ.map (· • x)` of the orbit map at `x` is the same measure `κ`, then `ν` is its total mass times
+`κ`. -/
+theorem eq_measure_univ_smul_of_map_smul_eq (ν : Measure X) [SFinite ν]
+    (hinv : ∀ᵐ g ∂μ, ν.map (g • ·) = ν) (h : ∀ᵐ x ∂ν, μ.map (· • x) = κ) : ν = ν univ • κ := by
+  rcases eq_or_ne ν 0 with rfl | hν
+  · simp
+  have : NeZero ν := ⟨hν⟩
+  obtain ⟨x₀, rfl⟩ := h.exists
+  have h' := congrArg Measure.snd <| eq_fst_prod_of_map_smul_eq μ ((Measure.dirac ()).prod ν)
+    (hinv.mono fun g hg ↦ by rw [← Measure.map_prod_map _ _ measurable_id (measurable_const_smul g),
+      hg, Measure.map_id]) (Measure.quasiMeasurePreserving_snd.ae h)
+  rwa [Measure.snd_prod, Measure.snd, Measure.map_snd_prod, Measure.fst_univ, ← Measure.snd_univ,
+    Measure.snd_prod] at h'
+
+end Average
+
 section OrbitLaw
 
 variable {G X : Type*} [Monoid G] [MulAction G X] [MeasurableSpace G] [MeasurableSpace X]
@@ -254,25 +314,9 @@ particular `X` carries at most one invariant probability measure, and if one exi
 law. -/
 theorem eq_measure_univ_smul_map_smul_const [MeasurableSMul₂ G X] [IsProbabilityMeasure μ]
     [MulAction.IsPretransitive G X] (ν : Measure X) [SFinite ν] [SMulInvariantMeasure G X ν]
-    (x : X) : ν = ν univ • μ.map (· • x) := by
-  ext s hs
-  have hsmul : Measurable fun p : G × X ↦ p.1 • p.2 := measurable_smul
-  -- Average the invariance `ν ((g • ·) ⁻¹' s) = ν s` over `g ∼ μ` and swap the integrals: for each
-  -- `y`, the inner integral is the law of the orbit map at `y`, which does not depend on `y`.
-  calc ν s = ∫⁻ _ : G, ν s ∂μ := by rw [lintegral_const, measure_univ, mul_one]
-    _ = ∫⁻ g, ∫⁻ y, s.indicator (fun _ ↦ 1) (g • y) ∂ν ∂μ := by
-      refine lintegral_congr fun g ↦ ?_
-      rw [lintegral_indicator_const_comp (measurable_const_smul g) hs, one_mul,
-        SMulInvariantMeasure.measure_preimage_smul g hs]
-    _ = ∫⁻ y, ∫⁻ g, s.indicator (fun _ ↦ 1) (g • y) ∂μ ∂ν :=
-      lintegral_lintegral_swap ((measurable_const.indicator hs).comp hsmul).aemeasurable
-    _ = ∫⁻ _ : X, μ.map (· • x) s ∂ν := by
-      refine lintegral_congr fun y ↦ ?_
-      rw [map_smul_const_eq_of_isPretransitive μ x y,
-        Measure.map_apply (measurable_smul_const y) hs,
-        lintegral_indicator_const_comp (measurable_smul_const y) hs, one_mul]
-    _ = (ν univ • μ.map (· • x)) s := by
-      rw [lintegral_const, smul_apply, smul_eq_mul, mul_comm]
+    (x : X) : ν = ν univ • μ.map (· • x) :=
+  eq_measure_univ_smul_of_map_smul_eq μ ν (.of_forall fun g ↦ (measurePreserving_smul g ν).map_eq)
+    (.of_forall fun y ↦ map_smul_const_eq_of_isPretransitive μ y x)
 
 end OrbitLaw
 

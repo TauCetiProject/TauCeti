@@ -84,6 +84,9 @@ Pairing a sequence `u` with the tails of a sequence `a` is pairing `a` with the 
 Summing the residue-class sums `∑' q, f (k + q M)` over the `M + 1` representatives `k` of a
 closed interval counts every integer at most twice.
 
+A product of copies of one factor `p` in `ℝ≥0∞` always converges and is monotone in `p`, and over
+an infinite type it vanishes when `p < 1`.
+
 A finite sum in `ℝ≥0∞` has only finitely many terms at least one, so for `0 ≤ p` the `p`-th power
 sum of the distances from a real family that is not bounded above to one that is bounded above is
 infinite.
@@ -143,6 +146,8 @@ infinite.
 * `ENNReal.prod_tsum_eq_tsum_sum_piAntidiag`, `ENNReal.tsum_pow_eq_tsum_sum_piAntidiag`: the
   Cauchy product of finitely many series, and the power of a single series, grouped by the total
   degree `n = ∑ i, m i` of the multi-indices `m`.
+* `ENNReal.multipliable_const`, `ENNReal.monotone_tprod_const`,
+  `ENNReal.tprod_const_eq_zero_of_lt_one`: products of a constant factor.
 * `TauCeti.sum_Icc_tsum_add_mul_le`: the residue-class sums of `f : ℤ → ℝ≥0∞` modulo `M` over the
   representatives in `[a, a + M]` add up to at most `2 ∑' n, f n`.
 * `TauCeti.tsum_edist_rpow_eq_top_of_not_bddAbove`: `∑' i, edist (f i) (g i) ^ p = ∞` for `0 ≤ p`
@@ -799,6 +804,35 @@ theorem ENNReal.tsum_pow_eq_tsum_sum_piAntidiag {μ : Type*} [AddCommMonoid μ]
     [Finset.HasAntidiagonal μ] [DecidableEq μ] (f : μ → ℝ≥0∞) (d : ℕ) :
     (∑' k, f k) ^ d = ∑' n, ∑ m ∈ (Finset.univ : Finset (Fin d)).piAntidiag n, ∏ i, f (m i) := by
   simpa using ENNReal.prod_tsum_eq_tsum_sum_piAntidiag fun _ : Fin d ↦ f
+
+/-! ### Products of a constant factor -/
+
+namespace ENNReal
+
+variable {ι : Type*}
+
+/-- In `ℝ≥0∞` every product of copies of one factor converges: to the infimum of the finite
+products when the factor is at most one, and to their supremum when it is at least one. -/
+theorem multipliable_const (p : ℝ≥0∞) : Multipliable fun _ : ι ↦ p := by
+  rcases le_total p 1 with hp | hp
+  · exact ENNReal.multipliable_of_le_one fun _ ↦ hp
+  · exact ⟨_, tendsto_atTop_iSup (Finset.prod_mono_set_of_one_le fun _ ↦ hp)⟩
+
+/-- The product of copies of one factor in `ℝ≥0∞` is monotone in the factor. -/
+theorem monotone_tprod_const : Monotone fun p : ℝ≥0∞ ↦ ∏' _ : ι, p :=
+  fun p q hpq ↦ hasProd_le (fun _ ↦ hpq) (multipliable_const p).hasProd
+    (multipliable_const q).hasProd
+
+/-- Over an infinite type, the product of copies of `p < 1` vanishes. -/
+theorem tprod_const_eq_zero_of_lt_one [Infinite ι] {p : ℝ≥0∞} (hp : p < 1) :
+    ∏' _ : ι, p = 0 := by
+  rw [ENNReal.tprod_eq_iInf_prod fun _ ↦ hp.le]
+  refine le_antisymm (ge_of_tendsto' (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one hp)
+    fun n ↦ ?_) bot_le
+  obtain ⟨s, -, hs⟩ := (Set.infinite_univ (α := ι)).exists_subset_card_eq n
+  exact iInf_le_of_le s (by simp [hs])
+
+end ENNReal
 
 namespace TauCeti
 

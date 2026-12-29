@@ -14,7 +14,13 @@ public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
-# Top forms on the complex frames of an oriented almost complex surface
+# Complex frames and orientation on almost complex surfaces
+
+A smooth almost complex structure is compatible with a surface orientation when every tangent
+basis of the form `(v, J v)` is positive. The predicate and subtype are
+`TauCeti.SmoothAlmostComplexStructure.IsOrientationCompatible` and
+`TauCeti.SmoothAlmostComplexStructure.OrientationCompatible`. The defining condition is
+`TauCeti.SmoothAlmostComplexStructure.isOrientationCompatible_iff`.
 
 Let `j` be an almost complex structure on a surface `C`, oriented at a point `c` so that every
 frame `(e, j e)` of the tangent plane is positive. Every nonzero `e` gives such a frame
@@ -78,9 +84,35 @@ namespace TauCeti
 
 namespace SmoothAlmostComplexStructure
 
-variable {E H C : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace C] [ChartedSpace H C]
-  [IsManifold I ∞ C] (j : SmoothAlmostComplexStructure I C) {o : Manifold.Orientation I C (Fin 2)}
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+
+section Compatibility
+
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+
+/-- Every `J`-adapted tangent basis has the given surface orientation. -/
+def IsOrientationCompatible (J : SmoothAlmostComplexStructure I M)
+    (o : Manifold.Orientation I M (Fin 2)) : Prop :=
+  ∀ x (b : Module.Basis (Fin 2) ℝ (TangentSpace I x)),
+    b 1 = J x (b 0) → b.orientation = o.orientationAt x
+
+/-- Compatibility with the orientation is equivalent to positivity of every `J`-adapted basis. -/
+theorem isOrientationCompatible_iff {J : SmoothAlmostComplexStructure I M}
+    {o : Manifold.Orientation I M (Fin 2)} :
+    J.IsOrientationCompatible o ↔
+      ∀ x (b : Module.Basis (Fin 2) ℝ (TangentSpace I x)),
+        b 1 = J x (b 0) → b.orientation = o.orientationAt x :=
+  Iff.rfl
+
+/-- The smooth almost complex structures compatible with the surface orientation `o`. -/
+abbrev OrientationCompatible (o : Manifold.Orientation I M (Fin 2)) :=
+  {J : SmoothAlmostComplexStructure I M // J.IsOrientationCompatible o}
+
+end Compatibility
+
+variable {C : Type*} [TopologicalSpace C] [ChartedSpace H C] [IsManifold I ∞ C]
+  (j : SmoothAlmostComplexStructure I C) {o : Manifold.Orientation I C (Fin 2)}
 
 omit [FiniteDimensional ℝ E] in
 /-- The complex frame `(e, j e)` of a nonzero tangent vector `e` of an almost complex surface `C`,

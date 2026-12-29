@@ -197,7 +197,7 @@ private theorem cliffordMul_eq_bilinearMap (hε : ε' = -ε) {y : B} (v : E y)
           ((associatedLinearIsometryEquiv ℝ F E (EuclideanSpace ℝ (Fin 4)) y).symm v)) φ := by
   obtain ⟨p, φ, rfl⟩ := AssociatedBundle.exists_mk φ
   rw [equivOfEquivariant_symm_apply s p, AssociatedBundle.bilinearMap_mk, cliffordMul_mk,
-    cliffordMulCoord_apply_apply, vectorFrame_apply_eq_repr_symm]
+    cliffordMulCoord_apply_apply, OrthonormalFrameLift.vectorFrame_apply_eq_repr_symm]
 
 variable [ContMDiffFiberBundle ∞ SpinC s.P IB IC]
   (hs : ContMDiff (IB.prod IC) (IB.prod IO) ∞
@@ -209,13 +209,13 @@ variable [ContMDiffFiberBundle ∞ SpinC s.P IB IC]
 /-- **The `Spinᶜ` connection on the half-spinor bundles is Clifford compatible.** Let `∇` be a
 metric connection on the rank-four Riemannian bundle `E`, such as the Levi-Civita connection of a
 Riemannian four-manifold, and let `∇^ω` be the covariant derivative induced on the half-spinor
-bundles `W^ε` of `s` by the `Spinᶜ` connection form `ω` of `∇` and of a connection form `A'` on the
-determinant circle bundle. For Clifford multiplication `c(v) : W^ε → W^{-ε}` by the vectors of `E`,
-and sections `Y` of `E` and `ψ` of `W^ε` differentiable at `x`,
+bundles `W^ε` of `s` by the `Spinᶜ` form `ω` of `∇` and of a one-form `A'`, such as a connection
+form, on the determinant circle bundle. For Clifford multiplication `c(v) : W^ε → W^{-ε}` by the
+vectors of `E`, and sections `Y` of `E` and `ψ` of `W^ε` differentiable at `x`,
 
 `∇^ω_X (c(Y) ψ) = c(∇_X Y) ψ + c(Y) ∇^ω_X ψ`. -/
 theorem covariantDerivative_cliffordMul_connectionForm (hcov : cov.IsMetricCompatible)
-    (hA' : IsConnectionForm A') (hε : ε' = -ε) {Y : ∀ y, E y}
+    (hε : ε' = -ε) {Y : ∀ y, E y}
     {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y} {x : B} (hY : MDiffAt (T% Y) x)
     (hψ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε))
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y (ψ y)) x)
@@ -228,7 +228,7 @@ theorem covariantDerivative_cliffordMul_connectionForm (hcov : cov.IsMetricCompa
           (AssociatedBundle.covariantDerivative
             (s.connectionForm hs (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4))
               hcov) A') ψ x X) := by
-  have h := covariantDerivative_bilinearMap_connectionForm s hs A' (fun _ _ ↦ rfl) cov hcov hA'
+  have h := covariantDerivative_bilinearMap_connectionForm s hs A' (fun _ _ ↦ rfl) cov hcov
     (cliffordMulCoord o hQ b ρ hρ hε) (cliffordMulCoord_smul_smul hε) hY hψ X
   rw [← cliffordMul_eq_bilinearMap, ← cliffordMul_eq_bilinearMap] at h
   rwa [funext fun y ↦ cliffordMul_eq_bilinearMap s hε (Y y) (ψ y)]
@@ -253,7 +253,7 @@ theorem contMDiff_totalSpace_vectorEquiv :
   congr 1
   obtain ⟨p⟩ := s.nonempty_P v.proj
   rw [equivOfEquivariant_symm_apply s p, AssociatedBundle.continuousLinearMap_mk,
-    vectorEquiv_apply s p, vectorFrame_apply_eq_repr_symm]
+    vectorEquiv_apply s p, OrthonormalFrameLift.vectorFrame_apply_eq_repr_symm]
   simp [L]
 
 omit [SigmaCompactSpace B] in

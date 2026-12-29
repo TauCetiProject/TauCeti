@@ -9,6 +9,7 @@ public import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative.Kernel
 
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
+import TauCeti.QuantumGroups.QuantumInteger.Semilinear
 
 /-!
 # The string decomposition of the half algebra and Kashiwara's operators on it
@@ -62,6 +63,12 @@ disjointness (`TauCeti.adjoin_halfGenerator_mul_halfRemoveKer_eq_top`,
   `σᵢ = halfScale χ hχ (χ i)`, since `c θᵢ = (c θᵢ - θᵢ σᵢ c) + θᵢ σᵢ c` is a string decomposition.
 * `TauCeti.halfKashiwaraE_generator_mul_generator`: `halfKashiwaraE (θⱼ θᵢ) = χ i j θⱼ` for
   `j ≠ i`.
+* `TauCeti.halfKashiwaraF_apply_comm`, `TauCeti.halfKashiwaraE_apply_comm`: a linear map that
+  commutes with left multiplication by `θᵢ` and preserves `ker Lᵢ` commutes with the operators.
+* `TauCeti.halfKashiwaraF_mul_generator_of_ne`, `TauCeti.halfKashiwaraE_mul_generator_of_ne`,
+  `TauCeti.halfKashiwaraF_halfRemoveRight`, `TauCeti.halfKashiwaraE_halfRemoveRight`: for `j ≠ i`
+  the operators at `i` commute with right multiplication by `θⱼ` and with the right skew derivative
+  `Rⱼ`.
 
 ## References
 
@@ -404,5 +411,99 @@ theorem halfKashiwaraE_generator_mul_generator {j : I} (hij : i ≠ j) :
     halfKashiwaraE χ hχ i ht hgen (θ j * θ i) = χ i j • θ j := by
   have hj : θ j ∈ halfRemoveKer χ hχ i := by simp [halfRemove_generator, hij]
   rw [halfKashiwaraE_mul_generator ht hgen hj, halfScale_generator]
+
+/-! ### Linear maps that commute with the operators -/
+
+section Comm
+
+variable {G : Module.End K (Half χ hχ)}
+
+/-- A linear map that commutes with left multiplication by `θᵢ` and preserves `ker Lᵢ` commutes with
+`halfKashiwaraF`. -/
+theorem halfKashiwaraF_apply_comm (hG : ∀ x, G (θ i * x) = θ i * G x)
+    (hL : ∀ c ∈ halfRemoveKer χ hχ i, G c ∈ halfRemoveKer χ hχ i) (x : Half χ hχ) :
+    halfKashiwaraF χ hχ i ht hgen (G x) = G (halfKashiwaraF χ hχ i ht hgen x) := by
+  have hd (n : ℕ) (x : Half χ hχ) : G (θ^(n) * x) = θ^(n) * G x := by
+    simpa using G.map_quantumDividedPower_smul (x := θ i) (x' := θ i) hG t n x
+  refine LinearMap.congr_fun (half_linearMap_ext_quantumDividedPower_mul (i := i)
+    (g := halfKashiwaraF χ hχ i ht hgen ∘ₗ G) (g' := G ∘ₗ halfKashiwaraF χ hχ i ht hgen) hgen
+    fun n c hc => ?_) x
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, hd,
+    halfKashiwaraF_quantumDividedPower_mul ht hgen (hL c hc),
+    halfKashiwaraF_quantumDividedPower_mul ht hgen hc, hd]
+
+/-- A linear map that commutes with left multiplication by `θᵢ` and preserves `ker Lᵢ` commutes with
+`halfKashiwaraE`. -/
+theorem halfKashiwaraE_apply_comm (hG : ∀ x, G (θ i * x) = θ i * G x)
+    (hL : ∀ c ∈ halfRemoveKer χ hχ i, G c ∈ halfRemoveKer χ hχ i) (x : Half χ hχ) :
+    halfKashiwaraE χ hχ i ht hgen (G x) = G (halfKashiwaraE χ hχ i ht hgen x) := by
+  have hd (n : ℕ) (x : Half χ hχ) : G (θ^(n) * x) = θ^(n) * G x := by
+    simpa using G.map_quantumDividedPower_smul (x := θ i) (x' := θ i) hG t n x
+  refine LinearMap.congr_fun (half_linearMap_ext_quantumDividedPower_mul (i := i)
+    (g := halfKashiwaraE χ hχ i ht hgen ∘ₗ G) (g' := G ∘ₗ halfKashiwaraE χ hχ i ht hgen) hgen
+    fun n c hc => ?_) x
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, hd]
+  cases n with
+  | zero =>
+    simp [halfKashiwaraE_eq_zero_of_mem_halfRemoveKer ht hgen hc,
+      halfKashiwaraE_eq_zero_of_mem_halfRemoveKer ht hgen (hL c hc)]
+  | succ n =>
+    rw [halfKashiwaraE_quantumDividedPower_succ_mul ht hgen (hL c hc),
+      halfKashiwaraE_quantumDividedPower_succ_mul ht hgen hc, hd]
+
+end Comm
+
+/-! ### Different indices -/
+
+section Ne
+
+variable {j : I} (hij : i ≠ j)
+include hij
+
+/-- For `i ≠ j`, `halfKashiwaraF` at `i` commutes with right multiplication by `θⱼ`. -/
+theorem halfKashiwaraF_mul_generator_of_ne (x : Half χ hχ) :
+    halfKashiwaraF χ hχ i ht hgen (x * θ j) = halfKashiwaraF χ hχ i ht hgen x * θ j :=
+  halfKashiwaraF_apply_comm ht hgen (G := LinearMap.mulRight K (θ j)) (fun _ => mul_assoc _ _ _)
+    (fun _ hc => mul_mem hc (by simp [hij])) x
+
+/-- For `i ≠ j`, `halfKashiwaraE` at `i` commutes with right multiplication by `θⱼ`. -/
+theorem halfKashiwaraE_mul_generator_of_ne (x : Half χ hχ) :
+    halfKashiwaraE χ hχ i ht hgen (x * θ j) = halfKashiwaraE χ hχ i ht hgen x * θ j :=
+  halfKashiwaraE_apply_comm ht hgen (G := LinearMap.mulRight K (θ j)) (fun _ => mul_assoc _ _ _)
+    (fun _ hc => mul_mem hc (by simp [hij])) x
+
+/-- For `i ≠ j`, `halfKashiwaraF` at `i` commutes with the right skew derivative `Rⱼ`. -/
+theorem halfKashiwaraF_halfRemoveRight (x : Half χ hχ) :
+    halfKashiwaraF χ hχ i ht hgen (halfRemoveRight χ hχ j x) =
+      halfRemoveRight χ hχ j (halfKashiwaraF χ hχ i ht hgen x) :=
+  halfKashiwaraF_apply_comm ht hgen (fun x => by simp [halfRemoveRight_mul, hij.symm])
+    (fun c hc => by
+      rw [mem_halfRemoveKer] at hc ⊢
+      rw [halfRemove_halfRemoveRight, hc, map_zero]) x
+
+/-- For `i ≠ j`, `halfKashiwaraE` at `i` commutes with the right skew derivative `Rⱼ`. -/
+theorem halfKashiwaraE_halfRemoveRight (x : Half χ hχ) :
+    halfKashiwaraE χ hχ i ht hgen (halfRemoveRight χ hχ j x) =
+      halfRemoveRight χ hχ j (halfKashiwaraE χ hχ i ht hgen x) :=
+  halfKashiwaraE_apply_comm ht hgen (fun x => by simp [halfRemoveRight_mul, hij.symm])
+    (fun c hc => by
+      rw [mem_halfRemoveKer] at hc ⊢
+      rw [halfRemove_halfRemoveRight, hc, map_zero]) x
+
+/-- For `i ≠ j`, `halfKashiwaraF` at `i` preserves `ker Rⱼ`. -/
+theorem halfKashiwaraF_mem_halfRemoveRightKer {c : Half χ hχ}
+    (hc : c ∈ halfRemoveRightKer χ hχ j) :
+    halfKashiwaraF χ hχ i ht hgen c ∈ halfRemoveRightKer χ hχ j := by
+  rw [mem_halfRemoveRightKer] at hc ⊢
+  rw [← halfKashiwaraF_halfRemoveRight _ _ hij, hc, map_zero]
+
+/-- For `i ≠ j`, `halfKashiwaraE` at `i` preserves `ker Rⱼ`. -/
+theorem halfKashiwaraE_mem_halfRemoveRightKer {c : Half χ hχ}
+    (hc : c ∈ halfRemoveRightKer χ hχ j) :
+    halfKashiwaraE χ hχ i ht hgen c ∈ halfRemoveRightKer χ hχ j := by
+  rw [mem_halfRemoveRightKer] at hc ⊢
+  rw [← halfKashiwaraE_halfRemoveRight _ _ hij, hc, map_zero]
+
+end Ne
 
 end TauCeti

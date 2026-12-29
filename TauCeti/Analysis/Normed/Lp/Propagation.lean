@@ -74,6 +74,29 @@ theorem edist_le_propagation {x y : X} {v : E x} (hv : T (lp.single p x v) y ≠
     edist x y ≤ T.propagation :=
   le_of_not_gt fun h => hv (propagation_le_iff.mp le_rfl x y v h)
 
+/-- The extended diameter bounds the propagation of every operator on the sum. -/
+theorem propagation_le_ediam (T : lp E p →L[𝕜] lp E p) :
+    T.propagation ≤ Metric.ediam (Set.univ : Set X) := by
+  simp only [propagation, Metric.ediam, Set.mem_univ, iSup_true, iSup_le_iff]
+  exact fun x y _ => le_iSup_of_le x (le_iSup_of_le y le_rfl)
+
+/-- For a constant nontrivial fibre the diameter bound is sharp. Copying one coordinate
+to another realizes a nonzero block for each ordered pair of indices. -/
+theorem iSup_propagation_eq_ediam (𝕜 X H : Type*) [NormedField 𝕜] [EDist X]
+    [NormedAddCommGroup H] [NormedSpace 𝕜 H] [Nontrivial H]
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    (⨆ T : lp (fun _ : X => H) p →L[𝕜] lp (fun _ : X => H) p, T.propagation) =
+      Metric.ediam (Set.univ : Set X) := by
+  classical
+  refine le_antisymm (iSup_le propagation_le_ediam) ?_
+  simp only [Metric.ediam, iSup_le_iff]
+  intro x _ y _
+  obtain ⟨v, hv⟩ := exists_ne (0 : H)
+  let T := (lp.singleContinuousLinearMap 𝕜 (fun _ : X => H) p y).comp
+    (lp.evalCLM 𝕜 (fun _ : X => H) p x)
+  refine le_iSup_of_le T (edist_le_propagation (v := v) ?_)
+  simpa [T] using hv
+
 open Classical in
 /-- Blocks at distances strictly greater than the propagation vanish. -/
 theorem apply_lp_single_eq_zero_of_propagation_lt {x y : X} (v : E x)
