@@ -333,6 +333,14 @@ theorem pointCoeffEquiv_symm_pointCoeffBaseChange_left (P : A.PointCoeff L) :
       Spec.map (CommRingCat.ofHom τ.toRingHom) ≫ ((A.pointCoeffEquiv L).symm P).toMul.left :=
   Points.toMul_map_left (τ.restrictScalars K) _
 
+/-- **`A(Lˢ) → A(Mˢ)` is injective.** -/
+theorem pointCoeffBaseChange_injective : Function.Injective (A.pointCoeffBaseChange τ) :=
+  fun P Q hPQ ↦ by
+    obtain ⟨P, rfl⟩ := (A.pointCoeffEquiv L).surjective P
+    obtain ⟨Q, rfl⟩ := (A.pointCoeffEquiv L).surjective Q
+    rw [pointCoeffBaseChange_pointCoeffEquiv, pointCoeffBaseChange_pointCoeffEquiv] at hPQ
+    rw [Points.map_injective _ ((A.pointCoeffEquiv M).injective hPQ)]
+
 /-- **`A(Lˢ) → A(Mˢ)` is equivariant** along the map `G_M → G_L` attached to `τ`. -/
 @[simp]
 theorem pointCoeffBaseChange_smul (g : AbsoluteGaloisGroup M) (P : A.PointCoeff L) :
@@ -445,6 +453,13 @@ theorem ker_pointCoeffMap_mulBy (n : ℤ) :
   rw [AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass, pointCoeffMap_mulBy]
   exact (Submodule.mem_torsionBy_iff n P).symm
 
+/-- If `φ ≫ ψ = [n]`, the kernel of `φ` on `A(Lˢ)` is killed by `n`. -/
+theorem zsmul_coe_kerCoeff_eq_zero {ψ : B ⟶ A} {n : ℤ} (h : φ ≫ ψ = mulBy A n)
+    (P : KerCoeff L φ) : n • (P : A.PointCoeff L) = 0 := by
+  have hP : pointCoeffMap L φ (P : A.PointCoeff L) = 0 := P.property
+  rw [← pointCoeffMap_mulBy, ← h, pointCoeffMap_comp, DistribMulActionHom.comp_apply, hP,
+    map_zero]
+
 variable [Algebra L M] [IsScalarTower K L M] (τ : SeparableClosure L →ₐ[L] SeparableClosure M)
 
 variable (φ) in
@@ -460,6 +475,11 @@ def kerCoeffBaseChange : KerCoeff L φ →+ KerCoeff M φ :=
 theorem coe_kerCoeffBaseChange (P : KerCoeff L φ) :
     (kerCoeffBaseChange φ τ P : A.PointCoeff M) = A.pointCoeffBaseChange τ P :=
   (rfl)
+
+/-- `A(Lˢ)[φ] → A(Mˢ)[φ]` is injective. -/
+theorem kerCoeffBaseChange_injective : Function.Injective (kerCoeffBaseChange φ τ) :=
+  fun P Q hPQ ↦ Subtype.ext <| A.pointCoeffBaseChange_injective τ <| by
+    rw [← coe_kerCoeffBaseChange, ← coe_kerCoeffBaseChange, hPQ]
 
 /-- `A(Lˢ)[φ] → A(Mˢ)[φ]` is equivariant along the map `G_M → G_L` attached to `τ`. -/
 @[simp]
