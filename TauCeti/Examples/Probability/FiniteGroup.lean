@@ -8,12 +8,11 @@ module
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.Perm
 public import TauCeti.Probability.FiniteGroup.ConjInvariant
 public import TauCeti.Probability.FiniteGroup.Convergence
-import Mathlib.Data.Fintype.Perm
 import Mathlib.GroupTheory.Perm.Closure
-import Mathlib.GroupTheory.Perm.Cycle.Type
-import Mathlib.GroupTheory.Perm.Fin
 import Mathlib.GroupTheory.SpecificGroups.Alternating
-import TauCeti.Algebra.Group.Conj.OddOrder
+import TauCeti.GroupTheory.Perm.Fin
+import TauCeti.GroupTheory.Perm.FinThree.Basic
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
@@ -36,9 +35,10 @@ for the upper bound lemma of Diaconis and Shahshahani.
   positive time `t`.
 * **The hypotheses of the upper bound lemma for class functions.** For the point mass at a
   transposition of `S₃`, which is not constant on conjugacy classes, the two sides of Plancherel's
-  identity for convolution powers are `5` and `1`. On the cyclic group of order `3`, with the point
-  mass at a generator, the identity reads `2 = 2`, while without the modulus the right side would be
-  `-1`, and replacing `h k⁻¹` by `h k` in the Plancherel sum would also give `-1`.
+  identity for convolution powers are `5` and `1` at `t = 1`. On the cyclic group of order `3`, with
+  the point mass at a generator, the identity at `t = 1` reads `2 = 2`, while without the modulus
+  the right side would be `-1`, and replacing `h k⁻¹` by `h k` in the Plancherel sum would also give
+  `-1`.
 
 ## References
 
@@ -58,7 +58,7 @@ section General
 
 variable {G : Type*} [Group G] [Fintype G] [MeasurableSpace G] [MeasurableSingletonClass G]
 
-/-! ### Point masses, the uniform law and the trivial group -/
+/-! ### Point masses and the trivial group -/
 
 /-- The walk driven by a point mass is at distance `1 - 1/|G|` from the uniform law at every
 time. -/
@@ -71,28 +71,8 @@ example (g : G) (t : ℕ) :
 /-- On the trivial group every distance to the uniform law is `0`. -/
 example [Subsingleton G] (μ : Measure G) [IsProbabilityMeasure μ] (t : ℕ) :
     tvDist (μ.mconvolutionPower t) (uniformOfFinset univ) / 2 = 0 := by
-  rw [tvDist_eq_tsum_abs_singleton, tsum_fintype]
-  have h (ν : Measure G) [IsProbabilityMeasure ν] (g : G) : ν.real {g} = 1 := by
-    rw [(Set.singleton_nonempty g).eq_univ, probReal_univ]
-  simp [h]
-
-/-- The Plancherel sum of the uniform law is `0`. -/
-example : plancherelSum (uniformOfFinset (univ : Finset G)) = 0 := by
-  rw [← card_mul_sum_sq_sub_inv_card_eq_plancherelSum]
-  simp [measureReal_def]
-
-omit [Group G] in
-/-- The Fourier coefficient of a point mass at `g` is the value of the character at `g`. -/
-theorem sum_dirac_mul (g : G) (f : G → ℂ) : ∑ x, ((dirac g).real {x} : ℂ) * f x = f g := by
-  classical
-  rw [sum_eq_single g (fun x _ hx ↦ by simp [measureReal_def, hx.symm]) (by simp)]
-  simp [measureReal_def]
-
-/-- The Plancherel sum of a point mass is `|G| - 1`. -/
-theorem plancherelSum_dirac (g : G) : plancherelSum (dirac g) = Fintype.card G - 1 := by
-  classical
-  rw [plancherelSum_eq_card_mul_sum_sq_sub_sq]
-  simp [measureReal_def, Set.indicator_apply, apply_ite ENNReal.toReal]
+  rw [eq_dirac_of_subsingleton (μ.mconvolutionPower t) 1,
+    eq_dirac_of_subsingleton (uniformOfFinset univ) 1, tvDist_self, zero_div]
 
 open scoped Classical in
 /-- For the point mass at `1`, Plancherel's identity says that the squares of the degrees of the
@@ -101,7 +81,8 @@ example : ∑ i with irreducibleCharacter (G := G) ℂ i ≠ 1, (characterDegree
     Fintype.card G - 1 := by
   rw [← plancherelSum_dirac 1, plancherelSum_def]
   refine sum_congr rfl fun i _ ↦ ?_
-  simp_rw [Complex.ofReal_mul, mul_assoc, ← mul_sum, sum_dirac_mul]
+  simp_rw [Complex.ofReal_mul, mul_assoc, ← mul_sum, ← Complex.real_smul,
+    ← integral_fintype .of_finite, integral_dirac]
   simp [sq]
 
 end General
@@ -114,16 +95,22 @@ section Transpositions
 noncomputable def transpositionLaw : Measure (Perm (Fin 3)) :=
   uniformOn (({swap 0 1, swap 0 2, swap 1 2} : Finset (Perm (Fin 3))) : Set (Perm (Fin 3)))
 
+/-- `transpositionLaw` is the uniform law on the set of the three transpositions. -/
+theorem transpositionLaw_def : transpositionLaw =
+    uniformOn (({swap 0 1, swap 0 2, swap 1 2} : Finset (Perm (Fin 3))) : Set (Perm (Fin 3))) :=
+  (rfl)
+
 instance : IsProbabilityMeasure transpositionLaw :=
   isProbabilityMeasure_uniformOn (Finset.finite_toSet _) (by simp)
 
 /-- The transpositions of `S₃` are its odd permutations, so each odd permutation has mass `1/3`. -/
-theorem transpositionLaw_real_singleton (σ : Perm (Fin 3)) :
+@[simp]
+theorem _root_.Equiv.Perm.transpositionLaw_real_singleton (σ : Perm (Fin 3)) :
     transpositionLaw.real {σ} = if Perm.sign σ = -1 then 1 / 3 else 0 := by
   have h : σ ∈ ({swap 0 1, swap 0 2, swap 1 2} : Finset (Perm (Fin 3))) ↔ Perm.sign σ = -1 := by
     decide +revert
   have h3 : #({swap 0 1, swap 0 2, swap 1 2} : Finset (Perm (Fin 3))) = 3 := by decide
-  rw [transpositionLaw, measureReal_def, uniformOn_coe_finset_apply_singleton, h3]
+  rw [transpositionLaw_def, measureReal_def, uniformOn_coe_finset_apply_singleton, h3]
   simp only [h]
   split_ifs <;> simp
 
@@ -136,7 +123,7 @@ theorem transpositionLaw_mconvolutionPower_real_singleton {t : ℕ} (ht : t ≠ 
   obtain ⟨t, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero ht
   clear ht
   induction t generalizing σ with
-  | zero => simpa using transpositionLaw_real_singleton σ
+  | zero => simp
   | succ t ih =>
     have hcard (e : ℤˣ) : #{x : Perm (Fin 3) | Perm.sign x = e} = 3 := by decide +revert
     have hterm (x : Perm (Fin 3)) :
@@ -144,7 +131,7 @@ theorem transpositionLaw_mconvolutionPower_real_singleton {t : ℕ} (ht : t ≠ 
             transpositionLaw.real {x⁻¹ * σ} =
           if Perm.sign x = (-1) ^ (t + 1) then
             if Perm.sign σ = (-1) ^ (t + 1 + 1) then 1 / 9 else 0 else 0 := by
-      rw [ih, transpositionLaw_real_singleton, Perm.sign_mul, Perm.sign_inv]
+      rw [ih, Perm.transpositionLaw_real_singleton, Perm.sign_mul, Perm.sign_inv]
       by_cases hx : Perm.sign x = (-1) ^ (t + 1)
       · have : (-1) ^ (t + 1) * Perm.sign σ = -1 ↔ Perm.sign σ = (-1) ^ (t + 1 + 1) := by
           rw [← Int.units_inv_eq_self ((-1) ^ (t + 1)), inv_mul_eq_iff_eq_mul, ← pow_succ]
@@ -179,7 +166,7 @@ example :
         atTop (𝓝 0) := by
   have hS : {σ | transpositionLaw {σ} ≠ 0} = {σ | Perm.sign σ = -1} := by
     ext σ
-    have := transpositionLaw_real_singleton σ
+    have := Perm.transpositionLaw_real_singleton σ
     rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, ← measureReal_ne_zero_iff, this]
     simp
   rw [hS]
@@ -202,8 +189,8 @@ theorem sum_characterDegree_sq_mul_transpositionLaw {t : ℕ} (ht : t ≠ 0) :
       ‖(∑ σ, (transpositionLaw.real {σ} : ℂ) * irreducibleCharacter ℂ i σ) /
         irreducibleCharacter ℂ i 1‖ ^ (2 * t) = 1 := by
   have hμ (σ τ : Perm (Fin 3)) : transpositionLaw {τ * σ * τ⁻¹} = transpositionLaw {σ} := by
-    rw [← measureReal_eq_measureReal_iff, transpositionLaw_real_singleton,
-      transpositionLaw_real_singleton]
+    rw [← measureReal_eq_measureReal_iff, Perm.transpositionLaw_real_singleton,
+      Perm.transpositionLaw_real_singleton]
     rw [Perm.sign_mul, Perm.sign_mul, Perm.sign_inv, mul_right_comm, Int.units_mul_self, one_mul]
   rw [← card_mul_sum_sq_mconvolutionPower_sub_inv_card_eq _ hμ]
   have hterm (σ : Perm (Fin 3)) : ((transpositionLaw.mconvolutionPower t).real {σ} -
@@ -223,14 +210,20 @@ section SwapAndCycle
 noncomputable def swapCycleLaw : Measure (Perm (Fin 3)) :=
   uniformOn (({swap 0 1, finRotate 3} : Finset (Perm (Fin 3))) : Set (Perm (Fin 3)))
 
+/-- `swapCycleLaw` is the uniform law on the set of `(0 1)` and `(0 1 2)`. -/
+theorem swapCycleLaw_def : swapCycleLaw =
+    uniformOn (({swap 0 1, finRotate 3} : Finset (Perm (Fin 3))) : Set (Perm (Fin 3))) :=
+  (rfl)
+
 instance : IsProbabilityMeasure swapCycleLaw :=
   isProbabilityMeasure_uniformOn (Finset.finite_toSet _) (by simp)
 
 /-- `swapCycleLaw` gives mass `1/2` to `(0 1)` and to `(0 1 2)`. -/
-theorem swapCycleLaw_real_singleton (σ : Perm (Fin 3)) :
+@[simp]
+theorem _root_.Equiv.Perm.swapCycleLaw_real_singleton (σ : Perm (Fin 3)) :
     swapCycleLaw.real {σ} = if σ = swap 0 1 ∨ σ = finRotate 3 then 1 / 2 else 0 := by
   have h2 : #({swap 0 1, finRotate 3} : Finset (Perm (Fin 3))) = 2 := by decide
-  rw [swapCycleLaw, measureReal_def, uniformOn_coe_finset_apply_singleton, h2]
+  rw [swapCycleLaw_def, measureReal_def, uniformOn_coe_finset_apply_singleton, h2]
   simp only [mem_insert, mem_singleton]
   split_ifs <;> simp
 
@@ -238,7 +231,7 @@ theorem swapCycleLaw_real_singleton (σ : Perm (Fin 3)) :
 theorem setOf_swapCycleLaw_ne_zero :
     {σ | swapCycleLaw {σ} ≠ 0} = {finRotate 3, swap 0 1} := by
   ext σ
-  rw [Set.mem_ofPred_eq, ← measureReal_ne_zero_iff, swapCycleLaw_real_singleton]
+  rw [Set.mem_ofPred_eq, ← measureReal_ne_zero_iff, Perm.swapCycleLaw_real_singleton]
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
   split_ifs with h <;> grind
 
@@ -259,19 +252,15 @@ theorem tendsto_tvDist_swapCycleLaw :
     rintro σ ⟨a, b, hab, rfl⟩
     obtain ⟨τ, hτ⟩ := isConj_iff.1 (Perm.isConj_swap (show (1 : Fin 3) ≠ 2 by decide) hab)
     exact hτ ▸ hN.conj_mem _ h τ
-  have hH : Subgroup.zpowers (swap (1 : Fin 3) 2) ≠ ⊤ := fun h ↦ by
-    have := Nat.card_zpowers (swap (1 : Fin 3) 2)
-    rw [h, Subgroup.card_top, Nat.card_eq_fintype_card, Fintype.card_perm,
-      Perm.IsSwap.orderOf ⟨1, 2, by decide, rfl⟩] at this
-    norm_num [Nat.factorial] at this
+  have hH : ¬ (Subgroup.zpowers (swap (1 : Fin 3) 2)).Normal := by
+    simpa [stabilizer_perm_fin_three_eq_zpowers] using not_normal_stabilizer_perm_fin_three 0
   have hmem := Subgroup.mem_zpowers (swap (1 : Fin 3) 2)
-  refine ⟨?_, hH, fun hN ↦ hH (htop hN hmem), ?_⟩
+  refine ⟨?_, fun h ↦ hH (h ▸ inferInstance), hH, ?_⟩
   · rw [setOf_swapCycleLaw_ne_zero, Set.insert_subset_iff, Set.singleton_subset_iff]
     exact ⟨Set.mem_smul_set.2 ⟨_, hmem, hcycle⟩, Set.mem_smul_set.2 ⟨1, one_mem _, mul_one _⟩⟩
   · rw [tendsto_tvDist_mconvolutionPower_iff, setOf_swapCycleLaw_ne_zero]
     refine ⟨?_, fun N hN hNt g hg ↦ hNt (htop hN ?_)⟩
-    · simpa using Perm.closure_cycle_adjacent_swap (σ := finRotate 3) isCycle_finRotate
-        (by decide) 0
+    · exact closure_finRotate_swap_eq_top
     · rw [Set.insert_subset_iff, Set.singleton_subset_iff, Set.mem_smul_set_iff_inv_smul_mem,
         Set.mem_smul_set_iff_inv_smul_mem] at hg
       have h := N.mul_mem (N.inv_mem hg.2) hg.1
@@ -299,7 +288,7 @@ theorem swapCycleLaw_mconvolutionPower_real_singleton {t : ℕ} (ht : t ≠ 0) (
   clear ht
   induction t generalizing σ with
   | zero =>
-    rw [zero_add, mconvolutionPower_one, swapCycleLaw_real_singleton]
+    rw [zero_add, mconvolutionPower_one, Perm.swapCycleLaw_real_singleton]
     split_ifs <;> norm_num
   | succ t ih =>
     -- The last step is `(0 1)` or `(0 1 2)`, with probability `1/2` each.
@@ -312,7 +301,7 @@ theorem swapCycleLaw_mconvolutionPower_real_singleton {t : ℕ} (ht : t ≠ 0) (
       rw [measureReal_mconv_singleton,
         ← ((Equiv.inv (Perm (Fin 3))).trans (Equiv.mulLeft σ)).sum_comp]
       simp only [Equiv.trans_apply, Equiv.inv_apply, Equiv.coe_mulLeft, mul_inv_rev, inv_inv,
-        inv_mul_cancel_right, swapCycleLaw_real_singleton, mul_ite, mul_zero]
+        inv_mul_cancel_right, Perm.swapCycleLaw_real_singleton, mul_ite, mul_zero]
       rw [← sum_filter, hfilter, sum_pair hne]
       ring
     have hsum' := congrArg (Int.cast : ℤ → ℝ) (swapCycle_weight_add σ)
@@ -352,54 +341,6 @@ end SwapAndCycle
 
 /-! ### The hypotheses of the upper bound lemma for class functions -/
 
-section Characters
-
-variable {G : Type*} [Group G] [Fintype G] [MeasurableSpace G] [MeasurableSingletonClass G]
-
-omit [MeasurableSpace G] [MeasurableSingletonClass G] in
-open scoped Classical in
-/-- If the conjugacy class of `g` is not real, that is, if `g` is not conjugate to its inverse, the
-squares `χ(g)²` over the nontrivial irreducible characters sum to `-1`. -/
-theorem sum_irreducibleCharacter_sq_of_not_isRealClass {g : G}
-    (hg : ¬ IsRealClass (ConjClasses.mk g)) :
-    ∑ i with irreducibleCharacter (G := G) ℂ i ≠ 1, irreducibleCharacter ℂ i g ^ 2 = -1 := by
-  have h := sum_characterTable_sq (k := ℂ) (ConjClasses.mk g)
-  rw [ite_eq_right hg] at h
-  simp only [characterTable_apply] at h
-  rw [sum_irreducibleCharacter_ne_one fun χ ↦ χ g ^ 2, h]
-  simp
-
-open scoped Classical in
-/-- **Plancherel's identity for a point mass, compared with the class function form.** At time `1`
-the left side of Plancherel's identity for the convolution powers of the point mass at `g` is
-`|G| - 1`, while the sum over the characters is `|G| / |C| - 1` for the conjugacy class `C` of `g`.
-So the class function form fails when `C` has more than one element. -/
-theorem sum_characterDegree_sq_mul_dirac (g : G) :
-    (Fintype.card G : ℝ) * ∑ x, (((dirac g).mconvolutionPower 1).real {x} -
-        (Fintype.card G : ℝ)⁻¹) ^ 2 = Fintype.card G - 1 ∧
-      ∑ i with irreducibleCharacter (G := G) ℂ i ≠ 1, (characterDegree ℂ i : ℝ) ^ 2 *
-        ‖(∑ x, ((dirac g).real {x} : ℂ) * irreducibleCharacter ℂ i x) /
-          irreducibleCharacter ℂ i 1‖ ^ (2 * 1) =
-        Nat.card G / Nat.card (ConjClasses.mk g).carrier - 1 := by
-  constructor
-  · rw [mconvolutionPower_one]
-    apply Complex.ofReal_injective
-    rw [card_mul_sum_sq_sub_inv_card_eq_plancherelSum, plancherelSum_dirac]
-    push_cast
-    rfl
-  · have hnorm := sum_norm_characterTable_sq (ConjClasses.mk g)
-    simp only [characterTable_apply] at hnorm
-    have h := sum_irreducibleCharacter_ne_one (G := G) fun χ ↦ ‖χ g‖ ^ 2
-    rw [hnorm, Pi.one_apply, norm_one, one_pow] at h
-    rw [← h]
-    refine sum_congr rfl fun i _ ↦ ?_
-    have hd : (characterDegree (G := G) ℂ i : ℝ) ≠ 0 :=
-      Nat.cast_ne_zero.2 (characterDegree_pos ℂ i).ne'
-    rw [sum_dirac_mul, irreducibleCharacter_one, norm_div, Complex.norm_natCast, mul_one, div_pow,
-      mul_div_cancel₀ _ (pow_ne_zero 2 hd)]
-
-end Characters
-
 open scoped Classical in
 /-- **Constancy on conjugacy classes is needed.** For the point mass at a transposition of `S₃` and
 `t = 1`, the two sides of Plancherel's identity for convolution powers are `5` and `1`. -/
@@ -410,11 +351,9 @@ example :
       ∑ i with irreducibleCharacter (G := Perm (Fin 3)) ℂ i ≠ 1, (characterDegree ℂ i : ℝ) ^ 2 *
         ‖(∑ x, ((dirac (swap (0 : Fin 3) 1)).real {x} : ℂ) * irreducibleCharacter ℂ i x) /
           irreducibleCharacter ℂ i 1‖ ^ (2 * 1) = 1 := by
-  have hC : Nat.card (ConjClasses.mk (swap (0 : Fin 3) 1)).carrier = 3 := by
-    rw [Nat.card_eq_fintype_card]
-    decide
   obtain ⟨h1, h2⟩ := sum_characterDegree_sq_mul_dirac (swap (0 : Fin 3) 1)
-  rw [h1, h2, hC, Nat.card_eq_fintype_card, Fintype.card_perm]
+  rw [h1, h2, card_carrier_conjClasses_mk_swap_perm_fin_three, Nat.card_eq_fintype_card,
+    Fintype.card_perm]
   norm_num [Nat.factorial]
 
 /-! ### Cyclic groups of order `2` and `3` -/
@@ -439,13 +378,6 @@ example (hG : Fintype.card G = 3) (g : G) :
   rw [plancherelSum_dirac, tvDist_dirac_left, hG]
   norm_num [measureReal_def, hG]
 
-omit [Fintype G] [MeasurableSpace G] [MeasurableSingletonClass G] in
-/-- A group of order `3` is commutative. -/
-private theorem isMulCommutative_of_card_eq_three (hG : Nat.card G = 3) : IsMulCommutative G := by
-  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-  have : IsCyclic G := isCyclic_of_prime_card hG
-  infer_instance
-
 omit [MeasurableSpace G] [MeasurableSingletonClass G] in
 /-- In a group of order `3` the conjugacy class of an element `g ≠ 1` is not real. -/
 private theorem not_isRealClass_of_card_eq_three (hG : Fintype.card G = 3) {g : G} (hg : g ≠ 1) :
@@ -462,12 +394,13 @@ example (hG : Fintype.card G = 3) {g : G} (hg : g ≠ 1) :
         ‖∑ x, ((dirac g).real {x} : ℂ) * irreducibleCharacter ℂ i x‖ ^ (2 * 1) = 2 ∧
       ∑ i with irreducibleCharacter (G := G) ℂ i ≠ 1,
         (∑ x, ((dirac g).real {x} : ℂ) * irreducibleCharacter ℂ i x) ^ (2 * 1) = -1 := by
-  have := isMulCommutative_of_card_eq_three (Nat.card_eq_fintype_card.trans hG)
+  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
+  have := (isCyclic_of_prime_card (Nat.card_eq_fintype_card.trans hG)).isMulCommutative
   constructor
   · rw [← card_mul_sum_sq_mconvolutionPower_sub_inv_card_eq_of_isMulCommutative,
       (sum_characterDegree_sq_mul_dirac g).1, hG]
     norm_num
-  · simp_rw [sum_dirac_mul]
+  · simp_rw [← Complex.real_smul, ← integral_fintype .of_finite, integral_dirac]
     exact sum_irreducibleCharacter_sq_of_not_isRealClass (not_isRealClass_of_card_eq_three hG hg)
 
 open scoped Classical in
@@ -478,13 +411,16 @@ example (hG : Fintype.card G = 3) {g : G} (hg : g ≠ 1) :
       ∑ i with irreducibleCharacter (G := G) ℂ i ≠ 1, irreducibleCharacter ℂ i 1 *
         ∑ h, ∑ k, (((dirac g).real {h} * (dirac g).real {k} : ℝ) : ℂ) *
           irreducibleCharacter ℂ i (h * k) = -1 := by
-  have := isMulCommutative_of_card_eq_three (Nat.card_eq_fintype_card.trans hG)
+  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
+  have := (isCyclic_of_prime_card (Nat.card_eq_fintype_card.trans hG)).isMulCommutative
   refine ⟨by rw [plancherelSum_dirac, hG]; norm_num, ?_⟩
-  rw [← sum_irreducibleCharacter_sq_of_not_isRealClass (not_isRealClass_of_card_eq_three hG hg)]
+  rw [← sum_irreducibleCharacter_sq_of_not_isRealClass (k := ℂ)
+    (not_isRealClass_of_card_eq_three hG hg)]
   refine sum_congr rfl fun i _ ↦ ?_
   obtain ⟨α, hα⟩ := exists_monoidHom_eq_of_mem_irreducibleCharacters_of_isMulCommutative
     (irreducibleCharacter_mem (G := G) ℂ i)
-  simp_rw [Complex.ofReal_mul, mul_assoc, ← mul_sum, sum_dirac_mul]
+  simp_rw [Complex.ofReal_mul, mul_assoc, ← mul_sum, ← Complex.real_smul,
+    ← integral_fintype .of_finite, integral_dirac]
   simp only [hα, map_one, map_mul, Units.val_one, Units.val_mul, one_mul, sq]
 
 end Cyclic

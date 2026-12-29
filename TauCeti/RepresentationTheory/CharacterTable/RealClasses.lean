@@ -43,8 +43,8 @@ no irreducibility of the dual representation is needed as an input.
   when the `i`-th row is inversion-invariant and `0` otherwise.
 * `TauCeti.sum_characterTable_sq`: the column quantity `∑_i χᵢ(C)²` is `|G| / |C|` when `C` is
   real and `0` otherwise.
-* `TauCeti.sum_norm_characterTable_sq`: over `ℂ`, the squared norm `∑_i |χᵢ(C)|²` of a column is
-  `|G| / |C|` for every class `C`.
+* `TauCeti.sum_irreducibleCharacter_sq_of_not_isRealClass`: if the class of `g` is not real, the
+  squares `χ(g)²` over the nontrivial irreducible characters sum to `-1`.
 * `TauCeti.forall_characterTable_inv_iff`: a row of the table is inversion-invariant exactly when
   the irreducible character it records is, the two being the same condition indexed once by
   conjugacy classes and once by group elements.
@@ -163,18 +163,17 @@ theorem sum_characterTable_sq (C : ConjClasses G) :
     _ = if IsConj g g⁻¹ then (Nat.card G : k) / Nat.card (ConjClasses.mk g).carrier else 0 := h
     _ = _ := if_congr isRealClass_mk_iff.symm rfl rfl
 
-/-- **The squared norm of a column of the complex character table** is `|G| / |C|`, for every class
-`C`. -/
-theorem sum_norm_characterTable_sq {G : Type v} [Group G] [Invertible (Nat.card G : ℂ)]
-    (C : ConjClasses G) :
-    ∑ i : Fin (Nat.card (ConjClasses G)), ‖characterTable ℂ G i C‖ ^ 2 =
-      (Nat.card G : ℝ) / Nat.card C.carrier := by
-  have h := sum_characterTable_mul_conj C C
-  rw [ite_eq_left rfl] at h
-  simp only [Complex.mul_conj, Complex.normSq_eq_norm_sq] at h
-  apply Complex.ofReal_injective
-  push_cast at h ⊢
-  exact h
+/-- If the conjugacy class of `g` is not real, that is, if `g` is not conjugate to its inverse, the
+squares `χ(g)²` over the nontrivial irreducible characters sum to `-1`. -/
+theorem sum_irreducibleCharacter_sq_of_not_isRealClass
+    [DecidablePred fun i => irreducibleCharacter (G := G) k i ≠ 1] {g : G}
+    (hg : ¬ IsRealClass (ConjClasses.mk g)) :
+    ∑ i with irreducibleCharacter (G := G) k i ≠ 1, irreducibleCharacter k i g ^ 2 = -1 := by
+  have h := sum_characterTable_sq (k := k) (ConjClasses.mk g)
+  rw [ite_eq_right hg] at h
+  simp only [characterTable_apply] at h
+  rw [sum_irreducibleCharacter_ne_one k fun χ ↦ χ g ^ 2, h]
+  simp
 
 end Columns
 

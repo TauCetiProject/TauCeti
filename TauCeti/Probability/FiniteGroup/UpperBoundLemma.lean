@@ -36,14 +36,15 @@ distance of a random walk on `G` to the uniform law is controlled.
 
 ## Main results
 
-* `TauCeti.sum_irreducibleCharacter_ne_one`: a sum over the nontrivial irreducible characters is the
-  sum over all of them, less the term of the trivial character.
 * `MeasureTheory.Measure.plancherelSum_def`: the Plancherel sum as a sum over the nontrivial
   irreducible characters.
 * `MeasureTheory.Measure.plancherelSum_eq_card_mul_sum_sq_sub_sq`: for every measure,
   `plancherelSum ν = |G| ∑_g ν(g)² − (∑_g ν(g))²`.
 * `MeasureTheory.Measure.card_mul_sum_sq_sub_inv_card_eq_plancherelSum`: **Plancherel's identity**
   `|G| ∑_g (ν(g) − 1/|G|)² = plancherelSum ν` for a probability measure.
+* `MeasureTheory.Measure.plancherelSum_dirac`,
+  `MeasureTheory.Measure.plancherelSum_uniformOfFinset_univ`: the Plancherel sum is `|G| − 1` for a
+  point mass and `0` for the uniform law.
 * `MeasureTheory.Measure.four_mul_sq_tvDist_div_two_le_re_plancherelSum`: the **upper bound
   lemma** `4 (tvDist ν U / 2)² ≤ Re (plancherelSum ν)` for a probability measure.
 
@@ -61,21 +62,6 @@ distance of a random walk on `G` to the uniform law is controlled.
 public section
 
 open Finset
-
-/-- A sum over the nontrivial irreducible complex characters is the sum over all of them, less the
-term of the trivial character. -/
-theorem TauCeti.sum_irreducibleCharacter_ne_one {G M : Type*} [Group G]
-    [Invertible (Nat.card G : ℂ)] [AddCommGroup M]
-    [DecidablePred fun i => irreducibleCharacter (G := G) ℂ i ≠ 1] (F : (G → ℂ) → M) :
-    ∑ i with irreducibleCharacter (G := G) ℂ i ≠ 1, F (irreducibleCharacter ℂ i) =
-      ∑ i, F (irreducibleCharacter (G := G) ℂ i) - F 1 := by
-  classical
-  obtain ⟨i₀, hi₀⟩ := exists_irreducibleCharacter_eq_one ℂ G
-  replace hi₀ : irreducibleCharacter ℂ i₀ = 1 := hi₀
-  have h : ({i | irreducibleCharacter (G := G) ℂ i ≠ 1} : Finset _) = univ.erase i₀ := by
-    ext i
-    simp [← hi₀, (irreducibleCharacter_injective (G := G) ℂ).eq_iff]
-  rw [h, sum_erase_eq_sub (mem_univ i₀), hi₀]
 
 namespace MeasureTheory.Measure
 
@@ -110,13 +96,20 @@ theorem plancherelSum_eq_card_mul_sum_sq_sub_sq (ν : Measure G) :
   set a : G → ℂ := fun g => (ν.real {g} : ℂ) with ha
   have hall := TauCeti.sum_characterDegree_mul_sum_sum_mul_irreducibleCharacter_mul_inv a a
   simp only [← TauCeti.irreducibleCharacter_one] at hall
-  rw [plancherelSum_def, TauCeti.sum_irreducibleCharacter_ne_one fun χ =>
+  rw [plancherelSum_def, TauCeti.sum_irreducibleCharacter_ne_one ℂ fun χ =>
     χ 1 * ∑ h, ∑ k, ((ν.real {h} * ν.real {k} : ℝ) : ℂ) * χ (h * k⁻¹)]
   simp only [Complex.ofReal_mul]
   rw [hall]
   simp [ha, sq, sum_mul_sum, Nat.card_eq_fintype_card]
 
 variable [MeasurableSingletonClass G]
+
+/-- The Plancherel sum of a point mass is `|G| - 1`. -/
+@[simp]
+theorem plancherelSum_dirac (g : G) : plancherelSum (dirac g) = Fintype.card G - 1 := by
+  classical
+  rw [plancherelSum_eq_card_mul_sum_sq_sub_sq]
+  simp [measureReal_def, Set.indicator_apply, apply_ite ENNReal.toReal]
 
 /-- **Plancherel's identity** for a probability measure `ν` on a finite group: `|G|` times the
 squared `ℓ²` distance `∑_g (ν(g) − 1/|G|)²` from `ν` to the uniform law is the Plancherel sum. -/
@@ -131,6 +124,13 @@ theorem card_mul_sum_sq_sub_inv_card_eq_plancherelSum (ν : Measure G) [IsProbab
     card_univ, nsmul_eq_mul]
   field_simp
   ring
+
+/-- The Plancherel sum of the uniform law is `0`. -/
+@[simp]
+theorem plancherelSum_uniformOfFinset_univ :
+    plancherelSum (uniformOfFinset (univ : Finset G)) = 0 := by
+  rw [← card_mul_sum_sq_sub_inv_card_eq_plancherelSum]
+  simp [measureReal_def]
 
 /-- **The upper bound lemma** of Diaconis and Shahshahani: for a probability measure `ν` on a
 finite group, `4 ‖ν − U‖² ≤ Re (plancherelSum ν)`, where `U` is the uniform law and

@@ -42,7 +42,10 @@ group every measure is constant on conjugacy classes and every `χ(1)` is `1`, s
 (`MeasureTheory.Measure.card_mul_sum_sq_mconvolutionPower_sub_inv_card_eq_of_isMulCommutative`).
 The modulus
 `|r_χ|` is needed: `r_χ` need not be real, and on the cyclic group of order `3` with `μ` the point
-mass at a generator the squares `r_χ²` of the two nontrivial characters sum to `-1`.
+mass at a generator the squares `r_χ²` of the two nontrivial characters sum to `-1`. Constancy on
+conjugacy classes is needed too: for the point mass at `g` and `t = 1` the two sides of the identity
+are `|G| − 1` and `|G| / |C| − 1`, where `C` is the conjugacy class of `g`
+(`MeasureTheory.Measure.sum_characterDegree_sq_mul_dirac`).
 
 ## References
 
@@ -213,5 +216,36 @@ theorem card_mul_sum_sq_mconvolutionPower_sub_inv_card_eq_of_isMulCommutative
   have hd : TauCeti.characterDegree ℂ i = 1 := by
     exact_mod_cast (TauCeti.irreducibleCharacter_one ℂ i).symm.trans h1
   rw [h1, hd, div_one, Nat.cast_one, one_pow, one_mul]
+
+open scoped Classical in
+/-- **Plancherel's identity for a point mass, compared with the class function form.** At time `1`
+the left side of Plancherel's identity for the convolution powers of the point mass at `g` is
+`|G| - 1`, while the sum over the characters is `|G| / |C| - 1` for the conjugacy class `C` of `g`.
+So the class function form fails when `C` has more than one element. -/
+theorem sum_characterDegree_sq_mul_dirac (g : G) :
+    (Fintype.card G : ℝ) * ∑ x, (((dirac g).mconvolutionPower 1).real {x} -
+        (Fintype.card G : ℝ)⁻¹) ^ 2 = Fintype.card G - 1 ∧
+      ∑ i with TauCeti.irreducibleCharacter (G := G) ℂ i ≠ 1,
+        (TauCeti.characterDegree ℂ i : ℝ) ^ 2 *
+          ‖(∑ x, ((dirac g).real {x} : ℂ) * TauCeti.irreducibleCharacter ℂ i x) /
+            TauCeti.irreducibleCharacter ℂ i 1‖ ^ (2 * 1) =
+        Nat.card G / Nat.card (ConjClasses.mk g).carrier - 1 := by
+  constructor
+  · rw [mconvolutionPower_one]
+    apply Complex.ofReal_injective
+    rw [card_mul_sum_sq_sub_inv_card_eq_plancherelSum, plancherelSum_dirac]
+    push_cast
+    rfl
+  · have hnorm := (ConjClasses.mk g).sum_norm_characterTable_sq
+    simp only [TauCeti.characterTable_apply] at hnorm
+    have h := TauCeti.sum_irreducibleCharacter_ne_one (G := G) ℂ fun χ ↦ ‖χ g‖ ^ 2
+    rw [hnorm, Pi.one_apply, norm_one, one_pow] at h
+    rw [← h]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    have hd : (TauCeti.characterDegree (G := G) ℂ i : ℝ) ≠ 0 :=
+      Nat.cast_ne_zero.2 (TauCeti.characterDegree_pos ℂ i).ne'
+    simp_rw [← Complex.real_smul, ← integral_fintype .of_finite, integral_dirac]
+    rw [TauCeti.irreducibleCharacter_one, norm_div, Complex.norm_natCast, mul_one, div_pow,
+      mul_div_cancel₀ _ (pow_ne_zero 2 hd)]
 
 end MeasureTheory.Measure
