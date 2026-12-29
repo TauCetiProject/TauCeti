@@ -371,16 +371,16 @@ theorem mixedDegree_toRationalMap_of_baseChange_eq_smul [IsProper (X ↘ Spec (.
     · simp only [Sum.elim_inr, Scheme.Hom.formalToRealPicard_mapDomain_pullback, hη, map_smul, c]
 
 /-- Let `X` be reduced and proper over `K` of dimension at most `d = p + q`, `Y` separated and
-`g : X ⟶ Y` a morphism with `g^* M = L^n` for line-bundle classes `L` on `X` and `M` on `Y`. Then
-`deg(g; L^p | M^q) = n^q (L^d)_X`. -/
-theorem mixedDegree_toRationalMap_single_of_pullback_eq_pow [IsProper (X ↘ Spec (.of K))]
+`g : X ⟶ Y` a morphism with `g^* M = L^n` for line-bundle classes `L` on `X` and `M` on `Y` and an
+integer `n`. Then `deg(g; L^p | M^q) = n^q (L^d)_X`. -/
+theorem mixedDegree_toRationalMap_single_of_pullback_eq_zpow [IsProper (X ↘ Spec (.of K))]
     [Y.IsSeparated] {p q d : ℕ} (hX : topologicalKrullDim X ≤ d) (h : p + q = d) (g : X ⟶ Y)
-    {a : LineBundleClass X} {b : LineBundleClass Y} {n : ℕ}
+    {a : LineBundleClass X} {b : LineBundleClass Y} {n : ℤ}
     (hb : LineBundleClass.pullback g b = a ^ n) :
     mixedDegree K g.toRationalMap (.single a 1) (.single b 1) p q =
       (n : ℝ) ^ q * (eulerIntersectionNumber K fun _ : Fin d ↦ a) := by
   rw [mixedDegree_toRationalMap_of_baseChange_eq_smul K hX h g
-      (baseChange_picardPullbackLinearMap_formalToRealPicard_single_of_pullback_eq_pow hb),
+      (baseChange_picardPullbackLinearMap_formalToRealPicard_single_of_pullback_eq_zpow hb),
     formalEulerIntersectionForm_single]
   simp
 

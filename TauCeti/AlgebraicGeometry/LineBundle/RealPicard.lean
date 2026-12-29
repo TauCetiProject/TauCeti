@@ -68,15 +68,15 @@ theorem mapDomain_pullback_id {Z : Scheme.{u}} (ω : LineBundleClass Z →₀ �
     ω.mapDomain (pullback (𝟙 Z)) = ω := by
   rw [show pullback (𝟙 Z) = id from funext pullback_id, Finsupp.mapDomain_id]
 
-/-- If `f^* b = a ^ n` for line-bundle classes `a` and `b`, the pullback along `f` of the real class
-of `b` is `n` times the real class of `a`. -/
-theorem baseChange_picardPullbackLinearMap_formalToRealPicard_single_of_pullback_eq_pow
-    {f : Y ⟶ X} {b : LineBundleClass X} {a : LineBundleClass Y} {n : ℕ} (h : pullback f b = a ^ n) :
+/-- If `f^* b = a ^ n` for line-bundle classes `a` and `b` and an integer `n`, the pullback along
+`f` of the real class of `b` is `n` times the real class of `a`. -/
+theorem baseChange_picardPullbackLinearMap_formalToRealPicard_single_of_pullback_eq_zpow
+    {f : Y ⟶ X} {b : LineBundleClass X} {a : LineBundleClass Y} {n : ℤ} (h : pullback f b = a ^ n) :
     f.picardPullbackLinearMap.baseChange ℝ (X.formalToRealPicard (.single b 1)) =
       (n : ℝ) • Y.formalToRealPicard (.single a 1) := by
   rw [formalToRealPicard_single, formalToRealPicard_single, LinearMap.baseChange_tmul,
-    Scheme.Hom.picardPullbackLinearMap_ofMul, h, ofMul_pow, Nat.cast_smul_eq_nsmul]
-  exact map_nsmul (TensorProduct.mk ℤ ℝ (Additive (LineBundleClass Y)) 1) n (Additive.ofMul a)
+    Scheme.Hom.picardPullbackLinearMap_ofMul, h, ofMul_zpow, Int.cast_smul_eq_zsmul]
+  exact map_zsmul (TensorProduct.mk ℤ ℝ (Additive (LineBundleClass Y)) 1) n (Additive.ofMul a)
 
 /-- If a self-morphism `g` of `X` multiplies a real Picard class `x` by `t`, its `n`-th power
 multiplies `x` by `t ^ n`. -/

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Birational.DynamicalDegree
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Intersection
-import Mathlib.Analysis.Real.Sqrt
 
 /-!
 # Examples: mixed degrees and dynamical degrees
@@ -39,7 +38,7 @@ section ProjectiveLine
 
 variable (g : projectiveLine k ⟶ projectiveLine k) {n : ℕ}
   (hg : LineBundleClass.pullback g (projectiveLine.twistingSheafClass k 1) =
-    projectiveLine.twistingSheafClass k 1 ^ n)
+    projectiveLine.twistingSheafClass k 1 ^ (n : ℤ))
 
 include hg
 
@@ -51,10 +50,10 @@ example :
     exact_mod_cast (projectiveLine.isCurveOver k).topologicalKrullDim_eq_one.le
   dsimp only
   constructor
-  · rw [RationalMap.mixedDegree_toRationalMap_single_of_pullback_eq_pow k hd rfl g hg,
+  · rw [RationalMap.mixedDegree_toRationalMap_single_of_pullback_eq_zpow k hd rfl g hg,
       projectiveLine.eulerIntersectionNumber_twistingSheafClass]
     simp
-  · rw [RationalMap.mixedDegree_toRationalMap_single_of_pullback_eq_pow k hd rfl g hg,
+  · rw [RationalMap.mixedDegree_toRationalMap_single_of_pullback_eq_zpow k hd rfl g hg,
       projectiveLine.eulerIntersectionNumber_twistingSheafClass]
     simp
 
@@ -65,7 +64,7 @@ example [IsDominant g] [g.IsOver (Spec (.of k))] : g.toRationalMap.topologicalDe
     exact_mod_cast (projectiveLine.isCurveOver k).topologicalKrullDim_eq_one.le
   let H := Finsupp.single (projectiveLine.twistingSheafClass k 1) (1 : ℝ)
   have h := RationalMap.mixedDegree_zero_left k g.toRationalMap hd H H
-  rw [RationalMap.mixedDegree_toRationalMap_single_of_pullback_eq_pow k hd rfl g hg,
+  rw [RationalMap.mixedDegree_toRationalMap_single_of_pullback_eq_zpow k hd rfl g hg,
     formalEulerIntersectionForm_single,
     projectiveLine.eulerIntersectionNumber_twistingSheafClass] at h
   simpa using h.symm
@@ -83,9 +82,9 @@ example [IsDominant g] :
     simp
   have h {j : ℕ} (hj : j ≤ 1) :=
     RationalMap.dynamicalDegree_toRationalMap_of_baseChange_eq_smul k hd hj g
-      (baseChange_picardPullbackLinearMap_formalToRealPicard_single_of_pullback_eq_pow hg)
-      n.cast_nonneg hω
-  exact ⟨(h zero_le_one).trans (pow_zero _), (h le_rfl).trans (pow_one _)⟩
+      (baseChange_picardPullbackLinearMap_formalToRealPicard_single_of_pullback_eq_zpow hg)
+      (by simp) hω
+  exact ⟨by simpa using h zero_le_one, by simpa using h le_rfl⟩
 
 end ProjectiveLine
 
@@ -94,15 +93,7 @@ end ProjectiveLine
 section Surface
 
 variable {X : Scheme.{u}} [X.Over (Spec (.of k))] {a b : LineBundleClass X}
-
-/-- If `(a²) = (b²) = 0` and `(a · b) = 1`, the self-intersection of `s a + t b` is `2 s t`. -/
-theorem formalEulerIntersectionForm_eq_two_mul (haa : eulerIntersectionNumber k ![a, a] = 0)
-    (hbb : eulerIntersectionNumber k ![b, b] = 0) (hab : eulerIntersectionNumber k ![a, b] = 1)
-    (s t : ℝ) :
-    formalEulerIntersectionForm k (fun _ : Fin 2 ↦ .single a s + .single b t) = 2 * s * t := by
-  simp [formalEulerIntersectionForm_single_add_single, haa, hbb, hab]
-
-variable [IsReduced X] [X.IsSeparated] (haa : eulerIntersectionNumber k ![a, a] = 0)
+  [IsReduced X] [X.IsSeparated] (haa : eulerIntersectionNumber k ![a, a] = 0)
   (hbb : eulerIntersectionNumber k ![b, b] = 0) (hab : eulerIntersectionNumber k ![a, b] = 1)
 
 include haa hbb hab
@@ -111,23 +102,14 @@ include haa hbb hab
 example :
     (RationalMap.id X).mixedDegree k (.single a 1 + .single b 1) (.single a 1 + .single b 1) 1 1 =
       2 := by
-  rw [RationalMap.mixedDegree_id_self k (d := 2) rfl,
-    formalEulerIntersectionForm_eq_two_mul k haa hbb hab]
-  norm_num
-
-/-- `deg_1(id) = 2 √2` for the class `√2 a + b`: mixed degrees of real classes can be irrational. -/
-example :
-    (RationalMap.id X).mixedDegree k (.single a √2 + .single b 1) (.single a √2 + .single b 1) 1 1 =
-      2 * √2 := by
-  rw [RationalMap.mixedDegree_id_self k (d := 2) rfl,
-    formalEulerIntersectionForm_eq_two_mul k haa hbb hab, mul_one]
+  rw [RationalMap.mixedDegree_id_self k (d := 2) rfl]
+  simp [formalEulerIntersectionForm_single_add_single, haa, hbb, hab]
 
 /-- `λ_1(id) = 1`, computed with the class `a + b`. -/
 example [IrreducibleSpace X] :
     (RationalMap.id X).dynamicalDegree k 2 1 (.single a 1 + .single b 1) = 1 :=
   RationalMap.dynamicalDegree_id k one_le_two <| by
-    rw [formalEulerIntersectionForm_eq_two_mul k haa hbb hab]
-    norm_num
+    simp [formalEulerIntersectionForm_single_add_single, haa, hbb, hab]
 
 omit hbb hab in
 /-- The class `a`, with `(a²) = 0`, gives the value `0` instead of `1` for the identity. -/
