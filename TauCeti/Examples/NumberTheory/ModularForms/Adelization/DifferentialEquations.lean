@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.Discriminant
 public import TauCeti.NumberTheory.ModularForms.Adelization.DifferentialEquations
+import TauCeti.NumberTheory.ModularForms.Adelization.Nebentypus
 
 /-!
 # Checks for the differential equations of the adelization

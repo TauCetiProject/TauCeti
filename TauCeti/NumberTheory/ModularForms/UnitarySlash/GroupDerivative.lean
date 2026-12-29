@@ -84,7 +84,8 @@ private theorem contDiffAt_slashFormula (k : ℤ) {f : ℍ → ℂ}
       (g : Matrix (Fin 2) (Fin 2) ℝ) :=
     ContDiffAt.matrix_det fun i j ↦
       (LinearMap.toContinuousLinearMap (Matrix.entryLinearMap ℝ ℝ i j)).contDiff.contDiffAt
-  have hD : (g 1 0 : ℂ) * I + (g 1 1 : ℂ) ≠ 0 := denom_ne_zero g UpperHalfPlane.I
+  have hD : (g 1 0 : ℂ) * I + (g 1 1 : ℂ) ≠ 0 := by
+    simpa only [denom, coe_I] using denom_ne_zero g UpperHalfPlane.I
   have hrow (i : Fin 2) : ContDiffAt ℝ n (fun M : Matrix (Fin 2) (Fin 2) ℝ ↦
       (M i 0 : ℂ) * I + (M i 1 : ℂ)) (g : Matrix (Fin 2) (Fin 2) ℝ) :=
     ((contDiffAt_ofReal_entry i 0 _).mul contDiffAt_const).add (contDiffAt_ofReal_entry i 1 _)
@@ -178,8 +179,9 @@ variable {f : ℍ → ℂ} {h : ℝ → GL (Fin 2) ℝ} {X : Matrix (Fin 2) (Fin
 /-- Along a curve in `GL₂(ℝ)` with velocity `X`, the automorphy factor `c i + d` at `i` moves with
 velocity `x₁₀ i + x₁₁`. -/
 private theorem hasDerivAt_denom_I (hX : ∀ i j, HasDerivAt (fun s ↦ h s i j) (X i j) 0) :
-    HasDerivAt (fun s ↦ denom (h s) (UpperHalfPlane.I : ℂ)) ((X 1 0 : ℂ) * I + X 1 1) 0 :=
-  ((hX 1 0).ofReal_comp.mul_const I).add (hX 1 1).ofReal_comp
+    HasDerivAt (fun s ↦ denom (h s) (UpperHalfPlane.I : ℂ)) ((X 1 0 : ℂ) * I + X 1 1) 0 := by
+  simpa only [denom, coe_I] using
+    ((hX 1 0).ofReal_comp.mul_const I).fun_add (hX 1 1).ofReal_comp
 
 /-- Along a curve in `GL₂(ℝ)` through the identity with velocity `X`, the point
 `(a i + b) / (c i + d)` moves with velocity `x₀₁ + x₁₀ + (x₀₀ - x₁₁) i`. -/
@@ -188,8 +190,9 @@ private theorem hasDerivAt_num_div_denom_I (h0 : h 0 = 1)
     HasDerivAt (fun s ↦ num (h s) (UpperHalfPlane.I : ℂ) / denom (h s) UpperHalfPlane.I)
       ((X 0 1 : ℂ) + X 1 0 + (X 0 0 - X 1 1) * I) 0 := by
   have hN : HasDerivAt (fun s ↦ num (h s) (UpperHalfPlane.I : ℂ))
-      ((X 0 0 : ℂ) * I + X 0 1) 0 :=
-    ((hX 0 0).ofReal_comp.mul_const I).add (hX 0 1).ofReal_comp
+      ((X 0 0 : ℂ) * I + X 0 1) 0 := by
+    simpa only [num, coe_I] using
+      ((hX 0 0).ofReal_comp.mul_const I).fun_add (hX 0 1).ofReal_comp
   refine (hN.fun_div (hasDerivAt_denom_I hX) (denom_ne_zero _ _)).congr_deriv ?_
   rw [h0, denom_one, num_one, coe_I]
   linear_combination (-(X 1 0 : ℂ)) * I_sq

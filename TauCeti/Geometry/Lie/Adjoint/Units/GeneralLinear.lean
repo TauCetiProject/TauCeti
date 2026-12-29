@@ -64,18 +64,26 @@ variable {n}
 theorem complexGroupLieAlgebraGLLieEquiv_tmul (c : ℂ) (X : Matrix n n ℝ) :
     complexGroupLieAlgebraGLLieEquiv n
         (c ⊗ₜ[ℝ] (X : GroupLieAlgebra 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ))) =
-      c • X.map (algebraMap ℝ ℂ) :=
-  (congrArg (matrixBaseChangeLieEquiv n ℝ ℂ)
-    ((LieEquiv.baseChange_tmul ℂ (groupLieAlgebraUnitsLieEquiv (R := Matrix n n ℝ)) c X).trans
-      (congrArg (c ⊗ₜ[ℝ] ·) (groupLieAlgebraUnitsLieEquiv_apply (R := Matrix n n ℝ) X)))).trans
-        (matrixBaseChangeLieEquiv_tmul n ℝ ℂ c X)
+      c • X.map (algebraMap ℝ ℂ) := by
+  -- The Lie algebra of `GLₙ(ℝ)` is definitionally `Matrix n n ℝ`; `v` is `X` seen as an element of
+  -- it, so that the rewriting steps are type-correct.
+  let v : GroupLieAlgebra 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ) := X
+  calc complexGroupLieAlgebraGLLieEquiv n (c ⊗ₜ[ℝ] v)
+      = matrixBaseChangeLieEquiv n ℝ ℂ
+          (LieEquiv.baseChange ℂ (groupLieAlgebraUnitsLieEquiv (R := Matrix n n ℝ))
+            (c ⊗ₜ[ℝ] v)) := by
+        rw [complexGroupLieAlgebraGLLieEquiv, LieEquiv.trans_apply]
+    _ = matrixBaseChangeLieEquiv n ℝ ℂ (c ⊗ₜ[ℝ] X) := by
+        rw [LieEquiv.baseChange_tmul, groupLieAlgebraUnitsLieEquiv_apply]
+    _ = c • X.map (algebraMap ℝ ℂ) := matrixBaseChangeLieEquiv_tmul n ℝ ℂ c X
 
 /-- The entrywise image of a real matrix `X` corresponds to `1 ⊗ X`. -/
 theorem complexGroupLieAlgebraGLLieEquiv_symm_map (X : Matrix n n ℝ) :
     (complexGroupLieAlgebraGLLieEquiv n).symm (X.map (algebraMap ℝ ℂ)) =
       1 ⊗ₜ[ℝ] (X : GroupLieAlgebra 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ)) := by
-  have h := complexGroupLieAlgebraGLLieEquiv_tmul 1 X
-  rw [one_smul] at h
-  exact (LinearEquiv.symm_apply_eq (complexGroupLieAlgebraGLLieEquiv n).toLinearEquiv).mpr h.symm
+  -- `X` is used as an element of the Lie algebra of `GLₙ(ℝ)`, which is definitionally
+  -- `Matrix n n ℝ`; `rw` does not see through this identification.
+  refine (LieEquiv.symm_apply_eq _).mpr ?_
+  exact ((complexGroupLieAlgebraGLLieEquiv_tmul 1 X).trans (one_smul ℂ _)).symm
 
 end TauCeti.Lie

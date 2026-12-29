@@ -112,6 +112,8 @@ theorem lie_map_algebraMap_eq_derivedAction (X : Matrix n n ℝ)
     ⁅X.map (algebraMap ℝ ℂ), f⁆ = derivedAction 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ) D
       (1 ⊗ₜ[ℝ] (X : GroupLieAlgebra 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ))) f := by
   rw [lie_eq_matrixDerivedAction, matrixDerivedAction_apply]
+  -- `X` is used as an element of the Lie algebra of `GLₙ(ℝ)`, which is definitionally
+  -- `Matrix n n ℝ`; `rw` does not see through this identification.
   exact congrArg (derivedAction 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ) D · f)
     (Lie.complexGroupLieAlgebraGLLieEquiv_symm_map X)
 

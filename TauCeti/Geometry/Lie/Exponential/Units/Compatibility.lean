@@ -88,13 +88,15 @@ vector fields is the Banach-algebra exponential packaged as a unit. -/
 theorem mulInvariantExp_eq_expUnit (x : R) :
     mulInvariantExp (I := 𝓘(ℝ, R)) (G := Rˣ) (x : GroupLieAlgebra 𝓘(ℝ, R) Rˣ) =
       TauCeti.expUnit x := by
-  have h := DFunLike.congr_fun (mulInvariantOneParameterSubgroup_eq_expUnitHom x)
-    (Multiplicative.ofAdd (1 : ℝ))
-  have h₁ := mulInvariantOneParameterSubgroup_eq_mulInvariantExp_smul
-    (I := 𝓘(ℝ, R)) (G := Rˣ) (x : GroupLieAlgebra 𝓘(ℝ, R) Rˣ) 1
-  refine (congrArg (mulInvariantExp (I := 𝓘(ℝ, R)) (G := Rˣ))
-    (one_smul ℝ (x : GroupLieAlgebra 𝓘(ℝ, R) Rˣ)).symm).trans (h₁.symm.trans (h.trans ?_))
-  rw [TauCeti.expUnitHom_apply, one_smul]
+  -- `GroupLieAlgebra 𝓘(ℝ, R) Rˣ` is definitionally `R`; `v` is `x` seen as a tangent vector.
+  let v : GroupLieAlgebra 𝓘(ℝ, R) Rˣ := x
+  calc mulInvariantExp (I := 𝓘(ℝ, R)) (G := Rˣ) v
+      = mulInvariantExp (I := 𝓘(ℝ, R)) (G := Rˣ) ((1 : ℝ) • v) := by rw [one_smul]
+    _ = mulInvariantOneParameterSubgroup v (Multiplicative.ofAdd 1) :=
+        (mulInvariantOneParameterSubgroup_eq_mulInvariantExp_smul v 1).symm
+    _ = TauCeti.expUnitHom x (Multiplicative.ofAdd 1) :=
+        DFunLike.congr_fun (mulInvariantOneParameterSubgroup_eq_expUnitHom x) _
+    _ = TauCeti.expUnit x := by rw [TauCeti.expUnitHom_apply, one_smul]
 
 end Complete
 

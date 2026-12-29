@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Smoothness
 public import TauCeti.NumberTheory.ModularForms.UnitarySlash
+import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
 
 /-!
 # Regularity of the unitary slash on the upper half-plane
@@ -56,15 +57,6 @@ theorem hasDerivAt_det_rpow_mul_denom_zpow (k : ℤ) (g : GL (Fin 2) ℝ) (z : �
       (((g.det.val ^ ((k : ℝ) / 2) : ℝ) : ℂ) *
         ((-k : ℤ) * (g 1 0 : ℂ) * denom g z ^ (-k - 1))) z :=
   (hasDerivAt_denom_zpow g (-k) z).const_mul _
-
-/-- If `f` is real-differentiable at `g • z`, then its composition with the Möbius transformation of
-`g`, for `g` of positive determinant, is real-differentiable at `z`. -/
-theorem differentiableAt_comp_ofComplex_comp_coe_smul (hg : 0 < g.det.val)
-    (hf : DifferentiableAt ℝ (f ∘ ofComplex) ((g • z : ℍ) : ℂ)) :
-    DifferentiableAt ℝ ((f ∘ ofComplex) ∘ fun w : ℂ ↦ ((g • ofComplex w : ℍ) : ℂ)) (z : ℂ) := by
-  refine DifferentiableAt.comp (z : ℂ) ?_
-    ((hasStrictDerivAt_smul hg z).hasDerivAt.differentiableAt.restrictScalars ℝ)
-  rwa [ofComplex_apply]
 
 /-- The unitary slash by a matrix of positive determinant preserves smoothness. -/
 theorem UpperHalfPlane.IsSmoothOnUpperHalfPlane.unitarySlash (hf : IsSmoothOnUpperHalfPlane f)

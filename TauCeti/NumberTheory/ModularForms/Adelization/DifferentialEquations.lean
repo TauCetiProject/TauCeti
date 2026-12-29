@@ -51,8 +51,9 @@ So `f` is holomorphic exactly when `L Φ = 0`, and then the Casimir operator
   `L Φ = 0`.
 * `TauCeti.AdelicGL2.IsAdelicLift.gl2Casimir_eq`: the Casimir equation.
 * `TauCeti.AdelicGL2.raisingOperator_mem_levelFunctions`,
-  `TauCeti.AdelicGL2.loweringOperator_mem_levelFunctions`: the raising and lowering operators
-  preserve the level and the character, and shift the weight.
+  `TauCeti.AdelicGL2.loweringOperator_mem_levelFunctions`: the raising operator, on smooth
+  functions, and the lowering operator, on all functions, preserve the level and the character, and
+  shift the weight.
 
 ## References
 
@@ -84,7 +85,8 @@ variable {J : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} {η : J →* ℂ�
 
 /-! ### Raising and lowering functions of level `J` -/
 
-/-- **The raising operator preserves the level and the character**, and raises the weight by `2`. -/
+/-- **The raising operator preserves the level and the character** of a smooth function, and raises
+the weight by `2`. -/
 theorem raisingOperator_mem_levelFunctions (hf : f ∈ levelFunctions J η k)
     (hs : IsSmoothOnUpperHalfPlane f) : raisingOperator k f ∈ levelFunctions J η (k + 2) := by
   rw [mem_levelFunctions_iff]
@@ -188,6 +190,18 @@ private theorem smul_add_smul_val (c d : ℂ) (Φ₁ Φ₂ : smoothFunctions)
   rw [Subalgebra.coe_smul, Pi.smul_apply, smul_eq_mul, Subalgebra.coe_add, Pi.add_apply,
     Subalgebra.coe_smul, Pi.smul_apply, smul_eq_mul]
 
+/-- The zero function of finite level is an adelic lift of `0`. -/
+private theorem isAdelicLift_zero_val :
+    IsAdelicLift J η k 0 fun x ↦ (0 : smoothFunctions).val (glEquiv x) := by
+  simp only [ZeroMemClass.coe_zero, Pi.zero_apply]
+  exact IsAdelicLift.zero
+
+/-- If `Φ` is an adelic lift of `f`, then `c • Φ` is an adelic lift of `c • f`. -/
+private theorem isAdelicLift_smul_val (c : ℂ) (h : IsAdelicLift J η k f fun x ↦ Φ.val (glEquiv x)) :
+    IsAdelicLift J η k (c • f) fun x ↦ (c • Φ : smoothFunctions).val (glEquiv x) := by
+  simp only [Subalgebra.coe_smul, Pi.smul_apply]
+  exact h.smul c
+
 /-- `U = (H + i (X + Y)) / 2`, with `H` and `X + Y` images of real matrices. -/
 private theorem compactCartanX_eq_map :
     compactCartanX = (1 / 2 : ℂ) • ((!![1, 0; 0, -1] : Matrix (Fin 2) (Fin 2) ℝ).map
@@ -281,12 +295,12 @@ theorem IsAdelicLift.lie_compactCartanY_eq_zero_iff :
     rw [h0] at hL
     -- The zero function lifts `-2i λ f` and `0`, and a lift determines the function on `ℍ`.
     have hzero : (-2 * I) • loweringOperator f = 0 :=
-      hL.deadelize_eq.symm.trans (IsAdelicLift.zero (J := J) (η := η) (k := k - 2)).deadelize_eq
+      hL.deadelize_eq.symm.trans (isAdelicLift_zero_val (J := J) (η := η)).deadelize_eq
     exact (smul_eq_zero.mp hzero).resolve_left
       (mul_ne_zero (neg_ne_zero.mpr two_ne_zero) I_ne_zero)
   · intro h0
     rw [h0, smul_zero] at hL
-    exact smoothFunctions_eq_of_isAdelicLift hJ hdet hL IsAdelicLift.zero
+    exact smoothFunctions_eq_of_isAdelicLift hJ hdet hL isAdelicLift_zero_val
 
 end Equations
 
@@ -317,8 +331,8 @@ theorem lie_compactCartanX_smoothAdelize :
         (hs.raisingOperator k) :=
   smoothFunctions_eq_of_isAdelicLift hJ hdet
     ((isAdelicLift_smoothAdelize hJ hdet hη hf hs).lie_compactCartanX hJ hdet)
-    ((isAdelicLift_smoothAdelize hJ hdet hη (raisingOperator_mem_levelFunctions hf hs)
-      (hs.raisingOperator k)).smul (2 * I))
+    (isAdelicLift_smul_val (2 * I) (isAdelicLift_smoothAdelize hJ hdet hη
+      (raisingOperator_mem_levelFunctions hf hs) (hs.raisingOperator k)))
 
 /-- **The lowering formula** `L Φ_f = -2i Φ_{λ f}`, with the adelization of `λ f = y² \bar∂ f` in
 weight `k - 2`. -/
@@ -328,8 +342,8 @@ theorem lie_compactCartanY_smoothAdelize :
         hs.loweringOperator :=
   smoothFunctions_eq_of_isAdelicLift hJ hdet
     ((isAdelicLift_smoothAdelize hJ hdet hη hf hs).lie_compactCartanY hJ hdet)
-    ((isAdelicLift_smoothAdelize hJ hdet hη (loweringOperator_mem_levelFunctions hf)
-      hs.loweringOperator).smul (-2 * I))
+    (isAdelicLift_smul_val (-2 * I) (isAdelicLift_smoothAdelize hJ hdet hη
+      (loweringOperator_mem_levelFunctions hf) hs.loweringOperator))
 
 end SmoothAdelize
 

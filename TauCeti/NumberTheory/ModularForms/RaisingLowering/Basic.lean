@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.Wirtinger.Basic
 public import TauCeti.NumberTheory.ModularForms.UnitarySlash
 import TauCeti.Analysis.Calculus.FDeriv.OfReal
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
 import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
 import TauCeti.NumberTheory.ModularForms.UnitarySlash.Smooth
 

@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Smoothness
 public import TauCeti.Analysis.Matrix.L2OpNorm
-public import TauCeti.NumberTheory.ModularForms.Adelization.Nebentypus
+public import TauCeti.NumberTheory.ModularForms.Adelization.Basic
 public import TauCeti.RepresentationTheory.Automorphic.SmoothFunction
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.NumberTheory.ModularForms.UnitarySlash.GroupDerivative
@@ -25,8 +25,9 @@ kernel of `η`, fixes it on the right. It is therefore an element of the algebra
 `TauCeti.adelicSmoothFunctions`, on which `𝔤𝔩₂(ℂ)` acts by right differentiation, and it is left
 invariant under the diagonal image of `GL₂(ℚ)`.
 
-Near a point `(g, t)` with `t = γ_f u`, `γ ∈ GL₂(ℚ)`, `u ∈ J`, the function is
-`x ↦ η(u) (f |ᵤ γ⁻¹ x)(i)`, so smoothness reduces to that of `g ↦ (f |ᵤ g)(i)` on `GL₂⁺(ℝ)`.
+Every point `(g, t)` can be written with `t = γ_f u`, where `γ ∈ GL₂(ℚ)`, `u ∈ J` and
+`det (γ⁻¹ g) > 0`. Near it the function is `x ↦ η(u) (f |ᵤ γ⁻¹ x)(i)`, so smoothness reduces to that
+of `g ↦ (f |ᵤ g)(i)` on `GL₂⁺(ℝ)`.
 
 ## Main definitions
 
@@ -169,7 +170,8 @@ theorem IsAdelicLift.mem_leftInvariant {Φ : smoothFunctions}
   rw [adelicSmoothFunctions.mem_leftInvariant_iff]
   rintro _ ⟨_, ⟨γ, rfl⟩, rfl⟩ p
   obtain ⟨x, rfl⟩ := glEquiv.surjective p
-  exact (congrArg Φ.val (map_mul glEquiv (ofRat γ) x)).symm.trans (h.ofRat_mul γ x)
+  rw [MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, ← map_mul]
+  exact h.ofRat_mul γ x
 
 /-- **The adelization of a smooth function**, as a smooth function of finite level on
 `GL₂(ℝ) × GL₂(𝔸_f)`. -/
