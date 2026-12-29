@@ -28,9 +28,10 @@ the Sobolev space `W^{1,p}_0(S, V)`, `2 < p < ∞`, of the cylindrical metric pr
 same orbits and the same actions at the ends, as long as they take values in `B`
 (`TauCeti.SymplecticForm.exists_add_continuousValue_mem_floerPairsOfPants`).
 
-That `w` solves the Floer equation is only used to know its behaviour at the ends. The same holds
-for every `C¹` map `w` asymptotic, together with its derivative, to orbits at the ends, with an
-energy bound for `w + ξ` that depends neither on `w` nor on `ξ`
+That `w` solves the Floer equation is only used to know its behaviour at the ends. For every `C¹`
+map `w` asymptotic, together with its derivative, to orbits at the ends, every `C³` solution `w + ξ`
+with values in `B` is a Floer pair of pants with the actions of these orbits at the ends, and with
+an energy bound that depends neither on `w` nor on `ξ`
 (`TauCeti.SymplecticForm.exists_forall_add_continuousValue_mem_floerPairsOfPants`). In gluing, `w`
 is an approximate solution.
 
@@ -104,19 +105,6 @@ private theorem tendsto_setLIntegral_enorm_fderiv_add_continuousValue_comp_posit
   rw [show (fun z ↦ w z + ξ z) ∘ positiveEndChart r =
       w ∘ positiveEndChart r + ξ ∘ positiveEndChart r from rfl, fderiv_add (hd hw) (hd hx),
     add_apply]
-
-/-- Adding the continuous representative of `x ∈ W^{1,p}_0(S, V)`, `2 < p < ∞`, does not change the
-uniform limit of the loops of a map along an end. -/
-private theorem tendstoUniformly_add_continuousValue_comp_positiveEndChart
-    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V] {p : ℝ≥0∞}
-    [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞) {w : ℝ × ℝ → V}
-    (x : W1p V thricePuncturedSphereReal cylindricalWeight p) (r : Puncture) {y : ℝ → V}
-    (hwy : TendstoUniformly (fun s t ↦ (w ∘ positiveEndChart r) (s, t)) y atTop) :
-    TendstoUniformly (fun s t ↦
-      ((fun z ↦ w z + continuousValue p hasBoundedGeometry_cylindricalWeight x z) ∘
-        positiveEndChart r) (s, t)) y atTop := by
-  have h := hwy.add (tendstoUniformly_continuousValue_comp_positiveEndChart hp hpt x r)
-  rwa [add_zero] at h
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}

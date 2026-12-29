@@ -13,6 +13,7 @@ import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Range
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Translation.Sobolev
 import TauCeti.Topology.ContinuousMap.Bounded.LocallyUniformConvergence
+import TauCeti.Topology.ContinuousMap.Bounded.Normed
 
 /-!
 # The one-parameter family of pairs of pants glued from a broken pair of pants
@@ -68,8 +69,11 @@ Sequences of Floer pairs of pants converging to the broken one in `C¹` and in a
 their far ends in a compact set in which every one-periodic orbit is nondegenerate, eventually lie
 in this family after a change `R'_k - R_k → 0` of the gluing parameter, under further conditions on
 the Floer data and the other ends
-(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.Surjectivity`). The maps of
-the family have finite energy, so they are points of the moduli space of Floer pairs of pants
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.Surjectivity`). Suppose
+moreover that the data are smooth, and tamed by `ω` and cylindrical at all ends as in that file,
+that `v` converges to an orbit at `+∞`, and that `u` and `v` take values in a compact set of which
+the compact set `B` is a neighbourhood. Then the maps of the family have finite energy for large
+`R`, and are points of the moduli space of Floer pairs of pants in `B`
 (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.ModuliSpace`).
 If the glued maps are smooth and `v` converges at `+∞`, different large `R` give different maps
 `w_R + ξ_R` (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.OneParameter.Injectivity`).
@@ -326,35 +330,27 @@ theorem exists_pos_eventually_preglueEnd_add_continuousValue_mem {K : Set V} (hK
     ∃ r > 0, ∀ᶠ R in atTop, ∀ ξ : W1p V thricePuncturedSphereReal cylindricalWeight p, ‖ξ‖ ≤ r →
       ∀ z ∈ thricePuncturedSphereReal, preglueEnd q x u v R z +
         continuousValue p hasBoundedGeometry_cylindricalWeight ξ z ∈ U := by
-  obtain ⟨W, hW, hKW, hWU⟩ := mem_nhdsSet_iff_exists.1 hU
-  obtain ⟨δ, hδ, hδW⟩ := hK.exists_thickening_subset_open hW hKW
-  obtain ⟨c, hc₀, hc⟩ := (continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight).bound
-  refine ⟨δ / 4 / c, by positivity, ?_⟩
+  obtain ⟨δ, hδ, h⟩ :=
+    BoundedContinuousFunction.exists_pos_eventually_forall_add_mem (α := ℝ × ℝ) hK hU
+  obtain ⟨r, hr, hmem⟩ := Metric.nhds_basis_closedBall.eventually_iff.1
+    (((continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight).continuous.tendsto' 0 0
+      (map_zero _)).eventually h)
+  refine ⟨r, hr, ?_⟩
   -- Off the neck `w_R` has values in `K`, and on the neck it is near `x`.
   filter_upwards [Metric.tendstoUniformlyOn_iff.1 (tendstoUniformlyOn_preglue_of_abs_le hux hvx 1)
-    (δ / 2) (half_pos hδ), eventually_gt_atTop 1] with R hneck hR ξ hξ z hz
-  have hval : ‖continuousValue p hasBoundedGeometry_cylindricalWeight ξ z‖ < δ / 2 := by
-    calc _ ≤ c * ‖ξ‖ := ((continuousValue p hasBoundedGeometry_cylindricalWeight
-          ξ).norm_coe_le_norm z).trans (hc ξ)
-      _ ≤ c * (δ / 4 / c) := by gcongr
-      _ < δ / 2 := by rw [mul_div_cancel₀ _ hc₀.ne']; linarith
-  have hpre : ∃ y ∈ K, ‖preglueEnd q x u v R z - y‖ < δ / 2 := by
-    rcases le_total (positiveEndCoord q z).1 (R - 1) with h | h
-    · exact ⟨_, huK hz, by rw [preglueEnd_of_le h]; simpa using hδ⟩
-    obtain ⟨⟨s, t⟩, rfl⟩ : ∃ ζ, positiveEndChart q ζ = z :=
-      ⟨_, positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord (by linarith)⟩
-    rw [fst_positiveEndCoord_positiveEndChart] at h
-    rcases le_total (R + 1) s with h' | h'
-    · refine ⟨_, hvK (s - 2 * R, t), ?_⟩
-      rw [preglueEnd_positiveEndChart_of_add_one_le hx hv (by linarith) h']
-      simpa using hδ
-    refine ⟨x t, hK.isClosed.mem_of_tendsto (hvx.tendsto_at t) (.of_forall fun _ ↦ hvK _), ?_⟩
-    rw [preglueEnd_positiveEndChart hx hv (by linarith), ← dist_eq_norm']
-    exact hneck (s - R, t) (abs_le.2 ⟨by linarith, by linarith⟩)
-  obtain ⟨y, hy, hyz⟩ := hpre
-  refine hWU (hδW (Metric.mem_thickening_iff.2 ⟨y, hy, ?_⟩))
-  rw [dist_eq_norm, add_sub_right_comm]
-  linarith [norm_add_le (preglueEnd q x u v R z - y)
-    (continuousValue p hasBoundedGeometry_cylindricalWeight ξ z)]
+    δ hδ, eventually_gt_atTop 1] with R hneck hR ξ hξ z hz
+  refine hmem (mem_closedBall_zero_iff.2 hξ) _ ?_ z
+  rcases le_total (positiveEndCoord q z).1 (R - 1) with h | h
+  · exact ⟨_, huK hz, by rw [preglueEnd_of_le h]; simpa using hδ⟩
+  obtain ⟨⟨s, t⟩, rfl⟩ : ∃ ζ, positiveEndChart q ζ = z :=
+    ⟨_, positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord (by linarith)⟩
+  rw [fst_positiveEndCoord_positiveEndChart] at h
+  rcases le_total (R + 1) s with h' | h'
+  · refine ⟨_, hvK (s - 2 * R, t), ?_⟩
+    rw [preglueEnd_positiveEndChart_of_add_one_le hx hv (by linarith) h']
+    simpa using hδ
+  refine ⟨x t, hK.isClosed.mem_of_tendsto (hvx.tendsto_at t) (.of_forall fun _ ↦ hvK _), ?_⟩
+  rw [preglueEnd_positiveEndChart hx hv (by linarith), ← dist_eq_norm']
+  exact hneck (s - R, t) (abs_le.2 ⟨by linarith, by linarith⟩)
 
 end TauCeti.Floer

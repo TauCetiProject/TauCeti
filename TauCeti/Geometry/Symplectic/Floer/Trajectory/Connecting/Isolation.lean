@@ -39,11 +39,9 @@ The proof does not use surjectivity of `D_u`, but only that its range is closed.
   because its range is closed and its kernel is the line spanned by `∂_s u`.
 * **Uniqueness on the slice.** The difference `v - u` decays exponentially, so it lies in `W^{1,2}`
   (`TauCeti.SymplecticForm.IsConnectingTrajectory.exists_ae_eq_jet_sub`).
-  The coefficients of `D_u` are bounded
-  (`TauCeti.SymplecticForm.IsConnectingTrajectory.exists_forall_norm_floerJetCoeff_le`). Since `u`
-  and `v` solve the same equation, `D_u (v - u)` is the quadratic remainder, whose norm is at most a
-  multiple of `sup ‖v - u‖` times the norm of `v - u`, in `W^{1,p}` for every `1 ≤ p ≤ ∞`
-  (`TauCeti.SymplecticForm.IsConnectingTrajectory.`
+  Since `u` and `v` solve the same equation, `D_u (v - u)` is the quadratic remainder, whose norm is
+  at most a multiple of `sup ‖v - u‖` times the norm of `v - u`, in `W^{1,p}` for every
+  `1 ≤ p ≤ ∞` (`TauCeti.SymplecticForm.IsConnectingTrajectory.`
   `exists_pos_forall_norm_floerSobolevOperator_le_mul`). When the supremum is small, this
   contradicts the linear estimate unless `v = u`
   (`TauCeti.SymplecticForm.IsConnectingTrajectory.exists_pos_forall_eq_of_integral_inner_eq_zero`).
@@ -52,6 +50,10 @@ The quadratic estimate also shows, for `2 < q < ∞`, when `D_u : W^{1,q} → L^
 and a kernel of any finite dimension, not only the line spanned by `∂_s u`, that trajectories
 uniformly close to `u` are close to `u` in `W^{1,q}`
 (`TauCeti.SymplecticForm.IsConnectingTrajectory.exists_pos_forall_exists_ae_eq_jet_and_norm_le`).
+
+The file also records that the coefficients of `D_u` along a connecting trajectory are bounded at
+every point (`TauCeti.SymplecticForm.IsConnectingTrajectory.exists_forall_norm_floerJetCoeff_le`),
+which the gluing theorems ask of the trajectories they glue.
 
 ## References
 

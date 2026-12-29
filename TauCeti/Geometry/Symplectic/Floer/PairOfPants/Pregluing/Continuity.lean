@@ -24,7 +24,9 @@ The maps `w_R` do not lie in the Sobolev space `W^{1,p}_0(S)` of the cylindrical
 element of `W^{1,p}_0(S)` that tends to zero as `R → R₀`
 (`TauCeti.Floer.exists_tendsto_zero_ae_eq_orthonormalJet_preglueEnd_sub`). Corrections `ξ_R` that
 converge in `W^{1,p}_0(S)` therefore give maps `w_R + ξ_R` that converge uniformly on `S`
-(`TauCeti.Floer.tendstoUniformlyOn_preglueEnd_add_continuousValue`).
+(`TauCeti.Floer.tendstoUniformlyOn_preglueEnd_add_continuousValue`). If `ξ_R` depends continuously
+on `R` and the data are `C¹`, then `w_R(z) + ξ_R(z)` is continuous in `(R, z)`
+(`TauCeti.Floer.continuousOn_uncurry_preglueEnd_add_continuousValue`).
 
 The solutions `w_R + ξ_R` of the Floer equation near `w_R` form a family over the kernel of the
 linearized operator, and the end constraint `TauCeti.Floer.endConstraint`, which asks that
@@ -168,6 +170,27 @@ theorem tendstoUniformlyOn_preglueEnd_add_continuousValue [CompleteSpace V] (hp 
         (contDiffOn_preglueEnd hx hxp hu (hv.of_le one_le_two) hvp hR₀.le))
     ((eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_preglueEnd_sub (q := q) hpt hx hxp hu hv
       hvp hj hR₀).2.mono_left hl) hξ
+
+/-- **The glued maps depend continuously on the gluing parameter and the point.** Let `u` be `C¹` on
+`S`, and let the loop `x` and the map `v` be `C¹` and of period one in `t`. If the correction
+`ξ_R ∈ W^{1,p}_0(S)` depends continuously on `R > R₀`, for some `R₀ ≥ 1`, then
+`w_R(z) + ξ_R(z)`, with `w_R = preglueEnd q x u v R`, is continuous in `(R, z)` on `(R₀, ∞) × S`. -/
+theorem continuousOn_uncurry_preglueEnd_add_continuousValue [CompleteSpace V]
+    (hx : ContDiff ℝ 1 x) (hxp : Periodic x 1) (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
+    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    {ξ : ℝ → W1p V thricePuncturedSphereReal cylindricalWeight p} (hR₀ : 1 ≤ R₀)
+    (hξ : ContinuousOn ξ (Ioi R₀)) :
+    ContinuousOn (uncurry fun R z ↦ preglueEnd q x u v R z +
+      continuousValue p hasBoundedGeometry_cylindricalWeight (ξ R) z)
+        (Ioi R₀ ×ˢ thricePuncturedSphereReal) := by
+  refine ((contDiffOn_uncurry_preglueEnd (n := 1) hx hxp hu hv hvp).continuousOn.mono
+    (prod_mono (Ioi_subset_Ioi hR₀) Subset.rfl)).add ?_
+  have h : ContinuousOn (fun p' : ℝ × (ℝ × ℝ) ↦
+      continuousValue p hasBoundedGeometry_cylindricalWeight (ξ p'.1))
+        (Ioi R₀ ×ˢ thricePuncturedSphereReal) :=
+    (continuousValue p hasBoundedGeometry_cylindricalWeight).continuous.comp_continuousOn
+      (hξ.comp continuousOn_fst fun _ h ↦ h.1)
+  exact h.eval continuousOn_snd
 
 end TauCeti.Floer
 
