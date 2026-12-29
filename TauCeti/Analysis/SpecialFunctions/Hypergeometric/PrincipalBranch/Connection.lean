@@ -277,7 +277,7 @@ theorem tendsto_regularizedGaussHypergeometric_jump (a b c : ℂ) {x : ℝ} (hx 
         regularizedGaussHypergeometric (c - a) (c - b) (c - a - b + 1) (1 - x))) := by
   have hy : 0 < x - 1 := sub_pos.mpr hx
   have hy₀ : (x : ℂ) - 1 ≠ 0 := by exact_mod_cast hy.ne'
-  obtain ⟨r, hr, hs⟩ := exists_sphere_sin_pi_mul_sub_ne_zero (a + b) c
+  obtain ⟨r, ⟨hr, -⟩, hs⟩ := exists_sphere_sin_pi_mul_sub_ne_zero (a + b) c one_pos
   simp only [sub_add_eq_sub_sub] at hs
   rw [Metric.tendsto_nhds]
   intro δ hδ
