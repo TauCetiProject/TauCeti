@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.InvariantDifferentials.Affine
 public import TauCeti.AlgebraicGeometry.GroupScheme.InvariantDifferentials.BaseChange
-public import TauCeti.AlgebraicGeometry.GroupScheme.InvariantDifferentials.Pullback
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 public import TauCeti.AlgebraicGeometry.Neron.Localization
 

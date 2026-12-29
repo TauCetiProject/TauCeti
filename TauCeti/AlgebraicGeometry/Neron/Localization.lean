@@ -326,6 +326,7 @@ theorem one_localize_model {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedSpace 
 
 /-- The unit section of the localization of a Néron model projects to the base change of its unit
 section. -/
+@[simp, reassoc]
 theorem localize_one_left_fst {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedSpace S]
     {A : Over (Spec S.functionField)} [GrpObj A]
     (M : NeronModel (S.fromSpecStalk (genericPoint S)) A) (s : S) :

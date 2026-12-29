@@ -219,6 +219,7 @@ theorem one_baseChange_model {T S T' S' : Scheme.{u}} {j : T ⟶ S}
 
 /-- The unit section of the base change of a Néron model projects to the base change of its unit
 section. -/
+@[simp, reassoc]
 theorem baseChange_one_left_fst {T S T' S' : Scheme.{u}} {j : T ⟶ S}
     {j' : T' ⟶ S'} {g' : T' ⟶ T} {g : S' ⟶ S} {A : Over T} [GrpObj A]
     (sq : IsPullback j' g' g j) [Smooth g] (M : NeronModel j A) :
@@ -229,6 +230,7 @@ theorem baseChange_one_left_fst {T S T' S' : Scheme.{u}} {j : T ⟶ S}
   exact Over.baseChange_section_left_fst g (η[M.model])
 
 /-- The unit section of a Néron model restricts to the unit section of the generic fibre. -/
+@[simp, reassoc]
 theorem one_left_comp_genericι (M : NeronModel j A) :
     η[A].left ≫ M.genericι = j ≫ η[M.model].left := by
   rw [← Model.genericIso_inv_left_fst, ← Category.assoc]

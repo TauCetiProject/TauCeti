@@ -59,6 +59,7 @@ noncomputable def affineColieSectionsIso {R B : Type u} [CommRing R] [CommRing B
         ((Scheme.Modules.pullback (Spec.map (CommRingCat.ofHom (ε : B →+* R)))).obj
           (tilde (ModuleCat.of B Ω[B⁄R]))) := by
   letI : G.left.Over (Spec (.of R)) := ⟨G.hom⟩
+  haveI : chart.IsOver (Spec (.of R)) := ⟨hchart⟩
   let ΩG := G.hom.relativeDifferentials
   let ΩB := (ModuleCat.of B Ω[B⁄R])
   let εR : CommRingCat.of B ⟶ CommRingCat.of R := CommRingCat.ofHom (ε : B →+* R)
@@ -66,8 +67,7 @@ noncomputable def affineColieSectionsIso {R B : Type u} [CommRing R] [CommRing B
   let stB : Spec (.of B) ⟶ Spec (.of R) := Spec (.of B) ↘ Spec (.of R)
   let chartIso : (Scheme.Modules.pullback chart).obj G.hom.relativeDifferentials ≅
       stB.relativeDifferentials :=
-    TauCeti.AlgebraicGeometry.relativeDifferentialsPullbackIsoOfFormallyEtale
-      (R := R) (B := B) G.left chart hchart
+    TauCeti.AlgebraicGeometry.relativeDifferentialsPullbackIsoOfFormallyEtale (R := R) chart
   let specIso : stB.relativeDifferentials ≅ tilde ΩB :=
     AlgebraicGeometry.Scheme.relativeDifferentialsOverSpecIso (Spec (.of B)) R ≪≫
       AlgebraicGeometry.relativeDifferentialsSpecIso R (CommRingCat.of B)
@@ -90,13 +90,14 @@ theorem affineColieSectionsIso_hom {R B : Type u} [CommRing R] [CommRing B]
     (ε : B →ₐ[R] R)
     (hu : Spec.map (CommRingCat.ofHom (ε : B →+* R)) ≫ chart = η[G].left) :
     letI : G.left.Over (Spec (.of R)) := ⟨G.hom⟩
+    letI : chart.IsOver (Spec (.of R)) := ⟨hchart⟩
     (affineColieSectionsIso G chart hchart ε hu).hom =
       (AlgebraicGeometry.moduleSpecΓFunctor (R := CommRingCat.of R)).map
         ((invariantDifferentialsIso G).inv ≫
           (Scheme.Modules.pullbackCompIsoOfEq hu).inv.app G.hom.relativeDifferentials ≫
           (Scheme.Modules.pullback (Spec.map (CommRingCat.ofHom (ε : B →+* R)))).map
             ((TauCeti.AlgebraicGeometry.relativeDifferentialsPullbackIsoOfFormallyEtale
-                (R := R) (B := B) G.left chart hchart).hom ≫
+                (R := R) chart).hom ≫
               (AlgebraicGeometry.Scheme.relativeDifferentialsOverSpecIso
                 (Spec (.of B)) R).hom ≫
               (AlgebraicGeometry.relativeDifferentialsSpecIso R (CommRingCat.of B)).hom)) := by
