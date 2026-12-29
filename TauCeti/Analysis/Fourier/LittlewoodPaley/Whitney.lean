@@ -250,14 +250,8 @@ theorem eLpNorm_sum_fourierInv_le_and_eLpNorm_steinhausMoment_le_of_biUnion_dyad
     (ENNReal.one_le_ofReal.mpr hp.le) ENNReal.ofReal_ne_top hX
   let Q (i : Fin n) : Set (EuclideanSpace ℝ d) :=
     WithLp.ofLp ⁻¹' ⋃ s ∈ S i, dyadicCube (k i) (dyadicWhitneyPosition s)
-  have hd : Pairwise (Disjoint on Q) := by
-    intro i j hij
-    refine disjoint_left.mpr fun ξ hi hj ↦ hij ?_
-    obtain ⟨s, hsi, hξ⟩ := mem_iUnion₂.mp (mem_preimage.mp hi)
-    obtain ⟨r, hrj, hξ'⟩ := mem_iUnion₂.mp (mem_preimage.mp hj)
-    obtain ⟨he, rfl⟩ := eq_and_eq_of_mem_dyadicCube_whitneyPosition
-      (hS i hsi) (hS j hrj) hξ hξ'
-    exact hk s (hS i hsi) hsi hrj he
+  have hd : Pairwise (Disjoint on Q) := fun _ _ hij ↦
+    Disjoint.preimage _ (pairwise_disjoint_biUnion_dyadicWhitney hS hk hij)
   have hi : Integrable (∑ i, a i) := integrable_finsetSum' _ fun i _ ↦ ha i
   have he := Real.fourierInv_finsetSum Finset.univ (g := a) (fun i _ ↦ ha i)
   have hm : MemLp (𝓕⁻ (∑ i, a i)) (.ofReal p) volume := by
