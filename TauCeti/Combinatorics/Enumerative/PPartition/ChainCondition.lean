@@ -22,7 +22,7 @@ import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
 Let `P` be a finite poset with `p` elements and `γ` a natural labelling of `P`, one that is
 injective and monotone. The `(P, γ)`-partitions are then the monotone maps, and those for the
 reversed order of the labels are the strictly monotone maps. Adding the height turns the former into
-the latter (`TauCeti.addHeight`), and it reaches all of them exactly when `P` satisfies a chain
+the latter (`OrderHom.addHeight`), and it reaches all of them exactly when `P` satisfies a chain
 condition. Reciprocity relates the polynomials that count the two kinds of maps, so the chain
 conditions become symmetries of these polynomials.
 
@@ -36,7 +36,8 @@ conditions become symmetries of these polynomials.
 
 ## Main results
 
-* `Monotone.monic_pPartitionComajPolynomial`, `Monotone.natDegree_pPartitionComajPolynomial`.
+* `Monotone.monic_pPartitionComajPolynomial`, `Monotone.natDegree_pPartitionComajPolynomial`: the
+  leading coefficient and the degree of the comajor index polynomial.
 * `StrictMono.deltaChainCondition_iff_pPartitionGenFun`,
   `Monotone.deltaChainCondition_iff_reflect_pPartitionComajPolynomial`: the δ-chain condition as an
   identity of generating functions, and as the symmetry of the comajor index polynomial.
@@ -86,7 +87,7 @@ private theorem deltaChainCondition_iff_card_eq :
     DeltaChainCondition P ↔ ∀ m : ℕ,
       #{g ∈ piAntidiag (univ : Finset P) (m + ∑ t : P, (height t).toNat) | StrictMono g} =
         #{f ∈ piAntidiag (univ : Finset P) m | Monotone f} := by
-  rw [← addHeight_surjective_iff]
+  rw [← OrderHom.addHeight_surjective_iff]
   constructor
   · intro h m
     rw [← card_image_of_injective {f ∈ piAntidiag (univ : Finset P) m | Monotone f}
@@ -95,7 +96,7 @@ private theorem deltaChainCondition_iff_card_eq :
     rw [mem_filter, mem_piAntidiag] at hg
     obtain ⟨f, hf⟩ := h ⟨g, hg.2⟩
     have hg' (t : P) : g t = f t + (height t).toNat := by
-      rw [← val_addHeight_apply, hf]
+      rw [← OrderHom.val_addHeight_apply, hf]
     have hsum := hg.1.1
     simp only [hg', sum_add_distrib, Nat.add_right_cancel_iff] at hsum
     exact mem_image.mpr ⟨f, by simp [hsum, f.monotone], funext fun t => (hg' t).symm⟩
@@ -111,7 +112,7 @@ private theorem deltaChainCondition_iff_card_eq :
     rw [← himage, mem_image] at hg
     obtain ⟨f, hf, hfg⟩ := hg
     refine ⟨⟨f, (mem_filter.mp hf).2⟩, Subtype.ext <| funext fun t => ?_⟩
-    rw [val_addHeight_apply]
+    rw [OrderHom.val_addHeight_apply]
     exact congrFun hfg t
 
 open Classical in
@@ -277,14 +278,14 @@ the monotone maps to `Fin i` gives all strictly monotone maps to `Fin (ℓ + i)`
 private theorem eval_orderPolynomial_eq_iff (hγ : Monotone γ) (hℓ : krullDim P = ℓ) (i : ℕ) :
     (orderPolynomial γ).eval (-(ℓ : ℚ) - i) =
         (-1) ^ Fintype.card P * (orderPolynomial γ).eval (i : ℚ) ↔
-      Surjective (addHeightFin hℓ i) := by
+      Surjective (OrderHom.addHeightFin hℓ i) := by
   have h := hγ.eval_neg_natCast_orderPolynomial (ℓ + i)
   rw [Nat.cast_add, neg_add'] at h
   rw [h, hγ.eval_natCast_orderPolynomial, mul_right_inj' (pow_ne_zero _ (by norm_num)),
     Nat.cast_inj, eq_comm]
-  have := Nat.bijective_iff_injective_and_card (addHeightFin hℓ i)
-  exact ⟨fun h => (this.mpr ⟨addHeightFin_injective hℓ i, h⟩).surjective,
-    fun h => (this.mp ⟨addHeightFin_injective hℓ i, h⟩).2⟩
+  have := Nat.bijective_iff_injective_and_card (OrderHom.addHeightFin hℓ i)
+  exact ⟨fun h => (this.mpr ⟨OrderHom.addHeightFin_injective hℓ i, h⟩).surjective,
+    fun h => (this.mp ⟨OrderHom.addHeightFin_injective hℓ i, h⟩).2⟩
 
 /-- **The λ-chain condition and the order polynomial** (Stanley): for a monotone labelling of a
 poset with `p` elements and length `ℓ`, every element lies on a chain of `ℓ + 1` elements exactly
@@ -294,7 +295,7 @@ theorem _root_.Monotone.lambdaChainCondition_iff_eval_orderPolynomial (hγ : Mon
     LambdaChainCondition P ↔
       (orderPolynomial γ).eval (-(ℓ : ℚ) - 1) = (-1) ^ Fintype.card P := by
   simpa [hγ.eval_one_orderPolynomial] using
-    ((eval_orderPolynomial_eq_iff hγ hℓ 1).trans (addHeightFin_one_surjective_iff hℓ)).symm
+    ((eval_orderPolynomial_eq_iff hγ hℓ 1).trans (OrderHom.addHeightFin_one_surjective_iff hℓ)).symm
 
 /-- **Uniformly graded posets and the symmetry of the order polynomial** (Stanley): for a monotone
 labelling of a poset with `p` elements and length `ℓ`, all maximal chains have the same number of

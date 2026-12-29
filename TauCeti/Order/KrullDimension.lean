@@ -16,13 +16,12 @@ import TauCeti.Order.Preorder.Finite
 /-!
 # Krull dimension of products, intervals, unions of upper sets, monotone maps and chains
 
-Seven facts about Krull dimension that hold in every preorder, and one about linear orders. The
-height of a pair is at most the sum of the heights of its components, so the Krull dimension of a
-product is at most the sum of the Krull dimensions of the factors. In the other direction, for
-`a ≤ b ≤ c` a strict chain in `[a, b]` and one in `[b, c]` concatenate to a strict chain in
-`[a, c]`, so the Krull dimension of `[a, c]` is at least the sum of those of `[a, b]` and `[b, c]`.
-In an upper modular lattice this is an equality
-(`Order.krullDim_Icc_eq_krullDim_Icc_add_krullDim_Icc`).
+Facts about Krull dimension and heights in preorders and in linear orders. The height of a pair is
+at most the sum of the heights of its components, so the Krull dimension of a product is at most the
+sum of the Krull dimensions of the factors. In the other direction, for `a ≤ b ≤ c` a strict chain
+in `[a, b]` and one in `[b, c]` concatenate to a strict chain in `[a, c]`, so the Krull dimension of
+`[a, c]` is at least the sum of those of `[a, b]` and `[b, c]`. In an upper modular lattice this is
+an equality (`Order.krullDim_Icc_eq_krullDim_Icc_add_krullDim_Icc`).
 
 Similarly, a strict chain ending at the first element of a strict chain `p` followed by `p` is a
 strict chain ending at the last element of `p`, so heights grow at least by the length along `p`.
@@ -53,8 +52,8 @@ its nonzero prime ideals.
 
 Finally, a preorder has Krull dimension at least `n` exactly when it has a strict chain with `n + 1`
 elements. For a finite poset this says when the number of chains with `n + 1` elements is nonzero.
-In a finite preorder all heights and coheights are finite, and the last section treats them as
-natural numbers.
+In a finite preorder all heights and coheights are finite, and the lemmas on `(height a).toNat` and
+`(coheight a).toNat` treat them as natural numbers.
 
 ## Main results
 
@@ -363,12 +362,12 @@ theorem _root_.StrictMono.toNat_height_le {g : α → ℕ} (hg : StrictMono g) (
   ENat.toNat_le_of_le_natCast <|
     (height_le_height_apply_of_strictMono g hg a).trans_eq (height_nat _)
 
-/-- **The heights of a finite order with `p` elements add up to at most `C(p, 2)`.** The height of
-an element is at most the number of elements below it, and at most `C(p, 2)` pairs are
-comparable. -/
+/-- **The heights of a finite preorder with `p` elements add up to at most `C(p, 2)`.** -/
 theorem sum_toNat_height_le_choose_two [Fintype α] :
     ∑ a : α, (height a).toNat ≤ (Fintype.card α).choose 2 := by
   classical
+  -- the height of an element is at most the number of elements below it, and at most `C(p, 2)`
+  -- pairs are comparable
   have hlt : StrictMono fun a : α => #{b : α | b < a} := fun _ _ hab => by
     simpa only [TauCeti.strictRank_def, id] using
       TauCeti.strictRank_lt_strictRank_of_lt (x := id) hab
@@ -387,8 +386,8 @@ theorem sum_toNat_height_le_choose_two [Fintype α] :
     · simpa using (mem_filter.mp hb).2.ne
     · simpa using (mem_filter.mp hb).2.ne'
 
-/-- A strictly monotone map `g` to a chain of `n` elements leaves room above `g a` for the coheight
-of `a`. -/
+/-- A strictly monotone map `g` to a chain of `n` elements satisfies `g a + coheight a < n`: there
+is room above `g a` for the coheight of `a`. -/
 theorem _root_.StrictMono.add_toNat_coheight_lt {n : ℕ} {g : α → Fin n} (hg : StrictMono g)
     (a : α) : (g a : ℕ) + (coheight a).toNat < n := by
   cases h : coheight a with
@@ -425,12 +424,12 @@ theorem toNat_coheight_strictAnti : StrictAnti fun a : α => (coheight a).toNat 
 
 end ToNat
 
-/-- **A linear order of Krull dimension `d` has exactly one element of each coheight `i ≤ d`.**
-Its coheights are `d + 1` distinct numbers in `[0, d]`, so each of them occurs. -/
+/-- **A linear order of Krull dimension `d` has exactly one element of each coheight `i ≤ d`.** -/
 theorem existsUnique_coheight_eq_of_krullDim_eq {α : Type*} [LinearOrder α] {d i : ℕ}
     (h : krullDim α = d) (hi : i ≤ d) : ∃! a : α, coheight a = i := by
   have hcard := krullDim_eq_natCast_iff_natCard_eq.mp h
   have : Finite α := Nat.finite_of_card_ne_zero (by omega)
+  -- the coheights are `d + 1` distinct numbers in `[0, d]`, so each of them occurs
   have hinj := (toNat_coheight_strictAnti (α := α)).injective
   let φ (a : α) : Fin (d + 1) :=
     ⟨(coheight a).toNat, Nat.lt_succ_of_le (toNat_coheight_le h.le a)⟩

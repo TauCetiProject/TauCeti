@@ -93,25 +93,28 @@ def LambdaChainCondition : Prop :=
 
 variable {P}
 
-/-- All maximal chains of a finite order have the same number of elements. -/
+/-- An order is uniformly graded exactly when all its maximal chains have the same number of
+elements. -/
 theorem isUniformlyGraded_def :
     IsUniformlyGraded P ↔
       ∀ ⦃C D : Set P⦄, IsMaxChain (· ≤ ·) C → IsMaxChain (· ≤ ·) D → C.ncard = D.ncard :=
   Iff.rfl
 
-/-- The δ-chain condition says that every principal lower set is uniformly graded. -/
+/-- An order satisfies the δ-chain condition exactly when every principal lower set is uniformly
+graded. -/
 theorem deltaChainCondition_def : DeltaChainCondition P ↔ ∀ t : P, IsUniformlyGraded (Iic t) :=
   Iff.rfl
 
-/-- The λ-chain condition says that every element lies on a strict chain of length
-`Order.krullDim P`. -/
+/-- An order satisfies the λ-chain condition exactly when every element lies on a strict chain of
+length `Order.krullDim P`. -/
 theorem lambdaChainCondition_def :
     LambdaChainCondition P ↔
       ∀ t : P, ∃ p : LTSeries P, t ∈ p ∧ (p.length : WithBot ℕ∞) = krullDim P :=
   Iff.rfl
 
-/-- **The λ-chain condition in terms of heights**: every element lies on a strict chain of length
-`Order.krullDim P` exactly when the height and the coheight of every element add up to it. -/
+/-- **The λ-chain condition in terms of heights**: every element of a finite order lies on a strict
+chain of length `Order.krullDim P` exactly when the height and the coheight of every element add up
+to `Order.krullDim P`. -/
 theorem lambdaChainCondition_iff_height_add_coheight [Finite P] :
     LambdaChainCondition P ↔ ∀ t : P, ((height t + coheight t : ℕ∞) : WithBot ℕ∞) = krullDim P := by
   refine forall_congr' fun t =>
@@ -129,7 +132,8 @@ theorem lambdaChainCondition_iff_height_add_coheight [Finite P] :
     · rw [← h, ← natCast_toNat_height, ← natCast_toNat_coheight, ← hm, ← hn, RelSeries.smash_length]
       norm_cast
 
-/-- The λ-chain condition in an order of length `ℓ`, in natural numbers. -/
+/-- The λ-chain condition in terms of heights, in natural numbers: a finite order of length `ℓ`
+satisfies it exactly when the height and the coheight of every element add up to `ℓ`. -/
 theorem lambdaChainCondition_iff_toNat_height_add_toNat_coheight [Finite P] {ℓ : ℕ}
     (hℓ : krullDim P = ℓ) :
     LambdaChainCondition P ↔ ∀ t : P, (height t).toNat + (coheight t).toNat = ℓ := by
@@ -194,7 +198,8 @@ theorem deltaChainCondition_iff_height_eq_add_one :
   · intro a b hab
     rw [← ENat.natCast_inj, Nat.cast_add_one, natCast_toNat_height, natCast_toNat_height, h hab]
 
-/-- The δ-chain condition in terms of heights, in natural numbers. -/
+/-- The δ-chain condition in terms of heights, in natural numbers: a finite poset satisfies it
+exactly when the height rises by one along every covering pair. -/
 theorem deltaChainCondition_iff_toNat_height_eq_add_one :
     DeltaChainCondition P ↔ ∀ ⦃s t : P⦄, s ⋖ t → (height t).toNat = (height s).toNat + 1 := by
   rw [deltaChainCondition_iff_height_eq_add_one]

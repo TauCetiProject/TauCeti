@@ -252,9 +252,9 @@ example : ¬ IsUniformlyGraded Linked :=
 /-- For `{a < b < c, d < e < f, d < c}`, shifting by the height the monotone maps to a chain of `i`
 elements gives all strictly monotone maps to a chain of `2 + i` elements for `i = 1`, but not for
 `i = 2`. -/
-example : Function.Surjective (addHeightFin krullDim_eq 1) ∧
-    ¬ Function.Surjective (addHeightFin krullDim_eq 2) := by
-  have h₁ := (addHeightFin_one_surjective_iff krullDim_eq).mpr lambdaChainCondition
+example : Function.Surjective (OrderHom.addHeightFin krullDim_eq 1) ∧
+    ¬ Function.Surjective (OrderHom.addHeightFin krullDim_eq 2) := by
+  have h₁ := (OrderHom.addHeightFin_one_surjective_iff krullDim_eq).mpr lambdaChainCondition
   exact ⟨h₁, fun h₂ => not_deltaChainCondition
     ((isUniformlyGraded_iff_addHeightFin_surjective _).mpr ⟨h₁, h₂⟩).deltaChainCondition⟩
 
