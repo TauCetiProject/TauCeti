@@ -92,6 +92,24 @@ theorem linearInterpolate_affine (c m x : ℝ) :
   simp only [linearInterpolate_def, Nat.cast_add, Nat.cast_one]
   ring
 
+/-- Subtract the affine function with slope `a 1 - a 0` and intercept `c` from the interpolant.
+The remainder is constant for `z ≤ 1` and interpolates the adjusted samples from index one
+onward. -/
+theorem linearInterpolate_eq_affine_add_tail (a : ℕ → ℝ) (c z : ℝ) :
+    let d := a 1 - a 0
+    linearInterpolate a z = d * z + c +
+      linearInterpolate (fun k ↦ a (k + 1) - d * (k + 1 : ℝ) - c) (max 0 (z - 1)) := by
+  dsimp only
+  rcases lt_or_ge z 1 with h | h
+  · rw [max_eq_left (sub_nonpos.mpr h.le)]
+    simp [linearInterpolate_def, Nat.floor_eq_zero.mpr h]
+    ring
+  · rw [max_eq_right (sub_nonneg.mpr h)]
+    have hf : ⌊z⌋₊ = ⌊z - 1⌋₊ + 1 := by
+      simpa only [sub_add_cancel] using Nat.floor_add_one (sub_nonneg.mpr h)
+    simp only [linearInterpolate_def, hf, Nat.cast_add, Nat.cast_one]
+    ring
+
 /-- At a nonnegative argument, the interpolation is monotone in the two values of the
 sequence at the floor and the ceiling of the argument; no other values are used. -/
 theorem linearInterpolate_le_linearInterpolate {f g : ℕ → ℝ} {x : ℝ} (hx : 0 ≤ x)

@@ -29,10 +29,11 @@ open Set
 
 namespace TauCeti
 
-/-- A real sequence whose first `N` increments are bounded by one in absolute value can be
-approximated within one by an integer sequence whose first `N` steps are `±1`. The approximation
-preserves zeros at even indices. -/
-theorem exists_int_walk_of_abs_sub_le_one {u : ℕ → ℝ} {N : ℕ}
+/-- Let `u` be a sequence in a linearly ordered field with a floor function. If its first
+`N` increments have absolute value at most one, an integer sequence with first `N` steps
+`±1` approximates `u` within one at every index and preserves zeros at even indices. -/
+theorem exists_int_walk_of_abs_sub_le_one {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [FloorRing K] {u : ℕ → K} {N : ℕ}
     (hu : ∀ i < N, |u (i + 1) - u i| ≤ 1) :
     ∃ y : ℕ → ℤ, (∀ i, Even i → u i = 0 → y i = 0) ∧
       (∀ i < N, |y (i + 1) - y i| = 1) ∧ ∀ i, |u i - y i| ≤ 1 := by
@@ -49,7 +50,7 @@ theorem exists_int_walk_of_abs_sub_le_one {u : ℕ → ℝ} {N : ℕ}
     obtain ⟨hl, hr⟩ := abs_le.mp (hu i hi)
     have h₀ : v i ≤ v (i + 1) := by unfold v; push_cast; linarith
     have h₁ : v (i + 1) ≤ v i + 1 := by unfold v; push_cast; linarith
-    have hm : Monotone (round : ℝ → ℤ) := fun x y h ↦ by
+    have hm : Monotone (round : K → ℤ) := fun x y h ↦ by
       rw [round_eq, round_eq]
       exact Int.floor_mono (by gcongr)
     have hlow := hm h₀

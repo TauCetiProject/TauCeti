@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.NeuralNetwork.ReLU.DeepNarrow
 public import TauCeti.Analysis.Convex.Sequence.Interpolation
-import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.LinearAlgebra.Matrix.Notation
 
 /-!
@@ -26,29 +25,6 @@ public section
 open Set Matrix
 
 namespace TauCeti
-
-/-- Removing the first affine segment leaves an interpolant evaluated at the shifted ReLU
-coordinate. The bias `c` added to the running sum is subtracted from the remaining samples. -/
-private theorem interpolate_step (a : ℕ → ℝ) (c : ℝ) {z : ℝ} (hz : 0 ≤ z) :
-    let d := a 1 - a 0
-    linearInterpolate a z = d * z + c +
-      linearInterpolate (fun k ↦ a (k + 1) - d * (k + 1 : ℝ) - c) (max 0 (z - 1)) := by
-  dsimp only
-  rcases le_total z 1 with h | h
-  · rw [max_eq_left (sub_nonpos.mpr h), linearInterpolate_of_mem_Icc a (n := 0)
-      (by simpa using And.intro hz h)]
-    simp [linearInterpolate_def]
-    ring
-  · rw [max_eq_right (sub_nonneg.mpr h)]
-    set k := ⌊z - 1⌋₊
-    have hk : z - 1 ∈ Icc (k : ℝ) (k + 1) :=
-      ⟨Nat.floor_le (sub_nonneg.mpr h), (Nat.lt_floor_add_one _).le⟩
-    have hz' : z ∈ Icc ((k + 1 : ℕ) : ℝ) ((k + 1 : ℕ) + 1 : ℝ) := by
-      push_cast
-      constructor <;> linarith [hk.1, hk.2]
-    rw [linearInterpolate_of_mem_Icc a hz', linearInterpolate_of_mem_Icc _ hk]
-    push_cast
-    ring
 
 -- The three coordinates are the original input, the distance past the current knot,
 -- and the accumulated value. A bias compensates for a possibly negative slope.
@@ -92,7 +68,7 @@ private theorem exists_interpolation_state (n : ℕ) (a : ℕ → ℝ) :
       fin_cases i <;> simp [W, b, dotProduct, Fin.sum_univ_three, max_eq_right hx,
         max_eq_right hacc, sub_eq_add_neg]
     rw [hstate, he ![x 0, max 0 (x 1 - 1), d * x 1 + x 2 + c] hx ht hacc,
-      interpolate_step a c hz.1]
+      linearInterpolate_eq_affine_add_tail a c (x 1)]
     simp [d, add_assoc, add_left_comm, add_comm]
 
 /-- A width-three network with `n` hidden layers returns both the input and the polygonal
@@ -121,12 +97,8 @@ theorem exists_reluClass_interpolate (n : ℕ) (a : ℕ → ℝ) :
   obtain ⟨g, hg, he⟩ := exists_reluNetRealizes_input_interpolate n a
   refine ⟨fun x ↦ g x 1, ?_,
     fun x hx ↦ by simp [he (fun _ ↦ x) hx]⟩
-  have h := hg.affine_comp (by omega) (!![0, 1] : Matrix (Fin 1) (Fin 2) ℝ) 0
-  have heq : (fun x ↦ !![(0 : ℝ), 1] *ᵥ g x + 0) = fun x (_ : Fin 1) ↦ g x 1 := by
-    funext x i
-    obtain rfl := Subsingleton.elim i 0
-    simp [dotProduct, Fin.sum_univ_two]
-  rw [heq] at h
+  have h := hg.affine_comp (by omega) (replicateRow (Fin 1) (Pi.single (1 : Fin 2) 1)) 0
+  simp only [replicateRow_mulVec_eq_const, single_one_dotProduct, add_zero] at h
   refine (mem_reluClass_iff_of_widths ?_ ?_ ?_).mpr (reluNetComputes_iff_reluNetRealizes.mpr h)
   · simp
   · simp
