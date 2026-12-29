@@ -51,7 +51,8 @@ For `u` not locally integrable on `Ω` the integrals in the supremum may be Math
   continuity in the open set.
 * `TauCeti.totalVariationOn_iSup_le_tsum`, `TauCeti.totalVariationOn_sup_le`,
   `TauCeti.totalVariationOn_sup_of_disjoint` and
-  `TauCeti.totalVariationOn_iSup_of_pairwise_disjoint`: countable subadditivity in the open set,
+  `MeasureTheory.LocallyIntegrableOn.totalVariationOn_iSup_of_pairwise_disjoint`:
+  countable subadditivity in the open set,
   by a smooth partition of unity, and additivity on disjoint open sets. For `u` locally
   integrable on `Ω` of locally finite variation, these make the total variation the restriction
   to open sets of a measure (`TauCeti.variationMeasure`).
@@ -284,7 +285,8 @@ theorem totalVariationOn_sup_of_disjoint [OpensMeasurableSpace E]
 
 /-- **Countable additivity on disjoint open sets.** For `u` locally integrable on the union of
 pairwise disjoint open sets `Ωᵢ`, `|Du|(⋃ Ωᵢ) = ∑ |Du|(Ωᵢ)`. -/
-theorem totalVariationOn_iSup_of_pairwise_disjoint [OpensMeasurableSpace E] {ι : Type*}
+theorem _root_.MeasureTheory.LocallyIntegrableOn.totalVariationOn_iSup_of_pairwise_disjoint
+    [OpensMeasurableSpace E] {ι : Type*}
     {Ω : ι → Opens E} (hu : LocallyIntegrableOn u (⨆ i, Ω i : Opens E) μ)
     (hd : Pairwise fun i j ↦ Disjoint (Ω i) (Ω j)) :
     totalVariationOn μ (⨆ i, Ω i) u = ∑' i, totalVariationOn μ (Ω i) u := by

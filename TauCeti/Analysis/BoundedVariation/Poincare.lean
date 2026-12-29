@@ -78,8 +78,8 @@ exhaustion of `Ω` by such sets
   inequality on a ball of radius `R`, with constant `2 ^ (n + 1) R`.
 * `TauCeti.setLIntegral_enorm_sub_setAverage_le_mul_measure_rpow_mul_totalVariationOn_of_convex`:
   the inequality localized to a subset `A`, on a bounded convex open set.
-* `TauCeti.setLIntegral_Ioo_enorm_sub_setAverage_le_mul_totalVariationOn`: the Poincaré
-  inequality on an open interval of the line, with constant its length.
+* `MeasureTheory.LocallyIntegrableOn.setLIntegral_Ioo_enorm_sub_setAverage_le_mul_totalVariationOn`:
+  the Poincaré inequality on an open interval of the line, with constant its length.
 
 ## References
 
@@ -504,10 +504,18 @@ theorem setLIntegral_enorm_sub_setAverage_le_mul_measure_rpow_mul_totalVariation
   · exact setLIntegral_enorm_sub_setAverage_le_of_integrableOn hΩc hb
       (integrableOn_of_totalVariationOn_ne_top_of_convex hΩc hb hu htv) hS hS₀ hA
 
+end TauCeti
+
+namespace MeasureTheory.LocallyIntegrableOn
+
+open TauCeti Set
+open scoped Pointwise
+
 /-- **The Poincaré inequality on an interval.** A function locally integrable on `(a, b)` deviates
 from its mean over `(a, b)` in `L¹(a, b)` by at most `b - a` times its total variation on
 `(a, b)`. For `b ≤ a` both sides vanish. -/
-theorem setLIntegral_Ioo_enorm_sub_setAverage_le_mul_totalVariationOn {u : ℝ → ℝ} {a b : ℝ}
+theorem setLIntegral_Ioo_enorm_sub_setAverage_le_mul_totalVariationOn
+    {u : ℝ → ℝ} {a b : ℝ}
     (hu : LocallyIntegrableOn u (Ioo a b)) :
     ∫⁻ x in Ioo a b, ‖u x - ⨍ y in Ioo a b, u y‖ₑ ≤
       ENNReal.ofReal (b - a) * totalVariationOn volume ⟨Ioo a b, isOpen_Ioo⟩ u := by
@@ -531,4 +539,4 @@ theorem setLIntegral_Ioo_enorm_sub_setAverage_le_mul_totalVariationOn {u : ℝ �
     _ = ENNReal.ofReal c := by
         rw [← ENNReal.ofReal_div_of_pos hc, sq, mul_div_cancel_right₀ _ hc.ne']
 
-end TauCeti
+end MeasureTheory.LocallyIntegrableOn
