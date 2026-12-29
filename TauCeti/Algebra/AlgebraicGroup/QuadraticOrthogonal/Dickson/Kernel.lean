@@ -44,6 +44,9 @@ Since `det = 1 - 2 D_q`, the points of `SO(q_{2n})` have determinant `1`
 * `TauCeti.QuadraticOrthogonal.splitDicksonKernelPointsMulEquiv`: the points of `SO(q_{2n})` with
   values in `A` are the orthogonal automorphisms of the split even space over `A` with Dickson
   invariant `0`.
+* `TauCeti.QuadraticOrthogonal.evenRestriction` and
+  `TauCeti.QuadraticOrthogonal.splitEvenDetKernelRestriction`: the coordinate morphisms of the
+  closed immersions of `SO(q_{2n})` into `GL_{2n}` and into `ker(det) ⊆ O(q_{2n})`.
 
 ## Main results
 
@@ -54,6 +57,8 @@ Since `det = 1 - 2 D_q`, the points of `SO(q_{2n})` have determinant `1`
   `SO(q_{2n})`.
 * `TauCeti.QuadraticOrthogonal.pointsMulEquiv_quotientPointsHom_mem_detKernelPointsSubgroup`: the
   matrix of a point of `SO(q_{2n})` lies in `ker(det) ⊆ O(q_{2n})`.
+* `TauCeti.QuadraticOrthogonal.splitEvenDetKernelRestriction_comp`: a comparison of morphisms out of
+  the coordinate algebras of `SO(q_{2n})` and of `ker(det)`.
 
 ## References
 
@@ -222,5 +227,110 @@ theorem pointsMulEquiv_quotientPointsHom_mem_detKernelPointsSubgroup
     mul_zero, sub_zero]
 
 end Points
+
+/-! ### Restriction of functions from `GL_{2n}` and from `ker(det)` -/
+
+section Restriction
+
+variable (R : Type u) [CommRing R] (n : ℕ) [NeZero n]
+
+/-- Restriction of functions from `GL_{2n}` to `SO(q_{2n})`, through `O(q_{2n})`. -/
+noncomputable def evenRestriction :
+    GeneralLinear.coordinateHopfAlgebra R (2 * n) ⟶
+      splitDicksonKernelCoordinateHopfAlgebra R n :=
+  CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra R (2 * n))
+      (definingHopfIdeal R (2 * n) (splitForm R (2 * n))) ≫
+    CommHopfAlgCat.mkQuotient _ (splitDicksonKernelHopfIdeal R n)
+
+/-- Restriction from `GL_{2n}` to `SO(q_{2n})` is the composite of the quotient maps through the
+coordinate Hopf algebra of `O(q_{2n})`. -/
+theorem evenRestriction_def :
+    evenRestriction R n =
+      CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra R (2 * n))
+          (definingHopfIdeal R (2 * n) (splitForm R (2 * n))) ≫
+        CommHopfAlgCat.mkQuotient _ (splitDicksonKernelHopfIdeal R n) :=
+  (rfl)
+
+/-- Restriction of functions from `GL_{2n}` to `SO(q_{2n})` is surjective. -/
+theorem evenRestriction_surjective : Function.Surjective (evenRestriction R n).hom := by
+  rw [evenRestriction_def, _root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp]
+  exact (CommHopfAlgCat.mkQuotient_surjective _ _).comp (CommHopfAlgCat.mkQuotient_surjective _ _)
+
+/-- Restricting a point of `SO(q_{2n})` to functions on `GL_{2n}` gives the matrix of the
+corresponding point of `O(q_{2n})`. -/
+theorem pointsMulEquiv_mapPointsFunctor_evenRestriction {A : Type w} [CommRing A] [Algebra R A]
+    (p : HopfAlgebra.points (R := R)
+      (H := splitDicksonKernelCoordinateHopfAlgebra R n)
+      (CommAlgCat.of R A)) :
+    GeneralLinear.pointsMulEquiv (2 * n)
+        ((CommHopfAlgCat.Hom.mapPointsFunctor (evenRestriction R n)).app (CommAlgCat.of R A) p) =
+      (pointsMulEquiv R (2 * n) (splitForm R (2 * n)) A
+        (CommHopfAlgCat.quotientPointsHom _ (splitDicksonKernelHopfIdeal R n)
+          (CommAlgCat.of R A) p) : GL (Fin (2 * n)) A) := by
+  have hO := CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp
+    (definingHopfIdeal R (2 * n) (splitForm R (2 * n))) _ _
+    (evenRestriction_def R n).symm (CommAlgCat.of R A) p
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply (CommHopfAlgCat.mkQuotient _ _)] at hO
+  rw [← pointsMulEquiv_coe, CommHopfAlgCat.quotientPointsHom_apply _ _ _ p, hO]
+
+/-- Functions on `GL_{2n}` vanishing on `ker(det) ⊆ O(q_{2n})` vanish on `SO(q_{2n})`: the points of
+`SO(q_{2n})` have determinant one. -/
+theorem evenRestriction_eq_zero_of_mem {x : GeneralLinear.coordinateHopfAlgebra R (2 * n)}
+    (hx : x ∈ detKernelHopfIdeal R (2 * n) (splitForm R (2 * n))) :
+    (evenRestriction R n).hom x = 0 := by
+  have hdet : (detKernelHopfIdeal R (2 * n) (splitForm R (2 * n))).toIdeal ≤
+      RingHom.ker (evenRestriction R n).hom.toAlgHom.toRingHom := by
+    rw [← GeneralLinear.pointToGeneralLinear_mem_hopfIdealPointsSubgroup_iff_toIdeal_le_ker,
+      hopfIdealPointsSubgroup_detKernelHopfIdeal,
+      ← GeneralLinear.pointsMulEquiv_apply]
+    -- The generic point of `SO(q_{2n})`.
+    have h := pointsMulEquiv_quotientPointsHom_mem_detKernelPointsSubgroup
+      (n := n) (toConv (AlgHom.id R _))
+    rwa [← pointsMulEquiv_mapPointsFunctor_evenRestriction,
+      CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ofConv_toConv, AlgHom.id_comp] at h
+  exact hdet hx
+
+/-- **Restriction of functions from `ker(det) ⊆ O(q_{2n})` to `SO(q_{2n})`**: the coordinate
+morphism of the closed immersion of the kernel of the Dickson invariant into `ker(det)`. -/
+noncomputable def splitEvenDetKernelRestriction :
+    detKernelCoordinateHopfAlgebra R (2 * n) (splitForm R (2 * n)) ⟶
+      splitDicksonKernelCoordinateHopfAlgebra R n :=
+  CommHopfAlgCat.liftQuotient _ (evenRestriction R n)
+    fun _ hx ↦ evenRestriction_eq_zero_of_mem R n hx
+
+/-- Restricting functions from `GL_{2n}` to `ker(det)` and then to `SO(q_{2n})` is restricting them
+to `SO(q_{2n})`. -/
+@[reassoc (attr := simp)]
+theorem mkQuotient_comp_splitEvenDetKernelRestriction :
+    CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra R (2 * n))
+        (detKernelHopfIdeal R (2 * n) (splitForm R (2 * n))) ≫
+      splitEvenDetKernelRestriction R n = evenRestriction R n :=
+  CommHopfAlgCat.mkQuotient_comp_liftQuotient _ _ _
+
+/-- Restriction of functions from `ker(det) ⊆ O(q_{2n})` to `SO(q_{2n})` is surjective. -/
+theorem splitEvenDetKernelRestriction_surjective :
+    Function.Surjective (splitEvenDetKernelRestriction R n).hom :=
+  CommHopfAlgCat.liftQuotient_surjective_of_surjective _ _ _
+    (evenRestriction_surjective R n)
+
+variable {R n} in
+/-- A morphism `g` out of the coordinate algebra of `SO(q_{2n})` and a morphism `f` out of that of
+`ker(det)` which agree on functions on `O(q_{2n})` agree on functions on `ker(det)`. -/
+theorem splitEvenDetKernelRestriction_comp {K : CommHopfAlgCat.{u} R}
+    {g : splitDicksonKernelCoordinateHopfAlgebra R n ⟶ K}
+    {f : detKernelCoordinateHopfAlgebra R (2 * n) (splitForm R (2 * n)) ⟶ K}
+    (h : CommHopfAlgCat.mkQuotient
+        (coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n)))
+        (splitDicksonKernelHopfIdeal R n) ≫ g =
+      CommHopfAlgCat.quotientMapOfLe (GeneralLinear.coordinateHopfAlgebra R (2 * n))
+          (definingHopfIdeal_le_detKernelHopfIdeal R (2 * n)
+            (splitForm R (2 * n))) ≫ f) :
+    splitEvenDetKernelRestriction R n ≫ g = f := by
+  refine CommHopfAlgCat.mkQuotient_hom_ext ?_
+  rw [mkQuotient_comp_splitEvenDetKernelRestriction_assoc,
+    evenRestriction_def, Category.assoc, h,
+    CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe_assoc]
+
+end Restriction
 
 end TauCeti.QuadraticOrthogonal

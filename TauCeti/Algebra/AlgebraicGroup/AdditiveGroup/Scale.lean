@@ -55,6 +55,7 @@ theorem scaleBialgHom_one : scaleBialgHom (1 : R) = BialgHom.id R (SymmetricAlge
   rw [scaleBialgHom, h, mapBialgHom_id]
 
 /-- Multiplication by `c` and then by `d` is multiplication by `c * d`. -/
+@[simp]
 theorem scaleBialgHom_comp_scaleBialgHom (c d : R) :
     (scaleBialgHom c).comp (scaleBialgHom d) = scaleBialgHom (c * d) := by
   have h : LinearMap.lsmul R R c ∘ₗ LinearMap.lsmul R R d = LinearMap.lsmul R R (c * d) :=

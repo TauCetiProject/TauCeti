@@ -39,7 +39,7 @@ differ from those of `SO_l^J` (`TauCeti.AntidiagonalSpecialOrthogonal.shortRootM
   `ker(det) ⊆ O(q_l)`, which is `SO(q_l)` for odd `l`. For even `l ≥ 2`, where `SO(q_l)` is the
   kernel of the Dickson invariant, membership is
   `splitEvenDickson_splitPointsMulEquiv_eq_zero_of_eq_splitFormRootHom` in
-  `SplitForm/RootSubgroup/Even.lean`.
+  `SplitForm/Root/Subgroup/Even.lean`.
 * `TauCeti.AntidiagonalSpecialOrthogonal.diagonal_mul_splitFormRootMatrix_mul_diagonal_inv`: the
   action of the torus.
 * `TauCeti.AntidiagonalSpecialOrthogonal.rootMatrix_mul_splitFormShortRootMatrix_of_j_eq_i` and

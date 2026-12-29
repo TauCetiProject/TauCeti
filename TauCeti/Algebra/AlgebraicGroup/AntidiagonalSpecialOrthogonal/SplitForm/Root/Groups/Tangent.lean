@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.RootGroups.Index
+public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.Root.Groups.Index
 public import Mathlib.Algebra.DualNumber
+import TauCeti.Data.Fin.Rev
 import TauCeti.LinearAlgebra.QuadraticForm.ExtendScalars
 
 /-!
@@ -81,6 +82,11 @@ theorem snd_splitFormRootMatrix_inr (α : SplitFormRootIndex l) (a : A) (i j : F
     have h2 : (2 : A) - 1 = 1 := by norm_num
     split_ifs <;> simp [two_mul, mul_two, h2]
 
+/-- A multiple of a difference of two matrices with one entry. -/
+private theorem single_add_single_neg (i j k m : Fin l) (a b c : A) :
+    single i j (c * a) + single k m (-(c * b)) = c • (single i j a - single k m b) := by
+  rw [smul_sub, smul_single, smul_single, smul_eq_mul, smul_eq_mul, sub_eq_add_neg, ← single_neg]
+
 /-! ### The equations of the Lie algebra -/
 
 /-- If the matrix `N = 1 + ε M` over the dual numbers preserves `q_l`, then `x` and `M x` are
@@ -136,11 +142,7 @@ private theorem apply_middle {i m : Fin l} (hi : i ≠ i.rev) (hm : m = m.rev) :
 /-- The entry of `M` at `(m, m)`, for `m` the middle index, is its trace. -/
 private theorem apply_middle_middle {m : Fin l} (hm : m = m.rev) : M m m = M.trace := by
   rw [trace, ← Finset.add_sum_erase _ _ (Finset.mem_univ m), diag_apply, left_eq_add]
-  have hne {i : Fin l} (h : i ≠ m) : i ≠ i.rev := fun e ↦ h <| by
-    have e1 := congrArg Fin.val e
-    have e2 := congrArg Fin.val hm
-    rw [Fin.val_rev] at e1 e2
-    exact Fin.ext (by omega)
+  have hne {i : Fin l} (h : i ≠ m) : i ≠ i.rev := fun e ↦ h (Fin.eq_of_eq_rev_of_eq_rev e hm)
   refine Finset.sum_involution (fun i _ ↦ i.rev) (fun i hi ↦ ?_) (fun i hi _ ↦ ?_) (fun i hi ↦ ?_)
     (fun i _ ↦ Fin.rev_rev i)
   · have h := hne (Finset.ne_of_mem_erase hi)
@@ -158,46 +160,31 @@ private theorem add_single_rev_mem {W : Submodule A (Matrix (Fin l) (Fin l) A)}
     single i j (M i j) + single j.rev i.rev (M j.rev i.rev) ∈ W := by
   by_cases hi : i = i.rev
   · -- The row index is the middle one: the short root `(j', i)`.
-    have hj : j ≠ j.rev := fun hj ↦ by
-      have e1 := congrArg Fin.val hi
-      have e2 := congrArg Fin.val hj
-      have e3 := Fin.lt_def.mp hij
-      rw [Fin.val_rev] at e1 e2 e3
-      omega
+    have hj : j ≠ j.rev := fun hj ↦ hij.ne ((Fin.eq_of_eq_rev_of_eq_rev hi hj).trans hj)
     have h := hroot (.short ⟨j.rev, i, hi.symm, hij.ne'⟩) (SplitFormRootIndex.isStandard_short _)
     convert W.smul_mem (-M i j) h using 1
     have hm := apply_middle hM (i := j.rev) (by rw [Fin.rev_rev]; exact hj.symm) hi
     rw [Fin.rev_rev] at hm
     have hr : single j.rev i.rev (M j.rev i.rev) = single j.rev i (M j.rev i) := by rw [← hi]
-    rw [hr, hm, splitFormRootTangent_short]
-    ext p q
-    simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.sub_apply, single_apply, Fin.rev_rev,
-      smul_eq_mul]
-    split_ifs <;> ring
+    rw [hr, hm, splitFormRootTangent_short, Fin.rev_rev, ← single_add_single_neg, add_comm]
+    congr 2 <;> ring
   by_cases hj : j = j.rev
   · -- The column index is the middle one: the short root `(i, j)`.
     have h := hroot (.short ⟨i, j, hj.symm, fun h ↦ hi (h ▸ hj)⟩)
       (SplitFormRootIndex.isStandard_short _)
     convert W.smul_mem (-M j i.rev) h using 1
     have hr : single j.rev i.rev (M j.rev i.rev) = single j i.rev (M j i.rev) := by rw [← hj]
-    rw [hr, apply_middle hM hi hj, splitFormRootTangent_short]
-    ext p q
-    simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.sub_apply, single_apply, smul_eq_mul]
-    split_ifs <;> ring
+    rw [hr, apply_middle hM hi hj, splitFormRootTangent_short, ← single_add_single_neg]
+    congr 2 <;> ring
   rw [apply_rev_rev hM hi hj]
   by_cases hne : i = j
   · subst hne
     convert W.smul_mem (M i i) (hdiag i hi) using 1
-    ext p q
-    simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.sub_apply, single_apply, smul_eq_mul]
-    split_ifs <;> ring
+    rw [← single_add_single_neg, mul_one]
   · have h := hroot (.long ⟨i, j, hne, hi, hj, fun h ↦ hij.ne (by rw [h, Fin.rev_rev])⟩)
       ((SplitFormRootIndex.isStandard_long _).mpr hij)
     convert W.smul_mem (M i j) h using 1
-    rw [splitFormRootTangent_long, rootNilpotent_def]
-    ext p q
-    simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.sub_apply, single_apply, smul_eq_mul]
-    split_ifs <;> ring
+    rw [splitFormRootTangent_long, rootNilpotent_def, ← single_add_single_neg, mul_one]
 
 /-- **The infinitesimal matrices of determinant one preserving `q_l`** are linear combinations of
 the diagonal matrices `E_ii - E_{i' i'}` and the derivatives of the root matrices of the standard

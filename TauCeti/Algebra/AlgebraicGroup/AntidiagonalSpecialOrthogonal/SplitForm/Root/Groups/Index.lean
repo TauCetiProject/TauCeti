@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.RootSubgroup.Basic
+public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.Root.Subgroup.Basic
+import TauCeti.Data.Fin.Rev
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
@@ -48,46 +49,6 @@ universe u
 variable {l : ℕ}
 
 /-! ### Opposite indices -/
-
-/-- The index `(j, i)` of the root opposite to that of `(i, j)`. -/
-def RootSubgroupIndex.opposite (r : RootSubgroupIndex l) : RootSubgroupIndex l :=
-  ⟨r.j, r.i, r.ne.symm, r.j_ne_rev, r.i_ne_rev,
-    fun h ↦ r.j_ne_rev_i (by rw [h, Fin.rev_rev])⟩
-
-@[simp]
-theorem RootSubgroupIndex.i_opposite (r : RootSubgroupIndex l) : r.opposite.i = r.j :=
-  (rfl)
-
-@[simp]
-theorem RootSubgroupIndex.j_opposite (r : RootSubgroupIndex l) : r.opposite.j = r.i :=
-  (rfl)
-
-/-- Taking the opposite index twice gives the index back. -/
-@[simp]
-theorem RootSubgroupIndex.opposite_opposite (r : RootSubgroupIndex l) : r.opposite.opposite = r :=
-  (rfl)
-
-/-- The row index `i` of a root index `(i, j)` is not the mirror image of `j`. -/
-theorem RootSubgroupIndex.i_ne_rev_j (r : RootSubgroupIndex l) : r.i ≠ r.j.rev :=
-  r.opposite.j_ne_rev_i
-
-/-- The index `(i', m)` of the short root opposite to that of `(i, m)`. -/
-def ShortRootIndex.opposite (s : ShortRootIndex l) : ShortRootIndex l :=
-  ⟨s.i.rev, s.m, s.rev_m, s.rev_ne_m⟩
-
-@[simp]
-theorem ShortRootIndex.i_opposite (s : ShortRootIndex l) : s.opposite.i = s.i.rev :=
-  (rfl)
-
-@[simp]
-theorem ShortRootIndex.m_opposite (s : ShortRootIndex l) : s.opposite.m = s.m :=
-  (rfl)
-
-/-- Taking the opposite index twice gives the index back. -/
-@[simp]
-theorem ShortRootIndex.opposite_opposite (s : ShortRootIndex l) : s.opposite.opposite = s := by
-  cases s
-  simp [ShortRootIndex.opposite]
 
 namespace SplitFormRootIndex
 
@@ -305,10 +266,7 @@ theorem exists_splitFormRootIndex_root_eq_iff {x : ULift.{u} (Fin (l / 2)) → �
     | long r => exact .inl (SplitFormRootIndex.root_long_dotProduct_self r)
     | short s =>
       refine .inr ⟨?_, SplitFormRootIndex.root_short_dotProduct_self s⟩
-      have h := congrArg Fin.val s.rev_m
-      have := s.m.isLt
-      rw [Fin.val_rev] at h
-      exact ⟨s.m, by omega⟩
+      exact Nat.not_even_iff_odd.mp fun hl ↦ Fin.ne_rev_of_even s.m hl s.rev_m.symm
   · rintro (h | ⟨hl, h⟩)
     · exact exists_root_eq_of_dotProduct_self_eq_two h
     · exact exists_root_eq_of_dotProduct_self_eq_one hl h

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.RootSubgroup.Even
+public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.Root.Subgroup.Even
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.UpperTriangular.Even
 
 /-!
@@ -101,9 +101,11 @@ theorem mkQuotient_comp_splitEvenDiagonalTorusCoordinateMap :
 is restricting them to the diagonal torus. -/
 @[reassoc (attr := simp)]
 theorem splitEvenDetKernelRestriction_comp_splitEvenDiagonalTorusCoordinateMap :
-    splitEvenDetKernelRestriction R n ≫ splitEvenDiagonalTorusCoordinateMap R n =
+    QuadraticOrthogonal.splitEvenDetKernelRestriction R n ≫
+        splitEvenDiagonalTorusCoordinateMap R n =
       splitFormDiagonalTorusCoordinateMap R (2 * n) :=
-  splitEvenDetKernelRestriction_comp (mkQuotient_comp_splitEvenDiagonalTorusCoordinateMap R n)
+  QuadraticOrthogonal.splitEvenDetKernelRestriction_comp
+    (mkQuotient_comp_splitEvenDiagonalTorusCoordinateMap R n)
 
 variable {n} in
 /-- Restricting functions from `ker(det) ⊆ O(q_{2n})` to `SO(q_{2n})` and then to a root subgroup is
@@ -111,9 +113,10 @@ restricting them to the root subgroup. -/
 @[reassoc (attr := simp)]
 theorem splitEvenDetKernelRestriction_comp_splitEvenRootSubgroupCoordinateMap
     (α : SplitFormRootIndex (2 * n)) :
-    splitEvenDetKernelRestriction R n ≫ splitEvenRootSubgroupCoordinateMap α R =
+    QuadraticOrthogonal.splitEvenDetKernelRestriction R n ≫ splitEvenRootSubgroupCoordinateMap α R =
       splitFormRootSubgroupCoordinateMap α R :=
-  splitEvenDetKernelRestriction_comp (mkQuotient_comp_splitEvenRootSubgroupCoordinateMap α R)
+  QuadraticOrthogonal.splitEvenDetKernelRestriction_comp
+    (mkQuotient_comp_splitEvenRootSubgroupCoordinateMap α R)
 
 /-- The coordinate morphism of the diagonal torus of `SO(q_{2n})` is surjective. -/
 theorem splitEvenDiagonalTorusCoordinateMap_surjective :

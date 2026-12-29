@@ -21,6 +21,7 @@ import Mathlib.LinearAlgebra.QuadraticForm.Basis
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.Algebra.Algebra.Pi
+import TauCeti.Algebra.DualNumber.Matrix
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
@@ -291,14 +292,13 @@ theorem polar_map_snd_mulVec_eq_zero_of_dualNumber (Q : QuadraticForm K (ι → 
     (x : ι → K) : polar Q x (N.map TrivSqZeroExt.snd *ᵥ x) = 0 := by
   have hx : N *ᵥ (algebraMap K (DualNumber K) ∘ x) = fun i ↦
       TrivSqZeroExt.inl (x i) + TrivSqZeroExt.inr ((N.map TrivSqZeroExt.snd *ᵥ x) i) := by
-    funext i
-    refine TrivSqZeroExt.ext ?_ ?_
-    · have h1 := congrFun (congrArg (· *ᵥ x) hN) i
-      simp only [Matrix.one_mulVec] at h1
-      simpa [Matrix.mulVec, dotProduct, TrivSqZeroExt.fst_sum, TrivSqZeroExt.algebraMap_eq_inl]
-        using h1
-    · simp [Matrix.mulVec, dotProduct, TrivSqZeroExt.snd_sum, TrivSqZeroExt.algebraMap_eq_inl,
-        mul_comm]
+    have hN' : 1 + (N.map TrivSqZeroExt.snd).map TrivSqZeroExt.inr = N := by
+      rw [← Matrix.map_one TrivSqZeroExt.inl (TrivSqZeroExt.inl_zero K)
+        (TrivSqZeroExt.inl_one K), ← hN]
+      ext i j <;> simp
+    have h1 := Matrix.one_add_map_inr_mulVec (N.map TrivSqZeroExt.snd) x 0
+    simp only [hN', Pi.zero_apply, TrivSqZeroExt.inr_zero, add_zero] at h1
+    exact h1
   have h2 := h (algebraMap K (DualNumber K) ∘ x)
   rw [hx, extendScalars_apply_inl_add_inr, extendScalars_apply_algebraMap_comp] at h2
   simpa [TrivSqZeroExt.algebraMap_eq_inl] using congrArg TrivSqZeroExt.snd h2

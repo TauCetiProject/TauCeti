@@ -41,7 +41,8 @@ subgroup follows `TauCeti.Algebra.AlgebraicGroup.Symplectic.IsotropicFlag.RootSu
 
 ## Main declarations
 
-* `TauCeti.AntidiagonalSpecialOrthogonal.RootSubgroupIndex`: an index pair `(i, j)` as above.
+* `TauCeti.AntidiagonalSpecialOrthogonal.RootSubgroupIndex`: an index pair `(i, j)` as above, with
+  `RootSubgroupIndex.opposite` the pair `(j, i)` of the opposite root.
 * `TauCeti.AntidiagonalSpecialOrthogonal.rootMatrix`: the matrix `x_ij(a)`, with
   `rootMatrix_mul_formMatrix_mul_transpose` and `det_rootMatrix`.
 * `TauCeti.AntidiagonalSpecialOrthogonal.rootMatrix_mul_rootMatrix_of_j_eq_i`,
@@ -84,6 +85,34 @@ structure RootSubgroupIndex (l : ℕ) where
   i_ne_rev : i ≠ Fin.rev i
   j_ne_rev : j ≠ Fin.rev j
   j_ne_rev_i : j ≠ Fin.rev i
+
+namespace RootSubgroupIndex
+
+variable {l : ℕ} (r : RootSubgroupIndex l)
+
+/-- The index `(j, i)` of the root opposite to that of `(i, j)`. -/
+def opposite : RootSubgroupIndex l :=
+  ⟨r.j, r.i, r.ne.symm, r.j_ne_rev, r.i_ne_rev,
+    fun h ↦ r.j_ne_rev_i (by rw [h, Fin.rev_rev])⟩
+
+@[simp]
+theorem i_opposite : r.opposite.i = r.j :=
+  (rfl)
+
+@[simp]
+theorem j_opposite : r.opposite.j = r.i :=
+  (rfl)
+
+/-- Taking the opposite index twice gives the index back. -/
+@[simp]
+theorem opposite_opposite : r.opposite.opposite = r :=
+  (rfl)
+
+/-- The row index `i` of a root index `(i, j)` is not the mirror image of `j`. -/
+theorem i_ne_rev_j : r.i ≠ r.j.rev :=
+  r.opposite.j_ne_rev_i
+
+end RootSubgroupIndex
 
 section Matrices
 

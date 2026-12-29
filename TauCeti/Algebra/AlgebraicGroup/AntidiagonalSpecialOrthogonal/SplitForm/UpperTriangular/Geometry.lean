@@ -147,8 +147,8 @@ theorem map_baseChangeHopfIdeal_evenHopfIdeal (n : ℕ) [NeZero n] (S : Type max
   rw [Set.image_image, ← GeneralLinear.UpperTriangular.image_definingRelationSet_baseChange R S,
     Set.image_image]
   refine Set.image_congr fun x _ ↦ ?_
-  rw [evenRestriction_def, evenRestriction_def, _root_.CommHopfAlgCat.comp_apply,
-    _root_.CommHopfAlgCat.comp_apply]
+  rw [QuadraticOrthogonal.evenRestriction_def, QuadraticOrthogonal.evenRestriction_def,
+    _root_.CommHopfAlgCat.comp_apply, _root_.CommHopfAlgCat.comp_apply]
   exact
     QuadraticOrthogonal.splitDicksonKernelCoordinateHopfAlgebraBaseChangeIso_hom_tmul_mkQuotient
       R n S 1 x
@@ -272,7 +272,8 @@ theorem isBorelCandidate_evenHopfIdeal (k : Type u) [Field k] (n : ℕ) [NeZero 
         (QuadraticOrthogonal.splitDicksonKernelCoordinateHopfAlgebra k n))
       (evenHopfIdeal k n) := by
   refine isBorelCandidate_of_comapOfSurjective_eq
-    (FiniteTypeCommHopfAlgCat.ofHom (evenRestriction k n).hom) (evenRestriction_surjective k n) _ ?_
+    (FiniteTypeCommHopfAlgCat.ofHom (QuadraticOrthogonal.evenRestriction k n).hom)
+    (QuadraticOrthogonal.evenRestriction_surjective k n) _ ?_
   simp only [FiniteTypeCommHopfAlgCat.toBialgHom_ofHom]
   exact comapOfSurjective_evenHopfIdeal k n
 

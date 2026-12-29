@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Scale
-public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.RootDatum
-public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.RootGroups.OppositeMatrix
+public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.Root.Datum
+public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.Root.Groups.OppositeMatrix
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
-import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.RootGroups.Tangent
+import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.Root.Groups.Tangent
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Differential
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DualNumber
 
@@ -41,6 +41,8 @@ The three conditions are checked on matrices:
 
 * `TauCeti.AntidiagonalSpecialOrthogonal.hasConjugationWeight_splitFormRootSubgroupCoordinateMap`:
   the diagonal torus of `ker(det)` normalizes each root subgroup through its root.
+* `TauCeti.AntidiagonalSpecialOrthogonal.rootGroupsOfSurjective_rootHom`: the coordinate morphisms
+  of the root groups.
 * `TauCeti.AntidiagonalSpecialOrthogonal.detKernelPointsMulEquiv_rootGroupsOfSurjective_rootPoints`:
   the matrices of the points of the root groups.
 
@@ -61,36 +63,17 @@ namespace TauCeti.AntidiagonalSpecialOrthogonal
 
 variable {R : Type u} [CommRing R] {l : ℕ}
 
-/-! ### Points and weights of the root subgroups -/
-
-section Points
-
-variable {A : Type w} [CommRing A] [Algebra R A]
-
-/-- Pre-composition with the coordinate morphism of a root subgroup of `ker(det) ⊆ O(q_l)` is the
-homomorphism `splitFormRootSubgroupPoints`. -/
-theorem mapDomain_splitFormRootSubgroupCoordinateMap (α : SplitFormRootIndex l)
-    (p : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A)) :
-    (splitFormRootSubgroupCoordinateMap α R).hom.mapDomain p = splitFormRootSubgroupPoints α R p :=
-  -- The components of `mapPointsFunctor` are the maps `BialgHom.mapDomain` by definition.
-  mapPointsFunctor_splitFormRootSubgroupCoordinateMap_app α R (CommAlgCat.of R A) p
-
-/-- Pre-composition with the coordinate morphism of the diagonal torus, on points. -/
-private theorem mapDomain_diagonalTorus
-    (t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin (l / 2)) →₀ ℤ)) →ₐ[R] A)) :
-    (splitFormDiagonalTorusCoordinateMap R l).hom.mapDomain t =
-      splitFormDiagonalTorusPoints R l A t :=
-  (splitFormDiagonalTorusPoints_apply R l A t).symm
-
-end Points
+/-! ### Weights of the root subgroups -/
 
 /-- **The diagonal torus of `ker(det) ⊆ O(q_l)` normalizes each root subgroup through its root.** -/
 theorem hasConjugationWeight_splitFormRootSubgroupCoordinateMap (α : SplitFormRootIndex l) :
     (splitFormRootSubgroupCoordinateMap α R).hom.HasConjugationWeight
       (splitFormDiagonalTorusCoordinateMap R l).hom (SplitTorus.weightCharacter α.root.{u}) := by
   refine BialgHom.hasConjugationWeight_iff_forall.mpr fun A _ _ t a ↦ ?_
-  let : CommRing A := { Algebra.semiringToRing R with mul_comm := mul_comm }
-  rw [mapDomain_diagonalTorus, mapDomain_splitFormRootSubgroupCoordinateMap,
+  -- The criterion ranges over commutative semirings `A`, and the lemmas on points need rings. An
+  -- algebra over a ring is a ring, with the same semiring structure.
+  let : CommRing A := (algebraMap R A).commSemiringToCommRing
+  rw [mapDomain_splitFormDiagonalTorusCoordinateMap, mapDomain_splitFormRootSubgroupCoordinateMap,
     mapDomain_splitFormRootSubgroupCoordinateMap, ← mul_inv_eq_iff_eq_mul,
     splitFormDiagonalTorusPoints_mul_splitFormRootSubgroupPoints_mul_inv,
     DiagonalizableGroup.charOfPoint_apply_coe, MulEquiv.apply_symm_apply, toAdd_ofAdd]
@@ -296,7 +279,7 @@ private theorem matrixOf_pointsHom_cocharacter
   have h : (splitFormDiagonalTorusCoordinateMap R l).hom = T.coordinateMap.hom.comp ρ.hom := by
     rw [← hT, _root_.CommHopfAlgCat.hom_comp]
   rw [BialgHom.pointsHom_cocharacter, matrixOf, ← MonoidHom.comp_apply,
-    ← BialgHom.mapDomain_comp, ← h, mapDomain_diagonalTorus,
+    ← BialgHom.mapDomain_comp, ← h, mapDomain_splitFormDiagonalTorusCoordinateMap,
     detKernelPointsMulEquiv_splitFormDiagonalTorusPoints, GeneralLinearGroup.coe_diagonal_apply]
   congr 1
   funext k
@@ -352,13 +335,16 @@ noncomputable def rootGroupsOfSurjective (hρ : Function.Surjective ρ.hom) : T.
     congr 2
     exact funext fun j ↦ SplitTorus.toAdd_weightCharacter _ j
 
-/-- The root groups of `rootGroupsOfSurjective` are the signed root subgroups of the standard
-indices. -/
-private theorem rootHom_rootGroupsOfSurjective (hρ : Function.Surjective ρ.hom) (i : ι) :
+/-- The root group of a root `P.root i` is the root subgroup `x_α` of the standard index `α` of the
+root, with the parameter multiplied by the sign of `α`. -/
+theorem rootGroupsOfSurjective_rootHom (hρ : Function.Surjective ρ.hom) {i : ι}
+    {α : SplitFormRootIndex l} (hα : α.IsStandard) (h : α.root = ⇑(P.root i)) :
     (rootGroupsOfSurjective ρ hx hT hroot hcoroot hρ).rootHom i =
-      signedRootHom x (.ofRoot (P.root i) ((hroot _).mp ⟨i, rfl⟩)) :=
+      x α ≫ CommHopfAlgCat.ofHom (scaleBialgHom ((α.sign : ℤ) : R)) := by
   -- The field `rootHom` of the structure `rootGroupsOfSurjective`.
-  (rfl)
+  have hi : (rootGroupsOfSurjective ρ hx hT hroot hcoroot hρ).rootHom i =
+      signedRootHom x (.ofRoot (P.root i) ((hroot _).mp ⟨i, rfl⟩)) := rfl
+  rw [hi, hα.ofRoot_eq h, signedRootHom]
 
 /-- On points, the root group of a root `P.root i` is `a ↦ x_α(sign α · a)`, where `α` is the
 standard index of the root. -/
@@ -369,8 +355,9 @@ theorem detKernelPointsMulEquiv_rootGroupsOfSurjective_rootPoints (hρ : Functio
         ((rootGroupsOfSurjective ρ hx hT hroot hcoroot hρ).rootPoints i (.ofAdd a))) :
       GL (Fin l) A) : Matrix (Fin l) (Fin l) A) =
         splitFormRootMatrix α (((α.sign : ℤ) : A) * a) := by
-  rw [SplitMaximalTorus.RootGroups.rootPoints_ofAdd, rootHom_rootGroupsOfSurjective,
-    hα.ofRoot_eq h, ← matrixOf_signedRootHom ρ hx, matrixOf]
+  rw [SplitMaximalTorus.RootGroups.rootPoints_ofAdd,
+    rootGroupsOfSurjective_rootHom ρ hx hT hroot hcoroot hρ hα h, ← matrixOf_signedRootHom ρ hx,
+    matrixOf, signedRootHom]
 
 end ClosedSubgroup
 

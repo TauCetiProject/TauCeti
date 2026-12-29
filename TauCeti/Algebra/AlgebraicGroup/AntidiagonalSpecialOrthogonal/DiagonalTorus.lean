@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Torus
+import TauCeti.Data.Fin.Rev
 
 /-!
 # The diagonal torus of `SO_l^J`
@@ -163,17 +164,6 @@ theorem diagonalTorusWeight_injective :
     · exact (key j i hj h.symm).symm
   · exact key i j hi h
 
-/-- An index is one of the first `l / 2`, a mirror image of one of them, or the middle index. -/
-private theorem exists_castLE_eq_or_rev_castLE_eq_or_rev_eq (i : Fin l) :
-    (∃ k, Fin.castLE (Nat.div_le_self l 2) k = i) ∨
-      (∃ k, (Fin.castLE (Nat.div_le_self l 2) k).rev = i) ∨ i.rev = i := by
-  have h := Fin.val_rev i
-  by_cases h1 : (i : ℕ) < l / 2
-  · exact .inl ⟨⟨i, h1⟩, Fin.ext rfl⟩
-  by_cases h2 : (i.rev : ℕ) < l / 2
-  · exact .inr (.inl ⟨⟨i.rev, h2⟩, Fin.rev_eq_iff.mpr (Fin.ext rfl)⟩)
-  · exact .inr (.inr (Fin.ext (by omega)))
-
 /-- **The dot products of the weights of the diagonal torus**: `w_i · w_j` is `1` if `i = j`, `-1`
 if `i` is the mirror image of `j`, and `0` otherwise. For the middle index both terms cancel. -/
 theorem diagonalTorusWeight_dotProduct (i j : Fin l) :
@@ -187,7 +177,7 @@ theorem diagonalTorusWeight_dotProduct (i j : Fin l) :
     congr 2
     · simp only [Fin.ext_iff, Fin.val_castLE]
     · rw [← Fin.rev_eq_iff, Fin.ext_iff, Fin.val_castLE]
-  rcases exists_castLE_eq_or_rev_castLE_eq_or_rev_eq j with ⟨k, rfl⟩ | ⟨k, rfl⟩ | hj
+  rcases Fin.exists_castLE_eq_or_rev_castLE_eq_or_rev_eq j with ⟨k, rfl⟩ | ⟨k, rfl⟩ | hj
   · exact key k
   · rw [diagonalTorusWeight_rev, dotProduct_neg, key, Fin.rev_rev, neg_sub]
   · rw [diagonalTorusWeight_eq_zero_of_rev_eq hj, dotProduct_zero, hj, sub_self]
