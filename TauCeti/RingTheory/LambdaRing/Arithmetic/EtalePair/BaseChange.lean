@@ -282,10 +282,6 @@ variable {P Q Q' : EtaleLambdaPair.{u, u}}
 abbrev Twist (P : EtaleLambdaPair.{u, u}) (n : ℕ+) : Type u :=
   TensorAlong ((P.base.adams n).hom : P.base →+* P.base) P.alg
 
-/-- The base of a pair is torsion-free. -/
-instance isTorsionFree_int_base (P : EtaleLambdaPair.{u, u}) : Module.IsTorsionFree ℤ P.base :=
-  Module.isTorsionFree_int_iff_hasUniqueDiv.mpr P.isPerfectlyCovered.hasUniqueDiv
-
 /-- The twists `R^(n)` are torsion-free, being flat over `A`. -/
 instance isTorsionFree_int_twist (P : EtaleLambdaPair.{u, u}) (n : ℕ+) :
     Module.IsTorsionFree ℤ (P.Twist n) :=

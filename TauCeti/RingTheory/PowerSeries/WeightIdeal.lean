@@ -13,32 +13,47 @@ public import TauCeti.LinearAlgebra.Submodule.CompleteFiltration
 
 Let `(A_m)_{m ≥ 1}` be a family of commutative rings. In the product `∏_m A_m⟦X⟧` give the
 coefficient of `X ^ k` in order `m` the weight `m (k + 1)`. The families whose coefficients of
-weight less than `N` vanish form an ideal `PowerSeries.weightIdeal A N`, the product of the ideals
-`(X ^ ⌊(N - 1) / m⌋)`. These ideals form a complete and separated filtration: in a sequence whose
-consecutive terms agree modulo deeper and deeper ideals, each coefficient is eventually constant.
+weight less than `N` vanish form an ideal `TauCeti.PowerSeries.weightIdeal A N`, the product of the
+ideals `(X ^ ⌊(N - 1) / m⌋)`. These ideals form a complete and separated filtration: in a sequence
+whose consecutive terms agree modulo deeper and deeper ideals, each coefficient is eventually
+constant.
 
 This is the filtration of the Taylor expansions at the roots of unity of all orders `m`. The
 coefficient ring may depend on `m`, as it does for the Habiro ring of an algebra over a `Λ`-ring.
 
 ## Main definitions
 
-* `PowerSeries.weightIdeal A N`: the families whose coefficients of weight less than `N` vanish.
+* `TauCeti.PowerSeries.weightIdeal A N`: the families whose coefficients of weight less than `N`
+  vanish.
 
 ## Main results
 
-* `PowerSeries.mem_weightIdeal_iff_coeff_eq_zero`: the weight condition.
-* `PowerSeries.isCompleteFiltration_weightIdeal`: the filtration is complete and separated.
+* `TauCeti.PowerSeries.mem_weightIdeal_iff_coeff_eq_zero`: the weight condition.
+* `TauCeti.PowerSeries.weightIdeal_eq_span`, `TauCeti.PowerSeries.weightIdeal_antitone`,
+  `TauCeti.PowerSeries.weightIdeal_zero`, `TauCeti.PowerSeries.weightIdeal_one`,
+  `TauCeti.PowerSeries.iInf_weightIdeal`: the filtration is principal, decreasing, starts at the
+  whole product and meets in zero.
+* `TauCeti.PowerSeries.isCompleteFiltration_weightIdeal`: the filtration is complete and separated.
+
+## References
+
+* S. Garoufalidis, P. Scholze, C. Wheeler, D. Zagier, *The Habiro ring of a number field*,
+  arXiv:2412.04241v2, §5.1, (304)–(305), with the inverse limit `P_R = lim_N P_R^N` after (305),
+  p. 60. The source treats the rings `A_m = R[q]/(Φ_m)`; coefficient rings that depend on the order
+  `m` in an arbitrary way are the generalization made here.
 -/
 
 public section
 
-namespace PowerSeries
+namespace TauCeti.PowerSeries
+
+open _root_.PowerSeries
 
 variable (A : ℕ+ → Type*) [∀ m, CommRing (A m)]
 
 /-- The families of power series whose coefficients of weight `m (k + 1) < N` vanish: the product
 over the orders `m` of the ideals `(X ^ ⌊(N - 1) / m⌋)`. See
-`PowerSeries.mem_weightIdeal_iff_coeff_eq_zero`. -/
+`TauCeti.PowerSeries.mem_weightIdeal_iff_coeff_eq_zero`. -/
 noncomputable def weightIdeal (N : ℕ) : Ideal (∀ m, PowerSeries (A m)) :=
   Ideal.pi fun m ↦ Ideal.span {X ^ ((N - 1) / (m : ℕ))}
 
@@ -73,10 +88,18 @@ theorem weightIdeal_antitone : Antitone (weightIdeal A) := fun _ _ h _ hx ↦
   mem_weightIdeal_iff_coeff_eq_zero.2 fun m k hk ↦
     mem_weightIdeal_iff_coeff_eq_zero.1 hx m k (hk.trans_le h)
 
-/-- **Completeness.** The weighted filtration is complete and separated. In a sequence whose
-consecutive terms agree modulo deeper and deeper ideals, the coefficient of weight `m (k + 1)` is
-constant from precision `m (k + 1) + 1` on, and these coefficients form the limit. -/
-theorem isCompleteFiltration_weightIdeal : TauCeti.IsCompleteFiltration (weightIdeal A) where
+/-- `weightIdeal A 1` is the whole product: no coefficient has weight less than one. -/
+@[simp]
+theorem weightIdeal_one : weightIdeal A 1 = ⊤ :=
+  eq_top_iff.2 fun _ _ ↦ mem_weightIdeal.2 fun m ↦ by simp
+
+/-- `weightIdeal A 0` is the whole product. -/
+@[simp]
+theorem weightIdeal_zero : weightIdeal A 0 = ⊤ :=
+  eq_top_iff.2 fun _ _ ↦ mem_weightIdeal.2 fun m ↦ by simp
+
+/-- **Completeness.** The weighted filtration is complete and separated. -/
+theorem isCompleteFiltration_weightIdeal : IsCompleteFiltration (weightIdeal A) where
   antitone := weightIdeal_antitone
   eq_zero_of_forall_mem x hx := by
     funext m
@@ -84,17 +107,21 @@ theorem isCompleteFiltration_weightIdeal : TauCeti.IsCompleteFiltration (weightI
     rw [Pi.zero_apply, map_zero]
     exact mem_weightIdeal_iff_coeff_eq_zero.1 (hx ((m : ℕ) * (k + 1) + 1)) m k (Nat.lt_succ_self _)
   exists_limit x hx := by
-    refine ⟨fun m ↦ mk fun k ↦ coeff k (x ((m : ℕ) * (k + 1) + 1) m),
+    -- The coefficients form a product, filtered by the vanishing of those of weight below `n`.
+    let G (n : ℕ) : Submodule ℤ (∀ i : ℕ+ × ℕ, A i.1) :=
+      ⨅ (i) (_ : (i.1 : ℕ) * (i.2 + 1) < n), LinearMap.ker (LinearMap.proj i)
+    have hG (n : ℕ) (y : ∀ i : ℕ+ × ℕ, A i.1) :
+        y ∈ G n ↔ ∀ i, (i.1 : ℕ) * (i.2 + 1) < n → y i = 0 := by simp [G]
+    obtain ⟨L, hL⟩ := (isCompleteFiltration_pi _ G hG).exists_limit
+      (fun n i ↦ coeff i.2 (x n i.1)) fun n ↦ (hG n _).2 fun i hi ↦ by
+        simpa using mem_weightIdeal_iff_coeff_eq_zero.1 (hx n) i.1 i.2 hi
+    refine ⟨fun m ↦ mk fun k ↦ L (m, k),
       fun n ↦ mem_weightIdeal_iff_coeff_eq_zero.2 fun m k hk ↦ ?_⟩
-    rw [Pi.sub_apply, map_sub, coeff_mk, sub_eq_zero]
-    -- The coefficient is constant along the sequence from precision `m (k + 1) + 1` on.
-    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_lt hk
-    induction i with
-    | zero => rfl
-    | succ i ih =>
-      rw [ih (by omega)]
-      refine (sub_eq_zero.1 ?_).symm
-      rw [← map_sub, ← Pi.sub_apply]
-      exact mem_weightIdeal_iff_coeff_eq_zero.1 (hx _) m k (by omega)
+    simpa using (hG n _).1 (hL n) (m, k) hk
 
-end PowerSeries
+/-- The weighted filtration meets in zero. -/
+theorem iInf_weightIdeal : ⨅ N, weightIdeal A N = ⊥ :=
+  eq_bot_iff.2 fun x hx ↦
+    isCompleteFiltration_weightIdeal.eq_zero_of_forall_mem x (Ideal.mem_iInf.1 hx)
+
+end TauCeti.PowerSeries

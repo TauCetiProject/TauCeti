@@ -111,7 +111,7 @@ private theorem exists_sub_mem_forall_mem_range_iota [∀ i, Module.IsTorsionFre
   refine ⟨g, by simpa [u] using hg 0, fun i ↦
     mem_range_iota_iff_forall_exists_sub_mem.2 fun n ↦ ?_⟩
   obtain ⟨x, hx⟩ := hu n i
-  refine ⟨x, weightIdeal_antitone (Nat.le_add_right n N) ?_⟩
+  refine ⟨x, PowerSeries.weightIdeal_antitone (Nat.le_add_right n N) ?_⟩
   convert add_mem (hF i _ _ (hg n)) hx using 1
   rw [map_sub, sub_add_sub_cancel]
 
@@ -138,14 +138,15 @@ private theorem localImage_apply (i : ι) (f : ∀ m, PowerSeries (A m)) :
 private theorem localImage_mem_weightIdeal {N : ℕ} {f : ∀ m, PowerSeries (A m)}
     (hf : f ∈ PowerSeries.weightIdeal A N) (i : ι) : localImage u i f ∈ weightIdeal (B i) N := by
   rw [localImage_apply, multiplicativeCoordinates_mem_weightIdeal_iff,
-    mem_weightIdeal_iff_coeff_eq_zero]
+    PowerSeries.mem_weightIdeal_iff_coeff_eq_zero]
   intro m k hk
   split_ifs with h
   · rw [PowerSeries.coeff_map, PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.1 hf m k hk, map_zero]
   · rw [map_zero]
 
-/-- The Taylor family of an element with the Taylor expansion `0` at the orders which the place `i`
-does not see, and `1` at the others, multiplies a family by the indicator of `S i`. -/
+/-- If `ε` has the Taylor expansion `1` at the orders in `S i` and `0` at the others, then
+multiplication by its Taylor family fixes the family `e`, in the multiplicative coordinates, exactly
+when `e` vanishes at all orders outside `S i`. -/
 private theorem iota_mul_multiplicativeCoordinates {i : ι} {ε : CycloCompletion (B i) {n | 0 < n}}
     (h1 : ∀ m ∈ S i, taylorAt m.pos _ (aeval_root_cyclotomic (B i) (B i) m) ε = 1)
     (h0 : ∀ m ∉ S i, taylorAt m.pos _ (aeval_root_cyclotomic (B i) (B i) m) ε = 0)
@@ -160,7 +161,7 @@ private theorem iota_mul_multiplicativeCoordinates {i : ι} {ε : CycloCompletio
 
 /-- If elements of the rings `(B i)[X]/(Φ_m)` can be approximated modulo `n` by one element of
 `A m`, then families of weight at least `N` can be approximated modulo `n` by one family of weight
-at least `N`: approximate the coefficients separately. -/
+at least `N`. -/
 private theorem exists_mem_weightIdeal_forall_dvd_sub_localImage {n : ℕ}
     (hu : ∀ (m : ℕ+) (z : ∀ i, AdjoinRoot (cyclotomic (m : ℕ) (B i))),
       ∃ a : A m, ∀ i (h : m ∈ S i), (n : AdjoinRoot (cyclotomic (m : ℕ) (B i))) ∣ z i - u i m h a)
@@ -168,6 +169,7 @@ private theorem exists_mem_weightIdeal_forall_dvd_sub_localImage {n : ℕ}
     (he0 : ∀ i, ∀ m ∉ S i, e i m = 0) :
     ∃ a ∈ PowerSeries.weightIdeal A N, ∀ i, (n : TaylorProduct (B i)) ∣
       multiplicativeCoordinates _ (e i) - localImage u i a := by
+  -- Approximate the coefficients separately.
   choose a ha using fun (m : ℕ+) (k : ℕ) ↦ hu m fun i ↦ PowerSeries.coeff k (e i m)
   refine ⟨fun m ↦ .mk fun k ↦ if (m : ℕ) * (k + 1) < N then 0 else a m k,
     PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.2 fun m k hk ↦ by simp [hk], fun i ↦ ?_⟩
@@ -179,7 +181,7 @@ private theorem exists_mem_weightIdeal_forall_dvd_sub_localImage {n : ℕ}
   split_ifs with h
   · rw [PowerSeries.coeff_map, PowerSeries.coeff_mk]
     split_ifs with hk
-    · simp [mem_weightIdeal_iff_coeff_eq_zero.1 (he i) m k hk]
+    · simp [PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.1 (he i) m k hk]
     · exact ha m k i h
   · simp [he0 i m h]
 
@@ -217,7 +219,7 @@ theorem exists_sub_mem_weightIdeal_forall_taylorAt_eq [∀ i, Module.IsTorsionFr
     obtain ⟨x, hx⟩ := hf i
     refine ⟨ε i * x, ?_⟩
     rw [localImage_apply, iota_eq_multiplicativeCoordinates, ← map_sub,
-      multiplicativeCoordinates_mem_weightIdeal_iff, mem_weightIdeal_iff_coeff_eq_zero]
+      multiplicativeCoordinates_mem_weightIdeal_iff, PowerSeries.mem_weightIdeal_iff_coeff_eq_zero]
     intro m k hk
     by_cases h : m ∈ S i
     · simp [h, h1 i m h, hx m h k hk]

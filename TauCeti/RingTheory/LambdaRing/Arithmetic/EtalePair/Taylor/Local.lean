@@ -41,6 +41,7 @@ construct elements of the Taylor equalizer with prescribed coefficients of small
 
 ## Main results
 
+* `TauCeti.EtaleLambdaPair.taylorLocal_taylorFactorMap`: naturality of the local Taylor map.
 * `TauCeti.EtaleLambdaPair.mem_taylorEqualizer_iff_exists_taylorAt`: the local description.
 * `TauCeti.EtaleLambdaPair.exists_taylorAt_eq_taylorLocal`: the local elements can be chosen to
   vanish outside the chain.
@@ -107,6 +108,44 @@ theorem taylorLocal_apply (h : (m : ℕ) = p ^ v * d) (f : P.TaylorFactor m) :
     P.taylorLocal p h f = PowerSeries.map (P.taylorLocalCoeff p h) f :=
   (rfl)
 
+@[simp]
+theorem taylorLocal_C (h : (m : ℕ) = p ^ v * d)
+    (x : AdjoinRoot (cyclotomic (m : ℕ) (P.Twist m))) :
+    P.taylorLocal p h (PowerSeries.C x) = PowerSeries.C (P.taylorLocalCoeff p h x) := by
+  rw [taylorLocal_apply, PowerSeries.map_C]
+
+@[simp]
+theorem taylorLocal_X (h : (m : ℕ) = p ^ v * d) :
+    P.taylorLocal p h PowerSeries.X = PowerSeries.X := by
+  rw [taylorLocal_apply, PowerSeries.map_X]
+
+/-- The map of coefficients `R^(m)[X]/(Φ_m) → (R^(d))^_p[X]/(Φ_m)` is natural in the pair. -/
+@[simp]
+theorem taylorLocalCoeff_map {Q : EtaleLambdaPair.{u, u}} (φ : P ⟶ Q) (h : (m : ℕ) = p ^ v * d)
+    (x : AdjoinRoot (cyclotomic (m : ℕ) (P.Twist m))) :
+    Q.taylorLocalCoeff p h
+        (AdjoinRoot.map (twistMap φ m) _ _ (map_cyclotomic (m : ℕ) _).symm.dvd x) =
+      AdjoinRoot.map (twistCompletionMap φ p d) _ _ (map_cyclotomic (m : ℕ) _).symm.dvd
+        (P.taylorLocalCoeff p h x) := by
+  have key : (Q.taylorLocalCoeff p h).comp
+      (AdjoinRoot.map (twistMap φ m) _ _ (map_cyclotomic (m : ℕ) _).symm.dvd) =
+        (AdjoinRoot.map (twistCompletionMap φ p d) _ _ (map_cyclotomic (m : ℕ) _).symm.dvd).comp
+          (P.taylorLocalCoeff p h) :=
+    AdjoinRoot.ringHom_ext (RingHom.ext fun x ↦ by simp [← twistFrobeniusEquiv_twistCompletionMap])
+      (by simp)
+  exact RingHom.congr_fun key x
+
+/-- **Naturality of the local Taylor map** in the pair. -/
+@[simp]
+theorem taylorLocal_taylorFactorMap {Q : EtaleLambdaPair.{u, u}} (φ : P ⟶ Q)
+    (h : (m : ℕ) = p ^ v * d) (f : P.TaylorFactor m) :
+    Q.taylorLocal p h (taylorFactorMap φ m f) =
+      PowerSeries.map (AdjoinRoot.map (twistCompletionMap φ p d) _ _
+        (map_cyclotomic (m : ℕ) _).symm.dvd) (P.taylorLocal p h f) := by
+  ext k
+  rw [coeff_taylorLocal, taylorFactorMap_apply, PowerSeries.coeff_map, taylorLocalCoeff_map,
+    PowerSeries.coeff_map, coeff_taylorLocal]
+
 /-- The local Taylor map does not depend on the way in which `m` is written as `p ^ v * d`. -/
 private theorem taylorLocal_congr {w : ℕ} (h : (m : ℕ) = p ^ v * d) (h' : (m : ℕ) = p ^ w * d)
     (f : P.TaylorFactor m) : P.taylorLocal p h f = P.taylorLocal p h' f := by
@@ -137,41 +176,6 @@ private theorem taylorExtend_eq_taylorFrobenius_iff_taylorLocal (h : (m : ℕ) =
     taylorLocal_apply, taylorLocalCoeff, taylorLocalCoeff]
   simp only [← RingHom.comp_apply, ← PowerSeries.map_comp, AdjoinRoot.map_comp_map, hcomp, e]
 
-omit hp in
-/-- The orders `p ^ v * d` are closed under multiplication and division by `p`, if `p ∤ d`. -/
-private theorem exists_eq_pow_mul_iff (hp : p.Prime) (hd : ¬p ∣ (d : ℕ)) (hn : (n : ℕ) = p * m) :
-    (∃ v, (n : ℕ) = p ^ v * d) ↔ ∃ v, (m : ℕ) = p ^ v * d := by
-  constructor
-  · rintro ⟨_ | v, hv⟩
-    · exact absurd ⟨m, by rw [← hn, hv, pow_zero, one_mul]⟩ hd
-    · exact ⟨v, Nat.eq_of_mul_eq_mul_left hp.pos (by rw [← hn, hv, pow_succ', mul_assoc])⟩
-  · rintro ⟨v, hv⟩
-    exact ⟨v + 1, by rw [hn, hv, pow_succ', mul_assoc]⟩
-
-/-- Let `F m`, for `m = p ^ v * d` with `p ∤ d`, be power series that satisfy the untwisted gluing
-equations. They are the Taylor expansions of an element of the full cyclotomic completion which
-vanishes at all other orders. -/
-private theorem exists_taylorAt_eq_of_chain {B : Type*} [CommRing B]
-    [IsAdicComplete (span {(p : B)}) B] (hd : ¬p ∣ (d : ℕ))
-    (F : ∀ m : ℕ+, PowerSeries (AdjoinRoot (cyclotomic (m : ℕ) B)))
-    (hF : ∀ (v : ℕ) (m n : ℕ+), (m : ℕ) = p ^ v * d → ∀ hn : (n : ℕ) = p * m,
-      cyclotomicReexpand B p hn (F m) = F n) :
-    ∃ x : CycloCompletion B {n | 0 < n}, ∀ m : ℕ+,
-      ((∃ v, (m : ℕ) = p ^ v * d) →
-        CycloCompletion.taylorAt m.pos _ (aeval_root_cyclotomic B B m) x = F m) ∧
-      ((¬∃ v, (m : ℕ) = p ^ v * d) →
-        CycloCompletion.taylorAt m.pos _ (aeval_root_cyclotomic B B m) x = 0) := by
-  classical
-  obtain ⟨x, hx⟩ := (mem_padicHabiroRing_id_iff_exists_taylorAt (p := p)
-    (f := fun m ↦ if ∃ v, (m : ℕ) = p ^ v * d then F m else 0)).1 <|
-      mem_padicHabiroRing_iff.2 fun m n hn ↦ by
-        rw [TaylorProduct.map_id, RingHom.id_apply]
-        simp only [exists_eq_pow_mul_iff p hp.out hd hn]
-        split_ifs with h
-        · exact hF _ m n h.choose_spec hn
-        · exact map_zero _
-  exact ⟨x, fun m ↦ ⟨fun h ↦ (hx m).trans (ite_eq_left h), fun h ↦ (hx m).trans (ite_eq_right h)⟩⟩
-
 /-- For an element `f` of the Taylor equalizer, a prime `p` and an order `d` prime to `p`, the
 images of the components of orders `m = p ^ v * d` under the local Taylor maps are the Taylor
 expansions of an element of the full cyclotomic completion of `(R^(d))^_p[q]` which vanishes at all
@@ -185,11 +189,11 @@ theorem exists_taylorAt_eq_taylorLocal {f : ∀ n : ℕ+, P.TaylorFactor n} (hf 
         CycloCompletion.taylorAt m.pos _ (aeval_root_cyclotomic (P.TwistCompletion p d)
           (P.TwistCompletion p d) m) x = 0 := by
   classical
-  obtain ⟨x, hx⟩ := exists_taylorAt_eq_of_chain p hd
+  obtain ⟨x, hx⟩ := exists_taylorAt_eq_of_chain hd
     (fun m ↦ if h : ∃ v, (m : ℕ) = p ^ v * d then P.taylorLocal p h.choose_spec (f m) else 0)
     fun v m n h hn ↦ by
       have hm : ∃ v, (m : ℕ) = p ^ v * d := ⟨v, h⟩
-      have hn' : ∃ v, (n : ℕ) = p ^ v * d := (exists_eq_pow_mul_iff p hp.out hd hn).2 hm
+      have hn' : ∃ v, (n : ℕ) = p ^ v * d := (exists_eq_pow_mul_iff hd hn).2 hm
       have hs : (n : ℕ) = p ^ (hm.choose + 1) * d := by
         rw [hn, pow_succ', mul_assoc, ← hm.choose_spec]
       rw [dite_eq_left hm, dite_eq_left hn',
@@ -275,7 +279,7 @@ theorem exists_mem_taylorEqualizer_sub_mem_weightIdeal_iff {N : ℕ}
     {m | ∃ v, (m : ℕ) = (i.1 : ℕ) ^ v * (i.2 : ℕ+)}
   obtain ⟨g, hgf, hg⟩ := CycloCompletion.exists_sub_mem_weightIdeal_forall_taylorAt_eq (S := S)
     (fun i m h ↦ P.taylorLocalCoeff (i.1 : ℕ) h.choose_spec)
-    (fun i ↦ exists_taylorAt_eq_of_chain (i.1 : ℕ) i.2.property (fun _ ↦ 1)
+    (fun i ↦ exists_taylorAt_eq_of_chain i.2.property (fun _ ↦ 1)
       fun _ _ _ _ _ ↦ map_one _)
     (fun m n hn z ↦ (P.exists_forall_natCast_dvd_sub_taylorLocalCoeff m hn z).imp
       fun _ ha i h ↦ ha i _ h.choose_spec)

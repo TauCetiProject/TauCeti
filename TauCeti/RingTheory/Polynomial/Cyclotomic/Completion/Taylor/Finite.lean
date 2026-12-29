@@ -83,7 +83,7 @@ theorem iota_mem_weightIdeal {N : ℕ} {x : CycloCompletion R {n | 0 < n}}
   rw [factorialIdeal_eq_span, Ideal.mem_span_singleton'] at hx
   obtain ⟨h, rfl⟩ := hx
   rw [map_mul]
-  refine Ideal.mul_mem_left _ _ (mem_weightIdeal.2 fun m ↦ ?_)
+  refine Ideal.mul_mem_left _ _ (PowerSeries.mem_weightIdeal.2 fun m ↦ ?_)
   rw [iota_fromPoly_eq_polyTaylor]
   simpa using
     _root_.map_dvd coeToPowerSeries.ringHom (X_pow_div_dvd_polyTaylor_factorialPoly (N - 1))
@@ -131,7 +131,7 @@ theorem finiteIota_root (N : ℕ) :
 Taylor map at precision `N` is the finite Taylor map at precision `M` of the reduction modulo
 `P_{M-1}`. -/
 theorem factorₐ_finiteIota {M N : ℕ} (h : M ≤ N) (y : AdjoinRoot (factorialPoly R (N - 1))) :
-    Ideal.Quotient.factorₐ R (weightIdeal_antitone h) (finiteIota R N y) =
+    Ideal.Quotient.factorₐ R (PowerSeries.weightIdeal_antitone h) (finiteIota R N y) =
       finiteIota R M (AdjoinRoot.algHomOfDvd R _ _
         (factorialPoly_dvd_factorialPoly (Nat.sub_le_sub_right h 1)) y) := by
   obtain ⟨g, rfl⟩ := AdjoinRoot.mk_surjective y

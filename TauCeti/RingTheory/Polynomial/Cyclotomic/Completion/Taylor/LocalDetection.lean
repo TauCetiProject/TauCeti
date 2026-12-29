@@ -47,8 +47,9 @@ There are two applications.
   `p`-adic completions, in the multiplicative and in the additive variable.
 * `TauCeti.CycloCompletion.mem_range_iota_iff_forall_toPadicInt`: detection in the `ℤ_p`, for
   localizations of `ℤ`.
-* `TauCeti.CycloCompletion.X_add_C_root_sub_one_dvd_of_forall_adicCompletion`: the divisibility of a
-  Taylor expansion at `ζ_m` by `q - 1` can be tested in the `p`-adic completions.
+* `TauCeti.CycloCompletion.X_add_C_root_sub_one_dvd_of_forall_adicCompletion`: for `m ≠ 1`, and for
+  `m = 1` if the series vanishes at `q = 1`, the divisibility of a power series in `q - ζ_m` by
+  `q - 1` can be tested in the `p`-adic completions.
 
 ## References
 
@@ -126,9 +127,7 @@ private theorem X_add_C_root_sub_one (m : ℕ) :
 
 /-- **Divisibility by `q - 1` is local.** Let `R` be torsion-free as a `ℤ`-module. A power series
 over `R[X]/(Φ_m)` in the variable `q - ζ_m`, which vanishes at `q = 1` if `m = 1`, is divisible by
-`q - 1` as soon as its image over the `p`-adic completion of `R` is, for every prime `p`. For
-`m ≠ 1` the reason is that `1 - ζ_m` divides the integer `m`, and that divisibility by a nonzero
-integer is local. -/
+`q - 1` as soon as its image over the `p`-adic completion of `R` is, for every prime `p`. -/
 theorem X_add_C_root_sub_one_dvd_of_forall_adicCompletion {m : ℕ}
     {f : PowerSeries (AdjoinRoot (cyclotomic m R))}
     (h1 : m = 1 → PowerSeries.constantCoeff f = 0)
@@ -144,6 +143,8 @@ theorem X_add_C_root_sub_one_dvd_of_forall_adicCompletion {m : ℕ}
   obtain rfl | hm := eq_or_ne m 1
   · rw [root_adjoinRoot_cyclotomic_one, map_one, add_sub_cancel_right]
     exact PowerSeries.X_dvd_iff.2 (h1 rfl)
+  -- For `m ≠ 1`, the element `1 - ζ_m` divides the integer `m`, and divisibility by a nonzero
+  -- integer is local.
   let j (p : Nat.Primes) := AdjoinRoot.map
     (algebraMap R (AdicCompletion (span {((p : ℕ) : R)}) R)) _ _ (map_cyclotomic m _).symm.dvd
   have hj (p : Nat.Primes) : j p (1 - AdjoinRoot.root _) = 1 - AdjoinRoot.root _ := by simp [j]
