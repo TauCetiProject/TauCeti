@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.LongestElement
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable
-import Mathlib.Data.Set.Finite.List
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ExtremalVector
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable.Integrable
 
@@ -100,18 +99,18 @@ include hD in
 `length_le_of_list_prod_f_smul_highestVector_ne_zero`. -/
 theorem finite_irreducibleIntegrable (hq : IsGenericQuantumParameter q) (lam : X) :
     Module.Finite K (IrreducibleIntegrable D q lam) := by
-  let F (w : List ι) : IrreducibleIntegrable D q lam := (w.map (f D q)).prod • highestVector D q lam
-  have hF : Submodule.span K (range F) = ⊤ := span_list_prod_f_smul_highestVector_eq_top
-  obtain ⟨N, hN⟩ : ∃ N : ℕ, ∀ w, F w ≠ 0 → w.length ≤ N := by
+  obtain ⟨N, hN⟩ : ∃ N : ℕ, ∀ w : List ι,
+      (w.map (f D q)).prod • highestVector D q lam ≠ 0 → w.length ≤ N := by
     by_cases hu : highestVector D q lam = 0
-    · exact ⟨0, fun w hw ↦ absurd (by simp [F, hu]) hw⟩
+    · exact ⟨0, fun w hw ↦ absurd (by simp [hu]) hw⟩
     obtain ⟨c, hc⟩ := D.mem_closure_range_root_iff.mp
       (sub_weightAction_longestElement_mem_closure_of_ne_bot hD hq
         ((Submodule.ne_bot_iff _).mpr ⟨_, highestVector_mem_weightSpace, hu⟩))
     exact ⟨c.degree, fun w ↦ length_le_of_list_prod_f_smul_highestVector_ne_zero hD hq hc.symm⟩
-  have hfin : (range F \ {0}).Finite := ((List.finite_length_le ι N).image F).subset <| by
-    rintro _ ⟨⟨w, rfl⟩, hw⟩
-    exact ⟨w, hN w hw, rfl⟩
-  exact ⟨by simpa [hF] using Submodule.fg_span (R := K) hfin⟩
+  refine finite_of_forall_list_prod_f_smul_eq_zero highestVector_mem_weightSpace
+    e_smul_highestVector span_highestVector (l := N + 1) fun w hw ↦ ?_
+  by_contra h
+  have := hN w h
+  lia
 
 end TauCeti.QuantizedEnvelopingAlgebra

@@ -46,7 +46,7 @@ spaces and morphisms of complete Hausdorff Huber pairs
 
 * R. Huber, *A generalization of formal schemes and rigid analytic varieties*, Math. Z. 217
   (1994), §2, Proposition 2.1(i).
-* [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), §8.1, Theorem 8.12.
+* [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), §8.1, Proposition 8.19.
 -/
 
 public section
@@ -310,9 +310,9 @@ theorem presentationLimitPreAdicSpace_hom_ext_pairHom
   simpa only [presentationLimitHomPairHom_toRingHom] using congrArg Pair.Hom.toRingHom h
 
 /-- **Huber's bijection between morphisms of complete affinoid spectra and morphisms of Huber
-pairs** (Huber 1994, Proposition 2.1(i); Wedhorn, Theorem 8.12): for complete Hausdorff Huber pairs
-`S = (A, A⁺)` and `T = (B, B⁺)` with sheafy `Spa(B, B⁺)`, morphisms `Spa(B, B⁺) ⟶ Spa(A, A⁺)` of
-pre-adic spaces correspond bijectively to morphisms of Huber pairs `S → T`. -/
+pairs** (Huber 1994, Proposition 2.1(i); Wedhorn, Proposition 8.19): for complete Hausdorff Huber
+pairs `S = (A, A⁺)` and `T = (B, B⁺)` with sheafy `Spa(B, B⁺)`, morphisms `Spa(B, B⁺) ⟶ Spa(A, A⁺)`
+of pre-adic spaces correspond bijectively to morphisms of Huber pairs `S → T`. -/
 noncomputable def presentationLimitPreAdicSpaceHomEquiv :
     (presentationLimitPreAdicSpace P' T.plus
       T.isRingOfIntegralElements.isPowerBounded_of_mem hT ⟶

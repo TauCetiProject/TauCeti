@@ -15,6 +15,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.LocalRing.Module
+import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
 import TauCeti.RingTheory.QuasiFinite.Basic
 
 /-!
@@ -41,7 +42,9 @@ For a finite flat morphism `g : Z ⟶ Y` over an affine scheme `Y` whose global 
 ring, `Γ(Z, ⊤)` is free over `Γ(Y, ⊤)` (`AlgebraicGeometry.Scheme.Hom.free_appTop`), with no
 finite-presentation assumption. If `g : Y ⟶ S` is finite, flat and locally of finite presentation
 (finite locally free), its sections `Γ(Y, g⁻¹ U)` over an affine open `U` of `S` form a projective
-`Γ(S, U)`-module (`AlgebraicGeometry.Scheme.Hom.projective_app`).
+`Γ(S, U)`-module (`AlgebraicGeometry.Scheme.Hom.projective_app`), and restriction to a smaller
+affine open is a base change of finite projective algebras
+(`AlgebraicGeometry.Scheme.Hom.isPushout_and_projective_app_restrict`).
 
 Finite, locally finite type and locally finitely presented morphisms each respect isomorphisms
 (`TauCeti.isFinite_respectsIso`, `TauCeti.locallyOfFiniteType_respectsIso` and
@@ -161,6 +164,38 @@ theorem Scheme.Hom.projective_app {Y S : Scheme.{u}} (g : Y ⟶ S) [IsFinite g] 
   have := Module.FinitePresentation.of_finite_of_finitePresentation (R := Γ(S, U))
     (S := Γ(Y, g ⁻¹ᵁ U))
   exact Module.Flat.projective_of_finitePresentation
+
+/-- **Restriction of sections of a finite locally free morphism is a base change.** Let `g : Y ⟶ S`
+be finite, flat and locally of finite presentation, and let `W ≤ V` be affine opens of `S`. For the
+algebra structures given by `g` and by restriction, `Γ(Y, g ⁻¹ᵁ W)` is the base change of
+`Γ(Y, g ⁻¹ᵁ V)` along `Γ(S, V) → Γ(S, W)`, and the algebras over `V` and over `W` are finite
+projective. This is the input for the compatibility of norms and traces with restriction. -/
+theorem Scheme.Hom.isPushout_and_projective_app_restrict {Y S : Scheme.{u}} (g : Y ⟶ S)
+    [IsFinite g] [Flat g] [LocallyOfFinitePresentation g] {V W : S.Opens}
+    (hV : IsAffineOpen V) (hW : IsAffineOpen W) (hWV : W ≤ V) :
+    letI := (g.app V).hom.toAlgebra
+    letI := (g.app W).hom.toAlgebra
+    letI := (S.presheaf.map (homOfLE hWV).op).hom.toAlgebra
+    letI := (Y.presheaf.map (homOfLE (g.preimage_mono hWV)).op).hom.toAlgebra
+    letI := (S.presheaf.map (homOfLE hWV).op ≫ g.app W).hom.toAlgebra
+    ∃ (_ : IsScalarTower Γ(S, V) Γ(S, W) Γ(Y, g ⁻¹ᵁ W))
+      (_ : IsScalarTower Γ(S, V) Γ(Y, g ⁻¹ᵁ V) Γ(Y, g ⁻¹ᵁ W)),
+      Algebra.IsPushout Γ(S, V) Γ(S, W) Γ(Y, g ⁻¹ᵁ V) Γ(Y, g ⁻¹ᵁ W) ∧
+        (Module.Finite Γ(S, V) Γ(Y, g ⁻¹ᵁ V) ∧
+          Module.Projective Γ(S, V) Γ(Y, g ⁻¹ᵁ V)) ∧
+        Module.Finite Γ(S, W) Γ(Y, g ⁻¹ᵁ W) ∧
+          Module.Projective Γ(S, W) Γ(Y, g ⁻¹ᵁ W) := by
+  let := (g.app V).hom.toAlgebra
+  let := (g.app W).hom.toAlgebra
+  let := (S.presheaf.map (homOfLE hWV).op).hom.toAlgebra
+  let := (Y.presheaf.map (homOfLE (g.preimage_mono hWV)).op).hom.toAlgebra
+  let := (S.presheaf.map (homOfLE hWV).op ≫ g.app W).hom.toAlgebra
+  have h := g.isPushout_app_restrict hV hW hWV
+  have h₁ : IsScalarTower Γ(S, V) Γ(S, W) Γ(Y, g ⁻¹ᵁ W) := .of_algebraMap_eq' rfl
+  have h₂ : IsScalarTower Γ(S, V) Γ(Y, g ⁻¹ᵁ V) Γ(Y, g ⁻¹ᵁ W) :=
+    .of_algebraMap_eq' (congrArg CommRingCat.Hom.hom h.w)
+  exact ⟨h₁, h₂, CommRingCat.isPushout_iff_isPushout.mp h,
+    ⟨g.finite_app V hV, g.projective_app ⟨V, hV⟩⟩, g.finite_app W hW, g.projective_app ⟨W, hW⟩⟩
 
 end AlgebraicGeometry
 

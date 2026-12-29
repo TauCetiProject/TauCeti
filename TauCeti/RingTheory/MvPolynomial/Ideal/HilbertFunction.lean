@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.Regular.RegularSequence
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Polynomial.Roots
+import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.LinearAlgebra.Dimension.Intersection
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.HilbertFunction
@@ -147,6 +148,10 @@ coset to a finite union of cosets in W00, Lemma 5.10.
   `r! g_r ≤ c (r + 1)! f_{r+1}`.
 * `TauCeti.MvPolynomial.multiWeightHilbertPolynomial_sup_span_singleton_eq_zero_or_natDegree_lt`:
   `g = 0` or `deg g < deg f`.
+* `TauCeti.MvPolynomial.natDegree_multiWeightHilbertPolynomial_le_of_mul_le`,
+  `TauCeti.MvPolynomial.mul_coeff_multiWeightHilbertPolynomial_le_of_mul_le`: a shifted bound
+  `a H(J; T) ≤ H(I; T + c • D)` with `a > 0` gives the degree bound along the ray and
+  `a (f_J)_r ≤ (f_I)_r` when `deg f_I ≤ r`.
 * `TauCeti.MvPolynomial.natDegree_multiWeightHilbertPolynomial_le_of_le`,
   `TauCeti.MvPolynomial.coeff_multiWeightHilbertPolynomial_le_of_le`: for `I ≤ J` and
   `deg f_I ≤ r`, `deg f_J ≤ r` and `(f_J)_r ≤ (f_I)_r`.
@@ -678,6 +683,61 @@ theorem coeff_multiWeightHilbertPolynomial_le_of_le (hw₁ : ∀ k i, w k i ≤ 
   Polynomial.coeff_le_of_eventually_eval_le hr
     (eventually_eval_multiWeightHilbertPolynomial_nonneg hw₁ hw J D)
     (eventually_eval_multiWeightHilbertPolynomial_le_of_le hw₁ hw hpos hIJ D)
+
+omit [Finite σ] in
+/-- A Hilbert-function comparison `a H(J; T) ≤ H(I; T + c • D)` for all `T`, read on the
+Hilbert–Samuel polynomials `f` of `I` and `g` of `J` along the ray `t • D`, for block weights: for
+all large `n`, `a g(n)` is nonnegative and at most `f(n + c)`. -/
+private theorem eventually_mul_eval_multiWeightHilbertPolynomial_le_of_mul_le
+    (hw₁ : ∀ k i, w k i ≤ 1) (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0)
+    {I J : Ideal (MvPolynomial σ K)} {a c : ℕ} {D : κ → ℕ}
+    (h : ∀ T, a * multiWeightHilbertFunction w J T ≤ multiWeightHilbertFunction w I (T + c • D)) :
+    (∀ᶠ n : ℕ in atTop,
+        0 ≤ (Polynomial.C (a : ℚ) * multiWeightHilbertPolynomial w J D).eval (n : ℚ)) ∧
+      ∀ᶠ n : ℕ in atTop, (Polynomial.C (a : ℚ) * multiWeightHilbertPolynomial w J D).eval (n : ℚ) ≤
+        (Polynomial.taylor (c : ℚ) (multiWeightHilbertPolynomial w I D)).eval (n : ℚ) := by
+  refine ⟨?_, ?_⟩
+  · filter_upwards [eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw J D] with n hn
+    rw [Polynomial.eval_C_mul, ← hn]
+    positivity
+  · filter_upwards [eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw J D,
+      (tendsto_add_atTop_nat c).eventually
+        (eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw I D)] with n hJ hI
+    rw [Polynomial.eval_C_mul, Polynomial.taylor_eval, ← hJ, ← Nat.cast_add, ← hI, add_smul]
+    exact_mod_cast h (n • D)
+
+omit [Finite σ] in
+/-- **Degree bound from a shifted Hilbert-function comparison.** For block weights, suppose that
+`a H(J; T) ≤ H(I; T + c • D)` for every multidegree `T`, with `a ≠ 0`. If the Hilbert–Samuel
+polynomial of `I` along the ray `t • D` has degree at most `r`, so does that of `J`. -/
+theorem natDegree_multiWeightHilbertPolynomial_le_of_mul_le (hw₁ : ∀ k i, w k i ≤ 1)
+    (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) {I J : Ideal (MvPolynomial σ K)} {a c : ℕ}
+    (ha : a ≠ 0) {D : κ → ℕ}
+    (h : ∀ T, a * multiWeightHilbertFunction w J T ≤ multiWeightHilbertFunction w I (T + c • D))
+    {r : ℕ} (hr : (multiWeightHilbertPolynomial w I D).natDegree ≤ r) :
+    (multiWeightHilbertPolynomial w J D).natDegree ≤ r := by
+  rw [← Polynomial.natDegree_C_mul (a := (a : ℚ)) (by exact_mod_cast ha)]
+  obtain ⟨h₀, h⟩ := eventually_mul_eval_multiWeightHilbertPolynomial_le_of_mul_le hw₁ hw h
+  exact Polynomial.natDegree_le_of_eventually_eval_le
+    ((Polynomial.natDegree_taylor _ _).trans_le hr) h₀ h
+
+omit [Finite σ] in
+/-- **Coefficient bound from a shifted Hilbert-function comparison.** For block weights, suppose
+that `a H(J; T) ≤ H(I; T + c • D)` for every multidegree `T`. If the Hilbert–Samuel polynomial `f`
+of `I` along the ray `t • D` has degree at most `r`, then the Hilbert–Samuel polynomial `g` of `J`
+satisfies `a g_r ≤ f_r`. When `f` and `g` both have degree `r`, this compares their normalized
+leading coefficients. -/
+theorem mul_coeff_multiWeightHilbertPolynomial_le_of_mul_le (hw₁ : ∀ k i, w k i ≤ 1)
+    (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) {I J : Ideal (MvPolynomial σ K)} {a c : ℕ}
+    {D : κ → ℕ}
+    (h : ∀ T, a * multiWeightHilbertFunction w J T ≤ multiWeightHilbertFunction w I (T + c • D))
+    {r : ℕ} (hr : (multiWeightHilbertPolynomial w I D).natDegree ≤ r) :
+    (a : ℚ) * (multiWeightHilbertPolynomial w J D).coeff r ≤
+      (multiWeightHilbertPolynomial w I D).coeff r := by
+  rw [← Polynomial.coeff_C_mul, ← Polynomial.coeff_taylor_eq_coeff_of_natDegree_le hr (c : ℚ)]
+  obtain ⟨h₀, h⟩ := eventually_mul_eval_multiWeightHilbertPolynomial_le_of_mul_le hw₁ hw h
+  exact Polynomial.coeff_le_of_eventually_eval_le
+    ((Polynomial.natDegree_taylor _ _).trans_le hr) h₀ h
 
 /-- **Degree drop along a regular sequence.** Suppose `σ` is finite and the weights are block
 weights in which every variable has a positive weight. Let `P₁, …, Pₖ` be a weakly regular sequence

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Int.Interval
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Detection
 public import TauCeti.Algebra.Polynomial.Laurent.Symmetric
@@ -12,6 +13,7 @@ public import TauCeti.QuantumGroups.QuantumInteger.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Chebyshev
 
 import Mathlib.Tactic
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 import TauCeti.Algebra.Polynomial.Laurent.Units
 import TauCeti.RingTheory.Polynomial.Chebyshev.Divisibility
@@ -38,7 +40,8 @@ classical specialization at `v = 1` at the same time.
 
 * `TauCeti.laurentQuantumInteger r`: the quantum integer `[r]_v` in `ℤ[v, v⁻¹]`.
 * `TauCeti.laurentParameter K`: the image of `v` in a `ℤ[v, v⁻¹]`-algebra field `K`, generic
-  when `ℤ[v, v⁻¹] → K` is injective (`TauCeti.isGenericQuantumParameter_laurentParameter`).
+  when `ℤ[v, v⁻¹] → K` is injective (`TauCeti.isGenericQuantumParameter_laurentParameter`), and
+  then even transcendental over `ℤ` (`TauCeti.transcendental_laurentParameter`).
 
 ## Main results
 
@@ -62,6 +65,8 @@ classical specialization at `v = 1` at the same time.
   is the quantum integer `TauCeti.qInt` at the loop parameter `u + u⁻¹`.
 * `TauCeti.laurentQuantumInteger_natCast_eq_sum`: the expansion of `[n]_v` in monomials
   with exponents `2j + 1 - n` for `0 ≤ j < n`.
+* `TauCeti.laurentQuantumInteger_two_mul_add_one_eq_sum_Icc`: the balanced expansion
+  `[2n + 1]_v = ∑_{i=-n}^{n} v^(2i)`.
 * `TauCeti.laurentEval_laurentQuantumInteger_of_sq_eq_one`: the value of `[m]_v` at a unit `w` with
   `w² = 1` is `w^(1 - m) m`.
 * `TauCeti.qInt_add_inv_eq_sum`: evaluating this sum at a unit `q` gives the quantum integer
@@ -87,6 +92,10 @@ namespace TauCeti
 `[n]_v = v^(n-1) + v^(n-3) + ⋯ + v^(1-n)` for `n ≥ 0`, and `[-n]_v = -[n]_v`. -/
 noncomputable def laurentQuantumInteger (r : ℤ) : ℤ[T;T⁻¹] :=
   Polynomial.eval₂ C (T 1 + T (-1)) (S ℤ (r - 1))
+
+/-- The Chebyshev expansion of the Laurent quantum integer, for signed indices. -/
+theorem _root_.Int.laurentQuantumInteger_def (r : ℤ) :
+    laurentQuantumInteger r = Polynomial.eval₂ C (T 1 + T (-1)) (S ℤ (r - 1)) := (rfl)
 
 /-- The symmetric quantum integer is invariant under inversion of the Laurent variable. -/
 @[simp]
@@ -171,6 +180,12 @@ theorem laurentQuantumInteger_natCast_eq_sum (n : ℕ) :
   refine eq_of_forall_laurentEval_eq fun K _ u hu => ?_
   simpa only [laurentEval_laurentQuantumInteger hu, map_sum, laurentEval_T,
     Units.val_zpow_eq_zpow_val] using quantumInteger_natCast_eq_sum hu n
+
+/-- **The balanced expansion of an odd quantum integer**: `[2n + 1]_v = ∑_{i=-n}^{n} v^(2i)`. -/
+theorem laurentQuantumInteger_two_mul_add_one_eq_sum_Icc (n : ℕ) :
+    laurentQuantumInteger (2 * n + 1) = ∑ i ∈ Finset.Icc (-(n : ℤ)) n, T (2 * i) := by
+  rw [Finset.sum_Icc_neg_natCast_eq_sum_range]
+  convert laurentQuantumInteger_natCast_eq_sum (2 * n + 1) using 3 <;> push_cast <;> ring
 
 /-- At a unit `w` of a ring with `w² = 1`, the quantum integer `[m]` is the product of the unit
 `w^(1 - m)` and `m`. -/
@@ -288,6 +303,17 @@ theorem isGenericQuantumParameter_laurentParameter [FaithfulSMul ℤ[T;T⁻¹] K
     ← map_one (algebraMap ℤ[T;T⁻¹] K), ← LaurentPolynomial.T_zero (R := ℤ)] at h
   exact T_sub_T_ne_zero (R := ℤ) (by omega)
     (sub_eq_zero.mpr (FaithfulSMul.algebraMap_injective _ _ h))
+
+/-- When `ℤ[v, v⁻¹] → K` is injective, `v` is transcendental over `ℤ`. -/
+theorem transcendental_laurentParameter [FaithfulSMul ℤ[T;T⁻¹] K] :
+    Transcendental ℤ (laurentParameter K) := by
+  have h : (algebraMap ℤ[T;T⁻¹] K).comp Polynomial.toLaurent =
+      (Polynomial.aeval (laurentParameter K)).toRingHom :=
+    Polynomial.ringHom_ext (fun _ => by simp) (by simp)
+  rintro ⟨p, hp0, hp⟩
+  refine hp0 (Polynomial.toLaurent_injective (FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K ?_))
+  rw [map_zero, map_zero, ← hp]
+  exact DFunLike.congr_fun h p
 
 /-- The image `v = laurentParameter K` of the variable, as a unit of `K`. -/
 noncomputable def laurentParameterUnit : Kˣ :=

@@ -9,6 +9,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.WeylLattic
 public import TauCeti.RingTheory.TensorProduct.CentralBaseChange.Basic
 import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
+import TauCeti.RingTheory.TensorProduct.CentralBaseChange.Cyclic
 
 /-!
 # Scalar extensions of the Weyl lattice
@@ -47,8 +48,12 @@ The following are in the namespace `TauCeti.QuantizedEnvelopingAlgebra`.
 * `one_tmul_quantumDividedPower_e_succ_smul_weylLatticeHighestVector_eq_zero` and
   `one_tmul_quantumDividedPower_f_smul_weylLatticeHighestVector_eq_zero`: `Eᵢ^(r)` kills `1 ⊗ v_λ`
   for `r > 0`, and `Fᵢ^(n)` kills it for `n > max(⟨λ, hᵢ⟩, 0)`.
+* `eq_top_of_one_tmul_weylLatticeHighestVector_mem`: a submodule of `R ⊗_A V_A(λ)` which contains
+  `1 ⊗ v_λ` is everything.
 * `one_tmul_weylLatticeHighestVector_ne_zero`: `1 ⊗ v_λ ≠ 0` for `λ` dominant and `R` nontrivial,
   when `A → K` is injective.
+* `baseChangeWeylLatticeBasisOfSubsingleton_mem_baseChange_weylLatticeGrading_piece`: the basis
+  vector `1 ⊗ Fᵢ^(j) v_λ` has weight `λ - j αᵢ`.
 * `finrank_baseChange_weylLattice_of_subsingleton`: in rank one, with `⟨λ, hᵢ⟩ = n ≥ 0`,
   `R ⊗_A V_A(λ)` has rank `n + 1` for `R` nontrivial, when `A → K` is injective.
 
@@ -148,6 +153,16 @@ theorem one_tmul_quantumDividedPower_f_smul_mem_baseChange_weylLatticeGrading_pi
 
 end WeightLaws
 
+variable {R} in
+/-- **`1 ⊗ v_λ` generates `R ⊗_A V_A(λ)`**: a submodule which contains it is everything. -/
+theorem eq_top_of_one_tmul_weylLatticeHighestVector_mem
+    {S : Submodule (R ⊗[ℤ[T;T⁻¹]] integralForm D K) (R ⊗[ℤ[T;T⁻¹]] weylLattice D K lam)}
+    (h : (1 : R) ⊗ₜ[ℤ[T;T⁻¹]] weylLatticeHighestVector D K lam ∈ S) : S = ⊤ := by
+  refine S.eq_top_iff'.mpr fun w => ?_
+  obtain ⟨u, rfl⟩ := CentralBaseChange.exists_smul_one_tmul_eq (S := R)
+    ((Submodule.span_singleton_eq_top_iff _ _).mp span_weylLatticeHighestVector) w
+  exact S.smul_mem u h
+
 /-- `Eᵢ^(r) (1 ⊗ v_λ) = 0` in `R ⊗_A V_A(λ)` for `r > 0`. -/
 theorem one_tmul_quantumDividedPower_e_succ_smul_weylLatticeHighestVector_eq_zero (i : ι) (r : ℕ) :
     ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] (⟨_, quantumDividedPower_e_mem_integralForm (D := D) (K := K) i (r + 1)⟩ :
@@ -209,6 +224,27 @@ theorem baseChangeWeylLatticeBasisOfSubsingleton_apply [Subsingleton ι] (i : ι
   refine congrArg _ (Subtype.ext ?_)
   rw [coe_weylLatticeModuleBasisOfSubsingleton_apply, Submodule.coe_smul,
     coe_weylLatticeHighestVector, Subalgebra.smul_def]
+
+/-- The first vector of the basis of `R ⊗_A V_A(λ)` is `1 ⊗ v_λ`. -/
+theorem baseChangeWeylLatticeBasisOfSubsingleton_zero [Subsingleton ι] (i : ι) {n : ℕ}
+    (hn : D.coweight lam i = n) :
+    baseChangeWeylLatticeBasisOfSubsingleton (K := K) R i hn 0 =
+      (1 : R) ⊗ₜ[ℤ[T;T⁻¹]] weylLatticeHighestVector D K lam := by
+  rw [baseChangeWeylLatticeBasisOfSubsingleton_eq_one_tmul]
+  refine congrArg _ (Subtype.ext ?_)
+  rw [coe_weylLatticeModuleBasisOfSubsingleton_apply, Fin.val_zero, quantumDividedPower_zero,
+    one_smul, coe_weylLatticeHighestVector]
+
+/-- The basis vector `1 ⊗ Fᵢ^(j) v_λ` lies in the image of `R ⊗ V_A(λ)_(λ - j αᵢ)`. -/
+theorem baseChangeWeylLatticeBasisOfSubsingleton_mem_baseChange_weylLatticeGrading_piece
+    [Subsingleton ι] [DecidableEq X] (hv : IsGenericQuantumParameter v) (i : ι) {n : ℕ}
+    (hn : D.coweight lam i = n) (j : Fin (n + 1)) :
+    baseChangeWeylLatticeBasisOfSubsingleton (K := K) R i hn j ∈
+      ((weylLatticeGrading D lam hv).piece (lam - (j : ℕ) • D.root i)).baseChange R := by
+  rw [baseChangeWeylLatticeBasisOfSubsingleton_apply]
+  exact Submodule.tmul_mem_baseChange_of_mem _
+    (quantumDividedPower_f_smul_mem_weylLatticeGrading_piece
+      (weylLatticeHighestVector_mem_weylLatticeGrading_piece hv) i j)
 
 /-- **Rank one**: with one simple root `i` and `⟨λ, hᵢ⟩ = n ≥ 0`, `R ⊗_A V_A(λ)` has rank `n + 1`
 over every nontrivial commutative `A`-algebra `R`, when `A → K` is injective. -/

@@ -81,12 +81,9 @@ theorem differentialEntropy_le_conv_right [IsProbabilityMeasure μ] [IsProbabili
     differentialEntropy ν ≤ differentialEntropy (μ ∗ ν : Measure (EuclideanSpace ℝ ι)) := by
   classical
   -- `h(ν)` is not `⊤`, so it is either `⊥`, where there is nothing to prove, or a real `a`.
-  have hne : differentialEntropy ν ≠ ⊤ := fun h ↦ by
-    have := differentialEntropy_le_log_det_add_integral_inner hν Matrix.PosDef.one 0
-    simp [h] at this
   induction hdν : differentialEntropy ν using EReal.rec with
   | bot => exact bot_le
-  | top => exact absurd hdν hne
+  | top => exact absurd hdν (differentialEntropy_ne_top hν)
   | coe a =>
   set c : ℝ := Fintype.card ι * Real.log (2 * π)
   -- The divergence of each translate of `ν` from `N(0, 1)`.

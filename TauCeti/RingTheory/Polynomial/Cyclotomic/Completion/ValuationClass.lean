@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Comaximal
-public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Expand
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Expand.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Restrict.Localization
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.RingTheory.AdicCompletion.Noetherian

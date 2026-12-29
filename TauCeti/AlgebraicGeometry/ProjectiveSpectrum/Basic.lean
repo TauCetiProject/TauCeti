@@ -523,6 +523,39 @@ theorem map_awayToSection_mk_eq_map_awayToSection_mk {f f' : A} {d d' : ℕ} (hf
       (val_awayToSection_mk_apply _ _ _ _ ⟨x.val, x.property.2⟩).symm)
   exact Localization.r_iff_exists.mpr ⟨1, by simp [h, mul_comm]⟩
 
+/-- **Change of denominator** for functions on `Proj`: on an open contained in `D₊(f)` and in
+`D₊(g)`, the function `p / g` times `g / fⁿ` is `p / fⁿ`. -/
+theorem map_awayToSection_mk_mul_map_awayToSection_mk {f g p : A} {d e n : ℕ} (hf : f ∈ 𝒜 d)
+    (hg : g ∈ 𝒜 e) (hgn : g ∈ 𝒜 (n • d)) (hp : p ∈ 𝒜 (1 • e)) (hpn : p ∈ 𝒜 (n • d))
+    {U : (Proj 𝒜).Opens} (hUf : U ≤ basicOpen 𝒜 f) (hUg : U ≤ basicOpen 𝒜 g) :
+    (Proj 𝒜).presheaf.map (homOfLE hUg).op (awayToSection 𝒜 g (Away.mk 𝒜 hg 1 p hp)) *
+        (Proj 𝒜).presheaf.map (homOfLE hUf).op (awayToSection 𝒜 f (Away.mk 𝒜 hf n g hgn)) =
+      (Proj 𝒜).presheaf.map (homOfLE hUf).op (awayToSection 𝒜 f (Away.mk 𝒜 hf n p hpn)) := by
+  refine Proj.ext _ _ _ (funext fun x ↦ val_injective _ ?_)
+  -- Restriction and multiplication of functions on `Proj` are pointwise.
+  refine (val_mul _ _).trans ((congrArg₂ (· * ·)
+    (val_awayToSection_mk_apply hg 1 p hp ⟨x.val, hUg x.property⟩)
+    (val_awayToSection_mk_apply hf n g hgn ⟨x.val, hUf x.property⟩)).trans
+    (.trans ?_ (val_awayToSection_mk_apply hf n p hpn ⟨x.val, hUf x.property⟩).symm))
+  rw [Localization.mk_mul]
+  exact Localization.mk_eq_mk_iff.mpr (Localization.r_iff_exists.mpr ⟨1, by simp; ring⟩)
+
+/-- **Change of denominator, pulled back**: for a morphism `φ` to `Proj` and an open `V` mapping
+into `D₊(f)` and `D₊(g)`, the pullbacks of `p / g` and `g / fⁿ` multiply to the pullback of
+`p / fⁿ`. -/
+theorem appLE_awayToSection_mk_mul_appLE_awayToSection_mk {X : Scheme.{u}} (φ : X ⟶ Proj 𝒜)
+    {f g p : A} {d e n : ℕ} (hf : f ∈ 𝒜 d) (hg : g ∈ 𝒜 e) (hgn : g ∈ 𝒜 (n • d))
+    (hp : p ∈ 𝒜 (1 • e)) (hpn : p ∈ 𝒜 (n • d)) {V : X.Opens}
+    (hVf : V ≤ φ ⁻¹ᵁ basicOpen 𝒜 f) (hVg : V ≤ φ ⁻¹ᵁ basicOpen 𝒜 g) :
+    φ.appLE _ V hVg (awayToSection 𝒜 g (Away.mk 𝒜 hg 1 p hp)) *
+        φ.appLE _ V hVf (awayToSection 𝒜 f (Away.mk 𝒜 hf n g hgn)) =
+      φ.appLE _ V hVf (awayToSection 𝒜 f (Away.mk 𝒜 hf n p hpn)) := by
+  have hV : V ≤ φ ⁻¹ᵁ (basicOpen 𝒜 f ⊓ basicOpen 𝒜 g) := le_inf hVf hVg
+  have h := congrArg (φ.appLE (basicOpen 𝒜 f ⊓ basicOpen 𝒜 g) V hV)
+    (map_awayToSection_mk_mul_map_awayToSection_mk hf hg hgn hp hpn inf_le_left inf_le_right)
+  rw [← φ.map_appLE hV (homOfLE inf_le_right).op, ← φ.map_appLE hV (homOfLE inf_le_left).op]
+  simpa only [map_mul, CommRingCat.comp_apply] using h
+
 /-- **Equality of fractions on a nonempty open.** On a nonempty open contained in `D₊(f)` and in
 `D₊(f')`, the functions `g / fⁿ` and `g' / f'ⁿ'` on `Proj` of a graded domain agree if and only if
 `fⁿ g' = f'ⁿ' g`. -/
