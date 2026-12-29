@@ -35,7 +35,7 @@ the value `f a`, and not the derivative.
 * `TauCeti.finiteHankelTransform_add`, `TauCeti.finiteHankelTransform_sub`,
   `TauCeti.finiteHankelTransform_const_mul`, `TauCeti.finiteHankelTransform_neg`: linearity, with
   `TauCeti.intervalIntegrable_finiteHankelTransform_integrand` for the integrability hypotheses
-  of the first two (for `f` continuous on `(0, a]` and bounded near `0`).
+  of the first two (for `-2 < re ν`, `0 ≤ a`, and `f` continuous on `(0, a]` and bounded near `0⁺`).
 * `TauCeti.finiteHankelTransform_besselOperator_eq`: for `f` twice differentiable on `(0, a]` and
   bounded near `0`, an order `ν` with `0 < re ν` or `ν = 0`, and every real `k` for which the
   integrand on the left is integrable,
