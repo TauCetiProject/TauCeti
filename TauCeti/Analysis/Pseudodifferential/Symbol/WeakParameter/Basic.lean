@@ -440,6 +440,13 @@ theorem eval_of_notMem (a : WeakParameterSymbol n R V W d m) {r : ℂ} (hr : r �
     a.eval r = 0 :=
   Symbol.ext (funext fun p => a.coefficient_of_notMem p r hr)
 
+/-- A weakly parameter-dependent symbol is determined by its values at all parameters. -/
+theorem ext_eval {a b : WeakParameterSymbol n R V W d m} (h : ∀ r, a.eval r = b.eval r) :
+    a = b := by
+  ext1
+  funext p r
+  rw [← coefficient_eval, h, coefficient_eval]
+
 /-- If `a` vanishes at the positions outside a compact set, for every frequency and parameter, then
 so do its values. -/
 theorem hasCompactSpatialSupport_eval (a : WeakParameterSymbol n R V W d m)

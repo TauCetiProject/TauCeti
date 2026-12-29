@@ -66,6 +66,17 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
+/-- **Cauchy's estimate on discs of half the radius.** If `f` is complex differentiable on a set
+`s` containing `ball y r` and bounded by `M` on `s`, then `‖f' z‖ ≤ M / (r / 2)` for every `z` in
+`ball y (r / 2)`. -/
+private theorem norm_deriv_le_of_ball_subset {f : ℂ → E} {s : Set ℂ} {y : ℂ} {r M : ℝ}
+    (hr : 0 < r) (hrs : ball y r ⊆ s) (hf : DifferentiableOn ℂ f s) (hM : ∀ w ∈ s, ‖f w‖ ≤ M)
+    {z : ℂ} (hz : z ∈ ball y (r / 2)) : ‖deriv f z‖ ≤ M / (r / 2) := by
+  have hsub : closedBall z (r / 2) ⊆ s := fun ζ hζ ↦ hrs (mem_ball.2 (by
+    linarith [dist_triangle ζ z y, mem_ball.1 hz, mem_closedBall.1 hζ]))
+  exact Complex.norm_deriv_le_of_forall_mem_sphere_norm_le (half_pos hr)
+    (hf.diffContOnCl_ball hsub) fun ζ hζ ↦ hM ζ (hsub (sphere_subset_closedBall hζ))
+
 /-- **Differentiation under the integral sign for a holomorphic integrand.** If `F w a` is
 complex differentiable in `w` on an open set `U` for almost every `a`, and bounded there by an
 integrable function of `a`, then at every point of `U` the integral `w ↦ ∫ a, F w a ∂μ` has
@@ -78,11 +89,6 @@ theorem hasDerivAt_integral_of_dominated_of_differentiableOn {F : ℂ → α →
     HasDerivAt (fun w ↦ ∫ a, F w a ∂μ) (∫ a, deriv (F · a) w₀ ∂μ) w₀ := by
   obtain ⟨r, hr, hrU⟩ := Metric.isOpen_iff.mp hU w₀ hw₀
   have hr2 : 0 < r / 2 := half_pos hr
-  -- Closed discs of radius `r / 2` around points of `ball w₀ (r / 2)` lie in `U`.
-  have hsub : ∀ w ∈ ball w₀ (r / 2), closedBall w (r / 2) ⊆ U := fun w hw ζ hζ ↦ by
-    rw [mem_ball] at hw
-    rw [mem_closedBall] at hζ
-    exact hrU (mem_ball.mpr (by linarith [dist_triangle ζ w w₀]))
   have hF_near : ∀ᶠ w in 𝓝 w₀, AEStronglyMeasurable (F w) μ :=
     eventually_of_mem (hU.mem_nhds hw₀) hF_meas
   have hF'_meas : AEStronglyMeasurable (fun a ↦ deriv (F · a) w₀) μ :=
@@ -94,10 +100,9 @@ theorem hasDerivAt_integral_of_dominated_of_differentiableOn {F : ℂ → α →
     hF_near (bound_integrable.mono' (hF_meas w₀ hw₀) (h_bound.mono fun a ha ↦ ha w₀ hw₀))
     hF'_meas ?_ (bound_integrable.div_const _) ?_).2
   · filter_upwards [h_bound, h_diff] with a hb hd w hw
-    exact Complex.norm_deriv_le_of_forall_mem_sphere_norm_le hr2
-      (hd.diffContOnCl_ball (hsub w hw)) fun ζ hζ ↦ hb ζ (hsub w hw (sphere_subset_closedBall hζ))
+    exact norm_deriv_le_of_ball_subset hr hrU hd hb hw
   · filter_upwards [h_diff] with a hd w hw
-    exact (hd.differentiableAt (hU.mem_nhds (hsub w hw (mem_closedBall_self hr2.le)))).hasDerivAt
+    exact (hd.differentiableAt (hU.mem_nhds (hrU (ball_subset_ball (by linarith) hw)))).hasDerivAt
 
 /-- **Iterated derivatives under the integral sign for a holomorphic integrand.** Let `F w a` be
 complex differentiable in `w` on an open set `U` for almost every `a`, and let every point of `U`
@@ -132,15 +137,11 @@ theorem iteratedDeriv_integral_of_dominated {F : ℂ → α → E} {U : Set ℂ}
     · -- Cauchy's estimate on discs of a fixed radius bounds the derivatives near `y`.
       obtain ⟨t, ht, bound, hbound, hFt⟩ := h_bound y hy
       obtain ⟨r, hr, hrU⟩ := Metric.mem_nhds_iff.1 (inter_mem (hU.mem_nhds hy) ht)
-      have hsub : ∀ z ∈ ball y (r / 2), closedBall z (r / 2) ⊆ U ∩ t := fun z hz ζ hζ ↦
-        hrU (mem_ball.2 (by
-          linarith [dist_triangle ζ z y, mem_ball.1 hz, mem_closedBall.1 hζ]))
       refine ⟨ball y (r / 2), ball_mem_nhds y (half_pos hr), fun a ↦ bound a / (r / 2),
         hbound.div_const _, ?_⟩
       filter_upwards [hFt, h_diff] with a hb hd z hz
-      exact Complex.norm_deriv_le_of_forall_mem_sphere_norm_le (half_pos hr)
-        (hd.diffContOnCl_ball fun ζ hζ ↦ (hsub z hz hζ).1)
-        fun ζ hζ ↦ hb ζ (hsub z hz (sphere_subset_closedBall hζ)).2
+      exact norm_deriv_le_of_ball_subset hr hrU (hd.mono inter_subset_left)
+        (fun w hw ↦ hb w hw.2) hz
 
 /-- **Analytic dependence of an integral on parameters.** Let `F x a` be complex differentiable
 in `x` on an open subset `s` of a finite-dimensional complex normed space, for almost every `a`,

@@ -199,10 +199,7 @@ private theorem iteratedDeriv_sharpIntegrand_eval (b : WeakParameterSymbol n R W
   have hL := (ContinuousLinearMap.compL ℂ V W U).iteratedDeriv_of_bilinear hB hF
   simp only [ContinuousLinearMap.compL_apply] at hL
   simp only [Symbol.sharpIntegrand_apply, coefficient_eval]
-  rw [iteratedDeriv_fun_const_smul (hB.clm_comp hF), hL, Finset.smul_sum,
-    ← Fin.sum_univ_eq_sum_range (fun i ↦ (𝐞 ⟪η, p.1⟫ : ℂ) • j.choose i •
-      (iteratedDeriv i (b.coefficient (p.1, p.2 + (2 * π) • η)) r).comp
-        (iteratedDeriv (j - i) (fun r ↦ 𝓕 (fun y ↦ a.coefficient (y, p.2) r) η) r))]
+  rw [iteratedDeriv_fun_const_smul (hB.clm_comp hF), hL, Finset.smul_sum, Finset.sum_range]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [ha.iteratedDeriv_fourier_slice p.2 η _ hr, coefficient_iteratedDerivSymbol,
     ← Nat.cast_smul_eq_nsmul ℂ, smul_comm]
@@ -287,6 +284,32 @@ private theorem exists_seminorm_sum_choose_smul_le (b : WeakParameterSymbol n R 
   · exact hBr _
   · exact hAr _
 
+/-- Uniform seminorm bounds for Leibniz's rule in the parameter for an operation `S` on symbols,
+such as the composition or its remainder, whose seminorms are bounded by products of finitely many
+seminorms of the factors when the right factor vanishes at the positions outside a fixed compact
+set. -/
+private theorem exists_seminorm_sum_choose_smul_inclusion_le (b : WeakParameterSymbol n R W U d m')
+    (ha : a.HasCompactSpatialSupport) {o : ℝ → ℝ → ℝ}
+    (S : ∀ {m₁ m₂ : ℝ}, Symbol n W U m₁ → (a₀ : Symbol n V W m₂) →
+      a₀.HasCompactSpatialSupport → Symbol n V U (o m₁ m₂))
+    (hS : ∀ {m₁ m₂ : ℝ} (K L : Compacts (CoordinateSpace n)) (α β : List (Fin n)),
+      ∃ (s t : Finset (List (Fin n) × List (Fin n))) (C : ℝ), 0 ≤ C ∧
+        ∀ (b₀ : Symbol n W U m₁) (a₀ : Symbol n V W m₂) (ha₀ : a₀.HasCompactSpatialSupport),
+          (∀ x ∉ K, ∀ ξ, a₀.coefficient (x, ξ) = 0) →
+            Symbol.seminorm L α β (S b₀ a₀ ha₀) ≤
+              C * (∑ l ∈ s, Symbol.seminorm L l.1 l.2 b₀) * ∑ l ∈ t, Symbol.seminorm K l.1 l.2 a₀)
+    (j : ℕ) {k : ℝ} (ho : ∀ i : Fin (j + 1), o (m' + d * i) (m + d * ↑(j - i : ℕ)) ≤ k)
+    (L : Compacts (CoordinateSpace n)) (α β : List (Fin n)) :
+    ∃ C, ∀ r (hr : r ∈ R), Symbol.seminorm L α β (∑ i : Fin (j + 1), (j.choose i : ℂ) •
+      Symbol.inclusion (ho i) (S (b.iteratedDerivSymbol i hr) (a.iteratedDerivSymbol (j - i) hr)
+        (ha.iteratedDerivSymbol _ hr))) ≤ C := by
+  obtain ⟨K, hK, hKa⟩ := hasCompactSpatialSupport_iff.1 ha
+  refine exists_seminorm_sum_choose_smul_le b a j _ ⟨K, hK⟩ L α β fun i ↦ ?_
+  obtain ⟨s, t, C, hC0, hC⟩ := hS (m₁ := m' + d * i) (m₂ := m + d * ↑(j - i : ℕ)) ⟨K, hK⟩ L α β
+  exact ⟨s, t, C, hC0, fun r hr ↦ (Symbol.seminorm_inclusion_le _ L α β _).trans
+    (hC _ _ (ha.iteratedDerivSymbol _ hr) fun x hx ξ ↦
+      coefficient_iteratedDerivSymbol_eq_zero (hKa x hx ξ) _ hr)⟩
+
 variable (b a) in
 /-- **The composition symbol of weakly parameter-dependent symbols.** For `b` of frequency order
 `m'` and `a` of frequency order `m` with compact spatial support, `b # a` is the weakly
@@ -310,14 +333,9 @@ def sharp (ha : a.HasCompactSpatialSupport) : WeakParameterSymbol n R V U d (m' 
     (fun j r hr p ↦ by
       rw [iteratedDeriv_coefficient_sharp_eval b ha p j hr]
       simp)
-    (fun j L α β ↦ by
-      obtain ⟨K, hK, hKa⟩ := hasCompactSpatialSupport_iff.1 ha
-      refine exists_seminorm_sum_choose_smul_le b a j _ ⟨K, hK⟩ L α β fun i ↦ ?_
-      obtain ⟨s, t, C, hC0, hC⟩ := Symbol.exists_seminorm_sharp_le (V := V) (W := W) (U := U)
-        (m' := m' + d * i) (m := m + d * ↑(j - i : ℕ)) ⟨K, hK⟩ L α β
-      exact ⟨s, t, C, hC0, fun r hr ↦ (Symbol.seminorm_inclusion_le _ L α β _).trans
-        (hC _ _ (ha.iteratedDerivSymbol _ hr) fun x hx ξ ↦
-          coefficient_iteratedDerivSymbol_eq_zero (hKa x hx ξ) _ hr)⟩)
+    (fun j ↦ exists_seminorm_sum_choose_smul_inclusion_le b ha (fun b₀ a₀ ha₀ ↦ b₀.sharp a₀ ha₀)
+      (fun K L α β ↦ Symbol.exists_seminorm_sharp_le K L α β) j
+      fun i ↦ (add_mul_add_add_mul_sub_eq i).le)
 
 /-- The value of a composition at a parameter is the composition of the values. -/
 @[simp]
@@ -350,13 +368,6 @@ theorem iteratedDerivSymbol_sharp (b : WeakParameterSymbol n R W U d m')
         ((b.iteratedDerivSymbol i hr).sharp (a.iteratedDerivSymbol (j - i) hr)
           (ha.iteratedDerivSymbol _ hr)) :=
   iteratedDerivSymbol_ofIteratedDerivSymbol ..
-
-/-- Two symbols with the same values at every parameter are equal. -/
-private theorem ext_eval {c c' : WeakParameterSymbol n R V W d m} (h : ∀ r, c.eval r = c'.eval r) :
-    c = c' := by
-  ext1
-  funext p r
-  rw [← coefficient_eval, h, coefficient_eval]
 
 theorem add_sharp (b₁ b₂ : WeakParameterSymbol n R W U d m') (ha : a.HasCompactSpatialSupport) :
     (b₁ + b₂).sharp a ha = b₁.sharp a ha + b₂.sharp a ha :=
@@ -428,7 +439,7 @@ theorem ofSymbol_sharp_ofSymbol (b : Symbol n W U m') {a : Symbol n V W m}
   rw [← coefficient_toSymbol _ hr, ← coefficient_toSymbol _ hr]
   simp
 
-/-- The composition vanishes at the positions where the left factor vanishes. -/
+/-- If both factors have compact spatial support, so does their composition `b # a`. -/
 theorem HasCompactSpatialSupport.sharp (hb : b.HasCompactSpatialSupport)
     (ha : a.HasCompactSpatialSupport) : (b.sharp a ha).HasCompactSpatialSupport := by
   obtain ⟨K, hK, hKb⟩ := hasCompactSpatialSupport_iff.1 hb
@@ -528,14 +539,10 @@ def sharpRemainder (ha : a.HasCompactSpatialSupport) (N : ℕ) :
       rw [← coefficient_iteratedDerivSymbol _ j hr,
         coefficient_iteratedDerivSymbol_sharpSubSum b ha N j hr]
       simp)
-    (fun j L α β ↦ by
-      obtain ⟨K, hK, hKa⟩ := hasCompactSpatialSupport_iff.1 ha
-      refine exists_seminorm_sum_choose_smul_le b a j _ ⟨K, hK⟩ L α β fun i ↦ ?_
-      obtain ⟨s, t, C, hC0, hC⟩ := Symbol.exists_seminorm_sharpRemainder_le (V := V) (W := W)
-        (U := U) (m' := m' + d * i) (m := m + d * ↑(j - i : ℕ)) ⟨K, hK⟩ L N α β
-      exact ⟨s, t, C, hC0, fun r hr ↦ (Symbol.seminorm_inclusion_le _ L α β _).trans
-        (hC _ _ (ha.iteratedDerivSymbol _ hr) fun x hx ξ ↦
-          coefficient_iteratedDerivSymbol_eq_zero (hKa x hx ξ) _ hr)⟩)
+    (fun j ↦ exists_seminorm_sum_choose_smul_inclusion_le b ha
+      (o := fun m₁ m₂ ↦ m₁ + m₂ - N) (fun b₀ a₀ ha₀ ↦ b₀.sharpRemainder a₀ ha₀ N)
+      (fun K L α β ↦ Symbol.exists_seminorm_sharpRemainder_le K L N α β) j
+      fun i ↦ (le_of_eq (by rw [sub_add_eq_add_sub, ← add_mul_add_add_mul_sub_eq i])))
 
 @[simp]
 theorem coefficient_sharpRemainder (b : WeakParameterSymbol n R W U d m')
