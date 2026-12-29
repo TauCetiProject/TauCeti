@@ -424,8 +424,8 @@ theorem degeneracyConjHom_mem_Gamma1_iff (hpN : p.Coprime N) (h₁ : Gamma1 N �
   exact ⟨fun hg ↦ inv_mem_iff.1 ((Subgroup.mul_mem_cancel_left _ hg).1 h),
     fun hg ↦ (Subgroup.mul_mem_cancel_right _ (inv_mem hg)).1 h⟩
 
-/-- For `p ≠ 0`, the image of `TauCeti.degeneracyConjHom` consists of the matrices of `Γ` whose upper
-right entry is divisible by `p`. The preimage of `(a, p b; c, d)` is `(a, b; p c, d)`. -/
+/-- For `p ≠ 0`, the image of `TauCeti.degeneracyConjHom` consists of the matrices of `Γ` whose
+upper right entry is divisible by `p`. The preimage of `(a, p b; c, d)` is `(a, b; p c, d)`. -/
 theorem mem_range_degeneracyConjHom_iff [NeZero p] (hpN : p.Coprime N) (h₁ : Gamma1 N ≤ Γ)
     (h₀ : Γ ≤ Gamma0 N) {γ : Γ} :
     γ ∈ (degeneracyConjHom hpN h₁ h₀).range ↔ (p : ℤ) ∣ (γ : SL(2, ℤ)) 0 1 := by
