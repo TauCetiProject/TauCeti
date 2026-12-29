@@ -103,8 +103,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 section Lift
 
 variable {U : TopologicalSpace.Opens (ι → ℝ)} {Λ : Type*} [AddCommGroup Λ]
-  {P : U → Λ →ₗ[ℤ] (ι → ℝ)} [∀ c, DiscreteTopology (LinearMap.range (P c))]
-  [∀ c, IsZLattice ℝ (LinearMap.range (P c))]
+  {P : U → Λ →ₗ[ℤ] (ι → ℝ)}
   (hper : ∀ (c : U) (l : Λ), P c l ∈ hσ.hamiltonianFlowStabilizer hF hcomm hc (s c))
   (hstab : ∀ (c : U) (v : ι → ℝ), v ∈ hσ.hamiltonianFlowStabilizer hF hcomm hc (s c) →
     v ∈ LinearMap.range (P c))
@@ -116,9 +115,9 @@ include hσ hF hcomm hc hstab hcont hinj
 include hper hFs in
 /-- **A section through the same orbits is a move by the flows.** On a manifold of dimension
 `2 · |ι|`, let `s` be a smooth section of `F` over a simply connected open set `U` of values, and
-`P` a continuous family of full lattices over `U` whose lattice at `c` is exactly the group of
-periods of `s c`. Let `s'` be a `Cⁿ` map on `U` with `s' c` in the orbit of `s c` under the flows
-for every `c ∈ U`. Then there is a `Cⁿ` map `h` on `U` with `s' c = h(c) • s c` for every
+`P` a continuous family of lattices over `U` whose lattice at `c` is exactly the group of periods of
+`s c`, which is discrete. Let `s'` be a `Cⁿ` map on `U` with `s' c` in the orbit of `s c` under the
+flows for every `c ∈ U`. Then there is a `Cⁿ` map `h` on `U` with `s' c = h(c) • s c` for every
 `c ∈ U`. -/
 theorem exists_contDiffOn_hamiltonianFlowAction_section_eq
     (hdim : 2 * Fintype.card ι = finrank ℝ E) (hU : IsSimplyConnected (U : Set (ι → ℝ)))
@@ -127,10 +126,17 @@ theorem exists_contDiffOn_hamiltonianFlowAction_section_eq
     ∃ h : (ι → ℝ) → ι → ℝ, ContDiffOn ℝ n h U ∧
       ∀ c ∈ U, s' c = (hσ.hamiltonianFlowAction hF hcomm hc (h c)).toMul (s c) := by
   let _ := periodAddAction P
+  -- `s c` is a regular point of `F`, so its group of periods is discrete.
+  have (c : U) : DiscreteTopology (LinearMap.range (P c)) := by
+    have hreg : IsRegularPoint I 𝓘(ℝ, ι → ℝ) F (s c) :=
+      isRegularPoint_of_comp_eventuallyEq_id ((hF (s c)).mdifferentiableAt (by simp))
+        ((hs.contMDiffAt (U.isOpen.mem_nhds c.property)).mdifferentiableAt (by simp))
+        (eventually_of_mem (U.isOpen.mem_nhds c.property) hFs)
+    have h := hσ.discreteTopology_hamiltonianFlowStabilizer hF hcomm hc hreg
+    exact h.of_subset (range_subset_iff.2 (hper c))
   have : SimplyConnectedSpace U := hU
   have : LocallyPathConnectedSpace U :=
     U.isOpen.isOpenEmbedding_subtypeVal.locallyPathConnectedSpace
-  have : LocallyCompactSpace U := U.isOpen.locallyCompactSpace
   -- Each value `s' c` is the image under the descended sweep of a point `τ c` over `c`.
   have hτ (c : U) : ∃ z, hσ.torusFamilyMap hF hcomm hc s P hper z = s' c ∧
       torusFamilyProjection P z = c := by
@@ -166,18 +172,18 @@ theorem exists_contDiffOn_hamiltonianFlowAction_section_eq
   exact contMDiffOn_iff_contDiffOn.1 (contMDiff_fst.comp_contMDiffOn hg)
 
 /-- **The move between two sections is unique up to a period.** Let `U` be a preconnected open set
-of values, `s` a map from `U` to `M`, and `P` a continuous family of lattices over `U` whose lattice
-at `c` contains every period of `s c`. If two continuous maps `h` and `h'` on `U` move `s` to the
-same map, `h'(c) • s c = h(c) • s c`, then they differ by a single lattice vector:
+of values, `s` a map from `U` to `M`, and `P` a continuous family of discrete lattices over `U`
+whose lattice at `c` contains every period of `s c`. If two continuous maps `h` and `h'` on `U` move
+`s` to the same map, `h'(c) • s c = h(c) • s c`, then they differ by a single lattice vector:
 `h' c = h c + P c l` for one `l : Λ` and every `c ∈ U`. -/
 theorem exists_eq_add_of_hamiltonianFlowAction_section_eq
+    [∀ c, DiscreteTopology (LinearMap.range (P c))]
     (hU : IsPreconnected (U : Set (ι → ℝ))) {h h' : (ι → ℝ) → ι → ℝ} (hh : ContinuousOn h U)
     (hh' : ContinuousOn h' U)
     (hhh' : ∀ c ∈ U, (hσ.hamiltonianFlowAction hF hcomm hc (h' c)).toMul (s c) =
       (hσ.hamiltonianFlowAction hF hcomm hc (h c)).toMul (s c)) :
     ∃ l : Λ, ∀ c : U, h' c = h c + P c l := by
   have : PreconnectedSpace U := isPreconnected_iff_preconnectedSpace.1 hU
-  have : LocallyCompactSpace U := U.isOpen.locallyCompactSpace
   -- At each `c`, the difference `h' c - h c` fixes `s c`, so it is a lattice vector.
   obtain ⟨l, hl⟩ := exists_eq_period_of_mem_range P hcont hinj continuous_id
     (hh'.domRestrict.sub hh.domRestrict) fun c ↦ hstab c _ <| by
@@ -235,18 +241,8 @@ theorem exists_eq_mulVec_add_and_angleMap_eq_of_exists_hamiltonianFlowAction_eq 
   let U : TopologicalSpace.Opens (ι → ℝ) := ⟨D, hDo⟩
   have : ContractibleSpace U := hD.contractibleSpace hne
   -- The periods of `s c` are the integral combinations `n ↦ ∑ i, nᵢ λ⁽ⁱ⁾(c)`, a continuous
-  -- family of full lattices over `U`.
+  -- family of lattices over `U`.
   let Pc : U → (ι → ℤ) →ₗ[ℤ] (ι → ℝ) := fun c ↦ Fintype.linearCombination ℤ fun i ↦ p i c
-  have hrange (c : U) : LinearMap.range (Pc c) = Submodule.span ℤ (range (Basis.mk
-      (hli c c.property) ((hli c c.property).span_eq_top_of_card_eq_finrank' (by simp)).ge)) := by
-    rw [Basis.coe_mk]
-    exact Fintype.range_linearCombination ℤ _
-  have hZ (c : U) : ∃ _ : DiscreteTopology (LinearMap.range (Pc c)),
-      IsZLattice ℝ (LinearMap.range (Pc c)) := by
-    rw [hrange]
-    exact ⟨inferInstance, inferInstance⟩
-  have : ∀ c, DiscreteTopology (LinearMap.range (Pc c)) := fun c ↦ (hZ c).1
-  have : ∀ c, IsZLattice ℝ (LinearMap.range (Pc c)) := fun c ↦ (hZ c).2
   have hstabP (c : U) : hσ.hamiltonianFlowStabilizer hF hcomm hc (s c) =
       (LinearMap.range (Pc c)).toAddSubgroup := by
     rw [hΛ c c.property, transposeLattice_eq_closure_of_hasFDerivAt (hA c c.property),

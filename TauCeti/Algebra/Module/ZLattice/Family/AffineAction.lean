@@ -46,8 +46,8 @@ vector lift `β : Y → E`, its `k`-th iterate is `[y, v] ↦ [g ^ k • y, v + 
 (`TauCeti.torusFamilyAffineMap_iterate_mk_of_translation`), the sum being the Birkhoff sum
 `birkhoffSum (g • ·) β k y`. So if `g ^ m = 1` the orbit sum `∑ j < m, β (g ^ j • y)` is a
 period at `y` (`TauCeti.birkhoffSum_translation_mem_range_of_pow_eq_one`). For a continuous
-family of full lattices over a preconnected base and a continuous lift `β`, it is the same period
-at every point: there is one `l : Λ` with `∑ j < m, β (g ^ j • y) = P y l` for all `y`
+family of discrete lattices over a preconnected base and a continuous lift `β`, it is the same
+period at every point: there is one `l : Λ` with `∑ j < m, β (g ^ j • y) = P y l` for all `y`
 (`TauCeti.exists_birkhoffSum_translation_eq_period`).
 
 ## Main definitions
@@ -399,12 +399,11 @@ end Monoid
 
 section ConstantOrbitSum
 
-variable [TopologicalSpace Y] [T2Space Y] [LocallyCompactSpace Y] [PreconnectedSpace Y]
-  [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable [TopologicalSpace Y] [PreconnectedSpace Y] [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] {Γ : Type*} [Monoid Γ] [MulAction Γ Y] [ContinuousConstSMul Γ Y]
   (R : Γ → Y → E →+ E)
   (P : Y → Λ →ₗ[ℤ] E) [∀ y, DiscreteTopology (LinearMap.range (P y))]
-  [∀ y, IsZLattice ℝ (LinearMap.range (P y))] (ρ : Representation ℤ Γ Λ)
+  (ρ : Representation ℤ Γ Λ)
   (hP : ∀ (g : Γ) (y : Y) (l : Λ), P (g • y) (ρ g l) = R g y (P y l))
   (b : Γ → Y → letI := periodAddAction P; AddAction.orbitRel.Quotient Λ (Y × E))
   (hb : ∀ (g : Γ) (y : Y), torusFamilyProjection P (b g y) = g • y)
@@ -412,7 +411,7 @@ variable [TopologicalSpace Y] [T2Space Y] [LocallyCompactSpace Y] [PreconnectedS
 
 include hbmul in
 /-- **The orbit sum of a translation is a constant period.** Over a preconnected base, let `g`
-act on a continuous family of full lattices by an affine map with trivial linear part, with
+act on a continuous family of discrete lattices by an affine map with trivial linear part, with
 translation section lifting to a continuous `β`, `b g y = [g • y, β y]`, and `b (g * h) y` the
 image of `b h y` under the affine map of `g`. If `g ^ m = 1`, there
 is one `l : Λ` with `∑ j < m, β (g ^ j • y) = P y l` for every `y`. -/

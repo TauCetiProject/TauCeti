@@ -11,6 +11,7 @@ public import Mathlib.Topology.Covering.Quotient
 
 import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Analysis.Normed.Group.Int
+import TauCeti.Analysis.Normed.Operator.LowerBound
 
 /-!
 # Continuous families of full lattices
@@ -29,7 +30,9 @@ statement is a uniform bound for the inverses of the real linear isomorphisms
 `x ↦ ∑ i, x i • P y (b i)` (`TauCeti.exists_pos_mul_norm_le_norm_sum_smul_period_of_isCompact`).
 The proof is compactness of `K` times the unit sphere of `ι → ℝ`, on which the norm of this
 combination is continuous and positive, a `ℤ`-basis of a full lattice being an `ℝ`-basis of `E`
-(`Module.Basis.ofZLatticeBasis`).
+(`Module.Basis.ofZLatticeBasis`). Every parameter also has a neighbourhood with such a `c`, whether
+or not `Y` is locally compact and the lattices have full rank
+(`TauCeti.exists_pos_eventually_le_norm_period`).
 
 Consequently only finitely many `l` have `‖P y l‖ ≤ R` for some `y ∈ K`
 (`TauCeti.finite_setOf_exists_norm_period_le`). This is exactly what makes the period
@@ -58,6 +61,8 @@ trivialization of the family built from it is in
   parameters, the real linear maps `x ↦ ∑ i, x i • P y (b i)` are uniformly bounded below.
 * `TauCeti.exists_pos_le_norm_period_of_isCompact`: uniform separation of nonzero periods on a
   compact set of parameters.
+* `TauCeti.exists_pos_eventually_le_norm_period`: uniform separation of nonzero periods near each
+  parameter.
 * `TauCeti.finite_setOf_exists_norm_period_le`: on a compact set of parameters, only finitely
   many periods have norm at most `R`.
 * `TauCeti.properlyDiscontinuousVAdd_periodAddAction`, `TauCeti.isCancelVAdd_periodAddAction`,
@@ -86,7 +91,8 @@ trivialization of the family built from it is in
 
 public section
 
-open Module Set Metric Function
+open Module Set Metric Function Topology
+open scoped NNReal
 
 namespace TauCeti
 
@@ -204,15 +210,8 @@ theorem exists_pos_le_norm_period_of_isCompact (hcont : ∀ l, Continuous fun y 
   let b := Free.chooseBasis ℤ Λ
   obtain ⟨c, hc, h⟩ :=
     exists_pos_mul_norm_equivFun_le_norm_period_of_isCompact P b hcont hinj hK
-  refine ⟨c, hc, fun y hy l hl ↦ (le_mul_of_one_le_right hc.le ?_).trans (h y hy l)⟩
-  -- A nonzero integer coordinate vector has sup norm at least one.
-  obtain ⟨i, hi⟩ : ∃ i, b.equivFun l i ≠ 0 := by
-    by_contra! h0
-    exact hl (b.equivFun.injective (by ext i; simp [h0 i]))
-  calc (1 : ℝ) ≤ ‖b.equivFun l i‖ := by
-        rw [Int.norm_eq_abs]
-        exact_mod_cast Int.one_le_abs hi
-    _ ≤ ‖b.equivFun l‖ := norm_le_pi_norm _ i
+  exact ⟨c, hc, fun y hy l hl ↦ (le_mul_of_one_le_right hc.le <|
+    one_le_pi_norm_iff_ne_zero.2 (b.equivFun.map_ne_zero_iff.2 hl)).trans (h y hy l)⟩
 
 /-- On a compact set `K` of parameters, only finitely many `l` have a period `P y l` of norm at
 most `R` at some point `y ∈ K`. -/
@@ -235,6 +234,47 @@ theorem finite_setOf_exists_norm_period_le (hcont : ∀ l, Continuous fun y ↦ 
   exact (h y hy l).trans hl
 
 end Separation
+
+/-- **Uniform period separation near a point.** If the periods are continuous at `y₀`, and the
+period map at `y₀` is injective with discrete range, then `y₀` has a neighbourhood on which a single
+`c > 0` bounds below the norm of every nonzero period. The range need not have full rank. -/
+theorem exists_pos_eventually_le_norm_period [FiniteDimensional ℝ E] {y₀ : Y}
+    [DiscreteTopology (LinearMap.range (P y₀))] (hcont : ∀ l, ContinuousAt (fun y ↦ P y l) y₀)
+    (hinj : Injective (P y₀)) : ∃ c > 0, ∀ᶠ y in 𝓝 y₀, ∀ l ≠ 0, c ≤ ‖P y l‖ := by
+  have e := (LinearEquiv.ofInjective (P y₀) hinj).symm
+  have : Module.Free ℤ Λ := .of_equiv e
+  have : Module.Finite ℤ Λ := .equiv e
+  let b := Free.chooseBasis ℤ Λ
+  -- The periods of the basis `b` at `y₀` are independent over `ℝ`, since their integer span is
+  -- discrete, so the coordinates of `l` are bounded by a multiple of the norm of its period.
+  have hspan : Submodule.span ℤ (range (P y₀ ∘ b)) = LinearMap.range (P y₀) := by
+    rw [range_comp, ← Submodule.map_span, b.span_eq, Submodule.map_top]
+  have hdisc : DiscreteTopology (Submodule.span ℤ (range (P y₀ ∘ b))) := by rwa [hspan]
+  have hli : LinearIndependent ℝ (P y₀ ∘ b) := by
+    rw [linearIndependent_iff_card_eq_finrank_span, Real.finrank_eq_int_finrank_of_discrete hdisc]
+    exact linearIndependent_iff_card_eq_finrank_span.1
+      (b.linearIndependent.map' (P y₀) (LinearMap.ker_eq_bot.2 hinj))
+  obtain ⟨K, -, hanti⟩ := (Fintype.linearCombination ℝ (P y₀ ∘ b)).exists_antilipschitzWith
+    (LinearMap.ker_eq_bot.2 hli.fintypeLinearCombination_injective)
+  -- The real extension of the period map in the coordinates of `b` depends continuously on `y`, so
+  -- it stays bounded below near `y₀`.
+  let T (y : Y) : (Free.ChooseBasisIndex ℤ Λ → ℝ) →L[ℝ] E :=
+    (ContinuousLinearEquiv.piRing (𝕜 := ℝ) _).symm (P y ∘ b)
+  have hT (y : Y) (t : Free.ChooseBasisIndex ℤ Λ → ℝ) : T y t = ∑ i, t i • P y (b i) :=
+    LinearEquiv.piRing_symm_apply (S := ℝ) (P y ∘ b) t
+  have hTc : ContinuousAt T y₀ := (ContinuousLinearEquiv.continuous _).continuousAt.comp
+    (continuousAt_pi.2 fun i ↦ hcont (b i))
+  have hanti₀ : AntilipschitzWith K (T y₀) := by
+    convert hanti using 1
+    exact funext fun t ↦ (hT y₀ t).trans (Fintype.linearCombination_apply ..).symm
+  refine ⟨((K + 1 : ℝ≥0) : ℝ)⁻¹, by positivity, ?_⟩
+  filter_upwards [hTc.eventually (hanti₀.eventually_nhds_continuousLinearMap (lt_add_one K))]
+    with y hy l hl
+  have h := ZeroHomClass.bound_of_antilipschitz _ hy fun i ↦ (b.equivFun l i : ℝ)
+  rw [pi_norm_intCast, hT] at h
+  simp only [Int.cast_smul_eq_zsmul, ← map_zsmul, ← map_sum, b.sum_equivFun] at h
+  rw [inv_le_iff_one_le_mul₀' (by positivity)]
+  exact (one_le_pi_norm_iff_ne_zero.2 (b.equivFun.map_ne_zero_iff.2 hl)).trans h
 
 /-! ### The period translation action -/
 
@@ -362,27 +402,38 @@ theorem properlyDiscontinuousVAdd_periodAddAction [FiniteDimensional ℝ E]
     _ ≤ ‖p.2 + P p.1 l‖ + ‖p.2‖ := norm_sub_le _ _
     _ ≤ R₁ + R₂ := by linarith
 
-/-- **The orbit map is a covering map.** For a continuous family of full lattices, the orbit map
-`Y × E → (Y × E)/Λ` of the period translation action is a covering map, and `(Y × E)/Λ` is its
-quotient by the free action of `Λ`. -/
+/-- **The orbit map is a covering map.** For a continuous family of discrete lattices, not
+necessarily of full rank, over any topological space `Y`, the orbit map `Y × E → (Y × E)/Λ` of the
+period translation action is a covering map, and `(Y × E)/Λ` is its quotient by the free action of
+`Λ`. -/
 theorem isAddQuotientCoveringMap_torusFamily_mk [FiniteDimensional ℝ E]
-    [∀ y, DiscreteTopology (LinearMap.range (P y))] [∀ y, IsZLattice ℝ (LinearMap.range (P y))]
-    [T2Space Y] [LocallyCompactSpace Y]
+    [∀ y, DiscreteTopology (LinearMap.range (P y))]
     (hcont : ∀ l, Continuous fun y ↦ P y l) (hinj : ∀ y, Injective (P y)) :
     letI := periodAddAction P
     IsAddQuotientCoveringMap (Quotient.mk (AddAction.orbitRel Λ (Y × E))) Λ := by
   let _ := periodAddAction P
   have := continuousConstVAdd_periodAddAction P hcont
-  have := properlyDiscontinuousVAdd_periodAddAction P hcont hinj
-  have := isCancelVAdd_periodAddAction P hinj
-  exact isAddQuotientCoveringMap_quotientMk_of_properlyDiscontinuousVAdd
+  refine { isQuotientMap_quotient_mk' with
+    continuous_const_vadd := this.continuous_const_vadd
+    apply_eq_iff_mem_orbit := Quotient.eq
+    disjoint := fun p ↦ ?_ }
+  obtain ⟨c, hc, h⟩ := exists_pos_eventually_le_norm_period P
+    (fun l ↦ (hcont l).continuousAt) (hinj p.1)
+  refine ⟨_, prod_mem_nhds h (ball_mem_nhds p.2 (half_pos hc)), ?_⟩
+  rintro l ⟨_, ⟨q, hq, rfl⟩, hq'⟩
+  by_contra hl
+  have h₁ : dist q.2 p.2 < c / 2 := hq.2
+  have h₂ : dist (q.2 + P q.1 l) p.2 < c / 2 := hq'.2
+  have h₃ := dist_triangle_right (q.2 + P q.1 l) q.2 p.2
+  rw [dist_self_add_left] at h₃
+  linarith [hq.1 l hl]
 
-/-- **A continuous family of periods is a single period.** Over a preconnected space `Z`, let
-`f : Z → Y` and `S : Z → E` be continuous with `S z` a period at `f z` for every `z`. Then there
-is one `l : Λ` with `S z = P (f z) l` for every `z`. -/
+/-- **A continuous family of periods is a single period.** Let `P` be a continuous
+family of discrete lattices, not necessarily of full rank, over a topological space `Y`. Over a
+preconnected space `Z`, let `f : Z → Y` and `S : Z → E` be continuous with `S z` a period at `f z`
+for every `z`. Then there is one `l : Λ` with `S z = P (f z) l` for every `z`. -/
 theorem exists_eq_period_of_mem_range [FiniteDimensional ℝ E]
-    [∀ y, DiscreteTopology (LinearMap.range (P y))] [∀ y, IsZLattice ℝ (LinearMap.range (P y))]
-    [T2Space Y] [LocallyCompactSpace Y]
+    [∀ y, DiscreteTopology (LinearMap.range (P y))]
     (hcont : ∀ l, Continuous fun y ↦ P y l) (hinj : ∀ y, Injective (P y)) {Z : Type*}
     [TopologicalSpace Z] [PreconnectedSpace Z] {f : Z → Y} (hf : Continuous f) {S : Z → E}
     (hS : Continuous S) (hmem : ∀ z, S z ∈ LinearMap.range (P (f z))) :

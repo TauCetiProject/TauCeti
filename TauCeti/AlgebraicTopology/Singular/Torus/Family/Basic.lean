@@ -34,14 +34,14 @@ and its class is sent to the unique `l : Λ` with `P y l = Γ 1 - Γ 0`
 `AddSubgroup.orbitRelQuotientFirstHomologyEquiv` followed by `P y⁻¹`
 (`TauCeti.torusFamilyMarking_singularHomologyMap`). No basis of `Λ` is chosen.
 
-For a continuous family of full lattices over a locally compact Hausdorff base, the markings at
-different points agree on loops which are freely homotopic in the total space
+For a continuous family of discrete lattices over any topological space, the markings at different
+points agree on loops which are freely homotopic in the total space
 (`TauCeti.torusFamilyMarking_loopClass_eq_of_homotopy`). In particular, carrying a loop along a
 path in the base, through loops in the fibres, does not change its marking: the globally marked
 family has trivial monodromy. The proof lifts the homotopy through the orbit projection
-`Y × E → (Y × E)/Λ`, a covering map because the period action is free and properly
-discontinuous, with Mathlib's homotopy lifting `IsCoveringMap.liftHomotopy`, and compares the two
-edges of the lift by uniqueness of lifts, `IsCoveringMap.eq_of_comp_eq`.
+`Y × E → (Y × E)/Λ`, a covering map (`TauCeti.isAddQuotientCoveringMap_torusFamily_mk`), with
+Mathlib's homotopy lifting `IsCoveringMap.liftHomotopy`, and compares the two edges of the lift by
+uniqueness of lifts, `IsCoveringMap.eq_of_comp_eq`.
 
 The markings are natural in maps of fibres induced by affine maps of `E`: a continuous map from
 the fibre over `y` to the fibre over `y'` sending `[y, v]` to `[y', A v + β]`, for a continuous
@@ -347,11 +347,9 @@ end Naturality
 
 section Monodromy
 
-variable {Y E : Type} [TopologicalSpace Y] [LocallyCompactSpace Y] [T2Space Y]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {Λ : Type*} [AddCommGroup Λ]
+variable {Y E : Type} [TopologicalSpace Y] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [FiniteDimensional ℝ E] {Λ : Type*} [AddCommGroup Λ]
   (P : Y → Λ →ₗ[ℤ] E) [∀ y, DiscreteTopology (LinearMap.range (P y))]
-  [∀ y, IsZLattice ℝ (LinearMap.range (P y))]
   (hcont : ∀ l, Continuous fun y ↦ P y l) (hinj : ∀ y, Injective (P y))
 
 /-- **Trivial monodromy of the canonical marking.** Let `γ₀` and `γ₁` be loops in the fibres over
@@ -372,10 +370,7 @@ theorem torusFamilyMarking_loopClass_eq_of_homotopy {y₀ y₁ : Y}
       torusFamilyMarking P hcont hinj y₁ (H₁AddEquivHomology ℤ _ (loopClass ℤ γ₁)) := by
   let _ := periodAddAction P
   have _ := continuousConstVAdd_periodAddAction P hcont
-  have _ := properlyDiscontinuousVAdd_periodAddAction P hcont hinj
-  have _ := isCancelVAdd_periodAddAction P hinj
-  have cov : IsCoveringMap (Quotient.mk (AddAction.orbitRel Λ (Y × E))) :=
-    isAddQuotientCoveringMap_quotientMk_of_properlyDiscontinuousVAdd.isCoveringMap
+  have cov := (isAddQuotientCoveringMap_torusFamily_mk P hcont hinj).isCoveringMap
   -- Lift the path `s ↦ H (0, s)` of base points of the loops, then the whole family of loops.
   let c : C(I, AddAction.orbitRel.Quotient Λ (Y × E)) :=
     H.comp ((ContinuousMap.const I 0).prodMk (ContinuousMap.id I))
@@ -593,11 +588,9 @@ end FlatMarking
 
 section MarkingChange
 
-variable {Y E : Type} [TopologicalSpace Y] [LocallyCompactSpace Y] [T2Space Y]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {Λ : Type*} [AddCommGroup Λ]
+variable {Y E : Type} [TopologicalSpace Y] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [FiniteDimensional ℝ E] {Λ : Type*} [AddCommGroup Λ]
   (P : Y → Λ →ₗ[ℤ] E) [∀ y, DiscreteTopology (LinearMap.range (P y))]
-  [∀ y, IsZLattice ℝ (LinearMap.range (P y))]
   (hcont : ∀ l, Continuous fun y ↦ P y l) (hinj : ∀ y, Injective (P y))
 
 /-- The canonical marking is flat: this restates its trivial monodromy

@@ -67,8 +67,9 @@ variable {Y : Type*} [TopologicalSpace Y] {Λ : Type*} [AddCommGroup Λ]
 
 section Lift
 
-variable [T2Space Y] [LocallyCompactSpace Y] (hcont : ∀ l, Continuous fun y ↦ P y l)
-  (hinj : ∀ y, Injective (P y))
+omit [∀ y, IsZLattice ℝ (LinearMap.range (P y))]
+
+variable (hcont : ∀ l, Continuous fun y ↦ P y l) (hinj : ∀ y, Injective (P y))
 include hcont hinj
 
 /-- **Lifting maps into a family of tori.** A continuous map `σ` from a simply connected,
