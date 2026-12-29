@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Group.WordMetric
 public import Mathlib.GroupTheory.Index
 import Mathlib.Data.Fintype.Order
 import Mathlib.Data.Set.Finite.List
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # Comparing word lengths
@@ -24,8 +25,9 @@ Applying this in both directions to the identity compares two finite generating 
 We use Mathlib's signed words throughout. In particular a generator may be the identity,
 and a finite family may be empty. Successive word prefixes differ by at most one in the
 word metric, word lengths depend only on the set of generators and are preserved by group
-isomorphisms, and finite-index subgroups admit a uniform bound on the distance of group
-elements to the subgroup. In a commutative group the product of a word over a finite family is a
+isomorphisms, and finite-index subgroups admit a uniform bound on the distance of group elements to
+the subgroup. If a conjugate of `a` is the power `a ^ m`, then the elements `a ^ m ^ k` have length
+at most linear in `k`. In a commutative group the product of a word over a finite family is a
 product of powers of the generators, with exponents bounded by the length of the word.
 -/
 
@@ -39,6 +41,14 @@ variable {G H ι κ : Type*} [Group G] [Group H] (P : Group.Generators G ι)
 @[to_additive wordLength_val_le_one /-- An additive generator has length at most one. -/]
 theorem wordLength_val_le_one (i : ι) : P.wordLength (P.val i) ≤ 1 := by
   simpa [wordProd_singleton] using P.wordLength_wordProd_le [(i, true)]
+
+/-- For the family of all elements of a group, all word lengths are at most one. -/
+@[to_additive wordLength_ofSet_univ_le_one /-- For the family of all elements of an additive group,
+all word lengths are at most one. -/]
+theorem wordLength_ofSet_univ_le_one (g : G) :
+    (ofSet (Subgroup.closure_univ (G := G))).wordLength g ≤ 1 := by
+  simpa only [ofSet_val] using
+    (ofSet Subgroup.closure_univ).wordLength_val_le_one ⟨g, Set.mem_univ g⟩
 
 /-- Distances between successive prefix products of any word are at most one. -/
 @[to_additive /-- Distances between successive prefix sums of any word are at most one. -/]
@@ -152,6 +162,24 @@ theorem wordLength_map_mulEquiv (e : G ≃* H) (g : G) :
       (wordLength_val_le_one _) g
   · simpa using (P.map (e : G →* H) e.surjective).wordLength_map_le_mul P (e.symm : H →* G) (M := 1)
       (fun i ↦ by simpa using P.wordLength_val_le_one i) (e g)
+
+/-- If `t * a * t⁻¹ = a ^ m`, then the length of `a ^ m ^ k` is at most
+`2 * k * P.wordLength t + P.wordLength a`, so it grows at most linearly in `k`. -/
+theorem wordLength_zpow_pow_le_of_conj_eq_zpow {a t : G} {m : ℤ} (h : t * a * t⁻¹ = a ^ m)
+    (k : ℕ) : P.wordLength (a ^ m ^ k) ≤ 2 * k * P.wordLength t + P.wordLength a := by
+  have ht : SemiconjBy t a (a ^ m) := h ▸ SemiconjBy.conj_mk t a
+  have hconj (x : ℤ) : SemiconjBy t (a ^ x) (a ^ (m * x)) := by
+    simpa only [zpow_mul] using ht.zpow_right x
+  have hk : t ^ k * a * (t ^ k)⁻¹ = a ^ m ^ k := by
+    have hiter := (SemiconjBy.pow_left_iterate hconj k 1).eq
+    rw [mul_left_iterate_apply_one, zpow_one] at hiter
+    exact mul_inv_eq_of_eq_mul hiter
+  have h₁ := P.wordLength_mul_le (t ^ k * a) (t ^ k)⁻¹
+  have h₂ := P.wordLength_mul_le (t ^ k) a
+  have h₃ := P.wordLength_pow_le t k
+  rw [wordLength_inv] at h₁
+  rw [← hk]
+  linarith
 
 /-- Change of generators with the supremum of the source generator lengths as constant.
 Only the source family needs to be finite. The supremum is zero for an empty family
