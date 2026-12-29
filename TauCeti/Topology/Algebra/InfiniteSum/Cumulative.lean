@@ -39,9 +39,11 @@ jumps assumes that `𝓝[<] t` is nontrivial.
 * `Summable.eVariationOn_tsum_Iic`: its variation on `[a, b]` is `∑' s : Ioc a b, ‖φ s‖ₑ`. So it has
   locally bounded variation if `φ` is absolutely summable on every `Iic t`
   (`TauCeti.locallyBoundedVariationOn_tsum_Iic`).
-* `IsLowerSet.tsum_eq_iSup_tsum_Iic`: for `φ` with values in a complete canonically ordered monoid
-  such as `ℝ≥0∞`, the sum over a lower set, for instance `Iio t`, is the supremum of the cumulative
-  sums at its points.
+* `TauCeti.tsum_eq_iSup_tsum_Iic`: for `φ` with values in a complete canonically ordered monoid such
+  as `ℝ≥0∞`, the sum over all indices is the supremum of the cumulative sums. Here the order need
+  only be directed.
+* `IsLowerSet.tsum_eq_iSup_tsum_Iic`: for such `φ`, the sum over a lower set, for instance `Iio t`,
+  is the supremum of the cumulative sums at its points.
 * `ENNReal.tendsto_tsum_Iic_nhdsGT`, `ENNReal.tendsto_tsum_Iic_nhdsLT`: one-sided limits for `φ`
   with values in `ℝ≥0∞`. The limit from the left needs no finiteness.
 * `ENNReal.monotone_toReal_tsum_Iic`, `ENNReal.isRightContinuous_toReal_tsum_Iic`: the real
@@ -113,7 +115,24 @@ theorem Multipliable.tprod_Iic_div_tprod_Iic [CommGroup M] [UniformSpace M] [IsU
 
 end Increments
 
-/-! ### The sum over a lower set -/
+/-! ### Sums as suprema of cumulative sums -/
+
+/-- In a complete canonically ordered monoid such as `ℝ≥0∞`, the sum of a family indexed by a
+directed order is the supremum of its cumulative sums. -/
+theorem TauCeti.tsum_eq_iSup_tsum_Iic {ι M : Type*} [Preorder ι] [IsDirectedOrder ι]
+    [AddCommMonoid M] [CompleteLattice M] [CanonicallyOrderedAdd M] [TopologicalSpace M]
+    [SupConvergenceClass M] [OrderClosedTopology M] (φ : ι → M) :
+    ∑' s, φ s = ⨆ t : ι, ∑' s : Iic t, φ s := by
+  have := CanonicallyOrderedAdd.toIsOrderedAddMonoid (α := M)
+  refine le_antisymm ?_ (iSup_le fun t ↦ tsum_comp_le_tsum_of_injective Subtype.val_injective φ)
+  cases isEmpty_or_nonempty ι
+  · exact tsum_empty.trans_le zero_le
+  rw [tsum_eq_iSup_sum]
+  refine iSup_le fun F ↦ ?_
+  -- The finite set `F` has an upper bound `t`, so its sum is at most the one up to `t`.
+  obtain ⟨t, ht⟩ := F.exists_le
+  exact le_iSup_of_le t ((F.tsum_subtype' φ).ge.trans
+    (tsum_mono_subtype φ fun s hs ↦ ht s (Finset.mem_coe.1 hs)))
 
 /-- In a complete canonically ordered monoid such as `ℝ≥0∞`, the sum of a family over a lower set
 `I` of a linear order is the supremum of its cumulative sums at the points of `I`. For `I = Iio t`,
@@ -123,18 +142,10 @@ theorem IsLowerSet.tsum_eq_iSup_tsum_Iic {ι M : Type*} [LinearOrder ι] [AddCom
     [CompleteLattice M] [CanonicallyOrderedAdd M] [TopologicalSpace M] [SupConvergenceClass M]
     [OrderClosedTopology M] {I : Set ι} (hI : IsLowerSet I) (φ : ι → M) :
     ∑' s : I, φ s = ⨆ t ∈ I, ∑' s : Iic t, φ s := by
-  have := CanonicallyOrderedAdd.toIsOrderedAddMonoid (α := M)
-  refine le_antisymm ?_ (iSup₂_le fun t ht ↦ tsum_mono_subtype φ (hI.Iic_subset ht))
-  rw [tsum_eq_iSup_sum]
-  refine iSup_le fun F ↦ ?_
-  rcases F.eq_empty_or_nonempty with rfl | hF
-  · simp
-  refine le_iSup₂_of_le (F.max' hF : ι) (F.max' hF).property ?_
-  calc ∑ s ∈ F, φ s = ∑ s ∈ F.map (.subtype _), φ s := by simp
-    _ = ∑' s : (F.map (.subtype _) : Set ι), φ s := (Finset.tsum_subtype _ φ).symm
-    _ ≤ ∑' s : Iic (F.max' hF : ι), φ s := tsum_mono_subtype φ fun s hs ↦ by
-      obtain ⟨r, hr, rfl⟩ := Finset.mem_map.1 (Finset.mem_coe.1 hs)
-      exact F.le_max' r hr
+  rw [TauCeti.tsum_eq_iSup_tsum_Iic fun s : I ↦ φ s, iSup_subtype']
+  refine iSup_congr fun t ↦ ?_
+  rw [← tsum_image φ Subtype.val_injective.injOn, ← preimage_subtypeVal_Iic,
+    Subtype.image_preimage_val, inter_eq_right.2 (hI.Iic_subset t.property)]
 
 /-! ### One-sided limits -/
 

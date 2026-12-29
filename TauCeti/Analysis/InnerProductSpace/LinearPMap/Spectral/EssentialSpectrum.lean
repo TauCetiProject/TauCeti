@@ -97,18 +97,6 @@ theorem accPt_ofReal_spectrum_iff (hA : IsSelfAdjoint A) (t : ℝ) :
     rw [Metric.mem_ball, Complex.isometry_ofReal.dist_eq, ← Metric.mem_ball, Real.ball_eq_Ioo]
     exact hs.1
 
-/-- If the spectral measure of a self-adjoint operator vanishes on a punctured window around `t`,
-then its projection on the whole window is that of the point `t`. -/
-private theorem spectralPVM_proj_Ioo_eq_singleton (hA : IsSelfAdjoint A) {t ε : ℝ} (hε : 0 < ε)
-    (h : (A.spectralPVM hA).proj (Ioo (t - ε) (t + ε) \ {t})
-      (measurableSet_Ioo.diff (measurableSet_singleton t)) = 0) :
-    (A.spectralPVM hA).proj (Ioo (t - ε) (t + ε)) measurableSet_Ioo =
-      (A.spectralPVM hA).proj {t} (measurableSet_singleton t) := by
-  have ht : {t} ⊆ Ioo (t - ε) (t + ε) := singleton_subset_iff.2 ⟨by linarith, by linarith⟩
-  rw [← add_zero ((A.spectralPVM hA).proj {t} _), ← h,
-    ← (A.spectralPVM hA).proj_union _ _ disjoint_sdiff_right]
-  exact (A.spectralPVM hA).proj_congr (union_sdiff_cancel ht).symm _ _
-
 /-- **Isolated points of the spectrum are eigenvalues**, for a self-adjoint operator. -/
 theorem mem_pointSpectrum_of_not_accPt (hA : IsSelfAdjoint A) {z : ℂ} (hz : z ∈ A.spectrum)
     (h : ¬AccPt z (𝓟 A.spectrum)) : z ∈ A.pointSpectrum := by
@@ -117,7 +105,9 @@ theorem mem_pointSpectrum_of_not_accPt (hA : IsSelfAdjoint A) {z : ℂ} (hz : z 
   rw [hA.accPt_ofReal_spectrum_iff] at h
   push Not at h
   obtain ⟨ε, hε, h0⟩ := h
-  rw [hA.ofReal_mem_pointSpectrum_iff, ← hA.spectralPVM_proj_Ioo_eq_singleton hε h0]
+  have ht : {t} ⊆ Ioo (t - ε) (t + ε) := singleton_subset_iff.2 ⟨by linarith, by linarith⟩
+  rw [hA.ofReal_mem_pointSpectrum_iff,
+    ← ProjValMeasure.proj_eq_of_proj_sdiff_eq_zero _ ht _ measurableSet_Ioo h0]
   exact (hA.ofReal_mem_spectrum_iff t).1 hz ε hε
 
 /-- A complex number lies outside the essential spectrum of a self-adjoint operator exactly when it
@@ -160,7 +150,6 @@ private theorem exists_spectralPVM_proj_eq_zero_of_norm_le (hA : IsSelfAdjoint A
       (measurableSet_Ioo.diff (measurableSet_singleton t)) = 0 := by
   refine ⟨(2 * c)⁻¹, by positivity, ?_⟩
   set ε := (2 * c)⁻¹ with hε
-  have hε0 : 0 < ε := by positivity
   set B := Ioo (t - ε) (t + ε) \ {t}
   have hB : MeasurableSet B := measurableSet_Ioo.diff (measurableSet_singleton t)
   refine (ProjValMeasure.proj_eq_zero_iff_range_eq_bot _ hB).2
@@ -170,14 +159,13 @@ private theorem exists_spectralPVM_proj_eq_zero_of_norm_le (hA : IsSelfAdjoint A
     exact ProjValMeasure.proj_apply_proj _ _ _ _
   have hBε : ∀ s ∈ B, |s - t| ≤ ε := fun s hs ↦
     abs_sub_le_iff.2 ⟨by linarith [hs.1.2], by linarith [hs.1.1]⟩
-  have hgraph := hA.mem_graph_spectralCut B hB t ε hε0.le hBε x
-  rw [hx] at hgraph
-  obtain ⟨hxA, hAx⟩ := (exists_apply_eq_iff_mem_graph A).2 hgraph
+  have hxA : x ∈ A.domain := hA.range_spectralPVM_proj_le_domain hB
+    ((Metric.isBounded_Ioo _ _).subset sdiff_subset) ⟨y, hy⟩
   have h := hle ⟨x, by simpa using hxA⟩
     (hA.mem_orthogonal_ker_subScalar hB (fun h ↦ h.2 rfl) hx)
   have hnorm : ‖A.subScalar (t : ℂ) ⟨x, by simpa using hxA⟩‖ ≤ ε * ‖x‖ := by
-    rw [subScalar_apply, hAx, add_sub_cancel_right]
-    exact ContinuousLinearMap.le_of_opNorm_le _ (hA.norm_spectralCut_le _ _ _ _ _ _) x
+    rw [subScalar_apply, norm_sub_rev]
+    exact hA.norm_smul_sub_le_of_mem_range_spectralPVM_proj hB hBε (x := ⟨x, hxA⟩) ⟨y, hy⟩
   have : ‖x‖ ≤ 2⁻¹ * ‖x‖ := calc
     ‖x‖ ≤ c * (ε * ‖x‖) := h.trans (mul_le_mul_of_nonneg_left hnorm hc.le)
     _ = 2⁻¹ * ‖x‖ := by rw [hε]; field_simp
@@ -303,7 +291,8 @@ theorem ofReal_notMem_essentialSpectrum_iff_exists_finiteDimensional (hA : IsSel
   rw [hA.notMem_essentialSpectrum_iff_not_accPt, hker, hA.accPt_ofReal_spectrum_iff]
   push Not
   refine ⟨fun ⟨hfin, ε, hε, h0⟩ ↦ ⟨ε, hε, ?_⟩, fun ⟨ε, hε, hfin⟩ ↦ ⟨?_, ?_⟩⟩
-  · rwa [hA.spectralPVM_proj_Ioo_eq_singleton hε h0]
+  · have ht : {t} ⊆ Ioo (t - ε) (t + ε) := singleton_subset_iff.2 ⟨by linarith, by linarith⟩
+    rwa [ProjValMeasure.proj_eq_of_proj_sdiff_eq_zero _ ht (measurableSet_singleton t) _ h0]
   · have ht : {t} ⊆ Ioo (t - ε) (t + ε) := singleton_subset_iff.2 ⟨by linarith, by linarith⟩
     exact Submodule.finiteDimensional_of_le
       (ProjValMeasure.range_proj_mono _ ht (measurableSet_singleton t) measurableSet_Ioo)

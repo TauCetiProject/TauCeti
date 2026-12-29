@@ -22,7 +22,7 @@ import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Cyclotom
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Generator
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.RingTheory.Valuation.Basic
-import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
 
 /-!
 # Exponents of roots of unity for Kolyvagin's cocycles

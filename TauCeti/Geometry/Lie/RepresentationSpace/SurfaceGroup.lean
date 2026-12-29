@@ -20,6 +20,7 @@ import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Geometry.Manifold.MFDeriv.Pi
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
+import TauCeti.GroupTheory.GroupAction.ConjAct.HomStabilizer
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.SurfaceGroup
 import TauCeti.RepresentationTheory.InvariantForm.Invariants
@@ -62,7 +63,9 @@ subgroup. The proof uses the constant-rank theorem instead of the regular value 
 The construction uses an isomorphism `e` of `Γ` with the standard presentation, and an invariant
 form. The smooth structure does not depend on them: a map into the regular locus is smooth exactly
 when its evaluations at all `γ : Γ` are (`TauCeti.Lie.contMDiff_homRegularLocus_iff`). The action of
-`G` by conjugation is smooth (`TauCeti.Lie.contMDiff_conjAct_smul_homRegularLocus`).
+`G` by conjugation is smooth (`TauCeti.Lie.contMDiff_conjAct_smul_homRegularLocus`,
+`TauCeti.Lie.contMDiffSMul_conjAct_homRegularLocus`), and proper when `G` is compact
+(`TauCeti.PointwiseTopology.instProperSMulConjAct`, `SubMulAction.properSMul`).
 
 ## Main definitions
 
@@ -77,6 +80,8 @@ when its evaluations at all `γ : Γ` are (`TauCeti.Lie.contMDiff_homRegularLocu
 * `TauCeti.Lie.isManifold_homRegularLocus`: the regular locus is a smooth manifold.
 * `TauCeti.Lie.isSmoothEmbedding_eval_homRegularLocus`: it is embedded in `G^{2g}`.
 * `TauCeti.Lie.contMDiff_homRegularLocus_iff`: smooth maps into the regular locus.
+* `TauCeti.Lie.contMDiffSMul_conjAct_homRegularLocus`: conjugation is a smooth action on the
+  regular locus.
 
 ## References
 
@@ -207,7 +212,7 @@ private theorem mem_homRegularLocus_iff_le_mfderivRank (ρ : Γ →* G) :
 include hB hB' e in
 /-- **The regular locus is open** in the space of representations of a closed surface group in a
 connected Lie group whose Lie algebra has a nondegenerate invariant form. -/
-theorem isOpen_homRegularLocus : IsOpen (homRegularLocus I G Γ) := by
+theorem isOpen_homRegularLocus : IsOpen (homRegularLocus I G Γ : Set (Γ →* G)) := by
   convert (rankOpens (I := I) (G := G) (g := g) 𝓻).isOpen.preimage
     (continuous_pi fun x ↦ PointwiseTopology.continuous_eval (e (PresentedGroup.of x))) using 1
   exact ext fun ρ ↦ mem_homRegularLocus_iff_le_mfderivRank e hB hB' ρ
@@ -379,8 +384,7 @@ end Smooth
 theorem contMDiff_conjAct_smul_homRegularLocus :
     letI := homRegularLocusChartedSpace hB hB' e
     ContMDiff (I.prod 𝓚) 𝓚 ∞ fun p : G × homRegularLocus I G Γ ↦
-      (⟨ConjAct.toConjAct p.1 • p.2.val,
-        (conjAct_smul_mem_homRegularLocus_iff _).2 p.2.property⟩ : homRegularLocus I G Γ) := by
+      ConjAct.toConjAct p.1 • p.2 := by
   let := homRegularLocusChartedSpace hB hB' e
   refine (contMDiff_homRegularLocus_iff hB hB' e).2 fun γ ↦ ?_
   have h : ContMDiff (I.prod 𝓚) I ∞ fun p : G × homRegularLocus I G Γ ↦
@@ -388,9 +392,16 @@ theorem contMDiff_conjAct_smul_homRegularLocus :
     (contMDiff_fst.mul ((contMDiff_eval_homRegularLocus hB hB' e γ).comp contMDiff_snd)).mul
       contMDiff_fst.inv
   refine h.congr fun p ↦ ?_
-  dsimp only
-  rw [MonoidHom.conjAct_smul_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    MulAut.conj_apply, ConjAct.ofConjAct_toConjAct]
+  rw [SubMulAction.val_smul, MonoidHom.conjAct_smul_apply, ConjAct.ofConjAct_toConjAct]
+
+/-- **Conjugation is a smooth action on the regular locus** of the representations of a closed
+surface group. -/
+theorem contMDiffSMul_conjAct_homRegularLocus :
+    letI := homRegularLocusChartedSpace hB hB' e
+    ContMDiffSMul I 𝓚 ∞ (ConjAct G) (homRegularLocus I G Γ) :=
+  letI := homRegularLocusChartedSpace hB hB' e
+  -- The charts of `ConjAct G` are those of `G`, and `ConjAct.toConjAct` is the identity.
+  ⟨contMDiff_conjAct_smul_homRegularLocus hB hB' e⟩
 
 /-! ### The tangent spaces -/
 

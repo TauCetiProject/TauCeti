@@ -50,8 +50,8 @@ theorem isBasis_opensRange_chartι (hσ : HasInvariantAffineCover σ) :
   refine Opens.isBasis_iff_nbhd.mpr fun {W y} hy ↦ ?_
   obtain ⟨x, rfl⟩ := (projection σ hσ).surjective y
   obtain ⟨U, hU⟩ := hasInvariantAffineCover_iff.mp hσ x
-  have hW : (projection σ hσ ⁻¹ᵁ W).IsInvariant σ := Scheme.Opens.isInvariant_iff.mpr fun g ↦ by
-    rw [← Scheme.Hom.comp_preimage, asIso_hom_projection]
+  have hW : (projection σ hσ ⁻¹ᵁ W).IsInvariant σ :=
+    .preimage_of_comp_eq (asIso_hom_projection hσ) W
   obtain ⟨r, hxr, hr⟩ := exists_basicOpen_le U hW hU hy
   have h : projection σ hσ ⁻¹ᵁ (chartι σ (U.basicOpen r)).opensRange =
       X.basicOpen (r : Γ(X, U.val)) :=

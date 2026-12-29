@@ -52,6 +52,8 @@ Since `det = 1 - 2 D_q`, the points of `SO(q_{2n})` have determinant `1`
 * `TauCeti.QuadraticOrthogonal.splitDicksonKernelHopfIdeal_toIdeal_le_ker_of_dickson_eq_zero`: a
   homomorphism to `ker(det) ⊆ O(q_{2n})` whose generic point has Dickson invariant `0` lands in
   `SO(q_{2n})`.
+* `TauCeti.QuadraticOrthogonal.pointsMulEquiv_quotientPointsHom_mem_detKernelPointsSubgroup`: the
+  matrix of a point of `SO(q_{2n})` lies in `ker(det) ⊆ O(q_{2n})`.
 
 ## References
 
@@ -200,6 +202,24 @@ theorem coe_splitDicksonKernelPointsMulEquiv
   -- The component isomorphism sends a quotient point to its image among the points of `O(q_{2n})`.
   exact congrArg _
     (congrArg Subtype.val (CommHopfAlgCat.quotientPointsSubgroupIso_hom_apply _ _ _ p))
+
+/-- **The matrix of a point of `SO(q_{2n})` has determinant one and preserves `q_{2n}`**: it lies in
+`ker(det) ⊆ O(q_{2n})`. -/
+theorem pointsMulEquiv_quotientPointsHom_mem_detKernelPointsSubgroup
+    (p : HopfAlgebra.points (R := R) (H := splitDicksonKernelCoordinateHopfAlgebra R n)
+      (CommAlgCat.of R A)) :
+    (pointsMulEquiv R (2 * n) (splitForm R (2 * n)) A
+        (CommHopfAlgCat.quotientPointsHom _ (splitDicksonKernelHopfIdeal R n)
+          (CommAlgCat.of R A) p) : GL (Fin (2 * n)) A) ∈
+      detKernelPointsSubgroup R (2 * n) (splitForm R (2 * n)) A := by
+  have h0 : splitEvenDickson (splitPointsMulEquiv R n A
+      (CommHopfAlgCat.quotientPointsHom _ (splitDicksonKernelHopfIdeal R n)
+        (CommAlgCat.of R A) p)) = 0 := by
+    rw [← coe_splitDicksonKernelPointsMulEquiv]
+    exact mem_splitEvenDicksonKernel.mp (Subtype.property _)
+  refine (mem_detKernelPointsSubgroup_iff _).mpr ⟨Subtype.property _, ?_⟩
+  rw [det_pointsMulEquiv_eq_det_splitPointsMulEquiv, det_eq_one_sub_two_mul_splitEvenDickson, h0,
+    mul_zero, sub_zero]
 
 end Points
 
