@@ -44,6 +44,8 @@ extending the kernels continuously from `[[a, b]]` to `ℝ`.
 
 * `TauCeti.continuousOn_iteratedIntegral`, `TauCeti.hasDerivAt_iteratedIntegral_cons`: regularity
   and the derivative in the upper endpoint, for kernels continuous on an open interval.
+* `TauCeti.continuousOn_iteratedIntegral_uIcc`: continuity in the upper endpoint on `[[a, b]]`, for
+  kernels continuous on `[[a, b]]`.
 * `TauCeti.iteratedIntegral_congr`: the iterated integrals from `a` to `b` only depend on the
   kernels on `[[a, b]]`.
 * `TauCeti.iteratedIntegral_nonneg`: nonnegative kernels give nonnegative iterated integrals.
@@ -135,6 +137,17 @@ theorem continuousOn_iteratedIntegral (hs : IsOpen s) (hs' : s.OrdConnected)
   | cons c u ih =>
     exact fun b hb ↦ (hasDerivAt_iteratedIntegral_cons_of_continuousOn hs hs' hκ ha hb c ih)
       |>.continuousAt.continuousWithinAt
+
+/-- For kernels continuous on `[[a, b]]`, the iterated integral of a word from `a` is continuous in
+its upper endpoint on `[[a, b]]`. -/
+theorem continuousOn_iteratedIntegral_uIcc (hκ : ∀ c, ContinuousOn (κ c) (uIcc a b))
+    (w : List ι) : ContinuousOn (fun t ↦ iteratedIntegral κ a t w) (uIcc a b) := by
+  induction w with
+  | nil => simpa using continuousOn_const
+  | cons c u ih =>
+    simp only [iteratedIntegral_cons]
+    exact intervalIntegral.continuousOn_primitive_interval' ((hκ c).mul ih).intervalIntegrable
+      left_mem_uIcc
 
 /-- For kernels continuous on an open interval `s` containing `a`, the derivative of
 `b ↦ I_{a,b}(c :: u)` at `b ∈ s` is `κ_c(b) I_{a,b}(u)`. -/
