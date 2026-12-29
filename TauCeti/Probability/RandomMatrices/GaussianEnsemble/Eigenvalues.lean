@@ -67,13 +67,12 @@ permutations of the coordinates, gives the decreasing chamber mass `1 / n!`.
   `TauCeti.Probability.map_spectralMeasure_gaussianEnsemble`: the same, for `β = 1` and `β = 2`,
   for the matrices `TauCeti.Probability.gaussianEnsemble β n` built from independent standard
   Gaussian coordinates, in particular for their empirical spectral measures.
-* `ProbabilityTheory.HasLaw.measureReal_comp_eigenvalues_gaussianEnsemble_mem`,
-  `ProbabilityTheory.HasLaw.measureReal_comp_eigenvalues_gaussianEnsemble_one_mem`: the probability
-  of a symmetric eigenvalue event of `TauCeti.Probability.gaussianEnsemble 2 n`, or of
-  `TauCeti.Probability.gaussianEnsemble 1 n`, under any law with independent standard Gaussian
-  coordinates is its probability under the GUE measure, or under the GOE measure.
+* `ProbabilityTheory.HasLaw.measureReal_comp_eigenvalues_gaussianEnsemble_mem`: the probability of
+  a symmetric eigenvalue event of `TauCeti.Probability.gaussianEnsemble 2 n` under any law with
+  independent standard Gaussian coordinates is its probability under the GUE measure.
 * `ProbabilityTheory.HasLaw.measureReal_comp_eigenvalues_gaussianEnsemble_one_mem_of_goeMatrix`: the
-  same for the GOE, when only the matrix built from the coordinates is known to have the GOE law.
+  probability of a symmetric eigenvalue event of `TauCeti.Probability.gaussianEnsemble 1 n` is its
+  probability under the GOE measure, when the matrix built from the coordinates has the GOE law.
 * `TauCeti.Probability.measurable_spectralMeasure_gaussianEnsemble`,
   `TauCeti.Probability.hasLaw_spectralMeasure_gaussianEnsemble`: the empirical spectral measure of
   `TauCeti.Probability.gaussianEnsemble β n` is a measurable function of the array, and for
@@ -557,20 +556,6 @@ theorem measureReal_comp_eigenvalues_gaussianEnsemble_one_mem_of_goeMatrix {Ω :
       (goeMeasure n).real {H | F (orderedEigenvalues H) ∈ B} :=
   hG.measureReal_comp_eigenvalues_mem _
     (.of_forall fun ω ↦ eigenvalues₀_gaussianEnsemble_one_eq_orderedEigenvalues_goeMatrix (G ω))
-    hF hFσ hB
-
-/-- **Symmetric eigenvalue events of GOE matrices in Gaussian coordinates**: the case of
-`ProbabilityTheory.HasLaw.measureReal_comp_eigenvalues_gaussianEnsemble_one_mem_of_goeMatrix` in
-which all coordinates of `G` are independent standard Gaussians. -/
-theorem measureReal_comp_eigenvalues_gaussianEnsemble_one_mem {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} {G : Ω → Fin n × Fin n → ℝ}
-    (hG : HasLaw G (Measure.pi fun _ ↦ gaussianReal 0 1) P) {X : Type*} [MeasurableSpace X]
-    {F : (Fin n → ℝ) → X} (hF : Measurable F)
-    (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x) {B : Set X}
-    (hB : MeasurableSet B) :
-    P.real {ω | F (isHermitian_gaussianEnsemble 1 n (G ω)).eigenvalues ∈ B} =
-      (goeMeasure n).real {H | F (orderedEigenvalues H) ∈ B} :=
-  hG.goeMatrix_goeMeasure.measureReal_comp_eigenvalues_gaussianEnsemble_one_mem_of_goeMatrix
     hF hFσ hB
 
 end ProbabilityTheory.HasLaw
