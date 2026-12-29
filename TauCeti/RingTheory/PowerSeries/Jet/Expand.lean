@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.PowerSeries.Expand
+public import TauCeti.RingTheory.PowerSeries.Expand
 public import TauCeti.RingTheory.PowerSeries.Jet.Basic
 
 /-!
@@ -41,6 +41,11 @@ variable (n : ℕ) (hn : n ≠ 0) (h : N ≤ n * M)
 @[simp] theorem jetExpand_jet (f : R⟦X⟧) :
     jetExpand n hn h (jet R M f) = jet R N (expand n hn f) := by
   rw [jetExpand, AlgHom.liftOfSurjective_apply, AlgHom.comp_apply]
+
+/-- Expanding a polynomial class gives the class of the expanded polynomial. -/
+@[simp] theorem jetExpand_mk (p : R[X]) :
+    jetExpand n hn h (AdjoinRoot.mk _ p) = AdjoinRoot.mk _ (Polynomial.expand R n p) := by
+  rw [← jet_coe, jetExpand_jet, expand_coe, jet_coe]
 
 @[simp] theorem jetExpand_root :
     jetExpand n hn h (AdjoinRoot.root (Polynomial.X ^ M : R[X])) = AdjoinRoot.root _ ^ n := by
