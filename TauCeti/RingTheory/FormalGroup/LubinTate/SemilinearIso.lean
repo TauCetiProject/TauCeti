@@ -32,9 +32,9 @@ coefficient `c w`. This equation measures the failure of `θ` to be defined over
 
 ## Main results
 
-* `TauCeti.IsLubinTateSeries.exists_formalGroupIso_map_eq_subst_act`: the isomorphism of formal
-  `O`-modules `θ : F_f ≅ F_g` over `A`, with `θ^ψ = θ ∘ [c]_f` when `ψ(w) = c w`; in particular
-  `θ^φ = θ ∘ [v]_f`.
+* `TauCeti.IsLubinTateSeries.exists_formalModuleHom_map_eq_subst_act`: the homomorphism of formal
+  `O`-modules `θ : F_f → F_g` over `A` with linear coefficient `w`, an isomorphism when `w` is a
+  unit, with `θ^ψ = θ ∘ [c]_f` when `ψ(w) = c w`; in particular `θ^φ = θ ∘ [v]_f`.
 
 ## References
 
@@ -171,28 +171,26 @@ private theorem map_eq_subst_act_of_map_coeff_one_eq
     (by simpa only [PowerSeries.toMvPowerSeries_eq_subst] using h₁.subst_eq)
     (by simpa only [PowerSeries.toMvPowerSeries_eq_subst] using h₂.subst_eq)
 
-/-- **Lubin–Tate modules of different uniformizers are isomorphic over the completed maximal
-unramified extension** (LT65, §2, Lemma 2). Let `π` and `ϖ = v π` be uniformizers of `O`, with `v`
-a unit, and let `f` and `g` be Lubin–Tate series for `π` and `ϖ`. Let `A` be a complete discrete
-valuation ring over `O` in which `π` is a uniformizer, `φ` an `O`-algebra endomorphism of `A`
-lifting the `q`-power Frobenius of the residue field, where `q` is the residue cardinality of `O`,
-and `w` a unit of `A` with `φ(w) = v w`. Then there is an isomorphism `θ : F_f ≅ F_g` of formal
-`O`-modules over `A` with linear coefficient `w` such that `θ^ψ = θ ∘ [c]_f` for every `O`-algebra
-endomorphism `ψ` of `A` with `ψ(w) = c w`, `c ∈ O`, where `θ^ψ` is `θ` with `ψ` applied to its
-coefficients. In particular `θ^φ = θ ∘ [v]_f`. -/
-theorem exists_formalGroupIso_map_eq_subst_act [IsAdicComplete (maximalIdeal A) A]
+/-- **Comparison of the Lubin–Tate modules of different uniformizers** (LT65, §2, Lemma 2). Let `π`
+and `ϖ = v π` be uniformizers of `O`, with `v` a unit, and let `f` and `g` be Lubin–Tate series for
+`π` and `ϖ`. Let `A` be a complete discrete valuation ring over `O` in which `π` is a uniformizer,
+`φ` an `O`-algebra endomorphism of `A` lifting the `q`-power Frobenius of the residue field, where
+`q` is the residue cardinality of `O`, and `w ∈ A` with `φ(w) = v w`. Then there is a homomorphism
+`θ : F_f → F_g` of formal `O`-modules over `A` with linear coefficient `w` such that
+`θ^ψ = θ ∘ [c]_f` for every `O`-algebra endomorphism `ψ` of `A` with `ψ(w) = c w`, `c ∈ O`, where
+`θ^ψ` is `θ` with `ψ` applied to its coefficients. In particular `θ^φ = θ ∘ [v]_f`. If `w` is a
+unit, `θ` is an isomorphism (`TauCeti.FormalGroupHom.toIso`). -/
+theorem exists_formalModuleHom_map_eq_subst_act [IsAdicComplete (maximalIdeal A) A]
     (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
     (hg : IsLubinTateSeries ϖ (Nat.card (ResidueField O)) g) (hπ : Irreducible π)
     (hϖ : Irreducible ϖ) (hA : Irreducible (algebraMap O A π))
     (hφ : ∀ x, residue A (φ x) = residue A x ^ Nat.card (ResidueField O)) {v : Oˣ}
-    (hv : ϖ = v * π) {w : Aˣ} (hw : φ w = algebraMap O A v * w) :
-    ∃ θ : FormalGroupIso ((hf.formalGroup hπ).map (algebraMap O A))
-        ((hg.formalGroup hϖ).map (algebraMap O A)),
-      (∀ a : O, θ.toHom.comp (((hf.formalModule hπ).act a).map (algebraMap O A)) =
-          (((hg.formalModule hϖ).act a).map (algebraMap O A)).comp θ.toHom) ∧
-        PowerSeries.coeff 1 θ.toHom.toPowerSeries = w ∧
+    (hv : ϖ = v * π) {w : A} (hw : φ w = algebraMap O A v * w) :
+    ∃ θ : FormalModule.Hom ((hf.formalModule hπ).map (Algebra.ofId O A))
+        ((hg.formalModule hϖ).map (Algebra.ofId O A)),
+      PowerSeries.coeff 1 θ.toPowerSeries = w ∧
         ∀ (ψ : A →ₐ[O] A) (c : O), ψ w = algebraMap O A c * w →
-          θ.toHom.toPowerSeries.map (ψ : A →+* A) = θ.toHom.toPowerSeries.subst
+          θ.toPowerSeries.map (ψ : A →+* A) = θ.toPowerSeries.subst
             (((hf.formalModule hπ).act c).toPowerSeries.map (algebraMap O A)) := by
   have hϖA : Irreducible (algebraMap O A ϖ) := by
     rw [hv, map_mul, mul_comm]
@@ -223,24 +221,21 @@ theorem exists_formalGroupIso_map_eq_subst_act [IsAdicComplete (maximalIdeal A) 
     · simpa using hθ.subst hf₀ hf₀ fun _ ↦
         isSemilinearLubinTateInterpolant_map_formalGroup φ hf hπ
     · simpa using (isSemilinearLubinTateInterpolant_map_formalGroup φ hg hϖ).subst hg₀ hf₀ hX
-  let θ' : FormalGroupHom ((hf.formalGroup hπ).map (algebraMap O A))
-      ((hg.formalGroup hϖ).map (algebraMap O A)) := ⟨θ, hθ₀, hhom⟩
   -- `θ` commutes with the action of `O`
-  have hact (a : O) : θ'.comp (((hf.formalModule hπ).act a).map (algebraMap O A)) =
-      (((hg.formalModule hϖ).act a).map (algebraMap O A)).comp θ' := by
-    apply FormalGroupHom.ext
-    simp only [FormalGroupHom.comp_toPowerSeries, FormalGroupHom.map_toPowerSeries]
-    refine huniq (σ := Unit) (a := fun _ ↦ a) ?_ ?_
-    · simpa [PowerSeries.subst_def, mul_comm] using hθ.subst hf₀ hf₀ fun _ ↦
-        isSemilinearLubinTateInterpolant_map_act φ hf hπ a
-    · simpa [PowerSeries.subst_def] using
-        (isSemilinearLubinTateInterpolant_map_act φ hg hϖ a).subst hg₀ hf₀ fun _ ↦ hθ
-  refine ⟨θ'.toIso (hθ₁ ▸ w.isUnit), ?_⟩
-  rw [FormalGroupHom.toIso_toHom]
-  exact ⟨hact, hθ₁, fun ψ c hc ↦
-    hf.map_eq_subst_act_of_map_coeff_one_eq hg hπ hϖ hϖA
-      ⟨θ', fun a ↦ by simpa only [FormalModule.map_act, Algebra.toRingHom_ofId] using hact a⟩
-      (by rwa [hθ₁])⟩
+  let θ' : FormalModule.Hom ((hf.formalModule hπ).map (Algebra.ofId O A))
+      ((hg.formalModule hϖ).map (Algebra.ofId O A)) :=
+    { toFormalGroupHom := ⟨θ, hθ₀, hhom⟩
+      comp_act a := by
+        apply FormalGroupHom.ext
+        simp only [FormalModule.map_act, FormalGroupHom.comp_toPowerSeries,
+          FormalGroupHom.map_toPowerSeries, Algebra.toRingHom_ofId]
+        refine huniq (σ := Unit) (a := fun _ ↦ a) ?_ ?_
+        · simpa [PowerSeries.subst_def, mul_comm] using hθ.subst hf₀ hf₀ fun _ ↦
+            isSemilinearLubinTateInterpolant_map_act φ hf hπ a
+        · simpa [PowerSeries.subst_def] using
+            (isSemilinearLubinTateInterpolant_map_act φ hg hϖ a).subst hg₀ hf₀ fun _ ↦ hθ }
+  exact ⟨θ', hθ₁, fun ψ c hc ↦
+    hf.map_eq_subst_act_of_map_coeff_one_eq hg hπ hϖ hϖA θ' (by rwa [hθ₁])⟩
 
 end IsLubinTateSeries
 

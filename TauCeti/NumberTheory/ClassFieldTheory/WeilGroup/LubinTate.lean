@@ -155,8 +155,8 @@ theorem lubinTateReciprocity_eq_inv_localWeilArtinEquiv_symm (hπ : Irreducible 
     (w : TopologicalAbelianization (WeilGroup K)) :
     lubinTateReciprocity hπ w = ((localWeilArtinEquiv K).symm w)⁻¹ := by
   obtain ⟨x, rfl⟩ := (localWeilArtinEquiv K).surjective w
-  rw [localWeilArtinEquiv_apply, lubinTateReciprocity_weilArtinMap, ← localWeilArtinEquiv_apply,
-    ContinuousMulEquiv.symm_apply_apply]
+  rw [localWeilArtinEquiv_apply, lubinTateReciprocity_weilArtinMap,
+    localWeilArtinEquiv_symm_weilArtinMap]
 
 /-- **The reciprocity map does not depend on the uniformizer.** -/
 theorem lubinTateReciprocity_eq_lubinTateReciprocity {ϖ : 𝒪[K]} (hπ : Irreducible π)

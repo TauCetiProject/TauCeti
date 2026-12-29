@@ -21,7 +21,7 @@ uniformizer, let `φ` be an `O`-algebra endomorphism of `A` lifting the `q`-powe
 residue field, and suppose that `φ(w) = v w` for a unit `w` of `A`. Let `σ` be an automorphism of a
 domain over `A` which acts on `A` as an endomorphism `ψ` with `ψ(w) = c w` for a unit `c` of `O`;
 for example `ψ = φ` and `c = v`, or `ψ = id` and `c = 1`. By
-`TauCeti.IsLubinTateSeries.exists_formalGroupIso_map_eq_subst_act` there is an isomorphism
+`TauCeti.IsLubinTateSeries.exists_formalModuleHom_map_eq_subst_act` there is an isomorphism
 `θ : F_f ≅ F_g` of Lubin–Tate modules over `A` with `θ^ψ = θ ∘ [c]_f`. It carries torsion points to
 torsion points of the same exact level
 (`TauCeti.IsLubinTatePolynomial.aeval_aevalRoot_iterate_eq_zero_iff`), and on a torsion point `t` of
@@ -137,15 +137,13 @@ theorem character_eq_mul_character (hπ : Irreducible π)
     character K hϖ hg hL' σ = c * character K hπ hf hL σ := by
   have : IsLocalHom (algebraMap O A) :=
     TauCeti.IsDiscreteValuationRing.isLocalHom_of_not_isUnit_map _ hπ hA.not_isUnit
-  obtain ⟨θ, hθa, hθ₁, hθψ⟩ := hf.isLubinTateSeries.exists_formalGroupIso_map_eq_subst_act
+  obtain ⟨θ, hθ₁, hθψ⟩ := hf.isLubinTateSeries.exists_formalModuleHom_map_eq_subst_act
     hg.isLubinTateSeries hπ hϖ hA hφ hv hw
-  have hθ₀ := θ.toHom.zero_constantCoeff
+  have hθ₀ := θ.zero_constantCoeff
   have hkey {ψ : A →ₐ[O] A} {c : O} (h : ψ w = algebraMap O A c * w) :=
-    map_subst_act_eq hπ hϖ hf.isLubinTateSeries hg.isLubinTateSeries
-      ⟨θ.toHom, fun a ↦ by simpa only [FormalModule.map_act, Algebra.toRingHom_ofId] using hθa a⟩
-      (hθψ ψ c h)
-  have hθfg : ((g.map (algebraMap O A) : A[X]) : PowerSeries A).subst θ.toHom.toPowerSeries =
-      (θ.toHom.toPowerSeries.map (φ : A →+* A)).subst
+    map_subst_act_eq hπ hϖ hf.isLubinTateSeries hg.isLubinTateSeries θ (hθψ ψ c h)
+  have hθfg : ((g.map (algebraMap O A) : A[X]) : PowerSeries A).subst θ.toPowerSeries =
+      (θ.toPowerSeries.map (φ : A →+* A)).subst
         ((f.map (algebraMap O A) : A[X]) : PowerSeries A) := by
     have h := hkey hw π
     rw [← hv, IsLubinTateSeries.formalModule_act_uniformizer,
