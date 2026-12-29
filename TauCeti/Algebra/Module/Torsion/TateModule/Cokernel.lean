@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Module.Torsion.TateModule.Snake
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
-import TauCeti.RingTheory.AdicCompletion.FiniteGroup
+import TauCeti.NumberTheory.Padics.TensorPrimaryComponent
 import TauCeti.Topology.Compactness.InverseSystem
 
 /-!

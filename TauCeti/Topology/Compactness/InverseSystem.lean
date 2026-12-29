@@ -197,7 +197,7 @@ range of `g k`. The maps `α k` restrict to maps `γ k` between the nonempty fib
 `g k ⁻¹' {b k}`. If this tower of fibres has a compatible family, then `b` is the image of a
 compatible family in the tower `A`. The lifting theorems below supply the compatible family of
 fibres by Kőnig's lemma. -/
-theorem exists_forall_map_succ_eq_and_forall_eq_of_fibers {A B : ℕ → Type*}
+private theorem exists_forall_map_succ_eq_and_forall_eq_of_fibers {A B : ℕ → Type*}
     (α : ∀ k, A (k + 1) → A k) (β : ∀ k, B (k + 1) → B k) (g : ∀ k, A k → B k)
     (hsq : ∀ k (a : A (k + 1)), g k (α k a) = β k (g (k + 1) a))
     (b : ∀ k, B k) (hb : ∀ k, β k (b (k + 1)) = b k) (hgb : ∀ k, b k ∈ Set.range (g k))
