@@ -6,13 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3.Basic
-import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
 import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.GenusOne
 import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.Manifold
-import TauCeti.LinearAlgebra.Matrix.Commute
 import TauCeti.RepresentationTheory.SU2.Commutator
 import TauCeti.Topology.Algebra.Group.CommutatorProduct
-import TauCeti.Topology.Algebra.Group.Preconnected
 import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.Connected.Clopen
 
@@ -35,7 +32,7 @@ the commutator product of genus `g ≥ 1`, and consider the solutions `(x, a, b)
 
 * The commutator product is open at every tuple with a noncommuting pair: the trace-free centralizer
   of such a tuple of `SU(2)` vanishes, so the commutator product is a submersion there
-  (`TauCeti.GaugeModuli.map_nhds_commutatorProduct`).
+  (`TauCeti.GaugeModuli.map_nhds_commutatorProduct_of_not_commute`).
 * The pairs `(a, b)` with `⁅a, b⁆ ≠ -1` form a connected set, since `⁅a, b⁆ = -1` forces `a` to have
   trace `0` (`TauCeti.SU2.isPreconnected_setOf_commutatorElement_ne_negOne`).
 * Over these pairs `F(x) ≠ 1`, so the projection `(x, a, b) ↦ (a, b)` is open, and it is closed
@@ -44,7 +41,9 @@ the commutator product of genus `g ≥ 1`, and consider the solutions `(x, a, b)
   space (`IsOpenMap.preconnectedSpace_of_isClosedMap`), so the solutions with `⁅a, b⁆ ≠ -1` form a
   connected set.
 * These solutions are dense among all solutions: where `⁅a, b⁆ = -1` one has `F(x) = 1`, while `F`
-  is not identically `1` on any nonempty open set, and `⁅·, ·⁆` is open at `(a, b)`.
+  is not identically `1` on any nonempty open set
+  (`TauCeti.GaugeModuli.dense_setOf_commutatorProduct_ne_one`), and `⁅·, ·⁆` is open at `(a, b)`
+  (`TauCeti.GaugeModuli.map_nhds_commutatorElement`).
 
 ## Main results
 
@@ -72,7 +71,6 @@ public section
 
 open Filter Matrix Set Topology
 open scoped commutatorElement
-open scoped ContDiff Manifold
 
 namespace TauCeti
 
@@ -81,59 +79,6 @@ namespace GaugeModuli
 open SU2 (negOne negOne_ne_one)
 
 variable {g : ℕ}
-
-/-- In `SU(2)`, the trace-free centralizer of a tuple with a noncommuting pair vanishes: a nonzero
-trace-free `2 × 2` matrix is not scalar, so its centralizer is commutative. -/
-private theorem eq_zero_of_commute_of_not_commute {x : Fin g → SU2 × SU2}
-    (hx : ∃ j, ¬Commute (x j).1 (x j).2) (Y : Matrix (Fin 2) (Fin 2) ℂ)
-    (hY : ∀ j, Commute Y ((x j).1 : Matrix (Fin 2) (Fin 2) ℂ) ∧
-      Commute Y ((x j).2 : Matrix (Fin 2) (Fin 2) ℂ)) (htr : Y.trace = 0) : Y = 0 := by
-  obtain ⟨j, hj⟩ := hx
-  by_contra h0
-  refine hj (Subtype.ext ?_)
-  refine (commute_of_commute_fin_two ?_ (hY j).1 (hY j).2).eq
-  rintro ⟨c, rfl⟩
-  have hc : c = 0 := by simpa [Matrix.trace_fin_two, ← two_mul] using htr
-  exact h0 (by simp [hc])
-
-/-- The commutator product of `SU(2)` is open at every tuple with a noncommuting pair. -/
-private theorem map_nhds_commutatorProduct_of_not_commute {x : Fin g → SU2 × SU2}
-    (hx : ∃ j, ¬Commute (x j).1 (x j).2) :
-    map (commutatorProduct g) (𝓝 x) = 𝓝 (commutatorProduct g x) :=
-  map_nhds_commutatorProduct (eq_zero_of_commute_of_not_commute hx)
-
-/-- The commutator `SU(2) × SU(2) → SU(2)` is open at every noncommuting pair. -/
-private theorem map_nhds_commutatorElement {p : SU2 × SU2} (hp : ¬Commute p.1 p.2) :
-    map (fun q : SU2 × SU2 ↦ ⁅q.1, q.2⁆) (𝓝 p) = 𝓝 ⁅p.1, p.2⁆ := by
-  have h := map_nhds_commutatorProduct_of_not_commute (x := fun _ : Fin 1 ↦ p) ⟨0, hp⟩
-  have hnhds : map (fun (q : SU2 × SU2) (_ : Fin 1) ↦ q) (𝓝 p) = 𝓝 fun _ ↦ p :=
-    (Homeomorph.funUnique (Fin 1) (SU2 × SU2)).symm.map_nhds_eq p
-  have hone (q : SU2 × SU2) : commutatorProduct 1 (fun _ ↦ q) = ⁅q.1, q.2⁆ := by
-    simp [commutatorProduct_apply]
-  simpa only [← hnhds, Filter.map_map, Function.comp_def, hone] using h
-
-/-- In positive genus, the tuples of `SU(2)` with nontrivial commutator product are dense. Tuples
-whose first pair does not commute are dense, and near such a tuple the commutator product is open,
-so it is not locally constant. -/
-private theorem dense_setOf_commutatorProduct_ne_one (hg : 1 ≤ g) :
-    Dense {x : Fin g → SU2 × SU2 | commutatorProduct g x ≠ 1} := by
-  have : Nontrivial SU2 := ⟨negOne, 1, negOne_ne_one⟩
-  have hd : Dense {x : Fin g → SU2 × SU2 | ¬Commute (x ⟨0, hg⟩).1 (x ⟨0, hg⟩).2} :=
-    (dense_setOf_not_commute SU2.center_ne_top).preimage (isOpenMap_eval (⟨0, hg⟩ : Fin g))
-  refine dense_closure.1 (hd.mono fun x hx ↦ ?_)
-  by_cases h1 : commutatorProduct g x = 1
-  · have hne : (𝓝[≠] (1 : SU2)).NeBot := inferInstance
-    have hfreq : ∃ᶠ y in map (commutatorProduct g) (𝓝 x), y ≠ 1 := by
-      rw [map_nhds_commutatorProduct_of_not_commute ⟨_, hx⟩, h1]
-      exact frequently_mem_iff_neBot.2 hne
-    exact mem_closure_iff_frequently.2 (frequently_map.1 hfreq)
-  · exact subset_closure h1
-
-/-! ### Connectedness of the relation set -/
-
-private theorem mem_relationSet_neg_one_iff {x : Fin g → SU2 × SU2} :
-    x ∈ relationSet 2 (-1) g ↔ commutatorProduct g x = negOne := by
-  rw [mem_relationSet, ← Subtype.coe_inj, SU2.coe_torusHom_neg_one, neg_one_smul]
 
 /-- In the solutions `(x, p)` of `F(x) ⁅p.1, p.2⁆ = -1`, with `F` the commutator product in positive
 genus, those with `⁅p.1, p.2⁆ ≠ -1` are dense. If `⁅p.1, p.2⁆ = -1`, then `F(x) = 1`, and there are
@@ -195,7 +140,7 @@ private theorem isPreconnected_relationSet_succ (hg : 1 ≤ g)
       exact u.property.symm
     · convert ih using 1
       ext x
-      rw [mem_relationSet_neg_one_iff]
+      rw [mem_relationSet_two_neg_one_iff]
       simp [h]
   have hW : IsPreconnected (Y ∩ {q | q.2 ∈ U}) := by
     convert isPreconnected_range (f := fun q : (commutatorProduct g).Pullback h ↦
@@ -212,7 +157,7 @@ private theorem isPreconnected_relationSet_succ (hg : 1 ≤ g)
   convert hY.image (fun q ↦ (Fin.snoc q.1 q.2 : Fin (g + 1) → SU2 × SU2))
     (Continuous.continuousOn (by fun_prop)) using 1
   ext x
-  rw [mem_relationSet_neg_one_iff]
+  rw [mem_relationSet_two_neg_one_iff]
   constructor
   · intro hx
     refine ⟨(Fin.init x, x (Fin.last g)), ?_, Fin.snoc_init_self x⟩

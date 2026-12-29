@@ -9,8 +9,10 @@ public import TauCeti.Geometry.Manifold.Instances.Unitary.Special
 public import TauCeti.Geometry.Manifold.IsManifold.Pi
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
 public import TauCeti.Geometry.Manifold.RegularValue
+public import TauCeti.RepresentationTheory.SU2.Basic
 public import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
 import TauCeti.Geometry.Manifold.Algebra.CommutatorProduct
 import TauCeti.Geometry.Manifold.Instances.Unitary.Special.TangentSpace
 import TauCeti.Geometry.Manifold.NormalForm.Submersion
@@ -18,8 +20,11 @@ import TauCeti.Geometry.Manifold.RegularValue.ManifoldLevel
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.Submersion
+import TauCeti.LinearAlgebra.Matrix.Commute
 import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Center
+import TauCeti.RepresentationTheory.SU2.Adjoint
+import TauCeti.Topology.Algebra.Group.Preconnected
 
 /-!
 # The coprime twisted relation set is a smooth manifold
@@ -70,6 +75,11 @@ made with `open scoped Matrix.Norms.L2Operator` and the local instance
   every point of the coprime twisted relation set.
 * `TauCeti.GaugeModuli.map_nhds_commutatorProduct`: the commutator product is open at every tuple
   with vanishing trace-free centralizer.
+* `TauCeti.GaugeModuli.map_nhds_commutatorProduct_of_not_commute`,
+  `TauCeti.GaugeModuli.map_nhds_commutatorElement`: in `SU(2)`, the commutator product is open at
+  every tuple with a noncommuting pair, and the commutator at every noncommuting pair.
+* `TauCeti.GaugeModuli.dense_setOf_commutatorProduct_ne_one`: in positive genus, the tuples of
+  `SU(2)` with nontrivial commutator product are dense.
 * `TauCeti.GaugeModuli.isManifold_relationSet`,
   `TauCeti.GaugeModuli.isSmoothEmbedding_coe_relationSet`: the coprime twisted relation set is a
   smooth manifold, smoothly embedded in `SU(r)^{2g}`.
@@ -246,6 +256,54 @@ theorem map_nhds_commutatorProduct
       |>.isSubmersionAt_iff_surjective_mfderiv isOpen_univ (mem_univ x) (by simp)).2
     (isRegularPoint_iff.1 (isRegularPoint_commutatorProduct hcent))
   exact hsm.map_nhds_eq
+
+/-! ### Openness of the commutator product of `SU(2)` -/
+
+section SU2
+
+open Filter Set Topology
+open scoped commutatorElement
+
+/-- **The commutator product of `SU(2)` is open at every tuple with a noncommuting pair**, since the
+trace-free centralizer of such a tuple vanishes
+(`TauCeti.eq_zero_of_commute_of_trace_eq_zero_fin_two`). -/
+theorem map_nhds_commutatorProduct_of_not_commute {x : Fin g → SU2 × SU2}
+    (hx : ∃ j, ¬Commute (x j).1 (x j).2) :
+    map (commutatorProduct g) (𝓝 x) = 𝓝 (commutatorProduct g x) := by
+  obtain ⟨j, hj⟩ := hx
+  exact map_nhds_commutatorProduct fun Y hY ↦ eq_zero_of_commute_of_trace_eq_zero_fin_two
+    (fun h ↦ hj (Subtype.ext h.eq)) (hY j).1 (hY j).2
+
+/-- The commutator `SU(2) × SU(2) → SU(2)` is open at every noncommuting pair. -/
+theorem map_nhds_commutatorElement {p : SU2 × SU2} (hp : ¬Commute p.1 p.2) :
+    map (fun q : SU2 × SU2 ↦ ⁅q.1, q.2⁆) (𝓝 p) = 𝓝 ⁅p.1, p.2⁆ := by
+  have h := map_nhds_commutatorProduct_of_not_commute (x := fun _ : Fin 1 ↦ p) ⟨0, hp⟩
+  have hnhds : map (fun (q : SU2 × SU2) (_ : Fin 1) ↦ q) (𝓝 p) = 𝓝 fun _ ↦ p :=
+    (Homeomorph.funUnique (Fin 1) (SU2 × SU2)).symm.map_nhds_eq p
+  have hone (q : SU2 × SU2) : commutatorProduct 1 (fun _ ↦ q) = ⁅q.1, q.2⁆ := by
+    simp [commutatorProduct_apply]
+  simpa only [← hnhds, Filter.map_map, Function.comp_def, hone] using h
+
+/-- In positive genus, the tuples of `SU(2)` with nontrivial commutator product are dense. Tuples
+whose first pair does not commute are dense, and near such a tuple the commutator product is open,
+so it is not locally constant. -/
+theorem dense_setOf_commutatorProduct_ne_one (hg : 1 ≤ g) :
+    Dense {x : Fin g → SU2 × SU2 | commutatorProduct g x ≠ 1} := by
+  have : Nontrivial SU2 := ⟨SU2.negOne, 1, SU2.negOne_ne_one⟩
+  have hd : Dense {x : Fin g → SU2 × SU2 | ¬Commute (x ⟨0, hg⟩).1 (x ⟨0, hg⟩).2} :=
+    (dense_setOf_not_commute SU2.center_ne_top).preimage (isOpenMap_eval (⟨0, hg⟩ : Fin g))
+  refine dense_closure.1 (hd.mono fun x hx ↦ ?_)
+  by_cases h1 : commutatorProduct g x = 1
+  · have hne : (𝓝[≠] (1 : SU2)).NeBot := inferInstance
+    have hfreq : ∃ᶠ y in map (commutatorProduct g) (𝓝 x), y ≠ 1 := by
+      rw [map_nhds_commutatorProduct_of_not_commute ⟨_, hx⟩, h1]
+      exact frequently_mem_iff_neBot.2 hne
+    exact mem_closure_iff_frequently.2 (frequently_map.1 hfreq)
+  · exact subset_closure h1
+
+end SU2
+
+/-! ### The coprime relation set -/
 
 /-- **The commutator product is a submersion along the coprime relation set.** For a primitive
 `r`-th root of unity `ζ`, the manifold derivative of the ordered commutator product

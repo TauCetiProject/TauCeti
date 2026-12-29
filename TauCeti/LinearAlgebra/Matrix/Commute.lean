@@ -8,6 +8,8 @@ module
 -- `Matrix.scalar` occurs in the statements below, and the `2 × 2` entry lemma `Fin.sum_univ_two`
 -- in the proofs.
 public import Mathlib.LinearAlgebra.Matrix.Notation
+-- The trace-free matrices commuting with two others occur in the statements below.
+public import Mathlib.LinearAlgebra.Matrix.Trace
 -- The line `K ∙ v` killed by a nonzero `2 × 2` matrix occurs in the statements below.
 public import Mathlib.LinearAlgebra.Span.Defs
 -- Non-public: a proper subspace of `Fin 2 → K` has dimension at most one, in the proofs only.
@@ -55,6 +57,8 @@ The commutant computation is what determines the centralizers of elements of `GL
   first column of the commuting matrix.
 * `TauCeti.commute_of_commute_fin_two`: over a commutative ring without zero divisors, two matrices
   commuting with a common non-scalar `2 × 2` matrix commute with each other.
+* `TauCeti.eq_zero_of_commute_of_trace_eq_zero_fin_two`: if moreover `2 ≠ 0`, a trace-free `2 × 2`
+  matrix commuting with two noncommuting matrices is `0`.
 * `Matrix.mem_span_singleton_of_mulVec_eq_zero_fin_two`: a nonzero `2 × 2` matrix over a field
   kills at most a line, and `Matrix.mulVec_eq_zero_of_commute_of_sq_eq_zero_fin_two`: a
   square-zero matrix commuting with it kills that line.
@@ -130,6 +134,20 @@ theorem commute_of_commute_fin_two [NoZeroDivisors R]
       refine ⟨mul_left_cancel₀ hd ?_, mul_left_cancel₀ hd ?_, mul_left_cancel₀ hd ?_⟩ <;> grind
     · refine ⟨mul_left_cancel₀ h10 ?_, mul_left_cancel₀ h10 ?_, mul_left_cancel₀ h10 ?_⟩ <;> grind
   · refine ⟨mul_left_cancel₀ h01 ?_, mul_left_cancel₀ h01 ?_, mul_left_cancel₀ h01 ?_⟩ <;> grind
+
+/-- **The trace-free centralizer of a noncommuting pair of `2 × 2` matrices vanishes**: over a
+commutative ring without zero divisors in which `2 ≠ 0`, a trace-free matrix `M` commuting with two
+matrices `N` and `P` which do not commute with each other is `0`. It is scalar by
+`TauCeti.commute_of_commute_fin_two`, and a scalar matrix `c • 1` has trace `2 * c`.
+
+In characteristic `2` the identity matrix is trace-free, so the hypothesis `2 ≠ 0` is needed. -/
+theorem eq_zero_of_commute_of_trace_eq_zero_fin_two [NoZeroDivisors R] [NeZero (2 : R)]
+    (hNP : ¬Commute N P) (hN : Commute M N) (hP : Commute M P) (htr : M.trace = 0) : M = 0 := by
+  by_contra h0
+  refine hNP (commute_of_commute_fin_two ?_ hN hP)
+  rintro ⟨c, rfl⟩
+  have hc : c = 0 := by simpa [Matrix.trace_fin_two, ← two_mul, NeZero.ne (2 : R)] using htr
+  exact h0 (by simp [hc])
 
 /-- **Coordinates in the commutant of a `2 × 2` matrix with invertible lower-left entry**, over
 any commutative ring. If `u * M 1 0 = 1`, a matrix `N` commuting with `M` is

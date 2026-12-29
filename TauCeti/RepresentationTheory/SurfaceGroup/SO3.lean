@@ -161,6 +161,12 @@ theorem commutatorProduct_toSO3Tuple (x : Fin g → SU2 × SU2) :
     commutatorProduct g (toSO3Tuple g x) = SU2.toSO3 (commutatorProduct g x) := by
   rw [map_commutatorProduct, ← funext (toSO3Tuple_apply x)]
 
+/-- The twisted relation set `relationSet 2 (-1) g` is the fibre of the commutator product of
+`SU(2)` over the central element `-1` (`TauCeti.SU2.negOne`). -/
+theorem mem_relationSet_two_neg_one_iff {x : Fin g → SU2 × SU2} :
+    x ∈ relationSet 2 (-1) g ↔ commutatorProduct g x = SU2.negOne := by
+  rw [mem_relationSet, ← Subtype.coe_inj, SU2.coe_torusHom_neg_one, neg_one_smul]
+
 /-- **The `SO(3)` relation set of class `ζ`.** The images under the double cover of the tuples of
 the twisted relation set `relationSet 2 ζ g`. For `ζ = 1` these are the holonomies of the flat
 `SO(3)`-connections whose bundle has `w₂ = 0`, those that lift to `SU(2)`; for `ζ = -1` they are
