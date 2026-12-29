@@ -24,6 +24,14 @@ This file records their regularity:
   with derivatives `S'` and `Tᵢ`, the map is strictly differentiable at `(x₀, l₀)` with derivative
   `(h, μ) ↦ (S' + ∑ l₀ᵢ • Tᵢ) h + ∑ μᵢ • Nᵢ x₀`;
 * `ContDiff.add_sum_smul_snd`: if `S` and the `Nᵢ` are `Cⁿ`, so is the map.
+
+For scalar functions `β₁, …, β_k : X → 𝕜` the map `(c, x) ↦ ∑ βᵢ x • cᵢ`, linear in vector
+coefficients `cᵢ ∈ Y`, is treated in the same way:
+
+* `TauCeti.contDiff_uncurry_sum_smul`: if the `βᵢ` are `Cⁿ`, the map is `Cⁿ` jointly in the
+  coefficients and the point;
+* `TauCeti.fderiv_sum_smul`: for fixed coefficients its derivative in `x` is
+  `∑ (Dβᵢ x).smulRight cᵢ`.
 -/
 
 public section
@@ -61,3 +69,23 @@ theorem ContDiff.add_sum_smul_snd {n : WithTop ℕ∞} (hS : ContDiff 𝕜 n S)
   (hS.comp contDiff_fst).add (ContDiff.sum fun i _ ↦
     ((ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : ι ↦ 𝕜) i).comp
       (ContinuousLinearMap.snd 𝕜 X (ι → 𝕜))).contDiff.fun_smul ((hN i).comp contDiff_fst))
+
+namespace TauCeti
+
+variable {β : ι → X → 𝕜}
+
+/-- The combination `(c, x) ↦ ∑ i, β i x • c i` of `C^n` functions `β i` with vector coefficients
+is `C^n` jointly in the coefficients and the point. -/
+theorem contDiff_uncurry_sum_smul {n : WithTop ℕ∞} (hβ : ∀ i, ContDiff 𝕜 n (β i)) :
+    ContDiff 𝕜 n (Function.uncurry fun (c : ι → Y) x ↦ ∑ i, β i x • c i) := by
+  refine ContDiff.sum fun i _ ↦ ((hβ i).comp contDiff_snd).smul ?_
+  exact ((ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : ι ↦ Y) i).contDiff).comp contDiff_fst
+
+/-- The derivative of a combination `x ↦ ∑ i, β i x • c i` of differentiable functions `β i` with
+fixed vector coefficients. -/
+theorem fderiv_sum_smul {x : X} (hβ : ∀ i, DifferentiableAt 𝕜 (β i) x) (c : ι → Y) :
+    fderiv 𝕜 (fun x ↦ ∑ i, β i x • c i) x = ∑ i, (fderiv 𝕜 (β i) x).smulRight (c i) := by
+  rw [fderiv_fun_sum fun i _ ↦ (hβ i).smul_const (c i)]
+  exact Finset.sum_congr rfl fun i _ ↦ fderiv_smul_const (hβ i) (c i)
+
+end TauCeti

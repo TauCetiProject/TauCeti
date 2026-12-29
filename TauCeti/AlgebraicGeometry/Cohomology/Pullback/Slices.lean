@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.FieldProduct
+public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.FieldProduct.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Detection
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
