@@ -213,10 +213,9 @@ theorem mem_scale_of_add_mem_scale (h : HasProjectionCancellation R) {x y : Proj
   have hvp : v.toRows₁ * v.toRows₁ᴴ = p :=
     (submatrix_mul v vᴴ Sum.inl id Sum.inl Function.bijective_id).symm.trans
       (congrArg (·.submatrix Sum.inl Sum.inl) hv)
-  -- Mathlib's `fromBlocks_mul_fromRows` needs a unit in `R`.
   have hpv : p * v.toRows₁ = v.toRows₁ := by
-    ext i j
-    simpa [hv, Matrix.mul_apply] using congr_fun₂ hvv (Sum.inl i) j
+    simpa only [hv, Matrix.toRows₁_fromBlocks_mul, Matrix.zero_mul, add_zero] using
+      congrArg Matrix.toRows₁ hvv
   have hequiv := isMurrayVonNeumannEquivalent_of_mul_conjTranspose_mul_self_eq
     (v := v.toRows₁) (by rw [hvp, hpv])
   refine mem_scale_iff.2 ⟨_, hequiv.isStarProjection_left, congrArg _ ?_⟩

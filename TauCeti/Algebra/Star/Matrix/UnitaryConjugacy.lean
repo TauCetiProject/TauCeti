@@ -13,6 +13,7 @@ import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.Algebra.Star.Pi
 import TauCeti.Algebra.Star.StarAlgHom
 import TauCeti.Data.Matrix.Basis
+import TauCeti.RingTheory.Idempotents.Matrix
 
 /-!
 # Unitary conjugacy of `⋆`-homomorphisms out of matrix algebras
@@ -55,7 +56,7 @@ open scoped Function StarRing
 namespace Matrix
 
 variable {n R B : Type*} [Fintype n] [DecidableEq n] [Semiring R] [StarRing R]
-  [NonUnitalSemiring B] [StarRing B] [Module R B]
+  [NonUnitalSemiring B] [StarRing B] [DistribMulAction R B]
 
 /-- Products of images of matrix units, associated to the right. -/
 private theorem map_single_mul_map_single_mul (φ : Matrix n n R →⋆ₙₐ[R] B) (i j k l : n)
@@ -120,7 +121,8 @@ section Intertwining
 
 open Matrix
 
-variable {R B : Type*} [Semiring R] [StarRing R] [NonUnitalSemiring B] [StarRing B] [Module R B]
+variable {R B : Type*} [Semiring R] [StarRing R] [NonUnitalSemiring B] [StarRing B]
+  [DistribMulAction R B]
   [IsScalarTower R B B] [SMulCommClass R B B]
 
 /-- **Intertwining `⋆`-homomorphisms out of a matrix algebra.** Let `φ ψ : Mₙ(R) → B` be
@@ -132,8 +134,8 @@ theorem exists_isStarPartialIsometry_mul_map_eq {n : Type*} [Fintype n] [Decidab
     (hvψ : v * star v = ψ (single i i 1)) :
     ∃ V : B, IsStarPartialIsometry V ∧ star V * V = φ 1 ∧ V * star V = ψ 1 ∧
       ∀ x, V * φ x = ψ x * V := by
-  have h (φ : Matrix n n R →⋆ₙₐ[R] B) : IsIdempotentElem (φ (Matrix.single i i 1)) := by
-    rw [IsIdempotentElem, ← map_mul, single_mul_single_same, one_mul]
+  have h (φ : Matrix n n R →⋆ₙₐ[R] B) : IsIdempotentElem (φ (Matrix.single i i 1)) :=
+    (Matrix.isIdempotentElem_single_one i).map φ
   -- Replace `v` by a partial isometry.
   have hv := IsStarPartialIsometry.mul_star_self_mul_self (hvψ ▸ h ψ)
   have hφ := (hvφ ▸ h φ : IsIdempotentElem (star v * v)).star_mul_star_self_mul_self.trans hvφ
@@ -204,7 +206,7 @@ theorem exists_isStarPartialIsometry_mul_map_pi_eq {ι : Type*} [Finite ι] [Dec
 
 end Intertwining
 
-variable {R B : Type*} [Semiring R] [StarRing R] [Ring B] [StarRing B] [Module R B]
+variable {R B : Type*} [Semiring R] [StarRing R] [Ring B] [StarRing B] [DistribMulAction R B]
   [IsScalarTower R B B] [SMulCommClass R B B]
 
 /-- **Unitary conjugacy of `⋆`-homomorphisms out of a matrix algebra.** Let `φ ψ : Mₙ(R) → B` be

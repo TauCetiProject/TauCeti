@@ -228,13 +228,14 @@ unital `⋆`-rings, not necessarily preserving the unit. If `V` intertwines `φ`
 an equivalence of the projections `φ 1` and `ψ 1`, and some `w` implements an equivalence of
 `1 - φ 1` and `1 - ψ 1`, then `ψ` is the conjugate of `φ` by a unitary of `B`. -/
 theorem exists_mem_unitary_mul_map_mul_star_eq_of_intertwining {R A B : Type*} [Monoid R]
-    [Ring B] [StarRing B] [DistribMulAction R B] [Semiring A] [Star A] [DistribMulAction R A]
+    [Ring B] [StarRing B] [DistribMulAction R B] [NonAssocSemiring A] [Star A]
+    [DistribMulAction R A]
     (φ ψ : A →⋆ₙₐ[R] B)
     {V w : B} (hVV : star V * V = φ 1) (hVV' : V * star V = ψ 1) (hVx : ∀ x, V * φ x = ψ x * V)
     (hwφ : star w * w = 1 - φ 1) (hwψ : w * star w = 1 - ψ 1) :
     ∃ u ∈ unitary B, ∀ x, u * φ x * star u = ψ x := by
-  have hφ : IsIdempotentElem (φ 1) := by rw [IsIdempotentElem, ← map_mul, one_mul]
-  have hψ : IsIdempotentElem (ψ 1) := by rw [IsIdempotentElem, ← map_mul, one_mul]
+  have hφ : IsIdempotentElem (φ 1) := IsIdempotentElem.one.map φ
+  have hψ : IsIdempotentElem (ψ 1) := IsIdempotentElem.one.map ψ
   -- Replace `V` and `w` by the partial isometries `ψ 1 * V` and `(1 - ψ 1) * w`.
   have hVi := IsStarPartialIsometry.mul_star_self_mul_self (hVV' ▸ hψ)
   have hwi := IsStarPartialIsometry.mul_star_self_mul_self (hwψ ▸ hψ.one_sub)

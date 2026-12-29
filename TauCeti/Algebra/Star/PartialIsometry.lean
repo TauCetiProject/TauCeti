@@ -100,10 +100,8 @@ theorem _root_.IsIdempotentElem.star_mul_star_self_mul_self {v : R}
 theorem _root_.IsIdempotentElem.mul_star_self_mul_self_star {v : R}
     (h : IsIdempotentElem (v * star v)) :
     v * star v * v * star (v * star v * v) = v * star v := by
-  have h' : v * star v * (v * star v) = v * star v := h
-  calc _ = v * star v * (v * star v) * (v * star v) := by
-        simp only [star_mul, star_star, mul_assoc]
-    _ = _ := by rw [h', h']
+  simpa only [star_star, star_mul, mul_assoc] using
+    (IsIdempotentElem.star_mul_star_self_mul_self (v := star v) (by rwa [star_star]))
 
 /-- If `v * star v` is idempotent, then `v * star v * v` is a partial isometry. When `star v * v`
 is idempotent too, it has the same initial and final projections as `v`. -/
