@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Order.Ring.Ordering.QuadraticModule.Handelman
 public import TauCeti.Analysis.MomentProblem.Haviland
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.RingTheory.MvPolynomial.Basic
+import TauCeti.Algebra.BigOperators.MultiIndexChoose
 
 /-!
 # Moment forms of the Archimedean Positivstellensätze
@@ -169,52 +170,18 @@ theorem exists_measure_Icc_integral_prod_pow_eq_iff [DecidableEq ι] (s : (ι �
         (-1) ^ (∑ i, j i) * (∏ i, ((n i).choose (j i) : ℝ)) * s (m + j) := by
   -- the functional `L` with `L (∏ xᵢ^{aᵢ}) = s a`, defined on the basis of monomials
   let L := (basisMonomials ι ℝ).constr ℝ fun a : ι →₀ ℕ ↦ s a
-  have hmon (a : ι →₀ ℕ) (c : ℝ) : monomial a c = C c * ∏ i, (X i : MvPolynomial ι ℝ) ^ a i := by
-    rw [monomial_eq, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
-  have hLmon (a : ι →₀ ℕ) (c : ℝ) : L (monomial a c) = c * s a := by
-    have h := (basisMonomials ι ℝ).constr_basis ℝ (fun a : ι →₀ ℕ ↦ s a) a
-    rw [coe_basisMonomials] at h
-    rw [show monomial a c = c • monomial a (1 : ℝ) by rw [smul_monomial, smul_eq_mul, mul_one],
-      map_smul, smul_eq_mul]
-    exact congrArg (c * ·) h
+  have hLmon (a : ι →₀ ℕ) : L (monomial a 1) = s a := by
+    simpa only [coe_basisMonomials] using
+      (basisMonomials ι ℝ).constr_basis ℝ (fun a : ι →₀ ℕ ↦ s a) a
   have hLprod (a : ι → ℕ) : L (∏ i, X i ^ a i) = s a := by
-    simpa [hmon] using hLmon (Finsupp.equivFunOnFinite.symm a) 1
+    simpa [monomial_eq, Finsupp.prod_fintype] using hLmon (Finsupp.equivFunOnFinite.symm a)
   -- the moment sequence condition says that `L` is a `[0, 1]^d`-moment functional
-  have hmom : (∃ μ : Measure (ι → ℝ), μ (Set.Icc 0 1)ᶜ = 0 ∧ ∀ m : ι → ℕ,
-      Integrable (fun x ↦ ∏ i, x i ^ m i) μ ∧ ∫ x, ∏ i, x i ^ m i ∂μ = s m) ↔
-      IsMomentFunctional (Set.Icc 0 1) L := by
-    rw [isMomentFunctional_iff]
-    refine exists_congr fun μ ↦ and_congr_right fun _ ↦ ⟨fun h p ↦ ?_, fun h m ↦ ?_⟩
-    · induction p using MvPolynomial.induction_on' with
-      | monomial a c =>
-        have hm := h a
-        rw [hLmon]
-        simp only [hmon, map_mul, eval_C, map_prod, map_pow, eval_X]
-        exact ⟨hm.1.const_mul c, by rw [integral_const_mul, hm.2]⟩
-      | add p q hp hq =>
-        simp only [map_add]
-        exact ⟨hp.1.add hq.1, by rw [integral_add hp.1 hq.1, hp.2, hq.2]⟩
-    · simpa [hLprod] using h (∏ i, X i ^ m i)
-  -- the binomial expansion of `∏ xᵢ^{mᵢ} (1 - xᵢ)^{nᵢ}`
-  have hexp (m n : ι → ℕ) : ∏ i, (X i : MvPolynomial ι ℝ) ^ m i * (1 - X i) ^ n i =
-      ∑ j ∈ Finset.Iic n, ((-1) ^ (∑ i, j i) * ∏ i, ((n i).choose (j i) : ℝ)) •
-        ∏ i, (X i : MvPolynomial ι ℝ) ^ (m + j) i := by
-    have h1 (i : ι) : (1 - X i : MvPolynomial ι ℝ) ^ n i =
-        ∑ j ∈ Finset.Iic (n i), (-1) ^ j * X i ^ j * ((n i).choose j : MvPolynomial ι ℝ) := by
-      rw [sub_eq_neg_add, add_pow, ← Nat.range_succ_eq_Iic]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [neg_pow, one_pow, mul_one]
-    have hIic : Finset.Iic n = Fintype.piFinset fun i ↦ Finset.Iic (n i) := by
-      ext j
-      simp [Pi.le_def]
-    simp_rw [h1, Finset.mul_sum, Finset.prod_univ_sum, hIic]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [← Finset.prod_pow_eq_pow_sum, smul_eq_C_mul, C_mul, map_prod, map_prod]
-    simp only [Pi.add_apply, pow_add, map_pow, map_neg, map_one, map_natCast,
-      Finset.prod_mul_distrib]
-    ring
-  rw [hmom, isMomentFunctional_Icc_iff]
-  simp_rw [hexp, map_sum, map_smul, hLprod, smul_eq_mul]
+  trans IsMomentFunctional (Set.Icc 0 1) L
+  · simp [isMomentFunctional_iff_forall_monomial, hLmon, Finsupp.prod_fintype,
+      Finsupp.equivFunOnFinite.forall_congr_left]
+  · rw [isMomentFunctional_Icc_iff]
+    simp_rw [prod_pow_mul_one_sub_pow, map_sum, map_zsmul, hLprod]
+    simp [multiIndexChoose_def]
 
 end Hausdorff
 

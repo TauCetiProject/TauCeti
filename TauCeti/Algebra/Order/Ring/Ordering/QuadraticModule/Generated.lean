@@ -177,7 +177,8 @@ theorem apply_mem_preprimeOf (j : Fin k) : g j ∈ preprimeOf g := by
 /-- The products `g₁^{n₁} ⋯ g_k^{n_k}` lie in `P(g)`. -/
 @[simp]
 theorem prod_pow_mem_preprimeOf (n : Fin k → ℕ) : ∏ j, g j ^ n j ∈ preprimeOf g :=
-  ⟨Finsupp.single n 1, fun n' ↦ by simp [Finsupp.single_apply, apply_ite], by simp⟩
+  mem_preprimeOf.2
+    ⟨Finsupp.single n 1, fun n' ↦ by simp [Finsupp.single_apply, apply_ite], by simp⟩
 
 /-- A linear map `L` to an ordered real module is nonnegative on `P(g)` exactly when
 `L (g₁^{n₁} ⋯ g_k^{n_k}) ≥ 0` for all exponents `n`. -/
