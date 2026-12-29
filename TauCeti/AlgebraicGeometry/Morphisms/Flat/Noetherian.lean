@@ -62,14 +62,14 @@ theorem Scheme.Hom.exists_affineOpens_isNoetherianRing_of_flat {X Y : Scheme.{u}
   let h : W'.toScheme ⟶ (Y.basicOpen g).toScheme := f.resLE (Y.basicOpen g) W' hle
   have hsurj : Surjective h := by
     refine ⟨fun y ↦ ?_⟩
-    obtain ⟨w, hwW, hwy⟩ := hgO y.2
+    obtain ⟨w, hwW, hwy⟩ := hgO y.property
     have hw : w ∈ W' := by
       rw [hW'eq]
       refine ⟨hwW, ?_⟩
       -- Membership in the preimage `f ⁻¹ᵁ D(g)` is membership of `f w` in `D(g)`.
       change f w ∈ Y.basicOpen g
       rw [hwy]
-      exact y.2
+      exact y.property
     exact ⟨⟨w, hw⟩, Subtype.ext ((f.coe_resLE_apply hle ⟨w, hw⟩).trans hwy)⟩
   have hff : h.appTop.hom.FaithfullyFlat :=
     (Flat.flat_and_surjective_iff_faithfullyFlat_of_isAffine h).1 ⟨inferInstance, hsurj⟩

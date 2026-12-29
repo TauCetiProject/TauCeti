@@ -110,17 +110,15 @@ theorem HasSmoothLocalProperty.of_smooth [IsSmoothLocal P] (hX : HasSmoothLocalP
     (smoothAtlas_iff_representableProperty.1
       ((StackInGroupoids.smoothAtlas_ofSheafMap_yoneda_map_iff (𝟙 V)).2
         ⟨inferInstance, inferInstance⟩))
-  obtain ⟨α, hα⟩ := StackInGroupoids.exists_ofSheafMap_eq (F := Scheme.fppfTopology.yoneda.obj W)
-    (G := Scheme.fppfTopology.yoneda.obj V) (d ≫ twoFiberProduct.fst.{u + 1, u} b a)
-  obtain ⟨β, hβ⟩ := StackInGroupoids.exists_ofSheafMap_eq (F := Scheme.fppfTopology.yoneda.obj W)
-    (G := Scheme.fppfTopology.yoneda.obj U) (d ≫ twoFiberProduct.snd.{u + 1, u} b a)
-  obtain ⟨h, rfl⟩ := Scheme.fppfTopology.yoneda.map_surjective α
-  obtain ⟨k, rfl⟩ := Scheme.fppfTopology.yoneda.map_surjective β
+  obtain ⟨h, hh⟩ := StackInGroupoids.exists_ofSheafMap_yoneda_map_eq
+    (d ≫ twoFiberProduct.fst.{u + 1, u} b a)
+  obtain ⟨k, hk⟩ := StackInGroupoids.exists_ofSheafMap_yoneda_map_eq
+    (d ≫ twoFiberProduct.snd.{u + 1, u} b a)
   obtain ⟨_, _⟩ := (StackInGroupoids.smoothAtlas_ofSheafMap_yoneda_map_iff h).1
-    (hα ▸ smoothAtlas_iff_representableProperty.2 (hd.comp ha'))
-  have hk : Smooth k := Spaces.SmoothSpace.yoneda_map_iff.1
+    (hh ▸ smoothAtlas_iff_representableProperty.2 (hd.comp ha'))
+  have : Smooth k := Spaces.SmoothSpace.yoneda_map_iff.1
     ((StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpace (.yoneda_obj W)
-      (.yoneda_obj U) _).1 (hβ ▸ (hd.of_le inf_le_left).comp (hb.baseChange_snd a)))
+      (.yoneda_obj U) _).1 (hk ▸ (hd.of_le inf_le_left).comp (hb.baseChange_snd a)))
   exact IsSmoothLocal.of_smooth_of_surjective h (IsSmoothLocal.of_smooth k hU)
 
 /-- **Independence of the atlas.** Let `P` be a smooth-local property. A stack has `P` exactly when
@@ -128,7 +126,8 @@ the source of a given smooth atlas has `P`. -/
 theorem SmoothAtlas.hasSmoothLocalProperty_iff [IsSmoothLocal P]
     {a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ X} (ha : SmoothAtlas a) :
     HasSmoothLocalProperty P X ↔ P U :=
-  ⟨fun hX ↦ hX.of_smooth ha.smoothSpace, fun hU ↦ ⟨U, a, ha, hU⟩⟩
+  ⟨fun hX ↦ hX.of_smooth ((smoothAtlas_iff_representableProperty.1 ha).of_le inf_le_left),
+    fun hU ↦ ⟨U, a, ha, hU⟩⟩
 
 /-- A stack with a smooth atlas has the smooth-local property `P` exactly when every scheme smooth
 over it has `P` (Stacks, Lemma 100.7.1 (04YF)). -/
@@ -141,7 +140,7 @@ theorem hasSmoothLocalProperty_iff_forall_scheme [IsSmoothLocal P]
         RepresentableProperty Spaces.SmoothSpace b → P V := by
   refine ⟨fun h _ _ hb ↦ h.of_smooth hb, fun h ↦ ?_⟩
   obtain ⟨U, a, ha⟩ := hX
-  exact ⟨U, a, ha, h a ha.smoothSpace⟩
+  exact ⟨U, a, ha, h a ((smoothAtlas_iff_representableProperty.1 ha).of_le inf_le_left)⟩
 
 /-- A stack has the conjunction of two properties exactly when it has both, if the second is
 smooth-local. -/

@@ -41,7 +41,8 @@ universe u
 that implies smoothness is smooth. -/
 theorem RepresentableProperty.smoothSpace_of_presheaf {Q : MorphismProperty Scheme.{u}}
     [Q.IsStableUnderBaseChange] (hQ : Q ≤ @Smooth) {X Y : SchPseudofunctor.{u}}
-    {f : X ⟶ Y} (hf : RepresentableProperty Q.presheaf f) : RepresentableProperty Spaces.SmoothSpace f := by
+    {f : X ⟶ Y} (hf : RepresentableProperty Q.presheaf f) :
+    RepresentableProperty Spaces.SmoothSpace f := by
   refine (representableProperty_iff_forall_exists f).2 fun T y ↦ ?_
   obtain ⟨W, g, φ, hφ, hg, hQg⟩ := (representableProperty_presheaf_iff f).1 hf y
   exact ⟨_, φ, _, .yoneda_obj W, hφ, hg, Spaces.SmoothSpace.yoneda_map_iff.2 (hQ g hQg)⟩
