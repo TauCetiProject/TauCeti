@@ -127,70 +127,43 @@ theorem path_f_prod {a : 𝕜} {l : List (integralEndpointPaths 𝕜 r)}
       tensor_f, tensor_f, path_ε_prod, ih hl.2]
     split_ifs <;> simp [Option.map_map, Function.comp_def]
 
-/-- **Concatenation commutes with `eᵢ`** on lists of paths whose minimal heights for `Fᵢ` are in
-`a + ℤ`, for some `a`. -/
-theorem path_e_prod {a : 𝕜} {l : List (integralEndpointPaths 𝕜 r)}
-    (hl : ∀ π ∈ l, ∃ n : ℤ, π.val.minHeight (F i) = a + n) :
-    (path hr hF).e i l.prod = ((path hr hF).list.e i l).map List.prod := by
-  induction l with
-  | nil => simp
-  | cons π l ih =>
-    rw [List.forall_mem_cons] at hl
-    rcases eq_or_ne l [] with rfl | hl0
-    · simp [(isSeminormal_path hr hF).list_e_singleton, Option.map_map, Function.comp_def]
-    rw [List.prod_cons, path_e_mul (exists_minHeight_sub_eq hF hl0 hl.1 hl.2), list_e_cons,
-      tensor_e, tensor_e, path_ε_prod, ih hl.2]
-    split_ifs <;> simp [Option.map_map, Function.comp_def]
-
 /-- `fᵢ` changes the minimal height for `Fᵢ` by an integer. -/
-private theorem exists_minHeight_eq_of_path_f {a : 𝕜} {π σ : integralEndpointPaths 𝕜 r}
-    (hπ : ∃ n : ℤ, π.val.minHeight (F i) = a + n) (h : (path hr hF).f i π = some σ) :
-    ∃ n : ℤ, σ.val.minHeight (F i) = a + n := by
-  obtain ⟨n, hn⟩ := hπ
-  refine ⟨n - 1, ?_⟩
+private theorem exists_minHeight_eq_iff_of_path_f {a : 𝕜} {π σ : integralEndpointPaths 𝕜 r}
+    (h : (path hr hF).f i π = some σ) :
+    (∃ n : ℤ, π.val.minHeight (F i) = a + n) ↔ ∃ n : ℤ, σ.val.minHeight (F i) = a + n := by
   rw [minHeight_of_lower_eq_some (by rw [hF, D.pairing_root_coroot_self, Int.cast_ofNat])
-    (path_f_eq_some_iff.1 h), hn, Int.cast_sub, Int.cast_one, add_sub_assoc]
+    (path_f_eq_some_iff.1 h)]
+  constructor
+  · rintro ⟨n, hn⟩
+    exact ⟨n - 1, by rw [hn, Int.cast_sub, Int.cast_one, add_sub_assoc]⟩
+  · rintro ⟨n, hn⟩
+    exact ⟨n + 1, by rw [sub_eq_iff_eq_add.1 hn, Int.cast_add, Int.cast_one, add_assoc]⟩
 
-/-- `fᵢ` preserves the condition on the minimal heights of the paths in a list. -/
-theorem exists_minHeight_eq_of_list_f_eq_some {a : 𝕜} {l l' : List (integralEndpointPaths 𝕜 r)}
-    (hl : ∀ π ∈ l, ∃ n : ℤ, π.val.minHeight (F i) = a + n)
-    (h : (path hr hF).list.f i l = some l') :
-    ∀ π ∈ l', ∃ n : ℤ, π.val.minHeight (F i) = a + n := by
+/-- If `fᵢ l = l'` for lists of paths, then the minimal heights for `Fᵢ` of the paths in `l` are in
+`a + ℤ` exactly when those of the paths in `l'` are. -/
+theorem forall_exists_minHeight_eq_iff_of_list_f_eq_some {a : 𝕜}
+    {l l' : List (integralEndpointPaths 𝕜 r)} (h : (path hr hF).list.f i l = some l') :
+    (∀ π ∈ l, ∃ n : ℤ, π.val.minHeight (F i) = a + n) ↔
+      ∀ π ∈ l', ∃ n : ℤ, π.val.minHeight (F i) = a + n := by
   induction l generalizing l' with
   | nil => simp at h
   | cons π l ih =>
-    rw [List.forall_mem_cons] at hl
     rw [list_f_cons, tensor_f] at h
     split_ifs at h
     · obtain ⟨σ, hσ, rfl⟩ := by simpa only [Option.map_map, Option.map_eq_some_iff] using h
-      exact List.forall_mem_cons.2 ⟨exists_minHeight_eq_of_path_f hl.1 hσ, hl.2⟩
+      rw [Function.comp_apply, List.forall_mem_cons, List.forall_mem_cons,
+        exists_minHeight_eq_iff_of_path_f hσ]
     · obtain ⟨σ, hσ, rfl⟩ := by simpa only [Option.map_map, Option.map_eq_some_iff] using h
-      exact List.forall_mem_cons.2 ⟨hl.1, ih hl.2 hσ⟩
+      rw [Function.comp_apply, List.forall_mem_cons, List.forall_mem_cons, ih hσ]
 
-/-- `eᵢ` changes the minimal height for `Fᵢ` by an integer. -/
-private theorem exists_minHeight_eq_of_path_e {a : 𝕜} {π σ : integralEndpointPaths 𝕜 r}
-    (hπ : ∃ n : ℤ, π.val.minHeight (F i) = a + n) (h : (path hr hF).e i π = some σ) :
-    ∃ n : ℤ, σ.val.minHeight (F i) = a + n := by
-  obtain ⟨n, hn⟩ := hπ
-  refine ⟨n + 1, ?_⟩
-  rw [minHeight_of_raise_eq_some (by rw [hF, D.pairing_root_coroot_self, Int.cast_ofNat])
-    (path_e_eq_some_iff.1 h), hn, Int.cast_add, Int.cast_one, add_assoc]
-
-/-- `eᵢ` preserves the condition on the minimal heights of the paths in a list. -/
-theorem exists_minHeight_eq_of_list_e_eq_some {a : 𝕜} {l l' : List (integralEndpointPaths 𝕜 r)}
-    (hl : ∀ π ∈ l, ∃ n : ℤ, π.val.minHeight (F i) = a + n)
-    (h : (path hr hF).list.e i l = some l') :
-    ∀ π ∈ l', ∃ n : ℤ, π.val.minHeight (F i) = a + n := by
-  induction l generalizing l' with
-  | nil => simp at h
-  | cons π l ih =>
-    rw [List.forall_mem_cons] at hl
-    rw [list_e_cons, tensor_e] at h
-    split_ifs at h
-    · obtain ⟨σ, hσ, rfl⟩ := by simpa only [Option.map_map, Option.map_eq_some_iff] using h
-      exact List.forall_mem_cons.2 ⟨exists_minHeight_eq_of_path_e hl.1 hσ, hl.2⟩
-    · obtain ⟨σ, hσ, rfl⟩ := by simpa only [Option.map_map, Option.map_eq_some_iff] using h
-      exact List.forall_mem_cons.2 ⟨hl.1, ih hl.2 hσ⟩
+/-- If `eᵢ l = l'` for lists of paths, then the minimal heights for `Fᵢ` of the paths in `l` are in
+`a + ℤ` exactly when those of the paths in `l'` are. -/
+theorem forall_exists_minHeight_eq_iff_of_list_e_eq_some {a : 𝕜}
+    {l l' : List (integralEndpointPaths 𝕜 r)} (h : (path hr hF).list.e i l = some l') :
+    (∀ π ∈ l, ∃ n : ℤ, π.val.minHeight (F i) = a + n) ↔
+      ∀ π ∈ l', ∃ n : ℤ, π.val.minHeight (F i) = a + n :=
+  (forall_exists_minHeight_eq_iff_of_list_f_eq_some
+    ((path hr hF).list.e_eq_some_iff.1 h)).symm
 
 /-- **Concatenation commutes with the powers of `fᵢ`** on lists of paths whose minimal heights for
 `Fᵢ` are in `a + ℤ`, for some `a`. -/
@@ -204,7 +177,8 @@ theorem iterate_path_f_prod {a : 𝕜} (n : ℕ) {l : List (integralEndpointPath
     rw [Option.iterate_succ, Option.iterate_succ, path_f_prod hl]
     cases h : (path hr hF).list.f i l with
     | none => simp
-    | some l' => simpa using ih (exists_minHeight_eq_of_list_f_eq_some hl h)
+    | some l' =>
+      simpa using ih ((forall_exists_minHeight_eq_iff_of_list_f_eq_some h).1 hl)
 
 /-- **Concatenation commutes with the powers of `eᵢ`** on lists of paths whose minimal heights for
 `Fᵢ` are in `a + ℤ`, for some `a`. -/
@@ -212,42 +186,29 @@ theorem iterate_path_e_prod {a : 𝕜} (n : ℕ) {l : List (integralEndpointPath
     (hl : ∀ π ∈ l, ∃ n : ℤ, π.val.minHeight (F i) = a + n) :
     Option.iterate ((path hr hF).e i) n l.prod =
       (Option.iterate ((path hr hF).list.e i) n l).map List.prod := by
-  induction n generalizing l with
-  | zero => simp
-  | succ n ih =>
-    rw [Option.iterate_succ, Option.iterate_succ, path_e_prod hl]
-    cases h : (path hr hF).list.e i l with
-    | none => simp
-    | some l' => simpa using ih (exists_minHeight_eq_of_list_e_eq_some hl h)
+  cases h : Option.iterate ((path hr hF).list.e i) n l with
+  | none =>
+    have hl := (isSeminormal_path hr hF).list.isSome_iterate_e_iff i n l
+    rw [← path_ε_prod, ← (isSeminormal_path hr hF).isSome_iterate_e_iff, h] at hl
+    simpa using hl
+  | some l' =>
+    have hl' : ∀ π ∈ l', ∃ n : ℤ, π.val.minHeight (F i) = a + n :=
+      Option.iterate_induction
+        (p := fun _ l => ∀ π ∈ l, ∃ n : ℤ, π.val.minHeight (F i) = a + n) hl
+        (fun _ _ _ h => (forall_exists_minHeight_eq_iff_of_list_e_eq_some h).1) h
+    rw [Option.map_some, (path hr hF).iterate_e_eq_some_iff, iterate_path_f_prod n hl',
+      (path hr hF).list.iterate_e_eq_some_iff.1 h, Option.map_some]
+
+/-- **Concatenation commutes with `eᵢ`** on lists of paths whose minimal heights for `Fᵢ` are in
+`a + ℤ`, for some `a`. -/
+theorem path_e_prod {a : 𝕜} {l : List (integralEndpointPaths 𝕜 r)}
+    (hl : ∀ π ∈ l, ∃ n : ℤ, π.val.minHeight (F i) = a + n) :
+    (path hr hF).e i l.prod = ((path hr hF).list.e i l).map List.prod := by
+  simpa using iterate_path_e_prod (hr := hr) (hF := hF) 1 hl
 
 /-! ### Straight paths -/
 
-/-- Forgetting that endpoints are in the image of `r` turns the powers of `fᵢ` into the powers of
-the lowering operator. -/
-theorem map_val_iterate_path_f (n : ℕ) (π : integralEndpointPaths 𝕜 r) :
-    (Option.iterate ((path hr hF).f i) n π).map Subtype.val =
-      lowerIter (F i) (r (D.root i)) n π.val := by
-  induction n generalizing π with
-  | zero => simp
-  | succ n ih =>
-    rw [Option.iterate_succ, lowerIter_succ, ← unattach_path_f (hr := hr) (hF := hF)]
-    cases (path hr hF).f i π with
-    | none => simp
-    | some σ => simpa using ih σ
-
-/-- Forgetting that endpoints are in the image of `r` turns the powers of `eᵢ` into the powers of
-the raising operator. -/
-theorem map_val_iterate_path_e (n : ℕ) (π : integralEndpointPaths 𝕜 r) :
-    (Option.iterate ((path hr hF).e i) n π).map Subtype.val =
-      raiseIter (F i) (r (D.root i)) n π.val := by
-  induction n generalizing π with
-  | zero => simp
-  | succ n ih =>
-    rw [Option.iterate_succ, raiseIter_succ, ← unattach_path_e (hr := hr) (hF := hF)]
-    cases (path hr hF).e i π with
-    | none => simp
-    | some σ => simpa using ih σ
-
+/-- The straight path to `x` has weight `x`. -/
 @[simp]
 theorem path_wt_latticeStraight (x : X) : (path hr hF).wt (latticeStraight 𝕜 r x) = x :=
   path_wt_eq_iff.2 (by simp)
@@ -282,8 +243,9 @@ theorem iterate_path_f_latticeStraight {x : X} {p : ℕ} (hp : D.pairing x (D.co
     Option.iterate ((path hr hF).f i) p (latticeStraight 𝕜 r x) =
       some (latticeStraight 𝕜 r (D.reflection i x)) := by
   refine Option.map_injective Subtype.val_injective ?_
-  rw [map_val_iterate_path_f, Option.map_some, val_latticeStraight, val_latticeStraight,
-    lowerIter_straight_of_eq_natCast (by rw [hF, D.pairing_root_coroot_self, Int.cast_ofNat])
+  rw [← Option.unattach, unattach_iterate_path_f, Option.map_some, val_latticeStraight,
+    val_latticeStraight, lowerIter_straight_of_eq_natCast
+      (by rw [hF, D.pairing_root_coroot_self, Int.cast_ofNat])
       (by rw [hF, hp, Int.cast_natCast]), CartanDatum.reflection_apply, hp, natCast_zsmul, map_sub,
     map_nsmul, Nat.cast_smul_eq_nsmul]
 
@@ -292,11 +254,9 @@ number `p`, then `eᵢᵖ` carries the straight path to `x` to the straight path
 theorem iterate_path_e_latticeStraight {x : X} {p : ℕ} (hp : D.pairing x (D.coroot i) = -p) :
     Option.iterate ((path hr hF).e i) p (latticeStraight 𝕜 r x) =
       some (latticeStraight 𝕜 r (D.reflection i x)) := by
-  refine Option.map_injective Subtype.val_injective ?_
-  rw [map_val_iterate_path_e, Option.map_some, val_latticeStraight, val_latticeStraight,
-    raiseIter_straight_of_eq_neg_natCast (by rw [hF, D.pairing_root_coroot_self, Int.cast_ofNat])
-      (by rw [hF, hp, Int.cast_neg, Int.cast_natCast]), CartanDatum.reflection_apply, hp, neg_smul,
-    natCast_zsmul, sub_neg_eq_add, map_add, map_nsmul, Nat.cast_smul_eq_nsmul]
+  refine (path hr hF).iterate_e_eq_some_iff.2 ?_
+  rw [iterate_path_f_latticeStraight (by rw [D.pairing_reflection_coroot_self, hp, neg_neg]),
+    D.reflection_reflection]
 
 end KashiwaraCrystal
 

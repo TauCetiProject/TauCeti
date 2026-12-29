@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Order.Floor.Ring
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Seminormal
 public import TauCeti.RepresentationTheory.LSPath.IntegralEndpoint
-public import TauCeti.RepresentationTheory.LSPath.RootOperator
+public import TauCeti.RepresentationTheory.LSPath.StringLength
 import TauCeti.Algebra.Order.Floor.MinMax
 import TauCeti.Data.Set.OptionRestrict
 import TauCeti.RepresentationTheory.LSPath.Concatenation
@@ -43,6 +43,9 @@ the paths all of whose images under the root operators have integral minimal hei
 * `TauCeti.KashiwaraCrystal.path_e_mul`, `TauCeti.KashiwaraCrystal.path_f_mul`: if the minimal
   heights of two paths differ by an integer, then `eᵢ` and `fᵢ` act on their concatenation by the
   tensor product rule.
+* `TauCeti.KashiwaraCrystal.unattach_iterate_path_e`,
+  `TauCeti.KashiwaraCrystal.unattach_iterate_path_f`: the powers of `eᵢ` and `fᵢ` are the powers of
+  Littelmann's operators.
 
 ## References
 
@@ -159,6 +162,34 @@ theorem unattach_path_e :
 theorem unattach_path_f :
     ((path hr hF).f i π).unattach = lower (F i) (r (D.root i)) π.val :=
   Set.unattach_optionRestrict _
+
+/-- Forgetting that endpoints are in the image of `r` turns the powers of `eᵢ` into the powers of
+the raising operator. -/
+@[simp]
+theorem unattach_iterate_path_e (n : ℕ) :
+    (Option.iterate ((path hr hF).e i) n π).unattach =
+      raiseIter (F i) (r (D.root i)) n π.val := by
+  induction n generalizing π with
+  | zero => simp
+  | succ n ih =>
+    rw [Option.iterate_succ, raiseIter_succ, ← unattach_path_e (hr := hr) (hF := hF)]
+    cases (path hr hF).e i π with
+    | none => simp
+    | some σ => simpa using ih (π := σ)
+
+/-- Forgetting that endpoints are in the image of `r` turns the powers of `fᵢ` into the powers of
+the lowering operator. -/
+@[simp]
+theorem unattach_iterate_path_f (n : ℕ) :
+    (Option.iterate ((path hr hF).f i) n π).unattach =
+      lowerIter (F i) (r (D.root i)) n π.val := by
+  induction n generalizing π with
+  | zero => simp
+  | succ n ih =>
+    rw [Option.iterate_succ, lowerIter_succ, ← unattach_path_f (hr := hr) (hF := hF)]
+    cases (path hr hF).f i π with
+    | none => simp
+    | some σ => simpa using ih (π := σ)
 
 variable (hr hF) in
 /-- **The crystal of paths is seminormal.** -/
