@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
+public import TauCeti.Algebra.Module.Torsion.Basic
 public import TauCeti.Algebra.Module.Torsion.Map
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
 
@@ -50,6 +51,10 @@ the points of the curve `W.map f` over `S`, with no fields and no tower involved
   transport as a group isomorphism.
 * `WeierstrassCurve.torsionMapAlong`: over fields, its restriction `E[N] → (W.map f)[N]` to the
   `N`-torsion, injective by `WeierstrassCurve.torsionMapAlong_injective`.
+* `WeierstrassCurve.torsionBaseChange`: for a curve `C` over a commutative ring `k` and a
+  `k`-embedding `ψ : F → K` of fields, the map `C[N](F) → C[N](K)`, which is `torsionMapAlong` up
+  to the identification `(C⁄F).map ψ = C⁄K`, injective by
+  `WeierstrassCurve.torsionBaseChange_injective`.
 
 `Affine.Point.map` is already an `AddMonoidHom`, so installing `f.toAlgebra` locally and rewriting
 with `mapAlong_eq_map` gives `map_add`, `map_zero` and `map_zsmul` from Mathlib directly, including
@@ -351,5 +356,48 @@ end IterateFrobenius
 end
 
 end TauCeti
+
+namespace WeierstrassCurve
+
+/-! ### The torsion of base changes of a curve -/
+
+variable {k F K : Type*} [CommRing k] [Field F] [Field K] [DecidableEq F] [DecidableEq K]
+  [Algebra k F] [Algebra k K] (C : WeierstrassCurve k) (ψ : F →ₐ[k] K)
+
+/-- **The map on `N`-torsion induced by a field embedding.** For a curve `C` over a ring
+`k` and a `k`-embedding `ψ : F → K`, this is the map `C[N](F) → C[N](K)` obtained by restricting
+`WeierstrassCurve.Affine.Point.map`. It is `WeierstrassCurve.torsionMapAlong` up to the
+identification of the base change of `C⁄F` along `ψ` with `C⁄K`. -/
+noncomputable def torsionBaseChange (N : ℤ) :
+    AddSubgroup.torsionBy (C⁄F).toAffine.Point N →+
+      AddSubgroup.torsionBy (C⁄K).toAffine.Point N :=
+  -- `torsionMapAlong` is a map of `Submodule.torsionBy ℤ`, of which `AddSubgroup.torsionBy` is by
+  -- definition the underlying additive subgroup
+  ((AddEquiv.cast (M := fun V ↦ V.toAffine.Point) (C.map_baseChange ψ)).torsionByCongr N
+    ).toAddMonoidHom.comp ((C⁄F).torsionMapAlong (ψ : F →+* K) N)
+
+/-- The map on `N`-torsion induced by `ψ` is the transport along `ψ`, followed by the identification
+of `(C⁄F).map ψ` with `C⁄K`. -/
+theorem torsionBaseChange_apply (N : ℤ) (P : AddSubgroup.torsionBy (C⁄F).toAffine.Point N) :
+    C.torsionBaseChange ψ N P =
+      (AddEquiv.cast (M := fun V ↦ V.toAffine.Point) (C.map_baseChange ψ)).torsionByCongr N
+        ((C⁄F).torsionMapAlong (ψ : F →+* K) N P) :=
+  (rfl)
+
+/-- The point underlying the image of a torsion point is its image under the point map. -/
+@[simp]
+theorem coe_torsionBaseChange_apply (N : ℤ) (P : AddSubgroup.torsionBy (C⁄F).toAffine.Point N) :
+    (C.torsionBaseChange ψ N P : (C⁄K).toAffine.Point) = Affine.Point.map ψ P := by
+  rw [torsionBaseChange_apply, AddEquiv.torsionByCongr_apply_coe, AddEquiv.cast_apply,
+    Affine.Point.map_eq_cast_mapAlong]
+  -- as in the definition, `Submodule.torsionBy ℤ` is read as `AddSubgroup.torsionBy`
+  exact congrArg _ (coe_torsionMapAlong_apply _ _ N _)
+
+/-- **The map on `N`-torsion induced by a field embedding is injective**, since the point map is. -/
+theorem torsionBaseChange_injective (N : ℤ) : Function.Injective (C.torsionBaseChange ψ N) :=
+  fun P Q h ↦ Subtype.ext <| Affine.Point.map_injective ψ <| by
+    rw [← coe_torsionBaseChange_apply, h, coe_torsionBaseChange_apply]
+
+end WeierstrassCurve
 
 end
