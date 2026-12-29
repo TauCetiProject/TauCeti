@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.RayleighQuotients
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Diagonal
 public import TauCeti.Examples.Analysis.InnerProductSpace.LinearPMap.Spectral.EssentialSpectrum
 public import TauCeti.Examples.Analysis.InnerProductSpace.Variational.WeightedPair.Basic
-import TauCeti.Analysis.InnerProductSpace.Adjoint
+public import TauCeti.Examples.Analysis.Variational.DirectMethod
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Diagonal
@@ -24,7 +23,8 @@ import TauCeti.Analysis.PSeries
 On `ℓ²(ℕ, ℂ)` let `A` be the diagonal operator with entries `n + 1`. It represents the closed form
 with domain `{x | ∑ (n + 1) |xₙ|² < ∞}` and values `∑ (n + 1) conj (xₙ) yₙ`. The model of this form
 is `V = ℓ²(ℕ, ℂ)` with its inner product, included in `ℓ²(ℕ, ℂ)` by the diagonal operator `j` with
-entries `1 / √(n + 1)`: the range of `j` is this form domain, and `‖u‖² = ∑ (n + 1) |(j u)ₙ|²`.
+entries `1 / √(n + 1)` (`TauCeti.DirectMethodChecks.k`): the range of `j` is this form domain, and
+`‖u‖² = ∑ (n + 1) |(j u)ₙ|²`.
 
 * The vector `w` with entries `(n + 1) ^ (-3 / 2)`, written `j v` with `vₙ = 1 / (n + 1)` (the
   vector `v` is `TauCeti.Examples.WeightedPair.x`), lies in the form domain and not in `dom A`,
@@ -47,38 +47,19 @@ open scoped ENNReal InnerProductSpace lp
 
 namespace TauCeti.Examples.FormRayleighQuotients
 
+open DirectMethodChecks (denseRange_k injective_k isSelfAdjoint_k k k_apply k_single)
 open EssentialSpectrum (stdBasis)
 
 /-! ### The form and its operator -/
 
-/-- The bounded family `1 / √(n + 1)`. -/
-def invSqrt : ℓ^∞(ℕ, ℂ) :=
-  ⟨fun n ↦ (((√((n : ℝ) + 1))⁻¹ : ℝ) : ℂ), memℓp_infty ⟨1, by
-    rintro _ ⟨n, rfl⟩
-    simp only [Complex.norm_real, Real.norm_of_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _))]
-    exact inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 (by linarith [n.cast_nonneg (α := ℝ)]))⟩⟩
-
-/-- The entries of the family `invSqrt`. -/
-@[simp]
-theorem invSqrt_apply (n : ℕ) : invSqrt n = (((√((n : ℝ) + 1))⁻¹ : ℝ) : ℂ) :=
-  (rfl)
-
 /-- The inclusion of the form domain: the diagonal operator with entries `1 / √(n + 1)`. -/
-def incl : ℓ²(ℕ, ℂ) →L[ℂ] ℓ²(ℕ, ℂ) := stdBasis.diagonal invSqrt
-
-/-- The inclusion multiplies the entries by `1 / √(n + 1)`. -/
-@[simp]
-theorem incl_apply (u : ℓ²(ℕ, ℂ)) (n : ℕ) :
-    incl u n = (((√((n : ℝ) + 1))⁻¹ : ℝ) : ℂ) * u n := by
-  simpa [incl, stdBasis.repr_apply_apply] using stdBasis.repr_diagonal invSqrt u n
+abbrev incl : ℓ²(ℕ, ℂ) →L[ℂ] ℓ²(ℕ, ℂ) := k ℂ
 
 /-- The inclusion multiplies the basis vector with index `n` by `1 / √(n + 1)`. -/
 theorem incl_stdBasis (n : ℕ) :
     incl (stdBasis n) = (((√((n : ℝ) + 1))⁻¹ : ℝ) : ℂ) • stdBasis n := by
-  rw [incl, HilbertBasis.diagonal_apply_self, invSqrt_apply]
-
-private theorem inv_sqrt_ne_zero (n : ℕ) : (((√((n : ℝ) + 1))⁻¹ : ℝ) : ℂ) ≠ 0 :=
-  Complex.ofReal_ne_zero.2 (by positivity)
+  rw [HilbertBasis.default_apply, k_single, ← lp.single_smul, smul_eq_mul,
+    RCLike.ofReal_eq_complex_ofReal]
 
 private theorem inv_sqrt_mul_inv_sqrt (n : ℕ) :
     (((√((n : ℝ) + 1))⁻¹ : ℝ) : ℂ) * (((√((n : ℝ) + 1))⁻¹ : ℝ) : ℂ) * (((n : ℝ) + 1 : ℝ) : ℂ) =
@@ -87,31 +68,13 @@ private theorem inv_sqrt_mul_inv_sqrt (n : ℕ) :
   rw [← Complex.ofReal_mul, ← Complex.ofReal_mul, ← mul_inv, Real.mul_self_sqrt h.le,
     inv_mul_cancel₀ h.ne', Complex.ofReal_one]
 
-/-- The inclusion of the form domain is injective. -/
-theorem incl_injective : Function.Injective incl :=
-  (injective_iff_map_eq_zero _).2 fun u hu ↦ lp.ext <| funext fun n ↦ by
-    have h : incl u n = 0 := by rw [hu, FunLike.coe_zero, Pi.zero_apply]
-    rw [incl_apply] at h
-    exact (mul_eq_zero.1 h).resolve_left (inv_sqrt_ne_zero n)
-
-/-- The inclusion of the form domain is self-adjoint, as its entries are real. -/
-theorem isSelfAdjoint_incl : IsSelfAdjoint incl :=
-  stdBasis.isSelfAdjoint_diagonal <| lp.ext <| funext fun n ↦ by
-    rw [lp.coeFn_star, Pi.star_apply, invSqrt_apply]
-    exact Complex.conj_ofReal _
-
-/-- The inclusion of the form domain has dense range. -/
-theorem denseRange_incl : DenseRange incl := by
-  rw [← adjoint_injective_iff_denseRange, isSelfAdjoint_incl.adjoint_eq]
-  exact incl_injective
-
 /-- **Check.** The values of the form: `‖u‖² = ∑ (n + 1) |(incl u)ₙ|²`. -/
 theorem hasSum_norm_sq (u : ℓ²(ℕ, ℂ)) :
     HasSum (fun n : ℕ ↦ ((n : ℝ) + 1) * ‖incl u n‖ ^ 2) (‖u‖ ^ 2) := by
   refine (lp.hasSum_norm_sq u).congr_fun fun n ↦ ?_
   have h : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-  rw [incl_apply, norm_mul, Complex.norm_real,
-    Real.norm_of_nonneg (by positivity), mul_pow, inv_pow, Real.sq_sqrt h.le]
+  rw [k_apply, norm_mul, RCLike.norm_ofReal,
+    abs_of_nonneg (by positivity), mul_pow, inv_pow, Real.sq_sqrt h.le]
   field_simp
 
 /-- The vector with entries `√(n + 1) xₙ`, for `x` with `∑ (n + 1) |xₙ|² < ∞`. -/
@@ -135,8 +98,8 @@ theorem mem_range_incl_iff {x : ℓ²(ℕ, ℂ)} :
     exact (hasSum_norm_sq u).summable
   · refine fun hx ↦ ⟨sqrtMul x hx, lp.ext <| funext fun n ↦ ?_⟩
     have h : (0 : ℝ) < √((n : ℝ) + 1) := by positivity
-    rw [incl_apply, sqrtMul_apply, ← mul_assoc, ← Complex.ofReal_mul, inv_mul_cancel₀ h.ne',
-      Complex.ofReal_one, one_mul]
+    rw [k_apply, sqrtMul_apply, RCLike.ofReal_eq_complex_ofReal, ← mul_assoc, ← Complex.ofReal_mul,
+      inv_mul_cancel₀ h.ne', Complex.ofReal_one, one_mul]
 
 /-- The form in the model: the inner product of `ℓ²(ℕ, ℂ)`. -/
 abbrev form : ℓ²(ℕ, ℂ) →L⋆[ℂ] ℓ²(ℕ, ℂ) →L[ℂ] ℂ := innerSL ℂ
@@ -169,11 +132,11 @@ private theorem forall_inner_eq_iff {u y : ℓ²(ℕ, ℂ)} :
     (∀ v, form u v = ⟪y, incl v⟫_ℂ) ↔ u = incl y := by
   rw [ext_iff_inner_right ℂ]
   refine forall_congr' fun v ↦ ?_
-  rw [innerSL_apply_apply, ← coe_coe, isSelfAdjoint_incl.isSymmetric y v]
+  rw [innerSL_apply_apply, ← coe_coe, isSelfAdjoint_k.isSymmetric y v]
 
 /-- **Check.** The form represents the diagonal operator with entries `n + 1`. -/
 theorem closedFormOperator_eq_diagSucc :
-    closedFormOperator incl incl_injective denseRange_incl form = diagSucc :=
+    closedFormOperator incl injective_k denseRange_k form = diagSucc :=
   (eq_closedFormOperator_of_mem_graph_iff _ _ _ _ fun x y ↦ by
     simp only [forall_inner_eq_iff, stdBasis.mem_graph_diagonalPMap_iff,
       HilbertBasis.inner_default_apply, exists_eq_right]
@@ -182,7 +145,7 @@ theorem closedFormOperator_eq_diagSucc :
         ⟨fun h ↦ lp.ext (funext h), fun h n ↦ by rw [h]⟩
       refine Iff.trans (forall_congr' fun n ↦ ?_) hext
       have hn := inv_sqrt_mul_inv_sqrt n
-      rw [incl_apply, incl_apply, ← mul_assoc]
+      rw [k_apply, k_apply, RCLike.ofReal_eq_complex_ofReal, ← mul_assoc]
       refine ⟨fun hy ↦ by rw [hy, ← mul_assoc, hn, one_mul], fun hx ↦ ?_⟩
       rw [← hx, ← mul_assoc, mul_comm (((n : ℝ) + 1 : ℝ) : ℂ), hn, one_mul]
     exact h).symm
@@ -202,7 +165,7 @@ theorem norm_x_sq : ‖(WeightedPair.x : ℓ²(ℕ, ℂ))‖ ^ 2 = Real.pi ^ 2 /
 private theorem norm_incl_x_apply_sq (n : ℕ) :
     ‖incl WeightedPair.x n‖ ^ 2 = 1 / ((n : ℝ) + 1) ^ 3 := by
   have h : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-  rw [incl_apply, norm_mul, norm_x_apply, Complex.norm_real, Real.norm_of_nonneg (by positivity),
+  rw [k_apply, norm_mul, norm_x_apply, RCLike.norm_ofReal, abs_of_nonneg (by positivity),
     mul_pow, inv_pow, Real.sq_sqrt h.le]
   field_simp
 
@@ -225,14 +188,14 @@ theorem incl_x_notMem_domain : incl WeightedPair.x ∉ diagSucc.domain := by
 domain. -/
 theorem dense_preimage_domain : Dense {u | incl u ∈ diagSucc.domain} := by
   rw [← closedFormOperator_eq_diagSucc, domain_closedFormOperator]
-  refine dense_preimage_closedFormDomain incl incl_injective form (z := ((0 : ℝ) : ℂ)) ?_
+  refine dense_preimage_closedFormDomain incl injective_k form (z := ((0 : ℝ) : ℂ)) ?_
   have h := isUnit_continuousLinearMapOfBilin_shiftedForm incl one_pos le_rfl form_coercive
   rwa [← scalarShiftedForm_ofReal] at h
 
 /-! ### A line that does not reduce the operator -/
 
 private theorem incl_x_ne_zero : incl WeightedPair.x ≠ 0 := by
-  refine (map_ne_zero_iff incl incl_injective).2 fun h ↦ ?_
+  refine (map_ne_zero_iff incl injective_k).2 fun h ↦ ?_
   have h' := norm_x_sq
   rw [h, norm_zero, zero_pow two_ne_zero] at h'
   exact (by positivity : Real.pi ^ 2 / 6 ≠ 0) h'.symm
@@ -265,7 +228,7 @@ theorem formRayleighQuotients_span_incl_x :
   rw [formRayleighQuotients_def, ← norm_x_sq, ← norm_incl_x_sq]
   rintro _ ⟨u, ⟨hu, h0⟩, rfl⟩
   obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.1 hu
-  obtain rfl : a • WeightedPair.x = u := incl_injective (by rw [_root_.map_smul, ha])
+  obtain rfl : a • WeightedPair.x = u := injective_k (by rw [_root_.map_smul, ha])
   have ha0 : ‖a‖ ^ 2 ≠ 0 := by
     have : a ≠ 0 := fun h ↦ h0 (by rw [h, zero_smul, _root_.map_zero])
     positivity
@@ -359,13 +322,13 @@ theorem spectrum_restrict_evenSpan :
 theorem sInf_formRayleighQuotients_evenSpan :
     sInf (formRayleighQuotients incl form evenSpan) = 2 := by
   have : Nontrivial evenSpan := ⟨⟨evenBasis 0, 0, evenBasis.orthonormal.ne_zero 0⟩⟩
-  rw [sInf_formRayleighQuotients_eq_rayleighBottom incl incl_injective denseRange_incl
+  rw [sInf_formRayleighQuotients_eq_rayleighBottom incl injective_k denseRange_k
     form_eq_star one_pos form_coercive
     (by rw [closedFormOperator_eq_diagSucc]; exact isReducing_evenSpan),
     closedFormOperator_eq_diagSucc]
   refine (isReducing_evenSpan.isLeast_rayleighBottom isSelfAdjoint_diagSucc
-    (closedFormOperator_eq_diagSucc ▸ bddBelow_realSpectrum_closedFormOperator incl incl_injective
-      denseRange_incl form_eq_star one_pos form_coercive)).unique ⟨?_, fun t ht ↦ ?_⟩
+    (closedFormOperator_eq_diagSucc ▸ bddBelow_realSpectrum_closedFormOperator incl injective_k
+      denseRange_k form_eq_star one_pos form_coercive)).unique ⟨?_, fun t ht ↦ ?_⟩
   · rw [mem_realSpectrum_iff, spectrum_restrict_evenSpan]
     exact ⟨0, by norm_num⟩
   · rw [mem_realSpectrum_iff, spectrum_restrict_evenSpan] at ht
@@ -383,7 +346,7 @@ theorem succ_mem_formRayleighQuotients {K : Submodule ℂ ℓ²(ℕ, ℂ)} {n : 
   have h : (0 : ℝ) < (n : ℝ) + 1 := by positivity
   have hq := div_mem_formRayleighQuotients (p := form) (u := stdBasis n) (K := K)
     (by rw [incl_stdBasis]; exact K.smul_mem _ hn)
-    ((map_ne_zero_iff incl incl_injective).2 (stdBasis.orthonormal.ne_zero n))
+    ((map_ne_zero_iff incl injective_k).2 (stdBasis.orthonormal.ne_zero n))
   simpa [incl_stdBasis, norm_smul, stdBasis.orthonormal.1 n, Real.sq_sqrt h.le] using hq
 
 /-- **Check.** The infimum `2` on `evenSpan` is attained, at the basis vector with entry `2`. -/
@@ -397,7 +360,7 @@ theorem two_mem_formRayleighQuotients_evenSpan :
 theorem sInf_formRayleighQuotients_top : sInf (formRayleighQuotients incl form ⊤) = 1 := by
   have h : IsLeast (formRayleighQuotients incl form ⊤) 1 :=
     ⟨by simpa using succ_mem_formRayleighQuotients (n := 0) (K := ⊤) Submodule.mem_top,
-      (mem_lowerBounds_formRayleighQuotients_iff incl_injective).2 fun u _ ↦
+      (mem_lowerBounds_formRayleighQuotients_iff injective_k).2 fun u _ ↦
         one_mul_norm_incl_sq_le_re_form u⟩
   exact h.csInf_eq
 

@@ -70,6 +70,7 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   of its adjoint form are formally adjoint.
 * `ContinuousLinearMap.isFormalAdjoint_closedFormOperator`,
   `ContinuousLinearMap.eq_closedFormOperator_of_isSelfAdjoint`,
+  `ContinuousLinearMap.neg_mul_norm_sq_le_re_of_coercive`,
   `ContinuousLinearMap.neg_mul_norm_sq_le_re_inner_closedFormOperator`,
   `ContinuousLinearMap.re_inner_closedFormOperator_nonneg`,
   `ContinuousLinearMap.ker_closedFormOperator_eq_bot`, and
@@ -339,16 +340,22 @@ theorem mul_norm_sq_le_re_inner_closedFormOperator (j : V →L[𝕜] H) (hj : Fu
   rw [← hx, congrArg RCLike.re h]
   exact hγ u
 
+/-- A shifted coercivity bound `c * ‖u‖ ^ 2 ≤ re (p u u) + ω * ‖j u‖ ^ 2` (`0 ≤ c`) gives the
+lower bound `-ω * ‖j u‖ ^ 2 ≤ re (p u u)` of the form `p` along `j`. -/
+theorem neg_mul_norm_sq_le_re_of_coercive (j : V →L[𝕜] H) (p : V →L⋆[𝕜] V →L[𝕜] 𝕜) {c ω : ℝ}
+    (hc : 0 ≤ c) (hcoercive : ∀ u, c * ‖u‖ ^ 2 ≤ RCLike.re (p u u) + ω * ‖j u‖ ^ 2) (u : V) :
+    -ω * ‖j u‖ ^ 2 ≤ RCLike.re (p u u) := by
+  linarith [hcoercive u, mul_nonneg hc (sq_nonneg ‖u‖)]
+
 /-- A shifted coercivity bound `c * ‖u‖ ^ 2 ≤ re (q u u) + ω * ‖j u‖ ^ 2` (`0 ≤ c`) gives the
 lower bound `-ω * ‖x‖ ^ 2 ≤ re ⟪A x, x⟫_𝕜` on the domain of `closedFormOperator`. -/
 theorem neg_mul_norm_sq_le_re_inner_closedFormOperator (j : V →L[𝕜] H) (hj : Function.Injective j)
     (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {ω c : ℝ} (hc : 0 ≤ c)
     (hcoercive : ∀ u : V, c * ‖u‖ ^ 2 ≤ RCLike.re (q u u) + ω * ‖j u‖ ^ 2)
     (x : (closedFormOperator j hj hdense q).domain) :
-    -ω * ‖(x : H)‖ ^ 2 ≤ RCLike.re ⟪closedFormOperator j hj hdense q x, (x : H)⟫_𝕜 := by
-  refine mul_norm_sq_le_re_inner_closedFormOperator j hj hdense q (fun u => ?_) x
-  have h0 : 0 ≤ c * ‖u‖ ^ 2 := mul_nonneg hc (sq_nonneg _)
-  linarith [hcoercive u]
+    -ω * ‖(x : H)‖ ^ 2 ≤ RCLike.re ⟪closedFormOperator j hj hdense q x, (x : H)⟫_𝕜 :=
+  mul_norm_sq_le_re_inner_closedFormOperator j hj hdense q
+    (neg_mul_norm_sq_le_re_of_coercive j q hc hcoercive) x
 
 /-- If `re (q u u)` is nonnegative on `V`, then so is the quadratic form of `closedFormOperator`
 on its domain. -/

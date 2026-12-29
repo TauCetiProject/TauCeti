@@ -684,13 +684,6 @@ theorem isLowerBound_ofModel {γ : ℝ} (hγ : ∀ u, γ * ‖j u‖ ^ 2 ≤ re 
   rw [ofModel_form_toOfModel, coe_toOfModel]
   exact hγ u
 
-/-- A shifted coercivity bound `c * ‖u‖ ^ 2 ≤ re (p u u) + ω * ‖j u‖ ^ 2` with `c ≥ 0` gives the
-lower bound `-ω` of the model. -/
-theorem _root_.ContinuousLinearMap.neg_mul_norm_sq_le_re_of_coercive {c ω : ℝ} (hc : 0 ≤ c)
-    (hcoercive : ∀ u, c * ‖u‖ ^ 2 ≤ re (p u u) + ω * ‖j u‖ ^ 2) (u : V) :
-    -ω * ‖j u‖ ^ 2 ≤ re (p u u) := by
-  linarith [hcoercive u, mul_nonneg hc (sq_nonneg ‖u‖)]
-
 /-- A shifted coercivity bound `c * ‖u‖ ^ 2 ≤ re (p u u) + ω * ‖j u‖ ^ 2` with `c > 0` makes
 `ω + 1` an admissible shift of the transported form. -/
 private theorem isAdmissibleShift_ofModel {c ω : ℝ} (hc : 0 < c)
