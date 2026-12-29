@@ -52,10 +52,9 @@ stable under the right action of the quaternion algebra, in which `j` acts by `L
   `TauCeti.exteriorPower.mem_range_map_inr_iff_forall_wedgePairing`: the summands as
   annihilators for the wedge pairing.
 * `LinearMap.sesqExteriorPower_eq_zero_of_mem_prodSquareMixed_of_mem_prodSquareDiag`,
-  `LinearMap.sesqExteriorPower_eq_zero_of_mem_prodSquareDiag_of_mem_prodSquareMixed`,
-  `LinearMap.sesqExteriorPower_map_inl_map_inr_eq_zero`,
-  `LinearMap.sesqExteriorPower_map_inr_map_inl_eq_zero`:
-  the orthogonality of the summands for the Gram form of an orthogonal sum.
+  `LinearMap.sesqExteriorPower_eq_zero_of_mem_prodSquareDiag_of_mem_prodSquareMixed`:
+  the orthogonality of the summands for the Gram form of an orthogonal sum. (That of `⋀²M` and
+  `⋀²N` is the general `LinearMap.sesqExteriorPower_map_map_eq_zero`.)
 * `LinearMap.IsExteriorStar.apply_mem_prodSquareMixed`,
   `LinearMap.IsExteriorStar.apply_mem_prodSquareDiag`: the exterior operator preserves both
   summands.
@@ -239,24 +238,6 @@ variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGrou
 variable (h₁ : ∀ m n, H (m, 0) (0, n) = 0) (h₂ : ∀ m n, H (0, n) (m, 0) = 0)
 include h₁ h₂
 
-omit h₂ in
-/-- **`⋀²M ⊥ ⋀²N`**: if `M` and `N` are orthogonal for `H` on `M × N`, the Gram form of `H` on
-`⋀²(M × N)` pairs the image of `⋀²M` with that of `⋀²N` to zero. -/
-theorem sesqExteriorPower_map_inl_map_inr_eq_zero (a : ⋀[R]^2 M) (b : ⋀[R]^2 N) :
-    H.sesqExteriorPower 2 (map 2 (LinearMap.inl R M N) a) (map 2 (LinearMap.inr R M N) b) = 0 :=
-  apply_eq_zero_of_span_eq_top _ _ _ (ιMulti_span R 2 M) (ιMulti_span R 2 N) (by
-    rintro _ ⟨u, rfl⟩ _ ⟨v, rfl⟩
-    simp [map_apply_ιMulti, Matrix.det_fin_two, h₁]) a b
-
-omit h₁ in
-/-- **`⋀²N ⊥ ⋀²M`**: if `M` and `N` are orthogonal for `H` on `M × N`, the Gram form of `H` on
-`⋀²(M × N)` pairs the image of `⋀²N` with that of `⋀²M` to zero. -/
-theorem sesqExteriorPower_map_inr_map_inl_eq_zero (b : ⋀[R]^2 N) (a : ⋀[R]^2 M) :
-    H.sesqExteriorPower 2 (map 2 (LinearMap.inr R M N) b) (map 2 (LinearMap.inl R M N) a) = 0 :=
-  apply_eq_zero_of_span_eq_top _ _ _ (ιMulti_span R 2 N) (ιMulti_span R 2 M) (by
-    rintro _ ⟨u, rfl⟩ _ ⟨v, rfl⟩
-    simp [map_apply_ιMulti, Matrix.det_fin_two, h₂]) b a
-
 omit h₁ in
 /-- The mixed summand is orthogonal to the image of `⋀²M`. -/
 private theorem sesqExteriorPower_prodSquareMixedEquiv_map_inl_eq_zero (t : M ⊗[R] N)
@@ -361,7 +342,7 @@ theorem IsExteriorStar.apply_map_inl_mem_range_map_inr (hL : IsExteriorStar H vo
     rw [isExteriorStar_iff.1 hL]
     exact sesqExteriorPower_map_inl_prodSquareMixedEquiv_eq_zero h₁ a t
   · rw [isExteriorStar_iff.1 hL]
-    exact sesqExteriorPower_map_inl_map_inr_eq_zero h₁ a b
+    exact sesqExteriorPower_map_map_eq_zero h₁ 2 a b
 
 omit h₁ in
 /-- **The exterior operator maps `⋀²N` into `⋀²M`**: if `M` and `N` are free with vanishing
@@ -375,6 +356,6 @@ theorem IsExteriorStar.apply_map_inr_mem_range_map_inl (hL : IsExteriorStar H vo
     rw [isExteriorStar_iff.1 hL]
     exact sesqExteriorPower_map_inr_prodSquareMixedEquiv_eq_zero h₂ b t
   · rw [isExteriorStar_iff.1 hL]
-    exact sesqExteriorPower_map_inr_map_inl_eq_zero h₂ b a
+    exact sesqExteriorPower_map_map_eq_zero (fun n m ↦ h₂ m n) 2 b a
 
 end LinearMap

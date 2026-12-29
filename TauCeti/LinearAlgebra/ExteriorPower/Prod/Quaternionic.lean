@@ -78,9 +78,10 @@ variable {F : Type*} [CommRing F] {a b : F} {M N : Type*}
 
 include h₁ h₂
 
-/-- **`W ⊥ W₀` for the quaternionic form**: if `M` and `N` are orthogonal for `H` on `M × N`, then
-the form `⟨x, y⟩ = b x y - j (J⁻¹ b (L x) y)` on `⋀²(M × N)`, `b = i • h`, vanishes for `x` in the
-mixed summand and `y` in the diagonal summand. -/
+/-- **`W ⊥ W₀` for the quaternionic form**: if `M` and `N` are free with vanishing `⋀³` (for
+instance of rank two) and orthogonal for `H` on `M × N`, then the form
+`⟨x, y⟩ = b x y - j (J⁻¹ b (L x) y)` on `⋀²(M × N)`, `b = i • h`, vanishes for `x` in the mixed
+summand and `y` in the diagonal summand. -/
 theorem skewHermitianForm_exteriorStar_eq_zero_of_mem_prodSquareMixed_of_mem_prodSquareDiag
     {x y : ⋀[QuadraticAlgebra F a b]^2 (M × N)}
     (hx : x ∈ prodSquareMixed (QuadraticAlgebra F a b) M N)
@@ -94,9 +95,10 @@ theorem skewHermitianForm_exteriorStar_eq_zero_of_mem_prodSquareMixed_of_mem_pro
     smul_zero]
   exact ⟨rfl, rfl⟩
 
-/-- **`W₀ ⊥ W` for the quaternionic form**: if `M` and `N` are orthogonal for `H` on `M × N`, then
-the form `⟨x, y⟩ = b x y - j (J⁻¹ b (L x) y)` on `⋀²(M × N)`, `b = i • h`, vanishes for `x` in the
-diagonal summand and `y` in the mixed summand. -/
+/-- **`W₀ ⊥ W` for the quaternionic form**: if `M` and `N` are free with vanishing `⋀³` (for
+instance of rank two) and orthogonal for `H` on `M × N`, then the form
+`⟨x, y⟩ = b x y - j (J⁻¹ b (L x) y)` on `⋀²(M × N)`, `b = i • h`, vanishes for `x` in the diagonal
+summand and `y` in the mixed summand. -/
 theorem skewHermitianForm_exteriorStar_eq_zero_of_mem_prodSquareDiag_of_mem_prodSquareMixed
     {x y : ⋀[QuadraticAlgebra F a b]^2 (M × N)}
     (hx : x ∈ prodSquareDiag (QuadraticAlgebra F a b) M N)
