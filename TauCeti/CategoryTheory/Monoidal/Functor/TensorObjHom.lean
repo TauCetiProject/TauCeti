@@ -216,7 +216,7 @@ end Iso
 section NatTrans
 
 variable {B : Type*} [Category* B] [MonoidalCategory B] {H : B ⥤ C} {K : B ⥤ D} {F : C ⥤ E}
-  {G : D ⥤ E} [H.Monoidal] [K.Monoidal] [F.Monoidal] [G.Monoidal] (θ : H ⋙ F ⟶ K ⋙ G)
+  {G : D ⥤ E} [H.Monoidal] [K.Monoidal] [F.Monoidal] [G.LaxMonoidal] (θ : H ⋙ F ⟶ K ⋙ G)
   [NatTrans.IsMonoidal θ]
 
 /-- The component at a tensor product of a monoidal natural transformation `θ : H ⋙ F ⟶ K ⋙ G` is
@@ -225,17 +225,23 @@ the tensor product of its components, up to the tensor comparisons of `H` and `K
 theorem map_δ_comp_tensorObjHom_app (X Y : B) :
     F.map (δ H X Y) ≫ tensorObjHom F G (θ.app X) (θ.app Y) =
       θ.app (X ⊗ Y) ≫ G.map (δ K X Y) := by
-  have h := NatTrans.IsMonoidal.δ_comp_tensorHom_app θ X Y
-  rw [comp_δ, comp_δ, Category.assoc] at h
-  rw [tensorObjHom, reassoc_of% h, Monoidal.δ_μ, Category.comp_id]
+  have h := NatTrans.IsMonoidal.tensor (τ := θ) X Y
+  rw [comp_μ, comp_μ, Category.assoc] at h
+  have h' : (θ.app X ⊗ₘ θ.app Y) ≫ μ G _ _ =
+      μ F _ _ ≫ F.map (μ H X Y) ≫ θ.app (X ⊗ Y) ≫ G.map (δ K X Y) := by
+    rw [reassoc_of% h, ← G.map_comp, Monoidal.μ_δ, G.map_id, Category.comp_id]
+  rw [tensorObjHom, h', Monoidal.δ_μ_assoc, ← F.map_comp_assoc, Monoidal.δ_μ, F.map_id,
+    Category.id_comp]
 
 /-- The component at the unit of a monoidal natural transformation `θ : H ⋙ F ⟶ K ⋙ G` is the
 comparison `F 𝟙 ⟶ 𝟙 ⟶ G 𝟙`, up to the unit comparisons of `H` and `K`. -/
 @[reassoc]
 theorem map_η_comp_η_comp_ε : F.map (η H) ≫ η F ≫ ε G = θ.app (𝟙_ B) ≫ G.map (η K) := by
-  have h := NatTrans.IsMonoidal.app_comp_η θ
-  rw [comp_η, comp_η] at h
-  rw [← reassoc_of% h, Monoidal.η_ε, Category.comp_id]
+  have h := NatTrans.IsMonoidal.unit (τ := θ)
+  rw [comp_ε, comp_ε, Category.assoc] at h
+  have h' : ε G = ε F ≫ F.map (ε H) ≫ θ.app (𝟙_ B) ≫ G.map (η K) := by
+    rw [reassoc_of% h, ← G.map_comp, Monoidal.ε_η, G.map_id, Category.comp_id]
+  rw [h', Monoidal.η_ε_assoc, ← F.map_comp_assoc, Monoidal.η_ε, F.map_id, Category.id_comp]
 
 /-- Tensoring `f` with the component at `X ⊗ Y` of a monoidal natural transformation is tensoring it
 with the component at `Y` and then with that at `X`. -/
@@ -281,15 +287,7 @@ theorem tensorObjHom_id_left {G : C ⥤ D} [G.LaxMonoidal] {K A : D} {K' A' : C}
 
 variable {B : Type*} [Category* B] {H : B ⥤ C} {F : C ⥤ D} {K : B ⥤ D} (θ : H ⋙ F ⟶ K) {A : C}
   {A' : D} (f : F.obj A ⟶ A')
-
-/-- Tensoring `f : F A ⟶ A'` with `θ_X : F (H X) ⟶ K X` is natural in `X`. -/
-theorem tensorObjHom_id_app_comp_whiskerRight [F.OplaxMonoidal] {X Y : B} (u : X ⟶ Y) :
-    tensorObjHom F (𝟭 D) (θ.app X) f ≫ K.map u ▷ A' =
-      F.map (H.map u ▷ A) ≫ tensorObjHom F (𝟭 D) (θ.app Y) f :=
-  -- `K ⋙ 𝟭 D` is `K`, by definition.
-  tensorObjHom_app_comp_map_whiskerRight (G := 𝟭 D) (K := K) θ u f
-
-variable [MonoidalCategory B] [H.Monoidal] [K.Monoidal] [F.Monoidal] [NatTrans.IsMonoidal θ]
+  [MonoidalCategory B] [H.Monoidal] [K.Monoidal] [F.Monoidal] [NatTrans.IsMonoidal θ]
 
 /-- Tensoring `f : F A ⟶ A'` with `θ` at `X ⊗ Y` is tensoring it with `θ` at `Y` and then at
 `X`. -/

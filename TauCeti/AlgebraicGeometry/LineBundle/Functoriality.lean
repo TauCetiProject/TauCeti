@@ -71,6 +71,8 @@ The identity and composition comparisons `pullbackId` and `pullbackComp` are mon
 isomorphisms (`InvertibleSheaf.isMonoidal_pullbackId_hom` and
 `InvertibleSheaf.isMonoidal_pullbackComp_hom`), and so are `pullbackCompIsoOfEq` and the comparison
 `InvertibleSheaf.toFiniteLocallyFreeCompPullbackIso` with pullback of finite locally free sheaves.
+The two combine to `InvertibleSheaf.pullbackToFiniteLocallyFreeCompIsoOfEq`, the comparison along a
+commutative triangle on the underlying finite locally free sheaves.
 
 These comparisons are coherent (`InvertibleSheaf.pullbackComp_assoc`,
 `InvertibleSheaf.pullbackComp_comp_id` and `InvertibleSheaf.pullbackComp_id_comp`, from the
@@ -708,6 +710,51 @@ instance isMonoidal_toFiniteLocallyFreeCompPullbackIso_hom (f : X ⟶ Y) :
   .of_tensor _ fun L K ↦ by
     apply ObjectProperty.hom_ext
     simp
+
+/-- The pullback `f^* L` of a line bundle `L` along `f`, as a finite locally free sheaf. -/
+abbrev pullbackToFiniteLocallyFree (f : X ⟶ Y) : InvertibleSheaf Y ⥤ FiniteLocallyFreeSheaf X :=
+  pullback f ⋙ toFiniteLocallyFree X
+
+section CompIsoOfEq
+
+variable {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (w : f ≫ g = h)
+
+/-- Along a commutative triangle `f ≫ g = h`, pulling back the finite locally free sheaf `g^* L`
+along `f` gives `h^* L`, naturally in the line bundle `L`. -/
+def pullbackToFiniteLocallyFreeCompIsoOfEq :
+    pullbackToFiniteLocallyFree g ⋙ FiniteLocallyFreeSheaf.pullback f ≅
+      pullbackToFiniteLocallyFree h :=
+  Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft (pullback g) (toFiniteLocallyFreeCompPullbackIso f) ≪≫
+    (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (pullbackCompIsoOfEq w) (toFiniteLocallyFree _)
+
+/-- At a line bundle `L`, the isomorphism `pullbackToFiniteLocallyFreeCompIsoOfEq` is the comparison
+`f^* g^* L ≅ h^* L` of line bundles, on the underlying finite locally free sheaves. -/
+@[simp]
+theorem pullbackToFiniteLocallyFreeCompIsoOfEq_hom_app (L : InvertibleSheaf Z) :
+    (pullbackToFiniteLocallyFreeCompIsoOfEq w).hom.app L =
+      (pullbackToFiniteLocallyFreeIso f ((pullback g).obj L)).hom ≫
+        (toFiniteLocallyFree _).map ((pullbackCompIsoOfEq w).hom.app L) := by
+  simp [pullbackToFiniteLocallyFreeCompIsoOfEq]
+
+/-- The inverse of `pullbackToFiniteLocallyFreeCompIsoOfEq` at a line bundle. -/
+@[simp]
+theorem pullbackToFiniteLocallyFreeCompIsoOfEq_inv_app (L : InvertibleSheaf Z) :
+    (pullbackToFiniteLocallyFreeCompIsoOfEq w).inv.app L =
+      (toFiniteLocallyFree _).map ((pullbackCompIsoOfEq w).inv.app L) ≫
+        (pullbackToFiniteLocallyFreeIso f ((pullback g).obj L)).inv := by
+  simp [pullbackToFiniteLocallyFreeCompIsoOfEq]
+
+/-- The comparison `pullbackToFiniteLocallyFreeCompIsoOfEq` is an isomorphism of monoidal
+functors. -/
+instance isMonoidal_pullbackToFiniteLocallyFreeCompIsoOfEq_hom :
+    NatTrans.IsMonoidal (pullbackToFiniteLocallyFreeCompIsoOfEq w).hom := by
+  simp only [pullbackToFiniteLocallyFreeCompIsoOfEq, Iso.trans_hom, Functor.isoWhiskerLeft_hom,
+    Functor.isoWhiskerRight_hom, Iso.symm_hom]
+  infer_instance
+
+end CompIsoOfEq
 
 /-- The composition comparisons of pullback of finite locally free sheaves and of line bundles agree
 under the identifications `pullbackToFiniteLocallyFreeIso`. -/
