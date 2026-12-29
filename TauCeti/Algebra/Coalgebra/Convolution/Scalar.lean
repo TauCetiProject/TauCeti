@@ -95,15 +95,15 @@ theorem tensorCounitLeft_apply (f : WithConv (N →ₗ[R] C)) :
   ext m n
   simp [tensorCounitLeft, Algebra.smul_def]
 
-theorem mulTensorUnits_one_right (u : (WithConv (M →ₗ[R] R))ˣ) :
-    mulTensorUnits u (1 : (WithConv (N →ₗ[R] R))ˣ) =
-      Units.map (tensorCounitRight R R M N : _ →* _) u := by
+theorem mulTensorUnits_one_right (u : (WithConv (M →ₗ[R] C))ˣ) :
+    mulTensorUnits u (1 : (WithConv (N →ₗ[R] C))ˣ) =
+      Units.map (tensorCounitRight R C M N : _ →* _) u := by
   apply Units.ext
   simp
 
-theorem mulTensorUnits_one_left (u : (WithConv (N →ₗ[R] R))ˣ) :
-    mulTensorUnits (1 : (WithConv (M →ₗ[R] R))ˣ) u =
-      Units.map (tensorCounitLeft R R M N : _ →* _) u := by
+theorem mulTensorUnits_one_left (u : (WithConv (N →ₗ[R] C))ˣ) :
+    mulTensorUnits (1 : (WithConv (M →ₗ[R] C))ˣ) u =
+      Units.map (tensorCounitLeft R C M N : _ →* _) u := by
   apply Units.ext
   simp
 

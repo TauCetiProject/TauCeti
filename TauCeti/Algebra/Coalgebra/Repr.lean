@@ -8,13 +8,16 @@ module
 public import Mathlib.RingTheory.Coalgebra.TensorProduct
 
 /-!
-# Coassociativity in representations of coproducts
+# Representations of coproducts
 
 Coassociativity `Σ (b₁)₁ ⊗ (b₁)₂ ⊗ b₂ = Σ b₁ ⊗ (b₂)₁ ⊗ (b₂)₂`, for finite representations of the
 coproducts, evaluated by two linear functionals and a linear map to a module.
 
 * `Coalgebra.Repr.sum_smul_right_eq`, `Coalgebra.Repr.sum_smul_middle_eq`,
   `Coalgebra.Repr.sum_smul_left_eq`: the linear map is applied to the right, middle or left leg.
+* `Coalgebra.Repr.tensorRepr` represents the coproduct of a pure tensor from representations
+  of the two coproducts. It works for coalgebras without multiplication. Mathlib's
+  `Coalgebra.Repr.tmul` treats the bialgebra case.
 -/
 
 public section

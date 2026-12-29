@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Ring.Action.ConjAct
 public import Mathlib.RingTheory.Coalgebra.CoassocSimps
 public import TauCeti.Algebra.Coalgebra.Convolution.Scalar
 public import TauCeti.Algebra.Coalgebra.Repr
@@ -34,37 +33,8 @@ open Coalgebra _root_.TensorProduct WithConv
 
 open scoped TensorProduct
 
-variable {R A B C D : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
+variable {R C D : Type*} [CommSemiring R]
   [AddCommMonoid C] [Module R C] [Coalgebra R C] [AddCommMonoid D] [Module R D] [Coalgebra R D]
-
-namespace WithConv
-
-/-- Conjugation of linear maps by a convolution unit in the scalar dual. -/
-noncomputable def convConj :
-    (WithConv (C →ₗ[R] R))ˣ →* (WithConv (C →ₗ[R] A) ≃ₐ[R] WithConv (C →ₗ[R] A)) :=
-  (MulSemiringAction.toAlgAut (ConjAct (WithConv (C →ₗ[R] A))ˣ) R (WithConv (C →ₗ[R] A))).comp
-    (ConjAct.toConjAct.toMonoidHom.comp
-      (Units.map ((Algebra.ofId R A).convPostcomp (C := C) : _ →* _)))
-
-/-- Conjugation is multiplication by the scalar functional and its inverse. -/
-theorem convConj_apply (u : (WithConv (C →ₗ[R] R))ˣ) (f : WithConv (C →ₗ[R] A)) :
-    convConj u f = (Algebra.ofId R A).convPostcomp (u : WithConv (C →ₗ[R] R)) * f *
-      (Algebra.ofId R A).convPostcomp (↑u⁻¹ : WithConv (C →ₗ[R] R)) :=
-  (rfl)
-
-/-- The conjugate of `f` by `u` is `c ↦ Σ u(c₁) u⁻¹(c₃) f(c₂)`. -/
-theorem convConj_apply_eq_sum (u : (WithConv (C →ₗ[R] R))ˣ) (f : WithConv (C →ₗ[R] A)) {c : C}
-    {ι : Type*} (r : Repr R c ι) {κ : ι → Type*} (s : ∀ i, Repr R (r.right i) (κ i)) :
-    convConj u f c = ∑ i ∈ r.index, ∑ j ∈ (s i).index,
-      ((u : WithConv (C →ₗ[R] R)) (r.left i) *
-        (↑u⁻¹ : WithConv (C →ₗ[R] R)) ((s i).right j)) • f ((s i).left j) := by
-  rw [convConj_apply, mul_assoc, r.convMul_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [(s i).convMul_apply, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp [← Algebra.commutes, ← Algebra.smul_def, smul_smul, mul_comm]
-
-end WithConv
 
 namespace CoalgHom
 
@@ -190,6 +160,37 @@ theorem _root_.LinearMap.convConj_apply_eq_sum (u : (WithConv (C →ₗ[R] R))ˣ
   rw [← (s i).eq]
   simp [Finset.smul_sum, smul_smul]
 
+/-- Conjugation of both factors uses the exterior product of the functionals. -/
+theorem _root_.TensorProduct.map_convConj
+    (u : (WithConv (C →ₗ[R] R))ˣ) (v : (WithConv (D →ₗ[R] R))ˣ)
+    (f : C →ₗ[R] A) (g : D →ₗ[R] B) :
+    TensorProduct.map (f.convConj u) (g.convConj v) =
+      (TensorProduct.map f g).convConj (mulTensorUnits u v) := by
+  apply TensorProduct.ext'
+  intro c d
+  rw [TensorProduct.map_tmul]
+  let r := ℛ R c
+  let s := ℛ R d
+  let r' := fun i ↦ ℛ R (r.right i)
+  let s' := fun j ↦ ℛ R (s.right j)
+  rw [LinearMap.convConj_apply_eq_sum u f r r', LinearMap.convConj_apply_eq_sum v g s s',
+    LinearMap.convConj_apply_eq_sum (mulTensorUnits u v) (TensorProduct.map f g)
+      (Repr.tensorRepr r s) (fun p : (C × C) × (D × D) ↦ Repr.tensorRepr (r' p.1) (s' p.2))]
+  simp only [Repr.tensorRepr_index, Repr.tensorRepr_left, Repr.tensorRepr_right, Finset.sum_product]
+  simp only [TensorProduct.sum_tmul]
+  simp only [TensorProduct.tmul_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [Finset.sum_comm (s := (r' i).index) (t := s.index)]
+  apply Finset.sum_congr rfl
+  intro j _
+  apply Finset.sum_congr rfl
+  intro k _
+  apply Finset.sum_congr rfl
+  intro l _
+  simp [mulTensor_apply_tmul, smul_tmul', smul_smul, mul_assoc, mul_comm,
+    mul_left_comm]
+
 private theorem leftScalar_counit (f : C →ₗ[R] A) : leftScalar counit f = f := by
   unfold leftScalar pair
   rw [CoassocSimps.map_counit_comp_comul_left]
@@ -246,7 +247,9 @@ noncomputable def convConj (u : (WithConv (C →ₗ[R] R))ˣ) (f : C →ₗc[R] 
     rw [LinearMap.comp_convConj, ← f.map_comp_comul]
     exact conj_comul u f.toLinearMap
 
-private theorem convConj_toLinearMap (u : (WithConv (C →ₗ[R] R))ˣ) (f : C →ₗc[R] A) :
+/-- Forgetting the coalgebra maps gives conjugation of the underlying linear map. -/
+@[simp]
+theorem convConj_toLinearMap (u : (WithConv (C →ₗ[R] R))ˣ) (f : C →ₗc[R] A) :
     (f.convConj u : C →ₗ[R] A) = LinearMap.convConj u (f : C →ₗ[R] A) := (rfl)
 
 /-- The formula for conjugation on an iterated coproduct. -/
@@ -257,23 +260,20 @@ theorem convConj_apply_eq_sum (u : (WithConv (C →ₗ[R] R))ˣ) (f : C →ₗc[
         (↑u⁻¹ : WithConv (C →ₗ[R] R)) ((s i).right j)) • f ((s i).left j) :=
   LinearMap.convConj_apply_eq_sum u f.toLinearMap r s
 
-section
-variable {A : Type*} [Semiring A] [Algebra R A] [Coalgebra R A]
-
-@[simp]
-theorem coe_toLinearMap_convConj (u : (WithConv (C →ₗ[R] R))ˣ) (f : C →ₗc[R] A) :
-    (f.convConj u : C →ₗ[R] A) = (WithConv.convConj u (toConv (f : C →ₗ[R] A))).ofConv := by
+/-- On algebra-valued maps, convolution conjugation multiplies on the left by the extended
+functional and on the right by its extended inverse. -/
+theorem _root_.LinearMap.convConj_eq_ofConv {E : Type*} [Semiring E] [Algebra R E]
+    (u : (WithConv (C →ₗ[R] R))ˣ) (f : C →ₗ[R] E) :
+    f.convConj u = ((Algebra.ofId R E).convPostcomp (u : WithConv (C →ₗ[R] R)) * toConv f *
+      (Algebra.ofId R E).convPostcomp (↑u⁻¹ : WithConv (C →ₗ[R] R))).ofConv := by
   ext c
-  rw [coe_linearMapOfClass]
-  rw [convConj_apply_eq_sum u f (ℛ R c) (fun i ↦ ℛ R ((ℛ R c).right i))]
-  exact (WithConv.convConj_apply_eq_sum u (toConv (f : C →ₗ[R] A)) (ℛ R c)
-    (fun i ↦ ℛ R ((ℛ R c).right i))).symm
-
-theorem convConj_apply (u : (WithConv (C →ₗ[R] R))ˣ) (f : C →ₗc[R] A) (c : C) :
-    f.convConj u c = WithConv.convConj u (toConv (f : C →ₗ[R] A)) c :=
-  DFunLike.congr_fun (coe_toLinearMap_convConj u f) c
-
-end
+  let r := ℛ R c
+  let s := fun i ↦ ℛ R (r.right i)
+  rw [LinearMap.convConj_apply_eq_sum u f r s, mul_assoc, r.convMul_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [(s i).convMul_apply, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  simp [← Algebra.commutes, ← Algebra.smul_def, smul_smul, mul_comm]
 
 @[simp]
 theorem convConj_one (f : C →ₗc[R] A) : f.convConj 1 = f :=
@@ -319,30 +319,8 @@ theorem map_convConj (u : (WithConv (C →ₗ[R] R))ˣ) (v : (WithConv (D →ₗ
     Coalgebra.TensorProduct.map (f.convConj u) (g.convConj v) =
       (Coalgebra.TensorProduct.map f g).convConj (mulTensorUnits u v) := by
   apply linearMapOfClass_injective
-  apply TensorProduct.ext'
-  intro c d
-  rw [coe_linearMapOfClass, coe_linearMapOfClass, Coalgebra.TensorProduct.map_tmul]
-  let r := ℛ R c
-  let s := ℛ R d
-  let r' := fun i ↦ ℛ R (r.right i)
-  let s' := fun j ↦ ℛ R (s.right j)
-  rw [convConj_apply_eq_sum u f r r', convConj_apply_eq_sum v g s s',
-    convConj_apply_eq_sum (mulTensorUnits u v) (Coalgebra.TensorProduct.map f g)
-      (Repr.tensorRepr r s) (fun p : (C × C) × (D × D) ↦ Repr.tensorRepr (r' p.1) (s' p.2))]
-  simp only [Repr.tensorRepr_index, Repr.tensorRepr_left, Repr.tensorRepr_right, Finset.sum_product]
-  simp only [TensorProduct.sum_tmul]
-  simp only [TensorProduct.tmul_sum]
-  apply Finset.sum_congr rfl
-  intro i _
-  rw [Finset.sum_comm (s := (r' i).index) (t := s.index)]
-  apply Finset.sum_congr rfl
-  intro j _
-  apply Finset.sum_congr rfl
-  intro k _
-  apply Finset.sum_congr rfl
-  intro l _
-  simp [mulTensor_apply_tmul, smul_tmul', smul_smul, mul_assoc, mul_comm,
-    mul_left_comm]
+  simp only [Coalgebra.TensorProduct.map_toLinearMap, convConj_toLinearMap]
+  exact TensorProduct.map_convConj u v (f : C →ₗ[R] A) (g : D →ₗ[R] B)
 
 /-- Conjugation in the left factor of a tensor product of coalgebra homomorphisms. -/
 theorem map_convConj_left (u : (WithConv (C →ₗ[R] R))ˣ) (f : C →ₗc[R] A) (g : D →ₗc[R] B) :

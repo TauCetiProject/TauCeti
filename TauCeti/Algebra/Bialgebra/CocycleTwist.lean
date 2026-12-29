@@ -237,20 +237,14 @@ theorem IsGauge.refl (σ : TwoCocycle R H) : IsGauge σ σ 1 := by
 /-- Inverting a gauge reverses the transformation. -/
 theorem IsGauge.symm (h : IsGauge σ τ v) : IsGauge τ σ v⁻¹ := by
   rw [gauge_units] at h ⊢
-  have hi : mulTensorUnits v⁻¹ v⁻¹ = (mulTensorUnits v v)⁻¹ := by
-    apply Units.ext
-    simp
-  rw [h, hi, map_inv, inv_inv]
+  rw [h, mulTensorUnits_inv, map_inv, inv_inv]
   simp [mul_assoc]
 
 /-- Composition multiplies gauge functionals in reverse chronological order. -/
 theorem IsGauge.trans {ρ : TwoCocycle R H} {w : (WithConv (H →ₗ[R] R))ˣ}
     (h : IsGauge σ τ v) (k : IsGauge τ ρ w) : IsGauge σ ρ (w * v) := by
   rw [gauge_units] at h k ⊢
-  have hm : mulTensorUnits (w * v) (w * v) = mulTensorUnits w w * mulTensorUnits v v := by
-    apply Units.ext
-    simp
-  rw [k, h, hm, map_mul, mul_inv_rev]
+  rw [k, h, mulTensorUnits_mul, map_mul, mul_inv_rev]
   simp only [mul_assoc]
 
 /-- The gauge equation forces the functional to be normalized at the unit. -/
@@ -288,7 +282,10 @@ noncomputable def IsGauge.twistEquiv (h : IsGauge σ τ v) : τ.Twist ≃ₐc[R]
     (by simp [CoalgHom.id_convConj_comp_id_convConj])
     (by simp [CoalgHom.id_convConj_comp_id_convConj]))).trans (Twist.equiv σ).symm
   map_mul' x y := (Twist.equiv σ).injective (by
-    simpa [CoalgHom.convConj_apply] using
+    have he (z : H) : (CoalgHom.id R H).convConj v z =
+        LinearMap.convConj v (CoalgHom.id R H : H →ₗ[R] H) z :=
+      DFunLike.congr_fun (CoalgHom.convConj_toLinearMap v (CoalgHom.id R H)) z
+    simpa [he] using
       h.convConj_mulCoalgHom (Twist.equiv τ x) (Twist.equiv τ y))
 
 @[simp]
