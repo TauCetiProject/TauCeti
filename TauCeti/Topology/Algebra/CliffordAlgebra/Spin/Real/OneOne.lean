@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.Real.OneOne
 public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Basic
 import TauCeti.RingTheory.RootsOfUnity.Basic
-import TauCeti.Topology.Algebra.Order.Archimedean
+import TauCeti.Topology.Algebra.Group.PositiveCharacterKernel
 
 /-!
 # The topology of `Spin(1, 1)`
@@ -220,24 +220,15 @@ theorem index_connectedComponentOfOne_realCliffordSpinGroup_one_one :
 
 
 /-- **Compact subgroups of `Spin(1, 1)` have rapidity zero.** If `ζ (cosh t + sinh t z)` lies in a
-compact subgroup `C` of `Spin(1, 1)`, then `t = 0`: the rapidities of the elements of `C` form a
-compact additive subgroup of `ℝ`, which is trivial (`AddSubgroup.eq_bot_of_isCompact`). -/
+compact subgroup `C` of `Spin(1, 1)`, then `t = 0`: the rapidity is a continuous homomorphism to
+`ℝ`, so it vanishes on `C` (`TauCeti.le_positiveCharacterKernel_of_isCompact`). -/
 theorem realCliffordSpinOneOneEquiv_symm_snd_eq_one_of_isCompact
     {C : Subgroup (realCliffordSpinGroup 1 1)}
     (hC : IsCompact (C : Set (realCliffordSpinGroup 1 1)))
     {x : realCliffordSpinGroup 1 1} (hx : x ∈ C) :
     (realCliffordSpinOneOneEquiv.symm x).2 = 1 := by
-  let f : realCliffordSpinGroup 1 1 →* Multiplicative ℝ :=
-    (MonoidHom.snd _ _).comp realCliffordSpinOneOneEquiv.symm.toMonoidHom
-  have hf : Continuous f :=
-    continuous_snd.comp realCliffordSpinOneOneContinuousMulEquiv.symm.continuous
-  have hH : IsCompact (Subgroup.toAddSubgroup' (C.map f) : Set ℝ) := by
-    have h : (Subgroup.toAddSubgroup' (C.map f) : Set ℝ) = Multiplicative.toAdd '' (f '' C) := by
-      ext a
-      simp [eq_comm]
-    rw [h]
-    exact (hC.image hf).image continuous_toAdd
-  have hmem := (Subgroup.mem_toAddSubgroup' _ (f x).toAdd).mpr (Subgroup.mem_map_of_mem f hx)
-  rwa [AddSubgroup.eq_bot_of_isCompact hH, AddSubgroup.mem_bot, toAdd_eq_zero] at hmem
+  simpa using mem_positiveCharacterKernel.1 (le_positiveCharacterKernel_of_isCompact hC hx)
+    ((ContinuousMonoidHom.snd _ _).comp
+      realCliffordSpinOneOneContinuousMulEquiv.symm.toContinuousMonoidHom)
 
 end CliffordAlgebra

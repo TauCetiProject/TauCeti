@@ -46,6 +46,7 @@ relations of the universal property.
 * `TauCeti.ExactStructure.QConstruction.opFunctor_comp_map` and
   `TauCeti.ExactStructure.QConstruction.unopFunctor_comp_map`: the identification commutes with
   the functors induced by conflation-exact functors.
+* `TauCeti.ExactStructure.QConstruction.mono`: every Q-morphism is a monomorphism.
 
 ## References
 
@@ -218,6 +219,26 @@ noncomputable def opIsoCat : IsoCat E.QConstruction E.op.QConstruction where
 @[expose, simps! functor inverse]
 noncomputable def opEquiv : E.QConstruction ≌ E.op.QConstruction :=
   (opIsoCat E).toEquivalence
+
+section Mono
+
+variable {E}
+
+/-- The reversed Q-morphism of a deflation is a monomorphism, because `opFunctor E` carries it to
+the Q-morphism of an inflation. -/
+instance mono_ofDeflation {X Y : C} (p : X ⟶ Y) (hp : E.IsDeflation p) :
+    Mono (ofDeflation p hp) := by
+  have : (opFunctor E).Faithful := (opEquiv E).faithful_functor
+  refine (opFunctor E).mono_of_mono_map ?_
+  rw [opFunctor_map_ofDeflation]
+  exact mono_ofInflation _ _
+
+/-- **Every Q-morphism is a monomorphism.** -/
+instance mono {X Y : E.QConstruction} (f : X ⟶ Y) : Mono f := by
+  obtain ⟨M, p, hp, i, hi, rfl⟩ := homMk_surjective (X := X.obj) (Y := Y.obj) f
+  exact ofDeflation_comp_ofInflation hp hi ▸ mono_comp (ofDeflation p hp) (ofInflation i hi)
+
+end Mono
 
 section Map
 

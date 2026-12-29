@@ -11,6 +11,7 @@ import TauCeti.Algebra.Order.GroupWithZero.PartialSups
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.BrownianMotion.FirstPassage
 import TauCeti.Probability.BrownianMotion.Regularity
+import TauCeti.Probability.BrownianMotion.Version
 import TauCeti.Probability.BrownianMotion.WienerMeasure
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Process.SkorokhodSpace.Donsker
@@ -27,9 +28,10 @@ the paths `t ↦ S ⌊n t⌋ / √n` converge in law to `σ B`, where `B` is a B
 topology. This file applies the mapping theorem to two functionals of the path.
 
 * The *running supremum* is continuous. So the paths `t ↦ max_{j ≤ ⌊n t⌋} S j / √n` converge in law
-  to the running supremum of `σ B`. At time `1`, where the law of the limit is known by the
-  reflection principle, `max_{j ≤ n} S j / √n` converges in law to `|Z|`, with `Z` a centred normal
-  variable of variance `σ²`. This is a theorem of Erdős and Kac.
+  to the running supremum of `σ B`. Jointly with the walk, they converge in law at any finite set of
+  times, as the paths of `B` are almost surely continuous. At time `1`, where the law of the limit
+  is known by the reflection principle, `max_{j ≤ n} S j / √n` converges in law to `|Z|`, with `Z` a
+  centred normal variable of variance `σ²`. This is a theorem of Erdős and Kac.
 * The *first-passage time* above a level `a` is almost surely continuous at `σ B`, unless
   `σ = a = 0`. So `T n / n` converges in law to the first-passage time of `σ B` above `a`, where
   `T n` is the first `j` with `S j / √n > a`, or `∞`. In the excluded case, almost surely the
@@ -43,6 +45,8 @@ In the namespace `ProbabilityTheory.iIndepFun`:
 
 * `tendstoInDistribution_stepPath_partialSups_brownian`: convergence in law of the running maxima,
   as càdlàg paths.
+* `tendstoInDistribution_inv_sqrt_mul_prodMk_partialSups`: joint convergence in law of the walk and
+  of its running maximum at finitely many times.
 * `tendstoInDistribution_inv_sqrt_mul_partialSups`: the theorem of Erdős and Kac.
 * `tendstoInDistribution_firstPassage_brownian`: convergence in law of the first-passage times.
 
@@ -79,6 +83,34 @@ theorem tendstoInDistribution_stepPath_partialSups_brownian {B : ℝ≥0 → Ω'
   simpa only [Function.comp_def, Cadlag.runningSup_stepPath] using
     (hξ.tendstoInDistribution_stepPath_brownian hident hL2 hB hZ).continuous_comp
       Cadlag.continuous_runningSup
+
+/-- **Joint limit of a random walk and of its running maximum at finitely many times.** Let `ξ` be
+independent identically distributed square-integrable real variables, and let `S j` be the centred
+sum `∑ i < j, ξ i - j 𝔼[ξ 0]`. For every finite set of times `t`, the pairs of `S ⌊n t⌋ / √n` and
+`max_{j ≤ ⌊n t⌋} S j / √n` converge jointly in distribution to the pairs of `σ B t` and
+`σ sup_{s ≤ t} B s`, where `σ²` is the variance of `ξ 0` and `B` is a Brownian motion. The paths of
+`B` must be almost surely continuous, as the limit involves their suprema. If the variance is `0`,
+both components of the limit are `0`. -/
+theorem tendstoInDistribution_inv_sqrt_mul_prodMk_partialSups {B : ℝ≥0 → Ω' → ℝ}
+    (hξ : iIndepFun ξ P) (hident : ∀ i, IdentDistrib (ξ i) (ξ 0) P P) (hL2 : MemLp (ξ 0) 2 P)
+    (hB : IsBrownianReal B P') (J : Finset ℝ≥0) :
+    TendstoInDistribution (fun (n : ℕ) ω (t : J) ↦
+        ((√n)⁻¹ * (∑ i ∈ Finset.range ⌊n * (t : ℝ≥0)⌋₊, ξ i ω - ⌊n * (t : ℝ≥0)⌋₊ * P[ξ 0]),
+          (√n)⁻¹ * partialSups (fun j ↦ ∑ i ∈ Finset.range j, ξ i ω - j * P[ξ 0])
+            ⌊n * (t : ℝ≥0)⌋₊)) atTop
+      (fun ω (t : J) ↦
+        (√(Var[ξ 0; P]) * B t ω, √(Var[ξ 0; P]) * ⨆ s : Iic (t : ℝ≥0), B s ω))
+      (fun _ ↦ P) P' := by
+  obtain ⟨W, -, hWc, -, hW, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
+  let Z (ω : Ω') : Cadlag ℝ := .ofContinuous ⟨fun t ↦ √(Var[ξ 0; P]) * W t ω, by fun_prop⟩
+  have h := (hξ.tendstoInDistribution_stepPath_brownian hident hL2 hW.toIsPreBrownianReal (Z := Z)
+    fun _ ↦ .of_forall fun _ ↦ by simp [Z]).cadlag_eval_prodMk_runningSup (J := J) fun t _ ↦
+      .of_forall fun ω ↦ (Cadlag.mem_range_ofContinuous.1 (mem_range_self _)).continuousAt
+  refine h.congr (fun n ↦ .of_forall fun ω ↦ funext fun t ↦ ?_) ?_
+  · simp [partialSups_const_mul₀]
+  · filter_upwards [hWB] with ω hω
+    ext t : 1
+    simp [Z, Cadlag.runningSup_apply, sSup_image', hω, Real.mul_iSup_of_nonneg]
 
 /-- **Erdős–Kac theorem for the maximum of a random walk.** Let `ξ` be independent identically
 distributed square-integrable real variables, and let `S j` be the centred sum

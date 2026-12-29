@@ -18,8 +18,9 @@ convergence of letters (`TauCeti.Topology.FreeGroup.InfiniteReducedWord`). This 
 finitely many, but at least two, generators this is a geometrically finite convergence action, all
 of whose points are conical.
 
-For finitely many generators this space is a model of the Gromov boundary of the free group. That
-identification is not formalized here.
+This space is a model of the Gromov boundary of the free group. The identification is
+`Group.Generators.homeomorphGromovBoundary` in
+`TauCeti.Geometry.Group.Hyperbolic.Boundary.FreeGroup`.
 
 If an infinite reduced word starts with the letters `x₀, x₁, …`, then multiplication by the inverse
 of `x₀ ⋯ xₙ₋₁` deletes the first `n` letters. An infinite reduced word that differs from the first

@@ -8,13 +8,17 @@ module
 public import TauCeti.Geometry.Symplectic.Annulus.BoundaryInterpolation
 public import TauCeti.Geometry.Symplectic.Annulus.Strip.Normalization
 public import Mathlib.Geometry.Manifold.Diffeomorph
+public import TauCeti.Topology.Instances.AddCircle.Annulus
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
-import Mathlib.Analysis.Calculus.TangentCone.Real
+import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Data.Set.InjOnUnion
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.LinearAlgebra.Determinant.Prod
+import TauCeti.Topology.Algebra.Module.Determinant
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
-import TauCeti.Topology.Instances.AddCircle.Annulus
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Lifts of diffeomorphisms of the closed annulus
@@ -36,12 +40,23 @@ strip.
   preserving each boundary line. No `C^n` regularity is required; a `C^n` map, `1 ≤ n`, with
   this property restricts to a lift of a `C^n` diffeomorphism of the closed annulus preserving
   each boundary circle.
+* `TauCeti.stripReflectionCLE`: the reflection `TauCeti.stripReflection` `(x, y) ↦ (-x, y)` of the
+  plane, as a continuous linear equivalence.
 
 ## Main results
 
 * `TauCeti.IsStripDiffeomorph.comp`: these maps are closed under composition.
 * `TauCeti.IsStripDiffeomorph.congr`: the predicate depends only on the restriction to the strip,
   among maps commuting with the deck translations and differentiable at the points of the strip.
+* `TauCeti.IsStripDiffeomorph.symm`: the inverse of a homeomorphism of the plane with this property
+  has it too.
+* `TauCeti.fderivWithin_comp_stripReflection`: the chain rule within the strip for composites with
+  the reflection `TauCeti.stripReflection`.
+* `TauCeti.strictMono_fst_apply_mk_zero_of_det_fderivWithin_pos`: a map of the strip into itself
+  preserving the line `y = 0`, with positive Jacobian determinant along it, is strictly increasing
+  along that line.
+* `TauCeti.IsStripDiffeomorph.det_fderiv_pos`: a map with this property whose derivative is
+  continuous on the strip has positive Jacobian determinant there.
 * `TauCeti.isStripDiffeomorph_stripBoundaryInterpolation`: the boundary interpolation of two
   circle lifts with positive derivative is such a map.
 * `TauCeti.isStripDiffeomorph_heightConj`: so is, after an affine change of the height, a
@@ -97,13 +112,130 @@ theorem IsStripDiffeomorph.congr (hf : IsStripDiffeomorph f)
   mapsTo := hf.mapsTo.congr h.symm
   injOn := hf.injOn.congr h.symm
   isInvertible p hp := by
-    have hS := (uniqueDiffOn_univ (E := ℝ)).prod uniqueDiffOn_Icc_zero_one p hp
+    have hS := uniqueDiffOn_univ_prod_Icc_zero_one p hp
     rw [← (hgd p hp).fderivWithin hS, fderivWithin_congr h (h hp),
       (differentiableAt_of_isInvertible_fderiv (hf.isInvertible p hp)).fderivWithin hS]
     exact hf.isInvertible p hp
   surjOn := hf.surjOn.congr h.symm
   snd_mk_zero x := by rw [h ⟨mem_univ x, left_mem_Icc.2 zero_le_one⟩, hf.snd_mk_zero]
   snd_mk_one x := by rw [h ⟨mem_univ x, right_mem_Icc.2 zero_le_one⟩, hf.snd_mk_one]
+
+/-- The inverse of a homeomorphism of the plane satisfying `TauCeti.IsStripDiffeomorph` satisfies
+`TauCeti.IsStripDiffeomorph`. -/
+theorem IsStripDiffeomorph.symm {e : ℝ × ℝ ≃ₜ ℝ × ℝ} (he : IsStripDiffeomorph e) :
+    IsStripDiffeomorph e.symm := by
+  have hmaps : MapsTo e.symm (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1) := fun p hp ↦ by
+    obtain ⟨q, hq, rfl⟩ := he.surjOn hp
+    simpa using hq
+  have hdeck : ∀ p : ℝ × ℝ, e (p.1 + 1, p.2) = ((e p).1 + 1, (e p).2) := fun ⟨a, b⟩ ↦ by
+    simpa [Prod.ext_iff] using he.add_int (a, b) 1
+  refine ⟨⟨fun p k ↦ ?_, hmaps, e.symm.injective.injOn, fun p hp ↦ ?_⟩, fun p hp ↦ ?_,
+    snd_symm_apply_of_mapsTo_line one_ne_zero hdeck he.snd_mk_zero,
+    snd_symm_apply_of_mapsTo_line one_ne_zero hdeck he.snd_mk_one⟩
+  · rw [e.symm_apply_eq, he.add_int, e.apply_symm_apply]
+  · -- The inverse function theorem, with the inverse `e.symm` already given.
+    obtain ⟨L, hL⟩ := he.isInvertible _ (hmaps hp)
+    have hd := (differentiableAt_of_isInvertible_fderiv (he.isInvertible _ (hmaps hp))).hasFDerivAt
+    rw [← hL] at hd
+    rw [(hd.of_local_left_inverse e.symm.continuous.continuousAt
+      (.of_forall e.apply_symm_apply)).fderiv]
+    exact ⟨L.symm, rfl⟩
+  · exact ⟨e p, he.mapsTo hp, e.symm_apply_apply p⟩
+
+/-- The reflection `TauCeti.stripReflection` `(x, y) ↦ (-x, y)` of the plane, as a continuous linear
+equivalence. -/
+def stripReflectionCLE : (ℝ × ℝ) ≃L[ℝ] ℝ × ℝ :=
+  (ContinuousLinearEquiv.neg ℝ).prodCongr (.refl ℝ ℝ)
+
+/-- As a map, `TauCeti.stripReflectionCLE` is the reflection `TauCeti.stripReflection`. -/
+@[simp]
+theorem coe_stripReflectionCLE : ⇑stripReflectionCLE = stripReflection ℝ := by
+  ext p <;> simp [stripReflectionCLE]
+
+/-- The derivative within the strip `ℝ × [0, 1]` of the composite of a map with the reflection
+`TauCeti.stripReflection`. -/
+theorem fderivWithin_comp_stripReflection {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {F : ℝ × ℝ → E} {p : ℝ × ℝ} :
+    fderivWithin ℝ (F ∘ stripReflection ℝ) (univ ×ˢ Icc 0 1) p =
+      (fderivWithin ℝ F (univ ×ˢ Icc 0 1) (stripReflection ℝ p)).comp
+        (stripReflectionCLE : ℝ × ℝ →L[ℝ] ℝ × ℝ) := by
+  by_cases hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1
+  · have h := stripReflectionCLE.comp_right_fderivWithin (f := F) (s := univ ×ˢ Icc 0 1)
+      (by simpa using uniqueDiffOn_univ_prod_Icc_zero_one p hp)
+    simpa using h
+  -- Off the closed strip, both derivatives within the strip vanish by convention.
+  have hc : closure (univ ×ˢ Icc (0 : ℝ) 1) = univ ×ˢ Icc 0 1 :=
+    ((isClosed_univ (X := ℝ)).prod isClosed_Icc).closure_eq
+  rw [fderivWithin_zero_of_notMem_closure (by rwa [hc]),
+    fderivWithin_zero_of_notMem_closure (by simpa [hc] using hp), ContinuousLinearMap.zero_comp]
+
+/-- A map `F` of the strip into itself which maps the line `y = 0` into itself, and has positive
+Jacobian determinant within the strip at every point of that line (so `F` is differentiable within
+the strip there), is strictly increasing along the line `y = 0`. -/
+theorem strictMono_fst_apply_mk_zero_of_det_fderivWithin_pos {F : ℝ × ℝ → ℝ × ℝ}
+    (hFS : MapsTo F (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1)) (h₀ : ∀ x : ℝ, (F (x, 0)).2 = 0)
+    (hdet : ∀ x : ℝ, 0 < (fderivWithin ℝ F (univ ×ˢ Icc 0 1) (x, 0)).det) :
+    StrictMono fun x : ℝ ↦ (F (x, 0)).1 := by
+  -- Where `F` is not differentiable, its derivative is `0` by convention, with determinant `0`.
+  have hF (x : ℝ) : DifferentiableWithinAt ℝ F (univ ×ˢ Icc 0 1) (x, 0) := by
+    by_contra h
+    have hx := hdet x
+    simp [fderivWithin_zero_of_not_differentiableWithinAt h, ContinuousLinearMap.det] at hx
+  have hmem (x : ℝ) : ((x, 0) : ℝ × ℝ) ∈ univ ×ˢ Icc (0 : ℝ) 1 := by simp
+  have hderiv (x : ℝ) : ∃ a, 0 < a ∧ HasDerivAt (fun x ↦ (F (x, 0)).1) a x := by
+    have hx := (hF x).hasFDerivWithinAt
+    set A := fderivWithin ℝ F (univ ×ˢ Icc 0 1) (x, 0) with hA
+    have hline : HasDerivAt (fun x ↦ F (x, 0)) (A (1, 0)) x :=
+      hx.comp_hasDerivAt x ((hasDerivAt_id x).prodMk (hasDerivAt_const x 0)) (.of_forall hmem)
+    -- The line `y = 0` is invariant, so the differential preserves the horizontal direction.
+    have h10 : (A (1, 0)).2 = 0 := by
+      have h : HasDerivAt (fun x ↦ (F (x, 0)).2) (A (1, 0)).2 x := hline.snd
+      simp only [h₀] at h
+      exact h.unique (hasDerivAt_const x 0)
+    -- The strip lies above the line `y = 0`, so the inward normal does not point downwards.
+    have h01 : 0 ≤ (A (0, 1)).2 := by
+      have hmin : IsLocalMinOn (fun p ↦ (F p).2) (univ ×ˢ Icc 0 1) (x, 0) :=
+        IsMinOn.isLocalMinOn fun p hp ↦ by simpa [h₀] using (hFS hp).2.1
+      refine hmin.hasFDerivWithinAt_nonneg hx.snd (mem_posTangentConeAt_of_segment_subset ?_)
+      exact (convex_univ.prod (convex_Icc 0 1)).segment_subset (hmem x) (by simp)
+    have hpos := hdet x
+    rw [← hA, ContinuousLinearMap.det, LinearMap.det_finTwoProd] at hpos
+    simp only [ContinuousLinearMap.coe_coe, h10, zero_mul, sub_zero] at hpos
+    exact ⟨_, pos_of_mul_pos_left hpos h01, hline.fst⟩
+  choose a ha hFa using hderiv
+  exact strictMono_of_deriv_pos fun x ↦ (hFa x).deriv.symm ▸ ha x
+
+/-- **Lifts preserve orientation.** A map of the plane satisfying `TauCeti.IsStripDiffeomorph`, with
+derivative continuous on the strip, has positive Jacobian determinant on the strip. -/
+theorem IsStripDiffeomorph.det_fderiv_pos (hf : IsStripDiffeomorph f)
+    (hc : ContinuousOn (fderiv ℝ f) (univ ×ˢ Icc 0 1)) {p : ℝ × ℝ}
+    (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) : 0 < (fderiv ℝ f p).det := by
+  have hS := uniqueDiffOn_univ_prod_Icc_zero_one
+  have hc' : ContinuousOn (fun q ↦ (fderiv ℝ f q).det) (univ ×ˢ Icc 0 1) :=
+    ContinuousLinearMap.continuous_det.comp_continuousOn hc
+  have hne {q : ℝ × ℝ} (hq : q ∈ univ ×ˢ Icc (0 : ℝ) 1) : (fderiv ℝ f q).det ≠ 0 :=
+    ((ContinuousLinearMap.isInvertible_iff_isUnit_det _).1 (hf.isInvertible q hq)).ne_zero
+  -- The determinant vanishes nowhere on the connected strip, so it has constant sign there.
+  obtain hpos | hneg := (isPreconnected_univ.prod isPreconnected_Icc).forall_lt_or_forall_lt
+    continuousOn_const hc' fun q hq ↦ (hne hq).symm
+  · exact hpos p hp
+  -- If it is negative, the composite of `f` with the reflection `R (x, y) = (-x, y)` has positive
+  -- determinant, but carries the deck translation to its inverse.
+  have hdetR : (stripReflectionCLE : ℝ × ℝ →L[ℝ] ℝ × ℝ).det = -1 := by
+    rw [ContinuousLinearMap.det, LinearMap.det_finTwoProd]
+    simp
+  have h := strictMono_fst_apply_mk_zero_of_det_fderivWithin_pos (F := f ∘ stripReflection ℝ)
+    (hf.mapsTo.comp mapsTo_stripReflection) (fun x ↦ by simpa using hf.snd_mk_zero (-x))
+    (fun x ↦ ?_) (zero_lt_one (α := ℝ))
+  · have h' := congrArg Prod.fst (hf.add_int (-1, 0) 1)
+    simp only [comp_apply, stripReflection_apply, neg_zero] at h
+    simp only [Int.cast_one, Prod.mk_add_mk, neg_add_cancel, add_zero, Prod.fst_add] at h'
+    linarith
+  · have hx : ((x, 0) : ℝ × ℝ) ∈ univ ×ˢ Icc (0 : ℝ) 1 := by simp
+    have hRx := mapsTo_stripReflection hx
+    rw [fderivWithin_comp_stripReflection, (differentiableAt_of_isInvertible_fderiv
+      (hf.isInvertible _ hRx)).fderivWithin (hS _ hRx), ContinuousLinearMap.det_comp, hdetR]
+    linarith [hneg _ hRx]
 
 /-- **Extension by the identity.** Let `f` be a map of the plane, `C^n` on the strip `ℝ × [0, 1]`,
 `1 ≤ n`, restricting to a lift of a diffeomorphism of the closed annulus, and equal to the identity

@@ -52,7 +52,10 @@ These are the dimension-shifting steps of inductive arguments on vanishing deriv
 such as Leray's acyclicity theorem.
 
 The composition comparison is computed on arbitrary chosen resolutions by
-`Functor.rightDerivedCompIso_app_injectiveResolution`. Its special case with the identity as the
+`Functor.rightDerivedCompIso_app_injectiveResolution`. It is natural in `G` and `H` for pairs of
+transformations compatible with the given isomorphisms `F ⋙ G ≅ H ⋙ F'`
+(`Functor.app_rightDerived_obj_comp_rightDerivedCompIso_hom_app`).
+Its special case with the identity as the
 outer functor, `RⁿF ≅ H' ⋙ RⁿF''` for `F ≅ H' ⋙ F''`, is `Functor.rightDerivedPrecompIso`; in
 degree zero it is compatible with the canonical maps `F ⟶ R⁰F` and `F'' ⟶ R⁰F''`
 (`Functor.toRightDerivedZero_app_comp_rightDerivedPrecompIso_hom_app`).
@@ -534,6 +537,62 @@ theorem rightDerivedCompIso_app_injectiveResolution {X : C} (I : InjectiveResolu
   exact ((Category.assoc _ _ _).trans <| whisker_eq _ <| (Category.assoc _ _ _).trans <|
       whisker_eq _ <| (Category.assoc _ _ _).trans <| whisker_eq _ (Category.assoc _ _ _)).trans
     ((Category.assoc _ _ _).symm.trans (eq_whisker (G.map_comp _ _).symm _))
+
+variable {G₁ G₂ : D ⥤ D'} [G₁.Additive] [G₁.PreservesHomology]
+  [G₂.Additive] [G₂.PreservesHomology] {H₁ H₂ : C ⥤ C'} [H₁.Additive]
+  [H₁.PreservesInjectiveObjects] [H₁.PreservesHomology] [H₂.Additive]
+  [H₂.PreservesInjectiveObjects] [H₂.PreservesHomology]
+
+/-- The comparison `Rⁿ F ⋙ G ≅ H ⋙ Rⁿ F'` of `Functor.rightDerivedCompIso` is natural in the exact
+functors `G` and `H` when the latter preserve injectives. Natural transformations `G₁ ⟶ G₂` and
+`H₁ ⟶ H₂` that are compatible with the isomorphisms
+`F ⋙ Gᵢ ≅ Hᵢ ⋙ F'` are compatible with the comparisons of the derived functors.
+
+For the left-derived analogue with projective resolutions and isomorphisms
+`F ⋙ Uᵢ ≅ Gᵢ` for homology-preserving additive functors `Uᵢ`, see
+`Functor.leftDerivedCompIso_naturality_right`.
+
+Adapted from Richard Eager's unpublished Lean formalization of Grassmannians. -/
+@[reassoc]
+theorem app_rightDerived_obj_comp_rightDerivedCompIso_hom_app (e₁ : F ⋙ G₁ ≅ H₁ ⋙ F')
+    (e₂ : F ⋙ G₂ ≅ H₂ ⋙ F') (α : G₁ ⟶ G₂) (β : H₁ ⟶ H₂)
+    (h : ∀ X, α.app (F.obj X) ≫ e₂.hom.app X = e₁.hom.app X ≫ F'.map (β.app X)) (n : ℕ) (X : C) :
+    α.app ((F.rightDerived n).obj X) ≫ (F.rightDerivedCompIso G₂ H₂ F' e₂ n).hom.app X =
+      (F.rightDerivedCompIso G₁ H₁ F' e₁ n).hom.app X ≫ (F'.rightDerived n).map (β.app X) := by
+  let I := injectiveResolution X
+  let φ := (NatTrans.mapHomologicalComplex β (ComplexShape.up ℕ)).app I.cocomplex
+  have hφ := InjectiveResolution.isoRightDerivedObj_inv_naturality (β.app X)
+    (H₁.mapInjectiveResolution I) (H₂.mapInjectiveResolution I) φ (by
+      rw [mapInjectiveResolution_ι_f_zero, mapInjectiveResolution_ι_f_zero]
+      dsimp only [φ, NatTrans.mapHomologicalComplex_app_f]
+      exact β.naturality _) F' n
+  have h₁ := congrArg Iso.hom (F.rightDerivedCompIso_app_injectiveResolution G₁ H₁ F' e₁ I n)
+  have h₂ := congrArg Iso.hom (F.rightDerivedCompIso_app_injectiveResolution G₂ H₂ F' e₂ I n)
+  simp only [Iso.trans_hom, mapIso_hom, Iso.symm_hom, Iso.app_inv] at h₁ h₂
+  have hα := NatTrans.app_homology_comp_mapHomologicalComplexCompHomologyFunctorIso_inv_app
+    (ComplexShape.up ℕ) n α ((F.mapHomologicalComplex _).obj I.cocomplex)
+  -- The comparison of complexes is `e₁`, respectively `e₂`, in every degree.
+  have hK : (NatTrans.mapHomologicalComplex α (ComplexShape.up ℕ)).app
+      ((F.mapHomologicalComplex _).obj I.cocomplex) ≫
+        (comparisonComplexIso F G₂ H₂ F' e₂ I.cocomplex).hom =
+      (comparisonComplexIso F G₁ H₁ F' e₁ I.cocomplex).hom ≫
+        (F'.mapHomologicalComplex _).map φ := by
+    ext j
+    simpa only [φ, comparisonComplexIso, mapHomologicalComplex_obj_X, comp_obj, Iso.trans_hom,
+      Iso.app_hom, Iso.symm_hom, Iso.app_inv, HomologicalComplex.comp_f,
+      NatTrans.mapHomologicalComplex_app_f,
+      mapHomologicalComplexCompIso_hom_app_f, mapHomologicalComplexCompIso_inv_app_f,
+      Iso.refl_inv, NatTrans.id_app, Category.comp_id, Category.assoc, mapHomologicalComplex_map_f,
+      Category.id_comp] using h (I.cocomplex.X j)
+  have hK' := congrArg (HomologicalComplex.homologyFunctor D' (ComplexShape.up ℕ) n).map hK
+  simp only [comparisonComplexIso, map_comp] at hK'
+  refine (whisker_eq _ h₂).trans (Eq.trans ?_ (eq_whisker h₁ _).symm)
+  refine (α.naturality_assoc _ _).symm.trans ?_
+  simp only [Category.assoc]
+  refine whisker_eq _ ?_
+  refine ((reassoc_of% hα) _).trans (whisker_eq _ ?_)
+  refine ((reassoc_of% hK') _).trans
+    ((whisker_eq _ hφ.symm).trans (Category.assoc _ _ _).symm)
 
 /-- The derived composition comparison in degree zero commutes with the augmentation
 maps from the underived functors. -/

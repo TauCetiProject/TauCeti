@@ -126,20 +126,20 @@ theorem HasWeakConjWirtingerDerivOn.contDiffOn_one_of_linear_of_holderOnWith {u 
       hK.isBounded
     obtain ⟨_, hb'⟩ := HolderOnWith.exists_holderOnWith_of_le ⟨_, hCb⟩ (min_le_left _ _)
       hK.isBounded
-    obtain ⟨_, hau⟩ := (ContinuousLinearMap.mul ℂ ℂ).exists_holderOnWith_comp₂_of_isCompact hK hγ
-      ha' hu'
-    obtain ⟨_, hbc⟩ := (ContinuousLinearMap.mul ℂ ℂ).exists_holderOnWith_comp₂_of_isCompact hK hγ
-      hb' hc'
+    obtain ⟨_, hau⟩ := (ContinuousLinearMap.mul ℂ ℂ).exists_holderOnWith_comp₂_of_isBounded
+      hK.isBounded ha' hu'
+    obtain ⟨_, hbc⟩ := (ContinuousLinearMap.mul ℂ ℂ).exists_holderOnWith_comp₂_of_isBounded
+      hK.isBounded hb' hc'
     exact ⟨_, (hau.add hbc).neg.congr fun z _ ↦ by simp⟩
   obtain ⟨h1, h2, h3⟩ := h.contDiffOn_one_of_holderOnWith hγ hγ1 hu hgH
   exact ⟨h1, fun z hz ↦ by rw [h2 z hz]; ring, h3⟩
 
 /-- **Pulled-back coefficients are Hölder.** Let `f` be holomorphic on an open set `Ω` and `c` be
-`α`-Hölder on the compact subsets of a set `U`, for some `α > 0`. On every compact `K ⊆ Ω` that
+`α`-Hölder on the compact subsets of a set `U`. On every compact `K ⊆ Ω` that
 `f` maps into `U`, the coefficient `\overline{f'} c(f)` of the equation pulled back along `f` is
 `min α 1`-Hölder. -/
 theorem exists_holderOnWith_conj_deriv_mul_comp {f c : ℂ → ℂ} {Ω U K : Set ℂ} (hΩ : IsOpen Ω)
-    (hf : DifferentiableOn ℂ f Ω) {α : ℝ≥0} (hα : 0 < α)
+    (hf : DifferentiableOn ℂ f Ω) {α : ℝ≥0}
     (hc : ∀ K ⊆ U, IsCompact K → ∃ C, HolderOnWith C α c K) (hKΩ : K ⊆ Ω) (hK : IsCompact K)
     (hKU : MapsTo f K U) :
     ∃ C, HolderOnWith C (min α 1) (fun t ↦ conj (deriv f t) * c (f t)) K := by
@@ -155,8 +155,8 @@ theorem exists_holderOnWith_conj_deriv_mul_comp {f c : ℂ → ℂ} {Ω U K : Se
   -- `\overline{f'}` is Lipschitz on `K`, since `f'` is holomorphic
   obtain ⟨Cd, hCd⟩ := (((hf.deriv hΩ).contDiffOn hΩ (n := 1)).locallyLipschitzOn_of_isOpen
     hΩ).exists_holderOnWith_of_isCompact (min_le_right α 1) hK hKΩ
-  obtain ⟨C, hC⟩ := (ContinuousLinearMap.mul ℂ ℂ).exists_holderOnWith_comp₂_of_isCompact hK
-    (lt_min hα one_pos) (Complex.conjLIE.lipschitzWith.comp_holderOnWith hCd) hcf'
+  obtain ⟨C, hC⟩ := (ContinuousLinearMap.mul ℂ ℂ).exists_holderOnWith_comp₂_of_isBounded
+    hK.isBounded (Complex.conjLIE.lipschitzWith.comp_holderOnWith hCd) hcf'
   exact ⟨C, hC.congr fun t _ ↦ by simp⟩
 
 end TauCeti

@@ -20,10 +20,11 @@ A field-valued object of a pseudofunctor on schemes is a field together with an 
 spectrum. The point set identifies two such objects if their restrictions to a common field
 extension are isomorphic. Transitivity uses a common overfield of the two witness fields over the
 field of the middle object. A strong transformation induces a function on point sets, and
-invertible modifications induce equal functions. A strong transformation which is fully faithful
-over the spectrum of every field is injective on point sets, and one which is essentially surjective
-over the spectrum of every field is surjective. For stacks this is the carrier of the
-underlying topological space.
+invertible modifications induce equal functions. A point lies in the image precisely when
+its representative belongs to the essential image after a field extension. A strong transformation
+which is fully faithful over the spectrum of every field is injective on point sets, and one which
+is essentially surjective over the spectrum of every field is surjective. For stacks this is the
+carrier of the underlying topological space.
 
 For a fixed field `k`, sending the isomorphism class of an object over `Spec k` to the point it
 represents gives the map `π₀ X(Spec k) → |X|`, `SchPseudofunctor.pointOfObject`, where
@@ -395,6 +396,25 @@ theorem pointSetMap_bijective_of_isEquivalence {Y : SchPseudofunctor.{u}} (f : X
     [∀ S, (f.app S).toFunctor.IsEquivalence] : Function.Bijective (pointSetMap f) :=
   ⟨pointSetMap_injective f fun _ _ ↦ ⟨inferInstance, inferInstance⟩,
     pointSetMap_surjective_of_essSurj f fun _ _ ↦ inferInstance⟩
+
+/-- A point lies in the image of a strong transformation exactly when its representative
+belongs to the essential image after some field extension. -/
+theorem toPoint_mem_range_pointSetMap_iff_exists_essImage (f : X ⟶ Y)
+    (y : Y.FieldValuedObject) :
+    y.toPoint ∈ Set.range (pointSetMap f) ↔
+      ∃ (L : Type u) (_ : Field L) (j : y.K →+* L),
+        (f.app (.mk (op (Spec (.of L))))).toFunctor.essImage (y.restrict j) := by
+  constructor
+  · rintro ⟨p, hp⟩
+    obtain ⟨x, rfl⟩ := FieldValuedObject.toPoint_surjective _ p
+    rw [pointSetMap_toPoint, FieldValuedObject.toPoint_eq_iff,
+      FieldValuedObject.related_iff] at hp
+    obtain ⟨L, _, i, j, ⟨e⟩⟩ := hp
+    exact ⟨L, inferInstance, j, x.restrict i,
+      ⟨f.naturalityObjIso (Spec.map (CommRingCat.ofHom i)).op.toLoc x.obj ≪≫ e⟩⟩
+  · rintro ⟨L, _, j, hj⟩
+    rw [← y.toPoint_extend j]
+    exact toPoint_mem_range_pointSetMap_of_essImage f (y.extend j) hj
 
 /-- **The image.** A point of `X` is the image of an isomorphism class of objects over `Spec k`
 exactly when it has a field-valued representative whose field of definition is isomorphic to

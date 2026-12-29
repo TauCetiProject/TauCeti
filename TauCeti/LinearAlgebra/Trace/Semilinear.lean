@@ -10,16 +10,22 @@ import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
-# Traces under semilinear equivalences
+# Traces and semilinear maps
 
 A linear equivalence preserves traces (`LinearMap.trace_conj'`). A semilinear equivalence
 `j : M ≃ₛₗ[σ] M'` twists them by `σ`: if endomorphisms `T` of `M` and `T'` of `M'` are related by
 `T' j = j T`, then `tr T' = σ (tr T)`. For a conjugate-linear equivalence of complex vector
 spaces, such as charge conjugation of spinors, the traces are complex conjugate.
 
+For a `σ`-semilinear map `F : M → M'` that need not be bijective, the same formula holds if `M` is
+finite free, the range of `F` spans `M'`, and `M` and `M'` have the same rank, over commutative
+rings or, more generally, if the target semiring has the Orzech property.
+
 ## Main results
 
 * `LinearEquiv.trace_eq_map_trace`: `tr T' = σ (tr T)` when `T' j = j T`.
+* `LinearMap.trace_eq_map_of_comp_eq`: `tr g = σ (tr f)` when `g F = F f` for a `σ`-semilinear map
+  `F` with spanning range from a finite free module to a module of the same rank.
 * `LinearMap.trace_comp_comp_of_involutive`: `tr (K ∘ f ∘ K) = σ (tr f)` for a `σ`-semilinear
   involution `K`.
 -/
@@ -53,6 +59,22 @@ theorem trace_eq_map_trace (j : M ≃ₛₗ[σ] M') {T : M →ₗ[R] M} {T' : M'
 end LinearEquiv
 
 namespace LinearMap
+
+open Module in
+/-- **Traces of intertwined endomorphisms.** Let `R` and `S` be commutative semirings, and let `S`
+have the Orzech property, as each commutative ring has. Let `F : M → M'` be a `σ`-semilinear map
+from a finite free `R`-module to an `S`-module of the same rank, and let the range of `F` span `M'`.
+If `F` intertwines an endomorphism `f` of `M` with an endomorphism `g` of `M'`, then the trace of
+`g` is the image under `σ` of the trace of `f`. -/
+theorem trace_eq_map_of_comp_eq {R S M M' : Type*} [CommSemiring R] [CommSemiring S]
+    [OrzechProperty S] {σ : R →+* S} [AddCommMonoid M] [Module R M] [Module.Free R M]
+    [Module.Finite R M] [AddCommMonoid M'] [Module S M'] {F : M →ₛₗ[σ] M'}
+    (hF : Submodule.span S (Set.range F) = ⊤) (hrank : finrank R M = finrank S M')
+    {f : M →ₗ[R] M} {g : M' →ₗ[S] M'} (h : ∀ x, g (F x) = F (f x)) :
+    trace S M' g = σ (trace R M f) := by
+  let b := Free.chooseBasis R M
+  obtain ⟨c, -, hc⟩ := b.exists_basis_toMatrix_eq_map hF hrank h
+  rw [trace_eq_matrix_trace S c, hc, trace_eq_matrix_trace R b, AddMonoidHom.map_trace]
 
 variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {σ : R →+* R}
   [RingHomInvPair σ σ]

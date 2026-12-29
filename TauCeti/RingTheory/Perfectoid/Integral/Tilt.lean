@@ -341,9 +341,7 @@ theorem exists_associated_untilt_pow_natCast :
   obtain ⟨t, ht⟩ := exists_associated_untilt_natCast (p := p) (A := A)
   obtain ⟨s, rfl⟩ := (frobeniusEquiv (PreTilt A p) p).surjective t
   rw [_root_.frobeniusEquiv_apply, frobenius_def, map_pow] at ht
-  exact ⟨s, ht, .of_span_singleton_pow_eq hp.out.ne_zero <| le_antisymm
-    (span_singleton_le_span_singleton.mpr ht.symm.dvd)
-    (span_singleton_le_span_singleton.mpr ht.dvd)⟩
+  exact ⟨s, ht, .span_singleton_of_pow_mem (mem_span_singleton.mpr ht.symm.dvd)⟩
 
 /-- **The sharp map preserves the Jacobson radical.** If `e` lies in the Jacobson radical of the
 tilt of an integral perfectoid ring `A`, then `e♯` lies in the Jacobson radical of `A`. -/

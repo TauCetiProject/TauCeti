@@ -47,6 +47,7 @@ a Golay automorphism `σ`, and `ξ` for Conway's isometry of the standard sextet
 * `TauCeti.Sporadic.Co0.normalClosure_singleton_eq_top_of_mem_monomialSubgroup`: such an isometry
   normally generates `Co₀`.
 * `TauCeti.Sporadic.Co0.instIsPerfect`: `Co₀` is perfect, and hence so is `Co₁`.
+* `TauCeti.Sporadic.Co0.det_eq_one`: every isometry of the Leech lattice has determinant one.
 * `TauCeti.Sporadic.Co1.eq_top_of_normal_of_mem_map_monomialSubgroup`: a normal subgroup of `Co₁`
   containing a nontrivial element of the image of the monomial subgroup is `⊤`.
 * `TauCeti.Sporadic.Co1.eq_top_of_normal_of_smul_eq`,
@@ -291,6 +292,12 @@ instance instIsPerfect : Group.IsPerfect Co0 := by
   refine eq_top_of_normal_of_monomialHom_mem (p := SemidirectProduct.inr σ) ?_ (by simpa using hσ)
   rwa [monomialHom_apply, SemidirectProduct.left_inr, map_one, one_mul,
     SemidirectProduct.right_inr]
+
+/-- **Every isometry of the Leech lattice has determinant one**, since `Co₀` is perfect. -/
+@[simp]
+theorem det_eq_one (e : Co0) : Isometry.det leechLattice e = 1 :=
+  MonoidHom.mem_ker.mp (Group.Abelianization.commutator_le_ker (Isometry.det leechLattice)
+    Group.IsPerfect.mem_commutator)
 
 end Co0
 

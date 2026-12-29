@@ -31,6 +31,10 @@ vanishing on `F₀` from its values on a basis of `F₁`
 `F₁` the line spanned by a vector `v` with `f v = 1`, the projection onto `F₀` is
 `w ↦ w - f w • v` (`Submodule.projection_ker_span_singleton_apply`).
 
+A linear map on `M` that takes values in the range of an injective linear map `j` on a direct
+summand agrees there with `j ∘ f` for a linear map `f` on `M`: lift it through `j` on the summand
+and extend the lift to `M` (`Submodule.exists_forall_apply_eq_of_isComplemented`).
+
 Moving a map `f : α → M` by multiples of a vector `d` which lies on none of its secant lines keeps
 it injective (`TauCeti.injective_sub_smul`). This is the algebraic step of projecting along a
 direction `d`: every map `x ↦ f x - a x • d`, for instance the projection `f - φ (f) • d` along `d`,
@@ -58,6 +62,8 @@ remains injective.
   onto `p` along `q` and onto `q` along `p` are complementary idempotents.
 * `Submodule.projection_apply_eq_of_mem_of_sub_mem`: if `s ∈ p` and `v - s ∈ q`, the projection
   of `v` onto `p` along `q` is `s`.
+* `Submodule.projection_mem_of_le`: if `q ≤ q'` and `IsCompl p q`, projecting onto `p` along `q`
+  maps `q'` into itself.
 * `Submodule.projection_map_apply_of_mem`: an additive homomorphism preserving the two
   summands commutes with the projections.
 * `Submodule.apply_eq_sum_repr_projectionOnto`: a linear map vanishing on `F₀` is determined by
@@ -70,6 +76,8 @@ remains injective.
   linear form `f` gives `c • r` with `f w = c * f r`.
 * `Submodule.comap_subtype_le_map_projectionOnto`: the part of a submodule `N` lying in `F₀` lies
   in the projection of `N` onto `F₀`.
+* `Submodule.exists_forall_apply_eq_of_isComplemented`: a linear map that takes values in the range
+  of an injection `j` on a direct summand agrees there with `j ∘ f` for some linear map `f`.
 * `LinearMap.apply_linearProjOfIsCompl`: composed with the injection `i`, the projection
   `LinearMap.linearProjOfIsCompl` onto the domain of `i` is the projection onto the range of `i`.
 * `TauCeti.injective_sub_smul`: `x ↦ f x - a x • d` is injective when no secant of `f` is a
@@ -245,6 +253,12 @@ theorem projection_apply_eq_of_mem_of_sub_mem {p q : Submodule R V} (h : IsCompl
     _ = s := by
       rw [map_add, projection_apply_of_mem_right _ hu, projection_apply_of_mem_left _ hs, zero_add]
 
+/-- If `q ≤ q'`, the projection onto `p` along `q` maps `q'` into itself, since
+`x - π x ∈ q ≤ q'`. -/
+theorem projection_mem_of_le {p q q' : Submodule R V} (h : IsCompl p q) (hq : q ≤ q')
+    {x : V} (hx : x ∈ q') : p.projection q h x ∈ q' :=
+  (sub_mem_iff_right q' hx).mp (hq (sub_projection_mem h x))
+
 /-- An additive homomorphism sending each summand into the corresponding summand
 commutes with the projections onto the first summands. -/
 theorem projection_map_apply_of_mem {R S M N : Type*} [Ring R] [Ring S]
@@ -302,6 +316,22 @@ theorem comap_subtype_le_map_projectionOnto {S : Type*} [Semiring S] [Module S R
     [IsScalarTower S R V] {F₀ F₁ : Submodule R V} (h : IsCompl F₀ F₁) (N : Submodule S V) :
     N.comap (F₀.subtype.restrictScalars S) ≤ N.map ((F₀.projectionOnto F₁ h).restrictScalars S) :=
   fun z hz ↦ ⟨z, hz, by simp⟩
+
+/-- **Lifting maps along an injection from a direct summand.** Let `W` be a complemented submodule
+of `M` and `j : P → N` an injective linear map. A linear map `g : M → N` that takes values in the
+range of `j` on `W` agrees on `W` with `j ∘ f` for a linear map `f : M → P`. -/
+theorem exists_forall_apply_eq_of_isComplemented {R M N P : Type*} [Ring R]
+    [AddCommGroup M] [Module R M] [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R P]
+    {W : Submodule R M} (hW : IsComplemented W) {j : P →ₗ[R] N}
+    (hj : Function.Injective j) {g : M →ₗ[R] N} (hg : ∀ w ∈ W, g w ∈ LinearMap.range j) :
+    ∃ f : M →ₗ[R] P, ∀ w ∈ W, j (f w) = g w := by
+  -- Lift `g` on `W` through `j` and extend the lift from the complemented submodule `W` to `M`.
+  have hgW (w : W) : (g ∘ₗ W.subtype) w ∈ LinearMap.range j := hg w w.property
+  obtain ⟨f, hf⟩ := LinearMap.surjective_comp_subtype_of_isComplemented hW
+    ((g ∘ₗ W.subtype).codLift j hj hgW)
+  refine ⟨f, fun w hw ↦ ?_⟩
+  have h := LinearMap.congr_fun (LinearMap.comp_codLift (g ∘ₗ W.subtype) j hj hgW) ⟨w, hw⟩
+  rwa [← hf] at h
 
 end Submodule
 

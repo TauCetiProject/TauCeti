@@ -55,8 +55,7 @@ theorem IsExpansive.topologicalPressure_eq_netPressureEntourage {T : Equiv.Perm 
     (hε : 0 < ε) (hεδ : ε ≤ δ) :
     topologicalPressure T φ = netPressureEntourage T φ {p | dist p.1 p.2 ≤ ε} :=
   topologicalPressure_eq_netPressureEntourage_of_window Metric.uniformity_basis_dist
-    (Metric.uniformity_basis_dist_le.mem_of_mem hε)
-    (fun x ↦ neg_le_iff_add_nonneg.1 (φ.neg_norm_le_apply x)) fun _ hη ↦
+    (Metric.uniformity_basis_dist_le.mem_of_mem hε) fun _ hη ↦
       let ⟨N, hN⟩ := (h.mono hεδ).exists_window hT hT' hη
       ⟨2 * N, pressureNetSum_le_pressureNetSum_add_of_window T
         (fun x ↦ neg_le_iff_add_nonneg.1 (φ.neg_norm_le_apply x)) hN⟩
@@ -69,8 +68,7 @@ theorem IsPositivelyExpansive.topologicalPressure_eq_netPressureEntourage {T : Y
     (h : IsPositivelyExpansive T δ) (hT : Continuous T) (φ : C(Y, ℝ)) (hε : 0 < ε) (hεδ : ε ≤ δ) :
     topologicalPressure T φ = netPressureEntourage T φ {p | dist p.1 p.2 ≤ ε} :=
   topologicalPressure_eq_netPressureEntourage_of_window Metric.uniformity_basis_dist
-    (Metric.uniformity_basis_dist_le.mem_of_mem hε)
-    (fun x ↦ neg_le_iff_add_nonneg.1 (φ.neg_norm_le_apply x)) fun _ hη ↦
+    (Metric.uniformity_basis_dist_le.mem_of_mem hε) fun _ hη ↦
       let ⟨N, hN⟩ := (h.mono hεδ).exists_window hT hη
       ⟨N, pressureNetSum_le_pressureNetSum_add_of_forward_window T
         (fun x ↦ neg_le_iff_add_nonneg.1 (φ.neg_norm_le_apply x)) hN⟩

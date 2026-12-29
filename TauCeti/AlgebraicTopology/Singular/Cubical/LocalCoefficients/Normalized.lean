@@ -154,9 +154,9 @@ theorem boundary_ofCube_mem_degenerate {n : ℕ} {c : SingularCube X (n + 1)}
     exact Submodule.zero_mem _
   · refine Submodule.sub_mem _ (ofSubcube_mem_degenerate ?_ a) (ofSubcube_mem_degenerate ?_ a)
     · rw [comp_face_id]
-      exact isDegenerate_face_of_ne hi hij 0
-    · rw [comp_face_id]
       exact isDegenerate_face_of_ne hi hij 1
+    · rw [comp_face_id]
+      exact isDegenerate_face_of_ne hi hij 0
 
 /-- The degenerate chains form a subcomplex. -/
 theorem degenerate_le_comap_boundary (n : ℕ) :
@@ -318,10 +318,10 @@ theorem boundary_ofCube {n : ℕ} (c : SingularCube X (n + 1))
     (a : L.obj (FundamentalGroupoid.mk (c 0))) :
     boundary L n (ofCube L c a) =
       ∑ i : Fin (n + 1), ((-1 : ℤ) ^ (i : ℕ)) •
-        (ofCube L (c.comp (face i 0 (ContinuousMap.id _)))
-            (L.map (pathClass c 0 (face i 0 (ContinuousMap.id _) 0)) a) -
-          ofCube L (c.comp (face i 1 (ContinuousMap.id _)))
-            (L.map (pathClass c 0 (face i 1 (ContinuousMap.id _) 0)) a)) := by
+        (ofCube L (c.comp (face i 1 (ContinuousMap.id _)))
+            (L.map (pathClass c 0 (face i 1 (ContinuousMap.id _) 0)) a) -
+          ofCube L (c.comp (face i 0 (ContinuousMap.id _)))
+            (L.map (pathClass c 0 (face i 0 (ContinuousMap.id _) 0)) a)) := by
   rw [ofCube_apply, boundary_mk, TwistedCubicalChain.boundary_ofCube]
   simp only [TwistedCubicalChain.ofSubcube_apply, ofCube_apply, ← Submodule.mkQ_apply, map_sum,
     map_zsmul, map_sub]

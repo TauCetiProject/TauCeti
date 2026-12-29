@@ -23,6 +23,7 @@ import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.TensorProduct.Lift
 import TauCeti.Algebra.Module.Projective.Schanuel
 import TauCeti.Algebra.Module.SpanRank
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.LinearAlgebra.Span.Pi
 import TauCeti.RingTheory.Ideal.IsPrincipal
@@ -68,6 +69,8 @@ Splitting off these summands one at a time shows that `M` is free.
   rank one over a local ring is spanned by one element of any spanning set.
 * `TauCeti.IsLocalRing.exists_basis_forall_mem_of_span_eq_top`: every spanning set of a finite flat
   module over a local ring contains a basis.
+* `Set.Nonempty.exists_span_range_eq_of_finrank_le`: choose a generating family of prescribed
+  size from a nonempty set whose finite flat span has rank at most that size.
 * `TauCeti.IsLocalRing.exists_basis_of_linearIndependent_residue_coord`: a family of `n`
   elements of a free module of rank `n` whose coordinates have linearly independent residues is a
   basis.
@@ -196,6 +199,26 @@ theorem exists_basis_forall_mem_of_span_eq_top [Module.Finite R M] [Module.Flat 
   refine ⟨b.reindex (Fintype.equivFinOfCardEq (Module.finrank_eq_card_basis b).symm), fun i ↦ ?_⟩
   rw [Module.Basis.reindex_apply, hb]
   exact (a _).property
+
+open Submodule Set Function in
+/-- A nonempty set whose span over a local ring is finite flat of rank at most `n` contains
+a family of `n` elements with the same span, allowing repetitions. -/
+theorem _root_.Set.Nonempty.exists_span_range_eq_of_finrank_le {s : Set M} (hs : s.Nonempty)
+    [Module.Finite R (span R s)] [Module.Flat R (span R s)]
+    {n : ℕ} (h : Module.finrank R (span R s) ≤ n) :
+    ∃ v : Fin n → M, range v ⊆ s ∧ span R (range v) = span R s := by
+  obtain ⟨x, hx⟩ := hs
+  obtain ⟨b, hb⟩ := exists_basis_forall_mem_of_span_eq_top
+    (span_span_coe_preimage (R := R) (s := s))
+  have hspan := b.span_range_coe
+  let v := Function.extend (Fin.castLEEmb h) (fun i ↦ (b i : M)) (fun _ ↦ x)
+  have hsub : range v ⊆ s :=
+    (Set.range_extend_subset _ _ _).trans
+      (union_subset (range_subset_iff.mpr hb) (image_subset_iff.mpr fun _ _ ↦ hx))
+  refine ⟨v, hsub, le_antisymm (span_mono hsub) (hspan.ge.trans (span_mono ?_))⟩
+  unfold v
+  rw [Set.range_extend (Fin.castLEEmb h).injective]
+  exact subset_union_left
 
 /-- **A family with linearly independent residues is a basis.** If `M` has a basis `b` indexed by
 `ι`, and `v` is a family of `|ι|` elements whose coordinates in `b`, read in the residue field,

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenPartialHomeomorph
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LocallyRepresented
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Prod
 
 /-!
@@ -23,8 +23,9 @@ commutes with the restriction of local homology
 (`TauCeti.localHomologyCrossLeft_comp_localHomologyMap`, and
 `TauCeti.localHomologyCrossLeft_comp_localHomologyMap_prodMap_id` for the second factor alone),
 commutes with the isomorphisms of open partial homeomorphisms of `N`
-(`TauCeti.localHomologyCrossLeft_comp_localHomologyIso_hom`), and is bijective when
-`o` is a local orientation and `y` has a chart
+(`TauCeti.localHomologyCrossLeft_comp_localHomologyIso_hom`), carries locally represented families
+of classes to locally represented families (`TauCeti.IsLocallyRepresentedAt.crossLeft`), and is
+bijective when `o` is a local orientation and `y` has a chart
 (`TauCeti.bijective_localHomologyCrossLeft`).
 
 ## References
@@ -115,6 +116,28 @@ lemma localHomologyCrossLeft_localHomologyRestriction
     localHomologyRestriction_refl, ConcreteCategory.id_apply] at h
   rw [localHomologyCrossLeft_apply, ← h, ← ConcreteCategory.comp_apply,
     localHomologyRestriction_comp]
+
+/-- **The local cross product with a fixed class preserves locally represented families.** If a
+family `α` of local homology classes of `N` along `p` is locally represented at `y₀`, so is the
+family `o × α` along `y ↦ (x, p y)`. -/
+theorem IsLocallyRepresentedAt.crossLeft [T2Space M] [T2Space N] {Y : Type*} [TopologicalSpace Y]
+    {p : Y → N} {k : ℕ} {α : ∀ y, (localHomology (A := ModuleCat.{0} ℤ)
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) {p y} k : ModuleCat.{0} ℤ)} {y₀ : Y}
+    (h : IsLocallyRepresentedAt (ModuleCat.of ℤ (ULift.{0} ℤ)) p k α y₀)
+    (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) m) :
+    IsLocallyRepresentedAt (ModuleCat.of ℤ (ULift.{0} ℤ)) (fun y ↦ (x, p y)) (m + k)
+      (fun y ↦ localHomologyCrossLeft x o k (p y) (α y)) y₀ := by
+  obtain ⟨U, hU, β, hβ⟩ := isLocallyRepresentedAt_def.1 h
+  -- The class `o × β` lives along `{x} × U`; it extends to a neighbourhood of this set.
+  obtain ⟨V, hV, γ, hγ⟩ := exists_mem_nhdsSet_localHomologyRestriction_eq _ (m + k)
+    (localHomologyCross {x} U m k (o ⊗ₜ β))
+  refine isLocallyRepresentedAt_def.2 ⟨V, mem_nhdsSet_iff_forall.1 hV _
+    (mk_mem_prod (mem_singleton x) (mem_of_mem_nhds hU)), γ, hβ.mono fun y ⟨hyU, hy⟩ ↦ ?_⟩
+  have hxy : ({(x, p y)} : Set (M × N)) ⊆ {x} ×ˢ U :=
+    singleton_subset_iff.2 (mk_mem_prod (mem_singleton x) hyU)
+  refine ⟨subset_of_mem_nhdsSet hV (singleton_subset_iff.1 hxy), ?_⟩
+  rw [← hy, localHomologyCrossLeft_localHomologyRestriction x o k hyU, ← hγ,
+    localHomologyRestriction_comp_apply]
 
 /-- **Naturality of the local cross product with a fixed class.** For `f : M → M'` with
 `f⁻¹(x') ⊆ {x}` and `g : N → N'` with `g⁻¹(y') ⊆ {y}`, the cross product with `o` followed by the
