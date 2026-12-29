@@ -88,8 +88,8 @@ variable {K : Type*} [Field K]
 
 /-- The variables other than `t` are `x` and `y`. -/
 private theorem range_castSucc_two : Set.range (Fin.castSucc : Fin 2 → Fin 3) = {2}ᶜ := by
-  ext i
-  fin_cases i <;> simp
+  have hlast : Fin.last 2 = (2 : Fin 3) := by decide
+  rw [← Fin.succAbove_last, Fin.range_succAbove, hlast]
 
 /-- A polynomial in `x, y, t` that does not involve `t` is determined by its value at `t = 0`. -/
 private theorem rename_killCompl_of_degreeOf_eq_zero {H : MvPolynomial (Fin 3) K}
@@ -376,13 +376,6 @@ end Deformation
 
 section Reduction
 
-/-- The values of an automorphism on the variables are not constant. -/
-private theorem totalDegree_algEquiv_X_pos {K : Type*} [Field K]
-    (α : MvPolynomial (Fin 2) K ≃ₐ[K] MvPolynomial (Fin 2) K) (i : Fin 2) :
-    0 < (α (X i)).totalDegree := by
-  obtain ⟨j, hj⟩ := α.exists_coeff_single_apply_X_ne_zero i
-  exact Nat.lt_of_succ_le (by simpa using le_totalDegree (mem_support_iff.2 hj))
-
 private theorem homogeneousComponent_algEquiv_X_ne_zero {K : Type*} [Field K]
     (α : MvPolynomial (Fin 2) K ≃ₐ[K] MvPolynomial (Fin 2) K) (i : Fin 2) :
     homogeneousComponent (α (X i)).totalDegree (α (X i)) ≠ 0 :=
@@ -413,7 +406,7 @@ private theorem exists_aeval_topForm_eq_zero {K : Type*} [Field K]
     refine hl.trans_le (Finset.sup_le fun d hd ↦ le_trans ?_ (hfn d hd))
     rw [weight_eq_sum, sum_fintype _ _ (by simp)]
     exact Finset.sum_le_sum fun i _ ↦
-      Nat.le_mul_of_pos_right _ (hw i ▸ totalDegree_algEquiv_X_pos α i)
+      Nat.le_mul_of_pos_right _ (hw i ▸ α.totalDegree_apply_X_pos i)
   have hα1 : aeval (fun i ↦ α (X i)) = α.toAlgHom := algHom_ext fun i ↦ by simp
   have hαf : aeval (fun i ↦ α (X i)) f = X l := by simp [hα1, hf]
   have htop := weightedHomogeneousComponent_aeval_of_weight_le (w := (1 : Fin 2 → ℕ)) (v := w)
@@ -432,7 +425,7 @@ private theorem exists_leadingForm_eq_of_isAlgClosed {K : Type*} [Field K] [IsAl
       homogeneousComponent (α (X 1)).totalDegree (α (X 1)) =
         C r * homogeneousComponent (α (X 0)).totalDegree (α (X 0)) ^ m := by
   obtain ⟨w, hw⟩ : ∃ w : Fin 2 → ℕ, ∀ i, w i = (α (X i)).totalDegree := ⟨_, fun _ ↦ rfl⟩
-  have hw0 (i) : 0 < w i := hw i ▸ totalDegree_algEquiv_X_pos α i
+  have hw0 (i) : 0 < w i := hw i ▸ α.totalDegree_apply_X_pos i
   obtain ⟨l, n, hn, hne, hzero⟩ := exists_aeval_topForm_eq_zero hα hw
   simp only [← hw] at h ⊢
   -- The exponents `m = deg (α y) / g` and `n = deg (α x) / g`, for `g` the greatest common divisor.
@@ -493,8 +486,8 @@ theorem existsUnique_totalDegree_sub_C_mul_pow_lt (hα : α ∉ affineSubgroup (
     (h : (α (X 0)).totalDegree ≤ (α (X 1)).totalDegree) :
     ∃! μr : kˣ × ℕ, 0 < μr.2 ∧
       (α (X 1) - C (μr.1 : k) * α (X 0) ^ μr.2).totalDegree < (α (X 1)).totalDegree := by
-  have h0 := totalDegree_algEquiv_X_pos α 0
-  have h1 := totalDegree_algEquiv_X_pos α 1
+  have h0 := α.totalDegree_apply_X_pos 0
+  have h1 := α.totalDegree_apply_X_pos 1
   have hne := homogeneousComponent_algEquiv_X_ne_zero α
   obtain ⟨r, m, hm, hr⟩ := exists_leadingForm_eq hα h
   have hr0 : r ≠ 0 := by
