@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.Continuous.TensorProduct
 public import TauCeti.RepresentationTheory.Continuous.Transport
 public import TauCeti.LinearAlgebra.Span.FiniteRange
 import Mathlib.Analysis.InnerProductSpace.ProdL2
-import TauCeti.RepresentationTheory.Continuous.Prod
+import TauCeti.RepresentationTheory.Continuous.WithLpProd
 
 /-!
 # The representative ring of a monoid with a topology
@@ -22,9 +22,11 @@ finite-dimensional continuous representation of `G`. Their span
 this file is that the span is far more than a subspace: it is a `*`-subalgebra,
 `TauCeti.representativeStarSubalgebra`.
 
-Three constructions supply the three closure properties, and each is a statement about
+Four constructions supply the four closure properties, and each is a statement about
 representations rather than about functions:
 
+* the **direct sum** of two representations adds their matrix coefficients
+  (`TauCeti.IsRepresentative.add`), so the span consists of representative functions;
 * the **trivial** representation on `𝕜` gives the constants
   (`TauCeti.isRepresentative_one`);
 * the **tensor product** of two representations multiplies their matrix coefficients
@@ -49,13 +51,13 @@ definition. Requiring the carrier to be an inner product space is no restriction
 either: over `𝕜` every finite-dimensional space admits an inner product, and every functional on it
 is `⟪·, w⟫` for some `w`, so pairing with a functional produces no function beyond these.
 
-No unitarity is required, of `𝓡(G)` or of any lemma about it: none of the three closure properties
-uses it, `π ⊗ ρ` and the conjugate of `π` being available for an arbitrary continuous `π`. The
-unitary case is used for Schur orthogonality and Peter-Weyl. Preservation of unitarity is recorded
-with each of the three constructions
-(`ContRepresentation.IsUnitary.tprod`, `OrthonormalBasis.isUnitary_conjugate`,
-`ContRepresentation.IsUnitary.congr`); on a *compact* group the distinction is empty
-anyway, since Haar averaging unitarizes.
+No unitarity is required, of `𝓡(G)` or of any lemma about it: none of the four closure properties
+uses it, `π ⊕ ρ`, `π ⊗ ρ` and the conjugate of `π` being available for arbitrary continuous `π` and
+`ρ`. The unitary case is used for Schur orthogonality and Peter-Weyl. Preservation of unitarity is
+recorded with each of the constructions (`ContRepresentation.IsUnitary.withLpProd`,
+`ContRepresentation.IsUnitary.tprod`, `OrthonormalBasis.isUnitary_conjugate`,
+`ContRepresentation.IsUnitary.congr`); on a *compact* group the distinction is empty anyway, since
+Haar averaging unitarizes.
 
 Neither `TauCeti.IsRepresentative` nor `TauCeti.representativeSubmodule` exposes its
 implementation. What downstream arguments need of them is supplied by
@@ -233,16 +235,14 @@ theorem IsRepresentative.add {a b : C(G, 𝕜)} (ha : IsRepresentative a)
     (hb : IsRepresentative b) : IsRepresentative (a + b) := by
   obtain ⟨n, π, hπ, v, w, rfl⟩ := ha
   obtain ⟨m, ρ, hρ, v', w', rfl⟩ := hb
-  -- The direct sum, on the `ℓ²` product of the two spaces.
-  let e := (WithLp.prodContinuousLinearEquiv 2 𝕜 (EuclideanSpace 𝕜 (Fin n))
-    (EuclideanSpace 𝕜 (Fin m))).symm
-  have h : matrixCoeff π hπ v w + matrixCoeff ρ hρ v' w' =
-      matrixCoeff (e.congr (π.prod ρ))
-        (ContinuousLinearEquiv.continuous_congr e (π.continuous_prod ρ hπ hρ))
-        (e (v, v')) (e (w, w')) := by
+  have h : Continuous (π.withLpProd 2 ρ) := continuous_clm_apply.2 <|
+    continuous_withLpProd_apply (fun _ ↦ hπ.clm_apply continuous_const)
+      fun _ ↦ hρ.clm_apply continuous_const
+  have hadd : matrixCoeff π hπ v w + matrixCoeff ρ hρ v' w' =
+      matrixCoeff (π.withLpProd 2 ρ) h (WithLp.toLp 2 (v, v')) (WithLp.toLp 2 (w, w')) := by
     ext g
-    simp [e, matrixCoeff_apply]
-  rw [h]
+    simp [matrixCoeff_apply]
+  rw [hadd]
   exact isRepresentative_matrixCoeff _ _ _ _
 
 /-- **The elements of `𝓡(G)` are the representative functions**: every linear combination of matrix
@@ -255,8 +255,9 @@ theorem mem_representativeSubmodule_iff {f : C(G, 𝕜)} :
   | zero => exact isRepresentative_zero 𝕜 G
   | add f₁ f₂ _ _ h₁ h₂ => exact h₁.add h₂
   | smul c f _ hf =>
-    obtain ⟨n, π, hπ, v, w, rfl⟩ := hf
-    exact ⟨n, π, hπ, v, c • w, (matrixCoeff_smul_right π hπ v c w).symm⟩
+    obtain ⟨n, π, hπ, v, w, rfl⟩ := isRepresentative_iff.1 hf
+    rw [← matrixCoeff_smul_right]
+    exact isRepresentative_matrixCoeff _ _ _ _
 
 /-- **A product of representative functions is representative**: the product of a matrix coefficient
 of `π` and one of `ρ` is a matrix coefficient of `π ⊗ ρ`. -/

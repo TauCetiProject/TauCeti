@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.Compact.Convolution
 public import TauCeti.RepresentationTheory.Continuous.Representative
 public import TauCeti.RepresentationTheory.Continuous.RightRegular
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
-import TauCeti.RepresentationTheory.Compact.UnitaryModel
 import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 
 /-!
@@ -52,8 +51,6 @@ quietly assume the theorem it serves.
   representation, at a vector independent of the eigenvector.
 * `TauCeti.isRepresentative_smul_convolutionCLM_of_mem_eigenspace`: consequently it is a
   representative function.
-* `TauCeti.convolutionCLM_toLp_mem_representativeSubmodule`: `k * f` lies in the representative ring
-  `𝓡(G)` for every continuous `k` and every `f` in `𝓡(G)`.
 * `TauCeti.convolutionCLM_mem_representativeSubmodule_of_mem_iSup_eigenspace`: convolving a finite
   sum of eigenvectors gives an element of the representative ring `𝓡(G)`.
 * `TauCeti.convolutionCLM_mem_closure_representativeSubmodule`: for a symmetric kernel, `k * f`
@@ -214,16 +211,6 @@ theorem isRepresentative_smul_convolutionCLM_of_mem_eigenspace (k : C(G, 𝕜)) 
   obtain ⟨y, hy⟩ := exists_smul_convolutionCLM_eq_star_matrixCoeff k hμ
   rw [hy f hf]
   exact (isRepresentative_matrixCoeff _ _ _ _).star
-
-/-- **The representative ring absorbs convolution on the left**: `k * f` lies in `𝓡(G)` for every
-continuous `k` and every `f` in `𝓡(G)`. -/
-theorem convolutionCLM_toLp_mem_representativeSubmodule (k : C(G, 𝕜)) {f : C(G, 𝕜)}
-    (hf : f ∈ representativeSubmodule 𝕜 G) :
-    convolutionCLM k (ContinuousMap.toLp 2 (haarProb G) 𝕜 f) ∈ representativeSubmodule 𝕜 G := by
-  obtain ⟨n, π, hπ, hu, v, w, rfl⟩ :=
-    isRepresentative_iff_exists_isUnitary.1 (mem_representativeSubmodule_iff.1 hf)
-  rw [ContRepresentation.convolutionCLM_toLp_matrixCoeff hπ hu]
-  exact matrixCoeff_mem_representativeSubmodule π hπ _ _
 
 /-- **Convolving a finite sum of eigenvectors lies in the representative ring `𝓡(G)`.** Each
 nonzero eigenvalue contributes a matrix coefficient, and the zero eigenspace contributes

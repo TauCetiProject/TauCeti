@@ -287,9 +287,10 @@ theorem integral_convolutionCLM_toLp_smul {E : Type*} [NormedAddCommGroup E] [No
         integral_integral_swap_of_hasCompactSupport hcont (.of_compactSpace _)
     _ = ∫ z, k z • ∫ y, f y • F (z * y) ∂(haarProb G) ∂(haarProb G) := by
         refine integral_congr_ae (.of_forall fun z ↦ ?_)
-        beta_reduce
-        rw [← integral_smul, ← integral_mul_left_eq_self _ z]
-        simp [mul_smul]
+        -- Substitute `x = z * y` in the inner integral.
+        simpa only [inv_mul_cancel_left, mul_smul, integral_smul] using
+          (integral_mul_left_eq_self (μ := haarProb G)
+            (fun x ↦ (k z * f (z⁻¹ * x)) • F x) z).symm
 
 /-- The error of an approximation of `f` by `k * f`, when the kernel `k` has unit mass: the average
 against `k` of the increments of `f`. -/

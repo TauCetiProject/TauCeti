@@ -30,7 +30,9 @@ idempotent `e_S` attached to a finite set `S` of irreducible types.
 
 ## Main statements
 
-* `Representation.IsContinuousGFinite.dual_integratedAction_apply`: the defining property.
+* `Representation.IsContinuousGFinite.dual_integratedAction_apply`,
+  `Representation.IsContinuousGFinite.integratedAction_apply_eq_iff`: the defining property, and
+  that it determines `a · v`.
 * `Representation.IsContinuousGFinite.integratedAction_apply_of_intertwines`: along an intertwiner
   from a finite-dimensional normed representation the action is the Bochner integral
   `ContRepresentation.integratedOperator`.
@@ -71,8 +73,6 @@ private theorem dual_map_integratedOperator {E : Type*} [NormedAddCommGroup E] [
   rw [integratedOperator_apply]
   simpa [hT] using h.symm
 
--- The dual of a vector space separates points: equality of vectors is checked below on functionals,
--- through `Module.eval_apply_injective`.
 /-- The weak integral of `a g • ρ g v` exists. -/
 private theorem exists_dual_apply_eq (hρ : ρ.IsContinuousGFinite) (a : C(G, 𝕜)) (v : V) :
     ∃ u : V, ∀ f : Module.Dual 𝕜 V, f u = ∫ g, a g * f (ρ g v) ∂haarProb G := by
@@ -87,32 +87,49 @@ private theorem dual_weakIntegral (hρ : ρ.IsContinuousGFinite) (a : C(G, 𝕜)
     (f : Module.Dual 𝕜 V) : f (hρ.weakIntegral a v) = ∫ g, a g * f (ρ g v) ∂haarProb G :=
   (hρ.exists_dual_apply_eq a v).choose_spec f
 
+/-- The weak integral is determined by its pairings, since the dual of a vector space separates
+points. -/
+private theorem weakIntegral_eq_iff (hρ : ρ.IsContinuousGFinite) {a : C(G, 𝕜)} {v u : V} :
+    hρ.weakIntegral a v = u ↔
+      ∀ f : Module.Dual 𝕜 V, f u = ∫ g, a g * f (ρ g v) ∂haarProb G := by
+  refine ⟨?_, fun h ↦ Module.eval_apply_injective 𝕜 <| LinearMap.ext fun f ↦ ?_⟩
+  · rintro rfl
+    exact hρ.dual_weakIntegral a v
+  · rw [Module.Dual.eval_apply, Module.Dual.eval_apply, dual_weakIntegral, h]
+
 private theorem integrable_dual_apply (hρ : ρ.IsContinuousGFinite) (a : C(G, 𝕜)) (v : V)
     (f : Module.Dual 𝕜 V) : Integrable (fun g ↦ a g * f (ρ g v)) (haarProb G) :=
   integrable_continuousMap G ⟨_, a.continuous.mul (hρ.continuous_dual_apply f v)⟩
 
 /-- **The integrated action** `a · v = ∫ g, a g • ρ g v` of `C(G, 𝕜)` on a continuous locally finite
 representation of a compact group. The integral is characterized by its pairing with linear
-functionals, `Representation.IsContinuousGFinite.dual_integratedAction_apply`. -/
+functionals, `Representation.IsContinuousGFinite.integratedAction_apply_eq_iff`. -/
 noncomputable def integratedAction (hρ : ρ.IsContinuousGFinite) :
     C(G, 𝕜) →ₗ[𝕜] Module.End 𝕜 V :=
   LinearMap.mk₂ 𝕜 hρ.weakIntegral
-    (fun a b v ↦ Module.eval_apply_injective 𝕜 <| LinearMap.ext fun f ↦ by
+    (fun a b v ↦ hρ.weakIntegral_eq_iff.2 fun f ↦ by
       simp [dual_weakIntegral, add_mul,
         integral_add (hρ.integrable_dual_apply a v f) (hρ.integrable_dual_apply b v f)])
-    (fun c a v ↦ Module.eval_apply_injective 𝕜 <| LinearMap.ext fun f ↦ by
+    (fun c a v ↦ hρ.weakIntegral_eq_iff.2 fun f ↦ by
       simp [dual_weakIntegral, mul_assoc, integral_const_mul])
-    (fun a v w ↦ Module.eval_apply_injective 𝕜 <| LinearMap.ext fun f ↦ by
+    (fun a v w ↦ hρ.weakIntegral_eq_iff.2 fun f ↦ by
       simp [dual_weakIntegral, mul_add,
         integral_add (hρ.integrable_dual_apply a v f) (hρ.integrable_dual_apply a w f)])
-    (fun c a v ↦ Module.eval_apply_injective 𝕜 <| LinearMap.ext fun f ↦ by
+    (fun c a v ↦ hρ.weakIntegral_eq_iff.2 fun f ↦ by
       simp [dual_weakIntegral, mul_left_comm _ c, integral_const_mul])
 
 /-- **The integrated action is the weak integral** of `a g • ρ g v`. -/
 theorem dual_integratedAction_apply (hρ : ρ.IsContinuousGFinite) (a : C(G, 𝕜)) (v : V)
     (f : Module.Dual 𝕜 V) :
-    f (hρ.integratedAction a v) = ∫ g, a g * f (ρ g v) ∂haarProb G :=
-  hρ.dual_weakIntegral a v f
+    f (hρ.integratedAction a v) = ∫ g, a g * f (ρ g v) ∂haarProb G := by
+  rw [integratedAction, LinearMap.mk₂_apply, dual_weakIntegral]
+
+/-- **The integrated action is characterized by its pairings** with linear functionals: `a · v` is
+the only vector `u` with `f u = ∫ g, a g * f (ρ g v)` for every `f`. -/
+theorem integratedAction_apply_eq_iff (hρ : ρ.IsContinuousGFinite) {a : C(G, 𝕜)} {v u : V} :
+    hρ.integratedAction a v = u ↔
+      ∀ f : Module.Dual 𝕜 V, f u = ∫ g, a g * f (ρ g v) ∂haarProb G := by
+  rw [integratedAction, LinearMap.mk₂_apply, weakIntegral_eq_iff]
 
 /-- **The integrated action on a finite-dimensional model** is the operator-valued Bochner integral:
 `a · T x = T (π(a) x)` for `T` intertwining `π` with `ρ`. -/
@@ -121,16 +138,13 @@ theorem integratedAction_apply_of_intertwines (hρ : ρ.IsContinuousGFinite) {E 
     [SMulCommClass ℝ 𝕜 E] {π : ContRepresentation 𝕜 G E} (hπ : Continuous π) {T : E →ₗ[𝕜] V}
     (hT : ∀ g x, T (π g x) = ρ g (T x)) (a : C(G, 𝕜)) (x : E) :
     hρ.integratedAction a (T x) = T (π.integratedOperator hπ a x) :=
-  Module.eval_apply_injective 𝕜 <| LinearMap.ext fun f ↦ by
-    rw [Module.Dual.eval_apply, Module.Dual.eval_apply, dual_integratedAction_apply,
-      dual_map_integratedOperator hπ hT]
+  hρ.integratedAction_apply_eq_iff.2 (dual_map_integratedOperator hπ hT a x)
 
 /-- **Naturality**: intertwiners commute with the integrated action. -/
 theorem map_integratedAction (hρ : ρ.IsContinuousGFinite) (hσ : σ.IsContinuousGFinite)
     (φ : ρ.IntertwiningMap σ) (a : C(G, 𝕜)) (v : V) :
     φ (hρ.integratedAction a v) = hσ.integratedAction a (φ v) :=
-  Module.eval_apply_injective 𝕜 <| LinearMap.ext fun f ↦ by
-    rw [Module.Dual.eval_apply, Module.Dual.eval_apply, dual_integratedAction_apply]
+  .symm <| hσ.integratedAction_apply_eq_iff.2 fun f ↦ by
     simpa [φ.isIntertwining] using hρ.dual_integratedAction_apply a v (f ∘ₗ φ.toLinearMap)
 
 /-- **Convolution acts as composition.** -/
@@ -149,7 +163,8 @@ theorem integratedAction_apply_comm (hρ : ρ.IsContinuousGFinite) {a : C(G, �
   obtain ⟨n, π, hπ, T, hT, x, rfl⟩ := hρ.exists_model v
   rw [← hT, hρ.integratedAction_apply_of_intertwines hπ hT,
     hρ.integratedAction_apply_of_intertwines hπ hT, ← hT]
-  exact congr(T ($(integratedOperator_comp π hπ ha g) x))
+  simpa only [ContinuousLinearMap.comp_apply] using
+    congr(T ($(integratedOperator_comp π hπ ha g) x))
 
 /-! ### The action of the Hecke algebra -/
 
@@ -164,6 +179,8 @@ noncomputable def heckeAction (hρ : ρ.IsContinuousGFinite) :
   map_mul' a b := by
     rw [CompactHeckeAlgebra.toContinuousMap_mul, integratedAction_convolutionCLM_toLp]
 
+/-- The action of the Hecke algebra is the integrated action of the underlying continuous functions.
+This is not a `simp` lemma: `heckeAction` is multiplicative, `integratedAction` is only linear. -/
 theorem heckeAction_eq_integratedAction (hρ : ρ.IsContinuousGFinite)
     (a : CompactHeckeAlgebra 𝕜 G) :
     hρ.heckeAction a = hρ.integratedAction (CompactHeckeAlgebra.toContinuousMap 𝕜 G a) :=
@@ -175,11 +192,28 @@ theorem dual_heckeAction_apply (hρ : ρ.IsContinuousGFinite) (a : CompactHeckeA
     f (hρ.heckeAction a v) = ∫ g, a g * f (ρ g v) ∂haarProb G := by
   simp [heckeAction_eq_integratedAction, dual_integratedAction_apply]
 
+/-- The vector `a · v` is the only `u` with `f u = ∫ g, a g * f (ρ g v)` for every linear
+functional `f`. -/
+theorem heckeAction_apply_eq_iff (hρ : ρ.IsContinuousGFinite) {a : CompactHeckeAlgebra 𝕜 G}
+    {v u : V} :
+    hρ.heckeAction a v = u ↔
+      ∀ f : Module.Dual 𝕜 V, f u = ∫ g, a g * f (ρ g v) ∂haarProb G := by
+  simp only [heckeAction_eq_integratedAction, integratedAction_apply_eq_iff,
+    CompactHeckeAlgebra.coe_toContinuousMap]
+
 /-- Intertwiners commute with the action of the Hecke algebra. -/
 theorem map_heckeAction (hρ : ρ.IsContinuousGFinite) (hσ : σ.IsContinuousGFinite)
     (φ : ρ.IntertwiningMap σ) (a : CompactHeckeAlgebra 𝕜 G) (v : V) :
-    φ (hρ.heckeAction a v) = hσ.heckeAction a (φ v) :=
-  hρ.map_integratedAction hσ φ _ v
+    φ (hρ.heckeAction a v) = hσ.heckeAction a (φ v) := by
+  simpa only [heckeAction_eq_integratedAction] using hρ.map_integratedAction hσ φ _ v
+
+/-- A class function in the Hecke algebra, such as `e_σ`, acts by a `G`-equivariant operator. -/
+theorem heckeAction_apply_comm (hρ : ρ.IsContinuousGFinite) {a : CompactHeckeAlgebra 𝕜 G}
+    (ha : ∀ g h, a (h * g * h⁻¹) = a g) (g : G) (v : V) :
+    hρ.heckeAction a (ρ g v) = ρ g (hρ.heckeAction a v) := by
+  rw [heckeAction_eq_integratedAction]
+  exact hρ.integratedAction_apply_comm
+    (by simpa only [CompactHeckeAlgebra.coe_toContinuousMap] using ha) g v
 
 /-- **Every vector is fixed by some `e_S`**: over an algebraically closed field, for a skeleton of
 the unitary dual, each vector of a continuous locally finite representation is fixed by the

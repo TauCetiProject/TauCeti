@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.RepresentationTheory.GKModule.Compatible
 public import Mathlib.RepresentationTheory.Semisimple
-public import TauCeti.RepresentationTheory.Continuous.GFinite.Algebraic
 import TauCeti.RepresentationTheory.Compact.Semisimple
 import TauCeti.RepresentationTheory.GKModule.Subquotient
 
@@ -25,8 +24,6 @@ of a finitely generated admissible compatible module are admissible.
 
 ## Main statements
 
-* `TauCeti.GKModule.IsCompatible.isContinuousGFinite`: the action of `K` on a compatible
-  `(𝔤, K)`-module is continuous and locally finite.
 * `TauCeti.GKModule.IsCompatible.isSemisimpleRepresentation`: the action of a compact Lie group `K`
   on a compatible `(𝔤, K)`-module is semisimple.
 * `TauCeti.GKModule.IsCompatible.hasFiniteMultiplicities_quotient`: a quotient of an admissible
@@ -56,12 +53,6 @@ variable {k 𝔤 : Type*} [RCLike k] [LieRing 𝔤] [LieAlgebra k 𝔤] [Module 
   [IsTopologicalGroup K] [CompactSpace K]
   {Ad : Representation k K 𝔤} [Ad.IsLieAction] {V : Type*} [AddCommGroup V] [Module k V]
   [LieRingModule 𝔤 V] [LieModule k 𝔤 V] {M : GKModule Ad V} {ι : GroupLieAlgebra I K →ₗ[ℝ] 𝔤}
-
-omit [IsTopologicalGroup K] [CompactSpace K] in
-/-- The action of `K` on a compatible `(𝔤, K)`-module is continuous and locally finite. -/
-theorem isContinuousGFinite (hM : M.IsCompatible ι) : M.ρ.IsContinuousGFinite where
-  isGFinite := M.isGFinite
-  continuous_dual_apply f v := (hM.contMDiff f v).continuous
 
 /-- **The action of a compact Lie group `K` on a compatible `(𝔤, K)`-module is semisimple**: every
 `K`-stable subspace has a `K`-stable complement. -/

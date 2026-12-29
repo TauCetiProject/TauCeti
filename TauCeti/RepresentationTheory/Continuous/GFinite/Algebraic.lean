@@ -8,22 +8,23 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import TauCeti.RepresentationTheory.GFinite
+import TauCeti.RepresentationTheory.Continuous.Basic
 import TauCeti.RepresentationTheory.Continuous.GFinite.Model
 import TauCeti.RepresentationTheory.FDRep.Continuous
 
 /-!
 # Continuous locally finite representations
 
-Let `G` be a monoid with a topology and `𝕜` be `ℝ` or `ℂ`. A representation `ρ` of `G` on a
-`𝕜`-vector space `V` with no topology is _continuous and locally finite_ when the orbit of every
+Let `G` be a monoid with a topology and `𝕜` a field with a topology. A representation `ρ` of `G` on
+a `𝕜`-vector space `V` with no topology is _continuous and locally finite_ when the orbit of every
 vector spans a finite-dimensional space and all matrix coefficients `g ↦ f (ρ g v)`, for `f` in the
 algebraic dual, are continuous. The underlying `K`-representation of a compatible `(𝔤, K)`-module is
 an example (`TauCeti.GKModule.IsCompatible.isContinuousGFinite`), as is every finite-dimensional
-continuous representation.
+continuous representation over a complete nontrivially normed field.
 
-Every vector is the image of a vector of a continuous representation on a Euclidean space along an
-intertwiner, which reduces statements about `ρ` to finite-dimensional normed representations. For a
-compact group `G` such a representation is semisimple; this is
+When `𝕜` is `ℝ` or `ℂ`, every vector is the image of a vector of a continuous representation on a
+Euclidean space along an intertwiner, which reduces statements about `ρ` to finite-dimensional
+normed representations. For a compact group `G` such a representation is then semisimple; this is
 `Representation.IsContinuousGFinite.isSemisimpleRepresentation`, in
 `TauCeti/RepresentationTheory/Compact/Semisimple.lean`.
 
@@ -48,46 +49,50 @@ public section
 
 namespace Representation
 
-variable {𝕜 G V : Type*} [RCLike 𝕜] [Monoid G] [TopologicalSpace G] [AddCommGroup V] [Module 𝕜 V]
+variable {𝕜 G V : Type*} [Monoid G] [TopologicalSpace G] [AddCommGroup V]
 
 /-- A representation on a vector space with no topology is **continuous and locally finite** when
 every vector is `G`-finite and every matrix coefficient, against the algebraic dual, is
 continuous. -/
-structure IsContinuousGFinite (ρ : Representation 𝕜 G V) : Prop where
+structure IsContinuousGFinite [Field 𝕜] [TopologicalSpace 𝕜] [Module 𝕜 V]
+    (ρ : Representation 𝕜 G V) : Prop where
   /-- The orbit of every vector spans a finite-dimensional space. -/
   isGFinite (v : V) : ρ.IsGFinite v
   /-- The matrix coefficients are continuous. -/
   continuous_dual_apply (f : Module.Dual 𝕜 V) (v : V) : Continuous fun g ↦ f (ρ g v)
 
-/-- A continuous representation on a finite-dimensional normed space is continuous and locally
-finite. -/
-theorem _root_.ContRepresentation.isContinuousGFinite {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E] {π : ContRepresentation 𝕜 G E} (hπ : Continuous π) :
+/-- A continuous representation on a finite-dimensional normed space over a complete nontrivially
+normed field is continuous and locally finite. -/
+theorem _root_.ContRepresentation.isContinuousGFinite [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+    {π : ContRepresentation 𝕜 G E} (hπ : Continuous π) :
     π.toRepresentation.IsContinuousGFinite where
   isGFinite _ := .of_finiteDimensional _
-  continuous_dual_apply f _ := f.continuous_of_finiteDimensional.comp
-    (hπ.clm_apply continuous_const)
+  continuous_dual_apply f _ := by
+    simpa only [ContRepresentation.toRepresentation_apply, Function.comp_def] using
+      f.continuous_of_finiteDimensional.comp (hπ.clm_apply continuous_const)
 
 namespace IsContinuousGFinite
 
-variable {ρ : Representation 𝕜 G V}
-
 /-- A subrepresentation of a continuous locally finite representation is one. -/
-theorem subrepresentation (hρ : ρ.IsContinuousGFinite) (S : Subrepresentation ρ) :
+theorem subrepresentation [Field 𝕜] [TopologicalSpace 𝕜] [Module 𝕜 V] {ρ : Representation 𝕜 G V}
+    (hρ : ρ.IsContinuousGFinite) (S : Subrepresentation ρ) :
     S.toRepresentation.IsContinuousGFinite where
   isGFinite v := (S.isGFinite_toRepresentation_iff v).2 (hρ.isGFinite v)
   continuous_dual_apply := S.continuous_dual_apply_toRepresentation hρ.continuous_dual_apply
 
-/-- **Every vector comes from a finite-dimensional model.** For every vector `v` there are a
-continuous representation `π` on a Euclidean space and a linear map `T` intertwining `π` with `ρ`
-whose range contains `v`. -/
-theorem exists_model (hρ : ρ.IsContinuousGFinite) (v : V) :
+/-- **Every vector comes from a finite-dimensional model**, over `ℝ` or `ℂ`. For every vector `v`
+there are a continuous representation `π` on a Euclidean space and a linear map `T` intertwining `π`
+with `ρ` whose range contains `v`. -/
+theorem exists_model [RCLike 𝕜] [Module 𝕜 V] {ρ : Representation 𝕜 G V}
+    (hρ : ρ.IsContinuousGFinite) (v : V) :
     ∃ (n : ℕ) (π : ContRepresentation 𝕜 G (EuclideanSpace 𝕜 (Fin n))) (_ : Continuous π)
       (T : EuclideanSpace 𝕜 (Fin n) →ₗ[𝕜] V),
       (∀ g x, T (π g x) = ρ g (T x)) ∧ ∃ x, T x = v := by
   obtain ⟨S, _, hvS⟩ := (ρ.isGFinite_iff_exists_subrepresentation v).1 (hρ.isGFinite v)
-  obtain ⟨T, π, hπ, hT⟩ := exists_equiv_contRepresentation_of_continuous S.toRepresentation
-    (hρ.subrepresentation S).continuous_dual_apply
+  obtain ⟨T, π, hπ, hT⟩ :=
+    S.toRepresentation.exists_equiv_contRepresentation_euclideanSpace_of_continuous
+      (hρ.subrepresentation S).continuous_dual_apply
   refine ⟨_, π, hπ, S.toSubmodule.subtype ∘ₗ T.symm.toLinearMap, fun g x ↦ ?_,
     T ⟨v, hvS⟩, by simp⟩
   obtain ⟨y, rfl⟩ := T.surjective x

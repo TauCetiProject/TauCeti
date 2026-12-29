@@ -30,7 +30,7 @@ linear functional `f`.
 
 The proof transports the representation, along a basis, to a continuous representation on the
 Euclidean space `EuclideanSpace 𝕜 (Fin d)`
-(`Representation.exists_equiv_contRepresentation_of_continuous`). The unitarian trick
+(`Representation.exists_equiv_contRepresentation_euclideanSpace_of_continuous`). The unitarian trick
 (`ContRepresentation.exists_isUnitary_congr`) conjugates that one into a unitary representation,
 in which the orthogonal complement of a subrepresentation is invariant
 (`ContRepresentation.IsUnitary.isCompl_orthogonalSubrepresentation`); pulling that complement back
@@ -47,12 +47,12 @@ is determined up to equivalence by its character.
   of a compact group with continuous matrix coefficients is semisimple.
 * `ContRepresentation.isSemisimpleRepresentation_of_continuous`: so is a representation on a
   finite-dimensional normed space that is continuous in operator norm.
-* `Representation.IsContinuousGFinite.isSemisimpleRepresentation`: so is a continuous locally finite
-  representation on a vector space of any dimension.
 * `ContRepresentation.exists_isCompl_contRepresentation_of_continuous`: an invariant submodule of
   such a representation has a complement on which the group acts by a continuous representation.
 * `ContRepresentation.nonempty_equiv_iff_character_eq`: such representations are determined up to
   equivalence by their characters.
+* `Representation.IsContinuousGFinite.isSemisimpleRepresentation`: a continuous locally finite
+  representation of a compact group, on a vector space of any dimension, is semisimple.
 
 ## References
 
@@ -74,7 +74,7 @@ subrepresentation has an invariant complement. -/
 theorem isSemisimpleRepresentation_of_continuous (ρ : Representation 𝕜 G V)
     (hρ : ∀ (f : Module.Dual 𝕜 V) (v : V), Continuous fun g => f (ρ g v)) :
     ρ.IsSemisimpleRepresentation := by
-  obtain ⟨T, π, hπ, hπT⟩ := exists_equiv_contRepresentation_of_continuous ρ hρ
+  obtain ⟨T, π, hπ, hπT⟩ := exists_equiv_contRepresentation_euclideanSpace_of_continuous ρ hρ
   obtain ⟨e, he⟩ := exists_isUnitary_congr π hπ
   -- The composite equivalence intertwines `ρ` with the unitary model `e.congr π`.
   let T' := T.trans (e : _ ≃L[𝕜] _).toLinearEquiv

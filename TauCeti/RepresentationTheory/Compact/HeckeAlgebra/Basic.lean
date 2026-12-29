@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Compact.EigenspaceRepresentation
+public import Mathlib.Algebra.WithConv
+public import TauCeti.RepresentationTheory.Compact.Convolution
+public import TauCeti.RepresentationTheory.Continuous.Representative
+import TauCeti.MeasureTheory.Group.Convolution.Basic
 import TauCeti.RepresentationTheory.Compact.UnitaryModel
 
 /-!
@@ -22,17 +25,18 @@ measure turns its elements into the distributions on `G` that are finite under b
 and for a maximal compact subgroup `K` of a real reductive group `R(K)` is the compact factor of the
 archimedean Hecke algebra; neither of these is formalized here.
 
-It is a type of its own because `𝓡(G)` already carries the pointwise product
-(`TauCeti.representativeStarSubalgebra`).
+It is a type of its own, through Mathlib's `WithConv`, because `𝓡(G)` already carries the pointwise
+product (`TauCeti.representativeStarSubalgebra`).
 
 ## Main definitions
 
 * `TauCeti.CompactHeckeAlgebra 𝕜 G`: the representative functions, with convolution as product.
-* `TauCeti.CompactHeckeAlgebra.linearEquiv`: its underlying vector space is `𝓡(G)`.
 * `TauCeti.CompactHeckeAlgebra.toContinuousMap`: the underlying continuous function, linearly.
 
 ## Main statements
 
+* `TauCeti.convolutionCLM_toLp_mem_representativeSubmodule`: `k * f` lies in `𝓡(G)` for every
+  continuous `k` and every `f` in `𝓡(G)`.
 * `TauCeti.CompactHeckeAlgebra.mul_apply`: the product is convolution.
 * `TauCeti.CompactHeckeAlgebra.commute_of_forall_conj`: class functions are central.
 
@@ -54,76 +58,38 @@ variable (𝕜 G : Type*) [RCLike 𝕜] [Group G] [TopologicalSpace G]
 
 /-- The **Hecke algebra `R(G)` of a compact group**: the representative functions on `G`, with
 convolution for probability Haar measure as multiplication
-(`TauCeti.CompactHeckeAlgebra.mul_apply`). It is a nonunital `𝕜`-algebra. -/
-structure CompactHeckeAlgebra where
-  /-- A representative function, as an element of the Hecke algebra. -/
-  ofRepresentative ::
-  /-- The underlying representative function. -/
-  toRepresentative : representativeSubmodule 𝕜 G
+(`TauCeti.CompactHeckeAlgebra.mul_apply`). It is a nonunital `𝕜`-algebra. The vector space
+structure is that of `𝓡(G)`, through `WithConv.linearEquiv`. -/
+abbrev CompactHeckeAlgebra := WithConv (representativeSubmodule 𝕜 G)
 
 namespace CompactHeckeAlgebra
 
-variable {𝕜 G} in
-/-- An element of the Hecke algebra is determined by its underlying representative function. -/
-theorem toRepresentative_injective :
-    Function.Injective (toRepresentative : CompactHeckeAlgebra 𝕜 G → _) :=
-  fun ⟨_⟩ ⟨_⟩ h ↦ congrArg ofRepresentative h
-
-instance : Zero (CompactHeckeAlgebra 𝕜 G) := ⟨⟨0⟩⟩
-instance : Add (CompactHeckeAlgebra 𝕜 G) := ⟨fun a b ↦ ⟨a.toRepresentative + b.toRepresentative⟩⟩
-instance : Neg (CompactHeckeAlgebra 𝕜 G) := ⟨fun a ↦ ⟨-a.toRepresentative⟩⟩
-instance : Sub (CompactHeckeAlgebra 𝕜 G) := ⟨fun a b ↦ ⟨a.toRepresentative - b.toRepresentative⟩⟩
-instance : SMul ℕ (CompactHeckeAlgebra 𝕜 G) := ⟨fun n a ↦ ⟨n • a.toRepresentative⟩⟩
-instance : SMul ℤ (CompactHeckeAlgebra 𝕜 G) := ⟨fun n a ↦ ⟨n • a.toRepresentative⟩⟩
-instance : SMul 𝕜 (CompactHeckeAlgebra 𝕜 G) := ⟨fun c a ↦ ⟨c • a.toRepresentative⟩⟩
-
-instance : AddCommGroup (CompactHeckeAlgebra 𝕜 G) :=
-  toRepresentative_injective.addCommGroup _ rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
-    (fun _ _ ↦ rfl) fun _ _ ↦ rfl
-
-instance : Module 𝕜 (CompactHeckeAlgebra 𝕜 G) :=
-  toRepresentative_injective.module 𝕜 ⟨⟨toRepresentative, rfl⟩, fun _ _ ↦ rfl⟩ fun _ _ ↦ rfl
-
-/-- The Hecke algebra of a compact group is the space of representative functions. -/
-def linearEquiv : CompactHeckeAlgebra 𝕜 G ≃ₗ[𝕜] representativeSubmodule 𝕜 G where
-  toFun := toRepresentative
-  invFun := ofRepresentative
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+open WithConv
 
 variable {𝕜 G}
-
-@[simp]
-theorem linearEquiv_apply (a : CompactHeckeAlgebra 𝕜 G) :
-    linearEquiv 𝕜 G a = a.toRepresentative :=
-  (rfl)
-
-@[simp]
-theorem linearEquiv_symm_apply (f : representativeSubmodule 𝕜 G) :
-    (linearEquiv 𝕜 G).symm f = ofRepresentative f :=
-  (rfl)
 
 variable (𝕜 G) in
 /-- The underlying continuous function of an element of the Hecke algebra, as a linear map. -/
 def toContinuousMap : CompactHeckeAlgebra 𝕜 G →ₗ[𝕜] C(G, 𝕜) :=
-  (representativeSubmodule 𝕜 G).subtype ∘ₗ (linearEquiv 𝕜 G).toLinearMap
+  (representativeSubmodule 𝕜 G).subtype ∘ₗ (WithConv.linearEquiv 𝕜 _).toLinearMap
 
-theorem toContinuousMap_eq_coe (a : CompactHeckeAlgebra 𝕜 G) :
-    toContinuousMap 𝕜 G a = a.toRepresentative :=
+@[simp]
+theorem coe_ofConv (a : CompactHeckeAlgebra 𝕜 G) :
+    (a.ofConv : C(G, 𝕜)) = toContinuousMap 𝕜 G a :=
   (rfl)
 
 @[simp]
-theorem toContinuousMap_ofRepresentative (f : representativeSubmodule 𝕜 G) :
-    toContinuousMap 𝕜 G (ofRepresentative f) = f :=
+theorem toContinuousMap_toConv (f : representativeSubmodule 𝕜 G) :
+    toContinuousMap 𝕜 G (toConv f) = f :=
   (rfl)
 
 theorem toContinuousMap_injective : Function.Injective (toContinuousMap 𝕜 G) :=
-  (representativeSubmodule 𝕜 G).injective_subtype.comp (linearEquiv 𝕜 G).injective
+  (representativeSubmodule 𝕜 G).injective_subtype.comp ofConv_injective
 
 theorem toContinuousMap_mem (a : CompactHeckeAlgebra 𝕜 G) :
     toContinuousMap 𝕜 G a ∈ representativeSubmodule 𝕜 G := by
-  rw [toContinuousMap_eq_coe]
-  exact a.toRepresentative.property
+  rw [← coe_ofConv]
+  exact a.ofConv.property
 
 instance : FunLike (CompactHeckeAlgebra 𝕜 G) G 𝕜 where
   coe a := toContinuousMap 𝕜 G a
@@ -139,32 +105,38 @@ theorem ext {a b : CompactHeckeAlgebra 𝕜 G} (h : ∀ x, a x = b x) : a = b :=
   DFunLike.ext _ _ h
 
 @[simp]
-theorem ofRepresentative_apply (f : representativeSubmodule 𝕜 G) (x : G) :
-    ofRepresentative f x = (f : C(G, 𝕜)) x :=
+theorem toConv_apply (f : representativeSubmodule 𝕜 G) (x : G) :
+    toConv f x = (f : C(G, 𝕜)) x :=
   (rfl)
 
-@[simp]
-theorem zero_apply (x : G) : (0 : CompactHeckeAlgebra 𝕜 G) x = 0 := (rfl)
+/-! The operations are pointwise. Mathlib's generic `FunLike` lemmas, such as `add_apply` and
+`FunLike.coe_sum`, then evaluate them. -/
 
-@[simp]
-theorem add_apply (a b : CompactHeckeAlgebra 𝕜 G) (x : G) : (a + b) x = a x + b x := (rfl)
-
-@[simp]
-theorem neg_apply (a : CompactHeckeAlgebra 𝕜 G) (x : G) : (-a) x = -a x := (rfl)
-
-@[simp]
-theorem sub_apply (a b : CompactHeckeAlgebra 𝕜 G) (x : G) : (a - b) x = a x - b x := (rfl)
-
-@[simp]
-theorem smul_apply (c : 𝕜) (a : CompactHeckeAlgebra 𝕜 G) (x : G) : (c • a) x = c • a x := (rfl)
+instance : IsZeroApply (CompactHeckeAlgebra 𝕜 G) where
+instance : IsAddApply (CompactHeckeAlgebra 𝕜 G) where
+instance : IsNegApply (CompactHeckeAlgebra 𝕜 G) where
+instance : IsSubApply (CompactHeckeAlgebra 𝕜 G) where
+instance : IsSMulApply ℕ (CompactHeckeAlgebra 𝕜 G) where
+instance : IsSMulApply ℤ (CompactHeckeAlgebra 𝕜 G) where
+instance : IsSMulApply 𝕜 (CompactHeckeAlgebra 𝕜 G) where
 
 /-! ### Convolution -/
 
 variable [IsTopologicalGroup G] [CompactSpace G] [MeasurableSpace G] [BorelSpace G]
 
+/-- **The representative ring absorbs convolution on the left**: `k * f` lies in `𝓡(G)` for every
+continuous `k` and every `f` in `𝓡(G)`. -/
+theorem _root_.TauCeti.convolutionCLM_toLp_mem_representativeSubmodule (k : C(G, 𝕜)) {f : C(G, 𝕜)}
+    (hf : f ∈ representativeSubmodule 𝕜 G) :
+    convolutionCLM k (ContinuousMap.toLp 2 (haarProb G) 𝕜 f) ∈ representativeSubmodule 𝕜 G := by
+  obtain ⟨n, π, hπ, hu, v, w, rfl⟩ :=
+    isRepresentative_iff_exists_isUnitary.1 (mem_representativeSubmodule_iff.1 hf)
+  rw [ContRepresentation.convolutionCLM_toLp_matrixCoeff hπ hu]
+  exact matrixCoeff_mem_representativeSubmodule π hπ _ _
+
 /-- The product of the Hecke algebra is convolution for probability Haar measure. -/
 noncomputable instance : Mul (CompactHeckeAlgebra 𝕜 G) where
-  mul a b := ofRepresentative ⟨convolutionCLM (toContinuousMap 𝕜 G a)
+  mul a b := toConv ⟨convolutionCLM (toContinuousMap 𝕜 G a)
     (ContinuousMap.toLp 2 (haarProb G) 𝕜 (toContinuousMap 𝕜 G b)),
     convolutionCLM_toLp_mem_representativeSubmodule _ b.toContinuousMap_mem⟩
 
@@ -180,22 +152,18 @@ theorem mul_apply (a b : CompactHeckeAlgebra 𝕜 G) (x : G) :
   rw [← coe_toContinuousMap, toContinuousMap_mul, convolutionCLM_toLp_apply]
   simp
 
-/-- **Associativity**: the last factor is a matrix coefficient of a unitary representation `π`, on
-which a product acts through `π(a * b) = π(a) ∘ π(b)`. -/
-private theorem mul_assoc' (a b c : CompactHeckeAlgebra 𝕜 G) : a * b * c = a * (b * c) := by
-  refine toContinuousMap_injective ?_
-  simp only [toContinuousMap_mul]
-  obtain ⟨n, π, hπ, hu, v, w, hc⟩ := isRepresentative_iff_exists_isUnitary.1
-    (mem_representativeSubmodule_iff.1 c.toContinuousMap_mem)
-  simp only [hc, ContRepresentation.convolutionCLM_toLp_matrixCoeff hπ hu,
-    ContRepresentation.integratedOperator_convolutionCLM_toLp, ContinuousLinearMap.comp_apply]
-
 noncomputable instance : NonUnitalRing (CompactHeckeAlgebra 𝕜 G) where
   left_distrib _ _ _ := toContinuousMap_injective <| by simp [toContinuousMap_mul]
   right_distrib _ _ _ := toContinuousMap_injective <| by simp [toContinuousMap_mul]
   zero_mul _ := toContinuousMap_injective <| by simp [toContinuousMap_mul]
   mul_zero _ := toContinuousMap_injective <| by simp [toContinuousMap_mul]
-  mul_assoc a b c := by exact mul_assoc' a b c
+  mul_assoc a b c := by
+    ext x
+    simpa only [mul_apply, mconvolution_def, ContinuousLinearMap.mul_apply', coe_toContinuousMap]
+      using mconvolution_assoc_apply_of_hasCompactSupport (μ := haarProb G) (ν := haarProb G)
+        (toContinuousMap 𝕜 G a).continuous (.of_compactSpace _)
+        (toContinuousMap 𝕜 G b).continuous (.of_compactSpace _)
+        (toContinuousMap 𝕜 G c).continuous x
 
 instance : IsScalarTower 𝕜 (CompactHeckeAlgebra 𝕜 G) (CompactHeckeAlgebra 𝕜 G) where
   smul_assoc _ _ _ := toContinuousMap_injective <| by simp [toContinuousMap_mul]
@@ -205,9 +173,11 @@ instance : SMulCommClass 𝕜 (CompactHeckeAlgebra 𝕜 G) (CompactHeckeAlgebra 
 
 /-- **Class functions are central** in the Hecke algebra. -/
 theorem commute_of_forall_conj {a : CompactHeckeAlgebra 𝕜 G}
-    (ha : ∀ g h : G, a (h * g * h⁻¹) = a g) (b : CompactHeckeAlgebra 𝕜 G) : Commute a b :=
-  toContinuousMap_injective <| by
-    rw [toContinuousMap_mul, toContinuousMap_mul, convolutionCLM_toLp_comm ha]
+    (ha : ∀ g h : G, a (h * g * h⁻¹) = a g) (b : CompactHeckeAlgebra 𝕜 G) : Commute a b := by
+  have ha' (g h : G) : toContinuousMap 𝕜 G a (h * g * h⁻¹) = toContinuousMap 𝕜 G a g := by
+    simpa only [coe_toContinuousMap] using ha g h
+  refine toContinuousMap_injective ?_
+  rw [toContinuousMap_mul, toContinuousMap_mul, convolutionCLM_toLp_comm ha']
 
 end CompactHeckeAlgebra
 
