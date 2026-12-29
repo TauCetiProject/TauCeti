@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Continuation
 import Mathlib.Analysis.SpecificLimits.RCLike
-import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
+import TauCeti.Analysis.Asymptotics.Expansion.LogCoordinate
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.RayIntegral
 
 /-!
@@ -198,21 +198,14 @@ theorem hasAsymptoticExpansion_upperIncompleteGamma (a : ℂ) :
     HasAsymptoticExpansion (Bornology.cobounded ℂ ⊓ 𝓟 slitPlane)
       (fun k z => (z ^ k)⁻¹) (fun k => (descPochhammer ℂ k).eval (a - 1))
       (fun z => z ^ (1 - a) * cexp z * upperIncompleteGamma a z) := by
-  have hlog : Tendsto log (Bornology.cobounded ℂ ⊓ 𝓟 slitPlane)
-      (comap re atTop ⊓ 𝓟 {w | |w.im| ≤ 3 * π / 2 - π / 2}) := by
-    refine tendsto_log_cobounded.inf (tendsto_principal_principal.2 fun z _ => ?_)
-    rw [Set.mem_ofPred_eq, log_im]
+  refine ((hasAsymptoticExpansion_upperIncompleteGammaLog a (half_pos Real.pi_pos)).comp_log
+    (T := slitPlane) fun z _ => ?_).congr' ?_
+  · rw [Set.mem_ofPred_eq, log_im]
     linarith [abs_arg_le_pi z]
-  have hmem : ∀ᶠ z : ℂ in Bornology.cobounded ℂ ⊓ 𝓟 slitPlane, z ∈ slitPlane :=
-    mem_inf_of_right (mem_principal_self _)
-  refine (((hasAsymptoticExpansion_upperIncompleteGammaLog a (half_pos Real.pi_pos)).comp_tendsto
-    hlog).congr_scale fun k => ?_).congr' ?_
-  · filter_upwards [hmem] with z hz
-    rw [exp_neg, exp_natCast_mul, exp_log (slitPlane_ne_zero hz)]
-  · filter_upwards [hmem] with z hz
+  · filter_upwards [mem_inf_of_right (mem_principal_self _)] with z hz
     have hz0 := slitPlane_ne_zero hz
-    rw [Function.comp_apply, upperIncompleteGammaLog_log hz, exp_add, exp_log hz0,
-      cpow_def_of_ne_zero hz0, mul_comm (log z)]
+    rw [upperIncompleteGammaLog_log hz, exp_add, exp_log hz0, cpow_def_of_ne_zero hz0,
+      mul_comm (log z)]
 
 /-! ### The limit and the remainder for real parameter and argument -/
 
