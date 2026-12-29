@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 import TauCeti.Analysis.SpecialFunctions.Complex.CpowCharacter
 
 /-!
@@ -28,7 +29,7 @@ open WithConv
 
 namespace TauCeti.DiagonalizableGroup
 
-variable {X : Type*} [CommGroup X]
+variable {X : Type*} [Group X]
 
 /-- The positive real part of a complex point of a diagonalizable group. Every character
 takes the absolute value of its original value, regarded as a positive complex scalar. -/
@@ -46,6 +47,35 @@ theorem positiveRealPart_apply_single_one
     (positiveRealPart t).ofConv (MonoidAlgebra.single x 1) =
       (‖t.ofConv (MonoidAlgebra.single x 1)‖ : ℝ) := by
   simp [positiveRealPart, coe_normCpowCharacter_apply]
+
+/-- Taking the positive real part commutes with the point map induced by a character group
+homomorphism. -/
+-- Apply this before `BialgHom.mapDomain_apply` rewrites the argument.
+@[simp↓]
+theorem positiveRealPart_mapDomain {Y : Type*} [Group Y] (φ : Y →* X)
+    (t : WithConv (MonoidAlgebra ℂ X →ₐ[ℂ] ℂ)) :
+    positiveRealPart (BialgHom.mapDomain (MonoidAlgebra.mapDomainBialgHom ℂ φ) t) =
+      BialgHom.mapDomain (MonoidAlgebra.mapDomainBialgHom ℂ φ) (positiveRealPart t) := by
+  apply (pointsMulEquiv (R := ℂ) (A := ℂ)).injective
+  ext y
+  simp only [pointsMulEquiv_apply, charOfPoint_apply_coe, positiveRealPart_apply_single_one,
+    BialgHom.mapDomain_apply_apply, MonoidAlgebra.mapDomainBialgHom_single]
+
+/-- The positive real part is the identity exactly when every character value has norm one. -/
+theorem positiveRealPart_eq_one_iff (t : WithConv (MonoidAlgebra ℂ X →ₐ[ℂ] ℂ)) :
+    positiveRealPart t = 1 ↔ ∀ x, ‖t.ofConv (MonoidAlgebra.single x 1)‖ = 1 := by
+  have h (x : X) :
+      (1 : WithConv (MonoidAlgebra ℂ X →ₐ[ℂ] ℂ)).ofConv (MonoidAlgebra.single x 1) = 1 := by
+    rw [← charOfPoint_apply_coe, charOfPoint_convOne, one_apply, Units.val_one]
+  constructor
+  · intro ht x
+    exact Complex.ofReal_injective (by rw [← positiveRealPart_apply_single_one, ht, h,
+      Complex.ofReal_one])
+  · intro ht
+    apply (pointsMulEquiv (R := ℂ) (A := ℂ)).injective
+    ext x
+    rw [pointsMulEquiv_apply, pointsMulEquiv_apply, charOfPoint_apply_coe,
+      charOfPoint_apply_coe, positiveRealPart_apply_single_one, ht, h, Complex.ofReal_one]
 
 /-- In logarithmic coordinates of any positive base other than one, exponentiating
 the real part recovers the positive real part of the point. -/
