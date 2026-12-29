@@ -12,8 +12,10 @@ public import TauCeti.Combinatorics.Enumerative.Lah
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.OrderedBlockPartitions
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.SetPartitions
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.StirlingFirst
+import TauCeti.Combinatorics.Enumerative.RiordanArray.Exponential.Basic
 import TauCeti.Combinatorics.Enumerative.Stirling.Bell
-import TauCeti.RingTheory.PowerSeries.Order
+import TauCeti.Combinatorics.Enumerative.TreeFunction
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.CompleteGraph
 import TauCeti.RingTheory.PowerSeries.TreeFunction
 
 /-!
@@ -83,12 +85,13 @@ theorem eval_factorial_partialBell (n k : ℕ) :
 
 /-- A natural number `a` is the value of `B_{n,k}` at a sequence `c` of natural numbers, over every
 commutative semiring, if `n! [tⁿ] gᵏ = k! a` for the rational power series `g` with `g(0) = 0` and
-`m! [tᵐ] g = c m` for `m ≠ 0`. -/
+`m! [tᵐ] g = c m` for `1 ≤ m ≤ n + 1 - k`. -/
 private theorem eval_natCast_partialBell_eq {g : PowerSeries ℚ} (hg : g.constantCoeff = 0)
-    {c : ℕ → ℕ} (hc : ∀ m ≠ 0, (m ! : ℚ) * g.coeff m = c m) {n k a : ℕ}
+    {c : ℕ → ℕ} {n k a : ℕ}
+    (hc : ∀ m ∈ Icc 1 (n + 1 - k), (m ! : ℚ) * g.coeff m = c m)
     (ha : (n ! : ℚ) * (g ^ k).coeff n = k ! * a) :
     eval (fun m ↦ (c m : R)) (partialBell R n k) = a := by
-  rw [PowerSeries.factorial_mul_coeff_pow hg, eval_partialBell_congr ℚ hc] at ha
+  rw [PowerSeries.factorial_mul_coeff_pow hg, eval_partialBell_congr ℚ n k hc] at ha
   have hℚ := mul_left_cancel₀ (by positivity) ha
   rw [eval_partialBell] at hℚ ⊢
   have hℕ : ∑ P : Finpartition (univ : Finset (Fin n)) with #P.parts = k,
@@ -107,7 +110,7 @@ theorem eval_factorial_pred_partialBell (n k : ℕ) :
       mul_left_comm, TauCeti.factorial_mul_coeff_egf]
   refine eval_natCast_partialBell_eq R (PowerSeries.constantCoeff_logOf (by simp)) ?_ (h n k)
   intro m hm
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hm
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (mem_Icc.1 hm).1
   simpa [Nat.stirlingFirst_one_right] using h (m + 1) 1
 
 /-- `B_{n,k}(1, 2, 3, …) = (n choose k) kⁿ⁻ᵏ` (Comtet, Theorem 3.3B, [3i'], p. 135). For `n < k`
@@ -115,21 +118,17 @@ both sides are `0`. -/
 @[simp]
 theorem eval_natCast_partialBell (n k : ℕ) :
     eval (fun m : ℕ ↦ (m : R)) (partialBell R n k) = n.choose k * (k : R) ^ (n - k) := by
-  have hg (m : ℕ) (hm : m ≠ 0) :
+  have hg (m : ℕ) :
       (m ! : ℚ) * (PowerSeries.X * PowerSeries.exp ℚ).coeff m = m := by
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hm
-    rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_exp, Nat.factorial_succ, Nat.cast_mul,
-      Algebra.algebraMap_self_apply, mul_assoc, mul_one_div_cancel (by positivity), mul_one]
+    rw [← TauCeti.egf_one, TauCeti.X_mul_egf, TauCeti.factorial_mul_coeff_egf, Pi.one_apply,
+      mul_one]
   have h : (n ! : ℚ) * ((PowerSeries.X * PowerSeries.exp ℚ) ^ k).coeff n =
       k ! * (n.choose k * k ^ (n - k) : ℕ) := by
-    rw [mul_pow, PowerSeries.exp_pow_eq_rescale_exp, PowerSeries.coeff_X_pow_mul']
-    split_ifs with hkn
-    · rw [PowerSeries.coeff_rescale, PowerSeries.coeff_exp, Algebra.algebraMap_self_apply,
-        ← Nat.choose_mul_factorial_mul_factorial hkn]
-      push_cast
-      field_simp
-    · simp [Nat.choose_eq_zero_of_lt (not_le.1 hkn)]
-  simpa using eval_natCast_partialBell_eq R (by simp) hg h
+    rw [mul_pow, mul_comm (PowerSeries.X ^ k), ← TauCeti.riordanArray_apply,
+      ← TauCeti.factorial_mul_expRiordanArray, TauCeti.expRiordanArray_X,
+      PowerSeries.exp_pow_eq_rescale_exp, TauCeti.rescale_exp_eq_egf,
+      TauCeti.factorial_mul_coeff_egf, Nat.cast_mul, Nat.cast_pow]
+  simpa using eval_natCast_partialBell_eq R (by simp) (fun m _ ↦ hg m) h
 
 /-- The values at `xₘ = mᵐ⁻¹` (Pitman, (1.56), p. 29): `B_{n+1,k+1} = (n choose k) (n + 1)ⁿ⁻ᵏ`.
 For `n < k` both sides are `0`. -/
@@ -137,22 +136,17 @@ For `n < k` both sides are `0`. -/
 theorem eval_natCast_pow_pred_partialBell_succ_succ (n k : ℕ) :
     eval (fun m : ℕ ↦ (m : R) ^ (m - 1)) (partialBell R (n + 1) (k + 1)) =
       n.choose k * ((n : R) + 1) ^ (n - k) := by
-  have hg (m : ℕ) (hm : m ≠ 0) :
+  have hg (m : ℕ) (hm : 1 ≤ m) :
       (m ! : ℚ) * (PowerSeries.treeFunction ℚ).coeff m = (m ^ (m - 1) : ℕ) := by
-    rw [PowerSeries.coeff_treeFunction, ite_eq_right hm, Algebra.algebraMap_self_apply,
-      mul_div_cancel₀ _ (by positivity), Nat.cast_pow]
+    rw [PowerSeries.coeff_treeFunction, ite_eq_right (Nat.one_le_iff_ne_zero.1 hm),
+      Algebra.algebraMap_self_apply, mul_div_cancel₀ _ (by positivity), Nat.cast_pow]
   have h : ((n + 1)! : ℚ) * (PowerSeries.treeFunction ℚ ^ (k + 1)).coeff (n + 1) =
       (k + 1)! * (n.choose k * (n + 1) ^ (n - k) : ℕ) := by
-    rcases lt_or_ge n k with hkn | hkn
-    · simp [PowerSeries.coeff_pow_eq_zero_of_lt PowerSeries.constantCoeff_treeFunction
-        (Nat.succ_lt_succ hkn), Nat.choose_eq_zero_of_lt hkn]
-    · rw [Nat.factorial_succ, Nat.cast_mul, mul_right_comm,
-        PowerSeries.natCast_mul_coeff_treeFunction_pow (Nat.add_le_add_right hkn 1),
-        Algebra.algebraMap_self_apply, ← Nat.choose_mul_factorial_mul_factorial hkn,
-        Nat.factorial_succ, Nat.add_sub_add_right]
-      push_cast
-      field_simp
-  simpa using eval_natCast_partialBell_eq R PowerSeries.constantCoeff_treeFunction hg h
+    have h := PowerSeries.factorial_mul_coeff_treeFunction_pow (A := ℚ) (Fin (n + 1)) (k + 1)
+    rw [← Nat.cast_sum, SimpleGraph.sum_powersetCard_card_rootedForests_top k.succ_ne_zero] at h
+    simpa using h
+  simpa using eval_natCast_partialBell_eq R PowerSeries.constantCoeff_treeFunction
+    (fun m hm ↦ hg m (mem_Icc.1 hm).1) h
 
 /-- The values at `xₘ = mᵐ⁻¹` (Pitman, (1.56), p. 29): `B_{n,k} = (n choose k) k nⁿ⁻ᵏ⁻¹` for
 `k < n`. For `n = k` the value is `1` (`MvPolynomial.partialBell_self`), and the exponent would be

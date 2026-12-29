@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.Bell
 public import Mathlib.Order.Partition.Finpartition
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Order.Partition.MarkedPart
 
 -- For the private recursion `Multiset.bell_cons_mul_count` of Mathlib's Bell number file.
@@ -140,9 +141,8 @@ theorem Finset.sum_finpartition_map_card_parts_eq_sum_partition {α M : Type*} [
         obtain ⟨B, hB, rfl⟩ := Multiset.mem_map.1 hi
         exact (P.nonempty_of_mem_parts hB).card_pos
       parts_sum := P.sum_card_parts }
-  rw [← sum_fiberwise univ sizes]
-  refine sum_congr rfl fun p _ ↦ ?_
+  refine (TauCeti.sum_card_filter_nsmul_eq_sum_comp (g := sizes) (fun _ _ ↦ mem_univ _)
+    fun p ↦ f p.parts).symm.trans (sum_congr rfl fun p _ ↦ ?_)
   have hp : 0 ∉ p.parts := fun h ↦ (p.parts_pos h).ne rfl
-  rw [← Finpartition.card_filter_map_card_parts_eq_bell s hp p.parts_sum]
-  simp_rw [sizes, Nat.Partition.ext_iff]
-  exact sum_eq_card_nsmul fun P hP ↦ by rw [(mem_filter.1 hP).2]
+  simp_rw [← Finpartition.card_filter_map_card_parts_eq_bell s hp p.parts_sum, sizes,
+    Nat.Partition.ext_iff]

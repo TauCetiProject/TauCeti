@@ -112,13 +112,6 @@ theorem eval_partialBell (c : ℕ → R) (n k : ℕ) :
       ∑ P : Finpartition (univ : Finset (Fin n)) with #P.parts = k, ∏ B ∈ P.parts, c #B := by
   simp only [partialBell_def, map_sum, map_prod, eval_X]
 
-/-- The value of `B_{n,k}` at `c` does not depend on `c 0`: the variable `x₀` does not occur. -/
-theorem eval_partialBell_congr {c d : ℕ → R} (h : ∀ m ≠ 0, c m = d m) (n k : ℕ) :
-    eval c (partialBell R n k) = eval d (partialBell R n k) := by
-  rw [eval_partialBell, eval_partialBell]
-  exact sum_congr rfl fun P _ ↦ prod_congr rfl fun B hB ↦
-    h _ (P.nonempty_of_mem_parts hB).card_pos.ne'
-
 /-- **Relabelling**: for every finite set `s`, the sum over the partitions of `s` into `k` blocks
 of `∏ x_{#B}` is `B_{#s,k}`. -/
 theorem sum_finpartition_prod_X_eq_partialBell {α : Type*} [DecidableEq α] (s : Finset α)
@@ -212,6 +205,12 @@ theorem vars_partialBell (n k : ℕ) : (partialBell R n k).vars ⊆ Icc 1 (n + 1
   rw [card_univ, Fintype.card_fin] at hsize hcard
   rw [mem_Icc]
   omega
+
+/-- The value of `B_{n,k}` at `c` depends only on `c 1, …, c (n - k + 1)`, the values at the
+variables that can occur (`MvPolynomial.vars_partialBell`). -/
+theorem eval_partialBell_congr {c d : ℕ → R} (n k : ℕ) (h : ∀ m ∈ Icc 1 (n + 1 - k), c m = d m) :
+    eval c (partialBell R n k) = eval d (partialBell R n k) :=
+  eval₂Hom_congr' rfl (fun m hm _ ↦ h m (vars_partialBell R n k hm)) rfl
 
 /-- The partial Bell polynomial `B_{n,k}` commutes with changes of coefficients: `map f` sends
 `B_{n,k}` over `R` to `B_{n,k}` over `S`. -/

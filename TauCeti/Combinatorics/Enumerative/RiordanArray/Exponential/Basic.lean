@@ -13,10 +13,10 @@ public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.RingTheory.PowerSeries.Log
 public import TauCeti.Combinatorics.Enumerative.RiordanArray.Basic
 import Mathlib.Data.Nat.Choose.Cast
+import Mathlib.Data.Nat.Factorial.NatCast
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.Lah
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.SetPartitions
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.StirlingFirst
-import TauCeti.Data.Nat.Factorial.Field
 
 /-!
 # Exponential Riordan arrays
@@ -178,9 +178,7 @@ theorem expRiordanArray_one_eq_eval_partialBell {A : Type*} [CommSemiring A] [Al
     {g : A⟦X⟧} (hg : constantCoeff g = 0) (n k : ℕ) :
     expRiordanArray 1 g n k =
       MvPolynomial.eval (fun m ↦ (m ! : A) * coeff m g) (MvPolynomial.partialBell A n k) := by
-  have hk : IsUnit (k ! : A) :=
-    .of_mul_eq_one _ (Nat.natCast_factorial_mul_algebraMap_one_div (K := ℚ) k)
-  refine hk.mul_left_cancel ?_
+  refine (IsUnit.natCast_factorial_of_algebra ℚ k).mul_left_cancel ?_
   rw [factorial_mul_expRiordanArray, riordanArray_apply, one_mul, factorial_mul_coeff_pow hg]
 
 section CommRing
