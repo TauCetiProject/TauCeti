@@ -25,9 +25,6 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 /-!
 # Inner products of square-integrable functions
 
-`HilbertBasis.hasSum_sq_integral_mul` gives Parseval’s identity for a real Hilbert basis
-represented by functions divided by their normalization factors.
-
 The pointwise inner product of two square-integrable functions with values in an inner product
 space is integrable. Mathlib states this for elements of `L²` (`MeasureTheory.L2.integrable_inner`);
 this file gives the form for functions satisfying `MemLp f 2 μ`, which is how second-moment
@@ -44,6 +41,10 @@ so a bound `∫⁻ V² ‖g‖² ≤ K ∫ ‖g‖²` gives `‖V • g‖₂ �
 `x ↦ ⟪f x, c⟫` of a function with a constant vector is at most `‖c‖ₑ` times that of `f`
 (`MeasureTheory.eLpNorm_inner_const_le`), and for `f ∈ Lᵖ` the same holds for the real norms
 (`MeasureTheory.MemLp.toReal_eLpNorm_inner_const_le`).
+
+`HilbertBasis.hasSum_norm_integral_inner_sq` gives Parseval’s identity for a Hilbert basis
+of `L²(μ; E)` represented by functions `φ i` divided by their normalization factors `√(c i)`.
+
 For counting measure, singleton-supported vectors separate L² functions and determine
 continuous linear maps out of L². On a compact space with a finite measure, the L² pairing of an
 L² function with a continuous function is an integral

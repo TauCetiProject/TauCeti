@@ -9,7 +9,6 @@ public import TauCeti.Analysis.OrthogonalPolynomials.System
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Function.PolynomialMemLp
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
@@ -174,17 +173,6 @@ theorem sum_normSq_mul_sq_le_integral_sq {s : Finset ℕ}
   simp only [Pi.neg_apply, neg_sq, mul_neg, integral_neg, hnorm, hcross] at hex
   rw [hex] at hnonneg
   linarith
-
-/-- Moments through order `2 * n` suffice to integrate products of polynomials
-of degree at most `n`. -/
-theorem integrable_eval_mul_eval_of_natDegree_le
-    (hint : ∀ k ≤ 2 * n, Integrable (fun x : ℝ ↦ x ^ k) μ)
-    {r t : ℝ[X]} (hr : r.natDegree ≤ n) (ht : t.natDegree ≤ n) :
-    Integrable (fun x ↦ r.eval x * t.eval x) μ := by
-  have hd : (r * t).natDegree ≤ 2 * n := (natDegree_mul_le).trans (by omega)
-  simpa only [eval_mul, id_eq] using TauCeti.integrable_eval_of_degree_lt
-    (g := id) (N := 2 * n + 1) (fun k hk ↦ hint k (by omega))
-    (q := r * t) (degree_le_natDegree.trans_lt (by exact_mod_cast Nat.lt_succ_of_le hd))
 
 /-- The residual of the partial sum is orthogonal to each member `p k`, `k ≤ n`, of the
 system. Where `h_k = 0` both `∫ f p_k dμ` and the pairings with `p_k` vanish. -/

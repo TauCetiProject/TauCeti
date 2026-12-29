@@ -51,9 +51,11 @@ Laguerre and Hermite polynomials are the monic orthogonal polynomials of particu
 ## Main results
 
 * `pairing_X_mul`: multiplication by `x` is symmetric, `⟨x p, q⟩ = ⟨p, x q⟩`.
-* `pairing_self_eq_zero_iff`: for finite moments, `⟨q, q⟩ = 0` iff `q` vanishes on the support.
-* `pairing_self_pos_of_natDegree_lt`: `⟨q, q⟩ > 0` for nonzero `q` whose degree is less than
-  the number of points of the support; `IsOrthogonalityMeasure.pairing_self_pos` is the case of
+* `pairing_self_eq_zero_iff`: for square-integrable `q`, `⟨q, q⟩ = 0` iff `q` vanishes on
+  the support.
+* `pairing_self_pos_of_natDegree_lt`: `⟨q, q⟩ > 0` for nonzero square-integrable `q`
+  whose degree is less than the number of points of the support.
+  `IsOrthogonalityMeasure.pairing_self_pos` is the case of
   an orthogonality measure.
 * `isOrthogonalityMeasure_iff_pairing_self_pos`: a measure with finite moments is an
   orthogonality measure iff its pairing is positive definite on `ℝ[X]`.
@@ -168,6 +170,17 @@ theorem pairing_X_mul (μ : Measure ℝ) (p q : ℝ[X]) :
 theorem pairing_self_nonneg (μ : Measure ℝ) (q : ℝ[X]) : 0 ≤ pairing μ q q :=
   integral_nonneg fun _ => mul_self_nonneg _
 
+/-- Moments through order `2 * n` suffice to integrate products of polynomials
+of degree at most `n`. -/
+theorem integrable_eval_mul_eval_of_natDegree_le {n : ℕ}
+    (hint : ∀ k ≤ 2 * n, Integrable (fun x : ℝ ↦ x ^ k) μ)
+    {r t : ℝ[X]} (hr : r.natDegree ≤ n) (ht : t.natDegree ≤ n) :
+    Integrable (fun x ↦ r.eval x * t.eval x) μ := by
+  have hd : (r * t).natDegree ≤ 2 * n := (natDegree_mul_le).trans (by omega)
+  simpa only [eval_mul, id_eq] using TauCeti.integrable_eval_of_degree_lt
+    (g := id) (N := 2 * n + 1) (fun k hk ↦ hint k (by omega))
+    (q := r * t) (degree_le_natDegree.trans_lt (by exact_mod_cast Nat.lt_succ_of_le hd))
+
 variable (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ)
 include hint
 
@@ -210,7 +223,7 @@ theorem pairing_sum_right {ι : Type*} (s : Finset ι) (p : ℝ[X]) (f : ι → 
   rw [pairing_comm, pairing_sum_left hint]
   exact Finset.sum_congr rfl fun i _ => pairing_comm μ _ _
 
-/-- A square-integrable polynomial orthogonal to every member of a family of polynomials is
+/-- With finite moments, a polynomial orthogonal to every member of a family of polynomials is
 orthogonal to their span. -/
 theorem pairing_eq_zero_of_mem_span {ι : Type*} {f : ι → ℝ[X]} {s : Set ι} {r : ℝ[X]}
     (hq : ∀ i ∈ s, pairing μ q (f i) = 0) (hr : r ∈ Submodule.span ℝ (f '' s)) :

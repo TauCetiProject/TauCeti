@@ -332,7 +332,11 @@ theorem integral_mul_eval_jacobiMeasure_eq_zero_of_forall_hasDerivAt
       · exact (natDegree_mul_le_of_le (m := 2) (by compute_degree)
           (natDegree_derivative_le q)).trans (by omega)
 
-/-- The Poincaré inequality, iterated from the order `l` to the order `k`. -/
+/-- Iterated Poincaré inequality for `α, β > -1`. Let `D` be a derivative chain on `(-1, 1)`,
+measuring each `D j` with Jacobi parameters `α + j`, `β + j`. Suppose `D m` is square integrable
+and `D 0` is orthogonal to all polynomials of degree at most `N`. For `l ≤ k ≤ m` and `k ≤ N + 1`,
+`∏_{l ≤ j < k} (N + 1 - j)(N + α + β + 2 + j)` times the squared norm of `D l` is at most
+the squared norm of `D k`. -/
 theorem prod_mul_integral_sq_jacobiMeasure_le (hα : -1 < α) (hβ : -1 < β) {D : ℕ → ℝ → ℝ}
     {m : ℕ} (hD : ∀ j < m, ∀ x ∈ Ioo (-1 : ℝ) 1, HasDerivAt (D j) (D (j + 1) x) x)
     (hm : MemLp (D m) 2 (jacobiMeasure (α + m) (β + m)))

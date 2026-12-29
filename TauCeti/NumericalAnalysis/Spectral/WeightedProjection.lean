@@ -13,6 +13,7 @@ import TauCeti.Analysis.OrthogonalPolynomials.Jacobi
 import TauCeti.Analysis.OrthogonalPolynomials.LeastSquares
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Poincare
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.L2Space.RealQuadratic
 
 /-!
 # Weighted polynomial projection and its error in Jacobi-weighted Sobolev norms
@@ -167,16 +168,12 @@ theorem IsWeightedProjection.weightedNormSq_sub_le (hp : IsWeightedProjection α
     simpa only [sub_add_cancel] using hsub.add hqL
   have hmem (r : ℝ[X]) : MemLp (fun x ↦ u x - r.eval x) 2 (jacobiMeasure α β) :=
     hu.sub (hμ.memLp_eval ENNReal.ofNat_ne_top r)
-  have ho := isOrthogonal_jacobi hα hβ
-  obtain ⟨s, hs, hS, horth⟩ := exists_partialSum_eq_eval N (fun k _ ↦ hμ.integrable_pow k)
-    ho (fun t _ ↦ hu.integrable_mul (hμ.memLp_eval (p := 2) ENNReal.ofNat_ne_top t))
-  have := isFiniteMeasure_jacobiMeasure hα hβ
-  have hps : s = p := (hp.eq hα hβ (hu.integrable one_le_two) ⟨hs, horth⟩).symm
-  have h := integral_sq_sub_partialSum_le hμ.integrable_pow ho hu.aestronglyMeasurable hq
-  simp_rw [hS, hps] at h
+  have hd := (natDegree_sub_le p q).trans (max_le hp.natDegree_le hq)
+  have hle := (hmem p).integral_norm_sq_le_integral_norm_add_sq_of_integral_inner_eq_zero
+    (𝕜 := ℝ) (hμ.memLp_eval ENNReal.ofNat_ne_top (p - q))
+    (by simpa only [Real.inner_apply] using hp.integral_eq_zero hd)
   rw [weightedNormSq_eq_ofReal_integral (hmem p), weightedNormSq_eq_ofReal_integral (hmem q)]
-  simp only [Real.norm_eq_abs, sq_abs]
-  exact ENNReal.ofReal_le_ofReal h
+  exact ENNReal.ofReal_le_ofReal (by simpa only [eval_sub, sub_add_sub_cancel] using hle)
 
 /-- For square-integrable data the weighted projections are precisely the minimizers of
 squared weighted error among polynomials of degree at most `N`. -/
@@ -189,24 +186,16 @@ theorem isWeightedProjection_iff_minimizes (hα : -1 < α) (hβ : -1 < β)
     hu.aestronglyMeasurable hq⟩, ?_⟩
   rintro ⟨hp, hmin⟩
   have hμ := isOrthogonalityMeasure_jacobiMeasure hα hβ
-  have ho := isOrthogonal_jacobi hα hβ
-  obtain ⟨s, hs, hS, horth⟩ := exists_partialSum_eq_eval N (fun k _ ↦ hμ.integrable_pow k)
-    ho (fun t _ ↦ hu.integrable_mul (hμ.memLp_eval (p := 2) ENNReal.ofNat_ne_top t))
-  have h := hmin s hs
   have hmem (r : ℝ[X]) : MemLp (fun x ↦ u x - r.eval x) 2 (jacobiMeasure α β) :=
     hu.sub (hμ.memLp_eval ENNReal.ofNat_ne_top r)
-  rw [weightedNormSq_eq_ofReal_integral (hmem p), weightedNormSq_eq_ofReal_integral (hmem s),
+  refine ⟨hp, fun q hq ↦ (hmem p).integral_mul_eq_zero_of_forall_integral_sq_le
+    (hμ.memLp_eval ENNReal.ofNat_ne_top q) fun t ↦ ?_⟩
+  have h := hmin (p - C t * q)
+    ((natDegree_sub_le _ _).trans (max_le hp ((natDegree_C_mul_le _ _).trans hq)))
+  rw [weightedNormSq_eq_ofReal_integral (hmem p), weightedNormSq_eq_ofReal_integral (hmem _),
     ENNReal.ofReal_le_ofReal_iff (integral_nonneg fun _ ↦ sq_nonneg _)] at h
-  simp only [Real.norm_eq_abs, sq_abs] at h
-  have he := ae_eq_partialSum_of_integral_sq_sub_eq hμ.integrable_pow ho hu hp
-    (le_antisymm (by simp_rw [hS]; exact h)
-      (integral_sq_sub_partialSum_le hμ.integrable_pow ho hu.aestronglyMeasurable hp))
-  simp_rw [hS] at he
-  refine ⟨hp, fun q hq ↦ ?_⟩
-  rw [← horth q hq]
-  exact integral_congr_ae (he.mono fun x hx ↦ by simp only [hx])
-
-/-! ### The error estimate -/
+  simpa only [Real.norm_eq_abs, sq_abs, eval_sub, eval_mul, eval_C, sub_sub_eq_add_sub,
+    add_sub_right_comm] using h
 
 /-- **Error of the weighted projection, with explicit factors.** Let `u` be `C^m` on `(-1, 1)`
 and suppose `IsWeightedProjection α β N u p`. For `l ≤ m ≤ N + 1` the squared norm of the `l`-th
