@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Algebra.Order.AsymptoticSpectrum.StrassenPreorder
-import Mathlib.Data.Nat.Choose.Sum
-import TauCeti.Analysis.SpecificLimits.NatPowLe
+import TauCeti.Algebra.Order.Ring.QuasiAdditive
 
 /-!
 # The asymptotic spectrum
@@ -22,11 +21,8 @@ structure on the domain. The spectrum is closed in the product topology on `R �
 For a Strassen preorder, additivity may be weakened to additivity up to a constant factor: a
 monotone multiplicative function `φ` with `φ (Nat.unaryCast n) = n` and
 `φ (a + b) ≤ κ * max (φ a) (φ b)` is a spectral point
-(`TauCeti.IsStrassenPreorder.mem_asymptoticSpectrum_of_map_add_le_mul_max`). In the semiring of
-classes, the binomial expansion of `(a + b) ^ N` has `N + 1` terms. Each term lies below
-`(a + b) ^ N`, which gives `(φ a + φ b) ^ N ≤ (N + 1) * φ (a + b) ^ N`; adding the terms along a
-balanced binary tree gives `φ (a + b) ^ N ≤ κ * N ^ k * (φ a + φ b) ^ N` for a fixed `k`. Polynomial
-factors do not survive `N`-th roots as `N → ∞`.
+(`TauCeti.IsStrassenPreorder.mem_asymptoticSpectrum_of_map_add_le_mul_max`). Such a `φ` descends to
+the ordered semiring of classes, where `TauCeti.map_add_of_map_add_le_mul_max` applies.
 
 ## Main results
 
@@ -40,8 +36,7 @@ factors do not survive `N`-th roots as `N → ∞`.
   University of Amsterdam, 2018, Definition 2.8.
 * OpenAI, *Euclidean geometry in the asymptotic spectrum of tensors*, preprint dated November 24,
   2026, in the repository [openai/math](https://github.com/openai/math); not peer reviewed.
-  Section 2.2, p. 8, proves additivity of the exponential of a price by the binomial blocks of a
-  power of a direct sum, as in the criterion here.
+  Section 2.2, p. 8, proves in this way that the exponential of a price is additive.
 -/
 
 public section
@@ -144,125 +139,6 @@ end AsymptoticSpectrum
 
 /-! ### A criterion for spectral points of a Strassen preorder -/
 
-/-- If `f (x + y) ≤ κ * max (f x) (f y)` for all `x` and `y`, then the sum of `2 ^ j` terms on each
-of which `f` is at most `B` has `f` at most `κ ^ j * B`: add the terms in pairs, along a balanced
-binary tree of depth `j`. -/
-private theorem map_sum_range_two_pow_le {S : Type*} [AddCommMonoid S] {f : S → ℝ} {κ : ℝ}
-    (hκ : 0 ≤ κ) (hadd : ∀ x y, f (x + y) ≤ κ * max (f x) (f y)) {B : ℝ} (j : ℕ) :
-    ∀ z : ℕ → S, (∀ k < 2 ^ j, f (z k) ≤ B) →
-      f (∑ k ∈ Finset.range (2 ^ j), z k) ≤ κ ^ j * B := by
-  induction j with
-  | zero => exact fun z hz => by simpa using hz 0 (by simp)
-  | succ j ih =>
-    intro z hz
-    have h2 : 2 ^ (j + 1) = 2 ^ j + 2 ^ j := by ring
-    rw [h2, Finset.sum_range_add, pow_succ', mul_assoc]
-    refine (hadd _ _).trans (mul_le_mul_of_nonneg_left (max_le ?_ ?_) hκ)
-    · exact ih z fun k hk => hz k (by omega)
-    · exact ih _ fun k hk => hz _ (by omega)
-
-section OrderedSemiring
-
-variable {S : Type*} [CommSemiring S] {f : S → ℝ}
-
-/-- A multiplicative `f` with `f 1 = 1` sends powers to powers. -/
-private theorem map_pow_of_map_mul (hmul : ∀ x y, f (x * y) = f x * f y) (hone : f 1 = 1) (z : S)
-    (n : ℕ) : f (z ^ n) = f z ^ n :=
-  map_pow (⟨⟨f, hone⟩, hmul⟩ : S →* ℝ) z n
-
-/-- A multiplicative `f` with `f n = n` on natural numbers sends the term
-`x ^ m * y ^ (N - m) * C(N, m)` of the binomial expansion of `(x + y) ^ N` to the corresponding
-term of the binomial expansion of `(f x + f y) ^ N`. -/
-private theorem map_binomial_term (hmul : ∀ x y, f (x * y) = f x * f y) (hnat : ∀ n : ℕ, f n = n)
-    (x y : S) (N m : ℕ) :
-    f (x ^ m * y ^ (N - m) * N.choose m) = f x ^ m * f y ^ (N - m) * N.choose m := by
-  have hone : f 1 = 1 := by simpa using hnat 1
-  rw [hmul, hmul, map_pow_of_map_mul hmul hone, map_pow_of_map_mul hmul hone, hnat]
-
-variable [PartialOrder S] [IsOrderedRing S] (h0 : ∀ x : S, 0 ≤ x) (hmono : Monotone f)
-  (hmul : ∀ x y, f (x * y) = f x * f y) (hnat : ∀ n : ℕ, f n = n)
-include h0 hmono hmul hnat
-
-/-- **The binomial lower bound.** In an ordered commutative semiring with nonnegative elements, a
-monotone multiplicative `f` with `f n = n` on natural numbers has
-`(f x + f y) ^ N ≤ (N + 1) * f (x + y) ^ N`: each of the `N + 1` terms of the binomial expansion of
-`(x + y) ^ N` lies below the whole. -/
-private theorem pow_add_le_mul_pow (x y : S) (N : ℕ) :
-    (f x + f y) ^ N ≤ (N + 1) * f (x + y) ^ N := by
-  have hone : f 1 = 1 := by simpa using hnat 1
-  calc (f x + f y) ^ N = ∑ m ∈ Finset.range (N + 1), f (x ^ m * y ^ (N - m) * N.choose m) := by
-        rw [add_pow]
-        exact Finset.sum_congr rfl fun m _ => (map_binomial_term hmul hnat x y N m).symm
-    _ ≤ ∑ _m ∈ Finset.range (N + 1), f ((x + y) ^ N) := Finset.sum_le_sum fun _ hm => hmono <| by
-        rw [add_pow]
-        exact Finset.single_le_sum (f := fun i => x ^ i * y ^ (N - i) * (N.choose i : S))
-          (fun i _ => h0 _) hm
-    _ = (N + 1) * f (x + y) ^ N := by
-        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, map_pow_of_map_mul hmul hone]
-        push_cast
-        ring
-
-omit [IsOrderedRing S] in
-/-- **The binary-tree upper bound.** If moreover `f (x + y) ≤ κ * max (f x) (f y)`, with
-`κ ≤ 2 ^ k`, then `f (x + y) ^ N ≤ κ * N ^ k * (f x + f y) ^ N` for `N ≠ 0`: the `N + 1` terms of
-the binomial expansion of `(x + y) ^ N`, each with `f` at most `(f x + f y) ^ N`, are added along
-a binary tree of depth `⌊log₂ N⌋ + 1`, and `κ ^ ⌊log₂ N⌋ ≤ N ^ k`. -/
-private theorem pow_map_add_le {κ : ℝ} (hκ : 0 ≤ κ)
-    (hadd : ∀ x y, f (x + y) ≤ κ * max (f x) (f y)) {k : ℕ} (hk : κ ≤ 2 ^ k) (x y : S) {N : ℕ}
-    (hN : N ≠ 0) : f (x + y) ^ N ≤ κ * N ^ k * (f x + f y) ^ N := by
-  have hone : f 1 = 1 := by simpa using hnat 1
-  have hf0 (z : S) : 0 ≤ f z := (show f 0 = 0 by simpa using hnat 0) ▸ hmono (h0 z)
-  have hu : 0 ≤ (f x + f y) ^ N := pow_nonneg (add_nonneg (hf0 x) (hf0 y)) N
-  have hNL : N + 1 ≤ 2 ^ (Nat.log 2 N + 1) := Nat.lt_pow_succ_log_self one_lt_two N
-  have hLN : 2 ^ Nat.log 2 N ≤ N := Nat.pow_log_le_self 2 hN
-  -- The binomial expansion of `(x + y) ^ N`, padded by zeros to `2 ^ (⌊log₂ N⌋ + 1)` terms.
-  let z : ℕ → S := fun m => if m < N + 1 then x ^ m * y ^ (N - m) * N.choose m else 0
-  have hz : ∑ m ∈ Finset.range (2 ^ (Nat.log 2 N + 1)), z m = (x + y) ^ N := by
-    rw [← Finset.sum_subset (Finset.range_subset_range.2 hNL)
-      fun m _ hm => by simp_all [z], add_pow]
-    exact Finset.sum_congr rfl fun m hm => by simp_all [z]
-  have hbound : ∀ m < 2 ^ (Nat.log 2 N + 1), f (z m) ≤ (f x + f y) ^ N := fun m _ => by
-    dsimp only [z]
-    split_ifs with hm
-    · rw [map_binomial_term hmul hnat, add_pow]
-      exact Finset.single_le_sum (f := fun i => f x ^ i * f y ^ (N - i) * (N.choose i : ℝ))
-        (fun i _ => by have := hf0 x; have := hf0 y; positivity) (Finset.mem_range.2 hm)
-    · exact (show f 0 = 0 by simpa using hnat 0) ▸ hu
-  have htree := map_sum_range_two_pow_le hκ hadd _ z hbound
-  rw [hz, map_pow_of_map_mul hmul hone, pow_succ'] at htree
-  refine htree.trans (mul_le_mul_of_nonneg_right ?_ hu)
-  refine mul_le_mul_of_nonneg_left ?_ hκ
-  calc κ ^ Nat.log 2 N ≤ ((2 : ℝ) ^ k) ^ Nat.log 2 N := pow_le_pow_left₀ hκ hk _
-    _ = ((2 : ℝ) ^ Nat.log 2 N) ^ k := by rw [← pow_mul, ← pow_mul, mul_comm]
-    _ ≤ (N : ℝ) ^ k := pow_le_pow_left₀ (by positivity) (by exact_mod_cast hLN) k
-
-/-- In an ordered commutative semiring with nonnegative elements, a monotone multiplicative `f`
-with `f n = n` on natural numbers that is additive up to a constant factor is additive. -/
-private theorem map_add_of_map_add_le_mul_max {κ : ℝ}
-    (hadd : ∀ x y, f (x + y) ≤ κ * max (f x) (f y)) (x y : S) : f (x + y) = f x + f y := by
-  have hf0 (z : S) : 0 ≤ f z := (show f 0 = 0 by simpa using hnat 0) ▸ hmono (h0 z)
-  have hκ : 0 ≤ κ := by
-    have h := hadd 1 0
-    rw [add_zero] at h
-    simp only [show f 1 = 1 by simpa using hnat 1, show f 0 = 0 by simpa using hnat 0,
-      zero_le_one, max_eq_left, mul_one] at h
-    linarith
-  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt κ one_lt_two
-  refine le_antisymm ?_ ?_
-  · refine Real.le_of_eventually_pow_le_mul_pow_mul_pow (C := κ) (k := k)
-      (add_nonneg (hf0 x) (hf0 y)) ?_
-    filter_upwards [Filter.eventually_ne_atTop 0] with N hN
-    exact pow_map_add_le h0 hmono hmul hnat hκ hadd hk.le x y hN
-  · refine Real.le_of_eventually_pow_le_mul_pow_mul_pow (C := 2) (k := 1) (hf0 _) ?_
-    filter_upwards [Filter.eventually_ne_atTop 0] with N hN
-    refine (pow_add_le_mul_pow h0 hmono hmul hnat x y N).trans
-      (mul_le_mul_of_nonneg_right ?_ (pow_nonneg (hf0 _) N))
-    have : (1 : ℝ) ≤ N := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hN
-    rw [pow_one]
-    linarith
-
-end OrderedSemiring
-
 namespace IsStrassenPreorder
 
 variable {R : Type*} [Zero R] [One R] [Add R] [Mul R] {le : R → R → Prop}
@@ -275,26 +151,30 @@ theorem mem_asymptoticSpectrum_of_map_add_le_mul_max (hP : IsStrassenPreorder le
     {κ : ℝ} (hmono : ∀ a b, le a b → φ a ≤ φ b) (hmul : ∀ a b, φ (a * b) = φ a * φ b)
     (hnat : ∀ n, φ (Nat.unaryCast n) = n) (hadd : ∀ a b, φ (a + b) ≤ κ * max (φ a) (φ b)) :
     φ ∈ asymptoticSpectrum le := by
-  -- `φ` is constant on classes, so it descends to a function `f` on the semiring of classes.
-  let f : hP.Classes → ℝ := fun x => φ (hP.toClasses_surjective x).choose
-  have hf (a : R) : f (hP.toClasses a) = φ a := by
-    have h := hP.toClasses_eq_toClasses.1 (hP.toClasses_surjective (hP.toClasses a)).choose_spec
+  -- `φ` is constant on classes, so it descends to a function `g` on the semiring of classes.
+  let g : hP.Classes → ℝ := fun x => φ (Function.surjInv hP.toClasses_surjective x)
+  have hg (a : R) : g (hP.toClasses a) = φ a := by
+    have h := hP.toClasses_eq_toClasses.1
+      (Function.surjInv_eq hP.toClasses_surjective (hP.toClasses a))
     exact le_antisymm (hmono _ _ h.1) (hmono _ _ h.2)
+  have hgnat (n : ℕ) : g n = n := by rw [← hP.toClasses_unaryCast, hg, hnat]
+  let f : hP.Classes →* ℝ :=
+    { toFun := g
+      map_one' := by simpa using hgnat 1
+      map_mul' := hP.toClasses_surjective.forall₂.2 fun a b => by
+        rw [← hP.toClasses_mul, hg, hg, hg, hmul] }
+  have hf (a : R) : f (hP.toClasses a) = φ a := hg a
   have hfmono : Monotone f := hP.toClasses_surjective.forall₂.2 fun a b h => by
     rw [hf, hf]
     exact hmono a b (hP.toClasses_le_toClasses.1 h)
-  have hfmul : ∀ x y, f (x * y) = f x * f y := hP.toClasses_surjective.forall₂.2 fun a b => by
-    rw [← hP.toClasses_mul, hf, hf, hf, hmul]
-  have hfnat (n : ℕ) : f n = n := by rw [← hP.toClasses_unaryCast, hf, hnat]
   have hfadd : ∀ x y, f (x + y) ≤ κ * max (f x) (f y) :=
     hP.toClasses_surjective.forall₂.2 fun a b => by
       rw [← hP.toClasses_add, hf, hf, hf]
       exact hadd a b
   refine mem_asymptoticSpectrum_iff.2 ⟨fun a b => ?_, hmul, ?_, hmono⟩
-  · rw [← hf, hP.toClasses_add,
-      map_add_of_map_add_le_mul_max hP.zero_le hfmono hfmul hfnat hfadd, hf, hf]
-  · rw [← hf, hP.toClasses_one]
-    simpa using hfnat 1
+  · rw [← hf, hP.toClasses_add, map_add_of_map_add_le_mul_max (hfmono.monotoneOn _) hgnat hfadd
+      (hP.zero_le _) (hP.zero_le _), hf, hf]
+  · rw [← hf, hP.toClasses_one, map_one]
 
 end IsStrassenPreorder
 

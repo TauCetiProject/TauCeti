@@ -24,16 +24,24 @@ coordinate tensors on `ι` that, on nonzero tensors (some coordinate nonzero), i
 The ordinary sum is the sum of coordinates in a fixed format, not the direct sum `+` of
 `TauCeti.CoordTensor`; so the sum constant is stated on coordinate functions
 (`TauCeti.HasSumConst`). The values at zero tensors are not constrained: the logarithm of a rank
-is `-∞` there, which is no real number. Over a field, with at least two parties, prices are the
-logarithms of the spectral points of tensors, up to a nonnegative factor; that correspondence is not
-proved here.
+is `-∞` there, which is no real number.
+
+Over a field, with at least two parties, prices are the logarithms of the spectral points of
+tensors, up to a nonnegative factor. That every price has this form is
+`TauCeti.IsPrice.exists_mem_asymptoticSpectrum`, for a price that is positive at the diagonal tensor
+`Δ(2)`, and `TauCeti.IsPrice.apply_eq_zero_of_apply_diagonal_eq_zero`, for a price that vanishes
+there. The converse, that `c · log₂ F` is a price for every spectral point `F` and `c ≥ 0`, is not
+proved in either file.
+
 Local prices of tensors over a valued field, for the trivial absolute value, give prices on every
 finite set of sites.
 
 Proved here, from the definition: `H 1 = 0` by additivity; with at least one party, `H T ≥ 0` at a
 tensor `T` with a unit coordinate, hence at every nonzero tensor over a field, because the unit
 tensor `1` is then a restriction of `T`; and `H` takes one value on nonzero tensors that are
-restrictions of each other.
+restrictions of each other. The sum constant also bounds direct sums, because the direct sum `T + U`
+is the ordinary sum, in its format, of `T` and `U` each padded by a block of zeros, and these padded
+tensors are equivalent to `T` and `U`.
 
 ## Main definitions
 
@@ -126,9 +134,7 @@ theorem apply_eq_of_antisymmRel (hH : IsPrice H) {U T : CoordTensor K ι}
   le_antisymm (hH.mono hU hT h.1) (hH.mono hT hU h.2)
 
 /-- **The sum constant bounds direct sums.** With at least one party, a price with sum constant `c`
-gives the direct sum `T + U` of two nonzero tensors at most the larger of their values plus `c`.
-The direct sum is the ordinary sum, in its format, of `T` and `U` each padded by a block of zeros,
-and these padded tensors are equivalent to `T` and `U`. -/
+gives the direct sum `T + U` of two nonzero tensors at most the larger of their values plus `c`. -/
 theorem apply_add_le [Nonempty ι] (hH : IsPrice H) {c : ℝ} (hc : HasSumConst H c)
     {T U : CoordTensor K ι} (hT : T.coeff ≠ 0) (hU : U.coeff ≠ 0) :
     H (T + U) ≤ max (H T) (H U) + c := by

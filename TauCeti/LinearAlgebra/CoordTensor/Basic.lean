@@ -289,6 +289,7 @@ theorem coeff_one_ne_zero [Zero F] [One F] [NeZero (1 : F)] : (1 : CoordTensor F
 
 /-- Over a semiring without zero divisors, a Kronecker product of tensors has all its coordinates
 zero exactly when one of the factors does. -/
+@[simp]
 theorem coeff_mul_eq_zero_iff [MulZeroClass F] [NoZeroDivisors F] {s t : CoordTensor F ι} :
     (s * t).coeff = 0 ↔ s.coeff = 0 ∨ t.coeff = 0 := by
   refine ⟨fun h => ?_, ?_⟩
@@ -929,7 +930,8 @@ theorem unaryCast_restrictLE_unaryCast [Nonempty ι] {m n : ℕ} (h : m ≤ n) :
 
 omit [DecidableEq ι] in
 /-- With at least one party over a nontrivial semiring, the unit tensor `⟨n⟩` has a nonzero
-coordinate for `n ≠ 0`: it contains `⟨1⟩`, which is equivalent to the unit tensor `1`. -/
+coordinate for `n ≠ 0`. -/
+@[simp]
 theorem coeff_unaryCast_ne_zero [Nonempty ι] [Nontrivial F] {n : ℕ} (hn : n ≠ 0) :
     (Nat.unaryCast n : CoordTensor F ι).coeff ≠ 0 := by
   classical
