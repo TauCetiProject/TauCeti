@@ -17,6 +17,7 @@ import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Analysis.InnerProductSpace.SquaredDistance
 
 /-!
 # Elementary Gaussian bounds and derivatives
@@ -331,16 +332,19 @@ theorem hasDerivAt_exp_sq_div_two (x : ℝ) :
 
 /-- The derivative of the Gaussian weight `e^{-bx²}` is `-2bx e^{-bx²}`. -/
 theorem hasDerivAt_exp_neg_mul_sq (b x : ℝ) :
-    HasDerivAt (fun u : ℝ => Real.exp (-b * u ^ 2)) (-2 * b * x * Real.exp (-b * x ^ 2)) x :=
-  ((hasDerivAt_pow 2 x).const_mul (-b)).exp.congr_deriv (by ring)
+    HasDerivAt (fun u : ℝ => Real.exp (-b * u ^ 2)) (-2 * b * x * Real.exp (-b * x ^ 2)) x := by
+  have h := (hasFDerivAt_exp_neg_mul_norm_sub_sq b (0 : ℝ) x).hasDerivAt
+  simp only [sub_zero, Real.norm_eq_abs, sq_abs] at h
+  exact h.congr_deriv (by simp; ring)
 
 /-- The second derivative of the Gaussian weight `e^{-bx²}` is `(4b²x² - 2b) e^{-bx²}`. -/
 theorem iteratedDeriv_two_exp_neg_mul_sq (b x : ℝ) :
     iteratedDeriv 2 (fun u : ℝ => Real.exp (-b * u ^ 2)) x =
       (4 * b ^ 2 * x ^ 2 - 2 * b) * Real.exp (-b * x ^ 2) := by
-  rw [iteratedDeriv_succ, iteratedDeriv_one, funext fun u => (hasDerivAt_exp_neg_mul_sq b u).deriv]
-  refine (((hasDerivAt_const_mul (-2 * b)).fun_mul (hasDerivAt_exp_neg_mul_sq b x)).congr_deriv
-    ?_).deriv
+  have h := fderiv_fderiv_exp_neg_mul_norm_sub_sq_apply b (0 : ℝ) x 1 1
+  simp only [sub_zero, Real.norm_eq_abs, sq_abs] at h
+  rw [iteratedDeriv_eq_iteratedFDeriv, iteratedFDeriv_two_apply, h]
+  simp
   ring
 
 /-- The derivative at `τ ≠ 0` of the dilated Gaussian density `c τ^d exp (-τ² r / 2)`. -/
