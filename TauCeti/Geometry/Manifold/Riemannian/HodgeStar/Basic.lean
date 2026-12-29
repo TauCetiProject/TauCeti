@@ -346,7 +346,7 @@ theorem hodgeStar_eq_compContinuousLinearMap_of_inner_eq {τ : TangentSpace I x 
       (alternatingFormEquiv U l (o.hodgeStar hkl G)).compContinuousLinearMap
         τ.toContinuousLinearMap := by
   let := oM.fact_finrank_tangentSpace x
-  have hα := τ.toContinuousLinearMap.eq_compContinuousLinearMap_alternatingFormEquiv G _ hG
+  have hα := τ.eq_compContinuousLinearMap_alternatingFormEquiv hG
   have h := (oM.orientationAt x).formHodgeStar_compContinuousLinearMap τ
     (hkl.trans ((Fact.out : finrank ℝ U = m).trans (oM.fact_finrank_tangentSpace x).out.symm)) hkl
     (alternatingFormEquiv U k G)
@@ -371,7 +371,7 @@ theorem alternatingFormInner_smul_add_smul_hodgeStar_of_inner_eq (hkk : k + k = 
       (alternatingFormEquiv U k (a • G + b • o.hodgeStar hkk G)).compContinuousLinearMap
         τ.toContinuousLinearMap := by
     rw [hodgeStar_eq_compContinuousLinearMap_of_inner_eq o hkk oM hτo hG,
-      τ.toContinuousLinearMap.eq_compContinuousLinearMap_alternatingFormEquiv G _ hG]
+      τ.eq_compContinuousLinearMap_alternatingFormEquiv hG]
     ext v
     simp
   rw [hcomb, LinearIsometryEquiv.alternatingFormInner_compContinuousLinearMap,

@@ -300,8 +300,8 @@ theorem inner_eq_alternatingFormInner_of_inner_ιMulti_eq (e : V ≃ₗᵢ[ℝ] 
     {α β : V [⋀^Fin k]→L[ℝ] ℝ} {a b : ⋀[ℝ]^k W}
     (ha : ∀ v, ⟪a, ιMulti ℝ k (e ∘ v)⟫ = α v) (hb : ∀ v, ⟪b, ιMulti ℝ k (e ∘ v)⟫ = β v) :
     ⟪a, b⟫ = alternatingFormInner V k α β := by
-  rw [e.toContinuousLinearMap.eq_compContinuousLinearMap_alternatingFormEquiv a α ha,
-    e.toContinuousLinearMap.eq_compContinuousLinearMap_alternatingFormEquiv b β hb,
+  rw [e.eq_compContinuousLinearMap_alternatingFormEquiv ha,
+    e.eq_compContinuousLinearMap_alternatingFormEquiv hb,
     alternatingFormInner_compContinuousLinearMap, alternatingFormInner_alternatingFormEquiv]
 
 end LinearIsometryEquiv

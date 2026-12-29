@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.SolutionGradientBound
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.RefinedAntiSelfDual
-public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution
+public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Basic
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.UniformCurvature

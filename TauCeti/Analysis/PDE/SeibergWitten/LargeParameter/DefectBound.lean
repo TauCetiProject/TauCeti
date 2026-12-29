@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.CoarseBounds
-public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds
+public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Bounds
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Total
 import TauCeti.Analysis.InnerProductSpace.Covector
@@ -26,7 +26,7 @@ perturbed by `r ω` through its normalized spinor `χ = φ + β`, with `φ` on t
 `r ∫ |1 - |χ|²| ≤ C`,
 
 with `C` independent of `r` and of the solution. This file derives it for the solutions of
-`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds`: a Clifford module bundle with
+`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Bounds`: a Clifford module bundle with
 a reference connection `∇`, twisted by a real one-form `θ` to `∇' = ∇ + θ ⊗ J`, whose curvature
 two-form `dθ` is read in the frames `τ` as `G : M → ⋀² U`, and a field `Ω` of self-dual
 two-vectors of norm `√2`, read in the same frames.
@@ -269,7 +269,7 @@ end Chern
 /-! ### The `L¹` defect bound for solutions and its consequences -/
 
 /-- The thresholds `32 C ≤ r` and `C² + 8 C ≤ r` of the pointwise bounds of
-`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds` hold once `r ≥ 1` and
+`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Bounds` hold once `r ≥ 1` and
 `r ≥ 64 (C + 1)⁶`. -/
 private theorem le_of_mul_pow_six_le {C r : ℝ} (hr1 : 1 ≤ r) (h : 64 * (C + 1) ^ 6 ≤ r) :
     32 * C ≤ r ∧ C ^ 2 + 8 * C ≤ r := by
@@ -402,7 +402,7 @@ private theorem coarse_inputs [CompactSpace M] [I.Boundaryless] {C C₀ : ℝ}
     simp only [ContinuousLinearMap.coe_coe]
     ring
   have hσc := continuous_norm_sq hσ
-  -- The constants of `SolutionBounds` are dominated by `r`.
+  -- The constants of `Solution.Bounds` are dominated by `r`.
   have : 0 ≤ 64 * (C + 1) ^ 6 := by positivity
   obtain ⟨hr32, hrK⟩ := le_of_mul_pow_six_le (C := C) hr1 (by linarith)
   refine ⟨?_, ?_, fun x ↦ ?_⟩

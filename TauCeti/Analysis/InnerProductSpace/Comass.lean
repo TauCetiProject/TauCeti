@@ -373,9 +373,12 @@ theorem sqrt_alternatingFormInner_self_le (φ : E [⋀^Fin k]→L[ℝ] ℝ) :
 /-- A pointwise bound `|φ(u, w)| ≤ B |u| |w|` of a two-form on a space of dimension `n` gives
 `|φ| ≤ √(n choose 2) B`. -/
 theorem sqrt_alternatingFormInner_self_le_of_forall_abs_apply_le {φ : E [⋀^Fin 2]→L[ℝ] ℝ}
-    {B : ℝ} (hB : 0 ≤ B)
-    (h : ∀ u w, |φ ![u, w]| ≤ B * ‖u‖ * ‖w‖) :
+    {B : ℝ} (h : ∀ u w, |φ ![u, w]| ≤ B * ‖u‖ * ‖w‖) :
     √(alternatingFormInner E 2 φ φ) ≤ √((finrank ℝ E).choose 2) * B := by
+  rcases subsingleton_or_nontrivial E with _ | _
+  · simpa [finrank_zero_of_subsingleton] using φ.sqrt_alternatingFormInner_self_le
+  obtain ⟨u, hu⟩ := exists_norm_eq E zero_le_one
+  have hB : 0 ≤ B := by simpa [hu] using (abs_nonneg _).trans (h u u)
   refine φ.sqrt_alternatingFormInner_self_le.trans ?_
   gcongr
   refine φ.opNorm_le_bound hB fun v ↦ ?_
@@ -388,11 +391,8 @@ theorem sqrt_alternatingFormInner_self_le_of_forall_abs_apply_le {φ : E [⋀^Fi
 theorem sqrt_alternatingFormInner_self_le_sqrt_six_mul (hE : finrank ℝ E = 4)
     {φ : E [⋀^Fin 2]→L[ℝ] ℝ} {B : ℝ} (h : ∀ u w, |φ ![u, w]| ≤ B * ‖u‖ * ‖w‖) :
     √(alternatingFormInner E 2 φ φ) ≤ √6 * B := by
-  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  obtain ⟨u, hu⟩ := exists_norm_eq E zero_le_one
-  have hB : 0 ≤ B := by simpa [hu] using (abs_nonneg _).trans (h u u)
   simpa [hE, Nat.choose_two_right] using
-    sqrt_alternatingFormInner_self_le_of_forall_abs_apply_le hB h
+    sqrt_alternatingFormInner_self_le_of_forall_abs_apply_le h
 
 /-- In degree one, the `1`-vector representing a real `1`-form has norm equal to the comass of
 the form. -/

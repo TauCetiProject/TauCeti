@@ -98,7 +98,7 @@ structure IsLargeParameterSolution (oM : Manifold.Orientation I M (Fin (2 + 2)))
     |(mextDerivₗ I 1 (SmoothForm.codifferential oM rfl η)).val x ![u, w]| ≤ Λ * ‖u‖ * ‖w‖
 
 omit [VectorBundle ℝ F V] in
-variable {ρ} in
+variable {o ρ} in
 /-- A solution with forcing bounded by `Λ` is a solution with forcing bounded by every `Λ' ≥ Λ`. -/
 theorem IsLargeParameterSolution.mono {oM : Manifold.Orientation I M (Fin (2 + 2))}
     {cov : _root_.CovariantDerivative I F V} {c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V x}

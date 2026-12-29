@@ -291,7 +291,7 @@ theorem hodgeStar_eq_self_of_inner_eq_kahlerTwoForm (hJo : J.IsCompatibleOrienta
   obtain ⟨w, rfl⟩ := τ.surjective w
   rw [hΩ, hstar, ContinuousAlternatingMap.compContinuousLinearMap_apply_vecCons_two,
     alternatingFormEquiv_apply]
-  rfl
+  simp
 
 /-- **A closed Kähler form is coclosed**: on an oriented Riemannian four-manifold with a
 compatible almost complex structure `J` whose Kähler form `ω` is closed, `d*ω = 0`, since `ω` is

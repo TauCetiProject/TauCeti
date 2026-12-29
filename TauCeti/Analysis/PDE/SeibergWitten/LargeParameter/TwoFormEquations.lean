@@ -42,7 +42,7 @@ It is an input of the monotonicity inequality for the energy of `χ` in small ba
 ## The argument
 
 The bounds `|χ|² ≤ 2` and `r ∫ |1 - |χ|²| ≤ A` and the vector equation for `∇'*∇'χ` are proved in
-`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds` and
+`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Bounds` and
 `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.DefectBound` for a curvature equation between
 two-vectors of a model space `U`, read in Clifford frames: isometries `τ` from the tangent space to
 `U` and `κ` from the fibre of the spinor bundle to a model Clifford module. An oriented isometry
