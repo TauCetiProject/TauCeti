@@ -38,6 +38,7 @@ derivatives of `bₙ,ᵥ`.
 ## Main statements
 
 * `bernsteinPolynomial.sum_choose_smul`: the identity above, over a commutative ring.
+* `bernsteinPolynomial.sum_eval`: the values of the Bernstein basis at a point sum to `1`.
 * `bernsteinPolynomial.X_mul_one_sub_X_mul_derivative`: `X (1 - X) b'ₙ,ᵥ = (ν - n X) bₙ,ᵥ`.
 * `bernsteinPolynomial.X_mul_one_sub_X_mul_iterate_derivative_add_two`: the three-term recurrence
   between consecutive derivatives of `bₙ,ᵥ`.
@@ -55,6 +56,12 @@ open scoped fwdDiff
 namespace bernsteinPolynomial
 
 variable (R : Type*) [CommRing R]
+
+/-- The values of the Bernstein basis of degree `n` at a point sum to `1`: the evaluated form of
+Mathlib's `bernsteinPolynomial.sum`. -/
+theorem sum_eval (n : ℕ) (x : R) :
+    ∑ ν ∈ range (n + 1), (bernsteinPolynomial R n ν).eval x = 1 := by
+  rw [← eval_finsetSum, bernsteinPolynomial.sum, eval_one]
 
 /-- The binomial moments of the Bernstein polynomials:
 `∑_{ν ≤ n} C(ν, k) • bernsteinPolynomial R n ν = C(n, k) • X ^ k`. -/
