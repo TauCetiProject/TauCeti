@@ -115,7 +115,8 @@ private theorem exists_continuousAt_horizontalLift_eq_op_smul (hA : ∀ x, IsCon
     ((hAc (V u)).comp_of_eq (f := fun q : X × ℝ ↦ (q.1, V q.2)) (y := (x₀, V u))
       (continuous_fst.prodMk (hV.comp continuous_snd)).continuousAt rfl).neg
   refine ⟨σ, fun x t ↦ rightEvolution IG G (a x) s t, hσγ, fun t ↦
-    tendsto_rightEvolution (.of_forall ha) (ha x₀) (Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_),
+    tendsto_rightEvolution (.of_forall fun x _ _ ↦ (ha x).contDiffAt)
+      (fun _ _ ↦ (ha x₀).contDiffAt) (Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_),
     fun x t ↦ ?_⟩
   · -- By compactness, the coefficients converge uniformly between the times `s` and `t`.
     refine isCompact_uIcc.eventually_forall_of_forall_eventually fun u _ ↦ ?_
