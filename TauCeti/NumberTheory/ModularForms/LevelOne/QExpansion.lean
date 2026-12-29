@@ -50,6 +50,9 @@ The Eisenstein coefficients are `240 σ₃(n)` and `-504 σ₅(n)` (Mathlib's
 * `TauCeti.ModularForm.qExpansion_E₄_eq`, `TauCeti.ModularForm.qExpansion_E₆_eq`: the
   `q`-expansions `E₄ = 1 + 240 ∑ σ₃(n) qⁿ` and `E₆ = 1 - 504 ∑ σ₅(n) qⁿ`, as images of integral
   power series.
+* `TauCeti.ModularForm.orderTop_laurentQExpansion_E₄`,
+  `TauCeti.ModularForm.orderTop_laurentQExpansion_E₆` and the corresponding `leadingCoeff`
+  theorems: the Laurent expansions of `E₄` and `E₆` have order zero and leading coefficient one.
 * `TauCeti.ModularForm.E_apply_eq_divisorSumAt`, `TauCeti.ModularForm.E₄_apply_eq_divisorSumAt`,
   `TauCeti.ModularForm.E₆_apply_eq_divisorSumAt`: the values `E_k(z) = 1 - (2k / B_k) s_{k-1}(q)`,
   `E₄(z) = 1 + 240 s₃(q)` and `E₆(z) = 1 - 504 s₅(q)` at `q = e^(2π i z)`.
@@ -144,6 +147,48 @@ theorem qExpansion_E₆_eq :
   · simp
   · simp [hm]
     norm_num
+
+/-- The Laurent `q`-expansion of `E₄` has order zero. -/
+@[simp] theorem orderTop_laurentQExpansion_E₄ :
+    (UpperHalfPlane.laurentQExpansion 1 E₄).orderTop = 0 := by
+  have h0 : cuspFunction 1 E₄ 0 = 1 := by
+    simpa [UpperHalfPlane.qExpansion_coeff, iteratedDeriv_zero] using
+      EisensteinSeries.E_qExpansion_coeff_zero (by omega) ⟨2, rfl⟩
+  exact UpperHalfPlane.orderTop_laurentQExpansion_eq_zero_of_analyticAt
+    (ModularFormClass.analyticAt_cuspFunction_zero E₄ one_pos one_mem_strictPeriods_SL)
+    (h0.trans_ne one_ne_zero)
+
+/-- The leading coefficient of the Laurent `q`-expansion of `E₄` is one. -/
+@[simp] theorem leadingCoeff_laurentQExpansion_E₄ :
+    (UpperHalfPlane.laurentQExpansion 1 E₄).leadingCoeff = 1 := by
+  have h0 : cuspFunction 1 E₄ 0 = 1 := by
+    simpa [UpperHalfPlane.qExpansion_coeff, iteratedDeriv_zero] using
+      EisensteinSeries.E_qExpansion_coeff_zero (by omega) ⟨2, rfl⟩
+  simpa only [h0] using
+    UpperHalfPlane.leadingCoeff_laurentQExpansion_eq_cuspFunction_of_analyticAt
+      (ModularFormClass.analyticAt_cuspFunction_zero E₄ one_pos one_mem_strictPeriods_SL)
+      (h0.trans_ne one_ne_zero)
+
+/-- The Laurent `q`-expansion of `E₆` has order zero. -/
+@[simp] theorem orderTop_laurentQExpansion_E₆ :
+    (UpperHalfPlane.laurentQExpansion 1 E₆).orderTop = 0 := by
+  have h0 : cuspFunction 1 E₆ 0 = 1 := by
+    simpa [UpperHalfPlane.qExpansion_coeff, iteratedDeriv_zero] using
+      EisensteinSeries.E_qExpansion_coeff_zero (by omega) ⟨3, rfl⟩
+  exact UpperHalfPlane.orderTop_laurentQExpansion_eq_zero_of_analyticAt
+    (ModularFormClass.analyticAt_cuspFunction_zero E₆ one_pos one_mem_strictPeriods_SL)
+    (h0.trans_ne one_ne_zero)
+
+/-- The leading coefficient of the Laurent `q`-expansion of `E₆` is one. -/
+@[simp] theorem leadingCoeff_laurentQExpansion_E₆ :
+    (UpperHalfPlane.laurentQExpansion 1 E₆).leadingCoeff = 1 := by
+  have h0 : cuspFunction 1 E₆ 0 = 1 := by
+    simpa [UpperHalfPlane.qExpansion_coeff, iteratedDeriv_zero] using
+      EisensteinSeries.E_qExpansion_coeff_zero (by omega) ⟨3, rfl⟩
+  simpa only [h0] using
+    UpperHalfPlane.leadingCoeff_laurentQExpansion_eq_cuspFunction_of_analyticAt
+      (ModularFormClass.analyticAt_cuspFunction_zero E₆ one_pos one_mem_strictPeriods_SL)
+      (h0.trans_ne one_ne_zero)
 
 open scoped Real in
 /-- The value of the normalised Eisenstein series of even weight `k ≥ 4` at `z`, as the sum of its

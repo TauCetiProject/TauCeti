@@ -63,7 +63,12 @@ expansion here of the function read in the scaling coordinate of the cusp.
   exponent making the twisted cusp function analytic, and
   `TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt` at analytic points, where
   `TauCeti.UpperHalfPlane.qExpansion_eq_map_iff_laurentQExpansion_eq_mapRingHom` compares
-  coefficient maps of the two expansions.
+  coefficient maps of the two expansions and
+  `TauCeti.UpperHalfPlane.laurentQExpansion_mem_range_mapRingHom_of_qExpansion` transfers
+  coefficient-ring membership from power series to Laurent series.
+* `TauCeti.UpperHalfPlane.orderTop_laurentQExpansion_eq_zero_of_analyticAt` and
+  `TauCeti.UpperHalfPlane.leadingCoeff_laurentQExpansion_eq_cuspFunction_of_analyticAt`:
+  the order and leading coefficient when the analytic cusp value is nonzero.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_eq_laurentSeries_mk`: it is the Laurent expansion of
   the meromorphic germ of the cusp function.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_add`, `TauCeti.UpperHalfPlane.laurentQExpansion_mul`,
@@ -305,6 +310,37 @@ theorem laurentQExpansion_coeff_zero_of_analyticAt
   rw [laurentQExpansion_of_analyticAt hf]
   simpa [UpperHalfPlane.qExpansion_coeff] using
     HahnSeries.ofPowerSeries_apply_coeff (Γ := ℤ) (qExpansion h f) 0
+
+/-- If the cusp function is analytic and nonzero at zero, its Laurent `q`-expansion has order
+zero. -/
+theorem orderTop_laurentQExpansion_eq_zero_of_analyticAt
+    (hf : AnalyticAt ℂ (cuspFunction h f) 0) (h0 : cuspFunction h f 0 ≠ 0) :
+    (laurentQExpansion h f).orderTop = 0 := by
+  rw [laurentQExpansion_of_analyticAt hf, PowerSeries.orderTop_coe,
+    qExpansion_order_eq_zero_of_cuspFunction_ne_zero h0]
+  simp
+
+/-- If the cusp function is analytic and nonzero at zero, the leading coefficient of its Laurent
+`q`-expansion is its value at zero. -/
+theorem leadingCoeff_laurentQExpansion_eq_cuspFunction_of_analyticAt
+    (hf : AnalyticAt ℂ (cuspFunction h f) 0) (h0 : cuspFunction h f 0 ≠ 0) :
+    (laurentQExpansion h f).leadingCoeff = cuspFunction h f 0 := by
+  rw [laurentQExpansion_of_analyticAt hf, HahnSeries.leadingCoeff_eq, PowerSeries.order_coe,
+    qExpansion_order_eq_zero_of_cuspFunction_ne_zero h0]
+  simpa only [ENat.toNat_zero, Nat.cast_zero, laurentQExpansion_of_analyticAt hf] using
+    laurentQExpansion_coeff_zero_of_analyticAt hf
+
+/-- If an analytic `q`-expansion is the coefficientwise image of a power series over `R`, then its
+Laurent `q`-expansion is the coefficientwise image of the corresponding Laurent series. -/
+theorem laurentQExpansion_mem_range_mapRingHom_of_qExpansion {R : Type*} [Ring R]
+    (φ : R →+* ℂ) (hf : AnalyticAt ℂ (cuspFunction h f) 0)
+    (hQ : qExpansion h f ∈ (PowerSeries.map φ).range) :
+    laurentQExpansion h f ∈
+      (HahnSeries.mapRingHom φ : LaurentSeries R →+* LaurentSeries ℂ).range := by
+  obtain ⟨Q, hQ⟩ := hQ
+  refine ⟨(Q : LaurentSeries R), ?_⟩
+  rw [HahnSeries.mapRingHom_apply, HahnSeries.map_ofPowerSeries,
+    laurentQExpansion_of_analyticAt hf, hQ]
 
 /-- **Coefficient maps of `q`-expansions.** When the cusp functions of `f` and `g` are analytic
 at `0`, applying a ring endomorphism `σ` of `ℂ` to the coefficients of the `q`-expansion of `f`
