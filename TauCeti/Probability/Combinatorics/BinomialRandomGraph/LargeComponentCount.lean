@@ -82,16 +82,13 @@ theorem binomialRandom_setOf_le_componentSize_and_not_reachable_le [Finite V] (v
   let D (S : Set V) (G : SimpleGraph V) := G.deleteEdges {e | ∃ x ∈ e, x ∈ S}
   have hind (S : Set V) : G(V, p) (C ⁻¹' {S} ∩ {G | l ≤ (D S G).componentSize w}) =
       G(V, p) (C ⁻¹' {S}) * G(V, p) {G | l ≤ (D S G).componentSize w} := by
-    refine (Indep_iff _ _ _).1 (indep_blockSigma_of_disjoint
-      (iIndepFun_mem_edgeSet_binomialRandom p) measurable_mem_edgeSet_apply
-      (disjoint_compl_right (a := {e : Sym2 V | ∃ x ∈ e, x ∈ S}))) _ _
-      (measurableSet_blockSigma_of_determined (Set.toFinite _) fun G G' h hG ↦
-        setOf_reachable_eq_of_mem_edgeSet_iff (fun e he ↦ iff_of_eq (h e he)) hG)
-      (measurableSet_blockSigma_of_determined (Set.toFinite _) fun G G' h hG ↦ ?_)
+    refine binomialRandom_inter_eq_mul_of_disjoint p
+      (disjoint_compl_right (a := {e : Sym2 V | ∃ x ∈ e, x ∈ S}))
+      (fun G G' h hG ↦ setOf_reachable_eq_of_mem_edgeSet_iff h hG) fun G G' h hG ↦ ?_
     have hD : D S G = D S G' := by
       ext a b
       simp only [D, deleteEdges_adj]
-      exact and_congr_left fun hab ↦ iff_of_eq (h s(a, b) hab)
+      exact and_congr_left fun hab ↦ h s(a, b) hab
     rwa [Set.mem_ofPred_eq, ← hD]
   calc G(V, p) {G | k ≤ G.componentSize v ∧ l ≤ G.componentSize w ∧ ¬ G.Reachable v w}
       ≤ G(V, p) (⋃ S ∈ F, C ⁻¹' {S} ∩ {G | l ≤ (D S G).componentSize w}) := by

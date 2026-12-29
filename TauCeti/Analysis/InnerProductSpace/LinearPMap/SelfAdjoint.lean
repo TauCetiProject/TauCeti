@@ -44,6 +44,8 @@ linear maps used by the semigroup development.
 
 * `LinearPMap.IsFormalAdjoint.add`: formal adjointness is preserved by sums; in particular a sum
   of symmetric partial linear maps is symmetric.
+* `LinearPMap.IsFormalAdjoint.inner_eq_of_mem_graph`: formal adjointness for points of the graphs,
+  and `LinearPMap.IsFormalAdjoint.inner_eq_neg_of_mem_graph`: its antisymmetric form.
 * `IsSelfAdjoint.isFormalAdjoint`: a self-adjoint partial linear map is formally self-adjoint.
 * `LinearPMap.mem_graph_adjoint_iff`: for densely defined `A`, `(x, y)` lies on the graph of `A†`
   exactly when `⟪y, z⟫ = ⟪x, A z⟫` for every `z` in the domain of `A`, and
@@ -166,6 +168,27 @@ theorem IsFormalAdjoint.add {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup
     (h₂ : T₂.IsFormalAdjoint S₂) : (T₁ + T₂).IsFormalAdjoint (S₁ + S₂) := fun x y ↦ by
   rw [add_apply, add_apply, inner_add_left, inner_add_right, h₁ ⟨x, x.property.1⟩ ⟨y, y.property.1⟩,
     h₂ ⟨x, x.property.2⟩ ⟨y, y.property.2⟩]
+
+/-- Formal adjointness, for points of the graphs: if `S` is a formal adjoint of `T`, then
+`⟪y, v⟫ = ⟪x, w⟫` for `(x, y)` on the graph of `T` and `(v, w)` on the graph of `S`. -/
+theorem IsFormalAdjoint.inner_eq_of_mem_graph {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    {T : E →ₗ.[𝕜] F} {S : F →ₗ.[𝕜] E} (h : T.IsFormalAdjoint S) {x w : E} {y v : F}
+    (hx : (x, y) ∈ T.graph) (hv : (v, w) ∈ S.graph) : ⟪y, v⟫_𝕜 = ⟪x, w⟫_𝕜 := by
+  obtain ⟨x, rfl, rfl⟩ := T.mem_graph_iff.1 hx
+  obtain ⟨v, rfl, rfl⟩ := S.mem_graph_iff.1 hv
+  exact h x v
+
+/-- If `-S` is a formal adjoint of `T`, then `⟪y, v⟫ = -⟪x, w⟫` for `(x, y)` on the graph of `T` and
+`(v, w)` on the graph of `S`. For `S = T` this is the antisymmetry of `T`. -/
+theorem IsFormalAdjoint.inner_eq_neg_of_mem_graph {𝕜 E F : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    {T : E →ₗ.[𝕜] F} {S : F →ₗ.[𝕜] E} (h : T.IsFormalAdjoint (-S)) {x w : E} {y v : F}
+    (hx : (x, y) ∈ T.graph) (hv : (v, w) ∈ S.graph) : ⟪y, v⟫_𝕜 = -⟪x, w⟫_𝕜 := by
+  have hv' : (v, -w) ∈ (-S).graph := by
+    rw [neg_graph]
+    exact Submodule.mem_map_of_mem hv
+  rw [h.inner_eq_of_mem_graph hx hv', inner_neg_right]
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
