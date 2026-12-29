@@ -158,7 +158,7 @@ private theorem moment_approx_norms [SigmaFinite (μ.trim (F.le 0))]
     hf.exists_simple_martingale_eLpNorm_sub_lt hp hp_top hL hδ
   let : IsFiniteMeasure (μ.restrict A) := isFiniteMeasure_restrict.2 hμA.ne
   have hgm (j : ℕ) : AEStronglyMeasurable (g j) μ :=
-    ((hg.stronglyAdapted j).mono (G.le j)).aestronglyMeasurable
+    hg.stronglyAdapted.stronglyMeasurable.aestronglyMeasurable
   have hrestrict (j k : ℕ) : eLpNorm (g j - g k) p (μ.restrict A) =
       eLpNorm (g j - g k) p μ :=
     eLpNorm_restrict_eq_of_support_subset ((hgm j).sub (hgm k)) fun ω hω ↦ by
@@ -179,7 +179,7 @@ private theorem moment_approx_norms [SigmaFinite (μ.trim (F.le 0))]
   dsimp only at ht
   rw [hrestrict, hrandom] at ht
   have hfm (j : ℕ) : AEStronglyMeasurable (f j) μ :=
-    (hf.stronglyAdapted j |>.mono (F.le j)).aestronglyMeasurable
+    hf.stronglyAdapted.stronglyMeasurable.aestronglyMeasurable
   obtain ⟨hD, hR⟩ := moment_norms_le_add_of_approx Φ hΦlip hp hΦc hfm hgm (fun j hj ↦ (hfg j hj).le)
   obtain ⟨hD', hR'⟩ := moment_norms_le_add_of_approx Φ hΦlip hp hΦc hgm hfm (fun j hj ↦ by
     rw [eLpNorm_sub_comm]; exact (hfg j hj).le)

@@ -73,8 +73,7 @@ theorem RandomBound.le_of_martingaleOnCover [SigmaFinite (μ.trim (F.le 0))]
       (rademacherMoment_le_sum_norm (zero_lt_one.trans_le hpr) _)) htest hp hp_top hfn
   have hr := rademacherELpNorm_eq_eLpNorm_rademacherMoment (μ := μ)
     (fun i : Fin n ↦ f (i + 1) - f i) hp0 hp_top
-    (fun i ↦ ((hf.stronglyAdapted _).mono (F.le _)).aestronglyMeasurable.sub
-      ((hf.stronglyAdapted _).mono (F.le _)).aestronglyMeasurable)
+    (fun i ↦ hf.aestronglyMeasurable_sub (i + 1) i)
   simpa only [← hr] using ht
 
 /-- Each randomized bound on finite probability filtrations holds with the same constant
