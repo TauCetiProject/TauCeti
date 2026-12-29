@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.BrownianMotion.Vector.Basic
 public import TauCeti.Probability.SquaredBessel.Basic
 import TauCeti.Probability.BrownianMotion.Version
-import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Independence.Integration
 import TauCeti.Probability.Kernel.Bessel
 
@@ -52,34 +51,6 @@ namespace TauCeti.Probability
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω} {W : ι → ℝ≥0 → Ω → ℝ}
 
-/-- The Laplace transform of `‖c + ξ‖²` for a centred Gaussian vector `ξ` with independent
-coordinates of variance `k`:
-`E exp(-λ ∑ᵢ (cᵢ + ξᵢ)²) = (1 + 2λk)^{-d/2} exp(-λ ∑ᵢ cᵢ² / (1 + 2λk))`.
-This is `integral_exp_neg_mul_sq_besselTransitionKernel` written in coordinates. -/
-private theorem integral_exp_neg_mul_sum_add_sq_pi_gaussianReal [Fintype ι] (c : ι → ℝ)
-    (k : ℝ≥0) {lam : ℝ} (hpos : 0 < 1 + 2 * lam * k) :
-    ∫ z, Real.exp (-(lam * ∑ i, (c i + z i) ^ 2)) ∂Measure.pi (fun _ : ι ↦ gaussianReal 0 k) =
-      (1 + 2 * lam * k) ^ (-((Fintype.card ι : ℝ) / 2)) *
-        Real.exp (-(lam / (1 + 2 * lam * k) * ∑ i, c i ^ 2)) := by
-  -- The norm of `c + ξ` in Euclidean coordinates follows the Bessel transition kernel.
-  have hlaw : ((Measure.pi fun _ : ι ↦ gaussianReal 0 k).map (WithLp.toLp 2)).map
-      (fun z ↦ ‖WithLp.toLp 2 c + z‖₊) =
-      besselTransitionKernel (Fintype.card ι) k ‖WithLp.toLp 2 c‖₊ := by
-    rw [map_toLp_pi_gaussianReal_zero, map_nnNorm_add_map_sqrt_smul_stdGaussian,
-      finrank_euclideanSpace]
-  have hsq (v : ι → ℝ) : ((‖WithLp.toLp 2 v‖₊ : ℝ≥0) : ℝ) ^ 2 = ∑ i, v i ^ 2 := by
-    simp [EuclideanSpace.norm_sq_eq]
-  calc _ = ∫ r : ℝ≥0, Real.exp (-(lam * (r : ℝ) ^ 2))
-          ∂((Measure.pi fun _ : ι ↦ gaussianReal 0 k).map (WithLp.toLp 2)).map
-            (fun z ↦ ‖WithLp.toLp 2 c + z‖₊) := by
-        rw [integral_map (by fun_prop) (by fun_prop), integral_map (by fun_prop) (by fun_prop)]
-        simp only [← WithLp.toLp_add, hsq, Pi.add_apply]
-    _ = _ := by
-        rw [hlaw, integral_exp_neg_mul_sq_besselTransitionKernel _ _ _ (by exact_mod_cast hpos),
-          hsq]
-        push_cast
-        ring_nf
-
 /-- The squared Bessel transition of the squared norm of a vector pre-Brownian motion started
 at `x` that is measurable at every time: for `a ≤ b`, `λ ≥ 0` and a measurable functional
 `G ≥ 0` of the path of `Z_h = ∑ᵢ (xᵢ + Wᵢ(h))²` on `[0, a]`,
@@ -115,8 +86,8 @@ private theorem IsPreBrownianVector.lintegral_mul_exp_neg_mul_sum_sq [Fintype ι
   have hH : Measurable H := ((hG.comp hpast).mul (by fun_prop)).const_mul _
   have hpos : 0 < 1 + 2 * lam * ((b : ℝ) - a) := by nlinarith [NNReal.coe_le_coe.2 hab]
   have hFH (y : ι → Set.Iic a → ℝ) : ∫⁻ z, F (y, z) ∂P.map Δ = H y := by
-    have hint := integral_exp_neg_mul_sum_add_sq_pi_gaussianReal
-      (x + fun i ↦ y i ⟨a, le_rfl⟩) (b - a) (by rwa [NNReal.coe_sub hab])
+    have hint := integral_exp_neg_mul_sum_add_sq_pi_gaussianReal (b - a)
+      (x + fun i ↦ y i ⟨a, le_rfl⟩) (by rwa [NNReal.coe_sub hab])
     simp only [NNReal.coe_sub hab, Pi.add_apply] at hint
     simp only [F, H]
     rw [hΔ.map_eq, lintegral_const_mul _ (by fun_prop),
