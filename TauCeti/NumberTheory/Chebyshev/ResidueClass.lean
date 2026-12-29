@@ -227,9 +227,12 @@ theorem abs_psiAP_sub_thetaAP_le (q : ℕ) (a : ZMod q) {x s : ℝ} (hx : 1 ≤ 
 /-- A pointwise power bound for `ψ` transfers to `θ` with the same center.
 Below two both counts are zero, so there is no logarithmic loss there. -/
 theorem abs_thetaAP_sub_le_of_abs_psiAP_sub_le
-    {q : ℕ} {a : ZMod q} {x C σ v : ℝ} (hx : 1 < x)
+    {q : ℕ} {a : ZMod q} {x C σ v : ℝ} (hx : 1 ≤ x)
     (h : |psiAP q a x - v| ≤ C * x ^ σ * Real.log x ^ 2) :
     |thetaAP q a x - v| ≤ (C + 4) * x ^ max σ (1 / 2) * Real.log x ^ 2 := by
+  rcases hx.eq_or_lt with rfl | hx
+  · simpa [psiAP_eq_zero_of_lt_two (by norm_num : (1 : ℝ) < 2),
+      thetaAP_eq_zero_of_lt_two (by norm_num : (1 : ℝ) < 2)] using h
   let s := max σ (1 / 2)
   have hσ : 1 / 2 ≤ s := le_max_right _ _
   have hn := (abs_nonneg _).trans h
