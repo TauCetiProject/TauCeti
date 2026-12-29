@@ -90,10 +90,14 @@ theorem tensorPushforwardHom_app_tmulRight (M : Y.Modules) (N : X.Modules) {V : 
 
 variable [IsAffineHom f]
 
-/-- Over an affine open `V` of `Y`, the projection morphism is bijective on sections. -/
-private theorem bijective_tensorPushforwardHom_app (M : Y.Modules) [M.IsQuasicoherent]
-    (N : X.Modules) [N.IsQuasicoherent] {V : Y.Opens} (hV : IsAffineOpen V) :
-    Function.Bijective ((f.tensorPushforwardHom M N).app V) := by
+/-- Over an affine open `V` of `Y`, the map `m ⊗ n ↦ f^* m ⊗ n` from
+`Γ(M, V) ⊗[Γ(Y, V)] Γ(f_* N, V)` to `Γ(f^* M, f⁻¹ V) ⊗[Γ(X, f⁻¹ V)] Γ(N, f⁻¹ V)` is an additive
+equivalence, since `Γ(f^* M, f⁻¹ V)` is the base change of `Γ(M, V)`. -/
+private theorem exists_addEquiv_tensor_pullbackSections (M : Y.Modules) [M.IsQuasicoherent]
+    (N : X.Modules) {V : Y.Opens} (hV : IsAffineOpen V) :
+    ∃ g : Γ(M, V) ⊗[Γ(Y, V)] Γ((pushforward f).obj N, V) ≃+
+        Γ((pullback f).obj M, f ⁻¹ᵁ V) ⊗[Γ(X, f ⁻¹ᵁ V)] Γ(N, f ⁻¹ᵁ V),
+      ∀ m (n : Γ(N, f ⁻¹ᵁ V)), g (m ⊗ₜ n) = f.pullbackSections M V m ⊗ₜ n := by
   have hV' : IsAffineOpen (f ⁻¹ᵁ V) := hV.preimage f
   have := IsSeparated.of_isAffineHom (f := f)
   -- The base change description of the sections of `f^* M` over `f⁻¹ V`. The scalar actions of
@@ -112,28 +116,31 @@ private theorem bijective_tensorPushforwardHom_app (M : Y.Modules) [M.IsQuasicoh
   -- The sections of `f_* N` over `V` are those of `N` over `f⁻¹ V`.
   let ι : Γ((pushforward f).obj N, V) ≃ₗ[Γ(Y, V)] Γ(N, f ⁻¹ᵁ V) :=
     { AddEquiv.refl _ with map_smul' := fun _ _ ↦ rfl }
-  -- The map `m ⊗ n ↦ f^* m ⊗ n` between the two tensor products of sections.
-  let g : Γ(M, V) ⊗[Γ(Y, V)] Γ((pushforward f).obj N, V) ≃+
-      Γ((pullback f).obj M, f ⁻¹ᵁ V) ⊗[Γ(X, f ⁻¹ᵁ V)] Γ(N, f ⁻¹ᵁ V) :=
-    ((LinearEquiv.lTensor Γ(M, V) ι ≪≫ₗ TensorProduct.comm _ _ _).toAddEquiv.trans
-      e.symm.toAddEquiv).trans (TensorProduct.comm _ _ _).toAddEquiv
   have he (m : Γ(M, V)) (n : Γ(N, f ⁻¹ᵁ V)) : e (n ⊗ₜ f.pullbackSections M V m) = n ⊗ₜ m := by
     have h := hbc.equiv_symm_apply m
     rw [LinearMap.coe_toLinearMapOfCompHom] at h
     simp [e, IsBaseChange.tensorEquiv, h]
-  have hgt (m : Γ(M, V)) (n : Γ((pushforward f).obj N, V)) :
-      g (m ⊗ₜ n) = f.pullbackSections M V m ⊗ₜ ι n := by
-    -- `g` unfolds to this composite; `lTensor ι` is the identity on `m ⊗ n` as `ι` is.
-    change (TensorProduct.comm _ _ _) (e.symm ((TensorProduct.comm _ _ _) (m ⊗ₜ ι n))) = _
-    rw [TensorProduct.comm_tmul, ← he, LinearEquiv.symm_apply_apply, TensorProduct.comm_tmul]
+  refine ⟨((LinearEquiv.lTensor Γ(M, V) ι ≪≫ₗ TensorProduct.comm _ _ _).toAddEquiv.trans
+    e.symm.toAddEquiv).trans (TensorProduct.comm _ _ _).toAddEquiv, fun m n ↦ ?_⟩
+  -- The equivalence unfolds to this composite; `lTensor ι` is the identity on `m ⊗ n` as `ι` is.
+  change (TensorProduct.comm _ _ _) (e.symm ((TensorProduct.comm _ _ _) (m ⊗ₜ ι n))) = _
+  rw [TensorProduct.comm_tmul, ← he, LinearEquiv.symm_apply_apply, TensorProduct.comm_tmul]
+  rfl
+
+/-- Over an affine open `V` of `Y`, the projection morphism is bijective on sections. -/
+private theorem bijective_tensorPushforwardHom_app (M : Y.Modules) [M.IsQuasicoherent]
+    (N : X.Modules) [N.IsQuasicoherent] {V : Y.Opens} (hV : IsAffineOpen V) :
+    Function.Bijective ((f.tensorPushforwardHom M N).app V) := by
+  have hV' : IsAffineOpen (f ⁻¹ᵁ V) := hV.preimage f
+  obtain ⟨g, hgt⟩ := f.exists_addEquiv_tensor_pullbackSections M N hV
   have hμ₁ := bijective_μ_sectionsFunctor M ((pushforward f).obj N) hV
   have hμ₂ := bijective_μ_sectionsFunctor ((pullback f).obj M) N hV'
   have key₁ (m : Γ(M, V)) (n : Γ((pushforward f).obj N, V)) :
       (f.tensorPushforwardHom M N).app V
         (Functor.LaxMonoidal.μ (sectionsFunctor V) M ((pushforward f).obj N) (m ⊗ₜ n)) =
       Functor.LaxMonoidal.μ (sectionsFunctor (f ⁻¹ᵁ V)) ((pullback f).obj M) N (g (m ⊗ₜ n)) := by
-    rw [hgt, ← tmulRight_apply, tensorPushforwardHom_app_tmulRight]
-    exact tmulRight_apply _ _ _
+    rw [← tmulRight_apply, tensorPushforwardHom_app_tmulRight]
+    exact (tmulRight_apply _ _ _).trans (congrArg _ (hgt m n).symm)
   have key (x : Γ(M, V) ⊗[Γ(Y, V)] Γ((pushforward f).obj N, V)) :
       (f.tensorPushforwardHom M N).app V
         (Functor.LaxMonoidal.μ (sectionsFunctor V) M ((pushforward f).obj N) x) =
