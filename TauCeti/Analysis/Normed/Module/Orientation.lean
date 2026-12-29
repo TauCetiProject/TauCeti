@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import Mathlib.Analysis.Normed.Module.Normalize
 public import TauCeti.LinearAlgebra.Orientation.Basic
 public import TauCeti.LinearAlgebra.Orientation.ShortExact
 import TauCeti.Analysis.Normed.Module.Alternating.TopDegree
@@ -45,7 +46,9 @@ trajectories converging to a broken one, where the comparison maps tend to a map
 broken trajectory rather than to a point of the family.
 
 In a line, two vectors of the same norm giving the same orientation are equal
-(`TauCeti.eq_of_orientation_basisSingleton_eq`).
+(`TauCeti.eq_of_orientation_basisSingleton_eq`), so an orientation has a unique positive unit
+vector (`TauCeti.eq_of_positive_unit`), obtained by normalizing any positive vector
+(`TauCeti.exists_basis_orientation_eq_normalize`).
 
 ## Main results
 
@@ -58,6 +61,8 @@ In a line, two vectors of the same norm giving the same orientation are equal
   the limit.
 * `TauCeti.eq_of_orientation_basisSingleton_eq`: a unit vector of a line is determined by the
   orientation it gives.
+* `TauCeti.exists_basis_orientation_eq_normalize`, `TauCeti.eq_of_positive_unit`: normalizing a
+  positive vector of an oriented line gives its unique positive unit vector.
 * `TauCeti.eventually_exists_basis_orientation_eq_and_pos`: when the orientations of the
   one-dimensional kernels are read off the signs of functions `ℓ n : V → ℝ` along convergent kernel
   vectors, eventually some positive kernel vector of `ker (C n)` has `ℓ n` positive.
@@ -117,6 +122,33 @@ theorem TauCeti.eq_of_orientation_basisSingleton_eq {V ι : Type*} [NormedAddCom
   subst hwv
   rw [TauCeti.orientation_basisSingleton_neg hV hw] at h
   exact Module.Ray.ne_neg_self _ h.symm
+
+/-- In a line, normalizing a vector positive for an orientation gives a positive unit vector. -/
+theorem TauCeti.exists_basis_orientation_eq_normalize {V ι : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [Unique ι] [Fintype ι] [DecidableEq ι] (hV : Module.finrank ℝ V = 1)
+    (o : Orientation ℝ V ι) {v : V}
+    (hpos : ∃ β : Module.Basis ι ℝ V, β default = v ∧ β.orientation = o) :
+    ∃ β : Module.Basis ι ℝ V, β default = NormedSpace.normalize v ∧ β.orientation = o := by
+  have hv : v ≠ 0 := TauCeti.ne_zero_of_exists_basis_orientation_eq hpos
+  have hc : (0 : ℝ) < ‖v‖⁻¹ := inv_pos.2 (norm_pos_iff.2 hv)
+  have hn : ‖v‖⁻¹ • v ≠ 0 := smul_ne_zero hc.ne' hv
+  refine ⟨FiniteDimensional.basisSingleton ι hV (‖v‖⁻¹ • v) hn,
+    FiniteDimensional.basisSingleton_apply .., ?_⟩
+  rw [TauCeti.orientation_basisSingleton_smul_of_pos hV hc]
+  exact TauCeti.basisSingleton_orientation_eq_of_exists hV o hv hpos
+
+/-- In a line, a unit vector positive for an orientation is unique: it is the positive unit vector
+of that orientation. -/
+theorem TauCeti.eq_of_positive_unit {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [Unique ι] [Fintype ι] [DecidableEq ι] (hV : Module.finrank ℝ V = 1)
+    (o : Orientation ℝ V ι) {v w : V} (hv : ‖v‖ = 1) (hw : ‖w‖ = 1)
+    (hvpos : ∃ β : Module.Basis ι ℝ V, β default = v ∧ β.orientation = o)
+    (hwpos : ∃ β : Module.Basis ι ℝ V, β default = w ∧ β.orientation = o) : v = w :=
+  have hv0 : v ≠ 0 := TauCeti.ne_zero_of_exists_basis_orientation_eq hvpos
+  have hw0 : w ≠ 0 := TauCeti.ne_zero_of_exists_basis_orientation_eq hwpos
+  (TauCeti.eq_of_orientation_basisSingleton_eq hV (hw.trans hv.symm) hv0 hw0
+    ((TauCeti.basisSingleton_orientation_eq_of_exists hV o hw0 hwpos).trans
+      (TauCeti.basisSingleton_orientation_eq_of_exists hV o hv0 hvpos).symm)).symm
 
 /-! ### Orientations of the kernels of a continuous family of surjections -/
 

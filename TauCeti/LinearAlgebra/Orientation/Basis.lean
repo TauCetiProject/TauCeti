@@ -19,7 +19,9 @@ zero-dimensional orientations retain their sign. Two orientations are equal exac
 agree on whether they are the orientation of a fixed basis
 (`Module.Basis.eq_iff_eq_orientation_iff`), and opposite when they disagree on it
 (`Module.Basis.eq_neg_of_eq_orientation_iff`). In a line, the basis `(-v)` gives the orientation
-opposite to that of `(v)` (`TauCeti.orientation_basisSingleton_neg`), so a nonzero vector or its
+opposite to that of `(v)` (`TauCeti.orientation_basisSingleton_neg`); the canonical one-vector
+basis `(v)` carries an orientation as soon as any one-vector basis with vector `v` does
+(`TauCeti.basisSingleton_orientation_eq_of_exists`), so a nonzero vector or its
 opposite is positive for any orientation (`TauCeti.exists_basis_orientation_eq_or_neg`), and two
 one-vector bases define the same orientation exactly when their vectors lie on the same ray
 (`Module.Basis.orientation_eq_iff_sameRay`). If a module has a basis indexed by a nonempty type,
@@ -312,6 +314,27 @@ theorem TauCeti.orientation_basisSingleton_neg {R V ι : Type*} [Field R] [Linea
   refine Module.Basis.eq_of_apply_eq fun i ↦ ?_
   rw [Module.Basis.unitsSMul_apply, Unique.eq_default i, Function.update_self]
   simp [FiniteDimensional.basisSingleton_apply]
+
+/-- A vector carried by a basis is nonzero. -/
+theorem TauCeti.ne_zero_of_exists_basis_orientation_eq {R V ι : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] [AddCommGroup V] [Module R V] [Unique ι] [Fintype ι] [DecidableEq ι]
+    {o : Orientation R V ι} {v : V}
+    (h : ∃ β : Module.Basis ι R V, β default = v ∧ β.orientation = o) : v ≠ 0 := by
+  obtain ⟨β, hβ, -⟩ := h
+  exact hβ ▸ β.ne_zero default
+
+/-- In a line, the canonical one-vector basis `(v)` has the orientation `o` as soon as some
+one-vector basis with vector `v` has it. -/
+theorem TauCeti.basisSingleton_orientation_eq_of_exists {R V ι : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] [AddCommGroup V] [Module R V] [Unique ι] [Fintype ι] [DecidableEq ι]
+    (hV : Module.finrank R V = 1) (o : Orientation R V ι) {v : V} (hv : v ≠ 0)
+    (hpos : ∃ β : Module.Basis ι R V, β default = v ∧ β.orientation = o) :
+    (FiniteDimensional.basisSingleton ι hV v hv).orientation = o := by
+  obtain ⟨β, hβv, hβo⟩ := hpos
+  rw [← hβo]
+  congr 1
+  exact Module.Basis.eq_of_apply_eq fun i ↦ by
+    rw [Unique.eq_default i, FiniteDimensional.basisSingleton_apply, hβv]
 
 /-- In a line, a nonzero vector `w` or its opposite is the vector of a one-vector basis of any
 given orientation. -/
