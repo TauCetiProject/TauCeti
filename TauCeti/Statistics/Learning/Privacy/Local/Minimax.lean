@@ -9,13 +9,15 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Statistics.Learning.Privacy.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import Mathlib.Probability.Distributions.Bernoulli
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Pi
-import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Distributions.Laplace.Mixture
 import TauCeti.Probability.Kernel.OfFunOfCountable
 import TauCeti.Probability.Moments.Sample.Mean
+import TauCeti.Statistics.Learning.Privacy.Local.Basic
 import TauCeti.Statistics.Learning.Privacy.Mechanisms
 import TauCeti.Statistics.Minimax.LeCam
 import TauCeti.Statistics.Minimax.Risk
@@ -36,17 +38,17 @@ measurable estimator is applied to the `n` releases. For `0 < ε ≤ 1` and `n �
 * `TauCeti.localMinimaxMeanRisk_le_one`: for `ε ≥ 0` the risk is at most `1`.
 * `TauCeti.localMinimaxMeanRisk_le_ofReal_div`: for `n ≥ 1` and `ε > 0` the risk is at most
   `(2 + 16 / ε²) / n`, using Laplace releases of scale `2 / ε` and their sample mean.
-* `TauCeti.privateMean_minimax_local`: for `0 < ε ≤ 1` and `n ≥ 1` there exist positive constants
-  giving lower and upper bounds proportional to `min (1, 1 / (n ε²))`.
+* `TauCeti.privateMean_minimax_local`: there are universal constants `0 < c ≤ C` such that for
+  all `n ≥ 1` and `0 < ε ≤ 1` the risk lies between `c * min (1, 1 / (n ε²))` and
+  `C * min (1, 1 / (n ε²))`.
 * `TauCeti.localMinimaxMeanRisk_le_iSup`: the supremum of the risk over admissible laws
   for a fixed protocol and estimator bounds the minimax risk from above.
 * `TauCeti.le_localMinimaxMeanRisk`: a common lower bound on these suprema bounds the
   minimax risk from below.
 
-The lower bound is Le Cam's two-point method for the laws on `{-1, 1}` with means `±δ`: a release
-kernel changes the probability of each event by a factor within `4 ε δ` of `1` between the two
-input laws, from local privacy when `ε ≤ 1` and from `δ ≤ 1 / 2` when `ε > 1`, so the relative
-entropy of the two laws of the `n` releases is at most `16 n ε² δ²`.
+The lower bound is Le Cam's two-point method for the laws on `{-1, 1}` with means `±δ`.
+Local privacy contraction for `ε ≤ 1` and data processing for `ε > 1` bound the relative entropy
+of the two laws of the `n` releases by `16 n ε² δ²`.
 
 ## References
 
@@ -110,52 +112,50 @@ theorem le_localMinimaxMeanRisk {n : ℕ} {ε : ℝ} {b : ℝ≥0∞}
 
 /-! ### The lower bound -/
 
-/-- A release kernel that is `ε`-locally private on `[-1, 1]` changes the probability of each event
-by a factor within `4 ε δ` of `1` between the laws on `{-1, 1}` with means `δ` and `-δ`, for
-`0 ≤ δ ≤ 1 / 2`. -/
-private theorem abs_measureReal_comp_bernoulliMeasure_sub_le {Y : Type*} [MeasurableSpace Y]
-    (Q : Kernel ℝ Y) [IsMarkovKernel Q] {ε δ : ℝ}
+/-- Bound the divergence of a single release by privacy contraction for small budgets
+and by the divergence of the two input laws for large budgets. -/
+private theorem klDiv_comp_bernoulliMeasure_le (Q : Kernel ℝ ℝ) [IsMarkovKernel Q] {ε δ : ℝ}
     (hQ : IsLocallyPrivate (fun x : Icc (-1 : ℝ) 1 ↦ Q x) ε) (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1 / 2)
-    {p q : I} (hp : (p : ℝ) = (1 + δ) / 2) (hq : (q : ℝ) = (1 - δ) / 2) {A : Set Y}
-    (hA : MeasurableSet A) :
-    |(Q ∘ₘ Ber((1 : ℝ), -1, p)).real A - (Q ∘ₘ Ber((1 : ℝ), -1, q)).real A| ≤
-      4 * ε * δ * (Q ∘ₘ Ber((1 : ℝ), -1, q)).real A := by
-  have hreal (r : I) : (Q ∘ₘ Ber((1 : ℝ), -1, r)).real A =
-      r * (Q 1).real A + (1 - r) * (Q (-1)).real A := by
-    rw [Measure.bind_apply_real Q.aemeasurable hA (ae_of_all _ fun x ↦ by finiteness),
-      integral_bernoulliMeasure, smul_eq_mul, smul_eq_mul]
-  set u := (Q 1).real A
-  set v := (Q (-1)).real A
-  have hu : u ≤ Real.exp ε * v :=
-    hQ.measureReal_le ⟨1, by norm_num, le_rfl⟩ ⟨-1, le_rfl, by norm_num⟩ hA
-  have hv : v ≤ Real.exp ε * u :=
-    hQ.measureReal_le ⟨-1, le_rfl, by norm_num⟩ ⟨1, by norm_num, le_rfl⟩ hA
-  have hu0 : 0 ≤ u := measureReal_nonneg
-  have hv0 : 0 ≤ v := measureReal_nonneg
-  have hε : 0 ≤ ε := hQ.nonneg (x := ⟨1, by norm_num, le_rfl⟩) (B := univ) (by simp)
-  set w := (1 - δ) / 2 * u + (1 - (1 - δ) / 2) * v
-  have hdiff : (1 + δ) / 2 * u + (1 - (1 + δ) / 2) * v - w = δ * (u - v) := by ring
-  rw [hreal, hreal, hp, hq, hdiff, abs_mul, abs_of_nonneg hδ0, mul_comm (4 * ε) δ, mul_assoc δ]
-  refine mul_le_mul_of_nonneg_left ?_ hδ0
-  -- `w` is a mixture of `u` and `v` with both weights at least `1 / 4`
-  have hwu : u ≤ 4 * w := by nlinarith
-  have hwv : v ≤ 4 * w := by nlinarith
-  rw [abs_le]
+    {p q : I} (hp : (p : ℝ) = (1 + δ) / 2) (hq : (q : ℝ) = (1 - δ) / 2) :
+    klDiv (Q ∘ₘ Ber((1 : ℝ), -1, p)) (Q ∘ₘ Ber((1 : ℝ), -1, q)) ≤
+      ENNReal.ofReal ((4 * ε * δ) ^ 2) := by
   rcases le_or_gt ε 1 with hε1 | hε1
-  · -- for `ε ≤ 1`, `e^ε ≤ 1 + 2 ε`
-    have he : Real.exp ε ≤ 1 + 2 * ε := by
-      have := Real.abs_exp_sub_one_le (x := ε) (by rwa [abs_of_nonneg hε])
-      rw [abs_of_nonneg hε] at this
-      linarith [le_abs_self (Real.exp ε - 1)]
-    have hu' : u - v ≤ 2 * ε * v := by nlinarith
-    have hv' : v - u ≤ 2 * ε * u := by nlinarith
-    have hw0 : 0 ≤ ε * w := by nlinarith
-    rcases le_total u v with h | h
-    · have huw : u ≤ w := by nlinarith
-      constructor <;> nlinarith [mul_le_mul_of_nonneg_left huw hε]
-    · have hvw : v ≤ w := by nlinarith
-      constructor <;> nlinarith [mul_le_mul_of_nonneg_left hvw hε]
-  · constructor <;> nlinarith
+  · let g : Bool → ℝ := fun b ↦ if b then 1 else -1
+    have hg : Measurable g := measurable_of_countable g
+    let K := Q.comap g hg
+    have hK : IsLocallyPrivate (fun b ↦ K b) ε := by
+      have hm (b : Bool) : g b ∈ Icc (-1 : ℝ) 1 := by cases b <;> norm_num [g]
+      exact isLocallyPrivate_iff.2 fun b c _ hA ↦
+        hQ.measureReal_le ⟨g b, hm b⟩ ⟨g c, hm c⟩ hA
+    have heq (r : I) : Q ∘ₘ Ber((1 : ℝ), -1, r) = K ∘ₘ Ber(true, false, r) := by
+      rw [← show Ber(true, false, r).map g = Ber((1 : ℝ), -1, r) from
+        map_bernoulliMeasure true false g r]
+      exact Measure.bind_map hg.aemeasurable Q.aemeasurable
+    rw [heq, heq]
+    refine (K.klDiv_comp_le_of_isLocallyPrivate hK _ _).trans (ENNReal.ofReal_le_ofReal ?_)
+    rw [tvDist_eq_two_mul_abs_measureReal_true (by simp),
+      bernoulliMeasure_real_apply_singleton_left _ (by decide),
+      bernoulliMeasure_real_apply_singleton_left _ (by decide), hp, hq,
+      show (1 + δ) / 2 - (1 - δ) / 2 = δ by ring, abs_of_nonneg hδ0,
+      mul_div_cancel_left₀ _ two_ne_zero,
+      ← mul_pow]
+    have hε := hQ.nonneg (x := ⟨1, by norm_num, le_rfl⟩) (B := univ) (by simp)
+    have he := Real.abs_exp_sub_one_le (x := ε) (by rwa [abs_of_nonneg hε])
+    rw [abs_of_nonneg hε] at he
+    apply sq_le_sq.mpr
+    rw [abs_mul, abs_of_nonneg hδ0, abs_of_nonneg (by positivity : 0 ≤ 4 * ε * δ)]
+    exact mul_le_mul_of_nonneg_right (by linarith) hδ0
+  · refine (klDiv_comp_right_le _ _ Q).trans ?_
+    suffices h : ∀ A, MeasurableSet A →
+        |Ber((1 : ℝ), -1, p).real A - Ber((1 : ℝ), -1, q).real A| ≤
+          4 * ε * δ * Ber((1 : ℝ), -1, q).real A by
+      simpa using Measure.klDiv_le_ofReal_sq_mul_measure_univ_of_abs_measureReal_sub_le _ _ h
+    classical
+    intro A hA
+    have hε : 4 * δ ≤ 4 * ε * δ := by nlinarith
+    simp only [bernoulliMeasure_real_apply _ hA, unitInterval.coe_toNNReal,
+      unitInterval.coe_symm_eq, hp, hq]
+    split_ifs <;> rw [abs_le] <;> constructor <;> nlinarith
 
 /-- For release kernels that are `ε`-locally private on `[-1, 1]`, the relative entropy between the
 laws of the `n` releases under the laws on `{-1, 1}` with means `δ` and `-δ` is at most
@@ -171,8 +171,7 @@ private theorem klDiv_pi_comp_bernoulliMeasure_le {n : ℕ} {ε δ : ℝ} (Q : F
   calc ∑ i, klDiv (Q i ∘ₘ Ber((1 : ℝ), -1, p)) (Q i ∘ₘ Ber((1 : ℝ), -1, q))
       ≤ ∑ _i : Fin n, ENNReal.ofReal ((4 * ε * δ) ^ 2) := by
         refine Finset.sum_le_sum fun i _ ↦ ?_
-        simpa using Measure.klDiv_le_ofReal_sq_mul_measure_univ_of_abs_measureReal_sub_le _ _
-          fun A hA ↦ abs_measureReal_comp_bernoulliMeasure_sub_le (Q i) (hQ i) hδ0 hδ hp hq hA
+        exact klDiv_comp_bernoulliMeasure_le (Q i) (hQ i) hδ0 hδ hp hq
     _ = ENNReal.ofReal (n * (4 * ε * δ) ^ 2) := by
         rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
           ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg n)]
@@ -284,12 +283,16 @@ theorem localMinimaxMeanRisk_le_ofReal_div {n : ℕ} (hn : 0 < n) {ε : ℝ} (h�
   have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   -- the law `ν` of one release has the mean of `P` and variance at most `2 + 16 / ε²`
   set ν := L ∘ₘ P
-  obtain ⟨hid, hmean, hsq⟩ := Probability.comp_laplace_moments hP.2 hb L fun _ ↦ rfl
-  have hsq' : variance (fun y : ℝ ↦ y) ν ≤ 2 + 16 / ε ^ 2 := by
-    refine hsq.trans ?_
-    calc 1 + 2 * (2 / ε) ^ 2
-      _ ≤ 2 + 4 * (2 / ε) ^ 2 := by linarith [sq_nonneg (2 / ε)]
-      _ = 2 + 16 / ε ^ 2 := by ring
+  have hae : ∀ᵐ x ∂P, id x ∈ Icc (-1 : ℝ) 1 := mem_ae_iff.2 hP.2
+  have hmem := memLp_of_bounded hae measurable_id.aestronglyMeasurable 2
+  have hL : ∀ x, L x = Probability.laplaceMeasure x (2 / ε) := fun _ ↦ rfl
+  have hid : MemLp (fun y : ℝ ↦ y) 2 ν := Probability.memLp_two_id_comp_laplace hmem hL
+  have hmean := Probability.integral_id_comp_laplace hb hL (hid.integrable one_le_two)
+  have hsq' : variance id ν ≤ 2 + 16 / ε ^ 2 := by
+    rw [Probability.variance_id_comp_laplace hmem hb hL]
+    have hv := variance_le_sq_of_bounded hae measurable_id.aemeasurable
+    rw [div_pow, div_eq_mul_inv, div_eq_mul_inv]
+    linarith [show 0 ≤ (ε ^ 2)⁻¹ by positivity]
   have h := ofReal_variance (hid.finiteMean_pi (ι := Fin n))
   rw [evariance_eq_lintegral_ofReal, integral_finiteMean_pi (hid.integrable one_le_two),
     hmean, variance_finiteMean_pi hid, Fintype.card_fin, ← div_eq_inv_mul] at h
