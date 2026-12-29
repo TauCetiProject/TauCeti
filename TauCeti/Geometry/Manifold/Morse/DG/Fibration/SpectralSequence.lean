@@ -16,9 +16,8 @@ import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence.
 
 Let `f` be a Morse function on a compact boundaryless manifold `M` with a Morse–Smale adapted
 pseudo-gradient `X`, `θ : M → Y` a weak homotopy equivalence sending every critical point to one
-point `y₀` of a path-connected space `Y`, and `S` a chain system representing the fundamental
-classes of the trajectory spaces. For a Serre fibration `p : Z → Y`, the DG Morse complex with
-coefficients in the chains `C_*(F')` on the fibre at `y₀` of the Moore-path replacement of `p`
+point `y₀` of `Y`, and `S` a chain system representing the fundamental classes of the trajectory
+spaces. For a Serre fibration `p : Z → Y`, the DG Morse complex with coefficients in the chains `C_*(F')` on the fibre at `y₀` of the Moore-path replacement of `p`
 computes the homology of `Z`
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_quasiIso_dgMorseComplex_naturality`).
 Filtering it by the Morse index gives the index spectral sequence, and filtering the chains of the
@@ -73,9 +72,9 @@ namespace TauCeti
 namespace IsAdaptedPseudoGradient.IsMorseSmale
 
 /-- **The index spectral sequence of the DG Morse complex is the Serre spectral sequence from `E²`
-on.** Let `θ : M → Y` be a weak homotopy equivalence to a path-connected space sending the critical
-points of the Morse function `f` to `y₀`, and `S` a chain system representing the fundamental
-classes of the trajectory spaces, over a commutative ring whose only unit is `1`. For every Serre
+on.** Let `θ : M → Y` be a weak homotopy equivalence sending the critical points of
+the Morse function `f` to `y₀`, and `S` a chain system representing the fundamental classes of the
+trajectory spaces, over a commutative ring whose only unit is `1`. For every Serre
 fibration `p : Z → Y`, there is a morphism from the index spectral sequence of the DG Morse complex
 with coefficients in the chains on the fibre of the Moore-path replacement of `p` to the Serre
 spectral sequence of `p`, which is an isomorphism on every page `r ≥ 3`, that is from `E²` on. -/
@@ -86,7 +85,7 @@ theorem exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence
     [Countable ι] {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) {c : ι → ℝ}
     (hf : IsMorse 𝓘(ℝ, E) f)
     (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-    {Y : Type} [TopologicalSpace Y] [PathConnectedSpace Y] {θ : C(M, Y)} {y₀ : Y}
+    {Y : Type} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
     (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
     (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
     {k : Type} [CommRing k] [Subsingleton kˣ] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
@@ -98,6 +97,7 @@ theorem exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence
         (fibrationLocalSystem k p y₀).differential (fibrationLocalSystem k p y₀).isDGRightModule ⟶
       (TopCat.ofHom p).arbitraryBaseSerreSpectralSequence k,
       ∀ (r : ℤ) (hr : 3 ≤ r), IsIso (φ.hom r) := by
+  have := pathConnectedSpace_of_forall_criticalPoints_eq hθ hθw.exists_joined
   obtain ⟨N, hN⟩ := h.exists_brownModel_cocycle_eq hf hdense hθ hc hS hθw Unit
   -- The cocycle of `N` is the row-finite form of the Barraud–Cornea cocycle.
   have key : ∀ m, N.cocycle = m → ∀ hm, ∃ φ : m.indexSpectralSequence
@@ -143,8 +143,6 @@ theorem IsMorse.exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence
             (fibrationLocalSystem k p m₀).isDGRightModule ⟶
           (TopCat.ofHom p).arbitraryBaseSerreSpectralSequence k,
           ∀ (r : ℤ) (hr : 3 ≤ r), IsIso (φ.hom r) := by
-  have := ChartedSpace.locallyPathConnectedSpace E M
-  have := pathConnectedSpace_iff_connectedSpace.2 ‹ConnectedSpace M›
   obtain ⟨X, hX, ι, hι, c, hc, hdense, θ, hθm, S, h, hθ, hS⟩ :=
     hf.exists_isMorseSmale_representsFundamentalClasses m₀ k
   exact ⟨X, hX, ι, hι, c, hc, hdense, θ, hθm, S, h, hθ, hS,
