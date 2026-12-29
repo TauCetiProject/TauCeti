@@ -40,6 +40,8 @@ on `(2, ∞]`. It is what makes a divergence function determined by its values o
   `TauCeti.DivFunction.one_lt_xmax`: the effective domain is an interval, with `1` in its interior.
 * `TauCeti.DivFunction.mem_Ioo_xmin_xmax_iff`: a point of `(0, ∞)` is in the interior of the
   effective domain if and only if the function is finite there.
+* `TauCeti.DivFunction.Ioo_xmin_xmax_add`: the interior of the effective domain of a sum is the
+  intersection of the two interiors.
 * `TauCeti.DivFunction.le_of_forall_ne_zero_ne_top`,
   `TauCeti.DivFunction.eq_of_forall_ne_zero_ne_top`: inequalities and equalities on `(0, ∞)` extend
   to `[0, ∞]`.
@@ -252,36 +254,32 @@ theorem xmax_zero : (0 : DivFunction).xmax = ∞ := xmax_eq_top_iff.2 (by simp)
 
 variable (f g : DivFunction)
 
-/-- The effective domain of a sum is the intersection of the effective domains, so that its lower
-end is the larger of the two lower ends. -/
+/-- The interior of the effective domain of a sum is the intersection of the interiors of the
+effective domains. -/
+theorem Ioo_xmin_xmax_add :
+    Ioo (f + g).xmin (f + g).xmax = Ioo f.xmin f.xmax ∩ Ioo g.xmin g.xmax := by
+  ext x
+  rcases eq_or_ne x 0 with rfl | hx0
+  · simp
+  rcases eq_or_ne x ∞ with rfl | hx
+  · simp
+  · simp only [mem_inter_iff, mem_Ioo_xmin_xmax_iff hx0 hx, add_apply, ENNReal.add_ne_top]
+
+/-- The lower end of the effective domain of a sum is the larger of the two lower ends. -/
 @[simp]
 theorem xmin_add : (f + g).xmin = max f.xmin g.xmin := by
-  refine le_antisymm (le_of_forall_gt_imp_ge_of_dense fun y hy ↦ ?_)
-    (max_le (sInf_le_sInf fun x hx ↦ ?_) (sInf_le_sInf fun x hx ↦ ?_))
-  · rcases lt_or_ge y 1 with hy1 | hy1
-    · refine sInf_le ?_
-      simp [apply_ne_top_of_mem_Ioo (f := f)
-          ⟨(le_max_left _ _).trans_lt hy, hy1.trans f.one_lt_xmax⟩,
-        apply_ne_top_of_mem_Ioo (f := g)
-          ⟨(le_max_right _ _).trans_lt hy, hy1.trans g.one_lt_xmax⟩]
-    · exact (f + g).xmin_lt_one.le.trans hy1
-  all_goals simp_all
+  have h := congrArg sInf ((Ioo_xmin_xmax_add f g).trans Ioo_inter_Ioo)
+  rwa [csInf_Ioo ((f + g).xmin_lt_one.trans (f + g).one_lt_xmax),
+    csInf_Ioo ((max_lt f.xmin_lt_one g.xmin_lt_one).trans (lt_min f.one_lt_xmax g.one_lt_xmax))]
+    at h
 
-/-- The effective domain of a sum is the intersection of the effective domains, so that its upper
-end is the smaller of the two upper ends. -/
+/-- The upper end of the effective domain of a sum is the smaller of the two upper ends. -/
 @[simp]
 theorem xmax_add : (f + g).xmax = min f.xmax g.xmax := by
-  refine le_antisymm (le_min (sSup_le_sSup fun x hx ↦ ?_) (sSup_le_sSup fun x hx ↦ ?_))
-    (le_of_forall_lt_imp_le_of_dense fun y hy ↦ ?_)
-  rotate_left 2
-  · rcases lt_or_ge 1 y with hy1 | hy1
-    · refine le_sSup ?_
-      simp [apply_ne_top_of_mem_Ioo (f := f)
-          ⟨f.xmin_lt_one.trans hy1, hy.trans_le (min_le_left _ _)⟩,
-        apply_ne_top_of_mem_Ioo (f := g)
-          ⟨g.xmin_lt_one.trans hy1, hy.trans_le (min_le_right _ _)⟩]
-    · exact hy1.trans (f + g).one_lt_xmax.le
-  all_goals simp_all
+  have h := congrArg sSup ((Ioo_xmin_xmax_add f g).trans Ioo_inter_Ioo)
+  rwa [csSup_Ioo ((f + g).xmin_lt_one.trans (f + g).one_lt_xmax),
+    csSup_Ioo ((max_lt f.xmin_lt_one g.xmin_lt_one).trans (lt_min f.one_lt_xmax g.one_lt_xmax))]
+    at h
 
 variable {f}
 

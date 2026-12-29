@@ -21,8 +21,8 @@ divergences.
 * For the Kullback–Leibler divergence, `x * log x + 1 - x` has the value `1` at `0` and `∞` at `∞`,
   and `1` is its only zero. The function `x * log x` gives a different divergence function: it is
   negative on `(0, 1)`, and it is truncated to `0` there.
-* The lower integral of the Kullback–Leibler function along a density `dμ/dν` is finite if and only
-  if the real function is integrable along the density.
+* For a σ-finite measure `μ`, the lower integral of the Kullback–Leibler function along a density
+  `dμ/dν` is finite if and only if the real function is integrable along the density.
 * This fails for `(x - 1) ^ 2 / x`, which tends to `∞` at `0` while Lean's division by zero gives it
   the value `0` there: a condition is needed where the density vanishes, even if `μ ≪ ν`.
 -/
@@ -90,8 +90,8 @@ example {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) :
   · rw [Ne, klExampleFun_eq_zero_iff, ENNReal.ofReal_eq_one]
     exact hx1.ne
 
-/-- The Kullback–Leibler function is continuous at `0`, so that no condition is needed on the zeros
-of the density. -/
+/-- The Kullback–Leibler function is continuous at `0`, so that for `μ` σ-finite no condition is
+needed on the zeros of the density `dμ/dν`. -/
 example {X : Type*} [MeasurableSpace X] (μ ν : Measure X) [SigmaFinite μ] :
     ∫⁻ x, klExampleFun (μ.rnDeriv ν x) ∂ν ≠ ∞ ↔
       Integrable (fun x ↦ klFun (μ.rnDeriv ν x).toReal) ν :=
@@ -100,8 +100,8 @@ example {X : Type*} [MeasurableSpace X] (μ ν : Measure X) [SigmaFinite μ] :
     (μ.measurable_rnDeriv ν).aemeasurable (μ.rnDeriv_ne_top ν)
     (ae_of_all _ fun _ _ ↦ continuous_klFun.continuousWithinAt)
 
-/-- For a function without a finite limit at `0`, the density must be positive almost everywhere,
-which holds when `ν ≪ μ`. -/
+/-- For a function which need not be continuous at `0`, it suffices that the density `dμ/dν` is
+positive `ν`-almost everywhere. This holds when `μ` and `ν` are σ-finite and `ν ≪ μ`. -/
 example {X : Type*} [MeasurableSpace X] (μ ν : Measure X) [SigmaFinite μ] [SigmaFinite ν]
     (hνμ : ν ≪ μ) {φ : ℝ → ℝ} (hφ : ConvexOn ℝ (Ioi 0) φ) (h1 : φ 1 = 0)
     (h0 : ∀ x, 0 < x → 0 ≤ φ x) :

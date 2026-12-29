@@ -32,8 +32,10 @@ expectations.
 
 * `TauCeti.DivFunction.convexOn_realFun`, `TauCeti.DivFunction.continuousOn_realFun`: the real
   function is convex and continuous on the interior of the effective domain.
-* `TauCeti.DivFunction.rightDeriv_add`, `TauCeti.DivFunction.rightDeriv_smul`: linearity of the
-  right derivative.
+* `TauCeti.DivFunction.rightDeriv_add`: the right derivative is additive at the points which are in
+  the interior of both effective domains.
+* `TauCeti.DivFunction.rightDeriv_smul`: the right derivative commutes with the multiplication by a
+  scalar, at every real number.
 * `TauCeti.DivFunction.ofReal_realFun_add_rightDeriv_mul_sub_le`: at finite arguments, a divergence
   function lies above its supporting lines at the points of the interior of the effective domain.
 * `TauCeti.DivFunction.apply_eq_iSup_rat`: at finite arguments, a divergence function is the
@@ -264,7 +266,7 @@ theorem apply_eq_iSup_rat {y : ℝ≥0∞} (hy : y ≠ ∞) :
       · exact ⟨y, h, le_rfl, hy1, le_rfl⟩
       · exact ⟨f.xmin, le_rfl, h.le, f.xmin_lt_one,
           (apply_xmin_eq_top (ne_bot_of_gt h)).symm ▸ le_top⟩
-    refine hfz.trans (ENNReal.le_of_forall_rat_mem_Ioo f.continuous.continuousOn hz1
+    refine hfz.trans (f.continuous.continuousOn.le_of_forall_rat_mem_Ioo hz1
       (left_mem_Icc.2 hz1.le) fun q hq ↦ ?_)
     have hq' : f.xmin < ENNReal.ofReal q := hz.trans_lt hq.1
     refine key q ⟨hq', hq.2.trans f.one_lt_xmax⟩ (mul_nonneg_of_nonpos_of_nonpos
@@ -277,7 +279,7 @@ theorem apply_eq_iSup_rat {y : ℝ≥0∞} (hy : y ≠ ∞) :
       · exact ⟨y, h, le_rfl, hy1, le_rfl⟩
       · exact ⟨f.xmax, le_rfl, h.le, f.one_lt_xmax,
           (apply_xmax_eq_top h.ne_top).symm ▸ le_top⟩
-    refine hfz.trans (ENNReal.le_of_forall_rat_mem_Ioo f.continuous.continuousOn hz1
+    refine hfz.trans (f.continuous.continuousOn.le_of_forall_rat_mem_Ioo hz1
       (right_mem_Icc.2 hz1.le) fun q hq ↦ ?_)
     have hq' : ENNReal.ofReal q < f.xmax := hq.2.trans_le hz
     refine key q ⟨f.xmin_lt_one.trans hq.1, hq'⟩ (mul_nonneg

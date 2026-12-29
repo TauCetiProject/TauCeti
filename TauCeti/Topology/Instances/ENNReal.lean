@@ -70,8 +70,8 @@ finitely many `ℝ≥0∞`-valued families.
 * `ContinuousOn.ennreal_ofReal_comp_toReal`: `x ↦ ENNReal.ofReal (φ x.toReal)` is continuous on
   `(0, ∞)` if `φ` is.
 * `ENNReal.dense_Ioo_zero_top`: `(0, ∞)` is dense in `[0, ∞]`.
-* `ENNReal.le_of_forall_rat_mem_Ioo`: a bound for a continuous function at the rational points of
-  an open interval holds on the closed interval.
+* `ContinuousOn.le_of_forall_rat_mem_Ioo`: a bound for a continuous function at the rational points
+  of an open interval of `ℝ≥0∞` holds on the closed interval.
 
 ## References
 
@@ -462,7 +462,7 @@ theorem _root_.ENNReal.dense_Ioo_zero_top : Dense (Set.Ioo (0 : ℝ≥0∞) ∞)
 
 /-- A bound for a continuous function at the rational points of an open interval of `ℝ≥0∞` is a
 bound on the closed interval. -/
-theorem _root_.ENNReal.le_of_forall_rat_mem_Ioo {α : Type*} [TopologicalSpace α] [Preorder α]
+theorem _root_.ContinuousOn.le_of_forall_rat_mem_Ioo {α : Type*} [TopologicalSpace α] [Preorder α]
     [ClosedIicTopology α] {f : ℝ≥0∞ → α} {a b x : ℝ≥0∞} {c : α}
     (hf : ContinuousOn f (Set.Icc a b)) (hab : a < b) (hx : x ∈ Set.Icc a b)
     (h : ∀ q : ℚ, ENNReal.ofReal q ∈ Set.Ioo a b → f (ENNReal.ofReal q) ≤ c) : f x ≤ c := by

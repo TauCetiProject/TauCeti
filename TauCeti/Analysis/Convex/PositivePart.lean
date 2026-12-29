@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Function
+public import Mathlib.Topology.ExtendFrom
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Analysis.Convex.Continuous
 import TauCeti.Analysis.Convex.Monotone
@@ -17,17 +18,36 @@ import TauCeti.Topology.Instances.ENNReal
 For `φ : ℝ → ℝ` convex on `(0, ∞)`, the function `x ↦ ENNReal.ofReal (φ x.toReal)` on `ℝ≥0∞` has a
 limit along `(0, ∞)` at every point of `[0, ∞]`: at the points of `(0, ∞)` because `φ` is continuous
 there, and at `0` and `∞` because `φ` is monotone near each end. So it extends from `(0, ∞)` to a
-continuous function on `[0, ∞]`.
+continuous function on `[0, ∞]`, given by Mathlib's `extendFrom`. This extension is convex.
 
 ## Main results
 
 * `ConvexOn.exists_tendsto_ofReal_comp_toReal`: the limit exists at every point of `[0, ∞]`.
+* `ContinuousOn.extendFrom_ofReal_comp_toReal_apply`: the values of the extension on `(0, ∞)`, for
+  any `φ` continuous on `(0, ∞)`.
+* `ConvexOn.continuous_extendFrom_ofReal_comp_toReal`, `ConvexOn.extendFrom_ofReal_comp_toReal`: the
+  extension is continuous and convex on `[0, ∞]`.
+
+## Provenance
+
+The continuity and the convexity of the extension are adapted from Statlib
+(https://github.com/stat-lib/statlib), commit `8c95743db43600d829d675bf3f8675be65e1ef10`, Apache 2.0,
+Copyright (c) 2024 Rémy Degenne: file `Statlib/Divergence/FDiv/DivFunction/OfReal.lean` by Rémy
+Degenne, declarations `continuous_ofRealFun` and `convexOn_ofRealFun`.
 -/
 
 public section
 
 open Filter Set
-open scoped ENNReal Topology
+open scoped ENNReal NNReal Topology
+
+/-- If `φ` is continuous on `(0, ∞)`, then the extension of its positive part from `(0, ∞)` to
+`[0, ∞]` is unchanged on `(0, ∞)`. -/
+theorem ContinuousOn.extendFrom_ofReal_comp_toReal_apply {φ : ℝ → ℝ} (hφ : ContinuousOn φ (Ioi 0))
+    {x : ℝ≥0∞} (hx : x ∈ Ioo 0 ∞) :
+    extendFrom (Ioo 0 ∞) (fun x : ℝ≥0∞ ↦ ENNReal.ofReal (φ x.toReal)) x =
+      ENNReal.ofReal (φ x.toReal) :=
+  extendFrom_extends hφ.ennreal_ofReal_comp_toReal x hx
 
 namespace ConvexOn
 
@@ -60,5 +80,45 @@ theorem exists_tendsto_ofReal_comp_toReal {φ : ℝ → ℝ} (hφ : ConvexOn ℝ
           (h (hc' ha) (hc' hb) (ENNReal.toReal_mono hb.2.ne hab))) (OrderTop.bddAbove _)⟩
   · exact ⟨_, (hφ.continuousOn isOpen_Ioi).ennreal_ofReal_comp_toReal x
       ⟨pos_iff_ne_zero.2 hx0, hx.lt_top⟩⟩
+
+/-- If `φ` is convex on `(0, ∞)`, then the extension of its positive part from `(0, ∞)` to `[0, ∞]`
+is continuous. -/
+theorem continuous_extendFrom_ofReal_comp_toReal {φ : ℝ → ℝ} (hφ : ConvexOn ℝ (Ioi 0) φ) :
+    Continuous (extendFrom (Ioo 0 ∞) fun x : ℝ≥0∞ ↦ ENNReal.ofReal (φ x.toReal)) :=
+  continuous_extendFrom ENNReal.dense_Ioo_zero_top hφ.exists_tendsto_ofReal_comp_toReal
+
+/-- If `φ` is convex on `(0, ∞)`, then the extension by continuity of its positive part from
+`(0, ∞)` to `[0, ∞]` is convex. -/
+theorem extendFrom_ofReal_comp_toReal {φ : ℝ → ℝ} (hφ : ConvexOn ℝ (Ioi 0) φ) :
+    ConvexOn ℝ≥0 univ (extendFrom (Ioo 0 ∞) fun x : ℝ≥0∞ ↦ ENNReal.ofReal (φ x.toReal)) := by
+  have hc := hφ.continuous_extendFrom_ofReal_comp_toReal
+  have happly {x : ℝ≥0∞} (hx : x ∈ Ioo 0 ∞) :=
+    (hφ.continuousOn isOpen_Ioi).extendFrom_ofReal_comp_toReal_apply hx
+  set F := extendFrom (Ioo 0 ∞) fun x : ℝ≥0∞ ↦ ENNReal.ofReal (φ x.toReal)
+  refine ⟨convex_univ, fun x _ y _ a b _ _ hab ↦ ?_⟩
+  -- by continuity, it suffices to prove the inequality for `x` and `y` in `(0, ∞)`
+  refine le_on_closure (s := Ioo 0 ∞ ×ˢ Ioo 0 ∞)
+    (f := fun p : ℝ≥0∞ × ℝ≥0∞ ↦ F (a • p.1 + b • p.2))
+    (g := fun p ↦ a • F p.1 + b • F p.2) (fun ⟨x, y⟩ ⟨hx, hy⟩ ↦ ?_)
+    (by fun_prop) (by fun_prop) (x := (x, y))
+    (by simp [closure_prod_eq, ENNReal.dense_Ioo_zero_top.closure_eq])
+  have hab' : (a : ℝ) + b = 1 := mod_cast hab
+  lift x to ℝ≥0 using hx.2.ne
+  lift y to ℝ≥0 using hy.2.ne
+  have hx0 : (x : ℝ) ∈ Ioi 0 := by simpa using hx.1
+  have hy0 : (y : ℝ) ∈ Ioi 0 := by simpa using hy.1
+  have hcoe : a • (x : ℝ≥0∞) + b • (y : ℝ≥0∞) = ((a * x + b * y : ℝ≥0) : ℝ≥0∞) := by
+    simp [ENNReal.smul_def]
+  have hpos : (0 : ℝ) < (a * x + b * y : ℝ≥0) := by
+    simpa using hφ.1 hx0 hy0 a.coe_nonneg b.coe_nonneg hab'
+  simp only [hcoe]
+  rw [happly hx, happly hy, happly ⟨mod_cast hpos, ENNReal.coe_lt_top⟩]
+  simp only [ENNReal.coe_toReal, NNReal.coe_add, NNReal.coe_mul, ENNReal.smul_def, smul_eq_mul]
+  calc ENNReal.ofReal (φ (a * x + b * y))
+      ≤ ENNReal.ofReal (a * φ x + b * φ y) :=
+        ENNReal.ofReal_le_ofReal (hφ.2 hx0 hy0 a.coe_nonneg b.coe_nonneg hab')
+    _ ≤ ENNReal.ofReal (a * φ x) + ENNReal.ofReal (b * φ y) := ENNReal.ofReal_add_le
+    _ = a * ENNReal.ofReal (φ x) + b * ENNReal.ofReal (φ y) := by
+        simp [ENNReal.ofReal_mul]
 
 end ConvexOn

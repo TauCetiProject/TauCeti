@@ -10,7 +10,6 @@ public import TauCeti.InformationTheory.FDivergence.DivFunction.RealFun
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Topology.ExtendFrom
 import TauCeti.Analysis.Convex.PositivePart
-import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # The divergence function of a real convex function
@@ -22,10 +21,10 @@ of the Kullback–Leibler divergence is that of `x * log x + 1 - x`, not that of
 vanishes on `(0, 1]`.
 
 Let `g` be a function with values in `[0, ∞]` which is finite a.e., such that `φ ∘ g` is nonnegative
-a.e. Assume that `φ` is continuous at `0` on the right, so that `φ 0` is the value of the extension
-at `0`, or that `g` is positive a.e. If `φ ∘ g` is integrable, then `∫⁻ ofReal φ ∘ g dν` is its
-Bochner integral. If `g` is a.e. measurable, then `φ ∘ g` is integrable if and only if
-`∫⁻ ofReal φ ∘ g dν` is finite.
+a.e. Assume that `φ` is continuous at `0` on the right, so that the extension takes the value
+`ENNReal.ofReal (φ 0)` at `0`, or that `g` is positive a.e. If `φ ∘ g` is integrable, then
+`∫⁻ ofReal φ ∘ g dν` is its Bochner integral. If `g` is a.e. measurable, then `φ ∘ g` is integrable
+if and only if `∫⁻ ofReal φ ∘ g dν` is finite.
 
 ## Main definitions
 
@@ -49,10 +48,10 @@ Bochner integral. If `g` is a.e. measurable, then `φ ∘ g` is integrable if an
 
 Adapted from Statlib (https://github.com/stat-lib/statlib), commit
 `8c95743db43600d829d675bf3f8675be65e1ef10`, Apache 2.0, Copyright (c) 2024 Rémy Degenne: file
-`Statlib/Divergence/FDiv/DivFunction/OfReal.lean` by Rémy Degenne, declarations `ofReal`,
-`convexOn_ofRealFun`, `continuous_ofRealFun`, the lemmas on the values of `ofReal`, and the
-comparisons with the Bochner integral. Here the function is defined with `extendFrom`, and the
-comparisons are for any function `g` instead of a density.
+`Statlib/Divergence/FDiv/DivFunction/OfReal.lean` by Rémy Degenne, declarations `ofReal`, the lemmas
+on its values, and the comparisons with the Bochner integral. Here the function is defined with
+`extendFrom`, and the comparisons are for any function `g` instead of a density. The convexity and
+the continuity of the extension are in `TauCeti/Analysis/Convex/PositivePart.lean`.
 -/
 
 public section
@@ -64,61 +63,22 @@ namespace TauCeti.DivFunction
 
 variable {φ : ℝ → ℝ}
 
-/-- The extension by continuity to `[0, ∞]` of `ENNReal.ofReal ∘ φ` on `(0, ∞)`. -/
-private noncomputable def ofRealFun (φ : ℝ → ℝ) : ℝ≥0∞ → ℝ≥0∞ :=
-  extendFrom (Ioo 0 ∞) fun x ↦ ENNReal.ofReal (φ x.toReal)
-
-private theorem continuous_ofRealFun (hφ : ConvexOn ℝ (Ioi 0) φ) :
-    Continuous (ofRealFun φ) :=
-  continuous_extendFrom ENNReal.dense_Ioo_zero_top hφ.exists_tendsto_ofReal_comp_toReal
-
-private theorem ofRealFun_apply (hφ : ConvexOn ℝ (Ioi 0) φ) {x : ℝ≥0∞} (hx : x ∈ Ioo 0 ∞) :
-    ofRealFun φ x = ENNReal.ofReal (φ x.toReal) :=
-  extendFrom_extends (hφ.continuousOn isOpen_Ioi).ennreal_ofReal_comp_toReal x hx
-
-private theorem convexOn_ofRealFun (hφ : ConvexOn ℝ (Ioi 0) φ) :
-    ConvexOn ℝ≥0 univ (ofRealFun φ) := by
-  have hc := continuous_ofRealFun hφ
-  refine ⟨convex_univ, fun x _ y _ a b _ _ hab ↦ ?_⟩
-  -- by continuity, it suffices to prove the inequality for `x` and `y` in `(0, ∞)`
-  refine le_on_closure (s := Ioo 0 ∞ ×ˢ Ioo 0 ∞)
-    (f := fun p : ℝ≥0∞ × ℝ≥0∞ ↦ ofRealFun φ (a • p.1 + b • p.2))
-    (g := fun p ↦ a • ofRealFun φ p.1 + b • ofRealFun φ p.2) (fun ⟨x, y⟩ ⟨hx, hy⟩ ↦ ?_)
-    (by fun_prop) (by fun_prop) (x := (x, y))
-    (by simp [closure_prod_eq, ENNReal.dense_Ioo_zero_top.closure_eq])
-  have hab' : (a : ℝ) + b = 1 := mod_cast hab
-  lift x to ℝ≥0 using hx.2.ne
-  lift y to ℝ≥0 using hy.2.ne
-  have hx0 : (x : ℝ) ∈ Ioi 0 := by simpa using hx.1
-  have hy0 : (y : ℝ) ∈ Ioi 0 := by simpa using hy.1
-  have hcoe : a • (x : ℝ≥0∞) + b • (y : ℝ≥0∞) = ((a * x + b * y : ℝ≥0) : ℝ≥0∞) := by
-    simp [ENNReal.smul_def]
-  have hpos : (0 : ℝ) < (a * x + b * y : ℝ≥0) := by
-    simpa using hφ.1 hx0 hy0 a.coe_nonneg b.coe_nonneg hab'
-  simp only [hcoe]
-  rw [ofRealFun_apply hφ hx, ofRealFun_apply hφ hy,
-    ofRealFun_apply hφ ⟨mod_cast hpos, ENNReal.coe_lt_top⟩]
-  simp only [ENNReal.coe_toReal, NNReal.coe_add, NNReal.coe_mul, ENNReal.smul_def, smul_eq_mul]
-  calc ENNReal.ofReal (φ (a * x + b * y))
-      ≤ ENNReal.ofReal (a * φ x + b * φ y) :=
-        ENNReal.ofReal_le_ofReal (hφ.2 hx0 hy0 a.coe_nonneg b.coe_nonneg hab')
-    _ ≤ ENNReal.ofReal (a * φ x) + ENNReal.ofReal (b * φ y) := ENNReal.ofReal_add_le
-    _ = a * ENNReal.ofReal (φ x) + b * ENNReal.ofReal (φ y) := by
-        simp [ENNReal.ofReal_mul]
-
 /-- The divergence function of a function `φ : ℝ → ℝ` convex on `(0, ∞)` with `φ 1 = 0`: it is
 `ENNReal.ofReal ∘ φ` on `(0, ∞)`, extended to `0` and `∞` by continuity. -/
 noncomputable def ofReal (φ : ℝ → ℝ) (hφ : ConvexOn ℝ (Ioi 0) φ) (h1 : φ 1 = 0) : DivFunction where
-  toFun := ofRealFun φ
-  one := by simp [ofRealFun_apply hφ (x := 1) ⟨one_pos, ENNReal.one_lt_top⟩, h1]
-  convexOn' := convexOn_ofRealFun hφ
-  continuous' := continuous_ofRealFun hφ
+  toFun := extendFrom (Ioo 0 ∞) fun x ↦ ENNReal.ofReal (φ x.toReal)
+  one := by
+    simp [(hφ.continuousOn isOpen_Ioi).extendFrom_ofReal_comp_toReal_apply (x := 1)
+      ⟨one_pos, ENNReal.one_lt_top⟩, h1]
+  convexOn' := hφ.extendFrom_ofReal_comp_toReal
+  continuous' := hφ.continuous_extendFrom_ofReal_comp_toReal
 
 variable {hφ : ConvexOn ℝ (Ioi 0) φ} {h1 : φ 1 = 0}
 
 theorem ofReal_apply {x : ℝ≥0∞} (hx0 : x ≠ 0) (hx : x ≠ ∞) :
     ofReal φ hφ h1 x = ENNReal.ofReal (φ x.toReal) :=
-  ofRealFun_apply hφ ⟨pos_iff_ne_zero.2 hx0, hx.lt_top⟩
+  (hφ.continuousOn isOpen_Ioi).extendFrom_ofReal_comp_toReal_apply
+    ⟨pos_iff_ne_zero.2 hx0, hx.lt_top⟩
 
 @[simp]
 theorem ofReal_apply_ofReal {x : ℝ} (hx : 0 < x) :
@@ -199,8 +159,8 @@ private theorem ofReal_comp_ae_eq (hg_top : ∀ᵐ x ∂ν, g x ≠ ∞)
 
 /-- Let `g` be a.e. measurable and finite a.e., with `φ ∘ g` nonnegative a.e. If `φ` is continuous
 at `0` on the right, or if `g` is positive a.e., then `∫⁻ ofReal φ ∘ g dν` is finite if and only if
-`φ ∘ g` is integrable. For `g` one can take a density `dμ/dν`, which is positive a.e. for
-`ν ≪ μ`. -/
+`φ ∘ g` is integrable. For `g` one can take a density `dμ/dν` with `μ` σ-finite, which is positive
+a.e. if moreover `ν` is σ-finite and `ν ≪ μ`. -/
 theorem lintegral_ofReal_ne_top_iff_integrable (h0 : ∀ᵐ x ∂ν, 0 ≤ φ (g x).toReal)
     (hg : AEMeasurable g ν) (hg_top : ∀ᵐ x ∂ν, g x ≠ ∞)
     (hg0 : ∀ᵐ x ∂ν, g x = 0 → ContinuousWithinAt φ (Ioi 0) 0) :
