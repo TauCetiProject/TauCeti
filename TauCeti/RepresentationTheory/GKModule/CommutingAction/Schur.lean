@@ -147,6 +147,6 @@ theorem IsAdmissible.isIrreducible_iff_finrank_eq_one [IsLieAbelian 𝔤] [IsMul
     [Ad.IsTrivial] [IsMulCommutative G] (hadm : A.IsAdmissible)
     (hG : ∃ J : OpenSubgroup G, IsCompact (J : Set G)) :
     A.IsIrreducible ↔ Module.finrank k V = 1 :=
-  ⟨fun hA ↦ hA.finrank_eq_one hadm hG, A.isIrreducible_of_finrank_eq_one⟩
+  ⟨fun hA ↦ hA.finrank_eq_one hadm hG, fun h ↦ A.isIrreducible (isIrreducible_of_finrank_eq_one h)⟩
 
 end TauCeti.GKModule.CommutingAction

@@ -164,14 +164,6 @@ structure IsIrreducible : Prop where
 theorem isIrreducible (h : M.IsIrreducible) : A.IsIrreducible :=
   ⟨h.nontrivial, fun U _ hU ↦ (h.eq_bot_or_eq_top U).resolve_left hU⟩
 
-/-- A one-dimensional module is irreducible for every commuting action. -/
-theorem isIrreducible_of_finrank_eq_one (h : Module.finrank k V = 1) : A.IsIrreducible := by
-  have := isSimpleModule_iff_finrank_eq_one.mpr h
-  refine ⟨Module.nontrivial_of_finrank_pos (R := k) (h ▸ one_pos), fun U _ hU ↦ ?_⟩
-  refine GKSubmodule.toLieSubmodule_injective (LieSubmodule.toSubmodule_injective ?_)
-  refine (eq_bot_or_eq_top U.toLieSubmodule.toSubmodule).resolve_left fun hU' ↦ hU ?_
-  exact GKSubmodule.toLieSubmodule_injective (LieSubmodule.toSubmodule_injective hU')
-
 /-- `B` occurs as a subquotient of `A` for the three actions simultaneously. -/
 def IsSubquotientOf (B : CommutingAction N G) (A : CommutingAction M G) : Prop :=
   ∃ (U : GKSubmodule M) (hU : A.IsStable U) (f : (M.submodule U).Hom N),
