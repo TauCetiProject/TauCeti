@@ -226,6 +226,41 @@ theorem smoothedSiegelUnit_ne_zero (hc : c.Coprime 6) (ha : ¬ ∀ j, (N : ℤ) 
     smoothedSiegelUnit N c a ≠ 0 :=
   smoothedSiegelUnit_ne_zero_iff.mpr ⟨ha, twelve_dvd_gcd_mul_sq_sub_one_of_coprime N hc⟩
 
+/-- **Smoothed Siegel units under the level maps.** For `M ∣ N` with
+`12 ∣ gcd(12, M) (c² - 1)`, the pullback along `X(N) → X(M)` of `c-g_{a/M}` is the unit
+`c-g_{(N / M) a/N}` of level `N`. The hypothesis cannot be dropped: for `c = 3`, `M = 2`, `N = 6`
+and `a = (1, 0)` the unit of level `2` is `0` but that of level `6` is not. -/
+theorem compactifiedQuotientComap_smoothedSiegelUnit {M : ℕ} [NeZero M] (hMN : M ∣ N)
+    (h12 : (12 : ℤ) ∣ Nat.gcd 12 M * ((c : ℤ) ^ 2 - 1)) :
+    Subgroup.compactifiedQuotientComap
+        (Subgroup.map_mono (CongruenceSubgroup.Gamma_le_Gamma_of_dvd hMN))
+        (smoothedSiegelUnit M c a) =
+      smoothedSiegelUnit N c ((N / M : ℕ) • a) := by
+  obtain ⟨k, rfl⟩ := hMN
+  have hk : k ≠ 0 := right_ne_zero_of_mul (NeZero.ne (M * k))
+  rw [Nat.mul_div_cancel_left k (Nat.pos_of_ne_zero (NeZero.ne M))]
+  -- `c a ∈ M ℤ²` exactly when `c (k a) ∈ M k ℤ²`.
+  have hka : (∀ j, ((M * k : ℕ) : ℤ) ∣ c * (k • a) j) ↔ ∀ j, (M : ℤ) ∣ c * a j := by
+    refine forall_congr' fun j ↦ ?_
+    rw [Pi.smul_apply, nsmul_eq_mul, mul_left_comm, Nat.cast_mul, mul_comm (M : ℤ)]
+    exact mul_dvd_mul_iff_left (by exact_mod_cast hk)
+  by_cases ha : ∀ j, (M : ℤ) ∣ c * a j
+  · rw [not_ne_iff.mp (mt smoothedSiegelUnit_ne_zero_iff.mp fun h ↦ h.1 ha), map_zero,
+      not_ne_iff.mp (mt smoothedSiegelUnit_ne_zero_iff.mp fun h ↦ h.1 (hka.mpr ha))]
+  have h12' : (12 : ℤ) ∣ Nat.gcd 12 (M * k) * ((c : ℤ) ^ 2 - 1) :=
+    h12.trans (mul_dvd_mul_right (Int.natCast_dvd_natCast.mpr
+      (Nat.gcd_dvd_gcd_of_dvd_right 12 (dvd_mul_right M k))) _)
+  refine meromorphicFunction_ext fun τ ↦ ?_
+  rw [Subgroup.compactifiedQuotientComap_apply, Subgroup.compactifiedQuotientMap_ofQuotient,
+    TauCeti.Setoid.map_of_le_mk, smoothedSiegelUnit_ofQuotient_mk ha h12,
+    smoothedSiegelUnit_ofQuotient_mk (mt hka.mp ha) h12']
+  congr 2
+  simp only [Pi.smul_apply, nsmul_eq_mul]
+  have hk' : (k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hk
+  have hM : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne M)
+  push_cast
+  field_simp
+
 /-- **`SL(2, ℤ)` permutes the smoothed Siegel units.** For `c` prime to `6`, the action of
 `γ ∈ SL(2, ℤ)` on the function field of `X(N)` sends `c-g_{a/N}` to `c-g_{a γ/N}`, with the row
 vector `a` multiplied on the right by `γ`, and with no root of unity. -/
