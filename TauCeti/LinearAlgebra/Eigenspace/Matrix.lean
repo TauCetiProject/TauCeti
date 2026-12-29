@@ -22,11 +22,13 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 import TauCeti.LinearAlgebra.Eigenspace.Minpoly
+import TauCeti.LinearAlgebra.Eigenspace.Quadratic
 import TauCeti.LinearAlgebra.Eigenspace.Smul
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.End.Prod
 import TauCeti.LinearAlgebra.Submodule.EqOn
 import TauCeti.LinearAlgebra.Matrix.Nondegenerate
+import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Matrix.Transpose
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
@@ -616,3 +618,33 @@ theorem coe_eigenspaceEquivKer_symm_apply (b : Basis n R M) (f : Module.End R M)
   b.equivFun_symm_apply x
 
 end Module.Basis
+
+namespace Matrix
+
+/-- Over a field, if a square matrix `M` satisfies `(M - ρ₁ • 1) * (M - ρ₂ • 1) = 0` with
+`ρ₁ ≠ ρ₂`, then the dimensions of the `ρ₁`- and `ρ₂`-eigenspaces of `M.mulVecLin` add up to
+`Fintype.card n`. -/
+theorem finrank_eigenspace_mulVecLin_add_finrank_eigenspace_of_sub_smul_one_mul_eq_zero
+    {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {M : Matrix n n K} {ρ₁ ρ₂ : K}
+    (h : (M - ρ₁ • 1) * (M - ρ₂ • 1) = 0) (hρ : ρ₁ ≠ ρ₂) :
+    Module.finrank K (Module.End.eigenspace M.mulVecLin ρ₁) +
+      Module.finrank K (Module.End.eigenspace M.mulVecLin ρ₂) =
+      Fintype.card n := by
+  rw [Module.End.finrank_eigenspace_add_finrank_eigenspace_of_sub_smul_one_mul_eq_zero
+      (mulVecLin_sub_smul_one_mul_eq_zero h) hρ,
+    Module.finrank_fintype_fun_eq_card]
+
+/-- Over a field, if a square matrix `M` satisfies `(M - ρ₁ • 1) * (M - ρ₂ • 1) = 0` with
+`ρ₁ ≠ ρ₂`, then its trace is `m₁ * ρ₁ + m₂ * ρ₂`, where `m₁` and `m₂` are the dimensions of the
+`ρ₁`- and `ρ₂`-eigenspaces of `M.mulVecLin`. -/
+theorem trace_eq_of_sub_smul_one_mul_eq_zero
+    {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {M : Matrix n n K} {ρ₁ ρ₂ : K}
+    (h : (M - ρ₁ • 1) * (M - ρ₂ • 1) = 0) (hρ : ρ₁ ≠ ρ₂) :
+    M.trace =
+      (Module.finrank K (Module.End.eigenspace M.mulVecLin ρ₁) : K) * ρ₁ +
+        (Module.finrank K (Module.End.eigenspace M.mulVecLin ρ₂) : K) * ρ₂ := by
+  rw [← trace_mulVecLin_eq]
+  exact Module.End.trace_eq_of_sub_smul_one_mul_eq_zero
+    (mulVecLin_sub_smul_one_mul_eq_zero h) hρ
+
+end Matrix
