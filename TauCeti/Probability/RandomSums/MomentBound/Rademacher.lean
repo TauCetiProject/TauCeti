@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.RandomSums.MomentBound.Basic
 public import TauCeti.Probability.Distributions.Rademacher.Realization
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Kahane
+public import TauCeti.Analysis.Normed.Module.RademacherSum.OptimalConstant.Basic
 import TauCeti.Analysis.Normed.Module.RademacherSum.Hypercontractive
 
 /-!
@@ -15,7 +16,8 @@ import TauCeti.Analysis.Normed.Module.RademacherSum.Hypercontractive
 
 Kahane's inequality for finite sign averages gives a moment comparison for independent
 coefficients with the real Rademacher law. The comparison holds in every real seminormed
-space at all positive finite moments, including exponents below one. For `1 < p ≤ q` the
+space at all positive finite moments, including exponents below one. The best multiplier valid in
+all real seminormed spaces is `TauCeti.bestSignConstant q p`. For `1 < p ≤ q` the
 hypercontractive inequality on the sign cube improves the multiplier to `√((q - 1) / (p - 1))`.
 These supply explicit multipliers to results formulated using `TauCeti.MomentBound`.
 
@@ -44,6 +46,18 @@ theorem momentBound_rademacherMeasure {E : Type*} [SeminormedAddCommGroup E] [No
     eLpNorm_sum_smul_pi_rademacherMeasure_eq hp, ← ENNReal.ofReal_coe_nnreal,
     ← ENNReal.ofReal_mul (kahaneConst p q).coe_nonneg]
   exact ENNReal.ofReal_le_ofReal (rademacherMoment_le_kahaneConst_mul hp hq x)
+
+/-- The optimal universal sign constant compares positive finite moments of independent real-sign
+sums in every real seminormed space. -/
+theorem momentBound_rademacherMeasure_bestSignConstant {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {p q : ℝ} (hp : 0 < p) (hq : 0 < q) :
+    MomentBound Probability.rademacherMeasure E (.ofReal q) (.ofReal p)
+      (bestSignConstant q p) := by
+  refine momentBound_iff.2 fun k x ↦ ?_
+  rw [eLpNorm_sum_smul_pi_rademacherMeasure_eq hq,
+    eLpNorm_sum_smul_pi_rademacherMeasure_eq hp, ← ENNReal.ofReal_coe_nnreal,
+    ← ENNReal.ofReal_mul (bestSignConstant q p).coe_nonneg]
+  exact ENNReal.ofReal_le_ofReal (rademacherMoment_le_bestSignConstant_mul hp hq x)
 
 /-- **Hypercontractive moment multipliers for real signs.** For `1 < p ≤ q`, the multiplier
 `√((q - 1) / (p - 1))` compares the `q`-th and `p`-th moments of independent real-sign sums in
