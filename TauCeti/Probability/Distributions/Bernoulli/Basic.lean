@@ -15,6 +15,7 @@ public import TauCeti.Probability.GeneratingFunction
 
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.UnitInterval.Half
+import TauCeti.Topology.UnitInterval.NNReal
 
 /-!
 # Elementary theory of the Bernoulli distribution
@@ -29,6 +30,8 @@ This file computes the elementary moments and transforms of the real-valued Bern
 * `bernoulliMeasure_eq_smul_add_smul`: the law `Ber(x, y, p)` is affine in its parameter `p`;
 * `two_smul_bernoulliMeasure_half`: scaling a fair Bernoulli law `Ber(x, y, 1/2)` by `2` gives
   the counting measure `δ_x + δ_y`;
+* `bernoulliMeasure_eq_withDensity`: if a measurable set `s` separates `x` from `y`, the law
+  `Ber(x, y, p)` has density `p` on `s` and `1 - p` outside `s` with respect to `δ_x + δ_y`;
 * `bernoulliMeasure_singleton_left_ne_zero` and `bernoulliMeasure_singleton_right_ne_zero`:
   `Ber(x, y, p)` charges `x` when `0 < p` and `y` when `p < 1`;
 * `measureReal_bernoulliMeasure_singleton`: the masses of the points under `Ber(x, y, p)` are the
@@ -130,6 +133,19 @@ theorem two_smul_bernoulliMeasure_half {α : Type*} [MeasurableSpace α] (x y : 
   rw [show (2 : ℝ≥0∞) * ((2⁻¹ : ℝ≥0) : ℝ≥0∞) = 1 by
     rw [← ENNReal.coe_ofNat, ← ENNReal.coe_mul, mul_inv_cancel₀ two_ne_zero, ENNReal.coe_one]]
   simp
+
+/-- If a measurable set `s` contains `x` but not `y`, then `Ber(x, y, p)` has density `p` on `s` and
+`1 - p` outside `s` with respect to `δ_x + δ_y`. -/
+theorem bernoulliMeasure_eq_withDensity {α : Type*} [MeasurableSpace α] {x y : α} {s : Set α}
+    [DecidablePred (· ∈ s)] (hs : MeasurableSet s) (hx : x ∈ s) (hy : y ∉ s) (p : I) :
+    Ber(x, y, p) = (Measure.dirac x + Measure.dirac y).withDensity
+      (fun z ↦ if z ∈ s then ENNReal.ofReal p else ENNReal.ofReal (1 - p)) := by
+  have hm : Measurable (fun z ↦ if z ∈ s then ENNReal.ofReal p else ENNReal.ofReal (1 - p)) :=
+    Measurable.ite hs measurable_const measurable_const
+  have hp : ENNReal.ofReal p = unitInterval.toNNReal p := by
+    rw [← unitInterval.coe_toNNReal, ENNReal.ofReal_coe_nnreal]
+  rw [withDensity_add_measure, dirac_withDensity' hm, dirac_withDensity' hm, bernoulliMeasure_def]
+  simp only [hx, hy, ite_true, ite_false, ENNReal.smul_def, unitInterval.coe_toNNReal_symm, hp]
 
 /-- The Bernoulli law `Ber(x, y, p)` gives positive mass to `x` when `0 < p`. -/
 theorem bernoulliMeasure_singleton_left_ne_zero {α : Type*} [MeasurableSpace α]

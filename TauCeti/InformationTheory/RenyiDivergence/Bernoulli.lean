@@ -88,21 +88,16 @@ theorem renyiDiv_bernoulliMeasure_of_one_lt (hs : MeasurableSet s) (hx : x ∈ s
     renyiDiv α Ber(x, y, p) Ber(x, y, q) = ENNReal.ofReal
       (Real.log ((p : ℝ) ^ α * (q : ℝ) ^ (1 - α) + (1 - p : ℝ) ^ α * (1 - q : ℝ) ^ (1 - α)) /
         (α - 1)) := by
-  have hα0 : 0 ≤ α := zero_le_one.trans hα.le
-  have hp : 0 ≤ (1 - p : ℝ) := unitInterval.one_sub_nonneg p
-  have hq : 0 < (q : ℝ) := unitInterval.pos_iff_ne_zero.2 hq0
-  have hq' : 0 < (1 - q : ℝ) := sub_pos.2 (unitInterval.lt_one_iff_ne_one.2 hq1)
-  have hH : hellingerIntegral α Ber(x, y, p) Ber(x, y, q) = ENNReal.ofReal
-      ((p : ℝ) ^ α * (q : ℝ) ^ (1 - α) + (1 - p : ℝ) ^ α * (1 - q : ℝ) ^ (1 - α)) := by
-    rw [hellingerIntegral_bernoulliMeasure hs hx hy, ENNReal.ofReal_rpow_of_nonneg p.property.1 hα0,
-      ENNReal.ofReal_rpow_of_nonneg hp hα0, ENNReal.ofReal_rpow_of_pos hq,
-      ENNReal.ofReal_rpow_of_pos hq', ← ENNReal.ofReal_mul (Real.rpow_nonneg p.property.1 _),
-      ← ENNReal.ofReal_mul (Real.rpow_nonneg hp _),
-      ← ENNReal.ofReal_add (mul_nonneg (Real.rpow_nonneg p.property.1 _) (Real.rpow_nonneg hq.le _))
-        (mul_nonneg (Real.rpow_nonneg hp _) (Real.rpow_nonneg hq'.le _))]
+  have hq : ENNReal.ofReal q ≠ 0 := (ENNReal.ofReal_pos.2 (unitInterval.pos_iff_ne_zero.2 hq0)).ne'
+  have hq' : ENNReal.ofReal (1 - q) ≠ 0 :=
+    (ENNReal.ofReal_pos.2 (sub_pos.2 (unitInterval.lt_one_iff_ne_one.2 hq1))).ne'
+  have hfin : hellingerIntegral α Ber(x, y, p) Ber(x, y, q) ≠ ∞ := by
+    rw [hellingerIntegral_bernoulliMeasure hs hx hy]
+    have hα0 : 0 ≤ α := zero_le_one.trans hα.le
+    finiteness
   have h0 : hellingerIntegral α Ber(x, y, p) Ber(x, y, q) ≠ 0 :=
     (hellingerIntegral_eq_zero_iff_of_one_le hα.le).not.2 (IsProbabilityMeasure.ne_zero _)
-  rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top h0 (hH ▸ ENNReal.ofReal_ne_top), hH,
-    ENNReal.toReal_ofReal (ENNReal.ofReal_pos.1 (hH ▸ pos_iff_ne_zero.2 h0)).le]
+  rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top h0 hfin,
+    toReal_hellingerIntegral_bernoulliMeasure_of_ne_top hs hx hy hfin]
 
 end TauCeti

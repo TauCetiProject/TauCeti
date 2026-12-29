@@ -48,7 +48,8 @@ theorem hellingerAffinity_fairCoin_quarterCoin :
 /-- The Rényi divergence of order `1/2` of the fair coin from the biased coin. -/
 theorem toReal_renyiDiv_one_half_fairCoin_quarterCoin :
     (renyiDiv (1 / 2) fairCoin quarterCoin).toReal = -2 * log (√(1 / 8) + √(3 / 8)) := by
-  rw [toReal_renyiDiv_one_half_eq_log_hellingerAffinity, hellingerAffinity_fairCoin_quarterCoin]
+  rw [toReal_renyiDiv_one_half_eq_neg_two_mul_log_hellingerAffinity,
+    hellingerAffinity_fairCoin_quarterCoin]
 
 /-- The overlap of the laws of `n` tosses is at most `ρ ^ n`. -/
 example (n : ℕ) :
