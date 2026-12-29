@@ -200,9 +200,7 @@ open scoped Topology in
 theorem tendsto_re_partitionGenFun_nhdsLT_one :
     Tendsto (fun x : ℝ ↦ (partitionGenFun x).re) (𝓝[<] 1) atTop := by
   have hsub : Tendsto (fun x : ℝ ↦ 1 - x) (𝓝[<] 1) (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · exact ((continuous_sub_left 1).tendsto' 1 0 (sub_self 1)).mono_left nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with x hx using sub_pos.2 hx
+    rw [Tendsto, Filter.map_subLeft_nhdsLT, sub_self]
   refine tendsto_atTop_mono' _ ?_ (tendsto_inv_nhdsGT_zero.comp hsub)
   filter_upwards [Ioo_mem_nhdsLT one_pos] with x hx
   exact inv_one_sub_le_re_partitionGenFun hx.1.le
