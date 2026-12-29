@@ -101,6 +101,8 @@ maximal operators, such as maximal martingale transforms, into `Lᵖ` bounds.
 
 ## Main statements
 
+* `MeasureTheory.Integrable.integrable_and_integral_le_of_measure_level_le` — comparison of
+  integrals by superlevel measures, with transfer of integrability;
 * `TauCeti.lintegral_mul_eq_lintegral_setLIntegral_ofReal_le` — the integral of a function
   against a weight, as the integral over the levels of its integrals over the superlevel sets of
   the weight;
@@ -182,6 +184,22 @@ open scoped ENNReal NNReal symmDiff
 namespace TauCeti
 
 variable {α : Type*} [MeasurableSpace α]
+
+/-- For a nonnegative measurable function, domination of strict superlevel measures by
+weak superlevel measures transfers integrability and orders the integrals. -/
+theorem _root_.MeasureTheory.Integrable.integrable_and_integral_le_of_measure_level_le
+    {m n : Measure α} {f : α → ℝ} (hn : Integrable f n) (hf : Measurable f) (h0 : ∀ x, 0 ≤ f x)
+    (h : ∀ s > 0, m {x | s < f x} ≤ n {x | s ≤ f x}) :
+    Integrable f m ∧ ∫ x, f x ∂m ≤ ∫ x, f x ∂n := by
+  have hle : ∫⁻ x, ENNReal.ofReal (f x) ∂m ≤ ∫⁻ x, ENNReal.ofReal (f x) ∂n := by
+    rw [lintegral_eq_lintegral_meas_lt m (ae_of_all _ h0) hf.aemeasurable,
+      lintegral_eq_lintegral_meas_le n (ae_of_all _ h0) hf.aemeasurable]
+    exact setLIntegral_mono' measurableSet_Ioi h
+  refine ⟨⟨hf.aestronglyMeasurable, (hasFiniteIntegral_iff_ofReal (ae_of_all _ h0)).2
+    (hle.trans_lt hn.lintegral_lt_top)⟩, ?_⟩
+  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ h0) hf.aestronglyMeasurable,
+    integral_eq_lintegral_of_nonneg_ae (ae_of_all _ h0) hn.aestronglyMeasurable]
+  exact ENNReal.toReal_mono hn.lintegral_lt_top.ne hle
 
 /-- **Weighted layer cake.** The integral of `h` against a weight `Φ` is the integral, over the
 levels `t > 0`, of the integrals of `h` over the superlevel sets of `Φ`:

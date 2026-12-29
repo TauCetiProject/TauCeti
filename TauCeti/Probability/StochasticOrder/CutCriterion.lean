@@ -50,23 +50,22 @@ theorem increasingConvexOrderLE_of_cdf_crossing (hν : Integrable id ν)
     (hright : ∀ x, c ≤ x → cdf ν x ≤ cdf μ x) : IncreasingConvexOrderLE μ ν := by
   have call (t : ℝ) (ht : c ≤ t) :=
     (hν.max_sub_zero (t := t) (measure_ne_top _ _))
-      |>.integrable_and_integral_le_of_forall_measure_Ioi_le
+      |>.integrable_max_sub_zero_and_integral_le_of_forall_measure_Ioi_le
       (μ := μ) fun u hu ↦ by
         rw [← compl_Iic, prob_compl_eq_one_sub measurableSet_Iic,
           prob_compl_eq_one_sub measurableSet_Iic, ← ofReal_cdf, ← ofReal_cdf]
         exact tsub_le_tsub_left (ENNReal.ofReal_le_ofReal (hright u (ht.trans hu.le))) _
   have put (t : ℝ) (ht : t ≤ c) :=
-    ((integrable_const t).sub hν).pos_part.integrable_and_integral_le_of_forall_measure_Iic_le
+    ((integrable_const t).sub hν).pos_part
+      |>.integrable_max_sub_zero_and_integral_le_of_forall_measure_Iic_le
       (μ := μ) fun u hu ↦ by
         rw [← ofReal_cdf, ← ofReal_cdf]
         exact ENNReal.ofReal_le_ofReal (hleft u (hu.trans_le ht))
   have hμ : Integrable id μ := by
     refine (((integrable_const c).add (call c le_rfl).1).sub (put c le_rfl).1).congr ?_
     filter_upwards with x
-    change c + max (x - c) 0 - max (c - x) 0 = x
-    rw [add_sub_assoc, ← neg_sub x c]
-    have heq : max (x - c) 0 - max (-(x - c)) 0 = x - c := posPart_sub_negPart _
-    rw [heq, add_sub_cancel]
+    simp only [Pi.add_apply, Pi.sub_apply, id_eq]
+    rw [add_sub_assoc, ← neg_sub x c, max_zero_sub_max_neg_zero_eq_self, add_sub_cancel]
   refine increasingConvexOrderLE_iff_stopLoss.2 ⟨hμ, hν, fun t ↦ ?_⟩
   rcases le_total c t with ht | ht
   · exact (call t ht).2
