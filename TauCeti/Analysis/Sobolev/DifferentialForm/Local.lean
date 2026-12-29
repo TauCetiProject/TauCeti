@@ -21,6 +21,10 @@ patch, the local derivatives of a single form glue to a global weak exterior der
 (`TauCeti.exists_hasWeakExtDerivOn_iSup`). This allows different local representatives in
 coordinate calculations.
 
+Locality also controls support. If the support of a form lies in the domain, its weak exterior
+derivative extends by zero to a weak exterior derivative on the whole space
+(`TauCeti.HasWeakExtDerivOn.indicator_of_tsupport_subset`).
+
 For each tuple of vectors we localize the alternating sum of distributional derivatives as
 a whole using `Distribution.apply_eq_integral_of_locally`. Individual directional derivatives
 of coefficients need not be locally integrable functions. As in
@@ -106,5 +110,38 @@ theorem exists_hasWeakExtDerivOn_iff_locally :
     choose U hxU W hW using fun x : Ω ↦ h x x.property
     obtain ⟨w, hw, -⟩ := exists_hasWeakExtDerivOn_iSup U W hW
     exact ⟨w, hw.mono fun x hx ↦ (le_iSup U ⟨x, hx⟩) (hxU ⟨x, hx⟩)⟩
+
+open Set
+
+/-- A weak exterior derivative vanishes almost everywhere outside the support of the form. -/
+theorem HasWeakExtDerivOn.ae_eq_zero_of_notMem_tsupport (h : HasWeakExtDerivOn μ Ω u w) :
+    ∀ᵐ x ∂μ.restrict Ω, x ∉ tsupport u → w x = 0 := by
+  let U : Opens V := ⟨(tsupport u)ᶜ, (isClosed_tsupport u).isOpen_compl⟩
+  have hu : u =ᵐ[μ.restrict (↑(Ω ⊓ U) : Set V)] 0 := by
+    filter_upwards [ae_restrict_mem (Ω ⊓ U).isOpen.measurableSet] with x hx
+    exact image_eq_zero_of_notMem_tsupport hx.2
+  have hw := ((h.mono inf_le_left).congr_ae hu).ae_eq hasWeakExtDerivOn_zero
+  rw [ae_restrict_iff' Ω.isOpen.measurableSet]
+  filter_upwards [ae_imp_of_ae_restrict hw] with x hx hxΩ hxu
+  exact hx ⟨hxΩ, hxu⟩
+
+/-- If the support of the form lies inside the domain, extending the weak exterior derivative
+by zero gives a weak exterior derivative on the whole space. -/
+theorem HasWeakExtDerivOn.indicator_of_tsupport_subset (h : HasWeakExtDerivOn μ Ω u w)
+    (hs : tsupport u ⊆ Ω) :
+    HasWeakExtDerivOn μ ⊤ u ((Ω : Set V).indicator w) := by
+  apply hasWeakExtDerivOn_iff_locally.mpr
+  intro x _
+  by_cases hx : x ∈ Ω
+  · exact ⟨Ω, hx, h.congr_ae_deriv (indicator_ae_eq_restrict Ω.isOpen.nullMeasurableSet).symm⟩
+  let U : Opens V := ⟨(tsupport u)ᶜ, (isClosed_tsupport u).isOpen_compl⟩
+  refine ⟨U, fun hxu ↦ hx (hs hxu), (hasWeakExtDerivOn_zero.congr_ae ?_).congr_ae_deriv ?_⟩
+  · filter_upwards [ae_restrict_mem U.isOpen.measurableSet] with y hy
+    exact (image_eq_zero_of_notMem_tsupport hy).symm
+  · filter_upwards [ae_restrict_mem U.isOpen.measurableSet,
+      ae_restrict_of_ae (ae_imp_of_ae_restrict h.ae_eq_zero_of_notMem_tsupport)] with y hy hw
+    by_cases hyΩ : y ∈ Ω
+    · rw [indicator_of_mem hyΩ, hw hyΩ hy, Pi.zero_apply]
+    · rw [indicator_of_notMem hyΩ, Pi.zero_apply]
 
 end TauCeti
