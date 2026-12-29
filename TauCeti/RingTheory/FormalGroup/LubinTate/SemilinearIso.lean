@@ -62,11 +62,13 @@ private theorem isSemilinearLubinTateInterpolant_map_formalGroup
     IsSemilinearLubinTateInterpolant (φ : A →+* A) (f.map (algebraMap O A))
       (f.map (algebraMap O A)) (fun _ ↦ 1)
       ((hf.formalGroup hπ).map (algebraMap O A)).toPowerSeries := by
-  have h := (((hf.formalModule hπ).act π).map (algebraMap O A)).hom
-  rw [FormalGroupHom.map_toPowerSeries, hf.formalModule_act_uniformizer] at h
-  refine IsLubinTateInterpolant.semilinear ⟨FormalGroup.zero_constantCoeff _,
-    Fin.forall_fin_two.mpr ⟨FormalGroup.lin_coeff_X _, FormalGroup.lin_coeff_Y _⟩, h⟩ ?_
-  rw [FormalGroup.map_toPowerSeries, MvPowerSeries.map_map, φ.comp_algebraMap]
+  have h := ((hf.formalModule hπ).act π).hom
+  rw [hf.formalModule_act_uniformizer] at h
+  have H : IsLubinTateInterpolant f f (fun _ ↦ 1) (hf.formalGroup hπ).toPowerSeries :=
+    ⟨FormalGroup.zero_constantCoeff _,
+      Fin.forall_fin_two.mpr ⟨FormalGroup.lin_coeff_X _, FormalGroup.lin_coeff_Y _⟩, h⟩
+  simpa using (isSemilinearLubinTateInterpolant_id_iff.mpr H).map (algebraMap O A)
+    (φ.comp_algebraMap.symm) hf.constantCoeff_eq_zero
 
 /-- The base change to `A` of `[a]_f` solves the semilinear interpolation problem for `f` and `f`
 with linear form `a X`. -/
@@ -75,15 +77,11 @@ private theorem isSemilinearLubinTateInterpolant_map_act
     IsSemilinearLubinTateInterpolant (φ : A →+* A) (f.map (algebraMap O A))
       (f.map (algebraMap O A)) (fun _ : Unit ↦ algebraMap O A a)
       (((hf.formalModule hπ).act a).toPowerSeries.map (algebraMap O A)) := by
-  have h₀ := (((hf.formalModule hπ).act a).map (algebraMap O A)).zero_constantCoeff
-  rw [FormalGroupHom.map_toPowerSeries] at h₀
-  refine IsLubinTateInterpolant.semilinear ⟨h₀, fun _ ↦ ?_, ?_⟩ (PowerSeries.map_map_algebraMap φ _)
-  · exact (PowerSeries.coeff_map _ _ _).trans
-      (by rw [FormalModule.coeff_one_act, Algebra.algebraMap_self, RingHom.id_apply])
-  · have h := congrArg (fun u ↦ (FormalGroupHom.map u (algebraMap O A)).toPowerSeries)
-      ((hf.formalModule hπ).act_comp_act_comm π a)
-    simpa [FormalGroupHom.map_comp, PowerSeries.toMvPowerSeries_unit, ← PowerSeries.subst_def]
-      using h
+  obtain ⟨h₀, h₁, h⟩ := (hf.formalModule_act_eq_iff hπ a _).mp rfl
+  have H := (isSemilinearLubinTateInterpolant_unit_iff (φ := .id O).mpr
+    ⟨h₀, h₁, by simpa using h⟩).map (algebraMap O A) φ.comp_algebraMap.symm
+      hf.constantCoeff_eq_zero
+  rwa [← PowerSeries.map_eq_mvPowerSeries_map] at H
 
 end BaseChange
 
@@ -180,11 +178,10 @@ theorem exists_formalGroupIso_map_eq_subst_act [IsAdicComplete (maximalIdeal A) 
     · simpa [PowerSeries.subst_def] using
         (isSemilinearLubinTateInterpolant_map_act φ hg hϖ a).subst hg₀ hf₀ fun _ ↦ hθ
   have hmap : PowerSeries.map (φ : A →+* A) θ = PowerSeries.subst
-      (((hf.formalModule hπ).act v).toPowerSeries.map (algebraMap O A)) θ :=
-    huniq (σ := Unit) (a := fun _ ↦ v) (H := MvPowerSeries.map (φ : A →+* A) θ)
-      (by
-        simpa [hw] using hθ.map (PowerSeries.map_map_algebraMap φ g)
-          (PowerSeries.map_map_algebraMap φ f) hf₀)
+      (((hf.formalModule hπ).act v).toPowerSeries.map (algebraMap O A)) θ := by
+    rw [PowerSeries.map_eq_mvPowerSeries_map]
+    exact huniq (σ := Unit) (a := fun _ ↦ v)
+      (by simpa [hw] using hθ.map (φ : A →+* A) rfl hf₀)
       (by simpa [PowerSeries.subst_def, mul_comm] using hθ.subst hf₀ hf₀ fun _ ↦
         isSemilinearLubinTateInterpolant_map_act φ hf hπ v)
   let θ' : FormalGroupHom ((hf.formalGroup hπ).map (algebraMap O A))

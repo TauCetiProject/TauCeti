@@ -305,8 +305,8 @@ theorem aeval_aevalRoot_iterate_eq_zero_iff {A B : Type*} [CommRing A] [IsLocalR
     have hθ' : IsSemilinearLubinTateInterpolant φ (Q : PowerSeries A) (P : PowerSeries A)
         (fun _ : Unit ↦ φ a) (θ.map φ) := by
       rw [PowerSeries.map_eq_mvPowerSeries_map]
-      exact hθ.map (by rw [← polynomial_map_coe, hQφ]) (by rw [← polynomial_map_coe, hPφ])
-        hP₀.constantCoeff_eq_zero
+      simpa only [← polynomial_map_coe, hQφ, hPφ] using
+        hθ.map φ rfl hP₀.constantCoeff_eq_zero
     rw [hsucc, hsucc, H.aeval_aevalRoot ht Q (.of_constantCoeff_zero' hθ₀), hθe,
       H.aevalRoot_subst ht H hP₀.hasSubst ht', ← H.aevalRoot_coe ht]
     exact ih (ha.map φ) hθ' ht'

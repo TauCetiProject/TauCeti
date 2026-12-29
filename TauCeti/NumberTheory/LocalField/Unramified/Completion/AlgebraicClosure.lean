@@ -57,13 +57,10 @@ private theorem exists_ringEquiv_completion {C : Type*} [NormedField C] {i : Unr
   have hj (x : Unramified E) : j x = (i x : Completion C) := Completion.mapRingHom_coe _ x
   have hτ (x : C) : τ x = (σ x : Completion C) := by
     rw [Completion.mapRingEquiv_apply, Completion.map_coe hσ.uniformContinuous]
-  refine ⟨j, τ, hj, hτ, fun y ↦ ?_⟩
-  induction y using Completion.induction_on with
-  | hp =>
-    have hjc : Continuous j := Completion.coe_mapRingHom i hi.continuous ▸ Completion.continuous_map
-    exact isClosed_eq ((Completion.continuous_mapRingEquiv σ hσ.continuous hσ').comp hjc)
-      (hjc.comp continuous_frobenius)
-  | ih x => rw [hj, hτ, h, frobenius_coe, hj]
+  have hjc : Continuous j := Completion.coe_mapRingHom i hi.continuous ▸ Completion.continuous_map
+  exact ⟨j, τ, hj, hτ, Completion.ext'
+    ((Completion.continuous_mapRingEquiv σ hσ.continuous hσ').comp hjc)
+    (hjc.comp continuous_frobenius) fun x ↦ by rw [hj, hτ, h, frobenius_coe, hj]⟩
 
 /-- **A Frobenius lift and the Frobenius of `Breve E` have a common extension.** For an arithmetic
 Frobenius lift `σ` of a nonarchimedean local field `E` there are a field `Ω` with embeddings `ι` of

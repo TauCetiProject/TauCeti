@@ -72,26 +72,20 @@ private theorem lubinTateCharacter_mk_eq_mul_of_commutes (hπ : Irreducible π) 
     lubinTateCharacter hϖ (σ : Field.absoluteGaloisGroupAbelianization K) =
       v * lubinTateCharacter hπ (σ : Field.absoluteGaloisGroupAbelianization K) := by
   have : FaithfulSMul 𝒪[K] (AlgebraicClosure K) := .trans 𝒪[K] K _
-  have : FaithfulSMul 𝒪[K] Ω := (faithfulSMul_iff_algebraMap_injective _ _).mpr <| by
-    rw [← ι.comp_algebraMap]
-    exact ι.injective.comp (FaithfulSMul.algebraMap_injective 𝒪[K] (AlgebraicClosure K))
+  have : FaithfulSMul 𝒪[K] Ω := .of_injective ι ι.injective
   have hq : 2 ≤ Nat.card 𝓀[K] := Finite.one_lt_card
   have hf := isLubinTatePolynomial_uniformizerPolynomial hπ.not_isUnit hq
   have hg := isLubinTatePolynomial_uniformizerPolynomial hϖ.not_isUnit hq
   have hL := hf.splits_map_iterate_of_isSepClosed hπ (AlgebraicClosure K)
   have hL' := hg.splits_map_iterate_of_isSepClosed hϖ (AlgebraicClosure K)
-  have hsplit {h : 𝒪[K][X]} (H : (h.map (algebraMap 𝒪[K] (AlgebraicClosure K))).Splits) :
-      (h.map (algebraMap 𝒪[K] Ω)).Splits := by
-    rw [← ι.comp_algebraMap, ← Polynomial.map_map]
-    exact H.map _
   -- a unit `w` of `𝒪[Breve K]` with `φ(w) = v w`
   obtain ⟨p, n, _, _, hn, hφ⟩ := exists_residue_integerFrobenius_eq_pow K
   obtain ⟨w, hw⟩ := IsLocalRing.exists_units_map_eq_mul
     (φ := (integerFrobenius K : 𝒪[Breve K] →+* 𝒪[Breve K])) (IsNoetherian.noetherian _) hn hφ
     (Units.map (algebraMap 𝒪[K] 𝒪[Breve K]) v)
   rw [lubinTateCharacter_mk hϖ hg, lubinTateCharacter_mk hπ hf,
-    ← hg.character_eq_of_commutes (K := K) (K' := 𝒪[K]) hϖ hL' (fun m ↦ hsplit (hL' m)) ι hτι,
-    ← hf.character_eq_of_commutes (K := K) (K' := 𝒪[K]) hπ hL (fun m ↦ hsplit (hL m)) ι hτι]
+    ← hg.character_eq_of_commutes (K := K) (K' := 𝒪[K]) hϖ hL' (fun m ↦ (hL' m).of_algHom ι) ι hτι,
+    ← hf.character_eq_of_commutes (K := K) (K' := 𝒪[K]) hπ hL (fun m ↦ (hL m).of_algHom ι) ι hτι]
   exact IsLubinTatePolynomial.character_eq_mul_character
     (φ := (integerFrobenius K : 𝒪[Breve K] →ₐ[𝒪[K]] 𝒪[Breve K])) hπ hf _ hϖ hg _
     hπ.algebraMap_integer_breve (residue_integerFrobenius (E := K)) hv hw hτ
