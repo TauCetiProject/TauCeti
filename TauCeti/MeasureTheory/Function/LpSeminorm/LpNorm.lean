@@ -49,6 +49,10 @@ strongly measurable function is the integral of `‖f‖ⁿ`
 norm as the integral of the squared pointwise norm, the analogue of Mathlib's
 `MeasureTheory.lpNorm_one_eq_integral_norm`.
 
+For positive real-valued norms, comparing their logarithms is the same as comparing the extended
+norms `eLpNorm` (`MeasureTheory.log_lpNorm_le_log_lpNorm_iff`). The two functions may live on
+different measure spaces and have different exponents.
+
 For a natural number `k` and `g, h ∈ Lᵏ⁺¹`, Hölder's inequality reads `∫ ‖g‖ᵏ ‖h‖ ≤ ‖g‖ᵏ ‖h‖` with
 the `Lᵏ⁺¹` norms on the right (`MeasureTheory.MemLp.integral_norm_pow_mul_norm_le`). For
 `f, g ∈ Lᵏ` it bounds the integral of `(‖f‖ + ‖g‖)ᵏ⁻¹ ‖f - g‖`, which controls the difference of the
@@ -344,6 +348,18 @@ theorem log_lpNorm_eq_log_integral_norm_rpow_div {f : α → F}
   · simp [← hzero, hp.ne']
   · rw [Real.log_rpow hpos]
     ring
+
+/-- If the real-valued norms of `f` and `g` are positive, their logarithms compare in the same way
+as the extended norms. The functions may have different domains, codomains and exponents. Positivity
+makes both extended norms finite, so no `Lᵖ` hypothesis is needed. -/
+theorem log_lpNorm_le_log_lpNorm_iff {β : Type*} {mβ : MeasurableSpace β} {ν : Measure β}
+    {q : ℝ≥0∞} {f : α → F} {g : β → G} (hf : 0 < lpNorm f p μ) (hg : 0 < lpNorm g q ν) :
+    Real.log (lpNorm f p μ) ≤ Real.log (lpNorm g q ν) ↔ eLpNorm f p μ ≤ eLpNorm g q ν := by
+  rw [Real.log_le_log_iff hf hg]
+  rw [← toReal_eLpNorm] at hf hg ⊢
+  rw [← toReal_eLpNorm]
+  exact ENNReal.toReal_le_toReal (ENNReal.toReal_pos_iff.mp hf).2.ne
+    (ENNReal.toReal_pos_iff.mp hg).2.ne
 
 /-- **Cauchy–Schwarz for pointwise norms.** The integral of the product of the norms of two
 square-integrable functions is bounded by the product of their `L²` norms. -/
