@@ -27,6 +27,7 @@ when the residue extension `k_M / k_K` is infinite.
 
 * `Valuation.HasExtension.comap_algebraMap`: restrictions of a valuation along a scalar tower are
   extensions of each other.
+* `Valuation.HasExtension.comap_algebraMap_self`: a valuation extends its restriction.
 * `Valuation.HasExtension.isScalarTower_integer`: the valuation integers of a tower of valued
   rings form a scalar tower.
 * `Valuation.HasExtension.isScalarTower_valuationSubring`: the valuation rings of a tower of
@@ -53,6 +54,12 @@ instance comap_algebraMap {A B Ω Γ : Type*} [CommRing A] [CommRing B] [Ring Ω
     (w : Valuation Ω Γ) :
     (w.comap (algebraMap A Ω)).HasExtension (w.comap (algebraMap B Ω)) :=
   ⟨by rw [← comap_comp, ← IsScalarTower.algebraMap_eq]⟩
+
+/-- A valuation extends its restriction along an algebra map. -/
+instance comap_algebraMap_self {A B Γ : Type*} [CommRing A] [Ring B] [Algebra A B]
+    [LinearOrderedCommMonoidWithZero Γ] (w : Valuation B Γ) :
+    (w.comap (algebraMap A B)).HasExtension w :=
+  ⟨.refl⟩
 
 /-- **The valuation integers of a tower of valued rings form a scalar tower** `R₀ → A₀ → B₀`. -/
 instance isScalarTower_integer {R A B Γ₀ Γ₁ Γ₂ : Type*} [CommRing R] [CommRing A] [Ring B]
