@@ -21,7 +21,7 @@ scalar extension to `A` of the free `C`-comodule on an `R`-module `M` is the fre
 
 * `TauCeti.Comodule.baseChangeFreeEquiv`: the linear equivalence of underlying modules.
 * `TauCeti.Comodule.freeBaseChangeHom`: its inverse, as a morphism of comodules. It is the free lift
-  of the inclusion of generators.
+  of the canonical generator map `a ⊗ m ↦ a ⊗ (1 ⊗ m)`.
 
 ## References
 
