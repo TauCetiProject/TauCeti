@@ -398,16 +398,17 @@ theorem integralModel_baseChange [Field L] [Algebra S L] [Algebra K L] [Faithful
 
 open IsLocalRing in
 /-- **Good reduction is preserved by base change.** Let `W` over `K` be integral over `R`, with
-elliptic image `W_k` under a ring map `π : R → k`. Let `S` be a local ring with
-`R → S` compatible with `K → L`, whose residue field `κ` is a `k`-algebra such that the
-residue in `κ` of the image of `r : R` is `π r`. Then the base change of `W` to `L` is integral
+image `W_k` under a ring map `π : R → k`. Let `S` be a local ring with `R → S` compatible with
+`K → L`, whose residue field `κ` is a `k`-algebra such that the residue in `κ` of the image of
+`r : R` is `π r`, and suppose that `W_k` is elliptic over `κ`. Then the base change of `W` to `L` is integral
 over `S`, its integral model is elliptic, and the reduction of that model is the base change of
 `W_k` to `κ`. -/
 theorem exists_isElliptic_and_map_residue_eq {k : Type*} [CommRing k] [IsLocalRing S] [Field L]
     [Algebra S L] [Algebra K L] [Algebra k (ResidueField S)]
     (hRS : (algebraMap S L).comp (algebraMap R S) = (algebraMap K L).comp (algebraMap R K))
     {π : R →+* k} (hres : ∀ r, residue S (algebraMap R S r) = algebraMap k (ResidueField S) (π r))
-    (W : WeierstrassCurve K) [IsIntegral R W] [((integralModel R W).map π).IsElliptic] :
+    (W : WeierstrassCurve K) [IsIntegral R W]
+    [(((integralModel R W).map π).baseChange (ResidueField S)).IsElliptic] :
     ∃ _ : IsIntegral S (W.baseChange L), (integralModel S (W.baseChange L)).IsElliptic ∧
       (integralModel S (W.baseChange L)).map (residue S) =
         ((integralModel R W).map π).baseChange (ResidueField S) := by

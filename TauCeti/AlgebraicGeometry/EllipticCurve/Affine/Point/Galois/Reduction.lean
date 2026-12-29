@@ -11,9 +11,6 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Repres
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.GoodReduction
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Reduction.ResidueAction
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TorsionReduction
-import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Extension
 import TauCeti.RingTheory.Invariant.GeometricPoint
 import TauCeti.RingTheory.Polynomial.IsIntegral
@@ -83,7 +80,7 @@ its `n ^ 2` points of order dividing `n` over `L`, with `n` invertible in `k`, t
 `ZMod n`-linear isomorphism `e : W(L)[n] ≃ W_k(Ω)[n]` that conjugates the action of `g ∈ Gal(L/F)`
 to that of `σ ∈ Gal(Ω/k)` whenever `ψ (res (g b)) = σ (ψ (res b))` for `b ∈ B`. The proof takes
 for `e` reduction at `u` followed by `ψ`. -/
-theorem exists_linearEquiv_conj_torsionGaloisRepresentation_eq [IsSepClosed Ω]
+theorem exists_linearEquiv_conj_torsionGaloisRepresentation_eq
     (hres : ∀ a, residue (u.valuation L).valuationSubring (algebraMap A _ a) =
       algebraMap k (ResidueField (u.valuation L).valuationSubring) (π a))
     (ψ : ResidueField (u.valuation L).valuationSubring →ₐ[k] Ω) {n : ℕ} (hn : (n : k) ≠ 0)
@@ -104,22 +101,11 @@ theorem exists_linearEquiv_conj_torsionGaloisRepresentation_eq [IsSepClosed Ω]
         ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply,
         RingHom.comp_apply, ← IsScalarTower.algebraMap_apply]
   obtain ⟨_, _, hC⟩ := exists_isElliptic_and_map_residue_eq hRS hres W
-  have hnu : (n : B) ∉ u.asIdeal := fun h ↦ hn <| by
-    have := (u.natCast_residueField_valuationSubring_eq_zero_iff (K := L) n).mpr h
-    rwa [← map_natCast (algebraMap k _), map_eq_zero_iff _ (algebraMap k _).injective] at this
-  -- specialization of the `n`-torsion is injective between sets of `n ^ 2` points
+  have hnu : ((n : ℤ) : ResidueField (u.valuation L).valuationSubring) ≠ 0 := by
+    rwa [Int.cast_natCast, ← map_natCast (algebraMap k _), _root_.map_ne_zero]
   let f := ((W⁄L).torsionSpecialization (u.valuation L) hC ψ n).toZModLinearMap n
-  have hnΩ : ((n : ℤ) : Ω) ≠ 0 := by simpa using (_root_.map_ne_zero (algebraMap k Ω)).mpr hn
-  have := (((integralModel A W).map π)⁄Ω).finite_torsionBy (n := n)
-    (fun h ↦ hnΩ (by rw [h, Int.cast_zero]))
-  have hbij : Function.Bijective f := by
-    refine Function.Injective.bijective_of_nat_card_le (fun P Q h ↦ Subtype.ext <|
-      Affine.Point.injOn_reductionHom_torsionBy u hnu P.property Q.property <|
-        (AddEquiv.cast (M := fun V ↦ V.toAffine.Point) hC).injective
-          (Affine.Point.map_injective ψ ?_)) ?_
-    · simpa only [f, AddMonoidHom.coe_toZModLinearMap, coe_torsionSpecialization_apply] using
-        congrArg Subtype.val h
-    · rw [hL, (((integralModel A W).map π)⁄Ω).natCard_torsionBy hnΩ, Int.natAbs_natCast]
+  have hbij : Function.Bijective f := (W⁄L).torsionSpecialization_bijective_of_natCard
+    (u.valuation L) hC ψ hnu (by rw [hL, Int.natAbs_natCast])
   refine ⟨LinearEquiv.ofBijective f hbij, fun g σ hgσ ↦ LinearMap.ext fun P' ↦ ?_⟩
   obtain ⟨P, rfl⟩ := (LinearEquiv.ofBijective f hbij).surjective P'
   rw [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearMap.comp_apply,

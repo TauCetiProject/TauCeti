@@ -157,13 +157,14 @@ reduction is the base change of a curve `C` over a ring `k`, and a `k`-embedding
 field into a separably closed field `Ω`, the pairing of the specializations of `P` and `Q` is the
 image under `ψ` of the residue of `e_N(P, Q)`. -/
 theorem coe_weilPairing_torsionSpecialization {k Ω : Type*} [CommRing k] [Field Ω] [Algebra k κ]
-    [Algebra k Ω] [DecidableEq Ω] [IsSepClosed Ω] {C : WeierstrassCurve k} [C.IsElliptic]
+    [Algebra k Ω] [DecidableEq Ω] [IsSepClosed Ω] {C : WeierstrassCurve k} [(C⁄Ω).IsElliptic]
     (hC : W_κ = C.baseChange κ) (ψ : κ →ₐ[k] Ω) (N : ℕ) [NeZero N] (hF : (N : F) ≠ 0)
     (hΩ : (N : Ω) ≠ 0) (P Q : AddSubgroup.torsionBy W.toAffine.Point (N : ℤ)) :
     ((weilPairing (C⁄Ω) N hΩ (W.torsionSpecialization v hC ψ N P)
       (W.torsionSpecialization v hC ψ N Q)).toMul : Ωˣ) =
     ψ (residue O ⟨((weilPairing W N hF P Q).toMul : Fˣ),
       coe_weilPairing_mem_valuationSubring v W N hF P Q⟩) := by
+  have : (C.baseChange κ).IsElliptic := hC ▸ inferInstance
   have hN : (N : κ) ≠ 0 := by rwa [← map_natCast ψ, _root_.map_ne_zero] at hΩ
   -- the first two lemmas are on `Submodule.torsionBy ℤ`, which is read as `AddSubgroup.torsionBy`
   -- as in the definition of `torsionSpecialization`

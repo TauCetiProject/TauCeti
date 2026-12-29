@@ -11,11 +11,12 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TorsionReduction
 -- Proof-only: a map acting on residues through ring maps keeps the maximal ideal and the poles.
 import TauCeti.RingTheory.Valuation.ResidueAction
--- Proof-only: the residue field of a valuation of a separably closed field is separably closed.
-import TauCeti.RingTheory.Henselian.IntegrallyClosed
+-- Proof-only: an integer that is not zero in the residue field has valuation one.
+import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 -- Proof-only: transport of points along an equality of curves keeps their coordinates.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
--- Proof-only: the `N`-torsion does not grow beyond a separably closed field.
+-- Proof-only: there are at most `N ^ 2` points of order dividing `N`, and `N ^ 2` over a separably
+-- closed field.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
 
 /-!
@@ -51,9 +52,13 @@ On the `N`-torsion the composite of reduction and `ψ` is the map
 * `WeierstrassCurve.Affine.Point.map_cast_nonsingularReductionHom_map_of_residue` and, at good
   reduction, `WeierstrassCurve.Affine.Point.map_cast_reductionHom_map_of_residue`: reduction
   carries an endomorphism acting on residues through `σ` to `σ` on the points of the reduced curve.
-* `WeierstrassCurve.torsionSpecialization_bijective` and
-  `WeierstrassCurve.torsionSpecialization_torsionGaloisAction`: specialization of torsion is
-  bijective over a separably closed field, and equivariant along compatible automorphisms.
+* `WeierstrassCurve.torsionSpecialization_injective`: specialization is injective on `N`-torsion,
+  for `N` invertible in the residue field.
+* `WeierstrassCurve.torsionSpecialization_bijective_of_natCard` and
+  `WeierstrassCurve.torsionSpecialization_bijective`: it is bijective if `W(L)` has `N ^ 2` points
+  of order dividing `N`, as it does for `L` separably closed.
+* `WeierstrassCurve.torsionSpecialization_torsionGaloisAction`: specialization is equivariant along
+  compatible automorphisms.
 
 ## References
 
@@ -224,17 +229,39 @@ theorem coe_torsionSpecialization_apply (N : ℤ)
   -- as in the definition, `Submodule.torsionBy ℤ` is read as `AddSubgroup.torsionBy`
   exact congrArg _ (congrArg _ (W.coe_torsionReduction_apply v N P))
 
+/-- **Specialization is injective on `N`-torsion**, for `N` invertible in the residue field
+(Silverman VII.3.1). -/
+theorem torsionSpecialization_injective {N : ℤ} (hN : (N : ResidueField v.valuationSubring) ≠ 0) :
+    Function.Injective (W.torsionSpecialization v hC ψ N) :=
+  fun P Q h ↦ Subtype.ext <| Affine.Point.injOn_reductionHom_torsionBy_of_valuation_eq_one v
+    (v.map_intCast_eq_one_of_residueField_intCast_ne_zero hN) P.property Q.property <|
+      (AddEquiv.cast (M := fun V ↦ V.toAffine.Point) hC).injective <|
+        Affine.Point.map_injective ψ <| by
+          rw [← coe_torsionSpecialization_apply, h, coe_torsionSpecialization_apply]
+
+/-- **Specialization is bijective on `N`-torsion once `W(L)` has `N²` points of order dividing
+`N`**, for `N` invertible in the residue field. -/
+theorem torsionSpecialization_bijective_of_natCard {N : ℤ}
+    (hN : (N : ResidueField v.valuationSubring) ≠ 0)
+    (hL : Nat.card (AddSubgroup.torsionBy W.toAffine.Point N) = N.natAbs ^ 2) :
+    Function.Bijective (W.torsionSpecialization v hC ψ N) := by
+  have : (C.baseChange (ResidueField v.valuationSubring)).IsElliptic := hC ▸ inferInstance
+  have : (C⁄Ω).IsElliptic := C.map_baseChange ψ ▸ inferInstance
+  have hN₀ : N ≠ 0 := fun h ↦ hN (by rw [h, Int.cast_zero])
+  have := (C⁄Ω).finite_torsionBy hN₀
+  exact (W.torsionSpecialization_injective v hC ψ hN).bijective_of_nat_card_le <|
+    ((C⁄Ω).natCard_torsionBy_le_natAbs_sq hN₀).trans_eq hL.symm
+
 /-- **Specialization is bijective on `N`-torsion** over a separably closed field, for `N`
 invertible in the residue field (Silverman VII.3.1). -/
 theorem torsionSpecialization_bijective [IsSepClosed L] {N : ℤ}
     (hN : (N : ResidueField v.valuationSubring) ≠ 0) :
     Function.Bijective (W.torsionSpecialization v hC ψ N) := by
-  have : (C.baseChange (ResidueField v.valuationSubring)).IsElliptic := hC ▸ inferInstance
-  rw [funext (W.torsionSpecialization_apply v hC ψ N)]
-  refine (C.torsionBaseChange_bijective ψ hN).comp <|
-    ((AddEquiv.cast (M := fun V ↦ V.toAffine.Point) hC).torsionByCongr N).bijective.comp ?_
-  -- as in the definition, `Submodule.torsionBy ℤ` is read as `AddSubgroup.torsionBy`
-  exact W.torsionReduction_bijective v hN
+  -- good reduction makes `W` itself elliptic
+  have : W.IsElliptic := baseChange_integralModel_eq v.valuationSubring W ▸ inferInstance
+  have hv := v.map_intCast_eq_one_of_residueField_intCast_ne_zero hN
+  exact W.torsionSpecialization_bijective_of_natCard v hC ψ hN
+    (W.natCard_torsionBy (v.ne_zero_iff.mp (hv ▸ one_ne_zero)))
 
 end Specialization
 

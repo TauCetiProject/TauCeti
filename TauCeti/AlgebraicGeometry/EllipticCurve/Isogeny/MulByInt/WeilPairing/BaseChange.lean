@@ -155,8 +155,9 @@ variable {k : Type*} [CommRing k] [Algebra k F] [Algebra k K] (C : WeierstrassCu
 
 /-- **The Weil pairing of a curve over `k` is compatible with `k`-embeddings** (Silverman
 III.8.1): `e_N(ψ P, ψ Q) = ψ (e_N(P, Q))`. -/
-theorem coe_weilPairing_torsionBaseChange [C.IsElliptic] (N : ℕ) [NeZero N] (hF : (N : F) ≠ 0)
-    (hK : (N : K) ≠ 0) (P Q : AddSubgroup.torsionBy (C⁄F).toAffine.Point (N : ℤ)) :
+theorem coe_weilPairing_torsionBaseChange [(C⁄F).IsElliptic] [(C⁄K).IsElliptic] (N : ℕ)
+    [NeZero N] (hF : (N : F) ≠ 0) (hK : (N : K) ≠ 0)
+    (P Q : AddSubgroup.torsionBy (C⁄F).toAffine.Point (N : ℤ)) :
     ((weilPairing (C⁄K) N hK (C.torsionBaseChange ψ N P) (C.torsionBaseChange ψ N Q)).toMul :
       Kˣ) = ψ ((weilPairing (C⁄F) N hF P Q).toMul : Fˣ) := by
   -- the lemmas on the Weil pairing are on `Submodule.torsionBy ℤ`, which is read as
