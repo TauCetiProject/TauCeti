@@ -102,11 +102,16 @@ The square-gradient inequality is stated for `e y ≥ 0` and is automatic at equ
   `exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient_comp`).
 * **Stable and unstable sets.** Suppose `M` is boundaryless, `g` is `C²` at each image point
   and the one-sided inequality with `c > 0` and `θ < 1` holds at `x` in the chosen direction.
-  For points over `x`, assume that eventually in the chosen time direction, existence on
-  the base implies existence of the lift. Require a compact trap for each lift over a
-  trajectory converging to `x` that exists on the entire time ray. Otherwise both selected
-  curves eventually equal their initial points. The points whose trajectories converge into
-  the fibre then form the preimage of the corresponding set on the base
+  Require a compact trap for each lift over a trajectory that exists on the entire time ray
+  and converges to `x`. The stable and unstable sets of the fibre are the preimages of those
+  of `x`. Membership requires existence on the corresponding ray on both sides
+  (`TauCeti.IsRiemannianSubmersion.negGradientStableSet_comp`,
+  `TauCeti.IsRiemannianSubmersion.` +
+  `setOf_Iic_subset_and_exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp`).
+* **Default extensions.** If the base trajectory misses a time on that ray, both selected
+  curves eventually equal their initial points. To compare convergence alone, assume also
+  that for points over `x`, eventually in the chosen direction, existence on the base implies
+  existence of the lift
   (`TauCeti.IsRiemannianSubmersion.setOf_exists_tendsto_maximalIntegralCurve_neg_mgradient_comp`,
   `TauCeti.IsRiemannianSubmersion.` +
   `setOf_exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp`).
@@ -332,6 +337,21 @@ theorem tendsto_maximalIntegralCurve_of_tendsto
     Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) l (𝓝 (f z')) := by
   refine ((h.isSubmersion.contMDiff.continuous.tendsto z').comp hγ).congr' ?_
   filter_upwards [hseg, hdom] with t hs ht using h.apply_maximalIntegralCurve hs ht
+
+-- On a full ray the lift supplies both the domain and the limit downstairs.
+private theorem subset_and_tendsto_maximalIntegralCurve
+    (hg : ∀ z, ContMDiffAt J 𝓘(ℝ) 2 g (f z))
+    {l : Filter ℝ} {s : Set ℝ} {z p : M} (hs : s ∈ l)
+    (hfull : s ⊆ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z)
+    (hp : Tendsto (maximalIntegralCurve (-mgradient I (g ∘ f)) z) l (𝓝 p)) :
+    s ⊆ maximalIntegralCurveInterval (-mgradient J g) (f z) ∧
+      Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) l (𝓝 (f p)) := by
+  have : IsManifold J 1 N := IsManifold.of_le one_le_two
+  refine ⟨hfull.trans (h.maximalIntegralCurveInterval_subset
+    fun {γ _ _} _ _ _ t _ ↦ (hg (γ t)).mdifferentiableAt two_ne_zero), ?_⟩
+  exact h.tendsto_maximalIntegralCurve_of_tendsto
+    (Eventually.of_forall fun _ _ γ _ _ u _ ↦ hg (γ u))
+    (mem_of_superset hs fun _ ht _ ↦ hfull ht) hp
 
 -- Only points starting in the fibre can converge into it by taking their default value.
 private theorem setOf_exists_tendsto_subset_preimage (hg : ∀ z, ContMDiffAt J 𝓘(ℝ) 2 g (f z))
@@ -745,23 +765,48 @@ end Backward
 
 /-! ### Stable and unstable sets -/
 
-/-- **The stable set of a fibre.** At points over `x`, require eventual forward existence
-upstairs whenever the base trajectory exists. For each base trajectory defined on `[0, ∞)`
-and converging to `x` in forward time, assume the lift stays in a compact set in that direction.
-This set may depend on the starting point. If the base interval misses a time in `[0, ∞)`,
-both selected trajectories eventually equal their initial points.
-If `M` is boundaryless, `g` is `C²` at each image point and a local Łojasiewicz inequality with
-exponent below one holds near `x` at image points `y` with `g y > g x`, the stable set upstairs
-is a preimage under `f`. -/
+section Stable
+
+variable
+  (hloj : ∃ θ < (1 : ℝ), ∃ c > 0,
+    ∀ᶠ y in 𝓝[range f] x, g x < g y → c * (g y - g x) ^ θ ≤ ‖mgradient J g y‖)
+  (htrap : ∀ z, Ici 0 ⊆ maximalIntegralCurveInterval (-mgradient J g) (f z) →
+    Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) atTop (𝓝 x) →
+    ∃ K, IsCompact K ∧ MapsTo (maximalIntegralCurve (-mgradient I (g ∘ f)) z)
+      (maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z ∩ Ici 0) K)
+include hloj htrap
+
+/-- **The stable set of a fibre.** Require existence on `[0, ∞)` and convergence in
+forward time on both sides. Suppose `M` is boundaryless, `g` is `C²` at each image point and
+a local Łojasiewicz inequality with exponent below one holds near `x` at image points `y`
+with `g y > g x`. If each lift of such a base trajectory converging to `x` stays in a compact
+set in this direction, the stable set of the fibre is the preimage of that of `x`. The compact
+set may depend on the starting point. -/
+theorem negGradientStableSet_comp :
+    negGradientStableSet I (g ∘ f) (f ⁻¹' {x}) = f ⁻¹' negGradientStableSet J g {x} := by
+  have : IsManifold I 1 M := IsManifold.of_le one_le_two
+  ext z
+  simp only [mem_preimage, mem_negGradientStableSet, mem_singleton_iff, exists_eq_left]
+  constructor
+  · rintro ⟨hfull, p, rfl, hp⟩
+    exact h.subset_and_tendsto_maximalIntegralCurve hg (eventually_ge_atTop 0) hfull hp
+  rintro ⟨hray, hconv⟩
+  obtain ⟨K, hK, hmem⟩ := htrap z hray hconv
+  obtain ⟨p, -, hfp, hp⟩ :=
+    h.exists_tendsto_maximalIntegralCurve_neg_mgradient_comp hg
+      hconv.mapClusterPt hK hmem hloj
+  exact ⟨Ici_subset_maximalIntegralCurveInterval_neg_mgradient hK hmem (h.contMDiff_comp hg),
+    p, hfp, hp⟩
+
+/-- **Forward limits of default-extended curves.** Under the hypotheses of
+`negGradientStableSet_comp`,
+assume also that at points over `x`, eventually in forward time, existence on the base implies
+existence of the lift. Then the preimage identity holds for convergence alone. This can include
+points with finite escape time, since the selected curves take their initial values outside
+their maximal intervals. -/
 theorem setOf_exists_tendsto_maximalIntegralCurve_neg_mgradient_comp
-    (hloj : ∃ θ < (1 : ℝ), ∃ c > 0,
-      ∀ᶠ y in 𝓝[range f] x, g x < g y → c * (g y - g x) ^ θ ≤ ‖mgradient J g y‖)
     (hdom : ∀ z, f z = x → ∀ᶠ t in atTop, t ∈ maximalIntegralCurveInterval (-mgradient J g) x →
-      t ∈ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z)
-    (htrap : ∀ z, Ici 0 ⊆ maximalIntegralCurveInterval (-mgradient J g) (f z) →
-      Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) atTop (𝓝 x) →
-      ∃ K, IsCompact K ∧ MapsTo (maximalIntegralCurve (-mgradient I (g ∘ f)) z)
-        (maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z ∩ Ici 0) K) :
+      t ∈ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z) :
     {z | ∃ z' ∈ f ⁻¹' {x},
         Tendsto (maximalIntegralCurve (-mgradient I (g ∘ f)) z) atTop (𝓝 z')} =
       f ⁻¹' {y | Tendsto (maximalIntegralCurve (-mgradient J g) y) atTop (𝓝 x)} := by
@@ -779,29 +824,58 @@ theorem setOf_exists_tendsto_maximalIntegralCurve_neg_mgradient_comp
     have heq := maximalIntegralCurve_eventuallyEq_of_not_Ici_subset
       (fun hfull ↦ hray (hfull.trans hsub))
     exact ⟨z, mem_preimage.mpr (mem_singleton_iff.mpr hzx), tendsto_const_nhds.congr' heq.symm⟩
+  have hstable : z ∈ negGradientStableSet I (g ∘ f) (f ⁻¹' {x}) := by
+    rw [h.negGradientStableSet_comp hg hloj htrap, mem_preimage, mem_negGradientStableSet]
+    exact ⟨hray, x, mem_singleton x, hconv⟩
+  exact (mem_negGradientStableSet.mp hstable).2
+
+end Stable
+
+section Unstable
+
+variable
+  (hloj : ∃ θ < (1 : ℝ), ∃ c > 0,
+    ∀ᶠ y in 𝓝[range f] x, g y < g x → c * (g x - g y) ^ θ ≤ ‖mgradient J g y‖)
+  (htrap : ∀ z, Iic 0 ⊆ maximalIntegralCurveInterval (-mgradient J g) (f z) →
+    Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) atBot (𝓝 x) →
+    ∃ K, IsCompact K ∧ MapsTo (maximalIntegralCurve (-mgradient I (g ∘ f)) z)
+      (maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z ∩ Iic 0) K)
+include hloj htrap
+
+/-- **The unstable set of a fibre.** Require existence on `(−∞, 0]` and convergence in
+backward time on both sides. Suppose `M` is boundaryless, `g` is `C²` at each image point and
+a local Łojasiewicz inequality with exponent below one holds near `x` at image points `y`
+with `g y < g x`. If each lift of such a base trajectory converging to `x` stays in a compact
+set in this direction, the unstable set of the fibre is the preimage of that of `x`. The compact
+set may depend on the starting point. -/
+theorem setOf_Iic_subset_and_exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp :
+    {z | Iic 0 ⊆ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z ∧
+      ∃ p ∈ f ⁻¹' {x}, Tendsto (maximalIntegralCurve (-mgradient I (g ∘ f)) z) atBot (𝓝 p)} =
+    f ⁻¹' {y | Iic 0 ⊆ maximalIntegralCurveInterval (-mgradient J g) y ∧
+      Tendsto (maximalIntegralCurve (-mgradient J g) y) atBot (𝓝 x)} := by
+  have : IsManifold I 1 M := IsManifold.of_le one_le_two
+  ext z
+  simp only [mem_preimage, mem_ofPred_eq, mem_singleton_iff]
+  constructor
+  · rintro ⟨hfull, p, rfl, hp⟩
+    exact h.subset_and_tendsto_maximalIntegralCurve hg (eventually_le_atBot 0) hfull hp
+  rintro ⟨hray, hconv⟩
   obtain ⟨K, hK, hmem⟩ := htrap z hray hconv
   obtain ⟨p, -, hfp, hp⟩ :=
-    h.exists_tendsto_maximalIntegralCurve_neg_mgradient_comp hg
+    h.exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp hg
       hconv.mapClusterPt hK hmem hloj
-  exact ⟨p, mem_preimage.mpr (mem_singleton_iff.mpr hfp), hp⟩
+  exact ⟨Iic_subset_maximalIntegralCurveInterval_of_isCompact_of_mapsTo
+      (contMDiff_neg_mgradient_one (h.contMDiff_comp hg)) hK hmem, p, hfp, hp⟩
 
-/-- **The unstable set of a fibre.** At points over `x`, require eventual backward existence
-upstairs whenever the base trajectory exists. For each base trajectory defined on `(−∞, 0]`
-and converging to `x` in backward time, assume the lift stays in a compact set in that direction.
-This set may depend on the starting point. If the base interval misses a time in `(−∞, 0]`,
-both selected trajectories eventually equal their initial points.
-If `M` is boundaryless, `g` is `C²` at each image point and a local Łojasiewicz inequality with
-exponent below one holds near `x` at image points `y` with `g y < g x`, the unstable set upstairs
-is a preimage under `f`. -/
+/-- **Backward limits of default-extended curves.** Under the hypotheses of
+`setOf_Iic_subset_and_exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp`,
+assume also that at points over `x`, eventually in backward time, existence on the base implies
+existence of the lift. Then the preimage identity holds for convergence alone. This can include
+points with finite escape time, since the selected curves take their initial values outside
+their maximal intervals. -/
 theorem setOf_exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp
-    (hloj : ∃ θ < (1 : ℝ), ∃ c > 0,
-      ∀ᶠ y in 𝓝[range f] x, g y < g x → c * (g x - g y) ^ θ ≤ ‖mgradient J g y‖)
     (hdom : ∀ z, f z = x → ∀ᶠ t in atBot, t ∈ maximalIntegralCurveInterval (-mgradient J g) x →
-      t ∈ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z)
-    (htrap : ∀ z, Iic 0 ⊆ maximalIntegralCurveInterval (-mgradient J g) (f z) →
-      Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) atBot (𝓝 x) →
-      ∃ K, IsCompact K ∧ MapsTo (maximalIntegralCurve (-mgradient I (g ∘ f)) z)
-        (maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z ∩ Iic 0) K) :
+      t ∈ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z) :
     {z | ∃ z' ∈ f ⁻¹' {x},
         Tendsto (maximalIntegralCurve (-mgradient I (g ∘ f)) z) atBot (𝓝 z')} =
       f ⁻¹' {y | Tendsto (maximalIntegralCurve (-mgradient J g) y) atBot (𝓝 x)} := by
@@ -819,11 +893,12 @@ theorem setOf_exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp
     have heq := maximalIntegralCurve_eventuallyEq_of_not_Iic_subset
       (fun hfull ↦ hray (hfull.trans hsub))
     exact ⟨z, mem_preimage.mpr (mem_singleton_iff.mpr hzx), tendsto_const_nhds.congr' heq.symm⟩
-  obtain ⟨K, hK, hmem⟩ := htrap z hray hconv
-  obtain ⟨p, -, hfp, hp⟩ :=
-    h.exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp hg
-      hconv.mapClusterPt hK hmem hloj
-  exact ⟨p, mem_preimage.mpr (mem_singleton_iff.mpr hfp), hp⟩
+  have heq := h.setOf_Iic_subset_and_exists_tendsto_atBot_maximalIntegralCurve_neg_mgradient_comp
+    hg hloj htrap
+  simp only [Set.ext_iff, mem_preimage, mem_ofPred_eq] at heq
+  exact ((heq z).mpr ⟨hray, hconv⟩).2
+
+end Unstable
 
 end Convergence
 
