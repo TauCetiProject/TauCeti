@@ -60,7 +60,11 @@ theorem cohomologyTransfer_eval (hp : IsCoveringMap p)
         ((HomologicalComplex.homologyMap (hp.singularTransfer hfin Kmod) n).hom z) := by
   simp only [cohomologyTransfer, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply]
-  -- Evaluation of `Module.Dual.transpose` is definitionally the displayed right-hand side.
+  -- The remaining goal evaluates `Module.Dual.transpose` at `z`. `Module.Dual.transpose_apply`
+  -- does not rewrite it: `z` is typed in the singular homology functor's object, and the homology
+  -- map of the transfer only accepts it after unfolding `singularHomologyFunctor`
+  -- (`singularHomologyFunctor_obj_obj_eq_toSSet_homology` is `rfl`), so the evaluation is closed
+  -- definitionally.
   rfl
 
 /-- Transfer after pullback along a constant `d`-sheeted covering is multiplication by `d`. -/
@@ -69,22 +73,20 @@ theorem cohomologyTransfer_pullback (hp : IsCoveringMap p)
     (n : ℕ) (x : Hk B n) : hp.cohomologyTransfer hfin n (pull p n x) = d • x := by
   apply (B.singularCohomologyDualEquiv n).injective
   ext z
-  have h := hp.homologyMap_singularTransfer_comp_homologyMap hfin Kmod hd n
+  -- `z` lies in the singular homology functor's object, whereas the transfer formula is stated on
+  -- the homology of the singular chain complex. The two types agree only after unfolding
+  -- `singularHomologyFunctor` (`singularHomologyFunctor_obj_obj_eq_toSSet_homology` is `rfl`), and
+  -- no rewrite can retype a bound class, so `z'` names the same class at the formula's type.
   let z' : ↑(HomologicalComplex.homology ((TopCat.toSSet.obj B).chainComplex Kmod) n) := z
-  have hz := LinearMap.congr_fun (congrArg (fun f => f.hom) h) z'
-  -- Evaluate the categorical `ℕ`-multiple of the identity in the underlying module.
-  change (SSet.homologyMap (TopCat.toSSet.map p) Kmod n).hom
-    ((HomologicalComplex.homologyMap (hp.singularTransfer hfin Kmod) n).hom z') = d • z' at hz
+  have hz := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
+    (hp.homologyMap_singularTransfer_comp_homologyMap hfin Kmod hd n)) z'
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_nsmul, ModuleCat.hom_id,
+    LinearMap.smul_apply, LinearMap.id_apply] at hz
   rw [cohomologyTransfer_eval, TopCat.singularCohomologyDualEquiv_singularCohomologyMap,
-    Module.Dual.transpose_apply]
-  change (B.singularCohomologyDualEquiv n x)
-      ((SSet.homologyMap (TopCat.toSSet.map p) Kmod n).hom
-        ((HomologicalComplex.homologyMap (hp.singularTransfer hfin Kmod) n).hom z')) =
-    (B.singularCohomologyDualEquiv n (d • x)) z'
-  rw [hz, map_nsmul]
-  change (B.singularCohomologyDualEquiv n x) (d • z') =
-    d • (B.singularCohomologyDualEquiv n x) z'
-  exact map_nsmul (B.singularCohomologyDualEquiv n x) d z'
+    Module.Dual.transpose_apply, map_nsmul]
+  -- The left side is `x` evaluated on the left side of `hz`: the homology functor's map is the
+  -- simplicial homology map by `singularHomologyFunctor_obj_map`, which holds by `rfl`.
+  exact (congrArg (B.singularCohomologyDualEquiv n x) hz).trans (map_nsmul _ d z')
 
 end IsCoveringMap
 
@@ -106,50 +108,26 @@ theorem pullback_cohomologyTransfer (h : IsQuotientCoveringMap p G)
   classical
   apply (E.singularCohomologyDualEquiv n).injective
   ext z
-  have hhom := h.homologyMap_comp_singularTransfer Kmod n
+  -- `z` lies in the singular homology functor's object, whereas the deck-transformation formula is
+  -- stated on the homology of the singular chain complex. The two types agree only after unfolding
+  -- `singularHomologyFunctor` (`singularHomologyFunctor_obj_obj_eq_toSSet_homology` is `rfl`), and
+  -- no rewrite can retype a bound class, so `z'` names the same class at the formula's type.
   let z' : ↑(HomologicalComplex.homology ((TopCat.toSSet.obj E).chainComplex Kmod) n) := z
-  have hhom' := congrArg (fun f => f.hom) hhom
-  rw [ModuleCat.hom_comp] at hhom'
-  have hsum :
-      (∑ g : G, SSet.homologyMap (TopCat.toSSet.map (h.deckMap g)) Kmod n).hom =
-        ∑ g : G, (SSet.homologyMap (TopCat.toSSet.map (h.deckMap g)) Kmod n).hom :=
-    ModuleCat.hom_sum _ Finset.univ
-  rw [hsum] at hhom'
-  have hz := LinearMap.congr_fun hhom' z'
-  simp only [LinearMap.comp_apply] at hz
-  -- Evaluate the categorical finite sum in the underlying module.
-  rw [TopCat.singularCohomologyDualEquiv_singularCohomologyMap]
-  change (B.singularCohomologyDualEquiv n
-      (h.isCoveringMap.cohomologyTransfer h.finite_fiber n x))
-        ((((singularHomologyFunctor (ModuleCat.{w} k) n).obj Kmod).map p).hom z) =
-    (E.singularCohomologyDualEquiv n (∑ g : G, pull (h.deckMap g) n x)) z
-  rw [IsCoveringMap.cohomologyTransfer_eval]
-  change (E.singularCohomologyDualEquiv n x)
-      ((HomologicalComplex.homologyMap
-        (h.isCoveringMap.singularTransfer h.finite_fiber Kmod) n).hom
-          ((SSet.homologyMap (TopCat.toSSet.map p) Kmod n).hom z')) =
-    (E.singularCohomologyDualEquiv n (∑ g : G, pull (h.deckMap g) n x)) z'
-  rw [hz, map_sum]
-  have hmaps :
-      (∑ g : G, (SSet.homologyMap (TopCat.toSSet.map (h.deckMap g)) Kmod n).hom) z' =
-        ∑ g : G, (SSet.homologyMap (TopCat.toSSet.map (h.deckMap g)) Kmod n).hom z' := by
-    simp
-  rw [hmaps]
-  change (E.singularCohomologyDualEquiv n x)
-      (∑ g : G, (((singularHomologyFunctor (ModuleCat.{w} k) n).obj Kmod).map
-        (h.deckMap g)).hom z) =
-    (∑ g : G, E.singularCohomologyDualEquiv n (pull (h.deckMap g) n x)) z
-  have hduals :
-      (∑ g : G, E.singularCohomologyDualEquiv n (pull (h.deckMap g) n x)) z =
-        ∑ g : G, (E.singularCohomologyDualEquiv n (pull (h.deckMap g) n x)) z := by
-    simp
-  rw [map_sum]
-  rw [hduals]
-  apply Finset.sum_congr rfl
-  intro g _
-  rw [TopCat.singularCohomologyDualEquiv_singularCohomologyMap,
+  have hz := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
+    (h.homologyMap_comp_singularTransfer Kmod n)) z'
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_sum, LinearMap.sum_apply] at hz
+  rw [map_sum, LinearMap.sum_apply, TopCat.singularCohomologyDualEquiv_singularCohomologyMap,
     Module.Dual.transpose_apply]
-  rfl
+  -- Both steps evaluate through `singularHomologyFunctor_obj_map`, which holds by `rfl`: the
+  -- homology functor's maps are the simplicial homology maps appearing in `hz`.
+  refine (h.isCoveringMap.cohomologyTransfer_eval h.finite_fiber n x _).trans ?_
+  refine (congrArg (E.singularCohomologyDualEquiv n x) hz).trans ?_
+  refine (map_sum (E.singularCohomologyDualEquiv n x) _ _).trans
+    (Finset.sum_congr rfl fun g _ => ?_)
+  -- Evaluating the transposed homology map is the displayed composite, again through
+  -- `singularHomologyFunctor_obj_map`.
+  exact (congrArg (fun φ => φ z)
+    (TopCat.singularCohomologyDualEquiv_singularCohomologyMap (h.deckMap g) n x)).symm
 
 /-- For a quotient by a group of order two, pullback after transfer is the sum of the identity
 and the chosen nonidentity deck pullback. -/
@@ -191,17 +169,14 @@ def cohomologyEquivFixed (h : IsQuotientCoveringMap p G)
     exact (ConcreteCategory.congr_hom hh x).symm
   invFun y := (2 : k)⁻¹ • h.isCoveringMap.cohomologyTransfer h.finite_fiber n y
   left_inv x := by
-    -- This is the left-inverse field of the displayed linear equivalence.
-    change (2 : k)⁻¹ • h.isCoveringMap.cohomologyTransfer h.finite_fiber n (pull p n x) = x
+    dsimp only [LinearMap.toFun_eq_coe, LinearMap.codRestrict_apply]
     have hd b := (h.natCard_fiber b).trans (Nat.card_eq_fintype_card.trans hcard)
     rw [IsCoveringMap.cohomologyTransfer_pullback _ _ hd,
       ← Nat.cast_smul_eq_nsmul k, smul_smul]
     norm_num [h2]
   right_inv y := by
     apply Subtype.ext
-    -- This is equality of the underlying cohomology classes in the fixed eigenspace.
-    change pull p n ((2 : k)⁻¹ •
-      h.isCoveringMap.cohomologyTransfer h.finite_fiber n y) = y.val
+    dsimp only [LinearMap.toFun_eq_coe, LinearMap.codRestrict_apply]
     have hy := Module.End.mem_eigenspace_iff.1 y.property
     rw [map_smul, h.pullback_cohomologyTransfer_of_card_eq_two hcard hs, hy, one_smul,
       ← two_smul k, smul_smul, inv_mul_cancel₀ h2, one_smul]

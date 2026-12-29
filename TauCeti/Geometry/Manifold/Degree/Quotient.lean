@@ -55,7 +55,7 @@ variable {M N E F : Type} {H H' : Type*}
   [TopologicalSpace N] [T2Space N] [ChartedSpace H' N] [ChartedSpace F N] [IsManifold J 1 N]
   {n : ℕ} (hE : finrank ℝ E = n + 1) (hF : finrank ℝ F = n + 1)
   (o : Manifold.Orientation I M (Fin (n + 1))) (o' : Manifold.Orientation J N (Fin (n + 1)))
-  {G : Type*} [Group G] [Fintype G] [MulAction G M]
+  {G : Type*} [Group G] [Finite G] [MulAction G M]
 
 /-- The local degree of an oriented finite quotient projection is the order of its group. -/
 theorem localDegree_quotient (f : C(M, N)) (hq : IsQuotientCoveringMap f G)
@@ -68,7 +68,7 @@ theorem localDegree_quotient (f : C(M, N)) (hq : IsQuotientCoveringMap f G)
     hE hF o o' f (hor _), Finset.sum_const, nsmul_eq_mul, mul_one]
   exact_mod_cast (Set.ncard_eq_toFinset_card (f ⁻¹' {y}) hf).symm.trans (hq.natCard_fiber y)
 
-omit [T2Space N] [Fintype G] in
+omit [T2Space N] [Finite G] in
 /-- An orientation-preserving deck transformation has local degree one. -/
 theorem localDegree_deckMap {f : C(M, N)} (hq : IsQuotientCoveringMap f G)
     (s : G) (hor : ∀ x, IsOrientationPreservingAt o o
@@ -95,7 +95,7 @@ theorem homologicalDegree_quotient [Nonempty N] (f : C(M, N))
   rw [HomologicalOrientation.degree_eq_localDegree_some _ _ _ _ ‹Nonempty N›]
   exact localDegree_quotient hE hF o o' f hq hor _
 
-omit [T2Space N] [Fintype G] in
+omit [T2Space N] [Finite G] in
 /-- An orientation-preserving deck transformation has homological degree one when the cover is
 nonempty. -/
 theorem homologicalDegree_deckMap [Nonempty M] {f : C(M, N)}
@@ -125,7 +125,7 @@ theorem map_fundamentalClassOver_quotient (k : Type) [CommRing k]
     (o'.toHomologicalOrientation hF) hE hF k f (Nat.card G)
     (localDegree_quotient hE hF o o' f hq hor)
 
-omit [CompactSpace N] [T2Space N] [Fintype G] in
+omit [CompactSpace N] [T2Space N] [Finite G] in
 /-- An orientation-preserving deck transformation fixes the fundamental class over every
 commutative coefficient ring. -/
 theorem map_fundamentalClassOver_deckMap (k : Type) [CommRing k]

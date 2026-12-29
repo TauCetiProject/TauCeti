@@ -19,18 +19,19 @@ transformation. If the projection sends the homology class defining the cover pa
 the class defining the base pairing, the base pairing is one half of the cover pairing restricted
 to that fixed eigenspace.
 
-A deck transformation fixing the homology class preserves the associated cup pairing. The
-general orthogonality theorem for eigenspaces of a pairing-preserving endomorphism then makes its
-`1`- and `-1`-eigenspaces orthogonal. For compact oriented manifolds, orientation preservation
-supplies the required fundamental-class identities. These conclusions hold in complementary
-degrees in every manifold dimension, not only in the middle degree of a four-manifold.
+A self-map fixing the homology class, in particular such a deck transformation, preserves the
+associated cup pairing. The general orthogonality theorem for eigenspaces of a pairing-preserving
+endomorphism then makes the `1`- and `-1`-eigenspaces of its pullback orthogonal. For compact
+oriented manifolds, orientation preservation supplies the required fundamental-class identities.
+These conclusions hold in complementary degrees in every manifold dimension, not only in the
+middle degree of a four-manifold.
 
 ## Main declarations
 
 * `IsQuotientCoveringMap.singularCupPairing_eq_inv_two_mul_cohomologyEquivFixed` compares the base
   pairing with the cover pairing on the fixed eigenspace.
-* `IsQuotientCoveringMap.singularCupPairing_eigenspace_one_neg_one_eq_zero` proves orthogonality of
-  the two deck eigenspaces.
+* `TopCat.singularCupPairing_eigenspace_one_neg_one_eq_zero` proves orthogonality of the `1`- and
+  `-1`-eigenspaces of any self-map fixing the defining homology class.
 * `singularCupPairing_fundamentalClassOver_eq_inv_two_mul_cohomologyEquivFixed` and
   `singularCupPairing_fundamentalClassOver_eigenspace_one_neg_one_eq_zero` specialize these
   results to manifold fundamental classes.
@@ -84,33 +85,36 @@ theorem singularCupPairing_eq_inv_two_mul_cohomologyEquivFixed
         (TopCat.singularCohomologyMap p a x) (TopCat.singularCohomologyMap p b y) := by
       rw [← hpair]
 
-/-- The `1`- and `-1`-eigenspaces of a deck transformation are orthogonal for a cup pairing when
-the deck transformation fixes the defining homology class. -/
+end IsQuotientCoveringMap
+
+namespace TopCat
+
+variable {k : Type w} [Field k] {E : TopCat.{w}}
+
+/-- The `1`- and `-1`-eigenspaces of pullback along a self-map are orthogonal for a cup pairing
+when the self-map fixes the defining homology class, in characteristic different from two. -/
 theorem singularCupPairing_eigenspace_one_neg_one_eq_zero
-    (h : IsQuotientCoveringMap p G) (h2 : (2 : k) ≠ 0) (s : G)
-    {a b n : ℕ} (hab : a + b = n)
+    (h2 : (2 : k) ≠ 0) (f : E ⟶ E) {a b n : ℕ} (hab : a + b = n)
     (μ : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj
       (𝟙_ (ModuleCat.{w} k))).obj E)
     (hμ : (((singularHomologyFunctor (ModuleCat.{w} k) n).obj
-      (𝟙_ (ModuleCat.{w} k))).map
-      (h.deckMap s)).hom μ = μ)
+      (𝟙_ (ModuleCat.{w} k))).map f).hom μ = μ)
     (x : Module.End.eigenspace
       (ModuleCat.Hom.hom (TopCat.singularCohomologyMap (R := ModuleCat.of k k)
-        (k := k) (M := ModuleCat.of k k) (h.deckMap s) a)) 1)
+        (k := k) (M := ModuleCat.of k k) f a)) 1)
     (y : Module.End.eigenspace
       (ModuleCat.Hom.hom (TopCat.singularCohomologyMap (R := ModuleCat.of k k)
-        (k := k) (M := ModuleCat.of k k) (h.deckMap s) b)) (-1)) :
+        (k := k) (M := ModuleCat.of k k) f b)) (-1)) :
     E.singularCupPairing k hab μ x y = 0 := by
   let F := ModuleCat.Hom.hom (TopCat.singularCohomologyMap (R := ModuleCat.of k k)
-    (k := k) (M := ModuleCat.of k k) (h.deckMap s) a)
+    (k := k) (M := ModuleCat.of k k) f a)
   let F' := ModuleCat.Hom.hom (TopCat.singularCohomologyMap (R := ModuleCat.of k k)
-    (k := k) (M := ModuleCat.of k k) (h.deckMap s) b)
+    (k := k) (M := ModuleCat.of k k) f b)
   let P := E.singularCupPairing k hab μ
   have hP : P.compl₁₂ F F' = (1 : k) • P := by
     ext u v
     simp only [LinearMap.compl₁₂_apply, one_smul, P, F, F']
-    have hnat := TopCat.singularCupPairing_naturality
-      (k := k) (h.deckMap s) hab μ u v
+    have hnat := TopCat.singularCupPairing_naturality (k := k) f hab μ u v
     rw [hμ] at hnat
     exact hnat
   exact P.apply_eq_zero_of_mem_maxGenEigenspace_of_compl₁₂_eq_smul hP
@@ -124,7 +128,7 @@ theorem singularCupPairing_eigenspace_one_neg_one_eq_zero
     (Module.End.eigenspace_le_maxGenEigenspace x.property)
     (Module.End.eigenspace_le_maxGenEigenspace y.property)
 
-end IsQuotientCoveringMap
+end TopCat
 
 open scoped Manifold
 
@@ -176,7 +180,7 @@ theorem singularCupPairing_fundamentalClassOver_eigenspace_one_neg_one_eq_zero
         (k := ℚ) (M := ModuleCat.of ℚ ℚ) (hq.deckMap s) b)) (-1)) :
     (TopCat.of M).singularCupPairing ℚ hab
       ((o.toHomologicalOrientation hE).fundamentalClassOver hE ℚ) x y = 0 := by
-  apply hq.singularCupPairing_eigenspace_one_neg_one_eq_zero (by norm_num) s hab _
+  apply TopCat.singularCupPairing_eigenspace_one_neg_one_eq_zero (by norm_num) (hq.deckMap s) hab _
   exact map_fundamentalClassOver_deckMap hE o ℚ hq s hor
 
 end TauCeti.Manifold.Orientation
