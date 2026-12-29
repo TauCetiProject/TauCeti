@@ -11,6 +11,7 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.KrullTopology
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteQuotient.Colimit
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Basic
+import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.FieldTheory.Fixed
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
 import TauCeti.FieldTheory.Galois.OpenSubgroup
@@ -144,7 +145,6 @@ coboundary: there is `x : L` with `σ x - x = f σ` for every `σ`. No separabil
 group is the group of all automorphisms of `L/K`. -/
 theorem isCoboundary₁_of_isCocycle₁_of_aut (f : Gal(L/K) → L) (hf : IsCocycle₁ f) :
     IsCoboundary₁ f :=
-  have : SMulDistribClass Gal(L/K) L L := ⟨fun g r m ↦ smul_mul' g r m⟩
   isCoboundary₁_of_isCocycle₁_of_faithfulSMul L hf
 
 /-- **The vanishing of `H²` for a finite extension.** For a finite extension `L/K`, every function
@@ -152,7 +152,6 @@ theorem isCoboundary₁_of_isCocycle₁_of_aut (f : Gal(L/K) → L) (hf : IsCocy
 separability is assumed: the group is the group of all automorphisms of `L/K`. -/
 theorem isCoboundary₂_of_isCocycle₂_of_aut (f : Gal(L/K) × Gal(L/K) → L) (hf : IsCocycle₂ f) :
     IsCoboundary₂ f :=
-  have : SMulDistribClass Gal(L/K) L L := ⟨fun g r m ↦ smul_mul' g r m⟩
   isCoboundary₂_of_isCocycle₂_of_faithfulSMul L hf
 
 variable (K L : Type) [Field K] [Field L] [Algebra K L] [FiniteDimensional K L]
@@ -244,7 +243,6 @@ open. -/
 /-- **The additive Hilbert 90 for a normal extension** `L/K`, finite or not: the continuous
 `H¹(Gal(L/K), L)` vanishes, the additive group of `L` carrying the discrete topology. -/
 theorem subsingleton_H1_forcedDiscrete : Subsingleton (H1 Gal(L/K) (ForcedDiscrete L)) :=
-  have : SMulDistribClass Gal(L/K) L L := ⟨fun g r m ↦ smul_mul' g r m⟩
   subsingleton_H1_of_smulDistribClass
 
 /-- **The additive Hilbert 90 for explicit cocycles.** For a normal extension `L/K`, finite or
@@ -265,7 +263,6 @@ theorem isCoboundary₁_of_isCocycle₁_of_isLocallyConstant {f : Gal(L/K) → L
 /-- **The vanishing of `H²` for a normal extension** `L/K`, finite or not: the continuous
 `H²(Gal(L/K), L)` vanishes, the additive group of `L` carrying the discrete topology. -/
 theorem subsingleton_H2_forcedDiscrete : Subsingleton (H2 Gal(L/K) (ForcedDiscrete L)) :=
-  have : SMulDistribClass Gal(L/K) L L := ⟨fun g r m ↦ smul_mul' g r m⟩
   subsingleton_H2_of_smulDistribClass
 
 end Galois
