@@ -500,10 +500,10 @@ private noncomputable def presentationIndexTopCone {W : TopCommRingCat.{v}}
           rw [← cancel_epi (eqToHom (presentationIndexDiagram_obj Aplus V i)), ← Category.assoc,
             presentationIndexDiagram_obj_comp_restriction f]
           simp
-        -- composites in the full subcategory are composites of topological rings, by definition
-        exact (Category.id_comp _).trans <| ((naturality f).symm =≫ _).trans <|
-          (Category.assoc _ _ _).trans <| (congrArg (fun g ↦ app i ≫ g.hom) h).trans
-            (Category.assoc _ _ _).symm }
+        dsimp only [Functor.const_obj_obj, Functor.const_obj_map, Functor.comp_obj,
+          Functor.comp_map, ObjectProperty.ι_obj, ObjectProperty.ι_map]
+        rw [Category.id_comp, Category.assoc, ← ObjectProperty.FullSubcategory.comp_hom, ← h,
+          ObjectProperty.FullSubcategory.comp_hom, ← Category.assoc, naturality f] }
 
 /-- **Maps out of an arbitrary topological ring into the limit**: a compatible family of continuous
 ring homomorphisms from a topological ring `W`, not assumed complete, to the rings `A⟨T/s⟩` factors
@@ -526,14 +526,17 @@ theorem presentationLimitLiftTopHom_comp_πToPresentation {W : TopCommRingCat.{v
     (i : PresentationIndex (P := P) Aplus V) :
     presentationLimitLiftTopHom app naturality ≫
       (presentationLimitπToPresentation (P := P) Aplus V i).hom = app i := by
-  have h := (isLimitOfPreserves TopCommRingCat.isCompleteSeparated.ι
-    (limit.isLimit (presentationIndexDiagram (P := P) Aplus V))).fac
-      (presentationIndexTopCone app naturality) i
-  rw [presentationLimitπToPresentation, ObjectProperty.FullSubcategory.comp_hom, ← Category.assoc]
-  -- the leg of the cone at `i` is `app i` followed by the transport to the diagram object
-  refine (h =≫ _).trans <| (Category.assoc _ _ _).trans ?_
-  rw [← ObjectProperty.FullSubcategory.comp_hom, eqToHom_trans, eqToHom_refl]
-  exact Category.comp_id _
+  -- this is the defining property of the lift; the leg of the cone at `i` is `app i` followed by
+  -- the transport to the diagram object
+  have h : presentationLimitLiftTopHom app naturality ≫
+        (presentationLimitπ (P := P) Aplus V i).hom =
+      app i ≫ (eqToHom (presentationIndexDiagram_obj Aplus V i).symm).hom :=
+    (isLimitOfPreserves TopCommRingCat.isCompleteSeparated.ι
+      (limit.isLimit (presentationIndexDiagram (P := P) Aplus V))).fac
+        (presentationIndexTopCone app naturality) i
+  rw [presentationLimitπToPresentation_eq, ObjectProperty.FullSubcategory.comp_hom,
+    ← Category.assoc, h, Category.assoc, ← ObjectProperty.FullSubcategory.comp_hom, eqToHom_trans,
+    eqToHom_refl, ObjectProperty.FullSubcategory.id_hom, Category.comp_id]
 
 /-- Continuous ring homomorphisms from an arbitrary topological ring to the limit agree when their
 projections to the rings `A⟨T/s⟩` do. -/
@@ -543,9 +546,12 @@ theorem presentationLimit_topHom_ext {W : TopCommRingCat.{v}}
       g ≫ (presentationLimitπToPresentation (P := P) Aplus V i).hom) : f = g := by
   refine (isLimitOfPreserves TopCommRingCat.isCompleteSeparated.ι
     (limit.isLimit (presentationIndexDiagram (P := P) Aplus V))).hom_ext fun i ↦ ?_
-  refine (cancel_mono (TopCommRingCat.isCompleteSeparated.ι.map
-    (eqToHom (presentationIndexDiagram_obj Aplus V i)))).mp ?_
-  exact h i
+  have hi := h i
+  rw [presentationLimitπToPresentation_eq, ObjectProperty.FullSubcategory.comp_hom,
+    ← Category.assoc, ← Category.assoc, cancel_mono] at hi
+  dsimp only [Functor.mapCone_π_app, Functor.comp_obj, limit.cone_π, ObjectProperty.ι_obj,
+    ObjectProperty.ι_map]
+  rwa [presentationLimitπ] at hi
 
 /-- **Units of the limit are detected on the projections**: a section over `V` is a unit exactly
 when its image in `A⟨T/s⟩` is a unit for every presentation refining `V`. -/

@@ -57,7 +57,7 @@ open CategoryTheory Limits Opposite TopCat TopologicalSpace
 
 namespace AlgebraicGeometry.PresheafedSpace
 
-universe w w' v u u'
+universe w w' v u
 
 section Sheaf
 
@@ -207,7 +207,7 @@ noncomputable def isLimitSectionsForkOfIsColimitCofork (U : Opens Z) :
 theorem mono_c_app_of_isColimit_cofork (U : Opens Z) : Mono (q.c.app (op U)) :=
   Fork.IsLimit.mono (isLimitSectionsForkOfIsColimitCofork hq U)
 
-variable {D : Type u'} [Category.{v} D] (F : C ⥤ D)
+variable {D : Type*} [Category* D] (F : C ⥤ D)
   [PreservesLimitsOfShape WalkingParallelPair F]
 
 /-- **Changing coefficients preserves coequalizers** of presheafed spaces, when `C` has equalizers:
