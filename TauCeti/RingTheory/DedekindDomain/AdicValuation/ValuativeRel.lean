@@ -52,7 +52,8 @@ When `K_v` is a nonarchimedean local field, the steps of its unit filtration are
   quotient representative.
 * `IsDedekindDomain.HeightOneSpectrum.ringChar_residueField_adicCompletion_dvd_iff`: the residue
   characteristic of `K_v` divides `n` exactly when `n ∈ v`;
-  `natCast_residueField_adicCompletion_eq_zero_iff` states `(n : 𝓀[K_v]) = 0 ↔ (n : R) ∈ v.asIdeal`.
+  `natCast_residueField_adicCompletion_eq_zero_iff` states `(n : 𝓀[K_v]) = 0 ↔ (n : R) ∈ v.asIdeal`,
+  and `intCast_residueField_adicCompletion_eq_zero_iff` the same for an integer `n`.
 * `IsDedekindDomain.HeightOneSpectrum.natCard_residueField_adicCompletion_eq_absNorm`: the
   `Nat.card` of that residue field is `Ideal.absNorm v.asIdeal`, both being `0` when the residue
   field is infinite.
@@ -303,6 +304,13 @@ theorem ringChar_residueField_adicCompletion_dvd_iff {n : ℕ} :
 theorem natCast_residueField_adicCompletion_eq_zero_iff {n : ℕ} :
     (n : 𝓀[v.adicCompletion K]) = 0 ↔ (n : R) ∈ v.asIdeal := by
   rw [ringChar.spec, ringChar_residueField_adicCompletion_dvd_iff]
+
+/-- An integer vanishes in the residue field of `K_v` if and only if it lies in `v`. -/
+theorem intCast_residueField_adicCompletion_eq_zero_iff {n : ℤ} :
+    (n : 𝓀[v.adicCompletion K]) = 0 ↔ (n : R) ∈ v.asIdeal := by
+  rw [← map_intCast (v.residueFieldEquivAdicCompletion (K := K)),
+    map_eq_zero_iff _ (RingEquiv.injective _), ← map_intCast (Ideal.Quotient.mk v.asIdeal),
+    Ideal.Quotient.eq_zero_iff_mem]
 
 /-- The residue field of `K_v` has `Nat.card` the absolute norm of `v`; both sides are `0` when
 the residue field is infinite. -/
