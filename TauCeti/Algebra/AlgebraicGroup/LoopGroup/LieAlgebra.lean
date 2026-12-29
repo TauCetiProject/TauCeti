@@ -10,7 +10,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Commutator
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Naturality
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Values
 public import TauCeti.RingTheory.HahnSeries.DualNumber
+public import TauCeti.RingTheory.LaurentSeries.Lattice
 
 /-!
 # The Lie algebra of the formal loop group
@@ -80,6 +82,10 @@ arbitrary `R`-algebra, Laurent series need not commute with the tensor product i
   naturality in `R`.
 * `TauCeti.HopfAlgebra.mapDomain_derivationMulEquivLoopTangentKer`: a homomorphism of groups acts
   on the Lie algebra of the loop group by its differential.
+* `TauCeti.HopfAlgebra.mapValue_mapAlgHom_inlAlgHom_mul_derivationMulEquivLoopTangentKer`:
+  conjugation by a loop over `R` is the adjoint action on `x`.
+* `TauCeti.HopfAlgebra.derivationMulEquivLoopTangentKer_mem_range_positiveLoopToLoop_iff`: the loop
+  `1 + ε x` is positive exactly when `x` has values in `R⟦t⟧`.
 * `TauCeti.HopfAlgebra.commutatorElement_mapValue_loopTangentKer`: the bracket is a commutator of
   loops, for any two square-zero parameters.
 * `TauCeti.HopfAlgebra.eq_lie_iff_commutatorElement_loopTangentKer`: commutators of loops over
@@ -253,6 +259,36 @@ theorem mapDomain_derivationMulEquivLoopTangentKer {H' : Type*} [CommRing H']
     toAdd_ofAdd,
     ← Derivation.mapDomain_dualNumberPoint]
   exact DFunLike.congr_fun (BialgHom.mapValue_mapDomain φ _) _
+
+/-- **Conjugation by a loop over `R` is the adjoint action**: `g (1 + ε x) = (1 + ε Ad(g) x) g` for
+a loop `g` over `R`, regarded as a loop over `R[ε]`. -/
+theorem mapValue_mapAlgHom_inlAlgHom_mul_derivationMulEquivLoopTangentKer
+    (g : WithConv (H →ₐ[k] R⸨X⸩)) (x : Derivation k H (Bialgebra.CounitAlgebra k H R⸨X⸩)) :
+    AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ) (inlAlgHom k R R)) g *
+        (derivationMulEquivLoopTangentKer k H R (.ofAdd x) : WithConv (H →ₐ[k] R[ε]⸨X⸩)) =
+      derivationMulEquivLoopTangentKer k H R (.ofAdd (Derivation.adDerivation R⸨X⸩
+          ((Bialgebra.CounitAlgebra.pointsMulEquiv k H R⸨X⸩).symm g) x)) *
+        AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ) (inlAlgHom k R R)) g := by
+  have hg : AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ) (inlAlgHom k R R)) g =
+      AlgHom.mapValue (HahnSeries.dualNumberEquiv k).symm.toAlgHom
+        (AlgHom.mapValue (inlAlgHom k R⸨X⸩ R⸨X⸩) g) := by
+    rw [AlgHom.mapValue_mapValue, HahnSeries.dualNumberEquiv_symm_comp_inlAlgHom]
+  simp only [coe_derivationMulEquivLoopTangentKer_apply, toAdd_ofAdd, hg, ← map_mul,
+    WithConv.mapValue_inlAlgHom_mul_dualNumberPoint]
+
+/-- The loop `1 + ε x` is a positive loop over `R[ε]` exactly when the tangent vector `x` has values
+in `R⟦t⟧`. -/
+theorem derivationMulEquivLoopTangentKer_mem_range_positiveLoopToLoop_iff
+    {x : Derivation k H (Bialgebra.CounitAlgebra k H R⸨X⸩)} :
+    (derivationMulEquivLoopTangentKer k H R (.ofAdd x) : WithConv (H →ₐ[k] R[ε]⸨X⸩)) ∈
+        ((positiveLoopToLoop k H).app (CommAlgCat.of k R[ε])).hom.range ↔
+      x ∈ Bialgebra.tangentValuedIn k H (LaurentSeries.lattice k R 0) := by
+  rw [mem_range_positiveLoopToLoop_app_iff, Bialgebra.mem_tangentValuedIn_iff]
+  refine forall_congr' fun h ↦
+    (forall₂_congr fun n hn ↦ ?_).trans LaurentSeries.mem_lattice_iff.symm
+  rw [coeff_derivationMulEquivLoopTangentKer_apply_ofConv, HahnSeries.algebraMap_apply,
+    HahnSeries.C_apply, HahnSeries.coeff_single_of_ne hn.ne, inl_zero, zero_add, toAdd_ofAdd]
+  exact inr_injective.eq_iff' (inr_zero R)
 
 /-! ### The Lie algebra structure -/
 
