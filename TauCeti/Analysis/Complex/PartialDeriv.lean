@@ -107,7 +107,8 @@ theorem partialDeriv_add (hf : Differentiable ℂ f) (hg : Differentiable ℂ g)
 
 /-- `∂ᵢ` commutes with scalar multiplication by a constant. -/
 @[simp]
-theorem partialDeriv_const_smul (c : ℂ) (i : ι) :
+theorem partialDeriv_const_smul {R : Type*} [DivisionSemiring R] [Module R E]
+    [SMulCommClass ℂ R E] [ContinuousConstSMul R E] (c : R) (i : ι) :
     partialDeriv i (c • f) = c • partialDeriv i f := by
   ext z
   simp [partialDeriv_apply, fderiv_const_smul_field]
@@ -121,7 +122,8 @@ theorem partialDeriv_const_mul {f : (ι → ℂ) → ℂ} (c : ℂ) (i : ι) :
 
 /-- `∂ᵢ^k` commutes with scalar multiplication by a constant. -/
 @[simp]
-theorem iterate_partialDeriv_const_smul (c : ℂ) (i : ι) (k : ℕ) :
+theorem iterate_partialDeriv_const_smul {R : Type*} [DivisionSemiring R] [Module R E]
+    [SMulCommClass ℂ R E] [ContinuousConstSMul R E] (c : R) (i : ι) (k : ℕ) :
     (partialDeriv i)^[k] (c • f) = c • (partialDeriv i)^[k] f := by
   have h : Function.Commute (partialDeriv i) (fun g : (ι → ℂ) → E ↦ c • g) :=
     fun _ ↦ partialDeriv_const_smul c i
@@ -135,6 +137,7 @@ theorem iterate_partialDeriv_const_mul {f : (ι → ℂ) → ℂ} (c : ℂ) (i :
 
 /-- Replacing the `i`-th variable by a constant kills the partial derivative `∂ᵢ`. This needs no
 differentiability of `f`, as `∂ᵢ` vanishes by convention where a function is not differentiable. -/
+@[simp]
 theorem partialDeriv_comp_update_self (f : (ι → ℂ) → E) (i : ι) (ζ : ℂ) :
     partialDeriv i (fun z ↦ f (update z i ζ)) = 0 := by
   ext z
@@ -157,7 +160,8 @@ theorem partialDeriv_comp_update_of_ne {i j : ι} (hji : j ≠ i) (ζ : ℂ)
 
 /-- **Product rule** for `∂ᵢ` and a factor depending only on the `i`-th variable:
 `∂ᵢ (c(zᵢ) f) = c(zᵢ) ∂ᵢ f + c'(zᵢ) f`. -/
-theorem partialDeriv_fun_smul_self {c : ℂ → ℂ} (hc : Differentiable ℂ c)
+theorem partialDeriv_fun_smul_self {R : Type*} [NormedRing R] [NormedAlgebra ℂ R] [Module R E]
+    [IsBoundedSMul R E] [IsScalarTower ℂ R E] {c : ℂ → R} (hc : Differentiable ℂ c)
     (hf : Differentiable ℂ f) (i : ι) :
     partialDeriv i (fun z ↦ c (z i) • f z) =
       fun z ↦ c (z i) • partialDeriv i f z + deriv c (z i) • f z := by
@@ -175,8 +179,9 @@ theorem partialDeriv_fun_smul_self {c : ℂ → ℂ} (hc : Differentiable ℂ c)
 /-- A factor depending only on the `i`-th variable is a constant for `∂ⱼ` with `j ≠ i`:
 `∂ⱼ (c(zᵢ) f) = c(zᵢ) ∂ⱼ f`, for `c` differentiable wherever it is nonzero. This needs no
 differentiability of `f`, as `∂ⱼ` vanishes by convention where a function is not differentiable. -/
-theorem partialDeriv_fun_smul_of_ne {c : ℂ → ℂ} (hc : ∀ s, c s ≠ 0 → DifferentiableAt ℂ c s)
-    (f : (ι → ℂ) → E)
+theorem partialDeriv_fun_smul_of_ne {R : Type*} [NormedDivisionRing R] [NormedAlgebra ℂ R]
+    [Module R E] [IsBoundedSMul R E] [IsScalarTower ℂ R E] {c : ℂ → R}
+    (hc : ∀ s, c s ≠ 0 → DifferentiableAt ℂ c s) (f : (ι → ℂ) → E)
     {i j : ι} (hji : j ≠ i) :
     partialDeriv j (fun z ↦ c (z i) • f z) = fun z ↦ c (z i) • partialDeriv j f z := by
   ext z
@@ -196,7 +201,8 @@ theorem partialDeriv_fun_smul_of_ne {c : ℂ → ℂ} (hc : ∀ s, c s ≠ 0 →
 
 /-- A factor depending only on the `i`-th variable commutes with the iterated partial derivatives
 `∂ⱼ^m` in another variable `j ≠ i`, if it is differentiable wherever it is nonzero. -/
-theorem iterate_partialDeriv_fun_smul_of_ne {c : ℂ → ℂ}
+theorem iterate_partialDeriv_fun_smul_of_ne {R : Type*} [NormedDivisionRing R]
+    [NormedAlgebra ℂ R] [Module R E] [IsBoundedSMul R E] [IsScalarTower ℂ R E] {c : ℂ → R}
     (hc : ∀ s, c s ≠ 0 → DifferentiableAt ℂ c s)
     (f : (ι → ℂ) → E) {i j : ι} (hji : j ≠ i) (m : ℕ) :
     (partialDeriv j)^[m] (fun z ↦ c (z i) • f z) =

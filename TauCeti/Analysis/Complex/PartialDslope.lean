@@ -149,17 +149,24 @@ theorem eq_partialDslope {g : (ι → ℂ) → E}
     (.of_forall hg)
     (.of_forall fun w ↦ sub_eq_of_eq_add' (hfg w).symm)).eq_of_nhds.symm
 
-/-- **Integral representation of the divided difference.** For `f` differentiable at every point of
-the line through `z` parallel to the `i`-th coordinate axis,
+/-- **Integral representation of the divided difference.** For `f` differentiable at the points
+`update z i s` with `s` in an open set `U` containing the segment from `ζ` to `z i`,
 `partialDslope i f ζ z = ∫₀¹ ∂ᵢ f (update z i (ζ + t (z i - ζ))) dt`. -/
 theorem partialDslope_eq_integral [CompleteSpace E] (i : ι) (ζ : ℂ) (z : ι → ℂ)
-    (hf : ∀ s, DifferentiableAt ℂ f (update z i s)) :
+    {U : Set ℂ} (hU : IsOpen U) (hzU : segment ℝ ζ (z i) ⊆ U)
+    (hf : ∀ s ∈ U, DifferentiableAt ℂ f (update z i s)) :
     partialDslope i f ζ z =
       ∫ t in (0 : ℝ)..1, partialDeriv i f (update z i (ζ + t * (z i - ζ))) := by
-  rw [partialDslope_apply, dslope_eq_integral_deriv isOpen_univ
-    (differentiable_comp_update z i hf).contDiff.contDiffOn (subset_univ _)]
-  congr 1 with t
-  rw [Complex.real_smul, (hasDerivAt_comp_update (hf _)).deriv]
+  have hd : DifferentiableOn ℂ (fun s ↦ f (update z i s)) U := fun s hs ↦
+    (hasDerivAt_comp_update (hf s hs)).differentiableAt.differentiableWithinAt
+  rw [partialDslope_apply, dslope_eq_integral_deriv hU (hd.contDiffOn hU) hzU]
+  refine intervalIntegral.integral_congr fun t ht ↦ ?_
+  rw [uIcc_of_le zero_le_one] at ht
+  have hs : ζ + (t : ℂ) * (z i - ζ) ∈ U := by
+    rw [← Complex.real_smul]
+    exact hzU (segment_eq_image' ℝ ζ (z i) ▸ mem_image_of_mem _ ht)
+  simp only [Complex.real_smul]
+  exact (hasDerivAt_comp_update (hf _ hs)).deriv
 
 /-- **The divided difference of an entire function is entire.** -/
 theorem differentiable_partialDslope [Finite ι] [CompleteSpace E] (hf : Differentiable ℂ f)
@@ -190,7 +197,8 @@ theorem differentiable_partialDslope [Finite ι] [CompleteSpace E] (hf : Differe
   have heq : partialDslope i f ζ = fun q ↦
       ∫ t, (1 : ℂ) • F (q, φ t) ∂(volume.restrict (Ioc (0 : ℝ) 1)) := by
     ext q
-    rw [partialDslope_eq_integral i ζ _ fun _ ↦ hf _, intervalIntegral.integral_of_le zero_le_one]
+    rw [partialDslope_eq_integral i ζ _ isOpen_univ (subset_univ _) fun _ _ ↦ hf _,
+      intervalIntegral.integral_of_le zero_le_one]
     refine setIntegral_congr_fun measurableSet_Ioc fun t ht ↦ ?_
     simp [F, φ, projIcc_of_mem zero_le_one (Ioc_subset_Icc_self ht)]
   rw [heq]
