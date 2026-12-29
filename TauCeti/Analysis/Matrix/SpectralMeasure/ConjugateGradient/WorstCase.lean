@@ -24,9 +24,9 @@ choice of `b` alone.
 
 An optimal polynomial `p` has `|p| = E`, its maximum, at some eigenvalues `x` carrying positive
 weights `c x` for which `∑ c x * p x * (x * q x) = 0` for every `q` of degree below `k`
-(`Polynomial.exists_abs_eval_le_and_sum_mul_eq_zero`). Take an initial error `e₀` whose spectral
+(`IsCompact.exists_abs_eval_le_and_sum_mul_eq_zero`). Take an initial error `e₀` whose spectral
 measure has mass `c x / x` at `x`. The orthogonality says that the `k`-th conjugate gradient error
-is `p(A) e₀` (`Matrix.isCGIterate_inv_mulVec_add_aeval_mulVec_iff`), and
+is `p(A) e₀` (`Matrix.PosDef.isCGIterate_inv_mulVec_add_aeval_mulVec_iff`), and
 `‖p(A) e₀‖_A² = ∑ c x * p x ^ 2 = E² ∑ c x = E² ‖e₀‖_A²`.
 
 ## Main results
@@ -53,27 +53,6 @@ namespace Matrix.PosDef
 
 variable {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜] {A : Matrix ι ι 𝕜}
 
-/-- Integrals of continuous functions against `∑ x ∈ s, (c x / x) • δ_x`, for positive points `x`
-and weights `c x`. -/
-private theorem integral_sum_div_smul_dirac {s : Finset ℝ} {c : ℝ → ℝ} (hs : ∀ x ∈ s, 0 < x)
-    (hc : ∀ x ∈ s, 0 < c x) {f : ℝ → ℝ} (hf : Continuous f) :
-    ∫ t, f t ∂(∑ x ∈ s, (c x / x).toNNReal • Measure.dirac x) = ∑ x ∈ s, c x / x * f x := by
-  rw [hf.stronglyMeasurable.integral_finsetSum_smul_dirac s (fun x ↦ (c x / x).toNNReal) fun x ↦ x]
-  refine Finset.sum_congr rfl fun x hx ↦ ?_
-  rw [Real.coe_toNNReal _ (div_pos (hc x hx) (hs x hx)).le, smul_eq_mul]
-
-/-- If the scalar spectral measure of `A` at `e` is `∑ x ∈ s, (c x / x) • δ_x` with positive
-points `x` and weights `c x`, then the squared energy norm of `p(A) e` is `∑ x ∈ s, c x * p(x)²`. -/
-private theorem energyNorm_aeval_mulVec_sq (hA : A.PosDef) {e : ι → 𝕜} {s : Finset ℝ} {c : ℝ → ℝ}
-    (hs : ∀ x ∈ s, 0 < x) (hc : ∀ x ∈ s, 0 < c x)
-    (he : hA.isHermitian.vectorSpectralMeasure e =
-      ∑ x ∈ s, (c x / x).toNNReal • Measure.dirac x) (p : ℝ[X]) :
-    energyNorm A (aeval A p *ᵥ e) ^ 2 = ∑ x ∈ s, c x * p.eval x ^ 2 := by
-  rw [hA.posSemidef.energyNorm_sq, hA.isHermitian.re_star_aeval_mulVec_dotProduct_mulVec, he,
-    integral_sum_div_smul_dirac hs hc (f := fun t ↦ t * p.eval t ^ 2) (by fun_prop)]
-  refine Finset.sum_congr rfl fun x hx ↦ ?_
-  rw [← mul_assoc, div_mul_cancel₀ _ (hs x hx).ne']
-
 /-- The least maximum `E` of `|p|` on the spectrum exists and, for every starting vector, is the
 ratio of the `k`-th conjugate gradient error to the initial one for some right-hand side. -/
 private theorem exists_isLeast_and_forall_exists_isCGIterate [Nonempty ι] (hA : A.PosDef) (k : ℕ) :
@@ -82,15 +61,17 @@ private theorem exists_isLeast_and_forall_exists_isCGIterate [Nonempty ι] (hA :
       ∀ x₀ : ι → 𝕜, ∃ b x : ι → 𝕜, x₀ ≠ A⁻¹ *ᵥ b ∧ IsCGIterate A b x₀ k x ∧
         energyNorm A (x - A⁻¹ *ᵥ b) = E * energyNorm A (x₀ - A⁻¹ *ᵥ b) := by
   obtain ⟨p, E, s, c, hp, hp0, hpE, hsK, hs, -, hsc, hsum⟩ :=
-    exists_abs_eval_le_and_sum_mul_eq_zero
-      (Set.finite_range hA.isHermitian.eigenvalues).isCompact (Set.range_nonempty _) k
+    (Set.finite_range hA.isHermitian.eigenvalues).isCompact.exists_abs_eval_le_and_sum_mul_eq_zero
+      (Set.range_nonempty _) k
   have hpos : ∀ x ∈ s, 0 < x := fun x hx ↦ by
     obtain ⟨i, rfl⟩ := hsK hx
     exact hA.eigenvalues_pos i
-  have hc : ∀ x ∈ s, 0 < c x := fun x hx ↦ (hsc x hx).2
+  have hw : ∀ x ∈ s, ((c x / x).toNNReal : ℝ) * x = c x := fun x hx ↦ by
+    rw [Real.coe_toNNReal _ (div_pos (hsc x hx).2 (hpos x hx)).le,
+      div_mul_cancel₀ _ (hpos x hx).ne']
   refine ⟨E, ⟨⟨p, hp, hp0, fun i ↦ hpE _ ⟨i, rfl⟩⟩, ?_⟩, fun x₀ ↦ ?_⟩
   · rintro M ⟨r, hr, hr0, hrM⟩
-    refine le_of_forall_abs_eval_le_of_sum_mul_eq_zero hp hs hsc hsum hr (hr0.trans hp0.symm) ?_
+    refine le_of_sum_mul_eq_zero_of_forall_abs_eval_le hp hs hsc hsum hr (hr0.trans hp0.symm) ?_
     intro x hx
     obtain ⟨i, rfl⟩ := hsK hx
     exact hrM i
@@ -100,20 +81,21 @@ private theorem exists_isLeast_and_forall_exists_isCGIterate [Nonempty ι] (hA :
   have hb : A⁻¹ *ᵥ (A *ᵥ (x₀ - e)) = x₀ - e :=
     nonsing_inv_mulVec_mulVec ((isUnit_iff_isUnit_det A).1 hA.isUnit) _
   have he₀ : x₀ - A⁻¹ *ᵥ (A *ᵥ (x₀ - e)) = e := by rw [hb, sub_sub_cancel]
-  have hnorm := hA.energyNorm_aeval_mulVec_sq hpos hc he
+  have hnorm (q : ℝ[X]) : energyNorm A (aeval A q *ᵥ e) ^ 2 = ∑ x ∈ s, c x * q.eval x ^ 2 :=
+    (hA.posSemidef.energyNorm_aeval_mulVec_sq_eq_sum he q).trans <|
+      Finset.sum_congr rfl fun x hx ↦ by rw [hw x hx]
   have hnorm₀ : energyNorm A e ^ 2 = ∑ x ∈ s, c x := by simpa using hnorm 1
   refine ⟨A *ᵥ (x₀ - e), _, fun h ↦ ?_,
-    (isCGIterate_inv_mulVec_add_aeval_mulVec_iff hA hp hp0).2 fun q hq ↦ ?_, ?_⟩
+    (hA.isCGIterate_inv_mulVec_add_aeval_mulVec_iff hp hp0).2 fun q hq ↦ ?_, ?_⟩
   · rw [← sub_eq_zero, he₀] at h
     rw [h, energyNorm_zero, zero_pow two_ne_zero] at hnorm₀
-    exact (Finset.sum_pos hc hs).ne hnorm₀
-  · rw [he₀, TauCeti.OrthogonalPolynomials.pairing_def, he,
-      integral_sum_div_smul_dirac hpos hc (f := fun t ↦ eval t (X * q) * eval t (X * p))
-        (by fun_prop), ← hsum q hq]
+    exact (Finset.sum_pos (fun x hx ↦ (hsc x hx).2) hs).ne hnorm₀
+  · have hf : Continuous fun t ↦ eval t (X * q) * eval t (X * p) := by fun_prop
+    rw [he₀, TauCeti.OrthogonalPolynomials.pairing_def, he,
+      hf.stronglyMeasurable.integral_finsetSum_smul_dirac, ← hsum q hq]
     refine Finset.sum_congr rfl fun x hx ↦ ?_
-    have := (hpos x hx).ne'
-    simp only [eval_mul, eval_X]
-    field_simp
+    simp only [smul_eq_mul, eval_mul, eval_X]
+    linear_combination x * q.eval x * p.eval x * hw x hx
   · obtain ⟨y, hy⟩ := hs
     have hE : 0 ≤ E := (hsc y hy).1 ▸ abs_nonneg _
     rw [add_sub_cancel_left, he₀, ← sq_eq_sq₀ (energyNorm_nonneg _ _)
