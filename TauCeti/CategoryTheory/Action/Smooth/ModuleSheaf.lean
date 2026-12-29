@@ -63,7 +63,7 @@ noncomputable def moduleSheafFunctor :
     SmoothRep.{u} Λ G ⥤
       Sheaf (jointlySurjectivePretopology G).toGrothendieck (ModuleCat.{u} Λ) :=
   (isSmoothProperty Λ G).ι ⋙
-    Functor.moduleSheafFunctor (Action.isSmooth G).ι Λ isSheaf_homPresheaf
+    Functor.moduleSheafFunctor (Action.isSmooth G).ι Λ (fun V ↦ isSheaf_homPresheaf V.ρ.toAction)
 
 variable {Λ G}
 
@@ -77,6 +77,13 @@ theorem moduleSheafFunctor_obj (V : SmoothRep.{u} Λ G) :
 noncomputable def moduleSheafFunctorObjEquiv (V : SmoothRep.{u} Λ G) (S : Action.SmoothSet G) :
     ((moduleSheafFunctor Λ G).obj V).obj.obj (op S) ≃ₗ[Λ] (V.obj.ρ.funLeft S.obj.V).invariants :=
   Functor.modulePresheafObjEquiv (Action.isSmooth G).ι V.obj.ρ S
+
+/-- Sections on a smooth set are determined by their values. -/
+theorem moduleSheafFunctorObj_ext (V : SmoothRep.{u} Λ G) {S : Action.SmoothSet G}
+    {φ ψ : ((moduleSheafFunctor Λ G).obj V).obj.obj (op S)}
+    (h : ∀ s, (moduleSheafFunctorObjEquiv V S φ).val s =
+      (moduleSheafFunctorObjEquiv V S ψ).val s) : φ = ψ :=
+  (moduleSheafFunctorObjEquiv V S).injective (Subtype.ext (funext h))
 
 /-- Restriction of a section is precomposition with the map of smooth sets. -/
 @[simp]

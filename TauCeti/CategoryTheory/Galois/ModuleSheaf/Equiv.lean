@@ -128,9 +128,10 @@ theorem forgetStalkEquiv_stalkRepresentation (g : G) (p : moduleStalk P) :
 /-- The germs of a section of a presheaf of modules, as a `G`-map into the stalk, linearly in the
 section. -/
 noncomputable def moduleGermHom (S : ContAction FintypeCat.{u} G) :
-    P.obj (op S) →ₗ[Λ] equivariantMaps (stalkRepresentation P) S where
+    P.obj (op S) →ₗ[Λ] ((stalkRepresentation P).funLeft S.obj.V).invariants where
   toFun z := ⟨fun s ↦ (point G).toPresheafFiber S s P z,
-    (mem_equivariantMaps _ _).2 fun g s ↦ (stalkRepresentation_germ P g S s z).symm⟩
+    (Representation.mem_invariants_funLeft_iff (stalkRepresentation P)).2 fun g s ↦
+      (stalkRepresentation_germ P g S s z).symm⟩
   map_add' _ _ := Subtype.ext (funext fun _ ↦ map_add _ _ _)
   map_smul' _ _ := Subtype.ext (funext fun _ ↦ map_smul _ _ _)
 
@@ -174,7 +175,9 @@ theorem moduleGermHom_bijective (F : Sheaf (jointlySurjectiveTopology G) (Module
   · obtain ⟨z, hz⟩ := germHom_surjective F' S
       { toFun s := forgetStalkEquiv F.obj (φ.val s)
         map_smul' g s := by
-          rw [(mem_equivariantMaps _ _).1 φ.property, forgetStalkEquiv_stalkRepresentation,
+          rw [(Representation.mem_invariants_funLeft_iff (stalkRepresentation F.obj)).1
+            φ.property,
+            forgetStalkEquiv_stalkRepresentation,
             id_eq] }
     refine ⟨z, Subtype.ext (funext fun s ↦ (forgetStalkEquiv F.obj).injective ?_)⟩
     rw [moduleGermHom_apply_coe, forgetStalkEquiv_germ]
@@ -209,7 +212,8 @@ noncomputable def evalModuleStalk :
     moduleStalk (modulePresheaf ρ) →ₗ[Λ] M :=
   ((point G).presheafFiberDesc (T := ModuleCat.of Λ M)
     (fun S s ↦ ModuleCat.ofHom
-      (LinearMap.proj s ∘ₗ (equivariantMaps ρ S).subtype ∘ₗ (modulePresheafObjEquiv ρ S)))
+      (LinearMap.proj s ∘ₗ (ρ.funLeft S.obj.V).invariants.subtype ∘ₗ
+        (modulePresheafObjEquiv ρ S)))
     fun _ _ f s ↦ ModuleCat.hom_ext <| LinearMap.ext fun φ ↦
       modulePresheafObjEquiv_map_apply ρ f φ s).hom
 
@@ -229,7 +233,7 @@ theorem evalModuleStalk_stalkRepresentation (g : G)
   obtain ⟨S, s, φ, rfl⟩ :=
     (point G).toPresheafFiber_jointly_surjective (P := modulePresheaf ρ) p
   rw [stalkRepresentation_germ, evalModuleStalk_germ, evalModuleStalk_germ,
-    (mem_equivariantMaps ρ _).1 (Subtype.property _)]
+    (Representation.mem_invariants_funLeft_iff ρ).1 (Subtype.property _)]
 
 /-- **The stalk of the sheaf of `G`-maps into a smooth representation is that representation**, for
 compact `G`. -/
@@ -285,7 +289,7 @@ of `G`-maps into it. -/
 noncomputable def toModuleSheaf :
     SmoothRep.{u} Λ G ⥤ Sheaf (jointlySurjectiveTopology G) (ModuleCat.{u} Λ) :=
   (SmoothRep.isSmoothProperty Λ G).ι ⋙
-    Functor.moduleSheafFunctor (toAction G) Λ isSheaf_homPresheaf
+    Functor.moduleSheafFunctor (toAction G) Λ (fun V ↦ isSheaf_homPresheaf V.ρ.toAction)
 
 variable {Λ G}
 
@@ -312,9 +316,9 @@ theorem toModuleSheaf_obj (V : SmoothRep.{u} Λ G) :
 /-- A morphism of smooth representations acts on the sheaves of `G`-maps by composition. -/
 @[simp]
 theorem toModuleSheaf_map_hom {V W : SmoothRep.{u} Λ G} (f : V ⟶ W) :
-    ((toModuleSheaf Λ G).map f).hom = modulePresheafMap f.hom.hom :=
-  (Functor.moduleSheafFunctor_map_hom (toAction G) (Λ := Λ) isSheaf_homPresheaf f.hom).trans
-    (modulePresheafMap_eq f.hom.hom).symm
+    ((toModuleSheaf Λ G).map f).hom = Functor.modulePresheafMap (toAction G) f.hom.hom :=
+  Functor.moduleSheafFunctor_map_hom (toAction G) (Λ := Λ)
+    (fun V ↦ isSheaf_homPresheaf V.ρ.toAction) f.hom
 
 variable (Λ G)
 
@@ -327,15 +331,16 @@ noncomputable def moduleSheafEquivUnit :
   naturality F F' f := by
     -- Taking germs commutes with `f`, as a square of maps of presheaves.
     have h : f.hom ≫ moduleGermNatTrans F'.obj =
-        moduleGermNatTrans F.obj ≫ modulePresheafMap ((fromModuleSheaf Λ G).map f).hom.hom := by
+        moduleGermNatTrans F.obj ≫
+          Functor.modulePresheafMap (toAction G) ((fromModuleSheaf Λ G).map f).hom.hom := by
       ext ⟨S⟩ z
       refine modulePresheafObj_ext _ fun s ↦ ?_
       rw [NatTrans.comp_app, ModuleCat.comp_apply, modulePresheafObjEquiv_moduleGermNatTrans_app,
         moduleGermHom_apply_coe, ← fromModuleSheaf_map_germ, ← moduleGermHom_apply_coe,
         ← modulePresheafObjEquiv_moduleGermNatTrans_app]
       -- The right side is `modulePresheafMap` applied to the germs of `z`.
-      exact (modulePresheafObjEquiv_modulePresheafMap_app ((fromModuleSheaf Λ G).map f).hom.hom S
-        ((moduleGermNatTrans F.obj).app (op S) z) s).symm
+      exact (Functor.modulePresheafObjEquiv_modulePresheafMap_app (toAction G)
+        ((fromModuleSheaf Λ G).map f).hom.hom S ((moduleGermNatTrans F.obj).app (op S) z) s).symm
     exact ObjectProperty.hom_ext _ (h.trans (congrArg (fun m ↦ moduleGermNatTrans F.obj ≫ m)
       (toModuleSheaf_map_hom ((fromModuleSheaf Λ G).map f)).symm))
 
@@ -354,7 +359,7 @@ noncomputable def moduleSheafEquivCounit :
       (fromModuleSheaf_map_germ ((toModuleSheaf Λ G).map f) S s φ)).trans ?_
     refine (evalModuleStalk_germ W.obj.ρ S s _).trans ?_
     rw [toModuleSheaf_map_hom]
-    exact (modulePresheafObjEquiv_modulePresheafMap_app f.hom.hom S φ s).trans
+    exact (Functor.modulePresheafObjEquiv_modulePresheafMap_app (toAction G) f.hom.hom S φ s).trans
       (congrArg f.hom.hom (evalModuleStalk_germ V.obj.ρ S s φ).symm)
 
 variable {Λ G}

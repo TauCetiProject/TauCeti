@@ -5,9 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.Limits
-public import Mathlib.RepresentationTheory.Rep.Basic
-public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import TauCeti.CategoryTheory.Action.Sheaf
 public import TauCeti.RepresentationTheory.FunLeft
 public import TauCeti.RepresentationTheory.ToAction
@@ -178,28 +175,31 @@ theorem modulePresheafMap_comp (f : ρ.IntertwiningMap ρ') (f' : ρ'.Intertwini
 end Map
 
 variable (Λ) in
-/-- Representations give module sheaves when maps into every action satisfy descent. -/
+/-- Representations give module sheaves when maps into their underlying actions satisfy descent. -/
 -- The finite-site equivalence states its unit directly on the presheaves
 -- of equivariant functions. Its type needs the functor's object formula.
 @[expose]
 noncomputable def moduleSheafFunctor
-    (h : ∀ X, Presheaf.IsSheaf J ((homPresheaf F).obj X)) :
+   
+    (h : ∀ V : Rep.{u} Λ G, Presheaf.IsSheaf J ((homPresheaf F).obj V.ρ.toAction)) :
     Rep.{u} Λ G ⥤ Sheaf J (ModuleCat.{u} Λ) where
-  obj V := moduleSheaf F V.ρ (h V.ρ.toAction)
+  obj V := moduleSheaf F V.ρ (h V)
   map f := ObjectProperty.homMk (modulePresheafMap F f.hom)
   map_id V := ObjectProperty.hom_ext _ (modulePresheafMap_id F V.ρ)
   map_comp f g := ObjectProperty.hom_ext _ (modulePresheafMap_comp F f.hom g.hom)
 
 /-- The functor assigns the sheaf of equivariant functions to a representation. -/
 @[simp]
-theorem moduleSheafFunctor_obj (h : ∀ X, Presheaf.IsSheaf J ((homPresheaf F).obj X))
+theorem moduleSheafFunctor_obj
+    (h : ∀ V : Rep.{u} Λ G, Presheaf.IsSheaf J ((homPresheaf F).obj V.ρ.toAction))
     (V : Rep.{u} Λ G) :
-    (moduleSheafFunctor F Λ h).obj V = moduleSheaf F V.ρ (h V.ρ.toAction) :=
+    (moduleSheafFunctor F Λ h).obj V = moduleSheaf F V.ρ (h V) :=
   (rfl)
 
 /-- The map of sheaves acts by postcomposition with the intertwiner. -/
 @[simp]
-theorem moduleSheafFunctor_map_hom (h : ∀ X, Presheaf.IsSheaf J ((homPresheaf F).obj X))
+theorem moduleSheafFunctor_map_hom
+    (h : ∀ V : Rep.{u} Λ G, Presheaf.IsSheaf J ((homPresheaf F).obj V.ρ.toAction))
     {V W : Rep.{u} Λ G} (f : V ⟶ W) :
     ((moduleSheafFunctor F Λ h).map f).hom = modulePresheafMap F f.hom :=
   (rfl)
