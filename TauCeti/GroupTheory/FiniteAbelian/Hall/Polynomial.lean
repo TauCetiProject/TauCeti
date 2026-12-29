@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.GroupTheory.FiniteAbelian.Hall.Number
 import TauCeti.Algebra.Polynomial.Eval.Prime
 import TauCeti.GroupTheory.FiniteAbelian.Hall.Algebra
-import TauCeti.GroupTheory.FiniteAbelian.TypeCount
+import TauCeti.GroupTheory.FiniteAbelian.Hall.Column
 
 /-!
 # Hall polynomials
@@ -40,24 +40,13 @@ elements of the Hall algebras polynomial if every coefficient of every product `
 integer polynomial in `p`. The claim is that every basis vector `u_ν` is such a family, and by
 associativity the polynomial families are closed under products.
 
-* The sum `E_k = ∑_{ν ⊢ k} u_ν` of all classes of size `k` is a polynomial family: the coefficient
-  of `u_λ` in `u_μ E_k` is, by the symmetry of Hall numbers, the number of all subgroups of type
-  `μ` in the group of type `λ`, which is a product of powers of `p` and Gaussian binomial
-  coefficients (`TauCeti.FinAbPGroupClass.natCard_addSubgroup_addEquiv_toGroup`).
-* The elementary classes satisfy `∑_{r ≤ n} (-1)^r p^(r choose 2) u_{(1^r)} E_{n-r} = 0` for
-  `n ≥ 1`. The coefficient of `u_λ` is `∑_r (-1)^r p^(r choose 2) [d, r]_p`, where `d ≥ 1` is the
-  number of parts of `λ`, and this is zero by the `q`-binomial theorem. Solving for the last term,
-  `p^(n choose 2) u_{(1^n)}` is a polynomial family by induction on `n`. An integer polynomial
-  whose value at every prime `p` is divisible by `p^m` is divisible by `X^m`, so `u_{(1^n)}` is a
-  polynomial family too.
+* The class `u_{(1^n)}` of an elementary abelian group is a polynomial family: the coefficient
+  `G^λ_{μ(1^n)}(p)` of `u_λ` in `u_μ u_{(1^n)}` is a product of powers of `p` and Gaussian binomial
+  coefficients at `p` if `λ / μ` is a vertical strip of `n` cells
+  (`TauCeti.hallCoeff_columnClass_eq_prod`), and `0` otherwise.
 * The product of the elementary classes along the columns of `ν` is `u_ν` plus classes strictly
   dominated by `ν` (`TauCeti.elementaryProduct_unitriangular`), with coefficients that are
   integer polynomials in `p`. So `u_ν` is a polynomial family, by induction on the dominance order.
-
-The usual proof uses an explicit formula for the Hall numbers `G^λ_{μ(1^m)}(p)` instead of the
-first two steps. In terms of symmetric functions, `u_{(1^n)}` corresponds to
-`p^(-(n choose 2)) e_n` and `E_k` to `h_k`, and the relation in the second step is
-`∑_r (-1)^r e_r h_{n-r} = 0`.
 
 ## References
 
@@ -71,7 +60,7 @@ public section
 
 namespace TauCeti
 
-open Finsupp Polynomial FinAbPGroupClass
+open Finsupp Polynomial FinAbPGroupClass YoungDiagram
 
 /-! ### Functions of a prime given by an integer polynomial -/
 
@@ -83,36 +72,30 @@ private theorem mem_primeValues {a : Nat.Primes → ℤ} :
     a ∈ primeValues ↔ ∃ g : ℤ[X], ∀ p : Nat.Primes, g.eval ((p : ℕ) : ℤ) = a p := by
   simp [primeValues, funext_iff]
 
-/-- An integer function of `p` whose product with `p ^ n` is given by an integer polynomial is
-itself given by an integer polynomial. -/
-private theorem mem_primeValues_of_pow_mul {n : ℕ} {a : Nat.Primes → ℤ}
-    (h : (fun p : Nat.Primes ↦ ((p : ℕ) : ℤ) ^ n * a p) ∈ primeValues) : a ∈ primeValues := by
-  obtain ⟨g, hg⟩ := mem_primeValues.1 h
-  obtain ⟨f, rfl⟩ := X_pow_dvd_iff_forall_prime_pow_dvd_eval.2
-    fun p hp ↦ ⟨a ⟨p, hp⟩, hg ⟨p, hp⟩⟩
-  refine mem_primeValues.2 ⟨f, fun p ↦ mul_left_cancel₀
-    (pow_ne_zero n (Nat.cast_ne_zero.2 p.property.ne_zero)) ?_⟩
-  simpa using hg p
+/-- Gaussian binomial coefficients at a natural number commute with the cast to the integers. -/
+private theorem natCast_gaussianBinomial (q n k : ℕ) :
+    ((gaussianBinomial q n k : ℕ) : ℤ) = gaussianBinomial (q : ℤ) n k := by
+  simpa only [eq_natCast] using map_gaussianBinomial (Nat.castRingHom ℤ) q n k
 
-/-- The number of subgroups of type `ν` in the group of type `λ` is an integer polynomial in the
-prime. -/
-private theorem natCard_addSubgroup_mem_primeValues (L N : FinAbPGroupClass) :
-    (fun p : Nat.Primes ↦
-      (Nat.card {H : AddSubgroup (toGroup p L) // Nonempty (H ≃+ toGroup p N)} : ℤ)) ∈
-        primeValues := by
-  simp only [fun p : Nat.Primes ↦ natCard_addSubgroup_addEquiv_toGroup p.property L N le_rfl,
-    Nat.cast_prod, Nat.cast_mul, Nat.cast_pow]
-  refine mem_primeValues.2 ⟨∏ i ∈ Finset.range ((YoungDiagram.ofPartition N.2).rowLen 0),
-    X ^ (((YoungDiagram.ofPartition L.2).colLen i - (YoungDiagram.ofPartition N.2).colLen i) *
-      (YoungDiagram.ofPartition N.2).colLen (i + 1)) *
-    gaussianBinomial X
-      ((YoungDiagram.ofPartition L.2).colLen i - (YoungDiagram.ofPartition N.2).colLen (i + 1))
-      ((YoungDiagram.ofPartition N.2).colLen i - (YoungDiagram.ofPartition N.2).colLen (i + 1)),
-    fun p ↦ ?_⟩
-  rw [eval_prod]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [eval_mul, eval_pow, eval_X, ← coe_evalRingHom, map_gaussianBinomial, coe_evalRingHom, eval_X]
-  exact congrArg _ (map_gaussianBinomial (Nat.castRingHom ℤ) (p : ℕ) _ _).symm
+/-- The Hall coefficient `G^λ_{μ(1^n)}(p)` is an integer polynomial in the prime `p`. -/
+private theorem hallCoeff_columnClass_mem_primeValues (L mu : FinAbPGroupClass) (n : ℕ) :
+    (fun p : Nat.Primes ↦ (hallCoeff p L mu (columnClass n) : ℤ)) ∈ primeValues := by
+  by_cases h : (ofPartition L.2).IsVerticalStrip (ofPartition mu.2) ∧ L.1 = mu.1 + n
+  swap
+  · have h0 (p : Nat.Primes) : hallCoeff p L mu (columnClass n) = 0 :=
+      Nat.eq_zero_of_not_pos ((hallCoeff_columnClass_pos_iff p.property L mu n).not.2 h)
+    simp only [h0, Nat.cast_zero]
+    exact zero_mem _
+  simp only [fun p : Nat.Primes ↦ hallCoeff_columnClass_eq_prod p.property h.1 h.2 le_rfl,
+    Nat.cast_prod, Nat.cast_mul, Nat.cast_pow, natCast_gaussianBinomial]
+  refine mem_primeValues.2 ⟨∏ j ∈ Finset.range ((ofPartition L.2).rowLen 0),
+    X ^ (((ofPartition L.2).colLen (j + 1) - ∑ i ∈ Finset.Ico (j + 1) ((ofPartition L.2).rowLen 0),
+        ((ofPartition L.2).colLen i - (ofPartition mu.2).colLen i)) *
+      ((ofPartition L.2).colLen j - (ofPartition mu.2).colLen j)) *
+    gaussianBinomial X ((ofPartition L.2).colLen j - (ofPartition L.2).colLen (j + 1))
+      ((ofPartition L.2).colLen j - (ofPartition mu.2).colLen j), fun p ↦ ?_⟩
+  simp only [← coe_evalRingHom, map_prod, map_mul, map_pow, map_gaussianBinomial]
+  simp only [coe_evalRingHom, eval_X]
 
 /-! ### Multiplication by a family of elements of the Hall algebras -/
 
@@ -186,12 +169,6 @@ private theorem sub (hy : IsPolynomialFamily y) (hz : IsPolynomialFamily z) :
   intro mu L
   simpa only [map_sub, sub_apply, Pi.sub_def] using sub_mem (hy mu L) (hz mu L)
 
-/-- A power of `p` can be divided out of a polynomial family. -/
-private theorem of_pow_smul {n : ℕ}
-    (h : IsPolynomialFamily fun p ↦ ((p : ℕ) : ℤ) ^ n • y p) : IsPolynomialFamily y :=
-  fun mu L ↦ mem_primeValues_of_pow_mul (n := n) <| by
-    simpa only [map_smul, smul_apply, smul_eq_mul] using h mu L
-
 /-- The unit `u_∅` is a polynomial family. -/
 private theorem unit : IsPolynomialFamily fun _ ↦ single 0 1 := by
   intro mu L
@@ -200,103 +177,14 @@ private theorem unit : IsPolynomialFamily fun _ ↦ single 0 1 := by
 
 end IsPolynomialFamily
 
-/-! ### The sum of all classes of a given size -/
-
-/-- The sum `∑_{ν ⊢ k} u_ν` of all classes of size `k`. -/
-private noncomputable def sizeSum (k : ℕ) : FinAbPGroupClass →₀ ℤ :=
-  ∑ nu : Nat.Partition k, single ⟨k, nu⟩ 1
-
-/-- The coefficient of `u_λ` in `u_μ ∑_{ν ⊢ k} u_ν` is the number of subgroups of type `μ` of the
-group of type `λ` if `|λ| = k + |μ|`, and `0` otherwise. -/
-private theorem hallMul_single_sizeSum_apply {p : ℕ} (hp : p.Prime) (k : ℕ)
-    (mu L : FinAbPGroupClass) :
-    hallMul p (single mu 1) (sizeSum k) L = if L.1 = k + mu.1 then
-      (Nat.card {H : AddSubgroup (toGroup p L) // Nonempty (H ≃+ toGroup p mu)} : ℤ) else 0 := by
-  have : NeZero p := ⟨hp.ne_zero⟩
-  simp only [sizeSum, map_sum, _root_.sum_apply, hallMul_single_single_apply hp.one_lt, one_mul,
-    hallCoeff_comm p L mu]
-  split_ifs with h
-  · rw [← sum_hallCoeff_eq_natCard_addSubgroup hp L mu h, Nat.cast_sum]
-  · refine Finset.sum_eq_zero fun nu _ ↦ Nat.cast_eq_zero.2 (by_contra fun h' ↦ h ?_)
-    exact fst_eq_add_of_hallCoeff_ne_zero hp.one_lt h'
-
-/-- The sums of all classes of a given size form a polynomial family. -/
-private theorem isPolynomialFamily_sizeSum (k : ℕ) : IsPolynomialFamily fun _ ↦ sizeSum k := by
-  intro mu L
-  simp only [fun p : Nat.Primes ↦ hallMul_single_sizeSum_apply p.property k mu L]
-  split_ifs
-  · exact natCard_addSubgroup_mem_primeValues L mu
-  · exact zero_mem _
-
-/-- The alternating sum of the numbers of elementary abelian subgroups `R`, weighted by the values
-`(-1) ^ r p ^ (r choose 2)` of the Möbius function, vanishes for a nontrivial group. In the Hall
-algebra this says that `∑_{r ≤ n} (-1) ^ r p ^ (r choose 2) u_{(1^r)} ∑_{ν ⊢ n - r} u_ν = 0` for
-`n ≥ 1`. -/
-private theorem sum_smul_hallMul_columnClass_sizeSum {p : ℕ} (hp : p.Prime) {n : ℕ} (hn : n ≠ 0) :
-    ∑ r ∈ Finset.range (n + 1), ((-1) ^ r * (p : ℤ) ^ r.choose 2) •
-      hallMul p (single (columnClass r) 1) (sizeSum (n - r)) = 0 := by
-  ext L
-  simp only [_root_.sum_apply, smul_apply, smul_eq_mul, hallMul_single_sizeSum_apply hp,
-    fst_columnClass, _root_.zero_apply]
-  by_cases hL : L.1 = n
-  swap
-  · refine Finset.sum_eq_zero fun r hr ↦ ?_
-    rw [ite_eq_right (by have := Finset.mem_range.1 hr; omega), mul_zero]
-  set d := Multiset.card L.2.parts
-  have hd : d ≤ n := L.2.card_parts_le.trans_eq hL
-  have hd0 : d ≠ 0 := by
-    intro h
-    rw [Multiset.card_eq_zero] at h
-    exact hn (by rw [← hL, ← L.2.parts_sum, h, Multiset.sum_zero])
-  -- The subgroups of type `(1^r)` number `[d, r]_p`, which vanishes for `r > d`.
-  have hterm : ∀ r ∈ Finset.range (n + 1), (-1) ^ r * (p : ℤ) ^ r.choose 2 *
-      (if L.1 = n - r + r then (Nat.card {H : AddSubgroup (toGroup p L) //
-        Nonempty (H ≃+ toGroup p (columnClass r))} : ℤ) else 0) =
-      (p : ℤ) ^ r.choose 2 * gaussianBinomial (p : ℤ) d r * (-1) ^ r := by
-    intro r hr
-    rw [ite_eq_left (by have := Finset.mem_range.1 hr; omega), columnClass_def,
-      natCard_addSubgroup_addEquiv_toGroup_ones hp L r,
-      show ((gaussianBinomial p d r : ℕ) : ℤ) = gaussianBinomial (p : ℤ) d r from
-        map_gaussianBinomial (Nat.castRingHom ℤ) p d r]
-    ring
-  rw [Finset.sum_congr rfl hterm, ← Finset.sum_subset
-    (Finset.range_subset_range.2 (Nat.succ_le_succ hd)),
-    ← prod_one_add_pow_mul_eq_sum_gaussianBinomial]
-  · exact Finset.prod_eq_zero (Finset.mem_range.2 (Nat.pos_of_ne_zero hd0)) (by simp)
-  · intro r _ hr
-    rw [gaussianBinomial_eq_zero_of_lt _ (by simpa using hr)]
-    simp
-
 /-! ### Elementary classes, column products and all classes -/
 
 /-- The elementary class `u_{(1^n)}` is a polynomial family. -/
 private theorem isPolynomialFamily_columnClass (n : ℕ) :
     IsPolynomialFamily fun _ ↦ single (columnClass n) 1 := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-  rcases eq_or_ne n 0 with rfl | hn
-  · simpa using IsPolynomialFamily.unit
-  refine IsPolynomialFamily.of_pow_smul (n := n.choose 2) ?_
-  -- Solve the relation between the elementary classes and the sums of all classes for `u_{(1^n)}`.
-  have h0 : sizeSum 0 = single 0 1 := by
-    rw [sizeSum, Fintype.sum_unique, (eq_zero_iff (A := ⟨0, default⟩)).2 rfl]
-  have hsolve (p : Nat.Primes) : ((p : ℕ) : ℤ) ^ n.choose 2 • single (columnClass n) (1 : ℤ) =
-      ∑ r ∈ Finset.range n, (-(-1) ^ n * (-1) ^ r * ((p : ℕ) : ℤ) ^ r.choose 2) •
-        hallMul p (single (columnClass r) 1) (sizeSum (n - r)) := by
-    have h := sum_smul_hallMul_columnClass_sizeSum p.property hn
-    rw [Finset.sum_range_succ, Nat.sub_self, h0, hallMul_single_zero_right p.property.one_lt,
-      one_smul, add_eq_zero_iff_eq_neg'] at h
-    have h2 := congrArg (((-1 : ℤ) ^ n) • ·) h
-    simp only [smul_smul, ← mul_assoc, ← mul_pow, neg_mul_neg, one_mul, one_pow] at h2
-    rw [h2]
-    simp only [Finset.smul_sum, smul_neg, smul_smul, neg_mul, neg_smul, Finset.sum_neg_distrib,
-      mul_assoc]
-  simp only [hsolve]
-  refine IsPolynomialFamily.sum (Finset.range n)
-    (a := fun r p ↦ -(-1) ^ n * (-1) ^ r * ((p : ℕ) : ℤ) ^ r.choose 2)
-    (y := fun r p ↦ hallMul p (single (columnClass r) 1) (sizeSum (n - r))) (fun r _ ↦ ?_)
-    fun r hr _ ↦ (ih r (Finset.mem_range.1 hr)).mul (isPolynomialFamily_sizeSum _)
-  exact mem_primeValues.2 ⟨C (-(-1) ^ n * (-1) ^ r) * X ^ r.choose 2, by simp⟩
+  intro mu L
+  simpa only [fun p : Nat.Primes ↦ hallMul_single_single_apply p.property.one_lt, one_mul] using
+    hallCoeff_columnClass_mem_primeValues L mu n
 
 /-- The column products of a class form a polynomial family. -/
 private theorem isPolynomialFamily_elementaryProduct (A : FinAbPGroupClass) :
@@ -314,21 +202,13 @@ private theorem single_eq_elementaryProduct_sub {p : ℕ} (hp : p.Prime) {n : �
     (nu : Nat.Partition n) :
     single ⟨n, nu⟩ 1 = elementaryProduct p ⟨n, nu⟩ -
       ∑ β ∈ Finset.univ.erase nu, elementaryProduct p ⟨n, nu⟩ ⟨n, β⟩ • single ⟨n, β⟩ (1 : ℤ) := by
-  classical
   obtain ⟨hone, hdom⟩ := elementaryProduct_unitriangular hp ⟨n, nu⟩
   have hsum : elementaryProduct p ⟨n, nu⟩ =
       ∑ β : Nat.Partition n, elementaryProduct p ⟨n, nu⟩ ⟨n, β⟩ • single ⟨n, β⟩ (1 : ℤ) := by
-    ext ⟨m, L⟩
-    by_cases hL : elementaryProduct p ⟨n, nu⟩ ⟨m, L⟩ = 0
-    · rw [hL, _root_.sum_apply]
-      refine (Finset.sum_eq_zero fun β _ ↦ ?_).symm
-      rw [smul_apply, single_apply]
-      split_ifs with h
-      · rw [← h, hL, zero_smul]
-      · rw [smul_zero]
-    · obtain ⟨h, -⟩ := hdom _ hL
-      obtain rfl : m = n := h
-      simp [_root_.sum_apply, single_apply]
+    ext L
+    simp only [smul_single_one]
+    rw [sum_single_partition_apply n (elementaryProduct p ⟨n, nu⟩) L, eq_comm, ite_eq_left_iff]
+    exact fun h ↦ (by_contra fun h' ↦ h (hdom L h').1 : elementaryProduct p ⟨n, nu⟩ L = 0).symm
   rw [eq_sub_iff_add_eq]
   conv_rhs => rw [hsum, ← Finset.add_sum_erase _ _ (Finset.mem_univ nu), hone, one_smul]
 
