@@ -55,6 +55,8 @@ idempotents, and crossings, or the size-only result when only the matrix dimensi
 
 public section
 
+open Sym (content)
+
 noncomputable section
 
 open scoped TensorProduct
@@ -65,7 +67,7 @@ namespace TauCeti.KLR.QuiverHeckeAlgebra
 
 open BraidGroup
 
-variable {I k : Type*} [DecidableEq I] {n m : ℕ} {β ν : I →₀ ℕ}
+variable {I k : Type*} {n m : ℕ} {β ν : I →₀ ℕ}
 
 /-- The inversions of a shuffle of a concatenation exchange only disconnected colours. -/
 private theorem cartan_eq_zero_of_shuffle_inversion
@@ -75,12 +77,15 @@ private theorem cartan_eq_zero_of_shuffle_inversion
     {i : Fin n → I} {j : Fin m → I} (hi : content i = β) (hj : content j = ν)
     {a b : Fin (n + m)} (hab : a < b) (hinv : u b < u a) :
     A.cartan (Fin.append i j a) (Fin.append i j b) = 0 := by
+  classical
   obtain ⟨a, b, rfl, rfl⟩ :=
     exists_castAdd_natAdd_of_isMinimalCosetRep_blockParabolicSet hu hab hinv
   rw [Fin.append_left, Fin.append_right]
   exact h _ (by simp [← hi, support_content]) _ (by simp [← hj, support_content])
 
 /-! ### Rows of shuffle crossings -/
+
+variable [DecidableEq I]
 
 section Rows
 

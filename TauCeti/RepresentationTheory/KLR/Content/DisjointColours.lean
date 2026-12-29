@@ -45,13 +45,15 @@ strands, although `e(αᵢ, αᵢ)` is the unit of `R(2αᵢ)`.
 
 public section
 
+open Sym (content)
+
 noncomputable section
 
 open scoped TensorProduct
 
 namespace TauCeti.KLR.QuiverHeckeAlgebra
 
-variable {I k : Type*} [DecidableEq I] {n m : ℕ} {β ν : I →₀ ℕ}
+variable {I k : Type*} {n m : ℕ} {β ν : I →₀ ℕ}
 
 /-! ### Concatenated sequences of disjoint contents -/
 
@@ -60,6 +62,7 @@ the support of `β` are the first `n`. -/
 theorem append_mem_support_iff (hβν : Disjoint β.support ν.support) {i : Fin n → I}
     {j : Fin m → I} (hi : content i = β) (hj : content j = ν) (x : Fin (n + m)) :
     Fin.append i j x ∈ β.support ↔ (x : ℕ) < n := by
+  classical
   subst hi hj
   induction x using Fin.addCases with
   | left x => simp [support_content]
@@ -84,7 +87,7 @@ theorem eq_of_append_comp_symm_eq (hβν : Disjoint β.support ν.support)
 
 /-! ### Idempotents and crossings for disjoint contents -/
 
-variable [Fintype I] [CommRing k] {A : SymmetrizableDatum I} {P : Parameters A k}
+variable [DecidableEq I] [Fintype I] [CommRing k] {A : SymmetrizableDatum I} {P : Parameters A k}
 
 open scoped Classical in
 /-- **The shuffled idempotents decompose `e(β + ν)`.** For contents `β` and `ν` of heights `n` and
