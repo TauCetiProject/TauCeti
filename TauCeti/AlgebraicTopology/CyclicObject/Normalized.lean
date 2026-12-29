@@ -41,8 +41,9 @@ positive positions. Moreover `T s` has degenerate values, so on the normalized c
 
 * `TauCeti.CyclicObject.degeneraciesVanish_cyclicNorm_extraDegeneracy_one_sub_cyclicOperator_comp`:
   `B` descends to the quotient by the degenerate chains.
-* `TauCeti.CyclicObject.normalizedMixedComplex_B`: the operator `B` of the normalized mixed complex
-  is `s N`.
+* `TauCeti.CyclicObject.normalizedMixedComplex_d`, `TauCeti.CyclicObject.normalizedMixedComplex_B`:
+  the differential of the normalized mixed complex is that of the normalized Moore complex, and its
+  operator `B` is `s N`.
 * `TauCeti.CyclicObject.quasiIso_normalizedMixedComplexπ`: the projection is a quasi-isomorphism.
 
 ## References
@@ -138,6 +139,8 @@ lemma normalizedRetract_r_f (n : ℕ) : X.normalizedRetract.r.f n =
     (normalizedMooreComplexRetract X.toSimplicial).r.f n :=
   (congrArg (· ≫ _) (X.hochschildComplexIso_hom_f n)).trans (Category.id_comp _)
 
+-- The inclusion and the projection of the extended retract are the extensions of those of
+-- `normalizedRetract` by definition.
 private lemma map_normalizedRetract_r_f (n : ℕ) :
     (X.normalizedRetract.map (ComplexShape.Embedding.extendFunctor e A)).r.f n =
       (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)).hom ≫
@@ -193,6 +196,22 @@ complex. -/
 noncomputable def normalizedMixedComplexXIso (n : ℕ) : X.normalizedMixedComplex.complex.X n ≅
     ((normalizedMooreComplex A).obj X.toSimplicial).X n :=
   ((normalizedMooreComplex A).obj X.toSimplicial).extendXIso e (embeddingDownNatDownInt_f n)
+
+/-- The normalized mixed complex vanishes in negative degrees. -/
+lemma isZero_normalizedMixedComplex_X_of_neg {i : ℤ} (hi : i < 0) :
+    IsZero (X.normalizedMixedComplex.complex.X i) := by
+  rw [normalizedMixedComplex_complex]
+  exact isZero_extend_embeddingDownNatDownInt_X _ hi
+
+/-- In natural degrees, the differential of the normalized mixed complex is that of the normalized
+Moore complex. -/
+lemma normalizedMixedComplex_d (n : ℕ) :
+    X.normalizedMixedComplex.complex.d (n + 1 : ℕ) n =
+      (X.normalizedMixedComplexXIso (n + 1)).hom ≫
+        ((normalizedMooreComplex A).obj X.toSimplicial).d (n + 1) n ≫
+          (X.normalizedMixedComplexXIso n).inv :=
+  -- `normalizedMixedComplexXIso` is by definition the isomorphism `extendXIso`.
+  extend_d_eq _ e _ _
 
 /-- In natural degrees, the operator `B` of the normalized mixed complex is `s N`, on
 representatives in the normalized Moore complex. -/
@@ -282,6 +301,27 @@ lemma normalizedMixedComplexπ_naturality (f : X ⟶ Y) :
     X.normalizedMixedComplexπ ≫ normalizedMixedComplexMap f =
       mixedComplexMap f ≫ Y.normalizedMixedComplexπ :=
   normalizedMixedComplexπ_desc ..
+
+/-- In natural degrees, the morphism of normalized mixed complexes induced by a morphism of cyclic
+objects is the induced morphism of normalized Moore complexes. -/
+@[simp]
+lemma normalizedMixedComplexMap_hom_f (f : X ⟶ Y) (n : ℕ) :
+    (normalizedMixedComplexMap f).hom.f n =
+      (X.normalizedMixedComplexXIso n).hom ≫
+        ((normalizedMooreComplex A).map f.toSimplicial).f n ≫
+          (Y.normalizedMixedComplexXIso n).inv := by
+  have h := congr(($(normalizedMixedComplexπ_naturality f)).hom.f n)
+  have h' : f.toSimplicial.app (.op (.mk n)) ≫ Y.normalizedRetract.r.f n =
+      X.normalizedRetract.r.f n ≫ ((normalizedMooreComplex A).map f.toSimplicial).f n := by
+    rw [normalizedRetract_r_f, normalizedRetract_r_f, normalizedMooreComplexRetract_r,
+      normalizedMooreComplexRetract_r]
+    -- the maps in Mathlib's naturality are by definition the values of the two functors on `f`
+    exact congr(($(PInftyToNormalizedMooreComplex_naturality f.toSimplicial)).f n)
+  simp only [MixedComplex.comp_hom, comp_f, normalizedMixedComplexπ_hom_f, mixedComplexMap_hom,
+    extendMap_f _ e (embeddingDownNatDownInt_f n), PrecyclicObject.hochschildComplexMap_f,
+    toPrecyclicMap_app, Category.assoc, Iso.inv_hom_id_assoc, Iso.cancel_iso_hom_left,
+    reassoc_of% h'] at h
+  rwa [cancel_epi, Iso.inv_comp_eq] at h
 
 @[simp]
 lemma normalizedMixedComplexMap_id :

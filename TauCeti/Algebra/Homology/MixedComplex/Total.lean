@@ -84,9 +84,12 @@ noncomputable def total : MixedComplex C where
   complex := HomologicalComplex₂.total M.complex (ComplexShape.down ℤ)
   B n m := HomologicalComplex₂.totalDesc M.complex fun p q _ ↦
     (M.B p (p + 1)).f q ≫ HomologicalComplex₂.ιTotalOrZero M.complex _ (p + 1) q m
-  shape_B n m h := by exact M.totalB_eq_zero n m h
-  B_B n m l := by
+  shape_B n m h := by
     -- `totalB` is by definition the operator given in the field `B`.
+    change M.totalB n m = 0
+    exact M.totalB_eq_zero n m h
+  B_B n m l := by
+    -- as above
     change M.totalB n m ≫ M.totalB m l = 0
     by_cases hm : n + 1 = m
     · by_cases hl : m + 1 = l
@@ -102,22 +105,24 @@ noncomputable def total : MixedComplex C where
     change _ ≫ M.totalB (n - 1) n + M.totalB n (n + 1) ≫ _ = 0
     refine total.hom_ext _ fun p q hpq ↦ ?_
     have hpq' : p + q = n := hpq
-    rw [Preadditive.comp_add, comp_zero,
-      ιTotal_total_d_down_assoc M.complex p q n (p - 1) (q - 1) (n - 1) hpq (by omega)
-        (by omega) (by omega),
-      M.ιTotal_totalB_assoc p q n (p + 1) (n + 1) hpq rfl (by omega),
-      ιTotal_total_d_down M.complex (p + 1) q (n + 1) p (q - 1) n _ rfl (by omega) rfl,
-      Preadditive.add_comp, Category.assoc, Linear.units_smul_comp, Category.assoc,
-      M.ιTotal_totalB (p - 1) q (n - 1) p n _ (by omega) hpq',
-      M.ιTotal_totalB p (q - 1) (n - 1) (p + 1) n _ rfl (by omega),
-      Preadditive.comp_add, Linear.comp_units_smul, Int.negOnePow_succ]
-    -- the terms without `d` cancel by `b B + B b = 0` in `M`, and those with `d` because `B` is a
-    -- chain map
+    -- the terms without `d` cancel by `b B + B b = 0` in `M`
     have h₁ := congr(($(M.d_B_add_B_d p)).f q ≫
       HomologicalComplex₂.ιTotal M.complex (ComplexShape.down ℤ) p q n hpq)
     simp only [add_f_apply, comp_f, zero_f, Preadditive.add_comp, Category.assoc, zero_comp] at h₁
-    rw [← (M.B p (p + 1)).comm_assoc, Units.neg_smul, add_add_add_comm, h₁, zero_add,
-      add_neg_cancel]
+    -- and those with `d` because `B` is a chain map
+    have h₂ := (M.B p (p + 1)).comm_assoc q (q - 1)
+      (HomologicalComplex₂.ιTotal M.complex (ComplexShape.down ℤ) (p + 1) (q - 1) n
+        (by simp; omega))
+    simp only [Preadditive.comp_add, Preadditive.add_comp, Category.assoc, comp_zero,
+      Linear.units_smul_comp, Linear.comp_units_smul, Int.negOnePow_succ, Units.neg_smul,
+      Preadditive.comp_neg,
+      ιTotal_total_d_down_assoc M.complex p q n (p - 1) (q - 1) (n - 1) hpq (by omega)
+        (by omega) (by omega),
+      ιTotal_total_d_down M.complex (p + 1) q (n + 1) p (q - 1) n (by omega) rfl (by omega) rfl,
+      M.ιTotal_totalB_assoc p q n (p + 1) (n + 1) hpq rfl (by omega),
+      M.ιTotal_totalB (p - 1) q (n - 1) p n (by omega) (by omega) hpq',
+      M.ιTotal_totalB p (q - 1) (n - 1) (p + 1) n (by omega) rfl (by omega), h₂]
+    grind
 
 /-- The complex underlying the total mixed complex is the total complex of the bicomplex. -/
 @[simp]

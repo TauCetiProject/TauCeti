@@ -292,9 +292,8 @@ def ofRetract : MixedComplex C where
   shape_B i j hij := by rw [M.shape_B i j hij, zero_comp, comp_zero]
   B_B i j l := by simp only [Category.assoc, h, B_B_assoc, zero_comp, comp_zero]
   d_B_add_B_d i := by
-    rw [← r.i.comm_assoc, Category.assoc, Category.assoc, r.r.comm, ← Preadditive.comp_add,
-      ← Category.assoc (M.complex.d _ _), ← Category.assoc (M.B _ _), ← Preadditive.add_comp,
-      M.d_B_add_B_d, zero_comp, comp_zero]
+    simpa [Preadditive.comp_add, Preadditive.add_comp] using
+      congr(r.i.f i ≫ $(M.d_B_add_B_d i) ≫ r.r.f i)
 
 /-- The projection of `M` onto the mixed complex `M.ofRetract r h`. -/
 @[simps]

@@ -80,17 +80,7 @@ lemma mapHochschildComplexIso_hom_naturality {X Y : CyclicObject C} (f : X ⟶ Y
       (X.mapHochschildComplexIso F).hom ≫
         PrecyclicObject.hochschildComplexMap (X := (X.map F).toPrecyclic)
           (Y := (Y.map F).toPrecyclic) (toPrecyclicMap (((whiskering C D).obj F).map f)) := by
-  have h := (alternatingFaceMapComplexCompMapHomologicalComplexIso F).hom.naturality_assoc
-    f.toSimplicial (Y.map F).hochschildComplexIso.inv
-  have h' := hochschildComplexIso_hom_naturality (X := X.map F) (Y := Y.map F)
-    (((whiskering C D).obj F).map f)
-  rw [← Iso.eq_comp_inv] at h'
-  simp only [mapHochschildComplexIso, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
-    Iso.symm_hom, Category.assoc]
-  rw [← Functor.map_comp_assoc, hochschildComplexIso_hom_naturality, Functor.map_comp_assoc, h']
-  simp only [Category.assoc, Iso.inv_hom_id_assoc]
-  simp only [Functor.comp_map] at h
-  rw [h]
+  ext n
   simp
 
 variable [HasZeroObject C] [HasZeroObject D]
