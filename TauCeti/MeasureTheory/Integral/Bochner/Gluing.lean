@@ -37,6 +37,17 @@ sets exhausting time and sample space, on which an increasing process is integra
 ## References
 
 * M. Métivier, *Semimartingales: a Course on Stochastic Processes*, de Gruyter, 1982, §15.
+
+## Provenance
+
+The name and the form of the statement of `TauCeti.exists_forall_setIntegral_eq_of_monotone` follow
+`MeasureTheory.exists_forall_setIntegral_eq_of_monotone` in brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/Compensator/Banach.lean` by Rémy Degenne. The hypotheses are weaker here and the
+proof is different: that file sums the functions over the disjointed sets, whereas here the result
+is deduced from the gluing of a countable family of functions which agree almost everywhere on
+overlaps.
 -/
 
 public section
@@ -74,20 +85,22 @@ theorem exists_stronglyMeasurable_forall_ae_eq_restrict_of_forall_setIntegral_eq
 /-- **Gluing bounded functions with consistent integrals.** Let `R i` be countably many measurable
 sets and `g i` functions integrable on `R i` and bounded by `C` almost everywhere on `R i`, such
 that `g i` and `g j` have the same integral over every measurable subset of `R i ∩ R j` of finite
-measure. There is one strongly measurable function, bounded by `C` everywhere, which has the
-integrals of `g i` over all the subsets of `R i`, measurable or not and of finite measure or not,
-for every `i`. The sets `R i` may have infinite measure, and the space `E` need not be complete. -/
+measure. There is one strongly measurable function, bounded by `C` everywhere and integrable on
+every `R i`, which has the integrals of `g i` over all the subsets of `R i`, measurable or not and
+of finite measure or not, for every `i`. The sets `R i` may have infinite measure, and the space `E`
+need not be complete. -/
 theorem exists_forall_setIntegral_eq_of_norm_le {ι : Type*} [Countable ι] {R : ι → Set α}
     (hR : ∀ i, MeasurableSet (R i)) {g : ι → α → E}
     (hg : ∀ i, IntegrableOn (g i) (R i) μ) {C : ℝ} (hC : 0 ≤ C)
     (hgC : ∀ i, ∀ᵐ x ∂μ.restrict (R i), ‖g i x‖ ≤ C)
     (h : ∀ i j t, MeasurableSet t → t ⊆ R i ∩ R j → μ t < ∞ →
       ∫ x in t, g i x ∂μ = ∫ x in t, g j x ∂μ) :
-    ∃ g' : α → E, StronglyMeasurable g' ∧ (∀ x, ‖g' x‖ ≤ C) ∧
+    ∃ g' : α → E, StronglyMeasurable g' ∧ (∀ x, ‖g' x‖ ≤ C) ∧ (∀ i, IntegrableOn g' (R i) μ) ∧
       ∀ i t, t ⊆ R i → ∫ x in t, g' x ∂μ = ∫ x in t, g i x ∂μ := by
   by_cases hE : CompleteSpace E
   swap
-  · exact ⟨0, stronglyMeasurable_zero, by simp [hC], by simp [integral_of_not_completeSpace hE]⟩
+  · exact ⟨0, stronglyMeasurable_zero, by simp [hC], fun _ ↦ integrableOn_zero,
+      by simp [integral_of_not_completeSpace hE]⟩
   obtain ⟨f, hfm, hf, -⟩ :=
     exists_stronglyMeasurable_forall_ae_eq_restrict_of_forall_setIntegral_eq hR hg h
   -- The glued function is bounded almost everywhere on the union; truncate it.
@@ -98,8 +111,8 @@ theorem exists_forall_setIntegral_eq_of_norm_le {ι : Type*} [Countable ι] {R :
   have hg'g (i : ι) : g' =ᵐ[μ.restrict (R i)] g i := by
     filter_upwards [ae_restrict_of_ae_restrict_of_subset (subset_iUnion R i) hfg', hf i]
       with x hx hxi using hx.symm.trans hxi
-  exact ⟨g', hg'm, by simpa only [max_eq_left hC] using hg'C, fun i t hti ↦
-    integral_congr_ae (ae_restrict_of_ae_restrict_of_subset hti (hg'g i))⟩
+  exact ⟨g', hg'm, by simpa only [max_eq_left hC] using hg'C, fun i ↦ (hg i).congr (hg'g i).symm,
+    fun i t hti ↦ integral_congr_ae (ae_restrict_of_ae_restrict_of_subset hti (hg'g i))⟩
 
 /-- **Gluing of densities along an increasing sequence.** Let `R n` be an increasing sequence of
 measurable sets of finite measure and `g n` functions almost everywhere strongly measurable on
@@ -119,10 +132,11 @@ theorem exists_forall_setIntegral_eq_of_monotone {R : ℕ → Set α} (hR : ∀ 
     induction n, hjn using Nat.le_induction with
     | base => rfl
     | succ n hjn ih => exact ih.trans (h n t ht (htj.trans (hRmono hjn)))
-  refine exists_forall_setIntegral_eq_of_norm_le hR
-    (fun n ↦ .of_bound (hRfin n).lt_top (hg n) C (hgC n)) hC hgC fun i j t ht hts _ ↦ ?_
-  rcases le_total i j with hij | hij
-  · exact hle i j hij t ht (hts.trans inter_subset_left)
-  · exact (hle j i hij t ht (hts.trans inter_subset_right)).symm
+  obtain ⟨g', hg', hg'C, -, hg'g⟩ := exists_forall_setIntegral_eq_of_norm_le hR
+    (fun n ↦ .of_bound (hRfin n).lt_top (hg n) C (hgC n)) hC hgC fun i j t ht hts _ ↦ by
+      rcases le_total i j with hij | hij
+      · exact hle i j hij t ht (hts.trans inter_subset_left)
+      · exact (hle j i hij t ht (hts.trans inter_subset_right)).symm
+  exact ⟨g', hg', hg'C, hg'g⟩
 
 end TauCeti

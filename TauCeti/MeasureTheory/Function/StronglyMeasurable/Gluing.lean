@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
 public import Mathlib.MeasureTheory.Measure.Restrict
-import Mathlib.MeasureTheory.Function.Piecewise
 import TauCeti.MeasureTheory.Function.Gluing
 
 /-!
@@ -21,10 +20,10 @@ function agrees almost everywhere with `f i` on `S i`, for every `i`.
 
 The codomain is an arbitrary topological space, so this is not a consequence of the corresponding
 statement for measurable functions, `TauCeti.exists_measurable_eq_of_mem_iUnion`. That statement is
-used only to choose the index `i` measurably; the pieces are then assembled along the countable
-partition of the space by the value of this index. Because the glued function only takes values of
-the pieces at the same point, every pointwise property of the pieces passes to it, for instance a
-uniform bound on the norm.
+used only to choose the index `i` measurably; the glued function is then the composition of the
+countable family of the pieces, which is jointly strongly measurable in the index and the point,
+with this choice. Because the glued function only takes values of the pieces at the same point,
+every pointwise property of the pieces passes to it, for instance a uniform bound on the norm.
 
 ## Main results
 
@@ -56,21 +55,16 @@ theorem exists_stronglyMeasurable_eq_of_mem_iUnion (hS : ∀ i, MeasurableSet (S
   have hT : ⋃ o, T o = univ := by
     simp only [T, iUnion_option, Option.elim_none, Option.elim_some, compl_union_self]
   let _ : MeasurableSpace (Option ι) := ⊤
+  have : DiscreteMeasurableSpace (Option ι) := ⟨fun _ ↦ trivial⟩
   obtain ⟨σ, hσm, hσ⟩ := exists_measurable_eq_of_mem_iUnion (S := T) (f := fun o _ ↦ o)
     (Option.forall.2 ⟨(MeasurableSet.iUnion hS).compl, hS⟩) fun _ ↦ measurable_const
   have hσT (x : α) : x ∈ T (σ x) := by
     obtain ⟨o, hxo, ho⟩ := hσ x (hT ▸ mem_univ x)
     exact ho ▸ hxo
-  -- The nonempty fibres of the selected index partition the space.
-  let P : IndexedPartition fun o : range σ ↦ σ ⁻¹' {(o : Option ι)} :=
-    { eq_of_mem := fun hi hj ↦ Subtype.ext (hi.symm.trans hj)
-      some := fun o ↦ o.property.choose
-      some_mem := fun o ↦ o.property.choose_spec
-      index := fun x ↦ ⟨σ x, mem_range_self x⟩
-      mem_index := fun _ ↦ rfl }
-  let g : α → β := P.piecewise fun o ↦ (o : Option ι).elim f₀ f
-  have hgm : StronglyMeasurable g := P.stronglyMeasurable_piecewise (fun _ ↦ hσm trivial)
-    fun o ↦ Option.forall (p := fun o ↦ StronglyMeasurable (o.elim f₀ f)).2 ⟨hf₀, hf⟩ o
+  let g (x : α) : β := (σ x).elim f₀ f x
+  have hgm : StronglyMeasurable g :=
+    (stronglyMeasurable_uncurry_of_countable (u := fun o : Option ι ↦ o.elim f₀ f)
+      (Option.forall.2 ⟨hf₀, hf⟩)).comp_measurable (hσm.prodMk measurable_id)
   have hg (x : α) : ∃ o, x ∈ T o ∧ g x = o.elim f₀ f x := ⟨σ x, hσT x, rfl⟩
   simp only [T, Option.exists, Option.elim_none, Option.elim_some] at hg
   exact ⟨g, hgm, fun x hx ↦ (hg x).resolve_left fun h ↦ h.1 hx, fun x hx ↦

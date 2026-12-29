@@ -50,6 +50,17 @@ where `m` is the whole σ-algebra is allowed.
 * M. Métivier, *Semimartingales: a Course on Stochastic Processes*, de Gruyter, 1982, §15.
 * J. Diestel and J. J. Uhl, Jr., *Vector Measures*, Mathematical Surveys 15, American Mathematical
   Society, 1977, Chapter III.
+
+## Provenance
+
+`TauCeti.HasRNP.exists_forall_setIntegral_eq_of_forall_eNorm_le_of_le` is an abstract form of a step
+in the proof of `ProbabilityTheory.HasFiniteVariation.exists_isStronglyPredictable_density` in
+brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/Compensator/Banach.lean` by Rémy Degenne. That proof takes a density on each set of
+an increasing sequence, for the measure trimmed to the predictable σ-algebra, and glues these
+densities. The proof here is different: it goes through the two theorems above, for a countable
+family of sets.
 -/
 
 public section
@@ -107,14 +118,14 @@ theorem exists_forall_setIntegral_eq_of_forall_hasRNPWith (hR : ∀ i, Measurabl
 sets such that `X` has the Radon–Nikodým property with respect to `μ.restrict (R i)`. Let `ν i` be
 vector measures of finite variation on `R i`, with `‖ν i t‖ₑ ≤ C * μ t` for every measurable
 `t ⊆ R i`, such that `ν i` and `ν j` agree on the measurable subsets of `R i ∩ R j` of finite
-`μ`-measure. There is one strongly measurable function, with norm at most `C` everywhere, whose
-integral over every measurable `t ⊆ R i` is `ν i t`. If `μ (R i)` is finite, then the variation of
-`ν i` on `R i` is automatically finite. -/
+`μ`-measure. There is one strongly measurable function, with norm at most `C` everywhere and
+integrable on every `R i`, whose integral over every measurable `t ⊆ R i` is `ν i t`. If `μ (R i)`
+is finite, then the variation of `ν i` on `R i` is automatically finite. -/
 theorem exists_forall_setIntegral_eq_of_forall_eNorm_le (hR : ∀ i, MeasurableSet (R i))
     (hX : ∀ i, HasRNPWith X (μ.restrict (R i))) (hfin : ∀ i, (ν i).variation (R i) ≠ ∞) {C : ℝ≥0}
     (hνC : ∀ i t, MeasurableSet t → t ⊆ R i → ‖ν i t‖ₑ ≤ C * μ t)
     (hν : ∀ i j t, MeasurableSet t → t ⊆ R i ∩ R j → μ t < ∞ → ν i t = ν j t) :
-    ∃ g : S → X, StronglyMeasurable g ∧ (∀ x, ‖g x‖ ≤ C) ∧
+    ∃ g : S → X, StronglyMeasurable g ∧ (∀ x, ‖g x‖ ≤ C) ∧ (∀ i, IntegrableOn g (R i) μ) ∧
       ∀ i t, MeasurableSet t → t ⊆ R i → ∫ x in t, g x ∂μ = ν i t := by
   have hle (i : ι) : ((ν i).restrict (R i)).variation ≤ (C : ℝ≥0∞) • μ.restrict (R i) :=
     VectorMeasure.variation_le_of_forall_eNorm_le fun t ht ↦ by
@@ -127,7 +138,7 @@ theorem exists_forall_setIntegral_eq_of_forall_eNorm_le (hR : ∀ i, MeasurableS
   obtain ⟨f, -, hf, hfν⟩ := exists_forall_setIntegral_eq_of_forall_hasRNPWith hR hX hfin hac hν
   by_cases hc : CompleteSpace X
   swap
-  · refine ⟨0, stronglyMeasurable_zero, by simp, fun i t ht hti ↦ ?_⟩
+  · refine ⟨0, stronglyMeasurable_zero, by simp, fun _ ↦ integrableOn_zero, fun i t ht hti ↦ ?_⟩
     rw [← hfν i t ht hti, integral_of_not_completeSpace hc, integral_of_not_completeSpace hc]
   -- The domination bounds the common density almost everywhere on every `R i`.
   have hfC (i : ι) : ∀ᵐ x ∂μ.restrict (R i), ‖f x‖ ≤ C := by
@@ -138,9 +149,9 @@ theorem exists_forall_setIntegral_eq_of_forall_eNorm_le (hR : ∀ i, MeasurableS
     filter_upwards [(Measure.variation_withDensityᵥ_le_smul_iff (hf i)).1 (hνf ▸ hle i)]
       with x hx using by exact_mod_cast hx
   -- Gluing the constant family `f` replaces it by a function bounded everywhere.
-  obtain ⟨g, hg, hgC, hgf⟩ := exists_forall_setIntegral_eq_of_norm_le hR hf C.coe_nonneg hfC
+  obtain ⟨g, hg, hgC, hgi, hgf⟩ := exists_forall_setIntegral_eq_of_norm_le hR hf C.coe_nonneg hfC
     fun _ _ _ _ _ _ ↦ rfl
-  exact ⟨g, hg, hgC, fun i t ht hti ↦ (hgf i t hti).trans (hfν i t ht hti)⟩
+  exact ⟨g, hg, hgC, hgi, fun i t ht hti ↦ (hgf i t hti).trans (hfν i t ht hti)⟩
 
 end Measure
 
@@ -170,7 +181,7 @@ theorem HasRNP.exists_forall_setIntegral_eq_of_forall_eNorm_le_of_le (hX : HasRN
   have hfin (i : ι) : (ν i).variation (R i) ≠ ∞ :=
     ((VectorMeasure.variation_apply_le_of_forall_eNorm_le (m := (C : ℝ≥0∞) • μ.trim hm) (hR i)
       (hνC' i)).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top (hRfin' i).lt_top)).ne
-  obtain ⟨g, hg, hgC, hgν⟩ := @exists_forall_setIntegral_eq_of_forall_eNorm_le
+  obtain ⟨g, hg, hgC, -, hgν⟩ := @exists_forall_setIntegral_eq_of_forall_eNorm_le
     S X ι _ _ _ R m (μ.trim hm) ν hR hX' hfin C hνC' fun i j t ht hts _ ↦ hν i j t ht hts
   exact ⟨g, hg, hgC, fun i t ht hti ↦ (setIntegral_trim hm hg ht).trans (hgν i t ht hti)⟩
 
