@@ -9,11 +9,11 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.InnerProductSpace.Equiangular.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Kneser
 public import TauCeti.Combinatorics.SimpleGraph.TwoGraph
+public import TauCeti.Geometry.Euclidean.SimplexTangent
 
 import TauCeti.Analysis.InnerProductSpace.Equiangular.AbsoluteBound
 import TauCeti.Analysis.InnerProductSpace.Equiangular.Neumann
 import TauCeti.Analysis.InnerProductSpace.Equiangular.RelativeBound
-import TauCeti.Analysis.InnerProductSpace.Projection.Constant
 import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.TwoGraph
 import TauCeti.Data.Set.PowersetCard
 import TauCeti.LinearAlgebra.Eigenspace.Quadratic
@@ -81,28 +81,22 @@ theorem inner_pairVector (s t : Finset (Fin 8)) :
   push_cast
   ring
 
-/-- The hyperplane of `ℝ⁸` of the vectors with coordinate sum zero, the orthogonal complement of
-the all-one vector. -/
-noncomputable abbrev sumZeroHyperplane : Submodule ℝ (EuclideanSpace ℝ (Fin 8)) :=
-  (ℝ ∙ WithLp.toLp 2 (fun _ => (1 : ℝ)))ᗮ
-
 /-- The hyperplane of coordinate sum zero in `ℝ⁸` has dimension `7`. -/
-@[simp]
-theorem finrank_sumZeroHyperplane : finrank ℝ sumZeroHyperplane = 7 := by
-  rw [EuclideanSpace.finrank_orthogonal_span_const, Fintype.card_fin]
+private theorem finrank_simplexTangent_fin_eight : finrank ℝ (simplexTangent (Fin 8)) = 7 := by
+  rw [finrank_simplexTangent, Fintype.card_fin]
 
 /-- For a two-element subset `s`, the coordinates of `pairVector s` add up to `0`. -/
-theorem pairVector_mem_sumZeroHyperplane {s : Finset (Fin 8)} (hs : #s = 2) :
-    pairVector s ∈ sumZeroHyperplane := by
-  rw [Submodule.mem_orthogonal_singleton_iff_inner_right,
-    EuclideanSpace.inner_const_one_left, sum_pairVector, hs]
+theorem pairVector_mem_simplexTangent {s : Finset (Fin 8)} (hs : #s = 2) :
+    pairVector s ∈ simplexTangent (Fin 8) := by
+  rw [mem_simplexTangent, sum_pairVector, hs]
   norm_num
 
 /-- The 28 lines: for each two-element subset `s` of `{0, …, 7}`, the unit vector
-`pairVector s / √24` of the hyperplane of coordinate sum zero in `ℝ⁸`. -/
-noncomputable def twentyEightLines (s : {s : Finset (Fin 8) | #s = 2}) : sumZeroHyperplane :=
+`pairVector s / √24` of the hyperplane of coordinate sum zero in `ℝ⁸`, which is
+`TauCeti.simplexTangent (Fin 8)`. -/
+noncomputable def twentyEightLines (s : {s : Finset (Fin 8) | #s = 2}) : simplexTangent (Fin 8) :=
   ⟨(√24)⁻¹ • pairVector s,
-    sumZeroHyperplane.smul_mem _ (pairVector_mem_sumZeroHyperplane s.property)⟩
+    (simplexTangent (Fin 8)).smul_mem _ (pairVector_mem_simplexTangent s.property)⟩
 
 /-- The vector of `ℝ⁸` underlying the unit vector `twentyEightLines s` is `pairVector s / √24`. -/
 @[simp]
@@ -159,21 +153,22 @@ theorem signGraph_twentyEightLines : signGraph twentyEightLines = kneserGraph (F
 
 /-- The 28 lines attain the absolute bound: `2 n = d (d + 1)` for `n = 28` and `d = 7`. -/
 example : 2 * Fintype.card {s : Finset (Fin 8) | #s = 2} =
-    finrank ℝ sumZeroHyperplane * (finrank ℝ sumZeroHyperplane + 1) := by
-  rw [card_twoSubsets, finrank_sumZeroHyperplane]
+    finrank ℝ (simplexTangent (Fin 8)) * (finrank ℝ (simplexTangent (Fin 8)) + 1) := by
+  rw [card_twoSubsets, finrank_simplexTangent_fin_eight]
 
 /-- As equality in the absolute bound in dimension `d = 7` requires, `(d + 2) α² = 1`. -/
-example : ((finrank ℝ sumZeroHyperplane : ℝ) + 2) * (1 / 3) ^ 2 = 1 :=
+example : ((finrank ℝ (simplexTangent (Fin 8)) : ℝ) + 2) * (1 / 3) ^ 2 = 1 :=
   isEquiangular_twentyEightLines.add_two_mul_sq_eq_one (by norm_num)
-    (by rw [finrank_sumZeroHyperplane]; norm_num)
-    (by rw [card_twoSubsets, finrank_sumZeroHyperplane])
+    (by rw [finrank_simplexTangent_fin_eight]; norm_num)
+    (by rw [card_twoSubsets, finrank_simplexTangent_fin_eight])
 
 /-- The 28 lines in dimension `7` satisfy `n > 2 d`, and, as Neumann's theorem requires,
 `1/α = 3` is an odd integer. -/
-example : 2 * finrank ℝ sumZeroHyperplane < Fintype.card {s : Finset (Fin 8) | #s = 2} ∧
+example : 2 * finrank ℝ (simplexTangent (Fin 8)) < Fintype.card {s : Finset (Fin 8) | #s = 2} ∧
     ∃ m : ℕ, Odd m ∧ m * (1 / 3 : ℝ) = 1 := by
-  have hn : 2 * finrank ℝ sumZeroHyperplane < Fintype.card {s : Finset (Fin 8) | #s = 2} := by
-    rw [card_twoSubsets, finrank_sumZeroHyperplane]
+  have hn : 2 * finrank ℝ (simplexTangent (Fin 8)) <
+      Fintype.card {s : Finset (Fin 8) | #s = 2} := by
+    rw [card_twoSubsets, finrank_simplexTangent_fin_eight]
     norm_num
   exact ⟨hn, isEquiangular_twentyEightLines.exists_odd_mul_eq_one hn⟩
 
@@ -183,17 +178,17 @@ example : 2 * finrank ℝ sumZeroHyperplane < Fintype.card {s : Finset (Fin 8) |
 `α = 1/3`, which follows from equality in the absolute bound. -/
 private theorem card_mul_eq_twentyEightLines :
     (Fintype.card {s : Finset (Fin 8) | #s = 2} : ℝ) *
-        (1 - finrank ℝ sumZeroHyperplane * (1 / 3) ^ 2) =
-      finrank ℝ sumZeroHyperplane * (1 - (1 / 3) ^ 2) :=
+        (1 - finrank ℝ (simplexTangent (Fin 8)) * (1 / 3) ^ 2) =
+      finrank ℝ (simplexTangent (Fin 8)) * (1 - (1 / 3) ^ 2) :=
   isEquiangular_twentyEightLines.card_mul_eq_of_finrank_mul_le_two_mul_card (by norm_num)
-    (by rw [card_twoSubsets, finrank_sumZeroHyperplane])
+    (by rw [card_twoSubsets, finrank_simplexTangent_fin_eight])
 
 /-- The number `ρ = (n - d) / (α d)` of the equality case of the relative bound is `9` for the
 28 lines. -/
 private theorem card_sub_finrank_div_twentyEightLines :
-    ((Fintype.card {s : Finset (Fin 8) | #s = 2} : ℝ) - finrank ℝ sumZeroHyperplane) /
-      (1 / 3 * finrank ℝ sumZeroHyperplane) = 9 := by
-  rw [card_twoSubsets, finrank_sumZeroHyperplane]
+    ((Fintype.card {s : Finset (Fin 8) | #s = 2} : ℝ) - finrank ℝ (simplexTangent (Fin 8))) /
+      (1 / 3 * finrank ℝ (simplexTangent (Fin 8))) = 9 := by
+  rw [card_twoSubsets, finrank_simplexTangent_fin_eight]
   norm_num
 
 /-- The Seidel matrix `S` of the sign graph of the 28 lines satisfies `(S - 9 I) (S + 3 I) = 0`. -/
@@ -215,8 +210,8 @@ example (θ : ℝ) :
 example : finrank ℝ (End.eigenspace ((signGraph twentyEightLines).seidelMatrix ℝ).mulVecLin 9) =
     7 := by
   have h := isEquiangular_twentyEightLines.finrank_eigenspace_seidelMatrix_div_of_card_mul_eq
-    (by norm_num) (by rw [finrank_sumZeroHyperplane]; norm_num) card_mul_eq_twentyEightLines
-  rwa [card_sub_finrank_div_twentyEightLines, finrank_sumZeroHyperplane] at h
+    (by norm_num) (by rw [finrank_simplexTangent_fin_eight]; norm_num) card_mul_eq_twentyEightLines
+  rwa [card_sub_finrank_div_twentyEightLines, finrank_simplexTangent_fin_eight] at h
 
 /-- The Seidel eigenvalue `-3 = -1/α` of the 28 lines has multiplicity `n - d = 21`. -/
 example : finrank ℝ (End.eigenspace ((signGraph twentyEightLines).seidelMatrix ℝ).mulVecLin
@@ -224,22 +219,24 @@ example : finrank ℝ (End.eigenspace ((signGraph twentyEightLines).seidelMatrix
   have h :=
     isEquiangular_twentyEightLines.finrank_eigenspace_seidelMatrix_neg_inv_of_card_mul_eq
       (by norm_num) card_mul_eq_twentyEightLines
-  rwa [one_div, inv_inv, card_twoSubsets, finrank_sumZeroHyperplane] at h
+  rwa [one_div, inv_inv, card_twoSubsets, finrank_simplexTangent_fin_eight] at h
 
 /-- At equality in the relative bound with `d + 1 < n` and `n ≠ 2 d`, the Seidel eigenvalues
 `ρ = 9` and `-1/α = -3` of the 28 lines are odd integers, as
 `TauCeti.IsEquiangular.exists_odd_intCast_eq_of_card_mul_eq` asserts. -/
-example : finrank ℝ sumZeroHyperplane + 1 < Fintype.card {s : Finset (Fin 8) | #s = 2} ∧
-    Fintype.card {s : Finset (Fin 8) | #s = 2} ≠ 2 * finrank ℝ sumZeroHyperplane ∧
+example : finrank ℝ (simplexTangent (Fin 8)) + 1 < Fintype.card {s : Finset (Fin 8) | #s = 2} ∧
+    Fintype.card {s : Finset (Fin 8) | #s = 2} ≠ 2 * finrank ℝ (simplexTangent (Fin 8)) ∧
     (∃ k : ℤ, Odd k ∧ (9 : ℝ) = k) ∧ ∃ k : ℤ, Odd k ∧ (-3 : ℝ) = k := by
-  have hdn : finrank ℝ sumZeroHyperplane + 1 < Fintype.card {s : Finset (Fin 8) | #s = 2} := by
-    rw [card_twoSubsets, finrank_sumZeroHyperplane]
+  have hdn : finrank ℝ (simplexTangent (Fin 8)) + 1 <
+      Fintype.card {s : Finset (Fin 8) | #s = 2} := by
+    rw [card_twoSubsets, finrank_simplexTangent_fin_eight]
     norm_num
-  have h2d : Fintype.card {s : Finset (Fin 8) | #s = 2} ≠ 2 * finrank ℝ sumZeroHyperplane := by
-    rw [card_twoSubsets, finrank_sumZeroHyperplane]
+  have h2d : Fintype.card {s : Finset (Fin 8) | #s = 2} ≠
+      2 * finrank ℝ (simplexTangent (Fin 8)) := by
+    rw [card_twoSubsets, finrank_simplexTangent_fin_eight]
     norm_num
   have h := isEquiangular_twentyEightLines.exists_odd_intCast_eq_of_card_mul_eq
-    (by rw [finrank_sumZeroHyperplane]; norm_num) card_mul_eq_twentyEightLines hdn h2d
+    (by rw [finrank_simplexTangent_fin_eight]; norm_num) card_mul_eq_twentyEightLines hdn h2d
   rw [card_sub_finrank_div_twentyEightLines, one_div, inv_inv] at h
   exact ⟨hdn, h2d, h⟩
 
