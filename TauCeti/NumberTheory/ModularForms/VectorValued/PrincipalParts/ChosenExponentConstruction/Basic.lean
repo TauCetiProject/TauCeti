@@ -133,7 +133,7 @@ theorem isVectorWeakForm_jPowMulValues {d : ℕ} {k : ℤ} {ρ : Representation 
       _ = |AJ| ^ n * |AF| * Real.exp (((n : ℝ) * BJ + BF) * τ.im) := by
         rw [← Real.exp_natCast_mul, ← Real.exp_add]
         congr 1
-        ring
+        exact congrArg Real.exp (by ring)
 
 /-- A specified logarithm vector for the diagonal translation matrix. -/
 structure Exponent {d : ℕ} (ρ : Representation d) where
