@@ -161,7 +161,8 @@ theorem exists_affineOpen_etale_mvPolynomial_ker_eq {d : ℕ} (hs : s ≫ f = �
       { (s.appLE V W hsV.ge).hom with commutes' a := congr($hσ a) }
   let V' : X.affineOpens := ⟨X.basicOpen r, V.property.basicOpen r⟩
   have hleV : V'.val ≤ V.val := X.basicOpen_le r
-  have hsV' : s ⁻¹ᵁ V'.val = W.val := preimage_basicOpen_eq_of_appLE_eq_one s hsV hr
+  have hsV' : s ⁻¹ᵁ V'.val = W.val :=
+    (s.preimage_basicOpen_eq_iff_isUnit_appLE hsV r).mpr (hr ▸ isUnit_one)
   have := V.property.isLocalization_basicOpen r
   let := (f.appLE W.val V'.val (hleV.trans e)).hom.toAlgebra
   have : IsScalarTower Γ(S, W) Γ(X, V) Γ(X, V') := .of_algebraMap_eq' <| by
@@ -229,7 +230,7 @@ theorem exists_isWeaklyRegular_and_ker_stalkMap_eq_ofList (p : Y ⟶ X) [Smooth 
     Ideal.map_le_iff_le_comap.mpr (Ideal.span_le.mpr (Set.range_subset_iff.mpr hφX))
   -- `r` is invertible at `s x`, since its basic open contains the section over `W`.
   have hrx : IsUnit (Y.presheaf.germ V (s x) hxV r) := (Y.mem_basicOpen _ _ hxV).mp <|
-    (s.preimage_basicOpen_eq_of_appLE_eq_one hsV hr).ge hxW
+    ((s.preimage_basicOpen_eq_iff_isUnit_appLE hsV r).mpr (hr ▸ isUnit_one)).ge hxW
   rw [← Ideal.map_ofList, ← Ideal.map_ofList, hvars,
     s.ker_stalkMap_eq_map_ker_appLE_of_surjective V.property W.property hsV.ge hsurj hxW]
   -- The algebra maps are `φ` and the germ map, by definition of the algebra structures above.

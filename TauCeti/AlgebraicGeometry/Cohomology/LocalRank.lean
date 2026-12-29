@@ -113,7 +113,8 @@ theorem rankAtStalk_cohomology_zero_eq_finrank_residueFiber
   have : CompactSpace X := ⟨by
     simpa only [← TopologicalSpace.Opens.coe_sup, hUV, TopologicalSpace.Opens.coe_top] using
       hU.isCompact.union hV.isCompact⟩
-  have := Scheme.quasiSeparatedSpace_of_two_affine_opens hU hV hInter.isCompact hUV
+  have := Scheme.quasiSeparatedSpace_of_sup_eq_top hU.isQuasiSeparated hV.isQuasiSeparated
+    hInter.isCompact hUV
   have : Module.Flat R A := IsLocalization.flat A p.asIdeal.primeCompl
   have hsub : Subsingleton (LocalizedModule p.asIdeal.primeCompl (Cohomology M 1)) := by
     apply Module.notMem_support_iff.mp

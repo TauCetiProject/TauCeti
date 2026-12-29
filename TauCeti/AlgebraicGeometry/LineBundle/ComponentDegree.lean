@@ -45,7 +45,8 @@ theorem nonvanishingLocus_eq_top_of_eulerDegree_pullback_nonpos
     (s : Γ(L.obj, ⊤)) (hs : s ≠ 0) : L.obj.nonvanishingLocus s = ⊤ := by
   have := Scheme.Modules.quasiCompact_nonvanishingLocus_ι s
   refine L.nonvanishingLocus_eq_top_of_isClosed s hs
-    (Scheme.Opens.isClosed_of_preimage_eq_bot_or_top f hc hcover
+    (Scheme.Opens.isClosed_of_preimage_eq_bot_or_top f (fun i ↦ (hc i).stableUnderSpecialization)
+      hcover
       (L.obj.nonvanishingLocus s) fun i ↦ ?_)
   rw [← (f i).nonvanishingLocus_pullbackSectionsLE_top (M := L.obj) s]
   -- pullback_obj_obj holds by rfl. Rewriting the module alone would leave the dependent
