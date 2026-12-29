@@ -744,6 +744,15 @@ lemma eqToHom_app_eqToHom_symm_app {M N : X.Modules} (h : M = N) (U : X.Opens) (
   subst h
   rfl
 
+/-- Applying `eqToHom h₁ ≫ k ≫ eqToHom h₂` to a section of `M` transported to `M'` along
+`h₁.symm` is applying `k` and then transporting along `h₂ : N = N'`. -/
+lemma eqToHom_comp_comp_eqToHom_app {M M' N N' : X.Modules} (h₁ : M' = M) (k : M ⟶ N)
+    (h₂ : N = N') (W : X.Opens) (y : Γ(M, W)) :
+    (eqToHom h₁ ≫ k ≫ eqToHom h₂).app W ((eqToHom h₁.symm).app W y) =
+      (eqToHom h₂).app W (k.app W y) := by
+  subst h₁ h₂
+  simp
+
 end EqToHom
 
 section UnitHom
