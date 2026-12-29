@@ -83,6 +83,8 @@ identity through which the Weitzenböck formula for `D²` becomes an integral en
 * `CovariantDerivative.contMDiff_diracOperator`: the Dirac operator of a smooth section is smooth.
 * `CovariantDerivative.smoothDiracOperator_mem_differentialOperators_one`: `D` has order at most
   one.
+* `CovariantDerivative.smoothDiracOperator_sub_mem_differentialOperators_zero`: the Dirac operators
+  of two connections with the same Clifford multiplication differ by an operator of order zero.
 * `CovariantDerivative.sectionPrincipalSymbol_smoothDiracOperator`: its principal symbol is
   `ξ ↦ c(ξ♯)`.
 * `CovariantDerivative.isSectionLaplaceType_smoothDiracOperator_comp`: under the Clifford relation,
@@ -224,6 +226,18 @@ theorem smoothDiracOperator_mem_differentialOperators_one :
   refine mem_differentialOperators_succ_iff.2 fun f ↦ mem_differentialOperators_zero_iff.2
     fun a σ ↦ ContMDiffSection.ext fun x ↦ ?_
   simp only [smulCommutator_smoothDiracOperator_apply, ContMDiffSection.smul_apply, map_smul]
+
+/-- **Changing the connection changes the Dirac operator by an operator of order zero**: the Dirac
+operators of two connections with the same Clifford multiplication have the same commutators
+`[D, f] = c(grad f)` with multiplication by smooth functions. -/
+theorem smoothDiracOperator_sub_mem_differentialOperators_zero
+    (cov' : _root_.CovariantDerivative I F V) [ContMDiffCovariantDerivative cov' ∞] :
+    cov'.smoothDiracOperator hc - cov.smoothDiracOperator hc ∈
+      differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', V'⟯ 0 := by
+  refine mem_differentialOperators_zero_iff_smulCommutator.2 fun f ↦ ?_
+  rw [map_sub, sub_eq_zero]
+  exact LinearMap.ext fun σ ↦ ContMDiffSection.ext fun x ↦ by
+    simp only [smulCommutator_smoothDiracOperator_apply]
 
 /-- **The principal symbol of the Dirac operator.** The geometric principal symbol of `D` at a
 covector `ξ` is Clifford multiplication by its metric dual vector, `σ_geom(D)(ξ) = c(ξ♯)`. -/

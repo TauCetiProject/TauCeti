@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+public import Mathlib.Topology.Algebra.Group.Units
 
 /-!
 # Complex powers of positive-valued characters
@@ -70,6 +71,13 @@ theorem _root_.MonoidHom.cpowCharacter_add (f : G →* ℝ≥0ˣ) (hf : Continuo
   ContinuousMonoidHom.ext fun x ↦ Units.ext <| by
     simp [cpow_add _ _ (ofReal_ne_zero.2 (NNReal.coe_ne_zero.mpr (f x).ne_zero))]
 
+/-- Negating the exponent inverts the character. -/
+@[simp]
+theorem _root_.MonoidHom.cpowCharacter_neg (f : G →* ℝ≥0ˣ) (hf : Continuous f) (s : ℂ) :
+    f.cpowCharacter hf (-s) = (f.cpowCharacter hf s)⁻¹ := by
+  apply eq_inv_of_mul_eq_one_left
+  rw [← MonoidHom.cpowCharacter_add, neg_add_cancel, MonoidHom.cpowCharacter_zero]
+
 section NormCpow
 
 variable (𝕜 : Type*) [SeminormedRing 𝕜] [NormOneClass 𝕜] [NormMulClass 𝕜]
@@ -101,6 +109,12 @@ theorem normCpowCharacter_zero : normCpowCharacter 𝕜 0 = 1 :=
 theorem normCpowCharacter_add (s t : ℂ) :
     normCpowCharacter 𝕜 (s + t) = normCpowCharacter 𝕜 s * normCpowCharacter 𝕜 t :=
   MonoidHom.cpowCharacter_add _ _ s t
+
+/-- Negating the exponent inverts the norm character. -/
+@[simp]
+theorem normCpowCharacter_neg (s : ℂ) :
+    normCpowCharacter 𝕜 (-s) = (normCpowCharacter 𝕜 s)⁻¹ :=
+  MonoidHom.cpowCharacter_neg _ _ s
 
 end NormCpow
 

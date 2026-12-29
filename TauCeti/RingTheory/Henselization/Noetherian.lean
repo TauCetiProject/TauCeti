@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.RingTheory.Henselization.Quotient
 import TauCeti.RingTheory.AdicCompletion.Flat.Basic
 import TauCeti.RingTheory.AdicCompletion.Noetherian
-import TauCeti.RingTheory.Etale.Weakly
+import TauCeti.RingTheory.Etale.Weakly.Basic
 import TauCeti.RingTheory.Flat.Noetherian
 import TauCeti.RingTheory.Henselization.Henselian
 import TauCeti.RingTheory.Henselization.IndEtale

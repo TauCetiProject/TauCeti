@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.NoncommCoprod
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.Real.Basic
+public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.Real.Stabilization
 
 /-!
 # Multiplication by the central signs of `Spin(n)`
@@ -25,6 +26,15 @@ structure by a principal `ℤ/2`-bundle extends its fibre product with the bundl
 (`TauCeti.SpinStructure.twist`); since every sign squares to one, twisting twice by the same
 bundle gives back the Spin structure.
 
+The block sum `Spin(p) × Spin(q) → Spin(p + q)` (`TauCeti.realCliffordSpinBlockSum`) sends the
+signs of either factor to the signs of `Spin(p + q)`
+(`TauCeti.realCliffordSpinBlockSum_one_realCliffordSpinDoubleCoverZero_inl`,
+`TauCeti.realCliffordSpinBlockSum_realCliffordSpinDoubleCoverZero_inl_one`), so it commutes with
+multiplication by the signs in either factor
+(`TauCeti.realCliffordSpinBlockSum_mk_realCliffordSpinMulSign`,
+`TauCeti.realCliffordSpinBlockSum_realCliffordSpinMulSign_mk`). This is what makes direct sums of
+Spin structures compatible with twisting either summand by a principal `ℤ/2`-bundle.
+
 ## Main definitions
 
 * `CliffordAlgebra.realCliffordSpinMulSign`: multiplication by the central signs,
@@ -42,6 +52,9 @@ bundle gives back the Spin structure.
   inclusion of the kernel of the double cover.
 * `CliffordAlgebra.realCliffordSpinMulSign_realCliffordSpinMulSign`: multiplying by `ε` and then by
   `ε'` is multiplying by `ε ε'`.
+* `TauCeti.realCliffordSpinBlockSum_mk_realCliffordSpinMulSign`,
+  `TauCeti.realCliffordSpinBlockSum_realCliffordSpinMulSign_mk`: the block sum commutes with
+  multiplication by the signs of either factor.
 
 ## References
 
@@ -132,3 +145,33 @@ theorem realCliffordSpinMulSign_realCliffordSpinMulSign (g : realCliffordSpinGro
   simp only [realCliffordSpinMulSign_apply, map_mul, mul_assoc]
 
 end CliffordAlgebra
+
+namespace TauCeti
+
+open _root_.CliffordAlgebra
+
+variable (p q : ℕ)
+
+/-- **The block sum commutes with multiplying the second factor by a sign**:
+`(a, b ε) ↦ (a ⊕ b) ε`. -/
+theorem realCliffordSpinBlockSum_mk_realCliffordSpinMulSign [NeZero q]
+    (a : realCliffordSpinGroupZero p) (b : realCliffordSpinGroupZero q)
+    (ε : Multiplicative (ZMod 2)) :
+    realCliffordSpinBlockSum p q (a, realCliffordSpinMulSign q (b, ε)) =
+      realCliffordSpinMulSign (p + q) (realCliffordSpinBlockSum p q (a, b), ε) := by
+  rw [realCliffordSpinMulSign_apply, realCliffordSpinMulSign_apply,
+    ← realCliffordSpinBlockSum_one_realCliffordSpinDoubleCoverZero_inl, ← map_mul, Prod.mk_mul_mk,
+    mul_one]
+
+/-- **The block sum commutes with multiplying the first factor by a sign**:
+`(a ε, b) ↦ (a ⊕ b) ε`. -/
+theorem realCliffordSpinBlockSum_realCliffordSpinMulSign_mk [NeZero p]
+    (a : realCliffordSpinGroupZero p) (b : realCliffordSpinGroupZero q)
+    (ε : Multiplicative (ZMod 2)) :
+    realCliffordSpinBlockSum p q (realCliffordSpinMulSign p (a, ε), b) =
+      realCliffordSpinMulSign (p + q) (realCliffordSpinBlockSum p q (a, b), ε) := by
+  rw [realCliffordSpinMulSign_apply, realCliffordSpinMulSign_apply,
+    ← realCliffordSpinBlockSum_realCliffordSpinDoubleCoverZero_inl_one, ← map_mul, Prod.mk_mul_mk,
+    mul_one]
+
+end TauCeti

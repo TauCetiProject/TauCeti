@@ -32,8 +32,6 @@ group over a local field of characteristic zero is finite.
 
 ## Main results
 
-* `TauCeti.NonabelianH1.Twist.smul_eq_self_of_mem_center`: `g` acts trivially on `₍c₎A` if it acts
-  trivially on `A` and `c g` is central.
 * `TauCeti.NonabelianH1.restrictHom_eq_restrictHom_mk_iff`: two classes have the same restriction
   exactly when they differ by an inflated class of the twist.
 * `TauCeti.NonabelianH1.finite_centralRestriction`: the finiteness of `H¹(N → W, Z → A)`.
@@ -50,13 +48,6 @@ namespace TauCeti.NonabelianH1
 
 variable {W A : Type*} [Group W] [TopologicalSpace W] [Group A] [TopologicalSpace A]
   [MulDistribMulAction W A]
-
-/-- An element `g` that acts trivially on `A` acts trivially on the twist `₍c₎A` if `c g` is
-central. -/
-theorem Twist.smul_eq_self_of_mem_center {c : Cocycle W A} {g : W} (hg : ∀ a : A, g • a = a)
-    (hc : c g ∈ Subgroup.center A) (x : Twist c) : g • x = x := by
-  rw [Twist.smul_eq_self_iff, hg]
-  exact (Subgroup.mem_center_iff.1 hc _).symm
 
 variable [IsTopologicalGroup A] {N : Subgroup W} [N.Normal] {Z : Subgroup A}
   (hN : ∀ n ∈ N, ∀ a : A, n • a = a) (hZ : Z ≤ Subgroup.center A) {c : Cocycle W A}
@@ -119,6 +110,26 @@ theorem coe_restrictHomFiberEquiv_apply
     ((restrictHomFiberEquiv hN hZ hc d).val : NonabelianH1 W A) = ofTwistEquiv c (infl N d) :=
   (rfl)
 
+/-- Inflating the inverse image of a point in the fibre removes its twist. -/
+@[simp]
+theorem infl_restrictHomFiberEquiv_symm_apply
+    (x : {x : (centralRestriction N Z : Set (NonabelianH1 W A)) //
+      restrictHom hN x = restrictHom (Z := Z) hN
+        ⟨mk c, mem_centralRestriction_iff.2 ⟨c, hc, rfl⟩⟩}) :
+    infl N ((restrictHomFiberEquiv hN hZ hc).symm x) = (ofTwistEquiv c).symm x.val.val := by
+  apply (ofTwistEquiv c).injective
+  rw [← coe_restrictHomFiberEquiv_apply hN hZ hc, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+
+/-- The inverse recovers a class from its twisted inflation, independently of the proofs. -/
+@[simp]
+theorem restrictHomFiberEquiv_symm_apply_ofTwistEquiv_infl
+    (d : NonabelianH1 (W ⧸ N) (FixedPoints.subgroup N (Twist c)))
+    (hd : ofTwistEquiv c (infl N d) ∈ centralRestriction N Z)
+    (he : restrictHom hN ⟨ofTwistEquiv c (infl N d), hd⟩ = restrictHom (Z := Z) hN
+      ⟨mk c, mem_centralRestriction_iff.2 ⟨c, hc, rfl⟩⟩) :
+    (restrictHomFiberEquiv hN hZ hc).symm ⟨⟨ofTwistEquiv c (infl N d), hd⟩, he⟩ = d :=
+  (restrictHomFiberEquiv hN hZ hc).symm_apply_apply d
+
 include hN hZ in
 /-- **Finiteness of `H¹(N → W, Z → A)`.** Let `N` act trivially on `A`, and let `Z` be central. If
 there are finitely many `W`-equivariant continuous homomorphisms `N → Z`, and if `H¹(W ⧸ N, ₍c₎A)`
@@ -129,21 +140,17 @@ theorem finite_centralRestriction
     (h : ∀ c : Cocycle W A, (∀ n ∈ N, c n ∈ Z) →
       Finite (NonabelianH1 (W ⧸ N) (FixedPoints.subgroup N (Twist c)))) :
     (centralRestriction N Z : Set (NonabelianH1 W A)).Finite := by
-  let r (x : (centralRestriction N Z : Set (NonabelianH1 W A))) :
-      {φ : N →ₜ* Z | ∀ (w : W) (n : N),
-        (φ ⟨w * n * w⁻¹, ‹N.Normal›.conj_mem n n.property w⟩ : A) = w • (φ n : A)} :=
-    ⟨restrictHom hN x, restrictHom_conj hN hZ x⟩
-  have := hfin.to_subtype
-  have hr : ∀ φ, Finite {x // r x = φ} := by
-    intro φ
-    by_cases hφ : ∃ x, r x = φ
-    · obtain ⟨⟨x, hx⟩, rfl⟩ := hφ
-      obtain ⟨c, hc, rfl⟩ := mem_centralRestriction_iff.1 hx
-      have := h c hc
-      exact Finite.of_equiv _ <| (restrictHomFiberEquiv hN hZ hc).trans <|
-        Equiv.subtypeEquivRight fun x ↦
-          ⟨fun h ↦ Subtype.ext h, congrArg Subtype.val⟩
-    · exact @Finite.of_subsingleton _ ⟨fun x ↦ (hφ ⟨x, x.property⟩).elim⟩
-  exact Set.finite_coe_iff.1 (Finite.of_equiv _ (Equiv.sigmaFiberEquiv r))
+  let f := restrictHom (Z := Z) hN
+  have hr : (Set.range f).Finite := hfin.subset <| by
+    rintro _ ⟨x, rfl⟩
+    exact restrictHom_conj hN hZ x
+  have := hr.to_subtype
+  have hf : ∀ φ : Set.range f, Finite {x // f x = φ.val} := by
+    rintro ⟨_, ⟨⟨x, hx⟩, rfl⟩⟩
+    obtain ⟨c, hc, rfl⟩ := mem_centralRestriction_iff.1 hx
+    have := h c hc
+    exact Finite.of_equiv _ (restrictHomFiberEquiv hN hZ hc)
+  exact Set.finite_coe_iff.1 (Finite.of_equiv _
+    (Equiv.sigmaSubtypeFiberEquiv f (· ∈ Set.range f) fun x ↦ Set.mem_range_self x))
 
 end TauCeti.NonabelianH1

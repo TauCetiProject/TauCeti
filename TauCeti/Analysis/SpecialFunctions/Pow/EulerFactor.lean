@@ -18,6 +18,8 @@ For a base `q > 1` and `‖a‖ = 1`, every zero of the factor `1 - a q^(-s)` ha
 For `q ≥ 2` and `Re s ≥ 1` its logarithmic derivative has norm at most `log q`, and for a natural
 base `N ≠ 1` the reciprocal `(1 - N ^ (-s))⁻¹` differs from `1` by at most `2 * N ^ (-Re s)`;
 this applies the normed-field bound `norm_inv_one_sub_sub_one_le`.
+The factor `1 + n ^ (-s)` at a natural base `n` has no zero with `Re s ≠ 0`
+(`Complex.one_add_natCast_cpow_neg_ne_zero`).
 These estimates control finite Euler corrections uniformly in the character. The unweighted
 factor also has the exact logarithmic derivative `log q / (q ^ s - 1)`; at a real argument
 and a nonnegative real base, its real part is `Real.log q / (q ^ σ - 1)`.
@@ -107,6 +109,19 @@ theorem re_eq_zero_of_one_sub_mul_ofReal_cpow_neg_eq_zero {q : ℝ} (hq : 1 < q)
   have hp : q ^ (-s.re) = q ^ (0 : ℝ) := by simpa using he.symm
   have h := (Real.rpow_right_inj (by linarith : 0 < q) (ne_of_gt hq)).mp hp
   linarith
+
+/-- For a natural base `n` the factor `1 + n ^ (-s)` does not vanish off the imaginary axis. The
+bases `0` and `1` are allowed: the factor is then `1` and `2`. This is the counterpart with a plus
+sign of `Complex.one_sub_prime_cpow_ne_zero`. -/
+theorem one_add_natCast_cpow_neg_ne_zero (n : ℕ) {s : ℂ} (hs : s.re ≠ 0) :
+    1 + (n : ℂ) ^ (-s) ≠ 0 := by
+  rcases n with _ | _ | n
+  · have hs₀ : s ≠ 0 := fun h ↦ hs (by simp [h])
+    simp [hs₀]
+  · norm_num
+  · refine fun h ↦ hs (re_eq_zero_of_one_sub_mul_ofReal_cpow_neg_eq_zero
+      (q := ((n + 1 + 1 : ℕ) : ℝ)) (a := -1) (by norm_cast; lia) (by simp) ?_)
+    rwa [neg_one_mul, sub_neg_eq_add, Complex.ofReal_natCast]
 
 /-- For base at least two and real part at least one, the factor logarithmic derivative has norm
 at most the logarithm of its base. -/

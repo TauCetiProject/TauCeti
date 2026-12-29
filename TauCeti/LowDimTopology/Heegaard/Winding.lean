@@ -72,8 +72,14 @@ the periodic domains of Maslov index zero.
 
 * P. Ozsváth and Z. Szabó, *Holomorphic disks and topological invariants for closed
   three-manifolds*, Ann. of Math. **159** (2004),
-  [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §5: Lemma 5.2 (weakly admissible
-  diagrams by winding) and Lemma 5.4 (strongly admissible diagrams by winding).
+  [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §5: the proof of Lemma 5.2 (the
+  winding construction) and Lemma 5.4 with its proof (diagrams that are strongly admissible for a
+  given spin^c structure `s`, by winding). Such a diagram is weakly admissible for the same `s`:
+  apply their Definition 4.10 to `P` and `-P` when `⟨c₁(s), H(P)⟩ = 0`. For region systems this is
+  `TauCeti.HeegaardRegionSystem.StronglyAdmissible.weaklyAdmissibleAt`. The condition
+  `TauCeti.HeegaardRegionSystem.WeaklyAdmissible` is about all periodic domains, not only those of
+  Maslov index zero at one generator, and does not follow from this; here it comes from the winding
+  construction itself, with the functional `0`.
 -/
 
 public section

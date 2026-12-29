@@ -83,7 +83,9 @@ critical point `p` is the centre of the chart.
   that never goes below `f x` starts on the stable slice.
 * `TauCeti.IsBottAdaptedPseudoGradient.exists_forall_mem_stableSet_iff`: on a small coordinate cube,
   the stable set of a critical point `p` is the slice of the points with vanishing coordinates of
-  negative weight and the coordinates of weight `0` of `p`.
+  negative weight and the coordinates of weight `0` of `p`, with
+  `TauCeti.IsBottAdaptedPseudoGradient.mem_stableSet_iff_of_norm_coord_lt`: a cube on which this
+  holds, depending only on the chart.
 * `TauCeti.IsBottAdaptedPseudoGradient.exists_tendsto_atTop`,
   `TauCeti.IsBottAdaptedPseudoGradient.exists_tendsto_atBot`: every orbit converges to a critical
   point forward, and backward, in time.
@@ -294,7 +296,7 @@ theorem flow_toChart_symm (φ : MorseBottChart E f x)
     hX.flow t (φ.toChart.symm (φ.coord.symm z)) =
       φ.toChart.symm (φ.coord.symm (φ.linearFlow t z)) := by
   have heq := (φ.isMIntegralCurveOn_toChart_symm_linearFlow hφ hz).eqOn_maximalIntegralCurve
-    (hX.contMDiff.of_le (by simp)) h0 (by simp :
+    (fun _ _ ↦ hX.contMDiff.of_le (by simp) _) h0 (by simp :
       φ.toChart.symm (φ.coord.symm (φ.linearFlow 0 z)) = φ.toChart.symm (φ.coord.symm z))
   rw [hX.flow_apply]
   exact heq ht
@@ -493,19 +495,22 @@ theorem forall_coord_eq_zero_of_forall_le_apply_flow (φ : MorseBottChart E f x)
   let ⟨T, _, hT⟩ := hX.exists_flow_lt_of_coord_ne_zero φ hφ hrT hy hyr hi hz
   hT.not_ge (hle T)
 
-/-- **The local stable sets in a Morse–Bott chart.** Let `X` be the linear field `z ↦ (-wᵢ zᵢ)ᵢ`
-in the Morse–Bott chart `φ`. On a small coordinate cube around `x`, a point `y` lies in the stable
-set `W^s(p)` of a critical point `p` in the chart exactly when the coordinates of negative weight of
-`y` vanish and its coordinates of weight `0` are those of `p`. -/
-theorem exists_forall_mem_stableSet_iff (φ : MorseBottChart E f x)
+/-- **The local stable sets in a Morse–Bott chart, on an explicit cube.** Let `X` be the linear
+field `z ↦ (-wᵢ zᵢ)ᵢ` in the Morse–Bott chart `φ`, and let the coordinates of `y` be small compared
+with the radius `r` of a cube in the chart. Then `y` lies in the stable set `W^s(p)` of a critical
+point `p` in the chart exactly when the coordinates of negative weight of `y` vanish and its
+coordinates of weight `0` are those of `p`. The bound depends only on the chart, so it is the same
+for all fields which are linear in `φ`. -/
+theorem mem_stableSet_iff_of_norm_coord_lt (φ : MorseBottChart E f x)
     (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
-      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i)) :
-    ∃ ε > 0, ∀ y ∈ φ.toChart.source, ‖φ.coord (φ.toChart y)‖ < ε →
-      ∀ p ∈ φ.toChart.source, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0 →
-        (y ∈ hX.flow.stableSet p ↔ (∀ i, φ.weight i < 0 → φ.coord (φ.toChart y) i = 0) ∧
-          ∀ i, φ.weight i = 0 → φ.coord (φ.toChart y) i = φ.coord (φ.toChart p) i) := by
-  obtain ⟨r, hr, hrT⟩ := φ.exists_pos_forall_norm_lt_mem_target
-  refine ⟨r / (4 * (Module.finrank ℝ E + 1)), by positivity, fun y hy hyε p hp hcrit ↦ ?_⟩
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+    {r : ℝ} (hrT : ∀ z, ‖z‖ < r → φ.coord.symm z ∈ φ.toChart.target)
+    {y : M} (hy : y ∈ φ.toChart.source)
+    (hyε : ‖φ.coord (φ.toChart y)‖ < r / (4 * (Module.finrank ℝ E + 1)))
+    {p : M} (hp : p ∈ φ.toChart.source) (hcrit : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0) :
+    y ∈ hX.flow.stableSet p ↔ (∀ i, φ.weight i < 0 → φ.coord (φ.toChart y) i = 0) ∧
+      ∀ i, φ.weight i = 0 → φ.coord (φ.toChart y) i = φ.coord (φ.toChart p) i := by
+  have hr : 0 < r := (div_pos_iff_of_pos_right (by positivity)).1 ((norm_nonneg _).trans_lt hyε)
   have hyr : ‖φ.coord (φ.toChart y)‖ < r / 2 := lt_half_of_lt_div hr hyε
   -- The coordinates of nonzero weight of the critical point `p` vanish, so `p` is the projection of
   -- `y` onto the critical set as soon as their coordinates of weight `0` agree.
@@ -536,6 +541,21 @@ theorem exists_forall_mem_stableSet_iff (φ : MorseBottChart E f x)
     have hlim := hX.tendsto_flow_of_forall_coord_eq_zero φ hφ hrT hy hyr hu
     rw [hproj h0, φ.toChart_symm_coord_symm_coord hp] at hlim
     exact Flow.mem_stableSet.2 hlim
+
+/-- **The local stable sets in a Morse–Bott chart.** Let `X` be the linear field `z ↦ (-wᵢ zᵢ)ᵢ`
+in the Morse–Bott chart `φ`. On a small coordinate cube around `x`, a point `y` lies in the stable
+set `W^s(p)` of a critical point `p` in the chart exactly when the coordinates of negative weight of
+`y` vanish and its coordinates of weight `0` are those of `p`. -/
+theorem exists_forall_mem_stableSet_iff (φ : MorseBottChart E f x)
+    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i)) :
+    ∃ ε > 0, ∀ y ∈ φ.toChart.source, ‖φ.coord (φ.toChart y)‖ < ε →
+      ∀ p ∈ φ.toChart.source, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0 →
+        (y ∈ hX.flow.stableSet p ↔ (∀ i, φ.weight i < 0 → φ.coord (φ.toChart y) i = 0) ∧
+          ∀ i, φ.weight i = 0 → φ.coord (φ.toChart y) i = φ.coord (φ.toChart p) i) := by
+  obtain ⟨r, hr, hrT⟩ := φ.exists_pos_forall_norm_lt_mem_target
+  exact ⟨r / (4 * (Module.finrank ℝ E + 1)), by positivity,
+    fun y hy hyr p hp hcrit ↦ hX.mem_stableSet_iff_of_norm_coord_lt φ hφ hrT hy hyr hp hcrit⟩
 
 /-- **Every orbit converges forward in time to a critical point.** For every `y`, the forward
 orbit `t ↦ hX.flow t y` converges to a single critical point of `f`, even though the critical points

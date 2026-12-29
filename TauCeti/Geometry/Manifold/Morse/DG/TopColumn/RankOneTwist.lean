@@ -38,6 +38,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `bijective_dgMorseMaxComponent_tensor_iff`: they are bijective in the same degrees.
 * `bijective_dgMorseMaxComponent_rankOneTwist_tensor_iff`: twisting the chain system by `L` and the
   coefficients by the inverse of `L` preserves bijectivity.
+* `injective_dgMorseMaxComponent_tensor_iff`,
+  `injective_dgMorseMaxComponent_rankOneTwist_tensor_iff` and
+  `exists_dgMorseMaxComponent_tensor_eq_iff`,
+  `exists_dgMorseMaxComponent_rankOneTwist_tensor_eq_iff`: the same for injectivity and for the
+  classes of the coefficients which are components at the maximum.
 
 ## References
 
@@ -117,20 +122,53 @@ theorem dgMorseMaxComponent_homologyMap_dgMorseComplexTensorIso_inv_eq_zero_iff 
     ← (DGRightModuleCat.restrictScalarsCohomologyEquiv L.twist 𝓕).map_eq_zero_iff,
     coe_dgMorseMaxComponent_homologyMap_dgMorseComplexTensorIso_inv, Submodule.coe_eq_zero]
 
+/-- The square of the components at the maximum and of the identifications of the homology and of
+the coefficients, in a single degree. -/
+private theorem dgMorseMaxComponent_comp_homologyMapIso_dgMorseComplexTensorIso (k : ℤ) :
+    hX.dgMorseMaxComponent hf hdense hθ hc (hX.rankOneTwist hf hdense hθ hc L S) 𝓕 hmax k ∘
+        (homologyMapIso (hX.dgMorseComplexTensorIso hf hdense hθ hc S L 𝓕) k).toLinearEquiv =
+      DGRightModuleCat.restrictScalarsCohomologyGradingEquiv L.twist 𝓕 (k + finrank ℝ E) ∘
+        hX.dgMorseMaxComponent hf hdense hθ hc S (L.tensor.obj 𝓕) hmax k :=
+  funext fun α ↦ Subtype.ext
+    ((hX.coe_dgMorseMaxComponent_homologyMap_dgMorseComplexTensorIso_hom hf hdense hθ hc S L 𝓕
+      hmax α).trans (DGRightModuleCat.coe_restrictScalarsCohomologyGradingEquiv_apply ..).symm)
+
+/-- The component at the maximum is injective in degree `k` with coefficients in `𝓕 ⊗ L` exactly
+when it is with coefficients in `𝓕` for the chain system twisted by `L`. -/
+theorem injective_dgMorseMaxComponent_tensor_iff (k : ℤ) :
+    Function.Injective (hX.dgMorseMaxComponent hf hdense hθ hc S (L.tensor.obj 𝓕) hmax k) ↔
+      Function.Injective (hX.dgMorseMaxComponent hf hdense hθ hc
+        (hX.rankOneTwist hf hdense hθ hc L S) 𝓕 hmax k) := by
+  rw [← (DGRightModuleCat.restrictScalarsCohomologyGradingEquiv L.twist 𝓕
+      (k + finrank ℝ E)).injective.of_comp_iff,
+    ← dgMorseMaxComponent_comp_homologyMapIso_dgMorseComplexTensorIso]
+  exact EquivLike.injective_comp (homologyMapIso
+    (hX.dgMorseComplexTensorIso hf hdense hθ hc S L 𝓕) k).toLinearEquiv _
+
 /-- The component at the maximum is bijective in degree `k` with coefficients in `𝓕 ⊗ L` exactly
 when it is with coefficients in `𝓕` for the chain system twisted by `L`. -/
 theorem bijective_dgMorseMaxComponent_tensor_iff (k : ℤ) :
     Function.Bijective (hX.dgMorseMaxComponent hf hdense hθ hc S (L.tensor.obj 𝓕) hmax k) ↔
       Function.Bijective (hX.dgMorseMaxComponent hf hdense hθ hc
         (hX.rankOneTwist hf hdense hθ hc L S) 𝓕 hmax k) := by
-  set eH := (homologyMapIso (hX.dgMorseComplexTensorIso hf hdense hθ hc S L 𝓕) k).toLinearEquiv
-  set eC := DGRightModuleCat.restrictScalarsCohomologyGradingEquiv L.twist 𝓕 (k + finrank ℝ E)
-  have h : hX.dgMorseMaxComponent hf hdense hθ hc (hX.rankOneTwist hf hdense hθ hc L S) 𝓕 hmax k ∘
-      eH = eC ∘ hX.dgMorseMaxComponent hf hdense hθ hc S (L.tensor.obj 𝓕) hmax k :=
-    funext fun α ↦ Subtype.ext
-      ((hX.coe_dgMorseMaxComponent_homologyMap_dgMorseComplexTensorIso_hom hf hdense hθ hc S L 𝓕
-        hmax α).trans (DGRightModuleCat.coe_restrictScalarsCohomologyGradingEquiv_apply ..).symm)
-  rw [← eC.bijective.of_comp_iff', ← h, eH.bijective.of_comp_iff]
+  rw [← (DGRightModuleCat.restrictScalarsCohomologyGradingEquiv L.twist 𝓕
+      (k + finrank ℝ E)).bijective.of_comp_iff',
+    ← dgMorseMaxComponent_comp_homologyMapIso_dgMorseComplexTensorIso,
+    (homologyMapIso (hX.dgMorseComplexTensorIso hf hdense hθ hc S L
+      𝓕) k).toLinearEquiv.bijective.of_comp_iff]
+
+/-- The classes in the cohomology of `𝓕 ⊗ L` which are components at the maximum of a class of
+degree `k`, for coefficients in `𝓕 ⊗ L`, correspond to those which are for coefficients in `𝓕` and
+the chain system twisted by `L`. -/
+theorem exists_dgMorseMaxComponent_tensor_eq_iff (k : ℤ) (u : 𝓕.isDGRightModule.Cohomology) :
+    (∃ α, DGRightModuleCat.restrictScalarsCohomologyEquiv L.twist 𝓕
+        (hX.dgMorseMaxComponent hf hdense hθ hc S (L.tensor.obj 𝓕) hmax k α) = u) ↔
+      ∃ α, (hX.dgMorseMaxComponent hf hdense hθ hc (hX.rankOneTwist hf hdense hθ hc L S) 𝓕 hmax
+        k α : 𝓕.isDGRightModule.Cohomology) = u :=
+  ⟨fun ⟨α, hα⟩ ↦ ⟨_, (hX.coe_dgMorseMaxComponent_homologyMap_dgMorseComplexTensorIso_hom hf hdense
+      hθ hc S L 𝓕 hmax α).trans hα⟩,
+    fun ⟨α, hα⟩ ↦ ⟨_, (hX.coe_dgMorseMaxComponent_homologyMap_dgMorseComplexTensorIso_inv hf hdense
+      hθ hc S L 𝓕 hmax α).trans hα⟩⟩
 
 /-- **Inverse twists cancel in the component at the maximum.** If `L' * L = 1`, the component at the
 maximum for the chain system twisted by `L`, with coefficients in `𝓕 ⊗ L'`, is bijective in degree
@@ -141,6 +179,28 @@ theorem bijective_dgMorseMaxComponent_rankOneTwist_tensor_iff {L' : RankOneLocal
         (hX.rankOneTwist hf hdense hθ hc L S) (L'.tensor.obj 𝓕) hmax k) ↔
       Function.Bijective (hX.dgMorseMaxComponent hf hdense hθ hc S 𝓕 hmax k) := by
   rw [bijective_dgMorseMaxComponent_tensor_iff, rankOneTwist_rankOneTwist, hL, rankOneTwist_one]
+
+/-- If `L' * L = 1`, the component at the maximum for the chain system twisted by `L`, with
+coefficients in `𝓕 ⊗ L'`, is injective in degree `k` exactly when it is for the untwisted chain
+system with coefficients in `𝓕`. -/
+theorem injective_dgMorseMaxComponent_rankOneTwist_tensor_iff {L' : RankOneLocalSystem Y y₀ R}
+    (hL : L' * L = 1) (k : ℤ) :
+    Function.Injective (hX.dgMorseMaxComponent hf hdense hθ hc
+        (hX.rankOneTwist hf hdense hθ hc L S) (L'.tensor.obj 𝓕) hmax k) ↔
+      Function.Injective (hX.dgMorseMaxComponent hf hdense hθ hc S 𝓕 hmax k) := by
+  rw [injective_dgMorseMaxComponent_tensor_iff, rankOneTwist_rankOneTwist, hL, rankOneTwist_one]
+
+/-- If `L' * L = 1`, the classes which are components at the maximum for the chain system twisted by
+`L`, with coefficients in `𝓕 ⊗ L'`, correspond to those which are for the untwisted chain system
+with coefficients in `𝓕`. -/
+theorem exists_dgMorseMaxComponent_rankOneTwist_tensor_eq_iff {L' : RankOneLocalSystem Y y₀ R}
+    (hL : L' * L = 1) (k : ℤ) (u : 𝓕.isDGRightModule.Cohomology) :
+    (∃ α, DGRightModuleCat.restrictScalarsCohomologyEquiv L'.twist 𝓕
+        (hX.dgMorseMaxComponent hf hdense hθ hc (hX.rankOneTwist hf hdense hθ hc L S)
+          (L'.tensor.obj 𝓕) hmax k α) = u) ↔
+      ∃ α, (hX.dgMorseMaxComponent hf hdense hθ hc S 𝓕 hmax k α :
+        𝓕.isDGRightModule.Cohomology) = u := by
+  rw [exists_dgMorseMaxComponent_tensor_eq_iff, rankOneTwist_rankOneTwist, hL, rankOneTwist_one]
 
 end IsAdaptedPseudoGradient
 

@@ -116,8 +116,10 @@ private theorem alongMap_alongMap_eq_symmL
   have hw : ContMDiffAt I 𝓘(ℝ, F₀) 2 w x := contMDiffAt_sectionCoord f V hV he
   have hwd : MDifferentiableAt I 𝓘(ℝ, F₀) w x := hw.mdifferentiableAt (by norm_num)
   have hφ : ContMDiffAt I 𝓘(ℝ, F) 2 φ x := (contMDiffAt_extChartAt (n := 2)).comp x hf
+  have : ContMDiffVectorBundle (∞ + 1) F₀ B J := by
+    simpa using (inferInstance : ContMDiffVectorBundle ∞ F₀ B J)
   have hΓd : MDifferentiableAt J 𝓘(ℝ, F₀ →L[ℝ] F →L[ℝ] F₀) Γ (f x) :=
-    ((cov.contMDiffOn_bundleChristoffelMap (finBasis ℝ F₀) e eT).contMDiffAt
+    ((cov.contMDiffOn_bundleChristoffelMap (n := ∞) (finBasis ℝ F₀) e eT).contMDiffAt
       ((e.open_baseSet.inter eT.open_baseSet).mem_nhds ⟨he, heT⟩)).mdifferentiableAt (by simp)
   have h1 := TauCeti.mdifferentiableAt_mvfderiv_apply hw le_rfl hY
   have h2 := TauCeti.mdifferentiableAt_mvfderiv_apply hφ le_rfl hY

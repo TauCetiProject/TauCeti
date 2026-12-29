@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Evaluation
 public import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple.GlobalGeneration
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.UniversalProperty
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
+import TauCeti.AlgebraicGeometry.ProjectiveBundle.Projection
 
 /-!
 # Relative projective maps from generated line bundles
@@ -18,6 +19,8 @@ For a relatively globally generated invertible sheaf `L` on `X` over `S`, evalua
 is the canonical morphism `X ⟶ P_S(f_* L)`. It lies over `S`, pulls the twisting sheaf `𝒪(1)`
 back to `L`, and is characterized by recovering evaluation from the tautological quotient.
 Quasi-coherence of the pushforward holds, in particular, for quasi-compact quasi-separated `f`.
+The morphism `X ⟶ P_S(f_* L)` is quasi-compact, quasi-separated, universally closed or proper when
+`f` is.
 
 Over a quasi-compact base, sufficiently high relatively ample twists of any invertible sheaf
 therefore come from morphisms to projective bundles. These are morphisms with a specified
@@ -157,7 +160,42 @@ theorem eq_relativeProjectiveMap_iff
     projectiveBundle.eq_classifyingMap_iff
       ⟨(pushforward f).obj L.obj, inferInstance⟩ ha L (L.relativeEvaluation f)
 
+/-- The morphism defined by a relative linear system is quasi-compact when `f` is. -/
+instance quasiCompact_relativeProjectiveMap [QuasiCompact f] :
+    QuasiCompact (L.relativeProjectiveMap f hL) :=
+  have : QuasiCompact (L.relativeProjectiveMap f hL ≫
+      projectiveBundle.projection S ((pushforward f).obj L.obj)) := by
+    rwa [relativeProjectiveMap_projection]
+  .of_comp _ (projectiveBundle.projection S ((pushforward f).obj L.obj))
+
+/-- The morphism defined by a relative linear system is quasi-separated when `f` is. -/
+instance quasiSeparated_relativeProjectiveMap [QuasiSeparated f] :
+    QuasiSeparated (L.relativeProjectiveMap f hL) :=
+  have : QuasiSeparated (L.relativeProjectiveMap f hL ≫
+      projectiveBundle.projection S ((pushforward f).obj L.obj)) := by
+    rwa [relativeProjectiveMap_projection]
+  .of_comp _ (projectiveBundle.projection S ((pushforward f).obj L.obj))
+
+/-- The morphism defined by a relative linear system is universally closed when `f` is, because
+the projective bundle is separated over the base. -/
+instance universallyClosed_relativeProjectiveMap [UniversallyClosed f] :
+    UniversallyClosed (L.relativeProjectiveMap f hL) :=
+  have : UniversallyClosed (L.relativeProjectiveMap f hL ≫
+      projectiveBundle.projection S ((pushforward f).obj L.obj)) := by
+    rwa [relativeProjectiveMap_projection]
+  .of_comp_of_isSeparated _ (projectiveBundle.projection S ((pushforward f).obj L.obj))
+
 end Generated
+
+/-- The morphism defined by a relative linear system is proper when `f` is, because the
+projective bundle is separated over the base. -/
+instance isProper_relativeProjectiveMap {X S : Scheme.{u}} (L : InvertibleSheaf X) (f : X ⟶ S)
+    [IsProper f] (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f) :
+    IsProper (L.relativeProjectiveMap f hL) :=
+  have : IsProper (L.relativeProjectiveMap f hL ≫
+      projectiveBundle.projection S ((pushforward f).obj L.obj)) := by
+    rwa [relativeProjectiveMap_projection]
+  .of_comp _ (projectiveBundle.projection S ((pushforward f).obj L.obj))
 
 variable {X S : Scheme.{u}} {f : X ⟶ S}
 

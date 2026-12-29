@@ -40,25 +40,25 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 local notation "∇" => leviCivitaConnection I M
 
-private theorem hessian_scalarCurvature_self
+/-- The Hessian of scalar curvature is the covariant derivative of the soliton identity
+`dR = 2 Ric(·, grad f)`. -/
+theorem hessian_scalarCurvature_apply
     (hsol : SatisfiesGradientRicciSolitonEquation (I := I) f c)
-    (hf : ContMDiff I 𝓘(ℝ) ∞ f) (x : M) (v : TangentSpace I x) :
-    hessian I ∇.scalarCurvature x v v =
-      2 * (∇.derivRicciTensor x v (mgradient I f x) v +
-        ∇.ricciTensor x v (∇ (mgradient I f) x v)) := by
+    (hf : ContMDiff I 𝓘(ℝ) ∞ f) (x : M) (u v : TangentSpace I x) :
+    hessian I ∇.scalarCurvature x u v =
+      2 * (∇.derivRicciTensor x v (mgradient I f x) u +
+        ∇.ricciTensor x v (∇ (mgradient I f) x u)) := by
   obtain ⟨V, hV, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ v
-  have hVd : MDiffAt (T% V) x := hV.mdifferentiable (by simp) x
-  have : IsManifold I (1 + 1) M := IsManifold.of_le (n := ∞) (by simp)
-  have hGd : MDiffAt (T% (mgradient I f)) x :=
-    (contMDiffAt_mgradient (n := 1)
-      (hf.contMDiffAt.of_le (by simp))).mdifferentiableAt (by simp)
-  rw [hessian_apply_eq_mvfderiv_sub x
-    (∇.contMDiff_scalarCurvature (n := 2)).contMDiffAt V V hVd]
+  have hVd : MDiffAt (T% V) x := hV.mdifferentiableAt (by simp)
+  have hG : CMDiff ∞ (T% (mgradient I f)) := contMDiff_mgradient (by simpa using hf)
   have hfun : (fun y ↦ mvfderiv I ∇.scalarCurvature y (V y)) =
       (2 : ℝ) • fun y ↦ ∇.ricciTensor y (V y) (mgradient I f y) :=
     funext fun y ↦ hsol.mvfderiv_scalarCurvature hf y (V y)
-  rw [hfun, TauCeti.mvfderiv_const_smul_field, smul_apply, smul_eq_mul,
-    hsol.mvfderiv_scalarCurvature hf, ∇.derivRicciTensor_apply hVd hGd]
+  rw [hessian_apply_eq_mvfderiv_sub_of_isLeviCivitaConnection
+      (isLeviCivitaConnection_leviCivitaConnection I)
+      (∇.contMDiff_scalarCurvature (n := 2)).contMDiffAt u V hVd,
+    hfun, TauCeti.mvfderiv_const_smul_field, smul_apply, smul_eq_mul,
+    hsol.mvfderiv_scalarCurvature hf, ∇.derivRicciTensor_apply hVd (hG.mdifferentiableAt (by simp))]
   ring
 
 private theorem sum_ricciTensor_covariantDerivative_mgradient
@@ -70,18 +70,13 @@ private theorem sum_ricciTensor_covariantDerivative_mgradient
   rw [∇.scalarCurvature_eq_sum x b, Finset.mul_sum, ← Finset.sum_sub_distrib]
   apply Finset.sum_congr rfl
   intro i _
-  let v := ∇ (mgradient I f) x (b i)
-  have hcoeff (j : ι) :
-      inner ℝ (b j) v = c * (if i = j then 1 else 0) - ∇.ricciTensor x (b i) (b j) := by
-    rw [real_inner_comm, ← I.hessian_eq_inner_leviCivitaConnection_mgradient, ← b.inner_eq_ite]
-    linarith [(satisfiesGradientRicciSolitonEquation_iff.mp hsol) x (b i) (b j)]
-  calc
-    ∇.ricciTensor x (b i) v = ∇.ricciTensor x (b i) (∑ j, inner ℝ (b j) v • b j) :=
-      congrArg (∇.ricciTensor x (b i)) (b.sum_repr' v).symm
-    _ = c * ∇.ricciTensor x (b i) (b i) - ∑ j, ∇.ricciTensor x (b i) (b j) ^ 2 := by
-      simp only [map_sum, map_smul, smul_eq_mul, hcoeff, sub_mul, Finset.sum_sub_distrib,
-        mul_assoc, ← Finset.mul_sum, pow_two]
-      simp [ite_mul]
+  rw [hsol.ricciTensor_covariantDerivative_mgradient x b]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro j _
+  have hsym := (isMetricCompatible_leviCivitaConnection I)
+    |>.ricciTensor_comm (cov := ∇) (torsion_leviCivitaConnection_eq_zero I) x (b j) (b i)
+  rw [hsym, pow_two]
 
 /-- The drifted scalar Laplacian on a gradient Ricci soliton is twice the soliton scale times
 the scalar curvature minus twice the sum of squared Ricci coefficients. -/
@@ -96,7 +91,7 @@ theorem laplaceBeltrami_scalarCurvature_sub_mvfderiv
     |>.two_mul_sum_derivRicciTensor_eq_mvfderiv_scalarCurvature
       (torsion_leviCivitaConnection_eq_zero I) x b (mgradient I f x)
   rw [laplaceBeltrami_eq_sum_hessian I _ x b]
-  simp only [hsol.hessian_scalarCurvature_self hf, ← Finset.mul_sum, Finset.sum_add_distrib,
+  simp only [hsol.hessian_scalarCurvature_apply hf, ← Finset.mul_sum, Finset.sum_add_distrib,
     hsol.sum_ricciTensor_covariantDerivative_mgradient]
   linarith
 

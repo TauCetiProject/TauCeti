@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Laurent
 public import TauCeti.NumberTheory.CircleMethod.HankelArc
 public import TauCeti.NumberTheory.CircleMethod.MappingScheme
+public import TauCeti.RingTheory.MvPolynomial.PolarForm
 
 /-!
 # The residue phase of a polynomial mapping equation
@@ -23,6 +24,13 @@ part relevant to Weyl differencing even when the ground field is finite.
 
 Over a field, the phase is the coefficient of `T⁻¹` in the Laurent expansion at infinity
 of the product of `frequencyRatFunc b` and `f(g)`.
+
+Weyl differencing applies `k - 1` forward differences to the phase. When `f` has total degree
+at most `k`, the iterated difference is independent of the base tuple exactly when the
+increments are a common zero of the polar forms of the degree-`k` component of the phase
+(`TauCeti.forall_fwdDiffList_residuePhase_eq_iff`). By
+`TauCeti.homogeneousComponent_residuePhasePolynomial` these polar forms only involve the leading
+form of `f`, and not the prescribed leading vector.
 
 ## References
 
@@ -221,5 +229,36 @@ theorem residuePhase_eq_laurentCoeff (k d : ℕ) (f : MvPolynomial σ K) (x : σ
   simp only [laurentCoeff_infty_frequencyRatFunc_mul, Polynomial.coeff_map, residuePhase_apply]
 
 end Laurent
+
+/-! ## Weyl differencing of the phase -/
+
+section Differencing
+
+variable {R : Type*} [CommRing R]
+
+/-- The `k - 1`-fold forward difference of the residue phase along increments `y` of the free
+coefficients is independent of the base tuple exactly when `y` is a common zero of the polar
+forms of the phase of the leading form of `f`, with prescribed leading vector `0`. Neither the
+prescribed leading vector nor the components of `f` of degree below `k` enter the condition. -/
+theorem forall_fwdDiffList_residuePhase_eq_iff (k d : ℕ) {f : MvPolynomial σ R}
+    (hf : f.totalDegree ≤ k) (x : σ → R) (b : Fin (k * d) → R)
+    (y : Fin (k - 1) → Fin d × σ → R) :
+    (∀ a, fwdDiffList (List.ofFn y) (residuePhase k d f x b) a =
+        fwdDiffList (List.ofFn y) (residuePhase k d f x b) 0) ↔
+      ∀ c, eval (fun p ↦ y p.1 p.2)
+        (polarForm (residuePhasePolynomial k d (homogeneousComponent k f) 0 b) (k - 1) c) = 0 := by
+  -- Without frequencies both the phase and its polar forms vanish.
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · simp [residuePhase_apply, residuePhasePolynomial_apply]
+  have hk' : k - 1 + 1 = k := Nat.sub_add_cancel hk
+  have hphase : residuePhase k d f x b = fun a ↦ eval a (residuePhasePolynomial k d f x b) :=
+    funext fun a ↦ (eval_residuePhasePolynomial k d f x b a).symm
+  rw [hphase, forall_fwdDiffList_eval_eq_iff
+    (hk'.symm ▸ (totalDegree_residuePhasePolynomial_le k d f x b).trans hf :
+      (residuePhasePolynomial k d f x b).totalDegree ≤ k - 1 + 1) y]
+  simp_rw [← polarForm_homogeneousComponent (residuePhasePolynomial k d f x b), hk',
+    homogeneousComponent_residuePhasePolynomial k d f x b hf]
+
+end Differencing
 
 end TauCeti
