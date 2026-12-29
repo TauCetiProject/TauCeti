@@ -156,7 +156,7 @@ theorem fiberSetoid_eq_orbitRel (p q : ℤ) :
 /-- The defining orbit condition of the fibres of `V(p, q)`. -/
 theorem fiberSetoid_iff {p q : ℤ} {a b : SolidTorus} :
     fiberSetoid p q a b ↔ ∃ t : Circle, ((t ^ p : Circle) : ℂ) * a.1 = b.1 ∧ t ^ q * a.2 = b.2 := by
-  letI := fiberMulAction p q
+  let _ := fiberMulAction p q
   calc
     fiberSetoid p q a b ↔ fiberSetoid p q b a :=
       ⟨(fiberSetoid p q).symm, (fiberSetoid p q).symm⟩
@@ -237,6 +237,7 @@ private theorem nonempty_homeomorph_circle_of_isCoprime {p q : ℤ} (hq : q ≠ 
         Circle.coe_injective (mul_right_cancel₀ ha (congrArg Subtype.val h₁))
       exact hpq.eq_of_zpow_eq_zpow hp (mul_right_cancel h₂)
     · ext b
+      simp only [mem_range, mem_ofPred_eq, fiberSetoid_iff]
       exact ⟨fun ⟨t, ht⟩ ↦ ⟨t, by rw [← ht], by rw [← ht]⟩,
         fun ⟨t, h₁, h₂⟩ ↦ ⟨t, Prod.ext (Subtype.ext h₁) h₂⟩⟩
 
