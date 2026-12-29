@@ -386,14 +386,12 @@ theorem periodLattice_torusSymplecticForm (b : ι → AddCircle p) :
       proj (isLocalFrameOn_torusPeriodForm p) :=
     funext fun z ↦ funext fun j ↦ torusDiffeomorph_apply_inr p z j
   refine ((isLagrangianTorusFibration_proj (isLocalFrameOn_torusPeriodForm p)
-    (isClosed_torusPeriodForm p)).periodLattice_eq_of_comp_eq
+    (isClosed_torusPeriodForm p)).periodLattice_eq_of_diffeomorph
       (isSymplectic_symplecticForm (isLocalFrameOn_torusPeriodForm p)
         (isClosed_torusPeriodForm p)).isClosed
       (isSymplectic_torusSymplecticForm _).isClosed
-      (torusDiffeomorph (ι := ι) p).contMDiff (mpullback_torusDiffeomorph_torusSymplecticForm p)
-      (fun z ↦ ((torusDiffeomorph (ι := ι) p).isLocalDiffeomorph.isInvertible_mfderiv (by simp)
-        z).surjective) hπ (isLagrangianTorusFibration_torusSymplecticForm p)
-      (torusDiffeomorph (ι := ι) p).injective.injOn).trans ?_
+      (torusDiffeomorph (ι := ι) p) (mpullback_torusDiffeomorph_torusSymplecticForm p)
+      hπ (isLagrangianTorusFibration_torusSymplecticForm p) b).trans ?_
   exact periodLattice_eq_closure (isLocalFrameOn_torusPeriodForm p) (isClosed_torusPeriodForm p) b
 
 /-- **A Lagrangian section.** The section `φ ↦ (0, φ)` of the fibration `(θ, φ) ↦ φ` of the

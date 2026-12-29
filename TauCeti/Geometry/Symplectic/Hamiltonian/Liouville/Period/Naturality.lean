@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lattice
 import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
+import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 
 /-!
 # Naturality of the period lattice
@@ -43,7 +44,10 @@ the preimage of `Λ_b` under precomposition with `dg_b`
 cover `(θ, I) ↦ (θ, I)` from `(ℝ / 2ℤ) × ℝ` to `(ℝ / ℤ) × ℝ`, with the form `dθ ∧ dI` and the
 projections to `I`, has period lattices `2ℤ dI` and `ℤ dI`.
 
-Over a common base, with `π₂ ∘ Ψ = π`, the map `Ψ` commutes with the actions of `T*_b B`
+Over a common base, the differentials of `Ψ` are automatically surjective. They are injective
+because `Ψ` pulls `σ₂` back to the nondegenerate form `σ`, and both total spaces have twice the
+dimension of the base at any pair of corresponding points. When `π₂ ∘ Ψ = π`, the map `Ψ`
+commutes with the actions of `T*_b B`
 (`IsLagrangianTorusFibration.apply_fiberAction_of_comp_eq`), every period of the first fibration
 is a period of the second (`IsLagrangianTorusFibration.periodLattice_le_of_comp_eq`), and a
 fibrewise symplectomorphism preserves the period lattice
@@ -81,7 +85,6 @@ variable {E H M F H' B E₂ H₂ M₂ : Type*}
   {σ₂ : SmoothTwoForm I₂ M₂} {hσ₂ : σ₂.IsNondegenerate}
   (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed) (hσ₂c : σ₂.IsClosed)
   {Ψ : M → M₂} (hΨ : ContMDiff I I₂ ∞ Ψ) (hΨσ : SmoothForm.mpullback Ψ hΨ σ₂ = σ)
-  (hΨs : ∀ x, Surjective (mfderiv I I₂ Ψ x))
 
 section Base
 
@@ -91,7 +94,7 @@ variable {F₂ H₂' B₂ : Type*}
   [IsManifold J₂ ∞ B₂] [T2Space B₂]
   {π₂ : M₂ → B₂} {g : B → B₂}
 
-variable (hπ : π₂ ∘ Ψ = g ∘ π)
+variable (hΨs : ∀ x, Surjective (mfderiv I I₂ Ψ x)) (hπ : π₂ ∘ Ψ = g ∘ π)
 include hΨσ hΨs hπ
 
 /-- **Fibre-preserving symplectic maps intertwine the fibre actions.** Let `Ψ` be a smooth map with
@@ -174,62 +177,66 @@ end Base
 section SameBase
 
 variable {π₂ : M₂ → B} (hπ : π₂ ∘ Ψ = π)
-include hΨσ hΨs hπ
 
-/-- **Fibrewise symplectic maps commute with the fibre actions.** Let `Ψ` be a smooth map with
-surjective differentials, pulling `σ₂` back to `σ`, from one regular Lagrangian torus fibration to
-another over the same base, `π₂ ∘ Ψ = π`. Then `Ψ` commutes with the actions of the covectors at
-`b` on the fibres over `b`. -/
+omit [T2Space M] [I.Boundaryless] [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space B]
+  [T2Space M₂] [I₂.Boundaryless] in
+include hΨσ in
+/-- A symplectic map between total spaces of Lagrangian fibrations over the same base has
+surjective differentials since both tangent spaces have twice the dimension of the base. -/
+private theorem surjective_mfderiv_of_same_base
+    (h : hσ.IsLagrangianFibration J π) (h₂ : hσ₂.IsLagrangianFibration J π₂) (x : M) :
+    Surjective (mfderiv I I₂ Ψ x) := by
+  have : Nonempty M := ⟨x⟩
+  have : Nonempty M₂ := ⟨Ψ x⟩
+  exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    (f := (mfderiv I I₂ Ψ x).toLinearMap) (h.two_mul_finrank.symm.trans h₂.two_mul_finrank)).1
+    (((isSymplecticMap_iff_mpullback_eq hΨ).2 hΨσ).mfderiv_injective hσ x)
+
+include hΨσ hπ
+
+/-- **Fibrewise symplectic maps commute with the fibre actions.** A smooth map `Ψ` pulling `σ₂`
+back to `σ` and satisfying `π₂ ∘ Ψ = π` commutes with the actions of the covectors at `b` on the
+fibres over `b`. -/
 theorem apply_fiberAction_of_comp_eq (h₂ : hσ₂.IsLagrangianTorusFibration J π₂) (b : B)
     (α : F →L[ℝ] ℝ) (x : π ⁻¹' {b}) (y : π₂ ⁻¹' {b}) (hxy : Ψ x = y) :
     Ψ (h.fiberAction hσc b α x) = h₂.fiberAction hσ₂c b α y := by
-  have := h.apply_fiberAction_comp_mfderiv hσc hσ₂c hΨ hΨσ hΨs (g := id) (by rwa [id_comp]) h₂ b
-    α x y hxy
-  -- `T_b B` is a type synonym of `F`, so `comp_id` applies to `α` after `mfderiv_id`.
-  have hid : (α.comp (mfderiv J J id b) : F →L[ℝ] ℝ) = α := by
-    rw [mfderiv_id]; exact α.comp_id
-  rwa [hid] at this
+  -- The tangent space is a type synonym of `F`, so composing with its identity reduces to `α`.
+  simpa only [mfderiv_id] using! h.apply_fiberAction_comp_mfderiv hσc hσ₂c hΨ hΨσ
+    (surjective_mfderiv_of_same_base hΨ hΨσ h.toIsLagrangianFibration h₂.toIsLagrangianFibration)
+    (g := id) (by rwa [id_comp]) h₂ b α x y hxy
 
-/-- **Fibrewise symplectic maps send periods to periods.** Let `Ψ` be a smooth map with surjective
-differentials, pulling `σ₂` back to `σ`, from one regular Lagrangian torus fibration to another over
-the same base, `π₂ ∘ Ψ = π`. Then every period of the first fibration at `b` is a period of the
+/-- **Fibrewise symplectic maps send periods to periods.** Under the hypotheses of
+`apply_fiberAction_of_comp_eq`, every period of the first fibration at `b` is a period of the
 second. The inclusion can be strict when `Ψ` is not injective on the fibre, as for a fibrewise
 double cover. -/
 theorem periodLattice_le_of_comp_eq (h₂ : hσ₂.IsLagrangianTorusFibration J π₂) (b : B) :
     h.periodLattice hσc b ≤ h₂.periodLattice hσ₂c b := fun α hα ↦
-  h.mem_periodLattice_of_comp_mfderiv_mem hσc hσ₂c hΨ hΨσ hΨs (g := id) (by rwa [id_comp]) h₂
-    -- `T_b B` is a type synonym of `F`, so `comp_id` applies to `α` after `mfderiv_id`.
-    (by rwa [show (α.comp (mfderiv J J id b) : F →L[ℝ] ℝ) = α by
-      rw [mfderiv_id]; exact α.comp_id])
+  h.mem_periodLattice_of_comp_mfderiv_mem hσc hσ₂c hΨ hΨσ
+    (surjective_mfderiv_of_same_base hΨ hΨσ h.toIsLagrangianFibration h₂.toIsLagrangianFibration)
+    (g := id) (by rwa [id_comp]) h₂ (by rw [mfderiv_id]; exact hα)
 
-/-- **Fibrewise symplectomorphisms preserve the period lattice.** Let `Ψ` be a smooth map with
-surjective differentials, pulling `σ₂` back to `σ`, from one regular Lagrangian torus fibration to
-another over the same base, `π₂ ∘ Ψ = π`. If `Ψ` is injective on the fibre over `b`, for instance if
-it is a symplectomorphism, the two fibrations have the same period lattice at `b`. -/
+/-- **Fibrewise symplectomorphisms preserve the period lattice.** Under the hypotheses of
+`apply_fiberAction_of_comp_eq`, if `Ψ` is injective on the fibre over `b`, the two fibrations have
+the same period lattice at `b`. -/
 theorem periodLattice_eq_of_comp_eq (h₂ : hσ₂.IsLagrangianTorusFibration J π₂) {b : B}
     (hΨb : InjOn Ψ (π ⁻¹' {b})) :
     h₂.periodLattice hσ₂c b = h.periodLattice hσc b :=
   AddSubgroup.ext fun α ↦ by
-    have := h.comp_mfderiv_mem_periodLattice_iff hσc hσ₂c hΨ hΨσ hΨs (g := id)
-      (by rwa [id_comp]) h₂ hΨb (α := α)
-    -- `T_b B` is a type synonym of `F`, so `comp_id` applies to `α` after `mfderiv_id`.
-    have hid : (α.comp (mfderiv J J id b) : F →L[ℝ] ℝ) = α := by
-      rw [mfderiv_id]; exact α.comp_id
-    rw [hid] at this
-    exact this.symm
+    simpa only [mfderiv_id] using! (h.comp_mfderiv_mem_periodLattice_iff hσc hσ₂c hΨ hΨσ
+      (surjective_mfderiv_of_same_base hΨ hΨσ h.toIsLagrangianFibration h₂.toIsLagrangianFibration)
+      (g := id) (by rwa [id_comp]) h₂ hΨb (α := α)).symm
 
 end SameBase
 
 /-- **Fibrewise symplectic diffeomorphisms preserve the period lattice.** A diffeomorphism `Φ`
 pulling `σ₂` back to `σ`, from one regular Lagrangian torus fibration to another over the same base,
 `π₂ ∘ Φ = π`, identifies their period lattices at every point. This is
-`periodLattice_eq_of_comp_eq` with the surjectivity of the differentials and the injectivity of `Φ`
-supplied by `Φ` being a diffeomorphism. -/
+`periodLattice_eq_of_comp_eq` with the injectivity of `Φ` supplied by the diffeomorphism. -/
 theorem periodLattice_eq_of_diffeomorph {π₂ : M₂ → B} (Φ : M ≃ₘ⟮I, I₂⟯ M₂)
     (hΦσ : SmoothForm.mpullback Φ Φ.contMDiff σ₂ = σ) (hπ : π₂ ∘ Φ = π)
     (h₂ : hσ₂.IsLagrangianTorusFibration J π₂) (b : B) :
     h₂.periodLattice hσ₂c b = h.periodLattice hσc b :=
   h.periodLattice_eq_of_comp_eq hσc hσ₂c Φ.contMDiff hΦσ
-    (fun y ↦ (Φ.isInvertible_mfderiv (x := y) (by simp)).surjective) hπ h₂ Φ.injective.injOn
+    hπ h₂ Φ.injective.injOn
 
 end TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
