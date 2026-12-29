@@ -50,7 +50,8 @@ operation `γ` underlying `q`-divided powers and `q`-crystalline cohomology:
 * if `x ^ n ∈ N(D)`, then `[p]_q` divides `(φ x - [p]_q b) ^ n` for every `b`
   (`TauCeti.QCrys.qInteger_dvd_frobenius_sub_pow`); for a suitable multiple `b` of `δ x` the element
   `φ x - [p]_q b` is congruent to `x ^ p` modulo `(q - 1) ^ (p - 1)`
-  (`TauCeti.QCrys.frobenius_sub_qInteger_mul_eq`);
+  (`TauCeti.QCrys.frobenius_sub_mul_delta_eq`, for any `p = u a + v b` in place of
+  `p = (q - 1) ^ (p - 1) a + [p]_q b`);
 * for an ideal `I` with `φ (I) ⊆ [p]_q D` and `γ (I) ⊆ I`, the power `x ^ p` of `x ∈ I + (q - 1)`
   lies in `p (I + (q - 1)) + (q - 1) ^ (p - 1) D` (`TauCeti.QCrys.exists_pow_eq_natCast_mul_add`);
 * at `q = 1`, where `[p]_q = p`, the operation is `x ↦ x ^ p / p`:
@@ -193,13 +194,11 @@ theorem exists_pow_eq_natCast_mul_add {I : Ideal D} (hI : I ≤ frobeniusPreimag
   rw [mul_pow, hpow] at hab
   linear_combination hw + hab
 
-/-- If `p = (q - 1) ^ (p - 1) a + [p]_q b`, then
-`φ x - [p]_q b δ x = x ^ p + (q - 1) ^ (p - 1) a δ x`.
-Such `a` and `b` exist by `TauCeti.exists_natCast_eq_sub_one_pow_mul_add_qInteger_mul`. -/
-theorem frobenius_sub_qInteger_mul_eq {x a b : D}
-    (hab : (p : D) = (q - 1) ^ (p - 1) * a + qInteger q p * b) :
-    frobenius p D x - qInteger q p * (b * delta p x) =
-      x ^ p + (q - 1) ^ (p - 1) * (a * delta p x) := by
+/-- If `p = u a + v b`, then `φ x - v b δ x = x ^ p + u a δ x`. For `u = (q - 1) ^ (p - 1)` and
+`v = [p]_q`, such `a` and `b` exist by
+`TauCeti.exists_natCast_eq_sub_one_pow_mul_add_qInteger_mul`. -/
+theorem frobenius_sub_mul_delta_eq {x a b u v : D} (hab : (p : D) = u * a + v * b) :
+    frobenius p D x - v * (b * delta p x) = x ^ p + u * (a * delta p x) := by
   rw [frobenius_apply]
   linear_combination delta p x * hab
 

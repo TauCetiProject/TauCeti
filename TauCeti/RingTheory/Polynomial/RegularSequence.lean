@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.RingHom.Flat
 import Mathlib.RingTheory.Regular.Flat
 import TauCeti.Algebra.Polynomial.Div
 import TauCeti.RingTheory.Regular.PrimePair
+import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
 # Regular sequences in polynomial rings
@@ -49,8 +50,8 @@ theorem Monic.isSMulRegular_quotient_span_aeval_of_flat {D : Type*} [CommRing D]
   algebraize [(aeval q : R[X] →ₐ[R] D).toRingHom]
   have h : IsWeaklyRegular D [aeval q f, algebraMap R D r] := by
     simpa [RingHom.algebraMap_toAlgebra] using hreg.of_flat (S := D)
-  refine (isSMulRegular_quotient_iff_mem_of_smul_mem _ _).2 fun y hy ↦ ?_
-  have hy' := (isSMulRegular_quotient_iff_mem_of_smul_mem _ _).1 (h.regular_mod_prev 1 (by simp)) y
-  simpa using hy' (by simpa using hy)
+  rw [← Ideal.ofList_singleton]
+  -- `[f(q), r].take 1` and `[f(q), r][1]` reduce to `[f(q)]` and `r`.
+  exact h.isSMulRegular_quotient_ofList_take_getElem (j := 1) (by simp)
 
 end Polynomial

@@ -194,9 +194,8 @@ include hab
 `b_n` with `p = (q - 1) ^ φ(p ^ (n + 1)) a_n + Φ_{p ^ (n + 1)}(q) b_n`. -/
 theorem iteratedNumerator_succ_eq_pow_add (n : ℕ) : iteratedNumerator p q b x (n + 1) =
     iteratedNumerator p q b x n ^ p + (q - 1) ^ (p ^ (n + 1)).totient *
-      (a n * delta p (iteratedNumerator p q b x n)) := by
-  rw [iteratedNumerator_succ, frobenius_apply]
-  linear_combination delta p (iteratedNumerator p q b x n) * hab n
+      (a n * delta p (iteratedNumerator p q b x n)) :=
+  (iteratedNumerator_succ n).trans (frobenius_sub_mul_delta_eq (hab n))
 
 /-- Let `a_n` and `b_n` satisfy `p = (q - 1) ^ φ(p ^ (n + 1)) a_n + Φ_{p ^ (n + 1)}(q) b_n`.
 Under a ring homomorphism with `q ↦ 1`, the image of `Γ_n` is that of `x ^ (p ^ n)`. -/
@@ -230,7 +229,7 @@ one in a filtration, and `α ≠ 1`, then `Γ_n ^ α` has degree `p ^ n`. -/
 theorem iteratedNumerator_pow_mem {α : ℕ} (hα : α ≠ 1) {F : AlgFiltration D}
     (hq : q - 1 ∈ F.ideal 1) (hx : x ^ α ∈ F.ideal 1) (n : ℕ) :
     iteratedNumerator p q b x n ^ α ∈ F.ideal (p ^ n) := by
-  refine AlgFiltration.adjoin_pair_ideal_le_of_pow_mem hx hq _ ?_
+  refine AlgFiltration.adjoin_pair_ideal_le_of_pow_mem hx hq (mul_one α).ge _ ?_
   obtain rfl | hα' : α = 0 ∨ 2 ≤ α := by lia
   · simp
   rw [← smul_eq_mul]
@@ -369,7 +368,7 @@ private theorem exists_pow_dvd_natCast_pow_mul_iteratedNumerator_pow (hq : delta
   refine ⟨k, ?_⟩
   have h := AlgFiltration.adjoin_pair_ideal_le_of_pow_mem
     (G := (Ideal.span {(cyclotomic (p ^ (i + 1)) D).eval q}).algFiltration)
-    (by simpa [Ideal.mem_span_singleton] using hxi) (by simp) _ hk
+    (by simpa [Ideal.mem_span_singleton] using hxi) (by simp) (mul_one α).ge _ hk
   rwa [Ideal.algFiltration_ideal, Ideal.span_singleton_pow, Ideal.mem_span_singleton,
     show n - (i + 1) = n - 1 - i by lia] at h
 
