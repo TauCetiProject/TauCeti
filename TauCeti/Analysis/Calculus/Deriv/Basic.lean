@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -24,7 +25,8 @@ cases `s = univ` and `s = {x}ᶜ`. Likewise, functions of a real variable that a
 `-∞` have derivatives that agree there.
 
 If a bounded family of operators `B` sends `γ` to `-γ'`, as along a solution of `γ' + B γ = 0`, then
-`γ' = O(γ)`.
+`γ' = O(γ)`. In the reversed coordinate `s ↦ -s`, the curve `s ↦ γ (-s)` solves the equation of the
+family `s ↦ -B (-s)`.
 
 ## Main results
 
@@ -37,6 +39,7 @@ If a bounded family of operators `B` sends `γ` to `-γ'`, as along a solution o
   `±∞` have derivatives that agree near `±∞`.
 * `TauCeti.deriv_isBigO_of_apply_eq_neg_deriv`: a function controls its derivative when a bounded
   family of operators sends it to minus its derivative.
+* `TauCeti.apply_eq_neg_deriv_comp_neg`: the equation `γ' + B γ = 0` in the reversed coordinate.
 -/
 
 public section
@@ -88,6 +91,14 @@ theorem TauCeti.deriv_isBigO_of_apply_eq_neg_deriv {γ : ℝ → E} {B : ℝ →
     filter_upwards [hBK, hBγ] with s hs hsγ
     rw [← norm_neg, ← hsγ]
     exact (B s).le_of_opNorm_le hs _
+
+/-- **The equation `γ' + B γ = 0` in the reversed coordinate.** If a family of operators `B` sends
+`γ` to `-γ'` at `-s`, then the family `s ↦ -B (-s)` sends the reversed curve `s ↦ γ (-s)` to minus
+its derivative at `s`. -/
+theorem TauCeti.apply_eq_neg_deriv_comp_neg {γ : ℝ → E} {B : ℝ → E →L[ℝ] E} {s : ℝ}
+    (hBγ : B (-s) (γ (-s)) = -deriv γ (-s)) :
+    (-B (-s)) (γ (-s)) = -deriv (fun s ↦ γ (-s)) s := by
+  rw [neg_apply, hBγ, deriv_comp_neg]
 
 /-- For every positive error tolerance, a right derivative gives a common right interval on
 which the linear-approximation error is bounded by the tolerance times the parameter increment
