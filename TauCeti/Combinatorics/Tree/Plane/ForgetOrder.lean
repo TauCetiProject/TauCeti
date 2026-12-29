@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.ButcherTree.Height
 public import TauCeti.Combinatorics.Tree.Plane.OrderedTree
 public import TauCeti.Combinatorics.Tree.Plane.LocallyFinite
-public import TauCeti.Combinatorics.Tree.Plane.LeafCount
+public import TauCeti.Combinatorics.Tree.Plane.Leaf.Count
 
 /-!
 # Forgetting the order of a plane tree

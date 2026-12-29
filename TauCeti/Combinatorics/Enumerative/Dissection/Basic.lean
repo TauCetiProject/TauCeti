@@ -7,12 +7,15 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.Catalan.Triangulation
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Fintype.Prod
 public import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Algebra.Group.Action.Defs
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Finset.Max
+import TauCeti.Data.Finset.Sort
+import TauCeti.Data.List.Chain
 
 /-!
 # Dissections of a convex polygon and their regions
@@ -26,10 +29,14 @@ is recorded by the set of its vertices; its number of sides is the cardinality o
 
 * `TauCeti.Polygon.IsDissection N D`: `D` is a set of pairwise noncrossing diagonals.
 * `TauCeti.Polygon.IsRootSide N c`: `c` is the side `(0, N - 1)`.
+* `TauCeti.Polygon.IsSide N c`: `c` joins two consecutive vertices `i` and `i + 1`.
 * `TauCeti.Polygon.regionVertices D c`: the vertices of the region of `D` directly below `c`.
 
 ## Main results
 
+* `TauCeti.Polygon.isSide_or_mem_of_mem_consecutivePairs_regionVertices`: for pairwise noncrossing
+  chords, consecutive vertices of a region are joined by a side of the polygon or by one of the
+  chords.
 * `TauCeti.Polygon.sum_card_regionVertices`: the numbers of sides of all the regions add up to
   `N + 2 |D|`.
 * `TauCeti.Polygon.isTriangulation_iff_card_regionVertices`: the triangulations, defined as the
@@ -115,7 +122,7 @@ theorem isTriangulation_iff_isDissection :
 theorem IsTriangulation.isDissection (hD : IsTriangulation N D) : IsDissection N D :=
   (isTriangulation_iff_isDissection.mp hD).1
 
-/-! ### Regions -/
+/-! ### Sides -/
 
 /-- The root side `(0, N - 1)` of a convex polygon with `N` vertices. -/
 def IsRootSide (N : ℕ) (c : Fin N × Fin N) : Prop :=
@@ -144,6 +151,33 @@ theorem isRootSide_iff_eq {n : ℕ} {c : Fin (n + 1) × Fin (n + 1)} :
 /-- The root side is not a diagonal. -/
 theorem IsRootSide.not_isDiagonal (hc : IsRootSide N c) : ¬IsDiagonal N c :=
   fun h ↦ ((isDiagonal_iff c).mp h).2 (isRootSide_iff.mp hc)
+
+/-- A side `(i, i + 1)` of a convex polygon with vertices `0, 1, …, N - 1`. The remaining side
+`(0, N - 1)` is the root side, see `TauCeti.Polygon.IsRootSide`. -/
+def IsSide (N : ℕ) (c : Fin N × Fin N) : Prop :=
+  c.1.val + 1 = c.2.val
+
+/-- Unfolding lemma for `IsSide`. -/
+theorem isSide_iff : IsSide N c ↔ c.1.val + 1 = c.2.val :=
+  Iff.rfl
+
+/-- Being a side is decidable. -/
+instance : DecidablePred (IsSide N) := fun _ ↦
+  decidable_of_iff _ isSide_iff.symm
+
+/-- A side is not a diagonal. -/
+theorem IsSide.not_isDiagonal (hc : IsSide N c) : ¬IsDiagonal N c := fun h ↦ by
+  have := ((isDiagonal_iff c).mp h).1
+  have := isSide_iff.mp hc
+  omega
+
+/-- A chord is a side, the root side or a diagonal. -/
+theorem isSide_or_isRootSide_or_isDiagonal (hc : c.1 < c.2) :
+    IsSide N c ∨ IsRootSide N c ∨ IsDiagonal N c := by
+  simp only [isSide_iff, isRootSide_iff, isDiagonal_iff, Fin.lt_def] at *
+  omega
+
+/-! ### Regions -/
 
 /-- The vertices of the region of `D` directly below the chord `c = (a, b)`: those `v` with
 `a ≤ v ≤ b` that do not lie strictly between the endpoints of a chord `d ≠ c` in `D` with both
@@ -212,6 +246,63 @@ theorem eq_of_mem_regionVertices_left {k k' : Fin N}
     omega
   · exact absurd ⟨hk₁, hlt⟩ ((mem_regionVertices.mp hk).2 _ h
       (fun h ↦ hk'₂.ne (congrArg Prod.snd h)) le_rfl hk'₂.le)
+
+/-! ### Consecutive vertices of a region -/
+
+/-- The vertices of the region below `(a, b)`, listed from left to right, start with `a`. -/
+theorem head?_sort_regionVertices (hc : c.1 ≤ c.2) :
+    ((regionVertices D c).sort (· ≤ ·)).head? = some c.1 :=
+  head?_sort ⟨left_mem_regionVertices hc, fun _ hv ↦ (mem_regionVertices.1 hv).1.1⟩
+
+/-- The vertices of the region below `(a, b)`, listed from left to right, end with `b`. -/
+theorem getLast?_sort_regionVertices (hc : c.1 ≤ c.2) :
+    ((regionVertices D c).sort (· ≤ ·)).getLast? = some c.2 :=
+  getLast?_sort ⟨right_mem_regionVertices hc, fun _ hv ↦ (mem_regionVertices.1 hv).1.2⟩
+
+/-- **The upper sides of a region.** For pairwise noncrossing chords `D`, two consecutive vertices
+of a region are joined by a side of the polygon or by a chord of `D`. -/
+theorem isSide_or_mem_of_mem_consecutivePairs_regionVertices (hD : ∀ d ∈ D, ∀ e ∈ D, ¬Crosses d e)
+    (hp : p ∈ ((regionVertices D c).sort (· ≤ ·)).consecutivePairs) :
+    IsSide N p ∨ p ∈ D := by
+  obtain ⟨x, y⟩ := p
+  have hxy : x < y := (sortedLT_sort _).isChain.rel_of_mem_consecutivePairs hp
+  have hx := (mem_sort _).1 (List.of_mem_zip hp).1
+  have hy := (mem_sort _).1 (List.mem_of_mem_tail (List.of_mem_zip hp).2)
+  have hbet : ∀ v, x < v → v < y → v ∉ regionVertices D c := fun v h₁ h₂ hv ↦
+    (sortedLT_sort _).sortedLE.isChain.not_lt_and_lt_of_mem_consecutivePairs hp ((mem_sort _).2 hv)
+      ⟨h₁, h₂⟩
+  rw [mem_regionVertices] at hx hy
+  -- A vertex strictly between `x` and `y` lies strictly below a chord of `D` inside `[x, y]`.
+  have key : ∀ v, x < v → v < y → ∃ d ∈ D, x ≤ d.1 ∧ d.1 < v ∧ v < d.2 ∧ d.2 ≤ y := by
+    intro v h₁ h₂
+    have hv := hbet v h₁ h₂
+    rw [mem_regionVertices] at hv
+    push Not at hv
+    obtain ⟨d, hd, hne, hcd, hdc, hdv, hvd⟩ := hv ⟨hx.1.1.trans h₁.le, h₂.le.trans hy.1.2⟩
+    have hx' := hx.2 d hd hne hcd hdc
+    have hy' := hy.2 d hd hne hcd hdc
+    exact ⟨d, hd, not_lt.1 fun h ↦ hx' ⟨h, h₁.trans hvd⟩, hdv, hvd,
+      not_lt.1 fun h ↦ hy' ⟨hdv.trans h₂, h⟩⟩
+  refine or_iff_not_imp_left.2 fun hside ↦ ?_
+  simp only [Fin.lt_def, Fin.le_def] at hxy key
+  rw [isSide_iff] at hside
+  dsimp only at hside
+  -- the longest chord of `D` from `x` that ends at or before `y` ends at `y`
+  obtain ⟨d, hd, hxd, hd₁, hd₂, hdy⟩ := key ⟨x.val + 1, by omega⟩ (by simp) (by simp only; omega)
+  have hne : (D.filter fun e ↦ e.1 = x ∧ x < e.2 ∧ e.2 ≤ y).Nonempty := by
+    refine ⟨d, mem_filter.2 ⟨hd, Fin.ext ?_, ?_, hdy⟩⟩ <;> simp only [Fin.lt_def] at * <;> omega
+  obtain ⟨⟨a, w⟩, he, hmax⟩ := exists_max_image _ (fun e ↦ e.2) hne
+  obtain ⟨heD', hax, hxw, hwy⟩ := mem_filter.1 he
+  dsimp only at hax hxw hwy hmax
+  subst hax
+  rcases hwy.eq_or_lt with rfl | hwy
+  · exact heD'
+  obtain ⟨e, heD, h₁, h₂, h₃, h₄⟩ := key w hxw hwy
+  rcases h₁.eq_or_lt with h₁ | h₁
+  · have := hmax e (mem_filter.2 ⟨heD, (Fin.ext h₁).symm, hxw.trans h₃, h₄⟩)
+    rw [Fin.le_def] at this
+    omega
+  · exact absurd ((crosses_iff _ _).2 (Or.inl ⟨h₁, h₂, h₃⟩)) (hD _ heD' _ heD)
 
 /-! ### Counting sides -/
 

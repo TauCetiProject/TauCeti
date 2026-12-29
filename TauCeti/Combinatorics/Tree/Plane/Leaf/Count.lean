@@ -57,6 +57,14 @@ theorem _root_.TauCeti.PlaneForest.count_zero_degrees_eq_sum (f : PlaneForest α
   rw [leafCount_def, degrees_node, List.count_cons_of_ne (by simpa using h),
     PlaneForest.count_zero_degrees_eq_sum]
 
+/-- Putting a chain of `n` vertices with one child each above a tree does not change its number of
+leaves. -/
+@[simp] theorem leafCount_iterate_node_singleton (a : α) (t : PlaneTree α) (n : ℕ) :
+    ((fun t ↦ node a [t])^[n] t).leafCount = t.leafCount := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp [Function.iterate_succ_apply', ih]
+
 /-- Every plane tree has a leaf. -/
 theorem leafCount_pos (t : PlaneTree α) : 0 < t.leafCount := by
   rw [leafCount_def, List.count_pos_iff, ← t.isForestCode_degrees.dropLast_append_zero]
