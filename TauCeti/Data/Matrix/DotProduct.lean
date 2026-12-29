@@ -59,10 +59,11 @@ Frobenius matrix bound `(B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ) ≤ (∑ p, B p ⬝ᵥ B 
 linearly ordered commutative ring yields the entrywise bound
 `(B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ) ≤ #m * #n * M ^ 2 * (ξ ⬝ᵥ ξ)`.
 
-Over a linearly ordered field, `Matrix.dotProduct_mulVec_le_of_offDiag_gram` bounds a quadratic
-form when the off-diagonal entries on the support of the vector are controlled by a multiple
-of the Gram matrix of the entrywise absolute values of a rectangular matrix. The diagonal
-entries enter the bound with their original signs.
+Over a linearly ordered commutative ring, let `R` be rectangular with `n` columns. If `0 ≤ γ`
+and `|E i j| ≤ γ (|R|ᵀ |R|) i j` for distinct `i, j` in the support of `v`, then
+`Matrix.dotProduct_mulVec_le_of_offDiag_gram` gives
+`v ⬝ᵥ (E *ᵥ v) ≤ ∑ i, (E i i + (n - 1) γ (Rᵀ R) i i) v i ^ 2`.
+The diagonal entries of `E` enter with their original signs.
 
 At weights of total weight `1`, the bilinear form of an affine change `c • A + d` of a matrix is
 the same affine change of the bilinear form of `A`.
@@ -385,29 +386,28 @@ section Gram
 
 open Finset
 
-variable {ι ρ K : Type*} [Fintype ρ] [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+variable {ι ρ S : Type*} [Fintype ρ] [CommRing S] [LinearOrder S] [IsStrictOrderedRing S]
 variable [Fintype ι]
 
-private theorem sum_gram_entries_le (y : ρ → ι → K) :
-    (∑ i, ∑ j, ∑ p, y p i * y p j) ≤ (Fintype.card ι : K) * ∑ i, ∑ p, y p i * y p i := by
+private theorem sum_gram_entries_le (y : ρ → ι → S) :
+    (∑ i, ∑ j, ∑ p, y p i * y p j) ≤ (Fintype.card ι : S) * ∑ i, ∑ p, y p i * y p i := by
   calc
     _ = ∑ p, (∑ i, y p i) ^ 2 := by
       simp only [sq, Finset.sum_mul]
       simp only [Finset.mul_sum]
       conv_rhs => rw [Finset.sum_comm]
       exact sum_congr rfl fun _ _ ↦ Finset.sum_comm
-    _ ≤ ∑ p, (Fintype.card ι : K) * ∑ i, y p i ^ 2 := by
+    _ ≤ ∑ p, (Fintype.card ι : S) * ∑ i, y p i ^ 2 := by
       refine sum_le_sum fun p _ ↦ ?_
       simpa only [card_univ] using (sq_sum_le_card_mul_sum_sq (s := univ) (f := y p))
     _ = _ := by rw [← Finset.mul_sum, Finset.sum_comm]; simp only [sq]
 
-/-- A one-sided quadratic form bound from **off-diagonal** Gram error estimates.
-Only indices on the support of `v` matter. Bounding each squared row sum and then
-restoring the exact diagonal terms leaves a factor of `card ι - 1`. -/
-theorem dotProduct_mulVec_le_of_offDiag_gram {E : Matrix ι ι K} {R : Matrix ρ ι K}
-    {γ : K} (hγ : 0 ≤ γ) (v : ι → K)
+/-- If `0 ≤ γ` and `|E i j| ≤ γ (|R|ᵀ |R|) i j` for distinct `i, j` in the support of `v`,
+then `v ⬝ᵥ (E *ᵥ v) ≤ ∑ i, (E i i + (card ι - 1) γ (Rᵀ R) i i) v i ^ 2`. -/
+theorem dotProduct_mulVec_le_of_offDiag_gram {E : Matrix ι ι S} {R : Matrix ρ ι S}
+    {γ : S} (hγ : 0 ≤ γ) (v : ι → S)
     (hoff : ∀ i j, v i ≠ 0 → v j ≠ 0 → i ≠ j → |E i j| ≤ γ * (Rᵀ.map abs * R.map abs) i j) :
-    v ⬝ᵥ (E *ᵥ v) ≤ ∑ i, (E i i + ((Fintype.card ι : K) - 1) * γ * (Rᵀ * R) i i) * v i ^ 2 := by
+    v ⬝ᵥ (E *ᵥ v) ≤ ∑ i, (E i i + ((Fintype.card ι : S) - 1) * γ * (Rᵀ * R) i i) * v i ^ 2 := by
   classical
   let g (i j : ι) := ∑ p, |R p i * v i| * |R p j * v j|
   have hg (i) : g i i = (Rᵀ * R) i i * v i ^ 2 := by
@@ -434,7 +434,7 @@ theorem dotProduct_mulVec_le_of_offDiag_gram {E : Matrix ι ι K} {R : Matrix ρ
         refine sum_congr rfl fun p _ ↦ ?_
         simp only [abs_mul]
         ring
-  have hb : (∑ i, ∑ j, g i j) ≤ (Fintype.card ι : K) * ∑ i, g i i :=
+  have hb : (∑ i, ∑ j, g i j) ≤ (Fintype.card ι : S) * ∑ i, g i i :=
     sum_gram_entries_le (fun p i ↦ |R p i * v i|)
   simp only [mulVec, dotProduct, Finset.mul_sum]
   refine (sum_le_sum fun i _ ↦ sum_le_sum fun j _ ↦ he i j).trans ?_

@@ -14,12 +14,12 @@ import TauCeti.Data.Matrix.DotProduct
 /-!
 # Success and failure of rounded Cholesky factorization
 
-Let `H` be the scaling of a real symmetric matrix `A` to unit diagonal, and write
-`γ = γ_(n+1)`. When `(n+1)u < 1/2`, a completed factor gives the strict lower bound
-`-nγ/(1-γ)` for the Rayleigh quotient of `H`. Conversely, a lower bound strictly above
-`n(n+1)u` guarantees a positive square-root argument in every partial run, without a
-separate smallness assumption on `u`. In either criterion, diagonal positivity follows
-from the hypotheses.
+Let `H` be the unit-diagonal scaling of a real symmetric matrix `A` and write `γ = γ_(n+1)`.
+When `(n+1)u < 1/2`, a completed factor gives the strict lower bound `-nγ/(1-γ)` for the
+Rayleigh quotients of `H`. For `0 ≤ u`, Rayleigh quotients strictly above `n(n+1)u` guarantee
+a positive square-root argument in every partial run, without a separate smallness assumption
+on `u`. Neither criterion assumes a positive diagonal. The success bound forces it, as does a
+completed run when `(n+1)u < 1/2`. The failure criterion allows negative diagonal entries.
 
 The two denominators differ. To show success, suppose a candidate argument is nonpositive.
 Set that pivot to zero and let `G = RᵀR` for the resulting truncated factor. Even for the
@@ -35,10 +35,10 @@ On a nonzero null vector this contradicts the scaled lower bound.
 
 * `TauCeti.IsRoundedCholeskyUpTo.pos_of_scaling` proves positive definiteness and positivity
   of the computed square-root argument.
-* `TauCeti.IsRoundedCholesky.lt_dotProduct_unitDiagonalScaling_mulVec` bounds the scaled
-  Rayleigh quotients from below for a completed run.
-* `Matrix.IsSymm.not_isRoundedCholesky_of_scaling` rules out completion when one quotient
-  is at or below the failure threshold.
+* `TauCeti.IsRoundedCholesky.lt_dotProduct_unitDiagonalScaling_mulVec`: for symmetric `A` and
+  `(n+1)u < 1/2`, a completed run puts every scaled Rayleigh quotient above `-nγ/(1-γ)`.
+* `Matrix.IsSymm.not_isRoundedCholesky_of_scaling`: under the same symmetry and smallness
+  hypotheses, one quotient at or below `-nγ/(1-γ)` rules out completion.
 
 ## References
 
@@ -78,8 +78,9 @@ private theorem completed_error_le (h : IsRoundedCholesky rnd u A R) (hA : A.IsS
   linarith only [mul_le_mul_of_nonneg_right hi hp.le,
     mul_le_mul_of_nonneg_left hi (mul_nonneg (Nat.cast_nonneg n) hγ)]
 
-/-- A completed factorization gives a strict lower bound on every scaled Rayleigh
-quotient, even if the input was not known to be positive definite. -/
+/-- For symmetric `A` with `(n+1)u < 1/2`, a completed factorization implies that the
+Rayleigh quotient of the scaled matrix at every nonzero vector is strictly greater
+than `-nγ/(1-γ)`, where `γ = γ_(n+1)`. -/
 theorem IsRoundedCholesky.lt_dotProduct_unitDiagonalScaling_mulVec (h : IsRoundedCholesky rnd u A R)
     (hA : A.IsSymm)
     (hn : ((n + 1 : ℕ) : ℝ) * u < 1 / 2) :

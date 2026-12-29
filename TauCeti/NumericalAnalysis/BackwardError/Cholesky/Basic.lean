@@ -38,8 +38,9 @@ quotient `rᵢᵢ rᵢⱼ (1 + η) = aᵢⱼ - ∑_{p<i} rₚᵢ rₚⱼ (1 + θ
 ## Main results
 
 * `TauCeti.IsRoundedCholeskyUpTo.diag_pos`: computed diagonal entries are positive for `u < 1`.
-* `TauCeti.IsRoundedCholeskyUpTo.abs_residual_le`: the entrywise bound through column `k`
-  for a partial run, excluding the unfinished diagonal entry.
+* `TauCeti.IsRoundedCholeskyUpTo.abs_residual_le`: for symmetric `A` and `(n + 1) u < 1`,
+  a partial run with triangular completed columns satisfies the entrywise bound on the
+  leading block through column `k`, except at the unfinished pivot.
 * `TauCeti.IsRoundedCholesky.abs_residual_le`: **backward error of Cholesky factorization**,
   for symmetric `A` and `(n + 1) u < 1`, `|R̂ᵀ R̂ - A| ≤ γ_(n+1) |R̂ᵀ| |R̂|`.
 * `TauCeti.IsRoundedCholeskyUpTo.one_sub_roundingGamma_mul_sum_sq_le`: the diagonal of that
@@ -197,9 +198,9 @@ theorem abs_residual_le_of_le (h : IsRoundedCholeskyUpTo rnd u A R k)
     rw [hRR, hdiag]
     linarith
 
-/-- On the leading block through column `k`, the entrywise backward error bound
-holds on both sides of the diagonal, except at the unfinished pivot `(k, k)`. Only
-completed columns must vanish below the diagonal. -/
+/-- For symmetric `A` and `(n + 1) u < 1`, the entrywise backward error bound holds
+on the leading block through column `k` except at the unfinished pivot `(k, k)`.
+Only completed columns must vanish below the diagonal. -/
 theorem abs_residual_le (h : IsRoundedCholeskyUpTo rnd u A R k) (hA : A.IsSymm)
     (hT : ∀ q p : Fin n, q.val < k → q < p → R p q = 0)
     (hn : ((n + 1 : ℕ) : ℝ) * u < 1)

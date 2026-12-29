@@ -28,11 +28,17 @@ of the diagonal entries gives a matrix with unit diagonal.
 * `Matrix.unitDiagonalScaling_eq_diagonal_mul_mul_diagonal`: for a nonnegative diagonal the scaling
   is `S * A * S` with `S` the diagonal matrix of the reciprocals `(√(A i i))⁻¹` (with `0⁻¹ = 0`);
   for a positive diagonal `S = D⁻¹` with `D` the diagonal matrix of the square roots.
-* `Real.sqrt_mul_dotProduct_self` and `Matrix.dotProduct_unitDiagonalScaling_mulVec_sqrt_mul`:
-  at `w = D v`, the squared norm is the diagonal-weighted sum of squares and the scaled
-  quadratic form equals the original form at `v`.
-* `Matrix.lt_dotProduct_unitDiagonalScaling_mulVec_iff`: a strict Rayleigh bound for the
-  scaled matrix is equivalent to the corresponding weighted bound for the original matrix.
+* `Real.sqrt_mul_dotProduct_sqrt_mul`: for nonnegative weights `d`, multiplying both vectors
+  coordinatewise by `√d` turns their dot product into the `d`-weighted dot product.
+* `Matrix.diagonal_inv_sqrt_mulVec_sqrt_mul` and
+  `Matrix.dotProduct_diagonal_inv_sqrt_mul_mul_diagonal_mulVec_sqrt_mul`: for positive weights
+  `d` and `D = diag(√d)`, inverse scaling recovers `v` from `D v` and the quadratic form of
+  `D⁻¹ M D⁻¹` at `D v` equals that of `M` at `v`.
+* `Matrix.dotProduct_unitDiagonalScaling_mulVec_sqrt_mul`: for a positive diagonal, the scaled
+  quadratic form at `D v` equals the original form at `v`, with `d` the diagonal of `A`.
+* `Matrix.lt_dotProduct_unitDiagonalScaling_mulVec_iff`: for a positive diagonal, a strict
+  Rayleigh bound for the scaled matrix is equivalent to the corresponding weighted bound
+  for the original matrix.
 * `Matrix.diag_pos_of_lt_dotProduct_unitDiagonalScaling_mulVec` and
   `Matrix.lt_one_of_lt_dotProduct_unitDiagonalScaling_mulVec`: a nonnegative strict lower bound
   forces positive diagonal entries. Every strict lower bound is below one for nonempty indices.
@@ -86,35 +92,48 @@ theorem unitDiagonalScaling_eq_diagonal_mul_mul_diagonal [Fintype ι] [Decidable
 
 variable [Fintype ι]
 
-/-- Multiplying each coordinate by the square root of a nonnegative weight turns the
-self dot product into a weighted sum of squares. -/
-theorem _root_.Real.sqrt_mul_dotProduct_self (d : ι → ℝ) (hd : ∀ i, 0 ≤ d i) (v : ι → ℝ) :
-    (fun i ↦ Real.sqrt (d i) * v i) ⬝ᵥ (fun i ↦ Real.sqrt (d i) * v i) =
-      ∑ i, d i * v i ^ 2 := by
-  rw [Matrix.dotProduct_self_eq_sum_sq]
-  exact Finset.sum_congr rfl fun i _ ↦ by rw [mul_pow, Real.sq_sqrt (hd i)]
+/-- For nonnegative weights `d`, the dot product after multiplying both vectors
+coordinatewise by `√d` is the `d`-weighted dot product of the original vectors. -/
+theorem _root_.Real.sqrt_mul_dotProduct_sqrt_mul (d : ι → ℝ) (hd : ∀ i, 0 ≤ d i) (v w : ι → ℝ) :
+    (fun i ↦ Real.sqrt (d i) * v i) ⬝ᵥ (fun i ↦ Real.sqrt (d i) * w i) =
+      ∑ i, d i * v i * w i :=
+  Finset.sum_congr rfl fun i _ ↦ by
+    rw [mul_mul_mul_comm, Real.mul_self_sqrt (hd i), mul_assoc]
 
-/-- Evaluating the scaled quadratic form at `D v`, where `D` is the diagonal matrix of
-square roots, gives the original quadratic form at `v`. -/
+/-- For positive weights `d`, inverse square-root scaling cancels square-root scaling. -/
+theorem diagonal_inv_sqrt_mulVec_sqrt_mul [DecidableEq ι] (d : ι → ℝ) (hd : ∀ i, 0 < d i)
+    (v : ι → ℝ) :
+    diagonal (fun i ↦ (Real.sqrt (d i))⁻¹) *ᵥ (fun i ↦ Real.sqrt (d i) * v i) = v := by
+  funext i
+  rw [mulVec_diagonal]
+  exact inv_mul_cancel_left₀ (Real.sqrt_pos.mpr (hd i)).ne' (v i)
+
+/-- For positive weights `d` and `D = diag(√d)`, the quadratic form of `D⁻¹ M D⁻¹` at `D v`
+equals that of `M` at `v`. The weights need not come from `M`. -/
+theorem dotProduct_diagonal_inv_sqrt_mul_mul_diagonal_mulVec_sqrt_mul [DecidableEq ι]
+    (M : Matrix ι ι ℝ) (d : ι → ℝ) (hd : ∀ i, 0 < d i) (v : ι → ℝ) :
+    (fun i ↦ Real.sqrt (d i) * v i) ⬝ᵥ
+      ((diagonal (fun i ↦ (Real.sqrt (d i))⁻¹) * M * diagonal (fun i ↦ (Real.sqrt (d i))⁻¹)) *ᵥ
+        (fun i ↦ Real.sqrt (d i) * v i)) = v ⬝ᵥ (M *ᵥ v) := by
+  let D := diagonal (fun i ↦ (Real.sqrt (d i))⁻¹)
+  let w := fun i ↦ Real.sqrt (d i) * v i
+  simpa only [D, w, diagonal_transpose, diagonal_inv_sqrt_mulVec_sqrt_mul d hd] using
+    dotProduct_transpose_mul_mul_mulVec D M D w w
+
+/-- For a positive diagonal, evaluating the scaled quadratic form at `D v`, where `D` is
+the diagonal matrix of square roots, gives the original quadratic form at `v`. -/
 theorem dotProduct_unitDiagonalScaling_mulVec_sqrt_mul (A : Matrix ι ι ℝ)
     (hA : ∀ i, 0 < A i i) (v : ι → ℝ) :
     (fun i ↦ Real.sqrt (A i i) * v i) ⬝ᵥ
       (A.unitDiagonalScaling *ᵥ (fun i ↦ Real.sqrt (A i i) * v i)) = v ⬝ᵥ (A *ᵥ v) := by
   classical
-  let s := fun i ↦ (Real.sqrt (A i i))⁻¹
-  let w := fun i ↦ Real.sqrt (A i i) * v i
-  have hw : diagonal s *ᵥ w = v := by
-    funext i
-    rw [mulVec_diagonal]
-    exact inv_mul_cancel_left₀ (Real.sqrt_pos.mpr (hA i)).ne' (v i)
   rw [A.unitDiagonalScaling_eq_diagonal_mul_mul_diagonal (fun i ↦ (hA i).le)]
-  simpa only [diagonal_transpose, hw] using
-    dotProduct_transpose_mul_mul_mulVec (diagonal s) A (diagonal s) w w
+  exact dotProduct_diagonal_inv_sqrt_mul_mul_diagonal_mulVec_sqrt_mul A A.diag hA v
 
 variable {A : Matrix ι ι ℝ} {t : ℝ}
 
-/-- Transfer a strict lower bound for the unit-diagonal scaling to a weighted lower
-bound for the original quadratic form, and conversely. -/
+/-- For a positive diagonal, a strict lower bound for the unit-diagonal scaling is
+equivalent to a weighted lower bound for the original quadratic form. -/
 theorem lt_dotProduct_unitDiagonalScaling_mulVec_iff (hA : ∀ i, 0 < A i i) (t : ℝ) :
     (∀ w : ι → ℝ, w ≠ 0 → t * (w ⬝ᵥ w) < w ⬝ᵥ (A.unitDiagonalScaling *ᵥ w)) ↔
       ∀ v : ι → ℝ, v ≠ 0 → t * (∑ i, A i i * v i ^ 2) < v ⬝ᵥ (A *ᵥ v) := by
@@ -127,9 +146,9 @@ theorem lt_dotProduct_unitDiagonalScaling_mulVec_iff (hA : ∀ i, 0 < A i i) (t 
   have hn : Pi.map f v ≠ Pi.map f 0 ↔ v ≠ 0 := hf.injective.ne_iff
   rw [hz] at hn
   have he : Pi.map f v = fun i ↦ Real.sqrt (A i i) * v i := funext (Pi.map_apply f v)
-  have hw := Real.sqrt_mul_dotProduct_self A.diag (fun i ↦ (hA i).le) v
-  simp only [diag_apply] at hw
-  rw [hn, he, hw, A.dotProduct_unitDiagonalScaling_mulVec_sqrt_mul hA]
+  rw [hn, he, Real.sqrt_mul_dotProduct_sqrt_mul (fun i ↦ A i i) (fun i ↦ (hA i).le),
+    A.dotProduct_unitDiagonalScaling_mulVec_sqrt_mul hA]
+  simp only [sq, mul_assoc]
 
 /-- A nonnegative strict lower bound for the scaled Rayleigh quotients forces every
 diagonal entry of the original matrix to be positive. -/
