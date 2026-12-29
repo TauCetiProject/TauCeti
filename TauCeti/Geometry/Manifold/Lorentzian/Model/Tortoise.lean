@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
+import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
 # Tortoise coordinates for static black holes
@@ -23,13 +24,9 @@ also apply between horizons.
 
 public section
 
-namespace TauCeti.Manifold
-
 open Real
 
-private theorem hasDerivAt_log_shift {r a : ℝ} (h : r ≠ a) :
-    HasDerivAt (fun x => log (x - a)) (1 / (r - a)) r :=
-  ((hasDerivAt_id' r).sub_const a).log (sub_ne_zero.mpr h)
+namespace TauCeti.Manifold
 
 /-- The Schwarzschild tortoise coordinate, including the flat and negative mass cases. -/
 theorem hasDerivAt_schwarzschildTortoise {M r : ℝ} (hr : r ≠ 0) (h : r ≠ 2 * M) :
