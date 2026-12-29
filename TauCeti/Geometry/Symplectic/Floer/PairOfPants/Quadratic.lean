@@ -8,11 +8,11 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Fredholm
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
+public import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Lp.Covector
 import TauCeti.Geometry.Symplectic.Floer.Linearization.Quadratic
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.SmoothTransition
-import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
 import TauCeti.MeasureTheory.Function.L2Space.InnerSL
 
 /-!
@@ -58,16 +58,16 @@ operators at its ends.
 **Proof of the vanishing.** An element of `L²` orthogonal to the range of `D` is a covector field
 `η` on `S`, of class `C²`, annihilated by the formal adjoint `D^*`
 (`TauCeti.SymplecticForm.exists_contDiffOn_ae_eq_forall_floerLinearizationAdjoint_eq_zero`). The
-zeroth-order coefficient of `D` is `-(∂s g + ∂t g i)` for the exponent
-`g = ∑ q, ±c_q G(±s_q - 1)`, with `G` the primitive of the smooth transition vanishing on
-`(-∞, 0]` (`TauCeti.smoothTransitionIntegral`): the derivative of the longitudinal coordinate
-is the real part of that of the end coordinate
-(`TauCeti.ThricePuncturedSphere.Puncture.hasFDerivAt_re_endCoord`), whose imaginary
-part is the angular form `dt_q` carrying the perturbation. So the weighted field `θ = e^g η`
-satisfies the Cauchy–Riemann equation `∂s θ + (∂t θ) ∘ i = 0` on `S`. On the input ends `g ≤ 0`,
-since `c_q ≤ 0`, and on the output end `g ≤ log (1 + |w|)`, since `c_q ≥ -2π`
-(`TauCeti.ThricePuncturedSphere.Puncture.neg_mul_smoothTransitionIntegral_endCoord_inf_le_log`);
-so `η = 0` by Liouville's theorem in weighted `L²` for such covector fields
+zeroth-order coefficient of `D` is `-(∂s g + ∂t g i)` for the exponent `g = ∑ q, ±c_q G(±s_q - 1)`
+(`TauCeti.Floer.pairOfPantsQuadraticExponent`), with `G` the primitive of the smooth transition
+vanishing on `(-∞, 0]` (`TauCeti.smoothTransitionIntegral`): the derivative of the longitudinal
+coordinate is the real part of that of the end coordinate
+(`TauCeti.ThricePuncturedSphere.Puncture.hasFDerivAt_re_endCoord`), whose imaginary part is the
+angular form `dt_q` carrying the perturbation. So the weighted field `θ = e^g η` satisfies the
+Cauchy–Riemann equation `∂s θ + (∂t θ) ∘ i = 0` on `S`. On the input ends `g ≤ 0`, since `c_q ≤ 0`,
+and on the output end `g ≤ log (1 + |w|)`, since `c_q ≥ -2π`
+(`TauCeti.ThricePuncturedSphere.Puncture.neg_mul_smoothTransitionIntegral_endCoord_inf_le_log`); so
+`η = 0` by Liouville's theorem in weighted `L²` for such covector fields
 (`TauCeti.HolomorphicFunctions.eqOn_zero_preimage_of_integrableOn_sq_norm_of_le_log`).
 
 The kernel of `D`, which then determines its index, is not computed here.
@@ -88,7 +88,60 @@ noncomputable section
 open Complex Real Function Set Filter MeasureTheory
 open scoped Topology InnerProductSpace ENNReal Manifold
 
-namespace TauCeti.SymplecticForm
+namespace TauCeti
+
+namespace Floer
+
+open ThricePuncturedSphere ThricePuncturedSphere.Puncture
+
+/-! ### The exponent conjugating the model operator to the Cauchy–Riemann operator -/
+
+/-- The exponent `g = ∑ q, ±c_q G(±s_q - 1)` for the quadratic Hamiltonians `(c_q / 2) ‖y‖²`, in the
+coordinate `w` of `S`, where `s_q` is the longitudinal coordinate of the end `q` and `G` the
+primitive of the smooth transition vanishing on `(-∞, 0]`. The weight `e^{-g}` conjugates the
+linearized operator of the quadratic model pair of pants to the Cauchy–Riemann operator, and `e^g`
+does the same for its formal adjoint. -/
+def pairOfPantsQuadraticExponent (c : Puncture → ℝ) (w : ℂ) : ℝ :=
+  ∑ q, q.endSign * c q * smoothTransitionIntegral (q.endSign * (q.endCoord w).re - 1)
+
+/-- The defining formula of the exponent `g`. -/
+theorem pairOfPantsQuadraticExponent_def (c : Puncture → ℝ) (w : ℂ) :
+    pairOfPantsQuadraticExponent c w =
+      ∑ q, q.endSign * c q * smoothTransitionIntegral (q.endSign * (q.endCoord w).re - 1) := by
+  rw [pairOfPantsQuadraticExponent]
+
+/-- The derivative `∑ q, c_q β(±s_q - 1) ds_q` of the exponent `g`, where `ds_q` is the real part
+of the differential of the end coordinate. -/
+def pairOfPantsQuadraticExponentDeriv (c : Puncture → ℝ) (w : ℂ) : ℂ →L[ℝ] ℝ :=
+  ∑ q, (c q * smoothTransition (q.endSign * (q.endCoord w).re - 1)) •
+    (reCLM ∘L ContinuousLinearMap.mul ℝ ℂ (-(2 * π * (w - q.endCenter)))⁻¹)
+
+/-- The defining formula of the derivative of the exponent `g`. -/
+theorem pairOfPantsQuadraticExponentDeriv_def (c : Puncture → ℝ) (w : ℂ) :
+    pairOfPantsQuadraticExponentDeriv c w =
+      ∑ q, (c q * smoothTransition (q.endSign * (q.endCoord w).re - 1)) •
+        (reCLM ∘L ContinuousLinearMap.mul ℝ ℂ (-(2 * π * (w - q.endCenter)))⁻¹) := by
+  rw [pairOfPantsQuadraticExponentDeriv]
+
+/-- On `S` the exponent `g` has derivative `dg = ∑ q, c_q β(±s_q - 1) ds_q`. -/
+theorem hasFDerivAt_pairOfPantsQuadraticExponent (c : Puncture → ℝ) {w : ℂ} (hw : w ≠ 0 ∧ w ≠ 1) :
+    HasFDerivAt (pairOfPantsQuadraticExponent c) (pairOfPantsQuadraticExponentDeriv c w) w := by
+  have hq (q : Puncture) : HasFDerivAt (fun w ↦ q.endSign * c q *
+      smoothTransitionIntegral (q.endSign * (q.endCoord w).re - 1))
+      ((c q * smoothTransition (q.endSign * (q.endCoord w).re - 1)) •
+        (reCLM ∘L ContinuousLinearMap.mul ℝ ℂ (-(2 * π * (w - q.endCenter)))⁻¹)) w := by
+    have hG := hasDerivAt_smoothTransitionIntegral (q.endSign * (q.endCoord w).re - 1)
+    have hs := ((q.hasFDerivAt_re_endCoord (ne_endCenter hw q)).const_mul q.endSign).sub_const 1
+    refine ((hG.comp_hasFDerivAt w hs).const_mul (q.endSign * c q)).congr_fderiv ?_
+    rw [smul_smul, smul_smul]
+    congr 1
+    linear_combination (c q * smoothTransition (q.endSign * (q.endCoord w).re - 1)) *
+      q.endSign_mul_self
+  exact HasFDerivAt.fun_sum fun q _ ↦ hq q
+
+end Floer
+
+namespace SymplecticForm
 
 open Floer ThricePuncturedSphere ThricePuncturedSphere.Puncture
 
@@ -108,43 +161,15 @@ theorem pairOfPantsPerturbation_div_two_mul_norm_sq (c : Puncture → ℝ) (w v 
     FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Finset.sum_mul]
   exact Finset.sum_congr rfl fun q _ ↦ by ring
 
-/-! ### The weight conjugating the model operator to the Cauchy–Riemann operator -/
-
-/-- The exponent `g = ∑ q, ±c_q G(±s_q - 1)` of the weight `e^g` that conjugates the model operator
-to the Cauchy–Riemann operator, in the coordinate `w` of `S`, where `s_q` is the longitudinal
-coordinate of the end `q` and `G` the primitive of the smooth transition vanishing on `(-∞, 0]`. -/
-private def modelWeight (c : Puncture → ℝ) (w : ℂ) : ℝ :=
-  ∑ q, q.endSign * c q * smoothTransitionIntegral (q.endSign * (q.endCoord w).re - 1)
-
-/-- The derivative `∑ q, c_q β(±s_q - 1) ds_q` of the exponent `g`, where `ds_q` is the real part
-of the differential of the end coordinate. -/
-private def modelSlope (c : Puncture → ℝ) (w : ℂ) : ℂ →L[ℝ] ℝ :=
-  ∑ q, (c q * smoothTransition (q.endSign * (q.endCoord w).re - 1)) •
-    (reCLM ∘L ContinuousLinearMap.mul ℝ ℂ (-(2 * π * (w - q.endCenter)))⁻¹)
-
-/-- On `S` the exponent `g` has derivative `dg = ∑ q, c_q β(±s_q - 1) ds_q`. -/
-private theorem hasFDerivAt_modelWeight (c : Puncture → ℝ) {w : ℂ} (hw : w ≠ 0 ∧ w ≠ 1) :
-    HasFDerivAt (modelWeight c) (modelSlope c w) w := by
-  have hq (q : Puncture) : HasFDerivAt (fun w ↦ q.endSign * c q *
-      smoothTransitionIntegral (q.endSign * (q.endCoord w).re - 1))
-      ((c q * smoothTransition (q.endSign * (q.endCoord w).re - 1)) •
-        (reCLM ∘L ContinuousLinearMap.mul ℝ ℂ (-(2 * π * (w - q.endCenter)))⁻¹)) w := by
-    have hG := hasDerivAt_smoothTransitionIntegral (q.endSign * (q.endCoord w).re - 1)
-    have hs := ((q.hasFDerivAt_re_endCoord (ne_endCenter hw q)).const_mul q.endSign).sub_const 1
-    refine ((hG.comp_hasFDerivAt w hs).const_mul (q.endSign * c q)).congr_fderiv ?_
-    rw [smul_smul, smul_smul]
-    congr 1
-    linear_combination (c q * smoothTransition (q.endSign * (q.endCoord w).re - 1)) *
-      q.endSign_mul_self
-  exact HasFDerivAt.fun_sum fun q _ ↦ hq q
+/-! ### The size of the exponent -/
 
 /-- **The weight on the input ends and at the output end.** If `c_q ≤ 0` on the input ends and
 `c_q ≥ -2π` on the output end, then `g ≤ log (1 + |w|)`. -/
-private theorem modelWeight_le_log {c : Puncture → ℝ} (hc₀ : c zero ≤ 0)
+private theorem pairOfPantsQuadraticExponent_le_log {c : Puncture → ℝ} (hc₀ : c zero ≤ 0)
     (hc₁ : c one ≤ 0) (hc : -(2 * π) ≤ c inf) (w : ℂ) :
-    modelWeight c w ≤ Real.log (1 + ‖w‖) := by
+    pairOfPantsQuadraticExponent c w ≤ Real.log (1 + ‖w‖) := by
   -- The output end contributes at most `log (1 + |w|)`, the input ends at most `0`.
-  rw [modelWeight, ← Fintype.sum_ite_eq' inf fun _ ↦ Real.log (1 + ‖w‖)]
+  rw [pairOfPantsQuadraticExponent, ← Fintype.sum_ite_eq' inf fun _ ↦ Real.log (1 + ‖w‖)]
   refine Finset.sum_le_sum fun q _ ↦ ?_
   rcases q with _ | _ | _
   · simpa using mul_nonpos_of_nonpos_of_nonneg hc₀ (smoothTransitionIntegral_nonneg _)
@@ -202,17 +227,24 @@ private abbrev modelOperator (c : Puncture → ℝ) :=
     cylindricalWeight modelComplexStructure (modelPerturbation c 1) (modelPerturbation c I)
     (fun _ ↦ 0)
 
-/-- The derivative of the exponent `g` is the zeroth-order coefficient of the model operator:
-`C v = -(∂s g + ∂t g i) v`. -/
-private theorem floerLinearizationCoeff_eq_modelSlope (c : Puncture → ℝ) (z : ℝ × ℝ) (v : F) :
-    (imInnerSymplecticForm F).floerLinearizationCoeff modelComplexStructure
-        (modelPerturbation c 1) (modelPerturbation c I) (fun _ ↦ 0) z v =
-      -(modelSlope c (equivRealProdCLM.symm z) 1 • v +
-        modelSlope c (equivRealProdCLM.symm z) I • (I • v)) := by
+/-- **The zeroth-order coefficient as the derivative of an exponent.** Along the constant map `0`,
+the zeroth-order part of the linearized operator of the quadratic model pair of pants is
+`v ↦ -(∂s g + i ∂t g) v`, for the exponent `g` of `TauCeti.Floer.pairOfPantsQuadraticExponent`. -/
+theorem floerLinearizationCoeff_pairOfPants_eq_pairOfPantsQuadraticExponentDeriv (c : Puncture → ℝ)
+    (z : ℝ × ℝ) (v : F) :
+    (imInnerSymplecticForm F).floerLinearizationCoeff
+        (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+        (fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
+          (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
+          (equivRealProdCLM.symm z) x I) (fun _ ↦ 0) z v =
+      -(pairOfPantsQuadraticExponentDeriv c (equivRealProdCLM.symm z) 1 • v +
+        pairOfPantsQuadraticExponentDeriv c (equivRealProdCLM.symm z) I • (I • v)) := by
   rw [floerLinearizationCoeff_pairOfPants_div_two_mul_norm_sq, ← Complex.coe_smul,
     ← Complex.coe_smul, smul_smul, ← add_smul]
   congr 2
-  simp only [modelSlope, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
+  simp only [pairOfPantsQuadraticExponentDeriv_def, FunLike.coe_sum, Finset.sum_apply,
+    FunLike.coe_smul, Pi.smul_apply,
     ContinuousLinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.mul_apply', reCLM_apply,
     smul_eq_mul]
   push_cast
@@ -240,10 +272,11 @@ private theorem eqOn_zero_of_floerLinearizationAdjoint_pairOfPants_div_two_mul_n
     simp [not_or]
   rw [hS] at hη hD hi ⊢
   exact HolomorphicFunctions.eqOn_zero_preimage_of_integrableOn_sq_norm_of_le_log
-    (Set.toFinite _) (fun w hw ↦ hasFDerivAt_modelWeight c (by simpa [not_or] using hw)) hη
+    (Set.toFinite _)
+    (fun w hw ↦ hasFDerivAt_pairOfPantsQuadraticExponent c (by simpa [not_or] using hw)) hη
     (fun z hz ↦ cauchyRiemann_of_floerLinearizationAdjoint_eq_zero _ (hη z hz)
-      (floerLinearizationCoeff_eq_modelSlope c z) (hD z hz))
-    (fun w _ ↦ modelWeight_le_log hc₀ hc₁ hc w) hi
+      (floerLinearizationCoeff_pairOfPants_eq_pairOfPantsQuadraticExponentDeriv c z) (hD z hz))
+    (fun w _ ↦ pairOfPantsQuadraticExponent_le_log hc₀ hc₁ hc w) hi
 
 /-! ### The model operator -/
 
@@ -541,4 +574,6 @@ theorem surjective_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq
     (denseRange_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq hc₀ hc₁
       hc).closure_range]
 
-end TauCeti.SymplecticForm
+end SymplecticForm
+
+end TauCeti

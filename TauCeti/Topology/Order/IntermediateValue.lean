@@ -104,7 +104,9 @@ On `[a, b]`, the inverse
 `invFunOn f (Icc a b)` of a continuous, strictly increasing `f` is continuous on `[f a, f b]`,
 `StrictMonoOn.continuousOn_invFunOn_Icc`. A left inverse `g` of such an `f` on `[a, b]` is also a
 right inverse just to the right of `f a`, and tends to `a` there,
-`StrictMonoOn.eventually_apply_and_tendsto_of_leftInvOn`. If `γ = Γ ∘ θ` on `[[a, b]]` with `θ`
+`StrictMonoOn.eventually_apply_and_tendsto_of_leftInvOn`. At an endpoint where a continuous
+function diverges, its left inverse approaches the endpoint from below,
+`ContinuousOn.tendsto_nhdsLT_of_leftInvOn`. If `γ = Γ ∘ θ` on `[[a, b]]` with `θ`
 continuous there, then `Γ` maps `[[θ a, θ b]]` into `γ '' [[a, b]]`,
 `Set.EqOn.image_uIcc_subset_image`.
 
@@ -725,6 +727,26 @@ theorem StrictMonoOn.continuousOn_invFunOn_Icc {α β : Type*} [ConditionallyCom
   · -- On an empty interval the inverse is constant.
     refine continuousOn_const.congr fun y _ ↦ Function.invFunOn_neg ?_
     simp [Icc_eq_empty hba.not_ge]
+
+/-- If a continuous function tends to positive infinity from the left at `T`,
+a left inverse on a left neighbourhood tends to `T` from below. -/
+theorem ContinuousOn.tendsto_nhdsLT_of_leftInvOn {α β : Type*}
+    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
+    [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β]
+    {f : α → β} {g : β → α} {s : Set α} {T : α} [NeBot (𝓝[<] T)]
+    (hf : ContinuousOn f s) (hg : LeftInvOn g f s) (hs : s ∈ 𝓝[<] T)
+    (ht : Tendsto f (𝓝[<] T) atTop) : Tendsto g atTop (𝓝[<] T) := by
+  intro u hu
+  obtain ⟨x, hx⟩ := Filter.nonempty_of_mem (self_mem_nhdsWithin (a := T) (s := Iio T))
+  obtain ⟨a, ha, hau⟩ := (mem_nhdsLT_iff_exists_Ioo_subset' (mem_Iio.mp hx)).mp
+    (inter_mem hs hu)
+  obtain ⟨b, hab, hb⟩ := exists_between ha
+  have him := isPreconnected_Ioo.intermediate_value_Ici
+    (mem_Ioo.mpr ⟨hab, hb⟩) (le_principal_iff.mpr (Ioo_mem_nhdsLT ha))
+    (hf.mono (hau.trans inter_subset_left)) ht
+  have hmap := (hg.mono (hau.trans inter_subset_left)).mapsTo him
+  exact mem_map_iff_exists_image.mpr
+    ⟨_, Ici_mem_atTop _, hmap.image_subset.trans (hau.trans inter_subset_right)⟩
 
 /-- If `f` is continuous and strictly increasing on `[a, b]`, with `a < b`, and `g` is a left
 inverse of `f` there, then `g` is also a right inverse of `f` just to the right of `f a`, and

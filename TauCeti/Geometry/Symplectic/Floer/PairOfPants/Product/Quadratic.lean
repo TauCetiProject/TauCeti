@@ -28,10 +28,8 @@ let `B` be a compact subset of `F`. This file computes the mod-two pair-of-pants
 `TauCeti.SymplecticForm.pairOfPantsProduct` of these data.
 
 * **Orbits.** If `c_q ∉ 2πℤ`, a one-periodic orbit of `(c_q / 2) ‖y‖²` is the constant orbit at the
-  origin
-  (`TauCeti.SymplecticForm.eq_zero_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq_of_periodic`).
-  For `-2π < c_q < 0` its degree is `n`
-  (`TauCeti.SymplecticForm.floerDegree_div_two_mul_norm_sq_of_mem_Ioo`).
+  origin (`TauCeti.periodicOrbitsIn_mul_norm_sq`). For `-2π < c_q < 0` its degree is `n`
+  (`TauCeti.floerDegree_mul_norm_sq`).
 * **Pairs of pants.** If moreover `c_q ≥ -2π` on the two input ends and `c_q ≤ 0` on the output end,
   the only Floer pair of pants, as a map on `S`, is the constant map `0`
   (`TauCeti.SymplecticForm.mem_floerPairsOfPantsWithEnds_div_two_mul_norm_sq_iff`), so there is
@@ -188,9 +186,8 @@ theorem mem_floerPairsOfPantsWithEnds_div_two_mul_norm_sq_iff (hB : IsCompact B)
         (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) x ↔
       EqOn u 0 thricePuncturedSphereReal := by
   have hx (r : Puncture) : (x r).val = 0 :=
-    eq_zero_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq_of_periodic
-      imInnerSymplecticForm_apply_ofComplexModule_eq_inner (fun k hk ↦ hc r k (by linarith))
-      (periodicOrbitsIn.hasDerivAt (x r)) (periodicOrbitsIn.periodic (x r))
+    (periodicOrbitsIn_mul_norm_sq (fun k hk ↦ hc r k (by linarith)) (mem_univ 0)).subset
+      (periodicOrbitsIn_mono (subset_univ B) (x r).property)
   have hB₀ : (0 : F) ∈ B := by simpa [hx] using periodicOrbitsIn.apply_mem (x zero) 0
   simp only [mem_floerPairsOfPantsWithEnds, hx, Pi.zero_apply]
   refine ⟨fun ⟨⟨E, hE⟩, hlim⟩ ↦ ?_, fun hu ↦
@@ -238,14 +235,17 @@ theorem pairOfPantsMatrix_div_two_mul_norm_sq_apply (hB : IsCompact B)
     (imInnerSymplecticForm F).pairOfPantsMatrix (H := fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
       (pairOfPantsPerturbation fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
       (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) hH z (x, y) = 1 := by
-  have hc' (q : Puncture) : c q ∈ Ioo (2 * π * (-1 : ℤ)) (2 * π * ((-1 : ℤ) + 1)) := by
-    simpa using hc q
-  rw [pairOfPantsMatrix_apply_of_floerDegree_eq, pairOfPantsCount_div_two_mul_norm_sq hB
-    (fun q ↦ ne_mul_intCast_of_mem_Ioo two_pi_pos (hc' q)) (hc zero).1.le (hc one).1.le
-    (hc inf).2.le, Nat.cast_one]
-  rw [floerDegree_div_two_mul_norm_sq_of_mem_Ioo (hc' zero),
-    floerDegree_div_two_mul_norm_sq_of_mem_Ioo (hc' one),
-    floerDegree_div_two_mul_norm_sq_of_mem_Ioo (hc' inf), finrank_real_of_complex,
+  have hc' (q : Puncture) (k : ℤ) : c q ≠ 2 * π * k :=
+    ne_mul_intCast_of_mem_Ioo two_pi_pos (m := -1) (by simpa using hc q) k
+  have hπ (q : Puncture) (k : ℤ) : c q / 2 ≠ k * π := fun hk ↦ hc' q k (by linarith)
+  have hfloor (q : Puncture) : ⌊c q / 2 / π⌋ = -1 := by
+    rw [Int.floor_eq_iff, le_div_iff₀ pi_pos, div_lt_iff₀ pi_pos]
+    push_cast
+    constructor <;> linarith [(hc q).1, (hc q).2]
+  rw [pairOfPantsMatrix_apply_of_floerDegree_eq, pairOfPantsCount_div_two_mul_norm_sq hB hc'
+    (hc zero).1.le (hc one).1.le (hc inf).2.le, Nat.cast_one]
+  rw [floerDegree_mul_norm_sq (hπ zero), floerDegree_mul_norm_sq (hπ one),
+    floerDegree_mul_norm_sq (hπ inf), hfloor, hfloor, hfloor, finrank_real_of_complex,
     Nat.mul_div_cancel_left _ two_pos]
   ring
 
@@ -266,8 +266,9 @@ theorem pairOfPantsProduct_div_two_mul_norm_sq_apply (hB : IsCompact B)
     (imInnerSymplecticForm F).pairOfPantsProduct (H := fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
       (pairOfPantsPerturbation fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
       (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) B hH a b z = a x * b y := by
-  have hs (q : Puncture) := subsingleton_periodicOrbitsIn_div_two_mul_norm_sq (G := F) (B := B)
-    (ne_mul_intCast_of_mem_Ioo two_pi_pos (m := -1) (by simpa using hc q))
+  have hs (q : Puncture) := subsingleton_periodicOrbitsIn_mul_norm_sq (G := F) (B := B)
+    (a := c q / 2) fun k hk ↦
+      ne_mul_intCast_of_mem_Ioo two_pi_pos (m := -1) (by simpa using hc q) k (by linarith)
   have := hs zero
   have := hs one
   rw [pairOfPantsProduct_apply, Matrix.mulVec, dotProduct, Fintype.sum_subsingleton _ (x, y),
