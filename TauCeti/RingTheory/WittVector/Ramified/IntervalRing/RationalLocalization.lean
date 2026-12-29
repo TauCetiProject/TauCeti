@@ -226,7 +226,7 @@ theorem mem_of_norm_intervalRingRestrict_le_one {G : AddSubgroup B}
     refine IsUltrametricDist.norm_le_of_norm_sub_le hx ?_
     rw [norm_sub_rev, ← map_sub]
     exact (norm_intervalRingRestrict_le h₁ h₁₂ h₂ _).trans hl.le
-  obtain ⟨m, w, hw⟩ := exists_algebraMap_self_pow_mul_coe_eq hpow hπ hc hr hs l
+  obtain ⟨w, m, hw⟩ := exists_algebraMap_self_pow_mul_coe_eq l
   -- Expand `w = ∑_{i < N} V ^ i [wᵢ] + z` so far that the remainder `z / πᵐ` has norm at most `1`.
   have hcm := pow_pos hc.1 m
   obtain ⟨N, hN⟩ : ∃ N, c ^ N * max (gaussNorm f 1 r (w : W A)) (gaussNorm f 1 s (w : W A)) ≤
