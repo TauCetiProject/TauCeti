@@ -41,7 +41,7 @@ decay; with it the stages of negative exponent are zero as soon as `H` is unboun
 
 * `TauCeti.adelicSmoothFunctions.representation_mem_uniformModerateGrowth`,
   `TauCeti.adelicSmoothFunctions.rightTranslate_mem_uniformModerateGrowth`: the space is stable
-  under the enveloping algebra and under right translation.
+  under the enveloping algebra and, for a height, under right translation.
 * `TauCeti.adelicSmoothFunctions.uniformModerateGrowth_congr`: polynomially equivalent heights
   define the same space.
 * `TauCeti.adelicSmoothFunctions.mem_uniformGrowth_of_span_eq_top`: it suffices to bound the
@@ -331,13 +331,18 @@ theorem uniformModerateGrowth_congr (hH : ∀ x, 1 ≤ H x) (hH' : ∀ x, 1 ≤ 
   le_antisymm (uniformModerateGrowth_le_of_hasModerateGrowth hH h)
     (uniformModerateGrowth_le_of_hasModerateGrowth hH' h')
 
-/-- Right translation preserves uniform moderate growth. -/
+/-- **Right translation by `y` preserves uniform moderate growth** if `1 ≤ H` and the translate of
+`H` by `y` is polynomially bounded by `H`. A height `H` satisfies both, the second by
+`GroupHeight.isBigO_rpow_comp_mul_right` with the exponent `1`. -/
 theorem rightTranslate_mem_uniformModerateGrowth [ContinuousConstSMul (ConjAct D) D]
-    (H : GroupHeight (G × D)) {f : adelicSmoothFunctions I G D}
-    (hf : f ∈ uniformModerateGrowth I H Γ) (y : G × D) :
+    (hH : ∀ x, 1 ≤ H x) (y : G × D) (hy : HasModerateGrowth H fun x ↦ H (x * y))
+    {f : adelicSmoothFunctions I G D} (hf : f ∈ uniformModerateGrowth I H Γ) :
     rightTranslate I G D y f ∈ uniformModerateGrowth I H Γ := by
-  obtain ⟨hΓ, N, hN⟩ := (mem_uniformModerateGrowth H.one_le).1 hf
-  exact (mem_uniformModerateGrowth H.one_le).2 ⟨rightTranslate_mem_leftInvariant hΓ y, N,
-    rightTranslate_mem_uniformGrowth y (H.isBigO_rpow_comp_mul_right N y) hN⟩
+  obtain ⟨hΓ, N, hN⟩ := (mem_uniformModerateGrowth hH).1 hf
+  obtain ⟨n, -, C, -, h⟩ := hasModerateGrowth_iff.1 hy
+  refine (mem_uniformModerateGrowth hH).2 ⟨rightTranslate_mem_leftInvariant hΓ y, n * max N 0,
+    rightTranslate_mem_uniformGrowth y ?_ (uniformGrowth_monotone hH (le_max_left N 0) hN)⟩
+  exact (isBigO_refl _ _).comp_mul_right_rpow_of_le (le_max_right N 0)
+    (fun x ↦ zero_le_one.trans (hH x)) y fun x ↦ (Real.le_norm_self _).trans (h x)
 
 end TauCeti.adelicSmoothFunctions
