@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.Transform.OperatorField.Path
-import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Topology.Algebra.Group.Telescoping
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 
@@ -52,34 +51,20 @@ theorem IsTransformPath.ae_tendsto_martingaleTransform (h : IsTransformPath μ z
   simpa only [martingaleTransform_apply, Function.comp_apply, add_sub_cancel] using
     (((z ω).continuous.tendsto c).comp hc).add hs
 
-/-- The change of a transformed path across a finite interval is precisely the sum of
-the transformed jumps in that interval. -/
-theorem IsTransformPath.ae_sub_eq_sum_Ioc (h : IsTransformPath μ z v f g t)
-    {i j : ℤ} (hij : i ≤ j) :
-    (g j - g i) =ᵐ[μ] fun ω ↦ ∑ k ∈ Ioc i j, v k ω (f k ω - f (k - 1) ω) := by
-  filter_upwards [h.ae_tendsto] with ω ⟨c, _, hg, _⟩
-  rw [Pi.sub_apply, sub_eq_iff_eq_add']
-  refine tendsto_nhds_unique (hg j) (((hg i).add_const _).congr' ?_)
-  filter_upwards [eventually_le_atBot i] with a ha
-  rw [add_assoc, sum_Ioc_add_sum_Ioc _ ha hij]
-
 /-- Each jump of a transformed path is the corresponding operator applied to the
 input jump. -/
 theorem IsTransformPath.ae_sub_eq_clm_apply (h : IsTransformPath μ z v f g t) (j : ℤ) :
     (g j - g (j - 1)) =ᵐ[μ] fun ω ↦ v j ω (f j ω - f (j - 1) ω) := by
-  have hj : Ioc (j - 1) j = {j} := by
-    ext k
-    simp only [mem_Ioc, mem_singleton]
-    omega
-  simpa only [hj, sum_singleton] using h.ae_sub_eq_sum_Ioc (show j - 1 ≤ j by omega)
+  filter_upwards [h.ae_sub_eq_sum_Ioc] with ω hω
+  simpa only [Pi.sub_apply, Ioc_sub_one_left_eq_Icc, Icc_self, sum_singleton] using
+    hω (sub_le_self j zero_le_one)
 
 /-- At minus infinity the transformed path converges to the tail coefficient applied to
 the backward limit of the input. -/
 theorem IsTransformPath.ae_tendsto_atBot (h : IsTransformPath μ z v f g t)
     (hc : ∀ᵐ ω ∂μ, Tendsto (f · ω) atBot (𝓝 (c ω))) :
     ∀ᵐ ω ∂μ, Tendsto (g · ω) atBot (𝓝 (z ω (c ω))) := by
-  filter_upwards [h.ae_tendsto, hc, ae_all_iff.2 fun i ↦
-    eventually_imp_distrib_left.2 (fun hi : i ≤ 0 ↦ h.ae_sub_eq_sum_Ioc hi)]
+  filter_upwards [h.ae_tendsto, hc, h.ae_sub_eq_sum_Ioc]
     with ω ⟨c', hc', hg, _⟩ hcω he
   rw [tendsto_nhds_unique hc' hcω] at hg
   have hs := (hg 0).sub_const (z ω (c ω))
@@ -88,7 +73,7 @@ theorem IsTransformPath.ae_tendsto_atBot (h : IsTransformPath μ z v f g t)
   rw [sub_sub_cancel] at ht
   refine ht.congr' ?_
   filter_upwards [eventually_le_atBot (0 : ℤ)] with i hi
-  rw [← he i hi, Pi.sub_apply, sub_sub_cancel]
+  rw [← he hi, sub_sub_cancel]
 
 /-- Operator contractions give differential subordination, including at the backward
 limit. Bounds almost everywhere on each fixed vector suffice for both inequalities.

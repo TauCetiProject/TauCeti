@@ -82,20 +82,22 @@ theorem MartingaleOnCover.eLpNorm_martingaleTransform_le_of_contractions
 variable [SigmaFiniteFiltration μ ℱ] {g : ℤ → Ω → K} {t : Ω → K}
 
 /-- A two-sided transform by contractions satisfies the same estimate at each time
-as its finite truncations, with the tail operator acting on the backward limit. -/
+as its finite truncations, with the tail operator acting on the backward limit.
+Only coefficients through the time of the estimate need to be predictable contractions. -/
 theorem IsTransformPath.eLpNorm_le_of_contractions (h : IsTransformPath μ z v f g t)
     (hf : MartingaleOnCover f ℱ μ) (hp : 1 < p)
     (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x)
     (hzB : ∀ x, ∀ᵐ ω ∂μ, ‖z ω x‖ ≤ ‖x‖)
-    (hv : ∀ j x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
-    (hvB : ∀ j x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ ‖x‖) (j : ℤ) :
+    (j : ℤ) (hv : ∀ k ≤ j, ∀ x, StronglyMeasurable[ℱ (k - 1)] fun ω ↦ v k ω x)
+    (hvB : ∀ k ≤ j, ∀ x, ∀ᵐ ω ∂μ, ‖v k ω x‖ ≤ ‖x‖) :
     eLpNorm (g j) (.ofReal p) μ ≤
       .ofReal (max p (Real.conjExponent p) - 1) * eLpNorm (f j) (.ofReal p) μ := by
   refine eLpNorm_le_of_ae_tendsto_of_frequently_le (Φ := fun a ↦ martingaleTransform z v a f j)
     (h.ae_tendsto_martingaleTransform j) ?_
   exact ((eventually_le_atBot j).mono fun a ha ↦
     hf.eLpNorm_martingaleTransform_le_of_contractions ha hp
-      (fun x ↦ (hz x).mono (iInf_le _ a)) hzB (fun k _ ↦ hv k) (fun k _ ↦ hvB k)).frequently
+      (fun x ↦ (hz x).mono (iInf_le _ a)) hzB
+      (fun k hk ↦ hv k (mem_Ioc.mp hk).2) (fun k hk ↦ hvB k (mem_Ioc.mp hk).2)).frequently
 
 /-- Predictable contractions transform the conditional expectations of an Lᵖ input into
 a martingale on a cover with the sharp terminal estimate. Arbitrary versions of the
@@ -125,8 +127,8 @@ theorem exists_martingaleOnCover_isTransformPath_of_contractions (hp : 1 < p)
     hp1 ENNReal.ofReal_ne_top hu hFu
   have ht : IsTransformPath μ z v F g t :=
     ⟨h.aestronglyMeasurable_path, h.aestronglyMeasurable_terminal, h.ae_tendsto⟩
-  have hb (j : ℤ) := (ht.eLpNorm_le_of_contractions hF hp hz hzB hv hvB j).trans
-    (mul_le_mul_right ((hFu j).eLpNorm_le hp1) _)
+  have hb (j : ℤ) := (ht.eLpNorm_le_of_contractions hF hp hz hzB j
+    (fun k _ ↦ hv k) (fun k _ ↦ hvB k)).trans (mul_le_mul_right ((hFu j).eLpNorm_le hp1) _)
   have hg (j : ℤ) : MemLp (g j) (.ofReal p) μ :=
     (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp1).ne').2
       ((hb j).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hu.eLpNorm_lt_top))

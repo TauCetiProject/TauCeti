@@ -44,7 +44,7 @@ variable {Ω 𝕜 E Y : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
 /-- Stop the transform at time `b` and start the filtration at time `a`. The initial
 operator need only have measurable orbits at `a`. The difference operators need predictable
 orbits with a common essential bound only in `(a, b]`. -/
-theorem MartingaleOnCover.martingaleTransform_min [SigmaFinite (μ.trim (ℱ.le a))]
+theorem MartingaleOnCover.martingaleTransform_min
     (hf : MartingaleOnCover f ℱ μ) (hz : ∀ x, StronglyMeasurable[ℱ a] fun ω ↦ z ω x)
     (hv : ∀ j ∈ Ioc a b, ∀ x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
     {L : ℝ≥0} (hL : ∀ j ∈ Ioc a b, ∀ x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ L * ‖x‖) :
@@ -70,12 +70,13 @@ theorem MartingaleOnCover.martingaleTransform_min [SigmaFinite (μ.trim (ℱ.le 
     · simp [w, hjb, mul_nonneg L.coe_nonneg (norm_nonneg x)]
   have hsum := ((hf.comp hτ).sum_Ioc_clm_apply_sub a hw hwL).min_const b
   have hza := (hf.stronglyAdapted a).clm_apply_of_forall hz
+  have hzi := ((hf.isRelativeCondExp (i := a) le_rfl).clm_apply_of_forall
+    (v := fun ω ↦ (z ω).restrictScalars ℝ) (hf.sigmaIntegrable le_rfl) hz).sigmaIntegrable
   have hle (i : ℤ) : ℱ a ≤ ℱ.comp hτ i := by
     rw [Filtration.comp_apply]
     exact ℱ.mono (le_max_left _ _)
   have hstart := martingaleOnCover_const_fun (ℱ := ℱ.comp hτ)
-    (fun i ↦ hza.mono (hle i)) fun i ↦
-      (hza.aestronglyMeasurable.sigmaIntegrable (ℱ.le a) (μ := μ)).mono_measurableSpace (hle i)
+    (fun i ↦ hza.mono (hle i)) fun i ↦ hzi.mono_measurableSpace (hle i)
   convert hstart.add hsum using 1
   ext j ω
   simp only [Pi.add_apply, martingaleTransform_apply]
@@ -88,18 +89,21 @@ variable {g : ℤ → Ω → Y} {t : Ω → Y}
 
 omit [CompleteSpace E] [LinearMap.CompatibleSMul E Y ℝ 𝕜] [NormedSpace ℝ E]
     [NormedSpace ℝ Y] in
-/-- Each level of a transformed path has an adapted version when the input is strongly
-adapted and coefficient evaluations are measurable by the time they are used. -/
-theorem IsTransformPath.aestronglyMeasurable_filtration (h : IsTransformPath μ z v f g t)
-    (hf : StronglyAdapted ℱ f) (hz : ∀ i x, StronglyMeasurable[ℱ i] fun ω ↦ z ω x)
-    (hv : ∀ i x, StronglyMeasurable[ℱ i] fun ω ↦ v i ω x) (j : ℤ) :
-    AEStronglyMeasurable[ℱ j] (g j) μ := by
+/-- At time `j`, measurability of the input and coefficient orbits through `j` for a single
+σ-algebra suffices for almost everywhere strong measurability of the transformed path. -/
+theorem IsTransformPath.aestronglyMeasurable_of_forall_le {m' : MeasurableSpace Ω}
+    (h : IsTransformPath μ z v f g t) (j : ℤ)
+    (hf : ∀ i ≤ j, StronglyMeasurable[m'] (f i))
+    (hz : ∀ x, StronglyMeasurable[m'] fun ω ↦ z ω x)
+    (hv : ∀ i ≤ j, ∀ x, StronglyMeasurable[m'] fun ω ↦ v i ω x) :
+    AEStronglyMeasurable[m'] (g j) μ := by
   let G (a : ℤ) := martingaleTransform z v (min a j) f j
-  have hm (a : ℤ) : StronglyMeasurable[ℱ j] (G a) :=
-    stronglyMeasurable_martingaleTransform (fun k _ ↦ hf k) (min_le_right a j)
-      (hz _) (fun k _ ↦ hv k)
+  have hm (a : ℤ) : StronglyMeasurable[m'] (G a) :=
+    stronglyMeasurable_martingaleTransform (ℱ := Filtration.const ℤ m' le_rfl)
+      (fun k hk ↦ hf k (mem_Icc.mp hk).2) (min_le_right a j) hz
+      (fun k hk ↦ hv k (mem_Ioc.mp hk).2)
   refine ⟨fun ω ↦ limUnder atBot (G · ω), ?_, ?_⟩
-  · let := ℱ j
+  · let := m'
     exact StronglyMeasurable.limUnder hm
   · filter_upwards [h.ae_tendsto_martingaleTransform j] with ω hω
     exact (hω.congr' ((eventually_le_atBot j).mono fun a ha ↦ by
@@ -113,8 +117,9 @@ theorem IsTransformPath.exists_martingaleOnCover
     (hv : ∀ j x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
     (hg : ∀ i j, i ≤ j → SigmaIntegrable (ℱ i) (g j) μ) :
     ∃ G : ℤ → Ω → Y, MartingaleOnCover G ℱ μ ∧ ∀ j, g j =ᵐ[μ] G j := by
-  have hm := h.aestronglyMeasurable_filtration hf.stronglyAdapted hz
-    (fun j x ↦ (hv j x).mono (ℱ.mono (by omega)))
+  have hm (j : ℤ) := h.aestronglyMeasurable_of_forall_le j
+    (fun i hi ↦ (hf.stronglyAdapted i).mono (ℱ.mono hi)) (hz j)
+    (fun i hi x ↦ (hv i x).mono (ℱ.mono ((sub_le_self i zero_le_one).trans hi)))
   let G (j : ℤ) := (hm j).mk (g j)
   have he (j : ℤ) : g j =ᵐ[μ] G j := (hm j).ae_eq_mk
   refine ⟨G, MartingaleOnCover.of_succ_sub (fun j ↦ (hm j).stronglyMeasurable_mk)
