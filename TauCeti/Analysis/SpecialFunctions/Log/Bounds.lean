@@ -27,7 +27,9 @@ logarithmic growth linearly with arbitrarily small slope `η`. Against a power i
 Mathlib's `log x ≤ x ^ ε / ε` gives `ε log x · x ^ (-ε) ≤ 1` for `x ≥ 0` and every real `ε`
 (`Real.mul_log_mul_rpow_neg_le_one`), which turns a bound `≫ 1 / log q` into the power form
 `≫ ε q ^ (-ε)` with a constant independent of `ε`. Conversely, `e < 3` yields
-`1 < log x` for every `x ≥ 3` (`Real.one_lt_log_of_three_le`). From `e² < (3 / 2) ^ 5`
+`1 < log x` for every `x ≥ 3` (`Real.one_lt_log_of_three_le`), and `1 ≤ log (e N / s)` for
+`0 < s ≤ N` (`Real.one_le_log_exp_one_mul_div`), the logarithmic factor of sparse-recovery
+sample sizes. From `e² < (3 / 2) ^ 5`
 (Mathlib's `Real.exp_one_lt_d9`) one obtains `log (3 / 2) > 2 / 5`
 (`Real.two_fifths_lt_log_three_halves`), which locates the zero of the unoffset logarithmic
 integral below `3 / 2`.
@@ -84,6 +86,7 @@ polynomial rate `x² / 2 - x³ / 3`.
 
 * `Real.log_two_le_one`: `log 2 ≤ 1`.
 * `Real.one_lt_log_of_three_le`: `1 < log x` for `3 ≤ x`.
+* `Real.one_le_log_exp_one_mul_div`: `1 ≤ log (e N / s)` for `0 < s ≤ N`.
 * `Real.log_four_le_two`: `log 4 ≤ 2`.
 * `Real.two_fifths_lt_log_three_halves`: `2 / 5 < log (3 / 2)`.
 * `Real.log_div_self_le_half`: `log x / x ≤ 1 / 2` for every nonnegative real `x`.
@@ -134,6 +137,13 @@ theorem log_two_le_one : log 2 ≤ 1 :=
 /-- For `x ≥ 3`, `1 < log x`. -/
 theorem one_lt_log_of_three_le {x : ℝ} (hx : 3 ≤ x) : 1 < log x :=
   (lt_log_iff_exp_lt (by linarith)).mpr (exp_one_lt_three.trans_le hx)
+
+/-- For `0 < s ≤ N`, `1 ≤ log (e N / s)`. -/
+theorem one_le_log_exp_one_mul_div {s N : ℝ} (hs : 0 < s) (hsN : s ≤ N) :
+    1 ≤ log (exp 1 * N / s) := by
+  have hN := hs.trans_le hsN
+  rw [le_log_iff_exp_le (by positivity), mul_div_assoc]
+  exact le_mul_of_one_le_right (exp_pos 1).le ((one_le_div hs).2 hsN)
 
 /-- The natural logarithm of `4` is at most `2`. -/
 theorem log_four_le_two : log 4 ≤ 2 := by
