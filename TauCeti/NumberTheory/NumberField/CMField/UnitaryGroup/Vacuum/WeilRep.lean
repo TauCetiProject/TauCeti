@@ -55,8 +55,6 @@ multiple of `ω_V(g) vac`.
   `Ôⁿ / (Ôⁿ ∩ g⁻¹Ôⁿ)`.
 * `TauCeti.WeilData.exists_dataWeilRep_ofFinite_dataVacuum_eq_sum`: `ω_V(g) vac` as a nonzero
   multiple of the sum over any finite family of representatives of `g Ôⁿ` modulo `Ôⁿ`.
-* `TauCeti.WeilData.mem_map_piIntegralAdeles_iff_selfDualAddChar`: for `g ∈ G_f`, the unitary
-  translate `g Ôⁿ` is self-dual under `TauCeti.WeilData.selfDualAddChar`.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_dataVacuum_eq_finsum_units_smul`: the same sum with the
   representatives multiplied by a unit of `Ô`.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuum_eq_finsum`:
@@ -84,11 +82,10 @@ through the component of `g` on `S ∪ conj S`; here through the cut of `g_f` al
 `New.Space.finsum_finHeisenbergOp_unit_smul` in `src/Lib/Weil/DualPair/GaloisLaw.lean` of the
 community Riemann Hypothesis repository at the same commit.
 
-`exists_dataWeilRep_ofFinite_dataVacuum_eq_sum` and `mem_map_piIntegralAdeles_iff_selfDualAddChar`
-are adapted from `New.Seesaw.exists_omega_vacElem_eq_sum` and
-`New.Seesaw.mem_map_stdLattice_iff_selfDualAddChar` in
-`src/New/UpperBound/Seesaw/EdgePairEvaluation.lean` of https://github.com/lsernau/grh-lean
-(commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+`exists_dataWeilRep_ofFinite_dataVacuum_eq_sum` is adapted from
+`New.Seesaw.exists_omega_vacElem_eq_sum` in `src/New/UpperBound/Seesaw/EdgePairEvaluation.lean` of
+https://github.com/lsernau/grh-lean (commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0,
+Copyright 2026 Anthropic, PBC).
 
 `finHeisenbergOp_projectPlaces_smul_dataWeilRep` is adapted from
 `New.SiegelWeil.finHeisenbergOp_omega_of_projOn` in `src/Lib/SiegelWeil/RallisInner/DualDatum.lean`
@@ -391,36 +388,6 @@ theorem exists_dataWeilRep_ofFinite_dataVacuum_eq_sum (g : finiteAdelicUnitaryGr
   rw [W.dataWeilRep_ofFinite_dataVacuum_eq_finsum h₄ h₇ g (r := fun q ↦ x (e.symm q))
     (fun q ↦ e.apply_symm_apply q), ← finsum_comp_equiv e, finsum_eq_sum_of_fintype]
   simp only [Equiv.symm_apply_apply, hx]
-
-omit h₄ h₇ in
-/-- **Unimodularity of unitary translates of `Ôⁿ`**: for `g ∈ G_f`, the lattice `g Ôⁿ` is its own
-dual under `TauCeti.WeilData.selfDualAddChar`. -/
-theorem mem_map_piIntegralAdeles_iff_selfDualAddChar (g : finiteAdelicUnitaryGroup E n)
-    {w : n → 𝔸ᶠ[E]} :
-    w ∈ Ôⁿ.map (DistribSMul.toAddMonoidHom (n → 𝔸ᶠ[E]) g) ↔
-      ∀ x ∈ Ôⁿ.map (DistribSMul.toAddMonoidHom (n → 𝔸ᶠ[E]) g),
-        W.selfDualAddChar (star x ⬝ᵥ w) = 1 := by
-  obtain ⟨v, rfl⟩ : ∃ v : n → 𝔸ᶠ[E], g • v = w := MulAction.surjective g w
-  have hg_mul : ((g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])ᴴ *
-      ((g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) = 1 :=
-    Matrix.mem_unitaryGroup_iff'.1 (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 g.property)
-  have hdot (y : n → 𝔸ᶠ[E]) : star (g • y) ⬝ᵥ g • v = star y ⬝ᵥ v := by
-    simp only [Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec]
-    rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, hg_mul, one_mulVec]
-  have hsymm (a b : n → 𝔸ᶠ[E]) :
-      W.selfDualAddChar (star a ⬝ᵥ b) = 1 ↔ W.selfDualAddChar (star b ⬝ᵥ a) = 1 := by
-    rw [← star_star b, star_dotProduct_star, W.selfDualAddChar_star, AddChar.map_neg_eq_inv,
-      inv_eq_one, star_star]
-  have hmem : g • v ∈ Ôⁿ.map (DistribSMul.toAddMonoidHom (n → 𝔸ᶠ[E]) g) ↔ v ∈ Ôⁿ :=
-    AddSubgroup.mem_map_iff_mem (MulAction.injective g)
-  rw [hmem, ← W.forall_selfDualAddChar_star_dotProduct_eq_one_iff]
-  constructor
-  · rintro hv _ ⟨y, hy, rfl⟩
-    rw [DistribSMul.toAddMonoidHom_apply, hdot, hsymm]
-    exact hv y hy
-  · intro hv y hy
-    rw [← hsymm, ← hdot y]
-    exact hv (g • y) ⟨y, hy, rfl⟩
 
 /-- **The moved vacuum as a sum over scaled representatives**: for `g ∈ G_f`, a unit `a` of `Ô`,
 and representatives `r q ∈ Ôⁿ` of the classes `q ∈ Ôⁿ / (Ôⁿ ∩ g⁻¹Ôⁿ)`,

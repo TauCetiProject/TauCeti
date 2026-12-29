@@ -52,6 +52,8 @@ are powers of `-r`. In both cases the sign lemmas of
 
 ## Main results
 
+* `TauCeti.WeilData.mem_map_piIntegralAdeles_iff_selfDualAddChar`: for `g ∈ G_f`, the unitary
+  translate `g Ôⁿ` is self-dual under `TauCeti.WeilData.selfDualAddChar`.
 * `TauCeti.WeilData.exists_integral_finiteVacuum_eq_smul_sum`: the double integral is a volume
   times a Gauss sum.
 * `TauCeti.WeilData.unitaryFinMultiplier`: `Δ_f` as a multiplier of `G_f`.
@@ -80,6 +82,11 @@ leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0),
 which descends from grh-lean (https://github.com/lsernau/grh-lean). There the roots of unity come
 from a primitive `5040`-th root of unity assumed of `E`; here they are hypotheses.
+
+`mem_map_piIntegralAdeles_iff_selfDualAddChar` is adapted from
+`New.Seesaw.mem_map_stdLattice_iff_selfDualAddChar` in
+`src/New/UpperBound/Seesaw/EdgePairEvaluation.lean` of https://github.com/lsernau/grh-lean
+(commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 ## References
 
@@ -119,6 +126,29 @@ theorem semichar_unitary_smul (h : finiteAdelicUnitaryGroup E n) (z : n → 𝔸
   simpa only [semichar_apply, dotProduct, Pi.star_apply] using
     congrArg (W.selfDualAddChar <| algebraMap E _ (W.traceOne / 2) * ·)
       (star_unitary_smul_dotProduct h z z)
+
+/-- **Unimodularity of unitary translates of `Ôⁿ`**: for `g ∈ G_f`, the lattice `g Ôⁿ` is its own
+dual under `TauCeti.WeilData.selfDualAddChar`. -/
+theorem mem_map_piIntegralAdeles_iff_selfDualAddChar (g : finiteAdelicUnitaryGroup E n)
+    {w : n → 𝔸ᶠ[E]} :
+    w ∈ Ôⁿ.map (DistribSMul.toAddMonoidHom (n → 𝔸ᶠ[E]) g) ↔
+      ∀ x ∈ Ôⁿ.map (DistribSMul.toAddMonoidHom (n → 𝔸ᶠ[E]) g),
+        W.selfDualAddChar (star x ⬝ᵥ w) = 1 := by
+  obtain ⟨v, rfl⟩ : ∃ v : n → 𝔸ᶠ[E], g • v = w := MulAction.surjective g w
+  have hsymm (a b : n → 𝔸ᶠ[E]) :
+      W.selfDualAddChar (star a ⬝ᵥ b) = 1 ↔ W.selfDualAddChar (star b ⬝ᵥ a) = 1 := by
+    rw [← star_star b, star_dotProduct_star, W.selfDualAddChar_star, AddChar.map_neg_eq_inv,
+      inv_eq_one, star_star]
+  have hmem : g • v ∈ Ôⁿ.map (DistribSMul.toAddMonoidHom (n → 𝔸ᶠ[E]) g) ↔ v ∈ Ôⁿ :=
+    AddSubgroup.mem_map_iff_mem (MulAction.injective g)
+  rw [hmem, ← W.forall_selfDualAddChar_star_dotProduct_eq_one_iff]
+  constructor
+  · rintro hv _ ⟨y, hy, rfl⟩
+    rw [DistribSMul.toAddMonoidHom_apply, star_unitary_smul_dotProduct, hsymm]
+    exact hv y hy
+  · intro hv y hy
+    rw [← hsymm, ← star_unitary_smul_dotProduct g y v]
+    exact hv (g • y) ⟨y, hy, rfl⟩
 
 /-- The `Ô`-module `M` of the pairs `(x, y)` with `x + y`, `s x` and `g s y` in `Ôⁿ`. -/
 private def cocyclePairs (g s : finiteAdelicUnitaryGroup E n) :

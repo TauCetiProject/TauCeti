@@ -241,8 +241,9 @@ theorem IsMixedLaw.exists_eq_finFrameVector_add_of_finZeroTerm_ne_zero
   rw [hz_eq, ← finFrameVector_add, zero_add, sub_add_cancel, sub_add_cancel]
 
 include h₄ h₇ in
-/-- **The finite zero term preserves finite parts**: for `T` with the mixed law of `D` and `g`
-adapted to `t`, `Z_f` sends `𝒮_f(V)` into `𝒮_f(V₀)`. -/
+/-- **The finite zero term preserves finite parts**: when `E` contains primitive fourth and
+seventh roots of unity, for `T` with the mixed law of `D` and `g` adapted to `t`, `Z_f` sends
+`𝒮_f(V)` into `𝒮_f(V₀)`. -/
 theorem IsAdapted.finZeroTerm_mem_finitePart {t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]}
     (hT : D.IsMixedLaw W T) (hg : D.IsAdapted g t) {f : W.spaceOfData s}
     (hf : f ∈ W.finitePart s) :
@@ -255,12 +256,8 @@ theorem IsAdapted.finZeroTerm_mem_finitePart {t : GL p (InfiniteAdeleRing E) × 
       (W.dataVacuum s)
     rw [map_zero, zero_add] at h_law
     rw [finHeisenbergOp_apply, map_smul, map_smul, h_law, hc, map_smul]
-    have h_heis : W.dataHeisenbergRep s₀ (W.finVec w) (W.dataVacuum s₀) =
-        ((W.semichar w : ℂ)⁻¹) • W.finHeisenbergOp s₀ w (W.dataVacuum s₀) := by
-      rw [finHeisenbergOp_apply, smul_smul, inv_mul_cancel₀ (Circle.coe_ne_zero _), one_smul]
-    rw [h_heis]
     exact Submodule.smul_mem _ _ <| Submodule.smul_mem _ _ <| Submodule.smul_mem _ _ <|
-      Submodule.smul_mem _ _ <| W.finHeisenbergOp_vacuum_mem_finitePart s₀ w
+      W.dataHeisenbergRep_finVec_mem_finitePart s₀ w (W.dataVacuum_mem_finitePart s₀)
   have h_le : W.finitePart s ≤ (W.finitePart s₀).comap
       (T 0 ∘L W.dataWeilRep s h₄ h₇ g).toLinearMap := by
     rw [finitePart_def, Submodule.span_le, Set.range_subset_iff]

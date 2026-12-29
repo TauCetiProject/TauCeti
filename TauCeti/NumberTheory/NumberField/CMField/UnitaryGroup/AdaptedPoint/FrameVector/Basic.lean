@@ -22,6 +22,8 @@ the frames of `D` seen from `g` and scaled by `t`
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.finFrameVector_one_one_zero`: at `g = 1`, `t = 1` and `a = 0`, the
+  finite frame vector is `ι w + k b`.
 * `TauCeti.IsotropicSplitting.projectPlaces_finFrameVector`: projecting a finite frame vector to a
   set of places projects its three parts.
 * `TauCeti.IsotropicSplitting.conjTranspose_mulVec_finFrameVector`: the adjoint `Fᴴ` recovers the
@@ -44,6 +46,9 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `New.Space.Splitting.exists_eq_finFrameVector` and
 `New.Space.Splitting.IsAdapted.finFrameVector_mem_integralBox`. Here surjectivity comes from the
 square left inverse `diag((0 1; 1 0), 1) Fᴴ` rather than from the Orzech property.
+
+`finFrameVector_one_one_zero` is adapted from `New.Seesaw.finFrameVector_zero` in
+`src/New/UpperBound/Seesaw/EdgePairEvaluation.lean` of the same repository at the same commit.
 -/
 
 public section
@@ -76,6 +81,14 @@ theorem finFrameVector_add (a' : p → 𝔸ᶠ[E]) (w' : n₀ → 𝔸ᶠ[E]) (b
     D.finFrameVector g t (a + a') (w + w') (b + b') =
       D.finFrameVector g t a w b + D.finFrameVector g t a' w' b' := by
   simp only [finFrameVector_def, ← mulVec_add, Sum.elim_add_add]
+
+omit g t a in
+/-- At `g = 1`, `t = 1` and `a = 0`, the finite frame vector is `ι w + k b`. -/
+theorem finFrameVector_one_one_zero :
+    D.finFrameVector 1 1 0 w b = D.finiteSplitting.ι *ᵥ w + D.finiteSplitting.k *ᵥ b := by
+  rw [finFrameVector_def, adelicFramesAt_one_one, adelicFrames_snd_eq_fromCols_finiteSplitting,
+    fromCols_mulVec, fromCols_mulVec, Sum.elim_comp_inl, Sum.elim_comp_inr, Sum.elim_comp_inl,
+    Sum.elim_comp_inr, mulVec_zero, zero_add, add_comm]
 
 /-- Projecting a finite frame vector to a set of places projects its three parts. -/
 @[simp]
