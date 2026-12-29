@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.RingTheory.Norm.Transitivity
+import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
 # The Galois group of a finite field acting on its units
@@ -65,15 +66,14 @@ theorem natDegree_minpoly_eq_finrank_of_le_index_stabilizer {u : Lˣ}
     refine Subgroup.eq_bot_of_card_le _ ?_
     by_contra! h
     nlinarith
+  have h_stab' : stabilizer Gal(L/k) (u : L) = ⊥ := by
+    rw [← h_stab]
+    ext σ
+    rw [mem_stabilizer_iff, mem_stabilizer_iff, Units.ext_iff, AlgEquiv.smul_units_def,
+      Units.coe_map, MonoidHom.coe_ofClass, AlgEquiv.smul_def]
   have h_top : IntermediateField.adjoin k {(u : L)} = ⊤ := by
-    rw [← IsGalois.fixedField_fixingSubgroup (IntermediateField.adjoin k {(u : L)}),
-      ← IntermediateField.fixedField_bot (F := k) (E := L)]
-    congr 1
-    refine (Subgroup.eq_bot_iff_forall _).2 fun σ hσ ↦ ?_
-    have : σ ∈ stabilizer Gal(L/k) u := Units.ext
-      ((IntermediateField.mem_fixingSubgroup_iff _ _).1 hσ _
-        (IntermediateField.mem_adjoin_simple_self k _))
-    rwa [h_stab, Subgroup.mem_bot] at this
+    rw [← IntermediateField.fixedField_stabilizer_eq_adjoin_simple, h_stab',
+      IntermediateField.fixedField_bot]
   rw [← IntermediateField.adjoin.finrank (.of_finite k _), h_top, IntermediateField.finrank_top']
 
 end TauCeti.FiniteField

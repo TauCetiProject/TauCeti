@@ -8,9 +8,9 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 public import Mathlib.Algebra.Group.Action.Pointwise.Finset
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
-import Mathlib.Algebra.Pointwise.Stabilizer
 import Mathlib.GroupTheory.Coset.Card
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Finset
 
 /-!
 # Products over subsets of a cyclic group
@@ -33,6 +33,9 @@ irreducible cuspidal characters of `GL_n(𝔽_q)` come from regular characters o
 
 ## Main results
 
+* `TauCeti.exists_prod_smul_eq_prod_subgroup`: for a subset `S` of any group stable under left
+  translation by a finite subgroup `J`, `|J|` divides the number of elements of `S`, and
+  `∏ s ∈ S, s • x` is a norm from `J`.
 * `TauCeti.index_nsmul_apply_prod_smul_mem`: if a subgroup `Z` of `M` contains the sums
   `∑ S, f (∏ s ∈ S, s • x)` over the subsets of each size, it contains
   `[C : H] • f (∏ h : H, h • x)`.
@@ -50,7 +53,7 @@ variable {C A M : Type*} [Group C] [Fintype C] [CommMonoid A] [MulDistribMulActi
 omit [Fintype C] in
 /-- For a subset `S` of `C` stable under left translation by `J`, the product `∏ s ∈ S, s • x` is
 the norm from `J` of a product over a set `R` of representatives of the cosets `J s` in `S`. -/
-private theorem exists_prod_smul_eq_prod_subgroup [DecidableEq C] (J : Subgroup C) [Fintype J]
+theorem exists_prod_smul_eq_prod_subgroup [DecidableEq C] (J : Subgroup C) [Fintype J]
     {S : Finset C} (hS : ∀ j ∈ J, j • S = S) (x : A) :
     ∃ R : Finset C, #S = Fintype.card J * #R ∧
       ∏ s ∈ S, s • x = ∏ j : J, (j : C) • ∏ r ∈ R, r • x := by
@@ -92,12 +95,6 @@ private theorem exists_prod_smul_eq_prod_subgroup [DecidableEq C] (J : Subgroup 
   · conv_lhs => rw [← key]
     rw [prod_image hinj, prod_product]
     exact Finset.prod_congr rfl fun j _ ↦ by simp only [Finset.smul_prod', mul_smul]
-
-/-- A subgroup `H`, as a finset, has stabilizer `H` under left translation. -/
-private theorem stabilizer_filter_mem [DecidableEq C] (H : Subgroup C) [DecidablePred (· ∈ H)] :
-    stabilizer C (univ.filter (· ∈ H)) = H := by
-  rw [← stabilizer_coe_finset, coe_filter_univ]
-  exact stabilizer_subgroup H
 
 /-- In a commutative group, a subset of `|H|` elements stable under translation by `H` is a
 translate of `H`. -/

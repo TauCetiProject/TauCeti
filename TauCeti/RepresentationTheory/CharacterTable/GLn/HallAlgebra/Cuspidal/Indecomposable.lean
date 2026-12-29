@@ -7,10 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Cuspidal.Basic
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
-import Mathlib.Algebra.Polynomial.Module.FiniteDimensional
-import TauCeti.Algebra.Module.PID
 import TauCeti.Algebra.Polynomial.Module.Torsion
 import TauCeti.LinearAlgebra.Matrix.SimilarityClass.Extension
+import TauCeti.LinearAlgebra.Matrix.SimilarityClass.Indecomposable
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Cuspidal.Values
 
 /-!
@@ -59,36 +58,7 @@ open Module.End (blockTriangular)
 
 namespace TauCeti.HallAlgebra
 
-variable {k : Type*} [Field k]
-
-/-- An endomorphism whose `k[X]`-module is decomposable is similar to `a ⊕ b` for some `a` and `b`
-of positive size. -/
-private theorem exists_ofEnd_prodMap_eq {V : Type*} [AddCommGroup V] [Module k V]
-    [Module.Finite k V] {g : Module.End k V} [Nontrivial V]
-    (hg : ¬ IsIndecomposableModule k[X] (AEval' g)) :
-    ∃ a b : SimilarityClass k, a.dim ≠ 0 ∧ b.dim ≠ 0 ∧ ofEnd (a.rep.prodMap b.rep) = ofEnd g := by
-  have : FiniteDimensional k (AEval' g) := .equiv (AEval'.of g)
-  have : Nontrivial (AEval' g) := (AEval'.of g).symm.nontrivial
-  obtain ⟨N, P, hNP, hN, hP⟩ : ∃ N P : Submodule k[X] (AEval' g), IsCompl N P ∧ N ≠ ⊥ ∧ P ≠ ⊥ := by
-    by_contra! h
-    exact hg (isIndecomposableModule_of_forall_isCompl fun N P hNP ↦
-      or_iff_not_imp_left.2 (h N P hNP))
-  have hfin (N : Submodule k[X] (AEval' g)) : Module.Finite k N :=
-    .of_injective (N.subtype.restrictScalars k) N.injective_subtype
-  have hdim {N : Submodule k[X] (AEval' g)} (hN : N ≠ ⊥) :
-      (ofEnd (Algebra.lsmul k k N (X : k[X]))).dim ≠ 0 := by
-    have := Submodule.nontrivial_iff_ne_bot.2 hN
-    rw [dim_ofEnd]
-    exact (finrank_pos (R := k) (M := N)).ne'
-  refine ⟨_, _, hdim hN, hdim hP, (ofEnd_prodMap_congr (ofEnd_rep _) (ofEnd_rep _)).trans ?_⟩
-  refine ofEnd_eq_of_apply_eq (((N.prodEquivOfIsCompl P hNP).restrictScalars k).trans
-    (AEval'.of g).symm) fun q ↦ ?_
-  have hX (y : AEval' g) : g ((AEval'.of g).symm y) = (AEval'.of g).symm ((X : k[X]) • y) :=
-    (AEval'.of_symm_X_smul g y).symm
-  simp only [LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply, hX, ← map_smul]
-  exact congrArg _ (congrArg _ (Prod.ext rfl rfl))
-
-variable [Fintype k]
+variable {k : Type*} [Field k] [Fintype k]
 
 /-- **A cuspidal function is determined by its values at the indecomposable classes.** If a cuspidal
 function vanishes at every class of positive size `n` whose `k[X]`-module is indecomposable, it
@@ -141,21 +111,6 @@ theorem IsCuspidal.eq_zero_of_forall_isIndecomposableModule {F : HallAlgebra k}
   simpa [hne, Fintype.card_ne_zero] using havg
 
 omit [Fintype k] in
-/-- A similarity class with indecomposable `k[X]`-module has the module `k[X] ⧸ (P ^ e)` for a monic
-irreducible `P` and some `e ≠ 0`. -/
-private theorem exists_nonempty_linearEquiv_quotient {c : SimilarityClass k}
-    (hc : IsIndecomposableModule k[X] (AEval' c.rep)) :
-    ∃ P : k[X], Irreducible P ∧ P.Monic ∧ ∃ e : ℕ, e ≠ 0 ∧
-      Nonempty (AEval' c.rep ≃ₗ[k[X]] k[X] ⧸ Ideal.span {P ^ e}) := by
-  classical
-  obtain ⟨p, hp, e, he, ⟨φ⟩⟩ := exists_linearEquiv_quotient_pow_of_isIndecomposableModule
-    (AEval.isTorsion_of_finiteDimensional k (Fin c.dim → k) c.rep) hc
-  have hspan : k[X] ∙ p ^ e = Ideal.span {normalize p ^ e} :=
-    Ideal.span_singleton_eq_span_singleton.2 ((associated_normalize p).pow_pow)
-  exact ⟨normalize p, (associated_normalize p).irreducible hp, monic_normalize hp.ne_zero, e,
-    he.ne', ⟨φ.trans (Submodule.quotEquivOfEq _ _ hspan)⟩⟩
-
-omit [Fintype k] in
 /-- At the class with module `k[X] ⧸ (P ^ e)`, Green's cuspidal function `C_η` takes the value
 `-∑_α η(α)`, the sum over the roots `α` of `P` in `K`. -/
 private theorem greenCuspidal_of_linearEquiv [Finite k] (K : Type*) [Field K] [Algebra k K]
@@ -187,20 +142,6 @@ private theorem greenCuspidal_of_linearEquiv [Finite k] (K : Type*) [Field K] [A
   rw [ofEnd_rep, hker, Nat.div_self hP.natDegree_pos] at this
   simpa using this
 
-omit [Fintype k] in
-/-- Classes of the same size with modules `k[X] ⧸ (P ^ e)` and `k[X] ⧸ (P ^ e')` are equal. -/
-private theorem eq_of_linearEquiv_quotient {c c' : SimilarityClass k} (hdim : c.dim = c'.dim)
-    {P : k[X]} (hP : Irreducible P) {e e' : ℕ}
-    (φ : AEval' c.rep ≃ₗ[k[X]] k[X] ⧸ Ideal.span {P ^ e})
-    (φ' : AEval' c'.rep ≃ₗ[k[X]] k[X] ⧸ Ideal.span {P ^ e'}) : c = c' := by
-  have h {c : SimilarityClass k} {e : ℕ} (φ : AEval' c.rep ≃ₗ[k[X]] k[X] ⧸ Ideal.span {P ^ e}) :
-      c.dim = e * P.natDegree := by
-    have := ((AEval'.of c.rep).trans (φ.restrictScalars k)).finrank_eq
-    rwa [Module.finrank_fin_fun, finrank_quotient_span_eq_natDegree, natDegree_pow] at this
-  obtain rfl : e = e' := Nat.eq_of_mul_eq_mul_right hP.natDegree_pos (by rw [← h φ, ← h φ', hdim])
-  rw [← ofEnd_rep c, ← ofEnd_rep c', ofEnd_eq_iff]
-  exact AEval'.nonempty_linearEquiv_iff.1 ⟨φ.trans φ'.symm⟩
-
 /-- **Every cuspidal function is one of Green's.** Let `K` be an algebraically closed extension of
 the finite field `k`. In each positive rank `n`, a cuspidal function agrees with Green's cuspidal
 function `C_η` for some `η : K → ℂ` constant on conjugates over `k`. -/
@@ -227,7 +168,7 @@ theorem IsCuspidal.exists_rankPart_eq_rankPart_greenCuspidal (K : Type*) [Field 
   have hv : v P = -F c / P.natDegree := by
     obtain ⟨hc', e', ⟨φ'⟩⟩ := hJ.choose_spec
     simp only [v, hJ, ↓reduceDIte]
-    rw [eq_of_linearEquiv_quotient (hc'.trans hc.symm) hP φ' φ]
+    rw [eq_of_linearEquiv_quotient (hc'.trans hc.symm) φ' φ]
   have hroots : (P.aroots K).map (fun x ↦ v (minpoly k x)) = (P.aroots K).map fun _ ↦ v P :=
     Multiset.map_congr rfl fun x hx ↦ by
       rw [← minpoly.eq_of_irreducible_of_monic hP (mem_aroots.1 hx).2 hPm]

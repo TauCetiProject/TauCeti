@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.Polynomial.Monic.Irreducible
 import Mathlib.FieldTheory.Finite.Extension
 import Mathlib.FieldTheory.Galois.Basic
 import TauCeti.Algebra.Polynomial.Irreducible
-import TauCeti.FieldTheory.Finite.CharpolyMulLeft
 import TauCeti.FieldTheory.Finite.Galois.Units
 import TauCeti.GroupTheory.GroupAction.SubsetProduct
 import TauCeti.NumberTheory.MulChar.Injective
@@ -21,7 +20,7 @@ import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Frobenius
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.HarishChandra
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Irreducible
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.VirtualCharacter
-import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.RingTheory.Norm.Charpoly.Embeddings
 
 /-!
 # The irreducible cuspidal characters of `GL_n(𝔽_q)`
@@ -72,34 +71,9 @@ open scoped BigOperators
 
 namespace TauCeti.HallAlgebra
 
-section Pairing
-
-variable {k : Type*} [Field k] [Fintype k] [DecidableEq k] {n : ℕ}
-
-/-- The inner product in rank `n` depends only on the part of rank `n`. -/
-private theorem rankInner_eq_of_rankPart_eq {F F' : HallAlgebra k}
-    (h : rankPart n F = rankPart n F') (G : HallAlgebra k) :
-    rankInner n F G = rankInner n F' G := by
-  simpa using congrArg (rankInner n · G) h
-
-/-- The inner product in rank `n` depends only on the part of rank `n` of its right argument. -/
-private theorem rankInner_eq_of_rankPart_eq_right {G G' : HallAlgebra k}
-    (h : rankPart n G = rankPart n G') (F : HallAlgebra k) :
-    rankInner n F G = rankInner n F G' := by
-  simpa using congrArg (rankInner n F ·) h
-
-end Pairing
-
 section Torus
 
 variable {k L K : Type*} [Field k] [Field L] [Finite L] [Algebra k L] [Field K] [Algebra L K]
-
-omit [Finite L] in
-/-- A unit of `L` maps to a `(|L| - 1)`-th root of unity in `K`. -/
-private theorem algebraMap_pow_natCard_sub_one (u : Lˣ) :
-    algebraMap L K u ^ (Nat.card L - 1) = 1 :=
-  ((algebraMap L K : L →* K).comp (Units.coeHom L)).apply_pow_eq_one_of_card_eq
-    (Nat.card_units L) u
 
 variable [Fintype Lˣ]
 
@@ -108,7 +82,7 @@ that is the mean over `z` of `conj (f z) θ_u(z)`. -/
 private noncomputable def torusCoeff (T : MulChar K ℂ) (f : Lˣ → ℂ) (u : Lˣ) : ℂ :=
   𝔼 z : Lˣ, conj (f z) * T.thetaCharHom u (z : L)
 
-variable {T : MulChar K ℂ} {f : Lˣ → ℂ} {u v : Lˣ}
+variable {T : MulChar K ℂ} {f : Lˣ → ℂ} {u : Lˣ}
 
 /-- The Fourier coefficients of a Galois invariant function are Galois invariant. -/
 private theorem torusCoeff_smul [Finite k] (hf : ∀ (σ : Gal(L/k)) (z : Lˣ), f (σ • z) = f z)
@@ -134,35 +108,20 @@ private theorem exists_index_stabilizer_mul_torusCoeff_eq [Finite k] [Fintype Ga
   rw [hv] at hz
   exact ⟨z, by rw [← nsmul_eq_mul, ← hz, Int.coe_castAddHom]⟩
 
-/-- The characters `θ_u` of `Lˣ` are orthonormal. -/
-private theorem expect_conj_thetaCharHom_mul [Decidable (u = v)]
-    (hT : Set.InjOn T {x | x ^ (Nat.card L - 1) = 1}) :
-    𝔼 z : Lˣ, conj (T.thetaCharHom u (z : L)) * T.thetaCharHom v (z : L) =
-      if u = v then 1 else 0 := by
-  classical
-  have := T.expect_units_conj_thetaChar_mul_thetaChar (algebraMap L K : L →* K)
-    (algebraMap L K).injective hT (algebraMap_pow_natCard_sub_one u)
-    (algebraMap_pow_natCard_sub_one v)
-  simpa [Units.ext_iff] using this
-
 /-- A nonzero function on `Lˣ` has a nonzero Fourier coefficient. -/
 private theorem exists_torusCoeff_ne_zero (hT : Set.InjOn T {x | x ^ (Nat.card L - 1) = 1})
     (hf : f ≠ 0) : ∃ u : Lˣ, torusCoeff T f u ≠ 0 := by
   classical
   by_contra! h
   refine hf (funext fun w ↦ ?_)
-  have hcomm (u z : Lˣ) : T.thetaCharHom u (z : L) = T.thetaCharHom z (u : L) := by
-    simpa only [MulChar.thetaCharHom_apply] using
-      T.thetaChar_comm (Nat.sub_ne_zero_of_lt Finite.one_lt_card)
-        (algebraMap_pow_natCard_sub_one u) (algebraMap_pow_natCard_sub_one z)
   have key : 𝔼 u : Lˣ, conj (T.thetaCharHom w (u : L)) * torusCoeff T f u =
       𝔼 z : Lˣ, conj (f z) * if w = z then 1 else 0 := by
     simp_rw [torusCoeff, Finset.mul_expect]
     rw [Finset.expect_comm]
     refine Finset.expect_congr rfl fun z _ ↦ ?_
-    rw [← expect_conj_thetaCharHom_mul (K := K) hT, Finset.mul_expect]
+    rw [← T.expect_conj_thetaCharHom_mul_thetaCharHom hT, Finset.mul_expect]
     refine Finset.expect_congr rfl fun u _ ↦ ?_
-    rw [hcomm u z]
+    rw [T.thetaCharHom_comm u z]
     ring
   simp only [h, mul_zero, Finset.expect_const_zero, mul_ite, mul_one] at key
   rw [Finset.expect_eq_sum_div_card, Finset.sum_ite_eq, ite_eq_left (Finset.mem_univ _),
@@ -193,7 +152,7 @@ private theorem one_le_expect_mul_index [Finite k]
     have : 𝔼 z, conj (Θ z) * Θ z = (O.card : ℂ) := by
       simp_rw [Θ, map_sum, Finset.sum_mul_sum]
       rw [Finset.expect_sum_comm]
-      simp_rw [Finset.expect_sum_comm, expect_conj_thetaCharHom_mul hT]
+      simp_rw [Finset.expect_sum_comm, T.expect_conj_thetaCharHom_mul_thetaCharHom hT]
       simp
     simp_rw [Complex.conj_mul'] at this
     exact_mod_cast this
@@ -272,7 +231,7 @@ private theorem exists_sum_torusCoeff_eq [Finite k] [IsAlgClosed K] (T : MulChar
   refine ⟨z, ?_⟩
   have h := characterPairing_toClassFunction_eq_rankInner (F := extendByZero _ Y)
     (by rwa [toClassFunction_extendByZero]) (fun c ↦ B c * moebius c)
-  rw [toClassFunction_extendByZero, hz, Fintype.card_fin, rankInner_eq_of_rankPart_eq hYη,
+  rw [toClassFunction_extendByZero, hz, Fintype.card_fin, rankInner_eq_of_rankPart_eq_left hYη,
     rankInner_greenCuspidal_fun_mul_moebius η (IsScalarTower.toAlgHom k L K)] at h
   rw [h]
   simp only [torusCoeff]
@@ -281,7 +240,7 @@ private theorem exists_sum_torusCoeff_eq [Finite k] [IsAlgClosed K] (T : MulChar
   rw [← Finset.mul_sum, IsScalarTower.coe_toAlgHom']
   congr 1
   simp only [B, charpoly_ofEnd]
-  rw [FiniteField.aroots_charpoly_lmul_eq_map_galois, Multiset.powersetCard_map, Multiset.map_map,
+  rw [Algebra.aroots_charpoly_lmul_eq_map_galois, Multiset.powersetCard_map, Multiset.map_map,
     ← Finset.map_val_val_powersetCard, Multiset.map_map]
   refine Finset.sum_congr rfl fun S _ ↦ ?_
   rw [MulChar.thetaCharHom_prod_smul_apply, MulChar.thetaCharHom_apply, map_prod]
@@ -306,7 +265,8 @@ private theorem exists_natDegree_minpoly_eq_and_rankInner_ne_zero [Fintype k] [D
         irreducibleCharacters ℂ (GL (Fin (finrank k L)) k) := by
       rwa [toClassFunction_extendByZero]
     have h := rankInner_self_of_mem_irreducibleCharacters hχ'
-    rwa [Fintype.card_fin, rankInner_eq_of_rankPart_eq hF, rankInner_eq_of_rankPart_eq_right hF,
+    rwa [Fintype.card_fin, rankInner_eq_of_rankPart_eq_left hF,
+      rankInner_eq_of_rankPart_eq_right hF,
       rankInner_greenCuspidal_of_forall_minpoly_eq (L := L) _ hη] at h
   have hf (σ : Gal(L/k)) (z : Lˣ) : f (σ • z) = f z := apply_algebraMap_galois hη σ z
   have hf0 : f ≠ 0 := by
@@ -321,7 +281,7 @@ private theorem exists_natDegree_minpoly_eq_and_rankInner_ne_zero [Fintype k] [D
     have h := mul_le_mul_of_nonneg_left h_index (Nat.cast_nonneg (α := ℝ) (finrank k L))
     rw [← mul_assoc, h_norm', mul_one, one_mul] at h
     exact_mod_cast h
-  · rw [rankInner_eq_of_rankPart_eq hF, ← conj_rankInner,
+  · rw [rankInner_eq_of_rankPart_eq_left hF, ← conj_rankInner,
       rankInner_greenCuspidal_of_forall_minpoly_eq _ hη, map_mul, map_natCast]
     refine mul_ne_zero (Nat.cast_ne_zero.2 hn) ?_
     convert hu using 1

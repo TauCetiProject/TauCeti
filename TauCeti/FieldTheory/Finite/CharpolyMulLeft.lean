@@ -23,8 +23,6 @@ polynomial of left multiplication by `u` on `L` is a power of the minimal polyno
 * `AlgHom.aroots_charpoly_mulLeft`: the roots in `K` of
   `(LinearMap.mulLeft k u).charpoly` are
   `(Multiset.range (Module.finrank k L)).map (fun i ↦ φ u ^ Nat.card k ^ i)`.
-* `TauCeti.FiniteField.aroots_charpoly_lmul_eq_map_galois`: for `L ⊆ K`, these roots are the
-  images in `K` of the Galois conjugates `σ u`, `σ ∈ Gal(L/k)`.
 
 ## Provenance
 
@@ -62,23 +60,3 @@ theorem AlgHom.aroots_charpoly_mulLeft {k L K : Type*} [Field k] [_root_.Finite 
   rw [hpow, aroots_pow_eq_map_pow_card_pow (minpoly.irreducible hint) hroot, hdeg]
   simp only [Nat.card_eq_fintype_card]
 
-namespace TauCeti.FiniteField
-
-/-- Let `L` be a finite extension of a finite field `k`, contained in a domain `K`. The roots in `K`
-of the characteristic polynomial of multiplication by `z` on `L`, counted with multiplicity, are
-the Galois conjugates `σ z` for `σ ∈ Gal(L/k)`. -/
-theorem aroots_charpoly_lmul_eq_map_galois {k L K : Type*} [Field k] [_root_.Finite k] [Field L]
-    [_root_.Finite L] [Algebra k L] [CommRing K] [IsDomain K] [Algebra k K] [Algebra L K]
-    [IsScalarTower k L K] (z : L) :
-    (Algebra.lmul k L z).charpoly.aroots K =
-      (Finset.univ : Finset Gal(L/k)).val.map fun σ ↦ algebraMap L K (σ z) := by
-  have h_lmul : Algebra.lmul k L z = LinearMap.mulLeft k z := LinearMap.ext fun v ↦ by simp
-  let _ := Fintype.ofFinite k
-  rw [h_lmul, (IsScalarTower.toAlgHom k L K).aroots_charpoly_mulLeft]
-  let e := Equiv.ofBijective _ (_root_.FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow k L)
-  rw [← Finset.map_univ_equiv e, Finset.map_val, Multiset.map_map, ← Finset.range_val,
-    ← Nat.Iio_eq_range, ← Fin.map_valEmbedding_univ, Finset.map_val, Multiset.map_map]
-  refine Multiset.map_congr rfl fun i _ ↦ ?_
-  simp [e, AlgEquiv.coe_pow, _root_.FiniteField.coe_frobeniusAlgEquivOfAlgebraic_iterate]
-
-end TauCeti.FiniteField

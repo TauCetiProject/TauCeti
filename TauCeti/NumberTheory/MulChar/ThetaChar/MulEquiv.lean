@@ -12,6 +12,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.Finite.Trace
 import Mathlib.NumberTheory.MulChar.Duality
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Algebra.GroupWithZero.Units.MapPowCard
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.NumberTheory.MulChar.Basic
 
@@ -45,6 +46,9 @@ field norm (`MulChar.thetaCharHom_algebraMap_eq_liftNorm`).
   unity has trivial kernel on `kˣ`.
 * `MulChar.thetaCharHom_apply`:
   `T.thetaCharHom a y = T.thetaChar (|k| - 1) (algebraMap k K a) (algebraMap k K y)`.
+* `MulChar.thetaCharHom_comm`: `T.thetaCharHom a b = T.thetaCharHom b a` for `a, b ∈ kˣ`.
+* `MulChar.expect_conj_thetaCharHom_mul_thetaCharHom`: the characters `T.thetaCharHom a` of `kˣ` are
+  orthonormal if `T` is injective on the `(|k| - 1)`-th roots of unity.
 * `MulChar.thetaCharHom_injective`, `MulChar.thetaCharHom_bijective`: injectivity and bijectivity
   of `MulChar.thetaCharHom T` when `T` has trivial kernel on `kˣ`.
 * `MulChar.coe_thetaCharMulEquiv_symm`: `⇑(T.thetaCharMulEquiv hT).symm = ⇑T.thetaCharHom`.
@@ -115,12 +119,9 @@ noncomputable def thetaCharHom : kˣ →* MulChar k ℂ :=
     (fun a b ↦ MulChar.ext fun y ↦ by
       simpa [MulChar.mul_apply, map_mul] using
         T.thetaChar_mul (Nat.sub_ne_zero_of_lt Finite.one_lt_card)
-          (((algebraMap k K : k →* K).comp (Units.coeHom k)).apply_pow_eq_one_of_card_eq
-            (Nat.card_units k) a)
-          (((algebraMap k K : k →* K).comp (Units.coeHom k)).apply_pow_eq_one_of_card_eq
-            (Nat.card_units k) b)
-          (((algebraMap k K : k →* K).comp (Units.coeHom k)).apply_pow_eq_one_of_card_eq
-            (Nat.card_units k) y))
+          (Units.map_val_pow_natCard_sub_one (algebraMap k K) a)
+          (Units.map_val_pow_natCard_sub_one (algebraMap k K) b)
+          (Units.map_val_pow_natCard_sub_one (algebraMap k K) y))
 
 /-- Evaluating `T.thetaCharHom a` at `y ∈ k` gives
 `T.thetaChar (|k| - 1) (algebraMap k K a) (algebraMap k K y)`. -/
@@ -130,6 +131,13 @@ theorem thetaCharHom_apply (a : kˣ) (y : k) :
       T.thetaChar (Nat.card k - 1) (algebraMap k K a) (algebraMap k K y) := by
   simp [thetaCharHom]
 
+/-- The characters `θ_a = T.thetaCharHom a` of `kˣ` satisfy `θ_a(b) = θ_b(a)`. -/
+theorem thetaCharHom_comm (a b : kˣ) : T.thetaCharHom a (b : k) = T.thetaCharHom b (a : k) := by
+  simpa only [thetaCharHom_apply] using
+    T.thetaChar_comm (Nat.sub_ne_zero_of_lt Finite.one_lt_card)
+      (Units.map_val_pow_natCard_sub_one (algebraMap k K) a)
+      (Units.map_val_pow_natCard_sub_one (algebraMap k K) b)
+
 omit [Finite k] in
 variable {T} in
 /-- A character `T : MulChar K ℂ` injective on the `(|k| - 1)`-th roots of unity has trivial
@@ -138,10 +146,23 @@ theorem eq_one_of_injOn_rootsOfUnity (hT : Set.InjOn T {x | x ^ (Nat.card k - 1)
     (hx : T (algebraMap k K x) = 1) : x = 1 := by
   let f : kˣ →* K := (algebraMap k K : k →* K).comp (Units.coeHom k)
   have hf_sub : Set.range f ⊆ {x : K | x ^ (Nat.card k - 1) = 1} :=
-    Set.range_subset_iff.mpr (f.apply_pow_eq_one_of_card_eq (Nat.card_units k))
+    Set.range_subset_iff.mpr (Units.map_val_pow_natCard_sub_one (algebraMap k K))
   exact (injective_iff_map_eq_one (T.toMonoidHom.comp f)).mp
     ((Set.InjOn.injective_iff _ hT hf_sub).mpr
       ((algebraMap k K).injective.comp Units.val_injective)) x hx
+
+open scoped BigOperators ComplexConjugate in
+/-- The characters `θ_a = T.thetaCharHom a` of `kˣ` are orthonormal, if `T` is injective on the
+`(|k| - 1)`-th roots of unity. -/
+theorem expect_conj_thetaCharHom_mul_thetaCharHom [Fintype kˣ]
+    (hT : Set.InjOn T {x | x ^ (Nat.card k - 1) = 1}) (a b : kˣ) [Decidable (a = b)] :
+    𝔼 y : kˣ, conj (T.thetaCharHom a (y : k)) * T.thetaCharHom b (y : k) =
+      if a = b then 1 else 0 := by
+  classical
+  have := T.expect_units_conj_thetaChar_mul_thetaChar (algebraMap k K : k →* K)
+    (algebraMap k K).injective hT (Units.map_val_pow_natCard_sub_one (algebraMap k K) a)
+    (Units.map_val_pow_natCard_sub_one (algebraMap k K) b)
+  simpa [Units.ext_iff] using this
 
 /-- When `T : MulChar K ℂ` has trivial kernel on `kˣ`, `T.thetaCharHom` is injective. -/
 theorem thetaCharHom_injective (hT : ∀ x : kˣ, T (algebraMap k K x) = 1 → x = 1) :
@@ -206,13 +227,9 @@ theorem thetaCharHom_algebraMap_eq_liftNorm {k' : Type*} [Field k'] [Finite k']
   have hcard : Nat.card k' = Nat.card k ^ Module.finrank k k' := by
     simpa only [Nat.card_eq_fintype_card] using Module.card_eq_pow_finrank (K := k) (V := k')
   have ha : (algebraMap k K (a : k)) ^ (Nat.card k - 1) = 1 :=
-    ((algebraMap k K : k →* K).comp (Units.coeHom k)).apply_pow_eq_one_of_card_eq
-      (Nat.card_units k) a
+    Units.map_val_pow_natCard_sub_one _ a
   have hy_pow : (algebraMap k' K (y : k')) ^ (Nat.card k ^ Module.finrank k k' - 1) = 1 := by
-    rw [← hcard]
-    simpa using
-      ((algebraMap k' K : k' →* K).comp (Units.coeHom k')).apply_pow_eq_one_of_card_eq
-        (Nat.card_units k') y
+    rw [← hcard, Units.map_val_pow_natCard_sub_one]
   have hstep := T.thetaChar_eq_apply_norm_pow hq hr 1 ha hy_pow
   rw [pow_one, pow_one] at hstep
   have hnorm_K :
