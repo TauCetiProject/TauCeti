@@ -146,7 +146,7 @@ private theorem exists_rescaled [IsLocalRing O] (hv : v.Integers O)
     rw [taylor_coeff_one, hu]
     field_simp
   have hG2 (i : ℕ) (hi : 2 ≤ i) : v ((f.eval a)⁻¹ * (taylor a f).coeff i * u ^ i) < 1 := by
-    rw [taylor_coeff, mul_assoc, map_mul, map_inv₀, map_mul, map_pow,
+    simp only [taylor_coeff, mul_assoc, map_mul, map_inv₀, map_pow,
       inv_mul_lt_one₀ (v.pos_iff.2 hfa)]
     exact ((isHenselConfiguration_iff_of_eval_ne_zero hfa).1 h).2 i hi
   have hle (i : ℕ) : v ((f.eval a)⁻¹ * (taylor a f).coeff i * u ^ i) ≤ 1 := by
@@ -174,9 +174,8 @@ private theorem exists_rescaled [IsLocalRing O] (hv : v.Integers O)
           hv.isUnit_iff_valuation_eq_one, hgc]
         exact (hG2 _ (by lia)).ne
       simp [this, coeff_one, coeff_X]
-  · rw [IsRoot.def, IsRoot.def, ← map_eq_zero_iff _ hv.hom_inj, ← eval_map_apply, hg, eval_mul,
-      eval_C, eval_comp, taylor_eval, eval_mul, eval_C, eval_X, mul_eq_zero_iff_left
-        (inv_ne_zero hfa)]
+  · rw [IsRoot.def, ← map_eq_zero_iff _ hv.hom_inj, ← eval_map_apply, hg]
+    simp [eval_comp, taylor_eval, hfa]
 
 /-- If `f, a` is in Hensel configuration, then every root `b` of `f` with
 `v (b - a) ≤ v (f a / f' a)` satisfies `v (b - a) = v (f a / f' a)`. -/
