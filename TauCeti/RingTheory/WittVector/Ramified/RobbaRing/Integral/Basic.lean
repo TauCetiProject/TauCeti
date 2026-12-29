@@ -70,22 +70,11 @@ local notation "W" => RamifiedWittVector π
 
 /-- **The integral relative Robba ring `ℛ^int`**: the `O`-subalgebra of the ramified Witt vectors
 with a finite Gauss norm `|x|_ρ` for some exponent `ρ > 0`. -/
-def integralRobbaSubalgebra : Subalgebra O (W A) where
-  carrier := {x | ∃ ρ > 0, HasGaussNorm f c ρ x}
-  mul_mem' := by
-    rintro x y ⟨ρ, hρ, hx⟩ ⟨σ, hσ, hy⟩
-    have hm := lt_min hρ hσ
-    exact ⟨min ρ σ, hm,
-      (hx.of_exponent_le (apply_nonneg f) hc.le hc1 hm.le (min_le_left _ _)).mul hf hO hπ hc hc1 hm
-        (hy.of_exponent_le (apply_nonneg f) hc.le hc1 hm.le (min_le_right _ _))⟩
-  add_mem' := by
-    rintro x y ⟨ρ, hρ, hx⟩ ⟨σ, hσ, hy⟩
-    have hm := lt_min hρ hσ
-    exact ⟨min ρ σ, hm,
-      (hx.of_exponent_le (apply_nonneg f) hc.le hc1 hm.le (min_le_left _ _)).add hf hO hc hc1 hm
-        (hy.of_exponent_le (apply_nonneg f) hc.le hc1 hm.le (min_le_right _ _))⟩
-  algebraMap_mem' a := ⟨1, one_pos, (mem_gaussSubalgebra hf hO hπ hc hc1 one_pos).1
-    (Subalgebra.algebraMap_mem _ a)⟩
+noncomputable def integralRobbaSubalgebra : Subalgebra O (W A) :=
+  (⨆ ρ : Ioi (0 : ℝ), gaussSubalgebra (f := f) hf hO hπ hc hc1 ρ.property).copy
+    {x | ∃ ρ > 0, HasGaussNorm f c ρ x} <| by
+      ext x
+      simp [Subalgebra.coe_iSup_of_directed (directed_gaussSubalgebra hf hO hπ hc hc1)]
 
 /-- The integral Robba ring. -/
 local notation "Rⁱ" => integralRobbaSubalgebra (π := π) (f := f) hf hO hπ hc hc1
@@ -103,10 +92,7 @@ theorem gaussSubalgebra_le_integralRobbaSubalgebra (hρ : 0 < ρ) :
 `ρ`, for `ρ > 0`. -/
 theorem integralRobbaSubalgebra_eq_iSup :
     Rⁱ = ⨆ ρ : Ioi (0 : ℝ), gaussSubalgebra hf hO hπ hc hc1 ρ.property :=
-  le_antisymm (fun _ ⟨ρ, hρ, hx⟩ ↦ le_iSup (fun ρ : Ioi (0 : ℝ) ↦
-      gaussSubalgebra (π := π) (f := f) hf hO hπ hc hc1 ρ.property) ⟨ρ, hρ⟩
-        ((mem_gaussSubalgebra ..).2 hx))
-    (iSup_le fun ρ ↦ gaussSubalgebra_le_integralRobbaSubalgebra hf hO hπ hc hc1 ρ.property)
+  Subalgebra.copy_eq ..
 
 /-- Bounded vectors lie in `ℛ^int`. -/
 theorem boundedSubalgebra_le_integralRobbaSubalgebra :
@@ -235,12 +221,10 @@ theorem frobenius_mem_integralRobbaSubalgebra_iff (hpow : IsPowMul f) :
 /-- If `A` is perfect and `f` is power-multiplicative, the Frobenius of `ℛ^int` is bijective. -/
 theorem integralRobbaFrobenius_bijective [PerfectRing A q] (hpow : IsPowMul f) :
     Function.Bijective (integralRobbaFrobenius (π := π) (f := f) hf hO hπ hc hc1) := by
-  have hF := frobenius_bijective (A := A) hπ
-  refine ⟨fun x y h ↦ Subtype.ext <| hF.injective <| by simpa using congrArg Subtype.val h,
-    fun y ↦ ?_⟩
-  obtain ⟨x, hx⟩ := hF.surjective y
-  exact ⟨⟨x, (frobenius_mem_integralRobbaSubalgebra_iff hf hO hπ hc hc1 hpow).1
-    (hx ▸ y.property)⟩, Subtype.ext hx⟩
+  have h := (frobenius_bijective (A := A) hπ).bijOn_preimage (t := (Rⁱ : Set (W A)))
+  rw [show frobenius ⁻¹' (Rⁱ : Set (W A)) = Rⁱ from
+    Set.ext fun _ ↦ frobenius_mem_integralRobbaSubalgebra_iff hf hO hπ hc hc1 hpow] at h
+  exact h.bijective
 
 /-- **The Frobenius automorphism of `ℛ^int`** for perfect `A` and power-multiplicative `f`. -/
 noncomputable def integralRobbaFrobeniusEquiv [PerfectRing A q] (hpow : IsPowMul f) :
@@ -251,6 +235,20 @@ noncomputable def integralRobbaFrobeniusEquiv [PerfectRing A q] (hpow : IsPowMul
 theorem integralRobbaFrobeniusEquiv_apply [PerfectRing A q] (hpow : IsPowMul f) (x : Rⁱ) :
     integralRobbaFrobeniusEquiv hf hO hπ hc hc1 hpow x = integralRobbaFrobenius hf hO hπ hc hc1 x :=
   (rfl)
+
+@[simp]
+theorem integralRobbaFrobenius_integralRobbaFrobeniusEquiv_symm [PerfectRing A q]
+    (hpow : IsPowMul f) (x : Rⁱ) :
+    integralRobbaFrobenius hf hO hπ hc hc1
+      ((integralRobbaFrobeniusEquiv hf hO hπ hc hc1 hpow).symm x) = x :=
+  (integralRobbaFrobeniusEquiv hf hO hπ hc hc1 hpow).apply_symm_apply x
+
+@[simp]
+theorem integralRobbaFrobeniusEquiv_symm_integralRobbaFrobenius [PerfectRing A q]
+    (hpow : IsPowMul f) (x : Rⁱ) :
+    (integralRobbaFrobeniusEquiv hf hO hπ hc hc1 hpow).symm
+      (integralRobbaFrobenius hf hO hπ hc hc1 x) = x :=
+  (integralRobbaFrobeniusEquiv hf hO hπ hc hc1 hpow).symm_apply_apply x
 
 /-! ### Functoriality in the coefficient algebra -/
 
@@ -297,12 +295,6 @@ theorem integralRobbaMap_integralRobbaFrobenius (x : Rⁱ) :
       integralRobbaFrobenius hf' hO' hπ' hc hc1
         (integralRobbaMap hf hO hπ hc hc1 hf' hO' hπ' g hg x) :=
   Subtype.ext (by simp [map_frobenius])
-
-/-- The induced maps are compatible with the residue maps. -/
-theorem integralRobbaResidue_integralRobbaMap (x : Rⁱ) :
-    integralRobbaResidue hf' hO' hπ' hc hc1 (integralRobbaMap hf hO hπ hc hc1 hf' hO' hπ' g hg x) =
-      g (integralRobbaResidue hf hO hπ hc hc1 x) := by
-  simp
 
 end Map
 

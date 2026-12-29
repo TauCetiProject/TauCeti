@@ -645,9 +645,11 @@ theorem gaussNorm_algebraMap_self_mul (hpow : IsPowMul f) (hπ : algebraMap O A 
   rw [← verschiebung_frobenius hπ, gaussNorm_verschiebung hc hρ, gaussNorm_frobenius hpow hπ,
     mul_div_cancel₀ _ hq]
 
+omit [RingSeminormClass F A ℝ] in
 /-- **The Gauss norm of a truncation remainder**: the terms of `x - ∑_{i < n} V ^ i [x_i]` are those
 of `x` for the indices `k ≥ n` and vanish for `k < n`. -/
-theorem gaussTerm_sub_sum_verschiebung_pow_teichmuller (hρ : ρ ≠ 0) (x : W A) (n k : ℕ) :
+theorem gaussTerm_sub_sum_verschiebung_pow_teichmuller [ZeroHomClass F A ℝ] (hρ : ρ ≠ 0) (x : W A)
+    (n k : ℕ) :
     gaussTerm f c ρ
       (x - ∑ i ∈ Finset.range n, (verschiebung ^ i) (teichmuller (x.coeff i))) k =
         if k < n then 0 else gaussTerm f c ρ x k := by
@@ -657,6 +659,24 @@ theorem gaussTerm_sub_sum_verschiebung_pow_teichmuller (hρ : ρ ≠ 0) (x : W A
     rw [verschiebung_pow_coeff_of_lt hk, map_zero, Real.zero_rpow (by positivity), zero_mul]
   · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' (not_lt.1 hk)
     rw [verschiebung_pow_coeff_add, coeff_mk, add_comm n, gaussTerm_def]
+
+/-- The coordinates of the inverse `y` of `1 - z`, for `z₀ = 0`, are eventually those of the partial
+sums of `∑ zⁿ`: the coordinates of `y - ∑_{i < n + 2} zⁱ = z ^ (n + 2) y` of index at most `n`
+vanish. -/
+private theorem coeff_eq_coeff_geom_sum (hπ : algebraMap O A π = 0) {z : W A}
+    (hz0 : z.coeff 0 = 0) (h : (1 - z) * y = 1) (n : ℕ) :
+    y.coeff n = (∑ i ∈ Finset.range (n + 2), z ^ i).coeff n := by
+  have hy : y - ∑ i ∈ Finset.range (n + 2), z ^ i = z ^ (n + 2) * y := by
+    linear_combination (∑ i ∈ Finset.range (n + 2), z ^ i) * h - y * mul_neg_geom_sum z (n + 2)
+  have hzn : z ^ (n + 2) ∈ RingHom.ker (truncate (π := π) (A := A) (n + 1) :
+      W A →+* TruncatedRamifiedWittVector π (n + 1) A) := by
+    rw [← verschiebung_mk_coeff_succ hz0]
+    refine (mem_ker_truncate _).2 fun i hi ↦ ?_
+    have := verschiebung_pow_pow_succ 1 (n + 1) (mk fun n ↦ z.coeff (n + 1) : W A)
+    rw [pow_one, one_mul] at this
+    rw [this, coeff_algebraMap_pow_mul hπ, ite_eq_left hi]
+  have := (RingHom.sub_mem_ker_iff _).1 (hy ▸ Ideal.mul_mem_right y _ hzn)
+  simpa [-map_sum] using congrArg (fun w ↦ w.coeff (Fin.last n)) this
 
 /-! ### Submultiplicativity -/
 
@@ -727,27 +747,13 @@ theorem hasGaussNorm_and_gaussNorm_le_one_of_one_sub_mul_eq_one {z : W A}
     | zero => simp [S, hρ]
     | succ n ih =>
       have hzS := hz.mul hf hO hπ hc hc1 hρ ih.1
-      rw [show S (n + 1) = z * S n + 1 by simp [S, Finset.sum_range_succ', pow_succ',
-        Finset.mul_sum]]
+      rw [show S (n + 1) = z * S n + 1 from geom_sum_succ]
       exact ⟨hzS.add hf hO hc hc1 hρ (hasGaussNorm_one hρ),
         (gaussNorm_add_le_max hf hO hc hc1 hρ hzS (hasGaussNorm_one hρ)).trans <| max_le
           ((gaussNorm_mul_le hf hO hπ hc hc1 hρ hz ih.1).trans
             ((mul_le_of_le_one_left (gaussNorm_nonneg (apply_nonneg f) _) hz1).trans ih.2)) h1⟩
-  -- The coordinates of `y - S (n + 2) = z ^ (n + 2) y` of index at most `n` vanish.
-  have hcoeff (n : ℕ) : y.coeff n = (S (n + 2)).coeff n := by
-    have hy : y - S (n + 2) = z ^ (n + 2) * y := by
-      linear_combination S (n + 2) * h - y * mul_neg_geom_sum z (n + 2)
-    have hzn : z ^ (n + 2) ∈ RingHom.ker (truncate (π := π) (A := A) (n + 1) :
-        W A →+* TruncatedRamifiedWittVector π (n + 1) A) := by
-      rw [← verschiebung_mk_coeff_succ hz0]
-      refine (mem_ker_truncate _).2 fun i hi ↦ ?_
-      have := verschiebung_pow_pow_succ 1 (n + 1) (mk fun n ↦ z.coeff (n + 1) : W A)
-      rw [pow_one, one_mul] at this
-      rw [this, coeff_algebraMap_pow_mul hπ, ite_eq_left hi]
-    have := (RingHom.sub_mem_ker_iff _).1 (hy ▸ Ideal.mul_mem_right y _ hzn)
-    simpa using congrArg (fun w ↦ w.coeff (Fin.last n)) this
   have hle (n : ℕ) : gaussTerm f c ρ y n ≤ 1 := by
-    rw [gaussTerm_def, hcoeff, ← gaussTerm_def]
+    rw [gaussTerm_def, coeff_eq_coeff_geom_sum hπ hz0 h, ← gaussTerm_def]
     exact ((hS _).1.gaussTerm_le n).trans (hS _).2
   exact ⟨.of_forall_le hle, gaussNorm_le hle⟩
 
