@@ -77,7 +77,8 @@ open TauCeti
 
 section Perturbation
 
-variable {R Γ₀ M ι κ : Type*} [CommRing R] [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation R Γ₀}
+variable {R Γ₀ M ι κ : Type*} [CommRing R] [LinearOrderedCommMonoidWithZero Γ₀]
+  {v : Valuation R Γ₀}
 
 section AddCommMonoid
 
@@ -124,7 +125,7 @@ theorem valuation_apply_sub_lt_one_of_eq_add_linearCombination [DecidableEq ι] 
   have hlt (g : M →ₗ[R] R) (hg : ∀ i, v (g (b i)) ≤ 1) (k : κ) :
       v (g (Finsupp.linearCombination R b (l k))) < 1 := by
     rw [Finsupp.apply_linearCombination, Finsupp.linearCombination_apply, Finsupp.sum]
-    refine v.map_sum_lt one_ne_zero fun i _ ↦ ?_
+    refine v.map_sum_lt' (zero_le.trans_lt (hb (f k) (f k))) fun i _ ↦ ?_
     rw [smul_eq_mul, map_mul]
     exact mul_lt_one_of_lt_of_le (hl k i) (hg i)
   have hbc (i : ι) : v (B (b i) (c m)) ≤ 1 := by
@@ -167,7 +168,8 @@ theorem valuation_apply_sub_lt_one_of_sub_mem_span_image [DecidableEq ι] [Decid
     refine hle.trans_lt ?_
     rw [hl, map_sub]
     exact v.map_sub_lt (hst k j hjt) (by simpa [hjf] using hb j (f k))
-  · simp [Finsupp.notMem_support_iff.1 hi]
+  · rw [Finsupp.notMem_support_iff.1 hi, map_zero]
+    exact zero_le.trans_lt (hb (f k) (f k))
 
 end Perturbation
 

@@ -55,17 +55,17 @@ open Submodule
 
 namespace Module.Basis
 
-variable {ι A E Γ₀ : Type*} [CommRing A] [LinearOrderedCommGroupWithZero Γ₀] [AddCommGroup E]
-  [Module A E] (b : Basis ι A E) {σ : A →+* A} {β : E →ₛₗ[σ] E}
+variable {ι A E Γ₀ : Type*} [CommRing A] [AddCommGroup E] [Module A E]
+  (b : Basis ι A E) {σ : A →+* A} {β : E →ₛₗ[σ] E}
 
 /-- **The basis fixed by `β` is almost orthonormal.** Let `b` be a basis of `E` over `A` whose image
 under `j : E → V` is almost orthonormal for the bilinear form `B` on the `K`-module `V`. If the
 coefficients in `N`, which are allowed in the construction of `b.barInvariant`, have value less than
 `1` in `K`, then the image of `b.barInvariant` is almost orthonormal. -/
 theorem valuation_apply_barInvariant_sub_lt_one {K V : Type*} [CommRing K] [Algebra A K]
-    {v : Valuation K Γ₀} [AddCommMonoid V] [Module A V] [Module K V] [IsScalarTower A K V]
-    {B : LinearMap.BilinForm K V} (j : E →ₗ[A] V) [DecidableEq ι] {α : Type*} [Preorder α]
-    [WellFoundedLT α] (f : ι → α) {N : NonUnitalSubring A}
+    [LinearOrderedCommMonoidWithZero Γ₀] {v : Valuation K Γ₀} [AddCommMonoid V] [Module A V]
+    [Module K V] [IsScalarTower A K V] {B : LinearMap.BilinForm K V} (j : E →ₗ[A] V)
+    [DecidableEq ι] {α : Type*} [Preorder α] [WellFoundedLT α] (f : ι → α) {N : NonUnitalSubring A}
     (hb : ∀ i, β (b i) - b i ∈ span A (b '' {k | f k < f i})) (hβ : ∀ i, β (β (b i)) = b i)
     (hN : ∀ s, σ s = -s → ∃ p ∈ N, p - σ p = s) (hNv : ∀ p ∈ N, v (algebraMap A K p) < 1)
     (hB : ∀ i k, v (B (j (b i)) (j (b k)) - if i = k then 1 else 0) < 1) (i k : ι) :
@@ -80,9 +80,10 @@ theorem valuation_apply_barInvariant_sub_lt_one {K V : Type*} [CommRing K] [Alge
   · rw [Finsupp.linearCombination_mapRange_algebraMap, ← Finsupp.apply_linearCombination,
       b.linearCombination_repr, id, Function.comp_apply, ← map_add, add_sub_cancel]
 
-variable {K V : Type*} [Field K] [Algebra A K] {v : Valuation K Γ₀}
-  [IsFormallyReal (IsLocalRing.ResidueField v.valuationSubring)] [AddCommGroup V] [Module A V]
-  [Module K V] [IsScalarTower A K V] {B : LinearMap.BilinForm K V} {j : E →ₗ[A] V} [DecidableEq ι]
+variable {K V : Type*} [Field K] [Algebra A K] [LinearOrderedCommGroupWithZero Γ₀]
+  {v : Valuation K Γ₀} [IsFormallyReal (IsLocalRing.ResidueField v.valuationSubring)]
+  [AddCommGroup V] [Module A V] [Module K V] [IsScalarTower A K V] {B : LinearMap.BilinForm K V}
+  {j : E →ₗ[A] V} [DecidableEq ι]
 
 /-- **Uniqueness up to signs.** Let the residue field of `v` be formally real, let `j` be injective,
 and suppose that every `a` in `A` with `σ a = a` and `v a ≤ 1` has an integer as image in `K`. Let
