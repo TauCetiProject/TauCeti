@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperato
 import Mathlib.Analysis.Normed.Module.Complemented
 import TauCeti.Analysis.Calculus.NormalForm.LyapunovSchmidt
 import TauCeti.Analysis.Normed.Operator.GeneralizedInverse.Operators
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.BundleMap
 
 /-!
 # Kuranishi's method for elliptic equations with a quadratic term
@@ -126,23 +127,6 @@ private theorem apply_clmApply_eq_of_forall_add_bilin
   simp only [add_sub_add_right_eq_sub, sub_neg_eq_add, ← two_smul ℝ, smul_smul] at h
   simpa using h
 
-/-- If a differential operator `L` commutes on smooth sections with a smooth bundle endomorphism `τ`
-of `V`, then its extension `H^r → H^r'` commutes with the action of `τ` on Sobolev sections. -/
-private theorem sobolevDifferentialOperatorCLM_sobolevMapCLM_of_forall
-    {τ : Cₛ^∞⟮I₀; F →L[ℝ] F, fun x ↦ V x →L[ℝ] V x⟯}
-    (hτ : ∀ v, L (τ.clmApply v) = τ.clmApply (L v)) {r r' : ℝ} (hr : r' + l ≤ r)
-    (u : A.sobolevSpace r) :
-    A.sobolevDifferentialOperatorCLM A hL hr (A.sobolevMapCLM A τ.contMDiff r u) =
-      A.sobolevMapCLM A τ.contMDiff r' (A.sobolevDifferentialOperatorCLM A hL hr u) := by
-  refine DFunLike.congr_fun (DFunLike.coe_injective <| (A.denseRange_ofContMDiffSection r).equalizer
-    ((A.sobolevDifferentialOperatorCLM A hL hr).comp (A.sobolevMapCLM A τ.contMDiff r)).continuous
-    ((A.sobolevMapCLM A τ.contMDiff r').comp (A.sobolevDifferentialOperatorCLM A hL hr)).continuous
-    (funext fun v ↦ ?_)) u
-  simp only [Function.comp_apply, ContinuousLinearMap.comp_apply,
-    SquareChartPartition.sobolevMapCLM_ofContMDiffSection,
-    SquareChartPartition.sobolevDifferentialOperatorCLM_ofContMDiffSection]
-  exact congrArg (A.ofContMDiffSection r') (hτ v)
-
 omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
 /-- The solutions `u ∈ H^s` of `L u + R (Q (u, u)) = 0` are the smooth ones. -/
 private theorem add_bilin_eq_zero_iff (hLe : IsSectionElliptic ⟨L, hL⟩) (hkl : k < l)
@@ -187,7 +171,7 @@ private theorem sobolevMapCLM_apply_eq_of_forall_sub_mem (hLe : IsSectionEllipti
     (u : A.sobolevSpace s) :
     φ (A.sobolevMapCLM A τ.contMDiff s u) = A.sobolevMapCLM A τ.contMDiff s (φ u) := by
   have hT {r r' : ℝ} (hr : r' + l ≤ r) :=
-    sobolevDifferentialOperatorCLM_sobolevMapCLM_of_forall A (hL := hL)
+    SquareChartPartition.sobolevDifferentialOperatorCLM_sobolevMapCLM_of_forall A A hL
       (apply_clmApply_eq_of_forall_add_bilin Q hτ) hr
   -- The identity for `L + R ∘ Q` passes from smooth sections to Sobolev sections by density.
   have hF : A.sobolevDifferentialOperatorCLM A hL h.le (φ (A.sobolevMapCLM A τ.contMDiff s u)) =

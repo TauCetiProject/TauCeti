@@ -132,7 +132,6 @@ theorem exists_forall_norm_sobolevGaugeTransform_le [IsIsometricSMul G (AdjointM
       ρ (((u : gaugeGroup G P 𝓘(ℝ, E) IG) : ManifoldTotalSpace G P → G) x₀))
     (T := fun u : gaugeStabilizer Θ ↦ B.sobolevMapCLM B
       (gaugeActionOneForm (AdjointModule IG G) (u : gaugeGroup G P 𝓘(ℝ, E) IG)).contMDiff s)
-    (fun _ ↦ hρ _)
     fun c hc ↦ linearCombination_sobolevMapCLM_gaugeActionOneForm_eq_zero hΘ B s x₀ fun v ↦ by
       have h := Finsupp.apply_linearCombination ℝ (ContinuousLinearMap.apply ℝ _ v).toLinearMap
         (fun u : gaugeStabilizer Θ ↦
@@ -140,9 +139,12 @@ theorem exists_forall_norm_sobolevGaugeTransform_le [IsIsometricSMul G (AdjointM
       rw [LinearMap.mem_ker.1 hc, map_zero] at h
       simpa only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.apply_apply, Function.comp_def,
         ρ, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.smulLeft_apply_apply] using h.symm
-  refine ⟨C, fun u hu a ↦ ?_⟩
+  -- As the `ρ g` have norm at most one, `|C|` bounds every action.
+  refine ⟨|C|, fun u hu a ↦ ?_⟩
   rw [sobolevGaugeTransform_eq_sobolevMapCLM_of_mem_gaugeStabilizer hΘ B s hu]
-  exact hC ⟨u, hu⟩ a
+  refine (hC ⟨u, hu⟩ a).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg a))
+  exact (mul_le_mul_of_nonneg_right (le_abs_self C) (norm_nonneg _)).trans
+    (mul_le_of_le_one_right (abs_nonneg C) (hρ _))
 
 /-- **Invariant neighbourhoods of a connection.** Every neighbourhood of `0` in `H^s(T*M ⊗ ad P)`
 contains an open neighbourhood of `0` invariant under the stabilizer of `Θ`. -/
@@ -155,10 +157,11 @@ theorem exists_isOpen_forall_sobolevGaugeTransform_mem_subset
   let _ : MulAction (gaugeStabilizer Θ) (B.sobolevSpace s) :=
     MulAction.compHom _ ((sobolevGaugeHomeomorph hΘ B s).comp (gaugeStabilizer Θ).subtype)
   have hsmul (u : gaugeStabilizer Θ) (a : B.sobolevSpace s) :
-      u • a = sobolevGaugeTransform hΘ B s u a :=
-    sobolevGaugeHomeomorph_apply hΘ B s u a
+      u • a = sobolevGaugeTransform hΘ B s u a := by
+    rw [MulAction.compHom_smul_def, MonoidHom.comp_apply, Subgroup.coe_subtype,
+      Homeomorph.smul_def, sobolevGaugeHomeomorph_apply]
   have : ContinuousConstSMul (gaugeStabilizer Θ) (B.sobolevSpace s) :=
-    ⟨fun u ↦ (sobolevGaugeHomeomorph hΘ B s u).continuous⟩
+    ⟨fun u ↦ by simpa only [funext (hsmul u)] using continuous_sobolevGaugeTransform hΘ B s u⟩
   obtain ⟨W, hWo, hW0, hW, hWU⟩ := exists_isOpen_forall_smul_mem_subset_of_norm_smul_le
     (fun u a ↦ (hsmul u a).symm ▸ hC u u.property a) hU
   exact ⟨W, hWo, hW0, fun u hu a ha ↦ hsmul ⟨u, hu⟩ a ▸ hW ⟨u, hu⟩ a ha, hWU⟩

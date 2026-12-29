@@ -130,7 +130,7 @@ theorem adTensorialOneFormsEquivSection_mem_kuranishiThickening_iff
 
 /-- Kuranishi's operator at `Θ` in terms of the curvature: it sends `η` to
 `d_Θ^* (F_{Θ + η} - F_Θ) + ∇ (d_Θ^* η)`. -/
-private theorem kuranishiOperator_adTensorialOneFormsEquivSection
+theorem kuranishiOperator_adTensorialOneFormsEquivSection
     (η : adTensorialForms G P IB IG 1) :
     haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
     (covariantDerivative (F := AdjointModule IG G) Θ).kuranishiOperator
@@ -230,20 +230,19 @@ theorem kuranishiOperator_clmApply_gaugeActionOneForm (u : gaugeGroup G P IB IG)
     (adTensorialOneFormsEquivSection η)
   have hσ := fun x ↦ covariantDerivative_mpullback_gaugeMap_inv_gaugeAction hΘ u
     (σ := σ) (x := x) σ.mdifferentiableAt
+  -- The covariant derivative of the transformed connection `u · Θ`.
+  set D := covariantDerivative (F := AdjointModule IG G) (SmoothForm.mpullback (gaugeMap ↑u⁻¹)
+    (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u⁻¹.property)) Θ)
   refine ContMDiffSection.ext fun x ↦ ContinuousLinearMap.ext fun X ↦ ?_
-  have hc : (covariantDerivative (F := AdjointModule IG G) (SmoothForm.mpullback (gaugeMap ↑u⁻¹)
-        (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u⁻¹.property))
-          Θ)).smoothCovariantDerivative
-      ((covariantDerivative (F := AdjointModule IG G) (SmoothForm.mpullback (gaugeMap ↑u⁻¹)
-        (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u⁻¹.property)) Θ)).smoothFormalAdjoint
-          covT (adTensorialOneFormsEquivSection (gaugePullback u⁻¹ η))) x X =
+  have hc : D.smoothCovariantDerivative
+      (D.smoothFormalAdjoint covT (adTensorialOneFormsEquivSection (gaugePullback u⁻¹ η))) x X =
       gaugeAction ℝ (AdjointModule IG G) x u
         ((covariantDerivative (F := AdjointModule IG G) Θ).smoothCovariantDerivative σ x X) := by
     rw [CovariantDerivative.smoothCovariantDerivative_apply,
       CovariantDerivative.smoothCovariantDerivative_apply, ← hσ, ← funext hs]
-  rw [clmApply_gaugeActionOneForm_apply_apply, ContMDiffSection.coe_add, Pi.add_apply,
-    ContMDiffSection.coe_add, Pi.add_apply, add_apply, add_apply, hd,
-    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, hc, map_add]
+  simp only [clmApply_gaugeActionOneForm_apply_apply, ContMDiffSection.coe_add, Pi.add_apply,
+    add_apply, hd, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, map_add]
+  exact congrArg (_ + ·) hc
 
 /-- **Kuranishi's operator commutes with the stabilizer.** For a gauge transformation `u` with
 `Φ_u^* Θ = Θ`, the operator `α ↦ (d_Θ^* d_Θ + ∇ d_Θ^*) α + d_Θ^* (½ [α ∧ α])` on `ad(P)`-valued
