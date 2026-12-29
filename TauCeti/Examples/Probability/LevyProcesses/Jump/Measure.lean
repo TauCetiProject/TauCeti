@@ -67,8 +67,6 @@ example {T : LevyTriplet} : HasLevyTriplet (Measure.dirac 0) T ↔ T = 0 := by
 /-- The zero process has no jumps: its jump measure is `0` at every outcome. -/
 example : levyJumpMeasure (0 : ℝ≥0 → Ω → ℝ) = 0 := by
   ext1 ω
-  have hc : Continuous fun _ : ℝ≥0 ↦ (0 : ℝ) := continuous_const
-  exact (levyJumpMeasure_def _ _).trans <| (Cadlag.jumpPointMeasure_eq_zero_iff _).2 <| by
-    simpa [Cadlag.coe_ofFun hc.isCadlag] using hc
+  exact Continuous.levyJumpMeasure_eq_zero continuous_const
 
 end TauCeti.Examples.JumpMeasure

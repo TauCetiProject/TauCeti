@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.LevyProcesses.Jump.Measure
 public import TauCeti.Probability.Process.SimpleCountingPath
 import TauCeti.MeasureTheory.Measure.Count.Enumeration
+import TauCeti.Topology.Order.LeftRightLim
 
 /-!
 # The jump measure of a simple counting path
@@ -25,8 +26,8 @@ paths, these `τ` are the arrival times.
 
 public section
 
-open Filter MeasureTheory Set TauCeti.Probability
-open scoped NNReal Topology
+open MeasureTheory Set TauCeti.Probability
+open scoped NNReal
 
 namespace TauCeti
 
@@ -41,11 +42,9 @@ theorem levyJumpMeasure_of_isSimpleCountingPath {K : ℝ≥0 → Ω → ℕ} {ω
         Measure.dirac ((τ : ℝ≥0), (1 : ℝ)) := by
   have hcast {s : ℝ≥0} (hs : ¬ ContinuousAt (K · ω) s) :
       (K s ω : ℝ) - Function.leftLim (fun t ↦ (K t ω : ℝ)) s = 1 := by
-    have hs0 : s ≠ 0 := fun h ↦ hs (h ▸ hK.continuousAt_zero)
-    have : (𝓝[<] s).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, pos_iff_ne_zero.2 hs0⟩
     have hlim : Function.leftLim (fun t ↦ (K t ω : ℝ)) s = (Function.leftLim (K · ω) s : ℕ) :=
-      leftLim_eq_of_tendsto <|
-        (continuous_of_discreteTopology.tendsto _).comp (hK.monotone.tendsto_leftLim s)
+      (continuous_of_discreteTopology (f := ((↑) : ℕ → ℝ))).continuousAt.leftLim_comp
+        ⟨_, hK.monotone.tendsto_leftLim s⟩
     rw [hlim, ← hK.leftLim_add_one_eq_of_not_continuousAt hs]
     simp
   ext A hA

@@ -23,7 +23,8 @@ sums are computed for two measures `ν`.
   outcome, of probability `0`, its points are `(1, 1 / k)` for `k ≥ 1`. There the shell sums at time
   `1` are the harmonic numbers, while `M` is `0` because they diverge.
 * For `ν = r δ₁`, almost surely the shell sums over `S_n`, `n ≥ 1`, and `M` are all equal to the
-  number of points of `N` up to time `t` minus `r t`: this is the compensated Poisson process.
+  number of points of `N` up to time `t` minus `r t`: this is the compensated Poisson process
+  (`ae_compensatedShellSum_eq_and_compensatedSmallJumps_eq_of_smul_dirac_one`).
 
 ## References
 
@@ -125,7 +126,8 @@ example : (Measure.dirac true : Measure Bool) {false} = 0 ∧
 /-- **The compensated Poisson process.** For `ν = r δ₁`, almost surely, at all times `t`, the shell
 sums over `S_n`, `n ≥ 1`, and the compensated sum are all equal to the number of points up to time
 `t` minus `r t`. The shell `S_0` is empty, so its shell sum is `0`. -/
-example {r : ℝ≥0} (hN : IsPoissonRandomMeasure P N (nnvolume.prod (r • Measure.dirac 1))) :
+theorem ae_compensatedShellSum_eq_and_compensatedSmallJumps_eq_of_smul_dirac_one {r : ℝ≥0}
+    (hN : IsPoissonRandomMeasure P N (nnvolume.prod (r • Measure.dirac 1))) :
     ∀ᵐ ω ∂P, ∀ t : ℝ≥0,
       (∀ n ≠ 0, compensatedShellSum N (r • Measure.dirac 1) n t ω =
         (N ω).real (Ioc 0 t ×ˢ univ) - r * t) ∧
