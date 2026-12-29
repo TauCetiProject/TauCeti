@@ -277,7 +277,7 @@ theorem exists_lpField_ae_eq_iff {Θ : OpenPartialHomeomorph (ℝ × E) (ℝ × 
   simp only [lpField_ae_eq_iff_localTriv h hβ]
   refine ⟨fun ⟨v, hv⟩ ↦ (memLp_congr_ae hv).2 (Lp.memLp _), fun hV ↦ ?_⟩
   refine ⟨((lpBundleCore J hp x y).localTriv ⟨Θ, h⟩).symm β hV.toLp, ?_⟩
-  rw [Trivialization.apply_mk_symm _ hβ]
+  rw [Trivialization.apply_mk_symm _ (by rwa [lpBundleCore_localTriv_baseSet])]
   exact hV.coeFn_toLp.symm
 
 /-- The vector field of a sum is the sum of the vector fields. -/
@@ -340,6 +340,8 @@ theorem tangentToLp_injective (β : SobolevPathSpace J hp x y) :
   have h := isInvertible_mvfderiv_chart (𝕜 := ℝ) (IsManifold.chart_mem_maximalAtlas (n := 1) β)
     (mem_chart_source (SobolevPath p E) β)
   rw [← OpenPartialHomeomorph.coe_toPartialEquiv, toPartialEquiv_chartAt] at h
+  -- By definition `tangentToLp β` is the composite of the derivative of the chart and `prevL`, with
+  -- values in the fibre `(lpBundleCore J hp x y).Fiber β`, which is by definition `Lp E p μ₀`.
   exact (prevL_injective _).comp h.injective
 
 /-- **The inclusion of the tangent bundle of the path space into the bundle of `Lᵖ` vector fields is
@@ -352,7 +354,11 @@ theorem contMDiff_tangentToLp :
           (E := (lpBundleCore J hp x y).Fiber) v.proj (tangentToLp v.proj v.snd) := by
   refine contMDiff_bundleMap_of_constant_coordinates (E₁ := TangentSpace 𝓘(ℝ, SobolevPath p E))
     (E₂ := (lpBundleCore J hp x y).Fiber) (fun β v ↦ tangentToLp β v) (prevL _) fun β₀ β hβ v ↦ ?_
-  have hβ₀ : β ∈ (β₀.isPathTube_pathTubeAt.sobolevChart hp).source := hβ.2
+  -- The preferred trivialization of the bundle at `β₀` is that of the preferred tube at `β₀`.
+  rw [VectorBundleCore.trivializationAt, ← VectorBundleCore.localTrivAt_def,
+    lpBundleCore_indexAt] at hβ ⊢
+  have hβ₀ : β ∈ (β₀.isPathTube_pathTubeAt.sobolevChart hp).source := by
+    simpa only [lpBundleCore_localTriv_baseSet] using hβ.2
   rw [trivializationAt_tangentSpace_apply_eq_mvfderiv_chartAt
       (by rwa [← toPartialEquiv_chartAt] at hβ₀),
     ← OpenPartialHomeomorph.coe_toPartialEquiv (chartAt _ β₀), toPartialEquiv_chartAt]
