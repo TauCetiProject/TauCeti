@@ -133,13 +133,13 @@ theorem randomizedResponse_def (ε x : ℝ) :
       ENNReal.ofReal ((1 - rrRate ε * x) / 2) • Measure.dirac (-1) := (rfl)
 
 /-- The mass assigned to `1`, including truncation for out-of-range inputs. -/
-@[simp]
+@[simp, grind =]
 theorem randomizedResponse_apply_singleton_one (ε x : ℝ) :
     randomizedResponse ε x {1} = ENNReal.ofReal ((1 + rrRate ε * x) / 2) := by
   norm_num [randomizedResponse_def, Measure.dirac_apply]
 
 /-- The mass assigned to `-1`, including truncation for out-of-range inputs. -/
-@[simp]
+@[simp, grind =]
 theorem randomizedResponse_apply_singleton_neg_one (ε x : ℝ) :
     randomizedResponse ε x {-1} = ENNReal.ofReal ((1 - rrRate ε * x) / 2) := by
   norm_num [randomizedResponse_def, Measure.dirac_apply]
