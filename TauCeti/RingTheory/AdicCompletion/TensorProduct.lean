@@ -49,6 +49,9 @@ When `𝔪` is maximal, so is `𝔪'` (`Ideal.IsMaximal.map_tensorProduct`), and
 comparison of completions of a ring and of its local ring at a maximal ideal
 (`AdicCompletion.equivMaximalIdealOfAtPrime`), the local rings `A_𝔪` and `(A ⊗[R] R')_{𝔪'}` have
 isomorphic completions (`AdicCompletion.equivTensorProductOfAtPrime`).
+For a flat `R'` that is only surjective modulo `J`, the completed local rings of the base change of
+any scheme over `R` agree with those below them at every point over `V(J)`
+(`AlgebraicGeometry.Scheme.Hom.adicCompletionStalkPullbackEquiv`).
 
 For a discrete valuation ring `R` with completion `R̂` and an `R`-algebra `A`, every closed point
 `x` of the special fibre of `X = Spec A` has above it a closed point `x'` of
