@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.CircleAverage
+public import TauCeti.MeasureTheory.Group.Circle
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 import TauCeti.MeasureTheory.Integral.ComapSubtype
@@ -64,13 +65,21 @@ theorem circleMeasure_def (c : ℂ) (r : ℝ) :
       ENNReal.ofReal (2 * π)⁻¹ • (volume.restrict (Set.Ioc 0 (2 * π))).map (circleMap c r) := by
   rw [circleMeasure]
 
+/-- Translating and scaling normalized arc length on the unit circle gives `circleMeasure`. -/
+theorem circleMeasure_eq_map_normalizedCircleArcLength (c : ℂ) (r : ℝ) :
+    circleMeasure c r =
+      TauCeti.normalizedCircleArcLength.map (fun z : Circle ↦ c + r * (z : ℂ)) := by
+  have h := TauCeti.measurePreserving_circleExp_restrict_Ioc 0
+  have hm : Measurable (fun z : Circle ↦ c + r * (z : ℂ)) := by fun_prop
+  rw [TauCeti.normalizedCircleArcLength_def, Measure.map_smul _ hm.aemeasurable,
+    ← h.map_eq, Measure.map_map hm h.measurable, zero_add]
+  rfl
+
 /-- `circleMeasure c r` is a probability measure for every `r`. -/
 instance isProbabilityMeasure_circleMeasure (c : ℂ) (r : ℝ) :
     IsProbabilityMeasure (circleMeasure c r) := by
-  constructor
-  rw [circleMeasure_def, smul_apply, Measure.map_apply (measurable_circleMap c r) .univ]
-  simp only [Set.preimage_univ, Measure.restrict_apply_univ, Real.volume_Ioc, sub_zero, smul_eq_mul]
-  rw [← ENNReal.ofReal_mul (by positivity), inv_mul_cancel₀ two_pi_pos.ne', ENNReal.ofReal_one]
+  rw [circleMeasure_eq_map_normalizedCircleArcLength]
+  exact (Measure.isProbabilityMeasure_map_iff (by fun_prop)).2 inferInstance
 
 /-- `circleMeasure c r` is carried by the circle `sphere c |r|`. -/
 @[simp] theorem circleMeasure_compl_sphere (c : ℂ) (r : ℝ) :

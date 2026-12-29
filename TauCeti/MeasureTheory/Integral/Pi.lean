@@ -735,4 +735,29 @@ theorem norm_integral_pi_sub_integral_pi_le_of_ae_slice_le
 
 end Replacement
 
+open Finset in
+/-- Summing an integrable kernel over pairs of independent samples gives an integrable
+function whose integral is the number of pairs times the integral of the kernel. -/
+theorem integrable_and_integral_sum_Ioi_eval_pair {X E : Type*} [MeasurableSpace X]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure X} [IsProbabilityMeasure μ]
+    {f : X × X → E} (hf : Integrable f (μ.prod μ)) (ι : Type*) [Fintype ι]
+    [LinearOrder ι] [LocallyFiniteOrderTop ι] :
+    Integrable (fun x : ι → X ↦ ∑ i, ∑ j ∈ Ioi i, f (x i, x j)) (Measure.pi fun _ ↦ μ) ∧
+      ∫ x : ι → X, ∑ i, ∑ j ∈ Ioi i, f (x i, x j) ∂Measure.pi (fun _ ↦ μ) =
+        (∑ i : ι, #(Ioi i)) • ∫ p, f p ∂μ.prod μ := by
+  have hp (i j : ι) (hj : j ∈ Ioi i) :=
+    measurePreserving_eval_pair (fun _ : ι ↦ μ) (mem_Ioi.mp hj).ne
+  have hi (i j : ι) (hj : j ∈ Ioi i) :
+      Integrable (fun x : ι → X ↦ f (x i, x j)) (Measure.pi fun _ ↦ μ) :=
+    (hp i j hj).integrable_comp_of_integrable hf
+  have hs (i : ι) := integrable_finsetSum (Ioi i) (hi i)
+  refine ⟨integrable_finsetSum _ (fun i _ ↦ hs i), ?_⟩
+  rw [integral_finsetSum _ (fun i _ ↦ hs i), sum_smul]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [integral_finsetSum _ (hi i), ← sum_const]
+  refine sum_congr rfl fun j hj ↦ ?_
+  have h := hp i j hj
+  rw [← h.map_eq] at hf ⊢
+  exact (integral_map h.measurable.aemeasurable hf.aestronglyMeasurable).symm
+
 end TauCeti

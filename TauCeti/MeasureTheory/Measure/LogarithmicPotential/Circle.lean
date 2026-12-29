@@ -7,10 +7,10 @@ module
 
 public import TauCeti.MeasureTheory.Integral.Circle.Measure
 public import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Equilibrium
-import Mathlib.Probability.HasLaw
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Analysis.Matrix.DeterminantBound.Alternant
 import TauCeti.Analysis.SpecialFunctions.Integrals.PosLog
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 import TauCeti.Probability.Independence.InfinitePi
 
@@ -42,7 +42,7 @@ Hadamard's inequality for the Vandermonde determinant
 (`Matrix.prod_prod_norm_sub_le_pow_mul_sqrt_pow`) bounds `∑_{i < j} log ‖z j - z i‖` by
 `N log R + n log √n`, with `N = n (n - 1) / 2` pairs. For a finite-energy probability measure `ν`
 carried by the disc, samples are almost surely distinct and the logarithmic kernel is integrable.
-Integrating this bound against the infinite
+Integrating this bound against the finite
 product of copies of `ν`, whose two-dimensional marginals are `ν ⊗ ν`, gives
 `∫∫ log ‖z - w‖ dν dν ≤ log R + log n / (n - 1)` for every `n ≥ 2`.
 
@@ -115,25 +115,15 @@ private theorem card_mul_integral_log_dist_le {ν : Measure 𝕜} [IsProbability
     (hint : Integrable (fun p : 𝕜 × 𝕜 ↦ Real.log (dist p.1 p.2)) (ν.prod ν)) (n : ℕ) :
     (∑ i : Fin n, #(Ioi i) : ℝ) * ∫ p, Real.log (dist p.1 p.2) ∂ν.prod ν ≤
       (∑ i : Fin n, #(Ioi i) : ℝ) * Real.log R + n * Real.log √n := by
-  set P := Measure.infinitePi fun _ : ℕ ↦ ν
-  -- Two distinct coordinates of the infinite product are distributed as `ν ⊗ ν`.
-  have hpair (i j : Fin n) (hij : j ∈ Ioi i) :
-      MeasurePreserving (fun x : ℕ → 𝕜 ↦ (x j, x i)) P (ν.prod ν) :=
-    ⟨by fun_prop, Measure.infinitePi_map_eval_prod (Fin.val_injective.ne (mem_Ioi.mp hij).ne')⟩
-  have hterm (i j : Fin n) (hij : j ∈ Ioi i) :
-      Integrable (fun x : ℕ → 𝕜 ↦ Real.log ‖x j - x i‖) P ∧
-        ∫ x, Real.log ‖x j - x i‖ ∂P = ∫ p, Real.log (dist p.1 p.2) ∂ν.prod ν := by
-    simp_rw [← dist_eq_norm]
-    have h := (hpair i j hij).hasLaw
-    exact ⟨h.integrable_comp hint, h.integral_comp hint.aestronglyMeasurable⟩
+  set P := Measure.pi fun _ : Fin n ↦ ν
   have hbound : ∀ᵐ x ∂P, ∑ i : Fin n, ∑ j ∈ Ioi i, Real.log ‖x j - x i‖ ≤
       (∑ i : Fin n, #(Ioi i) : ℝ) * Real.log R + n * Real.log √n := by
     have hball : ∀ᵐ x ∂P, ∀ k, x k ∈ closedBall c R := ae_all_iff.mpr fun k ↦
-      (measurePreserving_eval_infinitePi (fun _ ↦ ν) k).quasiMeasurePreserving.ae hν
-    filter_upwards [TauCeti.Probability.ae_injective_infinitePi (fun _ : ℕ ↦ ν), hball]
+      (measurePreserving_eval (fun _ ↦ ν) k).quasiMeasurePreserving.ae hν
+    filter_upwards [TauCeti.Probability.ae_injective_pi (fun _ : Fin n ↦ ν), hball]
       with x hx hxb
     have hne (i : Fin n) (j : Fin n) (hij : j ∈ Ioi i) : ‖x j - x i‖ ≠ 0 :=
-      norm_ne_zero_iff.mpr (sub_ne_zero.mpr (hx.ne (Fin.val_injective.ne (mem_Ioi.mp hij).ne')))
+      norm_ne_zero_iff.mpr (sub_ne_zero.mpr (hx.ne (mem_Ioi.mp hij).ne'))
     have hpos : 0 < ∏ i : Fin n, ∏ j ∈ Ioi i, ‖x j - x i‖ :=
       prod_pos fun i _ ↦ prod_pos fun j hj ↦ (norm_nonneg _).lt_of_ne' (hne i j hj)
     have hle := Matrix.prod_prod_norm_sub_le_pow_mul_sqrt_pow (fun i : Fin n ↦ x i)
@@ -149,16 +139,11 @@ private theorem card_mul_integral_log_dist_le {ν : Measure 𝕜} [IsProbability
             Real.log_pow]
           push_cast
           ring
-  have hint' : Integrable (fun x : ℕ → 𝕜 ↦ ∑ i : Fin n, ∑ j ∈ Ioi i, Real.log ‖x j - x i‖) P :=
-    integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j hj ↦ (hterm i j hj).1
-  have hF : ∫ x, ∑ i : Fin n, ∑ j ∈ Ioi i, Real.log ‖x j - x i‖ ∂P =
-      (∑ i : Fin n, #(Ioi i) : ℝ) * ∫ p, Real.log (dist p.1 p.2) ∂ν.prod ν := by
-    rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j hj ↦ (hterm i j hj).1]
-    simp_rw [integral_finsetSum _ fun j hj ↦ (hterm _ j hj).1]
-    rw [sum_mul]
-    refine sum_congr rfl fun i _ ↦ ?_
-    rw [sum_congr rfl fun j hj ↦ (hterm i j hj).2, sum_const, nsmul_eq_mul]
+  obtain ⟨hint', hF⟩ := TauCeti.integrable_and_integral_sum_Ioi_eval_pair hint (Fin n)
+  simp only [nsmul_eq_mul, Nat.cast_sum] at hF
   rw [← hF]
+  have hdist (x y : 𝕜) : ‖y - x‖ = dist x y := by rw [dist_comm, dist_eq_norm]
+  simp_rw [hdist] at hbound
   exact (integral_mono_ae hint' (integrable_const _) hbound).trans_eq (by simp)
 
 /-- **The energy on a closed ball.** Every probability measure carried by the closed ball
