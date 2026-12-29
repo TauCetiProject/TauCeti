@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Huber.FiniteEtaleSplit.Root
 public import TauCeti.RingTheory.Huber.Basic
 public import TauCeti.RingTheory.Huber.Henselian.IsHenselian
+import TauCeti.Analysis.Polynomial.Exp.Growth
 import TauCeti.RingTheory.Huber.UnitGroup
 import TauCeti.Topology.Algebra.Ring.Subring
 
@@ -99,9 +100,10 @@ theorem exists_isPseudoUniformizer_pow_dvd_natCast [IsTopologicalRing R] [IsTate
     ⟨u, mem_powerBoundedSubring.mpr (.of_isTopologicallyNilpotent hu.isTopologicallyNilpotent)⟩
   obtain ⟨m, hm⟩ := (powerBoundedSubring R).exists_dvd_pow_of_isTopologicallyNilpotent
     (isOpen_powerBoundedSubring R) (a := w) (b := p) hu.isUnit (by rwa [Subring.coe_natCast])
-  let n := max (m + 1) 4
-  have hn : 4 ≤ n := le_max_right _ _
-  have hm' : m + 1 ≤ n := le_max_left _ _
+  obtain ⟨n, hpn, hm'⟩ :=
+    (((Polynomial.C p * Polynomial.X).eventually_eval_lt_pow hp).and
+      (Filter.eventually_ge_atTop (m + 1))).exists
+  simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X] at hpn
   -- Leave one factor of p in the quotient to obtain topological nilpotence.
   obtain ⟨a, ha⟩ := hm.trans (pow_dvd_pow _ (show m ≤ n - 1 by omega))
   have he : (p : powerBoundedSubring R) ^ n = w * (a * p) := by
@@ -116,17 +118,6 @@ theorem exists_isPseudoUniformizer_pow_dvd_natCast [IsTopologicalRing R] [IsTate
   have hx' : x ^ (p ^ n) = w * (1 + x) := by
     rw [mul_add, mul_one]
     exact sub_eq_iff_eq_add.mp hx
-  have hlt : n < p ^ (n - 1) := by
-    have h : n - 2 < 2 ^ (n - 2) := Nat.lt_two_pow_self
-    -- Express the exponent as a successor to use the lower bound for the previous power.
-    rw [show n - 1 = n - 2 + 1 by omega, pow_succ]
-    have hp2 : 2 ≤ p := hp
-    have h' := Nat.pow_le_pow_left hp2 (n - 2)
-    exact lt_of_lt_of_le (by omega) (Nat.mul_le_mul h' hp2)
-  have hpn : p * n < p ^ n := by
-    calc
-      _ < p * p ^ (n - 1) := Nat.mul_lt_mul_of_pos_left hlt (by omega)
-      _ = p ^ n := by rw [← pow_succ', Nat.sub_add_cancel (by omega)]
   obtain ⟨hxu, _, y, hy⟩ :=
     isPseudoUniformizer_of_pow_eq_mul_one_add (by omega) hpn hu ⟨_, he⟩ hx'
   exact ⟨x, y, hxu, hy⟩

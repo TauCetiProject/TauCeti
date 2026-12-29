@@ -46,6 +46,10 @@ equivariant index is the class of the kernel of `f` minus the class of the kerne
 `f` through the first projection (`LinearPMap.kerRepresentationGraphSndEquiv`), and its cokernel
 is `ker f†` (`LinearPMap.cokerRepresentationGraphSndEquiv`).
 
+Between finite-dimensional representations of a compact group, a densely defined operator is defined
+everywhere and its equivariant index is `[π] - [ρ]`, whatever the operator
+(`LinearPMap.equivariantIndex_graphSndIntertwiningMap_eq_sub_of_finiteDimensional`).
+
 ## References
 
 * M. F. Atiyah and I. M. Singer, *The index of elliptic operators: I*, Ann. of Math. 87 (1968),
@@ -203,5 +207,30 @@ theorem equivariantIndex_graphSndIntertwiningMap (hf : f.IsEquivariant π ρ)
   exact (graphSndIntertwiningMap hf).equivariantIndex_eq_sub_of_linearEquiv hF _ hρ _ _ _ _
     e.toContinuousLinearEquiv.toLinearEquiv e.toContIntertwiningMap.isIntertwining
     e'.toContinuousLinearEquiv.toLinearEquiv e'.toContIntertwiningMap.isIntertwining
+
+/-- **The equivariant index of an operator in finite dimensions.** Every densely defined operator
+`f` commuting with continuous finite-dimensional representations `π` and `ρ` of a compact group has
+equivariant index `[π] - [ρ]` on its graph space. -/
+theorem equivariantIndex_graphSndIntertwiningMap_eq_sub_of_finiteDimensional {𝕜 G E F : Type*}
+    [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F] {f : E →ₗ.[𝕜] F} {π : ContRepresentation 𝕜 G E}
+    {ρ : ContRepresentation 𝕜 G F} (hf : f.IsEquivariant π ρ) (hd : Dense (f.domain : Set E))
+    (hF : (graphSndIntertwiningMap hf).toContinuousLinearMap.IsFredholm)
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (hρ : ∀ w, Continuous fun g ↦ ρ g w) :
+    (graphSndIntertwiningMap hf).equivariantIndex hF
+        (continuous_graphSpaceRepresentation_apply hf hπ hρ) hρ =
+      SplitK0.of (ContFDRep.ofContRepresentation π (continuous_clm_apply.2 hπ)) -
+        SplitK0.of (ContFDRep.ofContRepresentation ρ (continuous_clm_apply.2 hρ)) := by
+  -- `f` is defined everywhere, so its graph space is equivalent to `π`.
+  have hdom : f.domain = ⊤ := by
+    rw [← f.domain.isClosed_of_finiteDimensional.submodule_topologicalClosure_eq]
+    exact Submodule.dense_iff_topologicalClosure_eq_top.1 hd
+  let e : f.graphSpace ≃ₗ[𝕜] E := .ofBijective f.graphFst.toLinearMap
+    ⟨f.graphFst_injective, LinearMap.range_eq_top.1 (f.range_graphFst.trans hdom)⟩
+  have : FiniteDimensional 𝕜 f.graphSpace := e.symm.finiteDimensional
+  rw [ContIntertwiningMap.equivariantIndex_eq_sub_of_finiteDimensional,
+    SplitK0.of_congr (ContFDRep.ofContRepresentationIso e
+      (graphFst_graphSpaceRepresentation_apply hf) _ (continuous_clm_apply.2 hπ))]
 
 end LinearPMap

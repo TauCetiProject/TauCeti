@@ -67,9 +67,6 @@ theorem norm_ofInter_restrict_le
     {θ : ℝ} (u : D.inter) (v : D'.inter)
     (huv : (D'.interFst v : S → X₀) =ᵐ[μ.restrict A] D.interFst u) :
     ‖ofInter θ v‖ ≤ ‖ofInter θ u‖ := by
-  by_cases hθ : θ ∈ Icc 0 1
-  swap
-  · simp [eq_zero_of_notMem hθ (ofInter θ v)]
   let R₀ := LpToLpRestrictCLM S X₀ ℂ μ p₀ A
   let R₁ := ((LpToLpRestrictCLM S X₁ ℂ μ p₁ A).comp P.subtypeL).codRestrict Q hR
   have hRcompat (w : D.inter) :
@@ -83,7 +80,7 @@ theorem norm_ofInter_restrict_le
     exact h₀ ▸ h₁ ▸ hs
   have hv : D'.interFst v = R₀ (D.interFst u) :=
     Lp.ext (huv.trans (LpToLpRestrictCLM_coeFn ℂ A (D.interFst u)).symm)
-  rw [← map_ofInter R₀ R₁ hRcompat hθ hv]
+  rw [← map_ofInter R₀ R₁ hRcompat hv]
   exact norm_map_le_of_norm_le R₀ R₁ hRcompat
     (fun f => norm_Lp_toLp_restrict_le A f)
     (fun g => norm_Lp_toLp_restrict_le A g.val) _
@@ -101,9 +98,6 @@ theorem norm_ofInter_extendByZero_le
     {θ : ℝ} (u : D.inter) (v : D'.inter)
     (huv : (D.interFst u : S → X₀) =ᵐ[μ] A.indicator (D'.interFst v)) :
     ‖ofInter θ u‖ ≤ ‖ofInter θ v‖ := by
-  by_cases hθ : θ ∈ Icc 0 1
-  swap
-  · simp [eq_zero_of_notMem hθ (ofInter θ u)]
   let E₀ :=
     (extendByZeroRestrict (F := X₀) (p := p₀) ℂ μ hA).toContinuousLinearMap
   let e₁ := extendByZeroRestrict (F := X₁) (p := p₁) ℂ μ hA
@@ -122,7 +116,7 @@ theorem norm_ofInter_extendByZero_le
     · simp [indicator_of_notMem h]
   have hu : D.interFst u = E₀ (D'.interFst v) :=
     Lp.ext (huv.trans (coeFn_extendByZeroRestrict ℂ hA (D'.interFst v)).symm)
-  rw [← map_ofInter E₀ E₁ hEcompat hθ hu]
+  rw [← map_ofInter E₀ E₁ hEcompat hu]
   exact norm_map_le_of_norm_le E₀ E₁ hEcompat
     (fun f => (extendByZeroRestrict ℂ μ hA).norm_map f |>.le)
     (fun g => (extendByZeroRestrict ℂ μ hA).norm_map g.val |>.le) _

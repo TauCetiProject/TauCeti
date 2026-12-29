@@ -55,6 +55,8 @@ the algebra automorphisms, and identifies its action on the prime spectrum.
 * `exists_pow_rightTranslationAlgHom_pow_sub_one_apply_eq_zero` and
   `exists_pow_rightTranslationAlgHom_inv_sub_one_apply_eq_zero` in `TauCeti.HopfAlgebra`: powers
   and inverses of locally unipotent points are locally unipotent.
+* `BialgHom.mapValue_rightTranslationAlgHom`: a homomorphism `f` from an affine group to an affine
+  monoid, after right translation by `g`, is `x ↦ f(x) f(g)`.
 * `BialgHom.exists_pow_rightTranslationAlgHom_mapDomain_sub_one_apply_eq_zero`: a homomorphism of
   affine groups carries locally unipotent points to locally unipotent points.
 * `BialgHom.exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero_of_surjective`: a point of a
@@ -399,6 +401,17 @@ theorem comp_rightTranslationAlgHom (f : H →ₐc[R] K) (g : WithConv (K →ₐ
     _root_.AlgHom.comp_convMul_distrib, _root_.AlgHom.convMul_comp_bialgHom_distrib,
     _root_.AlgHom.comp_id, _root_.AlgHom.id_comp,
     BialgHom.mapDomain_apply, ← _root_.AlgHom.comp_assoc, Algebra.comp_ofId]
+
+/-- **Right translation of a homomorphism to an affine monoid.** In terms of points: right
+translation by `g`, followed by the homomorphism `f`, is `x ↦ f(x) f(g)`. Only the source of `f`, on
+points, has to be a group. -/
+theorem mapValue_rightTranslationAlgHom {H : Type*} [Semiring H] [Bialgebra R H] (f : H →ₐc[R] K)
+    (g : WithConv (K →ₐ[R] R)) :
+    AlgHom.mapValue (TauCeti.HopfAlgebra.rightTranslationAlgHom g) (toConv f.toAlgHom) =
+      toConv f.toAlgHom * AlgHom.mapValue (Algebra.ofId R K) (BialgHom.mapDomain f g) := by
+  rw [← BialgHom.mapDomain_mapValue_apply, ← BialgHom.mapDomain_toConv,
+    TauCeti.HopfAlgebra.toConv_rightTranslationAlgHom, map_mul, BialgHom.mapDomain_toConv,
+    AlgHom.mapValue_id, MonoidHom.id_apply]
 
 /-- A homomorphism of affine groups intertwines right translation by the image of a point with
 right translation by the point: `f ∘ ρ_{f(g)} = ρ_g ∘ f`, pointwise. -/

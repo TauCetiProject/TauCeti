@@ -71,7 +71,11 @@ Dually, `Lᵖ ⊆ L^{p₀} + L^{p₁}` for `0 < p₀ ≤ p ≤ p₁`: every `f �
 The part of `f` where `‖f‖` exceeds `‖f‖_p` and the part where it does not are such a pair
 (`MeasureTheory.eLpNorm_indicator_eLpNorm_lt_enorm_le`,
 `MeasureTheory.eLpNorm_indicator_enorm_le_eLpNorm_le`). Together the two inclusions make `Lᵖ` an
-intermediate space of the couple `(L^{p₀}, L^{p₁})`. For a split at an arbitrary height `h`,
+intermediate space of the couple `(L^{p₀}, L^{p₁})`. Without the norm bounds, every `f ∈ Lᵖ`, with
+values in any `ESeminormedAddMonoid`, is also everywhere a sum of a function in `L^{p₀}` and one
+in `L^{p₁}`, for `p` between any `p₀` and `p₁` (`MeasureTheory.MemLp.exists_add_eq_of_mem_uIcc`),
+and `Lᵖ ≤ L^{p₀} ⊔ L^{p₁}` as submodules of the almost everywhere classes
+(`MeasureTheory.Lp.LpSubmodule_le_sup_of_mem_uIcc`). For a split at an arbitrary height `h`,
 `∫_{‖f‖ > h} ‖f‖ ^ s` and `∫_{‖f‖ ≤ h} ‖f‖ ^ s` are bounded by `h ^ (s - r) ∫ ‖f‖ ^ r` for
 `s ≤ r` and `s ≥ r` respectively (`MeasureTheory.setLIntegral_lt_enorm_rpow_le`,
 `MeasureTheory.setLIntegral_enorm_le_rpow_le`), and the part of `f` on a null-measurable set `S` has
@@ -411,6 +415,56 @@ theorem MemLp.of_le_of_le {f : α → ε} {p₀ p p₁ : ℝ≥0∞} (hf₀ : Me
   (memLp_iff_eLpNorm_of_pos (hp₀.bot_lt.trans_le h₀)).2
     ((eLpNorm_le_max_of_le_of_le hp₀ h₀ h₁).trans_lt
       (max_lt hf₀.eLpNorm_lt_top hf₁.eLpNorm_lt_top))
+
+/-- A function in `Lᵖ` is everywhere the sum of a function in `L^{p₀}` and a function in `L^{p₁}`
+whenever `p` lies between `p₀` and `p₁`, in either order. For `0 < p < ∞` the two pieces are the
+parts of `f` where `‖f‖ₑ ≥ 1` and where `‖f‖ₑ < 1`. -/
+theorem MemLp.exists_add_eq_of_mem_uIcc {ε : Type*} [TopologicalSpace ε] [ESeminormedAddMonoid ε]
+    {f : α → ε} {p₀ p p₁ : ℝ≥0∞} (hf : MemLp f p μ) (hp : p ∈ Set.uIcc p₀ p₁) :
+    ∃ g h : α → ε, MemLp g p₀ μ ∧ MemLp h p₁ μ ∧ g + h = f := by
+  rcases eq_or_ne p ∞ with rfl | hpt
+  · -- One of `p₀` and `p₁` is `∞`.
+    rcases Set.mem_uIcc.1 hp with ⟨-, h₁⟩ | ⟨-, h₀⟩
+    · exact ⟨0, f, .zero, top_le_iff.1 h₁ ▸ hf, zero_add f⟩
+    · exact ⟨f, 0, top_le_iff.1 h₀ ▸ hf, .zero, add_zero f⟩
+  rcases eq_or_ne p 0 with rfl | hp0
+  · -- One of `p₀` and `p₁` is `0`.
+    rcases Set.mem_uIcc.1 hp with ⟨h₀, -⟩ | ⟨h₁, -⟩
+    · exact ⟨f, 0, nonpos_iff_eq_zero.1 h₀ ▸ hf, .zero, add_zero f⟩
+    · exact ⟨0, f, .zero, nonpos_iff_eq_zero.1 h₁ ▸ hf, zero_add f⟩
+  have hfm := hf.aestronglyMeasurable
+  set S := {x | 1 ≤ ‖f x‖ₑ}
+  have hS : NullMeasurableSet S μ := nullMeasurableSet_le aemeasurable_const hfm.eNorm
+  -- The part of `f` where `‖f‖ₑ ≥ 1` has finite-measure support, so it lies in `Lʳ` for `r ≤ p`.
+  have hlarge {r : ℝ≥0∞} (hr : r ≤ p) : MemLp (S.indicator f) r μ :=
+    (hf.indicator hS).mono_exponent_of_measure_support_ne_top
+      (fun _ hx => Set.indicator_of_notMem hx f)
+      (hf.meas_ge_lt_top'_eNorm hp0 hpt one_ne_zero (by simp)).ne hr
+  -- The part where `‖f‖ₑ < 1` is bounded, so it lies in `Lʳ` for `p ≤ r`.
+  have hsmall {r : ℝ≥0∞} (hr : p ≤ r) : MemLp (Sᶜ.indicator f) r μ := by
+    refine (hf.indicator hS.compl).of_le_of_le (memLp_top_of_bound_eNorm (hfm.indicator₀ hS.compl) 1
+      (.of_forall fun x => ?_)) hp0 hr le_top
+    by_cases hx : x ∈ Sᶜ
+    · rw [Set.indicator_of_mem hx, ENNReal.coe_one]
+      exact (not_le.1 hx).le
+    · rw [Set.indicator_of_notMem hx, eNorm_zero]
+      exact zero_le
+  rcases Set.mem_uIcc.1 hp with ⟨h₀, h₁⟩ | ⟨h₁, h₀⟩
+  · exact ⟨_, _, hlarge h₀, hsmall h₁, Set.indicator_self_add_compl S f⟩
+  · exact ⟨_, _, hsmall h₀, hlarge h₁, Set.indicator_compl_add_self S f⟩
+
+/-- The inclusion `Lᵖ ⊆ L^{p₀} + L^{p₁}` of submodules of the almost everywhere classes of
+functions, whenever `p` lies between `p₀` and `p₁`, in either order. -/
+theorem Lp.LpSubmodule_le_sup_of_mem_uIcc (𝕜 : Type*) {E : Type*} [NormedAddCommGroup E]
+    [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {p₀ p p₁ : ℝ≥0∞} (hp : p ∈ Set.uIcc p₀ p₁) :
+    LpSubmodule 𝕜 E p μ ≤ LpSubmodule 𝕜 E p₀ μ ⊔ LpSubmodule 𝕜 E p₁ μ := fun f hf => by
+  -- Membership in `LpSubmodule` is by definition membership in `Lp` (`Lp.coe_LpSubmodule`).
+  obtain ⟨g, h, hg, hh, hgh⟩ := (Lp.memLp ⟨f, hf⟩).exists_add_eq_of_mem_uIcc hp
+  refine Submodule.mem_sup.2 ⟨hg.toLp g, (hg.toLp g).property, hh.toLp h, (hh.toLp h).property,
+    AEEqFun.ext ?_⟩
+  filter_upwards [AEEqFun.coeFn_add (hg.toLp g : α →ₘ[μ] E) (hh.toLp h), hg.coeFn_toLp,
+    hh.coeFn_toLp] with x hx hgx hhx
+  rw [hx, Pi.add_apply, hgx, hhx, ← Pi.add_apply, hgh]
 
 /-- **Extrapolation of a reverse moment inequality.** Let `0 < p ≤ s < r` and `p ≤ q ≤ r`. If
 `‖f‖_r` is finite and `‖f‖_r ≤ K ‖f‖_s`, then
