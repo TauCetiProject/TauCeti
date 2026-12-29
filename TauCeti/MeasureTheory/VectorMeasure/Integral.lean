@@ -9,10 +9,11 @@ public import Mathlib.MeasureTheory.Integral.SetToL1.ChangeMeasure
 public import Mathlib.MeasureTheory.VectorMeasure.SetIntegral
 public import TauCeti.MeasureTheory.VectorMeasure.Variation.Basic
 import Mathlib.Topology.EMetricSpace.Basic
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
-# Naturality, homogeneity and uniform approximation of vector-measure integrals
+# Naturality, homogeneity, bounds and uniform approximation of vector-measure integrals
 
 The integral `∫ᵛ x, f x ∂[B; μ]` of Mathlib is natural in the measure: a continuous linear map `φ`
 applied to the values of `μ` corresponds to a continuous linear map applied to the integral,
@@ -33,6 +34,9 @@ The measure can also vary: if the variation of `ν i - μ` on a set tends to `0`
 on this set and integrable there against `μ` and eventually against `ν i`, then its integrals over
 this set against `ν i` converge to its integral against `μ`
 (`tendsto_setIntegral_of_tendsto_variation_sub`).
+
+The Cauchy–Schwarz inequality bounds the square of a set integral by the variation of the set and
+the integral of `‖f‖²` against the variation measure (`eNorm_setIntegral_sq_le`).
 
 ## Main declarations
 
@@ -60,6 +64,8 @@ this set against `ν i` converge to its integral against `μ`
   approximating measures, when the vector measures converge in variation.
 * `MeasureTheory.VectorMeasure.lipschitzWith_integral_of_lintegral_edist_le`: Lipschitz dependence
   of the integral on a parameter, from a Lipschitz bound in L¹ for the variation measure.
+* `MeasureTheory.VectorMeasure.eNorm_setIntegral_sq_le`: the Cauchy–Schwarz inequality for set
+  integrals.
 
 ## Provenance
 
@@ -160,6 +166,17 @@ theorem dominatedFinMeasAdditive_transpose_of_variation_le (μ : VectorMeasure X
     DominatedFinMeasAdditive ν (μ.transpose B) (C * ‖B‖) := by
   simpa using (dominatedFinMeasAdditive_cbmApplyMeasure μ B).of_measure_le_smul
     ENNReal.coe_ne_top (by simpa only [ENNReal.smul_def] using hμ) (by positivity)
+
+/-- **Cauchy–Schwarz inequality for the vector-measure integral.** The square of the norm of the
+integral of `f` over `s` is at most `‖B‖² |μ|(s) ∫_s ‖f‖² d|μ|`. The set `s` and the function `f`
+are arbitrary. -/
+theorem eNorm_setIntegral_sq_le (μ : VectorMeasure X F) (B : E →L[ℝ] F →L[ℝ] G) (f : X → E)
+    (s : Set X) :
+    ‖∫ᵛ x in s, f x ∂[B; μ]‖ₑ ^ 2 ≤
+      ‖B‖ₑ ^ 2 * μ.variation s * ∫⁻ x in s, ‖f x‖ₑ ^ 2 ∂μ.variation := by
+  grw [eNorm_setIntegral_le_lintegral_eNorm, mul_pow, mul_assoc,
+    sq_lintegral_le_mul_lintegral_sq_of_ae_support_subset (N := Set.univ)
+      (ae_of_all _ fun _ _ ↦ Set.mem_univ _) (Measure.restrict_apply_univ s).le]
 
 /-- If the functions `f y` are integrable against `μ` and `y ↦ f y` is `C`-Lipschitz in `L¹(|μ|)`,
 then `y ↦ ∫ᵛ x, f y x ∂[B; μ]` is `‖B‖ * C`-Lipschitz. -/
