@@ -162,12 +162,8 @@ private theorem level_slice (hp : IsNondegenerateCriticalPoint f p)
         (Submodule.isClosed_of_finiteDimensional _))
       (Submodule.ClosedComplemented.of_finiteDimensional_quotient
         (Submodule.isClosed_of_finiteDimensional _)),
-    span_tangentConeAt_inter_preimage_zero hn0 (isSliceChart_iff.2 hS₁) hy₁ he₁
-      hs₁ hg hg' hgy isOpen_univ (mem_univ y) hgC htr'
-      (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-        (Submodule.isClosed_of_finiteDimensional _))
-      (Submodule.ClosedComplemented.of_finiteDimensional_quotient
-        (Submodule.isClosed_of_finiteDimensional _))
+    span_tangentConeAt_inter_preimage_zero hn0 (isSliceChart_iff.2 hS₁) hy₁ (he₁ _ hy₁)
+      hs₁ hg hg' hgy htr'
       (Submodule.ClosedComplemented.of_finiteDimensional_quotient
         (Submodule.isClosed_of_finiteDimensional _))⟩
 

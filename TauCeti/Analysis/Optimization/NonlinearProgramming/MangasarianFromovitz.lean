@@ -41,7 +41,7 @@ multipliers at a local minimizer.
 ## Implementation notes
 
 The argument has two steps. First, a direction `d` with the strict inequalities of `d₀` is
-tangent: the implicit function theorem, applied to the map `y ↦ (h j y)ⱼ` whose strict derivative
+tangent: Lyusternik's theorem, applied to the map `y ↦ (h j y)ⱼ` whose strict derivative
 is onto by linear independence, gives a curve `c` through `x` inside `{h = 0}` with velocity `d`
 (`HasStrictFDerivAt.exists_hasDerivAt_eventually_mem_preimage_singleton`); for small `t > 0` the
 point `c t` is feasible, the active constraints by their negative derivatives along `c` and the

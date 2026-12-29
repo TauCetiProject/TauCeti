@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
+import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Topology.MetricSpace.LyusternikGraves
@@ -95,10 +96,7 @@ theorem exists_hasDerivAt_eventually_mem_preimage_singleton (hg : HasStrictFDeri
   -- so the correction `φ (y + t • v) - (y + t • v)` is also `o(t)`.
   have hres : (fun t : 𝕜 ↦ g (y + t • v) - g y) =o[𝓝 0] (fun t : 𝕜 ↦ t) := by
     have hgv : g' v = 0 := by simpa using LinearMap.mem_ker.1 hv
-    have h1 := (hasFDerivAt_iff_isLittleO.1 hg.hasFDerivAt).comp_tendsto ht
-    simp only [Function.comp_def, add_sub_cancel_left, map_smul, hgv, smul_zero, sub_zero] at h1
-    exact h1.trans_isBigO <| Asymptotics.IsBigO.of_bound ‖v‖ <|
-      Eventually.of_forall fun t ↦ le_of_eq (by rw [norm_smul, mul_comm])
+    simpa [hgv] using hasLineDerivAt_iff_isLittleO_nhds_zero.1 (hg.hasFDerivAt.hasLineDerivAt v)
   have hbound : (fun t : 𝕜 ↦ φ (y + t • v) - (y + t • v)) =O[𝓝 0]
       (fun t : 𝕜 ↦ g (y + t • v) - g y) :=
     Asymptotics.IsBigO.of_bound (2 * ((κ : ℝ) + 1)) (hball.mono fun t ht ↦ (hφ _ ht).2)
