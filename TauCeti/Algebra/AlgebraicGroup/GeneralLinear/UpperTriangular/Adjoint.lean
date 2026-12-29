@@ -8,8 +8,11 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Character
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Character
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.StrictlyTriangular
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Points
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.SmoothConnected
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 
 /-!
 # The adjoint representation of the upper triangular subgroup of `GLₙ`
@@ -25,6 +28,8 @@ Its Lie algebra consists of the upper triangular matrices, and a point `b` of `B
   the points of `Bₙ` is conjugation of upper triangular matrices.
 * `TauCeti.GeneralLinear.UpperTriangular.detChar_adjointRepresentation`: its determinant at a point
   is `TauCeti.borelModulusChar` of the diagonal.
+* `TauCeti.GeneralLinear.UpperTriangular.free_cotangentSpace`: the cotangent space of `Bₙ` at the
+  identity is free, so that `Bₙ` has an adjoint determinant.
 * `TauCeti.GeneralLinear.UpperTriangular.adjointDeterminant_eq_weightGroupLike`: the adjoint
   determinant of `Bₙ` is the character of the vector `(n - 1, n - 3, …, 1 - n)`.
 -/
@@ -109,11 +114,19 @@ theorem detChar_adjointRepresentation
     ← detChar_blockTriangularAd_id, MonoidHom.comp_apply, MonoidHom.comp_apply,
     MulEquiv.coe_toMonoidHom]
 
+/-- The cotangent space at the identity of the upper triangular subgroup is free. -/
+instance free_cotangentSpace :
+    Module.Free R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R n)) := by
+  -- It is projective, as the group is smooth, and its dual is the module of upper triangular
+  -- matrices, which is free.
+  have : Module.Free R (Module.Dual R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R n))) :=
+    .of_equiv ((Derivation.cotangentLinearEquiv (R := R) (A := coordinateHopfAlgebra R n) (B := R)).trans
+      ((tangentLinearEquiv n).trans (upperTriangularEquivProd (Fin n) R))).symm
+  exact .of_equiv (Module.evalEquiv R _).symm
+
 /-- **The adjoint determinant of the upper triangular subgroup of `GLₙ`** is the character
 `b ↦ ∏ᵢ bᵢᵢ ^ (n - 1 - 2 i)`, the sum of the positive roots. -/
-theorem adjointDeterminant_eq_weightGroupLike
-    [Module.Finite R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R n))]
-    [Module.Free R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R n))] :
+theorem adjointDeterminant_eq_weightGroupLike :
     Derivation.adjointDeterminant R (coordinateHopfAlgebra R n) =
       weightGroupLike R n fun i ↦ (n : ℤ) - 1 - 2 * i := by
   rw [eq_comm, Derivation.eq_adjointDeterminant_iff, ← Representation.coe_detChar_apply,

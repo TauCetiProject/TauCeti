@@ -68,14 +68,12 @@ theorem detChar_adjointRepresentation_mapDomain {H' : Type*} [CommRing H'] [Hopf
   let e := LinearEquiv.ofBijective (derivationCompLieHom (B := B) f).toLinearMap <| by
     simpa [Function.Bijective, Function.Injective, Function.Surjective] using hf
   have he (d) : e d = derivationComp (B := B) f d := derivationCompLieHom_apply f d
-  refine Units.ext ?_
-  rw [Representation.coe_detChar_apply, Representation.coe_detChar_apply,
-    ← LinearMap.det_conj (adjointRepresentation R H B g) e]
-  congr 1
-  ext1 d
-  obtain ⟨d, rfl⟩ := e.surjective d
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.coe_toLinearMap, e.symm_apply_apply, he, he, derivationComp_adjointRepresentation]
+  let φ : (adjointRepresentation R H B).Equiv
+      ((adjointRepresentation R H' B).comp (BialgHom.mapDomain f)) := .mk e fun g ↦ by
+    ext1 d
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, MonoidHom.comp_apply, he,
+      derivationComp_adjointRepresentation]
+  rw [φ.detChar_eq, Representation.detChar_comp, MonoidHom.comp_apply]
 
 /-- The adjoint action on the scalar extension `A ⊗[R] 𝔤` of the Lie algebra has the same
 determinant as the adjoint action on the `A`-valued Lie algebra. -/
