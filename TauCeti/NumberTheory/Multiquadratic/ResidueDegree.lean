@@ -344,9 +344,9 @@ When every radicand is `1` modulo `4`, the prime `2` is unramified as well, and 
 Frobenius calculation `isArithFrobAt_eq_one_iff_mod_eight` plays the role of the Legendre symbols:
 the residue degree above `2` is `1` if every `dᵢ` is `1` modulo `8` and `2` otherwise. -/
 
-/-- **Inertia above `2` fixes the square roots of elements that are `1` modulo `4`.** Let `Q` be a
-prime of `𝓞 K` above `2`, and let `x ∈ K` be such that `(1 - x²) / 4` is an algebraic integer. Then
-every element of the inertia group of `Q` in `Gal(K/ℚ)` that fixes `x²` fixes `x`. -/
+/-- **An inertia element above `2` that fixes `x²` fixes `x` when `x² ≡ 1` modulo `4`.** Let `Q` be
+a prime of `𝓞 K` above `2`, and let `x ∈ K` be such that `(1 - x²) / 4` is an algebraic integer.
+Then every element of the inertia group of `Q` in `Gal(K/ℚ)` that fixes `x²` fixes `x`. -/
 theorem apply_eq_self_of_mem_inertia_of_isIntegral {x : K} (hx : IsIntegral ℤ ((1 - x ^ 2) / 4))
     (Q : Ideal (𝓞 K)) [Q.LiesOver (span {(2 : ℤ)})] {τ : K ≃ₐ[ℚ] K}
     (hτ : τ ∈ Q.inertia (K ≃ₐ[ℚ] K)) (hτx : τ (x ^ 2) = x ^ 2) : τ x = x := by
@@ -388,8 +388,8 @@ theorem apply_eq_self_of_mem_inertia_of_mod_four_eq_one {x : K} {c : ℤ}
   refine apply_eq_self_of_mem_inertia_of_isIntegral ?_ Q hτ (by simp [hx])
   obtain ⟨m, rfl⟩ : ∃ m, c = 4 * m + 1 := ⟨c / 4, by omega⟩
   convert isIntegral_algebraMap (R := ℤ) (A := K) (x := -m) using 1
-  rw [hx]
-  simp
+  rw [hx, eq_intCast, eq_intCast]
+  push_cast
   ring
 
 /-- **`2` has trivial inertia when every radicand is `1` modulo `4`.** Let `K` be generated over

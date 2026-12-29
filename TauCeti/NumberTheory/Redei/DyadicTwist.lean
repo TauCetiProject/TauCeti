@@ -13,11 +13,12 @@ import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
-import TauCeti.FieldTheory.Normal.Closure
 import TauCeti.NumberTheory.Multiquadratic.Dyadic.Inertia
+import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.NumberField.Frobenius
 import TauCeti.NumberTheory.NumberField.IntegralSqrt
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
+import TauCeti.NumberTheory.NumberField.SplittingField
 import TauCeti.NumberTheory.RamificationInertia.Galois
 import TauCeti.NumberTheory.RamificationInertia.InfiniteGalois
 import TauCeti.NumberTheory.Redei.ConicField.GaloisGroup
@@ -48,7 +49,10 @@ over `ℚ`, and no completions. As `b ≡ 1 mod 4`, the group `I` fixes `√b`, 
 * *Existence.* For a point with integral coordinates that are not all even, a congruence argument
   modulo `8` finds `c ∈ ℚ(√a)` with `± c² β = A + B √a` or `± 2 c² β = A + B √a`, where `A` and `B`
   are integers with `A + B √a ≡ 1` modulo `4`. Such an element has its square root fixed by the
-  elements of `I` that fix `√a`.
+  elements of `I` that fix `√a`. If `a ≡ b ≡ 1 mod 4` and the third coordinate of the integral point
+  is even, the roles of `a` and `b` are exchanged: a conic field of `(a, b)` at `(x, y, z)` is one
+  of `(b, a)` at `(2x, 2z, 2y)` (`TauCeti.IsConicFieldOf.swap`), and the argument is applied to
+  `2x + 2z √b` in place of `β`, with `c ∈ ℚ(√b)`.
 * *Nonexistence.* If `a ≢ 1 mod 4` and `b ≡ 5 mod 8`, some `σ ∈ I` negates `√a`, and some element
   `φ` of the decomposition group fixes `√a` and negates `√b`. If `F` were unramified over
   `ℚ(√(ab))` at `2`, then `σ` and `φ σ φ⁻¹` would agree on `√β`, which contradicts
@@ -67,7 +71,8 @@ over `ℚ`, and no completions. As `b ≡ 1 mod 4`, the group `I` fixes `√b`, 
   `a ≡ 1 mod 4`.
 * `TauCeti.ncard_isUnramifiedOverQuadAt_two_twist_eq_two`: there are exactly two such `t` if
   `a ≢ 1 mod 4` and `b ≡ 1 mod 8`.
-* `TauCeti.IsConicFieldOf.mod_four_eq_three` and
+* `TauCeti.mod_four_eq_three_of_sq_sub_mul_sq_sub_mul_sq_eq_zero`,
+  `TauCeti.IsConicFieldOf.mod_four_eq_three` and
   `TauCeti.IsConicFieldOf.not_isUnramifiedOverQuadAt_two`: the case `a ≢ 1 mod 4`, `b ≡ 5 mod 8`.
 
 ## References
@@ -84,33 +89,11 @@ open scoped Pointwise
 
 namespace TauCeti
 
-universe u
-
 /-! ### Unramifiedness over `2` in terms of inertia -/
 
 section Inertia
 
 variable {F : Type*} [Field F] [NumberField F] {a b : ℤ}
-
-omit [NumberField F] in
-/-- For squarefree `a` and `b ≡ 1 mod 4`, the prime `2` ramifies in `ℚ(√(ab))` exactly when it
-ramifies in `ℚ(√a)`. So a field `F` is unramified over `ℚ(√(ab))` at `2` exactly when it is
-unramified over `ℚ(√a)` at `2`. -/
-theorem isUnramifiedOverQuadAt_two_squarefreePart_mul_iff (ha : Squarefree a) (hb : b % 4 = 1) :
-    IsUnramifiedOverQuadAt ((a : ℚ) * b).squarefreePart F 2 ↔ IsUnramifiedOverQuadAt a F 2 := by
-  obtain ⟨c, -, hc⟩ := Rat.exists_intCast_eq_squarefreePart_mul_sq (a * b)
-  obtain ⟨m, rfl⟩ : ∃ m, b = 4 * m + 1 := ⟨b / 4, by omega⟩
-  have hab : a * (4 * m + 1) = 4 * (a * m) + a := by ring
-  have h4 := TauCeti.Int.not_four_dvd_of_squarefree ha
-  have hs := TauCeti.Int.emod_eight_eq_of_eq_mul_sq_of_not_four_dvd hc (by omega)
-  rw [Int.cast_mul] at hs
-  set s := ((a : ℚ) * (4 * m + 1 : ℤ)).squarefreePart
-  have hiff : (2 : ℤ) ∣ Multiquadratic.fundamentalDiscriminant s ↔
-      (2 : ℤ) ∣ Multiquadratic.fundamentalDiscriminant a := by
-    rw [← not_iff_not, Multiquadratic.two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one,
-      Multiquadratic.two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one]
-    omega
-  simp only [isUnramifiedOverQuadAt_iff, Nat.cast_ofNat, hiff]
 
 /-- Let `F = ℚ(√a, √b, r)` be Galois over `ℚ`, with `a` squarefree and `b ≡ 1 mod 4`. Then `F` is
 unramified over `ℚ(√a)` at `2` exactly when the elements of an inertia group above `2` that fix `√a`
@@ -130,11 +113,14 @@ private theorem isUnramifiedOverQuadAt_two_iff_of_adjoin_eq_top [IsGalois ℚ F]
     Subgroup.eq_bot_iff_forall]
   constructor
   · intro h σ hσ hσa
-    let τ : F ≃ₐ[ℚ⟮sa⟯] F := fixingSubgroupEquiv _ ⟨σ, by simpa using hσa⟩
-    have hτ : τ = 1 := h τ hσ
-    exact congr($hτ r)
+    obtain ⟨τ, rfl⟩ : ∃ τ : F ≃ₐ[ℚ⟮sa⟯] F, τ.restrictScalars ℚ = σ :=
+      ⟨fixingSubgroupEquiv _ ⟨σ, by simpa using hσa⟩, by ext; simp⟩
+    have hτ : τ = 1 := h τ <| by
+      simpa only [Ideal.mem_inertia, AlgEquiv.restrictScalars_smul_ringOfIntegers] using hσ
+    rw [AlgEquiv.restrictScalars_apply, hτ, AlgEquiv.one_apply]
   · intro h τ hτ
-    have hτ' : τ.restrictScalars ℚ ∈ Q.inertia (F ≃ₐ[ℚ] F) := hτ
+    have hτ' : τ.restrictScalars ℚ ∈ Q.inertia (F ≃ₐ[ℚ] F) := by
+      simpa only [Ideal.mem_inertia, AlgEquiv.restrictScalars_smul_ringOfIntegers] using hτ
     have hτa : τ sa = sa := τ.commutes (AdjoinSimple.gen ℚ sa)
     have h1 : τ.restrictScalars ℚ = 1 := by
       refine TauCeti.IntermediateField.algEquiv_eq_one_of_adjoin_eq_top htop ?_
@@ -195,19 +181,6 @@ theorem isUnramifiedOverQuadAt_two_iff_forall_mem_inertia {Ω : Type*} [Field Ω
 
 /-! ### Comparing twists -/
 
-/-- Two number fields embed in a number field that is Galois over `ℚ`. -/
-private theorem exists_isGalois_numberField (F : Type u) [Field F] [NumberField F] (F' : Type*)
-    [Field F'] [NumberField F'] :
-    ∃ (Ω : Type u) (_ : Field Ω) (_ : NumberField Ω) (_ : IsGalois ℚ Ω),
-      Nonempty (F →ₐ[ℚ] Ω) ∧ Nonempty (F' →ₐ[ℚ] Ω) := by
-  obtain ⟨Ω, _, hΩ, _, _, _, hG, _, ⟨j⟩⟩ := exists_isGalois_tower ℚ F F'
-  have : NumberField Ω := .of_module_finite ℚ Ω
-  -- The structure of a `ℚ`-algebra on `Ω` is unique.
-  have h : (DivisionRing.toRatAlgebra : Algebra ℚ Ω) = hΩ := Subsingleton.elim _ _
-  refine ⟨Ω, _, this, ?_⟩
-  rw [h]
-  exact ⟨hG, ⟨IsScalarTower.toAlgHom ℚ F Ω⟩, ⟨j⟩⟩
-
 /-- **Dyadic twists of an unramified conic field.** Let `a ≠ 1` be squarefree and `b ≡ 1 mod 4`, let
 `F` be a conic field of `(a, b)` that is unramified over `ℚ(√(ab))` at `2`, and let `F'` be its
 twist by a rational number `t ≠ 0` with squarefree part `d`. Then `F'` is unramified over `ℚ(√(ab))`
@@ -220,7 +193,7 @@ theorem isUnramifiedOverQuadAt_two_twist_iff (h : IsConicFieldOf (a : ℚ) b x y
     IsUnramifiedOverQuadAt ((a : ℚ) * b).squarefreePart F' 2 ↔
       t.squarefreePart % 4 = 1 ∨ (a % 4 = 3 ∧ t.squarefreePart % 4 = 3) ∨
         (t.squarefreePart % 2 = 0 ∧ t.squarefreePart % 8 = a % 8) := by
-  obtain ⟨Ω, _, _, _, ⟨i⟩, ⟨j⟩⟩ := exists_isGalois_numberField F F'
+  obtain ⟨Ω, _, _, _, ⟨i⟩, ⟨j⟩⟩ := NumberField.exists_isGalois_nonempty_algHom F F'
   have hns : ¬IsSquare (a : ℚ) := by simpa [ha.isSquare_intCast_rat_iff_eq_one]
   have hb0 : (b : ℚ) ≠ 0 := by exact_mod_cast (by omega : b ≠ 0)
   obtain ⟨-, hpt, sa, -, r, hsa, -, hr, -⟩ := isConicFieldOf_iff.mp h
@@ -521,24 +494,6 @@ private theorem isDyadicallyNormalizable_or (ha4 : ¬ 4 ∣ a) (ha : a % 4 ≠ 1
         by push_cast; ring, by omega, ?_, .inr h⟩
       ring_nf; omega
 
-/-- If `s² = a` and `A`, `B` are integers with `A ≡ 1 + B mod 4` and `B` even, then
-`(1 - (A + B s)) / 4` is an algebraic integer as soon as `a ≡ 1 mod 4` or `4 ∣ B`. -/
-private theorem isIntegral_one_sub_div_four {F : Type*} [Field F] [CharZero F] {a A B : ℤ} {s : F}
-    (hs : s ^ 2 = algebraMap ℤ F a) (hAB : (A - 1 - B) % 4 = 0) (hB : B % 2 = 0)
-    (haB : a % 4 = 1 ∨ B % 4 = 0) : IsIntegral ℤ ((1 - (A + B * s)) / 4) := by
-  have hint (n : ℤ) : IsIntegral ℤ (n : F) := isIntegral_algebraMap
-  rcases haB with ha | hB4
-  · obtain ⟨m, rfl⟩ : ∃ m, B = 2 * m := ⟨B / 2, by omega⟩
-    obtain ⟨n, rfl⟩ : ∃ n, A = 4 * n + 1 + 2 * m := ⟨(A - 1 - 2 * m) / 4, by omega⟩
-    convert (hint (-n)).sub ((hint m).mul (isIntegral_one_add_div_two_of_sq_eq hs ha)) using 1
-    push_cast
-    ring
-  · obtain ⟨m, rfl⟩ : ∃ m, B = 4 * m := ⟨B / 4, by omega⟩
-    obtain ⟨n, rfl⟩ : ∃ n, A = 4 * n + 1 := ⟨(A - 1) / 4, by omega⟩
-    convert (hint (-n)).sub ((hint m).mul (.of_pow two_pos (hs ▸ isIntegral_algebraMap))) using 1
-    push_cast
-    ring
-
 end Arithmetic
 
 /-! ### Existence and number of unramified twists -/
@@ -581,7 +536,7 @@ private theorem IsDyadicallyNormalizable.exists_forall_isUnramifiedOverQuadAt_tw
       algebraMap ℚ F u * algebraMap ℚ F v + ε * algebraMap ℚ F y * algebraMap ℚ F v ^ 2 * sa) * hsa
   have hσ2 : σ ((c * r) ^ 2) = (c * r) ^ 2 := by rw [hsq]; simp [hσa]
   have key := Multiquadratic.apply_eq_self_of_mem_inertia_of_isIntegral
-    (hsq ▸ isIntegral_one_sub_div_four (by simpa using hsa) hε4
+    (hsq ▸ isIntegral_one_sub_div_four_of_sq_eq (by simpa using hsa) hε4
       (by rcases hε with rfl | rfl <;> omega) (by rcases hε with rfl | rfl <;> omega)) Q hσ hσ2
   rw [map_mul, show σ c = c by simp [c, hσa]] at key
   exact mul_left_cancel₀ hc0 key
@@ -730,7 +685,7 @@ theorem ncard_isUnramifiedOverQuadAt_two_twist_eq_two (ha : Squarefree a) (ha4 :
     exacts [⟨-1, by omega, by omega⟩, ⟨2, by omega, by omega⟩, ⟨-2, by omega, by omega⟩]
   obtain ⟨t₁, ht₁, hne₁, h₁⟩ := exists_pair_of_mem e he t (by simpa using ht)
   refine Set.ncard_eq_two.mpr ⟨t, t₁, hne₁.symm, Set.ext fun t' ↦ ?_⟩
-  change _ ∧ _ ↔ t' = t ∨ t' = t₁
+  rw [Set.mem_ofPred_eq, Set.mem_insert_iff (a := t), Set.mem_singleton_iff]
   constructor
   · rintro ⟨ht', hu'⟩
     have := h₁ t' (by simpa using ht')
@@ -742,12 +697,11 @@ theorem ncard_isUnramifiedOverQuadAt_two_twist_eq_two (ha : Squarefree a) (ha4 :
     have := h₁ t' (by simpa using ht')
     exact ⟨ht', (hiff ht').mpr ((hae _ this.1).mpr (this.2.mpr h))⟩
 
-/-- For a squarefree `a ≢ 1 mod 4` and `b ≡ 5 mod 8`, a conic field of `(a, b)` can only exist if
-`a ≡ 3 mod 4`: there is no rational point for `a ≡ 2 mod 4`. -/
-theorem IsConicFieldOf.mod_four_eq_three {F : Type*} [Field F] [Algebra ℚ F]
-    (h : IsConicFieldOf (a : ℚ) b x y z F) (ha : Squarefree a) (ha4 : a % 4 ≠ 1) (hb : b % 8 = 5) :
-    a % 4 = 3 := by
-  obtain ⟨hne, hpt, -⟩ := isConicFieldOf_iff.mp h
+/-- If `a ≢ 1 mod 4` is squarefree and `b ≡ 5 mod 8`, the conic `x² - a y² - b z² = 0` can only have
+a nonzero rational point if `a ≡ 3 mod 4`: there is none for `a ≡ 2 mod 4`. -/
+theorem mod_four_eq_three_of_sq_sub_mul_sq_sub_mul_sq_eq_zero (ha : Squarefree a)
+    (ha4 : a % 4 ≠ 1) (hb : b % 8 = 5) (hne : (x, y, z) ≠ 0)
+    (hpt : x ^ 2 - a * y ^ 2 - b * z ^ 2 = 0) : a % 4 = 3 := by
   have ha1 : a ≠ 1 := by rintro rfl; exact ha4 rfl
   obtain ⟨_, X, Y, Z, -, rfl, rfl, rfl, hpt', hXYZ⟩ :=
     exists_eq_mul_intCast_not_two_dvd (by simpa [ha.isSquare_intCast_rat_iff_eq_one] using ha1)
@@ -755,6 +709,14 @@ theorem IsConicFieldOf.mod_four_eq_three {F : Type*} [Field F] [Algebra ℚ F]
   have h4 := TauCeti.Int.not_four_dvd_of_squarefree ha
   by_contra ha3
   exact conic_ne_zero_of_mod_four_eq_two (by omega) hb hXYZ hpt'
+
+/-- For a squarefree `a ≢ 1 mod 4` and `b ≡ 5 mod 8`, a conic field of `(a, b)` can only exist if
+`a ≡ 3 mod 4`. -/
+theorem IsConicFieldOf.mod_four_eq_three {F : Type*} [Field F] [Algebra ℚ F]
+    (h : IsConicFieldOf (a : ℚ) b x y z F) (ha : Squarefree a) (ha4 : a % 4 ≠ 1) (hb : b % 8 = 5) :
+    a % 4 = 3 :=
+  let ⟨hne, hpt, _⟩ := isConicFieldOf_iff.mp h
+  mod_four_eq_three_of_sq_sub_mul_sq_sub_mul_sq_eq_zero ha ha4 hb hne hpt
 
 end Twists
 

@@ -160,17 +160,17 @@ private theorem exists_mul_sq_eq_and_mod_four {a e : ℤ} (ha : Squarefree a) (h
           (e % 4 = 2 ∨ e % 4 = 3) ∧ (c % 4 = 2 ∨ c % 4 = 3)) := by
   have ha4 := TauCeti.Int.not_four_dvd_of_squarefree ha
   have he4 := TauCeti.Int.not_four_dvd_of_squarefree he
-  rw [algebraMap_int_eq, eq_intCast] at hx hy
   by_cases h : a % 4 = 2 ∧ e % 2 = 0
-  · obtain ⟨a', rfl⟩ : ∃ a', a = 4 * a' + 2 := ⟨a / 4, by omega⟩
-    obtain ⟨e', rfl⟩ : ∃ e', e = 4 * e' + 2 := ⟨e / 4, by omega⟩
-    refine ⟨(2 * a' + 1) * (2 * e' + 1), 1 / 2, by norm_num, ?_, ?_⟩
-    · rw [mul_pow, mul_pow, hx, hy]; push_cast; simp; ring
-    · rw [show (2 * a' + 1) * (2 * e' + 1) = 4 * (a' * e') + 2 * (a' + e') + 1 by ring]
-      omega
+  · refine ⟨e / 2 * (a / 2), 1 / 2, by norm_num, ?_, ?_⟩
+    · have h2 := mul_div_intCast_sq_eq hy hx (c := 2) (by omega) (by omega) (by norm_num)
+      rwa [Int.cast_ofNat, ← one_div_mul_eq_div, ← map_ofNat (algebraMap ℚ K) 2,
+        ← map_one (algebraMap ℚ K), ← map_div₀] at h2
+    · have hc := Int.mul_emod (e / 2) (a / 2) 4
+      rcases (by omega : e / 2 % 4 = 1 ∨ e / 2 % 4 = 3) with h1 | h1 <;>
+        rcases (by omega : a / 2 % 4 = 1 ∨ a / 2 % 4 = 3) with h2 | h2 <;>
+        rw [h1, h2] at hc <;> omega
   · refine ⟨a * e, 1, one_ne_zero, ?_, ?_⟩
-    · rw [map_one, one_mul, mul_pow, hx, hy, algebraMap_int_eq, eq_intCast, Int.cast_mul,
-        mul_comm]
+    · rw [map_one, one_mul, mul_pow, hx, hy, map_mul, mul_comm]
     · obtain ⟨a', ra, rfl, hra⟩ : ∃ a' ra, a = 4 * a' + ra ∧ (ra = 1 ∨ ra = 2 ∨ ra = 3) :=
         ⟨a / 4, a % 4, by omega, by omega⟩
       obtain ⟨e', re, rfl, hre⟩ : ∃ e' re, e = 4 * e' + re ∧ (re = 1 ∨ re = 2 ∨ re = 3) :=
