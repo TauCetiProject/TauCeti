@@ -291,8 +291,8 @@ theorem finsum_weightPattern [FiniteDimensional K V] {q : ℝ} (hq₀ : 0 < q) (
 /-- **The trace of an endomorphism that is scalar on the norm eigenspaces.** For `0 < q ≠ 1` and
 a `q`-geometric semisimple endomorphism `A` of a finite-dimensional space, an endomorphism `B`
 acting on each norm eigenspace `A.normEigenspace ((√q) ^ i)` by a scalar `c i` has trace
-`∑ᶠ i, n_A(i) c(i)`, where `n_A` is the weight pattern of `A`. For `B = 1` this is
-`Module.End.finsum_weightPattern`. -/
+`∑ᶠ i, n_A(i) c(i)`, where `n_A` is the weight pattern of `A`. For `B = 1` and `c = 1`
+this is the image in `K` of `Module.End.finsum_weightPattern`. -/
 theorem trace_eq_finsum_weightPattern_mul [FiniteDimensional K V] {q : ℝ} (hq₀ : 0 < q)
     (hq₁ : q ≠ 1) {A : End K V} (hA : ⨆ i : ℤ, A.normEigenspace (√q ^ i) = ⊤) {B : End K V}
     (c : ℤ → K) (hB : ∀ i, ∀ v ∈ A.normEigenspace (√q ^ i), B v = c i • v) :

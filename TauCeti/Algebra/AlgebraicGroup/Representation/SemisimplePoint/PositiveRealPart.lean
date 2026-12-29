@@ -14,6 +14,8 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
 import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
 import TauCeti.Algebra.Coalgebra.Subcoalgebra.RegularSubcomodule
+import TauCeti.LinearAlgebra.Eigenspace.Semisimple
+import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
 # The positive real part of a semisimple complex point
@@ -58,8 +60,12 @@ No reductivity or finiteness of `G` is used.
   part.
 * `TauCeti.HopfAlgebra.existsUnique_positiveRealPart`: a semisimple point has exactly one positive
   real part.
-* `TauCeti.HopfAlgebra.isPositiveRealPart_mul_mul_inv_iff`: conjugating `s` conjugates its positive
-  real parts.
+* `TauCeti.HopfAlgebra.IsPositiveRealPart.isSemisimplePoint`: a positive real part of a semisimple
+  point is semisimple.
+* `TauCeti.HopfAlgebra.IsPositiveRealPart.mapDomain`: homomorphisms of affine groups preserve
+  positive real parts.
+* `TauCeti.HopfAlgebra.isPositiveRealPart_conj_iff`: conjugating `s` conjugates its positive real
+  parts.
 * `TauCeti.HopfAlgebra.IsPositiveRealPart.trace_basePointsRepresentation`: the trace of the
   positive real part of a `q`-geometric semisimple point from its weight pattern.
 
@@ -148,25 +154,20 @@ theorem IsPositiveRealPart.basePointsRepresentation_apply_of_mem_eigenspace
     hr.basePointsRepresentation_apply_of_mem_eigenspace_of_finite N hv, map_smul]
 
 /-- Two positive real parts of a semisimple point act equally on every finite-dimensional
-comodule: the eigenspaces of the semisimple point span it. -/
+comodule. -/
 private theorem IsPositiveRealPart.basePointsRepresentation_eq_of_finite (hs : IsSemisimplePoint s)
     (hr : IsPositiveRealPart s r) (hr' : IsPositiveRealPart s r') (M : Type w) [AddCommGroup M]
     [Module ℂ M] [Comodule ℂ H M] [Module.Finite ℂ M] :
     Comodule.basePointsRepresentation (H := H) M r =
-      Comodule.basePointsRepresentation (H := H) M r' := by
-  have hle : ⨆ μ, (Comodule.basePointsRepresentation (H := H) M s).eigenspace μ ≤
-      LinearMap.ker (Comodule.basePointsRepresentation (H := H) M r -
-        Comodule.basePointsRepresentation (H := H) M r') :=
-    iSup_le fun μ v hv ↦ by
-      rw [LinearMap.mem_ker, LinearMap.sub_apply,
-        hr.basePointsRepresentation_apply_of_mem_eigenspace M hv,
-        hr'.basePointsRepresentation_apply_of_mem_eigenspace M hv, sub_self]
-  rwa [Module.End.IsSemisimple.iSup_eigenspace_eq_top hs.isSemisimple_basePointsRepresentation,
-    top_le_iff, LinearMap.ker_eq_top, sub_eq_zero] at hle
+      Comodule.basePointsRepresentation (H := H) M r' :=
+  Submodule.hom_ext_of_iSup_eq_top
+    (Module.End.IsSemisimple.iSup_eigenspace_eq_top hs.isSemisimple_basePointsRepresentation)
+    fun _ _ hv ↦ (hr.basePointsRepresentation_apply_of_mem_eigenspace M hv).trans
+      (hr'.basePointsRepresentation_apply_of_mem_eigenspace M hv).symm
 
-/-- **A semisimple point has at most one positive real part.** The eigenspaces of `s` span every
-finite-dimensional comodule, so they prescribe the action of a positive real part on it, and the
-finite-dimensional comodules separate points. -/
+/-- **A semisimple point has at most one positive real part.** If `s` is semisimple and `r`
+and `r'` are both positive real parts of `s`, then `r = r'`. This fails without semisimplicity: for
+a unipotent point `u ≠ 1`, both `u` and `1` are positive real parts of `u`. -/
 theorem IsPositiveRealPart.unique (hs : IsSemisimplePoint s) (hr : IsPositiveRealPart s r)
     (hr' : IsPositiveRealPart s r') : r = r' := by
   -- Over a field, `H` is a free module.
@@ -177,37 +178,59 @@ theorem IsPositiveRealPart.unique (hs : IsSemisimplePoint s) (hr : IsPositiveRea
   -- The regular comodules of the finite-dimensional subcoalgebras separate points.
   refine Comodule.eq_of_forall_finiteSubcoalgebra_endOfPoint_eq _ _ fun D hD ↦ ?_
   let _ : AddCommGroup D.toRegularSubcomodule := Module.addCommMonoidToAddCommGroup ℂ
-  have : Module.Finite ℂ D.toRegularSubcomodule := by
-    rwa [← Subcoalgebra.toRegularSubcomodule_toSubmodule] at hD
+  -- A subcomodule and its underlying submodule have the same carrier.
+  have : Module.Finite ℂ D.toRegularSubcomodule := D.toRegularSubcomodule_finite
   have h := hr.basePointsRepresentation_eq_of_finite hs hr' D.toRegularSubcomodule
   rw [Comodule.basePointsRepresentation_eq_conj_endOfPoint,
     Comodule.basePointsRepresentation_eq_conj_endOfPoint] at h
   exact (TensorProduct.lid ℂ D.toRegularSubcomodule).conj.injective h
 
+/-- **A positive real part of a semisimple point is semisimple**: it acts by a scalar on each
+eigenspace of the semisimple point. -/
+theorem IsPositiveRealPart.isSemisimplePoint (hr : IsPositiveRealPart s r)
+    (hs : IsSemisimplePoint s) : IsSemisimplePoint r := by
+  rw [isSemisimplePoint_def]
+  intro M
+  rw [isSemisimple_pointsAction_iff_basePointsRepresentation]
+  refine isSemisimple_of_iSup_eigenspace_eq_top (top_unique ?_)
+  -- The eigenspace of `s` at `μ` lies in the eigenspace of `r` at `|μ|`.
+  rw [← Module.End.IsSemisimple.iSup_eigenspace_eq_top
+    (hs.isSemisimple_basePointsRepresentation (M := M))]
+  exact iSup_le fun μ ↦ le_iSup_of_le (‖μ‖ : ℂ) fun v hv ↦
+    Module.End.mem_eigenspace_iff.2 (hr.basePointsRepresentation_apply_of_mem_eigenspace M hv)
+
+/-- **Homomorphisms preserve positive real parts.** A morphism of affine groups, given by a
+bialgebra map `φ` of coordinate algebras, sends a positive real part of `s` to a positive real part
+of the image of `s`. -/
+theorem IsPositiveRealPart.mapDomain {H' : Type w} [Semiring H'] [_root_.HopfAlgebra ℂ H']
+    (hr : IsPositiveRealPart s r) (φ : H' →ₐc[ℂ] H) :
+    IsPositiveRealPart (BialgHom.mapDomain φ s) (BialgHom.mapDomain φ r) := by
+  intro M _ _ _ _ μ v hv
+  let _ : Comodule ℂ H M := Comodule.Corestrict φ.toCoalgHom
+  rw [← Comodule.basePointsRepresentation_corestrict] at hv ⊢
+  exact hr M μ v hv
+
 /-- **Conjugation and positive real parts.** If `r` is a positive real part of `s`, then
 `g r g⁻¹` is a positive real part of `g s g⁻¹`. -/
-theorem IsPositiveRealPart.mul_mul_inv (hr : IsPositiveRealPart s r)
+theorem IsPositiveRealPart.conj (hr : IsPositiveRealPart s r)
     (g : WithConv (H →ₐ[ℂ] ℂ)) : IsPositiveRealPart (g * s * g⁻¹) (g * r * g⁻¹) := by
   intro M _ _ _ _ μ v hv
   set ρ := Comodule.basePointsRepresentation (R := ℂ) (H := H) M
-  have hg (w : M) : ρ g (ρ g⁻¹ w) = w := by
-    rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
-  have hg' (w : M) : ρ g⁻¹ (ρ g w) = w := by
-    rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
   -- The vector `g⁻¹ v` lies in the eigenspace of `s` at `μ`.
   have hv' : ρ g⁻¹ v ∈ (ρ s).eigenspace μ := by
     rw [Module.End.mem_eigenspace_iff] at hv ⊢
     have h := congrArg (ρ g⁻¹) hv
-    simpa only [map_mul, mul_apply_eq_comp, hg', map_smul] using h
+    simpa only [map_mul, mul_apply_eq_comp, Representation.inv_self_apply, map_smul] using h
   rw [map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp,
-    hr.basePointsRepresentation_apply_of_mem_eigenspace M hv', map_smul, hg]
+    hr.basePointsRepresentation_apply_of_mem_eigenspace M hv', map_smul,
+    Representation.self_inv_apply]
 
 /-- **Conjugating a point conjugates its positive real parts.** -/
 @[simp]
-theorem isPositiveRealPart_mul_mul_inv_iff {g : WithConv (H →ₐ[ℂ] ℂ)} :
+theorem isPositiveRealPart_conj_iff {g : WithConv (H →ₐ[ℂ] ℂ)} :
     IsPositiveRealPart (g * s * g⁻¹) (g * r * g⁻¹) ↔ IsPositiveRealPart s r := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.mul_mul_inv g⟩
-  simpa [mul_assoc] using h.mul_mul_inv g⁻¹
+  refine ⟨fun h ↦ ?_, fun h ↦ h.conj g⟩
+  simpa [mul_assoc] using h.conj g⁻¹
 
 /-- The identity point is its own positive real part. -/
 @[simp]
@@ -240,14 +263,10 @@ theorem IsPositiveRealPart.trace_basePointsRepresentation {q : ℝ} (hq₀ : 0 <
     rwa [Comodule.hasEigenvalue_endOfPoint_iff_basePointsRepresentation]
   · -- On the eigenspaces at the eigenvalues of norm `(√q) ^ i`, `r` acts by `(√q) ^ i`.
     have hle : (Comodule.basePointsRepresentation (H := H) M s).normEigenspace (√q ^ i) ≤
-        LinearMap.ker (Comodule.basePointsRepresentation (H := H) M r -
-          ((√q ^ i : ℝ) : ℂ) • LinearMap.id) :=
-      Module.End.normEigenspace_le_iff.2 fun μ hμ w hw ↦ by
-        rw [LinearMap.mem_ker, LinearMap.sub_apply,
-          hr.basePointsRepresentation_apply_of_mem_eigenspace M hw, hμ, LinearMap.smul_apply,
-          LinearMap.id_apply, sub_self]
-    have hv' := hle hv
-    rwa [LinearMap.mem_ker, LinearMap.sub_apply, sub_eq_zero] at hv'
+        (Comodule.basePointsRepresentation (H := H) M r).eigenspace ((√q ^ i : ℝ) : ℂ) :=
+      Module.End.normEigenspace_le_iff.2 fun μ hμ w hw ↦ Module.End.mem_eigenspace_iff.2 (by
+        rw [hr.basePointsRepresentation_apply_of_mem_eigenspace M hw, hμ])
+    exact Module.End.mem_eigenspace_iff.1 (hle hv)
 
 end Semiring
 

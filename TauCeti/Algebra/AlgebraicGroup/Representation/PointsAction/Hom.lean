@@ -95,8 +95,8 @@ theorem map_mem_eigenspace_basePointsRepresentation_iff {f : Hom R H M N}
     f m ∈ (basePointsRepresentation (H := H) N g).eigenspace μ ↔
       m ∈ (basePointsRepresentation (H := H) M g).eigenspace μ := by
   rw [Module.End.eigenspace, Module.End.eigenspace, genEigenspace_eq_comap_of_intertwine
-    (e := f.toLinearMap) hf (f.map_basePointsRepresentation g) μ 1]
-  exact Iff.rfl
+    (e := f.toLinearMap) hf (f.map_basePointsRepresentation g) μ 1,
+    Submodule.mem_comap, coe_toLinearMap]
 
 end Eigenspace
 
