@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.PointProcess.Poisson.Basic
+public import TauCeti.Probability.PointProcess.Poisson.PointProcess
 public import TauCeti.Probability.PointProcess.Temporal.Compensator
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.PointProcess.Poisson.Mecke
-import TauCeti.Probability.PointProcess.Poisson.PointProcess
 import TauCeti.Probability.Process.Predictable.Basic
 
 /-!
@@ -18,7 +17,7 @@ import TauCeti.Probability.Process.Predictable.Basic
 The canonical process under a Poisson law is the basic example: if the canonical process on
 `TemporalPointMeasure E` is a Poisson random measure with intensity `Λ`, then the deterministic
 measure `Λ` is a compensator of the canonical process in its internal history. In particular,
-under the unit-rate marked Poisson law with intensity `dt ⊗ Q(dz)` for s-finite `Q`, the process has
+under the marked Poisson law with intensity `dt ⊗ Q(dz)` for s-finite `Q`, the process has
 stochastic intensity `1` relative to `Q`. The proof applies the Mecke equation: an integrand
 that is predictable for the internal history depends on the path only through its strict past
 `ω.restrict (Iio t ×ˢ univ)`, which is not changed by adding a point at time `t`.
@@ -104,15 +103,6 @@ open Probability
 variable {P₀ : Measure (TemporalPointMeasure E)} {Q : Measure E}
   {𝓕 : Filtration ℝ≥0 (inferInstance : MeasurableSpace (TemporalPointMeasure E))}
 
-/-- The intensity of the canonical Poisson process is finite on compact time cylinders. -/
-theorem Probability.IsPoissonRandomMeasure.measure_prod_univ_lt_top {μ : Measure (ℝ≥0 × E)}
-    (hP₀ : IsPoissonRandomMeasure P₀ (fun ω ↦ (ω : Measure (ℝ≥0 × E))) μ) :
-    ∀ K : Set ℝ≥0, IsCompact K → μ (K ×ˢ univ) < ∞ := by
-  have h : IsPoissonPointProcess P₀ (fun ω ↦ ω.toMarkedPointMeasure.ground) μ.fst := by
-    simpa only [isPoissonPointProcess_iff, MarkedPointMeasure.toMeasure_ground,
-      TemporalPointMeasure.toMeasure_toMarkedPointMeasure, Measure.fst] using hP₀.map measurable_fst
-  exact Measure.isFiniteMeasureOnCompacts_fst_iff.mp h.isFiniteMeasureOnCompacts
-
 /-- For σ-finite `Q`, a measurable density of the Poisson intensity relative to `nnvolume ⊗ Q`
 is a deterministic stochastic intensity of the canonical process in its internal history. -/
 theorem hasStochasticIntensity_of_isPoissonRandomMeasure [SigmaFinite Q]
@@ -121,8 +111,10 @@ theorem hasStochasticIntensity_of_isPoissonRandomMeasure [SigmaFinite Q]
       ((nnvolume.prod Q).withDensity g))
     (h𝓕 : IsInternalHistory 𝓕) :
     HasStochasticIntensity P₀ 𝓕 id Q fun q ↦ g (q.1, q.2.2) := by
+  have hN := hP₀
+  simp_rw [← TemporalPointMeasure.toMeasure_toMarkedPointMeasure] at hN
   refine hasStochasticIntensity_iff.2 ⟨inferInstance, isPredictableIntegrand_of_measurable hg,
-    fun _ ↦ MarkedLocallyFiniteMeasure.mk' _ hP₀.measure_prod_univ_lt_top,
+    fun _ ↦ MarkedLocallyFiniteMeasure.mk' _ hN.measure_prod_univ_lt_top,
     isCompensator_of_isPoissonRandomMeasure (by rwa [MarkedLocallyFiniteMeasure.toMeasure_mk']) h𝓕,
     ae_of_all _ fun _ ↦ ?_⟩
   exact MarkedLocallyFiniteMeasure.toMeasure_mk' _ _
@@ -134,9 +126,11 @@ theorem hasStochasticIntensity_one_of_isPoissonRandomMeasure [SFinite Q]
     (hP₀ : IsPoissonRandomMeasure P₀ (fun ω ↦ (ω : Measure (ℝ≥0 × E))) (nnvolume.prod Q))
     (h𝓕 : IsInternalHistory 𝓕) :
     HasStochasticIntensity P₀ 𝓕 id Q fun _ ↦ 1 := by
+  have hN := hP₀
+  simp_rw [← TemporalPointMeasure.toMeasure_toMarkedPointMeasure] at hN
   have hfin : nnvolume.prod Q (Ioc 0 1 ×ˢ univ) < ∞ :=
     lt_of_le_of_lt (measure_mono (prod_mono Ioc_subset_Icc_self subset_rfl))
-      (hP₀.measure_prod_univ_lt_top _ isCompact_Icc)
+      (hN.measure_prod_univ_lt_top _ isCompact_Icc)
   have : IsFiniteMeasure Q := ⟨by simpa [Measure.nnvolume_prod_Ioc] using hfin⟩
   exact hasStochasticIntensity_of_isPoissonRandomMeasure (Q := Q) (g := fun _ ↦ 1)
     measurable_const (by rwa [withDensity_const, one_smul]) h𝓕
