@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import TauCeti.Analysis.Asymptotics.Sum.Telescoping
+import TauCeti.Analysis.SpecialFunctions.Log.SumLogDiv.Sq
 import TauCeti.NumberTheory.LFunctions.Zeros.Counting.CappedReciprocal
 
 /-!
@@ -60,7 +60,7 @@ theorem sum_div_add_abs_im_sq_le_of_band_le (m : ℂ → ℝ) {S : Finset ℂ} {
           (fun _ _ ↦ by positivity) (fun j _ ↦ hc j)
     _ ≤ _ := by
       rw [← mul_sum]
-      exact (mul_le_mul_of_nonneg_left (sum_range_log_div_add_sq_le hT hN n)
+      exact (mul_le_mul_of_nonneg_left (Real.sum_range_log_div_add_sq_le hT hN n)
         (by positivity : 0 ≤ 2 * B)).trans_eq (by ring)
 
 end TauCeti
