@@ -56,8 +56,14 @@ for `u`, and `u` gains a derivative over itself
   `TauCeti.AssociatedBundle.sobolevGaugeFunction_neg`: `exp 0 = 1` and `exp (-ξ) = (exp ξ)⁻¹`.
 * `TauCeti.AssociatedBundle.continuous_uncurry_sobolevGaugeFunction`: `(ξ, y) ↦ (exp ξ)(y)`
   is continuous.
-* `TauCeti.AssociatedBundle.tendsto_apply_of_tendsto_ofContMDiffSection`: convergence in `H^s` of
-  smooth tensorial one-forms is locally uniform.
+* `TauCeti.AssociatedBundle.tendsto_apply_of_tendsto_ofContMDiffSection`,
+  `TauCeti.AssociatedBundle.tendsto_add_apply_of_tendsto_ofContMDiffSection`: convergence in `H^s`
+  of smooth tensorial one-forms, and of the connections they define, is locally uniform.
+* `TauCeti.AssociatedBundle.exists_seq_tendsto_sobolevGaugeExp`: approximation of a Sobolev gauge
+  transformation `exp ξ` by exponentials of smooth sections.
+* `TauCeti.AssociatedBundle.mem_gaugeGroup_and_mpullback_gaugeMap_eq_of_tendsto_ofContMDiffSection`:
+  a locally uniform limit of gauge transformations, whose transforms of a smooth connection converge
+  in `H^s` to a smooth connection, is a gauge transformation.
 * `TauCeti.AssociatedBundle.mem_gaugeGroup_and_mpullback_gaugeMap_eq_of_sobolevGaugeExp_eq`,
   `mem_gaugeGroup_and_mpullback_gaugeMap_list_prod_eq_of_foldl_sobolevGaugeExp_eq`:
   Sobolev gauge transformations between smooth connections, and composites of them, are smooth.
@@ -277,7 +283,88 @@ theorem tendsto_apply_of_tendsto_ofContMDiffSection (hs : finrank ℝ E < 2 * s)
   rw [Function.comp_apply, hval'] at hlim
   exact hlim.congr fun p ↦ hval' (η p.1) p.2
 
+omit [IG.Boundaryless] in
+/-- **Convergence in `H^s` of connections is locally uniform**, `dim M < 2 s`: if the tensorial
+one-forms `η i` converge to `ζ` in `H^s`, then the values of the connection forms `Θ + η i` at
+tangent vectors of the total space of `P` converge to those of `Θ + ζ`, jointly in the index and
+the tangent vector. -/
+theorem tendsto_add_apply_of_tendsto_ofContMDiffSection (hs : finrank ℝ E < 2 * s)
+    {α : Type*} {l : Filter α} {η : α → adTensorialForms G P I₀ IG 1}
+    {ζ : adTensorialForms G P I₀ IG 1}
+    (h : Tendsto (fun i ↦ B.ofContMDiffSection s (adTensorialOneFormsEquivSection (η i))) l
+      (𝓝 (B.ofContMDiffSection s (adTensorialOneFormsEquivSection ζ))))
+    (v : TangentBundle (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P)) :
+    Tendsto (fun p : α × TangentBundle (𝓘(ℝ, E).prod IG)
+        (ManifoldTotalSpace G P) ↦ (Θ + (η p.1).val).val p.2.proj ![p.2.snd])
+      (l ×ˢ 𝓝 v) (𝓝 ((Θ + ζ.val).val v.proj ![v.snd])) := by
+  have hadd (η : adTensorialForms G P I₀ IG 1)
+      (v : TangentBundle (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P)) :
+      (Θ + η.val).val v.proj ![v.snd] =
+        Θ.tangentBundleMap v + η.val.val v.proj ![v.snd] := by
+    rw [Submodule.coe_add, Pi.add_apply, add_apply, SmoothForm.tangentBundleMap_apply]
+  rw [hadd]
+  exact (((Θ.tangentBundleMap.contMDiff.continuous.tendsto v).comp tendsto_snd).add
+    (tendsto_apply_of_tendsto_ofContMDiffSection B hs h v)).congr fun p ↦ (hadd (η p.1) p.2).symm
+
 /-! ### Regularity of Sobolev gauge transformations -/
+
+/-- **Smooth approximation of a Sobolev gauge transformation `exp ξ`**, `dim M < 2 s`: there are
+smooth sections `X k` of the adjoint bundle, given by their equivariant functions on the total space
+of `P`, such that the gauge functions `exp (X k)` converge locally uniformly to `exp ξ`, and
+`exp (X k) · a k` converges to `exp ξ · a` in `H^s` whenever `a k` converges to `a`. -/
+theorem exists_seq_tendsto_sobolevGaugeExp (hΘ : IsConnectionForm Θ) (hs : finrank ℝ E < 2 * s)
+    (ξ : A.sobolevSpace (s + 1)) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    haveI : T2Space G := IG.t2Space_of_lieGroup ∞
+    ∃ X : ℕ → adTensorialForms G P I₀ IG 0,
+      (∀ y, Tendsto (fun p : ℕ × ManifoldTotalSpace G P ↦
+        mulInvariantExp (I := IG) (G := G) ((X p.1).val.val p.2 0 : GroupLieAlgebra IG G))
+          (atTop ×ˢ 𝓝 y) (𝓝 (sobolevGaugeFunction A (hs.trans (by linarith)) ξ y))) ∧
+      ∀ {a : ℕ → B.sobolevSpace s} {a₀ : B.sobolevSpace s}, Tendsto a atTop (𝓝 a₀) →
+        Tendsto (fun k ↦ (covariantDerivative (F := AdjointModule IG G) Θ).sobolevGaugeExp A B
+          (oneFormAction I₀ IG P (AdjointModule IG G)) hs
+            (A.ofContMDiffSection (s + 1) (adTensorialZeroFormsEquivSection (X k))) (a k)) atTop
+          (𝓝 ((covariantDerivative (F := AdjointModule IG G) Θ).sobolevGaugeExp A B
+            (oneFormAction I₀ IG P (AdjointModule IG G)) hs ξ a₀)) := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
+  have hs' : finrank ℝ E < 2 * (s + 1) := hs.trans (by linarith)
+  obtain ⟨σ, hσ, hσlim⟩ := mem_closure_iff_seq_limit.1 (A.denseRange_ofContMDiffSection (s + 1) ξ)
+  choose ξ' hξ' using fun k ↦ (hσ k)
+  obtain ⟨X, rfl⟩ : ∃ X : ℕ → adTensorialForms G P I₀ IG 0,
+      ξ' = fun k ↦ adTensorialZeroFormsEquivSection (X k) :=
+    ⟨fun k ↦ adTensorialZeroFormsEquivSection.symm (ξ' k), by simp⟩
+  obtain rfl := funext hξ'
+  refine ⟨X, fun y ↦ ?_, fun ha ↦ ?_⟩
+  · exact (((continuous_uncurry_sobolevGaugeFunction A hs').tendsto (ξ, y)).comp
+      ((hσlim.prodMap tendsto_id).mono_right nhds_prod_eq.ge)).congr fun p ↦
+        congrFun (sobolevGaugeFunction_ofContMDiffSection A hs' (X p.1)) p.2
+  · exact (((covariantDerivative (F := AdjointModule IG G) Θ).contDiff_sobolevGaugeExp A B
+      (oneFormAction I₀ IG P (AdjointModule IG G)) hs (n := 0)).continuous.tendsto _).comp
+        (hσlim.prodMk_nhds ha)
+
+/-- **Limits of gauge transformations between smooth connections are smooth.** Let `u i` be gauge
+transformations converging locally uniformly to a function `w` on the total space of `P`,
+`dim M < 2 s`, such that the transforms `Θ + η' i = Φ_{u i}^* (Θ + η)` of a smooth connection
+`Θ + η` converge in `H^s` to a smooth connection `Θ + ζ`. Then `w` belongs to the gauge group and
+`Θ + ζ` is the pullback of `Θ + η` along it. -/
+theorem mem_gaugeGroup_and_mpullback_gaugeMap_eq_of_tendsto_ofContMDiffSection
+    (hΘ : IsConnectionForm Θ) (hs : finrank ℝ E < 2 * s) {α : Type*} {l : Filter α} [l.NeBot]
+    {u : α → ManifoldTotalSpace G P → G} {w : ManifoldTotalSpace G P → G}
+    (hu : ∀ i, u i ∈ gaugeGroup G P I₀ IG)
+    (hw : ∀ y, Tendsto (fun p : α × ManifoldTotalSpace G P ↦ u p.1 p.2) (l ×ˢ 𝓝 y) (𝓝 (w y)))
+    {η ζ : adTensorialForms G P I₀ IG 1} {η' : α → adTensorialForms G P I₀ IG 1}
+    (heq : ∀ i, Θ + (η' i).val = SmoothForm.mpullback (gaugeMap (u i))
+      (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup (hu i))) (Θ + η.val))
+    (h : Tendsto (fun i ↦ B.ofContMDiffSection s (adTensorialOneFormsEquivSection (η' i))) l
+      (𝓝 (B.ofContMDiffSection s (adTensorialOneFormsEquivSection ζ)))) :
+    w ∈ gaugeGroup G P I₀ IG ∧
+      TauCeti.mpullback (F := EG) (𝓘(ℝ, E).prod IG) (𝓘(ℝ, E).prod IG) (gaugeMap w)
+        (Θ + η.val).val = (Θ + ζ.val).val :=
+  (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)
+    ).mem_gaugeGroup_and_mpullback_gaugeMap_eq_of_tendsto (.of_forall hu) hw fun v ↦
+      (tendsto_add_apply_of_tendsto_ofContMDiffSection B hs h v).congr fun p ↦ by
+        rw [heq, SmoothForm.coe_mpullback]
 
 /-- Smooth approximation of a composite of Sobolev gauge transformations `exp ξ₁, …, exp ξₘ`,
 applied to a smooth connection `Θ + η`: gauge transforms `Θ + η'ₖ` of `Θ + η` by elements `uₖ` of
@@ -300,7 +387,6 @@ private theorem exists_seq_smooth (hΘ : IsConnectionForm Θ)
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
   have : T2Space G := IG.t2Space_of_lieGroup ∞
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup IG ∞
-  have hs' : finrank ℝ E < 2 * (s + 1) := hs.trans (by linarith)
   induction L using List.reverseRecOn with
   | nil =>
     refine ⟨fun _ ↦ 1, fun _ ↦ one_mem _, fun _ ↦ η, fun k ↦ ?_, fun y ↦ tendsto_const_nhds,
@@ -309,12 +395,7 @@ private theorem exists_seq_smooth (hΘ : IsConnectionForm Θ)
       (by rw [inv_one, one_smul]) |>.symm
   | append_singleton L ξ ih =>
     obtain ⟨u, hu, η', heq, hulim, hη'⟩ := ih
-    obtain ⟨σ, hσ, hσlim⟩ := mem_closure_iff_seq_limit.1 (A.denseRange_ofContMDiffSection (s + 1) ξ)
-    choose ξ' hξ' using fun k ↦ (hσ k)
-    obtain ⟨X, rfl⟩ : ∃ X : ℕ → adTensorialForms G P I₀ IG 0,
-        ξ' = fun k ↦ adTensorialZeroFormsEquivSection (X k) :=
-      ⟨fun k ↦ adTensorialZeroFormsEquivSection.symm (ξ' k), by simp⟩
-    obtain rfl := funext hξ'
+    obtain ⟨X, hXlim, hX⟩ := exists_seq_tendsto_sobolevGaugeExp A B hΘ hs ξ
     have hexp (k : ℕ) := mulInvariantExp_mem_gaugeGroup (mem_adTensorialForms.1 (X k).property)
     refine ⟨fun k ↦ u k * fun y ↦ mulInvariantExp (I := IG) (G := G)
         ((X k).val.val y 0 : GroupLieAlgebra IG G), fun k ↦ mul_mem (hu k) (hexp k),
@@ -322,14 +403,10 @@ private theorem exists_seq_smooth (hΘ : IsConnectionForm Θ)
     · rw [add_coe_expGaugeTransform, heq k,
         mpullback_gaugeMap_mul (hu k) (contMDiff_of_mem_gaugeGroup (hexp k))]
     · rw [List.map_append, List.prod_append, List.map_singleton, List.prod_singleton]
-      refine (hulim y).mul ((((continuous_uncurry_sobolevGaugeFunction A hs').tendsto (ξ, y)).comp
-        ((hσlim.prodMap tendsto_id).mono_right nhds_prod_eq.ge)).congr fun p ↦ ?_)
-      exact congrFun (sobolevGaugeFunction_ofContMDiffSection A hs' (X p.1)) p.2
+      exact (hulim y).mul (hXlim y)
     · rw [List.foldl_append, List.foldl_cons, List.foldl_nil]
       simp only [← sobolevGaugeExp_ofContMDiffSection_eq_expGaugeTransform A B hΘ hs]
-      exact (((covariantDerivative (F := AdjointModule IG G) Θ).contDiff_sobolevGaugeExp A B
-        (oneFormAction I₀ IG P (AdjointModule IG G)) hs (n := 0)).continuous.tendsto _).comp
-          (hσlim.prodMk_nhds hη')
+      exact hX hη'
 
 /-- **Composites of Sobolev gauge transformations between smooth connections are smooth.** Let
 `ξ₁, …, ξₘ` be sections of the adjoint bundle of class `H^(s + 1)`, `dim M < 2 s`, and apply
@@ -354,20 +431,8 @@ theorem mem_gaugeGroup_and_mpullback_gaugeMap_list_prod_eq_of_foldl_sobolevGauge
   intro h
   obtain ⟨u, hu, η', heq, hulim, hη'⟩ := exists_seq_smooth A B hΘ hs η L
   rw [h] at hη'
-  refine (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)
-    ).mem_gaugeGroup_and_mpullback_gaugeMap_eq_of_tendsto (.of_forall hu) hulim fun v ↦ ?_
-  have hΘv : Tendsto (fun p : ℕ × TangentBundle (𝓘(ℝ, E).prod IG)
-      (ManifoldTotalSpace G P) ↦ Θ.tangentBundleMap p.2) (atTop ×ˢ 𝓝 v)
-        (𝓝 (Θ.tangentBundleMap v)) :=
-    (Θ.tangentBundleMap.contMDiff.continuous.tendsto v).comp tendsto_snd
-  have hadd (η : adTensorialForms G P I₀ IG 1)
-      (v : TangentBundle (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P)) :
-      (Θ + η.val).val v.proj ![v.snd] =
-        Θ.tangentBundleMap v + η.val.val v.proj ![v.snd] := by
-    rw [Submodule.coe_add, Pi.add_apply, add_apply, SmoothForm.tangentBundleMap_apply]
-  rw [hadd]
-  refine (hΘv.add (tendsto_apply_of_tendsto_ofContMDiffSection B hs hη' v)).congr fun p ↦ ?_
-  rw [← hadd, heq, SmoothForm.coe_mpullback]
+  exact mem_gaugeGroup_and_mpullback_gaugeMap_eq_of_tendsto_ofContMDiffSection B hΘ hs hu hulim heq
+    hη'
 
 /-- **A Sobolev gauge transformation between smooth connections is smooth.** Let `ξ` be a section of
 the adjoint bundle of class `H^(s + 1)`, `dim M < 2 s`, such that `exp(ξ)` transforms the smooth

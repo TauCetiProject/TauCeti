@@ -75,8 +75,14 @@ subsingleton or the local homology of `M` vanishes). If instead `‖g z - f z‖
   in any open neighbourhood isolating `x` in its fibre.
 * `TauCeti.HomologicalOrientation.localIndex_congr`: maps agreeing near `x` have the same local
   index at `x`.
+* `TauCeti.HomologicalOrientation.localIndex_eq_of_homotopy`: maps joined by a homotopy taking the
+  value at `x` only at `x` have the same local index at `x`.
 * `TauCeti.HomologicalOrientation.localIndex_comap`: the local index is natural under open
   embeddings of the source and target, with the pulled-back orientations.
+* `TauCeti.HomologicalOrientation.localIndex_comap_opens`: the local index of a map defined on an
+  open subset is unchanged by restriction to a smaller one.
+* `TauCeti.HomologicalOrientation.localHomologyMap_codRestrict_localOrientationEquiv_symm`: the
+  local index read through open subsets of the source and the target.
 * `TauCeti.HomologicalOrientation.comap_eq_iff_localIndex_eq_one`: an open embedding pulls the
   target orientation back to the source orientation if and only if it has local index `1`
   everywhere in the model dimension.
@@ -306,6 +312,19 @@ theorem localIndex_eq_iff_of_preimage_subset (hF : finrank ℝ F = n) (f : C(M, 
   -- `f.comp ⟨Subtype.val, _⟩` is `f.restrict univ` by definition.
   rfl
 
+/-- **Homotopy invariance of the local index.** If `f` and `g` send `x` to `y` and are joined by a
+homotopy that takes the value `y` only at `x`, they have the same local index at `x`. -/
+theorem localIndex_eq_of_homotopy (hF : finrank ℝ F = n) {f g : C(M, N)} (H : f.Homotopy g)
+    {x : M} {y : N} (hf : f x = y) (hg : g x = y) (hH : ∀ t z, z ≠ x → H (t, z) ≠ y) :
+    o.localIndex o' f x = o.localIndex o' g x := by
+  have hfx : f ⁻¹' {y} ⊆ {x} := fun z hz ↦
+    by_contra fun h ↦ hH 0 z h ((H.apply_zero z).trans hz)
+  have hgx : g ⁻¹' {y} ⊆ {x} := fun z hz ↦
+    by_contra fun h ↦ hH 1 z h ((H.apply_one z).trans hz)
+  rw [o.localIndex_eq_iff_of_preimage_subset o' hF f hf hfx,
+    localHomologyMap_eq_of_homotopy _ H (fun t z hz ↦ hH t z hz) hfx hgx n]
+  exact (o.localIndex_eq_iff_of_preimage_subset o' hF g hg hgx).1 rfl
+
 /-- **The local index only depends on the orientations at the point and its image**: if `o` and
 `p` agree at `x`, and `o'` and `p'` agree at `f x`, the two local indices of `f` at `x` agree. The
 orientations `p` and `p'` may be read in other model spaces. -/
@@ -460,6 +479,50 @@ theorem localIndex_comap (hF : finrank ℝ F = n) {U V : Type} [TopologicalSpace
     rw [(o.comap hj).localIndex_of_frequently_eq (o'.comap hk) f hf,
       o.localIndex_of_frequently_eq o' g hg]
 
+/-- **The local index of a map of an open subset, restricted further.** Let `f` be defined on an
+open subset `U` of `M`, and let `i : W → U` lift an open embedding `j : W → M`. The local index of
+`f ∘ i` at `w` is that of `f` at `i w`, for the orientations of `W` and `U` pulled back from
+`M`. -/
+theorem localIndex_comap_opens (hF : finrank ℝ F = n) {W : Type} [TopologicalSpace W]
+    [T2Space W] [ChartedSpace E W] {j : W → M} (hj : IsOpenEmbedding j)
+    {U : TopologicalSpace.Opens M} {i : C(W, U)} (hi : ∀ w, (i w : M) = j w) {f : C(U, N)}
+    {f' : C(W, N)} (hf : ∀ w, f (i w) = f' w) (w : W) :
+    (o.comap hj).localIndex o' f' w = (o.comap U.isOpenEmbedding').localIndex o' f (i w) := by
+  have hio : IsOpenEmbedding i :=
+    (IsOpenEmbedding.of_comp_iff i U.isOpenEmbedding').1 ((funext hi : _ ∘ i = j) ▸ hj)
+  have h := (o.comap U.isOpenEmbedding').localIndex_comap o' hF hio IsOpenEmbedding.id (f := f')
+    (g := f) (x := w) (.of_forall hf)
+  rwa [comap_id, comap_comap_of_comp_eq _ _ hio hj (funext hi)] at h
+
+/-- **The local index through open subsets of the source and the target.** Let `φ : U → V` be the
+map given by `f` between an open neighbourhood `U` of `x` and an open neighbourhood `V` of `f x`,
+and suppose that `U` meets the fibre of `f` through `f x` only in `x`. Then `φ` carries the local
+orientation `o x`, read in `U` through excision, to the local index times the local orientation
+`o' (f x)`, read in `V`. -/
+theorem localHomologyMap_codRestrict_localOrientationEquiv_symm (f : C(M, N)) {x : M} {U : Set M}
+    (hUo : IsOpen U) (hx : x ∈ U) {V : Set N} (hVo : IsOpen V) (hxV : f x ∈ V) {φ : C(U, V)}
+    (hφ : ∀ z, (φ z : N) = f z) (h : φ ⁻¹' {⟨f x, hxV⟩} ⊆ {⟨x, hx⟩}) :
+    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) φ (S := {⟨x, hx⟩}) (T := {⟨f x, hxV⟩}) h n
+        ((hUo.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨x, hx⟩ n).symm (o x)).val =
+      o.localIndex o' f x •
+        ((hVo.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨f x, hxV⟩ n).symm
+          (o' (f x))).val := by
+  have hU : ∀ z ∈ U, f z = f x → z = x := fun z hz hfz ↦
+    congrArg Subtype.val (h (Subtype.ext ((hφ ⟨z, hz⟩).trans hfz) : φ ⟨z, hz⟩ = ⟨f x, hxV⟩))
+  have hval : (ContinuousMap.mk (Subtype.val : V → N)) ⁻¹' {f x} ⊆ {⟨f x, hxV⟩} :=
+    fun z hz ↦ Subtype.ext hz
+  have hfφ : (ContinuousMap.mk (Subtype.val : V → N)).comp φ = f.restrict U :=
+    ContinuousMap.ext hφ
+  -- The excision isomorphism of `V` is injective, and it turns `φ` into the restriction of `f`.
+  refine (ConcreteCategory.bijective_of_isIso (localHomologyIsoOfIsOpenEmbedding
+    (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) hVo.isOpenEmbedding_subtypeVal
+    ⟨f x, hxV⟩ n).hom).1 ?_
+  rw [localHomologyIsoOfIsOpenEmbedding_hom, map_zsmul, ← ConcreteCategory.comp_apply,
+    localHomologyMap_comp,
+    hVo.isOpenEmbedding_subtypeVal.localHomologyMap_localOrientationEquiv_symm ⟨f x, hxV⟩ _ hval]
+  exact (ConcreteCategory.congr_hom (localHomologyMap_congr _ hfφ _ n) _).trans
+    (o.localHomologyMap_restrict_localOrientationEquiv_symm o' f rfl hUo hx hU)
+
 /-- **The chain rule for local indices.** If `f x` is isolated in its fibre under `g`, the local
 index of `g ∘ f` at `x` is the product of the local index of `g` at `f x` and that of `f` at `x`.
 When `x` is not isolated in its fibre under `f`, neither is it under `g ∘ f`, and both sides
@@ -486,27 +549,13 @@ theorem localIndex_comp {P G : Type} [TopologicalSpace P] [T2Space P] [NormedAdd
     ⟨fun z ↦ ⟨f z, z.property.2⟩, (f.continuous.comp continuous_subtypeVal).subtype_mk _⟩
   have hφ : φ ⁻¹' {⟨f x, hxV⟩} ⊆ {⟨x, hxU⟩} := fun z hz ↦
     Subtype.ext (hfU z z.property (congrArg Subtype.val hz))
-  have hval : (ContinuousMap.mk (Subtype.val : V → N)) ⁻¹' {f x} ⊆ {⟨f x, hxV⟩} :=
-    fun z hz ↦ Subtype.ext hz
   have hgV : g.restrict V ⁻¹' {g (f x)} ⊆ {⟨f x, hxV⟩} := fun z hz ↦
     Subtype.ext (hV z z.property hz)
-  have hfφ : (ContinuousMap.mk (Subtype.val : V → N)).comp φ = f.restrict U :=
-    ContinuousMap.ext fun _ ↦ rfl
   have hgφ : (g.comp f).restrict U = (g.restrict V).comp φ := ContinuousMap.ext fun _ ↦ rfl
-  set c := (hUo.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨x, hxU⟩ n).symm (o x)
-  set c' := (hVo.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨f x, hxV⟩ n).symm (o' (f x))
   -- `φ` carries the local orientation of `U` at `x` to the local index of `f` times that of `V`
-  -- at `f x`, as the excision isomorphism of `V` shows.
-  have hc : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) φ hφ n c.val =
-      o.localIndex o' f x • c'.val := by
-    refine (ConcreteCategory.bijective_of_isIso (localHomologyIsoOfIsOpenEmbedding
-      (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) hVo.isOpenEmbedding_subtypeVal
-      ⟨f x, hxV⟩ n).hom).1 ?_
-    rw [localHomologyIsoOfIsOpenEmbedding_hom, map_zsmul, ← ConcreteCategory.comp_apply,
-      localHomologyMap_comp,
-      hVo.isOpenEmbedding_subtypeVal.localHomologyMap_localOrientationEquiv_symm ⟨f x, hxV⟩ _ hval]
-    exact (ConcreteCategory.congr_hom (localHomologyMap_congr _ hfφ _ n) _).trans
-      (o.localHomologyMap_restrict_localOrientationEquiv_symm o' f rfl hUo hxU hfU)
+  -- at `f x`.
+  have hc := o.localHomologyMap_codRestrict_localOrientationEquiv_symm o' f hUo hxU hVo hxV
+    (φ := φ) (fun _ ↦ rfl) hφ
   rw [o.localIndex_eq_iff o'' hG (g.comp f) (y := g (f x)) rfl hUo hxU hgfU]
   refine (ConcreteCategory.congr_hom (localHomologyMap_congr _ hgφ _ n) _).trans ?_
   rw [← localHomologyMap_comp _ φ (g.restrict V) hφ hgV, ConcreteCategory.comp_apply, hc,
@@ -824,8 +873,7 @@ theorem comap_apply_eq_of_localHomologyMap_chart_sub (hE : finrank ℝ E = n) {M
     (o.comap hj) ⟨z, hz⟩ = (oM.comap V.isOpenEmbedding') ⟨z, hz⟩ := by
   let W : TopologicalSpace.Opens M := ⟨φ.source, φ.open_source⟩
   let incl : V → W := fun x ↦ ⟨x.val, hVφ x.property⟩
-  have hincl : IsOpenEmbedding incl :=
-    (IsOpenEmbedding.of_comp_iff _ W.isOpenEmbedding').1 V.isOpenEmbedding'
+  have hincl : Continuous incl := continuous_subtypeVal.subtype_mk _
   -- The translated chart `τ` on the source of `φ` has local index `1` at `z` for `oM`, by `hφ`, ...
   let τ : C(W, E) := ⟨fun x ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩
   have hτ : (oM.comap W.isOpenEmbedding').localIndex o τ ⟨z, hVφ hz⟩ = 1 := by
@@ -834,12 +882,10 @@ theorem comap_apply_eq_of_localHomologyMap_chart_sub (hE : finrank ℝ E = n) {M
       one_smul, comap_apply]
     exact hφ
   -- ... so does its restriction to `V`, for the orientation of `V` restricted from `oM` ...
-  let τV : C(V, E) := τ.comp ⟨incl, hincl.continuous⟩
-  have hτV : (oM.comap V.isOpenEmbedding').localIndex o τV ⟨z, hz⟩ = 1 := by
-    have h := (oM.comap W.isOpenEmbedding').localIndex_comap o hE hincl IsOpenEmbedding.id
-      (f := τV) (g := τ) (x := ⟨z, hz⟩) (.of_forall fun _ ↦ rfl)
-    rw [comap_comap, comap_id, comap_congr _ _ V.isOpenEmbedding' rfl] at h
-    exact h.trans hτ
+  let τV : C(V, E) := τ.comp ⟨incl, hincl⟩
+  have hτV : (oM.comap V.isOpenEmbedding').localIndex o τV ⟨z, hz⟩ = 1 :=
+    (oM.localIndex_comap_opens o hE V.isOpenEmbedding' (i := ⟨incl, hincl⟩) (fun _ ↦ rfl) (f := τ)
+      (fun _ ↦ rfl) ⟨z, hz⟩).trans hτ
   -- ... and for the orientation pulled back along `φ`, since translations preserve orientation.
   have hτj : (o.comap hj).localIndex o τV ⟨z, hz⟩ = 1 := by
     have h := o.localIndex_comap o hE hj IsOpenEmbedding.id (f := τV)

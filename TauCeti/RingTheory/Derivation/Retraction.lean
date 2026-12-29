@@ -80,7 +80,7 @@ theorem extendOfRetraction_algebraMap
 
 /-- A retraction of Kähler base change gives simultaneous lifts, linear over `S` in the
 derivation. Taking `N = S` gives lifts on affine charts for the Katz–Oda construction
-(1968, §3, as cited in the Gauss–Manin roadmap §3.3). See also Katz, *Nilpotent connections
+(1968, §3). See also Katz, *Nilpotent connections
 and the monodromy theorem* (1970), §3.4, pp. 184–185, for the local choice of lifts. -/
 theorem _root_.TauCeti.Derivation.exists_linear_extend_of_retraction
     {ρ : Ω[S⁄k] →ₗ[S] S ⊗[R] Ω[R⁄k]}

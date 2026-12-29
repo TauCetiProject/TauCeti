@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.BaseChange
-public import TauCeti.Algebra.Group.FreeAbelianCharacter
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
 
 /-!
 # Base change of split-torus points
@@ -24,6 +24,10 @@ by `freeAbelianCharEquiv`. The pointwise API reads a base-changed point on the s
 coordinate characters `1 ⊗ single (ofAdd (single i 1)) 1`, records the inverse evaluation,
 and gives the finite-rank specialization.
 
+More generally, let `H` be a `k`-bialgebra with an isomorphism `e` of `K ⊗[k] H` with the group
+algebra `K[Multiplicative (σ →₀ ℤ)]`, for instance the coordinate ring of a torus split by `K`.
+Then the points of `H` in a commutative `K`-algebra `A` are again the families `σ → Aˣ`.
+
 ## Main declarations
 
 * `TauCeti.SplitTorus.baseChangePointsMulEquiv`: the multiplicative equivalence from
@@ -32,6 +36,11 @@ and gives the finite-rank specialization.
   the base-changed standard coordinate generator.
 * `TauCeti.SplitTorus.baseChangePointsMulEquiv_symm_apply_single_one`: the inverse equivalence
   takes each standard coordinate generator to the chosen coordinate.
+* `TauCeti.SplitTorus.pointsMulEquivOfSplitting`: the coordinates `σ → Aˣ` of the `A`-points of `H`
+  that a splitting of `H` over `K` defines.
+* `TauCeti.SplitTorus.pointsMulEquivOfSplitting_mapValue`: these coordinates are natural in the
+  `K`-algebra `A`.
+
 ## References
 
 The base-change step is Tau Ceti's `DiagonalizableGroup.baseChangePointsMulEquiv`, and the
@@ -104,6 +113,46 @@ noncomputable example (n : ℕ) :
     WithConv (K ⊗[k] MonoidAlgebra k (Multiplicative (Fin n →₀ ℤ)) →ₐ[K] A) ≃*
       (Fin n → Aˣ) :=
   baseChangePointsMulEquiv
+
+section Splitting
+
+variable {H B : Type*} [Semiring H] [Bialgebra k H] [CommSemiring B] [Algebra K B] [Algebra k B]
+  [IsScalarTower k K B] (e : MonoidAlgebra K (Multiplicative (σ →₀ ℤ)) ≃ₐc[K] K ⊗[k] H)
+
+variable (A) in
+/-- A splitting of `G = Spec H` over `K`, that is, an isomorphism `e` of `G_K` with the split torus
+`𝔾ₘ^σ`, identifies the points of `G` in a `K`-algebra `A` with the families of units of `A`. -/
+noncomputable def pointsMulEquivOfSplitting : WithConv (H →ₐ[k] A) ≃* (σ → Aˣ) :=
+  (AlgHom.baseChangePointsMulEquiv (K := K)).trans (e.mapDomainMulEquiv.trans pointsMulEquiv)
+
+/-- The `i`-th coordinate of a point is the value of its `K`-linear extension at the character of
+`G_K` that corresponds to the `i`-th standard generator. -/
+@[simp]
+theorem pointsMulEquivOfSplitting_apply_coe (x : WithConv (H →ₐ[k] A)) (i : σ) :
+    (pointsMulEquivOfSplitting A e x i : A) =
+      AlgHom.liftEquiv k K H A x.ofConv
+        (e (MonoidAlgebra.single (Multiplicative.ofAdd (Finsupp.single i 1)) 1)) := by
+  simp [pointsMulEquivOfSplitting]
+
+/-- The point with coordinates `c` takes at `h` the value of the point `c` of the split torus at the
+element that corresponds to `1 ⊗ h`. -/
+@[simp]
+theorem pointsMulEquivOfSplitting_symm_apply_apply (c : σ → Aˣ) (h : H) :
+    ((pointsMulEquivOfSplitting A e).symm c).ofConv h =
+      ((pointsMulEquiv (R := K)).symm c).ofConv (e.symm (1 ⊗ₜ[k] h)) := by
+  simp [pointsMulEquivOfSplitting]
+
+/-- The coordinates of a point are natural in the `K`-algebra. -/
+theorem pointsMulEquivOfSplitting_mapValue (φ : A →ₐ[K] B) (x : WithConv (H →ₐ[k] A)) (i : σ) :
+    pointsMulEquivOfSplitting B e (AlgHom.mapValue (φ.restrictScalars k) x) i =
+      Units.map (φ : A →* B) (pointsMulEquivOfSplitting A e x i) := by
+  simp only [pointsMulEquivOfSplitting, MulEquiv.trans_apply,
+    ← AlgHom.mapValue_baseChangePointsMulEquiv]
+  rw [BialgEquiv.mapDomainMulEquiv_apply, BialgHom.mapDomain_mapValue_apply,
+    pointsMulEquiv_mapValue]
+  simp
+
+end Splitting
 
 end SplitTorus
 
