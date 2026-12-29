@@ -102,10 +102,12 @@ def torsionFreePointsEquiv :
     (TorsionFreeQuotient 𝐏[k, H] φ hφ (q.comp i) →ₐ[k] A) ≃
       {Θ : ExcursionFamily 𝐏[k, H] φ hφ q A // Θ.IsCondensed} :=
   have : Module.Flat k K := IsLocalization.flat K k⁰
+  have hA : Function.Injective (Algebra.TensorProduct.includeRight : A →ₐ[k] K ⊗[k] A) := by
+    rw [show ⇑Algebra.TensorProduct.includeRight = TensorProduct.mk k K A 1 from
+      funext fun a ↦ by rw [Algebra.TensorProduct.includeRight_apply, TensorProduct.mk_apply]]
+    exact Module.IsTorsionFree.mk_one_injective_of_isFractionRing K
   ((scalarTorsionQuotientPointsEquiv A).trans ExcursionFamily.homEquiv).trans
-    (h.excursionFamilyRestrictEquiv hq hl hl1
-      (by simpa [Function.Injective] using
-        Module.IsTorsionFree.mk_one_injective_of_isFractionRing (R := k) K (N := A))).symm
+    (h.excursionFamilyRestrictEquiv hq hl hl1 hA).symm
 
 /-- The condensed family `Θ` is the one of the point `χ` if its restriction to `D` is the excursion
 family of `χ`. -/

@@ -207,7 +207,8 @@ theorem InvariantWordAlgebra.ExcursionFamily.isCondensed_ofCocycle [IsTopologica
       (points_map_left _ φ hφ (p γ) _).symm.trans <|
         (congrArg SemidirectProduct.left (congrFun (hp γ) i)).trans (c.left_toSemidirectHom (γ i))
     rw [genericTuple_left] at h'
-    simpa [y, e, HopfAlgebra.univTuple_ofConv] using congr(($h').ofConv h)
+    simpa only [y, e, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
+      HopfAlgebra.univTuple_ofConv] using congr(($h').ofConv h)
   have hyc : IsCondensedFamily (R := k) fun γ ↦ toConv (y γ) := by
     refine (isCondensedFamily_iff_of_adjoin_eq_top
       (s := ⋃ i, Set.range (PiTensorProduct.singleAlgHom (R := k) (A := fun _ : Fin n ↦ H) i))
@@ -220,7 +221,7 @@ theorem InvariantWordAlgebra.ExcursionFamily.isCondensed_ofCocycle [IsTopologica
   have hf (γ : Fin n → Γ) : (ofCocycle (hφ := hφ) c).toAlgHom n f γ =
       y γ (e (f.val _ (genericTuple φ hφ (q ∘ γ)))) := by
     rw [ofCocycle_apply, ← hp γ, ← (mem_invariants.1 f.property).1]
-    simp [y]
+    simp only [y, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.symm_apply_apply]
   have hqn : IsLocallyConstant fun γ : Fin n → Γ ↦ q ∘ γ :=
     -- By definition, the value of this `unflip` at `γ` is `q ∘ γ`.
     (LocallyConstant.unflip fun i ↦

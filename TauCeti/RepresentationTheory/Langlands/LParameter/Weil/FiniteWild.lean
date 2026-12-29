@@ -170,9 +170,8 @@ theorem isDiscretization_weilDiscretization_quotient
     QuotientGroup.map_mk _ _ _ _ x
   refine ⟨.of_comp (g := QuotientGroup.mk) ?_, fun S c ↦ ?_⟩
   · rw [show i ∘ QuotientGroup.mk = QuotientGroup.mk ∘ toWeil Δ from funext hi]
-    -- By definition, `W_K / N` is the quotient by this setoid, with the quotient topology.
-    let _ : Setoid (WeilGroup K) := QuotientGroup.leftRel N
-    exact (denseRange_toWeil_of_eq_closure hφ hτ hΔ).quotient
+    exact QuotientGroup.mk_surjective.denseRange.comp
+      (denseRange_toWeil_of_eq_closure hφ hτ hΔ) QuotientGroup.continuous_mk
   have hη : IsOpen (((ρ'.comp q).comp (π : WeilGroup K →* WeilGroup K ⧸ N)).ker :
       Set (WeilGroup K)) := by
     rw [← MonoidHom.comap_ker]

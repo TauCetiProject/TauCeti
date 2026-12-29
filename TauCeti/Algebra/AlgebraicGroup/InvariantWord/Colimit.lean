@@ -234,9 +234,9 @@ theorem cocycleInvariantsMap_apply_eq (f : Δ →* Δ') (h : η'.comp f = η)
     (cocycleInvariantsMap N φ hφ f h F).val R c = F.val R c' :=
   congrArg (F.val R) (CrossedCocycle.ext fun δ ↦ by rw [CrossedCocycle.comapOfEq_apply, hc])
 
-/-- The evaluation at the universal crossed cocycle carries the pullback of invariant functions along
-the restriction of crossed cocycles to the homomorphism `TauCeti.crossedCocycleFunctor.comapHom` of
-the corepresenting algebras. -/
+/-- The evaluation at the universal crossed cocycle carries the pullback of invariant functions
+along the restriction of crossed cocycles to the homomorphism
+`TauCeti.crossedCocycleFunctor.comapHom` of the corepresenting algebras. -/
 theorem evalUniversal_cocycleInvariantsMap {A A' : CommAlgCat.{a} k}
     (e : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η)
       fun _ _ f δ n ↦ hφ f (η δ) n).CorepresentableBy A)
