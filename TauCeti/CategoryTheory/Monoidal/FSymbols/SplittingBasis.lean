@@ -1,0 +1,264 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.Extraction
+
+/-!
+# Splitting bases and the splitting matrix
+
+Let `φ` be a fusion basis of a split simple family `S` in a monoidal `R`-linear category, with
+F-symbols `F^{abc}_d`. The composition pairing of `S c ⟶ S a ⊗ S b` with `S a ⊗ S b ⟶ S c` is
+perfect, so the bases `φ^{ab→c}` have dual bases `ψ^{ab→c}` of the *splitting spaces*
+`S c ⟶ S a ⊗ S b`. Two families are built from them:
+
+* the *left splitting family* `ψ^{ec→d}_j ≫ (ψ^{ab→e}_i ▷ S c)` of morphisms
+  `S d ⟶ (S a ⊗ S b) ⊗ S c`, and
+* the *right splitting family* `ψ^{af→d}_l ≫ (S a ◁ ψ^{bc→f}_k)` of morphisms
+  `S d ⟶ S a ⊗ (S b ⊗ S c)`.
+
+They are the bases dual to the left and right families of `φ`. The associator carries the left
+splitting family to combinations of the right splitting family, with a unique matrix of
+coefficients, the *splitting matrix*. It is the transpose `((F^{abc}_d)⁻¹)ᵀ` of the inverse
+F-matrix, and in general not `F^{abc}_d` itself. So a table of associativity matrices recorded in
+splitting bases gives the F-symbols through the inverse transpose.
+
+## Main definitions
+
+* `TauCeti.FusionBasis.splittingBasis`: the basis of `S c ⟶ S a ⊗ S b` dual to `φ.basis a b c`.
+* `TauCeti.FusionBasis.splittingLeft`, `TauCeti.FusionBasis.splittingRight`: the left and right
+  splitting families, and `TauCeti.FusionBasis.splittingLeftBasis`,
+  `TauCeti.FusionBasis.splittingRightBasis`: the bases they form.
+
+## Main results
+
+* `TauCeti.FusionBasis.splittingLeft_comp_left` and
+  `TauCeti.FusionBasis.splittingRight_comp_right`: the splitting families are dual to the left and
+  right families.
+* `TauCeti.FusionBasis.splittingLeft_comp_associator` and
+  `TauCeti.FusionBasis.splittingRight_comp_associator_inv`: the splitting families in terms of each
+  other, with coefficients the inverse F-matrix and the F-matrix.
+* `TauCeti.FusionBasis.existsUnique_splittingMatrix`: the splitting matrix is unique, and
+  `TauCeti.FusionBasis.eq_transpose_Finv_of_splittingLeft_comp_associator` identifies it.
+* `TauCeti.FusionBasis.fSymbols_F_eq_transpose`: the F-matrix is the transpose of the inverse of
+  the splitting matrix.
+* `TauCeti.FusionBasis.eq_fSymbols_of_splittingLeft_comp_associator`: F-symbols whose inverse
+  transposes are the splitting matrices are the extracted F-symbols.
+
+## References
+
+* A. Kitaev, *Anyons in an exactly solved model and beyond*, Ann. Physics 321 (2006),
+  Appendix E, §E.1, for the splitting spaces and the associativity matrices of a fusion category.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
+
+universe w v u u'
+
+namespace TauCeti
+
+namespace FusionBasis
+
+variable {R : Type w} [CommSemiring R]
+variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear R C] [MonoidalCategory C]
+variable [HasFiniteBiproducts C]
+variable {ι : Type u'} {S : ι → C} {N : FusionRules ι} (φ : FusionBasis R S N)
+variable (hS : IsSplitSimpleFamily R S)
+
+/-- The **splitting basis** `ψ^{ab→c}` of `S c ⟶ S a ⊗ S b`, dual to the fusion basis `φ^{ab→c}`
+of `S a ⊗ S b ⟶ S c` under composition. -/
+def splittingBasis (a b c : ι) : Module.Basis (Fin (N.N a b c)) R (S c ⟶ S a ⊗ S b) :=
+  (hS.exists_homToDual c (S a ⊗ S b) (φ.basis a b c)).choose
+
+/-- The splitting basis is dual to the fusion basis. -/
+@[reassoc (attr := simp)]
+theorem splittingBasis_comp_basis (a b c : ι) (i j : Fin (N.N a b c)) :
+    φ.splittingBasis hS a b c i ≫ φ.basis a b c j = if i = j then 𝟙 (S c) else 0 :=
+  (hS.exists_homToDual c (S a ⊗ S b) (φ.basis a b c)).choose_spec i j
+
+/-- A family dual to the fusion basis is the splitting basis. -/
+theorem eq_splittingBasis {a b c : ι} {ψ : Fin (N.N a b c) → (S c ⟶ S a ⊗ S b)}
+    (h : ∀ i j, ψ i ≫ φ.basis a b c j = if i = j then 𝟙 (S c) else 0) :
+    ψ = φ.splittingBasis hS a b c :=
+  funext fun i ↦ hS.hom_ext_of_basis (φ.basis a b c) fun j ↦ by
+    rw [h, splittingBasis_comp_basis]
+
+section Families
+
+/-- The **left splitting family** `ψ^{ec→d}_j ≫ (ψ^{ab→e}_i ▷ S c)` of morphisms
+`S d ⟶ (S a ⊗ S b) ⊗ S c`, indexed by the row indices `(e, i, j)` of the F-matrix. -/
+def splittingLeft (a b c d : ι) (x : N.Left a b c d) : S d ⟶ (S a ⊗ S b) ⊗ S c :=
+  φ.splittingBasis hS x.1 c d x.2.2 ≫ (φ.splittingBasis hS a b x.1 x.2.1 ▷ S c)
+
+@[simp]
+theorem splittingLeft_mk (a b c d e : ι) (i : Fin (N.N a b e)) (j : Fin (N.N e c d)) :
+    φ.splittingLeft hS a b c d ⟨e, i, j⟩ =
+      φ.splittingBasis hS e c d j ≫ (φ.splittingBasis hS a b e i ▷ S c) := (rfl)
+
+/-- The **right splitting family** `ψ^{af→d}_l ≫ (S a ◁ ψ^{bc→f}_k)` of morphisms
+`S d ⟶ S a ⊗ (S b ⊗ S c)`, indexed by the column indices `(f, k, l)` of the F-matrix. -/
+def splittingRight (a b c d : ι) (y : N.Right a b c d) : S d ⟶ S a ⊗ (S b ⊗ S c) :=
+  φ.splittingBasis hS a y.1 d y.2.2 ≫ (S a ◁ φ.splittingBasis hS b c y.1 y.2.1)
+
+@[simp]
+theorem splittingRight_mk (a b c d f : ι) (k : Fin (N.N b c f)) (l : Fin (N.N a f d)) :
+    φ.splittingRight hS a b c d ⟨f, k, l⟩ =
+      φ.splittingBasis hS a f d l ≫ (S a ◁ φ.splittingBasis hS b c f k) := (rfl)
+
+variable [MonoidalPreadditive C]
+
+/-- The left splitting family is dual to the left family. -/
+@[reassoc]
+theorem splittingLeft_comp_left [DecidableEq ι] (a b c d : ι) (x x' : N.Left a b c d) :
+    φ.splittingLeft hS a b c d x ≫ φ.left a b c d x' = if x = x' then 𝟙 (S d) else 0 := by
+  obtain ⟨e, i, j⟩ := x
+  obtain ⟨e', i', j'⟩ := x'
+  rw [splittingLeft_mk, left_mk, Category.assoc, ← comp_whiskerRight_assoc]
+  obtain rfl | he := eq_or_ne e e'
+  · obtain rfl | hi := eq_or_ne i i'
+    · simp
+    · simp [hi]
+  · rw [hS.homOrthogonal.eq_zero he (φ.splittingBasis hS a b e i ≫ φ.basis a b e' i')]
+    simp [he]
+
+/-- The right splitting family is dual to the right family. -/
+@[reassoc]
+theorem splittingRight_comp_right [DecidableEq ι] (a b c d : ι) (y y' : N.Right a b c d) :
+    φ.splittingRight hS a b c d y ≫ φ.right a b c d y' = if y = y' then 𝟙 (S d) else 0 := by
+  obtain ⟨f, k, l⟩ := y
+  obtain ⟨f', k', l'⟩ := y'
+  rw [splittingRight_mk, right_mk, Category.assoc, ← whiskerLeft_comp_assoc]
+  obtain rfl | hf := eq_or_ne f f'
+  · obtain rfl | hk := eq_or_ne k k'
+    · simp
+    · simp [hk]
+  · rw [hS.homOrthogonal.eq_zero hf (φ.splittingBasis hS b c f k ≫ φ.basis b c f' k')]
+    simp [hf]
+
+variable [MonoidalLinear R C] [Fintype ι]
+
+open scoped Classical in
+/-- The left splitting family is a basis of `S d ⟶ (S a ⊗ S b) ⊗ S c`, the dual basis of
+`TauCeti.FusionBasis.leftBasis`. -/
+def splittingLeftBasis (a b c d : ι) :
+    Module.Basis (N.Left a b c d) R (S d ⟶ (S a ⊗ S b) ⊗ S c) :=
+  (hS.exists_homToDual d _ (φ.leftBasis hS a b c d)).choose
+
+@[simp]
+theorem coe_splittingLeftBasis (a b c d : ι) :
+    ⇑(φ.splittingLeftBasis hS a b c d) = φ.splittingLeft hS a b c d := by
+  classical
+  refine funext fun x ↦ hS.hom_ext_of_basis (φ.leftBasis hS a b c d) fun x' ↦ ?_
+  rw [splittingLeftBasis, (hS.exists_homToDual d _ (φ.leftBasis hS a b c d)).choose_spec,
+    coe_leftBasis, splittingLeft_comp_left]
+
+open scoped Classical in
+/-- The right splitting family is a basis of `S d ⟶ S a ⊗ (S b ⊗ S c)`, the dual basis of
+`TauCeti.FusionBasis.rightBasis`. -/
+def splittingRightBasis (a b c d : ι) :
+    Module.Basis (N.Right a b c d) R (S d ⟶ S a ⊗ (S b ⊗ S c)) :=
+  (hS.exists_homToDual d _ (φ.rightBasis hS a b c d)).choose
+
+@[simp]
+theorem coe_splittingRightBasis (a b c d : ι) :
+    ⇑(φ.splittingRightBasis hS a b c d) = φ.splittingRight hS a b c d := by
+  classical
+  refine funext fun y ↦ hS.hom_ext_of_basis (φ.rightBasis hS a b c d) fun y' ↦ ?_
+  rw [splittingRightBasis, (hS.exists_homToDual d _ (φ.rightBasis hS a b c d)).choose_spec,
+    coe_rightBasis, splittingRight_comp_right]
+
+end Families
+
+section SplittingMatrix
+
+variable [MonoidalPreadditive C] [MonoidalLinear R C] [Fintype ι] [DecidableEq ι]
+
+/-- **The splitting matrix is the inverse transpose of the F-matrix**: across the associator, the
+left splitting family is expressed in the right splitting family by the inverse F-matrix, with the
+summation over its row index. -/
+theorem splittingLeft_comp_associator (a b c d : ι) (x : N.Left a b c d) :
+    φ.splittingLeft hS a b c d x ≫ (α_ (S a) (S b) (S c)).hom =
+      ∑ y, (φ.fSymbols hS).Finv a b c d y x • φ.splittingRight hS a b c d y := by
+  refine hS.hom_ext_of_basis (φ.rightBasis hS a b c d) fun y ↦ ?_
+  simp [associator_comp_right_eq_fSymbols φ hS, Preadditive.comp_sum, Preadditive.sum_comp,
+    splittingLeft_comp_left, splittingRight_comp_right]
+
+/-- Across the inverse associator, the right splitting family is expressed in the left splitting
+family by the F-matrix, with the summation over its row index. -/
+theorem splittingRight_comp_associator_inv (a b c d : ι) (y : N.Right a b c d) :
+    φ.splittingRight hS a b c d y ≫ (α_ (S a) (S b) (S c)).inv =
+      ∑ x, (φ.fSymbols hS).F a b c d x y • φ.splittingLeft hS a b c d x := by
+  refine hS.hom_ext_of_basis (φ.leftBasis hS a b c d) fun x ↦ ?_
+  trans (φ.fSymbols hS).F a b c d x y • 𝟙 (S d)
+  · rw [coe_leftBasis, φ.left_eq_fSymbols hS]
+    simp [Preadditive.comp_sum, splittingRight_comp_right]
+  · simp [Preadditive.sum_comp, splittingLeft_comp_left]
+
+variable {φ hS}
+
+/-- A matrix expressing the left splitting family in the right splitting family across the
+associator is the transpose of the inverse F-matrix. -/
+theorem eq_transpose_Finv_of_splittingLeft_comp_associator {a b c d : ι}
+    {G : Matrix (N.Left a b c d) (N.Right a b c d) R}
+    (hG : ∀ x, φ.splittingLeft hS a b c d x ≫ (α_ (S a) (S b) (S c)).hom =
+      ∑ y, G x y • φ.splittingRight hS a b c d y) :
+    G = ((φ.fSymbols hS).Finv a b c d).transpose := by
+  ext x y
+  have h := congrArg (fun f ↦ (φ.splittingRightBasis hS a b c d).repr f y)
+    ((hG x).symm.trans (φ.splittingLeft_comp_associator hS a b c d x))
+  rw [Matrix.transpose_apply]
+  simpa only [← coe_splittingRightBasis, Module.Basis.repr_sum_self] using h
+
+/-- The F-matrix is the transpose of the inverse of the splitting matrix. The row and column
+indices of the splitting matrix `G` are different types, so its inverse is given as a left inverse
+`H`. -/
+theorem fSymbols_F_eq_transpose {a b c d : ι}
+    {G : Matrix (N.Left a b c d) (N.Right a b c d) R}
+    {H : Matrix (N.Right a b c d) (N.Left a b c d) R}
+    (hG : ∀ x, φ.splittingLeft hS a b c d x ≫ (α_ (S a) (S b) (S c)).hom =
+      ∑ y, G x y • φ.splittingRight hS a b c d y) (hH : H * G = 1) :
+    (φ.fSymbols hS).F a b c d = H.transpose := by
+  have h : (φ.fSymbols hS).Finv a b c d * H.transpose = 1 := by
+    rw [← Matrix.transpose_one, ← hH, Matrix.transpose_mul,
+      eq_transpose_Finv_of_splittingLeft_comp_associator hG, Matrix.transpose_transpose]
+  rw [← Matrix.mul_one ((φ.fSymbols hS).F a b c d), ← h, ← Matrix.mul_assoc,
+    (φ.fSymbols hS).F_mul_Finv, Matrix.one_mul]
+
+/-- **F-symbols from splitting bases**: if the transposes of the inverse F-matrices of `P` express
+the left splitting family in the right splitting family across the associator, then `P` is the
+system of extracted F-symbols. -/
+theorem eq_fSymbols_of_splittingLeft_comp_associator {P : FSymbols R N}
+    (hP : ∀ a b c d (x : N.Left a b c d),
+      φ.splittingLeft hS a b c d x ≫ (α_ (S a) (S b) (S c)).hom =
+        ∑ y, P.Finv a b c d y x • φ.splittingRight hS a b c d y) :
+    P = φ.fSymbols hS := by
+  refine FSymbols.ext <| funext fun a ↦ funext fun b ↦ funext fun c ↦ funext fun d ↦ ?_
+  refine (fSymbols_F_eq_transpose (G := (P.Finv a b c d).transpose)
+    (H := (P.F a b c d).transpose) (hP a b c d) ?_).symm
+  rw [← Matrix.transpose_mul, P.Finv_mul_F, Matrix.transpose_one]
+
+variable (φ hS)
+
+omit [DecidableEq ι] in
+/-- **The splitting matrix.** There is exactly one matrix expressing the left splitting family in
+the right splitting family across the associator. -/
+theorem existsUnique_splittingMatrix (a b c d : ι) :
+    ∃! G : Matrix (N.Left a b c d) (N.Right a b c d) R,
+      ∀ x, φ.splittingLeft hS a b c d x ≫ (α_ (S a) (S b) (S c)).hom =
+        ∑ y, G x y • φ.splittingRight hS a b c d y := by
+  classical
+  exact ⟨((φ.fSymbols hS).Finv a b c d).transpose, φ.splittingLeft_comp_associator hS a b c d,
+    fun _ ↦ eq_transpose_Finv_of_splittingLeft_comp_associator⟩
+
+end SplittingMatrix
+
+end FusionBasis
+
+end TauCeti
