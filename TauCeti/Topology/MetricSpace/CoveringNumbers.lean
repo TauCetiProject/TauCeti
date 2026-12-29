@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Floor.Defs
 public import Mathlib.Basic.Real.ENatENNReal
 public import Mathlib.Topology.MetricSpace.CoveringNumbers
-public import Mathlib.Topology.MetricSpace.Pseudo.Pi
 -- Private: `ENat.toENNReal_iSup` is used only in a proof.
 import Mathlib.Algebra.Order.Floor.Extended
-import Mathlib.Data.Set.Card.Arithmetic
+import Mathlib.Data.Int.Interval
+import Mathlib.Order.Interval.Set.Card
 import TauCeti.Data.ENNReal.NatCastDiv
+import TauCeti.Data.Set.Card
 
 /-!
 # Packing and covering numbers via finite subsets
@@ -55,15 +55,19 @@ theorem into a bound on the size of a net.
   points gives a `2ε`-cover by points of `A` of no larger cardinality.
 * `Metric.packingNumber_anti`: the packing number is antitone in the radius.
 * `TotallyBounded.externalCoveringNumber_ne_top`, `TotallyBounded.packingNumber_ne_top`,
-  `TotallyBounded.coveringNumber_ne_top`, `TotallyBounded.diamCoverNumber_ne_top`,
-  `TotallyBounded.gridCubeCount_ne_top`: totally bounded sets have finite covering, packing,
-  diameter-cover, and grid-cube counts at every positive radius.
+  `TotallyBounded.coveringNumber_ne_top`, `TotallyBounded.diamCoverNumber_ne_top`: totally bounded
+  sets have finite covering, packing, and diameter-cover counts at every positive radius.
+* `TotallyBounded.gridCubeCount_ne_top`: totally bounded sets have finite grid-cube counts at
+  every scale (including `0`).
 * `TauCeti.diamCoverNumber`: the least cardinality, in `ℕ∞`, of a cover of `A` by sets of extended
-  diameter at most `ε`, with its comparison inequalities to `Metric.coveringNumber` and
+  diameter at most `ε`, with `TauCeti.diamCoverNumber_def`,
+  `TauCeti.diamCoverNumber_le_natCast_iff`, and its comparisons to `Metric.coveringNumber` and
   `Metric.externalCoveringNumber`.
-* `TauCeti.gridCubeCount`: the number, in `ℕ∞`, of half-open grid cubes of side `ε` in `ι → ℝ`
-  that meet `A`, with its comparison inequalities to `TauCeti.diamCoverNumber`,
-  `Metric.coveringNumber`, and `Metric.externalCoveringNumber`.
+* `TauCeti.gridCubeCount`: the cardinality, in `ℕ∞`, of the image of `A ⊆ ι → ℝ` under
+  `x ↦ fun i ↦ ⌊x i / ε⌋` (for `ε > 0`, the number of half-open grid cubes of side `ε` meeting `A`;
+  at `ε = 0`, `Set.Nonempty.gridCubeCount_zero` gives `1` for nonempty sets), with its comparison
+  inequalities to `TauCeti.diamCoverNumber`, `Metric.coveringNumber`, and
+  `Metric.externalCoveringNumber`.
 * `TauCeti.exists_finset_isCover_pi_card_le_sum_choose`: in the sup metric on `ι → E`, with
   `n = card ι`, if every vector of `S` lies within `ε` of `A θ` for some `θ ∈ Θ` in all but at
   most `m` coordinates, and within `ε` of `G` in those exceptional coordinates, then `S` has an
@@ -317,6 +321,12 @@ variable {X : Type*} [PseudoEMetricSpace X] {A B : Set X} {ε δ : ℝ≥0}
 noncomputable def diamCoverNumber (ε : ℝ≥0) (A : Set X) : ℕ∞ :=
   ⨅ (S : Set (Set X)) (_ : A ⊆ ⋃ s ∈ S, s) (_ : ∀ s ∈ S, ediam s ≤ ε), S.encard
 
+/-- Explicit definition of `TauCeti.diamCoverNumber`. -/
+theorem diamCoverNumber_def (ε : ℝ≥0) (A : Set X) :
+    diamCoverNumber ε A =
+      ⨅ (S : Set (Set X)) (_ : A ⊆ ⋃ s ∈ S, s) (_ : ∀ s ∈ S, ediam s ≤ ε), S.encard :=
+  (rfl)
+
 /-- Lower bound characterization of `TauCeti.diamCoverNumber`. -/
 theorem le_diamCoverNumber_iff {n : ℕ∞} :
     n ≤ diamCoverNumber ε A ↔
@@ -327,6 +337,24 @@ theorem le_diamCoverNumber_iff {n : ℕ∞} :
 theorem diamCoverNumber_le_encard {S : Set (Set X)} (hcov : A ⊆ ⋃ s ∈ S, s)
     (hdiam : ∀ s ∈ S, ediam s ≤ ε) : diamCoverNumber ε A ≤ S.encard :=
   iInf₂_le_of_le S hcov (iInf_le _ hdiam)
+
+/-- The diameter-cover number of `A` at scale `ε` is at most a natural number `k` if and only if
+`A` admits a finite cover by at most `k` sets of extended diameter at most `ε`. -/
+theorem diamCoverNumber_le_natCast_iff {k : ℕ} :
+    diamCoverNumber ε A ≤ k ↔
+      ∃ S : Finset (Set X), S.card ≤ k ∧ A ⊆ ⋃ s ∈ S, s ∧ ∀ s ∈ S, ediam s ≤ ε := by
+  constructor
+  · intro h
+    have hlt : diamCoverNumber ε A < (k : ℕ∞) + 1 :=
+      (ENat.lt_add_one_iff (ENat.natCast_ne_top k)).mpr h
+    simp only [diamCoverNumber, iInf_lt_iff] at hlt
+    obtain ⟨S, hcov, hdiam, hcard⟩ := hlt
+    have hle : S.encard ≤ k := (ENat.lt_add_one_iff (ENat.natCast_ne_top k)).mp hcard
+    have hfin : S.Finite := encard_lt_top_iff.mp (hle.trans_lt (ENat.natCast_lt_top k))
+    refine ⟨hfin.toFinset, ?_, by simpa using hcov, by simpa using hdiam⟩
+    rwa [← Nat.cast_le (α := ℕ∞), ← hfin.encard_eq_coe_toFinset_card]
+  · rintro ⟨S, hcard, hcov, hdiam⟩
+    exact (diamCoverNumber_le_encard hcov hdiam).trans (by simpa using hcard)
 
 /-- Any indexed cover of `A` by sets of extended diameter at most `ε` bounds
 `TauCeti.diamCoverNumber` by the cardinality of the index set. -/
@@ -401,9 +429,10 @@ section GridCubeCount
 
 variable {ι : Type*} {A B : Set (ι → ℝ)} {ε : ℝ≥0}
 
-/-- The number of half-open grid cubes `∏ i, [m i * ε, (m i + 1) * ε)` of side length `ε` in
-`ι → ℝ` that meet `A`, counted in `ℕ∞` as the cardinality of the image of `A` under
-`x ↦ (fun i ↦ ⌊x i / ε⌋)`. -/
+/-- The cardinality, in `ℕ∞`, of the image of `A ⊆ ι → ℝ` under `x ↦ (fun i ↦ ⌊x i / ε⌋)`. For
+`ε > 0`, this is the number of half-open grid cubes `∏ i, [m i * ε, (m i + 1) * ε)` of side
+length `ε` in `ι → ℝ` that meet `A`. At `ε = 0`, division by zero sends every point of a nonempty
+set to `0`, so `gridCubeCount 0 A = 1` (and `gridCubeCount 0 ∅ = 0`). -/
 noncomputable def gridCubeCount (ε : ℝ≥0) (A : Set (ι → ℝ)) : ℕ∞ :=
   ((fun x : ι → ℝ ↦ fun i ↦ ⌊x i / (ε : ℝ)⌋) '' A).encard
 
@@ -415,6 +444,13 @@ theorem gridCubeCount_def (ε : ℝ≥0) (A : Set (ι → ℝ)) :
 @[simp]
 theorem gridCubeCount_empty (ε : ℝ≥0) : gridCubeCount ε (∅ : Set (ι → ℝ)) = 0 := by
   simp [gridCubeCount]
+
+/-- At scale `0`, division by zero maps every point of a nonempty set to the zero grid index, so
+`TauCeti.gridCubeCount 0 A = 1`. -/
+@[simp]
+theorem _root_.Set.Nonempty.gridCubeCount_zero (hA : A.Nonempty) :
+    gridCubeCount 0 A = 1 := by
+  simp [gridCubeCount, hA.image_const]
 
 @[simp]
 theorem gridCubeCount_eq_zero : gridCubeCount ε A = 0 ↔ A = ∅ := by
@@ -446,12 +482,11 @@ theorem diamCoverNumber_le_gridCubeCount [Fintype ι] {ε : ℝ≥0} (hε : 0 < 
   refine ediam_le_of_forall_dist_le fun x hx y hy ↦ (dist_pi_le_iff hε'.le).2 fun i ↦ ?_
   have hxi : ⌊x i / (ε : ℝ)⌋ = m i := congrFun hx i
   have hyi : ⌊y i / (ε : ℝ)⌋ = m i := congrFun hy i
-  have hx1 : (m i : ℝ) * ε ≤ x i := (le_div_iff₀ hε').1 (hxi ▸ Int.floor_le _)
-  have hx2 : x i < ((m i : ℝ) + 1) * ε := (div_lt_iff₀ hε').1 (hxi ▸ Int.lt_floor_add_one _)
-  have hy1 : (m i : ℝ) * ε ≤ y i := (le_div_iff₀ hε').1 (hyi ▸ Int.floor_le _)
-  have hy2 : y i < ((m i : ℝ) + 1) * ε := (div_lt_iff₀ hε').1 (hyi ▸ Int.lt_floor_add_one _)
-  rw [Real.dist_eq, abs_le]
-  constructor <;> linarith
+  have hlt : |x i - y i| / (ε : ℝ) < 1 := by
+    simpa [← sub_div, abs_div, abs_of_pos hε'] using
+      Int.abs_sub_lt_one_of_floor_eq_floor (hxi.trans hyi.symm)
+  rw [Real.dist_eq]
+  exact ((div_lt_one hε').1 hlt).le
 
 /-- The internal covering number at radius `ε > 0` is at most the number of grid cubes of side
 length `ε` meeting `A`. -/
@@ -465,53 +500,42 @@ private theorem encard_gridIndex_image_closedBall_le [Fintype ι] {ε : ℝ≥0}
     (c : ι → ℝ) :
     ((fun x : ι → ℝ ↦ fun i ↦ ⌊x i / (ε : ℝ)⌋) '' closedBall c ε).encard ≤
       3 ^ Fintype.card ι := by
-  classical
   have hε' : (0 : ℝ) < ε := NNReal.coe_pos.2 hε
-  let S : Finset (ι → ℤ) :=
-    Finset.univ.image fun b : ι → Fin 3 ↦ fun i ↦ ⌊c i / (ε : ℝ)⌋ - 1 + (b i : ℤ)
-  have hsub : (fun x : ι → ℝ ↦ fun i ↦ ⌊x i / (ε : ℝ)⌋) '' closedBall c ε ⊆ (S : Set (ι → ℤ)) := by
-    rintro _ ⟨x, hx, rfl⟩
-    have hbd (i : ι) :
-        ⌊c i / (ε : ℝ)⌋ - 1 ≤ ⌊x i / (ε : ℝ)⌋ ∧ ⌊x i / (ε : ℝ)⌋ ≤ ⌊c i / (ε : ℝ)⌋ + 1 := by
-      have hi : |x i - c i| ≤ ε := by
-        simpa [Real.dist_eq] using (dist_le_pi_dist x c i).trans (mem_closedBall.1 hx)
-      rw [abs_le] at hi
-      refine ⟨?_, ?_⟩
-      · rw [← Int.floor_sub_one]
-        exact Int.floor_le_floor (by
-          rw [div_sub_one hε'.ne', div_le_div_iff_of_pos_right hε']; linarith)
-      · rw [← Int.floor_add_one]
-        exact Int.floor_le_floor (by
-          rw [div_add_one hε'.ne', div_le_div_iff_of_pos_right hε']; linarith)
-    let b : ι → Fin 3 := fun i ↦ ⟨(⌊x i / (ε : ℝ)⌋ - (⌊c i / (ε : ℝ)⌋ - 1)).toNat, by
-      have := hbd i; omega⟩
-    refine Finset.mem_coe.2 (Finset.mem_image.2 ⟨b, Finset.mem_univ b, funext fun i ↦ ?_⟩)
-    have := hbd i
-    dsimp [b]
-    omega
-  refine (encard_le_encard hsub).trans ?_
-  rw [encard_coe_eq_coe_finsetCard]
-  have hcard : S.card ≤ 3 ^ Fintype.card ι := Finset.card_image_le.trans (by simp)
-  exact_mod_cast hcard
+  let I : ι → Set ℤ := fun i ↦ Set.Icc (⌊c i / (ε : ℝ)⌋ - 1) (⌊c i / (ε : ℝ)⌋ + 1)
+  have hsub : (fun x : ι → ℝ ↦ fun i ↦ ⌊x i / (ε : ℝ)⌋) '' closedBall c ε ⊆ Set.univ.pi I := by
+    rintro _ ⟨x, hx, rfl⟩ i _
+    have hi : |x i - c i| ≤ ε := by
+      simpa [Real.dist_eq] using (dist_le_pi_dist x c i).trans (mem_closedBall.1 hx)
+    rw [abs_le] at hi
+    refine ⟨?_, ?_⟩
+    · rw [← Int.floor_sub_one]
+      exact Int.floor_le_floor (by
+        rw [div_sub_one hε'.ne', div_le_div_iff_of_pos_right hε']; linarith)
+    · rw [← Int.floor_add_one]
+      exact Int.floor_le_floor (by
+        rw [div_add_one hε'.ne', div_le_div_iff_of_pos_right hε']; linarith)
+  refine (encard_le_encard hsub).trans_eq ?_
+  rw [Set.encard_pi_eq_prod_encard]
+  have hcard (i : ι) : (I i).encard = 3 := by
+    rw [Set.encard_Icc, Int.card_Icc]
+    have : (⌊c i / (ε : ℝ)⌋ + 1 + 1 - (⌊c i / (ε : ℝ)⌋ - 1)).toNat = 3 := by omega
+    rw [this]
+    norm_num
+  simp [hcard]
 
-/-- Each closed sup-norm ball of radius `ε` in `ι → ℝ` meets at most `3 ^ card ι` grid cubes of
-side length `ε`, so the grid-cube count is at most `3 ^ card ι` times the external covering
-number. -/
+/-- For `ε > 0`, each closed sup-norm ball of radius `ε` in `ι → ℝ` meets at most `3 ^ card ι`
+grid cubes of side length `ε`; at `ε = 0` the inequality holds by the zero-scale convention
+`gridCubeCount 0 A = 1` for nonempty `A`. Hence `gridCubeCount ε A` is at most `3 ^ card ι` times
+the external covering number for every `ε`. -/
 theorem gridCubeCount_le_three_pow_mul_externalCoveringNumber [Fintype ι] (ε : ℝ≥0)
     (A : Set (ι → ℝ)) :
     gridCubeCount ε A ≤ 3 ^ Fintype.card ι * externalCoveringNumber ε A := by
   rcases eq_zero_or_pos ε with rfl | hε
   · rcases A.eq_empty_or_nonempty with rfl | hne
     · simp
-    · have h1 : gridCubeCount (0 : ℝ≥0) A = 1 := by
-        have hconst : (fun x : ι → ℝ ↦ fun i ↦ ⌊x i / ((0 : ℝ≥0) : ℝ)⌋) '' A = {0} := by
-          ext m
-          simp only [mem_image, NNReal.coe_zero, div_zero, Int.floor_zero, mem_singleton_iff]
-          exact ⟨fun ⟨_, _, hm⟩ ↦ hm.symm, fun hm ↦ ⟨hne.some, hne.some_mem, hm.symm⟩⟩
-        rw [gridCubeCount_def, hconst, encard_singleton]
-      have hpos : (1 : ℕ∞) ≤ externalCoveringNumber 0 A :=
+    · have hpos : (1 : ℕ∞) ≤ externalCoveringNumber 0 A :=
         Order.one_le_iff_pos.2 (externalCoveringNumber_pos_iff.2 hne)
-      rw [h1]
+      rw [hne.gridCubeCount_zero]
       exact (one_mul (1 : ℕ∞)).symm.le.trans
         (mul_le_mul' (one_le_pow₀ (by norm_num : (1 : ℕ∞) ≤ 3)) hpos)
   · rcases eq_top_or_lt_top (externalCoveringNumber ε A) with htop | hlt
@@ -525,21 +549,23 @@ theorem gridCubeCount_le_three_pow_mul_externalCoveringNumber [Fintype ι] (ε :
       rintro _ ⟨x, hx, rfl⟩
       obtain ⟨c, hc, hxc⟩ := mem_iUnion₂.1 (isCover_iff_subset_iUnion_closedBall.1 hNcov hx)
       exact mem_iUnion₂.2 ⟨c, hc, x, hxc, rfl⟩
-    have hsum : (g '' A).encard ≤ ∑ c ∈ N, (g '' closedBall c ε).encard :=
-      (encard_le_encard hsub).trans (N.set_encard_biUnion_le fun c ↦ g '' closedBall c ε)
-    calc gridCubeCount ε A ≤ ∑ c ∈ N, (g '' closedBall c ε).encard := hsum
-      _ ≤ ∑ _c ∈ N, (3 ^ Fintype.card ι : ℕ∞) :=
-          Finset.sum_le_sum fun c _ ↦ encard_gridIndex_image_closedBall_le hε c
-      _ = 3 ^ Fintype.card ι * (N.card : ℕ∞) := by
-          rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
-      _ ≤ 3 ^ Fintype.card ι * externalCoveringNumber ε A := by
-          rw [← hk]
-          gcongr
+    calc gridCubeCount ε A ≤ (⋃ c ∈ N, g '' closedBall c ε).encard := encard_le_encard hsub
+      _ ≤ (k * 3 ^ Fintype.card ι : ℕ) :=
+          Finset.set_encard_biUnion_le_mul hNcard fun c _ ↦ by
+            simpa using encard_gridIndex_image_closedBall_le hε c
+      _ = 3 ^ Fintype.card ι * externalCoveringNumber ε A := by
+          rw [← hk, Nat.cast_mul, mul_comm]
+          norm_cast
 
-/-- A totally bounded subset of `ι → ℝ` meets only finitely many grid cubes of side length `ε`
-for every positive `ε`. -/
+/-- A totally bounded subset of `ι → ℝ` has finite `TauCeti.gridCubeCount` at every scale `ε`
+(for `ε > 0`, it meets only finitely many grid cubes of side length `ε`; at `ε = 0` the count is
+at most `1`). -/
 theorem _root_.TotallyBounded.gridCubeCount_ne_top [Finite ι] {A : Set (ι → ℝ)}
-    (hA : TotallyBounded A) {ε : ℝ≥0} (hε : ε ≠ 0) : gridCubeCount ε A ≠ ⊤ := by
+    (hA : TotallyBounded A) (ε : ℝ≥0) : gridCubeCount ε A ≠ ⊤ := by
+  rcases eq_or_ne ε 0 with rfl | hε
+  · rcases A.eq_empty_or_nonempty with rfl | hne
+    · simp
+    · simp [hne.gridCubeCount_zero]
   have := Fintype.ofFinite ι
   obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.1 (hA.externalCoveringNumber_ne_top hε)
   refine ne_top_of_le_ne_top ?_ (gridCubeCount_le_three_pow_mul_externalCoveringNumber ε A)

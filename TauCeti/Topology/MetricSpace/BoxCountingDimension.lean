@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.MetricSpace.CoveringNumbers
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.Topology.Algebra.Order.Field
@@ -31,6 +32,7 @@ Hausdorff dimension from above: a cover of `A` by `N(ε, A)` closed balls of rad
 
 * `TauCeti.upperBoxDim A`: the upper box-counting dimension of `A`.
 * `TauCeti.lowerBoxDim A`: the lower box-counting dimension of `A`.
+* `Set.upperBoxDim_def` and `Set.lowerBoxDim_def`: their definitional formulas.
 
 ## Main results
 
@@ -99,6 +101,20 @@ arbitrarily small `ε > 0`. It is `∞` when no exponent qualifies. -/
 noncomputable def lowerBoxDim (A : Set X) : ℝ≥0∞ :=
   ⨅ (d : ℝ≥0) (_ : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0,
     (coveringNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞)
+
+/-- Explicit definition of `TauCeti.upperBoxDim`. -/
+theorem _root_.Set.upperBoxDim_def (A : Set X) :
+    upperBoxDim A =
+      ⨅ (d : ℝ≥0) (_ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0,
+        (coveringNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) :=
+  (rfl)
+
+/-- Explicit definition of `TauCeti.lowerBoxDim`. -/
+theorem _root_.Set.lowerBoxDim_def (A : Set X) :
+    lowerBoxDim A =
+      ⨅ (d : ℝ≥0) (_ : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0,
+        (coveringNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) :=
+  (rfl)
 
 /-- An exponent at which the covering numbers are eventually bounded bounds the upper box-counting
 dimension. -/
@@ -174,16 +190,9 @@ theorem upperBoxDim_le_of_eventually_geometric_le_mul {c r : ℝ≥0} (hc : 0 < 
   refine upperBoxDim_le_of_eventually_le_mul (C := C * (r : ℝ≥0∞)⁻¹ ^ (d : ℝ))
     (ENNReal.mul_ne_top hC (ENNReal.rpow_ne_top_of_nonneg d.coe_nonneg
       (ENNReal.inv_ne_top.2 (ENNReal.coe_ne_zero.2 hr₀.ne')))) ?_
-  filter_upwards [Ioo_mem_nhdsGT (mul_pos hc (pow_pos hr₀ (M + 1)))] with ε ⟨hε₀, hε⟩
+  filter_upwards [Ioo_mem_nhdsGT (mul_pos hc (pow_pos hr₀ M))] with ε ⟨hε₀, hε⟩
   -- `ε` lies between two consecutive radii of the sequence.
-  obtain ⟨m, hm₁, hm₂⟩ := exists_nat_pow_near_of_lt_one (x := ε / c) (div_pos hε₀ hc)
-    ((div_lt_iff₀' hc).2 (hε.trans_le (mul_le_mul_right (pow_le_one₀ hr₀.le hr₁.le) c))).le hr₀ hr₁
-  rw [lt_div_iff₀' hc] at hm₁
-  rw [div_le_iff₀' hc] at hm₂
-  have hMm : M ≤ m + 1 := by
-    have hlt := (pow_lt_pow_iff_right_of_lt_one₀ hr₀ hr₁).1
-      (lt_of_mul_lt_mul_left (hm₁.trans hε) hc.le)
-    lia
+  obtain ⟨m, hMm, hm₁, hm₂⟩ := exists_ge_mul_pow_succ_lt_and_le hc hr₀ hr₁ hε₀ hε
   have hinv : ((c * r ^ (m + 1) : ℝ≥0) : ℝ≥0∞)⁻¹ ≤ (r : ℝ≥0∞)⁻¹ * (ε : ℝ≥0∞)⁻¹ := by
     rw [← ENNReal.mul_inv (.inr ENNReal.coe_ne_top) (.inl ENNReal.coe_ne_top), ← ENNReal.coe_mul]
     refine ENNReal.inv_le_inv.2 (ENNReal.coe_le_coe.2 ?_)
@@ -191,7 +200,7 @@ theorem upperBoxDim_le_of_eventually_geometric_le_mul {c r : ℝ≥0} (hc : 0 < 
     gcongr
   calc (coveringNumber ε A : ℝ≥0∞) ≤ coveringNumber (c * r ^ (m + 1)) A :=
         ENat.toENNReal_le.2 (coveringNumber_anti hm₁.le)
-    _ ≤ C * ((c * r ^ (m + 1) : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ) := hM _ hMm
+    _ ≤ C * ((c * r ^ (m + 1) : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ) := hM _ (Nat.le_succ_of_le hMm)
     _ ≤ C * ((r : ℝ≥0∞)⁻¹ * (ε : ℝ≥0∞)⁻¹) ^ (d : ℝ) := by gcongr
     _ = C * (r : ℝ≥0∞)⁻¹ ^ (d : ℝ) * (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ) := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ d.coe_nonneg, mul_assoc]
