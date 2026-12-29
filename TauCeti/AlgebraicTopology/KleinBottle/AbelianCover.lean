@@ -115,22 +115,18 @@ end AbelianCover
 theorem fundamentalGroupMulEquiv_sectionLoop :
     fundamentalGroupMulEquiv AbelianCover.angleBasepoint AbelianCover.sectionLoop =
       SemidirectProduct.inr (Multiplicative.ofAdd 1) := by
-  have hmk : AbelianCover.sectionLoop =
-      .of (.mk ((AbelianCover.sectionPath.map AbelianCover.continuous_toKleinBottle).cast rfl
-        (AbelianCover.toKleinBottle_vadd _ _).symm)) := by
-    rw [AbelianCover.sectionLoop_eq_projLoop]
-    exact congrArg FundamentalGroup.fromPath
-      (AbelianCover.isAddQuotientCoveringMap_toKleinBottle.projLoop_toPath AbelianCover.sectionPath)
-  rw [hmk, fundamentalGroupMulEquiv_mk_eq
-    (h := SemidirectProduct.inr (Multiplicative.ofAdd 1))
-    (Γ := ⟨fun t : unitInterval ↦ (0, (t : ℝ)), continuous_const.prodMk continuous_subtypeVal⟩)
-    (funext fun t ↦ by
-      simp only [Function.comp_apply, ContinuousMap.coe_mk, angleCover_apply, Path.cast_coe,
-        Path.map_coe, AbelianCover.sectionPath_apply]
-      rw [← AddCircle.coe_zero (2 : ℝ), AbelianCover.toKleinBottle_ofProd_coe]
-      simp)
-    (by simp)
-    (by apply Prod.ext <;> simp)]
+  rw [AbelianCover.sectionLoop_eq_projLoop,
+    AbelianCover.isAddQuotientCoveringMap_toKleinBottle.projLoop_def,
+    fundamentalGroupMulEquiv_mk_eq
+      (h := SemidirectProduct.inr (Multiplicative.ofAdd 1))
+      (Γ := ⟨fun t : unitInterval ↦ (0, (t : ℝ)), continuous_const.prodMk continuous_subtypeVal⟩)
+      (funext fun t ↦ by
+        simp only [Function.comp_apply, ContinuousMap.coe_mk, angleCover_apply, Path.cast_coe,
+          Path.map_coe, AbelianCover.sectionPath_apply]
+        rw [← AddCircle.coe_zero (2 : ℝ), AbelianCover.toKleinBottle_ofProd_coe]
+        simp)
+      (by simp)
+      (by apply Prod.ext <;> simp)]
   simp
 
 /-- **The fibre loop `b` is the generator `inl (ofAdd 1)` of `DeckGroup`.** -/
@@ -138,19 +134,15 @@ theorem fundamentalGroupMulEquiv_sectionLoop :
 theorem fundamentalGroupMulEquiv_fiberLoop :
     fundamentalGroupMulEquiv AbelianCover.angleBasepoint AbelianCover.fiberLoop =
       SemidirectProduct.inl (Multiplicative.ofAdd 1) := by
-  have hmk : AbelianCover.fiberLoop =
-      .of (.mk ((AbelianCover.fiberPath.map AbelianCover.continuous_toKleinBottle).cast rfl
-        (AbelianCover.toKleinBottle_vadd _ _).symm)) := by
-    rw [AbelianCover.fiberLoop_eq_projLoop]
-    exact congrArg FundamentalGroup.fromPath
-      (AbelianCover.isAddQuotientCoveringMap_toKleinBottle.projLoop_toPath AbelianCover.fiberPath)
-  rw [hmk, fundamentalGroupMulEquiv_mk_eq
-    (h := SemidirectProduct.inl (Multiplicative.ofAdd 1))
-    (Γ := ⟨fun t : unitInterval ↦ (2 * π * (t : ℝ), 0),
-      (continuous_const.mul continuous_subtypeVal).prodMk continuous_const⟩)
-    (funext fun t ↦ by simp [angleCover_apply, AbelianCover.toKleinBottle_ofProd_coe])
-    (by simp)
-    (by apply Prod.ext <;> simp)]
+  rw [AbelianCover.fiberLoop_eq_projLoop,
+    AbelianCover.isAddQuotientCoveringMap_toKleinBottle.projLoop_def,
+    fundamentalGroupMulEquiv_mk_eq
+      (h := SemidirectProduct.inl (Multiplicative.ofAdd 1))
+      (Γ := ⟨fun t : unitInterval ↦ (2 * π * (t : ℝ), 0),
+        (continuous_const.mul continuous_subtypeVal).prodMk continuous_const⟩)
+      (funext fun t ↦ by simp [angleCover_apply, AbelianCover.toKleinBottle_ofProd_coe])
+      (by simp)
+      (by apply Prod.ext <;> simp)]
   simp
 
 /-- **Universal property of `π₁(K) = ⟨a, b | a b a⁻¹ = b⁻¹⟩`.** -/
@@ -233,13 +225,23 @@ def monodromyHom :
   MulOpposite.opMulEquiv.symm.toMonoidHom.comp
     (isAddQuotientCoveringMap_toKleinBottle.fundamentalGroupToMulOpposite ⟨ofProd (0, 0), rfl⟩)
 
+private theorem monodromyHom_apply
+    (γ : FundamentalGroup KleinBottle (toKleinBottle (ofProd (0, 0)))) :
+    monodromyHom γ =
+      (isAddQuotientCoveringMap_toKleinBottle.fundamentalGroupToMulOpposite
+        ⟨ofProd (0, 0), rfl⟩ γ).unop := by
+  rw [monodromyHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    MulOpposite.coe_symm_opMulEquiv]
+
 /-- **Defining property of `monodromyHom`**: `monodromyHom γ` is the deck transformation carrying
 `ofProd (0, 0)` to the endpoint of the lift of `γ`. -/
 theorem monodromyHom_vadd
     (γ : FundamentalGroup KleinBottle (toKleinBottle (ofProd (0, 0)))) :
     (monodromyHom γ).toAdd +ᵥ ofProd (0, 0) =
-      (isCoveringMap_toKleinBottle.monodromy γ.toPath ⟨ofProd (0, 0), rfl⟩ : AbelianCover) :=
-  isAddQuotientCoveringMap_toKleinBottle.unop_fundamentalGroupToMulOpposite_smul
+      (isCoveringMap_toKleinBottle.monodromy γ.toPath ⟨ofProd (0, 0), rfl⟩ : AbelianCover) := by
+  rw [monodromyHom_apply]
+  -- `g.toAdd +ᵥ x` is definitionally `g • x` for the `Multiplicative` action on `AbelianCover`.
+  exact isAddQuotientCoveringMap_toKleinBottle.unop_fundamentalGroupToMulOpposite_smul
     (e := ⟨ofProd (0, 0), rfl⟩) (γ := γ)
 
 @[simp]
@@ -332,8 +334,8 @@ theorem quotientRangeMulEquiv_mk
     (γ : FundamentalGroup KleinBottle (toKleinBottle (ofProd (0, 0)))) :
     quotientRangeMulEquiv (QuotientGroup.mk γ) = monodromyHom γ := by
   rw [quotientRangeMulEquiv, MulEquiv.trans_apply,
-    IsAddQuotientCoveringMap.quotientRangeMapOfEqMulEquiv_mk]
-  rfl
+    IsAddQuotientCoveringMap.quotientRangeMapOfEqMulEquiv_mk, monodromyHom_apply,
+    MulOpposite.coe_symm_opMulEquiv]
 
 /-! ### Identification of `H₁(K; ℤ)` with the deck group `ℤ × ℤ/2` -/
 

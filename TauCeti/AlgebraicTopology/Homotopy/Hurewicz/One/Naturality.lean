@@ -130,21 +130,19 @@ theorem homologyMap_hurewiczHomologyAddEquiv_mapOfEq [PathConnectedSpace X]
   subst h
   rw [FundamentalGroup.mapOfEq_rfl, homologyMap_hurewiczHomologyAddEquiv]
 
-/-- A pointed continuous map between path-connected spaces whose image on fundamental groups lies
+/-- A pointed continuous map from a path-connected space whose image on fundamental groups lies
 in the commutator subgroup induces the zero map on first integral homology. -/
 theorem homologyMap_eq_zero_of_range_mapOfEq_le_commutator [PathConnectedSpace X]
-    [PathConnectedSpace Y] {x : X} {y : Y} (h : f x = y) (e : R ≃+* ℤ)
+    {x : X} {y : Y} (h : f x = y) (e : R ≃+* ℤ)
     (hRange : (FundamentalGroup.mapOfEq f.hom h).range ≤ commutator (FundamentalGroup Y y)) :
     (HomologicalComplex.homologyMap ((singularChains R).map f) 1).hom = 0 := by
+  subst h
+  rw [FundamentalGroup.mapOfEq_rfl] at hRange
   ext c
   obtain ⟨d, rfl⟩ := (hurewiczHomologyAddEquiv x e).surjective c
   obtain ⟨k, rfl⟩ := Group.Abelianization.exists_eq_ofMul_of d
-  rw [homologyMap_hurewiczHomologyAddEquiv_mapOfEq f h e]
-  have hk : FundamentalGroup.mapOfEq f.hom h k ∈ commutator (FundamentalGroup Y y) :=
-    hRange ⟨k, rfl⟩
-  have h1 : Group.Abelianization.of (FundamentalGroup.mapOfEq f.hom h k) = 1 :=
-    MonoidHom.mem_ker.1 (by rwa [Group.Abelianization.ker_of])
-  simp [h1]
+  rw [hurewiczHomologyAddEquiv_apply, homologyMap_H₁AddEquivHomology_hurewiczAb]
+  simp [Group.Abelianization.of_eq_one_iff.2 (hRange ⟨k, rfl⟩)]
 
 /-- **Independence of the base point**: the Hurewicz map is invariant under the change of base
 point along a path. -/

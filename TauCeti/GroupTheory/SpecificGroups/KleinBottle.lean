@@ -61,45 +61,33 @@ namespace DeckGroup
 
 /-- **The deck group is isomorphic to its opposite**, by the anti-automorphism
 `⟨m, k⟩ ↦ ⟨(-1) ^ k m, k⟩`, which fixes both generators `a` and `b`. -/
-def opMulEquiv : DeckGroup ≃* DeckGroupᵐᵒᵖ where
-  toFun g := .op ⟨(zpowersHom (MulAut (Multiplicative ℤ)) (MulEquiv.inv _) g.right) g.left, g.right⟩
-  invFun g :=
-    ⟨(zpowersHom (MulAut (Multiplicative ℤ)) (MulEquiv.inv _) g.unop.right) g.unop.left,
-      g.unop.right⟩
-  left_inv g := by
-    apply SemidirectProduct.ext
-    · simp only [MulOpposite.unop_op, zpowersHom_apply, MulEquiv.inv_zpow_apply, ← zpow_mul,
-        Int.units_coe_mul_self, zpow_one]
-    · rfl
-  right_inv g := MulOpposite.unop_injective <| by
-    apply SemidirectProduct.ext
-    · simp only [MulOpposite.unop_op, zpowersHom_apply, MulEquiv.inv_zpow_apply, ← zpow_mul,
-        Int.units_coe_mul_self, zpow_one]
-    · rfl
-  map_mul' g h := MulOpposite.unop_injective <| by
-    apply SemidirectProduct.ext
-    · simp only [MulOpposite.unop_op, MulOpposite.unop_mul, SemidirectProduct.mul_left,
-        SemidirectProduct.mul_right, zpowersHom_apply, MulAut.mul_apply, MulEquiv.inv_zpow_apply,
-        ← zpow_mul, map_mul]
-      rw [mul_comm]
-      congr 1
-      · congr 1
-        rw [mul_right_comm, Int.units_coe_mul_self, one_mul]
-      · rw [mul_comm]
-    · simp only [MulOpposite.unop_op, MulOpposite.unop_mul, SemidirectProduct.mul_right,
-        mul_comm]
+def opMulEquiv : DeckGroup ≃* DeckGroupᵐᵒᵖ :=
+  (SemidirectProduct.congr (MulEquiv.inv _) (MulEquiv.inv _) fun k ↦ by
+    apply MulEquiv.ext; intro m
+    have hinv : (MulEquiv.inv (Multiplicative ℤ) ^ k.toAdd)⁻¹ =
+        MulEquiv.inv (Multiplicative ℤ) ^ k.toAdd :=
+      inv_eq_of_mul_eq_one_right <| MulEquiv.ext fun x ↦ by
+        simp [MulEquiv.inv_zpow_apply, ← zpow_mul, Int.units_coe_mul_self]
+    simp only [MulEquiv.inv_apply, zpowersHom_apply, MulEquiv.trans_apply, hinv,
+      map_inv]).trans (MulEquiv.inv' _)
 
 @[simp]
 theorem unop_opMulEquiv (g : DeckGroup) :
     (opMulEquiv g).unop =
-      ⟨(zpowersHom (MulAut (Multiplicative ℤ)) (MulEquiv.inv _) g.right) g.left, g.right⟩ :=
-  (rfl)
+      ⟨(zpowersHom (MulAut (Multiplicative ℤ)) (MulEquiv.inv _) g.right) g.left, g.right⟩ := by
+  simp only [opMulEquiv, MulEquiv.trans_apply, MulEquiv.inv'_apply]
+  apply SemidirectProduct.ext
+  · simp [SemidirectProduct.congr, zpowersHom_apply, MulEquiv.inv_zpow_apply]
+  · simp [SemidirectProduct.congr]
 
 @[simp]
 theorem opMulEquiv_symm_op (g : DeckGroup) :
     opMulEquiv.symm (.op g) =
-      ⟨(zpowersHom (MulAut (Multiplicative ℤ)) (MulEquiv.inv _) g.right) g.left, g.right⟩ :=
-  (rfl)
+      ⟨(zpowersHom (MulAut (Multiplicative ℤ)) (MulEquiv.inv _) g.right) g.left, g.right⟩ := by
+  rw [MulEquiv.symm_apply_eq]
+  apply MulOpposite.unop_injective
+  simp only [unop_opMulEquiv, MulOpposite.unop_op, zpowersHom_apply, MulEquiv.inv_zpow_apply,
+    ← zpow_mul, Int.units_coe_mul_self, zpow_one]
 
 @[simp]
 theorem opMulEquiv_inl (m : Multiplicative ℤ) :
@@ -150,24 +138,17 @@ theorem hom_ext {G : Type*} [Group G] {f g : DeckGroup →* G}
 
 /-- The abelianization map `DeckGroup →* Multiplicative (ℤ × ZMod 2)`, sending `⟨m, k⟩` to
 `(k, m mod 2)`. -/
-def abelianizeHom : DeckGroup →* Multiplicative (ℤ × ZMod 2) where
-  toFun g := Multiplicative.ofAdd (g.right.toAdd, (g.left.toAdd : ZMod 2))
-  map_one' := rfl
-  map_mul' g h := by
-    apply congrArg Multiplicative.ofAdd
-    apply Prod.ext
-    · simp
-    · simp only [SemidirectProduct.mul_left, toAdd_mul, zpowersHom_apply, MulEquiv.inv_zpow_apply,
-        toAdd_zpow, smul_eq_mul, Int.cast_add]
-      congr 1
-      rcases Int.units_eq_one_or g.right.toAdd.negOnePow with hu | hu
-      · simp [hu]
-      · simp [hu, ZMod.neg_eq_self_mod_two]
+def abelianizeHom : DeckGroup →* Multiplicative (ℤ × ZMod 2) :=
+  lift (Multiplicative.ofAdd (1, 0)) (Multiplicative.ofAdd (0, 1)) (by
+    apply Multiplicative.toAdd.injective
+    ext <;> simp [ZMod.neg_eq_self_mod_two])
 
 @[simp]
 theorem abelianizeHom_apply (g : DeckGroup) :
-    abelianizeHom g = Multiplicative.ofAdd (g.right.toAdd, (g.left.toAdd : ZMod 2)) :=
-  (rfl)
+    abelianizeHom g = Multiplicative.ofAdd (g.right.toAdd, (g.left.toAdd : ZMod 2)) := by
+  rw [abelianizeHom, lift_mk]
+  apply Multiplicative.toAdd.injective
+  ext <;> simp
 
 /-- The abelianization map `⟨m, k⟩ ↦ (k, m mod 2)` is surjective onto `ℤ × ℤ/2`. -/
 theorem abelianizeHom_surjective : Surjective abelianizeHom := by

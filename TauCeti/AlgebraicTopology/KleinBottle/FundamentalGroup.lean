@@ -205,6 +205,14 @@ def fundamentalGroupMulEquiv {x : KleinBottle} (e : angleCover ⁻¹' {x}) :
     FundamentalGroup KleinBottle x ≃* DeckGroup :=
   (isQuotientCoveringMap_angleCover.fundamentalGroupEquiv e).trans DeckGroup.opMulEquiv.symm
 
+-- Mathlib has no apply lemma for `IsQuotientCoveringMap.fundamentalGroupEquiv`; it is
+-- `MulEquiv.ofBijective` of `fundamentalGroupToMulOpposite`, so its value agrees by `rfl`.
+private theorem fundamentalGroupEquiv_apply {x : KleinBottle} (e : angleCover ⁻¹' {x})
+    (γ : FundamentalGroup KleinBottle x) :
+    isQuotientCoveringMap_angleCover.fundamentalGroupEquiv e γ =
+      isQuotientCoveringMap_angleCover.fundamentalGroupToMulOpposite e γ :=
+  (rfl)
+
 /-- A loop class corresponds to `g : DeckGroup` exactly when its monodromy carries the chosen lift
 `e` to `(DeckGroup.opMulEquiv g).unop • e`. -/
 theorem fundamentalGroupMulEquiv_apply_eq_iff {x : KleinBottle} (e : angleCover ⁻¹' {x})
@@ -212,13 +220,8 @@ theorem fundamentalGroupMulEquiv_apply_eq_iff {x : KleinBottle} (e : angleCover 
     fundamentalGroupMulEquiv e γ = g ↔
       (DeckGroup.opMulEquiv g).unop • (e : ℝ × ℝ) =
         isCoveringMap_angleCover.monodromy γ.asHom e := by
-  rw [fundamentalGroupMulEquiv, MulEquiv.trans_apply, MulEquiv.symm_apply_eq]
-  -- Mathlib has no apply lemma for `IsQuotientCoveringMap.fundamentalGroupEquiv`; it is
-  -- `MulEquiv.ofBijective` of `fundamentalGroupToMulOpposite`, so its value agrees by `rfl`.
-  have hF : isQuotientCoveringMap_angleCover.fundamentalGroupEquiv e γ =
-      isQuotientCoveringMap_angleCover.fundamentalGroupToMulOpposite e γ :=
-    (rfl)
-  rw [hF, IsQuotientCoveringMap.fundamentalGroupToMulOpposite_apply_eq_iff]
+  rw [fundamentalGroupMulEquiv, MulEquiv.trans_apply, MulEquiv.symm_apply_eq,
+    fundamentalGroupEquiv_apply, IsQuotientCoveringMap.fundamentalGroupToMulOpposite_apply_eq_iff]
 
 /-- The loop class of the projection of a path `Γ` in `ℝ × ℝ` from `e` to `h • e` corresponds to
 `DeckGroup.opMulEquiv.symm (.op h)` under `fundamentalGroupMulEquiv e`. -/
@@ -226,9 +229,8 @@ theorem fundamentalGroupMulEquiv_mk_eq {x : KleinBottle} {e : angleCover ⁻¹' 
     {h : DeckGroup} {Γ : C(unitInterval, ℝ × ℝ)} (hΓ : angleCover ∘ Γ = γ) (hΓ₀ : Γ 0 = e)
     (hΓ₁ : Γ 1 = h • (e : ℝ × ℝ)) :
     fundamentalGroupMulEquiv e (.of (.mk γ)) = DeckGroup.opMulEquiv.symm (.op h) := by
-  have hF : isQuotientCoveringMap_angleCover.fundamentalGroupEquiv e (.of (.mk γ)) = .op h :=
-    isQuotientCoveringMap_angleCover.fundamentalGroupToMulOpposite_apply_mk_eq hΓ hΓ₀ hΓ₁
-  rw [fundamentalGroupMulEquiv, MulEquiv.trans_apply, hF]
+  rw [fundamentalGroupMulEquiv, MulEquiv.trans_apply, fundamentalGroupEquiv_apply,
+    isQuotientCoveringMap_angleCover.fundamentalGroupToMulOpposite_apply_mk_eq hΓ hΓ₀ hΓ₁]
 
 /-- The fundamental group of the Klein bottle is not commutative. -/
 theorem not_isMulCommutative_fundamentalGroup (x : KleinBottle) :

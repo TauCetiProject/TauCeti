@@ -60,6 +60,13 @@ def projLoop (hp : IsQuotientCoveringMap p G) {x : E} {g : G} (Γ : Path x (g �
     FundamentalGroup X (p x) :=
   FundamentalGroup.fromPath (.mk ((Γ.map hp.continuous).cast rfl (hp.map_smul g).symm))
 
+/-- `projLoop` is the fundamental-group class of the projected path. -/
+@[to_additive /-- `projLoop` is the fundamental-group class of the projected path. -/]
+theorem projLoop_def (hp : IsQuotientCoveringMap p G) {x : E} {g : G} (Γ : Path x (g • x)) :
+    hp.projLoop Γ =
+      FundamentalGroup.fromPath (.mk ((Γ.map hp.continuous).cast rfl (hp.map_smul g).symm)) :=
+  (rfl)
+
 /-- The class of the loop traced by a path of the cover is the class of its projection. -/
 @[to_additive /-- The class of the loop traced by a path of the cover is the class of its
 projection. -/]
