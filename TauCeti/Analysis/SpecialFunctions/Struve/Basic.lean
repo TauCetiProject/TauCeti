@@ -59,6 +59,8 @@ This file defines `Complex.struveH`, `Complex.struveL` and `Complex.lommelKernel
   `Complex.deriv_struveH`, `Complex.deriv_struveL`), and the recurrences
   that follow from them (DLMF 11.4.23–11.4.26), such as
   `𝐇_{ν−1} + 𝐇_{ν+1} = (2ν/z) 𝐇_ν + (z/2)^ν / (√π Γ(ν + 3/2))`;
+* for `z ≠ 0`, `𝐇_ν(z)` and `𝐋_ν(z)` are entire functions of the order `ν`
+  (`Complex.differentiable_struveH_left`, `Complex.differentiable_struveL_left`);
 * Struve's equation and the modified Struve equation (DLMF §11.2(ii)) on the slit plane
   (`Complex.struveH_ode`, `Complex.struveL_ode`).
 * the Lommel kernel `(z/2)^{a+b} 𝐅₁₂(a + 1, b + 1; σ (z/2)²)` shared with the Lommel functions:
@@ -412,6 +414,27 @@ theorem analyticOnNhd_struveH (ν : ℂ) : AnalyticOnNhd ℂ (struveH ν) slitPl
 /-- The modified Struve function `𝐋_ν` is holomorphic on the slit plane. -/
 theorem analyticOnNhd_struveL (ν : ℂ) : AnalyticOnNhd ℂ (struveL ν) slitPlane :=
   fun _ hz => analyticAt_struveL ν hz
+
+private theorem differentiable_struveAux_left (σ : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    Differentiable ℂ fun ν => struveAux σ ν z := fun ν => by
+  have hpow : DifferentiableAt ℂ (fun ν : ℂ => (z / 2) ^ (ν + 1)) ν :=
+    (by fun_prop : DifferentiableAt ℂ (fun ν : ℂ => ν + 1) ν).const_cpow
+      (.inl (div_ne_zero hz two_ne_zero))
+  exact hpow.mul ((analyticAt_const (v := (3 / 2 : ℂ))).regularizedHGFun_one_pair
+    (by fun_prop : AnalyticAt ℂ (fun ν : ℂ => ν + 3 / 2) ν)
+    (analyticAt_const (v := σ * (z / 2) ^ 2))).differentiableAt
+
+/-- For `z ≠ 0`, `𝐇_ν(z)` is an entire function of the order `ν`. -/
+theorem differentiable_struveH_left {z : ℂ} (hz : z ≠ 0) :
+    Differentiable ℂ fun ν => struveH ν z := by
+  rw [struveH_eq_struveAux]
+  exact differentiable_struveAux_left _ hz
+
+/-- For `z ≠ 0`, `𝐋_ν(z)` is an entire function of the order `ν`. -/
+theorem differentiable_struveL_left {z : ℂ} (hz : z ≠ 0) :
+    Differentiable ℂ fun ν => struveL ν z := by
+  rw [struveL_eq_struveAux]
+  exact differentiable_struveAux_left _ hz
 
 private theorem analyticAt_struveAux_natCast_sub_one (σ : ℂ) (n : ℕ) (z : ℂ) :
     AnalyticAt ℂ (struveAux σ (n - 1)) z := by
