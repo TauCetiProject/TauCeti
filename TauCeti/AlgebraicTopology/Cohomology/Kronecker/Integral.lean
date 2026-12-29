@@ -139,7 +139,7 @@ theorem integralKronecker_singularCohomologyRingCoefficientMap (n : ℕ)
       ModuleCat.ofHom (ULift.moduleEquiv.{0, 0} (R := ℤ) (M := ℤ)).toLinearMap := by
     ext n
     exact uliftIntIso_hom_apply n
-  rw [uliftIntHomologyIso_hom, h5]
+  rw [uliftIntHomologyIso_hom, h5, integralKronecker_apply]
   exact (congrArg (fun φ ↦ φ.hom z) h4).trans
     (ModuleCat.unitToRestrictScalars_apply (Int.castRingHom k) _)
 
@@ -155,6 +155,7 @@ theorem integralKronecker_naturality {X Y : TopCat.{0}} (f : X ⟶ Y) (n : ℕ)
     (Int.castRingHom k) (ModuleCat.uliftUnitToRestrictScalars (Int.castRingHom k)) f n) a
   have h2 := singularKronecker_naturality f ℤ n (Y.restrictScalarsCohomologyMap (Int.castRingHom k)
       (ModuleCat.uliftUnitToRestrictScalars (Int.castRingHom k)) n a)
+  rw [integralKronecker_apply, integralKronecker_apply]
   exact congrArg (fun φ ↦ φ.hom z) ((congrArg (X.singularKronecker ℤ n) h1).trans h2)
 
 end TopCat

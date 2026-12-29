@@ -44,8 +44,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
   on `𝔤*`, `σ(ξ_M, ·) = d(ψ ∘ μ)` with `ξ = dψ(μ x)`.
 * `surjective_mfderiv_toContinuousLinearMap_iff`: where `σ` is nondegenerate, a moment map is a
   submersion exactly at the locally free points.
-* `isotropy_fundamental_eq_bot_of_forall_differential_surjective`: the action is locally free on a
-  manifold mapped equivariantly to regular points of a moment map.
+* `isotropy_fundamental_eq_bot_of_differential_surjective`: the action is locally free at a point
+  mapped equivariantly to a regular point of a moment map.
 * `range_mfderiv_eq_ker_mfderiv_toContinuousLinearMap`: at a locally free point, the tangent space
   of a level is the kernel of the differential of the moment map.
 * `exists_isConvexChart_subset_of_isotropy_eq_bot`: a moment map has arbitrarily small convexity
@@ -171,16 +171,17 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
   {P : Type*} [TopologicalSpace P] [ChartedSpace H' P] [IsManifold I' ∞ P] [MulAction G P]
   [ContMDiffSMul I I' ∞ G P]
 
-/-- **The action is locally free over regular points of a moment map.** Let `i : P → M` be an
-equivariant differentiable map, for instance the inclusion of a level, such that the differential of
-the moment map is surjective at every point `i p`. Then the isotropy algebras of `P` are trivial. -/
-theorem isotropy_fundamental_eq_bot_of_forall_differential_surjective
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ) {i : P → M}
-    (hi : MDifferentiable I' J i) (hiG : ∀ (g : G) p, i (g • p) = g • i p)
-    (hreg : ∀ p, Surjective (h.differential (i p))) (p : P) :
+/-- **The action is locally free over regular points of a moment map.** Let `i : P → M` be a map,
+for instance the inclusion of a level, which is differentiable at `p` and equivariant at `p`, and
+such that the differential of the moment map is surjective at `i p`. Then the isotropy algebra of
+`P` at `p` is trivial. -/
+theorem isotropy_fundamental_eq_bot_of_differential_surjective
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ) {i : P → M} {p : P}
+    (hi : MDifferentiableAt I' J i p) (hiG : ∀ g : G, i (g • p) = g • i p)
+    (hreg : Surjective (h.differential (i p))) :
     (InfinitesimalAction.fundamental I G I' P).isotropy p = ⊥ :=
-  le_bot_iff.1 <| (isotropy_fundamental_le_of_map_smul (hi p) (hiG · p)).trans
-    (h.isotropy_eq_bot_of_differential_surjective (hreg p)).le
+  le_bot_iff.1 <| (isotropy_fundamental_le_of_map_smul hi hiG).trans
+    (h.isotropy_eq_bot_of_differential_surjective hreg).le
 
 end RegularMap
 

@@ -84,9 +84,9 @@ theorem exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_ne
   -- The level is closed, hence σ-compact.
   have : SigmaCompactSpace {x : M // μ x = c} := (h.isClosed_preimage_singleton c).sigmaCompactSpace
   -- The isotropy algebras of the level lie in those of `M`, which vanish at regular points.
-  exact TauCeti.exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg <|
-    h.isotropy_fundamental_eq_bot_of_forall_differential_surjective
-      (hL.contMDiff.mdifferentiable (by simp)) hG fun z ↦
+  exact TauCeti.exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg fun z ↦
+    h.isotropy_fundamental_eq_bot_of_differential_surjective
+      (hL.contMDiff.mdifferentiableAt (by simp)) (hG · z) <|
         (h.differential_surjective_iff (hσ z)).2 <|
           (h.surjective_mfderiv_toContinuousLinearMap_iff (hσ z)).1 (isRegularPoint_iff.1 (hreg z))
 

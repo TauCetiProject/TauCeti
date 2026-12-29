@@ -16,7 +16,7 @@ import TauCeti.Topology.Maps.Proper.DualBasis
 Let a compact Lie group `G` act smoothly on a manifold `M` with a moment map `μ : M → 𝔤*` which is
 proper when read in a basis of `𝔤`, and let `c₀` be a regular value of `μ`. The level `μ⁻¹(c₀)` is
 compact, and the action on it is locally free
-(`TauCeti.SmoothTwoForm.IsMomentMap.isotropy_fundamental_eq_bot_of_forall_differential_surjective`),
+(`TauCeti.SmoothTwoForm.IsMomentMap.isotropy_fundamental_eq_bot_of_differential_surjective`),
 so its stabilizers are finite and every continuous character `χ : G → U(1)` has a nonzero power
 trivial on all of them. This is the hypothesis under which the orbifold line bundle of `χ` over the
 reduced space `μ⁻¹(c₀) ⧸ G` has a rational first Chern class
@@ -66,8 +66,8 @@ theorem isTorsionOnStabilizers_of_differential_surjective
   have := hi₀.isEmbedding.t2Space
   have : CompactSpace P₀ :=
     b.compactSpace_of_isInducing_of_range_eq hμp hi₀.isEmbedding.isInducing hi₀μ
-  exact .of_isotropy_eq_bot I I' (h.isotropy_fundamental_eq_bot_of_forall_differential_surjective
-    (hi₀.contMDiff.mdifferentiable (by simp)) hi₀G
-      fun p ↦ hreg _ (hi₀μ.subset (mem_range_self p))) χ
+  exact .of_isotropy_eq_bot I I' (fun p ↦ h.isotropy_fundamental_eq_bot_of_differential_surjective
+    (hi₀.contMDiff.mdifferentiableAt (by simp)) (hi₀G · p)
+      (hreg _ (hi₀μ.subset (mem_range_self p)))) χ
 
 end TauCeti.SmoothTwoForm.IsMomentMap

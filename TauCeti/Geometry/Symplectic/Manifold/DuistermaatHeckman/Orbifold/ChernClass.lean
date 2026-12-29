@@ -161,9 +161,9 @@ theorem borelAreaHom_gaussManinTransport_basicClass (hσ : σ.IsClosed)
   -- The action on the level over the regular value `c₀` is locally free, so it has a connection.
   obtain ⟨A, hAinv, hA⟩ :=
     TauCeti.exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg (I := I)
-      (G := G) (I' := I') (M := P₀) <|
-        h.isotropy_fundamental_eq_bot_of_forall_differential_surjective
-          (hi₀.contMDiff.mdifferentiable (by simp)) hi₀G fun p ↦ hreg _ <| by
+      (G := G) (I' := I') (M := P₀) fun p ↦
+        h.isotropy_fundamental_eq_bot_of_differential_surjective
+          (hi₀.contMDiff.mdifferentiableAt (by simp)) (hi₀G · p) <| hreg _ <| by
             rw [mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))]
             exact left_mem_segment ℝ c₀ c₁
   rw [h.gaussManinTransport_basicClass_of_connection hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ hσ

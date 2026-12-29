@@ -63,7 +63,7 @@ open Bundle MulAction MulOpposite Set Topology
 
 namespace TauCeti
 
-variable {G : Type} [Group G] [TopologicalSpace G]
+variable {G : Type*} [Group G] [TopologicalSpace G]
 
 /-- The **circle of a character**: the unit circle, on which a topological group `G` acts through a
 continuous character `χ : G →ₜ* U(1)`, by `g • w = χ(g) w`
@@ -107,11 +107,11 @@ end CharacterCircle
 
 /-! ### The circle bundle of a character over the orbit space -/
 
-variable {X : Type} [MulAction G X]
+variable {X : Type*} [MulAction G X]
 
 variable (X) in
 /-- The space `X ×_χ U(1)`: the quotient of `X × U(1)` by `(g • x, χ(g) w) ∼ (x, w)`. -/
-abbrev OrbitCircle (χ : G →ₜ* Circle) : Type := BalancedProduct G X (CharacterCircle χ)
+abbrev OrbitCircle (χ : G →ₜ* Circle) : Type _ := BalancedProduct G X (CharacterCircle χ)
 
 namespace OrbitCircle
 
@@ -137,12 +137,8 @@ theorem mk_eq_mk_iff {x y : X} {w v : Circle} :
     Homeomorph.apply_symm_apply, Homeomorph.apply_symm_apply]
 
 /-- The defining relation `[g • x, χ(g) w] = [x, w]`. -/
-theorem mk_smul (g : G) (x : X) (w : Circle) : mk χ (g • x) (χ g * w) = mk χ x w := by
-  have h : ((g • x, (CharacterCircle.toCircle χ).symm (χ g * w)) : X × CharacterCircle χ) =
-      g • (x, (CharacterCircle.toCircle χ).symm w) :=
-    Prod.ext rfl ((CharacterCircle.toCircle χ).injective (by simp))
-  rw [mk, h]
-  exact orbitRel.Quotient.quotient_smul_eq
+theorem mk_smul (g : G) (x : X) (w : Circle) : mk χ (g • x) (χ g * w) = mk χ x w :=
+  mk_eq_mk_iff.2 ⟨g, rfl, rfl⟩
 
 /-- Moving the group element to the other factor, `[g • x, w] = [x, χ(g)⁻¹ w]`. -/
 @[simp]
@@ -199,7 +195,7 @@ theorem proj_smul (c : Circleᵐᵒᵖ) (z : OrbitCircle X χ) : proj (c • z) 
 
 variable (X χ) in
 /-- The fibre of `X ×_χ U(1)` over an orbit of `X`. -/
-abbrev Fiber (q : orbitRel.Quotient G X) : Type := MapFiber (proj : OrbitCircle X χ → _) q
+abbrev Fiber (q : orbitRel.Quotient G X) : Type _ := MapFiber (proj : OrbitCircle X χ → _) q
 
 /-- The right action of the unit circle on the fibres of `X ×_χ U(1)`. -/
 instance instMulActionFiber (q : orbitRel.Quotient G X) : MulAction Circleᵐᵒᵖ (Fiber X χ q) :=

@@ -100,7 +100,8 @@ namespace IsTorsionOnStabilizers
 variable {χ ψ : G →ₜ* Circle}
 
 /-- A character with a nonzero power trivial on the stabilizers is torsion on them. -/
-theorem of_pow {n : ℕ} (hn : n ≠ 0) (h : ∀ x : X, ∀ s ∈ stabilizer G x, (χ ^ n) s = 1) :
+theorem of_forall_pow_eq_one {n : ℕ} (hn : n ≠ 0)
+    (h : ∀ x : X, ∀ s ∈ stabilizer G x, (χ ^ n) s = 1) :
     IsTorsionOnStabilizers X χ :=
   ⟨n, hn, h⟩
 
@@ -112,7 +113,7 @@ theorem exists_pow (h : IsTorsionOnStabilizers X χ) :
 /-- A character trivial on the stabilizers is torsion on them. -/
 theorem of_forall_eq_one (h : ∀ x : X, ∀ s ∈ stabilizer G x, χ s = 1) :
     IsTorsionOnStabilizers X χ :=
-  of_pow one_ne_zero (by simpa only [pow_one] using h)
+  of_forall_pow_eq_one one_ne_zero (by simpa only [pow_one] using h)
 
 variable (X) in
 /-- The trivial character is torsion on the stabilizers. -/
@@ -124,7 +125,7 @@ theorem mul (hχ : IsTorsionOnStabilizers X χ) (hψ : IsTorsionOnStabilizers X 
     IsTorsionOnStabilizers X (χ * ψ) := by
   obtain ⟨m, hm, hχ⟩ := hχ
   obtain ⟨n, hn, hψ⟩ := hψ
-  refine of_pow (mul_ne_zero hm hn) ?_
+  refine of_forall_pow_eq_one (mul_ne_zero hm hn) ?_
   simpa only [mul_pow] using forall_mem_stabilizer_mul_apply_eq_one
     (forall_mem_stabilizer_pow_apply_eq_one_of_dvd hχ (dvd_mul_right m n))
     (forall_mem_stabilizer_pow_apply_eq_one_of_dvd hψ (dvd_mul_left n m))
@@ -132,21 +133,22 @@ theorem mul (hχ : IsTorsionOnStabilizers X χ) (hψ : IsTorsionOnStabilizers X 
 /-- The powers of a character torsion on the stabilizers are torsion on them. -/
 theorem pow (hχ : IsTorsionOnStabilizers X χ) (k : ℕ) : IsTorsionOnStabilizers X (χ ^ k) := by
   obtain ⟨n, hn, h⟩ := hχ
-  refine of_pow hn fun x s hs ↦ ?_
+  refine of_forall_pow_eq_one hn fun x s hs ↦ ?_
   rw [← pow_mul]
   exact forall_mem_stabilizer_pow_apply_eq_one_of_dvd h (dvd_mul_left n k) x s hs
 
 /-- The inverse of a character torsion on the stabilizers is torsion on them. -/
 theorem inv (hχ : IsTorsionOnStabilizers X χ) : IsTorsionOnStabilizers X χ⁻¹ := by
   obtain ⟨n, hn, h⟩ := hχ
-  exact of_pow hn (by simpa only [inv_pow] using forall_mem_stabilizer_inv_apply_eq_one h)
+  exact of_forall_pow_eq_one hn <| by
+    simpa only [inv_pow] using forall_mem_stabilizer_inv_apply_eq_one h
 
 /-- An equivariant map `Y → X` enlarges stabilizers, so a character which is torsion on the
 stabilizers of `X` is torsion on those of `Y`. -/
 theorem of_mulActionHom {Y : Type*} [MulAction G Y] (a : Y →[G] X)
     (hχ : IsTorsionOnStabilizers X χ) : IsTorsionOnStabilizers Y χ := by
   obtain ⟨n, hn, h⟩ := hχ
-  exact of_pow hn (forall_mem_stabilizer_apply_eq_one_of_mulActionHom a h)
+  exact of_forall_pow_eq_one hn (forall_mem_stabilizer_apply_eq_one_of_mulActionHom a h)
 
 /-- **Compactness.** On a compact space, a character is torsion on the stabilizers as soon as for
 each point `x` some nonzero power of it, depending on `x`, is trivial on the stabilizer of `x`:
@@ -159,7 +161,7 @@ theorem of_forall_exists [IsTopologicalGroup G] [CompactSpace G] [TopologicalSpa
   obtain ⟨t, F, -, hF, hcover⟩ := isCompact_univ.exists_finset_smul_eq_mul_ne_zero
     (χ := fun x ↦ ((χ ^ n x : G →ₜ* Circle) : G →* Circle)) (fun x _ ↦ map_continuous (χ ^ n x))
     fun x _ ↦ hnχ x
-  refine of_pow (Finset.prod_ne_zero_iff.2 fun x (_ : x ∈ t) ↦ hn x) fun y s hs ↦ ?_
+  refine of_forall_pow_eq_one (Finset.prod_ne_zero_iff.2 fun x (_ : x ∈ t) ↦ hn x) fun y s hs ↦ ?_
   obtain ⟨x, hx, hFx⟩ := hcover y (Set.mem_univ y)
   have h : (χ ^ n x) s = 1 := (exists_continuous_smul_eq_mul_ne_zero_iff
     (χ := ((χ ^ n x : G →ₜ* Circle) : G →* Circle)) (map_continuous (χ ^ n x))).1
