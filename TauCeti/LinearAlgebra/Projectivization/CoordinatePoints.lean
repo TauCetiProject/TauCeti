@@ -28,10 +28,12 @@ of distinct points, and the stabilizer of every nonempty word is the diagonal to
 
 ## Main results
 
-* `TauCeti.Projectivization.instIsMultiplyPretransitiveMonomialGLTwo`: the monomial matrices act
-  transitively on the ordered pairs of distinct coordinate points.
+* `TauCeti.Projectivization.instIsMultiplyPretransitiveMonomialGL`: the monomial matrices act
+  transitively on the words of any length in the coordinate points without repetition.
 * `TauCeti.Projectivization.stabilizer_eq_range_torusMonomialGL`: the stabilizer of a nonempty word
   in the coordinate points is the diagonal torus.
+* `TauCeti.coe_torusMonomialGL`: the diagonal torus of the monomial matrices is the split torus of
+  the upper triangular matrices.
 -/
 
 public section
@@ -39,7 +41,15 @@ public section
 open Function MulAction Projectivization
 open scoped LinearAlgebra.Projectivization MatrixGroups
 
-namespace TauCeti.Projectivization
+namespace TauCeti
+
+/-- The underlying matrix is that of the split torus `TauCeti.GL2Borel.torusHom`. -/
+@[simp]
+theorem coe_torusMonomialGL {k : Type*} [CommRing k] (t : kˣ × kˣ) :
+    (torusMonomialGL k t : GL (Fin 2) k) = (GL2Borel.torusHom t : GL2Borel k) := by
+  rw [torusMonomialGL_apply, coe_diagonalMonomialGL, GL2Borel.coe_torusHom_eq_diagonal]
+
+namespace Projectivization
 
 variable {K : Type*} [Field K]
 
@@ -48,12 +58,6 @@ variable {K : Type*} [Field K]
 theorem permutationGL_smul_inftyZeroEmbedding (σ : Equiv.Perm (Fin 2)) (c : Fin 2) :
     (permutationGL σ : GL (Fin 2) K) • inftyZeroEmbedding K c = inftyZeroEmbedding K (σ c) := by
   rcases σ.eq_one_or_swap_fin_two with rfl | rfl <;> fin_cases c <;> simp [smul_mk]
-
-/-- A matrix is diagonal if and only if it fixes the two coordinate points `∞` and `0`. -/
-theorem mem_diagonalTorus_iff_forall_smul_inftyZeroEmbedding_eq {g : GL (Fin 2) K} :
-    g ∈ diagonalTorus K 2 ↔ ∀ c, g • inftyZeroEmbedding K c = inftyZeroEmbedding K c := by
-  rw [← stabilizer_inftyZeroEmbedding, mem_stabilizer_iff, Embedding.ext_iff]
-  simp only [smul_apply]
 
 /-- A monomial matrix permutes the two coordinate points `∞` and `0`. -/
 theorem exists_perm_smul_inftyZeroEmbedding_eq {g : GL (Fin 2) K} (hg : g ∈ monomialGL K 2) :
@@ -131,20 +135,15 @@ variable (K) in
 theorem natCard_coordinatePoints : Nat.card (coordinatePoints K) = 2 := by
   rw [← Nat.card_congr (equivCoordinatePoints K), Nat.card_fin]
 
-/-- The monomial matrices act transitively on the ordered pairs of distinct coordinate points. -/
-instance instIsMultiplyPretransitiveMonomialGLTwo :
-    IsMultiplyPretransitive (monomialGL K 2) (coordinatePoints K) 2 :=
-  have := Equiv.Perm.isMultiplyPretransitive (Fin 2) 2
+/-- The monomial matrices act transitively on the words of any length in the coordinate points
+without repetition. -/
+instance instIsMultiplyPretransitiveMonomialGL (n : ℕ) :
+    IsMultiplyPretransitive (monomialGL K 2) (coordinatePoints K) n :=
+  have := Equiv.Perm.isMultiplyPretransitive (Fin 2) n
   let f : Fin 2 →ₑ[permutationMonomialGL K 2] coordinatePoints K :=
     { toFun := equivCoordinatePoints K
       map_smul' := fun σ c ↦ Subtype.ext <| by simp [Subgroup.smul_def] }
   IsPretransitive.of_embedding (f := f) (equivCoordinatePoints K).surjective
-
-/-- The monomial matrices act transitively on the coordinate points, stated for words with one
-letter. -/
-instance instIsMultiplyPretransitiveMonomialGLOne :
-    IsMultiplyPretransitive (monomialGL K 2) (coordinatePoints K) 1 :=
-  is_one_pretransitive_iff.2 isPretransitive_of_is_two_pretransitive
 
 /-- **The stabilizer of a nonempty word in the coordinate points is the diagonal torus.** -/
 theorem stabilizer_eq_range_torusMonomialGL {n : ℕ} [NeZero n] (w : Fin n ↪ coordinatePoints K) :
@@ -162,4 +161,6 @@ theorem stabilizer_eq_range_torusMonomialGL {n : ℕ} [NeZero n] (w : Fin n ↪ 
   · obtain ⟨c, hc⟩ := mem_coordinatePoints_iff.1 (w a).property
     rw [← hc, mem_diagonalTorus_iff_forall_smul_inftyZeroEmbedding_eq.1 h c]
 
-end TauCeti.Projectivization
+end Projectivization
+
+end TauCeti

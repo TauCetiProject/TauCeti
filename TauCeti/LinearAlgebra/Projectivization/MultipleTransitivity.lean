@@ -280,6 +280,12 @@ theorem stabilizer_inftyZeroEmbedding :
     smul_mk, smul_mk, mk_eq_mk_iff_det_eq_zero, mk_eq_mk_iff_det_eq_zero]
   simp [Matrix.det_fin_two, Matrix.IsDiag, Pairwise, Fin.forall_fin_two]
 
+/-- A matrix is diagonal if and only if it fixes the two coordinate points `∞` and `0`. -/
+theorem mem_diagonalTorus_iff_forall_smul_inftyZeroEmbedding_eq {g : GL (Fin 2) K} :
+    g ∈ diagonalTorus K 2 ↔ ∀ c, g • inftyZeroEmbedding K c = inftyZeroEmbedding K c := by
+  rw [← stabilizer_inftyZeroEmbedding, MulAction.mem_stabilizer_iff, Embedding.ext_iff]
+  simp only [smul_apply]
+
 variable (K) in
 /-- The stabilizer of the pair `(∞, 0)` in `GL(2, K)` is `Kˣ × Kˣ`, the pair `(a, d)` corresponding
 to the diagonal matrix with entries `a` and `d`

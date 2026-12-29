@@ -64,7 +64,6 @@ variable (k : Type u) [CommRing k] (F : Type u) [Field F]
 /-- For the monomial matrices, the homology with coefficients in the words in `∞` and `0` is that of
 the diagonal torus. -/
 private theorem isIso_fixedPointMap_torusMonomialGL {n : ℕ} [NeZero n]
-    [IsMultiplyPretransitive (monomialGL F 2) (coordinatePoints F) n]
     (w : Fin n ↪ coordinatePoints F) (q : ℕ) :
     IsIso (fixedPointMap k (torusMonomialGL F) w (stabilizer_eq_range_torusMonomialGL w).ge q) := by
   let e : Fˣ × Fˣ ≃* stabilizer (monomialGL F 2) w :=
@@ -78,7 +77,6 @@ private theorem isIso_fixedPointMap_torusMonomialGL {n : ℕ} [NeZero n]
 the words in these two points have, for the monomial matrices, the homology which the words in all
 points have for `GL₂(F)`. -/
 private theorem isIso_map_configurationMap {n : ℕ} [NeZero n]
-    [IsMultiplyPretransitive (monomialGL F 2) (coordinatePoints F) n]
     (w : Fin n ↪ coordinatePoints F) (q : ℕ)
     (x : Fin n ↪ ℙ F (Fin 2 → F)) (hw : ∀ c, (w c : ℙ F (Fin 2 → F)) = x c)
     (hx : ((monomialGL F 2).subtype.comp (torusMonomialGL F)).range ≤ stabilizer (GL (Fin 2) F) x)

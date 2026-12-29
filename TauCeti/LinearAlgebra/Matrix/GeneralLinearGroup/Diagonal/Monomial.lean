@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Perm.WreathProduct.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
@@ -502,12 +501,6 @@ theorem map_mem_monomialGL_iff {S : Type*} [CommRing S] {f : k →+* S}
     Matrix.GeneralLinearGroup.map f g ∈ monomialGL S n ↔ g ∈ monomialGL k n := by
   simp only [mem_monomialGL_iff_exists_perm, Matrix.GeneralLinearGroup.map_apply,
     map_eq_zero_iff f hf]
-
-/-- The underlying matrix is that of the split torus `TauCeti.GL2Borel.torusHom`. -/
-@[simp]
-theorem coe_torusMonomialGL (t : kˣ × kˣ) :
-    (torusMonomialGL k t : GL (Fin 2) k) = (GL2Borel.torusHom t : GL2Borel k) := by
-  rw [torusMonomialGL_apply, coe_diagonalMonomialGL, GL2Borel.coe_torusHom_eq_diagonal]
 
 /-- **The determinant is surjective on the monomial subgroup** of `GLₙ` for `n ≥ 1`. -/
 theorem map_det_monomialGL [NeZero n] :
