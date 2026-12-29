@@ -314,13 +314,22 @@ theorem sum_neighbors_zero_corner {M : Type*} [AddCommMonoid M] (i : Fin 3) (g :
   classical
   rw [neighbors_zero_corner, Finset.sum_pair (corner_injective.ne (by simp))]
 
+/-- The sum over the neighbours at level `m + 1` of a point `Fᵢ a`, for a point `a` of the solid
+triangle that is not a corner `pⱼ` with `j ≠ i`: the neighbours lie in the copy `i`. -/
+theorem sum_neighbors_succ_cellMap {M : Type*} [AddCommMonoid M] {m : ℕ} (i : Fin 3) {a : Plane}
+    (ha : a ∈ convexHull ℝ (range corner)) (ha' : ∀ j, j ≠ i → a ≠ corner j) (g : Plane → M) :
+    ∑ y ∈ neighbors (m + 1) (cellMap i a), g y = ∑ y ∈ neighbors m a, g (cellMap i y) := by
+  classical
+  rw [neighbors_succ_cellMap i ha ha', Finset.sum_image (cellMap_injective i).injOn]
+
 /-- The sum over the neighbours of the corner `pᵢ` at level `m + 1`, over its neighbours at level
 `m`. -/
 theorem sum_neighbors_succ_corner {M : Type*} [AddCommMonoid M] (m : ℕ) (i : Fin 3)
     (g : Plane → M) :
     ∑ y ∈ neighbors (m + 1) (corner i), g y = ∑ y ∈ neighbors m (corner i), g (cellMap i y) := by
-  classical
-  rw [neighbors_succ_corner, Finset.sum_image (cellMap_injective i).injOn]
+  have h := sum_neighbors_succ_cellMap (m := m) i (subset_convexHull ℝ _ (mem_range_self i))
+    (fun j hji hij ↦ hji (corner_injective hij).symm) g
+  rwa [(isFixedPt_cellMap i).eq] at h
 
 /-- The sum over the neighbours at level `m + 1` of a junction point `Fᵢ pₖ`, `i ≠ k`: the
 neighbours lie in the two copies `i` and `k`. -/
@@ -332,15 +341,6 @@ theorem sum_neighbors_succ_cellMap_corner {M : Type*} [AddCommMonoid M] (m : ℕ
   classical
   rw [neighbors_succ_cellMap_corner, Finset.sum_union (disjoint_image_neighbors_corner m hik),
     Finset.sum_image (cellMap_injective i).injOn, Finset.sum_image (cellMap_injective k).injOn]
-
-/-- The sum over the neighbours at level `m + 1` of a point `Fᵢ a`, for a vertex `a` of level `m`
-that is not a corner: the neighbours lie in the copy `i`. -/
-theorem sum_neighbors_succ_cellMap {M : Type*} [AddCommMonoid M] {m : ℕ} (i : Fin 3) {a : Plane}
-    (ha : a ∈ vertices m) (ha₀ : a ∉ vertices 0) (g : Plane → M) :
-    ∑ y ∈ neighbors (m + 1) (cellMap i a), g y = ∑ y ∈ neighbors m a, g (cellMap i y) := by
-  classical
-  rw [neighbors_succ_cellMap i (mem_convexHull_of_mem_vertices ha) fun j _ hj ↦ ha₀ (by simp [hj]),
-    Finset.sum_image (cellMap_injective i).injOn]
 
 /-! ### Old and new vertices -/
 
@@ -355,16 +355,17 @@ theorem cellMap_notMem_vertices_succ {m : ℕ} (i : Fin 3) {y : Plane}
       (mem_convexHull_of_mem_vertices ha)).1 haj.symm
     exact hy' (corner_mem_vertices m j)
 
-/-- A cell map takes a vertex other than its own fixed corner to a point that is not a corner. -/
-theorem cellMap_notMem_vertices_zero {m : ℕ} {i : Fin 3} {a : Plane}
-    (ha : a ∈ vertices m) (hai : a ≠ corner i) : cellMap i a ∉ vertices 0 := by
+/-- A cell map takes a point of the solid triangle other than its own fixed corner to a point that
+is not a corner. -/
+theorem cellMap_notMem_vertices_zero {i : Fin 3} {a : Plane}
+    (ha : a ∈ convexHull ℝ (range corner)) (hai : a ≠ corner i) : cellMap i a ∉ vertices 0 := by
   intro h
   obtain ⟨c, hc⟩ := mem_vertices_zero.1 h
   rw [← (isFixedPt_cellMap c).eq] at hc
   rcases eq_or_ne c i with rfl | hci
   · exact hai (cellMap_injective c hc).symm
   · exact hci (corner_injective ((cellMap_eq_cellMap_iff hci
-      (subset_convexHull ℝ _ (mem_range_self c)) (mem_convexHull_of_mem_vertices ha)).1 hc).1)
+      (subset_convexHull ℝ _ (mem_range_self c)) ha).1 hc).1)
 
 /-- Two different corners of a cell of level `|w|` are neighbours at that level. -/
 theorem wordMap_corner_mem_neighbors (w : List (Fin 3)) {i j : Fin 3} (hij : i ≠ j) :

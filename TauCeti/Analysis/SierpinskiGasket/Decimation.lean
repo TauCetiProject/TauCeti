@@ -57,7 +57,8 @@ private theorem sum_neighbors_one_corner {s : ℝ} {f : Plane → ℝ}
   -- The first-step equation at the junction point `Fⱼ pₖ`.
   have h {j k : Fin 3} (hjk : j ≠ k) := hf (cellMap j (corner k))
     (cellMap_mem_vertices_succ j (corner_mem_vertices 0 k))
-    (cellMap_notMem_vertices_zero (corner_mem_vertices 0 k) (corner_injective.ne hjk.symm))
+    (cellMap_notMem_vertices_zero (subset_convexHull ℝ _ (mem_range_self k))
+      (corner_injective.ne hjk.symm))
   have hfix (j : Fin 3) : cellMap j (corner j) = corner j := (isFixedPt_cellMap j).eq
   have h01 := h (show (0 : Fin 3) ≠ 1 by decide)
   have h02 := h (show (0 : Fin 3) ≠ 2 by decide)
@@ -92,8 +93,10 @@ private theorem mul_sum_neighbors_succ_eq {s : ℝ} {m : ℕ} {f : Plane → ℝ
     have hf' (i : Fin 3) (y : Plane) (hy : y ∈ vertices (m + 1)) (hy' : y ∉ vertices m) :
         4 * f (cellMap i y) = s * ∑ z ∈ neighbors (m + 1) y, f (cellMap i z) := by
       rw [hf _ (cellMap_mem_vertices_succ i hy) (cellMap_notMem_vertices_succ i hy hy'),
-        sum_neighbors_succ_cellMap i hy fun h ↦ hy' (monotone_vertices (Nat.zero_le m) h)]
+        sum_neighbors_succ_cellMap i (mem_convexHull_of_mem_vertices hy)
+          fun j _ hj ↦ hy' (hj ▸ corner_mem_vertices m j)]
     obtain ⟨i, a, ha, rfl⟩ := mem_vertices_succ.1 hx
+    have haT := mem_convexHull_of_mem_vertices ha
     by_cases ha₀ : a ∈ vertices 0
     · obtain ⟨k, rfl⟩ := mem_vertices_zero.1 ha₀
       rcases eq_or_ne i k with rfl | hik
@@ -104,16 +107,17 @@ private theorem mul_sum_neighbors_succ_eq {s : ℝ} {m : ℕ} {f : Plane → ℝ
         rw [h, card_neighbors_corner, card_neighbors_corner]
       · rw [sum_neighbors_succ_cellMap_corner _ hik, sum_neighbors_succ_cellMap_corner _ hik,
           card_neighbors_of_notMem_vertices_zero hx
-            (cellMap_notMem_vertices_zero ha (corner_injective.ne hik.symm))]
+            (cellMap_notMem_vertices_zero haT (corner_injective.ne hik.symm))]
         have hi := ih (hf' i) (corner_mem_vertices m k)
         have hk := ih (hf' k) (corner_mem_vertices m i)
         rw [card_neighbors_corner] at hi hk
         rw [cellMap_corner_comm k i] at hk
         push_cast at hi hk ⊢
         linear_combination hi + hk
-    · have hc := cellMap_notMem_vertices_zero (i := i) ha fun h ↦ ha₀ (by simp [h])
-      rw [sum_neighbors_succ_cellMap i ha ha₀,
-        sum_neighbors_succ_cellMap i (monotone_vertices m.le_succ ha) ha₀, ih (hf' i) ha,
+    · have hne (j : Fin 3) : a ≠ corner j := fun h ↦ ha₀ (by simp [h])
+      have hc := cellMap_notMem_vertices_zero haT (hne i)
+      rw [sum_neighbors_succ_cellMap i haT fun j _ ↦ hne j,
+        sum_neighbors_succ_cellMap i haT fun j _ ↦ hne j, ih (hf' i) ha,
         card_neighbors_of_notMem_vertices_zero hx hc, card_neighbors_of_notMem_vertices_zero ha ha₀]
 
 /-- **Eliminating the new vertices.** Let `s ≠ -2`, and let `f` satisfy `4 f(y) = s ∑ f(z)`, the

@@ -13,6 +13,7 @@ import TauCeti.Analysis.SierpinskiGasket.Decimation
 import TauCeti.Data.Set.Image
 import TauCeti.Probability.GaltonWatson.Process
 import TauCeti.Probability.Moments.Basic
+import TauCeti.Probability.WithTop
 
 /-!
 # The crossing times of the level graphs of the Sierpiński gasket
@@ -192,24 +193,16 @@ theorem ae_crossingTime_ne_top (n : ℕ) :
 Galton–Watson process with offspring law `crossingLaw` started from one individual. -/
 theorem hasLaw_untopD_crossingTime (n : ℕ) :
     HasLaw (fun ω ↦ (crossingTime n ω).untopD 0) ((crossingLaw.gwKernel ^ n) 1)
-      (walkLaw n (cornerVertex n 0)) where
-  aemeasurable := ((WithTop.measurable_untopD 0).comp (measurable_crossingTime n)).aemeasurable
-  map_eq := by
-    have hid : WithTop.untopD 0 ∘ (Nat.cast : ℕ → WithTop ℕ) = id := by
-      funext k
-      simp only [Function.comp_apply, Nat.cast_withTop, WithTop.untopD_coe, id_eq]
-    have h := congrArg (Measure.map (WithTop.untopD 0)) (map_crossingTime n)
-    rw [Measure.map_map (WithTop.measurable_untopD 0) (measurable_crossingTime n),
-      Measure.map_map (WithTop.measurable_untopD 0) (measurable_of_countable _), hid,
-      Measure.map_id] at h
-    exact h
+      (walkLaw n (cornerVertex n 0)) :=
+  hasLaw_untopD_of_map_eq_map_natCast (measurable_crossingTime n).aemeasurable
+    (map_crossingTime n) 0
 
 /-- The walk on the level-`n` graph needs at least `2 ^ n` steps to go from `p₀` to `p₁` or
 `p₂`. -/
 theorem ae_two_pow_le_crossingTime (n : ℕ) :
     ∀ᵐ ω ∂walkLaw n (cornerVertex n 0), 2 ^ n ≤ (crossingTime n ω).untopD 0 :=
   ((hasLaw_untopD_crossingTime n).ae_iff (measurable_of_countable _)).2
-    (ae_two_pow_le_gwKernel_pow_crossingLaw n)
+    (by simpa using ae_two_pow_mul_le_gwKernel_pow_crossingLaw n 1)
 
 /-- The crossing time of the level-`n` graph, for the walk started at `p₀`, has a second moment. -/
 theorem memLp_two_crossingTime (n : ℕ) :

@@ -52,8 +52,8 @@ theorem walkLaw_two_real_crossingTime_values :
   have k6 := gwKernel_crossingLaw_real_singleton 2 2
   have l6 := gwKernel_crossingLaw_real_singleton 3 0
   norm_num [Nat.choose] at h2 h3 k4 k5 k6 l6
-  simp only [walkLaw_real_crossingTime_eq, gwKernel_pow_succ_crossingLaw_real_singleton 1, pow_one,
-    Measure.gwKernel_one]
+  simp only [walkLaw_real_crossingTime_eq, gwKernel_pow_succ_crossingLaw_real_singleton 1 1,
+    pow_one, Measure.gwKernel_one]
   norm_num [Finset.sum_range_succ, h0, h1, h2, h3, k4, k5, k6, l6]
 
 /-- `ℙ(τ₃ = 8) = 1/16384`: the crossing of the level-three graph in the least number of steps. -/
@@ -61,14 +61,14 @@ theorem walkLaw_three_real_crossingTime_eq_eight :
     (walkLaw 3 (cornerVertex 3 0)).real {ω | crossingTime 3 ω = (8 : ℕ)} = 1 / 16384 := by
   have hlt (c : ℕ) (hc : c < 4) : ((crossingLaw.gwKernel ^ 2) 1).real {c} = 0 := by
     refine (measureReal_eq_zero_iff).2 (measure_mono_null (fun x hx ↦ ?_)
-      (ae_iff.1 (ae_two_pow_le_gwKernel_pow_crossingLaw 2)))
+      (ae_iff.1 (ae_two_pow_mul_le_gwKernel_pow_crossingLaw 2 1)))
     simp only [Set.mem_singleton_iff, Set.mem_ofPred_eq] at hx ⊢
     omega
   have h4 := walkLaw_two_real_crossingTime_values.1
   rw [walkLaw_real_crossingTime_eq] at h4
   have k8 := gwKernel_crossingLaw_real_singleton 4 0
   norm_num at k8
-  rw [walkLaw_real_crossingTime_eq, gwKernel_pow_succ_crossingLaw_real_singleton 2]
+  rw [walkLaw_real_crossingTime_eq, gwKernel_pow_succ_crossingLaw_real_singleton 2 1]
   norm_num [Finset.sum_range_succ, hlt, h4, k8]
 
 /-! ### Mean and variance -/

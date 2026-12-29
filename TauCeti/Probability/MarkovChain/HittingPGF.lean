@@ -9,6 +9,7 @@ public import TauCeti.Probability.GeneratingFunction
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import TauCeti.Probability.Process.HittingTime.Basic
 import TauCeti.Analysis.Normed.Ring.WithTop
+import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.GeneratingFunction.WithTop
 
 /-!
@@ -38,6 +39,11 @@ functions agree at every real `s` (`ProbabilityTheory.Kernel.hittingPGF_eq_pgf`)
 
 ## Main results
 
+* `ProbabilityTheory.Kernel.hittingPGF_eq_integral_map`: the generating function as an integral over
+  the law of the hitting time.
+* `ProbabilityTheory.Kernel.hittingPGF_one`: its value at `1`, the probability of entering `A`.
+* `ProbabilityTheory.Kernel.hittingPGF_eq_integral`: for `|s| ≤ 1`, its value for an initial law is
+  the mean of its values for the starting states.
 * `ProbabilityTheory.Kernel.hittingPGF_dirac_of_mem`,
   `ProbabilityTheory.Kernel.hittingPGF_dirac_of_notMem`: the value on `A` and, for `|s| ≤ 1`, the
   first-step equation off `A`.
@@ -77,6 +83,24 @@ theorem hittingPGF_def (ν : Measure S) (A : Set S) (s : ℝ) :
 
 variable {κ} {A : Set S} {s : ℝ}
 
+/-- The generating function of a hitting time, as an integral over its law. In particular it
+depends only on the law of the hitting time. -/
+theorem hittingPGF_eq_integral_map (hA : MeasurableSet A) (ν : Measure S) (s : ℝ) :
+    κ.hittingPGF ν A s =
+      ∫ t, (t.map (s ^ ·)).untopD 0 ∂(markovChainLaw ν κ).map (Function.hittingAfter · A 0) := by
+  rw [hittingPGF_def, integral_map (measurable_hittingAfter_coord hA 0).aemeasurable
+    (measurable_of_countable _).aestronglyMeasurable]
+
+/-- At `s = 1` the generating function of the hitting time of `A` is the probability that the chain
+ever enters `A`. -/
+@[simp]
+theorem hittingPGF_one (hA : MeasurableSet A) (ν : Measure S) :
+    κ.hittingPGF ν A 1 =
+      (markovChainLaw ν κ).real {ω | Function.hittingAfter ω A 0 ≠ ⊤} := by
+  rw [hittingPGF_def, ← integral_indicator_one (measurableSet_hittingAfter_coord_ne_top hA 0)]
+  congr with ω
+  cases h : Function.hittingAfter ω A 0 <;> simp [h]
+
 /-- The generating function of a hitting time is at most `1` in absolute value on `[-1, 1]`. -/
 theorem abs_hittingPGF_le_one (ν : Measure S) [IsProbabilityMeasure ν] (A : Set S)
     (hs : |s| ≤ 1) : |κ.hittingPGF ν A s| ≤ 1 := by
@@ -91,6 +115,17 @@ theorem measurable_hittingPGF_dirac (hA : MeasurableSet A) (s : ℝ) :
   simp_rw [hittingPGF_def, ← markovChainKernel_apply]
   exact (measurable_untopD_map_hittingAfter_coord hA 0 (s ^ ·) 0).stronglyMeasurable
     |>.integral_kernel.measurable
+
+/-- For `|s| ≤ 1` the generating function of a hitting time for the initial law `ν` is the mean over
+`ν` of its values for the starting states. -/
+theorem hittingPGF_eq_integral (hA : MeasurableSet A) (ν : Measure S) [IsFiniteMeasure ν]
+    (hs : |s| ≤ 1) :
+    κ.hittingPGF ν A s = ∫ x, κ.hittingPGF (Measure.dirac x) A s ∂ν := by
+  have h := integrable_untopD_map_pow_hittingAfter_coord hA 0
+    (by rwa [Real.norm_eq_abs] : ‖s‖ ≤ 1) (markovChainLaw ν κ)
+  simp_rw [hittingPGF_def, ← markovChainKernel_apply]
+  rw [Measure.markovChainLaw_eq_comp] at h ⊢
+  exact Measure.integral_bind κ.markovChainKernel.aemeasurable h
 
 /-- Started in `A`, the chain enters `A` at time zero, so the generating function is `1`. -/
 @[simp]
@@ -153,13 +188,6 @@ theorem eq_hittingPGF_dirac (hA : MeasurableSet A) (hs : |s| < 1) {f : S → ℝ
   have hlim : Filter.Tendsto (fun n : ℕ ↦ (C + 1) * |s| ^ n) Filter.atTop (nhds 0) := by
     simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (abs_nonneg s) hs).const_mul (C + 1)
   exact sub_eq_zero.1 (abs_nonpos_iff.1 (ge_of_tendsto' hlim fun n ↦ key n x))
-
-/-- The generating function of a hitting time, as an integral over its law. -/
-private theorem hittingPGF_eq_integral_map (hA : MeasurableSet A) (ν : Measure S) (s : ℝ) :
-    κ.hittingPGF ν A s =
-      ∫ t, (t.map (s ^ ·)).untopD 0 ∂(markovChainLaw ν κ).map (Function.hittingAfter · A 0) := by
-  rw [hittingPGF_def, integral_map (measurable_hittingAfter_coord hA 0).aemeasurable
-    (measurable_of_countable _).aestronglyMeasurable]
 
 /-- If the hitting time of `A` is almost surely finite with law `ρ`, a measure on `ℕ`, then its
 generating function is that of `ρ`, at every real `s`. -/
