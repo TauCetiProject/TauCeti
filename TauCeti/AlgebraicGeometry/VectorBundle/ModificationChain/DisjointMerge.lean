@@ -202,7 +202,11 @@ private theorem faithful_coarsen (h : IsDisjointMerge s U V) :
     have key (j : Fin (k' + 1)) :
         (FiniteLocallyFreeSheaf.pullback (ι (transitionOpen U (s j) l))).map (φ.app l) =
           (FiniteLocallyFreeSheaf.pullback (ι (transitionOpen U (s j) l))).map (ψ.app l) := by
-      have hj : φ.app (s j) = ψ.app (s j) := congrArg (Hom.app · j) hφψ
+      -- By `coarsen_obj_bundle`, the bundles of the coarsened chains are by definition those with
+      -- indices `s j`. The equations are chained, since rewriting would keep the coarsened types.
+      have hj : φ.app (s j) = ψ.app (s j) :=
+        (coarsen_map_app _ _ φ j).symm.trans
+          ((congrArg (Hom.app · j) hφψ).trans (coarsen_map_app _ _ ψ j))
       rw [← cancel_epi (C.transition (le_refl (transitionOpen U (s j) l))).hom,
         transition_hom_naturality, transition_hom_naturality, hj]
     exact hom_ext_of_sup_eq_top hj (key j₀) (key j₁)
@@ -210,6 +214,8 @@ private theorem faithful_coarsen (h : IsDisjointMerge s U V) :
 /-- Every morphism between the coarsened chains comes from a morphism of the given chains. -/
 private theorem full_coarsen (h : IsDisjointMerge s U V) : (coarsen (n := n) s h.le).Full where
   map_surjective {C D} θ := by
+    -- By `coarsen_obj_bundle`, the bundles of the coarsened chains are by definition those with
+    -- indices `s j`, so `θ.app j` is a morphism from `C.bundle (s j)` to `D.bundle (s j)`.
     have hθ (j j' : Fin (k' + 1)) (W : X.Opens) (hW : W ≤ transitionOpen U (s j) (s j')) :
         (C.transition hW).hom ≫ (FiniteLocallyFreeSheaf.pullback (ι W)).map (θ.app j') =
           (FiniteLocallyFreeSheaf.pullback (ι W)).map (θ.app j) ≫ (D.transition hW).hom := by
@@ -229,6 +235,7 @@ private theorem full_coarsen (h : IsDisjointMerge s U V) : (coarsen (n := n) s h
     · have h₁ := hφ (s j) j ⊤ (transitionOpen_self _).ge
       rw [transition_self, transition_self, Iso.refl_hom, Iso.refl_hom, Category.id_comp,
         Category.comp_id] at h₁
+      rw [coarsen_map_app]
       exact (FiniteLocallyFreeSheaf.pullback (ι (⊤ : X.Opens))).map_injective h₁
 
 /-! ### Bundles -/
@@ -344,8 +351,13 @@ private theorem composite_hom_comp_restrictOpenHom_iso_hom {h : IsDisjointMerge 
     (h₁ : W ≤ transitionOpen U (s j) a) (h₂ : W ≤ transitionOpen U (s j) b) :
     ((⟨fun l ↦ (G l).bundle, m⟩ : ModificationChain n U).composite W hab hW).hom ≫
         restrictOpenHom h₂ ((G b).iso j).hom = restrictOpenHom h₁ ((G a).iso j).hom := by
+  -- The bundles and modifications of the chain `⟨fun l ↦ (G l).bundle, m⟩` are by definition the
+  -- `(G l).bundle` and `m l`. The composites are typed at the former and `hm` at the latter, so the
+  -- last step of each case unifies them instead of rewriting.
   induction a, b, hab using Fin.le_induction_castSucc with
-  | refl a => rw [composite_self]; exact Category.id_comp _
+  | refl a =>
+    rw [composite_self, Iso.refl_hom]
+    exact Category.id_comp _
   | succ a l hal ih =>
     have hW' := fun l' h₁ (h₂ : l'.castSucc < l.castSucc) ↦ hW l' h₁ (h₂.trans l.castSucc_lt_succ)
     have h₃ := le_transitionOpen_trans h₁ ((le_transitionOpen_iff_of_le hal).mpr hW')

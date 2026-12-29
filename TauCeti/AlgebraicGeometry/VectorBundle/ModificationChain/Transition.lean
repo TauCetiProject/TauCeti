@@ -250,6 +250,9 @@ theorem transition_coarsen_obj {V : Fin k' → X.Opens} (s : Fin (k' + 1) →o F
       V j ≤ U l) {a b : Fin (k' + 1)} (hW : W ≤ transitionOpen V a b) :
     ((coarsen s hV).obj C).transition hW =
       C.transition (hW.trans (transitionOpen_le_transitionOpen_map s hV a b)) := by
+  -- By `coarsen_obj_bundle`, the bundles of the coarsened chain are by definition those of `C` at
+  -- the indices `s j`. After `composite_coarsen_obj` both sides are therefore composites of `C`,
+  -- but typed at different forms of these bundles, so they are unified instead of rewritten.
   rcases le_total a b with hab | hab
   · rw [transition_of_le _ hab, composite_coarsen_obj]
     exact (transition_of_le C (s.monotone hab) _).symm

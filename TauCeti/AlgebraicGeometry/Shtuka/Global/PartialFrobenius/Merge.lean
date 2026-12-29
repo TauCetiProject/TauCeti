@@ -7,7 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.PartialFrobenius.Iterate
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.DisjointMerge
+import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.SuccAbove
+import TauCeti.Data.Fin.Swap
 import TauCeti.Order.Fin.Induction
 
 /-!
@@ -22,15 +24,18 @@ blocks, where `E^τ = (Frob_S × id_X)^* E`. The `r`-fold partial Frobenius
 If the first `r` blocks are merged into one block, the partial Frobenius of the merged shtuka also
 starts with `E_r` and ends with `E_r^τ`. This file proves that the two constructions agree: the
 `r`-fold partial Frobenius followed by merging is isomorphic to merging followed by one partial
-Frobenius (`TauCeti.AlgebraicGeometry.GlobalShtuka.coarsenIteratePartialFrobenius`).
+Frobenius (`TauCeti.AlgebraicGeometry.GlobalShtuka.iteratePartialFrobeniusCompCoarsen`).
 
-Now take two ordered partitions of the legs with a common coarsening, such that the legs in distinct
-blocks which are merged are disjoint. Then the shtukas for the two partitions are equivalent by
+Now take two ordered partitions of the legs with a common coarsening, such that both merges satisfy
+the condition `TauCeti.AlgebraicGeometry.ModificationChain.IsDisjointMerge`. If `X` is separated
+over `k`, this holds when the legs in distinct blocks which are merged are disjoint. Then the
+shtukas for the two partitions are equivalent by
 `TauCeti.AlgebraicGeometry.GlobalShtuka.repartition`. It follows that this equivalence intertwines
 the composites of the partial Frobenius functors for the two partitions
 (`TauCeti.AlgebraicGeometry.GlobalShtuka.repartitionCompIteratePartialFrobenius`). In particular,
-for two blocks of disjoint legs, the partial Frobenius functors of the two blocks can be applied in
-either order (`TauCeti.AlgebraicGeometry.GlobalShtuka.repartitionSwapCompIteratePartialFrobenius`).
+if `X` is separated over `k`, the partial Frobenius functors of two blocks of disjoint legs can be
+applied in either order
+(`TauCeti.AlgebraicGeometry.GlobalShtuka.repartitionSwapCompIteratePartialFrobenius`).
 
 All statements concern the categories of shtukas over a fixed `S`.
 
@@ -39,14 +44,12 @@ All statements concern the categories of shtukas over a fixed `S`.
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.composite_hom_comp_map_iterateBundleIso_hom`,
   `TauCeti.AlgebraicGeometry.GlobalShtuka.composite_hom_comp_map_iterateBundleTwistIso_hom`: the
   composites of the modifications of the `r`-fold partial Frobenius;
-* `TauCeti.AlgebraicGeometry.GlobalShtuka.coarsenIteratePartialFrobenius`: merging the first `r`
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.iteratePartialFrobeniusCompCoarsen`: merging the first `r`
   blocks turns the `r`-fold partial Frobenius into one partial Frobenius;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.repartitionCompIteratePartialFrobenius`: composites of
   partial Frobenius functors are compatible with a change of the ordered partition;
-* `TauCeti.AlgebraicGeometry.GlobalShtuka.repartitionSwap`: exchanging the first two blocks, if
-  their legs are disjoint;
-* `TauCeti.AlgebraicGeometry.GlobalShtuka.repartitionSwapCompIteratePartialFrobenius`: the partial
-  Frobenius functors of two blocks of disjoint legs commute.
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.repartitionSwapCompIteratePartialFrobenius`: for
+  separated `X`, the partial Frobenius functors of two blocks of disjoint legs commute.
 
 ## References
 
@@ -86,6 +89,10 @@ section Composite
 variable {r : ℕ} (h : ∀ i < r, IsPartialFrobeniusAdmissible ha (c i) (x i) (c (i + 1)) (x (i + 1)))
   (E : GlobalShtuka ha (c 0) n (x 0)) {W : (pullback S.hom f).Opens}
 
+/-! In the two proofs below, `iterateBundleIso` and `iterateBundleTwistIso` are typed at the index
+`⟨(j : ℕ), _⟩`, which agrees with `j` only by eta for `Fin`. The identities and the squares are
+therefore unified in the last step of each case instead of being rewritten. -/
+
 /-- Composites of the first modifications of the `r`-fold partial Frobenius of a shtuka are the
 composites of the modifications of the shtuka, with the indices shifted by `r`. -/
 theorem composite_hom_comp_map_iterateBundleIso_hom {j₀ j₁ i₀ i₁ : Fin (m + 2)} (hj : j₀ ≤ j₁)
@@ -113,7 +120,8 @@ theorem composite_hom_comp_map_iterateBundleIso_hom {j₀ j₁ i₀ i₁ : Fin (
     have hsq := CommSq.restrictOpenHom (hW j hj j.castSucc_lt_succ)
       (commSq_iterateBundleIso_modification h E hi i.isLt)
     rw [FiniteLocallyFreeSheaf.restrictOpenHom_trans] at hsq
-    rw [ModificationChain.composite_succ _ W j hj, ModificationChain.composite_succ _ W i hi₀]
+    rw [ModificationChain.composite_succ _ W j hj, ModificationChain.composite_succ _ W i hi₀,
+      Iso.trans_hom, Iso.trans_hom, asIso_hom, asIso_hom]
     exact ((CommSq.mk (ih (i₁ := i.castSucc) h₀ hi
       (fun l h₁ h₂ ↦ hW l h₁ (h₂.trans j.castSucc_lt_succ))
       fun l h₁ h₂ ↦ hW' l h₁ (h₂.trans i.castSucc_lt_succ))).horiz_comp hsq).w
@@ -167,6 +175,10 @@ section Endpoints
 variable {r : ℕ} (h : ∀ i < r, IsPartialFrobeniusAdmissible ha (c i) (x i) (c (i + 1)) (x (i + 1)))
   (E : GlobalShtuka ha (c 0) n (x 0)) {j₀ j₁ : Fin (m + 2)}
 
+/-! Once `j₀` and `j₁` are replaced by `0` and `Fin.last (m + 1)`, the two lemmas below are the
+quoted ones with the indices `0` and `m + 1` written as the values of `0` and `Fin.last (m + 1)`,
+which is the same by definition. -/
+
 /-- `iterateBundleTwistIso_zero_hom` for indices which are only provably equal to `0` and
 `m + 1`. -/
 private theorem iterateBundleTwistIso_hom_eq_comp_frobeniusIsoOfEq_inv (h₀ : j₀ = 0)
@@ -206,22 +218,14 @@ variable {r : ℕ} (h : ∀ i < r, IsPartialFrobeniusAdmissible ha (c i) (x i) (
     l.castSucc < s' j.succ → legsCompl d' y' j ≤ legsCompl (c r) (x r) l)
   (hs : ∀ j : Fin (m' + 1), (s' j.castSucc : ℕ) + r = s j.succ)
 
-omit [∀ i, Fintype (I i)] [Fintype J] [Fintype J'] in
-include hs₀' hsₗ' hs in
-private theorem val_last_add : (s' (Fin.last (m' + 1)) : ℕ) + r = s 1 + (m + 1) := by
-  have h₀ := hs 0
-  rw [Fin.castSucc_zero, hs₀', Fin.succ_zero_eq_one, Fin.val_zero] at h₀
-  rw [hsₗ', Fin.val_last]
-  omega
-
-/-- The components of `coarsenIteratePartialFrobenius`. -/
-private def coarsenIteratePartialFrobeniusObjIso (E : GlobalShtuka ha (c 0) n (x 0)) :
+/-- The components of `iteratePartialFrobeniusCompCoarsen`. -/
+private def iteratePartialFrobeniusCompCoarsenObjIso (E : GlobalShtuka ha (c 0) n (x 0)) :
     (coarsen s' hs₀' hsₗ' hc').obj ((iteratePartialFrobenius h).obj E) ≅
       (partialFrobenius h').obj ((coarsen s hs₀ hsₗ hc).obj E) :=
   isoPartialFrobeniusObjMk (h := h')
     (fun j ↦ iterateBundleIso h E (s' j.castSucc) (s j.succ) (hs j) (s j.succ).isLt)
     (iterateBundleTwistIso h E (s' (Fin.last (m' + 1))) (s 1)
-      (val_last_add hs₀' hsₗ' hs)
+      (by simpa [hs₀', hsₗ', add_comm (m + 1)] using hs 0)
       (s' _).isLt (s 1).isLt)
     (fun j ↦ by
       have key := composite_hom_comp_map_iterateBundleIso_hom h E
@@ -236,7 +240,7 @@ private def coarsenIteratePartialFrobeniusObjIso (E : GlobalShtuka ha (c 0) n (x
       have key := composite_hom_comp_map_iterateBundleTwistIso_hom h E
         (i₀ := s 0) (i₁ := s 1) (s'.monotone (Fin.last m').castSucc_le_succ)
         ((hs _).trans (by simp [hs₀, hsₗ]))
-        (val_last_add hs₀' hsₗ' hs)
+        (by simpa [hs₀', hsₗ', add_comm (m + 1)] using hs 0)
         (W := legsCompl d' y' (Fin.last m')) (hc' _) (hc 0) h'.last_le
       rw [closingIso_hom, coarsen_obj_frobeniusIso]
       rw [iterateBundleTwistIso_hom_eq_comp_frobeniusIsoOfEq_inv h E hs₀ hsₗ
@@ -254,34 +258,60 @@ along `s` turn the first `r` blocks into the block `0`, so that `s 1 = r`, and l
 `s'` be the same up to the rotation by `r` blocks, so that `s' j + r = s (j + 1)`. Then the `r`-fold
 partial Frobenius followed by the merge along `s'` is the merge along `s` followed by the partial
 Frobenius. The legs need not be disjoint. -/
-def coarsenIteratePartialFrobenius :
+def iteratePartialFrobeniusCompCoarsen :
     iteratePartialFrobenius (n := n) h ⋙ coarsen s' hs₀' hsₗ' hc' ≅
       coarsen s hs₀ hsₗ hc ⋙ partialFrobenius h' :=
   NatIso.ofComponents
-    (coarsenIteratePartialFrobeniusObjIso h h' hs₀ hsₗ hc hs₀' hsₗ' hc' hs)
+    (iteratePartialFrobeniusCompCoarsenObjIso h h' hs₀ hsₗ hc hs₀' hsₗ' hc' hs)
+    -- `iterateBundleIso_naturality` is stated at the index `⟨(s' j.castSucc : ℕ), _⟩`, which is
+    -- `s' j.castSucc` by eta. There the map of the merged shtukas has its component by definition,
+    -- see `coarsen_map_hom_hom` and `ModificationChain.coarsen_map_app`.
     fun φ ↦ comp_isoPartialFrobeniusObjMk_hom _ _ _ _ _ _ _ _ _ _
       fun j ↦ iterateBundleIso_naturality h φ (hs j) (s j.succ).isLt
 
-/-- On the `j`-th bundle with `j ≤ m'`, the isomorphism `coarsenIteratePartialFrobenius` is the
+/-- On the `j`-th bundle with `j ≤ m'`, the isomorphism `iteratePartialFrobeniusCompCoarsen` is the
 identification of both bundles with `E_{s (j + 1)}`. -/
-theorem coarsenIteratePartialFrobenius_hom_app_hom_hom_app_castSucc
+@[simp]
+theorem iteratePartialFrobeniusCompCoarsen_hom_app_hom_hom_app_castSucc
     (E : GlobalShtuka ha (c 0) n (x 0)) (j : Fin (m' + 1)) :
-    ((coarsenIteratePartialFrobenius h h' hs₀ hsₗ hc hs₀' hsₗ' hc' hs).hom.app E).hom.hom.app
+    ((iteratePartialFrobeniusCompCoarsen h h' hs₀ hsₗ hc hs₀' hsₗ' hc' hs).hom.app E).hom.hom.app
         j.castSucc =
       (iterateBundleIso h E (s' j.castSucc) (s j.succ) (hs j) (s j.succ).isLt).hom ≫
         (partialFrobeniusCastSuccIso h' ((coarsen s hs₀ hsₗ hc).obj E) j).inv :=
   isoPartialFrobeniusObjMk_hom_app_castSucc ..
 
-/-- On the last bundle, the isomorphism `coarsenIteratePartialFrobenius` is the identification of
-both bundles with `E_{s 1}^τ`. -/
-theorem coarsenIteratePartialFrobenius_hom_app_hom_hom_app_last
-    (E : GlobalShtuka ha (c 0) n (x 0))
-    (hr : (s' (Fin.last (m' + 1)) : ℕ) + r = s 1 + (m + 1)) :
-    ((coarsenIteratePartialFrobenius h h' hs₀ hsₗ hc hs₀' hsₗ' hc' hs).hom.app E).hom.hom.app
+/-- On the last bundle, the isomorphism `iteratePartialFrobeniusCompCoarsen` is the identification
+of both bundles with `E_{s 1}^τ`. -/
+@[simp]
+theorem iteratePartialFrobeniusCompCoarsen_hom_app_hom_hom_app_last
+    (E : GlobalShtuka ha (c 0) n (x 0)) :
+    ((iteratePartialFrobeniusCompCoarsen h h' hs₀ hsₗ hc hs₀' hsₗ' hc' hs).hom.app E).hom.hom.app
         (Fin.last (m' + 1)) =
-      (iterateBundleTwistIso h E (s' (Fin.last (m' + 1))) (s 1) hr (s' _).isLt (s 1).isLt).hom ≫
+      (iterateBundleTwistIso h E (s' (Fin.last (m' + 1))) (s 1)
+          (by simpa [hs₀', hsₗ', add_comm (m + 1)] using hs 0) (s' _).isLt (s 1).isLt).hom ≫
         (partialFrobeniusLastIso h' ((coarsen s hs₀ hsₗ hc).obj E)).inv :=
   isoPartialFrobeniusObjMk_hom_app_last ..
+
+/-- The inverse of `iteratePartialFrobeniusCompCoarsen` on the `j`-th bundle with `j ≤ m'`. -/
+@[simp]
+theorem iteratePartialFrobeniusCompCoarsen_inv_app_hom_hom_app_castSucc
+    (E : GlobalShtuka ha (c 0) n (x 0)) (j : Fin (m' + 1)) :
+    ((iteratePartialFrobeniusCompCoarsen h h' hs₀ hsₗ hc hs₀' hsₗ' hc' hs).inv.app E).hom.hom.app
+        j.castSucc =
+      (partialFrobeniusCastSuccIso h' ((coarsen s hs₀ hsₗ hc).obj E) j).hom ≫
+        (iterateBundleIso h E (s' j.castSucc) (s j.succ) (hs j) (s j.succ).isLt).inv :=
+  isoPartialFrobeniusObjMk_inv_app_castSucc ..
+
+/-- The inverse of `iteratePartialFrobeniusCompCoarsen` on the last bundle. -/
+@[simp]
+theorem iteratePartialFrobeniusCompCoarsen_inv_app_hom_hom_app_last
+    (E : GlobalShtuka ha (c 0) n (x 0)) :
+    ((iteratePartialFrobeniusCompCoarsen h h' hs₀ hsₗ hc hs₀' hsₗ' hc' hs).inv.app E).hom.hom.app
+        (Fin.last (m' + 1)) =
+      (partialFrobeniusLastIso h' ((coarsen s hs₀ hsₗ hc).obj E)).hom ≫
+        (iterateBundleTwistIso h E (s' (Fin.last (m' + 1))) (s 1)
+          (by simpa [hs₀', hsₗ', add_comm (m + 1)] using hs 0) (s' _).isLt (s 1).isLt).inv :=
+  isoPartialFrobeniusObjMk_inv_app_last ..
 
 end Merge
 
@@ -313,11 +343,11 @@ private def repartitionCompIteratePartialFrobeniusCompCoarsen :
       (iteratePartialFrobenius h ⋙ (repartition hs' ht').functor) ⋙
         coarsen t' ht'.map_zero ht'.map_last ht'.le :=
   Functor.associator _ _ _ ≪≫
-    Functor.isoWhiskerLeft _ (coarsenIteratePartialFrobenius h₁ h' ht.map_zero ht.map_last ht.le
+    Functor.isoWhiskerLeft _ (iteratePartialFrobeniusCompCoarsen h₁ h' ht.map_zero ht.map_last ht.le
       ht'.map_zero ht'.map_last ht'.le htt') ≪≫
     (Functor.associator _ _ _).symm ≪≫
     Functor.isoWhiskerRight (repartitionCompCoarsen hs ht) _ ≪≫
-    (coarsenIteratePartialFrobenius h h' hs.map_zero hs.map_last hs.le
+    (iteratePartialFrobeniusCompCoarsen h h' hs.map_zero hs.map_last hs.le
       hs'.map_zero hs'.map_last hs'.le hss').symm ≪≫
     Functor.isoWhiskerLeft _ (repartitionCompCoarsen hs' ht').symm ≪≫
     (Functor.associator _ _ _).symm
@@ -325,9 +355,10 @@ private def repartitionCompIteratePartialFrobeniusCompCoarsen :
 /-- **Composites of partial Frobenius functors are compatible with a change of the ordered
 partition.** Consider two ordered partitions of legs, with common coarsening `d`, for which the
 first block of `d` is the union of the first `r` blocks and of the first `r₁` blocks, respectively.
-Assume that the legs in distinct blocks which are merged are disjoint, before and after the partial
-Frobenius functors. Then `repartition` intertwines the `r₁`-fold partial Frobenius for one partition
-and the `r`-fold partial Frobenius for the other. -/
+Assume that both merges satisfy the condition `IsDisjointMerge`, before and after the partial
+Frobenius functors; for separated `X` this holds if the legs in distinct blocks which are merged are
+disjoint. Then `repartition` intertwines the `r₁`-fold partial Frobenius for one partition and the
+`r`-fold partial Frobenius for the other. -/
 def repartitionCompIteratePartialFrobenius :
     (repartition hs ht).functor ⋙ iteratePartialFrobenius (n := n) h₁ ≅
       iteratePartialFrobenius h ⋙ (repartition hs' ht').functor :=
@@ -337,15 +368,15 @@ def repartitionCompIteratePartialFrobenius :
 
 /-- The isomorphism `repartitionCompIteratePartialFrobenius` is characterized by its image under the
 merge to the common coarsening, a fully faithful functor. There it is the composite of the
-isomorphisms `coarsenIteratePartialFrobenius` for the two partitions. -/
+isomorphisms `iteratePartialFrobeniusCompCoarsen` for the two partitions. -/
 theorem coarsen_map_repartitionCompIteratePartialFrobenius_hom_app
     (E : GlobalShtuka ha (c 0) n (x 0)) :
     (coarsen t' ht'.map_zero ht'.map_last ht'.le).map
         ((repartitionCompIteratePartialFrobenius h h₁ h' hs hs' ht ht' hss' htt').hom.app E) =
-      (coarsenIteratePartialFrobenius h₁ h' ht.map_zero ht.map_last ht.le
+      (iteratePartialFrobeniusCompCoarsen h₁ h' ht.map_zero ht.map_last ht.le
           ht'.map_zero ht'.map_last ht'.le htt').hom.app ((repartition hs ht).functor.obj E) ≫
         (partialFrobenius h').map ((repartitionCompCoarsen hs ht).hom.app E) ≫
-          (coarsenIteratePartialFrobenius h h' hs.map_zero hs.map_last hs.le
+          (iteratePartialFrobeniusCompCoarsen h h' hs.map_zero hs.map_last hs.le
               hs'.map_zero hs'.map_last hs'.le hss').inv.app E ≫
             (repartitionCompCoarsen hs' ht').inv.app ((iteratePartialFrobenius h).obj E) := by
   have := isEquivalence_coarsen (ha := ha) (n := n) ht'
@@ -360,171 +391,139 @@ end Iterate
 
 section TwoBlocks
 
-/-- The index of the block containing `b` after two rotations of `m + 2` blocks. -/
-private theorem val_sub_ofNat_two (b : Fin (m + 2)) :
-    ((b - Fin.ofNat (m + 2) 2 : Fin (m + 2)) : ℕ) = if (b : ℕ) < 2 then b + m else b - 2 := by
-  have := b.isLt
-  obtain _ | m := m
-  · have h : Fin.ofNat 2 2 = 0 := rfl
-    simp only [h, sub_zero]
-    grind
-  · rw [Fin.sub_def]
-    simp only [Fin.val_ofNat, Nat.mod_eq_of_lt (show 2 < m + 1 + 2 by omega)]
-    split
-    · rw [Nat.mod_eq_of_lt] <;> omega
-    · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt] <;> omega
-
 /-- Merging the first two of `m + 2` blocks and rotating once is rotating twice and merging the last
 two blocks. -/
 private theorem val_succAbove_castSucc_add_two (j : Fin (m + 1)) :
-    ((Fin.succAboveOrderEmb (Fin.last (m + 1)).castSucc).toOrderHom j.castSucc : ℕ) + 2 =
-      (Fin.succAboveOrderEmb 1).toOrderHom j.succ := by
+    ((Fin.succAboveOrderEmb (Fin.last m).succ.castSucc).toOrderHom j.castSucc : ℕ) + 2 =
+      (Fin.succAboveOrderEmb (0 : Fin (m + 1)).succ.castSucc).toOrderHom j.succ := by
   simp only [OrderEmbedding.toOrderHom_coe, Fin.succAboveOrderEmb_apply, Fin.val_succAbove,
-    Fin.val_castSucc, Fin.val_succ, Fin.val_last, Fin.val_one]
+    Fin.val_castSucc, Fin.val_succ, Fin.val_last, Fin.val_zero]
   grind
 
-variable {I : Type*}
-
-/-- Exchanging the first two blocks of legs. The input is a pair of an ordered partition of the legs
-into `m + 2` blocks and the legs, as for `rotateLegs`. -/
-@[expose, simps]
-def swapFirstBlocks (l : (I → Fin (m + 2)) × (I → (S ⟶ Over.mk f))) :
-    (I → Fin (m + 2)) × (I → (S ⟶ Over.mk f)) :=
-  (fun i ↦ Equiv.swap 0 1 (l.1 i), l.2)
-
-private theorem predAbove_swapFirstBlocks (l : (I → Fin (m + 2)) × (I → (S ⟶ Over.mk f))) (i : I) :
-    Fin.predAbove 0 (l.1 i) = Fin.predAbove 0 ((swapFirstBlocks l).1 i) := by
-  rw [swapFirstBlocks_fst, Equiv.swap_apply_def]
-  split_ifs with h h <;> simp [h]
-
-variable {l : (I → Fin (m + 2)) × (I → (S ⟶ Over.mk f))}
-  (hl : ∀ i i', l.1 i = 0 → l.1 i' = 1 →
-    Disjoint (Set.range (graphSection (l.2 i))) (Set.range (graphSection (l.2 i'))))
+variable {I : Type*} [Fintype I] [IsSeparated f] {l : (I → Fin (m + 2)) × (I → (S ⟶ Over.mk f))}
+  (hl : ∀ j j', l.1 j = (0 : Fin (m + 1)).castSucc → l.1 j' = (0 : Fin (m + 1)).succ →
+    Disjoint (Set.range (graphSection (l.2 j))) (Set.range (graphSection (l.2 j'))))
 
 include hl
 
-private theorem disjoint_swapFirstBlocks (i i' : I)
-    (hi : (swapFirstBlocks l).1 i = 0) (hi' : (swapFirstBlocks l).1 i' = 1) :
-    Disjoint (Set.range (graphSection (l.2 i))) (Set.range (graphSection (l.2 i'))) := by
-  rw [swapFirstBlocks_fst, Equiv.swap_apply_eq_iff, Equiv.swap_apply_left] at hi
-  rw [swapFirstBlocks_fst, Equiv.swap_apply_eq_iff, Equiv.swap_apply_right] at hi'
-  exact (hl i' i hi' hi).symm
-
-variable [IsSeparated f] [Fintype I]
-
-/-- If the legs in the first block are disjoint from those in the second, then the legs satisfy the
-condition for merging these two blocks into the first block of a partition `d`. -/
-theorem isDisjointMerge_legsCompl_succAbove_one {d : I → Fin (m + 1)}
-    (hd : ∀ i, d i = Fin.predAbove 0 (l.1 i)) :
-    IsDisjointMerge (Fin.succAboveOrderEmb 1).toOrderHom (legsCompl l.1 l.2)
-      (legsCompl d l.2) := by
-  obtain rfl := funext hd
-  refine isDisjointMerge_legsCompl ?_ ?_ (fun i ↦ ?_) fun i i' h h' ↦ ?_
-  · simp
-  · simp only [Fin.ext_iff, OrderEmbedding.toOrderHom_coe, Fin.succAboveOrderEmb_apply,
-      Fin.val_succAbove, Fin.val_last, Fin.val_one]
-    grind
-  · simp only [Fin.le_def, Fin.lt_def, OrderEmbedding.toOrderHom_coe, Fin.succAboveOrderEmb_apply,
-      Fin.val_succAbove, Fin.val_predAbove, Fin.val_castSucc, Fin.val_succ, Fin.val_one,
-      Fin.val_zero]
-    grind
-  · have key : l.1 i = 0 ∧ l.1 i' = 1 := by
-      simp only [Fin.ext_iff, Fin.lt_def, Fin.val_predAbove, Fin.val_zero, Fin.val_one] at *
-      grind
-    exact hl i i' key.1 key.2
-
-/-- The first two blocks become the last two blocks after two rotations. If the legs in the first
-block are disjoint from those in the second, then the legs after two rotations satisfy the condition
-for merging the last two blocks. The merged legs are the rotation of the legs in which the first two
-blocks are merged. -/
-theorem isDisjointMerge_legsCompl_iterate_rotateLegs_two {d : I → Fin (m + 1)}
-    (hd : ∀ i, d i = Fin.predAbove 0 (l.1 i)) :
-    IsDisjointMerge (Fin.succAboveOrderEmb (Fin.last (m + 1)).castSucc).toOrderHom
+/-- The first two blocks become the last two blocks after two rotations. If `X` is separated over
+`k` and the legs in the first block are disjoint from those in the second, then the legs after two
+rotations satisfy the condition for merging the last two blocks. The merged legs are the rotation of
+the legs in which the first two blocks are merged. -/
+theorem isDisjointMerge_legsCompl_iterate_rotateLegs_two :
+    IsDisjointMerge (Fin.succAboveOrderEmb (Fin.last m).succ.castSucc).toOrderHom
       (legsCompl ((rotateLegs ha)^[2] l).1 ((rotateLegs ha)^[2] l).2)
-      (legsCompl (rotateLegs ha (d, l.2)).1 (rotateLegs ha (d, l.2)).2) := by
-  obtain rfl := funext hd
-  have h₀ (b : Fin (m + 2)) : (b : ℕ) < 2 ↔ Fin.predAbove 0 b = 0 := by
-    simp only [Fin.ext_iff, Fin.val_predAbove, Fin.val_zero]
-    grind
-  rw [iterate_rotateLegs l (by omega)]
-  simp only [h₀]
-  refine isDisjointMerge_legsCompl ?_ ?_ (fun i ↦ ?_) fun i i' h h' ↦ ?_
-  · simp
-  · simp
-  · simp only [rotateLegs_fst, Fin.le_def, Fin.lt_def, OrderEmbedding.toOrderHom_coe,
-      Fin.succAboveOrderEmb_apply, Fin.val_succAbove, Fin.val_predAbove, Fin.val_castSucc,
-      Fin.val_succ, Fin.val_last, Fin.val_zero, Fin.coe_sub_one, val_sub_ofNat_two,
-      Fin.ext_iff (b := (0 : Fin (m + 1)))]
-    grind
-  · have key : l.1 i = 0 ∧ l.1 i' = 1 := by
-      rw [rotateLegs_fst, rotateLegs_fst, sub_left_inj] at h
-      simp only [Fin.ext_iff, Fin.lt_def, val_sub_ofNat_two, Fin.val_predAbove, Fin.val_zero,
-        Fin.val_one] at *
-      grind
-    simp only [key, Fin.predAbove_right_zero, ite_true]
-    exact disjoint_range_graphSection_of_comp_eq _ rfl (by simp) (hl i i' key.1 key.2)
-
-/-- **Exchanging the first two blocks of legs**, if the legs in the first block are disjoint from
-those in the second: the equivalence `repartition` for the partition in which the two blocks form
-one block. -/
-def repartitionSwap :
-    GlobalShtuka ha l.1 n l.2 ≌ GlobalShtuka ha (swapFirstBlocks l).1 n (swapFirstBlocks l).2 :=
-  repartition (isDisjointMerge_legsCompl_succAbove_one hl fun _ ↦ rfl)
-    (isDisjointMerge_legsCompl_succAbove_one (l := swapFirstBlocks l)
-      (disjoint_swapFirstBlocks hl) (predAbove_swapFirstBlocks l))
-
-/-- `repartitionSwap` is `repartition` for the partition in which the first two blocks form one
-block, so the results on `repartition` apply to it. -/
-theorem repartitionSwap_eq
-    (h : IsDisjointMerge (Fin.succAboveOrderEmb 1).toOrderHom (legsCompl l.1 l.2)
-      (legsCompl (fun i ↦ Fin.predAbove 0 (l.1 i)) l.2))
-    (h' : IsDisjointMerge (Fin.succAboveOrderEmb 1).toOrderHom
-      (legsCompl (swapFirstBlocks l).1 (swapFirstBlocks l).2)
-      (legsCompl (fun i ↦ Fin.predAbove 0 (l.1 i)) l.2)) :
-    repartitionSwap (ha := ha) (n := n) hl = repartition h h' := (rfl)
+      (legsCompl (rotateLegs ha (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)).1
+        (rotateLegs ha (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)).2) := by
+  have h₁ (b : Fin (m + 2)) :
+      Fin.predAbove 0 b - 1 = (Fin.last m).predAbove (b - 1 - 1) := by
+    cases b using Fin.cases with
+    | zero =>
+      rw [Fin.predAbove_right_zero, Fin.zero_sub_one_eq_last, Fin.zero_sub_one_eq_last,
+        ← Fin.succ_last, Fin.succ_sub_one_eq_castSucc, Fin.predAbove_castSucc_self]
+    | succ b =>
+      cases b using Fin.cases with
+      | zero => simp [Fin.neg_one_eq_last]
+      | succ b => simp
+  have h₂ : (rotateLegs ha)^[2] l =
+      (fun j ↦ l.1 j - 1 - 1, (rotateLegs ha (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)).2) := by
+    refine Prod.ext (funext fun j ↦ ?_) (funext fun j ↦ ?_)
+    · simp only [Function.iterate_succ_apply', Function.iterate_zero_apply, rotateLegs_fst]
+    · have h₀ : (l.1 j : ℕ) < 2 ↔ Fin.predAbove 0 (l.1 j) = 0 := by
+        simp only [Fin.ext_iff, Fin.val_predAbove, Fin.val_zero]
+        grind
+      simp only [iterate_rotateLegs l (show 2 ≤ m + 1 + 1 by omega), rotateLegs_snd, h₀]
+  have h₃ : (rotateLegs ha (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)).1 =
+      fun j ↦ (Fin.last m).predAbove (l.1 j - 1 - 1) :=
+    funext fun j ↦ (rotateLegs_fst ..).trans (h₁ _)
+  rw [h₂, h₃]
+  refine isDisjointMerge_legsCompl_succAbove (Fin.last m) fun j j' hj hj' ↦ ?_
+  rw [sub_eq_iff_eq_add, sub_eq_iff_eq_add] at hj hj'
+  have hj₀ : l.1 j = 0 := by rw [hj, Fin.castSucc_last_add_one, Fin.last_add_one]
+  have hj₁ : l.1 j' = 1 := by rw [hj', Fin.succ_last, Fin.last_add_one, zero_add]
+  simp only [rotateLegs_snd]
+  exact disjoint_range_graphSection_of_comp_eq (qPowerFrobeniusOver k a ha S)
+    (by simp [hj₀]) (by simp [hj₁]) (hl j j' (by simp [hj₀]) (by simp [hj₁]))
 
 /-- Exchanging the last two blocks of the legs after two rotations, which are the first two blocks
-of the given legs, moved by the partial Frobenius. This is the equivalence `repartition` for the
+of the given legs, moved by the partial Frobenius. If `X` is separated over `k` and the legs in the
+first block are disjoint from those in the second, this is the equivalence `repartition` for the
 partition in which the two blocks form one block. -/
+-- The body is exposed because the statement of
+-- `repartitionSwapCompIteratePartialFrobenius_eq` typechecks only by unfolding it.
+@[expose]
 def repartitionIterateRotateLegsSwap :
     GlobalShtuka ha ((rotateLegs ha)^[2] l).1 n ((rotateLegs ha)^[2] l).2 ≌
-      GlobalShtuka ha ((rotateLegs ha)^[2] (swapFirstBlocks l)).1 n
-        ((rotateLegs ha)^[2] (swapFirstBlocks l)).2 :=
-  repartition (isDisjointMerge_legsCompl_iterate_rotateLegs_two hl fun _ ↦ rfl)
-    (isDisjointMerge_legsCompl_iterate_rotateLegs_two (l := swapFirstBlocks l)
-      (disjoint_swapFirstBlocks hl) (predAbove_swapFirstBlocks l))
+      GlobalShtuka ha ((rotateLegs ha)^[2] (swapBlocks 0 l)).1 n
+        ((rotateLegs ha)^[2] (swapBlocks 0 l)).2 :=
+  repartition (isDisjointMerge_legsCompl_iterate_rotateLegs_two hl)
+    (s' := (Fin.succAboveOrderEmb (Fin.last m).succ.castSucc).toOrderHom) (by
+      simpa only [swapBlocks_fst, swapBlocks_snd, Fin.predAbove_swap_castSucc_succ] using
+        isDisjointMerge_legsCompl_iterate_rotateLegs_two (ha := ha) (disjoint_swapBlocks 0 hl))
 
 /-- `repartitionIterateRotateLegsSwap` is `repartition` for the partition in which the last two
 blocks form one block, so the results on `repartition` apply to it. -/
 theorem repartitionIterateRotateLegsSwap_eq
-    (h : IsDisjointMerge (Fin.succAboveOrderEmb (Fin.last (m + 1)).castSucc).toOrderHom
+    (h : IsDisjointMerge (Fin.succAboveOrderEmb (Fin.last m).succ.castSucc).toOrderHom
       (legsCompl ((rotateLegs ha)^[2] l).1 ((rotateLegs ha)^[2] l).2)
-      (legsCompl (rotateLegs ha (fun i ↦ Fin.predAbove 0 (l.1 i), l.2)).1
-        (rotateLegs ha (fun i ↦ Fin.predAbove 0 (l.1 i), l.2)).2))
-    (h' : IsDisjointMerge (Fin.succAboveOrderEmb (Fin.last (m + 1)).castSucc).toOrderHom
-      (legsCompl ((rotateLegs ha)^[2] (swapFirstBlocks l)).1
-        ((rotateLegs ha)^[2] (swapFirstBlocks l)).2)
-      (legsCompl (rotateLegs ha (fun i ↦ Fin.predAbove 0 (l.1 i), l.2)).1
-        (rotateLegs ha (fun i ↦ Fin.predAbove 0 (l.1 i), l.2)).2)) :
+      (legsCompl (rotateLegs ha (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)).1
+        (rotateLegs ha (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)).2))
+    (h' : IsDisjointMerge (Fin.succAboveOrderEmb (Fin.last m).succ.castSucc).toOrderHom
+      (legsCompl ((rotateLegs ha)^[2] (swapBlocks 0 l)).1
+        ((rotateLegs ha)^[2] (swapBlocks 0 l)).2)
+      (legsCompl (rotateLegs ha (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)).1
+        (rotateLegs ha (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)).2)) :
     repartitionIterateRotateLegsSwap (n := n) hl = repartition h h' := (rfl)
 
 /-- **The partial Frobenius functors of two blocks of disjoint legs commute.** Applying the partial
-Frobenius twice moves the legs in the first block and then those in the second block. If the legs in
-the first block are disjoint from those in the second, this agrees with moving them in the other
-order, after exchanging the two blocks before and afterwards. -/
+Frobenius twice moves the legs in the first block and then those in the second block. If `X` is
+separated over `k` and the legs in the first block are disjoint from those in the second, this
+agrees with moving them in the other order, after exchanging the two blocks before and afterwards.
+-/
 def repartitionSwapCompIteratePartialFrobenius :
-    (repartitionSwap hl).functor ⋙ iteratePartialFrobenius (n := n) (r := 2)
+    (repartitionSwap 0 hl).functor ⋙ iteratePartialFrobenius (n := n) (r := 2)
         (fun i _ ↦ isPartialFrobeniusAdmissible_iterate_rotateLegs (ha := ha)
-          (swapFirstBlocks l) i) ≅
+          (swapBlocks 0 l) i) ≅
       iteratePartialFrobenius (r := 2)
           (fun i _ ↦ isPartialFrobeniusAdmissible_iterate_rotateLegs l i) ⋙
         (repartitionIterateRotateLegsSwap hl).functor :=
   repartitionCompIteratePartialFrobenius
     (c := fun i ↦ ((rotateLegs ha)^[i] l).1) (x := fun i ↦ ((rotateLegs ha)^[i] l).2)
-    (c₁ := fun i ↦ ((rotateLegs ha)^[i] (swapFirstBlocks l)).1)
-    (x₁ := fun i ↦ ((rotateLegs ha)^[i] (swapFirstBlocks l)).2) _ _
-    (isPartialFrobeniusAdmissible_rotateLegs (fun i ↦ Fin.predAbove 0 (l.1 i), l.2)) _ _ _ _
+    (c₁ := fun i ↦ ((rotateLegs ha)^[i] (swapBlocks 0 l)).1)
+    (x₁ := fun i ↦ ((rotateLegs ha)^[i] (swapBlocks 0 l)).2) _ _
+    (isPartialFrobeniusAdmissible_rotateLegs (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)) _ _ _ _
     val_succAbove_castSucc_add_two val_succAbove_castSucc_add_two
+
+/-- `repartitionSwapCompIteratePartialFrobenius` is `repartitionCompIteratePartialFrobenius` for the
+partition in which the first two blocks form one block. So it is characterized by
+`coarsen_map_repartitionCompIteratePartialFrobenius_hom_app`. -/
+theorem repartitionSwapCompIteratePartialFrobenius_eq
+    (hs : IsDisjointMerge (Fin.succAboveOrderEmb (0 : Fin (m + 1)).succ.castSucc).toOrderHom
+      (legsCompl l.1 l.2) (legsCompl (fun j ↦ Fin.predAbove 0 (l.1 j)) l.2))
+    (hs' : IsDisjointMerge (Fin.succAboveOrderEmb (Fin.last m).succ.castSucc).toOrderHom
+      (legsCompl ((rotateLegs ha)^[2] l).1 ((rotateLegs ha)^[2] l).2)
+      (legsCompl (rotateLegs ha (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)).1
+        (rotateLegs ha (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)).2))
+    (ht : IsDisjointMerge (Fin.succAboveOrderEmb (0 : Fin (m + 1)).succ.castSucc).toOrderHom
+      (legsCompl (swapBlocks 0 l).1 (swapBlocks 0 l).2)
+      (legsCompl (fun j ↦ Fin.predAbove 0 (l.1 j)) l.2))
+    (ht' : IsDisjointMerge (Fin.succAboveOrderEmb (Fin.last m).succ.castSucc).toOrderHom
+      (legsCompl ((rotateLegs ha)^[2] (swapBlocks 0 l)).1
+        ((rotateLegs ha)^[2] (swapBlocks 0 l)).2)
+      (legsCompl (rotateLegs ha (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)).1
+        (rotateLegs ha (fun j ↦ Fin.predAbove 0 (l.1 j), l.2)).2))
+    (hss' : ∀ j : Fin (m + 1),
+      ((Fin.succAboveOrderEmb (Fin.last m).succ.castSucc).toOrderHom j.castSucc : ℕ) + 2 =
+        (Fin.succAboveOrderEmb (0 : Fin (m + 1)).succ.castSucc).toOrderHom j.succ) :
+    repartitionSwapCompIteratePartialFrobenius (n := n) hl =
+      repartitionCompIteratePartialFrobenius
+        (c := fun i ↦ ((rotateLegs ha)^[i] l).1) (x := fun i ↦ ((rotateLegs ha)^[i] l).2)
+        (c₁ := fun i ↦ ((rotateLegs ha)^[i] (swapBlocks 0 l)).1)
+        (x₁ := fun i ↦ ((rotateLegs ha)^[i] (swapBlocks 0 l)).2)
+        (fun i _ ↦ isPartialFrobeniusAdmissible_iterate_rotateLegs l i)
+        (fun i _ ↦ isPartialFrobeniusAdmissible_iterate_rotateLegs (swapBlocks 0 l) i)
+        (isPartialFrobeniusAdmissible_rotateLegs (fun j ↦ Fin.predAbove 0 (l.1 j), l.2))
+        hs hs' ht ht' hss' hss' := (rfl)
 
 end TwoBlocks
 
