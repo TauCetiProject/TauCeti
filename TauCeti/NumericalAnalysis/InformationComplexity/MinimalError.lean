@@ -42,9 +42,11 @@ compactness nor completeness is needed.
   a seminormed space, `aₙ(S) ≤ e(n)` for every class of functionals.
 * `ContinuousLinearMap.minimalError_closedBall_eq_singularValue`: from an inner product space to
   a seminormed space, `e(n) = aₙ(S)`.
-* `ContinuousLinearMap.informationComplexity_closedBall_le_of_singularValue_lt`,
-  `ContinuousLinearMap.singularValue_le_of_informationComplexity_closedBall_le`: the information
-  complexity `n(ε)` is at most `n` if `aₙ(S) < ε`, and only if `aₙ(S) ≤ ε`.
+* `ContinuousLinearMap.informationComplexity_closedBall_le_of_singularValue_lt`: between
+  seminormed spaces, with all continuous linear functionals, `aₙ(S) < ε` gives `n(ε) ≤ n`.
+* `ContinuousLinearMap.singularValue_le_of_informationComplexity_closedBall_le`: from an inner
+  product space to a seminormed space, for every class of functionals, `n(ε) ≤ n` gives
+  `aₙ(S) ≤ ε`.
 
 ## References
 

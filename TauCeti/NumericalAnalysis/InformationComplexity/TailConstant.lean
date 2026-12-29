@@ -52,9 +52,9 @@ on inner product spaces.
 * `TauCeti.linearComplexity_le_of_tailConstant`: the bound
   `n(d, ε) ≤ (C₁ + C₂^τ) d^{max q₁ (q₂ τ)} ε^{-2τ}`.
 * `TauCeti.isPolynomiallyTractable_iff_tailConstant`: polynomial tractability holds exactly when
-  some tail constant is finite.
+  `tailConstant S C₁ q₁ q₂ τ < ⊤` for some `C₁ > 0`, `q₁, q₂ ≥ 0` and `τ > 0`.
 * `TauCeti.isStronglyPolynomiallyTractable_iff_tailConstant`: strong polynomial tractability holds
-  exactly when some tail constant with `q₁ = q₂ = 0` is finite.
+  exactly when `tailConstant S C₁ 0 0 τ < ⊤` for some `C₁ > 0` and `τ > 0`.
 
 ## References
 
@@ -119,6 +119,11 @@ theorem informationComplexity_closedBall_mul_rpow_le (S : E →L[ℝ] G) (k : �
 end ContinuousLinearMap
 
 namespace TauCeti
+
+/-- For `d ≥ 1`, the power `(d : ℝ≥0∞) ^ q` is the real power `d ^ q`, cast to `ℝ≥0∞`. -/
+private theorem natCast_rpow_eq_ofReal {d : ℕ} (hd : 1 ≤ d) (q : ℝ) :
+    (d : ℝ≥0∞) ^ q = ENNReal.ofReal ((d : ℝ) ^ q) := by
+  rw [← ENNReal.ofReal_natCast d, ENNReal.ofReal_rpow_of_pos (by exact_mod_cast hd)]
 
 section Definitions
 
@@ -203,8 +208,7 @@ theorem linearComplexity_le_of_tailConstant {C₁ q₁ q₂ τ : ℝ} (hτ : 0 <
   have hd1 : (1 : ℝ≥0∞) ≤ d := by exact_mod_cast hd
   -- The indices below the tail number at most `C₁ d^{q₁}`.
   have hK : ((K - 1 : ℕ) : ℝ≥0∞) ≤ ENNReal.ofReal C₁ * (d : ℝ≥0∞) ^ q₁ := by
-    rw [← ENNReal.ofReal_natCast d, ENNReal.ofReal_rpow_of_pos (by exact_mod_cast hd),
-      ← ENNReal.ofReal_mul' (by positivity), ← ENNReal.ofReal_natCast]
+    rw [natCast_rpow_eq_ofReal hd, ← ENNReal.ofReal_mul' (by positivity), ← ENNReal.ofReal_natCast]
     rcases le_or_gt (C₁ * (d : ℝ) ^ q₁) 0 with hle | hpos
     · simp [K, Nat.ceil_eq_zero.2 hle]
     · have := Nat.ceil_le_floor_add_one (C₁ * (d : ℝ) ^ q₁)
@@ -244,6 +248,19 @@ theorem linearComplexity_le_of_tailConstant {C₁ q₁ q₂ τ : ℝ} (hτ : 0 <
         exact (mul_le_mul_right hM₁ _).trans (le_mul_of_one_le_right' hε1)
     _ = (ENNReal.ofReal C₁ + C₂ ^ τ) *
           (d : ℝ≥0∞) ^ max q₁ (q₂ * τ) * ENNReal.ofReal (ε ^ (-2 * τ)) := by ring
+
+/-- With a finite tail constant `C₂`, the tail-constant bound in the real-valued form of the
+tractability definitions: `n(d, ε) ≤ (C₁ + C₂^τ) d^{max q₁ (q₂ τ)} ε^{-2τ}` in `ℝ`. -/
+private theorem linearComplexity_le_ofReal_of_tailConstant_ne_top {C₁ q₁ q₂ τ : ℝ} (hτ : 0 < τ)
+    (hC₂ : tailConstant S C₁ q₁ q₂ τ ≠ ⊤) {d : ℕ} (hd : 1 ≤ d) {ε : ℝ} (hε : ε ∈ Ioc (0 : ℝ) 1) :
+    (linearComplexity S d ε : ℝ≥0∞) ≤ ENNReal.ofReal
+      ((ENNReal.ofReal C₁ + tailConstant S C₁ q₁ q₂ τ ^ τ).toReal * (d : ℝ) ^ max q₁ (q₂ * τ) *
+        ε ^ (-(2 * τ))) := by
+  have hc : ENNReal.ofReal C₁ + tailConstant S C₁ q₁ q₂ τ ^ τ ≠ ⊤ :=
+    ENNReal.add_ne_top.2 ⟨ENNReal.ofReal_ne_top, ENNReal.rpow_ne_top_of_nonneg hτ.le hC₂⟩
+  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul ENNReal.toReal_nonneg,
+    ENNReal.ofReal_toReal hc, ← natCast_rpow_eq_ofReal hd, ← neg_mul]
+  exact linearComplexity_le_of_tailConstant hτ hd hε
 
 end Definitions
 
@@ -291,10 +308,9 @@ private theorem rpow_singularValue_le {H F : Type*} [NormedAddCommGroup H]
     have := (div_lt_iff₀ hn1).1 htε
     linarith
   have hc : informationComplexity S (closedBall 0 1) univ (ENNReal.ofReal ε) ≤ n := by
-    have hlt' := (h ε ⟨hε0, hε1⟩).trans_lt
-      ((ENNReal.ofReal_lt_ofReal_iff (by positivity)).2 hBε)
-    rw [← Nat.cast_add_one, ENNReal.ofReal_natCast, ← ENat.toENNReal_coe, ENat.toENNReal_lt,
-      Nat.cast_add_one] at hlt'
+    have hlt' : informationComplexity S (closedBall 0 1) univ (ENNReal.ofReal ε) < n + 1 := by
+      exact_mod_cast (h ε ⟨hε0, hε1⟩).trans_lt
+        ((ENNReal.ofReal_lt_ofReal_iff (by positivity)).2 hBε)
     exact (ENat.lt_add_one_iff (ENat.natCast_ne_top n)).1 hlt'
   have haε := S.singularValue_le_of_informationComplexity_closedBall_le hc
   rw [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_le_ofReal_iff hε0.le] at haε
@@ -353,8 +369,8 @@ private theorem tailConstant_ne_top_of_forall_le {S : ∀ d, E d →L[ℝ] G d} 
         exact tsum_le_tsum hterm
     _ = ENNReal.ofReal ((C ^ 2) ^ (1 / p)) * Z ^ (1 / p) := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity),
-          ENNReal.ofReal_rpow_of_nonneg (sq_nonneg _) (by positivity), ← ENNReal.ofReal_natCast d,
-          ENNReal.ofReal_rpow_of_pos hd0, mul_right_comm, ← ENNReal.ofReal_mul (by positivity), key]
+          ENNReal.ofReal_rpow_of_nonneg (sq_nonneg _) (by positivity), natCast_rpow_eq_ofReal hd,
+          mul_right_comm, ← ENNReal.ofReal_mul (by positivity), key]
 
 /-- **Polynomial tractability criterion** (Novak–Wozniakowski, Theorem 5.1). The family `S d` is
 polynomially tractable, for the absolute error on unit balls with all continuous linear
@@ -373,15 +389,9 @@ theorem isPolynomiallyTractable_iff_tailConstant (S : ∀ d, E d →L[ℝ] G d) 
     exact mul_le_mul_of_nonneg_left
       (Real.rpow_le_rpow_of_exponent_ge hε.1 hε.2.le (by linarith)) (by positivity)
   · rintro ⟨C₁, q₁, q₂, τ, -, hq₁, -, hτ, hC₂⟩
-    have hc : ENNReal.ofReal C₁ + tailConstant S C₁ q₁ q₂ τ ^ τ ≠ ⊤ :=
-      ENNReal.add_ne_top.2 ⟨ENNReal.ofReal_ne_top, ENNReal.rpow_ne_top_of_nonneg hτ.le hC₂⟩
-    refine ⟨(ENNReal.ofReal C₁ + tailConstant S C₁ q₁ q₂ τ ^ τ).toReal, 2 * τ, max q₁ (q₂ * τ),
-      ENNReal.toReal_nonneg, by positivity, le_max_of_le_left hq₁, fun d hd ε hε ↦ ?_⟩
-    refine (linearComplexity_le_of_tailConstant (C₁ := C₁) (q₁ := q₁) (q₂ := q₂) hτ hd
-      ⟨hε.1, hε.2.le⟩).trans_eq ?_
-    rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul ENNReal.toReal_nonneg,
-      ENNReal.ofReal_toReal hc, ← ENNReal.ofReal_rpow_of_pos (x := (d : ℝ)) (by exact_mod_cast hd),
-      ENNReal.ofReal_natCast, neg_mul]
+    exact ⟨_, 2 * τ, max q₁ (q₂ * τ), ENNReal.toReal_nonneg, by positivity, le_max_of_le_left hq₁,
+      fun d hd ε hε ↦
+        linearComplexity_le_ofReal_of_tailConstant_ne_top hτ hC₂ hd ⟨hε.1, hε.2.le⟩⟩
 
 /-- **Strong polynomial tractability criterion** (Novak–Wozniakowski, Theorem 5.1). The family
 `S d` is strongly polynomially tractable, for the absolute error on unit balls with all
@@ -400,14 +410,10 @@ theorem isStronglyPolynomiallyTractable_iff_tailConstant (S : ∀ d, E d →L[�
           (Real.rpow_le_rpow_of_exponent_ge hε.1 hε.2.le (by linarith)) hC))
     exact ⟨C + 1, p + 1, by linarith, by positivity, by simpa using h⟩
   · rintro ⟨C₁, τ, -, hτ, hC₂⟩
-    have hc : ENNReal.ofReal C₁ + tailConstant S C₁ 0 0 τ ^ τ ≠ ⊤ :=
-      ENNReal.add_ne_top.2 ⟨ENNReal.ofReal_ne_top, ENNReal.rpow_ne_top_of_nonneg hτ.le hC₂⟩
     refine ⟨(ENNReal.ofReal C₁ + tailConstant S C₁ 0 0 τ ^ τ).toReal, 2 * τ,
       ENNReal.toReal_nonneg, by positivity, fun d hd ε hε ↦ ?_⟩
-    have h := linearComplexity_le_of_tailConstant (S := S) (C₁ := C₁) (q₁ := 0) (q₂ := 0) hτ hd
-      ⟨hε.1, hε.2.le⟩
-    rwa [zero_mul, max_self, ENNReal.rpow_zero, mul_one, ← ENNReal.ofReal_toReal hc,
-      ← ENNReal.ofReal_mul ENNReal.toReal_nonneg, neg_mul] at h
+    have h := linearComplexity_le_ofReal_of_tailConstant_ne_top hτ hC₂ hd ⟨hε.1, hε.2.le⟩
+    rwa [zero_mul, max_self, Real.rpow_zero, mul_one] at h
 
 end Criteria
 
