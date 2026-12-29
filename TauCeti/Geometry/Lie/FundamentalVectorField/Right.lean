@@ -36,7 +36,7 @@ with `fundamentalVectorField I' ξ` and therefore produces a Lie algebra *antiho
   `d(R_g)_x (ξ♯ x) = (Ad(g⁻¹) ξ)♯ (x · g)`
   (`TauCeti.mfderiv_op_smul_rightFundamentalVectorField`);
 * over `ℝ`, the curve `t ↦ x · exp(t ξ)` is an integral curve of `ξ♯` with initial velocity
-  `ξ♯ x` at `0` (`TauCeti.isMIntegralCurve_op_mulInvariantExp_smul`,
+  `ξ♯ x` at `0` (`GroupLieAlgebra.isMIntegralCurve_op_mulInvariantExp_smul`,
   `TauCeti.tangentMap_op_mulInvariantExp_smul_zero`).
 
 Converting a smooth left action of `G` on `M` into the right action `p · g = g⁻¹ • p` on
@@ -74,7 +74,10 @@ vector field `-mulRightInvariantVectorField ξ`, which preserves the Lie bracket
   `f (x · g) = f x · φ g` for a homomorphism `φ` carries `ξ♯` to `(dφ ξ)♯`.
 * `TauCeti.mlieBracket_rightFundamentalVectorField`: Lie bracket homomorphism
   `[ξ♯, η♯] = ⁅ξ, η⁆♯`.
-* `TauCeti.isMIntegralCurve_op_mulInvariantExp_smul`,
+* `MDifferentiableAt.hasMFDerivAt_op_mulInvariantExp_smul_zero`: the initial velocity of a
+  right exponential orbit, assuming differentiability of the orbit map at the identity.
+* `GroupLieAlgebra.isMIntegralCurve_op_mulInvariantExp_smul`,
+  `LeftInvariantDerivation.isMIntegralCurve_op_lieExp_smul`,
   `TauCeti.tangentMap_op_mulInvariantExp_smul_zero`,
   `MDifferentiableAt.op_mulInvariantExp_smul_eq_self_of_rightFundamentalVectorField_eq_zero`,
   `TauCeti.injective_mfderiv_op_smul_one_of_op_smul_eq_self_imp`,
@@ -105,9 +108,9 @@ structure on `Gᵐᵒᵖ`).
   Chapter I, §4–§5 (fundamental vector fields of right Lie group actions and principal bundles).
 * J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Graduate Texts in Mathematics 218,
   Springer, 2013, Chapter 20 (infinitesimal generators of Lie group actions).
-* The smoothness, equivariance, bracket, and flow proofs adapt those for left actions in
-  `TauCeti.Geometry.Lie.FundamentalVectorField`, which in turn adapt Sébastien Gouëzel's
-  `contMDiff_mulInvariantVectorField` in `Mathlib.Geometry.Manifold.GroupLieAlgebra`.
+* The smoothness, equivariance and bracket proofs adapt those for left actions in
+  `TauCeti.Geometry.Lie.FundamentalVectorField`. The smoothness proof there adapts Sébastien
+  Gouëzel's `contMDiff_mulInvariantVectorField` in `Mathlib.Geometry.Manifold.GroupLieAlgebra`.
 -/
 
 public section
@@ -469,27 +472,18 @@ section MulInvariantExp
 variable [LieGroup I (minSmoothness ℝ 3) G] [T2Space G]
   [BoundarylessManifold I G]
 
-/-- The right exponential orbit `t ↦ op (mulInvariantExp (t • ξ)) • x` has manifold derivative
-`(1 : ℝ →L[ℝ] ℝ).smulRight (rightFundamentalVectorField I' ξ x)` at `0`. -/
-private theorem hasMFDerivAt_op_mulInvariantExp_smul_zero {x : M}
+/-- If the right orbit map `k ↦ op k • x` is differentiable at the identity, the exponential orbit
+`t ↦ op (mulInvariantExp (t • ξ)) • x` has initial velocity `rightFundamentalVectorField I' ξ x`. -/
+theorem _root_.MDifferentiableAt.hasMFDerivAt_op_mulInvariantExp_smul_zero {x : M}
     (horbit : MDifferentiableAt I I' (fun k : G => op k • x) 1) (ξ : GroupLieAlgebra I G) :
     HasMFDerivAt 𝓘(ℝ, ℝ) I' (fun t : ℝ => op (mulInvariantExp (t • ξ)) • x) 0
       ((1 : ℝ →L[ℝ] ℝ).smulRight (rightFundamentalVectorField I' ξ x)) := by
-  have horbit0 : MDifferentiableAt I I' (fun k : G => op k • x)
-      (mulInvariantExp ((0 : ℝ) • ξ)) := by
-    simpa only [zero_smul, mulInvariantExp_zero] using horbit
-  refine (horbit0.hasMFDerivAt.comp (0 : ℝ)
-    (hasMFDerivAt_mulInvariantExp_smul_zero (I := I) (G := G) ξ)).congr_mfderiv ?_
-  have key : ∀ e : G, e = 1 →
-      mfderiv I I' (fun k : G => op k • x) e (((1 : ℝ →L[ℝ] ℝ).smulRight ξ) 1) =
-        rightFundamentalVectorField I' ξ x := by
-    rintro e rfl
-    simp [rightFundamentalVectorField_apply]
-  refine ContinuousLinearMap.ext_ring ?_
-  exact (key (mulInvariantExp ((0 : ℝ) • ξ)) (by simp)).trans (one_smul ℝ _).symm
+  -- The tangent spaces at `op 1 • x` and `x` are both the model space `E'` by definition.
+  rw [rightFundamentalVectorField_apply]
+  exact horbit.hasMFDerivAt.hasMFDerivAt_comp_mulInvariantExp_smul_zero ξ
 
-/-- **Initial velocity of a right exponential orbit.** In the tangent bundle, the tangent map of
-`t ↦ op (exp(t ξ)) • x` sends the unit tangent vector `⟨0, 1⟩` at `0 : ℝ` to
+/-- **Initial velocity of a right exponential orbit.** If the orbit map is differentiable at the
+identity, the tangent map of `t ↦ op (exp(t ξ)) • x` sends the unit tangent vector `⟨0, 1⟩` to
 `⟨x, rightFundamentalVectorField I' ξ x⟩`. -/
 theorem tangentMap_op_mulInvariantExp_smul_zero {x : M}
     (horbit : MDifferentiableAt I I' (fun k : G => op k • x) 1) (ξ : GroupLieAlgebra I G) :
@@ -497,7 +491,7 @@ theorem tangentMap_op_mulInvariantExp_smul_zero {x : M}
       ⟨x, rightFundamentalVectorField I' ξ x⟩ := by
   have key : mfderiv 𝓘(ℝ, ℝ) I' (fun t : ℝ => op (mulInvariantExp (t • ξ)) • x) 0 (1 : ℝ) =
       rightFundamentalVectorField I' ξ x :=
-    (DFunLike.congr_fun (hasMFDerivAt_op_mulInvariantExp_smul_zero horbit ξ).mfderiv (1 : ℝ)).trans
+    (DFunLike.congr_fun (horbit.hasMFDerivAt_op_mulInvariantExp_smul_zero ξ).mfderiv (1 : ℝ)).trans
       (one_smul ℝ _)
   have hmk : ∀ (y : M) (v : E'), y = x → v = rightFundamentalVectorField I' ξ x →
       (⟨y, v⟩ : TangentBundle I' M) = ⟨x, rightFundamentalVectorField I' ξ x⟩ := by
@@ -521,11 +515,13 @@ theorem _root_.HasMFDerivAt.hasDerivAt_comp_op_mulInvariantExp_smul_zero
   exact (mfderiv_comp_apply_of_eq (1 : G) hf.mdifferentiableAt horbit (by simp) ξ).trans
     (by rw [hf.mfderiv, ← rightFundamentalVectorField_apply]; rfl)
 
-/-- **The right exponential flow.** If every right orbit map `g ↦ op g • y` is differentiable at
-`1`, then `t ↦ op (exp(t ξ)) • x` is an integral curve of `rightFundamentalVectorField I' ξ`. -/
-theorem isMIntegralCurve_op_mulInvariantExp_smul
-    (horbit : ∀ y : M, MDifferentiableAt I I' (fun k : G => op k • y) 1)
-    (ξ : GroupLieAlgebra I G) (x : M) :
+/-- **The right exponential flow.** If the right orbit maps along `t ↦ op (exp(t ξ)) • x` are
+differentiable at the identity, this curve is an integral curve of the right fundamental field
+generated by `ξ`. -/
+theorem _root_.GroupLieAlgebra.isMIntegralCurve_op_mulInvariantExp_smul
+    (ξ : GroupLieAlgebra I G) (x : M)
+    (horbit : ∀ t : ℝ,
+      MDifferentiableAt I I' (fun k : G ↦ op k • op (mulInvariantExp (t • ξ)) • x) 1) :
     IsMIntegralCurve (fun t : ℝ => op (mulInvariantExp (t • ξ)) • x)
       (rightFundamentalVectorField I' ξ) := by
   intro t
@@ -535,24 +531,25 @@ theorem isMIntegralCurve_op_mulInvariantExp_smul
   have h0 : HasMFDerivAt 𝓘(ℝ, ℝ) I' (fun s : ℝ => op (mulInvariantExp (s • ξ)) • y) (t + -t)
       (ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (rightFundamentalVectorField I' ξ y)) := by
     rw [add_neg_cancel]
-    exact hasMFDerivAt_op_mulInvariantExp_smul_zero (horbit y) ξ
+    exact (horbit t).hasMFDerivAt_op_mulInvariantExp_smul_zero ξ
   refine (h0.comp_add_right).congr_of_eventuallyEq (Filter.Eventually.of_forall fun w => ?_)
   simp only [y, ← mul_smul, ← op_mul, ← mulInvariantExp_add_smul, ← sub_eq_add_neg,
     add_sub_cancel]
 
 /-- **Constancy of a right exponential orbit with zero generator.** On a `C¹` manifold `M` (with no
 separation or completeness assumption on `M`), if `rightFundamentalVectorField I' ξ x = 0`, the
-orbit map `k ↦ op k • x` is differentiable at `1`, and right translation `y ↦ op g • y` is
-differentiable at `x` for every `g`, then the one-parameter subgroup `t ↦ exp(t ξ)` fixes `x`. -/
+orbit map `k ↦ op k • x` is differentiable at `1`, and each right translation by `exp(s ξ)` is
+differentiable at `x`, then the one-parameter subgroup `t ↦ exp(t ξ)` fixes `x`. -/
 theorem
     _root_.MDifferentiableAt.op_mulInvariantExp_smul_eq_self_of_rightFundamentalVectorField_eq_zero
     [IsManifold I' 1 M] {x : M} (horbit : MDifferentiableAt I I' (fun k : G => op k • x) 1)
-    (hsmul : ∀ g : G, MDifferentiableAt I' I' (fun y : M => op g • y) x)
-    {ξ : GroupLieAlgebra I G} (hξ : rightFundamentalVectorField I' ξ x = 0) (t : ℝ) :
+    {ξ : GroupLieAlgebra I G}
+    (hsmul : ∀ s : ℝ, MDifferentiableAt I' I' (fun y : M ↦ op (mulInvariantExp (s • ξ)) • y) x)
+    (hξ : rightFundamentalVectorField I' ξ x = 0) (t : ℝ) :
     op (mulInvariantExp (t • ξ)) • x = x := by
   let γ : ℝ → M := fun s => op (mulInvariantExp (s • ξ)) • x
   have hγ0 : HasMFDerivAt 𝓘(ℝ, ℝ) I' γ 0 0 :=
-    (hasMFDerivAt_op_mulInvariantExp_smul_zero horbit ξ).congr_mfderiv <|
+    (horbit.hasMFDerivAt_op_mulInvariantExp_smul_zero ξ).congr_mfderiv <|
       ContinuousLinearMap.ext_ring <| (one_smul ℝ _).trans hξ
   -- Near any `s`, `γ u = op (exp(s ξ)) • γ (u + -s)`, so its differential at `s` vanishes too.
   have hγ : ∀ s : ℝ, HasMFDerivAt 𝓘(ℝ, ℝ) I' γ s 0 := fun s => by
@@ -561,7 +558,7 @@ theorem
     have hsmul_s : MDifferentiableAt I' I' (fun y : M => op (mulInvariantExp (s • ξ)) • y)
         (γ (s + -s)) := by
       simpa only [γ, add_neg_cancel, zero_smul, mulInvariantExp_zero, op_one, one_smul] using
-        hsmul (mulInvariantExp (s • ξ))
+        hsmul s
     have hcomp := hsmul_s.hasMFDerivAt.comp s hγsub
     have hfun : ((fun y : M => op (mulInvariantExp (s • ξ)) • y) ∘ fun u : ℝ => γ (u + -s)) =
         γ := funext fun u => by
@@ -596,7 +593,8 @@ theorem injective_mfderiv_op_smul_one_of_op_smul_eq_self_imp {n : ℕ∞ω} [Lie
   rw [injective_iff_map_eq_zero]
   intro ξ hξ
   exact forall_mulInvariantExp_smul_eq_one_iff.1 fun t => hfree _ <|
-    horbit.op_mulInvariantExp_smul_eq_self_of_rightFundamentalVectorField_eq_zero hsmul hξ t
+    horbit.op_mulInvariantExp_smul_eq_self_of_rightFundamentalVectorField_eq_zero
+      (fun _ ↦ hsmul _) hξ t
 
 /-- For a jointly `C^m` (`m ≠ 0`) right action of a real `C^n` Banach Lie group (`3 ≤ n`) on a
 `C¹` manifold `M`, the orbit differential `mfderiv I I' (fun g : G => op g • x) 1` is injective at
@@ -639,12 +637,13 @@ theorem tangentMap_op_lieExp_smul_zero [T2Space G] [BoundarylessManifold I G] {x
   rw [hfun]
   exact tangentMap_op_mulInvariantExp_smul_zero horbit _
 
-/-- Compatibility with `lieExp` and `LeftInvariantDerivation`: if every right orbit map is
-differentiable at `1`, `t ↦ op (lieExp (t • X)) • x` is an integral curve of the right fundamental
-vector field generated by `X`. -/
-theorem isMIntegralCurve_op_lieExp_smul [T2Space G] [BoundarylessManifold I G]
-    (horbit : ∀ y : M, MDifferentiableAt I I' (fun k : G => op k • y) 1)
-    (X : LeftInvariantDerivation I G) (x : M) :
+/-- If the right orbit maps along `t ↦ op (lieExp (t • X)) • x` are differentiable at the
+identity, this curve is an integral curve of the right fundamental field generated by the
+left-invariant derivation `X`. -/
+theorem _root_.LeftInvariantDerivation.isMIntegralCurve_op_lieExp_smul
+    [T2Space G] [BoundarylessManifold I G]
+    (X : LeftInvariantDerivation I G) (x : M)
+    (horbit : ∀ t : ℝ, MDifferentiableAt I I' (fun k : G ↦ op k • op (lieExp (t • X)) • x) 1) :
     IsMIntegralCurve (fun t : ℝ => op (lieExp (t • X)) • x)
       (rightFundamentalVectorField I'
         (leftInvariantDerivationEquivGroupLieAlgebra BoundarylessManifold.isInteriorPoint X)) := by
@@ -657,7 +656,9 @@ theorem isMIntegralCurve_op_lieExp_smul [T2Space G] [BoundarylessManifold I G]
     funext t
     rw [lieExp_eq_mulInvariantExp, map_smul]
   rw [hfun]
-  exact isMIntegralCurve_op_mulInvariantExp_smul horbit _ x
+  refine GroupLieAlgebra.isMIntegralCurve_op_mulInvariantExp_smul _ x fun t ↦ ?_
+  rw [← congrFun hfun t]
+  exact horbit t
 
 /-- Compatibility with `leftInvariantDerivationLieEquivGroupLieAlgebra`: on a finite-dimensional
 smooth real Lie group, transporting `LeftInvariantDerivation I G` along evaluation at `1` gives a

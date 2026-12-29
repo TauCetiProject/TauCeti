@@ -43,6 +43,8 @@ transformation `ξ` and `T a = [a, ξ]`.
   `ContinuousLinearMap.eq_affineExp_smul_of_hasDerivAt`: it is the flow of the affine vector field.
 * `ContinuousLinearMap.hasSum_affineExp_sub_self`: the power series of the displacement.
 * `ContinuousLinearMap.map_affineExp`: naturality under intertwining operators.
+* `ContinuousLinearMap.affineExp_add_zero_of_comm`: the exponential of a sum of commuting linear
+  vector fields.
 * `ContinuousLinearMap.affineExp_add_smul`: the one-parameter group law of the flow.
 * `ContinuousLinearMap.affineExp_neg_neg_affineExp`,
   `ContinuousLinearMap.affineExp_affineExp_neg_neg`: the flow of the opposite vector field is the
@@ -77,6 +79,11 @@ theorem affineExp_def (T : Y →L[ℝ] Y) (b a : Y) :
 theorem affineExp_zero (b a : Y) : affineExp 0 b a = a + b := by
   simp [affineExp_def]
 
+/-- The exponential of a linear vector field is the exponential of the operator. -/
+@[simp]
+theorem affineExp_zero_right (T : Y →L[ℝ] Y) (a : Y) : affineExp T 0 a = exp T a := by
+  simp [affineExp_def]
+
 variable [CompleteSpace Y]
 
 /-- The exponential of the vector field `v a = b + T a` moves `a` by `ψ(T) (v a)`. -/
@@ -104,6 +111,13 @@ theorem map_affineExp {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z] [Co
   have hR := (hasSum_affineExp_sub_self T b a).mapL R
   simp only [map_smul, map_sub, (Function.Semiconj.iterate_right (f := R) h _).eq, map_add, h] at hR
   exact sub_left_injective (hR.unique (hasSum_affineExp_sub_self T' (R b) (R a)))
+
+/-- The exponentials of commuting linear vector fields compose to the exponential of the sum. -/
+theorem affineExp_add_zero_of_comm {T R : Y →L[ℝ] Y} (h : ∀ a, T (R a) = R (T a)) (a : Y) :
+    affineExp (T + R) 0 a = affineExp T 0 (affineExp R 0 a) := by
+  let : NormedAlgebra ℚ (Y →L[ℝ] Y) := TauCeti.normedAlgebraRatOfReal
+  have hc : Commute T R := ContinuousLinearMap.ext h
+  simp only [affineExp_zero_right, exp_add_of_commute hc, mul_apply_eq_comp]
 
 /-- A zero of the affine vector field is a fixed point of its exponential. -/
 theorem affineExp_eq_self {T : Y →L[ℝ] Y} {b a : Y} (h : b + T a = 0) : affineExp T b a = a := by

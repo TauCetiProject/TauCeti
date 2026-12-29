@@ -85,6 +85,17 @@ variable (φ : S' ⟶ S) (h : ∀ j, legsCompl c' x' j ≤ baseChangeMap f φ �
         (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).mapIso E.frobeniusIso :=
   lift_obj_frobeniusIso _ _ E
 
+/-- The transported Frobenius isomorphism of a base change is the base change of the transported
+Frobenius isomorphism. This is `baseChange_obj_frobeniusIso` for indices equal to `0` and `m`. -/
+@[simp] theorem baseChange_obj_frobeniusIsoOfEq {i₀ i₁ : Fin (m + 1)} (h₀ : i₀ = 0)
+    (h₁ : i₁ = Fin.last m) (E : GlobalShtuka ha c n x) :
+    ((baseChange φ h).obj E).frobeniusIsoOfEq h₀ h₁ =
+      (frobeniusBaseChangeIso f ha φ).app (E.chain.bundle i₀).obj ≪≫
+        (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).mapIso
+          (E.frobeniusIsoOfEq h₀ h₁) := by
+  subst h₀ h₁
+  rw [frobeniusIsoOfEq_rfl, frobeniusIsoOfEq_rfl, baseChange_obj_frobeniusIso]
+
 @[simp] theorem baseChange_map_hom_hom {E F : GlobalShtuka ha c n x} (g : E ⟶ F) :
     ((baseChange φ h).map g).hom.hom =
       (ModificationChain.pullback (baseChangeMap f φ) h).map g.hom.hom := (rfl)
