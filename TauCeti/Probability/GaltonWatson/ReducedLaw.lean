@@ -61,12 +61,10 @@ variable (ν : Measure ℕ) [IsProbabilityMeasure ν]
 
 /-- When each individual of a family of law `ν` is kept with the survival probability `1 - q`, no
 one is kept with probability `q`, the extinction probability. -/
-@[simp]
 theorem thinLaw_symm_extinctionProb_real_singleton_zero :
     (thinLaw (σ ⟨ν.extinctionProb, extinctionProb_nonneg, extinctionProb_le_one⟩) ν).real {0} =
       ν.extinctionProb := by
-  rw [← pgf_zero, pgf_thinLaw _ _ (by simp)]
-  simp
+  rw [thinLaw_real_singleton_zero, coe_symm_eq, sub_sub_cancel, pgf_extinctionProb]
 
 end TauCeti.Probability
 

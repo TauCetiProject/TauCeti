@@ -261,12 +261,8 @@ theorem mem_Ioc_and_pgf_one_sub_eq_iff (h1 : ν {1} ≠ 1) {ζ : ℝ} :
 /-- A critical or subcritical offspring law other than the point mass at `1` charges `0`: its
 population dies out, so some individual has no child. -/
 theorem apply_singleton_zero_ne_zero_of_offspringMean_le_one (hm : ν.offspringMean ≤ 1)
-    (h1 : ν {1} ≠ 1) : ν {0} ≠ 0 := by
-  intro h0
-  have hfix : pgf id ν 0 = 0 := by rw [pgf_zero, measureReal_def, h0, ENNReal.toReal_zero]
-  have hle := (isLeast_extinctionProb (ν := ν)).2 ⟨le_rfl, zero_le_one, hfix⟩
-  rw [extinctionProb_eq_one_iff.2 ⟨hm, h1⟩] at hle
-  exact absurd hle (by norm_num)
+    (h1 : ν {1} ≠ 1) : ν {0} ≠ 0 := fun h0 ↦
+  zero_ne_one ((extinctionProb_eq_zero_iff.2 h0).symm.trans (extinctionProb_eq_one_iff.2 ⟨hm, h1⟩))
 
 /-- If a critical or subcritical offspring law has nonzero mean and is not the point mass at `1`,
 the iterates of its generating function at zero tend to `1` from below. -/
@@ -283,8 +279,7 @@ theorem _root_.TauCeti.Probability.tendsto_iterate_pgf_zero_nhdsLT_one
 /-- When every individual has exactly one child, the population never dies out. -/
 @[simp]
 theorem extinctionProb_dirac_one : (dirac 1 : Measure ℕ).extinctionProb = 0 :=
-  isLeast_extinctionProb.unique ⟨⟨le_rfl, zero_le_one, by simp⟩,
-    fun _ hs => hs.1⟩
+  extinctionProb_eq_zero_iff.2 (by simp)
 
 /-- When every individual has no child, the population dies out after one generation. -/
 @[simp]
