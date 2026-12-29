@@ -58,8 +58,7 @@ theorem HasHeightLE.tensor {φ : M →ₛₗ[σ] M} {ψ : N →ₛₗ[σ] N} {E 
   | tmul m n =>
       have hm := hle (Submodule.apply_mem_map₂ (TensorProduct.mk S M N)
         (hasHeightLE_iff.mp hφ m) (hasHeightLE_iff.mp hψ n))
-      simpa only [TensorProduct.mk_apply, smul_tmul, tmul_smul, smul_smul, ← pow_add,
-        Nat.add_comm] using hm
+      simpa only [TensorProduct.mk_apply, smul_tmul_smul, ← pow_add] using hm
   | add x y hx hy => simpa only [smul_add] using P.add_mem hx hy
 
 end LinearMap
@@ -70,51 +69,65 @@ namespace TauCeti.KisinModule
 
 variable {S : Type u} [CommRing S] {σ : S →+* S} {E : S}
 
-/-- The tensor product of two Kisin modules, with Frobenius `φ ⊗ φ`. -/
+namespace instMonoidalCategory
+
+/-- Auxiliary tensor object for the monoidal instance, with Frobenius `φ ⊗ φ`. -/
 abbrev tensorObj (M N : KisinModule σ E) : KisinModule σ E :=
   of (M ⊗[S] N) (TensorProduct.map M.frobenius N.frobenius) <| by
     obtain ⟨h, hM⟩ := M.exists_hasHeightLE
     obtain ⟨k, hN⟩ := N.exists_hasHeightLE
     exact ⟨h + k, hM.tensor hN⟩
 
-@[simp]
-theorem tensorObj_frobenius_tmul (M N : KisinModule σ E) (m : M) (n : N) :
-    (tensorObj M N).frobenius (m ⊗ₜ n) = M.frobenius m ⊗ₜ N.frobenius n :=
-  (rfl)
-
-/-- Tensor products of Kisin morphisms act by tensoring their underlying linear maps. -/
+/-- Auxiliary tensor morphism for the monoidal instance, tensoring the underlying maps. -/
 def tensorHom {M M' N N' : KisinModule σ E} (f : M ⟶ M') (g : N ⟶ N') :
     tensorObj M N ⟶ tensorObj M' N' := by
   have h : (TensorProduct.map f.hom g.hom).comp (TensorProduct.map M.frobenius N.frobenius) =
-      (TensorProduct.map M'.frobenius N'.frobenius).comp (TensorProduct.map f.hom g.hom) :=
-    TensorProduct.ext' fun m n ↦ by simp
+      (TensorProduct.map M'.frobenius N'.frobenius).comp (TensorProduct.map f.hom g.hom) := by
+    have hf : f.hom.comp M.frobenius = M'.frobenius.comp f.hom :=
+      LinearMap.ext f.hom_frobenius
+    have hg : g.hom.comp N.frobenius = N'.frobenius.comp g.hom :=
+      LinearMap.ext g.hom_frobenius
+    rw [← TensorProduct.map_comp, ← TensorProduct.map_comp, hf, hg]
   exact ofHom (TensorProduct.map f.hom g.hom) (DFunLike.congr_fun h)
 
-/-- Reassociation of tensor products is compatible with Frobenius. -/
+/-- Auxiliary associator for the monoidal instance. -/
 def associator (M N P : KisinModule σ E) :
     tensorObj (tensorObj M N) P ≅ tensorObj M (tensorObj N P) :=
   isoMk (TensorProduct.assoc S M N P)
     (TensorProduct.assoc_map_map M.frobenius N.frobenius P.frobenius)
 
-/-- The unit Kisin module is a left unit for tensor products. -/
+-- Fix the equality type to maps on `S`, rather than the opaque carrier of the unit.
+private theorem unit_frobenius :
+    @Eq (S →ₛₗ[σ] S) (unit σ E).frobenius σ.toSemilinearMap :=
+  LinearMap.ext fun s : S ↦ unit_frobenius_apply s
+
+/-- Auxiliary left unitor for the monoidal instance. -/
 def leftUnitor (M : KisinModule σ E) : tensorObj (unit σ E) M ≅ M := by
   refine isoMk (TensorProduct.lid S M) fun x ↦ ?_
-  have h := TensorProduct.lid_map ((unit σ E).frobenius : S →ₛₗ[σ] S) M.frobenius x
-  have hunit : (unit σ E).frobenius (1 : S) = (1 : S) :=
-    (unit_frobenius_apply (σ := σ) (E := E) (1 : S)).trans σ.map_one
-  exact h.trans ((congrArg (fun s : S ↦ s • M.frobenius (TensorProduct.lid S M x)) hunit).trans
-    (one_smul S _))
+  -- The carrier and module structure of `unit σ E` are those of `S` by definition.
+  have h (x : S ⊗[S] M) :
+      TensorProduct.lid S M (TensorProduct.map σ.toSemilinearMap M.frobenius x) =
+        M.frobenius (TensorProduct.lid S M x) := by
+    simpa using TensorProduct.lid_map σ.toSemilinearMap M.frobenius x
+  exact (congrArg (fun F : S →ₛₗ[σ] S ↦
+    TensorProduct.lid S M (TensorProduct.map F M.frobenius x)) unit_frobenius).trans (h x)
 
-/-- The unit Kisin module is a right unit for tensor products. -/
+/-- Auxiliary right unitor for the monoidal instance, obtained by swapping the factors. -/
 def rightUnitor (M : KisinModule σ E) : tensorObj M (unit σ E) ≅ M := by
-  have h : (TensorProduct.rid S M).toLinearMap.comp (TensorProduct.map M.frobenius
-      σ.toSemilinearMap) = M.frobenius.comp (TensorProduct.rid S M).toLinearMap :=
-    TensorProduct.ext' fun m s ↦ by simp
-  have hunit : (unit σ E).frobenius = (σ.toSemilinearMap : S →ₛₗ[σ] S) :=
-    LinearMap.ext (fun s : S ↦ unit_frobenius_apply s)
   refine isoMk (TensorProduct.rid S M) fun x ↦ ?_
-  exact (congrArg (fun F ↦ TensorProduct.rid S M (TensorProduct.map M.frobenius F x))
-    hunit).trans (DFunLike.congr_fun h x)
+  -- As for the left unitor, the carrier of `unit σ E` is definitionally `S`.
+  have h (x : M ⊗[S] S) :
+      TensorProduct.rid S M (TensorProduct.map M.frobenius σ.toSemilinearMap x) =
+        M.frobenius (TensorProduct.rid S M x) := by
+    rw [← TensorProduct.lid_comm (TensorProduct.map M.frobenius σ.toSemilinearMap x),
+      ← TensorProduct.map_comm, TensorProduct.lid_map]
+    simp
+  exact (congrArg (fun F : S →ₛₗ[σ] S ↦
+    TensorProduct.rid S M (TensorProduct.map M.frobenius F x)) unit_frobenius).trans (h x)
+
+end instMonoidalCategory
+
+open instMonoidalCategory
 
 instance : MonoidalCategoryStruct (KisinModule σ E) where
   tensorObj := tensorObj
@@ -127,33 +140,41 @@ instance : MonoidalCategoryStruct (KisinModule σ E) where
   rightUnitor := rightUnitor
 
 @[simp]
-theorem hom_tensorHom {M M' N N' : KisinModule σ E} (f : M ⟶ M') (g : N ⟶ N') :
+theorem tensorObj_frobenius (M N : KisinModule σ E) :
+    (M ⊗ N).frobenius = TensorProduct.map M.frobenius N.frobenius :=
+  (rfl)
+
+-- Simplify pure tensors before rewriting the map across the bundled carrier.
+@[simp↓]
+theorem tensorObj_frobenius_tmul (M N : KisinModule σ E) (m : M) (n : N) :
+    (M ⊗ N).frobenius (m ⊗ₜ n) = M.frobenius m ⊗ₜ N.frobenius n := by
+  rw [tensorObj_frobenius, TensorProduct.map_tmul]
+
+/-- Tensor products add the bounds on `E`-height. -/
+theorem heightLE_tensorObj {M N : KisinModule σ E} {h k : ℕ}
+    (hM : heightLE σ E h M) (hN : heightLE σ E k N) :
+    heightLE σ E (h + k) (M ⊗ N) := by
+  rw [heightLE_iff, tensorObj_frobenius]
+  exact (heightLE_iff.mp hM).tensor (heightLE_iff.mp hN)
+
+/-- Morphisms out of a tensor product agree if they agree on pure tensors. -/
+theorem tensorObj_hom_ext {M N P : KisinModule σ E} {f g : M ⊗ N ⟶ P}
+    (h : ∀ (m : M) (n : N), f.hom (m ⊗ₜ n) = g.hom (m ⊗ₜ n)) : f = g :=
+  hom_ext (TensorProduct.ext' h)
+
+@[simp]
+theorem tensorHom_hom {M M' N N' : KisinModule σ E} (f : M ⟶ M') (g : N ⟶ N') :
     (f ⊗ₘ g).hom = TensorProduct.map f.hom g.hom :=
   (rfl)
 
 @[simp]
-theorem tensor_toModuleCat (M N : KisinModule σ E) :
+theorem tensorObj_toModuleCat (M N : KisinModule σ E) :
     (M ⊗ N).toModuleCat = M.toModuleCat ⊗ N.toModuleCat :=
   (rfl)
 
 @[simp]
 theorem tensorUnit_toModuleCat :
     (𝟙_ (KisinModule σ E)).toModuleCat = 𝟙_ (ModuleCat S) :=
-  (rfl)
-
-@[simp]
-theorem tensorUnit_frobenius_apply (s : S) :
-    (𝟙_ (KisinModule σ E)).frobenius s = σ s :=
-  unit_frobenius_apply s
-
-@[simp]
-theorem whiskerLeft_hom (M : KisinModule σ E) {N N' : KisinModule σ E} (g : N ⟶ N') :
-    (M ◁ g).hom = TensorProduct.map LinearMap.id g.hom :=
-  (rfl)
-
-@[simp]
-theorem whiskerRight_hom {M M' : KisinModule σ E} (f : M ⟶ M') (N : KisinModule σ E) :
-    (f ▷ N).hom = TensorProduct.map f.hom LinearMap.id :=
   (rfl)
 
 @[simp]
@@ -204,24 +225,51 @@ theorem rightUnitor_hom_tmul (M : KisinModule σ E) (m : M) (s : S) :
   rw [rightUnitor_hom_hom]
   exact TensorProduct.rid_tmul m s
 
-/-- Kisin modules form a monoidal category, with height bounds adding under tensor product. -/
+/-- Kisin modules form a monoidal category, with coherence transported from `ModuleCat`. -/
 instance : MonoidalCategory (KisinModule σ E) :=
   Monoidal.induced (forget₂ (KisinModule σ E) (ModuleCat S))
     { μIso _ _ := Iso.refl _
       εIso := Iso.refl _
-      -- After identifying the underlying maps, compare on pure tensors.
+      -- The underlying structure maps are the same tensor equivalences as in `ModuleCat`.
       associator_eq M N P := by
-        ext1
-        rw [forget₂_map, associator_hom_hom]
-        exact TensorProduct.ext (TensorProduct.ext rfl)
+        apply ModuleCat.MonoidalCategory.tensor_ext₃'
+        intro m n p
+        simp only [forget₂_map, associator_hom_hom]
+        rfl
       leftUnitor_eq M := by
-        ext1
-        rw [forget₂_map, leftUnitor_hom_hom]
-        exact TensorProduct.ext rfl
+        apply ModuleCat.MonoidalCategory.tensor_ext
+        intro s m
+        simp only [forget₂_map, leftUnitor_hom_hom]
+        rfl
       rightUnitor_eq M := by
-        ext1
-        rw [forget₂_map, rightUnitor_hom_hom]
-        exact TensorProduct.ext rfl }
+        apply ModuleCat.MonoidalCategory.tensor_ext
+        intro m s
+        simp only [forget₂_map, rightUnitor_hom_hom]
+        rfl }
+
+@[simp]
+theorem whiskerLeft_hom (M : KisinModule σ E) {N N' : KisinModule σ E} (g : N ⟶ N') :
+    (M ◁ g).hom = g.hom.lTensor M := by
+  rw [← id_tensorHom, tensorHom_hom, hom_id]
+  rfl
+
+@[simp]
+theorem whiskerRight_hom {M M' : KisinModule σ E} (f : M ⟶ M') (N : KisinModule σ E) :
+    (f ▷ N).hom = f.hom.rTensor N := by
+  rw [← tensorHom_id, tensorHom_hom, hom_id]
+  rfl
+
+/-- Left whiskering acts on the second factor of a pure tensor. -/
+@[simp↓]
+theorem whiskerLeft_hom_tmul (M : KisinModule σ E) {N N' : KisinModule σ E}
+    (g : N ⟶ N') (m : M) (n : N) : (M ◁ g).hom (m ⊗ₜ n) = m ⊗ₜ g.hom n := by
+  rw [whiskerLeft_hom, LinearMap.lTensor_tmul]
+
+/-- Right whiskering acts on the first factor of a pure tensor. -/
+@[simp↓]
+theorem whiskerRight_hom_tmul {M M' : KisinModule σ E} (f : M ⟶ M')
+    (N : KisinModule σ E) (m : M) (n : N) : (f ▷ N).hom (m ⊗ₜ n) = f.hom m ⊗ₜ n := by
+  rw [whiskerRight_hom, LinearMap.rTensor_tmul]
 
 /-- The forgetful functor to modules is monoidal. -/
 instance : (forget₂ (KisinModule σ E) (ModuleCat S)).Monoidal :=
@@ -249,25 +297,38 @@ theorem forget₂_η : Functor.OplaxMonoidal.η (forget₂ (KisinModule σ E) (M
     𝟙 (𝟙_ (ModuleCat S)) :=
   (rfl)
 
+namespace instMonoidalCategory
+
+/-- Auxiliary tensor swap for the braided instance. -/
+def tensorSwap (M N : KisinModule σ E) : M ⊗ N ≅ N ⊗ M :=
+  isoMk (TensorProduct.comm S M N) fun x ↦
+    (TensorProduct.map_comm N.frobenius M.frobenius x).symm
+
+private theorem forget₂_tensorSwap (M N : KisinModule σ E) :
+    Functor.LaxMonoidal.μ (forget₂ (KisinModule σ E) (ModuleCat S)) M N ≫
+        (forget₂ (KisinModule σ E) (ModuleCat S)).map (tensorSwap M N).hom =
+      (β_ M.toModuleCat N.toModuleCat).hom ≫
+        Functor.LaxMonoidal.μ (forget₂ (KisinModule σ E) (ModuleCat S)) N M := by
+  rw [forget₂_μ, forget₂_μ]
+  -- Both braidings are definitionally `TensorProduct.comm` on underlying modules;
+  -- the comparison maps are identity linear maps.
+  apply ModuleCat.MonoidalCategory.tensor_ext
+  intro m n
+  simp only [tensorSwap, ModuleCat.hom_comp, ModuleCat.hom_id, LinearMap.comp_apply,
+    LinearMap.id_apply, forget₂_map, isoMk_hom_hom]
+  rfl
+
+end instMonoidalCategory
+
 /-- The tensor swap makes Kisin modules a braided category. -/
 instance : BraidedCategory (KisinModule σ E) :=
-  .ofFaithful (forget₂ (KisinModule σ E) (ModuleCat S))
-    (fun M N ↦ isoMk (TensorProduct.comm S M N) fun x ↦
-      (TensorProduct.map_comm N.frobenius M.frobenius x).symm)
-    fun M N ↦ by
-      ext1
-      rw [ModuleCat.hom_comp, ModuleCat.hom_comp, forget₂_map, isoMk_hom_hom]
-      exact TensorProduct.ext' fun _ _ ↦ rfl
+  .ofFaithful (forget₂ (KisinModule σ E) (ModuleCat S)) tensorSwap
+    (by exact forget₂_tensorSwap)
 
 @[simp]
 theorem braiding_hom_hom (M N : KisinModule σ E) :
     (β_ M N).hom.hom = (TensorProduct.comm S M N).toLinearMap :=
   isoMk_hom_hom _ _
-
-@[simp]
-theorem braiding_inv_hom (M N : KisinModule σ E) :
-    (β_ M N).inv.hom = (TensorProduct.comm S M N).symm.toLinearMap :=
-  isoMk_inv_hom _ _
 
 /-- The braiding exchanges the two factors of a pure tensor. -/
 theorem braiding_hom_tmul (M N : KisinModule σ E) (m : M) (n : N) :
@@ -276,43 +337,47 @@ theorem braiding_hom_tmul (M N : KisinModule σ E) (m : M) (n : N) :
 
 /-- The forgetful functor to modules preserves the tensor swap. -/
 instance : (forget₂ (KisinModule σ E) (ModuleCat S)).Braided where
-  braided M N := by
-    rw [forget₂_μ, forget₂_μ]
-    apply ModuleCat.hom_ext
-    simp [braiding_hom_hom]
-    rfl
+  braided := by exact forget₂_tensorSwap
 
 /-- The tensor swap is involutive, so Kisin modules form a symmetric monoidal category. -/
 instance : SymmetricCategory (KisinModule σ E) :=
   .ofFaithful (forget₂ (KisinModule σ E) (ModuleCat S))
 
+@[simp]
+theorem braiding_inv_hom (M N : KisinModule σ E) :
+    (β_ M N).inv.hom = (TensorProduct.comm S M N).symm.toLinearMap := by
+  rw [← SymmetricCategory.braiding_swap_eq_inv_braiding, braiding_hom_hom,
+    TensorProduct.comm_symm]
+
 /-- Tensoring rank-one Kisin modules multiplies their Frobenius coefficients. The map is
 `x ⊗ y ↦ x * y`, with inverse `z ↦ 1 ⊗ z`. -/
-def tensorRankOneIso (c d : S) (hc : ∃ h, c ∣ E ^ h) (hd : ∃ k, d ∣ E ^ k) :
+def tensorRankOneIso (σ : S →+* S) (c d : S) (hc : ∃ h, c ∣ E ^ h) (hd : ∃ k, d ∣ E ^ k) :
     rankOne σ E c hc ⊗ rankOne σ E d hd ≅ rankOne σ E (c * d) (by
       obtain ⟨h, hc⟩ := hc
       obtain ⟨k, hd⟩ := hd
       exact ⟨h + k, by simpa only [pow_add] using mul_dvd_mul hc hd⟩) := by
-  have h : (TensorProduct.lid S S).toLinearMap.comp
-      (TensorProduct.map (c • σ.toSemilinearMap) (d • σ.toSemilinearMap)) =
-      ((c * d) • σ.toSemilinearMap).comp (TensorProduct.lid S S).toLinearMap :=
-    TensorProduct.ext' fun x y ↦ by simp [smul_eq_mul, mul_assoc, mul_left_comm, mul_comm]
-  exact isoMk (TensorProduct.lid S S) (DFunLike.congr_fun h)
+  refine isoMk (TensorProduct.lid S S) fun x ↦ ?_
+  -- The carriers of rank-one modules are definitionally `S`.
+  change TensorProduct.lid S S
+    (TensorProduct.map (c • σ.toSemilinearMap) (d • σ.toSemilinearMap) x) =
+      (c * d) * σ (TensorProduct.lid S S x)
+  simpa [smul_eq_mul, mul_assoc] using
+    TensorProduct.lid_map (c • σ.toSemilinearMap) (d • σ.toSemilinearMap) x
 
 @[simp]
 theorem tensorRankOneIso_hom_hom (c d : S) (hc : ∃ h, c ∣ E ^ h) (hd : ∃ k, d ∣ E ^ k) :
-    (tensorRankOneIso (σ := σ) c d hc hd).hom.hom = (TensorProduct.lid S S).toLinearMap :=
+    (tensorRankOneIso σ c d hc hd).hom.hom = (TensorProduct.lid S S).toLinearMap :=
   isoMk_hom_hom _ _
 
 @[simp]
 theorem tensorRankOneIso_inv_hom (c d : S) (hc : ∃ h, c ∣ E ^ h) (hd : ∃ k, d ∣ E ^ k) :
-    (tensorRankOneIso (σ := σ) c d hc hd).inv.hom = (TensorProduct.lid S S).symm.toLinearMap :=
+    (tensorRankOneIso σ c d hc hd).inv.hom = (TensorProduct.lid S S).symm.toLinearMap :=
   isoMk_inv_hom _ _
 
 /-- The rank-one tensor identification multiplies the coordinates. -/
 theorem tensorRankOneIso_hom_tmul (c d : S) (hc : ∃ h, c ∣ E ^ h) (hd : ∃ k, d ∣ E ^ k)
     (x y : S) :
-    (tensorRankOneIso (σ := σ) c d hc hd).hom.hom (x ⊗ₜ y) = x * y := by
+    (tensorRankOneIso σ c d hc hd).hom.hom (x ⊗ₜ y) = x * y := by
   rw [tensorRankOneIso_hom_hom]
   exact TensorProduct.lid_tmul y x
 
