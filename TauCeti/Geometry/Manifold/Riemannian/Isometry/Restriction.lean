@@ -266,16 +266,18 @@ the Ricci tensor. -/
 @[simp]
 theorem ricciTensor_restrictOpenTangentSpace
     (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)) (U : Opens M)
-    (x : U) (v w : TangentSpace I x) :
-    (g.restrictOpenTangentSpace U).ricciTensor x v w =
-      g.ricciTensor (x : M) (mfderiv I I (Subtype.val : U → M) x v)
-        (mfderiv I I (Subtype.val : U → M) x w) := by
+    (x : U) :
+    (g.restrictOpenTangentSpace U).ricciTensor x = g.ricciTensor (x : M) := by
+  ext v w
   let _ : RiemannianBundle (fun x : U ↦ TangentSpace I x) :=
     ⟨(g.restrictOpenTangentSpace U).toRiemannianMetric⟩
   let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
   simp only [ricciTensor_def]
-  exact ((g.isLocalRiemannianIsometry_restrictOpenTangentSpace U).ricciTensor_mfderiv
-    x v w).symm
+  have h := (g.isLocalRiemannianIsometry_restrictOpenTangentSpace U).ricciTensor_mfderiv
+    x v w
+  rw [TauCeti.Manifold.mfderiv_subtype_val_apply x v,
+    TauCeti.Manifold.mfderiv_subtype_val_apply x w] at h
+  exact h.symm
 
 /-- **Scalar curvature is local.** The scalar curvature of the restriction of a metric `g` to an
 open submanifold `U` is the scalar curvature of `g` at each point of `U`. -/
@@ -364,11 +366,11 @@ theorem curvatureTensor_leviCivitaConnection_restrictOpenTangentSpace_eq_zero_if
     (letI : RiemannianBundle (fun y : U ↦ TangentSpace I y) :=
         ⟨(g.restrictOpenTangentSpace U).toRiemannianMetric⟩;
       (CovariantDerivative.leviCivitaConnection I U).curvatureTensor x) = 0 ↔
-    (letI : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩;
+    (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩;
       (CovariantDerivative.leviCivitaConnection I M).curvatureTensor (x : M)) = 0 := by
   let _ : RiemannianBundle (fun y : U ↦ TangentSpace I y) :=
     ⟨(g.restrictOpenTangentSpace U).toRiemannianMetric⟩
-  let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
+  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
   exact ((g.isLocalRiemannianIsometry_restrictOpenTangentSpace U).curvatureTensor_eq_zero_iff
     x).symm
 
@@ -388,7 +390,7 @@ theorem curvatureTensor_leviCivitaConnection_eq_of_eventually_inner_eq
     restrictOpenTangentSpace_eq_of_inner_eq W hU
   have hcurv : ∀ (g : ContMDiffRiemannianMetric I ∞ E (fun y : M ↦ TangentSpace I y))
       (u' v' w' : TangentSpace I xW),
-      (letI : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩;
+      (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩;
         (CovariantDerivative.leviCivitaConnection I M).curvatureTensor x
           (mfderiv I I (Subtype.val : W → M) xW u')
           (mfderiv I I (Subtype.val : W → M) xW v')
@@ -400,7 +402,7 @@ theorem curvatureTensor_leviCivitaConnection_eq_of_eventually_inner_eq
     intro g u' v' w'
     let _ : RiemannianBundle (fun y : W ↦ TangentSpace I y) :=
       ⟨(g.restrictOpenTangentSpace W).toRiemannianMetric⟩
-    let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
+    let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
     exact ((g.isLocalRiemannianIsometry_restrictOpenTangentSpace W).mfderiv_curvatureTensor
       xW u' v' w').symm
   ext u v w
