@@ -49,8 +49,8 @@ polynomials in `L²(jacobiMeasure α β)`. At `α = β = 0` the measure is Lebes
 * `Polynomial.integrableOn_jacobiWeight_iff`, `Polynomial.integral_jacobiWeight`: the weight is
   integrable on `(-1, 1)` iff `-1 < α` and `-1 < β`, with integral
   `2 ^ (α + β + 1) B(α + 1, β + 1)`.
-* `Polynomial.integral_jacobiMeasure`: integration against the Jacobi measure as a weighted
-  integral over `Set.Ioo (-1) 1`.
+* `Polynomial.integral_jacobiMeasure`, `Polynomial.lintegral_jacobiMeasure`: integration against the
+  Jacobi measure as a weighted integral over `Set.Ioo (-1) 1`.
 * `Polynomial.integral_one_sub_rpow_mul_one_add_rpow_jacobiMeasure`: the mixed moments.
 * `Polynomial.jacobiMeasure_univ`: the total mass is `2 ^ (α + β + 1) B(α + 1, β + 1)`.
 * `Polynomial.isFiniteMeasure_jacobiMeasure_iff`: the measure is finite iff `-1 < α` and `-1 < β`.
@@ -69,6 +69,7 @@ polynomials in `L²(jacobiMeasure α β)`. At `α = β = 0` the measure is Lebes
 public section
 
 open MeasureTheory ProbabilityTheory Real Set
+open scoped ENNReal
 
 namespace Polynomial
 
@@ -179,6 +180,15 @@ theorem integral_jacobiMeasure (f : ℝ → E) :
     ∫ x, f x ∂jacobiMeasure α β = ∫ x in Ioo (-1) 1, ((1 - x) ^ α * (1 + x) ^ β) • f x :=
   TauCeti.MeasureTheory.integral_withDensity_ofReal (aemeasurable_jacobiWeight α β)
     ((ae_pos_jacobiWeight α β).mono fun _ hx => hx.le) f
+
+/-- The Lebesgue integral against the Jacobi measure is the Lebesgue integral over `(-1, 1)` against
+the weight `(1 - x) ^ α * (1 + x) ^ β`. No measurability of the integrand is needed. -/
+theorem lintegral_jacobiMeasure (f : ℝ → ℝ≥0∞) :
+    ∫⁻ x, f x ∂jacobiMeasure α β =
+      ∫⁻ x in Ioo (-1) 1, ENNReal.ofReal ((1 - x) ^ α * (1 + x) ^ β) * f x := by
+  rw [jacobiMeasure_def]
+  exact lintegral_withDensity_eq_lintegral_mul_non_measurable₀ _
+    (aemeasurable_jacobiWeight α β).ennreal_ofReal (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top) f
 
 /-- A function is integrable against the Jacobi measure iff its product with the weight
 `(1 - x) ^ α * (1 + x) ^ β` is integrable on `(-1, 1)`. -/

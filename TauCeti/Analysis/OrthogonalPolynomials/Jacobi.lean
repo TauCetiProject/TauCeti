@@ -7,6 +7,10 @@ module
 
 public import TauCeti.Analysis.OrthogonalPolynomials.System
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.Orthogonality
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.RingTheory.Polynomial.Jacobi.Derivative
 
 /-!
@@ -39,10 +43,17 @@ Christoffel–Darboux identity `TauCeti.OrthogonalPolynomials.cdKernel_eq` appli
   derivatives, `∫ ((pₙ^{α,β})')² dμ^{α+1,β+1} = n (n + α + β + 1) ∫ (pₙ^{α,β})² dμ^{α,β}` with
   `μ^{α,β} = jacobiMeasure α β`. The factor `n (n + α + β + 1)` is the eigenvalue of the Jacobi
   differential operator at degree `n`.
+* `TauCeti.OrthogonalPolynomials.pairing_derivative_self_jacobiMeasure_le`: the inverse inequality
+  `∫ q'² dμ^{α+1,β+1} ≤ n (n + α + β + 1) ∫ q² dμ^{α,β}` for polynomials `q` of degree at most `n`.
+* `TauCeti.OrthogonalPolynomials.pairing_derivative_one_sub_X_sq_mul_le`:
+  `∫ p'² ≤ n (n + 1) ∫ p² / (1 - x²)` for `p` of degree at most `n + 1` with `p(±1) = 0`.
 
-The hypotheses `-1 < α` and `-1 < β` cannot be dropped from the last two: for `α = -3/2` and
-`β = 1` the measure is infinite, the Gram–Schmidt pairings are junk values of non-integrable
-integrands, `p₁^{α,β} = X` and `p₂^{α,β} = X²`, and both identities fail at degree `1`.
+The hypotheses `-1 < α` and `-1 < β` cannot be dropped from `derivative_monic_jacobiMeasure` and
+`pairing_derivative_monic_jacobiMeasure`: for `α = -3/2` and `β = 1` the measure is infinite, the
+Gram–Schmidt pairings are junk values of non-integrable integrands, `p₁^{α,β} = X` and
+`p₂^{α,β} = X²`, and both identities fail at degree `1`. For the same parameters
+`pairing_derivative_self_jacobiMeasure_le` fails for `q = X`, where its right side is `0` and its
+left side is positive.
 
 ## References
 
@@ -166,11 +177,106 @@ theorem pairing_derivative_monic_jacobiMeasure (hα : -1 < α) (hβ : -1 < β) (
   field_simp
   linear_combination ((m : ℝ) + α + β + 2) * hN
 
+/-- Pythagoras' theorem for the pairing. -/
+private theorem pairing_add_C_mul_self {μ : Measure ℝ}
+    (hμ : ∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) μ) {f g : ℝ[X]} (h : pairing μ g f = 0) (c : ℝ) :
+    pairing μ (f + C c * g) (f + C c * g) = pairing μ f f + c ^ 2 * pairing μ g g := by
+  rw [pairing_add_left hμ, pairing_add_right hμ, pairing_add_right hμ]
+  simp only [pairing_C_mul_left, pairing_C_mul_right, h, pairing_comm μ f g]
+  ring
+
+/-- **The inverse inequality for the derivative.** For `-1 < α`, `-1 < β` and a polynomial `q` of
+degree at most `n`, `∫ q'² dμ^{α+1,β+1} ≤ n (n + α + β + 1) ∫ q² dμ^{α,β}`, where
+`μ^{α,β} = jacobiMeasure α β`. Equality holds for the orthogonal polynomial of degree `n`
+(`pairing_derivative_monic_jacobiMeasure`). -/
+theorem pairing_derivative_self_jacobiMeasure_le (hα : -1 < α) (hβ : -1 < β) {q : ℝ[X]} {n : ℕ}
+    (hq : q.natDegree ≤ n) :
+    pairing (jacobiMeasure (α + 1) (β + 1)) (derivative q) (derivative q) ≤
+      n * (n + α + β + 1) * pairing (jacobiMeasure α β) q q := by
+  have hμ := (isOrthogonalityMeasure_jacobiMeasure hα hβ).integrable_pow
+  have hν := (isOrthogonalityMeasure_jacobiMeasure (α := α + 1) (β := β + 1)
+    (by linarith) (by linarith)).integrable_pow
+  induction n generalizing q with
+  | zero => simp [derivative_of_natDegree_zero (Nat.le_zero.1 hq)]
+  | succ n ih =>
+    -- Split off the component `c p` of `q` along the monic orthogonal polynomial of degree `n + 1`.
+    set p := monic (jacobiMeasure α β) (n + 1)
+    set c := q.coeff (n + 1)
+    set r := q - C c * p with hr
+    have hrd : r.natDegree ≤ n := by
+      refine natDegree_le_iff_coeff_eq_zero.2 fun k hk ↦ ?_
+      rcases (Nat.succ_le_of_lt hk).eq_or_lt with rfl | hk
+      · have hp1 : p.coeff (n + 1) = 1 := by
+          simpa only [natDegree_monic] using
+            (monic_monic (jacobiMeasure α β) (n + 1)).coeff_natDegree
+        rw [hr, coeff_sub, coeff_C_mul, hp1, mul_one, sub_self]
+      · rw [hr, coeff_sub, coeff_C_mul, coeff_eq_zero_of_natDegree_lt (hq.trans_lt hk),
+          coeff_eq_zero_of_natDegree_lt ((natDegree_monic _ _).trans_lt hk), mul_zero, sub_zero]
+    have hpr : pairing (jacobiMeasure α β) p r = 0 :=
+      pairing_monic_eq_zero hμ (Nat.lt_succ_of_le hrd)
+    have hpr' : pairing (jacobiMeasure (α + 1) (β + 1)) (derivative p) (derivative r) = 0 := by
+      rcases Nat.eq_zero_or_pos n with rfl | hn
+      · simp [derivative_of_natDegree_zero (Nat.le_zero.1 hrd)]
+      · rw [derivative_monic_jacobiMeasure hα hβ, pairing_C_mul_left,
+          pairing_monic_eq_zero hν ((natDegree_derivative_le r).trans_lt (by omega)), mul_zero]
+    have hqe : q = r + C c * p := by rw [hr]; ring
+    have hr0 := pairing_self_nonneg (jacobiMeasure α β) r
+    have : (0 : ℝ) ≤ n := n.cast_nonneg
+    rw [hqe, derivative_add, derivative_C_mul, pairing_add_C_mul_self hν hpr',
+      pairing_add_C_mul_self hμ hpr, pairing_derivative_monic_jacobiMeasure hα hβ]
+    push_cast
+    nlinarith [ih hrd, mul_nonneg (by linarith : 0 ≤ 2 * (n : ℝ) + α + β + 2) hr0]
+
 /-- The pairing of the Jacobi measure with `α = β = 0`, the Legendre case, is the integral of the
 product over `[-1, 1]`. -/
 theorem pairing_jacobiMeasure_zero_zero (p q : ℝ[X]) :
     pairing (jacobiMeasure 0 0) p q = ∫ x in (-1 : ℝ)..1, p.eval x * q.eval x := by
   rw [pairing_def, jacobiMeasure_zero_zero, intervalIntegral.integral_of_le (by norm_num),
     integral_Ioc_eq_integral_Ioo]
+
+/-- The pairing of the Jacobi measure with `α = β = 1` is the pairing for `α = β = 0` with the
+additional factor `1 - x²`. -/
+theorem pairing_jacobiMeasure_one_one (p q : ℝ[X]) :
+    pairing (jacobiMeasure 1 1) p q = pairing (jacobiMeasure 0 0) ((1 - X ^ 2) * p) q := by
+  rw [pairing_def, pairing_def, integral_jacobiMeasure, jacobiMeasure_zero_zero]
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  simp only [rpow_one, smul_eq_mul, eval_mul, eval_sub, eval_one, eval_pow, eval_X]
+  ring
+
+/-- **The inverse inequality for polynomials that vanish at `±1`.** For `p = (1 - X²) q` of degree
+at most `n + 1`, `∫ p'² ≤ n (n + 1) ∫ p² / (1 - x²)` over `[-1, 1]`; the integral on the right is
+`∫ q² (1 - x²)`. -/
+theorem pairing_derivative_one_sub_X_sq_mul_le {q : ℝ[X]} {n : ℕ}
+    (hq : ((1 - X ^ 2) * q).natDegree ≤ n + 1) :
+    pairing (jacobiMeasure 0 0) (derivative ((1 - X ^ 2) * q)) (derivative ((1 - X ^ 2) * q)) ≤
+      n * (n + 1) * pairing (jacobiMeasure 1 1) q q := by
+  set p := (1 - X ^ 2) * q with hp
+  have hint := (isOrthogonalityMeasure_jacobiMeasure (α := 1) (β := 1) (by norm_num)
+    (by norm_num)).integrable_pow
+  -- Integrate by parts: `∫ p'² = -∫ p p''`, and `p` contains the weight `1 - x²`.
+  have hparts : pairing (jacobiMeasure 0 0) (derivative p) (derivative p) =
+      -pairing (jacobiMeasure 1 1) q (derivative (derivative p)) := by
+    rw [pairing_jacobiMeasure_one_one, ← hp, pairing_jacobiMeasure_zero_zero,
+      pairing_jacobiMeasure_zero_zero, intervalIntegral.integral_mul_deriv_eq_deriv_mul
+        (fun x _ ↦ Polynomial.hasDerivAt p x) (fun x _ ↦ Polynomial.hasDerivAt (derivative p) x)
+        ((Polynomial.continuous (derivative p)).intervalIntegrable _ _)
+        ((Polynomial.continuous (derivative (derivative p))).intervalIntegrable _ _)]
+    simp [hp]
+  -- The weighted norm of `p''` is again bounded by that of `p'`.
+  have hinv := pairing_derivative_self_jacobiMeasure_le (α := 0) (β := 0) (by norm_num)
+    (by norm_num) (q := derivative p) (n := n) ((natDegree_derivative_le p).trans (by omega))
+  rw [zero_add, add_zero, add_zero] at hinv
+  have hcs : pairing (jacobiMeasure 1 1) q (derivative (derivative p)) ^ 2 ≤
+      pairing (jacobiMeasure 1 1) q q *
+        pairing (jacobiMeasure 1 1) (derivative (derivative p)) (derivative (derivative p)) := by
+    simpa only [pairing_def, sq] using sq_integral_mul_le_integral_sq_mul_integral_sq
+      (memLp_eval hint ENNReal.ofNat_ne_top q) (memLp_eval hint ENNReal.ofNat_ne_top _)
+  have hq0 := pairing_self_nonneg (jacobiMeasure 1 1) q
+  have hp0 := pairing_self_nonneg (jacobiMeasure 0 0) (derivative p)
+  rw [← neg_sq, ← hparts] at hcs
+  rcases hp0.eq_or_lt with h0 | h0
+  · rw [← h0]; positivity
+  · refine le_of_mul_le_mul_right ?_ h0
+    nlinarith [mul_le_mul_of_nonneg_left hinv hq0]
 
 end TauCeti.OrthogonalPolynomials
