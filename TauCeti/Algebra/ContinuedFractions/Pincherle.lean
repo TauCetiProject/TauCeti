@@ -40,6 +40,13 @@ reduction-of-order criterion is stated over a normed field.
 * `TauCeti.IsRecurrenceSolution.exists_eq_smul_of_casoratian_eq_zero`,
   `TauCeti.not_exists_eq_smul_of_casoratian_ne_zero`: a solution `u` is a scalar multiple of a
   solution `f ≠ 0` exactly when their Casoratian vanishes.
+* `TauCeti.IsRecurrenceSolution.frequently_ne_zero`: if `aₙ ≠ 0` for `n ≥ 1`, a solution `f ≠ 0`
+  does not terminate.
+* `TauCeti.IsRecurrenceSolution.mul_left_of_rescaling`, `TauCeti.isMinimalSolution_mul_left_iff`:
+  solutions and minimal solutions under multiplication by a sequence.
+* `TauCeti.IsMinimalSolution.eventually_ne_zero`,
+  `TauCeti.IsMinimalSolution.eventually_dens_ne_zero`: if a minimal solution is eventually nonzero,
+  so are all nonzero solutions and the denominators of the continued fraction.
 * `TauCeti.isMinimalSolution_iff`: the reduction-of-order criterion for minimality, for `f`
   nonzero from some index `N` on.
 * `TauCeti.IsRecurrenceSolution.isMinimalSolution_of_tendsto_div`: a ratio criterion for
@@ -70,6 +77,37 @@ namespace TauCeti
 section Recurrence
 
 variable {K : Type*}
+
+/-- If the coefficients `aₙ` (`n ≥ 1`) are nonzero, a solution `f ≠ 0` has nonzero terms of
+arbitrarily large index: no solution terminates. -/
+theorem IsRecurrenceSolution.frequently_ne_zero [NonUnitalNonAssocSemiring K] [NoZeroDivisors K]
+    {a b f : ℕ → K} (hf : IsRecurrenceSolution a b f) (ha : ∀ ⦃n : ℕ⦄, 1 ≤ n → a n ≠ 0)
+    (hf0 : f ≠ 0) : ∃ᶠ n in atTop, f n ≠ 0 := by
+  classical
+  intro h
+  simp only [not_not] at h
+  have hN := eventually_atTop.1 h
+  -- the least index from which on `f` vanishes is `0`
+  rcases hk : Nat.find hN with _ | k
+  · exact hf0 (funext fun n => Nat.find_spec hN n (hk ▸ n.zero_le))
+  · have hz (n : ℕ) (hn : k + 1 ≤ n) : f n = 0 := Nat.find_spec hN n (hk ▸ hn)
+    have h1 := hf.eq (Nat.le_add_left 1 k)
+    rw [hz _ (by omega), hz _ le_rfl, mul_zero, zero_add, Nat.add_sub_cancel] at h1
+    have hfk : f k = 0 := (mul_eq_zero.1 h1.symm).resolve_left (ha (Nat.le_add_left 1 k))
+    refine Nat.find_min hN (m := k) (by omega) fun n hn => ?_
+    rcases hn.eq_or_lt with rfl | hn
+    exacts [hfk, hz n hn]
+
+/-- **Rescaling a solution.** If `a'ₙ s(n - 1) = s(n + 1) aₙ` and `b'ₙ s(n) = s(n + 1) bₙ` for
+`n ≥ 1`, then multiplication by `s` turns the solutions for `a, b` into solutions for `a', b'`. -/
+theorem IsRecurrenceSolution.mul_left_of_rescaling [CommSemiring K] {a b a' b' s f : ℕ → K}
+    (hf : IsRecurrenceSolution a b f)
+    (ha : ∀ ⦃n : ℕ⦄, 1 ≤ n → a' n * s (n - 1) = s (n + 1) * a n)
+    (hb : ∀ ⦃n : ℕ⦄, 1 ≤ n → b' n * s n = s (n + 1) * b n) :
+    IsRecurrenceSolution a' b' (s * f) := by
+  refine isRecurrenceSolution_iff.2 fun n hn => ?_
+  simp only [Pi.mul_apply]
+  rw [hf.eq hn, mul_add, ← mul_assoc, ← mul_assoc, ← mul_assoc, ← mul_assoc, ha hn, hb hn]
 
 section DivisionRing
 
@@ -167,10 +205,64 @@ theorem IsMinimalSolution.tendsto_div {u : ℕ → K} (hf : IsMinimalSolution a 
     Tendsto (fun n => f n / u n) atTop (𝓝 0) :=
   (hf.2.2 u hu hnot).2
 
+/-- If a minimal solution is eventually nonzero, so is every solution `u ≠ 0`. -/
+theorem IsMinimalSolution.eventually_ne_zero {u : ℕ → K} (hf : IsMinimalSolution a b f)
+    (hfne : ∀ᶠ n in atTop, f n ≠ 0) (hu : IsRecurrenceSolution a b u) (hu0 : u ≠ 0) :
+    ∀ᶠ n in atTop, u n ≠ 0 := by
+  by_cases h : ∃ c : K, u = c • f
+  · obtain ⟨c, rfl⟩ := h
+    have hc : c ≠ 0 := fun hc => hu0 (by rw [hc, zero_smul])
+    exact hfne.mono fun n hn => smul_ne_zero hc hn
+  · exact hf.eventually_ne hu h
+
+/-- If the recurrence has a minimal solution that is eventually nonzero, all but finitely many
+denominators of `contFrac a b` are nonzero. -/
+theorem IsMinimalSolution.eventually_dens_ne_zero (hf : IsMinimalSolution a b f)
+    (hfne : ∀ᶠ n in atTop, f n ≠ 0) : ∀ᶠ n in atTop, (contFrac a b).dens n ≠ 0 := by
+  simp only [contFrac_dens_eq]
+  exact (tendsto_add_atTop_nat 1).eventually (hf.eventually_ne_zero hfne
+    (contFrac_contsAux_b_recurrence a b) fun h => by simpa using congrFun h 1)
+
 /-- The zero sequence solves every recurrence and is not minimal. -/
 @[simp]
 theorem not_isMinimalSolution_zero (a b : ℕ → K) : ¬ IsMinimalSolution a b 0 :=
   fun h => h.ne_zero rfl
+
+/-- **Rescaling a minimal solution.** If `s` vanishes nowhere, `a'ₙ s(n - 1) = s(n + 1) aₙ` and
+`b'ₙ s(n) = s(n + 1) bₙ` for `n ≥ 1`, then `s * f` is a minimal solution for `a', b'` if and only if
+`f` is a minimal solution for `a, b`. -/
+theorem isMinimalSolution_mul_left_iff {a' b' s : ℕ → K} (hs : ∀ n, s n ≠ 0)
+    (ha : ∀ ⦃n : ℕ⦄, 1 ≤ n → a' n * s (n - 1) = s (n + 1) * a n)
+    (hb : ∀ ⦃n : ℕ⦄, 1 ≤ n → b' n * s n = s (n + 1) * b n) :
+    IsMinimalSolution a' b' (s * f) ↔ IsMinimalSolution a b f := by
+  -- One direction, for arbitrary data; the other one is the same statement for `s⁻¹`.
+  have key {a b a' b' s f : ℕ → K} (hs : ∀ n, s n ≠ 0)
+      (ha : ∀ ⦃n : ℕ⦄, 1 ≤ n → a' n * s (n - 1) = s (n + 1) * a n)
+      (hb : ∀ ⦃n : ℕ⦄, 1 ≤ n → b' n * s n = s (n + 1) * b n)
+      (ha' : ∀ ⦃n : ℕ⦄, 1 ≤ n → a n * s⁻¹ (n - 1) = s⁻¹ (n + 1) * a' n)
+      (hb' : ∀ ⦃n : ℕ⦄, 1 ≤ n → b n * s⁻¹ n = s⁻¹ (n + 1) * b' n)
+      (hf : IsMinimalSolution a b f) : IsMinimalSolution a' b' (s * f) := by
+    have hss : s * s⁻¹ = 1 := funext fun n => mul_inv_cancel₀ (hs n)
+    refine .intro (hf.isRecurrenceSolution.mul_left_of_rescaling ha hb) (fun h => hf.ne_zero ?_)
+      fun u hu hnot => ?_
+    · rw [← one_mul f, ← hss, mul_comm s, mul_assoc, h, mul_zero]
+    have hu' := hu.mul_left_of_rescaling ha' hb'
+    have hnot' : ¬ ∃ c : K, s⁻¹ * u = c • f := fun ⟨c, hc⟩ =>
+      hnot ⟨c, by rw [← mul_smul_comm, ← hc, ← mul_assoc, hss, one_mul]⟩
+    refine ⟨(hf.eventually_ne hu' hnot').mono fun n hn => right_ne_zero_of_mul hn,
+      (hf.tendsto_div hu' hnot').congr fun n => ?_⟩
+    rw [Pi.mul_apply, Pi.mul_apply, Pi.inv_apply, div_mul_eq_div_div, div_inv_eq_mul,
+      mul_comm (f n)]
+  have hs' (n : ℕ) : s⁻¹ n ≠ 0 := inv_ne_zero (hs n)
+  have ha' (n : ℕ) (hn : 1 ≤ n) : a n * s⁻¹ (n - 1) = s⁻¹ (n + 1) * a' n := by
+    rw [Pi.inv_apply, Pi.inv_apply, ← div_eq_mul_inv, ← div_eq_inv_mul,
+      div_eq_div_iff (hs _) (hs _), ha hn, mul_comm]
+  have hb' (n : ℕ) (hn : 1 ≤ n) : b n * s⁻¹ n = s⁻¹ (n + 1) * b' n := by
+    rw [Pi.inv_apply, Pi.inv_apply, ← div_eq_mul_inv, ← div_eq_inv_mul,
+      div_eq_div_iff (hs _) (hs _), hb hn, mul_comm]
+  refine ⟨fun h => ?_, key hs ha hb ha' hb'⟩
+  have h' := key hs' ha' hb' (by simpa only [inv_inv] using ha) (by simpa only [inv_inv] using hb) h
+  rwa [← mul_assoc, show s⁻¹ * s = 1 from funext fun n => inv_mul_cancel₀ (hs n), one_mul] at h'
 
 end Minimal
 
