@@ -155,7 +155,7 @@ theorem IsWeakForm.one_le_analyticOrderAt_comp_ofComplex_I
     (congrFun (hf.slash_eq S hS) UpperHalfPlane.I) (by norm_num)
   rw [← Nat.cast_one, natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero hfa]
   intro n hn
-  have hn0 : n = 0 := Nat.eq_zero_of_lt_one hn
+  have hn0 : n = 0 := by omega
   subst n
   simpa only [iteratedDeriv_zero, Function.comp_apply, ofComplex_apply] using hfI
 
@@ -169,7 +169,7 @@ theorem IsWeakForm.two_le_analyticOrderAt_comp_ofComplex_ρ
     (congrFun (hf.slash_eq (S * T) hST) ρ) (by norm_num)
   have hD := hf.normalizedDerivOfComplex_apply_ρ_eq_zero_of_weight_two hST
   have hc : (2 * Real.pi * Complex.I : ℂ)⁻¹ ≠ 0 := by
-    simp [mul_ne_zero, Real.pi_ne_zero]
+    simp [Real.pi_ne_zero]
   have hd : deriv (f ∘ ofComplex) (ρ : ℂ) = 0 :=
     (mul_eq_zero.mp hD).resolve_left hc
   rw [show (2 : ℕ∞) = (2 : ℕ) by rfl,
