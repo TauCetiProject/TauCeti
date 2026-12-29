@@ -17,26 +17,28 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Sign
 # The Kusmin–Landau inequality
 
 Let `f : ℝ → ℝ`, `k : ℤ`, `0 < α`, `0 < β` and `α + β ≤ 1`. If the consecutive differences
-`f (n + 1) - f n` are monotone on the integers `n` with `⌈a⌉ ≤ n < ⌊b⌋` and satisfy
+`f (n + 1) - f n` are monotone (or antitone) on the integers `n` with `⌈a⌉ ≤ n < ⌊b⌋` and satisfy
 `α ≤ f (n + 1) - f n - k ≤ 1 - β` there, then the exponential sum `TauCeti.intervalExpSum f a b`
 over the integers of `[a, b]` has norm at most `(cot (π α / 2) + cot (π β / 2)) / 2` (Landau).
+The antitone case is the monotone case applied to `-f`.
 
 By the mean value theorem the same bound holds when `f` is continuous on `[a, b]` with a
-monotone derivative `f'` on `(a, b)` satisfying `α ≤ f' x - k ≤ 1 - β`: each difference
-`f (n + 1) - f n` is a value of `f'` between `n` and `n + 1`. This is the form in which the
-inequality is used to bound exponential sums `∑ e(f(n))` with a smooth phase, for instance in the
-second-derivative tests, which apply it on the pieces of an interval where `f'` stays away from the
-integers. Two special cases are recorded: Landau's symmetric form `cot (π θ / 2)` for
+monotone (or antitone) derivative `f'` on `(a, b)` satisfying `α ≤ f' x - k ≤ 1 - β`: each
+difference `f (n + 1) - f n` is a value of `f'` between `n` and `n + 1`. This is the form in which
+the inequality is used to bound exponential sums `∑ e(f(n))` with a smooth phase, for instance in
+the second-derivative tests, which apply it on the pieces of an interval where `f'` stays away from
+the integers. Two special cases are recorded: Landau's symmetric form `cot (π θ / 2)` for
 `θ ≤ f' x - k ≤ 1 - θ`, and the asymmetric form `(U + V) / π` for
 `k + 1 / U ≤ f' x ≤ k + 1 - 1 / V`, which follows from `cot y ≤ 1 / y`.
 
 ## Main results
 
 * `TauCeti.norm_intervalExpSum_le_cot_of_monotoneOn_fwdDiff` and
-  `TauCeti.norm_intervalExpSum_le_cot_of_antitoneOn_fwdDiff`: the bound for monotone differences.
+  `TauCeti.norm_intervalExpSum_le_cot_of_antitoneOn_fwdDiff`: the bound for monotone, respectively
+  antitone, differences.
 * `TauCeti.norm_intervalExpSum_le_cot_of_hasDerivAt_of_monotoneOn` and
-  `TauCeti.norm_intervalExpSum_le_cot_of_hasDerivAt_of_antitoneOn`: the bound for a monotone
-  derivative.
+  `TauCeti.norm_intervalExpSum_le_cot_of_hasDerivAt_of_antitoneOn`: the bound for a monotone,
+  respectively antitone, derivative.
 * `TauCeti.norm_intervalExpSum_le_cot_of_hasDerivAt`: Landau's form
   `‖∑ e(f(n))‖ ≤ cot (π θ / 2)`; note `cot (π θ / 2) ≤ 2 / (π θ)` (`Real.cot_le_inv`).
 * `TauCeti.norm_intervalExpSum_le_add_div_pi_of_hasDerivAt`: the asymmetric form
@@ -296,14 +298,12 @@ theorem norm_intervalExpSum_le_add_div_pi_of_hasDerivAt {f f' : ℝ → ℝ} {a 
     ‖intervalExpSum f a b‖ ≤ (U + V) / π := by
   have hU' : 0 < U⁻¹ := inv_pos.2 hU
   have hV' : 0 < V⁻¹ := inv_pos.2 hV
-  refine (norm_intervalExpSum_le_cot_of_hasDerivAt_of_monotoneOn_or_antitoneOn hU' hV' hUV hf
-    hf' hmono fun x hx ↦ ⟨le_sub_iff_add_le'.2 (hbd x hx).1, by
-      rw [sub_le_iff_le_add', ← add_sub_assoc]; exact (hbd x hx).2⟩).trans ?_
+  refine (norm_intervalExpSum_le_cot_of_hasDerivAt_of_monotoneOn_or_antitoneOn (k := k) hU' hV'
+    hUV hf hf' hmono fun x hx ↦ by have := hbd x hx; constructor <;> linarith).trans ?_
   -- `cot y ≤ 1 / y` turns `cot (π / (2 U))` into `2 U / π`, and likewise for `V`.
   have hcot : ∀ W : ℝ, 0 < W → W⁻¹ ≤ 1 → Real.cot (π * W⁻¹ / 2) ≤ 2 * W / π := fun W hW hW₁ ↦ by
     refine (Real.cot_le_inv (by positivity) ?_).trans_eq (by field_simp)
-    rw [mul_div_assoc]
-    exact mul_le_of_le_one_right Real.pi_pos.le ((div_le_one₀ two_pos).2 (hW₁.trans one_le_two))
+    nlinarith [Real.pi_pos, hW₁]
   have h₁ := hcot U hU ((le_add_of_nonneg_right hV'.le).trans hUV)
   have h₂ := hcot V hV ((le_add_of_nonneg_left hU'.le).trans hUV)
   calc (Real.cot (π * U⁻¹ / 2) + Real.cot (π * V⁻¹ / 2)) / 2 ≤ (2 * U / π + 2 * V / π) / 2 := by
