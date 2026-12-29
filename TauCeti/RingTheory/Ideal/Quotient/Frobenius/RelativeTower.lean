@@ -14,16 +14,17 @@ import TauCeti.RingTheory.Perfect.Basic
 /-!
 # Relative Frobenius on the perfection tower
 
-Let `R` be a perfect ring of prime characteristic `p`, `B` a commutative `R`-algebra and `t : R`.
-At the `n`th stage `B ⊗[R,F⁻ⁿ] R`, write `tensor` for a pure tensor and `parameter` for `1 ⊗ t`.
-The relative Frobenius `transition` raises the first factor to the power `p`.
-The ring isomorphism `stageSuccEquiv` goes in the opposite direction and raises the scalar
-factor to the power `p`. Thus `quotientLift` identifies the next stage modulo the parameter
-with the current one modulo its `p`th power.
+Let `R` be a perfect commutative semiring of exponential characteristic `p`, let `B` be a
+commutative `R`-algebra and let `t : R`. Write `tensor` for a pure tensor in the `n`th
+`Stage` of the tower `B ⊗[R,F⁻ⁿ] R` and `parameter` for `ϖ = 1 ⊗ t`.
+The ring isomorphism `stageSuccEquiv` from stage `n + 1` to stage `n` acts by Frobenius
+on the scalar factor. When `R` is a ring, `quotientLift` identifies stage `n + 1` modulo
+`ϖ` with stage `n` modulo `ϖ ^ p`.
 
-The two composites on quotients are computed in `quotientMap_comp_quotientLift` and
-`quotientLift_comp_quotientMap`. Both equal `frobeniusModPow`,
-as required by `TauCeti.frobeniusModPow_bijective_of_isColimit_tower`. Here `ϖ` denotes `parameter`.
+In prime characteristic `p`, the relative Frobenius `transition` raises the first factor
+to the power `p`. When `R` is also a ring, `quotientMap_comp_quotientLift` and
+`quotientLift_comp_quotientMap` identify both composites with `frobeniusModPow`,
+as required by `TauCeti.frobeniusModPow_bijective_of_isColimit_tower`.
 
 ## References
 
@@ -37,8 +38,10 @@ open Ideal
 
 namespace TauCeti.RelativeFrobeniusTower
 
-variable (R B : Type*) [CommRing R] [CommRing B] [Algebra R B]
-  (p : ℕ) [Fact p.Prime] [CharP R p] [PerfectRing R p] (n : ℕ)
+section Twists
+
+variable (R B : Type*) [CommSemiring R] [CommSemiring B] [Algebra R B]
+  (p : ℕ) [ExpChar R p] [PerfectRing R p] (n : ℕ)
 
 /-- Base change along inverse iterated Frobenius. The abbreviation retains the ring
 and algebra instances of the twist. -/
@@ -66,8 +69,13 @@ theorem tensor_smul (r : R) (b : B) (c : R) :
 @[simp]
 theorem tensor_mul_tensor (b b' : B) (c c' : R) :
     tensor R B p n b c * tensor R B p n b' c' = tensor R B p n (b * b') (c * c') := by
-  simp only [tensor_eq_smul_mk, map_mul, smul_mul_assoc, mul_smul_comm, smul_smul]
-  rw [mul_comm c' c]
+  simp only [tensor_eq_smul_mk, map_mul, smul_mul_smul_comm]
+
+/-- Powers of a pure tensor are componentwise. -/
+@[simp]
+theorem tensor_pow (b : B) (c : R) (k : ℕ) :
+    tensor R B p n b c ^ k = tensor R B p n (b ^ k) (c ^ k) := by
+  simp only [tensor_eq_smul_mk, map_pow, smul_pow]
 
 /-- Every stage element is a pure tensor with scalar factor one. -/
 @[elab_as_elim]
@@ -77,28 +85,6 @@ theorem tensor_induction_on {motive : Stage R B p n → Prop} (x : Stage R B p n
     (φ := ((iterateFrobeniusEquiv R p n).symm : R →+* R))
     (iterateFrobeniusEquiv R p n).symm.bijective).surjective x
   simpa only [tensor_eq_smul_mk, one_smul] using h b
-
-/-- Relative Frobenius from one twist to the next, linear over the scalar factor. -/
-def transition : Stage R B p n →ₐ[R] Stage R B p (n + 1) :=
-  AlgebraTwist.mapSemilinear (σ := frobenius R p) (by
-    ext c
-    rw [RingHom.comp_apply, RingHom.coe_coe, RingHom.coe_coe]
-    rw [frobenius_def, map_pow, iterateFrobeniusEquiv_symm_succ_pow])
-    (powRingHom B p (natCast_eq_zero_of_algebra (CharP.cast_eq_zero R p) B))
-    (fun c ↦ by rw [powRingHom_apply, frobenius_def, map_pow])
-
-/-- Relative Frobenius raises the tautological generator to the power `p`. -/
-@[simp]
-theorem transition_mk (b : B) :
-    transition R B p n (AlgebraTwist.mk ((iterateFrobeniusEquiv R p n).symm : R →+* R) B b) =
-      AlgebraTwist.mk ((iterateFrobeniusEquiv R p (n + 1)).symm : R →+* R) B (b ^ p) := by
-  rw [transition, AlgebraTwist.mapSemilinear_mk, powRingHom_apply]
-
-/-- The transition fixes the right factor. -/
-@[simp]
-theorem transition_tensor (b : B) (c : R) :
-    transition R B p n (tensor R B p n b c) = tensor R B p (n + 1) (b ^ p) c := by
-  rw [tensor_eq_smul_mk, tensor_eq_smul_mk, map_smul, transition_mk]
 
 /-- The change of twist in the opposite direction, acting by Frobenius on scalars. -/
 def stageSuccEquiv : Stage R B p (n + 1) ≃+* Stage R B p n :=
@@ -127,11 +113,8 @@ theorem stageSuccEquiv_mk (b : B) :
 theorem stageSuccEquiv_tensor (b : B) (c : R) :
     stageSuccEquiv R B p n (tensor R B p (n + 1) b c) = tensor R B p n b (c ^ p) := by
   obtain ⟨r, rfl⟩ := (iterateFrobeniusEquiv R p (n + 1)).symm.surjective c
-  have move (m : ℕ) :
-      tensor R B p m b ((iterateFrobeniusEquiv R p m).symm r) =
-        AlgebraTwist.mk ((iterateFrobeniusEquiv R p m).symm : R →+* R) B (r • b) := by
-    simpa only [mul_one, tensor_eq_smul_mk, one_smul] using (tensor_smul R B p m r b 1).symm
-  rw [iterateFrobeniusEquiv_symm_succ_pow, move, move, stageSuccEquiv_mk]
+  simpa only [tensor_eq_smul_mk, AlgebraTwist.mk_smul, RingHom.coe_coe,
+    iterateFrobeniusEquiv_symm_succ_pow] using stageSuccEquiv_mk R B p n (r • b)
 
 /-- The change of twist intertwines scalar maps with Frobenius. -/
 @[simp]
@@ -147,11 +130,20 @@ theorem stageSuccEquiv_smul (c : R) (x : Stage R B p (n + 1)) :
     stageSuccEquiv R B p n (c • x) = c ^ p • stageSuccEquiv R B p n x := by
   rw [Algebra.smul_def, map_mul, stageSuccEquiv_algebraMap, Algebra.smul_def]
 
-/-- The inverse lift removes the power on the scalar factor. -/
+/-- The inverse change of twist fixes the tautological generators. -/
 @[simp]
-theorem stageSuccEquiv_symm_tensor_pow (b : B) (c : R) :
-    (stageSuccEquiv R B p n).symm (tensor R B p n b (c ^ p)) = tensor R B p (n + 1) b c :=
-  (stageSuccEquiv R B p n).symm_apply_eq.mpr (stageSuccEquiv_tensor R B p n b c).symm
+theorem stageSuccEquiv_symm_mk (b : B) :
+    (stageSuccEquiv R B p n).symm
+      (AlgebraTwist.mk ((iterateFrobeniusEquiv R p n).symm : R →+* R) B b) =
+      AlgebraTwist.mk ((iterateFrobeniusEquiv R p (n + 1)).symm : R →+* R) B b :=
+  (stageSuccEquiv R B p n).symm_apply_eq.mpr (stageSuccEquiv_mk R B p n b).symm
+
+/-- The inverse change of twist takes the Frobenius root of the scalar factor. -/
+@[simp]
+theorem stageSuccEquiv_symm_tensor (b : B) (c : R) :
+    (stageSuccEquiv R B p n).symm (tensor R B p n b c) =
+      tensor R B p (n + 1) b ((frobeniusEquiv R p).symm c) := by
+  rw [RingEquiv.symm_apply_eq, stageSuccEquiv_tensor, frobeniusEquiv_symm_pow_p]
 
 variable (t : R)
 
@@ -167,17 +159,61 @@ theorem parameter_eq_algebraMap :
     parameter R B p n t = algebraMap R (Stage R B p n) t := by
   rw [parameter_eq_tensor, tensor_eq_smul_mk, map_one, Algebra.algebraMap_eq_smul_one]
 
+/-- The lift takes the next parameter to the current parameter raised to the power `p`. -/
+@[simp]
+theorem stageSuccEquiv_parameter :
+    stageSuccEquiv R B p n (parameter R B p (n + 1) t) = parameter R B p n t ^ p := by
+  rw [parameter_eq_algebraMap, parameter_eq_algebraMap, stageSuccEquiv_algebraMap, map_pow]
+
+end Twists
+
+section Transitions
+
+variable (R B : Type*) [CommSemiring R] [CommSemiring B] [Algebra R B]
+  (p : ℕ) [Fact p.Prime] [CharP R p] [PerfectRing R p] (n : ℕ)
+
+/-- Relative Frobenius from one twist to the next, linear over the scalar factor. -/
+def transition : Stage R B p n →ₐ[R] Stage R B p (n + 1) :=
+  AlgebraTwist.mapSemilinear (σ := frobenius R p) (by
+    ext c
+    rw [RingHom.comp_apply, RingHom.coe_coe, RingHom.coe_coe]
+    rw [frobenius_def, map_pow, iterateFrobeniusEquiv_symm_succ_pow])
+    (powRingHom B p (natCast_eq_zero_of_algebra (CharP.cast_eq_zero R p) B))
+    (fun c ↦ by rw [powRingHom_apply, frobenius_def, map_pow])
+
+/-- Relative Frobenius raises the tautological generator to the power `p`. -/
+@[simp]
+theorem transition_mk (b : B) :
+    transition R B p n (AlgebraTwist.mk ((iterateFrobeniusEquiv R p n).symm : R →+* R) B b) =
+      AlgebraTwist.mk ((iterateFrobeniusEquiv R p (n + 1)).symm : R →+* R) B (b ^ p) := by
+  rw [transition, AlgebraTwist.mapSemilinear_mk, powRingHom_apply]
+
+/-- The transition fixes the right factor. -/
+@[simp]
+theorem transition_tensor (b : B) (c : R) :
+    transition R B p n (tensor R B p n b c) = tensor R B p (n + 1) (b ^ p) c := by
+  rw [tensor_eq_smul_mk, tensor_eq_smul_mk, map_smul, transition_mk]
+
+variable (t : R)
+
 /-- Transitions preserve the marked element. -/
 @[simp]
 theorem transition_parameter :
     transition R B p n (parameter R B p n t) = parameter R B p (n + 1) t := by
   rw [parameter_eq_algebraMap, parameter_eq_algebraMap, AlgHom.commutes]
 
-/-- The lift takes the next parameter to the current parameter raised to the power `p`. -/
-@[simp]
-theorem stageSuccEquiv_parameter :
-    stageSuccEquiv R B p n (parameter R B p (n + 1) t) = parameter R B p n t ^ p := by
-  rw [parameter_eq_algebraMap, parameter_eq_algebraMap, stageSuccEquiv_algebraMap, map_pow]
+/-- The parameter power divides the characteristic at every stage. -/
+theorem parameter_pow_dvd_natCast :
+    parameter R B p n t ^ p ∣ (p : Stage R B p n) := by
+  rw [natCast_eq_zero_of_algebra (CharP.cast_eq_zero R p) (Stage R B p n)]
+  exact dvd_zero _
+
+end Transitions
+
+section Quotients
+
+variable (R B : Type*) [CommRing R] [CommSemiring B] [Algebra R B]
+  (p : ℕ) [ExpChar R p] [PerfectRing R p] (n : ℕ) (t : R)
 
 /-- The change of twist modulo the parameter on the source and its power on the target. -/
 def quotientLift :
@@ -200,11 +236,12 @@ theorem quotientLift_symm_mk (x : Stage R B p n) :
       Ideal.Quotient.mk _ ((stageSuccEquiv R B p n).symm x) :=
   quotientEquiv_symm_mk _ _ _ _ x
 
-/-- The parameter power divides the characteristic at every stage. -/
-theorem parameter_pow_dvd_natCast :
-    parameter R B p n t ^ p ∣ (p : Stage R B p n) := by
-  rw [natCast_eq_zero_of_algebra (CharP.cast_eq_zero R p) (Stage R B p n)]
-  exact dvd_zero _
+end Quotients
+
+section Composites
+
+variable (R B : Type*) [CommRing R] [CommSemiring B] [Algebra R B]
+  (p : ℕ) [Fact p.Prime] [CharP R p] [PerfectRing R p] (n : ℕ) (t : R)
 
 /-- It suffices to check Frobenius on tensors with scalar factor one. -/
 private theorem eq_frobeniusModPow_of_tensor_one
@@ -218,8 +255,7 @@ private theorem eq_frobeniusModPow_of_tensor_one
     f (Ideal.Quotient.mk _ y) =
       frobeniusModPow p (parameter_pow_dvd_natCast R B p n t) (Ideal.Quotient.mk _ y)) x ?_
   intro b
-  rw [hf, frobeniusModPow_mk, tensor_eq_smul_mk, tensor_eq_smul_mk]
-  rw [one_smul, one_smul, map_pow]
+  rw [hf, frobeniusModPow_mk, tensor_pow, one_pow]
 
 /-- On stage `n + 1`, the quotient lift followed by the transition is the power map
 `[x] ↦ [x ^ p]` from the quotient by `ϖ` to the quotient by `ϖ ^ p`. -/
@@ -241,6 +277,8 @@ theorem quotientLift_comp_quotientMap :
   apply eq_frobeniusModPow_of_tensor_one
   intro b
   simp [quotientMap_mk]
+
+end Composites
 
 end TauCeti.RelativeFrobeniusTower
 
