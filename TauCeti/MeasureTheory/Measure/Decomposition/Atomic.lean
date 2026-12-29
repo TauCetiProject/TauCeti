@@ -14,7 +14,6 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 import TauCeti.Data.Set.Image
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
-import Mathlib.MeasureTheory.Measure.Count
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import Mathlib.Topology.Order.IsLUB
@@ -360,40 +359,53 @@ theorem le_of_forall_singleton {ν ρ : Measure X} {F : Set X} (hF : F.Countable
       exact tsum_le_tsum fun x ↦ h x x.property.2
     _ ≤ ρ s := measure_mono inter_subset_left
 
+omit [MeasurableSingletonClass X] in
 /-- **Finite minorants with small atoms.** A σ-finite measure `ν` of infinite total mass dominates
 finite measures of arbitrarily large total mass whose singletons all have mass at most `1`. -/
 theorem exists_le_isFiniteMeasure_forall_measure_singleton_le_one_le_measure_univ (ν : Measure X)
     [SigmaFinite ν] (hν : ν univ = ∞) (N : NNReal) :
     ∃ ρ ≤ ν, IsFiniteMeasure ρ ∧ (∀ x, ρ {x} ≤ 1) ∧ (N : ℝ≥0∞) ≤ ρ univ := by
-  set D := {x | 1 ≤ ν {x}}
-  rcases D.finite_or_infinite with hD | hD
-  · -- `ν` is infinite off the finite set `D`, which it charges only finitely; restrict it to a
-    -- subset of `Dᶜ` of finite measure larger than `N`.
-    have hDc : ν Dᶜ = ∞ := by
-      have h := measure_add_measure_compl (μ := ν) hD.measurableSet
+  -- Induct on `⌈N⌉₊`: split off a measurable set `s` of finite mass above `1`, normalize the
+  -- restriction of `ν` to `s` to mass `1`, and add a minorant of the restriction to `sᶜ`.
+  suffices h : ∀ n : ℕ, ∀ ν : Measure X, SigmaFinite ν → ν univ = ∞ →
+      ∃ ρ ≤ ν, IsFiniteMeasure ρ ∧ (∀ x, ρ {x} ≤ 1) ∧ (n : ℝ≥0∞) ≤ ρ univ by
+    obtain ⟨ρ, hρν, hρ, h1, hn⟩ := h ⌈N⌉₊ ν ‹_› hν
+    exact ⟨ρ, hρν, hρ, h1, le_trans (by exact_mod_cast Nat.le_ceil N) hn⟩
+  intro n
+  induction n with
+  | zero => exact fun ν _ _ ↦ ⟨0, Measure.zero_le ν, inferInstance, fun _ ↦ zero_le, by simp⟩
+  | succ n ih =>
+    intro ν _ hν
+    obtain ⟨s, hs, -, h1s, hsfin⟩ :=
+      ν.exists_subset_measure_lt_top MeasurableSet.univ (hν ▸ ENNReal.one_lt_top)
+    have hsc : ν.restrict sᶜ univ = ∞ := by
+      have h := measure_add_measure_compl (μ := ν) hs
       rw [hν] at h
-      exact (ENNReal.add_eq_top.1 h).resolve_left hD.measure_lt_top_of_sigmaFinite.ne
-    obtain ⟨t, -, htD, hNt, htfin⟩ :=
-      ν.exists_subset_measure_lt_top hD.measurableSet.compl (hDc ▸ ENNReal.coe_lt_top)
-    refine ⟨ν.restrict t, restrict_le_self, isFiniteMeasure_restrict.2 htfin.ne, fun x ↦ ?_, ?_⟩
-    · by_cases hx : x ∈ D
-      · rw [restrict_apply (measurableSet_singleton x),
-          singleton_inter_eq_empty.2 fun hxt ↦ htD hxt hx, measure_empty]
-        exact zero_le
-      · exact (restrict_apply_le _ _).trans (not_le.1 hx).le
-    · rw [restrict_apply_univ]
-      exact hNt.le
-  · -- Count finitely many points of `D`.
-    obtain ⟨F, hFD, hF⟩ := hD.exists_subset_card_eq ⌈N⌉₊
-    have hcount (x : X) : count.restrict (F : Set X) {x} ≤ 1 :=
-      (restrict_apply_le _ _).trans (count_singleton x).le
-    refine ⟨count.restrict F, le_of_forall_singleton F.countable_toSet ?_ fun x hx ↦ ?_, ?_,
-      hcount, ?_⟩
-    · rw [restrict_apply' F.measurableSet, compl_inter_self, measure_empty]
-    · exact (hcount x).trans (hFD hx)
-    · exact isFiniteMeasure_restrict.2 (by simp [count_apply_finset])
-    · rw [restrict_apply_univ, count_apply_finset, hF]
-      exact_mod_cast Nat.le_ceil N
+      rw [restrict_apply_univ]
+      exact (ENNReal.add_eq_top.1 h).resolve_left hsfin.ne
+    obtain ⟨ρ, hρν, hρ, h1, hn⟩ := ih (ν.restrict sᶜ) inferInstance hsc
+    have hs0 : ν s ≠ 0 := (zero_le.trans_lt h1s).ne'
+    have hss : (ν s)⁻¹ * ν s = 1 := ENNReal.inv_mul_cancel hs0 hsfin.ne
+    have : IsFiniteMeasure (ν.restrict s) := isFiniteMeasure_restrict.2 hsfin.ne
+    refine ⟨(ν s)⁻¹ • ν.restrict s + ρ, ?_, ?_, fun x ↦ ?_, ?_⟩
+    · calc (ν s)⁻¹ • ν.restrict s + ρ ≤ ν.restrict s + ν.restrict sᶜ := by
+            refine add_le_add (le_iff'.2 fun t ↦ ?_) hρν
+            rw [smul_apply, smul_eq_mul]
+            exact mul_le_of_le_one_left zero_le (ENNReal.inv_le_one.2 h1s.le)
+        _ = ν := restrict_add_restrict_compl hs
+    · have := (ν.restrict s).smul_finite (ENNReal.inv_ne_top.2 hs0)
+      infer_instance
+    · rw [add_apply, smul_apply, smul_eq_mul, restrict_apply' hs]
+      by_cases hx : x ∈ s
+      · have hρx : ρ {x} = 0 := nonpos_iff_eq_zero.1 <| (hρν {x}).trans_eq <| by
+          rw [restrict_apply' hs.compl, singleton_inter_eq_empty.2 (notMem_compl_iff.2 hx),
+            measure_empty]
+        rw [hρx, add_zero, ← hss]
+        exact mul_le_mul_right (measure_mono inter_subset_right) _
+      · rw [singleton_inter_eq_empty.2 hx, measure_empty, mul_zero, zero_add]
+        exact h1 x
+    · rw [add_apply, smul_apply, smul_eq_mul, restrict_apply_univ, hss, Nat.cast_succ, add_comm]
+      gcongr
 
 omit [MeasurableSingletonClass X] in
 /-- A measure carried by a countable set and absolutely continuous with respect to `ρ` is
