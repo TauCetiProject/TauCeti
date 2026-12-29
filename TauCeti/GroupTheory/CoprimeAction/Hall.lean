@@ -66,12 +66,6 @@ namespace TauCeti
 
 variable {A G : Type*} [Group A] [Group G] [MulDistribMulAction A G] {π : Set ℕ}
 
-/-- An action by automorphisms carries Hall `π`-subgroups to Hall `π`-subgroups. -/
-private theorem IsHallFor.pointwise_smul {H : Subgroup G} (hH : IsHallFor π H) (a : A) :
-    IsHallFor π (a • H) := by
-  rw [← Subgroup.map_toMulEquiv_eq_smul]
-  exact hH.map (MulDistribMulAction.toMulEquiv G a).surjective
-
 /-- The last step of the induction for
 `IsHallFor.exists_mem_fixedPoints_subgroup_le_conj_smul_of_coprime`: an `A`-invariant `π`-subgroup
 `U` in `H N`, for an `A`-invariant `π`-subgroup `H` and an `A`-invariant solvable normal
@@ -118,9 +112,11 @@ private theorem IsHallFor.exists_mem_fixedPoints_subgroup_le_conj_smul_of_coprim
     let N : Subgroup G := piCore {Monoid.exponent M} G
     have hN : IsPiGroup {Monoid.exponent M} N := isPiGroup_piCore _ G
     have hNbot : N ≠ ⊥ := ne_bot_of_le_ne_bot hM.ne_bot (le_piCore hMp)
-    have hNA (a : A) : a • N = N :=
-      (Subgroup.map_toMulEquiv_eq_smul a N).symm.trans
-        (Subgroup.characteristic_iff_map_eq.1 inferInstance _)
+    have hNA (a : A) : a • N = N := by
+      ext x
+      simpa [Subgroup.mem_pointwise_smul_iff_inv_smul_mem] using SetLike.ext_iff.1
+        (Subgroup.characteristic_iff_comap_eq.1 (inferInstanceAs N.Characteristic)
+          (MulDistribMulAction.toMulEquiv G a⁻¹)) x
     have : MulAction.QuotientAction A N := MulAction.quotientAction_of_smul_mem fun a b hb =>
       hNA a ▸ Subgroup.smul_mem_pointwise_smul b a N hb
     have hcopN := hcop.coprime_dvd_right N.card_subgroup_dvd_card
@@ -136,7 +132,7 @@ private theorem IsHallFor.exists_mem_fixedPoints_subgroup_le_conj_smul_of_coprim
     rw [MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_eq_coe, map_conj_eq_conj_smul,
       map_conj_eq_conj_smul] at hmap
     rw [← hmap, Subgroup.map_le_map_iff, QuotientGroup.ker_mk'] at hle
-    have hHc : IsHallFor π (MulAut.conj c • H) := hH.pointwise_smul (MulAut.conj c)
+    have hHc : IsHallFor π (MulAut.conj c • H) := hH.smul (MulAut.conj c)
     by_cases hp : Monoid.exponent M ∈ π
     · -- `N` is a `π`-group, so it lies in the conjugate of `H`.
       have hNπ := hN.mono (Set.singleton_subset_iff.2 hp)
@@ -169,7 +165,7 @@ theorem IsHallFor.exists_mem_fixedPoints_subgroup_conj_smul_eq_of_coprime [Group
     ∃ c ∈ FixedPoints.subgroup A G, MulAut.conj c • H = K := by
   obtain ⟨c, hc, hle⟩ :=
     hH.exists_mem_fixedPoints_subgroup_le_conj_smul_of_coprime hcop hK.isPiGroup hHA hKA
-  exact ⟨c, hc, (hK.eq_of_le (hH.pointwise_smul (MulAut.conj c)).isPiGroup hle).symm⟩
+  exact ⟨c, hc, (hK.eq_of_le (hH.smul (MulAut.conj c)).isPiGroup hle).symm⟩
 
 variable (A G π) in
 /-- **An `A`-invariant Hall `π`-subgroup exists**, for an action of `A` on a finite solvable group
@@ -182,11 +178,10 @@ theorem exists_isHallFor_forall_smul_eq_of_coprime [Finite G] [Group.IsSolvable 
   obtain ⟨x, hx⟩ := exists_forall_smul_conj_smul_eq_of_coprime hcop (.inr ‹_›) (H := H) fun a => by
     obtain ⟨x, -, hx⟩ := hH.exists_mem_fixedPoints_subgroup_conj_smul_eq_of_coprime
       (A := (⊥ : Subgroup (MulAut G))) (by simp)
-      (hH.pointwise_smul a)
-      (fun b => Subsingleton.elim b 1 ▸ one_smul _ _)
+      (hH.smul a) (fun b => Subsingleton.elim b 1 ▸ one_smul _ _)
       fun b => Subsingleton.elim b 1 ▸ one_smul _ _
     exact ⟨x, hx.symm⟩
-  exact ⟨MulAut.conj x • H, hH.pointwise_smul (MulAut.conj x), hx⟩
+  exact ⟨MulAut.conj x • H, hH.smul (MulAut.conj x), hx⟩
 
 /-- **An `A`-invariant `π`-subgroup lies in an `A`-invariant Hall `π`-subgroup**, for an action of
 `A` on a finite solvable group `G` of coprime order. -/
@@ -196,7 +191,7 @@ theorem IsPiGroup.exists_isHallFor_le_forall_smul_eq_of_coprime [Finite G] [Grou
     ∃ H : Subgroup G, IsHallFor π H ∧ U ≤ H ∧ ∀ a : A, a • H = H := by
   obtain ⟨H, hH, hHA⟩ := exists_isHallFor_forall_smul_eq_of_coprime A G π hcop
   obtain ⟨c, hc, hle⟩ := hH.exists_mem_fixedPoints_subgroup_le_conj_smul_of_coprime hcop hU hHA hUA
-  exact ⟨MulAut.conj c • H, hH.pointwise_smul (MulAut.conj c), hle,
+  exact ⟨MulAut.conj c • H, hH.smul (MulAut.conj c), hle,
     Subgroup.smul_conj_smul_eq_of_mem_fixedPoints_subgroup hHA hc⟩
 
 end TauCeti

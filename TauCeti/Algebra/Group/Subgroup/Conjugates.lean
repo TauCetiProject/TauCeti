@@ -34,8 +34,6 @@ that multiplicity.
 * `TauCeti.mem_orbit_conjAct_iff`: orbit membership is subgroup conjugation.
 * `Subgroup.toConjAct_smul_eq_mulAut_conj_smul`: the two ways to write a conjugate of a subgroup,
   through `ConjAct` and through `MulAut.conj`, agree.
-* `Subgroup.map_toMulEquiv_eq_smul`: the image of `H` under the automorphism by which `a` acts is
-  the translate `a • H`.
 * `Subgroup.smul_conj_smul`: an action by endomorphisms carries the conjugate of `H` by `g` to the
   conjugate of `a • H` by `a • g`.
 * `Subgroup.smul_conj_smul_eq_of_mem_fixedPoints_subgroup`: for such an action, the conjugate of an
@@ -88,13 +86,6 @@ theorem toConjAct_smul_eq_mulAut_conj_smul {G : Type*} [Group G] (g : G) (H : Su
     ConjAct.toConjAct g • H = MulAut.conj g • H := by
   ext x
   simp [mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def, MulAut.inv_def]
-
-/-- The image of a subgroup under the automorphism `x ↦ a • x` is its translate `a • H`. -/
-theorem map_toMulEquiv_eq_smul {α G : Type*} [Group α] [Group G] [MulDistribMulAction α G] (a : α)
-    (H : Subgroup G) : H.map (MulDistribMulAction.toMulEquiv G a).toMonoidHom = a • H := by
-  ext x
-  simp only [mem_map, mem_smul_pointwise_iff_exists, MulEquiv.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass, MulDistribMulAction.toMulEquiv_apply]
 
 section MulDistribMulAction
 
