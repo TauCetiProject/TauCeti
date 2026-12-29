@@ -17,16 +17,17 @@ import TauCeti.Probability.Process.Version
 # Moments of multiple Itô integrals
 
 Let `J` be a multiple Itô integral `I_α[g]` against processes `W j` that are pre-Brownian motions
-relative to the filtration, of an integrand with `|g t ω| ≤ C` for all times outside one null set.
+relative to the filtration. Assume almost surely that `|g s ω| ≤ C` for all `s ≤ T`. The following
+results hold for `t ≤ T`.
 No adaptedness or measurability of `g` is assumed. Write `l(α)` for the length of the multi-index
 `α` and `n(α)` for the number of its time components `0`.
 
-* If every component of `α` is `0`, then `|J t ω| ≤ C t ^ l(α)` for all times, almost surely.
-* If `P Set.univ ≤ 1`, the lower Lebesgue integral of `‖J t‖ₑ ^ 2` is at most
-  `C ^ 2 t ^ (l(α) + n(α))`. If the square is almost everywhere strongly measurable, it is
-  integrable and its Bochner integral satisfies the same bound.
+* If every component of `α` is `0`, then `|J t ω| ≤ C t ^ l(α)` almost surely.
+* The lower Lebesgue integral of `‖J t‖ₑ ^ 2` is at most
+  `C ^ 2 t ^ (l(α) + n(α))` times the mass of `P`. For finite `P`, an a.e. strongly measurable
+  square is integrable. For mass at most one the Bochner bound omits the mass factor.
 * If some component of `α` is a noise component `j.succ`, then `J t` is square integrable and has
-  mean zero at every time `t`. Without a noise component this fails: `I_(0,0)[1] t = t ^ 2 / 2`.
+  mean zero. Without a noise component this fails: `I_(0,0)[1] t = t ^ 2 / 2`.
 
 The proof is an induction on the last integration. An Itô integral of a predictable integrand with
 finite expected square energy has mean zero, and its second moment is the expected square energy
@@ -44,7 +45,7 @@ measurability of `g` unnecessary.
   `TauCeti.Probability.IsMultipleItoIntegral.integral_sq_le`:
   the lower-integral and Bochner bounds, respectively.
 * `TauCeti.Probability.IsMultipleItoIntegral.integrable_sq`: integrability of the square
-  when it is almost everywhere strongly measurable and `P Set.univ ≤ 1`.
+  when it is almost everywhere strongly measurable and `P` is finite.
 * `TauCeti.Probability.IsMultipleItoIntegral.memLp`: square integrability when `α` has a noise
   component.
 * `TauCeti.Probability.integral_isMultipleItoIntegral_eq_zero_of_ae_abs_le`: a multiple Itô integral
@@ -69,48 +70,52 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} 
 /-- An Itô integral `J` against a pre-Brownian motion relative to the filtration of a predictable
 process `H` that agrees almost everywhere on each `(0, T] × Ω` with a process `K` satisfying
 `E[K s ^ 2] ≤ c * s ^ k`, `c < ∞`, is almost everywhere strongly measurable, satisfies
-`E[J t ^ 2] ≤ c * t ^ (k + 1)` and has mean zero, at every time `t`. -/
+`E[J t ^ 2] ≤ c * t ^ (k + 1)` and has mean zero, for `t ≤ T` if the estimate holds up to `T`. -/
 private theorem moments_of_isItoIntegral {B K H J : ℝ≥0 → Ω → ℝ} {c : ℝ≥0∞} {k : ℕ}
-    (hB : IsFilteredPreBrownianReal ℱ B P) (hK : ∀ s, ∫⁻ ω, ‖K s ω‖ₑ ^ 2 ∂P ≤ c * (s : ℝ≥0∞) ^ k)
+    (hB : IsFilteredPreBrownianReal ℱ B P) {T : ℝ≥0}
+    (hK : ∀ s ≤ T, ∫⁻ ω, ‖K s ω‖ₑ ^ 2 ∂P ≤ c * (s : ℝ≥0∞) ^ k)
     (hKH : ∀ T, Function.uncurry K =ᵐ[(timeMeasure T).prod P] Function.uncurry H)
     (hJ : IsItoIntegral ℱ P B H J) (hc : c ≠ ∞) :
     (∀ t, AEStronglyMeasurable (J t) P) ∧
-      (∀ t : ℝ≥0, ∫⁻ ω, ‖J t ω‖ₑ ^ 2 ∂P ≤ c * (t : ℝ≥0∞) ^ (k + 1)) ∧
-      ∀ t, ∫ ω, J t ω ∂P = 0 := by
-  have hHL (t : ℝ≥0) : ∫⁻ p, ‖H p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P ≤ c * t ^ (k + 1) :=
+      (∀ t ≤ T, ∫⁻ ω, ‖J t ω‖ₑ ^ 2 ∂P ≤ c * (t : ℝ≥0∞) ^ (k + 1)) ∧
+      ∀ t ≤ T, ∫ ω, J t ω ∂P = 0 := by
+  have hHL (t : ℝ≥0) (ht : t ≤ T) :
+      ∫⁻ p, ‖H p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P ≤ c * t ^ (k + 1) :=
     (lintegral_congr_ae ((hKH t).mono fun p h ↦ congrArg (‖·‖ₑ ^ 2) h.symm)).trans_le
-      (lintegral_timeMeasure_prod_le (f := fun s ω ↦ ‖K s ω‖ₑ ^ 2) (fun s _ ↦ hK s))
-  exact ⟨hJ.aestronglyMeasurable hB.adapted, fun t ↦ (hJ.lintegral_eNorm_sq_le hB t).trans (hHL t),
-    fun t ↦ hJ.integral_eq_zero_of_lintegral_ne_top hB ((hHL t).trans_lt (by finiteness)).ne⟩
+      (lintegral_timeMeasure_prod_le (f := fun s ω ↦ ‖K s ω‖ₑ ^ 2)
+        ((ae_mem_Ioc_timeMeasure t).mono fun s hs ↦ hK s (hs.2.trans ht)))
+  exact ⟨hJ.aestronglyMeasurable hB.adapted,
+    fun t ht ↦ (hJ.lintegral_eNorm_sq_le hB t).trans (hHL t ht),
+    fun t ht ↦ hJ.integral_eq_zero_of_lintegral_ne_top hB ((hHL t ht).trans_lt (by finiteness)).ne⟩
 
 namespace IsMultipleItoIntegral
 
 /-- A multiple Itô integral for a multi-index whose components are all `0` (iterated time
-integrals) of an integrand bounded by `C` satisfies `|J t ω| ≤ C t ^ l(α)` for all times, almost
-surely. -/
+integrals) of an integrand bounded by `C` up to `T` satisfies `|J t ω| ≤ C t ^ l(α)` for `t ≤ T`,
+almost surely. -/
 theorem ae_abs_le_of_forall_eq_zero (hJ : IsMultipleItoIntegral ℱ P W g α J)
-    (hα : ∀ i ∈ α, i = 0) (hgC : ∀ᵐ ω ∂P, ∀ t, |g t ω| ≤ C) :
-    ∀ᵐ ω ∂P, ∀ t, |J t ω| ≤ C * (t : ℝ) ^ α.length := by
+    (hα : ∀ i ∈ α, i = 0) {T : ℝ≥0} (hgC : ∀ᵐ ω ∂P, ∀ s ≤ T, |g s ω| ≤ C) :
+    ∀ᵐ ω ∂P, ∀ t ≤ T, |J t ω| ≤ C * (t : ℝ) ^ α.length := by
   induction hJ with
   | nil J hJ =>
-    filter_upwards [hJ, hgC] with ω hJω hgω t
-    simpa [hJω t] using hgω t
+    filter_upwards [hJ, hgC] with ω hJω hgω t ht
+    simpa [hJω t] using hgω t ht
   | time α K J _ _ hJ ih =>
-    filter_upwards [hJ, ih fun i hi ↦ hα i (List.mem_append_left _ hi), hgC] with ω hJω hKω hgω t
-    have hC : 0 ≤ C := (abs_nonneg _).trans (hgω 0)
+    filter_upwards [hJ, ih fun i hi ↦ hα i (List.mem_append_left _ hi), hgC] with ω hJω hKω hgω t ht
+    have hC : 0 ≤ C := (abs_nonneg _).trans (hgω 0 bot_le)
     rw [hJω t, ← Real.norm_eq_abs]
     refine (norm_integral_le_of_norm_le_const (C := C * (t : ℝ) ^ α.length) ?_).trans_eq ?_
     · filter_upwards [ae_mem_Ioc_timeMeasure t] with s hs
-      exact (hKω s).trans (by gcongr; exact_mod_cast hs.2)
+      exact (hKω s (hs.2.trans ht)).trans (by gcongr; exact_mod_cast hs.2)
     · simp [Measure.real, timeMeasure_univ, pow_succ, mul_assoc]
   | noise α j => exact absurd (hα _ (by simp)) (Fin.succ_ne_zero j)
 
 /-- The second-moment bound for a multi-index without noise components, from the pointwise bound
 `TauCeti.Probability.IsMultipleItoIntegral.ae_abs_le_of_forall_eq_zero`. -/
-private theorem lintegral_sq_le_of_forall_eq_zero (hP : P Set.univ ≤ 1)
+private theorem lintegral_sq_le_of_forall_eq_zero
     (hJ : IsMultipleItoIntegral ℱ P W g α J) (hα : ∀ i ∈ α, i = 0)
-    (hgC : ∀ᵐ ω ∂P, ∀ t, |g t ω| ≤ C) (t : ℝ≥0) :
-    ∫⁻ ω, ‖J t ω‖ₑ ^ 2 ∂P ≤ ‖C‖ₑ ^ 2 * (t : ℝ≥0∞) ^ (α.length + α.count 0) := by
+    {t : ℝ≥0} (hgC : ∀ᵐ ω ∂P, ∀ s ≤ t, |g s ω| ≤ C) :
+    ∫⁻ ω, ‖J t ω‖ₑ ^ 2 ∂P ≤ ‖C‖ₑ ^ 2 * (t : ℝ≥0∞) ^ (α.length + α.count 0) * P Set.univ := by
   have hcount : α.count 0 = α.length := List.count_eq_length.2 fun i hi ↦ (hα i hi).symm
   calc ∫⁻ ω, ‖J t ω‖ₑ ^ 2 ∂P ≤ ∫⁻ _, (‖C‖ₑ * (t : ℝ≥0∞) ^ α.length) ^ 2 ∂P := by
         refine lintegral_mono_ae ?_
@@ -118,26 +123,24 @@ private theorem lintegral_sq_le_of_forall_eq_zero (hP : P Set.univ ≤ 1)
         gcongr
         calc ‖J t ω‖ₑ ≤ ‖C * (t : ℝ) ^ α.length‖ₑ := by
               rw [Real.eNorm_eq_ofReal_abs, Real.eNorm_eq_ofReal_abs]
-              exact ENNReal.ofReal_le_ofReal ((hω t).trans (le_abs_self _))
+              exact ENNReal.ofReal_le_ofReal ((hω t le_rfl).trans (le_abs_self _))
           _ = ‖C‖ₑ * (t : ℝ≥0∞) ^ α.length := by
               rw [eNorm_mul, eNorm_pow, Real.eNorm_of_nonneg t.coe_nonneg]; simp
-    _ ≤ ‖C‖ₑ ^ 2 * (t : ℝ≥0∞) ^ (α.length + α.count 0) := by
+    _ = ‖C‖ₑ ^ 2 * (t : ℝ≥0∞) ^ (α.length + α.count 0) * P Set.univ := by
         rw [lintegral_const, hcount, mul_pow, ← pow_mul, mul_two]
-        exact mul_le_of_le_one_right' hP
 
 /-- The induction behind the moments of a multiple Itô integral with a noise component: at every
-time it is almost everywhere strongly measurable, satisfies the second-moment bound, and has mean
+time it is almost everywhere strongly measurable, and up to `T` it satisfies the bound and has mean
 zero. -/
 private theorem moments_of_exists_ne_zero
     (hW : ∀ j, j.succ ∈ α → IsFilteredPreBrownianReal ℱ (W j) P)
-    (hgC : ∀ᵐ ω ∂P, ∀ t, |g t ω| ≤ C) (hJ : IsMultipleItoIntegral ℱ P W g α J)
+    {T : ℝ≥0} (hgC : ∀ᵐ ω ∂P, ∀ s ≤ T, |g s ω| ≤ C)
+    (hJ : IsMultipleItoIntegral ℱ P W g α J)
     (hα : ∃ i ∈ α, i ≠ 0) :
     (∀ t, AEStronglyMeasurable (J t) P) ∧
-      (∀ t : ℝ≥0, ∫⁻ ω, ‖J t ω‖ₑ ^ 2 ∂P ≤ ‖C‖ₑ ^ 2 * (t : ℝ≥0∞) ^ (α.length + α.count 0)) ∧
-      ∀ t, ∫ ω, J t ω ∂P = 0 := by
-  have : IsProbabilityMeasure P := by
-    obtain ⟨j, hj⟩ := Fin.exists_succ_eq.2 hα.choose_spec.2
-    exact ((hW j (hj.symm ▸ hα.choose_spec.1)).hasLaw_eval 0).isProbabilityMeasure
+      (∀ t ≤ T, ∫⁻ ω, ‖J t ω‖ₑ ^ 2 ∂P ≤ ‖C‖ₑ ^ 2 * (t : ℝ≥0∞) ^ (α.length + α.count 0)) ∧
+      ∀ t ≤ T, ∫ ω, J t ω ∂P = 0 := by
+  have := isProbabilityMeasure_of_exists_ne_zero hW hα
   induction hJ with
   | nil => simp at hα
   | time α K J hK _ hJ ih =>
@@ -146,11 +149,12 @@ private theorem moments_of_exists_ne_zero
     have hKu (T : ℝ≥0) : AEStronglyMeasurable (Function.uncurry K) ((timeMeasure T).prod P) :=
       aestronglyMeasurable_uncurry_of_ae_continuous hKm
         (hK.ae_continuous_of_ne_nil (List.ne_nil_of_mem hα'.choose_spec.1)) _
-    have hKL (t : ℝ≥0) :=
-      lintegral_timeMeasure_prod_le (t := t) (f := fun s ω ↦ ‖K s ω‖ₑ ^ 2) (fun s _ ↦ hKmom s)
+    have hKL (t : ℝ≥0) (ht : t ≤ T) :=
+      lintegral_timeMeasure_prod_le (t := t) (f := fun s ω ↦ ‖K s ω‖ₑ ^ 2)
+        ((ae_mem_Ioc_timeMeasure t).mono fun s hs ↦ hKmom s (hs.2.trans ht))
     have hJt (t : ℝ≥0) : J t =ᵐ[P] fun ω ↦ ∫ s, K s ω ∂timeMeasure t := hJ.ae_eq_eval t
-    refine ⟨fun t ↦ ((hKu t).prod_swap.integral_prod_right').congr (hJt t).symm, fun t ↦ ?_,
-      fun t ↦ ?_⟩
+    refine ⟨fun t ↦ ((hKu t).prod_swap.integral_prod_right').congr (hJt t).symm, fun t ht ↦ ?_,
+      fun t ht ↦ ?_⟩
     · calc ∫⁻ ω, ‖J t ω‖ₑ ^ 2 ∂P = ∫⁻ ω, ‖∫ s, K s ω ∂timeMeasure t‖ₑ ^ 2 ∂P :=
             lintegral_congr_ae ((hJt t).mono fun ω h ↦ congrArg (‖·‖ₑ ^ 2) h)
         _ ≤ ∫⁻ ω, t * ∫⁻ s, ‖K s ω‖ₑ ^ 2 ∂timeMeasure t ∂P := lintegral_mono fun ω ↦ by
@@ -162,65 +166,68 @@ private theorem moments_of_exists_ne_zero
             lintegral_const_mul' _ _ ENNReal.coe_ne_top
         _ ≤ t * (‖C‖ₑ ^ 2 * (t : ℝ≥0∞) ^ (α.length + α.count 0 + 1)) := by
             gcongr
-            exact (lintegral_prod_symm _ ((hKu t).eNorm.pow_const 2)).symm.trans_le (hKL t)
+            exact (lintegral_prod_symm _ ((hKu t).eNorm.pow_const 2)).symm.trans_le (hKL t ht)
         _ = _ := by
             simp only [List.length_append, List.count_append, List.length_singleton,
               List.count_singleton_self]
             ring
     · have hint : Integrable (Function.uncurry K) ((timeMeasure t).prod P) :=
         ((hKu t).memLp_two_iff_lintegral_enorm_sq_lt_top.2
-          ((hKL t).trans_lt (by finiteness))).integrable one_le_two
+          ((hKL t ht).trans_lt (by finiteness))).integrable one_le_two
       calc ∫ ω, J t ω ∂P = ∫ ω, ∫ s, K s ω ∂timeMeasure t ∂P := integral_congr_ae (hJt t)
         _ = ∫ s, ∫ ω, K s ω ∂P ∂timeMeasure t := (integral_integral_swap hint).symm
-        _ = 0 := by simp [hKmean]
+        _ = 0 := integral_eq_zero_of_ae ((ae_mem_Ioc_timeMeasure t).mono fun s hs ↦
+            hKmean s (hs.2.trans ht))
   | noise α j K H J hK hH hJ ih =>
-    have hKmom (s : ℝ≥0) :
+    have hKmom (s : ℝ≥0) (hs : s ≤ T) :
         ∫⁻ ω, ‖K s ω‖ₑ ^ 2 ∂P ≤ ‖C‖ₑ ^ 2 * (s : ℝ≥0∞) ^ (α.length + α.count 0) := by
       by_cases hα' : ∃ i ∈ α, i ≠ 0
-      · exact (ih (fun i hi ↦ hW i (List.mem_append_left _ hi)) hα').2.1 s
+      · exact (ih (fun i hi ↦ hW i (List.mem_append_left _ hi)) hα').2.1 s hs
       · push Not at hα'
-        exact hK.lintegral_sq_le_of_forall_eq_zero prob_le_one hα' hgC s
+        simpa using hK.lintegral_sq_le_of_forall_eq_zero (t := s) hα'
+          (hgC.mono fun _ h u hu ↦ h u (hu.trans hs))
     obtain ⟨hm, hmom, hmean⟩ :=
       moments_of_isItoIntegral (hW j (by simp)) hKmom hH hJ (by finiteness)
-    exact ⟨hm, fun t ↦ (hmom t).trans_eq (by simp [Fin.succ_ne_zero, add_right_comm]), hmean⟩
+    exact ⟨hm, fun t ht ↦ (hmom t ht).trans_eq (by simp [Fin.succ_ne_zero, add_right_comm]), hmean⟩
 
 /-- **Second moments of multiple Itô integrals.** Let `W j` be a pre-Brownian motion relative to
-the filtration for every `j` whose component `j.succ` occurs in `α`, and let `|g t ω| ≤ C` for all
-times, almost surely. Then a multiple Itô integral `J` of `g` for `α` satisfies
-`E[J t ^ 2] ≤ C ^ 2 t ^ (l(α) + n(α))`, where `n(α)` is the number of time components `0` of `α`.
-Here `P` has total mass at most one and the square moment is a lower Lebesgue integral. -/
-theorem lintegral_sq_le (hP : P Set.univ ≤ 1) (hJ : IsMultipleItoIntegral ℱ P W g α J)
+the filtration for every `j` whose component `j.succ` occurs in `α`, and let `|g s ω| ≤ C` for all
+`s ≤ t`, almost surely. Then a multiple Itô integral `J` of `g` for `α` satisfies
+`E[J t ^ 2] ≤ C ^ 2 t ^ (l(α) + n(α)) P(Ω)`, where `n(α)` is the number of zeros in `α`.
+Here the second moment is a lower Lebesgue integral. -/
+theorem lintegral_sq_le (hJ : IsMultipleItoIntegral ℱ P W g α J)
     (hW : ∀ j, j.succ ∈ α → IsFilteredPreBrownianReal ℱ (W j) P)
-    (hgC : ∀ᵐ ω ∂P, ∀ t, |g t ω| ≤ C) (t : ℝ≥0) :
-    ∫⁻ ω, ‖J t ω‖ₑ ^ 2 ∂P ≤ ‖C‖ₑ ^ 2 * (t : ℝ≥0∞) ^ (α.length + α.count 0) := by
+    {t : ℝ≥0} (hgC : ∀ᵐ ω ∂P, ∀ s ≤ t, |g s ω| ≤ C) :
+    ∫⁻ ω, ‖J t ω‖ₑ ^ 2 ∂P ≤ ‖C‖ₑ ^ 2 * (t : ℝ≥0∞) ^ (α.length + α.count 0) * P Set.univ := by
   by_cases hα : ∃ i ∈ α, i ≠ 0
-  · exact (moments_of_exists_ne_zero hW hgC hJ hα).2.1 t
+  · have := isProbabilityMeasure_of_exists_ne_zero hW hα
+    simpa using (moments_of_exists_ne_zero hW hgC hJ hα).2.1 t le_rfl
   · push Not at hα
-    exact hJ.lintegral_sq_le_of_forall_eq_zero hP hα hgC t
+    exact hJ.lintegral_sq_le_of_forall_eq_zero hα hgC
 
 /-- Under the hypotheses of `TauCeti.Probability.IsMultipleItoIntegral.lintegral_sq_le`,
-including `P Set.univ ≤ 1`, an almost everywhere strongly measurable square is integrable. -/
-theorem integrable_sq (hP : P Set.univ ≤ 1)
+for finite `P`, an almost everywhere strongly measurable square is integrable. -/
+theorem integrable_sq [IsFiniteMeasure P]
     (hJ : IsMultipleItoIntegral ℱ P W g α J)
     (hW : ∀ j, j.succ ∈ α → IsFilteredPreBrownianReal ℱ (W j) P)
-    (hgC : ∀ᵐ ω ∂P, ∀ t, |g t ω| ≤ C) (t : ℝ≥0)
+    {t : ℝ≥0} (hgC : ∀ᵐ ω ∂P, ∀ s ≤ t, |g s ω| ≤ C)
     (hm : AEStronglyMeasurable (fun ω ↦ J t ω ^ 2) P) :
     Integrable (fun ω ↦ J t ω ^ 2) P := by
-  have h := hJ.lintegral_sq_le hP hW hgC t
+  have h := hJ.lintegral_sq_le hW hgC
   simp only [Real.enorm_sq_eq_ofReal_sq] at h
   exact ⟨hm, (hasFiniteIntegral_iff_ofReal (.of_forall fun _ ↦ sq_nonneg _)).2
     (h.trans_lt (by finiteness))⟩
 
-/-- The Bochner integral satisfies the bound of
+/-- For mass at most one the Bochner bound omits the mass factor in
 `TauCeti.Probability.IsMultipleItoIntegral.lintegral_sq_le`. Without measurability of the square
 the integral can default to zero. See `TauCeti.Probability.IsMultipleItoIntegral.integrable_sq`
 for integrability under almost everywhere strong measurability. -/
 theorem integral_sq_le (hP : P Set.univ ≤ 1)
     (hJ : IsMultipleItoIntegral ℱ P W g α J)
     (hW : ∀ j, j.succ ∈ α → IsFilteredPreBrownianReal ℱ (W j) P)
-    (hgC : ∀ᵐ ω ∂P, ∀ t, |g t ω| ≤ C) (t : ℝ≥0) :
+    {t : ℝ≥0} (hgC : ∀ᵐ ω ∂P, ∀ s ≤ t, |g s ω| ≤ C) :
     ∫ ω, J t ω ^ 2 ∂P ≤ C ^ 2 * (t : ℝ) ^ (α.length + α.count 0) := by
-  have h := hJ.lintegral_sq_le hP hW hgC t
+  have h := (hJ.lintegral_sq_le hW hgC).trans (mul_le_of_le_one_right' hP)
   simp only [Real.enorm_sq_eq_ofReal_sq] at h
   apply (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp
   refine TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal.trans ?_
@@ -228,25 +235,24 @@ theorem integral_sq_le (hP : P Set.univ ≤ 1)
     ENNReal.ofReal_coe_nnreal] using h
 
 /-- A multiple Itô integral for a multi-index with a noise component, against pre-Brownian motions
-relative to the filtration, of an integrand with `|g t ω| ≤ C` for all times outside one null set,
-is square integrable at every time. -/
+relative to the filtration, of an integrand with `|g s ω| ≤ C` for `s ≤ t` outside one null set,
+is square integrable at `t`. -/
 theorem memLp (hJ : IsMultipleItoIntegral ℱ P W g α J)
     (hW : ∀ j, j.succ ∈ α → IsFilteredPreBrownianReal ℱ (W j) P)
-    (hgC : ∀ᵐ ω ∂P, ∀ t, |g t ω| ≤ C) (hα : ∃ i ∈ α, i ≠ 0) (t : ℝ≥0) : MemLp (J t) 2 P := by
+    {t : ℝ≥0} (hgC : ∀ᵐ ω ∂P, ∀ s ≤ t, |g s ω| ≤ C) (hα : ∃ i ∈ α, i ≠ 0) : MemLp (J t) 2 P := by
   obtain ⟨hm, hmom, -⟩ := moments_of_exists_ne_zero hW hgC hJ hα
-  exact (hm t).memLp_two_iff_lintegral_enorm_sq_lt_top.2 ((hmom t).trans_lt (by finiteness))
+  exact (hm t).memLp_two_iff_lintegral_enorm_sq_lt_top.2 ((hmom t le_rfl).trans_lt (by finiteness))
 
 end IsMultipleItoIntegral
 
 /-- **Multiple Itô integrals with a noise component have mean zero** (Kloeden–Platen,
 Lemma 5.7.1). Let `W j` be a pre-Brownian motion relative to the filtration for every `j` whose
-component `j.succ` occurs in `α`, and let `|g t ω| ≤ C` for all times, almost surely. If `α` has a
-noise component, then every multiple Itô integral `J` of `g` for `α` satisfies `E[J t] = 0` at every
-time `t`. -/
+component `j.succ` occurs in `α`, and let `|g s ω| ≤ C` for `s ≤ t`, almost surely. If `α` has a
+noise component, then every multiple Itô integral `J` of `g` for `α` satisfies `E[J t] = 0`. -/
 theorem integral_isMultipleItoIntegral_eq_zero_of_ae_abs_le
     (hW : ∀ j, j.succ ∈ α → IsFilteredPreBrownianReal ℱ (W j) P)
-    (hgC : ∀ᵐ ω ∂P, ∀ t, |g t ω| ≤ C) (hα : ∃ i ∈ α, i ≠ 0)
-    (hJ : IsMultipleItoIntegral ℱ P W g α J) (t : ℝ≥0) : ∫ ω, J t ω ∂P = 0 :=
-  (IsMultipleItoIntegral.moments_of_exists_ne_zero hW hgC hJ hα).2.2 t
+    {t : ℝ≥0} (hgC : ∀ᵐ ω ∂P, ∀ s ≤ t, |g s ω| ≤ C) (hα : ∃ i ∈ α, i ≠ 0)
+    (hJ : IsMultipleItoIntegral ℱ P W g α J) : ∫ ω, J t ω ∂P = 0 :=
+  (IsMultipleItoIntegral.moments_of_exists_ne_zero hW hgC hJ hα).2.2 t le_rfl
 
 end TauCeti.Probability

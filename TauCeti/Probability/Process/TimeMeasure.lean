@@ -255,18 +255,18 @@ theorem ae_mem_Ioc_timeMeasure_prod {Ω : Type*} [MeasurableSpace Ω] (P : Measu
   (Measure.quasiMeasurePreserving_fst (μ := timeMeasure T) (ν := P)).ae
     (ae_mem_Ioc_timeMeasure T)
 
-/-- If the integral of each time slice up to time `t` is bounded by `c * s ^ k`, then the
+/-- If the integral of almost every time slice in `(0, t]` is bounded by `c * s ^ k`, then the
 integral over `(0, t] × Ω` is at most `c * t ^ (k + 1)`. -/
 theorem lintegral_timeMeasure_prod_le {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {f : ℝ≥0 → Ω → ℝ≥0∞} {c : ℝ≥0∞} {k : ℕ} {t : ℝ≥0}
-    (hf : ∀ s ≤ t, ∫⁻ ω, f s ω ∂P ≤ c * (s : ℝ≥0∞) ^ k) :
+    (hf : ∀ᵐ s ∂timeMeasure t, ∫⁻ ω, f s ω ∂P ≤ c * (s : ℝ≥0∞) ^ k) :
     ∫⁻ p, f p.1 p.2 ∂(timeMeasure t).prod P ≤ c * (t : ℝ≥0∞) ^ (k + 1) := by
   calc ∫⁻ p, f p.1 p.2 ∂(timeMeasure t).prod P
       ≤ ∫⁻ s, ∫⁻ ω, f s ω ∂P ∂timeMeasure t := lintegral_prod_le _
     _ ≤ ∫⁻ _, c * (t : ℝ≥0∞) ^ k ∂timeMeasure t := by
         refine lintegral_mono_ae ?_
-        filter_upwards [ae_mem_Ioc_timeMeasure t] with s hs
-        exact (hf s hs.2).trans (by gcongr; exact_mod_cast hs.2)
+        filter_upwards [ae_mem_Ioc_timeMeasure t, hf] with s hs h
+        exact h.trans (by gcongr; exact_mod_cast hs.2)
     _ = c * (t : ℝ≥0∞) ^ (k + 1) := by rw [lintegral_const, timeMeasure_univ, pow_succ, mul_assoc]
 
 /-- A continuous function on time lies in every `Lᵖ` space of a finite horizon. -/

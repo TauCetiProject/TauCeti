@@ -73,9 +73,6 @@ are locally integrable in time, and it has a predictable representative with an 
 * `TauCeti.Probability.integral_isMultipleItoIntegral_eq_zero`: a multiple Itô integral against
   pre-Brownian motions relative to the filtration, with at least one Itô integration, has mean zero
   at time `t` if its integrand is square integrable on `(0, t] × Ω`.
-* `TauCeti.Probability.integral_isMultipleItoIntegral_eq_zero_of_abs_le`: under the same conditions
-  on the processes `W j` and the multi-index, the mean is zero at every time if the integrand is
-  bounded and strongly progressive.
 
 ## References
 
@@ -364,7 +361,7 @@ theorem IsMultipleItoIntegral.memLp_uncurry
 
 /-- A multi-index with a nonzero component integrates against some pre-Brownian motion, so the
 underlying measure is a probability measure. -/
-private theorem isProbabilityMeasure_of_exists_ne_zero
+theorem isProbabilityMeasure_of_exists_ne_zero
     (hW : ∀ j, j.succ ∈ α → IsFilteredPreBrownianReal ℱ (W j) P) (hα : ∃ k ∈ α, k ≠ 0) :
     IsProbabilityMeasure P := by
   obtain ⟨k, hk, hk0⟩ := hα
@@ -401,19 +398,5 @@ theorem integral_isMultipleItoIntegral_eq_zero
       (hK.memLp_uncurry (fun j hj ↦ hW j (by simp [hj])) hg).ae_eq (hH t)
     exact hJ.integral_eq_zero_of_lintegral_ne_top hWj
       (hH₂.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 hH₂).ne
-
-/-- **Multiple Itô integrals of bounded integrands have mean zero** (Kloeden–Platen,
-Lemma 5.7.1). If `g` is bounded and strongly progressive, `W j` is a pre-Brownian motion relative
-to the filtration for every `j` whose component `j.succ` occurs in `α`, and `α` has a nonzero
-component, then every multiple Itô integral of `g` for `α` has mean zero at every time. -/
-theorem integral_isMultipleItoIntegral_eq_zero_of_abs_le
-    (hW : ∀ j, j.succ ∈ α → IsFilteredPreBrownianReal ℱ (W j) P)
-    (hg : IsStronglyProgressive ℱ g) {C : ℝ} (hgC : ∀ t ω, |g t ω| ≤ C)
-    (hα : ∃ k ∈ α, k ≠ 0) (hJ : IsMultipleItoIntegral ℱ P W g α J) (t : ℝ≥0) :
-    ∫ ω, J t ω ∂P = 0 := by
-  have := isProbabilityMeasure_of_exists_ne_zero hW hα
-  refine integral_isMultipleItoIntegral_eq_zero hW ?_ hα hJ
-  exact .of_bound (IsStronglyProgressive.stronglyMeasurable_uncurry hg).aestronglyMeasurable C
-    (.of_forall fun ⟨s, ω⟩ ↦ by simpa using hgC s ω)
 
 end TauCeti.Probability
