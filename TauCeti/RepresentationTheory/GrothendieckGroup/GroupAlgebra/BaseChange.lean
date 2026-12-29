@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+public import TauCeti.Algebra.MonoidAlgebra.TotalQuotient
 public import TauCeti.RepresentationTheory.GrothendieckGroup.BaseChange
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Projection
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Reduction
+public import TauCeti.RepresentationTheory.GrothendieckGroup.SimpleBasis
+public import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.BaseChange.NoetherDeuring
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Universal
 import TauCeti.RepresentationTheory.Induction.BaseChange
 import TauCeti.RepresentationTheory.FDRep.Basic
@@ -25,9 +28,10 @@ representation classes characterizes it without unfolding the equivalences. Scal
 is the identity over the original field and is transitive along field towers. It commutes
 with restriction along monoid homomorphisms, induction from subgroups of finite groups, and
 permutation classes. Thus relations between induced or permutation classes can be transported
-to an extension field, including a splitting field, in any characteristic. For a local ring
-map, scalar extension on residue fields takes a reduction class to the reduction class of the
-extended representation.
+to an extension field, including a splitting field, in any characteristic. Along compatible
+scalar towers, extending a reduction class gives the reduction class of the extended
+representation. An exhaustive family of simple representations that stays irreducible after
+extension gives the same Jordan–Hölder coordinates on a class and its scalar extension.
 
 The induction compatibility uses `Rep.indBaseChangeEquiv`, the scalar-extension comparison
 on the finite coset model of induction.
@@ -144,6 +148,54 @@ theorem groupAlgebraBaseChangeK0_resK0 (φ : H →* G)
       resK0 K φ (groupAlgebraBaseChangeK0 K x) :=
   DFunLike.congr_fun (groupAlgebraBaseChangeK0_comp_resK0 K φ) x
 
+/-- Scalar extension preserves the Jordan–Hölder coordinate at each member of an exhaustive
+family of simple representations that remain irreducible over the extended field. The family
+may contain repetitions. Noether–Deuring ensures scalar extension reflects equivalence. -/
+theorem jordanHolderCoordinate_groupAlgebraBaseChangeK0 {ι : Type*}
+    {V : ι → Type u} [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
+    (σ : ∀ i, Representation k G (V i)) [∀ i, (σ i).IsIrreducible]
+    (hirr : ∀ i, ((σ i).baseChange K).IsIrreducible)
+    (hcomp : IsExhaustiveSimpleFamily fun i ↦ (σ i).asModuleFG)
+    (i : ι) (x : ExactK0 (finiteModulesExactStructure k[G])) :
+    jordanHolderCoordinate K[G] ((σ i).baseChange K).asModule
+        (groupAlgebraBaseChangeK0 K x) =
+      jordanHolderCoordinate k[G] (σ i).asModule x := by
+  let : ∀ i, Module.Finite k (V i) := fun i ↦
+    inferInstanceAs (Module.Finite k (σ i).asModule)
+  let σ' := fun i ↦ (σ i).baseChange K
+  let : ∀ i, IsSimpleModule K[G] (σ' i).asModule := fun i ↦
+    (Representation.irreducible_iff_isSimpleModule_asModule _).mp (hirr i)
+  let S := fun i ↦ (σ i).asModuleFG
+  let S' := fun i ↦ (σ' i).asModuleFG
+  let f := (jordanHolderCoordinate K[G] (S' i)).comp
+    (groupAlgebraBaseChangeK0 (k := k) K (G := G)).toAddMonoidHom
+  let g := jordanHolderCoordinate k[G] (S i)
+  have hfg : f = g := by
+    apply AddMonoidHom.toIntLinearMap_injective
+    refine LinearMap.ext_on_range (span_range_exactK0OfFamily_eq_top S hcomp) fun j ↦ ?_
+    have hcol : groupAlgebraBaseChangeK0 K (exactK0OfFamily S j) =
+        exactK0OfFamily S' j := by
+      simpa only [exactK0OfFamily_apply] using groupAlgebraBaseChangeK0_of_asModule K (σ j)
+    simp only [f, g, AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.comp_apply,
+      RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass]
+    rw [hcol]
+    by_cases h : Nonempty ((σ j).Equiv (σ i))
+    · obtain ⟨e⟩ := h
+      rw [← jordanHolderCoordinate_congr K[G] (S' j)
+          (Representation.asModuleLinearEquivOfEquiv (e.baseChange K)),
+        ← jordanHolderCoordinate_congr k[G] (S j)
+          (Representation.asModuleLinearEquivOfEquiv e),
+        jordanHolderCoordinate_exactK0OfFamily_self, jordanHolderCoordinate_exactK0OfFamily_self]
+    · have h' : ¬ Nonempty ((σ' j).Equiv (σ' i)) :=
+        fun he ↦ h ((σ j).nonempty_equiv_of_nonempty_equiv_baseChange (σ i) he)
+      rw [jordanHolderCoordinate_exactK0OfFamily_eq_zero S'
+          ((Representation.isEmpty_equiv_iff (ρ := σ' j) (σ := σ' i)).mp
+            (not_nonempty_iff.mp h')),
+        jordanHolderCoordinate_exactK0OfFamily_eq_zero S
+          ((Representation.isEmpty_equiv_iff (ρ := σ j) (σ := σ i)).mp
+            (not_nonempty_iff.mp h))]
+  exact DFunLike.congr_fun hfg x
+
 end Monoid
 
 section Group
@@ -180,28 +232,25 @@ theorem groupAlgebraBaseChangeK0_indK0 (x : ExactK0 (finiteModulesExactStructure
 
 end Group
 
-section LocalRing
+section Reduction
 
-open IsLocalRing
+variable {O O' F F' : Type u} [CommRing O] [CommRing O'] [Field F] [Field F']
+  [Algebra O O'] [Algebra O F] [Algebra O F'] [Algebra O' F'] [Algebra F F']
+  [IsScalarTower O F F'] [IsScalarTower O O' F'] {G : Type u} [Monoid G] [Finite G]
 
-variable {O O' : Type u} [CommRing O] [CommRing O'] [Algebra O O']
-  [IsLocalRing O] [IsLocalRing O'] [IsLocalHom (algebraMap O O')]
-  {G : Type u} [Monoid G] [Finite G]
-
-local notation "k₀" => ResidueField O
-local notation "k₁" => ResidueField O'
-
-/-- Reducing an extended lattice gives the scalar extension of its original reduction class. -/
-@[simp]
+/-- Along compatible scalar towers, extending the reduction class over `F` to `F'` gives
+the reduction class over `F'` of the representation extended to `O'`. -/
 theorem _root_.Representation.groupAlgebraBaseChangeK0_reductionK0
-    {W : Type u} [AddCommGroup W] [Module O W] [Module.Finite O W] (ρ : Representation O G W) :
-    groupAlgebraBaseChangeK0 k₁ (reductionK0 k₀ ρ) =
-      reductionK0 k₁ (ρ.baseChange O') := by
-  rw [reductionK0_def k₀ ρ, groupAlgebraBaseChangeK0_of_asModule, reductionK0_def]
-  let e := (ρ.baseChangeTowerEquiv (A := k₀) (B := k₁)).trans
-    (ρ.baseChangeTowerEquiv (A := O') (B := k₁)).symm
+    {W : Type u} [AddCommGroup W] [Module O W]
+    [Module.Finite F (F ⊗[O] W)] [Module.Finite F' (F' ⊗[O'] (O' ⊗[O] W))]
+    (ρ : Representation O G W) :
+    groupAlgebraBaseChangeK0 F' (reductionK0 F ρ) =
+      reductionK0 F' (ρ.baseChange O') := by
+  rw [reductionK0_def F ρ, groupAlgebraBaseChangeK0_of_asModule, reductionK0_def]
+  let e := (ρ.baseChangeTowerEquiv (A := F) (B := F')).trans
+    (ρ.baseChangeTowerEquiv (A := O') (B := F')).symm
   exact ExactK0.of_congr (Representation.asModuleLinearEquivOfEquiv e).toFGModuleCatIso
 
-end LocalRing
+end Reduction
 
 end TauCeti

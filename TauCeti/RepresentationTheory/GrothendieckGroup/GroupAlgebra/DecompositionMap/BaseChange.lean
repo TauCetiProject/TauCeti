@@ -16,7 +16,7 @@ import TauCeti.RepresentationTheory.Lattice
 For a map of modular systems, the decomposition map commutes with scalar extension on the
 fraction fields and on the residue fields. On a representation class, both routes give the
 class of the scalar extension of the reduced lattice. The comparison uses
-`Representation.baseChangeTowerEquiv` on both the ordinary and modular sides and
+`Representation.groupAlgebraBaseChangeK0_reductionK0` on both the ordinary and modular sides and
 `decompositionMap_of_baseChange` to compute the decomposition map on a lattice.
 -/
 
@@ -56,16 +56,10 @@ theorem groupAlgebraBaseChangeK0_comp_decompositionMap {H : Type u} [Group H] [F
       e.symm).toFGModuleCatIso
   rw [hL]
   simp only [AddMonoidHom.comp_apply, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
-    decompositionMap_of_baseChange, groupAlgebraBaseChangeK0_of_asModule,
-    Representation.groupAlgebraBaseChangeK0_reductionK0]
-  have eTower := (τ.baseChangeTowerEquiv (A := K) (B := K')).trans
-    (τ.baseChangeTowerEquiv (A := O') (B := K')).symm
-  have he : (ExactK0.of (FGModuleCat.of K'[H]
-      ((τ.baseChange K).baseChange K').asModule) :
-      ExactK0 (finiteModulesExactStructure K'[H])) =
-      ExactK0.of (FGModuleCat.of K'[H]
-        ((τ.baseChange O').baseChange K').asModule) :=
-    ExactK0.of_congr (Representation.asModuleLinearEquivOfEquiv eTower).toFGModuleCatIso
-  rw [he, decompositionMap_of_baseChange]
+    decompositionMap_of_baseChange]
+  have hK := τ.groupAlgebraBaseChangeK0_reductionK0 (F := K) (F' := K') (O' := O')
+  simp only [reductionK0_def] at hK
+  rw [hK, decompositionMap_of_baseChange,
+    τ.groupAlgebraBaseChangeK0_reductionK0 (F := k₀) (F' := k₁) (O' := O')]
 
 end TauCeti
