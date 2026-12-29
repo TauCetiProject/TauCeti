@@ -84,15 +84,20 @@ variable (C) in
 private noncomputable def projC (h : IsCompl 𝔫.toSubmodule 𝔭) : C ⊗[K] 𝔤 →ₗ[C] C ⊗[K] 𝔫 :=
   (𝔫.toSubmodule.projectionOnto 𝔭 h).baseChange C
 
-private theorem inclC_injective (h : IsCompl 𝔫.toSubmodule 𝔭) :
-    Function.Injective (inclC 𝔫 C) :=
-  -- By `LieHom.extendScalars_map_apply` this map is the extension of the inclusion of the submodule.
-  𝔫.toSubmodule.baseChange_subtype_injective_of_isComplemented (A := C) ⟨𝔭, h⟩
+/-- The linear map underlying `𝔫.incl` is by definition the inclusion of the submodule. -/
+private theorem inclC_eq_baseChange_subtype (z : C ⊗[K] 𝔫) :
+    inclC 𝔫 C z = 𝔫.toSubmodule.subtype.baseChange C z :=
+  LieHom.extendScalars_map_algHomId_eq_baseChange C 𝔫.incl z
 
-/-- `Submodule.baseChange` is defined as the range of the map extending the inclusion. -/
+private theorem inclC_injective (h : IsCompl 𝔫.toSubmodule 𝔭) :
+    Function.Injective (inclC 𝔫 C) := by
+  rw [funext inclC_eq_baseChange_subtype]
+  exact 𝔫.toSubmodule.baseChange_subtype_injective_of_isComplemented ⟨𝔭, h⟩
+
 private theorem mem_baseChange_iff_exists_inclC {x : C ⊗[K] 𝔤} :
-    x ∈ 𝔫.toSubmodule.baseChange C ↔ ∃ z, inclC 𝔫 C z = x :=
-  Iff.rfl
+    x ∈ 𝔫.toSubmodule.baseChange C ↔ ∃ z, inclC 𝔫 C z = x := by
+  rw [Submodule.baseChange, LinearMap.mem_range]
+  exact exists_congr fun z ↦ by rw [inclC_eq_baseChange_subtype]
 
 private theorem isNilpotent_ad_of_inclC (h : IsCompl 𝔫.toSubmodule 𝔭) {z : C ⊗[K] 𝔫}
     (hz : IsNilpotent (ad K _ (inclC 𝔫 C z))) : IsNilpotent (ad K _ z) :=
@@ -101,13 +106,13 @@ private theorem isNilpotent_ad_of_inclC (h : IsCompl 𝔫.toSubmodule 𝔭) {z :
 private theorem map_inclC (g : C →ₐ[K] C') (z : C ⊗[K] 𝔫) :
     ExtendScalars.map g LieHom.id (inclC 𝔫 C z) =
       inclC 𝔫 C' (ExtendScalars.map g LieHom.id z) := by
-  simp only [LieHom.extendScalars_map_apply, ExtendScalars.map_id_apply,
-    LinearMap.rTensor_baseChange]
+  simp only [LieHom.extendScalars_map_algHomId_eq_baseChange,
+    ExtendScalars.map_lieHomId_eq_rTensor, LinearMap.rTensor_baseChange]
 
 private theorem map_projC (h : IsCompl 𝔫.toSubmodule 𝔭) (g : C →ₐ[K] C') (x : C ⊗[K] 𝔤) :
     ExtendScalars.map g LieHom.id (projC C h x) =
       projC C' h (ExtendScalars.map g LieHom.id x) := by
-  simp only [projC, ExtendScalars.map_id_apply, LinearMap.rTensor_baseChange]
+  simp only [projC, ExtendScalars.map_lieHomId_eq_rTensor, LinearMap.rTensor_baseChange]
 
 private theorem isNilpotent_ad_inclC_map (g : C →ₐ[K] C') {z : C ⊗[K] 𝔫}
     (hz : IsNilpotent (ad K _ (inclC 𝔫 C z))) :
@@ -147,8 +152,8 @@ private theorem expGauge_inclC_mem_iff (h : IsCompl 𝔫.toSubmodule 𝔭) (δ :
       IsSolution h a z (Lie.Derivation.ofDerivation 𝔫 δ z) := by
   obtain ⟨M, hM⟩ := isNilpotent_ad_of_inclC h hz
   obtain ⟨N, hN⟩ := hz
-  have hproj (w : C ⊗[K] 𝔫) : projC C h (inclC 𝔫 C w) = w :=
-    Submodule.baseChange_projectionOnto_baseChange_subtype h w
+  have hproj (w : C ⊗[K] 𝔫) : projC C h (inclC 𝔫 C w) = w := by
+    rw [inclC_eq_baseChange_subtype, projC, Submodule.baseChange_projectionOnto_baseChange_subtype]
   rw [isSolution_iff h hM, ← Submodule.baseChange_projectionOnto_eq_zero_iff h, ← projC,
     LieDerivation.expGauge_eq_zero_expGauge_sub _ hN, map_sub,
     Lie.Derivation.ofDerivation_map (d := δ) _ (by simp),
@@ -198,12 +203,12 @@ private theorem IsSolution.X_pow_dvd_tensorComponent_sub [Fintype ι] {h : IsCom
     simp only [π, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.mk_span_singleton_eq_iff_dvd]
   have hmap : ExtendScalars.map π LieHom.id (combC m _ y) =
       ExtendScalars.map π LieHom.id (combC m _ y') := by
-    simp only [ExtendScalars.map_id_apply, rTensor_combC, AlgHom.toLinearMap_apply,
+    simp only [ExtendScalars.map_lieHomId_eq_rTensor, rTensor_combC, AlgHom.toLinearMap_apply,
       fun i ↦ (hπ _ _).2 (hyy' i)]
   have hww' : ExtendScalars.map π LieHom.id w = ExtendScalars.map π LieHom.id w' :=
     (existsUnique_isSolution h _ (isNilpotent_ad_inclC_map π hy)).unique (hw.map hy π)
       (hmap ▸ hw'.map hy' π)
-  rw [ExtendScalars.map_id_apply, ExtendScalars.map_id_apply] at hww'
+  rw [ExtendScalars.map_lieHomId_eq_rTensor, ExtendScalars.map_lieHomId_eq_rTensor] at hww'
   simpa only [LinearMap.tensorComponent_rTensor, AlgHom.toLinearMap_apply, hπ] using
     congrArg (LinearMap.tensorComponent (c i)) hww'
 
@@ -239,7 +244,7 @@ theorem _root_.IsCompl.existsUnique_mem_baseChange_expGauge_mem [Algebra ℚ K] 
     exact ⟨hΦu z _, fun hz ↦ hz ▸ hΦ z⟩
   have h₀ (z : R⟦X⟧ ⊗[K] 𝔫) : ExtendScalars.map ε LieHom.id (inclC 𝔫 _ z) = inclC 𝔫 _ z₀ ↔
       ε.toLinearMap.rTensor 𝔫 z = z₀ := by
-    rw [map_inclC, (inclC_injective h).eq_iff, ExtendScalars.map_id_apply]
+    rw [map_inclC, (inclC_injective h).eq_iff, ExtendScalars.map_lieHomId_eq_rTensor]
   -- Solve the equation in the coordinates of a dual basis.
   obtain ⟨n, m, c, hcm⟩ := exists_sum_dual_smul_eq (R := K) (M := 𝔫)
   obtain ⟨y, ⟨hy₀, hy⟩, huniq⟩ := PowerSeries.existsUnique_forall_derivative_eq_of_X_pow_dvd

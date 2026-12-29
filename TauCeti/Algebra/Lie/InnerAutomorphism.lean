@@ -12,7 +12,6 @@ public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.Derivation.TaylorExp
 public import TauCeti.RingTheory.PowerSeries.Jet.Basic
 import Mathlib.Algebra.Ring.Action.ConjAct
-import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.RingTheory.Nilpotent.Exp.Basic
 
 /-!
@@ -144,13 +143,9 @@ theorem _root_.LieHom.map_aevalOfPowEqZero_ad {L' : Type*} [LieRing L'] [LieAlge
     (f : L →ₗ⁅K⁆ L') {x : L} {m n : ℕ} (hx : ad K L x ^ m = 0) (hfx : ad K L' (f x) ^ n = 0)
     (φ : PowerSeries K) (y : L) :
     f (PowerSeries.aevalOfPowEqZero (ad K L x) hx φ y) =
-      PowerSeries.aevalOfPowEqZero (ad K L' (f x)) hfx φ (f y) := by
-  have h : ad K L' (f x) ∘ₗ f.toLinearMap = f.toLinearMap ∘ₗ ad K L x :=
-    LinearMap.ext fun z ↦ by simp
-  rw [PowerSeries.aevalOfPowEqZero_congr hx (pow_eq_zero_of_le (le_max_left m n) hx),
-    PowerSeries.aevalOfPowEqZero_congr hfx (pow_eq_zero_of_le (le_max_right m n) hfx),
-    PowerSeries.aevalOfPowEqZero_apply, PowerSeries.aevalOfPowEqZero_apply]
-  exact (LinearMap.congr_fun (Module.End.aeval_comp_of_comp_eq h _) y).symm
+      PowerSeries.aevalOfPowEqZero (ad K L' (f x)) hfx φ (f y) :=
+  (LinearMap.congr_fun (PowerSeries.aevalOfPowEqZero_comp_of_comp_eq (l := f.toLinearMap)
+    (LinearMap.ext fun z ↦ by simp) hx hfx φ) y).symm
 
 variable [LieAlgebra ℚ L]
 

@@ -24,7 +24,8 @@ submodules that need not be Lie submodules also pass to the base change.
 
 * `RestrictScalars.addEquiv_lie`: the additive identification for scalar restriction preserves the
   Lie bracket.
-* `LieAlgebra.ExtendScalars.map_id_apply`: a change of coefficients acts by `LinearMap.rTensor`.
+* `LieAlgebra.ExtendScalars.map_lieHomId_eq_rTensor`: a change of coefficients acts by
+  `LinearMap.rTensor`.
 * `LieAlgebra.ExtendScalars.map_smulₛₗ`: the extension of a Lie homomorphism along a homomorphism of
   coefficient algebras is semilinear.
 * `LieAlgebra.ExtendScalars.toEnd_pow_tmul` and `LieAlgebra.ExtendScalars.ad_pow_tmul`: iterated
@@ -68,8 +69,8 @@ theorem map_apply {R A B L L' : Type*} [CommRing R] [CommRing A] [Algebra R A]
     map f g z = TensorProduct.map f.toLinearMap g.toLinearMap z := rfl
 
 /-- A change of coefficients on `A ⊗[R] L` acts by `LinearMap.rTensor`. -/
-theorem map_id_apply {R A B L : Type*} [CommRing R] [CommRing A] [Algebra R A] [CommRing B]
-    [Algebra R B] [LieRing L] [LieAlgebra R L] (f : A →ₐ[R] B) (z : A ⊗[R] L) :
+theorem map_lieHomId_eq_rTensor {R A B L : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] (f : A →ₐ[R] B) (z : A ⊗[R] L) :
     map f LieHom.id z = f.toLinearMap.rTensor L z := by
   have h : ((LieHom.id : L →ₗ⁅R⁆ L) : L →ₗ[R] L) = LinearMap.id := by ext; simp
   rw [map_apply, h, LinearMap.rTensor_def]

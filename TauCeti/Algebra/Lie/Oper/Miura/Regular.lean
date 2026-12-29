@@ -14,26 +14,29 @@ import TauCeti.Algebra.Lie.Derivation.Gauge.Horizontal
 # The regular Miura transformation
 
 Let `(h, e, f)` be an `sl₂` triple in a finite-dimensional Lie algebra `𝔤` over a field `K` of
-characteristic zero, such that `1` is not an eigenvalue of `ad h`. This holds for a principal triple
-(`RootPairing.Base.eigenspace_ad_twoWeylVector_flip_one_eq_bot`). Let `𝔫` be the sum of the
-eigenspaces of `ad h` at the integers `≥ 2`, let `𝔤₀` be the centralizer of `h`, and let `R` be a
-commutative `K`-algebra. This file describes the fibres of the Miura transformation for the
-differential algebra `R⟦X⟧` with the derivation `δ = d/dX`, that is, for opers on the formal disc.
+characteristic zero. Let `𝔫` be the sum of the eigenspaces of `ad h` at the integers `≥ 1`, let
+`𝔤₀` be the centralizer of `h`, and let `R` be a commutative `K`-algebra. This file describes the
+fibres of the Miura transformation for the differential algebra `R⟦X⟧` with the derivation
+`δ = d/dX`, that is, for opers on the formal disc.
 
 A Miura structure in generic position on the oper `d/dX + a` is an element `x ∈ R⟦X⟧ ⊗ 𝔫` whose
 exponential gauge transformation carries `d/dX + a` to a connection with coefficients of nonpositive
 weight. The generic position is required on the whole disc, or equivalently at `X = 0`. Such an `x`
 is determined by its value `x(0) ∈ R ⊗ 𝔫`, which is arbitrary
-(`IsSl2Triple.bijOn_constantCoeff_expGauge`). Hence the solutions `u ∈ R⟦X⟧ ⊗ 𝔤₀` of the equation
-`t.miura δ u = q` are parametrized by `R ⊗ 𝔫` (`IsSl2Triple.miuraFiberEquiv`). For a principal
-triple, `exp` identifies `R ⊗ 𝔫` with the `R`-points of the unipotent radical `N` of a Borel
-subgroup, and these are the points of the open cell of the flag variety. In particular every fibre
-has a point: the regular Miura transformation is surjective over every `R`
-(`IsSl2Triple.exists_miura_eq`).
+(`IsSl2Triple.bijOn_constantCoeff_expGauge`).
 
-If `1` is an eigenvalue of `ad h`, then `𝔫` is not a complement of the elements of nonpositive
-weight, and for general `a` there is no such `x`: if `a` has weight at least `1`, then these gauge
-transformations do not change its component of weight `1`.
+Suppose now that `1` is not an eigenvalue of `ad h`. This holds for a principal triple
+(`RootPairing.Base.eigenspace_ad_twoWeylVector_flip_one_eq_bot`). Then `𝔫` is the sum of the
+eigenspaces at the integers `≥ 2`, and the gauge transformations in the definition of the Miura
+transformation are those by the exponentials of such elements. Hence the solutions
+`u ∈ R⟦X⟧ ⊗ 𝔤₀` of the equation `t.miura δ u = q` are parametrized by `R ⊗ 𝔫`
+(`IsSl2Triple.miuraFiberEquiv`). For a principal triple, `exp` identifies `R ⊗ 𝔫` with the
+`R`-points of the unipotent radical `N` of a Borel subgroup, and these are the points of the open
+cell of the flag variety. In particular every fibre has a point: the regular Miura transformation is
+surjective over every `R` (`IsSl2Triple.exists_miura_eq`).
+
+If `1` is an eigenvalue of `ad h`, then the gauge transformations of weight at least `2` do not
+suffice: if `a` has weight at least `1`, then they do not change its component of weight `1`.
 
 ## Main definitions
 
@@ -65,33 +68,48 @@ variable {K 𝔤 : Type*} [Field K] [CharZero K] [LieRing 𝔤] [LieAlgebra K �
   {R : Type*} [CommRing R] [Algebra K R]
 
 include t in
-/-- **Generic Miura structures on the formal disc are determined at the origin.** Suppose that `1`
-is not an eigenvalue of `ad h`, and let `d/dX + a` be a connection on the formal disc. Then `x(0)`,
-for an `x ∈ R⟦X⟧ ⊗ 𝔤` of weight at least `2` whose exponential carries `d/dX + a` to a connection
-with coefficients of nonpositive weight, is an arbitrary element of `R ⊗ 𝔤` of weight at least `2`,
-and it determines `x`. -/
-theorem bijOn_constantCoeff_expGauge (h1 : (ad K 𝔤 h).eigenspace 1 = ⊥) (a : R⟦X⟧ ⊗[K] 𝔤) :
+/-- **Generic Miura structures on the formal disc are determined at the origin.** Let `d/dX + a` be
+a connection on the formal disc. Then `x(0)`, for an `x ∈ R⟦X⟧ ⊗ 𝔤` of weight at least `1` whose
+exponential carries `d/dX + a` to a connection with coefficients of nonpositive weight, is an
+arbitrary element of `R ⊗ 𝔤` of weight at least `1`, and it determines `x`. -/
+theorem bijOn_constantCoeff_expGauge (a : R⟦X⟧ ⊗[K] 𝔤) :
+    Set.BijOn (ExtendScalars.map (PowerSeries.constantCoeffAlgHom K) LieHom.id)
+      {x | x ∈ ((LieFiltration.ofEigenspaceAd K h).layer 1).baseChange R⟦X⟧ ∧
+        (Lie.Derivation.ofDerivation 𝔤 (PowerSeries.derivative.restrictScalars K)).expGauge x a ∈
+          ((LieFiltration.ofEigenspaceAd K (-h)).layer 0).baseChange R⟦X⟧}
+      (((LieFiltration.ofEigenspaceAd K h).layer 1).baseChange R : Set (R ⊗[K] 𝔤)) := by
+  let F := LieFiltration.ofEigenspaceAd K h
+  let 𝔫 : LieSubalgebra K 𝔤 :=
+    { F.layer 1 with lie_mem' := fun hx hy ↦ F.antitone (by norm_num) (F.lie_mem hx hy) }
+  have hmem {x : R⟦X⟧ ⊗[K] 𝔤} (hx : x ∈ (F.layer 1).baseChange R⟦X⟧) :
+      ExtendScalars.map (PowerSeries.constantCoeffAlgHom K) LieHom.id x ∈
+        (F.layer 1).baseChange R :=
+    ExtendScalars.map_mem_baseChange _ (f := LieHom.id) (p := F.layer 1) (q := F.layer 1)
+      (fun _ h ↦ h) hx
+  have key (x₀ : R ⊗[K] 𝔤) (hx₀ : x₀ ∈ (F.layer 1).baseChange R) :=
+    IsCompl.existsUnique_mem_baseChange_expGauge_mem (𝔫 := 𝔫)
+      (by simpa using t.isCompl_ofEigenspaceAd_layer_layer_neg 0) (R := R)
+      (fun x hx ↦ t.isNilpotent_ad_of_mem_baseChange_layer one_pos hx) a hx₀
+  refine ⟨fun x hx ↦ hmem hx.1, fun x hx y hy hxy ↦ ?_, fun x₀ hx₀ ↦ ?_⟩
+  · exact (key _ (hmem hy.1)).unique ⟨hx.1, hxy, hx.2⟩ ⟨hy.1, rfl, hy.2⟩
+  · obtain ⟨x, ⟨hx, hx₀, hxa⟩, -⟩ := key x₀ hx₀
+    exact ⟨x, ⟨hx, hxa⟩, hx₀⟩
+
+include t in
+/-- If `1` is not an eigenvalue of `ad h`, then the weights `≥ 1` in
+`IsSl2Triple.bijOn_constantCoeff_expGauge` are weights `≥ 2`. -/
+private theorem bijOn_constantCoeff_expGauge_layer_two (h1 : (ad K 𝔤 h).eigenspace 1 = ⊥)
+    (a : R⟦X⟧ ⊗[K] 𝔤) :
     Set.BijOn (ExtendScalars.map (PowerSeries.constantCoeffAlgHom K) LieHom.id)
       {x | x ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange R⟦X⟧ ∧
         (Lie.Derivation.ofDerivation 𝔤 (PowerSeries.derivative.restrictScalars K)).expGauge x a ∈
           ((LieFiltration.ofEigenspaceAd K (-h)).layer 0).baseChange R⟦X⟧}
       (((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange R : Set (R ⊗[K] 𝔤)) := by
-  let F := LieFiltration.ofEigenspaceAd K h
-  let 𝔫 : LieSubalgebra K 𝔤 :=
-    { F.layer 2 with lie_mem' := fun hx hy ↦ F.antitone (by norm_num) (F.lie_mem hx hy) }
-  have hmem {x : R⟦X⟧ ⊗[K] 𝔤} (hx : x ∈ (F.layer 2).baseChange R⟦X⟧) :
-      ExtendScalars.map (PowerSeries.constantCoeffAlgHom K) LieHom.id x ∈
-        (F.layer 2).baseChange R :=
-    ExtendScalars.map_mem_baseChange _ (f := LieHom.id) (p := F.layer 2) (q := F.layer 2)
-      (fun _ h ↦ h) hx
-  have key (x₀ : R ⊗[K] 𝔤) (hx₀ : x₀ ∈ (F.layer 2).baseChange R) :=
-    IsCompl.existsUnique_mem_baseChange_expGauge_mem (𝔫 := 𝔫)
-      (t.isCompl_ofEigenspaceAd_layer_two_layer_neg_zero h1) (R := R)
-      (fun x hx ↦ t.isNilpotent_ad_of_mem_baseChange_layer two_pos hx) a hx₀
-  refine ⟨fun x hx ↦ hmem hx.1, fun x hx y hy hxy ↦ ?_, fun x₀ hx₀ ↦ ?_⟩
-  · exact (key _ (hmem hy.1)).unique ⟨hx.1, hxy, hx.2⟩ ⟨hy.1, rfl, hy.2⟩
-  · obtain ⟨x, ⟨hx, hx₀, hxa⟩, -⟩ := key x₀ hx₀
-    exact ⟨x, ⟨hx, hxa⟩, hx₀⟩
+  have h12 : (LieFiltration.ofEigenspaceAd K h).layer 1 =
+      (LieFiltration.ofEigenspaceAd K h).layer 2 := by
+    rw [LieFiltration.ofEigenspaceAd_layer_eq_eigenspace_sup, Int.cast_one, h1, bot_sup_eq,
+      one_add_one_eq_two]
+  exact h12 ▸ t.bijOn_constantCoeff_expGauge a
 
 include t in
 private theorem one_tmul_f_add_sub_mem_layer_zero {q : R⟦X⟧ ⊗[K] 𝔤}
@@ -130,7 +148,7 @@ noncomputable def miuraFiberEquiv (h1 : (ad K 𝔤 h).eigenspace 1 = ⊥) {q : R
     ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange R ≃
       {u | u ∈ ((ad K 𝔤 h).eigenspace 0).baseChange R⟦X⟧ ∧
         t.miura (PowerSeries.derivative.restrictScalars K) u = q} :=
-  ((t.bijOn_constantCoeff_expGauge h1 (1 ⊗ₜ f + q)).equiv _).symm.trans
+  ((t.bijOn_constantCoeff_expGauge_layer_two h1 (1 ⊗ₜ f + q)).equiv _).symm.trans
     ((t.bijOn_expGauge_add_sub hq).equiv _)
 
 /-- The solution `u` that corresponds to `x₀` is characterized by an element `x` of weight at least
@@ -146,7 +164,7 @@ theorem miuraFiberEquiv_eq_iff (h1 : (ad K 𝔤 h).eigenspace 1 = ⊥) {q : R⟦
         (Lie.Derivation.ofDerivation 𝔤 (PowerSeries.derivative.restrictScalars K)).expGauge x
           (1 ⊗ₜ f + q) = 1 ⊗ₜ f + (u : R⟦X⟧ ⊗[K] 𝔤) := by
   -- The values of these equivalences are those of the bijections, by definition.
-  let E₀ := (t.bijOn_constantCoeff_expGauge h1 (R := R) (1 ⊗ₜ f + q)).equiv _
+  let E₀ := (t.bijOn_constantCoeff_expGauge_layer_two h1 (R := R) (1 ⊗ₜ f + q)).equiv _
   let E := (t.bijOn_expGauge_add_sub hq).equiv _
   obtain ⟨x, rfl⟩ := E.surjective u
   have hx : (Lie.Derivation.ofDerivation 𝔤 (PowerSeries.derivative.restrictScalars K)).expGauge

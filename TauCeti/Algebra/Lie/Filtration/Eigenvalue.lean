@@ -42,8 +42,9 @@ This is the descending counterpart, for the adjoint module, of the increasing we
   torsion-free `L` over a domain of characteristic zero.
 * `IsSl2Triple.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot`: the filtration of the neutral element
   of an `sl₂` triple is exhaustive and separated.
-* `IsSl2Triple.isCompl_ofEigenspaceAd_layer_two_layer_neg_zero`: the decomposition `𝔤 = 𝔫 ⊕ 𝔟₋` for
-  a principal triple.
+* `IsSl2Triple.isCompl_ofEigenspaceAd_layer_layer_neg`: these layers are complementary for the
+  neutral element of an `sl₂` triple. For `i = 0` and a principal triple this is the decomposition
+  `𝔤 = 𝔫 ⊕ 𝔟₋`.
 -/
 
 public section
@@ -160,16 +161,14 @@ theorem IsSl2Triple.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot {K L : Type*} 
   · rw [LieFiltration.ofEigenspaceAd_layer_eq_weightFiltration, (hn _).1 (by omega)]
 
 open TauCeti LieAlgebra in
-/-- For an `sl₂` triple `(h, e, f)` such that `1` is not an eigenvalue of `ad h`, for example a
-principal triple, the elements of weight at least `2` are a complement of those of nonpositive
-weight. For a principal triple this is the decomposition `𝔤 = 𝔫 ⊕ 𝔟₋`. -/
-theorem IsSl2Triple.isCompl_ofEigenspaceAd_layer_two_layer_neg_zero {K L : Type*} [Field K]
+/-- For the neutral element `h` of an `sl₂` triple, the elements of weight at least `i + 1` are a
+complement of those of weight at most `i`. For `i = 0` and a principal triple this is the
+decomposition `𝔤 = 𝔫 ⊕ 𝔟₋`. -/
+theorem IsSl2Triple.isCompl_ofEigenspaceAd_layer_layer_neg {K L : Type*} [Field K]
     [CharZero K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L] {h e f : L}
-    (t : IsSl2Triple h e f) (h1 : (ad K L h).eigenspace 1 = ⊥) :
-    IsCompl ((LieFiltration.ofEigenspaceAd K h).layer 2)
-      ((LieFiltration.ofEigenspaceAd K (-h)).layer 0) := by
-  have htop := iSup_eigenspace_toEnd_intCast_eq_top (K := K) (M := L) t
-  rw [← ad_eq_toEnd] at htop
-  have h := LieFiltration.isCompl_ofEigenspaceAd_layer_layer_neg htop 0
-  rwa [LieFiltration.ofEigenspaceAd_layer_eq_eigenspace_sup, zero_add, Int.cast_one, h1,
-    bot_sup_eq, neg_zero] at h
+    (t : IsSl2Triple h e f) (i : ℤ) :
+    IsCompl ((LieFiltration.ofEigenspaceAd K h).layer (i + 1))
+      ((LieFiltration.ofEigenspaceAd K (-h)).layer (-i)) := by
+  refine LieFiltration.isCompl_ofEigenspaceAd_layer_layer_neg ?_ i
+  rw [ad_eq_toEnd]
+  exact iSup_eigenspace_toEnd_intCast_eq_top t

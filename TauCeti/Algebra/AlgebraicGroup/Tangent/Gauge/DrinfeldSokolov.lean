@@ -411,7 +411,7 @@ theorem mapValue_normalFormPoint (t : IsSl2Triple h e f)
     ((algebraMap k (B' ⊗[k] (H ⧸ J.toIdeal))).comp (algebraMap ℚ k)).toAlgebra
   -- On both sides the logarithm is the image of the gauge element of `A`.
   have hx := t.map_normalFormGauge g hg hA
-  rw [ExtendScalars.map_id_apply, ExtendScalars.map_id_apply] at hx
+  rw [ExtendScalars.map_lieHomId_eq_rTensor, ExtendScalars.map_lieHomId_eq_rTensor] at hx
   rw [t.normalFormPoint_eq_expLieSubalgebraEquiv, t.normalFormPoint_eq_expLieSubalgebraEquiv,
     hJ.mapValue_expLieSubalgebraEquiv]
   simp only [Derivation.mapValue_tangentScalarExtensionEquiv,

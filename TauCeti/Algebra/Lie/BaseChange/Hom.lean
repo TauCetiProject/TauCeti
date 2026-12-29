@@ -60,8 +60,8 @@ complex Lie algebra.
 * `LieAlgebra.ExtendScalars.map_map`: these extensions compose.
 * `LieAlgebra.ExtendScalars.isNilpotent_ad_smul_map`: a change of coefficients preserves
   `ad`-nilpotent elements, and so do scalar multiples.
-* `LieHom.extendScalars_map_apply`: with fixed coefficients, `LieAlgebra.ExtendScalars.map` acts by
-  `LinearMap.baseChange`.
+* `LieHom.extendScalars_map_algHomId_eq_baseChange`: with fixed coefficients,
+  `LieAlgebra.ExtendScalars.map` acts by `LinearMap.baseChange`.
 * `LieHom.baseChange_id` and `LieHom.baseChange_comp`: extension of scalars is functorial, and so
   is its version `LieEquiv.baseChange_refl`, `LieEquiv.baseChange_trans` for isomorphisms.
 * `LieHom.baseChange_surjective`: extension of scalars preserves surjectivity.
@@ -161,7 +161,7 @@ variable (A : Type v) [CommRing A] [Algebra R A] (f : L →ₗ⁅R⁆ L')
 /-- Mathlib's `LieAlgebra.ExtendScalars.map (AlgHom.id R A) f` and `LinearMap.baseChange A f` have
 the same underlying function.  Recording the identification explicitly is what lets
 `LieHom.baseChange` inherit Mathlib's proof that the former respects brackets. -/
-theorem extendScalars_map_apply (x : A ⊗[R] L) :
+theorem extendScalars_map_algHomId_eq_baseChange (x : A ⊗[R] L) :
     LieAlgebra.ExtendScalars.map (AlgHom.id R A) f x =
       LinearMap.baseChange A (f : L →ₗ[R] L') x := by
   induction x with
@@ -177,7 +177,8 @@ Its underlying map is `LinearMap.baseChange`, so it agrees with
 def baseChange : A ⊗[R] L →ₗ⁅A⁆ A ⊗[R] L' where
   __ := LinearMap.baseChange A (f : L →ₗ[R] L')
   map_lie' {x y} := by
-    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, ← extendScalars_map_apply]
+    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom,
+      ← extendScalars_map_algHomId_eq_baseChange]
     exact (LieAlgebra.ExtendScalars.map (AlgHom.id R A) f).map_lie x y
 
 @[simp]
