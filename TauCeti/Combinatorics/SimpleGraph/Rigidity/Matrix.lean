@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
-public import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.LinearIndependent.Basic
 
 /-!
 # The rigidity matrix of a framework
@@ -42,7 +42,7 @@ edge `uv`.
 
 public section
 
-open Matrix Set
+open Matrix Set TauCeti
 open scoped InnerProductSpace
 
 namespace SimpleGraph
@@ -133,12 +133,7 @@ theorem Hom.linearIndepOn_rigidityMatrix_image_iff (f : G →g H) (hf : Function
   have hinj : Function.Injective f.mapEdgeSet := Hom.mapEdgeSet.injective f hf
   have hg : Function.Injective (Prod.map f id : V × Fin d → W × Fin d) :=
     hf.prodMap Function.injective_id
-  -- Restricting to the columns of the image of `f` sends the rows of `H` to the rows of `G`.
-  have hres : LinearMap.funLeft ℝ ℝ (Prod.map f id) ∘ (H.rigidityMatrix q).row ∘ f.mapEdgeSet =
-      (G.rigidityMatrix (q ∘ f)).row := by
-    ext e ⟨w, k⟩
-    exact f.rigidityMatrix_mapEdgeSet_apply hf q e w k
-  -- The other columns are zero, so extending by zero sends them back.
+  -- The row of `f e` is the extension by zero of the row of `e` to the columns of `H`.
   have hext : Function.ExtendByZero.linearMap ℝ ℝ (Prod.map f id) ∘ (G.rigidityMatrix (q ∘ f)).row =
       (H.rigidityMatrix q).row ∘ f.mapEdgeSet := by
     ext e ⟨w, k⟩
@@ -150,9 +145,7 @@ theorem Hom.linearIndepOn_rigidityMatrix_image_iff (f : G →g H) (hf : Function
       have hmem : w ∉ (f.mapEdgeSet e : Sym2 W) := fun hmem ↦
         hw ((Sym2.mem_map.1 hmem).imp fun _ ↦ And.right)
       exact (rigidityMatrix_apply_of_notMem hmem k).symm
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · exact .of_comp (Function.ExtendByZero.linearMap ℝ ℝ (Prod.map f id))
-      (hext ▸ h.comp_of_image hinj.injOn)
-  · exact .image_of_comp _ _ (.of_comp (LinearMap.funLeft ℝ ℝ (Prod.map f id)) (hres ▸ h))
+  rw [linearIndepOn_image_iff _ hinj.injOn, ← hext]
+  exact LinearMap.linearIndepOn_iff_of_injOn _ (Function.extend_injective hg _).injOn
 
 end SimpleGraph

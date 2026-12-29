@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import TauCeti.LinearAlgebra.Matrix.Rank
-import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
 
 /-!
 # Matrices of polynomials at an algebraically independent point
@@ -50,20 +50,12 @@ whose coordinates are algebraically independent over `R`. -/
 theorem linearIndepOn_row_map_aeval [IsDomain K] [Nontrivial L] (hx : AlgebraicIndependent R x)
     {y : σ → L} (h : LinearIndepOn L (P.map (aeval y)).row s) :
     LinearIndepOn K (P.map (aeval x)).row s := by
-  classical
-  refine linearIndepOn_of_finite s fun t hts ht ↦ ?_
-  have := ht.fintype
-  -- Finitely many rows independent at `y` have a minor which is nonzero at `y`.
-  obtain ⟨e, he⟩ := (h.mono hts).linearIndependent.exists_det_submatrix_ne_zero
-    (A := (P.map (aeval y)).submatrix ((↑) : t → m) id)
-  rw [Matrix.submatrix_submatrix, Function.comp_id, Function.id_comp] at he
-  -- That minor is a nonzero polynomial, so it is nonzero at `x`.
-  have hP : (P.submatrix ((↑) : t → m) e).det ≠ 0 :=
-    Matrix.det_submatrix_ne_zero_of_map (aeval y).toRingHom he
-  have hdet : ((P.map (aeval x)).submatrix ((↑) : t → m) e).det ≠ 0 :=
-    (Matrix.det_submatrix_map_ne_zero_iff (f := (aeval (R := R) x).toRingHom)
-      (algebraicIndependent_iff_injective_aeval.1 hx)).2 hP
-  exact .of_comp (LinearMap.funLeft K K e) (Matrix.linearIndependent_rows_of_det_ne_zero hdet)
+  -- The kernel of evaluation at `x` is zero, so it lies in the kernel of evaluation at `y`.
+  have hker : RingHom.ker (aeval (R := R) x).toRingHom ≤ RingHom.ker (aeval (R := R) y).toRingHom :=
+    fun q hq ↦ by
+      rw [hx.eq_zero_of_aeval_eq_zero q hq]
+      exact zero_mem _
+  exact LinearIndependent.map_of_ker_le hker (v := fun (i : s) j ↦ P i j) h.linearIndependent
 
 /-- The linearly independent sets of rows of a matrix of polynomials over `R` are the same at any
 two points of domains whose coordinates are algebraically independent over `R`. -/

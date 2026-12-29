@@ -13,6 +13,7 @@ public import TauCeti.Combinatorics.Matroid.Linear.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Rigidity.Matrix
 import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.Combinatorics.Matroid.Linear.CompleteGraph
+import TauCeti.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank.AlgebraicIndependent
 import TauCeti.Topology.Algebra.MvPolynomial.AlgebraicIndependent
 
@@ -191,8 +192,7 @@ theorem linearIndepOn_rigidityMatrix_one_iff {p : V → EuclideanSpace ℝ (Fin 
     ← linearIndepOn_completeGraphVector_iff (K := ℝ)]
   have htinj : Function.Injective t := fun e e' h ↦ Subtype.ext (by rw [← ht, ← ht, h])
   exact (LinearIndependent.units_smul_iff (fun e : F ↦ completeGraphVector ℝ V (t e))
-    fun e : F ↦ Units.mk0 _ (hc e)).trans
-      ⟨fun h ↦ LinearIndepOn.image_of_comp t _ h, fun h ↦ h.comp_of_image htinj.injOn⟩
+    fun e : F ↦ Units.mk0 _ (hc e)).trans (linearIndepOn_image_iff _ htinj.injOn).symm
 
 end Matrix
 
