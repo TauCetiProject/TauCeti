@@ -557,6 +557,20 @@ theorem riemannianVolume_eq_setLIntegral_relativeVolumeDensity (S : Set M) :
     preimage_preimage]
 
 variable (g g') in
+/-- Metrics with the same pointwise inner products induce the same volume measure on `M`. -/
+theorem map_riemannianVolume_eq_of_inner_eq [MeasurableSpace M] [BorelSpace M]
+    (h : ∀ x, g.inner x = g'.inner x) :
+    (riemannianVolume I (WithMetric g)).map WithMetric.ofWithMetric =
+      (riemannianVolume I (WithMetric g')).map WithMetric.ofWithMetric := by
+  ext A hA
+  have hJ (x : M) : g'.relativeVolumeDensity g x = 1 :=
+    (g'.relativeVolumeDensity_congr g rfl (h x)).trans (g'.relativeVolumeDensity_self x)
+  rw [Measure.map_apply WithMetric.continuous_ofWithMetric.measurable hA,
+    Measure.map_apply WithMetric.continuous_ofWithMetric.measurable hA,
+    g'.riemannianVolume_eq_setLIntegral_relativeVolumeDensity g A]
+  simp only [hJ, ENNReal.ofReal_one, lintegral_const, Measure.restrict_apply_univ, one_mul]
+
+variable (g g') in
 /-- The real volume of any set for the metric `g'` is the integral of its relative volume density
 over the set for the reference metric `g`. -/
 theorem riemannianVolume_real_eq_setIntegral_relativeVolumeDensity (S : Set M) :

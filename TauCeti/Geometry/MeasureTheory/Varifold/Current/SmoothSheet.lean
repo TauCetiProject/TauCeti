@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.Distribution.TestFunction.Pullback
 public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.ImmersedSheet
-import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.LocalInjectivity
+import TauCeti.Analysis.Calculus.ContDiff.TimeReparametrization
 import TauCeti.Analysis.Distribution.Rectifiable.SmoothSheetMass
 import TauCeti.Geometry.Manifold.Immersion.Family
 import TauCeti.Geometry.Manifold.IsManifold.Basic
@@ -178,39 +178,6 @@ private theorem hasDerivAt_mass_zsmul_of_smoothSheet_firstVariation_of_forall_in
         (.of_forall (congrFun hvel)) hs.isClosed hΦoff hx]
   exact (h.add_const (M t₀)).congr_of_eventuallyEq heq
 
-private theorem exists_contDiff_two_mapsTo_nhds_eventuallyEq_id {t₀ : ℝ} {U : Set ℝ}
-    (hU : U ∈ 𝓝 t₀) :
-    ∃ ρ : ℝ → ℝ, ContDiff ℝ 2 ρ ∧ MapsTo ρ univ U ∧ ρ =ᶠ[𝓝 t₀] id := by
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 hU
-  let b : ContDiffBump t₀ := ⟨r / 2, r, half_pos hr, half_lt_self hr⟩
-  let ρ (t : ℝ) := t₀ + b t * (t - t₀)
-  refine ⟨ρ, contDiff_const.add (b.contDiff.mul (contDiff_id.sub contDiff_const)), ?_, ?_⟩
-  · intro t _
-    apply hball
-    by_cases ht : t ∈ ball t₀ r
-    · rw [mem_ball, Real.dist_eq, show ρ t - t₀ = b t * (t - t₀) by dsimp [ρ]; ring,
-        abs_mul, abs_of_nonneg b.nonneg]
-      exact (mul_le_of_le_one_left (abs_nonneg _) b.le_one).trans_lt (by
-        simpa only [mem_ball, Real.dist_eq] using ht)
-    · have hzero := b.zero_of_le_dist (not_lt.1 (mt mem_ball.2 ht))
-      simpa only [ρ, hzero, zero_mul, add_zero] using mem_ball_self hr
-  · filter_upwards [b.eventuallyEq_one] with t ht
-    simp only [ρ, ht, Pi.one_apply, one_mul, id_eq, add_sub_cancel]
-
-private theorem map_riemannianVolume_eq_of_inner_eq {n m : ℕ∞ω}
-    (g : ContMDiffRiemannianMetric 𝓘D n D (fun x : D ↦ TangentSpace 𝓘D x))
-    (g' : ContMDiffRiemannianMetric 𝓘D m D (fun x : D ↦ TangentSpace 𝓘D x))
-    (h : ∀ x, g.inner x = g'.inner x) :
-    (riemannianVolume 𝓘D (WithMetric g)).map WithMetric.ofWithMetric =
-      (riemannianVolume 𝓘D (WithMetric g')).map WithMetric.ofWithMetric := by
-  ext A hA
-  have hJ (x : D) : g'.relativeVolumeDensity g x = 1 :=
-    (g'.relativeVolumeDensity_congr g rfl (h x)).trans (g'.relativeVolumeDensity_self x)
-  rw [Measure.map_apply WithMetric.continuous_ofWithMetric.measurable hA,
-    Measure.map_apply WithMetric.continuous_ofWithMetric.measurable hA,
-    g'.riemannianVolume_eq_setLIntegral_relativeVolumeDensity g A]
-  simp only [hJ, ENNReal.ofReal_one, lintegral_const, Measure.restrict_apply_univ, one_mul]
-
 /-- For a jointly smooth family whose base sheet is an immersion, the derivative of the mass
 with integer multiplicity `q` is the first variation of the base sheet with multiplicity `|q|`. -/
 theorem hasDerivAt_mass_zsmul_of_smoothSheet_firstVariation
@@ -237,13 +204,15 @@ theorem hasDerivAt_mass_zsmul_of_smoothSheet_firstVariation
   have hDnear := eventually_forall_injective_mfderiv_of_isCompact_of_eventually_eq
     (F := Φ) (fun x _ ↦ hΦ (t₀, x)) (hn.trans le_self_add)
     hD hs hs.isClosed hΦoff
-  obtain ⟨ρ, hρ, hρU, hρeq⟩ := exists_contDiff_two_mapsTo_nhds_eventuallyEq_id hDnear
+  obtain ⟨ρ, hρ, hρU, hρeq⟩ :=
+    exists_contDiff_timeMap_of_mem_interior (mem_interior_iff_mem_nhds.2 hDnear)
   have hρ₀ : ρ t₀ = t₀ := hρeq.self_of_nhds
+  have hρ₂ : ContDiff ℝ 2 ρ := hρ.of_le (by simp)
   have hΦ₂ := hΦ.of_le (add_le_add_left hn 1)
   have hΦρ : ContMDiff (𝓘(ℝ).prod 𝓘D) 𝓘V ((1 : ℕ∞ω) + 1) (uncurry fun t ↦ Φ (ρ t)) := by
     rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod, contMDiff_iff_contDiff] at hΦ₂ ⊢
-    exact hΦ₂.comp ((hρ.comp contDiff_fst).prodMk contDiff_snd)
-  have hDρ (t : ℝ) : ∀ x, Injective (mfderiv 𝓘D 𝓘V (Φ (ρ t)) x) := hρU (mem_univ t)
+    exact hΦ₂.comp ((hρ₂.comp contDiff_fst).prodMk contDiff_snd)
+  have hDρ (t : ℝ) : ∀ x, Injective (mfderiv 𝓘D 𝓘V (Φ (ρ t)) x) := hρU t
   have hΦρoff : ∀ᶠ t in 𝓝 t₀, ∀ x ∉ s, Φ (ρ t) x = Φ (ρ t₀) x := by
     filter_upwards [hρeq, hΦoff] with t ht htΦ
     simpa only [ht, id_eq, hρ₀] using htΦ
@@ -251,16 +220,12 @@ theorem hasDerivAt_mass_zsmul_of_smoothSheet_firstVariation
     funext x
     have heq : (fun t ↦ Φ (ρ t) x) =ᶠ[𝓝 t₀] fun t ↦ Φ t x :=
       hρeq.mono fun t ht ↦ congrArg (fun u ↦ Φ u x) ht
-    have hv := congrFun hvel x
-    simp only [familyVariationField_apply, curveVelocity_apply] at hv ⊢
-    rw [heq.mfderiv_eq]
-    change tangentSpaceCast 𝓘V (Φ t₀ x) (Φ (ρ t₀) x)
-      (mfderiv 𝓘(ℝ) 𝓘V (fun t ↦ Φ t x) t₀ (1 : ℝ)) = _
+    rw [familyVariationField_eq_of_eventuallyEq heq, congrFun hvel x]
     have hcast (a : ℝ) (ha : a = t₀) :
         tangentSpaceCast 𝓘V (Φ t₀ x) (Φ a x) (X (Φ t₀ x)) = X (Φ a x) := by
       subst a
       exact tangentSpaceCast_self _
-    exact (congrArg (tangentSpaceCast 𝓘V (Φ t₀ x) (Φ (ρ t₀) x)) hv).trans (hcast (ρ t₀) hρ₀)
+    exact hcast (ρ t₀) hρ₀
   have h := hasDerivAt_mass_zsmul_of_smoothSheet_firstVariation_of_forall_injective
     (S := S ∘ ρ) hs (fun t ↦ hS (ρ t)) (g.ofLE hn) le_rfl
     (by simpa only [ContMDiffRiemannianMetric.ofLE_inner] using hg)
@@ -278,7 +243,7 @@ theorem hasDerivAt_mass_zsmul_of_smoothSheet_firstVariation
         grassmannBundle.immersionMeasure 𝓘D 𝓘V hD (μ.restrict s) q.natAbs := by
     subst a
     intro gₐ μₐ
-    have hμ : μₐ = μ := map_riemannianVolume_eq_of_inner_eq gₐ g₀ fun x ↦ by
+    have hμ : μₐ = μ := gₐ.map_riemannianVolume_eq_of_inner_eq g₀ fun x ↦ by
       ext v w
       simp only [gₐ, g₀, ContMDiffRiemannianMetric.pullback_inner,
         ContMDiffRiemannianMetric.ofLE_inner]

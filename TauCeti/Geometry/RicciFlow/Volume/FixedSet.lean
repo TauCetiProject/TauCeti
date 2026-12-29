@@ -103,13 +103,13 @@ volume between any two ordered times in a convex time set. -/
 theorem IsRicciFlowOn.riemannianVolume_real_sub_mul_le_of_setIntegral_scalarCurvature_le
     (hflow : IsRicciFlowOn g J) (hJ : Convex ℝ J) {a b : ℝ}
     (ha : a ∈ J) (hb : b ∈ J) (hab : a ≤ b)
-    (hS : MeasurableSet S) (hK : IsCompact K) (hSK : S ⊆ K) {P : ℝ}
+    (hK : IsCompact K) (hSK : S ⊆ K) {P : ℝ}
     (hP : ∀ t ∈ interior J, (∫ x in WithMetric.ofWithMetric ⁻¹' S,
       (g t).scalarCurvature x.ofWithMetric ∂riemannianVolume I (WithMetric (g t))) ≤ P) :
     (riemannianVolume I (WithMetric (g a))).real (WithMetric.ofWithMetric ⁻¹' S) - P * (b - a) ≤
       (riemannianVolume I (WithMetric (g b))).real (WithMetric.ofWithMetric ⁻¹' S) := by
   have hcont := hflow.isSmoothMetricFamilyOn.continuousOn_riemannianVolume_real
-    hS hK hK.isClosed.measurableSet hSK
+    hK hK.isClosed.measurableSet hSK
   have hd (t : ℝ) (ht : t ∈ interior J) :=
     hflow.hasDerivAt_riemannianVolume_real ht hK hSK
   have h := hJ.mul_sub_le_image_sub_of_le_deriv (C := -P) hcont
@@ -120,7 +120,7 @@ theorem IsRicciFlowOn.riemannianVolume_real_sub_mul_le_of_setIntegral_scalarCurv
 /-- Nonnegative integrated scalar curvature at interior times makes fixed-set volume
 nonincreasing on a convex time set. -/
 theorem IsRicciFlowOn.antitoneOn_riemannianVolume_real_of_setIntegral_scalarCurvature_nonneg
-    (hflow : IsRicciFlowOn g J) (hJ : Convex ℝ J) (hS : MeasurableSet S)
+    (hflow : IsRicciFlowOn g J) (hJ : Convex ℝ J)
     (hK : IsCompact K) (hSK : S ⊆ K)
     (hR : ∀ t ∈ interior J, 0 ≤ ∫ x in WithMetric.ofWithMetric ⁻¹' S,
       (g t).scalarCurvature x.ofWithMetric ∂riemannianVolume I (WithMetric (g t))) :
@@ -128,7 +128,7 @@ theorem IsRicciFlowOn.antitoneOn_riemannianVolume_real_of_setIntegral_scalarCurv
       (WithMetric.ofWithMetric ⁻¹' S)) J := by
   apply antitoneOn_of_deriv_nonpos hJ
     (hflow.isSmoothMetricFamilyOn.continuousOn_riemannianVolume_real
-      hS hK hK.isClosed.measurableSet hSK)
+      hK hK.isClosed.measurableSet hSK)
   · intro s hs
     exact (hflow.hasDerivAt_riemannianVolume_real hs hK hSK).differentiableAt
       |>.differentiableWithinAt
