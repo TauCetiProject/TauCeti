@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
+public import TauCeti.Analysis.SpecialFunctions.Airy.Coefficients
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Ei
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.SpecialFunctions.ExpIntegral.LargeArgument
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LargeArgument
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.RemainderBounds
@@ -20,11 +22,15 @@ As `z → ∞` in `|ph z| ≤ 3π/2 − δ`, `E₁(z) ∼ (e^{−z}/z) ∑ (−1
 bounds for the remainder after `n` terms, that is, after the terms with `k < n`. Relative to the
 first neglected term, `n!/|z|ⁿ` in the normalization by `z e^z` or `x e^{−x}`, the remainder is
 
-* at most `1` times that term for `E₁` when `Re z ≥ 0`, and of the same sign for `z > 0`;
+* at most `1` times that term for `E₁` when `Re z ≥ 0`; on the positive axis `z = x > 0` it lies
+  between `0` and the signed term `(−1)ⁿ n!/xⁿ`;
 * at most `|z| / |Im z| = csc |ph z|` times that term for `E₁` when `z` is not real, which is the
   bound used in the left half-plane;
 * at most `1 + χ(n + 1)` times that term for `Ei` when `x > 0`, with
-  `χ(ν) = √π Γ(ν/2 + 1) / Γ(ν/2 + ½)` (DLMF 9.7.3).
+  `χ(ν) = √π Γ(ν/2 + 1) / Γ(ν/2 + ½)` (`Real.airyChi`, DLMF 9.7.3).
+
+The two bounds for `E₁` concern the principal sheet `|ph z| < π`, on which `TauCeti.expIntegralE 1`
+is the exponential integral; only the expansion itself is stated on the logarithmic plane.
 
 The function `Ei` is, up to sign, the real part of `E₁` on the banks of the cut, where the bound
 `csc |ph z|` is infinite. There the first neglected term alone is not a bound: at `n = 0` it is `1`,
@@ -73,23 +79,13 @@ theorem hasAsymptoticExpansion_expIntegralELog_one {δ : ℝ} (hδ : 0 < δ) :
   (hasAsymptoticExpansion_expIntegralELog 1 hδ).congr_coeff fun k => by
     rw [ascPochhammer_eval_one]
 
-/-- `(−1)(−2)⋯(−k) = (−1)^k k!`, the coefficient of the expansion of `Γ(0, z)`. -/
-private theorem descPochhammer_eval_zero_sub_one (R : Type*) [Ring R] (k : ℕ) :
-    (descPochhammer R k).eval (0 - 1) = (-1) ^ k * (k ! : R) := by
-  rw [zero_sub, descPochhammer_eval_neg, ascPochhammer_eval_one]
-
 /-- The remainder of the expansion of `Γ(0, z)` is that of `E₁`. -/
 private theorem cpow_mul_exp_mul_upperIncompleteGamma_zero_sub_sum (z : ℂ) (n : ℕ) :
     z ^ (1 - (0 : ℝ) : ℂ) * cexp z * upperIncompleteGamma (0 : ℝ) z -
         ∑ k ∈ range n, (z ^ k)⁻¹ * (descPochhammer ℂ k).eval ((0 : ℝ) - 1 : ℂ) =
       z * cexp z * expIntegralE 1 z - ∑ k ∈ range n, (-1) ^ k * (k ! : ℂ) / z ^ k := by
-  simp_rw [ofReal_zero, descPochhammer_eval_zero_sub_one, inv_mul_eq_div, sub_zero, cpow_one,
+  simp_rw [ofReal_zero, zero_sub, descPochhammer_eval_neg_one, inv_mul_eq_div, sub_zero, cpow_one,
     expIntegralE_one_left]
-
-/-- The first neglected term of the expansion of `Γ(0, z)`. -/
-private theorem abs_descPochhammer_eval_zero_sub_one (n : ℕ) :
-    |(descPochhammer ℝ n).eval (0 - 1)| = n ! := by
-  rw [descPochhammer_eval_zero_sub_one, abs_mul, abs_neg_one_pow, one_mul, Nat.abs_cast]
 
 /-- **The remainder of 6.12.1 for `|ph z| ≤ π/2`** (DLMF §6.12(i)): for `z ≠ 0` with `Re z ≥ 0`, the
 remainder of the expansion of `z e^z E₁(z)` after `n` terms is at most the first neglected term
@@ -100,8 +96,8 @@ theorem norm_mul_exp_mul_expIntegralE_one_sub_sum_le {z : ℂ} (hz : z ≠ 0) (h
       n ! / ‖z‖ ^ n := by
   have h := norm_cpow_mul_exp_mul_upperIncompleteGamma_sub_sum_le (a := 0) (n := n)
     (by linarith [n.cast_nonneg (α := ℝ)]) hz hre
-  rwa [cpow_mul_exp_mul_upperIncompleteGamma_zero_sub_sum,
-    abs_descPochhammer_eval_zero_sub_one] at h
+  rwa [cpow_mul_exp_mul_upperIncompleteGamma_zero_sub_sum, zero_sub,
+    abs_descPochhammer_eval_neg_one] at h
 
 /-- **The remainder of 6.12.1 off the real axis** (DLMF §6.12(i)): for `Im z ≠ 0`, the remainder of
 the expansion of `z e^z E₁(z)` after `n` terms is at most `|z| / |Im z| = csc |ph z|` times the
@@ -113,8 +109,8 @@ theorem norm_mul_exp_mul_expIntegralE_one_sub_sum_le_norm_div_abs_im_mul {z : �
       ‖z‖ / |z.im| * (n ! / ‖z‖ ^ n) := by
   have h := norm_cpow_mul_exp_mul_upperIncompleteGamma_sub_sum_le_norm_div_abs_im_mul (a := 0)
     (n := n) (by linarith [n.cast_nonneg (α := ℝ)]) hz
-  rwa [cpow_mul_exp_mul_upperIncompleteGamma_zero_sub_sum,
-    abs_descPochhammer_eval_zero_sub_one] at h
+  rwa [cpow_mul_exp_mul_upperIncompleteGamma_zero_sub_sum, zero_sub,
+    abs_descPochhammer_eval_neg_one] at h
 
 /-- **The remainder of 6.12.1 on the positive axis** (DLMF §6.12(i)): for `x > 0`, the remainder of
 the expansion of `x eˣ E₁(x)` after `n` terms lies between `0` and the first neglected term
@@ -124,7 +120,7 @@ theorem mul_exp_mul_re_expIntegralE_one_sub_sum_mem_uIcc {x : ℝ} (hx : 0 < x) 
       Set.uIcc 0 ((-1) ^ n * (n ! : ℝ) / x ^ n) := by
   have h := exp_mul_rpow_mul_upperIncompleteGamma_ofReal_re_sub_sum_mem_uIcc (a := 0) hx (n := n)
     (by linarith [n.cast_nonneg (α := ℝ)])
-  simp_rw [descPochhammer_eval_zero_sub_one, sub_zero, Real.rpow_one, ofReal_zero,
+  simp_rw [zero_sub, descPochhammer_eval_neg_one, sub_zero, Real.rpow_one, ofReal_zero,
     ← expIntegralE_one_left] at h
   rwa [mul_comm x]
 
@@ -134,11 +130,10 @@ namespace Real
 
 /-- **The remainder of 6.12.2** (DLMF §6.12(i)): for `x > 0`, the remainder of the expansion of
 `x e^{−x} Ei(x)` after `n` terms is at most `1 + χ(n + 1)` times the first neglected term `n!/xⁿ`,
-with `χ(ν) = √π Γ(ν/2 + 1) / Γ(ν/2 + ½)`. -/
+with `χ = Real.airyChi`. -/
 theorem abs_mul_exp_neg_mul_expIntegralEi_sub_sum_le {x : ℝ} (hx : 0 < x) (n : ℕ) :
     |x * Real.exp (-x) * expIntegralEi x - ∑ k ∈ range n, (k ! : ℝ) / x ^ k| ≤
-      (1 + √π * Real.Gamma ((n + 1) / 2 + 1) / Real.Gamma ((n + 1) / 2 + 1 / 2)) *
-        (n ! / x ^ n) := by
+      (1 + Real.airyChi (n + 1)) * (n ! / x ^ n) := by
   -- the upper bank of the cut, where `E₁ = −Ei(x) − πi`
   set w : ℂ := Real.log x + π * I
   have hw : cexp w = -x := by
@@ -149,11 +144,10 @@ theorem abs_mul_exp_neg_mul_expIntegralEi_sub_sum_le {x : ℝ} (hx : 0 < x) (n :
     (by linarith [n.cast_nonneg (α := ℝ)]) (w := w) (by rw [him, abs_of_pos Real.pi_pos])
   have hterm (k : ℕ) : cexp (-(k * w)) * (descPochhammer ℂ k).eval ((0 : ℝ) - 1 : ℂ) =
       ((k ! / x ^ k : ℝ) : ℂ) := by
-    have hsign : (-1 : ℂ) ^ k * (-1) ^ k = 1 := by rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
-    rw [ofReal_zero, descPochhammer_eval_zero_sub_one, Complex.exp_neg, exp_natCast_mul, hw,
-      neg_pow, mul_inv, ← inv_pow, inv_neg_one]
+    rw [ofReal_zero, zero_sub, descPochhammer_eval_neg_one, Complex.exp_neg, exp_natCast_mul, hw,
+      neg_pow, mul_inv, inv_neg_one_pow]
     push_cast
-    linear_combination (k ! / (x : ℂ) ^ k) * hsign
+    linear_combination (k ! / (x : ℂ) ^ k) * neg_one_pow_mul_neg_one_pow (α := ℂ) k
   have hexp : Real.exp (-(n * w.re)) = (x ^ n)⁻¹ := by
     rw [hre, Real.exp_neg, Real.exp_natCast_mul, Real.exp_log hx]
   have hfun : cexp ((1 - (0 : ℝ)) * w + cexp w) * upperIncompleteGammaLog (0 : ℝ) w =
@@ -162,7 +156,7 @@ theorem abs_mul_exp_neg_mul_expIntegralEi_sub_sum_le {x : ℝ} (hx : 0 < x) (n :
       expIntegralELog_one_log_add_pi_mul_I hx, Complex.exp_add, hw]
     push_cast
     ring
-  simp_rw [hterm, hfun, abs_descPochhammer_eval_zero_sub_one, hexp, sub_zero,
+  simp_rw [hterm, hfun, zero_sub, abs_descPochhammer_eval_neg_one, hexp, sub_zero,
     ← div_eq_mul_inv, ← ofReal_sum] at h
   simpa only [sub_re, add_re, mul_I_re, ofReal_re, ofReal_im, neg_zero, add_zero] using
     (abs_re_le_norm _).trans h
@@ -171,8 +165,7 @@ theorem abs_mul_exp_neg_mul_expIntegralEi_sub_sum_le {x : ℝ} (hx : 0 < x) (n :
 theorem hasAsymptoticExpansion_expIntegralEi :
     HasAsymptoticExpansion atTop (fun k x => (x ^ k)⁻¹) (fun k => (k ! : ℝ))
       (fun x => x * Real.exp (-x) * expIntegralEi x) := by
-  refine .of_isBigO fun n => .of_bound
-    ((1 + √π * Real.Gamma ((n + 1) / 2 + 1) / Real.Gamma ((n + 1) / 2 + 1 / 2)) * n !) ?_
+  refine .of_isBigO fun n => .of_bound ((1 + Real.airyChi (n + 1)) * n !) ?_
   filter_upwards [eventually_gt_atTop 0] with x hx
   simp_rw [smul_eq_mul, inv_mul_eq_div]
   rw [Real.norm_eq_abs, Real.norm_of_nonneg (by positivity), mul_assoc _ (n ! : ℝ),
@@ -183,11 +176,10 @@ theorem hasAsymptoticExpansion_expIntegralEi :
 
 /-- **The remainder of the expansion of `li`**: for `x > 1`, the remainder of the expansion of
 `(ln x / x) li(x)` after `n` terms is at most `1 + χ(n + 1)` times the first neglected term
-`n!/(ln x)ⁿ`, with `χ(ν) = √π Γ(ν/2 + 1) / Γ(ν/2 + ½)`. -/
+`n!/(ln x)ⁿ`, with `χ = Real.airyChi`. -/
 theorem abs_log_div_mul_li_sub_sum_le {x : ℝ} (hx : 1 < x) (n : ℕ) :
     |Real.log x / x * li x - ∑ k ∈ range n, (k ! : ℝ) / Real.log x ^ k| ≤
-      (1 + √π * Real.Gamma ((n + 1) / 2 + 1) / Real.Gamma ((n + 1) / 2 + 1 / 2)) *
-        (n ! / Real.log x ^ n) := by
+      (1 + Real.airyChi (n + 1)) * (n ! / Real.log x ^ n) := by
   have h := abs_mul_exp_neg_mul_expIntegralEi_sub_sum_le (Real.log_pos hx) n
   rwa [Real.exp_neg, Real.exp_log (by linarith), ← li_eq_expIntegralEi_log,
     ← div_eq_mul_inv] at h

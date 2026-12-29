@@ -103,8 +103,9 @@ theorem exp_mul_upperIncompleteGammaLog_natCast_add_one (n : ℕ) (w : ℂ) :
   rw [← h]
   ring_nf
 
-/-- **DLMF 8.11.1** on the principal sheet: with `u_k = (a − 1)(a − 2)⋯(a − k)`, for every `a` and
-`n` and for `z ∈ slitPlane`,
+/-- **The remainder of the large-argument expansion of `Γ(a, z)`** (DLMF 8.11.2) on the principal
+sheet. With the coefficients `u_k = (a − 1)(a − 2)⋯(a − k)` of DLMF 8.11.1, for every `a` and `n`
+and for `z ∈ slitPlane`,
 `z^{1−a} e^z Γ(a, z) = ∑_{k<n} u_k z^{−k} + u_n z^{−n} (z^{1−(a−n)} e^z Γ(a − n, z))`. -/
 theorem cpow_mul_exp_mul_upperIncompleteGamma_eq_sum_add (a : ℂ) {z : ℂ} (hz : z ∈ slitPlane)
     (n : ℕ) :
