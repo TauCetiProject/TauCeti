@@ -9,17 +9,19 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.NewtonSlopes
 
 /-!
-# Basic classes of monomial matrices
+# Newton slopes of monomial matrices
 
 Let `σ` be an endomorphism of a field `L` and let `π ≠ 0` be an element of `L` fixed by `σ`. An
 element `w` of `ℤ ^ ι ⋊ Perm ι` has a monomial lift to `GL_ι(L)`
 (`TauCeti.GeneralLinear.iwahoriWeylLift`), for which the translation by `x` is the diagonal matrix
 with entries `π ^ (-x i)`. The lift is fixed by `σ`, so its twisted norms are its powers. This file
-shows that its `σ`-conjugacy class is basic if a nonzero power of `w` is the translation by a
-constant vector.
+computes the Newton slopes of its `σ`-conjugacy class from a nonzero power of `w` which is a
+translation.
 
 ## Main results
 
+* `MonoidHom.TwistedConjClasses.hasNewtonSlopes_mk_iwahoriWeylLift_of_pow_eq_inl`: if `w ^ m` is the
+  translation by `x`, the class of the lift of `w` has the Newton slopes `-x i / m`.
 * `MonoidHom.TwistedConjClasses.isBasic_mk_iwahoriWeylLift`: if a nonzero power of `w` is the
   translation by a constant vector, the class of the lift of `w` is basic.
 
@@ -35,21 +37,28 @@ open Equiv Matrix TauCeti TauCeti.GeneralLinear
 
 namespace MonoidHom.TwistedConjClasses
 
-variable {L : Type*} [Field L] {σ : L →+* L} {π : L} {u : Lˣ}
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {L : Type*} [Field L] {σ : L →+* L} {π : L}
+  {u : Lˣ} {w : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι} {m : ℕ}
 
-/-- If a nonzero power of `w` is the translation by a constant vector, the class of the lift of `w`
-for a unit `π` fixed by `σ` is basic. -/
-theorem isBasic_mk_iwahoriWeylLift {ι : Type*} [Fintype ι] [DecidableEq ι] (hu : (u : L) = π)
-    (hπ : σ π = π) {w : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι} {m : ℕ}
-    (hm : m ≠ 0) {d : ℤ} (h : w ^ m = SemidirectProduct.inl fun _ ↦ .ofAdd d) :
-    (mk (GeneralLinearGroup.map σ) (iwahoriWeylLift u w)).IsBasic π := by
+/-- If `m ≠ 0` and `w ^ m` is the translation by `x`, the class of the lift of `w` for a unit `π`
+fixed by `σ` has the Newton slopes `-x i / m`. -/
+theorem hasNewtonSlopes_mk_iwahoriWeylLift_of_pow_eq_inl (hu : (u : L) = π) (hπ : σ π = π)
+    (hm : m ≠ 0) {x : ι → Multiplicative ℤ} (h : w ^ m = SemidirectProduct.inl x) :
+    (mk (GeneralLinearGroup.map σ) (iwahoriWeylLift u w)).HasNewtonSlopes π
+      fun i ↦ ((-(x i).toAdd : ℤ) / m : ℚ) := by
   have hσ : GeneralLinearGroup.map σ (iwahoriWeylLift u w) = iwahoriWeylLift u w := by
     rw [map_iwahoriWeylLift]
     exact congrArg (iwahoriWeylLift · w) (Units.ext (by simp [hu, hπ]))
-  refine isBasic_iff.2 ⟨(-d : ℤ) / m,
-    hasNewtonSlopes_mk_of_twistedNorm_eq_diagonal (a := fun _ ↦ -d) hm ?_⟩
+  refine hasNewtonSlopes_mk_of_twistedNorm_eq_diagonal hm ?_
   rw [twistedNorm_eq_pow_of_apply_eq_self _ hσ, ← map_pow, h, iwahoriWeylLift_inl,
     GeneralLinearGroup.coe_diagonal_apply]
-  simp only [toAdd_ofAdd, Units.val_zpow_eq_zpow_val, hu]
+  simp only [Units.val_zpow_eq_zpow_val, hu]
+
+/-- If a nonzero power of `w` is the translation by a constant vector, the class of the lift of `w`
+for a unit `π` fixed by `σ` is basic. -/
+theorem isBasic_mk_iwahoriWeylLift (hu : (u : L) = π) (hπ : σ π = π) (hm : m ≠ 0) {d : ℤ}
+    (h : w ^ m = SemidirectProduct.inl fun _ ↦ .ofAdd d) :
+    (mk (GeneralLinearGroup.map σ) (iwahoriWeylLift u w)).IsBasic π :=
+  isBasic_iff.2 ⟨_, hasNewtonSlopes_mk_iwahoriWeylLift_of_pow_eq_inl hu hπ hm h⟩
 
 end MonoidHom.TwistedConjClasses
