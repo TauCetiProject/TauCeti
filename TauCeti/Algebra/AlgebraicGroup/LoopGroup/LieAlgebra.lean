@@ -121,7 +121,8 @@ theorem mem_range_mapValue_ofPowerSeriesAlg_iff
     x ∈ LinearMap.range (mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)) ↔
       ∀ h : H, ∀ n < 0, (Bialgebra.CounitAlgebra.algEquivSelf k H R⸨X⸩ (x h)).coeff n = 0 := by
   rw [mem_range_mapValue_iff HahnSeries.ofPowerSeries_injective]
-  exact forall_congr' fun h ↦ TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff
+  simp only [AlgHom.mem_range', HahnSeries.coe_ofPowerSeriesAlg,
+    TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff]
 
 /-- Restriction of tangent vectors from `R⟦t⟧` to `R⸨t⸩` commutes with change of coefficients along
 a `k`-algebra map `φ : R → S`. -/

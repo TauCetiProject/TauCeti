@@ -250,10 +250,9 @@ theorem mem_range_mapValueLinear_iff {f : B →ₗ[R] C} (hf : Function.Injectiv
         (Bialgebra.CounitAlgebra.algEquivSelf R A C).injective ?_⟩
       rw [Bialgebra.CounitAlgebra.algEquivSelf_mapLinear, AlgEquiv.apply_symm_apply, hb]
     let T : A →ₗ[R] Bialgebra.CounitAlgebra R A B :=
-      (LinearEquiv.ofInjective g hg).symm.toLinearMap.restrictScalars R ∘ₗ
-        d.toLinearMap.codRestrict ((LinearMap.range g).restrictScalars R) hdg
+      LinearMap.codRestrictOfInjective d.toLinearMap (g.restrictScalars R) hg hdg
     have hT (a : A) : g (T a) = d a :=
-      LinearEquiv.ofInjective_symm_apply g (h := hg) ⟨d a, hdg a⟩
+      LinearMap.codRestrictOfInjective_comp_apply d.toLinearMap (g.restrictScalars R) hg hdg a
     refine ⟨⟨T, hg ?_, fun a b ↦ hg ?_⟩, ext fun a ↦ ?_⟩
     · rw [hT, map_one_eq_zero, map_zero]
     · rw [hT, leibniz, map_add, LinearMap.map_smul, LinearMap.map_smul, hT, hT]
@@ -265,9 +264,10 @@ theorem mem_range_mapValueLinear_iff {f : B →ₗ[R] C} (hf : Function.Injectiv
 theorem mem_range_mapValue_iff {phi : B →ₐ[R] C} (hphi : Function.Injective phi)
     {d : Derivation R A (Bialgebra.CounitAlgebra R A C)} :
     d ∈ LinearMap.range (mapValue (A := A) phi) ↔
-      ∀ a, Bialgebra.CounitAlgebra.algEquivSelf R A C (d a) ∈ phi.range :=
-  mapValueLinear_toLinearMap (A := A) phi ▸
-    mem_range_mapValueLinear_iff (f := phi.toLinearMap) hphi
+      ∀ a, Bialgebra.CounitAlgebra.algEquivSelf R A C (d a) ∈ phi.range := by
+  simpa only [mapValueLinear_toLinearMap, LinearMap.mem_range, AlgHom.mem_range,
+    AlgHom.toLinearMap_apply] using
+    mem_range_mapValueLinear_iff (A := A) (f := phi.toLinearMap) hphi (d := d)
 
 open TrivSqZeroExt in
 /-- The counit coefficient of the constant dual-number lift of `e` is `e`. -/
