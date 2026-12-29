@@ -33,6 +33,8 @@ derivative `Lᵢ`.
 * `TauCeti.halfCoeff_mul_quantumDividedPower`: `cₘ(s θᵢ^(n))` is `s` if `m = n` and `0` otherwise,
   if `Rᵢ s = 0`.
 * `TauCeti.halfCoeff_sum_mul`: the coefficients are unique.
+* `TauCeti.halfCoeff_of_mem`, `TauCeti.halfCoeff_generator_self`: the coefficients of an element of
+  the kernel of `Rᵢ`, and of `θᵢ`.
 * `TauCeti.halfCoeff_mul_eq_sum`: `cₘ(x y) = ∑ₜ cₜ(x) cₘ(θᵢ^(t) y)`.
 * `TauCeti.halfCoeff_mul_quantumDividedPower_self`: `cₘ(x θᵢ^(s)) = [m choose s] cₘ₋ₛ(x)`.
 * `TauCeti.halfCoeff_halfScale`: `cₘ(Sₐ x) = aᵢᵐ • Sₐ(cₘ(x))` for the diagonal scaling `Sₐ`.
@@ -114,11 +116,32 @@ theorem halfCoeff_quantumDividedPower (m n : ℕ) :
 theorem halfCoeff_one (m : ℕ) : halfCoeff χ hχ i ht hgen m 1 = if m = 0 then 1 else 0 := by
   simpa using halfCoeff_quantumDividedPower ht hgen m 0
 
-/-- `c₀(s) = s` if `Rᵢ s = 0`. -/
+/-- If `Rᵢ s = 0`, then `cₘ(s)` is `s` for `m = 0` and `0` otherwise. -/
+theorem halfCoeff_of_mem {s : Half χ hχ} (hs : s ∈ halfRemoveRightKer χ hχ i) (m : ℕ) :
+    halfCoeff χ hχ i ht hgen m s = if m = 0 then s else 0 := by
+  simpa using halfCoeff_mul_quantumDividedPower ht hgen hs m 0
+
+/-- The coefficients of a coefficient: `cₘ(cₙ(x))` is `cₙ(x)` for `m = 0` and `0` otherwise. -/
 @[simp]
-theorem halfCoeff_zero_of_mem {s : Half χ hχ} (hs : s ∈ halfRemoveRightKer χ hχ i) :
-    halfCoeff χ hχ i ht hgen 0 s = s := by
-  simpa using halfCoeff_mul_quantumDividedPower ht hgen hs 0 0
+theorem halfCoeff_halfCoeff (m n : ℕ) (x : Half χ hχ) :
+    halfCoeff χ hχ i ht hgen m (halfCoeff χ hχ i ht hgen n x) =
+      if m = 0 then halfCoeff χ hχ i ht hgen n x else 0 :=
+  halfCoeff_of_mem ht hgen (halfCoeff_mem ht hgen n x) m
+
+/-- `cₘ(θᵢ)` is `1` if `m = 1` and `0` otherwise. -/
+@[simp]
+theorem halfCoeff_generator_self (m : ℕ) :
+    halfCoeff χ hχ i ht hgen m (halfGenerator χ hχ i) = if m = 1 then 1 else 0 := by
+  have h := halfCoeff_quantumDividedPower (hχ := hχ) ht hgen m 1
+  rwa [quantumDividedPower_one
+    (sub_inv_ne_zero_of_quantumFactorial_ne_zero one_ne_zero (hgen 1))] at h
+
+/-- For `j ≠ i`, `cₘ(θⱼ)` is `θⱼ` if `m = 0` and `0` otherwise. -/
+@[simp]
+theorem halfCoeff_generator_of_ne {j : I} (hij : i ≠ j) (m : ℕ) :
+    halfCoeff χ hχ i ht hgen m (halfGenerator χ hχ j) =
+      if m = 0 then halfGenerator χ hχ j else 0 :=
+  halfCoeff_of_mem ht hgen (by simp [hij]) m
 
 /-- Only finitely many coefficients of `x` are not `0`. -/
 theorem exists_halfCoeff_eq_zero (x : Half χ hχ) :
@@ -175,23 +198,20 @@ theorem halfCoeff_mul_quantumDividedPower_self (x : Half χ hχ) (s m : ℕ) :
     halfCoeff χ hχ i ht hgen m (x * θ^(s)) =
       quantumBinomial t m s • halfCoeff χ hχ i ht hgen (m - s) x := by
   obtain ⟨N, hN⟩ := exists_halfCoeff_eq_zero ht hgen x
-  have hterm (n : ℕ) : halfCoeff χ hχ i ht hgen m (halfCoeff χ hχ i ht hgen n x * θ^(n) * θ^(s)) =
+  have hterm (n : ℕ) : halfCoeff χ hχ i ht hgen n x * halfCoeff χ hχ i ht hgen m (θ^(n) * θ^(s)) =
       if m = n + s then quantumBinomial t m s • halfCoeff χ hχ i ht hgen n x else 0 := by
-    rw [mul_assoc, quantumDividedPower_mul_quantumDividedPower _ (hgen _), mul_smul_comm, map_smul,
-      halfCoeff_mul_quantumDividedPower ht hgen (halfCoeff_mem ht hgen n x)]
+    rw [quantumDividedPower_mul_quantumDividedPower _ (hgen _), map_smul,
+      halfCoeff_quantumDividedPower]
     split_ifs with h
-    · rw [h, ← quantumBinomial_symm _ (Nat.le_add_right n s), Nat.add_sub_cancel_left]
-    · rw [smul_zero]
-  conv_lhs => rw [← sum_halfCoeff_mul ht hgen hN]
-  rw [sum_mul, map_sum, sum_congr rfl fun n _ => hterm n]
-  rcases lt_or_ge m s with hms | hms
-  · rw [quantumBinomial_eq_zero_of_lt _ hms, zero_smul]
-    exact sum_eq_zero fun n _ => ite_eq_right (by omega)
-  · by_cases h : m - s < N
-    · rw [sum_eq_single_of_mem (m - s) (mem_range.2 h) fun n _ hn => ite_eq_right (by omega),
-        ite_eq_left (by omega)]
-    · rw [hN _ (not_lt.1 h), smul_zero]
-      exact sum_eq_zero fun n hn => ite_eq_right (by have := mem_range.1 hn; omega)
+    · rw [h, ← quantumBinomial_symm _ (Nat.le_add_right n s), Nat.add_sub_cancel_left,
+        mul_smul_comm, mul_one]
+    · rw [smul_zero, mul_zero]
+  rw [halfCoeff_mul_eq_sum ht hgen hN, sum_congr rfl fun n _ => hterm n,
+    sum_eq_single (m - s) (fun n _ hn => ite_eq_right (by omega))
+      fun h => by rw [hN _ (by simpa using h), smul_zero, ite_self]]
+  split_ifs with h
+  · rfl
+  · rw [quantumBinomial_eq_zero_of_lt _ (by omega), zero_smul]
 
 /-- The coefficients and the diagonal scaling `Sₐ : θₗ ↦ aₗ θₗ`: `cₘ(Sₐ x) = aᵢᵐ • Sₐ(cₘ(x))`. -/
 theorem halfCoeff_halfScale (a : I → K) (m : ℕ) (x : Half χ hχ) :

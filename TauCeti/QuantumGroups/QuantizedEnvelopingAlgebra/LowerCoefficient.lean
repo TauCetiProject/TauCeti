@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Crystal.Coefficient
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Borel.Basic
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Borel.Triangular
 
 /-!
 # The coefficients of an element of `U` at a simple root
@@ -31,8 +30,11 @@ which `qᵢ` is generic, that is, neither zero nor a root of unity. Every elemen
   `cₘ(u Fᵢ^(s)) = [m choose s] cₘ₋ₛ(u)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.lowerCoeff_lowerCoeff`: `cₘ(cₙ(u))` is `cₙ(u)` for `m = 0` and
   `0` otherwise.
-* `TauCeti.QuantizedEnvelopingAlgebra.lowerCoeff_mul_negativeHalf`:
-  `cₘ(u y) = ∑ₜ cₜ(u) cₘ(Fᵢ^(t) y)` for `y ∈ U⁻`.
+* `TauCeti.QuantizedEnvelopingAlgebra.lowerCoeff_of_mem_positiveBorel`,
+  `TauCeti.QuantizedEnvelopingAlgebra.lowerCoeff_quantumDividedPower_f`: the values of `cₘ` on
+  `U⁺U⁰` and on the `Fᵢ^(n)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.lowerCoeff_mul_of_mem_negativeBorel`:
+  `cₘ(u y) = ∑ₙ cₙ(u) cₘ(Fᵢ^(n) y)` for `y` in the negative Borel subalgebra `U⁻U⁰`.
 * `TauCeti.QuantizedEnvelopingAlgebra.lowerCoeff_mul_torus`: `cₘ(u t) = cₘ(u) t'` for `t ∈ U⁰`,
   where `t'` is the element with `Fᵢ^(m) t = t' Fᵢ^(m)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.mul_quantumDividedPower_f_injective`: right multiplication by
@@ -97,6 +99,31 @@ theorem lowerCoeff_negativeHalf (m : ℕ) (z : H) :
     lowerCoeff hi m (φ⁻ z) = φ⁻ (c[hi, m] z) := by
   simpa using lowerCoeff_mul hi m 1 z 0
 
+/-- `cₘ(Fᵢ^(n))` is `1` if `m = n` and `0` otherwise. -/
+@[simp]
+theorem lowerCoeff_quantumDividedPower_f (m n : ℕ) :
+    lowerCoeff hi m F^(n) = if m = n then 1 else 0 := by
+  rw [← negativeHalf_generator, ← map_quantumDividedPower, lowerCoeff_negativeHalf,
+    halfCoeff_quantumDividedPower, apply_ite φ⁻, map_one, map_zero]
+
+/-- `cₘ(1)` is `1` if `m = 0` and `0` otherwise. -/
+@[simp]
+theorem lowerCoeff_one (m : ℕ) : lowerCoeff hi m 1 = if m = 0 then 1 else 0 := by
+  simpa using lowerCoeff_quantumDividedPower_f hi m 0
+
+/-- `cₘ(Fᵢ)` is `1` if `m = 1` and `0` otherwise. -/
+@[simp]
+theorem lowerCoeff_f_self (m : ℕ) : lowerCoeff hi m (f D q i) = if m = 1 then 1 else 0 := by
+  rw [← negativeHalf_generator, lowerCoeff_negativeHalf, halfCoeff_generator_self, apply_ite φ⁻,
+    map_one, map_zero]
+
+/-- For `j ≠ i`, `cₘ(Fⱼ)` is `Fⱼ` if `m = 0` and `0` otherwise. -/
+@[simp]
+theorem lowerCoeff_f_of_ne {j : ι} (hij : i ≠ j) (m : ℕ) :
+    lowerCoeff hi m (f D q j) = if m = 0 then f D q j else 0 := by
+  rw [← negativeHalf_generator, lowerCoeff_negativeHalf, halfCoeff_generator_of_ne _ _ hij,
+    apply_ite φ⁻, map_zero]
+
 /-- The value of `cₘ` at the product of `p K_y n` with an element of `U⁻`. -/
 private theorem lowerCoeff_mul_mul_negativeHalf (m : ℕ) (x z w : H) (y : Y) :
     lowerCoeff hi m (φ⁺ x * (k D q y * φ⁻ z) * φ⁻ w) =
@@ -126,12 +153,31 @@ theorem lowerCoeff_mul_of_mem_positiveBorel (m : ℕ) {t : U} (ht : t ∈ positi
   | add s t _ _ hs ht => rw [add_mul, add_mul, map_add, hs, ht]
   | mul s t _ _ hs ht => rw [mul_assoc, hs, ht, mul_assoc]
 
-/-- `cₘ` is left linear over `U⁰`. -/
-theorem lowerCoeff_mul_of_mem_torus (m : ℕ) {t : U} (ht : t ∈ Algebra.adjoin K (Set.range (k D q)))
-    (u : U) : lowerCoeff hi m (t * u) = t * lowerCoeff hi m u := by
-  refine lowerCoeff_mul_of_mem_positiveBorel hi m ?_ u
-  rw [positiveBorel_def]
-  exact Algebra.adjoin_mono Set.subset_union_right ht
+/-- If `t ∈ U⁺U⁰`, then `cₘ(t)` is `t` for `m = 0` and `0` otherwise. -/
+theorem lowerCoeff_of_mem_positiveBorel (m : ℕ) {t : U} (ht : t ∈ positiveBorel D q) :
+    lowerCoeff hi m t = if m = 0 then t else 0 := by
+  simpa using lowerCoeff_mul_of_mem_positiveBorel hi m ht 1
+
+/-- `cₘ(Eⱼ)` is `Eⱼ` if `m = 0` and `0` otherwise. -/
+@[simp]
+theorem lowerCoeff_e (m : ℕ) (j : ι) :
+    lowerCoeff hi m (e D q j) = if m = 0 then e D q j else 0 :=
+  lowerCoeff_of_mem_positiveBorel hi m (e_mem_positiveBorel D q j)
+
+/-- `cₘ(K_y)` is `K_y` if `m = 0` and `0` otherwise. -/
+@[simp]
+theorem lowerCoeff_k (m : ℕ) (y : Y) :
+    lowerCoeff hi m (k D q y) = if m = 0 then k D q y else 0 :=
+  lowerCoeff_of_mem_positiveBorel hi m (k_mem_positiveBorel D q y)
+
+/-- `cₘ(u K_y) = q^(m ⟨αᵢ, y⟩) cₘ(u) K_y`. -/
+theorem lowerCoeff_mul_k (m : ℕ) (u : U) (y : Y) : lowerCoeff hi m (u * k D q y) =
+    (q ^ D.pairing (D.root i) y) ^ m • (lowerCoeff hi m u * k D q y) := by
+  induction u using oppositeTriangular_induction with
+  | mon x w z =>
+    simp only [mul_assoc, negativeHalf_mul_k, k_mul_k_assoc, lowerCoeff_mul, halfCoeff_halfScale,
+      torusScale_apply, map_neg, neg_neg, map_smul, mul_smul_comm]
+  | add u u' hu hu' => rw [add_mul, map_add, hu, hu', map_add, add_mul, smul_add]
 
 /-- From some `N` on the `cₘ(u)` are `0`, and the partial sums of `∑ₘ cₘ(u) Fᵢ^(m)` are `u`. -/
 private theorem exists_lowerCoeff_cutoff (u : U) : ∃ N, (∀ m, N ≤ m → lowerCoeff hi m u = 0) ∧
@@ -203,27 +249,48 @@ theorem lowerCoeff_lowerCoeff (m n : ℕ) (u : U) :
     lowerCoeff hi m (lowerCoeff hi n u) = if m = 0 then lowerCoeff hi n u else 0 := by
   simpa [apply_ite] using lowerCoeff_lowerCoeff_mul_negativeHalf hi m n u 1
 
-/-- **The coefficients of a product with an element of `U⁻`**: `cₘ(u y) = ∑ₜ cₜ(u) cₘ(Fᵢ^(t) y)`. -/
+/-- `cₘ(cₙ(u) y) = cₙ(u) cₘ(y)` for `y` in the negative Borel subalgebra `U⁻U⁰`. -/
+theorem lowerCoeff_lowerCoeff_mul_of_mem_negativeBorel (m n : ℕ) (u : U) {y : U}
+    (hy : y ∈ negativeBorel D q) :
+    lowerCoeff hi m (lowerCoeff hi n u * y) = lowerCoeff hi n u * lowerCoeff hi m y := by
+  rw [← Subalgebra.mem_toSubmodule, ← range_negativeBorelMap] at hy
+  obtain ⟨y, rfl⟩ := hy
+  induction y using TensorProduct.inductionOn with
+  | add y y' hy hy' => simp only [map_add, mul_add, hy, hy']
+  | tmul z a =>
+    rw [negativeBorelMap_tmul]
+    induction a using AddMonoidAlgebra.induction_linear with
+    | zero => simp only [map_zero, mul_zero]
+    | add a b ha hb => simp only [map_add, mul_add, ha, hb]
+    | single y c =>
+      simp only [torusAlgHom_single, mul_smul_comm, map_smul]
+      rw [← mul_assoc, lowerCoeff_mul_k, lowerCoeff_mul_k, lowerCoeff_lowerCoeff_mul_negativeHalf,
+        lowerCoeff_negativeHalf, mul_smul_comm, mul_assoc]
+
+/-- **The coefficients of a product with an element of the negative Borel subalgebra**:
+`cₘ(u y) = ∑ₙ cₙ(u) cₘ(Fᵢ^(n) y)` for `y ∈ U⁻U⁰`. -/
+theorem lowerCoeff_mul_of_mem_negativeBorel {u : U} {N : ℕ}
+    (hN : ∀ m, N ≤ m → lowerCoeff hi m u = 0) (m : ℕ) {y : U} (hy : y ∈ negativeBorel D q) :
+    lowerCoeff hi m (u * y) =
+      ∑ n ∈ range N, lowerCoeff hi n u * lowerCoeff hi m (F^(n) * y) := by
+  conv_lhs => rw [← sum_lowerCoeff_mul hi hN]
+  rw [sum_mul, map_sum]
+  exact sum_congr rfl fun n _ => by
+    rw [mul_assoc, lowerCoeff_lowerCoeff_mul_of_mem_negativeBorel hi m n u
+      (mul_mem (Subalgebra.quantumDividedPower_mem _ (f_mem_negativeBorel D q i) _ n) hy)]
+
+/-- **The coefficients of a product with an element of `U⁻`**: `cₘ(u y) = ∑ₙ cₙ(u) cₘ(Fᵢ^(n) y)`,
+where `cₘ(Fᵢ^(n) y)` is computed in the half algebra. -/
 theorem lowerCoeff_mul_negativeHalf {u : U} {N : ℕ}
     (hN : ∀ m, N ≤ m → lowerCoeff hi m u = 0) (m : ℕ) (z : H) :
     lowerCoeff hi m (u * φ⁻ z) =
       ∑ n ∈ range N, lowerCoeff hi n u * φ⁻ (c[hi, m] (θ^(n) * z)) := by
-  conv_lhs => rw [← sum_lowerCoeff_mul hi hN]
-  rw [sum_mul, map_sum]
-  refine sum_congr rfl fun n _ => ?_
-  rw [mul_assoc, ← negativeHalf_generator, ← map_quantumDividedPower, ← map_mul,
-    lowerCoeff_lowerCoeff_mul_negativeHalf]
+  rw [lowerCoeff_mul_of_mem_negativeBorel hi hN m (negativeHalf_mem_negativeBorel D q z)]
+  exact sum_congr rfl fun n _ => by
+    rw [← lowerCoeff_negativeHalf hi, map_mul φ⁻, map_quantumDividedPower φ⁻,
+      negativeHalf_generator]
 
 /-! ### Right multiplication by the torus -/
-
-/-- `cₘ(u K_y) = q^(m ⟨αᵢ, y⟩) cₘ(u) K_y`. -/
-theorem lowerCoeff_mul_k (m : ℕ) (u : U) (y : Y) : lowerCoeff hi m (u * k D q y) =
-    (q ^ D.pairing (D.root i) y) ^ m • (lowerCoeff hi m u * k D q y) := by
-  induction u using oppositeTriangular_induction with
-  | mon x w z =>
-    simp only [mul_assoc, negativeHalf_mul_k, k_mul_k_assoc, lowerCoeff_mul, halfCoeff_halfScale,
-      torusScale_apply, map_neg, neg_neg, map_smul, mul_smul_comm]
-  | add u u' hu hu' => rw [add_mul, map_add, hu, hu', map_add, add_mul, smul_add]
 
 /-- **The maps `cₘ` and right multiplication by the torus**: `cₘ(u t) = cₘ(u) t'` if `t ∈ U⁰` and
 `Fᵢ^(m) t = t' Fᵢ^(m)`. -/

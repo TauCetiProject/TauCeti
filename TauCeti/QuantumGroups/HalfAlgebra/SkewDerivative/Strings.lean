@@ -18,12 +18,13 @@ import TauCeti.QuantumGroups.HalfAlgebra.Serre
 Let `f` be Lusztig's half algebra of a Cartan datum, and fix an index `i` such that the quantum
 factorials `[1 - aᵢⱼ]!` at `qᵢ = q ^ dᵢ` are nonzero for all `j ≠ i`. The strings and the quantum
 Serre relations are defined with divided powers, which divide by these factorials. The
-`q`-commutator strings of the generators `θⱼ`, `j ≠ i`, under `θᵢ` lie in the kernel of the right
-skew derivative `Rᵢ`, and the subalgebra that they generate is stable under the skew commutator with
-`θᵢ`, by the quantum Serre relations. So it is the whole kernel.
+`q`-commutator strings of length at most `-aᵢⱼ` of the generators `θⱼ`, `j ≠ i`, under `θᵢ` lie in
+the kernel of the right skew derivative `Rᵢ`, and the subalgebra that they generate is stable under
+the skew commutator with `θᵢ`, by the quantum Serre relations. So it is the whole kernel.
 
-For any symmetric bicharacter `χ` with `χ i i = t²`, the strings of an element `w ∈ ker Rᵢ` on which
-the scaling `θⱼ ↦ χ i j θⱼ` acts by a power of `t` lie in `ker Rᵢ`.
+For any symmetric bicharacter `χ` with `χ i i = t²`, let `w ∈ ker Rᵢ` be an element on which the
+scaling `θⱼ ↦ χ i j θⱼ` acts by a power of `t`. Then the string of length `r` of `w` under `θᵢ` lies
+in `ker Rᵢ` for every `r` with `[r]! ≠ 0` at `t`.
 
 ## Main results
 
@@ -141,16 +142,13 @@ theorem qCommString_mem_halfRemoveRightKer_of_halfScale (hi : χ i i = t ^ 2) {w
   | succ r ih =>
     have ht0 := ne_zero_of_quantumFactorial_ne_zero r.succ_ne_zero hr
     have hS := ih (quantumFactorial_ne_zero_of_le r.le_succ hr)
-    set S := qCommString t a (θ i) w with hSdef
-    have hscale : halfScale χ hχ (χ i) (S r) = t ^ (a + 2 * r) • S r := by
-      rw [hSdef, map_qCommString, halfScale_generator, ha, qCommString_smul, hi, ← pow_mul,
-        add_comm, zpow_add₀ ht0]
+    have hscale : halfScale χ hχ (χ i) (qCommString t a (θ i) w r) =
+        t ^ (a + 2 * r) • qCommString t a (θ i) w r := by
+      rw [map_qCommString, halfScale_generator, ha, qCommString_smul, hi, ← pow_mul, add_comm,
+        zpow_add₀ ht0]
       norm_cast
-    have h := mul_qCommString_sub (q := t) (a := a) (θ i) w hr
-    rw [← hSdef, ← smul_mul_assoc, ← hscale, ← halfAd_apply] at h
-    have h1 := Subalgebra.smul_mem _ (h ▸ halfAd_mem_halfRemoveRightKer hS)
-      (quantumInteger t ((r : ℤ) + 1))⁻¹
-    rwa [inv_smul_smul₀ (quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hr)] at h1
+    rw [qCommString_succ (θ i) w hr, ← smul_mul_assoc, ← hscale, ← halfAd_apply]
+    exact Subalgebra.smul_mem _ (halfAd_mem_halfRemoveRightKer hS) _
 
 end General
 
