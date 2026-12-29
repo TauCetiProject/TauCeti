@@ -19,17 +19,13 @@ onto the closed unit ball of the sup norm, is a singular `n`-cube `χⱼ` of the
 cubical chains of the skeletal pair `(Xⁿ, Xⁿ⁻¹)`, and it has a class in relative cubical homology
 (`TauCeti.exists_isCubicalRepresentative_characteristicCube`).
 
-Read in relative singular homology, this class is the cellular basis vector of `j`
-(`TauCeti.cellularChainBasis`) up to a sign depending only on `n`
-(`TauCeti.singularCubicalHomologyIso_inv_eq_neg_one_pow_smul_cellularChainBasis`):
-
-`[χⱼ] = (-1) ^ ((n + 1) choose 2) • eⱼ`.
-
+Read in relative singular homology, this class is the cellular basis vector `eⱼ` of `j`
+(`TauCeti.cellularChainBasis`, `TauCeti.singularCubicalHomologyIso_inv_eq_cellularChainBasis`).
 The cellular basis vector `eⱼ` is the image under the characteristic map of the generator of
 `Hₙ(Dⁿ, Sⁿ⁻¹)`, and `χⱼ` is the image of the identity cube, so the comparison reduces to the cube
-pair `(Iⁿ, ∂Iⁿ)`, where the identity cube is `(-1) ^ ((n + 1) choose 2)` times the generator
+pair `(Iⁿ, ∂Iⁿ)`, where the identity cube is the generator
 `TauCeti.singularHomologyCubeBoundaryPairIso` transported from the disk
-(`TauCeti.singularCubicalHomologyIso_inv_eq_neg_one_pow_smul_of_isCubicalRepresentative_upCube`).
+(`TauCeti.singularCubicalHomologyIso_inv_eq_of_isCubicalRepresentative_upCube`).
 
 So the characteristic cubes of the cells form a basis of the cellular chain groups, and a cellular
 chain can be computed on normalized cubical chains, for instance from chains on a path space
@@ -47,8 +43,8 @@ of `(Xⁿ⁺¹, Xⁿ)` followed by the map to the relative cubical homology of `
   boundary of the cube into the `(n - 1)`-skeleton.
 * `TauCeti.exists_isCubicalRepresentative_characteristicCube`: it represents a class of the
   relative cubical homology of the skeletal pair.
-* `TauCeti.singularCubicalHomologyIso_inv_eq_neg_one_pow_smul_cellularChainBasis`: that class is
-  `(-1) ^ ((n + 1) choose 2)` times the cellular basis vector of the cell.
+* `TauCeti.singularCubicalHomologyIso_inv_eq_cellularChainBasis`: that class is the cellular basis
+  vector of the cell.
 * `TauCeti.cellularDifferential_singularCubicalHomologyIso_inv`: the cellular differential is the
   cubical connecting morphism.
 
@@ -132,16 +128,15 @@ lemma diskBoundaryPairToCube_comp_cubeBoundaryPairHom (n : ℕ) (j : cell C n) :
   exact (congrArg (fun y ↦ map n j y.val) (hz z)).trans (coe_cellDiskHom_apply j z).symm
 
 variable {C} in
-/-- **The characteristic cube of a cell is a signed cellular basis vector.** The class of the
+/-- **The characteristic cube of a cell is its cellular basis vector.** The class of the
 characteristic cube of the `n`-cell `j` in the relative cubical homology of the skeletal pair
-`(Xⁿ, Xⁿ⁻¹)`, read in relative singular homology, is `(-1) ^ ((n + 1) choose 2)` times the
-cellular basis vector of `j`. -/
-theorem singularCubicalHomologyIso_inv_eq_neg_one_pow_smul_cellularChainBasis {n : ℕ}
+`(Xⁿ, Xⁿ⁻¹)`, read in relative singular homology, is the cellular basis vector of `j`. -/
+theorem singularCubicalHomologyIso_inv_eq_cellularChainBasis {n : ℕ}
     {j : cell C n} {μ : ((skeletonPair C n).cubicalChainComplex R).homology n}
     (hμ : (skeletonPair C n).IsCubicalRepresentative R
       (NormalizedCubicalChain.ofCube (skeletonPair C n).fst R (characteristicCube C n j)) μ) :
     (TopPair.singularCubicalHomologyIso R (skeletonPair C n) n).inv μ =
-      (-1 : R) ^ (n + 1).choose 2 • cellularChainBasis C R n j := by
+      cellularChainBasis C R n j := by
   let f := cubeBoundaryPairHom (characteristicCube C n j) (mapsTo_characteristicCube_boundary n j)
   obtain ⟨κ, hκ⟩ :=
     TopPair.exists_isCubicalRepresentative_ofCube R (P := cubeBoundaryPair.{w} n) (upCube.{w} n)
@@ -157,14 +152,13 @@ theorem singularCubicalHomologyIso_inv_eq_neg_one_pow_smul_cellularChainBasis {n
     rw [hcid] at h
     exact h.unique hμ
   -- By naturality, the class of the characteristic cube is the image along `f` of the class of
-  -- the identity cube, a signed generator of the cube pair.
+  -- the identity cube, the generator of the cube pair.
   have h₁ : (TopPair.singularCubicalHomologyIso R (skeletonPair C n) n).inv μ =
-      (-1 : R) ^ (n + 1).choose 2 • TopPair.singularHomologyMap f (ModuleCat.of R R) n
+      TopPair.singularHomologyMap f (ModuleCat.of R R) n
         ((singularHomologyCubeBoundaryPairIso (ModuleCat.of R R) n).inv 1) := by
     rw [← hfμ, ← ModuleCat.comp_apply, TopPair.singularCubicalHomologyIso_inv_naturality,
       ModuleCat.comp_apply,
-      singularCubicalHomologyIso_inv_eq_neg_one_pow_smul_of_isCubicalRepresentative_upCube R hκ,
-      map_smul]
+      singularCubicalHomologyIso_inv_eq_of_isCubicalRepresentative_upCube R hκ]
   -- Pushed along `f`, the generator of the cube pair is the generator of the disk pair pushed
   -- along the characteristic map of `j`, which is the cellular basis vector of `j`.
   have h₂ : TopPair.singularHomologyMap f (ModuleCat.of R R) n

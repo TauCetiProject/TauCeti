@@ -461,6 +461,15 @@ theorem _root_.BialgHom.eq_of_infinite_setOf_pointsHom_eq {A : Type*} [CommRing 
   simpa [pointsHom_apply, BialgHom.mapDomain_apply, laurentEval_eq_eval₂] using
     DFunLike.congr_fun (congrArg WithConv.ofConv u.property) x
 
+/-- A cocharacter is determined by its points over an extension domain with infinitely
+many units. -/
+theorem pointsHom_injective {A : Type*} [CommRing A] [IsDomain A] [Infinite Aˣ] [Algebra R A]
+    (hA : Function.Injective (algebraMap R A)) :
+    Function.Injective (pointsHom (H := H) A (R := R)) := by
+  intro l l' h
+  exact BialgHom.eq_of_infinite_setOf_pointsHom_eq hA
+    (Set.infinite_univ.mono fun u _ ↦ DFunLike.congr_fun h u)
+
 /-- **A cocharacter is determined by one value.** Over a domain `A` containing `R`, two
 cocharacters with the same value at a unit of infinite order are equal. -/
 theorem _root_.BialgHom.eq_of_pointsHom_eq {A : Type*} [CommRing A] [IsDomain A] [Algebra R A]
