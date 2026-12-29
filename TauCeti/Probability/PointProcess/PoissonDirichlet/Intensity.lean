@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Probability.Distributions.Pareto
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
-import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Probability.Distributions.Pareto.PDF
 
 /-!
@@ -162,29 +161,18 @@ theorem zetaIntensity_univ (hζ : 0 < ζ) : zetaIntensity ζ univ = ∞ := by
 every real `ζ`, since the measure is zero for `ζ ≤ 0`. -/
 theorem map_const_mul_zetaIntensity (ζ : ℝ) {s : ℝ} (hs : 0 < s) :
     (zetaIntensity ζ).map (s * ·) = ENNReal.ofReal (s ^ ζ) • zetaIntensity ζ := by
-  rcases le_or_gt ζ 0 with hζ | hζ
-  · simp [hζ]
-  -- Both measures vanish on `(-∞, 0]`, so it is enough to compare the masses of `(x, ∞)`, `x > 0`.
-  have hIic : (zetaIntensity ζ).map (s * ·) (Iic 0) = 0 := by
-    rw [Measure.map_apply (by fun_prop) measurableSet_Iic, preimage_const_mul_Iic₀ _ hs, zero_div,
-      zetaIntensity_Iic_zero]
-  have hIio {x : ℝ} (hx : x < 0) : zetaIntensity ζ (Iio x) = 0 :=
-    measure_mono_null (Iio_subset_Iic hx.le) (zetaIntensity_Iic_zero ζ)
-  have hIio' {x : ℝ} (hx : x < 0) : (zetaIntensity ζ).map (s * ·) (Iio x) = 0 :=
-    measure_mono_null (Iio_subset_Iic hx.le) hIic
-  have hIoi {x : ℝ} (hx : 0 < x) :
-      (zetaIntensity ζ).map (s * ·) (Ioi x) = ENNReal.ofReal (s ^ ζ * x ^ (-ζ)) := by
-    rw [Measure.map_apply (by fun_prop) measurableSet_Ioi, preimage_const_mul_Ioi₀ _ hs,
-      zetaIntensity_Ioi hζ (div_pos hx hs), Real.div_rpow hx.le hs.le, Real.rpow_neg hs.le,
-      div_inv_eq_mul, mul_comm]
-  refine Measure.ext_of_Iio_of_Ioi 0 ?_ (fun x hx ↦ ?_) (fun x hx ↦ ?_) (fun x hx ↦ ?_)
-    fun x hx ↦ ?_
-  · simp [measure_mono_null (singleton_subset_iff.2 self_mem_Iic) hIic]
-  · simp [hIio' hx]
-  · simp [hIoi hx]
-  · simp [hIio' hx, hIio hx]
-  · rw [hIoi hx, smul_apply, zetaIntensity_Ioi hζ hx, smul_eq_mul,
-      ENNReal.ofReal_mul (by positivity)]
+  have h (f : ℝ → ℝ≥0∞) : ∫⁻ x, f x ∂zetaIntensity ζ =
+      ∫⁻ x in Ioi 0, ENNReal.ofReal ζ * f x * ENNReal.ofReal (x ^ (-1 - ζ)) := by
+    rw [lintegral_zetaIntensity]
+    refine setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_
+    simp only [ENNReal.ofReal_mul' (Real.rpow_nonneg hx.le _), mul_right_comm]
+  ext A hA
+  have hA' : MeasurableSet ((s * ·) ⁻¹' A) := hA.preimage (by fun_prop)
+  rw [Measure.map_apply (by fun_prop) hA, ← lintegral_indicator_one hA', h, smul_apply, smul_eq_mul,
+    ← lintegral_indicator_one hA, h]
+  have hsub := setLIntegral_comp_mul_left_mul_rpow (fun x ↦ ENNReal.ofReal ζ * A.indicator 1 x) hs
+    (S := Ioi 0) (T := Ioi 0) (fun x ↦ by simp [hs]) (-1 - ζ)
+  rwa [show -(-1 - ζ + 1) = ζ by ring] at hsub
 
 /-- Above a cutoff, `zetaIntensity ζ` is a multiple of a Pareto law. -/
 theorem zetaIntensity_restrict_Ici (ζ : ℝ) (ht : 0 < t) :
