@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.ModularForms.Cusps
 public import Mathlib.NumberTheory.ModularForms.ProperlyDiscontinuous
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Integral
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.NumberTheory.ModularForms.Cusps.Rat.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Basic
 import TauCeti.Topology.Algebra.Group.Subgroup
 
@@ -203,17 +204,15 @@ theorem t2Space_quotient_componentGroupReal
   inferInstance
 
 /-- **The cusps of `Γ_{g,U}` are those of `SL₂(ℤ)`**, for open `U`. Compactness of `U` is not
-needed: a parabolic matrix with rational entries fixes a rational point. -/
+needed: the cusps of a group of rational matrices are rational
+(`IsCusp.isCusp_SL2Z_of_map_ratCast`). -/
 theorem isCusp_componentGroupReal_iff
     (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) {c : OnePoint ℝ} :
     IsCusp c (componentGroupReal U g) ↔ IsCusp c 𝒮ℒ := by
-  constructor
-  · rintro ⟨x, hx, hxp, hxc⟩
-    obtain ⟨γ, -, rfl⟩ := mem_componentGroupReal_iff.mp hx
-    rw [isCusp_SL2Z_iff, hxp.smul_eq_self_iff.mp hxc]
-    exact ⟨γ.parabolicFixedPoint, by simp [GeneralLinearGroup.parabolicFixedPoint, apply_ite]⟩
-  · intro hc
-    have : (componentGroupReal U g).IsFiniteRelIndex 𝒮ℒ := by
+  refine ⟨fun hc ↦ ?_, fun hc ↦ ?_⟩
+  · rw [componentGroupReal_def] at hc
+    exact hc.isCusp_SL2Z_of_map_ratCast
+  · have : (componentGroupReal U g).IsFiniteRelIndex 𝒮ℒ := by
       refine ⟨?_⟩
       rw [← SpecialLinearGroup.map_comp_mapGL_int (algebraMap ℚ ℝ), ← MonoidHom.map_range,
         componentGroupReal, Subgroup.relIndex_map_map_of_injective _ _

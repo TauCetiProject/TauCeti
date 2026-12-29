@@ -161,8 +161,9 @@ private theorem exists_bound_mul_ofFinite_of_mem_range_integralGL
     (f := fun c : K ⧸ J'.subgroupOf K ↦ |C (c.out : K)|) (fun _ _ ↦ abs_nonneg _)
     (Finset.mem_univ c))
 
-/-- **Boundedness at the cusps gives moderate growth.** If `f` is continuous and `f ∣[k] δ` is
-bounded at `i∞` for every `δ ∈ SL₂(ℤ)`, then an adelic lift of `f` has moderate growth. -/
+/-- **Boundedness at the cusps gives moderate growth.** Let `J` be open with `det J ⊇ Ô^×` and let
+`η` have open kernel. If `f` is continuous and `f ∣[k] δ` is bounded at `i∞` for every
+`δ ∈ SL₂(ℤ)`, then an adelic lift of `f`, of level `J` and character `η`, has moderate growth. -/
 theorem IsAdelicLift.hasModerateGrowth
     (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (hdet : integralUnits ℤ ℚ ≤ J.map GeneralLinearGroup.det) (hη : IsOpen (η.ker : Set J))
@@ -275,9 +276,10 @@ theorem IsAdelicLift.isBoundedAtImInfty_slash (hf : MDiff f) (h : IsAdelicLift J
 
 /-! ### The equivalence -/
 
-/-- **Moderate growth and holomorphy at the cusps**, with the cusps represented by `SL₂(ℤ)`: an
-adelic lift of a holomorphic function `f` has moderate growth exactly when `f ∣[k] δ` is bounded at
-`i∞` for every `δ ∈ SL₂(ℤ)`. -/
+/-- **Moderate growth and holomorphy at the cusps**, with the cusps represented by `SL₂(ℤ)`. Let `J`
+be open with `det J ⊇ Ô^×` and let `η` have open kernel. Then an adelic lift, of level `J` and
+character `η`, of a holomorphic function `f` has moderate growth exactly when `f ∣[k] δ` is bounded
+at `i∞` for every `δ ∈ SL₂(ℤ)`. -/
 theorem IsAdelicLift.hasModerateGrowth_iff_forall_slash
     (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (hdet : integralUnits ℤ ℚ ≤ J.map GeneralLinearGroup.det) (hη : IsOpen (η.ker : Set J))
@@ -286,7 +288,8 @@ theorem IsAdelicLift.hasModerateGrowth_iff_forall_slash
       ∀ δ : SL(2, ℤ), IsBoundedAtImInfty (f ∣[k] (mapGL ℝ δ : GL (Fin 2) ℝ)) :=
   ⟨h.isBoundedAtImInfty_slash hf, h.hasModerateGrowth hJ hdet hη hf.continuous⟩
 
-/-- **Moderate growth and holomorphy at the cusps**: an adelic lift of a holomorphic function `f`
+/-- **Moderate growth and holomorphy at the cusps.** Let `J` be open with `det J ⊇ Ô^×` and let `η`
+have open kernel. Then an adelic lift, of level `J` and character `η`, of a holomorphic function `f`
 has moderate growth exactly when `f` is bounded, in weight `k`, at every cusp of the rational
 intersection `Γ_J = GL₂(ℚ)^+ ∩ J`. -/
 theorem IsAdelicLift.hasModerateGrowth_iff

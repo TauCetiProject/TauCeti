@@ -174,30 +174,45 @@ private theorem hasFiniteMulSupport_supLocalHeight_map
   rw [h]
   exact hasFiniteMulSupport_supLocalHeight _
 
-/-- The local heights of an integral matrix at the finite places are `1`. -/
-private theorem supLocalHeight_map_of_mem_range_integralGL {u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
-    (hu : u ∈ (integralGL ℚ (Fin 2) (R := ℤ)).range) (v : HeightOneSpectrum (𝓞 ℚ)) :
-    supLocalHeight (GeneralLinearGroup.map (finiteComponent v) u).entriesAndInv = 1 := by
+/-- The entries of an integral matrix and of its inverse are integral at the finite places. -/
+private theorem finiteComponent_entriesAndInv_mem {u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
+    (hu : u ∈ (integralGL ℚ (Fin 2) (R := ℤ)).range) (v : HeightOneSpectrum (𝓞 ℚ))
+    (s : (Fin 2 × Fin 2) ⊕ (Fin 2 × Fin 2)) :
+    finiteComponent v (u.entriesAndInv s) ∈ v.adicCompletionIntegers ℚ := by
   have h {a : FiniteAdeleRing ℤ ℚ} (ha : a ∈ integralAdeles ℤ ℚ) :
       finiteComponent v a ∈ v.adicCompletionIntegers ℚ :=
     mem_integralAdeles.1 (finiteAdeleExtension_mem_integralAdeles_iff (B := 𝓞 ℚ) (L := ℚ).2 ha) v
   obtain ⟨h1, h2⟩ := mem_range_integralGL_iff.1 hu
-  refine supLocalHeight_eq_one_iff_mem_adicCompletionIntegers.2 ?_
-  rintro (p | p)
-  · rw [entriesAndInv_map, Function.comp_apply, entriesAndInv_inl]
+  obtain p | p := s
+  · rw [entriesAndInv_inl]
     exact h (h1 _ _)
-  · rw [entriesAndInv_map, Function.comp_apply, entriesAndInv_inr]
+  · rw [entriesAndInv_inr]
     exact h (h2 _ _)
+
+/-- The matrix `ofFinite u` is `1` at the infinite place. -/
+private theorem map_infiniteProj_ofFinite (u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ))
+    (w : InfinitePlace ℚ) :
+    GeneralLinearGroup.map (AdeleRing.infiniteProj ℚ w : AdeleRing (𝓞 ℚ) ℚ →+* w.Completion)
+      (GeneralLinearGroup.map (adeleExtension ℤ ℚ (𝓞 ℚ) ℚ) (ofFinite u)) = 1 := by
+  refine Eq.trans (GeneralLinearGroup.ext fun i j ↦ ?_) (((GeneralLinearGroup.map
+    (AdeleRing.infiniteProj ℚ w : AdeleRing (𝓞 ℚ) ℚ →+* w.Completion)).comp
+      (GeneralLinearGroup.map (n := Fin 2) (adeleExtension ℤ ℚ (𝓞 ℚ) ℚ))).map_one)
+  have h := norm_adeleExtension_fst (ofFinite u i j - (1 : GL (Fin 2) (AdeleRing ℤ ℚ)) i j) w
+  rw [map_sub AdeleRing.ratRealComponent, ← glEquiv_fst_apply, ← glEquiv_fst_apply,
+    glEquiv_ofFinite, map_one, Prod.fst_one, sub_self, norm_zero, norm_eq_zero, map_sub,
+    Prod.fst_sub, Pi.sub_apply, sub_eq_zero] at h
+  simpa only [MonoidHom.comp_apply, GeneralLinearGroup.map_apply, RingHom.coe_coe,
+    AdeleRing.infiniteProj_apply] using h
 
 /-- **The height is right invariant under `GL₂(Ô)`.** -/
 theorem height_mul_ofFinite (x : GL (Fin 2) (AdeleRing ℤ ℚ))
     {u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} (hu : u ∈ (integralGL ℚ (Fin 2) (R := ℤ)).range) :
     height (x * ofFinite u) = height x := by
-  rw [height_eq, height_eq, map_mul, glEquiv_ofFinite, Prod.fst_mul, Prod.snd_mul, mul_one]
-  refine congrArg _ (finprod_congr fun v ↦ ?_)
-  rw [map_mul]
-  exact supLocalHeight_entriesAndInv_mul_of_eq_one _
-    (supLocalHeight_map_of_mem_range_integralGL hu v)
+  rw [height_def, height_def, map_mul]
+  refine dualAugmentedHeight_mul_of_integral _ (map_infiniteProj_ofFinite u) fun v s ↦ ?_
+  rw [entriesAndInv_map, Function.comp_apply, adeleExtension_snd, ← finiteComponent_apply,
+    ← entriesAndInv_glEquiv_snd, glEquiv_ofFinite]
+  exact finiteComponent_entriesAndInv_mem hu v s
 
 /-- **The height of a real matrix** is the local height of its entries and those of its inverse. -/
 theorem height_ofReal (g : GL (Fin 2) ℝ) :
