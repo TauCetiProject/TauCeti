@@ -33,7 +33,8 @@ converges to `(x₀, h ∘ x₀)` as `ε → 0`, uniformly in the slow variable,
 * `LocallyLipschitz.eventually_exists_isIntegralCurveOn_slowFastField_and_norm_sub_le`: on the whole
   interval `[0, T]` the fast component is uniformly close to `h (x₀ t) + (Y (t / ε) - h ξ)`, which
   corrects the reduced solution by the initial layer.
-* `TauCeti.tikhonov`: **Tikhonov's theorem**, the convergence to `(x₀, h ∘ x₀)`.
+* `LocallyLipschitz.eventually_exists_isIntegralCurveOn_slowFastField_and_forall_norm_sub_le`:
+  **Tikhonov's theorem**, the convergence to `(x₀, h ∘ x₀)`.
 
 The spaces may be arbitrary real Banach spaces. The data `f` and `g` are only assumed locally
 Lipschitz, and `g` to be `C¹` at the points of the critical manifold. Under these hypotheses the
@@ -190,8 +191,10 @@ Jacobians are exponentially stable. Let `x₀` solve the reduced equation `x₀'
 `h (x₀ 0)`. Then, for all sufficiently small `ε > 0`, the system `x' = f`, `ε y' = g` has a solution
 on `[0, T]` from `(x₀ 0, Y 0)`. As `ε → 0` its slow component converges to `x₀` uniformly on
 `[0, T]`, and for every `d > 0` its fast component converges to `h ∘ x₀` uniformly on `[d, T]`. -/
-theorem tikhonov (hf : LocallyLipschitz f)
-    (hg : LocallyLipschitz g) (hU : IsOpen U) (hgU : ∀ x ∈ U, ContDiffAt ℝ 1 g (x, h x, 0))
+theorem
+    _root_.LocallyLipschitz.eventually_exists_isIntegralCurveOn_slowFastField_and_forall_norm_sub_le
+    (hf : LocallyLipschitz f) (hg : LocallyLipschitz g) (hU : IsOpen U)
+    (hgU : ∀ x ∈ U, ContDiffAt ℝ 1 g (x, h x, 0))
     (hh : ContinuousOn h U) (hroot : ∀ x ∈ U, g (x, h x, 0) = 0)
     (hstab : ∀ x ∈ U, Tendsto (fun σ : ℝ ↦ NormedSpace.exp (σ • fastJacobian g h x)) atTop (𝓝 0))
     (hx₀ : IsIntegralCurveOn x₀ (fun _ x ↦ f (x, h x, 0)) (Icc 0 T))
