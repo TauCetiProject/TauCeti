@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.EssSup
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Probability.Moments.Variance
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 
 /-!
 # The variance of a law with a bounded density
@@ -28,7 +28,7 @@ densities.
 
 ## Main results
 
-* `ProbabilityTheory.inv_twelve_mul_essSup_sq_le_evariance`:
+* `AEMeasurable.inv_twelve_mul_essSup_sq_le_evariance`:
   `(12 (ess sup g)²)⁻¹ ≤ Var (volume.withDensity g)` for every probability density `g` on `ℝ`.
 
 ## References
@@ -40,21 +40,10 @@ densities.
 
 public section
 
-open MeasureTheory Set
+open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal
 
-namespace ProbabilityTheory
-
-/-- The integral of `(x - c)²` over `[c - a, c + a]` is `2 a³ / 3`. -/
-private theorem lintegral_Icc_ofReal_sq_sub (c : ℝ) {a : ℝ} (ha : 0 ≤ a) :
-    ∫⁻ x in Icc (c - a) (c + a), ENNReal.ofReal ((x - c) ^ 2) = ENNReal.ofReal (2 * a ^ 3 / 3) := by
-  rw [← ofReal_integral_eq_lintegral_ofReal
-      ((by fun_prop : Continuous fun x : ℝ ↦ (x - c) ^ 2).integrableOn_Icc)
-      (.of_forall fun _ ↦ sq_nonneg _),
-    integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by linarith),
-    intervalIntegral.integral_comp_sub_right (fun x : ℝ ↦ x ^ 2), integral_pow]
-  congr 1
-  ring
+namespace AEMeasurable
 
 /-- The pointwise bathtub inequality: for `0 ≤ r ≤ m`, `a ≥ 0` and `I = [c - a, c + a]`,
 `m (x - c)² 1_I(x) + a² r ≤ r (x - c)² + a² m 1_I(x)`. -/
@@ -79,20 +68,49 @@ private theorem indicator_add_le_add_indicator {r m a c x : ℝ} (hr0 : 0 ≤ r)
       mul_comm (ENNReal.ofReal r)]
     exact mul_le_mul_left (ENNReal.ofReal_le_ofReal hxa) _
 
+/-- The integrated bathtub inequality: if `g` has mass `1`, `m > 0`, `m a = 1 / 2` and the
+pointwise bathtub inequality holds almost everywhere for `I = [c - a, c + a]`, then
+`m · 2 a³ / 3 ≤ ∫ g(x) (x - c)² dx`. -/
+private theorem ofReal_le_lintegral_mul_sq_sub {g : ℝ → ℝ≥0∞} (hg : AEMeasurable g)
+    (h1 : ∫⁻ x, g x = 1) {m a c : ℝ} (hm : 0 < m) (ha : 0 ≤ a) (hma : m * a = 1 / 2)
+    (hpt : ∀ᵐ x, (Icc (c - a) (c + a)).indicator (fun x ↦ ENNReal.ofReal (m * (x - c) ^ 2)) x +
+      ENNReal.ofReal (a ^ 2) * g x ≤ g x * ENNReal.ofReal ((x - c) ^ 2) +
+        (Icc (c - a) (c + a)).indicator (fun _ ↦ ENNReal.ofReal (a ^ 2 * m)) x) :
+    ENNReal.ofReal (m * (2 * a ^ 3 / 3)) ≤ ∫⁻ x, g x * ENNReal.ofReal ((x - c) ^ 2) := by
+  set I := Icc (c - a) (c + a)
+  have hmeas : AEMeasurable fun x ↦ g x * ENNReal.ofReal ((x - c) ^ 2) :=
+    hg.mul (by fun_prop)
+  have hmI : Measurable fun x ↦ ENNReal.ofReal (m * (x - c) ^ 2) := by fun_prop
+  -- The integrals of the two sides of the bathtub inequality.
+  have hL : ∫⁻ x, (I.indicator (fun x ↦ ENNReal.ofReal (m * (x - c) ^ 2)) x +
+      ENNReal.ofReal (a ^ 2) * g x) =
+        ENNReal.ofReal (m * (2 * a ^ 3 / 3)) + ENNReal.ofReal (a ^ 2) := by
+    rw [lintegral_add_left' ((hmI.indicator measurableSet_Icc).aemeasurable),
+      lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, h1, mul_one,
+      lintegral_indicator measurableSet_Icc,
+      setLIntegral_congr_fun measurableSet_Icc (fun x _ ↦ ENNReal.ofReal_mul hm.le),
+      lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, TauCeti.lintegral_Icc_ofReal_sq_sub c ha,
+      ← ENNReal.ofReal_mul hm.le]
+  have hR : ∫⁻ x, (g x * ENNReal.ofReal ((x - c) ^ 2) +
+      I.indicator (fun _ ↦ ENNReal.ofReal (a ^ 2 * m)) x) =
+        (∫⁻ x, g x * ENNReal.ofReal ((x - c) ^ 2)) + ENNReal.ofReal (a ^ 2) := by
+    rw [lintegral_add_left' hmeas, lintegral_indicator_const measurableSet_Icc, Real.volume_Icc,
+      ← ENNReal.ofReal_mul (by positivity),
+      show a ^ 2 * m * (c + a - (c - a)) = a ^ 2 by linear_combination (2 * a ^ 2) * hma]
+  have hint := lintegral_mono_ae hpt
+  rw [hL, hR] at hint
+  exact (ENNReal.add_le_add_iff_right ENNReal.ofReal_ne_top).1 hint
+
 /-- **The bathtub bound.** For a probability density `g` on `ℝ`, the second moment of
 `volume.withDensity g` about any point `c` is at least `(12 (ess sup g)²)⁻¹`. -/
 theorem inv_twelve_mul_essSup_sq_le_lintegral_ofReal_sq_sub {g : ℝ → ℝ≥0∞} (hg : AEMeasurable g)
     (h1 : ∫⁻ x, g x = 1) (c : ℝ) :
     (12 * essSup g volume ^ 2)⁻¹ ≤ ∫⁻ x, ENNReal.ofReal ((x - c) ^ 2) ∂volume.withDensity g := by
-  set M := essSup g volume with hM_def
+  set M := essSup g volume
   rcases eq_or_ne M ∞ with hM | hM
   · simp [hM]
-  have hM0 : M ≠ 0 := by
-    intro h0
-    have : ∫⁻ x, g x = 0 := lintegral_eq_zero_iff' hg |>.2 <|
-      (ENNReal.ae_le_essSup g).mono fun x hx ↦ le_antisymm (by simpa [← hM_def, h0] using hx)
-        bot_le
-    simp [this] at h1
+  have hM0 : M ≠ 0 := fun h0 ↦ by
+    simp [(lintegral_eq_zero_iff' hg).2 (ENNReal.essSup_eq_zero_iff.mp h0)] at h1
   set m := M.toReal
   have hm : 0 < m := ENNReal.toReal_pos hM0 hM
   set a := 1 / (2 * m)
@@ -113,25 +131,13 @@ theorem inv_twelve_mul_essSup_sq_le_lintegral_ofReal_sq_sub {g : ℝ → ℝ≥0
     filter_upwards [ENNReal.ae_le_essSup g] with x hx
     rw [← ENNReal.ofReal_toReal (ne_top_of_le_ne_top hM hx)]
     exact indicator_add_le_add_indicator ENNReal.toReal_nonneg (ENNReal.toReal_mono hM hx) ha.le
-  have hmeas : AEMeasurable fun x ↦ g x * ENNReal.ofReal ((x - c) ^ 2) :=
-    hg.mul (by fun_prop)
-  have hint := lintegral_mono_ae hpt
-  have hmI : Measurable fun x ↦ ENNReal.ofReal (m * (x - c) ^ 2) := by fun_prop
-  rw [lintegral_add_left' ((hmI.indicator measurableSet_Icc).aemeasurable),
-    lintegral_indicator measurableSet_Icc,
-    lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, h1, mul_one,
-    lintegral_add_left' hmeas, lintegral_indicator_const measurableSet_Icc, Real.volume_Icc,
-    setLIntegral_congr_fun measurableSet_Icc (fun x _ ↦ ENNReal.ofReal_mul hm.le),
-    lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_Icc_ofReal_sq_sub c ha.le,
-    ← ENNReal.ofReal_mul hm.le, ← ENNReal.ofReal_mul (by positivity),
-    show a ^ 2 * m * (c + a - (c - a)) = a ^ 2 by linear_combination (2 * a ^ 2) * hma] at hint
   rw [lintegral_withDensity_eq_lintegral_mul₀ hg (by fun_prop)]
-  have hkey := (ENNReal.add_le_add_iff_right ENNReal.ofReal_ne_top).1 hint
   calc (12 * M ^ 2)⁻¹ = ENNReal.ofReal (m * (2 * a ^ 3 / 3)) := by
         rw [hid, ← ENNReal.ofReal_toReal hM, ← ENNReal.ofReal_pow ENNReal.toReal_nonneg,
           ← ENNReal.ofReal_ofNat 12, ← ENNReal.ofReal_mul (by norm_num),
           ← ENNReal.ofReal_inv_of_pos (by positivity)]
-    _ ≤ ∫⁻ x, (g * fun x ↦ ENNReal.ofReal ((x - c) ^ 2)) x := hkey
+    _ ≤ ∫⁻ x, (g * fun x ↦ ENNReal.ofReal ((x - c) ^ 2)) x :=
+        ofReal_le_lintegral_mul_sq_sub hg h1 hm ha.le hma hpt
 
 /-- **A density bounded by `M` has variance at least `1 / (12 M²)`.** For a probability density
 `g` on `ℝ`, `(12 (ess sup g)²)⁻¹ ≤ Var (volume.withDensity g)`, in `[0, ∞]`. Equality holds for
@@ -142,4 +148,4 @@ theorem inv_twelve_mul_essSup_sq_le_evariance {g : ℝ → ℝ≥0∞} (hg : AEM
   rw [evariance_eq_lintegral_ofReal]
   exact inv_twelve_mul_essSup_sq_le_lintegral_ofReal_sq_sub hg h1 _
 
-end ProbabilityTheory
+end AEMeasurable
