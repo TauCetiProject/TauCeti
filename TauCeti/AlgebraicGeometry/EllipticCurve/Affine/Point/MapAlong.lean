@@ -365,6 +365,7 @@ theorem coe_torsionBaseChange_apply (N : ℤ) (P : AddSubgroup.torsionBy (C⁄F)
     (C.torsionBaseChange ψ N P : (C⁄K).toAffine.Point) = Affine.Point.map ψ P := by
   rw [torsionBaseChange_apply, AddEquiv.torsionByCongr_apply_coe, AddEquiv.cast_apply,
     Affine.Point.map_eq_cast_mapAlong]
+  -- as in the definition, `Submodule.torsionBy ℤ` is read as `AddSubgroup.torsionBy`
   exact congrArg _ (coe_torsionMapAlong_apply _ _ N _)
 
 end WeierstrassCurve

@@ -221,6 +221,7 @@ theorem coe_torsionSpecialization_apply (N : ℤ)
       Affine.Point.map ψ (AddEquiv.cast (M := fun V ↦ V.toAffine.Point) hC
         (Affine.Point.reductionHom v (P : W.toAffine.Point))) := by
   rw [torsionSpecialization_apply, coe_torsionBaseChange_apply, AddEquiv.torsionByCongr_apply_coe]
+  -- as in the definition, `Submodule.torsionBy ℤ` is read as `AddSubgroup.torsionBy`
   exact congrArg _ (congrArg _ (W.coe_torsionReduction_apply v N P))
 
 /-- **Specialization is bijective on `N`-torsion** over a separably closed field, for `N`
@@ -229,9 +230,11 @@ theorem torsionSpecialization_bijective [IsSepClosed L] {N : ℤ}
     (hN : (N : ResidueField v.valuationSubring) ≠ 0) :
     Function.Bijective (W.torsionSpecialization v hC ψ N) := by
   have : (C.baseChange (ResidueField v.valuationSubring)).IsElliptic := hC ▸ inferInstance
-  exact (C.torsionBaseChange_bijective ψ hN).comp
-    (((AddEquiv.cast (M := fun V ↦ V.toAffine.Point) hC).torsionByCongr N).bijective.comp <|
-      W.torsionReduction_bijective v hN :)
+  rw [funext (W.torsionSpecialization_apply v hC ψ N)]
+  refine (C.torsionBaseChange_bijective ψ hN).comp <|
+    ((AddEquiv.cast (M := fun V ↦ V.toAffine.Point) hC).torsionByCongr N).bijective.comp ?_
+  -- as in the definition, `Submodule.torsionBy ℤ` is read as `AddSubgroup.torsionBy`
+  exact W.torsionReduction_bijective v hN
 
 end Specialization
 

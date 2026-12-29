@@ -13,7 +13,6 @@ import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Reduction.ResidueAction
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TorsionReduction
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
-import TauCeti.Algebra.Module.Torsion.ZMod
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Extension
 import TauCeti.RingTheory.Invariant.GeometricPoint
@@ -29,14 +28,15 @@ elliptic, and let `n` be invertible in `k`. Let `L / F` be a finite Galois exten
 `W` has all its `n ^ 2` points of order dividing `n`, and let `Ω` be an algebraic closure of `k`.
 
 Reduction at a prime of the integral closure `B` of `A` in `L` above `ker π`, followed by an
-embedding `ψ` of its residue field into `Ω`, is a bijection `W(L)[n] → W_k(Ω)[n]`: it is injective
-since `n` is prime to the place, and both sides have `n ^ 2` points. It intertwines `g ∈ Gal(L/F)`
-with `σ ∈ Gal(Ω/k)` whenever `f ∘ g = σ ∘ f` on `B`, where `f : B → Ω` is the composite of
-reduction and `ψ` (`WeierstrassCurve.Affine.Point.map_cast_reductionHom_map_of_residue`). Every
-`σ` is compatible with some `g`, and when the reduction of a monic polynomial over `A` splitting in
-`L` has a Galois group over `k` at least as large as `Gal(L/F)`, every `g` is compatible with some
-`σ` (`TauCeti.Algebra.IsInvariant.exists_algEquiv_comp_eq`). The images of the mod `n`
-representations of `W` over `L` and of `W_k` over `Ω` are then conjugate.
+embedding `ψ` of its residue field into `Ω` (`WeierstrassCurve.torsionSpecialization`), is a
+bijection `W(L)[n] → W_k(Ω)[n]`: it is injective since `n` is prime to the place, and both sides
+have `n ^ 2` points. It intertwines `g ∈ Gal(L/F)` with `σ ∈ Gal(Ω/k)` whenever `f ∘ g = σ ∘ f` on
+`B`, where `f : B → Ω` is the composite of reduction and `ψ`
+(`WeierstrassCurve.torsionSpecialization_torsionGaloisAction`). Every `σ` is compatible with some
+`g`, and when the reduction of a monic polynomial over `A` splitting in `L` has a Galois group over
+`k` at least as large as `Gal(L/F)`, every `g` is compatible with some `σ`
+(`TauCeti.Algebra.IsInvariant.exists_algEquiv_comp_eq`). The images of the mod `n` representations
+of `W` over `L` and of `W_k` over `Ω` are then conjugate.
 
 ## Main results
 
@@ -107,38 +107,27 @@ theorem exists_linearEquiv_conj_torsionGaloisRepresentation_eq [IsSepClosed Ω]
   have hnu : (n : B) ∉ u.asIdeal := fun h ↦ hn <| by
     have := (u.natCast_residueField_valuationSubring_eq_zero_iff (K := L) n).mpr h
     rwa [← map_natCast (algebraMap k _), map_eq_zero_iff _ (algebraMap k _).injective] at this
-  -- reduction followed by `ψ`, restricted to the `n`-torsion, is injective between sets of `n ^ 2`
-  -- points
-  let f := (Affine.Point.map ψ).comp ((AddEquiv.cast (M := fun V ↦ V.toAffine.Point)
-    hC).toAddMonoidHom.comp (Affine.Point.reductionHom (u.valuation L) (W := (W⁄L).toAffine)))
+  -- specialization of the `n`-torsion is injective between sets of `n ^ 2` points
+  let f := ((W⁄L).torsionSpecialization (u.valuation L) hC ψ n).toZModLinearMap n
   have hnΩ : ((n : ℤ) : Ω) ≠ 0 := by simpa using (_root_.map_ne_zero (algebraMap k Ω)).mpr hn
   have := (((integralModel A W).map π)⁄Ω).finite_torsionBy (n := n)
     (fun h ↦ hnΩ (by rw [h, Int.cast_zero]))
-  have hbij : Function.Bijective (f.torsionByZModLinearMap n) := by
+  have hbij : Function.Bijective f := by
     refine Function.Injective.bijective_of_nat_card_le (fun P Q h ↦ Subtype.ext <|
       Affine.Point.injOn_reductionHom_torsionBy u hnu P.property Q.property <|
         (AddEquiv.cast (M := fun V ↦ V.toAffine.Point) hC).injective
           (Affine.Point.map_injective ψ ?_)) ?_
-    · exact (by simpa only [AddMonoidHom.coe_torsionByZModLinearMap_apply] using
-        congrArg Subtype.val h : f P = f Q)
-    rw [hL]
-    -- the codomain is `(W_k⁄Ω).toAffine.Point`, written through `Affine.baseChange` by `map`
-    convert (((integralModel A W).map π)⁄Ω).natCard_torsionBy hnΩ |>.le using 3
-    exact (Int.natAbs_natCast n).symm
-  refine ⟨LinearEquiv.ofBijective (f.torsionByZModLinearMap n) hbij, fun g σ hgσ ↦ ?_⟩
-  -- reduction carries `g` to `σ`
-  have key (P : (W⁄L).toAffine.Point) :
-      f (Affine.Point.map g.toAlgHom P) = Affine.Point.map σ.toAlgHom (f P) :=
-    Affine.Point.map_cast_reductionHom_map_of_residue (u.valuation L) hC
-      (u.exists_valuation_le_one_and_residue_eq ψ (σ := σ.toAlgHom) (τ := g.toAlgHom) hgσ) P
-  refine LinearMap.ext fun P' ↦ ?_
-  obtain ⟨P, rfl⟩ := (LinearEquiv.ofBijective (f.torsionByZModLinearMap n) hbij).surjective P'
+    · simpa only [f, AddMonoidHom.coe_toZModLinearMap, coe_torsionSpecialization_apply] using
+        congrArg Subtype.val h
+    · rw [hL, (((integralModel A W).map π)⁄Ω).natCard_torsionBy hnΩ, Int.natAbs_natCast]
+  refine ⟨LinearEquiv.ofBijective f hbij, fun g σ hgσ ↦ LinearMap.ext fun P' ↦ ?_⟩
+  obtain ⟨P, rfl⟩ := (LinearEquiv.ofBijective f hbij).surjective P'
   rw [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearMap.comp_apply,
     LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
-  refine Subtype.ext ?_
-  simp only [LinearEquiv.ofBijective_apply, AddMonoidHom.coe_torsionByZModLinearMap_apply,
-    coe_torsionGaloisRepresentation_apply]
-  exact key P
+  simp only [f, LinearEquiv.ofBijective_apply, AddMonoidHom.coe_toZModLinearMap,
+    torsionGaloisRepresentation_apply]
+  exact W.torsionSpecialization_torsionGaloisAction (u.valuation L) hC ψ
+    (u.exists_valuation_le_one_and_residue_eq ψ (σ := σ.toAlgHom) (τ := g.toAlgHom) hgσ) n P
 
 end Place
 

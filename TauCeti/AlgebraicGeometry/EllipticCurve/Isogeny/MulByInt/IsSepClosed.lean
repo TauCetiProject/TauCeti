@@ -232,6 +232,8 @@ theorem torsionBaseChange_bijective_of_natCard [(C⁄F).IsElliptic] {N : ℤ} (h
     (hF : Nat.card (AddSubgroup.torsionBy (C⁄F).toAffine.Point N) = N.natAbs ^ 2) :
     Function.Bijective (C.torsionBaseChange ψ N) := by
   rw [funext (C.torsionBaseChange_apply ψ N)]
+  -- as in the definition of `torsionBaseChange`, `Submodule.torsionBy ℤ` is read as
+  -- `AddSubgroup.torsionBy`
   exact ((AddEquiv.cast (M := fun V ↦ V.toAffine.Point) (C.map_baseChange ψ)).torsionByCongr
     N).bijective.comp <| torsionMapAlong_bijective_of_natCard (C⁄F) (ψ : F →+* K) hN hF
 

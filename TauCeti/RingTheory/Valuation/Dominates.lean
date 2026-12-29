@@ -239,7 +239,9 @@ theorem exists_valuationSubring_residue_eq {A K L Ω : Type*} [CommRing A] [IsDo
     IsAlgClosed.lift
   refine ⟨_, ψ, hVK, fun a ha ↦ ?_⟩
   have hea : algebraMap w.valuationSubring v.valuationSubring (e a) =
-      ⟨algebraMap A L a, ha⟩ := Subtype.ext (IsScalarTower.algebraMap_apply A K L a).symm
+      ⟨algebraMap A L a, ha⟩ := Subtype.ext <| by
+    rw [Valuation.HasExtension.coe_algebraMap_valuationSubring_eq, coe_equivInteger_apply,
+      ← IsScalarTower.algebraMap_apply]
   have hψ : ψ (algebraMap _ _ (residue _ (e a))) = f a := by
     rw [ψ.commutes, RingHom.algebraMap_toAlgebra, ResidueField.lift_residue_apply]
     simp [f']
