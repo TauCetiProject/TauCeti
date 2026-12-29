@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.Cap.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Cochains.Basic
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.RestrictScalars
+import TauCeti.Algebra.Homology.Linear
 
 /-!
 # Cap products under a change of coefficient ring
@@ -52,6 +53,8 @@ ring.
   cochains and of cohomology.
 * `TopCat.restrictScalarsCohomologyMap_naturality`: the cohomology comparison is natural in the
   space.
+* `TopCat.restrictScalarsCohomologyMap_smul`: the cohomology comparison carries multiplication by
+  `r : k` to the map induced by the endomorphism `x ↦ r x` of the cochain values.
 * `TopCat.restrictScalarsHomologyMap_comp_map_singularCap`: the cap product commutes with the
   comparisons.
 * `TopCat.restrictScalarsChainMap_uliftUnit_comp_map_apply`: the values on simplices of a cochain
@@ -202,6 +205,51 @@ lemma restrictScalarsCohomologyMap_naturality {Y : TopCat.{w}} (g : X ⟶ Y) (p 
   exact congrArg (· ≫ _)
     (((ModuleCat.restrictScalars f).mapHomologicalComplexCompHomologyFunctorIso _ p).inv.naturality
       _)
+
+/-! ### Compatibility with the scalar action -/
+
+/-- **The cochain comparison is compatible with the scalar action of `k`**: multiplying a cochain
+over `k` by `r` multiplies the values of the restricted cochain by `r`. -/
+private lemma map_smul_id_comp_restrictScalarsCochainMap (r : k) :
+    ((ModuleCat.restrictScalars f).mapHomologicalComplex _).map
+        (r • 𝟙 (X.singularCochainComplex (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)))) ≫
+        X.restrictScalarsCochainMap f c =
+      X.restrictScalarsCochainMap f c ≫ ((toSSet.obj X).chainComplex T).linearYonedaObjMap R
+        ((ModuleCat.restrictScalars f).map (r • 𝟙 (𝟙_ (ModuleCat.{w} k)))) := by
+  ext p φ : 3
+  -- As in `restrictScalarsCochainMap_naturality`, `key` states the equation with `φ` read as a
+  -- morphism `C_p(X; k) ⟶ k` rather than as an element of the cochain module.
+  have key (φ' : ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))).X p ⟶ 𝟙_ _) :
+      (X.restrictScalarsChainMap f c).f p ≫ (ModuleCat.restrictScalars f).map (r • φ') =
+        ((X.restrictScalarsChainMap f c).f p ≫ (ModuleCat.restrictScalars f).map φ') ≫
+          (ModuleCat.restrictScalars f).map (r • 𝟙 (𝟙_ (ModuleCat.{w} k))) := by
+    rw [Category.assoc, ← Functor.map_comp, Linear.comp_smul, Category.comp_id]
+  exact (key φ).trans
+    (ChainComplex.linearYonedaObjMap_f_hom_apply (k := R) _ _ p _).symm
+
+/-- **The cohomology comparison is compatible with the scalar action of `k`**: the comparison
+`Hᵖ(X; k) → Hᵖ(X; T, G k)` turns multiplication by `r : k` into the map induced by the endomorphism
+`x ↦ r x` of the cochain values `G k`. -/
+lemma restrictScalarsCohomologyMap_smul (p : ℕ) (r : k)
+    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) p) :
+    X.restrictScalarsCohomologyMap f c p (r • a :) =
+      X.singularCohomologyValueMap R ((ModuleCat.restrictScalars f).map
+        (r • 𝟙 (𝟙_ (ModuleCat.{w} k)))) p (X.restrictScalarsCohomologyMap f c p a) := by
+  let K := X.singularCochainComplex (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k))
+  have hs : homologyMap (r • 𝟙 K) p = r • 𝟙 (K.homology p) := by
+    rw [homologyMap_smul, homologyMap_id]
+  have h : (ModuleCat.restrictScalars f).map (homologyMap (r • 𝟙 K) p) ≫
+      X.restrictScalarsCohomologyMap f c p = X.restrictScalarsCohomologyMap f c p ≫
+        X.singularCohomologyValueMap R ((ModuleCat.restrictScalars f).map
+          (r • 𝟙 (𝟙_ (ModuleCat.{w} k)))) p := by
+    -- On the right, the cochain comparison followed by the change of values is the action of `r`
+    -- on cochains followed by the comparison; the isomorphism `G H ≅ H G` is natural.
+    rw [restrictScalarsCohomologyMap, Category.assoc, singularCohomologyValueMap,
+      ← homologyMap_comp, ← map_smul_id_comp_restrictScalarsCochainMap, homologyMap_comp]
+    exact ((ModuleCat.restrictScalars f).mapHomologicalComplexCompHomologyFunctorIso _
+      p).inv.naturality_assoc _ _
+  rw [hs] at h
+  exact ConcreteCategory.congr_hom h a
 
 /-! ### Compatibility with cap products -/
 
