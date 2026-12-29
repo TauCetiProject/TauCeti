@@ -11,7 +11,11 @@ public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
+import TauCeti.Analysis.Calculus.ContDiff.FDeriv.Apply
+import TauCeti.Analysis.Calculus.FDeriv.Const
 import TauCeti.Analysis.Calculus.Hadamard.Bounds
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.FDerivApply
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Fourier.StationaryPhase.AwayFromCritical
@@ -104,24 +108,10 @@ private noncomputable def reducedAmplitude (A : E → ℂ) (x₀ : E) (e : ι �
     (x : E) : ℂ :=
   ∑ i, fderiv ℝ (fieldFactor A x₀ (w i)) x (e i)
 
-private theorem contDiff_fderiv_fieldFactor_apply {A : E → ℂ} (hA : ContDiff ℝ ∞ A) (x₀ : E)
-    {w : E → E} (hw : ContDiff ℝ ∞ w) (e : E) :
-    ContDiff ℝ ∞ fun x ↦ fderiv ℝ (fieldFactor A x₀ w) x e :=
-  ((contDiff_fieldFactor hA x₀ hw).fderiv_right (m := ∞) le_rfl).clm_apply contDiff_const
-
-private theorem norm_iteratedFDeriv_fderiv_fieldFactor_apply_le {A : E → ℂ}
-    (hA : ContDiff ℝ ∞ A) (x₀ : E) {w : E → E} (hw : ContDiff ℝ ∞ w) (e : E) (j : ℕ) (x : E) :
-    ‖iteratedFDeriv ℝ j (fun y ↦ fderiv ℝ (fieldFactor A x₀ w) y e) x‖ ≤
-      ‖e‖ * ‖iteratedFDeriv ℝ (j + 1) (fieldFactor A x₀ w) x‖ := by
-  refine (norm_iteratedFDeriv_clm_apply_const (c := e)
-    ((contDiff_fieldFactor hA x₀ hw).fderiv_right (m := ∞) le_rfl).contDiffAt
-    (mod_cast le_top)).trans_eq ?_
-  rw [norm_iteratedFDeriv_fderiv]
-
 private theorem contDiff_reducedAmplitude {A : E → ℂ} (hA : ContDiff ℝ ∞ A) (x₀ : E) (e : ι → E)
     {w : ι → E → E} (hw : ∀ i, ContDiff ℝ ∞ (w i)) :
     ContDiff ℝ ∞ (reducedAmplitude A x₀ e w) :=
-  ContDiff.sum fun i _ ↦ contDiff_fderiv_fieldFactor_apply hA x₀ (hw i) (e i)
+  ContDiff.sum fun i _ ↦ (contDiff_fieldFactor hA x₀ (hw i)).fderiv_apply_const le_rfl (e i)
 
 private theorem iteratedFDeriv_reducedAmplitude {A : E → ℂ} (hA : ContDiff ℝ ∞ A) (x₀ : E)
     (e : ι → E) {w : ι → E → E} (hw : ∀ i, ContDiff ℝ ∞ (w i)) (j : ℕ) (x : E) :
@@ -132,7 +122,7 @@ private theorem iteratedFDeriv_reducedAmplitude {A : E → ℂ} (hA : ContDiff �
     funext y
     rw [reducedAmplitude]
   rw [heq, iteratedFDeriv_fun_sum_apply fun i _ ↦
-    ((contDiff_fderiv_fieldFactor_apply hA x₀ (hw i) (e i)).of_le (mod_cast le_top)).contDiffAt]
+    ((contDiff_fieldFactor hA x₀ (hw i)).fderiv_apply_const (mod_cast le_top) (e i)).contDiffAt]
 
 /-- The reduced amplitude loses two derivatives. -/
 private theorem norm_iteratedFDeriv_reducedAmplitude_le {A : E → ℂ} (hA : ContDiff ℝ ∞ A) (x₀ : E)
@@ -143,13 +133,13 @@ private theorem norm_iteratedFDeriv_reducedAmplitude_le {A : E → ℂ} (hA : Co
   rw [iteratedFDeriv_reducedAmplitude hA x₀ e hw j x]
   refine (norm_sum_le _ _).trans ?_
   calc ∑ i, ‖iteratedFDeriv ℝ j (fun y ↦ fderiv ℝ (fieldFactor A x₀ (w i)) y (e i)) x‖
-      ≤ ∑ i, ‖e i‖ * (2 ^ (n + 1) * (S * B)) := by
-        refine Finset.sum_le_sum fun i _ ↦ ?_
-        refine (norm_iteratedFDeriv_fderiv_fieldFactor_apply_le hA x₀ (hw i) (e i) j x).trans ?_
-        exact mul_le_mul_of_nonneg_left (norm_iteratedFDeriv_fieldFactor_le hA x₀ (hw i) hS (hB i)
-          (Nat.succ_le_succ hj) x) (norm_nonneg _)
+      ≤ ∑ i, 2 ^ (n + 1) * (S * B) * ‖e i‖ :=
+        Finset.sum_le_sum fun i _ ↦
+          (contDiff_fieldFactor hA x₀ (hw i)).norm_iteratedFDeriv_fderiv_apply_le_of_forall_le
+            (by simp) (fun _ hk ↦ norm_iteratedFDeriv_fieldFactor_le hA x₀ (hw i) hS (hB i) hk)
+            (e i) j hj x
     _ = (∑ i, ‖e i‖) * 2 ^ (n + 1) * B * S := by
-        rw [← Finset.sum_mul]
+        rw [← Finset.mul_sum]
         ring
 
 /-- The reduced amplitude vanishes to two orders less than the amplitude. -/
@@ -159,9 +149,10 @@ private theorem iteratedFDeriv_reducedAmplitude_eq_zero {A : E → ℂ} (hA : Co
     iteratedFDeriv ℝ j (reducedAmplitude A x₀ e w) x₀ = 0 := by
   rw [iteratedFDeriv_reducedAmplitude hA x₀ e hw j x₀]
   refine Finset.sum_eq_zero fun i _ ↦ norm_le_zero_iff.1 ?_
-  refine (norm_iteratedFDeriv_fderiv_fieldFactor_apply_le hA x₀ (hw i) (e i) j x₀).trans_eq ?_
+  refine ((contDiff_fieldFactor hA x₀ (hw i)).norm_iteratedFDeriv_fderiv_apply_le (i := j)
+    (by simp) (e i) x₀).trans_eq ?_
   rw [iteratedFDeriv_fieldFactor_eq_zero hA (hw i) (n := n + 1) hA0 (Nat.succ_lt_succ hj),
-    norm_zero, mul_zero]
+    norm_zero, zero_mul]
 
 /-- The reduced amplitude vanishes off any closed set off which the fields `w i` vanish. -/
 private theorem reducedAmplitude_eq_zero {A : E → ℂ} {x₀ : E} {e : ι → E} {w : ι → E → E}
@@ -169,10 +160,9 @@ private theorem reducedAmplitude_eq_zero {A : E → ℂ} {x₀ : E} {e : ι → 
     reducedAmplitude A x₀ e w x = 0 := by
   rw [reducedAmplitude]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
-  have h : fieldFactor A x₀ (w i) =ᶠ[𝓝 x] fun _ ↦ (0 : ℂ) := by
-    filter_upwards [hK.isOpen_compl.mem_nhds hx] with y hy
+  have h : EqOn (fieldFactor A x₀ (w i)) (fun _ ↦ 0) Kᶜ := fun y hy ↦ by
     rw [fieldFactor, hwK i y hy, map_zero]
-  rw [h.fderiv_eq, fderiv_const_apply, zero_apply]
+  rw [fderiv_eq_zero_of_eqOn_const ℝ hK.isOpen_compl h hx, zero_apply]
 
 /-- If `∑ᵢ ∂_{eᵢ}φ wᵢ = χ (x - x₀)`, with `χ = 1` wherever `A ≠ 0`, and `A` vanishes at `x₀`, then
 `A = ∑ᵢ ∂_{eᵢ}φ · (H · wᵢ)`, where `H` is the Hadamard factor of `A`. -/
@@ -227,11 +217,9 @@ private theorem exists_contDiff_fderiv_eq_apply_sub {Φ : P → E → ℝ}
     ∃ M : P × E → E →L[ℝ] E →L[ℝ] ℝ, ContDiff ℝ ∞ M ∧
       (∀ p, M (p, x₀) = fderiv ℝ (fderiv ℝ (Φ p)) x₀) ∧
       ∀ p, fderiv ℝ (Φ p) x₀ = 0 → ∀ x, fderiv ℝ (Φ p) x = M (p, x) (x - x₀) := by
-  have hdΦ : ContDiff ℝ ∞ fun q : P × E ↦ fderiv ℝ (Φ q.1) q.2 :=
-    ContDiff.fderiv (m := ∞) (f := fun q : P × E ↦ Φ q.1)
-      (hΦ.comp ((contDiff_fst.comp contDiff_fst).prodMk contDiff_snd :
-        ContDiff ℝ ∞ fun r : (P × E) × E ↦ (r.1.1, r.2)))
-      contDiff_snd le_rfl
+  have hdΦ : ContDiff ℝ ∞ fun q : P × E ↦ fderiv ℝ (Φ q.1) q.2 := by
+    simpa only [univ_prod_univ, contDiffOn_univ] using
+      ContDiffOn.fderiv_right (f := Φ) (s := univ) (n := ∞) isOpen_univ hΦ.contDiffOn
   refine ⟨fun q ↦ hadamardFactor (fderiv ℝ (Φ q.1)) x₀ q.2, ?_,
     fun p ↦ hadamardFactor_self _ _, fun p hp x ↦ ?_⟩
   · exact (ContDiff.contDiff_hadamardFactor_param (f := fun p ↦ fderiv ℝ (Φ p)) hdΦ).comp
@@ -256,10 +244,8 @@ private theorem exists_bound_iteratedFDeriv_of_forall_notMem_eq_zero {f : P → 
   refine ⟨B, hB0, fun p hp j hj x ↦ ?_⟩
   by_cases hx : x ∈ K
   · exact (hB p hp x hx).2 j hj
-  · have hsupp : tsupport (f p) ⊆ K := closure_minimal
-      (fun y hy ↦ by_contra fun h ↦ hy (hfK p hp y h)) hK.isClosed
-    rw [image_eq_zero_of_notMem_tsupport fun h ↦
-      hx (hsupp (tsupport_iteratedFDeriv_subset j h)), norm_zero]
+  · rw [continuous_id.iteratedFDeriv_eq_zero_of_forall_notMem hK.isClosed (hfK p hp) j hx,
+      norm_zero]
     exact hB0
 
 omit [MeasurableSpace E] [BorelSpace E] [NormedSpace ℝ P] in
