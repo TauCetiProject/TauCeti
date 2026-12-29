@@ -108,7 +108,7 @@ section LatchingColimits
 variable [HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
   (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C] [HasPushouts C]
 
-/-- The upstream relative-latching corner at the top of `Set.Iic j`. -/
+/-- The relative-latching corner at the top of `Set.Iic j`. -/
 noncomputable def corner (d : FactorizationOn φ (Set.Iio j))
  :
     relativeLatchingObj (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ (topI d) ⟶
@@ -132,7 +132,7 @@ private lemma pushout_inr_corner (d : FactorizationOn φ (Set.Iio j)) :
   exact MorphismProperty.inr_relativeLatchingMap (⊤ : MorphismProperty (Set.Iic j))
     ⟨j, le_rfl⟩ (topI d)
 
-/-- The cocone appended after factoring the upstream corner. -/
+/-- The cocone appended after factoring the corner. -/
 -- The extension statements need the point of this cocone to compute to the factorization object.
 @[expose, implicit_reducible]
 noncomputable def newCocone (d : FactorizationOn φ (Set.Iio j))
@@ -272,7 +272,7 @@ lemma extendP_app_top (d : FactorizationOn φ (Set.Iio j))
       (hf.p ≫ (ofCoconeObjIsoPt (targetCocone d)).hom) :=
   fromLast_app_top _ _ _ _
 
-/-- Add the stage `j` using a chosen factorization of its upstream corner. -/
+/-- Add the stage `j` using a chosen factorization of its corner. -/
 noncomputable abbrev extend (d : FactorizationOn φ (Set.Iio j))
     (hf : MapFactorizationData I J' (corner d)) : FactorizationOn φ (Set.Iic j) where
   Z := ofCocone (newCocone d hf)

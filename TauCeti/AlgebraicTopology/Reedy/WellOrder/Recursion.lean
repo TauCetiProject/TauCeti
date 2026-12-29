@@ -262,7 +262,7 @@ def reindexSucc [SuccOrder J] {j : J} (hj : ¬IsMax j)
     change d.l.app ((iicIioSuccEquiv hj).symm k) ≫ π.app k.val = b.app k.val
     exact congr_app d.fac_right ((iicIioSuccEquiv hj).symm k)
 
-/-- Base lifting supplies the upstream relative-latching lifting problem at every stage. -/
+/-- Base lifting supplies the relative-latching lifting problem at every stage. -/
 private lemma hasLiftingProperty_relativeLatchingMap
     [HasColimitsOfSize.{w, w} C] [HasPushouts C]
     (hφ : reedyLeft (⊤ : MorphismProperty J) I φ)

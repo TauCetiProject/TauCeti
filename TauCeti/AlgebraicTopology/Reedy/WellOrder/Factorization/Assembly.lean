@@ -328,7 +328,7 @@ private lemma ι_totalTargetLatchingObjIso_hom (x : (factorizationPresheaf φ).s
   rfl
 
 omit [HasPushouts C] in
-/-- The source comparison commutes with the two upstream latching maps. -/
+/-- The source comparison commutes with the two latching maps. -/
 private lemma iicTopLatchingObjIso_hom_latchingMap (X : J ⥤ C) (j : J) :
     (iicTopLatchingObjIso X j).hom ≫ MorphismProperty.latchingMap (⊤ : MorphismProperty J) X j =
       MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
@@ -471,7 +471,7 @@ private noncomputable abbrev totalStageIso (x : (factorizationPresheaf φ).secti
       (totalZ x).obj j :=
   eqToIso (congrArg (fun e : FactorizationOn φ (Set.Iic j) ↦ e.Z.obj ⟨j, le_rfl⟩) hx).symm
 
-/-- The upstream relative-latching corner of the first global map at one stage. -/
+/-- The relative-latching corner of the first global map at one stage. -/
 private noncomputable def totalCorner (x : (factorizationPresheaf φ).sections) (j : J)
     (hf : MapFactorizationData I J' (corner (prefixFactorization x j)))
     (hx : x.val (Opposite.op j) = (prefixFactorization x j).extend hf) :
@@ -517,7 +517,7 @@ private lemma inv_ι_totalTargetLatchingObjIso_hom_latchingMap
       (congrArg (fun q ↦ (totalZ x).map q) (Subsingleton.elim _ _))
 
 omit [HasFactorization I J'] in
-/-- A strict-prefix `newCocone` leg is the corresponding upstream corner leg. -/
+/-- A strict-prefix `newCocone` leg is the corresponding corner leg. -/
 private lemma newCocone_ι_app_heq (d : FactorizationOn φ (Set.Iio j))
     (hf : MapFactorizationData I J' (corner d))
     (s : Set.Iio (⟨j, le_rfl⟩ : Set.Iic j)) :
@@ -592,7 +592,7 @@ private lemma inr_totalCorner (x : (factorizationPresheaf φ).sections) (j : J)
   exact newCocone_ι_app_heq (prefixFactorization x j) hf s
 
 omit [HasFactorization I J'] in
-/-- The stage corner is the upstream relative-latching map. -/
+/-- The stage corner is the relative-latching map. -/
 private lemma totalCorner_eq_relativeLatchingMap (x : (factorizationPresheaf φ).sections) (j : J)
     (hf : MapFactorizationData I J' (corner (prefixFactorization x j)))
     (hx : x.val (Opposite.op j) = (prefixFactorization x j).extend hf) :

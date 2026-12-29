@@ -9,11 +9,28 @@ public import TauCeti.AlgebraicTopology.Reedy.WellOrder.Factorization.Assembly
 public import Mathlib.CategoryTheory.MorphismProperty.WeakFactorizationSystem
 
 /-!
-# The Reedy weak factorization system on a well order
+# The Reedy weak factorization system on a well-order
 
-The strict-prefix recursive factorization and diagonal lifting construction give a weak
-factorization system between upstream Reedy latching maps and levelwise maps. The empty order is
-handled by factoring through the identity.
+Let `(L, R)` be a weak factorization system on a category `C` with colimits, and let `J` be a
+well-order. The morphisms of diagrams `J ⥤ C` whose relative latching maps are in `L`, and those
+that are levelwise in `R`, form a weak factorization system on `J ⥤ C`. For the two weak
+factorization systems of a model category, this gives the factorizations and liftings of the
+projective model structure on diagrams indexed by a well-order. The empty order is included.
+
+## Main results
+
+* `CategoryTheory.MorphismProperty.hasFactorization_reedyLeft`: the factorizations, which only
+  need factorizations in `C`.
+* `CategoryTheory.MorphismProperty.isWeakFactorizationSystem_reedyLeft`: the weak factorization
+  system.
+
+Both are proved by transfinite recursion over the initial segments of `J`, in the other files of
+this folder.
+
+## References
+
+* D.-C. Cisinski, *Higher Categories and Homotopical Algebra*, Proposition 2.3.13.
+* M. Hovey, *Model Categories*, Theorem 5.1.3.
 -/
 
 public section
@@ -30,7 +47,10 @@ variable {J : Type w} [LinearOrder J] [WellFoundedLT J]
   {C : Type u} [Category.{v} C] [HasColimitsOfSize.{w, w} C] [HasPushouts C]
   (L R : MorphismProperty C)
 
-/-- Recursive factorization for the upstream Reedy left class, including the empty order. -/
+/-- Let `J` be a well-order, possibly empty, and let `L` and `R` be classes of morphisms of `C` that
+respect isomorphisms. If every morphism of `C` factors as one in `L` followed by one in `R`, then
+every morphism of diagrams `J ⥤ C` factors as one whose relative latching maps are in `L`, followed
+by one that is levelwise in `R`. -/
 instance hasFactorization_reedyLeft [HasFactorization L R] [L.RespectsIso] [R.RespectsIso] :
     HasFactorization (reedyLeft (⊤ : MorphismProperty J) L) (R.functorCategory J) := by
   cases isEmpty_or_nonempty J with
@@ -50,7 +70,9 @@ instance hasFactorization_reedyLeft [HasFactorization L R] [L.RespectsIso] [R.Re
       let _ : SuccOrder J := SuccOrder.ofLinearWellFoundedLT J
       infer_instance
 
-/-- The Reedy left class and levelwise right class form a weak factorization system. -/
+/-- For a weak factorization system `(L, R)` on `C` and a well-order `J`, the morphisms of diagrams
+`J ⥤ C` whose relative latching maps are in `L` and those that are levelwise in `R` form a weak
+factorization system. -/
 instance isWeakFactorizationSystem_reedyLeft [IsWeakFactorizationSystem L R] :
     IsWeakFactorizationSystem (reedyLeft (⊤ : MorphismProperty J) L) (R.functorCategory J) := by
   have _ : L.IsStableUnderRetracts := by

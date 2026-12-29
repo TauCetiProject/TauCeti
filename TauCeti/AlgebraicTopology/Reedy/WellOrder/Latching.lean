@@ -13,7 +13,7 @@ public import Mathlib.Order.Interval.Set.InitialSeg
 # Latching maps for diagrams on a well-order
 
 The latching object at `t` is the colimit over the strict initial segment below `t`.
-The strict-interval presentation is compared with upstream Reedy latching through one
+The strict-interval presentation is compared with Reedy latching through one
 equivalence of indexing categories. All functoriality and stability under retracts come from
 `TauCeti.AlgebraicTopology.Reedy.Pair`.
 The declarations in `CategoryTheory.MorphismProperty.WellOrder` are auxiliary API for
@@ -39,7 +39,7 @@ abbrev restrictionMap {S T : J ⥤ C} (φ : S ⟶ T) (t : J) :
     restriction S t ⟶ restriction T t :=
   Functor.whiskerLeft _ φ
 
-/-- The strict initial segment as the upstream latching indexing category. -/
+/-- The strict initial segment as the latching indexing category. -/
 -- The strict-prefix equivalence and its object lemmas compute through this functor.
 @[expose]
 def latchingIndexIioFunctor (j : J) :
@@ -54,7 +54,7 @@ def latchingIndexIioFunctor (j : J) :
   map_id _ := by ext; simp
   map_comp _ _ := by ext; simp
 
-/-- Recover a strict lower element from an upstream latching index. -/
+/-- Recover a strict lower element from a latching index. -/
 -- The strict-prefix equivalence and its object lemmas compute through this inverse.
 @[expose]
 def latchingIndexIioInverse (j : J) :
@@ -75,7 +75,8 @@ open WellOrder
 
 variable {J : Type w} [LinearOrder J]
 
-/-- The single equivalence identifying strict intervals and upstream latching indices. -/
+/-- The equivalence between the strict initial segment below `j` and the latching index category at
+`j`. -/
 -- Later latching-diagram statements need the object values of this equivalence.
 @[expose]
 def latchingIndexIioEquivalence (j : J) :
@@ -104,7 +105,7 @@ lemma latchingIndexIioEquivalence_inverse_obj_functor_obj (j : J) (s : Set.Iio j
   apply Subtype.ext
   rfl
 
-/-- Every upstream latching index is the image of its recovered strict-prefix element. -/
+/-- Every latching index is the image of its recovered strict-prefix element. -/
 @[simp]
 lemma latchingIndexIioEquivalence_functor_obj_inverse_obj (j : J)
     (u : (latchingIndex (⊤ : MorphismProperty J) j).FullSubcategory) :
@@ -129,7 +130,7 @@ def iicTopIioEquiv (j : J) : Set.Iio j ≃o Set.Iio (⟨j, le_rfl⟩ : Set.Iic j
   right_inv _ := Subtype.ext rfl
   map_rel_iff' := Iff.rfl
 
-/-- Compare upstream latching indices at the top of a closed interval and at its ambient stage. -/
+/-- Compare latching indices at the top of a closed interval and at its ambient stage. -/
 -- The closed-interval latching-diagram statement needs the object values of this equivalence.
 @[expose]
 def iicTopLatchingEquivalence (j : J) :

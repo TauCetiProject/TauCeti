@@ -44,7 +44,7 @@ namespace LiftOn
 variable {S T X Y : J ⥤ C} {φ : S ⟶ T} {π : X ⟶ Y} {a : S ⟶ X} {b : T ⟶ Y}
   {sq : a ≫ π = φ ≫ b} {j : J}
 
-/-- Reindex a natural transformation on a strict interval to upstream latching indices. -/
+/-- Reindex a natural transformation on a strict interval to latching indices. -/
 private def reindex {S T : J ⥤ C} (τ : subsetDiagram S (Set.Iio j) ⟶ subsetDiagram T (Set.Iio j)) :
     latchingDiagram (⊤ : MorphismProperty J) j ⋙ S ⟶
       latchingDiagram (⊤ : MorphismProperty J) j ⋙ T where
@@ -57,7 +57,7 @@ variable [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ S)]
   [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ T)]
   [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)]
 
-/-- The upper map of the upstream corner lifting square at the new stage. -/
+/-- The upper map of the corner lifting square at the new stage. -/
 private noncomputable def upper (d : LiftOn φ π a b sq (Set.Iio j))
  :
     relativeLatchingObj (⊤ : MorphismProperty J) j φ ⟶ X.obj j :=
@@ -89,7 +89,7 @@ private lemma inr_upper (d : LiftOn φ π a b sq (Set.Iio j))
       upper d = colimMap (reindex d.l) ≫ MorphismProperty.latchingMap ⊤ X j := by
   exact pushout.inr_desc _ _ _
 
-/-- The upstream corner lifting square at the new stage. -/
+/-- The corner lifting square at the new stage. -/
 private lemma cornerSquare (d : LiftOn φ π a b sq (Set.Iio j))
  :
     CommSq (upper d) (MorphismProperty.relativeLatchingMap ⊤ j φ) (π.app j) (b.app j) := by
@@ -112,7 +112,7 @@ private lemma cornerSquare (d : LiftOn φ π a b sq (Set.Iio j))
     rw [b.naturality u.obj.hom, π.naturality u.obj.hom, ← Category.assoc, hf]
 
 
-/-- The chosen lift of the upstream corner square. -/
+/-- The chosen lift of the corner square. -/
 noncomputable def newLift (d : LiftOn φ π a b sq (Set.Iio j))
     (hlift : HasLiftingProperty (MorphismProperty.relativeLatchingMap ⊤ j φ) (π.app j)) :
     T.obj j ⟶ X.obj j :=
@@ -132,7 +132,7 @@ private lemma newLift_fac_right (d : LiftOn φ π a b sq (Set.Iio j))
   let _ := hlift
   exact (cornerSquare d).fac_right
 
-/-- Compatibility of the upstream lift with all earlier components. -/
+/-- Compatibility of the lift with all earlier components. -/
 lemma compatible_newLift (d : LiftOn φ π a b sq (Set.Iio j))
     (hlift : HasLiftingProperty (MorphismProperty.relativeLatchingMap ⊤ j φ) (π.app j)) :
     ToLast.Compatible d.l (fixedCocone X j) (newLift d hlift) := by
@@ -160,7 +160,7 @@ lemma compatible_newLift (d : LiftOn φ π a b sq (Set.Iio j))
   exact Subsingleton.elim _ _
 
 
-/-- Extend a diagonal lift through one upstream relative-latching lifting problem. -/
+/-- Extend a diagonal lift through one relative-latching lifting problem. -/
 -- The public component equation `extend_l_app` needs the `l` field of this construction.
 @[expose]
 noncomputable def extend (d : LiftOn φ π a b sq (Set.Iio j))
