@@ -58,26 +58,19 @@ theorem IsReduced.exists_append_mem_of_normal {N : Subgroup (FreeGroup α)} [N.N
     · exact ⟨_, hv, hv₀, hvN, h⟩
     · exact ⟨_, isCyclicallyReduced_invRev.2 hv, invRev_eq_nil_iff.not.2 hv₀,
         inv_mk (L := reduceCyclically x.toWord) ▸ inv_mem hvN, h⟩
-  -- The word of `u vᵐ` is `u` followed by `m` copies of `v`, and multiplying by `u⁻¹` cancels at
-  -- most `u.length` letters.
+  -- The word `u vᵐ` is reduced, and for `m > u.length` the word of `u⁻¹` is too short to cancel
+  -- all of `vᵐ`.
   set m := u.length + 1
-  have hum : (mk u * mk v ^ m).toWord = u ++ (List.replicate m v).flatten := by
-    have := IsReduced.append_flatten_replicate_append (L₃ := []) hv (by simpa using huv)
+  have hred : IsReduced (u ++ (List.replicate m v).flatten) := by
+    simpa using IsReduced.append_flatten_replicate_append (L₃ := []) hv (by simpa using huv)
       (Nat.succ_ne_zero u.length)
-    rw [pow_mk, mul_mk, toWord_mk, IsReduced.reduce_eq (by simpa using this)]
-  have hc : u.length + cancelLength (mk u * mk v ^ m) (mk u)⁻¹ ≤ norm (mk u * mk v ^ m) := by
-    have h₁ := cancelLength_le_norm_right (mk u * mk v ^ m) (mk u)⁻¹
+  obtain ⟨w, hw⟩ := prefix_toWord_mk_append_mul (g := (mk u)⁻¹) hred fun h ↦ by
+    have h₁ := h.length_le
     have h₂ : m * 1 ≤ m * v.length := Nat.mul_le_mul_left m (List.length_pos_iff.2 hv₀)
-    have h₃ : norm (mk u * mk v ^ m) = u.length + m * v.length := by
-      rw [norm, hum]
-      simp
-    rw [norm_inv_eq, norm, toWord_mk, hu.reduce_eq] at h₁
+    simp [hu.invRev.reduce_eq] at h₁
     omega
-  have htake := take_toWord_mul_of_add_le hc
-  rw [hum, List.take_left] at htake
-  obtain ⟨w, hw⟩ := htake ▸ List.take_prefix u.length (mk u * mk v ^ m * (mk u)⁻¹).toWord
   refine ⟨w, hw ▸ isReduced_toWord, ?_⟩
-  rw [hw, mk_toWord]
+  rw [hw, mk_toWord, ← mul_mk, ← pow_mk]
   exact ‹N.Normal›.conj_mem _ (pow_mem hvN m) _
 
 /-- Every reduced word is an initial segment of a reduced word representing an element of a
