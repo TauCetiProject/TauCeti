@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Algebra.Category.ModuleCat.Finrank
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Basic
 public import TauCeti.AlgebraicTopology.Cellular.Comparison
 public import TauCeti.AlgebraicTopology.Singular.Empty

@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.FiberBundle.Basic
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWType
 public import TauCeti.AlgebraicTopology.Singular.Fibration.AttachedToBase
 
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.AlgebraicTopology.Singular.Fibration.SerreLocalSystem
-import TauCeti.AlgebraicTopology.Singular.Fibration.Skeleton
 import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Finrank
 import TauCeti.Topology.CWComplex.Comparison
 import TauCeti.Topology.Category.TopCat.Trivialization
