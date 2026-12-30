@@ -10,9 +10,12 @@ public import TauCeti.Probability.MarkovChain.Examples.RandomTransposition.Law
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 import TauCeti.Combinatorics.Enumerative.Partition.Small
+import TauCeti.Examples.RepresentationTheory.Symmetric.Specht.ConjugateTable
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.MarkovChain.Examples.RandomTransposition.Eigenvalue
 import TauCeti.Probability.MarkovChain.Examples.RandomTransposition.LowerBound
+import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
+import TauCeti.RepresentationTheory.Symmetric.ClassSize
 import TauCeti.RepresentationTheory.Symmetric.Specht.Extremes
 import TauCeti.RepresentationTheory.Symmetric.Specht.SignTranspose
 import TauCeti.RepresentationTheory.Symmetric.Specht.SingletonSecondRow
@@ -42,6 +45,31 @@ open Finset MeasureTheory Equiv ProbabilityTheory TauCeti.Probability
 open TauCeti.Nat.Partition (ones singletonSecondRow)
 
 namespace TauCeti.Examples.RandomTransposition
+
+/-! ### Sums over a symmetric group -/
+
+/-- A sum over `S_n` of a function of the number of fixed points and the sign, grouped by cycle
+type: the class of the partition `ν` has `n! / z_ν` elements, `ν.parts.count 1` fixed points and
+sign `(-1) ^ (n + ν.parts.card)`. -/
+private theorem sum_perm_eq_sum_partition (n : ℕ) (F : ℕ → ℤˣ → ℝ) :
+    ∑ σ : Perm (Fin n), F (Fintype.card {x // σ x = x}) (Perm.sign σ) =
+      ∑ ν : n.Partition, ((n.factorial / zPart ν : ℕ) : ℝ) *
+        F (ν.parts.count 1) ((-1) ^ (n + ν.parts.card)) := by
+  classical
+  let g (ν : n.Partition) := F (ν.parts.count 1) ((-1) ^ (n + ν.parts.card))
+  have h := ClassFunction.sum_eq_sum_conjClasses
+    (ClassFunction.ofConjClasses fun C ↦ g ((partitionEquivConjClasses n).symm C))
+  rw [← (partitionEquivConjClasses n).sum_comp] at h
+  simp only [ClassFunction.ofConjClasses_apply, ClassFunction.toConjClasses_ofConjClasses,
+    Equiv.symm_apply_apply, card_carrier_partitionEquivConjClasses, g,
+    parts_partitionEquivConjClasses_symm_mk] at h
+  rw [← h]
+  refine sum_congr rfl fun σ _ ↦ ?_
+  have hfix : Fintype.card {x // σ x = x} = σ.partition.parts.count 1 := by
+    rw [Perm.count_one_parts_partition, ← Perm.sum_cycleType, ← Perm.card_fixedPoints]
+    rfl
+  rw [hfix, Perm.sign_of_parts_partition]
+  simp only [Fintype.card_fin]
 
 /-! ### Two cards -/
 
@@ -80,25 +108,21 @@ private theorem sum_ne_indiscrete_three (t : ℕ) (σ : Perm (Fin 3)) :
     randomTranspositionEigenvalue_singletonSecondRow, Nat.card_eq_fintype_card]
   norm_num
 
-/-- A sum over `S₃` of a function of the number of fixed points and the sign: these two numbers
-determine the conjugacy class. -/
+/-- A sum over `S₃` of a function of the number of fixed points and the sign: the classes have
+one, three and two elements. -/
 private theorem sum_perm_three (F : ℕ → ℤˣ → ℝ) :
     ∑ σ : Perm (Fin 3), F (Fintype.card {x // σ x = x}) (Perm.sign σ) =
       F 3 1 + 3 * F 1 (-1) + 2 * F 0 1 := by
-  have himage : univ.image (fun σ : Perm (Fin 3) ↦
-      (Fintype.card {x // σ x = x}, Perm.sign σ)) = {(3, 1), (1, -1), (0, 1)} := by decide +kernel
-  have h1 : #{σ : Perm (Fin 3) | (Fintype.card {x // σ x = x}, Perm.sign σ) = (3, 1)} = 1 := by
-    decide +kernel
-  have h2 : #{σ : Perm (Fin 3) | (Fintype.card {x // σ x = x}, Perm.sign σ) = (1, -1)} = 3 := by
-    decide +kernel
-  have h3 : #{σ : Perm (Fin 3) | (Fintype.card {x // σ x = x}, Perm.sign σ) = (0, 1)} = 2 := by
-    decide +kernel
-  rw [sum_comp (fun p : ℕ × ℤˣ ↦ F p.1 p.2)
-    (fun σ : Perm (Fin 3) ↦ (Fintype.card {x // σ x = x}, Perm.sign σ)), himage,
-    sum_insert (by decide), sum_pair (by decide), h1, h2, h3]
-  simp only [nsmul_eq_mul]
-  push_cast
-  ring
+  rw [sum_perm_eq_sum_partition, Nat.Partition.univ_three, sum_insert, sum_pair]
+  · simp only [zPart_def, partMultiplicity_eq_count, Nat.Partition.indiscrete_parts three_ne_zero,
+      TauCeti.Nat.Partition.singletonSecondRow_parts, TauCeti.Nat.Partition.ones_parts]
+    norm_num [pow_succ]
+    ring
+  all_goals
+    simp only [mem_insert, mem_singleton, ne_eq, Nat.Partition.ext_iff,
+      Nat.Partition.indiscrete_parts three_ne_zero, TauCeti.Nat.Partition.singletonSecondRow_parts,
+      TauCeti.Nat.Partition.ones_parts]
+    decide
 
 /-- **The exact distance to stationarity on `S₃`.** At time `t` it is `(5/6) / 3 ^ t` for `t` even
 and `1 / 3 ^ t` for `t` odd. -/
@@ -142,21 +166,15 @@ example : (randomTransposition 3).multiplicativeWalk.mixingTime
 
 /-! ### Four cards -/
 
-/-- The shape `(2, 1, 1)` is the conjugate of `(3, 1)`. -/
-private theorem two_one_one_eq : Nat.Partition.ofSums 4 {2, 1, 1} (by simp) =
-    (singletonSecondRow 2).conjugate := by
-  ext1
-  rw [TauCeti.Nat.Partition.conjugate_parts_singletonSecondRow]
-  decide
-
 /-- The partitions of `4` other than `(4)`, listed. -/
 private theorem sum_ne_indiscrete_four_eq {M : Type*} [AddCommMonoid M]
     (F : Nat.Partition 4 → M) :
     ∑ μ : Nat.Partition 4 with μ ≠ Nat.Partition.indiscrete 4, F μ =
       F (singletonSecondRow 2) + (F (.ofSums 4 {2, 2} (by simp)) +
         (F (singletonSecondRow 2).conjugate + F (ones 4))) := by
-  rw [filter_ne', Nat.Partition.univ_four, erase_insert, sum_insert, sum_insert, sum_pair,
-    two_one_one_eq]
+  have h211 : Nat.Partition.ofSums 4 {2, 1, 1} (by simp) = (singletonSecondRow 2).conjugate :=
+    Nat.Partition.ext conjugate_singletonSecondRow_two_parts.symm
+  rw [filter_ne', Nat.Partition.univ_four, erase_insert, sum_insert, sum_insert, sum_pair, h211]
   all_goals
     simp only [mem_insert, mem_singleton, ne_eq, Nat.Partition.ext_iff,
       Nat.Partition.indiscrete_parts four_ne_zero, TauCeti.Nat.Partition.singletonSecondRow_parts,
@@ -213,30 +231,19 @@ private theorem sum_ne_indiscrete_four {t : ℕ} (ht : t ≠ 0) (σ : Perm (Fin 
   norm_num [ht]
   linear_combination (1 / 4 : ℝ) ^ t * h
 
-/-- A sum over `S₄` of a function of the number of fixed points and the sign: these two numbers
-determine the conjugacy class. -/
+/-- A sum over `S₄` of a function of the number of fixed points and the sign: the classes have
+one, six, three, eight and six elements. -/
 private theorem sum_perm_four (F : ℕ → ℤˣ → ℝ) :
     ∑ σ : Perm (Fin 4), F (Fintype.card {x // σ x = x}) (Perm.sign σ) =
       F 4 1 + 6 * F 2 (-1) + 3 * F 0 1 + 8 * F 1 1 + 6 * F 0 (-1) := by
-  have himage : univ.image (fun σ : Perm (Fin 4) ↦
-      (Fintype.card {x // σ x = x}, Perm.sign σ)) =
-        {(4, 1), (2, -1), (0, 1), (1, 1), (0, -1)} := by decide +kernel
-  have h1 : #{σ : Perm (Fin 4) | (Fintype.card {x // σ x = x}, Perm.sign σ) = (4, 1)} = 1 := by
-    decide +kernel
-  have h2 : #{σ : Perm (Fin 4) | (Fintype.card {x // σ x = x}, Perm.sign σ) = (2, -1)} = 6 := by
-    decide +kernel
-  have h3 : #{σ : Perm (Fin 4) | (Fintype.card {x // σ x = x}, Perm.sign σ) = (0, 1)} = 3 := by
-    decide +kernel
-  have h4 : #{σ : Perm (Fin 4) | (Fintype.card {x // σ x = x}, Perm.sign σ) = (1, 1)} = 8 := by
-    decide +kernel
-  have h5 : #{σ : Perm (Fin 4) | (Fintype.card {x // σ x = x}, Perm.sign σ) = (0, -1)} = 6 := by
-    decide +kernel
-  rw [sum_comp (fun p : ℕ × ℤˣ ↦ F p.1 p.2)
-    (fun σ : Perm (Fin 4) ↦ (Fintype.card {x // σ x = x}, Perm.sign σ)), himage,
-    sum_insert (by decide), sum_insert (by decide), sum_insert (by decide), sum_pair (by decide),
-    h1, h2, h3, h4, h5]
-  simp only [nsmul_eq_mul]
-  push_cast
+  rw [sum_perm_eq_sum_partition,
+    ← sum_filter_add_sum_filter_not univ (· ≠ Nat.Partition.indiscrete 4),
+    sum_ne_indiscrete_four_eq]
+  simp only [not_not, sum_filter, sum_ite_eq', mem_univ, ite_true, zPart_def,
+    partMultiplicity_eq_count, Nat.Partition.indiscrete_parts four_ne_zero,
+    conjugate_singletonSecondRow_two_parts, TauCeti.Nat.Partition.singletonSecondRow_parts,
+    TauCeti.Nat.Partition.ones_parts, Nat.Partition.ofSums_parts]
+  norm_num [pow_succ, Multiset.filter_singleton]
   ring
 
 /-- **The exact distance to stationarity on `S₄`.** At a positive time `t` it is
@@ -299,13 +306,8 @@ example :
       (Measure.uniformOfFinset univ) (1 / 4) := by
   refine le_trans ?_ (ceil_le_mixingTime_randomTransposition 10 (by norm_num))
   have hlog : 2 / 9 < Real.log (5 / 4) := by
-    rw [Real.lt_log_iff_exp_lt (by norm_num)]
-    refine lt_of_pow_lt_pow_left₀ 9 (by norm_num) ?_
-    rw [← Real.exp_natCast_mul, show ((9 : ℕ) : ℝ) * (2 / 9) = (2 : ℕ) * 1 by norm_num,
-      Real.exp_natCast_mul]
-    have := Real.exp_one_lt_d9
-    calc Real.exp 1 ^ 2 < 2.7182818286 ^ 2 := by gcongr
-      _ < _ := by norm_num
+    rw [Real.log_div (by norm_num) (by norm_num), Real.log_four_eq]
+    linarith [Real.log_five_gt_d9, Real.log_two_lt_d9]
   have h : 1 < ⌈(((10 : ℕ) : ℝ) - 1) / 2 * Real.log ((1 - 1 / 4) * (10 : ℕ) / 6)⌉₊ := by
     rw [Nat.lt_ceil]
     norm_num
