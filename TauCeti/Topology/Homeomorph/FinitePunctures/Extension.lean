@@ -35,19 +35,6 @@ universe u v
 variable {X : Type u} {Y : Type v} [TopologicalSpace X] [TopologicalSpace Y]
   {P : Set X} {Q : Set Y}
 
-/-- An open embedding preserves the local connected puncture basis condition. -/
-private theorem hasConnectedPunctureBasis_image (h : HasConnectedPunctureBasis P) {i : X → Y}
-    (hi : IsOpenEmbedding i) : HasConnectedPunctureBasis (i '' P) := by
-  rw [hasConnectedPunctureBasis_iff]
-  rintro _ ⟨x, hx, rfl⟩
-  have hb := (h.hasBasis hx).map i
-  rw [hi.map_nhds_eq] at hb
-  refine hb.to_hasBasis' ?_ fun U hU ↦ hU.1
-  rintro U ⟨hU, hc, hd⟩
-  refine ⟨i '' U, ⟨hi.image_mem_nhds.2 hU, hc.image hi.continuous, ?_⟩, Subset.rfl⟩
-  simpa only [image_sdiff hi.injective, image_singleton] using
-    hd.image i hi.continuous.continuousOn
-
 /-- A homeomorphism between the complements of finite puncture sets in two compact Hausdorff
 spaces extends uniquely when each puncture has a basis of compact neighbourhoods with connected
 deleted neighbourhoods. -/
@@ -63,8 +50,8 @@ theorem existsUnique_homeomorph_extension_of_compl
   have hb : HasConnectedPunctureBasis S := by
     rw [hS, hasConnectedPunctureBasis_iff]
     rintro z (hz | hz)
-    · exact (hasConnectedPunctureBasis_image hlocP IsOpenEmbedding.inl).hasBasis hz
-    · exact (hasConnectedPunctureBasis_image hlocQ IsOpenEmbedding.inr).hasBasis hz
+    · exact (hlocP.image_of_isOpenEmbedding IsOpenEmbedding.inl).hasBasis hz
+    · exact (hlocQ.image_of_isOpenEmbedding IsOpenEmbedding.inr).hasBasis hz
   let t : (Sᶜ : Set (X ⊕ Y)) ≃ₜ (Pᶜ : Set X) ⊕ (Qᶜ : Set Y) :=
     Homeomorph.subtypeSum (p := fun z ↦ z ∉ S)
   let F := ((t.trans (f.sumCongr f.symm)).trans (Homeomorph.sumComm _ _)).trans t.symm
@@ -76,8 +63,11 @@ theorem existsUnique_homeomorph_extension_of_compl
     have ht' : t.symm (.inr (f x)) = ⟨.inr (f x).val, (f x).property⟩ :=
       Homeomorph.subtypeSum_symm_apply_inr (p := fun z ↦ z ∉ S) (f x)
     have hF : F ⟨.inl x.val, x.property⟩ = t.symm (.inr (f x)) := by
-      simp only [F, Homeomorph.trans_apply, ht]
-      rfl
+      have hsum : (f.sumCongr f.symm) (.inl x) = .inl (f x) := by
+        -- `Homeomorph.sumCongr` uses the sum congruence of the underlying equivalences.
+        change (f.toEquiv.sumCongr f.symm.toEquiv) (.inl x) = .inl (f x)
+        simp only [Equiv.sumCongr_apply, Sum.map_inl, Homeomorph.coe_toEquiv]
+      simp only [F, Homeomorph.trans_apply, ht, hsum, Homeomorph.coe_sumComm, Sum.swap_inl]
     simpa only [hF, ht', i, Function.comp_apply] using hE ⟨.inl x.val, x.property⟩
   have hi : IsClosedEmbedding i := E.isClosedEmbedding.comp IsClosedEmbedding.inl
   have hj : IsClosedEmbedding (Sum.inr : Y → X ⊕ Y) := IsClosedEmbedding.inr

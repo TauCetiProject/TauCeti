@@ -20,6 +20,9 @@ A puncture with a basis of connected deleted neighbourhoods has a unique limitin
 under a homeomorphism of the complement. The argument applies uniformly to families with
 compact connected parameter space.
 
+This basis condition passes to the image of the puncture set under an open embedding
+(`TauCeti.HasConnectedPunctureBasis.image_of_isOpenEmbedding`).
+
 Restriction identifies the marked-set stabilizer with the homeomorphisms of the complement.
 This lets a homeomorphism of the complement induce a permutation of the punctures, natural
 under homeomorphisms carrying one set of punctures onto another
@@ -54,6 +57,20 @@ theorem HasConnectedPunctureBasis.hasBasis (hloc : HasConnectedPunctureBasis P)
     {p : X} (hp : p ∈ P) :
     (𝓝 p).HasBasis (fun U : Set X ↦ U ∈ 𝓝 p ∧ IsCompact U ∧ IsConnected (U \ {p})) id :=
   hasConnectedPunctureBasis_iff.1 hloc p hp
+
+/-- An open embedding carries a connected puncture basis to the image of the puncture set. -/
+theorem HasConnectedPunctureBasis.image_of_isOpenEmbedding {Y : Type*} [TopologicalSpace Y]
+    (hloc : HasConnectedPunctureBasis P) {i : X → Y} (hi : IsOpenEmbedding i) :
+    HasConnectedPunctureBasis (i '' P) := by
+  rw [hasConnectedPunctureBasis_iff]
+  rintro _ ⟨x, hx, rfl⟩
+  have hb := (hloc.hasBasis hx).map i
+  rw [hi.map_nhds_eq] at hb
+  refine hb.to_hasBasis' ?_ fun U hU ↦ hU.1
+  rintro U ⟨hU, hc, hd⟩
+  refine ⟨i '' U, ⟨hi.image_mem_nhds.2 hU, hc.image hi.continuous, ?_⟩, Subset.rfl⟩
+  simpa only [image_sdiff hi.injective, image_singleton] using
+    hd.image i hi.continuous.continuousOn
 
 private theorem hasBasis_compl_punctures [T1Space X] (hP : P.Finite)
     (hloc : HasConnectedPunctureBasis P) {p : X} (hp : p ∈ P) :
