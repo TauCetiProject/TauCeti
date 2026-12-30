@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Dart.Component
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.ODE.SecondOrder
 import TauCeti.LinearAlgebra.Dimension.Pi
@@ -162,9 +163,8 @@ theorem sum_boundary_eq_zero (hu : G.IsStandardEigenfunction O ℓ μ u) :
   obtain ⟨c, hc⟩ := hu.continuous_vertex
   have h (f : O.carrier → V) (hf : ∀ e, f e ∈ S) (g : O.carrier → ℝ) :
       ∑ e, c (f e) * g e = ∑ v ∈ S, c v * ∑ e with f e = v, g e := by
-    simp only [Finset.sum_filter, Finset.mul_sum, mul_ite, mul_zero]
-    rw [Finset.sum_comm (s := S)]
-    simp [hf]
+    simpa only [mul_comm] using
+      (sum_sum_filter_mul_eq_sum_mul_comp (s := Finset.univ) (g := f) (fun e _ ↦ hf e) g c).symm
   rw [Finset.sum_sub_distrib, sub_eq_zero]
   simp only [fun e ↦ (hc e).1, fun e ↦ (hc e).2]
   have hfst (e : O.carrier) : e.val.fst ∈ S :=
