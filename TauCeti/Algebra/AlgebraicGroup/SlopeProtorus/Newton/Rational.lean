@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.GeneralLinear
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.BasicClass
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.BreveCentralizer
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
+import TauCeti.Algebra.AlgebraicGroup.DecentPoint.Newton.Morphism
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Semilinear
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Weight
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.TwistedConj
@@ -57,6 +59,8 @@ The names are in the namespace `TauCeti.MaxUnramifiedCompletion`.
   central representative, and a basic class has exactly one representative.
 * `KottwitzSet.IsNewtonRepresentative.isBasic_iff_centralizerHopfIdeal_eq_bot`: the class is basic
   exactly when the centralizer of a representative is `G`.
+* `KottwitzSet.isNewtonRepresentative_mk_pointsHom`: a cocharacter `l` over `E` is a representative
+  of the class of `l(ϖ)`, for a uniformizer `ϖ` of `E`.
 * `KottwitzSet.IsNewtonRepresentative.isBasic_of_character_comp`: the class is basic if a
   representative factors through a central cocharacter.
 * `mapValue_mul_newtonCentralizerHom_mul_inv`: a conjugator from `ν_b` to `ν` carries the
@@ -199,6 +203,21 @@ theorem isNewtonRepresentative_mk_one :
   ⟨1, rfl, by
     rw [newtonHom_one]
     exact (BialgHom.monoidAlgebraBaseChange_unitBialgHom_comp_counitBialgHom E H _ _).symm⟩
+
+/-- **Representatives of the classes `l(ϖ)`.** Let `l` be a cocharacter of `G` over `E`, and let `ϖ`
+be a uniformizer of `E`. Then `l`, regarded as a homomorphism from the slope protorus, is a rational
+representative of the class of `l(ϖ)`. So every cocharacter over `E` occurs as a representative. -/
+theorem isNewtonRepresentative_mk_pointsHom {π : 𝒪[E]} (hπ : Irreducible π) {ϖ : (Breve E)ˣ}
+    (hϖ : (ϖ : Breve E) = algebraMap E (Breve E) π)
+    (l : H →ₐc[E] LaurentPolynomial E) :
+    IsNewtonRepresentative (.mk _ (Cocharacter.pointsHom (Breve E) l ϖ) : KottwitzSet E H)
+      ((SlopeProtorus.character E 1).comp l) := by
+  refine isNewtonRepresentative_def.2 ⟨_, rfl, ?_⟩
+  have h := (isDecentPoint_pointsHom (frobenius E) ϖ l)
+    |>.character_one_comp_eq_maxUnramifiedCompletion_newtonHom hπ hϖ
+  rw [Nat.cast_one, SlopeProtorus.scale_one] at h
+  rw [SlopeProtorus.monoidAlgebraBaseChange_character_comp, h]
+  exact BialgHom.id_comp _
 
 end Definition
 

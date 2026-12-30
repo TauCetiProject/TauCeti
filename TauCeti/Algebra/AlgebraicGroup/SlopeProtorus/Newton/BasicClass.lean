@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.TwistedConj
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
@@ -16,6 +17,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Existence
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
+public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.LocalField
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Central
@@ -58,6 +60,10 @@ All names are in the namespace `TauCeti.MaxUnramifiedCompletion.KottwitzSet`.
 * `isBasic_mk_iff_exists_forall_eq_of_hasNewtonSlopes`: the class of an invertible matrix `b` is
   basic if and only if all Newton slopes of `x ↦ b σ(x)` are equal. For a diagonal matrix with
   entries `π ^ μ i` this is `isBasic_mk_diagonal_zpow_iff`.
+* `isBasic_iff_isBasic_twistedConjClassesEquiv`: for `GL_n` this notion of a basic class agrees with
+  `MonoidHom.TwistedConjClasses.IsBasic` for the classes of invertible matrices.
+* `bijOn_kottwitzInvariant_isBasic_generalLinear`: for `n ≠ 0` the basic classes in `B(GL_n)`
+  correspond to the integers under the Kottwitz invariant.
 
 ## References
 
@@ -240,6 +246,34 @@ theorem isBasic_mk_iff_exists_forall_eq_of_hasNewtonSlopes (hπ : Irreducible π
   rw [isBasic_mk_iff_exists_slopeSpace_standardComodule_eq_top hπ]
   exact exists_congr fun q ↦ hs₁.slopeSpace_eq_top_iff (frobenius_valuation_eq (E := E))
     hπ.algebraMap_breve_ne_zero hπ.valuation_algebraMap_breve_lt_one.ne
+
+/-- **The two notions of a basic class of `GL_n` agree**: a class in `B(GL_n)` has a central Newton
+morphism if and only if the corresponding `σ`-conjugacy class of invertible matrices has a constant
+tuple of Newton slopes. -/
+theorem isBasic_iff_isBasic_twistedConjClassesEquiv (hπ : Irreducible π)
+    (x : KottwitzSet E (GeneralLinear.coordinateHopfAlgebra E n)) :
+    x.IsBasic ↔ (GeneralLinear.twistedConjClassesEquiv n (frobenius E : Breve E →ₐ[E] Breve E)
+      x).IsBasic (algebraMap E (Breve E) π) := by
+  obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
+  have hs := hasNewtonSlopes_newtonVectorEquiv hπ
+    (.mk _ (GeneralLinear.pointToGeneralLinear n b) : (Matrix.GeneralLinearGroup.map (n := Fin n)
+      (frobenius E : Breve E →+* Breve E)).TwistedConjClasses)
+  rw [isBasic_mk_iff_exists_forall_eq_of_hasNewtonSlopes hπ
+      (MonoidHom.TwistedConjClasses.hasNewtonSlopes_mk.1 hs),
+    ← Function.isConst_iff_exists_forall_eq, Function.isConst_iff,
+    GeneralLinear.twistedConjClassesEquiv_mk, GeneralLinear.pointsMulEquiv_apply]
+  exact (hs.isBasic_iff (frobenius_valuation_eq (E := E))
+    hπ.valuation_algebraMap_breve_lt_one.ne).symm
+
+/-- **Basic classes in `B(GL_n)` correspond to integers.** For `n ≠ 0` the Kottwitz invariant
+`b ↦ ord (det b)` is a bijection from the basic classes in `B(GL_n)` to `ℤ`. -/
+theorem bijOn_kottwitzInvariant_isBasic_generalLinear [NeZero n] :
+    Set.BijOn (fun x ↦ kottwitzInvariant E (Fin n) (GeneralLinear.twistedConjClassesEquiv n
+        (frobenius E : Breve E →ₐ[E] Breve E) x))
+      {x : KottwitzSet E (GeneralLinear.coordinateHopfAlgebra E n) | x.IsBasic} Set.univ := by
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
+  exact (bijOn_kottwitzInvariant_isBasic hπ).comp <| Equiv.bijOn _ fun x ↦
+    (isBasic_iff_isBasic_twistedConjClassesEquiv hπ x).symm
 
 /-- The class of a diagonal matrix with entries `π ^ μ i` in `B(GL_n)` is basic if and only if all
 the exponents `μ i` are equal. For instance, the class of `diag(π, 1)` is not basic. -/

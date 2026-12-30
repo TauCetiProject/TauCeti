@@ -33,6 +33,8 @@ Let `G` be of finite type over a field. Then this shows that `Z_G(ν)` is geomet
 
 * `TauCeti.SlopeProtorus.centralizerHopfIdeal_scale_comp`: `r ν` and `ν` have the same centralizer,
   for `r ≠ 0`.
+* `TauCeti.SlopeProtorus.isCentralPoint_scale_comp_iff`: `r ν` is central exactly when `ν` is, for
+  `r ≠ 0`.
 * `TauCeti.SlopeProtorus.leviDefiningHopfIdeal_eq_centralizerHopfIdeal_of_character_one_comp_eq`: if
   `r ν = l` with `r ≠ 0`, then the centralizer of `ν` is the dynamic Levi subgroup of `l`.
 * `TauCeti.SlopeProtorus.exists_leviDefiningHopfIdeal_eq_centralizerHopfIdeal`: in a group of finite
@@ -64,6 +66,14 @@ theorem centralizerHopfIdeal_scale_comp (ν : H →ₐc[R] CoordinateRing R) {r 
   rw [scale_def, toDiagonalizable_def]
   exact centralizerHopfIdeal_mapDomainBialgHom_comp_eq_of_injective ν _
     ((AddMonoidHom.toMultiplicative_injective_iff _).mpr (mul_left_injective₀ hr))
+
+/-- A nonzero rational multiple `r ν` of a homomorphism `ν` from the slope protorus is central if
+and only if `ν` is central. -/
+theorem isCentralPoint_scale_comp_iff (ν : H →ₐc[R] CoordinateRing R) {r : ℚ} (hr : r ≠ 0) :
+    HopfAlgebra.IsCentralPoint (WithConv.toConv ((scale R r).comp ν).toAlgHom) ↔
+      HopfAlgebra.IsCentralPoint (WithConv.toConv ν.toAlgHom) := by
+  rw [← centralizerHopfIdeal_eq_bot_iff_isCentralPoint, centralizerHopfIdeal_scale_comp ν hr,
+    centralizerHopfIdeal_eq_bot_iff_isCentralPoint]
 
 /-- Let `q ≠ 0`. The centralizer of a cocharacter `l`, regarded as a homomorphism from the slope
 protorus through the character of slope `q`, is the dynamic Levi subgroup of `l`. -/
