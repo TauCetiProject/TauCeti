@@ -101,15 +101,14 @@ continuous if `f` tends to `0` at every frontier point of `s` from inside `s`. N
 theorem ContinuousOn.continuous_mulIndicator_of_tendsto_frontier (hf : ContinuousOn f s)
     (hs : IsOpen s) (h : ∀ x ∈ frontier s, Tendsto f (𝓝[s] x) (𝓝 1)) :
     Continuous (s.mulIndicator f) := by
-  refine continuous_iff_continuousAt.2 fun x ↦ ?_
-  by_cases hx : x ∈ frontier s
-  · have hxs : x ∉ s := (hs.frontier_eq ▸ hx).2
-    rw [ContinuousAt, Set.mulIndicator_of_notMem hxs, ← nhdsWithin_univ, ← Set.union_compl_self s,
-      nhdsWithin_union]
-    exact ((h x hx).congr' <| eventually_nhdsWithin_of_forall
-      fun y hy ↦ (Set.mulIndicator_of_mem hy f).symm).sup <| tendsto_const_nhds.congr' <|
-        eventually_nhdsWithin_of_forall fun y hy ↦ (Set.mulIndicator_of_notMem hy f).symm
-  · exact (hf.mono interior_subset).continuousAt_mulIndicator hx
+  classical
+  rw [← Set.piecewise_eq_mulIndicator, ← continuousOn_univ]
+  refine ContinuousOn.piecewise' (fun x hx ↦ ?_) (fun x hx ↦ ?_) (by simpa using hf)
+    continuousOn_const
+  · rw [Set.univ_inter, Set.piecewise_eq_of_notMem _ _ _ (hs.frontier_eq ▸ hx.2).2]
+    exact h x hx.2
+  · rw [Set.piecewise_eq_of_notMem _ _ _ (hs.frontier_eq ▸ hx.2).2]
+    exact tendsto_const_nhds
 
 /-- The multiplicative indicator `s.mulIndicator f` is continuous on `t` if `s` lies in a set `u`
 whose frontier avoids `t` and which meets `t` in finitely many points. -/
