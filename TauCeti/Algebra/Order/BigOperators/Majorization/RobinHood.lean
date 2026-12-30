@@ -53,16 +53,16 @@ of `a` and `b` in general: take `a = (2, 0)`, `b = (0, 0)` and `c = (1, 1)`.
 * `TauCeti.Majorizes.exists_mem_of_monovary`: the counted transfer closure for similarly ordered
   vectors on an arbitrary finite index type.
 * `TauCeti.Majorizes.mem_of_forall_robinHood_mem`: transfer closure for arbitrary finite tuples.
-* `TauCeti.majorizes_robinHood`: a transfer from a coordinate to one with no larger value gives a
+* `TauCeti.majorizes_robinHood`: a transfer of an amount `δ` with `0 ≤ δ ≤ x i - x j` gives a
   majorized vector, and so does a T-transform (`TauCeti.IsTTransform.majorizes`).
+* `TauCeti.robinHood_mem_segment`: over a linearly ordered field, a transfer of an amount `δ` with
+  `0 ≤ δ ≤ x i - x j` lies in the segment between the vector and its swap of the two coordinates.
 * `TauCeti.majorizes_robinHood_right`, `TauCeti.not_majorizes_robinHood_left`: a transfer of
   a nonnegative amount that is at least `x i - x j` gives a vector majorizing `x`, strictly if
   `i ≠ j` and the amount is positive and larger than `x i - x j`.
 * `TauCeti.Majorizes.exists_majorizes_robinHood_one`: strictly below an integer vector `y`, one
   unit can be transferred to a different coordinate with no smaller value without leaving the
   vectors majorized by `y`.
-* `TauCeti.robinHood_mem_segment`: over a linearly ordered field, such a transfer lies in the
-  segment between the vector and its swap of the two coordinates.
 * `TauCeti.Majorizes.exists_eq_add`, `TauCeti.Majorizes.exists_eq_sum`: a vector majorized by a
   sum is a sum of vectors majorized by the summands.
 
@@ -170,9 +170,9 @@ theorem smul_add_smul_comp_swap {R : Type*} [Ring R] [Module R M] {a b : R} (hab
   rw [sub_smul, one_smul, sub_add, ← smul_sub, sub_comp_swap_eq_single_sub_single, smul_sub,
     ← Pi.single_smul, ← Pi.single_smul, ← sub_add, robinHood_def]
 
-/-- Over a linearly ordered field, every Robin Hood transfer of `x` from the coordinate `i` to a
-coordinate `j` with no larger value lies in the segment between `x` and the vector with the
-coordinates `i` and `j` swapped. -/
+/-- Over a linearly ordered field, every Robin Hood transfer of `x` of an amount `δ` with
+`0 ≤ δ ≤ x i - x j` from the coordinate `i` to the coordinate `j` lies in the segment between `x`
+and the vector with the coordinates `i` and `j` swapped. -/
 theorem robinHood_mem_segment {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
     {x : ι → R} {i j : ι} {δ : R} (hδ : 0 ≤ δ) (hδ' : δ ≤ x i - x j) :
     robinHood x i j δ ∈ segment R x (x ∘ Equiv.swap i j) := by
@@ -227,8 +227,8 @@ theorem IsTTransform.sum_eq [Fintype ι] {x y : ι → M} (h : IsTTransform x y)
   rw [← sum_robinHood x i j δ]
   exact Equiv.sum_comp σ (robinHood x i j δ)
 
-/-- A Robin Hood transfer from a coordinate to one with no larger value gives a majorized
-vector. -/
+/-- A Robin Hood transfer of an amount `δ` with `0 ≤ δ ≤ x i - x j` from the coordinate `i` to the
+coordinate `j` gives a majorized vector. -/
 theorem majorizes_robinHood [Fintype ι] [IsOrderedAddMonoid M] {x : ι → M} {i j : ι} {δ : M}
     (hδ : 0 ≤ δ) (hδ' : δ ≤ x i - x j) : Majorizes (robinHood x i j δ) x := by
   have hu : (x - Pi.single i δ : ι → M) j ≤ (x - Pi.single i δ : ι → M) i := by
