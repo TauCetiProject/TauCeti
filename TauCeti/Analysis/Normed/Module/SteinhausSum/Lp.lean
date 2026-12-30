@@ -124,6 +124,20 @@ theorem eLpNorm_steinhausMoment_le_add {p : ℝ} (hp : 1 ≤ p) {r : ℝ≥0∞}
     using steinhausMoment_add_le hp (Pi.single (0 : Fin (n + 1)) (g 0 x))
       (Fin.cons 0 (fun i : Fin n ↦ g i.succ x))
 
+/-- Restricting a finite family along an embedding decreases the spatial seminorm of
+its Steinhaus moment. Only the selected coordinates need to be almost everywhere
+strongly measurable, and the spatial exponent is arbitrary. -/
+theorem eLpNorm_steinhausMoment_comp_embedding_le {p : ℝ} (hp : 1 ≤ p)
+    {m n : ℕ} {g : Fin n → α → X} (e : Fin m ↪ Fin n)
+    (hg : ∀ i, AEStronglyMeasurable (g (e i)) μ) (r : ℝ≥0∞) :
+    eLpNorm (fun x ↦ steinhausMoment p (fun i ↦ g (e i) x)) r μ ≤
+      eLpNorm (fun x ↦ steinhausMoment p (fun i ↦ g i x)) r μ := by
+  have hm : AEStronglyMeasurable (fun x i ↦ g (e i) x) μ := .of_eval hg
+  refine eLpNorm_mono_real ((continuous_steinhausMoment hp m).comp_aestronglyMeasurable hm)
+    fun x ↦ ?_
+  rw [Real.norm_of_nonneg (steinhausMoment_nonneg _)]
+  exact steinhausMoment_comp_embedding_le hp (fun i ↦ g i x) e
+
 /-- For `p ≥ 1`, the `Lʳ` norm of an almost everywhere strongly measurable member of a finite
 family of functions is at most the `Lʳ` norm of the pointwise Steinhaus `p`-th moment of the
 family. -/
