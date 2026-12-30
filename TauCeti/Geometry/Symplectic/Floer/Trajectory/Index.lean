@@ -33,8 +33,9 @@ nonnegative if this operator is onto, and at least `1` if moreover `u` depends o
 translations then contribute a kernel.
 
 The energy of `u` is `𝒜_H(x₁, κ₁) - 𝒜_H(x₀, κ₀) + σ(A)`, for the capped action `𝒜_H`. It is positive
-unless `u` is stationary, and stationary trajectories have index `0`. So along a trajectory of
-nonzero index and class `0` the capped action increases strictly from `(x₀, κ₀)` to `(x₁, κ₁)`.
+unless `u` is stationary, so if `u` depends on `s` and has class `0`, then the capped action
+increases strictly from `(x₀, κ₀)` to `(x₁, κ₁)`. This applies to trajectories of nonzero index,
+since stationary trajectories have index `0`.
 
 If `M` is spherically monotone with constant `τ`, the energy of `u` is determined by its index and
 its ends:
@@ -75,8 +76,10 @@ cap classes either.
 * `setIntegral_floerEnergyDensity_eq_action_sub_action_add_area` in the namespace
   `TauCeti.SmoothTwoForm.IsFloerTrajectory`: the energy of a Floer trajectory at cap classes of its
   ends.
-* `TauCeti.SmoothTwoForm.IsFloerTrajectory.hamiltonianAction_lt_add_area_cylinderClass`: the strict
-  action inequality for trajectories of nonzero index.
+* `hamiltonianAction_lt_add_area_cylinderClass_of_exists_ne` and
+  `hamiltonianAction_lt_add_area_cylinderClass_of_index_ne_zero` in the namespace
+  `TauCeti.SmoothTwoForm.IsFloerTrajectory`: the strict action inequality for trajectories which
+  depend on `s`, in particular for those of nonzero index.
 * `setIntegral_floerEnergyDensity_eq_mul_index_add_augmentedAction_sub` in the
   namespace `TauCeti.SmoothTwoForm.IsFloerTrajectory`: the energy of a Floer trajectory in a
   spherically monotone manifold.
@@ -458,24 +461,38 @@ theorem setIntegral_floerEnergyDensity_eq_action_sub_action_add_area
   rw [setIntegral_congr_set hae, hE, ← hA, hcurv]
   simp only [CappedOrbit.action_def, integral_zero, sub_zero]
 
-/-- **The strict action inequality along a Floer trajectory of nonzero index.** For cap classes `κ₀`
-and `κ₁` of the ends of the trajectory, `𝒜_H(x₀, κ₀) < 𝒜_H(x₁, κ₁) + σ(A)`, where `A` is its class.
-In particular the capped action increases strictly from `(x₀, κ₀)` to `(x₁, κ₁)` if `A = 0`. -/
-theorem hamiltonianAction_lt_add_area_cylinderClass
+/-- **The strict action inequality along a Floer trajectory which depends on `s`.** For cap classes
+`κ₀` and `κ₁` of the ends of the trajectory, `𝒜_H(x₀, κ₀) < 𝒜_H(x₁, κ₁) + σ(A)`, where `A` is its
+class. In particular the capped action increases strictly from `(x₀, κ₀)` to `(x₁, κ₁)` if
+`A = 0`. -/
+theorem hamiltonianAction_lt_add_area_cylinderClass_of_exists_ne
+    (hu : IsFloerTrajectory σ H J x₀.val x₁.val u) (κ₀ : OrbitCapClass a c x₀)
+    (κ₁ : OrbitCapClass a c x₁) (hns : ∃ s t, u (s, t) ≠ u (0, t)) :
+    CappedOrbit.hamiltonianAction hσ ha hH ⟨x₀, κ₀⟩ <
+      CappedOrbit.hamiltonianAction hσ ha hH ⟨x₁, κ₁⟩ +
+        PeriodGroup.area _ _ (hu.cylinderClass κ₀ κ₁) := by
+  have hE := hu.setIntegral_floerEnergyDensity_pos_of_exists_ne hσ.isNondegenerate
+    (hH.of_le (by simp)) hJt hns
+  rw [hu.setIntegral_floerEnergyDensity_eq_action_sub_action_add_area hσ ha hH hHper hJ hJper hJt
+    κ₀ κ₁] at hE
+  linarith
+
+/-- **The strict action inequality along a Floer trajectory of nonzero index.** The inequality
+`𝒜_H(x₀, κ₀) < 𝒜_H(x₁, κ₁) + σ(A)` of
+`TauCeti.SmoothTwoForm.IsFloerTrajectory.hamiltonianAction_lt_add_area_cylinderClass_of_exists_ne`
+holds for trajectories of nonzero index, since a stationary trajectory has index `0`. -/
+theorem hamiltonianAction_lt_add_area_cylinderClass_of_index_ne_zero
     (hu : IsFloerTrajectory σ H J x₀.val x₁.val u) (κ₀ : OrbitCapClass a c x₀)
     (κ₁ : OrbitCapClass a c x₁) (h : hu.index hσ hc hH κ₀ κ₁ ≠ 0) :
     CappedOrbit.hamiltonianAction hσ ha hH ⟨x₀, κ₀⟩ <
       CappedOrbit.hamiltonianAction hσ ha hH ⟨x₁, κ₁⟩ +
         PeriodGroup.area _ _ (hu.cylinderClass κ₀ κ₁) := by
-  have hE := hu.setIntegral_floerEnergyDensity_pos_of_exists_ne hσ.isNondegenerate
-      (hH.of_le (by simp)) hJt <| by
-    by_contra! hst
-    obtain ⟨h₀₁, rfl⟩ := hu.eq_of_forall_apply_eq hst
-    obtain rfl : x₀ = x₁ := Subtype.ext h₀₁
-    exact h (hu.index_comp_snd hσ hc hH κ₀ κ₁)
-  rw [hu.setIntegral_floerEnergyDensity_eq_action_sub_action_add_area hσ ha hH hHper hJ hJper hJt
-    κ₀ κ₁] at hE
-  linarith
+  refine hu.hamiltonianAction_lt_add_area_cylinderClass_of_exists_ne hσ ha hH hHper hJ hJper hJt
+    κ₀ κ₁ ?_
+  by_contra! hst
+  obtain ⟨h₀₁, rfl⟩ := hu.eq_of_forall_apply_eq hst
+  obtain rfl : x₀ = x₁ := Subtype.ext h₀₁
+  exact h (hu.index_comp_snd hσ hc hH κ₀ κ₁)
 
 /-- **The energy of a Floer trajectory in a spherically monotone manifold** is
 `(τ / 2) ind(u) + Â_H(x₁) - Â_H(x₀)`, if the area of every spherical class is `τ` times its first

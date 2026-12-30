@@ -28,9 +28,10 @@ class by class. The counts `n(x₁, x₀; A)` are the coefficients of the Floer 
   given `L` have a nonzero count, also if the areas of the spherical classes are dense in `ℝ`.
 
 The count is `Set.ncard`, which is `0` for an infinite set, so it is the number of trajectories up
-to translation only when there are finitely many. This file proves the finiteness for positively
-spherically monotone manifolds, for data as in `TauCeti.SmoothTwoForm.isCompact_setOf_index_eq_one`,
-if the points of index one of the moduli space are isolated. In that case at most one class has a
+to translation only when there are finitely many. For positively spherically monotone manifolds, and
+data as in `TauCeti.SmoothTwoForm.isCompact_setOf_index_eq_one`, there are finitely many points of
+index one of the moduli space in all classes together, if these points are isolated
+(`TauCeti.SmoothTwoForm.finite_setOf_index_eq_one`). In that case at most one class has a
 nonzero count, which is the number of all points of index one. Regular data have isolated
 trajectories of index one, by the implicit function theorem. This is not proved here: isolation is a
 hypothesis.
@@ -52,8 +53,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `rigidFloerTrajectorySpace_vadd_vadd` and `floerTrajectoryCount_vadd_vadd`: the recapping laws.
 * `finite_setOf_floerTrajectoryCount_ne_zero_and_area_lt`: finitely many classes with a nonzero
   count below every area level.
-* `finite_rigidFloerTrajectorySpace`: finiteness of the trajectories of index one, up to
-  translation, in a monotone manifold.
+* `finite_rigidFloerTrajectorySpace`: finiteness of the trajectories of index one in each class, up
+  to translation, in a monotone manifold.
 * `floerTrajectoryCount_eq_ncard_of_ne_zero`: in a monotone manifold a nonzero count is the number
   of all points of index one.
 
@@ -170,8 +171,8 @@ theorem hamiltonianAction_lt_of_nonempty_rigidFloerTrajectorySpace
     CappedOrbit.hamiltonianAction hσ ha hH ⟨x₀, κ₀⟩ <
       CappedOrbit.hamiltonianAction hσ ha hH ⟨x₁, κ₁⟩ + PeriodGroup.area _ _ A := by
   obtain ⟨u, hu, h₁, rfl⟩ := nonempty_rigidFloerTrajectorySpace_iff.1 h
-  exact hu.hamiltonianAction_lt_add_area_cylinderClass hσ ha hc hH hHper hJ hJper hJt κ₀ κ₁
-    (by simp [h₁])
+  exact hu.hamiltonianAction_lt_add_area_cylinderClass_of_index_ne_zero hσ ha hc hH hHper hJ hJper
+    hJt κ₀ κ₁ (by simp [h₁])
 
 /-- A class with a nonzero count contains a Floer trajectory of index one. -/
 theorem nonempty_rigidFloerTrajectorySpace_of_floerTrajectoryCount_ne_zero
@@ -292,12 +293,13 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {H : ℝ → M → ℝ} {τ : ℝ} {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {x₀ x₁ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
 
-/-- **Finiteness of the Floer trajectories of index one in a monotone manifold.** Let `σ` be
+/-- **Finiteness of the counted Floer trajectories in a monotone manifold.** Let `σ` be
 positively spherically monotone, `σ = τ c₁` on spherical classes with `τ > 0`, let the one-periodic
 orbits of `H` be nondegenerate, and suppose that Floer trajectories have nonnegative index and that
 those of index `0` have equal ends, as for regular data. If the points of index one of the moduli
 space of trajectories from `x₀` to `x₁` are isolated, then in every class there are finitely many,
-so `TauCeti.SmoothTwoForm.floerTrajectoryCount` is their number. -/
+so `TauCeti.SmoothTwoForm.floerTrajectoryCount` is their number. There are also finitely many in all
+classes together, by `TauCeti.SmoothTwoForm.finite_setOf_index_eq_one`. -/
 theorem finite_rigidFloerTrajectorySpace (hσ : σ.IsSymplectic)
     (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
     (hc : ∀ y b, c (hurewiczIntHom M y 1 b) = hσ.isNondegenerate.firstChernHom y b)
@@ -319,8 +321,8 @@ theorem finite_rigidFloerTrajectorySpace (hσ : σ.IsSymplectic)
     (hiso : IsDiscrete {q : FloerModuliSpace σ H J x₀.val x₁.val |
       FloerModuliSpace.index hσ hc hH κ₀ κ₁ q = 1}) (A : SphericalPeriodGroup a c) :
     (rigidFloerTrajectorySpace hσ hc hH J κ₀ κ₁ A).Finite :=
-  ((isCompact_setOf_index_eq_one hσ ha hc hH hHper hJ hJper hJt hnd hτ hmon hind κ₀ κ₁).finite
-    hiso).subset fun _ hq ↦ hq.1
+  (finite_setOf_index_eq_one hσ ha hc hH hHper hJ hJper hJt hnd hτ hmon hind κ₀ κ₁ hiso).subset
+    fun _ hq ↦ hq.1
 
 end Monotone
 
