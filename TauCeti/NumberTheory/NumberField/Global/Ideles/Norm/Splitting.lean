@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.One
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.KerProdEquiv
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compact
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
+import TauCeti.Topology.Algebra.Group.Strict
 
 /-!
 # The norm quotient of the idele class group
@@ -30,7 +33,8 @@ idele class group (`TauCeti.GlobalNumberFields.IdeleClassGroup.noncompactSpace`)
 the compact norm-one idele class group `C_K¹`. The section also splits the idele class group as a
 topological group: `C_K ≃ C_K¹ × ℝ>0`. As `C_K¹` is compact, the idele class norm is proper, and
 every idele is the product of a power of `2_∞`, an idele of a fixed compact set and a principal
-idele.
+idele. Since the relative norm `C_L → C_K` of an extension `L/K` preserves the idele class norm, it
+is proper too.
 
 ## Main definitions
 
@@ -50,7 +54,10 @@ idele.
   `TauCeti.GlobalNumberFields.isOpenQuotientMap_ideleClassNorm`: the norms are open quotient maps.
 * `TauCeti.GlobalNumberFields.quotientNormOneEquiv_mk`: the norm quotient
   isomorphism is induced by the idele class norm.
-* `TauCeti.GlobalNumberFields.isCompact_preimage_ideleClassNorm`: the idele class norm is proper.
+* `TauCeti.GlobalNumberFields.isProperMap_ideleClassNorm`,
+  `TauCeti.GlobalNumberFields.isCompact_preimage_ideleClassNorm`: the idele class norm is proper.
+* `TauCeti.GlobalNumberFields.isProperMap_ideleClassNormMap`: the relative norm `C_L → C_K` is a
+  proper map.
 * `TauCeti.GlobalNumberFields.exists_isCompact_forall_exists_twoInf_zpow_mul_eq`: modulo `K^×` and
   the powers of `2_∞`, the ideles are represented by a compact set.
 
@@ -188,14 +195,26 @@ end NormQuotient
 
 /-! ### Properness of the norm -/
 
+/-- **The idele class norm `C_K → ℝ>0` is a proper map**, because its kernel `C_K¹` is compact. -/
+theorem isProperMap_ideleClassNorm : IsProperMap (ideleClassNorm (K := K)) :=
+  (MonoidHom.isProperMap_iff_isCompact_ker isOpenQuotientMap_ideleClassNorm.isQuotientMap).2 <| by
+    convert IdeleClassGroup.isCompact_normOne K using 2
+    exact Subgroup.ext fun _ ↦ IdeleClassGroup.mem_normOne_iff.symm
+
+variable (K) in
+/-- **The norm `C_L → C_K` of an extension of number fields is a proper map.** In particular its
+kernel is compact. -/
+theorem isProperMap_ideleClassNormMap (L : Type*) [Field L] [NumberField L] [Algebra K L] :
+    IsProperMap (ideleClassNormMap K L) :=
+  isProperMap_of_comp_of_t2 (continuous_ideleClassNormMap K L) continuous_ideleClassNorm <| by
+    simpa only [Function.comp_def, ideleClassNorm_ideleClassNormMap] using
+      isProperMap_ideleClassNorm (K := L)
+
 /-- **The idele class norm is proper**: the idele classes with norm in a compact subset of `ℝ>0`
 form a compact set, because the norm-one group is compact. -/
 theorem isCompact_preimage_ideleClassNorm {S : Set ℝ≥0ˣ} (hS : IsCompact S) :
-    IsCompact (ideleClassNorm (K := K) ⁻¹' S) := by
-  obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace K))
-  convert (normOneProdEquiv w).toHomeomorph.isCompact_preimage.2 (isCompact_univ.prod hS) using 1
-  ext c
-  simp [normOneProdEquiv_snd w c]
+    IsCompact (ideleClassNorm (K := K) ⁻¹' S) :=
+  isProperMap_ideleClassNorm.isCompact_preimage hS
 
 /-- The idele classes with norm in a closed interval `[x, y]`, for `x > 0`, form a compact set. -/
 theorem isCompact_setOf_ideleClassNorm_mem_Icc {x : ℝ} (hx : 0 < x) (y : ℝ) :
