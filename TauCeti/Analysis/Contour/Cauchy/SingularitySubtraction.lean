@@ -34,7 +34,8 @@ annulus.
 * `TauCeti.Contour.exists_continuousOn_differentiableOn_sub_sum_circleIntegral`: finite-disc
   singularity removal for functions valued in a complete complex normed space.
 * `TauCeti.Contour.eqOn_sum_circleIntegral_of_tendsto_cobounded`: a function holomorphic off a
-  finite set that tends to `0` at infinity is the sum of its exterior Cauchy integrals.
+  finite set that tends to `0` at infinity equals the sum of its exterior Cauchy integrals
+  outside the pairwise disjoint closed discs.
 
 ## References
 

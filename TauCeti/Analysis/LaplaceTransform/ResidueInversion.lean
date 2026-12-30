@@ -7,16 +7,20 @@ module
 
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
 public import TauCeti.Analysis.LaplaceTransform.Basic
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Contour.Cauchy.Circle
 import TauCeti.Analysis.Contour.Cauchy.SingularitySubtraction
 import TauCeti.Analysis.LaplaceTransform.Elementary
 import TauCeti.Analysis.LaplaceTransform.Uniqueness
 import TauCeti.MeasureTheory.Integral.Circle.Integral
+import TauCeti.MeasureTheory.Integral.Exp.Complex
+import TauCeti.Topology.Closure
 import TauCeti.Topology.MetricSpace.SeparatedBalls
 
 /-!
 # Inversion of the Laplace transform by residues
 
+For inversion, let `E` be a complete complex normed space.
 Let the Laplace transform `F` of `f : ℝ → E` converge absolutely on a half-plane `Re s > x₀`, and
 let `F` extend holomorphically to the complement of a finite set `Z`, with `F(s) → 0` as `s → ∞` in
 all directions. Then `f` is, almost everywhere on `(0, ∞)`, the sum over `Z` of the residues of
@@ -60,24 +64,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-/-- The double integrand for the Laplace transform of a superposition of the exponentials
-`t ↦ e^{t u(θ)}`, with `Re u(θ) ≤ a < Re s` and an integrable density `G`, is integrable. -/
-private theorem integrable_prod_cexp_neg_sub_mul_smul {A : Set ℝ} {u : ℝ → ℂ} {G : ℝ → E}
-    {a : ℝ} {s : ℂ} (hu : Continuous u) (hua : ∀ θ, (u θ).re ≤ a) (hs : a < s.re)
-    (hG : IntegrableOn G A) :
-    Integrable (fun p : ℝ × ℝ ↦ cexp (-(s - u p.2) * p.1) • G p.2)
-      ((volume.restrict (Ioi 0)).prod (volume.restrict A)) := by
-  have hexp : IntegrableOn (fun t : ℝ ↦ Real.exp (-(s.re - a) * t)) (Ioi 0) :=
-    integrableOn_exp_mul_Ioi (by linarith) 0
-  refine (hexp.mul_prod hG.norm).mono'
-    ((Continuous.aestronglyMeasurable (by fun_prop)).smul hG.aestronglyMeasurable.comp_snd) ?_
-  have hmem : ∀ᵐ p : ℝ × ℝ ∂(volume.restrict (Ioi 0)).prod (volume.restrict A), p.1 ∈ Ioi (0 : ℝ) :=
-    Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioi)
-  filter_upwards [hmem] with p (hp : 0 < p.1)
-  rw [norm_smul, norm_exp, re_mul_ofReal, neg_re, sub_re]
-  gcongr
-  exact hua p.2
-
 /-- **The Laplace transform of a circle integral of exponentials.** If `s` lies to the right of the
 circle of centre `c` and radius `|R|`, then `t ↦ ∮ u in C(c, R), e^{tu} • F u` has the absolutely
 convergent Laplace transform `∮ u in C(c, R), (s - u)⁻¹ • F u` at `s`. If `F` is not circle
@@ -89,10 +75,9 @@ theorem hasLaplace_circleIntegral_cexp_mul_smul (F : ℂ → E) {c s : ℂ} {R :
   by_cases hE : CompleteSpace E
   swap
   · simpa only [circleIntegral.integral_of_not_completeSpace hE] using hasLaplace_fun_zero s
-  have hre (θ : ℝ) : (circleMap c R θ).re ≤ c.re + |R| := by
-    have h := (re_le_norm _).trans_eq (mem_sphere_iff_norm.1 (circleMap_mem_sphere' c R θ))
-    rw [sub_re] at h
-    linarith
+  have hre (θ : ℝ) : (circleMap c R θ).re ≤ c.re + |R| :=
+    (Complex.re_mem_Icc_of_norm_sub_le _
+      (mem_sphere_iff_norm.1 (circleMap_mem_sphere' c R θ)).le).2
   by_cases hF : CircleIntegrable F c R
   swap
   · rw [Contour.circleIntegral_sub_inv_smul_left_eq_zero_of_not_circleIntegrable hF]
@@ -129,7 +114,8 @@ variable [CompleteSpace E]
 
 variable {f : ℝ → E} {F : ℂ → E} {Z : Finset ℂ} {r : ℝ}
 
-/-- **Inversion by residues, almost everywhere.** Let the Laplace transform of `f` converge
+/-- **Inversion by residues, almost everywhere.** Let `E` be a complete complex normed space.
+Let the Laplace transform of `f` converge
 absolutely at every large real `x`, with the value `F x`, let `F` be holomorphic off a finite set
 `Z`, and let `F s → 0` as `s → ∞`. If the closed discs of radius `r > 0` about the points of `Z` are
 pairwise disjoint, then for almost every `t > 0` the value `f t` is the sum over `Z` of the residues
@@ -147,9 +133,8 @@ theorem ae_eq_sum_circleIntegral_of_hasLaplace
     have hxZ : (x : ℂ) ∈ (⋃ w ∈ Z, closedBall w r)ᶜ := by
       simp only [mem_compl_iff, mem_iUnion, not_exists]
       intro w hw hxw
-      have h := (re_le_norm (x - w)).trans (mem_closedBall_iff_norm.1 hxw)
-      rw [sub_re, ofReal_re] at h
-      linarith [hx w hw]
+      exact (hx w hw).not_ge (Complex.re_mem_Icc_of_norm_sub_le _
+        (mem_closedBall_iff_norm.1 hxw)).2
     rw [Contour.eqOn_sum_circleIntegral_of_tendsto_cobounded hr hZ hF hlim hxZ]
     refine hasLaplace_sum fun w hw ↦ (hasLaplace_circleIntegral_cexp_mul_smul F ?_).const_smul _
     simpa only [abs_of_pos hr, ofReal_re] using hx w hw
@@ -162,7 +147,8 @@ theorem ae_eq_sum_circleIntegral_of_hasLaplace
   filter_upwards [hf, hg] with x hfx hgx
   simpa only [neg_mul] using hfx.integral_eq.trans hgx.integral_eq.symm
 
-/-- **Inversion by residues.** Let the Laplace transform of `f` converge absolutely at every large
+/-- **Inversion by residues.** Let `E` be a complete complex normed space.
+Let the Laplace transform of `f` converge absolutely at every large
 real `x`, with the value `F x`, let `F` be holomorphic off a finite set `Z`, and let `F s → 0` as
 `s → ∞`; the limit holds for instance if `‖F s‖ ≤ M ‖s‖ ^ (-p)` for large `‖s‖`, with `p > 0`. Let
 the closed discs of radius `r > 0` about the points of `Z` be pairwise disjoint. If `f` is
@@ -193,10 +179,8 @@ theorem eq_sum_circleIntegral_of_hasLaplace {t : ℝ}
   -- the two sides agree on a dense subset of `(t, ∞)`
   have hdense := Measure.dense_of_ae ((ae_restrict_iff' measurableSet_Ioi).1
     (ae_eq_sum_circleIntegral_of_hasLaplace hf hF hlim hr hZ))
-  have hmem : t ∈ closure (Ioi t) := by simp
-  have hfreq := mem_closure_iff_frequently.1
-    (closure_minimal (hdense.open_subset_closure_inter isOpen_Ioi) isClosed_closure hmem)
-  refine tendsto_nhds_unique_of_frequently_eq hft hsum.continuousWithinAt
-    (frequently_nhdsWithin_iff.2 (hfreq.mono fun u hu ↦ ⟨hu.2 (ht.trans_lt hu.1), hu.1⟩))
+  refine tendsto_nhds_unique_of_frequently_eq hft hsum.continuousWithinAt ?_
+  exact ((hdense.frequently_mem_nhdsWithin isOpen_Ioi).and_eventually
+    eventually_mem_nhdsWithin).mono fun u hu ↦ hu.1 (ht.trans_lt hu.2)
 
 end TauCeti

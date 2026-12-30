@@ -11,6 +11,7 @@ public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.ExpDecay
+import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.MeasureTheory.Integral.Exp.Decay
@@ -28,6 +29,8 @@ functions weighted by the complex exponential kernel `t ↦ Complex.exp (-s * t)
 * `TauCeti.integrable_cexp_neg_mul_smul_of_re_le`: for a measure supported on `[0, ∞)`,
   integrability of `t ↦ exp (-s₀ * t) • f t` implies integrability of `t ↦ exp (-s * t) • f t`
   whenever `s₀.re ≤ s.re`.
+* `TauCeti.integrable_prod_cexp_neg_sub_mul_smul`: product integrability for a continuous family
+  of exponential rates with real parts uniformly below `Re s` and an integrable density.
 * `TauCeti.norm_cexp_neg_mul_smul_le_mul_exp`: a pointwise exponential bound on the integrand.
 * `TauCeti.integrable_cexp_neg_mul_smul_of_norm_le_mul_exp`: the integrand is integrable on
   `(c, ∞)` when `f` is a.e. strongly measurable there, `‖f(t)‖ ≤ M e^{σt}` a.e. there, and
@@ -107,6 +110,26 @@ theorem integrable_cexp_neg_mul_smul_of_re_le {E : Type*} [NormedAddCommGroup E]
 section ExponentialGrowth
 
 open Complex
+
+/-- The double integrand for the Laplace transform of a superposition of the exponentials
+`t ↦ e^{t u(θ)}`, with continuous `u`, `Re u(θ) ≤ a < Re s` and an integrable density `G`,
+is integrable. -/
+theorem integrable_prod_cexp_neg_sub_mul_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {A : Set ℝ} {u : ℝ → ℂ} {G : ℝ → E}
+    {a : ℝ} {s : ℂ} (hu : Continuous u) (hua : ∀ θ, (u θ).re ≤ a) (hs : a < s.re)
+    (hG : IntegrableOn G A) :
+    Integrable (fun p : ℝ × ℝ ↦ cexp (-(s - u p.2) * p.1) • G p.2)
+      ((volume.restrict (Ioi 0)).prod (volume.restrict A)) := by
+  have hexp : IntegrableOn (fun t : ℝ ↦ Real.exp (-(s.re - a) * t)) (Ioi 0) :=
+    integrableOn_exp_mul_Ioi (by linarith) 0
+  refine (hexp.mul_prod hG.norm).mono'
+    ((Continuous.aestronglyMeasurable (by fun_prop)).smul hG.aestronglyMeasurable.comp_snd) ?_
+  have hmem : ∀ᵐ p : ℝ × ℝ ∂(volume.restrict (Ioi 0)).prod (volume.restrict A), p.1 ∈ Ioi (0 : ℝ) :=
+    Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioi)
+  filter_upwards [hmem] with p (hp : 0 < p.1)
+  rw [norm_smul, norm_exp, re_mul_ofReal, neg_re, sub_re]
+  gcongr
+  exact hua p.2
 
 /-- At a point `t` with `‖f(t)‖ ≤ M e^{σt}`, the Laplace integrand has
 `‖e^{-st} f(t)‖ ≤ M e^{-(Re s - σ)t}`. -/
