@@ -79,7 +79,8 @@ theorem coeff_prod_hsymm {ι : Type*} [Fintype ι] [DecidableEq ι] (r : ι → 
     simp_rw [prod_pow_eq_pow_sum]
   simp_rw [marginMatrices_def, hsymm_eq_sum_piAntidiag R, prod_univ_sum, filter_map, card_map, hA]
   rw [coeff_sum_prod_X_pow_eq_card_filter _ (fun (A : ι → σ → ℕ) k => ∑ i, A i k)]
-  exact congrArg (fun s => (#s : R)) (filter_congr fun _ _ => funext_iff)
+  refine congrArg (fun s => (#s : R)) (filter_congr fun _ _ => ?_)
+  simp only [Function.comp_apply, Equiv.toEmbedding_apply, Matrix.of_apply, funext_iff]
 
 /-- **`hₙ` at the monomials of degree `m` counts multisets of multisets**: evaluate `h_n` at the
 monomials of degree `m` in the variables `σ`, each once, indexed by the multisets of `m` letters.
