@@ -43,8 +43,8 @@ positive derivative at the second.
   interlace.
 * `ConvexOn.add_rightDeriv_mul_sub_le`: the tangent line with the right derivative as slope lies
   below a convex function.
-* `ConvexOn.continuousWithinAt_rightDeriv`: the right derivative of a convex function is
-  right-continuous.
+* `ConvexOn.continuousWithinAt_rightDeriv`: the right derivative of a function convex on a set
+  is right-continuous at the interior points of the set.
 * `ConcaveOn.le_add_rightDeriv_mul_sub`: the tangent line with the right derivative as slope lies
   above a concave function.
 * `ConvexOn.exists_mul_sub_le_max_zero`: a supporting line with nonnegative slope and

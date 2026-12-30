@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.MeasureTheory.Group.LIntegral
-import Mathlib.MeasureTheory.Integral.Layercake
-import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Integral.IntegratedCDF
 
 /-!
 # Integrals of affine functions on an interval through the masses of its subintervals
@@ -19,8 +17,10 @@ Lebesgue integrals of masses of subintervals:
 `∫⁻ x in (a, b], (b - x) ∂m = ∫⁻ s in (a, b], m (a, s]` and
 `∫⁻ x in (a, b], (x - a) ∂m = ∫⁻ s in (a, b], m (s, b]`.
 
-They are cases of the layer-cake formula, which is why no finiteness of `m` is needed. If `m (a, s]`
-is the increment of a monotone function `g`, the right-hand sides are integrals of `g`. This is how
+They are the two hinge identities `MeasureTheory.Measure.lintegral_ofReal_sub_eq_setLIntegral_Iio`
+and `MeasureTheory.Measure.lintegral_ofReal_sub_eq_setLIntegral_Ioi` for the restriction of `m` to
+`(a, b]`, and need no finiteness of `m`. If `m (x, y]` is the increment `g y - g x` of a monotone
+function `g`, the right-hand sides are the integrals of `g s - g a` and of `g b - g s`. This is how
 the remainder in Taylor's formula for a convex function is computed.
 
 ## Main results
@@ -36,7 +36,7 @@ file `Statlib/ForMathlib/MeasureTheory/Measure/Lebesgue/Basic.lean` by Rémy Deg
 Luccioli, declarations `setLIntegral_Ioc_ofReal_const_sub` and `setLIntegral_Ioc_ofReal_sub_const`;
 that file is adapted from testing-lower-bounds
 (https://github.com/RemyDegenne/testing-lower-bounds). There the measure is s-finite and the proof
-is Tonelli's theorem.
+is Tonelli's theorem; here it is the layer-cake formula.
 -/
 
 public section
@@ -49,45 +49,27 @@ namespace TauCeti
 intervals `(a, s]`. -/
 theorem setLIntegral_Ioc_ofReal_const_sub (m : Measure ℝ) (a b : ℝ) :
     ∫⁻ x in Ioc a b, ENNReal.ofReal (b - x) ∂m = ∫⁻ s in Ioc a b, m (Ioc a s) := by
-  rw [lintegral_eq_lintegral_meas_le (f := fun x ↦ b - x) _
-      (ae_restrict_of_forall_mem measurableSet_Ioc fun x hx ↦ sub_nonneg.2 hx.2) (by fun_prop),
-    ← setLIntegral_congr (Ioo_ae_eq_Ioc (a := a) (b := b)), ← lintegral_indicator measurableSet_Ioi,
-    ← lintegral_indicator measurableSet_Ioo, ← lintegral_sub_left_eq_self _ b]
-  refine lintegral_congr fun s ↦ ?_
-  by_cases hsb : s < b
-  · have hset : {x | b - s ≤ b - x} ∩ Ioc a b = Ioc a s := by
-      ext x
-      simp only [mem_inter_iff, mem_ofPred_eq, mem_Ioc, sub_le_sub_iff_left]
-      exact ⟨fun h ↦ ⟨h.2.1, h.1⟩, fun h ↦ ⟨h.2, h.1, h.2.trans hsb.le⟩⟩
-    rw [indicator_of_mem (mem_Ioi.2 (sub_pos.2 hsb)), Measure.restrict_apply' measurableSet_Ioc,
-      hset]
-    by_cases has : a < s
-    · rw [indicator_of_mem (mem_Ioo.2 ⟨has, hsb⟩)]
-    · rw [indicator_of_notMem (notMem_Ioo_of_le (not_lt.1 has)), Ioc_eq_empty has, measure_empty]
-  · rw [indicator_of_notMem (mt mem_Ioi.1 (by simpa using hsb)),
-      indicator_of_notMem (notMem_Ioo_of_ge (not_lt.1 hsb))]
+  have hmass (s : ℝ) (hs : s ∈ Iio b) : m.restrict (Ioc a b) (Iic s) = m (Ioc a s) := by
+    rw [Measure.restrict_apply measurableSet_Iic, Iic_inter_Ioc_of_le (mem_Iio.1 hs).le]
+  have hzero (s : ℝ) (hs : s ∈ Iic b \ Ioi a) : m (Ioc a s) = 0 := by
+    rw [Ioc_eq_empty hs.2, measure_empty]
+  rw [Measure.lintegral_ofReal_sub_eq_setLIntegral_Iio, setLIntegral_congr_fun measurableSet_Iio
+    hmass, setLIntegral_congr Iio_ae_eq_Iic, ← lintegral_inter_add_sdiff _ _ measurableSet_Ioi,
+    setLIntegral_congr_fun (measurableSet_Iic.diff measurableSet_Ioi) hzero, lintegral_zero,
+    add_zero, inter_comm, Ioi_inter_Iic]
 
 /-- The integral over `(a, b]` of the distance to `a` is the Lebesgue integral of the masses of the
 intervals `(s, b]`. -/
 theorem setLIntegral_Ioc_ofReal_sub_const (m : Measure ℝ) (a b : ℝ) :
     ∫⁻ x in Ioc a b, ENNReal.ofReal (x - a) ∂m = ∫⁻ s in Ioc a b, m (Ioc s b) := by
-  rw [lintegral_eq_lintegral_meas_lt (f := fun x ↦ x - a) _
-      (ae_restrict_of_forall_mem measurableSet_Ioc fun x hx ↦ sub_nonneg.2 hx.1.le) (by fun_prop),
-    ← lintegral_indicator measurableSet_Ioi, ← lintegral_indicator measurableSet_Ioc,
-    ← lintegral_sub_right_eq_self _ a]
-  refine lintegral_congr fun s ↦ ?_
-  by_cases has : a < s
-  · have hset : {x | s - a < x - a} ∩ Ioc a b = Ioc s b := by
-      ext x
-      simp only [mem_inter_iff, mem_ofPred_eq, mem_Ioc, sub_lt_sub_iff_right]
-      exact ⟨fun h ↦ ⟨h.1, h.2.2⟩, fun h ↦ ⟨h.1, has.trans h.1, h.2⟩⟩
-    rw [indicator_of_mem (mem_Ioi.2 (sub_pos.2 has)), Measure.restrict_apply' measurableSet_Ioc,
-      hset]
-    by_cases hsb : s ≤ b
-    · rw [indicator_of_mem (mem_Ioc.2 ⟨has, hsb⟩)]
-    · rw [indicator_of_notMem (notMem_Ioc_of_gt (not_le.1 hsb)),
-        Ioc_eq_empty (not_lt.2 (not_le.1 hsb).le), measure_empty]
-  · rw [indicator_of_notMem (mt mem_Ioi.1 (by simpa using has)),
-      indicator_of_notMem (notMem_Ioc_of_le (not_lt.1 has))]
+  have hmass (s : ℝ) (hs : s ∈ Ioi a) : m.restrict (Ioc a b) (Ioi s) = m (Ioc s b) := by
+    rw [Measure.restrict_apply measurableSet_Ioi, inter_comm, Ioc_inter_Ioi,
+      sup_eq_right.2 (mem_Ioi.1 hs).le]
+  have hzero (s : ℝ) (hs : s ∈ Ioi a \ Iic b) : m (Ioc s b) = 0 := by
+    rw [Ioc_eq_empty fun hsb ↦ hs.2 hsb.le, measure_empty]
+  rw [Measure.lintegral_ofReal_sub_eq_setLIntegral_Ioi, setLIntegral_congr_fun measurableSet_Ioi
+    hmass, ← lintegral_inter_add_sdiff _ _ measurableSet_Iic,
+    setLIntegral_congr_fun (measurableSet_Ioi.diff measurableSet_Iic) hzero, lintegral_zero,
+    add_zero, Ioi_inter_Iic]
 
 end TauCeti

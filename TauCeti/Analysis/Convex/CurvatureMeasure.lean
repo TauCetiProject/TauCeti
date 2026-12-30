@@ -11,10 +11,13 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Stieltjes
 import Mathlib.Analysis.Convex.Continuous
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.MeasureTheory.Function.JacobianOneDim
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Analysis.Convex.Deriv
 import TauCeti.Analysis.Convex.Integral
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.IocMass
+import TauCeti.Topology.Order.Interval.Interior
 
 /-!
 # Taylor's formula for convex functions
@@ -67,6 +70,13 @@ Luccioli, declarations `setLIntegral_Ioc_sub_right_eq_ofReal`,
 `taylor_one_left_of_xmin_lt`; that file is adapted from testing-lower-bounds
 (https://github.com/RemyDegenne/testing-lower-bounds). There the function is a
 divergence function and the base point is `1`.
+
+The definition `ConvexOn.rightDerivStieltjes` is adapted from the file
+`Statlib/Divergence/FDiv/DivFunction/RightDerivStieltjes.lean` of the same commit, Copyright (c)
+2024 Rémy Degenne, by Rémy Degenne and Lorenzo Luccioli, declaration
+`DivFunction.rightDerivStieltjes`, which is also adapted from testing-lower-bounds. There it is an
+extended-real-valued Stieltjes function attached to a divergence function; here `f` is a real
+function convex on `ℝ`.
 -/
 
 public section
@@ -79,22 +89,6 @@ variable {S : Set ℝ} {f : ℝ → ℝ} {a b : ℝ} {γ : Measure ℝ}
 
 /-! ### Taylor's formula -/
 
-private theorem Ico_subset_interior (hf : ConvexOn ℝ S f) (ha : a ∈ interior S) (hb : b ∈ S) :
-    Ico a b ⊆ interior S := fun x hx ↦ by
-  rcases hx.1.eq_or_lt with rfl | hax
-  · exact ha
-  · have hab := hax.trans hx.2
-    exact hf.1.openSegment_interior_self_subset_interior ha hb
-      (by rw [openSegment_eq_Ioo hab]; exact ⟨hax, hx.2⟩)
-
-private theorem Ioc_subset_interior (hf : ConvexOn ℝ S f) (ha : a ∈ S) (hb : b ∈ interior S) :
-    Ioc a b ⊆ interior S := fun x hx ↦ by
-  rcases hx.2.eq_or_lt with rfl | hxb
-  · exact hb
-  · have hab := hx.1.trans hxb
-    exact hf.1.openSegment_self_interior_subset_interior ha hb
-      (by rw [openSegment_eq_Ioo hab]; exact ⟨hx.1, hxb⟩)
-
 /-- **Taylor's formula for a convex function, on the right of the base point.** Let `f` be convex on
 `S`, let `a` be an interior point of `S` and let `b ≥ a` be a point of `S` at which `f` is
 continuous. If `γ (a, s]` is the increment of the right derivative of `f` between `a` and `s`, for
@@ -106,26 +100,26 @@ theorem setLIntegral_Ioc_ofReal_const_sub (hf : ConvexOn ℝ S f) (ha : a ∈ in
       γ (Ioc a s) = ENNReal.ofReal (derivWithin f (Ioi s) s - derivWithin f (Ioi a) a)) :
     ∫⁻ x in Ioc a b, ENNReal.ofReal (b - x) ∂γ =
       ENNReal.ofReal (f b - (f a + derivWithin f (Ioi a) a * (b - a))) := by
+  rcases hab.eq_or_lt with rfl | hlt
+  · simp
   have hint := hf.1.ordConnected.out (interior_subset ha) hb
-  have hIco := hf.Ico_subset_interior ha hb
-  have hcont : ContinuousOn f (Icc a b) := fun x hx ↦ by
-    rcases hx.2.eq_or_lt with rfl | hxb
-    · exact hfb.mono hint
-    · exact (hf.continuousOn_interior.continuousAt
-        (isOpen_interior.mem_nhds (hIco ⟨hx.1, hxb⟩))).continuousWithinAt
   have hf' := hf.subset hint (convex_Icc a b)
+  have hcont : ContinuousOn f (Icc a b) := hf'.continuousOn_Icc
+    (hf.continuousOn_interior.continuousAt (isOpen_interior.mem_nhds ha)).continuousWithinAt
+    ((hfb.mono hint).mono_of_mem_nhdsWithin (Icc_mem_nhdsLE hlt))
   have hi := hf'.intervalIntegrable_rightDeriv hab hcont
-  rw [TauCeti.setLIntegral_Ioc_ofReal_const_sub, ← setLIntegral_congr Ioo_ae_eq_Ioc,
-    setLIntegral_congr_fun measurableSet_Ioo hγ, setLIntegral_congr Ioo_ae_eq_Ioc,
-    ← ofReal_integral_eq_lintegral_ofReal (hi.sub intervalIntegrable_const).1,
-    ← intervalIntegral.integral_of_le hab,
-    intervalIntegral.integral_sub hi intervalIntegrable_const,
-    hf'.integral_rightDeriv hab hcont, intervalIntegral.integral_const, smul_eq_mul]
-  · congr 1
-    ring
-  · rw [← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
-    exact ae_restrict_of_forall_mem measurableSet_Ioo fun s hs ↦
-      sub_nonneg.2 (hf.monotoneOn_rightDeriv ha (hIco (Ioo_subset_Ico_self hs)) hs.1.le)
+  have h0 (s : ℝ) (hs : s ∈ Ioo a b) :
+      0 ≤ derivWithin f (Ioi s) s - derivWithin f (Ioi a) a :=
+    sub_nonneg.2 (hf.monotoneOn_rightDeriv ha
+      (hf.1.ordConnected.Ico_subset_interior ha hb (Ioo_subset_Ico_self hs)) hs.1.le)
+  rw [TauCeti.setLIntegral_Ioc_ofReal_const_sub,
+    ← setLIntegral_congr Ioo_ae_eq_Ioc, setLIntegral_congr_fun measurableSet_Ioo hγ,
+    TauCeti.setLIntegral_Ioo_ofReal_eq_ofReal_intervalIntegral hab
+      (hi.sub intervalIntegrable_const) h0,
+    intervalIntegral.integral_sub hi intervalIntegrable_const, hf'.integral_rightDeriv hab hcont,
+    intervalIntegral.integral_const, smul_eq_mul]
+  congr 1
+  ring
 
 /-- **Taylor's formula for a convex function, on the left of the base point.** Let `f` be convex on
 `S`, let `b` be an interior point of `S` and let `a ≤ b` be a point of `S` at which `f` is
@@ -138,25 +132,26 @@ theorem setLIntegral_Ioc_ofReal_sub_const (hf : ConvexOn ℝ S f) (ha : a ∈ S)
       γ (Ioc s b) = ENNReal.ofReal (derivWithin f (Ioi b) b - derivWithin f (Ioi s) s)) :
     ∫⁻ x in Ioc a b, ENNReal.ofReal (x - a) ∂γ =
       ENNReal.ofReal (f a - (f b + derivWithin f (Ioi b) b * (a - b))) := by
+  rcases hab.eq_or_lt with rfl | hlt
+  · simp
   have hint := hf.1.ordConnected.out ha (interior_subset hb)
-  have hIoc := hf.Ioc_subset_interior ha hb
-  have hcont : ContinuousOn f (Icc a b) := fun x hx ↦ by
-    rcases hx.1.eq_or_lt with rfl | hax
-    · exact hfa.mono hint
-    · exact (hf.continuousOn_interior.continuousAt
-        (isOpen_interior.mem_nhds (hIoc ⟨hax, hx.2⟩))).continuousWithinAt
   have hf' := hf.subset hint (convex_Icc a b)
+  have hcont : ContinuousOn f (Icc a b) := hf'.continuousOn_Icc
+    ((hfa.mono hint).mono_of_mem_nhdsWithin (Icc_mem_nhdsGE hlt))
+    (hf.continuousOn_interior.continuousAt (isOpen_interior.mem_nhds hb)).continuousWithinAt
   have hi := hf'.intervalIntegrable_rightDeriv hab hcont
-  rw [TauCeti.setLIntegral_Ioc_ofReal_sub_const, ← setLIntegral_congr Ioo_ae_eq_Ioc,
-    setLIntegral_congr_fun measurableSet_Ioo hγ, setLIntegral_congr Ioo_ae_eq_Ioc,
-    ← ofReal_integral_eq_lintegral_ofReal (intervalIntegrable_const.sub hi).1,
-    ← intervalIntegral.integral_of_le hab,
-    intervalIntegral.integral_sub intervalIntegrable_const hi,
-    hf'.integral_rightDeriv hab hcont, intervalIntegral.integral_const, smul_eq_mul]
-  · congr 1
-    ring
-  · exact ae_restrict_of_forall_mem measurableSet_Ioc fun s hs ↦
-      sub_nonneg.2 (hf.monotoneOn_rightDeriv (hIoc hs) hb hs.2)
+  have h0 (s : ℝ) (hs : s ∈ Ioo a b) :
+      0 ≤ derivWithin f (Ioi b) b - derivWithin f (Ioi s) s :=
+    sub_nonneg.2 (hf.monotoneOn_rightDeriv
+      (hf.1.ordConnected.Ioc_subset_interior ha hb (Ioo_subset_Ioc_self hs)) hb hs.2.le)
+  rw [TauCeti.setLIntegral_Ioc_ofReal_sub_const,
+    ← setLIntegral_congr Ioo_ae_eq_Ioc, setLIntegral_congr_fun measurableSet_Ioo hγ,
+    TauCeti.setLIntegral_Ioo_ofReal_eq_ofReal_intervalIntegral hab
+      (intervalIntegrable_const.sub hi) h0,
+    intervalIntegral.integral_sub intervalIntegrable_const hi, hf'.integral_rightDeriv hab hcont,
+    intervalIntegral.integral_const, smul_eq_mul]
+  congr 1
+  ring
 
 /-- **Taylor's formula for a convex function, on the right of the base point**, for the Bochner
 integral. The version for the lower integral is `ConvexOn.setLIntegral_Ioc_ofReal_const_sub`. -/
@@ -195,35 +190,28 @@ noncomputable def rightDerivStieltjes (hf : ConvexOn ℝ univ f) : StieltjesFunc
 theorem rightDerivStieltjes_apply (hf : ConvexOn ℝ univ f) (x : ℝ) :
     hf.rightDerivStieltjes x = derivWithin f (Ioi x) x := (rfl)
 
-/-- **The curvature measure of a twice differentiable convex function is `f''(x) dx`.** On every
-interval `(x, y]` in the interior of `S`, the measure with density `f''` has the mass of the
-curvature measure. No integrability of `f''` is assumed. -/
+/-- **The curvature measure of a twice differentiable convex function is `f''(x) dx`.** For `x` and
+`y` in the interior of `S`, the measure with density `f''` gives to `(x, y]` the mass that the
+curvature measure gives it; both are `0` if `y ≤ x`. No integrability of `f''` is assumed. -/
 theorem withDensity_Ioc_eq_ofReal_rightDeriv_sub {f' f'' : ℝ → ℝ} (hf : ConvexOn ℝ S f)
     (hf' : ∀ x ∈ interior S, HasDerivAt f (f' x) x)
     (hf'' : ∀ x ∈ interior S, HasDerivAt f' (f'' x) x) {x y : ℝ} (hx : x ∈ interior S)
-    (hy : y ∈ interior S) (hxy : x ≤ y) :
+    (hy : y ∈ interior S) :
     volume.withDensity (fun z ↦ ENNReal.ofReal (f'' z)) (Ioc x y) =
       ENNReal.ofReal (derivWithin f (Ioi y) y - derivWithin f (Ioi x) x) := by
+  rcases le_or_gt x y with hxy | hyx
+  swap
+  · rw [Ioc_eq_empty hyx.not_gt, measure_empty,
+      ENNReal.ofReal_of_nonpos (sub_nonpos.2 (hf.monotoneOn_rightDeriv hy hx hyx.le))]
   have hright (z : ℝ) (hz : z ∈ interior S) : derivWithin f (Ioi z) z = f' z :=
     (hf' z hz).hasDerivWithinAt.derivWithin (uniqueDiffWithinAt_Ioi z)
   have hsub : Icc x y ⊆ interior S := hf.1.interior.ordConnected.out hx hy
-  have hmono : MonotoneOn f' (interior S) := fun u hu v hv huv ↦ by
-    rw [← hright u hu, ← hright v hv]
-    exact hf.monotoneOn_rightDeriv hu hv huv
-  have hnonneg (z : ℝ) (hz : z ∈ interior S) : 0 ≤ f'' z := by
-    rw [← (hf'' z hz).deriv, ← derivWithin_of_isOpen isOpen_interior hz]
-    exact hmono.derivWithin_nonneg
+  have hmono : MonotoneOn f' (Icc x y) := (hf.monotoneOn_rightDeriv.congr hright).mono hsub
   have hcont : ContinuousOn f' (Icc x y) := fun z hz ↦
     (hf'' z (hsub hz)).continuousAt.continuousWithinAt
-  have hint : IntegrableOn f'' (Ioc x y) :=
-    intervalIntegral.integrableOn_deriv_of_nonneg hcont
-      (fun z hz ↦ hf'' z (hsub (Ioo_subset_Icc_self hz)))
-      fun z hz ↦ hnonneg z (hsub (Ioo_subset_Icc_self hz))
-  rw [withDensity_apply _ measurableSet_Ioc, ← ofReal_integral_eq_lintegral_ofReal hint
-      (ae_restrict_of_forall_mem measurableSet_Ioc fun z hz ↦
-        hnonneg z (hsub (Ioc_subset_Icc_self hz))),
-    ← intervalIntegral.integral_of_le hxy, intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hxy
-      hcont (fun z hz ↦ hf'' z (hsub (Ioo_subset_Icc_self hz)))
-      ((intervalIntegrable_iff_integrableOn_Ioc_of_le hxy).2 hint), hright x hx, hright y hy]
+  rw [withDensity_apply _ measurableSet_Ioc, setLIntegral_congr Ioc_ae_eq_Icc,
+    lintegral_deriv_eq_volume_image_of_monotoneOn measurableSet_Icc
+      (fun z hz ↦ (hf'' z (hsub hz)).hasDerivWithinAt) hmono,
+    hcont.image_Icc_of_monotoneOn hxy hmono, Real.volume_Icc, hright x hx, hright y hy]
 
 end ConvexOn

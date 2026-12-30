@@ -10,17 +10,17 @@ public import TauCeti.Analysis.Convex.CurvatureMeasure
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
-import Mathlib.MeasureTheory.Measure.Dirac.Basic
+import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
 
 /-!
 # The hockey-stick functions of the statistical information
 
 For real weights `β` and `γ`, the function `deGrootInfoFun β γ` is `x ↦ (γ - β x)⁺` if `γ ≤ β` and
 `x ↦ (β x - γ)⁺` if `β < γ`. In both cases it vanishes at `1`, and it is convex and piecewise
-affine, with one kink, at `γ / β`, if `β ≠ 0`.
+affine, with one kink, at `γ / β`, if `β ≠ 0`. If `β = 0` it is zero.
 
 For nonnegative weights, these functions are related to the test between two measures `μ` and `ν`
-with prior weights `β` and `γ`. If `μ` and `ν` have the same mass, the integral of
+with prior weights `β` and `γ`. If `μ` and `ν` are finite and have the same mass, the integral of
 `deGrootInfoFun β γ` along the likelihood ratio `dμ/dν`, completed by the slope at infinity times
 the mass of the singular part of `μ`, is the statistical information of DeGroot: the amount by which
 an observation decreases the Bayes risk of the test. The two cases of the definition are the two
@@ -74,6 +74,10 @@ otherwise. -/
 noncomputable def deGrootInfoFun (β γ x : ℝ) : ℝ :=
   if γ ≤ β then max 0 (γ - β * x) else max 0 (β * x - γ)
 
+/-- The defining equation of the hockey-stick function, for weights in any order. -/
+theorem deGrootInfoFun_def (β γ x : ℝ) :
+    deGrootInfoFun β γ x = if γ ≤ β then max 0 (γ - β * x) else max 0 (β * x - γ) := (rfl)
+
 theorem deGrootInfoFun_of_le (h : γ ≤ β) (x : ℝ) :
     deGrootInfoFun β γ x = max 0 (γ - β * x) := ite_eq_left h
 
@@ -96,7 +100,8 @@ theorem deGrootInfoFun_zero_left (γ x : ℝ) : deGrootInfoFun 0 γ x = 0 := by
   · simp [deGrootInfoFun_of_le h, h]
   · simp [deGrootInfoFun_of_lt h, h.le]
 
-/-- The hockey-stick functions are homogeneous in the weights. -/
+/-- The hockey-stick functions are positively homogeneous in the weights: a factor `c ≥ 0` common to
+both weights factors out. -/
 theorem deGrootInfoFun_mul_mul {c : ℝ} (hc : 0 ≤ c) (β γ x : ℝ) :
     deGrootInfoFun (c * β) (c * γ) x = c * deGrootInfoFun β γ x := by
   rcases hc.eq_or_lt with rfl | hc
@@ -112,11 +117,16 @@ theorem measurable_deGrootInfoFun :
     Measurable fun p : ℝ × ℝ × ℝ ↦ deGrootInfoFun p.1 p.2.1 p.2.2 :=
   Measurable.ite (measurableSet_le (by fun_prop) (by fun_prop)) (by fun_prop) (by fun_prop)
 
+/-- For all real weights `β` and `γ`, the hockey-stick function `deGrootInfoFun β γ` is continuous
+on `ℝ`, as a function of the variable. (It is not jointly continuous in the weights and the
+variable, only jointly measurable.) -/
 @[fun_prop]
 theorem continuous_deGrootInfoFun (β γ : ℝ) : Continuous (deGrootInfoFun β γ) := by
   unfold deGrootInfoFun
   split_ifs <;> fun_prop
 
+/-- For all real weights `β` and `γ`, the hockey-stick function `deGrootInfoFun β γ` is convex on
+`ℝ`, as a function of the variable. -/
 theorem convexOn_deGrootInfoFun (β γ : ℝ) : ConvexOn ℝ univ (deGrootInfoFun β γ) := by
   have h (c d : ℝ) : ConvexOn ℝ univ fun x ↦ max 0 (c * x + d) :=
     (convexOn_const 0 convex_univ).sup
@@ -130,8 +140,9 @@ theorem convexOn_deGrootInfoFun (β γ : ℝ) : ConvexOn ℝ univ (deGrootInfoFu
 
 /-! ### Derivative and slope at infinity -/
 
-/-- The right derivative of `deGrootInfoFun β γ` for `0 ≤ β`: it is `-β` (if `γ ≤ β`) or `0` (if
-`β < γ`) before `γ / β`, and increases by `β` at `γ / β`. -/
+/-- The right derivative of `deGrootInfoFun β γ` for `0 ≤ β`. If `0 < β`, it is `-β` (if `γ ≤ β`) or
+`0` (if `β < γ`) before `γ / β`, and increases by `β` at the kink `γ / β`. If `β = 0`, the function
+and its derivative are zero. -/
 theorem hasDerivWithinAt_deGrootInfoFun_Ioi (hβ : 0 ≤ β) (γ x : ℝ) :
     HasDerivWithinAt (deGrootInfoFun β γ)
       ((if γ ≤ β then -β else 0) + if γ / β ≤ x then β else 0) (Ioi x) x := by
@@ -191,20 +202,21 @@ theorem tendsto_deGrootInfoFun_div_atTop (β γ : ℝ) :
     rw [deGrootInfoFun_of_lt hγ, ← max_div_div_right hx.le, zero_div, sub_div,
       mul_div_cancel_right₀ _ hx.ne']
 
-/-- **The curvature measure of a hockey-stick function.** For `0 ≤ β`, the only curvature of
-`deGrootInfoFun β γ` is at the kink `γ / β`, where it has mass `β`. -/
+/-- **The curvature measure of a hockey-stick function.** For `0 < β`, the only curvature of
+`deGrootInfoFun β γ` is at the kink `γ / β`, where it has mass `β`. For `β = 0` the function is
+zero, and so is its curvature measure. -/
 theorem measure_rightDerivStieltjes_deGrootInfoFun (hβ : 0 ≤ β) (γ : ℝ) :
     (convexOn_deGrootInfoFun β γ).rightDerivStieltjes.measure =
       ENNReal.ofReal β • Measure.dirac (γ / β) := by
-  refine Measure.ext_of_Ioc _ _ fun a b hab ↦ ?_
-  have hd (x : ℝ) := (hasDerivWithinAt_deGrootInfoFun_Ioi hβ γ x).derivWithin
-    (uniqueDiffWithinAt_Ioi x)
-  rw [StieltjesFunction.measure_Ioc, ConvexOn.rightDerivStieltjes_apply,
-    ConvexOn.rightDerivStieltjes_apply, hd, hd, add_sub_add_left_eq_sub, smul_apply,
-    Measure.dirac_apply' _ measurableSet_Ioc, smul_eq_mul]
-  by_cases ha : γ / β ≤ a
-  · simp [ha, ha.trans hab.le, ha.not_gt]
-  · by_cases hb : γ / β ≤ b <;> simp [ha, hb, lt_of_not_ge ha]
+  have hd : ((convexOn_deGrootInfoFun β γ).rightDerivStieltjes : ℝ → ℝ) =
+      fun x ↦ (Ici (γ / β)).indicator (fun _ ↦ β) x - if γ ≤ β then β else 0 := by
+    ext x
+    rw [ConvexOn.rightDerivStieltjes_apply, (hasDerivWithinAt_deGrootInfoFun_Ioi hβ γ x).derivWithin
+      (uniqueDiffWithinAt_Ioi x), indicator_apply]
+    simp only [mem_Ici]
+    split_ifs <;> ring
+  rw [← StieltjesFunction.toMeasure_eq_measure, ← StieltjesFunction.stieltjesMeasureOfMono_eq, hd,
+    stieltjesMeasureOfMono_sub_const, stieltjesMeasureOfMono_indicator_Ici (not_isBot _) hβ]
 
 /-! ### Dependence on the second weight -/
 

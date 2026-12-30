@@ -63,8 +63,9 @@ integrable there for every locally finite measure (`ConvexOn.integrableOn_Icc`,
 `ConcaveOn.integrableOn_Icc`), with no continuity hypothesis at the endpoints. On a half-line, a
 convex function integrable against `t⁻²` is nonincreasing
 (`ConvexOn.antitoneOn_of_integrableOn_div_sq`), since otherwise it would grow at least linearly.
-A function convex and continuous on `[a, b]` is the integral of its right derivative
-(`ConvexOn.integral_rightDeriv`), which is integrable even if it is unbounded near `a` or `b`.
+The increment `f b - f a` of a function convex and continuous on `[a, b]` is the integral of its
+right derivative (`ConvexOn.integral_rightDeriv`), which is integrable even if it is unbounded near
+`a` or `b`.
 A function convex on `(c, ∞)` with limit `0` at `+∞` is the integral of minus its right derivative
 over `(t, ∞)` (`ConvexOn.ofReal_eq_setLIntegral_Ioi_neg_derivWithin`). On a whole
 finite-dimensional space of positive dimension, the exponential of a convex function is never
@@ -123,6 +124,8 @@ semicontinuity through `lowerSemicontinuousOn_iff_isClosed_epigraph` and
   the endpoints, but it is continuous on `Ioo a b` and bounded on `Icc a b`.
 * `ConvexOn.antitoneOn_of_integrableOn_div_sq`: a function `φ` convex on `[Y, ∞)` with `φ(t) / t²`
   integrable on `(Y, ∞)` is nonincreasing on `[Y, ∞)`.
+* `ConvexOn.intervalIntegrable_rightDeriv`, `ConvexOn.integral_rightDeriv`: the right derivative of
+  a function `f` convex and continuous on `[a, b]` is integrable, with integral `f b - f a`.
 * `ConvexOn.ofReal_eq_setLIntegral_Ioi_neg_derivWithin`: a function that is convex on `(c, ∞)` and
   tends to `0` at `+∞` is the integral of minus its right derivative.
 * `ConvexOn.lintegral_exp_eq_top`: the exponential of a convex function on a finite-dimensional
