@@ -16,6 +16,7 @@ import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.MvPolynomial.Flat
 import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.Regular.Pair
+import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
 # Regular sequences of polynomial variables
@@ -157,22 +158,10 @@ theorem isSMulRegular_X_quotient_map_C_sup_span_X_image (I : Ideal R) (s : Set �
 /-- Distinct polynomial variables form a weakly regular sequence, without a
 nontriviality hypothesis on the coefficient ring. -/
 theorem isWeaklyRegular_map_X (l : List σ) (hl : l.Nodup) :
-    IsWeaklyRegular (MvPolynomial σ R) (l.map (X (R := R))) := by
-  constructor
-  intro j hj
-  have hj' : j < l.length := by simpa using hj
-  have hnot : l[j] ∉ l.take j := by
-    have h := hl.take (i := j + 1)
-    rw [List.take_succ_eq_append_getElem hj', List.pairwise_append] at h
-    exact fun hm ↦ h.2.2 _ hm _ (by simp) rfl
-  have hI : Ideal.ofList ((l.map (X : σ → MvPolynomial σ R)).take j) =
-      Ideal.span (X '' {i | i ∈ l.take j}) := by
-    rw [Ideal.ofList, ← List.map_take]
-    congr 1
-    ext p
-    simp only [List.mem_map, Set.mem_ofPred_eq, Set.mem_image]
-  rw [hI, Ideal.smul_eq_mul, Ideal.mul_top, List.getElem_map]
-  exact isSMulRegular_quotient_span_X_image (R := R) {i | i ∈ l.take j} hnot
+    IsWeaklyRegular (MvPolynomial σ R) (l.map (X (R := R))) :=
+  isWeaklyRegular_map_of_nodup (fun s _ i hi ↦ by
+    rw [Ideal.smul_eq_mul, Ideal.mul_top]
+    exact isSMulRegular_quotient_span_X_image s hi) hl
 
 /-- Any finite list of distinct polynomial variables is a regular sequence. -/
 theorem isRegular_map_X [Nontrivial R] (l : List σ) (hl : l.Nodup) :
