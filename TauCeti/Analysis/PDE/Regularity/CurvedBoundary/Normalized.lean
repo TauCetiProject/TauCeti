@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Regularity.CurvedBoundary.HigherOrderEstimate
+public import TauCeti.Analysis.PDE.Regularity.CurvedBoundary.SobolevCoefficients
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.PDE.Ellipticity.Regularity
@@ -28,7 +28,7 @@ coefficients
 (`TauCeti.PDE.exists_lowerOrder_eq_and_norm_le_norm_value_of_locallyLipschitz_fderiv_graph` in
 `TauCeti.Analysis.PDE.Regularity.CurvedBoundary`, and
 `TauCeti.PDE.exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph` in
-`TauCeti.Analysis.PDE.Regularity.CurvedBoundary.HigherOrderEstimate`). Replacing `(a, b, c, F)` by
+`TauCeti.Analysis.PDE.Regularity.CurvedBoundary.SobolevCoefficients`). Replacing `(a, b, c, F)` by
 `(a / λ, b / λ, c / λ, F / λ)` changes neither the weak solutions nor the regularity of `u`, and
 normalizes the ellipticity constants to `1` and `Λ / λ`. This file states both estimates in this
 normalized form: the constant depends on `λ` and `Λ` only through a bound `ratio` for `Λ / λ`,
@@ -137,12 +137,12 @@ theorem exists_lowerOrder_eq_and_norm_le_norm_value_of_locallyLipschitz_fderiv_g
 /-- **The global `H^{m+2}` estimate up to a `C^{m+2}` boundary, normalized by the ellipticity
 constant** (Evans, §6.3.2, Theorem 5). Let `m ≥ 0` and let `Ω` be a bounded open set with
 `C^{m+2}` boundary, described as in
-`TauCeti.PDE.exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph`. Let `W` be open with
-`closure Ω ⊆ W`, and fix `ratio`, `A` and `B`. There is a constant `C ≥ 0`, depending only on `Ω`,
-`W`, `m` and these numbers, with the following property. Let `a` be uniformly elliptic on `Ω` with
-constants `λ ≤ Λ ≤ ratio · λ`, with entries of class `C^{m+1}` on `W` whose derivatives of order at
-most `m + 1` are bounded by `A λ` on `Ω`, and let the drift `b` and the mass `c` be of class `Cᵐ`
-on `Ω`, with derivatives of order at most `m` bounded by `B λ` there. Then every weak solution
+`TauCeti.PDE.exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph_of_wkp_top`, and fix
+`ratio`, `A` and `B`. There is a constant `C ≥ 0`, depending only on `Ω`, `m` and these numbers,
+with the following property. Let `a` be uniformly elliptic on `Ω` with constants
+`λ ≤ Λ ≤ ratio · λ`, with entries of class `C^{m+1}` on `Ω` whose derivatives of order at most
+`m + 1` are bounded by `A λ` there, and let the drift `b` and the mass `c` be of class `Cᵐ` on `Ω`,
+with derivatives of order at most `m` bounded by `B λ` there. Then every weak solution
 `u ∈ H¹₀(Ω)` of the Dirichlet problem
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) + ⟨b, ∇u⟩ + c u = F` in `Ω`, `u = 0` on `∂Ω`, with `F ∈ W^{m,2}(Ω)`,
@@ -157,17 +157,16 @@ bounds and the forcing are measured relative to `λ`. Compare
 `TauCeti.PDE.exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph`, whose constant
 depends on `λ`, `Λ`, `A` and `B` separately. -/
 theorem exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph_of_le_mul
-    {W : Opens (EuclideanSpace ℝ ι)}
     (hΩ : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) (m : ℕ)
     (hbdry : ∀ x ∈ frontier (Omega : Set (EuclideanSpace ℝ ι)),
       ∃ (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ),
         e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ ContDiff ℝ (m + 2) γ ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ γ z.snd < z.fst))
-    (hW : closure (Omega : Set (EuclideanSpace ℝ ι)) ⊆ W) (ratio A B : ℝ) :
+    (ratio A B : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
       {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ} {lam Lam : ℝ},
       UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam → Lam ≤ ratio * lam →
-      (∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) W) →
+      (∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) Omega) →
       (∀ i j l, l ≤ m + 1 → ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)),
         ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ A * lam) →
       ContDiffOn ℝ m b Omega → ContDiffOn ℝ m c Omega →
@@ -179,7 +178,7 @@ theorem exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph_of_le_mul
         ∃ w : Wkp mu Omega 2 (m + 2), Wkp.value (m + 2) w = W1p.value u ∧
           ‖w‖ ≤ C * (‖W1p.value u‖ + ‖F‖ / lam) := by
   obtain ⟨C, hC0, hC⟩ := exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph
-    (mu := mu) hΩ m hbdry hW 1 ratio A B
+    (mu := mu) hΩ m hbdry 1 ratio A B
   refine ⟨C, hC0,
     fun {a b c lam Lam} ha hratio hdiff hA hb hc hbB hcB {F u} hu0 hu => ?_⟩
   have hlam := ha.pos

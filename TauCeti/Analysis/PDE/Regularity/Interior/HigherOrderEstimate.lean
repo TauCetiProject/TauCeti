@@ -53,11 +53,12 @@ In terms of norms, if `Λ` and the seminorms above are at most `M λ`, then
 with `C` depending only on the dimension, `k`, `M` and `δ`
 (`TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_and_norm_le_of_thickening`).
 
-For the principal equation with a coefficient of class `C^{k+1}` this gives, near each point of `Ω`,
-the bound `‖u‖_{W^{k+2,2}} ≤ C (‖F‖_{W^{k,2}(Ω)} / λ + ‖u‖_{H¹(Ω)})`, where `C` depends on the
-coefficient only through a bound `ratio` for `Λ / λ` and a bound `A λ` for the derivatives of order
-at most `k + 1` (`TauCeti.PDE.exists_value_eq_value_restrictL_and_norm_le_of_mem_of_le_mul`). For
-fixed `λ`, `Λ` and bound `A` on the derivatives it reads
+For the principal equation this gives, near each point of `Ω`, the bound
+`‖u‖_{W^{k+2,2}} ≤ C (‖F‖_{W^{k,2}(Ω)} / λ + ‖u‖_{H¹(Ω)})`, where `C` depends on the coefficient
+only through a bound `ratio` for `Λ / λ` and a bound `A λ` for the seminorms of orders
+`1, …, k + 1` of its entries
+(`TauCeti.PDE.exists_value_eq_value_restrictL_and_norm_le_of_mem_of_le_mul`). For fixed `λ`, `Λ` and
+bound `A` on the seminorms it reads
 `‖u‖_{W^{k+2,2}} ≤ C (‖F‖_{W^{k,2}(Ω)} + ‖u‖_{H¹(Ω)})`
 (`TauCeti.PDE.exists_value_eq_value_restrictL_and_norm_le_of_mem`).
 
@@ -840,7 +841,7 @@ theorem UniformlyEllipticOn.exists_value_eq_value_restrictL_and_norm_le_of_thick
   gcongr
   exact le_mul_of_one_le_left (norm_nonneg _) hN1
 
-/-! ### The interior `H^{m+2}` estimate near a point, for `C^{m+1}` coefficients -/
+/-! ### The interior `H^{m+2}` estimate near a point -/
 
 section Ball
 
@@ -852,10 +853,10 @@ variable [DecidableEq ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMe
 /-- **The interior `H^{m+2}` estimate near a point, normalized by the ellipticity constant.** For
 `x ∈ Ω` and bounds `ratio` and `A`, there are an open neighbourhood `V` of `x` and a constant `C`,
 depending only on `x`, `Ω`, the Haar measure `μ`, `m`, `ratio` and `A`, with the following
-property. Let `a` be uniformly elliptic on `Ω` with constants `λ ≤ Λ ≤ ratio · λ`, with entries of
-class `C^{m+1}` on `Ω` whose derivatives of order at most `m + 1` are bounded by `A λ` there, and
-let `u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = F` with `F ∈ W^{m,2}(Ω)`. Then the
-restriction of `u` to `Ω ∩ V` is the value of some `w ∈ W^{m+2,2}(Ω ∩ V)` with
+property. Let `a` be uniformly elliptic on `Ω` with constants `λ ≤ Λ ≤ ratio · λ`, with entries the
+values of `Aⁱʲ ∈ W^{m+1,∞}(Ω)` whose seminorms of orders `1, …, m + 1` are at most `A λ`, and let
+`u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = F` with `F ∈ W^{m,2}(Ω)`. Then the restriction
+of `u` to `Ω ∩ V` is the value of some `w ∈ W^{m+2,2}(Ω ∩ V)` with
 
 `‖w‖_{W^{m+2,2}(Ω ∩ V)} ≤ C (‖F‖_{W^{m,2}(Ω)} / λ + ‖u‖_{H¹(Ω)})`.
 
@@ -865,12 +866,13 @@ constant depends on `λ`, `Λ` and `A` separately. -/
 theorem exists_value_eq_value_restrictL_and_norm_le_of_mem_of_le_mul (m : ℕ)
     {x : EuclideanSpace ℝ ι} (hx : x ∈ (Omega : Set (EuclideanSpace ℝ ι))) (ratio A : ℝ) :
     ∃ V : Opens (EuclideanSpace ℝ ι), x ∈ V ∧ ∃ C : ℝ, 0 ≤ C ∧
-      ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ},
+      ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
+        (Aij : ι → ι → Wkp mu Omega ∞ (m + 1)),
         UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
         Lam ≤ ratio * lam →
-        (∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) Omega) →
-        (∀ i j l, l ≤ m + 1 → ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)),
-          ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ A * lam) →
+        (∀ i j, (Wkp.value (m + 1) (Aij i j) : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega]
+          fun x => a x i j) →
+        (∀ i j l (hl : l ≤ m + 1), 1 ≤ l → Wkp.seminorm (m + 1) l hl (Aij i j) ≤ A * lam) →
         ∀ {F : Wkp mu Omega 2 m} {u : W1p mu Omega 2},
           (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
             ∫ x in Omega, Wkp.value m F x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
@@ -886,38 +888,34 @@ theorem exists_value_eq_value_restrictL_and_norm_le_of_mem_of_le_mul (m : ℕ)
   obtain ⟨C, hC, hest⟩ :=
     UniformlyEllipticOn.exists_value_eq_value_restrictL_and_norm_le_of_thickening (ι := ι) m
       (max ratio (max A 0)) (half_pos hρ)
-  refine ⟨V, mem_ball_self (half_pos hρ), C, hC, fun {a lam Lam} ha hratio hdiff hA {F u} hu => ?_⟩
+  refine ⟨V, mem_ball_self (half_pos hρ), C, hC,
+    fun {a lam Lam} Aij ha hratio hAij hA {F u} hu => ?_⟩
   have hlam := ha.pos
   have hM : 0 ≤ max ratio (max A 0) * lam := by positivity
-  -- The entries lie in `W^{m+1,∞}(Ω)`, with the bounds on their derivatives.
-  choose Aij hAij hAs using fun i j => Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn
-    (mu := mu) (Omega := Omega) (m + 1) (hdiff i j)
-    (R := fun _ => max ratio (max A 0) * lam) (fun _ _ => hM)
-    fun l hl y hy => (hA i j l hl y hy).trans (mul_le_mul_of_nonneg_right
-      ((le_max_left _ _).trans (le_max_right _ _)) hlam.le)
   obtain ⟨U, hU, hUle⟩ := hest mu (b := 0) (c := 0) Aij 0 0 hthick ha hAij
     (fun i => (Wkp.value_zero_ae m).trans (ae_of_all _ fun _ => by simp))
     ((Wkp.value_zero_ae m).trans (ae_of_all _ fun _ => by simp))
     (hratio.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hlam.le))
-    (fun i j l hl _ => hAs i j l hl) (fun i l hl => by simpa using hM)
+    (fun i j l hl h1 => (hA i j l hl h1).trans (mul_le_mul_of_nonneg_right
+      ((le_max_left _ _).trans (le_max_right _ _)) hlam.le)) (fun i l hl => by simpa using hM)
     (fun l hl => by simpa using hM) hu
   exact ⟨U, hU, hUle.trans (by gcongr; exact W1p.norm_value_le u)⟩
 
 /-- **The interior `H^{m+2}` estimate near a point, uniformly in the coefficient.** For `x ∈ Ω`
 there are an open neighbourhood `V` of `x` and a constant `C` such that for every `a` uniformly
-elliptic on `Ω` with constants `λ`, `Λ`, with entries of class `C^{m+1}` on `Ω` whose derivatives
-of order at most `m + 1` are bounded by `A` there, and every weak solution `u ∈ H¹(Ω)` of
+elliptic on `Ω` with constants `λ`, `Λ`, with entries the values of `Aⁱʲ ∈ W^{m+1,∞}(Ω)` whose
+seminorms of orders `1, …, m + 1` are at most `A`, and every weak solution `u ∈ H¹(Ω)` of
 `-∂ᵢ(aⁱʲ ∂ⱼu) = F` with `F ∈ W^{m,2}(Ω)`, the restriction of `u` to `Ω ∩ V` is the value of some
 `w ∈ W^{m+2,2}(Ω ∩ V)` with `‖w‖ ≤ C (‖F‖ + ‖u‖_{H¹(Ω)})`. This is
 `TauCeti.PDE.exists_value_eq_value_restrictL_and_norm_le_of_mem_of_le_mul` for fixed `λ`. -/
 theorem exists_value_eq_value_restrictL_and_norm_le_of_mem (m : ℕ)
     {x : EuclideanSpace ℝ ι} (hx : x ∈ (Omega : Set (EuclideanSpace ℝ ι))) (lam Lam A : ℝ) :
     ∃ V : Opens (EuclideanSpace ℝ ι), x ∈ V ∧ ∃ C : ℝ, 0 ≤ C ∧
-      ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ},
+      ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} (Aij : ι → ι → Wkp mu Omega ∞ (m + 1)),
         UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
-        (∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) Omega) →
-        (∀ i j l, l ≤ m + 1 → ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)),
-          ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ A) →
+        (∀ i j, (Wkp.value (m + 1) (Aij i j) : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega]
+          fun x => a x i j) →
+        (∀ i j l (hl : l ≤ m + 1), 1 ≤ l → Wkp.seminorm (m + 1) l hl (Aij i j) ≤ A) →
         ∀ {F : Wkp mu Omega 2 m} {u : W1p mu Omega 2},
           (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
             ∫ x in Omega, Wkp.value m F x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
@@ -926,10 +924,10 @@ theorem exists_value_eq_value_restrictL_and_norm_le_of_mem (m : ℕ)
             ‖w‖ ≤ C * (‖F‖ + ‖u‖) := by
   obtain ⟨V, hV, C, hC, hest⟩ := exists_value_eq_value_restrictL_and_norm_le_of_mem_of_le_mul
     (mu := mu) m hx (Lam / lam) (A / lam)
-  refine ⟨V, hV, C * max lam⁻¹ 1, by positivity, fun {a} ha hdiff hA {F u} hu => ?_⟩
+  refine ⟨V, hV, C * max lam⁻¹ 1, by positivity, fun {a} Aij ha hAij hA {F u} hu => ?_⟩
   have hlam := ha.pos.ne'
-  obtain ⟨w, hw, hle⟩ := hest ha (div_mul_cancel₀ _ hlam).ge hdiff
-    (fun i j l hl y hy => (hA i j l hl y hy).trans_eq (div_mul_cancel₀ _ hlam).symm) hu
+  obtain ⟨w, hw, hle⟩ := hest Aij ha (div_mul_cancel₀ _ hlam).ge hAij
+    (fun i j l hl h1 => (hA i j l hl h1).trans_eq (div_mul_cancel₀ _ hlam).symm) hu
   refine ⟨w, hw, hle.trans ?_⟩
   rw [mul_assoc, mul_add (max _ _), div_eq_inv_mul]
   gcongr

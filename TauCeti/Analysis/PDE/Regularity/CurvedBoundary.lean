@@ -131,11 +131,13 @@ derivatives enter the rest of the argument, which is why a `C^{1,1}` boundary su
   `u ∈ H^{m+3}(Ω)`. The global `H^{m+2}` estimate follows from regularity by the closed graph
   theorem (`TauCeti.Wkp.exists_norm_le_of_forall_exists_value_ae_eq`), which bounds
   `‖u‖_{H^{m+2}}` by `‖u‖_{H¹} + ‖F‖_{W^{m,2}}`, and Gårding's inequality removes the gradient of
-  `u`. Its constant depends on the coefficients themselves, not only on bounds for them. For the
-principal equation `-∂ᵢ(aⁱʲ ∂ⱼu) = F`, the estimate with a constant depending only on `λ`, `Λ`
-and bounds on the derivatives of `a` is in
+  `u`. Its constant depends on the coefficients themselves, not only on bounds for them. Near a
+boundary point, the estimate for the principal equation `-∂ᵢ(aⁱʲ ∂ⱼu) = F` with a constant depending
+only on `λ`, `Λ` and bounds on the derivatives of `a` is in
 `TauCeti.Analysis.PDE.Regularity.CurvedBoundary.HigherOrderEstimate`, built on the two chart steps
-below.
+below. The global estimate with such a constant, for the equation with lower-order terms and
+coefficients of Sobolev class, is in
+`TauCeti.Analysis.PDE.Regularity.CurvedBoundary.SobolevCoefficients`.
 
 ## Main declarations
 
