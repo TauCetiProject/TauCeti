@@ -7,8 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
-public import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
-public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Irreducible
 

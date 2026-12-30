@@ -87,8 +87,8 @@ theorem exists_monic_irreducible_map_forall_isField_tensorProduct {R A B : Type*
   have hbf : aeval b f = 0 := IsFractionRing.injective B L <| by
     rw [map_zero, ← aeval_algebraMap_apply, ← aeval_map_algebraMap F, hfb, minpoly.aeval]
   have hdeg : f.natDegree = finrank A B := by
-    rw [← IsFractionRing.finrank_eq A F B L, ← IntermediateField.finrank_top', ← hbL,
-      IntermediateField.adjoin.finrank hbF, ← hfb, hf.natDegree_map]
+    rw [← IsFractionRing.finrank_eq A F B L,
+      ← (Field.primitive_element_iff_minpoly_natDegree_eq F _).mp hbL, ← hfb, hf.natDegree_map]
   refine ⟨f, hf, hfb ▸ minpoly.irreducible hbF, fun k _ _ _ _ hk ↦ ?_⟩
   have hrank : finrank k (k ⊗[A] B) = f.natDegree :=
     (Module.finrank_tensorProduct_of_flat B k).trans hdeg.symm

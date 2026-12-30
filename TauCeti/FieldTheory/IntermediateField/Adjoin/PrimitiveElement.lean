@@ -111,10 +111,8 @@ theorem exists_monic_map_eq_minpoly_and_adjoin_simple_eq_top (R F : Type*) {B E 
   have : Algebra.IsAlgebraic R B := (IsFractionRing.isAlgebraic_iff' R B E).mpr ‹_›
   -- Multiplying by a nonzero element of `R` does not change the generated field.
   have hsmul {r : R} (hr : r ∈ R⁰) {β γ : E} (h : γ = r • β) (hβ : F⟮β⟯ = ⊤) : F⟮γ⟯ = ⊤ := by
-    refine top_le_iff.mp (hβ ▸ adjoin_simple_le_iff.mpr ?_)
-    rw [← inv_smul_smul₀ (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (K := F) hr) β,
-      algebraMap_smul, ← h]
-    exact smul_mem _ (mem_adjoin_simple_self F _)
+    rw [h, ← algebraMap_smul F r β, Algebra.smul_def, mul_comm, adjoin_simple_mul_algebraMap _ _
+      (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hr), hβ]
   obtain ⟨α, hα⟩ := exists_primitive_element F E
   -- A multiple of `α` lies in `B`.
   obtain ⟨⟨b, ⟨_, s, hs, rfl⟩⟩, hb⟩ := IsLocalization.surj (Algebra.algebraMapSubmonoid B R⁰) α

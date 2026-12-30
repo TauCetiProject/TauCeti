@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Ideal.Span.Comap
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 import Mathlib.Algebra.CharP.Algebra
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Polynomial.Div
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
@@ -1316,10 +1317,10 @@ theorem isField_of_irreducible_of_aeval_eq_zero {A : Type*} [Ring A] [Algebra F 
   have := (AdjoinRoot.powerBasis hf.ne_zero).finite
   have hdim : Module.finrank F (AdjoinRoot f) = f.natDegree :=
     (AdjoinRoot.powerBasis hf.ne_zero).finrank.trans (AdjoinRoot.powerBasis_dim hf.ne_zero)
-  have hinj : Function.Injective φ.toLinearMap := φ.toRingHom.injective
-  have hsurj := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (le_antisymm (LinearMap.finrank_le_finrank_of_injective hinj) (hdim ▸ hA))).mp hinj
-  exact (MulEquiv.ofBijective φ ⟨hinj, hsurj⟩).symm.isField (Field.toIsField _)
+  have hφ : Function.Injective φ.toLinearMap := φ.toRingHom.injective
+  let e := φ.algEquivOfFinrankEq
+    (le_antisymm (LinearMap.finrank_le_finrank_of_injective hφ) (hdim ▸ hA))
+  exact e.symm.toMulEquiv.isField (Field.toIsField _)
 
 /-- An `F`-isomorphism `σ : F[X]/(π₁) ≃ F[X]/(π₂)` extends to an `F'`-isomorphism
 `F'[X]/(π₁) ≃ F'[X]/(π₂)` over a field extension `F' / F` over which `π₁` stays irreducible,
