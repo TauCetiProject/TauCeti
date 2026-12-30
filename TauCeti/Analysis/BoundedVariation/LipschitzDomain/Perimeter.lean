@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
+import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Analysis.BoundedVariation.DeGiorgi
 import TauCeti.Analysis.BoundedVariation.EssentialBoundary
 import TauCeti.Analysis.BoundedVariation.FrontierCriterion
@@ -15,6 +16,7 @@ import TauCeti.Analysis.Sobolev.LipschitzDomain.EssentialBoundary
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # The perimeter of a Lipschitz domain
@@ -80,7 +82,7 @@ The proof combines three facts, as for convex sets in
 public section
 
 open MeasureTheory Metric Module Set TauCeti TopologicalSpace
-open scoped ENNReal NNReal Topology
+open scoped ENNReal NNReal Topology RealInnerProductSpace
 
 namespace Set.IsLipschitzDomain
 
@@ -148,6 +150,24 @@ theorem ae_norm_outerNormal_eq_one (hΩ : Ω.IsLipschitzDomain E) (U : Opens F) 
       ‖outerNormal μ U Ω x‖ = 1 := by
   rw [Measure.restrict_congr_set (hΩ.frontier_inter_ae_eq_reducedBoundary (μ := μ) U)]
   exact ae_restrict_of_forall_mem measurableSet_reducedBoundary fun _ ↦ norm_outerNormal
+
+/-- The normal component of a field continuous on the closure of a bounded Lipschitz domain lies in
+every `Lᵖ` space of the frontier. -/
+theorem memLp_inner_outerNormal (hΩ : Ω.IsLipschitzDomain E)
+    (hb : Bornology.IsBounded Ω) {w : F → F} (hw : ContinuousOn w (closure Ω)) (p : ℝ≥0∞) :
+    MemLp (fun x ↦ ⟪w x, outerNormal volume ⊤ Ω x⟫) p
+      ((μHE[finrank ℝ F - 1] : Measure F).restrict (frontier Ω)) := by
+  have : IsFiniteMeasure ((μHE[finrank ℝ F - 1] : Measure F).restrict (frontier Ω)) :=
+    isFiniteMeasure_restrict.2 (hΩ.euclideanHausdorffMeasure_frontier_lt_top
+      (hb.closure.subset frontier_subset_closure)).ne
+  have hw_top := hw.memLp_top_restrict_of_subset_isCompact (μ := μHE[finrank ℝ F - 1])
+    hb.isCompact_closure isClosed_frontier.measurableSet frontier_subset_closure
+  have hν : ∀ᵐ x ∂(μHE[finrank ℝ F - 1] : Measure F).restrict (frontier Ω),
+      ‖outerNormal volume ⊤ Ω x‖ = 1 := by
+    simpa using hΩ.ae_norm_outerNormal_eq_one (μ := volume) ⊤
+  have hν_top := memLp_top_of_bound measurable_outerNormal.aestronglyMeasurable 1
+    (hν.mono fun _ ↦ Eq.le)
+  exact ((innerSL ℝ).memLp_of_bilin ∞ hw_top hν_top).mono_exponent le_top
 
 end Perimeter
 
