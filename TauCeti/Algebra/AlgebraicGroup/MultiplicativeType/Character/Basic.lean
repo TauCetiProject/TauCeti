@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.RingTheory.HopfAlgebra.GroupLike
 public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
-import TauCeti.Algebra.Bialgebra.TensorProduct
+import TauCeti.Algebra.Bialgebra.Tensor.Product
 
 /-!
 # Characters and cocharacters over an extension
