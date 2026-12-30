@@ -154,7 +154,9 @@ theorem map_torusScale (φ : R →+* S) (q : Rˣ) (a : σ → ℤ) (f : MvPowerS
   simp [← map_zpow]
 
 /-- The `q`-shift by an integer vector as an `R`-algebra endomorphism. Polynomials in it are the
-constant coefficient operators of higher order `q`-difference equations. -/
+constant coefficient operators of higher order `q`-difference equations. Over a commutative ring it
+is `MvPowerSeries.rescaleAlgHom` at the family `i ↦ q ^ a i`; that map is not available over a
+commutative semiring. -/
 noncomputable def torusScaleAlgHom (q : Rˣ) (a : σ → ℤ) :
     MvPowerSeries σ R →ₐ[R] MvPowerSeries σ R :=
   { torusScale q a with commutes' := torusScale_C q a }
