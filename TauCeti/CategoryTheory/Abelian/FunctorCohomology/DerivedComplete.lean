@@ -109,13 +109,10 @@ theorem _root_.CategoryTheory.Functor.uliftCoeff_map_moduleScalarAction
   refine NatTrans.ext (funext fun A ↦ ?_)
   ext x : 2
   rw [Functor.whiskeringRight_obj_map, Functor.whiskerRight_app, AddCommGrpCat.uliftFunctor_map]
-  -- The hom projection needs the object of the lifted functor to reduce to the bundled ULift.
-  erw [AddCommGrpCat.hom_ofHom, AddMonoidHom.comp_apply, AddMonoidHom.comp_apply,
-    AddEquiv.coe_toAddMonoidHom, AddEquiv.coe_toAddMonoidHom,
-    Functor.moduleScalarAction_app_apply Φ a A,
-    Functor.moduleScalarAction_app_apply (Φ ⋙ ModuleCat.uliftFunctor.{w'} S) a A]
-  let e := ULift.moduleEquiv (R := S) (M := Φ.obj A)
-  exact e.symm.map_smul a (e x)
+  have hleft := Functor.moduleScalarAction_app_apply Φ a A x.down
+  have hright := Functor.moduleScalarAction_app_apply (Φ ⋙ ModuleCat.uliftFunctor.{w'} S) a A x
+  have hdown := ULift.smul_down (α := Φ.obj A) x a
+  exact ULift.ext (hleft.trans ((congrArg ULift.down hright).trans hdown).symm)
 
 /-- A short exact reduction sequence modulo `a` stays short exact after lifting the coefficient
 universes, with multiplication by `a` on the lifted module functor.
