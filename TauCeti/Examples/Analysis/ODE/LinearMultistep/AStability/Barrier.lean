@@ -18,7 +18,7 @@ import Mathlib.Tactic.IntervalCases
   `2`.
 * The Adams–Bashforth methods with at least one step are explicit and satisfy `ρ(1) = 0`, so they
   are not A-stable.
-* Simpson's method `α = (-1, 0, 1)`, `β = (1/3, 4/3, 1/3)` satisfies the order conditions up to `3`,
+* Simpson's method `α = (-1, 0, 1)`, `β = (1/3, 4/3, 1/3)` satisfies the order conditions up to `4`,
   so it is not A-stable.
 * `ρ(1) = 0` is needed for explicit methods: `α = (-1/2, 1)`, `β = 0` is explicit and A-stable,
   since its stability polynomial is `X - 1/2` for every `μ`.
@@ -44,10 +44,22 @@ theorem not_isAStable_adamsBashforth {k : ℕ} (hk : 0 < k) : ¬(adamsBashforth 
 /-- Simpson's method. -/
 noncomputable def simpson : LinearMultistepMethod 2 := ⟨![-1, 0, 1], ![1 / 3, 4 / 3, 1 / 3]⟩
 
+/-- The coefficients `α` of Simpson's method. -/
+@[simp]
+theorem simpson_α : simpson.α = ![-1, 0, 1] := (rfl)
+
+/-- The coefficients `β` of Simpson's method. -/
+@[simp]
+theorem simpson_β : simpson.β = ![1 / 3, 4 / 3, 1 / 3] := (rfl)
+
+/-- Simpson's method satisfies the order conditions up to `4`. -/
+theorem simpson_orderConditions_four : simpson.OrderConditions 4 := by
+  refine simpson.orderConditions_iff.2 fun q hq ↦ ?_
+  interval_cases q <;> norm_num [Fin.sum_univ_succ]
+
 /-- Simpson's method is not A-stable. -/
-theorem not_isAStable_simpson : ¬simpson.IsAStable := fun h ↦ by
-  refine not_orderConditions_three_of_isAStable h (simpson.orderConditions_iff.2 fun q hq ↦ ?_)
-  interval_cases q <;> norm_num [simpson, Fin.sum_univ_succ]
+theorem not_isAStable_simpson : ¬simpson.IsAStable := fun h ↦
+  not_orderConditions_three_of_isAStable h (simpson_orderConditions_four.mono (by norm_num))
 
 /-- An explicit method with `ρ(1) = 1/2` and the stability polynomial `X - 1/2`. -/
 noncomputable def dampedStep : LinearMultistepMethod 1 := ⟨![-1 / 2, 1], 0⟩

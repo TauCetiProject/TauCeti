@@ -24,7 +24,6 @@ import TauCeti.Dynamics.TopologicalEntropy.DynamicalDistance
 import TauCeti.InformationTheory.LabelEntropy.Weighted
 import TauCeti.InformationTheory.PartitionEntropy.Finite
 import TauCeti.MeasureTheory.Integral.ContinuousMap
-import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.Measure.Regular
 
 /-!
@@ -69,18 +68,6 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
-
-omit [CompactSpace X] [MeasurableSpace X] [BorelSpace X] in
-/-- Two points with the same label, for a label whose fibers lie in the Bowen balls
-`B_n(x i, 2 r)`, stay `4 r`-close during the times `0, …, n - 1`. -/
-private theorem dist_iterate_lt_of_label_eq {T : X → X} {r : ℝ} {n N : ℕ} {x : Fin N → X}
-    {ℓ : X → Fin N} (hmem : ∀ y, y ∈ (dynEntourage T {p | dist p.1 p.2 < 2 * r} n).ball (x (ℓ y)))
-    {y z : X} (hyz : ℓ y = ℓ z) {k : ℕ} (hk : k < n) : dist (T^[k] y) (T^[k] z) < 4 * r := by
-  simp only [ball_dynEntourage_eq_setOf_forall_dist_lt, mem_ofPred_eq] at hmem
-  have hy := hmem y k hk
-  have hz := hmem z k hk
-  rw [hyz] at hy
-  linarith [dist_triangle_left (T^[k] y) (T^[k] z) (T^[k] (x (ℓ z)))]
 
 /-- **Bowen's estimate along an adapted partition.** Let `T` be an expansive homeomorphism with
 constant `δ`, `ν` an invariant probability, and `μ` a probability satisfying the lower Gibbs bound
@@ -142,29 +129,6 @@ private theorem natCast_mul_measureEntropy_add_integral_le {T : Equiv.Perm X} {�
   have hcount := labelEntropy_add_integral_le_log_add_mul_log (ν := ν) hℓ ha J
   linarith [hHr, hS, hcount]
 
-omit [MeasurableSpace X] [BorelSpace X] in
-/-- **Unions of fibers inside an open set.** For an expansive homeomorphism with constant `δ`, a
-compact set `K` inside an open set `U` and `4 r ≤ δ`, there is `m` such that for every label `ℓ`
-whose fibers lie in Bowen balls `B_(2m+1)(x i, 2 r)`, a point sharing its label with a point of
-`T^[m] ⁻¹' K` lies in `T^[m] ⁻¹' U`. Two such points stay `δ`-close at the times `-m, …, m` around
-the time `m`, which by expansivity forces closeness at the time `m`. -/
-private theorem exists_iterate_mem_of_label_eq {T : Equiv.Perm X} {δ : ℝ} (h : IsExpansive T δ)
-    (hT : Continuous T) {K U : Set X} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) {r : ℝ}
-    (hrδ : 4 * r ≤ δ) :
-    ∃ m : ℕ, ∀ {N : ℕ} {x : Fin N → X} {ℓ : X → Fin N},
-      (∀ y, y ∈ (dynEntourage T {p | dist p.1 p.2 < 2 * r} (2 * m + 1)).ball (x (ℓ y))) →
-        ∀ y z, ℓ y = ℓ z → T^[m] z ∈ K → T^[m] y ∈ U := by
-  obtain ⟨ρ, hρ, hρU⟩ := hK.exists_thickening_subset_open hU hKU
-  obtain ⟨m, hm⟩ := h.exists_window hT hT.continuous_symm_of_equiv_compact_to_t2 hρ
-  refine ⟨m, fun {N x ℓ} hmem y z hyz hz ↦
-    hρU (Metric.mem_thickening_iff.2 ⟨_, hz, hm _ _ fun j hj ↦ ?_⟩)⟩
-  obtain ⟨hj₁, hj₂⟩ := abs_le.1 hj
-  have hl : (((j + m).toNat : ℕ) : ℤ) = j + m := Int.toNat_of_nonneg (by omega)
-  have hit (w : X) : (T ^ j) (T^[m] w) = T^[(j + m).toNat] w := by
-    simp only [← Equiv.Perm.coe_pow, ← Equiv.Perm.mul_apply, ← zpow_natCast, ← zpow_add, hl]
-  rw [hit, hit]
-  exact (dist_iterate_lt_of_label_eq hmem hyz (by omega)).le.trans hrδ
-
 /-- **Bowen's inequality for singular measures.** Let `T` be an expansive homeomorphism of a
 compact metric space, given as a continuous permutation, and `μ` an invariant Gibbs probability
 for a continuous potential `φ`. Every invariant probability `ν` singular to `μ` has free energy
@@ -194,21 +158,31 @@ theorem IsGibbsMeasure.measureEntropy_add_integral_lt_topologicalPressure_of_mut
   -- A compact `K` with `ν(K) > 1/2` inside an open `U` with `μ(U) < exp (-2 (L + 1))`.
   obtain ⟨K, U, hKc, hUo, hKU, hνK, hμU⟩ := hνμ.exists_isCompact_subset_isOpen
     (ε₁ := 2⁻¹) (by norm_num) (ENNReal.ofReal_pos.2 (exp_pos (-(2 * (L + 1))))).ne'
-  obtain ⟨m, hm⟩ := exists_iterate_mem_of_label_eq h hT hKc hUo hKU hrδ
+  obtain ⟨m, hm⟩ := exists_forall_exists_finset_preimage_subset
+    (fun _ hη ↦ h.exists_forall_dist_iterate_lt hT hT' hη) hKc hUo hKU
   have hνKm : 2⁻¹ ≤ ν.real (T^[m] ⁻¹' K) := by
     rw [measure_univ, ← ENNReal.inv_two_add_inv_two, ENNReal.add_lt_add_iff_right (by simp)]
       at hνK
     rw [(hνT.iterate m).measureReal_preimage hKc.measurableSet.nullMeasurableSet]
     simpa [measureReal_def] using ENNReal.toReal_mono (measure_ne_top ν K) hνK.le
-  -- The union `C` of the fibers meeting `T^[m] ⁻¹' K` of an adapted label of length `2 m + 1`.
+  -- A union `C` of fibers of an adapted label of length `2 m + 1`, between `T^[m] ⁻¹' K` and
+  -- `T^[m] ⁻¹' U`.
   obtain ⟨N, x, ℓ, hℓ, hsub, hmem⟩ := exists_measurable_label_ball_dynEntourage hT hr (2 * m + 1)
-  have hμU' : μ.real (T^[m] ⁻¹' U) ≤ exp (-(2 * (L + 1))) := by
+  obtain ⟨J, hKC, hCU⟩ := hm m le_rfl (2 * m + 1) (by omega) ℓ fun y z hyz i hi ↦
+    (dist_iterate_lt_of_label_eq hmem hyz hi).le.trans hrδ
+  have hνC : 2⁻¹ ≤ ν.real (ℓ ⁻¹' J) := hνKm.trans (measureReal_mono hKC)
+  have hμC : μ.real (ℓ ⁻¹' J) ≤ exp (-(2 * (L + 1))) := by
+    refine (measureReal_mono hCU).trans ?_
     rw [(hμT.iterate m).measureReal_preimage hUo.measurableSet.nullMeasurableSet]
     exact ENNReal.toReal_le_of_le_ofReal (exp_pos _).le hμU.le
-  obtain ⟨J, hνC, hμC, hμC₀⟩ := exists_finset_preimage_measureReal_bounds (ℓ := ℓ)
-    (A := T^[m] ⁻¹' K) (B := T^[m] ⁻¹' U) (hm hmem) (by norm_num : (0 : ℝ) < 2⁻¹) hνKm hμU'
-    fun z _ ↦ ((mul_pos (inv_pos.2 (by linarith)) (exp_pos _)).trans_le
-      (hG _ _ (by omega))).trans_le (measureReal_mono (hsub (ℓ z)))
+  have hμC₀ : 0 < μ.real (ℓ ⁻¹' J) := by
+    obtain ⟨y, hy⟩ : (T^[m] ⁻¹' K).Nonempty := nonempty_of_measure_ne_zero fun h0 ↦ by
+      rw [measureReal_def, h0, ENNReal.toReal_zero] at hνKm
+      norm_num at hνKm
+    have hsubC : (dynEntourage T {p | dist p.1 p.2 < r} (2 * m + 1)).ball (x (ℓ y)) ⊆
+        ℓ ⁻¹' J := (hsub _).trans (preimage_mono (singleton_subset_iff.2 (hKC hy)))
+    exact ((mul_pos (inv_pos.2 (by linarith)) (exp_pos _)).trans_le
+      (hG _ _ (by omega))).trans_le (measureReal_mono hsubC)
   have key := natCast_mul_measureEntropy_add_integral_le h hT φ hνT hrδ (by linarith)
     (fun n x y hxy ↦ hB n fun j hj ↦ (hxy j hj).trans hrB) hG (by omega) hℓ hsub hmem J
   have hlog : log (μ.real (ℓ ⁻¹' J)) ≤ -(2 * (L + 1)) := by simpa using log_le_log hμC₀ hμC
