@@ -135,6 +135,21 @@ theorem mem_weakParameterSymbols_iff_exists_eq_smul (h0 : (0 : ℂ) ∉ R) :
     (Complex.cpow_ne_zero_iff.2 (.inl (neg_ne_zero.2 (ne_of_mem_of_not_mem hr h0))))
   rw [Complex.ofReal_neg, Complex.cpow_neg, eq_inv_smul_iff₀ hw, eq_comm]
 
+/-- An element of `S^{m, δ}` which vanishes at the positions outside a compact set is `(-r) ^ (-δ)`
+times a weakly parameter-dependent symbol with compact spatial support. -/
+theorem exists_hasCompactSpatialSupport_of_mem_weakParameterSymbols (h0 : (0 : ℂ) ∉ R)
+    {a : CoordinateSpace n × CoordinateSpace n → ℂ → V →L[ℂ] W}
+    (ha : a ∈ weakParameterSymbols n R V W d m δ) {K : Set (CoordinateSpace n)} (hK : IsCompact K)
+    (haK : ∀ x ∉ K, ∀ ξ r, a (x, ξ) r = 0) :
+    ∃ c : WeakParameterSymbol n R V W d m, c.HasCompactSpatialSupport ∧
+      ∀ p r, a p r = (-r) ^ ((-δ : ℝ) : ℂ) • c.coefficient p r := by
+  obtain ⟨c, hc⟩ := mem_weakParameterSymbols_iff.1 ha
+  refine ⟨c, WeakParameterSymbol.hasCompactSpatialSupport_iff_forall_mem.2
+    ⟨K, hK, fun x hx ξ r hr ↦ ?_⟩, hc⟩
+  have hr0 : (-r) ^ ((-δ : ℝ) : ℂ) ≠ 0 :=
+    Complex.cpow_ne_zero_iff.2 (.inl (neg_ne_zero.2 (ne_of_mem_of_not_mem hr h0)))
+  exact (smul_eq_zero_iff_right hr0).1 ((hc _ r).symm.trans (haK x hx ξ r))
+
 /-- The class `S^{m, δ}` in terms of estimates: `a` vanishes for `r ∉ R`, the function
 `(-r) ^ δ a(x, ξ, r)` is holomorphic in `r ∈ R`, its derivatives in `r` are smooth in `(x, ξ)`, and
 the `j`-th one satisfies the estimates of a symbol of order `m + d j`, uniformly in `r ∈ R`. -/

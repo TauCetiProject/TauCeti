@@ -52,7 +52,9 @@ and proves its order estimate.
   (`TauCeti.Symbol.add_sharpRemainder`, `TauCeti.Symbol.sharpRemainder_add` and their
   companions). For a family of symbols `a i` with uniformly bounded seminorms the remainders are
   bounded uniformly in `i` (`TauCeti.Symbol.bddAbove_seminorm_sharpRemainder`). Its coefficients
-  only depend on those of the two symbols (`TauCeti.Symbol.coefficient_sharpRemainder_congr`).
+  only depend on those of the two symbols (`TauCeti.Symbol.coefficient_sharpRemainder_congr`), and
+  it has compact spatial support if both symbols do
+  (`TauCeti.Symbol.HasCompactSpatialSupport.sharpRemainder`).
 * `TauCeti.Symbol.sharp_eq_sum_sharpTerm_of_mixedDeriv_nil_eq_zero`: **exact composition**. If
   `a(x, ξ)` is a polynomial of degree less than `N` in `ξ`, in the sense that its frequency
   derivatives of order `N` vanish, as for the symbol of a differential operator, then
@@ -642,6 +644,38 @@ theorem sharpRemainder_smul (a : Symbol n W U m') (hb : b.HasCompactSpatialSuppo
   simp only [coefficient_smul, coefficient_sharpRemainder, coefficient_sharpTerm_smul,
     ← Finset.smul_sum, smul_sub]
 
+/-- The remainder of the composition expansion is homogeneous in the left symbol, for symbols of
+possibly different orders: if `a' = c • a` coefficientwise, then the remainder of `a' # b` is
+`c` times the remainder of `a # b` coefficientwise. -/
+theorem coefficient_sharpRemainder_eq_smul_left {μ' : ℝ} {a' : Symbol n W U μ'} {c : ℂ}
+    (h : a'.coefficient = c • a.coefficient) (hb : b.HasCompactSpatialSupport) (N : ℕ) :
+    (a'.sharpRemainder b hb N).coefficient = c • (a.sharpRemainder b hb N).coefficient := by
+  rw [← coefficient_smul, ← smul_sharpRemainder]
+  exact coefficient_sharpRemainder_congr _ _ (h.trans (coefficient_smul c a).symm) rfl N
+
+/-- The remainder of the composition expansion is homogeneous in the right symbol, for symbols of
+possibly different orders: if `b' = c • b` coefficientwise, then the remainder of `a # b'` is
+`c` times the remainder of `a # b` coefficientwise. -/
+theorem coefficient_sharpRemainder_eq_smul_right {μ : ℝ} {b' : Symbol n V W μ} {c : ℂ}
+    (h : b'.coefficient = c • b.coefficient) (hb' : b'.HasCompactSpatialSupport)
+    (hb : b.HasCompactSpatialSupport) (N : ℕ) :
+    (a.sharpRemainder b' hb' N).coefficient = c • (a.sharpRemainder b hb N).coefficient := by
+  rw [← coefficient_smul, ← sharpRemainder_smul]
+  exact coefficient_sharpRemainder_congr _ _ rfl (h.trans (coefficient_smul c b).symm) N
+
+/-- The remainder of the composition expansion vanishes if the left symbol is zero. -/
+@[simp]
+theorem sharpRemainder_zero_left (hb : b.HasCompactSpatialSupport) (N : ℕ) :
+    (0 : Symbol n W U m').sharpRemainder b hb N = 0 := by
+  simpa using smul_sharpRemainder (0 : ℂ) (0 : Symbol n W U m') hb N
+
+/-- The remainder of the composition expansion vanishes if the right symbol is zero. -/
+@[simp]
+theorem sharpRemainder_zero_right (a : Symbol n W U m')
+    (hb : (0 : Symbol n V W m).HasCompactSpatialSupport) (N : ℕ) :
+    a.sharpRemainder (0 : Symbol n V W m) hb N = 0 := by
+  simpa using sharpRemainder_smul a hb (0 : ℂ) N
+
 /-- The remainder of the composition expansion is subtractive in the left symbol. -/
 theorem sub_sharpRemainder (a₁ a₂ : Symbol n W U m') (hb : b.HasCompactSpatialSupport) (N : ℕ) :
     (a₁ - a₂).sharpRemainder b hb N = a₁.sharpRemainder b hb N - a₂.sharpRemainder b hb N := by
@@ -659,6 +693,27 @@ theorem sharpRemainder_sub (a : Symbol n W U m') {b₁ b₂ : Symbol n V W m}
     _ = a.sharpRemainder b₁ hb₁ N - a.sharpRemainder b₂ hb₂ N := by
         rw [sharpRemainder_add a hb₁ (hb₂.smul (-1)), sharpRemainder_smul, neg_one_smul,
           ← sub_eq_add_neg]
+
+/-! #### Compact spatial support of the remainder -/
+
+/-- The remainder of the composition expansion vanishes at the positions where the left symbol
+vanishes at all frequencies. -/
+theorem coefficient_sharpRemainder_eq_zero_of_forall_eq_zero_left {x : CoordinateSpace n}
+    (ha : ∀ η, a.coefficient (x, η) = 0) (hb : b.HasCompactSpatialSupport) (N : ℕ)
+    (ξ : CoordinateSpace n) : (a.sharpRemainder b hb N).coefficient (x, ξ) = 0 := by
+  have hterm (k : ℕ) : (a.sharpTerm b k).coefficient (x, ξ) = 0 := by
+    rw [coefficient_sharpTerm_congr_left (a := (0 : Symbol n W U m')) (fun η ↦ by simp [ha η])]
+    simp
+  simp [coefficient_sharp, ha, hterm]
+
+/-- If both symbols have compact spatial support, so does the remainder of their composition
+expansion. -/
+theorem HasCompactSpatialSupport.sharpRemainder (ha : a.HasCompactSpatialSupport)
+    (hb : b.HasCompactSpatialSupport) (N : ℕ) :
+    (a.sharpRemainder b hb N).HasCompactSpatialSupport := by
+  obtain ⟨K, hK, hKa⟩ := hasCompactSpatialSupport_iff.1 ha
+  exact hasCompactSpatialSupport_iff.2 ⟨K, hK, fun x hx ξ ↦
+    coefficient_sharpRemainder_eq_zero_of_forall_eq_zero_left (hKa x hx) hb N ξ⟩
 
 /-- The composition `(1 - r p) # b` is `b - r (p # b)`: the constant symbol `1` composes exactly
 (`coefficient_const_id_sharp`). -/
