@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Basis.SMul
 public import TauCeti.GroupTheory.Coxeter.Hecke.Basis
-import Mathlib.Algebra.BigOperators.GroupWithZero.Action
+import TauCeti.GroupTheory.Coxeter.Liftable
 
 /-!
 # The standard basis of the Coxeter Hecke algebra
@@ -15,11 +14,13 @@ import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 For a Coxeter system `cs` and a unit `v` of a commutative ring `R`, the basis
 `standardBasis` gives the presentation at `q = v²` of the algebra at `c = v - v⁻¹`.
 
-* `standardBasis_one`, `standardBasis_mul_standardBasis` and `isUnit_standardBasis`
-  give the identity, the product for additive lengths and invertibility.
-* `standardBasis_quadratic` and `standardBasis_braid` give the relations on simple reflections.
-* `liftStandard` and `liftStandard_simple` extend any family satisfying these relations in
-  an associative `R`-algebra. `standardBasis_hom_ext` gives uniqueness.
+* `standardBasis_one` and `standardBasis_repr_one` give the identity vector and its coordinates.
+* `standardBasis_mul_standardBasis` and `isUnit_standardBasis` give the product for additive
+  lengths and invertibility.
+* `standardBasis_quadratic`, `standardBasis_simple_mul_self` and `standardBasis_braid` give
+  the relations on simple reflections.
+* `liftStandard_simple` evaluates the lift of any family satisfying these relations in
+  an associative `R`-algebra. `standardBasis_hom_ext` gives uniqueness even for semiring targets.
 
 ## References
 
@@ -67,6 +68,12 @@ theorem standardBasis_repr_apply (x : M.HeckeAlgebra ((v : R) - ↑v⁻¹)) (w :
 theorem standardBasis_one : standardBasis v cs 1 = 1 := by
   rw [standardBasis_apply, length_one, pow_zero, one_smul, Tw_one]
 
+/-- The identity has coefficient one at the identity and zero elsewhere. -/
+@[simp]
+theorem standardBasis_repr_one :
+    (standardBasis v cs).repr 1 = Finsupp.single 1 1 := by
+  rw [← standardBasis_one v cs, Module.Basis.repr_self]
+
 -- Keep the simple vector in standard form for the quadratic and braid relations.
 /-- The standard basis vector at a simple reflection is `v` times the normalized generator. -/
 theorem standardBasis_simple (i : B) :
@@ -77,49 +84,12 @@ theorem standardBasis_simple (i : B) :
 theorem standardBasis_mul_standardBasis {u w : W}
     (h : cs.length (u * w) = cs.length u + cs.length w) :
     standardBasis v cs u * standardBasis v cs w = standardBasis v cs (u * w) := by
-  simp only [standardBasis_apply, Units.smul_def, smul_mul_smul_comm, Tw_mul_Tw h]
-  rw [h, pow_add, Units.val_mul]
+  simp only [standardBasis_apply, smul_mul_smul_comm, Tw_mul_Tw h, h, pow_add]
 
 /-- Every standard basis vector is invertible. -/
 theorem isUnit_standardBasis (w : W) : IsUnit (standardBasis v cs w) := by
-  rw [standardBasis_apply, Units.smul_def, Algebra.smul_def]
-  exact ((v ^ cs.length w).isUnit.map (algebraMap R _)).mul (isUnit_Tw _ cs w)
-
-variable {A : Type*} [Ring A] [Algebra R A]
-
-/-- For a unit `v`, the standard quadratic relation on `v • x` is equivalent to the
-normalized Hecke relation on `x`. -/
-private theorem smul_quadratic_iff (x : A) :
-    (v • x - algebraMap R A ((v : R) ^ 2)) * (v • x + 1) = 0 ↔
-      x * x = ((v : R) - ↑v⁻¹) • x + 1 := by
-  have h₁ : v • (x - algebraMap R A (v : R)) = v • x - algebraMap R A ((v : R) ^ 2) := by
-    rw [smul_sub, Units.smul_def v (algebraMap R A _), Algebra.smul_def _ (algebraMap R A _)]
-    rw [pow_two, map_mul]
-  have h₂ : v • (x + algebraMap R A (↑v⁻¹ : R)) = v • x + 1 := by
-    rw [smul_add, Units.smul_def v (algebraMap R A _), Algebra.smul_def _ (algebraMap R A _)]
-    rw [← map_mul, Units.mul_inv, map_one]
-  rw [← h₁, ← h₂, Units.smul_def v, Units.smul_def v, smul_mul_smul_comm]
-  rw [← Units.val_mul, ← Units.smul_def, smul_eq_zero_iff_eq]
-  rw [sub_mul, mul_add, mul_add, ← Algebra.commutes _ x]
-  rw [← map_mul, Units.mul_inv, map_one]
-  rw [Algebra.smul_def, map_sub, sub_mul, ← sub_eq_zero (a := x * x)]
-  abel
-
-/-- If a family satisfies the braid relations of `M`, scaling every member by `v`
-preserves the relation at `i` and `j`. -/
-private theorem smul_braidWord (f : B → A)
-    (h : ∀ i j, ((braidWord M i j).map f).prod = ((braidWord M j i).map f).prod)
-    (i j : B) :
-    ((braidWord M i j).map (fun k => v • f k)).prod =
-      ((braidWord M j i).map (fun k => v • f k)).prod := by
-  have heq : (v : R) ^ (M i j) • ((braidWord M i j).map f).prod =
-      (v : R) ^ (M j i) • ((braidWord M j i).map f).prod := by
-    rw [h i j, M.symmetric i j]
-  have hl (a b : B) : ((braidWord M a b).map f).length = M a b := by
-    rw [List.length_map]
-    exact length_alternatingWord a b _
-  rw [← hl i j, ← hl j i, List.smul_prod, List.smul_prod] at heq
-  simpa only [List.map_map, Function.comp_def, Units.smul_def] using heq
+  rw [standardBasis_apply]
+  exact IsUnit.smul _ (isUnit_Tw _ cs w)
 
 /-- Each standard generator satisfies the quadratic relation at `q = v²`. -/
 theorem standardBasis_quadratic (i : B) :
@@ -127,38 +97,36 @@ theorem standardBasis_quadratic (i : B) :
       (standardBasis v cs (cs.simple i) + 1) = 0 := by
   rw [standardBasis_simple, smul_quadratic_iff, T_mul_self]
 
+/-- The square of a standard generator is `(q - 1) • Tₛ + q` at `q = v²`. -/
+@[simp]
+theorem standardBasis_simple_mul_self (i : B) :
+    standardBasis v cs (cs.simple i) * standardBasis v cs (cs.simple i) =
+      ((v : R) ^ 2 - 1) • standardBasis v cs (cs.simple i) + algebraMap R _ ((v : R) ^ 2) := by
+  rw [← sub_eq_zero, ← standardBasis_quadratic v cs i]
+  rw [sub_smul, one_smul]
+  simp only [sub_mul, mul_add, mul_one, Algebra.smul_def]
+  abel
+
 /-- The products of the standard generators along the two braid words agree. -/
 theorem standardBasis_braid (i j : B) :
     ((braidWord M i j).map (fun k => standardBasis v cs (cs.simple k))).prod =
       ((braidWord M j i).map (fun k => standardBasis v cs (cs.simple k))).prod := by
   simp only [standardBasis_simple]
-  exact smul_braidWord v _ (prod_map_T_braidWord M _) i j
+  have h := (TauCeti.ArtinGroup.isLiftable_iff M _).mpr
+    (prod_map_T_braidWord M ((v : R) - ↑v⁻¹))
+  exact (TauCeti.ArtinGroup.isLiftable_iff M _).mp (h.smul v) i j
 
-/-- A family satisfying the quadratic relation at `v²` and the braid relations of `M`
-defines an algebra homomorphism taking the standard generators to that family. -/
-noncomputable def liftStandard (f : B → A)
-    (hself : ∀ i, (f i - algebraMap R A ((v : R) ^ 2)) * (f i + 1) = 0)
-    (hbraid : ∀ i j, ((braidWord M i j).map f).prod = ((braidWord M j i).map f).prod) :
-    M.HeckeAlgebra ((v : R) - ↑v⁻¹) →ₐ[R] A :=
-  lift (fun i => v⁻¹ • f i) (fun i => (smul_quadratic_iff v _).mp (by
-    rw [smul_inv_smul]
-    exact hself i)) (smul_braidWord v⁻¹ f hbraid)
+variable {A : Type*}
 
-/-- The lift for a family satisfying the quadratic and braid relations sends the normalized
-generator to the corresponding family member scaled by `v⁻¹`. -/
-@[simp]
-theorem liftStandard_T (f : B → A) (hself hbraid) (i : B) :
-    liftStandard v f hself hbraid (T M ((v : R) - ↑v⁻¹) i) = v⁻¹ • f i :=
-  lift_T _ _ _ i
-
+variable [Ring A] [Algebra R A] in
 /-- The lift for a family satisfying the quadratic and braid relations sends each standard
 generator to the prescribed value. -/
 @[simp]
 theorem liftStandard_simple (f : B → A) (hself hbraid) (i : B) :
     liftStandard v f hself hbraid (standardBasis v cs (cs.simple i)) = f i := by
-  rw [standardBasis_simple, Units.smul_def, map_smul, liftStandard_T]
-  rw [← Units.smul_def v, smul_inv_smul]
+  rw [standardBasis_simple, AlgHom.map_smul_of_tower, liftStandard_T, smul_inv_smul]
 
+variable [Semiring A] [Algebra R A] in
 /-- Two algebra maps agreeing on the standard generators agree everywhere. -/
 theorem standardBasis_hom_ext {F G : M.HeckeAlgebra ((v : R) - ↑v⁻¹) →ₐ[R] A}
     (h : ∀ i, F (standardBasis v cs (cs.simple i)) = G (standardBasis v cs (cs.simple i))) :
@@ -166,7 +134,7 @@ theorem standardBasis_hom_ext {F G : M.HeckeAlgebra ((v : R) - ↑v⁻¹) →ₐ
   apply hom_ext
   intro i
   specialize h i
-  rw [standardBasis_simple, Units.smul_def, map_smul, map_smul] at h
-  exact v.isUnit.smul_left_cancel.mp h
+  rw [standardBasis_simple, AlgHom.map_smul_of_tower, AlgHom.map_smul_of_tower] at h
+  exact smul_left_cancel v h
 
 end CoxeterMatrix.HeckeAlgebra
