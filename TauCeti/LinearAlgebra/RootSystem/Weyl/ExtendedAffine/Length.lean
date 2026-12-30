@@ -41,7 +41,10 @@ conjugation by the based automorphisms
 simple reflections (`RootPairing.Base.conjExtendedAffineWeylGroup_extendedAffineSimple`). Left
 multiplication by the reflection in a wall lowers the length by one when the wall separates the
 fundamental alcove from its image
-(`RootPairing.Base.extendedAffineLength_extendedAffineSimple_mul_add_one`).
+(`RootPairing.Base.extendedAffineLength_extendedAffineSimple_mul_add_one`). In general
+multiplication by an affine simple reflection on either side changes the length by one
+(`RootPairing.Base.extendedAffineLength_extendedAffineSimple_mul` and
+`RootPairing.Base.extendedAffineLength_mul_extendedAffineSimple`).
 
 ## References
 
@@ -437,6 +440,31 @@ theorem extendedAffineSimple_mul_self (k : Option b.support) :
     b.extendedAffineSimple k * b.extendedAffineSimple k = 1 :=
   mul_eq_one_iff_eq_inv.mpr (b.inv_extendedAffineSimple k).symm
 
+/-- Multiplication by an affine simple reflection on the left acts on the affine factor. -/
+@[simp]
+theorem extendedAffineSimple_mul_mulEquiv (k : Option b.support)
+    (x : P.affineWeylGroup ⋊[(P.affineWeylGroup.normalizerMonoidHom).comp
+      (Subgroup.inclusion (fundamentalAlcoveStabilizer_le_normalizer_affineWeylGroup b))]
+      P.fundamentalAlcoveStabilizer b) :
+    b.extendedAffineSimple k * P.extendedAffineWeylGroupMulEquiv b x =
+      P.extendedAffineWeylGroupMulEquiv b
+        ⟨b.affineWeylCoxeterSystem.simple k * x.left, x.right⟩ := by
+  rw [extendedAffineSimple_def, inclusion_affineWeylGroup_eq_mulEquiv_inl b, ← map_mul]
+  exact congrArg _ (SemidirectProduct.ext (by simp) (by simp))
+
+/-- Multiplication by the affine simple reflection at `k` on the right acts on the affine factor `w`
+of `w ω` as the affine simple reflection `ω sₖ ω⁻¹`, which depends only on `ω` and `k`. -/
+theorem exists_mulEquiv_mul_extendedAffineSimple_eq (ω : P.fundamentalAlcoveStabilizer b)
+    (k : Option b.support) :
+    ∃ l, ∀ w : P.affineWeylGroup,
+      P.extendedAffineWeylGroupMulEquiv b ⟨w, ω⟩ * b.extendedAffineSimple k =
+        P.extendedAffineWeylGroupMulEquiv b ⟨w * b.affineWeylCoxeterSystem.simple l, ω⟩ := by
+  obtain ⟨l, hl⟩ := (b.image_conj_range_affineWeylCoxeterSystem_simple ω).subset
+    (mem_image_of_mem _ (mem_range_self k))
+  refine ⟨l, fun w ↦ ?_⟩
+  rw [extendedAffineSimple_def, inclusion_affineWeylGroup_eq_mulEquiv_inl b, ← map_mul, hl]
+  exact congrArg _ (SemidirectProduct.ext (by simp) (by simp))
+
 omit [Archimedean R] in
 /-- Multiplying twice on the left by an affine simple reflection changes nothing. -/
 @[simp]
@@ -485,6 +513,41 @@ theorem extendedAffineLength_extendedAffineSimple (k : Option b.support) :
     b.extendedAffineLength (b.extendedAffineSimple k) = 1 := by
   rw [extendedAffineSimple_def, extendedAffineLength_inclusion_affineWeylGroup,
     CoxeterSystem.length_simple]
+
+/-- Multiplication by an affine simple reflection on the left changes the length by one. -/
+theorem extendedAffineLength_extendedAffineSimple_mul (f : P.extendedAffineWeylGroup)
+    (k : Option b.support) :
+    b.extendedAffineLength (b.extendedAffineSimple k * f) = b.extendedAffineLength f + 1 ∨
+      b.extendedAffineLength (b.extendedAffineSimple k * f) + 1 = b.extendedAffineLength f := by
+  rw [extendedAffineSimple_def, extendedAffineLength_inclusion_affineWeylGroup_mul,
+    extendedAffineLength_def]
+  exact b.affineWeylCoxeterSystem.length_simple_mul _ k
+
+/-- Multiplication by an affine simple reflection on the right changes the length by one. -/
+theorem extendedAffineLength_mul_extendedAffineSimple (f : P.extendedAffineWeylGroup)
+    (k : Option b.support) :
+    b.extendedAffineLength (f * b.extendedAffineSimple k) = b.extendedAffineLength f + 1 ∨
+      b.extendedAffineLength (f * b.extendedAffineSimple k) + 1 = b.extendedAffineLength f := by
+  rw [← b.extendedAffineLength_inv f, ← b.extendedAffineLength_inv (f * _), mul_inv_rev,
+    inv_extendedAffineSimple]
+  exact b.extendedAffineLength_extendedAffineSimple_mul f⁻¹ k
+
+/-- The affine simple reflection at `k` lowers the length by multiplication on the left exactly when
+`k` is a left descent of the affine factor. -/
+theorem isLeftDescent_left_iff (f : P.extendedAffineWeylGroup) (k : Option b.support) :
+    b.affineWeylCoxeterSystem.IsLeftDescent ((P.extendedAffineWeylGroupMulEquiv b).symm f).left k ↔
+      b.extendedAffineLength (b.extendedAffineSimple k * f) < b.extendedAffineLength f := by
+  rw [extendedAffineSimple_def, extendedAffineLength_inclusion_affineWeylGroup_mul,
+    extendedAffineLength_def, CoxeterSystem.IsLeftDescent]
+
+/-- The affine simple reflection at `k` raises the length by multiplication on the left exactly when
+`k` is not a left descent of the affine factor. -/
+theorem not_isLeftDescent_left_iff (f : P.extendedAffineWeylGroup) (k : Option b.support) :
+    ¬b.affineWeylCoxeterSystem.IsLeftDescent ((P.extendedAffineWeylGroupMulEquiv b).symm f).left k ↔
+      b.extendedAffineLength f < b.extendedAffineLength (b.extendedAffineSimple k * f) := by
+  rw [isLeftDescent_left_iff]
+  have := b.extendedAffineLength_extendedAffineSimple_mul f k
+  omega
 
 /-- **Reflecting in a wall that separates the fundamental alcove `A` from `f(A)` lowers the length
 by one.** The wall `aₖ = 0` separates them when `aₖ(f p) < 0` for some point `p` of the closed

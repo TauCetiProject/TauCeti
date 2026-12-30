@@ -207,8 +207,8 @@ theorem exists_subseq_tendsto_floerPairsOfPants_family_and_orbitConleyZehnderInd
         (hKH p₀ hO₀ r) (hH r) (hKs' hO₀) (hKt' hO₀))).of_le (hle (n := 3)))
       (periodic_positiveEndHamiltonian (hH r))
       (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq ((hJ' hO₀).of_le (hle (n := 2)))
-        (hJeq p₀ hO₀ r)) (periodic_of_forall_positiveEndChart_eq r (hJeq p₀ hO₀ r)) hB (hJec r)
-      (hL r) (hnd r) (hregEnd r) (hx r) (hy r)
+        (hJeq p₀ hO₀ r)) (periodic_of_forall_positiveEndChart_eq r (hJeq p₀ hO₀ r)) hB.isClosed
+      (hJec r) (hL r) (hnd r) (hregEnd r) (hx r) (hy r)
       (reflTransGen_isActionIncreasingConnection_of_mem_floerPairsOfPants (K := fun c : O ↦ K c)
         (J := fun c ↦ J c) (fun c ↦ hKH c c.property r) (hH r) hB (hJet r)
         (fun c ↦ hJeq c c.property r) (hL r) (hnd r) (fun c ↦ hKs' c.property)
@@ -294,8 +294,8 @@ private theorem exists_subseq_isConnectingTrajectory_of_orbitConleyZehnderIndex_
   obtain ⟨rfl, hker⟩ := hg.eq_and_finrank_ker_floerSobolevOperator_eq_one_of_reflTransGen hns hω
     hHe (periodic_positiveEndHamiltonian hH)
     (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq ((hJ c₀).of_le (hle (n := 2)))
-      (hJeq c₀)) (periodic_of_forall_positiveEndChart_eq r (hJeq c₀)) hB hJec hL hnd hregEnd hx hy
-    hy₁ hchain hindex
+      (hJeq c₀)) (periodic_of_forall_positiveEndChart_eq r (hJeq c₀)) hB.isClosed hJec hL hnd
+    hregEnd hx hy hy₁ hchain hindex
   exact ⟨ψ, σ, g, hψ, hσ, hg, hregEnd _ _ g hg hns, hker, hgconv, hgdconv⟩
 
 /-- **Families of Floer pairs of pants of index one break at most once.** Let the family of data

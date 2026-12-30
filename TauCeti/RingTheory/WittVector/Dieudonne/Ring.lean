@@ -42,6 +42,8 @@ Since `p` is a non-zero-divisor on `W`, this ring is spanned freely as a left `W
   elements `f v : R` satisfying the defining relations extends uniquely
   (`TauCeti.DieudonneRing.ringHom_ext`) to a ring homomorphism `E → R`.
 * `TauCeti.DieudonneRing.induction_on`: `E` is generated as a ring by the scalars, `F` and `V`.
+* `AddMonoidHom.toDieudonneRingLinearMap`: an additive map between `E`-modules is `E`-linear once
+  it commutes with the scalars, `F` and `V`.
 
 ## References
 
@@ -602,6 +604,32 @@ theorem induction_on {P : DieudonneRing p k → Prop} (x : DieudonneRing p k)
   | zero => simpa using hC 0
   | add y z _ _ hy hz => exact hadd y z hy hz
   | smul ξ y _ hy => simpa [smul_def] using hmul _ _ (hC ξ) hy
+
+/-- An additive map between modules over the Dieudonné ring is linear as soon as it commutes with
+the scalars `C ξ` and with the generators `F` and `V`. -/
+def _root_.AddMonoidHom.toDieudonneRingLinearMap {M N : Type*} [AddCommMonoid M] [AddCommMonoid N]
+    [Module (DieudonneRing p k) M] [Module (DieudonneRing p k) N] (f : M →+ N)
+    (hC : ∀ (ξ : 𝕎 k) x, f (C p k ξ • x) = C p k ξ • f x)
+    (hF : ∀ x, f (F p k • x) = F p k • f x) (hV : ∀ x, f (V p k • x) = V p k • f x) :
+    M →ₗ[DieudonneRing p k] N where
+  toFun := f
+  map_add' := map_add f
+  map_smul' a x := by
+    simp only [RingHom.id_apply]
+    induction a using induction_on generalizing x with
+    | hC ξ => exact hC ξ x
+    | hF => exact hF x
+    | hV => exact hV x
+    | hadd a b ha hb => simp only [add_smul, map_add, ha, hb]
+    | hmul a b ha hb => simp only [mul_smul, ha, hb]
+
+@[simp]
+theorem _root_.AddMonoidHom.toDieudonneRingLinearMap_apply {M N : Type*} [AddCommMonoid M]
+    [AddCommMonoid N] [Module (DieudonneRing p k) M] [Module (DieudonneRing p k) N] (f : M →+ N)
+    (hC : ∀ (ξ : 𝕎 k) x, f (C p k ξ • x) = C p k ξ • f x)
+    (hF : ∀ x, f (F p k • x) = F p k • f x) (hV : ∀ x, f (V p k • x) = V p k • f x) (x : M) :
+    f.toDieudonneRingLinearMap hC hF hV x = f x :=
+  (rfl)
 
 end DieudonneRing
 
