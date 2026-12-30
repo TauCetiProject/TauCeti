@@ -10,6 +10,8 @@ import TauCeti.Analysis.Holder.C2HolderBoundary.Ball
 import TauCeti.Analysis.Holder.C2HolderBoundary.Chart
 import TauCeti.Analysis.Normed.Group.Lipschitz
 import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables.Homothety
+import TauCeti.MeasureTheory.Function.Lp.Dilation
+import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -74,60 +76,53 @@ namespace PDE
 
 variable {n : ℕ}
 
-/-- The factor of `‖f‖_{L^q}` under a homothety of ratio `R`. -/
-private theorem sq_mul_inv_pow_rpow {R : ℝ} (hR : 0 < R) (d : ℕ) (q : ℝ≥0∞) :
-    R ^ 2 * (R ^ d)⁻¹ ^ (1 / q).toReal = R ^ (2 - (d : ℝ) / q.toReal) := by
-  have hd : (R ^ d) ^ q.toReal⁻¹ = R ^ ((d : ℝ) / q.toReal) := by
-    rw [div_eq_mul_inv, Real.rpow_mul hR.le, Real.rpow_natCast]
-  simp [Real.rpow_sub hR, Real.inv_rpow (pow_nonneg hR.le d), hd, div_eq_mul_inv]
-
 /-- **The size of the rescaled data.** Let `T z = R z + p`, `R > 0`, map `Ω` onto `V`. The data
 `R² (f ∘ T)`, `R (G ∘ T)`, `g ∘ T` of the rescaled problem on `Ω`, with the Hölder constants
 `R^{1+α} K_G` and `R^{1+α} K_g` and the bound `R M_g`, have the size of the data of the problem on
 `V`, weighted by powers of `R`. -/
-private theorem data_le {Ω V : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {R : ℝ} (hR : 0 < R)
+private theorem data_eq {Ω V : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {R : ℝ} (hR : 0 < R)
     {p : EuclideanSpace ℝ (Fin (n + 1))} (hV : (fun z => R • z + p) '' Ω = V)
     (hT : Wkp.IsChangeOfVariables 1 Ω V (fun z => R • z + p) R
       (R ^ finrank ℝ (EuclideanSpace ℝ (Fin (n + 1)))))
-    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {q : ℝ≥0∞} (hf : MemLp f q (volume.restrict V))
-    (g : W1p volume V 2) {α KG Kg Mg Γ : ℝ≥0} {lam : ℝ} (hlam : 0 < lam) :
+    (f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) (q : ℝ≥0∞) (g : W1p volume V 2)
+    (α KG Kg Mg Γ : ℝ≥0) (lam : ℝ) :
     (((KG * ‖R‖₊ ^ (α : ℝ) * ‖R‖₊ : ℝ≥0) : ℝ) + (eLpNorm (fun z => R ^ 2 * f (R • z + p)) q
         (volume.restrict (Ω : Set _))).toReal) / lam + ((Kg * ‖R‖₊ ^ (α : ℝ) * ‖R‖₊ : ℝ≥0) : ℝ) +
         ((‖R‖₊ * Mg : ℝ≥0) : ℝ) +
         Γ * (eLpNorm (W1p.value (hT.w1pCompL ENNReal.ofNat_ne_top g)) ⊤
-          (volume.restrict (Ω : Set _))).toReal ≤
+          (volume.restrict (Ω : Set _))).toReal =
       (R ^ (2 - ((n : ℝ) + 1) / q.toReal) * (eLpNorm f q (volume.restrict (V : Set _))).toReal +
         R ^ (1 + (α : ℝ)) * KG) / lam + R ^ (1 + (α : ℝ)) * Kg + R * Mg +
         Γ * (eLpNorm (W1p.value g) ⊤ (volume.restrict (V : Set _))).toReal := by
-  obtain ⟨hS, -, hTS⟩ := Wkp.IsChangeOfVariables.smul_add_const_inv (k := 1) hR hV
-  have hval := hT.value_w1pCompL_ae ENNReal.ofNat_ne_top g
-  -- The essential supremum of `g` does not change.
+  have hset : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) = (R • ·) ⁻¹' ((· + p) ⁻¹' V) := by
+    rw [← hV]
+    exact (preimage_image_eq _ fun x y h => smul_right_injective _ hR.ne' (add_right_cancel h)).symm
+  -- The homothety multiplies the `L^r` seminorm by `R^{-d/r}`.
+  have hscale (F : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) (r : ℝ≥0∞) :
+      eLpNorm (fun z => F (R • z + p)) r (volume.restrict (Ω : Set _)) =
+        ENNReal.ofReal (R ^ (((n : ℝ) + 1) / r.toReal))⁻¹ *
+          eLpNorm F r (volume.restrict (V : Set _)) := by
+    rw [hset, Measure.eLpNorm_comp_smul_restrict_preimage volume (fun x => F (x + p)) hR.ne' r,
+      eLpNorm_comp_add_right_restrict_preimage, abs_of_pos hR, finrank_euclideanSpace_fin,
+      Nat.cast_add_one]
   have hg : eLpNorm (W1p.value (hT.w1pCompL ENNReal.ofNat_ne_top g)) ⊤
       (volume.restrict (Ω : Set _)) = eLpNorm (W1p.value g) ⊤ (volume.restrict (V : Set _)) := by
-    refine le_antisymm
-      (hT.eLpNorm_top_le_of_ae_eq_comp Ω.isOpen.measurableSet subset_rfl hT.mapsTo hval)
-      (hS.eLpNorm_top_le_of_ae_eq_comp V.isOpen.measurableSet subset_rfl hS.mapsTo ?_)
-    filter_upwards [hS.ae_comp hval, ae_restrict_mem V.isOpen.measurableSet] with y h1 hy
-    rw [h1]
-    exact congrArg _ (hTS hy).symm
-  have hfle : (eLpNorm (fun z => R ^ 2 * f (R • z + p)) q (volume.restrict (Ω : Set _))).toReal ≤
+    rw [eLpNorm_congr_ae (hT.value_w1pCompL_ae ENNReal.ofNat_ne_top g), hscale]
+    simp
+  have hf : (eLpNorm (fun z => R ^ 2 * f (R • z + p)) q (volume.restrict (Ω : Set _))).toReal =
       R ^ (2 - ((n : ℝ) + 1) / q.toReal) *
         (eLpNorm f q (volume.restrict (V : Set _))).toReal := by
-    have h := hT.lpNorm_le_of_ae_le_mul_comp Ω.isOpen.measurableSet subset_rfl hT.mapsTo
-      (sq_nonneg R) ((hT.memLp_comp Ω.isOpen.measurableSet subset_rfl hT.mapsTo
-        hf).const_mul (R ^ 2)).aestronglyMeasurable hf
-      (ae_of_all _ fun z => (by rw [norm_mul, Real.norm_of_nonneg (sq_nonneg R)]))
-    rw [← mul_assoc, sq_mul_inv_pow_rpow hR] at h
-    simpa [toReal_eLpNorm] using h
+    have h := eLpNorm_const_smul (R ^ 2) (fun z => f (R • z + p)) q (volume.restrict (Ω : Set _))
+    simp only [Pi.smul_def, smul_eq_mul] at h
+    rw [h, hscale, ENNReal.toReal_mul, ENNReal.toReal_mul, toReal_eNorm,
+      ENNReal.toReal_ofReal (by positivity), Real.norm_of_nonneg (sq_nonneg R), ← mul_assoc,
+      Real.rpow_sub hR, Real.rpow_two, div_eq_mul_inv (R ^ 2)]
   have hpow : R ^ (1 + (α : ℝ)) = R ^ (α : ℝ) * R := by
     rw [add_comm, Real.rpow_add hR, Real.rpow_one]
-  rw [hg, hpow]
+  rw [hg, hf, hpow]
   push_cast
   rw [Real.norm_of_nonneg hR.le]
-  calc _ ≤ (KG * R ^ (α : ℝ) * R + R ^ (2 - ((n : ℝ) + 1) / q.toReal) *
-          (eLpNorm f q (volume.restrict (V : Set _))).toReal) / lam + Kg * R ^ (α : ℝ) * R +
-          R * Mg + Γ * (eLpNorm (W1p.value g) ⊤ (volume.restrict (V : Set _))).toReal := by gcongr
-    _ = _ := by ring
+  ring
 
 /-- **The global `C^{1,β}` estimate for the Dirichlet problem, in scaled form.** Let
 `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,α}` boundary, in the sense of
@@ -236,7 +231,7 @@ theorem exists_holderOnWith_gradient_closure_and_mul_norm_le_of_eq_image_smul_ad
       simpa only [Pi.zero_apply, smul_zero, ← Pi.zero_def] using
         energyFormH1_w1pCompL_smul_add_const_eq hR hV.symm hT hu φ
   have hQ := mul_le_mul_of_nonneg_left
-    (data_le hR hV.symm hT hf g (α := α) (KG := KG) (Kg := Kg) (Mg := Mg) (Γ := Γ) hell.pos) hC
+    (data_eq hR hV.symm hT f q g α KG Kg Mg Γ lam).le hC
   -- Undo the homothety.
   refine ⟨hT.memLp_value_of_memLp_value_w1pCompL hp hS hTS hinf,
     hT.abs_value_sub_value_le_of_w1pCompL hp hS hTS (hdiff.mono fun x hx => hx.trans hQ), ?_⟩
