@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
-public import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 public import Mathlib.Topology.MetricSpace.Lipschitz
+import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 
@@ -35,11 +35,12 @@ includes that the integral is finite, and a negative `K` acts as `K = 0`.
 * `TauCeti.Probability.IsJumpLipschitz.lipschitzWith_drift`,
   `TauCeti.Probability.IsJumpLipschitz.lipschitzWith_diffusion`: the drift and the entries of the
   diffusion matrix are Lipschitz with constant `√K`.
-* `TauCeti.Probability.IsJumpLipschitz.lintegral_eNorm_sq_le`: the squared size of the jumps
-  grows at most quadratically,
-  `∫_U |F(x, z)|² ν(dz) ≤ 2 K |x|² + 2 ∫_U |F(0, z)|² ν(dz)`.
-* `TauCeti.Probability.IsJumpLipschitz.memLp`: if `F(0, ·)` is square integrable, so is
-  every measurable `F(x, ·)`.
+* `TauCeti.Probability.IsJumpLipschitz.lintegral_eNorm_sq_le`: if `F(0, ·)` is a.e. measurable for
+  `ν` restricted to `U`, then `∫_U |F(x, z)|² ν(dz) ≤ 2 K⁺ |x|² + 2 ∫_U |F(0, z)|² ν(dz)` in
+  `[0, ∞]`, where `K⁺ = max K 0`. This is a finite quadratic growth bound if the integral at `0` is
+  finite.
+* `TauCeti.Probability.IsJumpLipschitz.memLp`: if `F(0, ·)` is in `L²` for `ν` restricted to `U`,
+  so is every `F(x, ·)` that is a.e. strongly measurable for this measure.
 
 ## References
 
@@ -90,8 +91,10 @@ theorem norm_sub_sq_add_sum_sq_le (h : IsJumpLipschitz ν U b σ F K)
   (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 <|
     (le_self_add.trans (h x y)).trans (ENNReal.ofReal_le_ofReal (by gcongr; exact le_max_left _ _))
 
-/-- The jump coefficient is Lipschitz as a map into `L²(ν)`:
-`∫_U |F(x, z) - F(y, z)|² ν(dz) ≤ K |x - y|²`. -/
+/-- The differences of the jump coefficient over the marks in `U` satisfy
+`∫_U |F(x, z) - F(y, z)|² ν(dz) ≤ K |x - y|²`, with both sides read in `[0, ∞]`. The functions
+`F(x, ·)` themselves need be neither measurable nor square integrable; see `IsJumpLipschitz.memLp`
+for conditions under which they are in `L²`. -/
 theorem lintegral_eNorm_sub_sq_le (h : IsJumpLipschitz ν U b σ F K)
     (x y : EuclideanSpace ℝ ι) :
     ∫⁻ z in U, ‖F x z - F y z‖ₑ ^ 2 ∂ν ≤ ENNReal.ofReal (K * ‖x - y‖ ^ 2) :=
@@ -114,20 +117,20 @@ theorem lipschitzWith_diffusion (h : IsJumpLipschitz ν U b σ F K) (i : ι) (j 
   rw [dist_eq_norm, dist_eq_norm, Real.coe_sqrt, Real.coe_toNNReal']
   refine le_of_sq_le_sq ?_ (by positivity)
   rw [mul_pow, Real.sq_sqrt (le_max_right _ _), Real.norm_eq_abs, sq_abs]
-  calc (σ x i j - σ y i j) ^ 2 ≤ ∑ j, (σ x i j - σ y i j) ^ 2 :=
-        Finset.single_le_sum (f := fun j ↦ (σ x i j - σ y i j) ^ 2)
-          (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ j)
-    _ ≤ ∑ i, ∑ j, (σ x i j - σ y i j) ^ 2 :=
-        Finset.single_le_sum (f := fun i ↦ ∑ j, (σ x i j - σ y i j) ^ 2)
-          (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (Finset.mem_univ i)
-    _ ≤ _ := (le_add_of_nonneg_left (sq_nonneg _)).trans (h.norm_sub_sq_add_sum_sq_le x y)
+  have hij := Matrix.norm_apply_sq_le_frobenius_norm_sq (σ x - σ y) i j
+  simp only [Matrix.frobenius_norm_sq_eq_sum_norm_sq, Matrix.sub_apply, Real.norm_eq_abs,
+    sq_abs] at hij
+  exact hij.trans <|
+    (le_add_of_nonneg_left (sq_nonneg _)).trans (h.norm_sub_sq_add_sum_sq_le x y)
 
 /-- The diffusion matrix is continuous. -/
 theorem continuous_diffusion (h : IsJumpLipschitz ν U b σ F K) : Continuous σ :=
   continuous_matrix fun i j ↦ (h.lipschitzWith_diffusion i j).continuous
 
-/-- **Growth of the jumps.** The squared `L²(ν)` size of the jumps grows at most quadratically:
-`∫_U |F(x, z)|² ν(dz) ≤ 2 K |x|² + 2 ∫_U |F(0, z)|² ν(dz)`. -/
+/-- **Growth of the jumps.** If `F(0, ·)` is a.e. measurable for `ν` restricted to `U`, then
+`∫_U |F(x, z)|² ν(dz) ≤ 2 K⁺ |x|² + 2 ∫_U |F(0, z)|² ν(dz)` in `[0, ∞]`, where `K⁺ = max K 0`.
+If moreover `∫_U |F(0, z)|² ν(dz) < ∞`, the left-hand side is finite and grows at most
+quadratically in `x`. -/
 theorem lintegral_eNorm_sq_le (h : IsJumpLipschitz ν U b σ F K)
     (hF : AEMeasurable (F 0) (ν.restrict U)) (x : EuclideanSpace ℝ ι) :
     ∫⁻ z in U, ‖F x z‖ₑ ^ 2 ∂ν ≤
@@ -140,7 +143,8 @@ theorem lintegral_eNorm_sq_le (h : IsJumpLipschitz ν U b σ F K)
   gcongr
   simpa using h.lintegral_eNorm_sub_sq_le x 0
 
-/-- If `F(0, ·)` is square integrable, then so is every measurable `F(x, ·)`. -/
+/-- If `F(0, ·)` is in `L²` for `ν` restricted to `U`, then so is every `F(x, ·)` that is a.e.
+strongly measurable for this measure. -/
 theorem memLp (h : IsJumpLipschitz ν U b σ F K) (hF : MemLp (F 0) 2 (ν.restrict U))
     {x : EuclideanSpace ℝ ι} (hx : AEStronglyMeasurable (F x) (ν.restrict U)) :
     MemLp (F x) 2 (ν.restrict U) := by

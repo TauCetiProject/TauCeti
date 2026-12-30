@@ -8,12 +8,11 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Probability.SDE.Jump.Lipschitz
-import Mathlib.Analysis.Calculus.ContDiff.Comp
-import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Analysis.Calculus.FDeriv.CompactSupport
 import TauCeti.Analysis.Calculus.FDeriv.Integrable.TaylorRemainder
+import TauCeti.Analysis.Calculus.FDeriv.Measurable
+import TauCeti.Analysis.Calculus.FDeriv.Remainder
+import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
@@ -26,15 +25,19 @@ compensated Poisson random measure `Ñ` of intensity `ds ⊗ ν(dz)`, has the ge
 
 `L f(x) = Df(x) b(x) + ½ ∑ᵢₖ (σσᵀ)ᵢₖ(x) ∂ᵢₖ f(x) + ∫ (f(x + F(x, z)) - f(x) - Df(x) F(x, z)) ν(dz)`.
 
-This file defines the operator `L` and proves that it maps functions of class `C²` with compact
-support to bounded Borel functions when the coefficients satisfy the Lipschitz condition
-`TauCeti.Probability.IsJumpLipschitz` and `∫ |F(0, z)|² ν(dz) < ∞`. The coefficients may be
-unbounded and `ν` may be infinite. The local part of `L f` is continuous with compact support. The
-jump part is not local, but the Taylor remainder of `f` at `x` is
+This file defines the operator `L` and proves, for coefficients that satisfy the Lipschitz condition
+`TauCeti.Probability.IsJumpLipschitz`:
+
+* `L f` is Borel for every Borel function `f`, if `F` is jointly measurable and `ν` is s-finite;
+* `L f` is bounded for every `f` of class `C²` with compact support, if `F(0, ·)` is
+  `ν`-a.e. measurable and `∫ |F(0, z)|² ν(dz) < ∞`.
+
+The coefficients may be unbounded and `ν` may be infinite. The local part of `L f` is continuous
+with compact support. The jump part is not local, but the Taylor remainder of `f` at `x` is
 `O(|F(x, z)|² / (1 + |x|²))`, which compensates the quadratic growth of `∫ |F(x, z)|² ν(dz)`.
 
-So for every measurable process `X` the process `f(X_t) - ∫₀ᵗ L f(X_s) ds` is well defined, and
-bounded on bounded time intervals.
+So, under all of these assumptions, for every measurable process `X` the process
+`f(X_t) - ∫₀ᵗ L f(X_s) ds` is well defined, and bounded on bounded time intervals.
 
 ## Main definitions
 
@@ -45,16 +48,26 @@ bounded on bounded time intervals.
 * `TauCeti.Probability.jumpGenerator_const`, `TauCeti.Probability.jumpGenerator_const_smul`,
   `TauCeti.Probability.jumpGenerator_add`: `L` annihilates constants, is homogeneous, and is
   additive on `C²` functions with integrable jump integrands.
-* `TauCeti.Probability.IsJumpLipschitz.jumpGenerator_add`: for Lipschitz coefficients, `L` is
-  additive on `C²` functions with compact support.
-* `TauCeti.Probability.measurable_jumpGenerator`: `L f` is Borel for measurable coefficients.
-* `TauCeti.Probability.IsJumpLipschitz.exists_lintegral_eNorm_add_sub_sub_fderiv_le`: the integral
-  of the absolute value of the jump integrand is bounded uniformly in `x`.
-* `TauCeti.Probability.IsJumpLipschitz.measurable_jumpGenerator`,
-  `TauCeti.Probability.IsJumpLipschitz.isBounded_range_jumpGenerator`: for Lipschitz
-  coefficients, `L f` is Borel and bounded.
+* `TauCeti.Probability.IsJumpLipschitz.jumpGenerator_add`: for Lipschitz coefficients with every
+  `F(x, ·)` a.e. strongly measurable and `F(0, ·)` square integrable, `L` is additive on `C²`
+  functions with compact support.
+* `TauCeti.Probability.measurable_jumpGenerator`: `L f` is Borel for Borel `f`, `b` and `σ`, jointly
+  measurable `F` and s-finite `ν`.
+* `TauCeti.Probability.IsJumpLipschitz.exists_lintegral_eNorm_add_sub_sub_fderiv_le`: for Lipschitz
+  coefficients with `F(0, ·)` a.e. measurable and square integrable, the integral of the absolute
+  value of the jump integrand is bounded uniformly in `x`, if `f` has compact support and a
+  Lipschitz derivative.
+* `TauCeti.Probability.IsJumpLipschitz.measurable_jumpGenerator`: for Lipschitz coefficients with
+  `F` jointly measurable and `ν` s-finite, `L f` is Borel for Borel `f`.
+* `TauCeti.Probability.IsJumpLipschitz.isBounded_range_jumpGenerator`: for Lipschitz coefficients
+  with `F(0, ·)` a.e. measurable and square integrable, `L f` is bounded for `f` of class `C²` with
+  compact support.
 
 ## References
+
+The definition of the generator and its linearity lemmas follow the formal precedent of
+`TauCeti.levyGenerator` and its API in `TauCeti/Probability/LevyProcesses/Generator.lean`, the
+translation-invariant case on the line with a truncated instead of a full compensator.
 
 * J. Poisat, *Lecture notes on jump processes*, Université Paris-Dauphine, 2023, §§5.2 and 6.
 * R. L. Schilling and A. Schnurr, *The symbol associated with the solution of a stochastic
@@ -127,14 +140,8 @@ theorem jumpGenerator_add (hf : ContDiffAt ℝ 2 f x) (hg : ContDiffAt ℝ 2 g x
     jumpGenerator ν b σ F (f + g) x = jumpGenerator ν b σ F f x + jumpGenerator ν b σ F g x := by
   have h1 : fderiv ℝ (f + g) x = fderiv ℝ f x + fderiv ℝ g x :=
     fderiv_add (hf.differentiableAt two_ne_zero) (hg.differentiableAt two_ne_zero)
-  have h2 : fderiv ℝ (fderiv ℝ (f + g)) x = fderiv ℝ (fderiv ℝ f) x + fderiv ℝ (fderiv ℝ g) x := by
-    have hev : fderiv ℝ (f + g) =ᶠ[nhds x] fderiv ℝ f + fderiv ℝ g := by
-      filter_upwards [hf.eventually (by simp), hg.eventually (by simp)] with y hy hy'
-      exact fderiv_add (hy.differentiableAt two_ne_zero) (hy'.differentiableAt two_ne_zero)
-    rw [hev.fderiv_eq]
-    exact fderiv_add
-      ((hf.fderiv_right (m := 1) one_add_one_eq_two.le).differentiableAt one_ne_zero)
-      ((hg.fderiv_right (m := 1) one_add_one_eq_two.le).differentiableAt one_ne_zero)
+  have h2 : fderiv ℝ (fderiv ℝ (f + g)) x = fderiv ℝ (fderiv ℝ f) x + fderiv ℝ (fderiv ℝ g) x :=
+    fderiv_fderiv_add hf hg
   have h3 (z : E) : (f + g) (x + F x z) - (f + g) x - (fderiv ℝ f x + fderiv ℝ g x) (F x z) =
       (f (x + F x z) - f x - fderiv ℝ f x (F x z)) +
         (g (x + F x z) - g x - fderiv ℝ g x (F x z)) := by
@@ -148,14 +155,16 @@ theorem jumpGenerator_add (hf : ContDiffAt ℝ 2 f x) (hg : ContDiffAt ℝ 2 g x
 /-! ### The jump integrand -/
 
 omit [DecidableEq ι] in
-/-- **Uniform bound for the jump integrand.** Under the Lipschitz condition, with
-`∫ |F(0, z)|² ν(dz) < ∞`, the integral of `|f(x + F(x, z)) - f(x) - Df(x) F(x, z)|` against `ν` is
-bounded uniformly in `x`, for `f` of class `C²` with compact support. -/
-theorem IsJumpLipschitz.exists_lintegral_eNorm_add_sub_sub_fderiv_le {K : ℝ}
+/-- **Uniform bound for the jump integrand.** Under the Lipschitz condition, with `F(0, ·)`
+`ν`-a.e. measurable and `∫ |F(0, z)|² ν(dz) < ∞`, the integral of
+`|f(x + F(x, z)) - f(x) - Df(x) F(x, z)|` against `ν` is bounded uniformly in `x`, for `f`
+differentiable with compact support and a Lipschitz derivative. -/
+theorem IsJumpLipschitz.exists_lintegral_eNorm_add_sub_sub_fderiv_le {K : ℝ} {L : ℝ≥0}
     (hLip : IsJumpLipschitz ν univ b σ F K) (hF : AEMeasurable (F 0) ν)
-    (hF0 : ∫⁻ z, ‖F 0 z‖ₑ ^ 2 ∂ν < ∞) (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport f) :
+    (hF0 : ∫⁻ z, ‖F 0 z‖ₑ ^ 2 ∂ν < ∞) (hf : Differentiable ℝ f)
+    (hL : LipschitzWith L (fderiv ℝ f)) (hfc : HasCompactSupport f) :
     ∃ C : ℝ≥0, ∀ x, ∫⁻ z, ‖f (x + F x z) - f x - fderiv ℝ f x (F x z)‖ₑ ∂ν ≤ C := by
-  obtain ⟨C, hC0, hC⟩ := hfc.exists_norm_add_sub_sub_fderiv_le hf
+  obtain ⟨C, hC0, hC⟩ := hfc.exists_norm_add_sub_sub_fderiv_le hf hL
   have hfin : ENNReal.ofReal C *
       (2 * (ENNReal.ofReal K + ∫⁻ z, ‖F 0 z‖ₑ ^ 2 ∂ν)) ≠ ∞ := by finiteness
   refine ⟨_, fun x ↦ le_of_le_of_eq ?_ (ENNReal.coe_toNNReal hfin).symm⟩
@@ -192,8 +201,19 @@ theorem IsJumpLipschitz.exists_lintegral_eNorm_add_sub_sub_fderiv_le {K : ℝ}
         rw [lintegral_const_mul' _ _ (by finiteness), mul_assoc]
     _ ≤ _ := by gcongr
 
-/-- Under the Lipschitz condition, with `∫ |F(0, z)|² ν(dz) < ∞`, the generator is additive on the
-functions of class `C²` with compact support. -/
+omit [DecidableEq ι] in
+/-- The uniform bound `IsJumpLipschitz.exists_lintegral_eNorm_add_sub_sub_fderiv_le` for the jump
+integrand, for `f` of class `C²` with compact support. -/
+theorem IsJumpLipschitz.exists_lintegral_eNorm_add_sub_sub_fderiv_le_of_contDiff {K : ℝ}
+    (hLip : IsJumpLipschitz ν univ b σ F K) (hF : AEMeasurable (F 0) ν)
+    (hF0 : ∫⁻ z, ‖F 0 z‖ₑ ^ 2 ∂ν < ∞) (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport f) :
+    ∃ C : ℝ≥0, ∀ x, ∫⁻ z, ‖f (x + F x z) - f x - fderiv ℝ f x (F x z)‖ₑ ∂ν ≤ C :=
+  let ⟨_, hL⟩ := hfc.exists_lipschitzWith_fderiv hf
+  hLip.exists_lintegral_eNorm_add_sub_sub_fderiv_le hF hF0 (hf.differentiable two_ne_zero) hL hfc
+
+/-- Under the Lipschitz condition, with every `F(x, ·)` `ν`-a.e. strongly measurable and
+`∫ |F(0, z)|² ν(dz) < ∞`, the generator is additive on the functions of class `C²` with compact
+support. -/
 theorem IsJumpLipschitz.jumpGenerator_add {K : ℝ} (hLip : IsJumpLipschitz ν univ b σ F K)
     (hF : ∀ x, AEStronglyMeasurable (F x) ν) (hF0 : ∫⁻ z, ‖F 0 z‖ₑ ^ 2 ∂ν < ∞)
     (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport f) (hg : ContDiff ℝ 2 g)
@@ -205,46 +225,43 @@ theorem IsJumpLipschitz.jumpGenerator_add {K : ℝ} (hLip : IsJumpLipschitz ν u
     simpa using hLip.memLp (x := x) (by simpa using h0) (by simpa using hF x)
   have hi {h : EuclideanSpace ℝ ι → ℝ} (hh : ContDiff ℝ 2 h) (hhc : HasCompactSupport h) :
       Integrable (fun z ↦ h (x + F x z) - h x - fderiv ℝ h x (F x z)) ν := by
-    obtain ⟨L, hL⟩ := ContDiff.lipschitzWith_of_hasCompactSupport (hhc.fderiv ℝ)
-      (hh.fderiv_right (m := 1) one_add_one_eq_two.le) one_ne_zero
+    obtain ⟨L, hL⟩ := hhc.exists_lipschitzWith_fderiv hh
     exact hFx.integrable_add_sub_sub_fderiv (hh.differentiable two_ne_zero) hL x
   exact Probability.jumpGenerator_add hf.contDiffAt hg.contDiffAt (hi hf hfc) (hi hg hgc)
 
 /-! ### Measurability and boundedness -/
 
-/-- The generator maps functions of class `C²` to Borel functions, for measurable coefficients. -/
+/-- For Borel `b` and `σ`, jointly measurable `F` and s-finite `ν`, the generator maps Borel
+functions to Borel functions. No differentiability is needed, as derivatives that do not exist are
+read as `0`. -/
 theorem measurable_jumpGenerator [SFinite ν] (hb : Measurable b)
     (hσ : ∀ i j, Measurable fun x ↦ σ x i j) (hF : Measurable (Function.uncurry F))
-    (hf : ContDiff ℝ 2 f) : Measurable (jumpGenerator ν b σ F f) := by
-  have h0 := hf.continuous
-  have h1 := hf.continuous_fderiv two_ne_zero
-  have h2 := (hf.fderiv_right (m := 1) one_add_one_eq_two.le).continuous_fderiv one_ne_zero
-  have h3 : Measurable fun p : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦ fderiv ℝ f p.1 p.2 :=
-    ((h1.comp continuous_fst).clm_apply continuous_snd).measurable
+    (hf : Measurable f) : Measurable (jumpGenerator ν b σ F f) := by
+  have hD := measurable_fderiv_apply ℝ f
   have hdiff (i k : ι) : Measurable fun x ↦ (σ x * (σ x)ᵀ) i k *
       fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1) (EuclideanSpace.single k 1) := by
     simp only [Matrix.mul_apply, Matrix.transpose_apply]
     exact (Finset.measurable_fun_sum _ fun j _ ↦ (hσ i j).mul (hσ k j)).mul
-      ((h2.clm_apply continuous_const).clm_apply continuous_const).measurable
+      (measurable_fderiv_fderiv_apply_const ℝ f _ _)
   have hjump : Measurable fun p : EuclideanSpace ℝ ι × E ↦
       f (p.1 + F p.1 p.2) - f p.1 - fderiv ℝ f p.1 (F p.1 p.2) :=
-    ((h0.measurable.comp (measurable_fst.add hF)).sub (h0.measurable.comp measurable_fst)).sub
-      (h3.comp (measurable_fst.prodMk hF))
-  exact ((h3.comp (measurable_id.prodMk hb)).add ((Finset.measurable_fun_sum _ fun i _ ↦
+    ((hf.comp (measurable_fst.add hF)).sub (hf.comp measurable_fst)).sub
+      (hD.comp (measurable_fst.prodMk hF))
+  exact ((hD.comp (measurable_id.prodMk hb)).add ((Finset.measurable_fun_sum _ fun i _ ↦
     Finset.measurable_fun_sum _ fun k _ ↦ hdiff i k).const_mul _)).add
       hjump.stronglyMeasurable.integral_prod_right.measurable
 
-/-- Under the Lipschitz condition, with a jointly measurable jump coefficient, the generator maps
-functions of class `C²` to Borel functions. -/
+/-- Under the Lipschitz condition, with `F` jointly measurable and `ν` s-finite, the generator maps
+Borel functions to Borel functions. -/
 theorem IsJumpLipschitz.measurable_jumpGenerator [SFinite ν] {U : Set E} {K : ℝ}
     (hLip : IsJumpLipschitz ν U b σ F K) (hF : Measurable (Function.uncurry F))
-    (hf : ContDiff ℝ 2 f) : Measurable (jumpGenerator ν b σ F f) :=
+    (hf : Measurable f) : Measurable (jumpGenerator ν b σ F f) :=
   Probability.measurable_jumpGenerator hLip.lipschitzWith_drift.continuous.measurable
     (fun i j ↦ (hLip.lipschitzWith_diffusion i j).continuous.measurable) hF hf
 
-/-- **Boundedness of the generator.** Under the Lipschitz condition, with
-`∫ |F(0, z)|² ν(dz) < ∞`, the generator maps functions of class `C²` with compact support to
-bounded functions. The coefficients need not be bounded. -/
+/-- **Boundedness of the generator.** Under the Lipschitz condition, with `F(0, ·)` `ν`-a.e.
+measurable and `∫ |F(0, z)|² ν(dz) < ∞`, the generator maps functions of class `C²` with compact
+support to bounded functions. The coefficients need not be bounded. -/
 theorem IsJumpLipschitz.isBounded_range_jumpGenerator {K : ℝ}
     (hLip : IsJumpLipschitz ν univ b σ F K) (hF : AEMeasurable (F 0) ν)
     (hF0 : ∫⁻ z, ‖F 0 z‖ₑ ^ 2 ∂ν < ∞) (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport f) :
@@ -254,16 +271,14 @@ theorem IsJumpLipschitz.isBounded_range_jumpGenerator {K : ℝ}
       (1 / 2 : ℝ) * ∑ i, ∑ k, (σ x * (σ x)ᵀ) i k *
         fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1) (EuclideanSpace.single k 1) := by
     have h1 := hf.continuous_fderiv two_ne_zero
-    have h2 := (hf.fderiv_right (m := 1) one_add_one_eq_two.le).continuous_fderiv one_ne_zero
     have hσ := hLip.continuous_diffusion.matrix_mul hLip.continuous_diffusion.matrix_transpose
     exact (h1.clm_apply hLip.lipschitzWith_drift.continuous).add <| continuous_const.mul <|
       continuous_finsetSum _ fun i _ ↦ continuous_finsetSum _ fun k _ ↦
-        (hσ.matrix_elem i k).mul ((h2.clm_apply continuous_const).clm_apply continuous_const)
+        (hσ.matrix_elem i k).mul (hf.continuous_fderiv_fderiv_apply le_rfl _ _)
   obtain ⟨A, hA⟩ := (HasCompactSupport.intro hfc fun x hx ↦ by
-    have hx' : x ∉ tsupport (fderiv ℝ f) := fun h ↦ hx (tsupport_fderiv_subset ℝ h)
-    simp [fderiv_of_notMem_tsupport ℝ hx, fderiv_of_notMem_tsupport ℝ hx'] :
+    simp [fderiv_of_notMem_tsupport ℝ hx, fderiv_fderiv_of_notMem_tsupport (𝕜 := ℝ) hx] :
       HasCompactSupport _).exists_bound_of_continuous hcont
-  obtain ⟨C, hC⟩ := hLip.exists_lintegral_eNorm_add_sub_sub_fderiv_le hF hF0 hf hfc
+  obtain ⟨C, hC⟩ := hLip.exists_lintegral_eNorm_add_sub_sub_fderiv_le_of_contDiff hF hF0 hf hfc
   refine isBounded_iff_forall_norm_le.2 ⟨A + C, forall_mem_range.2 fun x ↦ ?_⟩
   rw [jumpGenerator_apply]
   refine (norm_add_le _ _).trans (add_le_add (hA x) ?_)

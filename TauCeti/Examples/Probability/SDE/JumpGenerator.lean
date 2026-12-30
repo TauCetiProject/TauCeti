@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.SDE.Jump.Generator
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 
@@ -48,7 +47,17 @@ theorem jumpGenerator_compensatedPoisson {g : ℝ → ℝ} (x : EuclideanSpace �
 def smallJumps : Measure ℝ :=
   (volume.restrict (Ioc 0 1)).withDensity fun z ↦ ENNReal.ofReal (z ^ 2)⁻¹
 
+/-- Unfolding `smallJumps`. -/
+theorem smallJumps_def :
+    smallJumps = (volume.restrict (Ioc 0 1)).withDensity fun z ↦ ENNReal.ofReal (z ^ 2)⁻¹ :=
+  (rfl)
+
+/-- The intensity `z⁻² dz` on `(0, 1]` is σ-finite. -/
+instance : SigmaFinite smallJumps :=
+  SigmaFinite.withDensity_ofReal _
+
 /-- The intensity `z⁻² dz` on `(0, 1]` is infinite. -/
+@[simp]
 theorem smallJumps_univ : smallJumps univ = ∞ := by
   by_contra h
   rw [smallJumps, withDensity_apply _ .univ, Measure.restrict_univ] at h
@@ -59,6 +68,7 @@ theorem smallJumps_univ : smallJumps univ = ∞ := by
   exact absurd ((intervalIntegral.integrableOn_Ioo_rpow_iff one_pos).1 hi) (by norm_num)
 
 /-- The second moment of the intensity `z⁻² dz` on `(0, 1]` is `1`. -/
+@[simp]
 theorem lintegral_sq_smallJumps : ∫⁻ z, ‖z‖ₑ ^ 2 ∂smallJumps = 1 := by
   rw [smallJumps, lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) (by fun_prop)]
   calc _ = ∫⁻ _ in Ioc (0 : ℝ) 1, 1 := by
