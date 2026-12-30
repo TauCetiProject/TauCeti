@@ -17,8 +17,6 @@ variables. The correction in the Bernstein relation involves `(p - s p) / (1 - r
 
 For a commutative ring and a type of indices with decidable equality:
 
-* `TauCeti.LaurentRing.rename_swap_single_eq_mul_zpow` gives the swapped monomial as a
-  multiple of the original. This holds over a commutative semiring.
 * `TauCeti.LaurentRing.X_mul_demazure_single` gives the finite sum for this quotient on a
   Laurent monomial, for every integer difference of its two exponents.
 * `TauCeti.LaurentRing.demazureLusztig_single_mul` gives the corresponding relation for the
@@ -40,23 +38,6 @@ open AddMonoidAlgebra
 
 variable {R : Type*} {σ : Type*} [DecidableEq σ] {i j : σ}
 
-/-- For distinct indices over a commutative semiring, the swapped monomial is the original
-one multiplied by the power of `X j / X i`
-given by the exponent difference. -/
-theorem rename_swap_single_eq_mul_zpow [CommSemiring R] (h : i ≠ j) (m : σ →₀ ℤ) (c : R) :
-    rename (Equiv.swap i j) (single m c) =
-      single m c * ↑((unitX (R := R) j * (unitX (R := R) i)⁻¹) ^ (m i - m j)) := by
-  simp only [rename_single, mul_zpow, inv_zpow', Units.val_mul]
-  simp only [val_unitX_zpow, single_mul_single, mul_one]
-  congr 1
-  ext a
-  simp only [Finsupp.mapDomain_equiv_apply, Equiv.symm_swap, add_apply]
-  rcases eq_or_ne a i with rfl | hai
-  · simp [h]
-  rcases eq_or_ne a j with rfl | haj
-  · simp [h.symm]
-  simp [Equiv.swap_apply_of_ne_of_ne hai haj, hai, haj]
-
 variable [CommRing R]
 
 /-- For distinct indices, put `d = m i - m j`, `r = X j / X i` and `p = single m c`.
@@ -71,7 +52,7 @@ theorem X_mul_demazure_single (h : i ≠ j) (m : σ →₀ ℤ) (c : R) :
       else
         -rename (Equiv.swap i j) (single m c) * ∑ k ∈ Finset.range (m j - m i).toNat, r ^ k := by
   let u : (LaurentRing R σ)ˣ := unitX (R := R) j * (unitX (R := R) i)⁻¹
-  have hs := rename_swap_single_eq_mul_zpow h m c
+  have hs := rename_swap_single_eq_mul_zpow i j m c
   have hx : X i * (1 - (u : LaurentRing R σ)) = X i - X j := by
     simp only [u, mul_sub, mul_one, Units.val_mul, ← val_unitX i]
     rw [mul_left_comm, Units.mul_inv, mul_one, val_unitX j]
@@ -85,11 +66,11 @@ theorem X_mul_demazure_single (h : i ≠ j) (m : σ →₀ ℤ) (c : R) :
     rw [← Units.val_pow_eq_pow_val, ← zpow_natCast, Int.toNat_of_nonneg (sub_nonneg.mpr hle)]
   · have hp : rename (Equiv.swap i j) (single m c) *
         (u : LaurentRing R σ) ^ (m j - m i).toNat = single m c := by
-      rw [hs, ← Units.val_pow_eq_pow_val, ← zpow_natCast,
-        Int.toNat_of_nonneg (sub_nonneg.mpr (le_of_not_ge hle))]
-      rw [mul_assoc, ← Units.val_mul, ← zpow_add, sub_add_sub_cancel, sub_self]
-      rw [zpow_zero, Units.val_one, mul_one]
-    rw [mul_assoc, geom_sum_mul_neg, neg_mul, mul_sub, mul_one, hp, neg_sub]
+      have hn : ((m j - m i).toNat : ℤ) = -(m i - m j) := by omega
+      rw [← Units.val_pow_eq_pow_val, ← zpow_natCast, hn, zpow_neg]
+      rw [hs, Units.mul_inv_cancel_right]
+    rw [mul_assoc, geom_sum_mul_neg, neg_mul]
+    rw [mul_sub, mul_one, hp, neg_sub]
 
 /-- For distinct indices, the Demazure–Lusztig operator on `(j, i)` moves past multiplication
 by a Laurent monomial with the swapped multiplier and the signed finite correction for
@@ -105,10 +86,8 @@ theorem demazureLusztig_single_mul (t : R) (h : i ≠ j) (m : σ →₀ ℤ) (c 
            else
              -rename (Equiv.swap i j) (single m c) *
                ∑ k ∈ Finset.range (m j - m i).toNat, r ^ k) * f := by
-  have hd : demazure R h.symm (single m c) = -demazure R h (single m c) := by
-    rw [demazure_eq_iff, mul_neg, ← neg_mul, neg_sub, X_sub_X_mul_demazure]
-    rw [Equiv.swap_comm j i]
-  rw [demazureLusztig_mul, Equiv.swap_comm j i, ← X_mul_demazure_single h, hd]
+  rw [demazureLusztig_mul, Equiv.swap_comm j i, ← X_mul_demazure_single h]
+  rw [demazure_reverse h, LinearMap.neg_apply]
   rw [mul_neg, neg_mul, sub_neg_eq_add, mul_assoc _ (X i)]
 
 end TauCeti.LaurentRing
