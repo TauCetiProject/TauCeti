@@ -167,26 +167,17 @@ theorem isColoringSet_encodeColoring {n k : ℕ} {f : List ℕ → ℕ} (hn : 1 
 /-- A constant coded coloring of singletons is computable. -/
 theorem computablePred_mem_encodeColoring_one_const (c : ℕ) :
     ComputablePred (· ∈ encodeColoring 1 fun _ => c) := by
-  have heq (x : ℕ) : x ∈ encodeColoring 1 (fun _ => c) ↔
-      x.unpair.2 = c ∧ (Encodable.decode₂ (List ℕ) x.unpair.1).map List.length = some 1 := by
-    constructor
-    · rintro ⟨s, -, hlen, rfl⟩
-      simp [hlen]
-    · rintro ⟨h2, hdec⟩
-      obtain ⟨s, hs, hlen⟩ := Option.map_eq_some_iff.1 hdec
-      obtain ⟨a, rfl⟩ := List.length_eq_one_iff.1 hlen
-      refine ⟨[a], by simp [List.sortedLT_iff_pairwise], rfl, ?_⟩
-      rw [Encodable.decode₂_eq_some.1 hs, ← h2]
-      exact (Nat.pair_unpair x).symm
-  have h1 : PrimrecPred fun x : ℕ => x.unpair.2 = c :=
-    Primrec.eq.comp (Primrec.snd.comp Primrec.unpair) (Primrec.const c)
-  have h2 : PrimrecPred fun x : ℕ =>
-      (Encodable.decode₂ (List ℕ) x.unpair.1).map List.length = some 1 :=
-    Primrec.eq.comp
-      ((Primrec.decode₂.comp (Primrec.fst.comp Primrec.unpair)).option_map
-        (Primrec.list_length.comp Primrec.snd))
-      (Primrec.const (some 1))
-  exact (h1.and h2).computablePred.of_eq fun x => (heq x).symm
+  let _ : Primcodable {p : List ℕ × ℕ // p.1.length = 1 ∧ p.2 = c} :=
+    Primcodable.subtype <| (Primrec.eq.comp (Primrec.list_length.comp Primrec.fst)
+      (Primrec.const 1)).and (Primrec.eq.comp Primrec.snd (Primrec.const c))
+  refine (Primcodable.mem_range_encode
+    (α := {p : List ℕ × ℕ // p.1.length = 1 ∧ p.2 = c})).computablePred.of_eq fun x => ?_
+  constructor
+  · rintro ⟨⟨⟨s, _⟩, hlen, rfl⟩, rfl⟩
+    obtain ⟨a, rfl⟩ := List.length_eq_one_iff.1 hlen
+    exact ⟨[a], by simp [List.sortedLT_iff_pairwise], rfl, rfl⟩
+  · rintro ⟨s, -, hlen, rfl⟩
+    exact ⟨⟨(s, c), hlen, rfl⟩, rfl⟩
 
 /-- `H : Set ℕ` is an infinite homogeneous set for the coded `n`-tuple coloring `C`. -/
 def IsHomogeneousFor (n : ℕ) (H C : Set ℕ) : Prop :=
@@ -316,13 +307,6 @@ theorem mem_solutions_srt2 {k : ℕ} {C H : Set ℕ} :
 theorem instances_srt2_zero : (srt2 0).instances = ∅ := by
   ext C; simp
 
-/-- Stable Ramsey's theorem `SRT²_k` is total for all `k : ℕ`. -/
-theorem srt2_isTotal (k : ℕ) : (srt2 k).IsTotal := by
-  refine isTotal_iff.2 fun C hC => ?_
-  rw [mem_instances_srt2] at hC
-  obtain ⟨H, hH⟩ := isTotal_iff.1 (rt_isTotal 2 k) C (mem_instances_rt.2 hC.isColoringSet)
-  exact ⟨H, mem_solutions_srt2.2 ⟨hC, (mem_solutions_rt.1 hH).2⟩⟩
-
 /-- The **infinitary pigeonhole principle** `IPHP` as a problem: instances are graphs
 `encodeNatPath f` of functions `f : ℕ → ℕ` with finite range (without fixing a bound as part of
 the input), and solutions are singletons `{i}` whose fiber `f ⁻¹' {i}` is infinite. -/
@@ -403,6 +387,11 @@ theorem srt2_strongWeihrauchReducible_rt (k : ℕ) : Problem.srt2 k ≤_sW Probl
           ⟨Problem.mem_instances_srt2.1 hC, (Problem.mem_solutions_rt.1 hH).2⟩,
           Oracle.Single.computesCharFun_oracle H⟩⟩⟩
 
+/-- Stable Ramsey's theorem `SRT²_k` is total for all `k : ℕ`. -/
+theorem Problem.srt2_isTotal (k : ℕ) : (Problem.srt2 k).IsTotal :=
+  (srt2_strongWeihrauchReducible_rt k).weihrauchReducible.computableReducible
+    |>.omegaModelReducible.isTotal (Problem.rt_isTotal 2 k)
+
 /-- For every `k ≥ 1`, `RT¹_k` is computably equivalent to `Problem.id`. -/
 theorem rt_one_computableEquivalent_id {k : ℕ} (hk : 1 ≤ k) : Problem.rt 1 k ≡_c Problem.id :=
   ⟨admitsComputableSolutions_iff_computableReducible_id.1
@@ -429,7 +418,6 @@ theorem rt_one_computableReducible {j k : ℕ} (hj : 1 ≤ j) : Problem.rt 1 k �
 
 /-- For every `k ≥ 1`, `RT¹_k` is computably equivalent to `IPHP`. -/
 theorem rt_one_computableEquivalent_iphp {k : ℕ} (hk : 1 ≤ k) : Problem.rt 1 k ≡_c Problem.iphp :=
-  ⟨(rt_one_computableEquivalent_id hk).1.trans iphp_computableEquivalent_id.2,
-    iphp_computableEquivalent_id.1.trans (rt_one_computableEquivalent_id hk).2⟩
+  AntisymmRel.trans (rt_one_computableEquivalent_id hk) iphp_computableEquivalent_id.symm
 
 end TauCeti.ReverseMathematics
