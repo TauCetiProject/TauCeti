@@ -58,11 +58,13 @@ function of `g`, and every matrix preserving the form is invertible.
 
 ## Main results
 
-* `Matrix.isClosed_unitaryGroupOf`: `unitaryGroupOf A` is closed in `GL n R`.
+* `Matrix.isClosed_unitaryGroupOf`: over a Hausdorff topological semiring with continuous star,
+  `unitaryGroupOf A` is closed in `GL n R`.
 * `Matrix.unitaryGroupOf.continuous_val`: the coercion of `unitaryGroupOf A` to matrices is
   continuous.
-* `Matrix.unitaryGroupOf.isClosedEmbedding_val`: over a commutative ring and for invertible `A`,
-  the coercion of `unitaryGroupOf A` to the matrices is a closed embedding.
+* `Matrix.unitaryGroupOf.isClosedEmbedding_val`: over a Hausdorff commutative topological ring
+  with continuous star and for invertible `A`, the coercion of `unitaryGroupOf A` to the matrices
+  is a closed embedding.
 -/
 
 public section
@@ -273,8 +275,8 @@ section UnitaryGroupOf
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- `unitaryGroupOf A` is a closed subgroup of `GL n R`: it is cut out by the continuous equation
-`star g * A * g = A`. -/
+/-- Over a Hausdorff topological semiring with continuous star, `unitaryGroupOf A` is a closed
+subgroup of `GL n R`: it is cut out by the continuous equation `star g * A * g = A`. -/
 theorem isClosed_unitaryGroupOf {R : Type*} [Semiring R] [StarRing R] [TopologicalSpace R]
     [IsTopologicalSemiring R] [ContinuousStar R] [T2Space R] (A : Matrix n n R) :
     IsClosed (unitaryGroupOf A : Set (GL n R)) := by

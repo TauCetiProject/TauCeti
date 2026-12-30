@@ -29,7 +29,7 @@ computes the top power of `ω` on a standard family: if vectors `qᵢ, pᵢ` sat
 `ω(qᵢ, qⱼ) = 0` and `ω(qᵢ, pⱼ) = δᵢⱼ`, then `ω ^ m` takes the value `m!` on
 `(q₀, p₀, q₁, p₁, …)` (`ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv`). Applied to a
 Darboux basis this is the classical normalization of the symplectic volume form `ωⁿ / n!`. More
-generally, if `ω(qᵢ, pⱼ) = cᵢ δᵢⱼ`, the value is `m! ∏ᵢ cᵢ`
+generally, if `ω(qᵢ, qⱼ) = 0` and `ω(qᵢ, pⱼ) = cᵢ δᵢⱼ`, the value is `m! ∏ᵢ cᵢ`
 (`ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv_eq_mul_prod`). Both are the case of no
 further vectors of the splitting rule: if the `m` pairs are followed by `2 n` further vectors
 `w` with `ω(qᵢ, wₖ) = 0`, then
