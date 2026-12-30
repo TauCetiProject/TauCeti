@@ -66,13 +66,9 @@ points of its configuration `toConfig x`; both forget the multiplicity of a repe
 theorem toFinset_ofTuple [MeasurableSingletonClass S] {n : ℕ} (x : Fin n → S) :
     (ofTuple x).toFinset = toConfig x := by
   classical
-  have hmass (a : S) : (ofTuple x : Measure S) {a} ≠ 0 ↔ a ∈ toConfig x := by
-    simp [configurationMeasure_apply_singleton, Finset.filter_eq_empty_iff]
-  have hfin : (ofTuple x : Measure S).positiveSingletons.Finite :=
-    (toConfig x).finite_toSet.subset fun a ha ↦
-      (hmass a).1 ((Measure.mem_positiveSingletons_iff _ _).1 ha)
   ext a
-  rw [mem_toFinset hfin, hmass]
+  rw [toFinset_def, (ofTuple x).isIntegerValued.mem_localConfig (Δ := univ) (by simp)]
+  simp [configurationMeasure_apply_singleton, Finset.filter_eq_empty_iff]
 
 /-! ### Measurability -/
 
