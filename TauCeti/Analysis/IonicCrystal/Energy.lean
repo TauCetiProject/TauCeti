@@ -42,9 +42,9 @@ additive commutative group `Λ`, which can be any lattice `L : Submodule ℤ E` 
 * `Module.Basis.ionicEnergy_eq_integral`: if the site energies converge absolutely, the energy for a
   Laplace transform is the mixture of the Gaussian energies. The same for a single site is
   `TauCeti.siteEnergy_eq_integral`.
-* `TauCeti.measure_singleton_zero_eq_zero_of_summable`: in positive rank and for a nonzero period,
-  absolute convergence of the site energy at a site with nonzero charge excludes an atom of the
-  representing measure at `0`.
+* `TauCeti.RepresentsLaplaceOnIoi.measure_singleton_zero_eq_zero_of_summable`: in positive rank and
+  for a nonzero period, absolute convergence of the site energy at a site with nonzero charge
+  excludes an atom of the representing measure at `0`.
 * `TauCeti.IsPeriodicCharge.summable_mul_exp`: for a nonzero period, the Gaussian energies on a
   discrete lattice in a finite-dimensional space converge absolutely.
 
@@ -202,9 +202,9 @@ end Laplace
 charge distribution converges absolutely at a site with nonzero charge, then `ν` has no atom at `0`:
 otherwise `p` is bounded below by a positive constant. For a group with a `ℤ`-basis `b` the instance
 `HasUniqueDiv Λ` is `Module.isTorsionFree_int_iff_hasUniqueDiv.mp b.isTorsionFree`. -/
-theorem measure_singleton_zero_eq_zero_of_summable [Nontrivial Λ] [HasUniqueDiv Λ] [NeZero N]
-    {ν : Measure ℝ≥0} (hν : RepresentsLaplaceOnIoi ν p) (hε : IsPeriodicCharge N ε) {y : Λ}
-    (hy : ε y ≠ 0)
+theorem RepresentsLaplaceOnIoi.measure_singleton_zero_eq_zero_of_summable [Nontrivial Λ]
+    [HasUniqueDiv Λ] [NeZero N] {ν : Measure ℝ≥0} (hν : RepresentsLaplaceOnIoi ν p)
+    (hε : IsPeriodicCharge N ε) {y : Λ} (hy : ε y ≠ 0)
     (hp : Summable fun x : {x : Λ // x ≠ y} ↦ ε x * ε y * p (‖(x : Λ) - y‖ ^ 2)) :
     ν {0} = 0 := by
   have := hν.sigmaFinite

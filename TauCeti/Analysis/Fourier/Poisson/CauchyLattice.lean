@@ -9,8 +9,10 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 
 import Mathlib.Analysis.Fourier.PoissonSummation
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.SpecialFunctions.Exp.LatticeSum
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.PartialFraction
 import TauCeti.Analysis.SumIntegralComparisons
 import TauCeti.Probability.Distributions.Cauchy.Basic
 
@@ -19,7 +21,8 @@ import TauCeti.Probability.Distributions.Cauchy.Basic
 
 For `y > 0`, Poisson summation identifies the two-sided exponential lattice
 sum with the lattice sum of its Cauchy Fourier transform. Combined with the
-geometric lattice series, this evaluates the full Cauchy lattice sum.
+geometric lattice series, this evaluates the full Cauchy lattice sum. The alternating Cauchy
+lattice sum is the partial-fraction expansion of `π / sin (π z)` at `z = y * I`.
 
 ## Main results
 
@@ -167,54 +170,46 @@ theorem tsum_int_inv_sq_add_sq {y : ℝ} (hy : y ≠ 0) :
       ((1 + Real.exp (-(2 * Real.pi * y))) / (1 - Real.exp (-(2 * Real.pi * y)))) :=
   (hasSum_int_inv_sq_add_sq hy).tsum_eq
 
-/-- The alternating Cauchy lattice sum for `y > 0`. -/
-private theorem hasSum_int_neg_one_zpow_mul_inv_sq_add_sq_of_pos {y : ℝ} (hy : 0 < y) :
-    HasSum (fun n : ℤ ↦ (-1 : ℝ) ^ n * (y ^ 2 + (n : ℝ) ^ 2)⁻¹)
-      (Real.pi / (y * Real.sinh (Real.pi * y))) := by
-  -- The sum is twice the sum over the even integers, a Cauchy sum for `y / 2`, minus the full sum.
-  have hterm (n : ℤ) : 2 * (y ^ 2 + ((2 * n : ℤ) : ℝ) ^ 2)⁻¹ =
-      1 / 2 * ((y / 2) ^ 2 + (n : ℝ) ^ 2)⁻¹ := by
-    have : (y / 2) ^ 2 + (n : ℝ) ^ 2 ≠ 0 := by positivity
-    have : y ^ 2 + (2 * (n : ℝ)) ^ 2 ≠ 0 := by positivity
-    push_cast
-    field_simp
-  have hinj : Function.Injective fun n : ℤ ↦ 2 * n := mul_right_injective₀ two_ne_zero
-  have heven := (hinj.hasSum_iff (f := fun n : ℤ ↦
-    if Even n then 2 * (y ^ 2 + (n : ℝ) ^ 2)⁻¹ else 0) fun n hn ↦ ite_eq_right fun h ↦ hn ?_).mp
-      (((hasSum_int_inv_sq_add_sq (half_pos hy).ne').mul_left (1 / 2)).congr_fun fun n ↦ ?_)
-  rotate_left
-  · obtain ⟨m, rfl⟩ := h.two_dvd
-    exact ⟨m, rfl⟩
-  · rw [Function.comp_apply, ite_eq_left (even_two_mul n), hterm]
-  convert heven.sub (hasSum_int_inv_sq_add_sq hy.ne') using 1
-  · funext n
-    rw [neg_one_zpow_eq_ite]
-    split_ifs <;> ring
-  · have hE : Real.exp (-(Real.pi * y)) < 1 :=
-      Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr (by positivity))
-    have h₁ : Real.exp (-(2 * Real.pi * (y / 2))) = Real.exp (-(Real.pi * y)) := by ring_nf
-    have h₂ : Real.exp (-(2 * Real.pi * y)) = Real.exp (-(Real.pi * y)) ^ 2 := by
-      rw [← Real.exp_natCast_mul]; ring_nf
-    have h₃ : Real.sinh (Real.pi * y) =
-        (1 - Real.exp (-(Real.pi * y)) ^ 2) / (2 * Real.exp (-(Real.pi * y))) := by
-      rw [Real.sinh_eq, ← neg_neg (Real.pi * y), Real.exp_neg (-(Real.pi * y)), neg_neg]
-      field_simp
-    have h₄ := Real.exp_pos (-(Real.pi * y))
-    rw [h₁, h₂, h₃]
-    generalize Real.exp (-(Real.pi * y)) = E at *
-    have h₅ : 1 - E ≠ 0 := by linarith
-    have h₆ : 1 - E ^ 2 ≠ 0 := by nlinarith
-    field_simp
-    ring
-
 /-- **Alternating Cauchy lattice sum.** For `y ≠ 0`, the sum over the integers of
 `(-1) ^ n / (y² + n²)` equals `π / (y * sinh (π * y))`. -/
 theorem hasSum_int_neg_one_zpow_mul_inv_sq_add_sq {y : ℝ} (hy : y ≠ 0) :
     HasSum (fun n : ℤ ↦ (-1 : ℝ) ^ n * (y ^ 2 + (n : ℝ) ^ 2)⁻¹)
       (Real.pi / (y * Real.sinh (Real.pi * y))) := by
-  rcases hy.lt_or_gt with hy | hy
-  · simpa using hasSum_int_neg_one_zpow_mul_inv_sq_add_sq_of_pos (neg_pos.mpr hy)
-  · exact hasSum_int_neg_one_zpow_mul_inv_sq_add_sq_of_pos hy
+  -- This is the expansion of `π / sin (π * z)` at `z = y * I`.
+  have hz : (y * Complex.I : ℂ) ∈ Complex.integerComplement := by
+    rintro ⟨k, hk⟩
+    exact hy (by simpa using (congrArg Complex.im hk).symm)
+  have hs : Real.sinh (Real.pi * y) ≠ 0 :=
+    Real.sinh_ne_zero.mpr (mul_ne_zero Real.pi_ne_zero hy)
+  have h := (hasSumLocallyUniformlyOn_alternating_cotTerm.hasSum hz).div_const
+    (-2 * (y * Complex.I))
+  have hnat : HasSum (fun n : ℕ ↦ (-1 : ℝ) ^ (n + 1) * (y ^ 2 + ((n : ℝ) + 1) ^ 2)⁻¹)
+      (Real.pi / (2 * y * Real.sinh (Real.pi * y)) - 1 / (2 * y ^ 2)) := by
+    rw [← Complex.hasSum_ofReal]
+    convert h using 1
+    · funext n
+      have hn : (y : ℂ) ^ 2 + (n + 1) ^ 2 ≠ 0 := by
+        exact_mod_cast (by positivity : y ^ 2 + ((n : ℝ) + 1) ^ 2 ≠ 0)
+      have hsq : (y * Complex.I + (n + 1)) * (y * Complex.I - (n + 1)) =
+          -((y : ℂ) ^ 2 + (n + 1) ^ 2) := by linear_combination (y : ℂ) ^ 2 * Complex.I_sq
+      rw [cotTerm_identity hz, hsq]
+      push_cast
+      field_simp
+    · have hs' : (Complex.sinh (Real.pi * y) : ℂ) ≠ 0 := by exact_mod_cast hs
+      have hy' : (y : ℂ) ≠ 0 := by exact_mod_cast hy
+      rw [← mul_assoc, Complex.sin_mul_I]
+      push_cast
+      field_simp
+      linear_combination (y * Real.pi - Complex.sinh (Real.pi * y)) * Complex.I_sq
+  convert HasSum.of_add_one_of_neg_add_one
+    (f := fun n : ℤ ↦ (-1 : ℝ) ^ n * (y ^ 2 + (n : ℝ) ^ 2)⁻¹)
+    (hnat.congr_fun fun n ↦ ?_) (hnat.congr_fun fun n ↦ ?_) using 1
+  · simp only [zpow_zero, Int.cast_zero]
+    field_simp
+    ring
+  · norm_cast
+  · rw [zpow_neg, ← inv_zpow, inv_neg_one, Int.cast_neg, neg_sq]
+    norm_cast
 
 end
 
