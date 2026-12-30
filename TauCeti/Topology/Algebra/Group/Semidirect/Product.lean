@@ -269,6 +269,14 @@ theorem continuous_action [ContinuousMul (N ⋊[φ] G)] :
   intro p
   simp
 
+/-- If the multiplication of a semidirect product is separately continuous, then the orbit map
+`g ↦ φ g n` of every element `n` of the normal factor is continuous. -/
+theorem continuous_action_const [SeparatelyContinuousMul (N ⋊[φ] G)] (n : N) :
+    Continuous fun g : G ↦ φ g n :=
+  (continuous_left.comp ((continuous_mul_const (inl n : N ⋊[φ] G)).comp continuous_inr)).congr
+    fun g ↦ by rw [Function.comp_apply, Function.comp_apply, mul_left, left_inr, right_inr,
+      left_inl, one_mul]
+
 /-- With continuous multiplication on both factors, multiplication on the semidirect product
 is continuous exactly when the action is jointly continuous. -/
 theorem continuousMul_iff [ContinuousMul N] [ContinuousMul G] :

@@ -18,6 +18,7 @@ import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Eigenspace.Zero
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
@@ -77,6 +78,8 @@ the inverse of an invertible matrix.
   `Matrix.isRoot_charpoly_iff_exists_vecMul_eq_smul`: over a domain, `μ` is a root of the
   characteristic polynomial of `A` if and only if `A *ᵥ v = μ • v`, respectively
   `v ᵥ* A = μ • v`, for some nonzero vector `v`.
+* `Matrix.exists_mulVec_eq_smul_iff_fin_two`: over a domain, a `2 × 2` matrix `A` has a nonzero
+  eigenvector for `μ` if and only if `μ ^ 2 - (trace A) μ + det A = 0`.
 * `Matrix.exists_vecMul_eq_smul_of_rootMultiplicity_eq_one`: a simple root of the characteristic
   polynomial has a left eigenvector that is an eigenvector of every matrix in the commutant.
 * `Matrix.dotProduct_ne_zero_of_rootMultiplicity_eq_one`: if `μ` is a simple eigenvalue of `A`,
@@ -257,6 +260,13 @@ theorem isRoot_charpoly_iff_exists_mulVec_eq_smul {A : Matrix n n R} {μ : R} :
     A.charpoly.IsRoot μ ↔ ∃ v ≠ 0, A *ᵥ v = μ • v := by
   rw [Polynomial.IsRoot.def, eval_charpoly, ← exists_mulVec_eq_zero_iff]
   simp [sub_mulVec, sub_eq_zero, eq_comm]
+
+/-- Over a domain, `μ` is an eigenvalue of a `2 × 2` matrix `A`, with a nonzero eigenvector,
+exactly when `μ ^ 2 - (trace A) μ + det A = 0`. -/
+theorem exists_mulVec_eq_smul_iff_fin_two {A : Matrix (Fin 2) (Fin 2) R} {μ : R} :
+    (∃ v ≠ 0, A *ᵥ v = μ • v) ↔ μ ^ 2 - A.trace * μ + A.det = 0 := by
+  rw [← isRoot_charpoly_iff_exists_mulVec_eq_smul, Polynomial.IsRoot.def, charpoly_fin_two]
+  simp
 
 /-- Over a domain, `μ` is a root of the characteristic polynomial of `A` exactly when `A` has a
 nonzero left eigenvector for `μ`. -/
