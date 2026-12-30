@@ -46,8 +46,7 @@ theorem measurable_spectralMeasure_sampleCovariance [Fintype p] [DecidableEq p] 
   measurable_spectralMeasure.comp
     (measurable_sampleCovariance.subtype_mk (h := fun X ↦ isHermitian_sampleCovariance X))
 
-/-- The companion of the sample covariance is an entrywise measurable function of the data
-matrix. -/
+/-- The companion of the sample covariance is a measurable function of the data matrix. -/
 @[fun_prop]
 theorem measurable_sampleCovarianceCompanion [Fintype p] :
     Measurable (sampleCovarianceCompanion : Matrix p n 𝕜 → Matrix n n 𝕜) := by

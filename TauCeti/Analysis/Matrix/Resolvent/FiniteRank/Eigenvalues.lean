@@ -64,10 +64,10 @@ namespace Matrix.IsHermitian
 
 variable {𝕜 n m : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n] [Fintype m] {A : Matrix n n 𝕜}
 
-/-- **Many eigenvalues beyond a point.** Let `A` and `A + U Θ Uᴴ` be Hermitian, let the real number
-`x` be no eigenvalue of `A`, and let `M = Uᴴ (A - x)⁻¹ U`. If `aᴴ (M + M Θ M) a` has positive real
-part for every nonzero vector `a` supported on `I`, then `A + U Θ Uᴴ` has at least `#I` eigenvalues
-greater than `x`. -/
+/-- **Many eigenvalues beyond a point.** Let `A` and `A + U Θ Uᴴ` be Hermitian, let the real `x` be
+no eigenvalue of `A`, and let `M = Uᴴ (A - x)⁻¹ U`. If `aᴴ (M + M Θ M) a` has positive real part for
+every nonzero vector `a` supported on `I`, then at least `#I` eigenvalues of `A + U Θ Uᴴ` exceed
+`x`. -/
 theorem card_le_card_lt_eigenvalues₀_add_mul_mul_conjTranspose (hA : A.IsHermitian) {x : ℝ}
     (hx : (x : 𝕜) ∉ spectrum 𝕜 A) (U : Matrix n m 𝕜) (Θ : Matrix m m 𝕜) (I : Finset m)
     (h : ∀ a : m → 𝕜, (∀ i ∉ I, a i = 0) → a ≠ 0 →
@@ -292,8 +292,7 @@ theorem eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent {ρ : m → �
     (hx : ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < x)
     (hiso : Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * U k) l (𝓝 ((σ : 𝕜) • 1)))
     (hneg : ∀ i, x < ρ i → 1 + θ i * σ < 0) (hpos : ∀ i, ρ i < x → 0 < 1 + θ i * σ)
-    (hρ : ∀ i, ρ i ≠ x) :
-    ∀ᶠ k in l, #{j | x < (hB k).eigenvalues₀ j} = #{i | x < ρ i} := by
+    (hρ : ∀ i, ρ i ≠ x) : ∀ᶠ k in l, #{j | x < (hB k).eigenvalues₀ j} = #{i | x < ρ i} := by
   have hle (i : m) (h : 1 + θ i * σ ≤ 0) : x < ρ i :=
     lt_of_not_ge fun hle ↦ (hpos i (hle.lt_of_ne (hρ i))).not_ge h
   filter_upwards [eventually_card_le_card_lt_eigenvalues₀_of_tendsto_resolvent hH hB hx hiso,
@@ -348,8 +347,7 @@ theorem eventually_forall_eigenvalues_notMem_of_tendsto_resolvent {K : Set ℝ} 
     eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent hH hB (hb _ hby₁) (hiso _ hby₁)
       (hneg · _ hby₁) (hpos · _ hby₁) hρy₁,
     eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent hH hB (hb _ hby₂) (hiso _ hby₂)
-      (hneg · _ hby₂) (hpos · _ hby₂) hρy₂]
-    with k hk₁ hk₂ j hj
+      (hneg · _ hby₂) (hpos · _ hby₂) hρy₂] with k hk₁ hk₂ j hj
   have heq := eq_of_subset_of_card_le (monotone_filter_right univ
     fun j _ (h : x + ε < (hB k).eigenvalues₀ j) ↦ hlt.trans h) (by rw [hk₁, hk₂, hρ])
   exact hj.2.not_gt (by simpa using heq.ge ((mem_filter_univ j).2 hj.1))
@@ -365,8 +363,7 @@ is the number of columns of `U k`. Then the eigenvalue `μ k` with index `r` of 
 decreasing order, tends to `c`. Here `μ k` need only be this eigenvalue eventually, so some of the
 matrices may have size at most `r`. -/
 theorem tendsto_eigenvalues₀_of_tendsto_resolvent {c : ℝ} (hc : b ≤ c) {r : ℕ}
-    (hbulk : c = b → ∀ y, y < b →
-      ∀ᶠ k in l, r + Fintype.card m < #{j | y < (hH k).eigenvalues₀ j})
+    (hbulk : c = b → ∀ y, y < b → ∀ᶠ k in l, r + Fintype.card m < #{j | y < (hH k).eigenvalues₀ j})
     (hr : #{i | c < ρ i} ≤ r) (hr' : b < c → r < #{i | c ≤ ρ i}) {μ : κ → ℝ}
     (hμ : ∀ᶠ k in l, ∃ h : r < Fintype.card (ι k), (hB k).eigenvalues₀ ⟨r, h⟩ = μ k) :
     Tendsto μ l (𝓝 c) := by
@@ -406,15 +403,12 @@ eventually more than `i + r` eigenvalues of `H k` are greater than `y`. -/
 theorem tendsto_eigenvalues₀_of_tendsto_resolvent_of_antitone {r : ℕ}
     {U : ∀ k, Matrix (ι k) (Fin r) 𝕜} {θ ρ : Fin r → ℝ}
     (hB : ∀ k, (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ).IsHermitian)
-    (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y)
-    (hiso : ∀ x : ℝ, b < x →
+    (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y) (hiso : ∀ x : ℝ, b < x →
       Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * U k) l (𝓝 ((s x : 𝕜) • 1)))
     (hneg : ∀ i x, b < x → x < ρ i → 1 + θ i * s x < 0)
-    (hpos : ∀ i x, b < x → ρ i < x → 0 < 1 + θ i * s x)
-    (hρ : Antitone ρ) {i : Fin r} (hi : b ≤ ρ i)
+    (hpos : ∀ i x, b < x → ρ i < x → 0 < 1 + θ i * s x) (hρ : Antitone ρ) {i : Fin r} (hi : b ≤ ρ i)
     (hbulk : ρ i = b → ∀ y, y < b → ∀ᶠ k in l, i + r < #{j | y < (hH k).eigenvalues₀ j})
-    {μ : κ → ℝ}
-    (hμ : ∀ᶠ k in l, ∃ h : i < Fintype.card (ι k), (hB k).eigenvalues₀ ⟨i, h⟩ = μ k) :
+    {μ : κ → ℝ} (hμ : ∀ᶠ k in l, ∃ h : i < Fintype.card (ι k), (hB k).eigenvalues₀ ⟨i, h⟩ = μ k) :
     Tendsto μ l (𝓝 (ρ i)) :=
   tendsto_eigenvalues₀_of_tendsto_resolvent hH hB hb hiso hneg hpos hi
     (by simpa only [Fintype.card_fin] using hbulk)

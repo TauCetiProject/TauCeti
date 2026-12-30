@@ -134,8 +134,7 @@ theorem ae_forall_tendsto_star_dotProduct_inv_sampleCovarianceCompanion_sub_smul
     (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (h4 : MemLp id 4 ν) (hy : 0 < y)
     (hq : Tendsto (fun n ↦ (q n : ℝ) / n) atTop (𝓝 y)) {v : ∀ n, Fin n → Ω → ℂ} {σ : ℝ}
     (hvind : ∀ n, iIndepFun (v n) P) (hvsub : ∀ n j, IsSubgaussianVector (v n j) K P)
-    (hvσ : ∀ n j, ∫ ω, ‖v n j ω‖ ^ 2 ∂P = σ)
-    (hxv : ∀ n, IndepFun (fun ω ↦ sampleCovarianceCompanion
+    (hvσ : ∀ n j, ∫ ω, ‖v n j ω‖ ^ 2 ∂P = σ) (hxv : ∀ n, IndepFun (fun ω ↦ sampleCovarianceCompanion
       (Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i, j) ω)) (fun ω j ↦ v n j ω) P) :
     ∀ᵐ ω ∂P, ∀ t : ℝ, (1 + √(y : ℝ)) ^ 2 < t → Tendsto (fun n : ℕ ↦
       star (fun j ↦ (((√n)⁻¹ : ℝ) : ℂ) * v n j ω) ⬝ᵥ

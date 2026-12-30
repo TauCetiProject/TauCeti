@@ -163,8 +163,7 @@ private theorem tendsto_conjTranspose_mul_cfc_indicator_one_mul (hδ : 0 < δ)
       |(hB k).eigenvalues j - ρ₀| ≤ ε) :
     Tendsto (fun k ↦ (U k)ᴴ * cfc (Ω.indicator 1)
       (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ) * U k) l
-      (𝓝 (diagonal fun i ↦
-        if 1 + θ i * s ρ₀ = 0 then (((θ i ^ 2 * s')⁻¹ : ℝ) : 𝕜) else 0)) := by
+      (𝓝 (diagonal fun i ↦ if 1 + θ i * s ρ₀ = 0 then (((θ i ^ 2 * s')⁻¹ : ℝ) : 𝕜) else 0)) := by
   set D := √(Fintype.card m * C)
   have hUD : ∀ᶠ k in l, ‖U k‖ ≤ D := hU.mono fun k ↦ l2_opNorm_le_sqrt_card_mul
   obtain ⟨g, hg, hgΩ⟩ := Metric.mem_nhds_iff.1 hΩ
@@ -224,8 +223,7 @@ theorem tendsto_conjTranspose_mul_cfc_indicator_mul_of_forall_eventually_abs_le 
     (hev : ∀ ε, 0 < ε → ∀ᶠ k in l, ∀ j, (hB k).eigenvalues j ∈ Ω →
       |(hB k).eigenvalues j - ρ₀| ≤ ε) {f : ℝ → ℝ} (hf : ContinuousAt f ρ₀) :
     Tendsto (fun k ↦ (U k)ᴴ * cfc (Ω.indicator f)
-      (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ) * U k) l
-      (𝓝 (diagonal fun i ↦
+      (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ) * U k) l (𝓝 (diagonal fun i ↦
         if 1 + θ i * s ρ₀ = 0 then ((f ρ₀ / (θ i ^ 2 * s') : ℝ) : 𝕜) else 0)) := by
   set D := √(Fintype.card m * C)
   have hUD : ∀ᶠ k in l, ‖U k‖ ≤ D := hU.mono fun k ↦ l2_opNorm_le_sqrt_card_mul
@@ -262,8 +260,7 @@ Let `s` have derivative `s'` at `ρ₀ > b`, and let `Ω` be a compact neighbour
 `f ρ₀ / (θ i ^ 2 * s')` at the indices `i` with `ρ i = ρ₀`, and `0` at the others. For `f = 1` the
 middle factor is the spectral projector on `Ω`. -/
 theorem tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent {ρ : m → ℝ}
-    (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y)
-    (hiso : ∀ x : ℝ, b < x →
+    (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y) (hiso : ∀ x : ℝ, b < x →
       Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * U k) l (𝓝 ((s x : 𝕜) • 1)))
     (hneg : ∀ i x, b < x → x < ρ i → 1 + θ i * s x < 0)
     (hpos : ∀ i x, b < x → ρ i < x → 0 < 1 + θ i * s x) (hs : HasDerivAt s s' ρ₀) {Ω : Set ℝ}
@@ -283,8 +280,7 @@ theorem tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent {ρ : m
       · exact absurd h (hneg i ρ₀ hρ₀ hlt).ne
     · have hc : ContinuousAt (fun x ↦ 1 + θ i * s x) ρ₀ :=
         (hs.continuousAt.const_mul (θ i)).const_add 1
-      exact le_antisymm
-        (le_of_tendsto (hc.tendsto.mono_left nhdsWithin_le_nhds) (mem_of_superset
+      exact le_antisymm (le_of_tendsto (hc.tendsto.mono_left nhdsWithin_le_nhds) (mem_of_superset
           (Ioo_mem_nhdsLT hρ₀) fun x hx ↦ (hneg i x hx.1 (hx.2.trans_eq h.symm)).le))
         (ge_of_tendsto (hc.tendsto.mono_left nhdsWithin_le_nhds) (mem_of_superset (Ioo_mem_nhdsGT
           (lt_add_one ρ₀)) fun x hx ↦ (hpos i x (hρ₀.trans hx.1) (h.trans_lt hx.1)).le))

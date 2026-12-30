@@ -210,8 +210,7 @@ theorem one_add_mul_marchenkoPasturCompanion_neg_iff {ℓ : ℝ} (hx : (1 + √(
     · exact absurd (heq.1 h).2 hlt.ne
     · rcases hpos.1 h with h' | h' <;> linarith
 
-/-- The outlier location `ℓ (1 + y / (ℓ - 1))` is strictly increasing in the spike `ℓ` above the
-threshold `1 + √y`. -/
+/-- The outlier location `ℓ (1 + y / (ℓ - 1))` is strictly increasing in the spike `ℓ > 1 + √y`. -/
 theorem _root_.NNReal.strictMonoOn_mul_one_add_div_sub_one (y : ℝ≥0) :
     StrictMonoOn (fun ℓ : ℝ ↦ ℓ * (1 + y / (ℓ - 1))) (Set.Ioi (1 + √(y : ℝ))) := by
   intro ℓ hℓ ℓ' _ h
@@ -230,19 +229,16 @@ def marchenkoPasturSpikeLimit (y : ℝ≥0) (ℓ : ℝ) : ℝ :=
 
 /-- The defining formula of `marchenkoPasturSpikeLimit`. -/
 theorem marchenkoPasturSpikeLimit_def (y : ℝ≥0) (ℓ : ℝ) : marchenkoPasturSpikeLimit y ℓ =
-    if 1 + √(y : ℝ) < ℓ then ℓ * (1 + y / (ℓ - 1)) else (1 + √(y : ℝ)) ^ 2 :=
-  (rfl)
+    if 1 + √(y : ℝ) < ℓ then ℓ * (1 + y / (ℓ - 1)) else (1 + √(y : ℝ)) ^ 2 := (rfl)
 
 /-- Above the threshold, the limit of the sample eigenvalue is the outlier location. -/
 theorem marchenkoPasturSpikeLimit_of_lt {ℓ : ℝ} (hℓ : 1 + √(y : ℝ) < ℓ) :
-    marchenkoPasturSpikeLimit y ℓ = ℓ * (1 + y / (ℓ - 1)) :=
-  ite_eq_left hℓ
+    marchenkoPasturSpikeLimit y ℓ = ℓ * (1 + y / (ℓ - 1)) := ite_eq_left hℓ
 
 /-- At or below the threshold, the limit of the sample eigenvalue is the upper edge of `MP_y`. -/
 @[simp]
 theorem marchenkoPasturSpikeLimit_of_le {ℓ : ℝ} (hℓ : ℓ ≤ 1 + √(y : ℝ)) :
-    marchenkoPasturSpikeLimit y ℓ = (1 + √(y : ℝ)) ^ 2 :=
-  ite_eq_right hℓ.not_gt
+    marchenkoPasturSpikeLimit y ℓ = (1 + √(y : ℝ)) ^ 2 := ite_eq_right hℓ.not_gt
 
 /-- A negative spike has the same limit as the spike `0`. -/
 @[simp]
@@ -262,8 +258,7 @@ theorem one_add_sqrt_sq_le_marchenkoPasturSpikeLimit (y : ℝ≥0) (ℓ : ℝ) :
       (marchenkoPasturSpikeLimit_of_lt h).symm
   · exact (marchenkoPasturSpikeLimit_of_le h).ge
 
-/-- The limit of the sample eigenvalue of a spike `ℓ` lies above the upper edge of `MP_y` exactly
-when `ℓ > 1 + √y`. -/
+/-- The limit for the spike `ℓ` lies above the upper edge of `MP_y` exactly when `ℓ > 1 + √y`. -/
 @[simp]
 theorem one_add_sqrt_sq_lt_marchenkoPasturSpikeLimit_iff {ℓ : ℝ} :
     (1 + √(y : ℝ)) ^ 2 < marchenkoPasturSpikeLimit y ℓ ↔ 1 + √(y : ℝ) < ℓ := by

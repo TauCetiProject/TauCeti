@@ -147,7 +147,6 @@ private lemma exists_eigenvector_spikedCorner (hℓ : 0 ≤ ℓ) (a : ℕ × ℕ
   subst hq
   obtain ⟨f, hf, hf₁, hXf⟩ :=
     exists_companion_eigenvector_of_sampleCovariance_mulVec_eq_smul _ hμ he he₁
-  rw [← sampleCovarianceCompanion_def] at hf
   refine ⟨f, companion_spikedCorner hℓ a r n ▸ hf, hf₁, ?_⟩
   have hn : 0 < (n : ℝ) := by
     rcases Nat.eq_zero_or_pos n with rfl | hn

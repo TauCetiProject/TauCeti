@@ -21,8 +21,7 @@ For a real random matrix `A` it gives the second moment `∑ⱼ xⱼ² E[Aᵢⱼ
 
 * `TauCeti.integral_norm_sum_star_mul_sq_of_pairwise_indepFun`: the second moment of a linear form
   in the conjugates of real or complex variables.
-* `TauCeti.integral_sq_sum_mul_of_pairwise_indepFun`: the second moment of a linear form in real
-  variables.
+* `TauCeti.integral_sq_sum_mul_of_pairwise_indepFun`: the second moment of a real linear form.
 * `TauCeti.integral_matrix_dotProduct_sq_of_pairwise_indepFun`: the second moment of a linear form
   of a row of a real random matrix.
 -/

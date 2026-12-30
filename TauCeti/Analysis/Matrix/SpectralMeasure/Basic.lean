@@ -221,8 +221,7 @@ open Finset in
 /-- The mass that the spectral measure gives to a measurable set is the proportion of sorted
 eigenvalues in the set, counted with multiplicity. -/
 theorem IsHermitian.spectralMeasure_real_apply {A : Matrix n n 𝕜} (hA : A.IsHermitian) {s : Set ℝ}
-    [DecidablePred (· ∈ s)] (hs : MeasurableSet s) :
-    (A.spectralMeasure hA : Measure ℝ).real s =
+    [DecidablePred (· ∈ s)] (hs : MeasurableSet s) : (A.spectralMeasure hA : Measure ℝ).real s =
       (#{i | hA.eigenvalues₀ i ∈ s} : ℝ) / Fintype.card n := by
   rw [Measure.real, spectralMeasure_eq_empiricalMeasureOfFintype_eigenvalues₀,
     empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure,

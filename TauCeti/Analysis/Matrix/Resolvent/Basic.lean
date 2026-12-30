@@ -292,8 +292,7 @@ theorem notMem_spectrum_of_forall_eigenvalues_lt {μ : ℝ} (hμA : ∀ j, hA.ei
   rintro ⟨j, rfl⟩
   exact lt_irrefl _ (hμA j)
 
-/-- A real number above every eigenvalue of a Hermitian matrix lies outside its spectrum over the
-base field. -/
+/-- A real number above every eigenvalue of a Hermitian matrix lies outside its `𝕜`-spectrum. -/
 theorem ofReal_notMem_spectrum_of_forall_eigenvalues_lt {μ : ℝ}
     (hμA : ∀ j, hA.eigenvalues j < μ) : (μ : 𝕜) ∉ spectrum 𝕜 A := by
   rw [← RCLike.algebraMap_eq_ofReal, spectrum.algebraMap_mem_iff]

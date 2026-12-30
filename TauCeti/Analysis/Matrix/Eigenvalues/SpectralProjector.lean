@@ -151,8 +151,7 @@ theorem cfc_indicator_eq_vecMulVec_of_mulVec_eq_smul (hA : A.IsHermitian) {Ω : 
 /-! ### Functions cut off outside a set of eigenvalues -/
 
 open scoped Matrix.Norms.L2Operator in
-/-- A bound for a function at the eigenvalues in `Ω` bounds the norm of the corresponding part of
-the functional calculus. -/
+/-- A bound for `f` at the eigenvalues in `Ω` bounds the norm of `cfc (Ω.indicator f) A`. -/
 theorem l2_opNorm_cfc_indicator_le (hA : A.IsHermitian) {Ω : Set ℝ} {f : ℝ → ℝ} {c : ℝ}
     (hc : 0 ≤ c) (h : ∀ j, hA.eigenvalues j ∈ Ω → |f (hA.eigenvalues j)| ≤ c) :
     ‖cfc (Ω.indicator f) A‖ ≤ c := by
@@ -180,11 +179,9 @@ theorem sub_smul_one_mul_cfc_indicator_one (hA : A.IsHermitian) (Ω : Set ℝ) (
   rw [← hA.cfc_indicator_one_mul_sub_smul_one Ω ρ, hA.sub_smul_one_eq_cfc]
   exact cfc_commute_cfc _ _ A
 
-/-- The complementary spectral projector is a multiple of the shift of the matrix by a point `ρ` of
-`Ω`. -/
+/-- For `ρ ∈ Ω` the complementary spectral projector is a multiple of the shift `A - ρ`. -/
 theorem one_sub_cfc_indicator_one (hA : A.IsHermitian) {Ω : Set ℝ} {ρ : ℝ} (hρ : ρ ∈ Ω) :
-    1 - cfc (Ω.indicator 1) A =
-      cfc (Ωᶜ.indicator fun x ↦ (x - ρ)⁻¹) A * (A - (ρ : 𝕜) • 1) := by
+    1 - cfc (Ω.indicator 1) A = cfc (Ωᶜ.indicator fun x ↦ (x - ρ)⁻¹) A * (A - (ρ : 𝕜) • 1) := by
   have hc (f : ℝ → ℝ) : ContinuousOn f (spectrum ℝ A) := A.finite_real_spectrum.continuousOn f
   have h := TauCeti.cfc_sub_algebraMap_eq_mul (Ωᶜ.indicator 1) A ρ (hc _) hA.isSelfAdjoint
   rw [Set.indicator_of_notMem (Set.notMem_compl_iff.2 hρ), map_zero, sub_zero,
@@ -244,12 +241,10 @@ theorem Matrix.exists_mem_nhds_eventually_cfc_indicator_eq_vecMulVec {𝕜 κ : 
   refine ⟨_, hO, isCompact_closedBall _ _, hOb, hOj, fun e he he₁ ↦ ?_⟩
   have hout (i : ℕ) (hij : i = j - 1 ∨ i = j ∨ i = j + 1) : ∀ᶠ k in l, i ≠ j →
       (if h : i < Fintype.card (ι k) then (hS k).eigenvalues₀ ⟨i, h⟩ else 0) ∉
-        Metric.closedBall (lam j) δ :=
-    eventually_imp_distrib_left.2 fun hi ↦
+        Metric.closedBall (lam j) δ := eventually_imp_distrib_left.2 fun hi ↦
       (hlam i hij).eventually (Metric.isClosed_closedBall.isOpen_compl.mem_nhds (mt (hOj i) hi))
   filter_upwards [hout (j - 1) (.inl rfl), hout (j + 1) (.inr (.inr rfl)),
-    (hlam j (.inr (.inl rfl))).eventually hO, he, he₁]
-    with k h₁ h₂ hjO ⟨hjk, hek⟩ hek₁
+    (hlam j (.inr (.inl rfl))).eventually hO, he, he₁] with k h₁ h₂ hjO ⟨hjk, hek⟩ hek₁
   rw [dite_eq_left hjk] at hjO
   refine (hS k).cfc_indicator_eq_vecMulVec_of_mulVec_eq_smul hek₁ hek hjO ?_
   refine (hS k).card_eigenvalues_mem_le_one (O := Metric.closedBall (lam j) δ) (j := ⟨j, hjk⟩) ?_

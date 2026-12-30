@@ -91,9 +91,8 @@ theorem eigenvalues₀_sampleCovariance_eq_div_mul_eigenvalues₀_sampleCovarian
     toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.singularValues_adjoint, hij]
   field_simp
 
-/-- The `i`-th largest eigenvalue of the sample covariance `X Xᴴ / N` is the `i`-th largest
-eigenvalue of its companion `Xᴴ X / N` if `i` is less than the sample size `N`, and `0`
-otherwise. -/
+/-- The `i`-th largest eigenvalue of the sample covariance `X Xᴴ / N` is that of its companion
+`Xᴴ X / N` if `i` is less than the sample size `N`, and `0` otherwise. -/
 theorem eigenvalues₀_sampleCovariance_eq_dite (X : Matrix m n 𝕜) (i : Fin (Fintype.card m)) :
     (isHermitian_sampleCovariance X).eigenvalues₀ i = if hi : (i : ℕ) < Fintype.card n then
       (isHermitian_sampleCovarianceCompanion X).eigenvalues₀ ⟨i, hi⟩ else 0 := by
@@ -104,8 +103,7 @@ theorem eigenvalues₀_sampleCovariance_eq_dite (X : Matrix m n 𝕜) (i : Fin (
       (sampleCovarianceCompanion_eq_conjTranspose_mul_self_inv_sqrt_smul X)
       (isHermitian_sampleCovarianceCompanion X) (isHermitian_conjTranspose_mul_self _)]
 
-/-- The sample covariance has at most as many eigenvalues above a nonnegative level as its
-companion. -/
+/-- The sample covariance has at most as many eigenvalues above a level `t ≥ 0` as its companion. -/
 theorem card_lt_eigenvalues₀_sampleCovariance_le (X : Matrix m n 𝕜) {t : ℝ} (ht : 0 ≤ t) :
     #{i | t < (isHermitian_sampleCovariance X).eigenvalues₀ i} ≤
       #{j | t < (isHermitian_sampleCovarianceCompanion X).eigenvalues₀ j} := by

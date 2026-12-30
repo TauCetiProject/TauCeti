@@ -103,8 +103,7 @@ theorem measureReal_norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_smul_trace_
   ext ω
   exact iff_of_eq (congrArg (fun w : ℂ ↦ t < ‖w‖) (hform ω).symm)
 
-/-- The exponent in the concentration bound for the normalized quadratic form is linear in the
-number of coordinates. -/
+/-- The exponent in the concentration bound is linear in the number of coordinates. -/
 private lemma min_div_eq_natCast_mul (n : ℕ) (t L η : ℝ) :
     min (t ^ 2 / (L ^ 2 * ((1 / n : ℝ) ^ 2 * n * η⁻¹ ^ 2))) (t / (L * (|(1 / n : ℝ)| * η⁻¹))) =
       n * min (t ^ 2 * η ^ 2 / L ^ 2) (t * η / L) := by

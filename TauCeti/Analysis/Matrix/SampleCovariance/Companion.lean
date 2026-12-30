@@ -23,9 +23,11 @@ the companion of the other rows, whose size does not depend on the number of row
 
 ## Main definitions and results
 
-* `Matrix.sampleCovarianceCompanion`: the companion `Xᴴ X / N` of the sample covariance of a data
-  matrix `X` with `N` columns.
+* `Matrix.sampleCovarianceCompanion`: the companion `C = Xᴴ X / N` of the sample covariance `S`.
 * `Matrix.posSemidef_sampleCovarianceCompanion`: the companion is positive semidefinite.
+* `Matrix.sampleCovariance_mul_self_eq_mul_sampleCovarianceCompanion`: the identity `S X = X C`.
+* `Matrix.exists_companion_eigenvector_of_sampleCovariance_mulVec_eq_smul`: a unit eigenvector `e`
+  of `S` for an eigenvalue `μ > 0` gives a unit eigenvector `f` of `C` with `X f = √(N μ) e`.
 * `Matrix.cfc_indicator_sampleCovariance`: the spectral projector of the sample covariance on a set
   of nonzero reals in terms of the functional calculus of its companion.
 -/
@@ -48,8 +50,7 @@ theorem sampleCovarianceCompanion_def (X : Matrix m n 𝕜) :
 /-- The entries of the companion. -/
 @[simp]
 theorem sampleCovarianceCompanion_apply (X : Matrix m n 𝕜) (j k : n) :
-    sampleCovarianceCompanion X j k =
-      (1 / (Fintype.card n : ℝ)) • ∑ i, star (X i j) * X i k := by
+    sampleCovarianceCompanion X j k = (1 / (Fintype.card n : ℝ)) • ∑ i, star (X i j) * X i k := by
   simp only [sampleCovarianceCompanion_def, Matrix.smul_apply, Matrix.mul_apply,
     conjTranspose_apply]
 
@@ -66,6 +67,42 @@ theorem isHermitian_sampleCovarianceCompanion (X : Matrix m n 𝕜) :
   rw [sampleCovarianceCompanion_def]
   exact (isHermitian_conjTranspose_mul_self X).smul (.all _)
 
+/-- The data matrix intertwines the sample covariance `S` and its companion `C`: `S X = X C`. -/
+theorem sampleCovariance_mul_self_eq_mul_sampleCovarianceCompanion (X : Matrix m n 𝕜) :
+    sampleCovariance X * X = X * sampleCovarianceCompanion X := by
+  rw [sampleCovariance_def, sampleCovarianceCompanion_def, Matrix.smul_mul, Matrix.mul_smul,
+    Matrix.mul_assoc]
+
+/-- **Companion eigenvectors.** If `e` is a unit eigenvector of the sample covariance of `X` for an
+eigenvalue `μ > 0`, then its companion has a unit eigenvector `f` for `μ` with `X f = √(N μ) e`,
+where `N` is the number of columns, namely `f = Xᴴ e / √(N μ)`. -/
+theorem exists_companion_eigenvector_of_sampleCovariance_mulVec_eq_smul (X : Matrix m n 𝕜)
+    {e : m → 𝕜} {μ : ℝ} (hμ : 0 < μ) (he : sampleCovariance X *ᵥ e = (μ : 𝕜) • e)
+    (he₁ : star e ⬝ᵥ e = 1) :
+    ∃ f : n → 𝕜, sampleCovarianceCompanion X *ᵥ f = (μ : 𝕜) • f ∧
+      star f ⬝ᵥ f = 1 ∧ X *ᵥ f = ((√(Fintype.card n * μ) : ℝ) : 𝕜) • e := by
+  -- The sample is nonempty, since otherwise the covariance vanishes.
+  have hn : (Fintype.card n : ℝ) ≠ 0 := fun hn ↦ by
+    have he₀ : (μ : 𝕜) • e = 0 := by simp [← he, sampleCovariance_def, hn]
+    simp [(smul_eq_zero.1 he₀).resolve_left (RCLike.ofReal_ne_zero.2 hμ.ne')] at he₁
+  set r : ℝ := √(Fintype.card n * μ)
+  have hr : r * r = Fintype.card n * μ := Real.mul_self_sqrt (by positivity)
+  have hr₀ : (r : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.2 (Real.sqrt_pos.2 (by positivity)).ne'
+  have hXe : X *ᵥ Xᴴ *ᵥ e = (r : 𝕜) • (r : 𝕜) • e := by
+    rwa [sampleCovariance_def, smul_mulVec, one_div, inv_smul_eq_iff₀ hn, ← mulVec_mulVec,
+      RCLike.real_smul_eq_coe_smul (K := 𝕜), smul_smul, ← RCLike.ofReal_mul, ← hr,
+      RCLike.ofReal_mul, ← smul_smul] at he
+  have hC := congrArg conjTranspose (sampleCovariance_mul_self_eq_mul_sampleCovarianceCompanion X)
+  rw [conjTranspose_mul, conjTranspose_mul, (isHermitian_sampleCovariance X).eq,
+    (isHermitian_sampleCovarianceCompanion X).eq] at hC
+  refine ⟨(r : 𝕜)⁻¹ • Xᴴ *ᵥ e, ?_, ?_, ?_⟩
+  · rw [mulVec_smul, mulVec_mulVec, ← hC, ← mulVec_mulVec, he, mulVec_smul, smul_comm]
+  · rw [star_smul, star_mulVec, conjTranspose_conjTranspose, smul_dotProduct, dotProduct_smul,
+      ← dotProduct_mulVec, hXe]
+    simp only [star_inv₀, RCLike.star_def, RCLike.conj_ofReal, dotProduct_smul,
+      inv_smul_smul₀ hr₀, he₁]
+  · rw [mulVec_smul, hXe, inv_smul_smul₀ hr₀]
+
 variable [DecidableEq m] [DecidableEq n]
 
 /-- **The spectral projector of a sample covariance in terms of its companion.** If `0 ∉ Ω`, then
@@ -75,15 +112,13 @@ theorem cfc_indicator_sampleCovariance (X : Matrix m n 𝕜) {Ω : Set ℝ} (hΩ
     cfc (Ω.indicator 1) (sampleCovariance X) = (1 / (Fintype.card n : ℝ)) •
       (X * cfc (Ω.indicator (·⁻¹)) (sampleCovarianceCompanion X) * Xᴴ) := by
   have hS := isHermitian_sampleCovariance X
-  have hSX : sampleCovariance X * X = X * sampleCovarianceCompanion X := by
-    rw [sampleCovariance_def, sampleCovarianceCompanion_def, Matrix.smul_mul, Matrix.mul_smul,
-      Matrix.mul_assoc]
   have hf : (Ω.indicator 1 : ℝ → ℝ) = fun x ↦ Ω.indicator (·⁻¹) x * x := by
     funext x
     by_cases hx : x ∈ Ω
     · simp [hx, ne_of_mem_of_not_mem hx hΩ]
     · simp [hx]
-  rw [hf, ← hS.cfc_mul, ← hS.cfc_mul_eq_mul_cfc (isHermitian_sampleCovarianceCompanion X) hSX,
-    sampleCovariance_def X, Matrix.mul_smul, Matrix.mul_assoc]
+  rw [hf, ← hS.cfc_mul, ← hS.cfc_mul_eq_mul_cfc (isHermitian_sampleCovarianceCompanion X)
+    (sampleCovariance_mul_self_eq_mul_sampleCovarianceCompanion X), sampleCovariance_def X,
+    Matrix.mul_smul, Matrix.mul_assoc]
 
 end Matrix

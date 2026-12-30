@@ -99,8 +99,7 @@ private abbrev spikedCorner {𝕜 : Type*} [RCLike 𝕜] (τ : ℕ → ℝ) (a :
 private abbrev bulkCorner (a : ℕ × ℕ → ℂ) (r s n : ℕ) : Matrix (Fin s) (Fin n) ℂ :=
   Matrix.of fun (i : Fin s) (j : Fin n) ↦ a (i + r, j)
 
-/-- The matrix whose columns are the conjugates of the rows `0, …, r - 1` of `a`, divided by
-`√n`. -/
+/-- The matrix whose columns are the conjugated rows `0, …, r - 1` of `a`, divided by `√n`. -/
 private abbrev spikeRows (a : ℕ × ℕ → ℂ) (r n : ℕ) : Matrix (Fin n) (Fin r) ℂ :=
   Matrix.of fun (j : Fin n) (i : Fin r) ↦ (((√n)⁻¹ : ℝ) : ℂ) * star (a (i, j))
 
@@ -136,8 +135,7 @@ private lemma conjTranspose_spikeRows_mul_mul (a : ℕ × ℕ → ℂ) (r n : �
     Matrix.smul_mul, Matrix.mul_smul, smul_smul, Real.inv_sqrt_mul_inv_sqrt n.cast_nonneg,
     Fintype.card_fin, one_div]
 
-/-- The companion of the spiked data matrix is a finite-rank perturbation of the companion of the
-rows without a spike. -/
+/-- The companion of the spiked data is a finite-rank perturbation of that of the other rows. -/
 private lemma companion_spikedCorner (hτ : ∀ i, r ≤ i → τ i = 1) (a : ℕ × ℕ → ℂ) {p s : ℕ}
     (hp : s + r = p) (n : ℕ) :
     sampleCovarianceCompanion (spikedCorner τ a p n) = spikedCompanion τ a r s n := by
@@ -193,14 +191,12 @@ private structure IsGoodArray (y : ℝ≥0) (p : ℕ → ℕ) (a : ℕ × ℕ �
 /-- The eigenvalues of the companions converge. -/
 private lemma IsGoodArray.tendsto_eigenvalues₀_spikedCompanion (ha : IsGoodArray y p a)
     (hτ : ∀ i, r ≤ i → τ i = 1) (hanti : AntitoneOn (marchenkoPasturSpikeLimit y ∘ τ) (Set.Iio r))
-    (j : ℕ) {μ : ℕ → ℝ}
-    (hμ : ∀ᶠ n in atTop, ∃ h : j < Fintype.card (Fin n),
+    (j : ℕ) {μ : ℕ → ℝ} (hμ : ∀ᶠ n in atTop, ∃ h : j < Fintype.card (Fin n),
       (isHermitian_spikedCompanion τ a r (max (p n - r) 1) n).eigenvalues₀ ⟨j, h⟩ = μ n) :
     Tendsto μ atTop (𝓝 (marchenkoPasturSpikeLimit y (τ j))) := by
   rcases lt_or_ge j r with hj | hj
   · exact tendsto_eigenvalues₀_of_tendsto_resolvent_of_antitone
-      (θ := fun i : Fin r ↦ max (τ i) 0) _ _ (ha.edge r) (ha.iso r)
-      (fun _ _ ht h ↦
+      (θ := fun i : Fin r ↦ max (τ i) 0) _ _ (ha.edge r) (ha.iso r) (fun _ _ ht h ↦
         (one_add_mul_marchenkoPasturCompanion_neg_iff_lt_marchenkoPasturSpikeLimit ht).2
           (h.trans_eq (marchenkoPasturSpikeLimit_max_zero y _).symm))
       (fun _ _ ht h ↦

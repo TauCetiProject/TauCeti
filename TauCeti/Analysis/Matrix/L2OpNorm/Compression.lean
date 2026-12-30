@@ -43,8 +43,7 @@ theorem l2_opNorm_conjTranspose_mul_mul_le {n' m' : Type*} [Fintype n'] [Decidab
     (mul_le_mul_of_nonneg hV hX (norm_nonneg _) ((norm_nonneg _).trans hX))) hW (norm_nonneg _)
     ((norm_nonneg _).trans hW))
 
-/-- A matrix whose columns have squared length at most `C` has norm at most `√(m C)`, where `m` is
-the number of columns. -/
+/-- A matrix with `m` columns of squared length at most `C` has norm at most `√(m C)`. -/
 theorem l2_opNorm_le_sqrt_card_mul {U : Matrix n m 𝕜} {C : ℝ}
     (hU : ∀ i, ∑ a, ‖U a i‖ ^ 2 ≤ C) : ‖U‖ ≤ √(Fintype.card m * C) := by
   refine Real.le_sqrt_of_sq_le ((l2_opNorm_sq_le_sum_sum_norm_sq _).trans ?_)
