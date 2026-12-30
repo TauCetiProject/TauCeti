@@ -66,6 +66,11 @@ theorem toSymbol_restrict (h : R' ≤ R) (a : WeakParameterSymbol n R V W d m) {
   Symbol.ext (funext fun p ↦ by simp [hr])
 
 @[simp]
+theorem eval_restrict (h : R' ≤ R) (a : WeakParameterSymbol n R V W d m) {r : ℂ} (hr : r ∈ R') :
+    (restrict h a).eval r = a.eval r :=
+  Symbol.ext (funext fun p ↦ by simp [hr])
+
+@[simp]
 theorem iteratedDerivSymbol_restrict (h : R' ≤ R) (a : WeakParameterSymbol n R V W d m) (j : ℕ)
     {r : ℂ} (hr : r ∈ R') :
     (restrict h a).iteratedDerivSymbol j hr = a.iteratedDerivSymbol j (h hr) :=
