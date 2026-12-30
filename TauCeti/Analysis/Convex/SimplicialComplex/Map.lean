@@ -173,20 +173,12 @@ theorem vertices_map : (K.map f hf haff).vertices = f '' K.vertices := by
 theorem facets_map [DecidableEq F] :
     (K.map f hf haff).facets = (fun s : Finset E => s.image f) '' K.facets := by
   -- `f` is injective on `|K|`, so it reflects inclusions of faces.
-  have hsub {s₁ s₂ : Finset E} (h₁ : s₁ ∈ K.faces) (h₂ : s₂ ∈ K.faces) :
+  have hsub ⦃s₁ s₂ : Finset E⦄ (h₁ : s₁ ∈ K.faces) (h₂ : s₂ ∈ K.faces) :
       s₁.image f ⊆ s₂.image f ↔ s₁ ⊆ s₂ := by
     rw [← coe_subset, coe_image, coe_image,
       hf.image_subset_image_iff (K.subset_space h₁) (K.subset_space h₂), coe_subset]
-  ext t
-  simp only [mem_facets, faces_map, Set.mem_image]
-  constructor
-  · rintro ⟨⟨s, hs, rfl⟩, hmax⟩
-    exact ⟨s, ⟨hs, fun u hu hsu => hsu.antisymm
-      ((hsub hu hs).1 (hmax _ ⟨u, hu, rfl⟩ (Finset.image_subset_image hsu)).ge)⟩, rfl⟩
-  · rintro ⟨s, ⟨hs, hmax⟩, rfl⟩
-    refine ⟨⟨s, hs, rfl⟩, ?_⟩
-    rintro _ ⟨u, hu, rfl⟩ hsu
-    rw [hmax u hu ((hsub hs hu).1 hsu)]
+  simpa only [facets, faces_map, maximal_iff] using!
+    (image_monotone_setOfPred_maximal_mem (f := fun s : Finset E => s.image f) hsub).symm
 
 /-- The image of `K` has finitely many faces exactly when `K` has, since `f` is injective on
 the vertices of `K`. -/
