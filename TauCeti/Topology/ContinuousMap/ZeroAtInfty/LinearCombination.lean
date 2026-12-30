@@ -102,7 +102,14 @@ linear span of `v` is isomorphic to `c₀`.
   sequence with basis constant at most `B` and terms of norm at least `ε > 0`, that map is
   antilipschitz with constant `2 * B / ε`.
 
+* `ZeroAtInftyContinuousMap.unitBallLinearCombination`: the map from the model space indexed
+  by the discrete closed unit ball of a complete ultrametric module. Over a norm-one ring its
+  closed unit-ball image is the closed unit ball (`image_closedBall_unitBallLinearCombination`).
+  Over a Tate ring it is surjective (`unitBallLinearCombination_surjective`).
+
 ## References
+
+* The model-space surjection in `TauCeti.hasPr_iff_forall_exists_comp_eq_id`, extracted here.
 
 * P. Schneider, *Nonarchimedean Functional Analysis*, Springer, 2002, §10.
 * J.-P. Serre, *Endomorphismes complètement continus des espaces de Banach p-adiques*,
@@ -286,6 +293,66 @@ theorem linearCombination_injective :
   simpa using congr($h (single i (1 : R)))
 
 end Construction
+
+section UnitBall
+
+open Metric
+
+variable [SeminormedRing R] [NormedAddCommGroup M] [Module R M] [IsBoundedSMul R M]
+  [IsUltrametricDist M] [CompleteSpace M] [TopologicalSpace (closedBall (0 : M) 1)]
+  [DiscreteTopology (closedBall (0 : M) 1)]
+
+variable (R M) in
+/-- The linear combination map of the inclusion of the closed unit ball of a complete
+ultrametric module, with the ball given the discrete topology. -/
+noncomputable def unitBallLinearCombination : C₀(closedBall (0 : M) 1, R) →L[R] M :=
+  linearCombination R ⟨fun b ↦ (b : M), memℓp_infty ⟨1, by
+    rintro _ ⟨b, rfl⟩
+    exact mem_closedBall_zero_iff.mp b.property⟩⟩
+
+/-- The map sums the scalar multiples of the vectors in the closed unit ball. -/
+theorem unitBallLinearCombination_apply (a : C₀(closedBall (0 : M) 1, R)) :
+    unitBallLinearCombination R M a = ∑' b, a b • (b : M) :=
+  linearCombination_apply _ _
+
+/-- The coordinate at `b` with coefficient `r` maps to `r • b`. -/
+@[simp]
+theorem unitBallLinearCombination_single [DecidableEq (closedBall (0 : M) 1)]
+    (b : closedBall (0 : M) 1) (r : R) :
+    unitBallLinearCombination R M (single b r) = r • (b : M) :=
+  linearCombination_single _ b r
+
+/-- Over a norm-one ring, the image of the closed unit ball of the model space is the closed
+unit ball of the module. -/
+theorem image_closedBall_unitBallLinearCombination [NormOneClass R] :
+    unitBallLinearCombination R M '' closedBall 0 1 = closedBall 0 1 := by
+  classical
+  refine Set.Subset.antisymm ?_ ?_
+  · rintro _ ⟨a, ha, rfl⟩
+    rw [mem_closedBall_zero_iff] at ha ⊢
+    unfold unitBallLinearCombination
+    refine (norm_linearCombination_apply_le _ a).trans ?_
+    refine (mul_le_mul_of_nonneg_right (lp.norm_le_of_forall_le zero_le_one fun b ↦
+      mem_closedBall_zero_iff.mp b.property) (norm_nonneg a)).trans ?_
+    simpa only [one_mul] using ha
+  · intro y hy
+    refine ⟨single ⟨y, hy⟩ 1, ?_, ?_⟩
+    · rw [mem_closedBall_zero_iff, norm_single, norm_one]
+    · rw [unitBallLinearCombination_single, one_smul]
+
+/-- Over a Tate ring the model-space map is surjective. -/
+theorem unitBallLinearCombination_surjective [TauCeti.NormedRing.IsTate R] :
+    Function.Surjective (unitBallLinearCombination R M) := by
+  classical
+  intro y
+  obtain rfl | hy := eq_or_ne y 0
+  · exact ⟨0, map_zero _⟩
+  obtain ⟨ϖ⟩ := TauCeti.NormedRing.IsTate.nonempty_pseudoUniformizer (R := R)
+  obtain ⟨n, ⟨-, hn⟩, -⟩ := ϖ.existsUnique_norm_zpow_smul_mem_Ioc (norm_ne_zero_iff.2 hy)
+  exact ⟨single ⟨_, mem_closedBall_zero_iff.mpr hn⟩ (((ϖ.unit ^ n)⁻¹ : Rˣ) : R), by
+    simp [unitBallLinearCombination_single, smul_smul]⟩
+
+end UnitBall
 
 /-- Over a nontrivially normed field, the operator norm of `linearCombination K e` for Mathlib's
 operator norm is the supremum of the family. -/
