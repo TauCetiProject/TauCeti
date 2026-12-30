@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.Smooth.Flat
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
@@ -35,6 +36,8 @@ to `K` and to `κ`, are geometrically connected; other fibers of `Spec A → Spe
 * `TauCeti.IntegralModel.SmoothModel`: a smooth affine `O`-model of an affine `K`-group.
 * `TauCeti.IntegralModel.SmoothModel.integralPoints`: the subgroup of `G(K)` of integral points,
   with membership criterion `SmoothModel.mem_integralPoints_iff`.
+* `TauCeti.IntegralModel.SmoothModel.exists_forall_smul_apply_mem_range`: functions on `G` have
+  bounded denominators on the integral points.
 * `TauCeti.IntegralModel.SmoothModel.Hom`: morphisms of models, at most one between two models
   when `O → K` is injective (`SmoothModel.Hom.instSubsingleton`);
   `SmoothModel.Hom.integralPoints_le` compares integral points along a morphism, and
@@ -110,6 +113,21 @@ theorem mem_integralPoints_iff [FaithfulSMul O K] (g : WithConv (H →ₐ[K] K))
         (algebraMap O K).range := by
   simp only [mem_integralPoints_iff_mapDomain, IntegralModel.mem_integralPoints_iff,
     BialgHom.mapDomain_apply_apply, RingHom.mem_rangeS, RingHom.mem_range]
+
+open scoped nonZeroDivisors in
+/-- When `K` is the total ring of fractions of `O`, every function `h` on `G` has bounded
+denominators on the integral points of `𝒢`. -/
+theorem exists_forall_smul_apply_mem_range [IsFractionRing O K] (h : H) :
+    ∃ d ∈ O⁰, ∀ g ∈ 𝒢.integralPoints, d • g h ∈ (algebraMap O K).range := by
+  obtain ⟨⟨a, d, hd⟩, hda⟩ := IsLocalizedModule.surj O⁰ (TensorProduct.mk O K 𝒢.coord 1)
+    (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.inv h)
+  refine ⟨d, hd, fun g hg ↦ ?_⟩
+  obtain ⟨y, hy⟩ := (𝒢.mem_integralPoints_iff g).1 hg a
+  refine ⟨y, hy.trans ?_⟩
+  have hda' : algebraMap O K d • FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.inv h =
+      1 ⊗ₜ[O] a := (algebraMap_smul K d _).trans hda
+  rw [← hda', map_smul, map_smul, FiniteTypeCommHopfAlgCat.toBialgHom_hom_inv_apply,
+    algebraMap_smul]
 
 /-- The homomorphism `𝒢(O) → G(K)`: base change of a point to `K`, followed by the identification
 of the generic fiber of `𝒢` with `G`. Its range is `𝒢.integralPoints`. -/

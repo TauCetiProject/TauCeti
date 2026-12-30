@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.RingTheory.Flat.Equalizer
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Ideal.Maps
+public import Mathlib.RingTheory.Localization.Defs
+import TauCeti.LinearAlgebra.TensorProduct.Range
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.RingTheory.Support.BaseChange
 import TauCeti.RingTheory.TensorProduct.Maps
@@ -27,6 +30,11 @@ The submodules `I • M` of a flat module `M` are detected by a single algebra u
 hypothesis, which only concerns `I`: it suffices that `I` is contracted from `S`, that is, that
 `R ⧸ I → S ⧸ I S` is injective. Here `S` need not be flat over `R`.
 
+A flat module `M` is also a submodule of its localization `K ⊗[R] M`, when `K` inverts
+nonzerodivisors of `R`. Membership in it is detected by a single faithfully flat algebra `S`: an
+element of `K ⊗[R] M` comes from `M` as soon as it comes from `S ⊗[R] M` in a common extension `L`
+of `S` and `K`. This descends integral structures along extensions of discrete valuation rings.
+
 ## Main results
 
 * `Submodule.mem_of_forall_one_tmul_mem_baseChange`: an element `x` lies in a submodule `p` as soon
@@ -36,6 +44,12 @@ hypothesis, which only concerns `I`: it suffices that `I` is contracted from `S`
 * `Subalgebra.eq_of_forall_baseChange_eq`: equality of subalgebras is detected by the family.
 * `Module.Flat.mem_smul_top_of_one_tmul_mem`: for a flat module `M` and an ideal `I` contracted
   from `S`, an element `x` lies in `I • M` as soon as `1 ⊗ x` lies in `I S • (S ⊗[R] M)`.
+* `Module.Flat.exists_smul_eq_of_tmul_self_eq_smul`: for `p` a prime element or zero, an element `a`
+  of a flat module is divisible by `p` as soon as `a ⊗ a` is.
+* `Module.FaithfullyFlat.exists_one_tmul_eq_of_rTensor_eq`: for a flat module `M`, an element of
+  `K ⊗[R] M` comes from `M` as soon as it comes from `S ⊗[R] M`, for `S` faithfully flat over `R`.
+* `Module.FaithfullyFlat.algebraMap_mem_range_algebraMap_iff`: the case `M = R`, for
+  elements of `K`.
 
 ## References
 
@@ -127,3 +141,74 @@ theorem Module.Flat.mem_smul_top_of_one_tmul_mem {R S M : Type*} [CommRing R] [C
     Module.Flat.rTensor_preserves_injective_linearMap φ hφ <| by simpa [φ, π] using hπ
   rwa [← quotTensorEquivQuotSMul_symm_mk, LinearEquiv.map_eq_zero_iff,
     Submodule.Quotient.mk_eq_zero] at h
+
+/-- If `p` generates a prime ideal of `R` and `M` is flat, then `a` is divisible by `p` as soon as
+`a ⊗ a` is: over the fraction field of `R ⧸ (p)`, the square `a ⊗ a` vanishes only when `a` does. -/
+theorem Module.Flat.exists_smul_eq_of_tmul_self_eq_smul {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] [Module.Flat R M] {p : R} (hp : (Ideal.span {p}).IsPrime) {a : M}
+    {z : M ⊗[R] M} (h : a ⊗ₜ[R] a = p • z) : ∃ b : M, p • b = a := by
+  let F := FractionRing (R ⧸ Ideal.span {p})
+  have hF (r : R) : algebraMap R F r = 0 ↔ r ∈ Ideal.span {p} := by
+    rw [IsScalarTower.algebraMap_apply R (R ⧸ Ideal.span {p}) F,
+      FaithfulSMul.algebraMap_eq_zero_iff, Ideal.Quotient.algebraMap_eq,
+      Ideal.Quotient.eq_zero_iff_mem]
+  have hmap : (Ideal.span {p}).map (algebraMap R F) = ⊥ := by
+    rw [Ideal.map_eq_bot_iff_le_ker]
+    exact fun r ↦ (hF r).2
+  -- Otherwise a functional `f` on `F ⊗ M` with `f (1 ⊗ a) ≠ 0` gives `f (1 ⊗ a) * f (1 ⊗ a) = 0`.
+  have ha : (1 : F) ⊗ₜ[R] a = 0 := by
+    by_contra ha
+    obtain ⟨f, hf⟩ := Module.Projective.exists_dual_ne_zero F ha
+    have h0 : ((1 : F) ⊗ₜ[R] a) ⊗ₜ[F] ((1 : F) ⊗ₜ[R] a) = 0 := by
+      rw [← TensorProduct.AlgebraTensorModule.distribBaseChange_tmul, h, TensorProduct.tmul_smul,
+        ← algebraMap_smul F, (hF p).2 (Ideal.mem_span_singleton_self p), zero_smul, map_zero]
+    have h1 := congrArg (LinearMap.mul' _ _ ∘ₗ _root_.TensorProduct.map f f) h0
+    simp [hf] at h1
+  have := Module.Flat.mem_smul_top_of_one_tmul_mem (S := F) (I := Ideal.span {p}) (x := a)
+    (fun r hr ↦ (hF r).1 (by simpa [hmap] using hr)) (by rw [ha]; exact zero_mem _)
+  rw [Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists] at this
+  exact this.imp fun _ ↦ And.right
+
+/-- **Integrality descends along faithfully flat extensions.** Let `K` be a localization of `R` and
+`S` a faithfully flat `R`-algebra, both mapping to an algebra `L` with `S → L` injective, and let
+`M` be a flat `R`-module. An element `x` of `K ⊗[R] M` whose image in `L ⊗[R] M` comes from
+`S ⊗[R] M` comes from `M`. -/
+theorem Module.FaithfullyFlat.exists_one_tmul_eq_of_rTensor_eq {R S K L M : Type*} [CommRing R]
+    (T : Submonoid R) [CommRing S] [CommRing K] [CommRing L] [Algebra R S] [Algebra R K]
+    [Algebra R L] [Algebra S L] [Algebra K L] [IsScalarTower R S L] [IsScalarTower R K L]
+    [IsLocalization T K] [FaithfulSMul S L] [Module.FaithfullyFlat R S] [AddCommGroup M]
+    [Module R M] [Module.Flat R M] {x : K ⊗[R] M} {y : S ⊗[R] M}
+    (h : (IsScalarTower.toAlgHom R S L).toLinearMap.rTensor M y =
+      (IsScalarTower.toAlgHom R K L).toLinearMap.rTensor M x) :
+    ∃ m : M, 1 ⊗ₜ[R] m = x := by
+  obtain ⟨⟨m, d⟩, hdm⟩ := IsLocalizedModule.surj T (TensorProduct.mk R K M 1) x
+  replace hdm : d.val • x = 1 ⊗ₜ[R] m := hdm
+  have hinj : Function.Injective ((IsScalarTower.toAlgHom R S L).toLinearMap.rTensor M) :=
+    Module.Flat.rTensor_preserves_injective_linearMap _ (FaithfulSMul.algebraMap_injective S L)
+  -- Clearing denominators, `m` becomes divisible by `d` over `S`, hence over `R`.
+  have hy : d.val • y = 1 ⊗ₜ[R] m := hinj <| by simp [h, ← map_smul, hdm]
+  have hrange : (LinearMap.lsmul R M d).baseChange S y = d.val • y := by
+    have : LinearMap.lsmul R M d.val = d.val • LinearMap.id := by ext; simp
+    rw [this, LinearMap.baseChange_smul, LinearMap.baseChange_id, LinearMap.smul_apply,
+      LinearMap.id_apply]
+  obtain ⟨n, rfl⟩ : m ∈ (LinearMap.lsmul R M d).range := by
+    rw [← LinearMap.one_tmul_mem_range_baseChange_iff (A := S), ← hy, ← hrange]
+    exact LinearMap.mem_range_self _ y
+  refine ⟨n, IsLocalizedModule.smul_injective (TensorProduct.mk R K M 1) d ?_⟩
+  simpa [Submonoid.smul_def] using hdm.symm
+
+/-- **Integrality of a fraction can be tested after a faithfully flat extension.** Let `K` be a
+localization of `R` and `S` a faithfully flat `R`-algebra, both mapping to an algebra `L` with
+`S → L` injective. An element of `K` comes from `R` exactly when its image in `L` comes from `S`. -/
+theorem Module.FaithfullyFlat.algebraMap_mem_range_algebraMap_iff {R S K L : Type*} [CommRing R]
+    (T : Submonoid R) [CommRing S] [CommRing K] [CommRing L] [Algebra R S] [Algebra R K]
+    [Algebra R L] [Algebra S L] [Algebra K L] [IsScalarTower R S L] [IsScalarTower R K L]
+    [IsLocalization T K] [FaithfulSMul S L] [Module.FaithfullyFlat R S] {x : K} :
+    algebraMap K L x ∈ (algebraMap S L).range ↔ x ∈ (algebraMap R K).range := by
+  constructor
+  · rintro ⟨y, hy⟩
+    obtain ⟨r, hr⟩ := exists_one_tmul_eq_of_rTensor_eq T (M := R) (x := x ⊗ₜ 1) (y := y ⊗ₜ 1)
+      (L := L) (by simp [hy])
+    exact ⟨r, by simpa [Algebra.smul_def] using congr(TensorProduct.rid R K $hr)⟩
+  · rintro ⟨r, rfl⟩
+    exact ⟨algebraMap R S r, by simp [← IsScalarTower.algebraMap_apply]⟩
