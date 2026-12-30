@@ -33,6 +33,8 @@ and the ray `θ = −π/3` gives `Ai − i Bi` on the negative axis, whose absol
 
 ## Main results
 
+* `TauCeti.tendsto_airyAi_ray`, `TauCeti.tendsto_deriv_airyAi_ray`: the leading behaviour of `Ai`
+  and `Ai′`, with its phase, along every ray `arg z = θ` with `|θ| < π`.
 * `Real.isEquivalent_deriv_airyAi`, `Real.isEquivalent_airyBi`, `Real.isEquivalent_deriv_airyBi`:
   the leading forms at `+∞`.
 * `Real.isEquivalent_airyModulus_atBot`, `Real.isEquivalent_airyDerivModulus_atBot`: the leading
@@ -77,8 +79,10 @@ private theorem ray_cpow_one_div_four {x θ : ℝ} (hx : 0 ≤ x) (hθ : θ ∈ 
   push_cast
   ring_nf
 
-/-- Leading behaviour of `Ai` along the ray `arg z = θ`, `|θ| < π`. -/
-private theorem tendsto_airyAi_ray {θ : ℝ} (hθ : |θ| < π) :
+/-- **Leading behaviour of `Ai` along a ray** (DLMF 9.7.5 with one term): for `|θ| < π` and
+`z = x e^{iθ}`, `2 √π z^{1/4} e^{ζ} Ai(z) → 1` as `x → ∞`, where `z^{1/4} = x^{1/4} e^{iθ/4}` and
+`ζ = (2/3) z^{3/2} = (2/3) x^{3/2} e^{3iθ/2}`. -/
+theorem tendsto_airyAi_ray {θ : ℝ} (hθ : |θ| < π) :
     Tendsto (fun x : ℝ ↦ 2 * √π * ((x ^ (1 / 4 : ℝ) : ℝ) * cexp (θ / 4 * I)) *
       cexp (Real.airyZeta x * cexp (3 * θ / 2 * I)) * airyAi (x * cexp (θ * I))) atTop (𝓝 1) := by
   have h := (tendsto_one_of_hasAsymptoticExpansion (by simp)
@@ -89,8 +93,10 @@ private theorem tendsto_airyAi_ray {θ : ℝ} (hθ : |θ| < π) :
   rw [Function.comp_apply, ray_cpow_one_div_four hx.le hθ',
     two_thirds_mul_ofReal_mul_exp_mul_I_cpow_three_halves hx.le hθ']
 
-/-- Leading behaviour of `Ai′` along the ray `arg z = θ`, `|θ| < π`. -/
-private theorem tendsto_deriv_airyAi_ray {θ : ℝ} (hθ : |θ| < π) :
+/-- **Leading behaviour of `Ai′` along a ray** (DLMF 9.7.6 with one term): for `|θ| < π` and
+`z = x e^{iθ}`, `−2 √π z^{−1/4} e^{ζ} Ai′(z) → 1` as `x → ∞`, where `z^{1/4} = x^{1/4} e^{iθ/4}`
+and `ζ = (2/3) z^{3/2} = (2/3) x^{3/2} e^{3iθ/2}`. -/
+theorem tendsto_deriv_airyAi_ray {θ : ℝ} (hθ : |θ| < π) :
     Tendsto (fun x : ℝ ↦ -(2 * √π * cexp (Real.airyZeta x * cexp (3 * θ / 2 * I)) *
       deriv airyAi (x * cexp (θ * I)) / ((x ^ (1 / 4 : ℝ) : ℝ) * cexp (θ / 4 * I))))
       atTop (𝓝 1) := by

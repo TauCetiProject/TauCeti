@@ -184,32 +184,16 @@ theorem strictAntiOn_abs_rpow_mul_airyModulus :
 /-- `N(x)/|x|^{1/4}` is strictly increasing on `(−∞, 0)` (DLMF §9.8(iii)). -/
 theorem strictMonoOn_airyDerivModulus_div_abs_rpow :
     StrictMonoOn (fun x ↦ Real.airyDerivModulus x / |x| ^ (1 / 4 : ℝ)) (Iio 0) := by
-  -- The fourth power is `N⁴/(−x)`, with derivative `N² (N² − 4 x² M M′)/x²`.
-  have hd (x : ℝ) : HasDerivAt (fun t ↦ Real.airyDerivModulus t ^ 2)
-      (2 * (x * (Real.airyAi x * deriv Real.airyAi x + Real.airyBi x * deriv Real.airyBi x)))
-      x := by
-    refine ((Real.hasDerivAt_airyDerivModulus x).pow 2).congr_deriv ?_
-    have := (Real.airyDerivModulus_pos x).ne'
-    field_simp
-    push_cast
-    ring
-  have h4 : StrictMonoOn (fun x ↦ (Real.airyDerivModulus x ^ 2) ^ 2 / -x) (Iio 0) := by
-    refine strictMonoOn_of_hasDerivAt_pos (convex_Iio 0)
-      (fun x hx ↦ ((hd x).pow 2).div (hasDerivAt_neg x) (neg_ne_zero.2 (ne_of_lt hx)))
-      fun x hx ↦ ?_
-    have hx : x < 0 := interior_subset hx
-    refine div_pos ?_ (pow_pos (neg_pos.2 hx) 2)
-    have h1 := airyDerivModulus_sq_add_pos x
-    have h2 := mul_pos (neg_pos.2 hx) (airyModulus_sq_add_pos x)
-    have h3 := mul_pos (pow_pos (Real.airyDerivModulus_pos x) 2) (add_pos h1 h2)
-    simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, Pi.pow_apply]
-    linarith
+  -- `N/|x|^{1/4} = (M N)/(|x|^{1/4} M)`, where `M N` increases and `|x|^{1/4} M` decreases.
   intro x hx y hy hxy
-  refine lt_of_pow_lt_pow_left₀ 4 (div_nonneg (Real.airyDerivModulus_pos y).le (by positivity)) ?_
-  have h := h4 hx hy hxy
-  simp only [← pow_mul] at h
-  simp only [div_pow, show (1 / 4 : ℝ) = ((4 : ℕ) : ℝ)⁻¹ by norm_num,
-    Real.rpow_inv_natCast_pow (abs_nonneg _) four_ne_zero]
-  rwa [abs_of_neg (mem_Iio.1 hx), abs_of_neg (mem_Iio.1 hy)]
+  have hy' : 0 < |y| ^ (1 / 4 : ℝ) := Real.rpow_pos_of_pos (abs_pos.2 (ne_of_lt hy)) _
+  beta_reduce
+  rw [← mul_div_mul_left _ (|x| ^ (1 / 4 : ℝ)) (Real.airyModulus_pos x).ne',
+    ← mul_div_mul_left _ (|y| ^ (1 / 4 : ℝ)) (Real.airyModulus_pos y).ne',
+    mul_comm _ (|x| ^ (1 / 4 : ℝ)), mul_comm _ (|y| ^ (1 / 4 : ℝ))]
+  exact div_lt_div₀ (strictMono_airyModulus_mul_airyDerivModulus hxy)
+    (strictAntiOn_abs_rpow_mul_airyModulus (Iio_subset_Iic_self hx) (Iio_subset_Iic_self hy) hxy).le
+    (mul_pos (Real.airyModulus_pos y) (Real.airyDerivModulus_pos y)).le
+    (mul_pos hy' (Real.airyModulus_pos y))
 
 end TauCeti
