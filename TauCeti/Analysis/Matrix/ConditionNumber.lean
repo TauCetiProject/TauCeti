@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
+public import TauCeti.Analysis.InnerProductSpace.SingularValues.ConditionNumber
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Analysis.Normed.Ring.StableSequence
 public import TauCeti.LinearAlgebra.Matrix.Rank
-import TauCeti.Analysis.Normed.Group.RelativeApproximation
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 
 /-!
@@ -120,6 +119,12 @@ theorem condTwo_eq_norm_div_minimalStretch (A : Matrix m n 𝕜) :
   rw [condTwo_def, l2_opNorm_eq_singularValues_zero, LinearMap.minimalStretch_def,
     finrank_euclideanSpace]
 
+/-- The coordinate and intrinsic spectral condition numbers agree. -/
+theorem condTwo_toEuclideanLin (A : Matrix m n 𝕜) :
+    A.toEuclideanLin.condTwo = A.condTwo := by
+  rw [LinearMap.condTwo_def, norm_toContinuousLinearMap_toEuclideanLin,
+    condTwo_eq_norm_div_minimalStretch]
+
 /-- On square matrices the singular-value ratio gives the usual spectral condition number. -/
 theorem condTwo_eq_conditionNumber (A : Matrix n n 𝕜) :
     A.condTwo = TauCeti.conditionNumber A := by
@@ -142,28 +147,25 @@ theorem condTwo_one [Nonempty n] : (1 : Matrix n n 𝕜).condTwo = 1 := by
 
 /-- The spectral condition number is nonnegative, including for deficient rank. -/
 theorem condTwo_nonneg (A : Matrix m n 𝕜) : 0 ≤ A.condTwo := by
-  rw [condTwo_eq_norm_div_minimalStretch]
-  exact div_nonneg (norm_nonneg _) A.toEuclideanLin.minimalStretch_nonneg
+  rw [← condTwo_toEuclideanLin]
+  exact A.toEuclideanLin.condTwo_nonneg
 
 /-- The singular-value ratio vanishes when the columns are linearly dependent. -/
 @[simp]
 theorem condTwo_eq_zero_of_rank_lt {A : Matrix m n 𝕜} (h : A.rank < Fintype.card n) :
     A.condTwo = 0 := by
-  have hn : ¬ Function.Injective A.toEuclideanLin := by
-    rw [injective_toEuclideanLin_iff, ← rank_eq_card_iff_mulVec_injective]
-    exact h.ne
-  rw [condTwo_eq_norm_div_minimalStretch,
-    A.toEuclideanLin.minimalStretch_eq_zero_of_not_injective hn, div_zero]
+  rw [← condTwo_toEuclideanLin]
+  apply LinearMap.condTwo_eq_zero_of_not_injective
+  rw [injective_toEuclideanLin_iff, ← rank_eq_card_iff_mulVec_injective]
+  exact h.ne
 
 /-- A matrix with a nonempty linearly independent family of columns has spectral
 condition number at least one. -/
 theorem one_le_condTwo [Nonempty n] {A : Matrix m n 𝕜} (hA : A.rank = Fintype.card n) :
     1 ≤ A.condTwo := by
-  rw [rank_eq_card_iff_mulVec_injective, ← injective_toEuclideanLin_iff] at hA
-  rw [condTwo_eq_norm_div_minimalStretch,
-    one_le_div (A.toEuclideanLin.minimalStretch_pos_iff.mpr hA)]
-  simpa only [norm_toContinuousLinearMap_toEuclideanLin] using
-    A.toEuclideanLin.minimalStretch_le_norm
+  rw [← condTwo_toEuclideanLin]
+  exact LinearMap.one_le_condTwo
+    (A.injective_toEuclideanLin_iff.mpr (A.rank_eq_card_iff_mulVec_injective.mp hA))
 
 /-- For a full-column-rank matrix `A`, a relative perturbation of size `ε` changes the image
 of each vector by at most `A.condTwo * ε` times its original norm. -/
@@ -171,20 +173,11 @@ theorem norm_toEuclideanLin_le_condTwo_mul {A D : Matrix m n 𝕜} {ε : ℝ}
     (hA : A.rank = Fintype.card n) (hD : ‖D‖ ≤ ε * ‖A‖)
     (z : EuclideanSpace 𝕜 n) :
     ‖D.toEuclideanLin z‖ ≤ A.condTwo * ε * ‖A.toEuclideanLin z‖ := by
-  rcases isEmpty_or_nonempty n with hn | hn
-  · simp only [show z = 0 from Subsingleton.elim _ _, map_zero, norm_zero, mul_zero, le_refl]
   rw [rank_eq_card_iff_mulVec_injective, ← injective_toEuclideanLin_iff] at hA
-  have hμ := A.toEuclideanLin.minimalStretch_pos_iff.mpr hA
-  calc
-    _ ≤ ‖D‖ * ‖z‖ := by
-      simpa only [Matrix.toLpLin_apply, WithLp.toLp_ofLp] using D.l2_opNorm_mulVec z.ofLp
-    _ = ‖D‖ / A.toEuclideanLin.minimalStretch *
-        (A.toEuclideanLin.minimalStretch * ‖z‖) := by field_simp
-    _ ≤ (ε * ‖A‖) / A.toEuclideanLin.minimalStretch * ‖A.toEuclideanLin z‖ := by
-      apply mul_le_mul (div_le_div_of_nonneg_right hD hμ.le)
-        (A.toEuclideanLin.minimalStretch_mul_norm_le_norm_apply z) (by positivity)
-      exact div_nonneg ((norm_nonneg _).trans hD) hμ.le
-    _ = _ := by rw [condTwo_eq_norm_div_minimalStretch]; ring
+  rw [← norm_toContinuousLinearMap_toEuclideanLin D,
+    ← norm_toContinuousLinearMap_toEuclideanLin A] at hD
+  rw [← condTwo_toEuclideanLin]
+  exact LinearMap.norm_apply_le_condTwo_mul hA hD z
 
 /-- A relative perturbation of size `ε` reduces the lower stretch bound by at most a
 factor of `A.condTwo * ε`. The estimate is useful when that factor is below one. -/
@@ -192,36 +185,21 @@ theorem le_norm_toEuclideanLin_add_of_norm_le {A D : Matrix m n 𝕜} {ε : ℝ}
     (hD : ‖D‖ ≤ ε * ‖A‖) (z : EuclideanSpace 𝕜 n) :
     (1 - A.condTwo * ε) * A.toEuclideanLin.minimalStretch * ‖z‖ ≤
       ‖(A + D).toEuclideanLin z‖ := by
-  rcases le_or_gt ((1 - A.condTwo * ε) * A.toEuclideanLin.minimalStretch) 0 with h | h
-  · exact (mul_nonpos_of_nonpos_of_nonneg h (norm_nonneg z)).trans (norm_nonneg _)
-  have hδ := pos_of_mul_pos_left h A.toEuclideanLin.minimalStretch_nonneg
-  have hμ := pos_of_mul_pos_right h hδ.le
-  have hA : A.rank = Fintype.card n := by
-    rw [rank_eq_card_iff_mulVec_injective, ← injective_toEuclideanLin_iff]
-    by_contra hn
-    exact hμ.ne' (A.toEuclideanLin.minimalStretch_eq_zero_of_not_injective hn)
-  rw [mul_assoc, map_add, LinearMap.add_apply]
-  refine (mul_le_mul_of_nonneg_left (A.toEuclideanLin.minimalStretch_mul_norm_le_norm_apply z)
-    hδ.le).trans ?_
-  have hrel : ‖A.toEuclideanLin z + D.toEuclideanLin z - A.toEuclideanLin z‖ ≤
-      A.condTwo * ε * ‖A.toEuclideanLin z‖ := by
-    rw [add_sub_cancel_left]
-    exact norm_toEuclideanLin_le_condTwo_mul hA hD z
-  exact (TauCeti.one_sub_mul_norm_le_and_norm_le_one_add_mul_norm hrel).1
+  rw [← norm_toContinuousLinearMap_toEuclideanLin D,
+    ← norm_toContinuousLinearMap_toEuclideanLin A] at hD
+  rw [← condTwo_toEuclideanLin, map_add]
+  exact LinearMap.le_norm_add_apply_of_norm_le hD z
 
 /-- A perturbation within the reciprocal condition number preserves full column rank. -/
 theorem rank_add_eq_card_of_condTwo_mul_lt_one {A D : Matrix m n 𝕜} {ε : ℝ}
     (hA : A.rank = Fintype.card n) (hD : ‖D‖ ≤ ε * ‖A‖) (hκ : A.condTwo * ε < 1) :
     (A + D).rank = Fintype.card n := by
-  rw [rank_eq_card_iff_mulVec_injective, ← injective_toEuclideanLin_iff] at hA ⊢
-  by_cases h : Nontrivial (EuclideanSpace 𝕜 n)
-  · have hμ := A.toEuclideanLin.minimalStretch_pos_iff.mpr hA
-    exact (A + D).toEuclideanLin.minimalStretch_pos_iff.mp
-      ((mul_pos (sub_pos.mpr hκ) hμ).trans_le
-        ((A + D).toEuclideanLin.le_minimalStretch_iff.mpr
-          (le_norm_toEuclideanLin_add_of_norm_le hD)))
-  · let := not_nontrivial_iff_subsingleton.mp h
-    exact Function.injective_of_subsingleton _
+  rw [rank_eq_card_iff_mulVec_injective, ← injective_toEuclideanLin_iff] at hA
+  rw [← norm_toContinuousLinearMap_toEuclideanLin D,
+    ← norm_toContinuousLinearMap_toEuclideanLin A] at hD
+  rw [← condTwo_toEuclideanLin] at hκ
+  rw [rank_eq_card_iff_mulVec_injective, ← injective_toEuclideanLin_iff, map_add]
+  exact LinearMap.injective_add_of_condTwo_mul_lt_one hA hD hκ
 
 end Rectangular
 
