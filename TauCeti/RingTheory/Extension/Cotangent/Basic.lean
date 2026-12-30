@@ -31,7 +31,7 @@ of extensions is compatible with the differentials `J ⧸ J² → S ⊗ Ω` tens
 * `Algebra.Extension.lTensor_cotangentComplex_map`: the maps induced by a homomorphism of extensions
   commute with the differentials, after tensoring with a module.
 * `Algebra.Extension.Hom.finite_cotangentSpace`: finiteness of the cotangent space passes along
-  homomorphisms of extensions that are essentially of finite type.
+  homomorphisms of extensions with finite relative differentials.
 -/
 
 public section
@@ -105,19 +105,19 @@ theorem lTensor_cotangentComplex_map {R' S' : Type*} [CommRing R'] [CommRing S']
   | tmul n m => simp [CotangentSpace.map_cotangentComplex]
   | add x y hx hy => simp only [map_add, hx, hy]
 
-/-- Let `f : P → E` be a homomorphism of extensions over `S → T` whose map of rings is essentially
-of finite type. If `S ⊗[P] Ω[P⁄R]` is finite over `S`, then `T ⊗[E] Ω[E⁄R]` is finite over `T`. -/
+/-- Let `P → E` be a homomorphism of extensions over `S → T` such that `T ⊗[E] Ω[E⁄P]` is finite
+over `T`, for instance one whose map of rings is essentially of finite type. If `S ⊗[P] Ω[P⁄R]` is
+finite over `S`, then `T ⊗[E] Ω[E⁄R]` is finite over `T`. -/
 theorem Hom.finite_cotangentSpace {T : Type*} [CommRing T] [Algebra R T] [Algebra S T]
     {P : Extension R S} {E : Extension R T} [Module.Finite S P.CotangentSpace] (f : P.Hom E)
-    (hf : f.toRingHom.EssFiniteType) : Module.Finite T E.CotangentSpace := by
+    (hf : letI := f.toRingHom.toAlgebra; Module.Finite T (T ⊗[E.Ring] Ω[E.Ring⁄P.Ring])) :
+    Module.Finite T E.CotangentSpace := by
   let := f.toRingHom.toAlgebra
-  have : IsScalarTower R P.Ring E.Ring :=
-    .of_algebraMap_eq fun r ↦ (f.toRingHom_algebraMap r).symm
+  have : IsScalarTower R P.Ring E.Ring := .of_algHom f.toAlgHom
   let := ((algebraMap S T).comp (algebraMap P.Ring S)).toAlgebra
   have : IsScalarTower P.Ring S T := .of_algebraMap_eq' rfl
   have : IsScalarTower P.Ring E.Ring T :=
     .of_algebraMap_eq fun r ↦ (f.algebraMap_toRingHom r).symm
-  have : EssFiniteType P.Ring E.Ring := hf
   have : Module.Finite T (T ⊗[E.Ring] (E.Ring ⊗[P.Ring] Ω[P.Ring⁄R])) :=
     .equiv (AlgebraTensorModule.cancelBaseChange P.Ring S T T Ω[P.Ring⁄R] ≪≫ₗ
       (AlgebraTensorModule.cancelBaseChange P.Ring E.Ring T T Ω[P.Ring⁄R]).symm)

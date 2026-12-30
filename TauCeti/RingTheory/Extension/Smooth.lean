@@ -52,8 +52,7 @@ theorem Extension.Hom.formallySmooth_ring {R S T : Type*} [CommRing R] [CommRing
     [FormallySmooth R P.Ring] (f : P.Hom E) (hf : f.toRingHom.FormallySmooth) :
     FormallySmooth R E.Ring := by
   let := f.toRingHom.toAlgebra
-  have : IsScalarTower R P.Ring E.Ring :=
-    .of_algebraMap_eq fun r ↦ (f.toRingHom_algebraMap r).symm
+  have : IsScalarTower R P.Ring E.Ring := .of_algHom f.toAlgHom
   have : FormallySmooth P.Ring E.Ring := hf
   exact .comp R P.Ring E.Ring
 

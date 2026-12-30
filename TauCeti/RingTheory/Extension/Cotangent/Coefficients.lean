@@ -11,6 +11,7 @@ import Mathlib.RingTheory.LocalProperties.Exactness
 import Mathlib.RingTheory.RingHom.LocallyStandardSmooth
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 import TauCeti.LinearAlgebra.LinearMap.RegularRestriction
+import TauCeti.LinearAlgebra.LinearMap.RestrictScalars
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.Extension.Basic
 import TauCeti.RingTheory.Extension.Cotangent.Basic
@@ -50,6 +51,8 @@ The coefficients `N` are a module over an `S`-algebra `T`, and the homology is a
 ## Main definitions
 
 * `Algebra.Extension.coeffH1Cotangent`: the first homology with coefficients.
+* `Algebra.Extension.coeffH1Cotangent.equivKerLTensor`: over `S`, it is the kernel of the
+  differential tensored with `N`.
 * `Algebra.Extension.coeffH1Cotangent.map`, `Algebra.Extension.coeffH1Cotangent.mapCoeff`: its
   functoriality in the presentation and in the coefficients.
 * `Algebra.Extension.coeffH1Cotangent.equivOfFormallySmooth`: the comparison of two formally smooth
@@ -107,6 +110,30 @@ end Def
 
 namespace coeffH1Cotangent
 
+section EquivKer
+
+variable (T) (N : Type*) [AddCommGroup N] [Module S N] [Module T N] [IsScalarTower S T N]
+  (P : Extension.{w} R S)
+
+/-- Over `S`, the first homology with coefficients in `N` is the kernel of the `S`-linear map
+`N ⊗ I/I² → N ⊗ (S ⊗[P] Ω[P⁄R])`. -/
+def equivKerLTensor :
+    P.coeffH1Cotangent T N ≃ₗ[S] LinearMap.ker (P.cotangentComplex.lTensor N) :=
+  -- The two kernels agree by `AlgebraTensorModule.restrictScalars_lTensor`, which is `rfl`.
+  (AlgebraTensorModule.lTensor T N P.cotangentComplex).kerRestrictScalarsEquiv S
+
+@[simp]
+theorem coe_equivKerLTensor (x : P.coeffH1Cotangent T N) :
+    (equivKerLTensor T N P x : N ⊗[S] P.Cotangent) = x :=
+  LinearMap.coe_kerRestrictScalarsEquiv_apply ..
+
+@[simp]
+theorem coe_equivKerLTensor_symm (x : LinearMap.ker (P.cotangentComplex.lTensor N)) :
+    ((equivKerLTensor T N P).symm x : N ⊗[S] P.Cotangent) = x :=
+  LinearMap.coe_kerRestrictScalarsEquiv_symm_apply ..
+
+end EquivKer
+
 section ChangeScalars
 
 variable {P : Extension.{w} R S} {N : Type*} [AddCommGroup N] [Module S N] [Module T N]
@@ -114,16 +141,13 @@ variable {P : Extension.{w} R S} {N : Type*} [AddCommGroup N] [Module S N] [Modu
   [IsScalarTower S T' N]
 
 /-- The first homology with coefficients in `N` does not depend on the ring acting on `N`. -/
-def changeScalars : P.coeffH1Cotangent T N ≃ₗ[S] P.coeffH1Cotangent T' N where
-  toFun x := ⟨x, mem_coeffH1Cotangent.mpr (mem_coeffH1Cotangent.mp x.property)⟩
-  invFun x := ⟨x, mem_coeffH1Cotangent.mpr (mem_coeffH1Cotangent.mp x.property)⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+def changeScalars : P.coeffH1Cotangent T N ≃ₗ[S] P.coeffH1Cotangent T' N :=
+  equivKerLTensor T N P ≪≫ₗ (equivKerLTensor T' N P).symm
 
 @[simp]
 theorem coe_changeScalars (x : P.coeffH1Cotangent T N) :
     (changeScalars T' x : N ⊗[S] P.Cotangent) = x :=
-  (rfl)
+  (coe_equivKerLTensor_symm ..).trans (coe_equivKerLTensor ..)
 
 @[simp]
 theorem changeScalars_symm :
@@ -134,7 +158,7 @@ theorem changeScalars_symm :
 @[simp]
 theorem changeScalars_changeScalars (x : P.coeffH1Cotangent T N) :
     changeScalars T (changeScalars T' x) = x :=
-  (rfl)
+  (changeScalars T').symm_apply_apply x
 
 end ChangeScalars
 

@@ -228,15 +228,12 @@ then the elements of the kernel of `N ⊗ d` are the linear maps to `N` from the
 map of `d`. -/
 theorem toHom_bijective [Module.Finite S P.Cotangent] [Projective S P.Cotangent]
     [Projective S P.CotangentSpace] : Function.Bijective (toHom T N P) := by
-  have hker : (P.coeffH1Cotangent T N).restrictScalars S =
-      LinearMap.ker (P.cotangentComplex.lTensor N) :=
-    Submodule.ext fun _ ↦ mem_coeffH1Cotangent
-  let e := LinearEquiv.ofEq _ _ hker ≪≫ₗ LinearMap.kerEquivOfComp
+  let e := equivKerLTensor T N P ≪≫ₗ LinearMap.kerEquivOfComp
     (g := P.cotangentComplex.rTensor N) (_root_.TensorProduct.comm S N P.Cotangent)
     (_root_.TensorProduct.comm S N P.CotangentSpace) (by ext; simp)
   have he (x : P.coeffH1Cotangent T N) :
-      (e x : P.Cotangent ⊗[S] N) = _root_.TensorProduct.comm S N P.Cotangent x.val :=
-    LinearMap.coe_kerEquivOfComp_apply ..
+      (e x : P.Cotangent ⊗[S] N) = _root_.TensorProduct.comm S N P.Cotangent x.val := by
+    simp [e]
   have h (x) :
       toHom T N P x = TauCeti.kerRTensorEquivHomDualCokernel N P.cotangentComplex (e x) := by
     refine Submodule.linearMap_qext _ (LinearMap.ext fun φ ↦ ?_)

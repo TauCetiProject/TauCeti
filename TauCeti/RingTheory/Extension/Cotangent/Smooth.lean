@@ -83,8 +83,7 @@ theorem CotangentSpace.exists_retraction_liftBaseChange {T : Type*} [CommRing T]
       ρ ∘ₗ (CotangentSpace.map f).liftBaseChange T = LinearMap.id := by
   have := f.isScalarTower
   let := f.toRingHom.toAlgebra
-  have : IsScalarTower R P.Ring E.Ring :=
-    .of_algebraMap_eq fun r ↦ (f.toRingHom_algebraMap r).symm
+  have : IsScalarTower R P.Ring E.Ring := .of_algHom f.toAlgHom
   let := ((algebraMap S T).comp (algebraMap P.Ring S)).toAlgebra
   have : IsScalarTower P.Ring S T := .of_algebraMap_eq' rfl
   have : IsScalarTower P.Ring E.Ring T :=

@@ -118,8 +118,11 @@ theorem finite_and_projective_cotangent_of_span_eq_top (Q : Extension.{w} R S)
     obtain ⟨E, q, hE, hq⟩ :=
       Q.exists_hom_isStandardSmooth_isBaseChange_cotangentMap (B := Localization.Away g.val)
     have := q.formallySmooth_ring hE.smooth.formallySmooth
-    have := q.finite_cotangentSpace
-      (RingHom.FiniteType.of_finitePresentation hE.smooth.finitePresentation).essFiniteType
+    have : Module.Finite (Localization.Away g.val) E.CotangentSpace :=
+      q.finite_cotangentSpace <| by
+        let := q.toRingHom.toAlgebra
+        have : IsStandardSmooth Q.Ring E.Ring := hE
+        infer_instance
     obtain ⟨P, _, _, _⟩ := h g
     exact ⟨E, q, hq, P.finite_cotangent_of_formallySmooth E,
       P.projective_cotangent_of_projective E⟩
