@@ -95,6 +95,19 @@ theorem laurentEval_cocharacter_one_tmul (h : H ⟶ CommHopfAlgCat.of ℝ S)
   simpa only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, AlgHom.liftEquiv_tmul,
     one_smul] using AlgHom.congr_fun heval (1 ⊗ₜ h.hom x)
 
+/-- The value of the cocharacter `μ_h` at `z`, as a point of the real group with coefficients in a
+complex algebra, is `h(z, 1)`. -/
+@[simp]
+theorem baseChangePointsMulEquiv_symm_pointsHom_cocharacter (h : H ⟶ CommHopfAlgCat.of ℝ S)
+    {A : Type*} [CommRing A] [Algebra ℝ A] [Algebra ℂ A] [IsScalarTower ℝ ℂ A] (z : Aˣ) :
+    (AlgHom.baseChangePointsMulEquiv (k := ℝ)).symm
+        (Cocharacter.pointsHom A (cocharacter h).hom z) =
+      BialgHom.mapDomain h.hom (mu A z) := by
+  ext x
+  rw [AlgHom.baseChangePointsMulEquiv_symm_apply, Cocharacter.pointsHom_apply,
+    BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply]
+  exact laurentEval_cocharacter_one_tmul h z x
+
 /-- The cocharacter of a postcomposite is the postcomposition of the cocharacter
 with the scalar extension of the target map. -/
 @[simp]
