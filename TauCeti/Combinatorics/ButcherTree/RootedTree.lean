@@ -178,6 +178,20 @@ theorem equivFiniteRootedTree_mk_node_eq_iff (m : ℕ) (ch : Fin m → OrderedTr
   simp only [equivFiniteRootedTree_mk, Quotient.eq, finiteRootedTreeSetoid_apply]
   exact OrderedTree.nonempty_orderIso_toFiniteRootedTree_node_iff m ch T.val
 
+/-- There is a bijection from Butcher trees to finite rooted trees up to order isomorphism
+that sends order to vertex count and matches children bijectively with immediate subtrees. -/
+theorem exists_equiv_finiteRootedTree :
+    ∃ e : ButcherTree ≃ Quotient finiteRootedTreeSetoid,
+      (∀ (t : ButcherTree) (T : {T : RootedTree.{0} // Finite T}),
+        e t = Quotient.mk _ T → t.order = Nat.card T.val) ∧
+      ∀ (m : ℕ) (ch : Fin m → OrderedTree) (T : {T : RootedTree.{0} // Finite T}),
+        e (mk (.node m ch)) = Quotient.mk _ T →
+          ∃ r : Fin m ≃ T.val.subtrees, ∀ i, e (mk (ch i)) =
+            Quotient.mk _ ⟨SubRootedTree.coeTree (r i).val,
+              by have := T.property; exact Subtype.finite⟩ :=
+  ⟨equivFiniteRootedTree, fun _ _ h ↦ order_eq_card_of_equivFiniteRootedTree_eq h,
+    fun m ch T ↦ (equivFiniteRootedTree_mk_node_eq_iff m ch T).mp⟩
+
 /-- A finite rooted tree represents a node exactly when its immediate subtrees give
 the multiset of children, counting isomorphic subtrees with their multiplicities. -/
 @[simp] theorem equivFiniteRootedTree_node_eq_iff (s : Multiset ButcherTree)
