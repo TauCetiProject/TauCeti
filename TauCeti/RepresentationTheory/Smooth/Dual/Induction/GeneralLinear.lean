@@ -94,7 +94,8 @@ theorem smoothDualNormalizedParabolicIndGLIso_hom_hom_hom_apply_val_val_val
           (one_lt_natCard_residueField (K := F) (R := ℕ))
           (fun p ↦ ⟨_, conjModulus_unitriangularSubgroup_eq_zpow p⟩) r)
           (Subgroup.isSmoothCharacter_modulusChar _ _ _ r)).obj
-            ((resFunctor A (continuousLeviProjection b F)).obj W))).hom.hom.hom l).val.val g).val := by
+            ((resFunctor A (continuousLeviProjection b F)).obj W))).hom.hom.hom
+              l).val.val g).val := by
   rw [smoothDualNormalizedParabolicIndGLIso,
     smoothDualNormalizedParabolicIndIso_hom_hom_hom_apply_val_val_val]
 
