@@ -204,7 +204,7 @@ def projectedUniversalAlgebraEquiv :
         RelativePseudocharacter.projectedHomEquiv_symm_projectedUniversal,
         excursionFamilyEquiv_toAlgHom_apply, AlgEquiv.apply_symm_apply,
         InvariantWordAlgebra.ExcursionFamily.universal_apply, AlgHom.id_apply])
-    (RelativePseudocharacter.ProjectedUniversalAlgebra.algHom_ext _ fun n f γ ↦ by
+    (RelativePseudocharacter.ProjectedUniversalAlgebra.algHom_ext fun n f γ ↦ by
       rw [AlgHom.comp_apply, RelativePseudocharacter.projectedHomEquiv_symm_projectedUniversal,
         excursionFamilyEquiv_toAlgHom_apply,
         InvariantWordAlgebra.ExcursionFamily.universal_apply,

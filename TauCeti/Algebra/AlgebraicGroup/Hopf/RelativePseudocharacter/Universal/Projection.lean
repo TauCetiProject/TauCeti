@@ -146,6 +146,13 @@ def projectedUniversal (η : Γ →* Q) :
     RelativePseudocharacter r Γ (ProjectedUniversalAlgebra hp η) :=
   (universal r Γ).map (Ideal.Quotient.mkₐ O (projectionIdeal hp η))
 
+/-- The quotient map corresponds to the universal relative pseudocharacter with the projection
+`η`. -/
+@[simp]
+theorem homEquiv_mkₐ (η : Γ →* Q) :
+    homEquiv (Ideal.Quotient.mkₐ O (projectionIdeal hp η)) = projectedUniversal hp η :=
+  homEquiv_apply _
+
 /-- The value of the universal relative pseudocharacter with the projection `η` is the class of the
 value of the universal relative pseudocharacter. -/
 theorem projectedUniversal_apply (η : Γ →* Q) {n : ℕ} (f : r.tupleInvariantsAlong (Fin n))
@@ -183,8 +190,10 @@ theorem ProjectedUniversalAlgebra.map_projectedUniversal {η : Γ →* Q} {η' :
       (projectedUniversal hp η').toAlgHom n f (g ∘ γ) := by
   rw [projectedUniversal_apply, projectedUniversal_apply, map_mk, UniversalAlgebra.map_universal]
 
+variable {hp} in
 /-- Two homomorphisms from the representing algebra are equal if they agree on the values of the
 universal relative pseudocharacter with the projection `η`. -/
+@[ext]
 theorem ProjectedUniversalAlgebra.algHom_ext {η : Γ →* Q} {A : Type*} [Semiring A] [Algebra O A]
     {φ ψ : ProjectedUniversalAlgebra (r := r) hp η →ₐ[O] A}
     (h : ∀ n (f : r.tupleInvariantsAlong (Fin n)) (γ : Fin n → Γ),
@@ -198,13 +207,22 @@ theorem ProjectedUniversalAlgebra.algHom_ext {η : Γ →* Q} {A : Type*} [Semir
 theorem ProjectedUniversalAlgebra.map_id (η : Γ →* Q) :
     map hp (MonoidHom.id Γ) (MonoidHom.comp_id η) =
       AlgHom.id O (ProjectedUniversalAlgebra (r := r) hp η) :=
-  algHom_ext hp fun n f γ ↦ by simp
+  algHom_ext fun n f γ ↦ by simp
 
 theorem ProjectedUniversalAlgebra.map_comp {η : Γ →* Q} {η' : Γ' →* Q} {η'' : Γ'' →* Q}
     (g' : Γ' →* Γ'') (hg' : η''.comp g' = η') (g : Γ →* Γ') (hg : η'.comp g = η) :
     map (r := r) hp (g'.comp g) (by rw [← MonoidHom.comp_assoc, hg', hg]) =
       (map hp g' hg').comp (map hp g hg) :=
-  algHom_ext hp fun n f γ ↦ by simp [Function.comp_assoc]
+  algHom_ext fun n f γ ↦ by simp [Function.comp_assoc]
+
+/-- Two successive induced homomorphisms agree with the one that the composite induces. -/
+@[simp]
+theorem ProjectedUniversalAlgebra.map_map {η : Γ →* Q} {η' : Γ' →* Q} {η'' : Γ'' →* Q}
+    (g' : Γ' →* Γ'') (hg' : η''.comp g' = η') (g : Γ →* Γ') (hg : η'.comp g = η)
+    (b : ProjectedUniversalAlgebra (r := r) hp η) :
+    map hp g' hg' (map hp g hg b) =
+      map hp (g'.comp g) (by rw [← MonoidHom.comp_assoc, hg', hg]) b :=
+  (AlgHom.congr_fun (map_comp hp g' hg' g hg) b).symm
 
 /-! ### The representing bijection -/
 
@@ -303,6 +321,16 @@ theorem projectedHomEquiv_comp_map {η' : Γ' →* Q} (g : Γ →* Γ') (hg : η
     (ψ : ProjectedUniversalAlgebra (r := r) hp η' →ₐ[O] A) :
     projectedHomEquiv (ψ.comp (ProjectedUniversalAlgebra.map hp g hg)) =
       ⟨(projectedHomEquiv ψ).val.comap g, hg ▸ (projectedHomEquiv ψ).property.comap g⟩ :=
+  Subtype.ext <| ext_apply fun n f γ ↦ by simp
+
+/-- The homomorphism that `g` induces corresponds to the restriction along `g` of the universal
+relative pseudocharacter with the projection `η'`. -/
+@[simp]
+theorem projectedHomEquiv_projectedUniversalAlgebraMap {η' : Γ' →* Q} (g : Γ →* Γ')
+    (hg : η'.comp g = η) :
+    projectedHomEquiv (ProjectedUniversalAlgebra.map (r := r) hp g hg) =
+      ⟨(projectedUniversal hp η').comap g,
+        hg ▸ (hasProjection_projectedUniversal hp η').comap g⟩ :=
   Subtype.ext <| ext_apply fun n f γ ↦ by simp
 
 /-- The inverse of the representing bijection is natural in `Γ`. -/

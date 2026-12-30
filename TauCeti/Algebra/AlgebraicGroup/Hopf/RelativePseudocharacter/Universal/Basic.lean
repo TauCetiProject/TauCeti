@@ -320,6 +320,14 @@ theorem homEquiv_comp_restrict
     homEquiv (ψ.comp (UniversalAlgebra.restrict Γ h)) = (homEquiv ψ).restrict h :=
   ext_apply fun n f γ ↦ by simp
 
+/-- The homomorphism that an inclusion of algebras of invariant functions induces corresponds to the
+restriction of the universal relative pseudocharacter. -/
+@[simp]
+theorem homEquiv_universalAlgebraRestrict
+    (h : ∀ n, r.tupleInvariantsAlong (Fin n) ≤ r'.tupleInvariantsAlong (Fin n)) :
+    homEquiv (UniversalAlgebra.restrict Γ h) = (universal r' Γ).restrict h :=
+  homEquiv.apply_symm_apply _
+
 /-- The inverse of the representing bijection is natural in the algebras of invariant functions. -/
 @[simp]
 theorem homEquiv_symm_restrict
@@ -340,6 +348,15 @@ theorem UniversalAlgebra.restrict_comp_restrict
     (h' : ∀ n, r'.tupleInvariantsAlong (Fin n) ≤ r''.tupleInvariantsAlong (Fin n)) :
     (restrict Γ h').comp (restrict Γ h) = restrict Γ fun n ↦ (h n).trans (h' n) :=
   algHom_ext fun n f γ ↦ by simp [Subalgebra.inclusion_inclusion]
+
+/-- Two successive restriction homomorphisms agree with the one of the composite inclusion. -/
+@[simp]
+theorem UniversalAlgebra.restrict_restrict
+    (h : ∀ n, r.tupleInvariantsAlong (Fin n) ≤ r'.tupleInvariantsAlong (Fin n))
+    (h' : ∀ n, r'.tupleInvariantsAlong (Fin n) ≤ r''.tupleInvariantsAlong (Fin n))
+    (b : UniversalAlgebra r Γ) :
+    restrict Γ h' (restrict Γ h b) = restrict Γ (fun n ↦ (h n).trans (h' n)) b :=
+  AlgHom.congr_fun (restrict_comp_restrict h h') b
 
 variable (Γ) in
 /-- The universal algebras for two groups `N` and `N'` with the same algebras of invariant functions
@@ -391,6 +408,13 @@ theorem homEquiv_comp_universalAlgebraMap (g : Γ →* Γ') (ψ : UniversalAlgeb
     homEquiv (ψ.comp (UniversalAlgebra.map r g)) = (homEquiv ψ).comap g :=
   ext_apply fun n f γ ↦ by simp
 
+/-- The homomorphism that `g` induces corresponds to the restriction of the universal relative
+pseudocharacter along `g`. -/
+@[simp]
+theorem homEquiv_universalAlgebraMap (g : Γ →* Γ') :
+    homEquiv (UniversalAlgebra.map r g) = (universal r Γ').comap g :=
+  homEquiv.apply_symm_apply _
+
 /-- The inverse of the representing bijection is natural in `Γ`. -/
 @[simp]
 theorem homEquiv_symm_comap (g : Γ →* Γ') (Θ : RelativePseudocharacter r Γ' A) :
@@ -405,6 +429,31 @@ theorem UniversalAlgebra.map_id :
 theorem UniversalAlgebra.map_comp (g' : Γ' →* Γ'') (g : Γ →* Γ') :
     map r (g'.comp g) = (map r g').comp (map r g) :=
   algHom_ext fun n f γ ↦ by simp [Function.comp_assoc]
+
+/-- Two successive induced homomorphisms agree with the one that the composite induces. -/
+@[simp]
+theorem UniversalAlgebra.map_map (g' : Γ' →* Γ'') (g : Γ →* Γ') (b : UniversalAlgebra r Γ) :
+    map r g' (map r g b) = map r (g'.comp g) b :=
+  (AlgHom.congr_fun (map_comp g' g) b).symm
+
+section Restrict
+
+variable {N' : Type*} [CommSemiring N'] [Bialgebra O N'] {r' : C →ₐc[O] N'}
+
+/-- The functorialities in `Γ` and in the algebras of invariant functions commute. -/
+theorem UniversalAlgebra.map_comp_restrict (g : Γ →* Γ')
+    (h : ∀ n, r.tupleInvariantsAlong (Fin n) ≤ r'.tupleInvariantsAlong (Fin n)) :
+    (map r' g).comp (restrict Γ h) = (restrict Γ' h).comp (map r g) :=
+  algHom_ext fun n f γ ↦ by simp
+
+/-- The functorialities in `Γ` and in the algebras of invariant functions commute, at an element. -/
+@[simp]
+theorem UniversalAlgebra.map_restrict (g : Γ →* Γ')
+    (h : ∀ n, r.tupleInvariantsAlong (Fin n) ≤ r'.tupleInvariantsAlong (Fin n))
+    (b : UniversalAlgebra r Γ) : map r' g (restrict Γ h b) = restrict Γ' h (map r g b) :=
+  AlgHom.congr_fun (map_comp_restrict g h) b
+
+end Restrict
 
 /-- A surjective homomorphism `Γ → Γ'` induces a surjective homomorphism of universal algebras. -/
 theorem UniversalAlgebra.map_surjective {g : Γ →* Γ'} (hg : Function.Surjective g) :
