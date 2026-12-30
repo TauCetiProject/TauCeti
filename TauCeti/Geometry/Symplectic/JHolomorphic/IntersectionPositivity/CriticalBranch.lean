@@ -11,7 +11,7 @@ import Mathlib.Analysis.Complex.Tietze
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Isolating
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.RegularValue
 import TauCeti.Analysis.Calculus.FDeriv.Antilipschitz
-import TauCeti.Analysis.Calculus.FDeriv.Comp.Surjective
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.FDeriv.Prod.Difference
 import TauCeti.Analysis.Fredholm.LevelSet.FiniteDimensional
 import TauCeti.Analysis.Normed.Module.GeneralPosition
