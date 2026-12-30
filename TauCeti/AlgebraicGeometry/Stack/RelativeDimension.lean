@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.FiniteType
 public import TauCeti.AlgebraicGeometry.Fibers.Dimension.Local
 public import TauCeti.AlgebraicGeometry.Stack.PointSet.Topology
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dimension
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.FiberDimension
 import TauCeti.AlgebraicGeometry.Stack.DeligneMumford
@@ -119,7 +120,8 @@ private theorem IsRelDimAt.unique {y : (ofScheme T).toSchPseudofunctor ⟶ Y}
       whiskerLeftIso ψ ((α_ _ _ _).symm ≪≫
         whiskerRightIso (twoFiberProduct.iso.{u + 1, u} ψ₁ ψ₂) _ ≪≫ α_ _ _ _) ≪≫
           (α_ _ _ _).symm ≪≫ eqToIso (congrArg₂ (· ≫ ·) ha₂ e₂)
-  rw [← a₁.fiberDimAt_comp_of_etale h₁, ← a₂.fiberDimAt_comp_of_etale h₂, hcomp]
+  rw [← a₁.fiberDimAt_comp_of_flat_of_locallyQuasiFinite h₁,
+    ← a₂.fiberDimAt_comp_of_flat_of_locallyQuasiFinite h₂, hcomp]
 
 /-- Étale charts are transported along equivalences of 2-fibre products over `T`. -/
 private theorem IsRelDimAt.map {y y' : (ofScheme T).toSchPseudofunctor ⟶ Y}

@@ -46,9 +46,10 @@ pseudofunctors on schemes, and an atlas is assumed only where it is needed.
   `dimAt_of_smoothOfRelativeDimension` the case of a smooth scheme over a field.
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.dim_eq_neg_of_smoothAtlas`: a stack with a smooth
   atlas `Spec K ⟶ X` of relative dimension `g` has dimension `-g`.
-* `TauCeti.AlgebraicGeometry.SchPseudofunctor.dim_eq_of_isEquivalence`,
-  `TauCeti.AlgebraicGeometry.SchPseudofunctor.dim_le_of_isEtaleSpace`: equivalences preserve
-  dimension, and étale morphisms do not increase it.
+* `TauCeti.AlgebraicGeometry.SchPseudofunctor.dim_eq_of_isEtaleSpace_of_surjective`,
+  `TauCeti.AlgebraicGeometry.SchPseudofunctor.dim_eq_of_isEquivalence`,
+  `TauCeti.AlgebraicGeometry.SchPseudofunctor.dim_le_of_isEtaleSpace`: étale morphisms surjective on
+  points, in particular equivalences, preserve dimension, and étale morphisms do not increase it.
 
 ## References
 
@@ -315,11 +316,19 @@ theorem dim_eq_neg_of_smoothAtlas {K : Type u} [Field K]
     (topologicalKrullDimAt_spec_field K _), hg, Nat.cast_zero, zero_sub]
   exact ciSup_const
 
+/-- An étale morphism which is surjective on points, for instance an étale atlas of a
+Deligne-Mumford stack, preserves the dimension. -/
+theorem dim_eq_of_isEtaleSpace_of_surjective {f : X ⟶ Y}
+    (hf : RepresentableProperty Spaces.IsEtaleSpace f) (hs : Function.Surjective (pointSetMap f)) :
+    dim X = dim Y := by
+  rw [dim_def, dim_def, ← hs.iSup_comp]
+  simp_rw [dimAt_eq_of_isEtaleSpace hf]
+
 /-- **Invariance under equivalence.** Fibrewise equivalent stacks have the same dimension. -/
 theorem dim_eq_of_isEquivalence (f : X ⟶ Y)
-    [∀ S, (f.app S).toFunctor.IsEquivalence] : dim X = dim Y := by
-  rw [dim_def, dim_def, ← (pointSetMap_bijective_of_isEquivalence f).surjective.iSup_comp]
-  simp_rw [dimAt_eq_of_isEtaleSpace (representableProperty_isEtaleSpace_of_isEquivalence f)]
+    [∀ S, (f.app S).toFunctor.IsEquivalence] : dim X = dim Y :=
+  dim_eq_of_isEtaleSpace_of_surjective (representableProperty_isEtaleSpace_of_isEquivalence f)
+    (pointSetMap_bijective_of_isEquivalence f).surjective
 
 /-- An étale morphism does not increase dimension: for instance an open substack has dimension at
 most that of the stack. -/

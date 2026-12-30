@@ -44,8 +44,8 @@ example {X : SchPseudofunctor.{u}} {a : (ofScheme (Spec (.of K))).toSchPseudofun
     (ha : SmoothAtlas a) (h : ∀ p, relDimAt a p = 1) : dim X = ((-1 : ℤ) : EInt) :=
   dim_eq_neg_of_smoothAtlas ha h
 
-/-- Computed on an atlas `U` smooth of relative dimension `n` over `K`, the dimension of `Spec K`
-is `n - n`. -/
+/-- If `U ⟶ Spec K` is smooth of relative dimension `n`, then the stack of `U` has dimension `n` at
+every point, and the induced morphism of stacks has relative dimension `n` there. -/
 example {U : Scheme.{u}} (n : ℕ) (h : U ⟶ Spec (.of K)) [SmoothOfRelativeDimension n h] (u : U) :
     (dimAt (ofScheme U).toSchPseudofunctor (schemeEquivPointSet U u) : EInt) = (n : ℤ) ∧
       relDimAt (X := (ofScheme U).toSchPseudofunctor)

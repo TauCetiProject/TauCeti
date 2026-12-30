@@ -248,8 +248,18 @@ theorem ofSheafMap_yoneda_map_injective {W T : Scheme.{u}} :
   fun _ _ h ↦ Scheme.fppfTopology.yoneda.map_injective (ofSheafMap_injective h)
 
 open scoped Pseudofunctor.StrongTrans in
-/-- The morphism of stacks induced by a composite of morphisms of schemes. It is an equality, not
-only an isomorphism, because the fibres of the stack of a scheme are discrete. -/
+/-- The morphism of stacks induced by a composite of morphisms of fppf sheaves. It is an equality,
+not only the isomorphism `ofSheafMapComp`, because the fibres of the stack of a sheaf are
+discrete. -/
+theorem ofSheafMap_comp {F G H : Sheaf Scheme.fppfTopology (Type u)} (α : F ⟶ G) (β : G ⟶ H) :
+    (show (ofSheaf F).toSchPseudofunctor ⟶ (ofSheaf H).toSchPseudofunctor from
+      ofSheafMap (α ≫ β)) =
+      (show (ofSheaf F).toSchPseudofunctor ⟶ (ofSheaf G).toSchPseudofunctor from ofSheafMap α) ≫
+      (show (ofSheaf G).toSchPseudofunctor ⟶ (ofSheaf H).toSchPseudofunctor from ofSheafMap β) :=
+  Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete (ofSheafMapComp α β)
+
+open scoped Pseudofunctor.StrongTrans in
+/-- The morphism of stacks induced by a composite of morphisms of schemes, as an equality. -/
 theorem ofSheafMap_yoneda_map_comp {W V T : Scheme.{u}} (a : W ⟶ V) (h : V ⟶ T) :
     (show (ofScheme W).toSchPseudofunctor ⟶ (ofScheme T).toSchPseudofunctor from
       ofSheafMap (Scheme.fppfTopology.yoneda.map (a ≫ h))) =
@@ -258,7 +268,7 @@ theorem ofSheafMap_yoneda_map_comp {W V T : Scheme.{u}} (a : W ⟶ V) (h : V ⟶
       (show (ofScheme V).toSchPseudofunctor ⟶ (ofScheme T).toSchPseudofunctor from
         ofSheafMap (Scheme.fppfTopology.yoneda.map h)) := by
   rw [Functor.map_comp]
-  exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete (ofSheafMapComp _ _)
+  exact ofSheafMap_comp _ _
 
 /-- Every morphism between represented stacks is induced by a morphism of schemes. -/
 theorem exists_ofSheafMap_yoneda_map_eq {T Y : Scheme.{u}}

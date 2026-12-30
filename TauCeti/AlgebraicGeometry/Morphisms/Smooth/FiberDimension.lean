@@ -26,9 +26,9 @@ dimension at `x` of the fibre through `x`. It is the relative dimension of `f` n
 locally constant on `X`.
 
 If `Y` is locally Noetherian, then `dim_x X = dim_{f x} Y + dim_x X_{f x}`. Hence `dim_x (f ≫ g) =
-dim_x f + dim_{f x} g` for local fibre dimensions, when `g` is locally of finite type. In particular
-étale morphisms preserve local dimension, and precomposing with an étale morphism preserves local
-fibre dimension.
+dim_x f + dim_{f x} g` for local fibre dimensions, when `g` is locally of finite type. Étale
+morphisms preserve local dimension. That precomposing with one preserves local fibre dimension is
+the case of an étale morphism in `Scheme.Hom.fiberDimAt_comp_of_flat_of_locallyQuasiFinite`.
 
 ## Main results
 
@@ -129,16 +129,5 @@ theorem fiberDimAt_comp_eq_add (f : X ⟶ Y) (g : Y ⟶ Z) [Smooth f] [LocallyOf
   have h := (f.fiberCompMap g z).topologicalKrullDimAt_eq_add_fiberDimAt ((f ≫ g).asFiber x)
   rwa [topologicalKrullDimAt_fiber, topologicalKrullDimAt_fiber, fiberι_fiberCompMap_asFiber,
     hsq.flip.fiberDimAt_eq, fiberι_asFiber, add_comm] at h
-
-/-- Precomposing with an étale morphism preserves local fibre dimension. -/
-theorem fiberDimAt_comp_of_etale (f : X ⟶ Y) (g : Y ⟶ Z) [Etale f] (x : X) :
-    (f ≫ g).fiberDimAt x = g.fiberDimAt (f x) := by
-  -- The map of fibres is a base change of `f`, so it is étale.
-  let z := (f ≫ g) x
-  have : Etale (f.fiberCompMap g z) :=
-    MorphismProperty.of_isPullback (f.isPullback_fiberCompMap g z).flip ‹Etale f›
-  have h := (f.fiberCompMap g z).topologicalKrullDimAt_eq_of_etale ((f ≫ g).asFiber x)
-  rwa [topologicalKrullDimAt_fiber, topologicalKrullDimAt_fiber, fiberι_asFiber,
-    fiberι_fiberCompMap_asFiber] at h
 
 end AlgebraicGeometry.Scheme.Hom

@@ -32,10 +32,10 @@ namespace ENat.WithBot
 
 /-- The embedding of `WithBot ℕ∞` into the extended integers. -/
 def toEInt (d : WithBot ℕ∞) : EInt :=
-  d.map (WithTop.map ((↑) : ℕ → ℤ))
+  d.map (ENat.map ((↑) : ℕ → ℤ))
 
-/-- Unfolds the embedding to the maps of `WithBot` and `WithTop`. -/
-theorem toEInt_def (d : WithBot ℕ∞) : toEInt d = d.map (WithTop.map ((↑) : ℕ → ℤ)) := (rfl)
+/-- Unfolds the embedding to the maps of `WithBot` and `ℕ∞`. -/
+theorem toEInt_def (d : WithBot ℕ∞) : toEInt d = d.map (ENat.map ((↑) : ℕ → ℤ)) := (rfl)
 
 @[simp]
 theorem toEInt_bot : toEInt ⊥ = ⊥ := (rfl)
@@ -54,7 +54,7 @@ theorem toEInt_natCast_eq_coe_coe (n : ℕ) :
 /-- On extended natural numbers the embedding is the map `ℕ∞ → ℤ ∪ {∞}`. -/
 @[simp]
 theorem toEInt_coe_enat (n : ℕ∞) :
-    toEInt n = ((WithTop.map ((↑) : ℕ → ℤ) n : WithTop ℤ) : EInt) := (rfl)
+    toEInt n = ((n.map ((↑) : ℕ → ℤ) : WithTop ℤ) : EInt) := (rfl)
 
 @[simp]
 theorem toEInt_zero : toEInt 0 = 0 := (rfl)
@@ -67,10 +67,10 @@ theorem toEInt_ofNat (n : ℕ) [n.AtLeastTwo] : toEInt ofNat(n) = ofNat(n) := (r
 
 @[simp]
 theorem toEInt_add (d e : WithBot ℕ∞) : toEInt (d + e) = toEInt d + toEInt e := by
-  -- The map `WithTop.map` of the cast is the function of an additive map, so `WithBot.map_add`
+  -- The map `ENat.map` of the cast is the function of an additive map, so `WithBot.map_add`
   -- applies.
-  have h : WithTop.map ((↑) : ℕ → ℤ) = (Nat.castAddMonoidHom ℤ).withTopMap := by
-    rw [AddMonoidHom.withTopMap_apply, Nat.coe_castAddMonoidHom]
+  have h : ENat.map ((↑) : ℕ → ℤ) = (Nat.castAddMonoidHom ℤ).ENatMap := by
+    rw [AddMonoidHom.ENatMap_apply, Nat.coe_castAddMonoidHom]
   simp_rw [toEInt_def, h]
   exact WithBot.map_add _ d e
 
@@ -81,7 +81,7 @@ theorem coe_add_intCast_natCast (d : WithTop ℤ) (n : ℕ) :
 
 @[simp]
 theorem toEInt_le_toEInt {d e : WithBot ℕ∞} : toEInt d ≤ toEInt e ↔ d ≤ e :=
-  WithBot.map_le_map_iff _ (WithTop.map_le_map_iff _ Int.ofNat_le)
+  WithBot.map_le_map_iff _ ENat.map_natCast_strictMono.le_iff_le
 
 theorem toEInt_strictMono : StrictMono toEInt :=
   strictMono_of_le_iff_le fun _ _ ↦ toEInt_le_toEInt.symm
