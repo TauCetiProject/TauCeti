@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Fixed
 public import Mathlib.RingTheory.Invariant.Basic
+public import Mathlib.RingTheory.IsGaloisGroup.Defs
 public import TauCeti.GroupTheory.GroupAction.FixedPoints
 import TauCeti.RingTheory.Invariant.Basic
 
@@ -28,6 +29,8 @@ is normal, then `G ⧸ H` acts on `Lᴴ` by automorphisms and semilinearly on `D
 
 * `TauCeti.FixedPoints.isInvariant_subfield`: for a group acting on a field by automorphisms,
   every fixed element comes from the fixed subfield.
+* `TauCeti.FixedPoints.isGaloisGroup_subfield`: a faithful action gives a Galois group over
+  the fixed subfield, without a finiteness assumption.
 * `TauCeti.FixedPoints.smulCommClass_subfield_of_smulDistribClass`: a semilinear action of a monoid
   is linear over the fixed field.
 * `Subgroup.smulDistribClass_quotient_fixedPoints`: for `H` normal, the action of `G ⧸ H` on the
@@ -41,6 +44,9 @@ namespace TauCeti
 /-- For a group acting on a field, each fixed element comes from the fixed subfield. -/
 instance FixedPoints.isInvariant_subfield (G L : Type*) [Group G] [Field L]
     [MulSemiringAction G L] : Algebra.IsInvariant (FixedPoints.subfield G L) L G :=
+  -- The copy in `FixedPoints.subfield` sets its carrier to `fixedPoints G L`, the same
+  -- subtype as for the fixed subring. Both restrict the operations of `L` and use the
+  -- inclusion as algebra map, independently of how the infimum is constructed.
   inferInstanceAs (Algebra.IsInvariant (FixedPoints.subring L G) L G)
 
 /-- The actions of `M` and its fixed field on `D` commute if the scalar action is semilinear. -/
@@ -49,6 +55,13 @@ instance FixedPoints.smulCommClass_subfield_of_smulDistribClass {M L D : Type*} 
     SMulCommClass M (FixedPoints.subfield M L) D where
   smul_comm g a x := by
     simp only [Subfield.smul_def, smul_distrib_smul, a.property g]
+
+/-- A group acting faithfully on a field is a Galois group over its fixed subfield.
+Neither the group nor its orbits need to be finite. -/
+theorem FixedPoints.isGaloisGroup_subfield (G L : Type*) [Group G] [Field L]
+    [MulSemiringAction G L] [FaithfulSMul G L] :
+    IsGaloisGroup G (FixedPoints.subfield G L) L :=
+  ⟨inferInstance, inferInstance, inferInstance⟩
 
 end TauCeti
 

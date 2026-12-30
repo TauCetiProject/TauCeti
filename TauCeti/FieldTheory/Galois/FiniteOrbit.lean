@@ -42,8 +42,7 @@ ring, integrality is Mathlib's `Algebra.IsInvariant.isIntegral`.
 * `TauCeti.Algebra.IsInvariant.isGalois_of_isAlgebraic` and
   `TauCeti.Algebra.IsInvariant.isGalois_of_finite_orbit`: for fields `K` and `L`, the extension
   is Galois if it is algebraic or if all orbits are finite.
-* `TauCeti.FixedPoints.isGalois_subfield`: a field is Galois over the fixed subfield of a group
-  action with finite orbits.
+  Taking `K = FixedPoints.subfield G L` gives the fixed subfield case without faithfulness.
 
 ## References
 
@@ -147,13 +146,3 @@ theorem isGalois_of_finite_orbit (h : ∀ x : L, (orbit G x).Finite) : IsGalois 
 end Field
 
 end TauCeti.Algebra.IsInvariant
-
-namespace TauCeti.FixedPoints
-
-/-- **Artin's theorem**: a field is Galois over the fixed subfield of a group action with finite
-orbits. The group need not be finite and the action need not be faithful. -/
-theorem isGalois_subfield {G L : Type*} [Group G] [Field L] [MulSemiringAction G L]
-    (h : ∀ x : L, (orbit G x).Finite) : IsGalois (FixedPoints.subfield G L) L :=
-  TauCeti.Algebra.IsInvariant.isGalois_of_finite_orbit _ h
-
-end TauCeti.FixedPoints

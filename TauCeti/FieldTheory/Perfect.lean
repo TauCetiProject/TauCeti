@@ -84,6 +84,8 @@ instance TauCeti.FixedPoints.perfectField_subfield {G F : Type*} [Monoid G] [Fie
   have : ExpChar F p :=
     expChar_of_injective_algebraMap (algebraMap (FixedPoints.subfield G F) F).injective p
   have : PerfectRing F p := PerfectField.toPerfectRing p
+  -- The copy in `FixedPoints.subfield` fixes the carrier to `fixedPoints G F`, independently
+  -- of the infimum. Both rings restrict the operations of `F` to this same subtype.
   have : PerfectRing (FixedPoints.subfield G F) p :=
     inferInstanceAs (PerfectRing (FixedPoints.subring F G) p)
   exact PerfectRing.toPerfectField _ p

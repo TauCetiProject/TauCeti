@@ -40,16 +40,6 @@ of moduli are shown to be finite over `ℚ`: the stabilizer of an object in a fi
 
 ## Main results
 
-* `IntermediateField.isIntegral_fixedField_iff_finite_orbit`: `x` is integral over `M^U` exactly
-  when its `U`-orbit is finite.
-* `IntermediateField.map_minpoly_fixedField_eq_prod_orbit`: the minimal polynomial of `x` over
-  `M^U` is the product of `X - y` over the orbit of `x` when this orbit is finite.
-* `IntermediateField.orbit_eq_rootSet_minpoly_fixedField`: the orbit of an integral element
-  is the root set of its minimal polynomial.
-* `IntermediateField.natDegree_minpoly_fixedField_eq_index_stabilizer`: the degree of `x` over
-  `M^U` is the index of its stabilizer in `U`.
-* `IntermediateField.isSeparable_fixedField_of_isIntegral`: every element integral over `M^U` is
-  separable over it.
 * `IntermediateField.isGalois_fixedField_of_isAlgebraic`: if `M` is algebraic over `M^U` (in
   particular whenever `M / K` is algebraic), then `M / M^U` is Galois.
 * `IntermediateField.isSeparable_extendScalars_fixedField`: for `V ≤ U`, an integral
@@ -81,59 +71,7 @@ namespace IntermediateField
 
 variable {K M : Type*} [Field K] [Field M] [Algebra K M]
 
-section Orbit
-
-variable {U : Subgroup (M ≃ₐ[K] M)} {x : M}
-
-/-- **An element with a finite orbit is integral over the fixed field**: it is a root of the
-product of `X - y` over its orbit, whose coefficients are fixed by `U`. -/
-theorem isIntegral_fixedField_of_finite_orbit (hx : (orbit U x).Finite) :
-    IsIntegral (fixedField U) x :=
-  TauCeti.Algebra.IsInvariant.isIntegral_of_finite_orbit (G := U) _ hx
-
-/-- An element integral over the fixed field of `U` has a finite `U`-orbit, contained in the roots
-of its minimal polynomial. -/
-theorem finite_orbit_of_isIntegral_fixedField (hx : IsIntegral (fixedField U) x) :
-    (orbit U x).Finite :=
-  hx.finite_orbit U
-
-/-- **An element is integral over the fixed field of a group of automorphisms exactly when its
-orbit is finite.** -/
-theorem isIntegral_fixedField_iff_finite_orbit :
-    IsIntegral (fixedField U) x ↔ (orbit U x).Finite :=
-  TauCeti.Algebra.IsInvariant.isIntegral_iff_finite_orbit (B := M) (G := U) (x := x)
-    (fixedField U)
-
-/-- **Artin's minimal polynomial for a finite orbit**: over the fixed field of a group `U` of
-automorphisms, the minimal polynomial of an element with finite `U`-orbit is, read in `M[X]`,
-the product of `X - y` over that orbit. -/
-theorem map_minpoly_fixedField_eq_prod_orbit (hx : (orbit U x).Finite) :
-    (minpoly (fixedField U) x).map (algebraMap (fixedField U) M) =
-      ∏ y ∈ hx.toFinset, (X - C y) := by
-  have h := TauCeti.Algebra.IsInvariant.map_minpoly_eq_prod_orbit
-    (fixedField U) (G := U) (x := x) hx
-  exact h
-
-/-- **The orbit of an integral element is the root set of its minimal polynomial** over the fixed
-field. -/
-theorem orbit_eq_rootSet_minpoly_fixedField (hx : IsIntegral (fixedField U) x) :
-    orbit U x = (minpoly (fixedField U) x).rootSet M :=
-  TauCeti.Algebra.IsInvariant.orbit_eq_rootSet_minpoly _ U hx
-
-variable (U x) in
-/-- **The degree over the fixed field is the index of the stabilizer.** When the orbit is
-infinite both sides are `0`: the element is then not integral over the fixed field. -/
-theorem natDegree_minpoly_fixedField_eq_index_stabilizer :
-    (minpoly (fixedField U) x).natDegree = (stabilizer U x).index :=
-  TauCeti.Algebra.IsInvariant.natDegree_minpoly_eq_index_stabilizer _ U x
-
-/-- **Elements integral over a fixed field are separable over it**, whatever the
-characteristic: the minimal polynomial is a product of distinct linear factors. -/
-theorem isSeparable_fixedField_of_isIntegral (hx : IsIntegral (fixedField U) x) :
-    IsSeparable (fixedField U) x :=
-  TauCeti.Algebra.IsInvariant.isSeparable_of_isIntegral _ U hx
-
-variable (U) in
+variable (U : Subgroup (M ≃ₐ[K] M)) in
 /-- **Infinite Artin's theorem**: if `M` is algebraic over the fixed field `M^U` of a subgroup `U`
 of `Aut_K(M)` (in particular whenever `M / K` is algebraic), then `M / M^U` is Galois. Every
 element of `M` is integral over `M^U`, so its `U`-orbit is finite and its minimal polynomial over
@@ -141,8 +79,6 @@ element of `M` is integral over `M^U`, so its `U`-orbit is finite and its minima
 instance (priority := low) isGalois_fixedField_of_isAlgebraic
     [Algebra.IsAlgebraic (fixedField U) M] : IsGalois (fixedField U) M :=
   TauCeti.Algebra.IsInvariant.isGalois_of_isAlgebraic _ U
-
-end Orbit
 
 section FiniteIndex
 
@@ -163,7 +99,7 @@ private theorem subgroupOf_le_stabilizer {y : M} (hy : y ∈ fixedField V) :
 `U` contains `V ∩ U`. -/
 theorem natDegree_minpoly_fixedField_dvd_relIndex {y : M} (hy : y ∈ fixedField V) :
     (minpoly (fixedField U) y).natDegree ∣ V.relIndex U := by
-  rw [natDegree_minpoly_fixedField_eq_index_stabilizer]
+  rw [TauCeti.Algebra.IsInvariant.natDegree_minpoly_eq_index_stabilizer (fixedField U) U y]
   exact Subgroup.index_dvd_of_le (subgroupOf_le_stabilizer hy)
 
 /-- If `V ∩ U` has finite index in `U`, every element of `M^V` has a finite `U`-orbit, and so is
@@ -181,7 +117,7 @@ theorem isSeparable_extendScalars_fixedField (hVU : V ≤ U)
     Algebra.IsSeparable (fixedField U) (extendScalars (fixedField_le hVU)) :=
   ⟨fun y ↦ by
     rw [IsSeparable, minpoly_eq]
-    exact isSeparable_fixedField_of_isIntegral
+    exact TauCeti.Algebra.IsInvariant.isSeparable_of_isIntegral (fixedField U) U
       ((Algebra.IsIntegral.isIntegral y).map (val (extendScalars (fixedField_le hVU))))⟩
 
 -- For `V ≤ U` of finite index, `M^V` is integral over `M^U`.
@@ -189,7 +125,9 @@ private theorem isIntegral_extendScalars_fixedField (hVU : V ≤ U) (h : V.relIn
     Algebra.IsIntegral (fixedField U) (extendScalars (fixedField_le hVU)) :=
   ⟨fun y ↦ by
     rw [← isIntegral_algHom_iff (val _) (val _).injective]
-    exact isIntegral_fixedField_of_finite_orbit (finite_orbit_of_mem_fixedField y.property h)⟩
+    have hint := TauCeti.Algebra.IsInvariant.isIntegral_of_finite_orbit
+      (B := M) (G := U) (x := (y : M)) (fixedField U) (finite_orbit_of_mem_fixedField y.property h)
+    exact hint⟩
 
 /-- **A subgroup of finite index has a finite fixed field**: if `V ≤ U` has finite index, then
 `M^V` is a finite extension of `M^U`. -/
@@ -263,7 +201,8 @@ private theorem relIndex_eq_finrank_of_fixingSubgroup_eq (hVU : V ≤ U)
       rw [hE, mem_extendScalars]
       exact hz
     simpa [σ] using (mem_fixingSubgroup_iff _ _).mp hσ z hzE
-  rw [Subgroup.relIndex, ← hstab, ← natDegree_minpoly_fixedField_eq_index_stabilizer,
+  rw [Subgroup.relIndex, ← hstab,
+    ← TauCeti.Algebra.IsInvariant.natDegree_minpoly_eq_index_stabilizer (fixedField U) U (α : M),
     ← minpoly_eq, (Field.primitive_element_iff_minpoly_natDegree_eq _ α).mp hα]
 
 /-- **The degree of the fixed field of a closed subgroup is its index**: if `V ≤ U` and `V` is

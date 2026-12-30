@@ -155,10 +155,7 @@ theorem fixedPoints_of_isOpen_stabilizer (Γ Ω : Type*) [Group Γ] [Topological
     [IsTopologicalGroup Γ] [CompactSpace Γ] [Field Ω] [MulSemiringAction Γ Ω] [FaithfulSMul Γ Ω]
     (h : ∀ x : Ω, IsOpen (stabilizer Γ x : Set Γ)) :
     IsProfiniteGaloisGroup Γ (FixedPoints.subfield Γ Ω) Ω := by
-  have : IsGaloisGroup Γ (FixedPoints.subfield Γ Ω) Ω :=
-    { faithful := inferInstance
-      commutes := inferInstance
-      isInvariant := inferInstance }
+  have := TauCeti.FixedPoints.isGaloisGroup_subfield Γ Ω
   exact of_isOpen_stabilizer Γ (FixedPoints.subfield Γ Ω) Ω h
 
 section Basic
