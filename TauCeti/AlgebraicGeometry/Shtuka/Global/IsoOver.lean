@@ -236,6 +236,22 @@ theorem ext_of_app_castSucc {m : ℕ} {c : I → Fin (m + 1)} {E F : GlobalShtuk
     ofIso (e ≪≫ e') U = (ofIso e U).trans (ofIso e' U) :=
   ext_of_app fun j ↦ by simp
 
+@[simp] theorem refl_trans (e : IsoOver U E F) : (refl U E).trans e = e :=
+  ext_of_app fun j ↦ by simp
+
+@[simp] theorem trans_refl (e : IsoOver U E F) : e.trans (refl U F) = e :=
+  ext_of_app fun j ↦ by simp
+
+@[simp] theorem symm_trans_self (e : IsoOver U E F) : e.symm.trans e = refl U F :=
+  ext_of_app fun j ↦ by simp
+
+@[simp] theorem self_trans_symm (e : IsoOver U E F) : e.trans e.symm = refl U E :=
+  ext_of_app fun j ↦ by simp
+
+theorem trans_assoc {H : GlobalShtuka ha c n x} (e : IsoOver U E F) (e' : IsoOver U F G)
+    (e'' : IsoOver U G H) : (e.trans e').trans e'' = e.trans (e'.trans e'') :=
+  ext_of_app fun j ↦ by simp
+
 @[simp] theorem mono_rfl (e : IsoOver U E F) : e.mono le_rfl = e :=
   ext_of_app fun j ↦ by simp
 

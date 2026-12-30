@@ -95,8 +95,7 @@ variable {η} in
 @[simp] theorem map_symm (e : IsoOver U E F) : η.map e.symm = (η.map e).symm := by
   refine IsoOver.ext_of_app fun j ↦ ?_
   have h : (η.map e.symm).trans (η.map e) = .refl U _ := by
-    rw [← map_trans, ← map_refl]
-    exact congrArg η.map (IsoOver.ext_of_app fun j ↦ by simp)
+    rw [← map_trans, IsoOver.symm_trans_self, map_refl]
   have hj : ((η.map e.symm).app j).hom ≫ ((η.map e).app j).hom = 𝟙 _ := by
     simpa using congr(($(h).app j).hom)
   simpa using (Iso.comp_hom_eq_id _).1 hj
