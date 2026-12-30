@@ -60,6 +60,8 @@ extends the latter to all module-valued monomials, and
 `HahnModule.single_neg_smul_single_smul` records that the monomials `t ^ a` and `t ^ (-a)` act
 inversely.
 
+Over an ordered group of exponents, the coefficient of `x * y` at `a` is the convolution
+`∑ᶠ b, x.coeff b * y.coeff (a - b)` (`HahnSeries.coeff_mul_eq_finsum`).
 If `x` is supported at nonnegative exponents, the coefficient of `x * y` at `a` only depends on
 the coefficients of `y` at exponents at most `a` (`HahnSeries.coeff_mul_eq_of_forall_le`).
 `HahnSeries.coeff_mul_add_of_forall_le` computes the coefficient of a product at the sum of lower
@@ -342,6 +344,28 @@ theorem coeff_mul_eq_of_forall_le [NonUnitalNonAssocSemiring R] {x y y' : HahnSe
   refine Finset.sum_congr rfl fun ij hij ↦ ?_
   obtain ⟨hi, -, hsum⟩ := Finset.mem_antidiagonal.mp hij
   rw [h _ (hsum ▸ le_add_of_nonneg_left (hx _ hi))]
+
+/-- **Coefficients of a product as a convolution**: over an ordered group of exponents, the
+coefficient of `x * y` at `a` is the sum of the `x.coeff b * y.coeff (a - b)`, of which only
+finitely many are nonzero. -/
+theorem coeff_mul_eq_finsum {Γ : Type*} [AddCommGroup Γ] [PartialOrder Γ] [IsOrderedAddMonoid Γ]
+    [NonUnitalNonAssocSemiring R] (x y : HahnSeries Γ R) (a : Γ) :
+    (x * y).coeff a = ∑ᶠ b, x.coeff b * y.coeff (a - b) := by
+  classical
+  have hs : (Function.support fun b ↦ x.coeff b * y.coeff (a - b)) ⊆
+      ((Finset.antidiagonal x.isPWO_support y.isPWO_support a).image Prod.fst : Set Γ) :=
+    fun b hb ↦ Finset.mem_coe.2 (Finset.mem_image.2 ⟨(b, a - b), Finset.mem_antidiagonal.2
+      ⟨(mem_support _ _).2 (left_ne_zero_of_mul (Function.mem_support.1 hb)),
+        (mem_support _ _).2 (right_ne_zero_of_mul (Function.mem_support.1 hb)),
+        add_sub_cancel b a⟩, rfl⟩)
+  -- The first projection is injective on the antidiagonal, since the sum is prescribed.
+  have hinj : Set.InjOn Prod.fst
+      (Finset.antidiagonal x.isPWO_support y.isPWO_support a : Set (Γ × Γ)) :=
+    fun p hp q hq h ↦ Prod.ext h (add_left_cancel (a := p.1) <| by
+      rw [(Finset.mem_antidiagonal.1 hp).2.2, h, (Finset.mem_antidiagonal.1 hq).2.2])
+  rw [coeff_mul, finsum_eq_sum_of_support_subset _ hs, Finset.sum_image hinj]
+  exact Finset.sum_congr rfl fun p hp ↦ by
+    rw [← (Finset.mem_antidiagonal.1 hp).2.2, add_sub_cancel_left]
 
 /-- If `x` is supported at exponents at least `a` and `y` at exponents at least `b`, then `x * y`
 is supported at exponents at least `a + b`. -/

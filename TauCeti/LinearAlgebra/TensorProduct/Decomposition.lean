@@ -31,6 +31,11 @@ this file records the symmetric two-factor consequence for internal decompositio
   indexed by `ℕ`, a tensor is the sum of its components of bounded degree in the second factor.
 * `DirectSum.IsInternal.tensorProduct`: the images of the tensor products of the summands form an
   internal decomposition of the ambient tensor product.
+* `TensorProduct.iSup_map₂_mk_eq_top`: the images of the `U i ⊗ V j` span `M ⊗ N` when the `U i`
+  span `M` and the `V j` span `N`.
+* `iSupIndep.eq_iSup_map₂_tensorProductMk`: if moreover an independent family `W` of submodules of
+  `M ⊗ N` has `U a ⊗ V b` mapping into `W (a + b)`, then `W c` is the sum of the images of the
+  `U a ⊗ V (c - a)`.
 -/
 
 public section
@@ -173,3 +178,34 @@ theorem tensorProduct (hA : DirectSum.IsInternal A) (hB : DirectSum.IsInternal B
   exact Decomposition.isInternal C
 
 end DirectSum.IsInternal
+
+section Span
+
+variable {R M N ι κ : Type*}
+
+/-- If families `U` and `V` of submodules span `M` and `N`, then the images of the `U i ⊗ V j`
+span `M ⊗ N`. -/
+theorem TensorProduct.iSup_map₂_mk_eq_top [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] {U : ι → Submodule R M} {V : κ → Submodule R N}
+    (hU : ⨆ i, U i = ⊤) (hV : ⨆ j, V j = ⊤) :
+    ⨆ p : ι × κ, Submodule.map₂ (TensorProduct.mk R M N) (U p.1) (V p.2) = ⊤ := by
+  rw [← TensorProduct.map₂_mk_top_top_eq_top, ← hU, ← hV, Submodule.map₂_iSup_left, iSup_prod]
+  simp only [Submodule.map₂_iSup_right]
+
+/-- **The pieces of a tensor product of graded modules.** Let `U` and `V` be families of
+submodules spanning `M` and `N`, indexed by an additive group, and let `W` be an independent family
+of submodules of `M ⊗ N` with `U a ⊗ V b` mapping into `W (a + b)`. Then `W c` is the sum of the
+images of the `U a ⊗ V (c - a)`. -/
+theorem iSupIndep.eq_iSup_map₂_tensorProductMk [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] [AddCommGroup ι] {U : ι → Submodule R M} {V : ι → Submodule R N}
+    {W : ι → Submodule R (M ⊗[R] N)} (hW : iSupIndep W) (hU : ⨆ a, U a = ⊤)
+    (hV : ⨆ b, V b = ⊤)
+    (hle : ∀ a b, Submodule.map₂ (TensorProduct.mk R M N) (U a) (V b) ≤ W (a + b)) (c : ι) :
+    W c = ⨆ a, Submodule.map₂ (TensorProduct.mk R M N) (U a) (V (c - a)) := by
+  have h : (fun c ↦ ⨆ a, Submodule.map₂ (TensorProduct.mk R M N) (U a) (V (c - a))) ≤ W :=
+    fun c ↦ iSup_le fun a ↦ (hle a (c - a)).trans_eq (by rw [add_sub_cancel])
+  refine (congrFun ((hW.le_iff_eq_of_iSup_eq_top ?_).1 h) c).symm
+  rw [eq_top_iff, ← TensorProduct.iSup_map₂_mk_eq_top hU hV]
+  exact iSup_le fun p ↦ le_iSup_of_le (p.1 + p.2) (le_iSup_of_le p.1 (by rw [add_sub_cancel_left]))
+
+end Span

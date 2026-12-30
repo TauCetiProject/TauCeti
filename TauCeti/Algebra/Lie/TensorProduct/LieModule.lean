@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.TensorProduct
+import TauCeti.LinearAlgebra.End.TensorProduct
 
 /-!
 # Tensor products of Lie modules
@@ -17,6 +18,9 @@ The tensor-hom adjunction `TensorProduct.LieModule.liftLie` identifies the homom
 modules `M → Hom(N, P)` with the homomorphisms `M ⊗ N → P`. Its inverse is currying. Composed with
 the swap, it also identifies the homomorphisms `N → Hom(M, P)` with the homomorphisms `M ⊗ N → P`.
 
+An element `x` of `L` acts on `M ⊗ N` by `x ⊗ 1 + 1 ⊗ x`. These two endomorphisms commute, so if
+`x` acts locally nilpotently on `M` and on `N`, then it acts locally nilpotently on `M ⊗ N`.
+
 ## Main definitions
 
 * `TensorProduct.LieModule.comm`: the isomorphism of Lie modules `M ⊗ N ≃ N ⊗ M`.
@@ -25,6 +29,10 @@ the swap, it also identifies the homomorphisms `N → Hom(M, P)` with the homomo
 
 * `TensorProduct.LieModule.liftLie_symm_apply`: the inverse of the tensor-hom adjunction sends a
   homomorphism `g` to `m ↦ (n ↦ g (m ⊗ n))`.
+* `TensorProduct.LieModule.toEnd_eq_rTensor_add_lTensor`: the action of `x` on `M ⊗ N` is
+  `x ⊗ 1 + 1 ⊗ x`.
+* `TensorProduct.LieModule.exists_pow_toEnd_apply_eq_zero`: local nilpotence of the action of an
+  element passes to tensor products.
 
 ## References
 
@@ -81,5 +89,23 @@ modules corresponds to `m ↦ (n ↦ g (m ⊗ n))`. -/
 theorem liftLie_symm_apply (g : M ⊗[R] N →ₗ⁅R,L⁆ P) (m : M) (n : N) :
     (liftLie R L M N P).symm g m n = g (m ⊗ₜ n) := by
   rw [← liftLie_apply, LinearEquiv.apply_symm_apply]
+
+/-- **The diagonal action on a tensor product**: an element `x` of `L` acts on `M ⊗ N` by
+`x ⊗ 1 + 1 ⊗ x`. -/
+theorem toEnd_eq_rTensor_add_lTensor (x : L) :
+    LieModule.toEnd R L (M ⊗[R] N) x =
+      (LieModule.toEnd R L M x).rTensor N + (LieModule.toEnd R L N x).lTensor M :=
+  TensorProduct.ext' fun m n ↦ by
+    rw [LieModule.toEnd_apply_apply, lie_tmul_right, LinearMap.add_apply, LinearMap.rTensor_tmul,
+      LinearMap.lTensor_tmul, LieModule.toEnd_apply_apply, LieModule.toEnd_apply_apply]
+
+/-- **Local nilpotence passes to tensor products.** If an element `x` of `L` acts locally
+nilpotently on `M` and on `N`, then it acts locally nilpotently on `M ⊗ N`. -/
+theorem exists_pow_toEnd_apply_eq_zero {x : L}
+    (hM : ∀ m : M, ∃ k : ℕ, (LieModule.toEnd R L M x ^ k) m = 0)
+    (hN : ∀ n : N, ∃ k : ℕ, (LieModule.toEnd R L N x ^ k) n = 0) (t : M ⊗[R] N) :
+    ∃ k : ℕ, (LieModule.toEnd R L (M ⊗[R] N) x ^ k) t = 0 := by
+  rw [toEnd_eq_rTensor_add_lTensor]
+  exact Module.End.exists_pow_rTensor_add_lTensor_apply_eq_zero hM hN t
 
 end TensorProduct.LieModule

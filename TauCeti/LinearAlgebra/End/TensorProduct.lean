@@ -43,6 +43,8 @@ one-sided tensor endomorphism acts componentwise.
   `Module.End.wordKer_rTensor_add_lTensor_eq_top`: if all composites of length `m` of the family
   `f` and of length `n` of the family `g` vanish, then so do those of length `m + n - 1` of the
   family `f i ⊗ 1 + 1 ⊗ g i`.
+* `Module.End.exists_pow_rTensor_add_lTensor_apply_eq_zero`: `a ⊗ 1 + 1 ⊗ b` is locally nilpotent
+  when `a` and `b` are.
 * `LinearMap.exists_pow_lTensor_sub_one_apply_eq_zero`: `1 ⊗ u` is locally unipotent when `u` is.
 -/
 
@@ -304,6 +306,21 @@ theorem _root_.Module.End.wordKer_rTensor_add_lTensor_eq_top (hf : Module.End.wo
     exact Module.End.tmul_mem_wordKer_rTensor_add_lTensor (hf ▸ Submodule.mem_top)
       (hg ▸ Submodule.mem_top)
   | add u v hu hv => exact Submodule.add_mem _ hu hv
+
+/-- **Local nilpotence of `a ⊗ 1 + 1 ⊗ b`.** If `a` and `b` are locally nilpotent endomorphisms of
+`V` and `W`, then `a ⊗ 1 + 1 ⊗ b` is a locally nilpotent endomorphism of `V ⊗ W`. -/
+theorem _root_.Module.End.exists_pow_rTensor_add_lTensor_apply_eq_zero
+    {a : _root_.Module.End K V} {b : _root_.Module.End K W} (ha : ∀ x, ∃ k : ℕ, (a ^ k) x = 0)
+    (hb : ∀ y, ∃ k : ℕ, (b ^ k) y = 0) (t : V ⊗[K] W) :
+    ∃ k : ℕ, ((a.rTensor W + b.lTensor V) ^ k) t = 0 := by
+  refine Module.End.exists_pow_apply_eq_zero_of_tmul (fun x y ↦ ?_) t
+  obtain ⟨k, hk⟩ := ha x
+  obtain ⟨l, hl⟩ := hb y
+  have h := Module.End.tmul_mem_wordKer_rTensor_add_lTensor (f := fun _ : Unit ↦ a)
+    (g := fun _ : Unit ↦ b) (m := k) (n := l) (x := x) (y := y)
+    (by rwa [Module.End.wordKer_const, LinearMap.mem_ker])
+    (by rwa [Module.End.wordKer_const, LinearMap.mem_ker])
+  exact ⟨k + l - 1, by rwa [Module.End.wordKer_const, LinearMap.mem_ker] at h⟩
 
 end WordKer
 

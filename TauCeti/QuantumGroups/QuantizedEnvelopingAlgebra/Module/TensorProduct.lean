@@ -10,10 +10,8 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 import TauCeti.Algebra.Group.Action.List
 import TauCeti.Algebra.Group.Action.Pow
-import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Dimension.TensorProduct
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Decomposition
 
 /-!
 # Tensor products of integrable modules over the quantized enveloping algebra
@@ -213,18 +211,12 @@ theorem IsTypeOneWeightModule.finrank_weightSpace_tensor (hq : IsGenericQuantumP
       ∑ᶠ a, Module.finrank K (weightSpace D q M a) *
         Module.finrank K (weightSpace D q N (nu - a)) := by
   classical
-  have hind : iSupIndep fun a => Submodule.map₂ (TensorProduct.mk K M N) (weightSpace D q M a)
-      (weightSpace D q N (nu - a)) :=
-    (DirectSum.IsInternal.tensorProduct _ _ (hM.isInternal_weightSpace hq)
-      (hN.isInternal_weightSpace hq)).submodule_iSupIndep.comp
-        (f := fun a : X => (a, nu - a)) fun _ _ h => congrArg Prod.fst h
-  have (a : X) : Module.Finite K (Submodule.map₂ (TensorProduct.mk K M N) (weightSpace D q M a)
-      (weightSpace D q N (nu - a))) :=
-    Module.Finite.iff_fg.mpr (.map₂ _ (Module.Finite.iff_fg.mp inferInstance)
-      (Module.Finite.iff_fg.mp inferInstance))
   rw [← (tensorEquiv K U M N).finrank_map_eq, hM.map_tensorEquiv_weightSpace hN]
-  exact (finrank_iSup_eq_finsum_finrank_of_iSupIndep hind).trans
-    (finsum_congr fun a => Submodule.finrank_map₂_tensorProductMk _ _)
+  exact Submodule.finrank_iSup_map₂_tensorProductMk
+    (hM.isInternal_weightSpace hq).submodule_iSupIndep
+    (hM.isInternal_weightSpace hq).submodule_iSup_eq_top
+    (hN.isInternal_weightSpace hq).submodule_iSupIndep
+    (hN.isInternal_weightSpace hq).submodule_iSup_eq_top (nu - ·)
 
 /-! ### Nilpotence -/
 
