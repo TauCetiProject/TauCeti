@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Convex.LeastConcaveMajorant
 public import TauCeti.Statistics.Samples.EmpiricalCdf
 import Mathlib.Analysis.Convex.Deriv
+import TauCeti.Analysis.MeanInequalities.OneLeProd
+import TauCeti.Analysis.SumIntegralComparisons
 
 /-!
 # The Grenander estimator
@@ -374,13 +376,11 @@ private theorem div_le_empiricalCdf_node (hmono : Monotone x) {k : ℕ} (hk : k 
     (k : ℝ) / n ≤ empiricalCdf x (node x k) := by
   rw [empiricalCdf_eq_card_filter_div, Fintype.card_fin]
   gcongr
-  calc k = #{i : Fin n | (i : ℕ) < k} := by rw [Fin.card_filter_val_lt, min_eq_right hk]
-    _ ≤ _ := Finset.card_le_card fun i hi ↦ by
-      have hik : (i : ℕ) < k := by simpa using hi
-      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (Nat.ne_zero_of_lt hik)
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      rw [node_succ x (by omega)]
-      exact hmono (Fin.le_def.2 (Nat.lt_succ_iff.1 hik))
+  cases k with
+  | zero => exact Nat.zero_le _
+  | succ k =>
+    rw [node_succ x hk]
+    exact (Tuple.lt_card_le_iff_apply_le_of_monotone (j := ⟨k, hk⟩) hmono).2 le_rfl
 
 /-- At the node with index `k` the empirical distribution function is at most `k / n`, if the next
 node is larger. -/
@@ -388,28 +388,24 @@ private theorem empiricalCdf_node_le (hmono : Monotone x) {k : ℕ} (hk : k < n)
     (h : node x k < node x (k + 1)) : empiricalCdf x (node x k) ≤ (k : ℝ) / n := by
   rw [empiricalCdf_eq_card_filter_div, Fintype.card_fin]
   gcongr
-  calc #{i | x i ≤ node x k} ≤ #{i : Fin n | (i : ℕ) < k} := Finset.card_le_card fun i hi ↦ by
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
-        rw [node_succ x hk] at h
-        exact not_le.1 fun hki ↦ (hi.trans_lt h).not_ge (hmono (Fin.mk_le_of_le_val hki))
-    _ = k := by rw [Fin.card_filter_val_lt, min_eq_right hk.le]
+  rw [node_succ x hk] at h
+  exact not_lt.1 fun h' ↦ h.not_ge
+    ((Tuple.lt_card_le_iff_apply_le_of_monotone (j := ⟨k, hk⟩) hmono).1 h')
 
 /-- The lower Riemann sum of a nonincreasing function over the nodes. -/
 private theorem sum_mul_sub_node_le_integral (hx : ∀ i, 0 < x i) (hmono : Monotone x) {f : ℝ → ℝ}
     (hf : AntitoneOn f (Ici 0)) :
     ∑ k ∈ Finset.range n, f (node x (k + 1)) * (node x (k + 1) - node x k) ≤
       ∫ t in 0..node x n, f t := by
-  have hint {k : ℕ} (hk : k < n) : IntervalIntegrable f volume (node x k) (node x (k + 1)) :=
-    (hf.mono (uIcc_of_le (node_le_node_succ hx hmono hk) ▸
-      Icc_subset_Ici_self.trans (Ici_subset_Ici.2 (node_nonneg hx k)))).intervalIntegrable
+  have hint (k : ℕ) := hf.intervalIntegrable_of_le (node_nonneg hx k) (node_nonneg hx (k + 1))
   rw [← node_zero x,
-    ← intervalIntegral.sum_integral_adjacent_intervals (a := node x) fun k hk ↦ hint hk]
+    ← intervalIntegral.sum_integral_adjacent_intervals (a := node x) fun k _ ↦ hint k]
   refine Finset.sum_le_sum fun k hk ↦ ?_
   have hk := Finset.mem_range.1 hk
   have hle := node_le_node_succ hx hmono hk
   calc f (node x (k + 1)) * (node x (k + 1) - node x k)
       = ∫ _ in node x k..node x (k + 1), f (node x (k + 1)) := by simp [mul_comm]
-    _ ≤ _ := intervalIntegral.integral_mono_on hle (by simp) (hint hk) fun t ht ↦
+    _ ≤ _ := intervalIntegral.integral_mono_on hle (by simp) (hint k) fun t ht ↦
       hf ((node_nonneg hx k).trans ht.1) (node_nonneg hx _) ht.2
 
 /-- **Summation by parts.** If `d ≥ 0`, `d 0 = 0` and `e` does not increase at an index where `d` is
@@ -529,18 +525,6 @@ theorem integral_grenander (hn : 0 < n) (hx : ∀ i, 0 < x i) :
   rw [← grenander_comp_equiv (Tuple.sort x)]
   exact grenander_eq_zero_of_forall_lt fun i ↦ (le_node_last hmono i).trans_lt hlt
 
-/-- An integrable function that does not increase on `[0, ∞)` is nonnegative there. -/
-private theorem nonneg_of_antitoneOn_of_integrableOn {f : ℝ → ℝ} (hf : AntitoneOn f (Ici 0))
-    (hfi : IntegrableOn f (Ioi 0)) (ht : 0 ≤ t) : 0 ≤ f t := by
-  by_contra! hlt
-  have h : IntegrableOn (fun _ ↦ f t) (Ioi t) :=
-    Integrable.mono (hfi.mono_set (Ioi_subset_Ioi ht)) aestronglyMeasurable_const
-      ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun s hs ↦ by
-        have hs : f s ≤ f t := hf ht (ht.trans (le_of_lt hs)) (le_of_lt hs)
-        rw [Real.norm_of_nonpos hlt.le, Real.norm_of_nonpos (hs.trans hlt.le)]
-        exact neg_le_neg hs))
-  simp [integrableOn_const_iff, hlt.ne] at h
-
 /-- The likelihood ratios of an integrable function that does not increase on `[0, ∞)` against the
 Grenander estimator have sample mean at most the integral of the function. -/
 theorem sum_div_grenander_le (hx : ∀ i, 0 < x i) {f : ℝ → ℝ} (hf : AntitoneOn f (Ici 0))
@@ -554,33 +538,28 @@ theorem sum_div_grenander_le (hx : ∀ i, 0 < x i) {f : ℝ → ℝ} (hf : Antit
   rw [← Equiv.sum_comp (Tuple.sort x)]
   refine h.trans (mul_le_mul_of_nonneg_left ?_ n.cast_nonneg)
   exact setIntegral_mono_set hfi ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun _ ht ↦
-    nonneg_of_antitoneOn_of_integrableOn hf hfi (le_of_lt ht)))
+    hf.nonneg_of_integrableOn_Ioi hfi (le_of_lt ht)))
     (.of_forall fun _ ht ↦ Ioc_subset_Ioi_self ht)
 
 /-- Nonnegative numbers with sum at most their number have product at most `1`, with equality only
 if all are `1`. -/
 private theorem prod_le_one_of_sum_le_card {ι : Type*} [Fintype ι] {r : ι → ℝ} (hr : ∀ i, 0 ≤ r i)
     (h : ∑ i, r i ≤ Fintype.card ι) : ∏ i, r i ≤ 1 ∧ (∏ i, r i = 1 → ∀ i, r i = 1) := by
-  constructor
-  · calc ∏ i, r i ≤ ∏ i, Real.exp (r i - 1) := Finset.prod_le_prod₀ (fun i _ ↦ hr i) fun i _ ↦ by
-          linarith [Real.add_one_le_exp (r i - 1)]
-      _ = Real.exp (∑ i, r i - Fintype.card ι) := by simp [← Real.exp_sum]
-      _ ≤ 1 := Real.exp_le_one_iff.2 (sub_nonpos.2 h)
-  · intro h1 i
-    have hpos (i : ι) : 0 < r i := (hr i).lt_of_ne' fun h0 ↦ by
-      simp [Finset.prod_eq_zero (Finset.mem_univ i) h0] at h1
-    have hlog : ∑ i, Real.log (r i) = 0 := by
-      rw [← Real.log_prod fun i _ ↦ (hpos i).ne', h1, Real.log_one]
-    have hterm (i : ι) : 0 ≤ r i - 1 - Real.log (r i) :=
-      sub_nonneg.2 (Real.log_le_sub_one_of_pos (hpos i))
-    have hsum : ∑ i, (r i - 1 - Real.log (r i)) = 0 := by
-      refine le_antisymm ?_ (Finset.sum_nonneg fun i _ ↦ hterm i)
-      rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, hlog]
-      simpa using h
-    by_contra hne
-    exact (Real.log_lt_sub_one_of_pos (hpos i) hne).ne'
-      (sub_eq_zero.1 ((Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hterm i).1 hsum i
-        (Finset.mem_univ i)))
+  rcases lt_or_ge (∏ i, r i) 1 with hlt | hp
+  · exact ⟨hlt.le, fun heq ↦ (hlt.ne heq).elim⟩
+  let s := (Finset.univ : Finset ι).val.map r
+  have hpos : ∀ x ∈ s, 0 < x := by
+    intro x hx
+    obtain ⟨i, _, rfl⟩ := Multiset.mem_map.1 hx
+    exact (hr i).lt_of_ne' fun h0 ↦ by
+      exact (zero_lt_one.trans_le hp).ne' (Finset.prod_eq_zero (Finset.mem_univ i) h0)
+  have hsum : s.sum ≤ (s.card : ℝ) := by
+    rw [show s.card = Fintype.card ι from Multiset.card_map r Finset.univ.val]
+    exact h
+  have heq := (Multiset.sum_eq_card_iff_of_one_le_prod hpos hp).1
+    (hsum.antisymm (Multiset.card_le_sum_of_one_le_prod hpos hp))
+  have hone (i : ι) : r i = 1 := heq _ (Multiset.mem_map.2 ⟨i, Finset.mem_univ i, rfl⟩)
+  exact ⟨by simp [hone], fun _ ↦ hone⟩
 
 /-- A density that does not increase on `[0, ∞)` and takes the values of the Grenander estimator at
 the observations is the Grenander estimator on `(0, ∞)`. -/
@@ -592,7 +571,7 @@ theorem eq_grenander_of_forall_eq (hn : 0 < n) (hx : ∀ i, 0 < x i) {f : ℝ �
   have hle {t : ℝ} (ht : 0 < t) : grenander x t ≤ f t := by
     by_cases hlt : ∀ i, x i < t
     · exact (grenander_eq_zero_of_forall_lt hlt).trans_le
-        (nonneg_of_antitoneOn_of_integrableOn hf hfi ht.le)
+        (hf.nonneg_of_integrableOn_Ioi hfi ht.le)
     push Not at hlt
     obtain ⟨i, hi, hmin⟩ := Finset.exists_min_image ({i | t ≤ x i} : Finset (Fin n)) x
       (by simpa [Finset.Nonempty] using hlt)
@@ -637,7 +616,7 @@ theorem grenander_isMaxLikelihood (hn : 0 < n) (x : Fin n → ℝ) (hx : ∀ i, 
   have hsum := sum_div_grenander_le hx hf hfi
   rw [hf1, mul_one] at hsum
   have h := prod_le_one_of_sum_le_card (fun i ↦ div_nonneg
-    (nonneg_of_antitoneOn_of_integrableOn hf hfi (hx i).le) (hpos i).le)
+    (hf.nonneg_of_integrableOn_Ioi hfi (hx i).le) (hpos i).le)
     (by simpa using hsum)
   rw [Finset.prod_div_distrib, div_le_one hprod, div_eq_one_iff_eq hprod.ne'] at h
   exact ⟨h.1, fun heq t ht ↦ eq_grenander_of_forall_eq hn hx hf hf1
