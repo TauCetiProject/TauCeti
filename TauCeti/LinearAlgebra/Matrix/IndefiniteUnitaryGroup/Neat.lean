@@ -81,10 +81,11 @@ theorem isNeat_def :
 of `Ad(γ)` generate a torsion-free subgroup of `Kˣ`. -/
 theorem isNeat_iff_isMulTorsionFree_closure :
     IsNeat Γ ↔ ∀ γ ∈ Γ, IsMulTorsionFree
-      (Subgroup.closure {z : Kˣ | Module.End.HasEigenvalue (innerAut γ).toLinearMap (z : K)}) := by
-  simp only [isNeat_def, LinearMap.GeneralLinearGroup.isNeat_def,
-    LinearMap.GeneralLinearGroup.eigenvalueSubgroup_def,
-    LinearMap.GeneralLinearGroup.val_ofLinearEquiv, AlgEquiv.toLinearEquiv_toLinearMap]
+      (Subgroup.closure {z : Kˣ | Module.End.HasEigenvalue (innerAut γ).toLinearMap (z : K)}) :=
+  isNeat_def.trans <| forall₂_congr fun γ _ ↦ by
+    rw [LinearMap.GeneralLinearGroup.isNeat_def,
+      LinearMap.GeneralLinearGroup.eigenvalueSubgroup_def,
+      LinearMap.GeneralLinearGroup.val_ofLinearEquiv, AlgEquiv.toLinearEquiv_toLinearMap]
 
 /-- **Neatness through lifts**: `Γ` is neat exactly when conjugation by every `g ∈ U(p, q)` whose
 class lies in `Γ` is neat. -/
@@ -132,9 +133,10 @@ theorem isNeat_bot : IsNeat (⊥ : Subgroup (ProjectiveIndefiniteUnitaryGroup p 
 /-- **A conjugate `δ Γ δ⁻¹` is neat exactly when `Γ` is.** -/
 @[simp]
 theorem isNeat_map_conj_iff (δ : ProjectiveIndefiniteUnitaryGroup p q K) :
-    IsNeat (Γ.map (MulAut.conj δ).toMonoidHom) ↔ IsNeat Γ := by
+    IsNeat (Γ.map (MulAut.conj δ : ProjectiveIndefiniteUnitaryGroup p q K →*
+      ProjectiveIndefiniteUnitaryGroup p q K)) ↔ IsNeat Γ := by
   simp only [isNeat_iff_innerAutGL, Subgroup.mem_map, forall_exists_index, and_imp,
-    forall_apply_eq_imp_iff₂, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, map_mul, map_inv,
+    forall_apply_eq_imp_iff₂, MonoidHom.coe_ofClass, MulAut.conj_apply, map_mul, map_inv,
     LinearMap.GeneralLinearGroup.isNeat_conj_iff]
 
 /-! ### Finite index -/

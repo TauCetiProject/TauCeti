@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.ProperAction
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Neat
 public import TauCeti.MeasureTheory.Group.Lattice
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.MeasureTheory.Group.Lattice.Commensurable
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 

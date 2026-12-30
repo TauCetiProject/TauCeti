@@ -10,6 +10,7 @@ public import TauCeti.Examples.Analysis.Matrix.IndefiniteUnitaryGroup.Lattice
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Neat
 import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
 import TauCeti.LinearAlgebra.End.FiniteOrder
+import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
 # Examples of neat and non-neat subgroups of `PU(1, q)`
@@ -45,9 +46,10 @@ example {q : Type*} [Fintype q] [DecidableEq q] [Nonempty q] {c : unitary ℂ} (
   intro h
   have hrot : LatticeExamples.rotation q c ≠ 1 := fun h1 ↦
     hc1 (LatticeExamples.rotation_injective (h1.trans (map_one _).symm))
-  refine isMulTorsionFree_iff_not_isOfFinOrder.mp h.isMulTorsionFree
-    (a := ⟨_, Subgroup.mem_zpowers _⟩) (fun h1 ↦ hrot (congrArg Subtype.val h1)) ?_
-  exact Submonoid.isOfFinOrder_coe.mp ((LatticeExamples.rotation q).isOfFinOrder hc)
+  let x : Subgroup.zpowers (LatticeExamples.rotation q c) := ⟨_, Subgroup.mem_zpowers _⟩
+  have hx : x ≠ 1 := fun h1 ↦ hrot (congrArg Subtype.val h1)
+  exact isMulTorsionFree_iff_not_isOfFinOrder.mp h.isMulTorsionFree hx
+    (Submonoid.isOfFinOrder_coe.mp ((LatticeExamples.rotation q).isOfFinOrder hc))
 
 /-! ### A torsion-free group which is not neat -/
 
@@ -57,10 +59,10 @@ noncomputable def gammaLift : indefiniteUnitaryGroup (Fin 1) (Fin 2) ℂ :=
   unitaryGroupOf.ofMatrix isUnit_indefiniteDiagonal
     (fromBlocks !![5 / 4] !![0, 3 / 4] !![0; 3 / 4] !![Complex.I, 0; 0, 5 / 4]) <| by
     ext i j
-    simp only [star_eq_conjTranspose, indefiniteDiagonal, mul_diagonal, Matrix.mul_apply,
-      Fintype.sum_sum_type, conjTranspose_apply]
-    rcases i with i | i <;> rcases j with j | j <;> fin_cases i <;> fin_cases j <;> simp <;>
-      norm_num
+    simp only [star_eq_conjTranspose, indefiniteDiagonal, Matrix.mul_apply, Fintype.sum_sum_type,
+      conjTranspose_apply]
+    rcases i with i | i <;> rcases j with j | j <;> fin_cases i <;> fin_cases j <;>
+      simp [Complex.conj_ofNat] <;> norm_num
 
 /-- The matrix of `gammaLift`. -/
 @[simp]
@@ -73,7 +75,7 @@ theorem val_gammaLift :
 noncomputable def gamma : ProjectiveIndefiniteUnitaryGroup (Fin 1) (Fin 2) ℂ := gammaLift
 
 private theorem hasEigenvector_gammaLift_iff {a : ℂ} {v : Fin 1 ⊕ Fin 2 → ℂ} :
-    HasEigenvector ((gammaLift : GL (Fin 1 ⊕ Fin 2) ℂ) : Matrix _ _ ℂ).mulVecLin a v ↔
+    HasEigenvector (gammaLift : GL (Fin 1 ⊕ Fin 2) ℂ).val.mulVecLin a v ↔
       (5 / 4 * v (.inl 0) + 3 / 4 * v (.inr 1) = a * v (.inl 0) ∧
         Complex.I * v (.inr 0) = a * v (.inr 0) ∧
         3 / 4 * v (.inl 0) + 5 / 4 * v (.inr 1) = a * v (.inr 1)) ∧ v ≠ 0 := by
@@ -82,7 +84,7 @@ private theorem hasEigenvector_gammaLift_iff {a : ℂ} {v : Fin 1 ⊕ Fin 2 → 
 
 /-- The eigenvalues of `gammaLift` are `2`, `1/2` and `i`. -/
 theorem hasEigenvalue_gammaLift_iff {a : ℂ} :
-    HasEigenvalue ((gammaLift : GL (Fin 1 ⊕ Fin 2) ℂ) : Matrix _ _ ℂ).mulVecLin a ↔
+    HasEigenvalue (gammaLift : GL (Fin 1 ⊕ Fin 2) ℂ).val.mulVecLin a ↔
       a = 2 ∨ a = 1 / 2 ∨ a = Complex.I := by
   constructor
   · intro h
@@ -150,7 +152,7 @@ private theorem eq_one_of_hasEigenvalue_of_norm_eq_one {z : ℂ}
     | exact div_self (by simp)
     | (exfalso; norm_num at h)
 
-/-- **No eigenvalue of `Ad` of a power of `γ` is a nontrivial root of unity.** -/
+/-- **No eigenvalue of `Ad(γ ^ k)`, for `k ∈ ℕ`, is a nontrivial root of unity.** -/
 theorem eq_one_of_hasEigenvalue_innerAut_gamma_pow {k : ℕ} {z : ℂ}
     (hz : HasEigenvalue (innerAut (gamma ^ k)).toLinearMap z) (hfin : IsOfFinOrder z) : z = 1 := by
   rw [map_pow, AlgEquiv.pow_toLinearMap] at hz
@@ -189,9 +191,9 @@ theorem isNeat_zpowers_gamma_sq : IsNeat (Subgroup.zpowers (gamma ^ 2)) := by
     have key (b : ℂ) (hb : b ≠ 0) (k : ℤ) (hk : (-4 : ℂ) ^ k = b ^ 2) : ∃ w ∈ A, (w : ℂ) = b :=
       ⟨Units.mk0 b hb, Subgroup.mem_comap.mpr ⟨k, Units.ext (by simpa [u] using hk)⟩, rfl⟩
     rcases ha with rfl | rfl | rfl
-    · exact key _ (by simp) 1 (by norm_num [div_pow])
-    · exact key _ (by simp) (-1) (by norm_num [div_pow])
-    · exact key _ (by simp) 0 (by norm_num [div_pow])
+    · exact key _ (by simp) 1 (by rw [div_pow, Complex.I_sq]; norm_num)
+    · exact key _ (by simp) (-1) (by rw [div_pow, Complex.I_sq]; norm_num)
+    · exact key _ (by simp) 0 (by simp)
   have hpow : LinearMap.GeneralLinearGroup.ofLinearEquiv (innerAut (gamma ^ 2)).toLinearEquiv =
       LinearMap.GeneralLinearGroup.ofLinearEquiv (innerAut gamma).toLinearEquiv ^ 2 := by
     refine Units.ext ?_
