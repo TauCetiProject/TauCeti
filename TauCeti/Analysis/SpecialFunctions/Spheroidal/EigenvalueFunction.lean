@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.IteratedDeriv.Wronskian
+public import TauCeti.Analysis.SpecialFunctions.Spheroidal.FactorEquation
 public import TauCeti.Analysis.SpecialFunctions.Spheroidal.FactorSeries
 public import TauCeti.Analysis.SpecialFunctions.Spheroidal.RegularSolution
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.InnerProductSpace.Basic
 import TauCeti.Analysis.Analytic.BoundaryExtension
 import TauCeti.Analysis.Analytic.IteratedDeriv
-import TauCeti.Analysis.ODE.Complex.OrdinaryPoint
 import TauCeti.Analysis.ODE.Wronskian
 
 /-!
@@ -71,8 +74,7 @@ namespace TauCeti
 `g_j = TauCeti.factorSeries m lam c2 j` and the solution `h = TauCeti.factorRegular m lam c2` that
 is regular at `1`. -/
 noncomputable def factorEigenvalueFunction (m : ℕ) (lam c2 : ℂ) (j : ℕ) : ℂ :=
-  factorSeries m lam c2 j 0 * deriv (factorRegular m lam c2) 0 -
-    deriv (factorSeries m lam c2 j) 0 * factorRegular m lam c2 0
+  derivWronskian ![factorSeries m lam c2 j, factorRegular m lam c2] 0
 
 variable (m : ℕ) (lam c2 : ℂ) (j : ℕ)
 
@@ -81,7 +83,8 @@ theorem factorEigenvalueFunction_def :
     factorEigenvalueFunction m lam c2 j =
       factorSeries m lam c2 j 0 * deriv (factorRegular m lam c2) 0 -
         deriv (factorSeries m lam c2 j) 0 * factorRegular m lam c2 0 := by
-  rw [factorEigenvalueFunction]
+  rw [factorEigenvalueFunction, derivWronskian_fin_two]
+  rfl
 
 /-- The eigenvalue function of even parity is `h'(0)`. -/
 @[simp]
@@ -111,9 +114,8 @@ theorem differentiable_factorEigenvalueFunction :
     (analyticOnNhd_factorRegular m (p.1, p.2, 0) (by simp)).comp_of_eq
       ((analyticAt_fst.comp analyticAt_fst).prod
         ((analyticAt_snd.comp analyticAt_fst).prod analyticAt_snd)) rfl
-  have hp : AnalyticAt ℂ (fun q : ℂ × ℂ ↦ (q, (0 : ℂ))) p := by fun_prop
-  have h2 := (h1.deriv_snd.comp_of_eq hp rfl).differentiableAt
-  have h3 := (h1.comp_of_eq hp rfl).differentiableAt
+  have h2 := h1.deriv_snd.curry_left.differentiableAt
+  have h3 := h1.curry_left.differentiableAt
   simp only [factorEigenvalueFunction_def, factorSeries_zero, deriv_factorSeries_zero]
   exact (h2.const_mul _).sub (h3.const_mul _)
 
@@ -121,80 +123,9 @@ theorem differentiable_factorEigenvalueFunction :
 
 variable {m lam c2 j}
 
-/-- The factor equation divided by its leading coefficient. -/
-private theorem monic_factor_equation {g : ℂ → ℂ} {z : ℂ} (hz : 1 - z ^ 2 ≠ 0)
-    (h : (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
-      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) :
-    deriv (deriv g) z + -(2 * (m + 1) * z) / (1 - z ^ 2) * deriv g z +
-      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) / (1 - z ^ 2) * g z = 0 := by
-  field_simp
-  linear_combination h
-
-/-- The leading coefficient of the factor equation does not vanish near an ordinary point. -/
-private theorem eventually_one_sub_sq_ne_zero {ζ : ℂ} (hζ : 1 - ζ ^ 2 ≠ 0) :
-    ∀ᶠ z in 𝓝 ζ, 1 - z ^ 2 ≠ 0 :=
-  (by fun_prop : ContinuousAt (fun z : ℂ ↦ 1 - z ^ 2) ζ).eventually_ne hζ
-
-/-- The coefficient of `g'` in the monic factor equation is analytic at the ordinary points. -/
-private theorem analyticAt_firstCoeff {z : ℂ} (hz : 1 - z ^ 2 ≠ 0) :
-    AnalyticAt ℂ (fun z : ℂ ↦ -(2 * (m + 1) * z) / (1 - z ^ 2)) z := by
-  fun_prop (disch := exact hz)
-
-/-- The coefficient of `g` in the monic factor equation is analytic at the ordinary points. -/
-private theorem analyticAt_zerothCoeff {z : ℂ} (hz : 1 - z ^ 2 ≠ 0) :
-    AnalyticAt ℂ (fun z : ℂ ↦ (lam - m * (m + 1) + c2 * (1 - z ^ 2)) / (1 - z ^ 2)) z := by
-  fun_prop (disch := exact hz)
-
-variable (m lam c2) in
-/-- The regular solution is analytic in the disc `|z - 1| < 2`. -/
-private theorem analyticOnNhd_factorRegular_ball :
-    AnalyticOnNhd ℂ (factorRegular m lam c2) (ball 1 2) := by
-  simpa [← Metric.eball_ofReal] using (hasFPowerSeriesOnBall_factorRegular m lam c2).analyticOnNhd
-
-variable (m lam c2 j) in
-/-- The power series solution is holomorphic in the unit disc. -/
-private theorem differentiableOn_factorSeries_ball :
-    DifferentiableOn ℂ (factorSeries m lam c2 j) (ball 0 1) := by
-  simpa [← Metric.eball_ofReal] using
-    (hasFPowerSeriesOnBall_factorSeries m lam c2 j).differentiableOn
-
 /-- The unit disc lies in the disc `|z - 1| < 2`. -/
 private theorem ball_zero_one_subset : ball (0 : ℂ) 1 ⊆ ball 1 2 :=
   ball_subset_ball' (by norm_num)
-
-/-- **Uniqueness at `0`.** Two functions holomorphic on a connected open set `U ∋ 0` that solve the
-factor equation near `0` and have the same value and derivative at `0` agree on `U`. -/
-private theorem eqOn_of_factor_equation {g₁ g₂ : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
-    (hUc : IsPreconnected U) (h0 : 0 ∈ U) (hg₁ : DifferentiableOn ℂ g₁ U)
-    (hg₂ : DifferentiableOn ℂ g₂ U)
-    (h₁ : ∀ᶠ z in 𝓝 0, (1 - z ^ 2) * deriv (deriv g₁) z - 2 * (m + 1) * z * deriv g₁ z +
-      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g₁ z = 0)
-    (h₂ : ∀ᶠ z in 𝓝 0, (1 - z ^ 2) * deriv (deriv g₂) z - 2 * (m + 1) * z * deriv g₂ z +
-      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g₂ z = 0)
-    (h : g₁ 0 = g₂ 0) (h' : deriv g₁ 0 = deriv g₂ 0) : EqOn g₁ g₂ U := by
-  refine eqOn_of_deriv_deriv_add_mul_deriv_add_mul_eq hU hUc h0
-    (analyticAt_firstCoeff (m := m) (by simp))
-    (analyticAt_zerothCoeff (m := m) (lam := lam) (c2 := c2) (by simp)) hg₁ hg₂ ?_ h h'
-  filter_upwards [h₁, h₂, eventually_one_sub_sq_ne_zero (ζ := 0) (by simp)] with z hz₁ hz₂ hz
-  rw [monic_factor_equation hz hz₁, monic_factor_equation hz hz₂]
-
-variable (m lam c2 j) in
-/-- The power series solution solves the factor equation near `0`. -/
-private theorem eventually_factorSeries_ode : ∀ᶠ z in 𝓝 (0 : ℂ),
-    (1 - z ^ 2) * deriv (deriv (factorSeries m lam c2 j)) z -
-        2 * (m + 1) * z * deriv (factorSeries m lam c2 j) z +
-      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * factorSeries m lam c2 j z = 0 := by
-  filter_upwards [ball_mem_nhds (0 : ℂ) one_pos] with z hz
-  exact factorSeries_ode (mem_ball_zero_iff.1 hz)
-
-variable (m lam c2) in
-/-- The regular solution solves the factor equation near `0`. -/
-private theorem eventually_factorRegular_ode : ∀ᶠ z in 𝓝 (0 : ℂ),
-    (1 - z ^ 2) * deriv (deriv (factorRegular m lam c2)) z -
-        2 * (m + 1) * z * deriv (factorRegular m lam c2) z +
-      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * factorRegular m lam c2 z = 0 := by
-  filter_upwards [ball_mem_nhds (0 : ℂ) one_pos] with z hz
-  exact factorRegular_ode (mem_ball_iff_norm.1 (ball_zero_one_subset hz))
 
 variable (m lam c2) in
 /-- **The two eigenvalue functions have no common zero**: the solution regular at `1` and its
@@ -203,7 +134,8 @@ theorem factorEigenvalueFunction_zero_ne_zero_or_one_ne_zero :
     factorEigenvalueFunction m lam c2 0 ≠ 0 ∨ factorEigenvalueFunction m lam c2 1 ≠ 0 := by
   rw [factorEigenvalueFunction_zero, factorEigenvalueFunction_one, neg_ne_zero, ← not_and_or]
   rintro ⟨h1, h0⟩
-  have h := eqOn_of_factor_equation (g₂ := fun _ ↦ 0) isOpen_ball (convex_ball 1 2).isPreconnected
+  have h := isOpen_ball.eqOn_of_spheroidal_factor_equation (g₂ := fun _ ↦ 0)
+    (convex_ball 1 2).isPreconnected
     (by simp) (analyticOnNhd_factorRegular_ball m lam c2).differentiableOn
     (differentiableOn_const 0) (eventually_factorRegular_ode m lam c2) (by simp) h0
     (by simpa using h1) (mem_ball_self two_pos)
@@ -255,7 +187,7 @@ theorem factorEigenvalueFunction_eq_zero_iff_exists_eqOn :
         · field_simp
         · field_simp
           linear_combination -h
-    refine ⟨c, eqOn_of_factor_equation isOpen_ball (convex_ball 0 1).isPreconnected
+    refine ⟨c, isOpen_ball.eqOn_of_spheroidal_factor_equation (convex_ball 0 1).isPreconnected
       (mem_ball_self one_pos) (differentiableOn_factorSeries_ball m lam c2 j)
       (hh.differentiableOn.const_mul c) (eventually_factorSeries_ode m lam c2 j) ?_ hc
       (by simpa using hc')⟩
@@ -269,24 +201,6 @@ theorem factorEigenvalueFunction_eq_zero_iff_exists_eqOn :
     ring
 
 /-! ### Entire power series -/
-
-/-- A function analytic in a disc about `0` that solves the factor equation near `0` solves it in
-the whole disc. -/
-private theorem factor_equation_of_eventually {g : ℂ → ℂ} {r : ℝ}
-    (hg : AnalyticOnNhd ℂ g (ball 0 r))
-    (h : ∀ᶠ z in 𝓝 0, (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
-      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) {z : ℂ} (hz : z ∈ ball 0 r) :
-    (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
-      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0 := by
-  have hana : AnalyticOnNhd ℂ (fun z ↦ (1 - z ^ 2) * deriv (deriv g) z -
-      2 * (m + 1) * z * deriv g z + (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z) (ball 0 r) := by
-    intro z hz
-    have h := hg z hz
-    have h' := h.deriv
-    have := h'.deriv
-    fun_prop
-  exact hana.eqOn_zero_of_preconnected_of_eventuallyEq_zero (convex_ball 0 r).isPreconnected
-    (mem_ball_self (pos_of_mem_ball hz)) h hz
 
 /-- If the power series solution is a multiple of the regular solution in the unit disc, then it
 extends analytically across every point of the unit circle. At the points inside and outside the
@@ -335,7 +249,8 @@ theorem factorEigenvalueFunction_eq_zero_iff :
     suffices h : p.radius = ⊤ by
       simpa [h, differentiableOn_univ] using hf.differentiableOn
     by_contra hR
-    obtain ⟨R, hR⟩ := WithTop.ne_top_iff_exists.1 hR
+    let R := p.radius.toNNReal
+    have hR : (R : ℝ≥0∞) = p.radius := ENNReal.coe_toNNReal hR
     rw [← hR] at hf
     refine (hf.lt_radius_of_forall_sphere fun ζ hζ ↦ ?_).ne hR
     rw [mem_sphere_zero_iff_norm] at hζ
@@ -348,19 +263,13 @@ theorem factorEigenvalueFunction_eq_zero_iff :
           ← sub_eq_zero.1 h1, norm_one]
       rw [hR1]
       exact exists_analyticAt_of_eqOn_mul_factorRegular hc
-    · -- every other point of the circle is an ordinary point of the factor equation
-      refine exists_analyticAt_eventuallyEq_nhdsWithin_of_deriv_deriv_add_mul_deriv_add_mul_eq
-        (h := 0) isOpen_ball (convex_ball 0 _) (analyticAt_firstCoeff (m := m) h1)
-        (analyticAt_zerothCoeff (m := m) (lam := lam) (c2 := c2) h1) analyticAt_const
-        hfa.differentiableOn ?_
-      filter_upwards [self_mem_nhdsWithin,
-        mem_nhdsWithin_of_mem_nhds (eventually_one_sub_sq_ne_zero h1)] with z hz hz1
-      exact monic_factor_equation hz1
-        (factor_equation_of_eventually hfa (eventually_factorSeries_ode m lam c2 j) hz)
+    · exact hfa.exists_analyticAt_of_spheroidal_factor_equation
+        (eventually_factorSeries_ode m lam c2 j) h1
   · intro hf
     exact ⟨_, (AnalyticOnNhd.eqOn_mul_factorRegular (fun z _ ↦ hf.analyticAt z)
       (convex_ball 1 2).isPreconnected (mem_ball_self two_pos) subset_rfl
-      (.of_forall fun z ↦ factor_equation_of_eventually (r := ‖z‖ + 1) (fun z _ ↦ hf.analyticAt z)
+      (.of_forall fun z ↦ AnalyticOnNhd.spheroidal_factor_equation_of_eventually
+        (r := ‖z‖ + 1) (fun z _ ↦ hf.analyticAt z)
         (eventually_factorSeries_ode m lam c2 j) (by simp))).mono ball_zero_one_subset⟩
 
 end TauCeti

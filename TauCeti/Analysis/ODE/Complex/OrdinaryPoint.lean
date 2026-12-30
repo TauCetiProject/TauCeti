@@ -54,7 +54,7 @@ representation for scalar complex linear ordinary differential equations around 
     `TauCeti.exists_differentiable_hasFPowerSeriesOnBall_ofScalars_ordinaryPointCoeff`).
   - A solution on a convex open set `U` extends analytically across every boundary point of `U` at
     which `f`, `g` and `h` are analytic
-    (`TauCeti.exists_analyticAt_eventuallyEq_nhdsWithin_of_deriv_deriv_add_mul_deriv_add_mul_eq`).
+    (`IsOpen.exists_analyticAt_eventuallyEq_nhdsWithin_of_deriv_deriv_add_mul_deriv_add_mul_eq`).
 
 When the first-derivative term vanishes, `TauCeti.eq_ordinaryPointCoeff_zero_iff_coeff_mul`
 expresses the recurrence using the coefficient of a formal power-series product.
@@ -669,7 +669,8 @@ theorem exists_differentiableOn_eball_deriv_deriv_add_mul_deriv_add_mul_eq
 holomorphic on a convex open set `U`. If `w'' + f(z) w' + g(z) w = h(z)` at the points of `U` near
 `ζ`, then `w` agrees, on the part of a neighbourhood of `ζ` inside `U`, with a function analytic at
 `ζ`. This has content only when `ζ` is in the closure of `U`. -/
-theorem exists_analyticAt_eventuallyEq_nhdsWithin_of_deriv_deriv_add_mul_deriv_add_mul_eq
+theorem
+    _root_.IsOpen.exists_analyticAt_eventuallyEq_nhdsWithin_of_deriv_deriv_add_mul_deriv_add_mul_eq
     {f g h w : ℂ → ℂ} {U : Set ℂ} {ζ : ℂ} (hU : IsOpen U) (hUc : Convex ℝ U)
     (hf : AnalyticAt ℂ f ζ) (hg : AnalyticAt ℂ g ζ) (hh : AnalyticAt ℂ h ζ)
     (hw : DifferentiableOn ℂ w U)

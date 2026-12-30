@@ -334,6 +334,19 @@ theorem factorRegular_ode {z : ℂ} (hz : ‖z - 1‖ < 2) :
   refine h.unique ((hasSum_zero (α := ℂ) (β := ℕ)).congr_fun fun k ↦ ?_)
   rw [mul_factorRegularCoeff_add_one, sub_self, zero_mul]
 
+/-- The regular solution is analytic in the disc `|z - 1| < 2`. -/
+theorem analyticOnNhd_factorRegular_ball :
+    AnalyticOnNhd ℂ (factorRegular m lam c2) (ball 1 2) := by
+  simpa [← Metric.eball_ofReal] using (hasFPowerSeriesOnBall_factorRegular m lam c2).analyticOnNhd
+
+/-- The regular solution solves the factor equation near `0`. -/
+theorem eventually_factorRegular_ode : ∀ᶠ z in 𝓝 (0 : ℂ),
+    (1 - z ^ 2) * deriv (deriv (factorRegular m lam c2)) z -
+        2 * (m + 1) * z * deriv (factorRegular m lam c2) z +
+      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * factorRegular m lam c2 z = 0 := by
+  filter_upwards [isOpen_ball.mem_nhds (by simp : (0 : ℂ) ∈ ball 1 2)] with z hz
+  exact factorRegular_ode (mem_ball_iff_norm.1 hz)
+
 variable {m lam c2} in
 /-- **Uniqueness of the regular solution.** A function `g` that is analytic at `1` and solves the
 factor equation on a punctured neighbourhood of `1` agrees near `1` with `g(1)` times

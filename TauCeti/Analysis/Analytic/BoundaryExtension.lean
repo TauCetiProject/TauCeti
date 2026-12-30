@@ -70,7 +70,7 @@ theorem AnalyticOnNhd.exists_analyticOnNhd_closure {𝕜 E F : Type*} [Nontrivia
         ((hVo ζ).eventually_mem hz |>.and ((hVo z).eventually_mem (hζV z)))).mono fun w hw ↦ ?_
       exact ((hgf ζ w ⟨hw.2.1, hw.1⟩).trans (hgf z w ⟨hw.2.2, hw.1⟩).symm).fun_comp L
     exact ((hgL ζ z hz).eventuallyEq_of_frequently_eventuallyEq (hgL z z (hζV z)) hev).mono
-      fun w hw ↦ UniformSpace.Completion.coe_injective F hw
+      fun w hw ↦ UniformSpace.Completion.coe_injective F (by simpa [L] using hw)
   -- a locally finite open cover of the closure of `U` by sets whose closures lie in the domains
   obtain ⟨v, hvo, hv, hvfin, hvV⟩ := precise_refinement_set isClosed_closure V hVo
     fun z hz ↦ mem_iUnion.2 ⟨⟨z, hz⟩, hζV _⟩
@@ -81,12 +81,11 @@ theorem AnalyticOnNhd.exists_analyticOnNhd_closure {𝕜 E F : Type*} [Nontrivia
     have hfin : {ζ | (z : E) ∈ closure (c ζ)}.Finite :=
       (hvfin.point_finite z).subset fun ζ hζ ↦ hcv ζ hζ
     filter_upwards [(isOpen_iUnion hco).mem_nhds (hc z.property),
-      (hvfin.subset hcv).iInter_compl_mem_nhds (fun _ ↦ isClosed_closure) (z : E),
+      (hvfin.subset hcv).eventually_subset (fun _ ↦ isClosed_closure) (z : E),
       hfin.eventually_all.2 fun ζ hζ ↦ hagree ζ z (hvV ζ (hcv ζ hζ))] with w hw hwc hwg
     have hex : ∃ ζ, w ∈ c ζ := mem_iUnion.1 hw
     simp only [G, dite_eq_left hex]
-    refine hwg _ (by_contra fun hz ↦ ?_)
-    exact mem_iInter₂.1 hwc _ hz (subset_closure hex.choose_spec)
+    exact hwg _ (hwc (subset_closure hex.choose_spec))
   exact ⟨G, fun z hz ↦ (hg ⟨z, hz⟩).congr (hG ⟨z, hz⟩).symm, fun z hz ↦
     (hG ⟨z, subset_closure hz⟩).trans (hgf ⟨z, subset_closure hz⟩ z ⟨hζV _, hz⟩)⟩
 
@@ -111,9 +110,7 @@ theorem HasFPowerSeriesOnBall.lt_radius_of_forall_sphere {E : Type*} [NormedAddC
     rw [closure_ball c hR.ne', closedBall_sdiff_ball] at hζ
     obtain ⟨g, hg, hgf⟩ := h ζ hζ
     refine ⟨L ∘ g, (L.toContinuousLinearMap.analyticAt _).comp hg, ?_⟩
-    filter_upwards [eventually_eventually_nhdsWithin.2 hgf, self_mem_nhdsWithin] with z hz hzR
-    rw [isOpen_ball.nhdsWithin_eq hzR] at hz
-    exact Filter.EventuallyEq.fun_comp hz L
+    exact (eventually_nhdsWithin_eventually_nhds_iff_of_isOpen isOpen_ball).2 (hgf.fun_comp L)
   rw [closure_ball c hR.ne'] at hg
   obtain ⟨δ, hδ, hδg⟩ := (isCompact_closedBall c (R : ℝ)).exists_thickening_subset_open
     (isOpen_analyticAt ℂ g) hg
