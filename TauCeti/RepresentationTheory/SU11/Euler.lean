@@ -295,4 +295,10 @@ theorem mem_diagonalSubgroup_iff_exists_rotation {g : SU11} :
   rw [mem_diagonalSubgroup_iff, entryB_euler_eq_zero_iff] at hg
   exact ⟨α + γ, by rw [euler_def, hg, boost_zero, mul_one, rotation_add]⟩
 
+/-- The upper-left entry of an element of the diagonal subgroup has norm `1`. -/
+theorem norm_entryA_of_mem_diagonalSubgroup {k : SU11} (hk : k ∈ diagonalSubgroup) :
+    ‖k.entryA‖ = 1 := by
+  obtain ⟨β, rfl⟩ := mem_diagonalSubgroup_iff_exists_rotation.1 hk
+  rw [entryA_rotation, Circle.norm_coe]
+
 end TauCeti.SU11

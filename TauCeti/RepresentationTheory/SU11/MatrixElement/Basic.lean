@@ -40,6 +40,9 @@ gives the Euler factorization.
   `D_{m'm}(g(α, t, γ)) = e^{im'α} D_{m'm}(b_t) e^{imγ}`.
 * `TauCeti.SU11.principalSeries_matrixElement_euler_eq`:
   `D_{m'm}(g(α, t, γ)) = e^{i(m'α + mγ)} 𝔓^τ_{m'm}(cosh t)`.
+* `TauCeti.SU11.principalSeries_matrixElement_mul_left`,
+  `TauCeti.SU11.principalSeries_matrixElement_mul_right`: the diagonal subgroup acts on the first
+  and on the second index by the weights `m'` and `m`.
 
 ## References
 
@@ -197,6 +200,42 @@ theorem principalSeries_matrixElement_euler_eq (τ : ℂ) (e : Fin 2) (n' n : �
         boostMatrixElement τ (n' - (e : ℕ) / 2) (n - (e : ℕ) / 2) t := by
   rw [principalSeries_matrixElement_euler, principalSeries_matrixElement_boost,
     mul_right_comm, ← exp_add]
+  congr 2
+  push_cast
+  ring
+
+/-- The first index of a matrix element of the principal series is a weight for the left
+multiplication by `k ∈ K`: with `a` the upper-left entry of `k`, `D_{m'm}(kg) = a^{2m'} D_{m'm}(g)`,
+where `2m' = 2n' - e`. -/
+theorem principalSeries_matrixElement_mul_left (τ : ℂ) (e : Fin 2) (n' n : ℤ) {k : SU11}
+    (hk : k ∈ diagonalSubgroup) (g : SU11) :
+    matrixElement (principalSeries τ e) (AddCircle.fourierBasis (T := 2 * π)) n' n (k * g) =
+      k.entryA ^ (2 * n' - (e : ℕ)) *
+        matrixElement (principalSeries τ e) (AddCircle.fourierBasis (T := 2 * π)) n' n g := by
+  obtain ⟨β, rfl⟩ := mem_diagonalSubgroup_iff_exists_rotation.1 hk
+  obtain ⟨α, t, γ, -, -, -, rfl⟩ := exists_euler_eq g
+  have h : rotation β * euler α t γ = euler (β + α) t γ := by
+    simp only [euler_def, rotation_add, mul_assoc]
+  rw [h, principalSeries_matrixElement_euler_eq, principalSeries_matrixElement_euler_eq,
+    entryA_rotation, Circle.coe_exp, ← exp_intCast_mul, ← mul_assoc, ← exp_add]
+  congr 2
+  push_cast
+  ring
+
+/-- The second index of a matrix element of the principal series is a weight for the right
+multiplication by `k ∈ K`: with `a` the upper-left entry of `k`, `D_{m'm}(gk) = a^{2m} D_{m'm}(g)`,
+where `2m = 2n - e`. -/
+theorem principalSeries_matrixElement_mul_right (τ : ℂ) (e : Fin 2) (n' n : ℤ) {k : SU11}
+    (hk : k ∈ diagonalSubgroup) (g : SU11) :
+    matrixElement (principalSeries τ e) (AddCircle.fourierBasis (T := 2 * π)) n' n (g * k) =
+      k.entryA ^ (2 * n - (e : ℕ)) *
+        matrixElement (principalSeries τ e) (AddCircle.fourierBasis (T := 2 * π)) n' n g := by
+  obtain ⟨β, rfl⟩ := mem_diagonalSubgroup_iff_exists_rotation.1 hk
+  obtain ⟨α, t, γ, -, -, -, rfl⟩ := exists_euler_eq g
+  have h : euler α t γ * rotation β = euler α t (γ + β) := by
+    simp only [euler_def, rotation_add, mul_assoc]
+  rw [h, principalSeries_matrixElement_euler_eq, principalSeries_matrixElement_euler_eq,
+    entryA_rotation, Circle.coe_exp, ← exp_intCast_mul, ← mul_assoc, ← exp_add]
   congr 2
   push_cast
   ring

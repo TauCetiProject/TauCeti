@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Recurrences
 public import Mathlib.Analysis.SpecialFunctions.Arcosh
+import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Symmetry
 
 /-!
 # The second-order differential equation of `𝔓^τ_{mn}(cosh t)`
@@ -32,6 +33,8 @@ uses to control the decay of transforms of the `𝔓^τ_{mn}`.
 * `TauCeti.SU11.boostMatrixElement_arcosh_ode`: the equation in `z = cosh t`, for `z > 1`.
 * `TauCeti.SU11.boostMatrixElement_zero_zero_arcosh_ode`: Legendre's equation for
   `𝔓^τ_{00}(z)`, for `z > 1`.
+* `TauCeti.SU11.boostMatrixElement_zero_zero_eq_iff`: `𝔓^σ_{00} = 𝔓^τ_{00}` exactly when `σ = τ`
+  or `σ = -τ - 1`, since the equation determines `τ(τ + 1)`.
 
 ## Implementation notes
 
@@ -216,5 +219,31 @@ theorem boostMatrixElement_zero_zero_arcosh_ode (τ : ℂ) {z : ℝ} (hz : 1 < z
     zero_div, ofReal_zero, zero_mul] at h
   push_cast at h
   linear_combination -h
+
+/-- **The degree of a Legendre function.** `𝔓^σ_{00} = 𝔓^τ_{00}` exactly when `σ = τ` or
+`σ = -τ - 1`. The functions agree at `τ` and `-τ - 1` by reflection of the degree, and the
+differential equation determines `τ(τ + 1)`, because `𝔓^τ_{00}(1) = 1`. -/
+theorem boostMatrixElement_zero_zero_eq_iff {σ τ : ℂ} :
+    boostMatrixElement σ 0 0 = boostMatrixElement τ 0 0 ↔ σ = τ ∨ σ = -τ - 1 := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · -- `𝔓^τ_{00}` does not vanish at some `t ≠ 0`, as it is continuous with value `1` at `0`
+    have hc : ContinuousAt (boostMatrixElement τ 0 0) 0 := by
+      simpa using (hasDerivAt_boostMatrixElement_right τ 0 0 0).continuousAt
+    have h0 : boostMatrixElement τ 0 0 0 ≠ 0 := by
+      have := boostMatrixElement_zero τ 0 0
+      simp_all
+    obtain ⟨t, hPt, ht⟩ := ((hc.eventually_ne h0).filter_mono nhdsWithin_le_nhds
+      |>.and (self_mem_nhdsWithin (s := {0}ᶜ))).exists
+    have hσ := boostMatrixElement_ode σ 0 0 t
+    have hτ := boostMatrixElement_ode τ 0 0 t
+    simp only [Int.cast_zero, add_zero, h] at hσ hτ
+    have hs : (Real.sinh t : ℂ) ≠ 0 := ofReal_ne_zero.mpr (Real.sinh_ne_zero.mpr ht)
+    have key : (σ - τ) * (σ - (-τ - 1)) = 0 :=
+      mul_right_cancel₀ (mul_ne_zero (pow_ne_zero 2 hs) hPt) (by linear_combination hτ - hσ)
+    simpa only [mul_eq_zero, sub_eq_zero] using key
+  · rintro (rfl | rfl)
+    · rfl
+    · ext t
+      simpa using boostMatrixElement_reflect_swap τ 0 0 t
 
 end TauCeti.SU11
