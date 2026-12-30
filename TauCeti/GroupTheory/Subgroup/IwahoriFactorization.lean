@@ -154,15 +154,14 @@ theorem inv_mem_positiveSubmonoid_iff :
   simp only [mem_positiveSubmonoid_iff, map_inv, inv_inv]
   exact and_comm
 
-/-- An element `a` of `φ⁻¹(K)` for which `φ a` normalizes `N` and `N'` is positive. -/
+/-- An element `a` of `φ⁻¹(K)` is positive if conjugation by `φ a` maps `N` into itself and
+conjugation by `(φ a)⁻¹` maps `N'` into itself. -/
 theorem mem_positiveSubmonoid_of_mem_comap (ha : a ∈ K.comap φ)
-    (hN : φ a ∈ normalizer (N : Set G)) (hN' : φ a ∈ normalizer (N' : Set G)) :
+    (hN : ∀ n ∈ N, φ a * n * (φ a)⁻¹ ∈ N) (hN' : ∀ n ∈ N', (φ a)⁻¹ * n * φ a ∈ N') :
     a ∈ K.positiveSubmonoid N N' φ :=
   mem_positiveSubmonoid_iff.2
-    ⟨fun n hn ↦ ⟨K.mul_mem (K.mul_mem ha hn.1) (K.inv_mem ha),
-      (mem_normalizer_iff.1 hN n).1 hn.2⟩,
-    fun n hn ↦ ⟨K.mul_mem (K.mul_mem (K.inv_mem ha) hn.1) ha,
-      (mem_normalizer_iff''.1 hN' n).1 hn.2⟩⟩
+    ⟨fun n hn ↦ ⟨K.mul_mem (K.mul_mem ha hn.1) (K.inv_mem ha), hN n hn.2⟩,
+    fun n hn ↦ ⟨K.mul_mem (K.mul_mem (K.inv_mem ha) hn.1) ha, hN' n hn.2⟩⟩
 
 /-- Conjugation by a positive element maps `K ∩ N` into itself. -/
 theorem conjAct_smul_inf_le_of_mem_positiveSubmonoid (ha : a ∈ K.positiveSubmonoid N N' φ) :

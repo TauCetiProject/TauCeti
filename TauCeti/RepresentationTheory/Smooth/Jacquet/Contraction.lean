@@ -11,6 +11,8 @@ public import TauCeti.RepresentationTheory.Jacquet
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.LinearAlgebra.End.Basic
+import TauCeti.LinearAlgebra.End.RangePow
 import TauCeti.RepresentationTheory.HeckeOperator.Jacquet.Basic
 
 /-!
@@ -232,14 +234,11 @@ theorem exists_pow_apply_mem_range_invariantsComap (hsurj : Function.Surjective 
     (hS : ∀ w, (S w : W) = c • J a w) (w : invariants (J.comp (K.comap φ).subtype)) :
     ∃ k : ℕ, (S ^ k) w ∈ LinearMap.range (pr.invariantsComap K) := by
   obtain ⟨k, v, hv, h⟩ := pr.exists_apply_eq_apply_pow_apply hsurj hN hK hdec ha hcon w.property
-  have hpow (k : ℕ) : ((S ^ k) w : W) = c ^ k • J (a ^ k) w := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ', mul_apply_eq_comp, hS, ih, map_smul, smul_smul, ← pow_succ', pow_succ' a,
-        map_mul, mul_apply_eq_comp]
+  have hpow : c ^ k • J (a ^ k) w = ((S ^ k) w : W) := by
+    simpa [smul_pow] using Module.End.pow_apply_of_comp_eq (g₂ := c • J a)
+      (LinearMap.ext hS : (Submodule.subtype _).comp S = (c • J a).comp (Submodule.subtype _)) k w
   exact ⟨k, c ^ k • ⟨v, hv⟩, Subtype.ext <| by
-    rw [hpow, ← h, coe_invariantsComap_apply, SetLike.val_smul, map_smul]⟩
+    rw [← hpow, ← h, coe_invariantsComap_apply, SetLike.val_smul, map_smul]⟩
 
 /-! ### Stable operators -/
 

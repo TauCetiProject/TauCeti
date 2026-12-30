@@ -54,8 +54,7 @@ theorem invariantsDoubleCosetOperator_mul_of_mem_positiveSubmonoid
   rw [map_mul] at hdeg
   ext v
   simp only [mul_apply_eq_comp, coe_invariantsDoubleCosetOperator_apply, map_mul]
-  exact doubleCosetOperator_doubleCosetOperator_apply_of_relIndex_eq_mul
-    (fun _ ↦ hf.exists_eq_mul_of_mem_positiveSubmonoid ha hb hbK) hdeg
+  exact doubleCosetOperator_doubleCosetOperator_apply_of_relIndex_eq_mul hdeg
     (by simpa only [weightSpace_one] using v.property)
 
 /-- If `K` has an Iwahori factorization, then the operators `[K a K]` and `[K b K]` on `V^K` commute

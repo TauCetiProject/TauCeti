@@ -11,9 +11,10 @@ public import TauCeti.Topology.Algebra.Group.IwahoriFactorization
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.Order.Preorder.Finite
-import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
+import TauCeti.Topology.Algebra.ValuativeRel.Integer
 
 /-!
 # Principal congruence subgroups of `GL_n` over a discretely valued field
@@ -22,19 +23,19 @@ Let `F` be a discretely valued field with valuation ring `𝒪[F]`. The images i
 principal congruence subgroups of `GL_m(𝒪[F])` of level `𝓂[F] ^ r` are open and form a neighbourhood
 basis of `1`, and they are compact if `F` is a nonarchimedean local field. For `r ≥ 1` they have
 Iwahori factorizations with respect to the standard parabolic subgroups
-(`TauCeti.hasIwahoriFactorization_map_ker_map_quotientMk`). If `ϖ` is a uniformizer and `a` is
-strictly antitone on the blocks, the block-central cocharacter `ν_a(ϖ)` is strictly positive for
-them. So for every standard parabolic subgroup the centre of the Levi subgroup contains an element
-that is strictly positive for all of them.
+(`TauCeti.hasIwahoriFactorization_map_ker_map_quotientMk`). If `ϖ ≠ 0` lies in `𝓂[F]`, for
+instance if `ϖ` is a uniformizer, and `a` is strictly antitone on the blocks, the block-central
+cocharacter `ν_a(ϖ)` is strictly positive for them. So for every standard parabolic subgroup the
+centre of the Levi subgroup contains an element that is strictly positive for all of them.
 
 ## Main results
 
 * `TauCeti.hasBasis_nhds_one_map_ker_map_quotientMk`: the neighbourhood basis.
 * `TauCeti.isOpen_map_ker_map_quotientMk`, `TauCeti.isCompact_map_ker_map_quotientMk`: these
   subgroups are open, and compact over a nonarchimedean local field.
-* `Irreducible.exists_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker`: conjugation by multiples of a
+* `TauCeti.exists_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker`: conjugation by multiples of a
   strictly antitone cocharacter contracts block unitriangular matrices.
-* `Irreducible.isStrictlyPositive_blockCocharacter`: strictly positive cocharacters.
+* `TauCeti.isStrictlyPositive_blockCocharacter`: strictly positive cocharacters.
 * `TauCeti.exists_mem_center_leviSubgroup_forall_isStrictlyPositive`: a strictly positive element in
   the centre of the Levi subgroup, for every ranking of the indices.
 
@@ -64,10 +65,8 @@ theorem hasBasis_nhds_one_map_ker_map_quotientMk :
     (𝓝 (1 : GL I F)).HasBasis (fun r : ℕ ↦ r ≠ 0) fun r ↦
       ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
         (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) : Set (GL I F)) := by
-  have he : IsOpenEmbedding (GeneralLinearGroup.map (n := I) (algebraMap 𝒪[F] F)) := by
-    refine IsOpenEmbedding.generalLinearGroup_map ?_
-    rw [Algebra.coe_algebraMap_ofSubsemiring]
-    exact (valuation F).isOpen_integer.isOpenEmbedding_subtypeVal
+  have he : IsOpenEmbedding (GeneralLinearGroup.map (n := I) (algebraMap 𝒪[F] F)) :=
+    IsOpenEmbedding.generalLinearGroup_map isOpenEmbedding_ofId_integer
   have h₀ := (isAdic_maximalIdeal F).hasBasis_nhds_zero
   have h := (GeneralLinear.hasBasis_nhds_one_ker_map_quotientMk I h₀).map
     (GeneralLinearGroup.map (algebraMap 𝒪[F] F))
@@ -87,11 +86,11 @@ theorem isOpen_map_ker_map_quotientMk (r : ℕ) :
     (SetLike.coe_subset_coe.2 <| Subgroup.map_mono <|
       GeneralLinearGroup.ker_map_quotientMk_mono (Ideal.pow_le_pow_right r.le_succ))
 
-/-- Let `ϖ` be a uniformizer of `F` and let `a` be strictly antitone on the values of `b`. Then
+/-- Let `ϖ ≠ 0` lie in the maximal ideal and let `a` be strictly antitone on the values of `b`. Then
 conjugation by `ν_{n a}(ϖ)`, for some `n`, carries a given block unitriangular matrix into the
 principal congruence subgroup of level `𝓂[F] ^ r`. -/
-theorem _root_.Irreducible.exists_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker {b : I → β}
-    {π : 𝒪[F]} (hπ : Irreducible π) {ϖ : Fˣ} (hϖ : (π : F) = ϖ) {a : β → ℤ}
+theorem exists_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker {b : I → β} {π : 𝒪[F]}
+    (hπ : π ∈ 𝓂[F]) {ϖ : Fˣ} (hϖ : (π : F) = ϖ) {a : β → ℤ}
     (ha : StrictAntiOn a (Set.range b)) (r : ℕ) {u : GL I F}
     (hu : u ∈ unitriangularSubgroup b F) :
     ∃ n : ℕ, blockCocharacter b ϖ (n • a) * u * (blockCocharacter b ϖ (n • a))⁻¹ ∈
@@ -103,8 +102,11 @@ theorem _root_.Irreducible.exists_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker
     exact (hasBasis_nhds_zero_maximalIdeal_pow F).mem_of_mem trivial
   have hev (x : F) : ∀ᶠ k : ℕ in atTop, (ϖ : F) ^ k * x ∈
       algebraMap 𝒪[F] F '' ((𝓂[F] ^ r : Ideal 𝒪[F]) : Set 𝒪[F]) := by
+    have hπ₀ : IsTopologicallyNilpotent (π : F) :=
+      ((isAdic_maximalIdeal F).isTopologicallyNilpotent_of_mem hπ).map (φ := 𝒪[F].subtype)
+        continuous_subtypeVal
     have h : Tendsto (fun k : ℕ ↦ (π : F) ^ k * x) atTop (𝓝 0) := by
-      simpa using hπ.isTopologicallyNilpotent_coe.mul_const x
+      simpa using hπ₀.mul_const x
     rw [← hϖ]
     exact h hJ
   obtain ⟨n, hn⟩ := eventually_atTop.1 <|
@@ -125,11 +127,11 @@ theorem _root_.Irreducible.exists_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker
     Units.val_pow_eq_pow_val]
   exact hn _ hnk i j
 
-/-- **Strictly positive elements of `GL_m(F)`.** Let `ϖ` be a uniformizer of `F` and let `a` be
-strictly antitone on the values of `b`. Then the block-central cocharacter `ν_a(ϖ)` is strictly
-positive for the principal congruence subgroups. -/
-theorem _root_.Irreducible.isStrictlyPositive_blockCocharacter {b : I → β} {π : 𝒪[F]}
-    (hπ : Irreducible π) {ϖ : Fˣ} (hϖ : (π : F) = ϖ) {a : β → ℤ}
+/-- **Strictly positive elements of `GL_m(F)`.** Let `ϖ ≠ 0` lie in the maximal ideal, for instance
+a uniformizer, and let `a` be strictly antitone on the values of `b`. Then the block-central
+cocharacter `ν_a(ϖ)` is strictly positive for the principal congruence subgroups. -/
+theorem isStrictlyPositive_blockCocharacter {b : I → β} {π : 𝒪[F]}
+    (hπ : π ∈ 𝓂[F]) {ϖ : Fˣ} (hϖ : (π : F) = ϖ) {a : β → ℤ}
     (ha : StrictAntiOn a (Set.range b)) (r : ℕ) :
     ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
       (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).IsStrictlyPositive (unitriangularSubgroup b F)
@@ -138,7 +140,7 @@ theorem _root_.Irreducible.isStrictlyPositive_blockCocharacter {b : I → β} {�
   mem_positiveSubmonoid := blockCocharacter_mem_positiveSubmonoid
     ((Algebra.algebraMap_ofSubsemiring_apply 𝒪[F] π).trans hϖ) ha.antitoneOn
   exists_pow_mul_mul_inv_mem u hu := by
-    obtain ⟨n, hn⟩ := hπ.exists_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker hϖ ha r hu
+    obtain ⟨n, hn⟩ := exists_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker hπ hϖ ha r hu
     refine ⟨n, ?_⟩
     rw [Subgroup.subtype_apply, ← blockCocharacter_nsmul]
     exact ⟨hn, blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup ϖ _ hu⟩
@@ -146,9 +148,8 @@ theorem _root_.Irreducible.isStrictlyPositive_blockCocharacter {b : I → β} {�
     obtain ⟨n, -, hn⟩ := (hasBasis_nhds_one_map_ker_map_quotientMk I F).mem_iff.1 hV
     refine ⟨n, fun u hu ↦ hn ?_⟩
     -- The inverse of `ν_{n a}(ϖ)` raises the level of block lower unitriangular matrices by `n`.
-    have hle : Ideal.span {π ^ n} * 𝓂[F] ^ r ≤ 𝓂[F] ^ n := by
-      rw [hπ.span_pow_eq_maximalIdeal_pow]
-      exact Ideal.mul_le_left
+    have hle : Ideal.span {π ^ n} * 𝓂[F] ^ r ≤ 𝓂[F] ^ n :=
+      Ideal.mul_le_left.trans ((Ideal.span_singleton_le_iff_mem _).2 (Ideal.pow_mem_pow hπ n))
     have h := blockCocharacter_mul_mul_inv_mem_map_ker (b := b) (a := -(n • a)) (k := n)
       ((Algebra.algebraMap_ofSubsemiring_apply 𝒪[F] π).trans hϖ)
       (fun i j hij ↦ by
@@ -184,7 +185,7 @@ theorem exists_mem_center_leviSubgroup_forall_isStrictlyPositive (b : I → β) 
   exact ⟨⟨blockCocharacter b ϖ a, blockCocharacter_mem_leviSubgroup ϖ a⟩,
     Subgroup.mem_center_iff.2 fun g ↦
       Subtype.ext (commute_blockCocharacter g.property ϖ a).eq.symm,
-    hπ.isStrictlyPositive_blockCocharacter rfl ha⟩
+    isStrictlyPositive_blockCocharacter ((IsLocalRing.mem_maximalIdeal _).2 hπ.not_isUnit) rfl ha⟩
 
 end DiscretelyValued
 

@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic
+import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.NumberTheory.HeckeRing.Associativity
 import TauCeti.RepresentationTheory.Basic
 import TauCeti.RepresentationTheory.Coset
@@ -71,8 +72,8 @@ first double coset (`Representation.doubleCosetOperator_doubleCosetOperator_appl
 multiple of `[K g g' K]`
 (`Representation.exists_doubleCosetOperator_doubleCosetOperator_apply_eq_nsmul`), by Shimura's
 multiplicity `DoubleCoset.multiplicity` if there are finitely many cosets
-(`Representation.doubleCosetOperator_doubleCosetOperator_apply_eq_multiplicity_nsmul`). It is
-`[K g g' K]` if the numbers of cosets multiply
+(`Representation.doubleCosetOperator_doubleCosetOperator_apply_eq_multiplicity_nsmul`). For any `g`
+and `g'` it is `[K g g' K]` if the numbers of cosets multiply
 (`Representation.doubleCosetOperator_doubleCosetOperator_apply_of_relIndex_eq_mul`). If `g` and `g'`
 commute, and `K` also splits in this way with `g` and `g'` exchanged, then the two operators commute
 (`Representation.doubleCosetOperator_doubleCosetOperator_apply_comm`). The pairing of `[K g K]` with
@@ -671,23 +672,46 @@ theorem exists_doubleCosetOperator_doubleCosetOperator_apply_eq_nsmul {g g' : G}
   simpa [hdeg] using (doubleCosetOperator_doubleCosetOperator_apply_eq_multiplicity_nsmul h hv).symm
 
 open scoped Pointwise in
-/-- **Products of double coset operators.** Suppose that every `c ∈ K` factors as `c = a * b` with
-`g a g⁻¹ ∈ K` and `g'⁻¹ b g' ∈ K`, and that the number of left cosets of `K` in `K g g' K` is the
-product of the numbers for `K g K` and `K g' K`. Then `[K g K] [K g' K] = [K g g' K]` on
-`K`-invariant vectors. -/
+/-- **Products of double coset operators.** Suppose that the number of left cosets of `K` in
+`K g g' K` is the product of the numbers for `K g K` and `K g' K`, where infinite numbers are read
+as `0`. Then `[K g K] [K g' K] = [K g g' K]` on `K`-invariant vectors. -/
 theorem doubleCosetOperator_doubleCosetOperator_apply_of_relIndex_eq_mul {g g' : G}
-    (h : ∀ c ∈ K, ∃ a b : G, c = a * b ∧ g * a * g⁻¹ ∈ K ∧ g'⁻¹ * b * g' ∈ K)
     (hdeg : (ConjAct.toConjAct (g * g') • K).relIndex K =
       (ConjAct.toConjAct g • K).relIndex K * (ConjAct.toConjAct g' • K).relIndex K)
     (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
     ρ.doubleCosetOperator K g (ρ.doubleCosetOperator K g' v) =
       ρ.doubleCosetOperator K (g * g') v := by
-  obtain ⟨m, hm, hmul⟩ := exists_doubleCosetOperator_doubleCosetOperator_apply_eq_nsmul (ρ := ρ) h
-  rw [hmul v hv]
   by_cases h₀ : (ConjAct.toConjAct (g * g') • K).relIndex K = 0
-  · simp [doubleCosetOperator_eq_zero_of_relIndex_eq_zero h₀]
-  · rw [Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero h₀) (hm.trans (hdeg.symm.trans
-      (one_mul _).symm)), one_nsmul]
+  · rw [doubleCosetOperator_eq_zero_of_relIndex_eq_zero h₀]
+    obtain hg | hg' := mul_eq_zero.1 (hdeg.symm.trans h₀)
+    · simp [doubleCosetOperator_eq_zero_of_relIndex_eq_zero hg]
+    · simp [doubleCosetOperator_eq_zero_of_relIndex_eq_zero hg']
+  obtain ⟨hg, hg'⟩ := mul_ne_zero_iff.1 (hdeg ▸ h₀)
+  let H := ConjAct.toConjAct g • K
+  let L := ConjAct.toConjAct (g * g') • K
+  have hL : L.relIndex H = (ConjAct.toConjAct g' • K).relIndex K := by
+    simp only [L, H, ConjAct.toConjAct_mul, mul_smul, Subgroup.relIndex_pointwise_smul]
+  -- As the numbers multiply, `H ∩ K` meets as many cosets of `L` as `H`, so it meets all of them.
+  have hle : L.relIndex H ≤ L.relIndex (H ⊓ K) := by
+    refine Nat.le_of_mul_le_mul_right ?_ (Nat.pos_of_ne_zero hg)
+    rw [hL, Subgroup.relIndex_inf_mul_relIndex, mul_comm, ← hdeg]
+    exact Subgroup.relIndex_le_of_le_left inf_le_left (Subgroup.relIndex_inf_ne_zero h₀ hg)
+  have : L.IsFiniteRelIndex H := ⟨hL.trans_ne hg'⟩
+  simp only [Subgroup.relIndex, Subgroup.index_eq_card] at hle
+  have hsurj := ((Subgroup.quotientSubgroupOfEmbeddingOfLE L
+    (inf_le_left : H ⊓ K ≤ H)).injective.bijective_of_nat_card_le hle).surjective
+  have h (c : G) (hc : c ∈ K) :
+      ∃ a b : G, c = a * b ∧ g * a * g⁻¹ ∈ K ∧ g'⁻¹ * b * g' ∈ K := by
+    obtain ⟨q, hq⟩ := hsurj (QuotientGroup.mk ⟨g * c * g⁻¹, Subgroup.mem_conjAct_smul_iff.2
+      (by simpa [mul_assoc] using hc)⟩)
+    induction q using QuotientGroup.induction_on with | H x => ?_
+    rw [Subgroup.quotientSubgroupOfEmbeddingOfLE_apply_mk, QuotientGroup.eq,
+      Subgroup.mem_subgroupOf, Subgroup.mem_conjAct_smul_iff] at hq
+    exact ⟨g⁻¹ * x * g, g⁻¹ * (x : G)⁻¹ * g * c, by simp [mul_assoc],
+      by simpa [mul_assoc] using x.property.2, by simpa [mul_assoc] using hq⟩
+  obtain ⟨m, hm, hmul⟩ := exists_doubleCosetOperator_doubleCosetOperator_apply_eq_nsmul (ρ := ρ) h
+  rw [hmul v hv, Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero h₀)
+    (hm.trans (hdeg.symm.trans (one_mul _).symm)), one_nsmul]
 
 open scoped Pointwise in
 /-- **Commuting double coset operators.** Let `g` and `g'` commute, and suppose that every `c ∈ K`
