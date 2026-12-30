@@ -712,20 +712,31 @@ def peelMatch {γ : Sort*} (isEx : Bool) {n s : ℕ}
     | .allN θ => f θ (by simp; omega)
     | _ => base
 
+/-- On `∃ⁿ θ`, `peelMatch true` invokes the continuation on `θ`. -/
+@[simp] theorem peelMatch_true_exN {γ : Sort*} {n s : ℕ}
+    (θ : BoundedFormula L2 α β (n + 1) s)
+    (f : (θ' : BoundedFormula L2 α β (n + 1) s) → sizeOf θ' < sizeOf (∃ⁿ θ) → γ)
+    (base : γ) :
+    peelMatch true (∃ⁿ θ) f base = f θ (sizeOf_lt_sizeOf_exN θ) := by
+  rfl
+
+/-- On `∀ⁿ θ`, `peelMatch false` invokes the continuation on `θ`. -/
+@[simp] theorem peelMatch_false_allN {γ : Sort*} {n s : ℕ}
+    (θ : BoundedFormula L2 α β (n + 1) s)
+    (f : (θ' : BoundedFormula L2 α β (n + 1) s) → sizeOf θ' < sizeOf (∀ⁿ θ) → γ)
+    (base : γ) :
+    peelMatch false (∀ⁿ θ) f base = f θ (sizeOf_lt_sizeOf_allN θ) := by
+  rfl
+
 /-- On `wrapQ isEx θ`, `peelMatch isEx` invokes the continuation on `θ`. -/
 @[simp] theorem peelMatch_wrapQ {γ : Sort*} (isEx : Bool) {n s : ℕ}
     (θ : BoundedFormula L2 α β (n + 1) s)
     (f : (θ' : BoundedFormula L2 α β (n + 1) s) → sizeOf θ' < sizeOf (wrapQ isEx θ) → γ)
     (base : γ) :
     peelMatch isEx (wrapQ isEx θ) f base = f θ (sizeOf_lt_sizeOf_wrapQ isEx θ) := by
-  have aux : ∀ (χ : BoundedFormula L2 α β n s) (hχ : χ = wrapQ isEx θ)
-      (g : (θ' : BoundedFormula L2 α β (n + 1) s) → sizeOf θ' < sizeOf χ → γ),
-      peelMatch isEx χ g base = g θ (hχ ▸ sizeOf_lt_sizeOf_wrapQ isEx θ) := by
-    intro χ hχ g
-    cases isEx
-    · rw [wrapQ_false] at hχ; subst hχ; rfl
-    · rw [wrapQ_true, exN_eq_imp_allN] at hχ; subst hχ; rfl
-  exact aux _ rfl f
+  cases isEx
+  · exact peelMatch_false_allN θ f base
+  · exact peelMatch_true_exN θ f base
 
 /-- On a formula not of the form `wrapQ isEx θ`, `peelMatch isEx` returns `base`. -/
 theorem peelMatch_of_ne_wrapQ {γ : Sort*} (isEx : Bool) {n s : ℕ}
@@ -823,7 +834,7 @@ variables inside `boundExN ψ`. -/
         (Fin.snoc (Fin.snoc (fun i : Fin n => &(i.castSucc.castSucc)) (&(Fin.last (n + 1))))
           (&(Fin.last n).castSucc))) := by
   conv_lhs => rw [boundExN]
-  rw [ite_eq_right fun hs => absurd hs h, ← wrapQ_true ψ, peelMatch_wrapQ]
+  rw [ite_eq_right fun hs => absurd hs h, peelMatch_true_exN]
 
 /-- On a formula not of the form `∃ⁿ ψ`, `boundExN` simply weakens the bound number context by
 one variable. -/
