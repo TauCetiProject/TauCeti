@@ -37,7 +37,8 @@ group: it is `Subgroup.Commensurable.of_isCompact_of_isOpen`.
 
 * `TauCeti.AdelicPoints.productLevel`: the subgroup `∏_v U_v` of `G(𝔸_{K,f})`.
 * `TauCeti.IntegralModel.SIntegerModel.isOpen_productLevel`,
-  `TauCeti.IntegralModel.SIntegerModel.isCompact_productLevel`: openness and compactness of a
+  `TauCeti.IntegralModel.SIntegerModel.isCompact_productLevel`,
+  `TauCeti.IntegralModel.SIntegerModel.isCompact_productLevel_iff`: openness and compactness of a
   product level.
 * `TauCeti.IntegralModel.SIntegerModel.exists_productLevel_le`,
   `TauCeti.IntegralModel.SIntegerModel.exists_le_productLevel`: every compact open subgroup contains
@@ -129,6 +130,15 @@ theorem isCompact_productLevel (hS : S.Finite) {U : ∀ v, Subgroup (LocalPoints
   rw [← M.comap_integralSubgroupOf_level hS]
   exact (M.restrictedProductContinuousMulEquiv hS).toHomeomorph.isCompact_preimage.2
     (isCompact_integralSubgroupOf_of_eventually_le M.level U hU hUM)
+
+/-- A product level `∏_v U_v` is compact exactly when every `U_v` is compact and, at almost all
+places, is contained in the integral points of an integral model away from a finite set of
+places. -/
+theorem isCompact_productLevel_iff (hS : S.Finite) {U : ∀ v, Subgroup (LocalPoints R K H v)} :
+    IsCompact (productLevel U : Set (FiniteAdelicPoints R K H)) ↔
+      (∀ v, IsCompact (U v : Set (LocalPoints R K H v))) ∧ ∀ᶠ v in cofinite, U v ≤ M.level v := by
+  rw [← M.comap_integralSubgroupOf_level hS, ← isCompact_integralSubgroupOf_iff M.isOpen_level]
+  exact (M.restrictedProductContinuousMulEquiv hS).toHomeomorph.isCompact_preimage
 
 /-- **Compact open subgroups contain product levels.** Every compact open subgroup of the finite
 adelic points `G(𝔸_{K,f})` contains a product level `∏_v U_v` with every `U_v` compact and open and
