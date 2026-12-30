@@ -9,7 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Coordinate
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Family
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Isomorphism
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reductive.Over
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Product.Map
+import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 
 /-!
 # The torus and the root lines in the Lie algebra of a Chevalley group over the integers
@@ -23,6 +26,8 @@ root lines. Here the Lie algebra is the dual of the cotangent space at the ident
 
 * `TauCeti.DynkinType.ChevalleyDatum.bijective_cotangentSpaceFamilyMap`: the cotangent space of
   `G_D` at the identity is the product of those of the torus and of the root subgroups.
+* `TauCeti.DynkinType.ChevalleyDatum.free_cotangentSpace_coordinateHopfAlgebra`: the cotangent
+  space of `G_D` at the identity is free over `ℤ`.
 * `TauCeti.DynkinType.ChevalleyDatum.range_dualCotangentMap_sup_iSup_range_eq_top`: `Lie G_D` is
   spanned by the images of the Lie algebra of the torus and of those of the root subgroups.
 
@@ -142,6 +147,19 @@ theorem bijective_cotangentSpaceFamilyMap :
   -- Uniqueness holds for all points, not only for those over the identity.
   · intro B _ _ q a _ _ h
     exact D.eq_one_of_productPoint_eq_one hprod h
+
+-- Use the `ℤ`-module structures of the coordinate algebra and its cotangent space, rather than
+-- those of the underlying additive groups.
+attribute [local instance high] Algebra.toModule Ideal.instModuleCotangentOfAlgebra in
+/-- The cotangent space of the group scheme of a Chevalley datum at the identity is free over `ℤ`,
+since it is the product of those of the torus and of the root subgroups. -/
+instance free_cotangentSpace_coordinateHopfAlgebra :
+    Module.Free ℤ (Bialgebra.CotangentSpace ℤ D.coordinateHopfAlgebra) := by
+  have : Algebra.Smooth ℤ (MonoidAlgebra ℤ (Multiplicative (Fin t.rank →₀ ℤ))) :=
+    SplitTorus.algebraSmooth_coordinateRing ℤ (Fin t.rank)
+  have : Module.Projective ℤ (Bialgebra.CotangentSpace ℤ D.coordinateHopfAlgebra) :=
+    .of_equiv (LinearEquiv.ofBijective _ D.bijective_cotangentSpaceFamilyMap).symm
+  exact Module.free_of_finite_type_torsion_free'
 
 /-- **The Lie algebra of a Chevalley group over `ℤ`** is spanned by the images of the Lie algebra
 of the torus and of the Lie algebras of the root subgroups, the root lines. -/

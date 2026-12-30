@@ -39,6 +39,8 @@ All in the namespace `TauCeti.UniversalEnvelopingAlgebra`:
 
 * `kostantRootGeneratorIntMatrix_eq_zero_of_weight_ne`: the integral root matrix vanishes off its
   weight difference.
+* `lie_kostantRootGeneratorIntMatrix_eq_diagonal`: opposite integral root matrices bracket to the
+  diagonal matrix of a weight coordinate.
 * `tangentMatrix_derivationComp_kostantRootSubgroupToralCoordinateMap`: the differential of a
   factored root subgroup is the tangent parameter times the integral root matrix.
 * `kostantToralRootVector`: the normalized root vector, with
@@ -94,6 +96,29 @@ theorem kostantRootGeneratorIntMatrix_eq_zero_of_weight_ne (i : I) {α : κ → 
   exact repr_eq_zero_of_isCartanWeightVector h ρ M b wt hwt
     (isCartanWeightVector_coe_kostantRootOperator e h ρ M hM i hα (hwt s))
     fun hr ↦ hrs (sub_eq_iff_eq_add'.mpr hr)
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- **Opposite integral root matrices bracket to a diagonal weight matrix.** If the lattice basis
+consists of Cartan weight vectors and the bracket of two root generators is the Cartan element of
+index `c`, for instance for opposite simple roots, then the commutator of their integral matrices
+is the diagonal matrix of the `c`-th coordinates of the weights. -/
+theorem lie_kostantRootGeneratorIntMatrix_eq_diagonal [Fintype η] [DecidableEq η] {i j : I} {c : κ}
+    (hij : ⁅e i, e j⁆ = h c)
+    (hwt : ∀ x, IsCartanWeightVector h ρ (wt x) ((b x : M) : V)) :
+    ⁅kostantRootGeneratorIntMatrix e h ρ M hM i b, kostantRootGeneratorIntMatrix e h ρ M hM j b⁆ =
+      Matrix.diagonal fun x ↦ wt x c := by
+  have hop (x : η) : ⁅kostantRootOperator e h ρ M hM i, kostantRootOperator e h ρ M hM j⁆ (b x) =
+      wt x c • b x := by
+    refine Subtype.ext ?_
+    rw [coe_kostantRootOperator_lie_apply, ← AlgHom.toLieHom_apply, ← AlgHom.toLieHom_apply,
+      ← LieHom.map_lie, ← LieHom.map_lie, hij, AlgHom.toLieHom_apply,
+      (isCartanWeightVector_iff h ρ).1 (hwt x) c, AddSubgroup.coe_zsmul, Int.cast_smul_eq_zsmul]
+  rw [kostantRootGeneratorIntMatrix_eq_toMatrix, kostantRootGeneratorIntMatrix_eq_toMatrix,
+    Ring.lie_def, ← LinearMap.toMatrix_mul, ← LinearMap.toMatrix_mul, ← map_sub, ← Ring.lie_def]
+  ext x y
+  rw [LinearMap.toMatrix_apply, hop, map_zsmul, Module.Basis.repr_self, Finsupp.smul_single,
+    Finsupp.single_apply, Matrix.diagonal_apply, smul_eq_mul, mul_one]
+  split_ifs <;> simp_all
 
 end Support
 
