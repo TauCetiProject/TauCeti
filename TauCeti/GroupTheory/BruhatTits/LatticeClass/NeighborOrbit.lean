@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.BruhatTits.LatticeClass.VertexType
 import TauCeti.Algebra.Module.Lattice.ElementaryDivisors
-import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Orbits of neighbors of a lattice class
@@ -26,7 +25,8 @@ of `L` in the group of `K`-linear automorphisms of `V`.
 
 * `TauCeti.LatticeClass.neighborEquiv` and `TauCeti.LatticeClass.type_mk` give the representatives
   of neighbors and their types.
-* `Submodule.exists_basis_latticeElementaryDivisors` gives bases adapted to a pair of lattices.
+* `Submodule.exists_map_eq_of_latticeElementaryDivisors_eq` supplies the automorphism from
+  equal elementary divisors. Its proof uses `Submodule.exists_basis_latticeElementaryDivisors`.
 * `Module.Basis.span_range_map_coe` and `Module.Basis.span_range_coe` identify the spans
   of the mapped and target bases.
 * OpenAI Codex assisted with the formalization.
@@ -85,30 +85,6 @@ private theorem latticeElementaryDivisors_eq_of_lt_of_le (L M : fullLattices O K
       add_zero, Int.cast_natCast] using ZMod.val_natCast_of_lt hk
   rw [hD, htype, ← hcard, Nat.add_sub_cancel_left]
 
-/-- If two full lattices `M` and `N` have equal elementary divisors relative to `L`,
-a linear automorphism fixing `L` sends `M` to `N`. -/
-private theorem exists_smul_eq_of_latticeElementaryDivisors_eq (L M N : fullLattices O K V)
-    (hD : L.val.latticeElementaryDivisors K M.val = L.val.latticeElementaryDivisors K N.val) :
-    ∃ g : V ≃ₗ[K] V, g • L = L ∧ g • M = N := by
-  -- Use the same ordered exponents in both adapted bases.
-  obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible O
-  obtain ⟨a, bₓ, cₓ, -, ha, hx⟩ :=
-    L.val.exists_basis_latticeElementaryDivisors M.val ht (K := K)
-  obtain ⟨bᵧ, cᵧ, hy⟩ :=
-    exists_basis_of_latticeElementaryDivisors_eq ht (hD.symm.trans ha)
-  have := IsLattice.free K L.val
-  let e := bₓ.equiv bᵧ (Equiv.refl _)
-  let g := LinearEquiv.extendOfIsFullLattice (K := K) e
-  refine ⟨g, Subtype.ext ?_, Subtype.ext ?_⟩
-  · rw [fullLattices.val_linearEquiv_smul_eq_map]
-    exact LinearEquiv.extendOfIsFullLattice_map e
-  · rw [fullLattices.val_linearEquiv_smul_eq_map,
-      ← cₓ.span_range_map_coe (g.toLinearMap.restrictScalars O), ← cᵧ.span_range_coe]
-    refine congrArg (fun w => span O (Set.range w)) (funext fun i => ?_)
-    rw [LinearMap.restrictScalars_apply, hx, hy, LinearEquiv.coe_toLinearMap]
-    rw [LinearEquiv.map_smul, LinearEquiv.extendOfIsFullLattice_apply e (bₓ i),
-      Basis.equiv_apply, Equiv.refl_apply]
-
 /-- Two neighbors `x` and `y` of the class of a full lattice `L` have equal types relative
 to `L` exactly when a linear automorphism preserving `L` sends `x` to `y`. -/
 theorem type_eq_iff_exists_smul_eq_of_neighbor (L : fullLattices O K V)
@@ -127,9 +103,13 @@ theorem type_eq_iff_exists_smul_eq_of_neighbor (L : fullLattices O K V)
     have hD : L.val.latticeElementaryDivisors K (M x).val =
         L.val.latticeElementaryDivisors K (M y).val := by
       rw [hdiv x, hdiv y, hmk x, hmk y, h]
-    obtain ⟨g, hg, hM⟩ := exists_smul_eq_of_latticeElementaryDivisors_eq L (M x) (M y) hD
-    refine ⟨g, hg, ?_⟩
-    rw [← hmk x, ← hmk y, smul_mk, hM]
+    obtain ⟨g, hg, hM⟩ := exists_map_eq_of_latticeElementaryDivisors_eq hD
+    have hg' : g • L = L :=
+      Subtype.ext ((fullLattices.val_linearEquiv_smul_eq_map g L).trans hg)
+    have hM' : g • M x = M y :=
+      Subtype.ext ((fullLattices.val_linearEquiv_smul_eq_map g (M x)).trans hM)
+    refine ⟨g, hg', ?_⟩
+    rw [← hmk x, ← hmk y, smul_mk, hM']
   · rw [← hxy]
     symm
     rw [type_smul_eq_iff, ← type_smul_mk_self L g, smul_mk, hg, type_mk_self]

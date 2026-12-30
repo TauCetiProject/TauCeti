@@ -38,6 +38,9 @@ of two pairs of lattices are the pairwise sums of those of the factors
 the ramification index. If every elementary divisor is at most `-i`, then `L` is contained in the
 translate `t ^ i M` (`Submodule.le_zpow_smul_of_forall_le`).
 
+If two full lattices have the same elementary divisors relative to `L`, a linear automorphism
+fixing `L` carries one to the other (`Submodule.exists_map_eq_of_latticeElementaryDivisors_eq`).
+
 The elementary divisors of `(L, M)` are nonnegative exactly when `M ≤ L`
 (`Submodule.forall_latticeElementaryDivisors_nonneg_iff`), they are at most `1` exactly when
 `𝔪 L ≤ M` (`Submodule.forall_latticeElementaryDivisors_le_one_iff`), and they are all `n` exactly
@@ -222,6 +225,26 @@ theorem exists_basis_of_latticeElementaryDivisors_eq {ι : Type*} [Fintype ι] {
   obtain ⟨a₀, b, c, -, hD, hbc⟩ := L.exists_basis_latticeElementaryDivisors M ht (K := K)
   obtain ⟨e, he⟩ := Function.exists_equiv_of_map_univ_eq (h.symm.trans hD)
   exact ⟨b.reindex e.symm, c.reindex e.symm, fun i ↦ by simp [hbc, ← he]⟩
+
+variable {L M} in
+/-- If full lattices `M` and `N` have equal elementary divisors relative to a full lattice `L`,
+a linear automorphism fixing `L` sends `M` to `N`. -/
+theorem exists_map_eq_of_latticeElementaryDivisors_eq {N : Submodule R V} [N.IsFullLattice K]
+    (hD : L.latticeElementaryDivisors K M = L.latticeElementaryDivisors K N) :
+    ∃ g : V ≃ₗ[K] V, L.map (g.toLinearMap.restrictScalars R) = L ∧
+      M.map (g.toLinearMap.restrictScalars R) = N := by
+  obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible R
+  obtain ⟨a, bₓ, cₓ, -, ha, hx⟩ := L.exists_basis_latticeElementaryDivisors M ht (K := K)
+  obtain ⟨bᵧ, cᵧ, hy⟩ := exists_basis_of_latticeElementaryDivisors_eq ht (hD.symm.trans ha)
+  have := IsLattice.free K L
+  let e := bₓ.equiv bᵧ (Equiv.refl _)
+  let g := LinearEquiv.extendOfIsFullLattice (K := K) e
+  refine ⟨g, LinearEquiv.extendOfIsFullLattice_map e, ?_⟩
+  rw [← cₓ.span_range_map_coe (g.toLinearMap.restrictScalars R), ← cᵧ.span_range_coe]
+  refine congrArg (fun w => span R (Set.range w)) (funext fun i => ?_)
+  rw [LinearMap.restrictScalars_apply, hx, hy, LinearEquiv.coe_toLinearMap]
+  rw [LinearEquiv.map_smul, LinearEquiv.extendOfIsFullLattice_apply e (bₓ i),
+    Basis.equiv_apply, Equiv.refl_apply]
 
 /-- The elementary divisors are the Cartan exponents of the transition matrix
 between any two full lattice bases. -/
