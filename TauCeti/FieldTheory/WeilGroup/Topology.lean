@@ -16,12 +16,13 @@ import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 Let `k` be a finite field, `F` a field over `k`, for instance the function field of a curve over
 `k`, and `E` an extension of `F`, usually a separable or algebraic closure. The Weil group
-`TauCeti.weilGroup k F E` is a subgroup of `Gal(E/F)`, and its degree map to `ℤ` has the geometric
-subgroup `TauCeti.geometricSubgroup k F E` as kernel. The **Weil topology** is the unique group
-topology for which the geometric subgroup, with its Krull topology, is an open subgroup.
+`TauCeti.weilSubgroup k F E` is a subgroup of `Gal(E/F)`, and its degree map to `ℤ` has the
+geometric subgroup `TauCeti.geometricSubgroup k F E` as kernel. The **Weil topology** is the unique
+group topology for which the geometric subgroup, with its Krull topology, is an open subgroup.
 
-It is not the subspace topology of `Gal(E/F)`, for which the geometric subgroup is not open
-(`TauCeti.WeilGroup.not_isInducing_toGal`). It is therefore defined on a type synonym
+It is in general not the subspace topology of `Gal(E/F)`: if `F` has finitely many constants and
+`E / F` is normal, then the geometric subgroup is not open for the subspace topology
+(`TauCeti.WeilGroup.not_isInducing_toGal`). The Weil topology is therefore defined on a type synonym
 `TauCeti.WeilGroup k F E` of the subgroup. As for the Weil group of a local field, in
 `TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology`, it is induced by the injective
 homomorphism `w ↦ (w, deg w)` to `Gal(E/F) × ℤ`, with `ℤ` discrete.
@@ -40,12 +41,14 @@ closed.
 
 * `TauCeti.WeilGroup.isOpenEmbedding_ofGeometric` and `TauCeti.WeilGroup.topology_unique`: the
   characterization of the Weil topology.
-* `TauCeti.WeilGroup.continuous_toGal` and `TauCeti.WeilGroup.denseRange_toGal`: the inclusion in
-  `Gal(E/F)` is continuous with dense image.
-* `TauCeti.WeilGroup.not_isInducing_toGal`: it is not a topological embedding.
+* `TauCeti.WeilGroup.continuous_toGal`: the inclusion in `Gal(E/F)` is continuous.
+* `TauCeti.WeilGroup.denseRange_toGal` and `TauCeti.WeilGroup.not_isInducing_toGal`: if `F` has
+  finitely many constants and `E / F` is normal, then the inclusion has dense image and is not a
+  topological embedding.
 * `TauCeti.WeilGroup.continuous_iff_continuous_comp_ofGeometric`: continuity of a homomorphism can
   be tested on the geometric subgroup.
-* The Weil group is a locally compact, totally disconnected Hausdorff group.
+* The Weil group is Hausdorff and totally disconnected if `E / F` is algebraic, and locally compact
+  if `E / F` is normal.
 
 ## References
 
@@ -64,55 +67,56 @@ namespace TauCeti
 
 variable (k F E : Type*) [Field k] [Fintype k] [Field F] [Field E] [Algebra F E] [Algebra k E]
 
-/-- **The Weil group as a type**: a type synonym for the subgroup `weilGroup k F E` of `Gal(E/F)`.
-It does not carry the subspace topology of `Gal(E/F)`, for which the geometric subgroup is not
-open. -/
-def WeilGroup : Type _ := weilGroup k F E
+/-- **The Weil group as a type**: a type synonym for the subgroup `weilSubgroup k F E` of
+`Gal(E/F)`. It carries the Weil topology instead of the subspace topology of `Gal(E/F)`. The two
+differ if `F` has finitely many constants and `E / F` is normal. -/
+def WeilGroup : Type _ := weilSubgroup k F E
 
 namespace WeilGroup
 
-instance : Group (WeilGroup k F E) := inferInstanceAs (Group (weilGroup k F E))
+instance : Group (WeilGroup k F E) := inferInstanceAs (Group (weilSubgroup k F E))
 
-/-- The group isomorphism from the Weil group as a type to the subgroup `weilGroup k F E` of
+/-- The group isomorphism from the Weil group as a type to the subgroup `weilSubgroup k F E` of
 `Gal(E/F)`. -/
-def equivWeilGroup : WeilGroup k F E ≃* weilGroup k F E := MulEquiv.refl (weilGroup k F E)
+def equivWeilSubgroup : WeilGroup k F E ≃* weilSubgroup k F E := MulEquiv.refl (weilSubgroup k F E)
 
 /-- The inclusion of the Weil group in `Gal(E/F)`. -/
 def toGal : WeilGroup k F E →* Gal(E/F) :=
-  (weilGroup k F E).subtype.comp (equivWeilGroup k F E).toMonoidHom
+  (weilSubgroup k F E).subtype.comp (equivWeilSubgroup k F E).toMonoidHom
 
 variable {k F E} in
--- `equivWeilGroup` is the identity of the underlying type, so this and the next lemma hold by
+-- `equivWeilSubgroup` is the identity of the underlying type, so this and the next lemma hold by
 -- definition. The other lemmas use them instead of unfolding.
 @[simp]
-theorem coe_equivWeilGroup (w : WeilGroup k F E) :
-    (equivWeilGroup k F E w : Gal(E/F)) = toGal k F E w := (rfl)
+theorem coe_equivWeilSubgroup (w : WeilGroup k F E) :
+    (equivWeilSubgroup k F E w : Gal(E/F)) = toGal k F E w := (rfl)
 
 variable {k F E} in
 @[simp]
-theorem toGal_equivWeilGroup_symm (τ : weilGroup k F E) :
-    toGal k F E ((equivWeilGroup k F E).symm τ) = τ := (rfl)
+theorem toGal_equivWeilSubgroup_symm (τ : weilSubgroup k F E) :
+    toGal k F E ((equivWeilSubgroup k F E).symm τ) = τ := (rfl)
 
 theorem toGal_injective : Function.Injective (toGal k F E) :=
-  Subtype.val_injective.comp (equivWeilGroup k F E).injective
+  fun v w h ↦ (equivWeilSubgroup k F E).injective <| Subtype.ext <| by
+    rw [coe_equivWeilSubgroup, coe_equivWeilSubgroup, h]
 
 @[simp]
-theorem range_toGal : (toGal k F E).range = weilGroup k F E := by
+theorem range_toGal : (toGal k F E).range = weilSubgroup k F E := by
   ext τ
-  exact ⟨fun ⟨w, hw⟩ ↦ hw ▸ (equivWeilGroup k F E w).property,
-    fun hτ ↦ ⟨(equivWeilGroup k F E).symm ⟨τ, hτ⟩, toGal_equivWeilGroup_symm _⟩⟩
+  exact ⟨fun ⟨w, hw⟩ ↦ hw ▸ coe_equivWeilSubgroup w ▸ (equivWeilSubgroup k F E w).property,
+    fun hτ ↦ ⟨(equivWeilSubgroup k F E).symm ⟨τ, hτ⟩, toGal_equivWeilSubgroup_symm _⟩⟩
 
 /-- **The inclusion in `Gal(E/F)` has dense image** if `F` has finitely many constants and `E / F`
 is normal. -/
 theorem denseRange_toGal [Algebra k F] [IsScalarTower k F E] [Normal F E]
     [FiniteDimensional k (algebraicClosure k F)] : DenseRange (toGal k F E) := by
   rw [DenseRange, ← MonoidHom.coe_range, range_toGal]
-  exact dense_weilGroup k F E
+  exact dense_weilSubgroup k F E
 
 /-- **The inclusion of the geometric subgroup in the Weil group.** -/
 def ofGeometric : geometricSubgroup k F E →* WeilGroup k F E :=
-  (equivWeilGroup k F E).symm.toMonoidHom.comp
-    (Subgroup.inclusion (geometricSubgroup_le_weilGroup k F E))
+  (equivWeilSubgroup k F E).symm.toMonoidHom.comp
+    (Subgroup.inclusion (geometricSubgroup_le_weilSubgroup k F E))
 
 variable {k F E} in
 @[simp]
@@ -131,19 +135,20 @@ variable [Infinite (algebraicClosure k E)]
 /-- **The degree of the Weil group**, normalized so that an element that acts on the constants of
 `E` as the geometric Frobenius has degree `1`. -/
 def degree : WeilGroup k F E →* Multiplicative ℤ :=
-  (weilGroup.degree k F E).comp (equivWeilGroup k F E).toMonoidHom
+  (weilSubgroup.degree k F E).comp (equivWeilSubgroup k F E).toMonoidHom
 
 variable {k F E}
 
 @[simp]
-theorem degree_equivWeilGroup_symm (τ : weilGroup k F E) :
-    degree k F E ((equivWeilGroup k F E).symm τ) = weilGroup.degree k F E τ := by
+theorem degree_equivWeilSubgroup_symm (τ : weilSubgroup k F E) :
+    degree k F E ((equivWeilSubgroup k F E).symm τ) = weilSubgroup.degree k F E τ := by
   simp [degree]
 
 /-- The characterization of the degree. -/
 theorem degree_eq_iff {w : WeilGroup k F E} {n : Multiplicative ℤ} :
-    degree k F E w = n ↔ HasWeilDegree k (toGal k F E w) n :=
-  weilGroup.degree_eq_iff
+    degree k F E w = n ↔ HasWeilDegree k (toGal k F E w) n := by
+  rw [degree, MonoidHom.comp_apply, weilSubgroup.degree_eq_iff, MulEquiv.toMonoidHom_eq_coe,
+    MonoidHom.coe_ofClass, coe_equivWeilSubgroup]
 
 /-- An element of the Weil group has its degree as Weil degree. -/
 theorem hasWeilDegree_degree (w : WeilGroup k F E) :
@@ -169,7 +174,7 @@ theorem range_ofGeometric : (ofGeometric k F E).range = (degree k F E).ker := by
 `E / F` is normal. -/
 theorem degree_surjective [Algebra k F] [IsScalarTower k F E] [Normal F E]
     (hk : IsIntegrallyClosedIn k F) : Function.Surjective (degree k F E) :=
-  (weilGroup.degree_surjective hk).comp (equivWeilGroup k F E).surjective
+  (weilSubgroup.degree_surjective hk).comp (equivWeilSubgroup k F E).surjective
 
 /-- **The Weil extension** `1 → Gal(E/F)^geom → W → ℤ → 1`, if `k` is algebraically closed in `F`
 and `E / F` is normal. -/
@@ -255,11 +260,11 @@ theorem not_isInducing_toGal [Algebra k F] [IsScalarTower k F E] [Normal F E]
     [FiniteDimensional k (algebraicClosure k F)] : ¬ IsInducing (toGal k F E) := fun h ↦ by
   obtain ⟨U, hU, hUker⟩ := h.isOpen_iff.1 (isOpen_ker_degree k F E)
   have h1 : toGal k F E 1 ∈ U := hUker.ge (one_mem (degree k F E).ker)
-  obtain ⟨τ, hτU, n, hn, hτ⟩ := exists_hasWeilDegree_mem_of_isOpen (k := k) hU
+  obtain ⟨τ, hτU, n, hn, hτ⟩ := exists_mem_hasWeilDegree_ne_one_of_isOpen (k := k) hU
     (map_one (toGal k F E) ▸ h1)
   obtain ⟨w, rfl⟩ : τ ∈ (toGal k F E).range := by
     rw [range_toGal]
-    exact hτ.mem_weilGroup
+    exact hτ.mem_weilSubgroup
   have hw : degree k F E w = 1 := hUker.le hτU
   exact hn ((degree_eq_iff.2 hτ).symm.trans hw)
 

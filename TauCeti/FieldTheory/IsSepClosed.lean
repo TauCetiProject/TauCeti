@@ -88,17 +88,11 @@ instance IsSepClosed.infinite (K : Type*) [Field K] [IsSepClosed K] : Infinite K
     (Fintype.one_lt_card (α := K)) (by simp)
   simp [FiniteField.pow_card] at root_eq
 
-open Polynomial in
 /-- The relative algebraic closure of a field in a separably closed field is separably closed. -/
 instance algebraicClosure.isSepClosed (F E : Type*) [Field F] [Field E] [Algebra F E]
-    [IsSepClosed E] : IsSepClosed (algebraicClosure F E) := by
-  refine .of_exists_root _ fun p _ hirr hsep ↦ ?_
-  obtain ⟨x, hx⟩ := IsSepClosed.exists_aeval_eq_zero E p (degree_pos_of_irreducible hirr).ne' hsep
-  have hxa : IsAlgebraic (algebraicClosure F E) x := ⟨p, hirr.ne_zero, hx⟩
-  obtain ⟨y, rfl⟩ := IntermediateField.mem_bot.1 <|
-    (algebraicClosure.algebraicClosure_eq_bot F E).le (mem_algebraicClosure_iff.2 hxa)
-  exact ⟨y, (algebraMap _ E).injective <| by
-    rw [← coe_aeval_eq_eval, ← aeval_algebraMap_apply, hx, map_zero]⟩
+    [IsSepClosed E] : IsSepClosed (algebraicClosure F E) :=
+  (IsSepClosed.separableClosure_eq_bot_iff _ E).1 <| eq_bot_iff.2 <|
+    (le_algebraicClosure _ E _).trans (algebraicClosure.algebraicClosure_eq_bot F E).le
 
 /-- A separable element of a domain algebra over a separably closed field belongs to the image
 of the base field. -/

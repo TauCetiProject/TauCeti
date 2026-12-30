@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.FieldTheory.Galois.Abelian
 public import Mathlib.GroupTheory.Solvable
 public import TauCeti.FieldTheory.Galois.Restriction
@@ -40,7 +41,9 @@ is Galois (`isGalois_sup_right`) and abelian when `H / F` is abelian
 If `L / K` and `H / F` are normal, possibly infinite or inseparable, then the image of the
 restriction `Gal(L/K) → Gal(H/F)` is the subgroup fixing the elements that come from `K`
 (`range_restrictRestrictAlgEquivMapHom`), and the restriction is an open map if these elements form
-a finite extension of `F` (`isOpenMap_restrictRestrictAlgEquivMapHom`).
+a finite extension of `F` (`isOpenMap_restrictRestrictAlgEquivMapHom`). For `H` the relative
+algebraic closure of `F` in `L`, it is open if the relative algebraic closure of `F` in `K` is
+finite over `F` (`isOpenMap_restrictRestrictAlgEquivMapHom_algebraicClosure`).
 
 If `H / F` and `K / F` are both normal with solvable automorphism groups, then so is `H ⊔ K`
 (`isSolvable_sup`).
@@ -176,6 +179,24 @@ theorem isOpenMap_restrictRestrictAlgEquivMapHom [Normal K L]
   -- The source is compact, so `f` is open onto its range, which is open.
   exact ho.isOpenMap_subtypeVal.comp (MonoidHom.isStrictMap_iff_isOpenQuotientMap_rangeRestrict.1
     (hc.isClosedMap.isStrictMap hc)).isOpenMap
+
+/-- Let `L / K` be normal, and let `algebraicClosure F L` be normal over `F`. If the relative
+algebraic closure of `F` in `K` is finite over `F`, then restriction from `Gal(L/K)` to the
+automorphisms of `algebraicClosure F L` over `F` is an open map. -/
+theorem isOpenMap_restrictRestrictAlgEquivMapHom_algebraicClosure [Normal F (algebraicClosure F L)]
+    [Normal K L] [FiniteDimensional F (algebraicClosure F K)] :
+    IsOpenMap (restrictRestrictAlgEquivMapHom F (algebraicClosure F L) K L) := by
+  set i := IsScalarTower.toAlgHom F K L
+  set j := IsScalarTower.toAlgHom F (algebraicClosure F L) L
+  have hj : j.fieldRange = algebraicClosure F L := by
+    ext x
+    simp [j]
+  -- The elements of `algebraicClosure F L` that come from `K` are those of `algebraicClosure F K`.
+  have h : (algebraicClosure F K).map i = (i.fieldRange.comap j).map j := by
+    rw [map_comap_eq, ← algebraicClosure.comap_eq_of_algHom i, map_comap_eq, inf_comm, hj]
+  have : FiniteDimensional F (i.fieldRange.comap j) :=
+    .equiv (((equivMap _ i).trans (equivOfEq h)).trans (equivMap _ j).symm).toLinearEquiv
+  exact isOpenMap_restrictRestrictAlgEquivMapHom
 
 section Sup
 

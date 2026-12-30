@@ -31,15 +31,15 @@ choice changes the specialization map by conjugation.
 ## Main definitions
 
 * `TauCeti.CoordinateLift`: a lift of the coordinate embeddings `F i → Q` to the extensions `E i`.
-* `TauCeti.frobeniusWeilGroup.toWeilGroup`: the specialization map to the product of the Weil
+* `TauCeti.frobeniusWeilGroup.toWeilSubgroup`: the specialization map to the product of the Weil
   groups.
 
 ## Main results
 
 * `TauCeti.CoordinateLift.exists_toRingHom_eq`: two lifts differ by automorphisms of the `E i`.
-* `TauCeti.frobeniusWeilGroup.degree_toWeilGroup`: the specialization map preserves degrees.
-* `TauCeti.frobeniusWeilGroup.exists_toWeilGroup_eq_conj`: two lifts give specialization maps that
-  differ by conjugation.
+* `TauCeti.frobeniusWeilGroup.degree_toWeilSubgroup`: the specialization map preserves degrees.
+* `TauCeti.frobeniusWeilGroup.exists_toWeilSubgroup_eq_conj`: two lifts give specialization maps
+  that differ by conjugation.
 
 ## References
 
@@ -242,57 +242,58 @@ the factors. It depends on the lift `L` of the coordinate embeddings. The `i`-th
 image of `σ` is the restriction to `E i` of the composite of `σ` and the `(-n)`-th power of the
 Frobenius of `Ω`, for `n` the degree of `σ` at `i`. The field `κ` is assumed algebraically closed,
 so that the constants of `E i` are sent to `κ`. -/
-noncomputable def toWeilGroup (L : CoordinateLift k F κ Q Ω E) :
-    frobeniusWeilGroup k F κ Q Ω →* ∀ i, weilGroup k (F i) (E i) :=
-  .mk' (fun σ i ↦ ⟨restrict L i σ, (hasWeilDegree_restrict L i σ).mem_weilGroup⟩)
+noncomputable def toWeilSubgroup (L : CoordinateLift k F κ Q Ω E) :
+    frobeniusWeilGroup k F κ Q Ω →* ∀ i, weilSubgroup k (F i) (E i) :=
+  .mk' (fun σ i ↦ ⟨restrict L i σ, (hasWeilDegree_restrict L i σ).mem_weilSubgroup⟩)
     fun σ τ ↦ funext fun i ↦ Subtype.ext (restrict_mul L i σ τ)
 
-private theorem coe_toWeilGroup (L : CoordinateLift k F κ Q Ω E) (σ : frobeniusWeilGroup k F κ Q Ω)
-    (i : ι) : (toWeilGroup L σ i : E i ≃ₐ[F i] E i) = restrict L i σ := by
-  rw [toWeilGroup, MonoidHom.mk'_apply]
+private theorem coe_toWeilSubgroup (L : CoordinateLift k F κ Q Ω E)
+    (σ : frobeniusWeilGroup k F κ Q Ω) (i : ι) :
+    (toWeilSubgroup L σ i : E i ≃ₐ[F i] E i) = restrict L i σ := by
+  rw [toWeilSubgroup, MonoidHom.mk'_apply]
 
 /-- The characterization of the specialization map. -/
 @[simp]
-theorem toRingHom_toWeilGroup (L : CoordinateLift k F κ Q Ω E) (σ : frobeniusWeilGroup k F κ Q Ω)
+theorem toRingHom_toWeilSubgroup (L : CoordinateLift k F κ Q Ω E) (σ : frobeniusWeilGroup k F κ Q Ω)
     (i : ι) (y : E i) :
-    L.toRingHom i ((toWeilGroup L σ i : E i ≃ₐ[F i] E i) y) =
+    L.toRingHom i ((toWeilSubgroup L σ i : E i ≃ₐ[F i] E i) y) =
       (FiniteField.frobeniusAlgEquivFieldRange k κ Ω ^ (-(degree k F κ Q Ω σ i).toAdd))
         ((σ : Ω ≃ₐ[κ] Ω) (L.toRingHom i y)) := by
-  rw [coe_toWeilGroup, toRingHom_restrict]
+  rw [coe_toWeilSubgroup, toRingHom_restrict]
 
 /-- The specialization map preserves degrees: the Weil degree of the `i`-th component of the image
 of `σ` is the `i`-th coordinate of the degree of `σ`. -/
-theorem hasWeilDegree_toWeilGroup (L : CoordinateLift k F κ Q Ω E)
+theorem hasWeilDegree_toWeilSubgroup (L : CoordinateLift k F κ Q Ω E)
     (σ : frobeniusWeilGroup k F κ Q Ω) (i : ι) :
-    HasWeilDegree k (toWeilGroup L σ i : E i ≃ₐ[F i] E i) (degree k F κ Q Ω σ i) := by
-  rw [coe_toWeilGroup]
+    HasWeilDegree k (toWeilSubgroup L σ i : E i ≃ₐ[F i] E i) (degree k F κ Q Ω σ i) := by
+  rw [coe_toWeilSubgroup]
   exact hasWeilDegree_restrict L i σ
 
 /-- The specialization map preserves degrees, in terms of the degree maps. -/
 @[simp]
-theorem degree_toWeilGroup (L : CoordinateLift k F κ Q Ω E) (σ : frobeniusWeilGroup k F κ Q Ω)
+theorem degree_toWeilSubgroup (L : CoordinateLift k F κ Q Ω E) (σ : frobeniusWeilGroup k F κ Q Ω)
     (i : ι) [Infinite (algebraicClosure k (E i))] :
-    weilGroup.degree k (F i) (E i) (toWeilGroup L σ i) = degree k F κ Q Ω σ i :=
-  weilGroup.degree_eq_iff.2 (hasWeilDegree_toWeilGroup L σ i)
+    weilSubgroup.degree k (F i) (E i) (toWeilSubgroup L σ i) = degree k F κ Q Ω σ i :=
+  weilSubgroup.degree_eq_iff.2 (hasWeilDegree_toWeilSubgroup L σ i)
 
 /-- The kernel of the specialization map lies in the geometric Galois group. -/
-theorem ker_toWeilGroup_le_range_ofGeometric (L : CoordinateLift k F κ Q Ω E)
+theorem ker_toWeilSubgroup_le_range_ofGeometric (L : CoordinateLift k F κ Q Ω E)
     [∀ i, Infinite (algebraicClosure k (E i))] :
-    (toWeilGroup L).ker ≤ (ofGeometric k F κ Q Ω).range := fun σ hσ ↦ by
+    (toWeilSubgroup L).ker ≤ (ofGeometric k F κ Q Ω).range := fun σ hσ ↦ by
   rw [range_ofGeometric, MonoidHom.mem_ker]
-  exact funext fun i ↦ by rw [← degree_toWeilGroup L, MonoidHom.mem_ker.1 hσ]; simp
+  exact funext fun i ↦ by rw [← degree_toWeilSubgroup L, MonoidHom.mem_ker.1 hσ]; simp
 
 /-- **Dependence on the specialization**: two lifts of the coordinate embeddings give specialization
 maps that differ by conjugation by automorphisms of the `E i` over `F i`. -/
-theorem exists_toWeilGroup_eq_conj (L L' : CoordinateLift k F κ Q Ω E) :
+theorem exists_toWeilSubgroup_eq_conj (L L' : CoordinateLift k F κ Q Ω E) :
     ∃ δ : ∀ i, E i ≃ₐ[F i] E i, ∀ (σ : frobeniusWeilGroup k F κ Q Ω) i,
-      (toWeilGroup L' σ i : E i ≃ₐ[F i] E i) = (δ i)⁻¹ * toWeilGroup L σ i * δ i := by
+      (toWeilSubgroup L' σ i : E i ≃ₐ[F i] E i) = (δ i)⁻¹ * toWeilSubgroup L σ i * δ i := by
   obtain ⟨δ, hδ⟩ := L.exists_toRingHom_eq L'
   refine ⟨δ, fun σ i ↦ ?_⟩
   rw [mul_assoc, eq_inv_mul_iff_mul_eq]
   refine AlgEquiv.ext fun y ↦ (L.toRingHom i).injective ?_
-  rw [AlgEquiv.mul_apply, AlgEquiv.mul_apply, ← hδ, toRingHom_toWeilGroup, toRingHom_toWeilGroup,
-    hδ]
+  rw [AlgEquiv.mul_apply, AlgEquiv.mul_apply, ← hδ, toRingHom_toWeilSubgroup,
+    toRingHom_toWeilSubgroup, hδ]
 
 end Finite
 
