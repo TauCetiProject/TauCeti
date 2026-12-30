@@ -143,6 +143,7 @@ end IsPositive
 
 /-- The range of the square root `(K† K)^{1/2}` of the Gram operator of a bounded operator
 `K : E → F` between Hilbert spaces is the range of `K†`. -/
+@[simp]
 theorem sqrtRange_adjoint_comp_self {F : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
     [CompleteSpace F] (K : E →L[𝕜] F) : (adjoint K ∘L K).sqrtRange = (adjoint K).range := by
   -- `‖((K† K)^{1/2})† x‖ = ‖(K†)† x‖ = ‖K x‖`, so Douglas's lemma gives both inclusions.
