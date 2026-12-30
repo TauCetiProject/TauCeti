@@ -516,6 +516,12 @@ theorem transportAlong_vsub_transportAlong (q' q : OrbitCapClass ω c x₁) :
   rw [vsub_def, vsub_def, toSphericalCapClass_transportAlong, toSphericalCapClass_transportAlong,
     SphericalCapClass.transportAlong_vsub_transportAlong]
 
+/-- **Lifting caps along a cylinder is a bijection** from the cap classes of `x₁` to those of
+`x₀`. -/
+theorem transportAlong_bijective : Function.Bijective (transportAlong (ω := ω) (c := c) F) :=
+  toSphericalCapClass.symm.bijective.comp
+    ((SphericalCapClass.transportAlong_bijective F).comp toSphericalCapClass.bijective)
+
 variable [PathConnectedSpace M]
 
 /-- **The class of a cylinder** relative to orbit cap classes `q₁` and `q₀` is minus its class

@@ -763,11 +763,9 @@ private theorem segment_const_sub_coreLobe_subset (s : ℝ) {r : ℝ} (hr : r �
   have hw : Complex.equivRealProdCLM.symm (a • ((1, 0) - coreLobe (1 / 4) (s, r)) +
       b • coreLobe (3 / 4) (s, r)) = circleMap (1 / 2) ρ θ := by
     have habC : (a : ℂ) + b = 1 := by exact_mod_cast hab
-    rw [coreLobe_of_mem hr, coreLobe_of_mem hr, map_add, map_smul, map_smul,
-      Complex.equivRealProdCLM_symm_prodMk_zero_sub, lobeChart, lobeChart,
-      ContinuousLinearEquiv.symm_apply_apply, ContinuousLinearEquiv.symm_apply_apply, lobePoint,
-      lobePoint, circleMap, circleMap, circleMap, hexp, Complex.real_smul, Complex.real_smul]
-    simp only [ρ]
+    simp only [coreLobe_of_mem (z := (s, r)) hr, map_add, map_smul,
+      Complex.equivRealProdCLM_symm_prodMk_zero_sub, lobeChart,
+      ContinuousLinearEquiv.symm_apply_apply, lobePoint, circleMap, hexp, Complex.real_smul, ρ]
     push_cast
     linear_combination (1 / 2 : ℂ) * habC
   have hcos : Real.cos θ = S := cos_lobeAngle_three_quarters r

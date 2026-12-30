@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Transport
+public import TauCeti.Geometry.Symplectic.Floer.Cap.PantsGlue
 public import TauCeti.Topology.Homotopy.LoopRotation
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Topology.Subpath
@@ -35,8 +34,13 @@ inputs are exchanged, an operation which turns the output loop by half a period.
   vanishes for constant caps.
 
 For a one-periodic orbit `x` of a vector field and the rotated orbit `x'(t) = x (t + θ)`, rotation
-identifies the cap classes of `x` with those of `x'` (`TauCeti.Floer.OrbitCapClass.rotate`),
-compatibly with recapping.
+identifies the cap classes of `x` with those of `x'` (`TauCeti.Floer.OrbitCapClass.rotate`). It is
+the lift of cap classes along the cylinder `TauCeti.rotationHomotopy`
+(`TauCeti.Floer.OrbitCapClass.transportAlong`), so it is a bijection which preserves differences of
+cap classes and commutes with recapping
+(`TauCeti.Floer.OrbitCapClass.transportAlong_bijective`,
+`TauCeti.Floer.OrbitCapClass.transportAlong_vsub_transportAlong`,
+`TauCeti.Floer.OrbitCapClass.transportAlong_vadd`).
 
 ## Main definitions
 
@@ -49,9 +53,6 @@ compatibly with recapping.
   commutes with transport along free homotopies of loops.
 * `TauCeti.Floer.SphericalCapClass.transportAlong_rotationHomotopy_pantsGlue`: rotating a glued cap
   by half a period exchanges the glued caps.
-* `TauCeti.Floer.OrbitCapClass.rotate_vsub_rotate`, `TauCeti.Floer.OrbitCapClass.rotate_vadd`,
-  `TauCeti.Floer.OrbitCapClass.rotate_bijective`: rotation of the cap classes of an orbit is a
-  bijection which preserves their differences and commutes with recapping.
 * `TauCeti.Floer.SphericalCapClass.transportAlong_rotationHomotopy_transportAlong_rotationHomotopy`,
   `TauCeti.Floer.OrbitCapClass.rotate_rotate`: rotations of cap classes compose by adding angles.
 
@@ -373,32 +374,16 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 `x'(t) = x (t + θ)`, for instance as a solution of the field `t ↦ V (t + θ)`
 (`TauCeti.comp_add_right_mem_contractiblePeriodicSolutions`). A cap class of `x` gives a cap class
 of `x'`, by gluing to it the annulus which the loops `t ↦ x (t + s θ)`, `s ∈ [0, 1]`, trace on `x`
-(`TauCeti.rotationHomotopy`). -/
-def rotate (hx : ∀ t, x'.val t = x.val (t + θ)) (q : OrbitCapClass ω c x) : OrbitCapClass ω c x' :=
-  toSphericalCapClass.symm (SphericalCapClass.transportAlong
+(`TauCeti.rotationHomotopy`): this is the lift of cap classes along that cylinder
+(`TauCeti.Floer.OrbitCapClass.transportAlong`). It is reducible, so that the lemmas about
+`TauCeti.Floer.OrbitCapClass.transportAlong` apply to it. -/
+abbrev rotate (hx : ∀ t, x'.val t = x.val (t + θ)) (q : OrbitCapClass ω c x) :
+    OrbitCapClass ω c x' :=
+  transportAlong
     (rotationHomotopy
       (continuous_of_mem_periodicSolutions (contractiblePeriodicSolutions_subset x.property))
       (periodic_of_mem_periodicSolutions (contractiblePeriodicSolutions_subset x.property)) θ
-      (orbitLoop_apply x) fun t ↦ (orbitLoop_apply x' t).trans (hx t))
-    (toSphericalCapClass q))
-
-/-- The rotated cap class of an orbit, as a cap class of its loop. -/
-theorem toSphericalCapClass_rotate (hx : ∀ t, x'.val t = x.val (t + θ))
-    (q : OrbitCapClass ω c x) :
-    toSphericalCapClass (rotate hx q) = SphericalCapClass.transportAlong
-      (rotationHomotopy
-        (continuous_of_mem_periodicSolutions (contractiblePeriodicSolutions_subset x.property))
-        (periodic_of_mem_periodicSolutions (contractiblePeriodicSolutions_subset x.property)) θ
-        (orbitLoop_apply x) fun t ↦ (orbitLoop_apply x' t).trans (hx t))
-      (toSphericalCapClass q) :=
-  Equiv.apply_symm_apply _ _
-
-/-- Rotation preserves the class of the period group by which two cap classes differ. -/
-@[simp]
-theorem rotate_vsub_rotate (hx : ∀ t, x'.val t = x.val (t + θ)) (q' q : OrbitCapClass ω c x) :
-    rotate hx q' -ᵥ rotate hx q = q' -ᵥ q := by
-  rw [vsub_def, vsub_def, toSphericalCapClass_rotate, toSphericalCapClass_rotate,
-    SphericalCapClass.transportAlong_vsub_transportAlong]
+      (orbitLoop_apply x) fun t ↦ (orbitLoop_apply x' t).trans (hx t)) q
 
 /-- Rotating a cap class of an orbit by `θ` and then by `θ'` is rotating it by `θ + θ'`. -/
 @[simp]
@@ -408,24 +393,9 @@ theorem rotate_rotate {V'' : ℝ → (x : M) → TangentSpace 𝓘 x}
     rotate hx' (rotate hx q) =
       rotate (θ := θ + θ') (fun t ↦ by rw [hx', hx, add_assoc, add_comm θ']) q :=
   toSphericalCapClass.injective (by
-    simp only [toSphericalCapClass_rotate]
+    simp only [toSphericalCapClass_transportAlong]
     exact SphericalCapClass.transportAlong_rotationHomotopy_transportAlong_rotationHomotopy
       _ _ _ _ _ _ _ _ _ _)
-
-/-- Rotation is a bijection from the cap classes of an orbit to those of the rotated orbit. -/
-theorem rotate_bijective (hx : ∀ t, x'.val t = x.val (t + θ)) :
-    Bijective (rotate (ω := ω) (c := c) hx) :=
-  toSphericalCapClass.symm.bijective.comp
-    ((SphericalCapClass.transportAlong_bijective _).comp toSphericalCapClass.bijective)
-
-/-- Rotation commutes with recapping. -/
-@[simp]
-theorem rotate_vadd [PathConnectedSpace M] (hx : ∀ t, x'.val t = x.val (t + θ))
-    (B : SphericalPeriodGroup ω c) (q : OrbitCapClass ω c x) :
-    rotate hx (B +ᵥ q) = B +ᵥ rotate hx q :=
-  toSphericalCapClass.injective (by
-    simp only [toSphericalCapClass_rotate, toSphericalCapClass_vadd,
-      SphericalCapClass.transportAlong_vadd])
 
 end OrbitCapClass
 

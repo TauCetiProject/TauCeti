@@ -315,12 +315,11 @@ theorem segment_const_sub_pairOfPantsOutputCylinder_subset {s : ℝ} (hs : s ∈
       b • pairOfPantsOutputCylinder (s, t + 1 / 2)) =
       a • circleMap (1 / 2 : ℂ) (pairOfPantsOuterRadius β) (β - π) +
         b • circleMap (1 / 2) (pairOfPantsOuterRadius (β - π + δ)) (β - π + δ) := by
-    rw [map_add, map_smul, map_smul, Complex.equivRealProdCLM_symm_prodMk_zero_sub,
-      pairOfPantsOutputCylinder, pairOfPantsOutputCylinder, hβ, pairOfPantsOutputLinePoint_one,
-      pairOfPantsOutputLinePoint_one, ContinuousLinearEquiv.symm_apply_apply,
+    simp only [map_add, map_smul, Complex.equivRealProdCLM_symm_prodMk_zero_sub,
+      pairOfPantsOutputCylinder, hβ, pairOfPantsOutputLinePoint_one,
       ContinuousLinearEquiv.symm_apply_apply]
     congr 2
-    rw [circleMap, circleMap, hexp]
+    simp only [circleMap, hexp]
     push_cast
     ring
   rw [mem_thricePuncturedSphereReal_iff, hw]

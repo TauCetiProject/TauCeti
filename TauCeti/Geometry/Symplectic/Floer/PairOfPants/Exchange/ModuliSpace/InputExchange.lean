@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Cap.ThricePuncturedSphere.Exchange
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Exchange
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.ModuliSpace.Energy
 import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection

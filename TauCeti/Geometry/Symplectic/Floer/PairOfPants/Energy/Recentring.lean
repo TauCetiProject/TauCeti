@@ -741,10 +741,8 @@ theorem segment_const_sub_exchangeMap_subset (hc : c ∈ Icc 0 1)
   have hw : Complex.equivRealProdCLM.symm (a • ((1, 0) - exchangeMap (1 - c) y) +
       b • exchangeMap c (-y)) = ν - Complex.equivRealProdCLM.symm y := by
     have habC : (a : ℂ) + b = 1 := by exact_mod_cast hab
-    rw [map_add, map_smul, map_smul, Complex.equivRealProdCLM_symm_prodMk_zero_sub,
-      equivRealProdCLM_symm_exchangeMap, equivRealProdCLM_symm_exchangeMap, map_neg,
-      Complex.real_smul, Complex.real_smul]
-    simp only [ν]
+    simp only [map_add, map_smul, Complex.equivRealProdCLM_symm_prodMk_zero_sub,
+      equivRealProdCLM_symm_exchangeMap, map_neg, Complex.real_smul, ν]
     push_cast
     linear_combination (-Complex.equivRealProdCLM.symm y) * habC
   rw [mem_thricePuncturedSphereReal_iff, hw]

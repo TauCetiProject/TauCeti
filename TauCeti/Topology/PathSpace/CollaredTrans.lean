@@ -345,7 +345,7 @@ theorem collaredTrans_apply_eq_of_periodic {x : X} {f : ℝ → X} (hp : Functio
       ring
   · rw [collaredTrans_apply_of_lt _ _ ht, show (t : ℝ) + 1 / 2 = (t - 1 / 2) + 1 by ring,
       hp, ← hf ⟨t - 1 / 2, by linarith, by linarith⟩,
-      collaredTrans_apply_of_le _ _ (by change (t : ℝ) - 1 / 2 ≤ 1 / 2; linarith)]
+      collaredTrans_apply_of_le _ _ (by dsimp only; linarith)]
     congr 2
     ring
 
