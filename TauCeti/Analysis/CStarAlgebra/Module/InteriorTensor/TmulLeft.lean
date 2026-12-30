@@ -102,7 +102,8 @@ theorem adjoint_tmulLeft_tmul (x x' : E) (y : F) :
   rw [lift_tmul, contract_apply]
 
 theorem norm_tmulLeft_le (x : E) : ‖tmulLeft φ x‖ ≤ ‖x‖ :=
-  AdjointableMap.opNorm_le_bound _ (norm_nonneg x) (norm_tmul_le x)
+  AdjointableMap.opNorm_le_bound _ (norm_nonneg x) fun y ↦ by
+    simpa only [tmulLeft_apply] using norm_tmul_le x y
 
 theorem tmulLeft_add (x x' : E) : tmulLeft φ (x + x') = tmulLeft φ x + tmulLeft φ x' :=
   AdjointableMap.ext fun y ↦ by simp [add_tmul]

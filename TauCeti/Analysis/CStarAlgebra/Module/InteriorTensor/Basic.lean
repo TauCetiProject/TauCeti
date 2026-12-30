@@ -404,17 +404,23 @@ section Norm
 
 variable [CompleteSpace F]
 
+/-- The norm estimate behind those on the interior tensor product: `‖⟨y, φ(b) y⟩‖ ≤ ‖b‖ ‖y‖²` for a
+`*`-homomorphism `φ` into the adjointable operators. -/
+theorem _root_.TauCeti.AdjointableMap.norm_inner_starHom_apply_le
+    (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F) (b : B) (y : F) : ‖inner A y (φ b y)‖ ≤ ‖y‖ * (‖b‖ * ‖y‖) :=
+  (CStarModule.norm_inner_le F).trans <| by
+    gcongr
+    exact (AdjointableMap.le_opNorm _ _).trans <| by
+      gcongr
+      exact NonUnitalStarAlgHom.norm_apply_le φ b
+
 /-- The norm of an elementary tensor: `‖x ⊗ y‖ ≤ ‖x‖ ‖y‖`. -/
 theorem norm_tmul_le (x : E) (y : F) : ‖tmul E φ x y‖ ≤ ‖x‖ * ‖y‖ := by
   refine le_of_sq_le_sq ?_ (by positivity)
   rw [CStarModule.norm_sq_eq A, inner_tmul_tmul]
-  calc ‖inner A y (φ (unop (inner Bᵐᵒᵖ x x)) y)‖
-      ≤ ‖y‖ * (‖unop (inner Bᵐᵒᵖ x x)‖ * ‖y‖) :=
-        (CStarModule.norm_inner_le F).trans <| mul_le_mul_of_nonneg_left
-          ((AdjointableMap.le_opNorm _ _).trans <| mul_le_mul_of_nonneg_right
-            (NonUnitalStarAlgHom.norm_apply_le φ _) (norm_nonneg _)) (norm_nonneg _)
-    _ = (‖x‖ * ‖y‖) ^ 2 := by
-        rw [MulOpposite.norm_unop, ← CStarModule.norm_sq_eq Bᵐᵒᵖ]; ring
+  refine (AdjointableMap.norm_inner_starHom_apply_le φ _ y).trans_eq ?_
+  rw [MulOpposite.norm_unop, ← CStarModule.norm_sq_eq Bᵐᵒᵖ]
+  ring
 
 variable (E φ) in
 /-- The continuous linear map `x ↦ x ⊗ y` from `E` to `E ⊗_B F` given by a vector `y : F`. -/

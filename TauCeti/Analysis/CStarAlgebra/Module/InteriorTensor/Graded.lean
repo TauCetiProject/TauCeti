@@ -197,11 +197,8 @@ theorem grading_ext {S S' : CStarModuleGrading γA (InteriorTensorProduct E φ)}
 /-- The grading of `T ⊗ 1` is that of `T`: `(S ⊗ S') (T ⊗ 1) (S ⊗ S') = (S T S) ⊗ 1`. -/
 @[simp]
 theorem operatorGrading_grading_rTensor [CompleteSpace E] (T : AdjointableMap Bᵐᵒᵖ E E) :
-    (grading SE SF hφ).operatorGrading (rTensor φ T) = rTensor φ (SE.operatorGrading T) := by
-  have h : ((grading SE SF hφ).operatorGrading (rTensor φ T)).toContinuousLinearMap =
-      (rTensor φ (SE.operatorGrading T)).toContinuousLinearMap :=
-    ext fun x y ↦ by simp
-  exact AdjointableMap.ext fun z ↦ DFunLike.congr_fun h z
+    (grading SE SF hφ).operatorGrading (rTensor φ T) = rTensor φ (SE.operatorGrading T) :=
+  AdjointableMap.toContinuousLinearMap_injective <| ext fun x y ↦ by simp
 
 end InteriorTensorProduct
 

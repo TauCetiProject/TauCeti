@@ -244,14 +244,9 @@ private theorem norm_compAux_le (y : F) (t : E ⊗[ℂ] C) : ‖TensorProduct.li
   rw [CStarModule.norm_sq_eq A, inner_compAux, mul_pow,
     CStarModule.norm_sq_eq Cᵐᵒᵖ (x := ofTensor E _ t),
     inner_ofTensor_ofTensor]
-  refine (CStarModule.norm_inner_le F).trans ?_
-  refine (mul_le_mul_of_nonneg_left (AdjointableMap.le_opNorm _ _) (norm_nonneg _)).trans ?_
-  have h := NonUnitalStarAlgHom.norm_apply_le χ
-    (unop (innerForm ((AdjointableMap.mulLeftStarHom C).comp ψ) t t))
-  rw [norm_unop] at h
-  calc _ ≤ ‖y‖ * (‖innerForm ((AdjointableMap.mulLeftStarHom C).comp ψ) t t‖ * ‖y‖) := by
-        gcongr
-    _ = _ := by ring
+  refine (AdjointableMap.norm_inner_starHom_apply_le χ _ y).trans_eq ?_
+  rw [norm_unop]
+  ring
 
 variable (E) in
 /-- The map `z ↦ z ⊗ y`, `x ⊗ c ↦ x ⊗ χ(c) y`, on `E ⊗_B C`, for a fixed `y : F`. -/
