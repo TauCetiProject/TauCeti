@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.LowerOrder
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Algebra.Order.Field.Basic
-import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.PDE.MaximumPrinciple.Drift
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp

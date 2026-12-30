@@ -66,7 +66,7 @@ with bounds by `‖h‖_∞ / λ`.
 * *The a priori bound.* Suppose that `∇w` is bounded. Since `w` solves the equation without drift
   with the datum `h - ⟪b, ∇w⟫`, the theory without drift at the finite exponent `r = 2 (n + 1)`
   gives `‖∇w‖_∞ ≤ C (‖h‖_{L^r} / λ + B ‖∇w‖_{L^r})`. Interpolation between `L²` and `L^∞`
-  (`MeasureTheory.eLpNorm_le_two_mul_add_of_eLpNorm_le_add_mul`) absorbs the last term, whatever the
+  (`MeasureTheory.toReal_eLpNorm_le_two_mul_add_of_le_add_mul`) absorbs the last term, whatever the
   size of `B`, and leaves `‖∇w‖_{L²}`. The `H¹` bound for zero boundary values
   (`TauCeti.PDE.exists_ae_abs_value_le_and_norm_le_of_mem_w1p0Submodule`), which holds for a drift
   of any size, controls it by the datum.
@@ -148,6 +148,10 @@ private theorem meas_a (H : IsDriftCoefficient Ω α ratio M B Γ a b c Ka lam L
   aestronglyMeasurable_of_holderOnWith_matrixBilinearForm Ω.isOpen.measurableSet subset_closure
     hα H.holder_a
 
+private theorem memLp_energyIntegrand (H : IsDriftCoefficient Ω α ratio M B Γ a b c Ka lam Lam)
+    (hα : 0 < α) : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (volume.restrict (Ω : Set _)) :=
+  memLp_energyIntegrand_of_holderOnWith subset_closure H.ell_on hα H.holder_a
+
 /-- Shrinking the drift by a factor `t ∈ [0, 1]` preserves the hypotheses. -/
 private theorem smul_drift (H : IsDriftCoefficient Ω α ratio M B Γ a b c Ka lam Lam) {t : ℝ}
     (ht : t ∈ Icc (0 : ℝ) 1) :
@@ -167,15 +171,12 @@ private theorem memLp_inner_and_toReal_eLpNorm_le
     MemLp (fun x => ⟪b x, V x⟫_ℝ) p (volume.restrict (Ω : Set _)) ∧
       (eLpNorm (fun x => ⟪b x, V x⟫_ℝ) p (volume.restrict (Ω : Set _))).toReal ≤
         B * lam * (eLpNorm V p (volume.restrict (Ω : Set _))).toReal := by
-  have hlam := H.ell.pos
   have hm := H.meas_b.inner (𝕜 := ℝ) hV.aestronglyMeasurable
   have hle : ∀ᵐ x ∂volume.restrict (Ω : Set _), ‖⟪b x, V x⟫_ℝ‖ ≤ B * lam * ‖V x‖ :=
     (ae_restrict_mem Ω.isOpen.measurableSet).mono fun x hx =>
       (norm_inner_le_norm _ _).trans (by gcongr; exact H.norm_b_le x hx)
   refine ⟨hV.of_le_mul hm hle, ?_⟩
-  have := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hV.eLpNorm_ne_top)
-    (eLpNorm_le_mul_eLpNorm_of_ae_le_mul hm hle p)
-  rwa [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)] at this
+  simpa only [toReal_eLpNorm] using lpNorm_le_mul_lpNorm_of_ae_le_mul hm hV hle
 
 /-- The datum `h - ⟪b, V⟫` of the equation without drift, with its norm. -/
 private theorem memLp_sub_inner_and_toReal_eLpNorm_le
@@ -189,31 +190,8 @@ private theorem memLp_sub_inner_and_toReal_eLpNorm_le
           B * lam * (eLpNorm V p (volume.restrict (Ω : Set _))).toReal := by
   obtain ⟨hbV, hle⟩ := H.memLp_inner_and_toReal_eLpNorm_le hV
   refine ⟨hh.sub hbV, ?_⟩
-  have := ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨hh.eLpNorm_ne_top, hbV.eLpNorm_ne_top⟩)
-    (eLpNorm_sub_le (f := h) (g := fun x => ⟪b x, V x⟫_ℝ) hp)
-  rw [ENNReal.toReal_add hh.eLpNorm_ne_top hbV.eLpNorm_ne_top] at this
-  exact this.trans (by gcongr)
-
-/-- **The drift term as a datum.** A function `w ∈ H¹(Ω)` is a weak solution of
-`-∂ᵢ(aⁱʲ ∂ⱼw) + bⁱ ∂ᵢw + c w = h` if and only if it is one of
-`-∂ᵢ(aⁱʲ ∂ⱼw) + c w = h - bⁱ ∂ᵢw`. -/
-private theorem forall_energyFormH1_eq_iff
-    (H : IsDriftCoefficient Ω α ratio M B Γ a b c Ka lam Lam) (hα : 0 < α)
-    (hh : MemLp h 2 (volume.restrict (Ω : Set _))) (w : W1p volume Ω 2) :
-    (∀ v : W1p0 volume Ω 2, energyFormH1 a b c w (v : W1p volume Ω 2) =
-        ∫ x in Ω, h x * W1p.value (v : W1p volume Ω 2) x) ↔
-      ∀ v : W1p0 volume Ω 2, energyFormH1 a 0 c w (v : W1p volume Ω 2) =
-        ∫ x in Ω, (h x - ⟪b x, W1p.gradient w x⟫_ℝ) * W1p.value (v : W1p volume Ω 2) x := by
-  refine forall_congr' fun v => ?_
-  have hv := Lp.memLp (W1p.value (v : W1p volume Ω 2))
-  have hhv : Integrable (fun x => h x * W1p.value (v : W1p volume Ω 2) x)
-      (volume.restrict (Ω : Set _)) := hh.integrable_mul hv
-  have hbv : Integrable (fun x => ⟪b x, W1p.gradient w x⟫_ℝ * W1p.value (v : W1p volume Ω 2) x)
-      (volume.restrict (Ω : Set _)) := (memLp_inner_gradient H.memLp_b w).integrable_mul hv
-  simp_rw [sub_mul]
-  rw [integral_sub hhv hbv, energyFormH1_eq_energyFormH1_zero_add_setIntegral_inner
-      (memLp_energyIntegrand_of_holderOnWith subset_closure H.ell_on hα H.holder_a) H.memLp_b
-      H.memLp_c, eq_sub_iff_add_eq]
+  simp only [toReal_eLpNorm] at hle ⊢
+  exact (lpNorm_sub_le hh hp).trans (by gcongr)
 
 end IsDriftCoefficient
 
@@ -235,20 +213,15 @@ private theorem IsBoundedBy.mono {w : W1p volume Ω 2} {R R' : ℝ} (hw : IsBoun
   exact ⟨hval.mono fun x hx => hx.trans hR, hnorm.trans hR, k, hk,
     hK.mono_const (Real.toNNReal_le_toNNReal hR), fun y hy => (hM y hy).trans hR⟩
 
-/-- A field that agrees almost everywhere on `Ω` with a function bounded by `R ≥ 0` on `closure Ω`
-is essentially bounded, by `R`. -/
-private theorem memLp_top_and_toReal_eLpNorm_le_of_ae_eq
-    {V k : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} {R : ℝ} (hR : 0 ≤ R)
-    (hV : AEStronglyMeasurable V (volume.restrict (Ω : Set _)))
+/-- A field that agrees almost everywhere on `Ω` with a function bounded by `R` on `closure Ω` is
+bounded by `R` almost everywhere on `Ω`. -/
+private theorem ae_norm_le_of_ae_eq
+    {V k : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} {R : ℝ}
     (hk : V =ᵐ[volume.restrict Ω] k) (hkR : ∀ y ∈ closure (Ω : Set _), ‖k y‖ ≤ R) :
-    MemLp V ⊤ (volume.restrict (Ω : Set _)) ∧
-      (eLpNorm V ⊤ (volume.restrict (Ω : Set _))).toReal ≤ R := by
-  have hle : ∀ᵐ x ∂volume.restrict (Ω : Set _), ‖V x‖ ≤ R := by
-    filter_upwards [hk, ae_restrict_mem Ω.isOpen.measurableSet] with x hx hxΩ
-    rw [hx]
-    exact hkR x (subset_closure hxΩ)
-  exact ⟨memLp_top_of_bound hV R hle,
-    (toReal_eLpNorm_top_le_max_of_ae_bound hV hle).trans_eq (max_eq_left hR)⟩
+    ∀ᵐ x ∂volume.restrict (Ω : Set _), ‖V x‖ ≤ R := by
+  filter_upwards [hk, ae_restrict_mem Ω.isOpen.measurableSet] with x hx hxΩ
+  rw [hx]
+  exact hkR x (subset_closure hxΩ)
 
 /-- `C` bounds the weak solutions `w ∈ H¹₀(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼw) + c w = h` by
 `C ‖h‖_{L^q(Ω)} / λ`, uniformly over the coefficients of this file. -/
@@ -294,33 +267,6 @@ private theorem exists_isDriftFreeBound (hβ : 0 < β) (hβ1 : β < 1) (hβα : 
 
 /-! ### The a priori bound with drift -/
 
-/-- **Absorbing the drift term.** If a field `V ∈ L^∞` on a finite measure space satisfies
-`‖V‖_∞ ≤ A + K ‖V‖_{L^r}` with `r = 2 (m + 1)`, then `‖V‖_∞ ≤ 2 A + (2 K)^{m + 1} ‖V‖_{L²}`: this
-is `MeasureTheory.eLpNorm_le_two_mul_add_of_eLpNorm_le_add_mul` at the exponents `2 ≤ r < ∞`, for
-real-valued norms. -/
-private theorem toReal_eLpNorm_top_le_of_le_add_mul {X F : Type*} [MeasurableSpace X]
-    {μ : Measure X} [IsFiniteMeasure μ] [NormedAddCommGroup F] {V : X → F} {m : ℕ} {A K : ℝ}
-    (hA : 0 ≤ A) (hK : 0 ≤ K) (hV : MemLp V ⊤ μ)
-    (h : (eLpNorm V ⊤ μ).toReal ≤ A + K * (eLpNorm V ((2 * (m + 1) : ℕ) : ℝ≥0∞) μ).toReal) :
-    (eLpNorm V ⊤ μ).toReal ≤ 2 * A + (2 * K) ^ (m + 1) * (eLpNorm V 2 μ).toReal := by
-  have hr := (hV.mono_exponent (p := ((2 * (m + 1) : ℕ) : ℝ≥0∞)) le_top).eLpNorm_ne_top
-  have h2 := (hV.mono_exponent (p := 2) le_top).eLpNorm_ne_top
-  rw [← ENNReal.ofReal_le_ofReal_iff (by positivity), ENNReal.ofReal_toReal hV.eLpNorm_ne_top,
-    ENNReal.ofReal_add hA (by positivity), ENNReal.ofReal_mul hK, ENNReal.ofReal_toReal hr] at h
-  have key := eLpNorm_le_two_mul_add_of_eLpNorm_le_add_mul two_ne_zero (by norm_cast; omega)
-    (ENNReal.natCast_lt_top _) hV.eLpNorm_ne_top h
-  have hexp : ((2 : ℝ≥0∞)⁻¹.toReal - (⊤ : ℝ≥0∞)⁻¹.toReal) /
-      ((((2 * (m + 1) : ℕ) : ℝ≥0∞))⁻¹.toReal - (⊤ : ℝ≥0∞)⁻¹.toReal) = (m + 1 : ℕ) := by
-    simp only [ENNReal.inv_top, ENNReal.toReal_zero, sub_zero, ENNReal.toReal_inv,
-      ENNReal.toReal_natCast, ENNReal.toReal_ofNat]
-    push_cast
-    field_simp
-  rw [hexp, ENNReal.rpow_natCast] at key
-  refine (ENNReal.toReal_mono (by finiteness) key).trans_eq ?_
-  rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
-  simp only [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_ofReal hA,
-    ENNReal.toReal_ofReal hK, ENNReal.toReal_ofNat]
-
 /-- **The energy bound with drift.** A weak solution `w ∈ H¹₀(Ω)` of
 `-∂ᵢ(aⁱʲ ∂ⱼw) + bⁱ ∂ᵢw + c w = h` satisfies `‖∇w‖_{L²} ≤ C ‖h‖_{L^∞} / λ`. -/
 private theorem exists_toReal_eLpNorm_gradient_two_le (hα : 0 < α)
@@ -353,6 +299,16 @@ private theorem exists_toReal_eLpNorm_gradient_two_le (hα : 0 < α)
   rw [mul_assoc, ← mul_div_assoc (k : ℝ)]
   gcongr
   exact (hk hh).2
+
+/-- The exponent of `MeasureTheory.toReal_eLpNorm_le_two_mul_add_of_le_add_mul` for the norms of
+`L²`, `L^{2 (m + 1)}` and `L^∞` is `m + 1`. -/
+private theorem inv_two_sub_div_inv_sub_eq (m : ℕ) :
+    ((2 : ℝ≥0∞)⁻¹.toReal - (⊤ : ℝ≥0∞)⁻¹.toReal) /
+      (((2 * (m + 1) : ℕ) : ℝ≥0∞)⁻¹.toReal - (⊤ : ℝ≥0∞)⁻¹.toReal) = (m + 1 : ℕ) := by
+  simp only [ENNReal.inv_top, ENNReal.toReal_zero, sub_zero, ENNReal.toReal_inv,
+    ENNReal.toReal_natCast, ENNReal.toReal_ofNat]
+  push_cast
+  field_simp
 
 /-- **The a priori bound.** A weak solution `w ∈ H¹₀(Ω)` of
 `-∂ᵢ(aⁱʲ ∂ⱼw) + bⁱ ∂ᵢw + c w = h` whose gradient is known to be bounded satisfies
@@ -399,82 +355,91 @@ private theorem exists_toReal_eLpNorm_gradient_top_le (hα : 0 < α)
   obtain ⟨hd, hdle⟩ := hco.memLp_sub_inner_and_toReal_eLpNorm_le (by norm_cast; omega)
     (hk hh).1 (hgrad.mono_exponent le_top)
   obtain ⟨-, -, l, hl, -, hlR⟩ := Hr hco hd hw0
-    ((hco.forall_energyFormH1_eq_iff hα (hh.mono_exponent le_top) w).1 hw)
-  have htop := (memLp_top_and_toReal_eLpNorm_le_of_ae_eq (by positivity)
-    (Lp.aestronglyMeasurable _) hl hlR).2
-  refine (toReal_eLpNorm_top_le_of_le_add_mul (m := n) (A := Cr * k * (N / lam)) (K := Cr * B)
-    (by positivity) (by positivity) hgrad (htop.trans ?_)).trans ?_
+    ((forall_energyFormH1_eq_setIntegral_iff_zero_drift (hco.memLp_energyIntegrand hα) hco.memLp_b
+      hco.memLp_c w fun v => (hh.mono_exponent le_top).integrable_mul (p := 2) (Lp.memLp _)).1 hw)
+  have htop := (memLp_top_and_toReal_eLpNorm_top_le_of_ae_bound (Lp.aestronglyMeasurable _)
+    (by positivity) (ae_norm_le_of_ae_eq hl hlR)).2
+  have habs := toReal_eLpNorm_le_two_mul_add_of_le_add_mul (s := ((2 * (n + 1) : ℕ) : ℝ≥0∞))
+    (A := Cr * k * (N / lam)) (K := Cr * B) two_ne_zero (by norm_cast; omega)
+    (ENNReal.natCast_lt_top _) (Lp.eLpNorm_ne_top _)
+    (by positivity) (by positivity) (htop.trans ?_)
+  · rw [inv_two_sub_div_inv_sub_eq, Real.rpow_natCast] at habs
+    refine habs.trans ?_
+    calc _ ≤ 2 * (Cr * k * (N / lam)) + (2 * (Cr * B)) ^ (n + 1) * (C₁ * (N / lam)) := by
+          gcongr
+          exact H₁ hco hh hw0 hw
+      _ = _ := by ring
   · calc _ ≤ Cr * ((k * N + B * lam * (eLpNorm (W1p.gradient w) ((2 * (n + 1) : ℕ) : ℝ≥0∞)
           (volume.restrict (Ω : Set _))).toReal) / lam) := by
           gcongr
           exact hdle.trans (by gcongr; exact (hk hh).2)
       _ = _ := by field_simp
-  · calc _ ≤ 2 * (Cr * k * (N / lam)) + (2 * (Cr * B)) ^ (n + 1) * (C₁ * (N / lam)) := by
-          gcongr
-          exact H₁ hco hh hw0 hw
-      _ = _ := by ring
 
 /-! ### Existence with a bounded gradient -/
 
 attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpace in
-/-- **The solution operator without drift on bounded data.** The Lax–Milgram solution map assigns
-to `h ∈ L^∞(Ω)` the weak solution `w ∈ H¹₀(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼw) + c w = h`. -/
+/-- **The solution operator without drift.** The Lax–Milgram solution map assigns to `h ∈ L²(Ω)`
+the weak solution `w ∈ H¹₀(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼw) + c w = h`. -/
 private theorem IsDriftCoefficient.exists_linearMap_forall_energyFormH1_eq
     (H : IsDriftCoefficient Ω α ratio M B Γ a b c Ka lam Lam) (hα : 0 < α)
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) :
-    ∃ S : Lp ℝ ⊤ (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) →ₗ[ℝ]
+    ∃ S : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) →ₗ[ℝ]
         W1p0 volume Ω 2, ∀ (h) (v : W1p0 volume Ω 2),
       energyFormH1 a 0 c (S h : W1p volume Ω 2) (v : W1p volume Ω 2) =
         ∫ x in Ω, h x * W1p.value (v : W1p volume Ω 2) x := by
-  have : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
-    isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
   have hcoeff := H.ell_on.memLp_energyIntegrand_zero_drift (H.meas_a hα) H.meas_c H.norm_c_le
   have hcoercive := H.ell_on.isCoercive_energyFormH1L0_of_measure_ne_top (b := 0) (H.meas_a hα)
     H.meas_c (fun _ _ => rfl) H.norm_c_le H.c_nonneg hΩ.measure_lt_top.ne hcoeff
-  refine ⟨((hcoercive.formSolutionMap (W1p0.valueL (mu := volume) (Omega := Ω) (p := 2))).comp
-    (Lp.ofExponentLEL ℝ ℝ (le_top : (2 : ℝ≥0∞) ≤ ⊤))).toLinearMap, fun h v => ?_⟩
-  have hw : IsWeakSolutionDirichlet a 0 c (Lp.ofExponentLEL ℝ ℝ le_top h)
-      (hcoercive.formSolutionMap W1p0.valueL (Lp.ofExponentLEL ℝ ℝ le_top h)) :=
-    (isWeakSolutionDirichlet_iff_inner _ _).2 fun v => by
-      rw [← energyFormH1L0_apply (b := 0) hcoeff, hcoercive.apply_formSolutionMap,
-        W1p0.valueL_apply]
-  rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
-    (isWeakSolutionDirichlet_iff _ _).1 hw v, Lp.coeFn_ofExponentLEL]
+  refine ⟨(hcoercive.formSolutionMap (W1p0.valueL (mu := volume) (Omega := Ω)
+    (p := 2))).toLinearMap, fun h => (isWeakSolutionDirichlet_iff _ _).1
+      ((isWeakSolutionDirichlet_iff_inner _ _).2 fun v => ?_)⟩
+  rw [← energyFormH1L0_apply (b := 0) hcoeff, ContinuousLinearMap.coe_coe,
+    hcoercive.apply_formSolutionMap, W1p0.valueL_apply]
 
-/-- **The drift term of a solution operator.** Let `S` be a linear map from `L^∞(Ω)` to `H¹₀(Ω)`
-with `‖∇(S h)‖_∞ ≤ K ‖h‖_∞`. Then `h ↦ ⟪b, ∇(S h)⟫` is a bounded operator on `L^∞(Ω)`. -/
-private theorem IsDriftCoefficient.exists_continuousLinearMap_inner_gradient
-    (H : IsDriftCoefficient Ω α ratio M B Γ a b c Ka lam Lam) {K : ℝ}
-    (S : Lp ℝ ⊤ (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) →ₗ[ℝ] W1p0 volume Ω 2)
-    (hS : ∀ h, MemLp (W1p.gradient (S h : W1p volume Ω 2)) ⊤ (volume.restrict (Ω : Set _)) ∧
-      (eLpNorm (W1p.gradient (S h : W1p volume Ω 2)) ⊤
-        (volume.restrict (Ω : Set _))).toReal ≤ K * ‖h‖) :
-    ∃ P : Lp ℝ ⊤ (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) →L[ℝ]
-        Lp ℝ ⊤ (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))), ∀ h,
+/-- **The drift term of the solution operator.** On bounded data the solution operator `S` without
+drift has values with a bounded gradient, and `h ↦ ⟪b, ∇(S h)⟫` is a bounded operator `P` on
+`L^∞(Ω)`: it is the restriction to `L^∞(Ω)` of an operator on `L²(Ω)`. -/
+private theorem IsDriftCoefficient.exists_continuousLinearMap_ae_eq_inner_gradient
+    (H : IsDriftCoefficient Ω α ratio M B Γ a b c Ka lam Lam) (hα : 0 < α)
+    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) {C₀ : ℝ} (hC₀ : 0 ≤ C₀)
+    (H₀ : IsDriftFreeBound Ω α β ⊤ ratio M B Γ C₀) :
+    ∃ (S : Lp ℝ ⊤ (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) → W1p0 volume Ω 2)
+      (P : Lp ℝ ⊤ (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) →L[ℝ]
+        Lp ℝ ⊤ (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))), ∀ h,
+      (∀ v : W1p0 volume Ω 2, energyFormH1 a 0 c (S h : W1p volume Ω 2) (v : W1p volume Ω 2) =
+        ∫ x in Ω, h x * W1p.value (v : W1p volume Ω 2) x) ∧
+      MemLp (W1p.gradient (S h : W1p volume Ω 2)) ⊤ (volume.restrict (Ω : Set _)) ∧
       P h =ᵐ[volume.restrict Ω] (fun x => ⟪b x, W1p.gradient (S h : W1p volume Ω 2) x⟫_ℝ) := by
+  have : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
+    isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
   have hlam := H.ell.pos
-  have hP (h) := H.memLp_inner_and_toReal_eLpNorm_le (hS h).1
-  let P : Lp ℝ ⊤ (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) →ₗ[ℝ]
-      Lp ℝ ⊤ (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
-    { toFun := fun h => (hP h).1.toLp _
-      map_add' := fun h k => by
-        rw [← MemLp.toLp_add]
-        refine MemLp.toLp_congr _ _ ?_
-        rw [map_add, Submodule.coe_add]
-        filter_upwards [W1p.gradient_add_ae (S h : W1p volume Ω 2) (S k)] with x hx
-        rw [hx, Pi.add_apply, inner_add_right, Pi.add_apply]
-      map_smul' := fun r h => by
-        rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
-        refine MemLp.toLp_congr _ _ ?_
-        rw [map_smul, Submodule.coe_smul]
-        filter_upwards [W1p.gradient_smul_ae r (S h : W1p volume Ω 2)] with x hx
-        rw [hx, Pi.smul_apply, real_inner_smul_right, Pi.smul_apply, smul_eq_mul] }
-  have hPapp (h) : P h = (hP h).1.toLp _ := by simp only [P, LinearMap.coe_mk, AddHom.coe_mk]
-  refine ⟨P.mkContinuous (B * lam * K) fun h => ?_, fun h => ?_⟩
-  · rw [hPapp, Lp.norm_toLp, mul_assoc _ K]
-    exact (hP h).2.trans (by gcongr; exact (hS h).2)
-  · rw [LinearMap.mkContinuous_apply, hPapp]
-    exact (hP h).1.coeFn_toLp
+  obtain ⟨S, hS⟩ := H.exists_linearMap_forall_energyFormH1_eq hα hΩ
+  have hgrad (h : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))))
+      (hh : MemLp h ⊤ (volume.restrict (Ω : Set _))) :
+      MemLp (W1p.gradient (S h : W1p volume Ω 2)) ⊤ (volume.restrict (Ω : Set _)) ∧
+        (eLpNorm (W1p.gradient (S h : W1p volume Ω 2)) ⊤ (volume.restrict (Ω : Set _))).toReal ≤
+          C₀ * ((eLpNorm h ⊤ (volume.restrict (Ω : Set _))).toReal / lam) := by
+    obtain ⟨-, -, k, hk, -, hkR⟩ := H₀ H hh (S h).property (hS h)
+    exact memLp_top_and_toReal_eLpNorm_top_le_of_ae_bound (Lp.aestronglyMeasurable _)
+      (by positivity) (ae_norm_le_of_ae_eq hk hkR)
+  -- The drift term of the solution operator on `L²(Ω)`.
+  obtain ⟨T, hT⟩ : ∃ T : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) →ₗ[ℝ]
+      Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))), ∀ h,
+        T h =ᵐ[volume.restrict Ω] fun x => ⟪b x, W1p.gradient (S h : W1p volume Ω 2) x⟫_ℝ :=
+    ⟨(lowerOrderL H.memLp_b MemLp.zero).toLinearMap ∘ₗ
+      (w1p0Submodule volume Ω 2).toSubmodule.subtype ∘ₗ S, fun h =>
+      (lowerOrderL_apply_ae H.memLp_b MemLp.zero _).trans (.of_forall fun x => by simp)⟩
+  obtain ⟨P, -, hP⟩ := Lp.exists_opNorm_le_and_ae_eq_of_eLpNorm_le (q := ⊤) le_top T
+    (K := B * C₀.toNNReal) fun h hh => by
+      obtain ⟨hm, hle⟩ := H.memLp_inner_and_toReal_eLpNorm_le (hgrad h hh).1
+      rw [eLpNorm_congr_ae (hT h), ← ENNReal.toReal_le_toReal hm.eLpNorm_ne_top
+        (ENNReal.mul_ne_top ENNReal.coe_ne_top hh.eLpNorm_ne_top), ENNReal.toReal_mul,
+        ENNReal.coe_toReal, NNReal.coe_mul, Real.coe_toNNReal _ hC₀]
+      refine (hle.trans (mul_le_mul_of_nonneg_left (hgrad h hh).2 (by positivity))).trans_eq ?_
+      field_simp
+  refine ⟨fun h => S (Lp.ofExponentLEL ℝ ℝ le_top h), P, fun h => ⟨fun v => ?_,
+    (hgrad _ (by rw [Lp.coeFn_ofExponentLEL]; exact Lp.memLp h)).1, (hP h).trans (hT _)⟩⟩
+  rw [hS, Lp.coeFn_ofExponentLEL]
 
 /-- **Solvability with a bounded gradient, for a drift of any size.** For `h₀ ∈ L^∞(Ω)` there is a
 weak solution `w ∈ H¹₀(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼw) + bⁱ ∂ᵢw + c w = h₀` with `∇w ∈ L^∞(Ω)`. If `S` is the
@@ -499,37 +464,34 @@ private theorem IsDriftCoefficient.exists_memLp_gradient_top_and_forall_energyFo
   have hlam := H.ell.pos
   have : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
     isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
-  obtain ⟨S, hS⟩ := H.exists_linearMap_forall_energyFormH1_eq hα hΩ
   obtain ⟨C₀, hC₀, H₀⟩ := exists_isDriftFreeBound hβ hβ1 hβα ENNReal.top_ne_zero
     (by simpa using hβ1.le) hΩ hchart ratio M B Γ
   obtain ⟨C, -, HC⟩ := exists_toReal_eLpNorm_gradient_top_le hα hΩ hchart ratio M B Γ
-  have hgrad (h) : MemLp (W1p.gradient (S h : W1p volume Ω 2)) ⊤ (volume.restrict (Ω : Set _)) ∧
-      (eLpNorm (W1p.gradient (S h : W1p volume Ω 2)) ⊤ (volume.restrict (Ω : Set _))).toReal ≤
-        C₀ / lam * ‖h‖ := by
-    obtain ⟨-, -, k, hk, -, hkR⟩ := H₀ H (Lp.memLp h) (S h).property (hS h)
-    rw [div_mul_eq_mul_div, mul_div_assoc, Lp.norm_def]
-    exact memLp_top_and_toReal_eLpNorm_le_of_ae_eq (by positivity) (Lp.aestronglyMeasurable _) hk
-      hkR
-  obtain ⟨P, hP⟩ := H.exists_continuousLinearMap_inner_gradient S hgrad
+  obtain ⟨S, P, hSP⟩ := H.exists_continuousLinearMap_ae_eq_inner_gradient hα hΩ hC₀ H₀
+  have hS (h) := (hSP h).1
+  have hgrad (h) := (hSP h).2.1
+  have hP (h) := (hSP h).2.2
   -- `S h` solves the equation with drift `t b` and datum `h + t P h`.
   have hSt {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) (h) :
       ∀ v : W1p0 volume Ω 2, energyFormH1 a (t • b) c (S h : W1p volume Ω 2) (v : W1p volume Ω 2) =
         ∫ x in Ω, (h + t • P h) x * W1p.value (v : W1p volume Ω 2) x := by
-    refine ((H.smul_drift ht).forall_energyFormH1_eq_iff hα
-      ((Lp.memLp _).mono_exponent le_top) _).2 fun v => (hS h v).trans (integral_congr_ae ?_)
+    refine (forall_energyFormH1_eq_setIntegral_iff_zero_drift (H.memLp_energyIntegrand hα)
+      (H.smul_drift ht).memLp_b H.memLp_c _
+      fun v => ((Lp.memLp _).mono_exponent le_top).integrable_mul (p := 2) (Lp.memLp _)).2
+      fun v => (hS h v).trans (integral_congr_ae ?_)
     filter_upwards [Lp.coeFn_add h (t • P h), Lp.coeFn_smul t (P h), hP h] with x h₁ h₂ h₃
     simp only [h₁, h₂, h₃, Pi.add_apply, Pi.smul_apply, real_inner_smul_left, smul_eq_mul,
       add_sub_cancel_right]
   have hPn (h) : ‖P h‖ ≤ B * lam *
       (eLpNorm (W1p.gradient (S h : W1p volume Ω 2)) ⊤ (volume.restrict (Ω : Set _))).toReal := by
     rw [Lp.norm_def, eLpNorm_congr_ae (hP h)]
-    exact (H.memLp_inner_and_toReal_eLpNorm_le (hgrad h).1).2
+    exact (H.memLp_inner_and_toReal_eLpNorm_le (hgrad h)).2
   obtain ⟨h, hh⟩ := P.surjective_id_add_of_forall_norm_le (C := B * C) (fun t ht h => by
-    have hap := HC (H.smul_drift ht) (Lp.memLp (h + t • P h)) (hgrad h).1 (S h).property (hSt ht h)
+    have hap := HC (H.smul_drift ht) (Lp.memLp (h + t • P h)) (hgrad h) (S h).property (hSt ht h)
     rw [← Lp.norm_def] at hap
     calc ‖P h‖ ≤ B * lam * (C * (‖h + t • P h‖ / lam)) := (hPn h).trans (by gcongr)
       _ = _ := by field_simp) (hh₀.toLp h₀)
-  refine ⟨S h, (S h).property, (hgrad h).1, fun v => ?_⟩
+  refine ⟨S h, (S h).property, hgrad h, fun v => ?_⟩
   have h₁ := hSt (right_mem_Icc.2 zero_le_one) h v
   rw [add_apply, ContinuousLinearMap.id_apply] at hh
   rw [one_smul, one_smul, hh] at h₁
@@ -566,8 +528,10 @@ private theorem exists_mem_w1p0Submodule_and_isBoundedBy (hβ : 0 < β) (hβ1 : 
   obtain ⟨w, hw0, hgrad, hw⟩ :=
     H.exists_memLp_gradient_top_and_forall_energyFormH1_eq hβ hβ1 hβα hΩ hchart hh
   obtain ⟨hd, hdle⟩ := H.memLp_sub_inner_and_toReal_eLpNorm_le le_top hh hgrad
-  refine ⟨w, hw0, hw, (H₀ H hd hw0 ((H.forall_energyFormH1_eq_iff hα
-    (hh.mono_exponent le_top) w).1 hw)).mono ?_⟩
+  have hw' := (forall_energyFormH1_eq_setIntegral_iff_zero_drift (H.memLp_energyIntegrand hα)
+    H.memLp_b H.memLp_c w
+    fun v => (hh.mono_exponent le_top).integrable_mul (p := 2) (Lp.memLp _)).1 hw
+  refine ⟨w, hw0, hw, (H₀ H hd hw0 hw').mono ?_⟩
   set N := (eLpNorm h ⊤ (volume.restrict (Ω : Set _))).toReal
   calc _ ≤ C₀ * ((N + B * lam * (C * (N / lam))) / lam) := by
         gcongr
@@ -642,38 +606,9 @@ private theorem forall_energyFormH1_add_eq
     (v : W1p0 volume Ω 2) : energyFormH1 a b c (u + w) (v : W1p volume Ω 2) = ℓ v := by
   rw [energyFormH1_add_left (memLp_energyIntegrand_of_bounds H.ell.upper_nonneg (H.meas_a hα)
       H.meas_b H.meas_c (fun _ hx => H.ell_on.upper_bound hx) H.norm_b_le H.norm_c_le), hw v,
-    energyFormH1_eq_energyFormH1_zero_add_setIntegral_inner
-      (memLp_energyIntegrand_of_holderOnWith subset_closure H.ell_on hα H.holder_a) H.memLp_b
+    energyFormH1_eq_energyFormH1_zero_add_setIntegral_inner (H.memLp_energyIntegrand hα) H.memLp_b
       H.memLp_c, hu v]
   simp only [neg_mul, integral_neg, add_neg_cancel_right]
-
-/-- Moving a zero-order term `d u` to the right-hand side. -/
-private theorem forall_energyFormH1_zero_eq_of_mass
-    (H : IsDriftCoefficient Ω α ratio M B Γ a b 0 Ka lam Lam) (hα : 0 < α)
-    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
-    {d f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {q : ℝ≥0∞} {u : W1p volume Ω 2}
-    {ℓ : W1p0 volume Ω 2 → ℝ}
-    (hd : MemLp d ⊤ (volume.restrict (Ω : Set _))) (hnq : (n : ℝ≥0∞) + 1 < q)
-    (hf : MemLp f q (volume.restrict (Ω : Set _)))
-    (hu : ∀ v : W1p0 volume Ω 2, energyFormH1 a b d u (v : W1p volume Ω 2) =
-      ℓ v + ∫ x in Ω, f x * W1p.value (v : W1p volume Ω 2) x)
-    (v : W1p0 volume Ω 2) : energyFormH1 a b 0 u (v : W1p volume Ω 2) =
-      ℓ v + ∫ x in Ω, (f x - d x * W1p.value u x) * W1p.value (v : W1p volume Ω 2) x := by
-  have : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
-    isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
-  have hfv := W1p0.integrable_mul_value_of_memLp hΩ.measure_lt_top.ne (r := n + 1) (by simp) (by
-    rw [finrank_euclideanSpace_fin]; push_cast; nlinarith [n.cast_nonneg (α := ℝ)])
-    (hf.mono_exponent (by push_cast; exact hnq.le)) v
-  have hdv : Integrable (fun x => d x * W1p.value u x * W1p.value (v : W1p volume Ω 2) x)
-      (volume.restrict (Ω : Set _)) :=
-    (hd.fun_mul (Lp.memLp _) : MemLp (fun x => d x * W1p.value u x) 2 _).integrable_mul (Lp.memLp _)
-  have h := hu v
-  rw [energyFormH1_eq_energyFormH1_zero_add_setIntegral (memLp_energyIntegrand_of_bounds
-    H.ell.upper_nonneg (H.meas_a hα) H.meas_b H.meas_c (fun _ hx => H.ell_on.upper_bound hx)
-    H.norm_b_le H.norm_c_le) hd] at h
-  simp_rw [sub_mul]
-  rw [integral_sub hfv hdv]
-  linarith
 
 end IsDriftCoefficient
 
@@ -778,8 +713,8 @@ theorem existsUnique_energyFormH1_eq_and_holderOnWith_gradient_closure_of_drift
     Γ * (eLpNorm (W1p.value g) ⊤ (volume.restrict (Ω : Set _))).toReal
   have hQ : 0 ≤ Q := by positivity
   -- The correction `w`, with the datum `-⟪b, ∇u₀⟫`.
-  obtain ⟨hgrad₀, hgradle₀⟩ := memLp_top_and_toReal_eLpNorm_le_of_ae_eq (mul_nonneg hC hQ)
-    (Lp.aestronglyMeasurable _) hk₀ hM₀
+  obtain ⟨hgrad₀, hgradle₀⟩ := memLp_top_and_toReal_eLpNorm_top_le_of_ae_bound
+    (Lp.aestronglyMeasurable _) (mul_nonneg hC hQ) (ae_norm_le_of_ae_eq hk₀ hM₀)
   obtain ⟨hd, hdle⟩ := H.memLp_inner_and_toReal_eLpNorm_le hgrad₀
   obtain ⟨w, hw0, hw, hwb⟩ := H₁ H hd.neg
   replace hwb := hwb.mono (R' := C₁ * (B * C) * Q) (by
@@ -939,8 +874,13 @@ theorem exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_drift
   obtain ⟨hf', hf'le⟩ := memLp_sub_smul_and_toReal_eLpNorm_le (le_add_self.trans hnq.le) hf hc hcae
     hutop
   simp only [smul_eq_mul] at hf' hf'le
-  have hu' := H.forall_energyFormH1_zero_eq_of_mass (hβ.trans_le hβα) hΩ
-    (memLp_top_of_bound hc _ hcae) hnq hf hu
+  have hab := memLp_energyIntegrand_of_bounds hell.upper_nonneg (H.meas_a (hβ.trans_le hβα)) hb
+    H.meas_c (fun _ hx => H.ell_on.upper_bound hx) hbB H.norm_c_le
+  have hu' := (forall_energyFormH1_eq_add_setIntegral_iff_zero_mass hab
+    (memLp_top_of_bound hc _ hcae) u fun v =>
+      W1p0.integrable_mul_value_of_memLp hΩ.measure_lt_top.ne (r := n + 1) (by simp) (by
+        rw [finrank_euclideanSpace_fin]; push_cast; nlinarith [n.cast_nonneg (α := ℝ)])
+        (hf.mono_exponent (by push_cast; exact hnq.le)) v).1 hu
   obtain ⟨-, hval, hnorm, k, hk, hK, hM⟩ := (HC hell hratio hKa hKaM hb hbB H.meas_c H.c_nonneg
     H.c_le hG hf' hgD hDg hMg).2 u hug hu'
   have hle : C * ((KG + (eLpNorm (fun x => f x - c x * W1p.value u x) q
