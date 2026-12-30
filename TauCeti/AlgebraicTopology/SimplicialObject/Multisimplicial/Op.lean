@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SimplicialObject.Op
 public import TauCeti.CategoryTheory.Pi.Basic
 public import Mathlib.CategoryTheory.Whiskering
+public import Mathlib.Data.Set.SymmDiff
 
 /-!
 # Reversal of selected simplicial directions
@@ -16,11 +17,14 @@ For any type of directions, a subset with decidable membership and any target ca
 `multisimplicialOp` reverses the chosen directions by precomposition. The degree tuple
 is unchanged, so in particular the vertices are unchanged. The theorem
 `multisimplicialOp_comp_self` gives the involution law. Reversing no directions gives the identity.
+Two successive reversals select the symmetric difference of their directions,
+which is the union for disjoint selections.
 The reversal defines a self-equivalence with identity components for the unit and counit.
 Evaluation at a selected coordinate gives
 ordinary simplex reversal there. Evaluation at any other coordinate is unchanged.
 For one direction, evaluation identifies
 this reversal with the ordinary simplicial reversal via `Pi.uniqueEquivalence`.
+The comparison has components given by `SimplicialObject.opObjIso`.
 When a diagram of categories admits partial adjoints along the directions in `J`,
 taking those adjoints reverses the selected edges. The resulting diagram is indexed
 by `X^{op_J}`, the reversal constructed here.
@@ -37,6 +41,7 @@ by `X^{op_J}`, the reversal constructed here.
 public section
 
 open CategoryTheory Opposite
+open scoped symmDiff
 
 namespace TauCeti.Multisimplicial
 
@@ -100,6 +105,32 @@ def multisimplicialRev : (I → SimplexCategoryᵒᵖ) ⥤ (I → SimplexCategor
   -- The degree tuple is definitionally unchanged.
   exact h.trans ((Category.id_comp _).trans (Category.comp_id _)).symm
 
+/-- Two reversals act in precisely the directions selected once. -/
+lemma multisimplicialRev_comp (K : Set I) [DecidablePred (· ∈ K)]
+    [DecidablePred (· ∈ J ∆ K)] :
+    multisimplicialRev J ⋙ multisimplicialRev K = multisimplicialRev (J ∆ K) := by
+  refine CategoryTheory.Functor.ext (fun _ => rfl) ?_
+  intro n m f
+  -- Both functors fix the degrees definitionally, so the transports are identities.
+  refine Eq.trans ?_ ((Category.id_comp _).trans (Category.comp_id _)).symm
+  apply Pi.ext
+  intro i
+  -- Keep the two actions at the original degree to avoid transports.
+  let reverse (L : Set I) [DecidablePred (· ∈ L)] (g : n i ⟶ m i) :=
+    if i ∈ L then (SimplexCategory.rev.map g.unop).op else g
+  change reverse K (reverse J (f i)) = reverse (J ∆ K) (f i)
+  by_cases hj : i ∈ J <;> by_cases hk : i ∈ K <;>
+    simp [reverse, Set.mem_symmDiff, hj, hk]
+
+/-- For disjoint selections the two reversals act in their union. -/
+lemma multisimplicialRev_comp_of_disjoint (K : Set I) [DecidablePred (· ∈ K)]
+    [DecidablePred (· ∈ J ∪ K)] (h : Disjoint J K) :
+    multisimplicialRev J ⋙ multisimplicialRev K = multisimplicialRev (J ∪ K) := by
+  have he : J ∆ K = J ∪ K := h.symmDiff_eq_sup
+  let inst : DecidablePred (· ∈ J ∆ K) := he.symm ▸ (inferInstance : DecidablePred (· ∈ J ∪ K))
+  refine (multisimplicialRev_comp J K).trans ?_
+  congr 1
+
 variable (C : Type*) [Category* C]
 
 /-- Precompose a multisimplicial object with reversal in the directions in `J`. -/
@@ -113,6 +144,34 @@ def multisimplicialOp : ((I → SimplexCategoryᵒᵖ) ⥤ C) ⥤ ((I → Simple
     multisimplicialOp J C ⋙ multisimplicialOp J C = 𝟭 _ := by
   rw [multisimplicialOp, ← Functor.whiskeringLeft_obj_comp, multisimplicialRev_comp_self,
     Functor.whiskeringLeft_obj_id]
+
+/-- Successive diagram reversals select the symmetric difference. -/
+lemma multisimplicialOp_comp (K : Set I) [DecidablePred (· ∈ K)]
+    [DecidablePred (· ∈ J ∆ K)] :
+    multisimplicialOp J C ⋙ multisimplicialOp K C = multisimplicialOp (J ∆ K) C := by
+  -- Precomposition reverses the order of the indexing functors.
+  have he : J ∆ K = K ∆ J := symmDiff_comm J K
+  let inst : DecidablePred (· ∈ K ∆ J) :=
+    he ▸ (inferInstance : DecidablePred (· ∈ J ∆ K))
+  unfold multisimplicialOp
+  rw [← Functor.whiskeringLeft_obj_comp,
+    multisimplicialRev_comp K J]
+  congr 2
+  exact he.symm
+
+/-- Successive diagram reversals in disjoint directions select their union. -/
+lemma multisimplicialOp_comp_of_disjoint (K : Set I) [DecidablePred (· ∈ K)]
+    [DecidablePred (· ∈ J ∪ K)] (h : Disjoint J K) :
+    multisimplicialOp J C ⋙ multisimplicialOp K C = multisimplicialOp (J ∪ K) C := by
+  -- Precomposition reverses the order of the indexing functors.
+  have he : J ∪ K = K ∪ J := Set.union_comm J K
+  let inst : DecidablePred (· ∈ K ∪ J) :=
+    he ▸ (inferInstance : DecidablePred (· ∈ J ∪ K))
+  unfold multisimplicialOp
+  rw [← Functor.whiskeringLeft_obj_comp,
+    multisimplicialRev_comp_of_disjoint K J h.symm]
+  congr 2
+  exact he.symm
 
 /-- Reversing the same directions twice fixes each multisimplicial object. -/
 @[simp] lemma multisimplicialOp_obj_multisimplicialOp_obj (X : (I → SimplexCategoryᵒᵖ) ⥤ C) :
@@ -300,21 +359,23 @@ def multisimplicialOpSingleDirectionIso [Unique I] [DecidablePred (· ∈ (Set.u
     (Functor.whiskeringLeft _ _ C).mapIso multisimplicialRevEvalIso.symm ≪≫
     Functor.whiskeringLeftObjCompIso _ _
 
-/-- The comparison acts by the identity at each degree. -/
+/-- The comparison has component `SimplicialObject.opObjIso.hom` at each degree. -/
 @[simp] lemma multisimplicialOpSingleDirectionIso_hom_app_app
     [Unique I] [DecidablePred (· ∈ (Set.univ : Set I))]
     (X : SimplicialObject C)
     (n : I → SimplexCategoryᵒᵖ) :
-    ((multisimplicialOpSingleDirectionIso (I := I) C).hom.app X).app n = 𝟙 (X.obj (n default)) := by
+    ((multisimplicialOpSingleDirectionIso (I := I) C).hom.app X).app n =
+      (SimplicialObject.opObjIso (X := X) (n := n default)).hom := by
   -- The whiskering comparisons are identities on both sides of the mapped identity.
   exact (Category.id_comp _).trans ((Category.comp_id _).trans (X.map_id (n default)))
 
-/-- The inverse comparison acts by the identity at each degree. -/
+/-- The inverse comparison has component `SimplicialObject.opObjIso.inv` at each degree. -/
 @[simp] lemma multisimplicialOpSingleDirectionIso_inv_app_app
     [Unique I] [DecidablePred (· ∈ (Set.univ : Set I))]
     (X : SimplicialObject C)
     (n : I → SimplexCategoryᵒᵖ) :
-    ((multisimplicialOpSingleDirectionIso (I := I) C).inv.app X).app n = 𝟙 (X.obj (n default)) := by
+    ((multisimplicialOpSingleDirectionIso (I := I) C).inv.app X).app n =
+      (SimplicialObject.opObjIso (X := X) (n := n default)).inv := by
   -- In the inverse the two comparisons compose in the opposite order.
   exact (Category.comp_id _).trans ((Category.id_comp _).trans (X.map_id (n default)))
 
