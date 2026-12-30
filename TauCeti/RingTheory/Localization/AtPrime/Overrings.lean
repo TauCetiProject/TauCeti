@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import TauCeti.RingTheory.Localization.AtPrime.FractionRing
-import Mathlib.RingTheory.Ideal.Height
 import TauCeti.Algebra.Module.Lattice.Family
 
 /-!
@@ -40,28 +39,36 @@ theorem exists_notMem_smul_mem_iInf_of_mem_overring {R K : Type*} [CommRing R] [
   let B (m : MaximalSpectrum R) := ((C m).restrictScalars R).toSubmodule
   have hsat (m : MaximalSpectrum R) (y : K) :
       y ∈ Submodule.saturation m.asIdeal.primeCompl (B m) ↔ y ∈ C m := by
-    rw [Submodule.mem_saturation_iff]
     constructor
-    · rintro ⟨r, hr, h⟩
-      apply ((C m).toSubmodule.smul_mem_iff_of_isUnit
-        (IsLocalization.map_units (Localization.AtPrime m.asIdeal) ⟨r, hr⟩)).mp
-      rw [IsScalarTower.algebraMap_smul]
-      exact h
-    · exact fun h ↦ ⟨1, one_mem _, by simpa [B] using h⟩
+    · intro hy
+      obtain ⟨r, hr, h⟩ := Submodule.mem_saturation_iff.mp hy
+      exact (IsLocalization.smul_mem_iff (S := m.asIdeal.primeCompl) (s := ⟨r, hr⟩)
+        (N' := (C m).toSubmodule)).mp h
+    · intro h
+      change y ∈ B m at h
+      exact Submodule.mem_saturation_of_mem (P := B m) (M := m.asIdeal.primeCompl) h
   have hcolon (m : MaximalSpectrum R) : (B m).colon {x} ≠ ⊥ := by
     obtain ⟨d, y, hy⟩ := IsLocalization.exists_integer_multiple R⁰ x
-    have hd : (d : R) ∈ (B m).colon {x} := by
-      rw [Submodule.mem_colon_singleton, ← hy, IsScalarTower.algebraMap_apply R
-        (Localization.AtPrime m.asIdeal) K]
-      exact (C m).algebraMap_mem _
-    intro he
-    rw [he] at hd
-    exact nonZeroDivisors.ne_zero d.property hd
+    refine ((B m).colon {x}).ne_bot_iff.mpr ⟨d, ?_, nonZeroDivisors.ne_zero d.property⟩
+    rw [Submodule.mem_colon_singleton, ← hy]
+    exact ((C m).restrictScalars R).algebraMap_mem y
   have hf : {m | x ∉ Submodule.saturation m.asIdeal.primeCompl (B m)}.Finite :=
     hfin.subset fun m hm ↦ fun h ↦ hm ((hsat m x).mpr h)
-  obtain ⟨s, hs, h⟩ := Submodule.mem_saturation_iff.mp <|
-    Submodule.mem_saturation_iInf_saturation_primeCompl_of_finite
-    B x hcolon hf p ((hsat p x).mpr hx)
+  have hxInf : x ∈ Submodule.saturation p.asIdeal.primeCompl
+      (⨅ m, Submodule.saturation m.asIdeal.primeCompl (B m)) := by
+    apply (Submodule.mem_saturation_iInf_iff_of_finite (M := p.asIdeal.primeCompl)
+      (P := fun m ↦ Submodule.saturation m.asIdeal.primeCompl (B m)) (x := x) hf).2
+    intro m
+    by_cases hpm : p = m
+    · subst m
+      exact Submodule.mem_saturation_of_mem ((hsat p x).mpr hx)
+    · obtain ⟨a, ha, b, hb, hab⟩ := Ideal.exists_mul_mem_of_isPrime_of_ne_of_ne_bot
+        (fun e ↦ hpm (MaximalSpectrum.ext e)) (hcolon m)
+      refine Submodule.mem_saturation_iff.mpr ⟨a, ha, ?_⟩
+      refine Submodule.mem_saturation_iff.mpr ⟨b, hb, ?_⟩
+      rw [← mul_smul, mul_comm]
+      exact Submodule.mem_colon_singleton.mp hab
+  obtain ⟨s, hs, h⟩ := Submodule.mem_saturation_iff.mp hxInf
   exact ⟨s, Ideal.mem_primeCompl_iff.mp hs, Algebra.mem_iInf.mpr fun m ↦
     (hsat m _).mp ((Submodule.mem_iInf _).mp h m)⟩
 
