@@ -69,7 +69,10 @@ private theorem length_lt_of_no_band_infix {p : Path a b} (h : IsString I p)
         rw [Path.comp_assoc (u.comp v)] at hsq
         have hlen' : n ≤ (u.comp v).length := by simp [hu]
         obtain ⟨hd', hi'⟩ := huv.mixed_of_length hn hI hlen'
-        obtain ⟨q, hq, hf⟩ := hsq.exists_isBand_of_square hd' hi'
+        obtain ⟨q, k, hq, heq⟩ := hsq.exists_isBand_of_square hd' hi'
+        have hf : IsInfix q (u.comp v) := by
+          rw [heq, Path.loopPow_succ]
+          exact isInfix_comp_left _ _
         exact he q hq ((hf.trans (isInfix_comp_right _ _)).trans (isInfix_comp_right _ _))
       -- The suffix uses one fewer block of length n.
       have hr := ih _ (Finset.erase_ssubset hm) h.suffix
