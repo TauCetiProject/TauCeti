@@ -8,8 +8,7 @@ module
 public import Mathlib.FieldTheory.AlgebraicClosure
 public import TauCeti.ModelTheory.Definability.UniformFamily
 public import TauCeti.RingTheory.Valuation.ValuationSubring
-import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
-import Mathlib.RingTheory.Polynomial.RationalRoot
+import TauCeti.RingTheory.IntegralClosure.Rat
 import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 
 /-!
@@ -38,27 +37,12 @@ open FirstOrder.Ring Term
 
 variable {β : Type*} {K : Type*} [Field K] [CompatibleRing K]
 
-private def atTerm (φ : ring.Formula (Unit ⊕ β)) (t : ring.Term (β ⊕ Fin 2)) :
-    ring.Formula (β ⊕ Fin 2) :=
-  φ.subst (Sum.elim (fun _ ↦ t) (var ∘ Sum.inl))
-
-private theorem realize_atTerm {M : Type*} [ring.Structure M]
-    {φ : ring.Formula (Unit ⊕ β)} {t : ring.Term (β ⊕ Fin 2)}
-    {b : β → M} {v : Fin 2 → M} :
-    (atTerm φ t).Realize (Sum.elim b v) ↔
-      (fun _ ↦ t.realize (Sum.elim b v)) ∈ φ.fiber b := by
-  rw [atTerm, mem_fiber, Formula.Realize, BoundedFormula.realize_subst, Formula.Realize]
-  apply iff_of_eq
-  congr 1
-  funext i
-  cases i <;> simp
-
 /-- Test the subring axioms, the valuation alternative and properness of a unary fibre. -/
 noncomputable def fiberIsProperValuationSubring (φ : ring.Formula (Unit ⊕ β)) :
     ring.Formula β :=
   let x : ring.Term (β ⊕ Fin 2) := var (.inr 0)
   let y : ring.Term (β ⊕ Fin 2) := var (.inr 1)
-  let p := atTerm φ
+  let p := fun t : ring.Term (β ⊕ Fin 2) ↦ φ.fiberMem (fun _ ↦ t)
   (p 0 ⊓ p 1 ⊓ ((p x ⊓ p y).imp (p (-x) ⊓ p (x + y) ⊓ p (x * y))) ⊓
     (((x * y).equal 1).imp (p x ⊔ p y))).iAlls (Fin 2) ⊓
     ((φ.relabel Sum.swap).iAlls Unit).not
@@ -71,7 +55,7 @@ theorem realize_fiberIsProperValuationSubring :
     φ.fiberIsProperValuationSubring.Realize b ↔
       ∃ O : ValuationSubring K, O ≠ ⊤ ∧ φ.fiber b = {x | x () ∈ O} := by
   simp only [fiberIsProperValuationSubring, realize_inf, realize_iAlls, realize_imp,
-    realize_atTerm, realize_sup, realize_equal, realize_zero, realize_one, realize_neg,
+    realize_fiberMem, realize_sup, realize_equal, realize_zero, realize_one, realize_neg,
     realize_add, realize_mul, realize_var, Sum.elim_inr, realize_not, realize_relabel,
     Sum.elim_swap]
   simp only [← mem_fiber]
@@ -190,13 +174,10 @@ theorem DefinesFamily.realize_existsHalfOutside_interFibers_iff :
     rw [← two_mul] at hx
     rw [← inv_eq_of_mul_eq_one_right hx]
     exact inv_mem (by simp)
-  · intro h
-    refine ⟨fun _ ↦ ((1 / 2 : ℚ) : K), by norm_num, ?_⟩
-    rw [hf.realize_interFibers_iff_isIntegral, isIntegral_ratCast_iff,
-      IsIntegrallyClosed.isIntegral_iff]
-    rintro ⟨z, hz⟩
-    rw [eq_intCast, eq_div_iff (by norm_num)] at hz
-    have hz' : z * 2 = 1 := by exact_mod_cast hz
+  · intro _
+    refine ⟨fun _ ↦ 2⁻¹, by rw [← two_mul, mul_inv_cancel₀ two_ne_zero], fun h ↦ ?_⟩
+    have := (hf.realize_interFibers_iff_isIntegral.mp h).dvd_of_natCast_mul_eq
+      (n := 2) (m := 1) (by norm_num)
     omega
 
 end FirstOrder.Language.Formula
