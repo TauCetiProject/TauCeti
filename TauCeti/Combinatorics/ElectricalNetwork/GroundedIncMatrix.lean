@@ -129,18 +129,19 @@ theorem groundedIncMatrix_mul_transpose [Fintype O.carrier] :
 `∑_T ∏_{e ∈ T} c e` of the spanning trees. -/
 theorem det_groundedIncMatrix_mul_transpose [DecidableRel N.graph.Adj] [Fintype O.carrier] :
     (N.groundedIncMatrix O z * (N.groundedIncMatrix O z)ᵀ).det =
-      ∑ T ∈ N.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e := by
+      ∑ T ∈ N.graph.spanningTrees, forestWeight N.edgeCond T := by
   rw [groundedIncMatrix_mul_transpose, det_groundedLaplacian]
 
 /-- **Squared minors of the weighted grounded incidence matrix.** Enumerate the vertices other
 than `z` by `r`, and order the chosen darts. The square of the Plücker coordinate of the rows of
 the weighted grounded incidence matrix at a set `s` of chosen darts is the weight
-`∏_{e ∈ F} c e` of the set `F` of their edges if `F` is a spanning tree, and `0` otherwise. -/
+`forestWeight N.edgeCond F = ∏_{e ∈ F} c e` of the set `F` of their edges if `F` is a spanning
+tree, and `0` otherwise. -/
 theorem plucker_groundedIncMatrix_sq [DecidableRel N.graph.Adj] [LinearOrder O.carrier] {p : ℕ}
     (r : Fin p ≃ {x // x ≠ z}) (s : Set.powersetCard O.carrier p) :
     plucker ((N.groundedIncMatrix O z).submatrix r id).row s ^ 2 =
       if s.val.image (fun d => d.val.edge) ∈ N.graph.spanningTrees then
-        ∏ e ∈ s.val.image (fun d => d.val.edge), N.edgeCond e else 0 := by
+        forestWeight N.edgeCond (s.val.image fun d => d.val.edge) else 0 := by
   set c := Set.powersetCard.ofFinEmbEquiv.symm s
   -- The minor is the minor of the oriented incidence matrix, with its columns scaled.
   have hminor : (Matrix.of fun i j => ((N.groundedIncMatrix O z).submatrix r id).row i (c j)) =
@@ -158,8 +159,8 @@ theorem plucker_groundedIncMatrix_sq [DecidableRel N.graph.Adj] [LinearOrder O.c
     det_submatrix_orientedIncMatrix_sq (r.trans (Equiv.subtypeEquivRight fun x => by simp)) c
   rw [himage, rootedForests_singleton] at hsq
   have hprod : (∏ j, √(N.edgeCond (c j).val.edge)) ^ 2 =
-      ∏ e ∈ s.val.image (fun d => d.val.edge), N.edgeCond e := by
-    rw [← prod_pow, prod_image fun d _ d' _ h => O.edge_injective h,
+      forestWeight N.edgeCond (s.val.image fun d => d.val.edge) := by
+    rw [forestWeight_image _ fun d _ d' _ h => O.edge_injective h, ← prod_pow,
       ← Set.powersetCard.prod_comp_ofFinEmbEquiv_symm s fun d => N.edgeCond d.val.edge]
     exact prod_congr rfl fun j _ => Real.sq_sqrt (N.edgeCond_nonneg _)
   rw [plucker_apply, hminor, det_mul, det_diagonal, mul_pow, hprod, hsq]

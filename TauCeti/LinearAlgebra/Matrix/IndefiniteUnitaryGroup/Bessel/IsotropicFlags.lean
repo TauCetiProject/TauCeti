@@ -28,6 +28,9 @@ Let `f = (e₀, …, e_{ϱ-1}, z)` be the standard Bessel frame (`TauCeti.bessel
 * for a left-regular `N` and an isometry `γ` of `J`, over a ring with a proper star, a common vector
   of `A + ⟨z⟩` and `γ (A + ⟨z⟩)` lies in `I_γ` as soon as one of its coefficients at `z` and `γ z`
   vanishes;
+* for a left-regular `N` and an isometry `γ` of `J`, if the form of the positive middle coordinates
+  is anisotropic, then `I_γ` is the space of the vectors orthogonal to `f` and `γ f` whose positive
+  middle coordinates vanish;
 * over a field, `A = γ A` exactly when `dim I_γ = ϱ`;
 * for any matrix `γ` and `s, s' ∈ S`, `I_{s γ s'} = s I_γ`, so `dim I_γ` is constant on the double
   cosets of `S`, and in particular on those of the unipotent Bessel group.
@@ -40,7 +43,10 @@ Let `f = (e₀, …, e_{ϱ-1}, z)` be the standard Bessel frame (`TauCeti.bessel
   `dim M F_{<j} = j`; `TauCeti.mem_besselCommonIsotropic`: the vectors of `I_γ`.
 * `TauCeti.besselIsotropicSpan_one_eq_splitIsotropicFrameSpan`: the space `A` is the span
   `TauCeti.splitIsotropicFrameSpan` of the hyperbolic vectors `e_a` that the links of isometries
-  are defined with.
+  are defined with. `TauCeti.mem_besselIsotropicSpan_one` describes its vanishing coordinates.
+* `TauCeti.map_ker_besselFramePerpToMiddle`: the kernel of the projection
+  `TauCeti.besselFramePerpToMiddle` of the common orthogonal complement of `f` and `γ f`, viewed in
+  the ambient module, is `I_γ`.
 * `TauCeti.besselFlagSpan_mul`, `TauCeti.besselFlagSpan_eq_map`: `(M M') F_{<j}` is the image under
   `M` of `M' F_{<j}`, and `M F_{<j}` is the image of `F_{<j}`.
 * `TauCeti.map_mulVecLin_besselFlagSpan_one_of_mem_besselS`,
@@ -60,6 +66,9 @@ Let `f = (e₀, …, e_{ϱ-1}, z)` be the standard Bessel frame (`TauCeti.bessel
   file `src/New/Spanning/Unfolding/TermStructure.lean`), which descends from
   https://github.com/lsernau/grh-lean, stated here for matrices over a
   commutative ring instead of the rational points of the filling data.
+* The kernel result is adapted from `New.Filling.ker_framePerpToX₀` in
+  https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`, file
+  `grh/src/New/Spanning/Unfolding/TermStructure.lean`.
 -/
 
 public section
@@ -126,6 +135,17 @@ theorem besselIsotropicSpan_one_eq_splitIsotropicFrameSpan :
   · intro hy
     refine ⟨Fin.snoc (fun a ↦ y (.inl a)) 0, by simp, ?_⟩
     ext (a | (i | i) | a) <;> simp [hy]
+
+/-- A vector is in the standard isotropic span exactly when its `e*`, `z` and positive middle
+coordinates vanish. -/
+theorem mem_besselIsotropicSpan_one {y : BesselIndex ϱ κ → K} :
+    y ∈ besselIsotropicSpan (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) ↔
+      ((∀ a : Fin ϱ, y (.inr (.inr a)) = 0) ∧ y (BesselIndex.z ϱ κ) = 0) ∧
+        ∀ i : κ, y (.inr (.inl (.inl i))) = 0 := by
+  rw [besselIsotropicSpan_one_eq_splitIsotropicFrameSpan, mem_splitIsotropicFrameSpan_iff,
+    Sum.forall, Sum.forall]
+  exact ⟨fun ⟨⟨hm, hz⟩, he⟩ ↦ ⟨⟨he, hz ()⟩, hm⟩,
+    fun ⟨⟨he, hz⟩, hm⟩ ↦ ⟨⟨hm, fun () ↦ hz⟩, he⟩⟩
 
 /-- The common isotropic space `I_γ = A ∩ γ A`. -/
 def besselCommonIsotropic (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) :
@@ -206,6 +226,61 @@ theorem besselIsotropicSpan_one_eq_iff_finrank_besselCommonIsotropic_eq {F : Typ
       (besselCommonIsotropic_le_besselIsotropicSpan γ) (hle.trans h.ge))
 
 end Flags
+
+section Kernel
+
+variable [StarRing K]
+
+local notation "M" => Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K
+
+/-- If `N` is left-regular and the positive middle form is anisotropic, the kernel of the projection
+of the common orthogonal complement of `f` and `γ f` to the positive middle coordinates is
+`I_γ = A ∩ γ A`, where `γ` is an isometry of the split form of `diag(1_κ, -N)`. -/
+theorem map_ker_besselFramePerpToMiddle {N : K} (hN : IsLeftRegular N)
+    {γ : GL (BesselIndex ϱ κ) K} (hγ : γ ∈ unitaryGroupOf (splitGram ϱ (middleGram N)))
+    (hpos : ∀ t : κ → K, star t ⬝ᵥ t = 0 → t = 0) :
+    (LinearMap.ker (besselFramePerpToMiddle N (γ : M))).map (besselFramePerp N (γ : M)).subtype =
+      besselCommonIsotropic (γ : M) := by
+  have hback (t : BesselIndex ϱ κ → K) : (γ : M) *ᵥ ((↑γ⁻¹ : M) *ᵥ t) = t := by
+    rw [mulVec_mulVec, Units.mul_inv, one_mulVec]
+  -- `t ∈ γ A` exactly when `γ⁻¹ t ∈ A`.
+  have htranslate (t : BesselIndex ϱ κ → K) :
+      t ∈ besselIsotropicSpan (γ : M) ↔ (↑γ⁻¹ : M) *ᵥ t ∈ besselIsotropicSpan (1 : M) := by
+    simp only [mem_besselIsotropicSpan, one_mulVec]
+    refine exists_congr fun x ↦ and_congr_right fun _ ↦ ⟨?_, fun h ↦ by rw [h, hback]⟩
+    rintro rfl
+    rw [mulVec_mulVec, Units.inv_mul, one_mulVec]
+  ext t
+  simp only [Submodule.mem_map, Submodule.coe_subtype, mem_besselCommonIsotropic, htranslate,
+    mem_besselIsotropicSpan_one]
+  constructor
+  · rintro ⟨⟨y, hy⟩, hyker, rfl⟩
+    let z := (↑γ⁻¹ : M) *ᵥ y
+    have hcoords := (mem_besselFramePerp_iff_apply_eq_zero hN hγ).1 hy
+    have hz : z ∈ besselFramePerp N (↑γ⁻¹ : M) :=
+      (mem_besselFramePerp_iff_apply_eq_zero hN (inv_mem hγ)).2
+        ⟨hcoords.2, by rw [inv_inv, hback]; exact hcoords.1⟩
+    let y' : besselFramePerp N (γ : M) := ⟨y, hy⟩
+    let z' : besselFramePerp N (↑γ⁻¹ : M) := ⟨z, hz⟩
+    have hyzero : besselFramePerpToMiddle N (γ : M) y' = 0 := LinearMap.mem_ker.mp hyker
+    have hzzero : besselFramePerpToMiddle N (↑γ⁻¹ : M) z' = 0 := hpos _ <| calc
+      _ = star z ⬝ᵥ splitGram ϱ (middleGram N) *ᵥ z :=
+        (star_dotProduct_splitGram_mulVec_of_besselFramePerp z' z').symm
+      _ = star y ⬝ᵥ splitGram ϱ (middleGram N) *ᵥ y :=
+        (mem_unitaryGroupOf_iff_forall_dotProduct.1 (inv_mem hγ)) y y
+      _ = 0 := by
+        have hform := star_dotProduct_splitGram_mulVec_of_besselFramePerp y' y'
+        rw [hyzero, dotProduct_zero] at hform
+        exact hform
+    refine ⟨⟨hcoords.1, fun i ↦ ?_⟩, ⟨hcoords.2, fun i ↦ ?_⟩⟩
+    · simpa only [besselFramePerpToMiddle_apply, Pi.zero_apply] using congrFun hyzero i
+    · simpa only [besselFramePerpToMiddle_apply, Pi.zero_apply] using congrFun hzzero i
+  · rintro ⟨⟨ht, hm⟩, ⟨ht', -⟩⟩
+    refine ⟨⟨t, (mem_besselFramePerp_iff_apply_eq_zero hN hγ).2 ⟨ht, ht'⟩⟩,
+      LinearMap.mem_ker.mpr (funext fun i ↦ ?_), rfl⟩
+    simpa only [besselFramePerpToMiddle_apply, Pi.zero_apply] using hm i
+
+end Kernel
 
 section Pairs
 

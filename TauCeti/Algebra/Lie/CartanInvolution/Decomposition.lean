@@ -57,8 +57,9 @@ operator `ad x` is skew-adjoint for `B_θ`, and for `x ∈ 𝔭` it is self-adjo
 * `LieEquiv.mem_cartanP_of_lie_apply_eq_neg`: when the centre of `L` is trivial, `Z ∈ 𝔭`
   as soon as `ad Z` anticommutes with an involution `θ`.
 * `LieEquiv.isCompl_fixedSubalgebra_cartanP`: `L = 𝔨 ⊕ 𝔭` for an involution when `2` is a unit.
-* `LieEquiv.lie_mem_cartanP`, `LieEquiv.lie_mem_fixedSubalgebra_of_mem_cartanP`: the bracket
-  relations `[𝔨, 𝔭] ⊆ 𝔭` and `[𝔭, 𝔭] ⊆ 𝔨`.
+* `LieEquiv.lie_mem_cartanP`, `LieEquiv.lie_mem_fixedSubalgebra_of_mem_cartanP`,
+  `LieEquiv.lie_lie_mem_cartanP`: the bracket relations `[𝔨, 𝔭] ⊆ 𝔭`, `[𝔭, 𝔭] ⊆ 𝔨` and
+  `[[𝔭, 𝔭], 𝔭] ⊆ 𝔭`.
 * `LieEquiv.isLieAbelian_of_le_cartanP`: a Lie subalgebra of `𝔭` is abelian when `2` is a unit.
 * `LieEquiv.apply_mem_cartanP_of_mem_centralizer`: automorphisms commuting with `θ` preserve `𝔭`.
 * `LieEquiv.killingForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP`: `B(𝔨, 𝔭) = 0`.
@@ -205,6 +206,11 @@ theorem lie_mem_fixedSubalgebra_of_mem_cartanP {x y : L} (hx : x ∈ θ.cartanP)
     (hy : y ∈ θ.cartanP) : ⁅x, y⁆ ∈ θ.toLieHom.fixedSubalgebra := by
   rw [mem_cartanP] at hx hy
   rw [LieHom.mem_fixedSubalgebra, coe_toLieHom, map_lie, hx, hy, neg_lie, lie_neg, neg_neg]
+
+/-- `[[𝔭, 𝔭], 𝔭] ⊆ 𝔭`. -/
+theorem lie_lie_mem_cartanP {x y z : L} (hx : x ∈ θ.cartanP) (hy : y ∈ θ.cartanP)
+    (hz : z ∈ θ.cartanP) : ⁅⁅x, y⁆, z⁆ ∈ θ.cartanP :=
+  lie_mem_cartanP (lie_mem_fixedSubalgebra_of_mem_cartanP hx hy) hz
 
 /-- A Lie subalgebra contained in `𝔭` is abelian when `2` is a unit: `[𝔭, 𝔭] ⊆ 𝔨` and
 `𝔨 ∩ 𝔭 = 0`. -/

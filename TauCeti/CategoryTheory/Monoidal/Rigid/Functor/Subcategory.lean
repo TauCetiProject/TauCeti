@@ -9,16 +9,20 @@ public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Subcategory
 
 /-!
-# The inclusion of a full monoidal subcategory preserves the chosen duals
+# Monoidal functors, full monoidal subcategories, and duals
 
 Let `P` be a monoidal property of the objects of a rigid category. If `P` is closed under duals, the
 full subcategory on `P` has the duals of the ambient category. Here we show that the comparisons
 between the image of a dual under the inclusion `P.ι` and the dual of the image are identities.
+We also show that the essential image of a strong monoidal functor between rigid categories is
+closed under duals.
 
 ## Main results
 
 * `CategoryTheory.ObjectProperty.ι_mapRightDualIso`: the comparison for right duals.
 * `CategoryTheory.ObjectProperty.ι_mapLeftDualIso`: the comparison for left duals.
+* `CategoryTheory.Functor.isClosedUnderRightDuals_essImage`,
+  `CategoryTheory.Functor.isClosedUnderLeftDuals_essImage`: essential images are closed under duals.
 -/
 
 public section
@@ -59,3 +63,23 @@ theorem ι_mapLeftDualIso [LeftRigidCategory C] [P.IsClosedUnderLeftDuals]
     P.ι.whiskerLeft_mapLeftDualIso_hom_evaluation X
 
 end CategoryTheory.ObjectProperty
+
+namespace CategoryTheory.Functor
+
+variable {C D : Type*} [Category* C] [MonoidalCategory C] [Category* D] [MonoidalCategory D]
+  (F : C ⥤ D) [F.Monoidal]
+
+/-- The essential image of a strong monoidal functor is closed under right duals. -/
+instance isClosedUnderRightDuals_essImage [RightRigidCategory C] [RightRigidCategory D] :
+    F.essImage.IsClosedUnderRightDuals where
+  prop_rightDual := fun ⟨X, ⟨e⟩⟩ ↦
+    ⟨Xᘁ, ⟨F.mapRightDualIso X ≪≫ rightDualIso (exactPairingCongrLeft e.symm) HasRightDual.exact⟩⟩
+
+/-- The essential image of a strong monoidal functor is closed under left duals. -/
+instance isClosedUnderLeftDuals_essImage [LeftRigidCategory C] [LeftRigidCategory D] :
+    F.essImage.IsClosedUnderLeftDuals where
+  prop_leftDual := fun ⟨X, ⟨e⟩⟩ ↦
+    ⟨(ᘁX : C), ⟨F.mapLeftDualIso X ≪≫ leftDualIso (exactPairingCongrRight e.symm)
+      HasLeftDual.exact⟩⟩
+
+end CategoryTheory.Functor

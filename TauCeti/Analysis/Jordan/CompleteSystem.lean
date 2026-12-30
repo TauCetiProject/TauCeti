@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Algebra.Jordan.Spectral
 import TauCeti.Analysis.Normed.Module.Span
-import TauCeti.Topology.Algebra.Algebra.Idempotent
+import TauCeti.Topology.Algebra.Algebra.Idempotent.Basic
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!

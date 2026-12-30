@@ -55,6 +55,8 @@ The units of the value group are divisible as soon as, for every prime `ℓ`, ev
 * `ValuationSubring.comap_comap_algebraMap`: pullback along a tower of fields is transitive.
 * `Valuation.HasExtension.comap_valuationSubring_eq`: the valuation subring of an extension of `v`
   restricts to that of `v`.
+* `ValuationSubring.hasExtension_valuation_of_comap_eq`: conversely, if `W` restricts to `V`, the
+  valuation of `W` extends that of `V`.
 * `ValuationSubring.mem_nonunits_comap`: nonunits of a pulled-back valuation subring.
 * `ValuationSubring.pow_mem_iff`, `ValuationSubring.pow_mem_nonunits_iff`: membership in a
   valuation subring and in its nonunits is detected by any nonzero power.
@@ -116,6 +118,10 @@ The units of the value group are divisible as soon as, for every prime `ℓ`, ev
   the action of `g⁻¹`.
 * `ValuationSubring.comap_algebraMap_pointwise_smul`: translates of `A` by automorphisms fixing
   `K` have the same restriction to `K`.
+* `ValuationSubring.isEquiv_comap_valuation`: the valuation of `A`, pulled back along `f`, is
+  equivalent to the valuation of the pullback `A.comap f`; hence values for `A.comap f` compare as
+  the values for `A` of the images under `f` (`ValuationSubring.valuation_comap_le_iff`,
+  `ValuationSubring.valuation_comap_eq_one_iff`).
 * `ValuationSubring.valuation_algebraMap_le_iff`: values of elements of `K` compare in a
   prolongation `W` of `V` to `L` as they do in `V`.
 * `ValuationSubring.valuationSubringValuationEquiv`: the valuation subring of `A.valuation` is
@@ -501,6 +507,15 @@ theorem comap_algebraMap_pointwise_smul [Algebra K L] [SMulCommClass G K L] (g :
   ext a
   rw [mem_comap, mem_comap, mem_pointwise_smul_iff_inv_smul_mem, smul_algebraMap]
 
+/-- Restricting the scalars of a field automorphism does not change its action on valuation
+subrings. -/
+@[simp]
+theorem restrictScalars_smul {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [Algebra S L]
+    [Algebra R L] [IsScalarTower R S L] (σ : L ≃ₐ[S] L) (B : ValuationSubring L) :
+    σ.restrictScalars R • B = σ • B := by
+  ext x
+  simp only [mem_smul_pointwise_iff_exists, AlgEquiv.smul_def, AlgEquiv.restrictScalars_apply]
+
 end Pointwise
 
 end ValuationSubring
@@ -765,6 +780,14 @@ theorem HasExtension.comap_valuationSubring_eq {L Δ : Type*} [Field L]
     w.valuationSubring.comap (algebraMap K L) = v.valuationSubring := by
   rw [← valuationSubring_comap, ← (isEquiv_iff_valuationSubring v _).1 val_isEquiv_comap]
 
+/-- If a valuation subring `W` of `L` restricts to `V`, then its valuation extends that of `V`. -/
+theorem _root_.ValuationSubring.hasExtension_valuation_of_comap_eq {L : Type*} [Field L]
+    [Algebra K L] {V : ValuationSubring K} {W : ValuationSubring L}
+    (h : W.comap (algebraMap K L) = V) : V.valuation.HasExtension W.valuation :=
+  .ofComapInteger <| by
+    rw [ValuationSubring.integer_valuation, ValuationSubring.integer_valuation]
+    exact congrArg ValuationSubring.toSubring h
+
 /-- The extension of valuation rings inside a field extension is torsion-free. -/
 instance isTorsionFree_valuationSubring {L Δ : Type*} [Field L]
     [LinearOrderedCommGroupWithZero Δ] [Algebra K L]
@@ -848,16 +871,39 @@ theorem valuation_pointwise_smul_smul_eq_iff (A : ValuationSubring L) (g : G) {a
 
 end Pointwise
 
+section Comap
+
+variable {K L : Type*} [Field K] [Field L] (A : ValuationSubring L) (f : K →+* L)
+
+/-- The valuation of `A`, pulled back along `f`, is equivalent to the valuation of the pullback
+`A.comap f`. -/
+theorem isEquiv_comap_valuation : (A.valuation.comap f).IsEquiv (A.comap f).valuation := by
+  rw [Valuation.isEquiv_iff_valuationSubring, Valuation.valuationSubring_comap,
+    valuationSubring_valuation, valuationSubring_valuation]
+
+/-- Values for the pullback `A.comap f` compare as the values for `A` of the images under `f`. -/
+@[simp]
+theorem valuation_comap_le_iff (a b : K) :
+    (A.comap f).valuation a ≤ (A.comap f).valuation b ↔ A.valuation (f a) ≤ A.valuation (f b) := by
+  rw [← (A.isEquiv_comap_valuation f).le_iff_le, Valuation.comap_apply, Valuation.comap_apply]
+
+/-- An element has value `1` for the pullback `A.comap f` exactly when its image under `f` has value
+`1` for `A`. -/
+@[simp]
+theorem valuation_comap_eq_one_iff (a : K) :
+    (A.comap f).valuation a = 1 ↔ A.valuation (f a) = 1 := by
+  rw [← (A.isEquiv_comap_valuation f).eq_one_iff_eq_one, Valuation.comap_apply]
+
+end Comap
+
 /-- Values of elements of `K` compare in a prolongation `W` of `V` to `L` as they do in `V`. -/
 theorem valuation_algebraMap_le_iff {K L : Type*} [Field K] [Field L] [Algebra K L]
     {V : ValuationSubring K} {W : ValuationSubring L} (hVW : W.comap (algebraMap K L) = V)
     (a b : K) :
     W.valuation (algebraMap K L a) ≤ W.valuation (algebraMap K L b) ↔
       V.valuation a ≤ V.valuation b := by
-  have : (W.valuation.comap (algebraMap K L)).IsEquiv V.valuation := by
-    rw [Valuation.isEquiv_iff_valuationSubring, Valuation.valuationSubring_comap,
-      W.valuationSubring_valuation, V.valuationSubring_valuation, hVW]
-  exact this a b
+  subst hVW
+  exact (W.valuation_comap_le_iff (algebraMap K L) a b).symm
 
 end ValuationSubring
 
