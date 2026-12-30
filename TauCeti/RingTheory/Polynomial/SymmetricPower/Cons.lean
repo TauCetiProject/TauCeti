@@ -139,13 +139,14 @@ theorem rootDeriv_comp_perm (x : Fin n → R) (σ : Equiv.Perm (Fin n)) (i : Fin
 theorem rootDeriv_cons_succ (q : R) (x : Fin n → R) (i : Fin n) :
     rootDeriv (Fin.cons q x : Fin (n + 1) → R) i.succ = consLinear q (rootDeriv x i) := by
   nontriviality R
+  have herase : (Finset.univ.map ⟨Fin.succ, Fin.succ_injective n⟩).erase i.succ =
+      (Finset.univ.erase i).map ⟨Fin.succ, Fin.succ_injective n⟩ := by
+    rw [Finset.map_erase, Function.Embedding.coeFn_mk]
   have hprod : Lagrange.nodal (Finset.univ.erase i.succ) (Fin.cons q x : Fin (n + 1) → R) =
       (X - C q) * Lagrange.nodal (Finset.univ.erase i) x := by
     rw [Lagrange.nodal_eq, Lagrange.nodal_eq, Fin.univ_succ,
-      Finset.erase_cons_of_ne _ (Fin.succ_ne_zero i).symm, Finset.prod_cons,
-      show (Finset.univ.map ⟨Fin.succ, Fin.succ_injective n⟩).erase i.succ =
-        (Finset.univ.erase i).map ⟨Fin.succ, Fin.succ_injective n⟩ from
-        (Finset.map_erase _ _ i).symm, Finset.prod_map]
+      Finset.erase_cons_of_ne _ (Fin.succ_ne_zero i).symm, Finset.prod_cons, herase,
+      Finset.prod_map]
     simp
   have hneg : rootDeriv x i =
       -fun k : Fin n ↦ (Lagrange.nodal (Finset.univ.erase i) x).coeff k := by
@@ -208,7 +209,9 @@ theorem consDeriv_nil : consDeriv (.nil : Sym R 0) = fun _ ↦ -1 := by
 @[simp]
 theorem consDeriv_cons (q : R) (s : Sym R n) :
     consDeriv (q ::ₛ s) = consLinear q (consDeriv s) := by
-  have h : consDeriv s = -fun k : Fin (n + 1) ↦ (toMonic s : R[X]).coeff k := rfl
+  have h : consDeriv s = -fun k : Fin (n + 1) ↦ (toMonic s : R[X]).coeff k := by
+    funext k
+    rw [consDeriv_apply, Pi.neg_apply]
   have hdeg : (toMonic s : R[X]).degree < ((n + 1 : ℕ) : WithBot ℕ) :=
     degree_le_natDegree.trans_lt (by rw [natDegree_toMonic]; exact_mod_cast n.lt_succ_self)
   rw [h, map_neg, consLinear_coeff q hdeg]
