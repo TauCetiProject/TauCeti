@@ -28,12 +28,14 @@ that is used in Tate's zeta integrals (J. Tate, *Fourier analysis in number fiel
 zeta-functions*, §4). A unitary character nontrivial on the norm-one group kills the constant
 part of a fibre average, so only the fluctuation on that fibre contributes.
 
-For an arbitrary Haar measure on the class group, `integrable_min_ideleClassNorm_rpow` shows that
-`min (‖c‖ ^ a) (‖c‖ ^ b)` is integrable for `a < 0 < b`: the class group is covered by the compact
-shells `q ^ k ≤ ‖c‖ ≤ q ^ (k + 1)`, `k ∈ ℤ`, which are translates of each other.
+For an arbitrary Haar measure on the class group,
+`MeasureTheory.Measure.integrable_min_ideleClassNorm_rpow` shows that `min (‖c‖ ^ a) (‖c‖ ^ b)` is
+integrable for `a < 0 < b`: the class group is covered by the compact shells
+`q ^ k ≤ ‖c‖ ≤ q ^ (k + 1)`, `k ∈ ℤ`, which are translates of each other.
 
 A Haar measure on the ideles, restricted to a fundamental domain for the principal ideles, also
-induces a Haar measure on the class group (`isHaarMeasure_map_mk_restrict`).
+induces a Haar measure on the class group
+(`MeasureTheory.IsFundamentalDomain.isHaarMeasure_map_ideleClassGroup_mk`).
 -/
 
 public noncomputable section
@@ -52,7 +54,8 @@ variable {K : Type*} [Field K] [NumberField K] [MeasurableSpace (IdeleGroup (�
 
 /-- The pushforward to the idele class group of a Haar measure on the ideles, restricted to a
 fundamental domain for the principal ideles, is a Haar measure. -/
-theorem isHaarMeasure_map_mk_restrict {μ : Measure (IdeleGroup (𝓞 K) K)} [μ.IsHaarMeasure]
+theorem _root_.MeasureTheory.IsFundamentalDomain.isHaarMeasure_map_ideleClassGroup_mk
+    {μ : Measure (IdeleGroup (𝓞 K) K)} [μ.IsHaarMeasure]
     [BorelSpace (IdeleClassGroup (𝓞 K) K)] {D : Set (IdeleGroup (𝓞 K) K)}
     (hD : IsFundamentalDomain (IdeleGroup.principalSubgroup (𝓞 K) K) D μ) :
     ((μ.restrict D).map
@@ -141,8 +144,8 @@ theorem _root_.MeasureTheory.Measure.measurePreserving_ideleClassNorm (ν : Meas
 /-- **Integrability of a function decaying at both ends of the idele class group.** For any Haar
 measure on `C_K` and reals `a < 0 < b`, the function `c ↦ min (‖c‖ ^ a) (‖c‖ ^ b)` is integrable. A
 measurable function which is `O(‖c‖ ^ a)` and `O(‖c‖ ^ b)` is thus integrable. -/
-theorem integrable_min_ideleClassNorm_rpow (ν : Measure (IdeleClassGroup (𝓞 K) K))
-    [ν.IsHaarMeasure] {a b : ℝ} (ha : a < 0) (hb : 0 < b) :
+theorem _root_.MeasureTheory.Measure.integrable_min_ideleClassNorm_rpow
+    (ν : Measure (IdeleClassGroup (𝓞 K) K)) [ν.IsHaarMeasure] {a b : ℝ} (ha : a < 0) (hb : 0 < b) :
     Integrable (fun c : IdeleClassGroup (𝓞 K) K ↦
       min (((ideleClassNorm c : ℝ≥0) : ℝ) ^ a) (((ideleClassNorm c : ℝ≥0) : ℝ) ^ b)) ν := by
   set q : ℝ := 2 ^ Module.finrank ℚ K

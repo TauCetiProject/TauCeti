@@ -297,7 +297,7 @@ theorem integrable_mul_adelePiTheta_of_norm_le {f F : (ι → 𝔸[K]) → ℂ} 
         (hC a).2)
   obtain ⟨C, hC⟩ := hbound hα
   obtain ⟨C', hC'⟩ := hbound (hχ.trans (lt_add_one _))
-  refine ((integrable_min_ideleClassNorm_rpow ν (a := χ.shift - (χ.shift + 1)) (by linarith)
+  refine ((ν.integrable_min_ideleClassNorm_rpow (a := χ.shift - (χ.shift + 1)) (by linarith)
     (sub_pos.2 hαχ)).const_mul (max C C')).mono'
     ((Units.continuous_val.comp χ.continuous).mul
       (continuous_adelePiTheta_of_norm_le hf hF hfF)).aestronglyMeasurable (.of_forall fun c ↦ ?_)

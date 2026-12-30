@@ -26,7 +26,8 @@ The unfolding needs the weighted test function to be integrable on the ideles. F
 function and a quasi-character of exponent `σ > 1` this is
 `integrable_mul_of_mem_adeleSchwartzBruhat`, the absolute convergence of Tate's zeta integral; it
 follows from the convergence of the Mellin integral of the theta function, because the quotient
-measure is a Haar measure on the idele class group (`isHaarMeasure_map_mk_restrict`).
+measure is a Haar measure on the idele class group
+(`MeasureTheory.IsFundamentalDomain.isHaarMeasure_map_ideleClassGroup_mk`).
 
 For the application to continuation of Hecke Euler products at `1`, see the unfolding of the
 idelic tent integral in [grh-lean, `ContinuationAtOne.lean`](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/ClassField/HeckeL/ContinuationAtOne.lean#L610-L648).
@@ -105,7 +106,7 @@ theorem integrable_mul_of_mem_adeleSchwartzBruhat (μ : Measure (IdeleGroup (�
     Integrable (fun a : IdeleGroup (𝓞 K) K ↦
       (χ (a : IdeleClassGroup (𝓞 K) K) : ℂ) * f (a : 𝔸[K])) μ := by
   obtain ⟨D, -, hD⟩ := (IdeleGroup.principalSubgroup (𝓞 K) K).exists_isFundamentalDomain_mul_left μ
-  have := isHaarMeasure_map_mk_restrict hD
+  have := hD.isHaarMeasure_map_ideleClassGroup_mk
   have hcont := continuous_of_mem_adeleSchwartzBruhat hf
   let e := (IdeleGroup.principalSubgroupEquiv (𝓞 K) K).toEquiv
   let w : IdeleGroup (𝓞 K) K → ℂ := fun a ↦ (χ (a : IdeleClassGroup (𝓞 K) K) : ℂ) * f (a : 𝔸[K])

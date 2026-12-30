@@ -299,6 +299,20 @@ theorem coe_hyperplaneStabilizerQuotientProdUnitsEquiv_apply (i : n)
       p.2 • (p.1.out : Matrix n n K).row i :=
   (rfl)
 
+/-- The coset attached to a nonzero vector `v` is `P g` exactly when `v` is proportional to
+the `i`th row of `g`. -/
+theorem hyperplaneStabilizerQuotientProdUnitsEquiv_symm_apply_fst_eq_mk_iff (i : n)
+    (v : {v : n → K // v ≠ 0}) (g : GL n K) :
+    ((hyperplaneStabilizerQuotientProdUnitsEquiv i).symm v).1 = Quotient.mk'' g ↔
+      ∃ u : Kˣ, (v : n → K) = u • (g : Matrix n n K).row i := by
+  obtain ⟨⟨q, w⟩, rfl⟩ := (hyperplaneStabilizerQuotientProdUnitsEquiv i).surjective v
+  have hq : q = Quotient.mk'' g ↔ q.out * g⁻¹ ∈ hyperplaneStabilizer K i := by
+    rw [← QuotientGroup.rightRel_apply, ← Quotient.eq'', Quotient.out_eq', eq_comm]
+  simp only [Equiv.symm_apply_apply, coe_hyperplaneStabilizerQuotientProdUnitsEquiv_apply, hq,
+    mul_inv_mem_hyperplaneStabilizer_iff]
+  refine ⟨fun ⟨u, hu⟩ ↦ ⟨w * u, by rw [hu, mul_smul]⟩, fun ⟨u, hu⟩ ↦ ⟨w⁻¹ * u, ?_⟩⟩
+  rw [mul_smul, ← hu, inv_smul_smul]
+
 /-- A product `p' p` of a matrix stabilizing the hyperplane `{v | v i = 0}` and one stabilizing
 the line `K ∙ eᵢ` has nonzero `(i, i)` entry `p'ᵢᵢ pᵢᵢ`. -/
 theorem mul_apply_self_ne_zero_of_mem_hyperplaneStabilizer {p p' : GL n K} {i : n}

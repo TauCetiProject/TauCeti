@@ -42,7 +42,7 @@ For `n = 1` the sum has one term, and `E(1, s)` is Tate's zeta integral `∫ Φ 
 The measure on `K^× \ 𝔸^×` is the one induced by `μ`: the image of `μ` restricted to a fundamental
 domain `D` for the principal ideles, which exists for every `μ`
 (`Subgroup.exists_isFundamentalDomain_mul_left`) and gives a Haar measure
-(`isHaarMeasure_map_mk_restrict`).
+(`MeasureTheory.IsFundamentalDomain.isHaarMeasure_map_ideleClassGroup_mk`).
 
 ## Main definitions
 
@@ -297,7 +297,7 @@ theorem hasSum_mirabolicSection [BorelSpace (IdeleGroup (𝓞 K) K)]
     HasSum (fun q : Quotient (QuotientGroup.rightRel (hyperplaneStabilizer K i)) ↦
         mirabolicSection μ η Φ s i (q.out.map (algebraMap K 𝔸[K]) * g))
       (mirabolicEisenstein ((μ.restrict D).map QuotientGroup.mk) η Φ s g) := by
-  have := isHaarMeasure_map_mk_restrict hD
+  have := hD.isHaarMeasure_map_ideleClassGroup_mk
   set ν : Measure (IdeleClassGroup (𝓞 K) K) := (μ.restrict D).map QuotientGroup.mk
   set χ := η * HeckeCharacter.normPow K (Fintype.card ι * s) with hχ
   have hχs : Fintype.card ι < χ.shift := by simpa [hχ] using hs
