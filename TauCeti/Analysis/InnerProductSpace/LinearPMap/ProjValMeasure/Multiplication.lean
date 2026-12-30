@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Basic
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.IndicatorMultiplication
+public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral
 public import TauCeti.MeasureTheory.Function.Lp.MaximalMultiplication.Spectrum
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.SpectralIntegral
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
 
 /-!
@@ -36,6 +38,8 @@ needed.
 * `MeasureTheory.Lp.spectralPVM_maximalMultiplication_proj`: `P_{M_h}(B) = M_{1_{h⁻¹(B)}}`.
 * `MeasureTheory.Lp.spectralPVM_maximalMultiplication_diag`: the diagonal spectral measure of `g`
   is the image under `h` of the measure with density `‖g‖ₑ ^ 2` with respect to `ν`.
+* `TauCeti.ProjValMeasure.spectralIntegral_ofReal_indicatorMultiplication`: conversely, the integral
+  of `h` against `TauCeti.ProjValMeasure.indicatorMultiplication ν E` is `M_h`.
 
 ## References
 
@@ -109,3 +113,24 @@ theorem spectralPVM_maximalMultiplication_diag {h : α → ℝ} (hh : Measurable
     TauCeti.ProjValMeasure.indicatorMultiplication_diag]
 
 end MeasureTheory.Lp
+
+namespace TauCeti.ProjValMeasure
+
+variable {α : Type*} [MeasurableSpace α] {ν : Measure α}
+  {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
+
+/-- The spectral integral of a measurable `h : α → ℝ` against the indicator-multiplication measure
+on `L²(ν; E)` is the maximal operator of multiplication by `h`, with equality of domains. -/
+theorem spectralIntegral_ofReal_indicatorMultiplication {h : α → ℝ} (hh : Measurable h) :
+    (indicatorMultiplication ν E).spectralIntegral (fun x ↦ (h x : ℂ))
+        (Complex.continuous_ofReal.measurable.comp hh) =
+      Lp.maximalMultiplication 2 ν fun x ↦ (h x : ℂ) := by
+  have hA : IsSelfAdjoint (Lp.maximalMultiplication (E := E) 2 ν fun x ↦ (h x : ℂ)) :=
+    Lp.isSelfAdjoint_maximalMultiplication
+      (Complex.continuous_ofReal.measurable.comp hh).aestronglyMeasurable
+      (.of_forall fun x ↦ Complex.conj_ofReal (h x))
+  have hP := hA.spectralIntegral_ofReal_spectralPVM
+  rw [Lp.spectralPVM_maximalMultiplication hh hA, spectralIntegral_map] at hP
+  exact hP
+
+end TauCeti.ProjValMeasure

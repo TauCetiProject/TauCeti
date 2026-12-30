@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.CoordinateIntegral
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Multiplication
 public import TauCeti.Examples.Analysis.InnerProductSpace.ProjValMeasure.SpectralFamily
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -66,21 +66,6 @@ theorem resolvent_I_of_proj_eq_indicator {P : ProjValMeasure ℝ ℂ}
 
 /-! ### Indicator multiplications on the line -/
 
-/-- The coordinate integral of the indicator multiplications on `L²(ℝ)` is the maximal
-multiplication by `s`. -/
-theorem spectralIntegral_ofReal_indicatorMultiplication :
-    (ProjValMeasure.indicatorMultiplication (volume : Measure ℝ) ℂ).spectralIntegral
-        (fun s : ℝ ↦ (s : ℂ)) continuous_ofReal.measurable =
-      Lp.maximalMultiplication 2 volume fun s : ℝ ↦ (s : ℂ) := by
-  have hA : IsSelfAdjoint
-      (Lp.maximalMultiplication (E := ℂ) 2 (volume : Measure ℝ) fun s : ℝ ↦ (s : ℂ)) :=
-    Lp.isSelfAdjoint_maximalMultiplication continuous_ofReal.aestronglyMeasurable
-      (.of_forall conj_ofReal)
-  have h := Lp.spectralPVM_maximalMultiplication (E := ℂ) (ν := volume) measurable_id hA
-  rw [ProjValMeasure.map_id] at h
-  rw [← h]
-  exact hA.spectralIntegral_ofReal_spectralPVM
-
 /-- The function `s ↦ (1 + |s|)⁻¹` has integrable square. -/
 private theorem integrable_sq_inv_one_add_abs :
     Integrable fun s : ℝ ↦ ((1 + |s|)⁻¹) ^ 2 := by
@@ -117,20 +102,23 @@ theorem toLp_inv_one_add_abs_notMem_domain :
     memLp_inv_one_add_abs.toLp ∉
       ((ProjValMeasure.indicatorMultiplication (volume : Measure ℝ) ℂ).spectralIntegral
         (fun s : ℝ ↦ (s : ℂ)) continuous_ofReal.measurable).domain := by
-  rw [spectralIntegral_ofReal_indicatorMultiplication, Lp.mem_domain_maximalMultiplication]
+  rw [ProjValMeasure.spectralIntegral_ofReal_indicatorMultiplication (h := fun s ↦ s) measurable_id,
+    Lp.mem_domain_maximalMultiplication]
   intro h
   have hs := (h.integrable_norm_pow (by norm_num)).integrableOn (s := Ici (1 : ℝ))
   have hc : IntegrableOn (fun _ : ℝ ↦ (1 / 4 : ℝ)) (Ici 1) := by
     refine hs.mono' (by fun_prop) ?_
     filter_upwards [ae_restrict_mem measurableSet_Ici,
-      ae_restrict_of_ae memLp_inv_one_add_abs.coeFn_toLp] with s h1 hf
-    have h1 : (1 : ℝ) ≤ s := h1
-    rw [hf, norm_smul, norm_real, norm_real, Real.norm_of_nonneg (by positivity : 0 ≤ s),
-      Real.norm_of_nonneg (by positivity : 0 ≤ (1 + |s|)⁻¹),
-      abs_of_nonneg (by positivity : 0 ≤ s), Real.norm_of_nonneg (by norm_num)]
+      ae_restrict_of_ae memLp_inv_one_add_abs.coeFn_toLp] with s hs hf
+    have h1 : 1 ≤ s := mem_Ici.1 hs
+    have h0 : 0 ≤ s := zero_le_one.trans h1
+    have hnorm : ‖(s : ℂ) • (((1 + |s|)⁻¹ : ℝ) : ℂ)‖ = s * (1 + s)⁻¹ := by
+      simp only [norm_smul, norm_real, Real.norm_eq_abs, abs_inv, abs_of_nonneg h0,
+        abs_of_nonneg (add_nonneg zero_le_one h0)]
     have h2 : (1 / 2 : ℝ) ≤ s * (1 + s)⁻¹ := by
       rw [← div_eq_mul_inv, div_le_div_iff₀ (by norm_num) (by positivity)]
       linarith
+    rw [hf, hnorm, Real.norm_of_nonneg (by norm_num)]
     nlinarith
   simp [integrableOn_const_iff] at hc
 
