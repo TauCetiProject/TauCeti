@@ -21,7 +21,7 @@ linear system. Thus the original divisor is recovered exactly in the base-point-
 
 public section
 
-namespace TauCeti.Model
+namespace TauCeti.FunctionField.Model
 
 open AlgebraicGeometry _root_.IntermediateField
 
@@ -149,4 +149,4 @@ theorem isComplete_ofBasis : (ofBasis D b hg).IsComplete hF :=
 
 end Basis
 
-end TauCeti.Model
+end TauCeti.FunctionField.Model

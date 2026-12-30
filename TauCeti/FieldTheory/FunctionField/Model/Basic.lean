@@ -27,7 +27,7 @@ public section
 open IntermediateField
 open scoped IntermediateField
 
-namespace TauCeti
+namespace TauCeti.FunctionField
 
 /-- Homogeneous coordinates of a birational model in projective `n`-space over `k`. -/
 @[ext]
@@ -299,4 +299,4 @@ end
 
 end Model
 
-end TauCeti
+end TauCeti.FunctionField

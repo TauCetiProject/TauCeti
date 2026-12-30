@@ -24,6 +24,9 @@ linear equivalence (`Matrix.GeneralLinearGroup.toLinearEquiv_toLin_apply`).
 
 An element of `GL n R` sends nonzero row vectors to nonzero row vectors
 (`Matrix.GeneralLinearGroup.vecMul_ne_zero`).
+
+For `A ∈ GL₂(R)`, the coordinates of `A • v` are `A i 0 * v 0 + A i 1 * v 1`
+(`Matrix.GeneralLinearGroup.smul_fin_two_apply`).
 -/
 
 public section
@@ -75,5 +78,11 @@ theorem span_range_map_mulVec {K L : Type*} [CommRing K] [CommRing L] [Algebra K
     simp only [Function.comp_apply, Fintype.linearCombination_apply, Algebra.smul_def,
       mulVec, dotProduct, GeneralLinearGroup.map_apply, Matrix.row_apply]
   rwa [he] at h
+
+/-- The coordinates of `A • v`, for `A ∈ GL₂(R)` and a vector `v ∈ R²`. This is the `GL₂` version
+of `Matrix.SpecialLinearGroup.smul_fin_two_apply`. -/
+theorem smul_fin_two_apply {S : Type*} [Semiring S] (A : GL (Fin 2) S) (v : Fin 2 → S) (i : Fin 2) :
+    (A • v) i = A i 0 * v 0 + A i 1 * v 1 := by
+  simp [Units.smul_def, smul_eq_mulVec, mulVec, dotProduct, Fin.sum_univ_two]
 
 end Matrix.GeneralLinearGroup
