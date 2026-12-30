@@ -28,10 +28,11 @@ they form a Lie subalgebra, `Derivation.isomonodromyAlgebroid D A`. Its bracket 
 
 `⁅(X, ∂), (Y, ∂')⁆ = (⁅X, Y⁆ + ∂Y - ∂'X, ⁅∂, ∂'⁆)`.
 
-The algebroid is a module over the constants `B^D = ker D`, the elements of the algebroid
-differentiate the constants through `∂`, and with this anchor `(X, ∂) ↦ ∂` it is a Lie–Rinehart
-algebra over `B^D`. The kernel of the anchor `(X, ∂) ↦ ∂` consists of the horizontal sections of
-`∇_ad`, the infinitesimal automorphisms of the connection.
+The algebroid is a module over the constants `B^D = ker D`. Its elements differentiate the constants
+through `∂`, and with the anchor `(X, ∂) ↦ ∂|_{B^D}` it is a Lie–Rinehart algebra over `B^D`. The
+kernel of the projection `(X, ∂) ↦ ∂` to `Der_R(B)` consists of the horizontal sections of `∇_ad`,
+the infinitesimal automorphisms of the connection. The kernel of the anchor also contains the pairs
+in which `∂` is nonzero but kills the constants of `D`, for instance `(A, D)` if `D ≠ 0`.
 
 If `B` consists of functions on `S × X`, with `D` a derivative along `X`, then `B^D` consists of the
 functions on `S` and the algebroid is that of the infinitesimal isomonodromic deformations of the
@@ -45,7 +46,7 @@ gauge labels `x = -X` and `y = -Y` the bracket has the label
 
 `-⁅x, y⁆ + ∂y - ∂'x`
 
-(`Derivation.neg_left_lie_tangentLieHom`): on constant labels it is minus the bracket of `Lie(G)`.
+(`Derivation.neg_lie_left_mk_neg_mk_neg`): on constant labels it is minus the bracket of `Lie(G)`.
 
 ## Main definitions
 
@@ -56,8 +57,8 @@ gauge labels `x = -X` and `y = -Y` the bracket has the label
 
 * `Derivation.mem_isomonodromyAlgebroid_iff`: `(X, ∂)` belongs to the algebroid exactly when `∂`
   commutes with `D` and `∂A = ∇_ad X`.
-* `Derivation.mk_zero_mem_isomonodromyAlgebroid_iff`: the kernel of the anchor.
-* `Derivation.lie_semiDirectSum_tangentLieHom`, `Derivation.neg_left_lie_tangentLieHom`: the
+* `Derivation.mk_zero_mem_isomonodromyAlgebroid_iff`: the kernel of the projection to `Der_R(B)`.
+* `Derivation.lie_semiDirectSum_tangentLieHom`, `Derivation.neg_lie_left_mk_neg_mk_neg`: the
   bracket, in terms of the labels `X`, `Y` and in terms of gauge labels.
 
 ## References
@@ -113,8 +114,9 @@ theorem mem_isomonodromyAlgebroid_iff
   rw [← lie_skew A]
   abel
 
-/-- **The kernel of the anchor**: `(X, 0)` belongs to the algebroid exactly when `X` is a horizontal
-section of the adjoint connection, an infinitesimal automorphism of `D + A`. -/
+/-- **The kernel of the projection `(X, ∂) ↦ ∂`** to the derivations of `B`: `(X, 0)` belongs to the
+algebroid exactly when `X` is a horizontal section of the adjoint connection, an infinitesimal
+automorphism of `D + A`. -/
 theorem mk_zero_mem_isomonodromyAlgebroid_iff
     {x : Derivation R H (Bialgebra.CounitAlgebra R H B)} :
     (⟨x, 0⟩ : _ ⋊⁅tangentLieHom R H B⁆ _) ∈ isomonodromyAlgebroid D A ↔
@@ -132,7 +134,7 @@ theorem lie_semiDirectSum_tangentLieHom
 /-- **The bracket in terms of gauge labels.** The gauge transformation `1 + ε x` that carries `A` to
 `A + ε ∂A` has the label `x = -X`. With `x = -X` and `y = -Y`, the bracket of the pairs `(X, ∂)` and
 `(Y, ∂')` has the gauge label `-⁅x, y⁆ + ∂y - ∂'x`. -/
-theorem neg_left_lie_tangentLieHom (x y : Derivation R H (Bialgebra.CounitAlgebra R H B))
+theorem neg_lie_left_mk_neg_mk_neg (x y : Derivation R H (Bialgebra.CounitAlgebra R H B))
     (d d' : Derivation R B B) :
     -⁅(⟨-x, d⟩ : _ ⋊⁅tangentLieHom R H B⁆ _), (⟨-y, d'⟩ : _ ⋊⁅tangentLieHom R H B⁆ _)⁆.left =
       -⁅x, y⁆ + d.tangentDeriv y - d'.tangentDeriv x := by
@@ -164,12 +166,12 @@ noncomputable instance : SMul D.kerSubalgebra (isomonodromyAlgebroid D A) where
     · rw [smul_tangentDeriv, hA, adConnection_smul, hc, zero_smul, zero_add]⟩
 
 @[simp]
-theorem left_kerSubalgebra_smul (c : D.kerSubalgebra) (z : isomonodromyAlgebroid D A) :
+theorem kerSubalgebra_smul_left (c : D.kerSubalgebra) (z : isomonodromyAlgebroid D A) :
     (c • z).val.left = c.val • z.val.left :=
   (rfl)
 
 @[simp]
-theorem right_kerSubalgebra_smul (c : D.kerSubalgebra) (z : isomonodromyAlgebroid D A) :
+theorem kerSubalgebra_smul_right (c : D.kerSubalgebra) (z : isomonodromyAlgebroid D A) :
     (c • z).val.right = c.val • z.val.right :=
   (rfl)
 
@@ -201,8 +203,8 @@ instance : LieRinehartRing D.kerSubalgebra (isomonodromyAlgebroid D A) where
     simp [mul_comm]
   leibniz_smul_right' z w a := by
     refine Subtype.ext (SemiDirectSum.ext ?_ ?_)
-    · simp only [LieSubalgebra.coe_bracket, AddMemClass.coe_add, left_kerSubalgebra_smul,
-        right_kerSubalgebra_smul, lie_semiDirectSum_tangentLieHom, SemiDirectSum.add_eq_mk,
+    · simp only [LieSubalgebra.coe_bracket, AddMemClass.coe_add, kerSubalgebra_smul_left,
+        kerSubalgebra_smul_right, lie_semiDirectSum_tangentLieHom, SemiDirectSum.add_eq_mk,
         coe_lie_kerSubalgebra, lie_smul, tangentDeriv_smul, smul_tangentDeriv, smul_sub, smul_add]
       abel
     · simp [LieRinehartRing.leibniz_smul_right]

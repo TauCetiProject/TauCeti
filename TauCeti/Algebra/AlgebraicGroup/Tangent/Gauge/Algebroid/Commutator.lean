@@ -133,7 +133,7 @@ theorem mapValue_commutatorElement_firstOrderAut_mul_firstOrderPoint
   have h := congrArg (fun u ↦ u.left⁻¹) (commutatorElement_firstOrderPair hs ht
     (z := (⟨-x, d⟩ : _ ⋊⁅tangentLieHom R H B⁆ _)) (w := (⟨-y, d'⟩ : _ ⋊⁅tangentLieHom R H B⁆ _))
     hds hdt hds' hdt')
-  simp only [firstOrderPair_left, ← firstOrderPoint_neg, neg_left_lie_tangentLieHom] at h
+  simp only [firstOrderPair_left, ← firstOrderPoint_neg, neg_lie_left_mk_neg_mk_neg] at h
   rw [← h]
   simp only [commutatorElement_def, SemidirectProduct.mul_left, SemidirectProduct.inv_left,
     SemidirectProduct.inv_right, firstOrderPair_left, firstOrderPair_right,

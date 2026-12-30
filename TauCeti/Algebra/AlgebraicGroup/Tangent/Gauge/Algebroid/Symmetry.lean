@@ -17,7 +17,7 @@ Let `G = Spec H` be an affine group over `R`, let `D` be an `R`-derivation of a 
 `R`-algebra `B` and let `D + A` be a connection on the trivial `G`-torsor over `B`. The group
 `G(B) ⋊ Aut_R(B)` contains the pairs `(g, σ)` in which `σ` commutes with `D`, and these act on
 connections by `(g, σ) • A = gauge g (σ A)`. The stabilizer of `A`,
-`Derivation.isomonodromyGroup D A`, is the group whose Lie algebra is the isomonodromy algebroid of
+`Derivation.isomonodromyGroup D A`, is the global counterpart of the isomonodromy algebroid of
 `TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Algebroid.Basic`: over the dual numbers,
 `(1 + ε X, 1 + ε ∂)` stabilizes `A` exactly when `(X, ∂)` belongs to the algebroid
 (`Derivation.mk_dualNumberPoint_toDualNumberAut_mem_isomonodromyGroup_iff`).
@@ -45,8 +45,8 @@ four consecutive steps `u`, `v`, `u⁻¹`, `v⁻¹` compose to the arrow of the 
   of arrows correspond to products, and the commutator path to the commutator.
 * `Derivation.firstOrderPair_add`: sums of pairs go to products.
 * `Derivation.firstOrderPair_mem_isomonodromyGroup_iff`: when `1 + s z` is a symmetry.
-* `Derivation.mk_dualNumberPoint_toDualNumberAut_mem_isomonodromyGroup_iff`: the isomonodromy
-  algebroid is the Lie algebra of the group of symmetries.
+* `Derivation.mk_dualNumberPoint_toDualNumberAut_mem_isomonodromyGroup_iff`: over `B[ε]`, the pair
+  `(1 + ε X, 1 + ε ∂)` is a symmetry exactly when `(X, ∂)` belongs to the isomonodromy algebroid.
 
 ## References
 
@@ -72,7 +72,7 @@ variable (D : Derivation R B B) (A : Derivation R H (Bialgebra.CounitAlgebra R H
 
 /-- For automorphisms `σ` of `B` that commute with `D`, the formula `(g, σ) • A = gauge g (σ A)` is
 compatible with the product of the semidirect product `G(B) ⋊ Aut_R(B)`. -/
-theorem pointGauge_left_mul_mapValue_right
+theorem pointGauge_mul_left_mapValue_mul_right
     {u v : WithConv (H →ₐ[R] B) ⋊[AlgEquiv.mapValueMulAut R H B] (B ≃ₐ[R] B)}
     (hu : ∀ b, D (u.right b) = u.right (D b)) :
     D.pointGauge (u * v).left (mapValue ((u * v).right : B →ₐ[R] B) A) =
@@ -93,7 +93,7 @@ def isomonodromyGroup :
     rw [SemidirectProduct.one_left, pointGauge_one, SemidirectProduct.one_right,
       mapValue_toAlgHom_one]⟩
   mul_mem' {u v} hu hv := ⟨fun b ↦ by simp [hu.1, hv.1], by
-    rw [pointGauge_left_mul_mapValue_right D A hu.1, hv.2, hu.2]⟩
+    rw [pointGauge_mul_left_mapValue_mul_right D A hu.1, hv.2, hu.2]⟩
   inv_mem' {u} hu := by
     have h (b : B) : D (u⁻¹.right b) = u⁻¹.right (D b) := by
       apply u.right.injective
@@ -101,7 +101,7 @@ def isomonodromyGroup :
         mul_inv_cancel, AlgEquiv.one_apply, AlgEquiv.one_apply]
     refine ⟨h, ?_⟩
     nth_rw 1 [← hu.2]
-    rw [← pointGauge_left_mul_mapValue_right D A h, inv_mul_cancel, SemidirectProduct.one_left,
+    rw [← pointGauge_mul_left_mapValue_mul_right D A h, inv_mul_cancel, SemidirectProduct.one_left,
       pointGauge_one, SemidirectProduct.one_right, mapValue_toAlgHom_one]
 
 variable {D A}
@@ -255,7 +255,7 @@ theorem firstOrderPair_mem_isomonodromyGroup {D : Derivation R B B} (hD : D s = 
   obtain ⟨h, h'⟩ := mem_isomonodromyAlgebroid_iff.mp hzA
   exact (firstOrderPair_mem_isomonodromyGroup_iff hs z hD hz).mpr ⟨by simp [h], by rw [h']⟩
 
-/-- **The Lie algebra of the group of symmetries.** Over the dual numbers `B[ε]`, with `D` extended
+/-- **First-order symmetries over the dual numbers.** Over the dual numbers `B[ε]`, with `D` extended
 coefficientwise, the pair `(1 + ε X, 1 + ε ∂)` is a symmetry of the connection `D + A` exactly when
 `(X, ∂)` belongs to the isomonodromy algebroid. -/
 theorem mk_dualNumberPoint_toDualNumberAut_mem_isomonodromyGroup_iff {D : Derivation R B B}

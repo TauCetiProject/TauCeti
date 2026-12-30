@@ -114,7 +114,7 @@ theorem unipotentReduction_lie (z w : isomonodromyAlgebroid D A) :
     unipotentReduction π P b D A ⁅z, w⁆ =
       (Submodule.Quotient.mk (-⁅-z.val.left, -w.val.left⁆ + z.val.right.tangentDeriv (-w.val.left) -
         w.val.right.tangentDeriv (-z.val.left)), ⁅z.val.right, w.val.right⁆) := by
-  rw [unipotentReduction_apply, ← neg_left_lie_tangentLieHom, neg_neg, neg_neg]
+  rw [unipotentReduction_apply, ← neg_lie_left_mk_neg_mk_neg, neg_neg, neg_neg]
   simp
 
 variable (hodd : ∀ χ : Multiplicative M,
