@@ -398,25 +398,9 @@ theorem inclusion_simple_mul_eq_mul_inclusion_simple_of_iwahoriWeylLength_eq
       f * Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
         (b.componentAffineWeylCoxeterSystem.simple t) := by
   obtain ⟨⟨x, ω⟩, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective f
-  obtain ⟨e, he, h⟩ := b.exists_diagramAut_eq_conj 1 ω
-  have hx : P.componentAlcoveStabilizerMulEquiv b ⟨x, ω⟩ =
-      Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup x *
-        Subgroup.inclusion (componentAlcoveStabilizer_le_extendedAffineWeylGroup b) ω :=
-    Subtype.ext (by simp)
-  have hω : Subgroup.inclusion (componentAlcoveStabilizer_le_extendedAffineWeylGroup b) ω *
-      Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
-        (b.componentAffineWeylCoxeterSystem.simple t) =
-      Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
-        (b.componentAffineWeylCoxeterSystem.simple (e t)) *
-        Subgroup.inclusion (componentAlcoveStabilizer_le_extendedAffineWeylGroup b) ω := by
-    have h := h (b.componentAffineWeylCoxeterSystem.simple t)
-    rw [CoxeterSystem.diagramAut_simple, eq_mul_inv_iff_mul_eq] at h
-    rw [h]
-    simp
-  rw [hx] at h₁ h₂ ⊢
-  simp only [mul_assoc, hω] at h₁ h₂ ⊢
-  simp only [← mul_assoc, ← map_mul, iwahoriWeylLength_mul_inclusion_componentAlcoveStabilizer,
-    iwahoriWeylLength_inclusion_affineWeylGroup] at h₁ h₂ ⊢
+  obtain ⟨m, hm⟩ := b.exists_mulEquiv_mul_inclusion_simple_eq ω t
+  simp only [inclusion_mul_componentAlcoveStabilizerMulEquiv, hm,
+    iwahoriWeylLength_mulEquiv] at h₁ h₂ ⊢
   rw [b.componentAffineWeylCoxeterSystem.simple_mul_eq_mul_simple_of_length_eq h₁ h₂]
 
 /-- Let `s` and `t` be simple reflections of the affine Weyl group. If `ℓ(s f t) = ℓ(f)`, then `s`

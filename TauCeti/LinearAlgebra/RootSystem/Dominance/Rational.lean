@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Submonoid.NSMulSaturation
+public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Base
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
+public import TauCeti.RingTheory.Flat.TorsionFree
 import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.LinearAlgebra.Quotient.Basic
 
@@ -41,6 +43,8 @@ coefficient ring, so over `ℤ` it is integral dominance and not this relation.
   torsion (`RootPairing.Base.rootLE_iff_ratLE`).
 * `RootPairing.Base.ratLE_iff_exists_nonneg`: for a root pairing over `ℤ`, rational dominance
   through nonnegative rational coefficients and the pairings with the coweights.
+* `RootPairing.Base.rootConeLE_baseChange_one_tmul_iff`: for a root datum, rational dominance is
+  cone dominance after base change to `ℚ`.
 
 ## References
 
@@ -49,7 +53,7 @@ coefficient ring, so over `ℤ` it is integral dominance and not this relation.
 
 public section
 
-open TauCeti
+open TauCeti TensorProduct
 
 namespace RootPairing.Base
 
@@ -200,5 +204,27 @@ theorem ratLE_iff_exists_nonneg {M N : Type*} [AddCommGroup M] [AddCommGroup N]
       Int.cast_sum, Int.cast_natCast, h, add_sub_cancel_left, Finset.mul_sum]
     exact Finset.sum_congr rfl fun i hi ↦ by
       rw [← hd i hi, zsmul_eq_mul, RootPairing.root']; ring
+
+/-- **Rational dominance is cone dominance over `ℚ`**: for a root datum, `x ≤_ℚ y` exactly when
+`1 ⊗ y - 1 ⊗ x` lies in the rational cone spanned by the simple roots of the base change. -/
+theorem rootConeLE_baseChange_one_tmul_iff {M N : Type*} [AddCommGroup M] [AddCommGroup N]
+    [Module.Free ℤ N] [Module.Finite ℤ N] {P : RootPairing ι ℤ M N} (b : P.Base) {x y : M} :
+    (P.baseChange ℚ).rootConeLE (b.baseChange ℚ) (1 ⊗ₜ x) (1 ⊗ₜ y) ↔ b.RatLE x y := by
+  rw [rootConeLE_iff_exists_nonneg, ratLE_iff]
+  simp only [baseChange_root, support_baseChange, ← tmul_sub]
+  constructor
+  · rintro ⟨c, hc, h⟩
+    obtain ⟨n, d, hn, hd⟩ := b.support.exists_nat_mul_eq_natCast hc
+    refine ⟨n, hn, (mem_posRootCone P b).mpr ⟨d, P.tensorProduct_mk_injective ℚ ?_⟩⟩
+    rw [TensorProduct.mk_apply, TensorProduct.mk_apply, tmul_smul, h, tmul_sum, Finset.smul_sum]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    rw [tmul_smul, ← Nat.cast_smul_eq_nsmul ℚ, ← Nat.cast_smul_eq_nsmul ℚ, smul_smul, hd i hi]
+  · rintro ⟨n, hn, h⟩
+    obtain ⟨d, hd⟩ := (mem_posRootCone P b).mp h
+    refine ⟨fun i ↦ d i / n, fun i _ ↦ by positivity, ?_⟩
+    have hn' : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
+    rw [← smul_right_inj hn', Nat.cast_smul_eq_nsmul, ← tmul_smul, hd, tmul_sum, Finset.smul_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [smul_smul, mul_div_cancel₀ _ hn', tmul_smul, Nat.cast_smul_eq_nsmul]
 
 end RootPairing.Base

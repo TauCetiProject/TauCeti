@@ -10,7 +10,10 @@ public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Rational
 public import TauCeti.LinearAlgebra.RootSystem.Component.Base
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Coxeter
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
 import TauCeti.GroupTheory.Coxeter.Length
+import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.FiniteWeyl
 
 /-!
 # The affine Weyl group of a root datum as a product over the irreducible components
@@ -53,6 +56,10 @@ roots (`RootPairing.affineWeylGroup_eq_bot_of_isEmpty`).
 
 ## Main results
 
+* `RootPairing.dominantRepresentative_componentCoweight`: the projection to a component commutes
+  with passing to the dominant element of the Weyl orbit.
+* `RootPairing.rootLE_flip_of_forall_rootConeLE_componentCoweight`: for cocharacters with the same
+  class modulo the coroot lattice, dominance can be checked on the components.
 * `RootPairing.Base.exists_affineCoreflection_of_isReflection`: the reflections of this Coxeter
   system are affine reflections `s_{αᵢ,k}`.
 
@@ -384,6 +391,87 @@ theorem affineWeylGroupComponentEquiv_symm_mulSingle_affineCoreflection
       ⟨P.affineCoreflection i k, P.affineCoreflection_mem_affineWeylGroup i k⟩ :=
   P.affineWeylGroupComponentEquiv.symm_apply_eq.mpr
     (P.affineWeylGroupToPi_affineCoreflection C i k).symm
+
+/-! ### Dominance on the components -/
+
+section Dominance
+
+variable {P} {C : P.rationalRootSystem.Component} (b : P.Base)
+
+/-- The projection of a dominant cocharacter to a component is dominant. -/
+theorem componentCoweight_mem_dominantChamber {x : N} (hx : x ∈ dominantChamber P.flip b.flip) :
+    P.componentCoweight C x ∈ dominantChamber (P.rationalRootSystem.componentPairing C).flip
+      (b.rationalBase.componentBase C).flip := by
+  rw [mem_dominantChamber_flip_iff] at hx ⊢
+  intro j hj
+  rw [root'_componentCoweight, Int.cast_nonneg_iff]
+  exact hx j (by simpa using hj)
+
+variable (C) in
+/-- **The projection to a component commutes with passing to the dominant element of the Weyl
+orbit.** -/
+theorem dominantRepresentative_componentCoweight [P.IsReduced] [P.flip.IsReduced] (x : N) :
+    (P.rationalRootSystem.componentPairing C).flip.dominantRepresentative
+        (b.rationalBase.componentBase C).flip (P.componentCoweight C x) =
+      P.componentCoweight C (P.flip.dominantRepresentative b.flip x) := by
+  refine (eq_dominantRepresentative_iff.mpr ⟨?_, componentCoweight_mem_dominantChamber b
+    (P.flip.dominantRepresentative_mem_dominantChamber b.flip x)⟩).symm
+  obtain ⟨u, hu⟩ := P.flip.dominantRepresentative_mem_orbit b.flip x
+  obtain ⟨w, rfl⟩ := (weylGroupFlipEquiv P).surjective u
+  beta_reduce at hu
+  rw [weylGroupFlipEquiv_smul] at hu
+  set g := P.extendedAffineWeylGroupComponentHom C (P.weylGroupToExtendedAffine w)
+  have h0 : g.val 0 = 0 := by
+    simpa [-extendedAffineWeylGroupComponentHom_apply] using
+      P.extendedAffineWeylGroupComponentHom_apply C (P.weylGroupToExtendedAffine w) 0
+  obtain ⟨v, hv⟩ := (P.rationalRootSystem.componentPairing C
+    ).exists_flip_weylGroup_smul_eq_of_mem_closure_range_coreflection
+    ((mem_extendedAffineWeylGroup_iff _).mp g.property).1
+  refine ⟨v, (hv _).trans ?_⟩
+  have := g.val.apply_eq_linear_add (P.componentCoweight C x)
+  rw [h0, add_zero] at this
+  rw [← this, extendedAffineWeylGroupComponentHom_apply, ← hu]
+  simp
+
+/-- **Dominance can be checked on the components**: let `x` and `y` be cocharacters with the same
+class modulo the coroot lattice. If the projections of `x` to the irreducible components are below
+those of `y` in the rational cones of simple coroots, then `y - x` is a sum of simple coroots. -/
+theorem rootLE_flip_of_forall_rootConeLE_componentCoweight {x y : N}
+    (hxy : y - x ∈ P.corootSpan ℤ)
+    (h : ∀ C, (P.rationalRootSystem.componentPairing C).flip.rootConeLE
+      (b.rationalBase.componentBase C).flip (P.componentCoweight C x) (P.componentCoweight C y)) :
+    P.flip.rootLE b.flip x y := by
+  classical
+  obtain ⟨z, hz⟩ : ∃ z : b.support → ℤ, ∑ i, z i • P.coroot i = y - x := by
+    rwa [corootSpan, ← b.span_int_coroot_support, image_eq_range,
+      Submodule.mem_span_range_iff_exists_fun] at hxy
+  refine (rootLE_flip_iff_forall_nonneg_of_sub_eq _ _ hz.symm).mpr fun i ↦ ?_
+  let C := P.rationalRootSystem.componentOf i
+  let d (j : C.supp) : ℚ := if hj : (j : ι) ∈ b.support then z ⟨j, hj⟩ else 0
+  -- The projection to `C` keeps the simple coroots of `C` and kills the others.
+  have hC : P.componentCoweight C y - P.componentCoweight C x =
+      ∑ j ∈ (b.rationalBase.componentBase C).support,
+        d j • (P.rationalRootSystem.componentPairing C).coroot j := by
+    let F (k : ι) : P.rationalRootSystem.corootComponentSpace C := if hk : k ∈ C.supp then
+      d ⟨k, hk⟩ • (P.rationalRootSystem.componentPairing C).coroot ⟨k, hk⟩ else 0
+    have hF (j : b.support) : P.componentCoweight C (z j • P.coroot j) = F j := by
+      by_cases hj : (j : ι) ∈ C.supp
+      · simp only [F, d, dite_eq_left hj, dite_eq_left j.property, map_zsmul,
+          P.componentCoweight_coroot C ⟨j, hj⟩]
+        exact (Int.cast_smul_eq_zsmul ℚ _ _).symm
+      · simp only [F, dite_eq_right hj, map_zsmul, P.componentCoweight_coroot_of_notMem C hj,
+          smul_zero]
+    rw [← map_sub, ← hz, map_sum, Fintype.sum_congr _ _ hF, Finset.sum_coe_sort b.support F,
+      Base.support_componentBase, b.support_rationalBase]
+    refine (Finset.sum_preimage _ _ _ F fun k _ hk ↦ ?_).symm.trans
+      (Finset.sum_congr rfl fun j _ ↦ dite_eq_left j.property)
+    exact dite_eq_right fun h ↦ hk ⟨⟨k, h⟩, rfl⟩
+  have hd := h C
+  rw [rootConeLE_iff_sub_mem_hull, hC, ← sub_zero (∑ _ ∈ _, _), ← rootConeLE_iff_sub_mem_hull] at hd
+  simpa [d] using (rootConeLE_zero_sum_smul_root_iff _ (b.rationalBase.componentBase C).flip d).mp
+    hd ⟨i, rfl⟩ (by simp)
+
+end Dominance
 
 /-! ### The Coxeter system -/
 

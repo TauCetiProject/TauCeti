@@ -56,6 +56,8 @@ and Yu, which record the reduction method of Deligne and Lusztig. The number `n`
   number of steps `f ↦ s k * f` plus an even number.
 * `MonoidHom.HasReductionPath.twistedReduces`: a reduction path without steps `f ↦ s k * f` is a
   reduction.
+* `MonoidHom.TwistedReduces.hasReductionPath`: a reduction that preserves the length is a reduction
+  path without steps `f ↦ s k * f`.
 * `MonoidHom.HasReductionPath.exists_of_mul_right`: reduction paths descend along
   `x ↦ ι x * c`, for a homomorphism `ι` and an element `c` with `ι (τ' x) = c * τ (ι x) * c⁻¹`.
 
@@ -301,6 +303,16 @@ theorem twistedReduces (hfg : τ.HasReductionPath ℓ s 0 f g) : τ.TwistedReduc
   | conj k hk _ ih => exact ((TwistedReduces.refl _).conj k hk.le).trans (ih hn)
   | mul => simp at hn
   | conj_of_lt k hk hk' _ ih => exact ((TwistedReduces.refl _).conj k (by omega)).trans (ih hn)
+
+/-- A reduction that preserves the length is a reduction path without steps `x ↦ s k * x`. -/
+theorem _root_.MonoidHom.TwistedReduces.hasReductionPath (hfg : τ.TwistedReduces ℓ s f g)
+    (hle : ℓ f ≤ ℓ g) : τ.HasReductionPath ℓ s 0 f g := by
+  induction hfg with
+  | refl => exact .refl f
+  | tail hfg hstep ih =>
+    have hgf := TwistedReduces.length_le hfg
+    obtain ⟨k, rfl, hk⟩ := hstep
+    exact (ih (hle.trans hk)).trans (.conj k (hk.antisymm (hgf.trans hle)) (.refl _))
 
 /-- **Reduction paths descend along `x ↦ ι x * c`.** Let `ι : H →* G` be a homomorphism and `c` an
 element of `G` such that `ι (τ' x) = c * τ (ι x) * c⁻¹`. If `ι` carries the elements `t k` to `s k`,

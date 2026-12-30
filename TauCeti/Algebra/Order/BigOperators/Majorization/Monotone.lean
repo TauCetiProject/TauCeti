@@ -19,6 +19,9 @@ ordered by increasing divisibility.
 Majorizations add when the upper bounds are ordered the same way: for monotone tuples this is
 `TauCeti.Majorizes.add_of_monotone`, and for vectors on any finite type it is
 `TauCeti.Majorizes.add_of_monovary`.
+
+A strictly monotone additive map, such as the inclusion of the integers in the rationals, preserves
+and reflects majorization: this is `TauCeti.majorizes_comp_iff_of_strictMono`.
 -/
 
 public section
@@ -86,5 +89,18 @@ theorem Majorizes.add_of_monovary {ι : Type*} [Fintype ι] [IsOrderedAddMonoid 
   let e := Fintype.orderIsoFinOfCardEq ι rfl
   rw [← majorizes_comp_equiv_iff e.toEquiv] at hxy hzw ⊢
   exact hxy.add_of_monotone hzw (hy.comp e.monotone) (hw.comp e.monotone)
+
+/-- **Strictly monotone additive maps preserve and reflect majorization**: applying such a map to
+the entries of both vectors does not change whether one majorizes the other. -/
+theorem majorizes_comp_iff_of_strictMono {ι N : Type*} [Fintype ι] [AddCommMonoid N]
+    [LinearOrder N] {f : M →+ N} (hf : StrictMono f) {x y : ι → M} :
+    Majorizes (f ∘ x) (f ∘ y) ↔ Majorizes x y := by
+  have key (i : Fin (Fintype.card ι)) (z : ι → M) :
+      maxSubsetSum i (f ∘ z) = f (maxSubsetSum i z) := by
+    refine le_antisymm (maxSubsetSum_le_iff.2 fun s hs ↦ ?_) ?_
+    · simpa using hf.monotone (sum_le_maxSubsetSum hs)
+    · obtain ⟨s, hs, h⟩ := exists_sum_eq_maxSubsetSum i z
+      exact le_maxSubsetSum_iff.2 ⟨s, hs, by simp [← h]⟩
+  simp only [majorizes_iff, key, hf.le_iff_le, Function.comp_apply, ← map_sum, hf.injective.eq_iff]
 
 end TauCeti

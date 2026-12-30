@@ -824,14 +824,11 @@ theorem exists_mem_doubleCoset_iwahoriWeylLift {ϖ : R} (hϖ : Irreducible ϖ) {
       g ∈ doubleCoset (iwahoriWeylLift u w)
         ((iwahori ι R).map (GeneralLinearGroup.map (algebraMap R K)))
         ((iwahori ι R).map (GeneralLinearGroup.map (algebraMap R K))) := by
-  -- Pass to the valuation subring of `K` isomorphic to `R`.
+  -- Pass to the valuation subring of `K`, which is the image of `R`.
   let A : ValuationSubring K := (ValuationRing.valuation R K).valuationSubring
   have hA : (iwahori ι A).map (GeneralLinearGroup.map (algebraMap A K)) =
-      (iwahori ι R).map (GeneralLinearGroup.map (algebraMap R K)) := by
-    simpa using (map_map_algebraMap_iwahori_of_surjective (m := ι) (K := K) (L := K)
-      (f := ((ValuationRing.equivInteger R K : R ≃+* A) : R →+* A)) (g := RingHom.id K)
-      (fun x ↦ (ValuationRing.coe_equivInteger_apply R K x).symm)
-      (ValuationRing.equivInteger R K).surjective).symm
+      (iwahori ι R).map (GeneralLinearGroup.map (algebraMap R K)) :=
+    map_algebraMap_iwahori_valuationSubring (ValuationRing.integers R K)
   have hle : (iwahoriOne ι A).map (GeneralLinearGroup.map (algebraMap A K)) ≤
       (iwahori ι R).map (GeneralLinearGroup.map (algebraMap R K)) :=
     hA ▸ Subgroup.map_mono iwahoriOne_le_iwahori
