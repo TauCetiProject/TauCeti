@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Opposite
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Weight.Blocks
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.WeightDegree
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Scheme
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 
 /-!
@@ -62,15 +63,12 @@ theorem blockUnitriangular_of_mem_subsystemPoints_of_degree (degree : (Fin t.ran
   have h : D.subsystemPoints S A ≤
       (unitriangularSubgroup (orderedWeightBlock degree D.weight) A).subgroupOf (D.points A) := by
     refine D.subsystemPoints_le_iff.mpr fun γ hγ u ↦ ?_
+    obtain ⟨q, rfl⟩ := (AdditiveGroup.gaPointsMulEquiv (R := ℤ) (A := A)).surjective u
     rw [Subgroup.mem_subgroupOf, mem_unitriangularSubgroup, D.coe_rootSubgroupPoints,
-      ← kostantRootSubgroupParam_chevalleySystem D.representation D.lattice
-        D.representation_mem_lattice D.isNilpotent_representation_rootGenerator,
-      basisMatrix_kostantRootSubgroupParam]
+      ← kostantRootSubgroupMatrix_eq_matrix_chevalleyRootSubgroup]
     exact blockUnitriangular_kostantRootSubgroupMatrix (t.chevalleySystem ht)
-      (t.lieBasis ht).h D.representation D.lattice
-      (kostantForm_chevalleySystem_smul_mem D.representation D.lattice
-        D.representation_mem_lattice D.isNilpotent_representation_rootGenerator)
-      D.basis D.weight degree γ _ D.isCartanWeightVector_basis
+      (t.lieBasis ht).h D.representation D.lattice _ D.basis D.weight
+      degree γ _ D.isCartanWeightVector_basis
       (t.lie_lieBasis_h_chevalleySystem ht γ) (hS γ hγ) _
   exact (mem_unitriangularSubgroup _).mp (Subgroup.mem_subgroupOf.mp (h hg))
 
@@ -130,15 +128,12 @@ theorem blockUnitriangular_toDual_of_mem_negativePoints {g : D.points A}
         (D.points A) := by
     rw [D.negativePoints_def]
     refine D.subsystemPoints_le_iff.mpr fun γ hγ u ↦ ?_
+    obtain ⟨q, rfl⟩ := (AdditiveGroup.gaPointsMulEquiv (R := ℤ) (A := A)).surjective u
     rw [Subgroup.mem_subgroupOf, mem_unitriangularSubgroup, D.coe_rootSubgroupPoints,
-      ← kostantRootSubgroupParam_chevalleySystem D.representation D.lattice
-        D.representation_mem_lattice D.isNilpotent_representation_rootGenerator,
-      basisMatrix_kostantRootSubgroupParam]
+      ← kostantRootSubgroupMatrix_eq_matrix_chevalleyRootSubgroup]
     exact blockUnitriangular_toDual_kostantRootSubgroupMatrix (t.chevalleySystem ht)
-      (t.lieBasis ht).h D.representation D.lattice
-      (kostantForm_chevalleySystem_smul_mem D.representation D.lattice
-        D.representation_mem_lattice D.isNilpotent_representation_rootGenerator)
-      D.basis D.weight (t.weightDegree ht) γ _ D.isCartanWeightVector_basis
+      (t.lieBasis ht).h D.representation D.lattice _ D.basis D.weight
+      (t.weightDegree ht) γ _ D.isCartanWeightVector_basis
       (t.lie_lieBasis_h_chevalleySystem ht γ) (t.weightDegree_root_neg ht hγ) _
   exact (mem_unitriangularSubgroup _).mp (Subgroup.mem_subgroupOf.mp (h hg))
 

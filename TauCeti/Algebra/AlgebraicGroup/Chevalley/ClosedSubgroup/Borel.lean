@@ -147,9 +147,11 @@ private theorem mulEquiv_comp_sectionProductAlgHom {A : Type*} [CommRing A] [Alg
 
 /-- **The torus coordinates are functions on the image of `U_degree × T → G_D`.** So this
 multiplication is a closed immersion, by `TauCeti.HopfIdeal.sectionProductAlgHom_surjective`. -/
-theorem one_tmul_mem_range_sectionProductAlgHom (y : MonoidAlgebra ℤ (Multiplicative (Fin t.rank →₀ ℤ))) :
-    1 ⊗ₜ[ℤ] y ∈ (CommHopfAlgCat.sectionProductAlgHom (CommHopfAlgCat.mkQuotient _ (D.unipotentIdeal degree))
-      D.torusCoordinateMap.hom.toAlgHom).range := by
+theorem one_tmul_mem_range_sectionProductAlgHom
+    (y : MonoidAlgebra ℤ (Multiplicative (Fin t.rank →₀ ℤ))) :
+    1 ⊗ₜ[ℤ] y ∈ (CommHopfAlgCat.sectionProductAlgHom
+      (CommHopfAlgCat.mkQuotient _ (D.unipotentIdeal degree))
+        D.torusCoordinateMap.hom.toAlgHom).range := by
   refine D.apply_mem_range_of_mulEquiv_eq degree
     (A := (D.coordinateHopfAlgebra ⧸ (D.unipotentIdeal degree).toIdeal) ⊗[ℤ]
       MonoidAlgebra ℤ (Multiplicative (Fin t.rank →₀ ℤ)))
@@ -258,8 +260,9 @@ local instance : IsScalarTower ℤ ℤ
     (CommHopfAlgCat.quotient D.coordinateHopfAlgebra (D.unipotentIdeal degree)) :=
   .of_algebraMap_eq fun _ ↦ rfl
 
-/-- The coordinate ring of `U_degree × T` is a polynomial ring over that of `T`. -/
-private def unipotentTensorTorusEquiv :
+/-- The coordinate ring of `U_degree × T` is a polynomial ring over that of `T`, for every
+enumeration `l` of the roots of positive degree. -/
+def unipotentTensorTorusEquiv :
     CommHopfAlgCat.quotient D.coordinateHopfAlgebra (D.unipotentIdeal degree) ⊗[ℤ]
         MonoidAlgebra ℤ (Multiplicative (Fin t.rank →₀ ℤ)) ≃ₐ[ℤ]
       MvPolynomial {γ // γ ∈ l} (MonoidAlgebra ℤ (Multiplicative (Fin t.rank →₀ ℤ))) :=
@@ -268,7 +271,10 @@ private def unipotentTensorTorusEquiv :
       (MvPolynomial.algebraTensorAlgEquiv ℤ
         (MonoidAlgebra ℤ (Multiplicative (Fin t.rank →₀ ℤ)))).restrictScalars ℤ
 
-private theorem unipotentTensorTorusEquiv_mk_tmul (x : D.coordinateHopfAlgebra)
+/-- The coordinates on `U_degree × T` are pullback along the ordered product on the first factor and
+scalar multiplication on the second. -/
+@[simp]
+theorem unipotentTensorTorusEquiv_mk_tmul (x : D.coordinateHopfAlgebra)
     (y : MonoidAlgebra ℤ (Multiplicative (Fin t.rank →₀ ℤ))) :
     D.unipotentTensorTorusEquiv degree hl hmem (Ideal.Quotient.mk _ x ⊗ₜ[ℤ] y) =
       y • MvPolynomial.map (algebraMap ℤ _) (D.rootProductPullback l x) := by
@@ -289,7 +295,8 @@ def unipotentTorusCoordinateEquiv :
 
 /-- The coordinates on `U_degree T` are pullback along multiplication `U_degree × T → G_D`, followed
 by the coordinates on `U_degree × T`. -/
-private theorem unipotentTorusCoordinateEquiv_mk (x : D.coordinateHopfAlgebra) :
+@[simp]
+theorem unipotentTorusCoordinateEquiv_mk (x : D.coordinateHopfAlgebra) :
     D.unipotentTorusCoordinateEquiv degree hl hmem (Ideal.Quotient.mk _ x) =
       D.unipotentTensorTorusEquiv degree hl hmem
         (CommHopfAlgCat.sectionProductAlgHom (CommHopfAlgCat.mkQuotient _ (D.unipotentIdeal degree))

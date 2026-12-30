@@ -25,11 +25,11 @@ sectionProductAlgHom (mkQuotient H I) φ : H → (H ⧸ I) ⊗ K
 
 of `TauCeti.CommHopfAlgCat.sectionProductAlgHom`. Suppose that multiplication is a closed immersion,
 that is, this map is surjective. For this it is enough that the functions on `T` lie in its image
-(`TauCeti.HopfIdeal.sectionProductAlgHom_surjective`): over the image `S`, the universal point `u f(s)` and
-the point `f(s)` are both defined, hence so is `u`. If `T` moreover normalizes `N` on points, then
-the image of multiplication is a closed subgroup scheme `N T` of `G`
-(`TauCeti.HopfIdeal.normalizedProduct`), with coordinate ring `(H ⧸ I) ⊗ K`. As a group scheme it
-is a semidirect product of `N` and `T`. The ring `R` is arbitrary and nothing is assumed flat.
+(`TauCeti.HopfIdeal.sectionProductAlgHom_surjective`): over the image `S`, the universal point
+`u f(s)` and the point `f(s)` are both defined, hence so is `u`. If `T` moreover normalizes `N` on
+points, then the image of multiplication is a closed subgroup scheme `N T` of `G`
+(`TauCeti.HopfIdeal.normalizedProduct`), with coordinate ring `(H ⧸ I) ⊗ K`. As a group scheme it is
+a semidirect product of `N` and `T`. The ring `R` is arbitrary and nothing is assumed flat.
 
 Over a field, when `T` is also a closed subgroup of `G` and `N` is normal in `G`,
 `TauCeti.CommHopfAlgCat.productOfNormal` is the scheme-theoretic image of multiplication without
