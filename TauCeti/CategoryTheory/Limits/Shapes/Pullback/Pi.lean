@@ -127,9 +127,9 @@ theorem of_sigma_map_of_isIso (g : ∀ i, X i ⟶ Y i) (i₀ : ι) (hg : ∀ i, 
     · simp [opCoproductIsoProduct_inv_comp_ι]
     · rw [Iso.symm_hom, Iso.symm_hom, Iso.comp_inv_eq]
       refine Pi.hom_ext _ _ fun i ↦ ?_
-      rw [Limits.Pi.map_π, Category.assoc, Category.assoc, opCoproductIsoProduct_hom_comp_π,
-        ← op_comp, Sigma.ι_map, op_comp, ← Category.assoc (opCoproductIsoProduct Y).inv,
-        opCoproductIsoProduct_inv_comp_ι]
+      have hι := congrArg Quiver.Hom.op (Sigma.ι_map g i)
+      simp only [op_comp] at hι
+      simp [hι, reassoc_of% opCoproductIsoProduct_inv_comp_ι Y i]
     · simp
     · simp [opCoproductIsoProduct_inv_comp_ι]
   exact h.unop
