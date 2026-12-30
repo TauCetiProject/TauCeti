@@ -327,44 +327,6 @@ theorem mpcRowMonoNumber_one [Nonempty κ] (p c : ℕ) : mpcRowMonoNumber 1 p c 
   rw [mpcRowMonoNumber_eq_sInf]
   exact le_csInf ⟨c, hb⟩ fun n hn ↦ (IsMPCRowMonoBound.mem_Icc hn).2
 
-/-- For infinitely many colours and `p ≥ 1`, an injective colouring has no row-monochromatic
-`(m + 2, p, c)`-set of positive integers: the first row contains `c x₀` and `c x₀ + x₁`. -/
-private lemma not_isMPCRowMonoBound_of_infinite [Infinite κ] (hp : 1 ≤ p) :
-    ¬IsMPCRowMonoBound (m + 2) p c κ n := fun h ↦ by
-  obtain ⟨x, hx, hχ⟩ := isMPCRowMonoBound_iff.1 h (Infinite.natEmbedding κ)
-  have hmem : (c : ℤ) * x 0 + x 1 ∈ mpcRow p c x 0 := by
-    refine mem_mpcRow_zero.2 ⟨Pi.single 0 1, fun i ↦ ?_, by simp [Pi.single_apply, ite_mul]⟩
-    rcases eq_or_ne i 0 with rfl | hi
-    · simpa using hp
-    · simp [hi]
-  have h0 := natCast_mul_mem_mpcRow (p := p) (c := c) x 0
-  have hz := hx _ (mpcRow_subset_mpcSet x 0 h0)
-  have hz' := hx _ (mpcRow_subset_mpcSet x 0 hmem)
-  have h1 := (one_le_and_le_of_forall_mem_mpcSet hx 1).2.1
-  have := (Infinite.natEmbedding κ).injective (hχ 0 _ h0 _ hmem)
-  omega
-
-/-- **The recursive bound** for row-monochromatic `(m, p, c)` numbers by van der Waerden
-numbers. For finitely many colours it follows from `IsMPCRowMonoBound.succ`; for infinitely many
-colours the left side is `c` (when `m = 0` or `p = 0`) or `0`. -/
-theorem mpcRowMonoNumber_succ_le (m p c : ℕ) :
-    mpcRowMonoNumber (m + 1) p c κ ≤
-      c * vdWNumber (2 * m * p * mpcRowMonoNumber m p c κ + 1) κ := by
-  rcases Nat.eq_zero_or_pos c with rfl | hc
-  · exact (mpcRowMonoNumber_succ_zero m p κ).trans_le (Nat.zero_le _)
-  rcases finite_or_infinite κ with hκ | hκ
-  · exact (((isMPCRowMonoBound_iff_mpcRowMonoNumber_le hc).2 le_rfl).succ hc
-      (isVdWBound_vdWNumber _ κ)).mpcRowMonoNumber_le
-  -- For infinitely many colours the number is `c` or `0`, and `vdWNumber 1 κ = 1`.
-  rcases m with _ | m
-  · simp
-  rcases Nat.eq_zero_or_pos p with rfl | hp
-  · simp
-  have hS : {n | IsMPCRowMonoBound (m + 2) p c κ n} = ∅ :=
-    Set.eq_empty_of_forall_notMem fun _ hn ↦ not_isMPCRowMonoBound_of_infinite hp hn
-  rw [mpcRowMonoNumber_eq_sInf, hS, Nat.sInf_empty]
-  exact Nat.zero_le _
-
 /-- The first row of a row-monochromatic `(m + 2, p, c)`-set contains the monochromatic
 progression `c * x 0 + l * x 1`, `-p ≤ l ≤ p`, of length `2 * p + 1` and difference `x 1`, so a
 row-monochromatic `(m + 2, p, c)` bound is a van der Waerden bound for progressions of length
@@ -397,6 +359,36 @@ theorem IsMPCRowMonoBound.isVdWBound (h : IsMPCRowMonoBound (m + 2) p c κ n) :
     exact Finset.mem_Icc.2 ⟨by exact_mod_cast this.1, by exact_mod_cast this.2⟩
   · have := hχ 0 _ (hrow _ (hl j hj)) _ (hrow _ (hl j' hj'))
     rwa [← hap, ← hap, Int.toNat_natCast, Int.toNat_natCast] at this
+
+/-- For infinitely many colours and `p ≥ 1` there is no row-monochromatic `(m + 2, p, c)` bound: it
+would be a van der Waerden bound for progressions of length `2 * p + 1 ≥ 2`, but an injective
+colouring has no monochromatic progression of length at least `2`. -/
+private lemma not_isMPCRowMonoBound_of_infinite [Infinite κ] (hp : 1 ≤ p) :
+    ¬IsMPCRowMonoBound (m + 2) p c κ n := fun h ↦ by
+  obtain ⟨a, d, hd, -, hχ⟩ := isVdWBound_iff.1 h.isVdWBound (Infinite.natEmbedding κ)
+  have := (Infinite.natEmbedding κ).injective (hχ 0 (by omega) 1 (by omega))
+  omega
+
+/-- **The recursive bound** for row-monochromatic `(m, p, c)` numbers by van der Waerden
+numbers. For finitely many colours it follows from `IsMPCRowMonoBound.succ`; for infinitely many
+colours the left side is `c` (when `m = 0` or `p = 0`) or `0`. -/
+theorem mpcRowMonoNumber_succ_le (m p c : ℕ) :
+    mpcRowMonoNumber (m + 1) p c κ ≤
+      c * vdWNumber (2 * m * p * mpcRowMonoNumber m p c κ + 1) κ := by
+  rcases Nat.eq_zero_or_pos c with rfl | hc
+  · exact (mpcRowMonoNumber_succ_zero m p κ).trans_le (Nat.zero_le _)
+  rcases finite_or_infinite κ with hκ | hκ
+  · exact (((isMPCRowMonoBound_iff_mpcRowMonoNumber_le hc).2 le_rfl).succ hc
+      (isVdWBound_vdWNumber _ κ)).mpcRowMonoNumber_le
+  -- For infinitely many colours the number is `c` or `0`, and `vdWNumber 1 κ = 1`.
+  rcases m with _ | m
+  · simp
+  rcases Nat.eq_zero_or_pos p with rfl | hp
+  · simp
+  have hS : {n | IsMPCRowMonoBound (m + 2) p c κ n} = ∅ :=
+    Set.eq_empty_of_forall_notMem fun _ hn ↦ not_isMPCRowMonoBound_of_infinite hp hn
+  rw [mpcRowMonoNumber_eq_sInf, hS, Nat.sInf_empty]
+  exact Nat.zero_le _
 
 /-- With two generators and `c = 1`, the row-monochromatic `(2, p, 1)` bounds are exactly the van
 der Waerden bounds for progressions of length `2 * p + 1`: the first row is the progression
