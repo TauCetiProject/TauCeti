@@ -61,7 +61,9 @@ the image point.
 * `TauCeti.curveVelocity_mem_boundaryTangentSpace`: velocities of curves through the boundary.
 * `TauCeti.BoundaryTangentCorr`: tangent vectors of the boundaries corresponding under a map,
   `dι' u' = df (dι u)`; they vanish together when `df` is injective
-  (`TauCeti.BoundaryTangentCorr.eq_zero_iff`).
+  (`TauCeti.BoundaryTangentCorr.eq_zero_iff`), and the differential of a map of the boundaries
+  which agrees near the point with a differentiable `f` gives such vectors
+  (`TauCeti.boundaryTangentCorr_mfderiv`).
 * `TauCeti.map_mfderiv_boundaryTangentSpace`: naturality under diffeomorphisms.
 * `TauCeti.exists_boundaryTangentCorr`, `TauCeti.exists_boundaryTangentCorr_symm`: under a
   diffeomorphism, every tangent vector of either boundary has a corresponding one, and
@@ -403,6 +405,39 @@ theorem BoundaryTangentCorr.eq_zero_iff {f : M → M'} {q : (𝓡∂ (n + 1)).bo
     (h : BoundaryTangentCorr f q q' u u') : u' = 0 ↔ u = 0 := by
   rw [← map_eq_zero_iff _ (injective_mfderiv_subtypeVal_boundary q'), h]
   exact (map_eq_zero_iff _ hf).trans (map_eq_zero_iff _ (injective_mfderiv_subtypeVal_boundary q))
+
+/-- A map `g : ∂M → ∂M'` which agrees near `q` with a map `f : M → M'` differentiable at `q` is
+differentiable at `q`. -/
+theorem mdifferentiableAt_boundary_of_eventually_coe_eq {f : M → M'} {q : (𝓡∂ (n + 1)).boundary M}
+    {g : (𝓡∂ (n + 1)).boundary M → (𝓡∂ (n + 1)).boundary M'}
+    (hf : MDifferentiableAt (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) f q) (h : ∀ᶠ p in 𝓝 q, (g p : M') = f p) :
+    MDifferentiableAt (𝓡 n) (𝓡 n) g q := by
+  have hg : MDifferentiableAt (𝓡 n) (𝓡∂ (n + 1)) (Subtype.val ∘ g) q :=
+    (hf.comp q (contMDiff_subtypeVal_boundary.mdifferentiableAt one_ne_zero)).congr_of_eventuallyEq
+      h
+  obtain ⟨hc, hd⟩ := mdifferentiableAt_iff_target.1 hg
+  refine mdifferentiableAt_iff_target.2 ⟨Topology.IsInducing.subtypeVal.continuousAt_iff.2 hc, ?_⟩
+  -- A chart of the boundary is the ambient chart followed by the projection.
+  exact ((euclideanHalfSpaceBoundaryProj n).mdifferentiableAt.comp q hd).congr_of_eventuallyEq
+    (.of_forall fun y ↦ (boundaryProj_extChartAt (g q) (g y)).symm)
+
+/-- Let `g : ∂M → ∂M'` agree near `q` with a map `f : M → M'` differentiable at `q`. Then every
+tangent vector of `∂M` at `q` corresponds under `f` to its image under the differential of `g`. -/
+theorem boundaryTangentCorr_mfderiv {f : M → M'} {q : (𝓡∂ (n + 1)).boundary M}
+    {g : (𝓡∂ (n + 1)).boundary M → (𝓡∂ (n + 1)).boundary M'}
+    (hf : MDifferentiableAt (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) f q) (h : ∀ᶠ p in 𝓝 q, (g p : M') = f p)
+    (u : TangentSpace (𝓡 n) q) :
+    BoundaryTangentCorr f q (g q) u (mfderiv (𝓡 n) (𝓡 n) g q u) := by
+  have hι := (contMDiff_subtypeVal_boundary (n := n) (k := 1) (M := M)).mdifferentiableAt
+    one_ne_zero (x := q)
+  have hι' := (contMDiff_subtypeVal_boundary (n := n) (k := 1) (M := M')).mdifferentiableAt
+    one_ne_zero (x := g q)
+  have hd : mfderiv (𝓡 n) (𝓡∂ (n + 1)) (Subtype.val ∘ g) q =
+      mfderiv (𝓡 n) (𝓡∂ (n + 1)) (f ∘ Subtype.val) q := EventuallyEq.mfderiv_eq h
+  rw [mfderiv_comp q hι' (mdifferentiableAt_boundary_of_eventually_coe_eq hf h),
+    mfderiv_comp q hf hι] at hd
+  -- The tangent spaces at `g q` and at `f q` are both the model space.
+  exact congrArg (fun L : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1)) ↦ L u) hd
 
 end Correspondence
 
