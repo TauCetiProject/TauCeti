@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LegendreSymbol.Basic
 public import TauCeti.NumberTheory.Quaternion.Ramification.Basic
+import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Padic
 import TauCeti.NumberTheory.LocalField.QuadraticForm.PadicTwo
 
@@ -32,6 +33,8 @@ discriminant `D` of any explicit symbol algebra `ℍ[ℚ,a,b]` with integers `a`
 * `TauCeti.QuaternionAlgebra.isRamifiedAtPrime_iff_of_ne_two`: ramification at an odd prime in
   Legendre symbols.
 * `TauCeti.QuaternionAlgebra.isRamifiedAtPrime_two_iff`: ramification at `2` by Serre's signs.
+* `TauCeti.QuaternionAlgebra.exists_pos_pos_isRamifiedAtPrime`: every rational prime ramifies in
+  `ℍ[ℚ,a,b]` for some positive `a, b ∈ ℚˣ`.
 
 ## References
 
@@ -67,5 +70,28 @@ theorem isRamifiedAtPrime_two_iff {α β m n : ℤ} (hm : Odd m) (hn : Odd n)
     hm hn (by simp [ha]) (by simp [hb]), ← ZMod.intCast_eq_one_iff_odd]
   generalize ((_ : ℤ) : ZMod 2) = x
   rcases (by decide : ∀ y : ZMod 2, y = 0 ∨ y = 1) x with rfl | rfl <;> simp
+
+/-- Every rational prime `p` ramifies in `ℍ[ℚ,a,b]` for some positive `a, b ∈ ℚˣ`. -/
+theorem exists_pos_pos_isRamifiedAtPrime (p : ℕ) [Fact p.Prime] :
+    ∃ a b : ℚˣ, 0 < (a : ℚ) ∧ 0 < (b : ℚ) ∧ IsRamifiedAtPrime a b p := by
+  rcases eq_or_ne p 2 with rfl | hp
+  · refine ⟨Units.mk0 2 (by norm_num), Units.mk0 5 (by norm_num), by norm_num, by norm_num, ?_⟩
+    rw [isRamifiedAtPrime_def]
+    convert hilbertSymbol_two_five_padicTwo using 2 <;> ext <;> simp
+  · have hchar : ringChar (ZMod p) ≠ 2 := by rwa [ZMod.ringChar_zmod_n]
+    obtain ⟨r, hr⟩ := FiniteField.exists_nonsquare hchar
+    have hr0 : r ≠ 0 := fun h0 ↦ hr (h0.symm ▸ IsSquare.zero)
+    have hrv_pos : 0 < r.val := ZMod.val_pos.mpr hr0
+    have hndvd_r : ¬(p : ℤ) ∣ (r.val : ℤ) := by
+      rw [Int.natCast_dvd_natCast]; exact Nat.not_dvd_of_pos_of_lt hrv_pos (ZMod.val_lt r)
+    let a : ℚˣ := Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
+    let b : ℚˣ := Units.mk0 (r.val : ℚ) (Nat.cast_ne_zero.mpr hrv_pos.ne')
+    refine ⟨a, b, Nat.cast_pos.mpr (Fact.out : p.Prime).pos, Nat.cast_pos.mpr hrv_pos, ?_⟩
+    rw [isRamifiedAtPrime_iff_of_ne_two hp (α := 1) (β := 0) (m := 1) (n := r.val)
+      (by exact_mod_cast (Fact.out : p.Prime).not_dvd_one) hndvd_r (by simp [a]) (by simp [b])]
+    have hleg : legendreSym p (r.val : ℤ) = -1 := by
+      rw [legendreSym.eq_neg_one_iff]
+      simpa only [Int.cast_natCast, ZMod.natCast_zmod_val] using hr
+    simp only [mul_zero, zero_mul, pow_zero, mul_one, pow_one, legendreSym.at_one, one_mul, hleg]
 
 end TauCeti.QuaternionAlgebra

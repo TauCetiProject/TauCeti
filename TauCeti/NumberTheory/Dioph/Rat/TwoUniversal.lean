@@ -9,12 +9,9 @@ public import Mathlib.Algebra.MvPolynomial.Degrees
 public import TauCeti.NumberTheory.Dioph.Rat.SemilocalTrace
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Algebra.MvPolynomial.Rename
-import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.Algebra.MvPolynomial.Rename
 import TauCeti.Algebra.Ring.PythagorasNumber.Rat
-import TauCeti.Algebra.Ring.SumsOfSquares
-import TauCeti.NumberTheory.LocalField.QuadraticForm.PadicTwo
 import TauCeti.NumberTheory.Padics.RatCast
 import TauCeti.NumberTheory.Quaternion.Ramification.Prime
 
@@ -47,11 +44,10 @@ with `a, b > 0`.
 
 ## Main results
 
-* `TauCeti.twoUniversalIntegerPolynomial_eq_zero_iff_of_pos` and
-  `TauCeti.exists_twoUniversalIntegerPolynomial_eq_zero_iff_mem_semilocalTraceSet`: for `a, b > 0`,
+* `TauCeti.twoUniversalIntegerPolynomial_eq_zero_iff_of_pos`: for `a, b > 0` and fixed `u, v`,
+  `F(a, b, t, u, v) = 0` if and only if `u₀² - B = 1` and `(t / 2 - u₀)² - C = 1`.
+* `TauCeti.exists_twoUniversalIntegerPolynomial_eq_zero_iff_mem_semilocalTraceSet`: for `a, b > 0`,
   solvability of `F = 0` characterizes membership in `T_{a,b}`.
-* `TauCeti.exists_pos_pos_isRamifiedAtPrime`: every rational prime ramifies in `ℍ[ℚ,a,b]` for some
-  positive `a, b ∈ ℚˣ`.
 * `TauCeti.two_universal_integer_formula`: `t ∈ Set.range ((↑) : ℤ → ℚ)` if and only if
   `∀ a b : ℚ, ∃ u v, F(a, b, t, u, v) = 0`.
 * `TauCeti.totalDegree_twoUniversalIntegerExistentialMvPolynomial_le`: degree in the seven
@@ -78,6 +74,15 @@ def twoUniversalIntegerPolynomial (a b t : ℚ) (u : Fin 4 → ℚ) (v : Fin 3 �
   let C := a * v 0 ^ 2 + b * v 1 ^ 2 - a * b * v 2 ^ 2
   (a + A) * (b + A) * ((u 0 ^ 2 - B - 1) ^ 2 + ((t - 2 * u 0) ^ 2 - 4 * C - 4) ^ 2)
 
+/-- Unfolds `twoUniversalIntegerPolynomial` to its defining expression. -/
+theorem twoUniversalIntegerPolynomial_def (a b t : ℚ) (u : Fin 4 → ℚ) (v : Fin 3 → ℚ) :
+    twoUniversalIntegerPolynomial a b t u v =
+      let A := ∑ i, u i ^ 2
+      let B := a * u 1 ^ 2 + b * u 2 ^ 2 - a * b * u 3 ^ 2
+      let C := a * v 0 ^ 2 + b * v 1 ^ 2 - a * b * v 2 ^ 2
+      (a + A) * (b + A) * ((u 0 ^ 2 - B - 1) ^ 2 + ((t - 2 * u 0) ^ 2 - 4 * C - 4) ^ 2) :=
+  (rfl)
+
 /-- If the first guard factor `a + ∑ i, u i ^ 2` vanishes, then `F = 0` for all `b, t, v`. -/
 theorem twoUniversalIntegerPolynomial_eq_zero_of_add_sum_sq_eq_zero_left {a : ℚ} (b t : ℚ)
     {u : Fin 4 → ℚ} (v : Fin 3 → ℚ) (h : a + ∑ i, u i ^ 2 = 0) :
@@ -90,7 +95,9 @@ theorem twoUniversalIntegerPolynomial_eq_zero_of_add_sum_sq_eq_zero_right (a : �
     twoUniversalIntegerPolynomial a b t u v = 0 := by
   simp [twoUniversalIntegerPolynomial, h]
 
-/-- For positive `a` and `b`, `F = 0` if and only if both norm-one residuals vanish. -/
+/-- For positive `a` and `b`, `F(a, b, t, u, v) = 0` if and only if
+`u 0 ^ 2 - a * u 1 ^ 2 - b * u 2 ^ 2 + a * b * u 3 ^ 2 = 1` and
+`(t / 2 - u 0) ^ 2 - a * v 0 ^ 2 - b * v 1 ^ 2 + a * b * v 2 ^ 2 = 1`. -/
 theorem twoUniversalIntegerPolynomial_eq_zero_iff_of_pos {a b : ℚ} (ha : 0 < a) (hb : 0 < b)
     (t : ℚ) (u : Fin 4 → ℚ) (v : Fin 3 → ℚ) :
     twoUniversalIntegerPolynomial a b t u v = 0 ↔
@@ -122,53 +129,22 @@ theorem exists_twoUniversalIntegerPolynomial_eq_zero_iff_mem_semilocalTraceSet {
     have hy₁ : y₁ = t / 2 - x₁ := by linarith
     exact ⟨![x₁, x₂, x₃, x₄], ![y₂, y₃, y₄], by simpa using hx, by simpa [hy₁] using hy⟩
 
-private theorem exists_sum_four_sq_eq_of_nonneg {q : ℚ} (hq : 0 ≤ q) :
-    ∃ u : Fin 4 → ℚ, ∑ i, u i ^ 2 = q := by
-  have hsum : IsSumSq q := by
-    have hnum : ((q.num.toNat : ℕ) : ℚ) = q.num := by
-      exact_mod_cast Int.toNat_of_nonneg (Rat.num_nonneg.mpr hq)
-    rw [← Rat.num_div_den q, ← hnum, isSumSq_div_iff_isSumSq_mul]
-    exact (IsSumSq.natCast _).mul (IsSumSq.natCast _)
-  obtain ⟨u, hu⟩ := (pythagorasNumber_le_iff.mp pythagorasNumber_rat.le) q hsum
-  exact ⟨u, hu.symm⟩
-
-/-- When `a ≤ 0`, the first guard factor kills `F = 0` for every `b` and `t`. -/
+/-- When `a ≤ 0`, for every `b` and `t` there exist rational `u`, `v` with
+`twoUniversalIntegerPolynomial a b t u v = 0`. -/
 theorem exists_twoUniversalIntegerPolynomial_eq_zero_of_nonpos_left {a : ℚ} (ha : a ≤ 0) (b t : ℚ) :
     ∃ (u : Fin 4 → ℚ) (v : Fin 3 → ℚ), twoUniversalIntegerPolynomial a b t u v = 0 := by
   obtain ⟨u, hu⟩ := exists_sum_four_sq_eq_of_nonneg (neg_nonneg.mpr ha)
   exact ⟨u, 0, twoUniversalIntegerPolynomial_eq_zero_of_add_sum_sq_eq_zero_left b t 0
     (by rw [hu, add_neg_cancel])⟩
 
-/-- When `b ≤ 0`, the second guard factor kills `F = 0` for every `a` and `t`. -/
+/-- When `b ≤ 0`, for every `a` and `t` there exist rational `u`, `v` with
+`twoUniversalIntegerPolynomial a b t u v = 0`. -/
 theorem exists_twoUniversalIntegerPolynomial_eq_zero_of_nonpos_right (a : ℚ) {b : ℚ} (hb : b ≤ 0)
     (t : ℚ) :
     ∃ (u : Fin 4 → ℚ) (v : Fin 3 → ℚ), twoUniversalIntegerPolynomial a b t u v = 0 := by
   obtain ⟨u, hu⟩ := exists_sum_four_sq_eq_of_nonneg (neg_nonneg.mpr hb)
   exact ⟨u, 0, twoUniversalIntegerPolynomial_eq_zero_of_add_sum_sq_eq_zero_right a t 0
     (by rw [hu, add_neg_cancel])⟩
-
-/-- Every rational prime `p` ramifies in `ℍ[ℚ,a,b]` for some positive `a, b ∈ ℚˣ`. -/
-theorem exists_pos_pos_isRamifiedAtPrime (p : ℕ) [Fact p.Prime] :
-    ∃ a b : ℚˣ, 0 < (a : ℚ) ∧ 0 < (b : ℚ) ∧ QuaternionAlgebra.IsRamifiedAtPrime a b p := by
-  rcases eq_or_ne p 2 with rfl | hp
-  · refine ⟨Units.mk0 2 (by norm_num), Units.mk0 5 (by norm_num), by norm_num, by norm_num, ?_⟩
-    rw [QuaternionAlgebra.isRamifiedAtPrime_def]
-    convert hilbertSymbol_two_five_padicTwo using 2 <;> ext <;> simp
-  · have hchar : ringChar (ZMod p) ≠ 2 := by rwa [ZMod.ringChar_zmod_n]
-    obtain ⟨r, hr⟩ := FiniteField.exists_nonsquare hchar
-    have hr0 : r ≠ 0 := fun h0 ↦ hr (h0.symm ▸ IsSquare.zero)
-    have hrv_pos : 0 < r.val := ZMod.val_pos.mpr hr0
-    have hndvd_r : ¬(p : ℤ) ∣ (r.val : ℤ) := by
-      rw [Int.natCast_dvd_natCast]; exact Nat.not_dvd_of_pos_of_lt hrv_pos (ZMod.val_lt r)
-    let a : ℚˣ := Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
-    let b : ℚˣ := Units.mk0 (r.val : ℚ) (Nat.cast_ne_zero.mpr hrv_pos.ne')
-    refine ⟨a, b, Nat.cast_pos.mpr (Fact.out : p.Prime).pos, Nat.cast_pos.mpr hrv_pos, ?_⟩
-    rw [QuaternionAlgebra.isRamifiedAtPrime_iff_of_ne_two hp (α := 1) (β := 0) (m := 1) (n := r.val)
-      (by exact_mod_cast (Fact.out : p.Prime).not_dvd_one) hndvd_r (by simp [a]) (by simp [b])]
-    have hleg : legendreSym p (r.val : ℤ) = -1 := by
-      rw [legendreSym.eq_neg_one_iff]
-      simpa only [Int.cast_natCast, ZMod.natCast_zmod_val] using hr
-    simp only [mul_zero, zero_mul, pow_zero, mul_one, pow_one, legendreSym.at_one, one_mul, hleg]
 
 /-- **Koenigsmann's explicit `∀²∃⁷` definition of `ℤ` in `ℚ`.** A rational number `t` is an
 integer if and only if for all `a, b ∈ ℚ` there exist `u ∈ ℚ⁴` and `v ∈ ℚ³` such that
@@ -192,7 +168,7 @@ theorem two_universal_integer_formula (t : ℚ) :
   · intro h
     have hden : t.den = 1 := Padic.forall_norm_rat_le_one_iff_den_eq_one.mp fun p ↦ by
       have : Fact p.val.Prime := ⟨p.property⟩
-      obtain ⟨a, b, ha, hb, hram⟩ := exists_pos_pos_isRamifiedAtPrime p.val
+      obtain ⟨a, b, ha, hb, hram⟩ := QuaternionAlgebra.exists_pos_pos_isRamifiedAtPrime p.val
       have ht : t ∈ semilocalTraceSet (a : ℚ) b :=
         (exists_twoUniversalIntegerPolynomial_eq_zero_iff_mem_semilocalTraceSet ha hb t).mp (h a b)
       exact (mem_semilocalTraceSet_iff_of_pos a b (Or.inl ha) t).mp ht p.val hram
@@ -214,6 +190,22 @@ noncomputable def twoUniversalIntegerMvPolynomial :
   let C := a * v 0 ^ 2 + b * v 1 ^ 2 - a * b * v 2 ^ 2
   (a + A) * (b + A) * ((u 0 ^ 2 - B - 1) ^ 2 + ((t - 2 * u 0) ^ 2 - 4 * C - 4) ^ 2)
 
+/-- Unfolds `twoUniversalIntegerMvPolynomial` to its defining expression. -/
+theorem twoUniversalIntegerMvPolynomial_def :
+    twoUniversalIntegerMvPolynomial =
+      let a : MvPolynomial (Fin 3 ⊕ Fin 4 ⊕ Fin 3) ℤ := MvPolynomial.X (.inl 0)
+      let b : MvPolynomial (Fin 3 ⊕ Fin 4 ⊕ Fin 3) ℤ := MvPolynomial.X (.inl 1)
+      let t : MvPolynomial (Fin 3 ⊕ Fin 4 ⊕ Fin 3) ℤ := MvPolynomial.X (.inl 2)
+      let u : Fin 4 → MvPolynomial (Fin 3 ⊕ Fin 4 ⊕ Fin 3) ℤ :=
+        fun i ↦ MvPolynomial.X (.inr (.inl i))
+      let v : Fin 3 → MvPolynomial (Fin 3 ⊕ Fin 4 ⊕ Fin 3) ℤ :=
+        fun i ↦ MvPolynomial.X (.inr (.inr i))
+      let A := ∑ i, u i ^ 2
+      let B := a * u 1 ^ 2 + b * u 2 ^ 2 - a * b * u 3 ^ 2
+      let C := a * v 0 ^ 2 + b * v 1 ^ 2 - a * b * v 2 ^ 2
+      (a + A) * (b + A) * ((u 0 ^ 2 - B - 1) ^ 2 + ((t - 2 * u 0) ^ 2 - 4 * C - 4) ^ 2) :=
+  (rfl)
+
 /-- Evaluating `twoUniversalIntegerMvPolynomial` in `ℚ` agrees with
 `twoUniversalIntegerPolynomial`. -/
 @[simp]
@@ -230,6 +222,15 @@ noncomputable def twoUniversalIntegerExistentialMvPolynomial (a b t : ℚ) :
   MvPolynomial.eval₂Hom (MvPolynomial.C.comp (Int.castRingHom ℚ))
     (Sum.elim (fun i ↦ MvPolynomial.C (![a, b, t] i)) MvPolynomial.X)
     twoUniversalIntegerMvPolynomial
+
+/-- Unfolds `twoUniversalIntegerExistentialMvPolynomial` to its defining specialization of
+`twoUniversalIntegerMvPolynomial`. -/
+theorem twoUniversalIntegerExistentialMvPolynomial_def (a b t : ℚ) :
+    twoUniversalIntegerExistentialMvPolynomial a b t =
+      MvPolynomial.eval₂Hom (MvPolynomial.C.comp (Int.castRingHom ℚ))
+        (Sum.elim (fun i ↦ MvPolynomial.C (![a, b, t] i)) MvPolynomial.X)
+        twoUniversalIntegerMvPolynomial :=
+  (rfl)
 
 /-- Evaluating `twoUniversalIntegerExistentialMvPolynomial` agrees with
 `twoUniversalIntegerPolynomial`. -/
@@ -407,6 +408,8 @@ private theorem totalDegree_ternary_le (a b x y z : TopVar) :
 private theorem totalDegree_twoUniversalIntegerMvPolynomial_le :
     twoUniversalIntegerMvPolynomial.totalDegree ≤ 12 := by
   have hX (x : TopVar) : (MvPolynomial.X (R := ℤ) x).totalDegree = 1 := MvPolynomial.totalDegree_X x
+  rw [twoUniversalIntegerMvPolynomial_def]
+  dsimp only
   exact totalDegree_koenigsmannForm_le (d := 4) (by decide)
     (by rw [hX]; norm_num) (by rw [hX]; norm_num) (by rw [hX]) (by rw [hX])
     (MvPolynomial.totalDegree_finsetSum_le fun i _ ↦ (MvPolynomial.totalDegree_X_pow _ 2).le)

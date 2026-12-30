@@ -43,9 +43,10 @@ and `TauCeti.QuaternionAlgebra.IsRamifiedAtReal`.
 * `TauCeti.quaternionTraceSet_eq_of_algEquiv`, `TauCeti.semilocalTraceSet_eq_of_algEquiv`,
   `TauCeti.semilocalTraceUnits_eq_of_algEquiv`: invariance under `R`-algebra equivalences of
   quaternion algebras when `2` is regular.
-* `TauCeti.quaternionTraceSet_eq_univ_of_hilbertSymbol_eq_one` and
-  `TauCeti.semilocalTraceSet_eq_univ_of_hilbertSymbol_eq_one`: when `ℍ[K,a,b]` is split, both
-  `S_{a,b}` and `T_{a,b}` are the entire field.
+* `TauCeti.quaternionTraceSet_eq_univ_of_hilbertSymbol_eq_one`,
+  `TauCeti.semilocalTraceSet_eq_univ_of_hilbertSymbol_eq_one`, and
+  `TauCeti.semilocalTraceUnits_eq_compl_zero_of_hilbertSymbol_eq_one`: when `ℍ[K,a,b]` is split,
+  `S_{a,b}` and `T_{a,b}` are the entire field and `T_{a,b}ˣ` is the nonzero elements.
 
 ## References
 
@@ -213,6 +214,12 @@ theorem semilocalTraceUnits_eq_of_algEquiv (h2 : IsRegular (2 : K)) {a b c d : K
     semilocalTraceUnits a b = semilocalTraceUnits c d := by
   simp only [semilocalTraceUnits, semilocalTraceSet_eq_of_algEquiv h2 e]
 
+/-- Membership in `semilocalTraceUnits` is invariant under negation. -/
+@[simp]
+theorem neg_mem_semilocalTraceUnits_iff {a b x : K} :
+    -x ∈ semilocalTraceUnits a b ↔ x ∈ semilocalTraceUnits a b := by
+  simp [mem_semilocalTraceUnits_iff]
+
 /-- Membership in `semilocalTraceUnits` is invariant under inversion. -/
 @[simp]
 theorem inv_mem_semilocalTraceUnits_iff {a b x : K} :
@@ -269,6 +276,14 @@ theorem semilocalTraceSet_eq_univ_of_hilbertSymbol_eq_one [Invertible (2 : K)] {
     (h : hilbertSymbol a b = 1) :
     semilocalTraceSet (a : K) b = Set.univ := by
   simp [semilocalTraceSet, quaternionTraceSet_eq_univ_of_hilbertSymbol_eq_one h]
+
+/-- Over a field in which `2` is invertible, if the Hilbert symbol `(a, b)` is `1`, then
+`semilocalTraceUnits a b = {0}ᶜ`. -/
+theorem semilocalTraceUnits_eq_compl_zero_of_hilbertSymbol_eq_one [Invertible (2 : K)] {a b : Kˣ}
+    (h : hilbertSymbol a b = 1) :
+    semilocalTraceUnits (a : K) b = {(0 : K)}ᶜ := by
+  ext x
+  simp [mem_semilocalTraceUnits_iff, semilocalTraceSet_eq_univ_of_hilbertSymbol_eq_one h]
 
 end Field
 

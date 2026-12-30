@@ -32,6 +32,8 @@ as expressed by `TauCeti.hilbertSymbol_inv_left` and `TauCeti.hilbertSymbol_inv_
 
 * `TauCeti.hilbertSymbol_eq_one_iff_exists_unit_norm_eq`: `(a, b) = 1` exactly when `b` is the
   norm of a unit of `K[√a]`.
+* `TauCeti.hilbertSymbol_eq_neg_one_iff_anisotropic_weightedSumSquares_neg_mul`: `(a, b) = -1`
+  exactly when the ternary form `⟨a, b, -a b⟩` is anisotropic (when `2` is invertible).
 * `TauCeti.hilbertSymbol_comm`: the symbol is symmetric when `2` is invertible.
 
 ## References
@@ -254,6 +256,43 @@ theorem hilbertSymbol_eq_one_iff_not_anisotropic_weightedSumSquares (a b : Kˣ) 
       ¬(QuadraticMap.weightedSumSquares K ![1, -(a : K), -(b : K)]).Anisotropic := by
   rw [hilbertSymbol_eq_one_iff_nonempty_algEquiv_matrix,
     QuaternionAlgebra.nonempty_algEquiv_matrix_iff_not_anisotropic_weightedSumSquares]
+
+/-- The negative sign is equivalent to anisotropy of the ternary form `⟨a, b, -a b⟩`. -/
+theorem hilbertSymbol_eq_neg_one_iff_anisotropic_weightedSumSquares_neg_mul (a b : Kˣ) :
+    hilbertSymbol a b = -1 ↔
+      (QuadraticMap.weightedSumSquares K ![(a : K), b, -((a : K) * b)]).Anisotropic := by
+  rw [← Int.units_ne_iff_eq_neg, Ne, hilbertSymbol_eq_one_iff_not_anisotropic_weightedSumSquares,
+    not_not]
+  have ha0 : (a : K) ≠ 0 := a.ne_zero
+  have hb0 : (b : K) ≠ 0 := b.ne_zero
+  constructor
+  · intro h v hv
+    have hv' := h ![v 2, (a : K)⁻¹ * v 1, (b : K)⁻¹ * v 0] <| by
+      simp only [QuadraticMap.weightedSumSquares_apply, Fin.sum_univ_three, Matrix.cons_val_zero,
+        Matrix.cons_val_one, Matrix.cons_val, smul_eq_mul] at hv ⊢
+      have : (a : K) * (v 0 * v 0) + (b : K) * (v 1 * v 1) +
+          -((a : K) * b) * (v 2 * v 2) = 0 := hv
+      field_simp
+      linear_combination -this
+    have h0 : v 2 = 0 := congrFun hv' 0
+    have h1 : (a : K)⁻¹ * v 1 = 0 := congrFun hv' 1
+    have h2 : (b : K)⁻¹ * v 0 = 0 := congrFun hv' 2
+    funext i; fin_cases i
+    · exact (mul_eq_zero.mp h2).resolve_left (inv_ne_zero hb0)
+    · exact (mul_eq_zero.mp h1).resolve_left (inv_ne_zero ha0)
+    · exact h0
+  · intro h v hv
+    have hv' := h ![(b : K) * v 2, (a : K) * v 1, v 0] <| by
+      simp only [QuadraticMap.weightedSumSquares_apply, Fin.sum_univ_three, Matrix.cons_val_zero,
+        Matrix.cons_val_one, Matrix.cons_val, smul_eq_mul] at hv ⊢
+      linear_combination -((a : K) * b) * hv
+    have h0 : (b : K) * v 2 = 0 := congrFun hv' 0
+    have h1 : (a : K) * v 1 = 0 := congrFun hv' 1
+    have h2 : v 0 = 0 := congrFun hv' 2
+    funext i; fin_cases i
+    · exact h2
+    · exact (mul_eq_zero.mp h1).resolve_left ha0
+    · exact (mul_eq_zero.mp h0).resolve_left hb0
 
 /-- Isomorphic quaternion algebras have the same norm-equation sign. -/
 theorem hilbertSymbol_eq_of_nonempty_algEquiv {a b c d : Kˣ}
