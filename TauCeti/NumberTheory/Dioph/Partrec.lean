@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Computability.RE
 public import Mathlib.NumberTheory.Dioph
+import TauCeti.Computability.Partrec.Search
 import TauCeti.Logic.Encodable.Pi
 import TauCeti.NumberTheory.Dioph.Beta
 import TauCeti.NumberTheory.Dioph.BoundedForall
@@ -151,26 +152,6 @@ private theorem dioph_graph_prec {f g : ℕ →. ℕ}
     (mem_prec_iff (f := f) (g := g)
       (a := (v &1).unpair.1) (n := (v &1).unpair.2) (z := v &0)).symm
 
-/-- Membership in a zero-minimization `Nat.rfind` holds at `n` exactly when `0 ∈ f n` and
-every earlier index `m < n` produces some positive output `k + 1`. -/
-private theorem mem_rfind_zero_iff {f : ℕ →. ℕ} {n : ℕ} :
-    n ∈ Nat.rfind (fun m => (fun k => decide (k = 0)) <$> f m) ↔
-      0 ∈ f n ∧ ∀ m < n, ∃ k, k + 1 ∈ f m := by
-  refine (@Nat.mem_rfind (fun m => (fun k => decide (k = 0)) <$> f m) n).trans ?_
-  constructor
-  · rintro ⟨h0, hm⟩
-    obtain ⟨r, hr, hreq⟩ := (Part.mem_map_iff _).1 h0
-    have hr0 : r = 0 := by simpa using hreq
-    refine ⟨hr0 ▸ hr, fun m hlt => ?_⟩
-    obtain ⟨r', hr', hr'eq⟩ := (Part.mem_map_iff _).1 (hm hlt)
-    have hr'ne : r' ≠ 0 := by simpa using hr'eq
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr'ne
-    exact ⟨k, hr'⟩
-  · rintro ⟨h0, hm⟩
-    refine ⟨(Part.mem_map_iff _).2 ⟨0, h0, by simp⟩, fun {m} hlt => ?_⟩
-    obtain ⟨k, hk⟩ := hm m hlt
-    exact (Part.mem_map_iff _).2 ⟨k + 1, hk, by simp⟩
-
 /-- Minimization `Nat.rfind` preserves having a Diophantine graph. Every earlier index `m < n`
 must be defined with a nonzero output, written as `k + 1` for some witness `k`. -/
 private theorem dioph_graph_rfind {f : ℕ →. ℕ}
@@ -186,7 +167,7 @@ private theorem dioph_graph_rfind {f : ℕ →. ℕ}
   have hmin : Dioph {v : Vector3 ℕ 2 | ∀ m < v &0, ∃ k, k + 1 ∈ f (Nat.pair (v &1) m)} :=
     (vec_forall_lt_dioph (D&0) <| (D∃) 3 hminBody).ext fun _ => Iff.rfl
   exact (hzero D∧ hmin).ext fun v =>
-    (mem_rfind_zero_iff (f := fun m => f (Nat.pair (v &1) m)) (n := v &0)).symm
+    (Nat.mem_rfind_zero_iff (f := fun m => f (Nat.pair (v &1) m)) (n := v &0)).symm
 
 /-- Every `Nat.Partrec` partial function has a Diophantine graph on `Vector3 ℕ 2`. -/
 private theorem dioph_graph_vec {f : ℕ →. ℕ} (hf : Nat.Partrec f) :
